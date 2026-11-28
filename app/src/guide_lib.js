@@ -37,8 +37,8 @@ const GUIDE = {
       ['تظهر قسيمة كل شهر في «قسائم الراتب» بعد اعتماد مسير الرواتب.', 'Each month\'s payslip appears in «Payslips» once the payroll run is approved.'],
       ['اضغط الشهر لترى التفاصيل: الراتب والبدلات والإضافي والاستقطاعات والصافي.', 'Press the month for the details: pay, allowances, overtime, deductions and net.'],
       ['يمكنك طباعتها أو حفظها PDF.', 'You can print it or save it as PDF.']] },
-    { id: 'profile', img: 'profile', go: '#/profile', t: ['ملفي والمخالفات', 'My profile and penalties'], s: [
-      ['في «ملفي» بياناتك الوظيفية وراتبك ومديرك المباشر.', '«My profile» has your job details, pay and direct manager.'],
+    { id: 'profile', img: 'profile', go: '#/profile', t: ['بياناتي ومستنداتي والمخالفات', 'My details, documents and penalties'], s: [
+      ['في «ملفي» ملخص بياناتك الوظيفية وراتبك ومديرك المباشر، وفي «بياناتي ومستنداتي» التفاصيل والعهد والخطابات والمستندات.', '«My file» sums up your job details, pay and direct manager; «My details and documents» has the details, custody, letters and documents.'],
       ['لتعديل بياناتك (الجوال، العنوان، ...) اضغط «طلب تعديل بياناتي»، وتعتمده الموارد البشرية.', 'To change your data (mobile, address, ...) press «Request a change to my data»; HR approves it.'],
       ['إذا نُسبت إليك مخالفة تظهر هنا: اطّلع عليها وأرسل ردك الكتابي.', 'If a violation is recorded against you it shows here: read it and send your written reply.'],
       ['إذا صدر بحقك جزاء فلك حق التظلم خلال 30 يوما من إبلاغك (م72).', 'If a penalty is issued you may appeal within 30 days of being notified (Art. 72).']] },
@@ -51,7 +51,7 @@ const GUIDE = {
     { id: 'grv', go: '#/grievance', t: ['البلاغ السري', 'Confidential report'], s: [
       ['لرفع شكوى أو بلاغ بسرية افتح «بلاغ سري» ثم «بلاغ جديد»، واختر نوعه ولمن يصل: الموارد البشرية أو المالك فقط.', 'To raise a complaint or report confidentially open «Confidential report», then «New report»; choose its type and who gets it: HR or the owner only.'],
       ['يمكنك إرساله «بدون اسمي» فلا يظهر اسمك لمن يعالجه، وتتابع الرد والحالة من الصفحة نفسها.', 'You can send it «without my name» so whoever handles it does not see it, and you follow the replies and status on the same page.'],
-      ['للاعتراض على جزاء صدر بحقك استخدم «ملفي» ← الجزاءات، وليس البلاغ السري.', 'To appeal a penalty use «My profile» → penalties, not the confidential report.']] },
+      ['للاعتراض على جزاء صدر بحقك استخدم «بياناتي ومستنداتي» ← الجزاءات، وليس البلاغ السري.', 'To appeal a penalty use «My details and documents» → penalties, not the confidential report.']] },
     { id: 'expr', go: '#/requests', t: ['مطالبة المصروفات مع الإيصال', 'Expense claims with the receipt'], s: [
       ['في «طلب جديد» اختر «مطالبة مصروفات» واكتب المبلغ، ثم أرفق الإيصال أو الفاتورة (صورة أو PDF).', 'In «New request» choose «Expense claim», enter the amount and attach the receipt or invoice (photo or PDF).'],
       ['اضغط «📷 تصوير الفاتورة وقراءتها» وصوّر رمز QR في الفاتورة: يقرؤه وعد على جهازك ويكتب المبلغ والمورد والرقم الضريبي بنفسه، ويرفق الصورة. يراها مديرك والمالية قبل الاعتماد.', 'Press «📷 Photograph and read the invoice» and take the QR code on the invoice: Waad reads it on your device, fills in the amount, supplier and VAT number, and attaches the photo. Your manager and finance see it before approving.'],
@@ -190,7 +190,7 @@ const GUIDE_QUIZ = {
     { id: 'e1', q: ['من أين تطلب إجازة؟', 'Where do you request leave?'], a: [['من «ملفي»', 'From «My profile»'], ['من «طلباتي» ثم «طلب جديد»', 'From «My requests», then «New request»'], ['من «قسائم الراتب»', 'From «Payslips»']] },
     { id: 'e2', q: ['نسيت تسجيل حضورك اليوم، ماذا تفعل؟', 'You forgot to check in today. What do you do?'], a: [['أقدّم طلب «نسيان بصمة» من «طلباتي»', 'Send a «Missed punch» request from «My requests»'], ['لا شيء، يُصحَّح تلقائيا', 'Nothing, it fixes itself'], ['أسجّل الحضور مرتين غدا', 'Check in twice tomorrow']] },
     { id: 'e3', q: ['متى تظهر قسيمة راتبك في النظام؟', 'When does your payslip appear in the system?'], a: [['أول يوم من كل شهر', 'On the first day of each month'], ['عندما أطلبها من الموارد البشرية', 'When I ask HR for it'], ['بعد اعتماد مسير الرواتب', 'Once the payroll run is approved']] },
-    { id: 'e4', q: ['تريد تغيير رقم جوالك المسجّل، كيف؟', 'You want to change your registered mobile number. How?'], a: [['من «ملفي» ثم «طلب تعديل بياناتي»', 'From «My profile», then «Request a change to my data»'], ['أعدّله بنفسي مباشرة في أي صفحة', 'I edit it myself on any page'], ['لا يمكن تغييره', 'It can\'t be changed']] },
+    { id: 'e4', q: ['تريد تغيير رقم جوالك المسجّل، كيف؟', 'You want to change your registered mobile number. How?'], a: [['من «بياناتي ومستنداتي» ثم «طلب تعديل بياناتي»', 'From «My details and documents», then «Request a change to my data»'], ['أعدّله بنفسي مباشرة في أي صفحة', 'I edit it myself on any page'], ['لا يمكن تغييره', 'It can\'t be changed']] },
     { id: 'e5', q: ['متى يمكنك إلغاء طلبك؟', 'When can you cancel your request?'], a: [['في أي وقت حتى بعد اعتماده', 'Any time, even after approval'], ['ما دام لم يُعتمد بعد', 'As long as it isn\'t approved yet'], ['لا يمكن إلغاء أي طلب', 'No request can be cancelled']] },
     { id: 'e6', q: ['إذا صدر بحقك جزاء، خلال كم يوما يحق لك التظلم؟', 'If a penalty is issued against you, within how many days may you appeal?'], a: [['7 أيام', '7 days'], ['60 يوما', '60 days'], ['30 يوما من إبلاغك', '30 days from being notified']] },
     { id: 'e7', q: ['نسيت كلمة المرور، ماذا تفعل؟', 'You forgot your password. What do you do?'], a: [['أطلب من الموارد البشرية إعادة تعيينها', 'Ask HR to reset it'], ['أنشئ حسابا جديدا', 'Create a new account'], ['أدخل برقم موظف آخر', 'Sign in with another employee\'s number']] },
