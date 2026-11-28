@@ -142,6 +142,7 @@ button.mini{font-family:inherit;cursor:pointer;text-align:start;width:100%}
   .mt{width:auto;flex:none;white-space:nowrap;padding:10px 14px;font-size:15px;border-color:var(--line);background:#fff}
   .mps{padding:24px;min-height:0}.mp h3{font-size:22px}.mp ul{grid-template-columns:1fr}}
 .faq{max-width:820px}
+.r[id]{scroll-margin-top:96px}   /* a module opened from the home page is not hidden under the header */
 .nw{white-space:nowrap}
 .crow{max-width:820px}.crow .r{grid-template-columns:1fr auto!important;align-items:center}.crow .rh p{font-size:18px;color:var(--ink)}
 @media(max-width:520px){.crow .r{grid-template-columns:1fr!important}.crow .btn{justify-self:start}}
@@ -445,6 +446,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     hit(first?'visit':'view');
     document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*="start=signup"]');if(a)hit('cta',true)});
   }
+  // the FAQ keeps one answer open: opening a question closes the one before, so the page does not grow
+  document.addEventListener('toggle',function(e){var d=e.target;if(!d.open||!d.closest||!d.closest('.faq'))return;d.closest('.faq').querySelectorAll('details[open]').forEach(function(x){if(x!==d)x.open=false;});},true);
   rpc('site_content').then(function(r){return r.ok?r.json():null}).then(function(c){
     if(!c)return;
     var set=function(el,ar,en){el.innerHTML='<span class="ar"></span><span class="en"></span>';el.firstChild.textContent=ar||'';el.lastChild.textContent=en||ar||''};
