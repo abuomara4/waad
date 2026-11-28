@@ -12947,9 +12947,9 @@ const agT = m => m[LANG === 'en' ? 1 : 0];
 const agCan = () => can('sales') || can('purch');
 // days left, and the alert state of an active contract with an end date
 function agLeft(a) { if (!a.end_date || a.status !== 'active') return null; return Math.round((new Date(a.end_date + 'T12:00:00Z') - new Date(today() + 'T12:00:00Z')) / 864e5); }
-function agBadge(a) { const d = agLeft(a); if (d == null) return `<span class="badge ${AG_ST[a.status][1]}">${esc(agT(AG_ST[a.status]))}</span>`;
+function agBadge(a) { const d = agLeft(a); if (d == null) return `<span class="badge ${AG_ST[a.status][1]}">${esc(tr(AG_ST[a.status][0]))}</span>`;
   if (d < 0) return `<span class="badge bad">${esc(tr('انتهى ولم يُجدد'))}</span>`;
-  return d <= Math.max(a.notice_days, 7) ? `<span class="badge wait">${esc(tr('ينتهي خلال'))} <span class="num">${d}</span> ${esc(tr('يوما'))}</span>` : `<span class="badge ok">${esc(agT(AG_ST.active))}</span>`; }
+  return d <= Math.max(a.notice_days, 7) ? `<span class="badge wait">${esc(tr('ينتهي خلال'))} <span class="num">${d}</span> ${esc(tr('يوما'))}</span>` : `<span class="badge ok">${esc(tr(AG_ST.active[0]))}</span>`; }
 // per-period amount from the contract value and its billing (equal instalments over the term)
 function agPeriodAmount(a) { const per = AG_BILL[a.billing] ? AG_BILL[a.billing][2] : 0; if (!per || !a.end_date || !+a.value) return 0;
   const months = Math.max(1, Math.round((new Date(a.end_date + 'T12:00:00Z') - new Date(a.start_date + 'T12:00:00Z')) / 864e5 / 30.44)); return r2(+a.value / Math.max(1, Math.round(months / per))); }
@@ -12992,7 +12992,7 @@ function agForm(a, parties, em) {
       ${field('الطرف', `<select name="party" required>${partyOpts(v.direction)}</select>`)}
       ${field('عنوان العقد', inp('title', v.title, 'required maxlength="150"'), 'wide')}
       ${field('نوع العقد', `<select name="kind">${Object.keys(AG_KIND).map(k => opt(k, agT(AG_KIND[k]), v.kind)).join('')}</select>`)}
-      ${field('الحالة', `<select name="st">${Object.keys(AG_ST).map(k => opt(k, agT(AG_ST[k]), v.status)).join('')}</select>`)}
+      ${field('الحالة', `<select name="st">${Object.keys(AG_ST).map(k => opt(k, tr(AG_ST[k][0]), v.status)).join('')}</select>`)}
       ${field('تاريخ البداية', `<input type="date" name="from" value="${esc(v.start_date || '')}" required>`)}${field('تاريخ النهاية (اختياري)', `<input type="date" name="to" value="${esc(v.end_date || '')}">`)}
       ${field('قيمة العقد قبل الضريبة', inp('value', v.value, 'type="number" min="0" step="0.01"'))}${field('الفوترة', `<select name="bill">${Object.keys(AG_BILL).map(k => opt(k, agT(AG_BILL[k]), v.billing)).join('')}</select>`)}
       ${field('التنبيه قبل الانتهاء بـ (يوما)', inp('notice', v.notice_days, 'type="number" min="0" max="365"'))}
