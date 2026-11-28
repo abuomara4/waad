@@ -4830,6 +4830,33 @@ select coalesce((select id::text from public.petty_funds where company_id = :'ci
 select public.petty_claim_submit(:'pf160', current_date, '[{"a":"5500","desc":"مطعم","amount":100,"vat":15,"vat_no":"300000000000003","rkey":"K-160"}]') as pc160 \gset
 reset role;
 select t.ok((select lines->0->>'rkey' = 'K-160' from public.petty_claims where id = :'pc160'), 'invoice reading: a petty cash line keeps the invoice key');
+-- 30. the archive (0161): each department's documents, seen and added only by that department, removed only by the owner or an admin
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+insert into public.archive_docs(company_id, section, title, employee_id, file_name, mime, size, data)
+  values (:'cid', 'hr', 'مخالصة نهائية', :'e_emp', 'clearance.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 4, 'UEsDBA==') returning id as arch1 \gset
+select t.ok((select count(*) = 1 from public.archive_docs where id = :'arch1'), 'archive: HR keeps a Word document in the HR archive');
+select t.err($$insert into public.archive_docs(company_id, section, title, file_name, mime, size, data) values ('$$ || :'cid' || $$', 'hr', 'ملف', 'a.zip', 'application/zip', 4, 'UEsD')$$, 'check|23514', 'archive: formats outside the list (a zip) are refused');
+delete from public.archive_docs where id = :'arch1';
+reset role;
+select t.ok((select count(*) = 1 from public.archive_docs where id = :'arch1'), 'archive: HR cannot delete from the archive (owner or admin only)');
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.archive_docs), 'archive: an employee does not see the HR archive');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.archive_docs where section = 'hr'), 'archive: a direct manager does not see the HR archive');
+select t.err($$insert into public.archive_docs(company_id, section, title, file_name, mime, size, data) values ('$$ || :'cid' || $$', 'finance', 'قيد', 'a.pdf', 'application/pdf', 4, 'JVBE')$$, 'row-level|42501', 'archive: a manager cannot add to the finance archive');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+insert into public.archive_docs(company_id, section, title, file_name, mime, size, data) values (:'cid', 'finance', 'قوائم 2025', 'fs.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 4, 'UEsDBA==');
+select t.ok((select count(*) = 1 from public.archive_docs where section = 'finance'), 'archive: finance keeps an Excel file in its archive');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+delete from public.archive_docs where id = :'arch1';
+reset role;
+select t.ok((select count(*) = 0 from public.archive_docs where id = :'arch1'), 'archive: the owner removes a document');
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.archive_docs) and not public.archive_can(:'cid', 'finance'), 'archive: another company sees nothing');
+reset role;
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

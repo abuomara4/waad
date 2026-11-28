@@ -466,6 +466,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 أو رفع أجور السعوديين المحتسبين جزئيا	or raise the wages of Saudis counted partially
 أو رفع أجور السعوديين المحتسبين جزئياً	or raise the wages of Saudis counted partially
 أو سنة معادة	or a repeated year
+أو صور أو نص أو	or images, text or
 أو صورة	or an image
 أو عند العداد	or at odometer
 أو غير سعوديين بلا إقامة أو رخصة عمل مسجلة	or non-Saudis with no iqama or work permit recorded
@@ -488,6 +489,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 أوامر البيع المفتوحة غير المسلّمة	open sales orders not yet delivered
 أوامر التغيير	Change orders
 أوامر الشراء	Purchase orders
+أوامر الشراء المغلقة	Closed purchase orders
 أوامر شراء لم تُستلم وأوامر إنتاج مفتوحة	purchase orders not yet received and open production orders
 أوزان المراحل	milestone weights
 أوزبكي	Uzbek
@@ -575,6 +577,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 أُضيفت الورديات	Shifts added
 أُضيفت ساعات الإضافي لـ	Overtime hours added for
 أُضيفت للإجازة التعويضية	Added to compensatory leave
+أُعيد إلى السجلات النشطة	Back among the active records
 أُعيد التقييم في هذا التاريخ	Already revalued on this date
 أُعيد التقييم للمقيّم	Review returned to the reviewer
 أُعيد المسير	Payroll returned
@@ -855,6 +858,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 إقفال الشهر	Month-end close
 إقفال العهدة	Close fund
 إقفال الفترات	Period closing
+إقفال الفترات المالية	Closed financial periods
 إقفال الفترات والسنة	Period & year closing
 إقفال الفترة	Close period
 إقفال الفترة حتى	Close the period through
@@ -1113,6 +1117,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 اختر مرحلة اعتماد واحدة على الأقل	Choose at least one approval step
 اختر مستودعين مختلفين	Choose two different warehouses
 اختر ملفا	Choose a file
+اختر ملفا واحدا على الأقل	Choose at least one file
 اختر ملفاً	Choose a file
 اختر من القائمة	Choose from the list
 اختر موظفا واحدا على الأقل	Choose at least one employee
@@ -1183,6 +1188,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 استخدم موقعي الحالي	Use my current location
 استخدمه	Use it
 استخدمها للعمل الإضافي الذي لم يُسجَّل في الحضور	Use this for overtime not recorded in attendance
+استرجاع	Restore
 استرداد الدفعة	Advance recovery
 استرداد الدفعة المقدمة	Down payment recovery
 استرداد دفعة مقدمة	Down payment recovered
@@ -1552,6 +1558,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 الأدوية والمعدات الطبية	Medicines and medical equipment
 الأرباح المبقاة	Retained earnings
 الأربعاء	Wednesday
+الأرشيف	Archive
 الأرصدة الافتتاحية	Opening balances
 الأرصدة الافتتاحية للميزانية فقط	opening balances are for balance-sheet accounts only
 الأرصدة الافتتاحية مُدخلة مسبقا	Opening balances already entered
@@ -1579,6 +1586,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 الأصناف	Items
 الأصناف الأكثر مبيعا	Best-selling items
 الأصناف الأكثر مبيعاً	Best-selling items
+الأصناف المؤرشفة	Archived items
 الأصناف المخزنية تُفوتر بقدر ما استُلم فقط	stock items are billed only up to what was received
 الأصناف برموزها	items by their codes
 الأصناف ذات الأرقام التسلسلية لا تُصنّع هنا بعد	Items with serial numbers cannot be manufactured here yet
@@ -1589,6 +1597,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 الأصول المتداولة	Current assets
 الأصول المتداولة بدون المخزون	Current assets without inventory
 الأصول المحسومة	Deducted assets
+الأصول المستبعدة	Disposed assets
 الأعلى	Highest
 الأعلى أداء	Top performers
 الأعلى أداءً	Top performers
@@ -1606,6 +1615,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 الأكثر شكرا هذا الشهر	Most thanked this month
 الأكل في مكان العمل أو غير المكان المعد له أو في غير أوقات الراحة	Eating at the workstation, outside the designated place or outside break times
 الأم	Mother
+الأمر	Order
 الأمر غير موجود	Order not found
 الأمر ليس مفتوحا	The order is not open
 الأمر ليس مفتوحاً	The order is not open
@@ -2488,6 +2498,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 العقد والإقامة	Contract and iqama
 العقود السابقة	Previous contracts
 العقود القائمة	Active contracts
+العقود المنتهية	Ended contracts
 العقود والاتفاقيات	Contracts and agreements
 العقود وفترات التجربة	Contracts and probation
 العلاقة مع المدير	Relationship with the manager
@@ -2499,6 +2510,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 العمل عن بعد حتى	Remote work up to
 العملاء	Customers
 العملاء الذين تجاوزت فواتيرهم موعد السداد	Customers whose invoices are past due
+العملاء المؤرشفون	Archived customers
 العملاء المحتملون من هذه الحملة	Leads from this campaign
 العملاء والموردون	Customers and suppliers
 العملاء والموردون بأسمائهم	customers and suppliers by name
@@ -2883,6 +2895,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 المرة الرابعة	4th time
 المرتجعات	Returns
 المرجع	Reference
+المرجع أو الرقم	Reference or number
 المرحلة	Stage
 المرحلة التالية	the next phase
 المرحلة الثانية	Phase 2
@@ -2982,6 +2995,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 المسيرات	Payroll runs
 المشاركون	Participants
 المشاريع	Projects
+المشاريع المنتهية والملغاة	Finished and cancelled projects
 المشاريع والمهام وساعات العمل والتكلفة التقديرية	Projects, tasks, logged hours and estimated cost
 المشاريع وجداول الوقت	Projects & timesheets
 المشتري	Buyer
@@ -3124,6 +3138,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 المورد غير معروف	Unknown resource
 المورد مسجّل داخل المملكة	the supplier is registered inside the Kingdom
 الموردون	Suppliers
+الموردون المؤرشفون	Archived suppliers
 الموردون وفواتير المشتريات	suppliers and purchase bills
 الموضوع	Subject
 الموظف	Employee
@@ -3141,6 +3156,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 الموظف: الاسم والتوقيع والتاريخ	Employee: name, signature and date
 الموظفون	Employees
 الموظفون الذين تنتهي فترة تجربتهم خلال	Employees whose probation ends within
+الموظفون السابقون	Former employees
 الموظفون المحددون	Selected employees
 الموظفون المسجّلون	Registered employees
 الموظفون المنتهية خدمتهم أو قريبا	Employees whose service ended or ends soon
@@ -3260,6 +3276,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 الوظائف الشاغرة والمرشحون حتى التعيين	Openings and candidates through to hiring
 الوظائف المتاحة	Open jobs
 الوظائف المطلوبة	Positions requested
+الوظائف المغلقة	Closed job openings
 الوظيفة	Job
 الوظيفة الشاغرة	The job opening
 الوظيفة غير متاحة	The job is not available
@@ -3318,6 +3335,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 انتهى الاشتراك	Subscription ended
 انتهى التحقيق في هذه المخالفة	The investigation of this case has ended
 انتهى التفويض	Delegation ended
+انتهى في	Ended on
 انتهى هذا الرابط أو أُلغي	This link has expired or was revoked
 انتهى هذا الرابط أو أُلغي. اطلب رابطا جديدا من المنشأة.	This link has expired or was revoked. Ask the company for a new link.
 انتهى ولم يُجدد	Ended, not renewed
@@ -3405,6 +3423,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 بحث بالاسم أو البريد أو الباقة	Search by name, e-mail or plan
 بحث برقم العقد أو العنوان أو الطرف	Search by contract number, title or party
 بحث عن صنف	Search items
+بحث في الأرشيف	Search the archive
 بحث في الدليل	Search the guide
 بحث في الشروحات	Search the guides
 بحث في القائمة	Search the list
@@ -3635,6 +3654,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 تأمين على الحياة	Life insurance
 تأمينات المنشأة	Employer GOSI
 تأمينات خطابات الضمان	Letter of guarantee margins
+تؤرشفها بإلغاء	Archive one by unticking
 تابع الرد من هذه الصفحة	Follow the answer on this page
 تابلت	Tablet
 تاريخ	Date
@@ -3651,10 +3671,12 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 تاريخ الإبلاغ	Notification date
 تاريخ الإصدار	Issue date
 تاريخ الإصدار غير صحيح	Invalid issue date
+تاريخ الإعلان	Posted on
 تاريخ الإغلاق المتوقع	Expected close date
 تاريخ الإقفال الجديد قبل الحالي	The new closing date is before the current one
 تاريخ الإقفال قبل اليوم	Closing date must be before today
 تاريخ الإنتاج المخطط	Planned production date
+تاريخ الاستبعاد	Disposed on
 تاريخ الاستبعاد غير صحيح	Invalid disposal date
 تاريخ الاستحقاق	Due date
 تاريخ الاستحقاق قبل تاريخ الفاتورة	The due date is before the invoice date
@@ -3731,6 +3753,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 تاريخ المباشرة غير صحيح	Invalid start date
 تاريخ المباشرة مطلوب بصيغة	Start date is required in the format
 تاريخ المخالفة	Violation date
+تاريخ المستند	Document date
 تاريخ الميلاد	Date of birth
 تاريخ الميلاد في المستقبل	Date of birth is in the future
 تاريخ النهاية	End date
@@ -4643,6 +4666,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 حذف بيانات المنشأة	Deleting the company's data
 حذف سجل الموظف	Delete the employee record
 حذف مصروف مُرحّل للمالك ومدير النظام والمدير المالي فقط	Only the owner, system admin or finance manager may delete a posted cost
+حذف من الأرشيف	Delete from the archive
 حذف من الفريق	Remove from the team
 حذف نهائي	Delete permanently
 حرفا أو رقما	letters or digits
@@ -4733,6 +4757,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 حفظ المخالفة	Close the case
 حفظ الموازنة	Save budget
 حفظ بصيغة	Save as
+حفظ في الأرشيف	Save to the archive
 حفظ كمسودة	Save as draft
 حفظ وإرسال	Save and send
 حفظ والمتابعة	Save and continue
@@ -4771,6 +4796,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 حُفظ الشيك	Cheque saved
 حُفظ المحضر	Minutes saved
 حُفظ المستخلص	Claim saved
+حُفظ في الأرشيف	Saved to the archive
 حُفظت	Closed
 حُفظت الصلاحيات	Permissions saved
 حُفظت المخالفة	Case closed
@@ -5227,6 +5253,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 سؤال	Question
 سؤال لكل سطر	one question per line
 سؤال مفتوح	an open question
+سابق	former
 سارة أحمد	Sara Ahmed
 سارة العتيبي	Sara Al-Otaibi
 ساري	Valid
@@ -5435,6 +5462,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 سنة الصنع	Year
 سنة خدمة	year(s) of service
 سنة دراسية معادة	Repeated academic year
+سنة سابقة	Previous year
 سنة غير معادة	First attempt (not a repeated year)
 سنة غير معادة أو سنة معادة	first attempt or repeated year
 سنتصل بك على الرقم	We will call you on
@@ -5676,6 +5704,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 صوّرها مرة ثانية بإضاءة جيدة	Take it again in good light
 صيانة	maintenance
 صيانة دورية	Scheduled service
+صيغة غير مدعومة	Format not supported
 صيني	Chinese
 صُرف أو بيع	was issued or sold
 صُرف البدل	Allowance paid
@@ -6128,6 +6157,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 فتح وردية	Open a shift
 فتح وظيفة شاغرة	Open a job opening
 فتحت رابط استعادة كلمة المرور	You opened a password recovery link
+فتختفي من الفواتير والأوامر الجديدة وتبقى في السجلات القديمة	it disappears from new invoices and orders and stays in the old records
 فتدخل في المسير والعمل الإضافي والغياب ومكافأة نهاية الخدمة	so they count in payroll, overtime, absence and end-of-service
 فترة التجربة كلها لا تزيد على	The whole probation is no longer than
 فترة التجربة لا تزيد على	Probation cannot exceed
@@ -6208,7 +6238,9 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 فواتير الشراء	Purchase bills
 فواتير الفرع الجديدة تبدأ سلسلته من رقم	The branch's new invoices start its chain at number
 فواتير المبيعات	Sales invoices
+فواتير المبيعات الملغاة أو من سنوات سابقة	Sales invoices voided or from previous years
 فواتير المشتريات	Purchase bills
+فواتير المشتريات الملغاة أو من سنوات سابقة	Purchase bills voided or from previous years
 فواتير المورد	Supplier bills
 فواتير الموردين الواردة	Incoming supplier invoices
 فواتير الموردين وأوامر الشراء والعهد والمواد المصروفة من المخزون وتكلفة ساعات الفريق	supplier invoices, purchase orders, petty cash, materials from stock and the team's hours cost
@@ -6239,6 +6271,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 في مصرف الراجحي	at Al Rajhi Bank
 في ملف المرشح	in the candidate file
 في ملف الموظف	in the employee record
+في ملفها	in its record
 في نافذة الطباعة	in the print window
 في نافذة الطباعة اختر الحجم	In the print dialog choose paper size
 في نطاق حكم المادة	within the scope of Article
@@ -6407,6 +6440,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 كل السطور سليمة	All rows are valid
 كل السعوديين يُحتسبون كاملا	All Saudis are counted in full
 كل السعوديين يُحتسبون كاملاً	All Saudis are counted in full
+كل السنوات	All years
 كل الشروحات	All guides
 كل الصلاحيات	all permissions
 كل الفترة	all time
@@ -6666,6 +6700,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 لا توجد مستخلصات	No claims
 لا توجد مستندات	No documents
 لا توجد مستندات للتوقيع	No documents to sign
+لا توجد مستندات مؤرشفة بعد	No archived documents yet
 لا توجد مستندات مسجّلة	No documents recorded
 لا توجد مسودات	No drafts
 لا توجد مسيرات	No payroll runs
@@ -6761,6 +6796,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 لا ينطبق	Not applicable
 لا يوجد	None
 لا يوجد آيبان	No IBAN
+لا يوجد أرشيف متاح لصلاحياتك	No archive is open to your permissions
 لا يوجد أعضاء	No members
 لا يوجد أي تصدير	No exports
 لا يوجد أي تغيير	No changes
@@ -7086,6 +7122,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 ما الذي كان سيجعل انضمامك أسهل	What would have made joining easier
 ما الذي يحتاج إلى تحسين	What needs improving
 ما السبب الرئيسي لمغادرتك	What is the main reason you are leaving
+ما انتهى في كل قسم يُجمع هنا تلقائيا	What finished in each department is gathered here automatically
 ما تحتاجه أوامر التصنيع المقترحة	what the suggested production needs
 ما تم	Action taken
 ما تم بشأن البلاغ	Action taken on the report
@@ -7410,7 +7447,9 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 مستند بانتظار توقيعك	A document is waiting for your signature
 مستند جديد	New document
 مستند جديد للمنشأة	New company document
+مستند للأرشيف	Document to the archive
 مستند موقّع إلكترونيا	Electronically signed document
+مستندات أرشيف	Archived documents of
 مستندات أو سيارات للمنشأة تنتهي خلال	company documents or vehicles expiring within
 مستندات أو سيارات للمنشأة تنتهي خلال 30 يوما أو انتهت	company documents or vehicles expiring within 30 days or expired
 مستندات أو عقود منتهية أو تنتهي خلال	documents or contracts expired or expiring within
@@ -7446,6 +7485,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 مسير رواتب شهر	Payroll for
 مسير هذا الشهر معتمد	This month's payroll is approved
 مسيرات	payrolls
+مسيرات الرواتب المعتمدة	Approved payroll runs
 مشاركة	Share
 مشاركته	share it
 مشاريع	projects
@@ -8286,6 +8326,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 وثيقة جديدة	New policy
 وجرّب كل شي بدون بياناتك الحقيقية	and try everything without your real data
 وجّه الكاميرا إلى الباركود	Point the camera at the barcode
+وحتى	and up to
 وحد الائتمان	and the credit limit is
 وحدات أخرى	Other units
 وحدة	unit
@@ -8355,6 +8396,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 وصلتك تأشيرة الخروج والعودة	Your exit/re-entry visa has arrived
 وصلتك تذكرة السفر	Your travel ticket has arrived
 وصلنا طلبك	We got your request
+وصور وغيرها	images and more
 وطابق كل عمود مع بيانات وعد	and map each column to Waad data
 وظيفة شاغرة جديدة	New job opening
 وظيفي	Employee
@@ -8442,6 +8484,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 وليس حكما	and not a verdict
 وليست إيرادا للمنشأة	not company income
 وليست إيراداً للمنشأة	not company income
+وما أرشفته بنفسك تسترجعه متى شئت	what you archived yourself can be restored any time
 وما بيع منه يذهب إلى تكلفة المبيعات	and what was sold goes to cost of sales
 وما لم يُستخدم منها يظهر في حساب المخالصة	unused tickets appear in the final settlement
 وما يلزم تصنيعه أو شراؤه	and what needs to be made or bought
@@ -8450,6 +8493,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 ومحتجز الضمان جزء من قيمة الفاتورة تُحسب عليه الضريبة ولا تصدر فاتورة عند استرداده	and retention is part of the invoice value, taxed, with no invoice when it is repaid
 ومديونية كل عميل	what each customer owes
 ومرحلة مدير الموارد البشرية تُتخطى إن لم يُعيَّن	and the HR-manager step is skipped if none is appointed
+ومستندات القسم بأي صيغة	and the department's documents in any format
 ومفتاحك في جسم الطلب	and your key in the request body
 ومقارنتها بالفعلي	compared with actuals
 ومن الزملاء الذين تختارهم	and from the colleagues you choose
@@ -8858,6 +8902,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 يُحذف الحقل من النماذج. القيم المسجلة سابقا تبقى في السجلات ولا تظهر.	The field is removed from the forms. Values already recorded stay in the records and are not shown.
 يُحذف السعر الخاص من عملاء هذه القائمة ويعودون للافتراضية	Customers on this list lose their special prices and go back to the default
 يُحذف العقد ومرفقاته	The contract and its attachments are deleted
+يُحذف المستند نهائيا ولا يمكن استرجاعه	The document is deleted for good and cannot be restored
 يُحذف المستند ومرفقاته	The document and its attachments are deleted
 يُحذف المستند ومرفقاته.	The document and its attachments are deleted.
 يُحذف الهدف ونتائجه الرئيسية	The objective and its key results will be deleted

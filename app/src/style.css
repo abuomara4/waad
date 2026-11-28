@@ -505,3 +505,9 @@ h1,h2,h3,.ph-co{font-family:WaadSAR,"Plus Jakarta Sans","Noto Kufi Arabic","IBM 
 .wv-vision{margin:0;max-width:30em;font-size:1.15em;line-height:1.6;color:#fff}.wv-vision span{display:block;color:#C9B27B;font-size:.8em;font-weight:600;margin-bottom:.15em}
 .wv-week{list-style:none;margin:0;padding:0;display:grid;gap:.55em;text-align:start;min-width:min(26em,80vw)}
 .wv-week li{display:flex;align-items:center;gap:.8em;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:.5em .9em}
+
+/* «الأرشيف» (recarchive.js): department tabs as links, sections one under another */
+.tabs a.tab{flex:1;text-align:center;padding:8px 10px;border-radius:8px;color:var(--muted);text-decoration:none;white-space:nowrap}
+.tabs a.tab.on{background:var(--surface);color:var(--ink);box-shadow:var(--sh1);font-weight:600}
+.tabs:has(a.tab){overflow-x:auto}
+.arsec{margin-bottom:22px}.arsec h2{font-size:17px;margin:0 0 8px;display:flex;align-items:center;gap:8px}

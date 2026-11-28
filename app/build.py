@@ -79,6 +79,7 @@ html = f'''<!doctype html>
 {r('sign.js')}
 {r('search.js')}
 {r('archive.js')}
+{r('recarchive.js')}
 {r('notes.js')}
 {r('portal.js')}
 {r('agreements.js')}

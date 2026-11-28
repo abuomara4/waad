@@ -2,6 +2,9 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('28 نوفمبر 2026', '28 November 2026', [
+  ('الأرشيف لكل قسم: الموظفون السابقون والمسيرات المعتمدة والفواتير والعقود والمشاريع المنتهية تُجمع تلقائيا، ومستندات كل قسم بأي صيغة (PDF وWord وExcel وصور)، واسترجاع العملاء والموردين والأصناف المؤرشفة، والتصدير إلى Excel وWord وCSV وPDF', 'An archive for every department: former employees, approved payrolls, finished invoices, contracts and projects gathered automatically, each department\'s documents in any format (PDF, Word, Excel, images), archived customers, suppliers and items restored in one click, and export to Excel, Word, CSV and PDF'),
+ ]),
  ('27 نوفمبر 2026', '27 November 2026', [
   ('قراءة الفاتورة بالكاميرا: صوّر الفاتورة في طلب المصروف أو تسوية العهدة أو فواتير الموردين، فيقرأ وعد رمز QR الضريبي على جهازك ويعبّي المبلغ والمورد والرقم الضريبي والتاريخ، وينبّه إذا قُدّمت الفاتورة نفسها من قبل', 'Read an invoice with the camera: photograph it in an expense claim, a petty cash settlement or the supplier inbox, and Waad reads its ZATCA QR on your device and fills in the amount, supplier, VAT number and date, and warns when the same invoice was already submitted'),
  ]),

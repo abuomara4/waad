@@ -137,6 +137,10 @@ const GUIDE = {
       ['من «الموظفون» افتح سجل الموظف واضغط «إنشاء دخول للموظف».', 'In «Employees» open the employee\'s record and press «Create employee login».'],
       ['يظهر رمز المنشأة والرقم الوظيفي وكلمة مرور مؤقتة، وأرسلها للموظف بزر الواتساب.', 'The company code, employee number and a temporary password appear; send them with the WhatsApp button.'],
       ['المدراء والمحاسبون يُدعَون بالبريد من «المستخدمون والدعوات».', 'Managers and accountants are invited by e-mail from «Users and invitations».']] },
+    { id: 'arch', go: '#/archive', t: ['الأرشيف لكل قسم', 'The archive of every department'], s: [
+      ['افتح «الأرشيف» واختر القسم: يظهر فيه تلقائيا ما انتهى، مثل الموظفين السابقين والمسيرات المعتمدة والفواتير الملغاة أو القديمة والعقود والمشاريع المنتهية.', 'Open «Archive» and pick the department: what finished shows by itself, such as former employees, approved payrolls, void or old invoices, ended contracts and projects.'],
+      ['«+ مستند للأرشيف» يحفظ ملفات القسم بأي صيغة (PDF وWord وExcel وPowerPoint وصور ونص)، ويراها أهل القسم فقط. الحذف للمالك والمدير فقط.', '«+ Document to the archive» keeps the department\'s files in any format (PDF, Word, Excel, PowerPoint, images, text); only that department sees them. Only the owner or an admin deletes.'],
+      ['العميل أو المورد أو الصنف تؤرشفه بإلغاء «نشط» في ملفه، وتسترجعه من الأرشيف بضغطة. وصدّر الأرشيف إلى Excel أو Word أو CSV أو PDF.', 'Archive a customer, supplier or item by unticking «Active» in its record and restore it from the archive in one click. Export the archive to Excel, Word, CSV or PDF.']] },
     { id: 'cmpl', go: '#/compliance', t: ['تابع الامتثال من مكان واحد', 'Follow compliance in one place'], s: [
       ['افتح «الامتثال» أسبوعيا: البطاقات الحمراء عاجلة، والصفراء تحتاج متابعة.', 'Open «Compliance» weekly: red cards are urgent, amber need follow-up.'],
       ['اضغط أي بطاقة لتنتقل للصفحة التي تعالجها، مثل الوثائق أو المسير.', 'Click a card to go to the page that fixes it, like documents or payroll.']] },

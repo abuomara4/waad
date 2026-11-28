@@ -1415,6 +1415,23 @@ with sync_playwright() as pw:
     ok(o.locator('#dlg[open]').count() == 0, 'welcome: the preview plays what HR typed, over the setup'); o.click('#wv .wv-x'); o.wait_for_selector('#dlg[open] textarea[name=note]')
     ok(o.input_value('#dlg textarea[name=note]') == 'أهلا بك في فريقنا', 'welcome: after the preview the setup comes back as it was'); modal_ok(o)
     ok(sql("select (wel_note = 'أهلا بك في فريقنا' and core_values->1->>'en' = 'Excellence')::text from companies where name = 'شركة وعد التجريبية'") == 'true', 'welcome: HR writes the manager\'s words and the values once for all new employees')
+    # the archive (0161): a tab per department, a Word document kept in the HR archive, exports, an archived customer restored
+    go(o, '#/archive?s=hr'); o.wait_for_selector('#arnew')
+    ok(o.locator('.tabs a.tab').count() >= 5 and 'الموظفون السابقون' in o.inner_text('#arbody'), 'archive: the owner sees a tab per department, HR lists the former employees')
+    o.click('#arnew'); o.wait_for_selector('#dlg[open] #arf'); o.fill('#dlg input[name=title]', 'مخالصة نهائية موقعة'); o.fill('#dlg input[name=ref]', 'CL-77')
+    o.set_input_files('#arf', files=[{'name': 'clearance.docx', 'mimeType': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'buffer': b'PK\x03\x04 word test'},
+                                     {'name': 'photo.png', 'mimeType': 'image/png', 'buffer': bytes.fromhex('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a5f00000000049454e44ae426082')}])
+    modal_ok(o); o.wait_for_selector('[data-ao]')
+    ok(sql("select count(*) from archive_docs where section = 'hr' and ref = 'CL-77'") == '2' and 'clearance.docx' in o.inner_text('#arbody'), 'archive: a Word file and a photo are kept in the HR archive')
+    with o.expect_download() as dl: o.click('[data-ex=doc]')
+    ok(dl.value.suggested_filename.endswith('.doc'), 'archive: the archive leaves as a Word file')
+    with o.expect_download() as dl: o.click('[data-ex=xlsx]')
+    ok(dl.value.suggested_filename.endswith('.xlsx'), 'archive: … and as Excel')
+    ar_c = sql("select id from parties where kind = 'customer' and company_id = (select id from companies where name = 'شركة وعد التجريبية') order by created_at limit 1")
+    sqlx("update parties set active = false where id = '%s'" % ar_c)
+    go(o, '#/archive?s=sales'); o.wait_for_selector('[data-ar]'); o.click('[data-ar="%s"]' % ar_c); o.wait_for_timeout(600)
+    ok(sql("select active::text from parties where id = '%s'" % ar_c) == 'true', 'archive: an archived customer is restored from the archive')
+    ok(e.locator('#nav a[href="#/archive"]').count() == 0, 'archive: an ordinary employee has no archive in the menu')
     sqlx("update employees set hire_date = '%s', probation_end = %s where %s" % (onb_old[0], ("'%s'" % onb_old[1]) if onb_old[1] else 'null', onb_w))
     # contracts and agreements: a customer contract ending soon raises the bell, renews, and makes a recurring invoice
     ag_c = sql("select name from parties where kind = 'customer' order by created_at limit 1")
