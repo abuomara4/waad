@@ -1518,6 +1518,13 @@ with sync_playwright() as pw:
     e.context.set_offline(False); e.evaluate("offFlush(true)"); e.wait_for_timeout(1500)
     ok(n_q == 1 and e.evaluate("offQ().length") == 0, 'offline: the punch waits on the device while offline and leaves the queue when the connection returns')
     sqlx("update companies set att_offline = false where id = '%s'" % co_id)
+    # forecasts (0167): every tab computes from the company's own data, and the employee has none
+    for tb in ['finance', 'hr', 'sales', 'stock', 'projects']:
+        go(o, '#/predict/' + tb); o.wait_for_selector('#prb .card, #prb .err', timeout=20000)
+        ok(o.locator('#prb .err').count() == 0 and o.locator('#prb .card').count() >= 3, 'forecasts: the %s tab shows its estimates' % tb)
+    go(o, '#/predict/finance'); o.wait_for_selector('#prb .card')
+    ok(inmenu(o, '#/predict') and o.locator('#prb [data-px]').count() >= 1, 'forecasts: in the dashboard menu, each table goes to Excel')
+    ok(e.locator('#nav a[href="#/predict"]').count() == 0, 'forecasts: an ordinary employee has no forecasts in the menu')
     # contracts and agreements: a customer contract ending soon raises the bell, renews, and makes a recurring invoice
     ag_c = sql("select name from parties where kind = 'customer' order by created_at limit 1")
     go(o, '#/agreements'); o.wait_for_selector('#agn'); o.click('#agn'); o.wait_for_selector('#dlg[open] select[name=party]')

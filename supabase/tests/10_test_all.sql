@@ -5125,6 +5125,34 @@ select t.ok((public.pos_sale_offline(:'cid', :'osh'::uuid, jsonb_build_object('p
 select t.ok((select sold_at < synced_at from public.pos_offline_sales where invoice_id = (:'pso'::jsonb->>'invoice')::uuid), 'offline: the invoice keeps the time it was really sold');
 select t.err($$select public.pos_sale_offline('$$ || :'cid' || $$', '$$ || :'osh' || $$', '{"party":"$$ || :'c1' || $$","points":10,"lines":[{"item":"$$ || :'i3' || $$","qty":1,"price":100}]}', 115, 0, 'dev-0002-abcd', now())$$, 'النقاط', 'offline: no loyalty points without a connection');
 reset role;
+-- 36. forecasts (0167): every forecast runs on the company's own data, for the roles that may see it
+select t.ok(public.pr_median(array[5,1,3]::numeric[]) = 3 and public.pr_median(array[1,2,3,4]::numeric[]) = 2.5 and public.pr_median('{}'::numeric[]) is null, 'forecasts: the median used for buying rhythms');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok(jsonb_array_length(public.pr_cashflow(:'cid', 13)->'weeks') = 13 and (public.pr_cashflow(:'cid', 13)->>'payroll')::numeric > 0, 'cash forecast: 13 weeks with payroll, bills, instalments and expected collections');
+select t.ok((select count(*) >= 1 from public.pr_customers_pay(:'cid')), 'collections: each customer''s payment habit and expected dates');
+select t.ok((public.pr_year_end(:'cid') ? 'year_end') and (public.pr_year_end(:'cid')->'vat' ? 'expected'), 'year end: profit to the end of the year and this quarter''s VAT');
+select t.ok((select count(*) >= 0 from public.pr_expense_outliers(:'cid', 30)), 'unusual expenses: lines far above the account''s usual amount');
+select t.ok((select count(*) >= 3 from public.pr_attrition(:'cid')), 'attrition: an indicator for every in-service employee');
+select t.ok((public.pr_payroll_next(:'cid')->>'total')::numeric > 0, 'payroll next year: monthly cost × 12 with raises and planned hires');
+select t.ok((select count(*) >= 0 from public.pr_absence(:'cid')) and (select count(*) >= 0 from public.pr_overtime(:'cid')), 'absence and overtime forecasts run');
+select t.ok((select count(*) >= 3 from public.pr_leave_build(:'cid')) and (public.pr_hiring(:'cid') ? 'open'), 'leave build-up and time to hire');
+select t.ok((select count(*) >= 3 from public.pr_promotion(:'cid')), 'promotion readiness for every employee');
+select t.ok((select count(*) >= 0 from public.pr_buying(:'cid')) and (select count(*) >= 0 from public.pr_suggest(:'cid', :'c1')) and (select count(*) >= 0 from public.pr_leads(:'cid')), 'buying rhythm, suggestions and lead win rates');
+select t.ok((select count(*) >= 0 from public.pr_reps(:'cid')) and (select count(*) >= 0 from public.pr_pos_hours(:'cid')), 'reps'' month-end projection and till hours');
+select t.ok((select count(*) >= 1 from public.pr_stock(:'cid')) and (select count(*) >= 0 from public.pr_suppliers(:'cid')) and (select count(*) >= 0 from public.pr_prices(:'cid')) and (select count(*) >= 0 from public.pr_expiry(:'cid')), 'stock run-out, supplier delays, price trends and expiry risk');
+select t.ok((select count(*) >= 0 from public.pr_projects(:'cid')) and (select count(*) >= 0 from public.pr_breakdowns(:'cid')) and (select count(*) >= 0 from public.pr_overload(:'cid')), 'project finish and cost, breakdowns and overload');
+select t.ok(jsonb_typeof(public.pr_alerts(:'cid')) = 'array', 'alerts: the bell list for the signed-in role');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.pr_cashflow('$$ || :'cid' || $$', 13)$$, '42501|مصرح', 'forecasts: an employee cannot see the cash forecast');
+select t.err($$select * from public.pr_attrition('$$ || :'cid' || $$')$$, '42501|مصرح', 'forecasts: an employee cannot see who may leave');
+select t.ok(public.pr_alerts(:'cid') = '[]'::jsonb, 'alerts: an ordinary employee gets none');
+select t.ok(current_setting('waad.pr_sys', true) is distinct from 'on', 'forecasts: the system switch never stays on for the caller');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select t.err($$select * from public.pr_promotion('$$ || :'cid' || $$')$$, '42501|مصرح', 'forecasts: a manager does not see the promotion list');
+reset role;
+select t.ok((select count(*) >= 0 from public.predict_push_due()) and jsonb_typeof(public.predict_digest(:'cid')) = 'array', 'alerts: the notify job gets phone alerts and the weekly digest');
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

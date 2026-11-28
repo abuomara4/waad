@@ -100,6 +100,7 @@ html = f'''<!doctype html>
 {r('ops.js')}
 {r('office.js')}
 {r('offline.js')}
+{r('predict.js')}
 {r('finance2.js')}
 {r('finance3.js')}
 {r('bio.js')}

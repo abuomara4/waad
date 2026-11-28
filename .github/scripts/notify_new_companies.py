@@ -173,7 +173,7 @@ def push_notices():
         psql("insert into public.push_keys(id, public_key, private_pem) values (1, %s, %s) on conflict (id) do nothing" % (sqlq(pub), sqlq(v.private_pem().decode())))
         print('push: key pair created'); return
     vapid = Vapid01.from_pem(k['pem'].encode())
-    rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from public.push_due() limit 300) x"))
+    rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from (select * from public.push_due() union all select * from public.predict_push_due()) u limit 300) x"))
     if not rows:
         print('push: none due'); return
     _, cmail = contact()
@@ -332,6 +332,9 @@ def weekly():
         if not r.get('email'): continue
         d = json.loads(psql("select public.weekly_report('%s', '%s')" % (r['company_id'], r['week_from'])))
         body = weekly_body(r['name'], d)
+        if body is not None:   # forecasts (0167): the coming alerts, counts and short texts only
+            al = json.loads(psql("select public.predict_digest('%s')" % r['company_id']) or '[]')
+            if al: body += '\n\nتنبيهات تنبؤية:\n' + '\n'.join('• ' + x['ar'] for x in al[:5]) + '\n\nForecast alerts:\n' + '\n'.join('• ' + x['en'] for x in al[:5])
         if body is None or mail(r['email'], 'وعد: ملخص الأسبوع %s' % r['week_from'], body):
             psql("update public.companies set weekly_report_sent = '%s' where id = '%s'" % (r['week_from'], r['company_id']))
             n += body is not None; skip += body is None

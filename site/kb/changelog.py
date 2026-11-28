@@ -2,6 +2,12 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('30 نوفمبر 2026', '30 November 2026', [
+  ('التحليلات التنبؤية من بيانات منشأتك داخل النظام: التدفق النقدي لـ13 أسبوعا وتنبيه نقص السيولة، وموعد تحصيل كل عميل ومخاطر تعثره، والربح المتوقع لنهاية السنة وضريبة الربع، والمصروفات غير المعتادة', 'Predictive analytics from your own data inside the system: 13-week cash flow with a low-cash alert, each customer\'s expected payment and default risk, expected year-end profit and quarter VAT, and unusual expenses'),
+  ('للموارد البشرية: من قد يترك العمل، وتكلفة رواتب السنة القادمة، والغياب المتوقع، والعمل الإضافي حتى نهاية الشهر، ورصيد الإجازات، ومدة التوظيف، وجاهزية الترقية، والتوطين لو خرج المتوقع خروجهم', 'For HR: who may leave, next year\'s payroll cost, expected absence, overtime to the month end, leave build-up, time to hire, promotion readiness, and Saudization if likely leavers go'),
+  ('للمبيعات والمخزون والمشاريع: إيقاع شراء العملاء ومنتجات مقترحة، واحتمال الفوز بالفرص، وأهداف المندوبين، وأوقات الذروة، ومتى ينفد كل صنف، وتأخر الموردين واتجاه الأسعار، وموعد انتهاء المشاريع وتكلفتها، والأعطال المتوقعة', 'For sales, stock and projects: buying rhythm and suggested products, win probability, reps\' targets, peak hours, when each item runs out, supplier delays and price trends, project finish dates and cost, and expected breakdowns'),
+  ('التنبيهات التنبؤية في الجرس وعلى الجوال وفي الإيميل الأسبوعي للمالك', 'Forecast alerts in the bell, on the phone and in the owner\'s weekly e-mail'),
+ ]),
  ('29 نوفمبر 2026', '29 November 2026', [
   ('مراجعة الرواتب السنوية بميزانية: المدير يقترح نسبة لفريقه دون أن يرى الرواتب، والمالك يعتمد، والموارد البشرية تطبّق في تاريخ السريان', 'An annual salary review with a budget: managers propose a % for their team without seeing salaries, the owner approves, HR applies on the effective date'),
   ('مصفوفة المواهب (9-Box) والمسارات الوظيفية، والتعلّم الإلكتروني بدرس واختبار يُصحَّح على الخادم وشهادة إتمام', 'A 9-box talent grid and career paths, and e-learning with a lesson, a server-marked quiz and a certificate'),
