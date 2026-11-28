@@ -379,8 +379,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     hit(first?'visit':'view');
     document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*="start=signup"]');if(a)hit('cta',true)});
   }
-  // the FAQ keeps one answer open: opening a question closes the one before, so the page does not grow
-  document.addEventListener('toggle',function(e){var d=e.target;if(!d.open||!d.closest||!d.closest('.faq'))return;d.closest('.faq').querySelectorAll('details[open]').forEach(function(x){if(x!==d)x.open=false;});},true);
+  // every list of questions on the site keeps one answer open: opening one closes the others beside it, so the page does not grow
+  document.addEventListener('toggle',function(e){var d=e.target;if(!d.open||d.tagName!=='DETAILS'||d.closest('.mm')||!d.parentElement)return;
+    Array.prototype.forEach.call(d.parentElement.children,function(x){if(x!==d&&x.tagName==='DETAILS'&&x.open)x.open=false;});},true);
   rpc('site_content').then(function(r){return r.ok?r.json():null}).then(function(c){
     if(!c)return;
     var set=function(el,ar,en){el.innerHTML='<span class="ar"></span><span class="en"></span>';el.firstChild.textContent=ar||'';el.lastChild.textContent=en||ar||''};
