@@ -181,7 +181,7 @@ with sync_playwright() as pw:
     o.locator('tbody tr', has_text='محمد العتيبي').click(); o.fill('#dlg input[name=d]', '5000'); o.click('#mok'); o.wait_for_selector('#merr .err')
     ok('م70' in o.inner_text('#merr'), 'payroll fine above 5 days wage rejected (Art. 70)'); o.click('#mx')
     ok(o.locator('.pstep').count() == 3 and o.locator('#ap').count() == 0, 'payroll shows the three sign-off steps; no final approval before HR and finance')
-    o.click('#sg'); o.wait_for_timeout(500); ok(o.locator('.pstep.done').count() == 1 and 'اعتماد المالية' in o.inner_text('#sg'), 'HR step signed; finance is next')
+    o.click('#sg'); o.wait_for_selector('.pstep.done'); o.wait_for_timeout(300); ok(o.locator('.pstep.done').count() == 1 and 'اعتماد المالية' in o.inner_text('#sg'), 'HR step signed; finance is next')
     o.click('#rt'); o.fill('#dlg textarea[name=n]', 'تأكد من الإضافي'); modal_ok(o); o.wait_for_timeout(500)
     ok('تأكد من الإضافي' in o.inner_text('#page') and o.locator('.pstep.done').count() == 0, 'payroll returned for correction with the reason; signatures cleared')
     o.click('#sg'); o.wait_for_timeout(500); o.click('#sg'); o.wait_for_timeout(500)
