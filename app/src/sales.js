@@ -162,7 +162,7 @@ VIEWS['#/deliveries'] = async (page, arg) => {
   const [dns, orders, L] = await Promise.all([db.get('delivery_notes', Object.assign(C(), { order: 'date.desc,no.desc', limit: 300 })), db.get('sales_orders', Object.assign(C(), { kind: 'eq.order', select: 'id,no' })), soLookups()]);
   const om = {}; orders.forEach(o => om[o.id] = o.no);
   page.innerHTML = `<div class="head"><div><h1>إشعارات التسليم</h1><div class="muted small">تُصدر من أمر البيع عند خروج البضاعة للعميل</div></div><a class="btn" href="#/orders">أوامر البيع</a></div>
-    ${tbl([{ t: 'الرقم', h: n => `<span class="num">${esc(n.no)}</span>` }, { t: 'التاريخ', h: n => fdate(n.date) }, { t: 'أمر البيع', h: n => `<span class="num">${esc(om[n.order_id] || '')}</span>` }, { t: 'العميل', h: n => esc((L.pm[n.party_id] || {}).name || '—') }, { t: 'المستلم', h: n => esc(n.received_by || '—') }, { t: 'الحالة', h: n => badge(n.status) }],
+    ${tbl([{ t: 'الرقم', h: n => `<span class="num">${esc(n.no)}</span>` }, { t: 'التاريخ', h: n => fdate(n.date) }, { t: 'أمر البيع', h: n => `<span class="num">${esc(om[n.order_id] || '')}</span>` }, { t: 'العميل', h: n => esc((L.pm[n.party_id] || {}).name || '—') }, { t: 'المستلم', h: n => esc(n.received_by || '—') }, { t: 'الحالة', h: n => badge(n.status) }, { t: 'التوصيل', h: n => typeof DST !== 'undefined' && n.dstatus ? `<span class="badge ${DST[n.dstatus][1]}">${esc(tr(DST[n.dstatus][0]))}</span>` : '' }],
       dns, { empty: 'لا توجد إشعارات تسليم', onRow: true })}`;
   bindRows(page, dns, n => location.hash = '#/deliveries/' + n.id);
 };
@@ -170,12 +170,13 @@ async function dnView(page, id) {
   const [[n], lines, L] = await Promise.all([db.get('delivery_notes', { id: 'eq.' + id }), db.get('delivery_note_lines', { note_id: 'eq.' + id, order: 'id' }), soLookups()]);
   if (!n) throw new Error('الإشعار غير موجود');
   const [[o]] = await Promise.all([db.get('sales_orders', { id: 'eq.' + n.order_id, select: 'id,no,date' })]);
-  const party = L.pm[n.party_id];
+  const party = L.pm[n.party_id], dlv = typeof dnDeliveryBox === 'function' ? await dnDeliveryBox(n) : '';
   page.innerHTML = `<div class="head"><div><a href="#/deliveries" class="small back">إشعارات التسليم</a><h1>إشعار تسليم <span class="num">${esc(n.no)}</span> ${badge(n.status)}</h1>
       <div class="muted">${esc(party ? party.name : '')} · ${fdate(n.date)} · أمر البيع <a href="#/orders/${n.order_id}" class="num">${esc(o ? o.no : '')}</a></div></div>
       <div class="row">${n.status === 'posted' && (can('sales') || can('stock')) ? '<button class="btn danger" id="dvd">إلغاء الإشعار</button>' : ''}<button class="btn" id="dprint">طباعة</button></div></div>
     <div class="card">${tbl([{ t: 'الصنف', h: l => esc(((L.im[l.item_id] || {}).code || '') + ' — ' + ((L.im[l.item_id] || {}).name || '')) }, { t: 'الوحدة', h: l => esc((L.im[l.item_id] || {}).unit || '—') }, { t: 'الكمية المسلّمة', r: 1, h: l => qtyTxt(l.qty) }], lines)}
-      ${n.received_by ? `<p>المستلم: <b>${esc(n.received_by)}</b></p>` : ''}${n.note ? `<p class="muted small">${esc(n.note)}</p>` : ''}${n.void_reason ? `<p class="small">سبب الإلغاء: ${esc(n.void_reason)}</p>` : ''}</div>`;
+      ${n.received_by ? `<p>المستلم: <b>${esc(n.received_by)}</b></p>` : ''}${n.note ? `<p class="muted small">${esc(n.note)}</p>` : ''}${n.void_reason ? `<p class="small">سبب الإلغاء: ${esc(n.void_reason)}</p>` : ''}</div>${dlv}`;
+  if (typeof bindDnDelivery === 'function') bindDnDelivery(page, n);
   $('#dprint', page).onclick = () => { const w = document.createElement('div'); w.innerHTML = salesSheet({ kind: 'dn', doc: n, lines, party, im: L.im, order: o }); printWith(w.firstElementChild, '@page{size:A4 portrait;margin:12mm}'); };
   if ($('#dvd', page)) $('#dvd', page).onclick = () => modal('إلغاء إشعار التسليم', field('السبب', '<textarea name="r" rows="2" required></textarea>') + '<p class="muted small">تعود الكميات إلى المتبقي للتسليم في أمر البيع.</p>', {
     ok: 'إلغاء الإشعار', onOk: async f => { await db.rpc('delivery_void', { p_id: id, p_reason: f.r }); toast('أُلغي الإشعار'); route(); } });

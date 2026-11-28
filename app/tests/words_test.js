@@ -1,0 +1,22 @@
+// node app/tests/words_test.js — amounts in words on cheques (Arabic and English)
+const AW = require('../src/words.js'); let ok = 0, bad = 0;
+const t = (got, want, name) => { if (got === want) ok++; else { bad++; console.log('FAIL', name, '\n  got :', got, '\n  want:', want); } };
+t(AW.arMoney(1), 'فقط ريال واحد لا غير', 'one riyal');
+t(AW.arMoney(2), 'فقط ريالان لا غير', 'two riyals');
+t(AW.arMoney(3), 'فقط ثلاثة ريالات لا غير', '3 riyals plural');
+t(AW.arMoney(11), 'فقط أحد عشر ريالا لا غير', '11 accusative');
+t(AW.arMoney(25), 'فقط خمسة وعشرون ريالا لا غير', 'units before tens');
+t(AW.arMoney(100), 'فقط مائة ريال لا غير', '100');
+t(AW.arMoney(200), 'فقط مائتا ريال لا غير', '200');
+t(AW.arMoney(1000), 'فقط ألف ريال لا غير', '1000');
+t(AW.arMoney(2000), 'فقط ألفان ريال لا غير', '2000');
+t(AW.arMoney(5000), 'فقط خمسة آلاف ريال لا غير', '5000');
+t(AW.arMoney(15000), 'فقط خمسة عشر ألفا ريال لا غير', '15000');
+t(AW.arMoney(1250.5), 'فقط ألف ومائتان وخمسون ريالا وخمسون هللة لا غير', 'riyals and halalas');
+t(AW.arMoney(0.75), 'فقط خمسة وسبعون هللة لا غير', 'halalas only');
+t(AW.arMoney(1000000), 'فقط مليون ريال لا غير', 'a million');
+t(AW.arMoney(3500000), 'فقط ثلاثة ملايين وخمسمائة ألف ريال لا غير', 'millions and thousands');
+t(AW.enMoney(1250.5), 'One thousand two hundred and fifty Saudi riyals and fifty halalas only', 'English');
+t(AW.enMoney(1), 'One Saudi riyal only', 'English one');
+t(AW.enMoney(21000.01), 'Twenty-one thousand Saudi riyals and one halala only', 'English thousands');
+console.log(ok + ' passed, ' + bad + ' failed'); process.exit(bad ? 1 : 0);

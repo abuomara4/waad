@@ -2,6 +2,17 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('29 نوفمبر 2026', '29 November 2026', [
+  ('مراجعة الرواتب السنوية بميزانية: المدير يقترح نسبة لفريقه دون أن يرى الرواتب، والمالك يعتمد، والموارد البشرية تطبّق في تاريخ السريان', 'An annual salary review with a budget: managers propose a % for their team without seeing salaries, the owner approves, HR applies on the effective date'),
+  ('مصفوفة المواهب (9-Box) والمسارات الوظيفية، والتعلّم الإلكتروني بدرس واختبار يُصحَّح على الخادم وشهادة إتمام', 'A 9-box talent grid and career paths, and e-learning with a lesson, a server-marked quiz and a certificate'),
+  ('مخصص الإجازات السنوية الشهري، وميزانية العمل الإضافي لكل قسم، وخيارات حجز الطيران والفندق في طلب رحلة العمل', 'A monthly annual leave provision, an overtime budget per department, and flight and hotel options on business trip requests'),
+  ('طباعة الشيكات على شكل شيك بنكك بالمبلغ كتابة، وسيناريوهات الموازنة، وتوقعات المبيعات من الاتجاه والفرص', 'Cheque printing on your bank\'s layout with the amount in words, budget scenarios, and a sales forecast from the trend and the pipeline'),
+  ('رضا العملاء برابط تقييم، والاشتراكات بالإيراد الشهري المتكرر ونسبة الإلغاء، ورابط حجز المواعيد للعملاء', 'Customer satisfaction by a rating link, subscriptions with monthly recurring revenue and churn, and an appointment booking link for customers'),
+  ('التوصيل مع إثبات التسليم: المندوب يسجّل اسم المستلم وتوقيعه أو صورة وموقعه من جواله', 'Delivery with proof: the driver records the receiver\'s name and signature or a photo and the location from the phone'),
+  ('توقع الطلب على المخزون، وبضاعة الأمانة لدى العملاء، والصيانة الوقائية، وفحص الجودة بنسبة القبول لكل مورد', 'Stock demand forecast, consignment stock at customers, preventive maintenance, and quality inspection with each supplier\'s pass rate'),
+  ('حجز القاعات، وسجل الزوار، ومدة حفظ البيانات الشخصية، وسجل تغييرات الحقول', 'Room booking, a visitor log, personal data retention periods, and a field change history'),
+  ('العمل دون اتصال: الحضور والبيع في نقطة البيع يستمران عند انقطاع الإنترنت ويُرسلان عند عودته', 'Working offline: attendance and point-of-sale sales keep working when the internet drops and are sent when it returns'),
+ ]),
  ('28 نوفمبر 2026', '28 November 2026', [
   ('الأرشيف لكل قسم: الموظفون السابقون والمسيرات المعتمدة والفواتير والعقود والمشاريع المنتهية تُجمع تلقائيا، ومستندات كل قسم بأي صيغة (PDF وWord وExcel وصور)، واسترجاع العملاء والموردين والأصناف المؤرشفة، والتصدير إلى Excel وWord وCSV وPDF', 'An archive for every department: former employees, approved payrolls, finished invoices, contracts and projects gathered automatically, each department\'s documents in any format (PDF, Word, Excel, images), archived customers, suppliers and items restored in one click, and export to Excel, Word, CSV and PDF'),
  ]),

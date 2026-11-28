@@ -94,6 +94,12 @@ html = f'''<!doctype html>
 {r('extras.js')}
 {r('extras2.js')}
 {r('extras3.js')}
+{r('hr3.js')}
+{r('words.js')}
+{r('finsales.js')}
+{r('ops.js')}
+{r('office.js')}
+{r('offline.js')}
 {r('finance2.js')}
 {r('finance3.js')}
 {r('bio.js')}

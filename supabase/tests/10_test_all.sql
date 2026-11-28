@@ -1250,7 +1250,7 @@ select public.submit_request(:'cid', 'permit', null, '2027-09-05', '2027-09-05',
 select t.err($$select public.submit_request('$$ || :'cid' || $$', 'permit', null, '2027-09-20', '2027-09-20', null, '{"hours":1}')$$, 'المتبقي لك 0.5', 'permit hours are capped per month');
 select t.ok(public.submit_request(:'cid', 'permit', null, '2027-10-02', '2027-10-02', null, '{"hours":2}') is not null, 'next month starts a new allowance');
 select t.ok((select permit_limit = 2 and permit_used = 1.5 and punch_limit = 1 from public.my_month_limits(:'cid', '2027-09-10')), 'the employee sees the monthly limits and what is used');
-select t.err($$select public.submit_request('$$ || :'cid' || $$', 'punch', null, public.riyadh_today() + 1, null, null, '{"in":"08:00"}')$$, 'يوماً مضى', 'no forgotten fingerprint for a future day');
+select t.err($$select public.submit_request('$$ || :'cid' || $$', 'punch', null, current_date + 1, null, null, '{"in":"08:00"}')$$, 'يوماً مضى', 'no forgotten fingerprint for a future day');
 select t.err($$select public.submit_request('$$ || :'cid' || $$', 'punch', null, public.riyadh_today() - 1, null, null, '{}')$$, 'وقت الحضور أو الانصراف', 'the request states the missing time');
 select public.submit_request(:'cid', 'punch', null, public.riyadh_today() - 1, null, null, '{"in":"08:05","out":"16:10"}', 'نسيت البصمة') as pu1 \gset
 select t.ok((select route = array['m','p'] and to_date = from_date from public.requests where id = :'pu1'), 'a forgotten fingerprint goes to the manager then HR');
@@ -2159,7 +2159,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'api_get')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -3080,7 +3080,7 @@ reset role;
 -- ================= COMPANY DOCUMENTS AND VEHICLES (0097) =================
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
 insert into public.company_documents(company_id, doc_type, doc_no, expiry_date) values (:'cid', 'cr', '1010101010', public.riyadh_today() + 20) returning id as cdoc \gset
-insert into public.vehicles(company_id, plate, make, insurance_expiry) values (:'cid', 'ا ب ج 1234', 'تويوتا', public.riyadh_today() + 10) returning id as car \gset
+insert into public.vehicles(company_id, plate, make, insurance_expiry) values (:'cid', 'ا ب ج 1234', 'تويوتا', current_date + 10) returning id as car \gset
 select t.err($$insert into public.vehicles(company_id, plate, driver_id) values ('$$ || :'cid' || $$', 'X 1', '00000000-0000-0000-0000-000000000099')$$, 'ليس من موظفي|row-level', 'vehicles: the driver must be an employee of the company');
 reset role;
 select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
@@ -4856,6 +4856,274 @@ reset role;
 select t.ok((select count(*) = 0 from public.archive_docs where id = :'arch1'), 'archive: the owner removes a document');
 select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
 select t.ok((select count(*) = 0 from public.archive_docs) and not public.archive_can(:'cid', 'finance'), 'archive: another company sees nothing');
+reset role;
+-- 31. HR batch three (0162): salary review, 9-box, career paths, courses, leave provision, overtime budget, trip options
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.review_create(:'cid', 2027, 'مراجعة 2027', 5, current_date) as rv1 \gset
+select t.ok((select count(*) > 2 from public.salary_review_lines where review_id = :'rv1'), 'salary review: HR opens a review with every in-service employee');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select public.review_propose(:'rv1', :'e_emp', 4, 'أداء ممتاز');
+select t.ok((select count(*) = 1 from public.review_my_team(:'rv1') where employee_id = :'e_emp' and pct = 4), 'salary review: the manager proposes a % for his direct report');
+select t.ok((select count(*) = 0 from public.salary_review_lines), 'salary review: the manager never reads the salaries');
+select t.err($$select public.review_propose('$$ || :'rv1' || $$', '$$ || :'e_mgr' || $$', 50, null)$$, '42501|مصرح', 'salary review: a manager cannot raise himself');
+select t.err($$select public.review_approve('$$ || :'rv1' || $$')$$, '42501|مصرح', 'salary review: only the owner or an admin approves');
+reset role;
+select t.ok((select new_basic = round(cur_basic * 1.04, 2) from public.salary_review_lines where review_id = :'rv1' and employee_id = :'e_emp'), 'salary review: the new basic is the current one plus the %');
+select basic as emp_b0 from public.employees where id = :'e_emp' \gset
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((public.review_summary(:'rv1')->>'increase')::numeric > 0 and not (public.review_summary(:'rv1')->>'over')::boolean, 'salary review: the summary compares the increase with the budget');
+select t.err($$select public.review_apply('$$ || :'rv1' || $$')$$, 'اعتماد', 'salary review: nothing is applied before approval');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.review_approve(:'rv1');
+select public.review_apply(:'rv1') as rvn \gset
+reset role;
+select t.ok((select basic = round(:'emp_b0'::numeric * 1.04, 2) from public.employees where id = :'e_emp') and :'rvn'::int >= 1, 'salary review: applying raises the basic salary');
+select t.ok(exists(select 1 from public.salary_history where employee_id = :'e_emp' and reason like 'مراجعة الرواتب السنوية%'), 'salary review: the salary history keeps the reason');
+-- 9-box
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select public.grid_set(:'cid', :'e_emp', '2026', 3, 2, 'نجم صاعد');
+select t.ok((select count(*) = 1 from public.talent_grid where employee_id = :'e_emp'), 'nine-box: the direct manager places his report');
+select t.err($$select public.grid_set('$$ || :'cid' || $$', '$$ || :'e_mgr' || $$', '2026', 3, 3, null)$$, '42501|مصرح', 'nine-box: a manager cannot place himself');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.talent_grid), 'nine-box: the employee does not see his own box');
+reset role;
+-- career paths
+insert into public.job_descriptions(company_id, title) values (:'cid', 'محاسب أول') returning id as jd2 \gset
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+insert into public.career_paths(company_id, from_jd, to_jd, min_years, requirements) values (:'cid', :'jd1', :'jd2', 3, 'شهادة SOCPA');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select count(*) = 1 from public.career_paths where from_jd = :'jd1'), 'career paths: every employee reads them');
+select t.err($$insert into public.career_paths(company_id, from_jd, to_jd) values ('$$ || :'cid' || $$', '$$ || :'jd2' || $$', '$$ || :'jd1' || $$')$$, 'row-level|policy|42501', 'career paths: only HR writes them');
+reset role;
+-- courses
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.course_save(:'cid', null, 'السلامة المهنية', 'محتوى الدرس', null, 50, true) as crs1 \gset
+select t.ok(public.course_quiz_set(:'crs1', '[{"q":"رقم الطوارئ؟","options":["997","911"],"answer":0},{"q":"لون طفاية الحريق؟","options":["أزرق","أحمر"],"answer":1}]') = 2, 'courses: HR writes the quiz with its answers');
+select t.ok(public.course_assign(:'crs1', array[:'e_emp']::uuid[], current_date + 7) = 1, 'courses: HR assigns the course');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err('select * from public.course_keys', 'permission|42501', 'courses: the employee cannot read the answers');
+select t.err($$select public.course_quiz_get('$$ || :'crs1' || $$')$$, '42501|مصرح', 'courses: the employee cannot read the quiz key');
+select t.ok((public.course_submit(:'crs1', jsonb_build_object((select id::text from public.course_questions where course_id = :'crs1' and sort = 0), 0))->>'passed')::boolean, 'courses: one of two right at 50% passes');
+select t.ok(not (public.course_submit(:'crs1', '{}')->>'passed')::boolean, 'courses: no answers fail');
+select t.ok((select count(*) = 2 from public.course_attempts where course_id = :'crs1'), 'courses: the employee sees his attempts');
+reset role;
+-- leave provision
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select t.ok((public.leave_provision_preview(:'cid', current_date)->>'total')::numeric > 0, 'leave provision: unused leave × daily wage');
+select public.leave_provision_post(:'cid', current_date) as lp1 \gset
+select t.ok(abs((public.leave_provision_preview(:'cid', current_date)->>'adjust')::numeric) < 0.01, 'leave provision: after posting, nothing is left to adjust');
+select t.err($$select public.leave_provision_post('$$ || :'cid' || $$', current_date)$$, 'مطابق', 'leave provision: no second entry for the same figure');
+reset role;
+select t.ok((select source = 'leave_prov' from public.journal_entries where id = :'lp1') and public.account_balance(:'cid', '2510', current_date) < 0, 'leave provision: Dr 5215 / Cr 2510');
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.leave_provision_preview('$$ || :'cid' || $$', current_date)$$, '42501|مصرح', 'leave provision: an employee cannot see it');
+reset role;
+-- overtime budget
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.ot_budget_set(:'cid', null, current_date, 40);
+select t.ok((select budget = 40 and used >= 0 from public.ot_budget_status(:'cid', current_date) where department_id is null), 'overtime budget: hours for the month and the hours used');
+select public.ot_budget_set(:'cid', null, current_date, 0);
+select t.ok((select count(*) = 0 from public.ot_budget_status(:'cid', current_date)), 'overtime budget: zero removes it');
+reset role;
+-- trip options
+insert into public.requests(company_id, employee_id, kind, from_date, to_date, days, route, payload) values (:'cid', :'e_emp', 'trip', current_date + 10, current_date + 12, 3, '{f}', '{"dest":"جدة"}') returning id as trq \gset
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select public.trip_option_add(:'trq', 'flight', 'الخطوط السعودية', 'رحلة 08:00', 900) as to1 \gset
+select public.trip_option_add(:'trq', 'flight', 'طيران ناس', 'رحلة 10:00', 650) as to2 \gset
+select t.err($$select public.trip_option_choose('$$ || :'to2' || $$')$$, '42501|الموارد', 'trip options: the traveller does not choose the booking');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.trip_option_choose(:'to2');
+select public.trip_option_choose(:'to1');
+select t.ok((select count(*) filter (where chosen) = 1 and bool_or(chosen and id = :'to1') from public.trip_options where request_id = :'trq'), 'trip options: one chosen option per kind');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.trip_options) and (select count(*) = 0 from public.salary_reviews) and (select count(*) = 0 from public.courses), 'batch three: another company sees nothing');
+reset role;
+-- 32. finance and sales batch (0163): cheque printing, budget scenarios, CSAT, subscriptions, booking link, forecast, delivery proof
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.cheque_layout_set(:'cid', '{"w":180,"h":80,"date":[140,10]}');
+select public.cheque_save(:'cid', jsonb_build_object('direction','out','party', :'s1','cheque_no','700001','amount',250,'issue_date', current_date,'due_date', current_date + 10)) as chq9 \gset
+select public.cheque_printed(:'chq9', 'مصنع الجودة');
+select t.ok((select printed_at is not null and payee_name = 'مصنع الجودة' from public.cheques where id = :'chq9') and (select cheque_layout->>'w' = '180' from public.companies where id = :'cid'), 'cheque printing: the layout is kept and the printed cheque is marked');
+select t.err($$select public.cheque_printed('$$ || :'chq1' || $$', null)$$, 'الصادرة', 'cheque printing: only outgoing cheques are printed');
+select public.scenario_create(:'cid', extract(year from current_date)::int, 'متفائل', 'actual', 10) as sc1 \gset
+select public.scenario_line_set(:'sc1', '5300', array[100,100,100,100,100,100,100,100,100,100,100,100]::numeric[]);
+select t.ok((select (x->'sc'->>(:'sc1'))::numeric = 1200 from jsonb_array_elements(public.scenario_compare(:'cid', extract(year from current_date)::int)->'rows') x where x->>'code' = '5300'), 'budget scenarios: a line per account and the yearly comparison');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.scenario_compare('$$ || :'cid' || $$', 2026)$$, '42501|مصرح', 'budget scenarios: an employee cannot see them');
+reset role;
+-- CSAT
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.csat_link(:'cid', 'invoice', :'qinv', 'فاتورة', :'c1') as cs1 \gset
+select t.ok(public.csat_link(:'cid', 'invoice', :'qinv', 'فاتورة', :'c1') = :'cs1', 'csat: the same open link is reused for the same document');
+reset role;
+set role anon;
+select t.ok((public.csat_view(:'cs1')->>'answered')::boolean = false, 'csat: the customer opens the link without signing in');
+select public.csat_answer(:'cs1', 5, 'خدمة ممتازة');
+select t.err($$select public.csat_answer('$$ || :'cs1' || $$', 1, null)$$, 'وصلنا', 'csat: answered once only');
+select t.ok(public.csat_view(repeat('0', 64)) is null, 'csat: an unknown link shows nothing');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((public.csat_summary(:'cid', current_date - 1, current_date)->>'csat')::numeric = 100, 'csat: the summary counts 4–5 as satisfied');
+-- subscriptions
+select public.sub_plan_save(:'cid', null, 'باقة الصيانة', :'i3', 300, 1, true) as sp1 \gset
+select public.csub_start(:'cid', :'c1', :'sp1', 2, current_date) as cs_1 \gset
+select t.ok((select r.active and r.lines->0->>'qty' = '2' from public.recurring_invoices r join public.customer_subscriptions s on s.recurring_id = r.id where s.id = :'cs_1'), 'subscriptions: a subscription issues through a recurring invoice');
+select t.ok((public.csub_metrics(:'cid')->>'mrr')::numeric >= 600, 'subscriptions: monthly recurring revenue = price × qty');
+select t.err($$select public.csub_status('$$ || :'cs_1' || $$', 'cancelled', null)$$, 'سبب', 'subscriptions: cancelling needs a reason');
+select public.csub_status(:'cs_1', 'cancelled', 'انتقل لمنافس');
+select t.ok((select not r.active from public.recurring_invoices r join public.customer_subscriptions s on s.recurring_id = r.id where s.id = :'cs_1') and (public.csub_metrics(:'cid')->>'churned_30')::int = 1, 'subscriptions: cancelling stops the invoices and counts as churn');
+-- booking
+select public.booking_page_save(:'cid', null, '{"title":"استشارة مجانية","minutes":30,"days":[0,1,2,3,4,5,6],"from":"00:00","to":"23:30","ahead":10}') as bk1 \gset
+select token as bkt from public.booking_pages where id = :'bk1' \gset
+reset role;
+set role anon;
+select (public.booking_view(:'bkt', current_date + 1)->'free'->>0) as bkf \gset
+select t.ok(:'bkf' = '00:00', 'booking: tomorrow''s free times are shown without signing in');
+select public.booking_make(:'bkt', current_date + 1, :'bkf', 'سعد العميل', '0551234567', null, null);
+select t.err($$select public.booking_make('$$ || :'bkt' || $$', current_date + 1, '00:00', 'عميل آخر', '0551234568', null, null)$$, 'متاحا', 'booking: a taken time cannot be booked twice');
+select t.ok((public.booking_view(:'bkt', current_date + 1)->'free'->>0) = '00:30', 'booking: the taken time leaves the list');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((select count(*) = 1 from public.bookings where page_id = :'bk1'), 'booking: the company sees the booking');
+-- forecast
+select t.ok(public.forecast_linear(array[100,200,300]::numeric[], 2) = array[400,500]::numeric[] and public.forecast_linear(array[300,200,100]::numeric[], 3) = array[0,0,0]::numeric[], 'forecast: a straight-line trend, never below zero');
+select t.ok(jsonb_array_length(public.sales_forecast(:'cid', 3)->'history') = 12 and jsonb_array_length(public.sales_forecast(:'cid', 3)->'forecast') = 3, 'forecast: 12 months of history and 3 ahead');
+-- delivery proof
+select public.delivery_assign(:'dn1', :'e_emp');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok(jsonb_array_length(public.my_deliveries(:'cid')) = 1, 'delivery: the driver sees his delivery with the customer');
+select t.err($$select public.delivery_proof('$$ || :'dn1' || $$', true, '{"name":"أحمد"}')$$, 'توقيع', 'delivery: proof needs a signature or a photo');
+select public.delivery_proof(:'dn1', true, '{"name":"أحمد","sign":"data:image/png;base64,iVBORw0KGgo=","lat":"24.7","lng":"46.7"}');
+reset role;
+select t.ok((select dstatus = 'delivered' and proof_sign is not null and delivered_at is not null from public.delivery_notes where id = :'dn1'), 'delivery: the driver records the receiver''s name and signature');
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select t.err($$select public.delivery_proof('$$ || :'dn1' || $$', false, '{"reason":"مغلق"}')$$, '42501|مصرح|سُجّل', 'delivery: another employee cannot record it');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.csat_requests) and (select count(*) = 0 from public.bookings) and (select count(*) = 0 from public.customer_subscriptions), 'batch 0163: another company sees nothing');
+reset role;
+-- 33. operations batch (0164): demand forecast, consignment, preventive maintenance, quality inspection
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((select count(*) > 0 from public.stock_demand(:'cid', 6, 1)), 'demand forecast: items with sales or stock get a monthly history and a suggestion');
+select public.warehouse_save(:'cid', '{"code":"cons1","name":"أمانة لدى النخبة"}') as whc \gset
+select public.consign_set(:'whc', :'c1');
+select public.stock_transfer(:'cid', jsonb_build_object('from', :'whm', 'to', :'whc', 'lines', jsonb_build_array(jsonb_build_object('item', :'ii1', 'qty', 2))));
+select t.ok((select (x->'items'->0->>'qty')::numeric = 2 from jsonb_array_elements(public.consign_stock(:'cid')) x where x->>'wh' = :'whc'), 'consignment: stock sent to the customer''s site stays ours and is listed by customer');
+select public.consign_settle(:'whc', jsonb_build_array(jsonb_build_object('item', :'ii1', 'qty', 1, 'price', 100)), current_date) as csi \gset
+reset role;
+select t.ok((select party_id = :'c1'::uuid and warehouse_id = :'whc'::uuid from public.sales_invoices where id = :'csi') and public.wh_qty(:'ii1', :'whc') = 1, 'consignment: what the customer sold is invoiced to him out of the consignment stock');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.consign_set('$$ || :'whc' || $$', '$$ || :'s1' || $$')$$, 'العميل', 'consignment: the consignee is a customer');
+-- maintenance
+select public.maint_save(:'cid', null, jsonb_build_object('title', 'صيانة المكيف', 'equipment', 'مكيف المكتب', 'every', 90, 'next', current_date - 1, 'assignee', :'e_emp', 'checklist', '["تنظيف الفلتر","فحص الغاز"]'::jsonb)) as mp1 \gset
+select t.ok((select count(*) = 1 from public.maint_due(:'cid') where id = :'mp1' and overdue), 'maintenance: an overdue plan shows in the due list');
+select t.err($$select public.maint_save('$$ || :'cid' || $$', null, '{"title":"بدون هدف","every":30,"next":"2026-01-01"}')$$, 'اختر', 'maintenance: a plan is for an asset, a vehicle or a named piece of equipment');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok(public.maint_done(:'mp1', current_date, 150, '[true,true]', 'تم') = current_date + 90, 'maintenance: the assigned employee records it done and the next date moves 90 days');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select t.err($$select public.maint_done('$$ || :'mp1' || $$', current_date, 0, '[]', null)$$, '42501|مصرح|غير موجودة', 'maintenance: another employee cannot record it');
+reset role;
+-- quality
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.qc_template_save(:'cid', null, 'فحص الاستلام', '["سلامة التغليف","مطابقة الكمية","تاريخ الانتهاء"]', true) as qct \gset
+select public.qc_save(:'cid', jsonb_build_object('kind', 'receipt', 'ref', :'grn1', 'template', :'qct', 'item', :'ii1', 'checked', 10, 'rejected', 2,
+  'results', '[{"check":"سلامة التغليف","ok":true},{"check":"مطابقة الكمية","ok":false},{"check":"تاريخ الانتهاء","ok":true}]'::jsonb)) as qc1 \gset
+select t.ok((select status = 'partial' and party_id is not null and no ~ '^QC-\d{4}$' from public.qc_inspections where id = :'qc1'), 'quality: an inspection on a receipt, partly rejected, takes the supplier from the receipt');
+select t.err($$select public.qc_save('$$ || :'cid' || $$', '{"kind":"other","checked":1,"rejected":2,"results":[{"check":"x","ok":true}]}')$$, 'المرفوض', 'quality: rejected cannot exceed checked');
+select t.ok((select inspections = 1 and reject_pct = 20 from public.qc_supplier_stats(:'cid', current_date - 1, current_date) limit 1), 'quality: supplier pass rate and reject %');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.maint_plans) and (select count(*) = 0 from public.qc_inspections), 'batch 0164: another company sees nothing');
+reset role;
+-- 34. office and system batch (0165): rooms, visitors, data retention, field change history
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.room_save(:'cid', null, '{"name":"قاعة الاجتماعات","capacity":8}') as rm1 \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select public.room_book(:'rm1', 'اجتماع الفريق', (current_date + 1) + time '10:00', (current_date + 1) + time '11:00', 5) as rbk1 \gset
+select t.err($$select public.room_book('$$ || :'rm1' || $$', 'تداخل', (current_date + 1) + time '10:30', (current_date + 1) + time '11:30', 2)$$, 'محجوزة', 'rooms: two bookings never overlap');
+select t.err($$select public.room_book('$$ || :'rm1' || $$', 'كبير', (current_date + 1) + time '12:00', (current_date + 1) + time '13:00', 20)$$, 'سعة', 'rooms: attendees within the room capacity');
+select t.err($$select public.room_save('$$ || :'cid' || $$', null, '{"name":"قاعتي"}')$$, '42501|مصرح', 'rooms: only HR adds rooms');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select t.err($$select public.room_cancel('$$ || :'rbk1' || $$')$$, 'صاحبه', 'rooms: another employee cannot cancel the booking');
+reset role;
+-- visitors
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select public.visitor_register(:'cid', '{"name":"عبدالله الزائر","org":"شركة التوريد","id_last4":"1234","purpose":"اجتماع"}') as vs1 \gset
+select t.err($$select public.visitor_register('$$ || :'cid' || $$', '{"name":"زائر آخر","walk_in":true}')$$, '42501|زائرك', 'visitors: an employee cannot check in walk-ins');
+select t.err($$select public.visitor_move('$$ || :'vs1' || $$', 'in', null)$$, '42501|الاستقبال', 'visitors: reception records the arrival, not the host');
+select t.err($$select public.visitor_register('$$ || :'cid' || $$', '{"name":"زائر الهوية","id_last4":"1234567890"}')$$, 'check|23514|4', 'visitors: only the last 4 digits of the ID are kept');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.visitor_move(:'vs1', 'in', 'V-07');
+select public.visitor_move(:'vs1', 'out', null);
+select t.ok((select status = 'out' and badge = 'V-07' and checked_out_at is not null from public.visitors where id = :'vs1'), 'visitors: reception checks the visitor in and out');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.visitors), 'visitors: another employee does not see someone else''s visitors');
+reset role;
+-- retention
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.retention_set('$$ || :'cid' || $$', '{"visitors":5}')$$, 'بين', 'retention: at least 30 days');
+select public.retention_set(:'cid', '{"visitors":30,"candidates":365}');
+reset role;
+update public.visitors set checked_out_at = now() - interval '40 days' where id = :'vs1';
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((public.retention_preview(:'cid')->>'visitors')::int = 1, 'retention: the preview counts what is past the period');
+select public.retention_run(:'cid');
+select t.ok((select count(*) = 0 from public.visitors where id = :'vs1'), 'retention: old visitor records are removed');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.err($$select public.retention_run('$$ || :'cid' || $$')$$, '42501|مصرح', 'retention: only the owner or an admin runs it');
+reset role;
+select t.ok(public.retention_run_all() >= 1, 'retention: the daily job runs every company with rules');
+-- field changes
+update public.parties set city = 'جدة' where id = :'c1';
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((select count(*) >= 1 from public.field_changes(:'cid', current_date - 1, current_date, 'parties', :'c1') where field = 'city' and new_value = 'جدة'), 'field changes: the changed field with its old and new value');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.err($$select * from public.field_changes('$$ || :'cid' || $$', current_date - 1, current_date, null, null)$$, '42501|مصرح', 'field changes: only the owner or an admin reads them');
+reset role;
+-- 35. offline mode (0166): punches and till sales made without a connection, sent later with the device's time
+delete from public.attendance where employee_id = :'e_emp' and check_in > now() - interval '3 days';
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.clock_offline('$$ || :'cid' || $$', now() - interval '2 hours', 24.7137, 46.6754, 20)$$, 'غير مفعّل', 'offline: punches without a connection are off until the company switches them on');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.offline_set(:'cid', true, null);
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.clock_offline('$$ || :'cid' || $$', now() - interval '3 days', 24.7137, 46.6754, 20)$$, '48', 'offline: a punch older than 48 hours is refused');
+select t.err($$select public.clock_offline('$$ || :'cid' || $$', now() + interval '1 hour', 24.7137, 46.6754, 20)$$, 'غير صحيح', 'offline: a punch in the future is refused');
+select t.ok((public.clock_offline(:'cid', now() - interval '2 hours', 24.7137, 46.6754, 20))->>'action' = 'in', 'offline: the check-in is recorded at the time it was made');
+select t.ok((public.clock_offline(:'cid', now() - interval '30 minutes', 24.7137, 46.6754, 20))->>'action' = 'out', 'offline: … and the check-out');
+select t.err($$select public.clock_offline('$$ || :'cid' || $$', now() - interval '1 hour', 24.7137, 46.6754, 20)$$, 'أحدث', 'offline: a punch older than the last one is refused');
+reset role;
+select t.ok((select in_offline and out_offline and check_in < check_out from public.attendance where employee_id = :'e_emp' order by check_in desc limit 1), 'offline: both punches are flagged for HR');
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.offline_set('$$ || :'cid' || $$', null, true)$$, '42501|مصرح', 'offline: an employee cannot switch offline sales on');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.pos_sale_offline('$$ || :'cid' || $$', '$$ || :'osh' || $$', '{"party":"$$ || :'c1' || $$","lines":[{"item":"$$ || :'i3' || $$","qty":1,"price":100}]}', 115, 0, 'dev-0001-abcd', now())$$, 'غير مفعّل', 'offline: till sales without a connection are off by default');
+select public.offline_set(:'cid', null, true);
+select public.pos_sale_offline(:'cid', :'osh'::uuid, jsonb_build_object('party', :'c1', 'lines', jsonb_build_array(jsonb_build_object('item', :'i3', 'qty', 1, 'price', 100))), 115, 0, 'dev-0001-abcd', now() - interval '1 hour') as pso \gset
+select t.ok((public.pos_sale_offline(:'cid', :'osh'::uuid, jsonb_build_object('party', :'c1', 'lines', jsonb_build_array(jsonb_build_object('item', :'i3', 'qty', 1, 'price', 100))), 115, 0, 'dev-0001-abcd', now() - interval '1 hour')->>'duplicate')::boolean
+  and (select count(*) = 1 from public.pos_offline_sales where client_id = 'dev-0001-abcd'), 'offline: sending the same sale again does nothing (no double invoice)');
+select t.ok((select sold_at < synced_at from public.pos_offline_sales where invoice_id = (:'pso'::jsonb->>'invoice')::uuid), 'offline: the invoice keeps the time it was really sold');
+select t.err($$select public.pos_sale_offline('$$ || :'cid' || $$', '$$ || :'osh' || $$', '{"party":"$$ || :'c1' || $$","points":10,"lines":[{"item":"$$ || :'i3' || $$","qty":1,"price":100}]}', 115, 0, 'dev-0002-abcd', now())$$, 'النقاط', 'offline: no loyalty points without a connection');
 reset role;
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

@@ -369,6 +369,11 @@ def report_schedules():
             psql("select public.report_schedule_sent('%s')" % r['id']); n += 1
     print('scheduled reports: %d e-mails of %d due' % (n, len(rows)))
 
+def retention():
+    # companies' data retention rules (0165): operational personal data past its period is removed (counts only in the public log)
+    n = psql("select public.retention_run_all()")
+    print('retention: %s companies with rules checked' % (n or '0'))
+
 def approval_reminders():
     # requests waiting at an approver's step longer than the company's deadline (3 days by default): one e-mail per approver and company
     rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from public.approval_reminders_due() limit 500) x"))
@@ -386,4 +391,4 @@ def approval_reminders():
 
 team()
 if not TEST:
-    remind(); support_team(); support_replies(); welcome(); monthly(); weekly(); purge_notices(); export_notices(); push_notices(); approval_reminders(); webhooks(); report_schedules()
+    remind(); support_team(); support_replies(); welcome(); monthly(); weekly(); purge_notices(); export_notices(); push_notices(); approval_reminders(); webhooks(); report_schedules(); retention()

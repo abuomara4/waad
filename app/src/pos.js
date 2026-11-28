@@ -124,9 +124,16 @@ VIEWS['#/pos'] = async page => {
       if (m === 'cash' && $('#prc', page) && $('#prc', page).value !== '' && n0($('#prc', page).value) < due) throw new Error(tr('المستلم أقل من الإجمالي'));
       const cheque = chq > 0 ? { amount: chq, cheque_no: ($('#pqn', page) || {}).value || '', bank: ($('#pqb', page) || {}).value || '', due_date: ($('#pqd', page) || {}).value || today() } : null;
       if (cheque && !cheque.cheque_no.trim()) throw new Error(tr('أدخل رقم الشيك'));
-      if (!party) { const [w] = await db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', name: 'eq.' + POS_CASH, select: 'id' });
-        party = w ? w.id : (await db.ins('parties', { company_id: S.cid, kind: 'customer', name: POS_CASH }))[0].id; }
-      const res = await db.rpc('pos_sale_pts', { p_company: S.cid, p_shift: shift.id, p_doc: { party, points: pts, lines: cart.map(l => ({ item: l.it.id, qty: l.qty, price: priceOf(l) })) }, p_cash: cash, p_card: card, p_cheque: cheque }), id = res.invoice;
+      if (!party) { try { const [w] = await db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', name: 'eq.' + POS_CASH, select: 'id' });
+        party = w ? w.id : (await db.ins('parties', { company_id: S.cid, kind: 'customer', name: POS_CASH }))[0].id; LS.set('waad.poscash.' + S.cid, party); }
+        catch (er) { if (typeof netErr === 'function' && netErr(er) && LS.get('waad.poscash.' + S.cid)) party = LS.get('waad.poscash.' + S.cid); else throw er; } }
+      const doc = { party, points: pts, lines: cart.map(l => ({ item: l.it.id, qty: l.qty, price: priceOf(l) })) }; let res;
+      try { res = await db.rpc('pos_sale_pts', { p_company: S.cid, p_shift: shift.id, p_doc: doc, p_cash: cash, p_card: card, p_cheque: cheque }); }
+      catch (er) {   // no connection: the sale waits on this device (0166) — cash or card only, no points, no credit
+        if (typeof netErr === 'function' && netErr(er) && S.company && S.company.pos_offline && !cheque && !pts && rest <= 0.004) {
+          offPosSale(shift.id, doc, cash, card, cart.map(l => ({ ...l, price: priceOf(l) })), t.total); cart.length = 0; $('#pdall', page).value = ''; draw(); return; }
+        throw er; }
+      const id = res.invoice;
       if (res.loyalty && res.loyalty.earned) toast(tr('نقاط مكتسبة') + ': ' + res.loyalty.earned + ' · ' + tr('الرصيد') + ' ' + res.loyalty.balance);
       const got = m === 'cash' && $('#prc', page) ? n0($('#prc', page).value) : 0;
       const lines = cart.map(l => ({ ...l, price: priceOf(l) })); cart.length = 0; $('#pdall', page).value = ''; draw();

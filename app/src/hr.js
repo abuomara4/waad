@@ -245,6 +245,7 @@ async function requestDetail(r, { decide } = {}) {
       <div class="small">${esc(tr('بدل الانتداب'))}: <span class="num">${money(r.payload.rate || 0)}</span> × <span class="num">${r.days || 0}</span> = <b class="num">${money(r.amount || 0)}</b>${r.payload.transport && r.payload.transport !== 'none' ? ' · ' + esc(tr('التنقل')) + ': ' + esc(tr({ ticket: 'تذكرة تحجزها المنشأة', car: 'سيارة المنشأة أو سيارتي' }[r.payload.transport] || '')) : ''}</div>
       <div class="muted small">${esc(tr('مصاريف الرحلة الفعلية (السكن والمواصلات) تُقدَّم بعد العودة كمطالبة مصروفات.'))}</div></div>` : ''}
     ${['overtime', 'remote'].includes(r.kind) && r.payload ? `<div class="card" style="margin:10px 0;padding:10px 12px"><b class="small">${esc(tr(KIND[r.kind]))}</b>${r.payload.place ? `<div class="small">${esc(tr('مكان العمل'))}: <b data-nt>${esc(r.payload.place)}</b></div>` : ''}<div class="small">${esc(tr('السبب'))}: <span data-nt>${esc(r.payload.reason || '')}</span></div></div>` : ''}
+    ${typeof tripOptsBox === 'function' ? await tripOptsBox(r) : ''}
     ${r.kind === 'move' ? moveBox(r) : ''}
     ${['expense', 'purchase', 'trip', 'ticket'].includes(r.kind) ? await budgetBox(r) : ''}
     ${r.note ? `<p>${esc(r.note)}</p>` : ''}${r.kind === 'expense' && typeof expenseInfo === 'function' ? await expenseInfo(r, decide) : ''}${r.payload && r.payload.receipt && typeof receiptInfo === 'function' ? await receiptInfo(r) : ''}${decide && r.kind === 'expense' && !atts.length ? `<div class="note">⚠️ ${esc(tr('لا يوجد إيصال مرفق بالمطالبة'))}</div>` : ''}
@@ -273,6 +274,7 @@ async function requestDetail(r, { decide } = {}) {
   const d = modal('تفاصيل الطلب', body5, decide ? { ok: 'اعتماد', onOk: async f => { await db.rpc('decide_request', { p_id: r.id, p_approve: true, p_note: blank(f.note) }); toast('تم الاعتماد'); route(); refreshCounts(); } } : {});
   $$('[data-att]', d).forEach(b => b.onclick = () => openAttachment(b.dataset.att));
   bindTravelFiles(d); bindSick(d, r);
+  if (typeof bindTripOpts === 'function') bindTripOpts(d, r, () => requestDetail(r, { decide }));
   if ($('#rref', d)) $('#rref', d).onclick = () => { const l = lt.find(x => x.code === r.sub) || {}; d.close();
     modal(refLabel(l), field(refLabel(l), inp('ref', (r.payload || {}).doc_ref || '', 'dir="ltr" maxlength="40" required')), { onOk: async f => { if ((f.ref || '').replace(/\s/g, '').length < 5) throw new Error(tr('اكتب') + ' ' + refLabel(l));
       await db.rpc('request_attach', { p_id: r.id, p_files: [], p_ref: f.ref }); toast('تم الحفظ'); route(); } }); };

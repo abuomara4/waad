@@ -84,7 +84,7 @@ function bindClock(page) {
       const r = await db.rpc('clock', pos ? { p_company: S.cid, p_lat: +pos.coords.latitude.toFixed(6), p_lng: +pos.coords.longitude.toFixed(6), p_acc: Math.round(pos.coords.accuracy) } : { p_company: S.cid });
       toast(r.action === 'in' ? 'سُجّل حضورك ' + hm(r.at) + (r.late_min ? ' — تأخير ' + mins(r.late_min) : '') : 'سُجّل انصرافك ' + hm(r.at));
       route();
-    } catch (e) { showErr($('#clkerr', page), e); }
+    } catch (e) { if (typeof netErr === 'function' && netErr(e) && await offClock(pos)) return; showErr($('#clkerr', page), e); }
   });
 }
 
