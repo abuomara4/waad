@@ -2,7 +2,8 @@
 
 <section>
   <div class="wrap">
-    <nav class="tchips" role="tablist" aria-label="calculators"><button type="button" role="tab" data-tool="teos"><span class="ar">نهاية الخدمة</span><span class="en">End of service</span></button><button type="button" role="tab" data-tool="tnet"><span class="ar">صافي الراتب</span><span class="en">Net salary</span></button><button type="button" role="tab" data-tool="tgosi"><span class="ar">التأمينات وتكلفة الموظف</span><span class="en">GOSI and employee cost</span></button><button type="button" role="tab" data-tool="tot"><span class="ar">العمل الإضافي</span><span class="en">Overtime</span></button><button type="button" role="tab" data-tool="tleave"><span class="ar">رصيد الإجازة</span><span class="en">Leave balance</span></button><button type="button" role="tab" data-tool="tsick"><span class="ar">الإجازة المرضية</span><span class="en">Sick leave</span></button><button type="button" role="tab" data-tool="tnot"><span class="ar">الإشعار والتعويض</span><span class="en">Notice and compensation</span></button><button type="button" role="tab" data-tool="tprob"><span class="ar">فترة التجربة</span><span class="en">Probation</span></button><button type="button" role="tab" data-tool="tvat"><span class="ar">ضريبة القيمة المضافة</span><span class="en">VAT</span></button><button type="button" role="tab" data-tool="tnit"><span class="ar">نطاقات</span><span class="en">Nitaqat</span></button></nav>
+    <nav class="tdepts" aria-label="departments"><button type="button" data-dpick="hr"><span class="ar">الموارد البشرية</span><span class="en">Human resources</span></button><button type="button" data-dpick="fin"><span class="ar">المالية</span><span class="en">Finance</span></button><button type="button" data-dpick="sales"><span class="ar">المبيعات</span><span class="en">Sales</span></button><button type="button" data-dpick="stock"><span class="ar">المخزون</span><span class="en">Inventory</span></button><button type="button" data-dpick="proj"><span class="ar">المشاريع</span><span class="en">Projects</span></button></nav>
+    <nav class="tchips" role="tablist" aria-label="calculators"><button type="button" role="tab" data-tool="teos" data-dept="hr"><span class="ar">نهاية الخدمة</span><span class="en">End of service</span></button><button type="button" role="tab" data-tool="tnet" data-dept="hr"><span class="ar">صافي الراتب</span><span class="en">Net salary</span></button><button type="button" role="tab" data-tool="tgosi" data-dept="hr"><span class="ar">التأمينات وتكلفة الموظف</span><span class="en">GOSI and employee cost</span></button><button type="button" role="tab" data-tool="tot" data-dept="hr"><span class="ar">العمل الإضافي</span><span class="en">Overtime</span></button><button type="button" role="tab" data-tool="tleave" data-dept="hr"><span class="ar">رصيد الإجازة</span><span class="en">Leave balance</span></button><button type="button" role="tab" data-tool="tsick" data-dept="hr"><span class="ar">الإجازة المرضية</span><span class="en">Sick leave</span></button><button type="button" role="tab" data-tool="tnot" data-dept="hr"><span class="ar">الإشعار والتعويض</span><span class="en">Notice and compensation</span></button><button type="button" role="tab" data-tool="tprob" data-dept="hr"><span class="ar">فترة التجربة</span><span class="en">Probation</span></button><button type="button" role="tab" data-tool="tvat" data-dept="fin"><span class="ar">ضريبة القيمة المضافة</span><span class="en">VAT</span></button><button type="button" role="tab" data-tool="tnit" data-dept="hr"><span class="ar">نطاقات</span><span class="en">Nitaqat</span></button><button type="button" role="tab" data-tool="tloan" data-dept="fin"><span class="ar">قسط القرض</span><span class="en">Loan instalment</span></button><button type="button" role="tab" data-tool="tdep" data-dept="fin"><span class="ar">الإهلاك</span><span class="en">Depreciation</span></button><button type="button" role="tab" data-tool="tbe" data-dept="fin"><span class="ar">نقطة التعادل</span><span class="en">Break-even</span></button><button type="button" role="tab" data-tool="tprice" data-dept="sales"><span class="ar">السعر والهامش</span><span class="en">Price and margin</span></button><button type="button" role="tab" data-tool="tdisc" data-dept="sales"><span class="ar">أثر الخصم</span><span class="en">Discount impact</span></button><button type="button" role="tab" data-tool="tcomm" data-dept="sales"><span class="ar">العمولة</span><span class="en">Commission</span></button><button type="button" role="tab" data-tool="trop" data-dept="stock"><span class="ar">حد إعادة الطلب</span><span class="en">Reorder point</span></button><button type="button" role="tab" data-tool="teoq" data-dept="stock"><span class="ar">كمية الطلب الاقتصادية</span><span class="en">Economic order quantity</span></button><button type="button" role="tab" data-tool="tturn" data-dept="stock"><span class="ar">دوران المخزون</span><span class="en">Inventory turnover</span></button><button type="button" role="tab" data-tool="tevm" data-dept="proj"><span class="ar">القيمة المكتسبة</span><span class="en">Earned value</span></button></nav>
     <p class="tpick" id="tpick"><span class="ar">اختر الحاسبة التي تحتاجها من الأعلى</span><span class="en">Pick the calculator you need above</span></p>
     <div class="tools tone">
       <form class="card tool" hidden id="teos" onsubmit="return false">
@@ -98,6 +99,87 @@
         <label><span class="ar">النسبة المطلوبة لنطاقك من قوى %</span><span class="en">Required ratio for your band from Qiwa %</span><input type="number" name="need" min="0" max="100" step="0.1" value="30"></label>
         <div class="tout" aria-live="polite"></div>
       </form>
+      <form class="card tool" hidden id="tloan" onsubmit="return false">
+        <h3><span class="ar">قسط القرض</span><span class="en">Loan instalment</span></h3>
+        <p class="small"><span class="ar">قسط شهري ثابت بطريقة الدفعات المتساوية (تقريبي؛ عقد البنك هو المرجع)</span><span class="en">A fixed monthly payment on equal instalments (an estimate; the bank contract governs)</span></p>
+        <label><span class="ar">مبلغ القرض</span><span class="en">Loan amount</span><input type="number" name="amt" min="0" step="any" value="100000"></label>
+        <label><span class="ar">نسبة التكلفة السنوية %</span><span class="en">Annual rate %</span><input type="number" name="rate" min="0" step="any" value="6"></label>
+        <label><span class="ar">عدد الأشهر</span><span class="en">Months</span><input type="number" name="n" min="0" step="any" value="36"></label>
+        <div class="tout" aria-live="polite"></div>
+      </form>
+      <form class="card tool" hidden id="tdep" onsubmit="return false">
+        <h3><span class="ar">الإهلاك بالقسط الثابت</span><span class="en">Straight-line depreciation</span></h3>
+        <p class="small"><span class="ar">التكلفة ناقص القيمة المتبقية موزعة على العمر الإنتاجي</span><span class="en">Cost less salvage spread over the useful life</span></p>
+        <label><span class="ar">تكلفة الأصل</span><span class="en">Asset cost</span><input type="number" name="cost" min="0" step="any" value="60000"></label>
+        <label><span class="ar">القيمة المتبقية</span><span class="en">Salvage value</span><input type="number" name="salv" min="0" step="any" value="6000"></label>
+        <label><span class="ar">العمر الإنتاجي (سنوات)</span><span class="en">Useful life (years)</span><input type="number" name="life" min="0" step="any" value="5"></label>
+        <div class="tout" aria-live="polite"></div>
+      </form>
+      <form class="card tool" hidden id="tbe" onsubmit="return false">
+        <h3><span class="ar">نقطة التعادل</span><span class="en">Break-even</span></h3>
+        <p class="small"><span class="ar">عدد الوحدات والمبيعات اللازمة لتغطية كل التكاليف</span><span class="en">Units and sales needed to cover all costs</span></p>
+        <label><span class="ar">التكاليف الثابتة الشهرية</span><span class="en">Monthly fixed costs</span><input type="number" name="fixed" min="0" step="any" value="50000"></label>
+        <label><span class="ar">سعر بيع الوحدة</span><span class="en">Selling price per unit</span><input type="number" name="price" min="0" step="any" value="100"></label>
+        <label><span class="ar">التكلفة المتغيرة للوحدة</span><span class="en">Variable cost per unit</span><input type="number" name="var" min="0" step="any" value="60"></label>
+        <div class="tout" aria-live="polite"></div>
+      </form>
+      <form class="card tool" hidden id="tprice" onsubmit="return false">
+        <h3><span class="ar">السعر والهامش</span><span class="en">Price and margin</span></h3>
+        <p class="small"><span class="ar">اعرف سعر البيع من التكلفة بهامش أو إضافة، قبل ضريبة القيمة المضافة</span><span class="en">Find the selling price from cost by margin or markup, before VAT</span></p>
+        <label><span class="ar">التكلفة</span><span class="en">Cost</span><input type="number" name="cost" min="0" step="any" value="100"></label>
+        <label><span class="ar">النسبة %</span><span class="en">Rate %</span><input type="number" name="pct" min="0" step="any" value="25"></label>
+        <label><span class="ar">طريقة الحساب</span><span class="en">Method</span><select name="mode"><option value="margin">هامش من السعر · Margin on price</option><option value="markup">إضافة على التكلفة · Markup on cost</option></select></label>
+        <div class="tout" aria-live="polite"></div>
+      </form>
+      <form class="card tool" hidden id="tdisc" onsubmit="return false">
+        <h3><span class="ar">أثر الخصم على الربح</span><span class="en">Discount impact on profit</span></h3>
+        <p class="small"><span class="ar">كم يأكل الخصم من ربحك</span><span class="en">How much of your profit a discount eats</span></p>
+        <label><span class="ar">سعر البيع</span><span class="en">Selling price</span><input type="number" name="price" min="0" step="any" value="133.33"></label>
+        <label><span class="ar">التكلفة</span><span class="en">Cost</span><input type="number" name="cost" min="0" step="any" value="100"></label>
+        <label><span class="ar">الخصم %</span><span class="en">Discount %</span><input type="number" name="disc" min="0" step="any" value="10"></label>
+        <div class="tout" aria-live="polite"></div>
+      </form>
+      <form class="card tool" hidden id="tcomm" onsubmit="return false">
+        <h3><span class="ar">عمولة المبيعات</span><span class="en">Sales commission</span></h3>
+        <p class="small"><span class="ar">نسبة على المبيعات، ونسبة أعلى لما يزيد على المستهدف (حسب خطة منشأتك)</span><span class="en">A rate on sales and a higher rate above target (per your company plan)</span></p>
+        <label><span class="ar">المبيعات المحصلة</span><span class="en">Collected sales</span><input type="number" name="sales" min="0" step="any" value="120000"></label>
+        <label><span class="ar">المستهدف</span><span class="en">Target</span><input type="number" name="target" min="0" step="any" value="100000"></label>
+        <label><span class="ar">النسبة حتى المستهدف %</span><span class="en">Rate up to target %</span><input type="number" name="r1" min="0" step="any" value="2"></label>
+        <label><span class="ar">النسبة فوق المستهدف %</span><span class="en">Rate above target %</span><input type="number" name="r2" min="0" step="any" value="4"></label>
+        <div class="tout" aria-live="polite"></div>
+      </form>
+      <form class="card tool" hidden id="trop" onsubmit="return false">
+        <h3><span class="ar">حد إعادة الطلب</span><span class="en">Reorder point</span></h3>
+        <p class="small"><span class="ar">متى تطلب: الاستهلاك اليومي × مدة التوريد + المخزون الآمن</span><span class="en">When to order: daily use × lead time + safety stock</span></p>
+        <label><span class="ar">متوسط الاستهلاك اليومي</span><span class="en">Average daily use</span><input type="number" name="use" min="0" step="any" value="20"></label>
+        <label><span class="ar">مدة التوريد (أيام)</span><span class="en">Lead time (days)</span><input type="number" name="lead" min="0" step="any" value="7"></label>
+        <label><span class="ar">أيام الأمان</span><span class="en">Safety days</span><input type="number" name="safe" min="0" step="any" value="3"></label>
+        <div class="tout" aria-live="polite"></div>
+      </form>
+      <form class="card tool" hidden id="teoq" onsubmit="return false">
+        <h3><span class="ar">كمية الطلب الاقتصادية</span><span class="en">Economic order quantity</span></h3>
+        <p class="small"><span class="ar">الكمية التي توازن تكلفة الطلب وتكلفة الاحتفاظ بالمخزون</span><span class="en">The quantity that balances ordering and holding cost</span></p>
+        <label><span class="ar">الطلب السنوي (وحدات)</span><span class="en">Yearly demand (units)</span><input type="number" name="d" min="0" step="any" value="6000"></label>
+        <label><span class="ar">تكلفة الطلب الواحد</span><span class="en">Cost per order</span><input type="number" name="s" min="0" step="any" value="150"></label>
+        <label><span class="ar">تكلفة الاحتفاظ بالوحدة سنويا</span><span class="en">Holding cost per unit per year</span><input type="number" name="h" min="0" step="any" value="4"></label>
+        <div class="tout" aria-live="polite"></div>
+      </form>
+      <form class="card tool" hidden id="tturn" onsubmit="return false">
+        <h3><span class="ar">دوران المخزون</span><span class="en">Inventory turnover</span></h3>
+        <p class="small"><span class="ar">كم مرة يباع مخزونك في السنة، وكم يوما يبقى</span><span class="en">How often your stock sells in a year and how long it stays</span></p>
+        <label><span class="ar">تكلفة المبيعات السنوية</span><span class="en">Yearly cost of sales</span><input type="number" name="cogs" min="0" step="any" value="900000"></label>
+        <label><span class="ar">متوسط قيمة المخزون</span><span class="en">Average inventory value</span><input type="number" name="inv" min="0" step="any" value="150000"></label>
+        <div class="tout" aria-live="polite"></div>
+      </form>
+      <form class="card tool" hidden id="tevm" onsubmit="return false">
+        <h3><span class="ar">القيمة المكتسبة للمشروع</span><span class="en">Project earned value</span></h3>
+        <p class="small"><span class="ar">هل المشروع متأخر أو متجاوز للتكلفة</span><span class="en">Is the project late or over budget</span></p>
+        <label><span class="ar">ميزانية المشروع</span><span class="en">Project budget</span><input type="number" name="bac" min="0" step="any" value="500000"></label>
+        <label><span class="ar">المخطط إنجازه حتى اليوم %</span><span class="en">Planned to date %</span><input type="number" name="pv" min="0" step="any" value="50"></label>
+        <label><span class="ar">المنجز فعلا %</span><span class="en">Actually done %</span><input type="number" name="ev" min="0" step="any" value="40"></label>
+        <label><span class="ar">التكلفة الفعلية حتى اليوم</span><span class="en">Actual cost to date</span><input type="number" name="ac" min="0" step="any" value="230000"></label>
+        <div class="tout" aria-live="polite"></div>
+      </form>
     </div>
     <p class="small kn-note" style="text-align:center;margin-top:18px"><span class="ar">نتائج تقديرية للاسترشاد وفق النص الرسمي لنظام العمل بتعديلاته حتى 2025. المرجع النهائي الجهات المختصة: وزارة الموارد البشرية، والتأمينات الاجتماعية، وقوى، وهيئة الزكاة والضريبة والجمارك.</span><span class="en">Estimates for guidance under the official Labor Law as amended to 2025. The final reference is the authorities: MHRSD, GOSI, Qiwa and ZATCA.</span></p>
     <p style="text-align:center"><a class="btn gold" href="app/?start=signup"><span class="ar">احسب رواتب موظفيك ومستحقاتهم تلقائيا في وعد: جرب مجانا</span><span class="en">Let Waad work out your staff's pay and dues automatically: try it free</span></a></p>
@@ -153,7 +235,37 @@
     tnit: function (f) { if (!(+f.total.value >= 1)) return out(f, row('أدخل إجمالي الموظفين (واحد على الأقل)', 'Enter the total number of employees (at least one)', '—'));
       var T = +f.total.value, W = (+f.full.value || 0) + 0.5 * (+f.half.value || 0), p = W / T * 100, need = (+f.need.value || 0) / 100;
       var add = W / T >= need ? 0 : Math.max(0, Math.ceil((need * T - W) / (1 - need) - 1e-9));
-      out(f, row('نسبة التوطين المحتسبة', 'Counted ratio', p.toFixed(1) + '%') + row('لبلوغ النسبة المطلوبة: سعوديون إضافيون بأجر 4,000 فأكثر', 'To reach it: extra Saudis paid 4,000+', add)); }
+      out(f, row('نسبة التوطين المحتسبة', 'Counted ratio', p.toFixed(1) + '%') + row('لبلوغ النسبة المطلوبة: سعوديون إضافيون بأجر 4,000 فأكثر', 'To reach it: extra Saudis paid 4,000+', add)); },
+    tloan: function (f) { var P = +f.amt.value || 0, r = (+f.rate.value || 0) / 1200, n = Math.max(1, Math.round(+f.n.value || 1)), m = r ? P * r / (1 - Math.pow(1 + r, -n)) : P / n;
+      out(f, row('القسط الشهري', 'Monthly instalment', fmt(m)) + row('إجمالي المدفوع', 'Total paid', fmt(m * n)) + row('إجمالي تكلفة التمويل', 'Total financing cost', fmt(m * n - P))); },
+    tdep: function (f) { var c = +f.cost.value || 0, sv = +f.salv.value || 0, l = Math.max(+f.life.value || 1, 0.0001), y = Math.max(c - sv, 0) / l;
+      out(f, row('الإهلاك السنوي', 'Yearly depreciation', fmt(y)) + row('الإهلاك الشهري', 'Monthly depreciation', fmt(y / 12)) + row('القيمة الدفترية بعد سنة', 'Book value after one year', fmt(c - y))); },
+    tbe: function (f) { var fx = +f.fixed.value || 0, p = +f.price.value || 0, v = +f.var.value || 0, cm = p - v;
+      if (!(cm > 0)) return out(f, row('السعر يجب أن يزيد على التكلفة المتغيرة', 'The price must be above the variable cost', '—'));
+      var u = Math.ceil(fx / cm);
+      out(f, row('هامش المساهمة للوحدة', 'Contribution per unit', fmt(cm)) + row('وحدات التعادل', 'Break-even units', u.toLocaleString('en-US')) + row('مبيعات التعادل', 'Break-even sales', fmt(u * p))); },
+    tprice: function (f) { var c = +f.cost.value || 0, q = (+f.pct.value || 0) / 100, mg = f.mode.value === 'margin';
+      if (mg && q >= 1) return out(f, row('الهامش أقل من 100%', 'Margin must be under 100%', '—'));
+      var pr = mg ? c / (1 - q) : c * (1 + q);
+      out(f, row('سعر البيع قبل الضريبة', 'Price before VAT', fmt(pr)) + row('الربح', 'Profit', fmt(pr - c)) + row('الهامش من السعر', 'Margin on price', (pr ? (pr - c) / pr * 100 : 0).toFixed(2) + '%')
+        + row('الإضافة على التكلفة', 'Markup on cost', (c ? (pr - c) / c * 100 : 0).toFixed(2) + '%') + row('السعر شامل الضريبة 15%', 'Price with 15% VAT', fmt(pr * 1.15))); },
+    tdisc: function (f) { var p = +f.price.value || 0, c = +f.cost.value || 0, d = (+f.disc.value || 0) / 100, np = p * (1 - d), b = p - c, a = np - c;
+      out(f, row('السعر بعد الخصم', 'Price after discount', fmt(np)) + row('الربح قبل الخصم', 'Profit before', fmt(b)) + row('الربح بعد الخصم', 'Profit after', fmt(a))
+        + row('ما يأكله الخصم من ربحك', 'Share of profit lost', (b > 0 ? (b - a) / b * 100 : 0).toFixed(1) + '%')); },
+    tcomm: function (f) { var sl = +f.sales.value || 0, t = +f.target.value || 0, r1 = (+f.r1.value || 0) / 100, r2 = (+f.r2.value || 0) / 100, base = Math.min(sl, t) * r1, extra = Math.max(sl - t, 0) * r2;
+      out(f, row('تحقيق المستهدف', 'Target reached', (t ? sl / t * 100 : 0).toFixed(1) + '%') + row('عمولة حتى المستهدف', 'Commission up to target', fmt(base)) + row('عمولة فوق المستهدف', 'Commission above target', fmt(extra)) + row('إجمالي العمولة', 'Total commission', fmt(base + extra))); },
+    trop: function (f) { var u = +f.use.value || 0, l = +f.lead.value || 0, sd = +f.safe.value || 0;
+      out(f, row('المخزون الآمن (وحدات)', 'Safety stock (units)', Math.ceil(u * sd)) + row('حد إعادة الطلب (وحدات)', 'Reorder point (units)', Math.ceil(u * (l + sd)))); },
+    teoq: function (f) { var d = +f.d.value || 0, sc = +f.s.value || 0, h = +f.h.value || 0;
+      if (!(h > 0)) return out(f, row('أدخل تكلفة الاحتفاظ', 'Enter the holding cost', '—'));
+      var q = Math.sqrt(2 * d * sc / h);
+      out(f, row('كمية الطلب الاقتصادية', 'Economic order quantity', Math.round(q).toLocaleString('en-US')) + row('عدد الطلبات في السنة', 'Orders per year', (q ? d / q : 0).toFixed(1)) + row('التكلفة السنوية للطلب والاحتفاظ', 'Yearly ordering and holding cost', fmt(q ? d / q * sc + q / 2 * h : 0))); },
+    tturn: function (f) { var c = +f.cogs.value || 0, i = +f.inv.value || 0;
+      if (!(i > 0)) return out(f, row('أدخل متوسط المخزون', 'Enter the average inventory', '—'));
+      out(f, row('معدل الدوران (مرة في السنة)', 'Turnover (times a year)', (c / i).toFixed(2)) + row('أيام بقاء المخزون', 'Days of inventory', (c ? i / c * 365 : 0).toFixed(0))); },
+    tevm: function (f) { var bac = +f.bac.value || 0, pv = bac * (+f.pv.value || 0) / 100, ev = bac * (+f.ev.value || 0) / 100, ac = +f.ac.value || 0, spi = pv ? ev / pv : 0, cpi = ac ? ev / ac : 0;
+      out(f, row('القيمة المخططة', 'Planned value', fmt(pv)) + row('القيمة المكتسبة', 'Earned value', fmt(ev)) + row('مؤشر أداء الجدول', 'Schedule index (SPI)', spi.toFixed(2) + (spi && spi < 1 ? (ar() ? ' — متأخر' : ' — behind') : ''))
+        + row('مؤشر أداء التكلفة', 'Cost index (CPI)', cpi.toFixed(2) + (cpi && cpi < 1 ? (ar() ? ' — متجاوز' : ' — over budget') : '')) + row('التكلفة المتوقعة عند الإنجاز', 'Estimate at completion', fmt(cpi ? bac / cpi : 0))); }
   };
   var opts = function () { document.querySelectorAll('.tool option').forEach(function (o) { if (!o.dataset.ar) { var p = o.text.split(' · '); o.dataset.ar = p[0]; o.dataset.en = p[1] || p[0]; } o.text = ar() ? o.dataset.ar : o.dataset.en; }); };
   var all = function () { opts(); Object.keys(calc).forEach(function (id) { calc[id]($(id)); }); };
@@ -164,9 +276,14 @@
     Object.keys(calc).forEach(function (k) { $(k).hidden = k !== id; });
     document.querySelectorAll('[data-tool]').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tool === id ? 'true' : 'false'); });
     if (id) { calc[id]($(id)); $(id).scrollIntoView({ block: 'nearest' }); } };
+  var dept = function (d) { document.querySelectorAll('[data-dpick]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.dpick === d ? 'true' : 'false'); });
+    document.querySelectorAll('[data-tool]').forEach(function (b) { b.hidden = b.dataset.dept !== d; }); };
+  document.querySelectorAll('[data-dpick]').forEach(function (b) { b.addEventListener('click', function () { dept(b.dataset.dpick); var first = document.querySelector('[data-tool][data-dept="' + b.dataset.dpick + '"]');
+    if (first) { show(first.dataset.tool); if (history.replaceState) history.replaceState(null, '', '#' + first.dataset.tool); } }); });
   document.querySelectorAll('[data-tool]').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.tool); if (history.replaceState) history.replaceState(null, '', '#' + b.dataset.tool); }); });
-  window.addEventListener('hashchange', function () { show(location.hash.slice(1)); });
-  show(location.hash.slice(1) || 'teos');
+  window.addEventListener('hashchange', function () { var id = location.hash.slice(1), bt = document.querySelector('[data-tool="' + id + '"]'); if (bt) dept(bt.dataset.dept); show(id); });
+  var start = calc[location.hash.slice(1)] ? location.hash.slice(1) : 'teos', sb = document.querySelector('[data-tool="' + start + '"]');
+  dept(sb ? sb.dataset.dept : 'hr'); show(start);
   Object.keys(calc).forEach(function (id) { var f = $(id), fn = function () { calc[id](f); }; f.addEventListener('input', fn); f.addEventListener('change', fn); });
   all();
   var lg = document.getElementById('lg'); if (lg) lg.addEventListener('click', function () { setTimeout(all, 0); });

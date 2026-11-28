@@ -5,7 +5,7 @@ Edit the content in site/kb/, never the built pages. Legal figures are cited and
 from html import escape as e
 import json
 BASE = 'https://abuomara4.github.io/waad/site/'
-from kb.articles import ARTICLES, CATS
+from kb.articles import ARTICLES, CATS, HR_CATS
 from kb.policies import POLICIES
 from kb.jobs import DEPTS
 from kb.glossary import GROUPS
@@ -17,6 +17,23 @@ def bi(ar, en, tag='span'):
 def hero(ar, en, sar, sen, crumb=None):
     c = '<a class="small kn-crumb" href="%s">%s</a>' % (crumb[0], bi(*crumb[1:])) if crumb else ''
     return '<div class="phero"><div class="wrap">%s<h1>%s</h1><p>%s</p></div></div>\n' % (c, bi(ar, en), bi(sar, sen))
+
+KD = [('hr', 'الموارد البشرية', 'Human resources'), ('fin', 'المالية والمحاسبة', 'Finance and accounting'), ('sales', 'المبيعات والعملاء', 'Sales and customers'),
+      ('purch', 'المشتريات', 'Purchasing'), ('stock', 'المخزون والمستودعات', 'Inventory and warehouses'), ('proj', 'المشاريع', 'Projects'), ('it', 'التقنية والبيانات', 'IT and data'),
+      ('admin', 'الشؤون الإدارية', 'Administration'), ('ops', 'السلامة والتشغيل', 'Safety and operations')]
+adept = lambda a: 'hr' if a['cat'] in HR_CATS else a['cat']
+def tabs(counts, labels):
+    b = '<button type="button" data-kd="" aria-pressed="true">%s <span class="num">%d</span></button>' % (bi('الكل', 'All'), sum(counts.values()))
+    b += ''.join('<button type="button" data-kd="%s" aria-pressed="false">%s <span class="num">%d</span></button>' % (d, bi(ar, en), counts[d]) for d, ar, en in labels if counts.get(d))
+    return '<nav class="kn-tabs" aria-label="departments">%s</nav>' % b
+TABS_JS = """<script>(function(){var bs=document.querySelectorAll('[data-kd]');if(!bs.length)return;function go(d){bs.forEach(function(b){b.setAttribute('aria-pressed',b.dataset.kd===d?'true':'false')});
+document.querySelectorAll('[data-kd-item]').forEach(function(x){x.hidden=!!d&&x.dataset.kdItem!==d});document.querySelectorAll('[data-kd-group]').forEach(function(g){g.hidden=!g.querySelector('[data-kd-item]:not([hidden])')});}
+bs.forEach(function(b){b.addEventListener('click',function(){go(b.dataset.kd);if(history.replaceState)history.replaceState(null,'',b.dataset.kd?'#'+b.dataset.kd:location.pathname)})});
+function fromHash(){var h=location.hash.slice(1);if(h&&document.querySelector('[data-kd="'+h+'"]'))go(h);}fromHash();window.addEventListener('hashchange',fromHash);})();</script>"""
+# one job description printed alone, with the Waad letterhead
+PRINT_ONE_JS = """<script>(function(){document.querySelectorAll('[data-print-one]').forEach(function(b){b.addEventListener('click',function(e){e.preventDefault();var d=b.closest('details');d.open=true;d.classList.add('print-me');document.body.classList.add('print-one');
+window.print();setTimeout(function(){d.classList.remove('print-me');document.body.classList.remove('print-one')},400)})})})();</script>"""
+PRINT_BTN = '<div class="kn-tools"><button class="btn line" type="button" onclick="window.print()">%s</button></div>' % bi('طباعة أو حفظ PDF', 'Print or save as PDF')
 
 HUB = ('knowledge.html', 'مركز وعد للمعرفة', 'Waad Knowledge Centre')
 NOTE = '<p class="small kn-note">%s</p>' % bi('محتوى إرشادي عام، راجعناه على النص الرسمي لنظام العمل المنشور من وزارة الموارد البشرية (بتعديلاته حتى 2025). المرجع النهائي هو النظام ولوائحه والمنصات الرسمية، فراجع المختص قبل أي قرار.',
@@ -31,11 +48,11 @@ SEARCH_JS = '''<script>(function(){var i=document.querySelector('[data-kn-search
 
 def hub():
     n_art, n_pol, n_job, n_term = len(ARTICLES), len(POLICIES), sum(len(d[3]) for d in DEPTS), sum(len(g[3]) for g in GROUPS)
-    tiles = [('blog.html', 'الأدلة والمقالات', 'Guides and articles', '%d دليلا عمليا في التوظيف والأجور والإجازات وإنهاء الخدمة والضريبة والتشغيل، بمواد النظام' % n_art, '%d practical guides on hiring, pay, leave, ending employment, tax and operations, with the articles of law' % n_art),
-             ('policies.html', 'مكتبة السياسات', 'Policy library', '%d سياسة مفصلة: الغرض والنطاق والأحكام والإجراءات والمسؤوليات، جاهزة للطباعة والتعديل' % n_pol, '%d detailed policies: purpose, scope, rules, procedures and responsibilities, ready to print and adapt' % n_pol),
-             ('jobs.html', 'دليل الوظائف', 'Job guide', '%d وصفا وظيفيا لكل الإدارات: المهام والمتطلبات ومؤشرات الأداء' % n_job, '%d job descriptions across all departments: tasks, requirements and KPIs' % n_job),
+    tiles = [('blog.html', 'الأدلة والمقالات', 'Guides and articles', '%d دليلا ومقالا لكل قسم: الموارد البشرية والمالية والمبيعات والمشتريات والمخزون والمشاريع والتقنية' % n_art, '%d practical guides on hiring, pay, leave, ending employment, tax and operations, with the articles of law' % n_art),
+             ('policies.html', 'مكتبة السياسات', 'Policy library', '%d سياسة لكل الأقسام: الغرض والنطاق والأحكام والإجراءات والمسؤوليات، جاهزة للطباعة أو حفظ PDF' % n_pol, '%d detailed policies: purpose, scope, rules, procedures and responsibilities, ready to print and adapt' % n_pol),
+             ('jobs.html', 'دليل الوظائف', 'Job guide', '%d وصفا وظيفيا احترافيا في 13 إدارة: الغرض والمهام والمتطلبات ومؤشرات الأداء، ولكل وظيفة طباعة أو PDF' % n_job, '%d job descriptions across all departments: tasks, requirements and KPIs' % n_job),
              ('glossary.html', 'قاموس المنشأة', 'Company glossary', '%d مصطلح في الموارد البشرية والامتثال والمالية والمبيعات والمشتريات والمخزون والمشاريع' % n_term, '%d terms across HR, compliance, finance, sales, purchasing, inventory and projects' % n_term),
-             ('tools.html', 'حاسبات وعد', 'Waad calculators', 'نهاية الخدمة، صافي الراتب، التأمينات، العمل الإضافي، الإجازة، الإشعار والتعويض، الضريبة، تكلفة الموظف، نطاقات', 'End of service, net pay, GOSI, overtime, leave, notice and compensation, VAT, employee cost, Nitaqat'),
+             ('tools.html', 'حاسبات وعد', 'Waad calculators', 'حاسبات لكل قسم: الموارد البشرية والمالية والمبيعات والمخزون والمشاريع', 'Calculators for every department: HR, finance, sales, inventory and projects'),
              ('updates.html', 'ما الجديد في وعد', 'What\'s new in Waad', 'كل تحديثات النظام بتواريخها منذ إطلاقه', 'Every update to the system, dated, since launch')]
     cards = ''.join('<a class="card kn-tile" href="%s"><h3>%s</h3><p>%s</p></a>' % (h, bi(a, b), bi(c, d)) for h, a, b, c, d in tiles)
     latest = ''.join('<li><a href="blog-%s.html">%s</a></li>' % (x['slug'], bi(x['ar'], x['en'])) for x in ARTICLES[:6])
@@ -45,11 +62,14 @@ def hub():
 
 def blog():
     groups = ''
-    for k, ar, en in CATS:
-        items = ''.join('<a class="card kn-tile" data-kn-item href="blog-%s.html"><h3>%s</h3><p>%s</p></a>' % (a['slug'], bi(a['ar'], a['en']), bi(a['sar'], a['sen'])) for a in ARTICLES if a['cat'] == k)
-        groups += '<div data-kn-group><h2 class="kn-h">%s</h2><div class="grid g2">%s</div></div>' % (bi(ar, en), items)
-    return (hero('الأدلة والمقالات', 'Guides and articles', 'أدلة عملية للقطاع الخاص من التعيين حتى نهاية الخدمة، ومعها الضريبة والفوترة والتشغيل، بمواد نظام العمل', 'Practical private-sector guides from hiring to exit, plus tax, invoicing and operations, citing the Labor Law', (HUB[0],) + HUB[1:])
-            + '<section><div class="wrap">%s%s%s</div></section>%s' % (SEARCH, groups, NOTE, SEARCH_JS))
+    for k_, ar, en in CATS:
+        d = 'hr' if k_ in HR_CATS else k_
+        items = ''.join('<a class="card kn-tile" data-kn-item data-kd-item="%s" href="blog-%s.html"><h3>%s</h3><p>%s</p></a>' % (d, a['slug'], bi(a['ar'], a['en']), bi(a['sar'], a['sen'])) for a in ARTICLES if a['cat'] == k_)
+        if items: groups += '<div data-kn-group data-kd-group><h2 class="kn-h">%s</h2><div class="grid g2">%s</div></div>' % (bi(ar, en), items)
+    counts = {}
+    for a in ARTICLES: counts[adept(a)] = counts.get(adept(a), 0) + 1
+    return (hero('الأدلة والمقالات', 'Guides and articles', 'أدلة عملية لكل قسم في منشأتك: الموارد البشرية والمالية والمبيعات والمشتريات والمخزون والمشاريع والتقنية، بمراجعها', 'Practical guides for every department: HR, finance, sales, purchasing, inventory, projects and IT, with their references')
+            + '<section><div class="wrap">%s%s%s%s</div></section>%s%s' % (tabs(counts, KD), SEARCH, groups, NOTE, SEARCH_JS, TABS_JS))
 
 def ld(obj):
     return '<script type="application/ld+json">%s</script>' % json.dumps(obj, ensure_ascii=False).replace('</', '<\\/')
@@ -68,13 +88,17 @@ def article(a):
     rel = [x for x in ARTICLES if x['cat'] == a['cat'] and x is not a] + [x for x in ARTICLES if x['cat'] != a['cat']]
     more = ''.join('<li><a href="blog-%s.html">%s</a></li>' % (x['slug'], bi(x['ar'], x['en'])) for x in rel[:5])
     return (hero(a['ar'], a['en'], a['sar'], a['sen'], ('blog.html', 'الأدلة والمقالات', 'Guides and articles'))
-            + '<section><div class="wrap kn-art"><article class="card"><div class="kn-cat">%s</div>%s<p class="kn-ref"><b>%s</b> %s</p>%s</article>%s<div class="card"><h3>%s</h3><ul class="kn-list">%s</ul></div></div></section>' % (
-                bi(cat[1], cat[2]), body, bi('المرجع:', 'Reference:'), e(a['refs']), NOTE_BIZ if a['cat'] == 'biz' else NOTE, CTA, bi('أدلة ذات صلة', 'Related guides'), more) + schema)
+            + '<section><div class="wrap kn-art"><article class="card kn-policy">%s<div class="kn-cat">%s</div>%s<p class="kn-ref"><b>%s</b> %s</p>%s</article>%s<div class="card"><h3>%s</h3><ul class="kn-list">%s</ul></div></div></section>' % (
+                PRINT_BTN, bi(cat[1], cat[2]), body, bi('المرجع:', 'Reference:'), e(a['refs']), NOTE if a['cat'] in HR_CATS else NOTE_BIZ, CTA, bi('أدلة ذات صلة', 'Related guides'), more) + schema)
 
 def policies():
-    items = ''.join('<a class="card kn-tile" data-kn-item href="policy-%s.html"><h3>%s</h3><p>%s</p></a>' % (p['slug'], bi(p['ar'], p['en']), bi(*p['purpose'])) for p in POLICIES)
-    return (hero('مكتبة السياسات', 'Policy library', 'نماذج سياسات موارد بشرية مفصلة: الغرض والنطاق والأحكام والإجراءات والمسؤوليات والمرجع النظامي', 'Detailed HR policies to start from: purpose, scope, rules, procedures, responsibilities and legal reference', (HUB[0],) + HUB[1:])
-            + '<section><div class="wrap">%s<div class="grid g2">%s</div>%s</div></section>%s' % (SEARCH, items, NOTE, SEARCH_JS))
+    groups, counts = '', {}
+    for p in POLICIES: counts[p['dept']] = counts.get(p['dept'], 0) + 1
+    for d, ar, en in KD:
+        items = ''.join('<a class="card kn-tile" data-kn-item data-kd-item="%s" href="policy-%s.html"><h3>%s</h3><p>%s</p></a>' % (d, p['slug'], bi(p['ar'], p['en']), bi(*p['purpose'])) for p in POLICIES if p['dept'] == d)
+        if items: groups += '<div data-kn-group data-kd-group><h2 class="kn-h">%s</h2><div class="grid g2">%s</div></div>' % (bi(ar, en), items)
+    return (hero('مكتبة السياسات', 'Policy library', 'سياسات جاهزة لكل قسم: الغرض والنطاق والأحكام والإجراءات والمسؤوليات والمرجع، للطباعة أو حفظ PDF', 'Ready policies for every department: purpose, scope, provisions, procedures, responsibilities and references, to print or save as PDF')
+            + '<section><div class="wrap">%s%s%s%s</div></section>%s%s' % (tabs(counts, KD), SEARCH, groups, NOTE, SEARCH_JS, TABS_JS))
 
 def policy(p):
     ol = lambda xs: '<ol>%s</ol>' % ''.join('<li>%s</li>' % bi(a, b) for a, b in xs)
@@ -90,14 +114,19 @@ def policy(p):
                 bi('طباعة أو حفظ PDF', 'Print or save as PDF'), body, bi('المرجع:', 'Reference:'), e(p['refs']), NOTE, CTA))
 
 def jobs():
-    groups = ''
-    for k, ar, en, js in DEPTS:
-        items = ''.join('<details class="card kn-d" data-kn-item><summary><b>%s</b></summary><p>%s</p><h4>%s</h4><ul>%s</ul><h4>%s</h4><ul>%s</ul><h4>%s</h4><ul>%s</ul></details>' % (
-            bi(j['ar'], j['en']), bi(j['par'], j['pen']), bi('المهام', 'Tasks'), ''.join('<li>%s</li>' % bi(*t) for t in j['tasks']),
+    groups, counts = '', {}
+    for k_, ar, en, js in DEPTS:
+        counts[k_] = len(js)
+        items = ''.join(('<details class="card kn-d" data-kn-item data-kd-item="%s" id="job-%s"><summary><b>%s</b></summary><div class="kn-tools"><button class="btn line" type="button" data-print-one>%s</button></div>'
+            '<div class="kn-cat">%s</div><p>%s</p><h4>%s</h4><ul>%s</ul><h4>%s</h4><ul>%s</ul><h4>%s</h4><ul>%s</ul></details>') % (
+            k_, j['en'].lower().replace(' ', '-').replace('(', '').replace(')', '').replace(',', ''), bi(j['ar'], j['en']), bi('طباعة أو حفظ PDF', 'Print or save as PDF'), bi(ar, en),
+            bi(j['par'], j['pen']), bi('المهام والمسؤوليات', 'Tasks and responsibilities'), ''.join('<li>%s</li>' % bi(*t) for t in j['tasks']),
             bi('المتطلبات', 'Requirements'), ''.join('<li>%s</li>' % bi(*t) for t in j['req']), bi('مؤشرات الأداء', 'KPIs'), ''.join('<li>%s</li>' % bi(*t) for t in j['kpi'])) for j in js)
-        groups += '<div data-kn-group><h2 class="kn-h">%s</h2>%s</div>' % (bi(ar, en), items)
-    return (hero('دليل الوظائف', 'Job guide', 'أوصاف وظيفية لكل إدارات المنشأة: الغرض والمهام والمتطلبات ومؤشرات الأداء', 'Job descriptions for every department: purpose, tasks, requirements and KPIs', (HUB[0],) + HUB[1:])
-            + '<section><div class="wrap kn-art">%s%s%s</div></section>%s' % (SEARCH, groups, CTA, SEARCH_JS))
+        groups += '<div data-kn-group data-kd-group><h2 class="kn-h">%s</h2>%s</div>' % (bi(ar, en), items)
+    labels = [(k_, ar, en) for k_, ar, en, _ in DEPTS]
+    return (hero('دليل الوظائف', 'Job guide', '%d وصفا وظيفيا احترافيا في %d إدارة: الغرض والمهام والمتطلبات ومؤشرات الأداء، ولكل وظيفة طباعة أو PDF' % (sum(counts.values()), len(DEPTS)),
+                 '%d professional job descriptions in %d departments: purpose, tasks, requirements and KPIs, each printable or as a PDF' % (sum(counts.values()), len(DEPTS)))
+            + '<section><div class="wrap kn-art">%s%s%s%s</div></section>%s%s%s' % (tabs(counts, labels), SEARCH, groups, CTA, SEARCH_JS, TABS_JS, PRINT_ONE_JS))
 
 def glossary():
     groups = ''
