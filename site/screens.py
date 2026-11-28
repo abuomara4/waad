@@ -63,6 +63,15 @@ with sync_playwright() as p:
         await db.ins('agreements', { company_id: c, direction: dir, party_id: p.id, kind, title, start_date: d(a), end_date: d(b), value, billing, auto_renew: auto, notice_days: notice }); }""")
     shots = [('compliance', '#/compliance'), ('hr', '#/hrdash'), ('finance', '#/reports'), ('marketing', '#/marketing'), ('purch', '#/purchases'), ('stock', '#/items'), ('project', '#/projects/' + (res['projects'] or [''])[0]), ('forms', '#/forms'), ('invoice', '#/sales/' + zinv)]
     shots.append(('agreements', '#/agreements'))
+    # employee self-service: the owner is linked to a sample employee record and asks for leave and an expense, as any employee would
+    e1 = o.evaluate("async () => (await db.get('employees', { company_id: 'eq.' + S.cid, order: 'emp_no', limit: 1 }))[0].id")
+    mx(f"update members set employee_id = '{e1}' where company_id = '{cid}' and user_id = (select id from auth.users where email = 'owner@demo.test')")
+    o.reload(); o.wait_for_selector('#nav')
+    o.evaluate("""async () => { const c = S.cid, d = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+      try { await db.rpc('submit_request', { p_company: c, p_kind: 'leave', p_sub: 'annual', p_from: d(20), p_to: d(24), p_payload: {} }); } catch (e) {}
+      try { await db.rpc('submit_request', { p_company: c, p_kind: 'expense', p_amount: 230, p_payload: {}, p_note: 'ضيافة اجتماع العميل' }); } catch (e) {}
+      try { await db.rpc('submit_request', { p_company: c, p_kind: 'letter', p_payload: {}, p_note: 'تعريف بالراتب للبنك' }); } catch (e) {} }""")
+    shots.append(('self', '#/requests'))
     if os.environ.get('ONLY'): shots = [x for x in shots if x[0] in os.environ['ONLY'].split(',')]   # ONLY=agreements regenerates just those
     for lang in ('ar', 'en'):
         o.evaluate("l => localStorage.setItem('waad.lang', JSON.stringify(l))", lang); o.reload(); o.wait_for_selector('#nav')
