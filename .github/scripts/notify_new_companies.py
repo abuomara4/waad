@@ -408,7 +408,8 @@ def digest_sections(dg):
 def digest_insights(dg, L):   # the top lines of the summary, in language L (0 = Arabic, 1 = English)
     c, p, out = dg['cur'], dg['prev'], []
     ch = _chg(c['sales'], p['sales']); prv = pk(dg)[1]
-    if ch is not None and abs(ch) >= 5: out.append((('المبيعات %s %d%% عن %s' % ('ارتفعت' if ch > 0 else 'انخفضت', abs(ch), prv[0])), ('Sales %s %d%% on %s' % ('rose' if ch > 0 else 'fell', abs(ch), prv[1])))[L])
+    if not _n(c['sales']) and _n(p['sales']): out.append((('لا توجد مبيعات في هذه الفترة (%s: {m}%s)' % (prv[0], p['sales'])), ('No sales in this period (%s: {m}%s)' % (prv[1], p['sales'])))[L])
+    elif ch is not None and abs(ch) >= 5: out.append((('المبيعات %s %d%% عن %s' % ('ارتفعت' if ch > 0 else 'انخفضت', abs(ch), prv[0])), ('Sales %s %d%% on %s' % ('rose' if ch > 0 else 'fell', abs(ch), prv[1])))[L])
     elif _n(c['sales']): out.append((('المبيعات قريبة من %s' % prv[0]), ('Sales were close to %s' % prv[1]))[L])
     ly = dg.get('ly')
     if ly and _n(ly['sales']):
@@ -421,7 +422,8 @@ def digest_insights(dg, L):   # the top lines of the summary, in language L (0 =
     if _n(c['overdue']): out.append((('فواتير متأخرة على العملاء: %d بمبلغ {m}%s' % (c['overdue_n'], c['overdue'])), ('Overdue customer invoices: %d, {m}%s' % (c['overdue_n'], c['overdue'])))[L])
     if 'hr' in dg and (c['present_days'] or p['present_days']):
         lr = round(100 * c['late'] / c['present_days']) if c['present_days'] else 0
-        out.append((('نسبة التأخر في الحضور %d%%' % lr), ('Late arrivals were %d%% of attendance' % lr))[L])
+        out.append((('لا تأخر في الحضور: %s يوم حضور كلها في الموعد' % _num(c['present_days']), 'No late arrivals: all %s days present were on time' % _num(c['present_days'])) if not c['late'] and c['present_days']
+                    else ('التأخر في الحضور %d%% من أيام الحضور (%d يوما)' % (lr, c['late']), 'Late arrivals: %d%% of days present (%d days)' % (lr, c['late'])))[L])
     return out[:6]
 def digest_html(name, dg):
     c = dg['cur']; wa, we = span_ar(c['from'], c['to'])
@@ -531,10 +533,11 @@ def digest_mail_text(name, dg, link='', secs=None):   # the e-mail body that goe
     c = dg['cur']; wa, we = span_ar(c['from'], c['to'])
     def fill(t, L): return re.sub(r'\{m\}(-?[\d.]+)', lambda m: ('%s ريال' if L == 0 else 'SAR %s') % money(m.group(1)), t)
     who = (['أرسل لك مالك المنشأة هذه الأقسام: ' + '، '.join(SEC_N[x][0] for x in secs if x in SEC_N), ''], ['The company owner sends you these sections: ' + ', '.join(SEC_N[x][1] for x in secs if x in SEC_N), '']) if secs else ([], [])
-    ar = ['السلام عليكم،', '', 'مرفق %s لمنشأة «%s» عن الفترة %s في ملفين: عربي وإنجليزي، صفحة لكل قسم.' % (pk(dg)[0][0], name, wa), ''] + who[0] + ['باختصار:'] + ['• ' + fill(x, 0) for x in digest_insights(dg, 0)] + \
-         ['', 'افتح التقرير التفاعلي (اختر الفترة والفرع والقسم): %s' % (link or SITE + 'app/#/report'), DG['stop'][0] if not secs else 'لإيقافه: اطلب من مالك المنشأة.', '', 'فريق وعد']
-    en = ['Hello,', '', 'Attached is the %s for «%s», %s, in two files, Arabic and English, a page for each department.' % (pk(dg)[0][1].lower(), name, we), ''] + who[1] + ['In short:'] + ['• ' + fill(x, 1) for x in digest_insights(dg, 1)] + \
-         ['', 'Open the interactive report (choose the period, branch and department): %s' % (link or SITE + 'app/#/report'), DG['stop'][1] if not secs else 'To stop it, ask the company owner.', '', 'The Waad team']
+    kt = report_pdf.KT.get(dg.get('kind') or 'week', report_pdf.KT['week'])
+    ar = ['السلام عليكم،', '', 'مرفق %s لمنشأة «%s» عن الفترة %s، في ملفين بالعربية والإنجليزية، بلوحة تحليل لكل قسم.' % (kt[0], name, wa), ''] + who[0] + ['باختصار:'] + ['• ' + fill(x, 0) for x in digest_insights(dg, 0)] + \
+         ['', 'افتح التقرير التفاعلي (اختر الفترة والفرع والقسم): %s' % (link or SITE + 'app/#/report'), 'لإيقاف التقارير أو اختيار ما يصلك: إعدادات المنشأة ← «تقارير الإدارة بالإيميل».' if not secs else 'لإيقافه: اطلب من مالك المنشأة.', '', 'فريق وعد']
+    en = ['Hello,', '', 'Attached is the %s for «%s», %s, in two files (Arabic and English) with a dashboard per department.' % (kt[1], name, we), ''] + who[1] + ['In short:'] + ['• ' + fill(x, 1) for x in digest_insights(dg, 1)] + \
+         ['', 'Open the interactive report (choose the period, branch and department): %s' % (link or SITE + 'app/#/report'), 'To stop reports or choose which you receive: company settings → management reports by e-mail.' if not secs else 'To stop it, ask the company owner.', '', 'The Waad team']
     return '\n'.join(ar) + '\n\n— — —\n\n' + '\n'.join(en)
 
 SEC_N = {'exec': ('لوحة الإدارة التنفيذية', 'Executive dashboard'), 'hr': ('الموارد البشرية', 'Human resources'), 'fin': ('المالية', 'Finance'), 'sales': ('المبيعات', 'Sales'),
@@ -584,6 +587,71 @@ def day_mail(name, d, secs=None, link=''):
     text = '\n'.join(['السلام عليكم،', '', 'التقرير اليومي لمنشأة «%s» — أمس %s' % (name, day_ar), ''] + ['• ' + x for x in ta] + (['', 'يحتاج انتباهك:'] + ['• ' + x for x in at_txt] if at_txt else []) +
                      ['', 'افتح التقرير التفاعلي: %s' % link, '', 'فريق وعد', '', '— — —', '', 'Daily report for «%s», yesterday %s' % (name, day_en)] + ['• ' + x for x in te] + ['• ' + x for x in ae] + ['', 'Interactive report: %s' % link])
     return text, html
+
+def digest_cover_html(name, dg, link='', secs=None):
+    """the designed e-mail that carries the two PDF files: right-to-left Arabic first, the headline figures, the summary, what is attached, the interactive report; then English"""
+    c, p = dg['cur'], dg['prev']; kind = dg.get('kind') or 'week'
+    title = report_pdf.KT.get(kind, report_pdf.KT['week']); vs = report_pdf.VS.get(kind, report_pdf.VS['week'])
+    wa, we = span_ar(c['from'], c['to']); link = link or SITE + 'app/#/report'
+    ok = lambda s_: secs is None or 'exec' in secs or s_ in secs
+    F = "font-family:'IBM Plex Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif"
+    def chg(cur, prev, good=True):
+        ch = _chg(cur, prev)
+        if ch is None: return ''
+        col = '#6B7280' if ch == 0 else ('#2E7D32' if (ch > 0) == good else '#C62828')
+        return '<div style="color:%s;font-size:12px;margin-top:4px;white-space:nowrap">%s %d%%</div>' % (col, '▲' if ch > 0 else '▼' if ch < 0 else '■', abs(ch))
+    cards = []   # (ar, en, value html, change html)
+    if ok('sales') or ok('fin'):
+        cards.append(('المبيعات', 'Sales', sar(c['sales']), chg(c['sales'], p['sales'])))
+        cards.append(('المحصّل من العملاء', 'Collected', sar(c['collected']), chg(c['collected'], p['collected'])))
+    if ok('fin'):
+        f = dg.get('fin') or {}
+        if f: pr = _n(f.get('rev')) - _n(f.get('exp')); cards.append(('صافي الربح' if pr >= 0 else 'الخسارة', 'Net profit' if pr >= 0 else 'Loss', sar(abs(pr)), ''))
+        cards.append(('رصيد الصندوق والبنك', 'Cash and bank', sar(c['cash']), ''))
+    if ok('hr') and dg.get('hr'):
+        cards.append(('الموظفون على رأس العمل', 'Staff in service', '<b>%s</b>' % _num(dg['hr'].get('staff')), ''))
+        cards.append(('أيام الحضور', 'Days present', '<b>%s</b>' % _num(c['present_days']), chg(c['present_days'], p['present_days'])))
+    cards = cards[:6]
+    def grid(L):
+        cell = lambda x: ('<td width="33%%" valign="top" style="padding:5px"><div style="background:#fff;border:1px solid #E6E8EC;border-radius:12px;padding:12px 14px;text-align:%s">'
+                          '<div style="color:#6B7280;font-size:12px">%s</div><div style="color:%s;font-size:17px;font-weight:700;margin-top:6px">%s</div>%s</div></td>') % (
+            ('right', 'left')[L], hesc(x[L]), '#C62828' if x[0] == 'الخسارة' else '#142039', x[2], x[3])
+        rows = [cards[i:i + 3] for i in range(0, len(cards), 3)]
+        return ''.join('<tr>%s%s</tr>' % (''.join(cell(x) for x in r), '<td width="33%"></td>' * (3 - len(r))) for r in rows)
+    def fill(t, L): return re.sub(r'\{m\}(-?[\d.]+)', lambda m: sar(m.group(1)), hesc(t)).replace('sar.png', 'sar.png')
+    def block(L):
+        d, al = ('rtl', 'right') if L == 0 else ('ltr', 'left')
+        ins = digest_insights(dg, L)
+        who = ''
+        if secs: who = '<p style="margin:0 0 12px;color:#4B5563;font-size:14px">%s</p>' % hesc(('أرسل لك مالك المنشأة هذه الأقسام: ' + '، '.join(SEC_N[x][0] for x in secs if x in SEC_N)) if L == 0
+                                                                                                  else ('The company owner sends you these sections: ' + ', '.join(SEC_N[x][1] for x in secs if x in SEC_N)))
+        att = ('<table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="margin-top:14px"><tr><td style="background:#F4F5F7;border-radius:10px;padding:10px 14px;font-size:13px;color:#374151;text-align:%s">'
+               '📎 %s</td></tr></table>') % (al, (('مرفق ملفان: التقرير بالعربية والإنجليزية، بلوحة تحليل لكل قسم ومقارنة ب%s.' % vs[0]) if L == 0
+                                                    else ('Two files attached: the report in Arabic and in English, with a dashboard per department compared with %s.' % vs[1])))
+        return ('<div dir="%s" style="text-align:%s;%s">'
+                '<div style="color:#142039;font-size:21px;font-weight:700">%s</div>'
+                '<div style="color:#6B7280;font-size:14px;margin:4px 0 14px">%s · %s</div>%s'
+                '<table role="presentation" width="100%%" cellspacing="0" cellpadding="0" dir="%s">%s</table>'
+                '%s%s'
+                '<div style="text-align:center;margin:20px 0 6px"><a href="%s" style="background:#1B6CC9;color:#fff;text-decoration:none;font-weight:700;padding:12px 26px;border-radius:8px;display:inline-block">%s</a></div>'
+                '<div style="text-align:center;color:#6B7280;font-size:12px">%s</div></div>') % (
+            d, al, F, hesc(title[L]), '<bdi>%s</bdi>' % hesc(name), '<bdi>%s</bdi>' % hesc((wa, we)[L]), who, d, grid(L),
+            ('<div style="background:#142039;color:#fff;border-radius:12px;padding:14px 18px;margin-top:14px;text-align:%s"><div style="color:#C9B27B;font-weight:700;margin-bottom:6px">%s</div>%s</div>' % (
+                al, ('باختصار', 'In short')[L], ''.join('<div style="padding:3px 0;font-size:14px;line-height:1.6">• %s</div>' % fill(x, L).replace('sar.png', 'sar-white.png') for x in ins))) if ins else '',
+            att, hesc(link), ('افتح التقرير التفاعلي', 'Open the interactive report')[L],
+            ('اختر فيه الفترة والمقارنة والفرع والقسم', 'Choose the period, comparison, branch and department')[L])
+    stop = ('لإيقاف التقارير أو اختيار ما يصلك: إعدادات المنشأة ← «تقارير الإدارة بالإيميل».' if not secs else 'يصلك هذا التقرير باختيار مالك المنشأة؛ لإيقافه اطلب منه.')
+    stop_en = ('To stop reports or choose which you receive: company settings → management reports by e-mail.' if not secs else 'Sent at the company owner\'s choice; ask the owner to stop it.')
+    return ('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%(t)s</title></head>'
+      '<body style="margin:0;padding:0;background:#F4F5F7;%(F)s"><table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="background:#F4F5F7"><tr><td align="center" style="padding:24px 12px">'
+      '<table role="presentation" width="620" cellspacing="0" cellpadding="0" style="max-width:620px;width:100%%;background:#F9FAFB;border-radius:16px;overflow:hidden;border:1px solid #E6E8EC">'
+      '<tr><td style="background:#142039;padding:18px 22px;border-bottom:3px solid #C9B27B" dir="rtl"><table role="presentation" width="100%%"><tr>'
+      '<td style="color:#fff;font-size:20px;font-weight:700;text-align:right"><img src="%(img)slogo-mail.png" width="34" height="34" alt="" style="vertical-align:middle;border:0;border-radius:8px;margin-left:10px">وعد</td>'
+      '<td style="color:#C9B27B;font-size:13px;text-align:left">%(t)s</td></tr></table></td></tr>'
+      '<tr><td style="padding:22px 20px 18px">%(ar)s</td></tr>'
+      '<tr><td style="padding:20px 20px 18px;border-top:1px solid #E6E8EC">%(en)s</td></tr>'
+      '<tr><td style="padding:14px 22px 20px;color:#9CA3AF;font-size:12px;line-height:1.7;border-top:1px solid #E6E8EC;text-align:right" dir="rtl">%(stop)s<br><span dir="ltr">%(stop_en)s</span><br>شركة وعد لتقنية المعلومات · Waad Information Technology Company</td></tr>'
+      '</table></td></tr></table></body></html>') % {'t': hesc(title[0]), 'F': F, 'img': IMG, 'ar': block(0), 'en': block(1), 'stop': hesc(stop), 'stop_en': hesc(stop_en)}
 
 def monthly_html(name, d, month):
     y, m = map(int, month.split('-')[:2]); cards = []
@@ -743,7 +811,8 @@ def reports():
         if not r['request_id'] and not rid and weekly_body(r['name'], dg['cur']) is None: mark(True); skip += 1; continue   # a quiet period: no e-mail
         pdfs = digest_pdfs(r['name'], dg)
         body = digest_mail_text(r['name'], dg, link, secs) if pdfs else digest_text(r['name'], dg)
-        ok = mail(r['email'], 'وعد: %s — %s | %s' % (pk(dg)[0][0], r['name'], pk(dg)[0][1]), body, None if pdfs else digest_html(r['name'], dg), pdfs)
+        ok = mail(r['email'], 'وعد: %s — %s | %s' % (report_pdf.KT.get(dg.get('kind') or 'week', report_pdf.KT['week'])[0], r['name'], span_ar(dg['cur']['from'], dg['cur']['to'])[0]), body,
+                  digest_cover_html(r['name'], dg, link, secs) if pdfs else digest_html(r['name'], dg), pdfs)
         mark(ok); n += ok; bad += not ok
     print('reports: sent %d, quiet %d, failed %d, of %d due' % (n, skip, bad, len(rows)))
 
