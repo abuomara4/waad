@@ -11,7 +11,7 @@ concurrency: { group: notify, cancel-in-progress: false }
 jobs:
   notify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 25
     environment: production
     steps:
       - uses: actions/checkout@v4

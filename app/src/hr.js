@@ -1104,7 +1104,7 @@ function nitBand(pct, th) { for (const [k, t, c] of NIT_BANDS) if (th[k] != null
 const nitNeed = (W, T, thr) => { const f = thr / 100; if (T > 0 && W / T >= f) return 0; return Math.max(0, Math.ceil((f * T - W) / (1 - f) - 1e-9)); };
 VIEWS['#/nitaqat'] = async page => {
   if (!isHR()) { page.innerHTML = '<div class="note">هذه الصفحة للموارد البشرية.</div>'; return; }
-  const em = await employeesMap(true), td = today(), act = Object.values(em).filter(e => !e.end_date || e.end_date >= td);
+  const em = await employeesMap(true), td = today(), act = Object.values(em).filter(e => (!e.end_date || e.end_date >= td) && (e.is_saudi || (S.company && S.company.nit_other_sponsor) || !['other', 'ajeer', 'family'].includes(e.sponsorship)));   // staff on another sponsor: by the company's choice (0169)
   const th = (S.company && S.company.nitaqat) || {};
   const sa = act.filter(e => e.is_saudi), W = act.reduce((a, e) => a + nitW(e), 0), T = act.length, pct = T ? W / T * 100 : 0;
   const [bt, bc, bk] = nitBand(pct, th), under = sa.filter(e => nitW(e) < 1).sort((a, b) => (n0(b.basic) + n0(b.housing)) - (n0(a.basic) + n0(a.housing)));

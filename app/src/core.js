@@ -618,7 +618,7 @@ const profileRow = f => Object.assign({ owner_phone: (f.owner_phone || '').repla
   'city' in f ? { city: (f.city || '').trim() || null } : {});
 const MODULES = { hr: 'الموارد البشرية', finance: 'المالية والمحاسبة', sales: 'المبيعات', purch: 'المشتريات', stock: 'المخزون', proj: 'المشاريع' };
 const MOD_ROUTES = {
-  hr: ['hrdash', 'compliance', 'onboarding', 'announcements', 'surveys', 'workforce', 'employees', 'grades', 'insurance', 'trainplan', 'docs', 'att', 'attendance', 'roster', 'policies', 'leavecal', 'penalties', 'payroll', 'payslips', 'eos', 'nitaqat', 'travel', 'workflows', 'clearance', 'probation', 'grievances', 'exitresults', 'jobdesc', 'competencies', 'succession', 'payequity', 'salaryreview', 'ninebox', 'careerpaths', 'courses', 'mycourses', 'otbudget', 'reviews', 'recruit', 'training', 'hrreports', 'org', 'letter', 'path', 'profile', 'requests'],
+  hr: ['hrdash', 'compliance', 'onboarding', 'announcements', 'surveys', 'workforce', 'employees', 'grades', 'insurance', 'trainplan', 'docs', 'att', 'attendance', 'roster', 'policies', 'leavecal', 'penalties', 'payroll', 'payslips', 'eos', 'nitaqat', 'travel', 'workflows', 'clearance', 'probation', 'grievances', 'exitresults', 'jobdesc', 'competencies', 'succession', 'payequity', 'salaryreview', 'ninebox', 'careerpaths', 'courses', 'mycourses', 'otbudget', 'expats', 'reviews', 'recruit', 'training', 'hrreports', 'org', 'letter', 'path', 'profile', 'requests'],
   sales: ['customer', 'quotes', 'orders', 'deliveries', 'sales', 'crm', 'marketing', 'pos', 'recurring', 'agreements', 'dunning', 'pricelists', 'tickets', 'subscriptions', 'bookings', 'csat', 'forecast', 'mydeliveries'],
   purch: ['purchreq', 'porders', 'receipts', 'purchases', 'rfq', 'supinbox', 'landed', 'payrun'],
   stock: ['items', 'warehouses', 'transfers', 'counts', 'expiry', 'reorder', 'serials', 'mfg', 'demand', 'consignment', 'quality', 'maintenance'],
@@ -687,7 +687,7 @@ function navItems() {
     if (isHR()) it.push({ h: '#/leavecal', t: 'تقويم الإجازات' });
     if (isHR()) it.push({ h: '#/penalties', t: 'المخالفات والجزاءات', pill: NAVC.pen });
     it.push({ h: '#/payroll', t: 'مسير الرواتب' });
-    if (isHR()) it.push({ h: '#/eos', t: 'مكافأة نهاية الخدمة' }, { h: '#/nitaqat', t: 'نطاقات والتوطين' });
+    if (isHR()) it.push({ h: '#/eos', t: 'مكافأة نهاية الخدمة' }, { h: '#/nitaqat', t: 'نطاقات والتوطين' }, { h: '#/expats', t: 'الموظفون غير السعوديين' });
     it.push({ h: '#/travel', t: 'السفر: التذاكر والتأشيرات' });
     if (isHR()) it.push({ h: '#/workflows', t: 'مسارات الاعتماد' });
     it.push({ h: '#/clearance', t: 'إخلاء الطرف' });

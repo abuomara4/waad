@@ -43,12 +43,14 @@ async function prFinance(box) {
 async function prHR(box) {
   const [at, pn, ab, ot, lb, hi, pm, em] = await Promise.all([db.rpc('pr_attrition', { p_company: S.cid }), db.rpc('pr_payroll_next', { p_company: S.cid }), db.rpc('pr_absence', { p_company: S.cid }), db.rpc('pr_overtime', { p_company: S.cid }).catch(() => []),
     db.rpc('pr_leave_build', { p_company: S.cid }), db.rpc('pr_hiring', { p_company: S.cid }), db.rpc('pr_promotion', { p_company: S.cid }), employeesMap(true)]);
+  const xo = await db.rpc('expat_overview', { p_company: S.cid }).catch(() => null);   // renewals of iqamas and work permits (0169)
   // Nitaqat if the high-risk people leave (same weights as «نطاقات والتوطين»)
   const td = today(), act = Object.values(em).filter(e => !e.end_date || e.end_date >= td), risky = new Set(at.filter(a => a.score >= 50).map(a => a.employee_id));
   const ending = act.filter(e => e.end_date && e.end_date <= addDays(td, 90)).map(e => e.id); ending.forEach(i => risky.add(i));
   const pct = list => { const T = list.length, W = list.reduce((a, e) => a + nitW(e), 0); return T ? r2(W / T * 100) : 0; }, after = act.filter(e => !risky.has(e.id)), th = (S.company && S.company.nitaqat) || {};
   box.innerHTML = `<div class="grid">${prCard('تكلفة الرواتب المتوقعة للسنة القادمة', money(pn.total), esc(tr('الحالية')) + ' ' + money(pn.base) + ' + ' + esc(tr('زيادات معتمدة')) + ' ' + money(pn.raises) + ' + ' + esc(tr('توظيف مخطط')) + ' ' + money(pn.hires))}
       ${prCard('مؤشر ترك مرتفع', `<span class="num">${at.filter(a => a.score >= 50).length}</span>`, esc(tr('من')) + ' ' + at.length)}${prCard('متوسط أيام التوظيف', hi.avg_days == null ? '—' : `<span class="num">${hi.avg_days}</span> ${esc(tr('يوما'))}`)}
+      ${xo && xo.total ? prCard('تجديد الإقامات ورخص العمل خلال 12 شهرا', money(xo.renewals.total), `<a href="#/expats">${esc(tr('الموظفون غير السعوديين'))}</a>`) : ''}
       ${prCard('نسبة التوطين لو خرج المتوقع خروجهم', `<span class="num">${pct(after)}%</span>`, esc(tr('الآن')) + ' <span class="num">' + pct(act) + '%</span>' + (th.low != null ? ' · ' + esc(tr(nitBand(pct(after), th)[0])) : ''))}</div>
     ${prSec('من قد يترك العمل', 'مؤشر من إشارات موجودة في النظام (آخر زيادة، التقييم، الغياب، مدة الخدمة، الاستقالة). للحوار مع الموظف، وليس حكما عليه. يراه المالك والموارد البشرية فقط.',
       tbl([{ t: 'الموظف', h: a => `<span data-nt>${esc(a.name)}</span><div class="small muted">${esc(a.department || '')}</div>` }, { t: 'الخدمة (شهر)', r: 1, h: a => `<span class="num">${a.months}</span>` }, { t: 'المؤشر', h: a => prScore(a.score, 50, 25) },

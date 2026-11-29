@@ -5153,6 +5153,29 @@ select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authentica
 select t.err($$select * from public.pr_promotion('$$ || :'cid' || $$')$$, '42501|مصرح', 'forecasts: a manager does not see the promotion list');
 reset role;
 select t.ok((select count(*) >= 0 from public.predict_push_due()) and jsonb_typeof(public.predict_digest(:'cid')) = 'array', 'alerts: the notify job gets phone alerts and the weekly digest');
+-- 37. the owner's weekly digest (0168): every department against the week before
+select public.owner_digest(:'cid', current_date - 7) as dgst \gset
+select t.ok((:'dgst'::jsonb ? 'cur') and (:'dgst'::jsonb ? 'prev') and (:'dgst'::jsonb ? 'fin') and (:'dgst'::jsonb ? 'hr') and (:'dgst'::jsonb ? 'sales') and (:'dgst'::jsonb->'hr'->>'staff')::int >= 3, 'owner digest: finance, sales, HR … this week and last week');
+select t.ok(not has_function_privilege('authenticated', 'public.owner_digest(uuid, date)', 'execute'), 'owner digest: only the notify job reads it');
+-- 38. non-Saudi staff and sponsorship (0169)
+insert into public.employees(company_id, emp_no, full_name, is_saudi, nationality, gender, job_title, hire_date, basic, housing, transport) values (:'cid', '9169', 'أحمد عبدالحليم', false, 'EG', 'm', 'محاسب أول', current_date - 400, 6000, 1500, 500) returning id as e_x \gset
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.expat_set(:'e_x', '{"sponsorship":"other","sponsor_name":"مؤسسة سابقة","border_no":"3001234567","iqama_job":"محاسب"}');
+select t.err($$select public.expat_set('$$ || :'e_x' || $$', '{"sponsorship":"other"}')$$, 'الكفيل', 'expats: another sponsor needs its name');
+select public.expat_settings(:'cid', '{"iqama":650,"work_permit":9700}', false);
+insert into public.employee_documents(company_id, employee_id, doc_type, doc_no, expiry_date) values (:'cid', :'e_x', 'iqama', '2123456789', current_date + 20);
+select t.ok((public.expat_overview(:'cid')->>'total')::int >= 1 and jsonb_array_length(public.expat_overview(:'cid')->'docs') >= 1 and jsonb_array_length(public.expat_overview(:'cid')->'mismatch') >= 1,
+  'expats: the overview counts non-Saudis, the iqama expiring in 20 days and an occupation that differs from the job title');
+select t.ok((public.expat_overview(:'cid')->'renewals'->>'total')::numeric >= 650, 'expats: renewals in the next 12 months at the company''s own costs');
+select public.transfer_save(:'cid', null, jsonb_build_object('employee', :'e_x', 'direction', 'in', 'other', 'مؤسسة سابقة', 'steps', '[{"t":"موافقة الموظف","done":true},{"t":"اكتمال النقل","done":false}]'::jsonb)) as trf1 \gset
+select t.err($$select public.transfer_save('$$ || :'cid' || $$', '$$ || :'trf1' || $$', jsonb_build_object('employee', '$$ || :'e_x' || $$', 'status', 'done', 'steps', '[{"t":"x","done":false}]'::jsonb))$$, 'أكمل', 'expats: a transfer closes only when every step is done');
+reset role;
+select t.ok((select sponsorship = 'transfer' from public.employees where id = :'e_x'), 'expats: an open transfer marks the employee as «transfer pending»');
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.expat_overview('$$ || :'cid' || $$')$$, '42501|مصرح', 'expats: an employee cannot see the overview');
+select t.err($$select public.expat_set('$$ || :'e_x' || $$', '{}')$$, '42501|مصرح', 'expats: an employee cannot change sponsorship data');
+reset role;
+select t.ok((public.expat_digest(:'cid')->>'non_saudi')::int >= 1 and (public.owner_digest(:'cid', current_date - 7)->'hr'->'expat'->>'iqama_30')::int >= 1, 'expats: the weekly digest shows non-Saudis and iqamas expiring');
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

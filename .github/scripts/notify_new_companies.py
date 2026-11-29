@@ -29,10 +29,19 @@ WA_PHONE, WA_KEY = re.sub(r'[^\d+]', '', os.environ.get('CALLMEBOT_PHONE', '')),
 def psql(q):
     return subprocess.run(['psql', '-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', '-d', db, '-c', q], check=True, capture_output=True, text=True).stdout.strip()
 
-def mail(to, subject, body):
+def mail(to, subject, body, html=None, files=()):
     if not (USER and PW and to): return False
     try:
-        msg = MIMEText(body, 'plain', 'utf-8'); msg['Subject'] = subject; msg['From'] = 'وعد <%s>' % USER; msg['To'] = to
+        from email.mime.multipart import MIMEMultipart
+        if html:   # the designed e-mail, with the plain text kept for mail apps that show no HTML
+            msg = MIMEMultipart('alternative'); msg.attach(MIMEText(body, 'plain', 'utf-8')); msg.attach(MIMEText(html, 'html', 'utf-8'))
+        else: msg = MIMEText(body, 'plain', 'utf-8')
+        if files:   # PDF attachments: [(file name, bytes)]
+            from email.mime.application import MIMEApplication
+            outer = MIMEMultipart('mixed'); outer.attach(msg); msg = outer
+            for fn, data in files:
+                part = MIMEApplication(data, _subtype='pdf'); part.add_header('Content-Disposition', 'attachment', filename=('utf-8', '', fn)); msg.attach(part)
+        msg['Subject'] = subject; msg['From'] = 'وعد <%s>' % USER; msg['To'] = to
         with smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=30) as s:
             s.login(USER, PW); s.send_message(msg)
         return True
@@ -49,6 +58,7 @@ def whatsapp(text):
         print('::warning::WhatsApp not sent:', type(e).__name__); return False
 
 TG_TOKEN, TG_CHAT = os.environ.get('TELEGRAM_BOT_TOKEN', '').strip(), os.environ.get('TELEGRAM_CHAT_ID', '').strip()
+import report_pdf   # the weekly dashboard report (PDF)
 import wa_cloud   # official WhatsApp (Meta Cloud API) — .github/scripts/wa_cloud.py
 def telegram(text):
     if not (TG_TOKEN and TG_CHAT): return False
@@ -262,6 +272,328 @@ def welcome():
 
 # ---------- 6. the monthly summary → each company's owner ----------
 def money(x): return '{:,.2f}'.format(float(x or 0))
+IMG = os.environ.get('WAAD_MAIL_IMG') or SITE + 'img/'   # the riyal sign and the logo (a local folder for previews)
+AR_M = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
+EN_M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+def hesc(t): return str(t).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;')
+def span_ar(a, b):   # 2026-11-22 .. 2026-11-28 → «22–28 نوفمبر 2026»
+    y1, m1, d1 = map(int, a.split('-')); y2, m2, d2 = map(int, b.split('-'))
+    if (y1, m1) == (y2, m2): return '%d–%d %s %d' % (d1, d2, AR_M[m1 - 1], y1), '%d–%d %s %d' % (d1, d2, EN_M[m1 - 1], y1)
+    return '%d %s – %d %s %d' % (d1, AR_M[m1 - 1], d2, AR_M[m2 - 1], y2), '%d %s – %d %s %d' % (d1, EN_M[m1 - 1], d2, EN_M[m2 - 1], y2)
+def sar(x):   # the official riyal sign (an image: mail apps have no font for U+20C1) left of the number, like the app
+    v = float(x or 0)
+    return ('<span style="white-space:nowrap;direction:ltr;unicode-bidi:isolate;display:inline-block"><img src="%ssar%s.png" alt="SAR" width="15" height="14" '
+            'style="vertical-align:-1px;border:0;margin-inline-end:4px">%s</span>') % (IMG, '-red' if v < 0 else '', money(v))
+def html_mail(kind_ar, kind_en, name, when_ar, when_en, cards, team, attention, note=None):
+    F = "font-family:'IBM Plex Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif"
+    def card(c):
+        lab, lab_en, val, red = c
+        return ('<td width="50%%" valign="top" style="padding:6px"><div style="background:#fff;border:1px solid #E6E8EC;border-radius:12px;padding:14px 16px">'
+                '<div style="color:#6B7280;font-size:13px">%s</div><div style="color:%s;font-size:20px;font-weight:700;margin-top:6px">%s</div></div></td>') % (hesc(lab), '#C62828' if red else '#142039', val)
+    rows = ''.join('<tr>%s%s</tr>' % ((card(cards[i]), card(cards[i + 1])) if i + 1 < len(cards) else (card(cards[i]).replace('<td width="50%"', '<td colspan="2"'), '')) for i in range(0, len(cards), 2))
+    lst = lambda xs, col: ''.join('<tr><td style="padding:5px 0;color:#1F2937;font-size:14px"><span style="color:%s;font-weight:700">●</span>&nbsp; %s</td></tr>' % (col, x) for xs1 in [xs] for x in xs1)
+    team_h = ('<div style="margin:18px 6px 0"><div style="color:#142039;font-weight:700;font-size:15px;margin-bottom:6px">فريقك هذا الأسبوع</div><table role="presentation" width="100%%">%s</table></div>' % lst(team, '#81988C')) if team else ''
+    att_h = ('<div style="margin:18px 6px 0;background:#FBF8F1;border:1px solid #EADFC3;border-radius:12px;padding:14px 16px"><div style="color:#8A6D1F;font-weight:700;font-size:15px;margin-bottom:6px">يحتاج انتباهك</div>'
+             '<table role="presentation" width="100%%">%s</table></div>' % lst(attention, '#C9B27B')) if attention else ''
+    note_h = ('<div style="margin:12px 6px 0;color:#C62828;font-size:13px">%s</div>' % note) if note else ''
+    en_rows = ''.join('<tr><td style="padding:3px 0;color:#4B5563">%s</td><td align="right" style="padding:3px 0;color:#142039;font-weight:600">%s</td></tr>' % (hesc(c[1]), c[2]) for c in cards)
+    return ('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%(t)s</title></head>'
+      '<body style="margin:0;padding:0;background:#F4F5F7;%(F)s"><table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="background:#F4F5F7"><tr><td align="center" style="padding:24px 12px">'
+      '<table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%%;background:#F9FAFB;border-radius:16px;overflow:hidden;border:1px solid #E6E8EC">'
+      '<tr><td style="background:#142039;padding:18px 22px;border-bottom:3px solid #C9B27B"><table role="presentation" width="100%%"><tr>'
+      '<td style="color:#fff;font-size:20px;font-weight:700"><img src="%(img)slogo-mail.png" width="34" height="34" alt="" style="vertical-align:middle;border:0;border-radius:8px;margin-inline-end:10px">وعد</td>'
+      '<td align="left" style="color:#C9B27B;font-size:13px">%(kind)s</td></tr></table></td></tr>'
+      '<tr><td style="padding:22px 22px 6px" dir="rtl"><div style="color:#142039;font-size:22px;font-weight:700">%(kind)s لمنشأة «%(name)s»</div>'
+      '<div style="color:#6B7280;font-size:14px;margin-top:4px">%(when)s</div></td></tr>'
+      '<tr><td style="padding:10px 16px 4px" dir="rtl"><table role="presentation" width="100%%" cellspacing="0" cellpadding="0">%(rows)s</table>%(note)s%(team)s%(att)s'
+      '<div style="text-align:center;margin:24px 0 8px"><a href="%(site)sapp/" style="background:#1B6CC9;color:#fff;text-decoration:none;font-weight:700;padding:12px 28px;border-radius:8px;display:inline-block">افتح وعد للتفاصيل</a></div></td></tr>'
+      '<tr><td style="padding:14px 22px;border-top:1px solid #E6E8EC" dir="ltr"><div style="color:#142039;font-weight:700;font-size:14px">%(kind_en)s · %(when_en)s</div><table role="presentation" width="100%%" style="font-size:13px;margin-top:6px">%(en)s</table></td></tr>'
+      '<tr><td style="padding:14px 22px 20px;color:#9CA3AF;font-size:12px;line-height:1.7" dir="rtl">لإيقاف هذا الملخص: إعدادات المنشأة ← «%(stop)s». <span dir="ltr">To stop it: company settings.</span><br>شركة وعد لتقنية المعلومات · Waad Information Technology Company</td></tr>'
+      '</table></td></tr></table></body></html>') % {'t': hesc(kind_ar), 'F': F, 'img': IMG, 'kind': hesc(kind_ar), 'kind_en': hesc(kind_en), 'name': hesc(name), 'when': hesc(when_ar), 'when_en': hesc(when_en),
+        'rows': rows, 'note': note_h, 'team': team_h, 'att': att_h, 'site': SITE, 'en': en_rows, 'stop': 'الملخص الأسبوعي بالإيميل' if 'أسبوع' in kind_ar else 'التقرير الشهري بالإيميل'}
+
+def weekly_html(name, d, alerts=()):
+    cards = []
+    if d['sales_n'] or float(d['sales']): cards.append(('المبيعات (%d فاتورة)' % d['sales_n'], 'Sales (%d invoices)' % d['sales_n'], sar(d['sales']), False))
+    if float(d['collected']): cards.append(('المحصّل من العملاء', 'Collected', sar(d['collected']), False))
+    if float(d['paid_out']): cards.append(('المدفوع للموردين والمصروفات', 'Paid out', sar(d['paid_out']), False))
+    if float(d['cash']) or cards: cards.append(('رصيد الصندوق والبنك الآن', 'Cash and bank now', sar(d['cash']), float(d['cash']) < 0))
+    team = []
+    if d['present_days'] or d['late']: team.append('%d يوم حضور، منها %d بتأخير' % (d['present_days'], d['late']))
+    if d['on_leave']: team.append('في إجازة خلال الأسبوع: %d' % d['on_leave'])
+    if d['joined'] or d['left']: team.append('انضم %d وغادر %d' % (d['joined'], d['left']))
+    att = []
+    if d['overdue_n']: att.append('فواتير متأخرة السداد: %d بمبلغ %s' % (d['overdue_n'], sar(d['overdue'])))
+    if d['pending']: att.append('طلبات بانتظار اعتمادك: %d' % d['pending'])
+    if d['contracts_due']: att.append('عقود تنتهي قريبا أو انتهت ولم تجدد: %d' % d['contracts_due'])
+    if d['expiring']: att.append('مستندات موظفين تنتهي خلال 30 يوما: %d' % d['expiring'])
+    att += ['🔮 ' + hesc(x['ar']) for x in alerts[:5]]
+    if not (cards or team or att): return None
+    note = 'الرصيد بالسالب: غالبا لم يُسجّل الرصيد الافتتاحي للصندوق أو البنك، أو سُجّلت مدفوعات أكثر من المقبوضات. راجعه من «القيود اليومية» أو «الأرصدة الافتتاحية».' if float(d['cash']) < 0 else None
+    wa, we = span_ar(d['from'], d['to'])
+    return html_mail('ملخصك الأسبوعي', 'Your weekly summary', name, wa, we, cards, team, att, note)
+
+# ---- the owner's weekly digest (0168): an analysis per department, full in Arabic and in English ----
+def _n(x): return float(x or 0)
+def _chg(c, p):
+    c, p = _n(c), _n(p)
+    return None if p == 0 else round((c - p) / abs(p) * 100)
+def _num(x): return '{:,.0f}'.format(_n(x)) if _n(x) == int(_n(x)) else '{:,.2f}'.format(_n(x))
+DG = {  # label: (Arabic, English)
+  'fin': ('المالية', 'Finance'), 'sales': ('المبيعات والعملاء', 'Sales and customers'), 'stock': ('المشتريات والمخزون', 'Purchasing and inventory'),
+  'hr': ('الموارد البشرية', 'Human resources'), 'proj': ('المشاريع', 'Projects'), 'sum': ('الخلاصة', 'In short'), 'att': ('يحتاج انتباهك', 'Needs your attention'),
+  'this': ('هذا الأسبوع', 'This week'), 'last': ('الأسبوع الماضي', 'Last week'), 'chg': ('التغير', 'Change'),
+  'title': ('ملخصك الأسبوعي', 'Your weekly summary'), 'for': ('لمنشأة', 'for'), 'open': ('افتح وعد للتفاصيل', 'Open Waad for details'),
+  'stop': ('لإيقاف هذا الملخص: إعدادات المنشأة ← «الملخص الأسبوعي بالإيميل».', 'To stop this summary: company settings → weekly e-mail summary.'),
+  'note': ('كل الأرقام من بيانات منشأتك في وعد، والتوقعات تقديرات للتخطيط.', 'All figures come from your company\'s data in Waad; forecasts are estimates for planning.')}
+def digest_sections(dg):
+    c, p = dg['cur'], dg['prev']; S = []   # section: (key, rows[(ar, en, cur, prev, kind, good_up)], notes[(ar, en)])
+    if 'fin' in dg:
+        f = dg['fin']; pr, pp = _n(f['rev']) - _n(f['exp']), _n(f['rev_prev']) - _n(f['exp_prev']); notes = []
+        if f.get('top_expense'): notes.append(('أكبر بند مصروف: %s (%s)' % (f['top_expense']['name'], '{m}' + str(f['top_expense']['amount'])), 'Largest expense: %s (%s)' % (f['top_expense']['name'], '{m}' + str(f['top_expense']['amount']))))
+        if _n(f['payable_7']): notes.append(('مستحق للموردين خلال 7 أيام: {m}%s' % f['payable_7'], 'Due to suppliers within 7 days: {m}%s' % f['payable_7']))
+        if f.get('low_week'): notes.append(('⚠ السيولة المتوقعة تقل عن الرواتب بعد %s أسبوع' % f['low_week'], '⚠ Expected cash falls below payroll in week %s' % f['low_week']))
+        if _n(c['cash']) < 0: notes.append(('رصيد الصندوق والبنك بالسالب: غالبا لم يُسجّل الرصيد الافتتاحي أو سُجّلت مدفوعات أكثر من المقبوضات.', 'Cash and bank is negative: the opening balance is probably missing, or more was paid than received.'))
+        S.append(('fin', [('الإيرادات', 'Revenue', f['rev'], f['rev_prev'], 'm', True), ('المصروفات', 'Expenses', f['exp'], f['exp_prev'], 'm', False), ('صافي الربح', 'Net profit', pr, pp, 'm', True),
+            ('المحصّل من العملاء', 'Collected from customers', c['collected'], p['collected'], 'm', True), ('المدفوع', 'Paid out', c['paid_out'], p['paid_out'], 'm', False),
+            ('رصيد الصندوق والبنك الآن', 'Cash and bank now', c['cash'], None, 'm', True), ('مستحق على العملاء', 'Owed by customers', f['receivable'], None, 'm', None),
+            ('منها متأخر', 'Of which overdue', c['overdue'], None, 'm', False)], notes))
+    if 'sales' in dg:
+        x = dg['sales']; notes = []
+        avg, avgp = (_n(c['sales']) / c['sales_n'] if c['sales_n'] else 0), (_n(p['sales']) / p['sales_n'] if p['sales_n'] else 0)
+        if x.get('top_customer'): notes.append(('أكبر عميل هذا الأسبوع: %s ({m}%s)' % (x['top_customer']['name'], x['top_customer']['amount']), 'Top customer this week: %s ({m}%s)' % (x['top_customer']['name'], x['top_customer']['amount'])))
+        if x.get('top_item'): notes.append(('الأكثر مبيعا: %s (%s وحدة)' % (x['top_item']['name'], _num(x['top_item']['qty'])), 'Best seller: %s (%s units)' % (x['top_item']['name'], _num(x['top_item']['qty']))))
+        if x['stopped']: notes.append(('عملاء توقفوا عن الشراء على غير عادتهم: %d' % x['stopped'], 'Customers who stopped buying unusually: %d' % x['stopped']))
+        S.append(('sales', [('المبيعات', 'Sales', c['sales'], p['sales'], 'm', True), ('عدد الفواتير', 'Invoices', c['sales_n'], p['sales_n'], 'n', True), ('متوسط الفاتورة', 'Average invoice', avg, avgp, 'm', True),
+            ('عملاء جدد', 'New customers', x['new_customers'], None, 'n', True), ('عروض أسعار (المقبول)', 'Quotes (accepted)', '%d (%d)' % (x['quotes'], x['quotes_won']), None, 't', None),
+            ('فرص جديدة', 'New leads', x['leads_new'], None, 'n', True), ('قيمة الفرص المفتوحة', 'Open pipeline', x['pipeline'], None, 'm', None)], notes))
+    if 'stock' in dg:
+        x = dg['stock']; notes = []
+        if x['running_out_n']: notes.append(('تنفد خلال أسبوعين: ' + '، '.join('%s (%s يوم)' % (i['name'], i['days']) for i in x['running_out']), 'Running out within two weeks: ' + ', '.join('%s (%s days)' % (i['name'], i['days']) for i in x['running_out'])))
+        if x['late_po']: notes.append(('أوامر شراء تأخر وصولها: %d' % x['late_po'], 'Purchase orders arriving late: %d' % x['late_po']))
+        S.append(('stock', [('المشتريات', 'Purchases', x['purchases'], x['purchases_prev'], 'm', None), ('قيمة المخزون', 'Stock value', x['stock_value'], None, 'm', None),
+            ('منها راكد', 'Of which slow-moving', x['slow_value'], None, 'm', False), ('أصناف تنفد خلال أسبوعين', 'Items running out in 2 weeks', x['running_out_n'], None, 'n', False)], notes))
+    if 'hr' in dg:
+        x = dg['hr']; notes = []
+        if x.get('payroll'): notes.append(('مسير هذا الشهر: %s — صافي {m}%s' % ({'draft': 'مسودة لم يُعتمد', 'approved': 'معتمد', 'paid': 'مصروف'}.get(x['payroll']['status'], ''), x['payroll']['net'] or 0),
+                                          'This month\'s payroll: %s — net {m}%s' % ({'draft': 'draft, not approved', 'approved': 'approved', 'paid': 'paid'}.get(x['payroll']['status'], ''), x['payroll']['net'] or 0)))
+        if x['attrition_high']: notes.append(('موظفون مؤشر تركهم للعمل مرتفع: %d' % x['attrition_high'], 'Employees with a high leaving indicator: %d' % x['attrition_high']))
+        if x['probation_ending']: notes.append(('فترات تجربة تنتهي خلال 30 يوما: %d' % x['probation_ending'], 'Probation periods ending within 30 days: %d' % x['probation_ending']))
+        xp = x.get('expat') or {}
+        if xp.get('non_saudi'): notes.append(('غير السعوديين: %d — إقامات ورخص تنتهي خلال 30 يوما أو منتهية: %d — خارج المملكة الآن: %d' % (xp['non_saudi'], xp.get('iqama_30') or 0, xp.get('abroad') or 0),
+                                             'Non-Saudis: %d — iqamas / work permits expiring within 30 days or expired: %d — abroad now: %d' % (xp['non_saudi'], xp.get('iqama_30') or 0, xp.get('abroad') or 0)))
+        if _n(xp.get('renewals_12m')): notes.append(('تجديد الإقامات ورخص العمل خلال 12 شهرا: {m}%s' % xp['renewals_12m'], 'Iqama and work permit renewals in the next 12 months: {m}%s' % xp['renewals_12m']))
+        sp = round(100 * x['saudi'] / x['staff']) if x['staff'] else 0
+        S.append(('hr', [('الموظفون على رأس العمل', 'Staff in service', x['staff'], None, 'n', None), ('نسبة السعوديين', 'Saudi share', '%d%%' % sp, None, 't', None),
+            ('أيام حضور', 'Days present', c['present_days'], p['present_days'], 'n', True), ('حضور متأخر', 'Late arrivals', c['late'], p['late'], 'n', False),
+            ('في إجازة', 'On leave', c['on_leave'], p['on_leave'], 'n', None), ('انضم / غادر', 'Joined / left', '%d / %d' % (c['joined'], c['left']), None, 't', None),
+            ('وظائف شاغرة', 'Open positions', x['openings'], None, 'n', None), ('طلبات بانتظار الاعتماد', 'Requests awaiting approval', c['pending'], None, 'n', False)], notes))
+    if 'proj' in dg:
+        x = dg['proj']
+        S.append(('proj', [('مشاريع نشطة', 'Active projects', x['active'], None, 'n', None), ('ساعات العمل المسجلة', 'Hours logged', x['hours'], x['hours_prev'], 'n', True),
+            ('متوقع تأخرها', 'Likely late', x['late'], None, 'n', False), ('متوقع تجاوز ميزانيتها', 'Likely over budget', x['over'], None, 'n', False)], []))
+    return S
+def digest_insights(dg, L):   # the top lines of the summary, in language L (0 = Arabic, 1 = English)
+    c, p, out = dg['cur'], dg['prev'], []
+    ch = _chg(c['sales'], p['sales'])
+    if ch is not None and abs(ch) >= 5: out.append((('المبيعات %s %d%% عن الأسبوع الماضي' % ('ارتفعت' if ch > 0 else 'انخفضت', abs(ch))), ('Sales %s %d%% on last week' % ('rose' if ch > 0 else 'fell', abs(ch))))[L])
+    elif _n(c['sales']): out.append((('المبيعات قريبة من الأسبوع الماضي'), ('Sales were close to last week'))[L])
+    if 'fin' in dg:
+        pr = _n(dg['fin']['rev']) - _n(dg['fin']['exp'])
+        if _n(dg['fin']['rev']) or _n(dg['fin']['exp']): out.append((('صافي ربح الأسبوع {m}%s' % pr if pr >= 0 else 'خسارة الأسبوع {m}%s' % -pr), ('Net profit for the week {m}%s' % pr if pr >= 0 else 'Loss for the week {m}%s' % -pr))[L])
+    if _n(c['sales']) and _n(c['collected']): out.append((('حصّلت ما يعادل %d%% من مبيعات الأسبوع' % round(100 * _n(c['collected']) / _n(c['sales']))), ('You collected the equivalent of %d%% of the week\'s sales' % round(100 * _n(c['collected']) / _n(c['sales']))))[L])
+    if _n(c['overdue']): out.append((('فواتير متأخرة على العملاء: %d بمبلغ {m}%s' % (c['overdue_n'], c['overdue'])), ('Overdue customer invoices: %d, {m}%s' % (c['overdue_n'], c['overdue'])))[L])
+    if 'hr' in dg and (c['present_days'] or p['present_days']):
+        lr = round(100 * c['late'] / c['present_days']) if c['present_days'] else 0
+        out.append((('نسبة التأخر في الحضور %d%%' % lr), ('Late arrivals were %d%% of attendance' % lr))[L])
+    return out[:5]
+def digest_html(name, dg):
+    c = dg['cur']; wa, we = span_ar(c['from'], c['to'])
+    def mny(v): return sar(v)
+    def fill(t): return re.sub(r'\{m\}(-?[\d.]+)', lambda m: mny(m.group(1)), hesc(t))
+    def block(L):
+        dirn, al = ('rtl', 'right') if L == 0 else ('ltr', 'left')
+        F = "font-family:'IBM Plex Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif"
+        ins = digest_insights(dg, L)
+        h = '<div dir="%s" style="text-align:%s;%s">' % (dirn, al, F)
+        h += '<div style="color:#142039;font-size:22px;font-weight:700">%s %s «%s»</div><div style="color:#6B7280;font-size:14px;margin:4px 0 14px">%s</div>' % (DG['title'][L], DG['for'][L], hesc(name), hesc((wa, we)[L]))
+        if ins: h += ('<div style="background:#142039;color:#fff;border-radius:12px;padding:14px 18px;margin-bottom:14px"><div style="color:#C9B27B;font-weight:700;margin-bottom:6px">%s</div>%s</div>'
+                      % (DG['sum'][L], ''.join('<div style="padding:3px 0;font-size:14px">• %s</div>' % fill(x).replace('sar.png', 'sar-white.png') for x in ins)))
+        for key, rows, notes in digest_sections(dg):
+            tr_ = ''
+            for r in rows:
+                cur, prev, kind, good = r[2], r[3], r[4], r[5]
+                v = mny(cur) if kind == 'm' else hesc(cur if kind == 't' else _num(cur))
+                pv = '' if prev is None else (mny(prev) if kind == 'm' else _num(prev))
+                ch = None if prev is None or kind == 't' else _chg(cur, prev)
+                col = '#6B7280' if ch is None or ch == 0 or good is None else ('#2E7D32' if (ch > 0) == good else '#C62828')
+                chs = '' if ch is None else '<span style="color:%s;white-space:nowrap">%s %d%%</span>' % (col, '▲' if ch > 0 else '▼' if ch < 0 else '■', abs(ch))
+                red = kind == 'm' and _n(cur) < 0
+                tr_ += ('<tr><td style="padding:7px 8px;border-top:1px solid #EEF0F3;color:#374151">%s</td><td style="padding:7px 8px;border-top:1px solid #EEF0F3;font-weight:700;color:%s;white-space:nowrap">%s</td>'
+                        '<td style="padding:7px 8px;border-top:1px solid #EEF0F3;color:#6B7280;white-space:nowrap">%s</td><td style="padding:7px 8px;border-top:1px solid #EEF0F3">%s</td></tr>') % (r[L], '#C62828' if red else '#142039', v, pv, chs)
+            nt = ''.join('<div style="padding:3px 0;color:#4B5563;font-size:13px">◂ %s</div>' % fill(n[L]) if L == 0 else '<div style="padding:3px 0;color:#4B5563;font-size:13px">▸ %s</div>' % fill(n[L]) for n in notes)
+            h += ('<div style="background:#fff;border:1px solid #E6E8EC;border-radius:12px;padding:12px 14px;margin-bottom:12px"><div style="color:#142039;font-weight:700;font-size:16px;border-inline-start:4px solid #C9B27B;padding-inline-start:8px;margin-bottom:6px">%s</div>'
+                  '<table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="font-size:14px"><tr style="color:#9CA3AF;font-size:12px"><td style="padding:2px 8px"></td><td style="padding:2px 8px">%s</td><td style="padding:2px 8px">%s</td><td style="padding:2px 8px">%s</td></tr>%s</table>%s</div>') % (DG[key][L], DG['this'][L], DG['last'][L], DG['chg'][L], tr_, nt)
+        att = []
+        if c['pending']: att.append(('طلبات بانتظار اعتمادك: %d' % c['pending'], 'Requests waiting for your approval: %d' % c['pending']))
+        if c['contracts_due']: att.append(('عقود تنتهي قريبا أو انتهت ولم تجدد: %d' % c['contracts_due'], 'Contracts ending soon or not renewed: %d' % c['contracts_due']))
+        if c['expiring']: att.append(('مستندات موظفين تنتهي خلال 30 يوما: %d' % c['expiring'], 'Employee documents expiring within 30 days: %d' % c['expiring']))
+        att += [('🔮 ' + a['ar'], '🔮 ' + a['en']) for a in (dg.get('alerts') or [])[:5]]
+        if att: h += ('<div style="background:#FBF8F1;border:1px solid #EADFC3;border-radius:12px;padding:12px 16px;margin-bottom:12px"><div style="color:#8A6D1F;font-weight:700;margin-bottom:4px">%s</div>%s</div>'
+                      % (DG['att'][L], ''.join('<div style="padding:3px 0;font-size:14px">● %s</div>' % hesc(a[L]) for a in att)))
+        h += '<div style="text-align:center;margin:18px 0 6px"><a href="%sapp/" style="background:#1B6CC9;color:#fff;text-decoration:none;font-weight:700;padding:12px 28px;border-radius:8px;display:inline-block">%s</a></div>' % (SITE, DG['open'][L])
+        h += '<div style="color:#9CA3AF;font-size:12px;margin-top:10px">%s<br>%s</div></div>' % (DG['note'][L], DG['stop'][L])
+        return h
+    return ('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s</title></head>'
+      '<body style="margin:0;padding:0;background:#F4F5F7"><table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="background:#F4F5F7"><tr><td align="center" style="padding:24px 10px">'
+      '<table role="presentation" width="640" cellspacing="0" cellpadding="0" style="max-width:640px;width:100%%;background:#F9FAFB;border-radius:16px;overflow:hidden;border:1px solid #E6E8EC">'
+      '<tr><td style="background:#142039;padding:16px 22px;border-bottom:3px solid #C9B27B"><table role="presentation" width="100%%"><tr>'
+      '<td dir="rtl" style="color:#fff;font-size:20px;font-weight:700;font-family:Tahoma,Arial,sans-serif"><img src="%slogo-mail.png" width="34" height="34" alt="" style="vertical-align:middle;border:0;border-radius:8px;margin-inline-end:10px">وعد · Waad</td>'
+      '<td align="left" style="color:#C9B27B;font-size:13px;font-family:Tahoma,Arial,sans-serif">العربية ↓ English</td></tr></table></td></tr>'
+      '<tr><td style="padding:22px 18px 8px">%s</td></tr><tr><td style="padding:0 18px"><div style="border-top:2px dashed #E6E8EC;margin:10px 0"></div></td></tr>'
+      '<tr><td style="padding:14px 18px 22px">%s</td></tr>'
+      '<tr><td style="padding:12px 22px;background:#142039;color:#C9B27B;font-size:12px;text-align:center;font-family:Tahoma,Arial,sans-serif">شركة وعد لتقنية المعلومات · Waad Information Technology Company</td></tr>'
+      '</table></td></tr></table></body></html>') % (hesc(DG['title'][0]), IMG, block(0), block(1))
+def digest_text(name, dg):
+    c = dg['cur']; wa, we = span_ar(c['from'], c['to']); out = []
+    def fill(t, L): return re.sub(r'\{m\}(-?[\d.]+)', lambda m: ('%s ريال' if L == 0 else 'SAR %s') % money(m.group(1)), t)
+    for L in (0, 1):
+        out.append('%s %s «%s» — %s' % (DG['title'][L], DG['for'][L], name, (wa, we)[L])); out.append('')
+        ins = digest_insights(dg, L)
+        if ins: out.append(DG['sum'][L] + ':'); out += ['• ' + fill(x, L) for x in ins]; out.append('')
+        for key, rows, notes in digest_sections(dg):
+            out.append('■ ' + DG[key][L])
+            for r in rows:
+                v = (fill('{m}%s' % r[2], L) if r[4] == 'm' else str(r[2] if r[4] == 't' else _num(r[2])))
+                pv = '' if r[3] is None else ' (%s: %s)' % (DG['last'][L], fill('{m}%s' % r[3], L) if r[4] == 'm' else _num(r[3]))
+                out.append('  - %s: %s%s' % (r[L], v, pv))
+            out += ['  ' + fill(n[L], L) for n in notes]; out.append('')
+        out.append('%s: %sapp/' % (DG['open'][L], SITE)); out.append(DG['stop'][L]); out.append('\n— — —\n')
+    return '\n'.join(out)
+
+# ---- the weekly digest as two PDF files (Arabic, English): a summary page, then a page per department ----
+_PW = None
+def pdf_ready():   # Chromium only on the day a digest is due (a minute or two to install on the runner)
+    global _PW
+    if _PW is not None: return _PW
+    try:
+        subprocess.run([sys.executable, '-m', 'pip', 'install', '--break-system-packages', '-q', 'playwright==1.49.1'], check=True, capture_output=True, timeout=300)
+        subprocess.run([sys.executable, '-m', 'playwright', 'install', '--with-deps', 'chromium'], check=True, capture_output=True, timeout=600)
+        _PW = True
+    except Exception as e:
+        print('::warning::PDF engine not ready:', type(e).__name__); _PW = False
+    return _PW
+def _sar_font():
+    try:
+        css = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'src', 'style.css'), encoding='utf-8').read()
+        i = css.index('WaadSAR'); m = re.search(r"url\(['\"]?(data:[^)'\"]+)", css[max(0, i - 300):i + 5000]); return m.group(1)
+    except Exception: return ''
+def _logo():
+    try:
+        import base64; return 'data:image/png;base64,' + base64.b64encode(open(os.path.join(os.path.dirname(__file__), '..', '..', 'site', 'app', 'icon-192.png'), 'rb').read()).decode()
+    except Exception: return ''
+def digest_pdf_html(name, dg, L):
+    c = dg['cur']; wa, we = span_ar(c['from'], c['to']); when = (wa, we)[L]; rtl = L == 0
+    def m(v): return '<span class="m">⃁ %s</span>' % money(v)
+    def fill(t): return re.sub(r'\{m\}(-?[\d.]+)', lambda x: m(x.group(1)), hesc(t))
+    secs = digest_sections(dg); ins = digest_insights(dg, L)
+    head = lambda t: ('<div class="hd"><img src="%s" alt=""><div><b>%s</b><span>%s · %s</span></div><div class="pt">%s</div></div>' % (_logo(), hesc(name), DG['title'][L], hesc(when), hesc(t)))
+    kp = []
+    if 'sales' in dg: kp.append((('المبيعات', 'Sales')[L], m(c['sales']), _chg(c['sales'], dg['prev']['sales'])))
+    if 'fin' in dg: kp.append((('صافي الربح', 'Net profit')[L], m(_n(dg['fin']['rev']) - _n(dg['fin']['exp'])), None)); kp.append((('رصيد الصندوق والبنك', 'Cash and bank')[L], m(c['cash']), None))
+    kp.append((('المحصّل', 'Collected')[L], m(c['collected']), _chg(c['collected'], dg['prev']['collected'])))
+    if 'hr' in dg: kp.append((('الموظفون', 'Staff')[L], str(dg['hr']['staff']), None))
+    kp.append((('متأخرات العملاء', 'Overdue receivables')[L], m(c['overdue']), None))
+    def chip(ch, good=True):
+        if ch is None: return ''
+        col = '#2E7D32' if (ch >= 0) == good else '#C62828'; return '<span class="ch" style="color:%s">%s %d%%</span>' % (col, '▲' if ch > 0 else '▼' if ch < 0 else '■', abs(ch))
+    pages = ['<section class="pg">%s<h1>%s</h1><div class="sum"><h3>%s</h3>%s</div><div class="kp">%s</div><h3 class="toc">%s</h3><ol class="toc">%s</ol></section>' % (
+        head(DG['sum'][L]), '%s %s «%s»' % (DG['title'][L], DG['for'][L], hesc(name)), DG['sum'][L], ''.join('<p>• %s</p>' % fill(x) for x in ins) or '<p>—</p>',
+        ''.join('<div class="k"><small>%s</small><b>%s</b>%s</div>' % (hesc(k[0]), k[1], chip(k[2])) for k in kp), ('في هذا الملف', 'In this file')[L],
+        ''.join('<li>%s</li>' % DG[k][L] for k, _, _ in secs) + '<li>%s</li>' % DG['att'][L])]
+    for key, rows, notes in secs:
+        tr_ = ''; bars = ''
+        for r in rows:
+            cur, prev, kind, good = r[2], r[3], r[4], r[5]
+            v = m(cur) if kind == 'm' else hesc(cur if kind == 't' else _num(cur)); pv = '' if prev is None else (m(prev) if kind == 'm' else _num(prev))
+            ch = None if prev is None or kind == 't' else _chg(cur, prev)
+            tr_ += '<tr><td>%s</td><td class="v%s">%s</td><td class="p">%s</td><td>%s</td></tr>' % (hesc(r[L]), ' neg' if kind == 'm' and _n(cur) < 0 else '', v, pv, chip(ch, True if good is None else good) if good is not None else ('' if ch is None else '<span class="ch">%s%d%%</span>' % ('+' if ch >= 0 else '−', abs(ch))))
+            if kind == 'm' and prev is not None and (_n(cur) or _n(prev)):
+                mx = max(abs(_n(cur)), abs(_n(prev)), 1)
+                bars += '<div class="br"><span>%s</span><div><i style="width:%d%%"></i><em style="width:%d%%"></em></div></div>' % (hesc(r[L]), round(abs(_n(cur)) / mx * 100), round(abs(_n(prev)) / mx * 100))
+        pages.append('<section class="pg">%s<h1>%s</h1><table><thead><tr><th></th><th>%s</th><th>%s</th><th>%s</th></tr></thead><tbody>%s</tbody></table>%s%s</section>' % (
+            head(DG[key][L]), DG[key][L], DG['this'][L], DG['last'][L], DG['chg'][L], tr_,
+            ('<div class="bars"><div class="lg"><i></i> %s &nbsp; <em></em> %s</div>%s</div>' % (DG['this'][L], DG['last'][L], bars)) if bars else '',
+            ('<div class="nt"><h3>%s</h3>%s</div>' % (('ملاحظات', 'Notes')[L], ''.join('<p>%s</p>' % fill(n[L]) for n in notes))) if notes else ''))
+    att = []
+    if c['pending']: att.append(('طلبات بانتظار اعتمادك: %d' % c['pending'], 'Requests waiting for your approval: %d' % c['pending']))
+    if c['contracts_due']: att.append(('عقود تنتهي قريبا أو انتهت ولم تجدد: %d' % c['contracts_due'], 'Contracts ending soon or not renewed: %d' % c['contracts_due']))
+    if c['expiring']: att.append(('مستندات موظفين تنتهي خلال 30 يوما: %d' % c['expiring'], 'Employee documents expiring within 30 days: %d' % c['expiring']))
+    att += [(a['ar'], a['en']) for a in (dg.get('alerts') or [])[:8]]
+    pages.append('<section class="pg last">%s<h1>%s</h1><div class="att">%s</div><p class="fn">%s</p><p class="fn">%sapp/</p></section>' % (
+        head(DG['att'][L]), DG['att'][L], ''.join('<p>● %s</p>' % hesc(a[L]) for a in att) or '<p>%s</p>' % ('لا يوجد ما يحتاج انتباهك هذا الأسبوع', 'Nothing needs your attention this week')[L], DG['note'][L], SITE))
+    css = """@font-face{font-family:WaadSAR;src:url(%s);unicode-range:U+20C1}
+@page{size:A4;margin:14mm 14mm 18mm}
+*{box-sizing:border-box}body{margin:0;font-family:WaadSAR,'IBM Plex Sans Arabic','Inter','Noto Kufi Arabic',Tahoma,sans-serif;color:#1F2937;font-size:11.5pt}
+h1,h3,.hd b{font-family:WaadSAR,'Noto Kufi Arabic','Plus Jakarta Sans','IBM Plex Sans Arabic',sans-serif}
+.pg{page-break-after:always}.pg.last{page-break-after:auto}
+.hd{display:flex;align-items:center;gap:10px;background:#142039;color:#fff;border-radius:12px;padding:10px 14px;border-bottom:3px solid #C9B27B;margin-bottom:16px}
+.hd img{width:34px;height:34px;border-radius:8px}.hd b{display:block;font-size:13pt}.hd span{font-size:9pt;color:#cbd2dc}.hd .pt{margin-inline-start:auto;color:#C9B27B;font-weight:700}
+h1{color:#142039;font-size:19pt;margin:6px 0 14px}h3{color:#142039;margin:0 0 6px}
+.sum{background:#142039;color:#fff;border-radius:12px;padding:14px 18px;margin-bottom:16px}.sum h3{color:#C9B27B}.sum p{margin:5px 0}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}.k{border:1px solid #E6E8EC;border-radius:12px;padding:12px}.k small{display:block;color:#6B7280}.k b{display:block;font-size:15pt;color:#142039;margin-top:4px}
+.ch{font-size:9.5pt;font-weight:700;white-space:nowrap}ol.toc{color:#374151;line-height:1.9}
+table{width:100%%;border-collapse:collapse;margin-bottom:14px}th{color:#9CA3AF;font-weight:400;font-size:9pt;text-align:start;padding:4px 8px}td{padding:8px;border-top:1px solid #EEF0F3}
+td.v{font-weight:700;color:#142039;white-space:nowrap}td.neg{color:#C62828}td.p{color:#6B7280;white-space:nowrap}.m{white-space:nowrap;unicode-bidi:isolate;direction:ltr;display:inline-block}
+.bars{border:1px solid #E6E8EC;border-radius:12px;padding:12px;margin-bottom:14px}.br{display:grid;grid-template-columns:34%% 1fr;gap:8px;align-items:center;margin:5px 0;font-size:9.5pt}
+.br div{display:flex;flex-direction:column;gap:2px}.br i,.lg i{display:inline-block;height:9px;background:#217FE1;border-radius:3px}.br em,.lg em{display:inline-block;height:9px;background:#C9B27B;border-radius:3px}
+.lg{font-size:9pt;color:#6B7280;margin-bottom:6px}.lg i,.lg em{width:18px}
+.nt{background:#FBF8F1;border:1px solid #EADFC3;border-radius:12px;padding:12px 16px}.nt p{margin:5px 0}
+.att{background:#FBF8F1;border:1px solid #EADFC3;border-radius:12px;padding:12px 16px}.att p{margin:6px 0}.fn{color:#6B7280;font-size:9.5pt;margin-top:14px}""" % _sar_font()
+    return ('<!doctype html><html lang="%s" dir="%s"><head><meta charset="utf-8"><link rel="preconnect" href="https://fonts.googleapis.com">'
+            '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Noto+Kufi+Arabic:wght@600;700&family=Inter:wght@400;600;700&family=Plus+Jakarta+Sans:wght@700&display=block" rel="stylesheet">'
+            '<style>%s</style></head><body>%s</body></html>') % ('ar' if rtl else 'en', 'rtl' if rtl else 'ltr', css, ''.join(pages))
+def digest_pdfs(name, dg):
+    if not pdf_ready(): return []
+    from playwright.sync_api import sync_playwright
+    out = []
+    try:
+        with sync_playwright() as p:
+            b = p.chromium.launch()
+            for L in (0, 1):
+                ins = [re.sub(r'\{m\}(-?[\d.]+)', lambda x: report_pdf.M(x.group(1)), hesc(t)) for t in digest_insights(dg, L)]
+                html = report_pdf.report_html(name, dg, L, ins, _logo(), _sar_font(), time.strftime('%Y-%m-%d'))
+                pg = b.new_page(); pg.set_content(html, wait_until='networkidle', timeout=60000); pg.evaluate('document.fonts.ready')
+                out.append(((('التقرير-الأسبوعي-%s.pdf', 'Weekly-report-%s.pdf')[L]) % dg['cur']['from'], pg.pdf(landscape=True, format='A4', print_background=True, prefer_css_page_size=True)))
+            b.close()
+    except Exception as e:
+        print('::warning::PDF not made:', type(e).__name__); return []
+    return out
+def digest_mail_text(name, dg):   # the e-mail body that goes with the two PDF files
+    c = dg['cur']; wa, we = span_ar(c['from'], c['to'])
+    def fill(t, L): return re.sub(r'\{m\}(-?[\d.]+)', lambda m: ('%s ريال' if L == 0 else 'SAR %s') % money(m.group(1)), t)
+    ar = ['السلام عليكم،', '', 'مرفق ملخص أسبوع %s لمنشأة «%s» في ملفين: عربي وإنجليزي، صفحة لكل قسم.' % (wa, name), '', 'باختصار:'] + ['• ' + fill(x, 0) for x in digest_insights(dg, 0)] + ['', 'للتفاصيل: %sapp/' % SITE, DG['stop'][0], '', 'فريق وعد']
+    en = ['Hello,', '', 'Attached is the summary of %s for «%s» in two files, Arabic and English, a page for each department.' % (we, name), '', 'In short:'] + ['• ' + fill(x, 1) for x in digest_insights(dg, 1)] + ['', 'Details: %sapp/' % SITE, DG['stop'][1], '', 'The Waad team']
+    return '\n'.join(ar) + '\n\n— — —\n\n' + '\n'.join(en)
+
+def monthly_html(name, d, month):
+    y, m = map(int, month.split('-')[:2]); cards = []
+    if d['sales_n'] or float(d['sales']): cards.append(('المبيعات (%d فاتورة)' % d['sales_n'], 'Sales (%d invoices)' % d['sales_n'], sar(d['sales']), False))
+    if float(d['collected']): cards.append(('المحصّل من العملاء', 'Collected', sar(d['collected']), False))
+    if float(d['purchases']): cards.append(('المشتريات', 'Purchases', sar(d['purchases']), False))
+    if float(d['paid_out']): cards.append(('المدفوع للموردين والمصروفات', 'Paid out', sar(d['paid_out']), False))
+    pr = d.get('payroll')
+    if pr: cards.append(('صافي الرواتب (%d موظف)' % pr['n'], 'Net payroll (%d staff)' % pr['n'], sar(pr['net']), False))
+    team = []
+    if d['staff'] or d['joined'] or d['left']: team.append('على رأس العمل: %d%s' % (d['staff'], (' (انضم %d، غادر %d)' % (d['joined'], d['left'])) if d['joined'] or d['left'] else ''))
+    att = []
+    if pr and pr['status'] not in ('approved', 'paid'): att.append('مسير رواتب الشهر لم يُعتمد بعد')
+    elif not pr and d['staff']: att.append('لا يوجد مسير رواتب لهذا الشهر')
+    if d['overdue_n']: att.append('فواتير متأخرة السداد: %d بمبلغ %s' % (d['overdue_n'], sar(d['overdue'])))
+    if d['expiring']: att.append('مستندات موظفين تنتهي خلال 30 يوما: %d' % d['expiring'])
+    if not (cards or team or att): return None
+    return html_mail('تقرير الشهر', 'Monthly report', name, '%s %d' % (AR_M[m - 1], y), '%s %d' % (EN_M[m - 1], y), cards, team, att)
+
 def monthly_body(name, d):
     L, E = [], []
     if d['sales_n'] or float(d['sales']):
@@ -298,7 +630,7 @@ def monthly():
         if not r.get('email'): continue
         d = json.loads(psql("select public.monthly_report('%s', '%s-01')" % (r['company_id'], r['month'])))
         body = monthly_body(r['name'], d)
-        if body is None or mail(r['email'], 'وعد: ملخص شهر %s' % r['month'], body):
+        if body is None or mail(r['email'], 'وعد: تقرير شهر %s — %s' % (r['month'], r['name']), body, monthly_html(r['name'], d, r['month'])):
             psql("update public.companies set monthly_report_sent = '%s' where id = '%s'" % (r['month'], r['company_id']))
             n += body is not None; skip += body is None
     print('monthly: sent %d, nothing to report %d, of %d due' % (n, skip, len(rows)))
@@ -331,11 +663,12 @@ def weekly():
     for r in rows:
         if not r.get('email'): continue
         d = json.loads(psql("select public.weekly_report('%s', '%s')" % (r['company_id'], r['week_from'])))
-        body = weekly_body(r['name'], d)
-        if body is not None:   # forecasts (0167): the coming alerts, counts and short texts only
-            al = json.loads(psql("select public.predict_digest('%s')" % r['company_id']) or '[]')
-            if al: body += '\n\nتنبيهات تنبؤية:\n' + '\n'.join('• ' + x['ar'] for x in al[:5]) + '\n\nForecast alerts:\n' + '\n'.join('• ' + x['en'] for x in al[:5])
-        if body is None or mail(r['email'], 'وعد: ملخص الأسبوع %s' % r['week_from'], body):
+        body = weekly_body(r['name'], d)   # None = a quiet week: no e-mail
+        if body is not None:   # the owner's digest (0168): every department against last week, Arabic and English in full
+            dg = json.loads(psql("select public.owner_digest('%s', '%s')" % (r['company_id'], r['week_from'])))
+            pdfs = digest_pdfs(r['name'], dg)
+            body = digest_mail_text(r['name'], dg) if pdfs else digest_text(r['name'], dg)
+        if body is None or mail(r['email'], 'وعد: ملخصك الأسبوعي — %s | Your weekly summary' % r['name'], body, None if pdfs else digest_html(r['name'], dg), pdfs):
             psql("update public.companies set weekly_report_sent = '%s' where id = '%s'" % (r['week_from'], r['company_id']))
             n += body is not None; skip += body is None
     print('weekly: sent %d, nothing to report %d, of %d due' % (n, skip, len(rows)))

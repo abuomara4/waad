@@ -156,7 +156,7 @@ function formVals(t, { en, no, who, deps }) {
     'e.nat': who && t.subject === 'employee' ? nat : '', 'e.hire': e.hire_date, 'e.basic': e.basic != null ? money(e.basic) : '', 'e.housing': e.housing != null ? money(e.housing) : '',
     'e.transport': e.transport != null ? money(e.transport) : '', 'e.gross': who && t.subject === 'employee' ? money(gross) : '',
     'e.mgr': (() => { const m = (deps && deps.emps || {})[e.manager_id]; return m ? (en && m.full_name_en ? m.full_name_en : m.full_name) : ''; })(),
-    'e.phone': e.phone, 'e.iban': e.iban, 'e.end': e.end_date,
+    'e.phone': e.phone, 'e.iban': e.iban, 'e.end': e.end_date, 'e.border': e.border_no, 'e.iqjob': e.iqama_job, 'e.sponsor': e.sponsorship === 'company' ? (en ? c.name_en || c.name : c.name) : e.sponsor_name,
     'p.name': en && p.name_en ? p.name_en : p.name, 'p.vat': p.vat_no, 'p.cr': p.cr_no, 'p.phone': p.phone,
     date: d0, hijri: typeof hijriOf === 'function' ? hijriOf(d0, en) : '', no };
 }

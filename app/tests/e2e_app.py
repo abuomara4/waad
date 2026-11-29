@@ -1525,6 +1525,9 @@ with sync_playwright() as pw:
     go(o, '#/predict/finance'); o.wait_for_selector('#prb .card')
     ok(inmenu(o, '#/predict') and o.locator('#prb [data-px]').count() >= 1, 'forecasts: in the dashboard menu, each table goes to Excel')
     ok(e.locator('#nav a[href="#/predict"]').count() == 0, 'forecasts: an ordinary employee has no forecasts in the menu')
+    # non-Saudi staff and sponsorship (0169)
+    go(o, '#/expats'); o.wait_for_selector('#xps'); o.click('#xps'); o.wait_for_selector('#dlg[open] input[name=iq]'); o.fill('#dlg input[name=iq]', '650'); o.fill('#dlg input[name=wp]', '9700'); modal_ok(o); o.wait_for_timeout(500)
+    ok(sql("select ((expat_fees->>'iqama')::numeric = 650)::text from companies where id = '%s'" % co_id) == 'true' and inmenu(o, '#/expats'), 'non-Saudi staff: the company enters its own yearly renewal costs')
     # contracts and agreements: a customer contract ending soon raises the bell, renews, and makes a recurring invoice
     ag_c = sql("select name from parties where kind = 'customer' order by created_at limit 1")
     go(o, '#/agreements'); o.wait_for_selector('#agn'); o.click('#agn'); o.wait_for_selector('#dlg[open] select[name=party]')
