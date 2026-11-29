@@ -24,7 +24,7 @@ async function offFlush(manual) {
     for (let i = 0; i < q.length; i++) {
       const x = q[i];
       try {
-        if (x.kind === 'clock') await db.rpc('clock_offline', { p_company: S.cid, p_at: x.at, p_lat: x.lat == null ? null : x.lat, p_lng: x.lng == null ? null : x.lng, p_acc: x.acc == null ? null : x.acc });
+        if (x.kind === 'clock') await db.rpc('clock_offline', Object.assign({ p_company: S.cid, p_at: x.at, p_lat: x.lat == null ? null : x.lat, p_lng: x.lng == null ? null : x.lng, p_acc: x.acc == null ? null : x.acc, p_device: typeof attDevice === 'function' ? attDevice() : null }, x.photo ? { p_photo: x.photo } : {}));
         else if (x.kind === 'pos') await db.rpc('pos_sale_offline', { p_company: S.cid, p_shift: x.shift, p_doc: x.doc, p_cash: x.cash, p_card: x.card, p_client: x.id, p_at: x.at });
         sent++;
       } catch (e) {
@@ -49,10 +49,10 @@ function offCtxSave() {
 }
 const offCtx = () => { const c = LS.get('waad.offctx'); return c && c.uid === offUid() ? c : null; };
 // a punch while offline (from the attendance card or the offline screen)
-async function offClock(pos) {
+async function offClock(pos, photo) {
   const c = S.company || offCtx() || {};
   if (!(c.att_offline || c.att) || !(S.emp || c.emp)) return false;
-  offPush({ kind: 'clock', lat: pos ? +pos.coords.latitude.toFixed(6) : null, lng: pos ? +pos.coords.longitude.toFixed(6) : null, acc: pos ? Math.round(pos.coords.accuracy) : null });
+  offPush({ kind: 'clock', lat: pos ? +pos.coords.latitude.toFixed(6) : null, lng: pos ? +pos.coords.longitude.toFixed(6) : null, acc: pos ? Math.round(pos.coords.accuracy) : null, photo: photo || null });
   toast(tr('لا يوجد اتصال: سُجّلت البصمة على جهازك بوقتها الحالي، وتُرسل تلقائيا عند عودة الاتصال'));
   return true;
 }

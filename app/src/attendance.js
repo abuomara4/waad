@@ -72,19 +72,33 @@ async function clockCard() {
     ${done ? '<div class="muted">سجّلت الحضور والانصراف لهذا اليوم</div>' : `<button class="btn pri big" id="clk">${inside ? 'تسجيل الانصراف' : 'تسجيل الحضور'}</button>`}
     <div id="clkerr" style="width:100%"></div></div>`;
 }
+// per-employee attendance identity (0173): this phone's own token (only its hash is kept on the server) and a small selfie
+function attDevice() { let t = LS.get('waad.devtok'); if (!t || String(t).length < 32) { t = (crypto.randomUUID ? crypto.randomUUID() + crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, '0')).join('')); LS.set('waad.devtok', t); } return String(t); }
+function attSelfie() {
+  return new Promise(res => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'user');
+    let done = false; const fin = v => { if (!done) { done = true; res(v); } };
+    inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return fin(null);
+      const img = new Image(), url = URL.createObjectURL(f);
+      img.onload = () => { const k = Math.min(1, 360 / Math.max(img.width, img.height)), cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); fin(cv.toDataURL('image/jpeg', 0.6)); };
+      img.onerror = () => { URL.revokeObjectURL(url); fin(null); }; img.src = url; };
+    window.addEventListener('focus', () => setTimeout(() => { if (!inp.files || !inp.files.length) fin(null); }, 1500), { once: true });
+    inp.click(); });
+}
 function bindClock(page) {
   const b = $('#clk', page); if (!b) return;
   b.onclick = () => busy(b, async () => {
     $('#clkerr', page).innerHTML = '';
-    let pos = null;
+    let pos = null, photo = null;
+    if (S.myEmp && S.myEmp.att_selfie) { photo = await attSelfie(); if (!photo) { showErr($('#clkerr', page), new Error(tr('التقط صورة لوجهك لتسجيل الحضور'))); return; } }
     const remote = S.myEmp && !S.myEmp.att_any_place ? await db.rpc('my_remote_today', { p_company: S.cid }).catch(() => false) : false;
     if (!(S.myEmp && S.myEmp.att_any_place) && remote !== true) try { pos = await new Promise((res, rej) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }) : rej(new Error('no geolocation'))); }
     catch (e) { pos = null; }
     try {
-      const r = await db.rpc('clock', pos ? { p_company: S.cid, p_lat: +pos.coords.latitude.toFixed(6), p_lng: +pos.coords.longitude.toFixed(6), p_acc: Math.round(pos.coords.accuracy) } : { p_company: S.cid });
+      const r = await db.rpc('clock', Object.assign(pos ? { p_company: S.cid, p_lat: +pos.coords.latitude.toFixed(6), p_lng: +pos.coords.longitude.toFixed(6), p_acc: Math.round(pos.coords.accuracy) } : { p_company: S.cid }, { p_device: attDevice() }, photo ? { p_photo: photo } : {}));
       toast(r.action === 'in' ? 'سُجّل حضورك ' + hm(r.at) + (r.late_min ? ' — تأخير ' + mins(r.late_min) : '') : 'سُجّل انصرافك ' + hm(r.at));
       route();
-    } catch (e) { if (typeof netErr === 'function' && netErr(e) && await offClock(pos)) return; showErr($('#clkerr', page), e); }
+    } catch (e) { if (typeof netErr === 'function' && netErr(e) && await offClock(pos, photo)) return; showErr($('#clkerr', page), e); }
   });
 }
 
@@ -146,11 +160,15 @@ async function attMonth(box, sub) {
 }
 function attEdit(r, em) {
   const e = em[r.employee_id] || {};
+  if (r.att_id && e.att_selfie) setTimeout(async () => { const box = $('#attph'); if (!box) return;
+    const [a] = await db.get('attendance', { id: 'eq.' + r.att_id, select: 'in_photo,out_photo' }).catch(() => []); if (!a || !(a.in_photo || a.out_photo)) return;
+    box.innerHTML = `<div class="row" style="gap:12px;margin:6px 0">${[['in_photo', 'صورة الحضور'], ['out_photo', 'صورة الانصراف']].filter(([k]) => a[k]).map(([k, t]) => `<figure style="margin:0;text-align:center"><img src="${esc(a[k])}" alt="${esc(tr(t))}" style="width:120px;border-radius:10px;border:1px solid var(--line)"><figcaption class="small muted">${esc(tr(t))}</figcaption></figure>`).join('')}</div>`; }, 0);
   const loc = ts => ts ? hm(ts) : '';
   const d = modal('تعديل الحضور — ' + (e.full_name || ''), `<p class="muted small">${esc(dayName(r.day))} <span class="num">${fdate(r.day)}</span> · ${atBadge(r.status)}</p>
     <div class="fg">${field('وقت الحضور', `<input type="time" name="tin" value="${loc(r.check_in)}">`)}${field('وقت الانصراف', `<input type="time" name="tout" value="${loc(r.check_out)}">`)}
     ${field('سبب التعديل', inp('note', '', 'required placeholder="مثال: نسي تسجيل الانصراف"'), 'wide')}
     ${n0(r.extra_min) ? field('الإضافي المعتمد بالدقائق (من ' + r.extra_min + ')', inp('ot', r.ot_min || 0, `type="number" min="0" max="${r.extra_min}" step="1"`), 'wide') : ''}</div>
+    <div id="attph"></div>
     <p class="muted small">اترك وقت الحضور فارغا لحذف السجل واعتبار اليوم غيابا. التعديل يُحفظ في سجل التدقيق.</p>
     ${n0(r.ot_min) && r.att_id ? '<div class="row"><button type="button" class="btn sm" id="ot2c">تحويل الإضافي المعتمد إلى إجازة تعويضية</button></div>' : ''}`, {
     onOk: async f => {

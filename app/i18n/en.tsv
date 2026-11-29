@@ -557,6 +557,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 أول إدخال لكمية موجودة عندك	the first entry of stock you already have
 أول الشهر عن الشهر السابق	early in the month for the previous month
 أول بصمة في اليوم حضور	The first punch of the day is the check-in
+أول بصمة من الجوال الجديد تسجّله	the first punch from the new phone registers it
 أول دخول	First sign-in
 أول سعر	First price
 أول فاتورة بتاريخ	First invoice on
@@ -566,6 +567,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 أولاً	first
 أي جزاء إضافي يحتاج لائحة جزاءات معتمدة وتحقيقا	any further penalty requires an approved disciplinary policy and an investigation
 أي جزاء إضافي يحتاج لائحة جزاءات معتمدة وتحقيقاً	any further penalty requires an approved disciplinary policy and an investigation
+أي جوال	Any phone
 أي حتى	i.e. by
 أي كلمة تكتبها بين	Any word you write between
 أي مدفوعات أخرى	Any other payments
@@ -661,6 +663,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 أُلغي الحجز	Booking cancelled
 أُلغي الرابط	The link was revoked
 أُلغي الرابط؛ يمكنك إنشاء رابط جديد لاحقا	The link was revoked; you can make a new one later
+أُلغي الربط	Unlinked
 أُلغي الطلب	Request cancelled
 أُلغي المفتاح	Key revoked
 أُلغي بإشعار دائن	Cancelled by credit note
@@ -889,6 +892,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 إعادة تفعيل	Reactivate
 إعادة تقييم العملات	Currency revaluation
 إعادة تقييم العملات الأجنبية	Foreign currency revaluation
+إعادة ربط جوال جديد	Link a new phone
 إعادة طلب	Reorder
 إعادة فتح	Reopen
 إعادة فتح آخر سنة	Reopen last year
@@ -1474,6 +1478,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 اطلب عروضا من أكثر من مورد	Ask several suppliers for offers
 اطلب عروضاً من أكثر من مورد	Ask several suppliers for offers
 اطلب من الموارد البشرية إعادة تعيينها	ask HR to reset it
+اطلب من الموارد البشرية إعادة ربط الجهاز إذا غيّرت جوالك	ask HR to link your new phone if you changed it
 اطلب من الموارد البشرية ربطه	Ask HR to link it
 اطلب من بنكك	Ask your bank
 اطلبها من مالك المنصة	ask the platform owner for it
@@ -1550,6 +1555,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 افتح وعد ببصمتك أو وجهك على هذا الجهاز	Open Waad with your fingerprint or face on this device
 افتح وعد في متصفح	Open Waad in
 افتح وعد في متصفح Safari.	Open Waad in Safari.
+افتح وعد من جوالك	open Waad on your phone
 افتح يوم العمل من صفحة الحضور	open the work day from the attendance page
 افتراضي	default
 افتراضية	Default
@@ -2159,6 +2165,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 التقرير الشهري	Monthly report
 التقرير النصف سنوي	Half-year report
 التقرير اليومي	Daily report
+التقط صورة لوجهك لتسجيل الحضور	Take a photo of your face to record attendance
 التقييم	Rating
 التقييم الذاتي	Self-review
 التقييم غير موجود	Review not found
@@ -4997,10 +5004,12 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 جوازات	passports
 جوازات تنتهي	Passports expiring
 جوال	mobile
+جوال الحضور	Attendance phone
 جوال الطوارئ	Emergency phone
 جوال المالك	Owner mobile
 جوال الموظف	Employee mobile
 جوال الواتساب والاتصال	Mobile for WhatsApp and calls
+جواله المسجّل فقط	Only his registered phone
 جودة العمل	Quality of work
 جودة الموردين	Supplier quality
 جيد	Good
@@ -6295,7 +6304,10 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 صورة	Image
 صورة (اختيارية)	Photo (optional)
 صورة أو	Image or
+صورة الانصراف	Check-out photo
 صورة التسليم	Delivery photo
+صورة الحضور	Check-in photo
+صورة عند الحضور	Photo at check-in
 صومالي	Somali
 صوّر الفاتورة نفسها بوضوح	Photograph the invoice itself clearly
 صوّرها بصيغة	take it as
@@ -8317,6 +8329,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 مسجّل	Enrolled
 مسجّل مسبقا	already exists
 مسجّل مسبقاً	already exists
+مسجّل منذ	Registered since
 مسح	Clear
 مسح البيانات التجريبية	Clear sample data
 مسح التوقيع	Clear signature
@@ -9779,6 +9792,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 يكون تأجيل القبول قبل انتهاء الثلاثين يوما من تقديم الاستقالة	The deferral must be made before 30 days pass from the resignation
 يكون تأجيل القبول قبل انتهاء الثلاثين يوماً من تقديم الاستقالة	The deferral must be made before 30 days pass from the resignation
 يلبي التوقعات	Meets expectations
+يلتقط صورة لوجهه مع كل بصمة	Takes a photo of his face with each punch
 يلزم الموافقة على تخزين البيانات خارج المملكة	Consent to storing the data outside the Kingdom is required
 يلزم تصنيعه	To make
 يلزم شراؤه	To buy
@@ -9981,6 +9995,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 يُسجَّل الخطاب برقم مرجعي مع البيانات وقت إصداره	The letter is logged with a reference number and the data at the time of issue
 يُسجَّل الفرق غير المحقق ويُعكس في اليوم التالي	the unrealised difference is posted and reversed the next day
 يُسجَّل تاريخ نهاية الخدمة من بيانات الموظف وتُحسب المستحقات من	Record the end-of-service date in the employee record and compute dues from
+يُسجَّل حضورك من جوالك المسجّل فقط	Your attendance is recorded from your registered phone only
 يُسجَّل في الأرصدة الافتتاحية	it is recorded in opening balances
 يُسجَّل في السجل	Recorded in the log
 يُسجَّل قيد	A journal entry is posted

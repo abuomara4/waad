@@ -5246,6 +5246,24 @@ select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenti
 select t.ok((public.my_plan(:'cid')->>'premium')::boolean and public.my_report(:'cid', 'week', current_date - 7, current_date - 1) ? 'cur', 'plans: on «ريادة» the report opens again');
 reset role;
 update public.company_subscriptions s set status = k.status, plan_id = k.plan_id from sub_keep k where s.company_id = :'cid';
+-- 42. attendance identity per employee (0173): own phone only, selfie with each punch
+select id as e_id42 from public.employees where company_id = :'cid' and end_date is null order by emp_no limit 1 \gset
+update public.employees set att_device = true, att_selfie = false, att_device_hash = null where id = :'e_id42';
+select public.att_identity_check(e, 'phone-token-aaaaaaaaaaaaaaaaaaaa', null) from public.employees e where id = :'e_id42';
+select t.ok((select att_device_hash is not null from public.employees where id = :'e_id42'), 'attendance identity: the first punch registers the phone (hash only)');
+select t.err($$select public.att_identity_check(e, 'other-phone-bbbbbbbbbbbbbbbbbbbb', null) from public.employees e where id = '$$ || :'e_id42' || $$'$$, 'جوالك المسجّل', 'attendance identity: another phone is refused');
+select t.ok((select count(*) from (select public.att_identity_check(e, 'phone-token-aaaaaaaaaaaaaaaaaaaa', null)::text from public.employees e where id = :'e_id42') x) = 1, 'attendance identity: the registered phone passes');
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.att_device_reset(:'e_id42');
+reset role;
+select t.ok((select att_device_hash is null from public.employees where id = :'e_id42'), 'attendance identity: HR links a new phone');
+update public.employees set att_device = false, att_selfie = true where id = :'e_id42';
+select t.err($$select public.att_identity_check(e, null, null) from public.employees e where id = '$$ || :'e_id42' || $$'$$, 'صورة لوجهك', 'attendance identity: a selfie is required when HR asks for it');
+select t.ok((select count(*) from (select public.att_identity_check(e, null, 'data:image/jpeg;base64,' || repeat('A', 2000))::text from public.employees e where id = :'e_id42') x) = 1, 'attendance identity: a photo passes');
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.att_device_reset('$$ || :'e_id42' || $$')$$, '42501|مصرح', 'attendance identity: an employee cannot unlink a phone');
+reset role;
+update public.employees set att_selfie = false where id = :'e_id42';
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

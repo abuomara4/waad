@@ -487,6 +487,8 @@ async function employeeForm(e, { linkMe } = {}) {
     ${field('الوردية', `<select name="shift_id"><option value="">${esc(tr('وردية القسم أو الافتراضية'))}</option>${shiftOpts(shifts, v.shift_id)}</select>`)}
     ${field('طلبات الشراء', `<select name="can_request_purchase">${opt('false', tr('حسب إعداد المنشأة'), String(!!v.can_request_purchase))}${opt('true', tr('يرفع طلبات الشراء'), String(!!v.can_request_purchase))}</select>`)}
     ${field('تسجيل الحضور', `<select name="att_exempt">${opt('false', 'مطلوب', String(!!v.att_exempt))}${opt('true', 'معفى', String(!!v.att_exempt))}</select>`)}
+    ${field('صورة عند الحضور', `<select name="att_selfie">${opt('false', tr('لا'), String(!!v.att_selfie))}${opt('true', tr('يلتقط صورة لوجهه مع كل بصمة'), String(!!v.att_selfie))}</select>`)}
+    ${field('جوال الحضور', `<select name="att_device">${opt('false', tr('أي جوال'), String(!!v.att_device))}${opt('true', tr('جواله المسجّل فقط'), String(!!v.att_device))}</select>` + (v.att_device_hash ? `<div class="small muted" style="margin-top:4px">${esc(tr('مسجّل منذ'))} <span class="num">${esc(String(v.att_device_at || '').slice(0, 10))}</span> · <button type="button" class="btn sm" id="devrst">${esc(tr('إعادة ربط جوال جديد'))}</button></div>` : ''))}
     ${field('مكان تسجيل الحضور', `<select name="att_any_place">${opt('false', tr('حسب إعداد المنشأة'), String(!!v.att_any_place))}${opt('true', tr('من أي مكان بدون تحديد الموقع'), String(!!v.att_any_place))}</select>`)}
     ${field('الديانة — لدوام رمضان (م98)', `<select name="is_muslim">${opt('true', 'مسلم — يطبق عليه دوام رمضان', String(v.is_muslim !== false))}${opt('false', 'غير مسلم — دوامه العادي في رمضان', String(v.is_muslim !== false))}</select>`)}
     ${field('العمل الإضافي فوق 720 ساعة (موافقة العامل الكتابية)', `<select name="ot_consent_year">${opt('', tr('غير مسموح'), String(v.ot_consent_year || ''))}${[new Date().getFullYear(), new Date().getFullYear() + 1].map(y => opt(String(y), tr('موافق لسنة') + ' ' + y, String(v.ot_consent_year || ''))).join('')}</select>`)}
@@ -539,7 +541,7 @@ async function employeeForm(e, { linkMe } = {}) {
         official_profession: blank((f.official_profession || '').trim()), short_address: blank(sa), national_address: blank((f.national_address || '').trim()),
         emergency_name: blank((f.emergency_name || '').trim()), emergency_relation: blank((f.emergency_relation || '').trim()), emergency_phone: blank((f.emergency_phone || '').replace(/[\s-]/g, '')),
         leave_open_days: f.leave_open_days === '' ? null : +f.leave_open_days, leave_open_date: f.leave_open_days === '' ? null : blank(f.leave_open_date), job_title: blank(f.job_title), full_name_en: blank((f.full_name_en || '').trim()), job_title_en: blank((f.job_title_en || '').trim()),
-        department_id: blank(f.department_id), manager_id: blank(f.manager_id), hire_date: f.hire_date, probation_end: blank(f.probation_end), shift_id: pickedShift, att_exempt: f.att_exempt === 'true', att_any_place: f.att_any_place === 'true', is_muslim: f.is_muslim !== 'false', ot_consent_year: f.ot_consent_year ? +f.ot_consent_year : null,
+        department_id: blank(f.department_id), manager_id: blank(f.manager_id), hire_date: f.hire_date, probation_end: blank(f.probation_end), shift_id: pickedShift, att_exempt: f.att_exempt === 'true', att_any_place: f.att_any_place === 'true', att_selfie: f.att_selfie === 'true', att_device: f.att_device === 'true', is_muslim: f.is_muslim !== 'false', ot_consent_year: f.ot_consent_year ? +f.ot_consent_year : null,
         can_request_purchase: f.can_request_purchase === 'true', ticket_every: f.ticket_every ? +f.ticket_every : null, ticket_persons: Math.max(1, +f.ticket_persons || 1), ticket_class: f.ticket_class || 'economy', ticket_dest: blank((f.ticket_dest || '').trim()), ticket_dest_en: blank((f.ticket_dest_en || '').trim()), ticket_amount: f.ticket_amount === '' ? null : +f.ticket_amount, gosi_new: f.gosi_new === '' ? null : f.gosi_new === 'true',
         ...(grades.length ? { grade_id: blank(f.grade_id) } : {}), ...(brs.length ? { branch_id: blank(f.branch_id) } : {}), ...(ccs.length ? { cost_center_id: blank(f.cost_center_id) || ((brs.find(b => b.id === f.branch_id) || {}).cost_center_id || null) } : {}), ...(sites.length ? { work_site_id: blank(f.work_site_id) } : {}),
         basic: +f.basic, housing: +f.housing || 0, transport: +f.transport || 0, iban: f.iban ? f.iban.replace(/\s/g, '').toUpperCase() : null, phone: blank(f.phone), email: blank(f.email) };
@@ -555,6 +557,8 @@ async function employeeForm(e, { linkMe } = {}) {
       cache.emps = null; toast('تم الحفظ'); route();
     }
   });
+  if ($('#devrst', dlg)) $('#devrst', dlg).onclick = async ev => { const b = ev.currentTarget;   // a new phone (0173): the next punch registers it
+    try { await db.rpc('att_device_reset', { p_emp: e.id }); b.parentElement.textContent = tr('أُلغي الربط: أول بصمة من الجوال الجديد تسجّله'); cache.emps = null; } catch (er) { toast(er.message); } };
   const ibf = $('#mform', dlg).iban, ibu = () => { const i = (ibf.value || '').replace(/\s/g, '').toUpperCase(), b = /^SA\d{4}/.test(i) && SA_BANKS[i.slice(4, 6)]; $('#ibk', dlg).textContent = b ? tr(b[1]) : ''; };
   ibf.addEventListener('input', ibu); ibu();
   // probation end is computed from hire date + chosen duration (still editable by hand)
