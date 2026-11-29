@@ -502,7 +502,9 @@ async function loadContext(pre) {
     S.emp ? db.get('employees', { company_id: 'eq.' + S.cid, manager_id: 'eq.' + S.emp, end_date: 'is.null', select: 'id', limit: 1 }).catch(() => []) : []]);
   S.company = co; S.sub = sub || null;
   // the group this account owns (0140/0141): adds «المجموعة» under the dashboard once known
-  S.group = c.group_id ? await db.rpc('my_group').catch(() => null) : null;   // null unless this account owns the group
+  S.group = c.group_id ? await db.rpc('my_group').catch(() => null) : null;
+  // the plan (0172): reports by e-mail, the interactive report, forecasts, branches, groups and the API are in «ريادة»
+  S.plan = await db.rpc('my_plan', { p_company: S.cid }).catch(() => null); S.premium = !S.plan || S.plan.premium !== false;   // null unless this account owns the group
   if (typeof cfLoad === 'function') await cfLoad();
   S.perms = new Set();
   (c.perms || []).forEach(p => S.perms.add(p));
@@ -877,7 +879,7 @@ function cycleTabs(page, key) {
 function drawNav() {
   const cur = location.hash.split('?')[0] || '#/home', opened = LS.get('waad.navopen');
   const isOn = i => cur === i.h || (cur.startsWith(i.h + '/') && i.h !== '#/home') || (i.cyc || []).some(h => cur === h || cur.startsWith(h + '/'));
-  const groups = [{ g: null, items: [] }]; navMerge(navItems().filter(i => i.g || modOn(routeModule(i.h)))).forEach(i => i.g ? groups.push({ g: i.g, items: [] }) : groups[groups.length - 1].items.push(i));
+  const groups = [{ g: null, items: [] }]; navMerge(navItems().filter(i => i.g || (modOn(routeModule(i.h)) && (S.premium || !PREMIUM_ROUTES.includes(i.h))))).forEach(i => i.g ? groups.push({ g: i.g, items: [] }) : groups[groups.length - 1].items.push(i));
   // only the section of the open screen is unfolded (and the one the person opened last); the others stay folded
   const multi = groups.filter(x => x.g && x.items.length).length > 1;
   $('#nav').innerHTML = groups.filter(x => x.items.length).map(x => { const open = !x.g || !multi || x.items.some(isOn) || (opened || [])[0] === x.g;
@@ -960,6 +962,11 @@ function listSearch(page) {
   tw.insertAdjacentHTML('beforebegin', `<input type="search" class="lsq" placeholder="${esc(tr('بحث في القائمة'))}" aria-label="${esc(tr('بحث في القائمة'))}" style="margin-bottom:10px;max-width:360px">`);
   const q = $('.lsq', page); q.oninput = () => { const v = q.value.trim().toLowerCase(); rows.forEach(r => r.hidden = !!v && !r.textContent.toLowerCase().includes(v)); };
 }
+// «ريادة»-only screens (0172) and the note shown instead of them
+const PREMIUM_ROUTES = ['#/report', '#/predict', '#/branches'];
+const premiumNote = (what = '') => `<div class="card" style="border:1px solid #C9B27B"><h2>${esc(tr('هذه الميزة في باقة «ريادة»'))}</h2>
+  <p class="muted">${esc(tr(what || 'تقارير الإدارة بالإيميل والتقرير التفاعلي والتحليلات التنبؤية والفروع ومجموعات الشركات والربط البرمجي متاحة في باقة «ريادة» و«مؤسسات».'))}</p>
+  ${has('owner', 'admin') && !IN_APP ? `<p><a class="btn pri" href="${esc(SITE_URL)}pricing.html" target="_blank" rel="noopener">${esc(tr('قارن الباقات'))}</a></p>` : ''}</div>`;
 async function route() {
   if (!S.session || !S.cid || !$('#page')) return;
   const [path, q] = (location.hash || '#/home').split('?');
@@ -972,6 +979,7 @@ async function route() {
   // each navigation renders into its own container, so a slow earlier page can never overwrite a newer one
   const page = document.createElement('div'); page.innerHTML = '<div class="muted">جاري التحميل…</div>';
   $('#page').replaceChildren(page);
+  if (!S.premium && PREMIUM_ROUTES.some(r => path === r || path.startsWith(r + '/'))) { page.innerHTML = premiumNote(); return; }
   if (!modOn(routeModule(path))) { page.innerHTML = `<div class="note">${esc(tr('هذا القسم غير مشمول في باقة منشأتك.'))} ${IN_APP ? '' : has('owner') ? esc(tr('لتفعيله تواصل مع إدارة وعد.')) : esc(tr('راجع مالك المنشأة.'))}</div>`; return; }
   try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home' && typeof guideWelcome === 'function') guideWelcome(page); if (key === '#/home' && typeof welcomeCard === 'function') welcomeCard(page); }
   catch (e) { if (e.status === 401 && !S.session) { if (!$('#af')) authView('in', 'انتهت الجلسة — سجّل الدخول مجددا'); return; } /* a late answer from a page left behind never replaces a sign-in screen already shown */ if (page.isConnected) page.innerHTML = `<div class="err">${esc(e.message)}</div><p style="margin-top:10px"><button type="button" class="btn" onclick="history.length > 1 ? history.back() : (location.hash = '#/home')">${esc(tr('رجوع'))}</button> <a class="btn" href="#/home">${esc(tr('الرئيسية'))}</a></p>`; }

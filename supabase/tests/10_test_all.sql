@@ -5228,6 +5228,24 @@ select set_config('request.jwt.claim.sub', :'u_emp', false); set role authentica
 select t.err($$select public.my_report('$$ || :'cid' || $$', 'week', current_date - 7, current_date - 1)$$, '42501|مصرح', 'interactive report: an ordinary employee cannot open it');
 select t.ok(not exists(select 1 from public.report_recipients), 'recipients: an employee reads no recipients');
 reset role;
+-- 41. plans by employees (0172): the price formula, and «ريادة»-only features
+select t.ok(public.plan_quote(1499, 75, 8, 150) = 2099 and public.plan_quote(1499, 75, 8, 60) = 1499 and public.plan_quote(499, 10, 12, 20, true) = 6190,
+  'plans: base price covers the included employees, each extra adds its price, a year = 10 months');
+select t.ok((select count(*) from public.platform_plans where tier in ('asas','numow','riyada','enterprise')) = 4, 'plans: the three published plans and «مؤسسات» exist');
+create temp table sub_keep as select status, plan_id from public.company_subscriptions where company_id = :'cid';
+update public.company_subscriptions set status = 'active', plan_id = (select id from public.platform_plans where tier = 'asas') where company_id = :'cid';
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((public.my_plan(:'cid')->>'premium')::boolean = false and public.my_plan(:'cid')->>'tier' = 'asas', 'plans: the company sees its plan and that it is not «ريادة»');
+select t.err($$select public.branch_save('$$ || :'cid' || $$', '{"code":"NEW9","name":"فرع تجربة"}')$$, 'ريادة', 'plans: branches need «ريادة»');
+select t.err($$select public.my_report('$$ || :'cid' || $$', 'week', current_date - 7, current_date - 1)$$, 'ريادة', 'plans: the interactive report needs «ريادة»');
+select t.err($$select public.pr_cashflow('$$ || :'cid' || $$', 13)$$, '42501|مصرح', 'plans: forecasts need «ريادة»');
+reset role;
+select t.ok(not exists(select 1 from public.reports_due() where company_id = :'cid'), 'plans: no management reports by e-mail below «ريادة»');
+update public.company_subscriptions set plan_id = (select id from public.platform_plans where tier = 'riyada') where company_id = :'cid';
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((public.my_plan(:'cid')->>'premium')::boolean and public.my_report(:'cid', 'week', current_date - 7, current_date - 1) ? 'cur', 'plans: on «ريادة» the report opens again');
+reset role;
+update public.company_subscriptions s set status = k.status, plan_id = k.plan_id from sub_keep k where s.company_id = :'cid';
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

@@ -3,6 +3,10 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('30 نوفمبر 2026', '30 November 2026', [
+  ('باقات بعدد الموظفين: «أساس» و«نمو» و«ريادة» بسعر شامل الضريبة يشمل عددا من الموظفين، و«مؤسسات» بعرض سعر، والسنوي بخصم شهرين، وحاسبة السعر في صفحة الأسعار', 'Plans by headcount: Asas, Numow and Riyada at a VAT-inclusive price covering a number of employees, Enterprise by quote, two months off when paying yearly, and a price calculator on the pricing page'),
+  ('برنامج المنشآت المؤسِّسة: أول مسير صحيح خلال 7 أيام لأول 20 منشأة', 'The Founding Companies programme: a first correct payroll within 7 days for the first 20 companies'),
+ ]),
+ ('30 نوفمبر 2026', '30 November 2026', [
   ('تقارير الإدارة بالإيميل: يومي وأسبوعي وشهري وربعي ونصف سنوي وسنوي، أو لأي فترة تطلبها، في ملفي PDF عربي وإنجليزي بلوحات تحليل لكل قسم ومقارنة بالفترة السابقة وبنفس الفترة من العام الماضي', 'Management reports by e-mail: daily, weekly, monthly, quarterly, half-yearly and yearly, or for any period you ask, as Arabic and English PDFs with a dashboard per department, compared with the previous period and the same period last year'),
   ('المالك يرسل لكل مدير تقريره: يختار التقارير التي تصله والأقسام التي تظهر فيها فقط', 'The owner sends each manager his own report: which reports he receives and which sections they show'),
   ('التقرير اليومي كل صباح: مبيعات وتحصيل أمس، والحضور اليوم، والطلبات المنتظرة، وأهم التنبيهات', 'A daily morning report: yesterday\'s sales and collections, today\'s attendance, requests waiting and the top alerts'),

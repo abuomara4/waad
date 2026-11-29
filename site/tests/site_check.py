@@ -38,7 +38,7 @@ with sync_playwright() as pw:
     g.goto(t + '#tgosi'); g.wait_for_timeout(200); g.fill('#tgosi input[name=basic]', '8000'); g.fill('#tgosi input[name=housing]', '2000'); g.fill('#tgosi input[name=first]', '2020-01-01'); g.wait_for_timeout(100)
     ok('975.00' in g.inner_text('#tgosi .tout'), 'tools: GOSI 9.75% for a Saudi registered before July 2024')
     g.goto('file://' + os.path.join(SITE, 'pricing.html')); g.wait_for_selector('#pq .tout p'); g.fill('#pq input[name=n]', '40'); g.check('#pq input[name=sell]'); g.wait_for_timeout(100)
-    ok('579' in g.inner_text('#pq .tout'), 'pricing: the plan quiz works')
+    ok('1,149' in g.inner_text('#pq .tout') and '1,499' in g.inner_text('#pq .tout'), 'pricing: the price calculator works (40 employees who sell = Numow 1,149, Riyada 1,499)')
     b.close()
 print('%d failed' % len(fails))
 sys.exit(1 if fails else 0)

@@ -595,7 +595,7 @@ PV.billing = async page => {
     <div class="card" id="cplans" style="margin-bottom:14px"><h2>${esc(tr('الباقات والأسعار'))}</h2><p class="muted small" style="margin-top:-4px">${esc(tr('اضغط أي باقة لتعديل اسمها أو سعرها أو مدتها أو أقسامها أو حد الموظفين.'))}</p>
       ${tbl([{ t: 'الباقة', h: p => `<b>${esc(p.name)}</b>` + (p.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`) }, { t: 'السعر', r: 1, h: p => money0(p.price) },
         { t: 'المدة', h: p => `<span class="num">${p.period_days}</span> ${esc(tr('يوم'))}` }, { t: 'الأقسام', h: p => p.modules.map(m => `<span class="badge">${esc(tr(MODULES[m] || m))}</span>`).join(' ') },
-        { t: 'المستخدمون', r: 1, h: p => p.max_users || '—' }, { t: 'الموظفون', r: 1, h: p => p.max_employees || '—' }, { t: '', h: () => `<span class="btn sm">${esc(tr('تعديل'))}</span>` }], plans, { empty: 'لا توجد باقات. أضف أول باقة.', onRow: true })}</div>
+        { t: 'المستخدمون', r: 1, h: p => p.max_users || '—' }, { t: 'الموظفون', r: 1, h: p => (p.included_employees ? p.included_employees + ' + ' + (p.extra_price != null ? money0(p.extra_price) + '/' + tr('موظف') : '') + ' · ' : '') + (p.max_employees || '—') }, { t: '', h: () => `<span class="btn sm">${esc(tr('تعديل'))}</span>` }], plans, { empty: 'لا توجد باقات. أضف أول باقة.', onRow: true })}</div>
     <div class="card" id="crefs" style="margin-bottom:14px" hidden></div>
     <div class="card" id="cpays"><h2>${esc(tr('آخر الدفعات'))}</h2>
       ${tbl([{ t: 'التاريخ', h: p => `<span class="num">${esc(p.paid_on)}</span>` }, { t: 'المنشأة', h: p => esc(p.company) }, { t: 'المبلغ', r: 1, h: p => money0(p.amount) },
@@ -623,11 +623,14 @@ function planForm(p) {
       ${field('السعر (ريال)', inp('price', p.price, 'type="number" min="0" step="0.01" required'))}${field('المدة بالأيام', inp('period_days', p.period_days || 30, 'type="number" min="1" max="3660"'))}
       ${field('الحد الأعلى للمستخدمين (فارغ = بدون حد)', inp('max_users', p.max_users, 'type="number" min="1"'))}
       ${field('الحد الأعلى للموظفين (فارغ = بدون حد)', inp('max_employees', p.max_employees, 'type="number" min="1"'))}
+      ${field('مستوى الباقة', `<select name="tier">${[['', '— بدون'], ['asas', 'أساس'], ['numow', 'نمو'], ['riyada', 'ريادة (التقارير والتنبؤات والفروع والربط)'], ['enterprise', 'مؤسسات']].map(([k, t]) => `<option value="${k}" ${(p.tier || '') === k ? 'selected' : ''}>${esc(tr(t))}</option>`).join('')}</select>`)}
+      ${field('الموظفون المشمولون بالسعر', inp('included_employees', p.included_employees, 'type="number" min="1"'))}
+      ${field('سعر كل موظف إضافي (ريال)', inp('extra_price', p.extra_price, 'type="number" min="0" step="0.01"'))}
       ${field('الأقسام', modChecks(p.modules || Object.keys(MODULES)), 'wide')}
       <label class="row small wide" style="gap:6px"><input type="checkbox" name="active" ${p.active === false ? '' : 'checked'} style="width:auto"> ${esc(tr('متاحة للاختيار'))}</label></div>`, {
     wide: true, onOk: async (f, d) => {
       const mods = pickMods($('#mform', d)); if (!mods.length) throw new Error('اختر قسما واحدا على الأقل');
-      await db.rpc('platform_save_plan', { p: { id: p.id || null, name: f.name, price: f.price, period_days: f.period_days, max_users: f.max_users || '', max_employees: f.max_employees || '', modules: mods, active: f.active } });
+      await db.rpc('platform_save_plan', { p: { id: p.id || null, name: f.name, price: f.price, period_days: f.period_days, max_users: f.max_users || '', max_employees: f.max_employees || '', modules: mods, active: f.active, tier: f.tier || '', included_employees: f.included_employees || '', extra_price: f.extra_price === '' || f.extra_price == null ? '' : f.extra_price } });
       toast(tr('تم الحفظ')); platformView();
     } });
 }

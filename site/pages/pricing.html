@@ -1,13 +1,13 @@
-<div class="phero"><div class="wrap"><h1><span class="ar">الباقات والأسعار</span><span class="en">Plans & pricing</span></h1><p><span class="ar">اشتراك سنوي بسعر واضح لكل باقة، تدفعه مقدما فتوفر شهرين، أو على أقساط شهرية</span><span class="en">A yearly subscription with a clear price for each plan: pay upfront and save two months, or pay in monthly instalments</span></p></div></div>
+<div class="phero"><div class="wrap"><h1><span class="ar">الباقات والأسعار</span><span class="en">Plans & pricing</span></h1><p><span class="ar">سعر شهري واضح شامل الضريبة، يشمل عددا من الموظفين. ادفع السنة مقدما ووفّر شهرين، أو ادفع شهريا.</span><span class="en">A clear monthly price including VAT, covering a number of employees. Pay the year upfront and save two months, or pay monthly.</span></p></div></div>
 
 <section id="which" style="padding-bottom:0">
   <div class="wrap">
     <form class="card tool pquiz" id="pq" onsubmit="return false">
-      <h3><span class="ar">أي باقة تناسبني؟</span><span class="en">Which plan fits me?</span></h3>
-      <p class="small"><span class="ar">ثلاثة أسئلة، ونقترح لك الباقة الأوفر لمنشأتك.</span><span class="en">Three questions, and we suggest the best-value plan for your company.</span></p>
-      <label><span class="ar">كم موظفا في منشأتك؟</span><span class="en">How many employees?</span><input type="number" name="n" min="1" max="2000" value="12" inputmode="numeric"></label>
-      <label class="row small" style="gap:8px;align-items:center"><input type="checkbox" name="sell" style="width:auto"> <span class="ar">أبيع وأصدر فواتير وأحتاج المحاسبة</span><span class="en">I sell, issue invoices and need accounting</span></label>
-      <label class="row small" style="gap:8px;align-items:center"><input type="checkbox" name="stock" style="width:auto"> <span class="ar">عندي مخزون أو مشتريات أو مشاريع</span><span class="en">I have stock, purchasing or projects</span></label>
+      <h3><span class="ar">احسب سعرك</span><span class="en">Work out your price</span></h3>
+      <p class="small"><span class="ar">اكتب عدد موظفيك واختر ما تحتاجه، ونعرض لك سعر كل باقة والأنسب لمنشأتك.</span><span class="en">Enter your headcount and what you need, and we show each plan's price and the best fit.</span></p>
+      <label><span class="ar">كم موظفا في منشأتك؟</span><span class="en">How many employees?</span><input type="number" name="n" min="1" max="100000" value="30" inputmode="numeric"></label>
+      <label class="row small" style="gap:8px;align-items:center"><input type="checkbox" name="sell" style="width:auto"> <span class="ar">أبيع وأصدر فواتير، أو عندي مشتريات ومخزون</span><span class="en">I sell and issue invoices, or have purchasing and stock</span></label>
+      <label class="row small" style="gap:8px;align-items:center"><input type="checkbox" name="stock" style="width:auto"> <span class="ar">عندي مشاريع أو فروع، أو أريد تقارير الإدارة والتنبؤات</span><span class="en">I have projects or branches, or want management reports and forecasts</span></label>
       <div class="tout" aria-live="polite"></div>
     </form>
   </div>
@@ -16,51 +16,74 @@
 <section id="plans">
   <div class="wrap">
     <a class="card" href="founding.html" style="display:block;margin-bottom:18px;border:1px solid #C9B27B;text-decoration:none;color:inherit"><h3 style="margin:0 0 4px"><span class="ar">برنامج المنشآت المؤسِّسة</span><span class="en">Founding Companies programme</span></h3><p style="margin:0"><span class="ar">لأول 20 منشأة: ننقل بياناتك نحن، وأول مسير بالتوازي مع طريقتك، وسعر باقتك ثابت سنتين. اعرف التفاصيل ←</span><span class="en">For the first 20 companies: we move your data, run your first payroll side by side, and fix your plan's price for two years. See the details →</span></p></a>
-    <div class="grid g3 plans">
+    <div class="ptoggle" role="group" aria-label="طريقة الدفع · Billing" style="display:flex;justify-content:center;gap:6px;margin:0 0 22px">
+      <button type="button" class="btn line" data-bill="m" aria-pressed="true"><span class="ar">شهري</span><span class="en">Monthly</span></button>
+      <button type="button" class="btn line" data-bill="y" aria-pressed="false"><span class="ar">سنوي (وفّر شهرين)</span><span class="en">Yearly (save two months)</span></button>
+    </div>
+    <div class="grid plans" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
       <div class="card plan">
         <h3><span class="ar">أساس</span><span class="en">Asas</span></h3>
-        <p class="pfor"><span class="ar">للمنشآت الناشئة · حتى 10 موظفين<br>كل موظف إضافي ⁦⃁ 8⁩ شهريا شامل الضريبة</span><span class="en">For new companies · up to 10 employees<br>each extra employee ⁦⃁ 8⁩ / month incl. VAT</span></p>
-        <div class="price"><b>⁦⃁ 249⁩</b> <span class="ar">شهريا شامل الضريبة</span><span class="en">/ month incl. VAT</span></div>
-        <div class="pyear"><span class="ar">أو ⁦⃁ 2,490⁩ للسنة دفعة واحدة شامل الضريبة</span><span class="en">or ⁦⃁ 2,490⁩ for the year, paid upfront, incl. VAT</span></div>
+        <p class="pfor"><span class="ar">الموارد البشرية والمحاسبة<br>يشمل 10 موظفين · كل موظف إضافي ⁦⃁ 12⁩ · حتى 25 موظفا</span><span class="en">HR and accounting<br>includes 10 employees · each extra ⁦⃁ 12⁩ · up to 25 employees</span></p>
+        <div class="price" data-m="499" data-y="4990"><b>⁦⃁ 499⁩</b> <span class="pper"><span class="ar">شهريا شامل الضريبة</span><span class="en">/ month incl. VAT</span></span></div>
+        <div class="pyear"><span class="ar">أو ⁦⃁ 4,990⁩ للسنة دفعة واحدة</span><span class="en">or ⁦⃁ 4,990⁩ for the year upfront</span></div>
         <ul>
           <li><span class="ar">الموارد البشرية والرواتب وحماية الأجور</span><span class="en">HR, payroll and wage protection</span></li>
+          <li><span class="ar">المالية والمحاسبة والقوائم المالية</span><span class="en">Finance, accounting and financial statements</span></li>
           <li><span class="ar">الحضور والانصراف والإجازات والورديات</span><span class="en">Attendance, leave and shifts</span></li>
+          <li><span class="ar">التوظيف وتقييم الأداء والتدريب</span><span class="en">Recruitment, performance reviews and training</span></li>
           <li><span class="ar">العقود والمستندات وتنبيهات انتهائها</span><span class="en">Contracts and documents with expiry alerts</span></li>
-          <li><span class="ar">370 نموذجا جاهزة بترويسة منشأتك</span><span class="en">370 ready-made forms on your letterhead</span></li>
-          <li><span class="ar">حساب لكل موظف لطلباته وإجازاته</span><span class="en">An account for each employee for their requests and leave</span></li><li><span class="ar">صفحة الامتثال والتهيئة وخطة القوى العاملة</span><span class="en">Compliance page, onboarding and workforce plan</span></li><li><span class="ar">الإعلانات والاستبيانات وتقييم 360 وصفحة الوظائف</span><span class="en">Announcements, surveys, 360 feedback and a careers page</span></li><li><span class="ar">التوقيع الإلكتروني وتنبيهات الجوال</span><span class="en">E-signature and phone notifications</span></li>
+          <li><span class="ar">الامتثال ونطاقات وغير السعوديين</span><span class="en">Compliance, Nitaqat and non-Saudi staff</span></li>
+          <li><span class="ar">370 نموذجا والتوقيع الإلكتروني</span><span class="en">370 forms and e-signature</span></li>
+          <li><span class="ar">حساب لكل موظف من جواله</span><span class="en">An account for every employee on the phone</span></li>
+        </ul>
+        <a class="btn line" href="app/?start=signup"><span class="ar">ابدأ التجربة المجانية</span><span class="en">Start the free trial</span></a>
+      </div>
+      <div class="card plan">
+        <h3><span class="ar">نمو</span><span class="en">Numow</span></h3>
+        <p class="pfor"><span class="ar">للمنشآت التي تبيع وتشتري وتخزّن<br>يشمل 25 موظفا · كل موظف إضافي ⁦⃁ 10⁩ · حتى 75 موظفا</span><span class="en">For companies that sell, buy and hold stock<br>includes 25 employees · each extra ⁦⃁ 10⁩ · up to 75 employees</span></p>
+        <div class="price" data-m="999" data-y="9990"><b>⁦⃁ 999⁩</b> <span class="pper"><span class="ar">شهريا شامل الضريبة</span><span class="en">/ month incl. VAT</span></span></div>
+        <div class="pyear"><span class="ar">أو ⁦⃁ 9,990⁩ للسنة دفعة واحدة</span><span class="en">or ⁦⃁ 9,990⁩ for the year upfront</span></div>
+        <ul>
+          <li><span class="ar">كل ما في باقة «أساس»</span><span class="en">Everything in Asas</span></li>
+          <li><span class="ar">الفواتير الضريبية والربط مع «فاتورة» (المرحلة الثانية)</span><span class="en">Tax invoices linked with Fatoora (Phase 2)</span></li>
+          <li><span class="ar">المبيعات وعروض الأسعار ونقطة البيع</span><span class="en">Sales, quotes and point of sale</span></li>
+          <li><span class="ar">المشتريات وطلبات عروض الموردين</span><span class="en">Purchasing and supplier quotes</span></li>
+          <li><span class="ar">المخزون والمستودعات والجرد</span><span class="en">Inventory, warehouses and stock counts</span></li>
         </ul>
         <a class="btn line" href="app/?start=signup"><span class="ar">ابدأ التجربة المجانية</span><span class="en">Start the free trial</span></a>
       </div>
       <div class="card plan rec">
-        <div class="ptag"><span class="ar">موصى بها</span><span class="en">Recommended</span></div>
-        <h3><span class="ar">نمو</span><span class="en">Numow</span></h3>
-        <p class="pfor"><span class="ar">للمنشآت التي تبيع وتفوتر · حتى 30 موظفا<br>كل موظف إضافي ⁦⃁ 8⁩ شهريا شامل الضريبة</span><span class="en">For companies that sell and invoice · up to 30 employees<br>each extra employee ⁦⃁ 8⁩ / month incl. VAT</span></p>
-        <div class="price"><b>⁦⃁ 499⁩</b> <span class="ar">شهريا شامل الضريبة</span><span class="en">/ month incl. VAT</span></div>
-        <div class="pyear"><span class="ar">أو ⁦⃁ 4,990⁩ للسنة دفعة واحدة شامل الضريبة</span><span class="en">or ⁦⃁ 4,990⁩ for the year, paid upfront, incl. VAT</span></div>
+        <span class="ptag"><span class="ar">موصى بها</span><span class="en">Recommended</span></span>
+        <h3><span class="ar">ريادة</span><span class="en">Riyada</span></h3>
+        <p class="pfor"><span class="ar">كل وعد لمنشأتك كاملة<br>يشمل 75 موظفا · كل موظف إضافي ⁦⃁ 8⁩ · حتى 300 موظف</span><span class="en">All of Waad for your whole company<br>includes 75 employees · each extra ⁦⃁ 8⁩ · up to 300 employees</span></p>
+        <div class="price" data-m="1499" data-y="14990"><b>⁦⃁ 1,499⁩</b> <span class="pper"><span class="ar">شهريا شامل الضريبة</span><span class="en">/ month incl. VAT</span></span></div>
+        <div class="pyear"><span class="ar">أو ⁦⃁ 14,990⁩ للسنة دفعة واحدة</span><span class="en">or ⁦⃁ 14,990⁩ for the year upfront</span></div>
         <ul>
-          <li><span class="ar">كل ما في باقة «أساس»</span><span class="en">Everything in Asas</span></li>
-          <li><span class="ar">المالية والمحاسبة والقوائم المالية</span><span class="en">Finance, accounting and financial statements</span></li>
-          <li><span class="ar">المبيعات والتسويق وعروض الأسعار</span><span class="en">Sales, marketing and quotes</span></li>
-          <li><span class="ar">الفواتير الضريبية ونقطة البيع</span><span class="en">Tax invoices and point of sale</span></li>
-          <li><span class="ar">الربط مع منصة «فاتورة» (المرحلة الثانية)</span><span class="en">Link with the Fatoora platform (Phase 2)</span></li><li><span class="ar">بوابة العميل والفواتير المتكررة وسياسات المصروفات</span><span class="en">Customer portal, recurring invoices and expense policies</span></li>
+          <li><span class="ar">كل ما في باقة «نمو»</span><span class="en">Everything in Numow</span></li>
+          <li><span class="ar">المشاريع وتكاليفها ومستخلصاتها</span><span class="en">Projects, their costs and progress claims</span></li>
+          <li><b><span class="ar">تقارير الإدارة بالإيميل من اليومي إلى السنوي، ولكل مدير تقريره</span><span class="en">Management reports by e-mail, daily to yearly, each manager his own</span></b></li>
+          <li><b><span class="ar">التقرير التفاعلي والتحليلات التنبؤية</span><span class="en">The interactive report and forecasts</span></b></li>
+          <li><b><span class="ar">الفروع ومجموعات الشركات بقوائم موحدة</span><span class="en">Branches and company groups with consolidated statements</span></b></li>
+          <li><b><span class="ar">الربط البرمجي (API) والإشعارات الآلية</span><span class="en">API and webhooks</span></b></li>
         </ul>
         <a class="btn gold" href="app/?start=signup"><span class="ar">ابدأ التجربة المجانية</span><span class="en">Start the free trial</span></a>
       </div>
       <div class="card plan">
-        <h3><span class="ar">ريادة</span><span class="en">Riyada</span></h3>
-        <p class="pfor"><span class="ar">لكل أقسام النظام · حتى 75 موظفا<br>كل موظف إضافي ⁦⃁ 8⁩ شهريا شامل الضريبة</span><span class="en">Every module · up to 75 employees<br>each extra employee ⁦⃁ 8⁩ / month incl. VAT</span></p>
-        <div class="price"><b>⁦⃁ 899⁩</b> <span class="ar">شهريا شامل الضريبة</span><span class="en">/ month incl. VAT</span></div>
-        <div class="pyear"><span class="ar">أو ⁦⃁ 8,990⁩ للسنة دفعة واحدة شامل الضريبة</span><span class="en">or ⁦⃁ 8,990⁩ for the year, paid upfront, incl. VAT</span></div>
+        <h3><span class="ar">مؤسسات</span><span class="en">Enterprise</span></h3>
+        <p class="pfor"><span class="ar">للشركات الكبيرة أو الاحتياجات الخاصة<br>أكثر من 300 موظف، أو عقد مخصص</span><span class="en">For large companies or special needs<br>more than 300 employees, or a custom contract</span></p>
+        <div class="price"><b style="font-size:30px"><span class="ar">عرض سعر</span><span class="en">By quote</span></b></div>
+        <div class="pyear"><span class="ar">حسب عدد الموظفين والاحتياج</span><span class="en">By headcount and needs</span></div>
         <ul>
-          <li><span class="ar">كل ما في باقة «نمو»</span><span class="en">Everything in Numow</span></li>
-          <li><span class="ar">المشتريات وطلبات عروض الموردين</span><span class="en">Purchasing and supplier quotes</span></li>
-          <li><span class="ar">المخزون والمستودعات والجرد</span><span class="en">Inventory, warehouses and stock counts</span></li>
-          <li><span class="ar">المشاريع وتكاليفها</span><span class="en">Projects and their costs</span></li>
+          <li><span class="ar">كل ما في باقة «ريادة»</span><span class="en">Everything in Riyada</span></li>
+          <li><span class="ar">عدد موظفين بلا حد</span><span class="en">Unlimited employees</span></li>
+          <li><span class="ar">اتفاقية مستوى خدمة مكتوبة</span><span class="en">A written service-level agreement</span></li>
+          <li><span class="ar">مدير حساب ودعم بأولوية وتدريب الفريق</span><span class="en">An account manager, priority support and team training</span></li>
+          <li><span class="ar">نقل البيانات من نظامك الحالي</span><span class="en">Migration from your current system</span></li>
         </ul>
-        <a class="btn line" href="app/?start=signup"><span class="ar">ابدأ التجربة المجانية</span><span class="en">Start the free trial</span></a>
+        <a class="btn line" href="contact.html#contact"><span class="ar">تواصل معنا</span><span class="en">Contact us</span></a>
       </div>
     </div>
-    <p class="pnote"><span class="ar">الأسعار بالريال السعودي · أكثر من 75 موظفا؟ <a href="contact.html#contact">تواصل معنا</a></span><span class="en">Prices in Saudi riyals · more than 75 employees? <a href="contact.html#contact">Contact us</a></span></p>
+    <p class="pnote"><span class="ar">الأسعار بالريال السعودي وشاملة ضريبة القيمة المضافة · كل الباقات تبدأ بتجربة مجانية 14 يوما بكل مزايا «ريادة»</span><span class="en">Prices in Saudi riyals, VAT included · every plan starts with a 14-day free trial with everything in Riyada</span></p>
   </div>
 </section>
 
@@ -68,21 +91,14 @@
   <div class="wrap">
     <div class="sh"><h2><span class="ar">أسئلة عن الاشتراك</span><span class="en">Subscription questions</span></h2></div>
     <div class="faq">
+    <details><summary><span class="ar">كيف يُحسب السعر بعدد الموظفين؟</span><span class="en">How does the price depend on employees?</span></summary><p><span class="ar">سعر الباقة يشمل عددا من الموظفين على رأس العمل (10 في «أساس»، و25 في «نمو»، و75 في «ريادة»). كل موظف فوقها يضيف سعرا ثابتا شهريا يقل كلما ارتفعت الباقة (12 ريالا في «أساس»، و10 في «نمو»، و8 في «ريادة»). مثال: منشأة بـ40 موظفا في «نمو» تدفع 999 + 15 × 10 = 1,149 ريالا شهريا.</span><span class="en">Each plan's price covers a number of employees in service (10 in Asas, 25 in Numow, 75 in Riyada). Each employee above that adds a fixed monthly amount that falls as the plan rises (12 SAR in Asas, 10 in Numow, 8 in Riyada). Example: a company of 40 on Numow pays 999 + 15 × 10 = 1,149 SAR a month.</span></p></details>
+    <details><summary><span class="ar">ما الفرق بين الدفع الشهري والسنوي؟</span><span class="en">Monthly or yearly?</span></summary><p><span class="ar">الشهري بالسعر الكامل كل شهر. السنوي تدفعه مقدما بسعر 10 أشهر وتحصل على 12 شهرا، أي توفر شهرين.</span><span class="en">Monthly is the full price each month. Yearly is paid upfront at the price of 10 months for 12, saving two months.</span></p></details>
+    <details><summary><span class="ar">ماذا لو زاد موظفي عن حد الباقة؟</span><span class="en">What if I grow past my plan's limit?</span></summary><p><span class="ar">تنتقل للباقة الأعلى في أي وقت وتبقى بياناتك كما هي. وفوق 300 موظف نجهز لك عرض «مؤسسات».</span><span class="en">Move up a plan at any time and your data stays as it is. Above 300 employees we prepare an Enterprise offer.</span></p></details>
+    <details><summary><span class="ar">ما الذي في «ريادة» فقط؟</span><span class="en">What is only in Riyada?</span></summary><p><span class="ar">تقارير الإدارة بالإيميل وإرسالها للمديرين، والتقرير التفاعلي، والتحليلات التنبؤية، والفروع ومجموعات الشركات، والربط البرمجي (API) والإشعارات الآلية، إضافة إلى المشاريع.</span><span class="en">Management reports by e-mail and to managers, the interactive report, forecasts, branches and company groups, the API and webhooks, plus projects.</span></p></details>
     <details><summary><span class="ar">كيف أدفع الاشتراك؟</span><span class="en">How do I pay?</span></summary><p><span class="ar">في آخر التجربة أو متى ما قررت، <a href="contact.html#contact">تواصل معنا</a> ونرسل لك بيانات الحساب البنكي للتحويل. بعد وصول المبلغ نفعل اشتراكك فورا على نفس بياناتك، وتصلك فاتورة ضريبية مرقمة تراها وتطبعها من «إعدادات المنشأة».</span><span class="en">At the end of the trial, or whenever you decide, <a href="contact.html#contact">contact us</a> and we send you the bank details for a transfer. Once it arrives we activate your subscription at once on the same data, and you get a numbered tax invoice you can view and print in the company settings.</span></p></details>
     <details><summary><span class="ar">هل يتجدد الاشتراك تلقائيا؟</span><span class="en">Does the subscription renew by itself?</span></summary><p><span class="ar">لا. لا نحفظ بطاقتك ولا نسحب أي مبلغ تلقائيا؛ ننبهك بالإيميل قبل نهاية الاشتراك بثلاثة أيام، وتجدد متى ما أردت.</span><span class="en">No. We keep no card and charge nothing automatically; we e-mail you three days before the subscription ends, and you renew when you want.</span></p></details>
     <details><summary><span class="ar">ماذا يحدث إذا لم أجدد؟</span><span class="en">What happens if I don't renew?</span></summary><p><span class="ar">تقفل الأقسام عند نهاية المدة، وتبقى بياناتك محفوظة كما هي 60 يوما تستطيع خلالها التجديد أو تنزيل نسخة كاملة منها، وننبهك قبل نهايتها. وللاستفسار عن الاسترداد <a href="contact.html#contact">تواصل معنا</a>.</span><span class="en">The modules close at the end of the period and your data stays as it is for 60 days, during which you can renew or download a full copy; we remind you before it ends. For refund questions, <a href="contact.html#contact">contact us</a>.</span></p></details>
     <details><summary><span class="ar">ماذا أستفيد إذا دعوت منشأة أخرى؟</span><span class="en">What do I get for inviting another company?</span></summary><p><span class="ar">من «إعدادات المنشأة» انسخ رابط الدعوة وأرسله لمنشأة تعرفها. إذا سجلت منه ثم اشتركت، يضاف لاشتراكك شهر مجاني (30 يوما) عن كل منشأة.</span><span class="en">Copy your invitation link from the company settings and send it to a company you know. If it signs up from it and subscribes, your subscription gets a free month (30 days) for each company.</span></p></details>
-    <details><summary><span class="ar">هل أستطيع تغيير الباقة لاحقا؟</span><span class="en">Can I change plans later?</span></summary><p><span class="ar">نعم، ترقي أو تغير باقتك في أي وقت بالتواصل معنا، وتبقى بياناتك كما هي.</span><span class="en">Yes. Upgrade or change your plan at any time by contacting us; your data stays as it is.</span></p></details>
-    </div>
-  </div>
-</section>
-
-<section id="pay" class="dark">
-  <div class="wrap">
-    <div class="sh"><h2><span class="ar">طريقتان لدفع الاشتراك السنوي</span><span class="en">Two ways to pay the yearly subscription</span></h2><p><span class="ar">الاشتراك في كل الباقات لمدة سنة، وأنت تختار طريقة الدفع</span><span class="en">Every plan is a one-year subscription, and you choose how to pay</span></p></div>
-    <div class="grid g2">
-      <div class="card"><h3><span class="ar">دفعة واحدة مقدما</span><span class="en">One payment upfront</span></h3><p><span class="ar">تدفع قيمة 10 أشهر وتحصل على 12 شهرا، أي توفر شهرين كاملين</span><span class="en">Pay for 10 months and get 12, saving two full months</span></p></div>
-      <div class="card"><h3><span class="ar">أقساط شهرية</span><span class="en">Monthly instalments</span></h3><p><span class="ar">تدفع سعر الباقة كل شهر على مدى 12 شهرا، دون مبلغ كبير في البداية</span><span class="en">Pay the plan's price each month for 12 months, with no large amount at the start</span></p></div>
     </div>
   </div>
 </section>
@@ -96,21 +112,47 @@
   </div>
 </section>
 
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Product","name":"وعد · Waad","description":"نظام سعودي للموارد البشرية والرواتب والمحاسبة والمخزون والمشاريع · Saudi HR, payroll, accounting, inventory and projects system",
+ "brand":{"@type":"Brand","name":"Waad"},
+ "offers":[
+  {"@type":"Offer","name":"أساس · Asas","price":"499","priceCurrency":"SAR","description":"Monthly, VAT included, HR and accounting, 10 employees included, 12 SAR per extra employee, up to 25"},
+  {"@type":"Offer","name":"نمو · Numow","price":"999","priceCurrency":"SAR","description":"Monthly, VAT included, HR, accounting, sales and e-invoicing, purchasing and inventory, 25 employees included, 10 SAR per extra employee, up to 75"},
+  {"@type":"Offer","name":"ريادة · Riyada","price":"1499","priceCurrency":"SAR","description":"Monthly, VAT included, everything, 75 employees included, 8 SAR per extra employee, up to 300"}]}
+</script>
 <script>
 (function () {
+  // plan prices: keep in sync with migration 0172 (platform_plans) and the cards above
+  var P = [{ k: 'أساس', e: 'Asas', p: 499, inc: 10, ex: 12, max: 25, lv: 0 }, { k: 'نمو', e: 'Numow', p: 999, inc: 25, ex: 10, max: 75, lv: 1 }, { k: 'ريادة', e: 'Riyada', p: 1499, inc: 75, ex: 8, max: 300, lv: 2 }];
+  var fmt = function (n) { return Number(n).toLocaleString('en-US'); }, sar = function (n) { return '⁦⃁ ' + fmt(n) + '⁩'; };   // the Saudi riyal sign left of the number
+  var cost = function (x, n) { return x.p + Math.max(0, n - x.inc) * x.ex; };
+  // monthly / yearly toggle on the cards
+  var bill = 'm';
+  document.querySelectorAll('[data-bill]').forEach(function (b) { b.addEventListener('click', function () {
+    bill = b.getAttribute('data-bill');
+    document.querySelectorAll('[data-bill]').forEach(function (x) { var on = x === b; x.setAttribute('aria-pressed', on ? 'true' : 'false'); x.classList.toggle('gold', on); x.classList.toggle('line', !on); });
+    document.querySelectorAll('.price[data-m]').forEach(function (el) { var v = el.getAttribute(bill === 'y' ? 'data-y' : 'data-m');
+      el.querySelector('b').textContent = '⁦⃁ ' + fmt(v) + '⁩';
+      el.querySelector('.pper').innerHTML = bill === 'y' ? '<span class="ar">للسنة شامل الضريبة</span><span class="en">/ year incl. VAT</span>' : '<span class="ar">شهريا شامل الضريبة</span><span class="en">/ month incl. VAT</span>'; });
+    if (typeof run === 'function') run(); }); });
+  var first = document.querySelector('[data-bill="m"]'); if (first) { first.classList.add('gold'); first.classList.remove('line'); }
+  // the calculator: each plan's price for this headcount, and the best fit
   var f = document.getElementById('pq'); if (!f) return;
-  var EXTRA = 8, P = [{ k: 'أساس', e: 'Asas', p: 249, y: 2490, max: 10, lv: 0 }, { k: 'نمو', e: 'Numow', p: 499, y: 4990, max: 30, lv: 1 }, { k: 'ريادة', e: 'Riyada', p: 899, y: 8990, max: 75, lv: 2 }];
-  var fmt = function (n) { return Number(n).toLocaleString('en-US'); }, sar = function (n) { return '\u2066\u20C1\u00A0' + fmt(n) + '\u2069'; };   // the Saudi riyal sign left of the number
-  var arEx = function (k) { return k === 1 ? 'موظف إضافي واحد' : k === 2 ? 'موظفان إضافيان' : k <= 10 ? k + ' موظفين إضافيين' : k + ' موظفا إضافيا'; };
   var run = function () {
-    var n = Math.max(1, Math.round(+f.n.value || 1)), need = f.stock.checked ? 2 : f.sell.checked ? 1 : 0;
-    var opts = P.filter(function (x) { return x.lv >= need; }).map(function (x) { var ex = Math.max(0, n - x.max); return { x: x, ex: ex, m: x.p + ex * EXTRA }; });
-    opts.sort(function (a, b) { return a.m - b.m || a.x.lv - b.x.lv; }); var b = opts[0];
-    var ar = '<p><b>الباقة المناسبة: «' + b.x.k + '»</b></p><p>' + sar(b.m) + ' شهريا شامل الضريبة' + (b.ex ? ' (' + sar(b.x.p) + ' للباقة + ' + arEx(b.ex) + ' × ' + sar(EXTRA) + ')' : '') + '</p>' +
-      '<p class="small">أو ' + sar(b.x.y) + ' للسنة دفعة واحدة للباقة' + (b.ex ? '، والموظفون الإضافيون كل شهر' : '') + '.' + (n > 75 ? ' ولأكثر من 75 موظفا <a href="contact.html#contact">تواصل معنا</a> لعرض خاص.' : '') + '</p>';
-    var en = '<p><b>Best fit: «' + b.x.e + '»</b></p><p>' + sar(b.m) + ' / month incl. VAT' + (b.ex ? ' (' + sar(b.x.p) + ' for the plan + ' + b.ex + ' extra employee' + (b.ex === 1 ? '' : 's') + ' × ' + sar(EXTRA) + ')' : '') + '</p>' +
-      '<p class="small">or ' + sar(b.x.y) + ' for the year upfront for the plan' + (b.ex ? ', extra employees monthly' : '') + '.' + (n > 75 ? ' Over 75 employees? <a href="contact.html#contact">Contact us</a> for an offer.' : '') + '</p>';
-    f.querySelector('.tout').innerHTML = '<span class="ar">' + ar + '</span><span class="en">' + en + '</span><p style="margin-top:10px"><a class="btn gold" href="app/?start=signup"><span class="ar">ابدأ التجربة المجانية 14 يوما</span><span class="en">Start the 14-day free trial</span></a></p>';
+    var n = Math.max(1, Math.round(+f.n.value || 1)), need = f.stock.checked ? 2 : f.sell.checked ? 1 : 0, mul = bill === 'y' ? 10 : 1;
+    var per = bill === 'y' ? ['للسنة', '/ year'] : ['شهريا', '/ month'];
+    var fits = P.filter(function (x) { return x.lv >= need && n <= x.max; });
+    if (!fits.length) {
+      f.querySelector('.tout').innerHTML = '<span class="ar"><p><b>الأنسب لك: «مؤسسات»</b></p><p>لـ' + fmt(n) + ' موظفا نجهز لك عرض سعر حسب احتياجك.</p></span><span class="en"><p><b>Best fit: Enterprise</b></p><p>For ' + fmt(n) + ' employees we prepare a quote for your needs.</p></span><p style="margin-top:10px"><a class="btn gold" href="contact.html#contact"><span class="ar">تواصل معنا</span><span class="en">Contact us</span></a></p>';
+      return;
+    }
+    var rows = P.map(function (x) { var ok = n <= x.max; return '<tr><td>' + '<span class="ar">' + x.k + '</span><span class="en">' + x.e + '</span>' + '</td><td style="text-align:end">' + (ok ? sar(cost(x, n) * mul) : '<span class="ar">فوق حدها</span><span class="en">over its limit</span>') + '</td></tr>'; }).join('');
+    var best = fits[0], top = P[2], add = n <= top.max && best !== top ? cost(top, n) - cost(best, n) : null;
+    var ar = '<p><b>الأنسب لك: «' + best.k + '»</b> بـ' + sar(cost(best, n) * mul) + ' ' + per[0] + ' شامل الضريبة.</p>' +
+      (add !== null ? '<p class="small">' + (add <= 0 ? 'و«ريادة» لا تكلفك أكثر وفيها كل شيء، فاخترها.' : 'وبزيادة ' + sar(add * mul) + ' ' + per[0] + ' تحصل على «ريادة»: كل الأقسام، وتقارير الإدارة بالإيميل، والتنبؤات، والفروع، والمشاريع.') + '</p>' : '');
+    var en = '<p><b>Best fit: ' + best.e + '</b> at ' + sar(cost(best, n) * mul) + ' ' + per[1] + ' incl. VAT.</p>' +
+      (add !== null ? '<p class="small">' + (add <= 0 ? 'Riyada costs you no more and has everything, so take it.' : 'For ' + sar(add * mul) + ' ' + per[1] + ' more you get Riyada: every module, management reports by e-mail, forecasts, branches and projects.') + '</p>' : '');
+    f.querySelector('.tout').innerHTML = '<span class="ar">' + ar + '</span><span class="en">' + en + '</span><table class="small" style="width:100%;margin-top:8px">' + rows + '</table><p style="margin-top:10px"><a class="btn gold" href="app/?start=signup"><span class="ar">ابدأ التجربة المجانية 14 يوما</span><span class="en">Start the 14-day free trial</span></a></p>';
   };
   f.addEventListener('input', run); f.addEventListener('change', run); run();
 })();

@@ -1064,11 +1064,11 @@ VIEWS['#/settings'] = async page => {
   const setLogo = async v => { try { await db.upd('companies', { id: 'eq.' + S.cid }, { logo: v }); await loadContext(); toast('تم الحفظ'); route(); } catch (er) { showErr($('#lgerr', page), er); } };
   if ($('#lgf', page)) $('#lgf', page).onchange = async ev => { const f = ev.target.files[0]; if (!f) return; try { await setLogo(await imgToLogo(f)); } catch (er) { showErr($('#lgerr', page), er); } };
   if ($('#lgd', page)) $('#lgd', page).onclick = () => setLogo(null);
-  if ($('#rptbox', page) && typeof reportsBox === 'function') reportsBox($('#rptbox', page), co);   // periodic reports (0170)
+  if ($('#rptbox', page) && typeof reportsBox === 'function') { if (S.premium) reportsBox($('#rptbox', page), co); else $('#rptbox', page).innerHTML = premiumNote('تقارير الإدارة بالإيميل (من اليومي إلى السنوي) وإرسالها للمديرين متاحة في باقة «ريادة».'); }   // periodic reports (0170)
   if ($('#zcard', page)) zatcaCard($('#zcard', page));
-  if ($('#grpc', page)) groupCard($('#grpc', page)).catch(() => {});
-  if ($('#apic', page)) apiCard($('#apic', page)).catch(() => {});
-  if ($('#whc', page) && typeof webhooksCard === 'function') webhooksCard($('#whc', page)).catch(() => $('#whc', page).remove());
+  if ($('#grpc', page)) { if (S.premium) groupCard($('#grpc', page)).catch(() => {}); else $('#grpc', page).remove(); }
+  if ($('#apic', page)) { if (S.premium) apiCard($('#apic', page)).catch(() => {}); else $('#apic', page).innerHTML = premiumNote('الربط البرمجي (API) والإشعارات الآلية (Webhooks) متاحة في باقة «ريادة».'); }
+  if ($('#whc', page) && typeof webhooksCard === 'function') { if (S.premium) webhooksCard($('#whc', page)).catch(() => $('#whc', page).remove()); else $('#whc', page).remove(); }
   if ($('#lyc', page) && typeof loyaltyCard === 'function') loyaltyCard($('#lyc', page));
   if ($('#refc', page)) db.rpc('my_referrals', { p_company: S.cid }).catch(() => null).then(r => { const el = $('#refc', page); if (!el) return; if (!r || !r.code) { el.remove(); return; }
     const link = SITE_URL + '?ref=' + r.code, msg = tr('أستخدم «وعد» لإدارة الموارد البشرية والمالية في منشأتي، جرّبه 14 يوما مجانا:') + ' ' + link;

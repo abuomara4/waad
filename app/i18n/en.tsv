@@ -233,6 +233,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 أسئلة وتواصل	Questions & contact
 أسئلة ومشاكل واقتراحات من مدراء المنشآت	Questions, problems and suggestions from company managers
 أسابيع بضغط أكثر من	Weeks loaded above
+أساس	Asas
 أساس الأجر اليومي للغرامات	Day's wage basis for fines
 أساسي	Basic
 أسباب التظلم	Grounds of the grievance
@@ -2144,12 +2145,14 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 التقارير	Reports
 التقارير التي تصله	Reports he receives
 التقارير تصل للمالك فقط	reports go to the owner only
+التقارير والتنبؤات والفروع والربط	reports, forecasts, branches and integrations
 التقدير	Rating
 التقديري	Estimate
 التقديم على وظيفة	Applying for a job
 التقرير	Report
 التقرير الأسبوعي	Weekly report
 التقرير التفاعلي	Interactive report
+التقرير التفاعلي في باقة	The interactive report is in the
 التقرير التفاعلي لمن يرى كل الفروع	The interactive report is for users who see all branches
 التقرير الربعي	Quarterly report
 التقرير السنوي	Annual report
@@ -3496,6 +3499,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 الموظفون السابقون	Former employees
 الموظفون المحددون	Selected employees
 الموظفون المسجّلون	Registered employees
+الموظفون المشمولون بالسعر	Employees included in the price
 الموظفون المنتهية خدمتهم أو قريبا	Employees whose service ended or ends soon
 الموظفون المنتهية خدمتهم أو قريباً	Employees whose service ended or ends soon
 الموظفون حسب القسم	Employees by department
@@ -4570,6 +4574,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 تفويض جديد	New delegation
 تقارير	Reports
 تقارير الإدارة بالإيميل	Management reports by e-mail
+تقارير الإدارة بالإيميل والتقرير التفاعلي والتحليلات التنبؤية والفروع ومجموعات الشركات والربط البرمجي متاحة في باقة	Management reports by e-mail, the interactive report, forecasts, branches, company groups and the API are available in the
 تقارير المجموعة لمالك المجموعة فقط	Group reports are for the group's owner only
 تقارير الموارد البشرية	HR reports
 تقارير في اليوم	reports a day
@@ -5753,6 +5758,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 رواتب مستحقة	Salaries payable
 روح الفريق	Teamwork
 روسي	Russian
+ريادة	Riyada
 ريال	SAR
 ريال حُسمت في مسيرات معتمدة	SAR deducted in approved payrolls
 ريال سعودي	Saudi riyal
@@ -5979,6 +5985,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 سعر الوحدة قبل الضريبة	Unit price before VAT
 سعر ثابت	Fixed price
 سعر خاص لكل فئة عملاء	A special price for each customer group
+سعر كل موظف إضافي	Price per extra employee
 سعودي	Saudi
 سعودي أو غير سعودي	Saudi or Non-Saudi
 سعودي أو غير سعودي أو اسم الدولة	Saudi, non-Saudi or the country name
@@ -6983,6 +6990,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 قابلة	Billable
 قابلة للفوترة	Billable
 قادم	Incoming
+قارن الباقات	Compare plans
 قارن مع القالب المنزّل من حسابك في مدد قبل الرفع	compare with the template downloaded from your Mudad account before uploading
 قارنها	compare them
 قاعات الاجتماعات والتدريب	Meeting and training rooms
@@ -7888,6 +7896,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 ليُنشأ سجل الموظف	so the employee record is created
 م	Art.
 مؤثرون	Influencers
+مؤسسات	Enterprise
 مؤسسة النخبة	Al-Nukhba Est.
 مؤسسة مثال	Example Est.
 مؤشر الترشيح	Recommendation score
@@ -7997,6 +8006,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 متابعة نقل كفالة	Sponsorship transfer
 متابعة نقل كفالة جديدة	New sponsorship transfer
 متاح فقط قبل تسجيل أي عملية أخرى	Available only before any other transaction is recorded.
+متاحة في باقة	are available in the
 متاحة للاختيار	Available to choose
 متبقي	remaining
 متبقي يوم واحد	1 day left
@@ -8298,6 +8308,8 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 مستودع	Warehouse
 مستودع جديد	New warehouse
 مستودع لكل عميل تُرسل له البضاعة بالتحويل المخزني وتبقى ملكك حتى يبلغك بما باعه	A warehouse per customer: goods go there by stock transfer and stay yours until the customer reports what was sold
+مستوى الباقة	Plan tier
+مستوى الباقة غير صحيح	Invalid plan tier
 مستوى كل موظف	Each employee's level
 مسجل سابقا	Already logged
 مسجّل	Enrolled
@@ -8606,6 +8618,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 من الموازنة نفسها أو من فعلي السنة الماضية بزيادة أو نقص	from the budget itself or last year's actual, up or down
 من الهوية تُحفظ آخر	from the ID only the last
 من اليسار	From left
+من اليومي إلى السنوي	daily to yearly
 من انتهاء العلاقة	of the end of employment
 من برنامج الجهاز أو ذاكرة	From the device software or a
 من بوابة فاتورة	from the Fatoora portal
@@ -8952,6 +8965,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 نماذج جاهزة تُعبّأ تلقائيا من بيانات الموظف أو العميل أو المورد، وتُطبع بترويسة منشأتك وبرقم مسلسل	Ready-made forms that fill in automatically from the employee, customer or supplier record, printed on your letterhead with a serial number
 نماذج جاهزة تُعبّأ تلقائياً من بيانات الموظف أو العميل أو المورد	Ready-made forms that fill in automatically from the employee, customer or supplier record
 نماذج جاهزة تُعبّأ تلقائياً من بيانات الموظف أو العميل أو المورد، وتُطبع بترويسة منشأتك وبرقم مسلسل	Ready-made forms that fill in automatically from the employee, customer or supplier record, printed on your letterhead with a serial number
+نمو	Numow
 نموذج جديد	New form
 نموذج فحص	Inspection template
 نموذج فحص جديد	New inspection template
@@ -9093,6 +9107,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 هذه الصفحة لمالك المنشأة ومدير النظام	This page is for the company owner and administrators
 هذه الفاتورة مقدّمة من قبل في المنشأة	This invoice was already submitted in the company
 هذه الفاتورة مقدّمة من قبل في المنشأة. تأكد أنها ليست مكررة.	This invoice was already submitted in the company. Make sure it is not a duplicate.
+هذه الميزة في باقة	This feature is in the
 هذي السنة	This year
 هـ	AH
 هكذا يُطبع النموذج	This is how the form prints
@@ -9133,6 +9148,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 وإذا كان مطابقاً له لا يتغير شيء	and if it matches nothing changes
 وإذا لم تُكتب نهايته فمدته سنة	and without an end date it runs one year
 وإذا لم يُرد عليها خلال	If there is no reply within
+وإرسالها للمديرين متاحة في باقة	and sending them to managers are available in the
 وإلا الوردية الافتراضية	otherwise the default shift
 وإلا وردية قسمه	otherwise the department's shift
 وإن كنتم سددتم فنرجو تجاهل هذه الرسالة	if you have already paid, please disregard this message
@@ -9156,6 +9172,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 واكتب الرمز الظاهر لحساب وعد	and type the code shown for the Waad account
 والأصول المشتراة من شركة شقيقة	and assets bought from a sister company
 والأصول غير الملموسة	intangible assets
+والإشعارات الآلية	and webhooks
 والإقامة لغيره	and the iqama for others
 والإيرادات والمصروفات خلالها	and revenue and expenses during it
 والاستثمارات في منشآت محلية خاضعة للزكاة	investments in local zakat-paying entities

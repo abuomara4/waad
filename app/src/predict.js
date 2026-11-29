@@ -132,6 +132,7 @@ async function prProjects(box) {
 
 // the bell: alerts for the signed-in role
 async function prNotifs(add, safe) {
+  if (typeof S !== "undefined" && S.premium === false) return;   // forecasts are in «ريادة» (0172)
   if (!has('owner', 'admin', 'hr', 'finance', 'accountant', 'storekeeper', 'sales', 'purch')) return;
   const r = await safe(db.rpc('pr_alerts', { p_company: S.cid }));
   (r || []).forEach(x => add('🔮 ' + (LANG === 'en' ? x.en : x.ar), x.url, { hot: x.lvl === 'bad' }));
