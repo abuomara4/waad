@@ -160,7 +160,7 @@ const modChecks = (sel, prefix = 'm') => `<div class="row" style="gap:14px;flex-
   `<label class="row" style="gap:6px"><input type="checkbox" name="${prefix}_${k}" ${(sel || []).includes(k) ? 'checked' : ''} style="width:auto"> ${esc(tr(t))}</label>`).join('')}</div>`;
 const pickMods = (f, prefix = 'm') => Object.keys(MODULES).filter(k => f.elements[prefix + '_' + k] && f.elements[prefix + '_' + k].checked);
 function subForm(c) {
-  modal(tr('اشتراك') + ': ' + c.name, `<div class="fg">${field('اسم الباقة', inp('plan', c.plan, 'maxlength="40" list="plans"') + '<datalist id="plans"><option value="الموارد البشرية"><option value="المالية"><option value="الشاملة"><option value="trial"></datalist>')}
+  modal(tr('اشتراك') + ': ' + c.name, `<div class="fg">${field('اسم الباقة', inp('plan', c.plan, 'maxlength="40" list="plans"') + '<datalist id="plans"><option value="أساس"><option value="نمو"><option value="ريادة"><option value="مؤسسات"><option value="trial"></datalist>')}
       ${field('الحالة', `<select name="status">${Object.entries(SUB_ST).map(([k, [t]]) => opt(k, tr(t), c.status)).join('')}</select>`)}
       ${field('الأقسام المفتوحة', modChecks(c.modules), 'wide')}
       ${field('المدة بالأيام من اليوم', '<input name="days" type="number" min="1" max="3660" placeholder="30">')}
@@ -565,7 +565,9 @@ function platPayForm(c, plans) {
   const act = plans.filter(p => p.active);
   const d = modal(tr('تسجيل دفعة') + ': ' + c.name, `<div class="fg">
       ${field('الباقة', `<select name="plan"><option value="">${esc(tr('بدون باقة'))}</option>${act.map(p => opt(p.id, p.name + ' · ' + money0(p.price), '')).join('')}</select>`)}
+      ${field('الدفع', `<select name="bill">${opt('m', tr('شهري'), 'm')}${opt('y', tr('سنوي (10 أشهر)'), 'm')}</select>`)}
       ${field('المبلغ (ريال)', '<input name="amount" type="number" min="0.01" step="0.01" required>')}
+      <p class="small muted wide" id="pqx"></p>
       ${field('تاريخ الدفع', `<input name="paid_on" type="date" value="${today()}">`)}
       ${field('الطريقة', `<select name="method">${Object.entries(PAY_M).map(([k, t]) => opt(k, tr(t), 'transfer')).join('')}</select>`)}
       ${field('يمدّد الاشتراك بالأيام (فارغ = بلا تمديد)', '<input name="days" type="number" min="1" max="3660">')}
@@ -576,7 +578,14 @@ function platPayForm(c, plans) {
         p_plan: f.plan || null, p_days: f.days ? +f.days : null, p_note: f.note || null });
       toast(tr('تم تسجيل الدفعة')); platformView();
     } });
-  d.querySelector('[name=plan]').onchange = e => { const p = act.find(x => x.id === e.target.value); if (p) { d.querySelector('[name=amount]').value = p.price; d.querySelector('[name=days]').value = p.period_days; } };
+  // the price by employees (0172): plan price + employees above the included ones × the extra price; a year = 10 months
+  const emps = +((c.usage || {}).employees || 0);
+  const calc = () => { const p = act.find(x => x.id === d.querySelector('[name=plan]').value), y = d.querySelector('[name=bill]').value === 'y', box = d.querySelector('#pqx');
+    if (!p) { box.textContent = ''; return; }
+    const ex = p.included_employees ? Math.max(0, emps - p.included_employees) : 0, month = +p.price + ex * +(p.extra_price || 0);
+    d.querySelector('[name=amount]').value = (month * (y ? 10 : 1)).toFixed(2); d.querySelector('[name=days]').value = y ? 365 : p.period_days;
+    box.textContent = p.included_employees ? tr('الموظفون الآن') + ': ' + emps + ' · ' + money0(p.price) + (ex ? ' + ' + ex + ' × ' + money0(p.extra_price) : '') + ' = ' + money0(month) + ' ' + tr('شهريا') + (y ? ' × 10' : '') + (p.max_employees && emps > p.max_employees ? ' · ' + tr('تجاوز حد الباقة') + ' (' + p.max_employees + ')' : '') : ''; };
+  d.querySelector('[name=plan]').onchange = calc; d.querySelector('[name=bill]').onchange = calc;
 }
 
 /* ---------- revenue and price plans ---------- */
