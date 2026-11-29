@@ -672,7 +672,7 @@ function navItems() {
   const fm = d => { if (typeof FORM_DEPTS !== 'undefined' && modOn(d) && formCanDept(d)) it.push({ h: '#/forms?d=' + d, t: 'النماذج' }); };   // each section's own forms
   if (has('manager') && !(isHR() || has('finance'))) it.push({ h: '#/clearance', t: 'إخلاء الطرف' });
   { const ds = dashKeys().map(k => [k, DASH_T[k]]);   // each manager sees the dashboard of their own section; the owner sees them all
-    if (ds.length) { g('لوحة التحكم'); ds.forEach(([k, t]) => it.push({ h: '#/dash/' + k, t })); if (isHR() || isFin() || has('manager')) it.push({ h: '#/analytics', t: 'التحليلات' }); if (typeof PR_TABS !== 'undefined' && PR_TABS.some(t => t[2]())) it.push({ h: '#/predict', t: 'التحليلات التنبؤية' }); }
+    if (ds.length) { g('لوحة التحكم'); ds.forEach(([k, t]) => it.push({ h: '#/dash/' + k, t })); if (isHR() || isFin() || has('manager')) it.push({ h: '#/analytics', t: 'التحليلات' }); it.push({ h: '#/report', t: 'التقرير التفاعلي' }); if (typeof PR_TABS !== 'undefined' && PR_TABS.some(t => t[2]())) it.push({ h: '#/predict', t: 'التحليلات التنبؤية' }); }
     else if (isHR() || isFin() || has('manager')) it.push({ h: '#/analytics', t: 'التحليلات' }); }
   if (isHR() || has('finance')) {
     g('الموارد البشرية');

@@ -1,7 +1,7 @@
 """The owner's weekly management report as dashboard PDFs (Arabic and English): a cover, an executive dashboard,
 then a dashboard page per department and an attention page. Charts are drawn here as SVG (vector, sharp in print).
 Input: the owner_digest jsonb (0168). Pure functions; the notify job renders the HTML with Chromium."""
-import html as _h
+import html as _h, re
 import math
 
 NAVY, GOLD, BLUE, SAGE, RED, GREEN, GREY, LINE = '#142039', '#C9B27B', '#217FE1', '#81988C', '#C62828', '#2E7D32', '#6B7280', '#E6E8EC'
@@ -31,7 +31,7 @@ def span(a, b, L):
     return ('%d–%d %s %d' % (d1, d2, mm[m1 - 1], y1)) if (y1, m1) == (y2, m2) else ('%d %s – %d %s %d' % (d1, mm[m1 - 1], d2, mm[m2 - 1], y2))
 
 # ---------------- charts (SVG) ----------------
-def spark(vals, color=BLUE, w=84, h=28):
+def spark(vals, color=BLUE, w=80, h=22):
     v = [n(x) for x in vals]
     if len(v) < 2 or max(v) == min(v) == 0: return ''
     lo, hi = min(v), max(v); rng = (hi - lo) or 1
@@ -102,6 +102,19 @@ def legend(parts, money_vals=False, total=None):
     return '<div class="lgd">%s</div>' % ''.join('<div><i style="background:%s"></i><span>%s</span><b>%s</b>%s</div>' % (
         col, e(lab), M(v) if money_vals else num(v), '<em>%d%%</em>' % round(100 * n(v) / tot) if tot else '') for lab, v, col in parts)
 
+def stackbar(parts):
+    """one segmented bar with a compact legend (share of each part)"""
+    tot = sum(max(n(v), 0) for _, v, _ in parts) or 1
+    return ('<div class="sb">%s</div><div class="sbl">%s</div>' % (
+        ''.join('<i style="width:%.2f%%;background:%s"></i>' % (max(n(v), 0) / tot * 100, col) for _, v, col in parts if n(v) > 0),
+        ''.join('<span><i style="background:%s"></i>%s <b>%s</b> <em>%d%%</em></span>' % (col, e(lab), M(v), round(100 * max(n(v), 0) / tot)) for lab, v, col in parts)))
+
+def dtable(cols, rows, empty='—'):
+    """a compact detail table; cols: [(header, fn(row) -> html, 'r' for numbers)]"""
+    if not rows: return '<p class="mut">%s</p>' % e(empty)
+    return '<table class="dt"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>' % (
+        ''.join('<th class="%s">%s</th>' % (al, e(h)) for h, _, al in cols), ''.join('<tr>%s</tr>' % ''.join('<td class="%s">%s</td>' % (al, ('<a class="rl" href="%s">%s</a>' % (e(r['_u']), f(r)) if i == 0 and r.get('_u') else f(r))) for i, (_, f, al) in enumerate(cols)) for r in rows))
+
 def hbars(items, color=BLUE, money_vals=True, maxv=None):
     """items: [(label, value)] → horizontal bars with the value"""
     mx = maxv or max([abs(n(v)) for _, v in items] or [1]) or 1
@@ -128,19 +141,52 @@ T = {  # (Arabic, English)
  'mix': ('التوطين', 'Saudization'), 'attend': ('الحضور والتأخير', 'Attendance and lateness'), 'projects': ('إنجاز المشاريع (الفعلي مقابل المخطط)', 'Project progress (actual vs planned)'),
  'hours': ('ساعات العمل', 'Hours logged'), 'actual': ('الفعلي', 'Actual'), 'planned': ('المخطط', 'Planned'), 'notes': ('ملاحظات', 'Notes'),
  'nothing': ('لا يوجد ما يحتاج انتباهك هذا الأسبوع', 'Nothing needs your attention this week'), 'forecast': ('تنبيهات تنبؤية', 'Forecast alerts'),
- 'disc': ('الأرقام من بيانات منشأتك في وعد. التوقعات تقديرات للتخطيط وليست أرقاما مضمونة.', 'Figures come from your company\'s data in Waad. Forecasts are planning estimates, not guaranteed figures.'),
+ 'disc': ('الأرقام مأخوذة من بيانات منشأتك في نظام وعد، والتوقعات تقديرات للتخطيط وليست أرقاما مضمونة.', 'The figures are taken from your company\'s data in Waad; forecasts are planning estimates, not guaranteed figures.'),
  'nodata': ('لا توجد بيانات كافية', 'Not enough data'), 'payroll': ('مسير هذا الشهر', 'This month\'s payroll'), 'attr': ('مؤشر ترك مرتفع', 'High leaving indicator'),
  'stopped': ('عملاء توقفوا عن الشراء', 'Customers who stopped buying'), 'lowcash': ('السيولة المتوقعة تقل عن الرواتب بعد أسبوع', 'Expected cash falls below payroll in week'),
  'neg': ('رصيد الصندوق والبنك بالسالب: غالبا لم يُسجّل الرصيد الافتتاحي أو سُجّلت مدفوعات أكثر من المقبوضات.', 'Cash and bank is negative: the opening balance is probably missing, or more was paid than received.'),
 }
 STAGE = {'new': ('جديدة', 'New'), 'contacted': ('تم التواصل', 'Contacted'), 'qualified': ('مؤهلة', 'Qualified'), 'proposal': ('عرض مقدم', 'Proposal'), 'negotiation': ('تفاوض', 'Negotiation')}
+REQ = {'leave': ('إجازة', 'leave'), 'permit': ('استئذان', 'permission'), 'cert': ('تعريف', 'certificate'), 'advance': ('سلفة', 'advance'), 'expense': ('مصروف', 'expense'), 'purchase': ('شراء', 'purchase'),
+       'trip': ('رحلة عمل', 'trip'), 'ticket': ('تذكرة', 'ticket'), 'visa': ('تأشيرة', 'visa'), 'resign': ('استقالة', 'resignation'), 'update': ('تحديث بيانات', 'update'), 'punch': ('بصمة', 'punch'),
+       'overtime': ('عمل إضافي', 'overtime'), 'remote': ('عن بعد', 'remote'), 'move': ('نقل/ترقية', 'transfer'), 'settle': ('تسوية', 'settlement')}
+DOC = {'iqama': ('إقامة', 'Iqama'), 'passport': ('جواز', 'Passport'), 'work_permit': ('رخصة عمل', 'Work permit'), 'national_id': ('هوية', 'ID'), 'health': ('شهادة صحية', 'Health card'), 'driving': ('رخصة قيادة', 'Driving licence'), 'other': ('أخرى', 'Other')}
 PAY = {'draft': ('مسودة لم يُعتمد', 'draft, not approved'), 'approved': ('معتمد', 'approved'), 'paid': ('مصروف', 'paid')}
 
 
-def report_html(name, dg, L, insights, logo='', sar_font='', today=''):
-    t = lambda k: T[k][L]
-    c, p = dg['cur'], dg['prev']; ser = dg.get('series') or []
-    wl = [day(x['w'], L) for x in ser]
+KT = {'week': ('التقرير الأسبوعي للإدارة', 'Weekly Management Report'), 'month': ('التقرير الشهري للإدارة', 'Monthly Management Report'),
+      'quarter': ('التقرير الربعي للإدارة', 'Quarterly Management Report'), 'half': ('التقرير النصف سنوي للإدارة', 'Half-year Management Report'),
+      'year': ('التقرير السنوي للإدارة', 'Annual Management Report'), 'custom': ('تقرير الفترة للإدارة', 'Period Management Report')}
+SPAN = {'week': ('آخر 8 أسابيع', 'Last 8 weeks'), 'month': ('آخر 12 شهرا', 'Last 12 months'), 'quarter': ('آخر 8 أرباع', 'Last 8 quarters'), 'half': ('آخر 6 أنصاف سنوية', 'Last 6 half-years'), 'year': ('آخر 5 سنوات', 'Last 5 years')}
+VS = {'week': ('الأسبوع الماضي', 'last week'), 'month': ('الشهر السابق', 'the previous month'), 'quarter': ('الربع السابق', 'the previous quarter'), 'half': ('النصف السابق', 'the previous half-year'),
+      'year': ('السنة السابقة', 'the previous year'), 'custom': ('الفترة السابقة', 'the previous period')}
+def plabel(s, step, L):
+    y, m, d = map(int, s.split('-'))
+    if step == 'week': return day(s, L)
+    if step == 'month': return '%s %02d' % ((AR_M if L == 0 else EN_M)[m - 1], y % 100)
+    if step == 'quarter': return 'Q%d %02d' % ((m - 1) // 3 + 1, y % 100)
+    if step == 'half': return 'H%d %02d' % (1 if m <= 6 else 2, y % 100)
+    return str(y)
+class Z(dict):
+    """a figures dict where a figure left out of a manager's report reads as 0"""
+    def __missing__(self, k): return 0
+
+def report_html(name, dg, L, insights, logo='', sar_font='', today='', app_url=''):
+    kind, step = dg.get('kind') or 'week', dg.get('step') or 'week'
+    t = lambda k: (KT[kind][L] if k == 'title' else SPAN[step][L] if k == 'w8' else T[k][L])
+    secs = dg.get('sections')   # a report for one manager carries only his sections (report_pick); None = the owner's full report
+    sec_ok = lambda s_: secs is None or 'exec' in secs or s_ in secs
+    c, p = Z(dg['cur']), Z(dg['prev']); ser = [Z(x_) for x_ in dg.get('series') or []]
+    if dg.get('ly'): dg = dict(dg, ly=Z(dg['ly']))
+    # every record in the detail tables opens in Waad: employees, customers, projects
+    if app_url:
+        for sec_, tabs_ in (dg.get('d') or {}).items():
+            for k_, rows_ in (tabs_ or {}).items():
+                for r_ in rows_ if isinstance(rows_, list) else []:
+                    if isinstance(r_, dict):
+                        if r_.get('pid'): r_['_u'] = app_url + '#/customer/' + r_['pid']
+                        elif r_.get('id'): r_['_u'] = app_url + ('#/projects/' if sec_ == 'proj' else '#/emp/') + r_['id']
+    wl = [plabel(x['w'], step, L) for x in ser]
     S = lambda k: [n(x.get(k)) for x in ser]
     when = span(c['from'], c['to'], L)
     def chip(cur, prev, good=True):
@@ -151,23 +197,239 @@ def report_html(name, dg, L, insights, logo='', sar_font='', today=''):
     def kpi(label, value, cur=None, prev=None, good=True, sp=None, spc=BLUE, neg=False):
         return ('<div class="kpi"><div class="kl">%s</div><div class="kv%s">%s</div><div class="kf">%s<span class="sp">%s</span></div></div>'
                 % (e(label), ' neg' if neg else '', value, chip(cur, prev, good) + '<small>%s</small>' % t('vs') if prev is not None else '', spark(sp, spc) if sp else ''))
-    def head(sec, pg):
-        return ('<header class="hd"><div class="hl"><img src="%s" alt=""><div><b>%s</b><span>%s · %s · %s</span></div></div><div class="hs">%s</div><div class="hp">%s</div></header>'
-                % (logo, e(name), t('title'), when, ('▲▼ النسب مقارنة بالأسبوع الماضي', '▲▼ changes vs last week')[L], e(sec), pg))
+    def head(sec, pg, route=''):   # an anchor per page (the contents links here), a heading for the PDF bookmarks, back to contents, open in Waad
+        return ('<a id="p%d"></a><h2 class="ol">%s</h2><header class="hd"><div class="hl"><img src="%s" alt=""><div><b>%s</b><span>%s · %s · %s</span></div></div><div class="hs">%s</div>%s<a class="hb" href="#p1">↑ %s</a><div class="hp">%s</div></header>'
+                % (pg, e(sec), logo, e(name), t('title'), when, ('▲▼ النسب مقارنة ب' + VS[kind][0], '▲▼ changes vs ' + VS[kind][1])[L], e(sec),
+                   '<a class="ho" href="%s%s">%s ↗</a>' % (e(app_url), route, ('افتح في وعد', 'Open in Waad')[L]) if app_url and route else '', ('المحتويات', 'Contents')[L], pg))
+    KROUTE = {t('overdue'): '#/dunning', t('cash'): '#/bankmatch', t('staff'): '#/employees', t('present'): '#/att', t('latea'): '#/att', t('leave'): '#/approvals',
+              t('open'): '#/recruit', t('collected'): '#/payments', t('sales_v'): '#/sales', t('invoices'): '#/sales', t('quotes'): '#/quotes', t('pipe'): '#/crm', t('purch'): '#/purchases'}
+    def klink(k_, route):   # a KPI card opens its own screen (or the department's)
+        m_ = re.search(r'<div class="kl">(.*?)</div>', k_); u_ = KROUTE.get(_h.unescape(m_.group(1)) if m_ else '', route)
+        return '<a class="kpi" href="%s%s">%s</a>' % (e(app_url), u_, k_[len('<div class="kpi">'):-len('</div>')]) if app_url and u_ and k_.startswith('<div class="kpi">') else k_
+    def hlink(title, route):
+        return '<a class="hl2" href="%s%s">%s ↗</a>' % (e(app_url), route, e(title)) if app_url and route else e(title)
     def card(title, body, cls=''):
         return '<div class="card %s"><h3>%s</h3>%s</div>' % (cls, e(title), body)
     def notes(lst):
         return card(t('notes'), ''.join('<p>%s</p>' % x for x in lst), 'notes') if lst else ''
-    mods = dg.get('modules') or []
-    secs = [k for k in ('fin', 'sales', 'stock', 'hr', 'proj') if k in dg]
-    pages = []
-    # 1. cover
-    pages.append(('<section class="pg cover"><div class="cv"><img src="%s" alt=""><div class="brand">وعد · Waad</div><h1>%s</h1><h2>%s</h2><div class="cw">%s %s</div>'
-                  '<div class="toc"><b>%s</b>%s</div><div class="gen">%s %s</div></div></section>') % (
-        logo, t('title'), e(name), t('week'), when, t('contents'),
-        ''.join('<div><span>%02d</span>%s</div>' % (i + 2, x) for i, x in enumerate([t('exec')] + [t(k) for k in secs] + [t('att')])), t('gen'), e(today)))
-    pg = 2
-    # 2. executive dashboard
+    mods = dg.get('modules') or []; X = dg.get('x') or {}; ly = dg.get('ly')
+    nodata = lambda: '<p class="mut">%s</p>' % t('nodata')
+    A = lambda ar, en: (ar, en)[L]   # one sentence in the page language
+    def vsly(cur, lyv):   # «same period last year» sentence, when there is one
+        if not ly: return None
+        ch = chg(cur, lyv); return None if ch is None else A('مقارنة بنفس الفترة من العام الماضي: %s %d%%' % ('أعلى' if ch >= 0 else 'أقل', abs(ch)), 'Against the same period last year: %d%% %s' % (abs(ch), 'higher' if ch >= 0 else 'lower'))
+    def names(lst, k=5):
+        lst = lst or []; return '، '.join(e(x) for x in lst[:k]) + (A(' و%d غيرهم', ' and %d more') % (len(lst) - k) if len(lst) > k else '') if L == 0 else ', '.join(e(x) for x in lst[:k]) + (' and %d more' % (len(lst) - k) if len(lst) > k else '')
+    def follow(title, att, nts, extra=''):   # the «needs your attention and notes» page of a department
+        a_html = ''.join('<p><span class="dot"></span>%s</p>' % x for x in att) or '<p class="mut">%s</p>' % t('nothing')
+        n_html = ''.join('<p>• %s</p>' % x for x in nts) or '<p class="mut">—</p>'
+        return '<div class="g2c">%s%s</div>%s' % (card(t('att'), a_html, 'attn'), card(t('notes'), n_html, 'notes'), extra)
+    # each department: KPIs, «needs your attention» tiles, a main chart with a side card, a bottom row with the notes;
+    # a continuation page only when there is more than fits well on one page
+    TROUTE = {'منقطعون عن الحضور': '#/att', 'إقامات ورخص عمل تنتهي (60 يوما)': '#/expats', 'جوازات تنتهي (60 يوما)': '#/docs', 'هويات ورخص وشهادات صحية تنتهي': '#/docs',
+      'عقود عمل تنتهي (60 يوما)': '#/employees', 'فترات تجربة تنتهي (30 يوما)': '#/probation', 'تأخروا عن العودة من السفر': '#/travel', 'خارج المملكة الآن': '#/expats', 'نقل كفالة جارٍ': '#/expats',
+      'طلبات بانتظار الاعتماد': '#/approvals', 'مخالفات لم يُبت فيها': '#/penalties', 'دورات إلزامية متأخرة': '#/courses', 'مؤشر ترك العمل مرتفع': '#/predict/hr',
+      'فواتير عملاء متأخرة': '#/dunning', 'فواتير موردين متأخرة': '#/purchases', 'للموردين خلال 7 أيام': '#/payrun', 'شيكات تستحق خلال 7 أيام': '#/cheques', 'أقساط قروض خلال 15 يوما': '#/facilities',
+      'حركات بنكية لم تُطابق': '#/bankmatch', 'قيود بانتظار الاعتماد': '#/journal', 'السيولة تقل عن الرواتب': '#/predict/finance',
+      'عروض أسعار تنتهي خلال 7 أيام': '#/quotes', 'عملاء توقفوا عن الشراء': '#/predict/sales', 'تذاكر دعم مفتوحة': '#/tickets', 'عقود عملاء تنتهي': '#/agreements', 'متأخرات العملاء': '#/dunning',
+      'أوامر شراء تأخر وصولها': '#/porders', 'طلبات شراء بانتظار الاعتماد': '#/approvals', 'يتأخر في توريداته': '#/predict/stock', 'فواتير موردين متأخرة السداد': '#/purchases',
+      'أصناف تنفد خلال أسبوعين': '#/demand', 'دفعات قد تنتهي صلاحيتها': '#/expiry', 'جرد مفتوح لم يُرحّل': '#/counts', 'مخزون راكد': '#/predict/stock',
+      'تأخر متوقع': '#/predict/projects', 'تجاوز متوقع للميزانية': '#/predict/projects', 'ساعات بانتظار الاعتماد': '#/projects', 'مراحل تنتهي هذا الأسبوع': '#/projects', 'موظفون فوق طاقتهم': '#/resources'}
+    DROUTE = {t('hr'): '#/hrdash', t('fin'): '#/dash/finance', t('sales'): '#/dash/sales', A('المشتريات', 'Purchasing'): '#/porders', A('المخزون', 'Inventory'): '#/items', t('proj'): '#/projects', t('exec'): '#/home', t('forecast'): '#/predict'}
+    D = []   # dict(title, kpis, tiles[(big, label, sub, sev, route)], main(title, html), side, row[cards], notes[], extra[cards])
+    def T_(big, ar, en, sub='', sev='warn'): return (big, A(ar, en), sub, sev, TROUTE.get(ar, ''))
+    # ---- human resources ----
+    if 'hr' in dg:
+        x = dg['hr']; xx = X.get('hr') or {}; xp = x.get('expat') or {}; sa, tot = n(x['saudi']), n(x['staff']); dp = dg.get('depts') or []
+        mixp = [(t('saudi'), sa, SAGE), (t('nonsaudi'), tot - sa, BLUE)]
+        tl = []; ab = xx.get('absent') or []
+        if ab: tl.append(T_(len(ab), 'منقطعون عن الحضور', 'Not showing up', names(ab, 3), 'bad'))
+        if xx.get('iqama_60'): tl.append(T_(xx['iqama_60'], 'إقامات ورخص عمل تنتهي (60 يوما)', 'Iqamas / permits expiring (60 days)', '', 'bad'))
+        if xx.get('passport_60'): tl.append(T_(xx['passport_60'], 'جوازات تنتهي (60 يوما)', 'Passports expiring (60 days)'))
+        if xx.get('id_60'): tl.append(T_(xx['id_60'], 'هويات ورخص وشهادات صحية تنتهي', 'IDs, licences, health cards expiring'))
+        if xx.get('contracts_60'): tl.append(T_(xx['contracts_60'], 'عقود عمل تنتهي (60 يوما)', 'Contracts ending (60 days)'))
+        if x.get('probation_ending'): tl.append(T_(x['probation_ending'], 'فترات تجربة تنتهي (30 يوما)', 'Probation ending (30 days)'))
+        if xx.get('late_return'): tl.append(T_(xx['late_return'], 'تأخروا عن العودة من السفر', 'Late returning from abroad', '', 'bad'))
+        if xp.get('abroad'): tl.append(T_(xp['abroad'], 'خارج المملكة الآن', 'Abroad now'))
+        if xp.get('transfers'): tl.append(T_(xp['transfers'], 'نقل كفالة جارٍ', 'Sponsorship transfers'))
+        pk_ = xx.get('pending_by_kind') or {}
+        if pk_: tl.append(T_(sum(pk_.values()), 'طلبات بانتظار الاعتماد', 'Requests awaiting approval', '، '.join('%s %d' % (REQ.get(k_, (k_, k_))[L], v) for k_, v in pk_.items()) if L == 0 else ', '.join('%s %d' % (REQ.get(k_, (k_, k_))[L], v) for k_, v in pk_.items())))
+        if xx.get('penalties_open'): tl.append(T_(xx['penalties_open'], 'مخالفات لم يُبت فيها', 'Violations not decided'))
+        if xx.get('courses_late'): tl.append(T_(xx['courses_late'], 'دورات إلزامية متأخرة', 'Required courses overdue'))
+        if x.get('attrition_high'): tl.append(T_(x['attrition_high'], 'مؤشر ترك العمل مرتفع', 'High leaving indicator'))
+        nts = []; ol = xx.get('on_leave') or []
+        if ol: nts.append(A('في إجازة الآن: %s', 'On leave now: %s') % names(ol))
+        if xx.get('back_7'): nts.append(A('يعودون من الإجازة خلال 7 أيام: %d', 'Back from leave within 7 days: %d') % xx['back_7'])
+        py = xx.get('payroll')
+        if py: nts.append(A('آخر مسير %s (%s): صافي %s · حصة المنشأة في التأمينات %s', 'Last payroll %s (%s): net %s · employer GOSI %s') % (py['month'], PAY.get(py['status'], ('', ''))[L], M(py['net']), M(py['gosi'])))
+        if xx.get('turnover_12m') is not None: nts.append(A('دوران الموظفين آخر 12 شهرا: %s%%', 'Turnover in the last 12 months: %s%%') % xx['turnover_12m'])
+        if c['present_days']: nts.append(A('الحضور المتأخر: %d%% من أيام الحضور', 'Late arrivals: %d%% of attendance') % round(100 * c['late'] / c['present_days']))
+        if xx.get('candidates'): nts.append(A('مرشحون في التوظيف: %d لـ%d وظيفة شاغرة', 'Candidates: %d for %d open positions') % (xx['candidates'], x['openings']))
+        if n(xp.get('renewals_12m')): nts.append(A('تجديد الإقامات ورخص العمل خلال 12 شهرا: %s', 'Iqama and permit renewals in 12 months: %s') % M(xp['renewals_12m']))
+        D.append(dict(title=t('hr'), kpis=[kpi(t('staff'), num(tot)), kpi(t('saudi'), '%d%%' % round(100 * sa / tot) if tot else '—'), kpi(t('present'), num(c['present_days']), c['present_days'], p['present_days'], True, S('present')),
+                kpi(t('latea'), num(c['late']), c['late'], p['late'], False, S('late'), RED), kpi(t('leave'), num(c['on_leave'])), kpi(t('open'), num(x['openings']))],
+            tiles=tl, main=(t('bydept'), _dept_bars(dp, L) if dp else nodata()),
+            side=card(t('mix'), '<div class="dn">%s%s</div>' % (donut(mixp, '%d%%' % round(100 * sa / tot) if tot else '—', t('saudi'), 120), legend(mixp)) if tot else nodata()),
+            row=[card(t('attend') + ' · ' + t('w8'), line_chart(wl, [(t('present'), S('present'), SAGE), (t('latea'), S('late'), RED)], w=760, h=130) if ser else nodata(), 'wide2')], notes=nts, extra=[]))
+    # ---- finance ----
+    if 'fin' in dg:
+        f = dg['fin']; xx = X.get('fin') or {}; pr, pp = n(f['rev']) - n(f['exp']), n(f['rev_prev']) - n(f['exp_prev'])
+        ex = dg.get('expenses') or []; exp_parts = [(x_['name'], x_['amount'], PAL[i % len(PAL)]) for i, x_ in enumerate(ex)]
+        ag = dg.get('aging') or {}
+        agp = [(t('not_due'), ag.get('current', 0), SAGE), (t('d30'), ag.get('d30', 0), BLUE), (t('d60'), ag.get('d60', 0), GOLD), (t('d90'), ag.get('d90', 0), '#E0A458'), (t('o90'), ag.get('over90', 0), RED)]
+        agt = sum(n(v) for _, v, _ in agp)
+        tl = []
+        if n(c['overdue']): tl.append(T_(M(c['overdue']), 'فواتير عملاء متأخرة', 'Overdue customer invoices', A('%d فاتورة', '%d invoices') % c['overdue_n'], 'bad'))
+        bo = xx.get('bills_overdue') or {}
+        if bo.get('n'): tl.append(T_(M(bo['amount']), 'فواتير موردين متأخرة', 'Overdue supplier bills', A('%d فاتورة', '%d bills') % bo['n'], 'bad'))
+        if n(f['payable_7']): tl.append(T_(M(f['payable_7']), 'للموردين خلال 7 أيام', 'Due to suppliers in 7 days'))
+        if xx.get('cheques_7'): tl.append(T_(xx['cheques_7'], 'شيكات تستحق خلال 7 أيام', 'Cheques due in 7 days'))
+        if xx.get('loans_15'): tl.append(T_(xx['loans_15'], 'أقساط قروض خلال 15 يوما', 'Loan instalments in 15 days'))
+        if xx.get('bank_open'): tl.append(T_(xx['bank_open'], 'حركات بنكية لم تُطابق', 'Bank lines not matched'))
+        if xx.get('drafts'): tl.append(T_(xx['drafts'], 'قيود بانتظار الاعتماد', 'Journal drafts pending'))
+        if f.get('low_week'): tl.append(T_(A('أسبوع %s', 'week %s') % f['low_week'], 'السيولة تقل عن الرواتب', 'Cash below payroll', '', 'bad'))
+        nts = []
+        if ly: nts.append(vsly(c['sales'], ly['sales']) or '')
+        if n(c['sales']): nts.append(A('التحصيل يعادل %d%% من المبيعات', 'Collections equal %d%% of sales') % round(100 * n(c['collected']) / n(c['sales'])))
+        if f.get('top_expense'): nts.append(A('أكبر بند مصروف: %s (%s)', 'Largest expense: %s (%s)') % (e(f['top_expense']['name']), M(f['top_expense']['amount'])))
+        vt = xx.get('vat') or {}
+        if vt.get('due_by'): nts.append(A('ضريبة القيمة المضافة المتوقعة للربع %s، تُسدد قبل %s', 'Expected quarter VAT %s, due before %s') % (M(vt.get('expected')), vt['due_by']))
+        if n(c['cash']) < 0: nts.append(t('neg'))
+        ca = xx.get('cash_accounts') or []
+        D.append(dict(title=t('fin'), kpis=[kpi(t('rev'), M(f['rev']), f['rev'], f['rev_prev'], True, S('rev')), kpi(t('exp'), M(f['exp']), f['exp'], f['exp_prev'], False, S('exp'), GOLD),
+                kpi(t('profit'), M(pr, 'neg' if pr < 0 else ''), pr, pp, True), kpi(t('cash'), M(c['cash']), neg=n(c['cash']) < 0), kpi(t('recv'), M(f['receivable'])), kpi(t('pay7'), M(f['payable_7']))],
+            tiles=tl, main=(t('rev') + ' / ' + t('exp') + ' / ' + t('profit') + ' · ' + t('w8'), (bar_chart(wl, [(t('rev'), S('rev'), BLUE), (t('exp'), S('exp'), GOLD)], line=(t('profit'), [a - b for a, b in zip(S('rev'), S('exp'))], NAVY), h=190) if ser else '')
+                + '<div class="lg2">%s</div>' % ''.join('<span><i style="background:%s"></i>%s</span>' % (col, lab) for lab, col in [(t('rev'), BLUE), (t('exp'), GOLD), (t('profit'), NAVY)])),
+            side=card(t('expmix'), '<div class="dn">%s%s</div>' % (donut(exp_parts, short(sum(n(x_['amount']) for x_ in ex)), t('exp'), 120), legend(exp_parts, True)) if ex else nodata()),
+            row=[card(t('aging'), stackbar(agp) if agt else nodata()), card(A('أرصدة الصندوق والبنوك', 'Cash and bank balances'), hbars([(x_['name'], x_['balance']) for x_ in ca][:4], NAVY) if ca else nodata())],
+            notes=[x_ for x_ in nts if x_], extra=[]))
+    # ---- sales ----
+    if 'sales' in dg:
+        x = dg['sales']; xx = X.get('sales') or {}; avg = n(c['sales']) / c['sales_n'] if c['sales_n'] else 0; avgp = n(p['sales']) / p['sales_n'] if p['sales_n'] else 0
+        st = dg.get('pipeline_stages') or []; order = ['new', 'contacted', 'qualified', 'proposal', 'negotiation']
+        st = sorted(st, key=lambda r: order.index(r['stage']) if r['stage'] in order else 9)
+        tl = []; q7 = xx.get('quotes_7') or {}
+        if q7.get('n'): tl.append(T_(q7['n'], 'عروض أسعار تنتهي خلال 7 أيام', 'Quotes expiring in 7 days', M(q7['amount'])))
+        if x.get('stopped'): tl.append(T_(x['stopped'], 'عملاء توقفوا عن الشراء', 'Customers who stopped buying', '', 'bad'))
+        if xx.get('tickets'): tl.append(T_(xx['tickets'], 'تذاكر دعم مفتوحة', 'Open support tickets'))
+        if xx.get('contracts_due'): tl.append(T_(xx['contracts_due'], 'عقود عملاء تنتهي', 'Customer contracts ending'))
+        if n(c['overdue']): tl.append(T_(M(c['overdue']), 'متأخرات العملاء', 'Overdue from customers', '', 'bad'))
+        nts = [y for y in [vsly(c['sales'], ly['sales']) if ly else None] if y]
+        if n(xx.get('returns')): nts.append(A('مرتجعات المبيعات: %s', 'Sales returns: %s') % M(xx['returns']))
+        if n(xx.get('pos')) and n(c['sales']): nts.append(A('نقطة البيع: %s (%d%% من المبيعات)', 'Point of sale: %s (%d%% of sales)') % (M(xx['pos']), round(100 * n(xx['pos']) / n(c['sales']))))
+        if n(xx.get('quotes_open')): nts.append(A('عروض أسعار مفتوحة: %s', 'Open quotations: %s') % M(xx['quotes_open']))
+        if x.get('leads_new'): nts.append(A('فرص جديدة: %d', 'New leads: %d') % x['leads_new'])
+        D.append(dict(title=t('sales'), kpis=[kpi(t('sales_v'), M(c['sales']), c['sales'], p['sales'], True, S('sales')), kpi(t('invoices'), num(c['sales_n']), c['sales_n'], p['sales_n']),
+                kpi(t('avg'), M(avg), avg, avgp), kpi(t('newc'), num(x['new_customers'])), kpi(t('quotes'), '%d / %d' % (x['quotes_won'], x['quotes'])), kpi(t('pipe'), M(x['pipeline']))],
+            tiles=tl, main=(t('sales_v') + ' · ' + t('w8'), bar_chart(wl, [(t('sales_v'), S('sales'), BLUE)], h=190) if ser else ''),
+            side=card(t('topc'), hbars([(r['name'], r['amount']) for r in dg.get('top_customers') or []]) if dg.get('top_customers') else nodata()),
+            row=[card(t('topi'), hbars([(r['name'], r['amount']) for r in dg.get('top_items') or []], SAGE) if dg.get('top_items') else nodata()),
+                 card(t('stages'), hbars([(STAGE.get(r['stage'], (r['stage'],) * 2)[L] + ' (%d)' % r['n'], r['amount']) for r in st], GOLD) if st else nodata())], notes=nts, extra=[]))
+    # ---- purchasing ----
+    if 'stock' in dg and ('purch' in mods or not mods) and sec_ok('purch'):
+        x = dg['stock']; xx = X.get('purch') or {}; po = xx.get('po_open') or {}
+        tl = []
+        if x.get('late_po'): tl.append(T_(x['late_po'], 'أوامر شراء تأخر وصولها', 'Purchase orders late', '', 'bad'))
+        if xx.get('requests'): tl.append(T_(xx['requests'], 'طلبات شراء بانتظار الاعتماد', 'Purchase requests pending'))
+        for s_ in (xx.get('suppliers_late') or [])[:2]: tl.append(T_('%s%%' % s_['pct'], 'يتأخر في توريداته', 'late on deliveries', e(s_['name'])))
+        bo = (X.get('fin') or {}).get('bills_overdue') or {}
+        if bo.get('n'): tl.append(T_(bo['n'], 'فواتير موردين متأخرة السداد', 'Overdue supplier bills', M(bo['amount'])))
+        nts = []; ch = chg(x['purchases'], x['purchases_prev'])
+        if ch is not None: nts.append(A('المشتريات %s %d%% عن %s', 'Purchases %s %d%% on %s') % (A('ارتفعت', 'rose') if ch >= 0 else A('انخفضت', 'fell'), abs(ch), VS[kind][L]))
+        if po.get('n'): nts.append(A('أوامر شراء مفتوحة: %d بقيمة %s', 'Open purchase orders: %d worth %s') % (po['n'], M(po.get('amount') or 0)))
+        ts = xx.get('top_suppliers') or []
+        if ts and n(x['purchases']): nts.append(A('أكبر مورد: %s (%d%% من المشتريات)', 'Largest supplier: %s (%d%% of purchases)') % (e(ts[0]['name']), round(100 * n(ts[0]['amount']) / n(x['purchases']))))
+        if not x.get('late_po') and po.get('n'): nts.append(A('لا توجد أوامر شراء متأخرة', 'No purchase orders are late'))
+        D.append(dict(title=A('المشتريات', 'Purchasing'), kpis=[kpi(t('purch'), M(x['purchases']), x['purchases'], x['purchases_prev'], False, S('purchases'), GOLD), kpi(A('أوامر شراء مفتوحة', 'Open purchase orders'), '%d' % (po.get('n') or 0)),
+                kpi(A('قيمتها', 'Their value'), M(po.get('amount') or 0)), kpi(t('latepo'), num(x['late_po']), neg=x['late_po'] > 0)],
+            tiles=tl, main=(t('purch') + ' · ' + t('w8'), bar_chart(wl, [(t('purch'), S('purchases'), GOLD)], h=190) if ser else ''),
+            side=card(A('أكبر الموردين في الفترة', 'Top suppliers in the period'), hbars([(r['name'], r['amount']) for r in xx.get('top_suppliers') or []], GOLD) if xx.get('top_suppliers') else nodata()),
+            row=[], notes=nts, extra=[]))
+    # ---- inventory ----
+    if 'stock' in dg and ('stock' in mods or not mods) and sec_ok('stock'):
+        x = dg['stock']; xx = X.get('stock') or {}; sv, sl = n(x['stock_value']), n(x['slow_value'])
+        tl = []
+        if x.get('running_out_n'): tl.append(T_(x['running_out_n'], 'أصناف تنفد خلال أسبوعين', 'Items running out (2 weeks)', names([r['name'] for r in x.get('running_out') or []], 3), 'bad'))
+        if xx.get('expiring'): tl.append(T_(xx['expiring'], 'دفعات قد تنتهي صلاحيتها', 'Batches at expiry risk', '', 'bad'))
+        if xx.get('counts_open'): tl.append(T_(xx['counts_open'], 'جرد مفتوح لم يُرحّل', 'Stock counts not posted'))
+        if sl: tl.append(T_(M(sl), 'مخزون راكد', 'Slow-moving stock'))
+        bw = xx.get('by_wh') or []
+        nts = []
+        if sv: nts.append(A('قيمة المخزون: %s، منها راكد %d%%', 'Stock value: %s, of which %d%% slow-moving') % (M(sv), round(100 * sl / sv)))
+        if bw: nts.append(A('أكبر مستودع: %s (%s)', 'Largest warehouse: %s (%s)') % (e(bw[0]['name']), M(bw[0]['value'])))
+        if x.get('running_out_n'): nts.append(A('أقرب صنف للنفاد: %s بعد %s يوما', 'Next to run out: %s in %s days') % (e(x['running_out'][0]['name']), x['running_out'][0]['days']))
+        if xx.get('expiring'): nts.append(A('دفعات تحتاج تصريفا قبل انتهاء صلاحيتها: %d', 'Batches to clear before expiry: %d') % xx['expiring'])
+        if not x.get('running_out_n') and sv: nts.append(A('لا يوجد صنف متوقع نفاده خلال أسبوعين', 'No item is expected to run out within two weeks'))
+        D.append(dict(title=A('المخزون', 'Inventory'), kpis=[kpi(t('stockv'), M(sv)), kpi(t('slow'), M(sl), neg=sl > 0), kpi(A('تنفد خلال أسبوعين', 'Running out in 2 weeks'), num(x['running_out_n']), neg=x['running_out_n'] > 0),
+                kpi(A('دفعات قد تنتهي صلاحيتها', 'Batches at expiry risk'), num(xx.get('expiring') or 0))],
+            tiles=tl, main=(t('runout'), hbars([(r['name'], r['days']) for r in x.get('running_out') or []], RED, False, 30) if x.get('running_out') else nodata()),
+            side=card(t('stockv'), '<div class="dn">%s%s</div>' % (donut([(t('active'), sv - sl, SAGE), (t('slow'), sl, RED)], short(sv), t('stockv'), 120), legend([(t('active'), sv - sl, SAGE), (t('slow'), sl, RED)], True)) if sv else nodata()),
+            row=[card(A('قيمة المخزون حسب المستودع', 'Stock value by warehouse'), hbars([(r['name'], r['value']) for r in bw], NAVY))] if bw else [], notes=nts, extra=[]))
+    # ---- projects ----
+    if 'proj' in dg:
+        x = dg['proj']; xx = X.get('proj') or {}; pj = dg.get('projects') or []
+        tl = []
+        for r in (xx.get('late') or [])[:3]: tl.append(T_(A('%s يوما', '%s days') % r['days'], 'تأخر متوقع', 'Likely late', e(r['name']), 'bad'))
+        for r in (xx.get('over') or [])[:3]: tl.append(T_('%s%%' % r['pct'], 'تجاوز متوقع للميزانية', 'Likely over budget', e(r['name']), 'bad'))
+        if xx.get('timesheets'): tl.append(T_(xx['timesheets'], 'ساعات بانتظار الاعتماد', 'Timesheets pending'))
+        if xx.get('milestones_7'): tl.append(T_(xx['milestones_7'], 'مراحل تنتهي هذا الأسبوع', 'Milestones due this week'))
+        if xx.get('overload'): tl.append(T_(xx['overload'], 'موظفون فوق طاقتهم', 'People overloaded'))
+        nts = []; ch = chg(x['hours'], x['hours_prev'])
+        if ch is not None: nts.append(A('ساعات العمل المسجلة %s %d%% عن %s', 'Hours logged %s %d%% on %s') % (A('ارتفعت', 'rose') if ch >= 0 else A('انخفضت', 'fell'), abs(ch), VS[kind][L]))
+        acts = [n(r.get('actual')) for r in pj if r.get('actual') is not None]
+        if acts: nts.append(A('متوسط إنجاز المشاريع النشطة: %d%%', 'Average progress of active projects: %d%%') % round(sum(acts) / len(acts)))
+        if x['active'] and not x['late'] and not x['over']: nts.append(A('كل المشاريع النشطة في موعدها وضمن ميزانيتها', 'All active projects are on time and within budget'))
+        elif x['late'] or x['over']: nts.append(A('مشاريع تحتاج متابعة: %d متأخرة و%d فوق الميزانية', 'Projects to follow up: %d late and %d over budget') % (x['late'], x['over']))
+        D.append(dict(title=t('proj'), kpis=[kpi(t('active'), num(x['active'])), kpi(t('hours'), num(x['hours']), x['hours'], x['hours_prev'], True, S('hours')),
+                kpi(A('متوقع تأخرها', 'Likely late'), num(x['late']), neg=x['late'] > 0), kpi(A('تجاوز الميزانية', 'Over budget'), num(x['over']), neg=x['over'] > 0)],
+            tiles=tl, main=(t('projects'), ''.join('<div class="pj"><span class="l">%s</span><span class="t"><i class="pl" style="width:%s%%"></i><i class="ac" style="width:%s%%"></i></span><b>%s%%</b></div>' % (
+                e(r['name']), n(r.get('planned')), n(r.get('actual')), num(r.get('actual'))) for r in pj) + '<div class="lg2"><span><i style="background:%s"></i>%s</span><span><i style="background:%s"></i>%s</span></div>' % (BLUE, t('actual'), LINE, t('planned')) if pj else nodata()),
+            side=card(t('hours') + ' · ' + t('w8'), bar_chart(wl, [(t('hours'), S('hours'), SAGE)], h=200) if ser else nodata()), row=[], notes=nts, extra=[]))
+    # ---- the detail tables behind each department (from owner_report_d) ----
+    DD = dg.get('d') or {}
+    def dd(r_, k_): return (DD.get(r_) or {}).get(k_) or []
+    dte = lambda v: e(v) if v else '—'
+    chgc = lambda cu, pv: (lambda ch: '' if ch is None else '<span style="color:%s">%s%d%%</span>' % (GREEN if ch >= 0 else RED, '▲' if ch >= 0 else '▼', abs(ch)))(chg(cu, pv))
+    DET = {}
+    DET[t('hr')] = [x_ for x_ in [
+        dd('hr', 'leave') and card(A('في إجازة الآن أو خلال أسبوعين', 'On leave now or within two weeks'), dtable([(A('الموظف', 'Employee'), lambda r: e(r['name']), ''), (A('النوع', 'Type'), lambda r: e(r['type'] if L == 0 else r['type_en']), ''), (A('من', 'From'), lambda r: dte(r['from']), ''), (A('إلى', 'To'), lambda r: dte(r['to']), '')], dd('hr', 'leave'))),
+        dd('hr', 'docs') and card(A('مستندات تنتهي خلال 60 يوما', 'Documents expiring within 60 days'), dtable([(A('الموظف', 'Employee'), lambda r: e(r['name']), ''), (A('المستند', 'Document'), lambda r: DOC.get(r['type'], (r['type'],) * 2)[L], ''), (A('الانتهاء', 'Expiry'), lambda r: dte(r['expiry']), ''), (A('متبقي', 'Left'), lambda r: ('<b style="color:%s">%s</b>' % (RED if r['days'] < 15 else GREY, A('منتهي', 'expired') if r['days'] < 0 else A('%d يوما', '%d days') % r['days'])), 'r')], dd('hr', 'docs'))),
+        (dd('hr', 'joined') or dd('hr', 'left')) and card(A('انضموا وغادروا في الفترة', 'Joined and left in the period'), dtable([(A('الموظف', 'Employee'), lambda r: e(r['name']), ''), (A('المسمى', 'Title'), lambda r: e(r.get('job') or ''), ''), (A('الحركة', 'Movement'), lambda r: '<span style="color:%s">%s</span>' % (GREEN if r.get('_j') else RED, A('انضم', 'joined') if r.get('_j') else A('غادر', 'left')), ''), (A('التاريخ', 'Date'), lambda r: dte(r['date']), '')],
+            [dict(r, _j=1) for r in dd('hr', 'joined')] + dd('hr', 'left'))),
+        dd('hr', 'pending') and card(A('طلبات بانتظار الاعتماد', 'Requests awaiting approval'), dtable([(A('الموظف', 'Employee'), lambda r: e(r['name']), ''), (A('الطلب', 'Request'), lambda r: REQ.get(r['kind'], (r['kind'],) * 2)[L], ''), (A('منذ', 'Waiting'), lambda r: A('%d يوما', '%d days') % r['days'], 'r')], dd('hr', 'pending')))] if x_]
+    DET[t('fin')] = [x_ for x_ in [
+        dd('fin', 'overdue') and card(A('فواتير العملاء المتأخرة', 'Overdue customer invoices'), dtable([(A('العميل', 'Customer'), lambda r: e(r['party']), ''), (A('الفاتورة', 'Invoice'), lambda r: e(r['no']), ''), (A('متأخرة', 'Late'), lambda r: A('%d يوما', '%d days') % r['days'], 'r'), (A('المتبقي', 'Due'), lambda r: M(r['rem']), 'r')], dd('fin', 'overdue'))),
+        dd('fin', 'bills_due') and card(A('فواتير الموردين خلال 14 يوما', 'Supplier bills due within 14 days'), dtable([(A('المورد', 'Supplier'), lambda r: e(r['party']), ''), (A('الفاتورة', 'Bill'), lambda r: e(r['no']), ''), (A('الاستحقاق', 'Due'), lambda r: dte(r['due']), ''), (A('المتبقي', 'Amount'), lambda r: M(r['rem']), 'r')], dd('fin', 'bills_due'))),
+        dd('fin', 'expenses') and card(A('أكبر المصروفات مقارنة بالفترة السابقة', 'Largest expenses vs the previous period'), dtable([(A('الحساب', 'Account'), lambda r: e(r['name']), ''), (A('هذه الفترة', 'This period'), lambda r: M(r['cur']), 'r'), (A('السابقة', 'Previous'), lambda r: M(r.get('prev') or 0), 'r'), (A('التغير', 'Change'), lambda r: chgc(r['cur'], r.get('prev')), 'r')], dd('fin', 'expenses')))] if x_]
+    DET[t('sales')] = [x_ for x_ in [
+        dd('sales', 'customers') and card(A('أكبر العملاء مقارنة بالفترة السابقة', 'Top customers vs the previous period'), dtable([(A('العميل', 'Customer'), lambda r: e(r['name']), ''), (A('الفواتير', 'Invoices'), lambda r: num(r['n']), 'r'), (A('هذه الفترة', 'This period'), lambda r: M(r['cur']), 'r'), (A('السابقة', 'Previous'), lambda r: M(r['prev']), 'r'), (A('التغير', 'Change'), lambda r: chgc(r['cur'], r['prev']), 'r')], dd('sales', 'customers'))),
+        dd('sales', 'items') and card(A('الأصناف الأعلى مبيعا', 'Best-selling items'), dtable([(A('الصنف', 'Item'), lambda r: e(r['name']), ''), (A('الكمية', 'Qty'), lambda r: num(r['qty']), 'r'), (A('القيمة', 'Value'), lambda r: M(r['amount']), 'r')], dd('sales', 'items'))),
+        dd('sales', 'reps') and card(A('مبيعات المندوبين (قبل الضريبة)', 'Sales by rep (before VAT)'), dtable([(A('المندوب', 'Rep'), lambda r: e(r['name']), ''), (A('الفواتير', 'Invoices'), lambda r: num(r['n']), 'r'), (A('المبيعات', 'Sales'), lambda r: M(r['amount']), 'r')], dd('sales', 'reps'))),
+        dd('sales', 'quotes') and card(A('عروض أسعار تنتهي خلال 14 يوما', 'Quotes expiring within 14 days'), dtable([(A('العميل', 'Customer'), lambda r: e(r['party']), ''), (A('العرض', 'Quote'), lambda r: e(r['no']), ''), (A('صالح حتى', 'Valid until'), lambda r: dte(r['until']), ''), (A('القيمة', 'Value'), lambda r: M(r['total']), 'r')], dd('sales', 'quotes')))] if x_]
+    DET[A('المشتريات', 'Purchasing')] = [x_ for x_ in [
+        dd('purch', 'po') and card(A('أوامر الشراء المفتوحة', 'Open purchase orders'), dtable([(A('الأمر', 'Order'), lambda r: e(r['no']), ''), (A('المورد', 'Supplier'), lambda r: e(r['party']), ''), (A('الوصول المتوقع', 'Expected'), lambda r: ('<b style="color:%s">%s</b>' % (RED, dte(r['expected'])) if r.get('late') else dte(r['expected'])), ''), (A('القيمة', 'Value'), lambda r: M(r['total']), 'r')], dd('purch', 'po'))),
+        dd('purch', 'suppliers') and card(A('أكبر الموردين مقارنة بالفترة السابقة', 'Top suppliers vs the previous period'), dtable([(A('المورد', 'Supplier'), lambda r: e(r['name']), ''), (A('هذه الفترة', 'This period'), lambda r: M(r['cur']), 'r'), (A('السابقة', 'Previous'), lambda r: M(r['prev']), 'r'), (A('التغير', 'Change'), lambda r: chgc(r['cur'], r['prev']), 'r')], dd('purch', 'suppliers')))] if x_]
+    DET[A('المخزون', 'Inventory')] = [x_ for x_ in [
+        dd('stock', 'running') and card(A('أصناف تنفد خلال 30 يوما', 'Items running out within 30 days'), dtable([(A('الصنف', 'Item'), lambda r: e(r['name']), ''), (A('الرصيد', 'On hand'), lambda r: num(r['qty']), 'r'), (A('يوميا', 'Per day'), lambda r: num(r['per_day']), 'r'), (A('باقي', 'Days left'), lambda r: '<b style="color:%s">%s</b>' % (RED if r['days'] <= 14 else GOLD, r['days']), 'r')], dd('stock', 'running'))),
+        dd('stock', 'slow') and card(A('أصناف راكدة', 'Slow-moving items'), dtable([(A('الصنف', 'Item'), lambda r: e(r['name']), ''), (A('الرصيد', 'On hand'), lambda r: num(r['qty']), 'r'), (A('القيمة', 'Value'), lambda r: M(r['value']), 'r'), (A('آخر بيع', 'Last sale'), lambda r: dte(r.get('last')), '')], dd('stock', 'slow'))),
+        dd('stock', 'expiring') and card(A('دفعات قد تنتهي قبل بيعها', 'Batches that may expire unsold'), dtable([(A('الصنف', 'Item'), lambda r: e(r['name']), ''), (A('الدفعة', 'Batch'), lambda r: dte(r.get('batch')), ''), (A('الانتهاء', 'Expiry'), lambda r: dte(r['expiry']), ''), (A('لن يُباع', 'Unsold'), lambda r: num(r['unsold']), 'r')], dd('stock', 'expiring')))] if x_]
+    DET[t('proj')] = [x_ for x_ in [
+        dd('proj', 'list') and card(A('المشاريع النشطة', 'Active projects'), dtable([(A('المشروع', 'Project'), lambda r: e(r['name']), ''), (A('الإنجاز', 'Progress'), lambda r: '%s%%' % num(r.get('actual')) if r.get('actual') is not None else '—', 'r'), (A('الموعد', 'Due'), lambda r: dte(r.get('due')), ''), (A('الانتهاء المتوقع', 'Expected finish'), lambda r: ('<b style="color:%s">%s</b>' % (RED, dte(r.get('finish'))) if r.get('late') else dte(r.get('finish'))), ''),
+            (A('الميزانية', 'Budget'), lambda r: M(r['budget']) if r.get('budget') is not None else '—', 'r'), (A('التكلفة المتوقعة', 'Expected cost'), lambda r: M(r['eac']) if r.get('eac') is not None else '—', 'r')], dd('proj', 'list')), 'wide2')] if x_]
+    def tiles_html(tl):
+        if not tl: return '<div class="okbar">✓ %s</div>' % A('لا يوجد ما يحتاج انتباهك في هذا القسم', 'Nothing needs your attention in this department')
+        return '<div class="tiles%s"><div class="tl-h">%s</div>%s</div>' % (' many' if len(tl) > 6 else '', t('att'), ''.join('<div class="tile %s"><b>%s</b><span>%s</span>%s</div>' % (
+            sev, big if isinstance(big, str) else num(big), e(lab), '<small>%s</small>' % sub if sub else '') if not (app_url and u) else
+            '<a class="tile %s" href="%s%s"><b>%s</b><span>%s ↗</span>%s</a>' % (sev, e(app_url), u, big if isinstance(big, str) else num(big), e(lab), '<small>%s</small>' % sub if sub else '') for big, lab, sub, sev, u in tl))
+    def notes_card(nts): return card(t('notes'), '<ul class="nl">%s</ul>' % ''.join('<li>%s</li>' % x_ for x_ in nts), 'notes') if nts else ''
+    def notes_bar(nts): return '<div class="nbar"><b>%s</b><ul>%s</ul></div>' % (t('notes'), ''.join('<li>%s</li>' % x_ for x_ in nts) if nts else '<li>%s</li>' % A('لا توجد ملاحظات لهذه الفترة', 'No notes for this period'))
+    TILE_MAX, NOTE_MAX = 12, 8
+    # ---- pages: cover, executive dashboard, then each department (dashboard + follow-up), then the forecasts ----
+    show_ex = secs is None or 'exec' in secs; pg = 3 if show_ex else 2
+    pages = [('<section class="pg cover"><a id="p1"></a><div class="cv"><img src="%s" alt=""><div class="brand">وعد · Waad</div><h1>%s</h1><h2>%s</h2><div class="cw">%s %s</div>'
+              '<div class="toc"><b>%s</b><div class="tocg">%s</div></div>%s<div class="gen">%s %s</div></div></section>') % (
+        logo, t('title'), e(name), ('الفترة', 'Period')[L], when, t('contents'), '{{TOC}}',
+        '<a class="ho cvi" href="%s#/report?k=%s&amp;f=%s&amp;t=%s">%s ↗</a>' % (e(app_url), kind, c['from'], c['to'], A('افتح التقرير التفاعلي في وعد', 'Open the interactive report in Waad')) if app_url else '', t('gen'), e(today))]
     k = []
     if 'sales' in dg or n(c['sales']): k.append(kpi(t('sales_v'), M(c['sales']), c['sales'], p['sales'], True, S('sales')))
     k.append(kpi(t('collected'), M(c['collected']), c['collected'], p['collected'], True, S('collected'), SAGE))
@@ -175,90 +437,46 @@ def report_html(name, dg, L, insights, logo='', sar_font='', today=''):
         f = dg['fin']; pr, pp = n(f['rev']) - n(f['exp']), n(f['rev_prev']) - n(f['exp_prev'])
         k.append(kpi(t('profit'), M(pr, 'neg' if pr < 0 else ''), pr, pp, True, [a - b for a, b in zip(S('rev'), S('exp'))], GOLD))
         k.append(kpi(t('cash'), M(c['cash']), neg=n(c['cash']) < 0))
-    k.append(kpi(t('overdue'), M(c['overdue']), sp=None))
+    k.append(kpi(t('overdue'), M(c['overdue'])))
     if 'hr' in dg: k.append(kpi(t('staff'), num(dg['hr']['staff'])))
-    trend = line_chart(wl, [(t('sales_v'), S('sales'), BLUE), (t('collected'), S('collected'), SAGE), (t('paid'), S('paid_out'), GOLD)]) if ser else '<p class="mut">%s</p>' % t('nodata')
-    ag = dg.get('aging') or {}
-    agp = [(t('not_due'), ag.get('current', 0), SAGE), (t('d30'), ag.get('d30', 0), BLUE), (t('d60'), ag.get('d60', 0), GOLD), (t('d90'), ag.get('d90', 0), '#E0A458'), (t('o90'), ag.get('over90', 0), RED)]
-    agt = sum(n(v) for _, v, _ in agp)
-    pages.append('<section class="pg">%s<div class="kpis k%d">%s</div><div class="g2"><div class="card wide"><h3>%s · %s</h3>%s<div class="lg2">%s</div></div>%s</div>'
-                 '<div class="g2b">%s%s</div></section>' % (
-        head(t('exec'), pg), min(len(k), 6), ''.join(k[:6]), t('sales_v') + ' / ' + t('collected') + ' / ' + t('paid'), t('w8'), trend,
-        ''.join('<span><i style="background:%s"></i>%s</span>' % (col, lab) for lab, col in [(t('sales_v'), BLUE), (t('collected'), SAGE), (t('paid'), GOLD)]),
-        card(t('sum'), ''.join('<p>• %s</p>' % x for x in insights) or '<p>—</p>', 'sum'),
-        card(t('aging'), '<div class="dn">%s%s</div>' % (donut(agp, short(agt), t('recv')), legend(agp, True)) if agt else '<p class="mut">%s</p>' % t('nodata')),
-        card(t('att'), _att_list(dg, L, 5) or '<p class="mut">%s</p>' % t('nothing'), 'attn')))
-    # 3. finance
+    trend = line_chart(wl, [(t('sales_v'), S('sales'), BLUE), (t('collected'), S('collected'), SAGE), (t('paid'), S('paid_out'), GOLD)]) if ser else nodata()
+    # the executive notes: one line per department, the most telling figure of each
+    en_ = []
     if 'fin' in dg:
-        pg += 1; f = dg['fin']; pr, pp = n(f['rev']) - n(f['exp']), n(f['rev_prev']) - n(f['exp_prev'])
-        ex = dg.get('expenses') or []; exp_parts = [(x['name'], x['amount'], PAL[i % len(PAL)]) for i, x in enumerate(ex)]
-        nts = []
-        if f.get('low_week'): nts.append('⚠ %s %s' % (t('lowcash'), f['low_week']))
-        if n(c['cash']) < 0: nts.append(t('neg'))
-        pages.append('<section class="pg">%s<div class="kpis k6">%s</div><div class="g2"><div class="card wide"><h3>%s · %s</h3>%s<div class="lg2">%s</div></div>%s</div><div class="g2b">%s%s%s</div></section>' % (
-            head(t('fin'), pg), ''.join([kpi(t('rev'), M(f['rev']), f['rev'], f['rev_prev'], True, S('rev')), kpi(t('exp'), M(f['exp']), f['exp'], f['exp_prev'], False, S('exp'), GOLD),
-                kpi(t('profit'), M(pr, 'neg' if pr < 0 else ''), pr, pp, True), kpi(t('cash'), M(c['cash']), neg=n(c['cash']) < 0), kpi(t('recv'), M(f['receivable'])), kpi(t('pay7'), M(f['payable_7']))]),
-            t('rev') + ' / ' + t('exp') + ' / ' + t('profit'), t('w8'),
-            bar_chart(wl, [(t('rev'), S('rev'), BLUE), (t('exp'), S('exp'), GOLD)], line=(t('profit'), [a - b for a, b in zip(S('rev'), S('exp'))], NAVY)) if ser else '',
-            ''.join('<span><i style="background:%s"></i>%s</span>' % (col, lab) for lab, col in [(t('rev'), BLUE), (t('exp'), GOLD), (t('profit'), NAVY)]),
-            card(t('expmix'), '<div class="dn">%s%s</div>' % (donut(exp_parts, short(sum(n(x['amount']) for x in ex)), t('exp')), legend(exp_parts, True)) if ex else '<p class="mut">%s</p>' % t('nodata')),
-            card(t('aging'), hbars([(lab, v) for lab, v, _ in agp]) if agt else '<p class="mut">%s</p>' % t('nodata')),
-            card(t('collected') + ' / ' + t('paid'), bar_chart(wl, [(t('collected'), S('collected'), SAGE), (t('paid'), S('paid_out'), GOLD)], h=200) if ser else ''),
-            notes(nts)))
-    # 4. sales
-    if 'sales' in dg:
-        pg += 1; x = dg['sales']; avg = n(c['sales']) / c['sales_n'] if c['sales_n'] else 0; avgp = n(p['sales']) / p['sales_n'] if p['sales_n'] else 0
-        st = dg.get('pipeline_stages') or []; order = ['new', 'contacted', 'qualified', 'proposal', 'negotiation']
-        st = sorted(st, key=lambda r: order.index(r['stage']) if r['stage'] in order else 9)
-        nts = ['%s: %d' % (t('stopped'), x['stopped'])] if x.get('stopped') else []
-        pages.append('<section class="pg">%s<div class="kpis k6">%s</div><div class="g2"><div class="card wide"><h3>%s · %s</h3>%s</div>%s</div><div class="g2b">%s%s%s</div></section>' % (
-            head(t('sales'), pg), ''.join([kpi(t('sales_v'), M(c['sales']), c['sales'], p['sales'], True, S('sales')), kpi(t('invoices'), num(c['sales_n']), c['sales_n'], p['sales_n']),
-                kpi(t('avg'), M(avg), avg, avgp), kpi(t('newc'), num(x['new_customers'])), kpi(t('quotes'), '%d / %d' % (x['quotes_won'], x['quotes'])), kpi(t('pipe'), M(x['pipeline']))]),
-            t('sales_v'), t('w8'), bar_chart(wl, [(t('sales_v'), S('sales'), BLUE)]) if ser else '',
-            card(t('topc'), hbars([(r['name'], r['amount']) for r in dg.get('top_customers') or []]) if dg.get('top_customers') else '<p class="mut">%s</p>' % t('nodata')),
-            card(t('topi'), hbars([(r['name'], r['amount']) for r in dg.get('top_items') or []], SAGE) if dg.get('top_items') else '<p class="mut">%s</p>' % t('nodata')),
-            card(t('stages'), hbars([(STAGE.get(r['stage'], (r['stage'],) * 2)[L] + ' (%d)' % r['n'], r['amount']) for r in st], GOLD) if st else '<p class="mut">%s</p>' % t('nodata')),
-            notes(nts)))
-    # 5. purchasing and inventory
-    if 'stock' in dg:
-        pg += 1; x = dg['stock']; sv, sl = n(x['stock_value']), n(x['slow_value'])
-        pages.append('<section class="pg">%s<div class="kpis k5">%s</div><div class="g2"><div class="card wide"><h3>%s · %s</h3>%s</div>%s</div><div class="g2b">%s</div></section>' % (
-            head(t('stock'), pg), ''.join([kpi(t('purch'), M(x['purchases']), x['purchases'], x['purchases_prev'], False, S('purchases'), GOLD), kpi(t('stockv'), M(sv)),
-                kpi(t('slow'), M(sl)), kpi(t('runout'), num(x['running_out_n'])), kpi(t('latepo'), num(x['late_po']))]),
-            t('purch'), t('w8'), bar_chart(wl, [(t('purch'), S('purchases'), GOLD)]) if ser else '',
-            card(t('stockv'), '<div class="dn">%s%s</div>' % (donut([(t('active'), sv - sl, SAGE), (t('slow'), sl, RED)], short(sv), t('stockv')), legend([(t('active'), sv - sl, SAGE), (t('slow'), sl, RED)], True)) if sv else '<p class="mut">%s</p>' % t('nodata')),
-            card(t('runout'), hbars([(r['name'], r['days']) for r in x.get('running_out') or []], RED, False, 30) if x.get('running_out') else '<p class="mut">%s</p>' % t('nodata'))))
-    # 6. human resources
+        f = dg['fin']; xf = X.get('fin') or {}
+        en_.append(A('المالية: صافي الربح %s، ومستحق على العملاء %s', 'Finance: net profit %s, owed by customers %s') % (M(n(f['rev']) - n(f['exp'])), M(f['receivable'])))
     if 'hr' in dg:
-        pg += 1; x = dg['hr']; sa, tot = n(x['saudi']), n(x['staff']); dp = dg.get('depts') or []
-        nts = []
-        if x.get('payroll'): nts.append('%s: %s — %s' % (t('payroll'), PAY.get(x['payroll']['status'], ('', ''))[L], M(x['payroll']['net'] or 0)))
-        if x.get('attrition_high'): nts.append('%s: %d' % (t('attr'), x['attrition_high']))
-        xp = x.get('expat') or {}
-        if xp.get('non_saudi'): nts.append(('غير السعوديين %d · إقامات ورخص تنتهي خلال 30 يوما %d · خارج المملكة %d · نقل كفالة جارٍ %d', 'Non-Saudis %d · iqamas / permits expiring in 30 days %d · abroad %d · transfers open %d')[L] % (xp['non_saudi'], xp.get('iqama_30') or 0, xp.get('abroad') or 0, xp.get('transfers') or 0))
-        if n(xp.get('renewals_12m')): nts.append('%s: %s' % (('تجديد الإقامات ورخص العمل خلال 12 شهرا', 'Iqama and permit renewals in 12 months')[L], M(xp['renewals_12m'])))
-        mixp = [(t('saudi'), sa, SAGE), (t('nonsaudi'), tot - sa, BLUE)]
-        pages.append('<section class="pg">%s<div class="kpis k6">%s</div><div class="g2"><div class="card wide"><h3>%s</h3>%s</div>%s</div><div class="g2b">%s%s</div></section>' % (
-            head(t('hr'), pg), ''.join([kpi(t('staff'), num(tot)), kpi(t('saudi'), '%d%%' % round(100 * sa / tot) if tot else '—'), kpi(t('present'), num(c['present_days']), c['present_days'], p['present_days'], True, S('present')),
-                kpi(t('latea'), num(c['late']), c['late'], p['late'], False, S('late'), RED), kpi(t('leave'), num(c['on_leave'])), kpi(t('open'), num(x['openings']))]),
-            t('bydept'), _dept_bars(dp, L) if dp else '<p class="mut">%s</p>' % t('nodata'),
-            card(t('mix'), '<div class="dn">%s%s</div>' % (donut(mixp, '%d%%' % round(100 * sa / tot) if tot else '—', t('saudi')), legend(mixp)) if tot else '<p class="mut">%s</p>' % t('nodata')),
-            card(t('attend') + ' · ' + t('w8'), line_chart(wl, [(t('present'), S('present'), SAGE), (t('latea'), S('late'), RED)], h=200) if ser else ''),
-            notes(nts)))
-    # 7. projects
+        h_ = dg['hr']; en_.append(A('الموارد البشرية: %d موظف، والتأخر %d%% من أيام الحضور', 'HR: %d staff, lateness %d%% of attendance') % (h_['staff'], round(100 * c['late'] / c['present_days']) if c['present_days'] else 0))
+    if 'sales' in dg:
+        en_.append(A('المبيعات: %d فاتورة بمتوسط %s', 'Sales: %d invoices, average %s') % (c['sales_n'], M(n(c['sales']) / c['sales_n'] if c['sales_n'] else 0)))
+    if 'stock' in dg:
+        st_ = dg['stock']; en_.append(A('المشتريات %s · المخزون %s منه راكد %s', 'Purchases %s · stock %s, slow-moving %s') % (M(st_['purchases']), M(st_['stock_value']), M(st_['slow_value'])))
     if 'proj' in dg:
-        pg += 1; x = dg['proj']; pj = dg.get('projects') or []
-        pages.append('<section class="pg">%s<div class="kpis k4">%s</div><div class="g2"><div class="card wide"><h3>%s</h3>%s</div>%s</div></section>' % (
-            head(t('proj'), pg), ''.join([kpi(t('active'), num(x['active'])), kpi(t('hours'), num(x['hours']), x['hours'], x['hours_prev'], True, S('hours')),
-                kpi(('متوقع تأخرها', 'Likely late')[L], num(x['late']), neg=x['late'] > 0), kpi(('تجاوز الميزانية', 'Over budget')[L], num(x['over']), neg=x['over'] > 0)]),
-            t('projects'), ''.join('<div class="pj"><span class="l">%s</span><span class="t"><i class="pl" style="width:%s%%"></i><i class="ac" style="width:%s%%"></i></span><b>%s%%</b></div>' % (
-                e(r['name']), n(r.get('planned')), n(r.get('actual')), num(r.get('actual'))) for r in pj) + '<div class="lg2"><span><i style="background:%s"></i>%s</span><span><i style="background:%s"></i>%s</span></div>' % (BLUE, t('actual'), LINE, t('planned')) if pj else '<p class="mut">%s</p>' % t('nodata'),
-            card(t('hours') + ' · ' + t('w8'), bar_chart(wl, [(t('hours'), S('hours'), SAGE)], h=220) if ser else '')))
-    # 8. attention and forecasts
-    pg += 1
-    pages.append('<section class="pg last">%s<div class="g2c">%s%s</div><p class="disc">%s</p></section>' % (
-        head(t('att'), pg), card(t('att'), _att_list(dg, L, 20, alerts=False) or '<p class="mut">%s</p>' % t('nothing'), 'attn'),
-        card(t('forecast'), ''.join('<p>🔮 %s</p>' % e(a[('ar', 'en')[L]]) for a in dg.get('alerts') or []) or '<p class="mut">%s</p>' % t('nothing'), 'fc'), t('disc')))
+        pj_ = dg['proj']; en_.append(A('المشاريع: %d نشطة، %d متوقع تأخرها', 'Projects: %d active, %d likely late') % (pj_['active'], pj_['late']))
+    if show_ex: pages.append('<section class="pg">%s<div class="kpis k%d">%s</div><div class="g2"><div class="card wide"><h3>%s · %s</h3>%s<div class="lg2">%s</div></div>%s</div><div class="g2b">%s</div>%s</section>' % (
+        head(t('exec'), 2, DROUTE[t('exec')]), min(len(k), 6), ''.join(klink(x_, '#/home') for x_ in k[:6]), t('sales_v') + ' / ' + t('collected') + ' / ' + t('paid'), t('w8'), trend,
+        ''.join('<span><i style="background:%s"></i>%s</span>' % (col, lab) for lab, col in [(t('sales_v'), BLUE), (t('collected'), SAGE), (t('paid'), GOLD)]),
+        card(t('sum'), ''.join('<p>• %s</p>' % x_ for x_ in insights) or '<p>—</p>', 'sum'), card(t('att'), '<div class="c2">%s</div>' % (_att_list(dg, L, 8) or '<p class="mut">%s</p>' % t('nothing')), 'attn wide2'), notes_bar(en_)))
+    tocl = ['<a href="#p2"><span>02</span>%s</a>' % t('exec')] if show_ex else []
+    for d_ in D:
+        tl, nts = d_['tiles'], d_['notes']
+        row = d_['row']
+        pages.append('<section class="pg">%s<div class="kpis k%d">%s</div><div class="g2">%s%s</div>%s</section>' % (
+            head(d_['title'], pg, DROUTE.get(d_['title'], '')), min(len(d_['kpis']), 6), ''.join(klink(x_, DROUTE.get(d_['title'], '')) for x_ in d_['kpis']),
+            '<div class="card wide"><h3>%s</h3>%s</div>' % (hlink(d_['main'][0], DROUTE.get(d_['title'], '')), d_['main'][1]), d_['side'], '<div class="g2b">%s</div>' % ''.join(row) if row else ''))
+        tocl.append('<a href="#p%d"><span>%02d</span>%s</a>' % (pg, pg, d_['title'])); pg += 1
+        det = DET.get(d_['title']) or []
+        # the department's second page: the detail tables, then «needs your attention», then the notes — always last
+        pages.append('<section class="pg">%s%s%s%s</section>' % (head(d_['title'] + ' · ' + A('التفاصيل ويحتاج انتباهك', 'Details and attention'), pg, DROUTE.get(d_['title'], '')),
+            '<div class="dg">%s</div>' % ''.join(det) if det else '', tiles_html(tl), notes_bar(nts))); pg += 1
+    if 'alerts' in dg:
+        pages.append('<section class="pg last">%s<div class="g2c">%s%s</div><p class="disc">%s</p></section>' % (
+            head(t('forecast'), pg, DROUTE[t('forecast')]), card(t('forecast'), ''.join('<p>🔮 %s</p>' % e(a[('ar', 'en')[L]]) for a in dg.get('alerts') or []) or '<p class="mut">%s</p>' % t('nothing'), 'fc'),
+            card(t('sum'), ''.join('<p>• %s</p>' % x_ for x_ in insights) or '<p>—</p>', 'notes'), t('disc')))
+        tocl.append('<a href="#p%d"><span>%02d</span>%s</a>' % (pg, pg, t('forecast')))
+    elif len(pages) > 1:   # no forecasts page: the disclaimer closes the last page
+        pages[-1] = pages[-1].replace('<section class="pg">', '<section class="pg last">', 1)[:-len('</section>')] + '<p class="disc">%s</p></section>' % t('disc')
+    pages[0] = pages[0].replace('{{TOC}}', ''.join(tocl)).replace('class="tocg"', 'class="tocg" style="grid-template-rows:repeat(%d,auto)"' % ((len(tocl) + 1) // 2))
     return _doc(''.join(pages), L, sar_font)
 
 
@@ -289,33 +507,53 @@ def _doc(body, L, sar_font):
 *{box-sizing:border-box}html,body{margin:0;padding:0}
 body{font-family:WaadSAR,%(body)s;color:#1F2937;font-size:10.5pt;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 h1,h2,h3,.hd b,.kv,.brand{font-family:WaadSAR,%(head)s}
-.pg{width:297mm;height:210mm;padding:10mm 12mm 12mm;page-break-after:always;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:5mm}.pg.last{page-break-after:auto}
+.pg{width:297mm;height:210mm;padding:9mm 12mm 10mm;page-break-after:always;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:4mm}.pg.last{page-break-after:auto}
 .hd{display:flex;align-items:center;gap:12px;background:#142039;color:#fff;border-radius:14px;padding:9px 16px;border-bottom:3px solid #C9B27B}
 .hl{display:flex;align-items:center;gap:10px}.hl img{width:32px;height:32px;border-radius:8px}.hl b{display:block;font-size:12.5pt}.hl span{font-size:8.5pt;color:#cbd2dc}
 .hs{margin-inline-start:auto;color:#C9B27B;font-weight:700;font-size:14pt}.hp{background:#C9B27B;color:#142039;border-radius:8px;padding:2px 9px;font-weight:700;font-size:10pt}
 .kpis{display:grid;gap:4mm}.k6{grid-template-columns:repeat(6,minmax(0,1fr))}.k5{grid-template-columns:repeat(5,minmax(0,1fr))}.k4{grid-template-columns:repeat(4,minmax(0,1fr))}.k3{grid-template-columns:repeat(3,minmax(0,1fr))}.k2{grid-template-columns:repeat(2,minmax(0,1fr))}.k1{grid-template-columns:1fr}
-.kpi{border:1px solid #E6E8EC;border-radius:12px;padding:9px 12px;background:#fff;border-top:3px solid #217FE1}
-.kl{color:#6B7280;font-size:8.8pt}.kv{font-size:13.5pt;font-weight:700;color:#142039;margin:3px 0 2px;white-space:nowrap}.kv.neg,.kv .neg{color:#C62828}
-.kf{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:30px}.kf small{display:none}.kf .sp{flex:none}
+.kpi{border:1px solid #E6E8EC;border-radius:12px;padding:6px 11px;background:#fff;border-top:3px solid #217FE1}
+.kl{color:#6B7280;font-size:8.8pt}.kv{font-size:13pt;font-weight:700;color:#142039;margin:1px 0;white-space:nowrap}.kv.neg,.kv .neg{color:#C62828}
+.kf{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:22px}.kf small{display:none}.kf .sp{flex:none}
 .chip{font-size:8.5pt;font-weight:700;border-radius:6px;padding:1px 6px;white-space:nowrap}
-.g2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:4mm;flex:1.15;min-height:0}.g2b{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:4mm;flex:1;min-height:0}.g2c{display:grid;grid-template-columns:1fr 1fr;gap:5mm;flex:1}
-.card{border:1px solid #E6E8EC;border-radius:12px;padding:10px 14px;background:#fff;overflow:hidden;min-height:0;display:flex;flex-direction:column}.card>svg{flex:1;min-height:0;width:100%%;height:100%%}.card .dn svg{flex:none}.card h3{font-size:10.5pt;margin:0 0 6px;color:#142039}
+.g2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:4mm;flex:1.35;min-height:0}.g2b{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:4mm;flex:1;min-height:0}.g2c{display:grid;grid-template-columns:1fr 1fr;gap:5mm;flex:1}
+.card{border:1px solid #E6E8EC;border-radius:12px;padding:10px 14px;background:#fff;overflow:hidden;min-height:0;display:flex;flex-direction:column}.card>svg{flex:1;min-height:0;width:100%%;height:100%%}.card .dn svg{flex:none}.card h3{font-size:10.5pt;margin:0 0 4px;color:#142039}
 .card.sum{background:#142039;color:#fff;border-color:#142039}.card.sum h3{color:#C9B27B}.card.sum p{margin:5px 0;font-size:10pt;line-height:1.55}
 .card.attn{background:#FBF8F1;border-color:#EADFC3}.card.attn h3{color:#8A6D1F}.card.attn p,.card.fc p,.notes p{margin:5px 0;font-size:9.8pt}
 .notes{background:#F7F9FC}.dot{display:inline-block;width:7px;height:7px;border-radius:50%%;background:#C9B27B;margin-inline-end:7px}
 .ax{font:10px Inter,'IBM Plex Sans Arabic',Arial,sans-serif;fill:#8B93A1}.dc{font:700 15px Inter,Arial,sans-serif;fill:#142039}.ds{font:9px 'IBM Plex Sans Arabic',Arial,sans-serif;fill:#6B7280}
 .lg2{display:flex;gap:14px;font-size:8.5pt;color:#6B7280;margin-top:2px}.lg2 i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
-.dn{display:flex;align-items:center;gap:10px}.lgd{flex:1;min-width:0;font-size:8.3pt}.lgd div{display:flex;align-items:center;gap:6px;margin:4px 0}.lgd i{width:9px;height:9px;border-radius:3px;flex:none}.lgd span{flex:1;min-width:0;color:#374151;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.lgd em{color:#9CA3AF;font-style:normal;font-size:8pt}
-.hb .r,.pj{display:grid;grid-template-columns:34%% 1fr auto;align-items:center;gap:8px;margin:5px 0;font-size:9pt}.hb .l,.pj .l{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#374151}
+.dn{display:flex;align-items:center;gap:10px}.lgd{flex:1;min-width:0;font-size:8.3pt}.lgd div{display:flex;align-items:center;gap:6px;margin:2px 0}.lgd i{width:9px;height:9px;border-radius:3px;flex:none}.lgd span{flex:1;min-width:0;color:#374151;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.lgd em{color:#9CA3AF;font-style:normal;font-size:8pt}
+.hb .r,.pj{display:grid;grid-template-columns:34%% 1fr auto;align-items:center;gap:8px;margin:3px 0;font-size:8.6pt}.hb .l,.pj .l{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#374151}
 .hb .t,.pj .t{height:10px;background:#F1F3F6;border-radius:5px;overflow:hidden;display:flex;position:relative}.hb .t i{height:100%%;display:block}.hb b,.pj b{font-size:8.8pt;color:#142039;white-space:nowrap}
 .pj .t i{position:absolute;inset-inline-start:0;top:0;height:100%%;border-radius:5px}.pj .pl{background:#E6E8EC}.pj .ac{background:#217FE1}
-.m{white-space:nowrap;unicode-bidi:isolate;direction:ltr;display:inline-block}.mut{color:#9CA3AF}.disc{color:#9CA3AF;font-size:8.5pt;margin:0}
+.m{white-space:nowrap;unicode-bidi:isolate;direction:ltr;display:inline-block}.mut{color:#9CA3AF}.disc{color:#9CA3AF;font-size:8.5pt;margin:0;position:absolute;bottom:7mm;inset-inline:12mm;text-align:center}
 .cover{background:#142039;color:#fff;padding:0}.cv{height:100%%;display:flex;flex-direction:column;justify-content:center;padding:0 22mm;background:linear-gradient(135deg,#142039 0%%,#1d2d4f 100%%);position:relative}
 .cv:before{content:'';position:absolute;inset-inline-end:-40mm;top:-40mm;width:150mm;height:150mm;border-radius:50%%;border:18mm solid rgba(201,178,123,.10)}
 .cv img{width:22mm;height:22mm;border-radius:5mm;margin-bottom:6mm}.brand{color:#C9B27B;font-weight:700;letter-spacing:.5px}
 .cv h1{font-size:30pt;margin:3mm 0 2mm;color:#fff}.cv h2{font-size:18pt;margin:0;color:#C9B27B}.cw{margin-top:3mm;color:#cbd2dc;font-size:12pt}
-.toc{margin-top:12mm;display:grid;grid-template-columns:repeat(2,minmax(0,70mm));gap:2mm 10mm;font-size:10.5pt}.toc b{grid-column:1/-1;color:#C9B27B;margin-bottom:2mm}.toc span{color:#C9B27B;margin-inline-end:8px;font-family:Inter,Arial,sans-serif}
-.gen{position:absolute;bottom:12mm;color:#8a95a8;font-size:9pt}""" % {
+.toc{margin-top:10mm;font-size:10.5pt}.toc b{display:block;color:#C9B27B;margin-bottom:3mm}.tocg{display:grid;grid-template-columns:repeat(2,minmax(0,72mm));grid-auto-flow:column;gap:2mm 12mm}.toc span{color:#C9B27B;margin-inline-end:8px;font-family:Inter,Arial,sans-serif}
+.gen{position:absolute;bottom:12mm;color:#8a95a8;font-size:9pt}
+.tiles{display:grid;grid-template-columns:auto repeat(6,minmax(0,1fr));gap:2.5mm;align-items:stretch}.tl-h{writing-mode:vertical-rl;transform:rotate(180deg);color:#8A6D1F;font-weight:700;font-size:9pt;text-align:center;padding:2px}
+.tile{border-radius:10px;padding:6px 9px;background:#FFF8EA;border:1px solid #EFD9A6;min-width:0}.tile.bad{background:#FDEDED;border-color:#F1B8B8}
+.tile b{display:block;font-size:14pt;color:#142039;white-space:nowrap}.tile.bad b{color:#C62828}.tile span{display:block;font-size:8.3pt;color:#374151;line-height:1.35}
+.tile small{display:block;font-size:7.6pt;color:#6B7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.tiles.many{grid-template-rows:auto auto}.tiles.many .tl-h{grid-row:1/3}.tiles.many .tile{padding:3px 8px;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px}.tiles.many .tile small{flex-basis:100%%}.tiles.many .tile b{font-size:11pt}.tiles.many .tile span{font-size:7.6pt;line-height:1.25}.tiles.many .tile small{font-size:7pt;margin-top:1px}
+.nbar{display:flex;gap:10px;align-items:flex-start;background:#F7F9FC;border:1px solid #E6E8EC;border-radius:10px;padding:6px 12px;font-size:8.2pt;line-height:1.45;flex:none}
+.nbar b{color:#142039;white-space:nowrap;font-size:8.6pt}.nbar ul{margin:0;padding-inline-start:14px;columns:3;column-gap:7mm;flex:1}.nbar li{break-inside:avoid;margin:0 0 2px;color:#374151}
+.sb{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#F1F3F6;margin:6px 0 8px}.sb i{display:block;height:100%%}
+.sbl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 10px;font-size:8pt;color:#374151}.sbl span{white-space:nowrap}.sbl i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-inline-end:4px}.sbl em{color:#9CA3AF;font-style:normal}
+.dg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4mm;align-content:start;flex:1;min-height:0}.dg .card{display:block}.dg .wide2{grid-column:1/-1}
+.dt{width:100%%;border-collapse:collapse;font-size:8.6pt}.dt th{color:#8B93A1;font-weight:600;text-align:start;padding:3px 6px;border-bottom:1px solid #E6E8EC;white-space:nowrap}.dt td{padding:4px 6px;border-bottom:1px solid #F1F3F6;color:#1F2937}.dt .r{text-align:end;white-space:nowrap}.dt tr:nth-child(even) td{background:#FAFBFC}
+.g2,.g2b,.g2c,.dg{align-items:start;flex:none !important}.g2b{grid-template-columns:repeat(3,minmax(0,1fr))}.g2b .wide2{grid-column:span 2}
+.card>svg{flex:none;height:auto;max-height:60mm}.g2>.card:not(.wide)>svg{max-height:44mm}
+.nbar{align-self:flex-start;max-width:100%%}.nbar ul{columns:auto;display:flex;flex-wrap:wrap;gap:2px 22px;list-style:none;padding:0}.nbar li{margin:0}.nbar li:before{content:'• ';color:#C9B27B}
+.okbar{align-self:flex-start}
+a{color:inherit;text-decoration:none}.ol{position:absolute;width:1px;height:1px;overflow:hidden;margin:0;font-size:1px;color:transparent}
+.hb,.ho{font-size:8pt;border:1px solid rgba(201,178,123,.55);color:#C9B27B;border-radius:7px;padding:2px 8px;white-space:nowrap}.ho{background:#C9B27B;color:#142039;font-weight:700}
+a.tile{display:block}.cvi{display:inline-block;width:max-content;align-self:flex-start;margin:6mm 0 0;font-size:10pt;padding:5px 14px}a.kpi{display:block;color:inherit;text-decoration:none}a.rl{color:#1B6CC9;text-decoration:none}a.hl2{color:inherit;text-decoration:none}a.tile span{color:#1B6CC9}.tocg a{display:block;color:#fff}.c2{columns:2;column-gap:8mm}.c2 p{break-inside:avoid;margin:3px 0}
+.okbar{background:#EEF6F0;border:1px solid #C8DECD;color:#2E7D32;border-radius:10px;padding:7px 12px;font-size:9.5pt}
+.nl{margin:0;padding-inline-start:16px;columns:2;column-gap:8mm;font-size:9.4pt}.nl li{margin:0 0 4px;break-inside:avoid}""" % {
         'sar': sar_font, 'body': "'IBM Plex Sans Arabic','Inter',Tahoma,sans-serif" if rtl else "'Inter','IBM Plex Sans Arabic',Arial,sans-serif",
         'head': "'Noto Kufi Arabic','IBM Plex Sans Arabic',sans-serif" if rtl else "'Plus Jakarta Sans','Inter','Noto Kufi Arabic',sans-serif"}
     return ('<!doctype html><html lang="%s" dir="%s"><head><meta charset="utf-8">'

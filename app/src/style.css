@@ -511,3 +511,11 @@ h1,h2,h3,.ph-co{font-family:WaadSAR,"Plus Jakarta Sans","Noto Kufi Arabic","IBM 
 .tabs a.tab.on{background:var(--surface);color:var(--ink);box-shadow:var(--sh1);font-weight:600}
 .tabs:has(a.tab){overflow-x:auto}
 .arsec{margin-bottom:22px}.arsec h2{font-size:17px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+
+/* interactive report (report.js) */
+.rpf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 12px}
+.rpf .fg,.rpf label{margin:0}
+.rptip{position:fixed;z-index:2000;background:#142039;color:#fff;padding:7px 10px;border-radius:8px;font-size:12px;line-height:1.55;pointer-events:none;white-space:pre-line;max-width:260px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.rpch .rphit{cursor:pointer;outline:none}.rpch .rphit:hover,.rpch .rphit:focus-visible{fill:rgba(33,127,225,.08)}
+.rpai{gap:8px;padding:6px 4px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none;align-items:center}.rpai:last-child{border-bottom:0}.rpai:hover{background:var(--soft)}
+.rpatt{border-inline-start:3px solid #C9B27B}a.card.kpi{color:inherit;text-decoration:none}

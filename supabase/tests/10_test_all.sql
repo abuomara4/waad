@@ -5176,6 +5176,58 @@ select t.err($$select public.expat_overview('$$ || :'cid' || $$')$$, '42501|مص
 select t.err($$select public.expat_set('$$ || :'e_x' || $$', '{}')$$, '42501|مصرح', 'expats: an employee cannot change sponsorship data');
 reset role;
 select t.ok((public.expat_digest(:'cid')->>'non_saudi')::int >= 1 and (public.owner_digest(:'cid', current_date - 7)->'hr'->'expat'->>'iqama_30')::int >= 1, 'expats: the weekly digest shows non-Saudis and iqamas expiring');
+-- 39. periodic management reports (0170): weekly to yearly, and any period on request
+select t.ok((public.owner_report(:'cid', 'month', date_trunc('month', current_date - 40)::date, (date_trunc('month', current_date - 40) + interval '1 month - 1 day')::date)->>'step') = 'month'
+  and jsonb_array_length(public.owner_report(:'cid', 'month', date_trunc('month', current_date - 40)::date, (date_trunc('month', current_date - 40) + interval '1 month - 1 day')::date)->'series') = 12
+  and (public.owner_report(:'cid', 'year', make_date(extract(year from current_date)::int - 1, 1, 1), make_date(extract(year from current_date)::int - 1, 12, 31)) ? 'ly'), 'reports: a monthly report has 12 months of trend; a yearly one compares with the year before');
+select t.ok(jsonb_array_length(public.owner_report(:'cid', 'custom', current_date - 200, current_date)->'series') = 12, 'reports: a long custom period is shown by month');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.reports_set(:'cid', '{"week":true,"month":true,"quarter":false,"half":false,"year":true}');
+select public.report_request(:'cid', 'quarter', make_date(extract(year from current_date)::int - 1, 1, 1), make_date(extract(year from current_date)::int - 1, 3, 31)) as rrq \gset
+select t.err($$select public.report_request('$$ || :'cid' || $$', 'month', current_date + 10, current_date + 20)$$, 'لم تبدأ', 'reports: a period that has not started is refused');
+reset role;
+select t.ok(exists(select 1 from public.reports_due() where request_id = :'rrq'), 'reports: a requested report is due at once, any day');
+select public.reports_mark(:'cid', 'quarter', current_date, :'rrq', true);
+select t.ok((select status = 'sent' from public.report_requests where id = :'rrq') and (select (reports->>'quarter')::boolean = false from public.companies where id = :'cid'), 'reports: the request is marked sent; the owner turned the quarterly report off');
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.report_request('$$ || :'cid' || $$', 'year', '2025-01-01', '2025-12-31')$$, '42501|مصرح', 'reports: only the owner or an admin asks for one');
+reset role;
+-- 40. report distribution (0171): each manager his own reports and sections, the daily report, the interactive report
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok(exists(select 1 from public.report_recipients_list(:'cid') where user_id = :'u_fin'), 'recipients: the owner sees the company''s users to send reports to');
+select public.report_recipient_save(:'cid', :'u_fin', array['fin','sales'], array['day','month'], true);
+select t.err($$select public.report_recipient_save('$$ || :'cid' || $$', '$$ || :'u_hr' || $$', array['hr'], '{}', true)$$, 'على الأقل', 'recipients: an active recipient needs a report and a section');
+select t.err($$select public.report_recipient_save('$$ || :'cid' || $$', '$$ || :'u_other' || $$', array['hr'], array['week'], true)$$, 'ليس من المنشأة', 'recipients: only a user of the company');
+select public.reports_set(:'cid', '{"day":true,"week":true,"month":true,"quarter":false,"half":false,"year":true}');
+select t.ok(array['exec','forecast'] <@ public.report_sections(:'cid') and (public.my_report(:'cid', 'week', current_date - 7, current_date - 1)->'sections') ? 'exec', 'interactive report: the owner sees every section');
+select t.ok((public.my_report(:'cid', 'month', date_trunc('month', current_date - 40)::date, (date_trunc('month', current_date - 40) + interval '1 month - 1 day')::date, :'br1', null)->'filters'->>'branch') = :'br1',
+  'interactive report: a branch filter is applied');
+reset role;
+select t.ok(exists(select 1 from public.reports_due() where recipient_id is not null and kind = 'month' and sections = array['fin','sales']) or extract(day from current_date) > 3,
+  'recipients: the finance manager''s monthly report is due early in the month, with his sections');
+select t.ok((select r.id from public.report_recipients r where r.user_id = :'u_fin') is not null, 'recipients: saved');
+select public.reports_mark(:'cid', 'day', current_date - 1, null, true, (select id from public.report_recipients where user_id = :'u_fin'));
+select t.ok((select sent->>'day' = (current_date - 1)::text from public.report_recipients where user_id = :'u_fin')
+  and not exists(select 1 from public.reports_due() r join public.report_recipients x on x.id = r.recipient_id where x.user_id = :'u_fin' and r.kind = 'day'), 'recipients: a sent daily report is not sent twice');
+select t.ok(public.day_report(:'cid', current_date - 1) ? 'y' and public.day_report(:'cid', current_date - 1) ? 'pending' and jsonb_array_length(public.day_report(:'cid', current_date - 1)->'alerts') <= 3,
+  'daily report: yesterday''s numbers, waiting approvals and at most 3 alerts');
+select t.ok((public.report_pick(public.owner_report(:'cid', 'week', current_date - 7, current_date - 1), array['hr']) ? 'hr')
+  and not (public.report_pick(public.owner_report(:'cid', 'week', current_date - 7, current_date - 1), array['hr']) ? 'fin')
+  and not (public.report_pick(public.owner_report(:'cid', 'week', current_date - 7, current_date - 1), array['hr'])->'cur' ? 'sales')
+  and not (public.report_pick(public.owner_report(:'cid', 'week', current_date - 7, current_date - 1), array['hr'])->'x' ? 'fin'), 'report sections: an HR-only report carries no money or sales figures');
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok(not (public.my_report(:'cid', 'week', current_date - 7, current_date - 1) ? 'fin') and public.my_report(:'cid', 'week', current_date - 7, current_date - 1) ? 'hr'
+  and 'hr' = any(public.report_sections(:'cid')) and not ('exec' = any(public.report_sections(:'cid'))), 'interactive report: HR sees its section, not the books');
+select t.err($$select public.report_recipient_save('$$ || :'cid' || $$', '$$ || :'u_fin' || $$', array['hr'], array['week'], true)$$, '42501|مصرح', 'recipients: only the owner or an admin chooses');
+select t.ok(not exists(select 1 from public.report_recipients_list(:'cid')), 'recipients: HR gets no list');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select t.ok(array['fin','sales'] <@ public.report_sections(:'cid') and exists(select 1 from public.report_recipients where user_id = :'u_fin'), 'interactive report: the finance manager sees the sections sent to him, and his own recipient row');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.my_report('$$ || :'cid' || $$', 'week', current_date - 7, current_date - 1)$$, '42501|مصرح', 'interactive report: an ordinary employee cannot open it');
+select t.ok(not exists(select 1 from public.report_recipients), 'recipients: an employee reads no recipients');
+reset role;
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

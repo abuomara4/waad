@@ -1,3 +1,4 @@
+import time
 """End-to-end test of waad-app.html against the local Supabase emulator (devserver/start.sh must be running)."""
 import datetime, re, sys, os, json, urllib.request, urllib.parse, tempfile
 import openpyxl
@@ -1982,9 +1983,31 @@ with sync_playwright() as pw:
     ok(True, 'forms: a company template turns {f:…} into a field to fill'); o.click('#mx')
     # ---------- ZATCA Phase 2 screens: link card, exemption reason, chain status, debit note ----------
     go(o, '#/settings'); o.wait_for_selector('#zcard h2')
-    o.uncheck('#cf input[name=monthly_report]'); o.click('#cb'); o.wait_for_timeout(900)
-    ok(sql(f"select monthly_report from companies where id='{o.evaluate('S.cid')}'") in ('f', 'false', False), 'settings: the owner can switch off the monthly e-mail summary')
-    go(o, '#/settings'); o.wait_for_selector('#zcard h2'); o.check('#cf input[name=monthly_report]'); o.click('#cb'); o.wait_for_timeout(900); go(o, '#/settings'); o.wait_for_selector('#zcard h2')
+    o.wait_for_selector('#rptbox [data-rk=month]'); o.uncheck('#rptbox [data-rk=month]'); o.wait_for_timeout(900)
+    ok(sql(f"select (reports->>'month')::text || ':' || monthly_report::text from companies where id='{o.evaluate('S.cid')}'") == 'false:false', 'settings: the owner can switch off the monthly report (and chooses each periodic report)')
+    o.check('#rptbox [data-rk=month]'); o.wait_for_timeout(900); go(o, '#/settings'); o.wait_for_selector('#zcard h2')
+    # report distribution (0171): the daily report switch, a manager as recipient with his own reports and sections
+    o.wait_for_selector('#rptbox [data-rk=day]'); o.check('#rptbox [data-rk=day]'); o.wait_for_timeout(900)
+    ok(sql(f"select (reports->>'day')::text from companies where id='{o.evaluate('S.cid')}'") == 'true', 'reports: the owner switches on the daily morning report')
+    o.wait_for_selector('#rcpadd'); o.click('#rcpadd'); o.wait_for_selector('#dlg[open] #rcpu'); rcp_u = o.eval_on_selector('#rcpu', 'e => e.value'); o.click('#mok')
+    o.wait_for_selector('#dlg[open] [data-rk2=day]'); o.check('#dlg [data-rk2=day]'); o.check('#dlg [data-rs2=sales]'); modal_ok(o); o.wait_for_timeout(900)
+    ok(sql(f"select (active and 'day' = any(kinds) and 'sales' = any(sections))::text from report_recipients where user_id = '{rcp_u}'") == 'true'
+       and o.locator('#rcpbox [data-rcp]').count() == 1, 'reports: the owner sends a manager his own reports and department sections')
+    # the interactive report: sections as tabs, values on hover, a chart column opens its period, comparison and filters
+    go(o, '#/report?k=month'); t0 = time.time()
+    try: o.wait_for_selector('#rpbody [data-rt], #rpbody .err', timeout=120000)
+    except Exception: raise AssertionError('interactive report did not load: ' + o.inner_text('#page')[:300] + ' | ' + '; '.join(o.errors))
+    print('interactive report loaded in %.1fs' % (time.time() - t0))
+    ok(o.locator('#rpbody [data-rt]').count() >= 5 and inmenu(o, '#/report'), 'interactive report: the owner sees every section as a tab, from the dashboard menu')
+    o.hover('#rpbody .rpch .rphit >> nth=-1'); o.wait_for_timeout(200)
+    ok(o.is_visible('#rptip') and '\n' in o.inner_text('#rptip'), 'interactive report: a chart shows its values on hover')
+    o.click('#rpbody .rpch .rphit >> nth=-1'); o.wait_for_timeout(600)
+    ok('k=month' in o.evaluate('location.hash') and o.locator('#rpbody [data-rt]').count() >= 5, 'interactive report: a chart column opens that period')
+    o.select_option('#rpc', 'ly'); o.wait_for_selector('#rpbody [data-rt]'); o.wait_for_timeout(400)
+    ok('c=ly' in o.evaluate('location.hash') and o.locator('#rpbody a.card.kpi[href]').count() >= 3, 'interactive report: compares with last year; each figure opens its screen')
+    o.click('#rpbody [data-rt=hr]'); o.wait_for_timeout(300)
+    ok(o.locator('#rpsec .rpatt, #rpsec .card.ok').count() >= 1 and o.locator('#rpsec table').count() >= 1, 'interactive report: the HR tab has attention items and detail tables')
+    go(o, '#/settings'); o.wait_for_selector('#zcard h2')
     ok('الربط مع فاتورة' in o.inner_text('#zcard') and o.locator('#zcard input[name=otp]').count() == 1, 'settings: the owner sees «link with Fatoora» with an OTP field')
     cid = o.evaluate('S.cid')
     svc = sql(f"select id||'|'||name from items where company_id='{cid}' and type='service' and active and code not like 'PRJ-%' order by code limit 1")

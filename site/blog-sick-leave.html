@@ -228,7 +228,7 @@ footer{background:#0d1424;color:#94a3b8;padding:40px 0;font-size:14px}
   .g3,.g2{grid-template-columns:1fr}.hero{padding:56px 0 64px}section{padding:60px 0}.band{padding:30px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 .tourv{width:100%;height:auto;aspect-ratio:16/9;border-radius:16px;background:#142039;box-shadow:0 18px 40px -18px rgba(20,32,57,.45);display:block}
-.tourch{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}.tourch button{font:inherit;font-size:14px;border:1px solid rgba(20,32,57,.18);background:#fff;color:#142039;border-radius:999px;padding:6px 14px;cursor:pointer}.tourch button:hover,.tourch button:focus-visible{border-color:#8a641f;color:#8a641f}
+.tourch{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}.tourch button{font:inherit;font-size:14px;border:1px solid rgba(20,32,57,.18);background:#fff;color:#142039;border-radius:999px;padding:6px 14px;cursor:pointer}.tourch button.on{background:#142039;color:#fff;border-color:#142039}.tourch button:hover,.tourch button:focus-visible{border-color:#8a641f;color:#8a641f}
 .pquiz{max-width:640px;margin:0 auto}.pquiz label.row{flex-direction:row;align-items:center;gap:10px;font-weight:500;cursor:pointer}.pquiz label.row input{width:18px;height:18px;padding:0;margin:0;accent-color:var(--blue)}.pquiz .tout p{margin:4px 0}
 /* Waad brand guidelines (2026) */
 h1,h2,h3,.kicker{font-family:WaadSAR,"Plus Jakarta Sans","Noto Kufi Arabic","IBM Plex Sans Arabic",system-ui,sans-serif;letter-spacing:0}
@@ -378,7 +378,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       set(s,x.qa,x.qe);set(p,x.aa,x.ae);dt.appendChild(s);dt.appendChild(p);f.appendChild(dt)})}
   }).catch(function(){});
 })();
-document.querySelectorAll('[data-tv]').forEach(b => b.addEventListener('click', () => { const v = document.getElementById(b.dataset.tv); if (!v) return; const t = +b.dataset.t; if (v.readyState) v.currentTime = t; else v.addEventListener('loadedmetadata', () => { v.currentTime = t; }, { once: true }); v.play().catch(() => {}); }));
+// tour chapters: jump to the section (also before the video has loaded, incl. iPhone Safari), bring the video into view, and mark the section playing
+document.querySelectorAll('[data-tv]').forEach(b => b.addEventListener('click', () => { const v = document.getElementById(b.dataset.tv); if (!v) return; const t = +b.dataset.t;
+  const seek = () => { try { v.currentTime = t; } catch (e) {} };
+  if (v.readyState >= 1) seek(); else { v.addEventListener('loadedmetadata', seek, { once: true }); v.addEventListener('canplay', () => { if (Math.abs(v.currentTime - t) > 1) seek(); }, { once: true }); v.load(); }
+  v.play().catch(() => {});
+  const r = v.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) v.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); }));
+document.querySelectorAll('.tourv').forEach(v => v.addEventListener('timeupdate', () => { const bs = [...document.querySelectorAll('[data-tv="' + v.id + '"]')]; let on = null;
+  bs.forEach(b => { if (v.currentTime >= +b.dataset.t - .2) on = b; }); if (on && v.currentTime > +bs[bs.length - 1].dataset.t + 4.2) on = null;
+  bs.forEach(b => { b.classList.toggle('on', b === on); b.setAttribute('aria-pressed', b === on ? 'true' : 'false'); }); }));
 </script>
 <!-- visitor counts: Cloudflare Web Analytics (no cookies, no personal data). Website only, never in the system (app/). -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4aa0abbd7176481fafd7e1065dc02077"}'></script>
