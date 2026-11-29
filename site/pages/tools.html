@@ -264,8 +264,8 @@
       if (!(i > 0)) return out(f, row('أدخل متوسط المخزون', 'Enter the average inventory', '—'));
       out(f, row('معدل الدوران (مرة في السنة)', 'Turnover (times a year)', (c / i).toFixed(2)) + row('أيام بقاء المخزون', 'Days of inventory', (c ? i / c * 365 : 0).toFixed(0))); },
     tevm: function (f) { var bac = +f.bac.value || 0, pv = bac * (+f.pv.value || 0) / 100, ev = bac * (+f.ev.value || 0) / 100, ac = +f.ac.value || 0, spi = pv ? ev / pv : 0, cpi = ac ? ev / ac : 0;
-      out(f, row('القيمة المخططة', 'Planned value', fmt(pv)) + row('القيمة المكتسبة', 'Earned value', fmt(ev)) + row('مؤشر أداء الجدول', 'Schedule index (SPI)', spi.toFixed(2) + (spi && spi < 1 ? (ar() ? ' — متأخر' : ' — behind') : ''))
-        + row('مؤشر أداء التكلفة', 'Cost index (CPI)', cpi.toFixed(2) + (cpi && cpi < 1 ? (ar() ? ' — متجاوز' : ' — over budget') : '')) + row('التكلفة المتوقعة عند الإنجاز', 'Estimate at completion', fmt(cpi ? bac / cpi : 0))); }
+      out(f, row('القيمة المخططة', 'Planned value', fmt(pv)) + row('القيمة المكتسبة', 'Earned value', fmt(ev)) + row('مؤشر أداء الجدول', 'Schedule index (SPI)', spi.toFixed(2) + (spi && spi < 1 ? (ar() ? ' (متأخر)' : ' (behind)') : ''))
+        + row('مؤشر أداء التكلفة', 'Cost index (CPI)', cpi.toFixed(2) + (cpi && cpi < 1 ? (ar() ? ' (متجاوز)' : ' (over budget)') : '')) + row('التكلفة المتوقعة عند الإنجاز', 'Estimate at completion', fmt(cpi ? bac / cpi : 0))); }
   };
   var opts = function () { document.querySelectorAll('.tool option').forEach(function (o) { if (!o.dataset.ar) { var p = o.text.split(' · '); o.dataset.ar = p[0]; o.dataset.en = p[1] || p[0]; } o.text = ar() ? o.dataset.ar : o.dataset.en; }); };
   var all = function () { opts(); Object.keys(calc).forEach(function (id) { calc[id]($(id)); }); };
