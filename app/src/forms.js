@@ -25,7 +25,7 @@ VIEWS['#/forms'] = async (page, arg, q) => {
     db.get('form_issues', { company_id: 'eq.' + S.cid, order: 'issued_at.desc', limit: 30 }).catch(() => [])]);
   const list = [...FORM_LIB.filter(x => x.dept === cur).map(libAsTpl), ...mine.filter(r => r.dept === cur).map(dbAsTpl)];
   const subjN = { employee: 'موظف', customer: 'عميل', supplier: 'مورد', party: 'عميل أو مورد', none: 'عام' };
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('النماذج'))} — ${esc(fT(...FORM_DEPTS[cur]))}</h1><div class="muted">${esc(tr('نماذج جاهزة تُعبّأ تلقائيا من بيانات الموظف أو العميل أو المورد، وتُطبع بترويسة منشأتك وبرقم مسلسل'))}</div></div>
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('النماذج'))} · ${esc(fT(...FORM_DEPTS[cur]))}</h1><div class="muted">${esc(tr('نماذج جاهزة تُعبّأ تلقائيا من بيانات الموظف أو العميل أو المورد، وتُطبع بترويسة منشأتك وبرقم مسلسل'))}</div></div>
       ${formCanWrite() ? `<button class="btn pri" id="fnew">${esc(tr('نموذج جديد'))}</button>` : ''}</div>
     <div class="ptabs pfil">${depts.map(d => `<a href="#" data-fd="${d}" data-nt${d === cur ? ' aria-current="page"' : ''}>${esc(fT(...FORM_DEPTS[d]))}</a>`).join('')}</div>
     <div class="fgrid">${list.map((t, i) => `<button type="button" class="card fcard" data-fi="${i}"><b data-nt>${esc(fT(t.title_ar, t.title_en))}</b>
@@ -52,10 +52,10 @@ const leaveName = async code => { const lt = await LEAVE_TYPES().catch(() => [])
 const FORM_PRE = {
   hire_decision: async e => ({ start: e.hire_date }),
   clearance: async e => { const it = await db.get('custody_items', { employee_id: 'eq.' + e.id, status: 'eq.held', order: 'issued_on' }).catch(() => []);
-    return { last: e.end_date || '', reason: e.end_reason || '', held: it.map(x => x.name + (x.serial ? ' — ' + x.serial : '')).join('\n') }; },
+    return { last: e.end_date || '', reason: e.end_reason || '', held: it.map(x => x.name + (x.serial ? ' · ' + x.serial : '')).join('\n') }; },
   joining: async e => ({ date: e.hire_date }),
   custody: async e => { const it = (await db.get('custody_items', { employee_id: 'eq.' + e.id, status: 'eq.held', order: 'issued_on' }).catch(() => []));
-    return it.length ? { items: it.map(x => x.name + (x.serial ? ' — ' + x.serial : '')).join('\n'), value: String(it.reduce((a, x) => a + n0(x.value), 0)) } : {}; },
+    return it.length ? { items: it.map(x => x.name + (x.serial ? ' · ' + x.serial : '')).join('\n'), value: String(it.reduce((a, x) => a + n0(x.value), 0)) } : {}; },
   leave_form: async e => { const r = await lastRequest(e.id, 'leave', ['approved', 'pending']); return r ? { type: await leaveName(r.sub), from: r.from_date, to: r.to_date, days: String(r.days || '') } : {}; },
   return_leave: async e => { const r = await lastRequest(e.id, 'leave'); return r ? { from: r.from_date, to: r.to_date, back: r.to_date ? plusDays(r.to_date, 1) : '' } : {}; },
   permission: async e => { const r = await lastRequest(e.id, 'permit', ['approved', 'pending']); return r ? { date: r.from_date, reason: r.note || '' } : {}; },
@@ -94,7 +94,7 @@ async function formFill(t) {
   const inputFor = ([k, la, le, ty]) => field(fT(la, le), ty === 'textarea' ? `<textarea name="f_${esc(k)}" rows="3"></textarea>`
     : `<input name="f_${esc(k)}" type="${ty === 'number' ? 'number' : ty === 'date' ? 'date' : ty === 'time' ? 'time' : 'text'}"${ty === 'number' ? ' step="0.01"' : ''}${ty === 'date' ? ` value="${today()}"` : ''}>`, ty === 'textarea' ? 'wide' : '');
   const d = modal(fT(t.title_ar, t.title_en), `<div class="fg">
-      ${t.subject === 'employee' ? field('الموظف', `<input id="whoq" type="search" autocomplete="off" aria-label="${esc(tr('بحث'))}" placeholder="${esc(tr('ابحث بالاسم أو الرقم الوظيفي'))}" style="margin-bottom:6px"><select name="who" required>${el.map(e => opt(e.id, e.emp_no + ' — ' + e.full_name)).join('')}</select>`, 'wide') : ''}
+      ${t.subject === 'employee' ? field('الموظف', `<input id="whoq" type="search" autocomplete="off" aria-label="${esc(tr('بحث'))}" placeholder="${esc(tr('ابحث بالاسم أو الرقم الوظيفي'))}" style="margin-bottom:6px"><select name="who" required>${el.map(e => opt(e.id, e.emp_no + ' · ' + e.full_name)).join('')}</select>`, 'wide') : ''}
       ${kinds.length ? field(t.subject === 'supplier' ? 'المورد' : t.subject === 'customer' ? 'العميل' : 'العميل أو المورد', `<input id="whoq" type="search" autocomplete="off" aria-label="${esc(tr('بحث'))}" placeholder="${esc(tr('ابحث بالاسم'))}" style="margin-bottom:6px"><select name="who" required>${parties.map(p => opt(p.id, p.name)).join('')}</select>`, 'wide') : ''}
       ${t.lib || t.body_en ? `<input type="hidden" name="lang" value="ar"><div class="wide small muted">${esc(tr('يظهر بالعربية والإنجليزية معا على نفس الورقة.'))}</div>` : field('لغة النموذج', `<select name="lang">${opt('ar', 'العربية', LANG)}${t.body_en ? opt('en', 'English', LANG) : ''}</select>`)}
       ${t.fields.map(inputFor).join('')}</div>
@@ -130,7 +130,7 @@ async function formFill(t) {
     $$('[data-auto]', d).forEach(i => { if (i.type !== 'date' && i.type !== 'hidden') i.value = ''; });
     Object.entries(v).forEach(([k, val]) => { const i = d.querySelector(`[name="f_${k}"]`); if (!i || val == null || val === '') return;
       if (i.value && !i.dataset.auto) return; i.value = val; i.dataset.auto = '1';
-      i.insertAdjacentHTML('afterend', `<div class="fauto small muted">${esc(tr('تُعبّأ تلقائيا من النظام — يمكنك تعديلها'))}</div>`); });
+      i.insertAdjacentHTML('afterend', `<div class="fauto small muted">${esc(tr('تُعبّأ تلقائيا من النظام، يمكنك تعديلها'))}</div>`); });
   };
   d.querySelectorAll('input,textarea').forEach(i => i.addEventListener('input', () => { delete i.dataset.auto; }));
   if (sel) sel.onchange = apply;
@@ -213,7 +213,7 @@ function formPrintGrid(t, { no, who, vals, deps }) {
     while (lines.length < 4) lines.push([]);
     const fl = t.fields.find(f => f[0] === lf);
     list = '<div class="gsec">' + H(fl[1].replace(/\s*\(.*\)$/, ''), fl[2].replace(/\s*\(.*\)$/, '')) + `<table class="gt gl"><tr><th class="gn">#<br><span class="gle">م</span></th>${cols.map(([a, b]) => `<th>${L(a, b)}</th>`).join('')}</tr>
-      ${lines.map((r, i) => `<tr><td class="gn">${r.length ? i + 1 : ''}</td>${cols.map((x, j) => `<td>${esc(j === cols.length - 1 && r.length > cols.length ? r.slice(j).join(' — ') : r[j] || '')}</td>`).join('')}</tr>`).join('')}</table></div>`; }
+      ${lines.map((r, i) => `<tr><td class="gn">${r.length ? i + 1 : ''}</td>${cols.map((x, j) => `<td>${esc(j === cols.length - 1 && r.length > cols.length ? r.slice(j).join(' · ') : r[j] || '')}</td>`).join('')}</tr>`).join('')}</table></div>`; }
   const ck = g.ck ? '<div class="gsec">' + H('بيانات إخلاء الطرف', 'Clearance data') + `<table class="gt gc"><tr><th>${L('الإدارة', 'Department')}</th><th>${L('القرار', 'Decision')}</th><th>${L('المتعلقات', 'Pending items')}</th><th>${L('التوقيع', 'Signature')}</th></tr>
       ${g.ck.map(([a, b], i) => `<tr><th>${L(a, b)}</th><td class="gd">☐ ${L('تم إخلاء الطرف', 'Approved')}<br>☐ ${L('لم يتم إخلاء الطرف', 'Not approved')}</td><td class="small">${i === g.ck.length - 1 && vals.held ? esc(vals.held).replace(/\n/g, '<br>') : ''}</td><td></td></tr>`).join('')}</table></div>` : '';
   const paras = (b, V, en) => String(b || '').split(/\n\s*\n/).filter((p, i) => !grid || g.note == null || i === g.note).map(p => `<p>${formFillText(p, V, vals, lf, en).replace(/\n/g, '<br>')}</p>`).join('');

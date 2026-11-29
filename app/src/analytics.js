@@ -135,7 +135,7 @@ async function anPng(model, title, sub) {
   if (!charts.length) txt(tr('لا توجد بيانات'), sx, y + 20, { c: '#64748b' });
   for (const c of charts) {
     const h = hOf(c); g.strokeStyle = '#e2e8f0'; g.lineWidth = 1; g.strokeRect(P / 2, y, W - P, h);
-    txt(c.sec + ' — ' + tr(c.t), sx, y + 30, { sz: 16, b: true });
+    txt(c.sec + ' · ' + tr(c.t), sx, y + 30, { sz: 16, b: true });
     if (c.h) {
       const rows = c.h.slice(0, 15), max = Math.max(1, ...rows.map(r => n0(r.v))), lw = 260, bw = W - 2 * P - lw - 140;
       rows.forEach((r, i) => { const yy = y + 56 + i * 30, w = Math.max(1, n0(r.v) / max * bw);
@@ -164,7 +164,7 @@ VIEWS['#/analytics'] = async page => {
   const [d, lt] = await Promise.all([db.rpc('company_analytics', { p_company: S.cid, p_from: from, p_to: to }), LEAVE_TYPES().catch(() => [])]);
   const model = anModel(d, lt), tab = model.some(s => s.k === p.get('tab')) ? p.get('tab') : (model[0] || {}).k;
   const go = o => { const q = new URLSearchParams({ p: pre, ...(pre === 'c' ? { f: from, t: to } : {}), ...(tab ? { tab } : {}), ...o }); location.hash = '#/analytics?' + q; };
-  const title = tr('التحليلات') + ' — ' + S.company.name, sub = `${tr('الفترة')}: ${fdate(from)} – ${fdate(to)} · ${tr('مقارنة مع')} ${fdate(d.prev_from)} – ${fdate(d.prev_to)}`;
+  const title = tr('التحليلات') + ' · ' + S.company.name, sub = `${tr('الفترة')}: ${fdate(from)} – ${fdate(to)} · ${tr('مقارنة مع')} ${fdate(d.prev_from)} – ${fdate(d.prev_to)}`;
   const fn = ext => `waad-analytics-${from}_${to}.${ext}`;
   const P_ = [['m', 'هذا الشهر'], ['lastm', 'الشهر الماضي'], ['q', 'هذا الربع'], ['y', 'هذه السنة'], ['ly', 'السنة الماضية'], ['l12', 'آخر 12 شهرا'], ['c', 'فترة مخصصة']];
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('التحليلات'))}</h1><div class="muted small">${esc(sub)}</div></div>
@@ -183,7 +183,7 @@ VIEWS['#/analytics'] = async page => {
   $$('[data-ex]', page).forEach(b => b.onclick = async () => {
     const sel = $('#anall', page).checked ? model : model.filter(s => s.k === tab), k = b.dataset.ex;
     try {
-      if (k === 'pdf') { toast(tr('تفتح نافذة الطباعة — اختر «حفظ بصيغة PDF»')); const box = document.createElement('div'); box.innerHTML = `<p class="muted small">${esc(sub)}</p>` + sel.map(anSectionHtml).join(''); return printBlock(box, title); }
+      if (k === 'pdf') { toast(tr('تفتح نافذة الطباعة، اختر «حفظ بصيغة PDF»')); const box = document.createElement('div'); box.innerHTML = `<p class="muted small">${esc(sub)}</p>` + sel.map(anSectionHtml).join(''); return printBlock(box, title); }
       if (k === 'xlsx') return anSave(xlsxBook(anFlat(sel)), fn('xlsx'));
       if (k === 'csv') return anSave(new Blob([anCsv(anFlat(sel))], { type: 'text/csv;charset=utf-8' }), fn('csv'));
       if (k === 'doc') return anSave(anWord(sel, title, sub), fn('doc'));
@@ -239,7 +239,7 @@ VIEWS['#/dash'] = async (page, arg) => {
   const ks = dashKeys(), k = ks.includes(arg) ? arg : ks[0];
   if (!k) { page.innerHTML = `<div class="note">${esc(tr('لا توجد تحليلات متاحة لصلاحياتك.'))}</div>`; return; }
   page.innerHTML = '<div id="dsec"></div>';
-  await dashSection($('#dsec', page), k, `<h1 style="margin:0">${esc(tr('لوحة التحكم'))} — ${esc(tr(DASH_T[k]))}</h1>`);
+  await dashSection($('#dsec', page), k, `<h1 style="margin:0">${esc(tr('لوحة التحكم'))} · ${esc(tr(DASH_T[k]))}</h1>`);
 };
 
 // «الفروع»: every branch's numbers for the period side by side, with a chart (branch_summary)
@@ -248,7 +248,7 @@ async function dashBranches(box, title) {
   box.innerHTML = `<div class="muted small" style="margin:12px 0">${esc(tr('جاري التحميل'))}…</div>`;
   const rows = (await db.rpc('branch_summary', { p_company: S.cid, p_from: from, p_to: to }).catch(() => [])).filter(r => r.branch_id || n0(r.sales) || n0(r.purchases) || n0(r.payroll) || n0(r.revenue) || n0(r.expense) || n0(r.headcount));
   if (!box.isConnected) return;
-  const nm = r => r.branch_id ? `${r.code} — ${(LANG === 'en' && r.name_en) || r.name}` : tr('بلا فرع');
+  const nm = r => r.branch_id ? `${r.code} · ${(LANG === 'en' && r.name_en) || r.name}` : tr('بلا فرع');
   box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:${title ? '0' : '18px'} 0 6px">${title || `<h2 style="margin:0">${esc(tr('الفروع'))}</h2>`}
       <div class="row" style="gap:6px"><select class="dashp" style="width:auto" aria-label="${esc(tr('الفترة'))}">${DASH_P.map(([x, l]) => opt(x, tr(l), pre)).join('')}</select><a class="btn sm" href="#/branches">${esc(tr('إدارة الفروع'))}</a></div></div>
     <div class="muted small" style="margin-bottom:6px">${fdate(from)} – ${fdate(to)}</div>
@@ -326,6 +326,6 @@ async function dashGroup(box, title) {
   if ($('#glk', box)) $('#glk', box).onclick = () => busy($('#glk', box), async () => { const n = await db.rpc('group_link_parties', { p_group: g.id }); toast(n ? tr('تم الربط') + ': ' + n : tr('الشركات مرتبطة بالفعل')); });
   $('.gdv', box).onchange = e => { LS.set('waad.gdv', e.target.value); dashGroup(box, title).catch(() => {}); };
   $('.dashp', box).onchange = e => { LS.set('waad.odp', e.target.value); dashGroup(box, title).catch(() => {}); };
-  $('#gx', box).onclick = () => tablesXlsx($('#gbody', box), g.name + ' — ' + tr(vt) + ' ' + to);
-  $('#gp', box).onclick = () => printBlock($('#gbody', box), g.name + ' — ' + tr(vt) + (v === 'bs' || v === 'tb' ? ' ' + tr('حتى') + ' ' + to : ' ' + from + ' – ' + to));
+  $('#gx', box).onclick = () => tablesXlsx($('#gbody', box), g.name + ' · ' + tr(vt) + ' ' + to);
+  $('#gp', box).onclick = () => printBlock($('#gbody', box), g.name + ' · ' + tr(vt) + (v === 'bs' || v === 'tb' ? ' ' + tr('حتى') + ' ' + to : ' ' + from + ' – ' + to));
 }

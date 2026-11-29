@@ -61,7 +61,7 @@ function letterHtml(l, { head = true } = {}) {
       <div class="lt-meta"><div>${en ? 'Ref.' : 'الرقم'}: <span class="num">${esc(l.ref_no)}</span></div><div>${en ? 'Date' : 'التاريخ'}: <bdi class="num">${gregOf(D.date, en).replace(/م$/, '')}</bdi>${en ? '' : 'م'}</div><div>${en ? 'Hijri' : 'الموافق'}: <bdi>${esc(hijriOf(D.date, en).replace(/\s*(هـ|AH)$/, '') + (en ? ' AH' : 'هـ'))}</bdi></div></div></header>
     <main class="lt-main"><h1 class="lt-title">${title}</h1><p class="lt-to">${to}</p>${body}
       <div class="lt-sign"><div><div class="lt-by">${en ? 'Human Resources' : 'إدارة الموارد البشرية'}</div><div class="lt-line">${en ? 'Name' : 'الاسم'}:</div><div class="lt-line">${en ? 'Signature' : 'التوقيع'}:</div></div><div class="lt-stamp">${en ? 'Company stamp' : 'ختم المنشأة'}</div></div></main>
-    <footer class="lt-foot">${c.address ? esc(c.address) + ' &nbsp;·&nbsp; ' : ''}${en ? 'Reference' : 'رقم مرجعي'} <span class="num">${esc(l.ref_no)}</span> — ${en ? 'not valid without signature and stamp' : 'لا يعتد به دون توقيع وختم المنشأة'}</footer></div>`;
+    <footer class="lt-foot">${c.address ? esc(c.address) + ' &nbsp;·&nbsp; ' : ''}${en ? 'Reference' : 'رقم مرجعي'} <span class="num">${esc(l.ref_no)}</span> · ${en ? 'not valid without signature and stamp' : 'لا يعتد به دون توقيع وختم المنشأة'}</footer></div>`;
 }
 
 /* print exactly one A4 page with zero page margins (the sheet carries its own) */
@@ -95,7 +95,7 @@ function invoiceSheet({ key, doc, lines, party, im, am, paid, cn, ref }) {
   const title = dn ? (b2b ? ['إشعار مدين للفاتورة الضريبية', 'Tax Invoice Debit Note'] : ['إشعار مدين للفاتورة الضريبية المبسطة', 'Simplified Tax Invoice Debit Note']) : cn ? (b2b ? ['إشعار دائن للفاتورة الضريبية', 'Tax Invoice Credit Note'] : ['إشعار دائن للفاتورة الضريبية المبسطة', 'Simplified Tax Invoice Credit Note'])
     : sale ? (b2b ? ['فاتورة ضريبية', 'Tax Invoice'] : ['فاتورة ضريبية مبسطة', 'Simplified Tax Invoice']) : ['فاتورة مشتريات', 'Purchase Bill'];
   const qr = sale ? zatcaQr(doc, 118) : '';
-  const nm = l => { if (l.item_id) { const it = im[l.item_id] || {}; return [it.name || '', it.name_en || enOf(it.name || '')]; } const a = am[l.account_code] || ''; return [l.account_code + ' — ' + a, l.account_code + ' — ' + enOf(a)]; };
+  const nm = l => { if (l.item_id) { const it = im[l.item_id] || {}; return [it.name || '', it.name_en || enOf(it.name || '')]; } const a = am[l.account_code] || ''; return [l.account_code + ' · ' + a, l.account_code + ' · ' + enOf(a)]; };
   const vat = l => Math.round(n0(l.amount) * n0(l.vat_rate)) / 100;
   const row = (ar, en, v) => `<tr><td>${L(esc(ar), esc(en))}</td><td class="num r">${v}</td></tr>`;
   return `<div class="iv" dir="rtl" data-nt>
@@ -108,7 +108,7 @@ function invoiceSheet({ key, doc, lines, party, im, am, paid, cn, ref }) {
       ${cn ? `<tr><td>${L('سبب الإصدار', 'Reason')}</td><td colspan="3">${esc(cn.reason)}</td></tr>` : ''}
       ${dn ? `<tr><td>${L('الفاتورة الأصلية', 'Original invoice')}</td><td class="num">${esc(ref ? ref.no : '')}</td><td>${L('سبب الإصدار', 'Reason')}</td><td>${esc(doc.reason || '')}</td></tr>` : ''}
       ${party && party.vat_no ? `<tr><td>${L(sale ? 'الرقم الضريبي للعميل' : 'الرقم الضريبي للمورد', sale ? "Buyer's VAT No." : "Supplier's VAT No.")}</td><td class="num">${esc(party.vat_no)}</td><td>${L('السجل التجاري', 'C.R. No.')}</td><td class="num">${esc(party.cr_no || '—')}</td></tr>` : ''}
-      ${party && addrLine(party) ? `<tr><td>${L(sale ? 'عنوان العميل' : 'عنوان المورد', sale ? "Buyer's address" : "Supplier's address")}</td><td colspan="3">${esc(addrLine(party))}${party.country && party.country !== 'SA' ? ' — <span class="num">' + esc(party.country) + '</span>' : ''}</td></tr>` : ''}
+      ${party && addrLine(party) ? `<tr><td>${L(sale ? 'عنوان العميل' : 'عنوان المورد', sale ? "Buyer's address" : "Supplier's address")}</td><td colspan="3">${esc(addrLine(party))}${party.country && party.country !== 'SA' ? ' · <span class="num">' + esc(party.country) + '</span>' : ''}</td></tr>` : ''}
       ${doc.supplier_ref ? `<tr><td>${L('رقم فاتورة المورد', "Supplier's ref.")}</td><td class="num" colspan="3">${esc(doc.supplier_ref)}</td></tr>` : ''}
       ${doc.status === 'void' ? `<tr><td colspan="4"><b>${L('ملغاة', 'VOID')}</b></td></tr>` : ''}</tbody></table>
     <table class="iv-lines"><thead><tr><th>${L('البند', 'Item')}</th><th class="r">${L('الكمية', 'Qty')}</th><th class="r">${L('سعر الوحدة', 'Unit price')}</th><th class="r">${L('المبلغ قبل الضريبة', 'Taxable amount')}</th><th class="r">${L('نسبة الضريبة', 'VAT rate')}</th><th class="r">${L('مبلغ الضريبة', 'VAT amount')}</th><th class="r">${L('الإجمالي شامل الضريبة', 'Total incl. VAT')}</th></tr></thead>
@@ -118,6 +118,6 @@ function invoiceSheet({ key, doc, lines, party, im, am, paid, cn, ref }) {
       ${doc.currency && !cn ? row('الإجمالي بالعملة', 'Total in currency', moneyN(doc.fx_total) + ' ' + esc(doc.currency)) + row('سعر الصرف', 'Exchange rate', String(+doc.fx_rate)) : ''}
       ${n0(paid) ? row('المسدد', 'Paid', money(paid)) + row('المتبقي', 'Balance', money(n0(doc.total) - n0(paid))) : ''}</tbody></table></div>
     ${doc.note ? `<p class="small">${esc(doc.note)}</p>` : ''}
-    ${sale && !cn && c.iban ? `<p class="small">${L('للتحويل: الآيبان <span class="num">' + esc(c.iban) + '</span>' + (ibanBank(c.iban) ? ' — ' + esc(ibanBank(c.iban)) : ''), 'Bank transfer: IBAN <span class="num">' + esc(c.iban) + '</span>')}</p>` : ''}
+    ${sale && !cn && c.iban ? `<p class="small">${L('للتحويل: الآيبان <span class="num">' + esc(c.iban) + '</span>' + (ibanBank(c.iban) ? ' · ' + esc(ibanBank(c.iban)) : ''), 'Bank transfer: IBAN <span class="num">' + esc(c.iban) + '</span>')}</p>` : ''}
     <div class="iv-foot">${L('صدرت من نظام وعد · تاريخ الطباعة <span class="num">' + esc(today()) + '</span>', 'Issued by Waad · printed <span class="num">' + esc(today()) + '</span>')}</div></div>`;
 }

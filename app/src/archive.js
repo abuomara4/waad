@@ -4,7 +4,7 @@ const CO_DOC_T = { cr: ['السجل التجاري', 'Commercial registration'],
   civil_defense: ['شهادة الدفاع المدني', 'Civil defence certificate'], lease: ['عقد الإيجار', 'Lease contract'], insurance: ['وثيقة تأمين', 'Insurance policy'],
   zakat: ['شهادة الزكاة والدخل', 'Zakat certificate'], gosi: ['شهادة التأمينات الاجتماعية', 'GOSI certificate'], saudization: ['شهادة السعودة', 'Saudization certificate'],
   vat: ['شهادة ضريبة القيمة المضافة', 'VAT certificate'], other: ['مستند آخر', 'Other document'] };
-const coDocName = d => d.doc_type === 'other' ? ((LANG === 'en' && d.title_en) || d.title || '') : (CO_DOC_T[d.doc_type] || [''])[LANG === 'en' ? 1 : 0] + (d.title ? ' — ' + d.title : '');
+const coDocName = d => d.doc_type === 'other' ? ((LANG === 'en' && d.title_en) || d.title || '') : (CO_DOC_T[d.doc_type] || [''])[LANG === 'en' ? 1 : 0] + (d.title ? ' · ' + d.title : '');
 const expLeft = d => d ? Math.round((new Date(d) - new Date(today())) / 864e5) : null;
 const expBadge = d => { const n = expLeft(d); if (n == null) return '<span class="muted">—</span>';
   const c = n < 0 ? 'bad' : n <= 30 ? 'bad' : n <= 60 ? 'wait' : 'ok';
@@ -20,7 +20,7 @@ VIEWS['#/companydocs'] = async (page, arg, q) => {
   const cost = {}; logs.forEach(l => { const c = cost[l.vehicle_id] = cost[l.vehicle_id] || { fuel: 0, other: 0 }; c[l.kind === 'fuel' ? 'fuel' : 'other'] += n0(l.amount); });
   const svcDue = v => (v.next_service_date && expLeft(v.next_service_date) <= 30) || (v.next_service_km && v.odometer && v.odometer >= v.next_service_km - 500);
   const soon = docs.filter(d => d.expiry_date && expLeft(d.expiry_date) <= 60).length + cars.filter(v => v.active && carNext(v) && expLeft(carNext(v)) <= 60).length;
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('مستندات المنشأة والسيارات'))}</h1><div class="muted">${esc(tr('السجل التجاري والرخص والشهادات وعقود الإيجار والتأمين، وسيارات المنشأة — مع تنبيه قبل الانتهاء.'))}</div></div>
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('مستندات المنشأة والسيارات'))}</h1><div class="muted">${esc(tr('السجل التجاري والرخص والشهادات وعقود الإيجار والتأمين، وسيارات المنشأة، مع تنبيه قبل الانتهاء.'))}</div></div>
       <button class="btn pri" id="cdnew">${esc(tr(tab === 'docs' ? '+ مستند' : '+ سيارة'))}</button></div>
     <div class="tabs" style="max-width:420px"><button type="button" class="${tab === 'docs' ? 'on' : ''}" onclick="location.hash='#/companydocs'">${esc(tr('المستندات'))} <span class="num">${docs.length}</span></button><button type="button" class="${tab === 'vehicles' ? 'on' : ''}" onclick="location.hash='#/companydocs?t=vehicles'">${esc(tr('السيارات'))} <span class="num">${cars.length}</span></button></div>
     ${soon ? `<div class="note">${esc(tr('ينتهي أو انتهى خلال 60 يوما'))}: <b class="num">${soon}</b></div>` : ''}

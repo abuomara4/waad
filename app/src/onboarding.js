@@ -41,7 +41,7 @@ VIEWS['#/onboarding'] = async page => {
       await db.rpc('onboarding_items_set', { p_company: S.cid, p_items: (f.items || '').split('\n') }); await loadContext(); toast(tr('تم الحفظ')); route(); } });
   function open(e) {
     const s = steps(e);
-    const d = modal(tr('التهيئة والترحيب') + ' — ' + name(e), `<div style="display:grid;gap:8px">${s.map(x => x.manual
+    const d = modal(tr('التهيئة والترحيب') + ' · ' + name(e), `<div style="display:grid;gap:8px">${s.map(x => x.manual
       ? `<label class="row" style="gap:8px"><input type="checkbox" data-onb="${esc(x.k)}"${x.ok ? ' checked' : ''}> ${esc(tr(x.t))}</label>`
       : `<div class="row" style="gap:8px"><span class="badge ${x.ok ? 'ok' : 'wait'}">${x.ok ? '✓' : '○'}</span> ${esc(tr(x.t))} ${x.ok ? '' : `<a class="small" href="${x.h}">${esc(tr('أكمله'))}</a>`}</div>`).join('')}</div>
       <p class="muted small">${esc(tr('البنود بالعلامة تكتمل تلقائيا عند إدخال بياناتها في النظام.'))}</p>

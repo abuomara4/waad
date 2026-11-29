@@ -14,7 +14,7 @@ VIEWS['#/branches'] = async page => {
       ${admin ? `<button class="btn pri" id="brn">${esc(tr('+ فرع'))}</button>` : ''}</div>
     ${tbl([{ t: 'الفرع', h: b => `<b class="num">${esc(b.code)}</b> <span data-nt>${esc(brName(b))}</span>${b.is_main ? ` <span class="badge info">${esc(tr('الرئيسي'))}</span>` : ''}${b.active ? '' : ` <span class="badge">${esc(tr('موقوف'))}</span>`}<div class="small muted">${esc(b.city || '')}</div>` },
       { t: 'المدير', h: b => esc(b.manager_id && em[b.manager_id] ? em[b.manager_id].full_name : '—') }, { t: 'الموظفون', r: 1, h: b => `<span class="num">${staff(b.id)}</span>` }, { t: 'المستخدمون', r: 1, h: b => `<span class="num">${users(b.id)}</span>` },
-      { t: 'مركز التكلفة', h: b => `<span class="num">${esc(ccm[b.cost_center_id] || '—')}</span>` }, { t: 'المستودع', h: b => `<span class="num">${esc(whm[b.warehouse_id] || '—')}</span>` }], rows, { empty: 'لا توجد فروع بعد — المنشأة تعمل كفرع واحد', onRow: admin })}`;
+      { t: 'مركز التكلفة', h: b => `<span class="num">${esc(ccm[b.cost_center_id] || '—')}</span>` }, { t: 'المستودع', h: b => `<span class="num">${esc(whm[b.warehouse_id] || '—')}</span>` }], rows, { empty: 'لا توجد فروع بعد، المنشأة تعمل كفرع واحد', onRow: admin })}`;
   if (!admin) return;
   bindRows(page, rows, b => form(b)); $('#brn', page).onclick = () => form(null);
   function form(b) {
@@ -22,7 +22,7 @@ VIEWS['#/branches'] = async page => {
     modal(b ? tr('الفرع') + ' ' + b.code : tr('فرع جديد'), `<div class="fg">${field('رمز الفرع', inp('code', v.code, `required dir="ltr" maxlength="12" style="text-transform:uppercase" ${b ? 'readonly' : ''} placeholder="RUH"`))}
         ${field('اسم الفرع', inp('name', v.name, 'required maxlength="120"'))}${enF('name_en', v.name_en)}${field('المدينة', inp('city', v.city, 'maxlength="80"'))}
         ${field('العنوان', inp('address', v.address, 'maxlength="300"'), 'wide')}${field('الرقم الفرعي للسجل التجاري (اختياري)', inp('cr_sub', v.cr_sub, 'dir="ltr" inputmode="numeric" maxlength="10"'))}${field('هاتف الفرع', inp('phone', v.phone, 'dir="ltr" maxlength="20"'))}
-        ${field('مدير الفرع', `<select name="manager_id"><option value="">—</option>${emps.map(e => opt(e.id, e.emp_no + ' — ' + e.full_name, v.manager_id)).join('')}</select>`)}
+        ${field('مدير الفرع', `<select name="manager_id"><option value="">—</option>${emps.map(e => opt(e.id, e.emp_no + ' · ' + e.full_name, v.manager_id)).join('')}</select>`)}
         <label class="row small" style="gap:6px"><input type="checkbox" name="is_main" style="width:auto"${v.is_main ? ' checked' : ''}> ${esc(tr('الفرع الرئيسي'))}</label>
         ${b ? `<label class="row small" style="gap:6px"><input type="checkbox" name="active" style="width:auto"${v.active ? ' checked' : ''}> ${esc(tr('الفرع نشط'))}</label>` : ''}</div>
       ${b ? '' : `<p class="muted small">${esc(tr('يُنشأ مع الفرع مركز تكلفة ومستودع برمز BR- ثم رمز الفرع.'))}</p>`}`, {

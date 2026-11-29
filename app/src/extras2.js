@@ -1,6 +1,6 @@
 /* ===== second free batch (0154 HR, 0155 sales / finance) ===== */
 const stars = n => n ? `<span class="num">${n}</span>/5` : '—';
-const rateSel = (name, v) => `<select name="${name}">${[5, 4, 3, 2, 1].map(n => opt(n, n + ' — ' + tr(['', 'ضعيف', 'مقبول', 'جيد', 'جيد جدا', 'ممتاز'][n]), String(v || 3))).join('')}</select>`;
+const rateSel = (name, v) => `<select name="${name}">${[5, 4, 3, 2, 1].map(n => opt(n, n + ' · ' + tr(['', 'ضعيف', 'مقبول', 'جيد', 'جيد جدا', 'ممتاز'][n]), String(v || 3))).join('')}</select>`;
 
 /* ----- 8. staff directory ----- */
 VIEWS['#/directory'] = async (page, arg, q) => {
@@ -37,7 +37,7 @@ VIEWS['#/grievance'] = async page => {
       <label class="row small wide" style="gap:6px"><input type="checkbox" name="an" style="width:auto"> ${esc(tr('أرسله بدون اسمي (لا يظهر اسمي لمن يعالج البلاغ)'))}</label></div>
       <p class="muted small">${esc(tr('يُحفظ البلاغ في النظام بسرية، ولا يراه إلا من اخترته. تابع الرد من هذه الصفحة.'))}</p>`,
     { ok: 'إرسال', onOk: async f => { const no = await db.rpc('grievance_submit', { p_company: S.cid, p_category: f.c, p_subject: f.s, p_body: f.b, p_anonymous: !!f.an, p_to: f.to }); toast(tr('أُرسل البلاغ') + ' ' + no); route(); } });
-  bindRows(page, mine, g => { const d = modal(g.no + ' — ' + g.subject, `<p style="white-space:pre-wrap">${esc(g.body)}</p>${grvBadge(g.status)}${g.resolution ? `<div class="note" style="margin-top:8px">${esc(tr('ما تم'))}: ${esc(g.resolution)}</div>` : ''}${grvThread(g)}
+  bindRows(page, mine, g => { const d = modal(g.no + ' · ' + g.subject, `<p style="white-space:pre-wrap">${esc(g.body)}</p>${grvBadge(g.status)}${g.resolution ? `<div class="note" style="margin-top:8px">${esc(tr('ما تم'))}: ${esc(g.resolution)}</div>` : ''}${grvThread(g)}
       ${g.status !== 'closed' ? field('إضافة تعليق', '<textarea name="r" rows="2"></textarea>') : ''}`, g.status !== 'closed' ? { ok: 'إرسال', onOk: async f => { if (!(f.r || '').trim()) throw new Error(tr('اكتب التعليق')); await db.rpc('grievance_reply', { p_id: g.id, p_body: f.r }); toast(tr('تم')); route(); } } : {}); });
 };
 VIEWS['#/grievances'] = async page => {
@@ -47,7 +47,7 @@ VIEWS['#/grievances'] = async page => {
     ${tbl([{ t: 'الرقم', h: g => `<span class="num">${esc(g.no)}</span>` }, { t: 'الموضوع', h: g => esc(g.subject) + `<div class="small muted">${esc(tr(GRV_C[g.category]))}${g.to === 'owner' ? ' · ' + esc(tr('إلى المالك')) : ''}</div>` },
       { t: 'مقدم البلاغ', h: g => g.reporter ? `<span data-nt>${esc(g.reporter.name)}</span> <span class="small muted num">${esc(g.reporter.no)}</span>` : `<span class="muted">${esc(tr('بدون اسم'))}</span>` },
       { t: 'التاريخ', h: g => fdate(String(g.created_at).slice(0, 10)) }, { t: 'الحالة', h: g => grvBadge(g.status) }], rows, { empty: 'لا توجد بلاغات', onRow: true })}`;
-  bindRows(page, rows, g => { const d = modal(g.no + ' — ' + g.subject, `<p class="small muted">${esc(tr(GRV_C[g.category]))} · ${g.reporter ? esc(g.reporter.name) : esc(tr('بدون اسم'))}</p><p style="white-space:pre-wrap">${esc(g.body)}</p>${grvThread(g)}
+  bindRows(page, rows, g => { const d = modal(g.no + ' · ' + g.subject, `<p class="small muted">${esc(tr(GRV_C[g.category]))} · ${g.reporter ? esc(g.reporter.name) : esc(tr('بدون اسم'))}</p><p style="white-space:pre-wrap">${esc(g.body)}</p>${grvThread(g)}
       <div class="fg">${field('ردك على مقدم البلاغ', '<textarea name="r" rows="2"></textarea>', 'wide')}${field('الحالة', `<select name="st">${Object.entries(GRV_S).map(([k, [t]]) => opt(k, tr(t), g.status)).join('')}</select>`)}
       ${field('ما تم بشأن البلاغ', inp('res', g.resolution || ''), 'wide')}</div>`,
     { onOk: async f => { if ((f.r || '').trim()) await db.rpc('grievance_reply', { p_id: g.id, p_body: f.r });
@@ -96,7 +96,7 @@ const SC_C = { technical: 'المعرفة الفنية', experience: 'الخبر
 const SC_R = { hire: ['يُعيّن', 'ok'], maybe: ['ربما', 'wait'], no: ['لا يُعيّن', 'bad'] };
 async function scorecardDialog(c) {
   const all = await db.get('candidate_scores', { candidate_id: 'eq.' + c.id, order: 'created_at' }).catch(() => []), mine = all.find(x => x.by_user === S.session.user.id) || {};
-  modal(tr('بطاقة تقييم المقابلة') + ' — ' + c.full_name, `${all.length ? `<div class="tw"><table><thead><tr><th>${esc(tr('المقيّم'))}</th>${Object.values(SC_C).map(t => `<th class="c">${esc(tr(t))}</th>`).join('')}<th class="c">${esc(tr('المتوسط'))}</th><th>${esc(tr('التوصية'))}</th></tr></thead><tbody>
+  modal(tr('بطاقة تقييم المقابلة') + ' · ' + c.full_name, `${all.length ? `<div class="tw"><table><thead><tr><th>${esc(tr('المقيّم'))}</th>${Object.values(SC_C).map(t => `<th class="c">${esc(tr(t))}</th>`).join('')}<th class="c">${esc(tr('المتوسط'))}</th><th>${esc(tr('التوصية'))}</th></tr></thead><tbody>
       ${all.map(s => `<tr><td data-nt>${esc(s.by_name || '')}</td>${Object.keys(SC_C).map(k => `<td class="c num">${s.ratings[k] || '—'}</td>`).join('')}<td class="c"><b class="num">${s.score}</b></td><td><span class="badge ${SC_R[s.recommendation][1]}">${esc(tr(SC_R[s.recommendation][0]))}</span>${s.notes ? `<div class="small muted">${esc(s.notes)}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <h3 style="margin:12px 0 6px">${esc(tr('تقييمك'))}</h3><div class="fg">${Object.entries(SC_C).map(([k, t]) => field(t, rateSel('s_' + k, (mine.ratings || {})[k]))).join('')}
       ${field('التوصية', `<select name="rec">${Object.entries(SC_R).map(([k, [t]]) => opt(k, tr(t), mine.recommendation || 'maybe')).join('')}</select>`)}${field('ملاحظات', `<textarea name="n" rows="2">${esc(mine.notes || '')}</textarea>`, 'wide')}</div>`,
@@ -107,7 +107,7 @@ async function scoreCompare(o, cands) {
   const rows = cands.map(c => { const s = sc.filter(x => x.candidate_id === c.id), avg = k => s.length && s.some(x => x.ratings[k]) ? r2(s.reduce((a, x) => a + n0(x.ratings[k]), 0) / s.filter(x => x.ratings[k]).length) : null;
     return { c, n: s.length, per: Object.fromEntries(Object.keys(SC_C).map(k => [k, avg(k)])), score: s.length ? r2(s.reduce((a, x) => a + n0(x.score), 0) / s.length) : null, hire: s.filter(x => x.recommendation === 'hire').length }; })
     .sort((a, b) => (b.score || 0) - (a.score || 0));
-  modal(tr('مقارنة المرشحين') + ' — ' + o.title, `<div class="tw"><table><thead><tr><th>${esc(tr('المرشح'))}</th>${Object.values(SC_C).map(t => `<th class="c">${esc(tr(t))}</th>`).join('')}<th class="c">${esc(tr('المتوسط'))}</th><th class="c">${esc(tr('يُعيّن'))}</th><th class="c">${esc(tr('المقيّمون'))}</th></tr></thead><tbody>
+  modal(tr('مقارنة المرشحين') + ' · ' + o.title, `<div class="tw"><table><thead><tr><th>${esc(tr('المرشح'))}</th>${Object.values(SC_C).map(t => `<th class="c">${esc(tr(t))}</th>`).join('')}<th class="c">${esc(tr('المتوسط'))}</th><th class="c">${esc(tr('يُعيّن'))}</th><th class="c">${esc(tr('المقيّمون'))}</th></tr></thead><tbody>
     ${rows.map((x, i) => `<tr${i === 0 && x.score ? ' style="background:var(--ok-bg,rgba(0,160,80,.08))"' : ''}><td data-nt>${esc(x.c.full_name)}<div class="small muted">${esc(STAGES[x.c.stage] || '')}</div></td>${Object.keys(SC_C).map(k => `<td class="c num">${x.per[k] == null ? '—' : x.per[k]}</td>`).join('')}<td class="c"><b class="num">${x.score == null ? '—' : x.score}</b></td><td class="c num">${x.hire}</td><td class="c num">${x.n}</td></tr>`).join('')}</tbody></table></div>
     <p class="muted small">${esc(tr('مرتبة حسب متوسط التقييم. كل مقيّم يقيّم من «بطاقة التقييم» في ملف المرشح.'))}</p>`, { wide: true });
 }
@@ -116,7 +116,7 @@ async function scoreCompare(o, cands) {
 const JD_F = [['purpose', 'الغرض من الوظيفة'], ['duties', 'المهام والمسؤوليات'], ['qualifications', 'المؤهلات'], ['experience', 'الخبرة'], ['skills', 'المهارات والجدارات']];
 VIEWS['#/jobdesc'] = async page => {
   const [rows, deps, grades] = await Promise.all([db.get('job_descriptions', { company_id: 'eq.' + S.cid, order: 'title' }), db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('job_grades', { company_id: 'eq.' + S.cid, order: 'code' }).catch(() => [])]);
-  const dm = {}; deps.forEach(d => dm[d.id] = d.name); const gm = {}; grades.forEach(g => gm[g.id] = g.code + ' — ' + g.name); const hr = isHR() || hrCan('hr_recruit');
+  const dm = {}; deps.forEach(d => dm[d.id] = d.name); const gm = {}; grades.forEach(g => gm[g.id] = g.code + ' · ' + g.name); const hr = isHR() || hrCan('hr_recruit');
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('مكتبة الوصف الوظيفي'))}</h1><div class="muted">${esc(tr('مهام كل وظيفة ومؤهلاتها، تُربط بالوظائف الشاغرة وتُطبع مع العرض الوظيفي.'))}</div></div>${hr ? `<button class="btn pri" id="jdn">+ ${esc(tr('وصف وظيفي'))}</button>` : ''}</div>
     ${tbl([{ t: 'الوظيفة', h: j => `<b data-nt>${esc((LANG === 'en' && j.title_en) || j.title)}</b>` }, { t: 'الإدارة', h: j => esc(dm[j.department_id] || '—') }, { t: 'الدرجة', h: j => esc(gm[j.grade_id] || '—') },
       { t: '', h: j => `<button class="btn sm" data-jdp="${j.id}">${esc(tr('طباعة'))}</button>` }], rows, { empty: 'لا توجد أوصاف وظيفية بعد', onRow: true })}`;
@@ -133,10 +133,10 @@ VIEWS['#/jobdesc'] = async page => {
 // the printable job description (optionally for a named candidate, with the offer)
 async function jdPrint(j, dm, gm, cand) {
   if (!j) return;
-  if (!dm) { const [deps, grades] = await Promise.all([db.get('departments', { company_id: 'eq.' + S.cid }), db.get('job_grades', { company_id: 'eq.' + S.cid }).catch(() => [])]); dm = {}; deps.forEach(d => dm[d.id] = d.name); gm = {}; grades.forEach(g => gm[g.id] = g.code + ' — ' + g.name); }
+  if (!dm) { const [deps, grades] = await Promise.all([db.get('departments', { company_id: 'eq.' + S.cid }), db.get('job_grades', { company_id: 'eq.' + S.cid }).catch(() => [])]); dm = {}; deps.forEach(d => dm[d.id] = d.name); gm = {}; grades.forEach(g => gm[g.id] = g.code + ' · ' + g.name); }
   const n = document.createElement('div'); n.className = 'pdoc';
-  n.innerHTML = printHead(tr('الوصف الوظيفي') + ' — ' + j.title) + `${cand ? `<p>${esc(tr('مرفق بالعرض الوظيفي المقدم إلى'))}: <b>${esc(cand.full_name)}</b></p>` : ''}
-    <table class="kv"><tbody><tr><td>${esc(tr('المسمى الوظيفي'))}</td><td><b>${esc(j.title)}</b>${j.title_en ? ` — <span dir="ltr">${esc(j.title_en)}</span>` : ''}</td></tr><tr><td>${esc(tr('الإدارة'))}</td><td>${esc(dm[j.department_id] || '—')}</td></tr>
+  n.innerHTML = printHead(tr('الوصف الوظيفي') + ' · ' + j.title) + `${cand ? `<p>${esc(tr('مرفق بالعرض الوظيفي المقدم إلى'))}: <b>${esc(cand.full_name)}</b></p>` : ''}
+    <table class="kv"><tbody><tr><td>${esc(tr('المسمى الوظيفي'))}</td><td><b>${esc(j.title)}</b>${j.title_en ? ` · <span dir="ltr">${esc(j.title_en)}</span>` : ''}</td></tr><tr><td>${esc(tr('الإدارة'))}</td><td>${esc(dm[j.department_id] || '—')}</td></tr>
       ${j.grade_id ? `<tr><td>${esc(tr('الدرجة'))}</td><td>${esc(gm[j.grade_id] || '')}</td></tr>` : ''}${j.reports_to ? `<tr><td>${esc(tr('يرتبط بـ'))}</td><td>${esc(j.reports_to)}</td></tr>` : ''}</tbody></table>
     ${JD_F.filter(([k]) => j[k]).map(([k, t]) => `<h3>${esc(tr(t))}</h3><div style="white-space:pre-wrap">${esc(j[k])}</div>`).join('')}
     <div style="margin-top:40px;display:flex;justify-content:space-between"><div>${esc(tr('اطلعت عليه'))}: ____________</div><div>${esc(tr('التوقيع'))}: ____________</div><div>${esc(tr('التاريخ'))}: ____________</div></div>`;
@@ -146,7 +146,7 @@ async function jdPrint(j, dm, gm, cand) {
 /* ----- 13. the customer's quotation page: #/q/<token>, no sign-in ----- */
 const quoteToken = () => (location.hash.match(/^#\/q\/([0-9a-f]{64})/) || [])[1] || null;
 async function quotePublicView(token) {
-  document.title = tr('عرض سعر') + ' — ' + tr('وعد');
+  document.title = tr('عرض سعر') + ' · ' + tr('وعد');
   $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
   let o = null; try { o = await db.rpc('quote_view', { p_token: token }); } catch (e) { o = null; }
   const box = $('.portal');
@@ -158,10 +158,10 @@ async function quotePublicView(token) {
       <p class="r">${esc(tr('قبل الضريبة'))} ${money(o.subtotal)} · ${esc(tr('الضريبة'))} ${money(o.vat)} · <b>${esc(tr('الإجمالي'))} ${money(o.total)}</b></p>${o.terms ? `<p class="small"><b>${esc(tr('الشروط'))}:</b> ${esc(o.terms)}</p>` : ''}
       ${o.status === 'open' && !o.expired ? `<form id="qf" class="fg" style="margin-top:12px" novalidate>${field('اسمك وصفتك', inp('n', '', 'required maxlength="120"'))}${field('ملاحظة (إلزامية عند الرفض)', inp('note', '', 'maxlength="500"'))}</form><div id="qerr"></div>
         <div class="row" style="gap:8px;margin-top:10px"><button class="btn pri" id="qy">${esc(tr('أقبل العرض'))}</button><button class="btn danger" id="qn">${esc(tr('أرفض'))}</button></div>`
-        : o.status === 'open' ? `<div class="note">${esc(tr('انتهت صلاحية العرض — تواصل مع الشركة'))}</div>` : `<p class="small">${esc(o.decided_by || '')} ${o.decided_at ? fdate(String(o.decided_at).slice(0, 10)) : ''}</p>`}</div>
+        : o.status === 'open' ? `<div class="note">${esc(tr('انتهت صلاحية العرض، تواصل مع الشركة'))}</div>` : `<p class="small">${esc(o.decided_by || '')} ${o.decided_at ? fdate(String(o.decided_at).slice(0, 10)) : ''}</p>`}</div>
     <p class="small muted" style="text-align:center">${esc(tr('هذه الصفحة خاصة بكم؛ لا تشاركوا رابطها.'))} · ${esc(tr('نظام وعد'))}</p>`;
   $('#plg').onclick = () => { setLang(LANG === 'en' ? 'ar' : 'en'); quotePublicView(token); };
-  const dec = ok => async () => { const f = formData($('#qf')); try { const r = await db.rpc('quote_respond', { p_token: token, p_accept: ok, p_name: f.n, p_note: f.note || null }); toast(ok ? tr('شكرا لكم، تم قبول العرض') + (r && r !== 'rejected' ? ' — ' + r : '') : tr('تم تسجيل الرفض')); quotePublicView(token); } catch (e) { showErr($('#qerr'), e); } };
+  const dec = ok => async () => { const f = formData($('#qf')); try { const r = await db.rpc('quote_respond', { p_token: token, p_accept: ok, p_name: f.n, p_note: f.note || null }); toast(ok ? tr('شكرا لكم، تم قبول العرض') + (r && r !== 'rejected' ? ' · ' + r : '') : tr('تم تسجيل الرفض')); quotePublicView(token); } catch (e) { showErr($('#qerr'), e); } };
   if ($('#qy')) { $('#qy').onclick = dec(true); $('#qn').onclick = dec(false); }
 }
 async function quoteLinkDialog(doc, party) {
@@ -185,9 +185,9 @@ VIEWS['#/landed'] = async page => {
       { t: 'الإجمالي', r: 1, h: l => money(l.total) }, { t: 'على المخزون', r: 1, h: l => money(l.to_stock) }, { t: 'على تكلفة المبيعات', r: 1, h: l => money(l.to_cogs) }], rows, { empty: 'لا توجد تكاليف محمّلة', onRow: true })}`;
   bindRows(page, rows, l => modal(l.no, tbl([{ t: 'الصنف', h: x => esc(x.name) }, { t: 'الكمية', r: 1, h: x => `<span class="num">${+x.qty}</span>` }, { t: 'قيمة الشراء', r: 1, h: x => money(x.value) }, { t: 'نصيبه', r: 1, h: x => money(x.share) }, { t: 'على المخزون', r: 1, h: x => money(x.stock) }, { t: 'على تكلفة المبيعات', r: 1, h: x => money(x.cogs) }], l.allocation, {}), { wide: true }));
   const crow = () => `<tr><td><select data-c="t">${Object.entries(LC_T).map(([k, t]) => opt(k, tr(t))).join('')}</select></td><td><input data-c="a" type="number" min="0" step="0.01" style="width:120px"></td><td><input data-c="n" maxlength="120"></td><td><button type="button" class="btn sm" data-cx aria-label="${esc(tr('حذف'))}">×</button></td></tr>`;
-  $('#lcn', page).onclick = () => { const d = modal(tr('تكاليف محمّلة جديدة'), `<div class="fg">${field('التاريخ', `<input type="date" name="d" value="${today()}" max="${today()}">`)}${field('تُدفع من', `<select name="acc">${cash.map(a => opt(a.code, a.code + ' — ' + a.name, '1120')).join('')}</select>`)}
+  $('#lcn', page).onclick = () => { const d = modal(tr('تكاليف محمّلة جديدة'), `<div class="fg">${field('التاريخ', `<input type="date" name="d" value="${today()}" max="${today()}">`)}${field('تُدفع من', `<select name="acc">${cash.map(a => opt(a.code, a.code + ' · ' + a.name, '1120')).join('')}</select>`)}
       ${field('طريقة التوزيع', `<select name="m">${opt('value', tr('حسب قيمة الشراء'))}${opt('qty', tr('حسب الكمية'))}</select>`)}
-      <div class="wide"><label>${esc(tr('فواتير الشراء'))}</label><div style="max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px">${bills.map(b => `<label class="row small" style="gap:6px"><input type="checkbox" data-b="${b.id}" style="width:auto"> <span class="num">${esc(b.supplier_ref || b.no)}</span> — ${esc(pm[b.party_id] || '')} — ${fdate(b.date)} — ${money(b.subtotal)}</label>`).join('')}</div></div></div>
+      <div class="wide"><label>${esc(tr('فواتير الشراء'))}</label><div style="max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px">${bills.map(b => `<label class="row small" style="gap:6px"><input type="checkbox" data-b="${b.id}" style="width:auto"> <span class="num">${esc(b.supplier_ref || b.no)}</span> · ${esc(pm[b.party_id] || '')} · ${fdate(b.date)} · ${money(b.subtotal)}</label>`).join('')}</div></div></div>
       <div class="tw"><table class="lines"><thead><tr><th>${esc(tr('النوع'))}</th><th>${esc(tr('المبلغ'))}</th><th>${esc(tr('ملاحظة'))}</th><th></th></tr></thead><tbody id="lcl">${crow()}</tbody></table></div><button type="button" class="btn sm" id="lca" style="margin-top:6px">+ ${esc(tr('تكلفة'))}</button>`,
     { wide: true, onOk: async f => { const bs = $$('[data-b]:checked', d).map(x => x.dataset.b), cs = $$('#lcl tr', d).map(t => ({ type: $('[data-c=t]', t).value, amount: +$('[data-c=a]', t).value, note: $('[data-c=n]', t).value })).filter(c => c.amount > 0);
       if (!bs.length) throw new Error(tr('اختر فاتورة شراء واحدة على الأقل')); if (!cs.length) throw new Error(tr('أدخل التكاليف'));
@@ -209,8 +209,8 @@ VIEWS['#/deferred'] = async page => {
       { t: 'الحالة', h: s => `<span class="badge ${ST[s.status][1]}">${esc(tr(ST[s.status][0]))}</span>` }, { t: '', h: s => s.status === 'active' ? `<button class="btn sm" data-dfs="${s.id}">${esc(tr('إيقاف'))}</button>` : '' }], rows, { empty: 'لا توجد إيرادات مؤجلة' })}`;
   $('#dfr', page).onclick = () => busy($('#dfr', page), async () => { const n = await db.rpc('deferred_run', { p_company: S.cid, p_through: today() }); toast(tr('رُحّل') + ' ' + n + ' ' + tr('قيد')); route(); });
   $$('[data-dfs]', page).forEach(b => b.onclick = async () => { await db.rpc('deferred_stop', { p_id: b.dataset.dfs }); route(); });
-  $('#dfn', page).onclick = () => modal(tr('إيراد مؤجل'), `<div class="fg">${field('الوصف', inp('n', '', 'required maxlength="120"'), 'wide')}${field('الفاتورة (اختياري)', `<select name="inv"><option value="">—</option>${invs.map(i => opt(i.id, i.no + ' — ' + i.date + ' — ' + moneyN(i.subtotal))).join('')}</select>`)}
-      ${field('حساب الإيراد', `<select name="ra">${rev.map(a => opt(a.code, a.code + ' — ' + a.name, '4200')).join('')}</select>`)}${field('المبلغ قبل الضريبة', inp('a', '', 'type="number" min="0" step="0.01"'))}
+  $('#dfn', page).onclick = () => modal(tr('إيراد مؤجل'), `<div class="fg">${field('الوصف', inp('n', '', 'required maxlength="120"'), 'wide')}${field('الفاتورة (اختياري)', `<select name="inv"><option value="">—</option>${invs.map(i => opt(i.id, i.no + ' · ' + i.date + ' · ' + moneyN(i.subtotal))).join('')}</select>`)}
+      ${field('حساب الإيراد', `<select name="ra">${rev.map(a => opt(a.code, a.code + ' · ' + a.name, '4200')).join('')}</select>`)}${field('المبلغ قبل الضريبة', inp('a', '', 'type="number" min="0" step="0.01"'))}
       ${field('من شهر', `<input type="month" name="st" value="${today().slice(0, 7)}">`)}${field('عدد الأشهر', inp('m', 12, 'type="number" min="2" max="120"'))}</div>
       <p class="muted small">${esc(tr('عند الحفظ يُنقل المبلغ من حساب الإيراد إلى «إيرادات مؤجلة» (2180)، ثم يُثبت كل شهر جزؤه بزر الترحيل أو عند إقفال الشهر.'))}</p>`,
     { onOk: async f => { await db.rpc('deferred_create', { p_company: S.cid, p_doc: { name: f.n, invoice: f.inv || null, revenue: f.ra, amount: +f.a, start: f.st + '-01', months: +f.m } }); toast(tr('تم الحفظ')); route(); } });
@@ -224,7 +224,7 @@ VIEWS['#/payrun'] = async page => {
   const pm = {}; parties.forEach(p => pm[p.id] = p); const paid = await paidMap(DOCS.purchases, bills.map(b => b.id)), cash = acc.filter(a => a.parent_code === '1100' && !a.is_header);
   const open = bills.filter(b => !b.currency && n0(b.total) - n0(paid[b.id]) > 0.009).map(b => Object.assign(b, { rem: r2(n0(b.total) - n0(paid[b.id])) }));
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('دفعة سداد جماعية'))}</h1><div class="muted">${esc(tr('اختر فواتير الموردين المستحقة وادفعها مرة واحدة، ثم نزّل ملف البنك بأسماء الموردين والآيبان والمبالغ.'))}</div></div></div>
-    <div class="card"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">${field('تُدفع من', `<select id="pra">${cash.map(a => opt(a.code, a.code + ' — ' + a.name, '1120')).join('')}</select>`)}${field('التاريخ', `<input type="date" id="prd" value="${today()}" max="${today()}">`)}
+    <div class="card"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">${field('تُدفع من', `<select id="pra">${cash.map(a => opt(a.code, a.code + ' · ' + a.name, '1120')).join('')}</select>`)}${field('التاريخ', `<input type="date" id="prd" value="${today()}" max="${today()}">`)}
       <label class="row small" style="gap:4px"><input type="checkbox" id="prall" style="width:auto"> ${esc(tr('المستحق حتى اليوم'))}</label><div class="sp"></div><b>${esc(tr('الإجمالي'))}: <span id="prt" class="num">${money(0)}</span></b><button class="btn pri" id="prgo" disabled>${esc(tr('سداد المحدد'))}</button></div>
     ${tbl([{ t: '', h: b => `<input type="checkbox" data-pb="${b.id}" style="width:auto" aria-label="${esc(tr('تحديد'))}">` }, { t: 'المورد', h: b => `<span data-nt>${esc((pm[b.party_id] || {}).name || '')}</span>${(pm[b.party_id] || {}).iban ? '' : ` <span class="badge wait">${esc(tr('بدون آيبان'))}</span>`}` },
       { t: 'الفاتورة', h: b => `<span class="num">${esc(b.supplier_ref || b.no)}</span>` }, { t: 'الاستحقاق', h: b => fdate(b.due_date) + (b.due_date < today() ? ` <span class="badge bad">${esc(tr('متأخرة'))}</span>` : '') },
@@ -247,11 +247,11 @@ VIEWS['#/payrun'] = async page => {
 const WHT_T = { management: 'أتعاب إدارة', royalty: 'إتاوات / ريع', dividends: 'أرباح موزعة', rent: 'إيجار', loan: 'عوائد قروض', insurance: 'أقساط تأمين أو إعادة تأمين', technical: 'خدمات فنية أو استشارية',
   air: 'تذاكر طيران أو شحن جوي / بحري', telecom: 'خدمات اتصالات هاتفية دولية', land_transport: 'نقل بري داخل المملكة', other: 'أي مدفوعات أخرى' };
 const WHT_R = { management: 20, royalty: 15, dividends: 5, rent: 5, loan: 5, insurance: 5, technical: 5, air: 5, telecom: 5, land_transport: 15, other: 15 };
-const WHT_SRC = 'الدليل الإرشادي العام لضريبة الاستقطاع — هيئة الزكاة والضريبة والجمارك (مايو 2026): المادة 68 من نظام ضريبة الدخل والمادة 63 من لائحته التنفيذية';
+const WHT_SRC = 'الدليل الإرشادي العام لضريبة الاستقطاع، هيئة الزكاة والضريبة والجمارك (مايو 2026): المادة 68 من نظام ضريبة الدخل والمادة 63 من لائحته التنفيذية';
 function whtDialog(doc, party, rem, acc) {
   const cash = (acc || []).filter(a => a.parent_code === '1100' && !a.is_header);
-  const d = modal(tr('سداد مع ضريبة الاستقطاع'), `<div class="fg">${field('نوع الدفعة', `<select name="t" id="wtt">${Object.entries(WHT_T).map(([k, t]) => opt(k, tr(t) + ' — ' + WHT_R[k] + '%', party.wht_type || 'technical')).join('')}</select>`, 'wide')}
-      ${field('المبلغ الإجمالي المستحق للمورد', inp('g', rem, `type="number" min="0" step="0.01" max="${rem}"`))}${field('تُدفع من', `<select name="acc">${(cash.length ? cash : [{ code: '1120', name: tr('البنك') }]).map(a => opt(a.code, a.code + ' — ' + a.name, '1120')).join('')}</select>`)}
+  const d = modal(tr('سداد مع ضريبة الاستقطاع'), `<div class="fg">${field('نوع الدفعة', `<select name="t" id="wtt">${Object.entries(WHT_T).map(([k, t]) => opt(k, tr(t) + ' · ' + WHT_R[k] + '%', party.wht_type || 'technical')).join('')}</select>`, 'wide')}
+      ${field('المبلغ الإجمالي المستحق للمورد', inp('g', rem, `type="number" min="0" step="0.01" max="${rem}"`))}${field('تُدفع من', `<select name="acc">${(cash.length ? cash : [{ code: '1120', name: tr('البنك') }]).map(a => opt(a.code, a.code + ' · ' + a.name, '1120')).join('')}</select>`)}
       ${field('التاريخ', `<input type="date" name="d" value="${today()}" max="${today()}">`)}<div class="wide"><p class="small" id="wth" style="margin:0"></p></div>
       <label class="row small wide" style="gap:6px"><input type="checkbox" name="rem" style="width:auto" checked> ${esc(tr('احفظ نوع الدفعة لهذا المورد'))}</label></div>
       <p class="muted small">${esc(tr('ضريبة الاستقطاع على المدفوعات لغير المقيمين مقابل دخل من مصدر في المملكة. تُحجز من المبلغ وتُسدَّد لهيئة الزكاة والضريبة والجمارك خلال أول 10 أيام من الشهر التالي، ويُعطى المستفيد شهادة بها.'))} ${esc(tr('المصدر'))}: ${esc(tr(WHT_SRC))}.
@@ -269,7 +269,7 @@ VIEWS['#/wht'] = async (page, arg, q) => {
     <div class="grid" style="margin-bottom:14px"><div class="card kpi"><div class="muted small">${esc(tr('الضريبة المحجوزة'))}</div><div class="v num">${money(m.tax)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('سُددت للهيئة'))}</div><div class="v num">${money(m.remitted)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('آخر موعد للسداد والإقرار'))}</div><div class="v num ${due > 0 && m.due < today() ? 'bad' : ''}">${fdate(m.due)}</div></div></div>
-    ${due > 0 ? `<div class="card row" style="gap:8px;align-items:flex-end">${field('تُسدد من', `<select id="wra">${cash.map(a => opt(a.code, a.code + ' — ' + a.name, '1120')).join('')}</select>`)}<button class="btn pri" id="wrg">${esc(tr('تسجيل السداد للهيئة'))} (${money(due)})</button></div>` : ''}
+    ${due > 0 ? `<div class="card row" style="gap:8px;align-items:flex-end">${field('تُسدد من', `<select id="wra">${cash.map(a => opt(a.code, a.code + ' · ' + a.name, '1120')).join('')}</select>`)}<button class="btn pri" id="wrg">${esc(tr('تسجيل السداد للهيئة'))} (${money(due)})</button></div>` : ''}
     ${tbl([{ t: 'التاريخ', h: x => fdate(x.date) }, { t: 'المستفيد', h: x => `<span data-nt>${esc(x.party)}</span>${x.country ? ` <span class="small muted num">${esc(x.country)}</span>` : ''}` }, { t: 'نوع الدفعة', h: x => esc(tr(WHT_T[x.type] || x.type)) },
       { t: 'الفاتورة', h: x => `<span class="num">${esc(x.bill || '')}</span>` }, { t: 'المبلغ', r: 1, h: x => money(x.gross) }, { t: 'النسبة', r: 1, h: x => `<span class="num">${+x.rate}%</span>` }, { t: 'الضريبة', r: 1, h: x => `<b>${money(x.tax)}</b>` },
       { t: '', h: x => (x.remitted_at ? `<span class="badge ok">${esc(tr('سُددت'))}</span> ` : '') + `<button class="btn sm" data-wc="${x.id}">${esc(tr('شهادة'))}</button>` }], m.rows, { empty: 'لا توجد ضريبة استقطاع في هذا الشهر' })}

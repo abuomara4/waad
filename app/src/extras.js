@@ -5,10 +5,10 @@
 const DUN_CH = { whatsapp: 'واتساب', email: 'إيميل', copy: 'نسخ', print: 'طباعة' };
 function dunText(c, lang, url) {
   const co = (S.company || {}).name || '', en = lang === 'en';
-  const ls = c.invoices.map(i => en ? `• Invoice ${i.no} of ${i.date} — due ${i.due} — outstanding ${money(i.rem)} — ${i.days} days late`
-    : `• فاتورة رقم ${i.no} بتاريخ ${i.date} — استحقت في ${i.due} — المتبقي ${money(i.rem)} — متأخرة ${i.days} يوما`);
+  const ls = c.invoices.map(i => en ? `• Invoice ${i.no} of ${i.date}, due ${i.due}, outstanding ${money(i.rem)} · ${i.days} days late`
+    : `• فاتورة رقم ${i.no} بتاريخ ${i.date} · استحقت في ${i.due} · المتبقي ${money(i.rem)} · متأخرة ${i.days} يوما`);
   return en ? `Dear ${c.contact || c.name},\n\nThis is a friendly reminder of the following invoices from ${co} that are past due:\n\n${ls.join('\n')}\n\nTotal outstanding: ${money(c.overdue)}${url ? `\nYour invoices and statement: ${url}` : ''}\n\nThank you. If you have already paid, please disregard this message.`
-    : `السادة ${c.name}${c.contact ? ' — ' + c.contact : ''}،\n\nنود تذكيركم بالفواتير التالية من ${co} وقد تجاوزت موعد سدادها:\n\n${ls.join('\n')}\n\nإجمالي المستحق: ${money(c.overdue)}${url ? `\nللاطلاع على الفواتير وكشف الحساب: ${url}` : ''}\n\nشاكرين تعاونكم، وإن كنتم سددتم فنرجو تجاهل هذه الرسالة.`;
+    : `السادة ${c.name}${c.contact ? ' · ' + c.contact : ''}،\n\nنود تذكيركم بالفواتير التالية من ${co} وقد تجاوزت موعد سدادها:\n\n${ls.join('\n')}\n\nإجمالي المستحق: ${money(c.overdue)}${url ? `\nللاطلاع على الفواتير وكشف الحساب: ${url}` : ''}\n\nشاكرين تعاونكم، وإن كنتم سددتم فنرجو تجاهل هذه الرسالة.`;
 }
 VIEWS['#/dunning'] = async page => {
   if (!can('sales')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
@@ -29,8 +29,8 @@ VIEWS['#/dunning'] = async page => {
 };
 async function dunDialog(c, lang) {
   let url = ''; try { url = location.origin + location.pathname + '#/portal/' + await db.rpc('portal_link_get', { p_party: c.party_id }); } catch (e) { url = ''; }
-  const txt = dunText(c, lang, url), sub = lang === 'en' ? `Payment reminder — ${(S.company || {}).name || ''}` : `تذكير بفواتير مستحقة — ${(S.company || {}).name || ''}`, q = encodeURIComponent;
-  const d = modal(tr('تذكير العميل') + ' — ' + c.name, `<textarea id="dtx" rows="12" style="width:100%" dir="${lang === 'en' ? 'ltr' : 'rtl'}">${esc(txt)}</textarea>
+  const txt = dunText(c, lang, url), sub = lang === 'en' ? `Payment reminder: ${(S.company || {}).name || ''}` : `تذكير بفواتير مستحقة: ${(S.company || {}).name || ''}`, q = encodeURIComponent;
+  const d = modal(tr('تذكير العميل') + ' · ' + c.name, `<textarea id="dtx" rows="12" style="width:100%" dir="${lang === 'en' ? 'ltr' : 'rtl'}">${esc(txt)}</textarea>
     <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${c.phone ? `<a class="btn wa" id="dwa" target="_blank" rel="noopener" href="#">${esc(tr('واتساب'))}</a>` : ''}
       ${c.email ? `<a class="btn" id="dgm" target="_blank" rel="noopener" href="#">Gmail</a><a class="btn" id="dol" target="_blank" rel="noopener" href="#">Outlook</a><a class="btn" id="dml" href="#">${esc(tr('تطبيق البريد'))}</a>` : ''}
       <button type="button" class="btn" id="dcp">${esc(tr('نسخ الرسالة'))}</button></div>
@@ -59,7 +59,7 @@ VIEWS['#/pricelists'] = async page => {
       { t: 'العملاء', r: 1, h: l => l.is_default ? `<span class="muted small">${esc(tr('كل من ليست له قائمة'))}</span>` : `<span class="num">${parties.filter(p => p.price_list_id === l.id).length}</span>` }], lists, { empty: 'لا توجد قوائم أسعار بعد', onRow: true })}
     <p class="muted small">${esc(tr('اختر قائمة العميل من بطاقته (العملاء ← تعديل). القائمة الافتراضية تُطبَّق على من ليست له قائمة.'))}</p>`;
   const edit = l => {
-    const rs = l ? rules.filter(r => r.list_id === l.id) : [], itemOpts = v => `<option value="">—</option>` + items.filter(i => i.active !== false || i.id === v).map(i => opt(i.id, i.code + ' — ' + i.name, v || '')).join('');
+    const rs = l ? rules.filter(r => r.list_id === l.id) : [], itemOpts = v => `<option value="">—</option>` + items.filter(i => i.active !== false || i.id === v).map(i => opt(i.id, i.code + ' · ' + i.name, v || '')).join('');
     const row = r => `<tr><td><select data-r="item" style="min-width:200px">${itemOpts(r && r.item_id)}</select></td><td><input data-r="min" type="number" min="0.001" step="0.001" value="${r ? +r.min_qty : 1}" style="width:90px"></td>
       <td><input data-r="price" type="number" min="0" step="0.01" value="${r && r.price != null ? +r.price : ''}" style="width:110px"></td><td><input data-r="pct" type="number" min="0" max="100" step="0.01" value="${r && r.discount_pct != null ? +r.discount_pct : ''}" style="width:90px"></td>
       <td><button type="button" class="btn sm" data-rx aria-label="${esc(tr('حذف'))}">×</button></td></tr>`;
@@ -113,7 +113,7 @@ VIEWS['#/probation'] = async page => {
     <p class="muted small">${esc(tr('فترة التجربة كلها لا تزيد على 180 يوما، ولكل من الطرفين إنهاء العقد خلالها دون تعويض ولا مكافأة نهاية خدمة عنها (المادتان 53 و54). قرار الإنهاء يُسجَّل هنا، ثم تُنهى الخدمة من ملف الموظف.'))}</p>`;
   const byId = id => rows.find(x => x.employee_id === id);
   $$('[data-prv]', page).forEach(b => b.onclick = () => { const x = byId(b.dataset.prv), v = x.review || {}, rt = v.ratings || {};
-    const d = modal(tr('تقييم فترة التجربة') + ' — ' + x.name, `<div class="fg">${Object.entries(PRB_C).map(([k, t]) => field(t, `<select name="r_${k}">${[5, 4, 3, 2, 1].map(n => opt(n, n + ' — ' + tr(['', 'ضعيف', 'مقبول', 'جيد', 'جيد جدا', 'ممتاز'][n]), String(rt[k] || 3))).join('')}</select>`)).join('')}
+    const d = modal(tr('تقييم فترة التجربة') + ' · ' + x.name, `<div class="fg">${Object.entries(PRB_C).map(([k, t]) => field(t, `<select name="r_${k}">${[5, 4, 3, 2, 1].map(n => opt(n, n + ' · ' + tr(['', 'ضعيف', 'مقبول', 'جيد', 'جيد جدا', 'ممتاز'][n]), String(rt[k] || 3))).join('')}</select>`)).join('')}
       ${field('نقاط القوة', `<textarea name="s" rows="2">${esc(v.strengths || '')}</textarea>`, 'wide')}${field('ما يحتاج إلى تحسين', `<textarea name="i" rows="2">${esc(v.improve || '')}</textarea>`, 'wide')}
       ${field('التوصية', `<select name="rec" id="prec">${Object.entries(PRB_R).map(([k, t]) => opt(k, tr(t), v.recommendation || 'confirm')).join('')}</select>`)}
       <div id="pxw" hidden>${field('أيام التمديد', inp('ext', v.extend_days || 30, 'type="number" min="1" max="179"'))}</div></div>`,
@@ -121,7 +121,7 @@ VIEWS['#/probation'] = async page => {
         await db.rpc('probation_review_save', { p_company: S.cid, p_emp: x.employee_id, p_ratings: r, p_strengths: f.s || '', p_improve: f.i || '', p_rec: f.rec, p_extend_days: f.rec === 'extend' ? +f.ext : null }); toast(tr('تم الحفظ')); route(); } });
     const sx = () => { $('#pxw', d).hidden = $('#prec', d).value !== 'extend'; }; $('#prec', d).onchange = sx; sx(); });
   $$('[data-prd]', page).forEach(b => b.onclick = () => { const x = byId(b.dataset.prd), v = x.review;
-    const d = modal(tr('قرار فترة التجربة') + ' — ' + x.name, `${v ? `<div class="card" style="padding:10px 12px;margin-bottom:10px"><b class="small">${esc(tr('توصية'))} ${esc(v.by_name || '')}</b>: ${esc(tr(PRB_R[v.recommendation]))}${v.extend_days ? ` (<span class="num">${v.extend_days}</span> ${esc(tr('يوما'))})` : ''} · ${esc(tr('التقييم'))} <b class="num">${v.score}</b>/5
+    const d = modal(tr('قرار فترة التجربة') + ' · ' + x.name, `${v ? `<div class="card" style="padding:10px 12px;margin-bottom:10px"><b class="small">${esc(tr('توصية'))} ${esc(v.by_name || '')}</b>: ${esc(tr(PRB_R[v.recommendation]))}${v.extend_days ? ` (<span class="num">${v.extend_days}</span> ${esc(tr('يوما'))})` : ''} · ${esc(tr('التقييم'))} <b class="num">${v.score}</b>/5
         ${v.strengths ? `<div class="small">${esc(tr('نقاط القوة'))}: ${esc(v.strengths)}</div>` : ''}${v.improve ? `<div class="small">${esc(tr('ما يحتاج إلى تحسين'))}: ${esc(v.improve)}</div>` : ''}</div>` : `<p class="muted small">${esc(tr('لم يُقيّمه المدير بعد.'))}</p>`}
       <div class="fg">${field('القرار', `<select name="dec" id="pdec">${Object.entries(PRB_R).map(([k, t]) => opt(k, tr(t), v ? v.recommendation : 'confirm')).join('')}</select>`)}
       <div id="pdx" hidden>${field('أيام التمديد', inp('ext', (v && v.extend_days) || 30, 'type="number" min="1" max="179"'))}</div>${field('ملاحظة', inp('note', ''), 'wide')}</div>

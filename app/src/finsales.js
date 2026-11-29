@@ -42,7 +42,7 @@ VIEWS['#/scenarios'] = async (page, arg, q) => {
   const prof = id => sum('rev', id) - sum('exp', id), act = t => rows.reduce((a, r) => a + (r.type === t ? n0(r.actual) : 0), 0);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('سيناريوهات الموازنة'))}</h1><div class="muted">${esc(tr('بدائل للموازنة (متفائل، متحفظ…) من الموازنة نفسها أو من فعلي السنة الماضية بزيادة أو نقص، ومقارنتها بالفعلي حتى اليوم.'))}</div></div>
       <div class="row" style="gap:6px"><form id="scf" class="row" style="gap:6px"><input type="number" name="y" value="${y}" min="2000" max="2100" style="width:90px" aria-label="${esc(tr('السنة'))}"><button class="btn">${esc(tr('عرض'))}</button></form>${edit ? `<button class="btn pri" id="scn">+ ${esc(tr('سيناريو'))}</button>` : ''}</div></div>
-    <div class="grid">${[['الموازنة', prof(null)], ...sc.map(s => [s.name, prof(s.id)]), ['الفعلي حتى اليوم', act('rev') - act('exp')]].map(([t, v]) => `<div class="card kpi"><div class="muted small" data-nt>${esc(tr(t))} — ${esc(tr('صافي الربح'))}</div><div class="v">${money(v)}</div></div>`).join('')}</div>
+    <div class="grid">${[['الموازنة', prof(null)], ...sc.map(s => [s.name, prof(s.id)]), ['الفعلي حتى اليوم', act('rev') - act('exp')]].map(([t, v]) => `<div class="card kpi"><div class="muted small" data-nt>${esc(tr(t))} · ${esc(tr('صافي الربح'))}</div><div class="v">${money(v)}</div></div>`).join('')}</div>
     <div class="card" id="sct">${tbl([{ t: 'الحساب', h: r => `<span class="num">${esc(r.code)}</span> ${esc(r.name)}` }, { t: 'الموازنة', r: 1, h: r => money(r.budget) },
       ...sc.map(s => ({ t: s.name, r: 1, h: r => `<span ${edit ? `class="click" data-scl="${s.id}|${r.code}"` : ''}>${money(r.sc[s.id] || 0)}</span>` })), { t: 'الفعلي', r: 1, h: r => money(r.actual) }], rows, { empty: 'لا توجد موازنة ولا سيناريوهات لهذه السنة' })}
       ${sc.length && edit ? `<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" id="sca">+ ${esc(tr('حساب في سيناريو'))}</button>${sc.map(s => `<button class="btn sm danger" data-scd="${s.id}">${esc(tr('حذف'))} ${esc(s.name)}</button>`).join('')}</div>` : ''}</div>`;
@@ -52,7 +52,7 @@ VIEWS['#/scenarios'] = async (page, arg, q) => {
       ${field('يبدأ من', `<select name="f">${opt('budget', tr('موازنة السنة'))}${opt('actual', tr('فعلي السنة الماضية'))}${opt('empty', tr('فارغ'))}</select>`)}${field('زيادة أو نقص %', inp('p', 0, 'type="number" step="0.1" min="-100" max="1000"'))}</div>`,
     { onOk: async f => { await db.rpc('scenario_create', { p_company: S.cid, p_year: y, p_name: f.n, p_from: f.f, p_pct: +f.p || 0 }); route(); } });
   const lineForm = (sid, code) => accounts().then(acc => { const ac = acc.filter(a => (a.type === 'rev' || a.type === 'exp') && !a.is_header);
-    const d = modal(tr('حساب في سيناريو'), `<div class="fg">${field('السيناريو', `<select name="s">${sc.map(s => opt(s.id, s.name, sid || '')).join('')}</select>`)}${field('الحساب', `<select name="a">${ac.map(a => opt(a.code, a.code + ' — ' + a.name, code || '')).join('')}</select>`)}
+    const d = modal(tr('حساب في سيناريو'), `<div class="fg">${field('السيناريو', `<select name="s">${sc.map(s => opt(s.id, s.name, sid || '')).join('')}</select>`)}${field('الحساب', `<select name="a">${ac.map(a => opt(a.code, a.code + ' · ' + a.name, code || '')).join('')}</select>`)}
       ${field('المبلغ السنوي (يوزع على 12 شهرا)', inp('t', '', 'type="number" step="0.01" min="0" required'))}</div>`, { onOk: async f => { const m = Array(12).fill(Math.round(+f.t / 12 * 100) / 100); m[11] = Math.round((+f.t - m[0] * 11) * 100) / 100;
         await db.rpc('scenario_line_set', { p_scenario: f.s, p_account: f.a, p_months: m }); route(); } });
     if (code) { const r = rows.find(x => x.code === code); if (r && sid) $('[name=t]', d).value = r.sc[sid] || 0; } });
@@ -86,7 +86,7 @@ VIEWS['#/csat'] = async page => {
 };
 const csatToken = () => (location.hash.match(/^#\/csat\/([0-9a-f]{64})/) || [])[1] || null;
 async function csatPublicView(token) {
-  document.title = tr('تقييم الخدمة') + ' — ' + tr('وعد');
+  document.title = tr('تقييم الخدمة') + ' · ' + tr('وعد');
   $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
   let o = null; try { o = await db.rpc('csat_view', { p_token: token }); } catch (e) { o = null; }
   const box = $('.portal');
@@ -123,11 +123,11 @@ VIEWS['#/subscriptions'] = async page => {
   $('#spn', page).onclick = () => items.length ? planForm(null) : toast(tr('أضف صنف خدمة أولا من «الأصناف»'));
   bindRows($('#spt', page), plans, p => planForm(p));
   $('#csn', page).onclick = () => { if (!plans.some(p => p.active)) return toast(tr('أضف باقة أولا'));
-    modal(tr('اشتراك جديد'), `<div class="fg">${field('العميل', `<select name="p" required>${ps.map(p => opt(p.id, p.name)).join('')}</select>`)}${field('الباقة', `<select name="pl">${plans.filter(p => p.active).map(p => opt(p.id, p.name + ' — ' + moneyN(p.price))).join('')}</select>`)}
+    modal(tr('اشتراك جديد'), `<div class="fg">${field('العميل', `<select name="p" required>${ps.map(p => opt(p.id, p.name)).join('')}</select>`)}${field('الباقة', `<select name="pl">${plans.filter(p => p.active).map(p => opt(p.id, p.name + ' · ' + moneyN(p.price))).join('')}</select>`)}
       ${field('الكمية', inp('q', 1, 'type="number" min="0.01" step="0.01"'))}${field('أول فاتورة بتاريخ', `<input type="date" name="d" value="${today()}" required>`)}</div>
       <p class="muted small">${esc(tr('تصدر الفواتير من «الفواتير المتكررة» في موعد كل فترة.'))}</p>`, { onOk: async f => { await db.rpc('csub_start', { p_company: S.cid, p_party: f.p, p_plan: f.pl, p_qty: +f.q || 1, p_start: f.d }); toast(tr('بدأ الاشتراك')); route(); } }); };
   bindRows($('#cst', page), subs, s => { if (s.status === 'cancelled') return;
-    const d = modal(tr('الاشتراك') + ' — ' + (pm[s.party_id] || ''), `<p>${esc((plm[s.plan_id] || {}).name || '')} · ${money(s.price * s.qty)} · ${esc(tr(SUBP_E[(plm[s.plan_id] || {}).every_months] || ''))}</p>
+    const d = modal(tr('الاشتراك') + ' · ' + (pm[s.party_id] || ''), `<p>${esc((plm[s.plan_id] || {}).name || '')} · ${money(s.price * s.qty)} · ${esc(tr(SUBP_E[(plm[s.plan_id] || {}).every_months] || ''))}</p>
       <div class="row" style="gap:6px">${s.status === 'active' ? `<button type="button" class="btn" id="csp">${esc(tr('إيقاف مؤقت'))}</button>` : `<button type="button" class="btn pri" id="csa">${esc(tr('استئناف'))}</button>`}</div>
       ${field('سبب الإلغاء', inp('r', '', 'maxlength="300"'))}`, { ok: 'إلغاء الاشتراك', onOk: async f => { await db.rpc('csub_status', { p_id: s.id, p_status: 'cancelled', p_reason: f.r }); route(); } });
     const st = v => async () => { try { await db.rpc('csub_status', { p_id: s.id, p_status: v, p_reason: null }); d.close(); route(); } catch (e) { toast(e.message); } };
@@ -162,7 +162,7 @@ VIEWS['#/bookings'] = async page => {
 };
 const bookToken = () => (location.hash.match(/^#\/book\/([0-9a-f]{32})/) || [])[1] || null;
 async function bookPublicView(token, day) {
-  document.title = tr('حجز موعد') + ' — ' + tr('وعد');
+  document.title = tr('حجز موعد') + ' · ' + tr('وعد');
   if (!$('.portal')) $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
   let o = null; try { o = await db.rpc('booking_view', { p_token: token, p_day: day || null }); } catch (e) { o = null; }
   const box = $('.portal');
@@ -234,7 +234,7 @@ function proofForm(id) {
 VIEWS['#/mydeliveries'] = async page => {
   const rows = await db.rpc('my_deliveries', { p_company: S.cid });
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('توصيلاتي'))}</h1><div class="muted">${esc(tr('الطلبات المسندة لك للتوصيل. عند التسليم سجّل اسم المستلم وتوقيعه أو صورة.'))}</div></div></div>
-    ${rows.length ? rows.map(r => `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><b><span class="num">${esc(r.no)}</span> — <span data-nt>${esc(r.customer)}</span></b><span class="badge ${DST[r.status][1]}">${esc(tr(DST[r.status][0]))}</span></div>
+    ${rows.length ? rows.map(r => `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><b><span class="num">${esc(r.no)}</span> · <span data-nt>${esc(r.customer)}</span></b><span class="badge ${DST[r.status][1]}">${esc(tr(DST[r.status][0]))}</span></div>
       <div class="small muted">${r.address ? esc(r.address) + ' · ' : ''}${r.phone ? `<a href="tel:${esc(r.phone)}" class="num">${esc(r.phone)}</a>` : ''}</div>
       <ul class="small" style="margin:6px 0">${r.lines.map(l => `<li><span data-nt>${esc(l.item)}</span> × <span class="num">${+l.qty}</span></li>`).join('')}</ul>
       ${r.status !== 'delivered' ? `<button class="btn pri" data-pf="${r.id}">${esc(tr('تسجيل التسليم'))}</button>` : ''}${r.fail ? `<div class="small bad">${esc(r.fail)}</div>` : ''}</div>`).join('') : `<div class="note">${esc(tr('لا توجد توصيلات مسندة لك'))}</div>`}`;

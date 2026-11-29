@@ -11,7 +11,7 @@ function barChart(bars, series, { h = 160, fmt = v => String(v) } = {}) {
   const grid = [0, .5, 1].map(f => { const y = base - f * plot;
     return `<line x1="${pad}" y1="${y.toFixed(1)}" x2="${W}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="${f === 0 ? 1 : .5}" ${f ? 'stroke-dasharray="3 3"' : ''}/><text x="${pad - 4}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--muted)">${esc(kfmt(max * f))}</text>`; }).join('');
   const rects = bars.map((b, i) => b.values.map((v, k) => { const bh = Math.round((n0(v) / max) * plot); const x = pad + i * gw + 4 + k * bw, y = base - bh;
-    return `<rect x="${x.toFixed(1)}" y="${y}" width="${(bw - 2).toFixed(1)}" height="${bh}" rx="2" fill="${series[k].color}"><title>${esc(b.label)} — ${esc(tr(series[k].name))}: ${esc(fmt(v))}</title></rect>`; }).join('')
+    return `<rect x="${x.toFixed(1)}" y="${y}" width="${(bw - 2).toFixed(1)}" height="${bh}" rx="2" fill="${series[k].color}"><title>${esc(b.label)} · ${esc(tr(series[k].name))}: ${esc(fmt(v))}</title></rect>`; }).join('')
     + `<text x="${(pad + i * gw + gw / 2).toFixed(1)}" y="${h - 4}" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(b.label)}</text>`).join('');
   return `<svg viewBox="0 0 ${W} ${h}" class="chart" role="img" style="width:100%;height:auto;direction:ltr">${grid}${rects}</svg>
     <div class="row small" style="gap:12px">${series.map(s => `<span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${s.color}"></span> ${esc(tr(s.name))}</span>`).join('')}</div>`;
@@ -71,9 +71,9 @@ VIEWS['#/hrdash'] = async page => {
       ${d.docs30 != null ? kpi('مستندات وعقود تنتهي خلال 30 يوما', d.docs30, '#/docs', d.docs30 ? 'bad' : '') : ''}${kpi('إخلاء طرف غير مكتمل', d.clearance_open, '#/clearance', d.clearance_open ? 'bad' : '')}
       ${kpi('إقرارات سياسات ناقصة', d.policies_unacked, '#/policies', d.policies_unacked ? 'bad' : '')}${last ? kpi('تكلفة آخر مسير', money(n0(last.gross) + n0(last.employer_gosi)), '#/payroll') : ''}</div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
-      <div class="card"><h2>${esc(tr('عدد الموظفين والحركة — 12 شهرا'))}</h2>${barChart(d.months.map(m => ({ label: m.m.slice(5), values: [m.hc, m.joins, m.leaves] })), [{ name: 'العدد نهاية الشهر', color: '#217FE1' }, { name: 'منضمون', color: '#16a34a' }, { name: 'مغادرون', color: '#dc2626' }])}</div>
+      <div class="card"><h2>${esc(tr('عدد الموظفين والحركة، 12 شهرا'))}</h2>${barChart(d.months.map(m => ({ label: m.m.slice(5), values: [m.hc, m.joins, m.leaves] })), [{ name: 'العدد نهاية الشهر', color: '#217FE1' }, { name: 'منضمون', color: '#16a34a' }, { name: 'مغادرون', color: '#dc2626' }])}</div>
       <div class="card"><h2>${esc(tr('الموظفون حسب القسم'))}</h2>${hbars(d.by_dept.map(x => ({ label: x.name === '—' ? tr('بلا قسم') : nm(x), v: x.n })))}</div>
-      <div class="card"><h2>${esc(tr('تكلفة الرواتب — آخر 6 مسيرات'))}</h2>${(d.payroll || []).length ? barChart(d.payroll.map(p => ({ label: p.p.slice(2), values: [p.gross, p.net, p.employer_gosi] })), [{ name: 'الإجمالي', color: '#217FE1' }, { name: 'الصافي', color: '#16a34a' }, { name: 'تأمينات المنشأة', color: '#f59e0b' }], { fmt: money }) : `<p class="muted small">${esc(tr('لا توجد مسيرات'))}</p>`}</div>
+      <div class="card"><h2>${esc(tr('تكلفة الرواتب، آخر 6 مسيرات'))}</h2>${(d.payroll || []).length ? barChart(d.payroll.map(p => ({ label: p.p.slice(2), values: [p.gross, p.net, p.employer_gosi] })), [{ name: 'الإجمالي', color: '#217FE1' }, { name: 'الصافي', color: '#16a34a' }, { name: 'تأمينات المنشأة', color: '#f59e0b' }], { fmt: money }) : `<p class="muted small">${esc(tr('لا توجد مسيرات'))}</p>`}</div>
       <div class="card"><h2>${esc(tr('أرصدة إجازات متراكمة (أكثر من 30 يوما)'))}</h2>${att(d.leave_high, [{ t: 'الموظف', h: x => esc(nm(x)) }, { t: 'الرصيد', r: 1, h: x => `<b class="num">${Math.floor(x.days)}</b>` }])}</div>
       <div class="card"><h2>${esc(tr('عمل إضافي قريب من 720 ساعة'))}</h2>${att(d.ot_near_cap, [{ t: 'الموظف', h: x => esc(nm(x)) }, { t: 'الساعات هذه السنة', r: 1, h: x => `<b class="num ${x.hours >= 720 ? 'bad' : ''}">${x.hours}</b>` }])}</div>
       <div class="card"><h2>${esc(tr('ساعات تعويضية تنتهي خلال 14 يوما'))}</h2>${att(d.comp_expiring, [{ t: 'الموظف', h: x => esc(nm(x)) }, { t: 'الرصيد', r: 1, h: x => `<span class="num">${r2(x.hours)}</span>` }, { t: 'تنتهي', h: x => fdate(x.use_by) }])}</div>
@@ -110,7 +110,7 @@ VIEWS['#/roster'] = async (page, arg, q) => {
   $('#rdep', page).onchange = ev => location.hash = '#/roster?w=' + ws + (ev.target.value ? '&d=' + ev.target.value : '');
   const shOpts = sel => `<option value="">${esc(tr('راحة'))}</option>${shiftOpts(shifts, sel)}`;
   $$('[data-rc]', page).forEach(c => c.onclick = () => { const [eid, d] = c.dataset.rc.split('|'), r = rm[eid + d];
-    const dl = modal(em[eid].full_name + ' — ' + fdate(d), `${field('الوردية', `<select name="sh">${shOpts(r ? r.shift_id || '' : (base(em[eid]) || {}).id)}</select>`)}${r ? `<button type="button" class="btn sm" id="rcl">${esc(tr('إلغاء التعديل والرجوع للوردية المعتادة'))}</button>` : ''}`, {
+    const dl = modal(em[eid].full_name + ' · ' + fdate(d), `${field('الوردية', `<select name="sh">${shOpts(r ? r.shift_id || '' : (base(em[eid]) || {}).id)}</select>`)}${r ? `<button type="button" class="btn sm" id="rcl">${esc(tr('إلغاء التعديل والرجوع للوردية المعتادة'))}</button>` : ''}`, {
       onOk: async f => { await db.rpc('roster_assign', { p_company: S.cid, p_emps: [eid], p_from: d, p_to: d, p_shifts: [await shiftPick(blank(f.sh))], p_every: 1 }); route(); } });
     if ($('#rcl', dl)) $('#rcl', dl).onclick = async () => { try { await db.rpc('roster_clear', { p_company: S.cid, p_emps: [eid], p_from: d, p_to: d }); dl.close(); route(); } catch (er) { toast(er.message); } }; });
   const rosterNew = dep => {
@@ -142,7 +142,7 @@ async function bulkRaiseDialog() {
     ${field('تاريخ السريان', `<input type="date" name="eff" value="${today()}" max="${today()}">`)}${field('السبب', inp('why', tr('الزيادة السنوية'), 'required'), 'wide')}
     <div class="wide"><div id="bre" style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px">${list.map(e => `<label class="row small" style="gap:6px"><input type="checkbox" name="e_${e.id}" data-dep="${e.department_id || ''}" checked> ${esc(e.full_name)} <span class="muted num">${money(e.basic)}</span></label>`).join('')}</div></div>
     <div class="wide"><p class="small" id="brp" style="margin:0"></p></div></div>
-    <p class="muted small">${esc(tr('الزيادة لا تحتاج موافقة العامل وتُسجّل في سجل الأجور. التخفيض لا يكون جماعيا — يحتاج موافقة كل عامل كتابيا.'))}</p>`, { wide: true, ok: 'تطبيق الزيادة',
+    <p class="muted small">${esc(tr('الزيادة لا تحتاج موافقة العامل وتُسجّل في سجل الأجور. التخفيض لا يكون جماعيا، يحتاج موافقة كل عامل كتابيا.'))}</p>`, { wide: true, ok: 'تطبيق الزيادة',
     onOk: async f => { const ids = list.filter(e => f['e_' + e.id]).map(e => e.id); if (!ids.length) throw new Error(tr('اختر موظفا واحدا على الأقل'));
       const n = await db.rpc('salary_raise_bulk', { p_company: S.cid, p_emps: ids, p_pct: +f.pct || 0, p_amount: +f.amt || 0, p_housing: f.hs === 'true', p_effective: f.eff, p_reason: f.why });
       cache.emps = null; toast(tr('زيدت رواتب') + ' ' + n); route(); } });
@@ -180,7 +180,7 @@ function policyForm(p) {
   const v = p || { active: true };
   modal(p ? tr('تعديل سياسة') : tr('سياسة جديدة'), `<div class="fg">${field('العنوان', inp('title', v.title, 'required'))}${enF('title_en', v.title_en)}
     ${field('النص', `<textarea name="body" rows="8">${esc(v.body || '')}</textarea>`, 'wide')}${field('النص بالإنجليزية (اختياري)', `<textarea name="body_en" rows="4" dir="ltr">${esc(v.body_en || '')}</textarea>`, 'wide')}
-    ${field('الحالة', `<select name="active">${opt('true', tr('معتمدة — يطلب إقرار الموظفين'), String(v.active))}${opt('false', tr('موقوفة'), String(v.active))}</select>`)}</div>
+    ${field('الحالة', `<select name="active">${opt('true', tr('معتمدة، يطلب إقرار الموظفين'), String(v.active))}${opt('false', tr('موقوفة'), String(v.active))}</select>`)}</div>
     ${p ? `<p class="muted small">${esc(tr('إذا تغيّر النص يُطلب إقرار جديد من كل الموظفين.'))}</p>` : ''}`, { wide: true,
     onOk: async f => { await db.rpc('policy_save', { p_company: S.cid, p_id: p ? p.id : null, p_title: f.title, p_title_en: blank(f.title_en), p_body: f.body, p_body_en: blank(f.body_en), p_active: f.active === 'true' }); toast('تم الحفظ'); route(); } });
 }
@@ -199,6 +199,6 @@ async function leaveStatementCard(box, e) {
     <div class="grid" style="margin-bottom:8px"><div class="card kpi"><div class="muted small">${esc(tr('المستحق حتى اليوم'))}</div><div class="v num">${r2(b && b.accrued)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('المأخوذ والمحجوز'))}</div><div class="v num">${r2(b && b.taken)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('الرصيد'))}</div><div class="v num ${n0(b && b.balance) > 30 ? 'bad' : ''}">${Math.floor(n0(b && b.balance))}</div></div></div>
-    <p class="muted small">${esc(tr('الاستحقاق'))}: <b class="num">${yrs >= 5 ? 30 : 21}</b> ${esc(tr('يوما في السنة (م109)'))}${n0(b && b.balance) > 30 ? ' — ' + esc(tr('رصيد متراكم: يُنصح بجدولة إجازة')) : ''}</p>
+    <p class="muted small">${esc(tr('الاستحقاق'))}: <b class="num">${yrs >= 5 ? 30 : 21}</b> ${esc(tr('يوما في السنة (م109)'))}${n0(b && b.balance) > 30 ? ' · ' + esc(tr('رصيد متراكم: يُنصح بجدولة إجازة')) : ''}</p>
     ${tbl([{ t: 'من', h: r => fdate(r.from_date) }, { t: 'إلى', h: r => fdate(r.to_date) }, { t: 'الأيام', r: 1, h: r => String(r.days) }, { t: 'الحالة', h: r => badge(r.status) }], lv, { empty: 'لا توجد إجازات سنوية' })}</div>`;
 }

@@ -77,11 +77,11 @@ function agForm(a, parties, em) {
     try { await db.upd('agreements', { id: 'eq.' + a.id }, { start_date: nf, end_date: nt, status: 'active' }); toast(tr('جُدد العقد')); route(); } catch (e) { toast(e.message); } };
   if ($('#agi', m)) $('#agi', m).onclick = async () => { const items = await db.get('items', { company_id: 'eq.' + S.cid, active: 'neq.false', order: 'code', select: 'id,code,name,type' }).catch(() => []);
     const per = AG_BILL[a.billing][2], amt = agPeriodAmount(a);
-    const d2 = modal(tr('إنشاء فاتورة متكررة'), `<div class="fg">${field('الصنف أو الخدمة', `<select name="item" required><option value="">—</option>${items.map(i => opt(i.id, i.code + ' — ' + i.name, '')).join('')}</select>`)}
+    const d2 = modal(tr('إنشاء فاتورة متكررة'), `<div class="fg">${field('الصنف أو الخدمة', `<select name="item" required><option value="">—</option>${items.map(i => opt(i.id, i.code + ' · ' + i.name, '')).join('')}</select>`)}
         ${field('المبلغ لكل فترة قبل الضريبة', inp('price', amt || '', 'type="number" min="0.01" step="0.01" required'))}${field('أول موعد', `<input type="date" name="nx" value="${esc(a.start_date > today() ? a.start_date : today())}">`)}</div>
         <p class="muted small">${esc(tr('تتكرر'))} ${esc(agT(AG_BILL[a.billing]))}${a.end_date ? ' ' + esc(tr('حتى')) + ' ' + esc(a.end_date) : ''}. ${esc(tr('عند موعدها تصدرها من «الفواتير المتكررة» بضغطة.'))}</p>`, {
       ok: tr('إنشاء'), onOk: async f => { if (!f.item) throw new Error(tr('اختر الصنف أو الخدمة')); if (!(+f.price > 0)) throw new Error(tr('اكتب المبلغ'));
-        const [r] = await db.ins('recurring_invoices', { company_id: S.cid, party_id: a.party_id, title: (a.no + ' — ' + a.title).slice(0, 120), lines: [{ item: f.item, qty: 1, price: +f.price }], every_months: per, next_date: f.nx, end_date: a.end_date || null });
+        const [r] = await db.ins('recurring_invoices', { company_id: S.cid, party_id: a.party_id, title: (a.no + ' · ' + a.title).slice(0, 120), lines: [{ item: f.item, qty: 1, price: +f.price }], every_months: per, next_date: f.nx, end_date: a.end_date || null });
         await db.upd('agreements', { id: 'eq.' + a.id }, { recurring_id: r.id }); toast(tr('أُنشئت الفاتورة المتكررة')); route(); } }); };
   $('#agdel', m).onclick = async () => { if (!await confirmBox(tr('حذف العقد'), tr('يُحذف العقد ومرفقاته، ولا تتأثر الفواتير الصادرة.'), tr('حذف'))) return;
     try { await db.del('agreements', { id: 'eq.' + a.id }); toast(tr('حُذف')); route(); } catch (e) { toast(e.message); } };

@@ -35,8 +35,8 @@ document.addEventListener('keydown', ev => { if ((ev.ctrlKey || ev.metaKey) && e
 function sendDocDialog({ title, no, party, total, rem, due, printBtn }) {
   const co = (S.company || {}).name || '';
   const msg = `${tr('السادة')} ${party.name}${tr('،')}\n${tr('تحية طيبة،')}\n${title} ${tr('رقم')} ${no} ${tr('بمبلغ')} ${money(total)}${rem != null && rem > 0.001 && rem !== total ? ` (${tr('المتبقي')} ${money(rem)} ${tr('ريال')})` : ''}${due ? `${tr('، تاريخ الاستحقاق')} ${due}` : ''}.\n${tr('مرفق نسخة PDF.')}\n${co}`;
-  const mail = party.email ? `mailto:${encodeURIComponent(party.email)}?subject=${encodeURIComponent(title + ' ' + no + ' — ' + co)}&body=${encodeURIComponent(msg)}` : '';
-  const d = modal(tr('إرسال للعميل') + ' — ' + no, `<ol class="small" style="padding-inline-start:20px;margin-top:0"><li>${esc(tr('احفظ المستند PDF من زر «حفظ PDF» (اختر «حفظ بصيغة PDF» في نافذة الطباعة).'))}</li><li>${esc(tr('افتح الواتساب أو البريد برسالة جاهزة، وأرفق ملف PDF.'))}</li></ol>
+  const mail = party.email ? `mailto:${encodeURIComponent(party.email)}?subject=${encodeURIComponent(title + ' ' + no + ' · ' + co)}&body=${encodeURIComponent(msg)}` : '';
+  const d = modal(tr('إرسال للعميل') + ' · ' + no, `<ol class="small" style="padding-inline-start:20px;margin-top:0"><li>${esc(tr('احفظ المستند PDF من زر «حفظ PDF» (اختر «حفظ بصيغة PDF» في نافذة الطباعة).'))}</li><li>${esc(tr('افتح الواتساب أو البريد برسالة جاهزة، وأرفق ملف PDF.'))}</li></ol>
     <textarea id="sdm" rows="6" data-nt>${esc(msg)}</textarea>
     <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn" id="sdp">${esc(tr('حفظ PDF'))}</button>
       <a class="btn wa" id="sdw" target="_blank" rel="noopener" href="#">${esc(tr('واتساب'))}${party.phone ? '' : ' (' + esc(tr('اختر المحادثة')) + ')'}</a>

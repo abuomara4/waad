@@ -33,7 +33,7 @@ async function rvDetail(page, id) {
       { t: 'الأساسي الحالي', r: 1, h: l => money(l.cur_basic) }, { t: 'النسبة', r: 1, h: l => `<b class="num">${+l.pct}%</b>` }, { t: 'الأساسي الجديد', r: 1, h: l => money(l.new_basic) },
       { t: 'السبب', h: l => `<span class="small" data-nt>${esc(l.reason || '')}</span>` }], lines, { onRow: edit })}</div>
     <p class="muted small">${esc(tr('يرى المدير المباشر فريقه والنسب فقط. الزيادة لا تُطبَّق قبل تاريخ السريان، وتُسجَّل في سجل الرواتب مع السبب، ويُعاد حساب مسير الشهر المفتوح.'))}</p>`;
-  if (edit) bindRows($('#rvt', page), lines, l => modal(tr('نسبة الزيادة') + ' — ' + (l._e.full_name || ''), `<div class="fg">${field('النسبة %', inp('p', +l.pct, 'type="number" min="0" max="100" step="0.1" required'))}${field('السبب', inp('r', l.reason || '', 'maxlength="300"'), 'wide')}</div>
+  if (edit) bindRows($('#rvt', page), lines, l => modal(tr('نسبة الزيادة') + ' · ' + (l._e.full_name || ''), `<div class="fg">${field('النسبة %', inp('p', +l.pct, 'type="number" min="0" max="100" step="0.1" required'))}${field('السبب', inp('r', l.reason || '', 'maxlength="300"'), 'wide')}</div>
       <p class="small">${esc(tr('الأساسي الحالي'))}: ${money(l.cur_basic)}</p>`, { onOk: async f => { await db.rpc('review_propose', { p_review: id, p_emp: l.employee_id, p_pct: +f.p, p_reason: f.r || null }); route(); } }));
   if ($('#rva', page)) $('#rva', page).onclick = async () => { if (!(await confirmBox(tr('اعتماد المراجعة'), tr('بعد الاعتماد تُقفل النسب ولا يقترح المديرون.')))) return;
     try { await db.rpc('review_approve', { p_review: id }); toast(tr('اعتُمدت المراجعة')); route(); } catch (e) { toast(e.message); } };
@@ -85,7 +85,7 @@ VIEWS['#/ninebox'] = async (page, arg, q) => {
   $('#nbf', page).onsubmit = ev => { ev.preventDefault(); location.hash = '#/ninebox?y=' + formData(ev.target).y; };
   const lv = (n, v) => `<select name="${n}">${[[1, 'منخفض'], [2, 'متوسط'], [3, 'عالٍ']].map(([k, t]) => opt(k, tr(t), v || 2)).join('')}</select>`;
   bindRows(page, emps, e => { const r = at[e.id] || {};
-    modal(tr('تحديد المربع') + ' — ' + e.full_name, `<div class="fg">${field('الأداء', lv('p', r.performance))}${field('الإمكانات', lv('o', r.potential))}${field('ملاحظة', inp('n', r.note || '', 'maxlength="500"'), 'wide')}</div>`,
+    modal(tr('تحديد المربع') + ' · ' + e.full_name, `<div class="fg">${field('الأداء', lv('p', r.performance))}${field('الإمكانات', lv('o', r.potential))}${field('ملاحظة', inp('n', r.note || '', 'maxlength="500"'), 'wide')}</div>`,
       { onOk: async f => { await db.rpc('grid_set', { p_company: S.cid, p_emp: e.id, p_period: per, p_perf: +f.p, p_pot: +f.o, p_note: f.n || null }); route(); } }); });
 };
 
@@ -143,7 +143,7 @@ VIEWS['#/courses'] = async (page, arg) => {
         const n = await db.rpc('course_assign', { p_course: b.dataset.cra, p_emps: $('#crall', d).checked ? [] : ids, p_due: f.due || null }); toast(tr('كُلّف') + ' ' + n); route(); } });
     $('#crall', d).onchange = e => $$('[data-ce]', d).forEach(i => i.checked = e.target.checked); }; });
   $$('[data-crr]', page).forEach(b => { stop(b); b.onclick = () => { const c = cs.find(x => x.id === b.dataset.crr), a = asg.filter(x => x.course_id === c.id);
-    modal(tr('النتائج') + ' — ' + c.title, tbl([{ t: 'الموظف', h: x => `<span data-nt>${esc((em[x.employee_id] || {}).full_name || '')}</span>` }, { t: 'آخر موعد', h: x => x.due_on ? fdate(x.due_on) : '—' },
+    modal(tr('النتائج') + ' · ' + c.title, tbl([{ t: 'الموظف', h: x => `<span data-nt>${esc((em[x.employee_id] || {}).full_name || '')}</span>` }, { t: 'آخر موعد', h: x => x.due_on ? fdate(x.due_on) : '—' },
       { t: 'أفضل نتيجة', r: 1, h: x => { const t = att.filter(y => y.course_id === c.id && y.employee_id === x.employee_id).sort((p, q) => q.score / q.total - p.score / p.total)[0]; return t ? `<span class="num">${t.score}/${t.total}</span>` : '—'; } },
       { t: 'الحالة', h: x => passed(c.id, x.employee_id) ? `<span class="badge ok">${esc(tr('اجتاز'))}</span>` : x.due_on && x.due_on < today() ? `<span class="badge bad">${esc(tr('متأخر'))}</span>` : `<span class="badge wait">${esc(tr('لم يجتز بعد'))}</span>` }], a, { empty: 'لم يُكلَّف أحد' }), { ok: 'إغلاق' }); }; });
 };
@@ -167,11 +167,11 @@ async function crsTake(page, c, pass) {
       <button class="btn pri">${esc(tr('تسليم الإجابات'))}</button><div id="crv" style="margin-top:10px"></div></form>` : ''}`;
   if ($('#crf', page)) $('#crf', page).onsubmit = ev => { ev.preventDefault(); const ans = {}; $$('input[type=radio]:checked', ev.target).forEach(i => ans[i.name] = +i.value);
     busy($('button', ev.target), async () => { try { const r = await db.rpc('course_submit', { p_course: c.id, p_answers: ans });
-      $('#crv', page).innerHTML = `<div class="note ${r.passed ? 'ok' : 'bad'}">${esc(tr(r.passed ? 'اجتزت الاختبار' : 'لم تجتز، راجع الدرس وأعد المحاولة'))} — <b class="num">${r.score}/${r.total}</b></div>`;
+      $('#crv', page).innerHTML = `<div class="note ${r.passed ? 'ok' : 'bad'}">${esc(tr(r.passed ? 'اجتزت الاختبار' : 'لم تجتز، راجع الدرس وأعد المحاولة'))} · <b class="num">${r.score}/${r.total}</b></div>`;
       if (r.passed) setTimeout(route, 900); } catch (e) { toast(e.message); } }); };
   if ($('#crc', page)) $('#crc', page).onclick = () => { const n = document.createElement('div'), me = S.myEmp || {};
     n.innerHTML = `<div style="text-align:center;padding:18mm 8mm;border:3px double #C9B27B;border-radius:12px"><h1 style="margin:0 0 8mm">${esc(tr('شهادة إتمام'))}</h1><p>${esc(tr('تشهد المنشأة بأن'))}</p>
-      <h2 data-nt>${esc(me.full_name || '')}</h2><p>${esc(tr('أتمّ الدورة'))}</p><h2 data-nt>${esc(c.title)}</h2><p>${esc(tr('بنتيجة'))} <b class="num">${pass.score}/${pass.total}</b> — ${esc(tr('بتاريخ'))} <span class="num">${fdate(pass.taken_at)}</span></p>
+      <h2 data-nt>${esc(me.full_name || '')}</h2><p>${esc(tr('أتمّ الدورة'))}</p><h2 data-nt>${esc(c.title)}</h2><p>${esc(tr('بنتيجة'))} <b class="num">${pass.score}/${pass.total}</b> · ${esc(tr('بتاريخ'))} <span class="num">${fdate(pass.taken_at)}</span></p>
       <div class="row" style="justify-content:space-around;margin-top:16mm">${['الموارد البشرية', 'الختم'].map(t => `<div style="min-width:50mm"><div>${esc(tr(t))}</div><div style="border-bottom:1px dotted #777;height:12mm"></div></div>`).join('')}</div></div>`;
     printBlock(n, tr('شهادة إتمام')); };
 }

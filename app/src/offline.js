@@ -18,7 +18,7 @@ let offBusy = false;
 async function offFlush(manual) {
   if (offBusy || !S.session || !S.cid) return;
   const q = offQ(); if (!q.length) return;
-  if (!navigator.onLine) { if (manual) toast(tr('لا يوجد اتصال — يُرسل تلقائيا عند عودته')); return; }
+  if (!navigator.onLine) { if (manual) toast(tr('لا يوجد اتصال، يُرسل تلقائيا عند عودته')); return; }
   offBusy = true; let sent = 0; const errs = LS.get(offKey() + '.err') || [];
   try {
     for (let i = 0; i < q.length; i++) {
@@ -36,7 +36,7 @@ async function offFlush(manual) {
   } finally {
     offBusy = false; LS.set(offKey() + '.err', errs.length ? errs.slice(-30) : null);
     if (sent) { toast(tr('أُرسل ما سُجّل دون اتصال') + ' (' + sent + ')'); if (/^#\/(attendance|pos|home|offline)/.test(location.hash || '#/home')) route(); }
-    if (errs.length && manual !== 'silent') toast(tr('بعض ما سُجّل دون اتصال رُفض — راجع «العمل دون اتصال»'));
+    if (errs.length && manual !== 'silent') toast(tr('بعض ما سُجّل دون اتصال رُفض، راجع «العمل دون اتصال»'));
   }
 }
 window.addEventListener('online', () => { if (document.getElementById('offv')) boot(); else offFlush(); });
@@ -72,7 +72,7 @@ function offlineView() {
 function offPosSale(shift, doc, cash, card, lines, total) {
   offPush({ kind: 'pos', shift, doc, cash, card });
   const n = document.createElement('div');
-  n.innerHTML = `<div style="max-width:80mm;margin:auto;font-size:12px"><h3 style="text-align:center;margin:0">${esc((S.company || {}).name || '')}</h3><p style="text-align:center;margin:4px 0"><b>${esc(tr('إيصال مؤقت — بيع دون اتصال'))}</b></p>
+  n.innerHTML = `<div style="max-width:80mm;margin:auto;font-size:12px"><h3 style="text-align:center;margin:0">${esc((S.company || {}).name || '')}</h3><p style="text-align:center;margin:4px 0"><b>${esc(tr('إيصال مؤقت، بيع دون اتصال'))}</b></p>
     <p class="num" style="text-align:center;margin:0">${esc(new Date().toLocaleString('sv-SE').slice(0, 16))}</p><table style="width:100%">${lines.map(l => `<tr><td>${esc(l.it.name)} × <span class="num">${+l.qty}</span></td><td class="num" style="text-align:left">${moneyN(l.qty * l.price)}</td></tr>`).join('')}</table>
     <p style="text-align:center"><b>${esc(tr('الإجمالي شامل الضريبة'))}: ${money(total)}</b></p><p style="text-align:center;font-size:11px">${esc(tr('تصدر الفاتورة الضريبية المبسطة عند عودة الاتصال، ويمكن طباعتها أو إرسالها للعميل بعدها.'))}</p></div>`;
   printBlock(n, tr('إيصال مؤقت'));
@@ -90,7 +90,7 @@ VIEWS['#/offline'] = async page => {
         <p class="small muted">${esc(tr('البيع دون اتصال يطبع إيصالا مؤقتا، وتصدر الفاتورة الضريبية المبسطة وتُرسل للهيئة عند عودة الاتصال. راجع متطلبات هيئة الزكاة والضريبة والجمارك لنشاطك قبل تفعيله.'))}</p>` : ''}
       <p class="small muted">${esc(tr('وقت البصمة دون اتصال هو وقت جهاز الموظف، لذلك تظهر للموارد البشرية بعلامة خاصة لمراجعتها.'))}</p></div>` : ''}
     <div class="card"><h2>${esc(tr('على هذا الجهاز'))}</h2><p>${esc(tr('بانتظار الإرسال'))}: <b class="num">${q.length}</b> ${q.length ? `<button class="btn sm pri" id="ofs">${esc(tr('إرسال الآن'))}</button>` : ''}</p>
-      ${errs.length ? `<h3>${esc(tr('رُفض من الخادم'))}</h3><ul class="small">${errs.map(x => `<li><span class="num">${esc(new Date(x.at).toLocaleString('sv-SE').slice(0, 16))}</span> — ${esc(tr(x.kind === 'clock' ? 'بصمة' : 'بيع'))}: <span class="bad">${esc(x.msg)}</span></li>`).join('')}</ul><button class="btn sm" id="ofe">${esc(tr('مسح القائمة'))}</button>` : ''}</div>
+      ${errs.length ? `<h3>${esc(tr('رُفض من الخادم'))}</h3><ul class="small">${errs.map(x => `<li><span class="num">${esc(new Date(x.at).toLocaleString('sv-SE').slice(0, 16))}</span> · ${esc(tr(x.kind === 'clock' ? 'بصمة' : 'بيع'))}: <span class="bad">${esc(x.msg)}</span></li>`).join('')}</ul><button class="btn sm" id="ofe">${esc(tr('مسح القائمة'))}</button>` : ''}</div>
     ${hrOk ? `<div class="card"><h2>${esc(tr('بصمات سُجّلت دون اتصال'))}</h2>${tbl([{ t: 'اليوم', h: r => fdate(r.day) }, { t: 'الموظف', h: r => esc((em[r.employee_id] || {}).full_name || '') },
       { t: 'الحضور', h: r => `<span class="num">${r.check_in ? new Date(r.check_in).toLocaleTimeString('en-GB').slice(0, 5) : '—'}</span>${r.in_offline ? ` <span class="badge wait">${esc(tr('دون اتصال'))}</span>` : ''}` },
       { t: 'الانصراف', h: r => `<span class="num">${r.check_out ? new Date(r.check_out).toLocaleTimeString('en-GB').slice(0, 5) : '—'}</span>${r.out_offline ? ` <span class="badge wait">${esc(tr('دون اتصال'))}</span>` : ''}` }], punches, { empty: 'لا توجد بصمات دون اتصال' })}</div>` : ''}`;

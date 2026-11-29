@@ -21,7 +21,7 @@ VIEWS['#/reviews'] = async (page, arg) => {
       const rs = revs.filter(r => r.cycle_id === lastCyc.id), done = rs.filter(r => r.status === 'approved');
       const avg = done.length ? done.reduce((a, r) => a + n0(r.overall), 0) / done.length : 0;
       const bars = [1, 2, 3, 4, 5].map(k => ({ label: String(k), values: [done.filter(r => Math.round(n0(r.overall)) === k).length] }));
-      perfCard = `<div class="card"><h2 style="margin-top:0">مؤشرات الأداء — ${esc(lastCyc.name)}</h2>
+      perfCard = `<div class="card"><h2 style="margin-top:0">مؤشرات الأداء: ${esc(lastCyc.name)}</h2>
         <div class="grid" style="margin:12px 0 4px">
           <div class="card kpi"><div class="muted small">نسبة الإنجاز</div><div class="v num">${rs.length ? Math.round(done.length / rs.length * 100) : 0}%</div><div class="muted small"><span class="num">${done.length}/${rs.length}</span> معتمد</div></div>
           <div class="card kpi"><div class="muted small">متوسط التقييم</div><div class="v num">${avg ? avg.toFixed(2) : '—'}</div><div class="muted small">من 5</div></div>
@@ -61,7 +61,7 @@ async function reviewCycle(page, id) {
 function reviewForm(r, em, c) {
   const goals = (r.goals && r.goals.length ? r.goals : [{ t: '', w: 100, s: null, c: '' }]).map(g => Object.assign({}, g));
   const e = em[r.employee_id] || {};
-  const d = modal('تقييم ' + (e.full_name || ''), `<p class="muted small">${esc(c.name)} · ${esc(e.job_title || '')}${r.hr_comment ? ` — <span class="bad">ملاحظة الموارد البشرية: ${esc(r.hr_comment)}</span>` : ''}</p>
+  const d = modal('تقييم ' + (e.full_name || ''), `<p class="muted small">${esc(c.name)} · ${esc(e.job_title || '')}${r.hr_comment ? ` · <span class="bad">ملاحظة الموارد البشرية: ${esc(r.hr_comment)}</span>` : ''}</p>
     <div class="tw"><table><thead><tr><th>الهدف</th><th>الوزن %</th><th>الدرجة</th><th>تعليق</th><th></th></tr></thead><tbody id="gl"></tbody></table></div>
     <div class="row" style="margin:8px 0 14px"><button type="button" class="btn sm" id="ga">+ هدف</button><span class="sp" style="flex:1"></span><span class="small">مجموع الأوزان: <b class="num" id="gw"></b>% · النتيجة: <b id="go"></b></span></div>
     <div class="fg">${field('نقاط القوة', `<textarea name="st" rows="2">${esc(r.strengths || '')}</textarea>`, 'wide')}${field('مجالات التطوير', `<textarea name="im" rows="2">${esc(r.improvements || '')}</textarea>`, 'wide')}${field('تعليق المقيّم', `<textarea name="cm" rows="2">${esc(r.manager_comment || '')}</textarea>`, 'wide')}</div>
@@ -71,7 +71,7 @@ function reviewForm(r, em, c) {
   const draw = () => {
     $('#gl', d).innerHTML = goals.map((g, i) => `<tr><td style="min-width:200px"><input data-i="${i}" data-k="t" value="${esc(g.t)}" placeholder="مثال: إنجاز المشروع في موعده"></td>
       <td style="width:90px"><input data-i="${i}" data-k="w" type="number" min="0" max="100" value="${esc(g.w)}"></td>
-      <td style="width:150px"><select data-i="${i}" data-k="s"><option value="">—</option>${[1, 2, 3, 4, 5].map(k => opt(k, k + ' — ' + RATING[k], g.s)).join('')}</select></td>
+      <td style="width:150px"><select data-i="${i}" data-k="s"><option value="">—</option>${[1, 2, 3, 4, 5].map(k => opt(k, k + ' · ' + RATING[k], g.s)).join('')}</select></td>
       <td style="min-width:160px"><input data-i="${i}" data-k="c" value="${esc(g.c || '')}"></td><td><button type="button" class="btn sm danger" data-rm="${i}" aria-label="حذف الهدف">×</button></td></tr>`).join('');
     $$('[data-k]', d).forEach(x => x.oninput = x.onchange = () => { goals[+x.dataset.i][x.dataset.k] = x.value; sums(); });
     $$('[data-rm]', d).forEach(b => b.onclick = () => { goals.splice(+b.dataset.rm, 1); draw(); });
@@ -158,7 +158,7 @@ function candidateForm(c, o, deps) {
   const locked = v.stage === 'hired';
   const stages = Object.entries(STAGES).filter(([k]) => k !== 'hired' || locked);
   const local = v.interview_at ? new Date(new Date(v.interview_at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
-  const d = modal(c ? 'المرشح: ' + c.full_name : 'مرشح جديد — ' + o.title, `<div class="fg">
+  const d = modal(c ? 'المرشح: ' + c.full_name : 'مرشح جديد: ' + o.title, `<div class="fg">
     ${field('الاسم الكامل', inp('full_name', v.full_name, 'required'))}${enF('full_name_en', v.full_name_en)}${field('الجوال', inp('phone', v.phone, 'dir="ltr" placeholder="05XXXXXXXX"'))}${field('البريد', inp('email', v.email, 'dir="ltr" type="email"'))}
     ${field('رقم الهوية/الإقامة', inp('national_id', v.national_id, 'dir="ltr" inputmode="numeric" maxlength="10"'))}
     ${field('الجنسية', `<select name="is_saudi">${opt('true', 'سعودي', String(v.is_saudi))}${opt('false', 'غير سعودي', String(v.is_saudi))}</select>`)}
@@ -171,7 +171,7 @@ function candidateForm(c, o, deps) {
     ${field('تقييم المقابلة', `<select name="rating"><option value="">—</option>${[1, 2, 3, 4, 5].map(k => opt(k, '★'.repeat(k), v.rating)).join('')}</select>`)}
     ${field('ملاحظات', `<textarea name="notes" rows="3">${esc(v.notes || '')}</textarea>`, 'wide')}
     ${c ? `<div class="wide"><label>${esc(tr('السيرة الذاتية والمرفقات'))}</label><div id="cvl" class="small muted">${esc(tr('جارٍ التحميل…'))}</div>
-      <label class="btn sm" style="margin-top:6px">${esc(tr('إرفاق ملف'))}<input type="file" id="cvf" accept=".pdf,.doc,.docx,image/*" hidden></label> <span class="small muted">${esc(tr('PDF أو Word أو صورة — حتى 3 ميجابايت'))}</span><div id="cverr"></div></div>` : ''}
+      <label class="btn sm" style="margin-top:6px">${esc(tr('إرفاق ملف'))}<input type="file" id="cvf" accept=".pdf,.doc,.docx,image/*" hidden></label> <span class="small muted">${esc(tr('PDF أو Word أو صورة، حتى 3 ميجابايت'))}</span><div id="cverr"></div></div>` : ''}
     ${c ? `<div class="wide row" style="gap:6px"><button type="button" class="btn" id="cscore">${esc(tr('بطاقة التقييم'))}</button>${o.jd_id ? `<button type="button" class="btn" id="cjd">${esc(tr('طباعة الوصف الوظيفي مع العرض'))}</button>` : ''}</div>` : ''}
     ${c && !['hired', 'rejected'].includes(c.stage) ? '<div class="wide"><button type="button" class="btn pri" id="hire">تعيين وإنشاء سجل موظف</button></div>' : ''}
     ${locked ? '<div class="wide note">عُيّن هذا المرشح وأُنشئ سجله في «الموظفون».</div>' : ''}</div>`, {
@@ -221,12 +221,12 @@ async function hireForm(c, o, deps) {
   modal('تعيين ' + c.full_name, `<div class="fg">${field('الرقم الوظيفي', inp('emp_no', next, 'dir="ltr" required'))}${field('المسمى الوظيفي', inp('job_title', o.title))}
     ${field('القسم', `<select name="dep"><option value="">—</option>${deps.map(d => opt(d.id, d.name, o.department_id)).join('')}</select>`)}
     ${field('المدير المباشر', `<select name="mgr"><option value="">—</option>${Object.values(em).filter(e => !e.end_date).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')')).join('')}</select>`)}
-    ${field('تاريخ المباشرة', `<input type="date" name="hd" value="${today()}">`)}${field('نهاية فترة التجربة (حد أقصى 180 يوما — م53)', '<input type="date" name="pe">')}
+    ${field('تاريخ المباشرة', `<input type="date" name="hd" value="${today()}">`)}${field('نهاية فترة التجربة (حد أقصى 180 يوما، م53)', '<input type="date" name="pe">')}
     ${field('الراتب الأساسي', inp('basic', basic, 'type="number" step="0.01" min="0" required'))}${field('بدل السكن', inp('housing', basic ? r2(basic * 0.25) : '', 'type="number" step="0.01" min="0"'))}${field('بدل النقل', inp('transport', basic ? r2(basic * 0.10) : '', 'type="number" step="0.01" min="0"'))}</div>
     <p class="muted small">يُنشأ سجل الموظف ببيانات المرشح (الاسم والهوية والجوال والبريد). إذا اكتمل عدد الشواغر تُغلق الوظيفة تلقائيا.</p>`, {
     wide: true, ok: 'تعيين', onOk: async f => {
       if (f.basic === '' || !(+f.basic >= 0)) throw new Error('أدخل الراتب الأساسي');
-      if (f.pe && (new Date(f.pe) - new Date(f.hd)) / 864e5 > 179) throw new Error('فترة التجربة لا تزيد على 180 يوما — م53');
+      if (f.pe && (new Date(f.pe) - new Date(f.hd)) / 864e5 > 179) throw new Error('فترة التجربة لا تزيد على 180 يوما، م53');
       await db.rpc('hire_candidate', { p_cand: c.id, p_emp: { emp_no: f.emp_no, job_title: f.job_title, department_id: f.dep, manager_id: f.mgr, hire_date: f.hd, probation_end: f.pe, basic: +f.basic, housing: +f.housing || 0, transport: +f.transport || 0 } });
       cache.emps = null; toast('عُيّن المرشح وأُنشئ سجل الموظف'); route();
     } });
@@ -326,7 +326,7 @@ VIEWS['#/hrreports'] = async page => {
     <div class="card"><h2>تنبيهات خلال 60 يوما</h2>${tbl([{ t: 'التاريخ', h: a => fdate(a.d) }, { t: 'التنبيه', h: a => esc(a.t) }, { t: 'الموظف', h: a => esc(a.n) }], alerts, { empty: 'لا توجد تنبيهات' })}</div>
     ${isHR() ? `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">العهد المسلّمة للموظفين</h2><span class="muted small">إجمالي القيمة: <b class="num">${money(custTotal)}</b></span></div>
       ${tbl([{ t: 'الموظف', h: c => esc((em[c.employee_id] || {}).full_name || '—') }, { t: 'العهدة', h: c => esc((LANG === 'en' && c.name_en) || c.name) }, { t: 'الرقم التسلسلي', h: c => esc(c.serial || '—') }, { t: 'القيمة', r: 1, h: c => c.value == null ? '—' : money(c.value) }, { t: 'تاريخ التسليم', h: c => fdate(c.issued_on) }], custody, { empty: 'لا توجد عهد مسلّمة حاليا' })}</div>` : ''}
-    ${lastCyc ? `<div class="card"><h2>توزيع نتائج ${esc(lastCyc.name)}</h2>${tbl([{ t: 'التقدير', h: x => x.k + ' — ' + esc(RATING[x.k]) }, { t: 'العدد', r: 1, h: x => x.n }, { t: 'النسبة', r: 1, h: x => pct(x.n, dist.reduce((a, z) => a + z.n, 0)) }], dist)}</div>` : ''}`;
+    ${lastCyc ? `<div class="card"><h2>توزيع نتائج ${esc(lastCyc.name)}</h2>${tbl([{ t: 'التقدير', h: x => x.k + ' · ' + esc(RATING[x.k]) }, { t: 'العدد', r: 1, h: x => x.n }, { t: 'النسبة', r: 1, h: x => pct(x.n, dist.reduce((a, z) => a + z.n, 0)) }], dist)}</div>` : ''}`;
   const dl = (name, rows) => { const csv = '﻿' + rows.map(r => r.map(tr)).map(r => r.map(v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(',')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = name; a.click(); };
   $('#xd', page).onclick = () => dl('departments-' + today() + '.csv', [['القسم', 'العدد', 'سعودي', 'غير سعودي', 'الرواتب الشهرية'], ...groups.map(g => [g.n, g.l.length, g.l.filter(e => e.is_saudi).length, g.l.filter(e => !e.is_saudi).length, r2(g.l.reduce((a, e) => a + gross(e), 0))])]);
@@ -334,7 +334,7 @@ VIEWS['#/hrreports'] = async page => {
 };
 const NATIONS = [['SA', 'سعودي'], ['EG', 'مصري'], ['IN', 'هندي'], ['PK', 'باكستاني'], ['BD', 'بنغلاديشي'], ['PH', 'فلبيني'], ['YE', 'يمني'], ['SY', 'سوري'], ['JO', 'أردني'], ['SD', 'سوداني'], ['LK', 'سريلانكي'], ['NP', 'نيبالي'], ['ID', 'إندونيسي'], ['LB', 'لبناني'], ['PS', 'فلسطيني'], ['MA', 'مغربي'], ['TN', 'تونسي'], ['DZ', 'جزائري'], ['IQ', 'عراقي'], ['AE', 'إماراتي'], ['KW', 'كويتي'], ['BH', 'بحريني'], ['QA', 'قطري'], ['OM', 'عماني'], ['LY', 'ليبي'], ['MR', 'موريتاني'], ['SO', 'صومالي'], ['ER', 'إريتري'], ['ET', 'إثيوبي'], ['KE', 'كيني'], ['UG', 'أوغندي'], ['NG', 'نيجيري'], ['GH', 'غاني'], ['TD', 'تشادي'], ['TR', 'تركي'], ['IR', 'إيراني'], ['AF', 'أفغاني'], ['UZ', 'أوزبكي'], ['MM', 'ميانماري'], ['TH', 'تايلندي'], ['VN', 'فيتنامي'], ['MY', 'ماليزي'], ['CN', 'صيني'], ['KR', 'كوري'], ['JP', 'ياباني'], ['US', 'أمريكي'], ['CA', 'كندي'], ['GB', 'بريطاني'], ['FR', 'فرنسي'], ['DE', 'ألماني'], ['IT', 'إيطالي'], ['ES', 'إسباني'], ['RU', 'روسي'], ['AU', 'أسترالي'], ['ZA', 'جنوب أفريقي'], ['BR', 'برازيلي']];
 const natName = c => { if (!c) return ''; const n = NATIONS.find(x => x[0] === c); return n ? tr(n[1]) : c; };
-const natOpts = (sel, isSaudi) => (sel || isSaudi ? '' : opt('', tr('غير سعودي — حدد الجنسية'), '')) + NATIONS.map(n => opt(n[0], tr(n[1]), sel || (isSaudi ? 'SA' : ''))).join('');
+const natOpts = (sel, isSaudi) => (sel || isSaudi ? '' : opt('', tr('غير سعودي، حدد الجنسية'), '')) + NATIONS.map(n => opt(n[0], tr(n[1]), sel || (isSaudi ? 'SA' : ''))).join('');
 const soft = s => normHead(s).replace(/[\u0629\u0647]$/, '').replace(/\u0649$/, '\u064a');
 function natCode(v) {
   const s = soft(v); if (!s) return '';
@@ -442,14 +442,14 @@ function importRow(raw, idx, rowNo) {
   for (const k of ['nationality', ...PROFILE_COLS.map(c => c[0])]) if (idx[k] != null) {
     const [v, er] = profileCell(k, raw[idx[k]]); if (er) errs.push(er); else r[k] = v; }
   if (r.nationality) r.is_saudi = String(r.nationality === 'SA');
-  if (r.birth_date && r.hire_date && new Date(r.birth_date) > new Date(new Date(r.hire_date).setFullYear(new Date(r.hire_date).getFullYear() - 15))) errs.push('لا يجوز تشغيل من لم يتم 15 سنة — م162');
+  if (r.birth_date && r.hire_date && new Date(r.birth_date) > new Date(new Date(r.hire_date).setFullYear(new Date(r.hire_date).getFullYear() - 15))) errs.push('لا يجوز تشغيل من لم يتم 15 سنة، م162');
   if (r.leave_open_date && !r.leave_open_days) errs.push('أدخل رصيد الإجازة الافتتاحي');
   return { r, errs };
 }
 async function unzipEntries(buf) {
   const dv = new DataView(buf); let e = buf.byteLength - 22;
   while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
-  if (e < 0) throw new Error('الملف ليس بصيغة Excel (.xlsx) — احفظه بصيغة xlsx أو CSV');
+  if (e < 0) throw new Error('الملف ليس بصيغة Excel (.xlsx)، احفظه بصيغة xlsx أو CSV');
   const out = {}; let p = dv.getUint32(e + 16, true);
   for (let i = 0, n = dv.getUint16(e + 10, true); i < n; i++) {
     const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
@@ -462,7 +462,7 @@ async function unzipEntries(buf) {
 async function zipText(z, name) {
   const e = z[name]; if (!e) return null;
   if (e.method === 0) return new TextDecoder().decode(e.data);
-  if (typeof DecompressionStream === 'undefined') throw new Error('متصفحك لا يدعم قراءة ملفات Excel — احفظ الملف بصيغة CSV');
+  if (typeof DecompressionStream === 'undefined') throw new Error('متصفحك لا يدعم قراءة ملفات Excel، احفظ الملف بصيغة CSV');
   return new Response(new Blob([e.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
 }
 async function readXlsx(buf) {
@@ -523,14 +523,14 @@ function importDialog() {
       const hi = rows.findIndex(r => r && r.some(v => String(v || '').trim())); if (hi < 0) throw new Error('الملف فارغ');
       const idx = mapHeaders(rows[hi]);
       const miss = IMPORT_COLS.filter(c => c[3] && !(c[0] in idx)).map(c => c[1]);
-      if (miss.length) throw new Error('أعمدة مطلوبة غير موجودة: ' + miss.join('، ') + ' — استخدم القالب');
+      if (miss.length) throw new Error('أعمدة مطلوبة غير موجودة: ' + miss.join('، ') + '، استخدم القالب');
       const items = rows.slice(hi + 1).map((r, i) => r && r.some(v => String(v == null ? '' : v).trim()) ? importRow(r, idx, hi + i + 2) : null).filter(Boolean);
       if (!items.length) throw new Error('لا توجد صفوف موظفين تحت العناوين');
       const nos = {}; items.forEach(x => { if (x.r.emp_no) { if (nos[x.r.emp_no]) x.errs.push('رقم مكرر في الملف'); nos[x.r.emp_no] = 1; } });
       const existing = new Set(Object.values(await employeesMap(true)).map(e => e.emp_no));
       items.forEach(x => { if (existing.has(x.r.emp_no)) x.errs.push('الرقم الوظيفي مسجّل مسبقا'); if (x.r.manager_emp_no && !nos[x.r.manager_emp_no] && !existing.has(x.r.manager_emp_no)) x.errs.push('المدير المباشر غير موجود'); });
       const bad = items.filter(x => x.errs.length);
-      box.innerHTML = `<div class="${bad.length ? 'err' : 'note'}">${esc(arCount(items.length, 'موظف'))} ${esc(tr('في الملف'))}${bad.length ? ` — ${bad.length} سطر به أخطاء، صحّحها في الملف ثم ارفعه مجددا` : ' — جاهز للاستيراد'}</div>
+      box.innerHTML = `<div class="${bad.length ? 'err' : 'note'}">${esc(arCount(items.length, 'موظف'))} ${esc(tr('في الملف'))}${bad.length ? ` · ${bad.length} سطر به أخطاء، صحّحها في الملف ثم ارفعه مجددا` : '، جاهز للاستيراد'}</div>
         ${tbl([{ t: 'السطر', h: x => x.r._row }, { t: 'الرقم', h: x => esc(x.r.emp_no) }, { t: 'الاسم', h: x => esc(x.r.full_name) }, { t: 'القسم', h: x => esc(x.r.department || '—') }, { t: 'المباشرة', h: x => esc(x.r.hire_date) }, { t: 'الأساسي', r: 1, h: x => money(x.r.basic) }, { t: 'الملاحظات', h: x => x.errs.length ? `<span class="bad">${esc(x.errs.join('، '))}</span>` : '<span class="ok">✓</span>' }], bad.length ? bad.concat(items.filter(x => !x.errs.length)).slice(0, 200) : items.slice(0, 200))}
         ${bad.length ? '' : `<div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="go">${esc(tr('استيراد'))} ${esc(arCount(items.length, 'موظف'))}</button></div><div id="ier"></div>`}`;
       if ($('#go', d)) $('#go', d).onclick = async () => { try { await busy($('#go', d), async () => { const n = await db.rpc('import_employees', { p_company: S.cid, p_rows: items.map(x => x.r) }); cache.emps = null; cache.deps = null; d.close(); toast('استُورد ' + n + ' موظف'); route(); }); } catch (er) { showErr($('#ier', d), er); } };

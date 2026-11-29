@@ -127,7 +127,7 @@ PV.companies = async page => {
     active: ['مشتركة', c => c.status === 'active' && subState(c)[1] !== 'bad'], ended: ['منتهية', c => subState(c)[1] === 'bad' && c.status !== 'suspended'], suspended: ['موقوفة', c => c.status === 'suspended'] };
   const fk = BUCKET[LS.get('waad.platf')] ? LS.get('waad.platf') : 'all';
   const shown = rows.filter(BUCKET[fk][1]).filter(c => !q || (c.name + ' ' + (c.owner_email || '') + ' ' + c.plan).toLowerCase().includes(q));
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('المنشآت والاشتراكات'))}</h1><div class="muted">${esc(tr('بيانات الاشتراك فقط — لا تظهر هنا بيانات المنشآت نفسها.'))}</div></div></div>
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('المنشآت والاشتراكات'))}</h1><div class="muted">${esc(tr('بيانات الاشتراك فقط، لا تظهر هنا بيانات المنشآت نفسها.'))}</div></div></div>
     ${rows.some(c => c.status === 'pending') ? `<div class="note">${esc(tr('طلبات تنتظر قبولك'))}: <b class="num">${rows.filter(c => c.status === 'pending').length}</b> · ${esc(tr('اضغط على المنشأة لقبولها كتجربة أو اشتراك.'))}</div>` : ''}
     <div class="grid" style="margin-bottom:14px">${pkpi('المنشآت', rows.length)}${pkpi('بانتظار القبول', rows.filter(c => c.status === 'pending').length)}${pkpi('مفعّلة', rows.filter(c => c.status === 'active').length)}
       ${pkpi('تجربة', rows.filter(c => c.status === 'trial' && subState(c)[1] !== 'bad').length)}${pkpi('مغلقة (موقوفة أو انتهت تجربتها)', rows.length - live.length)}
@@ -170,7 +170,7 @@ function subForm(c) {
       ${field('ملاحظة داخلية', inp('note', c.note), 'wide')}</div>
     <div class="card" style="margin-top:12px;padding:10px 12px"><b>${esc(tr('التواصل مع المالك'))}</b> <span class="small muted" dir="ltr">${esc(c.owner_email || '')}</span>
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${mailBtns(c.owner_email, 'وعد: ' + c.name)}</div></div>
-    <p class="muted small">${esc(tr('التغيير يظهر في سجل التدقيق الخاص بالمنشأة. إغلاق قسم لا يحذف بياناته — تعود عند فتحه.'))}</p>`, {
+    <p class="muted small">${esc(tr('التغيير يظهر في سجل التدقيق الخاص بالمنشأة. إغلاق قسم لا يحذف بياناته، تعود عند فتحه.'))}</p>`, {
     wide: true, onOk: async (f, d) => {
       const mods = pickMods($('#mform', d) || d.querySelector('form'));
       if (!mods.length) throw new Error('اختر قسما واحدا على الأقل');
@@ -237,7 +237,7 @@ async function pStorage(box) {
     ${tbl([{ t: 'المنشأة', h: c => esc(c.name) }, { t: 'ملفاتها (ميجابايت)', r: 1, h: c => `<span class="num">${mb(c.bytes)}</span>` }, { t: 'الحد', r: 1, h: c => c.quota ? `<span class="num">${c.quota}</span>` : esc(tr('بلا حد')) },
       { t: '', h: c => pcan('subs') ? `<button class="btn sm" data-fq="${c.id}">${esc(tr('تحديد'))}</button>` : '' }], s.companies, { empty: 'لا توجد ملفات بعد' })}</div>`;
   $$('[data-fq]', box).forEach(b => b.onclick = () => { const c = s.companies.find(x => x.id === b.dataset.fq);
-    modal(tr('حد ملفات المنشأة') + ' — ' + c.name, field('الحد بالميجابايت (فارغ = بلا حد)', inp('mb', c.quota || '', 'type="number" min="1" step="1"')), { onOk: async f => { await db.rpc('platform_file_quota_set', { p_company: c.id, p_mb: f.mb ? +f.mb : null }); toast(tr('تم الحفظ')); pStorage(box); } }); });
+    modal(tr('حد ملفات المنشأة') + ' · ' + c.name, field('الحد بالميجابايت (فارغ = بلا حد)', inp('mb', c.quota || '', 'type="number" min="1" step="1"')), { onOk: async f => { await db.rpc('platform_file_quota_set', { p_company: c.id, p_mb: f.mb ? +f.mb : null }); toast(tr('تم الحفظ')); pStorage(box); } }); });
 }
 
 /* ---------- website visitors (the site's own counter: daily totals only, no cookies) ---------- */
@@ -692,7 +692,7 @@ function ticketForm(r) {
     wide: true, ok: 'حفظ وإرسال', onOk: async f => {
       if (f.status === 'answered' && !(f.reply || '').trim()) throw new Error('اكتب الرد');
       await db.rpc('platform_reply_ticket', { p_id: r.id, p_reply: f.reply || null, p_status: f.status });
-      toast(tr('تم الحفظ — يوصل الرد للعميل على الإيميل خلال دقائق')); platformView();
+      toast(tr('تم الحفظ، يوصل الرد للعميل على الإيميل خلال دقائق')); platformView();
     } });
   bindCopy(d);
   const ta = d.querySelector('[name=reply]');

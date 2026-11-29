@@ -50,7 +50,7 @@ VIEWS['#/pos'] = async page => {
       <div class="card" style="align-self:start"><div id="pcart"></div>
         <div class="fg" style="margin-top:10px">${field('خصم على كل الأصناف %', inp('dall', '', `id="pdall" type="number" min="0" max="${mgr ? 100 : lim}" step="0.5" placeholder="0"`), 'wide')}
           ${field('العميل', `<select id="pcu"><option value="">${esc(tr(POS_CASH))}</option>${custs.filter(c => c.name !== POS_CASH).map(c => opt(c.id, c.name)).join('')}</select>`, 'wide')}<div class="wide" id="ploy"></div>
-          ${field('طريقة الدفع', `<select id="ppm">${opt('cash', tr('نقدا'))}${opt('card', tr('شبكة / بطاقة'))}${opt('cheque', tr('شيك'))}${opt('credit', tr('آجل — بدون قبض'))}${opt('mix', tr('أكثر من طريقة'))}</select>`, 'wide')}
+          ${field('طريقة الدفع', `<select id="ppm">${opt('cash', tr('نقدا'))}${opt('card', tr('شبكة / بطاقة'))}${opt('cheque', tr('شيك'))}${opt('credit', tr('آجل، بدون قبض'))}${opt('mix', tr('أكثر من طريقة'))}</select>`, 'wide')}
           <div class="wide" id="ppx"></div></div>
         <div id="perr"></div><button class="btn pri" id="pok" style="width:100%;margin-top:8px;min-height:48px">${esc(tr('إتمام البيع'))}</button></div></div>
     <div class="posbar" id="pbar"></div>`;
@@ -76,7 +76,7 @@ VIEWS['#/pos'] = async page => {
         <td class="num r">${money(r2(l.qty * priceOf(l)))}</td><td style="white-space:nowrap"><button class="btn sm" data-d="${i}" aria-label="${esc(tr('خصم'))}" title="${esc(tr('خصم'))}">${n0(l.disc) ? `<span class="num">${n0(l.disc)}%</span>` : '%'}</button> <button class="btn sm" data-x="${i}" aria-label="${esc(tr('حذف'))}">×</button></td></tr>`).join('')}</tbody></table>
       <p class="r" style="margin:8px 0 0">${t.disc ? `${esc(tr('الخصم'))} <span class="num">${money(t.disc)}</span> · ` : ''}${esc(tr('قبل الضريبة'))} <span class="num">${money(t.net)}</span> · ${esc(tr('الضريبة'))} <span class="num">${money(t.vat)}</span></p>
       <p class="r" style="font-size:1.4em;margin:4px 0 0"><b>${esc(tr('الإجمالي'))} <span class="num">${money(t.total)}</span></b></p>`
-      : `<p class="muted">${esc(tr('السلة فارغة — اختر صنفا.'))}</p>`;
+      : `<p class="muted">${esc(tr('السلة فارغة، اختر صنفا.'))}</p>`;
     // phones: the total and «complete sale» stay at the bottom of the screen while picking items
     $('#pbar', page).innerHTML = cart.length ? `<b>${esc(tr('الإجمالي'))} <span class="num">${money(t.total)}</span> <span class="small muted">(${cart.reduce((a, l) => a + l.qty, 0)})</span></b>
       <button type="button" class="btn pri" id="pbgo">${esc(tr('السلة والدفع'))}</button>` : '';
@@ -120,7 +120,7 @@ VIEWS['#/pos'] = async page => {
       const card = m === 'card' ? due : m === 'mix' ? v('#pmd') : 0, chq = m === 'cheque' ? due : m === 'mix' ? v('#pmq') : 0;
       const cash = m === 'cash' ? due : m === 'mix' ? v('#pmc') : 0, rest = r2(due - cash - card - chq);
       if (rest < -0.004) throw new Error(tr('المدفوع أكبر من الإجمالي'));
-      if ((rest > 0.004 || chq > 0) && !party) throw new Error(tr(chq > 0 ? 'الدفع بشيك لعميل مسجّل — اختر العميل' : 'البيع الآجل لعميل مسجّل — اختر العميل'));
+      if ((rest > 0.004 || chq > 0) && !party) throw new Error(tr(chq > 0 ? 'الدفع بشيك لعميل مسجّل، اختر العميل' : 'البيع الآجل لعميل مسجّل، اختر العميل'));
       if (m === 'cash' && $('#prc', page) && $('#prc', page).value !== '' && n0($('#prc', page).value) < due) throw new Error(tr('المستلم أقل من الإجمالي'));
       const cheque = chq > 0 ? { amount: chq, cheque_no: ($('#pqn', page) || {}).value || '', bank: ($('#pqb', page) || {}).value || '', due_date: ($('#pqd', page) || {}).value || today() } : null;
       if (cheque && !cheque.cheque_no.trim()) throw new Error(tr('أدخل رقم الشيك'));

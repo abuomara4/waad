@@ -15,7 +15,7 @@ VIEWS['#/expats'] = async page => {
       ${hr ? `<div class="row" style="gap:6px"><button class="btn" id="xps">${esc(tr('تكاليف التجديد والإعدادات'))}</button><button class="btn pri" id="xpt">+ ${esc(tr('متابعة نقل كفالة'))}</button></div>` : ''}</div>
     <div class="grid">${[['غير السعوديين', o.total], ['على كفالة المنشأة', sp.company || 0], ['على كفالة أخرى أو أجير', (sp.other || 0) + (sp.ajeer || 0) + (sp.family || 0)], ['نقل كفالة قيد الإجراء', sp.transfer || 0],
       ['مستندات تنتهي خلال 30 يوما', d30.length], ['خارج المملكة الآن', o.abroad.length]].map(([t, v]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num">${v}</div></div>`).join('')}</div>
-    ${(sp.unset || 0) ? `<div class="note">⚠️ ${esc(tr('موظفون غير سعوديين بدون حالة كفالة'))}: <b class="num">${sp.unset}</b> — ${esc(tr('حدّدها من الجدول أدناه'))}</div>` : ''}
+    ${(sp.unset || 0) ? `<div class="note">⚠️ ${esc(tr('موظفون غير سعوديين بدون حالة كفالة'))}: <b class="num">${sp.unset}</b> · ${esc(tr('حدّدها من الجدول أدناه'))}</div>` : ''}
     <div class="card" id="xpe"><h2>${esc(tr('الموظفون'))}</h2>${tbl([{ t: 'الموظف', h: e => `<span data-nt>${esc(e.full_name)}</span> <span class="small muted num">${esc(e.emp_no)}</span>` },
       { t: 'الجنسية', h: e => esc(e.nationality && typeof natName === 'function' ? natName(e.nationality) : '—') }, { t: 'رقم الإقامة', h: e => `<span class="num">${esc(e.national_id || '—')}</span>` },
       { t: 'الكفالة', h: e => sb(e.sponsorship) + (e.sponsor_name ? `<div class="small muted" data-nt>${esc(e.sponsor_name)}</div>` : '') }, { t: 'المهنة في الإقامة', h: e => `<span data-nt>${esc(e.iqama_job || '—')}</span>` },
@@ -39,7 +39,7 @@ VIEWS['#/expats'] = async page => {
       { t: 'الخروج النهائي', h: x => x.exit ? esc(tr(FEX[x.exit])) + (x.exit_on ? ' ' + fdate(x.exit_on) : '') : `<span class="badge wait">${esc(tr('لم يُسجّل'))}</span>` }], o.leaving, { empty: 'لا يوجد' })}</div>`;
   if (!hr) return;
   // one employee: sponsorship, border number, occupation, final exit
-  bindRows($('#xpe', page), xs, e => { const d = modal(tr('بيانات الكفالة') + ' — ' + e.full_name, `<div class="fg">
+  bindRows($('#xpe', page), xs, e => { const d = modal(tr('بيانات الكفالة') + ' · ' + e.full_name, `<div class="fg">
       ${field('الكفالة', `<select name="sp" id="xsp">${Object.entries(SPN).filter(([k]) => k !== 'unset').map(([k, v]) => opt(k, tr(v[0]), e.sponsorship || 'company')).join('')}</select>`)}
       <div id="xsn">${field('اسم الكفيل أو الجهة', inp('sn', e.sponsor_name || '', 'maxlength="150"'))}</div>
       ${field('رقم الحدود', inp('bn', e.border_no || '', 'dir="ltr" inputmode="numeric" maxlength="12"'))}${field('المهنة في الإقامة', inp('ij', e.iqama_job || '', 'maxlength="120"'))}

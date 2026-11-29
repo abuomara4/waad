@@ -8,7 +8,7 @@ const soExpired = o => o.kind === 'quote' && o.status === 'open' && o.valid_unti
 // p = the order's quantities { q, d } (ordered, delivered): an order invoiced in full but not delivered is not «مكتمل» yet
 const soBadge = (o, p) => {
   if (soExpired(o)) return '<span class="badge bad">منتهي</span>';
-  if (o.kind === 'order' && o.status === 'closed' && !o.reason && p && n0(p.d) < n0(p.q)) return `<span class="badge wait">${esc(tr('مفوتر — بانتظار التسليم'))}</span>`;
+  if (o.kind === 'order' && o.status === 'closed' && !o.reason && p && n0(p.d) < n0(p.q)) return `<span class="badge wait">${esc(tr('مفوتر، بانتظار التسليم'))}</span>`;
   const m = { open: [o.kind === 'quote' ? 'مفتوح' : 'قيد التنفيذ', 'wait'], accepted: ['مقبول', 'ok'], rejected: ['مرفوض', 'bad'], converted: ['حُوّل إلى أمر بيع', 'ok'],
     closed: [o.reason ? 'مغلق' : 'مكتمل', o.reason ? '' : 'ok'], cancelled: ['ملغى', ''] }[o.status] || [o.status, ''];
   return `<span class="badge ${m[1]}">${esc(m[0])}</span>`;
@@ -65,7 +65,7 @@ async function soForm(page, kind, id, q) {
     <tfoot><tr><td colspan="6">الإجمالي قبل الخصم</td><td class="r num" id="tg">0.00</td><td></td></tr><tr><td colspan="6">الخصم</td><td class="r num" id="td">0.00</td><td></td></tr><tr><td colspan="6">الإجمالي قبل الضريبة</td><td class="r num" id="ts">0.00</td><td></td></tr><tr><td colspan="6">ضريبة القيمة المضافة</td><td class="r num" id="tv">0.00</td><td></td></tr><tr><td colspan="6">الإجمالي</td><td class="r num" id="tt">0.00</td><td></td></tr></tfoot></table></div>
     <div class="row" style="margin-top:10px"><button type="button" class="btn sm" id="al">+ بند</button></div><div id="serr"></div>
     <div class="row" style="margin-top:14px"><button class="btn pri" id="ss">حفظ</button><a class="btn" href="${back}">إلغاء</a></div></form>`;
-  const itemOpts = L.items.filter(i => i.active !== false || lines.some(l => l.item === i.id)).map(i => opt(i.id, i.code + ' — ' + i.name)).join('');
+  const itemOpts = L.items.filter(i => i.active !== false || lines.some(l => l.item === i.id)).map(i => opt(i.id, i.code + ' · ' + i.name)).join('');
   const draw = () => {
     $('#lb', page).innerHTML = lines.map((l, i) => `<tr data-i="${i}"><td style="min-width:200px"><select data-f="item"><option value="">—</option>${itemOpts}</select></td><td><input data-f="desc" value="${esc(l.desc || '')}" style="min-width:140px"></td>
       <td><input data-f="qty" type="number" step="0.001" min="0" value="${esc(l.qty == null ? 1 : l.qty)}" style="width:80px"></td><td><input data-f="price" type="number" step="0.01" min="0" value="${esc(l.price == null ? '' : l.price)}" style="width:110px"></td>
@@ -146,7 +146,7 @@ async function soView(page, kind, id) {
   on('#qcv', async e => { await busy(e.target, async () => { const nid = await db.rpc('quote_to_order', { p_id: id }); toast('أُنشئ أمر البيع'); location.hash = '#/orders/' + nid; }); });
   on('#ocn', () => modal(touched ? 'إغلاق باقي الأمر' : 'إلغاء الأمر', field('السبب', '<textarea name="r" rows="2" required></textarea>') + (touched ? '<p class="muted small">يبقى ما سُلّم وفُوتر كما هو، ويُغلق الباقي.</p>' : ''), {
     ok: touched ? 'إغلاق' : 'إلغاء الأمر', onOk: async f => { await db.rpc('order_cancel', { p_id: id, p_reason: f.r }); toast('تم'); route(); } }));
-  const qtyRows = (key, max) => `<div class="tw"><table class="lines"><thead><tr><th>البند</th><th>المتبقي</th><th>الكمية</th></tr></thead><tbody>${lines.filter(l => max(l) > 0).map(l => `<tr><td>${esc((L.im[l.item_id] || {}).name || '')}${key === 'd' && (L.im[l.item_id] || {}).track_serial ? `<textarea name="ds_${l.id}" rows="2" dir="ltr" placeholder="${esc(tr('الأرقام التسلسلية — رقم في كل سطر'))}" style="display:block;min-width:200px;margin-top:4px"></textarea>` : ''}</td><td class="num">${qtyTxt(max(l))}</td><td><input name="${key}_${l.id}" type="number" min="0" step="0.001" max="${max(l)}" value="${max(l)}" style="width:110px"></td></tr>`).join('')}</tbody></table></div><div style="height:10px"></div>`;
+  const qtyRows = (key, max) => `<div class="tw"><table class="lines"><thead><tr><th>البند</th><th>المتبقي</th><th>الكمية</th></tr></thead><tbody>${lines.filter(l => max(l) > 0).map(l => `<tr><td>${esc((L.im[l.item_id] || {}).name || '')}${key === 'd' && (L.im[l.item_id] || {}).track_serial ? `<textarea name="ds_${l.id}" rows="2" dir="ltr" placeholder="${esc(tr('الأرقام التسلسلية، رقم في كل سطر'))}" style="display:block;min-width:200px;margin-top:4px"></textarea>` : ''}</td><td class="num">${qtyTxt(max(l))}</td><td><input name="${key}_${l.id}" type="number" min="0" step="0.001" max="${max(l)}" value="${max(l)}" style="width:110px"></td></tr>`).join('')}</tbody></table></div><div style="height:10px"></div>`;
   const pick = (f, key) => lines.map(l => ({ line: l.id, qty: +(f[key + '_' + l.id] || 0), serials: snSplit(f[key + 's_' + l.id]) })).filter(x => x.qty > 0);
   on('#odl', () => modal('إشعار تسليم', qtyRows('d', l => n0(l.qty) - n0(l.delivered)) + `<div class="fg">${field('تاريخ التسليم', `<input type="date" name="date" value="${today()}" max="${today()}">`)}${field('اسم المستلم', inp('received_by'))}${field('ملاحظات', inp('note'), 'wide')}</div>`, {
     wide: true, ok: 'إصدار الإشعار', onOk: async f => { const ls = pick(f, 'd'); if (!ls.length) throw new Error('أدخل كمية تسليم لبند واحد على الأقل');
@@ -174,7 +174,7 @@ async function dnView(page, id) {
   page.innerHTML = `<div class="head"><div><a href="#/deliveries" class="small back">إشعارات التسليم</a><h1>إشعار تسليم <span class="num">${esc(n.no)}</span> ${badge(n.status)}</h1>
       <div class="muted">${esc(party ? party.name : '')} · ${fdate(n.date)} · أمر البيع <a href="#/orders/${n.order_id}" class="num">${esc(o ? o.no : '')}</a></div></div>
       <div class="row">${n.status === 'posted' && (can('sales') || can('stock')) ? '<button class="btn danger" id="dvd">إلغاء الإشعار</button>' : ''}<button class="btn" id="dprint">طباعة</button></div></div>
-    <div class="card">${tbl([{ t: 'الصنف', h: l => esc(((L.im[l.item_id] || {}).code || '') + ' — ' + ((L.im[l.item_id] || {}).name || '')) }, { t: 'الوحدة', h: l => esc((L.im[l.item_id] || {}).unit || '—') }, { t: 'الكمية المسلّمة', r: 1, h: l => qtyTxt(l.qty) }], lines)}
+    <div class="card">${tbl([{ t: 'الصنف', h: l => esc(((L.im[l.item_id] || {}).code || '') + ' · ' + ((L.im[l.item_id] || {}).name || '')) }, { t: 'الوحدة', h: l => esc((L.im[l.item_id] || {}).unit || '—') }, { t: 'الكمية المسلّمة', r: 1, h: l => qtyTxt(l.qty) }], lines)}
       ${n.received_by ? `<p>المستلم: <b>${esc(n.received_by)}</b></p>` : ''}${n.note ? `<p class="muted small">${esc(n.note)}</p>` : ''}${n.void_reason ? `<p class="small">سبب الإلغاء: ${esc(n.void_reason)}</p>` : ''}</div>${dlv}`;
   if (typeof bindDnDelivery === 'function') bindDnDelivery(page, n);
   $('#dprint', page).onclick = () => { const w = document.createElement('div'); w.innerHTML = salesSheet({ kind: 'dn', doc: n, lines, party, im: L.im, order: o }); printWith(w.firstElementChild, '@page{size:A4 portrait;margin:12mm}'); };

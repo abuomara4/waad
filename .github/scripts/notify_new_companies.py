@@ -263,10 +263,10 @@ def welcome():
                 '٢. الموظفون ← أضفهم واحد واحد أو ارفعهم من ملف Excel.\n'
                 '٣. أرسل للموظفين رمز المنشأة (%s) ليدخلوا برقمهم الوظيفي من جوالاتهم.\n\n'
                 'أي سؤال: من النظام ← قائمة حسابك ← الدعم الفني، أو واتساب/اتصال %s · %s\n\nفريق وعد\n\n— — —\n'
-                'Welcome to Waad! Your %s for «%s» is active%s. Sign in: %sapp/ — company code for staff: %s. Questions: Support in the account menu, or %s · %s') % (
+                'Welcome to Waad! Your %s for «%s» is active%s. Sign in: %sapp/. Company code for staff: %s. Questions: Support in the account menu, or %s · %s') % (
             'التجربة المجانية' if r['status'] == 'trial' else 'الاشتراك', r['name'], until, SITE, r.get('code') or '—', phone, email,
             'free trial' if r['status'] == 'trial' else 'subscription', r['name'], (' until %s' % r['ends']) if r.get('ends') else '', SITE, r.get('code') or '—', phone, email)
-        if mail(r['email'], 'أهلاً بك في وعد — حسابك جاهز', body):
+        if mail(r['email'], 'أهلاً بك في وعد: حسابك جاهز', body):
             psql("update public.company_subscriptions set welcomed_at = now() where company_id = '%s'" % r['company_id']); n += 1
     print('welcome: sent %d of %d' % (n, len(rows)))
 
@@ -387,13 +387,13 @@ def digest_sections(dg):
             ('منها راكد', 'Of which slow-moving', x['slow_value'], None, 'm', False), ('أصناف تنفد خلال أسبوعين', 'Items running out in 2 weeks', x['running_out_n'], None, 'n', False)], notes))
     if 'hr' in dg:
         x = dg['hr']; notes = []
-        if x.get('payroll'): notes.append(('مسير هذا الشهر: %s — صافي {m}%s' % ({'draft': 'مسودة لم يُعتمد', 'approved': 'معتمد', 'paid': 'مصروف'}.get(x['payroll']['status'], ''), x['payroll']['net'] or 0),
-                                          'This month\'s payroll: %s — net {m}%s' % ({'draft': 'draft, not approved', 'approved': 'approved', 'paid': 'paid'}.get(x['payroll']['status'], ''), x['payroll']['net'] or 0)))
+        if x.get('payroll'): notes.append(('مسير هذا الشهر: %s، صافي {m}%s' % ({'draft': 'مسودة لم يُعتمد', 'approved': 'معتمد', 'paid': 'مصروف'}.get(x['payroll']['status'], ''), x['payroll']['net'] or 0),
+                                          'This month\'s payroll: %s, net {m}%s' % ({'draft': 'draft, not approved', 'approved': 'approved', 'paid': 'paid'}.get(x['payroll']['status'], ''), x['payroll']['net'] or 0)))
         if x['attrition_high']: notes.append(('موظفون مؤشر تركهم للعمل مرتفع: %d' % x['attrition_high'], 'Employees with a high leaving indicator: %d' % x['attrition_high']))
         if x['probation_ending']: notes.append(('فترات تجربة تنتهي خلال 30 يوما: %d' % x['probation_ending'], 'Probation periods ending within 30 days: %d' % x['probation_ending']))
         xp = x.get('expat') or {}
-        if xp.get('non_saudi'): notes.append(('غير السعوديين: %d — إقامات ورخص تنتهي خلال 30 يوما أو منتهية: %d — خارج المملكة الآن: %d' % (xp['non_saudi'], xp.get('iqama_30') or 0, xp.get('abroad') or 0),
-                                             'Non-Saudis: %d — iqamas / work permits expiring within 30 days or expired: %d — abroad now: %d' % (xp['non_saudi'], xp.get('iqama_30') or 0, xp.get('abroad') or 0)))
+        if xp.get('non_saudi'): notes.append(('غير السعوديين: %d، إقامات ورخص تنتهي خلال 30 يوما أو منتهية: %d، خارج المملكة الآن: %d' % (xp['non_saudi'], xp.get('iqama_30') or 0, xp.get('abroad') or 0),
+                                             'Non-Saudis: %d, iqamas / work permits expiring within 30 days or expired: %d, abroad now: %d' % (xp['non_saudi'], xp.get('iqama_30') or 0, xp.get('abroad') or 0)))
         if _n(xp.get('renewals_12m')): notes.append(('تجديد الإقامات ورخص العمل خلال 12 شهرا: {m}%s' % xp['renewals_12m'], 'Iqama and work permit renewals in the next 12 months: {m}%s' % xp['renewals_12m']))
         sp = round(100 * x['saudi'] / x['staff']) if x['staff'] else 0
         S.append(('hr', [('الموظفون على رأس العمل', 'Staff in service', x['staff'], None, 'n', None), ('نسبة السعوديين', 'Saudi share', '%d%%' % sp, None, 't', None),
@@ -476,7 +476,7 @@ def digest_text(name, dg):
     c = dg['cur']; wa, we = span_ar(c['from'], c['to']); out = []
     def fill(t, L): return re.sub(r'\{m\}(-?[\d.]+)', lambda m: ('%s ريال' if L == 0 else 'SAR %s') % money(m.group(1)), t)
     for L in (0, 1):
-        out.append('%s %s «%s» — %s' % (pk(dg)[0][L], DG['for'][L], name, (wa, we)[L])); out.append('')
+        out.append('%s %s «%s»، %s' % (pk(dg)[0][L], DG['for'][L], name, (wa, we)[L])); out.append('')
         ins = digest_insights(dg, L)
         if ins: out.append(DG['sum'][L] + ':'); out += ['• ' + fill(x, L) for x in ins]; out.append('')
         for key, rows, notes in digest_sections(dg):
@@ -571,7 +571,7 @@ def day_mail(name, d, secs=None, link=''):
         line = 'حضر اليوم %d من %d حتى الآن، تأخر %d، في إجازة %d' % (at['present'], at['expected'], at['late'], at['on_leave'])
         team.append(hesc(line)); ta.append(line); te.append('Present today so far: %d of %d, late %d, on leave %d' % (at['present'], at['expected'], at['late'], at['on_leave']))
         if at['missing']:
-            l2 = 'لم يسجلوا حضورهم بعد: %d%s' % (at['missing'], (' — ' + '، '.join(miss)) if miss else '')
+            l2 = 'لم يسجلوا حضورهم بعد: %d%s' % (at['missing'], (': ' + '، '.join(miss)) if miss else '')
             team.append(hesc(l2)); ta.append(l2); te.append('Not checked in yet: %d' % at['missing'])
     if (ok('hr') or ok('fin')) and d.get('pending'):
         kinds = '، '.join('%s %d' % (report_pdf.REQ.get(k, (k, k))[0], v) for k, v in (d.get('pending_by_kind') or {}).items())
@@ -584,7 +584,7 @@ def day_mail(name, d, secs=None, link=''):
         return None
     day_ar, day_en = span_ar(d['day'], d['day'])
     html = html_mail('التقرير اليومي', 'Daily report', name, 'أمس ' + day_ar, 'Yesterday ' + day_en, cards, team, aa, team_t='فريقك اليوم', btn=(link, 'افتح التقرير التفاعلي'), stop='التقرير اليومي' if not secs else None)
-    text = '\n'.join(['السلام عليكم،', '', 'التقرير اليومي لمنشأة «%s» — أمس %s' % (name, day_ar), ''] + ['• ' + x for x in ta] + (['', 'يحتاج انتباهك:'] + ['• ' + x for x in at_txt] if at_txt else []) +
+    text = '\n'.join(['السلام عليكم،', '', 'التقرير اليومي لمنشأة «%s»، أمس %s' % (name, day_ar), ''] + ['• ' + x for x in ta] + (['', 'يحتاج انتباهك:'] + ['• ' + x for x in at_txt] if at_txt else []) +
                      ['', 'افتح التقرير التفاعلي: %s' % link, '', 'فريق وعد', '', '— — —', '', 'Daily report for «%s», yesterday %s' % (name, day_en)] + ['• ' + x for x in te] + ['• ' + x for x in ae] + ['', 'Interactive report: %s' % link])
     return text, html
 
@@ -689,9 +689,9 @@ def monthly_body(name, d):
     if d['pending']: L.append('• طلبات بانتظار الاعتماد: %d' % d['pending']); E.append('Requests waiting for approval: %d' % d['pending'])
     if d.get('applicants'): L.append('• متقدمون جدد من صفحة الوظائف: %d' % d['applicants']); E.append('New applicants from the careers page: %d' % d['applicants'])
     if d.get('survey_answers'): L.append('• إجابات الاستبيانات: %d' % d['survey_answers']); E.append('Survey answers: %d' % d['survey_answers'])
-    if d.get('onb_missing'): L.append('• موظفون جدد تنقصهم بيانات (عقد أو آيبان أو إقامة): %d — راجع «التهيئة والترحيب»' % d['onb_missing']); E.append('New hires missing a contract, IBAN or iqama: %d' % d['onb_missing'])
+    if d.get('onb_missing'): L.append('• موظفون جدد تنقصهم بيانات (عقد أو آيبان أو إقامة): %d. راجع «التهيئة والترحيب»' % d['onb_missing']); E.append('New hires missing a contract, IBAN or iqama: %d' % d['onb_missing'])
     if d.get('hc_pending'): L.append('• طلبات وظائف بانتظار الاعتماد في خطة القوى العاملة: %d' % d['hc_pending']); E.append('Position requests waiting for approval: %d' % d['hc_pending'])
-    if d['zatca_bad']: L.append('• زاتكا: مستندات مرفوضة أو لم تُرسل (عددها %d) — راجعها في المبيعات' % d['zatca_bad']); E.append('ZATCA: %d document(s) rejected or not sent' % d['zatca_bad'])
+    if d['zatca_bad']: L.append('• زاتكا: مستندات مرفوضة أو لم تُرسل (عددها %d). راجعها في المبيعات' % d['zatca_bad']); E.append('ZATCA: %d document(s) rejected or not sent' % d['zatca_bad'])
     if not L: return None   # nothing happened: no e-mail
     return ('السلام عليكم،\n\nملخص شهر %s لمنشأة «%s» من نظام وعد:\n\n%s\n\nللتفاصيل: %sapp/\n'
             'لإيقاف هذا الملخص: إعدادات المنشأة ← «الملخص الشهري بالإيميل».\n\nفريق وعد\n\n— — —\n'
@@ -707,7 +707,7 @@ def monthly():
         if not r.get('email'): continue
         d = json.loads(psql("select public.monthly_report('%s', '%s-01')" % (r['company_id'], r['month'])))
         body = monthly_body(r['name'], d)
-        if body is None or mail(r['email'], 'وعد: تقرير شهر %s — %s' % (r['month'], r['name']), body, monthly_html(r['name'], d, r['month'])):
+        if body is None or mail(r['email'], 'وعد: تقرير شهر %s · %s' % (r['month'], r['name']), body, monthly_html(r['name'], d, r['month'])):
             psql("update public.companies set monthly_report_sent = '%s' where id = '%s'" % (r['month'], r['company_id']))
             n += body is not None; skip += body is None
     print('monthly: sent %d, nothing to report %d, of %d due' % (n, skip, len(rows)))
@@ -745,7 +745,7 @@ def weekly():
             dg = json.loads(psql("select public.owner_digest('%s', '%s')" % (r['company_id'], r['week_from'])))
             pdfs = digest_pdfs(r['name'], dg)
             body = digest_mail_text(r['name'], dg) if pdfs else digest_text(r['name'], dg)
-        if body is None or mail(r['email'], 'وعد: ملخصك الأسبوعي — %s | Your weekly summary' % r['name'], body, None if pdfs else digest_html(r['name'], dg), pdfs):
+        if body is None or mail(r['email'], 'وعد: ملخصك الأسبوعي · %s | Your weekly summary' % r['name'], body, None if pdfs else digest_html(r['name'], dg), pdfs):
             psql("update public.companies set weekly_report_sent = '%s' where id = '%s'" % (r['week_from'], r['company_id']))
             n += body is not None; skip += body is None
     print('weekly: sent %d, nothing to report %d, of %d due' % (n, skip, len(rows)))
@@ -803,7 +803,7 @@ def reports():
             d = zdg(json.loads(psql("select public.day_report('%s', '%s')" % (r['company_id'], r['from_date']))))
             res = day_mail(r['name'], d, secs, link)
             if res is None: mark(True); skip += 1; continue
-            ok = mail(r['email'], 'وعد: التقرير اليومي — %s | %s' % (r['name'], r['from_date']), res[0], res[1])
+            ok = mail(r['email'], 'وعد: التقرير اليومي · %s | %s' % (r['name'], r['from_date']), res[0], res[1])
             mark(ok); n += ok; bad += not ok; continue
         q = "public.owner_report('%s', '%s', '%s', '%s')" % (r['company_id'], r['kind'], r['from_date'], r['to_date'])
         if secs: q = "public.report_pick(%s, array[%s]::text[])" % (q, ','.join(sqlq(x) for x in secs))
@@ -811,7 +811,7 @@ def reports():
         if not r['request_id'] and not rid and weekly_body(r['name'], dg['cur']) is None: mark(True); skip += 1; continue   # a quiet period: no e-mail
         pdfs = digest_pdfs(r['name'], dg)
         body = digest_mail_text(r['name'], dg, link, secs) if pdfs else digest_text(r['name'], dg)
-        ok = mail(r['email'], 'وعد: %s — %s | %s' % (report_pdf.KT.get(dg.get('kind') or 'week', report_pdf.KT['week'])[0], r['name'], span_ar(dg['cur']['from'], dg['cur']['to'])[0]), body,
+        ok = mail(r['email'], 'وعد: %s · %s | %s' % (report_pdf.KT.get(dg.get('kind') or 'week', report_pdf.KT['week'])[0], r['name'], span_ar(dg['cur']['from'], dg['cur']['to'])[0]), body,
                   digest_cover_html(r['name'], dg, link, secs) if pdfs else digest_html(r['name'], dg), pdfs)
         mark(ok); n += ok; bad += not ok
     print('reports: sent %d, quiet %d, failed %d, of %d due' % (n, skip, bad, len(rows)))

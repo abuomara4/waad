@@ -50,7 +50,7 @@ async function archAuto(k) {
       q('period_locks', { order: 'at.desc', select: 'action,through,reason,at' }), q('fixed_assets', { status: 'eq.disposed', order: 'disposed_on.desc', select: 'id,code,name,name_en,cost,disposed_on' })]);
     return [['مسيرات الرواتب المعتمدة', [{ t: 'المسير', h: r => link('#/payroll/' + r.id, r.month + '/' + r.year) }, { t: 'تاريخ الصرف', h: r => (r.pay_date ? fdate(r.pay_date) : '—') }, { t: 'الحالة', h: r => badge(r.status) }], pr, r => r.year + '-' + String(r.month).padStart(2, '0') + '-01'],
       ['إقفال الفترات المالية', [{ t: 'حتى تاريخ', h: r => fdate(r.through) }, { t: 'الإجراء', h: r => esc(tr(r.action === 'lock' ? 'إقفال' : r.action === 'unlock' ? 'فتح' : r.action || '')) }, { t: 'السبب', h: r => esc(r.reason || '—') }, { t: 'في', h: r => fdate(r.at) }], pl, r => r.through || r.at],
-      ['الأصول المستبعدة', [{ t: 'الأصل', h: r => esc((r.code ? r.code + ' — ' : '') + archName(r)) }, { t: 'التكلفة', r: 1, h: r => money(r.cost) }, { t: 'تاريخ الاستبعاد', h: r => fdate(r.disposed_on) }], fa, r => r.disposed_on]];
+      ['الأصول المستبعدة', [{ t: 'الأصل', h: r => esc((r.code ? r.code + ' · ' : '') + archName(r)) }, { t: 'التكلفة', r: 1, h: r => money(r.cost) }, { t: 'تاريخ الاستبعاد', h: r => fdate(r.disposed_on) }], fa, r => r.disposed_on]];
   }
   if (k === 'sales' || k === 'purch') {
     const sale = k === 'sales', tb = sale ? 'sales_invoices' : 'purchase_bills', base = sale ? '#/sales/' : '#/purchases/';
@@ -65,7 +65,7 @@ async function archAuto(k) {
   }
   if (k === 'proj') {
     const pj = await q('projects', { status: 'in.(done,cancelled)', order: 'due_date.desc', select: 'id,no,name,party_id,status,start_date,due_date' });
-    return [['المشاريع المنتهية والملغاة', [{ t: 'المشروع', h: r => link('#/projects/' + r.id, (r.no ? r.no + ' — ' : '') + r.name) }, { t: 'العميل', h: r => esc(pn(r.party_id)) }, { t: 'المدة', h: r => `<span class="num">${esc((r.start_date || '') + (r.due_date ? ' – ' + r.due_date : ''))}</span>` }, { t: 'الحالة', h: r => badge(r.status) }], pj, r => r.due_date || r.start_date]];
+    return [['المشاريع المنتهية والملغاة', [{ t: 'المشروع', h: r => link('#/projects/' + r.id, (r.no ? r.no + ' · ' : '') + r.name) }, { t: 'العميل', h: r => esc(pn(r.party_id)) }, { t: 'المدة', h: r => `<span class="num">${esc((r.start_date || '') + (r.due_date ? ' – ' + r.due_date : ''))}</span>` }, { t: 'الحالة', h: r => badge(r.status) }], pj, r => r.due_date || r.start_date]];
   }
   return [];
 }
@@ -76,7 +76,7 @@ async function archManual(k) {
   if (k === 'sales' || k === 'purch') { const kind = k === 'sales' ? 'customer' : 'supplier', rows = await db.get('parties', Object.assign({ kind: 'eq.' + kind, order: 'name', select: 'id,name,name_en,vat_no,phone' }, C)).catch(() => []);
     return { t: k === 'sales' ? 'العملاء المؤرشفون' : 'الموردون المؤرشفون', table: 'parties', rows, cols: [{ t: 'الاسم', h: r => `<a href="#/${k === 'sales' ? 'customer/' + r.id : 'parties/supplier'}">${esc(archName(r))}</a>` }, { t: 'الرقم الضريبي', h: r => `<span class="num">${esc(r.vat_no || '—')}</span>` }] }; }
   if (k === 'stock') { const rows = await db.get('items', Object.assign({ order: 'code', select: 'id,code,name,name_en,type' }, C)).catch(() => []);
-    return { t: 'الأصناف المؤرشفة', table: 'items', rows, cols: [{ t: 'الصنف', h: r => esc((r.code ? r.code + ' — ' : '') + archName(r)) }] }; }
+    return { t: 'الأصناف المؤرشفة', table: 'items', rows, cols: [{ t: 'الصنف', h: r => esc((r.code ? r.code + ' · ' : '') + archName(r)) }] }; }
   return null;
 }
 
@@ -123,16 +123,16 @@ VIEWS['#/archive'] = async (page, arg, qs) => {
       return archDl(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), name + '.csv'); }
     if (f === 'doc') { const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(tr('الأرشيف'))}</title>
         <style>body{font-family:Arial,sans-serif;direction:${LANG === 'en' ? 'ltr' : 'rtl'}}table{border-collapse:collapse;width:100%;margin-bottom:14px}td,th{border:1px solid #999;padding:4px 6px;font-size:11pt}h2{font-size:14pt}</style></head>
-        <body><h1>${esc(tr('الأرشيف') + ' — ' + tr(tab.t))}</h1><p>${esc((S.company || {}).name || '')} · ${esc(today())}</p>${c.innerHTML}</body></html>`;
+        <body><h1>${esc(tr('الأرشيف') + ' · ' + tr(tab.t))}</h1><p>${esc((S.company || {}).name || '')} · ${esc(today())}</p>${c.innerHTML}</body></html>`;
       return archDl(new Blob(['﻿' + html], { type: 'application/msword' }), name + '.doc'); }
-    const doc = document.createElement('div'); doc.className = 'pdoc'; doc.innerHTML = printHead(tr('الأرشيف') + ' — ' + tr(tab.t)) + c.innerHTML; printWith(doc, '@page{size:A4 landscape;margin:10mm}'); });
+    const doc = document.createElement('div'); doc.className = 'pdoc'; doc.innerHTML = printHead(tr('الأرشيف') + ' · ' + tr(tab.t)) + c.innerHTML; printWith(doc, '@page{size:A4 landscape;margin:10mm}'); });
   // a document of any common format into this department's archive
   $('#arnew', page).onclick = () => {
     const sel = k === 'hr' ? field('الموظف (اختياري)', `<select name="emp"><option value="">—</option>${Object.values(emps).sort((a, b) => archName(a).localeCompare(archName(b))).map(e => opt(e.id, archName(e) + (e.end_date && e.end_date < today() ? ' (' + tr('سابق') + ')' : ''))).join('')}</select>`)
       : ['sales', 'purch'].includes(k) ? field(k === 'sales' ? 'العميل (اختياري)' : 'المورد (اختياري)', `<select name="party"><option value="">—</option>${parties.map(p => opt(p.id, archName(p))).join('')}</select>`) : '';
-    modal(tr('مستند للأرشيف') + ' — ' + tr(tab.t), `<div class="fg">${field('العنوان', inp('title', '', 'required maxlength="150"'), 'wide')}${field('تاريخ المستند', '<input type="date" name="d">')}${field('المرجع أو الرقم', inp('ref', '', 'maxlength="60"'))}${sel}
+    modal(tr('مستند للأرشيف') + ' · ' + tr(tab.t), `<div class="fg">${field('العنوان', inp('title', '', 'required maxlength="150"'), 'wide')}${field('تاريخ المستند', '<input type="date" name="d">')}${field('المرجع أو الرقم', inp('ref', '', 'maxlength="60"'))}${sel}
       ${field('ملاحظة', inp('note', '', 'maxlength="500"'), 'wide')}<div class="wide"><label for="arf">${esc(tr('الملفات'))}</label><input type="file" id="arf" multiple accept="${ARCH_ACCEPT}">
-      <p class="muted small" style="margin:4px 0 0">${esc(tr('PDF أو Word أو Excel أو PowerPoint أو صور أو نص أو CSV — حتى 5 ميجابايت للملف، وحتى 10 ملفات.'))}</p></div></div>`, {
+      <p class="muted small" style="margin:4px 0 0">${esc(tr('PDF أو Word أو Excel أو PowerPoint أو صور أو نص أو CSV، حتى 5 ميجابايت للملف، وحتى 10 ملفات.'))}</p></div></div>`, {
       ok: 'حفظ في الأرشيف', onOk: async f => {
         const fl = [...($('#arf').files || [])].slice(0, 10); if (!fl.length) throw new Error(tr('اختر ملفا واحدا على الأقل'));
         if ((f.title || '').trim().length < 2) throw new Error(tr('اكتب عنوان المستند'));
@@ -141,7 +141,7 @@ VIEWS['#/archive'] = async (page, arg, qs) => {
           let data, m = mime;
           if (/^image\//.test(mime) && file.size > 5 * 1048576) { const a = await readAttachment(file); data = a.data; m = a.mime; }
           else { if (file.size > 5 * 1048576) throw new Error(tr('حجم الملف أكبر من 5 ميجابايت') + ': ' + file.name); data = await blobB64(file); }
-          await db.ins('archive_docs', { company_id: S.cid, section: k, title: (fl.length > 1 ? f.title.trim() + ' — ' + file.name : f.title.trim()).slice(0, 150), doc_date: f.d || null, ref: blank(f.ref), note: blank(f.note),
+          await db.ins('archive_docs', { company_id: S.cid, section: k, title: (fl.length > 1 ? f.title.trim() + ' · ' + file.name : f.title.trim()).slice(0, 150), doc_date: f.d || null, ref: blank(f.ref), note: blank(f.note),
             employee_id: f.emp || null, party_id: f.party || null, file_name: file.name.slice(0, 200), mime: m, size: Math.round(data.length * 3 / 4), data });
         }
         toast(tr('حُفظ في الأرشيف')); route(); } });

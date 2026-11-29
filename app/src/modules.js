@@ -122,7 +122,7 @@ VIEWS['#/rfq'] = async (page, arg) => {
 };
 async function rfqForm(page) {
   const L = await poLookups(), lines = [{}];
-  const opts = L.items.filter(i => i.active !== false).map(i => opt('i:' + i.id, i.code + ' — ' + i.name)).join('') + `<optgroup label="${esc(tr('حسابات المصروفات'))}">${L.expAcc.map(a => opt('a:' + a.code, a.code + ' — ' + a.name)).join('')}</optgroup>`;
+  const opts = L.items.filter(i => i.active !== false).map(i => opt('i:' + i.id, i.code + ' · ' + i.name)).join('') + `<optgroup label="${esc(tr('حسابات المصروفات'))}">${L.expAcc.map(a => opt('a:' + a.code, a.code + ' · ' + a.name)).join('')}</optgroup>`;
   page.innerHTML = `<div class="head"><div><a href="#/rfq" class="small back">${esc(tr('طلبات عروض الأسعار'))}</a><h1>${esc(tr('طلب عروض جديد'))}</h1></div></div><form id="rf" class="card" novalidate>
     <div class="fg">${field('العنوان', inp('title', '', 'required'), 'wide')}${field('آخر موعد للرد', `<input type="date" name="reply_by" value="${addDays(today(), 7)}">`)}${field('ملاحظات للموردين', inp('note'), 'wide')}</div>
     <div class="tw" style="margin-top:12px"><table class="lines"><thead><tr><th>${esc(tr('صنف أو حساب مصروف'))}</th><th>${esc(tr('الوصف'))}</th><th>${esc(tr('الكمية'))}</th><th></th></tr></thead><tbody id="lb"></tbody></table></div>
@@ -143,7 +143,7 @@ async function rfqView(page, id) {
   const ql = qs.length ? await db.get('rfq_quote_lines', { quote_id: 'in.(' + qs.map(q => q.id).join(',') + ')' }) : [];
   const price = (q, l) => (ql.find(x => x.quote_id === q.id && x.line_id === l.id) || {}).unit_price;
   const scm = {}; sc.forEach(x => scm[x.party_id] = x);
-  const name = l => esc(l.item_id ? ((L.im[l.item_id] || {}).name || '') : l.account_code + ' — ' + ((L.am[l.account_code] || {}).name || '')) + (l.description ? `<div class="small muted">${esc(l.description)}</div>` : '');
+  const name = l => esc(l.item_id ? ((L.im[l.item_id] || {}).name || '') : l.account_code + ' · ' + ((L.am[l.account_code] || {}).name || '')) + (l.description ? `<div class="small muted">${esc(l.description)}</div>` : '');
   const best = l => Math.min(...qs.map(q => n0(price(q, l))).filter(x => x > 0));
   const cheapest = qs.length ? Math.min(...qs.map(q => n0(q.total))) : null, open = r.status === 'open';
   page.innerHTML = `<div class="head"><div><a href="#/rfq" class="small back">${esc(tr('طلبات عروض الأسعار'))}</a><h1>${esc(r.title)} <span class="badge ${RFQ_ST[r.status][1]}">${esc(tr(RFQ_ST[r.status][0]))}</span></h1>
@@ -157,7 +157,7 @@ async function rfqView(page, id) {
       <tr><td colspan="2">${esc(tr('صالح حتى'))}</td>${qs.map(q => `<td class="r num">${fdate(q.valid_until)}</td>`).join('')}</tr>
       ${open ? `<tr><td colspan="2"></td>${qs.map(q => `<td class="r"><button type="button" class="btn sm" data-eq="${q.id}">${esc(tr('تعديل'))}</button> <button type="button" class="btn sm pri" data-aw="${q.id}">${esc(tr('ترسية'))}</button></td>`).join('')}</tr>`
         : `<tr><td colspan="2"></td>${qs.map(q => `<td class="r">${q.id === r.awarded_quote ? `<span class="badge ok">${esc(tr('العرض الفائز'))}</span>` : ''}</td>`).join('')}</tr>`}
-      </tbody></table></div><p class="muted small">${esc(tr('الأخضر = أقل سعر للبند ولإجمالي العرض. الترسية تنشئ أمر شراء بأسعار العرض الفائز.'))}</p>` : `<div class="note">${esc(tr('لم تُدخل عروض بعد — أرسل الطلب للموردين ثم أدخل عرض كل مورد.'))}</div>`}</div>
+      </tbody></table></div><p class="muted small">${esc(tr('الأخضر = أقل سعر للبند ولإجمالي العرض. الترسية تنشئ أمر شراء بأسعار العرض الفائز.'))}</p>` : `<div class="note">${esc(tr('لم تُدخل عروض بعد، أرسل الطلب للموردين ثم أدخل عرض كل مورد.'))}</div>`}</div>
     ${r.note ? `<div class="card"><p>${esc(r.note)}</p></div>` : ''}${r.reason ? `<div class="note">${esc(tr('سبب الإلغاء'))}: ${esc(r.reason)}</div>` : ''}`;
   const on = (s, fn) => { const b = $(s, page); if (b) b.onclick = fn; };
   const quoteForm = q => { const sup = L.parties.filter(p => p.active !== false && (!qs.some(x => x.party_id === p.id) || (q && q.party_id === p.id)));
@@ -187,7 +187,7 @@ async function rfqView(page, id) {
 function rateSupplier(po, party) {
   const stars = (n, t) => field(t, `<select name="${n}">${[5, 4, 3, 2, 1].map(k => opt(k, '★'.repeat(k), 5)).join('')}</select>`);
   modal(tr('تقييم المورد') + ': ' + (party ? party.name : ''), `<div class="fg">${stars('quality', 'الجودة')}${stars('delivery', 'الالتزام بالتوريد')}${stars('price', 'السعر')}${stars('service', 'الخدمة والتعامل')}${field('ملاحظة', inp('note'), 'wide')}</div>`, {
-    onOk: async f => { await db.ins('supplier_ratings', { company_id: S.cid, party_id: po.party_id, po_id: po.id, quality: +f.quality, delivery: +f.delivery, price: +f.price, service: +f.service, note: blank(f.note) }); toast(tr('شكرا — حُفظ التقييم')); route(); } });
+    onOk: async f => { await db.ins('supplier_ratings', { company_id: S.cid, party_id: po.party_id, po_id: po.id, quality: +f.quality, delivery: +f.delivery, price: +f.price, service: +f.service, note: blank(f.note) }); toast(tr('شكرا، حُفظ التقييم')); route(); } });
 }
 
 /* ================= inventory: where is a serial number? ================= */
@@ -238,7 +238,7 @@ VIEWS['#/insurance'] = async page => {
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('التأمين الطبي'))}</h1><div class="muted">${esc(tr('نظام الضمان الصحي التعاوني يلزم صاحب العمل بالتأمين على العامل غير السعودي وأسرته، وعلى السعودي وأسرته في القطاع الخاص.'))}</div></div>
       <div class="row"><button class="btn" id="npol">${esc(tr('وثيقة جديدة'))}</button><button class="btn pri" id="nmem" ${pols.length ? '' : 'disabled'}>${esc(tr('إضافة مؤمَّن عليه'))}</button></div></div>
     ${unins.length ? `<div class="note">${esc(tr('موظفون بلا تغطية سارية'))} (<span class="num">${unins.length}</span>): ${unins.slice(0, 15).map(a => esc((em[a.employee_id] || {}).full_name || '')).join('، ')}${unins.length > 15 ? '…' : ''}</div>` : ''}
-    ${ending.map(a => `<div class="note">${esc(tr('وثيقة تنتهي قريبا'))}: ${esc(pm[a.policy_id].provider)} <span class="num">${esc(pm[a.policy_id].policy_no)}</span> — <span class="num">${esc(a.end_date)}</span></div>`).join('')}
+    ${ending.map(a => `<div class="note">${esc(tr('وثيقة تنتهي قريبا'))}: ${esc(pm[a.policy_id].provider)} <span class="num">${esc(pm[a.policy_id].policy_no)}</span> · <span class="num">${esc(a.end_date)}</span></div>`).join('')}
     <div class="grid" style="margin-bottom:12px"><div class="card kpi"><div class="muted small">${esc(tr('المؤمَّن عليهم'))}</div><div class="v num">${act.length}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('منهم تابعون'))}</div><div class="v num">${act.filter(m => m.relation !== 'self').length}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('القسط السنوي'))}</div><div class="v num">${money(act.reduce((a, m) => a + n0(m.premium), 0))}</div></div></div>
@@ -252,7 +252,7 @@ VIEWS['#/insurance'] = async page => {
     onOk: async f => { const row = { provider: f.provider.trim(), policy_no: f.policy_no.trim(), start_date: f.start, end_date: f.end, note: blank(f.note) };
       if (p) await db.upd('insurance_policies', { id: 'eq.' + p.id }, row); else await db.ins('insurance_policies', Object.assign(row, { company_id: S.cid })); toast(tr('تم الحفظ')); route(); } });
   const emps = Object.values(em).filter(e => !e.end_date || e.end_date >= today()).sort((a, b) => a.full_name.localeCompare(b.full_name, 'ar'));
-  const memForm = m => modal(m ? tr('تعديل التغطية') : tr('إضافة مؤمَّن عليه'), `<div class="fg">${field('الوثيقة', `<select name="policy_id" ${m ? 'disabled' : ''}>${pols.filter(p => p.end_date >= today() || (m && m.policy_id === p.id)).map(p => opt(p.id, p.provider + ' — ' + p.policy_no, m && m.policy_id)).join('')}</select>`)}
+  const memForm = m => modal(m ? tr('تعديل التغطية') : tr('إضافة مؤمَّن عليه'), `<div class="fg">${field('الوثيقة', `<select name="policy_id" ${m ? 'disabled' : ''}>${pols.filter(p => p.end_date >= today() || (m && m.policy_id === p.id)).map(p => opt(p.id, p.provider + ' · ' + p.policy_no, m && m.policy_id)).join('')}</select>`)}
       ${field('الموظف', `<select name="employee_id" ${m ? 'disabled' : ''}>${emps.map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', m && m.employee_id)).join('')}</select>`)}
       ${field('المؤمَّن عليه', `<select name="relation" id="irel" ${m ? 'disabled' : ''}>${Object.entries(REL).map(([k, t]) => opt(k, tr(t), m ? m.relation : 'self')).join('')}</select>`)}
       <div id="idep" class="wide fg" ${m && m.relation !== 'self' ? '' : 'hidden'}>${field('اسم التابع', inp('name', m && m.name))}${field('تاريخ الميلاد', `<input type="date" name="birth_date" value="${esc(m && m.birth_date || '')}">`)}${field('رقم الهوية/الإقامة', inp('id_no', m && m.id_no, 'dir="ltr" maxlength="10"'))}</div>
@@ -309,7 +309,7 @@ const repKpi = (t, v, cls = '', sub = '') => `<div class="card kpi"><div class="
 const repPct = v => v == null ? '—' : `<span class="num ${n0(v) >= 100 ? 'ok' : n0(v) < 50 ? 'bad' : ''}">${n0(v)}%</span>`;
 function repTargetDlg(emp, name, after) {
   const mo = today().slice(0, 7);
-  modal(tr('هدف المبيعات') + ' — ' + name, `<div class="fg">${field('الشهر', `<input type="month" name="m" value="${mo}" required>`)}${field('الهدف (صافي المبيعات قبل الضريبة)', inp('a', '', 'type="number" min="1" step="0.01" required'))}
+  modal(tr('هدف المبيعات') + ' · ' + name, `<div class="fg">${field('الشهر', `<input type="month" name="m" value="${mo}" required>`)}${field('الهدف (صافي المبيعات قبل الضريبة)', inp('a', '', 'type="number" min="1" step="0.01" required'))}
       ${field('نسبة العمولة % (اختياري)', inp('p', '', 'type="number" min="0" max="100" step="0.01"'))}</div>
     <p class="muted small">${esc(tr('العمولة سياسة المنشأة وتظهر تقديرا فقط، ولا تُضاف للرواتب تلقائيا.'))}</p>`, {
     onOk: async f => { await db.rpc('sales_target_set', { p_company: S.cid, p_emp: emp, p_month: f.m + '-01', p_amount: +f.a, p_pct: f.p === '' ? null : +f.p }); toast(tr('تم الحفظ')); after(); } });
@@ -324,12 +324,12 @@ VIEWS['#/reps'] = async page => {
     ${tbl([{ t: 'المندوب', h: r => `<b data-nt>${esc(r.name)}</b> <span class="muted small num">${esc(r.emp_no || '')}</span>` }, { t: 'صافي المبيعات', r: 1, h: r => money(r.sales) }, { t: 'الهدف', r: 1, h: r => n0(r.target) ? money(r.target) : '—' },
       { t: 'التحقيق', r: 1, h: r => repPct(r.achievement) }, { t: 'الفواتير', r: 1, h: r => `<span class="num">${r.invoices}</span>` }, { t: 'المحصّل', r: 1, h: r => money(r.collected) },
       { t: 'العملاء', r: 1, h: r => `<span class="num">${r.customers}</span>` }, { t: 'فرص مفتوحة', r: 1, h: r => `<span class="num">${r.open_leads}</span>` }, { t: 'قيمة الفرص المرجّحة', r: 1, h: r => money(r.pipeline) },
-      { t: 'كسب / خسارة', h: r => `<span class="num">${r.won} / ${r.lost}</span>` }], rows, { empty: 'لا يوجد مندوبون بعد — حدد مندوب المبيعات في بطاقة العميل أو ضع هدفا لموظف', onRow: true })}
+      { t: 'كسب / خسارة', h: r => `<span class="num">${r.won} / ${r.lost}</span>` }], rows, { empty: 'لا يوجد مندوبون بعد، حدد مندوب المبيعات في بطاقة العميل أو ضع هدفا لموظف', onRow: true })}
     <p class="muted small">${esc(tr('المندوب هو موظف: مسؤول العميل في بطاقته، وكل فاتورة أو عرض سعر جديد يأخذ مندوب العميل، أو منشئه إذا كان دوره مبيعات.'))}</p>`;
   bindRows(page, rows, r => location.hash = '#/rep/' + r.employee_id);
   $('#rpp', page).onchange = e => { LS.set('waad.repp', e.target.value); route(); };
   $('#rpn', page).onclick = async () => { const em = Object.values(await employeesMap()).filter(e => !e.end_date || e.end_date >= today());
-    modal(tr('اختر المندوب'), `<div class="fg">${field('الموظف', `<select name="e" required>${em.map(e => opt(e.id, e.emp_no + ' — ' + e.full_name)).join('')}</select>`, 'wide')}</div>`, {
+    modal(tr('اختر المندوب'), `<div class="fg">${field('الموظف', `<select name="e" required>${em.map(e => opt(e.id, e.emp_no + ' · ' + e.full_name)).join('')}</select>`, 'wide')}</div>`, {
       ok: 'التالي', onOk: async f => { const e = em.find(x => x.id === f.e); setTimeout(() => repTargetDlg(f.e, e ? e.full_name : '', () => route()), 50); } }); };
 };
 VIEWS['#/rep'] = async (page, id) => {

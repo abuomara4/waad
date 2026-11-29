@@ -39,7 +39,7 @@ function trWalk(n) {
 let trObs = null;
 function applyLang() {
   const h = document.documentElement; h.lang = LANG; h.dir = LANG === 'en' ? 'ltr' : 'rtl';
-  document.title = ADMIN ? (LANG === 'en' ? 'Waad — admin' : 'وعد — لوحة الإدارة') : LANG === 'en' ? 'Waad — HR and finance' : 'وعد — الموارد البشرية والمالية';
+  document.title = ADMIN ? (LANG === 'en' ? 'Waad · admin' : 'وعد · لوحة الإدارة') : LANG === 'en' ? 'Waad · HR and finance' : 'وعد · الموارد البشرية والمالية';
   if (trObs) { trObs.disconnect(); trObs = null; }
   if (LANG !== 'en') return;
   trWalk(document.body);
@@ -65,7 +65,7 @@ async function refreshSession() {
 }
 class ApiError extends Error { constructor(m, status, code) { super(m); this.status = status; this.code = code; } }
 const EN_AR = [
-  [/invalid input syntax for type uuid/i, 'الرابط غير صحيح أو السجل غير موجود — ارجع للقائمة وافتحه من جديد'],
+  [/invalid input syntax for type uuid/i, 'الرابط غير صحيح أو السجل غير موجود، ارجع للقائمة وافتحه من جديد'],
   [/permission denied|row-level security|42501/i, 'ليست لديك صلاحية لهذا الإجراء'],
   [/duplicate key.*(emp_no)/i, 'الرقم الوظيفي مستخدم مسبقا'],
   [/duplicate key.*(code)/i, 'الرمز مستخدم مسبقا'],
@@ -81,12 +81,12 @@ const EN_AR = [
   [/invalid input syntax for type (numeric|integer)/i, 'أدخل رقما صحيحا'],
   [/invalid input syntax for type date/i, 'أدخل تاريخا صحيحا'],
   [/Invalid login credentials/i, 'البريد أو كلمة المرور غير صحيحة'],
-  [/Email not confirmed/i, 'لم يُؤكَّد البريد بعد — افتح رابط التأكيد في بريدك'],
-  [/User already registered/i, 'هذا البريد مسجّل مسبقا — سجّل الدخول'],
+  [/Email not confirmed/i, 'لم يُؤكَّد البريد بعد، افتح رابط التأكيد في بريدك'],
+  [/User already registered/i, 'هذا البريد مسجّل مسبقا، سجّل الدخول'],
   [/Password should be at least/i, 'كلمة المرور 8 أحرف على الأقل'],
   [/confirmation (mail|email)|sending.*email/i, 'أطفئ خيار «Confirm email» في إعدادات Supabase ثم أعد المحاولة'],
-  [/rate limit|too many/i, 'محاولات كثيرة — انتظر قليلا ثم أعد المحاولة'],
-  [/Failed to fetch|NetworkError|Load failed/i, 'تعذّر الاتصال بالخادم — تحقق من الإنترنت'],
+  [/rate limit|too many/i, 'محاولات كثيرة، انتظر قليلا ثم أعد المحاولة'],
+  [/Failed to fetch|NetworkError|Load failed/i, 'تعذّر الاتصال بالخادم، تحقق من الإنترنت'],
 ];
 function arMsg(m) { m = String(m || ''); if (/[؀-ۿ]/.test(m)) return m; for (const [re, ar] of EN_AR) if (re.test(m)) return ar; return m || 'حدث خطأ غير متوقع'; }
 function authMsg(j) { return arMsg(j.msg || j.error_description || j.message || j.error || ''); }
@@ -298,7 +298,7 @@ async function waadInvoicePrint(id) {
       <div class="ph-meta"><div class="ph-t">${esc(t)}</div><div>${esc(tr('رقم الفاتورة'))}: <span class="num">${esc(v.no || '')}</span></div><div>${esc(tr('التاريخ'))}: <span class="num">${esc(v.date)}</span></div></div></div>
     <p><b>${esc(tr('العميل'))}:</b> ${esc(b.name || '')}${b.vat ? ` · ${esc(tr('الرقم الضريبي'))} <span class="num">${esc(b.vat)}</span>` : ''}${b.cr ? ` · ${esc(tr('السجل التجاري'))} <span class="num">${esc(b.cr)}</span>` : ''}${b.city ? ` · ${esc(b.city)}` : ''}</p>
     <table class="ptbl"><thead><tr><th>${esc(tr('البيان'))}</th><th>${esc(tr('المدة'))}</th><th>${esc(tr('المبلغ'))}</th></tr></thead>
-      <tbody><tr><td>${esc(tr('اشتراك نظام وعد'))}${v.plan ? ' — ' + esc(v.plan) : ''}</td><td>${v.days ? `<span class="num">${v.days}</span> ${esc(tr('يوم'))}` : '—'}</td><td class="num">${m(v.net)}</td></tr></tbody>
+      <tbody><tr><td>${esc(tr('اشتراك نظام وعد'))}${v.plan ? ' · ' + esc(v.plan) : ''}</td><td>${v.days ? `<span class="num">${v.days}</span> ${esc(tr('يوم'))}` : '—'}</td><td class="num">${m(v.net)}</td></tr></tbody>
       <tfoot>${v.tax ? `<tr><td colspan="2">${esc(tr('الإجمالي قبل الضريبة'))}</td><td class="num">${m(v.net)}</td></tr><tr><td colspan="2">${esc(tr('ضريبة القيمة المضافة'))} <span class="num">${+v.rate}%</span></td><td class="num">${m(v.vat)}</td></tr>` : ''}
       <tr><td colspan="2"><b>${esc(tr('الإجمالي'))}</b></td><td class="num"><b>${m(v.total)}</b></td></tr></tfoot></table>
     <div class="row" style="justify-content:space-between;align-items:flex-end;margin-top:14px"><div class="small">${esc(tr('حالة الدفع'))}: ${esc(tr('مدفوعة'))}${v.note ? '<br>' + esc(v.note) : ''}${v.tax ? '' : '<br>' + esc(tr('غير خاضعة لضريبة القيمة المضافة'))}</div>${qr}</div>`;
@@ -352,7 +352,7 @@ function authView(tab = LS.get('waad.authtab') || 'staff', msg = '') {
   const step = tab === 'staff' ? (ccode ? 'login' : 'code') : tab;
   let body = '', btn = 'دخول', foot = '';
   if (step === 'code') {
-    body = `<h2 style="margin-bottom:4px">رمز المنشأة</h2><p class="muted small" style="margin-top:0">أدخل رمز منشأتك مرة واحدة — تزودك به الموارد البشرية — وسيتذكره النظام.</p>
+    body = `<h2 style="margin-bottom:4px">رمز المنشأة</h2><p class="muted small" style="margin-top:0">أدخل رمز منشأتك مرة واحدة، تزودك به الموارد البشرية، وسيتذكره النظام.</p>
       ${field('رمز المنشأة', `<input name="code" required dir="ltr" autocapitalize="characters" autocomplete="organization" style="text-transform:uppercase;letter-spacing:3px;font-size:18px;text-align:center" placeholder="1FB695">`)}`;
     btn = 'متابعة';
   } else if (step === 'login') {
@@ -367,7 +367,7 @@ function authView(tab = LS.get('waad.authtab') || 'staff', msg = '') {
         <label class="row small" style="gap:6px;margin-top:10px;align-items:flex-start"><input type="checkbox" name="agree" style="width:auto;margin-top:3px"> <span>أوافق على <a href="#/terms">الشروط والأحكام</a> و<a href="#/privacy">سياسة الخصوصية</a></span></label>` : ''}`;
     btn = tab === 'up' ? 'إنشاء الحساب' : 'دخول';
     foot = tab === 'in' ? `<div style="margin-top:10px;text-align:center"><a href="#" id="forgot" class="small">نسيت كلمة المرور؟</a></div>`
-      : `<p class="muted small" style="margin:10px 0 0">لصاحب منشأة جديدة، أو لمن وصلته دعوة بالبريد من الإدارة. الموظفون لا يسجلون هنا — يدخلون برمز المنشأة ورقمهم الوظيفي.</p>`;
+      : `<p class="muted small" style="margin:10px 0 0">لصاحب منشأة جديدة، أو لمن وصلته دعوة بالبريد من الإدارة. الموظفون لا يسجلون هنا، يدخلون برمز المنشأة ورقمهم الوظيفي.</p>`;
   }
   const links = tab === 'staff' ? `<a href="#" data-go="in">دخول الإدارة بالبريد</a> · <a href="#" data-go="up">حساب جديد بالبريد</a>` : `<a href="#" data-go="staff">دخول الموظفين</a> · ${tab === 'in' ? '<a href="#" data-go="up">حساب جديد بالبريد</a>' : '<a href="#" data-go="in">لديك حساب؟ دخول بالبريد</a>'}`;
   app.innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="atag">${esc(tr('حلول دقيقة.. لوعد موثوق'))}</div><div class="card">
@@ -390,7 +390,7 @@ function authView(tab = LS.get('waad.authtab') || 'staff', msg = '') {
     if (step === 'code') {
       const c = f.code.replace(/\s/g, '').toUpperCase();
       if (!/^[A-Z0-9]{4,10}$/.test(c)) return showErr('#aerr', 'أدخل رمز المنشأة كما وصلك');
-      try { await busy($('#ab'), async () => { const n = await db.rpc('company_by_code', { p_code: c }); if (!n) throw new Error('رمز المنشأة غير صحيح — تأكد منه مع الموارد البشرية'); LS.set('waad.ccode', c); LS.set('waad.cname', n); authView('staff'); }); } catch (er) { showErr('#aerr', er); }
+      try { await busy($('#ab'), async () => { const n = await db.rpc('company_by_code', { p_code: c }); if (!n) throw new Error('رمز المنشأة غير صحيح، تأكد منه مع الموارد البشرية'); LS.set('waad.ccode', c); LS.set('waad.cname', n); authView('staff'); }); } catch (er) { showErr('#aerr', er); }
       return;
     }
     if (step === 'login') {
@@ -476,14 +476,14 @@ function onboardView() {
 function companyCodeBox(first) {
   const c = S.company || {}, link = location.origin + location.pathname + '?c=' + c.code, me = (S.session && S.session.user.email) || '';
   const msg = tr('رمز منشأتك في نظام وعد') + ' (' + c.name + '): ' + c.code + '\n' + tr('رابط دخول الموظفين') + ': ' + link + '\n' + tr('احتفظ بهذا الرمز؛ يدخل به موظفوك مع أرقامهم الوظيفية.');
-  const mail = 'mailto:' + encodeURIComponent(me) + '?subject=' + encodeURIComponent(tr('رمز منشأتك في نظام وعد') + ' — ' + c.name) + '&body=' + encodeURIComponent(msg);
+  const mail = 'mailto:' + encodeURIComponent(me) + '?subject=' + encodeURIComponent(tr('رمز منشأتك في نظام وعد') + ' · ' + c.name) + '&body=' + encodeURIComponent(msg);
   const d = modal(first ? 'احفظ رمز منشأتك' : 'رمز المنشأة', `<p class="muted">${esc('هذا رمز منشأتك. يدخل به موظفوك مع أرقامهم الوظيفية، ولا يتكرر لأي منشأة أخرى.')}</p>
     <div style="text-align:center;margin:14px 0"><span class="code" id="ccv" style="font-size:30px;padding:8px 18px">${esc(c.code)}</span></div>
     <p class="small" style="text-align:center"><span class="muted">${esc('رابط دخول الموظفين')}:</span><br><span class="num" style="word-break:break-all">${esc(link)}</span></p>
     <div class="row" style="justify-content:center"><a class="btn pri" id="ccm" href="${esc(mail)}">${esc('أرسله إلى بريدي')}</a><button type="button" class="btn" id="ccc">${esc('نسخ الرمز والرابط')}</button>${waBtn('', msg, 'واتساب', 'btn wa')}</div>
-    <p class="muted small" style="text-align:center">${esc('يفتح «أرسله إلى بريدي» برنامج البريد برسالة جاهزة إلى')} <span class="num">${esc(me)}</span> — ${esc('اضغط إرسال فيها. تجده دائما في «إعدادات المنشأة».')}</p>
+    <p class="muted small" style="text-align:center">${esc('يفتح «أرسله إلى بريدي» برنامج البريد برسالة جاهزة إلى')} <span class="num">${esc(me)}</span> · ${esc('اضغط إرسال فيها. تجده دائما في «إعدادات المنشأة».')}</p>
     ${first ? `<label class="row small" style="justify-content:center;gap:6px;margin-top:6px"><input type="checkbox" id="ccok"> ${esc('حفظت رمز المنشأة')}</label>` : ''}`, first ? { ok: 'متابعة', onOk: async () => { if (!$('#ccok').checked) throw new Error('احفظ الرمز أولا (أرسله لبريدك أو انسخه)، ثم ضع العلامة'); } } : {});
-  $('#ccc', d).onclick = async ev => { try { await navigator.clipboard.writeText(msg); ev.target.textContent = tr('نُسخ ✓'); } catch (er) { toast('تعذر النسخ — انسخ الرمز من الشاشة'); } };
+  $('#ccc', d).onclick = async ev => { try { await navigator.clipboard.writeText(msg); ev.target.textContent = tr('نُسخ ✓'); } catch (er) { toast('تعذر النسخ، انسخ الرمز من الشاشة'); } };
   $('#ccm', d).addEventListener('click', () => { if ($('#ccok', d)) $('#ccok', d).checked = true; });
   if (first) { $('#mx', d).hidden = true; if ($('#mc', d)) $('#mc', d).hidden = true; const keep = ev => ev.preventDefault(); d.addEventListener('cancel', keep); d.addEventListener('close', () => d.removeEventListener('cancel', keep), { once: true }); }
   return d;
@@ -545,10 +545,10 @@ async function authFromLink() {
   if (!/(^#|&)(access_token|error_code|error)=/.test(h)) return null;
   const p = new URLSearchParams(h.slice(1));
   history.replaceState(null, '', location.pathname + location.search);
-  if (!p.get('access_token')) return { error: p.get('error_code') === 'otp_expired' ? 'انتهت صلاحية الرابط أو استُخدم من قبل — اطلب رابطا جديدا' : 'الرابط غير صالح — اطلب رابطا جديدا' };
+  if (!p.get('access_token')) return { error: p.get('error_code') === 'otp_expired' ? 'انتهت صلاحية الرابط أو استُخدم من قبل، اطلب رابطا جديدا' : 'الرابط غير صالح، اطلب رابطا جديدا' };
   setSession({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: +p.get('expires_in') || 3600, user: null });
   try { const u = await api('/auth/v1/user'); setSession({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: +p.get('expires_in') || 3600, user: u }); }
-  catch (e) { setSession(null); return { error: 'الرابط غير صالح — اطلب رابطا جديدا' }; }
+  catch (e) { setSession(null); return { error: 'الرابط غير صالح، اطلب رابطا جديدا' }; }
   return { type: p.get('type') };
 }
 // the landing page links to app/?start=signup (new company) or ?start=signin (owner/admin e-mail login)
@@ -594,7 +594,7 @@ async function boot() {
     if (S.mustChange) return changePasswordView(true);
     if (S.sub && S.sub.status === 'pending') return pendingView();
   } catch (e) {
-    if (e.status === 401) { setSession(null); return authView('in', 'انتهت الجلسة — سجّل الدخول مجددا'); }
+    if (e.status === 401) { setSession(null); return authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); }
     $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card"><div class="err">${esc(e.message)}</div><button class="btn" onclick="boot()">إعادة المحاولة</button></div></div></div>`; return;
   }
   shell(); route();
@@ -917,17 +917,17 @@ async function loadNotifs() {
   if (pens) { const g = pens.filter(p => p.griev_on && !p.griev_result).length, due = pens.filter(p => p.status === 'open' && p.inv_on && (new Date(td) - new Date(p.inv_on)) / 864e5 >= 25).length;
     if (g) add(g + ' تظلمات من جزاءات بانتظار البت خلال 15 يوما', '#/penalties', { hot: 1 });
     if (due) add(due + ' مخالفات انتهى تحقيقها وتقترب مهلة القرار (30 يوما)', '#/penalties', { hot: 1 }); }
-  if (myPens) { myPens.filter(p => p.status === 'open' && !p.inv_on && !p.emp_defense).forEach(() => add('مخالفة منسوبة إليك — اطّلع وأرسل ردك الكتابي', '#/profile', { hot: 1 }));
-    myPens.filter(p => p.status === 'applied' && p.notified_on && (new Date(td) - new Date(p.notified_on)) / 864e5 <= 30 && !p.griev_on).forEach(p => add('صدر بحقك جزاء — لك حق التظلم خلال 30 يوما', '#/profile', { at: p.notified_on + 'T12:00:00Z' })); }
+  if (myPens) { myPens.filter(p => p.status === 'open' && !p.inv_on && !p.emp_defense).forEach(() => add('مخالفة منسوبة إليك، اطّلع وأرسل ردك الكتابي', '#/profile', { hot: 1 }));
+    myPens.filter(p => p.status === 'applied' && p.notified_on && (new Date(td) - new Date(p.notified_on)) / 864e5 <= 30 && !p.griev_on).forEach(p => add('صدر بحقك جزاء، لك حق التظلم خلال 30 يوما', '#/profile', { at: p.notified_on + 'T12:00:00Z' })); }
   if (has('owner', 'admin', 'hr') && typeof GUIDE_QUIZ !== 'undefined') { const gq = await safe(db.get('guide_quiz_results', { company_id: 'eq.' + S.cid, taken_at: 'gte.' + new Date(Date.now() - 7 * 864e5).toISOString(), user_id: 'neq.' + S.session.user.id, select: 'id' }));
     if (gq && gq.length) add(gq.length + ' نتائج جديدة لاختبار دليل الاستخدام', '#/guide?t=results'); }
   if (alerts) { const u = alerts.filter(a => a.level === 'expired' || a.level === 'd30').length; if (u) add(u + ' مستندات أو عقود منتهية أو تنتهي خلال 30 يوما', '#/docs', { hot: 1 }); }
   if (prob) { const em = await employeesMap().catch(() => ({})); const soon = prob.filter(p => p.effective_end >= td && (new Date(p.effective_end) - new Date(td)) / 864e5 <= 14 && em[p.employee_id] && !em[p.employee_id].end_date);
     soon.forEach(p => add('تنتهي فترة تجربة', '#/hrreports', { hot: 1, n: em[p.employee_id].full_name, tail: 'بتاريخ ' + p.effective_end })); }
-  if (myDocs) myDocs.forEach(d => add((d.expiry_date < td ? 'انتهت ' : 'تنتهي ') + (typeof docName === 'function' ? docName(d) : d.doc_type) + ' بتاريخ ' + d.expiry_date + ' — تواصل مع الموارد البشرية', '#/profile', { hot: 1 }));
+  if (myDocs) myDocs.forEach(d => add((d.expiry_date < td ? 'انتهت ' : 'تنتهي ') + (typeof docName === 'function' ? docName(d) : d.doc_type) + ' بتاريخ ' + d.expiry_date + '، تواصل مع الموارد البشرية', '#/profile', { hot: 1 }));
   if (S.emp) { const since = new Date(Date.now() - 30 * 864e5).toISOString(), [tt, vv] = await Promise.all([safe(db.get('travel_tickets', { employee_id: 'eq.' + S.emp, delivered_at: 'gte.' + since })), safe(db.get('exit_visas', { employee_id: 'eq.' + S.emp, delivered_at: 'gte.' + since }))]);
-    (tt || []).forEach(t => add(t.mode === 'cash' ? 'صُرف لك بدل تذكرة السفر' : 'وصلتك تذكرة السفر — افتح طلبك', '#/requests', { at: t.delivered_at, ok: true }));
-    (vv || []).forEach(v => add('وصلتك تأشيرة الخروج والعودة — افتح طلبك', '#/requests', { at: v.delivered_at, ok: true })); }
+    (tt || []).forEach(t => add(t.mode === 'cash' ? 'صُرف لك بدل تذكرة السفر' : 'وصلتك تذكرة السفر، افتح طلبك', '#/requests', { at: t.delivered_at, ok: true }));
+    (vv || []).forEach(v => add('وصلتك تأشيرة الخروج والعودة، افتح طلبك', '#/requests', { at: v.delivered_at, ok: true })); }
   if (typeof finNotifs === 'function') await finNotifs(add, safe);
   if (typeof projNotifs === 'function') await projNotifs(add, safe);
   if (typeof agNotifs === 'function') await agNotifs(add, safe);
@@ -982,7 +982,7 @@ async function route() {
   if (!S.premium && PREMIUM_ROUTES.some(r => path === r || path.startsWith(r + '/'))) { page.innerHTML = premiumNote(); return; }
   if (!modOn(routeModule(path))) { page.innerHTML = `<div class="note">${esc(tr('هذا القسم غير مشمول في باقة منشأتك.'))} ${IN_APP ? '' : has('owner') ? esc(tr('لتفعيله تواصل مع إدارة وعد.')) : esc(tr('راجع مالك المنشأة.'))}</div>`; return; }
   try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home' && typeof guideWelcome === 'function') guideWelcome(page); if (key === '#/home' && typeof welcomeCard === 'function') welcomeCard(page); }
-  catch (e) { if (e.status === 401 && !S.session) { if (!$('#af')) authView('in', 'انتهت الجلسة — سجّل الدخول مجددا'); return; } /* a late answer from a page left behind never replaces a sign-in screen already shown */ if (page.isConnected) page.innerHTML = `<div class="err">${esc(e.message)}</div><p style="margin-top:10px"><button type="button" class="btn" onclick="history.length > 1 ? history.back() : (location.hash = '#/home')">${esc(tr('رجوع'))}</button> <a class="btn" href="#/home">${esc(tr('الرئيسية'))}</a></p>`; }
+  catch (e) { if (e.status === 401 && !S.session) { if (!$('#af')) authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); return; } /* a late answer from a page left behind never replaces a sign-in screen already shown */ if (page.isConnected) page.innerHTML = `<div class="err">${esc(e.message)}</div><p style="margin-top:10px"><button type="button" class="btn" onclick="history.length > 1 ? history.back() : (location.hash = '#/home')">${esc(tr('رجوع'))}</button> <a class="btn" href="#/home">${esc(tr('الرئيسية'))}</a></p>`; }
 }
 window.addEventListener('hashchange', () => /(^#|&)(access_token|error_code)=/.test(location.hash) ? boot() : !S.session && legalHash() ? legalView(legalHash()) : !S.session && $('#lback') ? authView() : ADMIN ? (S.platform && $('#ppage') ? platformView() : null) : S.platform && /^#\/platform/.test(location.hash) ? (location.href = ADMIN_URL) : S.platform && !$('#page') ? boot() : route());
 window.addEventListener('hashchange', () => { if (!ADMIN && Date.now() - BELL_AT > 60000) drawBell(); });
@@ -1044,7 +1044,7 @@ async function mfaSetup() {
   const fs = await totpFactors().catch(e => { toast(e.message); return null; }); if (!fs) return;
   const on = fs.find(f => f.status === 'verified');
   if (on) {
-    modal('التحقق بخطوتين', `<div class="note">${esc(tr('مفعّل — يُطلب رمز من تطبيق المصادقة عند كل دخول.'))}</div><p class="muted small">${esc(tr('عند الإيقاف يكفي البريد وكلمة المرور للدخول إلى حسابك.'))}</p>`, { ok: 'إيقاف التحقق بخطوتين', onOk: async () => {
+    modal('التحقق بخطوتين', `<div class="note">${esc(tr('مفعّل، يُطلب رمز من تطبيق المصادقة عند كل دخول.'))}</div><p class="muted small">${esc(tr('عند الإيقاف يكفي البريد وكلمة المرور للدخول إلى حسابك.'))}</p>`, { ok: 'إيقاف التحقق بخطوتين', onOk: async () => {
       await authFetch('factors/' + on.id, 'DELETE'); S.mfa = { enrolled: false }; toast(tr('أُوقف التحقق بخطوتين')); ADMIN ? boot() : route(); } });
     return;
   }
@@ -1092,7 +1092,7 @@ async function readAttachment(file) {
   const pdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
   if (pdf) { if (file.size > 3 * 1048576) throw new Error(tr('حجم الملف أكبر من 3 ميجابايت') + ': ' + file.name); return { name: file.name, mime: 'application/pdf', data: await blobB64(file) }; }
   if (!/^image\//.test(file.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)) throw new Error(tr('المرفق صورة أو PDF فقط') + ': ' + file.name);
-  let bmp; try { bmp = await createImageBitmap(file); } catch (e) { throw new Error(tr('تعذّر فتح الصورة — صوّرها بصيغة JPG أو PDF') + ': ' + file.name); }
+  let bmp; try { bmp = await createImageBitmap(file); } catch (e) { throw new Error(tr('تعذّر فتح الصورة، صوّرها بصيغة JPG أو PDF') + ': ' + file.name); }
   const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
   c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));

@@ -12,7 +12,7 @@ const slaLate = r => { const d = S.company && S.company.request_sla_days; return
 const TT_ST = { approved: 'بانتظار الصرف', issued: 'صُرفت', cancelled: 'ملغاة' };
 const ttSt = t => t.status === 'cancelled' ? 'ملغاة' : t.mode === 'cash' ? (t.status === 'issued' ? 'صُرف البدل' : 'بانتظار صرف البدل من المالية') : t.status === 'issued' ? 'سُلّمت التذكرة' : 'بانتظار إرفاق التذكرة من الموارد البشرية';
 const ttCls = t => t.status === 'issued' ? 'ok' : t.status === 'cancelled' ? '' : 'wait';
-const tfBtns = fl => (fl || []).map(f => `<button type="button" class="btn sm" data-tfile="${f.id}">${f.mime === 'application/pdf' ? 'PDF' : esc(tr('صورة'))} — ${esc(f.name)}</button>`).join(' ');
+const tfBtns = fl => (fl || []).map(f => `<button type="button" class="btn sm" data-tfile="${f.id}">${f.mime === 'application/pdf' ? 'PDF' : esc(tr('صورة'))} · ${esc(f.name)}</button>`).join(' ');
 async function openTravelFile(id) {
   const w = window.open('', '_blank');
   try { const [a] = await db.get('travel_files', { id: 'eq.' + id, select: 'file_name,mime,data' }); if (!a) throw new Error(tr('المرفق غير موجود'));
@@ -33,8 +33,8 @@ function journeyHtml(r, tl, acts) {
   const rows = [`<li class="jr"><span class="jd ok">●</span><div><b>${esc(tr('أُرسل الطلب'))}</b> ${fdt(tl.submitted_at)}</div></li>`]
     .concat(tl.steps.map(s => { const [i, c] = ic[s.state] || ic.waiting;
       return `<li class="jr ${s.state}"><span class="jd ${c}">${i}</span><div><b>${esc(tr(STEP[s.step] || s.step))}</b>
-        ${s.state === 'done' ? ` — ${esc(tr('اعتمده'))} ${esc(nm(s) || '')} ${fdt(s.at)}` : s.state === 'rejected' ? ` — <span class="bad">${esc(tr('رفضه'))} ${esc(nm(s) || '')}</span> ${fdt(s.at)}`
-        : s.state === 'current' ? ` — <span class="${s.overdue ? 'bad' : 'muted'}">${esc(tr('بانتظاره'))} ${esc(waitTxt(s.since))}${s.overdue ? ' · ' + esc(tr('تجاوز المهلة')) + ' (' + tl.sla_days + ' ' + esc(tr('يوم')) + ')' : ''}</span>`
+        ${s.state === 'done' ? ` · ${esc(tr('اعتمده'))} ${esc(nm(s) || '')} ${fdt(s.at)}` : s.state === 'rejected' ? ` · <span class="bad">${esc(tr('رفضه'))} ${esc(nm(s) || '')}</span> ${fdt(s.at)}`
+        : s.state === 'current' ? ` · <span class="${s.overdue ? 'bad' : 'muted'}">${esc(tr('بانتظاره'))} ${esc(waitTxt(s.since))}${s.overdue ? ' · ' + esc(tr('تجاوز المهلة')) + ' (' + tl.sla_days + ' ' + esc(tr('يوم')) + ')' : ''}</span>`
         : s.state === 'waiting' ? ` <span class="muted small">${esc(tr('لم يصل بعد'))}</span>` : ''}
         ${s.note ? `<div class="small">${esc(s.note)}</div>` : ''}</div></li>`; }))
     .concat(r.status === 'approved' && tl.decided_at ? [`<li class="jr"><span class="jd ok">★</span><div><b>${esc(tr('اعتُمد الطلب نهائيا'))}</b> ${fdt(tl.decided_at)}</div></li>`] : [])
@@ -65,7 +65,7 @@ VIEWS['#/workflows'] = async page => {
   const admin = has('owner', 'admin'), steps = ['m', 'b', 'p', 'h', 'f', 'g'];
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('مسارات الاعتماد'))}</h1><div class="muted small">${esc(tr('من يعتمد كل نوع طلب وبأي ترتيب. الترتيب ثابت: المدير المباشر ثم الموارد البشرية ثم مدير الموارد البشرية ثم المالية ثم المدير العام.'))}</div></div></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
-      <div class="card"><h2>${esc(tr('مدير الموارد البشرية'))}</h2><select id="whm" ${admin ? '' : 'disabled'}><option value="">${esc(tr('غير معيّن — تُتخطى مرحلته'))}</option>${hrUsers.map(m => opt(m.user_id, mn(m), S.company.hr_manager || '')).join('')}</select>
+      <div class="card"><h2>${esc(tr('مدير الموارد البشرية'))}</h2><select id="whm" ${admin ? '' : 'disabled'}><option value="">${esc(tr('غير معيّن، تُتخطى مرحلته'))}</option>${hrUsers.map(m => opt(m.user_id, mn(m), S.company.hr_manager || '')).join('')}</select>
         <p class="muted small">${esc(tr('يعيّنه المالك أو مدير النظام. إذا كان الشخص نفسه في مرحلتين متتاليتين يعتمد مرة واحدة.'))}</p></div>
       <div class="card"><h2>${esc(tr('مهلة كل مرحلة'))}</h2><div class="row"><input type="number" id="wsla" min="1" max="30" style="width:90px" value="${S.company.request_sla_days || ''}" placeholder="—"><span class="small">${esc(tr('يوم'))}</span><button class="btn sm" id="wslb">${esc(tr('حفظ'))}</button></div>
         <p class="muted small">${esc(tr('الطلب الذي يتأخر عند مرحلة أكثر من المهلة يظهر «متأخر» عند المعتمد وفي مسار الطلب، ويُذكَّر المعتمد تلقائيا بإشعار على جواله وبالإيميل، ثم كل مهلة مثلها ما دام ينتظر. إذا تُركت فارغة يكون التذكير بعد 3 أيام.'))}</p></div>
@@ -122,21 +122,21 @@ VIEWS['#/travel'] = async page => {
   const fileF = req => `<div class="wide"><label>${esc(tr(req ? 'الملف (صورة أو PDF)' : 'ملف إضافي (اختياري)'))}</label><input type="file" id="tvf" multiple accept="image/*,application/pdf"></div>`;
   const files = async () => Promise.all([...($('#tvf').files || [])].slice(0, 5).map(readAttachment));
   $$('[data-tatt]', page).forEach(b => b.onclick = () => { const t = T(b.dataset.tatt), first = !(t.files || []).length;
-    modal(tr('إرفاق التذكرة') + ' — ' + nm(t), `<div class="fg">${field('رقم الحجز أو التذكرة', inp('ref', t.ref || '', 'dir="ltr"'))}${fileF(first)}</div><p class="muted small">${esc(tr('بعد الإرفاق تصل التذكرة للموظف في طلبه ويُنبَّه بها. صرف قيمتها تسجله المالية.'))}</p>`,
+    modal(tr('إرفاق التذكرة') + ' · ' + nm(t), `<div class="fg">${field('رقم الحجز أو التذكرة', inp('ref', t.ref || '', 'dir="ltr"'))}${fileF(first)}</div><p class="muted small">${esc(tr('بعد الإرفاق تصل التذكرة للموظف في طلبه ويُنبَّه بها. صرف قيمتها تسجله المالية.'))}</p>`,
       { ok: 'إرفاق', onOk: async f => { const fl = await files(); if (first && !fl.length) throw new Error(tr('أرفق التذكرة (صورة أو PDF)'));
         await db.rpc('ticket_attach', { p_id: t.id, p_ref: blank(f.ref), p_files: fl }); toast(tr('وصلت للموظف')); route(); } }); });
   $$('[data-tpay]', page).forEach(b => b.onclick = () => { const t = T(b.dataset.tpay);
-    modal(tr('تسجيل صرف التذكرة') + ' — ' + nm(t), `<div class="fg">${field('المبلغ', inp('amt', t.estimate || '', 'type="number" step="0.01" min="0" required'))}${field('المرجع (اختياري)', inp('ref', '', 'dir="ltr"'))}
+    modal(tr('تسجيل صرف التذكرة') + ' · ' + nm(t), `<div class="fg">${field('المبلغ', inp('amt', t.estimate || '', 'type="number" step="0.01" min="0" required'))}${field('المرجع (اختياري)', inp('ref', '', 'dir="ltr"'))}
       ${field('التاريخ', `<input type="date" name="on" value="${today()}">`)}${field('من حساب', `<select name="acc">${opt('1120', tr('البنك'))}${opt('1110', tr('الصندوق'))}</select>`)}</div><p class="muted small">${esc(tr('يُسجَّل قيد: مدين تذاكر سفر الموظفين، دائن البنك أو الصندوق.'))}</p>`,
       { ok: 'تسجيل', onOk: async f => { await db.rpc('ticket_pay', { p_id: t.id, p_amount: +f.amt, p_ref: blank(f.ref), p_on: f.on, p_account: f.acc }); toast(tr('تم الحفظ')); route(); } }); });
   $$('[data-tcan]', page).forEach(b => b.onclick = async () => { if (!await confirmBox('إلغاء التذكرة', 'تعود التذكرة إلى رصيد الموظف.', 'إلغاء التذكرة')) return; try { await db.rpc('ticket_cancel', { p_id: b.dataset.tcan }); route(); } catch (er) { toast(er.message); } });
   $$('[data-vrec]', page).forEach(b => b.onclick = () => { const v = V(b.dataset.vrec);
-    modal(tr('إرفاق التأشيرة') + ' — ' + nm(v), `<div class="fg">${field('رقم التأشيرة', inp('no', v.visa_no || '', 'dir="ltr" required'))}${field('النوع', `<select name="ty">${opt('single', tr(VZ_T.single), v.visa_type)}${opt('multiple', tr(VZ_T.multiple), v.visa_type)}</select>`)}
+    modal(tr('إرفاق التأشيرة') + ' · ' + nm(v), `<div class="fg">${field('رقم التأشيرة', inp('no', v.visa_no || '', 'dir="ltr" required'))}${field('النوع', `<select name="ty">${opt('single', tr(VZ_T.single), v.visa_type)}${opt('multiple', tr(VZ_T.multiple), v.visa_type)}</select>`)}
       ${field('تاريخ الإصدار', `<input type="date" name="iss" value="${v.issued_on || today()}">`)}${field('آخر موعد للعودة', `<input type="date" name="exp" value="${v.expires_on || v.return_on || ''}">`)}${fileF(!(v.files || []).length)}</div><p class="muted small">${esc(tr('تصدر من منصة مقيم أو أبشر أعمال، ثم تُرفق هنا فتصل للموظف في طلبه، ويتابعها النظام وينبه قبل انتهائها.'))}</p>`,
       { ok: 'حفظ', onOk: async f => { const fl = await files(); if (!(v.files || []).length && !fl.length) throw new Error(tr('أرفق التأشيرة (صورة أو PDF)'));
         await db.rpc('visa_record', { p_id: v.id, p_no: f.no, p_issued: f.iss, p_expires: f.exp, p_type: f.ty, p_files: fl }); toast(tr('وصلت للموظف')); route(); } }); });
   $$('[data-vret]', page).forEach(b => b.onclick = () => { const v = V(b.dataset.vret);
-    modal(tr('تسجيل العودة') + ' — ' + nm(v), field('تاريخ العودة', `<input type="date" name="on" value="${today()}">`), { ok: 'حفظ', onOk: async f => { await db.rpc('visa_close', { p_id: v.id, p_status: 'returned', p_on: f.on }); toast(tr('تم الحفظ')); route(); } }); });
+    modal(tr('تسجيل العودة') + ' · ' + nm(v), field('تاريخ العودة', `<input type="date" name="on" value="${today()}">`), { ok: 'حفظ', onOk: async f => { await db.rpc('visa_close', { p_id: v.id, p_status: 'returned', p_on: f.on }); toast(tr('تم الحفظ')); route(); } }); });
   $$('[data-vcl]', page).forEach(b => b.onclick = async () => { const [id, st] = b.dataset.vcl.split('|');
     if (!await confirmBox(st === 'cancelled' ? 'إلغاء التأشيرة' : 'لم يعد', st === 'cancelled' ? 'إلغاء طلب التأشيرة قبل إصدارها.' : 'يُسجَّل أن الموظف لم يعد من السفر. راجع إجراءات الغياب وإبلاغ الجهات.', 'تأكيد')) return;
     try { await db.rpc('visa_close', { p_id: id, p_status: st }); route(); } catch (er) { toast(er.message); } });

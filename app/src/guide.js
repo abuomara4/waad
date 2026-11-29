@@ -70,7 +70,7 @@ function quizCard(k, mine) {
 }
 function quizForm(k) {
   const qs = GUIDE_QUIZ[k];
-  const d = modal(tr('اختبر فهمك') + ' — ' + tr(QSEC[k]), `<div data-nt>${qs.map((x, i) => `<fieldset class="gq" data-q="${x.id}"><legend><span class="num">${i + 1}.</span> ${esc(hT(x.q))}</legend>
+  const d = modal(tr('اختبر فهمك') + ' · ' + tr(QSEC[k]), `<div data-nt>${qs.map((x, i) => `<fieldset class="gq" data-q="${x.id}"><legend><span class="num">${i + 1}.</span> ${esc(hT(x.q))}</legend>
       ${x.a.map((o, j) => `<label class="gqo"><input type="radio" name="q_${x.id}" value="${j}"> <span>${esc(hT(o))}</span></label>`).join('')}</fieldset>`).join('')}</div>`, {
     ok: 'أرسل الإجابات', wide: true, onOk: async () => {
       const ans = {}; qs.forEach(x => { const c = d.querySelector(`input[name="q_${x.id}"]:checked`); if (c) ans[x.id] = +c.value; });

@@ -5,7 +5,7 @@ const okrPct = k => { const span = n0(k.target) - n0(k.start_value); return span
 const okrPeriods = () => { const y = +today().slice(0, 4), q = Math.ceil(+today().slice(5, 7) / 3), out = [];
   for (const yy of [y - 1, y, y + 1]) out.push(String(yy), yy + '-H1', yy + '-H2', yy + '-Q1', yy + '-Q2', yy + '-Q3', yy + '-Q4');
   return { list: out, cur: y + '-Q' + q }; };
-const okrPeriodName = p => { const m = /^(\d{4})(?:-(Q|H)(\d))?$/.exec(p) || []; return !m[2] ? tr('سنة') + ' ' + m[1] : (m[2] === 'Q' ? tr('الربع') + ' ' + m[3] : tr('النصف') + ' ' + m[3]) + ' — ' + m[1]; };
+const okrPeriodName = p => { const m = /^(\d{4})(?:-(Q|H)(\d))?$/.exec(p) || []; return !m[2] ? tr('سنة') + ' ' + m[1] : (m[2] === 'Q' ? tr('الربع') + ' ' + m[3] : tr('النصف') + ' ' + m[3]) + ' · ' + m[1]; };
 VIEWS['#/okrs'] = async (page, arg, q) => {
   const P = okrPeriods(), period = q.get('p') || LS.get('waad.okrp') || P.cur; LS.set('waad.okrp', period);
   const [objs, krs, em, deps] = await Promise.all([db.get('okr_objectives', { company_id: 'eq.' + S.cid, period: 'eq.' + period, order: 'scope,created_at' }),

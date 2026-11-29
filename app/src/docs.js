@@ -13,7 +13,7 @@ async function docAlertCount() { try { return (await db.rpc('doc_alerts', { p_co
 const docWaMsg = (a, e) => 'السلام عليكم ' + String(e.full_name || '').split(' ')[0] + '،\n' + (a.days_left < 0 ? 'انتهت ' : 'تنتهي ') + DOC_T[a.label] + (a.ref_no ? ' رقم ' + a.ref_no : '') + ' بتاريخ ' + a.due + '.\nنأمل تجهيز متطلبات التجديد والتواصل مع الموارد البشرية.\n' + S.company.name;
 // #9/#10 attachments widget: list, open, upload and delete files for one parent row (document or contract)
 // files chosen in a «new» form go up right after the record is saved (same limits as the attachments box)
-const filePick = () => `<div class="wide"><label>${esc(tr('المرفقات (اختياري)'))}</label><input type="file" name="files" multiple accept=".pdf,.doc,.docx,image/*"><div class="small muted">${esc(tr('PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف'))}</div></div>`;
+const filePick = () => `<div class="wide"><label>${esc(tr('المرفقات (اختياري)'))}</label><input type="file" name="files" multiple accept=".pdf,.doc,.docx,image/*"><div class="small muted">${esc(tr('PDF أو Word أو صورة، حتى 3 ميجابايت لكل ملف'))}</div></div>`;
 async function attachFiles(table, key, id, files) {
   for (const file of [...(files || [])].slice(0, 5)) {
     let a;
@@ -32,7 +32,7 @@ async function fileBox(box, table, key, id) {
   const draw = async () => {
     const fs = await db.get(table, Object.assign({ select: 'id,file_name,size', order: 'created_at' }, { [key]: 'eq.' + id })).catch(() => []);
     box.innerHTML = `<label>${esc(tr('المرفقات'))}</label>` + (fs.length ? fs.map(x => `<div class="row" style="gap:8px;align-items:center"><a href="#" data-fo="${x.id}">${esc(x.file_name)}</a><span class="num muted small">${Math.ceil(x.size / 1024)} KB</span><button type="button" class="btn sm" data-fd="${x.id}" aria-label="${esc(tr('حذف المرفق'))}">×</button></div>`).join('') : `<div class="small muted">${esc(tr('لا توجد مرفقات'))}</div>`)
-      + `<label class="btn sm" style="margin-top:6px">${esc(tr('إرفاق ملف'))}<input type="file" accept=".pdf,.doc,.docx,image/*" hidden></label> <span class="small muted">${esc(tr('PDF أو Word أو صورة — حتى 3 ميجابايت'))}</span><div class="fbe"></div>`;
+      + `<label class="btn sm" style="margin-top:6px">${esc(tr('إرفاق ملف'))}<input type="file" accept=".pdf,.doc,.docx,image/*" hidden></label> <span class="small muted">${esc(tr('PDF أو Word أو صورة، حتى 3 ميجابايت'))}</span><div class="fbe"></div>`;
     $$('[data-fo]', box).forEach(a => a.onclick = e => { e.preventDefault(); openAttachment(a.dataset.fo, table); });
     $$('[data-fd]', box).forEach(b => b.onclick = async () => { try { await db.del(table, { id: 'eq.' + b.dataset.fd }); draw(); } catch (er) { showErr($('.fbe', box), er); } });
     $('input[type=file]', box).onchange = async ev => { const file = ev.target.files[0]; if (!file) return;
@@ -53,7 +53,7 @@ VIEWS['#/docs'] = async (page, arg) => {
   const [alerts, em] = await Promise.all([db.rpc('doc_alerts', { p_company: S.cid, p_within: within }), employeesMap(true)]);
   NAVC.docs = alerts.filter(a => a.level === 'expired' || a.level === 'd30').length; drawNav();
   const c = l => alerts.filter(a => a.level === l).length;
-  page.innerHTML = `<div class="head"><div><h1>المستندات والعقود</h1><div class="muted">الإقامات ورخص العمل والجوازات والعقود ونهاية فترات التجربة وإكمال 5 سنوات خدمة — نحفظ الأرقام والتواريخ فقط بدون صور المستندات</div></div>
+  page.innerHTML = `<div class="head"><div><h1>المستندات والعقود</h1><div class="muted">الإقامات ورخص العمل والجوازات والعقود ونهاية فترات التجربة وإكمال 5 سنوات خدمة، نحفظ الأرقام والتواريخ فقط بدون صور المستندات</div></div>
       <div class="row"><select id="dw" style="width:auto">${[30, 60, 90, 180].map(n => opt(n, 'خلال ' + n + ' يوما', within)).join('')}</select><button class="btn" id="imd">استيراد المستندات</button><button class="btn" id="imc">استيراد العقود</button></div></div>
     <div class="grid" style="margin-bottom:16px">
       <div class="card kpi"><div class="muted small">منتهية</div><div class="v num ${c('expired') ? 'bad' : ''}">${c('expired')}</div></div>
@@ -63,7 +63,7 @@ VIEWS['#/docs'] = async (page, arg) => {
     ${tbl([{ t: 'الموظف', h: a => esc((em[a.employee_id] || {}).full_name || '') }, { t: 'البند', h: a => esc(DOC_T[a.label] || a.label) + (a.ref_no ? ` <span class="num muted small">${esc(a.ref_no)}</span>` : '') },
       { t: 'تاريخ الانتهاء', h: a => fdate(a.due) }, { t: 'المتبقي', h: a => daysTxt(a.days_left) }, { t: 'الحالة', h: a => lvlBadge(a.level) },
       { t: 'ملاحظة', h: a => a.note ? `<span class="small">${esc(a.note)}</span>` : '' },
-      { t: '', h: a => a.kind === 'doc' && em[a.employee_id] ? waBtn(em[a.employee_id].phone, tr(docWaMsg(a, em[a.employee_id])), 'تذكير', 'btn sm wa') : '' }], alerts, { empty: 'لا توجد تنبيهات — كل المستندات والعقود سارية', onRow: true })}
+      { t: '', h: a => a.kind === 'doc' && em[a.employee_id] ? waBtn(em[a.employee_id].phone, tr(docWaMsg(a, em[a.employee_id])), 'تذكير', 'btn sm wa') : '' }], alerts, { empty: 'لا توجد تنبيهات، كل المستندات والعقود سارية', onRow: true })}
     <p class="muted small">غير السعودي: يُفترض وجود إقامة ورخصة عمل سارية، وعقد مكتوب محدد المدة (م37). عدم تجديد رخص العمل والإقامة يعرّض المنشأة لإيقاف الخدمات.</p>
     <h2 style="margin-top:20px">الموظفون</h2>${tbl([{ t: 'الرقم', k: 'emp_no' }, { t: 'الاسم', k: 'full_name' }, { t: 'الجنسية', h: e => e.is_saudi ? 'سعودي' : 'غير سعودي' }, { t: 'التنبيهات', r: 1, h: e => alerts.filter(a => a.employee_id === e.id).length || '' }],
       Object.values(em).filter(e => !e.end_date || e.end_date >= today()), { empty: 'لا يوجد موظفون', onRow: true })}`;
@@ -85,9 +85,9 @@ async function docsEmployee(page, id) {
   const st = d => { const n = left(d); return n == null ? '' : n < 0 ? lvlBadge('expired') : n <= 30 ? lvlBadge('d30') : n <= 60 ? lvlBadge('d60') : n <= 90 ? lvlBadge('d90') : '<span class="badge ok">ساري</span>'; };
   const conv = cur && cur.contract_type === 'fixed' && e.is_saudi && (cur.renewal_no >= 3 || (new Date(cur.end_date) - new Date(cur.first_start)) / 864e5 >= 4 * 365 - 1);
   page.innerHTML = `<div class="head"><div><a href="#/docs" class="small back">المستندات والعقود</a><h1>${esc(e.full_name)}</h1><div class="muted"><span class="num">${esc(e.emp_no)}</span> · ${e.is_saudi ? 'سعودي' : 'غير سعودي'} · المباشرة ${fdate(e.hire_date)}</div></div></div>
-    <div class="card"><div class="row" style="justify-content:space-between"><h2>العقد</h2><div class="row">${cur ? signState(sigs, 'contract', cur.id, e, tr('عقد العمل') + ' — ' + e.full_name, tr('أقر بأنني اطلعت على عقد العمل المسجل في نظام وعد ووافقت عليه') + ': ' + tr(CT_T[cur.contract_type]) + ' ' + tr('من') + ' ' + cur.start_date + (cur.end_date ? ' ' + tr('إلى') + ' ' + cur.end_date : '') + '.') : ''}${cur && cur.contract_type === 'fixed' ? '<button class="btn sm" id="crn">تجديد</button><button class="btn sm" id="cind">تحويل لغير محدد المدة</button>' : ''}<button class="btn sm pri" id="cnew">عقد جديد</button></div></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h2>العقد</h2><div class="row">${cur ? signState(sigs, 'contract', cur.id, e, tr('عقد العمل') + ' · ' + e.full_name, tr('أقر بأنني اطلعت على عقد العمل المسجل في نظام وعد ووافقت عليه') + ': ' + tr(CT_T[cur.contract_type]) + ' ' + tr('من') + ' ' + cur.start_date + (cur.end_date ? ' ' + tr('إلى') + ' ' + cur.end_date : '') + '.') : ''}${cur && cur.contract_type === 'fixed' ? '<button class="btn sm" id="crn">تجديد</button><button class="btn sm" id="cind">تحويل لغير محدد المدة</button>' : ''}<button class="btn sm pri" id="cnew">عقد جديد</button></div></div>
       ${cur ? `<div class="tw"><table><tbody>
-        <tr><td class="muted">النوع</td><td>${esc(CT_T[cur.contract_type])}${cur.renewal_no ? ' — التجديد رقم ' + cur.renewal_no : ''}</td></tr>
+        <tr><td class="muted">النوع</td><td>${esc(CT_T[cur.contract_type])}${cur.renewal_no ? '، التجديد رقم ' + cur.renewal_no : ''}</td></tr>
         <tr><td class="muted">من</td><td>${fdate(cur.start_date)}</td></tr><tr><td class="muted">إلى</td><td>${cur.end_date ? fdate(cur.end_date) + ' ' + st(cur.end_date) : '—'}</td></tr>
         <tr><td class="muted">بداية أول عقد</td><td>${fdate(cur.first_start)}</td></tr>
         <tr><td class="muted">الإشعار</td><td class="small">${esc(noticeTxt(cur))}</td></tr></tbody></table></div>
@@ -131,7 +131,7 @@ async function docsEmployee(page, id) {
     modal('تجديد العقد', `<p class="small">يبدأ التجديد من <b class="num">${fdate(new Date(new Date(cur.end_date).getTime() + 864e5).toISOString())}</b>، اليوم التالي لنهاية العقد الحالي.</p>${field('نهاية العقد الجديد', `<input type="date" name="en" value="${def}">`)}
       ${e.is_saudi && cur.renewal_no >= 2 ? '<div class="note" style="margin-top:10px">هذا التجديد الثالث؛ إذا استمر الطرفان بعد نهايته يتحوّل العقد إلى غير محدد المدة (م55).</div>' : ''}`, {
       ok: 'تجديد', onOk: async f => { await db.rpc('contract_renew', { p_id: cur.id, p_end: f.en }); toast('جُدد العقد'); route(); } }); };
-  if ($('#cind', page)) $('#cind', page).onclick = () => { if (!e.is_saudi) return toast('عقد غير السعودي يكون محدد المدة — م37');
+  if ($('#cind', page)) $('#cind', page).onclick = () => { if (!e.is_saudi) return toast('عقد غير السعودي يكون محدد المدة، م37');
     modal('تحويل إلى غير محدد المدة', `${field('من تاريخ', `<input type="date" name="fr" value="${esc(today())}">`)}<p class="muted small">يبقى تاريخ بداية الخدمة كما هو، ويُحفظ العقد الحالي في السجل.</p>`, {
       ok: 'تحويل', onOk: async f => { await db.rpc('contract_make_indefinite', { p_id: cur.id, p_from: blank(f.fr) }); toast('تم الحفظ'); route(); } }); };
   await payAndRequestsSection(page, e);
@@ -161,7 +161,7 @@ async function payAndRequestsSection(page, e) {
         <div class="card kpi"><div class="muted small">الرصيد بالساعات</div><div class="v num">${r2(bal.balance_hours)}</div></div><div class="card kpi"><div class="muted small">قيمة الرصيد</div><div class="v num">${money(r2(Math.max(0, n0(bal.balance_hours)) * gross / 30 / 8))}</div></div></div>
       ${tbl([{ t: 'تاريخ العمل الإضافي', h: c => fdate(c.earned_on) }, { t: 'ساعات إضافية', r: 1, h: c => r2(c.ot_hours) }, { t: 'ساعات الإجازة', r: 1, h: c => r2(c.hours) }, { t: 'تُستخدم قبل', h: c => fdate(c.use_by) + (c.use_by < today() ? ' <span class="badge wait">' + esc('انتهت المهلة') + '</span>' : '') }, { t: 'ملاحظة', h: c => `<span class="small">${esc(c.note || '')}</span>` }], cc, { empty: 'لا توجد ساعات تعويضية' })}
       <p class="muted small">م107 والمادة 22 مكرر من اللائحة: بموافقة العامل يُعوَّض عن العمل الإضافي بإجازة مدفوعة بدل الأجر، بما لا يقل عن ساعة ونصف عن كل ساعة، وبحد 30 يوما في السنة، وتُؤخذ خلال 60 يوما ما لم يُتفق على غير ذلك. إذا انتهت العلاقة قبل استخدامها يُصرف للعامل أجرها، ويظهر ذلك في حساب نهاية الخدمة. للتحويل من سجل الحضور: افتح يوم العمل من صفحة الحضور.</p></div>
-    <div class="card" id="rqcard"><h2>طلبات الموظف</h2>${tbl([{ t: 'النوع', h: r => esc(KIND[r.kind] + (r.sub ? ' — ' + leaveLbl(r, ltn) : '')) }, { t: 'من', h: r => fdate(r.from_date) }, { t: 'إلى', h: r => fdate(r.to_date) },
+    <div class="card" id="rqcard"><h2>طلبات الموظف</h2>${tbl([{ t: 'النوع', h: r => esc(KIND[r.kind] + (r.sub ? ' · ' + leaveLbl(r, ltn) : '')) }, { t: 'من', h: r => fdate(r.from_date) }, { t: 'إلى', h: r => fdate(r.to_date) },
       { t: 'الحالة', h: r => badge(r.status) + (r.payload && r.payload.defer_until ? ' <span class="badge wait">' + esc('قبول مؤجل') + '</span>' : '') }, { t: 'تاريخ الطلب', h: r => fdate(r.created_at) }], rqs, { empty: 'لا توجد طلبات', onRow: true })}</div>`);
   bindRows($('#rqcard', page), rqs, r => requestDetail(Object.assign({ _emp: e }, r)));
   const alForm = a => modal(a ? 'تعديل بدل' : 'بدل جديد', `<div class="fg">${field('اسم البدل', inp('name', a ? a.name : '', 'required placeholder="مثال: بدل اتصال، بدل طبيعة عمل"'))}${enF('name_en', a ? a.name_en : '', 'اسم البدل بالإنجليزية')}
@@ -197,7 +197,7 @@ async function myDocsHtml() {
 
 /* ===== ready-made letters: salary certificate and service certificate (Art. 64), printed on A4 ===== */
 const LTR_KIND = { salary: 'تعريف بالراتب', service: 'شهادة خدمة' };
-const LTR_COLS = [{ t: 'الرقم', h: l => `<span class="num">${esc(l.ref_no)}</span>` }, { t: 'النوع', h: l => esc(LTR_KIND[l.kind]) + (l.kind === 'salary' && !l.with_salary ? ' — بدون راتب' : '') },
+const LTR_COLS = [{ t: 'الرقم', h: l => `<span class="num">${esc(l.ref_no)}</span>` }, { t: 'النوع', h: l => esc(LTR_KIND[l.kind]) + (l.kind === 'salary' && !l.with_salary ? '، بدون راتب' : '') },
   { t: 'اللغة', h: l => l.lang === 'en' ? 'إنجليزي' : 'عربي' }, { t: 'موجّه إلى', h: l => esc(l.addressee || 'إلى من يهمه الأمر') }, { t: 'تاريخ الإصدار', h: l => fdate(l.data && l.data.date) }];
 const lettersOf = emp => db.get('letters', { employee_id: 'eq.' + emp, order: 'issued_at.desc' }).catch(() => []);
 async function lettersSection(page, e) {
@@ -207,7 +207,7 @@ async function lettersSection(page, e) {
     ${tbl(LTR_COLS, ls, { empty: 'لم يصدر خطاب بعد', onRow: true })}</div>`);
   bindRows($('#lcard', page), ls, l => location.hash = '#/letter/' + l.id);
   if ($('#lsal', page)) $('#lsal', page).onclick = () => letterDialog(e, 'salary');
-  $('#lsvc', page).onclick = () => left ? letterDialog(e, 'service') : toast('شهادة الخدمة تصدر عند انتهاء الخدمة — سجّل تاريخ نهاية الخدمة في بيانات الموظف أولا (م64)');
+  $('#lsvc', page).onclick = () => left ? letterDialog(e, 'service') : toast('شهادة الخدمة تصدر عند انتهاء الخدمة، سجّل تاريخ نهاية الخدمة في بيانات الموظف أولا (م64)');
 }
 // who a salary / service letter is addressed to: common Saudi bodies in Arabic and English (the letter's language picks one)
 const LETTER_TO = [
@@ -229,7 +229,7 @@ async function letterDialog(e, kind, req) {
   const prev = ((await db.get('letters', { employee_id: 'eq.' + e.id, lang: 'eq.en', order: 'issued_at.desc', limit: 1 }).catch(() => []))[0] || { data: {} }).data.en || {};
   const m = modal(kind === 'service' ? 'شهادة خدمة (م64)' : 'خطاب تعريف بالراتب', `<div class="fg">
     ${field('لغة الخطاب', `<select name="lang">${opt('ar', 'عربي')}${opt('en', 'إنجليزي')}</select>`)}
-    ${field('الجهة المرسل إليها', `<select name="tolist"><option value="">${esc(tr('إلى من يهمه الأمر'))}</option>${LETTER_TO.map(([g, xs]) => `<optgroup label="${esc(tr(g))}">${xs.map(([a, en]) => `<option value="${esc(a)}" data-en="${esc(en)}">${esc(LANG === 'en' ? en : a)}</option>`).join('')}</optgroup>`).join('')}<option value="__other">${esc(tr('جهة أخرى — اكتبها'))}</option></select>`)}
+    ${field('الجهة المرسل إليها', `<select name="tolist"><option value="">${esc(tr('إلى من يهمه الأمر'))}</option>${LETTER_TO.map(([g, xs]) => `<optgroup label="${esc(tr(g))}">${xs.map(([a, en]) => `<option value="${esc(a)}" data-en="${esc(en)}">${esc(LANG === 'en' ? en : a)}</option>`).join('')}</optgroup>`).join('')}<option value="__other">${esc(tr('جهة أخرى، اكتبها'))}</option></select>`)}
     ${field('موجّه إلى', inp('to', '', 'placeholder="إلى من يهمه الأمر"'))}
     ${kind === 'salary' ? field('الراتب', `<select name="sal">${opt('true', 'يظهر الراتب وتفاصيله')}${opt('false', 'بدون راتب')}</select>`) : ''}
     ${!self && !e.is_saudi ? field('الجنسية', inp('nat', '')) : ''}
@@ -341,7 +341,7 @@ function bulkImport({ title, intro, cols, fileName, tplRows, parse, post, dupKey
     try {
       const { hdr, body } = await readSheetFile(file), idx = mapHeadersBy(cols, hdr);
       const miss = cols.filter(c => c[3] && !(c[0] in idx)).map(c => c[1]);
-      if (miss.length) throw new Error('أعمدة مطلوبة غير موجودة: ' + miss.join('، ') + ' — استخدم القالب');
+      if (miss.length) throw new Error('أعمدة مطلوبة غير موجودة: ' + miss.join('، ') + '، استخدم القالب');
       if (!body.length) throw new Error('لا توجد صفوف تحت العناوين');
       if (body.length > 3000) throw new Error('الحد الأقصى 3000 سطر في الملف الواحد');
       const byNo = {}; Object.values(await employeesMap(true)).forEach(e => byNo[e.emp_no] = e);
@@ -350,7 +350,7 @@ function bulkImport({ title, intro, cols, fileName, tplRows, parse, post, dupKey
       const seen = {}; items.forEach(x => { const k = x.e && dupKey(x); if (!k) return; if (seen[k]) x.errs.push(dupMsg); seen[k] = 1; });
       const bad = items.filter(x => x.errs.length), out = bad.length ? items : send ? send(items) : items;
       const shown = (bad.length ? bad.concat(items.filter(x => !x.errs.length)) : out.concat(items.filter(x => !out.includes(x)))).slice(0, 300);
-      box.innerHTML = `<div class="${bad.length ? 'err' : out.length ? 'note' : 'note'}">${items.length} سطر في الملف${bad.length ? ` — ${bad.length} سطر به أخطاء، صحّحها في الملف ثم ارفعه مجددا` : out.length ? (send ? ` — ${out.length} ${tr('موظف تتغير بياناتهم')}` : ' — جاهز للاستيراد') : ' — ' + tr('لا توجد تغييرات عن البيانات الحالية')}</div>
+      box.innerHTML = `<div class="${bad.length ? 'err' : out.length ? 'note' : 'note'}">${items.length} سطر في الملف${bad.length ? ` · ${bad.length} سطر به أخطاء، صحّحها في الملف ثم ارفعه مجددا` : out.length ? (send ? ` · ${out.length} ${tr('موظف تتغير بياناتهم')}` : '، جاهز للاستيراد') : ' · ' + tr('لا توجد تغييرات عن البيانات الحالية')}</div>
         ${tbl([{ t: 'السطر', h: x => x.r._row }, { t: 'الموظف', h: x => x.e ? esc(x.e.full_name) + ` <span class="muted num">${esc(x.r.emp_no)}</span>` : `<span class="num">${esc(x.r.emp_no)}</span>` }, ...cells,
           { t: 'الملاحظات', h: x => x.errs.length ? `<span class="bad">${esc(x.errs.join('، '))}</span>` : `<span class="ok">✓</span>${x.warn ? ' <span class="small muted">' + esc(x.warn) + '</span>' : ''}` }], shown)}
         ${bad.length || !out.length ? '' : `<div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="go">${esc(tr(goLabel))} ${out.length} ${esc(tr('سطر'))}</button></div><div id="ier"></div>`}`;
@@ -379,7 +379,7 @@ function importDocsDialog() {
       return { r, errs, warn }; },
     dupKey: x => x.r.doc_type && x.r.emp_no + '|' + x.r.doc_type + '|' + (x.r.doc_type === 'other' ? x.r.title.toLowerCase() : ''), dupMsg: 'المستند مكرر في الملف لنفس الموظف',
     cells: [{ t: 'المستند', h: x => esc(x.r.doc_type && x.r.doc_type !== '?' ? (x.r.doc_type === 'other' ? x.r.title : DOC_T[x.r.doc_type]) : '—') }, { t: 'الرقم', h: x => `<span class="num">${esc(x.r.doc_no || '—')}</span>` }, { t: 'تاريخ الانتهاء', h: x => esc(x.r.expiry_date || '—') }],
-    done: res => tr('مستندات جديدة') + ': ' + res.added + ' — ' + tr('محدَّثة') + ': ' + res.updated });
+    done: res => tr('مستندات جديدة') + ': ' + res.added + ' · ' + tr('محدَّثة') + ': ' + res.updated });
 }
 function importContractsDialog() {
   bulkImport({ title: 'استيراد العقود من Excel', cols: CON_IMPORT_COLS, fileName: 'waad-contracts.xlsx', rpc: 'import_contracts',
@@ -401,12 +401,12 @@ function importContractsDialog() {
       if (r.renewal_no && !/^\d{1,2}$/.test(r.renewal_no)) errs.push('عدد مرات التجديد رقم من 0 إلى 99');
       if (mp === '?') errs.push('الأجر: شهري أو غير شهري'); if (cl === '?') errs.push('شرط التجديد: نعم أو لا');
       return { r, errs, warn: [st, en, fs].filter(x => x.hijri).map(x => tr('هجري') + ' ' + x.hijri).join(' · ') }; },
-    post: x => { if (!x.e.is_saudi && x.r.contract_type === 'indefinite') x.errs.push('عقد غير السعودي يكون محدد المدة — م37');
+    post: x => { if (!x.e.is_saudi && x.r.contract_type === 'indefinite') x.errs.push('عقد غير السعودي يكون محدد المدة، م37');
       if (x.e.is_saudi && x.r.contract_type === 'fixed' && !x.r.end_date) x.errs.push('أدخل تاريخ نهاية العقد المحدد المدة');
       if (!x.e.is_saudi && x.r.contract_type === 'fixed' && !x.r.end_date && x.r.start_date) x.warn = (x.warn ? x.warn + ' · ' : '') + tr('مدته سنة (م37)'); },
     dupKey: x => x.r.emp_no, dupMsg: 'للموظف أكثر من عقد في الملف',
     cells: [{ t: 'النوع', h: x => esc(CT_T[x.r.contract_type] || '—') }, { t: 'من', h: x => esc(x.r.start_date || '—') }, { t: 'إلى', h: x => esc(x.r.end_date || '—') }],
-    done: res => tr('عقود جديدة') + ': ' + res.added + ' — ' + tr('تجديدات') + ': ' + res.renewed + (res.same ? ' — ' + tr('بلا تغيير') + ': ' + res.same : '') });
+    done: res => tr('عقود جديدة') + ': ' + res.added + ' · ' + tr('تجديدات') + ': ' + res.renewed + (res.same ? ' · ' + tr('بلا تغيير') + ': ' + res.same : '') });
 }
 
 /* ===== bulk update of employee data from Excel: only the cells that differ are changed; "-" clears a cell ===== */
@@ -471,7 +471,7 @@ async function updateEmployeesDialog() {
 
 /* ===== custody (العهد) and clearance (إخلاء الطرف) ===== */
 const CUST_ST = { held: ['لدى الموظف', 'info'], returned: ['مُستلمة', 'ok'], lost: ['مفقودة / تالفة', 'bad'] };
-const CLR_T = { custody: 'العهد', advance: 'السلف', manager: 'المدير المباشر — تسليم المهام', it: 'تقنية المعلومات — الحسابات والأجهزة', finance: 'المالية — الذمم والمطالبات', hr: 'الموارد البشرية' };
+const CLR_T = { custody: 'العهد', advance: 'السلف', manager: 'المدير المباشر، تسليم المهام', it: 'تقنية المعلومات، الحسابات والأجهزة', finance: 'المالية، الذمم والمطالبات', hr: 'الموارد البشرية' };
 async function custodyCard(box, e) {
   // everything is loaded before the «+ عهدة» button appears, so a quick click is never lost
   const [items, csig, own] = await Promise.all([db.get('custody_items', { employee_id: 'eq.' + e.id, order: 'issued_on.desc' }), db.get('signature_requests', { employee_id: 'eq.' + e.id, kind: 'eq.custody' }).catch(() => []),
@@ -480,13 +480,13 @@ async function custodyCard(box, e) {
   box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('العهد'))}</h2>${isHR() ? `<button class="btn sm pri" id="cunew">${esc(tr('+ عهدة'))}</button>` : ''}</div>
     ${tbl([{ t: 'العهدة', h: x => esc((LANG === 'en' && x.name_en) || x.name) + (x.serial ? ` <span class="num muted small">${esc(x.serial)}</span>` : '') }, { t: 'القيمة', r: 1, h: x => x.value == null ? '—' : money(x.value) },
       { t: 'التسليم', h: x => fdate(x.issued_on) }, { t: 'الحالة', h: x => `<span class="badge ${CUST_ST[x.status][1]}">${esc(tr(CUST_ST[x.status][0]))}</span>` + (x.returned_on ? ` <span class="small muted">${fdate(x.returned_on)}</span>` : '') },
-      { t: 'التوقيع', h: x => x.status === 'held' ? signState(csig, 'custody', x.id, e, tr('استلام عهدة') + ': ' + x.name, tr('أقر باستلام العهدة الآتية بحالة سليمة، وأتعهد بالمحافظة عليها وإعادتها عند الطلب أو عند انتهاء خدمتي') + ': ' + x.name + (x.serial ? ' — ' + x.serial : '') + (x.value != null ? ' — ' + tr('القيمة التقديرية') + ' ' + money(x.value) : '') + '.') : '' },
+      { t: 'التوقيع', h: x => x.status === 'held' ? signState(csig, 'custody', x.id, e, tr('استلام عهدة') + ': ' + x.name, tr('أقر باستلام العهدة الآتية بحالة سليمة، وأتعهد بالمحافظة عليها وإعادتها عند الطلب أو عند انتهاء خدمتي') + ': ' + x.name + (x.serial ? ' · ' + x.serial : '') + (x.value != null ? ' · ' + tr('القيمة التقديرية') + ' ' + money(x.value) : '') + '.') : '' },
       { t: '', h: x => isHR() && x.status === 'held' ? `<button class="btn sm" data-cret="${x.id}">${esc(tr('استلام'))}</button>` : '' }], items, { empty: 'لا توجد عهد مسجلة', onRow: isHR() })}
     ${held.length ? `<p class="small muted">${esc(tr('لدى الموظف'))} <b class="num">${held.length}</b> ${esc(tr('عهدة بقيمة'))} <b class="num">${money(held.reduce((a, x) => a + n0(x.value), 0))}</b></p>` : ''}</div>`;
   if (!isHR()) return;
   const lib = CUSTODY_LIB.concat(own.map(o => [o.name, o.name_en || ''])).filter((x, i, a) => a.findIndex(y => y[0] === x[0]) === i);
   const form = x => { const v = x || { issued_on: today() }, known = lib.find(l => l[0] === v.name);
-    const m = modal(x ? tr('تعديل عهدة') : tr('تسليم عهدة'), `<div class="fg">${field('العهدة', `<select name="pick">${lib.map(([a, en]) => `<option value="${esc(a)}" data-en="${esc(en)}"${known && known[0] === a ? ' selected' : ''}>${esc(LANG === 'en' && en ? en : a)}</option>`).join('')}<option value="__new"${x && !known ? ' selected' : ''}>${esc(tr('أخرى — اكتب اسما جديدا'))}</option></select>`)}
+    const m = modal(x ? tr('تعديل عهدة') : tr('تسليم عهدة'), `<div class="fg">${field('العهدة', `<select name="pick">${lib.map(([a, en]) => `<option value="${esc(a)}" data-en="${esc(en)}"${known && known[0] === a ? ' selected' : ''}>${esc(LANG === 'en' && en ? en : a)}</option>`).join('')}<option value="__new"${x && !known ? ' selected' : ''}>${esc(tr('أخرى، اكتب اسما جديدا'))}</option></select>`)}
       <div data-new class="wide fg" style="padding:0">${field('اسم العهدة', inp('name', known ? '' : v.name, 'placeholder="' + esc(tr('مثل: جهاز عرض')) + '"'))}${enF('name_en', known ? '' : v.name_en)}
         <label class="row small" style="gap:6px"><input type="checkbox" name="keep" style="width:auto" checked> ${esc(tr('أضفها إلى القائمة لاستخدامها لاحقا'))}</label></div>${field('الرقم التسلسلي / اللوحة', inp('serial', v.serial, 'dir="ltr"'))}
       ${field('القيمة التقديرية', inp('value', v.value, 'type="number" step="0.01" min="0"'))}${field('تاريخ التسليم', `<input type="date" name="iss" value="${esc(v.issued_on)}">`)}${field('ملاحظات', inp('note', v.note), 'wide')}${x ? '<div class="wide" id="cufiles" style="border-top:1px solid var(--line3);padding-top:10px"></div>' : filePick()}</div>`,
@@ -502,17 +502,17 @@ async function custodyCard(box, e) {
   $('#cunew', box).onclick = () => form(null);
   bindRows(box, items, x => form(x));
   $$('[data-cret]', box).forEach(b => b.onclick = ev => { ev.stopPropagation(); const x = items.find(i => i.id === b.dataset.cret);
-    modal(tr('استلام العهدة') + ' — ' + x.name, `<div class="fg">${field('تاريخ الاستلام', `<input type="date" name="on" value="${today()}">`)}${field('الحالة', `<select name="st">${opt('ok', tr('سليمة'))}${opt('lost', tr('مفقودة أو تالفة'))}</select>`)}${field('ملاحظات', inp('note', ''), 'wide')}</div>
+    modal(tr('استلام العهدة') + ' · ' + x.name, `<div class="fg">${field('تاريخ الاستلام', `<input type="date" name="on" value="${today()}">`)}${field('الحالة', `<select name="st">${opt('ok', tr('سليمة'))}${opt('lost', tr('مفقودة أو تالفة'))}</select>`)}${field('ملاحظات', inp('note', ''), 'wide')}</div>
       <p class="muted small">${esc(tr('الحسم مقابل الفقد أو التلف يكون بخطأ العامل وبعد التحقيق، ولا يتجاوز أجر 5 أيام في الشهر (م91).'))}</p>`,
       { onOk: async f => { await db.rpc('custody_return', { p_id: x.id, p_on: f.on, p_lost: f.st === 'lost', p_note: blank(f.note) }); toast('تم الحفظ'); route(); } }); });
 }
 async function clearanceCard(box, e, opts = {}) {
   const rows = await db.rpc('clearance_status', { p_emp: e.id });
   const done = rows.filter(r => r.ok).length;
-  box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('إخلاء الطرف'))}${opts.title ? ' — ' + esc(e.full_name) : ''}</h2><span class="badge ${done === rows.length ? 'ok' : 'wait'}"><span class="num">${done}/${rows.length}</span></span></div>
+  box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('إخلاء الطرف'))}${opts.title ? ' · ' + esc(e.full_name) : ''}</h2><span class="badge ${done === rows.length ? 'ok' : 'wait'}"><span class="num">${done}/${rows.length}</span></span></div>
     ${!e.end_date && !opts.title ? `<p class="muted small" style="margin:4px 0">${esc(tr('يُستكمل عند الاستقالة أو انتهاء الخدمة، قبل صرف المخالصة.'))}</p>` : ''}
     <div class="tw"><table><tbody>${rows.map(r => `<tr><td>${r.ok ? '✓' : '○'} ${esc(tr(CLR_T[r.step]))}</td>
-      <td class="small">${r.step === 'custody' ? (r.ok ? esc(tr('لا توجد عهد لدى الموظف')) : esc(tr('عهد لم تُسلَّم')) + ': <span class="num">' + esc(r.detail) + '</span>') : r.step === 'advance' ? (r.ok ? esc(tr('لا توجد سلف متبقية')) : esc(tr('سلفة متبقية تُحسم من المخالصة')) + ': <b class="num">' + money(r.detail) + '</b>') : r.ok ? `<span class="muted">${esc(String(r.done_at).slice(0, 10))}</span>${r.note ? ' — ' + esc(r.note) : ''}` : ''}</td>
+      <td class="small">${r.step === 'custody' ? (r.ok ? esc(tr('لا توجد عهد لدى الموظف')) : esc(tr('عهد لم تُسلَّم')) + ': <span class="num">' + esc(r.detail) + '</span>') : r.step === 'advance' ? (r.ok ? esc(tr('لا توجد سلف متبقية')) : esc(tr('سلفة متبقية تُحسم من المخالصة')) + ': <b class="num">' + money(r.detail) + '</b>') : r.ok ? `<span class="muted">${esc(String(r.done_at).slice(0, 10))}</span>${r.note ? ' · ' + esc(r.note) : ''}` : ''}</td>
       <td>${r.can_mark ? `<button class="btn sm${r.ok ? '' : ' pri'}" data-clr="${r.step}" data-done="${r.ok ? 0 : 1}">${esc(tr(r.ok ? 'إلغاء' : 'تم'))}</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
   $$('[data-clr]', box).forEach(b => b.onclick = async () => { try { await db.rpc('clearance_mark', { p_emp: e.id, p_step: b.dataset.clr, p_done: b.dataset.done === '1', p_note: null }); clearanceCard(box, e, opts); } catch (er) { toast(er.message); } });
   return rows;
@@ -521,6 +521,6 @@ VIEWS['#/clearance'] = async page => {
   const em = await employeesMap(true), td = today(), lim = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
   const list = Object.values(em).filter(e => e.end_date && e.end_date >= lim).sort((a, b) => a.end_date.localeCompare(b.end_date));
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('إخلاء الطرف'))}</h1><div class="muted">${esc(tr('الموظفون المنتهية خدمتهم أو قريبا (آخر 90 يوما)'))}</div></div></div>
-    ${list.length ? list.map(e => `<div data-cl="${e.id}"><div class="muted small" style="margin:12px 4px 4px">${esc(tr('آخر يوم عمل'))}: ${fdate(e.end_date)}${e.end_date > td ? '' : ' — ' + esc(tr('انتهت'))}</div><div class="clb"></div></div>`).join('') : `<div class="note">${esc(tr('لا يوجد موظفون يغادرون حاليا.'))}</div>`}`;
+    ${list.length ? list.map(e => `<div data-cl="${e.id}"><div class="muted small" style="margin:12px 4px 4px">${esc(tr('آخر يوم عمل'))}: ${fdate(e.end_date)}${e.end_date > td ? '' : ' · ' + esc(tr('انتهت'))}</div><div class="clb"></div></div>`).join('') : `<div class="note">${esc(tr('لا يوجد موظفون يغادرون حاليا.'))}</div>`}`;
   for (const e of list) clearanceCard($(`[data-cl="${e.id}"] .clb`, page), e, { title: true }).catch(() => { $(`[data-cl="${e.id}"]`, page).remove(); });
 };

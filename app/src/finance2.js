@@ -1,7 +1,7 @@
 'use strict';
 /* ===== finance, phase one (0121): bank statement matching, one payment over several invoices, prepaid expenses,
    journal drafts with approval / automatic reversal / recurrence / Excel import, and the month-end close checklist ===== */
-const accOpts = (acc, f, sel) => acc.filter(a => !a.is_header && (!f || f(a))).map(a => opt(a.code, a.code + ' — ' + ((LANG === 'en' && a.name_en) || a.name), sel)).join('');
+const accOpts = (acc, f, sel) => acc.filter(a => !a.is_header && (!f || f(a))).map(a => opt(a.code, a.code + ' · ' + ((LANG === 'en' && a.name_en) || a.name), sel)).join('');
 const bankAccs = acc => acc.filter(a => a.parent_code === '1100' && !a.is_header && a.code !== '1110' && !/^113/.test(a.code));
 
 /* ---------- «مطابقة كشف البنك» ---------- */
@@ -13,7 +13,7 @@ VIEWS['#/bankmatch'] = async (page, arg, q) => {
   const sug = rows.filter(r => r.jl_id), rest = rows.filter(r => !r.jl_id);
   page.innerHTML = `<div class="head"><div><a href="#/bankrec" class="small back">${esc(tr('التسوية البنكية'))}</a><h1>${esc(tr('مطابقة كشف البنك'))}</h1>
       <div class="muted">${esc(tr('ارفع كشف حساب البنك (Excel أو CSV)، ويقترح وعد القيد المطابق لكل حركة بنفس المبلغ خلال 5 أيام. الحركات غير المسجلة (مثل العمولات) تسجّل لها قيدا سريعا.'))}</div></div>
-      <div class="row" style="gap:6px"><select id="bma" style="width:auto">${banks.map(a => opt(a.code, a.code + ' — ' + a.name, code)).join('')}</select>
+      <div class="row" style="gap:6px"><select id="bma" style="width:auto">${banks.map(a => opt(a.code, a.code + ' · ' + a.name, code)).join('')}</select>
         <label class="btn pri" style="margin:0;color:var(--prim-ink)">${esc(tr('رفع كشف البنك'))}<input type="file" id="bmf" accept=".xlsx,.csv" hidden></label></div></div>
     <div class="card"><h2>${esc(tr('مطابقات مقترحة'))} <span class="num">${sug.length}</span></h2>${sug.length ? tbl([{ t: '', h: r => `<input type="checkbox" data-bm="${r.line_id}" data-jl="${r.jl_id}" checked aria-label="${esc(tr('اعتماد'))}">` },
         { t: 'تاريخ البنك', h: r => fdate(r.day) }, { t: 'وصف البنك', h: r => esc(r.description || r.ref || '') }, { t: 'المبلغ', r: 1, h: r => `<span class="${n0(r.amount) < 0 ? 'bad' : ''}">${money(r.amount)}</span>` },
@@ -57,7 +57,7 @@ async function allocateForm(dir) {
     const docs = await db.get(dir === 'in' ? 'sales_invoices' : 'purchase_bills', { party_id: 'eq.' + e.target.value, status: 'eq.posted', order: 'date,created_at', select: 'id,no,date,total' });
     const paid = await paidMap(DOCS[dir === 'in' ? 'sales' : 'purchases'], docs.map(x => x.id)); const open = docs.map(x => Object.assign(x, { due: r2(n0(x.total) - n0(paid[x.id])) })).filter(x => x.due > 0.004);
     box.innerHTML = open.length ? `<label>${esc(tr('الفواتير المفتوحة (تُسدد الأقدم فالأحدث)'))}</label>` + tbl([{ t: '', h: x => `<input type="checkbox" data-ad="${x.id}" checked aria-label="${esc(x.no)}">` }, { t: 'الرقم', h: x => `<span class="num">${esc(x.no)}</span>` },
-      { t: 'التاريخ', h: x => fdate(x.date) }, { t: 'المتبقي', r: 1, h: x => money(x.due) }], open) + `<p class="small">${esc(tr('إجمالي المتبقي'))}: <b class="num">${money(open.reduce((a, x) => a + x.due, 0))}</b> — ${esc(tr('ما يزيد يُسجّل دفعة مقدمة.'))}</p>`
+      { t: 'التاريخ', h: x => fdate(x.date) }, { t: 'المتبقي', r: 1, h: x => money(x.due) }], open) + `<p class="small">${esc(tr('إجمالي المتبقي'))}: <b class="num">${money(open.reduce((a, x) => a + x.due, 0))}</b> · ${esc(tr('ما يزيد يُسجّل دفعة مقدمة.'))}</p>`
       : `<p class="muted small">${esc(tr('لا توجد فواتير مفتوحة؛ يُسجّل المبلغ دفعة مقدمة.'))}</p>`;
     if (!d.querySelector('[name=a]').value && open.length) d.querySelector('[name=a]').value = r2(open.reduce((a, x) => a + x.due, 0)); };
 }
@@ -106,7 +106,7 @@ function jdForm(j, acc) {
         <tfoot><tr><td>${esc(tr('الفرق'))}</td><td colspan="2" id="jdf" class="num"></td></tr></tfoot></table></div><button type="button" class="btn sm" id="jda" style="margin-top:6px">+ ${esc(tr('سطر'))}</button></div></div>
       <div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn pri" id="jds">${esc(tr('إرسال للاعتماد'))}</button></div>`, { ok: 'حفظ كمسودة', wide: true, onOk: f => save(f, false) });
   const lines = () => $$('#jdl tr', d).map(tr => ({ a: $('[data-l=a]', tr).value, d: +$('[data-l=d]', tr).value || 0, c: +$('[data-l=c]', tr).value || 0 })).filter(l => l.a && (l.d || l.c));
-  const foot = () => { const ls2 = lines(), dd = r2(ls2.reduce((a, l) => a + l.d, 0)), cc = r2(ls2.reduce((a, l) => a + l.c, 0)); $('#jdf', d).innerHTML = `${money(dd)} / ${money(cc)} — ${dd === cc && dd > 0 ? `<span class="ok">${esc(tr('متوازن'))}</span>` : `<span class="bad">${money(r2(dd - cc))}</span>`}`; };
+  const foot = () => { const ls2 = lines(), dd = r2(ls2.reduce((a, l) => a + l.d, 0)), cc = r2(ls2.reduce((a, l) => a + l.c, 0)); $('#jdf', d).innerHTML = `${money(dd)} / ${money(cc)} · ${dd === cc && dd > 0 ? `<span class="ok">${esc(tr('متوازن'))}</span>` : `<span class="bad">${money(r2(dd - cc))}</span>`}`; };
   const save = async (f, submit) => { await db.rpc('jd_save', { p_company: S.cid, p_id: j ? j.id : null, p_doc: { date: f.d, memo: f.m, reverse_on: f.r || null, recur: f.rc || null, lines: lines() }, p_submit: submit }); toast(submit ? tr('أُرسل للاعتماد') : tr('حُفظت المسودة')); route(); };
   $('#jda', d).onclick = () => { $('#jdl', d).insertAdjacentHTML('beforeend', row({}, $$('#jdl tr', d).length)); };
   $('#jdl', d).addEventListener('input', foot); $('#jdl', d).addEventListener('change', foot); foot();
@@ -115,7 +115,7 @@ function jdForm(j, acc) {
 function jdView(j, acc) {
   const am = {}; acc.forEach(a => am[a.code] = a.name);
   const mine = j.created_by === S.session.user.id;
-  const d = modal(j.memo, `<p>${fdate(j.date)} <span class="badge ${JD_ST[j.status][1]}">${esc(tr(JD_ST[j.status][0]))}</span></p>${tbl([{ t: 'الحساب', h: l => esc(l.a + ' — ' + (am[l.a] || '')) }, { t: 'مدين', r: 1, h: l => n0(l.d) ? money(l.d) : '' }, { t: 'دائن', r: 1, h: l => n0(l.c) ? money(l.c) : '' }], j.lines)}
+  const d = modal(j.memo, `<p>${fdate(j.date)} <span class="badge ${JD_ST[j.status][1]}">${esc(tr(JD_ST[j.status][0]))}</span></p>${tbl([{ t: 'الحساب', h: l => esc(l.a + ' · ' + (am[l.a] || '')) }, { t: 'مدين', r: 1, h: l => n0(l.d) ? money(l.d) : '' }, { t: 'دائن', r: 1, h: l => n0(l.c) ? money(l.c) : '' }], j.lines)}
     ${j.status === 'pending' && can('jepost') && (!mine || has('owner')) ? field('ملاحظة (إلزامية عند الرفض)', '<textarea name="rn" rows="2"></textarea>') + `<div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn pri" id="jdok">${esc(tr('اعتماد وترحيل'))}</button><button type="button" class="btn danger" id="jdno">${esc(tr('رفض'))}</button></div>` : ''}
     ${j.status === 'pending' && mine && !has('owner') ? `<p class="muted small">${esc(tr('ينتظر اعتماد شخص آخر لديه صلاحية ترحيل القيود.'))}</p>` : ''}
     <div class="row" style="gap:6px;margin-top:8px">${['draft', 'rejected', 'pending'].includes(j.status) ? `<button type="button" class="btn" id="jded">${esc(tr('تعديل'))}</button>` : ''}<button type="button" class="btn danger sm" id="jddel">${esc(tr(j.status === 'recurring' ? 'إيقاف التكرار' : 'حذف'))}</button></div>`);

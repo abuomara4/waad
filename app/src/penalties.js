@@ -43,7 +43,7 @@ VIEWS['#/penalties'] = async (page, arg, q) => {
       <div id="rgb" class="wrapcells">${tbl([{ t: 'اسم العامل', h: p => esc((em[p.employee_id] || {}).full_name || '') }, { t: 'مقدار الأجر الشهري', r: 1, h: p => money(n0(p.daily_wage) * 30) }, { t: 'مقدار الغرامة', r: 1, h: p => money(p.fine) },
         { t: 'سبب توقيعها', h: p => `<span class="small">${esc((vm[p.code] || {}).title || p.code)}</span>` }, { t: 'تاريخ التوقيع', h: p => fdate(p.notified_on) }, { t: 'المحسوم', r: 1, h: p => money(paid(p.id)) }], fs,
         { empty: 'لا توجد غرامات', foot: `<td colspan="2">الإجمالي</td><td class="r num">${money(fs.reduce((a, p) => a + n0(p.fine), 0))}</td><td colspan="2"></td><td class="r num">${money(fs.reduce((a, p) => a + paid(p.id), 0))}</td>` })}</div>`;
-    $('#rgp', page).onclick = () => printBlock($('#rgb', page), 'سجل الغرامات — المادة 73');
+    $('#rgp', page).onclick = () => printBlock($('#rgb', page), 'سجل الغرامات، المادة 73');
   } else {
     const admin = has('owner', 'admin');
     page.innerHTML = head + seg + `${admin ? `<div class="card"><div class="row"><b>أساس الأجر اليومي للغرامات</b><select id="pbase" style="width:auto">${opt('gross', 'الأجر الفعلي (الأساسي + البدلات) ÷ 30', S.company.penalty_base)}${opt('basic', 'الأجر الأساسي ÷ 30', S.company.penalty_base)}</select></div>
@@ -86,9 +86,9 @@ async function penDetail(page, id) {
   const psig = hr ? await db.get('signature_requests', { employee_id: 'eq.' + p.employee_id, kind: 'eq.penalty', ref_id: 'eq.' + id }).catch(() => []) : [];
   page.classList.add('wrapcells');
   const r = (t, x) => `<tr><td class="muted">${esc(t)}</td><td>${x}</td></tr>`;
-  const penTxt = `المرة ${PEN_ORD[p.step]}: ${penLabel(p.action)}${n0(p.fine) ? ' — ' + money(p.fine) : ''}`;
+  const penTxt = `المرة ${PEN_ORD[p.step]}: ${penLabel(p.action)}${n0(p.fine) ? ' · ' + money(p.fine) : ''}`;
   page.innerHTML = `<div class="head"><div><a href="#/penalties" class="small back">المخالفات والجزاءات</a><h1>${esc(e.full_name || '')} ${penBadge(p.status)}</h1><div class="muted"><span class="num">${esc(e.emp_no || '')}</span>${e.job_title ? ' · ' + esc(e.job_title) : ''}</div></div>
-      <div class="row">${hr ? signState(psig, 'penalty', id, e, tr('استلام إشعار') + ' — ' + (v.title || p.code), tr('أقر باستلامي الإشعار الخاص بالمخالفة') + ' «' + (v.title || p.code) + '» ' + tr('بتاريخ') + ' ' + p.occurred_on + (p.status === 'applied' ? ' ' + tr('وبالجزاء') + ': ' + penTxt : '') + '، ' + tr('وأعلم بحقي في التظلم خلال 30 يوما (م72).')) : ''}<button class="btn sm" id="prn">طباعة الإشعار</button>${p.inv_on ? '<button class="btn sm" id="prm">طباعة محضر التحقيق</button>' : ''}${p.status === 'applied' || p.status === 'overturned' ? '<button class="btn sm" id="prd">طباعة القرار</button>' : ''}</div></div>
+      <div class="row">${hr ? signState(psig, 'penalty', id, e, tr('استلام إشعار') + ' · ' + (v.title || p.code), tr('أقر باستلامي الإشعار الخاص بالمخالفة') + ' «' + (v.title || p.code) + '» ' + tr('بتاريخ') + ' ' + p.occurred_on + (p.status === 'applied' ? ' ' + tr('وبالجزاء') + ': ' + penTxt : '') + '، ' + tr('وأعلم بحقي في التظلم خلال 30 يوما (م72).')) : ''}<button class="btn sm" id="prn">طباعة الإشعار</button>${p.inv_on ? '<button class="btn sm" id="prm">طباعة محضر التحقيق</button>' : ''}${p.status === 'applied' || p.status === 'overturned' ? '<button class="btn sm" id="prd">طباعة القرار</button>' : ''}</div></div>
     <div class="card"><h2>الواقعة</h2><div class="tw"><table><tbody>
       ${r('المخالفة', `<span class="num muted small">${esc(p.code)}</span> ${esc(v.title || '')}`)}${r('تاريخ المخالفة', fdate(p.occurred_on))}${r('تاريخ اكتشافها', fdate(p.discovered_on))}
       ${r('الوصف', esc(p.description || '—'))}${r('الجزاء حسب الجدول', esc(penTxt) + (v.extra ? `<div class="small muted">${esc(PEN_EXTRA[v.extra])}</div>` : '') + (v.note ? `<div class="small muted">${esc(v.note)}</div>` : ''))}</tbody></table></div>
@@ -109,12 +109,12 @@ async function penDetail(page, id) {
           <p class="muted small">إذا رُفض التظلم أو لم يُبت فيه خلال 15 يوما، فللعامل الاعتراض أمام المحاكم العمالية خلال 30 يوما.</p>` : ''}</div>` : ''}
     ${ded.length ? `<div class="card"><h2>الحسم من الراتب</h2>${tbl([{ t: 'المسير', h: d => { const x = runs.find(z => z.id === d.run_id); return x ? x.month + '/' + x.year + ' ' + badge(x.status) : ''; } }, { t: 'المبلغ', r: 1, h: d => money(d.amount) }], ded)}</div>` : ''}`;
   const doc = (title, body) => { const d = document.createElement('div'); d.innerHTML = `<h2 style="text-align:center;margin:0 0 6mm">${esc(title)}</h2>${body}`; printBlock(d, title); };
-  const who = `<p>إلى: <b>${esc(e.full_name || '')}</b> — الرقم الوظيفي <span class="num">${esc(e.emp_no || '')}</span>${e.job_title ? ' — ' + esc(e.job_title) : ''}</p>`;
+  const who = `<p>إلى: <b>${esc(e.full_name || '')}</b> · الرقم الوظيفي <span class="num">${esc(e.emp_no || '')}</span>${e.job_title ? ' · ' + esc(e.job_title) : ''}</p>`;
   const sig = l => `<div class="row" style="justify-content:space-between;margin-top:14mm">${l.map(t => `<div style="min-width:60mm"><div>${esc(t)}:</div><div style="border-bottom:1px dotted #777;height:9mm"></div></div>`).join('')}</div>`;
   bindSign(page, psig, e);
   $('#prn', page).onclick = () => doc('إشعار بمخالفة واستدعاء للتحقيق', `${who}<p>نُسب إليك ارتكاب المخالفة الآتية: <b>${esc(v.title || '')}</b>، بتاريخ <span class="num">${esc(p.occurred_on)}</span>، وقد اكتُشفت بتاريخ <span class="num">${esc(p.discovered_on)}</span>.</p>
     ${p.description ? `<p>الوصف: ${esc(p.description)}</p>` : ''}<p>وعليه نأمل منك الرد كتابيا وحضور التحقيق لسماع أقوالك وتحقيق دفاعك، وفقا للمادة 71 من نظام العمل.</p>${sig(['الموارد البشرية', 'استلام العامل والتاريخ'])}`);
-  if ($('#prm', page)) $('#prm', page).onclick = () => doc('محضر تحقيق', `${who}<p>المخالفة المنسوبة: <b>${esc(v.title || '')}</b> بتاريخ <span class="num">${esc(p.occurred_on)}</span>.</p><p>تاريخ التحقيق: <span class="num">${esc(p.inv_on)}</span> — ${esc(INV_MODE[p.inv_mode])}</p>
+  if ($('#prm', page)) $('#prm', page).onclick = () => doc('محضر تحقيق', `${who}<p>المخالفة المنسوبة: <b>${esc(v.title || '')}</b> بتاريخ <span class="num">${esc(p.occurred_on)}</span>.</p><p>تاريخ التحقيق: <span class="num">${esc(p.inv_on)}</span> · ${esc(INV_MODE[p.inv_mode])}</p>
     ${p.emp_defense ? `<p>رد العامل الكتابي: ${esc(p.emp_defense)}</p>` : ''}<p style="white-space:pre-wrap">${esc(p.inv_text || '')}</p>${sig(['المحقق', 'العامل'])}`);
   if ($('#prd', page)) $('#prd', page).onclick = () => doc('قرار توقيع جزاء تأديبي', `${who}<p>بعد إبلاغك كتابة بالمخالفة المنسوبة إليك (${esc(v.title || '')}) بتاريخ <span class="num">${esc(p.occurred_on)}</span>، والتحقيق معك بتاريخ <span class="num">${esc(p.inv_on || '')}</span> وسماع دفاعك، وثبوت المخالفة، تقرر توقيع الجزاء الآتي وفق جدول المخالفات والجزاءات:</p>
     <p><b>${esc(penTxt)}</b>${v.extra ? '، ' + esc(PEN_EXTRA[v.extra]) : ''}.</p>${n0(p.fine) ? '<p>تُحسم الغرامة من أجرك بما لا يزيد على أجر خمسة أيام في الشهر (م70).</p>' : ''}
@@ -125,7 +125,7 @@ async function penDetail(page, id) {
   if ($('#papl', page)) $('#papl', page).onclick = async () => { if (!await confirmBox('توقيع الجزاء', 'سيصدر القرار: ' + penTxt + '. تأكد من إبلاغ العامل كتابة.', 'توقيع الجزاء')) return;
     try { await db.rpc('pen_decide', { p_id: id, p_apply: true, p_notified: $('#pnot', page).value, p_note: null }); toast('صدر الجزاء'); route(); refreshCounts(); } catch (er) { toast(er.message); } };
   if ($('#pdrop', page)) $('#pdrop', page).onclick = () => modal('حفظ المخالفة', field('سبب الحفظ', '<textarea name="n" rows="2"></textarea>'), { ok: 'حفظ المخالفة', onOk: async f => { await db.rpc('pen_decide', { p_id: id, p_apply: false, p_notified: null, p_note: f.n }); toast('حُفظت المخالفة'); route(); } });
-  const gd = async ov => { try { const back = await db.rpc('pen_grievance_decide', { p_id: id, p_overturn: ov, p_note: $('#gnote', page).value }); toast(ov && n0(back) ? 'أُلغي الجزاء — أعد للموظف ' + money(back) + ' حُسمت في مسيرات معتمدة' : 'تم'); route(); refreshCounts(); } catch (er) { toast(er.message); } };
+  const gd = async ov => { try { const back = await db.rpc('pen_grievance_decide', { p_id: id, p_overturn: ov, p_note: $('#gnote', page).value }); toast(ov && n0(back) ? 'أُلغي الجزاء، أعد للموظف ' + money(back) + ' حُسمت في مسيرات معتمدة' : 'تم'); route(); refreshCounts(); } catch (er) { toast(er.message); } };
   if ($('#gup', page)) $('#gup', page).onclick = () => gd(false);
   if ($('#gov', page)) $('#gov', page).onclick = () => gd(true);
 }
@@ -137,7 +137,7 @@ async function myPenaltiesHtml() {
   const mine = ps.filter(p => p.status !== 'dropped'); if (!mine.length) return '';
   const vm = {}; vt.forEach(v => vm[v.code] = v);
   return `<div class="card wrapcells" id="mypen"><h2>المخالفات والجزاءات</h2>${tbl([{ t: 'المخالفة', h: p => `<span class="small">${esc((vm[p.code] || {}).title || p.code)}</span>` }, { t: 'التاريخ', h: p => fdate(p.occurred_on) },
-    { t: 'الجزاء', h: p => p.status === 'open' ? '—' : `<span class="small">${esc(penLabel(p.action))}${n0(p.fine) ? ' — ' + money(p.fine) : ''}</span>` }, { t: 'الحالة', h: p => penBadge(p.status) + (p.griev_on && !p.griev_result ? ' <span class="badge wait">تظلم قيد البت</span>' : '') },
+    { t: 'الجزاء', h: p => p.status === 'open' ? '—' : `<span class="small">${esc(penLabel(p.action))}${n0(p.fine) ? ' · ' + money(p.fine) : ''}</span>` }, { t: 'الحالة', h: p => penBadge(p.status) + (p.griev_on && !p.griev_result ? ' <span class="badge wait">تظلم قيد البت</span>' : '') },
     { t: '', h: p => p.status === 'open' && !p.inv_on ? `<button class="btn sm" data-def="${p.id}">${p.emp_defense ? 'تعديل ردي' : 'رد كتابي'}</button>` : p.status === 'applied' && !p.griev_on ? `<button class="btn sm" data-grv="${p.id}">تظلم</button>` : '' }], mine)}
     <p class="muted small">لك حق الرد كتابيا قبل التحقيق، والتظلم كتابة خلال 30 يوما من إبلاغك بالقرار عدا العطل الرسمية (م71، م72).</p></div>`;
 }

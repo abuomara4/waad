@@ -27,7 +27,7 @@ VIEWS['#/items'] = async page => {
   const [items, st, wm, ro] = await Promise.all([db.get('items', Object.assign(C(), { order: 'code' })), stockLevels(), whMap(), can('stock') || can('purch') ? db.rpc('reorder_list', { p_company: S.cid }).catch(() => []) : []]);
   const multi = Object.values(wm).filter(w => w.active).length > 1, low = new Set(ro.map(r => r.item_id));
   page.innerHTML = `<div class="head"><div><h1>الأصناف والمخزون</h1></div><div class="row">${can('stockadj') ? '<button class="btn" id="adj">تسوية مخزون</button>' : ''}${can('items') ? '<button class="btn" id="iim">استيراد من Excel</button><button class="btn pri" id="ni">صنف جديد</button>' : ''}</div></div>
-    ${ro.length ? `<div class="note">${esc(tr('أصناف وصلت حد إعادة الطلب'))}: <b class="num">${ro.length}</b> — <a href="#/reorder">${esc(tr('إعادة الطلب'))}</a></div>` : ''}
+    ${ro.length ? `<div class="note">${esc(tr('أصناف وصلت حد إعادة الطلب'))}: <b class="num">${ro.length}</b> · <a href="#/reorder">${esc(tr('إعادة الطلب'))}</a></div>` : ''}
     ${tbl([{ t: 'الرمز', k: 'code' }, { t: 'الصنف', h: i => esc(i.name) + (i.track_expiry ? ` <span class="badge">${esc(tr('صلاحية'))}</span>` : '') + (i.active === false ? ` <span class="badge">${esc(tr('موقوف'))}</span>` : '') + (i.category || i.barcode ? `<div class="small muted">${esc([i.category, i.barcode].filter(Boolean).join(' · '))}</div>` : '') }, { t: 'النوع', h: i => i.type === 'stock' ? 'مخزني' : 'خدمة' }, { t: 'سعر البيع', r: 1, h: i => money(i.sale_price) + (n0(i.vat_rate) === 0 ? ` <span class="small muted">${esc(tr('ضريبة 0%'))}</span>` : '') },
       ...(can('stock') ? [{ t: 'الكمية', r: 1, h: i => i.type !== 'stock' ? '—' : `<span class="num">${qtyTxt((st[i.id] || {}).qty)}</span>${low.has(i.id) ? ' <span class="badge wait">إعادة طلب</span>' : ''}`
         + (multi && st[i.id] ? `<div class="small muted whlist" dir="rtl">${Object.entries(st[i.id].by).map(([w, q]) => '<span class="whq">' + esc(whName(wm[w])) + ': <span class="num">' + qtyTxt(q) + '</span></span>').join('')}</div>` : '') },
@@ -37,10 +37,10 @@ VIEWS['#/items'] = async page => {
       ${field('النوع', `<select name="type" ${it ? 'disabled' : ''}>${opt('stock', 'مخزني', it && it.type)}${opt('service', 'خدمة', it && it.type)}</select>`)}${field('الوحدة', inp('unit', it && it.unit))}${field('التصنيف', inp('category', it && it.category, 'list="icats"') + `<datalist id="icats">${[...new Set(items.map(i => i.category).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('')}</datalist>`)}${field('الباركود', inp('barcode', it && it.barcode, 'dir="ltr" maxlength="32"'))}
       ${field('سعر البيع', inp('sale_price', it ? it.sale_price : '', 'type="number" step="0.01" min="0"'))}${field('الضمان (شهرا)', inp('warranty_months', it ? it.warranty_months : '', 'type="number" min="1" max="120" placeholder="—"'))}${field('سعر الشراء الافتراضي', inp('purchase_price', it && it.purchase_price, 'type="number" step="0.01" min="0"'))}
       ${field('ضريبة القيمة المضافة', `<select name="vat_rate">${opt(15, '15%', it ? +it.vat_rate : 15)}${opt(0, tr('0% (صفرية أو معفاة)'), it ? +it.vat_rate : 15)}</select>`)}
-      ${field('سبب الصفر أو الإعفاء (زاتكا)', `<select name="vat_exempt_code"><option value="">—</option>${VATEX.map(([c, l]) => opt(c, c.replace('VATEX-SA-', '') + ' — ' + tr(l), it && it.vat_exempt_code)).join('')}</select>`, 'vatex')}${it ? field('الحالة', `<label class="row" style="gap:6px"><input type="checkbox" name="active" ${it.active !== false ? 'checked' : ''}> ${esc(tr('نشط — يظهر في الفواتير والأوامر الجديدة'))}</label>`) : ''}
+      ${field('سبب الصفر أو الإعفاء (زاتكا)', `<select name="vat_exempt_code"><option value="">—</option>${VATEX.map(([c, l]) => opt(c, c.replace('VATEX-SA-', '') + ' · ' + tr(l), it && it.vat_exempt_code)).join('')}</select>`, 'vatex')}${it ? field('الحالة', `<label class="row" style="gap:6px"><input type="checkbox" name="active" ${it.active !== false ? 'checked' : ''}> ${esc(tr('نشط، يظهر في الفواتير والأوامر الجديدة'))}</label>`) : ''}
       ${field('حد إعادة الطلب', inp('reorder_level', it ? it.reorder_level : 0, 'type="number" min="0" step="0.001"'))}${field('كمية إعادة الطلب', inp('reorder_qty', it ? it.reorder_qty : 0, 'type="number" min="0" step="0.001"'))}
-      ${field('تتبع الصلاحية', `<select name="track_expiry">${opt('false', tr('لا'), String(!!(it && it.track_expiry)))}${opt('true', tr('نعم — دفعات وتواريخ انتهاء'), String(!!(it && it.track_expiry)))}</select>`)}
-      ${field('الأرقام التسلسلية', `<select name="track_serial" ${it && st[it.id] ? 'disabled' : ''}>${opt('false', tr('لا'), String(!!(it && it.track_serial)))}${opt('true', tr('نعم — رقم لكل قطعة'), String(!!(it && it.track_serial)))}</select>`)}${typeof cfFields === 'function' ? cfFields('item', it && it.custom) : ''}
+      ${field('تتبع الصلاحية', `<select name="track_expiry">${opt('false', tr('لا'), String(!!(it && it.track_expiry)))}${opt('true', tr('نعم، دفعات وتواريخ انتهاء'), String(!!(it && it.track_expiry)))}</select>`)}
+      ${field('الأرقام التسلسلية', `<select name="track_serial" ${it && st[it.id] ? 'disabled' : ''}>${opt('false', tr('لا'), String(!!(it && it.track_serial)))}${opt('true', tr('نعم، رقم لكل قطعة'), String(!!(it && it.track_serial)))}</select>`)}${typeof cfFields === 'function' ? cfFields('item', it && it.custom) : ''}
       ${it ? `<div class="wide"><label>${esc(tr('وحدات أخرى'))}</label><div id="iul" class="small muted">${esc(tr('جارٍ التحميل…'))}</div>
         <div class="row" style="gap:6px;margin-top:6px"><input id="iun" placeholder="${esc(tr('الوحدة، مثل كرتون'))}" style="max-width:150px"><input id="iuf" type="number" min="0.0001" step="0.0001" placeholder="${esc(tr('كم') + ' ' + (it.unit || tr('وحدة')))}" style="max-width:120px"><input id="iub" dir="ltr" placeholder="${esc(tr('باركود (اختياري)'))}" style="max-width:170px"><button type="button" class="btn sm" id="iua">${esc(tr('إضافة'))}</button></div><div id="iuerr"></div></div>` : ''}</div>
       <p class="muted small">${esc(tr('عند تتبع الصلاحية يُطلب تاريخ الانتهاء عند الاستلام، ويُصرف الأقرب انتهاء أولا.'))}</p>`, {
@@ -48,7 +48,7 @@ VIEWS['#/items'] = async page => {
       const row = { code: f.code, name: f.name, name_en: blank((f.name_en || '').trim()), unit: blank(f.unit), sale_price: +f.sale_price || 0, reorder_level: +f.reorder_level || 0, reorder_qty: +f.reorder_qty || 0, warranty_months: f.warranty_months ? +f.warranty_months : null, track_expiry: f.track_expiry === 'true',
         category: blank(f.category), barcode: blank(f.barcode), purchase_price: f.purchase_price === '' ? null : +f.purchase_price, vat_rate: +f.vat_rate,
         vat_exempt_code: +f.vat_rate === 0 ? blank(f.vat_exempt_code) : null, vat_exempt_reason: +f.vat_rate === 0 && f.vat_exempt_code ? (VATEX.find(x => x[0] === f.vat_exempt_code) || [])[2] || null : null };
-      if (row.vat_rate === 0 && !row.vat_exempt_code && S.zatcaOn) throw new Error('اختر سبب الصفر أو الإعفاء — فاتورة زاتكا تطلبه');
+      if (row.vat_rate === 0 && !row.vat_exempt_code && S.zatcaOn) throw new Error('اختر سبب الصفر أو الإعفاء، فاتورة زاتكا تطلبه');
       if (f.track_serial !== undefined) row.track_serial = f.track_serial === 'true';
       if (it) row.active = !!f.active;
       if (typeof cfCollect === 'function' && cfDefs('item').length) row.custom = cfCollect(f, 'item', it && it.custom);
@@ -61,8 +61,8 @@ VIEWS['#/items'] = async page => {
   if ($('#iim', page)) $('#iim', page).onclick = itemImport;
   if (can('items')) bindRows(page, items, formU);
   if ($('#adj', page)) $('#adj', page).onclick = async () => { const wf = await whField();
-    modal('تسوية مخزون', `<div class="fg">${field('الصنف', `<select name="item">${items.filter(i => i.type === 'stock').map(i => opt(i.id, i.code + ' — ' + i.name)).join('')}</select>`, 'wide')}${wf}${field('الكمية (+ زيادة / − عجز)', inp('qty', '', 'type="number" step="0.001"'))}${field('تكلفة الوحدة (للزيادة)', inp('cost', '', 'type="number" step="0.01" min="0"'))}${field('تاريخ الصلاحية (للزيادة في صنف بصلاحية)', '<input type="date" name="exp">')}${field('التاريخ', `<input type="date" name="d" value="${today()}">`)}${field('السبب', inp('reason'), 'wide')}
-      <label class="row small wide" style="gap:6px;align-items:flex-start"><input type="checkbox" name="opening" style="width:auto;margin-top:4px"> <span>${esc(tr('رصيد افتتاحي (أول إدخال لكمية موجودة عندك) — يُسجَّل في الأرصدة الافتتاحية، ولا يُحسب ربحا أو خسارة'))}</span></label></div>`, {
+    modal('تسوية مخزون', `<div class="fg">${field('الصنف', `<select name="item">${items.filter(i => i.type === 'stock').map(i => opt(i.id, i.code + ' · ' + i.name)).join('')}</select>`, 'wide')}${wf}${field('الكمية (+ زيادة / − عجز)', inp('qty', '', 'type="number" step="0.001"'))}${field('تكلفة الوحدة (للزيادة)', inp('cost', '', 'type="number" step="0.01" min="0"'))}${field('تاريخ الصلاحية (للزيادة في صنف بصلاحية)', '<input type="date" name="exp">')}${field('التاريخ', `<input type="date" name="d" value="${today()}">`)}${field('السبب', inp('reason'), 'wide')}
+      <label class="row small wide" style="gap:6px;align-items:flex-start"><input type="checkbox" name="opening" style="width:auto;margin-top:4px"> <span>${esc(tr('رصيد افتتاحي (أول إدخال لكمية موجودة عندك)، يُسجَّل في الأرصدة الافتتاحية، ولا يُحسب ربحا أو خسارة'))}</span></label></div>`, {
       onOk: async f => { await db.rpc('stock_adjust', { p_company: S.cid, p_item: f.item, p_date: f.d, p_qty: +f.qty, p_unit_cost: f.cost === '' ? null : +f.cost, p_reason: f.reason, p_warehouse: blank(f.warehouse), p_expiry: blank(f.exp), p_opening: !!f.opening }); toast('سُجلت التسوية'); route(); } }); };
 };
 
@@ -83,7 +83,7 @@ const ITEM_COLS = [['code', 'رمز الصنف', 'code|item code|الرمز|رم
   ['sale_price', 'سعر البيع', 'sale price|price|سعر البيع'], ['purchase_price', 'سعر الشراء', 'purchase price|cost|سعر الشراء'], ['vat_rate', 'نسبة الضريبة (0 أو 15)', 'vat|vat rate|الضريبة|نسبة الضريبة'],
   ['reorder_level', 'حد إعادة الطلب', 'reorder level|حد إعادة الطلب']];
 function itemImport() {
-  const d = modal(tr('استيراد الأصناف من Excel'), `<ol class="small" style="padding-inline-start:18px;margin-top:0"><li>${esc(tr('نزّل القالب واملأ سطرا لكل صنف — الرمز مطلوب، والاسم مطلوب للصنف الجديد.'))}</li>
+  const d = modal(tr('استيراد الأصناف من Excel'), `<ol class="small" style="padding-inline-start:18px;margin-top:0"><li>${esc(tr('نزّل القالب واملأ سطرا لكل صنف، الرمز مطلوب، والاسم مطلوب للصنف الجديد.'))}</li>
     <li>${esc(tr('الرمز الموجود تُحدَّث بياناته من الخانات المعبأة فقط، والجديد يُضاف. نوع الصنف لا يتغير بعد إنشائه.'))}</li><li>${esc(tr('الكميات الافتتاحية تُدخل من «الأرصدة الافتتاحية».'))}</li></ol>
     <div class="row"><button type="button" class="btn" id="itpl">${esc(tr('تنزيل القالب'))}</button><label class="btn pri" style="margin:0;color:var(--prim-ink)">${esc(tr('اختيار الملف'))}<input type="file" id="iimf" accept=".xlsx,.csv,text/csv" hidden></label></div><div id="iimp"></div>`, { wide: true });
   $('#itpl', d).onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(templateXlsx([ITEM_COLS.map(c => tr(c[1]) + (c[3] ? ' *' : ''))])); a.download = 'waad-items.xlsx'; a.click(); };
@@ -91,7 +91,7 @@ function itemImport() {
     const file = ev.target.files[0]; if (!file) return; const box = $('#iimp', d);
     try {
       const { hdr, body } = await readSheetFile(file), idx = mapHeadersBy(ITEM_COLS, hdr);
-      if (!('code' in idx)) throw new Error('عمود رمز الصنف غير موجود — استخدم القالب');
+      if (!('code' in idx)) throw new Error('عمود رمز الصنف غير موجود، استخدم القالب');
       if (!body.length) throw new Error('لا توجد صفوف تحت العناوين');
       if (body.length > 3000) throw new Error('الحد الأقصى 3000 سطر في الملف الواحد');
       const seen = {}, rows = body.map(({ r, no }) => { const x = { _row: no }, errs = [];
@@ -101,7 +101,7 @@ function itemImport() {
         if (x.vat_rate && !['0', '15'].includes(x.vat_rate.replace('%', ''))) errs.push(tr('نسبة الضريبة 0 أو 15'));
         return { x, errs }; });
       const bad = rows.filter(i => i.errs.length);
-      box.innerHTML = `<div class="${bad.length ? 'err' : 'note'}">${rows.length} ${esc(tr('سطر في الملف'))}${bad.length ? ` — ${bad.length} ${esc(tr('سطر به أخطاء، صحّحها في الملف ثم ارفعه مجددا'))}` : ' — ' + esc(tr('جاهز للاستيراد'))}</div>
+      box.innerHTML = `<div class="${bad.length ? 'err' : 'note'}">${rows.length} ${esc(tr('سطر في الملف'))}${bad.length ? ` · ${bad.length} ${esc(tr('سطر به أخطاء، صحّحها في الملف ثم ارفعه مجددا'))}` : ' · ' + esc(tr('جاهز للاستيراد'))}</div>
         ${tbl([{ t: 'السطر', h: i => i.x._row }, { t: 'الرمز', h: i => `<span class="num">${esc(i.x.code || '')}</span>` }, { t: 'الاسم', h: i => esc(i.x.name || '') }, { t: 'سعر البيع', r: 1, h: i => esc(i.x.sale_price || '') },
           { t: 'الملاحظات', h: i => i.errs.length ? `<span class="bad">${esc(i.errs.join('، '))}</span>` : '<span class="ok">✓</span>' }], (bad.length ? bad : rows).slice(0, 300))}
         ${bad.length ? '' : `<div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="igo">${esc(tr('استيراد'))} ${rows.length} ${esc(tr('سطر'))}</button></div><div id="iier"></div>`}`;
@@ -149,7 +149,7 @@ async function trForm(page) {
     <div class="row" style="margin-top:10px"><button type="button" class="btn sm" id="al">+ بند</button></div><div id="terr"></div>
     <div class="row" style="margin-top:14px"><button class="btn pri" id="ts">ترحيل التحويل</button><a class="btn" href="#/transfers">إلغاء</a></div></form>`;
   const from = () => $('[name=from]', page).value;
-  const draw = () => { $('#lb', page).innerHTML = lines.map((l, i) => `<tr data-i="${i}"><td style="min-width:220px"><select data-f="item"><option value="">—</option>${items.map(it => opt(it.id, it.code + ' — ' + it.name, l.item)).join('')}</select></td>
+  const draw = () => { $('#lb', page).innerHTML = lines.map((l, i) => `<tr data-i="${i}"><td style="min-width:220px"><select data-f="item"><option value="">—</option>${items.map(it => opt(it.id, it.code + ' · ' + it.name, l.item)).join('')}</select></td>
       <td class="num" data-av>${l.item ? qtyTxt(((st[l.item] || {}).by || {})[from()]) : '—'}</td><td><input data-f="qty" type="number" min="0" step="0.001" value="${esc(l.qty || '')}" style="width:100px"></td><td><button type="button" class="btn sm" data-rm aria-label="حذف البند">×</button></td></tr>`).join(''); };
   $('#lb', page).addEventListener('input', e => { const tr = e.target.closest('tr'); if (!tr) return; lines[+tr.dataset.i][e.target.dataset.f] = e.target.value; if (e.target.dataset.f === 'item') draw(); });
   $('#lb', page).addEventListener('click', e => { if (e.target.matches('[data-rm]')) { lines.splice(+e.target.closest('tr').dataset.i, 1); if (!lines.length) lines.push({}); draw(); } });
@@ -163,10 +163,10 @@ async function trView(page, id) {
   if (!t) throw new Error('التحويل غير موجود');
   const im = {}; items.forEach(i => im[i.id] = i);
   page.innerHTML = `<div class="head"><div><a href="#/transfers" class="small back">تحويلات المخزون</a><h1>تحويل <span class="num">${esc(t.no)}</span></h1><div class="muted">${fdate(t.date)} · ${esc(whName(wm[t.from_wh]))} ← ${esc(whName(wm[t.to_wh]))}</div></div><button class="btn" id="tprint">طباعة</button></div>
-    <div class="card">${tbl([{ t: 'الصنف', h: l => esc((im[l.item_id] || {}).code + ' — ' + (im[l.item_id] || {}).name) }, { t: 'الوحدة', h: l => esc((im[l.item_id] || {}).unit || '—') }, { t: 'الكمية', r: 1, h: l => qtyTxt(l.qty) }], lines)}${t.note ? `<p class="muted small">${esc(t.note)}</p>` : ''}</div>`;
+    <div class="card">${tbl([{ t: 'الصنف', h: l => esc((im[l.item_id] || {}).code + ' · ' + (im[l.item_id] || {}).name) }, { t: 'الوحدة', h: l => esc((im[l.item_id] || {}).unit || '—') }, { t: 'الكمية', r: 1, h: l => qtyTxt(l.qty) }], lines)}${t.note ? `<p class="muted small">${esc(t.note)}</p>` : ''}</div>`;
   $('#tprint', page).onclick = () => { const w = document.createElement('div');
     w.innerHTML = invSheet(['سند تحويل مخزون', 'Stock Transfer Note'], [[['الرقم', 'No.'], t.no], [['التاريخ', 'Date'], fdate(t.date)], [['من مستودع', 'From'], whName(wm[t.from_wh])], [['إلى مستودع', 'To'], whName(wm[t.to_wh])]],
-      [['الصنف', 'Item'], ['الوحدة', 'Unit'], ['الكمية', 'Qty']], lines.map(l => [esc((im[l.item_id] || {}).code + ' — ' + (im[l.item_id] || {}).name), esc((im[l.item_id] || {}).unit || ''), qtyTxt(l.qty)]), [['سلّمها', 'Issued by'], ['استلمها', 'Received by']], t.note);
+      [['الصنف', 'Item'], ['الوحدة', 'Unit'], ['الكمية', 'Qty']], lines.map(l => [esc((im[l.item_id] || {}).code + ' · ' + (im[l.item_id] || {}).name), esc((im[l.item_id] || {}).unit || ''), qtyTxt(l.qty)]), [['سلّمها', 'Issued by'], ['استلمها', 'Received by']], t.note);
     printWith(w.firstElementChild, '@page{size:A4 portrait;margin:12mm}'); };
 }
 
@@ -187,10 +187,10 @@ async function countView(page, id) {
   const [[c], lines, items, wm, units] = await Promise.all([db.get('stock_counts', { id: 'eq.' + id }), db.get('stock_count_lines', { count_id: 'eq.' + id, order: 'id' }), db.get('items', Object.assign(C(), { select: 'id,code,name,name_en,unit,track_expiry,barcode' })), whMap(), db.get('item_units', Object.assign(C(), { select: 'item_id,factor,barcode' })).catch(() => [])]);
   if (!c) throw new Error('الجرد غير موجود');
   const im = {}; items.forEach(i => im[i.id] = i); const draft = c.status === 'draft' && can('stockadj');
-  const nm = l => esc((im[l.item_id] || {}).code + ' — ' + (im[l.item_id] || {}).name);
+  const nm = l => esc((im[l.item_id] || {}).code + ' · ' + (im[l.item_id] || {}).name);
   page.innerHTML = `<div class="head"><div><a href="#/counts" class="small back">الجرد</a><h1>جرد <span class="num">${esc(c.no)}</span> ${c.status === 'draft' ? `<span class="badge wait">${esc(tr('قيد العد'))}</span>` : badge(c.status)}</h1><div class="muted">${esc(whName(wm[c.warehouse_id]))} · ${fdate(c.date)}${c.note ? ' · ' + esc(c.note) : ''}</div></div>
       <div class="row">${draft ? '<button class="btn" id="csv">حفظ</button><button class="btn pri" id="cpost">ترحيل الجرد</button><button class="btn danger" id="ccn">إلغاء</button>' : ''}<button class="btn" id="cprint">${c.status === 'draft' ? 'طباعة ورقة العد' : 'طباعة'}</button></div></div>
-    ${draft ? `<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><input id="cscan" dir="ltr" autocomplete="off" placeholder="${esc(tr('امسح الباركود أو اكتب رمز الصنف ثم اضغط إدخال — كل مسحة تزيد المعدود'))}" style="max-width:420px">
+    ${draft ? `<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><input id="cscan" dir="ltr" autocomplete="off" placeholder="${esc(tr('امسح الباركود أو اكتب رمز الصنف ثم اضغط إدخال، كل مسحة تزيد المعدود'))}" style="max-width:420px">
       ${'BarcodeDetector' in window ? `<button type="button" class="btn" id="ccam">${esc(tr('المسح بكاميرا الجوال'))}</button>` : ''}<span class="small" id="cmsg" role="status"></span></div></div>` : ''}
     <div class="card"><div class="tw"><table><thead><tr><th>الصنف</th><th class="r">في النظام</th><th class="r">المعدود</th>${c.status === 'posted' ? '<th class="r">الفرق</th><th class="r">القيمة</th>' : '<th>الدفعة / الصلاحية (للزيادة)</th>'}</tr></thead><tbody>
       ${lines.map(l => `<tr data-l="${l.id}" data-it="${l.item_id}"><td>${nm(l)}</td><td class="r num">${qtyTxt(c.status === 'posted' && l.posted_qty != null ? l.posted_qty : l.system_qty)}</td>
@@ -221,7 +221,7 @@ async function countView(page, id) {
     loop(); });
   on('#csv', async e => { await busy(e.target, () => db.rpc('count_save', { p_id: id, p_lines: collect() })); toast('تم الحفظ'); });
   on('#cpost', async e => { if (!await confirmBox('ترحيل الجرد', tr('تُقيد الفروقات على المخزون ولا يمكن التعديل بعدها. متابعة؟'), 'ترحيل الجرد')) return;
-    try { await busy(e.target, async () => { await db.rpc('count_save', { p_id: id, p_lines: collect() }); const r = await db.rpc('count_post', { p_id: id }); toast(tr('رُحّل الجرد') + ' — ' + tr('زيادة') + ' ' + money(r.gain) + ' · ' + tr('عجز') + ' ' + money(r.loss)); route(); }); } catch (er) { toast(er.message); } });
+    try { await busy(e.target, async () => { await db.rpc('count_save', { p_id: id, p_lines: collect() }); const r = await db.rpc('count_post', { p_id: id }); toast(tr('رُحّل الجرد') + ' · ' + tr('زيادة') + ' ' + money(r.gain) + ' · ' + tr('عجز') + ' ' + money(r.loss)); route(); }); } catch (er) { toast(er.message); } });
   on('#ccn', async () => { if (!await confirmBox('إلغاء الجرد', tr('تُلغى ورقة العد بدون أي أثر على المخزون.'), 'إلغاء الجرد')) return; await db.rpc('count_cancel', { p_id: id }); toast('تم'); route(); });
   on('#cprint', () => { const w = document.createElement('div'); const posted = c.status === 'posted';
     w.innerHTML = invSheet(['ورقة جرد', 'Stock Count Sheet'], [[['الرقم', 'No.'], c.no], [['التاريخ', 'Date'], fdate(c.date)], [['المستودع', 'Warehouse'], whName(wm[c.warehouse_id])], [['الحالة', 'Status'], posted ? tr('مرحّل') : tr('قيد العد')]],
@@ -237,7 +237,7 @@ VIEWS['#/expiry'] = async (page, arg, q) => {
   const im = {}; items.forEach(i => im[i.id] = i);
   page.innerHTML = `<div class="head"><div><h1>صلاحية الأصناف</h1><div class="muted small">الدفعات التي تنتهي خلال المدة المختارة أو انتهت، للأصناف التي تتبع الصلاحية</div></div>
       <div class="row">${[30, 60, 90, 180].map(d => `<a class="btn sm ${d === days ? 'pri' : ''}" href="#/expiry?d=${d}">${d} ${esc(tr('يوم'))}</a>`).join('')}</div></div>
-    ${tbl([{ t: 'الصنف', h: r => esc((im[r.item_id] || {}).code + ' — ' + (im[r.item_id] || {}).name) }, { t: 'المستودع', h: r => esc(whName(wm[r.warehouse_id])) }, { t: 'الدفعة', h: r => `<span class="num">${esc(r.batch || '—')}</span>` },
+    ${tbl([{ t: 'الصنف', h: r => esc((im[r.item_id] || {}).code + ' · ' + (im[r.item_id] || {}).name) }, { t: 'المستودع', h: r => esc(whName(wm[r.warehouse_id])) }, { t: 'الدفعة', h: r => `<span class="num">${esc(r.batch || '—')}</span>` },
       { t: 'تاريخ الانتهاء', h: r => fdate(r.expiry) }, { t: 'المتبقي', h: r => r.days_left < 0 ? `<span class="badge bad">${esc(tr('منتهٍ'))}</span>` : `<span class="badge ${r.days_left <= 30 ? 'wait' : ''}"><span class="num">${r.days_left}</span> ${esc(tr('يوم'))}</span>` },
       { t: 'الكمية', r: 1, h: r => qtyTxt(r.qty) + ' ' + esc((im[r.item_id] || {}).unit || '') }], rows, { empty: 'لا توجد دفعات تنتهي خلال هذه المدة' })}`;
 };
@@ -249,7 +249,7 @@ VIEWS['#/reorder'] = async page => {
   page.innerHTML = `<div class="head"><div><h1>إعادة الطلب</h1><div class="muted small">أصناف رصيدها مع المطلوب في أوامر الشراء المفتوحة عند حد إعادة الطلب أو أقل</div></div></div>
     ${rows.length && can('purch') ? `<div class="card row" style="align-items:flex-end">${field('المورد', `<select id="rsup">${sup.map(s => opt(s.id, s.name, (rows.find(r => r.last_supplier) || {}).last_supplier)).join('')}</select>`)}<button class="btn pri" id="rpo">إنشاء أمر شراء بالمحدد</button></div>` : ''}
     <div class="tw"><table><thead><tr>${can('purch') ? '<th></th>' : ''}<th>الصنف</th><th class="r">الرصيد</th><th class="r">تحت الطلب</th><th class="r">حد إعادة الطلب</th><th class="r">الكمية المقترحة</th><th>آخر مورد</th><th class="r">آخر سعر</th></tr></thead><tbody>
-      ${rows.length ? rows.map(r => `<tr data-it="${r.item_id}">${can('purch') ? '<td><input type="checkbox" data-pick checked style="width:auto"></td>' : ''}<td>${esc((im[r.item_id] || {}).code + ' — ' + (im[r.item_id] || {}).name)}</td><td class="r num">${qtyTxt(r.on_hand)}</td><td class="r num">${qtyTxt(r.on_order)}</td><td class="r num">${qtyTxt(r.reorder_level)}</td>
+      ${rows.length ? rows.map(r => `<tr data-it="${r.item_id}">${can('purch') ? '<td><input type="checkbox" data-pick checked style="width:auto"></td>' : ''}<td>${esc((im[r.item_id] || {}).code + ' · ' + (im[r.item_id] || {}).name)}</td><td class="r num">${qtyTxt(r.on_hand)}</td><td class="r num">${qtyTxt(r.on_order)}</td><td class="r num">${qtyTxt(r.reorder_level)}</td>
         <td class="r"><input data-q type="number" min="0" step="0.001" value="${+n0(r.suggested).toFixed(3)}" style="width:100px" ${can('purch') ? '' : 'disabled'}></td><td>${esc((sm[r.last_supplier] || {}).name || '—')}</td><td class="r num" data-p="${r.last_price == null ? '' : r.last_price}">${r.last_price == null ? '—' : money(r.last_price)}</td></tr>`).join('')
         : `<tr><td colspan="8" class="muted">${esc(tr('لا توجد أصناف تحت حد إعادة الطلب'))}</td></tr>`}</tbody></table></div>
     <p class="muted small">${esc(tr('حدد حد إعادة الطلب وكميته من بطاقة الصنف. الكمية المقترحة = كمية إعادة الطلب، أو ما يرفع الرصيد إلى ضعف الحد.'))}</p>`;
@@ -285,7 +285,7 @@ VIEWS['#/mfg'] = async (page, arg, q) => {
   const head = `<div class="head"><div><h1>${esc(tr('التصنيع وخطة المواد'))}</h1><div class="muted">${esc(tr('ما يُصنَّع من ماذا، وأوامر الإنتاج، وما يلزم تصنيعه أو شراؤه.'))}</div></div>
       <div class="row" style="gap:6px;flex-wrap:wrap">${t === 'bom' ? `<button class="btn pri" id="mbn">${esc(tr('+ قائمة مكوّنات'))}</button>` : t === 'mo' ? `<button class="btn pri" id="mon">${esc(tr('+ أمر إنتاج'))}</button>` : ''}</div></div>
     <div class="tabs" role="tablist">${MFG_T.map(([k, l]) => `<a href="#/mfg?t=${k}" class="${k === t ? 'on' : ''}" role="tab" aria-selected="${k === t}">${esc(tr(l))}</a>`).join('')}</div>`;
-  const stockOpts = (sel, skip) => items.filter(i => i.id !== skip && (i.active !== false || i.id === sel)).map(i => opt(i.id, (i.code ? i.code + ' — ' : '') + i.name, sel)).join('');
+  const stockOpts = (sel, skip) => items.filter(i => i.id !== skip && (i.active !== false || i.id === sel)).map(i => opt(i.id, (i.code ? i.code + ' · ' : '') + i.name, sel)).join('');
   const moForm = async (item, qty) => { const made = boms.map(b => b.item_id), wf = await whField();
     if (!made.length) return toast(tr('عرّف مكوّنات صنف أولا من «قوائم المكوّنات».'));
     modal(tr('أمر إنتاج'), `<div class="fg">${field('الصنف المصنّع', `<select name="item" required>${items.filter(i => made.includes(i.id)).map(i => opt(i.id, i.name, item)).join('')}</select>`, 'wide')}
@@ -300,7 +300,7 @@ VIEWS['#/mfg'] = async (page, arg, q) => {
     const bomForm = b => { const ls = b ? lines.filter(l => l.bom_id === b.id) : [];
       const row = l => `<div class="row bl" style="gap:6px;margin:4px 0"><select class="bli" style="flex:2">${stockOpts(l && l.item_id)}</select><input class="blq" type="number" min="0.0001" step="0.0001" placeholder="${esc(tr('الكمية'))}" value="${l ? +l.qty : ''}" style="flex:1">
           <input class="bls" type="number" min="0" max="90" step="0.5" placeholder="${esc(tr('هدر %'))}" value="${l && +l.scrap_pct ? +l.scrap_pct : ''}" style="flex:1"><button type="button" class="btn sm blx" aria-label="${esc(tr('حذف'))}">×</button></div>`;
-      const d = modal(b ? tr('قائمة مكوّنات') + ' — ' + iname(b.item_id) : tr('قائمة مكوّنات جديدة'), `<div class="fg">${field('الصنف المصنّع', `<select name="item" required ${b ? 'disabled' : ''}>${stockOpts(b && b.item_id)}</select>`, 'wide')}
+      const d = modal(b ? tr('قائمة مكوّنات') + ' · ' + iname(b.item_id) : tr('قائمة مكوّنات جديدة'), `<div class="fg">${field('الصنف المصنّع', `<select name="item" required ${b ? 'disabled' : ''}>${stockOpts(b && b.item_id)}</select>`, 'wide')}
           ${field('كمية الدفعة', inp('out', b ? +b.output_qty : 1, 'type="number" min="0.001" step="0.001" required'))}${field('تكلفة إضافية للدفعة (عمالة وتشغيل)', inp('extra', b ? +b.extra_cost : 0, 'type="number" min="0" step="0.01"'))}</div>
         <h3 style="margin:10px 0 4px">${esc(tr('المكوّنات لكل دفعة'))}</h3><div id="bll">${(ls.length ? ls : [null]).map(row).join('')}</div><button type="button" class="btn sm" id="bla">${esc(tr('+ مكوّن'))}</button>
         ${b ? `<p style="margin-top:12px"><button type="button" class="btn sm danger" id="bdl">${esc(tr('حذف القائمة'))}</button></p>` : ''}`, {
@@ -328,10 +328,10 @@ VIEWS['#/mfg'] = async (page, arg, q) => {
       modal(tr('تنفيذ أمر الإنتاج') + ' ' + o.no, `<p><b data-nt>${esc(iname(o.item_id))}</b> × <span class="num">${+o.qty}</span></p>
         ${tbl([{ t: 'المكوّن', h: x => `<span data-nt>${esc(x.name)}</span>` }, { t: 'المطلوب', r: 1, h: x => `<span class="num">${+x.need}</span> ${esc(x.unit || '')}` },
           { t: 'المتوفر في المستودع', r: 1, h: x => `<span class="num ${n0(x.available) < n0(x.need) ? 'bad' : ''}">${+x.available}</span>` }, { t: 'التكلفة التقديرية', r: 1, h: x => money(r2(n0(x.need) * n0(x.avg_cost))) }], need, {})}
-        ${short.length ? `<p class="bad small">${esc(tr('لا يكفي المخزون من بعض المكوّنات — اشترها أو حوّلها للمستودع أولا.'))}</p>` : ''}
+        ${short.length ? `<p class="bad small">${esc(tr('لا يكفي المخزون من بعض المكوّنات، اشترها أو حوّلها للمستودع أولا.'))}</p>` : ''}
         <div class="fg">${field('تاريخ التنفيذ', `<input type="date" name="d" value="${today()}" max="${today()}">`)}</div>
         <p class="muted small">${esc(tr('تُصرف المكوّنات بمتوسط تكلفتها ويدخل الصنف المصنّع بتكلفتها مضافا إليها التكلفة الإضافية للدفعات.'))}</p>`, {
-        ok: 'تنفيذ', onOk: async f => { const r = await db.rpc('mo_complete', { p_id: o.id, p_date: f.d }); toast(tr('تم الإنتاج') + ' — ' + tr('تكلفة الوحدة') + ' ' + money(r.unit_cost)); route(); } }); });
+        ok: 'تنفيذ', onOk: async f => { const r = await db.rpc('mo_complete', { p_id: o.id, p_date: f.d }); toast(tr('تم الإنتاج') + ' · ' + tr('تكلفة الوحدة') + ' ' + money(r.unit_cost)); route(); } }); });
     return;
   }
   // the materials plan

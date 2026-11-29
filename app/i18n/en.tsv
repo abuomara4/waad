@@ -10,7 +10,7 @@
 31 إلى 60 يوما	31 to 60 days
 61 إلى 90 يوما	61 to 90 days
 @ إشارة إلى زميل	@ Mention a colleague
-PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Word or image — up to 3 MB per file
+PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word or image, up to 3 MB per file
 ء	ء
 آجل	Credit
 آخر	Last
@@ -90,7 +90,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 أحمر	Red
 أخت	sister
 أخرى	Other
-أخرى — اكتب اسما جديدا	Other — type a new name
+أخرى, اكتب اسما جديدا	Other, type a new name
 أخصائي مبيعات	Sales Specialist
 أخضر متوسط	Mid green
 أخضر مرتفع	High green
@@ -704,9 +704,9 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 إجازة مولود	Paternity leave
 إجازة مولود من ذوي الإعاقة	Leave for a newborn with a disability
 إجازة وضع	Maternity leave
-إجازة وفاة أخ	Bereavement leave — brother
+إجازة وفاة أخ	Bereavement leave, brother
 إجازة وفاة الزوج	Husband's death leave
-إجازة وفاة قريب من الدرجة الأولى	Bereavement leave — first-degree relative
+إجازة وفاة قريب من الدرجة الأولى	Bereavement leave, first-degree relative
 إجراء غير معروف	Unknown action
 إجمالي	Total
 إجمالي الأساسي والبدلات	basic plus allowances
@@ -2562,7 +2562,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 السجل	Log
 السجل التجاري	Commercial registration
 السجل التجاري والرخص والشهادات وعقود الإيجار والتأمين	The commercial registration, licences, certificates, leases and insurance
-السجل التجاري والرخص والشهادات وعقود الإيجار والتأمين، وسيارات المنشأة — مع تنبيه قبل الانتهاء.	The commercial registration, licences, certificates, leases and insurance, and the company's vehicles — with an alert before expiry.
+السجل التجاري والرخص والشهادات وعقود الإيجار والتأمين، وسيارات المنشأة, مع تنبيه قبل الانتهاء.	The commercial registration, licences, certificates, leases and insurance, and the company's vehicles, with an alert before expiry.
 السجل التجاري والعنوان الوطني	The CR and national address
 السجل غير موجود	Record not found
 السجل موجود مسبقا	The record already exists
@@ -3232,7 +3232,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 المرفقات	Attachments
 المرفقات (اختياري)	Attachments (optional)
 المرفقات والشعار غير مضمّنة في	Attachments and the logo are not included in
-المرفقات والشعار غير مضمّنة في Excel — نزّل ملف JSON الكامل للحصول عليها.	Attachments and the logo are not in Excel — download the full JSON file to get them.
+المرفقات والشعار غير مضمّنة في Excel, نزّل ملف JSON الكامل للحصول عليها.	Attachments and the logo are not in Excel, download the full JSON file to get them.
 المرفوض	Rejected
 المرفوض أكبر من المفحوص	Rejected is more than checked
 المركز	Center
@@ -3662,7 +3662,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 امسح الباركود أو اكتب اسم الصنف أو رمزه	Scan the barcode or type the item name or code
 امسح الباركود أو اكتب رمز الصنف ثم	Scan the barcode or type the item code, then
 امسح الباركود أو اكتب رمز الصنف ثم اضغط إدخال	Scan the barcode or type the item code, then press Enter
-امسح الباركود أو اكتب رمز الصنف ثم اضغط إدخال — كل مسحة تزيد المعدود	Scan the barcode or type the item code, then press Enter — each scan adds one
+امسح الباركود أو اكتب رمز الصنف ثم اضغط إدخال, كل مسحة تزيد المعدود	Scan the barcode or type the item code, then press Enter, each scan adds one
 امسح الرمز التالي من التطبيق	Scan this code with the app
 امنع المطالبة إذا تجاوزت حد المطالبة الواحدة	Block a claim above the per-claim limit
 انتداب	business trip
@@ -4572,7 +4572,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 تفاصيل النطاق	band details
 تفاوض	Negotiation
 تفتح نافذة الطباعة	The print window opens
-تفتح نافذة الطباعة — اختر «حفظ بصيغة PDF»	The print window opens — choose «Save as PDF»
+تفتح نافذة الطباعة, اختر «حفظ بصيغة PDF»	The print window opens, choose «Save as PDF»
 تفعيل	Turn on
 تفعيل الآن	Turn on now
 تفعيل التحقق بخطوتين	Turn on two-step verification
@@ -4849,7 +4849,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 تُطبّق الزيادات في تاريخ سريانها أو بعده	Raises are applied on or after their effective date
 تُطبّق المراجعة بعد اعتمادها	The review is applied after approval
 تُعبّأ تلقائيا من النظام	Filled in from the system
-تُعبّأ تلقائيا من النظام — يمكنك تعديلها	Filled in from the system — you can edit it
+تُعبّأ تلقائيا من النظام, يمكنك تعديلها	Filled in from the system, you can edit it
 تُعتمد قبل تسليمها	is cleared before it is handed over
 تُعتمد قبل تسليمها للعميل	cleared before it is given to the customer
 تُعدَّل من صفحة الموظف	change them from the employee page
@@ -4879,8 +4879,8 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 ثبّت تطبيق مصادقة في جوالك مثل	Install an authenticator app on your phone, such as
 ثبّت وعد على جوالك	Install Waad on your phone
 ثبّت وعد على جوالك ليفتح مثل التطبيق	Install Waad on your phone so it opens like an app
-ثبّت وعد على جوالك ليفتح مثل التطبيق — مجانا وبدون متجر.	Install Waad on your phone so it opens like an app — free, no store.
-ثبّت وعد على جوالك ليفتح مثل التطبيق — مجاناً وبدون متجر.	Install Waad on your phone so it opens like an app — free, no store.
+ثبّت وعد على جوالك ليفتح مثل التطبيق, مجانا وبدون متجر.	Install Waad on your phone so it opens like an app, free, no store.
+ثبّت وعد على جوالك ليفتح مثل التطبيق, مجاناً وبدون متجر.	Install Waad on your phone so it opens like an app, free, no store.
 ثبّته من القائمة	install it from the menu
 ثلاث خطوات وتبدأ	Three steps and you're ready
 ثم	then
@@ -4991,7 +4991,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 جهاز لوحي (تابلت)	Tablet
 جهاز نقطة بيع	POS terminal
 جهة أخرى	Another body
-جهة أخرى — اكتبها	Another body — type it
+جهة أخرى, اكتبها	Another body, type it
 جهة اتصال الطوارئ	Emergency contact
 جهة التواصل	Contact
 جهّز أول مسير رواتب	Prepare the first payroll run
@@ -5037,9 +5037,9 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 حاول لاحقا	try later
 حاول مرة أخرى أو ادخل بكلمة المرور	Try again or sign in with your password
 حاولت التصدير كثيرا	Too many exports
-حاولت التصدير كثيرا — انتظر ساعة ثم أعد المحاولة	Too many exports — wait an hour and try again
+حاولت التصدير كثيرا, انتظر ساعة ثم أعد المحاولة	Too many exports, wait an hour and try again
 حاولت التصدير كثيراً	Too many exports
-حاولت التصدير كثيراً — انتظر ساعة ثم أعد المحاولة	Too many exports — wait an hour and try again
+حاولت التصدير كثيراً, انتظر ساعة ثم أعد المحاولة	Too many exports, wait an hour and try again
 حتى	until
 حتى 12	up to 12
 حتى 5 تقارير في اليوم	Up to 5 reports a day
@@ -5279,8 +5279,8 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 حل المشكلات	Problem solving
 حلقة	loop
 حلول دقيقة	Precise solutions
-حلول دقيقة.. لوعد موثوق	Precise solutions — a promise you can trust
-حلول دقيقة… لوعد موثوق	Precise solutions — a promise you can trust
+حلول دقيقة.. لوعد موثوق	Precise solutions, a promise you can trust
+حلول دقيقة… لوعد موثوق	Precise solutions, a promise you can trust
 حماية الأجور	Wage protection
 حملة	Campaign
 حملة جديدة	New campaign
@@ -7415,7 +7415,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 لا توجد فرص بعد	No opportunities yet
 لا توجد فرص مفتوحة	No open opportunities
 لا توجد فروع بعد	No branches yet
-لا توجد فروع بعد — المنشأة تعمل كفرع واحد	No branches yet — the company works as a single branch
+لا توجد فروع بعد, المنشأة تعمل كفرع واحد	No branches yet, the company works as a single branch
 لا توجد فروع بعد.	No branches yet.
 لا توجد فروق صرف على المستندات المفتوحة	No exchange differences on open documents
 لا توجد فواتير	No invoices
@@ -7898,7 +7898,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 ليس مستودع أمانة	Not a consignment warehouse
 ليست لديك صلاحية لهذا الإجراء	You don't have permission for this action
 ليست لديك هذه الصلاحية في لوحة الإدارة	You do not have this permission on the admin site
-ليست لديك هذه الصلاحية في لوحة الإدارة — اطلبها من مالك المنصة	You do not have this permission on the admin site — ask the platform owner for it
+ليست لديك هذه الصلاحية في لوحة الإدارة, اطلبها من مالك المنصة	You do not have this permission on the admin site, ask the platform owner for it
 ليظهر أعلى الخطاب	to show it at the top of letters
 ليظهر الإشغال هنا	to see the allocation here
 ليظهر لك نظام الطلبات وقسائم الراتب	so requests and payslips appear for you
@@ -8227,9 +8227,9 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 مرجع	Reference
 مرحبا	Hello
 مرحبا بك في وعد	Welcome to Waad
-مرحبا بك في وعد — أكمل تجهيز منشأتك في ثلاث خطوات.	Welcome to Waad — finish setting up your company in three steps.
+مرحبا بك في وعد, أكمل تجهيز منشأتك في ثلاث خطوات.	Welcome to Waad, finish setting up your company in three steps.
 مرحباً بك في وعد	Welcome to Waad
-مرحباً بك في وعد — أكمل تجهيز منشأتك في ثلاث خطوات.	Welcome to Waad — finish setting up your company in three steps.
+مرحباً بك في وعد, أكمل تجهيز منشأتك في ثلاث خطوات.	Welcome to Waad, finish setting up your company in three steps.
 مرحلة المدير العام	The general manager step
 مرحلة جديدة	New milestone
 مرحلتك	Your step
@@ -8492,7 +8492,7 @@ PDF أو Word أو صورة — حتى 3 ميجابايت لكل ملف	PDF, Wor
 مفقودة	Lost
 مفقودة أو تالفة	Lost or damaged
 مفوتر	Invoiced
-مفوتر — بانتظار التسليم	Invoiced — awaiting delivery
+مفوتر, بانتظار التسليم	Invoiced, awaiting delivery
 مفوترة	Billable
 مقابل	against
 مقابل الإمكانات	versus potential

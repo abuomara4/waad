@@ -41,7 +41,7 @@ VIEWS['#/projects'] = async (page, arg) => {
       { t: 'الحالة', h: p => prjBadge(p.status) + ' ' + prjFlags(rm[p.id] || {}, p) }, { t: 'الإنجاز', h: p => progBar((rm[p.id] || {}).progress) },
       { t: 'العقد', r: 1, h: p => money((rm[p.id] || {}).contract) }, { t: 'التكلفة', r: 1, h: p => money(n0((rm[p.id] || {}).cost) + n0((rm[p.id] || {}).unposted_labor)) },
       { t: 'الهامش المتوقع', r: 1, h: p => { const m = (rm[p.id] || {}).margin; return m == null ? '—' : `<span class="num ${n0(m) < 0 ? 'bad' : ''}">${money(m)}</span>`; } }],
-      projs, { empty: 'لا توجد مشاريع بعد — ابدأ بمشروع جديد', onRow: true })}`;
+      projs, { empty: 'لا توجد مشاريع بعد، ابدأ بمشروع جديد', onRow: true })}`;
   if ($('#nprj', page)) $('#nprj', page).onclick = () => projectForm(null);
   bindRows(page, projs, p => location.hash = '#/projects/' + p.id);
 };
@@ -107,16 +107,16 @@ async function projectView(page, id) {
         ${kpi('موازنة التكلفة', money(r.cost_budget))}${kpi('التكلفة الفعلية', money(cost))}${kpi('التكلفة المتوقعة عند الإنجاز', money(r.eac))}${kpi('الهامش المتوقع', money(r.margin), n0(r.margin) < 0 ? 'bad' : 'ok')}</div>
       <div class="card"><h2>${esc(tr('الإنجاز'))}</h2>${progBar(pg)}<p class="small muted">${esc(tr('الفعلي = أوزان المراحل × إنجاز كل مرحلة (المهام المنجزة أو النسبة المدخلة). المخطط = ما مضى من مدة كل مرحلة حسب تواريخها.'))}</p>
         ${evmBox(r, cost)}
-        ${n0(pg.weights) && n0(pg.weights) !== 100 ? `<p class="small bad">${esc(tr('مجموع أوزان المراحل'))} <span class="num">${n0(pg.weights)}%</span> — ${esc(tr('يُفضّل أن يكون 100%'))}</p>` : ''}</div>
+        ${n0(pg.weights) && n0(pg.weights) !== 100 ? `<p class="small bad">${esc(tr('مجموع أوزان المراحل'))} <span class="num">${n0(pg.weights)}%</span> · ${esc(tr('يُفضّل أن يكون 100%'))}</p>` : ''}</div>
       <div class="card"><h2>${esc(tr('التكلفة من الدفاتر'))}</h2><p class="small">${esc(tr('كل ما يُقيَّد على مركز تكلفة المشروع'))} <span class="num">${esc(p.no)}</span>: ${esc(tr('فواتير الموردين وأوامر الشراء والعهد والمواد المصروفة من المخزون وتكلفة ساعات الفريق.'))}</p>
         <div class="row" style="gap:6px;flex-wrap:wrap">${can('stock') ? `<button class="btn" id="pmat">${esc(tr('صرف مواد من المخزون'))}</button>` : ''}${can('purch') ? `<a class="btn" href="#/porders/new">${esc(tr('أمر شراء'))}</a>` : ''}
           ${p.cost_center_id && can('reports') ? `<a class="btn" href="#/costcenters">${esc(tr('تقرير مراكز التكلفة'))}</a>` : ''}</div>
         ${n0(r.unposted_labor) ? `<p class="small muted">${esc(tr('تكلفة ساعات معتمدة لم تُرحَّل بعد'))}: <span class="num">${money(r.unposted_labor)}</span></p>` : ''}</div>`;
     if ($('#pmat', body)) $('#pmat', body).onclick = async () => {
       const [items, whf] = await Promise.all([db.get('items', Object.assign(C(), { type: 'eq.stock', order: 'code' })), whField(null, 'يُصرف من مستودع')]);
-      modal(tr('صرف مواد للمشروع'), `<div class="fg">${field('الصنف', `<select name="item">${items.map(i => opt(i.id, i.code + ' — ' + i.name)).join('')}</select>`)}${field('الكمية', inp('qty', '', 'type="number" step="0.001" min="0.001" required'))}
+      modal(tr('صرف مواد للمشروع'), `<div class="fg">${field('الصنف', `<select name="item">${items.map(i => opt(i.id, i.code + ' · ' + i.name)).join('')}</select>`)}${field('الكمية', inp('qty', '', 'type="number" step="0.001" min="0.001" required'))}
           ${whf}${field('التاريخ', `<input type="date" name="date" value="${today()}" max="${today()}">`)}${ms.length ? field('المرحلة', `<select name="milestone"><option value="">—</option>${ms.map(m => opt(m.id, m.name)).join('')}</select>`) : ''}${field('ملاحظة', inp('note', '', 'maxlength="150"'), 'wide')}</div>
-          <p class="muted small">${esc(tr('قيد: من ح/ مواد مصروفة على المشاريع (5120) على مركز تكلفة المشروع، إلى ح/ المخزون — بمتوسط التكلفة.'))}</p>`,
+          <p class="muted small">${esc(tr('قيد: من ح/ مواد مصروفة على المشاريع (5120) على مركز تكلفة المشروع، إلى ح/ المخزون، بمتوسط التكلفة.'))}</p>`,
         { ok: 'صرف', onOk: async f => { await db.rpc('stock_issue_project', { p_project: id, p_doc: { item: f.item, qty: +f.qty, warehouse: blank(f.warehouse), date: f.date, note: f.note, milestone: blank(f.milestone) } }); toast(tr('تم الترحيل')); route(); } });
     };
     db.rpc('project_contract', { p_project: id }).then(ct => { const g = (ct && ct.guarantees) || []; if (!g.length) return;
@@ -133,7 +133,7 @@ async function projectView(page, id) {
     body.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('المراحل'))}</h2><button class="btn sm pri" id="nms">${esc(tr('مرحلة جديدة'))}</button></div>
         ${tbl([{ t: 'المرحلة', h: m => `<b>${esc(m.name)}</b>` }, { t: 'الوزن', r: 1, h: m => prjPct(m.weight) }, { t: 'من', h: m => fdate(m.start_date) }, { t: 'إلى', h: m => fdate(m.end_date) },
           { t: 'الإنجاز', r: 1, h: m => { const ts2 = tasks.filter(t => t.milestone_id === m.id); return ts2.length ? `${prjPct(100 * ts2.filter(t => t.status === 'done').length / ts2.length)} <span class="small muted">(${ts2.filter(t => t.status === 'done').length}/${ts2.length})</span>` : prjPct(m.progress); } }, { t: 'التكلفة', r: 1, h: m => msCost[m.id] ? money(msCost[m.id]) : '' }],
-          ms, { empty: 'لا توجد مراحل — قسّم المشروع إلى مراحل بأوزان مجموعها 100%', onRow: true })}</div>
+          ms, { empty: 'لا توجد مراحل، قسّم المشروع إلى مراحل بأوزان مجموعها 100%', onRow: true })}</div>
       <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('المهام'))}</h2><button class="btn sm pri" id="ntask">${esc(tr('مهمة جديدة'))}</button></div>
         <div class="kanban" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">${Object.keys(TASK_STATUS).map(s => `<div class="kcol" data-col="${s}" style="background:var(--soft);border-radius:10px;padding:8px;min-height:120px">
           <div class="small" style="font-weight:700;margin-bottom:6px">${esc(tr(TASK_STATUS[s]))} <span class="num muted">${col(s).length}</span></div>
@@ -225,7 +225,7 @@ async function projectView(page, id) {
   if (tab === 'team') {
     body.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('فريق المشروع'))}</h2><button class="btn sm pri" id="nmem">${esc(tr('إضافة عضو'))}</button></div>
       ${tbl([{ t: 'الموظف', h: m => esc(nm(em[m.employee_id])) }, { t: 'الدور', h: m => esc(m.role || '') }, { t: 'سعر الساعة للعميل', r: 1, h: m => m.rate != null ? money(m.rate) : `<span class="muted small">${esc(tr('سعر المشروع'))}</span>` },
-        { t: 'نسبة التفرغ', r: 1, h: m => prjPct(m.alloc) }, ...(prjOffice() ? [{ t: 'تكلفة الساعة', r: 1, h: m => money(empHourEst(em[m.employee_id])) }] : [])], mem, { empty: 'لا يوجد أعضاء — أضف الفريق ليسجّلوا ساعاتهم من «ساعات عملي»', onRow: true })}
+        { t: 'نسبة التفرغ', r: 1, h: m => prjPct(m.alloc) }, ...(prjOffice() ? [{ t: 'تكلفة الساعة', r: 1, h: m => money(empHourEst(em[m.employee_id])) }] : [])], mem, { empty: 'لا يوجد أعضاء، أضف الفريق ليسجّلوا ساعاتهم من «ساعات عملي»', onRow: true })}
       <p class="small muted">${esc(tr('أعضاء الفريق ومدير المشروع ومن كُلّف بمهمة يسجّلون ساعاتهم بأنفسهم، ويعتمدها مدير المشروع. تكلفة الساعة هنا تقديرية من الأجر الحالي.'))}</p></div>`;
     const memForm = m => { const d = modal(m ? tr('تعديل العضو') : tr('إضافة عضو'), `<div class="fg">${m ? '' : field('الموظف', `<select name="employee_id">${liveEmps.filter(e => !mem.some(x => x.employee_id === e.id)).map(e => opt(e.id, nm(e) + ' (' + e.emp_no + ')')).join('')}</select>`)}
         ${field('الدور في المشروع', inp('role', m && m.role, 'maxlength="80"'))}${field('سعر الساعة للعميل (اختياري)', inp('rate', m && m.rate, 'type="number" min="0" step="0.01"'))}${field('نسبة التفرغ %', inp('alloc', m && m.alloc, 'type="number" min="1" max="100"'))}</div>
@@ -242,7 +242,7 @@ function evmBox(r, ac) {
   const bac = n0(r.cost_budget), pg = r.progress || {}; if (!bac || pg.actual == null) return '';
   const ev = bac * n0(pg.actual) / 100, pv = pg.planned == null ? null : bac * n0(pg.planned) / 100, spi = pv ? ev / pv : null, cpi = ac ? ev / ac : null;
   const ix = (v, t) => v == null ? '' : `<span class="badge ${v < 0.9 ? 'bad' : v < 1 ? 'wait' : 'ok'}">${esc(tr(t))} <span class="num">${v.toFixed(2)}</span></span>`;
-  return `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${ix(spi, 'مؤشر الجدول SPI')} ${ix(cpi, 'مؤشر التكلفة CPI')}</div><p class="small muted">${esc(tr('القيمة المكتسبة'))} <span class="num">${money(ev)}</span>${pv != null ? ' · ' + esc(tr('المخطط')) + ' <span class="num">' + money(pv) + '</span>' : ''} · ${esc(tr('التكلفة الفعلية'))} <span class="num">${money(ac)}</span> — ${esc(tr('أقل من 1 يعني تأخرا أو تجاوزا للتكلفة.'))}</p>`;
+  return `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${ix(spi, 'مؤشر الجدول SPI')} ${ix(cpi, 'مؤشر التكلفة CPI')}</div><p class="small muted">${esc(tr('القيمة المكتسبة'))} <span class="num">${money(ev)}</span>${pv != null ? ' · ' + esc(tr('المخطط')) + ' <span class="num">' + money(pv) + '</span>' : ''} · ${esc(tr('التكلفة الفعلية'))} <span class="num">${money(ac)}</span> · ${esc(tr('أقل من 1 يعني تأخرا أو تجاوزا للتكلفة.'))}</p>`;
 }
 const empHourEst = e => e ? (n0(e.basic) + n0(e.housing) + n0(e.transport)) / 240 : 0;   // display only; the posted cost adds allowances and GOSI (emp_hour_cost)
 
@@ -280,7 +280,7 @@ VIEWS['#/mytime'] = async page => {
   bindTsPending(page);
   if ($('#mtw', page)) $('#mtw', page).onclick = () => timeWeek(projs, mine);
   $$('[data-wd]', page).forEach(b => b.onclick = async () => { try { await db.rpc('timesheet_withdraw', { p_id: b.dataset.wd }); route(); } catch (e) { toast(e.message); } });
-  if ($('#mtn', page)) $('#mtn', page).onclick = () => { const d = modal(tr('تسجيل ساعات'), `<div class="fg">${field('المشروع', `<select name="p">${projs.map(p => opt(p.id, p.no + ' — ' + p.name)).join('')}</select>`)}
+  if ($('#mtn', page)) $('#mtn', page).onclick = () => { const d = modal(tr('تسجيل ساعات'), `<div class="fg">${field('المشروع', `<select name="p">${projs.map(p => opt(p.id, p.no + ' · ' + p.name)).join('')}</select>`)}
       ${field('المهمة (اختياري)', '<select name="t"></select>')}${field('التاريخ', `<input type="date" name="d" value="${today()}" max="${today()}">`)}${field('عدد الساعات', inp('h', '', 'type="number" step="0.25" min="0.25" max="24" required'))}
       ${field('ملاحظة', inp('n', '', 'maxlength="200"'), 'wide')}</div>`, {
     onOk: async f => { await db.rpc('timesheet_submit', { p_company: S.cid, p_doc: { project: f.p, task: blank(f.t), date: f.d, hours: +f.h, note: f.n } }); toast(tr('أُرسلت للاعتماد')); route(); } });
@@ -295,7 +295,7 @@ function timeWeek(projs, mine) {
   const pm = {}; projs.forEach(p => pm[p.id] = p);
   const days = () => [...Array(7)].map((_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return iso(d); });
   const taskOpts = pid => `<option value="">—</option>` + (((pm[pid] || {}).tasks) || []).map(t => opt(t.id, t.title)).join('');
-  const row = () => `<tr><td style="min-width:150px"><select data-w="p" aria-label="${esc(tr('المشروع'))}">${projs.map(p => opt(p.id, p.no + ' — ' + p.name)).join('')}</select><select data-w="t" aria-label="${esc(tr('المهمة'))}" style="margin-top:4px">${taskOpts(projs[0].id)}</select></td>
+  const row = () => `<tr><td style="min-width:150px"><select data-w="p" aria-label="${esc(tr('المشروع'))}">${projs.map(p => opt(p.id, p.no + ' · ' + p.name)).join('')}</select><select data-w="t" aria-label="${esc(tr('المهمة'))}" style="margin-top:4px">${taskOpts(projs[0].id)}</select></td>
     ${days().map(d => `<td><input type="number" data-d="${d}" min="0" max="24" step="0.25" style="width:62px" aria-label="${esc(d)}" ${d > today() ? 'disabled' : ''}></td>`).join('')}</tr>`;
   const d = modal(tr('جدول الأسبوع'), `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><button type="button" class="btn sm" id="wkp">‹ ${esc(tr('الأسبوع السابق'))}</button><b class="num" id="wkt"></b><button type="button" class="btn sm" id="wkn">${esc(tr('الأسبوع التالي'))} ›</button></div>
     <div class="tw"><table class="lines"><thead id="wkh"></thead><tbody id="wkb"></tbody><tfoot id="wkf"></tfoot></table></div><button type="button" class="btn sm" id="wka" style="margin-top:6px">+ ${esc(tr('سطر'))}</button>`, { wide: true, ok: 'إرسال للاعتماد', onOk: async () => {
@@ -304,7 +304,7 @@ function timeWeek(projs, mine) {
       await db.rpc('timesheet_submit_many', { p_company: S.cid, p_rows: rows }); toast(tr('أُرسلت للاعتماد')); route(); } });
   const foot = () => { const ds = days(), sum = x => $$(`#wkb [data-d="${x}"]`, d).reduce((a, i) => a + n0(i.value), 0), old = x => mine.filter(m => m.work_date === x && m.status !== 'rejected').reduce((a, m) => a + n0(m.hours), 0);
     $('#wkf', d).innerHTML = `<tr><td>${esc(tr('مسجل سابقا'))}</td>${ds.map(x => `<td class="num">${old(x) ? r2(old(x)) : ''}</td>`).join('')}</tr><tr><td><b>${esc(tr('الإجمالي'))}</b></td>${ds.map(x => `<td class="num ${old(x) + sum(x) > 24 ? 'bad' : ''}"><b>${old(x) + sum(x) ? r2(old(x) + sum(x)) : ''}</b></td>`).join('')}</tr>`; };
-  const draw = () => { const ds = days(); $('#wkt', d).textContent = ds[0] + ' — ' + ds[6]; $('#wkn', d).disabled = ds[6] >= today();
+  const draw = () => { const ds = days(); $('#wkt', d).textContent = ds[0] + ' · ' + ds[6]; $('#wkn', d).disabled = ds[6] >= today();
     $('#wkh', d).innerHTML = `<tr><th>${esc(tr('المشروع'))}</th>${ds.map(x => `<th class="num small">${esc(x.slice(5))}</th>`).join('')}</tr>`; $('#wkb', d).innerHTML = row(); foot(); };
   $('#wkp', d).onclick = () => { start.setDate(start.getDate() - 7); draw(); }; $('#wkn', d).onclick = () => { start.setDate(start.getDate() + 7); draw(); };
   $('#wka', d).onclick = () => $('#wkb', d).insertAdjacentHTML('beforeend', row());

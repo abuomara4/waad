@@ -58,7 +58,7 @@ VIEWS['#/attendance'] = async (page, arg) => {
       <div class="card kpi"><div class="muted small">إضافي معتمد</div><div class="v num">${mins(rows.reduce((a, r) => a + n0(r.ot_min), 0))}</div></div></div>
     ${tbl([{ t: 'التاريخ', h: r => `${esc(dayName(r.day))} <span class="num muted">${fdate(r.day)}</span>` }, { t: 'الحالة', h: r => atBadge(r.status) }, { t: 'الحضور', h: r => `<span class="num">${hm(r.check_in)}</span>` },
       { t: 'الانصراف', h: r => `<span class="num">${hm(r.check_out)}</span>` }, { t: 'التأخير', h: lateCell }, { t: 'إضافي', h: r => r.extra_min ? mins(r.extra_min) + (r.ot_min ? ` <span class="ok small">(معتمد ${mins(r.ot_min)})</span>` : '') : '—' },
-      { t: 'ملاحظة', h: r => r.source === 'hr' ? `<span class="muted small">عدّلته الموارد البشرية: ${esc(r.note || '')}</span>` : r.source === 'request' ? `<span class="muted small">${esc(tr('نسيان بصمة — طلب معتمد'))}</span>` : '' }], rows.filter(r => r.status !== 'na'), { empty: 'لا توجد بيانات' })}`;
+      { t: 'ملاحظة', h: r => r.source === 'hr' ? `<span class="muted small">عدّلته الموارد البشرية: ${esc(r.note || '')}</span>` : r.source === 'request' ? `<span class="muted small">${esc(tr('نسيان بصمة، طلب معتمد'))}</span>` : '' }], rows.filter(r => r.status !== 'na'), { empty: 'لا توجد بيانات' })}`;
   bindClock(page);
 };
 async function clockCard() {
@@ -96,7 +96,7 @@ function bindClock(page) {
     catch (e) { pos = null; }
     try {
       const r = await db.rpc('clock', Object.assign(pos ? { p_company: S.cid, p_lat: +pos.coords.latitude.toFixed(6), p_lng: +pos.coords.longitude.toFixed(6), p_acc: Math.round(pos.coords.accuracy) } : { p_company: S.cid }, { p_device: attDevice() }, photo ? { p_photo: photo } : {}));
-      toast(r.action === 'in' ? 'سُجّل حضورك ' + hm(r.at) + (r.late_min ? ' — تأخير ' + mins(r.late_min) : '') : 'سُجّل انصرافك ' + hm(r.at));
+      toast(r.action === 'in' ? 'سُجّل حضورك ' + hm(r.at) + (r.late_min ? '، تأخير ' + mins(r.late_min) : '') : 'سُجّل انصرافك ' + hm(r.at));
       route();
     } catch (e) { if (typeof netErr === 'function' && netErr(e) && await offClock(pos, photo)) return; showErr($('#clkerr', page), e); }
   });
@@ -164,7 +164,7 @@ function attEdit(r, em) {
     const [a] = await db.get('attendance', { id: 'eq.' + r.att_id, select: 'in_photo,out_photo' }).catch(() => []); if (!a || !(a.in_photo || a.out_photo)) return;
     box.innerHTML = `<div class="row" style="gap:12px;margin:6px 0">${[['in_photo', 'صورة الحضور'], ['out_photo', 'صورة الانصراف']].filter(([k]) => a[k]).map(([k, t]) => `<figure style="margin:0;text-align:center"><img src="${esc(a[k])}" alt="${esc(tr(t))}" style="width:120px;border-radius:10px;border:1px solid var(--line)"><figcaption class="small muted">${esc(tr(t))}</figcaption></figure>`).join('')}</div>`; }, 0);
   const loc = ts => ts ? hm(ts) : '';
-  const d = modal('تعديل الحضور — ' + (e.full_name || ''), `<p class="muted small">${esc(dayName(r.day))} <span class="num">${fdate(r.day)}</span> · ${atBadge(r.status)}</p>
+  const d = modal('تعديل الحضور: ' + (e.full_name || ''), `<p class="muted small">${esc(dayName(r.day))} <span class="num">${fdate(r.day)}</span> · ${atBadge(r.status)}</p>
     <div class="fg">${field('وقت الحضور', `<input type="time" name="tin" value="${loc(r.check_in)}">`)}${field('وقت الانصراف', `<input type="time" name="tout" value="${loc(r.check_out)}">`)}
     ${field('سبب التعديل', inp('note', '', 'required placeholder="مثال: نسي تسجيل الانصراف"'), 'wide')}
     ${n0(r.extra_min) ? field('الإضافي المعتمد بالدقائق (من ' + r.extra_min + ')', inp('ot', r.ot_min || 0, `type="number" min="0" max="${r.extra_min}" step="1"`), 'wide') : ''}</div>
@@ -193,8 +193,8 @@ async function attSettings(box) {
   box.innerHTML = `<div class="card"><h2>التفعيل</h2><form id="asf" class="fg" novalidate>
       ${field('تسجيل الحضور', `<select name="en">${opt('false', 'غير مفعّل', String(c.att_enabled))}${opt('true', 'مفعّل', String(c.att_enabled))}</select>`)}
       ${field('يبدأ احتساب الغياب من', `<input type="date" name="st" value="${esc(c.att_start || rToday())}">`)}
-      ${field('التحقق من الموقع', `<select name="geo">${opt('true', 'نعم — داخل مواقع العمل فقط', String(c.att_geofence))}${opt('false', 'لا', String(c.att_geofence))}</select>`)}
-      ${field('حسم دقائق التأخير من الراتب', `<select name="dl">${opt('false', 'لا', String(c.att_deduct_late))}${opt('true', 'نعم — بقدر الوقت المتأخر', String(c.att_deduct_late))}</select>`)}
+      ${field('التحقق من الموقع', `<select name="geo">${opt('true', 'نعم، داخل مواقع العمل فقط', String(c.att_geofence))}${opt('false', 'لا', String(c.att_geofence))}</select>`)}
+      ${field('حسم دقائق التأخير من الراتب', `<select name="dl">${opt('false', 'لا', String(c.att_deduct_late))}${opt('true', 'نعم، بقدر الوقت المتأخر', String(c.att_deduct_late))}</select>`)}
       ${field('حد ساعات الاستئذان في الشهر', `<input name="plim" type="number" step="0.5" min="0.5" max="200" placeholder="${esc(tr('بلا حد'))}" value="${c.permit_hours_month == null ? '' : esc(c.permit_hours_month)}">`)}
       ${field('بداية رمضان', `<input type="date" name="rf" value="${esc(c.ramadan_from || '')}">`)}${field('نهاية رمضان', `<input type="date" name="rt" value="${esc(c.ramadan_to || '')}">`)}
       ${field('بداية الدوام في رمضان للورديات بلا وقت رمضان', `<input type="time" name="rs" value="${esc(String(c.ramadan_start || '').slice(0, 5))}">`)}${field('ساعات العمل اليومية في رمضان', `<input name="rh" type="number" step="0.5" min="4" max="6" value="${esc(c.ramadan_hours || 6)}">`)}
@@ -204,7 +204,7 @@ async function attSettings(box) {
       <p class="muted small">${esc(tr('الحدود الشهرية من لائحة المنشأة الداخلية، وتُحسب على شهر الرواتب (مع يوم الإقفال إن وُجد). اتركها فارغة لعدم التحديد.'))}</p>
       <p class="muted small">الغياب بلا عذر يُحسم بأجر اليوم (الأجر الفعلي ÷ 30). حسم التأخير يكون بقدر الوقت الذي لم يُعمل فيه فقط؛ أي جزاء إضافي يحتاج لائحة جزاءات معتمدة وتحقيقا (م66 و71).</p></div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2>مواقع العمل</h2><button class="btn sm" id="ns">+ موقع</button></div>
-      ${tbl([{ t: 'الموقع', k: 'name' }, { t: 'الإحداثيات', h: s => `<span class="num small">${(+s.lat).toFixed(5)}, ${(+s.lng).toFixed(5)}</span>` }, { t: 'النطاق', h: s => `<span class="num">${s.radius_m}</span> م` }], sites, { empty: 'لا توجد مواقع — بدونها يُقبل التسجيل من أي مكان', onRow: true })}</div>
+      ${tbl([{ t: 'الموقع', k: 'name' }, { t: 'الإحداثيات', h: s => `<span class="num small">${(+s.lat).toFixed(5)}, ${(+s.lng).toFixed(5)}</span>` }, { t: 'النطاق', h: s => `<span class="num">${s.radius_m}</span> م` }], sites, { empty: 'لا توجد مواقع، بدونها يُقبل التسجيل من أي مكان', onRow: true })}</div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2>الورديات</h2><button class="btn sm" id="nsh">+ وردية</button></div>
       ${tbl([{ t: 'الوردية', h: s => esc(s.name) + (s.is_default ? ' <span class="badge info">الافتراضية</span>' : '') }, { t: 'الوقت', h: s => `<span class="num">${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)}</span>` }, { t: 'الراحة', h: s => s.break_min ? `<span class="num">${s.break_min}</span> ${esc(tr('د'))}` : '—' },
         { t: 'ساعات العمل', h: s => `<span class="num">${r2((spanMin(s.start_time, s.end_time) - n0(s.break_min)) / 60)}</span>` }, { t: 'في رمضان', h: s => s.ramadan_start ? `<span class="num">${s.ramadan_start.slice(0, 5)}–${s.ramadan_end.slice(0, 5)}</span>` : '<span class="muted small">' + esc(tr('حسب إعداد رمضان العام')) + '</span>' }, { t: 'السماح', h: s => s.grace_min + ' د' }, { t: 'أيام العمل', h: s => s.work_days.map(i => DOW[i]).join('، ') }], shifts, { empty: 'لا توجد ورديات', onRow: true })}</div>
@@ -232,14 +232,14 @@ async function attSettings(box) {
         const row = { name: f.name.trim(), name_en: blank((f.name_en || '').trim()), lat: +(+f.lat).toFixed(6), lng: +(+f.lng).toFixed(6), radius_m: Math.round(+f.r || 200) };
         if (s) await db.upd('work_sites', { id: 'eq.' + s.id }, row); else await db.ins('work_sites', Object.assign(row, { company_id: S.cid })); route(); } });
     $('#here', d).onclick = () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => { const f = $('#mform', d); f.lat.value = p.coords.latitude.toFixed(6); f.lng.value = p.coords.longitude.toFixed(6); $('#hereinf', d).textContent = 'دقة ± ' + Math.round(p.coords.accuracy) + ' م'; },
-      () => { $('#hereinf', d).textContent = 'تعذّر تحديد موقعك — اسمح للمتصفح باستخدام الموقع'; }, { enableHighAccuracy: true, timeout: 15000 }) : null;
+      () => { $('#hereinf', d).textContent = 'تعذّر تحديد موقعك، اسمح للمتصفح باستخدام الموقع'; }, { enableHighAccuracy: true, timeout: 15000 }) : null;
     if (s) $('#sdel', d).onclick = async () => { try { await db.del('work_sites', { id: 'eq.' + s.id }); d.close(); route(); } catch (e) { showErr($('#merr', d), e); } }; };
   const shiftForm = s => { const v = s || { start_time: '08:00', end_time: '16:00', grace_min: 15, break_min: 60, work_days: [0, 1, 2, 3, 4], is_default: !shifts.length };
     const d = modal(s ? 'تعديل وردية' : 'وردية جديدة', `<div class="fg">${s ? '' : field('نوع الوردية', `<select name="ltype"><option value="">${esc(tr('كل الأنواع'))}</option>${SHIFT_GROUPS.map(g => opt(g.k, tr(g.t), '')).join('')}</select>`) + field('وردية جاهزة', '<select name="lsh"></select>')}${field('اسم الوردية', inp('name', v.name, 'required'))}${enF('name_en', v.name_en)}${field('بداية الدوام', `<input type="time" name="st" value="${String(v.start_time).slice(0, 5)}">`)}${field('نهاية الدوام', `<input type="time" name="en" value="${String(v.end_time).slice(0, 5)}">`)}
       ${field('مدة الراحة (دقيقة)', inp('brk', v.break_min || 0, 'type="number" min="0" max="180" step="5"'))}
       ${field('بداية الدوام في رمضان (للمسلمين)', `<input type="time" name="rst" value="${String(v.ramadan_start || '').slice(0, 5)}">`)}${field('نهاية الدوام في رمضان', `<input type="time" name="ren" value="${String(v.ramadan_end || '').slice(0, 5)}">`)}
       <div class="wide"><p class="small" id="shh" style="margin:0"></p></div>
-      ${field('فترة السماح بالتأخير (دقيقة)', inp('g', v.grace_min, 'type="number" min="0" max="120"'))}${field('الوردية الافتراضية', `<select name="def">${opt('false', 'لا', String(v.is_default))}${opt('true', 'نعم — لكل موظف بلا وردية محددة', String(v.is_default))}</select>`)}
+      ${field('فترة السماح بالتأخير (دقيقة)', inp('g', v.grace_min, 'type="number" min="0" max="120"'))}${field('الوردية الافتراضية', `<select name="def">${opt('false', 'لا', String(v.is_default))}${opt('true', 'نعم، لكل موظف بلا وردية محددة', String(v.is_default))}</select>`)}
       <div class="wide"><label>أيام العمل</label><div class="row">${DOW.map((n, i) => `<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" name="d${i}" ${v.work_days.includes(i) ? 'checked' : ''}> ${n}</label>`).join('')}</div></div>
       ${s ? '<div class="wide"><button type="button" class="btn sm danger" id="shdel">حذف الوردية</button></div>' : `<label class="row small wide" style="gap:6px"><input type="checkbox" name="more" style="width:auto"> ${esc(tr('إضافة وردية أخرى بعد الحفظ'))}</label>`}</div>
       <p class="muted small">إذا كانت نهاية الدوام قبل بدايته فالوردية ليلية تنتهي صباح اليوم التالي. ساعات العمل لا تزيد على 8 يوميا أو 48 أسبوعيا، و6 ساعات في رمضان للمسلمين (م98).</p>`, {
@@ -259,7 +259,7 @@ async function attSettings(box) {
   $('#ns', box).onclick = () => siteForm(null); bindRows(stbl, sites, siteForm);
   if (shiftAgain) { shiftAgain = false; shiftForm(null); }
   $('#nsh', box).onclick = () => shiftForm(null); bindRows(shtbl, shifts, shiftForm);
-  bindRows(htbl, hols, h => confirmBox('حذف العطلة', h.name + ' — ' + h.day, 'حذف').then(ok => ok && db.del('holidays', { company_id: 'eq.' + S.cid, day: 'eq.' + h.day }).then(route).catch(e => toast(e.message))));
+  bindRows(htbl, hols, h => confirmBox('حذف العطلة', h.name + ' · ' + h.day, 'حذف').then(ok => ok && db.del('holidays', { company_id: 'eq.' + S.cid, day: 'eq.' + h.day }).then(route).catch(e => toast(e.message))));
   const dayList = (from, to) => { const out = []; for (let d = new Date(from + 'T12:00:00Z'); d.toISOString().slice(0, 10) <= to && out.length < 15; d = new Date(d.getTime() + 864e5)) out.push(d.toISOString().slice(0, 10)); return out; };
   const nextDay = d => new Date(new Date(d + 'T12:00:00Z').getTime() + 864e5).toISOString().slice(0, 10);
   // Reg. Art. 24(1): a holiday on the weekly rest day is compensated with an equal day before or after the holiday

@@ -119,7 +119,7 @@ const FB_C = [['c1', 'التعاون وروح الفريق'], ['c2', 'التوا
 const FB_KIND = { self: 'التقييم الذاتي', peer: 'الزملاء', report: 'الفريق (من يرفعون له)' };
 function feedbackAsk(cycleId, emp, em) {
   const others = Object.values(em).filter(e => e.id !== emp.id && (!e.end_date || e.end_date >= today())).sort((a, b) => String(a.full_name).localeCompare(String(b.full_name)));
-  modal(tr('تقييم 360') + ' — ' + emp.full_name, `<p class="small" style="margin-top:0">${esc(tr('يُطلب من الموظف تقييم نفسه، ومن الزملاء الذين تختارهم. آراء الزملاء لا تظهر بأسمائهم، ولا تُعرض إلا من رأيين فأكثر.'))}</p>
+  modal(tr('تقييم 360') + ' · ' + emp.full_name, `<p class="small" style="margin-top:0">${esc(tr('يُطلب من الموظف تقييم نفسه، ومن الزملاء الذين تختارهم. آراء الزملاء لا تظهر بأسمائهم، ولا تُعرض إلا من رأيين فأكثر.'))}</p>
     <div style="max-height:280px;overflow:auto;display:grid;gap:4px">${others.map(e => `<label class="row" style="gap:8px"><input type="checkbox" data-fr="${e.id}"${e.manager_id === emp.manager_id && emp.manager_id ? '' : ''}> ${esc(e.full_name)} <span class="small muted">${esc(e.job_title || '')}</span></label>`).join('')}</div>`, {
     ok: 'إرسال الطلب', onOk: async () => { const ids = $$('[data-fr]').filter(x => x.checked).map(x => x.dataset.fr);
       const n = await db.rpc('feedback_request', { p_cycle: cycleId, p_employee: emp.id, p_raters: ids }); toast(tr('أُرسلت طلبات التقييم') + ': ' + n); } });
@@ -149,7 +149,7 @@ async function feedbackBox(cycleId, empId) {
 /* ----- careers: the public page (no sign-in) and the HR link ----- */
 const careersToken = () => (location.hash.match(/^#\/careers\/([0-9a-f]{32})/) || [])[1] || null;
 async function careersView(token) {
-  document.title = tr('الوظائف') + ' — ' + tr('وعد');
+  document.title = tr('الوظائف') + ' · ' + tr('وعد');
   $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
   let d = null; try { d = await db.rpc('careers_view', { p_token: token }); } catch (e) { d = null; }
   const box = $('.portal');
@@ -185,7 +185,7 @@ async function careersLinkDialog() {
 const CAND_MSG = { interview: 'دعوة مقابلة', offer: 'عرض وظيفي', docs: 'طلب مستندات', regret: 'اعتذار', general: 'رسالة عامة' };
 function candidateText(c, o, k, lang, x) {
   const T = s => lang === 'en' ? trTo(s) : s, en = lang === 'en', name = (en && c.full_name_en) || c.full_name, job = (en && o.title_en) || o.title, co = (en && S.company.name_en) || S.company.name, loc = en ? 'en-GB' : 'ar-SA-u-ca-gregory';
-  const hi = `${T('السلام عليكم')} ${name}${en ? ',' : '،'}\n`, bye = `\n\n${T('مع التحية')}\n${T('الموارد البشرية')} — ${co}`, day = v => new Date(v).toLocaleDateString(loc, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  const hi = `${T('السلام عليكم')} ${name}${en ? ',' : '،'}\n`, bye = `\n\n${T('مع التحية')}\n${T('الموارد البشرية')} · ${co}`, day = v => new Date(v).toLocaleDateString(loc, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
   if (k === 'interview') {
     const ty = c.interview_type, label = T({ onsite: 'مقابلة شخصية', remote: 'مقابلة عن بعد', phone: 'مقابلة هاتفية' }[ty] || 'مقابلة'), dt = c.interview_at ? new Date(c.interview_at) : null, L = [];
     L.push(dt ? `${T('الموعد')}: ${day(dt)} ${T('الساعة')} ${dt.toLocaleTimeString(en ? 'en-GB' : 'ar-SA', { hour: '2-digit', minute: '2-digit' })}` : T('سنؤكد لك موعد المقابلة قريبا.'));
@@ -193,17 +193,17 @@ function candidateText(c, o, k, lang, x) {
     else if (ty === 'remote') { L.push(c.interview_link ? `${T('رابط المقابلة')}: ${c.interview_link}` : T('سنرسل لك رابط المقابلة.'), T('نرجو الدخول قبل الموعد بخمس دقائق والتأكد من الكاميرا والصوت.')); }
     else if (ty === 'phone') { L.push(`${T('سنتصل بك على الرقم')}: ${c.phone || ''}`, T('نرجو أن تكون في مكان هادئ وقت المكالمة.')); }
     else { if (c.interview_link) L.push(`${T('رابط المقابلة')}: ${c.interview_link}`); if (c.interview_place) L.push(`${T('المكان')}: ${c.interview_place}`); }
-    return { s: `${T('دعوة')} ${label} — ${job} — ${co}`, b: `${hi}${T('يسرّنا دعوتك إلى')} ${label} ${T('لوظيفة')} «${job}» ${T('في')} ${co}.\n${L.join('\n')}\n${T('نرجو تأكيد حضورك بالرد على هذه الرسالة.')}${bye}` };
+    return { s: `${T('دعوة')} ${label} · ${job} · ${co}`, b: `${hi}${T('يسرّنا دعوتك إلى')} ${label} ${T('لوظيفة')} «${job}» ${T('في')} ${co}.\n${L.join('\n')}\n${T('نرجو تأكيد حضورك بالرد على هذه الرسالة.')}${bye}` };
   }
   if (k === 'offer') { const L = [x.salary ? `${T('الراتب الشهري')}: ${money(x.salary)}` : '', x.start ? `${T('تاريخ المباشرة')}: ${day(x.start)}` : '', x.until ? `${T('نرجو الرد قبل')}: ${day(x.until)}` : ''].filter(Boolean);
-    return { s: `${T('عرض وظيفي')} — ${job} — ${co}`, b: `${hi}${T('يسرّنا أن نقدم لك عرضا وظيفيا لوظيفة')} «${job}» ${T('في')} ${co}.${L.length ? '\n' + L.join('\n') : ''}\n${T('يخضع العرض لاستكمال المتطلبات وتوقيع العقد. نرجو إبلاغنا بقرارك بالرد على هذه الرسالة.')}${bye}` }; }
-  if (k === 'docs') return { s: `${T('طلب مستندات')} — ${job} — ${co}`, b: `${hi}${T('لاستكمال طلبك لوظيفة')} «${job}»${en ? ',' : '،'} ${T('نرجو تزويدنا بنسخة من الهوية والمؤهلات وشهادات الخبرة.')}${bye}` };
-  if (k === 'regret') return { s: `${T('بشأن طلبك لوظيفة')} ${job} — ${co}`, b: `${hi}${T('نشكرك على اهتمامك بوظيفة')} «${job}» ${T('في')} ${co}. ${T('بعد دراسة الطلبات قررنا عدم المضي في طلبك حاليا، ونتمنى لك التوفيق.')}${bye}` };
-  return { s: `${job} — ${co}`, b: `${hi}\n${bye}` };
+    return { s: `${T('عرض وظيفي')} · ${job} · ${co}`, b: `${hi}${T('يسرّنا أن نقدم لك عرضا وظيفيا لوظيفة')} «${job}» ${T('في')} ${co}.${L.length ? '\n' + L.join('\n') : ''}\n${T('يخضع العرض لاستكمال المتطلبات وتوقيع العقد. نرجو إبلاغنا بقرارك بالرد على هذه الرسالة.')}${bye}` }; }
+  if (k === 'docs') return { s: `${T('طلب مستندات')} · ${job} · ${co}`, b: `${hi}${T('لاستكمال طلبك لوظيفة')} «${job}»${en ? ',' : '،'} ${T('نرجو تزويدنا بنسخة من الهوية والمؤهلات وشهادات الخبرة.')}${bye}` };
+  if (k === 'regret') return { s: `${T('بشأن طلبك لوظيفة')} ${job} · ${co}`, b: `${hi}${T('نشكرك على اهتمامك بوظيفة')} «${job}» ${T('في')} ${co}. ${T('بعد دراسة الطلبات قررنا عدم المضي في طلبك حاليا، ونتمنى لك التوفيق.')}${bye}` };
+  return { s: `${job} · ${co}`, b: `${hi}\n${bye}` };
 }
 function candidateMessage(c, o) {
   const def = c.stage === 'offer' ? 'offer' : c.stage === 'rejected' ? 'regret' : c.stage === 'interview' || c.interview_at ? 'interview' : c.stage === 'screening' ? 'docs' : 'general', wa = waPhone(c.phone);
-  const m = modal(tr('مراسلة المرشح') + ' — ' + c.full_name, `<p class="small" style="margin-top:0">${esc(tr('إلى'))}: <span class="num" dir="ltr">${esc(c.phone || '—')}</span> · <span dir="ltr">${esc(c.email || '—')}</span></p>
+  const m = modal(tr('مراسلة المرشح') + ' · ' + c.full_name, `<p class="small" style="margin-top:0">${esc(tr('إلى'))}: <span class="num" dir="ltr">${esc(c.phone || '—')}</span> · <span dir="ltr">${esc(c.email || '—')}</span></p>
     <div class="fg">${field('نوع الرسالة', `<select id="cmk">${Object.keys(CAND_MSG).map(k => opt(k, tr(CAND_MSG[k]), def)).join('')}</select>`)}${field('لغة الرسالة', `<select id="cml">${opt('ar', 'العربية', LANG)}${opt('en', 'English', LANG)}</select>`)}
       <div class="wide fg" id="cmo" style="margin:0">${field('الراتب المعروض', '<input id="cms" type="number" min="0" step="0.01">')}${field('تاريخ المباشرة', '<input id="cmd" type="date">')}${field('آخر موعد للرد', '<input id="cmu" type="date">')}</div>
       ${field('عنوان البريد', '<input id="cmt" maxlength="200">', 'wide')}${field('نص الرسالة', '<textarea id="ivm" rows="9"></textarea>', 'wide')}</div><div id="cmn"></div>
@@ -244,12 +244,12 @@ async function annSend(a) {
   const okMail = e => /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test((e.email || '').trim());
   const mails = [...new Set(staff.filter(okMail).map(e => e.email.trim().toLowerCase()))], wa = staff.filter(e => waPhone(e.phone));
   const noMail = staff.filter(e => !okMail(e)), noWa = staff.filter(e => !waPhone(e.phone)), co = S.company.name;
-  const subject = co + ' — ' + a.title, body = a.body + '\n\n' + co, waText = annWaText(a, co, tr('بقية الإعلان في نظام وعد'), location.origin + location.pathname + '#/home');
+  const subject = co + ' · ' + a.title, body = a.body + '\n\n' + co, waText = annWaText(a, co, tr('بقية الإعلان في نظام وعد'), location.origin + location.pathname + '#/home');
   const key = 'waad.anns.' + a.id; let sent = []; try { sent = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) {}
   const keep = () => { try { localStorage.setItem(key, JSON.stringify(sent)); } catch (e) {} };
   let from = ''; try { from = localStorage.getItem('waad.annfrom') || ''; } catch (e) {}
   const names = l => l.map(e => esc(e.full_name)).join('، ');
-  const m = modal(tr('إرسال الإعلان') + ' — ' + a.title, `<div class="note small" style="margin-top:0">${esc(tr('تُفتح الرسالة جاهزة من بريدك وواتساب جهازك، وتضغط أنت «إرسال». وعد لا يرسل باسمك.'))}</div>
+  const m = modal(tr('إرسال الإعلان') + ' · ' + a.title, `<div class="note small" style="margin-top:0">${esc(tr('تُفتح الرسالة جاهزة من بريدك وواتساب جهازك، وتضغط أنت «إرسال». وعد لا يرسل باسمك.'))}</div>
     <p class="small"><b class="num">${staff.length}</b> ${esc(tr('موظف'))} · <b class="num">${mails.length}</b> ${esc(tr('لهم بريد'))} · <b class="num">${wa.length}</b> ${esc(tr('لهم جوال صالح'))}</p>
     <h3 style="margin:14px 0 6px">${esc(tr('البريد الإلكتروني'))}</h3>
     <div class="fg">${field('بريد المنشأة أو الموارد البشرية', `<input id="asf" type="email" dir="ltr" maxlength="150" value="${esc(from)}">`)}${field('الإرسال عبر', `<select id="asp"><option value="gmail">Gmail</option><option value="outlook">Outlook</option><option value="mail">${esc(tr('تطبيق البريد'))}</option></select>`)}</div>

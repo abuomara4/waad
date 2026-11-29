@@ -53,7 +53,7 @@ async function recipientsBox(box) {
       : `<p class="small muted">${esc(tr('لا يوجد مستلمون بعد: التقارير تصل للمالك فقط.'))}</p>`}
     <button type="button" class="btn sm" id="rcpadd" ${list.some(r => !r.active) ? '' : 'disabled'}>${esc(tr('+ إضافة مستلم'))}</button>`;
   const edit = r => {
-    const d = modal(tr('تقارير') + ' — ' + r.name, `${r.email ? '' : `<div class="err">${esc(tr('لا يوجد بريد لهذا المستخدم: أضف بريده في ملف الموظف ليصله التقرير.'))}</div>`}
+    const d = modal(tr('تقارير') + ' · ' + r.name, `${r.email ? '' : `<div class="err">${esc(tr('لا يوجد بريد لهذا المستخدم: أضف بريده في ملف الموظف ليصله التقرير.'))}</div>`}
       <div class="small muted">${esc(tr(ROLES[r.role] || r.role))}${r.email ? ' · ' + esc(r.email) : ''}</div>
       <h4 style="margin:12px 0 6px">${esc(tr('التقارير التي تصله'))}</h4><div class="row" style="flex-wrap:wrap;gap:6px 14px">${RPT_KS.map(([k, t]) => `<label class="row small" style="gap:5px"><input type="checkbox" data-rk2="${k}" style="width:auto" ${r.kinds.includes(k) ? 'checked' : ''}> ${esc(tr(t))}</label>`).join('')}</div>
       <h4 style="margin:12px 0 6px">${esc(tr('الأقسام التي تظهر في تقريره'))}</h4><div class="row" style="flex-wrap:wrap;gap:6px 14px">${RPT_SEC.map(([k, t]) => `<label class="row small" style="gap:5px"><input type="checkbox" data-rs2="${k}" style="width:auto" ${r.sections.includes(k) ? 'checked' : ''}> ${esc(tr(t))}</label>`).join('')}</div>
@@ -66,7 +66,7 @@ async function recipientsBox(box) {
   $$('[data-rcp]', box).forEach(b => b.onclick = () => edit(on.find(r => r.user_id === b.dataset.rcp)));
   $('#rcpadd', box).onclick = () => {
     const rest = list.filter(r => !r.active).sort((a, b) => (a.role === 'employee') - (b.role === 'employee') || String(a.name).localeCompare(String(b.name)));
-    const d = modal(tr('إضافة مستلم للتقارير'), field('المستخدم', `<select id="rcpu">${rest.map(r => `<option value="${r.user_id}">${esc(r.name)} — ${esc(tr(ROLES[r.role] || r.role))}</option>`).join('')}</select>`), { ok: 'التالي', onOk: () => {
+    const d = modal(tr('إضافة مستلم للتقارير'), field('المستخدم', `<select id="rcpu">${rest.map(r => `<option value="${r.user_id}">${esc(r.name)} · ${esc(tr(ROLES[r.role] || r.role))}</option>`).join('')}</select>`), { ok: 'التالي', onOk: () => {
       const r = rest.find(x => x.user_id === $('#rcpu', d).value); if (!r) return;
       setTimeout(() => edit(Object.assign({}, r, { kinds: r.kinds.length ? r.kinds : ['week', 'month'], sections: r.sections.length ? r.sections : rptSecFor(r.role) })), 0); } });
   };

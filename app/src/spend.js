@@ -3,7 +3,7 @@
 
 /* ---------- «فواتير الموردين الواردة»: purchasing records each supplier invoice with its file; finance approves or
    rejects it; once the purchase bill is posted it is linked here. ---------- */
-const SINB = { new: ['بانتظار المراجعة', ''], approved: ['معتمدة — بانتظار فاتورة الشراء', 'info'], rejected: ['مرفوضة', 'bad'], billed: ['سُجّلت فاتورة الشراء', 'ok'] };
+const SINB = { new: ['بانتظار المراجعة', ''], approved: ['معتمدة، بانتظار فاتورة الشراء', 'info'], rejected: ['مرفوضة', 'bad'], billed: ['سُجّلت فاتورة الشراء', 'ok'] };
 VIEWS['#/supinbox'] = async page => {
   if (!can('purch')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمشتريات والمالية.'))}</div>`; return; }
   const [rows, sup] = await Promise.all([db.get('supplier_inbox', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 300 }), db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.supplier', select: 'id,name', order: 'name' })]);

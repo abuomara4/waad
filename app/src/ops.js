@@ -26,10 +26,10 @@ VIEWS['#/consignment'] = async page => {
         <span class="small">${esc(tr('مبيعات آخر 90 يوما'))}: <b>${money(w.sold_90)}</b></span></div>
       ${tbl([{ t: 'الصنف', h: i => `<span class="num">${esc(i.code)}</span> <span data-nt>${esc(i.name)}</span>` }, { t: 'الكمية لدى العميل', r: 1, h: i => `<b class="num">${+i.qty}</b>` }, { t: 'التكلفة', r: 1, h: i => money(i.cost) }, { t: 'قيمة البيع', r: 1, h: i => money(i.qty * i.price) }], w.items, { empty: 'لا توجد بضاعة لدى هذا العميل' })}
       ${w.items.length && can('sales') ? `<button class="btn pri sm" data-cns="${w.wh}" style="margin-top:8px">${esc(tr('فاتورة بالمباع'))}</button>` : ''}</div>`).join('') : `<div class="note">${esc(tr('لا توجد مستودعات أمانة. أنشئ مستودعا باسم العميل من «المستودعات» ثم اربطه به هنا.'))}</div>`}`;
-  if ($('#cnw', page)) $('#cnw', page).onclick = () => modal(tr('ربط مستودع بعميل'), `<div class="fg">${field('المستودع', `<select name="w">${whs.filter(w => !w.is_default).map(w => opt(w.id, w.code + ' — ' + w.name, '')).join('')}</select>`)}
+  if ($('#cnw', page)) $('#cnw', page).onclick = () => modal(tr('ربط مستودع بعميل'), `<div class="fg">${field('المستودع', `<select name="w">${whs.filter(w => !w.is_default).map(w => opt(w.id, w.code + ' · ' + w.name, '')).join('')}</select>`)}
       ${field('العميل (اتركه فارغا لإلغاء الربط)', `<select name="p"><option value="">—</option>${ps.map(p => opt(p.id, p.name)).join('')}</select>`)}</div>`, { onOk: async f => { if (!f.w) throw new Error(tr('أنشئ مستودعا للعميل أولا من «المستودعات»')); await db.rpc('consign_set', { p_wh: f.w, p_party: f.p || null }); route(); } });
   $$('[data-cns]', page).forEach(b => b.onclick = () => { const w = cs.find(x => x.wh === b.dataset.cns);
-    const d = modal(tr('فاتورة بالمباع') + ' — ' + w.customer, `<div class="tw"><table><thead><tr><th>${esc(tr('الصنف'))}</th><th class="r">${esc(tr('لدى العميل'))}</th><th class="r">${esc(tr('المباع'))}</th><th class="r">${esc(tr('السعر'))}</th></tr></thead><tbody>
+    const d = modal(tr('فاتورة بالمباع') + ' · ' + w.customer, `<div class="tw"><table><thead><tr><th>${esc(tr('الصنف'))}</th><th class="r">${esc(tr('لدى العميل'))}</th><th class="r">${esc(tr('المباع'))}</th><th class="r">${esc(tr('السعر'))}</th></tr></thead><tbody>
       ${w.items.map(i => `<tr><td data-nt>${esc(i.name)}</td><td class="r num">${+i.qty}</td><td class="r"><input type="number" min="0" max="${+i.qty}" step="any" data-cq="${i.item}" value="0" style="width:80px" aria-label="${esc(tr('المباع'))}"></td><td class="r"><input type="number" min="0" step="0.01" data-cp="${i.item}" value="${+i.price}" style="width:90px" aria-label="${esc(tr('السعر'))}"></td></tr>`).join('')}</tbody></table></div>
       ${field('تاريخ الفاتورة', `<input type="date" name="d" value="${today()}" max="${today()}">`)}`, { ok: 'إصدار الفاتورة', onOk: async f => {
         const lines = w.items.map(i => ({ item: i.item, qty: +$(`[data-cq="${i.item}"]`, d).value || 0, price: +$(`[data-cp="${i.item}"]`, d).value || 0 })).filter(l => l.qty > 0);
@@ -41,7 +41,7 @@ VIEWS['#/maintenance'] = async page => {
   const mgr = has('owner', 'admin', 'finance', 'hr') || can('stock') || can('je');
   const [plans, logs, assets, vehs, em] = await Promise.all([db.get('maint_plans', { company_id: 'eq.' + S.cid, order: 'next_due' }), db.get('maint_logs', { company_id: 'eq.' + S.cid, order: 'done_on.desc', limit: 100 }),
     mgr ? db.get('fixed_assets', { company_id: 'eq.' + S.cid, select: 'id,code,name', order: 'code' }).catch(() => []) : [], mgr ? db.get('vehicles', { company_id: 'eq.' + S.cid, select: 'id,plate,make,model', order: 'plate' }).catch(() => []) : [], employeesMap()]);
-  const am = {}; assets.forEach(a => am[a.id] = a.code + ' — ' + a.name); const vm = {}; vehs.forEach(v => vm[v.id] = [v.plate, v.make, v.model].filter(Boolean).join(' '));
+  const am = {}; assets.forEach(a => am[a.id] = a.code + ' · ' + a.name); const vm = {}; vehs.forEach(v => vm[v.id] = [v.plate, v.make, v.model].filter(Boolean).join(' '));
   const tgt = p => p.asset_id ? '🏷 ' + (am[p.asset_id] || tr('أصل')) : p.vehicle_id ? '🚗 ' + (vm[p.vehicle_id] || tr('سيارة')) : '⚙ ' + p.equipment, td = today(), soon = addDays(td, 7);
   const due = p => p.next_due < td ? `<span class="badge bad">${esc(tr('متأخرة'))}</span>` : p.next_due <= soon ? `<span class="badge wait">${esc(tr('خلال أسبوع'))}</span>` : '';
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الصيانة الوقائية'))}</h1><div class="muted">${esc(tr('خطة صيانة دورية لكل أصل أو سيارة أو معدّة، بقائمة فحص ومسؤول، وتنبيه قبل موعدها بأسبوع. عند التنفيذ يتحرك الموعد التالي تلقائيا.'))}</div></div>${mgr ? `<button class="btn pri" id="mpn">+ ${esc(tr('خطة صيانة'))}</button>` : ''}</div>
@@ -63,7 +63,7 @@ VIEWS['#/maintenance'] = async page => {
   if ($('#mpn', page)) $('#mpn', page).onclick = () => form(null);
   if (mgr) bindRows($('#mpt', page), plans, p => form(p));
   $$('[data-mpd]', page).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const p = plans.find(x => x.id === b.dataset.mpd);
-    const d = modal(tr('تنفيذ الصيانة') + ' — ' + p.title, `${(p.checklist || []).map((c, i) => `<label class="row small" style="gap:6px"><input type="checkbox" data-mc="${i}" style="width:auto"> <span data-nt>${esc(c)}</span></label>`).join('')}
+    const d = modal(tr('تنفيذ الصيانة') + ' · ' + p.title, `${(p.checklist || []).map((c, i) => `<label class="row small" style="gap:6px"><input type="checkbox" data-mc="${i}" style="width:auto"> <span data-nt>${esc(c)}</span></label>`).join('')}
       <div class="fg" style="margin-top:8px">${field('تاريخ التنفيذ', `<input type="date" name="d" value="${td}" max="${td}">`)}${field('التكلفة', inp('c', 0, 'type="number" min="0" step="0.01"'))}${field('ملاحظة', inp('n', '', 'maxlength="500"'), 'wide')}</div>`,
       { onOk: async f => { const nx = await db.rpc('maint_done', { p_plan: p.id, p_date: f.d, p_cost: +f.c || 0, p_checks: $$('[data-mc]', d).map(x => x.checked), p_note: f.n || null }); toast(tr('الموعد التالي') + ' ' + fdate(nx)); route(); } }); }));
 };
@@ -76,12 +76,12 @@ VIEWS['#/quality'] = async page => {
   const [tpls, ins, st, grns, mos, items] = await Promise.all([db.get('qc_templates', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('qc_inspections', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 200 }),
     db.rpc('qc_supplier_stats', { p_company: S.cid, p_from: from, p_to: today() }), db.get('goods_receipts', { company_id: 'eq.' + S.cid, status: 'eq.posted', order: 'date.desc', limit: 60, select: 'id,no,date,party_id' }).catch(() => []),
     db.get('production_orders', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 60, select: 'id,no' }).catch(() => []), db.get('items', { company_id: 'eq.' + S.cid, active: 'is.true', order: 'code', select: 'id,code,name' })]);
-  const im = {}; items.forEach(i => im[i.id] = i.code + ' — ' + i.name);
+  const im = {}; items.forEach(i => im[i.id] = i.code + ' · ' + i.name);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('فحص الجودة'))}</h1><div class="muted">${esc(tr('قائمة فحص لكل نوع (استلام من مورد، إنتاج، تسليم)، ونتيجة كل بند والكمية المرفوضة، ونسبة القبول لكل مورد.'))}</div></div>
       <div class="row" style="gap:6px"><button class="btn" id="qtn">+ ${esc(tr('نموذج فحص'))}</button><button class="btn pri" id="qin">+ ${esc(tr('فحص'))}</button></div></div>
     <div class="card" id="qit">${tbl([{ t: 'الرقم', h: x => `<span class="num">${esc(x.no)}</span>` }, { t: 'التاريخ', h: x => fdate(String(x.created_at).slice(0, 10)) }, { t: 'على', h: x => `${esc(tr(QC_K[x.ref_kind]))} <span class="small num" data-nt>${esc(x.ref_label || '')}</span>` },
       { t: 'الصنف', h: x => `<span data-nt>${esc(im[x.item_id] || '')}</span>` }, { t: 'المفحوص / المرفوض', r: 1, h: x => `<span class="num">${+x.qty_checked} / ${+x.qty_rejected}</span>` }, { t: 'النتيجة', h: x => `<span class="badge ${QC_S[x.status][1]}">${esc(tr(QC_S[x.status][0]))}</span>` }], ins, { empty: 'لا توجد فحوصات', onRow: true })}</div>
-    <div class="card"><h2>${esc(tr('جودة الموردين — آخر 6 أشهر'))}</h2>${tbl([{ t: 'المورد', h: r => `<span data-nt>${esc(r.name)}</span>` }, { t: 'الفحوصات', r: 1, h: r => `<span class="num">${r.inspections}</span>` }, { t: 'نسبة القبول', r: 1, h: r => `<b class="num ${+r.pass_pct < 80 ? 'bad' : 'ok'}">${+r.pass_pct}%</b>` },
+    <div class="card"><h2>${esc(tr('جودة الموردين، آخر 6 أشهر'))}</h2>${tbl([{ t: 'المورد', h: r => `<span data-nt>${esc(r.name)}</span>` }, { t: 'الفحوصات', r: 1, h: r => `<span class="num">${r.inspections}</span>` }, { t: 'نسبة القبول', r: 1, h: r => `<b class="num ${+r.pass_pct < 80 ? 'bad' : 'ok'}">${+r.pass_pct}%</b>` },
       { t: 'نسبة المرفوض', r: 1, h: r => r.reject_pct == null ? '—' : `<span class="num">${+r.reject_pct}%</span>` }], st, { empty: 'لا توجد فحوصات على استلامات الموردين' })}</div>
     <div class="card" id="qtt"><h2>${esc(tr('نماذج الفحص'))}</h2>${tbl([{ t: 'النموذج', h: t => `<b data-nt>${esc(t.name)}</b>` }, { t: 'البنود', h: t => `<span class="small" data-nt>${t.checks.map(esc).join('، ')}</span>` }], tpls, { empty: 'لا توجد نماذج فحص', onRow: true })}</div>`;
   const tplForm = t => modal(t ? tr('تعديل نموذج الفحص') : tr('نموذج فحص جديد'), `<div class="fg">${field('الاسم', inp('n', t && t.name, 'required maxlength="120" placeholder="' + esc(tr('فحص استلام المواد الغذائية')) + '"'), 'wide')}
@@ -91,7 +91,7 @@ VIEWS['#/quality'] = async page => {
   bindRows($('#qtt', page), tpls, t => tplForm(t));
   $('#qin', page).onclick = () => { if (!tpls.length) return toast(tr('أضف نموذج فحص أولا'));
     const d = modal(tr('فحص جودة'), `<div class="fg">${field('على', `<select name="k" id="qik">${Object.entries(QC_K).map(([k, t]) => opt(k, tr(t), 'receipt')).join('')}</select>`)}
-      <div data-qk="receipt">${field('الاستلام', `<select name="g">${grns.map(g => opt(g.id, g.no + ' — ' + fdate(g.date))).join('')}</select>`)}</div><div data-qk="production">${field('أمر الإنتاج', `<select name="mo">${mos.map(m => opt(m.id, m.no)).join('')}</select>`)}</div>
+      <div data-qk="receipt">${field('الاستلام', `<select name="g">${grns.map(g => opt(g.id, g.no + ' · ' + fdate(g.date))).join('')}</select>`)}</div><div data-qk="production">${field('أمر الإنتاج', `<select name="mo">${mos.map(m => opt(m.id, m.no)).join('')}</select>`)}</div>
       <div data-qk="other">${field('المرجع', inp('l', '', 'maxlength="120"'))}</div>${field('الصنف', `<select name="i"><option value="">—</option>${items.map(i => opt(i.id, im[i.id])).join('')}</select>`)}
       ${field('النموذج', `<select name="t" id="qit2">${tpls.map(t => opt(t.id, t.name)).join('')}</select>`)}${field('الكمية المفحوصة', inp('ch', '', 'type="number" min="0" step="any"'))}${field('الكمية المرفوضة', inp('rj', 0, 'type="number" min="0" step="any"'))}</div>
       <div id="qic" style="margin-top:8px"></div>${field('ملاحظة', inp('n', '', 'maxlength="1000"'))}`, { onOk: async f => {

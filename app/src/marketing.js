@@ -33,7 +33,7 @@ VIEWS['#/marketing'] = async (page, arg) => {
       { t: 'عملاء', r: 1, h: c => `<span class="num">${n0((rm[c.id] || {}).leads)}</span>` }, { t: 'مكسوبة', r: 1, h: c => `<span class="num">${n0((rm[c.id] || {}).won)}</span>` },
       { t: 'الإيراد', r: 1, h: c => money((rm[c.id] || {}).revenue) }, { t: 'تكلفة العميل', r: 1, h: c => money((rm[c.id] || {}).cost_per_lead) },
       { t: 'العائد %', r: 1, h: c => { const v = (rm[c.id] || {}).roi; return v == null ? '—' : `<span class="num ${roiCls(v)}">${v}%</span>`; } }],
-      camps, { empty: 'لا توجد حملات بعد — ابدأ بحملة جديدة', onRow: true })}`;
+      camps, { empty: 'لا توجد حملات بعد، ابدأ بحملة جديدة', onRow: true })}`;
   $('#ncamp', page).onclick = () => campaignForm(null);
   bindRows(page, camps, c => location.hash = '#/marketing/' + c.id);
 };
@@ -83,6 +83,6 @@ async function campaignView(page, id) {
       <div class="card kpi"><div class="muted small">${esc(tr('العائد على الإنفاق'))}</div><div class="v num ${roiCls(roi)}">${roi == null ? '—' : roi + '%'}</div></div></div>
     <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('العملاء المحتملون من هذه الحملة'))}</h2><a class="btn sm pri" href="#/crm">${esc(tr('إضافة من الفرص'))}</a></div>
       ${tbl([{ t: 'الرقم', h: l => `<span class="num">${esc(l.no)}</span>` }, { t: 'الفرصة', h: l => `<a href="#/crm/${l.id}">${esc(l.title)}</a>` }, { t: 'العميل', h: who },
-        { t: 'المرحلة', h: l => crmBadge(l.stage) }, { t: 'القيمة', r: 1, h: l => money(l.value) }], leads, { empty: 'لا يوجد عملاء مربوطون بهذه الحملة بعد — اربط الفرصة بالحملة من صفحة الفرصة' })}</div>`;
+        { t: 'المرحلة', h: l => crmBadge(l.stage) }, { t: 'القيمة', r: 1, h: l => money(l.value) }], leads, { empty: 'لا يوجد عملاء مربوطون بهذه الحملة بعد، اربط الفرصة بالحملة من صفحة الفرصة' })}</div>`;
   $('#cedit', page).onclick = () => campaignForm(c);
 }

@@ -32,7 +32,7 @@ VIEWS['#/org'] = async (page, arg, q) => {
       ${view === 'chart' ? `<select id="odep" style="width:auto"><option value="">كل الأقسام</option>${deps.map(d => opt(d.id, d.name, depF)).join('')}<option value="none"${depF === 'none' ? ' selected' : ''}>بلا قسم</option></select>
       <input id="osq" type="search" placeholder="ابحث باسم أو مسمى" style="width:190px"><button class="btn" id="oexp">توسيع / طي</button><button class="btn" id="oprn">طباعة</button>` : ''}</div></div>
     ${issues.length ? `<div class="card" id="oiss"><b>${esc('يحتاج ضبط')}</b>${issues.map(([t, l]) => `<div class="row" style="margin-top:8px;align-items:baseline"><span class="small muted" style="min-width:150px">${t}</span>${l.slice(0, 12).map(nameBtn).join('')}${l.length > 12 ? '<span class="muted">…</span>' : ''}</div>`).join('')}
-      ${noHead.length ? `<div class="small muted" style="margin-top:8px">${esc(tr('أقسام بلا رئيس'))}: ${noHead.map(d => esc(d.name)).join('، ')} — <a href="#/org?v=dept">${esc('حدّد رئيس القسم')}</a></div>` : ''}</div>` : ''}
+      ${noHead.length ? `<div class="small muted" style="margin-top:8px">${esc(tr('أقسام بلا رئيس'))}: ${noHead.map(d => esc(d.name)).join('، ')} · <a href="#/org?v=dept">${esc('حدّد رئيس القسم')}</a></div>` : ''}</div>` : ''}
     ${view === 'chart' ? (set.length ? `<div class="card orgcard"><div class="orgwrap" id="orgw"><ul class="org">${(rtl ? roots.slice().reverse() : roots).map(e => node(e, 0)).join('')}</ul></div></div>
       <p class="muted small">${esc('يُبنى الهيكل من «المدير المباشر» لكل موظف.')} ${hr ? esc('اضغط على أي موظف لتغيير مديره المباشر أو قسمه.') : ''} ${esc('الرقم على البطاقة عدد من يتبعه مباشرة وغير مباشرة.')}</p>`
       : '<div class="note">لا يوجد موظفون في هذا القسم.</div>')
@@ -68,7 +68,7 @@ VIEWS['#/org'] = async (page, arg, q) => {
     hits.forEach(n => { n.classList.add('ohit'); let li = n.closest('li').parentElement.closest('li'); while (li) { li.classList.remove('col'); li = li.parentElement.closest('li'); } });
     if (hits[0]) hits[0].scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); };
   if ($('#ovis', page)) $('#ovis', page).onchange = async ev => { try { await db.rpc('org_visibility_set', { p_company: S.cid, p_mode: ev.target.value }); await loadContext(); toast('تم الحفظ'); } catch (er) { toast(er.message); } };
-  if ($('#oprn', page)) $('#oprn', page).onclick = () => { const doc = document.createElement('div'); doc.className = 'pdoc'; doc.innerHTML = printHead(tr('الهيكل التنظيمي') + (depF && dm[depF] ? ' — ' + dm[depF].name : ''));
+  if ($('#oprn', page)) $('#oprn', page).onclick = () => { const doc = document.createElement('div'); doc.className = 'pdoc'; doc.innerHTML = printHead(tr('الهيكل التنظيمي') + (depF && dm[depF] ? ' · ' + dm[depF].name : ''));
     const w = $('#orgw', page), cp = w.cloneNode(true); cp.removeAttribute('id'); cp.querySelectorAll('[data-tog]').forEach(x => x.replaceWith(Object.assign(document.createElement('span'), { className: 'otog', innerHTML: x.innerHTML })));
     cp.style.overflow = 'visible'; cp.style.zoom = Math.min(1, 1040 / Math.max(1, w.scrollWidth)); doc.appendChild(cp); printWith(doc, '@page{size:A4 landscape;margin:10mm}'); };
 };
