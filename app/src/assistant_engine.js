@@ -24,6 +24,7 @@ const AE = (() => {
     'مخزون مستودع مستودعات بضاعه اصناف صنف stock inventory warehouse item', 'تامينات gosi التامينات', 'زكاه zakat',
     'ضريبه vat قيمه مضافه tax', 'زاتكا فاتوره الكترونيه فوتره zatca einvoice', 'نهايه خدمه مكافاه مخالصه مستحقات استحقاق eos gratuity settlement end of service',
     'خزن تخزين يخزن تخزن حفظ تنحفظ ينحفظ استضافه سيرفر خادم stored storage hosting server', 'تصدير استخراج export',
+    'استيراد استورد ارفع رفع اكسل excel import upload', 'زياده علاوه raise increase', 'جماعي جماعيه bulk', 'طباعه اطبع print', 'عرض سعر عروض اسعار quote quotation', 'اصل اصول ثابت ثابته asset assets', 'جرد تسويه stocktake count adjustment', 'مسار مسارات workflow route', 'اضيف اضافه جديد جديده انشئ انشاء add new create',
     'تجربه probation', 'اشعار انذار notice', 'عقد عقود contract', 'مرضيه مرضي sick', 'امومه وضع ولاده maternity', 'زواج marriage',
     'وفاه عزاء bereavement death', 'حج hajj', 'سعوده نطاقات nitaqat saudization', 'اقامه مقيم iqama', 'تاشيره خروج عوده visa exit reentry',
     'عمل اضافي اوفرتايم overtime', 'شفت ورديه ورديات shift', 'عن بعد remote', 'تقييم اداء performance review', 'توظيف تعيين مرشح مرشحين recruit hiring candidate',
@@ -65,5 +66,5 @@ const AE = (() => {
     return res.sort((a, b) => b.s - a.s).slice(0, n);
   }
   const has = (q, re) => re.test(norm(q));
-  return { norm, tokens, stem, index, search, has };
+  return { norm, tokens, stem, index, search, has, expand };
 })();

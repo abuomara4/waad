@@ -71,7 +71,57 @@ def build():
     eng = open(os.path.join(D, '..', 'app', 'src', 'assistant_engine.js'), encoding='utf-8').read()
     ui = open(os.path.join(D, 'assistant_site.js'), encoding='utf-8').read()
     open(os.path.join(D, 'assistant.js'), 'w', encoding='utf-8').write(head + eng + '\n' + ui)
+    write_app_screens()
     return len(kb)
 
 if __name__ == '__main__':
     print('assistant docs:', build())
+
+# ---------- the system's own screens, read from the code: title, what it is for, and the buttons on it ----------
+APP = os.path.join(D, '..', 'app')
+def _en_map():
+    m = {}
+    for ln in open(os.path.join(APP, 'i18n', 'en.tsv'), encoding='utf-8'):
+        if '\t' in ln: a, b = ln.rstrip('\n').split('\t', 1); m[a] = b
+    return m
+def _clean(s):
+    s = re.sub(r"\$\{esc\(tr\('([^']*)'\)\)\}|\$\{tr\('([^']*)'\)\}|\$\{esc\('([^']*)'\)\}", lambda m: m.group(1) or m.group(2) or m.group(3) or '', s)
+    s = re.sub(r'\$\{[^{}]*(\{[^{}]*\}[^{}]*)*\}', '', s)
+    s = html.unescape(TAG.sub('', s))
+    return re.sub(r'\s+', ' ', s).strip(' ·:،')
+def _en(ar, em):
+    if not ar: return ''
+    if ar in em: return em[ar]
+    # tr() translates each Arabic run; do the same for runs separated by punctuation
+    out = re.sub(r'[؀-ۿ][؀-ۿ\s]*[؀-ۿ]|[؀-ۿ]', lambda m: em.get(m.group(0).strip(), m.group(0)), ar)
+    return out if not re.search(r'[؀-ۿ]', out) else ''
+def app_screens():
+    em, out = _en_map(), []
+    for name in sorted(os.listdir(os.path.join(APP, 'src'))):
+        if not name.endswith('.js') or name.startswith('assistant'): continue
+        src = open(os.path.join(APP, 'src', name), encoding='utf-8').read()
+        for m in re.finditer(r"^VIEWS\['(#/[a-z0-9/_-]+)'\]\s*=", src, re.M):
+            route, body = m.group(1), src[m.end(): m.end() + 9000]
+            nxt = re.search(r"^(VIEWS\[|function |async function |const [A-Z])", body, re.M)
+            if nxt: body = body[:nxt.start()]
+            h1 = re.search(r'<h1>(.*?)</h1>', body, re.S)
+            if not h1: continue
+            title = _clean(h1.group(1))
+            if not title or len(title) > 60: continue
+            after = body[h1.end(): h1.end() + 2500]
+            desc = re.search(r'<div class="muted[^"]*">(.*?)</div>', after, re.S)
+            d = _clean(desc.group(1)) if desc else ''
+            btns, seen = [], set()
+            for b in re.finditer(r'<button[^>]*class="btn[^"]*"[^>]*id="([a-z0-9_-]+)"[^>]*>(.*?)</button>', after, re.S):
+                lab = _clean(b.group(2))
+                if lab in ('حفظ', 'عرض', 'تطبيق', 'بحث', 'إلغاء', 'إغلاق', 'تحديث', '×'): continue   # generic form buttons are not tasks
+                if lab and len(lab) <= 40 and b.group(1) not in seen: seen.add(b.group(1)); btns.append([b.group(1), lab, _en(lab, em)])
+            out.append(dict(r=route, t=[title, _en(title, em)], d=[d[:300], _en(d, em)[:300]], b=btns[:6]))
+    return out
+
+def write_app_screens():
+    sc = app_screens()
+    p = os.path.join(APP, 'src', 'assistant_kb.js'); s = open(p, encoding='utf-8').read()
+    s = re.sub(r'\nconst AKP = .*', '', s, flags=re.S)
+    open(p, 'w', encoding='utf-8').write(s.rstrip('\n') + '\nconst AKP = ' + dump(sc) + ';\n')
+    return len(sc)

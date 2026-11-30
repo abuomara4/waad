@@ -2043,6 +2043,8 @@ with sync_playwright() as pw:
     ok('على رأس العمل' in ask('كم موظف عندي؟') and 'المادة 109' in ask('كم مدة الإجازة السنوية؟') and 'لم أجد' in ask('qwzx plok'), 'assistant: headcount from the data, the Labor Law with its article, and an honest «not found»')
     o.fill('#asq', 'أضيف موظف'); o.press('#asq', 'Enter'); o.wait_for_selector('#dlg[open] input[name=full_name]', timeout=8000)
     ok(o.evaluate('location.hash') == '#/employees', 'assistant: «add an employee» opens the employees page with the new-employee form')
+    o.click('#mx'); o.click('#hb'); o.wait_for_selector('#dlg[open] #asq'); ask('كيف اسوي مسير رواتب')
+    ok(o.locator('.asm.bot').last.locator('[data-act]').first.inner_text() == 'إعداد مسير شهر', 'assistant: «how do I run payroll» offers the payroll screen\'s own «prepare a month» button')
     o.click('#mx'); o.evaluate("localStorage.setItem('waad.asfab', '1')"); go(o, '#/home'); o.wait_for_selector('#asfab:not([hidden])')
     o.click('#asfab'); o.wait_for_selector('#dlg[open] #asq'); ok('رشيد' in o.inner_text('#dlg .dh'), 'assistant: the «Ask Rasheed» corner button opens Rasheed on any screen')
     o.evaluate("localStorage.removeItem('waad.asfab')"); go(o, '#/home')

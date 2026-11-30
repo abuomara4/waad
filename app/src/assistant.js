@@ -8,18 +8,40 @@
 const aW = (ar, en) => (LANG === 'en' ? en : ar);
 const aT = p => (Array.isArray(p) ? (LANG === 'en' ? p[1] || p[0] : p[0] || p[1]) : (p || ''));
 let AS = { ix: null, key: '', log: [] };
+// screens built by shared list functions (no title of their own in the code): their buttons, or the route of a new document
+const AS_EXTRA = [
+  { r: '#/parties/customer', t: ['العملاء', 'Customers'], d: ['بيانات العملاء وأرصدتهم ومندوب كل عميل.', 'Customer records, balances and each customer\'s rep.'], b: [['np', 'إضافة عميل', 'Add customer'], ['pim', 'استيراد من Excel', 'Import from Excel']] },
+  { r: '#/parties/supplier', t: ['الموردون', 'Suppliers'], d: ['بيانات الموردين وأرصدتهم.', 'Supplier records and balances.'], b: [['np', 'إضافة مورد', 'Add supplier'], ['pim', 'استيراد من Excel', 'Import from Excel']] },
+  { r: '#/quotes', t: ['عروض الأسعار', 'Quotations'], d: ['عرض سعر للعميل يتحول إلى أمر بيع ثم فاتورة.', 'A quote for the customer that becomes a sales order and then an invoice.'], b: [['=#/quotes/new', 'عرض سعر جديد', 'New quotation']] },
+  { r: '#/orders', t: ['أوامر البيع', 'Sales orders'], d: ['أوامر البيع وما سُلّم منها وما فُوتر.', 'Sales orders, what was delivered and what was invoiced.'], b: [['=#/orders/new', 'أمر بيع جديد', 'New sales order']] },
+  { r: '#/sales', t: ['فواتير المبيعات', 'Sales invoices'], d: ['', ''], b: [['=#/sales/new', 'فاتورة مبيعات جديدة', 'New sales invoice']] },
+  { r: '#/purchases', t: ['فواتير المشتريات', 'Purchase bills'], d: ['', ''], b: [['=#/purchases/new', 'فاتورة مشتريات جديدة', 'New purchase bill']] }];
+const asAKP = () => (typeof AKP !== 'undefined' ? AKP : []).concat(AS_EXTRA);
 
 function asDocs() {
-  const docs = [], nav = navItems().filter(i => i.h), open = new Set(nav.map(i => i.h));
+  const docs = [], nav = navItems().filter(i => i.h), open = new Set(nav.flatMap(i => [i.h, i.h.split('?')[0]]));
   const okRoute = h => !h || open.has(h) || open.has(h.split('?')[0]);
-  nav.forEach(i => docs.push({ c: 'n', t: [i.t, tr(i.t)], x: ['', ''], go: i.h }));
+  // every screen the person may open, read from the code (AKP: title, what it is for, its buttons)
+  const scr = asAKP().filter(x => okRoute(x.r)), hasScr = new Set(scr.map(x => x.r));
+  scr.forEach(x => docs.push({ c: 's', t: x.t, x: [x.d[0] + ' ' + x.b.map(b => b[1]).join(' '), x.d[1] + ' ' + x.b.map(b => b[2]).join(' ')], k: x.b.map(b => b[1] + ' ' + b[2]).join(' '), go: x.r }));
+  asAKP().filter(x => !okRoute(x.r)).forEach(x => docs.push({ c: 'x', t: x.t, x: x.d, k: x.b.map(b => b[1] + ' ' + b[2]).join(' '), go: x.r }));
+  nav.forEach(i => { if (!hasScr.has(i.h)) docs.push({ c: 'n', t: [i.t, tr(i.t)], k: i.t + ' ' + tr(i.t), x: ['', ''], go: i.h }); });
   if (typeof HELP !== 'undefined') Object.entries(HELP).forEach(([h, v]) => { if (okRoute(h)) docs.push({ c: 'h', t: v.t, steps: v.s, x: [v.s.map(s => s[0]).join(' '), v.s.map(s => s[1]).join(' ')], go: h }); });
-  if (typeof GUIDE !== 'undefined') Object.values(GUIDE).forEach(g => (g.items || []).forEach(it => {
+  const secs = typeof guideSections === 'function' ? guideSections() : Object.keys(typeof GUIDE !== 'undefined' ? GUIDE : {});
+  if (typeof GUIDE !== 'undefined') Object.entries(GUIDE).filter(([k]) => secs.includes(k)).map(([, g]) => g).forEach(g => (g.items || []).forEach(it => {
     let show = true; try { show = !it.when || it.when(); } catch (e) { show = false; }
     if (show) docs.push({ c: 'u', t: it.t, steps: it.s, x: [it.s.map(s => s[0]).join(' '), it.s.map(s => s[1]).join(' ')], go: okRoute(it.go) ? it.go : '' }); }));
   if (typeof AKB !== 'undefined') AKB.forEach(d => docs.push(d));
   // both languages are searched, whatever the screen language
   return docs.map(d => Object.assign({}, d, { t: (d.t[0] || '') + ' ' + (d.t[1] || ''), k: d.k || '', x: (d.x[0] || '') + ' ' + (d.x[1] || ''), tt: d.t, xx: d.x }));
+}
+const asScreen = h => (h ? asAKP().find(x => x.r === h.split('?')[0]) : null);
+// the buttons of a screen as actions: the one that matches the question first
+function asActs(h, q) {
+  const sc = asScreen(h); if (!sc || !sc.b.length) return [];
+  const qt = AE.expand(AE.tokens(q));
+  return sc.b.map(b => ({ act: b[0][0] === '=' ? 'go:' + b[0].slice(1) : 'click:' + sc.r + ':#' + b[0], label: aT([b[1], b[2] || b[1]]), m: AE.tokens(b[1] + ' ' + (b[2] || '')).reduce((a, t) => a + (qt.get(t) || 0), 0) }))
+    .sort((a, b) => b.m - a.m);
 }
 function asIndex() { const key = S.cid + '|' + S.role + '|' + [...(S.roles || [])].join(','); if (!AS.ix || AS.key !== key) { AS.ix = AE.index(asDocs()); AS.key = key; } return AS.ix; }
 
@@ -37,7 +59,7 @@ async function asIntent(q) {
   if (/(شكرا|يعطيك|مشكور|جزاك|thanks|thank you)/.test(n) && n.split(' ').length <= 6) return asCard({ text: aW('العفو، في الخدمة دائما.', 'You are welcome.') });
   // my leave balance
   if (emp && /(رصيد|باقي|كم يوم|متبقي|balance|left)/.test(n) && /(اجاز|leave|vacation)/.test(n)) {
-    const [b] = await db.rpc('annual_leave_balance', { p_emp: S.emp });
+    const b = await leaveBalance();   // the same figure «طلباتي» shows
     return asCard({ text: aW(`رصيد إجازتك السنوية المتبقي: ${b.left} يوم، واستحقاقك في السنة: ${b.ent} يوم.`, `Your remaining annual leave is ${b.left} days; you earn ${b.ent} days a year.`), go: '#/requests', goLabel: aW('اطلب إجازة', 'Request leave'), act: 'req:leave' });
   }
   // a new request of a kind
@@ -62,6 +84,8 @@ async function asIntent(q) {
     const on = es.filter(e => !e.end_date || e.end_date >= t), sa = on.filter(e => e.is_saudi).length;
     return asCard({ text: aW(`عدد الموظفين على رأس العمل: ${on.length}، منهم ${sa} سعوديون.`, `${on.length} employees in service, ${sa} of them Saudi.`), go: '#/employees', goLabel: aW('الموظفون', 'Employees') });
   }
+  if (!isHR() && /((كم|عدد) (ال)?(موظف|عامل|عمال)|how many (employees|staff)|headcount)/.test(n))
+    return asCard({ text: aW('أعداد الموظفين وبياناتهم عند الموارد البشرية والإدارة، وليست ضمن صلاحيات حسابك.', 'Headcount and staff records are for HR and management; they are not within your account\'s permissions.') });
   // add an employee (HR)
   if (isHR() && /(اضيف|اضافه|ادخل|اسجل|ابي اسجل|add|new) (موظف|employee)/.test(n))
     return asCard({ text: aW('أفتح لك نموذج إضافة موظف: الاسم والرقم الوظيفي والراتب الأساسي تكفي للبداية، والباقي تكمله لاحقا.', 'Opening the add-employee form: the name, employee number and basic salary are enough to start.'), act: 'click:#/employees:#ne', auto: true });
@@ -81,13 +105,32 @@ async function asIntent(q) {
 
 // ---------- search answers ----------
 function asSearch(q) {
-  const hits = AE.search(asIndex(), q, 6);
+  // a «how do I / I want to» question goes to the screen that does it; a legal question to the article that cites the law
+  const n = AE.norm(q), how = /(كيف|ابي|ابغي|ابغا|ودي|اسوي|اضيف|اسجل|انشئ|اطبع|اصدر|استورد|اضبط|اعدل|احذف|اعتمد|ارفع|اجهز|افتح|وين القي|how|add|create|make|print|import|set up|edit|where)/.test(n),
+    law = /(نظام العمل|ماده|يحق|استحق|مده|حق العامل|قانون|law|article|entitled|legal)/.test(n);
+  const W8 = { x: how ? 1.2 : 0.8, s: how ? 1.7 : 1, h: how ? 1.5 : 1, u: how ? 1.4 : 1, n: how ? 1.3 : 1, a: law ? 1.5 : how ? 0.75 : 1, g: law ? 1.2 : how ? 0.7 : 1, p: how ? 0.8 : 1 };
+  const hits = AE.search(asIndex(), q, 14).map(h => ({ d: h.d, s: h.s * (W8[h.d.c] || 1) })).sort((a, b) => b.s - a.s).slice(0, 6);
   if (!hits.length || hits[0].s < 1.2) return null;
+  // a screen this person may use wins over a closed one when it is nearly as close
+  if (hits[0].d.c === 'x') { const ok = hits.find(h => 'shun'.includes(h.d.c) && h.s >= hits[0].s * 0.8); if (ok) hits.unshift(hits.splice(hits.indexOf(ok), 1)[0]); }
   const d = hits[0].d, rel = hits.slice(1).filter(h => h.s > hits[0].s * 0.45 && aT(h.d.tt) !== aT(d.tt)).slice(0, 3).map(h => aT(h.d.tt));
   const site = u => (typeof SITE_URL !== 'undefined' ? SITE_URL : '../') + u;
   if (d.c === 'a' || d.c === 'g' || d.c === 'p') return asCard({ title: d.tt, text: aT(d.xx), ref: d.r || '', link: site(d.u), linkLabel: d.c === 'p' ? aW('افتح السياسة', 'Open the policy') : aW('اقرأ المزيد', 'Read more'), rel });
-  if (d.c === 'n') return asCard({ title: d.tt, text: aW('هذه الصفحة متاحة لك:', 'This page is available to you:'), go: d.go, goLabel: aW('افتح', 'Open'), rel });
-  return asCard({ title: d.tt, steps: d.steps, go: d.go, goLabel: aW('افتح الصفحة', 'Open the page'), rel });
+  if (d.c === 'x') {   // a screen this person may not open
+    const r = d.go, mod = typeof routeModule === 'function' ? routeModule(r) : null;
+    const why = typeof PREMIUM_ROUTES !== 'undefined' && PREMIUM_ROUTES.some(p => r.startsWith(p)) && !S.premium && !IN_APP ? aW('هذه الخدمة ضمن باقة «ريادة». يستطيع مالك المنشأة ترقية الباقة.', 'This is part of the Riyada plan; the company owner can upgrade.')
+      : mod && typeof modOn === 'function' && !modOn(mod) ? aW('هذا القسم غير مشمول في باقة منشأتك.', 'This module is not part of your company\'s plan.')
+      : /^#\/att/.test(r) && !(S.company && S.company.att_enabled) ? aW('تسجيل الحضور غير مفعّل في منشأتك، ويفعّله مسؤول الموارد البشرية من إعدادات الحضور.', 'Attendance is not switched on for your company; HR turns it on in the attendance settings.')
+      : has('owner') ? aW('هذه الصفحة غير متاحة لحسابك.', 'This page is not available to your account.')
+      : aW('هذه الخدمة ليست ضمن صلاحيات حسابك. إن كنت تحتاجها فاطلبها من الموارد البشرية أو مالك المنشأة.', 'This is not within your account\'s permissions. If you need it, ask HR or the company owner.');
+    return asCard({ title: d.tt, text: why, rel });
+  }
+  const acts = asActs(d.go, q);
+  const hp = typeof helpFor === 'function' && d.go ? helpFor(d.go) : null;
+  if ((d.c === 'n' || d.c === 's') && hp && !aT((asScreen(d.go) || { d: ['', ''] }).d)) return asCard({ title: d.tt, steps: hp[1].s, sub: acts.length ? aW('ابدأ مباشرة:', 'Start right away:') : '', acts, go: d.go, goLabel: aW('افتح الصفحة', 'Open the page'), rel });
+  if (d.c === 'n' || d.c === 's') return asCard({ title: d.tt, text: aT((asScreen(d.go) || { d: ['', ''] }).d) || aW('هذه الصفحة متاحة لك.', 'This page is available to you.'),
+    sub: acts.length ? aW('تقدر تنفذ من هنا مباشرة:', 'You can do it from here:') : '', acts, go: d.go, goLabel: aW('افتح الصفحة', 'Open the page'), rel });
+  return asCard({ title: d.tt, steps: d.steps, sub: acts.length ? aW('ابدأ مباشرة:', 'Start right away:') : '', acts, go: d.go, goLabel: aW('افتح الصفحة', 'Open the page'), rel });
 }
 
 async function asAnswer(q) {
@@ -96,13 +139,17 @@ async function asAnswer(q) {
 }
 
 function asSuggestions() {
-  const s = [];
+  const s = [], nav = h => navItems().some(i => i.h && i.h.split('?')[0] === h);
   if (S.emp) s.push(aW('كم رصيد إجازتي؟', 'How much leave do I have?'), aW('أبي أطلب إجازة', 'I want to request leave'), aW('وين وصل طلبي؟', 'Where is my request?'));
-  if (isHR()) s.push(aW('كم موظف عندي؟', 'How many employees do I have?'), aW('أضيف موظف', 'Add an employee'));
-  if (navItems().some(i => i.h === '#/approvals')) s.push(aW('الطلبات بانتظار اعتمادي', 'Requests waiting for my approval'));
-  if (can('sales')) s.push(aW('الفواتير المتأخرة', 'Overdue invoices'));
-  s.push(aW('مدة الإجازة السنوية في نظام العمل', 'Annual leave under the Labor Law'), aW('كيف تحسب مكافأة نهاية الخدمة؟', 'How is end-of-service pay worked out?'));
-  return s.slice(0, 6);
+  if (nav('#/approvals') && (has('manager') || S.hasTeam || NAVC.approvals)) s.push(aW('الطلبات بانتظار اعتمادي', 'Requests waiting for my approval'));
+  if (isHR()) s.push(aW('كم موظف عندي؟', 'How many employees do I have?'), aW('أضيف موظف', 'Add an employee'), aW('كيف اسوي مسير رواتب', 'How do I run payroll?'));
+  if (can('je')) s.push(aW('اسوي قيد يومية', 'Make a journal entry'), aW('كيف أقفل الشهر', 'How do I close the month?'));
+  if (can('sales')) s.push(aW('الفواتير المتأخرة', 'Overdue invoices'), aW('ابي اسوي عرض سعر', 'I want to make a quotation'), aW('كيف اضيف عميل', 'How do I add a customer?'));
+  if (can('purch')) s.push(aW('طلب شراء جديد', 'A new purchase request'));
+  if (can('stock') || can('items')) s.push(aW('كيف اسوي جرد للمخزون', 'How do I count stock?'));
+  if (!S.emp && !isHR()) s.push(aW('كيف أبدأ؟', 'How do I start?'));
+  s.push(aW('مدة الإجازة السنوية في نظام العمل', 'Annual leave under the Labor Law'));
+  return [...new Set(s)].slice(0, 6);
 }
 
 // ---------- the chat ----------
@@ -113,7 +160,8 @@ function asMsgHtml(m) {
     ${a.list ? `<ul>${a.list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     ${a.steps ? `<ol>${a.steps.map(s => `<li>${esc(aT(s))}</li>`).join('')}</ol>` : ''}
     ${a.ref ? `<div class="small muted">${esc(aW('المرجع: ', 'Source: ') + a.ref)}</div>` : ''}
-    ${a.go || a.link || a.act ? `<div class="asb">${a.act ? `<button type="button" class="btn sm pri" data-act="${esc(a.act)}">${esc(a.goLabel || aW('نفّذ', 'Do it'))}</button>` : a.go ? `<a class="btn sm pri" href="${esc(a.go)}" data-go>${esc(a.goLabel || aW('افتح', 'Open'))}</a>` : ''}${a.link ? `<a class="btn sm" href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.linkLabel)}</a>` : ''}</div>` : ''}
+    ${a.acts && a.acts.length ? `<div class="small muted" style="margin-top:6px">${esc(a.sub || '')}</div><div class="asb">${a.acts.map((x, i) => `<button type="button" class="btn sm${i === 0 && x.m ? ' pri' : ''}" data-act="${esc(x.act)}">${esc(x.label)}</button>`).join('')}</div>` : ''}
+    ${a.go || a.link || a.act ? `<div class="asb">${a.act ? `<button type="button" class="btn sm pri" data-act="${esc(a.act)}">${esc(a.goLabel || aW('نفّذ', 'Do it'))}</button>` : a.go ? `<a class="btn sm${a.acts && a.acts.length ? '' : ' pri'}" href="${esc(a.go)}" data-go>${esc(a.goLabel || aW('افتح', 'Open'))}</a>` : ''}${a.link ? `<a class="btn sm" href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.linkLabel)}</a>` : ''}</div>` : ''}
     ${a.rel && a.rel.length ? `<div class="asr">${esc(aW('مواضيع قريبة:', 'Related:'))} ${a.rel.map(r => `<button type="button" class="chip" data-q="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : ''}</div></div>`;
 }
 async function asDo(act, d) {
@@ -127,6 +175,7 @@ async function asDo(act, d) {
     const rk = $('#dlg[open] #rk'); if (!rk) return;
     if ([...rk.options].some(o => o.value === a)) { rk.value = a; rk.dispatchEvent(new Event('change', { bubbles: true })); }
     const sub = $('#dlg[open] select[name=sub]'); if (b && sub && [...sub.options].some(o => o.value === b)) { sub.value = b; sub.dispatchEvent(new Event('change', { bubbles: true })); }
+  } else if (kind === 'go') { location.hash = a;
   } else if (kind === 'click') {
     const route = a, sel = b;
     if (location.hash !== route) location.hash = route;
@@ -137,7 +186,8 @@ async function asDo(act, d) {
 function assistantOpen() {
   if (!AS.log.length) {
     const h = typeof helpFor === 'function' ? helpFor(location.hash) : null;
-    AS.log.push({ a: asCard({ text: aW('أهلا، أنا رشيد مساعد وعد. اسألني عن أي شيء في النظام أو نظام العمل، أو اطلب خدمة وأنا أفتحها لك.', 'Hi, I am Rasheed, the Waad assistant. Ask about anything in the system or the Labor Law, or ask for a service and I will open it for you.') }) });
+    const fn = S.myEmp && S.myEmp.full_name ? S.myEmp.full_name.split(' ')[0] + '، ' : '', fne = S.myEmp && (S.myEmp.full_name_en || '').split(' ')[0];
+    AS.log.push({ a: asCard({ text: aW('أهلا ' + fn + 'أنا رشيد مساعد وعد. اسألني عن أي شيء في النظام أو نظام العمل، أو اطلب خدمة وأنا أفتحها لك.', 'Hi' + (fne ? ' ' + fne : '') + ', I am Rasheed, the Waad assistant. Ask about anything in the system or the Labor Law, or ask for a service and I will open it for you.') }) });
     if (h) AS.log.push({ a: asCard({ title: h[1].t, steps: h[1].s }) });
   } else { const h = typeof helpFor === 'function' ? helpFor(location.hash) : null; const last = AS.log[AS.log.length - 1];
     if (h && !(last.a && last.a.title === h[1].t)) AS.log.push({ a: asCard({ title: h[1].t, steps: h[1].s }) }); }
