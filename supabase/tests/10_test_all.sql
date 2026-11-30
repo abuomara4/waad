@@ -915,10 +915,11 @@ insert into public.holidays(company_id, day, name) values (:'cid', '2030-01-10',
 select t.ok(public.pen_grievance_deadline(:'cid', '2030-01-01') = '2030-02-01' and public.pen_grievance_deadline(:'cid2', '2030-01-01') = '2030-01-31', 'the grievance window is 30 days excluding public holidays (Art. 72)');
 -- payroll: Art. 70 cap and carry-over, Art. 73 fines account
 insert into public.penalties(company_id, employee_id, code, occurred_on, discovered_on, step, action, daily_wage, fine, status, notified_on, created_at) values
- (:'cid', :'e_emp', 'C16', '2026-12-01', '2026-12-01', 4, 'd5', 350, 1750, 'applied', '2026-12-02', now() - interval '2 minutes'),
- (:'cid', :'e_emp', 'C01', '2026-12-03', '2026-12-03', 2, 'd2', 350, 700, 'applied', '2026-12-04', now() - interval '1 minute');
+ (:'cid', :'e_emp', 'C16', '2031-06-01', '2031-06-01', 4, 'd5', 350, 1750, 'applied', '2031-06-02', now() - interval '2 minutes'),
+ (:'cid', :'e_emp', 'C01', '2031-06-03', '2031-06-03', 2, 'd2', 350, 700, 'applied', '2031-06-04', now() - interval '1 minute');
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
-select public.payroll_prepare(:'cid', 2026, 12, '2026-12-27') as dec26 \gset
+-- a fixed month far from today: the current month's payroll is prepared and approved earlier in this file
+select public.payroll_prepare(:'cid', 2031, 6, '2031-06-27') as dec26 \gset
 select t.ok((select penalty_fine = 1750 from public.payroll_lines where run_id = :'dec26' and employee_id = :'e_emp'), 'fines deducted in a month never exceed five days'' wage (Art. 70)');
 reset role;
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
@@ -927,7 +928,7 @@ select public.payroll_approve(:'dec26') as dec_je \gset
 select t.ok((select credit from public.journal_lines where entry_id = :'dec_je' and account_code = '2450') >= 1750, 'fines go to the workers'' fines account, not income (Art. 73)');
 reset role;
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
-select public.payroll_prepare(:'cid', 2027, 1, '2027-01-27') as jan27 \gset
+select public.payroll_prepare(:'cid', 2031, 7, '2031-07-27') as jan27 \gset
 select t.ok((select penalty_fine = 700 from public.payroll_lines where run_id = :'jan27' and employee_id = :'e_emp'), 'the rest of the fines carries to the next month');
 reset role;
 
