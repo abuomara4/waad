@@ -11,14 +11,16 @@
     ]
   },
   "ios": {
-    "contentInset": "automatic",
+    "contentInset": "never",
     "backgroundColor": "#131B2E",
     "limitsNavigationsToAppBoundDomains": false
   },
   "plugins": {
     "SplashScreen": {
-      "launchShowDuration": 800,
-      "backgroundColor": "#131B2E"
+      "launchShowDuration": 8000,
+      "launchAutoHide": true,
+      "backgroundColor": "#131B2E",
+      "showSpinner": false
     }
   }
 }

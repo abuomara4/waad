@@ -43,16 +43,18 @@
 5. أكمل صفحة المتجر من `store/listing.md` والصور من `store/`، واملأ «أمان البيانات»، ثم أرسل للمراجعة.
 
 ## الخطوة 2: App Store (آيفون)
-**المطلوب منك:** حساب Apple Developer (99 دولارا سنويا؛ للمنشأة يحتاج رقم D-U-N-S)، و Xcode و CocoaPods على جهازك الماك، و Node.js.
+**المطلوب منك:** حساب Apple Developer (99 دولارا سنويا؛ للمنشأة يحتاج رقم D-U-N-S)، و Xcode و Node.js على جهازك الماك.
 
-1. في `mobile/ios`:
+1. ابنِ التطبيق بأمر واحد (يبني في `~/waad-ios` خارج سطح المكتب، لأن ملفات iCloud تعطل Xcode):
    ```
-   npm install
-   npx cap add ios
-   npx cap sync ios
-   npx cap open ios
+   bash mobile/ios/build.sh                                   # النظام الحالي على GitHub Pages
+   bash mobile/ios/build.sh --domain waad.sa --app-path /app/ # بعد الدومين الخاص
+   bash mobile/ios/build.sh --sim                             # ويبنيه للمحاكي أيضا
    ```
-2. في Xcode: اختر فريقك (Signing & Capabilities)، وضع `store/ios-icon-1024.png` في AppIcon، واجعل اسم العرض «وعد».
+   يضبط كل مرة: رابط النظام واسم التطبيق (`ios/capacitor.config.template.json`)، وأقل إصدار iOS 15، ونصوص الصلاحيات
+   (`ios/permissions.json`: الكاميرا والموقع وبصمة الوجه والصور)، والأيقونة، وشاشة البداية بالشعار (`ios/resources/`).
+   لا تعدّل هذه الأشياء يدويا في Xcode: Capacitor يعيد توليد المشروع وتضيع.
+2. افتحه في Xcode: `cd ~/waad-ios && npx cap open ios`، واختر فريقك (Signing & Capabilities).
 3. Product → Archive ← Distribute → App Store Connect، ثم أكمل الصفحة من `store/listing.md` ولقطات `store/iphone/`.
 
 **تنبيه مهم عن قبول Apple:** Apple قد ترفض تطبيقا يعرض موقعا فقط (الإرشاد 4.2 «الحد الأدنى من الوظائف»).
