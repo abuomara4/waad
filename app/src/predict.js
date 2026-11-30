@@ -10,7 +10,7 @@ const prCard = (t, v, s) => `<div class="card kpi"><div class="muted small">${es
 const prSec = (t, note, body) => `<div class="card"><h2>${esc(tr(t))}</h2>${note ? `<p class="small muted" style="margin-top:-4px">${esc(tr(note))}</p>` : ''}${body}</div>`;
 const prBars = (vals, labels, colorOf) => { const mx = Math.max(1, ...vals.map(v => Math.abs(v)));
   return `<div style="display:grid;grid-template-columns:repeat(${vals.length},minmax(0,1fr));gap:3px;align-items:end;height:120px">${vals.map((v, i) => `<div title="${esc(labels[i])}: ${esc(moneyN(v))}" style="height:${Math.max(2, Math.round(Math.abs(v) / mx * 116))}px;background:${colorOf(v, i)};border-radius:4px 4px 0 0"></div>`).join('')}</div>
-    <div style="display:grid;grid-template-columns:repeat(${vals.length},minmax(0,1fr));gap:3px" class="small muted num">${labels.map(l => `<div style="text-align:center;font-size:9px;overflow:hidden;white-space:nowrap">${esc(l)}</div>`).join('')}</div>`; };
+    <div style="display:grid;grid-template-columns:repeat(${vals.length},minmax(0,1fr));gap:3px" class="small muted num">${labels.map(l => `<div class="barlbl">${esc(l)}</div>`).join('')}</div>`; };
 VIEWS['#/predict'] = async (page, arg) => {
   const tabs = PR_TABS.filter(t => t[2]()); if (!tabs.length) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const tab = tabs.some(t => t[0] === arg) ? arg : tabs[0][0];

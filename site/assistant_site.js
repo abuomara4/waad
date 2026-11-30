@@ -1,0 +1,67 @@
+/* ===== «مساعد وعد» on the website (site/build.py appends this to the engine as site/assistant.js; loaded only when a
+   visitor opens it). Answers from the site's own texts (window.AKB: FAQ, pages, knowledge centre); prices are the published
+   ones on pricing.html (keep in sync with migration 0172 and the pricing page). Nothing is sent anywhere. ===== */
+(function () {
+  var en = function () { return document.documentElement.lang === 'en'; };
+  var W = function (ar, e) { return en() ? e : ar; };
+  var T = function (p) { return Array.isArray(p) ? (en() ? p[1] || p[0] : p[0] || p[1]) : (p || ''); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  // the published plans (pricing.html): monthly price incl. VAT, employees included, price of each extra employee, the most
+  var PLANS = [{ n: ['أساس', 'Asas'], p: 499, inc: 10, x: 12, max: 25, m: ['الموارد البشرية والرواتب، والمالية والمحاسبة', 'HR and payroll, finance and accounting'] },
+    { n: ['نمو', 'Numow'], p: 999, inc: 25, x: 10, max: 75, m: ['أساس + المبيعات والفوترة الإلكترونية ونقاط البيع، والمشتريات، والمخزون', 'Asas + sales, e-invoicing and POS, purchasing and inventory'] },
+    { n: ['ريادة', 'Riyada'], p: 1499, inc: 75, x: 8, max: 300, m: ['كل الأقسام ومنها المشاريع، مع التقارير والتوقعات والفروع', 'Every module incl. projects, with reports, forecasts and branches'] }];
+  var docs = (window.AKB || []).map(function (d) { return { c: d.c, tt: d.t, xx: d.x, u: d.u, r: d.r, t: d.t[0] + ' ' + d.t[1], k: d.k || '', x: d.x[0] + ' ' + d.x[1] }; });
+  var ix = AE.index(docs), log = [];
+  function quote(n) {
+    var ok = PLANS.filter(function (p) { return n <= p.max; }).map(function (p) { return { p: p, m: p.p + Math.max(0, n - p.inc) * p.x }; });
+    if (!ok.length) return { text: W('فوق 300 موظف نجهز لك عرض «مؤسسات» حسب احتياجك.', 'Above 300 employees we prepare an Enterprise offer for you.'), link: 'contact.html#contact', linkLabel: W('تواصل معنا', 'Contact us') };
+    return { title: W('السعر الشهري لـ ' + n + ' موظفا', 'Monthly price for ' + n + ' employees'), list: ok.map(function (o) { return T(o.p.n) + ': ' + o.m.toLocaleString('en') + W(' ريال شهريا', ' SAR a month') + ' (' + T(o.p.m) + ')'; }),
+      text: W('الأسعار شاملة الضريبة. الدفع السنوي بسعر 10 أشهر عن 12 شهرا، وكل الباقات تبدأ بتجربة مجانية 14 يوما.', 'Prices include VAT. Paying yearly costs 10 months for 12, and every plan starts with a free 14-day trial.'), link: 'pricing.html', linkLabel: W('صفحة الأسعار', 'Pricing page') };
+  }
+  function answer(q) {
+    var n = AE.norm(q), num = (n.match(/\d+/) || [])[0];
+    if (/^(السلام|سلام|مرحب|هلا|اهلا|hi|hello|hey)/.test(n) && n.split(' ').length <= 4) return { text: W('أهلا بك. اسألني عن وعد وأسعاره ومزاياه، أو عن نظام العمل، أو اطلب التجربة المجانية.', 'Hello. Ask me about Waad, its prices and features, the Labor Law, or start the free trial.') };
+    if (num && /(موظف|عامل|employee|staff)/.test(n)) return quote(+num);
+    if (/(سعر|اسعار|تكلف|كم الاشتراك|باقه|باقات|price|pricing|cost|plan)/.test(n)) return { title: W('الباقات والأسعار', 'Plans and prices'), list: PLANS.map(function (p) { return T(p.n) + ': ' + p.p.toLocaleString('en') + W(' ريال شهريا، تشمل ', ' SAR a month, includes ') + p.inc + W(' موظفين، وكل موظف إضافي ', ' employees, each extra one ') + p.x + W(' ريال (حتى ', ' SAR (up to ') + p.max + ')'; }).concat([W('«مؤسسات» فوق 300 موظف: عرض خاص', 'Enterprise above 300 employees: a custom offer')]),
+      text: W('شاملة الضريبة، والسنوي بسعر 10 أشهر. اكتب عدد موظفيك (مثل: 40 موظف) وأحسب لك السعر.', 'VAT included; yearly costs 10 months. Type your headcount (e.g. 40 employees) and I will work out the price.'), link: 'pricing.html', linkLabel: W('صفحة الأسعار', 'Pricing page') };
+    if (/(جرب|تجربه|اشترك|ابدا|حساب جديد|سجلني|try|trial|sign up|start)/.test(n)) return { text: W('التجربة مجانية 14 يوما بكل المزايا ودون بطاقة دفع. أنشئ حسابك وابدأ ببيانات منشأتك.', 'The trial is free for 14 days with every feature and no card. Create your account and start with your company data.'), link: 'app/?start=signup', linkLabel: W('ابدأ التجربة المجانية', 'Start the free trial') };
+    if (/(دخول|سجل دخول|login|sign in)/.test(n)) return { text: W('الدخول للمشتركين من صفحة النظام: برمز المنشأة والرقم الوظيفي للموظفين، أو بالبريد للإدارة.', 'Subscribers sign in on the system page: company code and employee number for staff, or e-mail for management.'), link: 'app/', linkLabel: W('دخول النظام', 'Sign in') };
+    if (/(تواصل|اتصل|رقم|واتساب|ايميل|بريد|عرض توضيحي|ديمو|contact|whatsapp|email|demo|call)/.test(n)) return { text: W('يسعدنا تواصلك بالواتساب أو الإيميل من صفحة التواصل.', 'Reach us by WhatsApp or e-mail from the contact page.'), link: 'contact.html#contact', linkLabel: W('تواصل معنا', 'Contact us') };
+    var h = AE.search(ix, q, 6);
+    if (!h.length || h[0].s < 1.2) return { text: W('لم أجد إجابة دقيقة. جرب كلمات أخرى، أو تواصل معنا وسنجيبك.', 'I could not find a clear answer. Try other words, or contact us and we will answer.'), link: 'contact.html#contact', linkLabel: W('تواصل معنا', 'Contact us') };
+    var d = h[0].d, rel = h.slice(1).filter(function (x) { return x.s > h[0].s * 0.45 && T(x.d.tt) !== T(d.tt); }).slice(0, 3).map(function (x) { return T(x.d.tt); });
+    return { title: d.tt, text: T(d.xx), ref: d.r || '', link: d.u, linkLabel: d.c === 's' ? W('افتح الصفحة', 'Open the page') : d.c === 'p' ? W('افتح السياسة', 'Open the policy') : W('اقرأ المزيد', 'Read more'), rel: rel };
+  }
+  function msg(m) {
+    if (m.me) return '<div class="asm me" dir="auto">' + esc(m.q) + '</div>';
+    var a = m.a;
+    return '<div class="asrow"><span class="asav" aria-hidden="true">' + (en() ? 'R' : 'ر') + '</span><div class="asm bot">' + (a.title ? '<b>' + esc(T(a.title)) + '</b>' : '') + (a.text ? '<p>' + esc(a.text) + '</p>' : '') +
+      (a.list ? '<ul>' + a.list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+      (a.ref ? '<div class="asref">' + esc(W('المرجع: ', 'Source: ') + a.ref) + '</div>' : '') +
+      (a.link ? '<div class="asb"><a class="btn gold" href="' + esc(a.link) + '">' + esc(a.linkLabel) + '</a></div>' : '') +
+      (a.rel && a.rel.length ? '<div class="asr">' + esc(W('مواضيع قريبة:', 'Related:')) + ' ' + a.rel.map(function (r) { return '<button type="button" class="chip" data-q="' + esc(r) + '">' + esc(r) + '</button>'; }).join('') + '</div>' : '') + '</div></div>';
+  }
+  window.waadAssistant = function () {
+    var p = document.getElementById('aspanel');
+    if (!p) {
+      p = document.createElement('div'); p.id = 'aspanel'; p.className = 'aspanel'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', W('رشيد · مساعد وعد', 'Rasheed · Waad assistant'));
+      document.body.appendChild(p);
+      p.addEventListener('click', function (e) { var c = e.target.closest('[data-q]'); if (c) { e.preventDefault(); ask(c.dataset.q); } if (e.target.closest('#asx')) close(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && p.classList.contains('on')) close(); });
+    }
+    var sug = [W('كم السعر؟', 'How much is it?'), W('عندي 40 موظف، كم أدفع؟', 'I have 40 employees, what do I pay?'), W('ابدأ التجربة المجانية', 'Start the free trial'), W('هل يرسل وعد الملفات إلى مدد؟', 'Does Waad send files to Mudad?'), W('مدة الإجازة السنوية', 'Annual leave length'), W('أين تُخزن بياناتي؟', 'Where is my data stored?')];
+    if (!log.length) log.push({ a: { text: W('أهلا، أنا رشيد مساعد وعد. اسألني عن النظام وأسعاره ومزاياه، أو عن نظام العمل السعودي.', 'Hi, I am Rasheed, the Waad assistant. Ask me about the system, its prices and features, or the Saudi Labor Law.') } });
+    p.innerHTML = '<div class="ash"><b><span class="asav" aria-hidden="true">' + (en() ? 'R' : 'ر') + '</span> ' + esc(W('رشيد · مساعد وعد', 'Rasheed · Waad assistant')) + '</b><button type="button" id="asx" aria-label="' + esc(W('إغلاق', 'Close')) + '">×</button></div>' +
+      '<div class="aslog" id="aslog" aria-live="polite"></div><div class="aschips">' + sug.map(function (s) { return '<button type="button" class="chip" data-q="' + esc(s) + '">' + esc(s) + '</button>'; }).join('') + '</div>' +
+      '<form class="asin" id="asf"><input id="asq" type="text" autocomplete="off" enterkeyhint="send" aria-label="' + esc(W('اكتب سؤالك', 'Type your question')) + '" placeholder="' + esc(W('اكتب سؤالك…', 'Type your question…')) + '"><button type="submit" class="btn gold">' + esc(W('إرسال', 'Send')) + '</button></form>' +
+      '<div class="asnote">' + esc(W('يجيب من محتوى موقع وعد فقط، ولا يرسل ما تكتبه إلى أي جهة.', 'Answers from Waad\'s own site content; what you type is not sent anywhere.')) + '</div>';
+    var lg = p.querySelector('#aslog'), q = p.querySelector('#asq');
+    var draw = function () { lg.innerHTML = log.map(msg).join(''); lg.scrollTop = lg.scrollHeight; };
+    window.__asAsk = ask;
+    function ask(t) { t = String(t || '').trim(); if (!t) return; log.push({ me: 1, q: t }); log.push({ a: answer(t) }); if (log.length > 40) log = log.slice(-40); draw(); }
+    p.querySelector('#asf').onsubmit = function (e) { e.preventDefault(); var v = q.value; q.value = ''; ask(v); };
+    function close() { p.classList.remove('on'); var b = document.getElementById('asbtn'); if (b) { b.setAttribute('aria-expanded', 'false'); b.focus(); } }
+    draw(); p.classList.add('on'); var b = document.getElementById('asbtn'); if (b) b.setAttribute('aria-expanded', 'true');
+    if (!matchMedia('(pointer:coarse)').matches) q.focus();
+  };
+})();

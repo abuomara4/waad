@@ -2038,6 +2038,14 @@ with sync_playwright() as pw:
     # ---------- help center, «start here», point of sale ----------
     go(o, '#/sales'); o.click('#hb'); o.wait_for_selector('#dlg[open]')
     ok('فواتير المبيعات' in o.inner_text('#dlg') and 'إشعار مدين' in o.inner_text('#dlg'), 'help: «؟» opens the guide of the page you are on')
+    # «مساعد وعد»: the same button is a chat that answers from the company's data and from Waad's texts, and opens services
+    ask = lambda q: (o.fill('#asq', q), o.press('#asq', 'Enter'), o.wait_for_timeout(900), o.locator('.asm.bot').last.inner_text())[-1]
+    ok('على رأس العمل' in ask('كم موظف عندي؟') and 'المادة 109' in ask('كم مدة الإجازة السنوية؟') and 'لم أجد' in ask('qwzx plok'), 'assistant: headcount from the data, the Labor Law with its article, and an honest «not found»')
+    o.fill('#asq', 'أضيف موظف'); o.press('#asq', 'Enter'); o.wait_for_selector('#dlg[open] input[name=full_name]', timeout=8000)
+    ok(o.evaluate('location.hash') == '#/employees', 'assistant: «add an employee» opens the employees page with the new-employee form')
+    o.click('#mx'); o.evaluate("localStorage.setItem('waad.asfab', '1')"); go(o, '#/home'); o.wait_for_selector('#asfab:not([hidden])')
+    o.click('#asfab'); o.wait_for_selector('#dlg[open] #asq'); ok('رشيد' in o.inner_text('#dlg .dh'), 'assistant: the «Ask Rasheed» corner button opens Rasheed on any screen')
+    o.evaluate("localStorage.removeItem('waad.asfab')"); go(o, '#/home')
     o.click('#mx'); o.wait_for_timeout(300)
     go(o, '#/help'); o.wait_for_selector('#hq'); o.fill('#hq', 'زاتكا'); o.wait_for_timeout(300)
     ok(o.locator('.hitem:visible').count() >= 2 and o.locator('.hitem:visible').count() < o.locator('.hitem').count(), 'help center: the search narrows the guides (ZATCA)')

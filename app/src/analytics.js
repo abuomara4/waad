@@ -92,7 +92,7 @@ function anSectionHtml(s) {
   const note = n => `<div style="margin:6px 0"><div class="row small" style="gap:8px"><span class="${n[3] === false ? 'bad' : n[3] ? 'ok' : 'muted'}">●</span><span style="flex:1">${esc(tr(n[0]))}</span><b class="num">${esc(anFmt(n[1], n[2]))}</b>${n[4] != null ? `<span class="muted" style="min-width:70px;text-align:end">${esc(tr('الهدف'))} <span class="num">${esc(anFmt(n[4], n[2]))}</span></span>` : ''}</div>${n[4] != null ? bullet(n[1], n[4], { fmt: v => anFmt(v, n[2]), good: n[3] }) : ''}</div>`;
   const notes = (s.notes || []).length ? `<div class="card"><h2>${esc(tr('مؤشرات تستحق الانتباه'))}</h2>${s.notes.map(note).join('')}</div>` : '';
   return `<section class="ansec" data-an="${s.k}"><h2 class="anh">${esc(tr(s.t))}</h2><div class="grid">${s.kpis.map(kpi).join('')}</div>${notes}
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">${s.charts.map(chart).join('')}</div>${s.tables.map(table).join('')}</section>`;
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))">${s.charts.map(chart).join('')}</div>${s.tables.map(table).join('')}</section>`;
 }
 
 /* ----- exports ----- */
@@ -252,7 +252,7 @@ async function dashBranches(box, title) {
   box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:${title ? '0' : '18px'} 0 6px">${title || `<h2 style="margin:0">${esc(tr('الفروع'))}</h2>`}
       <div class="row" style="gap:6px"><select class="dashp" style="width:auto" aria-label="${esc(tr('الفترة'))}">${DASH_P.map(([x, l]) => opt(x, tr(l), pre)).join('')}</select><a class="btn sm" href="#/branches">${esc(tr('إدارة الفروع'))}</a></div></div>
     <div class="muted small" style="margin-bottom:6px">${fdate(from)} – ${fdate(to)}</div>
-    ${rows.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+    ${rows.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))">
         <div class="card"><h2>${esc(tr('المبيعات والربح حسب الفرع'))}</h2>${barChart(rows.map(r => ({ label: r.branch_id ? r.code : '—', values: [Math.max(0, n0(r.sales)), Math.max(0, n0(r.profit))] })), [{ name: tr('المبيعات'), color: AN_C[0] }, { name: tr('صافي الربح'), color: AN_C[1] }], { fmt: v => money(v) })}</div>
         <div class="card"><h2>${esc(tr('تكلفة الرواتب حسب الفرع'))}</h2>${hbars(rows.map(r => ({ label: nm(r), v: n0(r.payroll) })), v => money(v))}</div></div>
       <div class="card">${tbl([{ t: 'الفرع', h: r => `<span data-nt>${esc(nm(r))}</span>` }, { t: 'المبيعات', r: 1, h: r => money(r.sales) }, { t: 'الفواتير', r: 1, h: r => `<span class="num">${r.sales_n}</span>` },
@@ -278,7 +278,7 @@ async function dashGroup(box, title) {
   if (v === 'sum') {
     const rows = await db.rpc('group_summary', { p_group: g.id, p_from: from, p_to: to }).catch(e => { throw e; });
     const tot = k => rows.reduce((a, r) => a + n0(r[k]), 0);
-    body = `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+    body = `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))">
         <div class="card"><h2>${esc(tr('المبيعات والربح حسب الشركة'))}</h2>${barChart(rows.map(r => ({ label: r.name, values: [Math.max(0, n0(r.sales)), Math.max(0, n0(r.profit))] })), [{ name: tr('المبيعات'), color: AN_C[0] }, { name: tr('صافي الربح'), color: AN_C[1] }], { fmt: x => money(x) })}</div>
         <div class="card"><h2>${esc(tr('النقد والبنك حسب الشركة'))}</h2>${hbars(rows.map(r => ({ label: r.name, v: n0(r.cash) })), x => money(x))}</div></div>
       <div class="card">${tbl([{ t: 'الشركة', h: r => `<b data-nt>${esc(r.name)}</b>` }, { t: 'المبيعات', r: 1, h: r => money(r.sales) }, { t: 'الفواتير', r: 1, h: r => `<span class="num">${r.sales_n}</span>` },

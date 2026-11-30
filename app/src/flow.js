@@ -64,7 +64,7 @@ VIEWS['#/workflows'] = async page => {
   const mn = m => (m.employee_id && em[m.employee_id] ? ((LANG === 'en' && em[m.employee_id].full_name_en) || em[m.employee_id].full_name) : m.user_id === S.session.user.id ? S.session.user.email : '—');
   const admin = has('owner', 'admin'), steps = ['m', 'b', 'p', 'h', 'f', 'g'];
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('مسارات الاعتماد'))}</h1><div class="muted small">${esc(tr('من يعتمد كل نوع طلب وبأي ترتيب. الترتيب ثابت: المدير المباشر ثم الموارد البشرية ثم مدير الموارد البشرية ثم المالية ثم المدير العام.'))}</div></div></div>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))">
       <div class="card"><h2>${esc(tr('مدير الموارد البشرية'))}</h2><select id="whm" ${admin ? '' : 'disabled'}><option value="">${esc(tr('غير معيّن، تُتخطى مرحلته'))}</option>${hrUsers.map(m => opt(m.user_id, mn(m), S.company.hr_manager || '')).join('')}</select>
         <p class="muted small">${esc(tr('يعيّنه المالك أو مدير النظام. إذا كان الشخص نفسه في مرحلتين متتاليتين يعتمد مرة واحدة.'))}</p></div>
       <div class="card"><h2>${esc(tr('مهلة كل مرحلة'))}</h2><div class="row"><input type="number" id="wsla" min="1" max="30" style="width:90px" value="${S.company.request_sla_days || ''}" placeholder="—"><span class="small">${esc(tr('يوم'))}</span><button class="btn sm" id="wslb">${esc(tr('حفظ'))}</button></div>

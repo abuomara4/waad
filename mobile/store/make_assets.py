@@ -40,7 +40,7 @@ with sync_playwright() as p:
       const cust = await db.get('parties', { company_id: 'eq.' + c, kind: 'eq.customer' }), all = await db.get('items', { company_id: 'eq.' + c }), by = Object.fromEntries(all.map(i => [i.code, i]));
       for (const [ci, lines] of [[0, [['PRD-01', 6], ['SRV-01', 2]]], [1, [['SRV-02', 3], ['PRD-02', 10]]], [0, [['PRD-01', 4]]]]) { try { await db.rpc('post_sales_invoice', { p_company: c, p_doc: { party: cust[ci % cust.length].id, lines: lines.map(([k, q]) => ({ item: by[k].id, qty: q, price: by[k].sale_price })) } }); } catch (e) {} }
       return db.rpc('payroll_prepare', { p_company: c, p_year: d.getFullYear(), p_month: d.getMonth() + 1 }); }""")
-    o.reload(); o.wait_for_selector('#nav', state='attached')
+    o.goto(BASE + '/waad-app.html?src=app#/home'); o.wait_for_selector('#nav', state='attached')   # as inside the store apps (IN_APP): no install note or subscription prompts
     for i, (route, cap) in enumerate(CAPS, 1):
         o.evaluate("h => location.hash = h", route.format(run=run)); o.wait_for_timeout(1500); o.evaluate("() => { const b = document.getElementById('subbar'); if (b) b.style.display = 'none'; }")
         o.evaluate("""t => { let c = document.getElementById('storecap'); if (!c) { c = document.createElement('div'); c.id = 'storecap';

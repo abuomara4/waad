@@ -67,3 +67,7 @@ urls = ''.join('  <url><loc>%s</loc></url>\n' % (BASE if out == 'index.html' els
 open(os.path.join(D, 'sitemap.xml'), 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + '</urlset>\n')
 open(os.path.join(D, 'robots.txt'), 'w', encoding='utf-8').write('User-agent: *\nDisallow: /app/\nDisallow: /admin/\nSitemap: %ssitemap.xml\n' % BASE)
 print('built site/sitemap.xml + site/robots.txt')
+
+# «مساعد وعد»: what it knows (the site's FAQ, pages and the knowledge centre) + its engine → site/assistant*.js and app/src/assistant_kb.js
+import assistant_index
+print('built site/assistant.js + site/assistant-kb.js + app/src/assistant_kb.js', assistant_index.build(), 'entries')

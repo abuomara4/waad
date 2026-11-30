@@ -39,6 +39,12 @@ with sync_playwright() as pw:
     ok('975.00' in g.inner_text('#tgosi .tout'), 'tools: GOSI 9.75% for a Saudi registered before July 2024')
     g.goto('file://' + os.path.join(SITE, 'pricing.html')); g.wait_for_selector('#pq .tout p'); g.fill('#pq input[name=n]', '40'); g.check('#pq input[name=sell]'); g.wait_for_timeout(100)
     ok('1,149' in g.inner_text('#pq .tout') and '1,499' in g.inner_text('#pq .tout'), 'pricing: the price calculator works (40 employees who sell = Numow 1,149, Riyada 1,499)')
+    # «مساعد وعد» on the website: loads on demand, prices from the published plans, answers from the knowledge centre
+    g.goto('file://' + os.path.join(SITE, 'index.html')); g.click('#asbtn'); g.wait_for_selector('#aspanel.on #asq')
+    sa = lambda q: (g.fill('#asq', q), g.press('#asq', 'Enter'), g.wait_for_timeout(150), g.locator('#aspanel .asm.bot').last.inner_text())[-1]
+    ok('1,149' in sa('عندي 40 موظف كم ادفع'), 'website assistant: works out the price from the headcount (40 = Numow 1,149)')
+    ok('المادة 75' in sa('كم مدة الإشعار'), 'website assistant: answers the Labor Law with its article (notice, Art. 75)')
+    sa('ابي اجرب'); ok('start=signup' in g.locator('#aspanel .asm.bot').last.inner_html(), 'website assistant: «I want to try» links to the free trial')
     b.close()
 print('%d failed' % len(fails))
 sys.exit(1 if fails else 0)

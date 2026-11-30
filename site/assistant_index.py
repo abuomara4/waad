@@ -1,0 +1,77 @@
+"""Builds what «مساعد وعد» knows, from Waad's own published texts only (no outside source, nothing invented):
+  - the knowledge centre guides (site/kb/articles.py, one entry per paragraph, legal figures with their article numbers),
+    the policy library (kb/policies.py), the glossary (kb/glossary.py);
+  - for the website also every FAQ on the pages (<details><summary>) and the site's pages themselves.
+Writes app/src/assistant_kb.js (const AKB, built into the system) and site/assistant-kb.js (window.AKB for the website),
+and copies the engine app/src/assistant_engine.js + site/assistant_site.js into site/assistant.js.
+Run by site/build.py; app/build.py only reads the generated file."""
+import json, os, re, html, sys
+D = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, D)
+from kb.articles import ARTICLES
+from kb.policies import POLICIES
+from kb.glossary import GROUPS
+
+def pair(a, b): return [a, b]
+
+def kb_docs():
+    docs = []
+    for a in ARTICLES:
+        for h in a['body']:
+            har, hen, tar, ten = h
+            docs.append(dict(c='a', t=pair(a['ar'] + ' · ' + har, a['en'] + ' · ' + hen), x=pair(tar, ten), u='blog-%s.html' % a['slug'], r=a.get('refs', '')))
+    for p in POLICIES:
+        pur = p['purpose']
+        docs.append(dict(c='p', t=pair(p['ar'], p['en']), x=pair(pur[0], pur[1]) if isinstance(pur, (list, tuple)) else pair(pur, pur), u='policy-%s.html' % p['slug'], r=p.get('refs', '')))
+    for g in GROUPS:
+        for ar, en, dar, den in g[3]:
+            docs.append(dict(c='g', t=pair(ar, en), x=pair(dar, den), u='knowledge.html'))
+    return docs
+
+TAG = re.compile(r'<[^>]+>')
+def spans(s):   # '<span class="ar">…</span><span class="en">…</span>' → [ar, en]
+    ar = re.search(r'<span class="ar">(.*?)</span>', s, re.S); en = re.search(r'<span class="en">(.*?)</span>', s, re.S)
+    clean = lambda m: html.unescape(TAG.sub('', m.group(1))).strip() if m else ''
+    a, e = clean(ar), clean(en)
+    if not a and not e: a = e = html.unescape(TAG.sub('', s)).strip()
+    return [a or e, e or a]
+
+PAGES = [  # file, [ar, en] title, [ar, en] what it is, words people use for it
+    ('index.html', ['الصفحة الرئيسية', 'Home'], ['نظرة عامة على وعد: نظام سعودي للمنشآت يجمع الموارد البشرية والرواتب والمالية والمبيعات والمشتريات والمخزون والمشاريع، بالعربي والإنجليزي.', 'An overview of Waad: a Saudi system that brings HR and payroll, finance, sales, purchasing, inventory and projects together, in Arabic and English.'], 'وعد نظام مميزات'),
+    ('modules.html', ['الأقسام', 'Modules'], ['تفاصيل أقسام وعد: الموارد البشرية والرواتب، المالية والمحاسبة، المبيعات والتسويق، المشتريات، المخزون، والمشاريع.', 'The details of each module: HR and payroll, finance and accounting, sales and marketing, purchasing, inventory and projects.'], 'اقسام مميزات خدمات modules features'),
+    ('pricing.html', ['الباقات والأسعار', 'Plans and prices'], ['أسعار باقات أساس ونمو وريادة، وحاسبة السعر حسب عدد الموظفين، والدفع الشهري أو السنوي.', 'The prices of the Asas, Numow and Riyada plans, a calculator by number of employees, and monthly or yearly payment.'], 'سعر اسعار باقه اشتراك تكلفه كم price cost plan'),
+    ('tools.html', ['الحاسبات المجانية', 'Free calculators'], ['حاسبات مجانية: نهاية الخدمة، صافي الراتب، التأمينات، العمل الإضافي، رصيد الإجازة، الإجازة المرضية، الإشعار، الضريبة، نطاقات، وحاسبات مالية.', 'Free calculators: end of service, net salary, GOSI, overtime, leave balance, sick leave, notice, VAT, Nitaqat, and finance calculators.'], 'حاسبه احسب حساب calculator calculate'),
+    ('knowledge.html', ['مركز وعد للمعرفة', 'Waad knowledge centre'], ['أدلة نظام العمل والمالية، ومكتبة السياسات، والأوصاف الوظيفية، ومسرد المصطلحات.', 'Guides to the Labor Law and finance, a policy library, job descriptions and a glossary.'], 'مقالات ادله معرفه وصف وظيفي articles guides job description'),
+    ('trust.html', ['التوافق والأمان', 'Compliance and security'], ['كيف يطبق وعد نظام العمل والتأمينات والضريبة ونطاقات، وكيف يحمي بيانات كل منشأة.', 'How Waad applies the Labor Law, GOSI, VAT and Nitaqat, and how it protects each company\'s data.'], 'امان حمايه خصوصيه بيانات security privacy data'),
+    ('founding.html', ['برنامج المنشآت المؤسِّسة', 'Founding companies programme'], ['برنامج لأول المنشآت: ننقل بياناتك ونشغل أول مسير رواتب معك، بسعر ثابت سنتين.', 'A programme for the first companies: we move your data and run your first payroll with you, at a price fixed for two years.'], 'مؤسسه نقل بيانات founding'),
+    ('contact.html', ['تواصل معنا والأسئلة الشائعة', 'Contact and FAQ'], ['الأسئلة الشائعة وطرق التواصل مع فريق وعد بالواتساب أو الإيميل.', 'Common questions and how to reach the Waad team by WhatsApp or e-mail.'], 'تواصل اتصال رقم واتساب ايميل جوال دعم contact whatsapp email phone'),
+    ('industries.html', ['وعد حسب القطاع', 'Waad by industry'], ['كيف يخدم وعد كل قطاع: التجارة، المقاولات، الخدمات، المطاعم وغيرها.', 'How Waad serves each industry: trade, contracting, services, restaurants and more.'], 'قطاع نشاط industry'),
+    ('updates.html', ['ما الجديد', 'What\'s new'], ['آخر الإضافات والتحسينات في وعد.', 'The latest additions and improvements to Waad.'], 'جديد تحديث اصدار new update'),
+]
+
+def site_docs():
+    docs = []
+    for f, t, x, k in PAGES:
+        docs.append(dict(c='s', t=t, x=x, k=k, u=f))
+    for name in sorted(os.listdir(os.path.join(D, 'pages'))):
+        if not name.endswith('.html'): continue
+        src = open(os.path.join(D, 'pages', name), encoding='utf-8').read()
+        page = 'index.html' if name == 'home.html' else name
+        for m in re.finditer(r'<details[^>]*>\s*<summary>(.*?)</summary>(.*?)</details>', src, re.S):
+            docs.append(dict(c='f', t=spans(m.group(1)), x=spans(m.group(2)), u=page + ('#faq' if name == 'contact.html' else '')))
+    return docs
+
+def dump(docs): return json.dumps(docs, ensure_ascii=False, separators=(',', ':'))
+
+def build():
+    kb = kb_docs()
+    head = '/* generated by site/assistant_index.py from Waad\'s own published texts — do not edit */\n'
+    open(os.path.join(D, '..', 'app', 'src', 'assistant_kb.js'), 'w', encoding='utf-8').write("'use strict';\n" + head + 'const AKB = ' + dump(kb) + ';\n')
+    open(os.path.join(D, 'assistant-kb.js'), 'w', encoding='utf-8').write(head + 'window.AKB = ' + dump(site_docs() + kb) + ';\n')
+    eng = open(os.path.join(D, '..', 'app', 'src', 'assistant_engine.js'), encoding='utf-8').read()
+    ui = open(os.path.join(D, 'assistant_site.js'), encoding='utf-8').read()
+    open(os.path.join(D, 'assistant.js'), 'w', encoding='utf-8').write(head + eng + '\n' + ui)
+    return len(kb)
+
+if __name__ == '__main__':
+    print('assistant docs:', build())

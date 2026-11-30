@@ -159,6 +159,7 @@ async function pushEnable() {
     toast(tr('تم تفعيل التنبيهات على هذا الجهاز'));
   } catch (e) { toast(tr('تعذّر تفعيل التنبيهات على هذا الجهاز')); }
 }
+document.addEventListener('click', e => { if (e.target && e.target.closest && e.target.closest('#ainst')) installApp(); });   // the button on the sign-in screen
 async function installApp() {
   if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); installEvt = null; if (r && r.outcome === 'accepted') toast(tr('تم تثبيت وعد')); return; }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -337,14 +338,22 @@ const IN_APP = (() => { try {
   if (window.Capacitor && typeof Capacitor.isNativePlatform === 'function' && Capacitor.isNativePlatform()) return true;
   if (new URLSearchParams(location.search).get('src') === 'app' || /^android-app:\/\//.test(document.referrer)) sessionStorage.setItem('waad.inapp', '1');
   return sessionStorage.getItem('waad.inapp') === '1'; } catch (e) { return false; } })();
+// inside the store apps the page never zooms (an iPhone zooms in on a field and stays zoomed, cutting the page off)
+if (IN_APP) { const vp = document.querySelector('meta[name=viewport]'); if (vp) vp.content = 'width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover'; }
 // the admin site (site/admin/) is a separate build of the same code (build.py sets ADMIN_SITE): Waad's own team only
 const ADMIN = typeof ADMIN_SITE !== 'undefined';
 const DEV_FILE = /waad-(app|admin)\.html$/.test(location.pathname);   // the dev server serves the two builds side by side
 const ADMIN_URL = DEV_FILE ? 'waad-admin.html' : new URL('../admin/', location.href.split('#')[0]).href;
 const APP_URL = DEV_FILE ? 'waad-app.html' : new URL('../app/', location.href.split('#')[0]).href;
+// the iPhone / Android app (Capacitor) keeps its splash screen until the first screen is drawn
+function appReady() { try { const sp = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.SplashScreen; if (sp && !appReady.done) { appReady.done = true; setTimeout(() => sp.hide(), 60); } } catch (e) {} }
 function authView(tab = LS.get('waad.authtab') || 'staff', msg = '') {
+  setTimeout(appReady, 0);
   if (ADMIN) return adminAuthView(msg);   // the admin site signs in with a username (platform.js)
   const app = $('#app'); const ccode = LS.get('waad.ccode') || '', cname = LS.get('waad.cname') || '';
+  // inside the store apps (owner's decision): company code first, then employee or management sign-in; no sign-up, no website link
+  if (IN_APP && tab === 'up') tab = 'in';
+  if (IN_APP && tab === 'in' && (!ccode || !cname)) tab = 'staff';
   if (tab === 'staff' && ccode && !cname) {   // code from a link: resolve the company name first
     db.rpc('company_by_code', { p_code: ccode }).then(n => { if (n) { LS.set('waad.cname', n); } else { LS.set('waad.ccode', null); } authView('staff', msg); }).catch(() => { LS.set('waad.ccode', null); authView('staff', msg); });
     app.innerHTML = '<div class="auth"><div class="muted">جاري التحميل…</div></div>'; return;
@@ -369,14 +378,16 @@ function authView(tab = LS.get('waad.authtab') || 'staff', msg = '') {
     foot = tab === 'in' ? `<div style="margin-top:10px;text-align:center"><a href="#" id="forgot" class="small">نسيت كلمة المرور؟</a></div>`
       : `<p class="muted small" style="margin:10px 0 0">لصاحب منشأة جديدة، أو لمن وصلته دعوة بالبريد من الإدارة. الموظفون لا يسجلون هنا، يدخلون برمز المنشأة ورقمهم الوظيفي.</p>`;
   }
-  const links = tab === 'staff' ? `<a href="#" data-go="in">دخول الإدارة بالبريد</a> · <a href="#" data-go="up">حساب جديد بالبريد</a>` : `<a href="#" data-go="staff">دخول الموظفين</a> · ${tab === 'in' ? '<a href="#" data-go="up">حساب جديد بالبريد</a>' : '<a href="#" data-go="in">لديك حساب؟ دخول بالبريد</a>'}`;
-  app.innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="atag">${esc(tr('حلول دقيقة.. لوعد موثوق'))}</div><div class="card">
-    ${tab !== 'staff' ? `<h2>${tab === 'in' ? 'دخول الإدارة بالبريد' : 'حساب جديد بالبريد'}</h2>` : ''}
+  if (IN_APP && tab === 'in') body = `<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>المنشأة: <b>${esc(cname)}</b></span><a href="#" id="chg" class="small">تغيير</a></div>` + body;
+  const seg = IN_APP && step !== 'code' ? `<div class="row" role="tablist" style="gap:6px;margin-bottom:12px"><button type="button" role="tab" aria-selected="${tab === 'staff'}" class="btn ${tab === 'staff' ? 'pri' : ''}" data-go="staff" style="flex:1;justify-content:center">دخول الموظف</button><button type="button" role="tab" aria-selected="${tab === 'in'}" class="btn ${tab === 'in' ? 'pri' : ''}" data-go="in" style="flex:1;justify-content:center">دخول الإدارة</button></div>` : '';
+  const links = IN_APP ? '' : tab === 'staff' ? `<a href="#" data-go="in">دخول الإدارة بالبريد</a> · <a href="#" data-go="up">حساب جديد بالبريد</a>` : `<a href="#" data-go="staff">دخول الموظفين</a> · ${tab === 'in' ? '<a href="#" data-go="up">حساب جديد بالبريد</a>' : '<a href="#" data-go="in">لديك حساب؟ دخول بالبريد</a>'}`;
+  app.innerHTML = `<div class="auth"><div class="atools"><button type="button" class="btn sm" id="theme" data-theme-btn="icon"></button><button type="button" class="btn sm" id="lg" data-nt lang="${LANG === 'en' ? 'ar' : 'en'}" aria-label="${LANG === 'en' ? 'العربية' : 'English'}" title="${LANG === 'en' ? 'العربية' : 'English'}">${LANG === 'en' ? 'ع' : 'EN'}</button></div><div class="abox">${brand()}<div class="atag">${esc(tr('حلول دقيقة.. لوعد موثوق'))}</div><div class="card">
+    ${seg}${tab !== 'staff' && !IN_APP ? `<h2>${tab === 'in' ? 'دخول الإدارة بالبريد' : 'حساب جديد بالبريد'}</h2>` : ''}
     ${msg ? `<div class="note">${esc(msg)}</div>` : ''}
     <form id="af" novalidate>${body}<div id="aerr"></div><div style="height:12px"></div><button class="btn pri full" id="ab">${btn}</button>${foot}</form><div id="sso"></div></div>
-    <p class="muted small" style="text-align:center">${links}</p>
-    <p class="muted small" style="text-align:center"><a href="#" id="theme" data-theme-btn="text"></a> · ${langBtn('linkbtn')}</p>
-    <p class="muted small afoot"><a href="${SITE_URL}" id="tosite">← الموقع الرئيسي</a> · نظام وعد السحابي لإدارة المنشآت © ${new Date().getFullYear()} · <a href="#/privacy">سياسة الخصوصية</a> · <a href="#/terms">الشروط والأحكام</a></p></div></div>`;
+    ${links ? `<p class="muted small" style="text-align:center">${links}</p>` : ''}
+    ${!IN_APP && !isStandalone() && innerWidth < 760 ? `<p class="small" style="text-align:center;margin:10px 0 0"><button type="button" class="btn sm" id="ainst">📲 ${esc(tr('ثبّت وعد على جوالك'))}</button></p>` : ''}
+    <p class="muted small afoot">${IN_APP ? '' : `<a href="${SITE_URL}" id="tosite">← الموقع الرئيسي</a> · `}نظام وعد السحابي لإدارة المنشآت © ${new Date().getFullYear()} · <a href="#/privacy">سياسة الخصوصية</a> · <a href="#/terms">الشروط والأحكام</a></p></div></div>`;
   $('#lg').onclick = () => setLang(LANG === 'en' ? 'ar' : 'en');
   if ($('#sso')) ssoButtons($('#sso'), tab).catch(() => {});
   $$('[data-go]', app).forEach(a => a.onclick = e => { e.preventDefault(); authView(a.dataset.go); });
@@ -409,7 +420,12 @@ function authView(tab = LS.get('waad.authtab') || 'staff', msg = '') {
     if (tab === 'up') { LS.set('waad.terms', TERMS_VERSION); LS.set('waad.authtab', 'in'); }
     try {
       await busy($('#ab'), async () => {
-        if (tab === 'in') { await authApi.signIn(f.email, f.password); LS.set('waad.authtab', 'in'); rememberSet(f.remember); return boot(); }
+        if (tab === 'in') { await authApi.signIn(f.email, f.password);
+          if (IN_APP) {   // the app: the account must belong to the company whose code was entered
+            const comps = await db.rpc('my_companies').catch(() => []); const c = (comps || []).find(x => (x.code || '').toUpperCase() === ccode.toUpperCase());
+            if (!c) { await authApi.signOut().catch(() => {}); throw new Error('هذا الحساب غير مرتبط بالمنشأة التي أدخلت رمزها'); }
+            S.cid = c.company_id; LS.set('waad.cid', c.company_id); }
+          LS.set('waad.authtab', 'in'); rememberSet(f.remember); return boot(); }
         const signedIn = await authApi.signUp(f.email, f.password);
         if (signedIn) return boot();
         authView('in', 'أنشأنا حسابك. افتح رسالة التأكيد في بريدك ثم سجّل الدخول.');
@@ -774,7 +790,7 @@ function shell() {
       <a href="#/home" class="tlogo" aria-label="وعد Waad"><img class="wlogo wl-d" src="${LOGO_D}" alt="وعد Waad"><img class="wlogo wl-l" src="${LOGO_L}" alt="وعد Waad"></a>
       <div class="cname"><b>${esc(S.company ? S.company.name : '')}</b> <span class="badge info">${esc(ROLES[S.role] || S.role)}</span></div><div class="sp"></div>
       ${multi ? `<select id="cs" style="width:auto;min-height:32px" aria-label="${esc(tr('المنشأة'))}">${csOpts()}</select>` : ''}
-      ${ADMIN ? '' : '<button class="btn sm" id="gsb" aria-label="بحث" title="بحث (Ctrl+K)"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="bt">بحث</span></button><button class="btn sm" id="hb" aria-label="مساعدة" title="مساعدة" style="min-width:34px">؟</button>'}
+      ${ADMIN ? '' : '<button class="btn sm" id="gsb" aria-label="بحث" title="بحث (Ctrl+K)"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="bt">بحث</span></button><button class="btn sm" id="hb" aria-label="اسأل رشيد" title="اسأل رشيد" style="min-width:34px"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM9 10h.01M12 10h.01M15 10h.01"/></svg><span class="bt">اسأل رشيد</span></button>'}
       <div class="umw"><button class="btn sm um" id="um" aria-haspopup="true" aria-expanded="false" aria-label="حسابي" title="حسابي"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg><span class="bt">${esc(S.myEmp ? S.myEmp.full_name.split(' ')[0] : tr('حسابي'))}</span><span class="brole small muted">${esc(tr(ROLES[S.role] || ''))}</span><span class="bdot" id="bcnt" hidden></span></button>
         <div class="umenu" id="umenu" role="menu" hidden>
           <button type="button" class="mi" id="bell" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>التنبيهات</span><span class="mcnt" id="bcnt2" hidden></span></button>
@@ -799,7 +815,7 @@ function shell() {
   $('#pw').onclick = () => changePasswordView(false);
   // safe when the menu is gone (another screen, e.g. sign-in, replaced the shell before a late click or key)
   const umSet = open => { const m = $('#umenu'), b = $('#um'); if (m) m.hidden = !open; if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false'); };
-  if ($('#hb')) $('#hb').onclick = () => { if (typeof helpModal === 'function') helpModal(); };
+  if ($('#hb')) $('#hb').onclick = () => { if (typeof assistantOpen === 'function') assistantOpen(); else if (typeof helpModal === 'function') helpModal(); };   // «مساعد وعد» (assistant.js) opens with this page's help
   if ($('#inst')) $('#inst').onclick = () => { $('#umenu').hidden = true; installApp(); };
   if ($('#pushon')) $('#pushon').onclick = () => { $('#umenu').hidden = true; pushEnable(); };
   if (typeof bioMenu === 'function') bioMenu();
@@ -969,6 +985,7 @@ const premiumNote = (what = '') => `<div class="card" style="border:1px solid #C
   ${has('owner', 'admin') && !IN_APP ? `<p><a class="btn pri" href="${esc(SITE_URL)}pricing.html" target="_blank" rel="noopener">${esc(tr('قارن الباقات'))}</a></p>` : ''}</div>`;
 async function route() {
   if (!S.session || !S.cid || !$('#page')) return;
+  if (typeof asFab === 'function') asFab();   // «اسأل رشيد» corner button
   const [path, q] = (location.hash || '#/home').split('?');
   if (path !== '#/support') S.prevRoute = path;   // a support request says which screen it came from
   const parts = path.split('/'); // ['#', 'sales', 'id']
@@ -981,6 +998,7 @@ async function route() {
   $('#page').replaceChildren(page);
   if (!S.premium && PREMIUM_ROUTES.some(r => path === r || path.startsWith(r + '/'))) { page.innerHTML = premiumNote(); return; }
   if (!modOn(routeModule(path))) { page.innerHTML = `<div class="note">${esc(tr('هذا القسم غير مشمول في باقة منشأتك.'))} ${IN_APP ? '' : has('owner') ? esc(tr('لتفعيله تواصل مع إدارة وعد.')) : esc(tr('راجع مالك المنشأة.'))}</div>`; return; }
+  appReady();
   try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home' && typeof guideWelcome === 'function') guideWelcome(page); if (key === '#/home' && typeof welcomeCard === 'function') welcomeCard(page); }
   catch (e) { if (e.status === 401 && !S.session) { if (!$('#af')) authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); return; } /* a late answer from a page left behind never replaces a sign-in screen already shown */ if (page.isConnected) page.innerHTML = `<div class="err">${esc(e.message)}</div><p style="margin-top:10px"><button type="button" class="btn" onclick="history.length > 1 ? history.back() : (location.hash = '#/home')">${esc(tr('رجوع'))}</button> <a class="btn" href="#/home">${esc(tr('الرئيسية'))}</a></p>`; }
 }

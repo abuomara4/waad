@@ -13,7 +13,7 @@ VIEWS['#/periods'] = async page => {
   const lastFc = fcs.find(f => f.status === 'closed'), prevYe = (+today().slice(0, 4) - 1) + '-12-31';
   const lk = co && co.books_closed_through, lastMonthEnd = new Date(new Date(today().slice(0, 8) + '01').getTime() - 864e5).toISOString().slice(0, 10);
   page.innerHTML = `<div class="head"><div><h1>إقفال الفترات</h1><div class="muted small">بعد الإقفال لا يُسجَّل أي قيد أو حركة مخزون بتاريخ داخل الفترة المقفلة، يحمي الأرقام بعد تقديم الإقرار أو القوائم</div></div></div>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))">
       <div class="card"><h2>${esc(tr('الحالة'))}</h2><p style="font-size:18px">${lk ? `${esc(tr('مقفلة حتى'))} <b class="num">${fdate(lk)}</b>` : esc(tr('لا توجد فترة مقفلة'))}</p></div>
       <div class="card"><h2>${esc(tr('إقفال حتى تاريخ'))}</h2><div class="row"><input type="date" id="pcd" value="${lastMonthEnd > (lk || '') ? lastMonthEnd : ''}" max="${new Date(Date.now() - 864e5).toISOString().slice(0, 10)}" style="width:auto"><button class="btn pri" id="pcb">${esc(tr('إقفال'))}</button></div>
         <p class="muted small">${esc(tr('عادة نهاية الشهر أو الربع بعد تقديم إقرار ضريبة القيمة المضافة.'))}</p></div>

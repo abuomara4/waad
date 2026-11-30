@@ -1,7 +1,7 @@
 {
   "packageId": "{{PACKAGE_ID}}",
   "host": "{{DOMAIN}}",
-  "name": "وعد — الموارد البشرية والمالية",
+  "name": "وعد: الموارد البشرية والمالية",
   "launcherName": "وعد",
   "display": "standalone",
   "orientation": "default",
@@ -15,7 +15,7 @@
   "enableNotifications": true,
   "startUrl": "{{APP_PATH}}?src=app",
   "iconUrl": "https://{{DOMAIN}}{{APP_PATH}}icon-512.png",
-  "maskableIconUrl": "https://{{DOMAIN}}{{APP_PATH}}icon-512.png",
+  "maskableIconUrl": "https://{{DOMAIN}}{{APP_PATH}}icon-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./waad-upload.keystore",
@@ -23,7 +23,11 @@
   },
   "appVersionName": "1.0.0",
   "appVersionCode": 1,
-  "shortcuts": [],
+  "shortcuts": [
+    { "name": "حضوري", "shortName": "حضوري", "url": "https://{{DOMAIN}}{{APP_PATH}}?src=app#/attendance", "chosenIconUrl": "https://{{DOMAIN}}{{APP_PATH}}icon-192.png" },
+    { "name": "طلباتي", "shortName": "طلباتي", "url": "https://{{DOMAIN}}{{APP_PATH}}?src=app#/requests", "chosenIconUrl": "https://{{DOMAIN}}{{APP_PATH}}icon-192.png" },
+    { "name": "الاعتمادات", "shortName": "الاعتمادات", "url": "https://{{DOMAIN}}{{APP_PATH}}?src=app#/approvals", "chosenIconUrl": "https://{{DOMAIN}}{{APP_PATH}}icon-192.png" }
+  ],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://{{DOMAIN}}{{APP_PATH}}manifest.webmanifest",
   "fallbackType": "customtabs",

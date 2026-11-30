@@ -119,7 +119,7 @@ function rpSection(k, r, st) {
       <div class="muted small">${esc(tr(l))}</div><div class="v num">${v}</div>${prev != null ? `<div class="small ${ok === false ? 'bad' : ok ? 'ok' : 'muted'}">${ch == null ? '—' : (ch > 0 ? '▲ ' : ch < 0 ? '▼ ' : '■ ') + Math.abs(ch) + '%'}</div>` : ''}</a>`; };
   const att = items => { const it = items.filter(Boolean); return it.length ? `<div class="card rpatt"><h2>${esc(tr('يحتاج انتباهك'))}</h2>${it.map(([t, v, href, bad]) => `<a class="row small rpai" href="${href}"><span class="${bad ? 'bad' : 'warn'}">●</span><span style="flex:1">${esc(tr(t))}</span><b class="num">${v}</b><span class="muted">↗</span></a>`).join('')}</div>`
     : `<div class="card small ok">✓ ${esc(tr('لا يوجد ما يحتاج انتباهك في هذا القسم'))}</div>`; };
-  const grid = (...x) => `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">${x.filter(Boolean).join('')}</div>`;
+  const grid = (...x) => `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))">${x.filter(Boolean).join('')}</div>`;
   const card = (t, b) => `<div class="card"><h2>${esc(tr(t))}</h2>${b}</div>`;
   const nums = v => String(Math.round(n0(v) * 10) / 10);
   const emp = x => x.id ? '#/emp/' + x.id : '', cust = x => x.pid ? '#/customer/' + x.pid : '';

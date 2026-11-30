@@ -1,5 +1,5 @@
 {
-  "name": "وعد — نظام إدارة المنشآت",
+  "name": "وعد: نظام إدارة المنشآت",
   "short_name": "وعد",
   "description": "الموارد البشرية والرواتب والمالية والمبيعات والمشتريات والمخزون في نظام واحد.",
   "lang": "ar",
@@ -24,11 +24,74 @@
       "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     }
   ],
-  "id": "./"
+  "id": "./",
+  "categories": [
+    "business",
+    "finance",
+    "productivity"
+  ],
+  "shortcuts": [
+    {
+      "name": "حضوري",
+      "short_name": "حضوري",
+      "url": "./#/attendance",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "طلباتي",
+      "short_name": "طلباتي",
+      "url": "./#/requests",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "الاعتمادات",
+      "short_name": "الاعتمادات",
+      "url": "./#/approvals",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "shot-1.webp",
+      "sizes": "540x960",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "الرئيسية"
+    },
+    {
+      "src": "shot-2.webp",
+      "sizes": "540x960",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "الحضور"
+    },
+    {
+      "src": "shot-3.webp",
+      "sizes": "540x960",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "الطلبات"
+    }
+  ]
 }

@@ -38,6 +38,25 @@ section[id]{scroll-margin-top:72px}
 @font-face{font-family:WaadSAR;src:url(data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkp6aW4AAAEoAAAAYGNtYXBBc9/cAAABlAAAADxnbHlmBDP6KQAAAdgAAACUaGVhZDNQEdwAAACsAAAANmhoZWENUARgAAAA5AAAACRobXR4C9IAbgAAAYgAAAAMbG9jYQAAAEoAAAHQAAAACG1heHAABgArAAABCAAAACBuYW1lLCp8YAAAAmwAAABgcG9zdDmtspwAAALMAAAAMAABAAAAAQAAILOIBV8PPPUAAwgAAAAAAOcr46UAAAAA5yvjpQBuAAAFdAWaAAAAAwACAAAAAAAAAAEAAAds/gwAAAXiAG4AbgV0AAEAAAAAAAAAAAAAAAAAAAADAAEAAAADACkAAgAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwPxAZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAgAAAAAAAAAAPz8/PwAAACAgwQds/gwAAAdsAfQAAAAAAAAAAAAAAAAAAAAgAAAD6AAAAggAAAXiAG4AAAACAAAAAwAAABQAAwABAAAAFAAEACgAAAAGAAQAAQACACAgwf//AAAAICDB////4d9BAAEAAAAAAAAAAAAAAAAASgACAG4AAAV0BZoAIgAoAAABEQUGByUVBQYHJTY3NzY1NTcRJTY3BTUlNjcFEQYHEQcRBgEGByU2NwI0/q4kCQF//mYkCAGwNh1ODJcB5x8M/oUBUB8M/oVTRJdSARYlCAHnHwwFGv2nSE1XUsJZTFZbDSxzFBiqIP7LZ0xZUZpITFhQAiwuUv40IAK3MPs3TFVjTVgAAAAEADYAAQAAAAAAAQAHAAAAAQAAAAAAAgAHAAcAAwABBAkAAQAOAA4AAwABBAkAAgAOABxXYWFkU0FSUmVndWxhcgBXAGEAYQBkAFMAQQBSAFIAZQBnAHUAbABhAHIAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAwECB3VuaTIwQzE=) format('truetype');unicode-range:U+20C1;font-display:block}
 body{margin:0;font-family:WaadSAR,"Inter","IBM Plex Sans Arabic",system-ui,Tahoma,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.7;-webkit-font-smoothing:antialiased}
 html[lang=en] .ar,html[lang=ar] .en{display:none!important}
+/* «مساعد وعد» */
+.asbtn{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));inset-inline-start:16px;z-index:60;display:flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:12px 16px;background:#142039;color:#fff;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 8px 24px rgba(20,32,57,.35)}
+.asbtn:hover{background:#1d2f55}.asbtn.wait{opacity:.7;cursor:progress}.asbtn svg{color:#C9B27B}
+.aspanel{position:fixed;bottom:calc(76px + env(safe-area-inset-bottom));inset-inline-start:16px;z-index:61;width:min(400px,calc(100vw - 32px));max-height:min(620px,calc(100dvh - 110px));display:none;flex-direction:column;gap:8px;background:#fff;color:#142039;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.28);padding:12px}
+.aspanel.on{display:flex}
+.aspanel .ash{display:flex;justify-content:space-between;align-items:center}.aspanel .ash button{border:0;background:none;font-size:24px;line-height:1;cursor:pointer;color:inherit;min-width:40px;min-height:40px}
+.aspanel .aslog{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain;min-height:120px}
+.aspanel .asm{max-width:90%;padding:9px 12px;border-radius:12px;line-height:1.7;font-size:14px}.aspanel .asm p{margin:4px 0}.aspanel .asm ul{margin:4px 0;padding-inline-start:20px}
+.aspanel .asm.me{align-self:flex-start;background:#1B6CC9;color:#fff}.aspanel .asm.bot{align-self:flex-end;background:#f3f5f9;border:1px solid #e3e7ef}
+html[dir=ltr] .aspanel .asm.me{align-self:flex-end}html[dir=ltr] .aspanel .asm.bot{align-self:flex-start}
+.aspanel .asb{margin-top:8px}.aspanel .asb .btn{padding:8px 14px;font-size:14px}.aspanel .asref{font-size:12px;color:#5b6475;margin-top:4px}
+.aspanel .asr{font-size:12px;color:#5b6475;margin-top:8px}
+.aspanel .aschips{display:flex;flex-wrap:wrap;gap:4px}.aspanel .chip{border:1px solid #d5dbe6;background:#fff;color:#142039;border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}
+.aspanel .asin{display:flex;gap:6px}.aspanel .asin input{flex:1;min-width:0;border:1px solid #d5dbe6;border-radius:8px;padding:10px;font:inherit;font-size:16px}
+.aspanel .asnote{font-size:11px;color:#5b6475}
+.asav{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#142039;color:#C9B27B;border:2px solid #C9B27B;font-weight:700;font-size:14px;line-height:1;vertical-align:middle}
+.aspanel .asrow{display:flex;gap:8px;align-items:flex-start;align-self:flex-end;max-width:94%}html[dir=ltr] .aspanel .asrow{align-self:flex-start}.aspanel .asrow .asm.bot{max-width:none;align-self:auto}
+@media(max-width:600px){.asbtn span{display:none}.asbtn{padding:13px}.aspanel{inset-inline-start:8px;width:calc(100vw - 16px);bottom:calc(72px + env(safe-area-inset-bottom))}}
+@media print{.asbtn,.aspanel{display:none!important}}
 a{color:inherit}
 .wrap{max-width:1140px;margin:0 auto;padding:0 20px}
 /* header */
@@ -386,6 +405,12 @@ document.querySelectorAll('[data-tv]').forEach(b => b.addEventListener('click', 
 document.querySelectorAll('.tourv').forEach(v => v.addEventListener('timeupdate', () => { const bs = [...document.querySelectorAll('[data-tv="' + v.id + '"]')]; let on = null;
   bs.forEach(b => { if (v.currentTime >= +b.dataset.t - .2) on = b; }); if (on && v.currentTime > +bs[bs.length - 1].dataset.t + 4.2) on = null;
   bs.forEach(b => { b.classList.toggle('on', b === on); b.setAttribute('aria-pressed', b === on ? 'true' : 'false'); }); }));
+</script>
+<!-- «مساعد وعد»: a button on every page; its engine and texts (assistant.js, assistant-kb.js) load only when opened -->
+<button type="button" id="asbtn" class="asbtn" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4zM9 10h.01M12 10h.01M15 10h.01"/></svg><span class="ar">اسأل رشيد</span><span class="en">Ask Rasheed</span></button>
+<script>
+(function(){var b=document.getElementById('asbtn'),busy=0;var load=function(s){return new Promise(function(ok,no){var e=document.createElement('script');e.src=s;e.onload=ok;e.onerror=no;document.head.appendChild(e)})};
+b.onclick=function(){if(window.waadAssistant)return window.waadAssistant();if(busy)return;busy=1;b.classList.add('wait');load('assistant-kb.js').then(function(){return load('assistant.js')}).then(function(){b.classList.remove('wait');busy=0;window.waadAssistant()}).catch(function(){busy=0;b.classList.remove('wait')})};})();
 </script>
 <!-- visitor counts: Cloudflare Web Analytics (no cookies, no personal data). Website only, never in the system (app/). -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4aa0abbd7176481fafd7e1065dc02077"}'></script>

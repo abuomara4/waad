@@ -405,7 +405,7 @@ button,input,select,textarea,optgroup{font-family:inherit}
 .portal{max-width:920px;margin:0 auto;padding:16px}.portal .brand{margin:24px auto}.phead{display:flex;gap:12px;align-items:center;margin-bottom:12px}.phead h1{margin:0}.plogo{height:52px;width:auto;border-radius:8px}
 
 /* «الامتثال» cards (compliance.js) */
-.cmpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:12px}
+.cmpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px;margin-bottom:12px}
 .cmc{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit;border-inline-start:4px solid var(--line)}
 .cmc.ok{border-inline-start-color:var(--ok,#1f9d55)}.cmc.warn{border-inline-start-color:#d98e04}.cmc.bad{border-inline-start-color:var(--bad)}.cmc.info{border-inline-start-color:#3b82f6}
 .cmc .v{font-size:26px;font-weight:700}.cmc .cml{color:var(--muted,#6b7280);margin-top:auto}.cmc:hover{box-shadow:0 8px 20px -14px rgba(20,32,57,.4)}
@@ -519,3 +519,63 @@ h1,h2,h3,.ph-co{font-family:WaadSAR,"Plus Jakarta Sans","Noto Kufi Arabic","IBM 
 .rpch .rphit{cursor:pointer;outline:none}.rpch .rphit:hover,.rpch .rphit:focus-visible{fill:rgba(33,127,225,.08)}
 .rpai{gap:8px;padding:6px 4px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none;align-items:center}.rpai:last-child{border-bottom:0}.rpai:hover{background:var(--soft)}
 .rpatt{border-inline-start:3px solid #C9B27B}a.card.kpi{color:inherit;text-decoration:none}
+
+/* phones with a notch or a Dynamic Island (the store apps, an installed web app): keep controls out of the status bar and the home bar */
+.top{padding-top:max(12px,calc(env(safe-area-inset-top) + 6px))}
+@media(max-width:860px){.top{padding-top:max(10px,calc(env(safe-area-inset-top) + 6px))}
+ .side{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px + env(safe-area-inset-bottom))}}
+.auth{padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.page{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+dialog{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.wv-x{top:calc(10px + env(safe-area-inset-top))}
+.wv-min{position:absolute;top:calc(10px + env(safe-area-inset-top));inset-inline-end:60px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:20px;cursor:pointer;z-index:2}
+.wv-ctl{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.wv-mexp,.wv-mx{display:none}
+/* the shrunk welcome message: a 16:9 window in the corner, the page stays usable */
+.wv.mini{inset:auto;bottom:calc(14px + env(safe-area-inset-bottom));inset-inline-end:14px;width:288px;height:162px;display:block;background:none;border-radius:12px;overflow:hidden;box-shadow:0 12px 32px -8px rgba(0,0,0,.6)}
+.wv.mini .wv-stage{position:absolute;left:0;top:0;width:640px;height:360px;aspect-ratio:auto;border-radius:0;font-size:14px;transform:scale(.45);transform-origin:0 0;box-shadow:none}
+.wv.mini .wv-x,.wv.mini .wv-min,.wv.mini .wv-ctl{display:none}
+.wv.mini .wv-mexp{display:block;position:absolute;inset:0;border:0;background:none;cursor:pointer;z-index:3}
+.wv.mini .wv-mx{display:grid;place-items:center;position:absolute;top:6px;inset-inline-end:6px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:18px;cursor:pointer;z-index:4}
+/* phones: a field under 16px makes iPhone zoom in on tap and stay zoomed; keep text at 16px and stop the text inflation */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}}
+/* phones: the top bar stays on one row; a long company name ends with «…» */
+@media(max-width:860px){.main>.top{flex-wrap:nowrap}.main>.top .cname{flex:1 1 0;min-width:0}.main>.top .sp{flex:0 0 0}.main>.top .tlogo{flex:none}}
+.grid>*{min-width:0}
+/* date labels under bar charts: written upright on phones so none is cut */
+.barlbl{text-align:center;font-size:9px;white-space:nowrap}
+@media(max-width:700px){.barlbl{writing-mode:vertical-rl;transform:rotate(180deg);margin:2px auto 0;line-height:1}}
+/* phones with the company switcher: it replaces the logo and the name, and shrinks to fit the row */
+@media(max-width:600px){.main>.top:has(#cs) .tlogo,.main>.top:has(#cs) .cname{display:none}.main>.top #cs{flex:1 1 auto;min-width:0;max-width:none}}
+/* sign-in screen: theme and language as small icons in the top-left corner */
+.atools{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;display:flex;gap:6px;z-index:2;direction:ltr}
+.atools .btn{min-width:40px;min-height:40px;justify-content:center;font-weight:700}
+/* «مساعد وعد» chat */
+.asdlg .db{display:flex;flex-direction:column}
+.asw{display:flex;flex-direction:column;gap:8px;min-height:0}
+.aslog{display:flex;flex-direction:column;gap:8px;max-height:min(52vh,460px);overflow:auto;padding:2px;overscroll-behavior:contain}
+.asm{max-width:88%;padding:9px 12px;border-radius:12px;line-height:1.7;font-size:14px}
+.asm p{margin:4px 0}.asm ol,.asm ul{margin:4px 0;padding-inline-start:20px}.asm li{margin-bottom:3px}
+.asm.me{align-self:flex-start;background:var(--accent);color:#fff;border-end-start-radius:4px}
+.asm.bot{align-self:flex-end;background:var(--soft,rgba(127,127,127,.1));border:1px solid var(--line);border-end-end-radius:4px}
+[dir=ltr] .asm.me{align-self:flex-end}[dir=ltr] .asm.bot{align-self:flex-start}
+.asb{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.asr{margin-top:8px;font-size:12px;color:var(--muted)}
+.aschips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line2);background:transparent;color:inherit;border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer;margin:2px}
+.chip:hover{border-color:var(--accent)}
+.asin{display:flex;gap:6px}.asin input{flex:1}
+@media(max-width:600px){.aslog{max-height:48vh}.asm{max-width:94%}}
+/* «رشيد»: his badge in Waad's colours */
+.asav{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#142039;color:#C9B27B;border:2px solid #C9B27B;font-weight:700;font-size:14px;line-height:1;vertical-align:middle}
+.asdlg .dh .asav{margin-inline-end:6px}
+.asrow{display:flex;gap:8px;align-items:flex-start;align-self:flex-end;max-width:92%}[dir=ltr] .asrow{align-self:flex-start}
+.asrow .asm.bot{max-width:none;align-self:auto}
+.asfab{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));inset-inline-end:16px;z-index:30;display:flex;align-items:center;gap:8px;border:1px solid #C9B27B;border-radius:999px;padding:6px 14px 6px 6px;background:#142039;color:#fff;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+[dir=ltr] .asfab{padding:6px 6px 6px 14px}.asfab:hover{background:#1d2f55}.asfab[hidden]{display:none}
+body:has(dialog[open]) .asfab{display:none}
+@media(max-width:700px){.asfab .asft{display:none}.asfab{padding:4px!important;bottom:calc(14px + env(safe-area-inset-bottom))}.asfab .asav{width:40px;height:40px;font-size:18px}}
+@media print{.asfab{display:none!important}}
+body:has(.wv.mini) .asfab{bottom:calc(190px + env(safe-area-inset-bottom))}
+body:has(#asfab:not([hidden])) .page{padding-bottom:calc(84px + env(safe-area-inset-bottom))}

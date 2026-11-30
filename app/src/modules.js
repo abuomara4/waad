@@ -347,7 +347,7 @@ VIEWS['#/rep'] = async (page, id) => {
       ${repKpi('نسبة كسب الفرص', wr == null ? '—' : wr + '%', '', `<span class="num">${r.won} / ${r.won + r.lost}</span>`)}${repKpi('متابعات متأخرة', String(r.activities_late), r.activities_late ? 'bad' : '', `${esc(tr('منجزة'))} <span class="num">${r.activities_done}</span>`)}
       ${r.commission_pct != null ? repKpi('العمولة التقديرية', money(r.commission_est), '', `<span class="num">${n0(r.commission_pct)}%</span> ${esc(tr('من صافي المبيعات'))}`) : ''}</div>
     <div class="card"><h2>${esc(tr('آخر 12 شهرا: المبيعات مقابل الهدف'))}</h2>${barChart(r.trend.map(x => ({ label: x.month.slice(5), values: [Math.max(0, n0(x.sales)), n0(x.target)] })), [{ name: tr('صافي المبيعات'), color: AN_C[0] }, { name: tr('الهدف'), color: AN_C[1] }], { fmt: x => money(x) })}</div>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))">
       <div class="card"><h2>${esc(tr('أكبر العملاء'))}</h2>${tbl([{ t: 'العميل', h: x => `<a href="#/customer/${x.id}" data-nt>${esc(x.name)}</a>` }, { t: 'الفواتير', r: 1, h: x => `<span class="num">${x.n}</span>` }, { t: 'صافي المبيعات', r: 1, h: x => money(x.sales) }], r.top_customers, { empty: 'لا توجد مبيعات في الفترة' })}
         <p class="muted small">${esc(tr('عملاؤه المسؤول عنهم'))}: <b class="num">${r.customers}</b></p></div>
       <div class="card"><h2>${esc(tr('الفرص المفتوحة'))}</h2>${tbl([{ t: 'الفرصة', h: x => `<span class="num">${esc(x.no)}</span> <span data-nt>${esc(x.title)}</span>` }, { t: 'المرحلة', h: x => crmBadge(x.stage) },

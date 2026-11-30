@@ -26,6 +26,7 @@ html = f'''<!doctype html>
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <title>وعد — الموارد البشرية والمالية</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@600;700&family=Plus+Jakarta+Sans:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -78,6 +79,9 @@ html = f'''<!doctype html>
 {r('welcome.js')}
 {r('sign.js')}
 {r('search.js')}
+{r('assistant_engine.js')}
+{r('assistant_kb.js')}
+{r('assistant.js')}
 {r('archive.js')}
 {r('recarchive.js')}
 {r('notes.js')}

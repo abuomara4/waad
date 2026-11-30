@@ -3,6 +3,11 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('30 نوفمبر 2026', '30 November 2026', [
+  ('«رشيد» مساعد وعد: اسأله عن أي شيء في النظام أو نظام العمل، أو اطلب خدمة فيفتحها لك، مثل طلب إجازة أو إضافة موظف، ويجيب من بيانات منشأتك حسب صلاحيتك دون أن يرسل شيئا خارج وعد', '«Rasheed», the Waad assistant: ask about anything in the system or the Labor Law, or ask for a service and it opens it for you, such as a leave request or adding an employee; it answers from your company\'s data within your permissions and sends nothing outside Waad'),
+  ('«رشيد» على الموقع يجيب الزوار عن الأسعار ويحسبها حسب عدد الموظفين، وعن المزايا ونظام العمل', 'Rasheed on the website answers visitors about prices (worked out by headcount), features and the Labor Law'),
+  ('تطبيق الجوال: الدخول برمز المنشأة ثم دخول الموظف أو الإدارة، وشاشة لا تتكبر ولا تنقص، ورسالة الترحيب تعمل تلقائيا ويمكن تصغيرها', 'The phone app: sign in with the company code, then as an employee or management; screens that never zoom or get cut off; the welcome message plays by itself and can be shrunk'),
+ ]),
+ ('30 نوفمبر 2026', '30 November 2026', [
   ('باقات بعدد الموظفين: «أساس» و«نمو» و«ريادة» بسعر شامل الضريبة يشمل عددا من الموظفين، و«مؤسسات» بعرض سعر، والسنوي بخصم شهرين، وحاسبة السعر في صفحة الأسعار', 'Plans by headcount: Asas, Numow and Riyada at a VAT-inclusive price covering a number of employees, Enterprise by quote, two months off when paying yearly, and a price calculator on the pricing page'),
   ('برنامج المنشآت المؤسِّسة: أول مسير صحيح خلال 7 أيام لأول 20 منشأة', 'The Founding Companies programme: a first correct payroll within 7 days for the first 20 companies'),
  ]),

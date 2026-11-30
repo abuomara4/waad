@@ -155,7 +155,10 @@ async function welcomePlay(kind, opts = {}) {
       <div class="wv-ctl"><button type="button" class="wv-pp" aria-label="${esc(W('إيقاف مؤقت', 'Pause'))}">❚❚</button>
         <div class="wv-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100">${scenes.filter(s => s.s).map((s, i) => `<button type="button" data-seek="${i}" style="flex:${s.s}" aria-label="${i + 1}"><i></i></button>`).join('')}</div>
         <button type="button" class="wv-mute" aria-label="${esc(W('الصوت', 'Sound'))}">🔊</button></div>
-      <button type="button" class="wv-x" aria-label="${esc(W('إغلاق', 'Close'))}">×</button></div>`;
+      <button type="button" class="wv-x" aria-label="${esc(W('إغلاق', 'Close'))}">×</button>
+      <button type="button" class="wv-min" aria-label="${esc(W('تصغير ومتابعة التصفح', 'Shrink and keep browsing'))}" title="${esc(W('تصغير ومتابعة التصفح', 'Shrink and keep browsing'))}">⤡</button></div>
+    <button type="button" class="wv-mexp" aria-label="${esc(W('تكبير رسالة الترحيب', 'Enlarge the welcome message'))}"></button>
+    <button type="button" class="wv-mx" aria-label="${esc(W('إغلاق', 'Close'))}">×</button>`;
   document.body.appendChild(ov);
   const st = $('.wv-stage', ov), secs = $$('.wv-scene', ov), bars = $$('.wv-prog i', ov), pp = $('.wv-pp', ov);
   let t = 0, cur = -1, playing = false, muted = LS.get('waad.wv.mute') === 1, last = 0, raf = 0, fired = new Set();
@@ -172,16 +175,22 @@ async function welcomePlay(kind, opts = {}) {
   const seek = i => { t = starts[i]; fired = new Set([...fired].filter(k => +k.split(':')[0] < i)); cur = -1; st.classList.remove('done'); show(i); paint(); if (!playing) play(); };
   const restart = () => { fired = new Set(); st.classList.remove('done'); seek(0); };
   const close = () => { pause(); if (st.classList.contains('done') && !opts.emp && !opts.company) LS.set(wvKey(kind), 1); ov.remove(); WV = {}; if (opts.keepOpen) opts.keepOpen.showModal(); document.removeEventListener('keydown', key); const card = $('#wvcard'); if (card && st.classList.contains('done')) card.remove(); };
-  const key = e => { if (e.key === 'Escape') close(); else if (e.key === ' ' && !st.classList.contains('pre')) { e.preventDefault(); playing ? pause() : play(); } };
+  const key = e => { if (ov.classList.contains('mini')) return; if (e.key === 'Escape') close(); else if (e.key === ' ' && !st.classList.contains('pre')) { e.preventDefault(); playing ? pause() : play(); } };
   document.addEventListener('keydown', key);
   st.classList.add('pre');
   $('.wv-play', ov).onclick = () => { st.classList.remove('pre'); wvSfx('click', muted); play(); };
   pp.onclick = () => (playing ? pause() : play());
   $('.wv-mute', ov).onclick = e => { muted = !muted; LS.set('waad.wv.mute', muted ? 1 : 0); e.currentTarget.textContent = muted ? '🔇' : '🔊'; };
   $$('[data-seek]', ov).forEach(b => b.onclick = () => seek(+b.dataset.seek));
-  $('.wv-x', ov).onclick = close;
+  $('.wv-x', ov).onclick = close; $('.wv-mx', ov).onclick = close;
+  // shrink to a small window in the corner and keep using Waad; a tap on it brings it back
+  const mini = on => { ov.classList.toggle('mini', on); ov.setAttribute('aria-modal', on ? 'false' : 'true'); if (on && st.classList.contains('pre')) { st.classList.remove('pre'); play(); } };
+  $('.wv-min', ov).onclick = () => mini(true); $('.wv-mexp', ov).onclick = () => mini(false);
   ov.addEventListener('click', e => { if (e.target.closest('[data-wvre]')) restart(); else if (e.target.closest('[data-wvgo]')) close(); });
   $('.wv-play', ov).focus();
+  // sound needs a tap first (phones and browsers block it); the first tap anywhere on the message turns it on
+  ov.addEventListener('pointerdown', () => { try { if (wvAC && wvAC.state === 'suspended') wvAC.resume(); } catch (e) { /* no sound */ } });
+  if (opts.auto) { st.classList.remove('pre'); wvSfx('click', true); play(); pp.focus(); }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) st.classList.add('calm');
 }
 
@@ -208,6 +217,9 @@ function welcomeCard(page) {
   page.prepend(el);
   $('.wvc-play', el).onclick = () => welcomePlay(kind);
   $('.x', el).onclick = () => { LS.set(wvKey(kind), 1); el.remove(); };
+  // it starts by itself once per sign-in session (owner's decision); not under automated browsers, whose tests click the page
+  let auto = false; try { const k = wvKey(kind) + '.auto'; if (!sessionStorage.getItem(k) && !navigator.webdriver) { sessionStorage.setItem(k, '1'); auto = true; } } catch (e) { auto = false; }
+  if (auto) setTimeout(() => { if (document.body.contains(el) && !$('#wv') && !$('dialog[open]')) welcomePlay(kind, { auto: true }); }, 700);
 }
 // «رسالة الترحيب» on the user guide page, for anyone who wants to watch it again
 const welcomeReplayKind = () => (has('owner') ? 'owner' : S.emp ? 'emp' : null);
