@@ -949,6 +949,10 @@ async function loadNotifs() {
   if (typeof agNotifs === 'function') await agNotifs(add, safe);
   if (typeof prNotifs === 'function') await prNotifs(add, safe);   // forecasts (0167)
   if (typeof pwNotifs === 'function') await pwNotifs(add, safe);
+  // the employee's payslip of an approved payroll (also sent to the phone by push_due, key pay:<run>)
+  if (S.emp) { const ls = await safe(db.get('payroll_lines', { employee_id: 'eq.' + S.emp, select: 'run_id', limit: 24 }));
+    if (ls && ls.length) (await safe(db.get('payroll_runs', { id: 'in.(' + [...new Set(ls.map(l => l.run_id))].join(',') + ')', status: 'neq.draft', approved_at: 'gte.' + new Date(Date.now() - 30 * 864e5).toISOString(), select: 'id,year,month,approved_at' })) || [])
+      .forEach(r => add(tr('صدرت قسيمة راتبك') + ' ' + r.month + '/' + r.year, '#/payslips', { at: r.approved_at, ok: true })); }
   if (myReqs) { const since = Date.now() - 30 * 864e5; myReqs.filter(r => r.decided_at && new Date(r.decided_at) > since).forEach(r => add((r.status === 'approved' ? 'اعتُمد ' : 'رُفض ') + 'طلبك: ' + (KIND[r.kind] || r.kind), '#/requests', { at: r.decided_at, ok: r.status === 'approved' })); }
   return out;
 }

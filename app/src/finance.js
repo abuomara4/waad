@@ -11,14 +11,29 @@ const addrFields = (v, saudi = true) => SA_ADDR.map(([k, t, ph, at]) => field(t,
 const ibanBank = iban => { const i = String(iban || '').replace(/\s/g, '').toUpperCase(), b = /^SA\d{4}/.test(i) && typeof SA_BANKS !== 'undefined' && SA_BANKS[i.slice(4, 6)]; return b ? tr(b[1]) : ''; };
 // national address as printed lines (ZATCA: building, street, district, city, postal code, additional no.)
 const addrLine = o => o ? [o.bld_no && tr('مبنى') + ' ' + o.bld_no, o.street, o.district && tr('حي') + ' ' + o.district, o.city, o.postal_code && tr('الرمز البريدي') + ' ' + o.postal_code, o.add_no && tr('الرقم الإضافي') + ' ' + o.add_no].filter(Boolean).join('، ') : '';
-const PARTY_COLS = [
-  ['name', 'الاسم', 'name|الاسم|اسم العميل|اسم المورد|customer|supplier|company', true], ['name_en', 'الاسم بالإنجليزية', 'name_en|english name|name english'],
-  ['vat_no', 'الرقم الضريبي', 'vat|vat no|vat number|الرقم الضريبي'], ['cr_no', 'السجل التجاري', 'cr|cr no|commercial registration|السجل'],
-  ['phone', 'الجوال', 'phone|mobile|الجوال|الهاتف'], ['email', 'البريد الإلكتروني', 'email|e-mail|البريد'], ['contact_name', 'الشخص المسؤول', 'contact|contact person|المسؤول'],
-  ['country', 'رمز الدولة', 'country|الدولة'], ['city', 'المدينة', 'city|المدينة'], ['district', 'الحي', 'district|الحي'], ['street', 'الشارع', 'street|الشارع'],
-  ['bld_no', 'رقم المبنى', 'building|building no|رقم المبنى'], ['postal_code', 'الرمز البريدي', 'postal code|zip|الرمز البريدي'], ['add_no', 'الرقم الإضافي', 'additional no|الرقم الاضافي'],
-  ['short_address', 'العنوان المختصر', 'short address|العنوان المختصر'], ['terms_days', 'مدة السداد (يوم)', 'terms|payment terms|مدة السداد'],
-  ['credit_limit', 'حد الائتمان', 'credit limit|حد الائتمان'], ['iban', 'الآيبان', 'iban|الايبان'], ['note', 'ملاحظات', 'note|notes|ملاحظات']];
+const PARTY_COLS = [   // key, label, the names other systems and people give the column (an exported file is read as it is)
+  ['name', 'الاسم', 'name|الاسم|اسم العميل|اسم المورد|customer|supplier|company|display name|company name|customer name|supplier name|vendor|vendor name|client|client name|الاسم التجاري|اسم الشركة|اسم المنشأة|العميل|المورد|اسم الجهة|الجهة', true],
+  ['name_en', 'الاسم بالإنجليزية', 'name_en|english name|name english|name (english)|الاسم الانجليزي|الاسم بالانجليزي'],
+  ['vat_no', 'الرقم الضريبي', 'vat|vat no|vat number|الرقم الضريبي|trn|tax number|tax no|tax id|vat id|tax registration number|vat registration number|رقم التسجيل الضريبي|الرقم الضريبي للعميل|الرقم الضريبي للمورد'],
+  ['cr_no', 'السجل التجاري', 'cr|cr no|commercial registration|السجل|cr number|commercial register|رقم السجل التجاري|السجل التجاري'],
+  ['phone', 'الجوال', 'phone|mobile|الجوال|الهاتف|mobile no|mobile number|phone number|tel|telephone|work phone|رقم الجوال|رقم الهاتف|جوال|هاتف|رقم التواصل|واتساب|whatsapp'],
+  ['email', 'البريد الإلكتروني', 'email|e-mail|البريد|email address|mail|الايميل|البريد الالكتروني'], ['contact_name', 'الشخص المسؤول', 'contact|contact person|المسؤول|contact name|primary contact|اسم المسؤول|المسؤول عن الحساب'],
+  ['country', 'رمز الدولة', 'country|الدولة|country code|البلد'], ['city', 'المدينة', 'city|المدينة|town|المدينه'], ['district', 'الحي', 'district|الحي|neighborhood|neighbourhood'], ['street', 'الشارع', 'street|الشارع|address|العنوان|address line 1'],
+  ['bld_no', 'رقم المبنى', 'building|building no|رقم المبنى|building number'], ['postal_code', 'الرمز البريدي', 'postal code|zip|الرمز البريدي|postcode|zip code|الرمز'], ['add_no', 'الرقم الإضافي', 'additional no|الرقم الإضافي|additional number'],
+  ['short_address', 'العنوان المختصر', 'short address|العنوان المختصر|national address short|العنوان الوطني المختصر'], ['terms_days', 'مدة السداد (يوم)', 'terms|payment terms|مدة السداد|payment term|credit days|due days|net|ايام السداد|شروط الدفع|مدة الائتمان'],
+  ['credit_limit', 'حد الائتمان', 'credit limit|حد الائتمان|credit|max credit|الحد الائتماني|سقف الائتمان'], ['iban', 'الآيبان', 'iban|الايبان|iban number|bank account|رقم الايبان|الحساب البنكي'], ['note', 'ملاحظات', 'note|notes|ملاحظات|remarks|description|الوصف|ملاحظه']];
+// a value as Waad keeps it: digits for VAT/CR, a Saudi mobile as 05…, «Net 30» → 30, «10,000.00 SAR» → 10000
+function partyClean(k, v) {
+  v = arDigits(String(v == null ? '' : v)).trim(); if (!v) return '';
+  if (k === 'vat_no' || k === 'cr_no' || k === 'bld_no' || k === 'postal_code' || k === 'add_no') return v.replace(/\D/g, '');
+  if (k === 'phone') { let d = v.replace(/[^\d+]/g, ''); if (/^(\+|00)?966\d{9}$/.test(d)) d = '0' + d.replace(/^(\+|00)?966/, ''); if (/^5\d{8}$/.test(d)) d = '0' + d; return d.replace(/^\+/, '00'); }
+  if (k === 'email') return v.toLowerCase().replace(/\s+/g, '');
+  if (k === 'terms_days') { const m = v.match(/\d+/); return m ? m[0] : v; }   // no number at all stays as it is, so the row shows its error
+  if (k === 'credit_limit') { const n = v.replace(/[^\d.]/g, ''); return n || v; }
+  if (k === 'iban') return v.replace(/\s+/g, '').toUpperCase();
+  if (k === 'country') return /^(sa|ksa|saudi|saudi arabia|السعودية|المملكة العربية السعودية|المملكه العربيه السعوديه)$/i.test(v) ? '' : v.length === 2 ? v.toUpperCase() : v;
+  return v.replace(/\s+/g, ' ');
+}
 VIEWS['#/parties'] = async (page, kind) => {
   kind = kind === 'supplier' ? 'supplier' : 'customer';
   const cust = kind === 'customer', rows = await db.get('parties', Object.assign(C(), { kind: 'eq.' + kind, order: 'active.desc,name' }));
@@ -98,35 +113,55 @@ VIEWS['#/statement'] = async (page, id, q) => {
     printBlock(w, tr('كشف حساب') + ' · ' + p.name); };
 };
 function partyImport(kind, T) {
-  const d = modal(tr('استيراد') + ' ' + tr(T[0]) + ' ' + tr('من Excel'), `<ol class="small" style="padding-inline-start:18px;margin-top:0"><li>${esc(tr('نزّل القالب واملأ سطرا لكل اسم، الاسم وحده مطلوب.'))}</li>
-    <li>${esc(tr('الاسم الموجود مسبقا تُحدَّث بياناته من الخانات المعبأة فقط، والجديد يُضاف.'))}</li><li>${esc(tr('رمز الدولة فارغ = داخل المملكة.'))}</li></ol>
-    <div class="row"><button type="button" class="btn" id="ptpl">${esc(tr('تنزيل القالب'))}</button><label class="btn pri" style="margin:0;color:var(--prim-ink)">${esc(tr('اختيار الملف'))}<input type="file" id="pimf" accept=".xlsx,.csv,text/csv" hidden></label></div><div id="pimp"></div>`, { wide: true });
+  const d = modal(tr('استيراد') + ' ' + tr(T[0]) + ' ' + tr('من Excel'), `<ol class="small" style="padding-inline-start:18px;margin-top:0"><li>${esc(tr('ارفع ملفك كما هو من أي نظام أو من القالب: يتعرف وعد على الأعمدة بأسمائها العربية والإنجليزية، وتقدر تعدّل المطابقة قبل الاستيراد.'))}</li>
+    <li>${esc(tr('يُنظَّف الرقم الضريبي والجوال والمبالغ تلقائيا، ويُطابَق الاسم الموجود أو الرقم الضريبي الموجود فتُحدَّث بياناته من الخانات المعبأة فقط، والجديد يُضاف.'))}</li><li>${esc(tr('رمز الدولة فارغ = داخل المملكة.'))}</li></ol>
+    <div class="row"><button type="button" class="btn" id="ptpl">${esc(tr('تنزيل القالب'))}</button><label class="btn pri" style="margin:0;color:var(--prim-ink)">${esc(tr('اختيار الملف'))}<input type="file" id="pimf" accept=".xlsx,.csv,text/csv" hidden></label></div><div id="pimp" style="margin-top:12px"></div>`, { wide: true });
   const cols = PARTY_COLS.filter(c => kind === 'customer' || c[0] !== 'credit_limit');
   $('#ptpl', d).onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(templateXlsx([cols.map(c => tr(c[1]) + (c[3] ? ' *' : ''))])); a.download = kind === 'customer' ? 'waad-customers.xlsx' : 'waad-suppliers.xlsx'; a.click(); };
+  let raw = [], hrow = 0, map = {}, existing = [];
+  const box = $('#pimp', d);
+  // the header row: the one (in the first 15) whose cells name the most Waad columns; a title or empty rows above it are skipped
+  const pickHeader = () => { let best = 0, bi = 0; raw.slice(0, 15).forEach((r, i) => { const n = Object.keys(mapHeadersBy(cols, r || [])).length; if (n > best) { best = n; bi = i; } }); hrow = bi; map = mapHeadersBy(cols, raw[hrow] || []); };
+  const draw = () => {
+    const hdr = raw[hrow] || [], body = raw.slice(hrow + 1).map((r, i) => ({ r, no: hrow + i + 2 })).filter(x => x.r && x.r.some(v => String(v == null ? '' : v).trim()));
+    const byName = new Map(existing.map(p => [String(p.name).trim(), p])), byVat = new Map(existing.filter(p => p.vat_no).map(p => [p.vat_no, p]));
+    let fixed = 0; const seen = {};
+    const items = body.map(({ r, no }) => { const x = { _row: no }, errs = [];
+      cols.forEach(([k]) => { if (map[k] != null) { const o = String(r[map[k]] == null ? '' : r[map[k]]).trim(), v = partyClean(k, o); if (v) { x[k] = v; if (v !== arDigits(o)) fixed++; } } });
+      const nm = (x.name || '').replace(/\s+/g, ' '); x.name = nm;
+      let how = 'new';
+      const ex = byName.get(nm) || (x.vat_no && byVat.get(x.vat_no));
+      if (ex) { how = ex.name === nm ? 'name' : 'vat'; x.name = ex.name; }
+      if (nm.length < 3) errs.push(tr('الاسم مطلوب')); else if (seen[x.name]) errs.push(tr('الاسم مكرر في الملف')); seen[x.name] = 1;
+      if (x.vat_no && !/^3\d{13}3$/.test(x.vat_no)) errs.push(tr('الرقم الضريبي 15 رقما يبدأ وينتهي بـ 3'));
+      if (x.cr_no && !/^\d{10}$/.test(x.cr_no)) errs.push(tr('السجل التجاري 10 أرقام'));
+      if (x.terms_days && !/^\d{1,3}$/.test(x.terms_days)) errs.push(tr('مدة السداد أرقام فقط'));
+      if (x.credit_limit && !(+x.credit_limit >= 0)) errs.push(tr('حد الائتمان أرقام فقط'));
+      if (x.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x.email)) errs.push(tr('البريد الإلكتروني غير صحيح'));
+      return { x, errs, how }; });
+    const bad = items.filter(i => i.errs.length), add = items.filter(i => !i.errs.length && i.how === 'new').length, upd = items.length - bad.length - add, byv = items.filter(i => i.how === 'vat').length;
+    const opts = c => `<option value="">${esc(tr('تجاهل هذا العمود'))}</option>` + cols.map(([k, lab]) => `<option value="${k}"${map[k] === c ? ' selected' : ''}>${esc(tr(lab))}</option>`).join('');
+    box.innerHTML = `<div class="card" style="padding:10px"><b>${esc(tr('مطابقة الأعمدة'))}</b> <span class="small muted">${esc(tr('صف العناوين'))}: <span class="num">${hrow + 1}</span></span>
+        <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:8px;margin-top:8px">${hdr.map((h, c) => String(h == null ? '' : h).trim() ? `<label class="small">${esc(String(h))}<select data-col="${c}">${opts(c)}</select></label>` : '').join('')}</div></div>
+      ${!('name' in map) ? `<div class="err">${esc(tr('اختر العمود الذي فيه الاسم من القوائم أعلاه'))}</div>` : `
+      <div class="${bad.length ? 'err' : 'note'}" style="margin-top:10px">${items.length} ${esc(tr('سطر في الملف'))} · ${esc(tr('جديد'))} <b class="num">${add}</b> · ${esc(tr('تحديث موجود'))} <b class="num">${upd}</b>${byv ? ` (${esc(tr('منها بالرقم الضريبي'))} <span class="num">${byv}</span>)` : ''}${fixed ? ` · ${esc(tr('قيم نُظّفت تلقائيا'))} <span class="num">${fixed}</span>` : ''}${bad.length ? ` · ${bad.length} ${esc(tr('سطر به أخطاء، صحّحها في الملف ثم ارفعه مجددا'))}` : ''}</div>
+      ${tbl([{ t: 'السطر', h: i => i.x._row }, { t: 'الاسم', h: i => esc(i.x.name || '') }, { t: 'الرقم الضريبي', h: i => `<span class="num">${esc(i.x.vat_no || '')}</span>` }, { t: 'الجوال', h: i => `<span class="num" dir="ltr">${esc(i.x.phone || '')}</span>` },
+        { t: 'الإجراء', h: i => i.errs.length ? `<span class="bad">${esc(i.errs.join('، '))}</span>` : i.how === 'new' ? `<span class="ok">${esc(tr('إضافة'))}</span>` : esc(tr(i.how === 'vat' ? 'تحديث (نفس الرقم الضريبي)' : 'تحديث')) }], (bad.length ? bad : items).slice(0, 300))}
+      ${bad.length ? '' : `<div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="pgo">${esc(tr('استيراد'))} ${items.length} ${esc(tr('سطر'))}</button></div><div id="pier"></div>`}`}`;
+    $$('select[data-col]', box).forEach(sel => sel.onchange = () => { const c = +sel.dataset.col; Object.keys(map).forEach(k => { if (map[k] === c) delete map[k]; }); if (sel.value) map[sel.value] = c; draw(); });
+    if ($('#pgo', d)) $('#pgo', d).onclick = async () => { try { await busy($('#pgo', d), async () => {
+      const res = await db.rpc('import_parties', { p_company: S.cid, p_kind: kind, p_rows: items.map(i => i.x) }); d.close();
+      toast(tr('أُضيف') + ' ' + res.added + ' · ' + tr('حُدّث') + ' ' + res.updated); route(); }); } catch (er) { showErr($('#pier', d), er); } };
+  };
   $('#pimf', d).onchange = async ev => {
-    const file = ev.target.files[0]; if (!file) return; const box = $('#pimp', d);
+    const file = ev.target.files[0]; if (!file) return;
     try {
-      const { hdr, body } = await readSheetFile(file), idx = mapHeadersBy(cols, hdr);
-      if (!('name' in idx)) throw new Error('عمود الاسم غير موجود، استخدم القالب');
-      if (!body.length) throw new Error('لا توجد صفوف تحت العناوين');
-      if (body.length > 3000) throw new Error('الحد الأقصى 3000 سطر في الملف الواحد');
-      const seen = {}, items = body.map(({ r, no }) => { const x = { _row: no }, errs = [];
-        cols.forEach(([k]) => { if (idx[k] != null) { const v = arDigits(String(r[idx[k]] == null ? '' : r[idx[k]]).trim()); if (v) x[k] = v; } });
-        const nm = (x.name || '').replace(/\s+/g, ' ');
-        if (nm.length < 3) errs.push(tr('الاسم مطلوب')); else if (seen[nm]) errs.push(tr('الاسم مكرر في الملف')); seen[nm] = 1;
-        if (x.vat_no && !/^3\d{13}3$/.test(x.vat_no)) errs.push(tr('الرقم الضريبي 15 رقما يبدأ وينتهي بـ 3'));
-        if (x.cr_no && !/^\d{10}$/.test(x.cr_no)) errs.push(tr('السجل التجاري 10 أرقام'));
-        if (x.terms_days && !/^\d{1,3}$/.test(x.terms_days)) errs.push(tr('مدة السداد أرقام فقط'));
-        if (x.credit_limit && !(+x.credit_limit >= 0)) errs.push(tr('حد الائتمان أرقام فقط'));
-        return { x, errs }; });
-      const bad = items.filter(i => i.errs.length);
-      box.innerHTML = `<div class="${bad.length ? 'err' : 'note'}">${items.length} ${esc(tr('سطر في الملف'))}${bad.length ? ` · ${bad.length} ${esc(tr('سطر به أخطاء، صحّحها في الملف ثم ارفعه مجددا'))}` : ' · ' + esc(tr('جاهز للاستيراد'))}</div>
-        ${tbl([{ t: 'السطر', h: i => i.x._row }, { t: 'الاسم', h: i => esc(i.x.name || '') }, { t: 'الرقم الضريبي', h: i => `<span class="num">${esc(i.x.vat_no || '')}</span>` }, { t: 'المدينة', h: i => esc(i.x.city || '') },
-          { t: 'الملاحظات', h: i => i.errs.length ? `<span class="bad">${esc(i.errs.join('، '))}</span>` : '<span class="ok">✓</span>' }], (bad.length ? bad : items).slice(0, 300))}
-        ${bad.length ? '' : `<div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="pgo">${esc(tr('استيراد'))} ${items.length} ${esc(tr('سطر'))}</button></div><div id="pier"></div>`}`;
-      if ($('#pgo', d)) $('#pgo', d).onclick = async () => { try { await busy($('#pgo', d), async () => {
-        const res = await db.rpc('import_parties', { p_company: S.cid, p_kind: kind, p_rows: items.map(i => i.x) }); d.close();
-        toast(tr('أُضيف') + ' ' + res.added + ' · ' + tr('حُدّث') + ' ' + res.updated); route(); }); } catch (er) { showErr($('#pier', d), er); } };
+      const buf = await file.arrayBuffer();
+      raw = (/\.csv$/i.test(file.name) ? readCsv(new TextDecoder().decode(buf)) : await readXlsx(buf)).map(r => r || []);
+      if (!raw.some(r => r.some(v => String(v == null ? '' : v).trim()))) throw new Error('الملف فارغ');
+      if (raw.length > 3016) throw new Error('الحد الأقصى 3000 سطر في الملف الواحد');
+      existing = await db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.' + kind, select: 'name,vat_no' }).catch(() => []);
+      pickHeader(); draw();
     } catch (er) { showErr(box, er); }
     ev.target.value = '';
   };

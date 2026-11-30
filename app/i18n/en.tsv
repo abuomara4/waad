@@ -1172,6 +1172,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اختر الصندوق أو البنك المستلم	Choose the receiving cash or bank account
 اختر الصنف أو الخدمة	Choose the item or service
 اختر الطرف	Choose the party
+اختر العمود الذي فيه الاسم من القوائم أعلاه	Choose the column that holds the name from the lists above
 اختر العميل	Choose the customer
 اختر القرار	Choose the decision
 اختر المحادثة	choose the chat
@@ -1278,6 +1279,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ارفع الملف وراجع المعاينة	Upload the file and review the preview
 ارفع شعار المنشأة	Upload the company logo
 ارفع كشف حساب البنك	Upload the bank statement
+ارفع ملفك كما هو من أي نظام أو من القالب	Upload your file as it is, from any system or from the template
 ارفعه هنا مرة واحدة	Upload it here once
 اسأل رشيد	Ask Rasheed
 اساسي	Basic
@@ -1380,6 +1382,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اسم الحملة	Campaign name
 اسم الدورة	Cycle name
 اسم الزائر	Visitor name
+اسم الشركة	Company name
 اسم الصنف	Item name
 اسم الصنف مطلوب للصنف الجديد	A new item needs a name
 اسم الطرف مطلوب	Party name is required
@@ -1394,6 +1397,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اسم المجموعة	Group name
 اسم المدير	manager name
 اسم المرحلة	Milestone name
+اسم المسؤول	Contact name
 اسم المستخدم	Username
 اسم المستخدم محجوز	That username is taken
 اسم المستخدم مستخدم مسبقا	That username is already used
@@ -1922,6 +1926,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الاستمرار بعده يحوّله إلى غير محدد المدة	continuing after it turns it indefinite
 الاسم	Name
 الاسم أو الوصف	Name or description
+الاسم الانجليزي	English name
+الاسم التجاري	Trade name
 الاسم الكامل	Full name
 الاسم الكامل لا يُمسح	The full name cannot be cleared
 الاسم الكامل مطلوب	Full name is required
@@ -1976,6 +1982,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الانقطاع عن العمل دون سبب مشروع مدة تزيد على خمسة عشر يوما متصلة خلال السنة العقدية الواحدة	Abandoning work without a legitimate reason for more than fifteen consecutive days in one contract year
 الانقطاع عن العمل دون سبب مشروع مدة تزيد على خمسة عشر يوماً متصلة خلال السنة العقدية الواحدة	Abandoning work without a legitimate reason for more than fifteen consecutive days in one contract year
 الايبان	IBAN
+الايميل	Email
 البائع	Seller
 الباحة	Al-Baha
 الباركود	Barcode
@@ -2003,12 +2010,14 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 البريد أو كلمة المرور غير صحيحة	Wrong email or password
 البريد الإلكتروني	Email
 البريد الإلكتروني غير صحيح	Invalid email address
+البريد الالكتروني	Email
 البريد الشخصي	Personal email
 البقاء في أماكن العمل أو العودة إليها بعد انتهاء مواعيد العمل دون إذن مسبق	Staying at or returning to the workplace after working hours without prior permission
 البلاغ بدون اسم لا يظهر فيه اسم مقدمه	An anonymous report does not show who sent it
 البلاغ غير موجود	The report does not exist
 البلاغ مغلق	The report is closed
 البلاغات السرية	Confidential reports
+البلد	Country
 البند	Line
 البند غير موجود في هذا المشروع	The item is not in this project
 البند مُطالَب به في مستخلص معتمد	The item is in an approved claim
@@ -2281,6 +2290,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الحد الأعلى للموظفين (فارغ = بدون حد)	Employee limit (empty = no limit)
 الحد الأقصى	The maximum is
 الحد الأقصى لهذه الإجازة	The maximum for this leave is
+الحد الائتماني	Credit limit
 الحد الشهري	Monthly limit
 الحد الشهري للموظف	Monthly limit per employee
 الحد بالميجابايت	Limit in MB
@@ -2583,6 +2593,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 السعر قبل الضريبة	Price before VAT
 السعودي	Saudi
 السعودي بأجر	A Saudi with a wage of
+السعودية	Saudi Arabia
 السعوديه	Saudi
 السعوديون	Saudis
 السعوديون المحتسبون	Saudis counted
@@ -3196,6 +3207,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المدين	Debit
 المدينة	City
 المدينة المنورة	Madinah
+المدينه	City
 المديونية إلى حقوق الملكية	Debt to equity
 المراجعة	Review
 المراجعة غير موجودة	Review not found
@@ -3241,6 +3253,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المركز المستفيد	Receiving centre
 المزيد	More
 المسؤول	Contact person
+المسؤول عن الحساب	Account contact
 المسار	Route
 المسارات الوظيفية	Career paths
 المساعدة	Helpfulness
@@ -3425,7 +3438,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الملف لا يحتوي موظفين	The file has no employees
 الملف ليس بصيغة	The file is not in
 الملفات	Files
+المملكة العربية السعودية	Kingdom of Saudi Arabia
 المملكه العربيه السعودي	Saudi Arabia
+المملكه العربيه السعوديه	Kingdom of Saudi Arabia
 المناصب المهمة	Key positions
 المنتهية	Ended
 المندوب	Rep
@@ -3720,6 +3735,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 انضموا وغادروا في الفترة	Joined and left in the period
 انقضت المهلة	Deadline passed
 انقل أرصدتك من النظام السابق مرة واحدة	Bring your balances over from the old system once
+ايام السداد	Payment days
 ايبان	iban
 ايداع	Deposit
 بأجر	With a wage
@@ -4205,6 +4221,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تجارب شغّالة	Active trials
 تجارة	Trade
 تجاهل	Dismiss
+تجاهل هذا العمود	Ignore this column
 تجاوز المدير المباشر	Override the direct manager
 تجاوز المدير المباشر:	Direct manager overridden:
 تجاوز المهلة	past the deadline
@@ -4245,6 +4262,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تحديث بيانات	Data change
 تحديث بيانات الموظفين من	Update employee data from
 تحديث جماعي من	Bulk update from
+تحديث موجود	Update existing
 تحديد	Set
 تحديد الأهداف لإدارة المبيعات	Setting targets is for sales management
 تحديد الكل	Select all
@@ -5669,11 +5687,14 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 رقم الإقامة	iqama number
 رقم الإقامة هو رقم الهوية في ملف الموظف	The iqama number is the ID number in the employee file
 رقم الاقامة	iqama number
+رقم الايبان	IBAN number
 رقم البطاقة	Badge number
 رقم التأشيرة	Visa number
 رقم التحقق لا يطابق	check digits do not match
 رقم التحويلة	Extension number
 رقم التحويلة أرقام فقط	The extension is digits only
+رقم التسجيل الضريبي	Tax registration number
+رقم التواصل	Contact number
 رقم الجواز	passport number
 رقم الجوال	mobile number
 رقم الجوال أو البريد غير صحيح	The mobile number or e-mail is not valid
@@ -5686,6 +5707,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 رقم الحساب أو اسم العميل أو المورد أو رمز الصنف	Account number, customer or supplier name, or item code
 رقم الحساب يبدأ بالرقم	The account number must start with
 رقم الخطاب	Guarantee no.
+رقم السجل التجاري	CR number
 رقم السند	Voucher no.
 رقم الشهادة	Certificate no.
 رقم الشيك	Cheque no.
@@ -5707,6 +5729,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 رقم المورد	Supplier ref.
 رقم الموظف	employee no
 رقم النموذج	Form number
+رقم الهاتف	Phone number
 رقم الهاتف أرقام فقط	Phone number must be digits only
 رقم الهوية	ID number
 رقم الهوية في ملفه	ID number in their file
@@ -6027,6 +6050,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 سفارة ماليزيا	Embassy of Malaysia
 سفارة مصر	Embassy of Egypt
 سفارة هولندا	Embassy of the Netherlands
+سقف الائتمان	Credit ceiling
 سقف العهدة	Fund ceiling
 سكاكا	Sakaka
 سكن	Housing
@@ -6145,6 +6169,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 شركة شقيقة	Sister company
 شركة شقيقة في المجموعة	Sister company in the group
 شروط الاستخدام	Terms of Use
+شروط الدفع	Payment terms
 شروط الدفع والتسليم	Payment and delivery terms
 شريحة اتصال	SIM card
 شريط تنبيه أعلى الموقع	Notice bar at the top of the website
@@ -6260,6 +6285,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 صرف مصروف عام	Pay a general expense
 صرف مواد للمشروع	Issue materials to the project
 صرف مواد من المخزون	Issue materials from stock
+صف العناوين	Header row
 صفحات	Pages
 صفحات الحجز	Booking pages
 صفحة	page
@@ -7086,6 +7112,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 قيد غير متوازن	Unbalanced entry
 قيد مصروف أعلى بكثير من المعتاد لنفس الحساب	An expense entry far above the usual for the same account
 قيد يدوي	Manual entry
+قيم نُظّفت تلقائيا	Values cleaned automatically
 قيمة البنود	Items value
 قيمة البيع	Sale value
 قيمة التذكرة للشخص ذهابا وعودة	Return ticket value per person
@@ -8155,6 +8182,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مخصص نهاية الخدمة يزيد تقريبا بنصف أجر شهر لكل سنة في أول	The end-of-service provision grows by about half a month's pay per year for the first
 مخطط	Planned
 مخططة	Planned
+مدة الائتمان	Credit period
 مدة الاشتراك	Subscription period
 مدة الاشتراك ما تتغير	The subscription length does not change
 مدة الانتظار	Waiting time
@@ -8408,6 +8436,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مطابق	Matched
 مطابقات مقترحة	Suggested matches
 مطابقة	Matches
+مطابقة الأعمدة	Column matching
 مطابقة المعاملات بين الشركات	Matching between the companies
 مطابقة ثلاثية	Three-way match
 مطابقة حسابات البنك مع الكشف	Bank accounts matched with the statement
@@ -8570,6 +8599,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ملاحظة داخلية	Internal note
 ملاحظة للعميل	Note to the customer
 ملاحظة للموارد البشرية	Note for HR
+ملاحظه	Note
 ملحق عقد موقّع	signed contract amendment
 ملخص استرشادي لتعبئة الإقرار في بوابة هيئة الزكاة والضريبة والجمارك	Indicative summary for filing the return on the ZATCA portal
 ملغاة	Void
@@ -8730,6 +8760,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 منفّذ	Done
 منقطعون عن الحضور	Not showing up
 منه راكد	Of which slow-moving
+منها بالرقم الضريبي	by VAT number
 منهم تابعون	of them dependants
 مهام الأسبوع الأول	First-week tasks
 مهام الأسبوع الأول (سطر لكل مهمة)	First-week tasks (one per line)
@@ -8955,6 +8986,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 نعم	Yes
 نعم أو لا	yes or no
 نفس الإيصال مرفق في مطالبة أخرى	The same receipt is attached to another claim
+نفس الرقم الضريبي	same VAT number
 نفس الفترة من العام الماضي	Same period last year
 نفيدكم بأن مصلحة العمل تقتضي تأجيل قبول الاستقالة مدة	we inform you that work needs require deferring acceptance of the resignation for
 نقاط العميل	Customer's points
@@ -9054,6 +9086,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 نُشر الاستبيان	Survey published
 نُقلت الفرصة إلى	Opportunity moved to
 نُكمل الباقي	we do the rest
+هاتف	Phone
 هاتف الفرع	Branch phone
 هاتفية	Phone
 هامش الربح	Profit margin
@@ -9267,6 +9300,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وتصل نتيجتك لمالك المنشأة والموارد البشرية	your result goes to the company owner and HR
 وتضغط أنت	and you press
 وتظهر للموارد البشرية بأنها سُجّلت دون اتصال	and HR sees that it was recorded offline
+وتقدر تعدّل المطابقة قبل الاستيراد	and you can adjust the matching before importing
 وتكاليف التجديد	and renewal costs
 وتكرار الفتح خلال	and opening again within
 وتمر على مديره ثم المالية ثم المدير العام	go to their manager, then finance, then the GM
@@ -9600,6 +9634,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ويُصرف الأقرب انتهاء أولا	and the earliest expiry is issued first
 ويُصرف الأقرب انتهاءً أولاً	and the earliest expiry is issued first
 ويُصرف بعد الاعتماد	and is paid after approval
+ويُطابَق الاسم الموجود أو الرقم الضريبي الموجود فتُحدَّث بياناته من الخانات المعبأة فقط	an existing name or VAT number is matched and only the filled cells update it
 ويُطبع على ورقة	and is printed on
 ويُطبَّق تلقائيا بعد اعتماده	and is applied automatically once approved
 ويُطبَّق تلقائياً بعد اعتماده	and is applied automatically once approved
@@ -9644,6 +9679,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يتجدد تلقائيا للمدة المتفق عليها	Renews automatically for the agreed term
 يتجدد تلقائيا ما لم يُشعر أحد الطرفين	Renews automatically unless either party gives notice
 يتجدد تلقائياً للمدة المتفق عليها	Renews automatically for the agreed term
+يتعرف وعد على الأعمدة بأسمائها العربية والإنجليزية	Waad recognises the columns by their Arabic and English names
 يتفعّل لما يضيفه أدمن من	it is activated once an admin adds it from
 يتكرر	Repeats
 يتوقف النظام المرتبط بهذا المفتاح عن القراءة فورا	The system connected with this key stops reading at once
@@ -10054,6 +10090,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يُنشأ مع الفرع مركز تكلفة ومستودع برمز	A cost centre and warehouse are created with the branch, coded
 يُنشأ مع الفرع مركز تكلفة ومستودع برمز BR- ثم رمز الفرع.	A cost centre and a warehouse coded BR- plus the branch code are created with the branch.
 يُنصح بجدولة إجازة	schedule some leave
+يُنظَّف الرقم الضريبي والجوال والمبالغ تلقائيا	VAT numbers, mobiles and amounts are cleaned automatically
 يُنقل إلى	is moved to
 يُنقل شهريا من مركز تكلفته إلى المراكز المستفيدة بنسب ثابتة	moved monthly from its cost centre to the centres that benefit, by fixed percents
 ْٰ	ْٰ

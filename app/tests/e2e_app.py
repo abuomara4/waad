@@ -1131,6 +1131,7 @@ with sync_playwright() as pw:
     n1 = e.inner_text('#bcnt') if not e.locator('#bcnt').is_hidden() else '0'
     um(e, '#bell'); e.wait_for_selector('#bpanel [data-ready]'); bt = e.inner_text('#bpanel')
     ok('اعتُمد طلبك' in bt, 'employee bell shows decided requests: ' + bt[:160])
+    ok('صدرت قسيمة راتبك' in bt, 'employee bell shows the payslip of an approved payroll')
     e.click('#um'); e.reload(); e.wait_for_selector('#nav'); e.wait_for_timeout(800)
     n2 = e.inner_text('#bcnt') if not e.locator('#bcnt').is_hidden() else '0'
     ok(int(n2.rstrip('+')) < int(n1.rstrip('+')), 'opened decisions are no longer counted as new (%s → %s)' % (n1, n2))
@@ -1388,6 +1389,13 @@ with sync_playwright() as pw:
     open(cf, 'w', encoding='utf-8').write('الاسم,المدينة,مدة السداد (يوم)\nشركة العميل المستورد,الدمام,15\nمؤسسة النخبة,الرياض,60\n')
     o.set_input_files('#pimf', cf); o.wait_for_selector('#pgo'); o.click('#pgo'); o.wait_for_timeout(1000)
     ok(sql("select terms_days||'|'||city from parties where name='شركة العميل المستورد'") == '15|الدمام' and sql("select terms_days from parties where name='مؤسسة النخبة'") == '60', 'customer import adds new and updates existing customers')
+    # a file exported from another system: a title row above the headers, English column names, values in other formats
+    open(cf, 'w', encoding='utf-8').write('Customers export,,,\n,,,\nDisplay Name,TRN,Mobile No,Payment Terms\nشركة الأمل للتجارة,300 0000 0000 0003,+966 55 123 4567,Net 30\nمؤسسة النخبة,,966541234567,Net 45\n')
+    go(o, '#/parties/customer'); o.click('#pim'); o.wait_for_selector('#ptpl')
+    o.set_input_files('#pimf', cf); o.wait_for_selector('#pgo'); pv = o.inner_text('#pimp')
+    ok('جديد 1' in pv and 'تحديث موجود 1' in pv and o.locator('#pimp select[data-col]').count() == 4, 'smart import: finds the header row under a title and matches English column names')
+    o.click('#pgo'); o.wait_for_timeout(1000)
+    ok(sql("select vat_no||'|'||phone||'|'||terms_days from parties where name='شركة الأمل للتجارة'") == '300000000000003|0551234567|30' and sql("select phone||'|'||terms_days from parties where name='مؤسسة النخبة'") == '0541234567|45', 'smart import: cleans VAT numbers, Saudi mobiles and «Net 30» terms')
     # bilingual data: English name and job title on the employee, English company and department names
     go(o, '#/employees'); o.wait_for_selector('#page tbody tr'); o.locator('#page tbody tr', has_text='محمد العتيبي').first.click(); o.wait_for_selector('#dlg input[name=full_name_en]')
     o.fill('#dlg input[name=full_name_en]', 'Mohammed Alotaibi'); o.fill('#dlg input[name=job_title_en]', 'Software Developer'); modal_ok(o)

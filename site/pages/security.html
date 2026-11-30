@@ -1,0 +1,64 @@
+<div class="phero"><div class="wrap"><h1><span class="ar">وثيقة الأمان وحماية البيانات</span><span class="en">Security and data protection</span></h1><p><span class="ar">كيف يحمي «وعد» بيانات منشأتك وموظفيها وعملائها، بما هو مطبق فعلا في النظام اليوم. الإصدار: ديسمبر 2026.</span><span class="en">How Waad protects your company's, staff's and customers' data, as it actually works in the system today. Version: December 2026.</span></p>
+<p><button type="button" class="btn gold" onclick="window.print()"><span class="ar">اطبع الوثيقة أو احفظها PDF</span><span class="en">Print or save as PDF</span></button></p></div></div>
+
+<section>
+  <div class="wrap secdoc">
+    <h2><span class="ar">1. أين تُحفظ البيانات</span><span class="en">1. Where the data is stored</span></h2>
+    <p><span class="ar">تُحفظ البيانات حاليا لدى مزود البنية السحابية Supabase على خوادم في اليابان، أي خارج المملكة، ويوافق مالك المنشأة على ذلك صراحة عند إنشائها. نعمل على نقل التخزين إلى داخل المملكة، ونبلغ المشتركين قبل النقل.</span><span class="en">Data is currently stored with the cloud provider Supabase on servers in Japan, i.e. outside the Kingdom; the company owner agrees to this explicitly when creating the company. We are moving storage inside the Kingdom and will tell subscribers before the move.</span></p>
+
+    <h2><span class="ar">2. عزل بيانات كل منشأة</span><span class="en">2. Each company isolated</span></h2>
+    <ul>
+      <li><span class="ar">كل جدول في قاعدة البيانات محمي بسياسات وصول على مستوى الصف، فقاعدة البيانات نفسها ترفض أي قراءة أو كتابة لا تخص منشأة المستخدم، ولا تعتمد الحماية على شاشات النظام وحدها.</span><span class="en">Every database table is protected by row-level access policies: the database itself refuses any read or write outside the user's company; protection does not rely on the screens alone.</span></li>
+      <li><span class="ar">اختبار آلي يعمل قبل كل نشر: يستدعي كل دالة يستطيع المستخدم تشغيلها بصفة شخص من منشأة أخرى، ويفشل النشر عند أي تسرب.</span><span class="en">An automated test before every release calls every function a user can run, as someone from another company, and stops the release on any leak.</span></li>
+    </ul>
+
+    <h2><span class="ar">3. الصلاحيات</span><span class="en">3. Permissions</span></h2>
+    <ul>
+      <li><span class="ar">أدوار محددة: المالك، المدير، الموارد البشرية، المالية، المحاسب، أمين المستودع، المبيعات، المشتريات، والموظف. يرى الموظف ملفه وطلباته فقط.</span><span class="en">Defined roles: owner, admin, HR, finance, accountant, storekeeper, sales, purchasing and employee. An employee sees only their own file and requests.</span></li>
+      <li><span class="ar">صلاحيات شخصية تحددها الموارد البشرية لكل شخص، وتقييد المستخدم بفروع محددة.</span><span class="en">Personal permissions set by HR for each person, and users limited to chosen branches.</span></li>
+      <li><span class="ar">فصل المهام في الرواتب: توقيع الموارد البشرية ثم المالية ثم الاعتماد النهائي من المالك، وأي تعديل على مسير موقّع يلغي التواقيع.</span><span class="en">Separation of duties in payroll: HR signs, then finance, then the owner gives the final approval; any change to a signed payroll clears the signatures.</span></li>
+    </ul>
+
+    <h2><span class="ar">4. الدخول</span><span class="en">4. Signing in</span></h2>
+    <ul>
+      <li><span class="ar">كلمة مرور لا تقل عن 8 أحرف، والموظف يدخل برمز منشأته ورقمه الوظيفي، وكلمة المرور المؤقتة يجب تغييرها عند أول دخول.</span><span class="en">Passwords of at least 8 characters; employees sign in with their company code and employee number, and a temporary password must be changed at first sign-in.</span></li>
+      <li><span class="ar">التحقق بخطوتين عبر تطبيق المصادقة على الجوال متاح لكل حساب، وإلزامي لفريق «وعد» في موقع الإدارة.</span><span class="en">Two-step verification with an authenticator app is available to every account and required for the Waad team on the admin site.</span></li>
+      <li><span class="ar">الدخول بالبصمة أو الوجه قفل محلي على الجهاز لجلسة محفوظة، ولا يحفظ وعد بصمتك أو صورة وجهك.</span><span class="en">Fingerprint or face sign-in is a local lock on the device for a saved session; Waad never stores your fingerprint or face.</span></li>
+    </ul>
+
+    <h2><span class="ar">5. ماذا يرى فريق «وعد»</span><span class="en">5. What the Waad team sees</span></h2>
+    <ul>
+      <li><span class="ar">موقع إدارة منفصل يعرض بيانات الاشتراكات فقط: اسم المنشأة وباقتها ومدتها وعدد موظفيها، دون بيانات الموظفين أو الحسابات.</span><span class="en">A separate admin site shows subscription details only: the company's name, plan, term and headcount, never staff records or the books.</span></li>
+      <li><span class="ar">تصدير بيانات منشأة لا يملكه إلا حساب مالك «وعد»، بسبب مكتوب، ويُسجَّل في سجل لا يُحذف، ويصل مالك المنشأة بريد فوري بذلك.</span><span class="en">Exporting a company's data is reserved to the Waad owner's account, with a written reason, recorded in a log that cannot be deleted, and the company owner is e-mailed at once.</span></li>
+    </ul>
+
+    <h2><span class="ar">6. السجلات</span><span class="en">6. Logs</span></h2>
+    <ul>
+      <li><span class="ar">سجل تدقيق لكل إضافة وتعديل وحذف مع القيم السابقة والجديدة، لا يمكن تعديله أو حذفه.</span><span class="en">An audit trail of every insert, change and deletion with the old and new values, which cannot be edited or deleted.</span></li>
+      <li><span class="ar">سجل اطلاع يبين من فتح ملف موظف أو مسير رواتب ومتى ومن أي جهاز، ويراه المالك والمدير.</span><span class="en">An access log showing who opened an employee file or a payroll, when and from which device, seen by the owner and admin.</span></li>
+    </ul>
+
+    <h2><span class="ar">7. النسخ الاحتياطي والاستمرارية</span><span class="en">7. Backups and continuity</span></h2>
+    <ul>
+      <li><span class="ar">نسخة احتياطية يومية مشفرة تُحفظ 30 يوما، واختبار استعادة شهري في قاعدة منفصلة.</span><span class="en">A daily encrypted backup kept for 30 days, and a monthly restore test into a separate database.</span></li>
+      <li><span class="ar">فحص الموقع والنظام وقاعدة البيانات كل 10 دقائق مع تنبيه فوري للفريق عند أي توقف.</span><span class="en">The site, system and database are checked every 10 minutes, and the team is alerted at once if anything stops.</span></li>
+    </ul>
+
+    <h2><span class="ar">8. حماية التطبيق</span><span class="en">8. Application protection</span></h2>
+    <ul>
+      <li><span class="ar">سياسة أمان محتوى تمنع تحميل أي سكربت من مصدر غير معتمد، وكل دالة تعمل بصلاحيات مرتفعة في قاعدة البيانات مقيدة بمسار بحث محدد.</span><span class="en">A content security policy blocks scripts from any unapproved source, and every elevated database function is pinned to a fixed search path.</span></li>
+      <li><span class="ar">قراءة الفواتير بالكاميرا ومساعد «رشيد» يعملان داخل وعد، ولا يُرسل أي منهما بياناتك إلى خدمة خارجية أو ذكاء اصطناعي خارجي.</span><span class="en">Reading invoices with the camera and the «Rasheed» assistant run inside Waad; neither sends your data to an outside service or outside AI.</span></li>
+      <li><span class="ar">لا يتصل «وعد» بمنصات حكومية نيابة عنك: يجهز الملفات وترفعها أنت.</span><span class="en">Waad does not connect to government platforms on your behalf: it prepares the files and you upload them.</span></li>
+    </ul>
+
+    <h2><span class="ar">9. حقوقك في بياناتك</span><span class="en">9. Your rights over your data</span></h2>
+    <ul>
+      <li><span class="ar">يصدّر مالك المنشأة نسخة كاملة من بياناتها (Excel وJSON مع المرفقات) في أي وقت من إعدادات المنشأة.</span><span class="en">The company owner exports a full copy of the company's data (Excel and JSON with attachments) at any time from the company settings.</span></li>
+      <li><span class="ar">لا تُحذف بيانات منشأة تلقائيا عند انتهاء الاشتراك: تبقى 60 يوما بعد الانتهاء، ويصل المالك تنبيه قبل 30 يوما و7 أيام، ولا يحذفها إلا فريق «وعد» بكتابة اسم المنشأة كاملا، مع سجل حذف دائم.</span><span class="en">A company's data is never deleted automatically when the subscription ends: it is kept 60 days after the end, the owner is warned 30 and 7 days before, and only the Waad team can delete it by typing the company's full name, with a permanent deletion log.</span></li>
+      <li><span class="ar">تضبط المنشأة مدد الاحتفاظ بسجلات الزوار والحجوزات والمرشحين المرفوضين، ولا تُمس السجلات النظامية والمالية.</span><span class="en">The company sets how long visitor, booking and rejected-candidate records are kept; statutory and financial records are never touched.</span></li>
+    </ul>
+
+    <h2><span class="ar">10. للتواصل بشأن الأمان</span><span class="en">10. Security contact</span></h2>
+    <p><span class="ar">لأي ملاحظة أمنية أو طلب يخص بياناتك تواصل معنا من</span><span class="en">For any security concern or request about your data, contact us from</span> <a href="contact.html#contact"><span class="ar">صفحة التواصل</span><span class="en">the contact page</span></a>.</p>
+  </div>
+</section>
