@@ -15,10 +15,13 @@ MAX_FILE = 3 * 1048576          # the same limit as a CV uploaded in the app
 MAX_MSG = 20 * 1048576          # a bigger message is skipped without being fetched
 PER_RUN = 40                    # messages per mailbox per run (the next run continues)
 
+class DbError(Exception): pass   # carries no command and no output: the database URL is in the command, and the log is public
+
 def psql(q, inp=None):
     db = re.sub(r'\s', '', os.environ.get('DB', ''))
     args = ['psql', '-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', '-d', db]
-    r = subprocess.run(args + (['-f', '-'] if inp is not None else ['-c', q]), input=inp if inp is not None else None, check=True, capture_output=True, text=True)
+    r = subprocess.run(args + (['-f', '-'] if inp is not None else ['-c', q]), input=inp if inp is not None else None, capture_output=True, text=True)
+    if r.returncode: raise DbError('database call failed')
     return r.stdout.strip()
 
 def lit(x):   # a SQL string literal (or null)
@@ -101,11 +104,14 @@ def check(box, imap=None):
         return 'error', taken
 
 def main():
-    boxes = json.loads(psql("select coalesce(json_agg(x), '[]') from public.recruit_mailboxes_due() x"))
+    try: boxes = json.loads(psql("select coalesce(json_agg(x), '[]') from public.recruit_mailboxes_due() x"))
+    except DbError: print('recruitment mail: not available yet (database not updated)'); return   # e.g. the minutes before migration 0178 is applied
     tot, bad = 0, 0
     for box in boxes:
-        status, n = check(box)
-        psql("select public.recruit_mailbox_result(%s, %s, %d)" % (lit(box['company_id']), lit(status), n))
+        try:
+            status, n = check(box)
+            psql("select public.recruit_mailbox_result(%s, %s, %d)" % (lit(box['company_id']), lit(status), n))
+        except DbError: status, n = 'error', 0   # one company's problem never stops the others (nor fails the job)
         tot += n; bad += status != 'ok'
     print('recruitment mail: %d mailboxes, %d CVs taken, %d not reachable' % (len(boxes), tot, bad))   # counts only (public log)
 
