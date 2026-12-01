@@ -591,3 +591,6 @@ body:has(#asfab:not([hidden])) .page{padding-bottom:calc(84px + env(safe-area-in
 /* «ماذا نفعل؟» (0175): numbered recommendations, the urgent ones marked */
 .prdo{border-inline-start:4px solid var(--gold,#C9B27B)}.prdol{margin:6px 0 0;padding-inline-start:22px}.prdol>li{margin-bottom:8px;line-height:1.7}
 .prdol>li.bad::marker{color:var(--bad)}.prdol>li.wait::marker{color:var(--wait)}.prdol ul{margin:4px 0 0;padding-inline-start:18px}.prwi .field{min-width:150px;flex:1}
+/* «تحليل السيرة» (0177): the score dial and the evidence lines */
+.cvscore{width:84px;height:84px;border-radius:50%;display:grid;place-content:center;text-align:center;border:5px solid var(--line);flex:none}.cvscore .num{font-size:26px;font-weight:700;line-height:1}.cvscore small{color:var(--muted)}
+.cvscore.ok{border-color:var(--ok)}.cvscore.wait{border-color:var(--wait)}.cvscore.bad{border-color:var(--bad)}.cvev{padding-inline-start:20px}.cvev li{margin-bottom:6px}

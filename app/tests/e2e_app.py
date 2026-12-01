@@ -364,11 +364,28 @@ with sync_playwright() as pw:
     o.click('#hire'); o.wait_for_selector('#dlg[open] input[name=emp_no]'); ok(o.input_value('#dlg input[name=basic]') == '7000', 'hire form proposes basic from expected salary')
     modal_ok(o); o.wait_for_timeout(400)
     ok(sql("select c.stage||':'||e.full_name||':'||o.status from candidates c join employees e on e.id=c.employee_id join job_openings o on o.id=c.opening_id") == 'hired:ريم السبيعي:closed', 'hiring creates the employee and closes the filled opening')
+    # CV analysis (0177): requirements set on the opening, a Word CV uploaded, read on the device and measured against the job only
+    import io as _io, zipfile as _zf
+    def _docx(text):
+        bb = _io.BytesIO(); z = _zf.ZipFile(bb, 'w', _zf.ZIP_DEFLATED)
+        z.writestr('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>')
+        z.writestr('word/document.xml', '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + ''.join(f'<w:p><w:r><w:t>{l}</w:t></w:r></w:p>' for l in text.split('\n')) + '</w:body></w:document>'); z.close(); return bb.getvalue()
+    go(o, '#/recruit'); o.click('#no'); o.fill('#dlg input[name=title]', 'محاسب أول'); modal_ok(o); o.wait_for_selector('#cvr')
+    o.click('#cvr'); o.wait_for_selector('#dlg[open] textarea[name=must]'); o.fill('#dlg textarea[name=must]', 'VAT\nIFRS\nالزكاة'); o.fill('#dlg input[name=years]', '4'); modal_ok(o)
+    o.click('#nc'); o.fill('#dlg input[name=full_name]', 'خالد المطيري'); modal_ok(o); o.wait_for_timeout(300); o.locator('tbody tr', has_text='خالد المطيري').click(); o.wait_for_selector('#cvf', state='attached')
+    o.set_input_files('#cvf', files=[{'name': 'khaled.docx', 'mimeType': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                                      'buffer': _docx('خالد المطيري\nتاريخ الميلاد: 1990\nمحاسب - شركة الأفق 2018 - 2024\nإعداد إقرارات ضريبة القيمة المضافة وفق IFRS\nمهارات: Python')}])
+    o.wait_for_selector('#cvl [data-cvo]'); o.click('#cvan'); o.wait_for_selector('#dlg[open] .cvscore', timeout=20000)
+    # VAT ✓ IFRS ✓ zakat ✗ → 2/3 × 50 = 33.3; 2018–2024 = 7 years ≥ 4 → 15 → 48.3 of 65 → 74
+    ok(o.inner_text('#dlg .cvscore .num') == '74' and 'الزكاة' in o.inner_text('#dlg') and 'العمر وتاريخ الميلاد' in o.inner_text('#dlg'), 'CV analysis: a Word CV scores 74 against the opening\'s requirements; zakat missing; the birth date is ignored')
+    ok(sql("select cv_score from candidates where full_name = 'خالد المطيري'") == '74', 'CV analysis: the score is kept on the candidate for ranking')
+    o.click('#mok'); o.wait_for_timeout(300)
+    go(o, '#/recruit/' + sql("select opening_id from candidates where full_name = 'ريم السبيعي'")); o.wait_for_selector('#page tbody tr')   # back to the first opening for the checks below
 
     o.locator('tbody tr', has_text='ريم السبيعي').click(); o.wait_for_selector('#cvl')
     pf = os.path.join(tempfile.mkdtemp(), 'cv-reem.pdf'); open(pf, 'wb').write(b'%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n')
     o.set_input_files('#cvf', pf); o.wait_for_selector('#cvl a[data-cvo]'); ok('cv-reem.pdf' in o.inner_text('#cvl'), 'candidate CV attached from the candidate card')
-    ok(sql("select count(*) from candidate_files") == '1', 'CV stored for the candidate'); o.click('#mx')
+    ok(sql("select count(*) from candidate_files f join candidates c on c.id = f.candidate_id where c.full_name = 'ريم السبيعي'") == '1', 'CV stored for the candidate'); o.click('#mx')
 
     # ---------- training ----------
     go(o, '#/training'); o.click('#nt'); o.fill('#dlg input[name=title]', 'السلامة المهنية'); o.fill('#dlg input[name=hours]', '8'); o.fill('#dlg input[name=cost]', '1200'); modal_ok(o)

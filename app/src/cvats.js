@@ -1,0 +1,148 @@
+/* ===== «تحليل السير الذاتية» (0177): reads a candidate's CV on the device and measures it against the opening's requirements only
+   (app/src/cvmatch.js). Word (.docx) through the ZIP reader already in Waad, pictures through the OCR already in Waad (site/app/ocr),
+   PDF through pdf.js served with Waad (site/app/pdf, Apache-2.0) when present. Nothing is sent anywhere; the stage stays HR's decision. ===== */
+const CV_PART = { must: 'المهارات المطلوبة', nice: 'المهارات المفضلة', years: 'سنوات الخبرة', edu: 'المؤهل', langs: 'اللغات', certs: 'الشهادات المهنية' };
+const CV_EDU = { secondary: 'ثانوي', diploma: 'دبلوم', bachelor: 'بكالوريوس', master: 'ماجستير', phd: 'دكتوراه' };
+const CV_LANG = { ar: 'العربية', en: 'الإنجليزية', fr: 'الفرنسية', ur: 'الأوردية', hi: 'الهندية', tl: 'الفلبينية' };
+const CV_PERS = { age: 'العمر وتاريخ الميلاد', gender: 'الجنس', nationality: 'الجنسية', marital: 'الحالة الاجتماعية', religion: 'الديانة', photo_id: 'أرقام الهوية أو الجواز' };
+const CV_BAND = { high: ['مطابقة عالية', 'ok'], mid: ['مطابقة متوسطة', 'wait'], low: ['مطابقة منخفضة', 'bad'] };
+// a skill key shown in the screen language (the Arabic word of its group, or the English key)
+const cvSkill = k => { const g = CVM.SKILLS.concat(CVM.CERTS).find(x => x[0] === k), ar = g && g.find((x, i) => i > 0 && /[\u0600-\u06FF]/.test(x));
+  if (LANG !== 'en' && ar) return ar.replace(/\u0647(?=\s|$)/g, '\u0629');   // the groups are kept in matching spelling (final haa); shown with taa marbuta
+  // certificates and abbreviations in capitals (SHRM-CP, SAP, VAT), other English skills title-cased
+  return CVM.CERTS.some(x => x[0] === k) || /^(sap|erp|crm|sql|hr|vat|ifrs|gosi|seo|hse|pos|wps|ms office|ms project|power bi)$/.test(k) ? k.toUpperCase().replace('POWER BI', 'Power BI').replace(/^MS /, 'MS ') : k.replace(/\b\w/g, c => c.toUpperCase()); };
+
+// ---- the CV's text ----
+let cvPdfP = null;
+function cvPdfLib() {
+  if (cvPdfP) return cvPdfP;
+  const base = new URL('pdf/', location.href).href;
+  cvPdfP = import(base + 'pdf.min.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.mjs'; return m; })
+    .catch(() => { cvPdfP = null; throw new Error(tr('قراءة ملفات PDF غير متاحة بعد في هذه النسخة. ارفع السيرة بصيغة Word (DOCX) أو صورة، أو تواصل مع الدعم الفني.')); });
+  return cvPdfP;
+}
+async function cvOcrCanvas(cv) { const w = await ocrWorker(); const r = await w.recognize(cv); return r.data.text || ''; }
+async function cvText(f) {
+  const bin = Uint8Array.from(atob(f.data), c => c.charCodeAt(0));
+  if (/wordprocessingml/.test(f.mime)) {
+    let x; try { x = await zipText(await unzipEntries(bin.buffer), 'word/document.xml'); } catch (e) { x = null; }
+    if (!x) throw new Error(tr('تعذّرت قراءة ملف Word. احفظه من جديد بصيغة DOCX أو PDF.'));
+    return x.replace(/<w:tab\/>/g, ' ').replace(/<w:br\/>|<\/w:p>/g, '\n').replace(/<[^>]+>/g, '')
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (m, c) => String.fromCharCode(+c)).replace(/&amp;/g, '&');
+  }
+  if (f.mime === 'application/msword') throw new Error(tr('صيغة Word القديمة (.doc) لا تُقرأ. اطلب من المرشح السيرة بصيغة PDF أو DOCX.'));
+  if (/^image\//.test(f.mime)) {
+    const url = URL.createObjectURL(new Blob([bin], { type: f.mime }));
+    try { const im = new Image(); await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error(tr('تعذّرت قراءة الصورة'))); im.src = url; });
+      const k = Math.min(2, 2400 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+      const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height); return await cvOcrCanvas(cv);
+    } finally { URL.revokeObjectURL(url); }
+  }
+  if (f.mime === 'application/pdf') {
+    const lib = await cvPdfLib(), doc = await lib.getDocument({ data: bin, isEvalSupported: false }).promise; let out = '';
+    for (let p = 1; p <= Math.min(doc.numPages, 8); p++) { const pg = await doc.getPage(p), tc = await pg.getTextContent(); out += CVM.pdfLines(tc.items) + '\n'; }   // lines rebuilt from positions (Arabic)
+    if (out.replace(/\s/g, '').length >= 60) return out;
+    // a scanned PDF (pictures only): read the first pages with the OCR
+    out = ''; for (let p = 1; p <= Math.min(doc.numPages, 3); p++) { const pg = await doc.getPage(p), vp = pg.getViewport({ scale: 2 }), cv = document.createElement('canvas');
+      cv.width = vp.width; cv.height = vp.height; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); await pg.render({ canvasContext: g, viewport: vp }).promise; out += await cvOcrCanvas(cv) + '\n'; }
+    return out;
+  }
+  throw new Error(tr('صيغة الملف غير مدعومة للتحليل'));
+}
+
+// ---- the opening's requirements ----
+async function cvReqs(o) {
+  if (o.cv_reqs && Object.keys(o.cv_reqs).length) return o.cv_reqs;
+  const [jd] = o.jd_id ? await db.get('job_descriptions', { id: 'eq.' + o.jd_id }).catch(() => []) : [null];
+  return CVM.reqsFrom(jd || null, o);
+}
+async function cvReqsDialog(o, then) {
+  const r = await cvReqs(o), lines = a => (a || []).join('\n');
+  const d = modal(tr('متطلبات تحليل السير') + ': ' + o.title, `<p class="small muted">${esc(tr('تُقاس كل سيرة بهذه المتطلبات فقط، وما عداها لا يدخل في الدرجة. أُخذت من الوصف الوظيفي ومتطلبات الوظيفة، وعدّلها كما تريد.'))}</p>
+    <div class="fg">${field('المهارات المطلوبة (سطر لكل مهارة)', `<textarea name="must" rows="6" placeholder="${esc(tr('مثال: إعداد مسيرات الرواتب'))}">${esc(lines(r.must))}</textarea>`, 'wide')}
+    ${field('مهارات مفضلة (ميزة إضافية)', `<textarea name="nice" rows="3">${esc(lines(r.nice))}</textarea>`, 'wide')}
+    ${field('أقل سنوات خبرة', inp('years', r.years == null ? '' : r.years, 'type="number" min="0" max="40" inputmode="numeric"'))}
+    ${field('أقل مؤهل', `<select name="edu"><option value="">—</option>${Object.entries(CV_EDU).map(([k, t]) => opt(k, tr(t), r.edu || '')).join('')}</select>`)}
+    ${field('الشهادات المهنية (مثل SOCPA أو PMP)', inp('certs', (r.certs || []).join('، ')), 'wide')}
+    <div class="wide"><label>${esc(tr('اللغات المطلوبة'))}</label><div class="row" style="gap:12px;flex-wrap:wrap">${Object.entries(CV_LANG).map(([k, t]) => `<label class="row small" style="gap:4px"><input type="checkbox" name="l_${k}"${(r.langs || []).includes(k) ? ' checked' : ''} style="width:auto"> ${esc(tr(t))}</label>`).join('')}</div></div>
+    <div class="wide"><button type="button" class="btn sm" id="cvjd">${esc(tr('إعادة الاستخراج من الوصف الوظيفي'))}</button></div></div>`, {
+    wide: true, ok: 'حفظ المتطلبات', onOk: async f => {
+      const split = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 40);
+      const certs = String(f.certs || '').split(/[،,\n]/).map(x => x.trim()).filter(Boolean).map(x => { const g = CVM.CERTS.find(c => c.some(v => CVM.norm(v) === CVM.norm(x))); return g ? g[0] : CVM.norm(x); });
+      const req = { must: split(f.must), nice: split(f.nice), years: f.years === '' ? null : Math.max(0, Math.min(40, +f.years)), edu: f.edu || null, langs: Object.keys(CV_LANG).filter(k => f['l_' + k]), certs };
+      if (!req.must.length && !req.nice.length && !req.years && !req.edu && !req.langs.length && !req.certs.length) throw new Error(tr('أضف متطلبا واحدا على الأقل'));
+      await db.upd('job_openings', { id: 'eq.' + o.id }, { cv_reqs: req }); o.cv_reqs = req; toast(tr('حُفظت المتطلبات')); if (then) then(); } });
+  $('#cvjd', d).onclick = async () => { o.cv_reqs = null; const x = await cvReqs(o); const fm = $('#mform', d);
+    fm.must.value = lines(x.must); fm.nice.value = lines(x.nice); fm.years.value = x.years == null ? '' : x.years; fm.edu.value = x.edu || ''; fm.certs.value = (x.certs || []).join('، ');
+    Object.keys(CV_LANG).forEach(k => { fm['l_' + k].checked = (x.langs || []).includes(k); }); };
+}
+
+// ---- analyse one candidate's latest CV (or the file chosen) and keep the result ----
+async function cvAnalyse(c, o, fileId) {
+  const fs = await db.get('candidate_files', Object.assign({ candidate_id: 'eq.' + c.id, order: 'created_at.desc', select: 'id,file_name,mime,data', limit: 1 }, fileId ? { id: 'eq.' + fileId } : {}));
+  if (!fs.length) throw new Error(tr('لا توجد سيرة ذاتية مرفقة لهذا المرشح'));
+  const req = await cvReqs(o), text = (await cvText(fs[0])).normalize('NFKC');
+  if (text.replace(/\s/g, '').length < 30) throw new Error(tr('لم يُقرأ نص كاف من الملف. إن كانت صورة فاطلب صورة أوضح أو ملف PDF.'));
+  const m = CVM.analyse(text, req, { today: today() });
+  const keep = { score: m.score, band: m.band, parts: m.parts, matched: m.matched, missing: m.missing, nice_matched: m.nice_matched, nice_missing: m.nice_missing,
+    years: m.years, edu: m.edu, langs: m.langs, certs: m.certs, personal: m.personal, unrelated: m.unrelated, contact: m.contact, file: fs[0].file_name, req };
+  await db.upd('candidates', { id: 'eq.' + c.id }, { cv_score: m.score, cv_match: keep, cv_at: new Date().toISOString() });
+  Object.assign(c, { cv_score: m.score, cv_match: keep });
+  return keep;
+}
+function cvResultHtml(m) {
+  if (!m) return '';
+  const b = CV_BAND[m.band] || ['—', ''];
+  const ev = list => list.map(x => `<li><b data-nt>${esc(x.term)}</b> <span class="small muted" dir="auto">«${esc(x.evidence)}»</span></li>`).join('');
+  return `<div class="row" style="gap:12px;align-items:center"><div class="cvscore ${b[1]}"><span class="num">${m.score == null ? '—' : m.score}</span><small>/100</small></div>
+      <div><b>${esc(tr(b[0]))}</b><div class="small muted">${esc(tr('الملف'))}: <span dir="auto">${esc(m.file || '')}</span></div></div></div>
+    ${tbl([{ t: 'البند', h: p => esc(tr(CV_PART[p.k])) }, { t: 'الوزن', r: 1, h: p => `<span class="num">${Math.round(p.w)}</span>` }, { t: 'المحقق', r: 1, h: p => `<b class="num">${Math.round(p.got * 100)}%</b>` },
+      { t: 'التفصيل', h: p => p.k === 'years' ? `<span class="num">${m.years}</span> ${esc(tr('من'))} <span class="num">${m.req.years}</span> ${esc(tr('سنوات'))}` : p.k === 'edu' ? esc(tr(CV_EDU[m.edu] || 'لم يُذكر')) + ' / ' + esc(tr(CV_EDU[m.req.edu]))
+        : p.k === 'langs' ? (m.req.langs || []).map(l => `${(m.langs || []).includes(l) ? '✓' : '✗'} ${esc(tr(CV_LANG[l]))}`).join(' · ') : p.k === 'certs' ? (m.req.certs || []).map(x => `${(m.certs || []).includes(x) ? '✓' : '✗'} ${esc(cvSkill(x))}`).join(' · ') : `<span class="num">${esc(p.detail)}</span>` }], m.parts, {})}
+    ${m.matched.length ? `<h3>${esc(tr('ما وُجد من المطلوب'))}</h3><ul class="cvev">${ev(m.matched)}</ul>` : ''}
+    ${m.missing.length ? `<h3>${esc(tr('ما لم يُذكر في السيرة'))}</h3><p>${m.missing.map(x => `<span class="badge bad" data-nt>${esc(x)}</span>`).join(' ')}</p>` : ''}
+    ${m.nice_matched.length ? `<h3>${esc(tr('ميزات مفضلة موجودة'))}</h3><ul class="cvev">${ev(m.nice_matched)}</ul>` : ''}
+    <div class="note"><b>${esc(tr('غير مرتبط بالوظيفة (لم يدخل في الدرجة)'))}</b>
+      ${m.unrelated.length ? `<div>${esc(tr('مهارات وشهادات في السيرة لا تطلبها الوظيفة:'))} ${m.unrelated.map(k => `<span class="badge">${esc(cvSkill(k))}</span>`).join(' ')}</div>` : ''}
+      ${m.personal.length ? `<div>${esc(tr('معلومات شخصية وُجدت وتُجاهَل في التقييم:'))} ${m.personal.map(k => esc(tr(CV_PERS[k]))).join('، ')}</div>` : ''}
+      ${!m.unrelated.length && !m.personal.length ? `<div>${esc(tr('لا شيء.'))}</div>` : ''}</div>
+    <p class="small muted">${esc(tr('التحليل يساعد في الفرز ولا يرفض أحدا: الاسم والعمر والجنس والجنسية والحالة الاجتماعية لا تدخل في الدرجة، والقرار للموارد البشرية بعد قراءة السيرة.'))}</p>`;
+}
+function cvShow(c, m) { modal(tr('تحليل السيرة') + ': ' + c.full_name, cvResultHtml(m), { wide: true, ok: 'إغلاق', onOk: () => {} }); }
+
+// ---- every candidate of an opening with a CV, one after another ----
+async function cvAnalyseAll(o, cands, btn) {
+  const fs = await db.get('candidate_files', { company_id: 'eq.' + S.cid, candidate_id: 'in.(' + cands.map(c => c.id).join(',') + ')', select: 'candidate_id' }).catch(() => []);
+  const todo = cands.filter(c => fs.some(f => f.candidate_id === c.id)); let done = 0, bad = 0;
+  for (const c of todo) { btn.textContent = tr('جاري التحليل') + ` ${done + bad + 1}/${todo.length}…`; try { await cvAnalyse(c, o); done++; } catch (e) { bad++; } }
+  toast(tr('حُللت') + ` ${done} ` + tr('سيرة') + (bad ? ` · ${bad} ${tr('تعذّرت قراءتها')}` : '') + (todo.length < cands.length ? ` · ${cands.length - todo.length} ${tr('بلا سيرة مرفقة')}` : ''));
+}
+
+// ---- «ملف المرشحين المفروزين»: the strongest CVs of an opening in one file — who passed the screening, why, and how to reach them ----
+// Contact = the candidate record (phone, e-mail), else what was read in the CV. Excel (one row per candidate) or print / PDF.
+function cvShortlist(o, cands) {
+  const LV = { high: [75, 'مطابقة عالية (75 فأكثر)'], mid: [50, 'مطابقة متوسطة فأعلى (50 فأكثر)'], all: [0, 'كل من حُللت سيرته'] };
+  const pick = lv => cands.filter(c => c.cv_score != null && c.cv_score >= LV[lv][0]).sort((a, b) => b.cv_score - a.cv_score);
+  const row = (c, i) => { const m = c.cv_match || {}, k = m.contact || {};
+    return { i: i + 1, name: c.full_name, phone: c.phone || k.phone || '', email: c.email || k.email || '', score: c.cv_score, band: tr((CV_BAND[m.band] || [''])[0]), years: m.years == null ? '' : m.years,
+      edu: tr(CV_EDU[m.edu] || ''), found: (m.matched || []).map(x => x.term).join('، '), missing: (m.missing || []).join('، '), nice: (m.nice_matched || []).map(x => x.term).join('، '), stage: tr(STAGES[c.stage] || c.stage), file: m.file || '' }; };
+  const COLS = [['i', '#'], ['name', 'المرشح'], ['phone', 'الجوال'], ['email', 'البريد'], ['score', 'الدرجة'], ['band', 'المطابقة'], ['years', 'سنوات الخبرة'], ['edu', 'المؤهل'],
+    ['found', 'المهارات المطلوبة الموجودة'], ['missing', 'الناقصة'], ['nice', 'ميزات مفضلة'], ['stage', 'المرحلة'], ['file', 'ملف السيرة']];
+  const table = lv => { const rs = pick(lv).map(row);
+    return rs.length ? `<div class="tw"><table><thead><tr>${COLS.map(([, t]) => `<th>${esc(tr(t))}</th>`).join('')}</tr></thead><tbody>${rs.map(r => `<tr>${COLS.map(([k]) =>
+      `<td${['phone', 'email', 'score', 'years', 'i'].includes(k) ? ' class="num" dir="ltr"' : ''}${k === 'name' || k === 'found' || k === 'missing' || k === 'nice' ? ' data-nt' : ''}>${esc(r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+      : `<p class="muted">${esc(tr('لا يوجد مرشحون بهذه المطابقة. حلّل السير أولا أو اختر مستوى أقل.'))}</p>`; };
+  const d = modal(tr('ملف المرشحين المفروزين') + ': ' + o.title, `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:end">${field('من يدخل الملف', `<select id="cvlv">${Object.entries(LV).map(([k, v]) => opt(k, tr(v[1]), 'high')).join('')}</select>`)}
+      <button type="button" class="btn" id="cvpr">${esc(tr('طباعة / PDF'))}</button></div><p class="small muted" id="cvn"></p><div id="cvsl"></div>
+    <p class="small muted">${esc(tr('مرتبون من الأعلى مطابقة. الدرجة من متطلبات الوظيفة فقط؛ الاسم والجوال للتواصل ولا يدخلان في التقييم. الملف فيه بيانات شخصية: احفظه في مكان آمن ولا ترسله خارج المنشأة.'))}</p>`, {
+    wide: true, ok: 'تنزيل Excel', onOk: () => { const lv = $('#cvlv', d).value, rs = pick(lv).map(row); if (!rs.length) throw new Error(tr('لا يوجد مرشحون بهذه المطابقة'));
+      const head = COLS.map(([, t]) => tr(t)), body = rs.map(r => COLS.map(([k]) => k === 'score' || k === 'i' || (k === 'years' && r.years !== '') ? +r[k] : String(r[k])));
+      anSave(xlsxBook([{ name: tr('المفروزون'), rows: [[tr('ملف المرشحين المفروزين') + ' — ' + o.title + ' — ' + today()], head].concat(body) }]), 'shortlist-' + today() + '.xlsx'); } });
+  const draw = () => { const lv = $('#cvlv', d).value, n = pick(lv).length, an = cands.filter(c => c.cv_score != null).length;
+    $('#cvn', d).textContent = tr('في الملف') + ` ${n} ` + tr('من') + ` ${an} ` + tr('حُللت سيرهم') + (an < cands.length ? ` · ${cands.length - an} ` + tr('لم تُحلل سيرهم بعد') : '');
+    $('#cvsl', d).innerHTML = table(lv); };
+  $('#cvlv', d).onchange = draw; draw();
+  $('#cvpr', d).onclick = () => { const box = document.createElement('div'); box.innerHTML = `<h2>${esc(tr('ملف المرشحين المفروزين'))}: ${esc(o.title)}</h2><p class="small">${esc($('#cvlv', d).selectedOptions[0].textContent)} · ${esc(today())}</p>` + table($('#cvlv', d).value);
+    const doc = document.createElement('div'); doc.className = 'pdoc'; doc.innerHTML = printHead(tr('ملف المرشحين المفروزين')); doc.appendChild(box);
+    printWith(doc, '@page{size:A4 landscape;margin:10mm}'); };   // 13 columns: landscape
+}

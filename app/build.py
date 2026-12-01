@@ -44,6 +44,8 @@ html = f'''<!doctype html>
 {r('export_lib.js')}
 {r('hr.js')}
 {r('talent.js')}
+{r('cvmatch.js')}
+{r('cvats.js')}
 {r('attendance.js')}
 {r('penalties.js')}
 {r('qr.js')}

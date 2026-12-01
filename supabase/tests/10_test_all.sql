@@ -5172,6 +5172,9 @@ select t.ok(jsonb_array_length(:'cr'::jsonb->'other') = 13 and abs((select sum(x
 select t.ok(abs(coalesce((select sum((x->>'rem')::numeric) from jsonb_array_elements(:'cr'::jsonb->'open') x), 0) - (select coalesce(sum(open_amount), 0) from public.pr_customers_pay(:'cid'))) < 0.05,
   'simulation: the open invoices are the same as the collections forecast''s');
 select t.ok((public.pr_accuracy(:'cid') ? 'sales') and (public.pr_accuracy(:'cid') ? 'profit') and jsonb_typeof(public.pr_accuracy(:'cid')->'collections') = 'array', 'accuracy: sales, profit and collection dates are backtested');
+-- 0177: CV analysis results are stored per candidate within 0–100; requirements per opening as an object
+select t.err($$update public.candidates set cv_score = 101 where company_id = '$$ || :'cid' || $$'$$, 'check|violates', 'CV analysis: a score above 100 is refused');
+select t.err($$update public.job_openings set cv_reqs = '[1]' where company_id = '$$ || :'cid' || $$'$$, 'check|violates', 'CV analysis: requirements must be an object');
 select t.ok(jsonb_array_length(public.pr_profit_base(:'cid')->'months') = 12
             and (select bool_and((m ? 'rev') and (m ? 'cogs') and (m ? 'opex')) from jsonb_array_elements(public.pr_profit_base(:'cid')->'months') m), 'prescriptive: 12 months of sales, cost of goods sold and other expenses');
 select t.ok((public.pr_year_end(:'cid') ? 'year_end') and (public.pr_year_end(:'cid')->'vat' ? 'expected'), 'year end: profit to the end of the year and this quarter''s VAT');

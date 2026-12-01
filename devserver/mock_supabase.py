@@ -125,7 +125,7 @@ class H(BaseHTTPRequestHandler):
             f = os.path.join(STATIC, path.lstrip('/') or 'index.html')
             if os.path.isfile(f):
                 ext = os.path.splitext(f)[1]
-                ct = {'.js': 'application/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
+                ct = {'.js': 'application/javascript', '.mjs': 'application/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
                       '.png': 'image/png', '.css': 'text/css', '.svg': 'image/svg+xml'}.get(ext, 'text/html; charset=utf-8')
                 return self.send(200, open(f, 'rb').read(), ct)
             self.send(404, {'message': 'not found'})
