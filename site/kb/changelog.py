@@ -2,6 +2,12 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('1 ديسمبر 2026', '1 December 2026', [
+  ('«رشيد» يعلّمك نظام العمل من نصه الرسمي: اسأله عن أي مادة برقمها أو اسمها، أو عن الإجازات والتجربة والإشعار ونهاية الخدمة، فيجيبك ويعرض نص المادة الساري بعد آخر تعديل مع رقم المرسوم وتاريخه', '«Rasheed» teaches the Labor Law from its official text: ask about any article by number or name, or about leave, probation, notice or end of service, and he answers with the article as in force after its latest amendment, with the decree and date'),
+  ('صفحة دخول جديدة على الكمبيوتر والجوال: الشعار، ثم رمز المنشأة، ثم دخول الموظف أو الإدارة', 'A new sign-in on computers and phones: the logo, then the company code, then employee or management sign-in'),
+  ('الأرقام العربية التي تكتبها في أي خانة تُحفظ أرقاما إنجليزية', 'Arabic digits typed in any field are saved as standard digits'),
+  ('تطبيق الجوال: صورة الحضور بالكاميرا الأمامية، والدخول بالبصمة أو الوجه، وفتح أسرع', 'The phone app: attendance photo with the front camera, fingerprint or face sign-in, and a faster start'),
+ ]),
  ('30 نوفمبر 2026', '30 November 2026', [
   ('«رشيد» مساعد وعد: اسأله عن أي شيء في النظام أو نظام العمل، أو اطلب خدمة فيفتحها لك، مثل طلب إجازة أو إضافة موظف، ويجيب من بيانات منشأتك حسب صلاحيتك دون أن يرسل شيئا خارج وعد', '«Rasheed», the Waad assistant: ask about anything in the system or the Labor Law, or ask for a service and it opens it for you, such as a leave request or adding an employee; it answers from your company\'s data within your permissions and sends nothing outside Waad'),
   ('«رشيد» على الموقع يجيب الزوار عن الأسعار ويحسبها حسب عدد الموظفين، وعن المزايا ونظام العمل', 'Rasheed on the website answers visitors about prices (worked out by headcount), features and the Labor Law'),

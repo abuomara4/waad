@@ -2052,6 +2052,7 @@ with sync_playwright() as pw:
     # «مساعد وعد»: the same button is a chat that answers from the company's data and from Waad's texts, and opens services
     ask = lambda q: (o.fill('#asq', q), o.press('#asq', 'Enter'), o.wait_for_timeout(900), o.locator('.asm.bot').last.inner_text())[-1]
     ok('على رأس العمل' in ask('كم موظف عندي؟') and 'المادة 109' in ask('كم مدة الإجازة السنوية؟') and 'لم أجد' in ask('qwzx plok'), 'assistant: headcount from the data, the Labor Law with its article, and an honest «not found»')
+    ok('خمسة عشر يوم' in ask('المادة 77') and 'خمسة أيام' in ask('كم يوم إجازة الزواج') and o.locator('.asm.bot').last.locator('details.aslawx').count() == 1, 'assistant: the Labor Law article by number, and a common question answered with the official text of its article')
     o.fill('#asq', 'أضيف موظف'); o.press('#asq', 'Enter'); o.wait_for_selector('#dlg[open] input[name=full_name]', timeout=8000)
     ok(o.evaluate('location.hash') == '#/employees', 'assistant: «add an employee» opens the employees page with the new-employee form')
     o.click('#mx'); o.click('#hb'); o.wait_for_selector('#dlg[open] #asq'); ask('كيف اسوي مسير رواتب')

@@ -10,7 +10,7 @@
   var PLANS = [{ n: ['أساس', 'Asas'], p: 499, inc: 10, x: 12, max: 25, m: ['الموارد البشرية والرواتب، والمالية والمحاسبة', 'HR and payroll, finance and accounting'] },
     { n: ['نمو', 'Numow'], p: 999, inc: 25, x: 10, max: 75, m: ['أساس + المبيعات والفوترة الإلكترونية ونقاط البيع، والمشتريات، والمخزون', 'Asas + sales, e-invoicing and POS, purchasing and inventory'] },
     { n: ['ريادة', 'Riyada'], p: 1499, inc: 75, x: 8, max: 300, m: ['كل الأقسام ومنها المشاريع، مع التقارير والتوقعات والفروع', 'Every module incl. projects, with reports, forecasts and branches'] }];
-  var docs = (window.AKB || []).map(function (d) { return { c: d.c, tt: d.t, xx: d.x, u: d.u, r: d.r, t: d.t[0] + ' ' + d.t[1], k: d.k || '', x: d.x[0] + ' ' + d.x[1] }; });
+  var docs = (window.AKB || []).map(function (d) { var x = AE.docText(d); return Object.assign({}, d, { tt: d.t, xx: x, t: d.t[0] + ' ' + d.t[1], k: d.k || '', x: x[0] + ' ' + x[1] }); });
   var ix = AE.index(docs), log = [];
   function quote(n) {
     var ok = PLANS.filter(function (p) { return n <= p.max; }).map(function (p) { return { p: p, m: p.p + Math.max(0, n - p.inc) * p.x }; });
@@ -21,23 +21,29 @@
   function answer(q) {
     var n = AE.norm(q), num = (n.match(/\d+/) || [])[0];
     if (/^(السلام|سلام|مرحب|هلا|اهلا|hi|hello|hey)/.test(n) && n.split(' ').length <= 4) return { text: W('أهلا بك. اسألني عن وعد وأسعاره ومزاياه، أو عن نظام العمل، أو اطلب التجربة المجانية.', 'Hello. Ask me about Waad, its prices and features, the Labor Law, or start the free trial.') };
+    var lf = AE.lawFind(docs, q); if (lf) return AE.lawCard(lf, W);   // an article named by number or name
+    var la = AE.lawAnswer(ix, q);   // a common Labor Law question: Waad's guide paragraph + the article's text
+    if (la) return la.guide ? { title: la.guide.tt, text: T(la.guide.xx), ref: la.guide.r || '', lawx: la.law, link: la.guide.u, linkLabel: W('اقرأ المزيد', 'Read more') } : AE.lawCard(la.law, W);
     if (num && /(موظف|عامل|employee|staff)/.test(n)) return quote(+num);
     if (/(سعر|اسعار|تكلف|كم الاشتراك|باقه|باقات|price|pricing|cost|plan)/.test(n)) return { title: W('الباقات والأسعار', 'Plans and prices'), list: PLANS.map(function (p) { return T(p.n) + ': ' + p.p.toLocaleString('en') + W(' ريال شهريا، تشمل ', ' SAR a month, includes ') + p.inc + W(' موظفين، وكل موظف إضافي ', ' employees, each extra one ') + p.x + W(' ريال (حتى ', ' SAR (up to ') + p.max + ')'; }).concat([W('«مؤسسات» فوق 300 موظف: عرض خاص', 'Enterprise above 300 employees: a custom offer')]),
       text: W('شاملة الضريبة، والسنوي بسعر 10 أشهر. اكتب عدد موظفيك (مثل: 40 موظف) وأحسب لك السعر.', 'VAT included; yearly costs 10 months. Type your headcount (e.g. 40 employees) and I will work out the price.'), link: 'pricing.html', linkLabel: W('صفحة الأسعار', 'Pricing page') };
-    if (/(جرب|تجربه|اشترك|ابدا|حساب جديد|سجلني|try|trial|sign up|start)/.test(n)) return { text: W('التجربة مجانية 14 يوما بكل المزايا ودون بطاقة دفع. أنشئ حسابك وابدأ ببيانات منشأتك.', 'The trial is free for 14 days with every feature and no card. Create your account and start with your company data.'), link: 'app/?start=signup', linkLabel: W('ابدأ التجربة المجانية', 'Start the free trial') };
+    if (/(جرب|تجربه|اشترك|ابدا|حساب جديد|سجلني|try|trial|sign up|start)/.test(n) && !/(فتره التجربه|مده التجربه|تحت التجربه|نظام العمل|ماده|probation)/.test(n)) return { text: W('التجربة مجانية 14 يوما بكل المزايا ودون بطاقة دفع. أنشئ حسابك وابدأ ببيانات منشأتك.', 'The trial is free for 14 days with every feature and no card. Create your account and start with your company data.'), link: 'app/?start=signup', linkLabel: W('ابدأ التجربة المجانية', 'Start the free trial') };
     if (/(دخول|سجل دخول|login|sign in)/.test(n)) return { text: W('الدخول للمشتركين من صفحة النظام: برمز المنشأة والرقم الوظيفي للموظفين، أو بالبريد للإدارة.', 'Subscribers sign in on the system page: company code and employee number for staff, or e-mail for management.'), link: 'app/', linkLabel: W('دخول النظام', 'Sign in') };
     if (/(تواصل|اتصل|رقم|واتساب|ايميل|بريد|عرض توضيحي|ديمو|contact|whatsapp|email|demo|call)/.test(n)) return { text: W('يسعدنا تواصلك بالواتساب أو الإيميل من صفحة التواصل.', 'Reach us by WhatsApp or e-mail from the contact page.'), link: 'contact.html#contact', linkLabel: W('تواصل معنا', 'Contact us') };
-    var h = AE.search(ix, q, 6);
+    var lawq = /(نظام العمل|ماده|يحق|استحق|مده|حق العامل|قانون|law|article|entitled|legal)/.test(n);
+    var h = AE.search(ix, q, 10).map(function (x) { return { d: x.d, s: x.s * (x.d.c === 'l' ? (lawq ? 1.7 : 0.9) : 1) }; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 6);
     if (!h.length || h[0].s < 1.2) return { text: W('لم أجد إجابة دقيقة. جرب كلمات أخرى، أو تواصل معنا وسنجيبك.', 'I could not find a clear answer. Try other words, or contact us and we will answer.'), link: 'contact.html#contact', linkLabel: W('تواصل معنا', 'Contact us') };
     var d = h[0].d, rel = h.slice(1).filter(function (x) { return x.s > h[0].s * 0.45 && T(x.d.tt) !== T(d.tt); }).slice(0, 3).map(function (x) { return T(x.d.tt); });
-    return { title: d.tt, text: T(d.xx), ref: d.r || '', link: d.u, linkLabel: d.c === 's' ? W('افتح الصفحة', 'Open the page') : d.c === 'p' ? W('افتح السياسة', 'Open the policy') : W('اقرأ المزيد', 'Read more'), rel: rel };
+    if (d.c === 'l') { var c = AE.lawCard(d, W); if (!c.rel) c.rel = rel; return c; }
+    return { title: d.tt, text: T(d.xx), ref: d.r || '', lawx: AE.lawCited(docs, d), link: d.u, linkLabel: d.c === 's' ? W('افتح الصفحة', 'Open the page') : d.c === 'p' ? W('افتح السياسة', 'Open the policy') : W('اقرأ المزيد', 'Read more'), rel: rel };
   }
   function msg(m) {
     if (m.me) return '<div class="asm me" dir="auto">' + esc(m.q) + '</div>';
     var a = m.a;
-    return '<div class="asrow"><span class="asav" aria-hidden="true">' + (en() ? 'R' : 'ر') + '</span><div class="asm bot">' + (a.title ? '<b>' + esc(T(a.title)) + '</b>' : '') + (a.text ? '<p>' + esc(a.text) + '</p>' : '') +
-      (a.list ? '<ul>' + a.list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+    return '<div class="asrow"><span class="asav" aria-hidden="true">' + (en() ? 'R' : 'ر') + '</span><div class="asm bot">' + (a.title ? '<b>' + esc(T(a.title)) + '</b>' : '') + (a.note ? '<div class="asref">' + esc(a.note) + '</div>' : '') + (a.text ? '<p' + (a.law ? ' class="aslaw" dir="rtl" lang="ar"' : '') + '>' + esc(a.text) + '</p>' : '') +
+      (a.list ? '<ul' + (a.law ? ' class="aslaw" dir="rtl" lang="ar"' : '') + '>' + a.list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
       (a.ref ? '<div class="asref">' + esc(W('المرجع: ', 'Source: ') + a.ref) + '</div>' : '') +
+      (a.lawx ? '<details class="aslawx"><summary>' + esc(W('نص ' + a.lawx.tt[0] + ' من نظام العمل', 'Labor Law, Article ' + a.lawx.n + ' (official text, Arabic)')) + '</summary><p class="aslaw" dir="rtl" lang="ar">' + esc(a.lawx.tx) + '</p></details>' : '') +
       (a.link ? '<div class="asb"><a class="btn gold" href="' + esc(a.link) + '">' + esc(a.linkLabel) + '</a></div>' : '') +
       (a.rel && a.rel.length ? '<div class="asr">' + esc(W('مواضيع قريبة:', 'Related:')) + ' ' + a.rel.map(function (r) { return '<button type="button" class="chip" data-q="' + esc(r) + '">' + esc(r) + '</button>'; }).join('') + '</div>' : '') + '</div></div>';
   }

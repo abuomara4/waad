@@ -33,7 +33,7 @@ function asDocs() {
     if (show) docs.push({ c: 'u', t: it.t, steps: it.s, x: [it.s.map(s => s[0]).join(' '), it.s.map(s => s[1]).join(' ')], go: okRoute(it.go) ? it.go : '' }); }));
   if (typeof AKB !== 'undefined') AKB.forEach(d => docs.push(d));
   // both languages are searched, whatever the screen language
-  return docs.map(d => Object.assign({}, d, { t: (d.t[0] || '') + ' ' + (d.t[1] || ''), k: d.k || '', x: (d.x[0] || '') + ' ' + (d.x[1] || ''), tt: d.t, xx: d.x }));
+  return docs.map(d => { const x = AE.docText(d); return Object.assign({}, d, { t: (d.t[0] || '') + ' ' + (d.t[1] || ''), k: d.k || '', x: (x[0] || '') + ' ' + (x[1] || ''), tt: d.t, xx: x }); });
 }
 const asScreen = h => (h ? asAKP().find(x => x.r === h.split('?')[0]) : null);
 // the buttons of a screen as actions: the one that matches the question first
@@ -58,7 +58,9 @@ async function asIntent(q) {
     return asCard({ text: aW('أهلا بك. أنا رشيد مساعد وعد، اسألني عن أي شيء في النظام أو في نظام العمل، أو اطلب مني خدمة مثل «أبي أطلب إجازة».', 'Hello. I am Rasheed, the Waad assistant: ask me about anything in the system or the Labor Law, or ask for a service such as «I want to request leave».') });
   if (/(شكرا|يعطيك|مشكور|جزاك|thanks|thank you)/.test(n) && n.split(' ').length <= 6) return asCard({ text: aW('العفو، في الخدمة دائما.', 'You are welcome.') });
   // my leave balance
-  if (emp && /(رصيد|باقي|كم يوم|متبقي|balance|left)/.test(n) && /(اجاز|leave|vacation)/.test(n)) {
+  // (a question about a kind of leave in the Labor Law — marriage, sick, maternity… — goes to the law, not to my balance)
+  const lt = AE.lawTopic(q), mine = /(رصيد|باقي|متبقي|اجازتي|عندي|لي |balance|left|my )/.test(n + ' ');
+  if (emp && (mine || (/كم يوم/.test(n) && !lt)) && !(lt && lt !== 109 && !mine) && /(اجاز|leave|vacation)/.test(n)) {
     const b = await leaveBalance();   // the same figure «طلباتي» shows
     return asCard({ text: aW(`رصيد إجازتك السنوية المتبقي: ${b.left} يوم، واستحقاقك في السنة: ${b.ent} يوم.`, `Your remaining annual leave is ${b.left} days; you earn ${b.ent} days a year.`), go: '#/requests', goLabel: aW('اطلب إجازة', 'Request leave'), act: 'req:leave' });
   }
@@ -108,14 +110,18 @@ function asSearch(q) {
   // a «how do I / I want to» question goes to the screen that does it; a legal question to the article that cites the law
   const n = AE.norm(q), how = /(كيف|ابي|ابغي|ابغا|ودي|اسوي|اضيف|اسجل|انشئ|اطبع|اصدر|استورد|اضبط|اعدل|احذف|اعتمد|ارفع|اجهز|افتح|وين القي|how|add|create|make|print|import|set up|edit|where)/.test(n),
     law = /(نظام العمل|ماده|يحق|استحق|مده|حق العامل|قانون|law|article|entitled|legal)/.test(n);
-  const W8 = { x: how ? 1.2 : 0.8, s: how ? 1.7 : 1, h: how ? 1.5 : 1, u: how ? 1.4 : 1, n: how ? 1.3 : 1, a: law ? 1.5 : how ? 0.75 : 1, g: law ? 1.2 : how ? 0.7 : 1, p: how ? 0.8 : 1 };
+  const lf = AE.lawFind(asIndex().docs, q); if (lf) return AE.lawCard(lf, aW);   // an article named by number or name
+  const la = AE.lawAnswer(asIndex(), q);   // a common Labor Law question: Waad's guide paragraph + the article's text
+  if (la) return la.guide ? asCard({ title: la.guide.tt, text: aT(la.guide.xx), ref: la.guide.r || '', lawx: la.law, link: (typeof SITE_URL !== 'undefined' ? SITE_URL : '../') + la.guide.u, linkLabel: aW('اقرأ المزيد', 'Read more') }) : AE.lawCard(la.law, aW);
+  const W8 = { x: how ? 1.2 : 0.8, s: how ? 1.7 : 1, h: how ? 1.5 : 1, u: how ? 1.4 : 1, n: how ? 1.3 : 1, a: law ? 1.5 : how ? 0.75 : 1, g: law ? 1.2 : how ? 0.7 : 1, p: how ? 0.8 : 1, l: law ? 1.7 : how ? 0.5 : 0.9 };
   const hits = AE.search(asIndex(), q, 14).map(h => ({ d: h.d, s: h.s * (W8[h.d.c] || 1) })).sort((a, b) => b.s - a.s).slice(0, 6);
   if (!hits.length || hits[0].s < 1.2) return null;
   // a screen this person may use wins over a closed one when it is nearly as close
   if (hits[0].d.c === 'x') { const ok = hits.find(h => 'shun'.includes(h.d.c) && h.s >= hits[0].s * 0.8); if (ok) hits.unshift(hits.splice(hits.indexOf(ok), 1)[0]); }
   const d = hits[0].d, rel = hits.slice(1).filter(h => h.s > hits[0].s * 0.45 && aT(h.d.tt) !== aT(d.tt)).slice(0, 3).map(h => aT(h.d.tt));
   const site = u => (typeof SITE_URL !== 'undefined' ? SITE_URL : '../') + u;
-  if (d.c === 'a' || d.c === 'g' || d.c === 'p') return asCard({ title: d.tt, text: aT(d.xx), ref: d.r || '', link: site(d.u), linkLabel: d.c === 'p' ? aW('افتح السياسة', 'Open the policy') : aW('اقرأ المزيد', 'Read more'), rel });
+  if (d.c === 'l') { const c = AE.lawCard(d, aW); if (!c.rel) c.rel = rel; return asCard(c); }
+  if (d.c === 'a' || d.c === 'g' || d.c === 'p') return asCard({ title: d.tt, text: aT(d.xx), ref: d.r || '', lawx: AE.lawCited(asIndex().docs, d), link: site(d.u), linkLabel: d.c === 'p' ? aW('افتح السياسة', 'Open the policy') : aW('اقرأ المزيد', 'Read more'), rel });
   if (d.c === 'x') {   // a screen this person may not open
     const r = d.go, mod = typeof routeModule === 'function' ? routeModule(r) : null;
     const why = typeof PREMIUM_ROUTES !== 'undefined' && PREMIUM_ROUTES.some(p => r.startsWith(p)) && !S.premium && !IN_APP ? aW('هذه الخدمة ضمن باقة «ريادة». يستطيع مالك المنشأة ترقية الباقة.', 'This is part of the Riyada plan; the company owner can upgrade.')
@@ -156,10 +162,11 @@ function asSuggestions() {
 function asMsgHtml(m) {
   if (m.me) return `<div class="asm me" dir="auto">${esc(m.q)}</div>`;
   const a = m.a;
-  return `<div class="asrow"><span class="asav" aria-hidden="true">${LANG === 'en' ? 'R' : 'ر'}</span><div class="asm bot">${a.title ? `<b>${esc(aT(a.title))}</b>` : ''}${a.text ? `<p>${esc(a.text)}</p>` : ''}
-    ${a.list ? `<ul>${a.list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+  return `<div class="asrow"><span class="asav" aria-hidden="true">${LANG === 'en' ? 'R' : 'ر'}</span><div class="asm bot">${a.title ? `<b>${esc(aT(a.title))}</b>` : ''}${a.note ? `<div class="small asnote">${esc(a.note)}</div>` : ''}${a.text ? `<p${a.law ? ' class="aslaw" dir="rtl" lang="ar"' : ''}>${esc(a.text)}</p>` : ''}
+    ${a.list ? `<ul${a.law ? ' class="aslaw" dir="rtl" lang="ar"' : ''}>${a.list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     ${a.steps ? `<ol>${a.steps.map(s => `<li>${esc(aT(s))}</li>`).join('')}</ol>` : ''}
     ${a.ref ? `<div class="small muted">${esc(aW('المرجع: ', 'Source: ') + a.ref)}</div>` : ''}
+    ${a.lawx ? `<details class="aslawx"><summary>${esc(aW('نص ' + a.lawx.tt[0] + ' من نظام العمل', 'Labor Law, Article ' + a.lawx.n + ' (official text, Arabic)'))}</summary><p class="aslaw" dir="rtl" lang="ar">${esc(a.lawx.tx)}</p></details>` : ''}
     ${a.acts && a.acts.length ? `<div class="small muted" style="margin-top:6px">${esc(a.sub || '')}</div><div class="asb">${a.acts.map((x, i) => `<button type="button" class="btn sm${i === 0 && x.m ? ' pri' : ''}" data-act="${esc(x.act)}">${esc(x.label)}</button>`).join('')}</div>` : ''}
     ${a.go || a.link || a.act ? `<div class="asb">${a.act ? `<button type="button" class="btn sm pri" data-act="${esc(a.act)}">${esc(a.goLabel || aW('نفّذ', 'Do it'))}</button>` : a.go ? `<a class="btn sm${a.acts && a.acts.length ? '' : ' pri'}" href="${esc(a.go)}" data-go>${esc(a.goLabel || aW('افتح', 'Open'))}</a>` : ''}${a.link ? `<a class="btn sm" href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.linkLabel)}</a>` : ''}</div>` : ''}
     ${a.rel && a.rel.length ? `<div class="asr">${esc(aW('مواضيع قريبة:', 'Related:'))} ${a.rel.map(r => `<button type="button" class="chip" data-q="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : ''}</div></div>`;
