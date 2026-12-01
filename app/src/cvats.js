@@ -146,3 +146,58 @@ function cvShortlist(o, cands) {
     const doc = document.createElement('div'); doc.className = 'pdoc'; doc.innerHTML = printHead(tr('ملف المرشحين المفروزين')); doc.appendChild(box);
     printWith(doc, '@page{size:A4 landscape;margin:10mm}'); };   // 13 columns: landscape
 }
+
+// ---- «بريد التوظيف» (0178): the company connects its own recruitment mailbox; the job reads CVs from it every 10 minutes ----
+const MB_PROV = { gmail: ['Gmail / Google Workspace', 'imap.gmail.com'], zoho: ['Zoho Mail', 'imap.zoho.com'], zohosa: ['Zoho Mail (السعودية)', 'imap.zoho.sa'], yahoo: ['Yahoo Mail', 'imap.mail.yahoo.com'], other: ['بريد الاستضافة أو غيره', ''] };
+const MB_HELP = {
+  gmail: ['فعّل «التحقق بخطوتين» في حساب قوقل لهذا البريد.', 'افتح صفحة «كلمات مرور التطبيقات»: myaccount.google.com/apppasswords واكتب اسما مثل «وعد» ثم «إنشاء».', 'انسخ الرمز المكون من 16 حرفا والصقه هنا (المسافات لا تهم).'],
+  zoho: ['من إعدادات Zoho Mail فعّل «الوصول عبر IMAP».', 'من accounts.zoho.com ← الأمان ← «كلمات مرور التطبيقات» أنشئ كلمة مرور باسم «وعد».', 'الصقها هنا.'],
+  zohosa: ['من إعدادات Zoho Mail فعّل «الوصول عبر IMAP».', 'من accounts.zoho.sa ← الأمان ← «كلمات مرور التطبيقات» أنشئ كلمة مرور باسم «وعد».', 'الصقها هنا.'],
+  yahoo: ['من معلومات الحساب ← أمان الحساب اختر «إنشاء كلمة مرور للتطبيق».', 'سمّها «وعد» وانسخها.', 'الصقها هنا.'],
+  other: ['اسأل مزود الاستضافة عن عنوان خادم IMAP (غالبا mail.اسم-نطاقك.com) والمنفذ 993.', 'استخدم كلمة مرور البريد أو كلمة مرور تطبيق إن كان المزود يوفرها.', 'بريد مايكروسوفت (Outlook و365) لا يمكن ربطه بهذه الطريقة.'] };
+const MB_ST = { ok: ['متصل', 'ok'], auth: ['تعذّر الدخول: تأكد من البريد وكلمة مرور التطبيق', 'bad'], connect: ['تعذّر الوصول إلى خادم البريد: تأكد من عنوانه', 'bad'], error: ['تعذّرت القراءة، ستُعاد المحاولة', 'wait'] };
+function mbStatusHtml(mb) {
+  if (!mb || !mb.enabled) return '';
+  const st = MB_ST[mb.last_status];
+  return `<div class="note small">📧 ${esc(tr('بريد التوظيف'))}: <b dir="ltr">${esc(mb.email)}</b> · ${mb.last_check_at ? esc(tr('آخر فحص')) + ' ' + esc(String(mb.last_check_at).slice(0, 16).replace('T', ' ')) : esc(tr('بانتظار أول فحص (خلال 10 دقائق)'))}
+    ${st ? ` · <span class="badge ${st[1]}">${esc(tr(st[0]))}</span>` : ''} · ${esc(tr('سُحبت حتى الآن'))} <b class="num">${mb.total}</b> ${esc(tr('سيرة'))}</div>`;
+}
+async function mailboxDialog(mb) {
+  const on = mb && mb.enabled, prov = on ? (Object.keys(MB_PROV).find(k => MB_PROV[k][1] === mb.host) || 'other') : 'gmail';
+  const d = modal(tr('ربط بريد التوظيف'), `<p class="small muted">${esc(tr('اربط البريد الذي تستقبل عليه المنشأة طلبات التوظيف، ويسحب وعد السير منه كل 10 دقائق ويضيفها إلى المرشحين. يُفضّل بريد مخصص للتوظيف.'))}</p>
+    ${on ? mbStatusHtml(mb) : ''}
+    <div class="fg">${field('نوع البريد', `<select name="prov">${Object.entries(MB_PROV).map(([k, v]) => opt(k, tr(v[0]), prov)).join('')}</select>`)}
+      ${field('خادم IMAP', inp('host', on ? mb.host : MB_PROV[prov][1], 'dir="ltr" placeholder="mail.example.com"'))}
+      ${field('بريد التوظيف', inp('email', on ? mb.email : '', 'dir="ltr" type="email" required placeholder="jobs@company.com"'))}
+      ${field('اسم المستخدم (إن كان غير البريد)', inp('user', on && mb.username !== mb.email ? mb.username : '', 'dir="ltr"'))}
+      ${field('كلمة مرور التطبيق', `<input name="pw" type="password" dir="ltr" autocomplete="new-password" placeholder="${esc(on ? tr('اتركها فارغة للإبقاء على المحفوظة') : '')}">`, 'wide')}
+      <div class="wide"><b class="small">${esc(tr('كيف تحصل على كلمة مرور التطبيق'))}</b><ol class="small" id="mbh"></ol></div></div>
+    <div class="note small">${esc(tr('يقرأ وعد من هذا البريد الرسائل التي فيها سيرة ذاتية فقط، ولا يحذف أو يرسل أو ينقل أو يعلّم أي رسالة. الرسالة التي يذكر عنوانها مسمى وظيفة مفتوحة يُضاف صاحبها مرشحا لها، والباقي يظهر في «تقديمات البريد» لتوزعها. كلمة المرور لا يراها أحد، وإيقاف الربط يحذفها فورا.'))}</div>
+    ${on ? `<div><button type="button" class="btn" id="mboff">${esc(tr('إيقاف الربط'))}</button></div>` : ''}`, {
+    wide: true, ok: on ? 'حفظ' : 'ربط البريد', onOk: async f => {
+      const host = (f.host || '').trim().toLowerCase();
+      if (!host) throw new Error(tr('أدخل خادم IMAP'));
+      await db.rpc('recruit_mailbox_set', { p_company: S.cid, p_email: (f.email || '').trim(), p_host: host, p_username: (f.user || '').trim(), p_password: f.pw || '' });
+      toast(tr('رُبط البريد، وأول فحص خلال 10 دقائق')); route(); } });
+  const fm = $('#mform', d), help = () => { const k = fm.prov.value; $('#mbh', d).innerHTML = MB_HELP[k].map(x => `<li>${esc(tr(x))}</li>`).join(''); if (MB_PROV[k][1]) fm.host.value = MB_PROV[k][1]; fm.host.parentElement.hidden = k !== 'other'; };
+  fm.prov.onchange = help; help(); if (on && prov === 'other') fm.host.value = mb.host;
+  if ($('#mboff', d)) $('#mboff', d).onclick = e => busy(e.currentTarget, async () => { await db.rpc('recruit_mailbox_off', { p_company: S.cid }); toast(tr('أُوقف الربط وحُذفت كلمة المرور')); $('#dlg').close(); route(); });
+}
+// the applications that named no opening: HR adds each to an opening, or dismisses it
+function mailInboxHtml(apps, ops) {
+  if (!apps.length) return '';
+  const open = ops.filter(o => o.status === 'open');
+  return `<div class="card"><h2>${esc(tr('تقديمات البريد بانتظار التوزيع'))} <span class="badge wait"><span class="num">${apps.length}</span></span></h2>
+    <p class="small muted">${esc(tr('رسائل فيها سيرة ذاتية ولم يُذكر في عنوانها مسمى وظيفة مفتوحة. اختر الوظيفة لإضافة المتقدم مرشحا، أو تجاهلها.'))}</p>
+    ${tbl([{ t: 'المرسل', h: a => `<b data-nt>${esc(a.from_name || '')}</b><div class="small muted" dir="ltr">${esc(a.from_email || '')}${a.phone ? ' · ' + esc(a.phone) : ''}</div>` },
+      { t: 'الموضوع', h: a => `<span data-nt dir="auto">${esc(a.subject || '')}</span>` }, { t: 'السيرة', h: a => `<a href="#" data-mao="${a.id}" dir="auto">${esc(a.file_name)}</a>` },
+      { t: 'وصلت', h: a => `<span class="num small">${esc(String(a.received_at || a.created_at).slice(0, 16).replace('T', ' '))}</span>` },
+      { t: '', h: a => `<div class="row" style="gap:4px;flex-wrap:nowrap"><select data-mas="${a.id}" aria-label="${esc(tr('الوظيفة'))}"><option value="">${esc(tr('اختر الوظيفة'))}</option>${open.map(o => opt(o.id, o.title, '')).join('')}</select>
+        <button type="button" class="btn sm pri" data-maa="${a.id}">${esc(tr('إضافة'))}</button><button type="button" class="btn sm" data-mad="${a.id}">${esc(tr('تجاهل'))}</button></div>` }], apps, {})}</div>`;
+}
+function mailInboxBind(page) {
+  $$('[data-mao]', page).forEach(a => a.onclick = e => { e.preventDefault(); openAttachment(a.dataset.mao, 'mail_applications'); });
+  $$('[data-maa]', page).forEach(b => b.onclick = () => busy(b, async () => { const op = $(`[data-mas="${b.dataset.maa}"]`, page).value; if (!op) return toast(tr('اختر الوظيفة أولا'));
+    try { await db.rpc('mail_application_assign', { p_id: b.dataset.maa, p_opening: op }); toast(tr('أُضيف المتقدم مرشحا مع سيرته')); route(); } catch (e) { toast(e.message); } }));
+  $$('[data-mad]', page).forEach(b => b.onclick = () => busy(b, async () => { try { await db.rpc('mail_application_dismiss', { p_id: b.dataset.mad }); route(); } catch (e) { toast(e.message); } }));
+}

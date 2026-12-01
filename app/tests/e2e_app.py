@@ -380,6 +380,13 @@ with sync_playwright() as pw:
     ok(o.inner_text('#dlg .cvscore .num') == '74' and 'الزكاة' in o.inner_text('#dlg') and 'العمر وتاريخ الميلاد' in o.inner_text('#dlg'), 'CV analysis: a Word CV scores 74 against the opening\'s requirements; zakat missing; the birth date is ignored')
     ok(sql("select cv_score from candidates where full_name = 'خالد المطيري'") == '74', 'CV analysis: the score is kept on the candidate for ranking')
     o.click('#mok'); o.wait_for_timeout(300)
+    # recruitment mailbox (0178): HR connects it; a CV from the e-mail that named no opening waits in the inbox and HR assigns it
+    go(o, '#/recruit'); o.wait_for_selector('#mbx'); o.click('#mbx'); o.wait_for_selector('#dlg[open] input[name=pw]')
+    o.fill('#dlg input[name=email]', 'jobs@waad.test'); o.fill('#dlg input[name=pw]', 'abcd efgh ijkl mnop'); modal_ok(o); o.wait_for_timeout(400)
+    ok('jobs@waad.test' in o.inner_text('#page') and sql("select count(*) from recruit_mailbox_secrets") == '1', 'mailbox: HR connects the recruitment e-mail; the password is kept out of reach')
+    sqlx("select public.mail_application_add(company_id, '<e2e@mail>', 'Nasser Q', 'nasser@mail.com', 'CV', '', 'nasser.pdf', 'application/pdf', 'JVBERi0xLjQK', now()) from public.recruit_mailboxes limit 1")
+    go(o, '#/home'); go(o, '#/recruit'); o.wait_for_selector('[data-maa]'); o.select_option('[data-mas]', label='محاسب أول'); o.click('[data-maa]'); o.wait_for_timeout(700)
+    ok(sql("select count(*) from candidates c join job_openings j on j.id = c.opening_id where c.full_name = 'Nasser Q' and j.title = 'محاسب أول' and c.source = 'email'") == '1', 'mailbox: an e-mailed CV is assigned to an opening from «تقديمات البريد»')
     go(o, '#/recruit/' + sql("select opening_id from candidates where full_name = 'ريم السبيعي'")); o.wait_for_selector('#page tbody tr')   # back to the first opening for the checks below
 
     o.locator('tbody tr', has_text='ريم السبيعي').click(); o.wait_for_selector('#cvl')

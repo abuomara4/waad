@@ -1,0 +1,114 @@
+"""CVs from each company's recruitment e-mail (0178). Run by notify.yml every 10 minutes with DB = the database URL.
+READ-ONLY: the mailbox is opened with EXAMINE (no flags change) and messages are fetched with BODY.PEEK, so nothing is marked as read,
+moved, deleted or sent. Only attachments that are CVs (PDF, Word, picture, up to 3 MB) are taken; each one goes to
+mail_application_add, which makes a candidate (subject names an open opening) or an inbox line for HR. Every message looked at is
+remembered (recruit_mail_seen) so it is fetched once. The Actions log is public: it prints counts only, never an address or a name.
+Tests: python3 .github/scripts/recruit_mail_test.py (a fake mail server, the real parsing)."""
+import base64, email, imaplib, json, os, re, socket, ssl, subprocess, sys
+from datetime import date, datetime, timedelta, timezone
+from email.header import decode_header, make_header
+from email.utils import parseaddr, parsedate_to_datetime
+
+CV_MIME = {'pdf': 'application/pdf', 'doc': 'application/msword', 'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+           'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp'}
+MAX_FILE = 3 * 1048576          # the same limit as a CV uploaded in the app
+MAX_MSG = 20 * 1048576          # a bigger message is skipped without being fetched
+PER_RUN = 40                    # messages per mailbox per run (the next run continues)
+
+def psql(q, inp=None):
+    db = re.sub(r'\s', '', os.environ.get('DB', ''))
+    args = ['psql', '-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', '-d', db]
+    r = subprocess.run(args + (['-f', '-'] if inp is not None else ['-c', q]), input=inp if inp is not None else None, check=True, capture_output=True, text=True)
+    return r.stdout.strip()
+
+def lit(x):   # a SQL string literal (or null)
+    return 'null' if x is None else "'" + str(x).replace("'", "''") + "'"
+
+def text_of(h):   # a header as readable text (=?utf-8?b?…?= decoded)
+    try: return str(make_header(decode_header(h or ''))).strip()
+    except Exception: return (h or '').strip()
+
+def cv_parts(msg):
+    """the CV attachments of a message: [(file name, mime, bytes)] — by the file's extension, else its declared type"""
+    out = []
+    for part in msg.walk():
+        if part.is_multipart(): continue
+        name = text_of(part.get_filename() or '')
+        ext = name.rsplit('.', 1)[-1].lower() if '.' in name else ''
+        mime = CV_MIME.get(ext) or (part.get_content_type() if part.get_content_type() in CV_MIME.values() else None)
+        if not mime or not (name or part.get('Content-Disposition', '').lower().startswith('attachment')): continue
+        data = part.get_payload(decode=True) or b''
+        if 0 < len(data) <= MAX_FILE: out.append((name or 'cv.' + (ext or 'pdf'), mime, data))
+    return out
+
+def body_text(msg):   # the plain text of the message (for a phone number), first 4,000 characters
+    for part in msg.walk():
+        if part.get_content_type() == 'text/plain' and not part.get_filename():
+            try: return (part.get_payload(decode=True) or b'').decode(part.get_content_charset() or 'utf-8', 'replace')[:4000]
+            except Exception: return ''
+    return ''
+
+def import_message(company, key, raw):
+    """one fetched message → its CVs into Waad. Returns the results ('candidate' / 'inbox' / 'attached' / 'seen' / 'skipped')"""
+    msg = email.message_from_bytes(raw)
+    name, addr = parseaddr(text_of(msg.get('From')))
+    subj = text_of(msg.get('Subject'))
+    try: when = parsedate_to_datetime(msg.get('Date')).astimezone(timezone.utc).isoformat()
+    except Exception: when = None
+    parts = cv_parts(msg)
+    if not parts:
+        psql("select public.recruit_mail_skip(%s, %s)" % (lit(company), lit(key))); return []
+    res, body = [], body_text(msg)
+    for fname, mime, data in parts:
+        q = "select public.mail_application_add(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s);" % (lit(company), lit(key), lit(name), lit(addr), lit(subj), lit(body),
+              lit(fname[:120]), lit(mime), lit(base64.b64encode(data).decode()), lit(when) + '::timestamptz' if when else 'null')
+        res.append(psql(None, q))   # through stdin: a CV is too long for a command-line argument
+    return res
+
+def check(box, imap=None):
+    """one company's mailbox: returns (status, number of CVs taken)"""
+    seen = set(json.loads(psql("select coalesce(json_agg(k), '[]') from public.recruit_mail_seen where company_id = %s" % lit(box['company_id']))))
+    taken = 0
+    try:
+        M = imap or imaplib.IMAP4_SSL(box['host'], box['port'], ssl_context=ssl.create_default_context(), timeout=40)
+        M.login(box['username'], box['secret'])
+        M.select('INBOX', readonly=True)                       # EXAMINE: read-only
+        since = datetime.strptime(box['since'], '%Y-%m-%d').strftime('%d-%b-%Y')
+        typ, data = M.uid('search', None, 'SINCE', since)
+        uids = (data[0] or b'').split()[-400:]
+        done = 0
+        for uid in uids:
+            typ, h = M.uid('fetch', uid, '(RFC822.SIZE BODY.PEEK[HEADER.FIELDS (MESSAGE-ID)])')
+            head = b''.join(x[1] for x in h if isinstance(x, tuple))
+            mid = text_of(email.message_from_bytes(head).get('Message-ID')) or 'uid:' + uid.decode()
+            size = int((re.search(rb'RFC822\.SIZE (\d+)', b''.join(x[0] if isinstance(x, tuple) else x for x in h)) or [0, b'0'])[1])
+            if mid in seen or any(k.startswith(mid + '|') for k in seen): continue
+            if size > MAX_MSG:
+                psql("select public.recruit_mail_skip(%s, %s)" % (lit(box['company_id']), lit(mid))); continue
+            if done >= PER_RUN: break
+            typ, d = M.uid('fetch', uid, '(BODY.PEEK[])')
+            raw = b''.join(x[1] for x in d if isinstance(x, tuple))
+            taken += sum(r in ('candidate', 'inbox', 'attached') for r in import_message(box['company_id'], mid, raw))
+            done += 1
+        try: M.logout()
+        except Exception: pass
+        return 'ok', taken
+    except imaplib.IMAP4.error:
+        return 'auth', taken
+    except (socket.error, ssl.SSLError, OSError):
+        return 'connect', taken
+    except Exception:
+        return 'error', taken
+
+def main():
+    boxes = json.loads(psql("select coalesce(json_agg(x), '[]') from public.recruit_mailboxes_due() x"))
+    tot, bad = 0, 0
+    for box in boxes:
+        status, n = check(box)
+        psql("select public.recruit_mailbox_result(%s, %s, %d)" % (lit(box['company_id']), lit(status), n))
+        tot += n; bad += status != 'ok'
+    print('recruitment mail: %d mailboxes, %d CVs taken, %d not reachable' % (len(boxes), tot, bad))   # counts only (public log)
+
+if __name__ == '__main__':
+    if not re.sub(r'\s', '', os.environ.get('DB', '')).startswith(('postgres://', 'postgresql://')): print('recruitment mail: no database'); sys.exit(0)
+    main()

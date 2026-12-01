@@ -41,6 +41,14 @@ jobs:
           pip install --break-system-packages -q pywebpush==2.0.3 > /dev/null 2>&1 || echo '::warning::pywebpush not installed'
           if [ -n "$APNS_KEY_P8$FCM_SERVICE_ACCOUNT" ]; then pip install --break-system-packages -q 'PyJWT[crypto]==2.9.0' 'httpx[http2]==0.27.2' 'google-auth==2.35.0' requests > /dev/null 2>&1 || echo '::warning::store push libraries not installed'; fi
           python3 .github/scripts/notify_new_companies.py
+      # CVs from each company's own recruitment e-mail (0178): read-only IMAP, counts only in the log
+      - name: Recruitment mail
+        if: always() && !inputs.test
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          command -v psql >/dev/null || sudo apt-get install -y -qq postgresql-client > /dev/null
+          timeout 300 python3 .github/scripts/recruit_mail.py
       # Uptime: the website, the system, the admin site, Supabase and the database; alerts the team on a change (state kept in the cache)
       - uses: actions/cache/restore@v4
         if: always() && !inputs.test

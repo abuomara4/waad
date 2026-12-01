@@ -5314,6 +5314,47 @@ select set_config('request.jwt.claim.sub', :'u_emp', false); set role authentica
 select t.err($$select public.att_device_reset('$$ || :'e_id42' || $$')$$, '42501|مصرح', 'attendance identity: an employee cannot unlink a phone');
 reset role;
 update public.employees set att_selfie = false where id = :'e_id42';
+-- recruitment mailbox (0178): HR connects it; the password is never readable; CVs become candidates or wait in the inbox
+insert into public.job_openings(company_id, title, status) values (:'cid', 'محاسب تكاليف', 'open') returning id as mo_op \gset
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.recruit_mailbox_set(:'cid', 'Jobs@Example.com', 'imap.gmail.com', '', 'abcd efgh ijkl mnop');
+select t.ok((select email = 'jobs@example.com' and username = 'Jobs@Example.com' and enabled and since = public.riyadh_today() - 7 from public.recruit_mailboxes where company_id = :'cid'), 'mailbox: HR connects the recruitment e-mail (the week before is read on the first run)');
+select t.err($$select secret from public.recruit_mailbox_secrets$$, 'permission denied', 'mailbox: the app password can never be read from the app');
+select t.err($$select public.recruit_mailbox_set('$$ || :'cid' || $$', 'hr@x.com', 'outlook.office365.com', '', 'secret12')$$, 'مايكروسوفت', 'mailbox: Microsoft mail is refused with the reason (no app passwords for IMAP)');
+select t.err($$select * from public.recruit_mailboxes_due()$$, 'permission denied', 'mailbox: only the job lists the mailboxes and their passwords');
+select t.err($$select public.mail_application_add('$$ || :'cid' || $$', 'k', 'a', 'a@b.c', 's', 'b', 'cv.pdf', 'application/pdf', 'QUJD', now())$$, 'permission denied', 'mailbox: only the job adds applications');
+reset role;
+select t.ok((select secret from public.recruit_mailbox_secrets where company_id = :'cid') = 'abcdefghijklmnop', 'mailbox: the password is kept without the spaces Google shows in it');
+select t.ok((select count(*) = 1 from public.recruit_mailboxes_due() where company_id = :'cid'), 'mailbox: the job sees the connected mailbox');
+-- a message whose subject names the opening → a candidate with the CV; a phone in the body is read
+select t.ok(public.mail_application_add(:'cid', '<m1@x>', 'Fahad Ali', 'Fahad@Mail.com', 'التقديم على وظيفة محاسب تكاليف', 'جوالي ٠٥٥١٢٣٤٥٦٧ شكرا', 'cv.pdf', 'application/pdf', repeat('QUJD', 50), now()) = 'candidate', 'mailbox: subject naming an open opening → a candidate');
+select t.ok((select full_name = 'Fahad Ali' and email = 'fahad@mail.com' and phone = '0551234567' and source = 'email' and opening_id = :'mo_op' from public.candidates where email = 'fahad@mail.com'), 'mailbox: name, e-mail and phone (Arabic digits) taken from the message');
+select t.ok((select count(*) = 1 from public.candidate_files f join public.candidates c on c.id = f.candidate_id where c.email = 'fahad@mail.com'), 'mailbox: the CV is attached to the candidate');
+select t.ok(public.mail_application_add(:'cid', '<m1@x>', 'Fahad Ali', 'Fahad@Mail.com', 'التقديم على وظيفة محاسب تكاليف', '', 'cv.pdf', 'application/pdf', repeat('QUJD', 50), now()) = 'seen', 'mailbox: the same message is never taken twice');
+select public.mail_application_add(:'cid', '<m2@x>', 'Fahad Ali', 'fahad@mail.com', 'محاسب تكاليف - تحديث السيرة', '', 'cv2.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', repeat('QUJD', 50), now()) as att \gset
+select t.ok(:'att' = 'attached' and (select count(*) = 2 from public.candidate_files f join public.candidates c on c.id = f.candidate_id where c.email = 'fahad@mail.com')
+  and (select count(*) = 1 from public.candidates where email = 'fahad@mail.com'), 'mailbox: the same sender for the same opening → the new CV is added to his record, no duplicate',
+  :'att' || ' files=' || (select count(*) from public.candidate_files f join public.candidates c on c.id = f.candidate_id where c.email = 'fahad@mail.com'));
+-- no opening named → the inbox; HR assigns it or dismisses it
+select t.ok(public.mail_application_add(:'cid', '<m3@x>', 'مي', 'mona@mail.com', 'سيرتي الذاتية', '', 'mona.pdf', 'application/pdf', repeat('QUJD', 50), now()) = 'inbox', 'mailbox: no opening in the subject → «تقديمات البريد»');
+select t.ok(public.mail_application_add(:'cid', '<m4@x>', 'x', 'x@mail.com', 'فاتورة', '', 'a.zip', 'application/zip', repeat('QUJD', 50), now()) = 'skipped', 'mailbox: a file that is not a CV is ignored');
+select id as ma_id from public.mail_applications where from_email = 'mona@mail.com' \gset
+select t.ok((select from_name = 'mona' from public.mail_applications where id = :'ma_id'), 'mailbox: a name shorter than 3 letters falls back to the e-mail''s name');
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.mail_application_assign('$$ || :'ma_id' || $$', '$$ || :'mo_op' || $$')$$, '42501|مصرح', 'mailbox: an employee cannot assign applications');
+select t.err($$select public.recruit_mailbox_set('$$ || :'cid' || $$', 'a@b.com', 'imap.gmail.com', '', 'secret12')$$, '42501|مصرح', 'mailbox: an employee cannot connect a mailbox');
+select t.ok((select count(*) = 0 from public.mail_applications), 'mailbox: an employee sees no applications');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.mail_application_assign(:'ma_id', :'mo_op') as ma_c \gset
+select t.ok((select status = 'assigned' and data is null and candidate_id = :'ma_c' from public.mail_applications where id = :'ma_id')
+  and (select count(*) = 1 from public.candidate_files where candidate_id = :'ma_c'), 'mailbox: HR assigns an inbox CV → a candidate with the file; the inbox copy is cleared');
+select t.err($$select public.mail_application_assign('$$ || :'ma_id' || $$', '$$ || :'mo_op' || $$')$$, 'سبق', 'mailbox: an application is assigned once');
+select public.recruit_mailbox_off(:'cid');
+reset role;
+select t.ok((select not enabled from public.recruit_mailboxes where company_id = :'cid') and not exists(select 1 from public.recruit_mailbox_secrets where company_id = :'cid'), 'mailbox: switching it off deletes the password');
+select public.recruit_mailbox_result(:'cid', 'ok', 3);
+select t.ok((select last_status = 'ok' and last_count = 3 and total = 3 from public.recruit_mailboxes where company_id = :'cid'), 'mailbox: the job records each check (status and count)');
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

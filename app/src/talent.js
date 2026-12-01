@@ -116,12 +116,16 @@ const stBadge = s => `<span class="badge ${STAGE_CLS[s]}">${esc(STAGES[s])}</spa
 VIEWS['#/recruit'] = async (page, arg) => {
   if (!(isHR() || hrCan('hr_recruit'))) { page.innerHTML = '<div class="note">هذه الصفحة للموارد البشرية.</div>'; return; }
   if (arg) return opening(page, arg);
-  const [ops, cands, deps] = await Promise.all([db.get('job_openings', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }), db.get('candidates', { company_id: 'eq.' + S.cid, select: 'opening_id,stage' }), db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' })]);
-  const dm = {}; deps.forEach(d => dm[d.id] = d.name);
+  const [ops, cands, deps, mbs, apps] = await Promise.all([db.get('job_openings', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }), db.get('candidates', { company_id: 'eq.' + S.cid, select: 'opening_id,stage' }), db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' }),
+    db.get('recruit_mailboxes', { company_id: 'eq.' + S.cid }).catch(() => []), db.get('mail_applications', { company_id: 'eq.' + S.cid, status: 'eq.new', select: 'id,from_name,from_email,phone,subject,received_at,created_at,file_name', order: 'created_at.desc', limit: 200 }).catch(() => [])]);
+  const mb = mbs[0], dm = {}; deps.forEach(d => dm[d.id] = d.name);
   const cnt = (o, f) => cands.filter(c => c.opening_id === o.id && f(c)).length;
-  page.innerHTML = `<div class="head"><div><h1>التوظيف</h1><div class="muted">الوظائف الشاغرة والمرشحون حتى التعيين</div></div><div class="row" style="gap:6px"><button class="btn" id="crl">${esc(tr('صفحة الوظائف'))}</button><button class="btn pri" id="no">وظيفة شاغرة جديدة</button></div></div>
+  page.innerHTML = `<div class="head"><div><h1>التوظيف</h1><div class="muted">الوظائف الشاغرة والمرشحون حتى التعيين</div></div><div class="row" style="gap:6px"><button class="btn" id="mbx">📧 ${esc(tr('بريد التوظيف'))}</button><button class="btn" id="crl">${esc(tr('صفحة الوظائف'))}</button><button class="btn pri" id="no">وظيفة شاغرة جديدة</button></div></div>
     ${tbl([{ t: 'الوظيفة', k: 'title' }, { t: 'القسم', h: o => esc(dm[o.department_id] || '—') }, { t: 'العدد', r: 1, h: o => o.positions }, { t: 'المرشحون', r: 1, h: o => cnt(o, () => true) }, { t: 'في المقابلات', r: 1, h: o => cnt(o, c => c.stage === 'interview') }, { t: 'عُيّن', r: 1, h: o => cnt(o, c => c.stage === 'hired') }, { t: 'الحالة', h: o => `<span class="badge ${OPEN_ST[o.status][1]}">${esc(OPEN_ST[o.status][0])}</span>` }], ops, { empty: 'لا توجد وظائف شاغرة', onRow: true })}`;
   bindRows(page, ops, o => location.hash = '#/recruit/' + o.id);
+  // the recruitment mailbox's status and the applications waiting for an opening (0178)
+  $('.head', page).insertAdjacentHTML('afterend', mbStatusHtml(mb) + mailInboxHtml(apps, ops)); mailInboxBind(page);
+  $('#mbx', page).onclick = () => mailboxDialog(mb);
   $('#no', page).onclick = () => openingForm(null, deps);
   $('#crl', page).onclick = () => careersLinkDialog();
 };
