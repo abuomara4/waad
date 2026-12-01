@@ -72,22 +72,25 @@ const WI = (() => {
     const R = ms.reduce((a, m) => a + n(m.rev), 0) / k, C = ms.reduce((a, m) => a + n(m.cogs), 0) / k, F = ms.reduce((a, m) => a + n(m.opex), 0) / k;
     const cm = R > 0 ? (R - C) / R : null, profit = R - C - F;
     const be = cm != null && cm > 0 ? F / cm : null;
-    return { months: k, R: r2(R), C: r2(C), F: r2(F), cm: cm == null ? null : Math.round(cm * 10000) / 100, profit: r2(profit),
+    // cm is shown rounded (%); cmx keeps the exact ratio for every calculation (a rounded margin shifts the target sales)
+    return { months: k, R: r2(R), C: r2(C), F: r2(F), Rx: R, Cx: C, Fx: F, cm: cm == null ? null : Math.round(cm * 10000) / 100, cmx: cm, profit: r2(profit),
       breakeven: be == null ? null : r2(be), safety: be == null || R <= 0 ? null : Math.round((R - be) / R * 1000) / 10 };
   }
   // the monthly sales that give a monthly profit `t` (null when the business loses on every sale)
-  function targetSales(b, t) { if (!b || b.cm == null || b.cm <= 0) return null; return r2((b.F + n(t)) / (b.cm / 100)); }
+  function targetSales(b, t) { if (!b || b.cmx == null || b.cmx <= 0) return null; return r2(((b.Fx != null ? b.Fx : b.F) + n(t)) / b.cmx); }
   // o: pricePct, volumePct, cogsPct (cost per unit), opexPct — each a % change
   function profitIf(b, o = {}) {
     if (!b) return null;
     const p = 1 + n(o.pricePct) / 100, v = 1 + n(o.volumePct) / 100, c = 1 + n(o.cogsPct) / 100, f = 1 + n(o.opexPct) / 100;
-    const R = b.R * p * v, C = b.C * v * c, F = b.F * f;
-    return { R: r2(R), C: r2(C), F: r2(F), profit: r2(R - C - F), change: r2(R - C - F - b.profit) };
+    const x = k => b[k + 'x'] != null ? b[k + 'x'] : b[k];   // exact figures; rounded only for display
+    const R = x('R') * p * v, C = x('C') * v * c, F = x('F') * f;
+    return { R: r2(R), C: r2(C), F: r2(F), profit: r2(R - C - F), change: r2(R - C - F - (x('R') - x('C') - x('F'))) };
   }
   // sensitivity: the profit change of a 1% move in each driver, largest effect first (the lecture's «which input matters most»)
   function sensitivity(b) {
     if (!b) return [];
-    return [['price', b.R / 100], ['volume', (b.R - b.C) / 100], ['cogs', -b.C / 100], ['opex', -b.F / 100]]
+    const R = b.Rx != null ? b.Rx : b.R, C = b.Cx != null ? b.Cx : b.C, F = b.Fx != null ? b.Fx : b.F;
+    return [['price', R / 100], ['volume', (R - C) / 100], ['cogs', -C / 100], ['opex', -F / 100]]
       .map(([k, v]) => ({ k, per1: r2(v) })).sort((a, b2) => Math.abs(b2.per1) - Math.abs(a.per1));
   }
 
@@ -108,6 +111,58 @@ const WI = (() => {
     .sort((a, b) => n(b.over_pct) - n(a.over_pct) || n(b.late_days) - n(a.late_days)).slice(0, 5)
     .map(p => ({ name: p.name, over: n(p.over_pct), late: n(p.late_days), eac: p.eac == null ? null : r2(n(p.eac)), budget: p.budget == null ? null : r2(n(p.budget)) }));
 
-  return { cash, cashPlan, profitBase, targetSales, profitIf, sensitivity, stockPlan, slowPlan, winBack, creditWatch, talks, leavePlan, otPlan, projPlan, r2 };
+  // ---- 5. Monte Carlo for cash (0176): a range instead of one figure ----
+  // risk = pr_cash_risk: every open customer invoice, each customer's past delays, all customers' delays, 13 weekly buckets of other
+  // spending. Each run: every open invoice arrives at max(today, due + a delay drawn from that customer's own history — or from all
+  // customers' when it has none); other spending each week is one of the 13 real weeks drawn at random; supplier bills, payroll,
+  // instalments, VAT, renewals and recurring invoices stay as in the forecast (they are commitments). Seeded, so a result can be repeated.
+  function rng(seed) { let a = (seed >>> 0) || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function monteCarlo(cf, risk, o = {}) {
+    const W = cf.weeks || [], k = W.length, runs = Math.max(10, Math.round(n(o.runs) || 1000)), R = rng(o.seed == null ? 1 : o.seed), pay = n(cf.payroll);
+    if (!k) return null;
+    const day = d => Math.floor(Date.parse(String(d).slice(0, 10) + 'T00:00:00Z') / 864e5), t0 = day(W[0].week), today = day((risk && risk.today) || W[0].week);
+    const open = (risk && risk.open) || [], all = ((risk && risk.all) || []).map(n), oth = ((risk && risk.other) || []).map(n);
+    const pick = arr => arr[Math.floor(R() * arr.length)];
+    const fixed = W.map(w => { const p = w.parts || {}; return n(p.rec) - n(p.bills) - n(p.loans) - n(p.pay) - n(p.vat) - n(p.ren); });
+    const bals = W.map(() => new Float64Array(runs)); let anyLow = 0;
+    for (let r = 0; r < runs; r++) {
+      const inw = new Float64Array(k);
+      for (const v of open) {
+        const ds = ((risk.delays || {})[v.party] || []).map(n), src = ds.length ? ds : all.length ? all : [0];
+        const w = Math.floor((Math.max(today, day(v.due) + pick(src)) - t0) / 7);
+        if (w >= 0 && w < k) inw[w] += n(v.rem);
+      }
+      let bal = n(cf.opening), low = false;
+      for (let i = 0; i < k; i++) {
+        bal += inw[i] + fixed[i] - (oth.length ? pick(oth) : n((W[i].parts || {}).other));
+        bals[i][r] = bal; if (bal < pay) low = true;
+      }
+      if (low) anyLow++;
+    }
+    const q = (arr, p) => arr[Math.min(arr.length - 1, Math.max(0, Math.floor(p * (arr.length - 1))))];
+    const weeks = W.map((w, i) => { const a = Array.from(bals[i]).sort((x, y) => x - y);
+      return { week: w.week, p10: r2(q(a, 0.1)), p50: r2(q(a, 0.5)), p90: r2(q(a, 0.9)), low: Math.round(a.filter(x => x < pay).length / runs * 1000) / 10 }; });
+    return { runs, weeks, any_low: Math.round(anyLow / runs * 1000) / 10, payroll: r2(pay), first_likely_low: (weeks.findIndex(w => w.low >= 50) + 1) || null };
+  }
+
+  // ---- 6. how accurate the forecasts have been (pr_accuracy backtest) ----
+  // WAPE = Σ|forecast − actual| ÷ Σ|actual| (robust when a month is near zero); accuracy = 100 − WAPE, never below 0;
+  // bias = average of forecast − actual (positive: the method tends to forecast too high).
+  function accuracy(rows) {
+    const r = (rows || []).filter(x => x.predicted != null && x.actual != null); if (!r.length) return null;
+    const err = r.reduce((a, x) => a + Math.abs(n(x.predicted) - n(x.actual)), 0), act = r.reduce((a, x) => a + Math.abs(n(x.actual)), 0);
+    const wape = act > 0 ? Math.round(err / act * 1000) / 10 : null;
+    return { n: r.length, mae: r2(err / r.length), wape, accuracy: wape == null ? null : Math.max(0, Math.round((100 - wape) * 10) / 10),
+      bias: r2(r.reduce((a, x) => a + n(x.predicted) - n(x.actual), 0) / r.length) };
+  }
+  // collection dates: err = real payment − expected (days; positive = paid later than expected)
+  function dateAccuracy(rows) {
+    const e = (rows || []).map(x => n(x.err)); if (!e.length) return null;
+    const ab = e.map(Math.abs).sort((a, b) => a - b), m = ab.length;
+    return { n: m, median: m % 2 ? ab[(m - 1) / 2] : (ab[m / 2 - 1] + ab[m / 2]) / 2, within7: Math.round(ab.filter(x => x <= 7).length / m * 1000) / 10,
+      bias: Math.round(e.reduce((a, x) => a + x, 0) / m * 10) / 10 };
+  }
+
+  return { cash, cashPlan, monteCarlo, accuracy, dateAccuracy, profitBase, targetSales, profitIf, sensitivity, stockPlan, slowPlan, winBack, creditWatch, talks, leavePlan, otPlan, projPlan, r2 };
 })();
 if (typeof module !== 'undefined') module.exports = WI;

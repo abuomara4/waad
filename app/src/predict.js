@@ -29,7 +29,9 @@ VIEWS['#/predict'] = async (page, arg) => {
 async function prFinance(box) {
   const [cf, cu, ye, ol, pb] = await Promise.all([db.rpc('pr_cashflow', { p_company: S.cid, p_weeks: 13 }), db.rpc('pr_customers_pay', { p_company: S.cid }), db.rpc('pr_year_end', { p_company: S.cid }), db.rpc('pr_expense_outliers', { p_company: S.cid, p_days: 30 }),
     db.rpc('pr_profit_base', { p_company: S.cid })]);
+  const [risk, acc] = await Promise.all([db.rpc('pr_cash_risk', { p_company: S.cid }), db.rpc('pr_accuracy', { p_company: S.cid })]);
   const low = cf.first_low_week, wk = cf.weeks, pbase = WI.profitBase(pb), plan = WI.cashPlan(cf);
+  const mc = WI.monteCarlo(cf, risk, { runs: 1000, seed: 1 });   // seeded: the same data always shows the same range
   const todo = [];
   if (plan) {
     todo.push({ lvl: 'bad', html: `${esc(tr('السيولة: الرصيد المتوقع ينزل عن مستوى الرواتب في الأسبوع'))} <b class="num">${plan.week}</b> (${fdate(plan.date)})، ${esc(tr('والمبلغ اللازم لتغطيته'))} <b>${money(plan.need)}</b>. ${esc(tr('خطة لسده بالترتيب:'))}
@@ -38,6 +40,7 @@ async function prFinance(box) {
         : `<li>${esc(tr('ما يبقى بعد ذلك'))} ${money(x.amount)}: ${esc(tr('رتّب تمويلا قصير الأجل أو أدخل سيولة قبل'))} ${fdate(x.when)}</li>`).join('')}</ul>
       <div class="small muted">${esc(tr('بعد هذه الخطوات يصبح أقل رصيد متوقع'))} ${money(plan.after)} (${esc(tr('مستوى الرواتب'))} ${money(cf.payroll)})${plan.funding > 0 ? '، ' + esc(tr('ومجموع التمويل المطلوب')) + ' ' + money(plan.funding) : ''}.</div>`, go: '#/dunning', goLabel: 'تحصيل المتأخرات' });
   }
+  if (!plan && mc && mc.any_low >= 30) todo.push({ lvl: 'wait', html: `${esc(tr('التوقع لا يُظهر نقصا، لكن مع تفاوت مواعيد سداد العملاء والمصروفات ينزل الرصيد عن مستوى الرواتب في'))} <b class="num">${mc.any_low}%</b> ${esc(tr('من السيناريوهات. احتفظ بهامش أو تابع التحصيل مبكرا.'))}` });
   WI.creditWatch(cu).forEach(c => todo.push({ lvl: 'wait', html: `${esc(tr('العميل'))} ${prB(c.name)}: ${esc(tr('مؤشر خطر التعثر'))} <b class="num">${c.risk}</b>${c.overdue > 0 ? '، ' + esc(tr('وعليه متأخر')) + ' ' + money(c.overdue) : ''}. ${esc(tr('اطلب دفعة مقدمة أو أوقف البيع الآجل له حتى يسدد.'))}`, go: '#/dunning', goLabel: 'تحصيل المتأخرات' }));
   if (pbase && pbase.profit < 0) todo.push({ lvl: 'bad', html: `${esc(tr('متوسط الشهر في آخر'))} <b class="num">${pbase.months}</b> ${esc(tr('شهرا خسارة'))} <b>${money(-pbase.profit)}</b>. ${pbase.breakeven != null ? esc(tr('نقطة التعادل مبيعات شهرية')) + ' <b>' + money(pbase.breakeven) + '</b> ' + esc(tr('مقابل')) + ' ' + money(pbase.R) + '. ' + esc(tr('جرّب أثر السعر والتكاليف في «الهدف ونقطة التعادل» أدناه.')) : esc(tr('تكلفة البضاعة أعلى من سعر بيعها: راجع الأسعار قبل زيادة المبيعات.'))}` });
   if (+ye.vat.expected > 0) todo.push({ html: `${esc(tr('جهّز ضريبة القيمة المضافة المتوقعة لهذا الربع'))} ${money(ye.vat.expected)} ${esc(tr('قبل'))} ${fdate(ye.vat.due_by)}.`, go: '#/reports?r=vat', goLabel: 'إقرار ضريبة القيمة المضافة' });
@@ -54,6 +57,13 @@ async function prFinance(box) {
     ${prSec('مصروفات غير معتادة (آخر 30 يوما)', 'قيد مصروف أعلى بكثير من المعتاد لنفس الحساب (أكبر من المتوسط بثلاثة انحرافات معيارية وضعفه على الأقل).',
       tbl([{ t: 'التاريخ', h: x => fdate(x.date) }, { t: 'الحساب', h: x => `<span class="num">${esc(x.account_code)}</span> ${esc(x.account)}` }, { t: 'المبلغ', r: 1, h: x => `<b>${money(x.amount)}</b>` },
         { t: 'المعتاد', r: 1, h: x => money(x.usual) }, { t: 'أضعاف', r: 1, h: x => `<span class="num bad">×${+x.times}</span>` }, { t: 'البيان', h: x => `<span class="small" data-nt>${esc(x.memo || '')}</span>` }], ol, { empty: 'لا توجد مصروفات غير معتادة' }))}
+    ${mc ? prSec('نطاق السيولة المتوقع (محاكاة 1,000 سيناريو)', 'في كل سيناريو يسدد كل عميل فواتيره المفتوحة بتأخير مأخوذ من تاريخ سداده الفعلي (أو من تأخر كل العملاء إن لم يكن له تاريخ)، وتؤخذ المصروفات الأخرى من أسابيع فعلية من آخر 90 يوما، وتبقى الرواتب وفواتير الموردين والأقساط والضريبة كما هي. المتشائم: 10% من السيناريوهات أقل منه، والمتفائل: 10% أعلى منه.',
+      `<div class="grid">${prCard('احتمال أن ينزل الرصيد عن الرواتب خلال 13 أسبوعا', `<span class="num ${mc.any_low >= 50 ? 'bad' : mc.any_low >= 20 ? 'wait' : 'ok'}">${mc.any_low}%</span>`, esc(tr('مستوى الرواتب')) + ' ' + money(mc.payroll))}
+        ${prCard('الرصيد بعد 13 أسبوعا: المتوقع', money(mc.weeks[mc.weeks.length - 1].p50), esc(tr('بين')) + ' ' + money(mc.weeks[mc.weeks.length - 1].p10) + ' ' + esc(tr('و')) + ' ' + money(mc.weeks[mc.weeks.length - 1].p90))}
+        ${prCard('أقل رصيد في السيناريو المتشائم', money(Math.min(...mc.weeks.map(w => w.p10))))}</div>
+      ${tbl([{ t: 'الأسبوع', h: w => fdate(w.week) }, { t: 'متشائم', r: 1, h: w => `<span class="${w.p10 < mc.payroll ? 'bad' : ''}">${money(w.p10)}</span>` }, { t: 'متوقع', r: 1, h: w => `<b>${money(w.p50)}</b>` },
+        { t: 'متفائل', r: 1, h: w => money(w.p90) }, { t: 'احتمال النقص', r: 1, h: w => `<span class="num ${w.low >= 50 ? 'bad' : w.low >= 20 ? 'wait' : ''}">${w.low}%</span>` }], mc.weeks, {})}`) : ''}
+    ${prSec('دقة التوقعات', 'نفس طريقة التوقع مطبقة على الماضي: لكل شهر من آخر 6 أشهر، ما كانت ستتوقعه من الـ12 شهرا التي قبله، مقابل ما حدث فعلا. ولمواعيد التحصيل: الموعد المتوقع لكل فاتورة سُددت في آخر 180 يوما من تأخر العميل قبلها، مقابل يوم السداد الفعلي.', prAccuracy(acc))}
     ${prSec('ماذا لو؟ (السيولة)', 'غيّر افتراضا وشاهد أثره على رصيد الـ13 أسبوعا. لا يُحفظ شيء ولا يتغير أي رقم في الحسابات.', `<div class="row prwi" style="gap:8px;flex-wrap:wrap">
         ${field('تأخر العملاء (أسابيع)', `<select id="wcd">${[0, 1, 2, 3, 4, 6, 8].map(v => opt(v, v)).join('')}</select>`)}
         ${field('نسبة ما يُحصَّل من العملاء %', '<input id="wcp" type="number" min="0" max="100" value="100" inputmode="numeric">')}
@@ -95,6 +105,20 @@ async function prFinance(box) {
       $('#gif', box).innerHTML = `<p>${esc(tr('الربح الشهري يصبح'))} <b class="${r.profit < 0 ? 'bad' : ''}">${money(r.profit)}</b>${r.change ? ` <span class="small ${r.change > 0 ? 'ok' : 'bad'}">(${r.change > 0 ? '+' : '−'}${moneyN(Math.abs(r.change))})</span>` : ''} · ${esc(tr('المبيعات'))} ${money(r.R)} · ${esc(tr('تكلفة البضاعة'))} ${money(r.C)} · ${esc(tr('المصروفات الأخرى'))} ${money(r.F)}</p>`; };
     ['#gtp', '#gpp', '#gvp', '#gcp', '#gop'].forEach(i => $(i, box).oninput = gDraw); gDraw();
   }
+}
+
+// «دقة التوقعات» (0176): the backtest in figures a manager can judge — how close, and whether the method runs high or low
+function prAccuracy(acc) {
+  const M = i => (acc.months || [])[i - 1] || '', sa = WI.accuracy(acc.sales), pa = WI.accuracy(acc.profit), ca = WI.dateAccuracy(acc.collections);
+  const rows = (list, title) => list && list.length ? `<h3 style="margin-top:12px">${esc(tr(title))}</h3>` + tbl([{ t: 'الشهر', h: x => `<span class="num">${esc(M(x.i))}</span>` }, { t: 'المتوقع وقتها', r: 1, h: x => money(x.predicted) },
+    { t: 'الفعلي', r: 1, h: x => money(x.actual) }, { t: 'الفرق', r: 1, h: x => `<span class="${Math.abs(n0(x.predicted) - n0(x.actual)) > Math.abs(n0(x.actual)) * 0.2 ? 'wait' : ''}">${money(n0(x.predicted) - n0(x.actual))}</span>` }], list, {}) : '';
+  const card = (t, a, unit) => a ? prCard(t, a.accuracy == null ? '—' : `<span class="num ${a.accuracy >= 80 ? 'ok' : a.accuracy >= 60 ? 'wait' : 'bad'}">${a.accuracy}%</span>`,
+    esc(tr('متوسط الخطأ')) + ' ' + money(a.mae) + ' · ' + esc(tr(a.bias > 0 ? 'يميل للأعلى' : a.bias < 0 ? 'يميل للأقل' : 'بلا ميل')) + ' · ' + `<span class="num">${a.n}</span> ${esc(tr(unit))}`) : prCard(t, '—', esc(tr('يلزم 4 أشهر من القيود على الأقل')));
+  return `<div class="grid">${card('دقة توقع المبيعات الشهرية', sa, 'أشهر')}${card('دقة توقع الربح الشهري', pa, 'أشهر')}
+    ${ca ? prCard('دقة مواعيد التحصيل', `<span class="num">${ca.within7}%</span>`, esc(tr('من الفواتير سُددت خلال أسبوع من موعدها المتوقع')) + ' · ' + esc(tr('نصفها بفارق أقل من')) + ` <span class="num">${ca.median}</span> ` + esc(tr('يوما')) + ' · ' + `<span class="num">${ca.n}</span> ${esc(tr('فاتورة'))}`)
+      : prCard('دقة مواعيد التحصيل', '—', esc(tr('لا توجد فواتير سُددت في آخر 180 يوما')))}</div>
+    ${[sa, pa].some(a => a && a.accuracy != null && a.accuracy < 60) ? `<div class="note">${esc(tr('الدقة منخفضة: نشاطك يتقلب من شهر لآخر، فاعتمد على نطاق السيولة أعلاه (المتشائم والمتفائل) أكثر من الرقم الواحد، وراجع التوقع كل شهر.'))}</div>` : ''}
+    ${rows(acc.sales, 'المبيعات الشهرية')}${rows(acc.profit, 'الربح الشهري')}`;
 }
 
 async function prHR(box) {

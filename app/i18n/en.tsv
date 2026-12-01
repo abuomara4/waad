@@ -264,6 +264,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أشار إليك زميل في ملاحظة	A colleague mentioned you in a note
 أشهر	months
 أشهر التاريخ	Months of history
+أشهر من القيود على الأقل	months of entries at least
 أشهر و	months and
 أصدر أول فاتورة	Issue your first invoice
 أصدر إشعارا دائنا عليه ثم فاتورة صحيحة جديدة	issue a credit note on it, then a new correct invoice
@@ -374,6 +375,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أعلى عدد لخطأ واحد	most for a single error
 أعلى من الحد الشهري	above the monthly limit
 أعلى من حد المطالبة	Above the per-claim limit
+أعلى منه	are above it
 أعمار الديون	Debt aging
 أعمار الذمم	Receivables and payables aging
 أعمار الذمم الدائنة	AP aging
@@ -419,6 +421,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أقفل السنوات بالترتيب	Close years in order
 أقل استبدال	Minimum redemption
 أقل رصيد	Lowest balance
+أقل رصيد في السيناريو المتشائم	Lowest balance in the pessimistic case
 أقل سعر للبند ولإجمالي العرض	lowest price per line and per offer total
 أقل عدد أقساط لهذا المبلغ	Minimum installments for this amount
 أقل عدد نقاط للاستبدال	Minimum points to redeem
@@ -438,6 +441,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أكثر ما يحرك ربحك	What moves your profit most
 أكثر من	more than
 أكثر من 90 يوما	Over 90 days
+أكثر من الرقم الواحد	more than on a single figure
 أكثر من بند للصنف نفسه بكميات مختلفة	More than one rule for the same item at different quantities
 أكثر من طريقة	More than one method
 أكمل	Completed
@@ -540,6 +544,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أو مبلغ ثابت يضاف للأساسي	Or a fixed amount added to basic
 أو مدين ودائن	or debit and credit
 أو مسمى	or job title
+أو من تأخر كل العملاء إن لم يكن له تاريخ	or from all customers' delays when it has none
 أو منشئه إذا كان دوره مبيعات	or its maker when his role is sales
 أوافق تماما	strongly agree
 أوافق على	I agree to the
@@ -1144,8 +1149,11 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اجمعها في مجموعة	gather them in a group
 احتساب العاملين على كفالة جهة أخرى أو أجير ضمن عمالة المنشأة في تقدير نطاقات	Count staff on another sponsor or through Ajeer in the Nitaqat estimate
 احتفظ بأصول الفواتير لتسليمها للمالية	keep the original invoices to hand over to finance
+احتفظ بهامش أو تابع التحصيل مبكرا	Keep a margin or follow up collections early
 احتفظ بهذا الرمز	Keep this code
+احتمال أن ينزل الرصيد عن الرواتب خلال	Chance the balance falls below payroll within
 احتمال الفوز بالفرص المفتوحة	Win probability of open opportunities
+احتمال النقص	Chance of shortage
 احذف المستخدم بدلا منها	remove the user instead
 احذف المستخدم بدلاً منها	remove the user instead
 احذف ملفات لا تحتاجها أو تواصل مع وعد	Delete files you do not need or contact Waad
@@ -2247,6 +2255,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التوظيف والتدريب	Recruitment and training
 التوظيف وخطة القوى العاملة	Recruitment and workforce plan
 التوقع تقدير من حركة البيع السابقة	The forecast is an estimate from past sales
+التوقع لا يُظهر نقصا	The forecast shows no shortage
 التوقعات تقديرات للتخطيط من بيانات منشأتك	Forecasts are planning estimates from your company's data
 التوقيع	Signature
 التوقيع الإلكتروني	Electronic signature
@@ -2430,6 +2439,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الدقائق المحوّلة	Minutes to convert
 الدقائق المحوّلة لا تُصرف في المسير	converted minutes are not paid in payroll
 الدقائق المحوّلة من الإضافي المعتمد	Converted minutes come from approved overtime
+الدقة منخفضة	Accuracy is low
+الدقة منخفضة: نشاطك يتقلب من شهر لآخر، فاعتمد على نطاق السيولة أعلاه (المتشائم والمتفائل) أكثر من الرقم الواحد، وراجع التوقع كل شهر.	Accuracy is low: your activity varies from month to month, so rely on the cash range above (pessimistic and optimistic) more than on a single figure, and review the forecast every month.
 الدليل	Guide
 الدليل الإرشادي العام لضريبة الاستقطاع	General Guideline for Withholding Tax
 الدمام	Dammam
@@ -3156,6 +3167,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المتجر الإلكتروني	E-commerce store
 المتداول	Current
 المتدربون	Trainees
+المتشائم	Pessimistic
+المتشائم والمتفائل	pessimistic and optimistic
 المتطلبات	Requirements
 المتعلقات	Pending items
 المتفق عليه	agreed
@@ -3170,6 +3183,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المتوقع آخر الشهر	Expected at month end
 المتوقع للشهر القادم	Expected next month
 المتوقع منها بنسب الفوز السابقة	Expected from them at past win rates
+المتوقع وقتها	Forecast at the time
 المجموع	Total
 المجموعة	Group
 المحاولات	Attempts
@@ -3564,6 +3578,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الموعد	Due
 الموعد التالي	Next due
 الموعد القادم	Next date
+الموعد المتوقع لكل فاتورة سُددت في آخر	the expected date of each invoice paid in the last
 الموعد المخطط	Planned date
 الموقع	Site
 الموقع الإلكتروني	Website
@@ -4001,6 +4016,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بلا مدير	No manager
 بلا مدير مباشر	No direct manager
 بلا مهمة	No task
+بلا ميل	no tilt
 بلاتيني	Platinum
 بلاغ جديد	New report
 بلاغ سري	Confidential report
@@ -4063,6 +4079,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بيع أو استبعاد أصل	Sell or dispose of asset
 بيع دون اتصال	offline sale
 بيعت أرقام تسلسلية من هذا الاستلام	Serial numbers from this receipt were already sold
+بين	between
 بينق	Bing
 ت	R
 تأجيل	Defer
@@ -5528,7 +5545,11 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 دقائق من وقوعه	minutes of it happening
 دقائق يُحسب مرة واحدة	minutes counts once
 دقة	Accuracy
+دقة التوقعات	Forecast accuracy
 دقة الموقع ضعيفة	Location accuracy is poor
+دقة توقع الربح الشهري	Monthly profit forecast accuracy
+دقة توقع المبيعات الشهرية	Monthly sales forecast accuracy
+دقة مواعيد التحصيل	Collection date accuracy
 دقيقة	minutes
 دقيقة دون إذن أو عذر مقبول	minutes without permission or an acceptable excuse
 دقيقة لغاية	minutes and up to
@@ -6270,6 +6291,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 شهر	month
 شهر كامل بعد إجازة الوضع	One month with full pay after maternity leave
 شهرا	months
+شهرا التي قبله	months before it
 شهرا خسارة	months shows a loss of
 شهراً	months
 شهري	Monthly
@@ -6898,6 +6920,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فاتورة واردة	Incoming invoice
 فارغ	empty
 فاطمة الشهري	Fatimah Al-Shahri
+فاعتمد على نطاق السيولة أعلاه	so rely on the cash range above
 فالصقه في الرسالة	so paste it into the message
 فالمنضم بعد الإقفال يتأخر أول راتب له	so a joiner after the cutoff gets the first wage later
 فبراير	February
@@ -7056,6 +7079,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 في حدود الأصول المحسومة	within the deducted assets
 في رمضان	In Ramadan
 في سلسلة الفرع مستندات لم تصل زاتكا بعد	The branch chain still has documents that have not reached ZATCA
+في كل سيناريو يسدد كل عميل فواتيره المفتوحة بتأخير مأخوذ من تاريخ سداده الفعلي	In each scenario every customer pays its open invoices with a delay taken from its real payment history
 في مصرف الراجحي	at Al Rajhi Bank
 في ملف المرشح	in the candidate file
 في ملف الموظف	in the employee record
@@ -7523,6 +7547,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا توجد فروع بعد.	No branches yet.
 لا توجد فروق صرف على المستندات المفتوحة	No exchange differences on open documents
 لا توجد فواتير	No invoices
+لا توجد فواتير سُددت في آخر	No invoices paid in the last
 لا توجد فواتير عملاء كافية	Not enough customer invoices
 لا توجد فواتير متأخرة	No overdue invoices
 لا توجد فواتير متكررة	No recurring invoices
@@ -7838,6 +7863,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لكل تكلفة نوع ومبلغ أكبر من صفر	Each cost needs a type and an amount above zero
 لكل حساب منشأة واحدة	Each account has one company
 لكل سؤال خياران على الأقل	Each question needs at least two options
+لكل شهر من آخر	for each of the last
 لكل فرع أن يُربط كوحدة مستقلة في بوابة فاتورة	Each branch can be linked as a unit of its own in the Fatoora portal
 لكل فرع مركز تكلفة ومستودع خاصان به	Each branch has its own cost centre and warehouse
 لكل فرع مركز تكلفة ومستودع خاصان به، فتظهر نتائجه في الدفاتر والتقارير، ويأخذ كل مستند فرع المستخدم الذي أنشأه.	Each branch has its own cost centre and warehouse, so its results show in the books and reports, and every document takes the branch of the user who created it.
@@ -7848,6 +7874,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لكل موظف بلا وردية محددة	for every employee without a set shift
 لكل موظف رقم هوية وآيبان	Every employee has an ID number and IBAN
 لكل موظف عقد	Every employee has a contract
+لكن مع تفاوت مواعيد سداد العملاء والمصروفات ينزل الرصيد عن مستوى الرواتب في	but with how customer payments and spending vary, the balance falls below payroll in
 للأب	for the father
 للأصناف التي تتبع الصلاحية	for items that track expiry
 للاحتساب كاملا	To count in full
@@ -8067,6 +8094,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ما فيه ملاحظات	No notes
 ما فيه نماذج في هذا القسم	No forms in this section
 ما فيها أي بيانات من داخل المنشآت	with no data from inside the companies
+ما كانت ستتوقعه من الـ	what it would have forecast from the
 ما لقيت جوابك	Didn't find your answer
 ما لم تكن للشخص صلاحيات خاصة	unless the person has personal permissions
 ما مدى احتمال أن توصي بمنشأتنا كمكان عمل لصديق	How likely are you to recommend our company to a friend as a place to work
@@ -8148,6 +8176,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 متر نطاق مناسب لأغلب المباني	metres suits most buildings
 متزوج	Married
 متزوجة	Married
+متشائم	Pessimistic
 متصفحك لا يدعم التنبيهات	Your browser does not support notifications
 متصفحك لا يدعم التنبيهات. جرّب Chrome أو Edge أو Safari حديث.	Your browser does not support notifications. Try a recent Chrome, Edge or Safari.
 متصفحك لا يدعم قراءة ملفات	Your browser cannot read
@@ -8164,6 +8193,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 متوسط الأيام بين الإصلاحات لكل سيارة وخطة صيانة	Average days between repairs for each vehicle and maintenance plan
 متوسط التأخير	Average delay
 متوسط التقييم	Average rating
+متوسط الخطأ	Average error
 متوسط الراتب	Average salary
 متوسط الزملاء والفريق يظهر من رأيين فأكثر	The peers' and team's average shows from two answers
 متوسط الشهر	Monthly average
@@ -8231,6 +8261,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مجهول الهوية	Anonymous
 محاسب	Accountant
 محاسبة	Accountant
+محاكاة	simulation of
 محاولات كثيرة	Too many attempts
 محاولات كثيرة لرمز منشأة غير صحيح	Too many attempts with a wrong company code
 محتجز الضمان لدى العميل	Retention held by the customer
@@ -8624,7 +8655,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مقابل المطلوب في وصفه الوظيفي	against what their job description requires
 مقابل الميزانية	against the budget
 مقابل فاتورة	Against invoice
+مقابل ما حدث فعلا	against what really happened
 مقابل ميزانية كل قسم	against each department's budget
+مقابل يوم السداد الفعلي	against the real payment day
 مقابلات نهاية الخدمة	Exit interviews
 مقابلة	Interview
 مقابلة حضورية	In-person meeting
@@ -8747,6 +8780,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 من الرواتب الأساسية	of basic salaries
 من الزملاء	from colleagues
 من الساعة	From
+من السيناريوهات	of the scenarios
+من السيناريوهات أقل منه	of the scenarios are below it
+من الفواتير سُددت خلال أسبوع من موعدها المتوقع	of invoices were paid within a week of the expected date
 من القائمة بعد دخولك	from the menu after you sign in
 من اللائحة التنفيذية	of the Implementing Regulations
 من المبلغ قبل الضريبة	of the amount before VAT
@@ -9049,6 +9085,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 نسيت كلمة المرور	Forgot your password
 نسيتها	Forgot it
 نشاط المنشأة	Company activity
+نشاطك يتقلب من شهر لآخر	your activity varies from month to month
 نشر	Publish
 نشط	Active
 نشطة	Active
@@ -9067,8 +9104,10 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 نصف	half
 نصف سنوي	Half-yearly
 نصف قطر النطاق	Geofence radius
+نصفها بفارق أقل من	half of them less than
 نصوص الموقع والإعلانات	Website texts and announcements
 نصيبه	Its share
+نطاق السيولة المتوقع	Expected cash range
 نطاقات	Nitaqat
 نطاقات والتوطين	Nitaqat & Saudization
 نظام التأمينات	GOSI regime
@@ -9085,6 +9124,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 نفس الإيصال مرفق في مطالبة أخرى	The same receipt is attached to another claim
 نفس الرقم الضريبي	same VAT number
 نفس الفترة من العام الماضي	Same period last year
+نفس طريقة التوقع مطبقة على الماضي	The same forecasting method applied to the past
 نفيدكم بأن مصلحة العمل تقتضي تأجيل قبول الاستقالة مدة	we inform you that work needs require deferring acceptance of the resignation for
 نقاط العميل	Customer's points
 نقاط القوة	Strengths
@@ -9368,6 +9408,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 والمالك والمالية	plus the owner and finance
 والمبسطة تُبلَّغ خلال	and a simplified one is reported within
 والمبلغ اللازم لتغطيته	and the amount needed to cover it is
+والمتفائل	and optimistic
 والمتقدمون يصلون مباشرة إلى قائمة المرشحين	and applicants go straight to the candidates list
 والمخزون	and stock
 والمخصصات	and provisions
@@ -9394,6 +9435,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وبياناتها ما تنحذف	and its data is not deleted
 وبيطلب منه النظام يغيّر كلمة المرور أول ما يدخل	and they will be asked to change the password at first sign-in
 وتأشيرات الخروج والعودة لغير السعوديين بعد اعتماد طلباتهم	and exit/re-entry visas for non-Saudis after their requests are approved
+وتؤخذ المصروفات الأخرى من أسابيع فعلية من آخر	other spending is taken from real weeks of the last
+وتبقى الرواتب وفواتير الموردين والأقساط والضريبة كما هي	and payroll, supplier bills, instalments and VAT stay as they are
 وتبقى الساعات المسجلة عليها في المشروع بلا مهمة	its logged hours stay in the project without a task
 وتبقى الضريبة على كامل الفاتورة	and VAT stays on the whole invoice
 وتبقى الفاتورة ظاهرة بحالة ملغاة	and the invoice stays visible as void
@@ -9467,6 +9510,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ودخوله إن وُجد	and his sign-in, if any
 وذلك استنادا إلى المادة	pursuant to Article
 وذلك استناداً إلى المادة	pursuant to Article
+وراجع التوقع كل شهر	and review the forecast every month
 وراجع المعاينة ثم اضغط استيراد	review the preview, then press Import
 ورديات الأقسام	Department shifts
 ورديات جاهزة	Ready-made shifts
@@ -9627,6 +9671,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وللوافدين إقامة ورخصة عمل	and expatriates have an iqama and work permit
 ولم يشترها هو بعد	that this customer has not bought yet
 ولمسح قيمة اكتب	to clear a value write
+ولمواعيد التحصيل	For collection dates
 وليس	and is not
 وليس حكما	and not a verdict
 وليس حكما عليه	not a judgement about them
@@ -9948,6 +9993,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يكون تأجيل القبول قبل انتهاء الثلاثين يوماً من تقديم الاستقالة	The deferral must be made before 30 days pass from the resignation
 يلبي التوقعات	Meets expectations
 يلتقط صورة لوجهه مع كل بصمة	Takes a photo of his face with each punch
+يلزم	needs
 يلزم الموافقة على تخزين البيانات خارج المملكة	Consent to storing the data outside the Kingdom is required
 يلزم تصنيعه	To make
 يلزم شراؤه	To buy
@@ -9979,6 +10025,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يملأ منشأتك بموظفين وعملاء وحملات ومشاريع تجريبية لتجربة النظام كاملا	Fills your company with sample employees, customers, campaigns and projects to try the full system
 يملأ منشأتك بموظفين وعملاء وحملات ومشاريع تجريبية لتجربة النظام كاملاً	Fills your company with sample employees, customers, campaigns and projects to try the full system
 يمني	Yemeni
+يميل للأعلى	tends high
+يميل للأقل	tends low
 يناير	January
 ينبع	Yanbu
 ينتظر اعتماد شخص آخر لديه صلاحية ترحيل القيود	Waiting for another person with the posting permission to approve it
@@ -10066,6 +10114,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يوما من الإبلاغ بالقرار عدا العطل الرسمية	days from notification of the decision, public holidays excluded
 يوما من اليوم	days from today
 يوما من انتهاء التحقيق	days from the end of the investigation
+يوما من تأخر العميل قبلها	days, from the customer's delays before it
 يوما من تاريخ الوفاة	days from the date of death
 يوما من تاريخ هذا الإشعار	days from the date of this notice
 يوما من تقديمه	days of its filing

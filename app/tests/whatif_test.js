@@ -79,6 +79,13 @@ ok(eq(WI.profitIf(b, { volumePct: 10 }).profit, 360), 'profit: volume +10% → 1
 ok(eq(WI.profitIf(b, { cogsPct: 10 }).profit, 210) && eq(WI.profitIf(b, { opexPct: 10 }).profit, 270), 'profit: cost of goods +10% → 210; other expenses +10% → 270');
 ok(eq(WI.profitIf(b, { pricePct: -5, volumePct: 20 }).profit, 1710 - 1080 - 300), 'profit: price −5% with volume +20% → 1,710 − 1,080 − 300 = 330');
 ok(WI.sensitivity(b).map(s => s.k + ':' + s.per1).join() === 'price:15,cogs:-9,volume:6,opex:-3', 'sensitivity: 1% on price moves profit 15, cost of goods −9, volume 6, other expenses −3');
+// a margin that does not round evenly: sales 16,600, cost 7,600, other 8,000 → margin 9,000 ÷ 16,600 = 54.2168…% (shown 54.22%)
+// target 10,000 → (8,000 + 10,000) ÷ (9,000 ÷ 16,600) = 33,200 exactly (with the rounded 54.22% it would be 33,198.08)
+const b2 = WI.profitBase({ months: [{ rev: 16600, cogs: 7600, opex: 8000 }] });
+ok(b2.cm === 54.22 && eq(WI.targetSales(b2, 10000), 33200), 'profit: the target uses the exact margin (33,200), not the rounded 54.22% shown (33,198.08)');
+// averages that do not round evenly: sales 49,000 ÷ 3, cost 19,000 ÷ 3, other 20,000 ÷ 3 → price +10%: 17,966.666… − 6,333.333… − 6,666.666… = 4,966.666… → 4,966.67
+const b3x = WI.profitBase({ months: [{ rev: 16000, cogs: 6000, opex: 6000 }, { rev: 17000, cogs: 7000, opex: 7000 }, { rev: 16000, cogs: 6000, opex: 7000 }] });
+ok(eq(WI.profitIf(b3x, { pricePct: 10 }).profit, 4966.67) && eq(WI.profitIf(b3x, {}).change, 0), 'profit: what-if from the exact averages (4,966.67), not from figures rounded first (4,966.66)');
 const lossy = WI.profitBase({ months: [{ rev: 100, cogs: 150, opex: 10 }] });
 ok(lossy.cm === -50 && lossy.breakeven === null && WI.targetSales(lossy, 100) === null, 'profit: selling below cost has no break-even (every sale loses)');
 ok(WI.profitBase({ months: [{ rev: 0, cogs: 0, opex: 0 }] }) === null, 'profit: no activity, no figures');
@@ -94,6 +101,34 @@ ok(WI.creditWatch([{ name: 'a', risk: 80, open_amount: 100, overdue: 50 }, { nam
 ok(WI.talks([{ name: 'a', score: 49 }, { name: 'b', score: 80 }, { name: 'c', score: 50 }]).map(x => x.name).join() === 'b,c', 'HR: a conversation for an attrition indicator of 50+');
 ok(WI.leavePlan([{ name: 'a', year_end: 29 }, { name: 'b', year_end: 45 }]).map(x => x.name).join() === 'b', 'HR: plan leave for whoever reaches 30+ days by the year end');
 ok(WI.projPlan([{ name: 'a', over_pct: 0, late_days: 0 }, { name: 'b', over_pct: 12, late_days: 0 }, { name: 'c', over_pct: 0, late_days: 9 }]).map(x => x.name).join() === 'b,c', 'projects: over budget first, then late');
+
+// ---- Monte Carlo ----
+// two weeks from 1 Dec, opening 1,000, payroll 500; week 1 pays 600 in bills. One invoice of 300 due 1 Dec.
+const mcf = { opening: 1000, payroll: 500, weeks: [{ week: '2026-12-01', parts: P({ bills: 600, other: 0 }) }, { week: '2026-12-08', parts: P({ other: 0 }) }] };
+// the customer always pays 9 days late → arrives 10 Dec (week 2), no other spending: every run 400 then 700 → range 400–400, week 1 below 500 in all runs
+let mc = WI.monteCarlo(mcf, { today: '2026-12-01', open: [{ no: 'S1', party: 'p', due: '2026-12-01', rem: 300 }], delays: { p: [9] }, all: [9], other: [0] }, { runs: 200 });
+ok(mc.weeks[0].p10 === 400 && mc.weeks[0].p90 === 400 && mc.weeks[1].p50 === 700 && mc.weeks[0].low === 100 && mc.weeks[1].low === 0 && mc.any_low === 100, 'simulation: one known delay → no spread (400 then 700), week 1 short in every run');
+// the customer pays on time half the time (0) and 9 days late the other half → week 1 is 700 or 400: about half the runs short
+mc = WI.monteCarlo(mcf, { today: '2026-12-01', open: [{ no: 'S1', party: 'p', due: '2026-12-01', rem: 300 }], delays: { p: [0, 9] }, all: [0, 9], other: [0] }, { runs: 4000, seed: 7 });
+ok(mc.weeks[0].p10 === 400 && mc.weeks[0].p90 === 700 && Math.abs(mc.weeks[0].low - 50) < 3 && mc.weeks[1].p10 === 700, 'simulation: on time or 9 days late → week 1 between 400 and 700, short in about 50% of runs; week 2 is 700 either way');
+const mc2 = WI.monteCarlo(mcf, { today: '2026-12-01', open: [{ no: 'S1', party: 'p', due: '2026-12-01', rem: 300 }], delays: { p: [0, 9] }, all: [0, 9], other: [0] }, { runs: 4000, seed: 7 });
+ok(JSON.stringify(mc) === JSON.stringify(mc2), 'simulation: the same seed gives the same result');
+// a customer with no history uses everyone's delays; a delay past the period drops the payment out of it
+mc = WI.monteCarlo(mcf, { today: '2026-12-01', open: [{ no: 'S2', party: 'new', due: '2026-12-01', rem: 300 }], delays: {}, all: [30], other: [0] }, { runs: 100 });
+ok(mc.weeks[1].p50 === 400, 'simulation: a new customer takes everyone\'s delay (30 days → after the 2 weeks: never arrives in them)');
+// other spending drawn from real weeks: 0 or 200 a week, no invoices → week 2 balance is 400 − 0/200/400 → 0, 200 or 400 (median 200)
+mc = WI.monteCarlo(mcf, { today: '2026-12-01', open: [], delays: {}, all: [], other: [0, 200] }, { runs: 4000, seed: 3 });
+ok(mc.weeks[1].p10 === 0 && mc.weeks[1].p50 === 200 && mc.weeks[1].p90 === 400, 'simulation: other spending of 0 or 200 a week → after 2 weeks 0 / 200 / 400 (10th / 50th / 90th percentile)');
+
+// ---- accuracy ----
+// forecasts 100, 200, 300 against 110, 180, 300 → errors 10, 20, 0: MAE 10, WAPE 30 ÷ 590 = 5.1%, accuracy 94.9%, bias (−10 + 20 + 0) ÷ 3 = 3.33
+const ac = WI.accuracy([{ predicted: 100, actual: 110 }, { predicted: 200, actual: 180 }, { predicted: 300, actual: 300 }]);
+ok(ac.n === 3 && eq(ac.mae, 10) && ac.wape === 5.1 && ac.accuracy === 94.9 && eq(ac.bias, 3.33), 'accuracy: MAE 10, WAPE 5.1%, accuracy 94.9%, bias +3.33');
+ok(WI.accuracy([{ predicted: 50, actual: 0 }]).wape === null && WI.accuracy([]) === null, 'accuracy: no WAPE when every actual is zero; nothing to measure, nothing shown');
+ok(WI.accuracy([{ predicted: 500, actual: 100 }]).accuracy === 0, 'accuracy: never below 0 (an error of 400 on 100 is 400% off)');
+// collection dates: errors −2, 0, 3, 10 days → |·| 0, 2, 3, 10: median 2.5, within 7 days 3 of 4 = 75%, bias (−2 + 0 + 3 + 10) ÷ 4 = 2.8
+const da = WI.dateAccuracy([{ err: -2 }, { err: 0 }, { err: 3 }, { err: 10 }]);
+ok(da.n === 4 && da.median === 2.5 && da.within7 === 75 && da.bias === 2.8, 'accuracy: payment dates — median 2.5 days off, 75% within a week, paid 2.8 days later than expected on average');
 
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

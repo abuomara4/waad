@@ -1008,6 +1008,8 @@ with sync_playwright() as pw:
     ok(sql("select count(*) from journal_entries where source = 'zakat'") == '1', 'zakat: the provision is booked (Dr zakat expense / Cr zakat provision)')
     go(o, '#/facilities'); o.wait_for_selector('#fnn'); o.click('#fnn'); o.wait_for_selector('#dlg input[name=bank]'); o.fill('#dlg input[name=bank]', 'بنك الرياض')
     o.fill('#dlg input[name=amount]', '12000'); o.fill('#dlg input[name=rate]', '6'); o.fill('#dlg input[name=months]', '12'); o.dispatch_event('#dlg input[name=months]', 'change'); o.wait_for_selector('#lsch p')
+    try: o.wait_for_function("/12,?393\\.58/.test(document.querySelector('#lsch').innerText)", timeout=8000)   # the preview is redrawn as each field settles
+    except Exception: pass
     ok('12,393.58' in o.inner_text('#lsch') or '12393.58' in o.inner_text('#lsch').replace(',', ''), 'loans: the form previews the total repayment (equal instalments)'); modal_ok(o); o.wait_for_timeout(600)
     ok(sql("select count(*) from facility_instalments") == '12', 'loans: twelve instalments scheduled')
     o.locator('#fl tbody tr').first.click(); o.wait_for_selector('[data-pay]'); o.click('[data-pay]'); o.wait_for_selector('#dlg input[name=d]'); modal_ok(o); o.wait_for_timeout(600)
@@ -1540,6 +1542,8 @@ with sync_playwright() as pw:
     ok(o.inner_text('#wout .kpi .v >> nth=1') != lowb and '(' in o.inner_text('#wout .kpi .v >> nth=1'), 'what if: customers paying 4 weeks late and half collected changes the 13-week balance and shows the difference')
     o.click('#wre'); o.wait_for_timeout(200); ok(o.inner_text('#wout .kpi .v >> nth=1') == lowb, 'what if: «reset» returns to the forecast')
     ok(o.locator('#gtp').count() == 1 or 'لا توجد قيود' in o.inner_text('#prb'), 'target and break-even: shown from the books (or says there are no entries)')
+    ok(o.locator('#prb .card', has_text='نطاق السيولة المتوقع').count() == 1 and '%' in o.inner_text('#prb .card:has-text("نطاق السيولة المتوقع") .kpi .v >> nth=0'), 'simulation: the cash range of 1,000 scenarios with the chance of shortage')
+    ok(o.locator('#prb .card', has_text='دقة التوقعات').count() == 1, 'accuracy: the backtest of sales, profit and collection dates')
     ok(inmenu(o, '#/predict') and o.locator('#prb [data-px]').count() >= 1, 'forecasts: in the dashboard menu, each table goes to Excel')
     ok(e.locator('#nav a[href="#/predict"]').count() == 0, 'forecasts: an ordinary employee has no forecasts in the menu')
     # non-Saudi staff and sponsorship (0169)

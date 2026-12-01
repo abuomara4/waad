@@ -2,6 +2,11 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('2 ديسمبر 2026', '2 December 2026', [
+  ('نطاق السيولة: محاكاة 1,000 سيناريو من تاريخ سداد عملائك الفعلي ومصروفاتك، تعطيك لكل أسبوع رصيدا متشائما ومتوقعا ومتفائلا واحتمال النقص', 'Cash range: 1,000 scenarios from your customers\' real payment history and your spending give each week a pessimistic, expected and optimistic balance and the chance of a shortage'),
+  ('دقة التوقعات: نفس طريقة التوقع مطبقة على الأشهر الماضية، لتعرف إلى أي حد تعتمد على توقع المبيعات والربح ومواعيد التحصيل', 'Forecast accuracy: the same method applied to past months, so you know how far to rely on the sales, profit and collection forecasts'),
+  ('توقع الربح لنهاية السنة يحتسب الخسارة المتوقعة كما هي بدل اعتبارها صفرا', 'The year-end profit forecast now counts an expected loss as a loss instead of zero'),
+ ]),
  ('1 ديسمبر 2026', '1 December 2026', [
   ('التحليلات الإرشادية: «ماذا نفعل؟» في كل قسم من التوقعات، مثل خطة لسد نقص السيولة تذكر من تحصّل منه أولا وأي فاتورة مورد تطلب تأجيلها، والأصناف التي تطلبها وبأي كمية', 'Prescriptive analytics: «what should we do?» in every forecast tab, such as a plan to close a cash gap that names whom to collect from first and which supplier bill to ask to defer, and which items to order and how many'),
   ('«ماذا لو؟» للسيولة: غيّر تأخر العملاء أو الرواتب أو المصروفات وشاهد أثرها على 13 أسبوعا، و«الهدف ونقطة التعادل»: كم تبيع لتصل إلى الربح الذي تريده، وأثر السعر والتكاليف على ربحك', '«What if?» for cash: change customer delays, payroll or spending and see the effect over 13 weeks; and «target and break-even»: how much to sell for the profit you want, and the effect of price and costs on your profit'),

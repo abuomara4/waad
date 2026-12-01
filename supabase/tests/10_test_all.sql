@@ -5157,6 +5157,21 @@ select t.ok(jsonb_typeof(:'cf5'::jsonb->'collections') = 'array' and jsonb_typeo
                     - (select sum((w->'parts'->>'ar')::numeric) from jsonb_array_elements(:'cf5'::jsonb->'weeks') w)) < 0.5, 'prescriptive: the listed collections are exactly the customers'' part of the 13 weeks');
 select t.ok(abs(coalesce((select sum((x->>'rem')::numeric) from jsonb_array_elements(:'cf5'::jsonb->'bills') x), 0)
                 - (select sum((w->'parts'->>'bills')::numeric) from jsonb_array_elements(:'cf5'::jsonb->'weeks') w)) < 0.5, 'prescriptive: the listed supplier bills are exactly the bills'' part of the 13 weeks');
+-- 0176: a loss forecast stays a loss; the backtest of a straight line is exact; the simulation's inputs match the forecast's
+select t.ok(public.forecast_trend(array[-10,-20,-30]::numeric[], 1) = array[-40]::numeric[] and public.forecast_linear(array[-10,-20,-30]::numeric[], 1) = array[0]::numeric[],
+  'accuracy: the profit trend keeps a loss (−10, −20, −30 → −40) where the quantity trend stops at 0');
+select t.ok((select bool_and(abs((x->>'predicted')::numeric - (x->>'actual')::numeric) < 0.01) and count(*) = 2 from jsonb_array_elements(public.pr_backtest(array[10,20,30,40,50,60]::numeric[], 2, false)) x),
+  'accuracy: on a straight line (10, 20 … 60) the backtest of the last 2 points is exact (50, 60)');
+select t.ok(public.pr_backtest(array[5,7,9]::numeric[], 6, true) = '[]'::jsonb, 'accuracy: fewer than 4 months, no backtest (3 earlier points needed)');
+-- by hand: the line through (1,100) (2,0) (3,100) (4,0) has slope (4·400 − 10·200) ÷ (4·30 − 10²) = −20 and intercept (200 + 20·10) ÷ 4 = 100 → month 5: 100 − 100 = 0
+select t.ok((select (x->>'predicted')::numeric from jsonb_array_elements(public.pr_backtest(array[100,0,100,0,100]::numeric[], 1, true)) x) = 0,
+  'accuracy: a zigzag (100, 0, 100, 0) has a falling trend line → month 5 forecast 0 while the real value is 100');
+select public.pr_cash_risk(:'cid') as cr \gset
+select t.ok(jsonb_array_length(:'cr'::jsonb->'other') = 13 and abs((select sum(x::numeric) from jsonb_array_elements_text(:'cr'::jsonb->'other') x) - (:'cf5'::jsonb->>'other_weekly')::numeric * 13) < 0.2,
+  'simulation: the 13 weekly buckets of other spending add up to the forecast''s 90 days');
+select t.ok(abs(coalesce((select sum((x->>'rem')::numeric) from jsonb_array_elements(:'cr'::jsonb->'open') x), 0) - (select coalesce(sum(open_amount), 0) from public.pr_customers_pay(:'cid'))) < 0.05,
+  'simulation: the open invoices are the same as the collections forecast''s');
+select t.ok((public.pr_accuracy(:'cid') ? 'sales') and (public.pr_accuracy(:'cid') ? 'profit') and jsonb_typeof(public.pr_accuracy(:'cid')->'collections') = 'array', 'accuracy: sales, profit and collection dates are backtested');
 select t.ok(jsonb_array_length(public.pr_profit_base(:'cid')->'months') = 12
             and (select bool_and((m ? 'rev') and (m ? 'cogs') and (m ? 'opex')) from jsonb_array_elements(public.pr_profit_base(:'cid')->'months') m), 'prescriptive: 12 months of sales, cost of goods sold and other expenses');
 select t.ok((public.pr_year_end(:'cid') ? 'year_end') and (public.pr_year_end(:'cid')->'vat' ? 'expected'), 'year end: profit to the end of the year and this quarter''s VAT');
@@ -5176,6 +5191,8 @@ select set_config('request.jwt.claim.sub', :'u_emp', false); set role authentica
 select t.err($$select public.pr_cashflow('$$ || :'cid' || $$', 13)$$, '42501|مصرح', 'forecasts: an employee cannot see the cash forecast');
 select t.err($$select * from public.pr_attrition('$$ || :'cid' || $$')$$, '42501|مصرح', 'forecasts: an employee cannot see who may leave');
 select t.err($$select public.pr_profit_base('$$ || :'cid' || $$')$$, '42501|مصرح', 'prescriptive: an employee cannot see the profit base');
+select t.err($$select public.pr_cash_risk('$$ || :'cid' || $$')$$, '42501|مصرح', 'simulation: an employee cannot see the cash risk inputs');
+select t.err($$select public.pr_accuracy('$$ || :'cid' || $$')$$, '42501|مصرح', 'accuracy: an employee cannot see the backtest');
 select t.ok(public.pr_alerts(:'cid') = '[]'::jsonb, 'alerts: an ordinary employee gets none');
 select t.ok(current_setting('waad.pr_sys', true) is distinct from 'on', 'forecasts: the system switch never stays on for the caller');
 reset role;
