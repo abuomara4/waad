@@ -1533,8 +1533,13 @@ with sync_playwright() as pw:
     # forecasts (0167): every tab computes from the company's own data, and the employee has none
     for tb in ['finance', 'hr', 'sales', 'stock', 'projects']:
         go(o, '#/predict/' + tb); o.wait_for_selector('#prb .card, #prb .err', timeout=20000)
-        ok(o.locator('#prb .err').count() == 0 and o.locator('#prb .card').count() >= 3, 'forecasts: the %s tab shows its estimates' % tb)
+        ok(o.locator('#prb .err').count() == 0 and o.locator('#prb .card').count() >= 3 and o.locator('#prb .prdo').count() == 1, 'forecasts: the %s tab shows its estimates and «what should we do?»' % tb)
     go(o, '#/predict/finance'); o.wait_for_selector('#prb .card')
+    # prescriptive (0175): «what if» starts at the forecast, and a change moves it; the target needs sales from the books
+    lowb = o.inner_text('#wout .kpi .v >> nth=1'); o.select_option('#wcd', '4'); o.fill('#wcp', '50'); o.wait_for_timeout(300)
+    ok(o.inner_text('#wout .kpi .v >> nth=1') != lowb and '(' in o.inner_text('#wout .kpi .v >> nth=1'), 'what if: customers paying 4 weeks late and half collected changes the 13-week balance and shows the difference')
+    o.click('#wre'); o.wait_for_timeout(200); ok(o.inner_text('#wout .kpi .v >> nth=1') == lowb, 'what if: «reset» returns to the forecast')
+    ok(o.locator('#gtp').count() == 1 or 'لا توجد قيود' in o.inner_text('#prb'), 'target and break-even: shown from the books (or says there are no entries)')
     ok(inmenu(o, '#/predict') and o.locator('#prb [data-px]').count() >= 1, 'forecasts: in the dashboard menu, each table goes to Excel')
     ok(e.locator('#nav a[href="#/predict"]').count() == 0, 'forecasts: an ordinary employee has no forecasts in the menu')
     # non-Saudi staff and sponsorship (0169)

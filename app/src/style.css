@@ -588,3 +588,6 @@ body:has(#asfab:not([hidden])) .page{padding-bottom:calc(84px + env(safe-area-in
 .afoot.acopy{margin-top:4px}
 /* «رشيد»: an article of the Labor Law keeps its lines and paragraphs */
 .asm .aslaw{white-space:pre-line}.asm .aslawx{margin-top:6px}.asm .aslawx summary{cursor:pointer;color:var(--acc-txt);font-size:13px}.asm .asnote{color:var(--acc-txt);margin:2px 0 4px}
+/* «ماذا نفعل؟» (0175): numbered recommendations, the urgent ones marked */
+.prdo{border-inline-start:4px solid var(--gold,#C9B27B)}.prdol{margin:6px 0 0;padding-inline-start:22px}.prdol>li{margin-bottom:8px;line-height:1.7}
+.prdol>li.bad::marker{color:var(--bad)}.prdol>li.wait::marker{color:var(--wait)}.prdol ul{margin:4px 0 0;padding-inline-start:18px}.prwi .field{min-width:150px;flex:1}

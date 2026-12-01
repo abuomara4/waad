@@ -5144,6 +5144,21 @@ select t.ok(public.pr_median(array[5,1,3]::numeric[]) = 3 and public.pr_median(a
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
 select t.ok(jsonb_array_length(public.pr_cashflow(:'cid', 13)->'weeks') = 13 and (public.pr_cashflow(:'cid', 13)->>'payroll')::numeric > 0, 'cash forecast: 13 weeks with payroll, bills, instalments and expected collections');
 select t.ok((select count(*) >= 1 from public.pr_customers_pay(:'cid')), 'collections: each customer''s payment habit and expected dates');
+-- 0175: the parts of each week add up to its in and out, and the balance runs from the opening; the documents behind them are listed
+select public.pr_cashflow(:'cid', 13) as cf5 \gset
+select t.ok((select bool_and(abs((w->>'in')::numeric - ((w->'parts'->>'ar')::numeric + (w->'parts'->>'rec')::numeric)) < 0.05
+                         and abs((w->>'out')::numeric - ((w->'parts'->>'bills')::numeric + (w->'parts'->>'loans')::numeric + (w->'parts'->>'pay')::numeric + (w->'parts'->>'vat')::numeric
+                                                          + (w->'parts'->>'ren')::numeric + (w->'parts'->>'other')::numeric)) < 0.05)
+               from jsonb_array_elements(:'cf5'::jsonb->'weeks') w), 'prescriptive: each forecast week''s parts add up to its cash in and out');
+select t.ok(abs((:'cf5'::jsonb->>'opening')::numeric + (select sum((w->>'in')::numeric - (w->>'out')::numeric) from jsonb_array_elements(:'cf5'::jsonb->'weeks') w)
+                - (:'cf5'::jsonb->'weeks'->12->>'balance')::numeric) < 0.5, 'prescriptive: the last balance = opening + every week''s in − out');
+select t.ok(jsonb_typeof(:'cf5'::jsonb->'collections') = 'array' and jsonb_typeof(:'cf5'::jsonb->'bills') = 'array'
+            and abs(coalesce((select sum((x->>'rem')::numeric) from jsonb_array_elements(:'cf5'::jsonb->'collections') x), 0)
+                    - (select sum((w->'parts'->>'ar')::numeric) from jsonb_array_elements(:'cf5'::jsonb->'weeks') w)) < 0.5, 'prescriptive: the listed collections are exactly the customers'' part of the 13 weeks');
+select t.ok(abs(coalesce((select sum((x->>'rem')::numeric) from jsonb_array_elements(:'cf5'::jsonb->'bills') x), 0)
+                - (select sum((w->'parts'->>'bills')::numeric) from jsonb_array_elements(:'cf5'::jsonb->'weeks') w)) < 0.5, 'prescriptive: the listed supplier bills are exactly the bills'' part of the 13 weeks');
+select t.ok(jsonb_array_length(public.pr_profit_base(:'cid')->'months') = 12
+            and (select bool_and((m ? 'rev') and (m ? 'cogs') and (m ? 'opex')) from jsonb_array_elements(public.pr_profit_base(:'cid')->'months') m), 'prescriptive: 12 months of sales, cost of goods sold and other expenses');
 select t.ok((public.pr_year_end(:'cid') ? 'year_end') and (public.pr_year_end(:'cid')->'vat' ? 'expected'), 'year end: profit to the end of the year and this quarter''s VAT');
 select t.ok((select count(*) >= 0 from public.pr_expense_outliers(:'cid', 30)), 'unusual expenses: lines far above the account''s usual amount');
 select t.ok((select count(*) >= 3 from public.pr_attrition(:'cid')), 'attrition: an indicator for every in-service employee');
@@ -5160,6 +5175,7 @@ reset role;
 select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
 select t.err($$select public.pr_cashflow('$$ || :'cid' || $$', 13)$$, '42501|مصرح', 'forecasts: an employee cannot see the cash forecast');
 select t.err($$select * from public.pr_attrition('$$ || :'cid' || $$')$$, '42501|مصرح', 'forecasts: an employee cannot see who may leave');
+select t.err($$select public.pr_profit_base('$$ || :'cid' || $$')$$, '42501|مصرح', 'prescriptive: an employee cannot see the profit base');
 select t.ok(public.pr_alerts(:'cid') = '[]'::jsonb, 'alerts: an ordinary employee gets none');
 select t.ok(current_setting('waad.pr_sys', true) is distinct from 'on', 'forecasts: the system switch never stays on for the caller');
 reset role;

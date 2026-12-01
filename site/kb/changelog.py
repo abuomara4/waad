@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('1 ديسمبر 2026', '1 December 2026', [
+  ('التحليلات الإرشادية: «ماذا نفعل؟» في كل قسم من التوقعات، مثل خطة لسد نقص السيولة تذكر من تحصّل منه أولا وأي فاتورة مورد تطلب تأجيلها، والأصناف التي تطلبها وبأي كمية', 'Prescriptive analytics: «what should we do?» in every forecast tab, such as a plan to close a cash gap that names whom to collect from first and which supplier bill to ask to defer, and which items to order and how many'),
+  ('«ماذا لو؟» للسيولة: غيّر تأخر العملاء أو الرواتب أو المصروفات وشاهد أثرها على 13 أسبوعا، و«الهدف ونقطة التعادل»: كم تبيع لتصل إلى الربح الذي تريده، وأثر السعر والتكاليف على ربحك', '«What if?» for cash: change customer delays, payroll or spending and see the effect over 13 weeks; and «target and break-even»: how much to sell for the profit you want, and the effect of price and costs on your profit'),
   ('«رشيد» يعلّمك نظام العمل من نصه الرسمي: اسأله عن أي مادة برقمها أو اسمها، أو عن الإجازات والتجربة والإشعار ونهاية الخدمة، فيجيبك ويعرض نص المادة الساري بعد آخر تعديل مع رقم المرسوم وتاريخه', '«Rasheed» teaches the Labor Law from its official text: ask about any article by number or name, or about leave, probation, notice or end of service, and he answers with the article as in force after its latest amendment, with the decree and date'),
   ('صفحة دخول جديدة على الكمبيوتر والجوال: الشعار، ثم رمز المنشأة، ثم دخول الموظف أو الإدارة', 'A new sign-in on computers and phones: the logo, then the company code, then employee or management sign-in'),
   ('الأرقام العربية التي تكتبها في أي خانة تُحفظ أرقاما إنجليزية', 'Arabic digits typed in any field are saved as standard digits'),

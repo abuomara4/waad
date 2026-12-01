@@ -104,6 +104,7 @@ html = f'''<!doctype html>
 {r('ops.js')}
 {r('office.js')}
 {r('offline.js')}
+{r('whatif.js')}
 {r('predict.js')}
 {r('expats.js')}
 {r('periodic.js')}

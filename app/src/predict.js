@@ -11,6 +11,10 @@ const prSec = (t, note, body) => `<div class="card"><h2>${esc(tr(t))}</h2>${note
 const prBars = (vals, labels, colorOf) => { const mx = Math.max(1, ...vals.map(v => Math.abs(v)));
   return `<div style="display:grid;grid-template-columns:repeat(${vals.length},minmax(0,1fr));gap:3px;align-items:end;height:120px">${vals.map((v, i) => `<div title="${esc(labels[i])}: ${esc(moneyN(v))}" style="height:${Math.max(2, Math.round(Math.abs(v) / mx * 116))}px;background:${colorOf(v, i)};border-radius:4px 4px 0 0"></div>`).join('')}</div>
     <div style="display:grid;grid-template-columns:repeat(${vals.length},minmax(0,1fr));gap:3px" class="small muted num">${labels.map(l => `<div class="barlbl">${esc(l)}</div>`).join('')}</div>`; };
+// «ماذا نفعل؟» (0175, prescriptive): each recommendation says what to do, the figure behind it and where to do it
+const prDo = (items, note) => `<div class="card prdo"><h2>💡 ${esc(tr('ماذا نفعل؟'))}</h2><p class="small muted" style="margin-top:-4px">${esc(tr(note || 'توصيات من التوقعات أدناه، مرتبة بالأهم. هي اقتراحات لمساعدتك على القرار، والقرار لك.'))}</p>
+  ${items.length ? `<ol class="prdol">${items.map(i => `<li${i.lvl ? ` class="${i.lvl}"` : ''}>${i.html}${i.go ? ` <a class="small" href="${esc(i.go)}">${esc(tr(i.goLabel || 'افتح'))}</a>` : ''}</li>`).join('')}</ol>` : `<p class="muted">${esc(tr('لا توجد إجراءات مطلوبة الآن.'))}</p>`}</div>`;
+const prB = x => `<b data-nt>${esc(x)}</b>`;
 VIEWS['#/predict'] = async (page, arg) => {
   const tabs = PR_TABS.filter(t => t[2]()); if (!tabs.length) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const tab = tabs.some(t => t[0] === arg) ? arg : tabs[0][0];
@@ -23,9 +27,21 @@ VIEWS['#/predict'] = async (page, arg) => {
 };
 
 async function prFinance(box) {
-  const [cf, cu, ye, ol] = await Promise.all([db.rpc('pr_cashflow', { p_company: S.cid, p_weeks: 13 }), db.rpc('pr_customers_pay', { p_company: S.cid }), db.rpc('pr_year_end', { p_company: S.cid }), db.rpc('pr_expense_outliers', { p_company: S.cid, p_days: 30 })]);
-  const low = cf.first_low_week, wk = cf.weeks;
-  box.innerHTML = `${low ? `<div class="note bad">⚠️ ${esc(tr('السيولة: الرصيد المتوقع يقل عن الرواتب في الأسبوع'))} <b class="num">${low}</b> (${fdate(wk[low - 1].week)})</div>` : ''}
+  const [cf, cu, ye, ol, pb] = await Promise.all([db.rpc('pr_cashflow', { p_company: S.cid, p_weeks: 13 }), db.rpc('pr_customers_pay', { p_company: S.cid }), db.rpc('pr_year_end', { p_company: S.cid }), db.rpc('pr_expense_outliers', { p_company: S.cid, p_days: 30 }),
+    db.rpc('pr_profit_base', { p_company: S.cid })]);
+  const low = cf.first_low_week, wk = cf.weeks, pbase = WI.profitBase(pb), plan = WI.cashPlan(cf);
+  const todo = [];
+  if (plan) {
+    todo.push({ lvl: 'bad', html: `${esc(tr('السيولة: الرصيد المتوقع ينزل عن مستوى الرواتب في الأسبوع'))} <b class="num">${plan.week}</b> (${fdate(plan.date)})، ${esc(tr('والمبلغ اللازم لتغطيته'))} <b>${money(plan.need)}</b>. ${esc(tr('خطة لسده بالترتيب:'))}
+      <ul class="small">${plan.steps.map(x => x.kind === 'collect' ? `<li>${esc(tr('حصّل من العميل'))} ${prB(x.name)} ${esc(tr('الفاتورة'))} <span class="num">${esc(x.no)}</span>: ${money(x.amount)} (${esc(tr('موعدها المتوقع'))} ${fdate(x.when)})${x.risk >= 60 ? ` <span class="badge bad">${esc(tr('خطر تعثر'))}</span>` : ''}</li>`
+        : x.kind === 'defer' ? `<li>${esc(tr('اطلب من المورد'))} ${prB(x.name)} ${esc(tr('تأجيل الفاتورة'))} <span class="num">${esc(x.no)}</span>: ${money(x.amount)} (${esc(tr('تستحق'))} ${fdate(x.when)}) ${esc(tr('إلى ما بعد فترة النقص'))}</li>`
+        : `<li>${esc(tr('ما يبقى بعد ذلك'))} ${money(x.amount)}: ${esc(tr('رتّب تمويلا قصير الأجل أو أدخل سيولة قبل'))} ${fdate(x.when)}</li>`).join('')}</ul>
+      <div class="small muted">${esc(tr('بعد هذه الخطوات يصبح أقل رصيد متوقع'))} ${money(plan.after)} (${esc(tr('مستوى الرواتب'))} ${money(cf.payroll)})${plan.funding > 0 ? '، ' + esc(tr('ومجموع التمويل المطلوب')) + ' ' + money(plan.funding) : ''}.</div>`, go: '#/dunning', goLabel: 'تحصيل المتأخرات' });
+  }
+  WI.creditWatch(cu).forEach(c => todo.push({ lvl: 'wait', html: `${esc(tr('العميل'))} ${prB(c.name)}: ${esc(tr('مؤشر خطر التعثر'))} <b class="num">${c.risk}</b>${c.overdue > 0 ? '، ' + esc(tr('وعليه متأخر')) + ' ' + money(c.overdue) : ''}. ${esc(tr('اطلب دفعة مقدمة أو أوقف البيع الآجل له حتى يسدد.'))}`, go: '#/dunning', goLabel: 'تحصيل المتأخرات' }));
+  if (pbase && pbase.profit < 0) todo.push({ lvl: 'bad', html: `${esc(tr('متوسط الشهر في آخر'))} <b class="num">${pbase.months}</b> ${esc(tr('شهرا خسارة'))} <b>${money(-pbase.profit)}</b>. ${pbase.breakeven != null ? esc(tr('نقطة التعادل مبيعات شهرية')) + ' <b>' + money(pbase.breakeven) + '</b> ' + esc(tr('مقابل')) + ' ' + money(pbase.R) + '. ' + esc(tr('جرّب أثر السعر والتكاليف في «الهدف ونقطة التعادل» أدناه.')) : esc(tr('تكلفة البضاعة أعلى من سعر بيعها: راجع الأسعار قبل زيادة المبيعات.'))}` });
+  if (+ye.vat.expected > 0) todo.push({ html: `${esc(tr('جهّز ضريبة القيمة المضافة المتوقعة لهذا الربع'))} ${money(ye.vat.expected)} ${esc(tr('قبل'))} ${fdate(ye.vat.due_by)}.`, go: '#/reports?r=vat', goLabel: 'إقرار ضريبة القيمة المضافة' });
+  box.innerHTML = `${prDo(todo)}${low ? `<div class="note bad">⚠️ ${esc(tr('السيولة: الرصيد المتوقع يقل عن الرواتب في الأسبوع'))} <b class="num">${low}</b> (${fdate(wk[low - 1].week)})</div>` : ''}
     <div class="grid">${prCard('الرصيد الحالي (الصندوق والبنوك)', money(cf.opening))}${prCard('الرصيد المتوقع بعد 13 أسبوعا', money(wk[wk.length - 1].balance))}${prCard('صافي الربح المتوقع لنهاية السنة', money(ye.year_end), esc(tr('الفعلي حتى اليوم')) + ' ' + money(ye.ytd))}
       ${prCard('ضريبة القيمة المضافة المتوقعة للربع', money(ye.vat.expected), esc(tr('حتى الآن')) + ' ' + money(ye.vat.so_far) + ' · ' + esc(tr('تُسدد قبل')) + ' ' + fdate(ye.vat.due_by))}</div>
     ${prSec('التدفق النقدي المتوقع (13 أسبوعا)', 'الداخل: فواتير العملاء المفتوحة في موعد سدادهم المعتاد والفواتير المتكررة. الخارج: فواتير الموردين في استحقاقها، الرواتب، أقساط القروض، الضريبة، ومتوسط المصروفات الأخرى آخر 90 يوما.',
@@ -37,7 +53,48 @@ async function prFinance(box) {
         { t: 'الأسباب', h: c => `<span class="small">${c.reasons.map(r => esc(tr(PR_F[r] || r))).join('، ')}</span>` }], cu.slice(0, 50), { empty: 'لا توجد فواتير عملاء كافية' }))}
     ${prSec('مصروفات غير معتادة (آخر 30 يوما)', 'قيد مصروف أعلى بكثير من المعتاد لنفس الحساب (أكبر من المتوسط بثلاثة انحرافات معيارية وضعفه على الأقل).',
       tbl([{ t: 'التاريخ', h: x => fdate(x.date) }, { t: 'الحساب', h: x => `<span class="num">${esc(x.account_code)}</span> ${esc(x.account)}` }, { t: 'المبلغ', r: 1, h: x => `<b>${money(x.amount)}</b>` },
-        { t: 'المعتاد', r: 1, h: x => money(x.usual) }, { t: 'أضعاف', r: 1, h: x => `<span class="num bad">×${+x.times}</span>` }, { t: 'البيان', h: x => `<span class="small" data-nt>${esc(x.memo || '')}</span>` }], ol, { empty: 'لا توجد مصروفات غير معتادة' }))}`;
+        { t: 'المعتاد', r: 1, h: x => money(x.usual) }, { t: 'أضعاف', r: 1, h: x => `<span class="num bad">×${+x.times}</span>` }, { t: 'البيان', h: x => `<span class="small" data-nt>${esc(x.memo || '')}</span>` }], ol, { empty: 'لا توجد مصروفات غير معتادة' }))}
+    ${prSec('ماذا لو؟ (السيولة)', 'غيّر افتراضا وشاهد أثره على رصيد الـ13 أسبوعا. لا يُحفظ شيء ولا يتغير أي رقم في الحسابات.', `<div class="row prwi" style="gap:8px;flex-wrap:wrap">
+        ${field('تأخر العملاء (أسابيع)', `<select id="wcd">${[0, 1, 2, 3, 4, 6, 8].map(v => opt(v, v)).join('')}</select>`)}
+        ${field('نسبة ما يُحصَّل من العملاء %', '<input id="wcp" type="number" min="0" max="100" value="100" inputmode="numeric">')}
+        ${field('تأجيل دفع الموردين (أسابيع)', `<select id="wbd">${[0, 1, 2, 3, 4].map(v => opt(v, v)).join('')}</select>`)}
+        ${field('تغير الرواتب %', '<input id="wpp" type="number" value="0" inputmode="decimal">')}
+        ${field('تغير المصروفات الأخرى %', '<input id="wop" type="number" value="0" inputmode="decimal">')}
+        ${field('مبلغ لمرة واحدة (+ داخل، − خارج)', '<input id="wex" type="number" value="0" inputmode="decimal">')}
+        ${field('في الأسبوع', `<select id="wew">${wk.map((w, i) => opt(i + 1, (i + 1) + ' · ' + fdate(w.week))).join('')}</select>`)}
+        <div style="align-self:end"><button type="button" class="btn" id="wre">${esc(tr('إعادة'))}</button></div></div><div id="wout"></div>`)}
+    ${prSec('الهدف ونقطة التعادل', 'من متوسط الأشهر التي فيها نشاط في آخر 12 شهرا: المبيعات، وتكلفة البضاعة المباعة (تتغير مع الكمية)، وباقي المصروفات (تُعامل ثابتة). أرقام شهرية.',
+      pbase ? `<div class="grid">${prCard('المبيعات الشهرية', money(pbase.R))}${prCard('هامش المساهمة', pbase.cm == null ? '—' : `<span class="num">${pbase.cm}%</span>`, esc(tr('من كل 100 ريال مبيعات بعد تكلفة البضاعة')))}
+          ${prCard('الربح الشهري', `<span class="${pbase.profit < 0 ? 'bad' : ''}">${money(pbase.profit)}</span>`)}${prCard('نقطة التعادل (مبيعات شهرية)', pbase.breakeven == null ? '—' : money(pbase.breakeven), pbase.safety == null ? '' : esc(tr('هامش الأمان')) + ` <span class="num">${pbase.safety}%</span>`)}</div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">${field('الربح الشهري المستهدف', `<input id="gtp" type="number" inputmode="decimal" value="${Math.max(0, Math.round(pbase.profit * 1.2))}">`)}<div id="gout" style="align-self:end"></div></div>
+        <h3 style="margin-top:14px">${esc(tr('ماذا لو تغيّر:'))}</h3>
+        <div class="row" style="gap:8px;flex-wrap:wrap">${field('سعر البيع %', '<input id="gpp" type="number" value="0" inputmode="decimal">')}${field('الكمية المباعة %', '<input id="gvp" type="number" value="0" inputmode="decimal">')}
+          ${field('تكلفة البضاعة للوحدة %', '<input id="gcp" type="number" value="0" inputmode="decimal">')}${field('المصروفات الأخرى %', '<input id="gop" type="number" value="0" inputmode="decimal">')}</div><div id="gif"></div>
+        <h3 style="margin-top:14px">${esc(tr('أكثر ما يحرك ربحك (أثر تغيّر 1%)'))}</h3>
+        <ol>${WI.sensitivity(pbase).map(x => `<li>${esc(tr({ price: 'سعر البيع', volume: 'الكمية المباعة', cogs: 'تكلفة البضاعة', opex: 'المصروفات الأخرى' }[x.k]))}: ${x.per1 >= 0 ? '+' : '−'}${money(Math.abs(x.per1))} ${esc(tr('في الربح الشهري لكل 1% زيادة'))}</li>`).join('')}</ol>`
+      : `<p class="muted">${esc(tr('لا توجد قيود مبيعات ومصروفات في آخر 12 شهرا.'))}</p>`)}`;
+  // ---- «what if» on cash: recomputed on every change, nothing saved ----
+  const base = WI.cash(cf), wiDraw = () => {
+    const o = { collectDelay: +$('#wcd', box).value, collectPct: n0($('#wcp', box).value === '' ? 100 : $('#wcp', box).value), billDelay: +$('#wbd', box).value,
+      payrollPct: n0($('#wpp', box).value), otherPct: n0($('#wop', box).value), extra: n0($('#wex', box).value) ? [{ week: +$('#wew', box).value, amount: n0($('#wex', box).value) }] : [] };
+    const r = WI.cash(cf, o), cmp = (a, b2) => a === b2 ? '' : ` <span class="small ${a > b2 ? 'ok' : 'bad'}">(${a > b2 ? '+' : '−'}${moneyN(Math.abs(a - b2))})</span>`;
+    $('#wout', box).innerHTML = `<div class="grid">${prCard('أقل رصيد', money(r.min_balance) + cmp(r.min_balance, base.min_balance), esc(tr('في الأسبوع')) + ` <span class="num">${r.min_week}</span>`)}
+        ${prCard('الرصيد بعد 13 أسبوعا', money(r.end) + cmp(r.end, base.end))}${prCard('أول أسبوع ينقص فيه عن الرواتب', r.first_low_week ? `<span class="num bad">${r.first_low_week}</span> · ${fdate(r.weeks[r.first_low_week - 1].week)}` : `<span class="ok">${esc(tr('لا يوجد'))}</span>`, esc(tr('مستوى الرواتب')) + ' ' + money(r.payroll))}</div>
+      ${prBars(r.weeks.map(w => w.balance), r.weeks.map(w => w.week.slice(5)), v => v < r.payroll ? 'var(--bad,#c62828)' : 'var(--brand-blue,#217FE1)')}
+      ${r.beyond.collections > 0 || r.beyond.lost > 0 || r.beyond.bills > 0 ? `<p class="small muted">${[r.beyond.collections > 0 ? esc(tr('تحصيل ينتقل لما بعد الـ13 أسبوعا:')) + ' ' + money(r.beyond.collections) : '', r.beyond.lost > 0 ? esc(tr('تحصيل لا يصل في هذا الافتراض:')) + ' ' + money(r.beyond.lost) : '', r.beyond.bills > 0 ? esc(tr('دفعات موردين تنتقل لما بعد الـ13 أسبوعا:')) + ' ' + money(r.beyond.bills) : ''].filter(Boolean).join(' · ')}</p>` : ''}`;
+  };
+  $$('.prwi input, .prwi select', box).forEach(x => x.oninput = wiDraw);
+  $('#wre', box).onclick = () => { $('#wcd', box).value = 0; $('#wcp', box).value = 100; $('#wbd', box).value = 0; $('#wpp', box).value = 0; $('#wop', box).value = 0; $('#wex', box).value = 0; wiDraw(); };
+  wiDraw();
+  // ---- target profit and «what if» on price, volume and costs ----
+  if (pbase) {
+    const gDraw = () => { const t = n0($('#gtp', box).value), need = WI.targetSales(pbase, t);
+      $('#gout', box).innerHTML = need == null ? `<span class="bad">${esc(tr('لا يمكن الوصول لربح بزيادة المبيعات وحدها: تكلفة البضاعة تساوي سعر بيعها أو تزيد.'))}</span>`
+        : `${esc(tr('يحتاج مبيعات شهرية'))} <b>${money(need)}</b>${pbase.R > 0 ? ` (${need >= pbase.R ? '+' : '−'}<span class="num">${Math.abs(Math.round((need / pbase.R - 1) * 1000) / 10)}%</span> ${esc(tr('عن المتوسط الحالي'))})` : ''}`;
+      const r = WI.profitIf(pbase, { pricePct: n0($('#gpp', box).value), volumePct: n0($('#gvp', box).value), cogsPct: n0($('#gcp', box).value), opexPct: n0($('#gop', box).value) });
+      $('#gif', box).innerHTML = `<p>${esc(tr('الربح الشهري يصبح'))} <b class="${r.profit < 0 ? 'bad' : ''}">${money(r.profit)}</b>${r.change ? ` <span class="small ${r.change > 0 ? 'ok' : 'bad'}">(${r.change > 0 ? '+' : '−'}${moneyN(Math.abs(r.change))})</span>` : ''} · ${esc(tr('المبيعات'))} ${money(r.R)} · ${esc(tr('تكلفة البضاعة'))} ${money(r.C)} · ${esc(tr('المصروفات الأخرى'))} ${money(r.F)}</p>`; };
+    ['#gtp', '#gpp', '#gvp', '#gcp', '#gop'].forEach(i => $(i, box).oninput = gDraw); gDraw();
+  }
 }
 
 async function prHR(box) {
@@ -48,7 +105,11 @@ async function prHR(box) {
   const td = today(), act = Object.values(em).filter(e => !e.end_date || e.end_date >= td), risky = new Set(at.filter(a => a.score >= 50).map(a => a.employee_id));
   const ending = act.filter(e => e.end_date && e.end_date <= addDays(td, 90)).map(e => e.id); ending.forEach(i => risky.add(i));
   const pct = list => { const T = list.length, W = list.reduce((a, e) => a + nitW(e), 0); return T ? r2(W / T * 100) : 0; }, after = act.filter(e => !risky.has(e.id)), th = (S.company && S.company.nitaqat) || {};
-  box.innerHTML = `<div class="grid">${prCard('تكلفة الرواتب المتوقعة للسنة القادمة', money(pn.total), esc(tr('الحالية')) + ' ' + money(pn.base) + ' + ' + esc(tr('زيادات معتمدة')) + ' ' + money(pn.raises) + ' + ' + esc(tr('توظيف مخطط')) + ' ' + money(pn.hires))}
+  const hdo = [];
+  WI.talks(at).forEach(a => hdo.push({ lvl: a.score >= 70 ? 'bad' : 'wait', html: `${esc(tr('جلسة حوار مع'))} ${prB(a.name)}${a.department ? ` <span class="small muted">(${esc(tr(a.department))})</span>` : ''}: ${esc(tr('مؤشر الترك'))} <b class="num">${a.score}</b> — ${a.factors.map(f => esc(tr(PR_F[f] || f))).join('، ')}. ${esc(tr('للاستماع وفهم وضعه، وليس قرارا بشأنه.'))}` }));
+  WI.leavePlan(lb).forEach(x => hdo.push({ html: `${esc(tr('خطط لإجازة'))} ${prB(x.name)}: ${esc(tr('رصيده نهاية السنة'))} <b class="num">${x.year_end}</b> ${esc(tr('يوما إن لم يأخذ إجازة.'))}`, go: '#/requests', goLabel: 'الطلبات' }));
+  WI.otPlan(ot).forEach(x => hdo.push({ lvl: 'wait', html: `${esc(tr('العمل الإضافي في'))} ${prB(tr(x.department))} ${esc(tr('يتجه إلى'))} <b class="num">${x.projected}</b> ${esc(tr('ساعة مقابل ميزانية'))} <b class="num">${x.budget}</b>: ${esc(tr('راجع توزيع العمل أو جداول الورديات.'))}`, go: '#/otbudget', goLabel: 'ميزانية العمل الإضافي' }));
+  box.innerHTML = `${prDo(hdo, 'توصيات من التوقعات أدناه. مؤشر الترك للحوار مع الموظف فقط، ولا يُبنى عليه قرار بحقه.')}<div class="grid">${prCard('تكلفة الرواتب المتوقعة للسنة القادمة', money(pn.total), esc(tr('الحالية')) + ' ' + money(pn.base) + ' + ' + esc(tr('زيادات معتمدة')) + ' ' + money(pn.raises) + ' + ' + esc(tr('توظيف مخطط')) + ' ' + money(pn.hires))}
       ${prCard('مؤشر ترك مرتفع', `<span class="num">${at.filter(a => a.score >= 50).length}</span>`, esc(tr('من')) + ' ' + at.length)}${prCard('متوسط أيام التوظيف', hi.avg_days == null ? '—' : `<span class="num">${hi.avg_days}</span> ${esc(tr('يوما'))}`)}
       ${xo && xo.total ? prCard('تجديد الإقامات ورخص العمل خلال 12 شهرا', money(xo.renewals.total), `<a href="#/expats">${esc(tr('الموظفون غير السعوديين'))}</a>`) : ''}
       ${prCard('نسبة التوطين لو خرج المتوقع خروجهم', `<span class="num">${pct(after)}%</span>`, esc(tr('الآن')) + ' <span class="num">' + pct(act) + '%</span>' + (th.low != null ? ' · ' + esc(tr(nitBand(pct(after), th)[0])) : ''))}</div>
@@ -75,7 +136,8 @@ async function prSales(box) {
     db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', order: 'name', select: 'id,name' })]);
   const days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], mx = Math.max(1, ...ph.map(x => +x.sales)), hrs = [...new Set(ph.map(x => x.hour))].sort((a, b) => a - b);
   const RK = { high: ['توقف على غير عادته', 'bad'], medium: ['تأخر عن موعده', 'wait'], low: ['منتظم', 'ok'] };
-  box.innerHTML = `<div class="grid">${prCard('عملاء توقفوا عن الشراء', `<span class="num">${bu.filter(b => b.risk === 'high').length}</span>`)}${prCard('يُتوقع شراؤهم خلال 7 أيام', `<span class="num">${bu.filter(b => b.next_date >= today() && b.next_date <= addDays(today(), 7)).length}</span>`)}
+  const sdo = WI.winBack(bu).map(c => ({ lvl: 'wait', html: `${esc(tr('تواصل مع العميل'))} ${prB(c.name)}: ${esc(tr('كان يشتري كل'))} <b class="num">${c.every}</b> ${esc(tr('يوما، وآخر شراء له'))} ${fdate(c.last)}${c.avg ? '، ' + esc(tr('ومتوسط فاتورته')) + ' ' + money(c.avg) : ''}.`, go: '#/crm', goLabel: 'العملاء المحتملون' }));
+  box.innerHTML = `${prDo(sdo)}<div class="grid">${prCard('عملاء توقفوا عن الشراء', `<span class="num">${bu.filter(b => b.risk === 'high').length}</span>`)}${prCard('يُتوقع شراؤهم خلال 7 أيام', `<span class="num">${bu.filter(b => b.next_date >= today() && b.next_date <= addDays(today(), 7)).length}</span>`)}
       ${prCard('قيمة الفرص المفتوحة', money(ld.reduce((a, l) => a + n0(l.value), 0)))}${prCard('المتوقع منها بنسب الفوز السابقة', money(ld.reduce((a, l) => a + n0(l.value) * l.learned / 100, 0)))}</div>
     ${prSec('إيقاع شراء العملاء', 'كل عميل له 3 فواتير على الأقل: كم يوما بين مشترياته عادة، وموعد شرائه القادم، ومن توقف عن الشراء على غير عادته.',
       tbl([{ t: 'العميل', h: b => `<span data-nt>${esc(b.name)}</span>` }, { t: 'يشتري كل', r: 1, h: b => `<span class="num">${+b.every_days}</span> ${esc(tr('يوما'))}` }, { t: 'آخر شراء', h: b => fdate(b.last_date) },
@@ -96,7 +158,9 @@ async function prSales(box) {
 async function prStock(box) {
   const [st, su, pr, ex] = await Promise.all([db.rpc('pr_stock', { p_company: S.cid }), db.rpc('pr_suppliers', { p_company: S.cid }), db.rpc('pr_prices', { p_company: S.cid }), db.rpc('pr_expiry', { p_company: S.cid }).catch(() => [])]);
   const out = st.filter(s => s.days_left != null), slow = st.filter(s => s.slow);
-  box.innerHTML = `<div class="grid">${prCard('تنفد خلال أسبوعين', `<span class="num">${out.filter(s => s.days_left <= 14).length}</span>`)}${prCard('أصناف راكدة', `<span class="num">${slow.length}</span>`, money(slow.reduce((a, s) => a + n0(s.value), 0)))}
+  const tdo = WI.stockPlan(st).map(x => ({ lvl: x.days_left <= 7 ? 'bad' : 'wait', html: `${esc(tr('اطلب نحو'))} <b class="num">${x.qty}</b> ${esc(x.unit || '')} ${esc(tr('من'))} ${prB(x.name)} <span class="small num">(${esc(x.code)})</span>: ${esc(tr('ينفد بعد'))} <b class="num">${x.days_left}</b> ${esc(tr('يوما، والكمية تغطي'))} <span class="num">${x.cover}</span> ${esc(tr('يوما بمعدل الصرف الحالي.'))}`, go: '#/porders', goLabel: 'أوامر الشراء' }))
+    .concat(WI.slowPlan(st).map(x => ({ html: `${prB(x.name)} ${esc(tr('راكد بقيمة'))} ${money(x.value)}${x.last_sale ? '، ' + esc(tr('آخر بيع')) + ' ' + fdate(x.last_sale) : ''}: ${esc(tr('اعرضه بخصم أو أوقف شراءه حتى يتحرك.'))}` })));
+  box.innerHTML = `${prDo(tdo)}<div class="grid">${prCard('تنفد خلال أسبوعين', `<span class="num">${out.filter(s => s.days_left <= 14).length}</span>`)}${prCard('أصناف راكدة', `<span class="num">${slow.length}</span>`, money(slow.reduce((a, s) => a + n0(s.value), 0)))}
       ${prCard('أسعار شراء ترتفع أكثر من 5%', `<span class="num">${pr.filter(p => +p.change_90 > 5).length}</span>`)}${prCard('دفعات لن تُباع قبل انتهاء صلاحيتها', `<span class="num">${ex.length}</span>`)}</div>
     ${prSec('متى ينفد كل صنف', 'الرصيد الحالي ÷ متوسط الصرف اليومي في آخر 90 يوما.',
       tbl([{ t: 'الصنف', h: s => `<span class="num">${esc(s.code)}</span> <span data-nt>${esc(s.name)}</span>` }, { t: 'الرصيد', r: 1, h: s => `<span class="num">${+s.on_hand}</span>` }, { t: 'يوميا', r: 1, h: s => `<span class="num">${+s.per_day}</span>` },
@@ -117,7 +181,8 @@ async function prStock(box) {
 
 async function prProjects(box) {
   const [pj, bd, ov, em] = await Promise.all([db.rpc('pr_projects', { p_company: S.cid }).catch(() => []), db.rpc('pr_breakdowns', { p_company: S.cid }).catch(() => []), db.rpc('pr_overload', { p_company: S.cid }).catch(() => []), employeesMap()]);
-  box.innerHTML = `<div class="grid">${prCard('مشاريع متوقع تأخرها', `<span class="num">${pj.filter(p => p.late_days > 0).length}</span>`)}${prCard('مشاريع متوقع تجاوز ميزانيتها', `<span class="num">${pj.filter(p => +p.over_pct > 0).length}</span>`)}
+  const jdo = WI.projPlan(pj).map(p => ({ lvl: p.over > 0 ? 'bad' : 'wait', html: `${esc(tr('المشروع'))} ${prB(p.name)}: ${p.over > 0 ? esc(tr('التكلفة المتوقعة')) + ' ' + money(p.eac) + ' ' + esc(tr('تتجاوز الميزانية بـ')) + ` <b class="num">${p.over}%</b>. ` + esc(tr('راجع المشتريات والساعات المتبقية أو اطلب أمر تغيير.')) : ''}${p.late > 0 ? ' ' + esc(tr('متوقع تأخره')) + ` <b class="num">${p.late}</b> ` + esc(tr('يوما: أعد جدولة المهام أو أضف موارد.')) : ''}`, go: '#/projects', goLabel: 'المشاريع' }));
+  box.innerHTML = `${prDo(jdo)}<div class="grid">${prCard('مشاريع متوقع تأخرها', `<span class="num">${pj.filter(p => p.late_days > 0).length}</span>`)}${prCard('مشاريع متوقع تجاوز ميزانيتها', `<span class="num">${pj.filter(p => +p.over_pct > 0).length}</span>`)}
       ${prCard('أعطال متوقعة خلال 30 يوما', `<span class="num">${bd.filter(b => b.next_date <= addDays(today(), 30)).length}</span>`)}${prCard('أسابيع بضغط أكثر من 100%', `<span class="num">${ov.length}</span>`)}</div>
     ${prSec('موعد انتهاء المشاريع وتكلفتها', 'تاريخ الانتهاء بسرعة الإنجاز الفعلية حتى اليوم، والتكلفة المتوقعة عند الانتهاء (التكلفة ÷ نسبة الإنجاز) مقابل الميزانية.',
       tbl([{ t: 'المشروع', h: p => `<span data-nt>${esc(p.name)}</span>` }, { t: 'الإنجاز', r: 1, h: p => p.actual == null ? '—' : `<span class="num">${+p.actual}%</span>` }, { t: 'الموعد المخطط', h: p => p.due_date ? fdate(p.due_date) : '—' },
