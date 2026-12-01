@@ -479,6 +479,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أنثى	Female
 أنشأنا حسابك	We created your account
 أنشئ الورديات من	Create the shifts from
+أنشئ حسابا	create an account
 أنشئ دخوله	create his sign-in
 أنشئ مستودعا باسم العميل من	Create a warehouse named after the customer in
 أنشئ مستودعا للعميل أولا من	First create a warehouse for the customer in
@@ -1257,6 +1258,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اخرى	other
 اخصم أجر الإجازة يدويا في المسير القادم	deduct the leave pay manually in the next payroll
 اخصم أجر الإجازة يدوياً في المسير القادم	deduct the leave pay manually in the next payroll
+ادخل بالبريد	sign in with e-mail
 ادخل بوابة فاتورة	Sign in to the Fatoora portal
 ادعُ منشأة	Invite a company
 ادعُ منشأة واحصل على شهر مجاني	Invite a company, get a free month
@@ -2385,6 +2387,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الدخل الآخر	Other earnings
 الدخول	Sign-in
 الدخول بالبصمة أو الوجه	Fingerprint or face unlock
+الدخول برمز المنشأة	Sign in with the company code
 الدخول بكلمة المرور	Sign in with password
 الدراسة	Study
 الدرجات	Scores
@@ -3757,6 +3760,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بالإضافة إلى حسم أجر مدة ترك العمل	plus deducting the wage for the time away
 بالانتظار	Pending
 بالبريد	By email
+بالبريد الإلكتروني	with e-mail
 بالتفويض	By delegation
 بالحقول المطلوبة لرفع الرواتب في	with the fields required to upload salaries to
 بالربح	with the profit
@@ -6225,6 +6229,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 شيكات مستحقة خلال	cheques due within
 ص	AM
 صاحب الصلاحية	Authorised signatory
+صاحب منشأة	Company owner
 صادر	Issued
 صادر لـ	Issued to
 صادرة لم تُصرف	Issued, not yet paid
@@ -6920,6 +6925,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فعّله من الإعدادات	enable it in settings
 فعّله من بطاقته أولا	activate it from its card first
 فعّله من بطاقته أولاً	activate it from its card first
+فعّلها من إعدادات الجوال	turn them on in the phone settings
 فعّلها من إعدادات الموقع	turn them on in the site settings
 فقط	only
 فقط المالك يحذف مالكا	Only an owner can remove an owner
@@ -7878,6 +7884,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لم يُسجّل	Not recorded
 لم يُسجّل حضوره	Not checked in
 لم يُسمح باستخدام الكاميرا	Camera access was not allowed
+لم يُسمح بالتنبيهات	Notifications were not allowed
 لم يُسمح بالتنبيهات في المتصفح	Notifications are not allowed in the browser
 لم يُسمح بالتنبيهات في المتصفح؛ فعّلها من إعدادات الموقع	Notifications are not allowed in the browser; turn them on in the site settings
 لم يُصرف	Not paid
@@ -8755,6 +8762,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 منشأتك تمنع الاعتماد النهائي لما يتجاوز الموازنة	your company blocks the final approval of what exceeds the budget
 منصب	Position
 منصب جديد	New position
+منصة غير معروفة	Unknown platform
 منضمون	Joiners
 منع الاعتماد النهائي لطلبات الصرف	Block the final approval of spend requests
 منفّذ	Done

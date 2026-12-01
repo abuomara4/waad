@@ -15,3 +15,6 @@ mobile/android/*.apk
 videos/
 video/node_modules/
 video/out/
+
+# Firebase config for the Android app (kept out of the repository)
+mobile/android/google-services.json

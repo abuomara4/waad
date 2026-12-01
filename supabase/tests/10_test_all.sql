@@ -3266,6 +3266,19 @@ select t.err($$select * from public.push_subscriptions$$, 'permission denied', '
 select t.err($$select public.push_due()$$, 'permission denied', 'push: only the server job reads what is due');
 select t.ok(public.push_public_key() is null, 'push: no key until the job makes one');
 reset role;
+-- the store apps (0174): a phone registers its token and receives the same notifications as a browser
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.push_device_register('ios', 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6');
+select public.push_device_register('ios', 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6');
+select t.err($$select * from public.push_devices$$, 'permission denied', 'native push: device tokens are not readable from the app');
+select t.err($$select * from public.push_receivers$$, 'permission denied', 'native push: the receivers list is server-only');
+select t.err($$select public.push_device_register('web', 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d7')$$, 'منصة', 'native push: only iPhone and Android tokens');
+reset role;
+select t.ok((select count(*) from public.push_devices where user_id = :'u_owner') = 1 and (select count(*) from public.push_receivers where user_id = :'u_owner') = 1, 'native push: one row per device, and a registered phone is a receiver');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.push_device_unregister('a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6');
+reset role;
+select t.ok((select count(*) from public.push_devices where user_id = :'u_owner') = 0, 'native push: the person can remove the device');
 select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
 select public.push_subscribe('https://push.example/mgr1', 'k2', 'a2');
 reset role;

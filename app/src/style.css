@@ -579,3 +579,10 @@ body:has(dialog[open]) .asfab{display:none}
 @media print{.asfab{display:none!important}}
 body:has(.wv.mini) .asfab{bottom:calc(190px + env(safe-area-inset-bottom))}
 body:has(#asfab:not([hidden])) .page{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+/* sign-in: logo first, then the company code, then employee | management */
+#asplash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--bg);pointer-events:none;animation:asplash 1.6s cubic-bezier(.22,1,.36,1) forwards}
+#asplash .wlogo{height:120px}
+@keyframes asplash{0%,62%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#asplash{animation-timing-function:steps(1,end)}}
+.aseg{gap:8px;margin-bottom:14px}.aseg .btn{flex:1;justify-content:center;min-height:48px;font-size:15px}
+.afoot.acopy{margin-top:4px}

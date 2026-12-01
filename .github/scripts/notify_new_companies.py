@@ -168,6 +168,37 @@ def export_notices():
 
 # ---------- 9. notifications on the users' devices (Web Push, 0106) ----------
 def sqlq(x): return "'" + str(x).replace("'", "''") + "'"
+def native_senders():
+    """The store apps (0174): APNs for iPhone, FCM for Android. Each is None until its keys are in the secrets.
+    A sender returns 'ok', 'gone' (the token no longer works: removed) or 'fail'."""
+    apns = fcm = None
+    if os.environ.get('APNS_KEY_P8') and os.environ.get('APNS_KEY_ID') and os.environ.get('APNS_TEAM_ID'):
+        try:
+            import jwt, httpx
+            tok = jwt.encode({'iss': os.environ['APNS_TEAM_ID'], 'iat': int(time.time())}, os.environ['APNS_KEY_P8'], algorithm='ES256', headers={'kid': os.environ['APNS_KEY_ID']})
+            host = 'https://api.sandbox.push.apple.com' if os.environ.get('APNS_ENV') == 'sandbox' else 'https://api.push.apple.com'
+            cli = httpx.Client(http2=True, timeout=15)
+            def apns(token, title, body, url, tag):
+                r = cli.post('%s/3/device/%s' % (host, token), headers={'authorization': 'bearer ' + tok, 'apns-topic': 'sa.waad.app', 'apns-push-type': 'alert', 'apns-collapse-id': tag[:64]},
+                             json={'aps': {'alert': {'title': title, 'body': body}, 'sound': 'default'}, 'url': url})
+                return 'ok' if r.status_code == 200 else 'gone' if r.status_code == 410 or 'BadDeviceToken' in r.text or 'Unregistered' in r.text else 'fail'
+        except Exception:
+            print('::warning::push: the iPhone sender is not ready'); apns = None
+    if os.environ.get('FCM_SERVICE_ACCOUNT'):
+        try:
+            import requests
+            from google.oauth2 import service_account
+            import google.auth.transport.requests as greq
+            info = json.loads(os.environ['FCM_SERVICE_ACCOUNT'])
+            cred = service_account.Credentials.from_service_account_info(info, scopes=['https://www.googleapis.com/auth/firebase.messaging']); cred.refresh(greq.Request())
+            def fcm(token, title, body, url, tag):
+                r = requests.post('https://fcm.googleapis.com/v1/projects/%s/messages:send' % info['project_id'], headers={'Authorization': 'Bearer ' + cred.token},
+                                  json={'message': {'token': token, 'notification': {'title': title, 'body': body}, 'data': {'url': url}, 'android': {'collapse_key': tag[:64]}}}, timeout=15)
+                return 'ok' if r.status_code == 200 else 'gone' if r.status_code == 404 or 'UNREGISTERED' in r.text else 'fail'
+        except Exception:
+            print('::warning::push: the Android sender is not ready'); fcm = None
+    return {'ios': apns, 'android': fcm}
+
 def push_notices():
     try:
         import base64
@@ -187,13 +218,21 @@ def push_notices():
     if not rows:
         print('push: none due'); return
     _, cmail = contact()
-    subs = {}
+    subs = {}; devs = {}; native = native_senders()
     sent = gone = 0
     for r in rows:
         uid = r['user_id']
         if uid not in subs:
             subs[uid] = json.loads(psql("select coalesce(json_agg(json_build_object('endpoint', endpoint, 'keys', json_build_object('p256dh', p256dh, 'auth', auth))), '[]') from public.push_subscriptions where user_id = %s" % sqlq(uid)))
+            devs[uid] = json.loads(psql("select coalesce(json_agg(json_build_object('platform', platform, 'token', token)), '[]') from public.push_devices where user_id = %s" % sqlq(uid)))
         ok = False
+        for d in list(devs[uid]):   # the store apps (0174)
+            send = native.get(d['platform'])
+            if not send: continue
+            try: res = send(d['token'], r['title'], r['body'] or '', r['url'] or '#/home', r['key'])
+            except Exception: res = 'fail'
+            if res == 'ok': ok = True
+            elif res == 'gone': psql("delete from public.push_devices where token = %s" % sqlq(d['token'])); devs[uid].remove(d); gone += 1
         data = json.dumps({'title': r['title'], 'body': r['body'] or '', 'url': r['url'] or '#/home', 'tag': r['key']}, ensure_ascii=False)
         for sub in list(subs[uid]):
             try:
@@ -205,7 +244,7 @@ def push_notices():
                     psql("delete from public.push_subscriptions where endpoint = %s" % sqlq(sub['endpoint'])); subs[uid].remove(sub); gone += 1
             except Exception:
                 pass
-        if ok or not subs[uid]:
+        if ok or not (subs[uid] or any(native.get(d['platform']) for d in devs[uid])):
             psql("insert into public.push_sent(user_id, key) values (%s, %s) on conflict do nothing" % (sqlq(uid), sqlq(r['key']))); sent += ok
     psql("delete from public.push_sent where at < now() - interval '30 days'")
     print('push: sent %d of %d, removed %d old device(s)' % (sent, len(rows), gone))

@@ -2,5 +2,6 @@
   "NSCameraUsageDescription": "يستخدم وعد الكاميرا لصورة الحضور وتصوير الفواتير والمرفقات",
   "NSLocationWhenInUseUsageDescription": "يستخدم وعد موقعك عند تسجيل الحضور فقط، للتأكد أنك في موقع العمل",
   "NSFaceIDUsageDescription": "لفتح وعد ببصمة الوجه بدل كلمة المرور",
-  "NSPhotoLibraryUsageDescription": "لإرفاق صور ومستندات من جوالك"
+  "NSPhotoLibraryUsageDescription": "لإرفاق صور ومستندات من جوالك",
+  "NSPhotoLibraryAddUsageDescription": "لحفظ صورة في جوالك إذا طلبت ذلك (مطلوب لكاميرا الجوال)"
 }

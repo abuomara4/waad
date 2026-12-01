@@ -18,6 +18,7 @@ while [ $# -gt 0 ]; do case "$1" in
 W="${WAAD_IOS_DIR:-$HOME/waad-ios}"; mkdir -p "$W/www"
 echo "== working folder $W · https://$DOMAIN$APP_PATH"
 cp "$HERE/package.json" "$W/package.json"; cp -R "$HERE/www/." "$W/www/"
+sed -i '' "s#{{APP_URL}}#https://$DOMAIN$APP_PATH?src=app#g" "$W/www/index.html"   # the «no connection» page retries the system
 python3 - "$HERE/capacitor.config.template.json" "$W/capacitor.config.json" "$DOMAIN" "$APP_PATH" "$PKG" <<'PY'
 import json, sys
 src, dst, dom, path, pkg = sys.argv[1:]
@@ -25,15 +26,18 @@ t = open(src, encoding='utf-8').read().replace('{{DOMAIN}}', dom).replace('{{APP
 assert '{{' not in t; json.loads(t); open(dst, 'w', encoding='utf-8').write(t)
 PY
 cd "$W"
-[ -d node_modules ] || npm install --no-audit --no-fund
+npm install --no-audit --no-fund --loglevel=error   # quick when nothing changed
 if [ -d ios ]; then npx cap sync ios; else npx cap add ios --packagemanager SPM; fi
 # iOS 15 minimum (the template's 14.0 is no longer supported by current Xcode)
 sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 1[0-4]\.[0-9]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' ios/App/App.xcodeproj/project.pbxproj
 # the permission texts the system needs (camera for attendance selfies and invoices, location at check-in, Face ID, photos)
-python3 - "$HERE/permissions.json" ios/App/App/Info.plist <<'PY'
+python3 - "$HERE/permissions.json" ios/App/App/Info.plist "$DOMAIN" <<'PY'
 import json, plistlib, sys
 keys = json.load(open(sys.argv[1], encoding='utf-8')); p = sys.argv[2]
 d = plistlib.load(open(p, 'rb')); d.update(keys); d.pop('NSAppTransportSecurity', None)   # no test-server exception in the app
+# the system's domain is the app's own domain: WKWebView then lets its service worker keep the system on the phone
+# (fast start after the first one, the offline screen works); goes with limitsNavigationsToAppBoundDomains in the config
+d['WKAppBoundDomains'] = [sys.argv[3]]
 plistlib.dump(d, open(p, 'wb'))
 PY
 cp "$ROOT/mobile/store/ios-icon-1024.png" ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png

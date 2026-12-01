@@ -8,12 +8,13 @@
     "allowNavigation": [
       "{{DOMAIN}}",
       "*.supabase.co"
-    ]
+    ],
+    "errorPath": "index.html"
   },
   "ios": {
     "contentInset": "never",
     "backgroundColor": "#131B2E",
-    "limitsNavigationsToAppBoundDomains": false
+    "limitsNavigationsToAppBoundDomains": true
   },
   "plugins": {
     "SplashScreen": {

@@ -406,6 +406,12 @@ document.querySelectorAll('.tourv').forEach(v => v.addEventListener('timeupdate'
   bs.forEach(b => { if (v.currentTime >= +b.dataset.t - .2) on = b; }); if (on && v.currentTime > +bs[bs.length - 1].dataset.t + 4.2) on = null;
   bs.forEach(b => { b.classList.toggle('on', b === on); b.setAttribute('aria-pressed', b === on ? 'true' : 'false'); }); }));
 </script>
+<script>
+// Arabic-Indic digits typed or pasted in any field become 0-9 (the calculators and forms read English digits)
+(function(){var R=/[\u0660-\u0669\u06F0-\u06F9]/g,L=function(v){return String(v).replace(R,function(d){return String((d.charCodeAt(0)&15)%10)})},nc=function(t){return /^(number|email|date|time|month|week|range|color)$/.test(t.type)};
+document.addEventListener('beforeinput',function(e){var t=e.target,d=e.data;if(!d||!(t instanceof HTMLInputElement||t instanceof HTMLTextAreaElement)||!/[\u0660-\u0669\u06F0-\u06F9]/.test(d))return;e.preventDefault();var c=L(d);if(nc(t))t.value=(t.value||'')+c;else t.setRangeText(c,t.selectionStart,t.selectionEnd,'end');t.dispatchEvent(new Event('input',{bubbles:true}))},true);
+document.addEventListener('input',function(e){var t=e.target;if(!(t instanceof HTMLInputElement||t instanceof HTMLTextAreaElement)||!t.value||!/[\u0660-\u0669\u06F0-\u06F9]/.test(t.value))return;if(nc(t)){t.value=L(t.value);return}var a=t.selectionStart,b=t.selectionEnd;t.value=L(t.value);try{t.setSelectionRange(a,b)}catch(x){}},true);})();
+</script>
 <!-- «مساعد وعد»: a button on every page; its engine and texts (assistant.js, assistant-kb.js) load only when opened -->
 <button type="button" id="asbtn" class="asbtn" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4zM9 10h.01M12 10h.01M15 10h.01"/></svg><span class="ar">اسأل رشيد</span><span class="en">Ask Rasheed</span></button>
 <script>

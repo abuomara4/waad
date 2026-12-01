@@ -74,7 +74,17 @@ async function clockCard() {
 }
 // per-employee attendance identity (0173): this phone's own token (only its hash is kept on the server) and a small selfie
 function attDevice() { let t = LS.get('waad.devtok'); if (!t || String(t).length < 32) { t = (crypto.randomUUID ? crypto.randomUUID() + crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, '0')).join('')); LS.set('waad.devtok', t); } return String(t); }
+// inside the store apps the phone's own camera takes the photo: iPhone opens a file picker only straight from a tap, and the
+// selfie comes after the location check; the native camera has no such limit
+async function attSelfieNative(cam) {
+  // ask first: right after the permission sheet the camera would not open on the first try
+  try { const p = await cam.checkPermissions(); if (p.camera !== 'granted' && p.camera !== 'limited') { const r = await cam.requestPermissions({ permissions: ['camera'] }); if (r.camera !== 'granted' && r.camera !== 'limited') return null; } } catch (e) { /* the camera call asks itself */ }
+  try { const r = await cam.getPhoto({ quality: 60, width: 360, height: 360, resultType: 'dataUrl', source: 'CAMERA', direction: 'FRONT', saveToGallery: false, correctOrientation: true });
+    return r && r.dataUrl ? r.dataUrl : null; } catch (e) { return null; }
+}
 function attSelfie() {
+  const cam = window.Capacitor && typeof Capacitor.isNativePlatform === 'function' && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.Camera;
+  if (cam) return attSelfieNative(cam);
   return new Promise(res => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'user');
     let done = false; const fin = v => { if (!done) { done = true; res(v); } };
     inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return fin(null);

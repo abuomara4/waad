@@ -143,7 +143,25 @@ const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: stan
 // «تفعيل التنبيهات»: notifications on this device (0106) — the notify job sends them every few minutes
 const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const b64u = s => { const b = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+// the store apps: the phone's own notifications (APNs / FCM, 0174) instead of Web Push; quiet = re-register at start
+// when already allowed, without asking. A tap on a notification opens its screen.
+const pushNative = () => (window.Capacitor && typeof Capacitor.isNativePlatform === 'function' && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.PushNotifications) || null;
+async function pushNativeEnable(quiet) {
+  const pn = pushNative(); if (!pn || !S.session) return;
+  try {
+    let p = await pn.checkPermissions();
+    if (p.receive !== 'granted') { if (quiet) return; p = await pn.requestPermissions(); }
+    if (p.receive !== 'granted') { if (!quiet) toast(tr('لم يُسمح بالتنبيهات؛ فعّلها من إعدادات الجوال')); return; }
+    if (!pushNativeEnable.on) { pushNativeEnable.on = true;
+      pn.addListener('registration', t => db.rpc('push_device_register', { p_platform: Capacitor.getPlatform(), p_token: t.value })
+        .then(() => { if (!pushNativeEnable.quiet) toast(tr('تم تفعيل التنبيهات على هذا الجهاز')); }).catch(() => {}));
+      pn.addListener('registrationError', () => { if (!pushNativeEnable.quiet) toast(tr('تعذّر تفعيل التنبيهات على هذا الجهاز')); });
+      pn.addListener('pushNotificationActionPerformed', a => { const u = a && a.notification && a.notification.data && a.notification.data.url; if (u && /^#\//.test(u)) location.hash = u; }); }
+    pushNativeEnable.quiet = !!quiet; await pn.register();
+  } catch (e) { if (!quiet) toast(tr('تعذّر تفعيل التنبيهات على هذا الجهاز')); }
+}
 async function pushEnable() {
+  if (pushNative()) return pushNativeEnable(false);
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   if (!pushOk() || (ios && !isStandalone())) return modal(tr('تفعيل التنبيهات'), `<p style="margin-top:0">${esc(tr(ios ? 'في الآيفون تعمل التنبيهات بعد تثبيت وعد على الشاشة الرئيسية (iOS 16.4 أو أحدث): ثبّته من القائمة، ثم افتحه من أيقونته وفعّل التنبيهات.' : 'متصفحك لا يدعم التنبيهات. جرّب Chrome أو Edge أو Safari حديث.'))}</p>`, { ok: 'تم' });
   const reg = await navigator.serviceWorker.getRegistration();
@@ -159,7 +177,19 @@ async function pushEnable() {
     toast(tr('تم تفعيل التنبيهات على هذا الجهاز'));
   } catch (e) { toast(tr('تعذّر تفعيل التنبيهات على هذا الجهاز')); }
 }
-document.addEventListener('click', e => { if (e.target && e.target.closest && e.target.closest('#ainst')) installApp(); });   // the button on the sign-in screen
+document.addEventListener('click', e => { if (e.target && e.target.closest && e.target.closest('#ainst')) installApp(); });
+// Arabic-Indic digits typed or pasted anywhere become 0-9 (owner's decision: numbers are kept in English digits)
+const AR_DIG = /[\u0660-\u0669\u06F0-\u06F9]/g, toLatinDigits = v => String(v).replace(AR_DIG, d => String((d.charCodeAt(0) & 0xF) % 10));
+const noCaret = t => /^(number|email|date|time|datetime-local|month|week|range|color)$/.test(t.type);
+document.addEventListener('beforeinput', e => { const t = e.target, d = e.data;
+  if (!d || !(t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) || !/[\u0660-\u0669\u06F0-\u06F9]/.test(d)) return;
+  e.preventDefault(); const c = toLatinDigits(d);
+  if (noCaret(t)) t.value = (t.value || '') + c; else t.setRangeText(c, t.selectionStart, t.selectionEnd, 'end');
+  t.dispatchEvent(new Event('input', { bubbles: true })); }, true);
+document.addEventListener('input', e => { const t = e.target;   // paste, autofill or a keyboard that skips beforeinput
+  if (!(t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) || !t.value || !/[\u0660-\u0669\u06F0-\u06F9]/.test(t.value)) return;
+  if (noCaret(t)) { t.value = toLatinDigits(t.value); return; }
+  const s0 = t.selectionStart, s1 = t.selectionEnd; t.value = toLatinDigits(t.value); try { t.setSelectionRange(s0, s1); } catch (er) { /* not every input has a caret */ } }, true);   // the button on the sign-in screen
 async function installApp() {
   if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); installEvt = null; if (r && r.outcome === 'accepted') toast(tr('تم تثبيت وعد')); return; }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -346,27 +376,40 @@ const DEV_FILE = /waad-(app|admin)\.html$/.test(location.pathname);   // the dev
 const ADMIN_URL = DEV_FILE ? 'waad-admin.html' : new URL('../admin/', location.href.split('#')[0]).href;
 const APP_URL = DEV_FILE ? 'waad-app.html' : new URL('../app/', location.href.split('#')[0]).href;
 // the iPhone / Android app (Capacitor) keeps its splash screen until the first screen is drawn
-function appReady() { try { const sp = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.SplashScreen; if (sp && !appReady.done) { appReady.done = true; setTimeout(() => sp.hide(), 60); } } catch (e) {} }
+function appReady() { try { const sp = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.SplashScreen; if (sp && !appReady.done) { appReady.done = true; setTimeout(() => sp.hide({ fadeOutDuration: 350 }), 60); } } catch (e) {} }
+// the sign-in opens on the logo, which fades into the company code (owner's decision: logo → code → employee | management);
+// the phone apps already open on their own logo screen, so only the website draws it
+function authSplash() {
+  if (authSplash.done) return; authSplash.done = true;
+  try { if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) return; } catch (e) {}
+  const d = document.createElement('div'); d.id = 'asplash'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = brand(); document.body.appendChild(d);
+  // a CSS animation (shown for a second from the first frame drawn, then fades); removed when it ends, or after 4 s at most
+  d.addEventListener('animationend', () => d.remove()); setTimeout(() => d.remove(), 4000);
+}
 function authView(tab = LS.get('waad.authtab') || 'staff', msg = '') {
   setTimeout(appReady, 0);
   if (ADMIN) return adminAuthView(msg);   // the admin site signs in with a username (platform.js)
+  authSplash();
   const app = $('#app'); const ccode = LS.get('waad.ccode') || '', cname = LS.get('waad.cname') || '';
   // inside the store apps (owner's decision): company code first, then employee or management sign-in; no sign-up, no website link
   if (IN_APP && tab === 'up') tab = 'in';
   if (IN_APP && tab === 'in' && (!ccode || !cname)) tab = 'staff';
+  if (tab === 'pick') tab = ccode && LS.get('waad.authtab') === 'in' ? 'in' : 'staff';   // right after the company code
   if (tab === 'staff' && ccode && !cname) {   // code from a link: resolve the company name first
-    db.rpc('company_by_code', { p_code: ccode }).then(n => { if (n) { LS.set('waad.cname', n); } else { LS.set('waad.ccode', null); } authView('staff', msg); }).catch(() => { LS.set('waad.ccode', null); authView('staff', msg); });
+    db.rpc('company_by_code', { p_code: ccode }).then(n => { if (n) { LS.set('waad.cname', n); } else { LS.set('waad.ccode', null); } authView(tab, msg); }).catch(() => { LS.set('waad.ccode', null); authView('staff', msg); });
     app.innerHTML = '<div class="auth"><div class="muted">جاري التحميل…</div></div>'; return;
   }
   const step = tab === 'staff' ? (ccode ? 'login' : 'code') : tab;
+  // after the code (owner's decision, web and apps alike): two buttons on top, employee on the right and management on the
+  // left (swapped in English), the chosen one's form underneath
+  const split = step === 'login' || (tab === 'in' && ccode && cname);
   let body = '', btn = 'دخول', foot = '';
   if (step === 'code') {
     body = `<h2 style="margin-bottom:4px">رمز المنشأة</h2><p class="muted small" style="margin-top:0">أدخل رمز منشأتك مرة واحدة، تزودك به الموارد البشرية، وسيتذكره النظام.</p>
       ${field('رمز المنشأة', `<input name="code" required dir="ltr" autocapitalize="characters" autocomplete="organization" style="text-transform:uppercase;letter-spacing:3px;font-size:18px;text-align:center" placeholder="1FB695">`)}`;
     btn = 'متابعة';
   } else if (step === 'login') {
-    body = `<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>المنشأة: <b>${esc(cname)}</b></span><a href="#" id="chg" class="small">تغيير</a></div>
-      ${field('الرقم الوظيفي', `<input name="emp" required dir="ltr" inputmode="numeric" autocomplete="username" value="${esc(LS.get('waad.empno') || '')}">`)}<div style="height:10px"></div>
+    body = `${field('الرقم الوظيفي', `<input name="emp" required dir="ltr" inputmode="numeric" autocomplete="username" value="${esc(LS.get('waad.empno') || '')}">`)}<div style="height:10px"></div>
       ${field('كلمة المرور', pwInput('password', 'current-password'))}${rememberBox()}`;
     foot = `<p class="muted small" style="margin:10px 0 0;text-align:center">أول دخول؟ استخدم كلمة المرور التي زودتك بها الموارد البشرية، وسيُطلب منك تغييرها. </p><div style="margin-top:6px;text-align:center"><a href="#" id="sforgot" class="small">نسيت كلمة المرور؟</a></div>`;
   } else {
@@ -378,33 +421,35 @@ function authView(tab = LS.get('waad.authtab') || 'staff', msg = '') {
     foot = tab === 'in' ? `<div style="margin-top:10px;text-align:center"><a href="#" id="forgot" class="small">نسيت كلمة المرور؟</a></div>`
       : `<p class="muted small" style="margin:10px 0 0">لصاحب منشأة جديدة، أو لمن وصلته دعوة بالبريد من الإدارة. الموظفون لا يسجلون هنا، يدخلون برمز المنشأة ورقمهم الوظيفي.</p>`;
   }
-  if (IN_APP && tab === 'in') body = `<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>المنشأة: <b>${esc(cname)}</b></span><a href="#" id="chg" class="small">تغيير</a></div>` + body;
-  const seg = IN_APP && step !== 'code' ? `<div class="row" role="tablist" style="gap:6px;margin-bottom:12px"><button type="button" role="tab" aria-selected="${tab === 'staff'}" class="btn ${tab === 'staff' ? 'pri' : ''}" data-go="staff" style="flex:1;justify-content:center">دخول الموظف</button><button type="button" role="tab" aria-selected="${tab === 'in'}" class="btn ${tab === 'in' ? 'pri' : ''}" data-go="in" style="flex:1;justify-content:center">دخول الإدارة</button></div>` : '';
-  const links = IN_APP ? '' : tab === 'staff' ? `<a href="#" data-go="in">دخول الإدارة بالبريد</a> · <a href="#" data-go="up">حساب جديد بالبريد</a>` : `<a href="#" data-go="staff">دخول الموظفين</a> · ${tab === 'in' ? '<a href="#" data-go="up">حساب جديد بالبريد</a>' : '<a href="#" data-go="in">لديك حساب؟ دخول بالبريد</a>'}`;
+  const seg = split ? `<div class="row aseg" role="tablist"><button type="button" role="tab" aria-selected="${tab === 'staff'}" class="btn ${tab === 'staff' ? 'pri' : ''}" data-go="staff">دخول الموظف</button><button type="button" role="tab" aria-selected="${tab === 'in'}" class="btn ${tab === 'in' ? 'pri' : ''}" data-go="in">دخول الإدارة</button></div>` : '';
+  const firm = split ? `<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>المنشأة: <b>${esc(cname)}</b></span><a href="#" id="chg" class="small">تغيير</a></div>` : '';
+  const links = IN_APP ? '' : step === 'code' ? `<a href="#" data-go="in">صاحب منشأة؟ ادخل بالبريد</a> · <a href="#" data-go="up">منشأة جديدة؟ أنشئ حسابا</a>`
+    : split ? `<a href="#" data-go="up">حساب جديد بالبريد</a>`
+    : `<a href="#" data-go="staff">الدخول برمز المنشأة</a> · ${tab === 'in' ? '<a href="#" data-go="up">حساب جديد بالبريد</a>' : '<a href="#" data-go="in">لديك حساب؟ دخول بالبريد</a>'}`;
   app.innerHTML = `<div class="auth"><div class="atools"><button type="button" class="btn sm" id="theme" data-theme-btn="icon"></button><button type="button" class="btn sm" id="lg" data-nt lang="${LANG === 'en' ? 'ar' : 'en'}" aria-label="${LANG === 'en' ? 'العربية' : 'English'}" title="${LANG === 'en' ? 'العربية' : 'English'}">${LANG === 'en' ? 'ع' : 'EN'}</button></div><div class="abox">${brand()}<div class="atag">${esc(tr('حلول دقيقة.. لوعد موثوق'))}</div><div class="card">
-    ${seg}${tab !== 'staff' && !IN_APP ? `<h2>${tab === 'in' ? 'دخول الإدارة بالبريد' : 'حساب جديد بالبريد'}</h2>` : ''}
-    ${msg ? `<div class="note">${esc(msg)}</div>` : ''}
+    ${seg}${tab !== 'staff' && !split ? `<h2>${tab === 'in' ? 'دخول الإدارة بالبريد' : 'حساب جديد بالبريد'}</h2>` : ''}
+    ${msg ? `<div class="note">${esc(msg)}</div>` : ''}${firm}
     <form id="af" novalidate>${body}<div id="aerr"></div><div style="height:12px"></div><button class="btn pri full" id="ab">${btn}</button>${foot}</form><div id="sso"></div></div>
     ${links ? `<p class="muted small" style="text-align:center">${links}</p>` : ''}
-    ${!IN_APP && !isStandalone() && innerWidth < 760 ? `<p class="small" style="text-align:center;margin:10px 0 0"><button type="button" class="btn sm" id="ainst">📲 ${esc(tr('ثبّت وعد على جوالك'))}</button></p>` : ''}
-    <p class="muted small afoot">${IN_APP ? '' : `<a href="${SITE_URL}" id="tosite">← الموقع الرئيسي</a> · `}نظام وعد السحابي لإدارة المنشآت © ${new Date().getFullYear()} · <a href="#/privacy">سياسة الخصوصية</a> · <a href="#/terms">الشروط والأحكام</a></p></div></div>`;
+    <p class="muted small afoot"><a href="#/privacy">سياسة الخصوصية</a> · <a href="#/terms">الشروط والأحكام</a></p><p class="muted small afoot acopy">نظام وعد السحابي لإدارة المنشآت © ${new Date().getFullYear()}</p></div></div>`;
   $('#lg').onclick = () => setLang(LANG === 'en' ? 'ar' : 'en');
-  if ($('#sso')) ssoButtons($('#sso'), tab).catch(() => {});
+  if ($('#sso') && tab !== 'staff') ssoButtons($('#sso'), tab).catch(() => {});   // Google / Microsoft: management only (owner)
   $$('[data-go]', app).forEach(a => a.onclick = e => { e.preventDefault(); authView(a.dataset.go); });
   $('#theme').onclick = e => { e.preventDefault(); toggleTheme(); }; applyTheme(curTheme());
   if ($('#chg')) $('#chg').onclick = e => { e.preventDefault(); LS.set('waad.ccode', null); LS.set('waad.cname', null); LS.set('waad.empno', null); authView('staff'); };
-  if ($('#sforgot')) $('#sforgot').onclick = async e => { e.preventDefault(); const n = $('#af').emp.value.trim(); if (!/^[A-Za-z0-9_-]{1,20}$/.test(n)) return showErr('#aerr', 'اكتب رقمك الوظيفي أولا');
+  if ($('#sforgot')) $('#sforgot').onclick = async e => { e.preventDefault(); const n = arDigits($('#af').emp.value).trim(); if (!/^[A-Za-z0-9_-]{1,20}$/.test(n)) return showErr('#aerr', 'اكتب رقمك الوظيفي أولا');
     try { await db.rpc('staff_password_help', { p_code: ccode, p_emp_no: n }); authView('staff', 'إذا كان الرقم مرتبطا بحساب دخول، وصل طلبك إلى الموارد البشرية في منشأتك، وستزودك بكلمة مرور مؤقتة.'); } catch (er) { showErr('#aerr', er); } };
   if ($('#forgot')) $('#forgot').onclick = async e => { e.preventDefault(); const em = $('#af').email.value.trim(); if (!em) return showErr('#aerr', 'يرجى إدخال البريد الإلكتروني أولا'); try { await authApi.recover(em); authView('in', 'أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك (إن كان مسجلا).'); } catch (er) { showErr('#aerr', er); } };
   $('#af').onsubmit = async e => {
     e.preventDefault(); const f = formData(e.target);
     if (step === 'code') {
-      const c = f.code.replace(/\s/g, '').toUpperCase();
+      const c = arDigits(f.code).replace(/\s/g, '').toUpperCase();   // Arabic-Indic digits from an Arabic keyboard become 0-9
       if (!/^[A-Z0-9]{4,10}$/.test(c)) return showErr('#aerr', 'أدخل رمز المنشأة كما وصلك');
-      try { await busy($('#ab'), async () => { const n = await db.rpc('company_by_code', { p_code: c }); if (!n) throw new Error('رمز المنشأة غير صحيح، تأكد منه مع الموارد البشرية'); LS.set('waad.ccode', c); LS.set('waad.cname', n); authView('staff'); }); } catch (er) { showErr('#aerr', er); }
+      try { await busy($('#ab'), async () => { const n = await db.rpc('company_by_code', { p_code: c }); if (!n) throw new Error('رمز المنشأة غير صحيح، تأكد منه مع الموارد البشرية'); LS.set('waad.ccode', c); LS.set('waad.cname', n); authView('pick'); }); } catch (er) { showErr('#aerr', er); }
       return;
     }
     if (step === 'login') {
+      f.emp = arDigits(f.emp).trim();
       if (!/^[A-Za-z0-9_-]{1,20}$/.test(f.emp)) return showErr('#aerr', 'أدخل الرقم الوظيفي (أرقام إنجليزية)');
       if (!f.password) return showErr('#aerr', 'أدخل كلمة المرور');
       try { await busy($('#ab'), async () => { await authApi.signIn(staffEmail(ccode, f.emp), f.password); LS.set('waad.authtab', 'staff'); rememberSet(f.remember); LS.set('waad.empno', f.remember ? f.emp : null); return boot(); }); }
@@ -421,10 +466,10 @@ function authView(tab = LS.get('waad.authtab') || 'staff', msg = '') {
     try {
       await busy($('#ab'), async () => {
         if (tab === 'in') { await authApi.signIn(f.email, f.password);
-          if (IN_APP) {   // the app: the account must belong to the company whose code was entered
+          if (split) {   // signed in under a company code: open that company (the app refuses an account of another company)
             const comps = await db.rpc('my_companies').catch(() => []); const c = (comps || []).find(x => (x.code || '').toUpperCase() === ccode.toUpperCase());
-            if (!c) { await authApi.signOut().catch(() => {}); throw new Error('هذا الحساب غير مرتبط بالمنشأة التي أدخلت رمزها'); }
-            S.cid = c.company_id; LS.set('waad.cid', c.company_id); }
+            if (!c && IN_APP) { await authApi.signOut().catch(() => {}); throw new Error('هذا الحساب غير مرتبط بالمنشأة التي أدخلت رمزها'); }
+            if (c) { S.cid = c.company_id; LS.set('waad.cid', c.company_id); } }
           LS.set('waad.authtab', 'in'); rememberSet(f.remember); return boot(); }
         const signedIn = await authApi.signUp(f.email, f.password);
         if (signedIn) return boot();
@@ -512,23 +557,26 @@ async function loadContext(pre) {
   let c = S.companies.find(x => x.company_id === S.cid) || S.companies[0];
   S.cid = c.company_id; LS.set('waad.cid', S.cid); S.role = c.role; S.roles = new Set(c.roles && c.roles.length ? c.roles : [c.role]); S.emp = c.employee_id; S.mustChange = !!c.must_change_password; if (c.code) { LS.set('waad.ccode', c.code); LS.set('waad.cname', c.name); }
   const fr = ['accountant', 'storekeeper', 'manager', 'employee'].filter(r => S.roles.has(r));   // jobs whose permissions HR sets (0111, 0112)
-  const [[co], [sub], , fp, me, pf, team] = await Promise.all([db.get('companies', { id: 'eq.' + S.cid }), db.get('company_subscriptions', { company_id: 'eq.' + S.cid }).catch(() => []), preloadNames(),
+  // everything the start needs goes out in one round (each round trip to the server costs ~0.25 s from Riyadh)
+  const [[co], [sub], , fp, me, pf, team, grp, plan, , prj0, dlv0] = await Promise.all([db.get('companies', { id: 'eq.' + S.cid }), db.get('company_subscriptions', { company_id: 'eq.' + S.cid }).catch(() => []), preloadNames(),
     fr.length ? db.get('finance_permissions', { company_id: 'eq.' + S.cid, role: 'in.(' + fr.join(',') + ')', select: 'perm' }) : [],
     S.emp ? db.get('employees', { id: 'eq.' + S.emp }) : [], S.emp ? db.get('petty_funds', { employee_id: 'eq.' + S.emp, select: 'id', limit: 1 }).catch(() => []) : [],
-    S.emp ? db.get('employees', { company_id: 'eq.' + S.cid, manager_id: 'eq.' + S.emp, end_date: 'is.null', select: 'id', limit: 1 }).catch(() => []) : []]);
-  S.company = co; S.sub = sub || null;
-  // the group this account owns (0140/0141): adds «المجموعة» under the dashboard once known
-  S.group = c.group_id ? await db.rpc('my_group').catch(() => null) : null;
-  // the plan (0172): reports by e-mail, the interactive report, forecasts, branches, groups and the API are in «ريادة»
-  S.plan = await db.rpc('my_plan', { p_company: S.cid }).catch(() => null); S.premium = !S.plan || S.plan.premium !== false;   // null unless this account owns the group
-  if (typeof cfLoad === 'function') await cfLoad();
+    S.emp ? db.get('employees', { company_id: 'eq.' + S.cid, manager_id: 'eq.' + S.emp, end_date: 'is.null', select: 'id', limit: 1 }).catch(() => []) : [],
+    // the group this account owns (0140/0141): adds «المجموعة» under the dashboard once known
+    c.group_id ? db.rpc('my_group').catch(() => null) : null,
+    // the plan (0172): reports by e-mail, the interactive report, forecasts, branches, groups and the API are in «ريادة»
+    db.rpc('my_plan', { p_company: S.cid }).catch(() => null),
+    typeof cfLoad === 'function' ? cfLoad() : null,
+    S.emp ? db.rpc('my_time_projects', { p_company: S.cid }).catch(() => []) : [], S.emp ? db.rpc('my_deliveries', { p_company: S.cid }).catch(() => []) : []]);
+  S.company = co; S.sub = sub || null; S.group = grp;
+  S.plan = plan; S.premium = !S.plan || S.plan.premium !== false;   // null unless this account owns the group
   S.perms = new Set();
   (c.perms || []).forEach(p => S.perms.add(p));
   if (!(c.perms || []).length) fp.forEach(p => S.perms.add(p.perm));   // personal permissions, when set, replace the role's defaults
   S.myEmp = me[0] || null;
   S.hasPetty = pf.length > 0; S.hasTeam = team.length > 0;
-  const [myPrj, myDlv] = await Promise.all([S.emp && (!S.sub || (S.sub.modules || []).includes('proj')) ? db.rpc('my_time_projects', { p_company: S.cid }).catch(() => []) : [],
-    S.emp && (!S.sub || (S.sub.modules || []).includes('sales')) ? db.rpc('my_deliveries', { p_company: S.cid }).catch(() => []) : []]);
+  const modIn = m => !S.sub || (S.sub.modules || []).includes(m);
+  const myPrj = modIn('proj') ? prj0 || [] : [], myDlv = modIn('sales') ? dlv0 || [] : [];
   S.drv = myDlv.length > 0;   // «توصيلاتي» for an employee who has deliveries (0163)
   if (typeof offCtxSave === 'function') setTimeout(offCtxSave, 0);   // what the offline screen needs next time (0166)
   S.myTime = myPrj.length > 0; S.myPM = myPrj.some(p => p.manager);   // «ساعات عملي» and the manager of a project (0123, 0125)
@@ -552,7 +600,7 @@ async function ssoButtons(el, tab) {
   const back = location.origin + location.pathname;
   el.innerHTML = `<div class="row" style="align-items:center;gap:8px;margin:14px 0 10px"><span style="flex:1;border-top:1px solid var(--line)"></span><span class="muted small">${esc(tr('أو'))}</span><span style="flex:1;border-top:1px solid var(--line)"></span></div>
     ${ps.map(([k, n, svg]) => `<a class="btn full" data-sso="${k}" href="${esc(CFG.url + '/auth/v1/authorize?provider=' + k + (k === 'azure' ? '&scopes=email' : '') + '&redirect_to=' + encodeURIComponent(back))}" style="margin-top:6px;gap:8px;justify-content:center">
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">${svg}</svg>${esc(tr(tab === 'staff' ? 'دخول الإدارة بحساب' : 'المتابعة بحساب'))} ${n}</a>`).join('')}
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">${svg}</svg>${esc(tr('المتابعة بحساب'))} ${n}</a>`).join('')}
     ${tab === 'up' ? `<p class="muted small" style="margin:8px 0 0">${esc(tr('بالمتابعة توافق على الشروط والأحكام وسياسة الخصوصية.'))}</p>` : ''}`;
 }
 // links from auth emails (password recovery, sign-up confirmation) come back as #access_token=…&type=… or #error=…
@@ -607,6 +655,7 @@ async function boot() {
     if (!(comps || []).length && /@admin\.waad\.app$/i.test((S.session.user || {}).email || '')) { location.href = ADMIN_URL; return; }
     if (!(comps || []).length && await db.rpc('my_ended').catch(() => false)) return endedView();
     if (!(await loadContext(comps))) return onboardView();
+    setTimeout(() => pushNativeEnable(true), 1500);   // the store apps keep their device token current
     if (S.mustChange) return changePasswordView(true);
     if (S.sub && S.sub.status === 'pending') return pendingView();
   } catch (e) {

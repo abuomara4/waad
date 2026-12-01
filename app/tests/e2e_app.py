@@ -57,7 +57,7 @@ with sync_playwright() as pw:
     lp.wait_for_selector('#af input[name=password2]')
     ok(lp.locator('input[name=agree]').count() == 1 and 'start=' not in lp.url, 'app/?start=signup opens the new-account form and cleans the address bar')
     site = BASE + '/'   # the website is one folder up from the app
-    ok(lp.get_attribute('#tosite', 'href') == site, 'the sign-in screen links back to the website')
+    ok(lp.locator('#tosite').count() == 0 and lp.locator('.afoot.acopy').count() == 1, 'sign-in: no website link; terms above, «نظام وعد السحابي» line at the bottom (owner)')
     lp.click('.afoot a[href="#/privacy"]'); lp.wait_for_selector('.legal')
     ok(lp.get_attribute('#tosite', 'href') == site and lp.locator('#lback').count() == 1, 'privacy / terms pages link back to the website and to sign-in')
     lp.context.close()
@@ -102,6 +102,9 @@ with sync_playwright() as pw:
     go(o, '#/employees'); o.click('#ne'); o.fill('#dlg input[name=emp_no]', '5000'); o.fill('#dlg input[name=full_name]', 'مكرر'); o.fill('#dlg input[name=basic]', '1'); o.click('#mok')
     o.wait_for_selector('#merr .err'); ok('مستخدم مسبقا' in o.inner_text('#merr').replace('\u064b', ''), 'duplicate employee number shows Arabic error'); o.click('#mx')
     go(o, '#/employees'); ok(o.locator('tbody tr').count() == 3, 'employees list shows 3')
+    o.click('#ne'); o.wait_for_selector('#dlg input[name=basic]'); o.locator('#dlg input[name=basic]').press_sequentially('١٢٥٠٠'); o.locator('#dlg input[name=full_name]').press_sequentially('أحمد ٣')
+    ok(o.input_value('#dlg input[name=basic]') == '12500' and o.input_value('#dlg input[name=full_name]') == 'أحمد 3', 'Arabic digits typed in any field are kept as 0-9')
+    o.click('#mx'); o.wait_for_timeout(200)
 
     # invites
     def invite(email, role, emp_label):
@@ -1632,7 +1635,7 @@ with sync_playwright() as pw:
     sp.goto(BASE + '/waad-app.html?start=signin'); sp.wait_for_selector('[data-sso=google]', timeout=10000)
     href = sp.get_attribute('[data-sso=google]', 'href')
     ok(sp.locator('[data-sso]').count() == 1 and '/auth/v1/authorize?provider=google' in href and 'redirect_to=' in href, 'sso: only the providers switched on show a button, pointing to the provider sign-in')
-    sp.goto(BASE + '/waad-app.html?start=staff'); sp.wait_for_selector('[data-sso=google]', timeout=10000); ok('دخول الإدارة بحساب Google' in sp.inner_text('[data-sso=google]'), 'sso: the first screen (staff sign-in) also offers management sign-in with Google')
+    sp.goto(BASE + '/waad-app.html?start=staff'); sp.wait_for_selector('#af'); sp.wait_for_timeout(1500); ok(sp.locator('[data-sso]').count() == 0 and sp.locator('#ainst').count() == 0, 'sso: no Google button on the employee side and no «install» button on the sign-in (owner)')
     sp.context.close()
     # company announcement: posted by HR, shown on the home page
     go(o, '#/announcements'); o.wait_for_selector('#annn'); o.click('#annn'); o.wait_for_selector('#dlg[open] input[name=title]')

@@ -30,9 +30,16 @@ jobs:
           WA_PHONE_ID: ${{ secrets.WA_PHONE_ID }}
           WA_TO: ${{ secrets.WA_TO }}
           WA_TEMPLATE: ${{ secrets.WA_TEMPLATE }}
+          # the store apps' notifications (0174), each only once its keys are added: iPhone (Apple .p8 key) and Android (Firebase)
+          APNS_KEY_P8: ${{ secrets.APNS_KEY_P8 }}
+          APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
+          APNS_TEAM_ID: ${{ secrets.APNS_TEAM_ID }}
+          APNS_ENV: ${{ secrets.APNS_ENV }}
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
         run: |
           command -v psql >/dev/null || sudo apt-get install -y -qq postgresql-client > /dev/null
           pip install --break-system-packages -q pywebpush==2.0.3 > /dev/null 2>&1 || echo '::warning::pywebpush not installed'
+          if [ -n "$APNS_KEY_P8$FCM_SERVICE_ACCOUNT" ]; then pip install --break-system-packages -q 'PyJWT[crypto]==2.9.0' 'httpx[http2]==0.27.2' 'google-auth==2.35.0' requests > /dev/null 2>&1 || echo '::warning::store push libraries not installed'; fi
           python3 .github/scripts/notify_new_companies.py
       # Uptime: the website, the system, the admin site, Supabase and the database; alerts the team on a change (state kept in the cache)
       - uses: actions/cache/restore@v4
