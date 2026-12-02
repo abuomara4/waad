@@ -107,7 +107,7 @@ async function rfqLinks(r, parties) {
     const p = sup.find(x => x.id === $('#rls', d).value); if (!p) return;
     const t = await db.rpc('rfq_invite', { p_rfq: r.id, p_party: p.id }), url = location.origin + location.pathname + '#/rfqa/' + t;
     const msg = tr('السادة') + ' ' + p.name + tr('،') + '\n' + tr('نرجو تزويدنا بعرض سعر لطلب') + ' ' + r.no + ' «' + r.title + '»' + (r.reply_by ? ' ' + tr('قبل') + ' ' + r.reply_by : '') + '.\n' + url;
-    $('#rlo', d).innerHTML = `<input id="rlu" readonly dir="ltr" value="${esc(url)}" style="width:100%"><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn" id="rlc">${esc(tr('نسخ الرابط'))}</button>
+    $('#rlo', d).innerHTML = `<input id="rlu" readonly dir="ltr" value="${esc(url)}" style="width:100%" aria-label="${esc(tr('الرابط'))}"><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn" id="rlc">${esc(tr('نسخ الرابط'))}</button>
       ${p.phone ? waBtn(p.phone, msg, tr('إرسال واتساب'), 'btn wa') : ''}${p.email ? `<a class="btn" href="mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent(tr('طلب عرض سعر') + ' ' + r.no)}&body=${encodeURIComponent(msg)}">${esc(tr('إيميل'))}</a>` : ''}</div>`;
     $('#rlc', d).onclick = () => { navigator.clipboard && navigator.clipboard.writeText(url).then(() => toast(tr('نُسخ الرابط'))).catch(() => $('#rlu', d).select()); };
   });

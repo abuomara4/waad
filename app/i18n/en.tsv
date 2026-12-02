@@ -369,9 +369,11 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أضفهما في بطاقة العميل	add them on the customer card
 أضيفه لاحقا	add it later
 أطفئ خيار	Turn off the
+أطفئه ليعمل دخول الموظفين	turn it off for staff sign-in to work
 أظهر بريدي لزملائي	Show my e-mail to colleagues
 أظهر جوالي لزملائي	Show my mobile to colleagues
 أعتمد أمر التغيير	I approve the change order
+أعد	Repeat
 أعد الاختبار	Retake the quiz
 أعد الربط مع فاتورة	link it to Fatoora again
 أعد المحاولة	try again
@@ -737,6 +739,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أُلغيت الفاتورة	Invoice voided
 أُنشئ أمر البيع	Sales order created
 أُنشئ أمر الشراء	Purchase order created
+أُنشئ حساب بهذا الرقم للتو من مكان آخر	An account with this number was just created elsewhere
 أُنشئت الفاتورة المتكررة	Recurring invoice created
 أُنشئت المتغيرات	Variants created
 أُهلك	Depreciated
@@ -3022,6 +3025,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 العمولة على ح	The fee goes to a/c
 العميل	Customer
 العميل أو المورد	Customer or supplier
+العميل أو المورد لا يخص هذه المنشأة	The customer or supplier does not belong to this company
 العميل غير موجود	Customer not found
 العميل مدين والمورد دائن	A customer is a debit and a supplier a credit
 العميل والمورد	Customer and supplier
@@ -4369,6 +4373,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تأكد من هوية الموظف قبل تسليمه كلمة المرور	Confirm the employee's identity before handing over the password
 تأكد منه مع الموارد البشرية	check it with HR
 تأكيد	Confirm
+تأكيد البريد مفعّل في إعدادات تسجيل الدخول	E-mail confirmation is on in the sign-in settings
 تأكيد الحجز	Confirm booking
 تأكيد كلمة المرور	Confirm password
 تأكيدها	Confirm it
@@ -4884,6 +4889,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تعذّر الاتصال بالخادم	Could not reach the server
 تعذّر الدخول	Could not sign in
 تعذّر الوصول إلى خادم البريد	Could not reach the mail server
+تعذّر تأكيد الحساب الجديد	The new account could not be confirmed
 تعذّر تحديد موقعك	Could not get your location
 تعذّر تحميل النسخة التجريبية	The demo could not be loaded
 تعذّر تحميل جزء من النظام	Part of the system could not be loaded
@@ -5140,6 +5146,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تواصل مع الشركة	contact the company
 تواصل مع العميل	Contact the customer
 تواصل مع الموارد البشرية	contact HR
+تواصل مع وعد	contact Waad
 تواصل معنا	Contact us
 تواصل معنا بالواتساب إذا الأمر عاجل	contact us on WhatsApp if it is urgent
 تواصل معهم قبل ما تنتهي	Contact them before it ends
@@ -5435,6 +5442,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حان موعد قرار الحذف منذ	Deletion decision due since
 حان موعده	Due now
 حاول بعد ربع ساعة	try again in 15 minutes
+حاول بعد ساعة	try again in an hour
 حاول بعد عشر دقائق	try again in ten minutes
 حاول بعد قليل	try again shortly
 حاول لاحقا	try later
@@ -5485,6 +5493,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حد خصم الكاشير يُضاف فوق العرض فقط	The cashier's discount limit applies on top of the promotion only
 حد ساعات الاستئذان بين	Permit hours limit between
 حد ساعات الاستئذان في الشهر	Permit hours per month
+حد سير البريد اليومي	Daily limit of e-mail CVs
 حد طلبات نسيان البصمة في الشهر	Forgotten-fingerprint requests per month
 حد لكل فئة مطالبة	A limit for each claim category
 حد للمطالبة الواحدة وحد شهري	a per-claim limit and a monthly limit
@@ -6560,6 +6569,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 سياسة جديدة	New policy
 سيتواصل معك فريق	You will hear from the team of
 سيدخل الموظف برمز المنشأة	The employee will sign in with the company code
+سير بريد التوظيف غير الموزعة	Recruitment-mailbox CVs not assigned
 سيرة	CVs
 سيصدر القرار	The decision will be
 سيفتح واتساب لتختار المحادثة بنفسك	WhatsApp will open so you can choose the chat
@@ -6792,6 +6802,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 صندوق صغير لموظف يصرف منه المصروفات النثرية	A small fund an employee spends incidental expenses from
 صنف	Item
 صنف أو حساب مصروف	Item or expense account
+صنف المخزون	Stock item
 صنف بمتغيرات	Item with variants
 صنف جديد	New item
 صنف غير موجود	Item not found
@@ -6936,6 +6947,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 طلبات عروض الأسعار	Requests for quotation
 طلبات في اليوم	requests per day
 طلبات كثيرة الآن	Too many applications right now
+طلبات كثيرة من هذا الجهاز	Too many applications from this device
 طلبات لم تُعتمد	Requests not approved
 طلبات مرسلة	Requests sent
 طلبات معلقة	Pending requests
@@ -8477,6 +8489,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لم يكتمل التفعيل	It could not be turned on
 لم يُؤكَّد البريد بعد	Email not confirmed yet
 لم يُتحقق منها بعد	Not checked yet
+لم يُثبت أن هذا الحساب أنشأته الموارد البشرية	It is not proven that HR created this account
 لم يُجهَّز مسير رواتب	No payroll prepared for
 لم يُحدد موعد المقابلة	The interview time is not set
 لم يُحدد نوع المقابلة	The interview type is not set
@@ -8697,6 +8710,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 متطابق	Matched
 متطلبات تحليل السير	CV analysis requirements
 متفائل	Optimistic
+متقدمون في مرحلة مبكرة بعد إغلاق وظيفتهم	Applicants left in an early stage after their opening closed
 متكرر	Recurring
 متميز	Outstanding
 متوازن	Balanced
@@ -8945,6 +8959,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مسؤول مشتريات	Purchasing officer
 مسائية	Evening
 مساحة التوقيع	Signature area
+مساحة النظام ممتلئة مؤقتا ولا تُقبل ملفات جديدة الآن	The system's storage is full for now and new files are not accepted
 مساحة قاعدة البيانات والملفات	Database and file storage
 مسار	Path
 مسار اعتماد كل نوع طلب ومن يرفع طلبات الشراء يُحددان في	Each request type's approval path and who may raise purchase requests are set in
@@ -9473,6 +9488,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 موازنة شهرية لكل حساب إيرادات ومصروفات	Monthly budget per revenue and expense account
 مواصفات	Specification
 مواطن خليجي	GCC national
+مواعيد	events
 مواعيد العملاء	Customer appointments
 موافق لسنة	Consented for
 موافقة	Accept
@@ -10673,6 +10689,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يوافق الزميل أولا	The colleague accepts first
 يوجد تسجيل أحدث من هذا الوقت	There is a newer punch than this time
 يوجد جرد مفتوح لهذا المستودع	This warehouse already has an open count
+يوجد حساب قديم بهذا الرقم تعذّر حذفه	An old account with this number could not be removed
 يوجد طلب تبديل مفتوح لهذا اليوم	There is already an open swap request for this day
 يوجد طلب توقيع قائم لهذا المستند	There is already an open signature request for this document
 يوجد طلب نقل أو ترقية لهذا الموظف قيد الاعتماد	This employee already has a transfer or promotion request awaiting approval

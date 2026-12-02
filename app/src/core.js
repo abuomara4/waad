@@ -242,7 +242,7 @@ const authApi = {
   async recover(email) { const r = await fetch(CFG.url + '/auth/v1/recover?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }); if (!r.ok) { const j = await r.json().catch(() => ({})); throw new ApiError(authMsg(j), r.status); } },
   async setPassword(password) { await api('/auth/v1/user', { method: 'PUT', body: { password } }); },
   // HR creates a staff account without touching its own session
-  async createStaff(email, password) { const r = await fetch(CFG.url + '/auth/v1/signup', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) }).catch(e => { throw new ApiError(arMsg(e.message), 0); }); const j = await r.json().catch(() => ({})); if (!r.ok && !/already registered|already exists/i.test(j.msg || j.message || '')) throw new ApiError(authMsg(j), r.status); return { confirmed: !!j.access_token, existed: !r.ok }; },
+  async createStaff(email, password) { const r = await fetch(CFG.url + '/auth/v1/signup', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) }).catch(e => { throw new ApiError(arMsg(e.message), 0); }); const j = await r.json().catch(() => ({})); if (!r.ok && !/already registered|already exists/i.test(j.msg || j.message || '')) throw new ApiError(authMsg(j), r.status); return { confirmed: !!j.access_token, existed: !r.ok, token: j.access_token || null }; },
   async signOut() { try { await api('/auth/v1/logout', { method: 'POST', retry: false }); } catch (e) {} setSession(null); LS.set('waad.cid', null); S.cid = null; },
 };
 
@@ -1208,7 +1208,11 @@ async function openAttachment(id, table = 'request_attachments') {
   const w = window.open('', '_blank');
   try { const [a] = await db.get(table, { id: 'eq.' + id, select: 'file_name,mime,data' }); if (!a) throw new Error('المرفق غير موجود');
     const bin = atob(a.data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    const url = URL.createObjectURL(new Blob([u], { type: a.mime }));
+    // only PDFs and pictures open in a tab; anything else (Word, Excel, drawings…) is downloaded — a stored HTML or SVG file
+    // opened from a blob would run inside the system with the user's session
+    const inline = /^(application\/pdf|image\/(jpeg|png|webp|gif))$/.test(String(a.mime || '').toLowerCase());
+    const url = URL.createObjectURL(new Blob([u], { type: inline ? a.mime : 'application/octet-stream' }));
+    if (!inline) { if (w) w.close(); const l = document.createElement('a'); l.href = url; l.download = a.file_name || 'file'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); return; }
     if (w) w.location = url; else location.href = url;
   } catch (er) { if (w) w.close(); toast(er.message); }
 }

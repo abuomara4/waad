@@ -487,13 +487,29 @@ select t.ok(:'staff_mail' = '7001.' || lower(:'ccode') || '@staff.waad.app', 'st
 select t.err($$select public.link_staff_login('$$ || :'cid' || $$', '$$ || :'e_staff' || $$')$$, 'لم يُنشأ', 'cannot link before the account exists');
 select t.err($$select public.link_staff_login('$$ || :'cid' || $$', '$$ || :'e_badno' || $$')$$, 'حروف إنجليزية', 'non-latin employee number rejected for login');
 reset role;
-insert into auth.users(id, email, encrypted_password) values ('00000000-0000-0000-0000-000000000020', :'staff_mail', crypt('Temp#12345', gen_salt('bf')));
+-- an impostor signs up the coming employee's address before HR does (external review, 2026-12-02 → 0186)
+insert into auth.users(id, email, encrypted_password) values ('00000000-0000-0000-0000-000000000022', :'staff_mail', crypt('Imp0ster!x', gen_salt('bf')));
 insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000000021', 'attacker@test');
 select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
 select t.err($$select public.link_staff_login('$$ || :'cid' || $$', '$$ || :'e_staff' || $$')$$, 'غير مصرح', 'a manager cannot create staff logins');
+select t.err($$select public.staff_login_prepare('$$ || :'cid' || $$', '$$ || :'e_staff' || $$')$$, 'غير مصرح', 'a manager cannot prepare staff logins');
 reset role;
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.err($$select public.link_staff_login('$$ || :'cid' || $$', '$$ || :'e_staff' || $$')$$, 'لم يُثبت', 'staff login: an account HR did not create (the impostor''s) is never linked');
 select t.err($$select public.link_staff_login('$$ || :'cid' || $$', '$$ || :'e_staff' || $$', 'hr')$$, 'غير مصرح', 'HR cannot make another HR via staff login');
+select public.staff_login_prepare(:'cid', :'e_staff', 'employee') as snonce \gset
+reset role;
+select t.ok(not exists(select 1 from auth.users where id = '00000000-0000-0000-0000-000000000022'), 'staff login: preparing deletes the impostor''s account, and with it every session it had');
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.err($$select * from public.staff_login_intents$$, 'permission denied', 'staff login: the one-time codes cannot be read, even by HR');
+reset role;
+-- HR's screen creates the account (here directly), which proves itself with the one-time code using its own token
+insert into auth.users(id, email, encrypted_password) values ('00000000-0000-0000-0000-000000000020', :'staff_mail', crypt('Temp#12345', gen_salt('bf')));
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000020', false); set role authenticated;
+select t.err($$select public.staff_login_claim('$$ || repeat('0', 32) || $$')$$, 'غير مصرح', 'staff login: a guessed code does not prove the account');
+select public.staff_login_claim(:'snonce');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
 select public.link_staff_login(:'cid', :'e_staff', 'employee');
 select t.err($$select public.link_staff_login('$$ || :'cid' || $$', '$$ || :'e_staff' || $$')$$, 'مسبقاً', 'cannot link the same employee twice');
 select t.ok((select by_number and must_change_password from public.staff_logins(:'cid') where employee_id = :'e_staff'), 'staff login listed, flagged to change password');
@@ -2883,8 +2899,8 @@ update public.employees set end_date = '2020-01-01' where id = :'e_old';
 
 -- ================= USER GUIDE QUIZ (0084) =================
 select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
-select public.guide_quiz_submit(:'cid', 'emp', '{"e1":1,"e2":0,"e3":2,"e4":0,"e5":1,"e6":2,"e7":0,"e8":0,"e9":1,"e10":2}') as gq1 \gset
-select t.ok((:'gq1'::jsonb->>'score')::int = 10 and (:'gq1'::jsonb->>'passed')::boolean, 'guide quiz: all right answers pass (marked by the database)');
+select public.guide_quiz_submit(:'cid', 'emp', '{"e1":1,"e2":0,"e3":2,"e4":0,"e5":1,"e6":2,"e7":0,"e8":0,"e9":1,"e10":2,"e11":1,"e12":0}') as gq1 \gset
+select t.ok((:'gq1'::jsonb->>'score')::int = 12 and (:'gq1'::jsonb->>'passed')::boolean, 'guide quiz: all right answers pass (marked by the database)');
 select public.guide_quiz_submit(:'cid', 'emp', '{"e1":0,"e2":0,"e3":2,"e4":0,"e5":0}') as gq2 \gset
 select t.ok((:'gq2'::jsonb->>'score')::int = 3 and not (:'gq2'::jsonb->>'passed')::boolean and (:'gq2'::jsonb->'wrong') ? 'e6' and (:'gq2'::jsonb->'wrong') ? 'e1', 'guide quiz: wrong or missing answers are listed and fail under 80%');
 select t.ok((select count(*) from public.guide_quiz_results where company_id = :'cid') = 2, 'guide quiz: the employee sees their own attempts');
@@ -5675,6 +5691,73 @@ select t.err($$select * from public.trial_nurture_due()$$, 'permission denied', 
 select t.err($$select public.platform_activity()$$, '42501|مصرح|فريق', 'activity: only the Waad team sees company activity');
 reset role;
 update public.company_subscriptions set status = 'active', welcomed_at = now(), nurture = '{}' where company_id = :'cid';
+-- ================= SECURITY REVIEW (0185) =================
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+insert into public.parties(company_id, kind, name) values (:'cid2', 'customer', 'عميل منشأة أخرى') returning id as xparty \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select t.err($$select public.post_sales_invoice('$$ || :'cid' || $$', jsonb_build_object('party', '$$ || :'xparty' || $$', 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'i3' || $$', 'qty', 1, 'price', 10))))$$,
+  'لا يخص|42501|اختر', 'security: an invoice cannot point at another company''s customer');
+select t.err($$select public.po_save_wh('$$ || :'cid' || $$', jsonb_build_object('party', '$$ || :'xparty' || $$', 'lines', jsonb_build_array(jsonb_build_object('account', '5300', 'qty', 1, 'price', 10))))$$,
+  'لا يخص|42501|المورد|اختر', 'security: a purchase order cannot point at another company''s party');
+select t.err($$insert into public.project_docs(company_id, project_id, title, file_name, mime, data) values ('$$ || :'cid' || $$', '$$ || :'cp' || $$', 'مخطط', 'x.html', 'text/html', 'PHNjcmlwdD4=')$$,
+  'mime_check|check', 'security: a project document cannot be an HTML page');
+select t.err($$insert into public.project_docs(company_id, project_id, title, file_name, mime, data) values ('$$ || :'cid' || $$', '$$ || :'cp' || $$', 'مخطط', 'x.svg', 'image/svg+xml', 'PHN2Zz4=')$$,
+  'mime_check|check', 'security: nor an SVG picture (it can carry a script)');
+select t.err($$insert into public.agreements(company_id, no, direction, party_id, kind, title, start_date) values ('$$ || :'cid' || $$', 'AG-X', 'sale', '$$ || :'xparty' || $$', 'service', 'عقد دخيل', current_date)$$,
+  'لا يخص|42501|row-level|اختر', 'security: a contract cannot point at another company''s customer (the general guard)');
+insert into public.project_docs(company_id, project_id, title, file_name, mime, data) values (:'cid', :'cp', 'المخطط المعماري', 'a.pdf', 'application/pdf', 'JVBERi0=');
+select t.ok((select count(*) = 1 from public.project_docs where project_id = :'cp' and title = 'المخطط المعماري'), 'security: an ordinary PDF drawing is still accepted');
+reset role;
+-- ================= EXTERNAL REVIEW FIXES (0186) =================
+-- the careers form: 5 applications an hour from one device
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+insert into public.job_openings(company_id, title, positions, status, public) values (:'cid', 'أمين صندوق', 1, 'open', true) returning id as jflood \gset
+reset role;
+select set_config('request.headers', '{"cf-connecting-ip":"198.51.100.77"}', false);
+set role anon;
+select public.careers_apply(:'ctok', :'jflood', 'متقدم رقم ' || i, '05500000' || lpad(i::text, 2, '0'), null, null) from generate_series(1, 5) i;
+select t.err($$select public.careers_apply('$$ || :'ctok' || $$', '$$ || :'jflood' || $$', 'متقدم سادس', '0550000099', null, null)$$, 'هذا الجهاز', 'review: the careers form takes at most 5 applications an hour from one device');
+reset role;
+select set_config('request.headers', '{"cf-connecting-ip":"198.51.100.78"}', false);
+set role anon;
+select public.careers_apply(:'ctok', :'jflood', 'متقدم من جهاز آخر', '0550000098', null, null);
+reset role;
+select t.ok(exists(select 1 from public.candidates where opening_id = :'jflood' and phone = '0550000098'), 'review: another device still applies');
+-- the company code: a flood of wrong codes from many devices does not lock out an employee typing the right one
+delete from public.code_lookups;
+insert into public.code_lookups(ip, ok) select '203.0.113.' || (i % 250), false from generate_series(1, 210) i;
+select set_config('request.headers', '{"cf-connecting-ip":"192.0.2.10"}', false);
+set role anon;
+select t.ok(public.company_by_code(:'ccode') = 'شركة وعد للتجربة', 'review: during a flood of wrong codes, a new device with the right code still gets in');
+reset role;
+insert into public.code_lookups(ip, ok) select '192.0.2.11', false from generate_series(1, 3);
+select set_config('request.headers', '{"cf-connecting-ip":"192.0.2.11"}', false);
+set role anon;
+select t.err($$select public.company_by_code('$$ || :'ccode' || $$')$$, 'محاولات كثيرة', 'review: during a flood, a device that itself failed 3 times waits');
+reset role;
+delete from public.code_lookups;
+select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
+-- storage: every company has an allowance; the database stops taking files before it is full
+select t.ok((select max_file_mb = 100 from public.company_subscriptions where company_id = :'cid2'), 'review: every company has a files allowance (100 MB by default)');
+update public.platform_settings set db_limit_mb = 1;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select t.err($$insert into public.project_docs(company_id, project_id, title, file_name, mime, data) values ('$$ || :'cid' || $$', '$$ || :'cp' || $$', 'مخطط', 'b.pdf', 'application/pdf', 'JVBERi0=')$$,
+  'ممتلئة', 'review: when the database nears the plan''s limit, no new file is taken (protects every company)');
+reset role;
+update public.platform_settings set db_limit_mb = 500;
+-- applicants left in an early stage after their opening closed
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+update public.job_openings set status = 'closed' where id = :'jflood';
+reset role;
+update public.candidates set created_at = now() - interval '200 days' where opening_id = :'jflood';
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.retention_set(:'cid', '{"candidates_idle": 180}');
+select t.ok((public.retention_preview(:'cid')->>'candidates_idle')::int >= 6, 'review: applicants idle 180 days on a closed opening are counted for deletion');
+select public.retention_run(:'cid');
+select t.ok(not exists(select 1 from public.candidates where opening_id = :'jflood'), 'review: and deleted by the retention rule');
+select public.retention_set(:'cid', '{}');
+reset role;
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

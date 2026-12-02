@@ -325,12 +325,12 @@ with sync_playwright() as pw:
     o.evaluate("window.print=window.__print;window.dispatchEvent(new Event('afterprint'))")
     go(st, '#/guide'); st.wait_for_selector('[data-quiz=emp]'); st.click('[data-quiz=emp]'); st.wait_for_selector('#dlg[open] .gq')
     st.click('#mok'); st.wait_for_selector('#merr .err'); ok('أجب عن كل الأسئلة' in st.inner_text('#merr'), 'guide quiz: every question must be answered')
-    for q, i in [('e1', 0), ('e2', 0), ('e3', 2), ('e4', 0), ('e5', 1), ('e6', 2), ('e7', 0), ('e8', 0), ('e9', 1), ('e10', 2)]: st.check('#dlg input[name=q_%s][value="%d"]' % (q, i))
+    for q, i in [('e1', 0), ('e2', 0), ('e3', 2), ('e4', 0), ('e5', 1), ('e6', 2), ('e7', 0), ('e8', 0), ('e9', 1), ('e10', 2), ('e11', 1), ('e12', 0)]: st.check('#dlg input[name=q_%s][value="%d"]' % (q, i))
     st.click('#mok'); st.wait_for_selector('#dlg[open] .badge'); t = st.inner_text('#dlg')
-    ok('9 / 10' in t and 'لم يجتز' not in t and 'من أين تطلب إجازة' in t, 'guide quiz: the database marks it (9/10 passes at 80%) and lists the question to review')
-    st.click('#mok'); st.wait_for_timeout(800); ok('9 / 10' in st.inner_text('.gquiz') and 'أعد الاختبار' in st.inner_text('.gquiz'), 'guide quiz: the last result shows under the guide, with a retake button')
+    ok('11 / 12' in t and 'لم يجتز' not in t and 'من أين تطلب إجازة' in t, 'guide quiz: the database marks it (11/12 passes at 80%) and lists the question to review')
+    st.click('#mok'); st.wait_for_timeout(800); ok('11 / 12' in st.inner_text('.gquiz') and 'أعد الاختبار' in st.inner_text('.gquiz'), 'guide quiz: the last result shows under the guide, with a retake button')
     go(o, '#/guide?t=results'); o.wait_for_selector('#gres'); t = o.inner_text('#gres')
-    ok('سارة القحطاني' in t and '9 / 10' in t and 'ناجح' in t, 'guide quiz: the owner sees the employee\'s result')
+    ok('سارة القحطاني' in t and '11 / 12' in t and 'ناجح' in t, 'guide quiz: the owner sees the employee\'s result')
     ok(any('اختبار دليل الاستخدام' in (n.get('t') or '') for n in o.evaluate("loadNotifs()")) , 'guide quiz: the owner\'s alerts mention the new result')
     go(st, '#/profile'); st.wait_for_selector('#upd'); st.click('#upd'); st.fill('#dlg input[name=phone]', '0551112233'); st.click('#mok'); st.wait_for_timeout(600)
     ok(sql("select status||':'||(payload->>'phone')||':'||array_to_string(route,',') from requests where kind='update'") == 'pending:0551112233:p', 'profile change goes to HR as a request (not edited directly)')
@@ -2190,6 +2190,17 @@ with sync_playwright() as pw:
     ok('مدة الخدمة' in o.inner_text('.tl #teos .tout') and o.locator('.tl #tnet').is_hidden(), 'calculators: the end-of-service calculator opens first inside the system')
     o.click('.tl [data-dpick=fin]'); o.wait_for_timeout(300)
     ok(o.evaluate("location.hash") == '#/tools' and o.locator('.tl .tool:not([hidden])').count() == 1 and 'الإجمالي' in o.inner_text('.tl #tvat .tout'), 'calculators: picking finance opens VAT without touching the app address')
+    # accessibility of the new screens (no outside tool): every control has a name a screen reader can say, every image a text
+    A11Y = """() => { const bad = []; const name = el => (el.getAttribute('aria-label') || '').trim() || (el.id && document.querySelector('label[for="' + el.id + '"]') ? 'l' : '') || (el.closest('label') ? 'l' : '') || (el.getAttribute('title') || '').trim() || (el.tagName === 'BUTTON' || el.tagName === 'A' ? el.innerText.trim() : '');
+      for (const el of document.querySelectorAll('#page input:not([type=hidden]), #page select, #page textarea, #page button, #page a[href], #dlg[open] input:not([type=hidden]), #dlg[open] select, #dlg[open] textarea, #dlg[open] button'))
+        if (el.offsetParent !== null && !name(el)) bad.push(el.tagName.toLowerCase() + (el.name ? '[' + el.name + ']' : el.id ? '#' + el.id : ''));
+      for (const im of document.querySelectorAll('#page img')) if (!im.hasAttribute('alt')) bad.push('img');
+      return bad.slice(0, 6).join(','); }"""
+    for h in ['#/leaveadv', '#/dailypay', '#/variants', '#/promos', '#/purchappr', '#/housing', '#/calendar', '#/tools', '#/restsetup', '#/tables', '#/kitchen', f'#/projects/{prj}?t=subs', f'#/projects/{prj}?t=site', f'#/projects/{prj}?t=pdocs', f'#/projects/{prj}?t=handover']:
+        go(o, h); o.wait_for_timeout(900); r = o.evaluate(A11Y); ok(r == '', 'accessibility: every control and image is named · ' + h + (' · ' + r if r else ''))
+    for h, btn in [('#/variants', '#vnew'), ('#/promos', '#pnew'), (f'#/projects/{prj}?t=site', '#mrn'), (f'#/projects/{prj}?t=pdocs', '#mtn'), ('#/restsetup', '#mgn')]:
+        go(o, h); o.wait_for_selector(btn); o.click(btn); o.wait_for_selector('#dlg[open]'); o.wait_for_timeout(300); r = o.evaluate(A11Y)
+        ok(r == '', 'accessibility: the dialog\'s controls are named · ' + h + ' ' + btn + (' · ' + r if r else '')); o.evaluate("document.getElementById('dlg').close()")
     # the calendar shows a holiday of this month; housing: a unit and an employee housed from the screen
     sqlx(f"insert into holidays(company_id, day, name) values ('{cid}', date_trunc('month', current_date)::date + 14, 'يوم اختبار التقويم') on conflict do nothing")
     go(o, '#/calendar'); o.wait_for_selector('.calday'); ok('يوم اختبار التقويم' in o.inner_text('#page'), 'calendar: a holiday of the month is on the calendar')

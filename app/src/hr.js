@@ -595,10 +595,16 @@ function createStaffLogin(e) {
     <p class="muted small">${esc(tr('موظف مبيعات أو مشتريات أو تسويق أو مشاريع؟ أنشئ دخوله، ثم من «المستخدمون والدعوات» اضغط «الصلاحيات» واختر القالب المناسب.'))}</p>`, {
     ok: 'إنشاء الدخول', onOk: async f => {
       const pw = tempPassword();
+      // 0186: the server clears any account someone else made with this address and gives a one-time code; the account made here
+      // proves itself with that code (using its own token), and only such an account is linked — no sign-in can be taken over early
+      const nonce = await db.rpc('staff_login_prepare', { p_company: S.cid, p_employee: e.id, p_role: f.role });
       const res = await authApi.createStaff(staffEmail(S.company.code, e.emp_no), pw);
+      if (res.existed) throw new Error(tr('أُنشئ حساب بهذا الرقم للتو من مكان آخر — أعد المحاولة'));
+      if (!res.token) throw new Error(tr('تأكيد البريد مفعّل في إعدادات تسجيل الدخول؛ أطفئه ليعمل دخول الموظفين'));
+      const cr = await fetch(CFG.url + '/rest/v1/rpc/staff_login_claim', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json', Authorization: 'Bearer ' + res.token }, body: JSON.stringify({ p_nonce: nonce }) });
+      if (!cr.ok) throw new Error(tr('تعذّر تأكيد الحساب الجديد — أعد المحاولة'));
       await db.rpc('link_staff_login', { p_company: S.cid, p_employee: e.id, p_role: f.role });
-      if (res.existed) await db.rpc('reset_staff_password', { p_company: S.cid, p_employee: e.id, p_password: pw });
-      cache.logins = null; route(); setTimeout(() => credentialsBox(e, pw, !res.confirmed && !res.existed), 60);
+      cache.logins = null; route(); setTimeout(() => credentialsBox(e, pw, false), 60);
     }
   });
 }

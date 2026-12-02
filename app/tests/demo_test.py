@@ -40,6 +40,12 @@ try:
         # English works the same
         pg.evaluate("localStorage.setItem('waad.demo.waad.lang', JSON.stringify('en'))"); pg.reload(); pg.wait_for_selector('#nav'); pg.wait_for_timeout(800)
         ok('Demo' in pg.inner_text('.demobar') or 'sample' in pg.inner_text('.demobar').lower(), 'demo: in English too')
+        # clickjacking: put inside another site's frame, the page takes the whole window instead of showing in the frame
+        fr = ctx.new_page(); fr.set_content('<h1>other site</h1><iframe src="http://localhost:%d/" width="800" height="600"></iframe>' % PORT)
+        fr.wait_for_timeout(2500)
+        broke = fr.url.startswith('http://localhost:%d/' % PORT)   # browsers that allow it: the page took the whole window
+        hidden = broke or any(f != fr.main_frame and f.evaluate("getComputedStyle(document.documentElement).display") == 'none' for f in fr.frames)
+        ok(hidden, 'clickjacking: inside another site\'s frame the system shows nothing to click (hidden, or it takes the whole window)'); fr.close()
         ok(not outside, 'demo: nothing is sent outside the demo files · ' + ', '.join(sorted(set(outside)))[:300])
         ok(not errs, 'demo: no page errors · ' + '; '.join(errs)[:300])
         b.close()

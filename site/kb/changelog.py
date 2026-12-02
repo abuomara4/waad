@@ -3,6 +3,7 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('2 ديسمبر 2026', '2 December 2026', [
+  ('دليل الاستخدام واختبار «اختبر فهمك» يشرحان الميزات الجديدة للموظف ومدير المشروع والإدارة', 'The user guide and its quiz now cover the new features for employees, project managers and admins'),
   ('نسخة تجريبية بدون تسجيل: تصفّح النظام كاملا على شركة وهمية من الموقع مباشرة', 'A demo without sign-up: browse the whole system on a sample company straight from the website'),
   ('فتح أسرع: النظام المثبت يفتح فورا من نسخته على الجهاز ويتحدث في الخلفية، والنماذج ومعرفة رشيد تُحمّل عند الحاجة', 'Faster opening: the installed system opens at once from its copy on the device and updates in the background; forms and Rasheed\'s knowledge load when needed'),
   ('حاسبات الموقع داخل النظام: نهاية الخدمة وصافي الراتب والتأمينات والإضافي والإجازات والضريبة والقروض والتسعير والمخزون وغيرها من قائمة «الحاسبات»', 'The website calculators inside the system: end of service, net pay, GOSI, overtime, leave, VAT, loans, pricing, inventory and more, from «Calculators»'),
