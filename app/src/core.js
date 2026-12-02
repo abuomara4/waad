@@ -267,7 +267,7 @@ const arCount = (n, u) => { const f = AR_PL[u]; n = +n || 0; if (!f) return n + 
 const fdate = d => d ? String(d).slice(0, 10) : '—';
 const ROLES = { owner: 'المالك / المدير العام', admin: 'مدير النظام', hr: 'الموارد البشرية', finance: 'المدير المالي', accountant: 'محاسب', storekeeper: 'أمين مستودع', manager: 'مدير قسم', employee: 'موظف' };
 const STEP = { m: 'المدير المباشر', b: 'مسؤول المشتريات', p: 'الموارد البشرية', h: 'مدير الموارد البشرية', f: 'المالية', g: 'المدير العام' };
-const KIND = { leave: 'إجازة', permit: 'استئذان', cert: 'تعريف بالراتب', advance: 'سلفة', resign: 'استقالة', settle: 'مخالصة', expense: 'مطالبة مصروفات', update: 'تحديث بيانات', punch: 'نسيان بصمة', ticket: 'تذكرة سفر', visa: 'تأشيرة خروج وعودة', purchase: 'طلب شراء', trip: 'رحلة عمل (انتداب)', overtime: 'عمل إضافي', remote: 'عمل عن بعد', move: 'نقل أو ترقية' };
+const KIND = { leave: 'إجازة', permit: 'استئذان', cert: 'تعريف بالراتب', advance: 'سلفة', resign: 'استقالة', settle: 'مخالصة', expense: 'مطالبة مصروفات', update: 'تحديث بيانات', punch: 'نسيان بصمة', ticket: 'تذكرة سفر', visa: 'تأشيرة خروج وعودة', purchase: 'طلب شراء', trip: 'رحلة عمل (انتداب)', overtime: 'عمل إضافي', remote: 'عمل عن بعد', move: 'نقل أو ترقية', custom: 'طلب' };
 const STATUS = { pending: ['بانتظار', 'wait'], approved: ['معتمد', 'ok'], rejected: ['مرفوض', 'bad'], cancelled: ['ملغى', ''], draft: ['مسودة', 'wait'], paid: ['مصروف', 'ok'], posted: ['مرحّلة', 'ok'], void: ['ملغاة', 'bad'] };
 const badge = s => { const [t, c] = STATUS[s] || [s, '']; return `<span class="badge ${c}">${esc(t)}</span>`; };
 const has = (...roles) => roles.some(r => (S.roles || new Set([S.role])).has(r));
@@ -658,6 +658,8 @@ async function boot() {
   if (typeof quoteToken === 'function' && quoteToken()) return quotePublicView(quoteToken());   // a customer answers a quotation: no sign-in
   if (typeof csatToken === 'function' && csatToken()) return csatPublicView(csatToken());   // a customer rates the service: no sign-in
   if (typeof bookToken === 'function' && bookToken()) return bookPublicView(bookToken());   // a customer books an appointment: no sign-in
+  if (typeof kioskToken === 'function' && kioskToken()) return kioskView(kioskToken());   // the attendance kiosk on a tablet: no sign-in
+  if (typeof ppToken === 'function' && ppToken()) return projectPortalView(ppToken());   // a customer follows his project: no sign-in
   if (typeof rfqToken === 'function' && rfqToken()) return rfqPublicView(rfqToken());   // a supplier answers a request for quotation: no sign-in
   if (typeof coToken === 'function' && coToken()) return coPublicView(coToken());   // a customer approves a change order: no sign-in   // the company's public careers page: no sign-in
   if (!S.session) return legalHash() ? legalView(legalHash()) : authView(startTab());
@@ -748,7 +750,7 @@ let NAVC = { approvals: 0 };
 const plainEmp = () => !has('owner', 'admin', 'hr', 'finance', 'manager', 'accountant', 'storekeeper');
 function navItems() {
   const it = []; const g = t => it.push({ g: t });
-  it.push({ h: '#/home', t: 'الرئيسية' }, { h: '#/calendar', t: 'التقويم' });
+  it.push({ h: '#/home', t: 'الرئيسية' }, { h: '#/calendar', t: 'التقويم' }, { h: '#/chat', t: 'المحادثة الداخلية' + (NAVC.chat ? ' (' + NAVC.chat + ')' : '') }, { h: '#/mydash', t: 'لوحاتي' }); if (S.emp && NAVC.fj) it.push({ h: '#/myjobs', t: 'مهامي الميدانية' + ' (' + NAVC.fj + ')' });
   if (typeof GUIDE !== 'undefined') it.push({ h: '#/guide', t: 'دليل الاستخدام' });
   it.push({ h: '#/tools', t: 'الحاسبات' });
   if (typeof archTabs === 'function' && archTabs().length) it.push({ h: '#/archive', t: 'الأرشيف' });   // 0161: each department's finished records and documents
@@ -768,13 +770,13 @@ function navItems() {
     else if (isHR() || isFin() || has('manager')) it.push({ h: '#/analytics', t: 'التحليلات' }); }
   if (isHR() || has('finance')) {
     g('الموارد البشرية');
-    if (isHR()) it.push({ h: '#/hrdash', t: 'لوحة الموارد البشرية' }, { h: '#/compliance', t: 'الامتثال' }, { h: '#/onboarding', t: 'التهيئة والترحيب' }, { h: '#/probation', t: 'تقييم فترة التجربة' }, { h: '#/announcements', t: 'الإعلانات الداخلية' }, { h: '#/permissions', t: 'الصلاحيات' }, { h: '#/okrs', t: 'الأهداف (OKRs)' });
+    if (isHR()) it.push({ h: '#/hrdash', t: 'لوحة الموارد البشرية' }, { h: '#/compliance', t: 'الامتثال' }, { h: '#/onboarding', t: 'التهيئة والترحيب' }, { h: '#/probation', t: 'تقييم فترة التجربة' }, { h: '#/announcements', t: 'الإعلانات الداخلية' }, { h: '#/permissions', t: 'الصلاحيات' }, { h: '#/okrs', t: 'الأهداف (OKRs)' }, { h: '#/reqforms', t: 'منشئ الطلبات' });
     if (isHR()) it.push({ h: '#/companydocs?t=vehicles', t: 'الأسطول والسيارات' });   // and with HR (drivers, documents)
     if (isHR() && !S.emp) it.push({ h: '#/surveys', t: 'الاستبيانات' });
     if (isHR() || has('finance')) it.push({ h: '#/workforce', t: 'خطة القوى العاملة' });
     if (isHR()) it.push({ h: '#/employees', t: 'الموظفون' }, { h: '#/docs', t: 'المستندات والعقود', pill: NAVC.docs });
     if (isHR()) it.push({ h: '#/org', t: 'الهيكل التنظيمي' });
-    if (isHR()) it.push({ h: '#/att', t: 'الحضور والانصراف' });
+    if (isHR()) it.push({ h: '#/att', t: 'الحضور والانصراف' }, { h: '#/kiosks', t: 'كشك الحضور' });
     if (isHR()) it.push({ h: '#/roster', t: 'جدول الورديات' }, { h: '#/policies', t: 'السياسات واللوائح' });
     if (isHR()) it.push({ h: '#/leavecal', t: 'تقويم الإجازات' });
     if (isHR()) it.push({ h: '#/penalties', t: 'المخالفات والجزاءات', pill: NAVC.pen });
@@ -832,12 +834,12 @@ function navItems() {
     if (can('sales') || can('stock')) it.push({ h: '#/orders', t: 'أوامر البيع' }, { h: '#/deliveries', t: 'إشعارات التسليم' });
     if (can('sales') && (S.company || {}).pos_mode === 'restaurant') it.push({ h: '#/tables', t: 'الطاولات والطلبات' }, { h: '#/kitchen', t: 'شاشة المطبخ' });
     if (has('owner', 'admin', 'finance')) it.push({ h: '#/promos', t: 'العروض والكوبونات' }, { h: '#/restsetup', t: 'إعداد المطعم' });
-    if (can('sales')) it.push({ h: '#/pos', t: 'نقطة البيع' }, { h: '#/sales', t: 'فواتير المبيعات' }, { h: '#/recurring', t: 'الفواتير المتكررة' }, { h: '#/agreements', t: 'العقود والاتفاقيات' }, { h: '#/dunning', t: 'تحصيل المتأخرات' }, { h: '#/pricelists', t: 'قوائم الأسعار' }, { h: '#/tickets', t: 'تذاكر الدعم والصيانة' }, { h: '#/subscriptions', t: 'الاشتراكات' }, { h: '#/bookings', t: 'حجز المواعيد' }, { h: '#/csat', t: 'رضا العملاء' }, { h: '#/forecast', t: 'توقعات المبيعات' }, { h: '#/parties/customer', t: 'العملاء' });
+    if (can('sales')) it.push({ h: '#/pos', t: 'نقطة البيع' }, { h: '#/sales', t: 'فواتير المبيعات' }, { h: '#/recurring', t: 'الفواتير المتكررة' }, { h: '#/agreements', t: 'العقود والاتفاقيات' }, { h: '#/dunning', t: 'تحصيل المتأخرات' }, { h: '#/pricelists', t: 'قوائم الأسعار' }, { h: '#/tickets', t: 'تذاكر الدعم والصيانة' }, { h: '#/webchat', t: 'محادثات الزوار' }, { h: '#/fieldjobs', t: 'الخدمة الميدانية' }, { h: '#/shoporders', t: 'طلبات المتجر الإلكتروني' }, { h: '#/rentals', t: 'تأجير المعدات' }, { h: '#/subscriptions', t: 'الاشتراكات' }, { h: '#/bookings', t: 'حجز المواعيد' }, { h: '#/csat', t: 'رضا العملاء' }, { h: '#/forecast', t: 'توقعات المبيعات' }, { h: '#/parties/customer', t: 'العملاء' });
     fm('sales');
   }
   if (isFin() && (can('purch') || can('stock'))) {
     g('المشتريات');
-    if (can('purch')) it.push({ h: '#/purchreq', t: 'طلبات الشراء' }, { h: '#/rfq', t: 'طلبات عروض الأسعار' });
+    if (can('purch')) it.push({ h: '#/purchreq', t: 'طلبات الشراء' }, { h: '#/rfq', t: 'طلبات عروض الأسعار' }, { h: '#/pagreements', t: 'اتفاقيات الشراء الإطارية' });
     it.push({ h: '#/porders', t: 'أوامر الشراء' }, { h: '#/receipts', t: 'استلام البضاعة' });
     if (has('owner', 'admin', 'finance')) it.push({ h: '#/purchappr', t: 'اعتماد المشتريات', pill: NAVC.pappr });
     if (can('purch')) it.push({ h: '#/supinbox', t: 'فواتير الموردين الواردة' }, { h: '#/purchases', t: 'فواتير المشتريات' }, { h: '#/payrun', t: 'دفعة سداد جماعية' }, { h: '#/landed', t: 'التكاليف المحمّلة' }, { h: '#/parties/supplier', t: 'الموردون' });
@@ -846,7 +848,7 @@ function navItems() {
   if (isFin() && (can('stock') || can('items') || can('stockadj'))) {
     g('المخزون');
     it.push({ h: '#/items', t: 'الأصناف والمخزون' }, { h: '#/variants', t: 'الأصناف بمتغيرات' }, { h: '#/warehouses', t: 'المستودعات' });
-    if (can('stock')) it.push({ h: '#/transfers', t: 'تحويلات المخزون' }, { h: '#/mfg', t: 'التصنيع وخطة المواد' });
+    if (can('stock')) it.push({ h: '#/transfers', t: 'تحويلات المخزون' }, { h: '#/mfg', t: 'التصنيع وخطة المواد' }, { h: '#/bins', t: 'مواقع التخزين' }, { h: '#/picking', t: 'قوائم التجهيز والتغليف' }, { h: '#/workcenters', t: 'مراكز العمل ومسارات التصنيع' });
     it.push({ h: '#/counts', t: 'الجرد' });
     if (can('stock')) it.push({ h: '#/expiry', t: 'صلاحية الأصناف' }, { h: '#/reorder', t: 'إعادة الطلب' }, { h: '#/serials', t: 'الأرقام التسلسلية' }, { h: '#/demand', t: 'توقع الطلب على المخزون' }, { h: '#/consignment', t: 'بضاعة الأمانة لدى العملاء' }, { h: '#/quality', t: 'فحص الجودة' }, { h: '#/maintenance', t: 'الصيانة الوقائية' });
     fm('stock');
@@ -1027,6 +1029,9 @@ async function loadNotifs() {
   if (typeof finNotifs === 'function') await finNotifs(add, safe);
   if (typeof projNotifs === 'function') await projNotifs(add, safe);
   if (typeof agNotifs === 'function') await agNotifs(add, safe);
+  if (typeof chatNotifs === 'function') await chatNotifs(add, safe);   // internal chat + website visitors (0188)
+  if (S.emp) { const fj = await safe(db.get('field_jobs', { assigned_to: 'eq.' + S.emp, status: 'in.(scheduled,on_way,started)', select: 'id' })); NAVC.fj = (fj || []).length; if (NAVC.fj) add(NAVC.fj + ' ' + tr('مهام ميدانية مسندة إليك'), '#/myjobs', { hot: 1 }); }
+  if (can('sales')) { const so = await safe(db.get('shop_orders', { company_id: 'eq.' + S.cid, status: 'eq.new', select: 'id' })); if (so && so.length) add(so.length + ' ' + tr('طلبات جديدة من المتجر الإلكتروني'), '#/shoporders', { hot: 1 }); }
   if (typeof prNotifs === 'function') await prNotifs(add, safe);   // forecasts (0167)
   if (typeof pwNotifs === 'function') await pwNotifs(add, safe);
   // the employee's payslip of an approved payroll (also sent to the phone by push_due, key pay:<run>)

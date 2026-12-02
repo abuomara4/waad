@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>محادثة</title>
+<!-- Chat with a company from its own website (0188). Opened by site/chat.js (a button in the company's site) or as a link: chat.html?k=<32-hex key>.
+     Talks to Waad's database only through the anon functions chat_widget_info / chat_open / chat_send / chat_poll; the visitor's private
+     token stays in this browser (localStorage, per company). No cookies, no tracking, nothing from outside. -->
+<style>
+:root{--bg:#fff;--ink:#142039;--mut:#5b6476;--line:#e3e6ec;--me:#1B6CC9;--meink:#fff;--them:#f1f3f7}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1626;--ink:#e8ecf3;--mut:#9aa4b6;--line:#26324a;--them:#1a2438}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 "IBM Plex Sans Arabic","Inter",system-ui,sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}header img{max-height:32px;max-width:90px}header h1{font-size:16px;margin:0}
+#log{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:82%;padding:8px 12px;border-radius:12px;white-space:pre-wrap;word-wrap:break-word}.m.v{align-self:flex-start;background:var(--me);color:var(--meink)}.m.s{align-self:flex-end;background:var(--them)}
+[dir=ltr] .m.v{align-self:flex-end}[dir=ltr] .m.s{align-self:flex-start}
+.note{color:var(--mut);font-size:13px;text-align:center}
+form{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+input,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+textarea{resize:none}input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid #217FE1;outline-offset:1px}
+button{font:inherit;background:var(--me);color:#fff;border:0;border-radius:8px;padding:10px 14px;cursor:pointer}button:disabled{opacity:.6}
+.row{display:flex;gap:8px}.err{color:#c0392b;font-size:13px}
+.foot{color:var(--mut);font-size:11px;text-align:center;padding:0 0 8px}
+</style>
+</head>
+<body>
+<header><img id="lg" alt="" hidden><h1 id="cn">…</h1></header>
+<div id="log" role="log" aria-live="polite"></div>
+<form id="f" novalidate></form>
+<div class="foot" id="ft"></div>
+<script>
+(function () {
+  var DB = 'https://egfygyfmwqxshvwbevdd.supabase.co', KEY = 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r';
+  var P = new URLSearchParams(location.search), k = (P.get('k') || '').toLowerCase(), en = P.get('lang') === 'en' || (!P.get('lang') && !/^ar/i.test(navigator.language || 'ar'));
+  var T = en ? { name: 'Your name', contact: 'Phone or e-mail (optional)', q: 'Your question', start: 'Start the chat', send: 'Send', type: 'Write a message', wait: 'Your message was sent. A team member will answer here; keep this page open or come back later.',
+    closed: 'This chat has ended. Thank you.', none: 'Chat is not available.', again: 'New chat', foot: 'Chat by Waad', busy: 'Please try again.' }
+    : { name: 'اسمك', contact: 'جوالك أو بريدك (اختياري)', q: 'سؤالك', start: 'ابدأ المحادثة', send: 'إرسال', type: 'اكتب رسالة', wait: 'وصلت رسالتك. سيرد عليك أحد الفريق هنا؛ أبقِ الصفحة مفتوحة أو عد إليها لاحقا.',
+    closed: 'انتهت المحادثة. شكرا لك.', none: 'المحادثة غير متاحة.', again: 'محادثة جديدة', foot: 'المحادثة من وعد', busy: 'حاول مرة أخرى.' };
+  if (en) { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; }
+  var $ = function (s) { return document.querySelector(s); }, log = $('#log'), form = $('#f'), last = 0, timer = null, store = 'waad.chat.' + k;
+  var get = function (n) { try { return localStorage.getItem(n); } catch (e) { return null; } }, put = function (n, v) { try { v == null ? localStorage.removeItem(n) : localStorage.setItem(n, v); } catch (e) {} };
+  function rpc(n, b) { return fetch(DB + '/rest/v1/rpc/' + n, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j && j.message) || T.busy); return j; }); }); }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function add(m) { log.appendChild(el('div', 'm ' + (m.side === 'visitor' ? 'v' : 's'), m.body)); log.scrollTop = log.scrollHeight; last = Math.max(last, m.id); }
+  $('#ft').textContent = T.foot;
+  if (!/^[0-9a-f]{32}$/.test(k)) { $('#cn').textContent = T.none; return; }
+  rpc('chat_widget_info', { p_key: k }).then(function (c) {
+    if (!c) { $('#cn').textContent = T.none; return; }
+    $('#cn').textContent = (en && c.company_en) || c.company; document.title = $('#cn').textContent;
+    if (c.logo && /^data:image\/(png|jpeg|webp|gif);base64,/.test(c.logo)) { $('#lg').src = c.logo; $('#lg').hidden = false; }
+    if (c.greeting) log.appendChild(el('div', 'm s', c.greeting));
+    var tok = get(store); tok && /^[0-9a-f]{64}$/.test(tok) ? chat(tok) : start();
+  }).catch(function () { $('#cn').textContent = T.none; });
+  function start() {
+    form.innerHTML = ''; var n = el('input'); n.placeholder = T.name; n.maxLength = 80; n.autocomplete = 'name'; n.setAttribute('aria-label', T.name);
+    var c = el('input'); c.placeholder = T.contact; c.maxLength = 120; c.setAttribute('aria-label', T.contact);
+    var q = el('textarea'); q.rows = 3; q.placeholder = T.q; q.maxLength = 2000; q.setAttribute('aria-label', T.q);
+    var b = el('button', '', T.start); b.type = 'submit'; var e = el('div', 'err');
+    form.append(n, c, q, e, b);
+    form.onsubmit = function (ev) { ev.preventDefault(); b.disabled = true; e.textContent = '';
+      rpc('chat_open', { p_key: k, p_name: n.value, p_contact: c.value, p_body: q.value }).then(function (t) { put(store, t); log.appendChild(el('div', 'note', T.wait)); chat(t); })
+        .catch(function (x) { e.textContent = x.message; b.disabled = false; }); };
+  }
+  function chat(tok) {
+    form.innerHTML = ''; var row = el('div', 'row'), q = el('textarea'); q.rows = 2; q.placeholder = T.type; q.maxLength = 2000; q.setAttribute('aria-label', T.type);
+    var b = el('button', '', T.send); b.type = 'submit'; row.append(q, b); var e = el('div', 'err'); form.append(row, e);
+    q.onkeydown = function (ev) { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); form.requestSubmit(); } };
+    form.onsubmit = function (ev) { ev.preventDefault(); var v = q.value.trim(); if (!v) return; b.disabled = true; e.textContent = '';
+      rpc('chat_send', { p_token: tok, p_body: v }).then(function () { q.value = ''; b.disabled = false; poll(tok); }).catch(function (x) { e.textContent = x.message; b.disabled = false; }); };
+    poll(tok); clearInterval(timer); timer = setInterval(function () { if (!document.hidden) poll(tok); }, 5000);
+  }
+  function poll(tok) {
+    return rpc('chat_poll', { p_token: tok, p_after: last }).then(function (r) {
+      if (!r) { put(store, null); clearInterval(timer); start(); return; }
+      r.msgs.forEach(add);
+      if (r.status === 'closed') { clearInterval(timer); put(store, null); log.appendChild(el('div', 'note', T.closed)); form.innerHTML = ''; var b = el('button', '', T.again); b.type = 'button'; b.onclick = function () { last = 0; log.innerHTML = ''; start(); }; form.append(b); }
+    }).catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>

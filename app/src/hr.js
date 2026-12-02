@@ -71,6 +71,7 @@ VIEWS['#/requests'] = async page => {
   bindRows(page, rs, r => requestDetail(r));
   $$('[data-cancel]', page).forEach(b => b.onclick = async ev => { ev.stopPropagation(); if (!await confirmBox('إلغاء الطلب', 'هل تريد إلغاء هذا الطلب؟', 'إلغاء الطلب')) return; try { await db.rpc('cancel_request', { p_id: b.dataset.cancel }); toast('أُلغي الطلب'); route(); } catch (e) { toast(e.message); } });
   $('#nr', page).onclick = () => newRequest(lt);
+  if (typeof rfButton === 'function') rfButton(page);   // the company's own request forms (0190)
 };
 const leaveLbl = (r, ltn) => (ltn[r.sub] || r.sub) + (r.payload && r.payload.abroad ? ' · ' + tr('خارج المملكة') : '');
 const SEHA_INQUIRY = 'https://www.seha.sa/#/inquiries/slenquiry';
@@ -235,7 +236,7 @@ async function requestDetail(r, { decide } = {}) {
   const SPK = ['expense', 'trip', 'purchase', 'ticket'], atts = r.kind === 'leave' || SPK.includes(r.kind) ? await db.get('request_attachments', { request_id: 'eq.' + r.id, select: 'id,file_name,mime,size,created_at', order: 'created_at' }).catch(() => []) : [];
   const canAttach = (r.kind === 'leave' || SPK.includes(r.kind)) && (isHR() || (r.employee_id === S.emp && r.status === 'pending'));
   const lt = await LEAVE_TYPES(); const ln0 = (lt.find(l => l.code === r.sub) || {}).name_ar, ln = ln0 && r.payload && r.payload.abroad ? ln0 + ' · ' + tr('خارج المملكة') : ln0, skb = await sickBox(r);
-  const body = `<p><b>${esc(KIND[r.kind])}${ln ? ' · ' + esc(ln) : ''}</b> ${badge(r.status)}</p>
+  const body = `<p><b>${esc(r.kind === 'custom' ? (LANG === 'en' && r.payload.title_en) || (r.payload || {}).title || KIND.custom : KIND[r.kind])}${ln ? ' · ' + esc(ln) : ''}</b> ${badge(r.status)}</p>${r.kind === 'custom' && typeof rfAnswers === 'function' ? await rfAnswers(r) : ''}
     ${r._emp ? `<p>الموظف: ${esc(r._emp.full_name)} <span class="muted">(${esc(r._emp.emp_no)})</span></p>` : ''}
     ${r.kind === 'purchase' ? `<div class="tw"><table><thead><tr><th>${esc(tr('البند'))}</th><th class="r">${esc(tr('الكمية'))}</th><th class="r">${esc(tr('السعر التقديري'))}</th></tr></thead><tbody>${((r.payload || {}).lines || []).map(l => `<tr><td>${esc(l.desc)}</td><td class="r num">${+l.qty}</td><td class="r num">${money(l.price)}</td></tr>`).join('')}</tbody></table></div>${r.from_date ? `<p class="small">${esc(tr('مطلوب بتاريخ'))} <span class="num">${fdate(r.from_date)}</span></p>` : ''}` : ''}
     <p class="muted">${r.from_date && r.kind !== 'purchase' ? 'من ' + fdate(r.from_date) + ' إلى ' + fdate(r.to_date) + (r.days ? ' · ' + r.days + ' يوما' : '') : ''}${r.amount != null ? ' المبلغ: ' + money(r.amount) : ''}${r.payload && r.payload.hours ? ' · ' + r.payload.hours + ' ساعة' : ''}${r.payload && r.payload.inst ? ' · ' + r.payload.inst + ' أقساط' : ''}${r.kind === 'punch' ? ` · ${esc(tr('الحضور'))} <b class="num">${esc(r.payload.in || '—')}</b> · ${esc(tr('الانصراف'))} <b class="num">${esc(r.payload.out || '—')}</b>` : ''}</p>
@@ -1171,14 +1172,15 @@ async function delegDialog() {
 const API_SCOPES = { hr: 'الموارد البشرية (الموظفون والأقسام)', sales: 'المبيعات (العملاء وفواتير المبيعات)', purch: 'المشتريات (الموردون وفواتير المشتريات)', stock: 'المخزون (الأصناف والرصيد)', finance: 'المالية (المدفوعات والحسابات وميزان المراجعة)' };
 const API_RES = 'employees, departments, customers, suppliers, items, sales_invoices, purchase_bills, payments, accounts, trial_balance';
 async function apiCard(el) {
-  const keys = await db.get('api_keys', { company_id: 'eq.' + S.cid, order: 'created_at.desc', select: 'id,name,prefix,scopes,expires_at,created_at,last_used_at,uses,revoked_at' }).catch(() => []);
+  const keys = await db.get('api_keys', { company_id: 'eq.' + S.cid, order: 'created_at.desc', select: 'id,name,prefix,scopes,expires_at,created_at,last_used_at,uses,revoked_at,can_write' }).catch(() => []);
   const live = k => !k.revoked_at && (!k.expires_at || k.expires_at > new Date().toISOString());
   el.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">${esc(tr('الربط البرمجي (API)'))}</h2>
       <div class="row" style="gap:6px"><button type="button" class="btn sm" id="apd">${esc(tr('طريقة الربط'))}</button><button type="button" class="btn sm pri" id="apn">${esc(tr('+ مفتاح'))}</button></div></div>
-    <p class="muted small">${esc(tr('لربط نظام آخر (متجر إلكتروني، أداة تقارير، نظام محاسبة) بقراءة بيانات منشأتك. المفتاح للقراءة فقط، ويرى ما تحدده من صلاحيات فقط، ولا تظهر فيه رواتب الموظفين أو هوياتهم أو حساباتهم البنكية.'))}</p>
+    <p class="muted small">${esc(tr('لربط نظام آخر (متجر إلكتروني، أداة تقارير، نظام محاسبة) بقراءة بيانات منشأتك. المفتاح للقراءة، ويضيف فقط إن سمحت له بالإضافة، ويرى ما تحدده من صلاحيات فقط، ولا تظهر فيه رواتب الموظفين أو هوياتهم أو حساباتهم البنكية.'))}</p>
     ${tbl([{ t: 'الاسم', h: k => `<b data-nt>${esc(k.name)}</b><div class="small muted num" dir="ltr">${esc(k.prefix)}…</div>` }, { t: 'الصلاحيات', h: k => k.scopes.map(s => `<span class="badge">${esc(tr((API_SCOPES[s] || s).split(' (')[0]))}</span>`).join(' ') },
       { t: 'آخر استخدام', h: k => k.last_used_at ? `<span class="num">${esc(String(k.last_used_at).slice(0, 16).replace('T', ' '))}</span> · <span class="num">${k.uses}</span>` : '—' },
       { t: 'الحالة', h: k => k.revoked_at ? `<span class="badge">${esc(tr('ملغى'))}</span>` : !live(k) ? `<span class="badge bad">${esc(tr('منتهي'))}</span>` : `<span class="badge ok">${esc(tr('فعّال'))}</span>${k.expires_at ? ` <span class="small muted">${esc(tr('حتى'))} ${fdate(String(k.expires_at).slice(0, 10))}</span>` : ''}` },
+      { t: 'الكتابة', h: k => live(k) ? `<label class="row small" style="gap:4px"><input type="checkbox" data-apw="${k.id}" style="width:auto" ${k.can_write ? 'checked' : ''}> ${esc(tr('يسمح بالإضافة'))}</label>` : (k.can_write ? '✓' : '—') },
       { t: '', h: k => live(k) ? `<button type="button" class="btn sm danger" data-apr="${k.id}">${esc(tr('إلغاء'))}</button>` : '' }], keys, { empty: 'لا توجد مفاتيح' })}`;
   $('#apn', el).onclick = () => modal(tr('مفتاح ربط جديد'), `<div class="fg">${field('اسم يدلّ على النظام المرتبط', inp('n', '', 'required maxlength="80" placeholder="' + esc(tr('مثال: المتجر الإلكتروني')) + '"'), 'wide')}
       <div class="wide">${Object.entries(API_SCOPES).map(([k, t]) => `<label class="row small" style="gap:6px;margin:4px 0"><input type="checkbox" name="s_${k}" style="width:auto"> ${esc(tr(t))}</label>`).join('')}</div>
@@ -1194,7 +1196,12 @@ async function apiCard(el) {
   -H 'apikey: ${esc(CFG.key)}' -H 'Content-Type: application/json' \\
   -d '{"p_key": "waad_…", "p_resource": "customers", "p_since": null, "p_limit": 100, "p_offset": 0}'</pre>
     <p class="small">${esc(tr('الموارد'))}: <span dir="ltr" class="num">${esc(API_RES)}</span></p>
-    <p class="small">${esc(tr('الرد: count و data و next_offset للصفحة التالية. p_since يعيد ما أُنشئ بعد تاريخ معيّن. الحد 500 سجل في الطلب و1000 طلب في الساعة لكل مفتاح.'))}</p>`, { ok: 'تم', wide: true });
+    <p class="small">${esc(tr('الرد: count و data و next_offset للصفحة التالية. p_since يعيد ما أُنشئ بعد تاريخ معيّن. الحد 500 سجل في الطلب و1000 طلب في الساعة لكل مفتاح.'))}</p>
+    <h3>${esc(tr('الإضافة (للمفاتيح المسموح لها بالإضافة)'))}</h3><pre dir="ltr" style="white-space:pre-wrap;font-size:12px;background:var(--bg2,#f4f4f5);padding:10px;border-radius:8px">curl -X POST '${esc(CFG.url)}/rest/v1/rpc/api_post' \\
+  -H 'apikey: ${esc(CFG.key)}' -H 'Content-Type: application/json' \\
+  -d '{"p_key": "waad_…", "p_action": "sales_orders", "p_body": {"external_id": "ORDER-1001", "customer": "&lt;id&gt;", "lines": [{"item": "&lt;id&gt;", "qty": 2, "price": 50}]}}'</pre>
+    <p class="small">${esc(tr('العمليات'))}: <span dir="ltr" class="num">customers, suppliers, items, leads, sales_orders</span>. ${esc(tr('تمر كل إضافة بفحوصات النظام نفسها وتُسجَّل باسم من أنشأ المفتاح. external_id يمنع التكرار عند إعادة المحاولة. لا تعديل ولا حذف عبر الربط.'))}</p>`, { ok: 'تم', wide: true });
+  $$('[data-apw]', el).forEach(c => c.onchange = async () => { try { await db.rpc('api_key_write_set', { p_id: c.dataset.apw, p_on: c.checked }); toast(tr('تم الحفظ')); } catch (e) { c.checked = !c.checked; toast(e.message); } });
   $$('[data-apr]', el).forEach(b => b.onclick = () => modal(tr('إلغاء المفتاح'), `<p>${esc(tr('يتوقف النظام المرتبط بهذا المفتاح عن القراءة فورا.'))}</p>`, {
     ok: 'إلغاء المفتاح', onOk: async () => { await db.rpc('api_key_revoke', { p_id: b.dataset.apr }); toast(tr('أُلغي المفتاح')); apiCard(el); } }));
 }

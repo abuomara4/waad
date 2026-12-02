@@ -131,6 +131,9 @@ if(self===top){{var nf=document.getElementById('nofrm');if(nf)nf.remove();}}else
 {r('restaurant.js')}
 {r('calendar.js')}
 {r('demo.js')}
+{r('extras4.js')}
+{r('extras5.js')}
+{r('extras6.js')}
 {TOOLS_JS}
 {r('tools.js')}
 {r('words.js')}

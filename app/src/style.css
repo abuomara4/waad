@@ -610,3 +610,15 @@ html[lang=en] .tl .ar,html:not([lang=en]) .tl .en{display:none!important}
 .tl .tout p{margin:4px 0}
 .updbar{position:fixed;inset-inline:16px;bottom:16px;z-index:60;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:420px;margin-inline:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line2);border-radius:12px;padding:10px 14px;box-shadow:var(--sh1)}
 .demobar{position:sticky;top:0;z-index:70;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 14px;background:#C9B27B;color:#142039;font-weight:600;font-size:14px;text-align:center}
+/* attendance kiosk on a tablet (0187) */
+.kiosk{min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+.kiosk .khead{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line)}.kiosk .khead img{max-height:44px}.kiosk .kclock{margin-inline-start:auto;font-size:28px;font-weight:700}
+.kiosk .kbody{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px}.kiosk h1{font-size:26px;margin:0}
+.kiosk .kval{font-size:40px;letter-spacing:6px;min-height:52px;min-width:240px;text-align:center;border-bottom:2px solid var(--line2)}.kiosk .kmsg{min-height:26px;font-size:18px;text-align:center}
+.kiosk .kpad{display:grid;grid-template-columns:repeat(3,96px);gap:12px}.kiosk .kpad button{height:80px;font-size:30px;border-radius:14px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);cursor:pointer}
+.kiosk .kgo{min-width:312px;min-height:64px;font-size:22px}
+/* chats (0188) */
+.x5grid{display:grid;grid-template-columns:260px 1fr;gap:12px;align-items:start}@media (max-width:760px){.x5grid{grid-template-columns:1fr}}
+.x5list{padding:6px;max-height:70vh;overflow:auto}.x5it{display:block;padding:8px 10px;border-radius:8px;color:inherit;text-decoration:none}.x5it:hover{background:var(--line)}.x5it.on{background:var(--line)}
+.x5conv{display:flex;flex-direction:column;gap:8px;min-height:360px}.x5msgs{flex:1;max-height:56vh;min-height:220px;overflow:auto;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain}
+.x5m{max-width:80%;align-self:flex-start;background:var(--line);padding:6px 10px;border-radius:12px;white-space:pre-wrap;word-wrap:break-word}.x5m.me{align-self:flex-end;background:#1B6CC9;color:#fff}.x5m.me .muted{color:#dfe8f5}

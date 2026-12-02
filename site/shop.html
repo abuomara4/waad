@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>المتجر</title>
+<!-- A company's simple online store (0191): shop.html?k=<32-hex key>. No online payment: the order goes to the company's «طلبات المتجر»
+     and the company agrees on payment and delivery with the customer. Talks to Waad only through the anon functions shop_view / shop_order.
+     The cart stays in this browser (localStorage, per store). No cookies, no tracking. -->
+<style>
+@font-face{font-family:WaadSAR;src:url(data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkp6aW4AAAEoAAAAYGNtYXBBc9/cAAABlAAAADxnbHlmBDP6KQAAAdgAAACUaGVhZDNQEdwAAACsAAAANmhoZWENUARgAAAA5AAAACRobXR4C9IAbgAAAYgAAAAMbG9jYQAAAEoAAAHQAAAACG1heHAABgArAAABCAAAACBuYW1lLCp8YAAAAmwAAABgcG9zdDmtspwAAALMAAAAMAABAAAAAQAAILOIBV8PPPUAAwgAAAAAAOcr46UAAAAA5yvjpQBuAAAFdAWaAAAAAwACAAAAAAAAAAEAAAds/gwAAAXiAG4AbgV0AAEAAAAAAAAAAAAAAAAAAAADAAEAAAADACkAAgAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwPxAZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAgAAAAAAAAAAPz8/PwAAACAgwQds/gwAAAdsAfQAAAAAAAAAAAAAAAAAAAAgAAAD6AAAAggAAAXiAG4AAAACAAAAAwAAABQAAwABAAAAFAAEACgAAAAGAAQAAQACACAgwf//AAAAICDB////4d9BAAEAAAAAAAAAAAAAAAAASgACAG4AAAV0BZoAIgAoAAABEQUGByUVBQYHJTY3NzY1NTcRJTY3BTUlNjcFEQYHEQcRBgEGByU2NwI0/q4kCQF//mYkCAGwNh1ODJcB5x8M/oUBUB8M/oVTRJdSARYlCAHnHwwFGv2nSE1XUsJZTFZbDSxzFBiqIP7LZ0xZUZpITFhQAiwuUv40IAK3MPs3TFVjTVgAAAAEADYAAQAAAAAAAQAHAAAAAQAAAAAAAgAHAAcAAwABBAkAAQAOAA4AAwABBAkAAgAOABxXYWFkU0FSUmVndWxhcgBXAGEAYQBkAFMAQQBSAFIAZQBnAHUAbABhAHIAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAwECB3VuaTIwQzE=) format('truetype');unicode-range:U+20C1;font-display:block}
+:root{--bg:#f6f7f9;--card:#fff;--ink:#142039;--mut:#5b6476;--line:#e3e6ec;--acc:#1B6CC9}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#121b2e;--ink:#e8ecf3;--mut:#9aa4b6;--line:#26324a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 WaadSAR,"IBM Plex Sans Arabic","Inter",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+header img{max-height:40px;max-width:110px}header h1{font-size:18px;margin:0;flex:1}
+#cartb{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+main{max-width:1100px;margin:0 auto;padding:16px}.note{color:var(--mut);margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.it{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.it b{font-size:16px}.it .d{color:var(--mut);font-size:13px;flex:1}.it .p{font-weight:700}.out{color:#c0392b;font-size:13px}
+.row{display:flex;gap:8px;align-items:center}input,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+button{font:inherit;cursor:pointer}.add{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:8px}.add:disabled{opacity:.5}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid #217FE1;outline-offset:1px}
+dialog{border:0;border-radius:12px;padding:0;width:min(520px,calc(100vw - 24px));background:var(--card);color:var(--ink)}dialog::backdrop{background:rgba(0,0,0,.4)}
+.dl{padding:16px;display:flex;flex-direction:column;gap:8px;max-height:85vh;overflow:auto;overscroll-behavior:contain}.ln{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:6px 0}
+.q{width:70px}.err{color:#c0392b;font-size:13px}.ok{color:#1e7d4f}.ghost{background:none;border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:inherit}
+footer{color:var(--mut);font-size:12px;text-align:center;padding:24px}
+</style>
+</head>
+<body>
+<header><img id="lg" alt="" hidden><h1 id="cn">…</h1><button id="cartb" type="button" hidden></button></header>
+<main><p class="note" id="nt"></p><div class="grid" id="grid"></div></main>
+<footer id="ft"></footer>
+<dialog id="dlg"><div class="dl" id="dl"></div></dialog>
+<script>
+(function () {
+  var DB = 'https://egfygyfmwqxshvwbevdd.supabase.co', KEY = 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r';
+  var P = new URLSearchParams(location.search), k = (P.get('k') || '').toLowerCase(), en = P.get('lang') === 'en';
+  var T = en ? { add: 'Add to cart', out: 'Out of stock', cart: 'Cart', empty: 'Your cart is empty.', name: 'Your name', phone: 'Mobile', email: 'E-mail (optional)', city: 'City', addr: 'Address', note: 'Notes',
+      send: 'Send the order', total: 'Estimated total (incl. VAT)', sent: 'Your order was sent. Its number is ', sent2: '. The store will contact you to agree on payment and delivery.', none: 'This store is not available.', close: 'Close', foot: 'Store by Waad. No online payment: the store contacts you.', remove: 'Remove' }
+    : { add: 'أضف إلى السلة', out: 'غير متوفر حاليا', cart: 'السلة', empty: 'السلة فارغة.', name: 'اسمك', phone: 'الجوال', email: 'البريد (اختياري)', city: 'المدينة', addr: 'العنوان', note: 'ملاحظات',
+      send: 'إرسال الطلب', total: 'الإجمالي التقديري (شامل الضريبة)', sent: 'أُرسل طلبك، ورقمه ', sent2: '. سيتواصل معك المتجر للاتفاق على الدفع والتوصيل.', none: 'المتجر غير متاح.', close: 'إغلاق', foot: 'متجر من وعد. لا دفع إلكتروني: يتواصل معك المتجر.', remove: 'حذف' };
+  if (en) { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; }
+  var $ = function (s) { return document.querySelector(s); }, store = 'waad.shop.' + k, items = [], cart = {};
+  try { cart = JSON.parse(localStorage.getItem(store) || '{}') || {}; } catch (e) { cart = {}; }
+  var save = function () { try { localStorage.setItem(store, JSON.stringify(cart)); } catch (e) {} draw(); };
+  var money = function (v) { return '⁦⃁ ' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '⁩'; };
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function rpc(n, b) { return fetch(DB + '/rest/v1/rpc/' + n, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j && j.message) || 'Error'); return j; }); }); }
+  $('#ft').textContent = T.foot;
+  if (!/^[0-9a-f]{32}$/.test(k)) { $('#cn').textContent = T.none; return; }
+  rpc('shop_view', { p_key: k }).then(function (s) {
+    if (!s) { $('#cn').textContent = T.none; return; }
+    $('#cn').textContent = (en && s.company_en) || s.company; document.title = $('#cn').textContent;
+    if (s.logo && /^data:image\/(png|jpeg|webp|gif);base64,/.test(s.logo)) { $('#lg').src = s.logo; $('#lg').hidden = false; }
+    if (s.note) $('#nt').textContent = s.note;
+    items = s.items; Object.keys(cart).forEach(function (id) { if (!items.some(function (i) { return i.id === id; })) delete cart[id]; });
+    var g = $('#grid');
+    items.forEach(function (i) {
+      var c = el('div', 'it'); c.append(el('b', '', (en && i.name_en) || i.name), el('div', 'd', i.desc || ''), el('div', 'p', ''));
+      c.querySelector('.p').textContent = money(i.price) + (i.unit ? ' / ' + i.unit : '');
+      var b = el('button', 'add', i.available ? T.add : T.out); b.type = 'button'; b.disabled = !i.available;
+      b.onclick = function () { cart[i.id] = (cart[i.id] || 0) + 1; save(); };
+      c.append(b); g.append(c);
+    });
+    draw();
+  }).catch(function () { $('#cn').textContent = T.none; });
+  function draw() { var n = Object.keys(cart).reduce(function (a, id) { return a + cart[id]; }, 0); var b = $('#cartb'); b.hidden = !items.length; b.textContent = T.cart + (n ? ' (' + n + ')' : ''); }
+  $('#cartb').onclick = openCart;
+  function openCart() {
+    var d = $('#dl'); d.innerHTML = ''; d.append(el('h2', '', T.cart));
+    var ids = Object.keys(cart); if (!ids.length) { d.append(el('p', '', T.empty)); }
+    var tot = 0;
+    ids.forEach(function (id) { var i = items.find(function (x) { return x.id === id; }); if (!i) return; tot += i.price * cart[id];
+      var ln = el('div', 'ln'), q = el('input', 'q'); q.type = 'number'; q.min = '1'; q.max = '10000'; q.value = cart[id]; q.setAttribute('aria-label', (en && i.name_en) || i.name);
+      q.onchange = function () { var v = Math.max(1, Math.min(10000, Math.floor(+q.value || 1))); cart[id] = v; save(); openCart(); };
+      var rm = el('button', 'ghost', T.remove); rm.type = 'button'; rm.onclick = function () { delete cart[id]; save(); openCart(); };
+      var nm = el('span', '', (en && i.name_en) || i.name); ln.append(nm, el('span', 'row'), rm); ln.children[1].append(q, el('span', '', money(i.price * cart[id]))); d.append(ln); });
+    if (ids.length) {
+      d.append(el('b', '', T.total + ': ' + money(tot)));
+      var f = el('form'); f.noValidate = true; f.style.cssText = 'display:flex;flex-direction:column;gap:8px';
+      [['n', T.name, 'text', 'name'], ['p', T.phone, 'tel', 'tel'], ['e', T.email, 'email', 'email'], ['c', T.city, 'text', 'address-level2'], ['a', T.addr, 'text', 'street-address']].forEach(function (x) {
+        var i = el('input'); i.name = x[0]; i.type = x[2]; i.placeholder = x[1]; i.autocomplete = x[3]; i.setAttribute('aria-label', x[1]); f.append(i); });
+      var nt = el('textarea'); nt.name = 'o'; nt.rows = 2; nt.placeholder = T.note; nt.setAttribute('aria-label', T.note); var er = el('div', 'err'), sb = el('button', 'add', T.send); sb.type = 'submit'; f.append(nt, er, sb);
+      f.onsubmit = function (ev) { ev.preventDefault(); sb.disabled = true; er.textContent = '';
+        rpc('shop_order', { p_key: k, p_name: f.n.value, p_phone: f.p.value, p_email: f.e.value, p_city: f.c.value, p_address: f.a.value, p_note: nt.value,
+          p_lines: Object.keys(cart).map(function (id) { return { item: id, qty: cart[id] }; }) })
+          .then(function (no) { cart = {}; save(); d.innerHTML = ''; d.append(el('p', 'ok', T.sent + no + T.sent2)); var c = el('button', 'ghost', T.close); c.type = 'button'; c.onclick = function () { $('#dlg').close(); }; d.append(c); })
+          .catch(function (x) { er.textContent = x.message; sb.disabled = false; }); };
+      d.append(f);
+    }
+    var cl = el('button', 'ghost', T.close); cl.type = 'button'; cl.onclick = function () { $('#dlg').close(); }; d.append(cl);
+    if (!$('#dlg').open) $('#dlg').showModal();
+  }
+})();
+</script>
+</body>
+</html>

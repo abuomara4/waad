@@ -2,6 +2,23 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('3 ديسمبر 2026', '3 December 2026', [
+  ('كشك الحضور: جهاز لوحي عند المدخل يسجل حضور الموظفين برقمهم الوظيفي ورمز سري، مع صورة لمن تطلب منهم الموارد البشرية ذلك', 'Attendance kiosk: a tablet at the entrance where staff clock in with their number and a PIN, with a photo for those HR chooses'),
+  ('بريد الدعم الفني: اربط بريد الدعم لمنشأتك فتصبح كل رسالة تذكرة، ويعود رد العميل إلى تذكرته، مع وقت رد مستهدف وتنبيه بالتذاكر المتأخرة', "Support mailbox: connect your company's support e-mail so each message becomes a ticket and the customer's reply returns to it, with a target response time and late-ticket alerts"),
+  ('زر محادثة لموقع منشأتك: يكتب الزائر سؤاله وتردّون عليه من «محادثات الزوار»، وتتحول المحادثة إلى تذكرة عند الحاجة', "A chat button for your company's website: visitors write their question, you answer from «Visitor chats», and a chat can become a ticket"),
+  ('المحادثة الداخلية: قنوات للمنشأة ومحادثات خاصة بين الزملاء، مع عدد الرسائل غير المقروءة', 'Team chat: company channels and private chats between colleagues, with unread counts'),
+  ('مواقع التخزين داخل المستودع وقوائم التجهيز والتغليف لأوامر البيع مرتبة حسب الموقع', "Warehouse bins, and pick and pack lists for sales orders sorted by bin"),
+  ('الربط البرمجي يضيف أيضا: عملاء وموردين وأصنافا وفرص بيع وأوامر بيع، بفحوصات النظام نفسها ودون تكرار عند إعادة المحاولة', 'The API can now add customers, suppliers, items, leads and sales orders, through the system\'s own checks and without duplicates on retries'),
+  ('منشئ الطلبات: صمّم طلبا خاصا بمنشأتك بحقوله ومسار اعتماده دون برمجة', "Request builder: design your company's own request with its fields and approval route, without code"),
+  ('لوحاتي: كوّن لوحتك من المقاييس التي تهمك، وشاركها مع المنشأة، ويرى كل شخص ما تسمح به صلاحياته فقط', 'My dashboards: build your own board from the measures you care about and share it; each person sees only what their permissions allow'),
+  ('متجر إلكتروني بسيط بلا دفع إلكتروني: يطلب الزائر الأصناف التي تعرضها، وتقبل الطلب فيصبح أمر بيع', 'A simple online store with no online payment: visitors order the items you show, and an accepted order becomes a sales order'),
+  ('المنتجات المجمّعة: طقم من عدة أصناف يُجمّع من مكوناته تلقائيا عند بيعه بتكلفتها', 'Kits: a bundle of items assembled from its parts automatically when sold, at their cost'),
+  ('اتفاقيات الشراء الإطارية: سعر متفق عليه مع المورد لفترة يُعبأ تلقائيا في أوامر الشراء، مع متابعة الكمية المطلوبة', 'Purchase framework agreements: a price agreed with a supplier for a period, filled in purchase orders automatically, with the ordered quantity tracked'),
+  ('بوابة المشروع للعميل: رابط خاص يرى فيه العميل تقدم مشروعه ومراحله ومستخلصاته وأوامر التغيير دون التكاليف', 'Project portal: a private link where the customer follows the project, its milestones, claims and change orders, never the costs'),
+  ('تأجير المعدات: حجز بلا تعارض، وإرجاع يحسب الأيام والتأخير، وفاتورة مبيعات عادية', 'Equipment rental: booking without clashes, a return that counts the days and any delay, and a normal sales invoice'),
+  ('الخدمة الميدانية: جدولة زيارات الفنيين، وتحديث الحالة من الجوال، وإنهاء الزيارة بتوقيع العميل أو صورة', "Field service: schedule technicians' visits, update the status from the phone, and close the visit with the customer's signature or a photo"),
+  ('مراكز العمل ومسارات التصنيع: مراحل كل صنف وحمل كل مركز من أوامر الإنتاج المفتوحة', "Work centres and routings: each item's steps and every centre's load from open production orders"),
+ ]),
  ('2 ديسمبر 2026', '2 December 2026', [
   ('دليل الاستخدام واختبار «اختبر فهمك» يشرحان الميزات الجديدة للموظف ومدير المشروع والإدارة', 'The user guide and its quiz now cover the new features for employees, project managers and admins'),
   ('نسخة تجريبية بدون تسجيل: تصفّح النظام كاملا على شركة وهمية من الموقع مباشرة', 'A demo without sign-up: browse the whole system on a sample company straight from the website'),

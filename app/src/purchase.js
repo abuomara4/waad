@@ -80,6 +80,7 @@ async function poForm(page, id, reqId, q) {
   const calc = () => { let s = 0, v = 0; $$('tr', $('#lb', page)).forEach(tr => { const l = lines[+tr.dataset.i], a = r2(n0(l.qty == null ? 1 : l.qty) * n0(l.price)), t = r2(a * n0(l.vat == null ? 15 : l.vat) / 100); s += a; v += t; $('[data-amt]', tr).textContent = money(a); });
     $('#ts', page).textContent = money(s); $('#tv', page).textContent = money(v); $('#tt', page).textContent = money(s + v); };
   $('#lb', page).addEventListener('input', e => { const tr = e.target.closest('tr'); if (!tr) return; const l = lines[+tr.dataset.i]; l[e.target.dataset.f] = e.target.value;
+    if (e.target.dataset.f === 'what' && l.what.startsWith('i:') && typeof agreedPrice === 'function') agreedPrice($('[name=party]', page).value, l.what.slice(2)).then(ap => { if (ap != null) { l.price = ap; $('[data-f=price]', tr).value = ap; calc(); toast(tr('سعر اتفاقية الشراء')); } });   // a framework agreement's price (0187)
     if (e.target.dataset.f === 'what' && l.what.startsWith('i:')) { const it = L.im[l.what.slice(2)]; if (it) { if (!l.price && it.purchase_price != null) { l.price = it.purchase_price; $('[data-f=price]', tr).value = it.purchase_price; } l.vat = n0(it.vat_rate == null ? 15 : it.vat_rate); $('[data-f=vat]', tr).value = String(l.vat); } }
     calc(); });
   $('#lb', page).addEventListener('click', e => { if (e.target.matches('[data-rm]')) { lines.splice(+e.target.closest('tr').dataset.i, 1); if (!lines.length) lines.push({}); draw(); } });

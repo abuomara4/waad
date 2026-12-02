@@ -2176,7 +2176,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -5758,6 +5758,275 @@ select public.retention_run(:'cid');
 select t.ok(not exists(select 1 from public.candidates where opening_id = :'jflood'), 'review: and deleted by the retention rule');
 select public.retention_set(:'cid', '{}');
 reset role;
+-- ================= KIOSK, KITS, PURCHASE AGREEMENTS, PROJECT PORTAL (0187) =================
+reset role;
+update public.companies set att_enabled = true where id = :'cid';
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic) values (:'cid', 'K77', 'عامل الكشك', false, 'm', '2024-01-01', 3000) returning id as ek \gset
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.kiosk_save(:'cid', 'بوابة المصنع') as kio \gset
+select public.kiosk_link(:'kio') as ktok \gset
+select t.err($$select public.kiosk_pin_set('$$ || :'ek' || $$', '1111')$$, 'متسلسل', 'kiosk: a repeated PIN is refused');
+select public.kiosk_pin_set(:'ek', '4826');
+select t.err($$select * from public.kiosk_pins$$, 'permission denied', 'kiosk: nobody reads the PINs, not even HR');
+select t.err($$select token from public.att_kiosks$$, 'permission denied', 'kiosk: the link is not readable from the table');
+reset role;
+set role anon;
+select t.ok((public.kiosk_view(:'ktok')->>'kiosk') = 'بوابة المصنع', 'kiosk: the tablet opens with the private link, no sign-in');
+select t.ok((public.kiosk_punch(:'ktok', 'K77', '0000')->>'ok')::boolean = false, 'kiosk: a wrong PIN is refused (same answer as an unknown number)');
+select public.kiosk_punch(:'ktok', 'k77', '4826') as kp1 \gset
+select t.ok((:'kp1'::jsonb->>'action') = 'in' and (:'kp1'::jsonb->>'name') = 'عامل الكشك', 'kiosk: number + PIN checks the employee in');
+reset role;
+select t.ok((select count(*) = 1 from public.attendance where employee_id = :'ek' and day = public.riyadh_today() and check_out is null), 'kiosk: the attendance record is made like «حضوري»');
+update public.attendance set check_in = check_in - interval '2 hours' where employee_id = :'ek' and day = public.riyadh_today();
+set role anon;
+select t.ok((public.kiosk_punch(:'ktok', 'K77', '4826')->>'action') = 'out', 'kiosk: the second punch checks out');
+select public.kiosk_punch(:'ktok', 'K78', '0000') from generate_series(1, 5);
+select t.err($$select public.kiosk_punch('$$ || :'ktok' || $$', 'K78', '0000')$$, 'محاولات كثيرة', 'kiosk: 5 wrong tries stop that number on the kiosk for 15 minutes');
+reset role;
+-- kits: a gift box = 2 cups + 1 box, assembled when sold beyond its stock
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+insert into public.items(company_id, code, name, type, sale_price) values (:'cid', 'CUP-1', 'كوب', 'stock', 20) returning id as icup \gset
+insert into public.items(company_id, code, name, type, sale_price) values (:'cid', 'BOX-1', 'علبة', 'stock', 5) returning id as ibox \gset
+insert into public.items(company_id, code, name, type, sale_price, kit_auto) values (:'cid', 'GIFT-1', 'طقم هدية', 'stock', 70, true) returning id as igift \gset
+select public.post_purchase_bill(:'cid', jsonb_build_object('party', :'sa', 'ref', 'KIT-IN', 'lines', jsonb_build_array(jsonb_build_object('item', :'icup', 'qty', 10, 'price', 8), jsonb_build_object('item', :'ibox', 'qty', 10, 'price', 3))));
+reset role;
+insert into public.boms(company_id, item_id, output_qty) values (:'cid', :'igift', 1) returning id as bgift \gset
+insert into public.bom_lines(company_id, bom_id, item_id, qty) values (:'cid', :'bgift', :'icup', 2), (:'cid', :'bgift', :'ibox', 1);
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.post_sales_invoice_sn(:'cid', jsonb_build_object('party', :'c1', 'lines', jsonb_build_array(jsonb_build_object('item', :'igift', 'qty', 3, 'price', 70)))) as kinv \gset
+reset role;
+select t.ok((select cost = 57 from public.sales_invoice_lines where invoice_id = :'kinv' and item_id = :'igift'), 'kits: sold beyond stock → assembled; the sale''s cost = its parts (3 × (2 × 8 + 3) = 57)',
+  (select cost::text from public.sales_invoice_lines where invoice_id = :'kinv' and item_id = :'igift'));
+select t.ok((select sum(qty) from public.stock_moves where item_id = :'icup') = 4 and (select sum(qty) from public.stock_moves where item_id = :'ibox') = 7 and (select coalesce(sum(qty), 0) from public.stock_moves where item_id = :'igift') = 0,
+  'kits: 6 cups and 3 boxes left the stock; no kit left over');
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select t.err($$select public.post_sales_invoice_sn('$$ || :'cid' || $$', jsonb_build_object('party', '$$ || :'c1' || $$', 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'igift' || $$', 'qty', 3, 'price', 70))))$$,
+  'لا تكفي مكونات', 'kits: not enough parts → the sale is refused with the missing part');
+-- purchase framework agreement
+insert into public.purchase_agreements(company_id, party_id, title, start_date, end_date) values (:'cid', :'sa', 'توريد الأكواب لعام 2026', current_date - 10, current_date + 300) returning id as pag \gset
+insert into public.purchase_agreement_lines(agreement_id, company_id, item_id, price, qty) values (:'pag', :'cid', :'icup', 7.5, 1000);
+select public.po_save_wh(:'cid', jsonb_build_object('party', :'sa', 'lines', jsonb_build_array(jsonb_build_object('item', :'icup', 'qty', 120, 'price', 7.5))));
+select t.ok((select (x->'lines'->0->>'ordered')::numeric = 120 and (x->>'no') ~ '^PA-\d{4}$' from jsonb_array_elements(public.pa_status(:'cid')) x where x->>'agreement' = :'pag'), 'agreements: what was ordered against the agreed quantity (120 of 1,000)');
+reset role;
+-- project portal for the customer
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select public.project_portal_link(:'cp') as pptok \gset
+reset role;
+set role anon;
+select t.ok((public.project_portal_view(:'pptok')->>'project') = 'برج المكاتب' and public.project_portal_view(:'pptok') ? 'progress' and not (public.project_portal_view(:'pptok')::text ~ 'cost|wage|hours'),
+  'project portal: the customer sees the project, progress and milestones — never costs, hours or wages');
+select t.ok(public.project_portal_view(repeat('a', 64)) is null, 'project portal: a wrong link shows nothing');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.err($$select public.kiosk_save('$$ || :'cid' || $$', 'دخيل')$$, '42501|مصرح', 'kiosk: another company cannot add a kiosk');
+select t.err($$select public.project_portal_link('$$ || :'cp' || $$')$$, '42501|مصرح', 'project portal: another company cannot make the link');
+reset role;
+-- 0188: support mailbox → tickets, website chat, internal chat
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.support_mailbox_set(:'cid', 'support@example.com', 'imap.gmail.com', '', 'abcd efgh ijkl mnop');
+select t.err($$select public.support_mailbox_set('$$ || :'cid' || $$', 'a@b.com', 'outlook.office365.com', '', 'xxxxxxxx')$$, 'مايكروسوفت', 'support mail: Microsoft mail refused with the reason');
+select t.ok((select count(*) from public.support_mailboxes where company_id = :'cid') = 1, 'support mail: the mailbox is visible to sales management');
+select t.err($$select secret from public.support_mailbox_secrets$$, 'permission denied', 'support mail: the app password is never readable');
+reset role;
+select t.ok((select secret from public.support_mailboxes_due() where company_id = :'cid') = 'abcdefghijklmnop', 'support mail: the job gets the password without spaces');
+select t.ok(public.support_mail_add(:'cid', 'm1', 'سارة', 'Sara@Client.com', 'مشكلة في الفاتورة', 'الفاتورة لا تظهر') = 'new', 'support mail: a new message opens a ticket');
+select no as tkno, id as tkid from public.service_tickets where company_id = :'cid' and source = 'email' order by created_at desc limit 1 \gset
+select t.ok(public.support_mail_add(:'cid', 'm1', 'سارة', 'sara@client.com', 'x', 'y') = 'seen', 'support mail: the same message is taken once');
+select public.support_mail_add(:'cid', 'm2', 'سارة', 'sara@client.com', 'Re: [' || :'tkno' || '] مشكلة', 'شكرا، ما زالت') as m2r \gset
+select t.ok(:'m2r' = 'note' and (select count(*) from public.ticket_notes where ticket_id = :'tkid' and side = 'customer') = 1, 'support mail: a reply naming the ticket number becomes a customer note on it');
+select t.ok(public.support_mail_add(:'cid', 'm3', 'غريب', 'other@x.com', 'Re: ' || :'tkno', 'تدخل') = 'new', 'support mail: someone else using the number opens a new ticket instead');
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.ticket_note(:'tkid', 'تم الحل', false);
+select t.ok((select first_reply_at is not null from public.service_tickets where id = :'tkid'), 'support SLA: the first staff answer is recorded');
+-- website chat
+select public.chat_key_set(:'cid', true, 'أهلا بك') as ckey \gset
+reset role;
+set role anon;
+select t.ok((public.chat_widget_info(:'ckey')->>'greeting') = 'أهلا بك' and public.chat_widget_info(repeat('0', 32)) is null, 'web chat: the key shows the company''s greeting; a wrong key shows nothing');
+select public.chat_open(:'ckey', 'زائر', '0500000000', 'هل عندكم توصيل؟') as vtok \gset
+select public.chat_send(:'vtok', 'للرياض');
+reset role;
+select id as vchat from public.visitor_chats where token = :'vtok' \gset
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.chat_reply(:'vchat', 'نعم خلال يومين');
+select t.err($$select token from public.visitor_chats$$, 'permission denied', 'web chat: staff never read the visitor''s private token');
+reset role;
+set role anon;
+select t.ok(jsonb_array_length(public.chat_poll(:'vtok', 0)->'msgs') = 3 and (public.chat_poll(:'vtok', 0)->'msgs'->2->>'side') = 'staff', 'web chat: the visitor sees his messages and the answer');
+select t.err($$select * from public.visitor_chat_msgs$$, 'permission denied', 'web chat: anon cannot read the tables');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.chat_to_ticket(:'vchat') as vtk \gset
+select t.ok((select source = 'chat' from public.service_tickets where id = :'vtk') and (select count(*) from public.ticket_notes where ticket_id = :'vtk') = 3, 'web chat: a chat becomes a ticket with its messages');
+select public.chat_close(:'vchat');
+reset role;
+set role anon;
+select t.err($$select public.chat_send('$$ || :'vtok' || $$', 'مرحبا')$$, 'انتهت', 'web chat: a closed chat takes no more messages');
+reset role;
+-- internal chat
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+insert into public.chat_channels(company_id, kind, name) values (:'cid', 'channel', 'عام') returning id as chgen \gset
+insert into public.chat_posts(channel_id, company_id, body) values (:'chgen', :'cid', 'صباح الخير');
+select public.chat_dm(:'cid', :'u_fin') as dm1 \gset
+select t.ok(public.chat_dm(:'cid', :'u_fin') = :'dm1', 'internal chat: one conversation per pair of people');
+insert into public.chat_posts(channel_id, company_id, body) values (:'dm1', :'cid', 'سر بيننا');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select count(*) from public.chat_posts where channel_id = :'dm1') = 0 and (select count(*) from public.chat_posts where channel_id = :'chgen') = 1, 'internal chat: a third person sees the channel but not the private conversation');
+select t.err($$insert into public.chat_posts(channel_id, company_id, body) values ('$$ || :'dm1' || $$', '$$ || :'cid' || $$', 'تدخل')$$, 'row-level|policy', 'internal chat: nobody writes into someone else''s conversation');
+select t.ok((public.chat_unread(:'cid')->>:'chgen')::int = 1, 'internal chat: unread count for the channel');
+select public.chat_read(:'chgen', (select max(id) from public.chat_posts where channel_id = :'chgen'));
+select t.ok(public.chat_unread(:'cid') = '{}'::jsonb, 'internal chat: reading the channel clears its unread count');
+select t.err($$select public.chat_read('$$ || :'dm1' || $$', 1)$$, '42501|مصرح', 'internal chat: no read marks on someone else''s conversation');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.ok((select count(*) from public.chat_channels where company_id = :'cid') = 0, 'internal chat: another company sees no channel');
+select t.err($$select public.chat_dm('$$ || :'cid' || $$', '$$ || :'u_hr' || $$')$$, '42501|مصرح', 'internal chat: an outsider cannot open a conversation');
+select t.err($$select public.chat_reply('$$ || :'vchat' || $$', 'x')$$, '42501|مصرح', 'web chat: another company cannot answer');
+select t.err($$select public.support_mailbox_set('$$ || :'cid' || $$', 'a@b.com', 'imap.gmail.com', '', 'xxxxxxxx')$$, '42501|مصرح', 'support mail: another company cannot connect a mailbox');
+reset role;
+
+-- 0189: bins and pick lists (the 4 cups left from the kits test, in the default warehouse)
+select public.wh_default(:'cid') as whd \gset
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+insert into public.stock_bins(company_id, warehouse_id, code) values (:'cid', :'whd', 'A-01'), (:'cid', :'whd', 'A-02');
+select id as bina from public.stock_bins where warehouse_id = :'whd' and code = 'A-01' \gset
+select id as binb from public.stock_bins where warehouse_id = :'whd' and code = 'A-02' \gset
+select public.bin_move(:'cid', :'whd', :'icup', null, :'bina', 3);
+select t.err($$select public.bin_move('$$ || :'cid' || $$', '$$ || :'whd' || $$', '$$ || :'icup' || $$', null, '$$ || :'binb' || $$', 2)$$, 'لا تكفي', 'bins: cannot place more than the unplaced stock (1 left)');
+select public.bin_move(:'cid', :'whd', :'icup', :'bina', :'binb', 1);
+select t.ok((select (x->>'unplaced')::numeric = 1 and jsonb_array_length(x->'bins') = 2 from jsonb_array_elements(public.bin_stock(:'cid', :'whd')) x where x->>'item' = :'icup'), 'bins: 2 in A-01, 1 in A-02, 1 not placed');
+select t.err($$update public.bin_moves set qty = 9$$, 'permission denied|block', 'bins: the location ledger cannot be edited');
+-- a pick list by hand: suggested bin = the one holding most
+select public.pick_create(:'cid', null, :'whd', jsonb_build_array(jsonb_build_object('item', :'icup', 'qty', 2))) as pk1 \gset
+select t.ok((select no ~ '^PK-\d{4}$' from public.pick_lists where id = :'pk1') and (select bin_id = :'bina' from public.pick_lines where pick_id = :'pk1'), 'pick list: numbered and the bin with most stock suggested');
+select t.err($$select public.pick_pack('$$ || :'pk1' || $$', 1, 2)$$, 'جهّز', 'pick list: packing waits for picking');
+select public.pick_confirm(:'pk1', (select jsonb_agg(jsonb_build_object('line', id, 'picked', 2)) from public.pick_lines where pick_id = :'pk1'));
+reset role;
+select t.ok(public.bin_qty(:'bina', :'icup') = 0 and (select status from public.pick_lists where id = :'pk1') = 'picked', 'pick list: picking takes the items out of their bin');
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.pick_pack(:'pk1', 1, 2.5);
+select public.pick_status(:'pk1', 'done');
+select t.ok((select status = 'done' and boxes = 1 from public.pick_lists where id = :'pk1'), 'pick list: packed (boxes, weight) then done');
+select t.ok((select sum(qty) from public.stock_moves where item_id = :'icup') = 4, 'pick list: the stock value and quantity are not touched (delivery does that)');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.ok((select count(*) from public.stock_bins where company_id = :'cid') = 0, 'bins: another company sees nothing');
+select t.err($$select public.bin_stock('$$ || :'cid' || $$', '$$ || :'whd' || $$')$$, '42501|مصرح', 'bins: another company cannot read the bin stock');
+select t.err($$select public.pick_create('$$ || :'cid' || $$', null, null, '[]')$$, '42501|مصرح', 'pick list: another company cannot make one');
+reset role;
+
+-- 0190: API writes, request forms, dashboard builder
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.api_key_create(:'cid', 'متجر الكتابة', array['sales','stock'], 30) as wk \gset
+reset role;
+select set_config('request.jwt.claim.sub', '', false); set role anon;
+select t.err($$select public.api_post('$$ || (:'wk'::jsonb->>'key') || $$', 'customers', '{"name":"عميل API"}')$$, 'للقراءة فقط', 'api write: a key writes only after the owner allows it');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.api_key_write_set((:'wk'::jsonb->>'id')::uuid, true);
+reset role;
+select set_config('request.jwt.claim.sub', '', false); set role anon;
+select public.api_post(:'wk'::jsonb->>'key', 'customers', '{"name":"عميل من المتجر","email":"Shop@Client.com","external_id":"c-1"}') as wc \gset
+select t.ok((public.api_post(:'wk'::jsonb->>'key', 'customers', '{"name":"عميل من المتجر","external_id":"c-1"}')->>'repeated')::boolean and (public.api_post(:'wk'::jsonb->>'key', 'customers', '{"name":"x","external_id":"c-1"}')->>'id') = (:'wc'::jsonb->>'id'),
+  'api write: the same external_id returns the first result (a retry makes no duplicate)');
+select public.api_post(:'wk'::jsonb->>'key', 'sales_orders', jsonb_build_object('customer', :'wc'::jsonb->>'id', 'lines', jsonb_build_array(jsonb_build_object('item', :'icup', 'qty', 2, 'price', 10)))) as wso \gset
+select t.err($$select public.api_post('$$ || (:'wk'::jsonb->>'key') || $$', 'suppliers', '{"name":"مورد"}')$$, 'صلاحية', 'api write: a key without the purchasing scope cannot add suppliers');
+select t.err($$select public.api_post('$$ || (:'wk'::jsonb->>'key') || $$', 'sales_orders', '{"customer":"$$ || (:'wc'::jsonb->>'id') || $$","lines":[]}')$$, 'بنداً', 'api write: the system''s own checks apply (an order needs a line)');
+select public.api_post(:'wk'::jsonb->>'key', 'leads', '{"title":"طلب عرض من الموقع","company":"شركة المستقبل","email":"lead@x.com","phone":"0550000000"}') as wld \gset
+reset role;
+select t.ok((select count(*) from public.parties where company_id = :'cid' and name = 'عميل من المتجر' and email = 'shop@client.com') = 1, 'api write: a customer created once');
+select t.ok((select total = 23 and no ~ '^SO-' and created_by = :'u_owner' from public.sales_orders where id = (:'wso'::jsonb->>'id')::uuid), 'api write: a sales order with VAT, recorded as made by the key''s owner');
+select t.ok((select source = 'website' and stage = 'new' from public.crm_leads where id = (:'wld'::jsonb->>'id')::uuid), 'api write: a website lead lands in the CRM');
+-- request forms
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+insert into public.request_forms(company_id, name, fields, route) values (:'cid', 'طلب بطاقة عمل',
+  '[{"key":"qty","label":"عدد البطاقات","type":"number","required":true},{"key":"lang","label":"اللغة","type":"select","options":["عربي","إنجليزي"],"required":true},{"key":"note","label":"ملاحظات","type":"textarea"}]', array['m','p']) returning id as rf \gset
+select t.err($$insert into public.request_forms(company_id, name, fields, route) values ('$$ || :'cid' || $$', 'نموذج خطأ', '[{"key":"Bad Key","label":"x","type":"text"}]', array['p'])$$, 'رمز الحقل', 'request forms: field keys are checked');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.submit_request('$$ || :'cid' || $$', 'custom', null, null, null, null, '{"form":"$$ || :'rf' || $$","v":{"qty":"2"}}')$$, 'مطلوب', 'request forms: a required field must be answered');
+select t.err($$select public.submit_request('$$ || :'cid' || $$', 'custom', null, null, null, null, '{"form":"$$ || :'rf' || $$","v":{"qty":"2","lang":"فرنسي"}}')$$, 'اختر', 'request forms: a list answer must be one of its options');
+select public.submit_request(:'cid', 'custom', null, null, null, null, jsonb_build_object('form', :'rf', 'v', jsonb_build_object('qty', '2', 'lang', 'عربي', 'extra', 'تسلل')), 'عاجل') as crq \gset
+reset role;
+select t.ok((select route = array['m','p'] and status = 'pending' and payload->>'title' = 'طلب بطاقة عمل' and not (payload->'v' ? 'extra') from public.requests where id = :'crq'),
+  'request forms: the request follows the form''s route and keeps only its fields');
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$insert into public.request_forms(company_id, name, fields, route) values ('$$ || :'cid' || $$', 'نموذجي', '[{"key":"a","label":"اا","type":"text"}]', array['p'])$$, 'row-level|policy', 'request forms: only HR designs forms');
+-- dashboards
+insert into public.dash_boards(company_id, name, widgets) values (:'cid', 'لوحتي', '[{"m":"sales"},{"m":"headcount"}]') returning id as dbx \gset
+select t.ok(public.dash_metric(:'cid', 'sales', current_date - 30, current_date) is null and public.dash_metric(:'cid', 'headcount', null, null) is null, 'dashboards: an employee''s measures he may not see come back empty');
+select t.err($$insert into public.dash_boards(company_id, name, shared) values ('$$ || :'cid' || $$', 'للجميع', true)$$, 'row-level|policy', 'dashboards: an employee cannot share a board with the company');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select t.ok((public.dash_metric(:'cid', 'sales', current_date - 365, current_date)->>'value')::numeric > 0 and jsonb_typeof(public.dash_metric(:'cid', 'top_customers', current_date - 365, current_date)->'rows') = 'array',
+  'dashboards: finance sees sales and the top customers');
+select t.ok((select count(*) from public.dash_boards where id = :'dbx') = 0, 'dashboards: someone''s private board is not visible to others');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.err($$select public.dash_metric('$$ || :'cid' || $$', 'sales', null, null)$$, '42501|مصرح', 'dashboards: another company cannot read the measures');
+select t.ok((select count(*) from public.request_forms where company_id = :'cid') = 0, 'request forms: another company sees nothing');
+reset role;
+
+-- 0191: store, rental, field service, work centres
+update public.items set shop = true, sale_price = 10 where id = :'icup';
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.shop_key_set(:'cid', true, 'التوصيل خلال يومين') as skey \gset
+reset role;
+set role anon;
+select t.ok(jsonb_array_length(public.shop_view(:'skey')->'items') >= 1 and (select (x->>'price')::numeric = 11.5 from jsonb_array_elements(public.shop_view(:'skey')->'items') x where x->>'id' = :'icup'),
+  'store: the shown items carry their price with VAT');
+select t.ok(public.shop_view(repeat('1', 32)) is null, 'store: a wrong link shows nothing');
+select public.shop_order(:'skey', 'نورة', '0551112222', 'noura@x.com', 'الرياض', 'حي الياسمين', null, jsonb_build_array(jsonb_build_object('item', :'icup', 'qty', 2))) as sno \gset
+select t.err($$select public.shop_order('$$ || :'skey' || $$', 'نورة', '0551112222', null, null, null, null, '[{"item":"$$ || :'igift' || $$","qty":1}]')$$, 'غير متاح', 'store: an item not in the store cannot be ordered');
+select t.err($$select * from public.shop_orders$$, 'permission denied', 'store: visitors cannot read orders');
+reset role;
+select id as sord from public.shop_orders where company_id = :'cid' and no = :'sno' \gset
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select t.err($$select ip from public.shop_orders$$, 'permission denied', 'store: staff never see the visitor''s IP');
+select public.shop_order_accept(:'sord') as sso \gset
+reset role;
+select t.ok((select o.total = 23 and p.phone = '0551112222' from public.sales_orders o join public.parties p on p.id = o.party_id where o.id = :'sso'), 'store: accepting makes a customer and a sales order at today''s price (2 × 10 + VAT)');
+-- rental
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+insert into public.rental_assets(company_id, code, name, daily_rate, deposit) values (:'cid', 'GEN-1', 'مولد كهربائي', 200, 1000) returning id as rast \gset
+select public.rental_out(:'rast', :'c1', current_date - 5, current_date - 2) as rnt \gset
+select t.err($$select public.rental_out('$$ || :'rast' || $$', '$$ || :'c1' || $$', current_date - 3, current_date + 1)$$, 'محجوزة', 'rental: the same equipment cannot be rented twice at once');
+select t.err($$select public.rental_invoice('$$ || :'rnt' || $$')$$, 'الإرجاع', 'rental: invoicing waits for the return');
+select t.ok((public.rental_return(:'rnt', current_date, 'سليم')->>'late_days')::int = 2, 'rental: a late return shows the extra days');
+select t.ok((select days = 6 and amount = 1200 from public.rentals where id = :'rnt'), 'rental: 6 days × 200 = 1,200');
+select public.rental_invoice(:'rnt') as rinv \gset
+select t.ok((select subtotal = 1200 and vat = 180 from public.sales_invoices where id = :'rinv'), 'rental: the invoice is a normal sales invoice with VAT');
+-- field service
+select public.field_job_save(:'cid', null, jsonb_build_object('title', 'صيانة مكيف', 'party', :'c1', 'address', 'الرياض', 'at', now() + interval '1 day', 'assigned', :'e_emp', 'ticket', :'vtk',
+  'checklist', jsonb_build_array(jsonb_build_object('t', 'فحص الضاغط'), jsonb_build_object('t', 'تنظيف الفلاتر')))) as fj \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select count(*) from public.field_jobs where id = :'fj') = 1, 'field service: the technician sees his job');
+select public.field_job_move(:'fj', 'on_way');
+select t.err($$select public.field_job_move('$$ || :'fj' || $$', 'done', '{"report":"تمت الزيارة"}')$$, 'توقيع', 'field service: done needs the customer''s signature or a photo');
+select public.field_job_move(:'fj', 'done', '{"report":"نُظفت الفلاتر","name":"أحمد","sign":"data:image/png;base64,iVBORw0KGgo=","checklist":[true,true]}');
+reset role;
+select t.ok((select status = 'done' and checklist->1->>'done' = 'true' from public.field_jobs where id = :'fj') and (select status from public.service_tickets where id = :'vtk') = 'resolved',
+  'field service: done with the checklist ticked, and its ticket is resolved');
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select t.ok((select count(*) from public.field_jobs where id = :'fj') = 0, 'field service: someone else''s job is not visible');
+reset role;
+-- work centres and routings (the gift kit's bill: 1 per batch)
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+insert into public.work_centers(company_id, code, name, hours_per_day, cost_per_hour) values (:'cid', 'PK', 'خط التغليف', 8, 60) returning id as wcx \gset
+insert into public.routing_steps(company_id, bom_id, seq, name, work_center_id, minutes) values (:'cid', :'bgift', 1, 'تغليف', :'wcx', 30) returning id as rstep \gset
+select public.mo_save(:'cid', jsonb_build_object('item', :'igift', 'qty', 4)) as mox \gset
+select t.ok((select (x->>'planned_min')::numeric = 120 and (x->>'est_cost')::numeric = 120 from jsonb_array_elements(public.mo_ops(:'mox')) x), 'routing: 4 kits × 30 minutes = 2 hours, estimated cost 120');
+select public.mo_op_log(:'mox', :'rstep', 45);
+select t.ok((select (x->>'planned_h')::numeric = 1.3 and (x->>'capacity_h')::numeric = 112 from jsonb_array_elements(public.wc_load(:'cid', 14)) x where x->>'center' = :'wcx'), 'routing: the centre''s load = the remaining hours of open orders against 14 days × 8 hours');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.ok((select count(*) from public.work_centers where company_id = :'cid') + (select count(*) from public.rental_assets where company_id = :'cid') = 0, 'batch 5: another company sees no centres or rental equipment');
+select t.err($$select public.rental_out('$$ || :'rast' || $$', '$$ || :'c1' || $$', current_date + 10, current_date + 11)$$, '42501|مصرح', 'rental: another company cannot rent out');
+select t.err($$select public.shop_order_accept('$$ || :'sord' || $$')$$, '42501|مصرح', 'store: another company cannot accept orders');
+reset role;
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

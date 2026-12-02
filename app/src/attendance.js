@@ -48,7 +48,7 @@ VIEWS['#/attendance'] = async (page, arg) => {
   rows.reverse();
   const cnt = s => rows.filter(r => s.includes(r.status)).length;
   const prev = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5) - 2, 1)).toISOString().slice(0, 7), next = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5), 1)).toISOString().slice(0, 7);
-  page.innerHTML = `<div class="head"><div><h1>الحضور والانصراف</h1><div class="muted">${esc(S.myEmp ? S.myEmp.full_name : '')}</div></div></div>
+  page.innerHTML = `<div class="head"><div><h1>الحضور والانصراف</h1><div class="muted">${esc(S.myEmp ? S.myEmp.full_name : '')}</div></div><button type="button" class="btn sm" id="kpin">${esc(tr('رمز كشك الحضور'))}</button></div>
     ${attOn() ? await clockCard() : `<div class="note">تسجيل الحضور غير مفعّل في منشأتك.${isHR() ? ' <a href="#/att/settings">فعّله من الإعدادات</a>' : ''}</div>`}
     <div class="row" style="margin:14px 0 10px;align-items:center"><a class="btn sm" href="#/attendance/${prev}">→</a><b class="num">${ym}</b>${next <= rToday().slice(0, 7) ? `<a class="btn sm" href="#/attendance/${next}">←</a>` : ''}</div>
     <div class="grid" style="margin-bottom:14px">
@@ -96,6 +96,7 @@ function attSelfie() {
     inp.click(); });
 }
 function bindClock(page) {
+  if ($('#kpin', page)) $('#kpin', page).onclick = () => modal(tr('رمز كشك الحضور'), field('رمزك السري (4 إلى 6 أرقام)', inp('pin', '', 'required inputmode="numeric" maxlength="6" autocomplete="off"')) + `<p class="muted small">${esc(tr('تكتبه مع رقمك الوظيفي في جهاز الحضور عند المدخل، إن كان في منشأتك.'))}</p>`, { onOk: async f => { await db.rpc('kiosk_pin_set', { p_emp: S.emp, p_pin: f.pin }); toast(tr('حُفظ الرمز')); } });   // 0187
   const b = $('#clk', page); if (!b) return;
   b.onclick = () => busy(b, async () => {
     $('#clkerr', page).innerHTML = '';
