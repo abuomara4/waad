@@ -2135,6 +2135,63 @@ with sync_playwright() as pw:
     ok(sql(f"select status from production_orders where item_id='{fin}' order by created_at desc limit 1") == 'done', 'mfg: a production order is completed from the screen and the stock moves')
     go(o, '#/mfg'); o.wait_for_function("/يلزم شراؤه/.test(document.body.innerText)", timeout=10000); ok('يلزم تصنيعه' in o.inner_text('body'), 'mfg: the materials plan shows what to make and what to buy')
     o.evaluate("window.print=window.__print;window.dispatchEvent(new Event('afterprint'))")
+    # ---------- all-in-one batch (0179–0183): each new screen opens for the owner, and the main flows work from the screen ----------
+    nerr = len(o.errors)
+    for h, txt in [('#/leaveadv', 'أجر الإجازة المدفوع مقدما'), ('#/dailypay', 'أجور عمال اليومية'), ('#/variants', 'الأصناف بمتغيرات'), ('#/promos', 'العروض والكوبونات'),
+                   ('#/purchappr', 'اعتماد المشتريات'), ('#/housing', 'سكن العمال'), ('#/calendar', 'التقويم'), ('#/restsetup', 'إعداد المطعم')]:
+        go(o, h)
+        try: o.wait_for_function("(t) => document.querySelector('#page h1') && document.querySelector('#page h1').innerText.includes(t)", arg=txt, timeout=10000)
+        except Exception: pass
+        ok(txt in o.inner_text('#page') and o.locator('#page .err').count() == 0, 'all-in-one: the screen opens · ' + h)
+    # items with variants: 4 sizes × 2 colours from the dialog
+    go(o, '#/variants'); o.wait_for_selector('#vnew'); o.click('#vnew'); o.wait_for_selector('#dlg[open] input[name=code]')
+    o.fill('#dlg input[name=code]', 'E2V'); o.fill('#dlg input[name=name]', 'قميص الاختبار'); o.fill('#dlg input[name=price]', '50'); o.fill('#dlg input[name=av1]', 'أحمر، أزرق')
+    ok('8' in o.inner_text('#vcnt'), 'variants: the dialog counts the combinations before creating them'); modal_ok(o); o.wait_for_timeout(900)
+    ok(sql(f"select count(*) from items i join item_templates t on t.id = i.template_id where t.company_id='{cid}' and t.code='E2V'") == '8', 'variants: 8 items created from the screen')
+    # a POS promotion
+    go(o, '#/promos'); o.wait_for_selector('#pnew'); o.click('#pnew'); o.wait_for_selector('#dlg[open] input[name=name]')
+    o.fill('#dlg input[name=name]', 'عرض الاختبار'); o.fill('#dlg input[name=pct]', '15'); modal_ok(o); o.wait_for_timeout(700)
+    ok(sql(f"select count(*) from pos_promos where company_id='{cid}' and name='عرض الاختبار' and kind='auto' and pct=15") == '1', 'promotions: an automatic promotion saved from the screen')
+    # advance leave pay (Art. 109): an approved annual leave → ordered and paid from the screen
+    lemp = sql(f"select id from employees where company_id='{cid}' and end_date is null and pay_basis='monthly' and basic > 0 order by emp_no limit 1")
+    sqlx(f"insert into requests(company_id, employee_id, kind, sub, from_date, to_date, days, status) values ('{cid}', '{lemp}', 'leave', 'annual', current_date + 40, current_date + 44, 5, 'approved')")
+    lday = str(ksa_today() + datetime.timedelta(days=40)); lname = sql(f"select full_name from employees where id='{lemp}'")
+    go(o, '#/leaveadv'); o.wait_for_selector('#page tr[data-row]'); o.locator('#page tr[data-row]', has_text=lday).filter(has_text=lname).first.click(); o.wait_for_selector('#dlg[open] [data-a=mk]'); o.click('#dlg [data-a=mk]')
+    o.wait_for_selector('#dlg', state='hidden'); o.wait_for_timeout(700)
+    o.locator('#page tr[data-row]', has_text=lday).filter(has_text=lname).first.click(); o.wait_for_selector('#dlg[open] [data-a=py]'); o.click('#dlg [data-a=py]'); o.wait_for_selector('#dlg', state='hidden'); o.wait_for_timeout(700)
+    ok(sql(f"select status from leave_advances where employee_id='{lemp}' order by created_at desc limit 1") == 'paid', 'leave advance: ordered and paid from the screen (Dr employee advances)')
+    # weekly pay for a daily worker
+    sqlx(f"update employees set pay_basis='daily', daily_rate=200 where id = (select id from employees where company_id='{cid}' and end_date is null and id <> '{lemp}' order by emp_no desc limit 1)")
+    go(o, '#/dailypay'); o.wait_for_selector('#dwf'); o.click('#dwf button'); o.wait_for_function("location.hash.includes('?w=')", timeout=10000); o.wait_for_selector('#dwt')
+    ok(sql(f"select count(*) from wage_week_lines l join wage_weeks w on w.id = l.week_id where w.company_id='{cid}' and l.rate = 200") == '1', 'weekly pay: the week is prepared from the screen with the daily worker')
+    # project tabs: a daily site report, the critical path card, subcontracts and handover tabs open
+    prj = sql(f"select id from projects where company_id='{cid}' order by created_at limit 1")
+    go(o, f'#/projects/{prj}?t=site'); o.wait_for_selector('#drn'); o.click('#drn'); o.wait_for_selector('#dlg[open] textarea[name=work_done]')
+    o.fill('#dlg textarea[name=work_done]', 'تركيب الأبواب في الدور الأول'); o.fill('#dlg input[name=workers]', '12'); modal_ok(o); o.wait_for_timeout(700)
+    ok(sql(f"select count(*) from project_daily_reports where project_id='{prj}' and workers=12") == '1', 'site: a daily report saved from the project tab')
+    for t, sel in [('subs', '#scn'), ('pdocs', '#pdn'), ('handover', '#sgn')]:
+        go(o, f'#/projects/{prj}?t={t}'); o.wait_for_selector(sel, timeout=10000); ok(o.locator('#page .err').count() == 0, 'projects: the «' + t + '» tab opens')
+    go(o, f'#/projects/{prj}?t=gantt'); o.wait_for_function("document.body.innerText.includes('المسار الحرج')", timeout=10000); ok(True, 'projects: the critical-path card shows under the timeline')
+    # restaurant: switch the POS, add a table, an order sent to the kitchen and bumped
+    go(o, '#/restsetup'); o.wait_for_selector('#pmode'); o.select_option('#pmode', 'restaurant'); o.click('#pms'); o.wait_for_timeout(900)
+    o.click('#tbn'); o.wait_for_selector('#dlg[open] input[name=name]'); o.fill('#dlg input[name=name]', 'A1'); modal_ok(o); o.wait_for_timeout(700)
+    tb = sql(f"select id from pos_tables where company_id='{cid}' and name='A1'")
+    ok(sql(f"select pos_mode from companies where id='{cid}'") == 'restaurant' and tb != '', 'restaurant: the POS becomes a restaurant and a table is added')
+    go(o, f'#/order/new?t={tb}'); o.wait_for_selector('[data-it]'); o.locator('[data-it]').first.click(); o.wait_for_timeout(300)
+    if o.locator('#dlg[open]').count(): modal_ok(o); o.wait_for_timeout(300)
+    o.click('#osd'); o.wait_for_timeout(1200)
+    ok(sql(f"select count(*) from kitchen_tickets k join pos_orders r on r.id = k.order_id where r.table_id='{tb}'") == '1', 'restaurant: the order goes to the kitchen screen')
+    go(o, '#/kitchen'); o.wait_for_selector('[data-k]'); o.locator('[data-k]').first.click(); o.wait_for_timeout(800)
+    ok(sql(f"select k.status from kitchen_tickets k join pos_orders r on r.id = k.order_id where r.table_id='{tb}'") == 'preparing', 'restaurant: the kitchen moves the ticket to «preparing»')
+    go(o, '#/tables'); o.wait_for_selector('#page a.card'); ok('A1' in o.inner_text('#page'), 'restaurant: the floor shows the busy table')
+    sqlx(f"update companies set pos_mode='retail' where id='{cid}'")
+    # the calendar shows a holiday of this month; housing: a unit and an employee housed from the screen
+    sqlx(f"insert into holidays(company_id, day, name) values ('{cid}', date_trunc('month', current_date)::date + 14, 'يوم اختبار التقويم') on conflict do nothing")
+    go(o, '#/calendar'); o.wait_for_selector('.calday'); ok('يوم اختبار التقويم' in o.inner_text('#page'), 'calendar: a holiday of the month is on the calendar')
+    go(o, '#/housing'); o.wait_for_selector('#hun'); o.click('#hun'); o.wait_for_selector('#dlg[open] input[name=name]'); o.fill('#dlg input[name=name]', 'سكن الاختبار'); o.fill('#dlg input[name=beds]', '6'); modal_ok(o); o.wait_for_timeout(700)
+    o.locator('#page tr[data-row]').first.click(); o.wait_for_selector('#dlg[open] #hae'); o.select_option('#hae', index=1); o.click('#has'); o.wait_for_timeout(900)
+    ok(sql(f"select count(*) from housing_assignments a join housing_units u on u.id = a.unit_id where u.company_id='{cid}' and u.name='سكن الاختبار'") == '1', 'housing: an employee housed from the screen')
+    ok(len(o.errors) == nerr, 'all-in-one screens: no page errors · ' + '; '.join(o.errors[nerr:])[:300])
     # ---------- packages and the admin site (a separate page: waad-admin.html, published as site/admin/) ----------
     pp = new_page(b); signup(pp, 'platform@waad.test'); pp.wait_for_selector('#cf')
     sqlx("insert into platform_admins(user_id, can_export, is_super) select id, true, true from auth.users where email='platform@waad.test'")
@@ -2180,6 +2237,9 @@ with sync_playwright() as pw:
     ok(sql("select count(*) from company_exports_log where reason = 'اتصال من المالك يطلب نسخة كاملة' and notified_at is null") == '1', 'admin export: logged with the reason, the owner e-mail is queued')
     go(pp, '#/companies'); pp.wait_for_selector('#pxlog'); pp.click('#pxlog'); pp.wait_for_selector('#dlg[open] table')
     ok('اتصال من المالك يطلب نسخة كاملة' in pp.inner_text('#dlg'), 'admin site: the export log shows who exported, when and why'); pp.click('#mx')
+    # company activity (0183): counts and dates only, never a company's records
+    go(pp, '#/activity'); pp.wait_for_selector('#ppage table')
+    ok('نشاط المنشآت' in pp.inner_text('#ppage') and 'محمد العتيبي' not in pp.inner_text('#app'), 'admin site: company activity in counts and dates only')
     # system numbers
     go(pp, '#/system'); pp.wait_for_selector('#ppage .pbars')
     ok('نسبة التحويل إلى اشتراك' in pp.inner_text('#ppage') and 'محمد العتيبي' not in pp.inner_text('#app'), 'admin site: system numbers from subscription data only')

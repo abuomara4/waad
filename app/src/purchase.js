@@ -1,7 +1,7 @@
 'use strict';
 /* ===== purchase cycle: purchase requests → purchase orders → goods receipts → supplier bills ===== */
 const poBadge = o => { const m = { open: ['قيد التنفيذ', 'wait'], closed: [o.reason ? 'مغلق' : 'مكتمل', o.reason ? '' : 'ok'], cancelled: ['ملغى', ''] }[o.status] || [o.status, ''];
-  return `<span class="badge ${m[1]}">${esc(m[0])}</span>`; };
+  return `<span class="badge ${m[1]}">${esc(m[0])}</span>` + (o.appr === 'pending' ? ` <span class="badge wait">${esc(tr('بانتظار الاعتماد'))}</span>` : o.appr === 'rejected' ? ` <span class="badge bad" title="${esc(o.appr_note || '')}">${esc(tr('مرفوض'))}</span>` : ''); };
 async function poLookups() {
   const [parties, items, acc] = await Promise.all([can('purch') ? db.get('parties', Object.assign(C(), { kind: 'eq.supplier', order: 'name' })) : [], db.get('items', Object.assign(C(), { order: 'code' })), can('purch') ? accounts() : []]);
   const pm = {}, im = {}, am = {}; parties.forEach(p => pm[p.id] = p); items.forEach(i => im[i.id] = i); acc.forEach(a => am[a.code] = a);

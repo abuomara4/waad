@@ -2160,7 +2160,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -5355,6 +5355,326 @@ reset role;
 select t.ok((select not enabled from public.recruit_mailboxes where company_id = :'cid') and not exists(select 1 from public.recruit_mailbox_secrets where company_id = :'cid'), 'mailbox: switching it off deletes the password');
 select public.recruit_mailbox_result(:'cid', 'ok', 3);
 select t.ok((select last_status = 'ok' and last_count = 3 and total = 3 from public.recruit_mailboxes where company_id = :'cid'), 'mailbox: the job records each check (status and count)');
+-- ================= ADVANCE LEAVE PAY (Art. 109) + WEEKLY PAY FOR DAILY WORKERS (Art. 90/1-a) — 0179 =================
+insert into public.employees(company_id, emp_no, full_name, is_saudi, nationality, gender, job_title, hire_date, basic, housing, transport)
+values (:'cid', '9179', 'سعد المقدم', false, 'EG', 'm', 'فني', '2030-01-01', 6000, 1500, 500) returning id as e_la \gset
+-- an approved 12-day annual leave across a month end (25 Mar – 5 Apr 2033): daily wage = 8,000 ÷ 30 = 266.67, advance = 3,200.04
+insert into public.requests(company_id, employee_id, kind, sub, from_date, to_date, days, status) values (:'cid', :'e_la', 'leave', 'annual', '2033-03-25', '2033-04-05', 12, 'approved') returning id as la_rq \gset
+insert into public.requests(company_id, employee_id, kind, sub, from_date, to_date, days, status) values (:'cid', :'e_la', 'leave', 'sick', '2033-06-01', '2033-06-02', 2, 'approved') returning id as la_sick \gset
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.leave_advance_create('$$ || :'la_rq' || $$')$$, '42501|مصرح', 'leave advance: an employee cannot order it');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.err($$select public.leave_advance_create('$$ || :'la_sick' || $$')$$, 'السنوية', 'leave advance: only for annual leave (Art. 109)');
+select public.leave_advance_create(:'la_rq') as la_id \gset
+select t.ok((select days = 12 and daily = 266.67 and amount = 3200.04 and status = 'pending' from public.leave_advances where id = :'la_id'), 'leave advance: 12 days × (gross ÷ 30) = 3,200.04',
+  (select days || ' ' || daily || ' ' || amount from public.leave_advances where id = :'la_id'));
+select t.err($$select public.leave_advance_create('$$ || :'la_rq' || $$')$$, 'سبق', 'leave advance: once per leave');
+select t.err($$select public.leave_advance_pay('$$ || :'la_id' || $$', '1120')$$, '42501|مصرح', 'leave advance: HR does not pay it (finance does)');
+select t.ok((select count(*) = 1 from jsonb_array_elements(public.leave_advances_list(:'cid')) x where x->>'adv' = :'la_id'), 'leave advance: HR''s list shows the leave and its advance');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.leave_advance_pay(:'la_id', '1120') as la_je \gset
+select t.ok((select debit from public.journal_lines where entry_id = :'la_je' and account_code = '1500') = 3200.04
+  and (select credit from public.journal_lines where entry_id = :'la_je' and account_code = '1120') = 3200.04, 'leave advance: paid before the leave = Dr employee advances / Cr bank');
+reset role;
+select t.err($$update public.requests set status = 'cancelled' where id = '$$ || :'la_rq' || $$'$$, 'استرده', 'leave advance: a leave whose wage was paid cannot be revoked until it is returned');
+-- March payroll takes back the March days (25–31 = 7 days, or up to the payroll period's end), April's takes the rest
+select x.pe as la_pe from public.payroll_period(:'cid', 2033, 3) x \gset
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.payroll_prepare(:'cid', 2033, 3, '2033-03-27') as la_mar \gset
+select t.ok((select leave_paid from public.payroll_lines where run_id = :'la_mar' and employee_id = :'e_la') = round(266.67 * greatest(0, least(:'la_pe'::date, '2033-03-31') - '2033-03-25'::date + 1), 2)
+  and (select net = gross + arrears + overtime + bonus - gosi - absence - att_absence - late_deduction - sick_deduction - deductions - penalty_fine - damages - advance - leave_paid from public.payroll_lines where run_id = :'la_mar' and employee_id = :'e_la'),
+  'leave advance: the payroll takes back only the leave days in its period (no double pay)', (select leave_paid::text from public.payroll_lines where run_id = :'la_mar' and employee_id = :'e_la'));
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.payroll_sign(:'la_mar'); select public.payroll_sign(:'la_mar');
+select public.payroll_approve(:'la_mar') as la_mje \gset
+select t.ok((select sum(debit) = sum(credit) from public.journal_lines where entry_id = :'la_mje')
+  and (select credit from public.journal_lines where entry_id = :'la_mje' and account_code = '1500') >= (select leave_paid from public.payroll_lines where run_id = :'la_mar' and employee_id = :'e_la'),
+  'leave advance: the payroll entry balances and credits employee advances with what it took back');
+select t.err($$select public.leave_advance_refund('$$ || :'la_id' || $$', '1120')$$, 'معتمد', 'leave advance: once an approved payroll took part of it, it cannot be returned');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.payroll_prepare(:'cid', 2033, 4, '2033-04-27') as la_apr \gset
+select t.ok((select leave_paid from public.payroll_lines where run_id = :'la_mar' and employee_id = :'e_la') + (select leave_paid from public.payroll_lines where run_id = :'la_apr' and employee_id = :'e_la') = 3200.04,
+  'leave advance: across the two payrolls exactly the advance is taken back');
+reset role;
+-- a second leave: paid, then returned before any payroll took it
+insert into public.requests(company_id, employee_id, kind, sub, from_date, to_date, days, status) values (:'cid', :'e_la', 'leave', 'annual', '2034-08-01', '2034-08-03', 3, 'approved') returning id as la_rq2 \gset
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.leave_advance_create(:'la_rq2') as la_id2 \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.leave_advance_pay(:'la_id2', '1110') as la_je2 \gset
+select public.leave_advance_refund(:'la_id2', '1110') as la_rje \gset
+select t.ok((select status = 'refunded' from public.leave_advances where id = :'la_id2') and (select debit from public.journal_lines where entry_id = :'la_rje' and account_code = '1110') = 800.01,
+  'leave advance: a paid advance no payroll took can be returned (Dr cash / Cr employee advances)');
+reset role;
+select t.ok((select count(*) = 0 from public.leave_advances where employee_id = :'e_la' and status = 'paid' and id = :'la_id2'), 'leave advance: the returned advance is no longer taken back by payrolls');
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.leave_advances where employee_id = :'e_la'), 'leave advance: another employee does not see it');
+reset role;
+
+-- weekly pay: a daily worker (250 a day) leaves the monthly payroll
+insert into public.employees(company_id, emp_no, full_name, is_saudi, nationality, gender, job_title, hire_date, basic, pay_basis, daily_rate)
+values (:'cid', '9180', 'عامل يومية', false, 'IN', 'm', 'عامل', '2020-01-01', 0, 'daily', 250) returning id as e_dw \gset
+select (current_date - 21 - extract(dow from current_date)::int) as wk \gset
+insert into public.attendance(company_id, employee_id, day, check_in, check_out)
+select :'cid', :'e_dw', :'wk'::date + i, (:'wk'::date + i) + time '07:00', (:'wk'::date + i) + time '15:00' from generate_series(0, 2) i;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.err($$select public.wage_week_prepare('$$ || :'cid' || $$', '$$ || (:'wk'::date + 1) || $$')$$, 'الأحد', 'weekly pay: a week starts on Sunday');
+select public.wage_week_prepare(:'cid', :'wk') as ww \gset
+select t.ok((select att_days = 3 and days = 3 and rate = 250 and gross = 750 and net = 750 from public.wage_week_lines where week_id = :'ww' and employee_id = :'e_dw'),
+  'weekly pay: days from attendance × the daily rate (Art. 90/1-a)');
+select t.err($$select public.wage_week_set_line('$$ || :'ww' || $$', '$$ || :'e_dw' || $$', 4, 2, 600)$$, 'نصف', 'weekly pay: deductions stay within half the wage (Art. 93)');
+select public.wage_week_set_line(:'ww', :'e_dw', 4, 2, 100, 'يوم بلا بصمة');
+select t.ok((select days = 4 and overtime = 93.75 and gross = 1093.75 and net = 993.75 from public.wage_week_lines where week_id = :'ww' and employee_id = :'e_dw'),
+  'weekly pay: overtime = the hour''s wage + 50% (Art. 107): 250 ÷ 8 × 1.5 × 2 = 93.75');
+select public.wage_week_prepare(:'cid', :'wk');
+select t.ok((select days = 4 from public.wage_week_lines where week_id = :'ww' and employee_id = :'e_dw'), 'weekly pay: preparing again keeps the days HR changed');
+select public.payroll_prepare(:'cid', 2033, 5, '2033-05-27') as dw_mon \gset
+select t.ok(not exists(select 1 from public.payroll_lines where run_id = :'dw_mon' and employee_id = :'e_dw'), 'weekly pay: a daily worker is not in the monthly payroll');
+select t.err($$select public.wage_week_approve('$$ || :'ww' || $$')$$, '42501|مصرح', 'weekly pay: HR does not approve it');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.wage_week_approve(:'ww') as ww_je \gset
+select t.ok((select sum(debit) = sum(credit) and sum(debit) = 1093.75 from public.journal_lines where entry_id = :'ww_je')
+  and (select credit from public.journal_lines where entry_id = :'ww_je' and account_code = '2300') = 993.75, 'weekly pay: approval posts wages expense / wages payable');
+select t.err($$select public.wage_week_set_line('$$ || :'ww' || $$', '$$ || :'e_dw' || $$', 5, 0, 0)$$, 'معتمد', 'weekly pay: an approved week is locked');
+select public.wage_week_mark_paid(:'ww', '1120') as ww_pje \gset
+select t.ok((select credit from public.journal_lines where entry_id = :'ww_pje' and account_code = '1120') = 993.75 and (select status = 'paid' from public.wage_weeks where id = :'ww'), 'weekly pay: payment clears wages payable');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.err($$select public.wage_week_prepare('$$ || :'cid' || $$', '$$ || :'wk' || $$')$$, '42501|مصرح', 'weekly pay: an outsider cannot prepare it');
+select t.ok((select count(*) = 0 from public.wage_week_lines where employee_id = :'e_dw'), 'weekly pay: an outsider sees no lines');
+reset role;
+-- ================= VARIANTS, POS PROMOTIONS, RFQ LINK, PURCHASE APPROVAL BY AMOUNT (0180) =================
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.variants_generate(:'cid', jsonb_build_object('code', 'TSH', 'name', 'قميص قطني', 'sale_price', 80, 'category', 'ملابس',
+  'attrs', jsonb_build_array(jsonb_build_object('name', 'المقاس', 'values', jsonb_build_array('S', 'M', 'L')), jsonb_build_object('name', 'اللون', 'values', jsonb_build_array('أبيض', 'أسود'))))) as vg \gset
+select t.ok((:'vg'::jsonb->>'created')::int = 6 and (select count(*) = 6 from public.items where template_id = (:'vg'::jsonb->>'template')::uuid),
+  'variants: 3 sizes × 2 colours = 6 items, each with its own code and stock');
+select t.ok((select name = 'قميص قطني — M / أسود' and attrs = '{"المقاس":"M","اللون":"أسود"}'::jsonb and sale_price = 80 from public.items where template_id = (:'vg'::jsonb->>'template')::uuid and attrs->>'المقاس' = 'M' and attrs->>'اللون' = 'أسود'),
+  'variants: each variant is named by its values and keeps them');
+select public.variants_generate(:'cid', jsonb_build_object('code', 'TSH', 'name', 'قميص قطني', 'sale_price', 80,
+  'attrs', jsonb_build_array(jsonb_build_object('name', 'المقاس', 'values', jsonb_build_array('S', 'M', 'L', 'XL')), jsonb_build_object('name', 'اللون', 'values', jsonb_build_array('أبيض', 'أسود'))))) as vg2 \gset
+select t.ok((:'vg2'::jsonb->>'created')::int = 2 and (select count(*) = 8 from public.items where template_id = (:'vg'::jsonb->>'template')::uuid), 'variants: adding a size creates only the new combinations');
+select id as tsh_m from public.items where template_id = (:'vg'::jsonb->>'template')::uuid and attrs->>'المقاس' = 'M' and attrs->>'اللون' = 'أبيض' \gset
+select public.post_purchase_bill(:'cid', jsonb_build_object('party', :'sa', 'ref', 'TSH-IN', 'lines', jsonb_build_array(jsonb_build_object('item', :'tsh_m', 'qty', 20, 'price', 30))));
+-- promotions: automatic 20% on the clothes category, a 10% coupon used once
+insert into public.pos_promos(company_id, name, kind, pct, category) values (:'cid', 'تخفيضات الملابس', 'auto', 20, 'ملابس');
+insert into public.pos_promos(company_id, name, kind, code, pct, min_total, max_uses) values (:'cid', 'كوبون الافتتاح', 'coupon', 'OPEN10', 10, 50, 1);
+reset role;
+insert into public.member_perms(company_id, user_id, perm) values (:'cid', :'u_emp', 'sales') on conflict do nothing;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.pos_promos), 'promotions: a cashier does not read the coupon codes');
+select t.ok((select count(*) = 1 from jsonb_array_elements(public.pos_promos_active(:'cid'))), 'promotions: the cashier''s screen gets the running automatic promotion');
+select public.pos_shift_open(:'cid', 0) as sh2 \gset
+-- 20% promotion + the cashier's own 10% limit = 30% allowed; 35% is refused
+select t.err($$select public.pos_sale('$$ || :'cid' || $$', '$$ || :'sh2' || $$', jsonb_build_object('party', '$$ || :'c1' || $$', 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'tsh_m' || $$', 'qty', 1, 'price', 52))), 0, 0)$$,
+  'الحد', 'promotions: the cashier''s limit applies on top of the promotion (35% > 20% + 10%)');
+select public.pos_sale(:'cid', :'sh2', jsonb_build_object('party', :'c1', 'lines', jsonb_build_array(jsonb_build_object('item', :'tsh_m', 'qty', 1, 'price', 64))), 0, 0) as pp1 \gset
+select t.ok((select pos_discount = 16 from public.sales_invoices where id = :'pp1'), 'promotions: the 20% promotion price is accepted and recorded as the discount');
+select t.ok((public.pos_coupon_check(:'cid', ' open10 ', 80)->>'pct')::numeric = 10, 'coupons: a typed code is found whatever its case or spaces');
+select t.err($$select public.pos_coupon_check('$$ || :'cid' || $$', 'OPEN10', 20)$$, 'فأكثر', 'coupons: below the minimum purchase it does not apply');
+select public.pos_sale(:'cid', :'sh2', jsonb_build_object('party', :'c1', 'coupon', 'open10', 'lines', jsonb_build_array(jsonb_build_object('item', :'tsh_m', 'qty', 1, 'price', 56))), 0, 0) as pp2 \gset
+select t.err($$select public.pos_sale('$$ || :'cid' || $$', '$$ || :'sh2' || $$', jsonb_build_object('party', '$$ || :'c1' || $$', 'coupon', 'OPEN10', 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'tsh_m' || $$', 'qty', 1, 'price', 80))), 0, 0)$$,
+  'منتهي', 'coupons: a coupon with one use cannot be used twice');
+select public.pos_shift_close(:'sh2', 0);
+reset role;
+select t.ok((select count(*) = 1 from public.pos_promo_uses where invoice_id = :'pp2'), 'coupons: the larger of promotion and coupon applies, plus the cashier''s limit; the use is recorded');
+delete from public.member_perms where company_id = :'cid' and user_id = :'u_emp';
+-- RFQ answered by the supplier through the link
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.rfq_save(:'cid', jsonb_build_object('title', 'توريد قمصان', 'reply_by', current_date + 5, 'lines', jsonb_build_array(jsonb_build_object('item', :'tsh_m', 'qty', 100)))) as rfq2 \gset
+select public.rfq_invite(:'rfq2', :'sa') as rtok \gset
+select t.ok(:'rtok' ~ '^[0-9a-f]{64}$' and public.rfq_invite(:'rfq2', :'sa') = :'rtok', 'rfq link: one private link per supplier');
+select t.err($$select token from public.rfq_invites$$, 'permission denied', 'rfq link: staff screens never read the link token back from the table');
+reset role;
+select id as rl2 from public.rfq_lines where rfq_id = :'rfq2' \gset
+set role anon;
+select t.ok((public.rfq_portal_view(:'rtok')->>'title') = 'توريد قمصان' and jsonb_array_length(public.rfq_portal_view(:'rtok')->'lines') = 1 and (public.rfq_portal_view(:'rtok')->>'open')::boolean,
+  'rfq link: the supplier sees the request and its lines without signing in');
+select t.err($$select public.rfq_portal_answer('$$ || :'rtok' || $$', '{"prices":[]}')$$, 'سعر كل بند', 'rfq link: every line needs a price');
+select t.ok((public.rfq_portal_answer(:'rtok', jsonb_build_object('delivery_days', 7, 'prices', jsonb_build_array(jsonb_build_object('line', :'rl2', 'price', 30))))->>'total')::numeric = 3450,
+  'rfq link: the answer is totalled with VAT (100 × 30 + 15%)');
+select t.err($$select public.rfq_portal_view('$$ || repeat('a', 64) || $$')$$, 'غير صالح', 'rfq link: a wrong link shows nothing');
+reset role;
+select t.ok((select total = 3450 and delivery_days = 7 from public.rfq_quotes where rfq_id = :'rfq2' and party_id = :'sa'), 'rfq link: the supplier''s answer appears in the comparison as a quote');
+-- purchase approval by amount: orders above 5,000 and bills above 10,000 wait for finance/owner
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.purchase_limits_set(:'cid', 5000, 10000);
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.po_save_wh(:'cid', jsonb_build_object('party', :'sa', 'lines', jsonb_build_array(jsonb_build_object('item', :'tsh_m', 'qty', 100, 'price', 60)))) as apo \gset
+select t.ok((select appr = 'pending' from public.purchase_orders where id = :'apo'), 'approval: an order above the limit waits for approval');
+select id as apol from public.purchase_order_lines where order_id = :'apo' \gset
+select t.err($$select public.grn_post('$$ || :'apo' || $$', '{"lines":[{"line":$$ || :'apol' || $$,"qty":10}]}')$$, 'بانتظار الاعتماد', 'approval: a waiting order cannot be received');
+select t.err($$select public.purchase_decide('po', '$$ || :'apo' || $$', true)$$, 'بنفسك', 'approval: nobody approves an order they made (except the owner)');
+select public.po_save_wh(:'cid', jsonb_build_object('party', :'sa', 'lines', jsonb_build_array(jsonb_build_object('item', :'tsh_m', 'qty', 10, 'price', 60)))) as apo2 \gset
+select t.ok((select appr is null from public.purchase_orders where id = :'apo2'), 'approval: an order within the limit needs none');
+select public.post_purchase_bill(:'cid', jsonb_build_object('party', :'sa', 'ref', 'AP-1', 'lines', jsonb_build_array(jsonb_build_object('account', '5300', 'qty', 1, 'price', 12000)))) as abl \gset
+select t.err($$select public.record_payment('$$ || :'cid' || $$', jsonb_build_object('direction','out','party','$$ || :'sa' || $$','bill','$$ || :'abl' || $$','amount',100,'date',current_date,'account','1120'))$$,
+  'بانتظار الاعتماد', 'approval: a waiting bill cannot be paid');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.purchase_decide('po', '$$ || :'apo' || $$', true)$$, '42501|مصرح', 'approval: an employee cannot approve');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((select count(*) = 2 from jsonb_array_elements(public.purchase_approvals(:'cid')) x where x->>'id' in (:'apo', :'abl')), 'approval: the approver sees the waiting order and bill');
+select t.err($$select public.purchase_decide('bill', '$$ || :'abl' || $$', false, '')$$, 'سبب', 'approval: a rejection needs a reason');
+select public.purchase_decide('po', :'apo', true);
+select public.purchase_decide('bill', :'abl', true);
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.grn_post(:'apo', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('line', :'apol', 'qty', 10))));
+select t.ok((select count(*) = 1 from public.goods_receipts where order_id = :'apo'), 'approval: once approved the order is received');
+select t.ok(public.record_payment(:'cid', jsonb_build_object('direction','out','party', :'sa','bill', :'abl','amount',100,'date',current_date,'account','1120')) is not null, 'approval: once approved the bill is paid');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.purchase_limits_set(:'cid', null, null);
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.err($$select public.variants_generate('$$ || :'cid' || $$', '{"code":"X","name":"xx","attrs":[{"name":"a","values":["1"]}]}')$$, '42501|مصرح|صلاحية', 'variants: an outsider cannot create items');
+select t.ok((select count(*) = 0 from public.item_templates) and (select count(*) = 0 from public.rfq_invites), 'an outsider sees no templates or RFQ links');
+reset role;
+-- ================= CONTRACTING AND SITE WORK (0181) =================
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+insert into public.projects(company_id, name, party_id, billing, contract_value, manager_id, start_date)
+  values (:'cid', 'برج المكاتب', :'c1', 'fixed', 2000000, :'e_mgr', current_date - 10) returning id as cp \gset
+-- subcontract 100,000 with 5% retention: claim 1 = 30,000 (retention 1,500), claim 2 = work to date 55,000 − 30,000 = 25,000
+select public.sc_save(:'cp', jsonb_build_object('party', :'sa', 'value', 100000, 'retention', 5, 'scope', 'أعمال الكهرباء')) as sc1 \gset
+select t.ok((select no ~ '^SC-\d{4}$' from public.subcontracts where id = :'sc1'), 'subcontracts: numbered SC-');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select public.sc_claim_save(:'sc1', current_date, 30000) as scl1 \gset
+select t.ok((select this_gross = 30000 and retention = 1500 and prev = 0 from public.subcontract_claims where id = :'scl1'), 'subcontract claim: work to date − earlier claims; retention 5%');
+select t.err($$select public.sc_claim_save('$$ || :'sc1' || $$', current_date, 120000)$$, 'أكبر من قيمة العقد', 'subcontract claim: never above the contract value');
+select t.err($$select public.sc_claim_approve('$$ || :'scl1' || $$')$$, '42501|صلاحية|مصرح', 'subcontract claim: the project manager prepares, purchasing/finance approves');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.sc_claim_approve(:'scl1', 'INV-77') as scb1 \gset
+select t.ok((select total = 34500 and cost_center_id = (select cost_center_id from public.projects where id = :'cp') from public.purchase_bills where id = :'scb1')
+  and exists(select 1 from public.purchase_bill_lines where bill_id = :'scb1' and account_code = '5400'), 'subcontract claim: approval = the contractor''s bill (30,000 + VAT) on the project''s cost centre, account 5400');
+select t.err($$select public.sc_claim_save('$$ || :'sc1' || $$', current_date, 30000)$$, 'آخر مستخلص', 'subcontract claim: work to date must grow after an approved claim');
+select public.sc_claim_save(:'sc1', current_date, 55000) as scl2 \gset
+select t.ok((select this_gross = 25000 and prev = 30000 and retention = 1250 and seq = 2 from public.subcontract_claims where id = :'scl2'), 'subcontract claim 2: 55,000 − 30,000 = 25,000');
+select t.ok(public.sc_retention_release(:'sc1') = 1500, 'subcontracts: releasing the retention of the approved claims (1,500)');
+reset role;
+-- site records by the project manager (an ordinary employee)
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+insert into public.project_daily_reports(company_id, project_id, date, workers, work_done) values (:'cid', :'cp', current_date, 42, 'صب سقف الدور الثالث');
+select t.err($$insert into public.project_daily_reports(company_id, project_id, date, work_done) values ('$$ || :'cid' || $$', '$$ || :'cp' || $$', current_date, 'تقرير ثان')$$, 'duplicate|unique', 'daily report: one per project per day');
+insert into public.project_rfis(company_id, project_id, subject, question) values (:'cid', :'cp', 'سماكة البلاطة', 'هل السماكة 25 أم 30 سم؟') returning id as rfi1, no as rfino \gset
+select t.ok(:'rfino' ~ '^RFI-\d{4}$', 'RFIs: numbered RFI-');
+insert into public.project_material_requests(company_id, project_id, lines, status) values (:'cid', :'cp', jsonb_build_array(jsonb_build_object('item', :'tsh_m', 'qty', 2)), 'issued') returning id as mr1, status as mrst \gset
+select t.ok(:'mrst' = 'requested', 'material requests: a new request always starts «requested» (the screen cannot mark it issued)');
+select t.err($$update public.project_material_requests set status = 'issued' where id = '$$ || :'mr1' || $$'$$, 'من شاشته', 'material requests: issued only through the stock decision');
+insert into public.project_equipment_logs(company_id, project_id, date, equipment, hours, rate) values (:'cid', :'cp', current_date, 'رافعة برجية', 8, 250) returning id as eq1, amount as eqamt \gset
+select t.ok(:'eqamt'::numeric = 2000, 'equipment: hours × rate');
+insert into public.project_snags(company_id, project_id, location, description) values (:'cid', :'cp', 'الدور الأول', 'تشقق في اللياسة');
+insert into public.project_meetings(company_id, project_id, date, title, actions) values (:'cid', :'cp', current_date, 'اجتماع التنسيق الأسبوعي', '[{"text":"تسليم المخططات","done":false}]');
+-- task dependencies
+insert into public.project_tasks(company_id, project_id, title, duration_days) values (:'cid', :'cp', 'الحفر', 5) returning id as tk1 \gset
+insert into public.project_tasks(company_id, project_id, title, duration_days, depends_on) values (:'cid', :'cp', 'القواعد', 7, array[:'tk1'::uuid]) returning id as tk2 \gset
+select t.err($$update public.project_tasks set depends_on = array['$$ || :'tk2' || $$'::uuid] where id = '$$ || :'tk1' || $$'$$, 'دائرة', 'tasks: a dependency loop is refused');
+select t.err($$update public.project_tasks set depends_on = array['$$ || :'tk1' || $$'::uuid] where id = '$$ || :'tk1' || $$'$$, 'نفسها', 'tasks: a task cannot depend on itself');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.mr_decide(:'mr1', true) as mrd \gset
+select t.ok((select status = 'issued' from public.project_material_requests where id = :'mr1')
+  and exists(select 1 from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.company_id = :'cid' and l.account_code = '5120' and l.cost_center_id = (select cost_center_id from public.projects where id = :'cp')),
+  'material requests: issuing takes the items out of stock onto the project''s cost centre (5120)');
+select public.project_equipment_post(:'cp', current_date) as eqn \gset
+select t.ok(:'eqn'::int = 1 and (select entry_id is not null from public.project_equipment_logs where id = :'eq1'), 'equipment: the hours are charged to the project (5250 on its centre)',
+  :'eqn' || ' ' || coalesce((select entry_id::text from public.project_equipment_logs where id = :'eq1'), 'no-entry') || ' ' || (select count(*) from public.project_equipment_logs where id = :'eq1'));
+reset role;
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select t.err($$update public.project_equipment_logs set hours = 9 where id = '$$ || :'eq1' || $$'$$, 'الدفاتر', 'equipment: a charged log cannot be changed');
+select t.err($$delete from public.project_equipment_logs where id = '$$ || :'eq1' || $$'$$, 'المالك', 'equipment: only owner/admin/finance delete a charged log');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+delete from public.project_equipment_logs where id = :'eq1';
+select t.ok((select count(*) = 1 from public.journal_entries where company_id = :'cid' and source = 'reversal' and source_id = :'eq1'), 'equipment: deleting a charged log reverses its entry');
+-- templates
+select public.project_template_save(:'cp', 'قالب برج') as tpl1 \gset
+insert into public.projects(company_id, name, billing, start_date) values (:'cid', 'برج ثان', 'fixed', '2027-01-03') returning id as cp2 \gset
+select t.ok(public.project_template_apply(:'cp2', :'tpl1') = 2, 'templates: the plan is laid on a new project');
+select t.ok((select start_date = '2027-01-03' and due_date = '2027-01-07' from public.project_tasks where project_id = :'cp2' and title = 'الحفر')
+  and (select depends_on = array[(select id from public.project_tasks where project_id = :'cp2' and title = 'الحفر')] from public.project_tasks where project_id = :'cp2' and title = 'القواعد'),
+  'templates: dates from the new project''s start and the links between its own tasks');
+select t.err($$select public.project_template_apply('$$ || :'cp2' || $$', '$$ || :'tpl1' || $$')$$, 'جديد فقط', 'templates: only on a project without a plan');
+reset role;
+-- workers' housing
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+insert into public.housing_units(company_id, name, beds, rent_month) values (:'cid', 'سكن الصناعية 1', 1, 3000) returning id as hu1 \gset
+insert into public.housing_assignments(company_id, unit_id, employee_id, from_date) values (:'cid', :'hu1', :'e_la', current_date);
+select t.err($$insert into public.housing_assignments(company_id, unit_id, employee_id, from_date) values ('$$ || :'cid' || $$', '$$ || :'hu1' || $$', '$$ || :'e_dw' || $$', current_date)$$, 'ممتلئ', 'housing: never more people than beds');
+insert into public.housing_units(company_id, name, beds) values (:'cid', 'سكن الصناعية 2', 4) returning id as hu2 \gset
+select t.err($$insert into public.housing_assignments(company_id, unit_id, employee_id, from_date) values ('$$ || :'cid' || $$', '$$ || :'hu2' || $$', '$$ || :'e_la' || $$', current_date)$$, 'سكن آخر', 'housing: one place at a time');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.housing_units) and (select count(*) = 0 from public.project_daily_reports) and (select count(*) = 0 from public.subcontracts), 'an employee sees no housing, site reports or subcontracts');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.err($$select public.sc_save('$$ || :'cp' || $$', '{"party":"x","value":1,"scope":"xxx"}')$$, '42501|مصرح', 'another company cannot add subcontracts');
+reset role;
+-- ================= RESTAURANT MODE (0182) =================
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+insert into public.items(company_id, code, name, type, sale_price, category) values (:'cid', 'BRG-1', 'برجر لحم', 'service', 30, 'وجبات') returning id as brg \gset
+insert into public.pos_tables(company_id, name, area, seats) values (:'cid', 'T1', 'داخلي', 4) returning id as tb1 \gset
+insert into public.modifier_groups(company_id, name, required, max_pick, options, item_ids) values (:'cid', 'الحجم', true, 1,
+  '[{"id":"s","name":"عادي","price":0},{"id":"l","name":"كبير","price":5}]', array[:'brg'::uuid]) returning id as mgs \gset
+insert into public.modifier_groups(company_id, name, required, max_pick, options, item_ids) values (:'cid', 'إضافات', false, 2,
+  '[{"id":"c","name":"جبن","price":2},{"id":"o","name":"بدون بصل","price":0},{"id":"x","name":"صوص","price":1}]', array[:'brg'::uuid]) returning id as mga \gset
+reset role;
+insert into public.member_perms(company_id, user_id, perm) values (:'cid', :'u_emp', 'sales') on conflict do nothing;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.pos_order_save('$$ || :'cid' || $$', jsonb_build_object('table', '$$ || :'tb1' || $$', 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'brg' || $$', 'qty', 1))))$$,
+  'الحجم', 'restaurant: a required add-on must be chosen');
+select t.err($$select public.pos_order_save('$$ || :'cid' || $$', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'brg' || $$', 'qty', 1, 'mods', jsonb_build_array(jsonb_build_object('g', '$$ || :'mgs' || $$', 'o', 'l'), jsonb_build_object('g', '$$ || :'mga' || $$', 'o', 'c'), jsonb_build_object('g', '$$ || :'mga' || $$', 'o', 'o'), jsonb_build_object('g', '$$ || :'mga' || $$', 'o', 'x'))))))$$,
+  'حتى', 'restaurant: no more add-ons than the group allows');
+select public.pos_order_save(:'cid', jsonb_build_object('table', :'tb1', 'lines', jsonb_build_array(jsonb_build_object('key', 'k1', 'item', :'brg', 'qty', 2, 'note', 'مستوي',
+  'mods', jsonb_build_array(jsonb_build_object('g', :'mgs', 'o', 'l', 'price', 0), jsonb_build_object('g', :'mga', 'o', 'c', 'price', 0)))))) as ord1 \gset
+select t.ok((select (lines->0->'mods'->0->>'price')::numeric = 5 and (lines->0->'mods'->1->>'price')::numeric = 2 and no ~ '^ORD-\d{4}$' from public.pos_orders where id = :'ord1'),
+  'restaurant: add-on prices come from the menu, never from the screen');
+select t.err($$select public.pos_order_save('$$ || :'cid' || $$', jsonb_build_object('table', '$$ || :'tb1' || $$', 'lines', '[]'::jsonb))$$, 'مفتوح', 'restaurant: one open order per table');
+select public.pos_order_send(:'ord1') as kt1 \gset
+select t.ok((select (lines->0->>'qty')::numeric = 2 and lines->0->'mods' = '["كبير","جبن"]'::jsonb and label like 'T1%' from public.kitchen_tickets where id = :'kt1'),
+  'restaurant: the kitchen ticket carries the table, quantities and add-ons');
+select t.err($$select public.pos_order_send('$$ || :'ord1' || $$')$$, 'لا جديد', 'restaurant: nothing is sent twice');
+select t.err($$select public.pos_order_save('$$ || :'cid' || $$', jsonb_build_object('id', '$$ || :'ord1' || $$', 'table', '$$ || :'tb1' || $$', 'lines', '[]'::jsonb))$$, 'لا يُحذف', 'restaurant: a line sent to the kitchen cannot be removed');
+-- one more burger on the same line → only the extra one goes to the kitchen
+select public.pos_order_save(:'cid', jsonb_build_object('id', :'ord1', 'table', :'tb1', 'lines', (select jsonb_set(lines, '{0,qty}', '3') from public.pos_orders where id = :'ord1')));
+select public.pos_order_send(:'ord1') as kt2 \gset
+select t.ok((select (lines->0->>'qty')::numeric = 1 from public.kitchen_tickets where id = :'kt2'), 'restaurant: a larger quantity sends only the difference');
+select public.kitchen_bump(:'kt1', 'ready');
+select t.err($$select public.pos_order_cancel('$$ || :'ord1' || $$', 'العميل غادر')$$, 'المدير', 'restaurant: food sent to the kitchen is cancelled by a manager only');
+select public.pos_shift_open(:'cid', 0) as sh3 \gset
+-- 3 × (30 + 5 + 2) = 111 + VAT 16.65 = 127.65
+select public.pos_order_pay(:'ord1', :'sh3', 127.65, 0) as oinv \gset
+select t.ok((select total = 127.65 and pos_shift_id = :'sh3' from public.sales_invoices where id = :'oinv'), 'restaurant: paying makes the till invoice with the add-ons in the price (3 × 37 + VAT)');
+select t.ok((select status = 'paid' and invoice_id = :'oinv' from public.pos_orders where id = :'ord1') and (select count(*) = 0 from public.kitchen_tickets where order_id = :'ord1' and status <> 'served'),
+  'restaurant: the order closes and its tickets are marked served');
+select public.pos_shift_close(:'sh3', 127.65);
+reset role;
+delete from public.member_perms where company_id = :'cid' and user_id = :'u_emp';
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.pos_orders) and (select count(*) = 0 from public.kitchen_tickets), 'restaurant: another company sees no orders or tickets');
+select t.err($$select public.pos_order_send('$$ || :'ord1' || $$')$$, '42501|مصرح|صلاحية', 'restaurant: another company cannot touch an order');
+reset role;
+-- ================= TRIAL GUIDANCE E-MAILS AND COMPANY ACTIVITY (0183) =================
+update public.company_subscriptions set status = 'trial', welcomed_at = now() - interval '8 days', trial_ends = current_date + 6, nurture = '{}' where company_id = :'cid';
+select t.ok((select step = 'd7' and has_emps and not coalesce(email, '') = '' from public.trial_nurture_due() where company_id = :'cid'), 'nurture: day 8 of a trial → the day-7 step, with yes/no flags only');
+select public.trial_nurture_mark(:'cid', 'd7');
+select t.ok(not exists(select 1 from public.trial_nurture_due() where company_id = :'cid') and (select nurture ? 'd3' and nurture ? 'd7' from public.company_subscriptions where company_id = :'cid'),
+  'nurture: once sent (and the earlier step with it), nothing is due until day 10');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select * from public.trial_nurture_due()$$, 'permission denied', 'nurture: only the job reads owners'' e-mails');
+select t.err($$select public.platform_activity()$$, '42501|مصرح|فريق', 'activity: only the Waad team sees company activity');
+reset role;
+update public.company_subscriptions set status = 'active', welcomed_at = now(), nurture = '{}' where company_id = :'cid';
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

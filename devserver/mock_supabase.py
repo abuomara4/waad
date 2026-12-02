@@ -92,6 +92,9 @@ def where_clause(params):
             if k == 'or':   # or=(col.op.val,col.op.val,…) — values without commas
                 parts = [x for x in v.strip().strip('()').split(',') if x]
                 conds.append('(' + ' or '.join(one_cond(*x.split('.', 1)) for x in parts) + ')')
+            elif k == 'and':   # and=(col.op.val,…) — a second condition on a column already filtered (PostgREST)
+                parts = [x for x in v.strip().strip('()').split(',') if x]
+                conds.append('(' + ' and '.join(one_cond(*x.split('.', 1)) for x in parts) + ')')
             else: conds.append(one_cond(k, v))
     return (' where ' + ' and '.join(conds)) if conds else ''
 

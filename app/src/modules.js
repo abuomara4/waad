@@ -148,7 +148,7 @@ async function rfqView(page, id) {
   const cheapest = qs.length ? Math.min(...qs.map(q => n0(q.total))) : null, open = r.status === 'open';
   page.innerHTML = `<div class="head"><div><a href="#/rfq" class="small back">${esc(tr('طلبات عروض الأسعار'))}</a><h1>${esc(r.title)} <span class="badge ${RFQ_ST[r.status][1]}">${esc(tr(RFQ_ST[r.status][0]))}</span></h1>
       <div class="muted"><span class="num">${esc(r.no)}</span> · ${fdate(r.date)}${r.reply_by ? ' · ' + esc(tr('آخر موعد للرد')) + ' ' + fdate(r.reply_by) : ''}${r.po_id ? ` · <a href="#/porders/${r.po_id}">${esc(tr('أمر الشراء'))}</a>` : ''}</div></div>
-      <div class="row">${open ? `<button class="btn pri" id="nq">${esc(tr('إدخال عرض مورد'))}</button><button class="btn danger" id="rcn">${esc(tr('إلغاء الطلب'))}</button>` : ''}<button class="btn" id="rpr">${esc(tr('طباعة للموردين'))}</button></div></div>
+      <div class="row">${open ? `<button class="btn" id="rlk">${esc(tr('روابط الموردين'))}</button><button class="btn pri" id="nq">${esc(tr('إدخال عرض مورد'))}</button><button class="btn danger" id="rcn">${esc(tr('إلغاء الطلب'))}</button>` : ''}<button class="btn" id="rpr">${esc(tr('طباعة للموردين'))}</button></div></div>
     <div class="card"><h2>${esc(tr('مقارنة العروض'))}</h2>${qs.length ? `<div class="tw"><table><thead><tr><th>${esc(tr('البند'))}</th><th class="r">${esc(tr('الكمية'))}</th>${qs.map(q => `<th class="r">${esc((L.pm[q.party_id] || {}).name || '')}${scm[q.party_id] && scm[q.party_id].overall ? `<div class="small muted">★ <span class="num">${scm[q.party_id].overall}</span></div>` : ''}</th>`).join('')}</tr></thead><tbody>
       ${rl.map(l => `<tr><td>${name(l)}</td><td class="r num">${qtyTxt(l.qty)}</td>${qs.map(q => { const p = price(q, l); return `<td class="r num ${n0(p) === best(l) ? 'ok' : ''}">${money(p)}</td>`; }).join('')}</tr>`).join('')}
       <tr><td colspan="2"><b>${esc(tr('الإجمالي شامل الضريبة'))}</b></td>${qs.map(q => `<td class="r num ${n0(q.total) === cheapest ? 'ok' : ''}"><b>${money(q.total)}</b></td>`).join('')}</tr>
@@ -160,6 +160,7 @@ async function rfqView(page, id) {
       </tbody></table></div><p class="muted small">${esc(tr('الأخضر = أقل سعر للبند ولإجمالي العرض. الترسية تنشئ أمر شراء بأسعار العرض الفائز.'))}</p>` : `<div class="note">${esc(tr('لم تُدخل عروض بعد، أرسل الطلب للموردين ثم أدخل عرض كل مورد.'))}</div>`}</div>
     ${r.note ? `<div class="card"><p>${esc(r.note)}</p></div>` : ''}${r.reason ? `<div class="note">${esc(tr('سبب الإلغاء'))}: ${esc(r.reason)}</div>` : ''}`;
   const on = (s, fn) => { const b = $(s, page); if (b) b.onclick = fn; };
+  on('#rlk', () => rfqLinks(r, L.parties));
   const quoteForm = q => { const sup = L.parties.filter(p => p.active !== false && (!qs.some(x => x.party_id === p.id) || (q && q.party_id === p.id)));
     modal(tr('عرض مورد'), `<div class="fg">${field('المورد', `<select name="party" ${q ? 'disabled' : ''}>${sup.map(p => opt(p.id, p.name, q && q.party_id)).join('')}</select>`)}${field('تاريخ العرض', `<input type="date" name="received_on" value="${esc(q ? q.received_on : today())}">`)}
         ${field('صالح حتى', `<input type="date" name="valid_until" value="${esc(q && q.valid_until || '')}">`)}${field('مدة التوريد (يوم)', inp('delivery_days', q && q.delivery_days, 'type="number" min="0" max="365"'))}

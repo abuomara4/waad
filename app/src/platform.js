@@ -6,7 +6,7 @@ const subState = c => c.status === 'trial' && c.trial_ends && c.trial_ends < tod
   : c.status === 'active' && c.sub_ends && c.sub_ends < today() ? ['انتهى الاشتراك', 'bad'] : SUB_ST[c.status] || [c.status, ''];
 const subEnd = c => c.status === 'trial' ? c.trial_ends : c.status === 'active' ? c.sub_ends : null;
 const daysLeft = d => d ? Math.round((new Date(d + 'T12:00:00Z') - new Date(today() + 'T12:00:00Z')) / 864e5) : null;
-const PTABS = [['home', 'الرئيسية'], ['companies', 'المنشآت'], ['support', 'طلبات الدعم'], ['billing', 'الإيرادات والباقات'], ['system', 'أرقام النظام'], ['errors', 'أخطاء النظام'], ['site', 'زوار الموقع'], ['content', 'محتوى الموقع'], ['news', 'الإعلانات'], ['team', 'فريق وعد']];
+const PTABS = [['home', 'الرئيسية'], ['companies', 'المنشآت'], ['activity', 'نشاط المنشآت'], ['support', 'طلبات الدعم'], ['billing', 'الإيرادات والباقات'], ['system', 'أرقام النظام'], ['errors', 'أخطاء النظام'], ['site', 'زوار الموقع'], ['content', 'محتوى الموقع'], ['news', 'الإعلانات'], ['team', 'فريق وعد']];
 const PV = {};   // tab id -> async (page, arg) => void   (#/company/<id> opens one company)
 const money0 = n => '\u2066\u20C1\u00A0' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '\u2069';   // with the riyal sign (core.js money)
 const MONTH0 = () => today().slice(0, 8) + '01';
@@ -204,6 +204,20 @@ function countBy(rows, key, names) {
   return Object.entries(m).sort((a, b) => b[1] - a[1]).map(([k, n]) => [k ? tr(names ? names[k] || k : k) : tr('غير محدد'), n]);
 }
 const countCard = (title, list) => `<div class="card"><h2>${esc(tr(title))}</h2>${tbl([{ t: '', h: ([k]) => esc(k) }, { t: 'المنشآت', r: 1, h: ([, n]) => n }], list, { empty: 'لا توجد بيانات' })}</div>`;
+/* each company's use in counts and dates only (0183): who may leave, who needs a call */
+PV.activity = async page => {
+  const rows = await db.rpc('platform_activity');
+  const RISK = ['', 'تنبيه', 'خطر', 'خطر عال'], ST = { trial: 'تجربة', active: 'مشترك', pending: 'بانتظار القبول' };
+  const days = d => d ? Math.round((new Date(d) - new Date(today())) / 864e5) : null;
+  page.innerHTML = `<h1>${esc(tr('نشاط المنشآت'))}</h1><p class="muted small">${esc(tr('أعداد وتواريخ فقط، بدون أي سجل من بيانات المنشأة. الخطر: لا دخول من 14 يوما، أقل من مستخدمَين نشطين في 30 يوما، ينتهي الاشتراك أو التجربة خلال 7 أيام.'))}</p>
+    <div class="grid" style="margin-bottom:14px">${[['منشآت نشطة هذا الأسبوع', rows.filter(r => n0(r.active7) > 0).length], ['بلا دخول من 14 يوما', rows.filter(r => !r.last_in || days(r.last_in) < -14).length], ['معرضة للخسارة', rows.filter(r => r.risk >= 2).length]]
+      .map(([t, v]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num">${v}</div></div>`).join('')}</div>
+    <div class="card">${tbl([{ t: 'المنشأة', h: r => `<a href="#/company/${r.id}">${esc(r.name)}</a><div class="small muted">${esc(tr(ST[r.status] || r.status))}</div>` },
+      { t: 'آخر دخول', h: r => r.last_in ? `<span class="num">${esc(r.last_in)}</span>` : '—' }, { t: 'نشطون 7 / 30 يوما', r: 1, h: r => `<span class="num">${r.active7} / ${r.active30}</span> <span class="muted small num">(${r.users})</span>` },
+      { t: 'الموظفون', r: 1, h: r => `<span class="num">${r.employees}</span>` }, { t: 'سجلات آخر 30 يوما', r: 1, h: r => `<span class="num">${r.records30}</span>` },
+      { t: 'متبقٍ', r: 1, h: r => r.ends ? `<span class="num ${days(r.ends) <= 7 ? 'bad' : ''}">${days(r.ends)}</span>` : '—' },
+      { t: 'الخطر', h: r => r.risk ? `<span class="badge ${r.risk >= 2 ? 'bad' : 'wait'}">${esc(tr(RISK[r.risk]))}</span>` : `<span class="badge ok">${esc(tr('جيد'))}</span>` }], rows, { empty: 'لا توجد منشآت' })}</div>`;
+};
 PV.system = async page => {
   const rows = await db.rpc('platform_companies'), t0 = today();
   const since = n => rows.filter(c => String(c.created_at).slice(0, 10) > dayAgo(n)).length;

@@ -77,7 +77,7 @@ jobs:
         run: |
           python3 -c "import re;[open('/tmp/'+f+'.js','w').write(max(re.findall(r'<script>(.*?)</script>',open('app/'+f,encoding='utf-8').read(),flags=re.S),key=len)) for f in ['waad-app.html','waad-admin.html']]"
           node --check /tmp/waad-app.html.js && node --check /tmp/waad-admin.html.js
-          node app/tests/words_test.js && node app/tests/qrread_test.js && node app/tests/whatif_test.js && node app/tests/cvmatch_test.js && python3 .github/scripts/recruit_mail_test.py
+          node app/tests/words_test.js && node app/tests/qrread_test.js && node app/tests/whatif_test.js && node app/tests/cvmatch_test.js && node app/tests/cpm_test.js && python3 .github/scripts/recruit_mail_test.py
       - name: Browser tests
         run: |
           pip install --break-system-packages playwright==1.49.1 openpyxl pillow numpy opencv-python-headless

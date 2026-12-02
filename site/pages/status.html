@@ -1,0 +1,49 @@
+<div class="phero"><div class="wrap"><h1><span class="ar">حالة خدمات وعد</span><span class="en">Waad service status</span></h1>
+<p><span class="ar">فحص مباشر يجريه متصفحك الآن لكل خدمة من خدمات وعد. لا تُحفظ نتائج هذه الصفحة؛ وفريق وعد يراقب الخدمات آليا كل 10 دقائق ويُنبَّه عند أي انقطاع.</span><span class="en">A live check your browser runs now against each Waad service. This page keeps no results; the Waad team monitors the services automatically every 10 minutes and is alerted to any outage.</span></p></div></div>
+<section>
+  <div class="wrap">
+    <div id="stall" class="card" style="text-align:center;padding:18px;margin-bottom:16px" role="status" aria-live="polite"><b><span class="ar">جاري الفحص…</span><span class="en">Checking…</span></b></div>
+    <div class="card"><table style="width:100%;border-collapse:collapse" id="sttab">
+      <thead><tr><th style="text-align:start"><span class="ar">الخدمة</span><span class="en">Service</span></th><th style="text-align:start"><span class="ar">الحالة</span><span class="en">Status</span></th><th style="text-align:end"><span class="ar">زمن الاستجابة</span><span class="en">Response</span></th></tr></thead>
+      <tbody>
+        <tr data-svc="site"><td><span class="ar">الموقع</span><span class="en">Website</span></td><td class="st">…</td><td class="ms" style="text-align:end">—</td></tr>
+        <tr data-svc="app"><td><span class="ar">النظام (التطبيق)</span><span class="en">The system (app)</span></td><td class="st">…</td><td class="ms" style="text-align:end">—</td></tr>
+        <tr data-svc="db"><td><span class="ar">قاعدة البيانات وتسجيل الدخول</span><span class="en">Database and sign-in</span></td><td class="st">…</td><td class="ms" style="text-align:end">—</td></tr>
+      </tbody></table>
+      <p style="margin-top:12px"><button type="button" class="btn" id="stre"><span class="ar">أعد الفحص</span><span class="en">Check again</span></button> <small id="stat" class="muted"></small></p></div>
+    <p class="muted"><span class="ar">إن ظهرت خدمة متوقفة لديك فقط، فقد يكون السبب في اتصالك أو شبكة جهة عملك. للإبلاغ عن مشكلة: صفحة</span><span class="en">If a service looks down only for you, the cause may be your connection or your workplace network. To report a problem: the</span> <a href="contact.html"><span class="ar">التواصل</span><span class="en">contact page</span></a>.</p>
+  </div>
+</section>
+<script>
+(function () {
+  var DB = 'https://egfygyfmwqxshvwbevdd.supabase.co', KEY = 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r';
+  var L = function (ar, en) { return '<span class="ar">' + ar + '</span><span class="en">' + en + '</span>'; };
+  function check(url, opt) {
+    var t0 = performance.now(), ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 12000);
+    opt = opt || {}; if (ctl) opt.signal = ctl.signal; opt.cache = 'no-store';
+    return fetch(url, opt).then(function (r) { clearTimeout(tm); return { ok: r.ok, ms: Math.round(performance.now() - t0) }; }, function () { clearTimeout(tm); return { ok: false, ms: null }; });
+  }
+  function run() {
+    document.getElementById('stall').innerHTML = '<b>' + L('جاري الفحص…', 'Checking…') + '</b>';
+    var jobs = {
+      site: check('index.html', { method: 'HEAD' }),
+      app: check('app/index.html', { method: 'HEAD' }),
+      db: check(DB + '/rest/v1/rpc/ping', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: '{}' })
+    };
+    var keys = Object.keys(jobs), bad = 0, done = 0;
+    keys.forEach(function (k) {
+      jobs[k].then(function (r) {
+        var row = document.querySelector('[data-svc="' + k + '"]');
+        row.querySelector('.st').innerHTML = r.ok ? '<span class="badge ok">' + L('تعمل', 'Operational') + '</span>' : '<span class="badge bad">' + L('لا تستجيب', 'Not responding') + '</span>';
+        row.querySelector('.ms').textContent = r.ms == null ? '—' : r.ms + ' ms';
+        if (!r.ok) bad++;
+        if (++done === keys.length) {
+          document.getElementById('stall').innerHTML = bad ? '<b style="color:#b3261e">' + L('بعض الخدمات لا تستجيب الآن', 'Some services are not responding now') + '</b>' : '<b style="color:#1f7a4d">' + L('كل الخدمات تعمل', 'All services are operational') + '</b>';
+          document.getElementById('stat').textContent = new Date().toLocaleTimeString();
+        }
+      });
+    });
+  }
+  document.getElementById('stre').onclick = run; run();
+})();
+</script>

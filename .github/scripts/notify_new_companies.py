@@ -309,6 +309,34 @@ def welcome():
             psql("update public.company_subscriptions set welcomed_at = now() where company_id = '%s'" % r['company_id']); n += 1
     print('welcome: sent %d of %d' % (n, len(rows)))
 
+# ---------- 5b. trial guidance: day 3, 7 and 10 of a trial, one next step picked from what the company has not done yet (0183) ----------
+NURTURE = [   # (flag that must be false, Arabic, English) — the first that applies is sent
+    ('has_emps', 'أضف موظفيك: من «الموظفون» أضفهم واحدا واحدا أو ارفعهم من ملف Excel دفعة واحدة. كل شيء في وعد (الحضور، الإجازات، الرواتب) يبدأ منهم.',
+     'Add your employees: from «Employees» one by one or all at once from an Excel file. Attendance, leave and payroll all start from them.'),
+    ('staff_in', 'أرسل لموظفيك رمز المنشأة (%(code)s): يدخلون برقمهم الوظيفي من جوالاتهم، فيسجلون الحضور ويرفعون طلباتهم وتصلك للاعتماد.',
+     'Send your staff the company code (%(code)s): they sign in with their employee number from their phones, clock in and send requests for your approval.'),
+    ('has_payroll', 'جرّب مسير الرواتب: من «مسير الرواتب» اختر الشهر فيحسب وعد الأجر والتأمينات والغياب والإضافي ويُخرج ملف حماية الأجور.',
+     'Try payroll: in «Payroll» pick the month and Waad works out wages, GOSI, absence and overtime, then produces the wage-protection file.'),
+    ('has_sales', 'أصدر أول فاتورة: فواتير المبيعات في وعد ضريبية متوافقة مع فاتورة (المرحلة الثانية) وتُرسل للعميل برابط.',
+     'Issue your first invoice: Waad\'s sales invoices are VAT invoices ready for Fatoora (phase two) and go to the customer by a link.'),
+]
+def nurture():
+    try: rows = json.loads(psql("select coalesce(json_agg(x), '[]') from public.trial_nurture_due() x"))
+    except Exception: print('nurture: not available yet'); return
+    phone, email = contact(); n = 0
+    for r in rows:
+        if not r.get('email'): continue
+        tip = next((t for t in NURTURE if not r.get(t[0])), None)
+        ar = tip[1] % {'code': r.get('code') or '—'} if tip else 'جرّب التقارير ولوحات التحكم: من «لوحة التحكم» ترى الموظفين والرواتب والمبيعات في صفحة واحدة.'
+        en = tip[2] % {'code': r.get('code') or '—'} if tip else 'Try the dashboards: «Dashboard» shows staff, payroll and sales on one page.'
+        left = (' تنتهي تجربتك في %s.' % r['ends']) if r.get('ends') else ''
+        body = ('السلام عليكم،\n\nخطوة واحدة تفيد منشأة «%s» في وعد هذا الأسبوع:\n\n%s\n\nادخل النظام: %sapp/\nدليل الاستخدام داخل النظام: %sapp/#/guide\n%s\n\n'
+                'أي سؤال: الدعم الفني من قائمة حسابك، أو %s · %s\n\nفريق وعد\n\n— — —\nOne useful step for «%s» this week:\n%s\nSign in: %sapp/') % (
+            r['name'], ar, SITE, SITE, left, phone, email, r['name'], en, SITE)
+        if mail(r['email'], 'خطوتك التالية في وعد', body):
+            psql("select public.trial_nurture_mark('%s', '%s')" % (r['company_id'], r['step'])); n += 1
+    print('nurture: sent %d of %d' % (n, len(rows)))   # counts only (public log)
+
 # ---------- 6. the monthly summary → each company's owner ----------
 def money(x): return '{:,.2f}'.format(float(x or 0))
 IMG = os.environ.get('WAAD_MAIL_IMG') or SITE + 'img/'   # the riyal sign and the logo (a local folder for previews)
@@ -872,4 +900,4 @@ def approval_reminders():
 
 team()
 if not TEST:
-    remind(); support_team(); support_replies(); welcome(); reports(); purge_notices(); export_notices(); push_notices(); approval_reminders(); webhooks(); report_schedules(); retention()
+    remind(); support_team(); support_replies(); welcome(); nurture(); reports(); purge_notices(); export_notices(); push_notices(); approval_reminders(); webhooks(); report_schedules(); retention()

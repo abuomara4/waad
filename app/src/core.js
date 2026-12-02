@@ -635,6 +635,7 @@ async function boot() {
   if (typeof quoteToken === 'function' && quoteToken()) return quotePublicView(quoteToken());   // a customer answers a quotation: no sign-in
   if (typeof csatToken === 'function' && csatToken()) return csatPublicView(csatToken());   // a customer rates the service: no sign-in
   if (typeof bookToken === 'function' && bookToken()) return bookPublicView(bookToken());   // a customer books an appointment: no sign-in
+  if (typeof rfqToken === 'function' && rfqToken()) return rfqPublicView(rfqToken());   // a supplier answers a request for quotation: no sign-in
   if (typeof coToken === 'function' && coToken()) return coPublicView(coToken());   // a customer approves a change order: no sign-in   // the company's public careers page: no sign-in
   if (!S.session) return legalHash() ? legalView(legalHash()) : authView(startTab());
   if (!navigator.onLine && typeof offlineView === 'function' && offCtx()) return offlineView();   // no connection: the offline start screen (0166)
@@ -724,7 +725,7 @@ let NAVC = { approvals: 0 };
 const plainEmp = () => !has('owner', 'admin', 'hr', 'finance', 'manager', 'accountant', 'storekeeper');
 function navItems() {
   const it = []; const g = t => it.push({ g: t });
-  it.push({ h: '#/home', t: 'الرئيسية' });
+  it.push({ h: '#/home', t: 'الرئيسية' }, { h: '#/calendar', t: 'التقويم' });
   if (typeof GUIDE !== 'undefined') it.push({ h: '#/guide', t: 'دليل الاستخدام' });
   if (typeof archTabs === 'function' && archTabs().length) it.push({ h: '#/archive', t: 'الأرشيف' });   // 0161: each department's finished records and documents
   if (S.emp) { g('خدماتي'); if (S.company && S.company.att_enabled && !(S.myEmp && S.myEmp.att_exempt)) it.push({ h: '#/attendance', t: 'حضوري' });
@@ -754,7 +755,8 @@ function navItems() {
     if (isHR()) it.push({ h: '#/leavecal', t: 'تقويم الإجازات' });
     if (isHR()) it.push({ h: '#/penalties', t: 'المخالفات والجزاءات', pill: NAVC.pen });
     it.push({ h: '#/payroll', t: 'مسير الرواتب' });
-    if (isHR()) it.push({ h: '#/eos', t: 'مكافأة نهاية الخدمة' }, { h: '#/nitaqat', t: 'نطاقات والتوطين' }, { h: '#/expats', t: 'الموظفون غير السعوديين' });
+    if (has('owner', 'admin', 'hr', 'finance')) it.push({ h: '#/leaveadv', t: 'أجر الإجازة المدفوع مقدما' }, { h: '#/dailypay', t: 'أجور عمال اليومية' });
+    if (isHR()) it.push({ h: '#/eos', t: 'مكافأة نهاية الخدمة' }, { h: '#/nitaqat', t: 'نطاقات والتوطين' }, { h: '#/expats', t: 'الموظفون غير السعوديين' }, { h: '#/housing', t: 'سكن العمال' });
     it.push({ h: '#/travel', t: 'السفر: التذاكر والتأشيرات' });
     if (isHR()) it.push({ h: '#/workflows', t: 'مسارات الاعتماد' });
     it.push({ h: '#/clearance', t: 'إخلاء الطرف' });
@@ -793,7 +795,7 @@ function navItems() {
   if (!isHR() && !has('finance') && (hrAny() || permDeputy)) {
     g('الموارد البشرية'); if (permDeputy) it.push({ h: '#/permissions', t: 'الصلاحيات' }); const add = (p, ...xs) => { if (S.perms.has(p)) xs.forEach(x => { if (!it.some(y => y.h === x.h)) it.push(x); }); };
     add('hr_emp', { h: '#/employees', t: 'الموظفون' }, { h: '#/docs', t: 'المستندات والعقود' }); add('hr_att', { h: '#/att', t: 'الحضور والانصراف' }, { h: '#/leavecal', t: 'تقويم الإجازات' });
-    add('hr_pay', { h: '#/payroll', t: 'مسير الرواتب' }); add('hr_disc', { h: '#/penalties', t: 'المخالفات والجزاءات' }, { h: '#/reviews', t: 'تقييم الأداء' });
+    add('hr_pay', { h: '#/payroll', t: 'مسير الرواتب' }, { h: '#/leaveadv', t: 'أجر الإجازة المدفوع مقدما' }, { h: '#/dailypay', t: 'أجور عمال اليومية' }); add('hr_disc', { h: '#/penalties', t: 'المخالفات والجزاءات' }, { h: '#/reviews', t: 'تقييم الأداء' });
     add('hr_recruit', { h: '#/recruit', t: 'التوظيف' }, { h: '#/workforce', t: 'خطة القوى العاملة' }); add('hr_train', { h: '#/training', t: 'التدريب' }, { h: '#/trainplan', t: 'خطة التدريب السنوية' });
     add('hr_ann', { h: '#/announcements', t: 'الإعلانات الداخلية' }, { h: '#/surveys', t: 'الاستبيانات' }); add('hr_cdocs', { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' });
   }
@@ -804,6 +806,8 @@ function navItems() {
     if (can('sales')) it.push({ h: '#/reps', t: 'أداء المندوبين' });
     if (can('sales')) it.push({ h: '#/quotes', t: 'عروض الأسعار' });
     if (can('sales') || can('stock')) it.push({ h: '#/orders', t: 'أوامر البيع' }, { h: '#/deliveries', t: 'إشعارات التسليم' });
+    if (can('sales') && (S.company || {}).pos_mode === 'restaurant') it.push({ h: '#/tables', t: 'الطاولات والطلبات' }, { h: '#/kitchen', t: 'شاشة المطبخ' });
+    if (has('owner', 'admin', 'finance')) it.push({ h: '#/promos', t: 'العروض والكوبونات' }, { h: '#/restsetup', t: 'إعداد المطعم' });
     if (can('sales')) it.push({ h: '#/pos', t: 'نقطة البيع' }, { h: '#/sales', t: 'فواتير المبيعات' }, { h: '#/recurring', t: 'الفواتير المتكررة' }, { h: '#/agreements', t: 'العقود والاتفاقيات' }, { h: '#/dunning', t: 'تحصيل المتأخرات' }, { h: '#/pricelists', t: 'قوائم الأسعار' }, { h: '#/tickets', t: 'تذاكر الدعم والصيانة' }, { h: '#/subscriptions', t: 'الاشتراكات' }, { h: '#/bookings', t: 'حجز المواعيد' }, { h: '#/csat', t: 'رضا العملاء' }, { h: '#/forecast', t: 'توقعات المبيعات' }, { h: '#/parties/customer', t: 'العملاء' });
     fm('sales');
   }
@@ -811,12 +815,13 @@ function navItems() {
     g('المشتريات');
     if (can('purch')) it.push({ h: '#/purchreq', t: 'طلبات الشراء' }, { h: '#/rfq', t: 'طلبات عروض الأسعار' });
     it.push({ h: '#/porders', t: 'أوامر الشراء' }, { h: '#/receipts', t: 'استلام البضاعة' });
+    if (has('owner', 'admin', 'finance')) it.push({ h: '#/purchappr', t: 'اعتماد المشتريات', pill: NAVC.pappr });
     if (can('purch')) it.push({ h: '#/supinbox', t: 'فواتير الموردين الواردة' }, { h: '#/purchases', t: 'فواتير المشتريات' }, { h: '#/payrun', t: 'دفعة سداد جماعية' }, { h: '#/landed', t: 'التكاليف المحمّلة' }, { h: '#/parties/supplier', t: 'الموردون' });
     fm('purch');
   }
   if (isFin() && (can('stock') || can('items') || can('stockadj'))) {
     g('المخزون');
-    it.push({ h: '#/items', t: 'الأصناف والمخزون' }, { h: '#/warehouses', t: 'المستودعات' });
+    it.push({ h: '#/items', t: 'الأصناف والمخزون' }, { h: '#/variants', t: 'الأصناف بمتغيرات' }, { h: '#/warehouses', t: 'المستودعات' });
     if (can('stock')) it.push({ h: '#/transfers', t: 'تحويلات المخزون' }, { h: '#/mfg', t: 'التصنيع وخطة المواد' });
     it.push({ h: '#/counts', t: 'الجرد' });
     if (can('stock')) it.push({ h: '#/expiry', t: 'صلاحية الأصناف' }, { h: '#/reorder', t: 'إعادة الطلب' }, { h: '#/serials', t: 'الأرقام التسلسلية' }, { h: '#/demand', t: 'توقع الطلب على المخزون' }, { h: '#/consignment', t: 'بضاعة الأمانة لدى العملاء' }, { h: '#/quality', t: 'فحص الجودة' }, { h: '#/maintenance', t: 'الصيانة الوقائية' });
@@ -921,7 +926,7 @@ const NAV_IC = { home: 'home', analytics: 'chart', attendance: 'clock', att: 'cl
 const navIcon = h => `<svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="${NI[NAV_IC[h.split('/')[1]]] || NI.doc}"/></svg>`;
 // related screens share one menu entry and show tabs to each other inside the page (a cycle)
 const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveries', '#/sales']], ['دورة الشراء', ['#/purchreq', '#/rfq', '#/porders', '#/receipts', '#/purchases']],
-  ['الحضور والورديات', ['#/att', '#/roster', '#/leavecal']], ['الرواتب ونهاية الخدمة', ['#/payroll', '#/eos']], ['البنك', ['#/bankrec', '#/bankmatch']],
+  ['الحضور والورديات', ['#/att', '#/roster', '#/leavecal']], ['الرواتب ونهاية الخدمة', ['#/payroll', '#/leaveadv', '#/dailypay', '#/eos']], ['البنك', ['#/bankrec', '#/bankmatch']],
   ['الإقفال', ['#/monthclose', '#/periods']], ['التوظيف والتدريب', ['#/recruit', '#/training', '#/trainplan']]];
 let NAV_TABS = {};   // route → [[route, title], …] of its cycle, as the menu built it for this person
 function navMerge(items) {
@@ -976,6 +981,8 @@ async function loadNotifs() {
   if (has('owner', 'admin', 'hr', 'finance')) (await safe(db.get('payroll_runs', { company_id: 'eq.' + S.cid, status: 'eq.draft', select: 'id,year,month,hr_ok_at,fin_ok_at,return_note' })) || []).forEach(r => {
     const t = !r.hr_ok_at ? (r.return_note && has('owner', 'admin', 'hr') ? 'أُعيد مسير الرواتب للتعديل' : null) : !r.fin_ok_at ? (has('owner', 'finance') ? 'مسير رواتب بانتظار اعتماد المالية' : null) : (has('owner') ? 'مسير رواتب بانتظار اعتمادك النهائي' : null);
     if (t) add(tr(t) + ' ' + r.month + '/' + r.year, '#/payroll/' + r.id, { hot: 1 }); });
+  if (has('owner', 'admin', 'finance')) { const pa = (await safe(db.rpc('purchase_approvals', { p_company: S.cid })) || []).filter(x => !x.mine || has('owner')); NAVC.pappr = pa.length;
+    if (pa.length) add(pa.length + ' ' + tr('مستندات شراء بانتظار اعتمادك'), '#/purchappr', { hot: 1 }); }
   if (typeof notesForMe === 'function') (await safe(notesForMe()) || []).forEach(n => add(tr('أشار إليك زميل في ملاحظة'), (NOTE_LINK[n.entity] || '#/home') + n.ref_id, { at: n.created_at, tail: '— ' + String(n.body).slice(0, 60) }));
   if (typeof coExpiring === 'function') { const ce = await safe(coExpiring()); if (ce) add(ce + ' مستندات أو سيارات للمنشأة تنتهي خلال 30 يوما أو انتهت', '#/companydocs', { hot: 1 }); }
   if (S.emp) { const sg = await safe(db.get('signature_requests', { employee_id: 'eq.' + S.emp, status: 'eq.pending', select: 'id' })); NAVC.sign = (sg || []).length; if (NAVC.sign) add(NAVC.sign + ' مستندات بانتظار توقيعك', '#/sign?open=1', { hot: 1 }); }
