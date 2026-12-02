@@ -76,7 +76,7 @@ jobs:
       - name: Built scripts parse; amounts in words and the QR reader
         run: |
           python3 -c "import re;[open('/tmp/'+f+'.js','w').write(max(re.findall(r'<script>(.*?)</script>',open('app/'+f,encoding='utf-8').read(),flags=re.S),key=len)) for f in ['waad-app.html','waad-admin.html']]"
-          node --check /tmp/waad-app.html.js && node --check /tmp/waad-admin.html.js
+          node --check /tmp/waad-app.html.js && node --check /tmp/waad-admin.html.js && for f in app/chunks/*.js; do node --check "$f"; done
           node app/tests/words_test.js && node app/tests/qrread_test.js && node app/tests/whatif_test.js && node app/tests/cvmatch_test.js && node app/tests/cpm_test.js && python3 .github/scripts/recruit_mail_test.py
       - name: Browser tests
         run: |
@@ -88,6 +88,8 @@ jobs:
           export CHROME_PATH=$(python3 -c "from playwright.sync_api import sync_playwright as s; p=s().start(); print(p.chromium.executable_path); p.stop()")
           bash devserver/start.sh app > dev.log 2>&1 || { cat dev.log; exit 1; }
           SHOTS=/tmp/shots python3 app/tests/e2e_app.py
+          python3 app/tests/sw_test.py   # the installed app: saved copy first, update notice, parts on demand, offline
+          python3 app/tests/demo_test.py   # the public demo: recorded sample data only, nothing sent anywhere, saving refused
       - uses: actions/upload-artifact@v4
         with: { name: waad-app, path: app/waad-app.html }
 
@@ -149,9 +151,11 @@ jobs:
       - name: Publish (commit the built app to main; GitHub Pages serves it)
         run: |
           mkdir -p site/app site/admin && cp app/waad-app.html site/app/index.html && cp app/waad-admin.html site/admin/index.html
+          rm -rf site/app/chunks && mkdir -p site/app/chunks && cp app/chunks/*.js site/app/chunks/   # parts loaded on demand (content-hashed names)
+          rm -rf site/demo/chunks && mkdir -p site/demo/chunks && cp app/chunks/*.js site/demo/chunks/ && cp app/waad-demo.html site/demo/index.html   # the public demo (its recorded data, site/demo/demo-data.json, is committed)
           git config user.name "waad-deploy"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/app/index.html site/admin/index.html site/*.html app/waad-app.html app/waad-admin.html
+          git add -A site/app/index.html site/admin/index.html site/*.html app/waad-app.html app/waad-admin.html app/waad-demo.html site/app/chunks app/chunks site/demo/index.html site/demo/chunks
           if git diff --cached --quiet; then echo "no app changes"; exit 0; fi
           git commit -q -m "Deploy ${GITHUB_SHA::7}: built app [skip ci]"
           # another deploy may have published in the meantime: the built files are generated, so ours (newer source) wins

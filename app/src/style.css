@@ -594,3 +594,19 @@ body:has(#asfab:not([hidden])) .page{padding-bottom:calc(84px + env(safe-area-in
 /* «تحليل السيرة» (0177): the score dial and the evidence lines */
 .cvscore{width:84px;height:84px;border-radius:50%;display:grid;place-content:center;text-align:center;border:5px solid var(--line);flex:none}.cvscore .num{font-size:26px;font-weight:700;line-height:1}.cvscore small{color:var(--muted)}
 .cvscore.ok{border-color:var(--ok)}.cvscore.wait{border-color:var(--wait)}.cvscore.bad{border-color:var(--bad)}.cvev{padding-inline-start:20px}.cvev li{margin-bottom:6px}
+/* the website's calculators inside the system (#/tools, built from site/pages/tools.html): one language at a time, the site's layout in the app's colours */
+html[lang=en] .tl .ar,html:not([lang=en]) .tl .en{display:none!important}
+.tl .tdepts,.tl .tchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tl .tdepts button,.tl .tchips button{font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);cursor:pointer}
+.tl .tdepts button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tl .tchips button[aria-selected=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.tl .tchips button[hidden],.tl .tool[hidden],.tl .tpick[hidden]{display:none!important}
+.tl .tone{max-width:640px}
+.tl .tpick{padding:20px 12px;border:1px dashed var(--line2);border-radius:12px;text-align:center}
+.tl .tool{display:flex;flex-direction:column;gap:10px}
+.tl .tool label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.tl .tout{margin-top:6px;border-top:1px solid var(--line);padding-top:8px}
+.tl .trow{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:14px}
+.tl .tout p{margin:4px 0}
+.updbar{position:fixed;inset-inline:16px;bottom:16px;z-index:60;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:420px;margin-inline:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line2);border-radius:12px;padding:10px 14px;box-shadow:var(--sh1)}
+.demobar{position:sticky;top:0;z-index:70;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 14px;background:#C9B27B;color:#142039;font-weight:600;font-size:14px;text-align:center}

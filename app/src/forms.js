@@ -18,6 +18,7 @@ const dbAsTpl = r => ({ key: 'custom:' + r.id, id: r.id, dept: r.dept, subject: 
   fields: customFields(r), sigs: (r.sigs || []).map(s => [s, s]), lib: false, row: r });
 
 VIEWS['#/forms'] = async (page, arg, q) => {
+  await needChunk('forms');   // the library of 370 forms is loaded the first time this screen opens
   const depts = Object.keys(FORM_DEPTS).filter(d => modOn(d) && formCanDept(d));
   if (!depts.length) { page.innerHTML = `<div class="note">${esc(tr('النماذج لمدراء المنشأة.'))}</div>`; return; }
   const qd = q && q.get('d'), cur = depts.includes(qd) ? qd : depts.includes(LS.get('waad.formdept')) ? LS.get('waad.formdept') : depts[0];

@@ -2185,6 +2185,11 @@ with sync_playwright() as pw:
     ok(sql(f"select k.status from kitchen_tickets k join pos_orders r on r.id = k.order_id where r.table_id='{tb}'") == 'preparing', 'restaurant: the kitchen moves the ticket to «preparing»')
     go(o, '#/tables'); o.wait_for_selector('#page a.card'); ok('A1' in o.inner_text('#page'), 'restaurant: the floor shows the busy table')
     sqlx(f"update companies set pos_mode='retail' where id='{cid}'")
+    # the website's calculators inside the system: same results, and the app's address stays on #/tools
+    go(o, '#/tools'); o.wait_for_selector('.tl #teos .trow')
+    ok('مدة الخدمة' in o.inner_text('.tl #teos .tout') and o.locator('.tl #tnet').is_hidden(), 'calculators: the end-of-service calculator opens first inside the system')
+    o.click('.tl [data-dpick=fin]'); o.wait_for_timeout(300)
+    ok(o.evaluate("location.hash") == '#/tools' and o.locator('.tl .tool:not([hidden])').count() == 1 and 'الإجمالي' in o.inner_text('.tl #tvat .tout'), 'calculators: picking finance opens VAT without touching the app address')
     # the calendar shows a holiday of this month; housing: a unit and an employee housed from the screen
     sqlx(f"insert into holidays(company_id, day, name) values ('{cid}', date_trunc('month', current_date)::date + 14, 'يوم اختبار التقويم') on conflict do nothing")
     go(o, '#/calendar'); o.wait_for_selector('.calday'); ok('يوم اختبار التقويم' in o.inner_text('#page'), 'calendar: a holiday of the month is on the calendar')

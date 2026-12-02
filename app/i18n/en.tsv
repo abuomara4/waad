@@ -374,6 +374,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أعتمد أمر التغيير	I approve the change order
 أعد الاختبار	Retake the quiz
 أعد الربط مع فاتورة	link it to Fatoora again
+أعد المحاولة	try again
 أعد جدولة المهام أو أضف موارد	reschedule the tasks or add people
 أعد فتح وعد ثم حاول مرة أخرى	Reopen Waad and try again
 أعد للموظف	refund the employee
@@ -1185,6 +1186,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ابدأ بالسجل التجاري	Start with the commercial registration
 ابدأ بحملة جديدة	start a new campaign
 ابدأ بمشروع جديد	start a new project
+ابدأ تجربتك المجانية	Start your free trial
 ابدأ هنا	Start here
 ابدأ ورديتك بعدّ النقد الموجود في الصندوق	Start your shift by counting the cash in the drawer
 ابن	Son
@@ -2441,6 +2443,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الجوال والبريد يظهران فقط لمن اختار إظهارهما	Mobile and e-mail show only for those who chose to show them
 الجودة	Quality
 الحاجة	Need
+الحاسبات	Calculators
 الحالة	Status
 الحالة الاجتماعية	Marital status
 الحالة الاجتماعية غير صحيحة	Invalid marital status
@@ -4295,6 +4298,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بنداً في الطلب	lines per request
 بنغلاديشي	Bangladeshi
 بنفس الترتيب	same order
+بنفس قواعد الحساب في وعد	with the same calculation rules as Waad
 بنك	Bank
 بنك البلاد	Bank Albilad
 بنك الجزيرة	Bank AlJazira
@@ -4570,6 +4574,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تحتاج صلاحية المشتريات أو المخزون	requires purchasing or stock permission
 تحتاج مساعدة	Need help
 تحديث	Update
+تحديث الآن	Update now
 تحديث التقدم	Update progress
 تحديث العرض	Update the quote
 تحديث بيانات	Data change
@@ -4593,6 +4598,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تحقق من الأرقام	Check the numbers
 تحقق من الأسعار	check the prices
 تحقق من الإنترنت	check your internet connection
+تحقق من الاتصال وأعد المحاولة	check the connection and try again
+تحقق من الاتصال وأعد تحميل الصفحة	check the connection and reload the page
 تحقق من التواريخ	Check the dates
 تحقق من الرقم الضريبي	check the VAT number
 تحقق من الكميات والأسعار	Check the quantities and prices
@@ -4770,6 +4777,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تصدير سلع	Export of goods
 تصريح	Permit
 تصريح الحج	Hajj permit
+تصفح كل الأقسام	browse every section
 تصفية	Filter
 تصل كل موظف جديد باسمه ومسماه وقسمه من الموارد البشرية	Every new employee gets it from HR with their name, title and department
 تصل كل موظف جديد باسمه ومسماه وقسمه من الموارد البشرية. تُكتب مرة واحدة، والجزء الفارغ لا يظهر في الرسالة.	Every new employee gets it from HR with their name, title and department. Write it once; an empty part is left out of the message.
@@ -4877,6 +4885,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تعذّر الدخول	Could not sign in
 تعذّر الوصول إلى خادم البريد	Could not reach the mail server
 تعذّر تحديد موقعك	Could not get your location
+تعذّر تحميل النسخة التجريبية	The demo could not be loaded
+تعذّر تحميل جزء من النظام	Part of the system could not be loaded
 تعذّر تفعيل التنبيهات على هذا الجهاز	Could not turn on notifications on this device
 تعذّر فتح الصورة	Could not open the image
 تعذّر قراءة الصورة	Could not read the image
@@ -5308,6 +5318,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 جاري التحميل	Loading
 جاري التحميل…	Loading…
 جاري الحساب	Calculating
+جاري تجهيز النسخة التجريبية	Preparing the demo
 جاري تحميل لوحة المالك	Loading the owner dashboard
 جارية	In progress
 جارٍ	Active
@@ -5410,6 +5421,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حائل	Hail
 حاسب محمول	Laptop
 حاسب محمول (لابتوب)	Laptop
+حاسبات سريعة للموارد البشرية والمالية والمبيعات والمخزون والمشاريع	Quick calculators for HR, finance, sales, inventory and projects
 حاضر	Present
 حاضرون	Present
 حاضرون اليوم	Present today
@@ -6403,6 +6415,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 سجّل فاتورة الشراء لهذا المورد من	Record the purchase bill for this supplier from
 سجّل فاتورة المورد مع ملفها	Record the supplier invoice with its file
 سجّل كل دفعة من صفحة المنشأة	Record each payment from the company page
+سجّل منشأتك لتجربة كاملة مجانية	Register your company for a full free trial
 سجّل نتيجة كل بند	Record the result of every check
 سجّلت	Signed up
 سجّلت الحضور والانصراف لهذا اليوم	You have checked in and out for today
@@ -8077,6 +8090,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا توجد وظائف شاغرة	No job openings
 لا توجد وظائف متاحة حاليا	No open jobs at the moment
 لا توجد وظائف مفتوحة	No open positions
+لا تُحفظ التغييرات	changes are not saved
 لا تُدفع	it cannot be paid
 لا تُدفع قبل اعتمادها	it cannot be paid before approval
 لا تُستخدم النقاط دون اتصال	Points cannot be used offline
@@ -8252,6 +8266,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يُحذف شيء إلا بقرارك	nothing is deleted without your decision
 لا يُحذف ولا تقل كميته عن المنفذ	it cannot be deleted or cut below the quantity done
 لا يُحذف ولا تُخفض كميته أو سعره	it cannot be deleted or have its quantity or rate cut
+لا يُحفظ شيء	Nothing is saved
 لا يُحفظ شيء ولا يتغير أي رقم في الحسابات	Nothing is saved and no figure in the books changes
 لا يُحوَّل إلا عرض مفتوح أو مقبول	Only an open or accepted quotation can be converted
 لا يُستهلك في التصنيع هنا بعد	cannot be consumed in manufacturing here yet
@@ -8537,6 +8552,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 م	Art.
 مؤثرون	Influencers
 مؤسسات	Enterprise
+مؤسسة الريادة للتجارة	Al-Riyada Trading Est.
 مؤسسة النخبة	Al-Nukhba Est.
 مؤسسة مثال	Example Est.
 مؤشر الترشيح	Recommendation score
@@ -9632,6 +9648,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 نسخ رسالة جاهزة	Copy ready message
 نسخ رقم الهوية	Copy ID number
 نسخ رمز الخدمة	Copy service code
+نسخة تجريبية	Demo
+نسخة تجريبية ببيانات وهمية	A demo with sample data
+نسخة جديدة من وعد جاهزة	A new version of Waad is ready
 نسخة كاملة من بيانات المنشأة لتسلّمها لمالكها عند طلبه	A full copy of the company's data to hand to its owner when he asks
 نسخة كاملة من بيانات المنشأة لتسلّمها لمالكها عند طلبه. يُسجَّل كل تصدير مع سببه، ويصل المالك إيميل فوري بأن بياناته صُدّرت.	A full copy of the company's data to hand to its owner when he asks. Every export is logged with its reason, and the owner gets an instant e-mail that his data was exported.
 نسخة كاملة من كل بيانات منشأتك لحفظها لديك أو نقلها	A complete copy of all your company's data to keep or move elsewhere
@@ -9869,6 +9888,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 هذه الفاتورة مقدّمة من قبل في المنشأة	This invoice was already submitted in the company
 هذه الفاتورة مقدّمة من قبل في المنشأة. تأكد أنها ليست مكررة.	This invoice was already submitted in the company. Make sure it is not a duplicate.
 هذه الميزة في باقة	This feature is in the
+هذه نسخة تجريبية للعرض ببيانات وهمية	This is a demo with sample data
 هذي السنة	This year
 هـ	AH
 هكذا يُطبع النموذج	This is how the form prints
@@ -9953,6 +9973,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 والتصنيف الرسمي في قوى	the official band is in Qiwa
 والتظلم كتابة خلال	and to file a written grievance within
 والتظلم كتابةً خلال	and to file a written grievance within
+والتغييرات لا تُحفظ	and changes are not saved
 والتكلفة المتوقعة عند الانتهاء	and the expected cost at completion
 والتكلفة متوسط واحد للمنشأة	cost is one average for the company
 والجديد يُضاف	and a new one is added

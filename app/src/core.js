@@ -1,8 +1,14 @@
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
-const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } },
-             set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
+const DEMO = CFG.demo || null;   // the public demo (demo.js): recorded sample data, nothing saved
+// in the demo nothing of the visitor's real session or company is read or written (same website, so the same localStorage):
+// only the language and the look are kept, under their own names
+const LS = DEMO ? (() => { const m = new Map(), keep = k => /^waad\.(lang|theme)$/.test(k);
+    return { get(k) { if (keep(k)) { try { return JSON.parse(localStorage.getItem('waad.demo.' + k)); } catch (e) { return null; } } return m.has(k) ? m.get(k) : null; },
+             set(k, v) { if (keep(k)) { try { v == null ? localStorage.removeItem('waad.demo.' + k) : localStorage.setItem('waad.demo.' + k, JSON.stringify(v)); } catch (e) {} return; } v == null ? m.delete(k) : m.set(k, v); } }; })()
+  : { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } },
+      set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
 
 /* ===== language: Arabic (default) or English. Screens are written in Arabic; in English mode a DOM
    observer swaps every Arabic text run for its entry in EN (i18n/en.tsv), longest phrase first. ===== */
@@ -48,6 +54,22 @@ function applyLang() {
 }
 function setLang(l) { LANG = l === 'en' ? 'en' : 'ar'; LS.set('waad.lang', LANG); const d = document.getElementById('dlg'); if (d && d.open) d.close(); applyLang(); boot(); }
 const langBtn = cls => `<button type="button" class="${cls}" id="lg" data-nt lang="${LANG === 'en' ? 'ar' : 'en'}" aria-label="${LANG === 'en' ? 'العربية' : 'English'}"><span class="bt">${LANG === 'en' ? 'العربية' : 'English'}</span><span class="bs">${LANG === 'en' ? 'ع' : 'EN'}</span></button>`;
+
+/* ===== parts loaded when their screen opens (build.py writes chunks/<name>-<hash>.js; WAAD_CHUNKS maps the names) =====
+   A quarter of a minute after the page loads they are fetched quietly too, so the installed app keeps them for use offline. */
+const chunkWait = {};
+function needChunk(n) {
+  const src = typeof WAAD_CHUNKS !== 'undefined' && WAAD_CHUNKS[n]; if (!src) return Promise.resolve();
+  return chunkWait[n] || (chunkWait[n] = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res;
+    sc.onerror = () => { delete chunkWait[n]; sc.remove(); rej(new Error(tr('تعذّر تحميل جزء من النظام، تحقق من الاتصال وأعد تحميل الصفحة'))); }; document.head.appendChild(sc); }));
+}
+// the service worker saw a newer build on the server (sw.js): a quiet bar offers to load it
+if (typeof WAAD_CHUNKS !== 'undefined' && 'serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev => {
+  if (!ev.data || ev.data.t !== 'waad-update' || document.getElementById('updbar')) return;
+  const b = document.createElement('div'); b.id = 'updbar'; b.className = 'updbar'; b.setAttribute('role', 'status');
+  b.innerHTML = `<span>${esc(tr('نسخة جديدة من وعد جاهزة'))}</span> <button type="button" class="btn sm pri">${esc(tr('تحديث الآن'))}</button>`;
+  b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); });
+if (typeof WAAD_CHUNKS !== 'undefined') window.addEventListener('load', () => setTimeout(() => Object.values(WAAD_CHUNKS).forEach(u => fetch(u).catch(() => {})), 15000));
 
 /* ===== minimal Supabase client (Auth + PostgREST) — no external dependency ===== */
 const S = { session: LS.get('waad.session'), cid: LS.get('waad.cid'), companies: [], role: null, emp: null, perms: new Set(), company: null, myEmp: null };
@@ -96,6 +118,7 @@ const loadBar = d => { LOADN = Math.max(0, LOADN + d); clearTimeout(LOADT); let 
   else if (b) b.hidden = true; };
 async function api(path, opts = {}) { loadBar(1); try { return await api0(path, opts); } finally { loadBar(-1); } }
 async function api0(path, { method = 'GET', body, headers = {}, retry = true } = {}) {
+  if (DEMO) return demoApi(path, method, body);
   if (S.session && Date.now() > S.session.expires_at - 60000) { try { await refreshSession(); } catch (e) {} }
   const h = Object.assign({ apikey: CFG.key, 'Content-Type': 'application/json' }, headers);
   if (S.session) h.Authorization = 'Bearer ' + S.session.access_token;
@@ -727,6 +750,7 @@ function navItems() {
   const it = []; const g = t => it.push({ g: t });
   it.push({ h: '#/home', t: 'الرئيسية' }, { h: '#/calendar', t: 'التقويم' });
   if (typeof GUIDE !== 'undefined') it.push({ h: '#/guide', t: 'دليل الاستخدام' });
+  it.push({ h: '#/tools', t: 'الحاسبات' });
   if (typeof archTabs === 'function' && archTabs().length) it.push({ h: '#/archive', t: 'الأرشيف' });   // 0161: each department's finished records and documents
   if (S.emp) { g('خدماتي'); if (S.company && S.company.att_enabled && !(S.myEmp && S.myEmp.att_exempt)) it.push({ h: '#/attendance', t: 'حضوري' });
     it.push({ h: '#/emp', t: 'ملفي' }, { h: '#/requests', t: 'طلباتي' }, { h: '#/directory', t: 'دليل الموظفين' }, ...(has('owner', 'admin', 'hr', 'finance') ? [] : [{ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'زواري' }]), { h: '#/kudos', t: 'الشكر والتقدير' }, { h: '#/grievance', t: 'بلاغ سري' }, ...(S.myEmp && S.myEmp.end_date ? [{ h: '#/exit', t: 'مقابلة نهاية الخدمة' }] : []), { h: '#/sign', t: 'توقيعاتي', pill: NAVC.sign }, { h: '#/payslips', t: 'قسائم الراتب' }, ...(S.myTime ? [{ h: '#/mytime', t: 'ساعات عملي', pill: NAVC.time }] : []), ...(S.drv ? [{ h: '#/mydeliveries', t: 'توصيلاتي' }] : []), { h: '#/reviews', t: 'تقييم الأداء' }, ...(isHR() ? [] : [{ h: '#/okrs', t: 'أهدافي (OKRs)' }]), { h: '#/mycourses', t: 'دوراتي' }, { h: '#/careerpaths', t: 'مساري الوظيفي' }, { h: '#/surveys', t: 'الاستبيانات' }, { h: '#/profile', t: 'بياناتي ومستنداتي' });

@@ -188,6 +188,7 @@
 
 <script>
 (function () {
+  var emb = !!window.WAAD_TOOLS_EMBED;   // inside the Waad system (#/tools): the address bar belongs to the app, so no hash links
   var ar = function () { return document.documentElement.lang !== 'en'; };
   var fmt = function (n) { return '\u2066\u20C1\u00A0' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\u2069'; };   // amounts with the Saudi riyal sign
   var row = function (a, e, v) { return '<div class="trow"><span>' + (ar() ? a : e) + '</span><b class="num">' + v + '</b></div>'; };
@@ -279,13 +280,13 @@
   var dept = function (d) { document.querySelectorAll('[data-dpick]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.dpick === d ? 'true' : 'false'); });
     document.querySelectorAll('[data-tool]').forEach(function (b) { b.hidden = b.dataset.dept !== d; }); };
   document.querySelectorAll('[data-dpick]').forEach(function (b) { b.addEventListener('click', function () { dept(b.dataset.dpick); var first = document.querySelector('[data-tool][data-dept="' + b.dataset.dpick + '"]');
-    if (first) { show(first.dataset.tool); if (history.replaceState) history.replaceState(null, '', '#' + first.dataset.tool); } }); });
-  document.querySelectorAll('[data-tool]').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.tool); if (history.replaceState) history.replaceState(null, '', '#' + b.dataset.tool); }); });
-  window.addEventListener('hashchange', function () { var id = location.hash.slice(1), bt = document.querySelector('[data-tool="' + id + '"]'); if (bt) dept(bt.dataset.dept); show(id); });
-  var start = calc[location.hash.slice(1)] ? location.hash.slice(1) : 'teos', sb = document.querySelector('[data-tool="' + start + '"]');
+    if (first) { show(first.dataset.tool); if (!emb && history.replaceState) history.replaceState(null, '', '#' + first.dataset.tool); } }); });
+  document.querySelectorAll('[data-tool]').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.tool); if (!emb && history.replaceState) history.replaceState(null, '', '#' + b.dataset.tool); }); });
+  if (!emb) window.addEventListener('hashchange', function () { var id = location.hash.slice(1), bt = document.querySelector('[data-tool="' + id + '"]'); if (bt) dept(bt.dataset.dept); show(id); });
+  var start = !emb && calc[location.hash.slice(1)] ? location.hash.slice(1) : 'teos', sb = document.querySelector('[data-tool="' + start + '"]');
   dept(sb ? sb.dataset.dept : 'hr'); show(start);
   Object.keys(calc).forEach(function (id) { var f = $(id), fn = function () { calc[id](f); }; f.addEventListener('input', fn); f.addEventListener('change', fn); });
   all();
-  var lg = document.getElementById('lg'); if (lg) lg.addEventListener('click', function () { setTimeout(all, 0); });
+  var lg = document.getElementById('lg'); if (lg && !emb) lg.addEventListener('click', function () { setTimeout(all, 0); });
 })();
 </script>

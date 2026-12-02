@@ -191,6 +191,7 @@ async function asDo(act, d) {
   }
 }
 function assistantOpen() {
+  needChunk('akb').then(() => { AS.ix = null; }).catch(() => {});   // the knowledge centre and the Labor Law, loaded the first time Rasheed opens
   if (!AS.log.length) {
     const h = typeof helpFor === 'function' ? helpFor(location.hash) : null;
     const fn = S.myEmp && S.myEmp.full_name ? S.myEmp.full_name.split(' ')[0] + '، ' : '', fne = S.myEmp && (S.myEmp.full_name_en || '').split(' ')[0];

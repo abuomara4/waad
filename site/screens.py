@@ -7,6 +7,12 @@ import re, sys, json
 from playwright.sync_api import sync_playwright
 OUT = tempfile.mkdtemp(); SITE = os.path.dirname(os.path.abspath(__file__)); BASE = 'http://127.0.0.1:54321'; PW = 'Passw0rd!x'
 INIT = "window.WAAD_CONFIG={url:'%s',key:'test-publishable-key'}" % BASE
+# DEMO_OUT=site/demo/demo-data.json: instead of screenshots, open every screen of the sample company and record the server's
+# answers for the public demo (app/src/demo.js). Only this fictitious company is recorded.
+DEMO_OUT = os.environ.get('DEMO_OUT')
+if DEMO_OUT: INIT += r""";window.__rec = []; (() => { const of = window.fetch; window.fetch = async (u, o = {}) => { const r = await of(u, o);
+  try { const url = String(u); if (r.ok && url.indexOf('/rest/v1/') > 0) { const t = await r.clone().text(); window.__rec.push([o.method || 'GET', url.slice(url.indexOf('/rest/v1/')), o.body || '', t]); } } catch (e) {}
+  return r; }; })();"""
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={'width': 1280, 'height': 800}, locale='ar-SA', device_scale_factor=2)
@@ -72,6 +78,29 @@ with sync_playwright() as p:
       try { await db.rpc('submit_request', { p_company: c, p_kind: 'expense', p_amount: 230, p_payload: {}, p_note: 'ضيافة اجتماع العميل' }); } catch (e) {}
       try { await db.rpc('submit_request', { p_company: c, p_kind: 'letter', p_payload: {}, p_note: 'تعريف بالراتب للبنك' }); } catch (e) {} }""")
     shots.append(('self', '#/requests'))
+    if DEMO_OUT:
+        o.reload(); o.wait_for_selector('#nav')
+        skip = {'#/portal', '#/careers', '#/q', '#/co', '#/csat', '#/book', '#/rfqa', '#/privacy', '#/terms', '#/letter', '#/statement', '#/welcome', '#/order'}
+        routes = sorted(set(o.evaluate("Object.keys(VIEWS)")) - skip)
+        ids = o.evaluate("""async () => { const c = S.cid, one = async (t, q) => { try { return ((await db.get(t, Object.assign({ company_id: 'eq.' + c, limit: 1 }, q || {})))[0] || {}).id; } catch (e) { return null; } };
+          return { emp: await one('employees', { order: 'emp_no' }), cust: await one('parties', { kind: 'eq.customer' }), inv: await one('sales_invoices'), bill: await one('purchase_bills'),
+            prj: await one('projects'), run: await one('payroll_runs'), po: await one('purchase_orders'), so: await one('sales_orders'), quote: await one('quotes') }; }""")
+        for k, v in ids.items():
+            if not v: continue
+            routes += {'emp': ['#/emp/' + v, '#/employees/' + v], 'cust': ['#/customer/' + v], 'inv': ['#/sales/' + v], 'bill': ['#/purchases/' + v], 'run': ['#/payroll/' + v],
+                       'po': ['#/porders/' + v], 'so': ['#/orders/' + v], 'quote': ['#/quotes/' + v],
+                       'prj': ['#/projects/' + v + '?t=' + t for t in ('over', 'plan', 'gantt', 'hours', 'team', 'changes', 'risks', 'subs', 'site', 'pdocs', 'handover')]}[k]
+        for h in routes + ['#/home']:
+            try: o.evaluate("h => location.hash = h", h); o.wait_for_timeout(900); o.wait_for_function("!document.getElementById('loadbar') || document.getElementById('loadbar').hidden", timeout=8000)
+            except Exception: pass
+        rec = o.evaluate("window.__rec")
+        user = o.evaluate("({ id: S.session.user.id, email: 'demo@waad.example' })")
+        keep = {}
+        for m, path, body, txt in rec: keep[(m, path, body)] = txt   # the last answer of each call
+        data = {'made': __import__('datetime').date.today().isoformat(), 'cid': cid, 'user': user, 'rec': [[m, p, bd, t] for (m, p, bd), t in keep.items()]}
+        os.makedirs(os.path.dirname(os.path.abspath(DEMO_OUT)), exist_ok=True)
+        json.dump(data, open(DEMO_OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        print('demo: %d screens, %d answers, %d KB, errors: %s' % (len(routes), len(keep), os.path.getsize(DEMO_OUT) // 1024, errs[:3])); b.close(); sys.exit(0)
     if os.environ.get('ONLY'): shots = [x for x in shots if x[0] in os.environ['ONLY'].split(',')]   # ONLY=agreements regenerates just those
     for lang in ('ar', 'en'):
         o.evaluate("l => localStorage.setItem('waad.lang', JSON.stringify(l))", lang); o.reload(); o.wait_for_selector('#nav')
