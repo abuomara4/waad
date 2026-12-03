@@ -2189,6 +2189,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الاعتماد النهائي	Final approval
 الاعتماد النهائي للمسير للمدير العام	The final payroll approval is for the general manager
 الاعتماد النهائي وترحيل القيد	Final approval and post the entry
+الاعتماد والسداد	Approval and payment
 الاعتمادات	Approvals
 الاعتمادات المنتظرة وأهم التنبيهات	approvals waiting and the top alerts
 الافتراضي	Default
@@ -2430,6 +2431,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التقييمات	Reviews
 التكاليف المحمّلة	Landed costs
 التكاليف المحمّلة على البضاعة	Landed costs on goods
+التكاليف والربحية	Costs and profitability
 التكرار	Repeats
 التكلفة	Cost
 التكلفة أسرع من الإنجاز	Cost ahead of progress
@@ -2802,6 +2804,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الرواتب	payroll
 الرواتب الأساسية الحالية	Current basic salaries
 الرواتب الشهرية	Monthly salaries
+الرواتب فقط	Payroll only
 الرواتب في الفترة	Payroll in the period
 الرواتب لا تظهر لك	salaries are not shown to you
 الرواتب من الإيرادات	Payroll to revenue
@@ -3253,6 +3256,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الفواتير المتكررة	Recurring invoices
 الفواتير المفتوحة	Open invoices
 الفواتير المفتوحة بعملة أجنبية تُقيَّم بسعر آخر الشهر	Open documents in a foreign currency are valued at the month-end rate
+الفواتير والتحصيل	Invoices and collection
 الفواتير والقيود والرواتب وملفات الموظفين وسجل التدقيق	invoices, journal entries, payroll, employee files and the audit log
 الفوترة	Invoiced
 الفوترة بالساعات للمشاريع بالساعة فقط	Hour billing is for hourly projects only
@@ -3406,6 +3410,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المالك ومدير النظام والمدير المالي والموارد البشرية يرون كل شيء دائما	The owner, system admin, finance manager and HR always see everything
 المالك ومدير النظام والمدير المالي يرون كل شيء دائما	The owner, the system admin and the finance manager always see everything
 المالك ومدير النظام والموارد البشرية والمالية يرون كل الفروع دائما	The owner, admins, HR and finance always see every branch
+المالك ومدير النظام يرون كل شيء	The owner and the system admin see everything
 المالك يملك كل الصلاحيات	The owner has full access
 المالية	Finance
 المالية (المدفوعات والحسابات وميزان المراجعة)	Finance (payments, accounts and trial balance)
@@ -3897,6 +3902,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الموارد البشرية	HR
 الموارد البشرية (الموظفون والأقسام)	HR (employees and departments)
 الموارد البشرية تحدد صلاحيات كل موظف من زر	HR sets each employee's access with the button
+الموارد البشرية ترى قسمها	HR sees its own department
 الموارد البشرية والمالية	HR and finance
 الموازنات	Budgets
 الموازنة	Budget
@@ -7934,7 +7940,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 قيمة الفاتورة قبل الضريبة	Invoice value before VAT
 قيمة الفرص المرجّحة	Weighted pipeline
 قيمة الفرص المفتوحة	Open pipeline value
-قيمة المخزون	Inventory value
+قيمة المخزون	Stock value
 قيمة المستخلص قبل الضريبة	the claim value before VAT
 قيمة النقاط أكبر من المتبقي	The points are worth more than the remaining amount
 قيمة النقطة	Point value
@@ -10370,6 +10376,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 واللون	and colour
 والمادة	and Article
 والمالك والمالية	plus the owner and finance
+والمالية ترى قسمها والرواتب التي تشترك فيها مع الموارد البشرية	and finance sees its own and the payroll it shares with HR
 والمبسطة تُبلَّغ خلال	and a simplified one is reported within
 والمبلغ اللازم لتغطيته	and the amount needed to cover it is
 والمتفائل	and optimistic

@@ -6055,6 +6055,17 @@ set role anon;
 do $$ begin for i in 1..40 loop begin perform public.kiosk_punch(current_setting('t.ktok'), 'X' || i, '1357'); exception when others then exit; end; end loop; end $$;
 select t.err($$select public.kiosk_punch(current_setting('t.ktok'), 'K77', '4826')$$, 'محاولات خاطئة كثيرة', 'security: the kiosk pauses after 30 wrong tries in 15 minutes, whatever the numbers');
 reset role;
+-- 0195 departments apart: reports, archive, analytics
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.company_analytics(:'cid', '2026-01-01', '2026-12-31') as anf \gset
+select t.ok((:'anf'::jsonb ? 'finance') and not (:'anf'::jsonb ? 'sales') and not (:'anf'::jsonb ? 'supply') and not (:'anf'::jsonb ? 'hr'),
+  'departments apart (0195): finance analytics show finance, not sales, supply or HR');
+select t.ok(public.archive_can(:'cid', 'finance') and not public.archive_can(:'cid', 'sales') and not public.archive_can(:'cid', 'stock') and public.fin_can(:'cid', 'sales'),
+  'departments apart (0195): finance''s archive is finance only, while the invoices stay readable for the books');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok(public.archive_can(:'cid', 'sales') and public.dept_can(:'cid', 'hr_emp'), 'departments apart (0195): the owner keeps every department');
+reset role;
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

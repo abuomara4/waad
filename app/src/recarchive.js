@@ -6,10 +6,10 @@
 const ARCH_TABS = [
   { k: 'hr', t: 'الموارد البشرية', ok: () => isHR() || (typeof hrCan === 'function' && (hrCan('hr_emp') || hrCan('hr_cdocs'))) },
   { k: 'finance', t: 'المالية', ok: () => can('je') },
-  { k: 'sales', t: 'المبيعات', ok: () => can('sales') },
-  { k: 'purch', t: 'المشتريات', ok: () => can('purch') },
-  { k: 'stock', t: 'المخزون', ok: () => can('stock') || can('items') },
-  { k: 'proj', t: 'المشاريع', ok: () => can('proj') },
+  { k: 'sales', t: 'المبيعات', ok: () => navCan('sales') },
+  { k: 'purch', t: 'المشتريات', ok: () => navCan('purch') },
+  { k: 'stock', t: 'المخزون', ok: () => navCan('stock') || navCan('items') },
+  { k: 'proj', t: 'المشاريع', ok: () => navCan('proj') },
   { k: 'admin', t: 'الإدارة العامة', ok: () => has('owner', 'admin') },
 ];
 const archTabs = () => (S.cid ? ARCH_TABS.filter(x => x.ok()) : []);

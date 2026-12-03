@@ -151,7 +151,7 @@ const HELP = {
   '#/permissions': { t: ['الصلاحيات', 'Permissions'], s: [
     ['كل صلاحيات المنشأة في صفحة واحدة: صلاحيات كل شخص، وصلاحيات الأدوار في كل قسم، وجدول بما يراه كل دور.', 'Every permission in one page: each person\'s permissions, role permissions per department, and a map of what each role sees.'],
     ['«تعديل الصلاحيات» يحدد أدوار الشخص وصلاحياته الخاصة، والخاصة تحل محل صلاحيات دوره في المالية والمخزون.', '«Edit permissions» sets a person\'s roles and personal permissions; personal ones replace the role\'s finance and inventory permissions.'],
-    ['المالك له كل الصلاحيات دائما، وكل تغيير يُحفظ في سجل التدقيق.', 'The owner always has every permission, and every change is kept in the audit log.']] },
+    ['المالك ومدير النظام لهما كل الصلاحيات. كل قسم يرى أقسامه ونماذجه فقط: الموارد البشرية قسمها، والمالية قسمها والرواتب التي تشترك فيها مع الموارد البشرية. وكل تغيير يُحفظ في سجل التدقيق.', 'The owner and the system admin have every permission. Each department sees its own sections and forms only: HR its own, finance its own plus the payroll it shares with HR. Every change is kept in the audit log.']] },
   '#/support': { t: ['الدعم الفني', 'Support'], s: [
     ['اكتب سؤالك أو المشكلة، ويصلك رد فريق وعد هنا وعلى بريدك.', 'Write your question or problem; the Waad team replies here and by e-mail.']] },
   '#/kiosks': { t: ['كشك الحضور', 'Attendance kiosk'], s: [

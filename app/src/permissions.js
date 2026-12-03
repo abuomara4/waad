@@ -1,6 +1,6 @@
 'use strict';
-/* ===== «الصلاحيات»: every permission in one page, set by HR (0111, 0112) =====
-   The owner, the system admin, the finance manager and HR always have everything (fixed). HR — or the deputy the HR
+/* ===== «الصلاحيات»: every permission in one page, set by HR (0111, 0112, 0193) =====
+   The owner and the system admin have everything; HR has HR, finance has finance + the payroll it shares with HR (0193). HR — or the deputy the HR
    manager names (companies.perm_deputy) — sets what every other job sees and does:
    1) people: each user's roles and personal permissions, edited with accessDialog (hr.js);
    2) job permissions by department (finance_permissions), the HR section included (hr_*);
@@ -15,13 +15,13 @@ const PERM_DEPTS = [
 // what each role covers, per department (✓ all, ◐ by permission, — none)
 const PERM_ROLES = ['manager', 'accountant', 'storekeeper', 'employee'];   // the jobs whose permissions HR sets (0112)
 const ROLE_MAP = [
-  ['الموارد البشرية', { owner: '✓', admin: '✓', hr: '✓', finance: '✓', manager: '◐', accountant: '◐', storekeeper: '◐', employee: '◐' }],
+  ['الموارد البشرية', { owner: '✓', admin: '✓', hr: '✓', finance: 'الرواتب فقط', manager: '◐', accountant: '◐', storekeeper: '◐', employee: '◐' }],
   ['الاعتمادات', { owner: '✓', admin: '✓', hr: '✓', finance: 'المبالغ', manager: 'فريقه', accountant: '—', storekeeper: '—', employee: 'طلباته' }],
-  ['المالية والمحاسبة', { owner: '✓', admin: '✓', hr: '✓', finance: '✓', manager: '◐', accountant: '◐', storekeeper: '◐', employee: '◐' }],
-  ['المبيعات والتسويق', { owner: '✓', admin: '✓', hr: '✓', finance: '✓', manager: '◐', accountant: '◐', storekeeper: '◐', employee: '◐' }],
-  ['المشتريات', { owner: '✓', admin: '✓', hr: '✓', finance: '✓', manager: '◐', accountant: '◐', storekeeper: '◐', employee: '◐' }],
-  ['المخزون', { owner: '✓', admin: '✓', hr: '✓', finance: '✓', manager: '◐', accountant: '◐', storekeeper: '◐', employee: '◐' }],
-  ['المشاريع', { owner: '✓', admin: '✓', hr: '✓', finance: '✓', manager: '◐', accountant: '◐', storekeeper: '◐', employee: '◐' }],
+  ['المالية والمحاسبة', { owner: '✓', admin: '✓', hr: '—', finance: '✓', manager: '◐', accountant: '◐', storekeeper: '◐', employee: '◐' }],
+  ['المبيعات والتسويق', { owner: '✓', admin: '✓', hr: '—', finance: 'الفواتير والتحصيل', manager: '◐', accountant: '◐', storekeeper: '◐', employee: '◐' }],
+  ['المشتريات', { owner: '✓', admin: '✓', hr: '—', finance: 'الاعتماد والسداد', manager: '◐', accountant: '◐', storekeeper: '◐', employee: '◐' }],
+  ['المخزون', { owner: '✓', admin: '✓', hr: '—', finance: 'قيمة المخزون', manager: '◐', accountant: '◐', storekeeper: '◐', employee: '◐' }],
+  ['المشاريع', { owner: '✓', admin: '✓', hr: '—', finance: 'التكاليف والربحية', manager: '◐', accountant: '◐', storekeeper: '◐', employee: '◐' }],
   ['إعدادات المنشأة والمستخدمون', { owner: '✓', admin: '✓', hr: 'المستخدمون والصلاحيات', finance: 'المالية', manager: '—', accountant: '—', storekeeper: '—', employee: '—' }]];
 VIEWS['#/permissions'] = async page => {
   const deputy = !!(S.company && S.company.perm_deputy && S.company.perm_deputy === S.session.user.id);
@@ -43,7 +43,7 @@ VIEWS['#/permissions'] = async page => {
         { t: 'الأدوار', h: m => rolesOf(m).map(r => `<span class="badge${r === 'owner' ? ' info' : ''}">${esc(tr(ROLES[r] || r))}</span>`).join(' ') },
         { t: 'صلاحيات خاصة', h: m => (mp[m.user_id] || []).length ? `<span class="small">${mp[m.user_id].map(p => esc(tr(FPERMS[p] || p))).join('، ')}</span>` : `<span class="muted small">${esc(tr('حسب الدور'))}</span>` },
         { t: '', h: m => canAcc(m) ? `<button class="btn sm pri" data-pacc="${m.user_id}">${esc(tr('تعديل الصلاحيات'))}</button>` : '' }], mem)}</div>` : ''}
-    ${editGrid ? `<div class="card"><h2>${esc(tr('صلاحيات كل وظيفة حسب القسم'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('حدد لكل وظيفة ما تراه وما تعمله في كل قسم. المالك ومدير النظام والمدير المالي والموارد البشرية يرون كل شيء دائما. الصلاحيات الخاصة لأي شخص تحل محل صلاحيات وظيفته.'))}</p>
+    ${editGrid ? `<div class="card"><h2>${esc(tr('صلاحيات كل وظيفة حسب القسم'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('حدد لكل وظيفة ما تراه وما تعمله في كل قسم. المالك ومدير النظام يرون كل شيء. الموارد البشرية ترى قسمها، والمالية ترى قسمها والرواتب التي تشترك فيها مع الموارد البشرية. الصلاحيات الخاصة لأي شخص تحل محل صلاحيات وظيفته.'))}</p>
       <div class="tw"><table class="permg"><thead><tr><th>${esc(tr('الصلاحيات'))}</th>${PERM_ROLES.map(r => `<th class="c small">${esc(tr(ROLES[r]))}</th>`).join('')}</tr></thead><tbody>
       ${PERM_DEPTS.map(([d, ps]) => `<tr class="pgrp"><td colspan="${PERM_ROLES.length + 1}"><b>${esc(tr(d))}</b></td></tr>` + ps.filter(p => FPERMS[p]).map(p => `<tr><td>${esc(tr(FPERMS[p]))}</td>${PERM_ROLES.map(r => `<td class="c"><input type="checkbox" data-r="${r}" data-p="${p}" ${on(r, p) ? 'checked' : ''} aria-label="${esc(tr(FPERMS[p]) + ' · ' + tr(ROLES[r]))}"></td>`).join('')}</tr>`).join('')).join('')}
       </tbody></table></div><p class="muted small">${esc(tr('تنبيه: ما تمنحه لوظيفة «موظف» يصل لكل الموظفين.'))}</p></div>` : ''}
