@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="bbf918cb5e90">
+<meta name="waad-build" content="d74e2ccf18e1">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -10723,6 +10723,45 @@ const HELP = {
     ['المالك له كل الصلاحيات دائما، وكل تغيير يُحفظ في سجل التدقيق.', 'The owner always has every permission, and every change is kept in the audit log.']] },
   '#/support': { t: ['الدعم الفني', 'Support'], s: [
     ['اكتب سؤالك أو المشكلة، ويصلك رد فريق وعد هنا وعلى بريدك.', 'Write your question or problem; the Waad team replies here and by e-mail.']] },
+  '#/kiosks': { t: ['كشك الحضور', 'Attendance kiosk'], s: [
+    ['أضف كشكا لكل مدخل واربطه بموقع العمل، ثم افتح رابطه على جهاز لوحي واتركه مفتوحا. من يملك الرابط يفتح الكشك، فلا تنشره.', 'Add a kiosk per entrance tied to its work site, then open its link on a tablet and leave it open. Whoever has the link opens the kiosk, so keep it private.'],
+    ['يسجل الموظف برقمه الوظيفي ورمز سري يضعه من «حضوري»، أو تضعه له هنا. خمس محاولات خاطئة خلال ربع ساعة توقف رقمه مؤقتا.', 'Employees clock in with their number and a PIN they set in «My attendance», or you set it here. Five wrong tries in a quarter of an hour pause the number.']] },
+  '#/pagreements': { t: ['اتفاقيات الشراء الإطارية', 'Purchase framework agreements'], s: [
+    ['سعر متفق عليه مع مورد لفترة، لكل صنف وكمية اختيارية.', 'A price agreed with a supplier for a period, per item, with an optional quantity.'],
+    ['عند اختيار الصنف في أمر شراء لهذا المورد يُعبأ السعر المتفق عليه، وترى هنا ما طُلب مقابل الكمية.', 'Picking the item in a purchase order to that supplier fills the agreed price, and here you see what was ordered against the quantity.']] },
+  '#/webchat': { t: ['محادثات الزوار', 'Visitor chats'], s: [
+    ['فعّل زر المحادثة وضع سطر الشيفرة في موقعك أو شارك الرابط. الزائر يكتب اسمه وسؤاله فيظهر هنا.', 'Switch the chat button on and put the code line in your site or share the link. Visitors write their name and question and it shows here.'],
+    ['ردّ من الخانة أسفل المحادثة، وأنهها عند الانتهاء، أو حوّلها إلى تذكرة دعم لمتابعتها.', 'Reply in the box under the chat, end it when done, or turn it into a support ticket to follow up.']] },
+  '#/chat': { t: ['المحادثة الداخلية', 'Team chat'], s: [
+    ['قنوات للمنشأة كلها، ومحادثات خاصة بين شخصين لا يراها غيرهما.', 'Channels for the whole company and private chats between two people that nobody else sees.'],
+    ['الرسائل غير المقروءة تظهر بجانب الاسم وفي التنبيهات. Enter يرسل، وShift+Enter سطر جديد.', 'Unread messages show beside the name and in the alerts. Enter sends, Shift+Enter makes a new line.']] },
+  '#/bins': { t: ['مواقع التخزين', 'Warehouse bins'], s: [
+    ['أضف رفوف المستودع ثم «تخزين أو نقل» لكل صنف: من غير مخزّن إلى موقع، أو من موقع لآخر.', 'Add the warehouse shelves, then «Put away or move» each item: from unplaced to a bin, or between bins.'],
+    ['مكان الصنف سجل مستقل لا يغيّر كمية المخزون ولا قيمته، وما لم يُخزّن في موقع يظهر في عموده.', 'Where an item sits is a separate record that never changes the stock quantity or value; what is not placed shows in its own column.']] },
+  '#/picking': { t: ['قوائم التجهيز والتغليف', 'Pick and pack lists'], s: [
+    ['أنشئ قائمة من أمر بيع مفتوح (ما لم يُسلّم بعد) أو أصناف يدويا؛ يُقترح لكل صنف الموقع الذي فيه أكثره، وتُرتب حسب الموقع.', 'Make a list from an open sales order (what is not delivered yet) or items by hand; each item gets the bin holding most of it, sorted by bin.'],
+    ['أكّد الكميات المجهّزة، ثم التغليف بعدد الصناديق والوزن، ثم «سُلّمت للشحن». إذن التسليم أو الفاتورة يخصم المخزون كالمعتاد.', 'Confirm the picked quantities, then packing with boxes and weight, then «Handed to shipping». The delivery note or invoice takes the stock out as usual.']] },
+  '#/reqforms': { t: ['منشئ الطلبات', 'Request builder'], s: [
+    ['صمّم طلبا خاصا بمنشأتك: اسمه، وحقوله (نص، رقم، تاريخ، قائمة، نعم/لا)، وما هو إلزامي منها، ومسار اعتماده.', "Design your company's own request: its name, fields (text, number, date, list, yes/no), which are required, and its approval route."],
+    ['يظهر للموظفين في «طلباتي» ← «طلبات أخرى»، ويمر بالاعتمادات المعتادة. أوقف النموذج لإخفائه دون حذف طلباته.', 'Employees find it in «My requests» → «Other requests», and it goes through the usual approvals. Make a form inactive to hide it without deleting its requests.']] },
+  '#/mydash': { t: ['لوحاتي', 'My dashboards'], s: [
+    ['أنشئ لوحة واختر مقاييسها وفترة كل مقياس، ورتّبها بالأسهم.', 'Create a board, choose its measures and each one\'s period, and order them with the arrows.'],
+    ['المالك والإدارة والموارد البشرية والمالية يشاركون لوحاتهم مع المنشأة. كل شخص يرى من المقاييس ما تسمح به صلاحياته فقط.', 'The owner, admins, HR and finance can share their boards with the company. Each person sees only the measures their permissions allow.']] },
+  '#/shoporders': { t: ['طلبات المتجر الإلكتروني', 'Online store orders'], s: [
+    ['فعّل المتجر من «إعداد المتجر»، واختر الأصناف المعروضة من شاشة الأصناف («يظهر في المتجر الإلكتروني»). السعر يظهر شاملا الضريبة.', 'Switch the store on in «Store settings» and choose the items to show from the items screen («Shown in the online store»). Prices show including VAT.'],
+    ['افتح الطلب واقبله فيُنشأ العميل (أو يُعرف من جواله) وأمر البيع بسعر اليوم، أو ارفضه بسبب. لا دفع إلكتروني: تتفق مع العميل على الدفع والتوصيل.', "Open an order and accept it to create the customer (or find them by phone) and the sales order at today's price, or reject it with a reason. No online payment: agree payment and delivery with the customer."]] },
+  '#/rentals': { t: ['تأجير المعدات', 'Equipment rental'], s: [
+    ['أضف المعدة بأجرة يومها والتأمين، ثم عقد التأجير للعميل بتاريخيه؛ لا يُقبل حجز يتعارض مع آخر.', 'Add the equipment with its daily rate and deposit, then the rental contract for the customer with its dates; clashing bookings are refused.'],
+    ['عند الإرجاع تُحسب الأيام من البداية حتى الإرجاع، ويظهر التأخير، ثم «إنشاء الفاتورة». التأمين مسجل على العقد فقط.', 'On return the days from start to return are counted and any delay shown, then «Create the invoice». The deposit is recorded on the contract only.']] },
+  '#/fieldjobs': { t: ['الخدمة الميدانية', 'Field service'], s: [
+    ['جدول زيارة بالعنوان والموقع على الخريطة والموعد والفني وقائمة الفحص، من تذكرة دعم أو بدونها.', 'Schedule a visit with the address, map location, time, technician and checklist, from a support ticket or not.'],
+    ['الفني يحدّثها من «مهامي الميدانية» وينهيها بتقرير وتوقيع العميل أو صورة؛ إنجاز زيارة من تذكرة يحل التذكرة.', "The technician updates it from «My field jobs» and closes it with a report and the customer's signature or a photo; finishing a visit from a ticket resolves the ticket."]] },
+  '#/myjobs': { t: ['مهامي الميدانية', 'My field jobs'], s: [
+    ['زياراتك المفتوحة بموعدها وعنوانها وجوال العميل. اضغط «في الطريق» ثم «بدء العمل».', "Your open visits with time, address and the customer's phone. Press «On the way», then «Start work»."],
+    ['«إنهاء»: علّم قائمة الفحص واكتب ما تم ودع العميل يوقّع أو التقط صورة. تعذرت؟ اكتب السبب و«تسجيل التعذر».', '«Finish»: tick the checklist, write what was done and let the customer sign or take a photo. Could not finish? Write the reason and «Record failure».']] },
+  '#/workcenters': { t: ['مراكز العمل ومسارات التصنيع', 'Work centres and routings'], s: [
+    ['أضف مراكز العمل بساعاتها اليومية وتكلفة ساعتها، ثم مراحل تصنيع كل صنف له قائمة مواد ودقائق كل دفعة.', 'Add work centres with their daily hours and hourly cost, then the manufacturing steps of each item with a bill of materials and the minutes per batch.'],
+    ['ترى حمل كل مركز من أوامر الإنتاج المفتوحة خلال 14 يوما، وتسجل الدقائق الفعلية من الأمر. تكلفة المسار تقديرية؛ المرحّل يبقى المواد والتكلفة الإضافية.', "See each centre's load from open production orders over 14 days, and record the actual minutes from the order. The routing cost is an estimate; what is posted stays the materials and the extra cost."]] },
 };
 // the entry for a route: exact, else the longest key it starts with (#/sales/123 → #/sales)
 const helpFor = h => { h = (h || '#/home').split('?')[0]; if (HELP[h]) return [h, HELP[h]]; const k = Object.keys(HELP).filter(x => h.startsWith(x + '/')).sort((a, b) => b.length - a.length)[0]; return k ? [k, HELP[k]] : null; };
@@ -11016,6 +11055,10 @@ const GUIDE = {
       ['إذا طلب المتصفح موقعك فاسمح له، فبعض المنشآت تشترط التسجيل من موقع العمل.', 'If the browser asks for your location, allow it; some companies require checking in at the workplace.'],
       ['عند خروجك اضغط «تسجيل الانصراف»، وتظهر لك ساعات يومك وتأخيرك إن وُجد.', 'When you leave press «Check out»; your hours and any lateness are shown.'],
       ['نسيت التسجيل؟ قدّم طلب «نسيان بصمة» من «طلباتي».', 'Forgot to check in? Send a «Missed punch» request from «My requests».']] },
+    { id: 'kiosk', go: '#/attendance', t: ['كشك الحضور عند المدخل', 'The attendance kiosk at the entrance'], s: [
+      ['إن وضعت منشأتك جهازا لوحيا عند المدخل، تسجل حضورك عليه برقمك الوظيفي ورمز سري من 4 إلى 6 أرقام.', 'If your company put a tablet at the entrance, you clock in on it with your employee number and a 4 to 6 digit PIN.'],
+      ['ضع رمزك من «حضوري» ← «رمز كشك الحضور». لا تختر أرقاما متكررة أو متسلسلة، ولا تخبر به أحدا.', 'Set your PIN from «My attendance» → «Kiosk PIN». Avoid repeated or sequential digits and tell nobody.'],
+      ['خمس محاولات خاطئة خلال ربع ساعة توقف رقمك مؤقتا، وقد يطلب الكشك صورتك إن اختارتك الموارد البشرية لذلك.', 'Five wrong tries within a quarter of an hour pause your number, and the kiosk may ask for a photo if HR chose that for you.']] },
     { id: 'leave', img: 'newreq', go: '#/requests', t: ['طلب إجازة', 'Requesting leave'], s: [
       ['افتح «طلباتي» واضغط «طلب جديد».', 'Open «My requests» and press «New request».'],
       ['اختر «إجازة» ونوعها (سنوية، مرضية، ...)، ثم تاريخ البداية والنهاية.', 'Choose «Leave» and its type (annual, sick, ...), then the start and end dates.'],
@@ -11024,7 +11067,8 @@ const GUIDE = {
     { id: 'other', go: '#/requests', t: ['طلبات أخرى', 'Other requests'], s: [
       ['من «طلب جديد» نفسه يمكنك طلب: استئذان، سلفة، تعريف بالراتب، مطالبة مصروفات، رحلة عمل، عمل إضافي بموافقة مسبقة، عمل عن بعد، تحديث بيانات، تذكرة سفر، تأشيرة خروج وعودة، أو استقالة.', 'The same «New request» covers: a permission, an advance, a salary certificate, an expense claim, a business trip, overtime approved in advance, remote work, a data update, a travel ticket, an exit/re-entry visa, or a resignation.'],
       ['في الإجازة المرضية يبين لك النموذج قبل الإرسال كم يوما بأجر كامل وبثلاثة أرباع الأجر وبدون أجر (م117). وللسفر اختر «إجازة سنوية خارجية» واكتب بلد الوجهة.', 'For sick leave the form shows, before you send, how many days are at full pay, three-quarter pay and unpaid (Art. 117). For travel choose «Annual leave abroad» and enter the destination.'],
-      ['بعض أنواع الإجازة تطلب مرفقا (مثل التقرير الطبي للإجازة المرضية)، ويوضح لك النموذج ذلك.', 'Some leave types need an attachment (like a medical report for sick leave); the form tells you.']] },
+      ['بعض أنواع الإجازة تطلب مرفقا (مثل التقرير الطبي للإجازة المرضية)، ويوضح لك النموذج ذلك.', 'Some leave types need an attachment (like a medical report for sick leave); the form tells you.'],
+      ['وإن صمّمت منشأتك طلبات خاصة بها (مثل بطاقة دخول أو عهدة) تجدها في زر «طلبات أخرى» أعلى «طلباتي»، وتمر بالاعتمادات نفسها.', 'If your company designed its own requests (like an access card or custody), find them under «Other requests» at the top of «My requests»; they go through the same approvals.']] },
     { id: 'track', img: 'requests', go: '#/requests', t: ['متابعة طلبك أو إلغاؤه', 'Following or cancelling a request'], s: [
       ['في «طلباتي» ترى حالة كل طلب: بانتظار (وعند من)، معتمد، أو مرفوض مع السبب.', 'In «My requests» you see each request\'s status: waiting (and with whom), approved, or rejected with the reason.'],
       ['يمكنك إلغاء الطلب ما دام لم يُعتمد بعد.', 'You can cancel a request until it is approved.'],
@@ -11049,6 +11093,9 @@ const GUIDE = {
     { id: 'dir', go: '#/directory', t: ['دليل الموظفين', 'Staff directory'], s: [
       ['افتح «دليل الموظفين» لتجد أي زميل: اسمه وإدارته ومسماه ورقم تحويلته.', 'Open «Staff directory» to find any colleague: name, department, title and extension.'],
       ['من «بياناتي في الدليل» اكتب رقم تحويلتك، واختر هل يظهر جوالك وبريدك لزملائك (مخفيان ما لم تختر إظهارهما).', 'In «My directory details» enter your extension and choose whether your mobile and e-mail show to colleagues (hidden unless you choose).']] },
+    { id: 'chat', go: '#/chat', t: ['المحادثة الداخلية', 'Team chat'], s: [
+      ['«المحادثة الداخلية» في القائمة الرئيسية: قنوات للمنشأة كلها، ومحادثات خاصة بينك وبين زميل.', '«Team chat» in the main menu: channels for the whole company and private chats between you and a colleague.'],
+      ['المحادثة الخاصة لا يراها إلا أنتما، والقنوات يراها أعضاء المنشأة فقط. عدد الرسائل غير المقروءة يظهر بجانب الاسم وفي التنبيهات.', 'A private chat is seen only by the two of you; channels only by the company\'s members. Unread messages show beside the name and in the alerts.']] },
     { id: 'kudos', go: '#/kudos', t: ['الشكر والتقدير', 'Recognition'], s: [
       ['افتح «الشكر والتقدير» واضغط «اشكر زميلا»، واختر الزميل والقيمة (روح الفريق، التميز، المساعدة…) واكتب رسالتك.', 'Open «Recognition», press «Thank a colleague», pick the colleague and the value (teamwork, excellence, help…) and write your message.'],
       ['يرى الجميع الشكر في الصفحة وفي الرئيسية، ويظهر الأكثر شكرا في الشهر.', 'Everyone sees it on the page and on home, with the most thanked of the month.']] },
@@ -11082,6 +11129,10 @@ const GUIDE = {
     { id: 'mytime', go: '#/mytime', when: () => !!S.myTime, t: ['تسجيل ساعات عملك على المشاريع', 'Logging your project hours'], s: [
       ['افتح «ساعات عملي» وسجّل ساعات يوم، أو افتح «جدول الأسبوع» لتعبئة الأسبوع كله مرة واحدة.', 'Open «My hours» and log a day, or open «Week sheet» to fill the whole week at once.'],
       ['تذهب الساعات لمدير المشروع للاعتماد، ويمكنك سحبها قبل اعتمادها. إذا رُفضت يظهر لك السبب.', 'The hours go to the project manager for approval, and you can withdraw them before that. If rejected, you see the reason.']] },
+    { id: 'myjobs', go: '#/myjobs', when: () => !!NAVC.fj, t: ['مهامك الميدانية', 'Your field jobs'], s: [
+      ['«مهامي الميدانية» تعرض زياراتك للعملاء بموعدها وعنوانها وجوال العميل والخريطة.', '«My field jobs» lists your customer visits with time, address, the customer\'s phone and the map.'],
+      ['اضغط «في الطريق» ثم «بدء العمل» عند الوصول، وعند الانتهاء «إنهاء»: علّم قائمة الفحص واكتب ما تم، ودع العميل يوقّع على الشاشة أو التقط صورة.', 'Press «On the way», then «Start work» on arrival, and «Finish» at the end: tick the checklist, write what was done, and let the customer sign on the screen or take a photo.'],
+      ['تعذر الإنجاز؟ اكتب السبب واضغط «تسجيل التعذر».', 'Could not finish? Write the reason and press «Record failure».']] },
     { id: 'app', t: ['ثبّت وعد على جوالك', 'Install Waad on your phone'], s: [
       ['من «حسابي» اختر «ثبّت وعد على جوالك»، فيظهر النظام كتطبيق على شاشتك.', 'From «My account» choose «Install Waad on your phone»; it appears as an app on your screen.'],
       ['في آيفون: من سفاري اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».', 'On iPhone: in Safari press Share, then «Add to Home Screen».']] }] },
@@ -11199,6 +11250,27 @@ const GUIDE = {
       ['في صفحة المشروع «مقاولو الباطن»: عقد لكل مقاول بقيمته ونسبة المحتجز، ومستخلصاته تراكمية. الاعتماد ينشئ فاتورة المقاول على مركز تكلفة المشروع، ويبقى المحتجز مستحقا حتى تُفرج عنه.', 'On the project page «Subcontractors»: a contract per contractor with its value and retention; its claims are cumulative. Approval makes the contractor\'s bill on the project\'s cost centre, and the retention stays due until you release it.'],
       ['«قالب» المشروع: احفظ خطة مشروع منفّذ واختره عند إنشاء مشروع جديد، فتُنشأ مراحله ومهامه وترابطها من تاريخ بدايته.', 'Project «template»: save a finished project\'s plan and pick it when creating a new project; its milestones, tasks and links are laid out from the start date.'],
       ['«سكن العمال» في الموارد البشرية: الوحدات والأسرّة ومن يسكن أين وانتهاء عقود الإيجار.', '«Workers\' housing» in HR: units, beds, who lives where and the leases\' end.']] },
+    { id: 'kioskadm', go: '#/kiosks', t: ['كشك الحضور', 'The attendance kiosk'], s: [
+      ['«كشك الحضور» في الموارد البشرية: أضف كشكا لكل مدخل واربطه بموقع العمل، وافتح رابطه على جهاز لوحي واتركه مفتوحا. من يملك الرابط يفتح الكشك، فلا تنشره، ويمكنك تغييره متى شئت.', '«Attendance kiosk» in HR: add a kiosk per entrance and tie it to its work site, open its link on a tablet and leave it open. Whoever has the link opens the kiosk, so keep it private; you can change it any time.'],
+      ['كل موظف يضع رمزه بنفسه، أو تضعه له من صفحة الكشك. ومن اخترت له «صورة مع كل بصمة» يلتقط الكشك صورته.', 'Each employee sets their PIN, or you set it from the kiosk page. Those you marked «photo with each punch» are photographed by the kiosk.']] },
+    { id: 'support', go: '#/tickets', t: ['بريد الدعم ومحادثة الموقع', 'The support mailbox and website chat'], s: [
+      ['«تذاكر الدعم» ← «بريد الدعم»: اربط بريد الدعم لمنشأتك بكلمة مرور التطبيق (Gmail أو Zoho). يقرؤه وعد كل 10 دقائق للقراءة فقط، فتصبح كل رسالة تذكرة.', '«Support tickets» → «Support mailbox»: connect your company\'s support e-mail with an app password (Gmail or Zoho). Waad reads it every 10 minutes, read-only, and each message becomes a ticket.'],
+      ['ردّ من بريدك بزر «الرد بالبريد» داخل التذكرة: رقم التذكرة في العنوان يعيد رد العميل إليها. وقت الرد المستهدف يُضبط من النافذة نفسها، والتذكرة المتأخرة تظهر بعلامة «متأخرة».', 'Answer from your mailbox with «Reply by e-mail» in the ticket: the ticket number in the subject brings the customer\'s reply back to it. Set the target response time in the same dialog; late tickets are marked «Late».'],
+      ['«محادثات الزوار» ← «زر المحادثة لموقعك»: فعّلها وضع السطر في موقعك، فيكتب الزائر سؤاله وتردّون عليه، وتحوّل المحادثة إلى تذكرة عند الحاجة.', '«Visitor chats» → «Chat button for your website»: switch it on and put the line in your site; visitors write and you answer, and a chat can become a ticket.']] },
+    { id: 'storerent', go: '#/shoporders', t: ['المتجر والتأجير والخدمة الميدانية', 'The store, rental and field service'], s: [
+      ['«طلبات المتجر الإلكتروني» ← «إعداد المتجر»: فعّله واختر الأصناف المعروضة من شاشة الأصناف («يظهر في المتجر الإلكتروني»). الطلب يصلك هنا، وقبوله ينشئ العميل وأمر البيع. لا دفع إلكتروني: تتفق مع العميل على الدفع والتوصيل.', '«Online store orders» → «Store settings»: switch it on and pick the items to show from the items screen («Shown in the online store»). Orders arrive here, and accepting one makes the customer and the sales order. No online payment: agree payment and delivery with the customer.'],
+      ['«تأجير المعدات»: أضف المعدة بأجرة يومها، ثم عقد التأجير. عند الإرجاع تُحسب الأيام والتأخير، و«إنشاء الفاتورة» يصدر فاتورة مبيعات عادية.', '«Equipment rental»: add the equipment with its daily rate, then the rental contract. On return the days and any delay are counted, and «Create the invoice» issues a normal sales invoice.'],
+      ['«الخدمة الميدانية»: جدول زيارة لفني (من تذكرة أو بدونها) بالعنوان وقائمة الفحص، ويحدّثها الفني من جواله وينهيها بتوقيع العميل؛ إنجازها يحل تذكرتها.', '«Field service»: schedule a visit for a technician (from a ticket or not) with the address and a checklist; the technician updates it from the phone and closes it with the customer\'s signature, which resolves its ticket.'],
+      ['«رابط للعميل» في صفحة المشروع: يرى العميل تقدم مشروعه ومراحله ومستخلصاته وأوامر التغيير دون التكاليف.', '«Client link» on the project page: the client sees the progress, milestones, claims and change orders, never the costs.']] },
+    { id: 'whs', go: '#/bins', t: ['المستودع والتصنيع والمشتريات', 'Warehouse, manufacturing and purchasing'], s: [
+      ['«مواقع التخزين»: أضف رفوف المستودع (A-01…) ثم «تخزين أو نقل». مكان الصنف سجل مستقل لا يغيّر كمية المخزون ولا قيمته.', '«Warehouse bins»: add the shelves (A-01…), then «Put away or move». Where an item sits is a separate record that never changes the stock quantity or value.'],
+      ['«قوائم التجهيز والتغليف»: من أمر بيع مفتوح أو أصناف يدويا، مرتبة حسب الموقع. أكّد التجهيز ثم التغليف ثم «سُلّمت للشحن»؛ إذن التسليم أو الفاتورة يخصم المخزون كالمعتاد.', '«Pick and pack lists»: from an open sales order or items by hand, sorted by bin. Confirm picking, then packing, then «Handed to shipping»; the delivery note or invoice takes the stock out as usual.'],
+      ['المنتج المجمّع: في الصنف «منتج مجمّع: نعم» مع قائمة مواده، فيُجمّع عند بيعه بتكلفة مكوناته. و«مراكز العمل ومسارات التصنيع» تحسب حمل كل مركز من أوامر الإنتاج المفتوحة.', 'Kits: set «Kit: yes» on the item with its bill of materials, and it is assembled when sold at its parts\' cost. «Work centres and routings» show each centre\'s load from open production orders.'],
+      ['«اتفاقيات الشراء الإطارية»: سعر متفق عليه مع المورد لفترة، يُعبأ تلقائيا في أمر الشراء، مع متابعة ما طُلب مقابل الكمية المتفق عليها.', '«Purchase framework agreements»: a price agreed with a supplier for a period, filled in the purchase order automatically, with what was ordered against the agreed quantity.']] },
+    { id: 'builder', go: '#/reqforms', t: ['منشئ الطلبات ولوحاتي والربط', 'The request builder, my dashboards and the API'], s: [
+      ['«منشئ الطلبات» في الموارد البشرية: اسم الطلب وحقوله (نص، رقم، تاريخ، قائمة، نعم/لا) ومسار اعتماده. يظهر للموظفين في «طلبات أخرى».', '«Request builder» in HR: the request\'s name, fields (text, number, date, list, yes/no) and approval route. Employees find it under «Other requests».'],
+      ['«لوحاتي»: كوّن لوحة من المقاييس (المبيعات، المقبوضات، النقد، عدد الموظفين…) لفترة تختارها، وشاركها مع المنشأة إن شئت. كل شخص يرى ما تسمح به صلاحياته فقط.', '«My dashboards»: build a board of measures (sales, collections, cash, headcount…) for a period you choose, and share it if you wish. Each person sees only what their permissions allow.'],
+      ['«الربط البرمجي (API)» في إعدادات المنشأة: علّم «يسمح بالإضافة» على المفتاح ليضيف نظامك الآخر عملاء وموردين وأصنافا وفرصا وأوامر بيع، بفحوصات النظام نفسها.', '«API» in company settings: tick «Allows adding» on a key so your other system can add customers, suppliers, items, leads and sales orders, through the system\'s own checks.']] },
     { id: 'print', t: ['اطبع دليل الموظف', 'Print the employee guide'], s: [
       ['اضغط «اطبع دليل الموظف» أعلى هذه الصفحة: صفحة واحدة فيها رابط النظام ورمز منشأتك وأهم الخدمات.', 'Press «Print the employee guide» at the top of this page: one page with the system link, your company code and the main services.'],
       ['احفظها PDF وأرسلها لموظفيك يوم الإطلاق، أو علّقها في لوحة الإعلانات.', 'Save it as PDF and send it to your employees on launch day, or pin it on the notice board.']] },
@@ -11222,7 +11294,9 @@ const GUIDE_QUIZ = {
     { id: 'e9', q: ['من يرى رقم جوالك في «دليل الموظفين»؟', 'Who sees your mobile number in «Staff directory»?'], a: [['جميع الزملاء دائما', 'All colleagues, always'], ['زملائي فقط إذا اخترت إظهاره من «بياناتي في الدليل»', 'My colleagues only if I choose to show it in «My directory details»'], ['المدير المباشر فقط', 'My direct manager only']] },
     { id: 'e10', q: ['كيف ترفق إيصال مطالبة المصروفات؟', 'How do you attach the receipt of an expense claim?'], a: [['أرسله للمالية بالواتساب', 'Send it to finance on WhatsApp'], ['أسلّمه ورقيا فقط', 'Hand in the paper only'], ['أرفقه في الطلب نفسه، أو أصوّره من الجوال بزر «تصوير بالكاميرا»', 'Attach it to the request itself, or snap it on the phone with «Take a photo»']] },
     { id: 'e11', q: ['تريد أن يُصرف أجر إجازتك السنوية قبل بدايتها، ماذا تفعل؟', 'You want your annual leave pay before the leave starts. What do you do?'], a: [['أطلبه من المالية بالإيميل', 'Ask finance by e-mail'], ['أختار في طلب الإجازة السنوية «أرغب في صرف أجر الإجازة قبل بدايتها»', 'Tick «I would like the leave wage paid before it starts» in the annual leave request'], ['لا يُصرف إلا مع الراتب الشهري', 'It is only paid with the monthly salary']] },
-    { id: 'e12', q: ['أين ترى إجازاتك والعطل الرسمية وانتهاء مستنداتك في مكان واحد؟', 'Where do you see your leave, public holidays and document expiries in one place?'], a: [['في «التقويم»', 'In «Calendar»'], ['في «قسائم الراتب»', 'In «Payslips»'], ['في «دليل الموظفين»', 'In «Staff directory»']] }],
+    { id: 'e12', q: ['أين ترى إجازاتك والعطل الرسمية وانتهاء مستنداتك في مكان واحد؟', 'Where do you see your leave, public holidays and document expiries in one place?'], a: [['في «التقويم»', 'In «Calendar»'], ['في «قسائم الراتب»', 'In «Payslips»'], ['في «دليل الموظفين»', 'In «Staff directory»']] },
+    { id: 'e13', q: ['منشأتك وضعت كشك حضور عند المدخل، من أين تضع رمزك السري؟', 'Your company put an attendance kiosk at the entrance. Where do you set your PIN?'], a: [['أرسله للمدير بالواتساب', 'Send it to the manager on WhatsApp'], ['أكتبه على ورقة بجانب الجهاز', 'Write it on paper beside the tablet'], ['من «حضوري» ← «رمز كشك الحضور»', 'From «My attendance» → «Kiosk PIN»']] },
+    { id: 'e14', q: ['من يرى محادثتك الخاصة مع زميل في «المحادثة الداخلية»؟', 'Who sees your private chat with a colleague in «Team chat»?'], a: [['أنتما فقط', 'Only the two of you'], ['كل أعضاء المنشأة', 'Every member of the company'], ['مديرك المباشر', 'Your direct manager']] }],
   mgr: [
     { id: 'm1', q: ['أين تجد طلبات فريقك التي تنتظرك؟', 'Where do you find your team\'s requests waiting for you?'], a: [['في «طلباتي»', 'In «My requests»'], ['في «الاعتمادات»', 'In «Approvals»'], ['في «ملفي»', 'In «My profile»']] },
     { id: 'm2', q: ['عند رفض طلب موظف، ماذا تفعل؟', 'When you reject an employee\'s request, what do you do?'], a: [['أكتب سبب الرفض ليصل للموظف', 'Write the reason so the employee sees it'], ['أرفضه دون سبب', 'Reject it without a reason'], ['أتركه دون قرار', 'Leave it without a decision']] },
