@@ -5,7 +5,7 @@ RELEASES = [
  ('5 ديسمبر 2026', '5 December 2026', [
   ('عقود الإيجار وفق المعيار الدولي IFRS 16 للمستأجر: أصل حق الاستخدام والتزام الإيجار بالقيمة الحالية، والإهلاك والفائدة شهريا، والإعفاء للعقود القصيرة', 'Leases under IFRS 16 for the lessee: a right-of-use asset and a lease liability at present value, monthly depreciation and interest, and the short-term exemption'),
   ('عشرة أبعاد تحليلية خاصة بمنشأتك على سطور القيود (المنطقة، القناة، خط المنتج…) مع تقرير لكل بعد', "Ten analytic dimensions of your own on journal lines (region, channel, product line…) with a report per dimension"),
-  ('شاشات الموظف بالأوردو والهندية والفلبينية والبنغالية (تجريبية حتى تراجعها متحدثون أصليون)', 'Employee screens in Urdu, Hindi, Filipino and Bengali (a trial until native speakers review them)'),
+  ('شاشات الموظف بالأوردو والهندية والفلبينية والبنغالية', 'Employee screens in Urdu, Hindi, Filipino and Bengali'),
   ('فحص سهولة الاستخدام لـ35 شاشة بمعيار WCAG دون أي ملاحظة', 'An accessibility scan of 35 screens to WCAG with no findings'),
   ('قائمة أخف: الشاشات المترابطة صارت رابطا واحدا تفتح منه تبويباتها، دون حذف أي ميزة', 'A lighter menu: related screens are now one link that opens their tabs, with no feature removed'),
  ]),

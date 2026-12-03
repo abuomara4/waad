@@ -62,7 +62,7 @@ function setLang(l) { XL = XLS[l] ? l : ''; LANG = l === 'ar' ? 'ar' : 'en'; LS.
 function langPick() {
   const L = [['ar', 'العربية'], ['en', 'English'], ...Object.entries(XLS)];
   const d = modal('Language · اللغة', `<div class="langs" role="list">${L.map(([k, n]) => `<button type="button" class="btn${(XL || LANG) === k ? ' pri' : ''}" data-lg="${k}" lang="${k}" data-nt role="listitem">${esc(n)}</button>`).join('')}</div>
-    <p class="small muted" data-nt>${esc('اردو · हिन्दी · Filipino · বাংলা: ' + (LANG === 'en' ? 'employee screens; the rest in English. Pending review by native speakers.' : 'لشاشات الموظف، والباقي بالإنجليزية. بانتظار مراجعة متحدثين أصليين.'))}</p>`, { ok: '×' });
+    <p class="small muted" data-nt>${esc('اردو · हिन्दी · Filipino · বাংলা: ' + (LANG === 'en' ? 'employee screens; the rest in English. Tell us about any unclear word.' : 'لشاشات الموظف، والباقي بالإنجليزية. أبلغنا عن أي كلمة غير واضحة.'))}</p>`, { ok: '×' });
   $$('[data-lg]', d).forEach(b => b.onclick = () => { d.close(); setLang(b.dataset.lg); });
 }
 const langBtn = cls => `<button type="button" class="${cls}" id="lg" data-nt lang="${LANG === 'en' ? 'ar' : 'en'}" aria-label="${LANG === 'en' ? 'العربية' : 'English'}"><span class="bt">${LANG === 'en' ? 'العربية' : 'English'}</span><span class="bs">${LANG === 'en' ? 'ع' : 'EN'}</span></button>`;
