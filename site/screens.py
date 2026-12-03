@@ -67,7 +67,7 @@ with sync_playwright() as p:
           ['sale', cust[1 % cust.length], 'subscription', 'اشتراك خدمات الدعم الفني', -120, 245, 18000, 'quarterly', true, 30], ['purchase', sup[0], 'supply', 'توريد مواد التغليف', -60, 305, 96000, 'monthly', false, 45],
           ['purchase', sup[1 % sup.length], 'lease', 'إيجار المستودع الرئيسي', -200, 165, 120000, 'semiannual', true, 60]])
         await db.ins('agreements', { company_id: c, direction: dir, party_id: p.id, kind, title, start_date: d(a), end_date: d(b), value, billing, auto_renew: auto, notice_days: notice }); }""")
-    shots = [('compliance', '#/compliance'), ('hr', '#/hrdash'), ('finance', '#/reports'), ('marketing', '#/marketing'), ('purch', '#/purchases'), ('stock', '#/items'), ('project', '#/projects/' + (res['projects'] or [''])[0]), ('forms', '#/forms'), ('invoice', '#/sales/' + zinv)]
+    shots = [('compliance', '#/compliance'), ('hr', '#/hrdash'), ('finance', '#/reports'), ('marketing', '#/marketing'), ('purch', '#/purchases'), ('stock', '#/items'), ('project', '#/projects/' + (res['projects'] or [''])[0]), ('invoice', '#/sales/' + zinv)]
     shots.append(('agreements', '#/agreements'))
     # the free-gaps batch (0187–0191) in use: kiosk, bins and a pick list, a framework agreement, rental, field service, work centres,
     # a request form, a board, team chat, a visitor chat and a store order (all on the fictitious company)

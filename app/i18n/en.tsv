@@ -861,6 +861,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إدارة الفريق لمالك المنصة فقط	Managing the team is for the platform owner only
 إدارة الفريق وصلاحياته لمالك المنصة	Managing the team and its permissions is for the platform owner
 إدارة الفريق وصلاحياته لمالك المنصة.	Managing the team and its permissions is for the platform owner.
+إدارة المواهب	Talent management
 إدارة الورديات	Manage shifts
 إدخال الأرصدة يدويا	Enter the balances by hand
 إدخال عرض مورد	Enter a supplier offer
@@ -1968,6 +1969,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الأسبوع السابق	Previous week
 الأسرّة	Beds
 الأسطول والسيارات	Fleet and vehicles
+الأسعار والعروض	Prices and promotions
 الأسعار والكميات أرقام فقط	Prices and quantities must be numbers
 الأسهم للتنقل	arrows to move
 الأشهر	Months
@@ -1992,6 +1994,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الأصول المتداولة بدون المخزون	Current assets without inventory
 الأصول المحسومة	Deducted assets
 الأصول المستبعدة	Disposed assets
+الأصول والإيجارات	Assets and leases
 الأعطال المتوقعة	Expected breakdowns
 الأعلى	Highest
 الأعلى أداء	Top performers
@@ -2344,6 +2347,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التحميل ينقل التكلفة من مصروف المعدات العام إلى مركز تكلفة المشروع	Charging moves the cost from the general equipment expense to the project's cost centre
 التحويل غير موجود	Transfer not found
 التحويلة	Extension
+التخزين والتجهيز	Storage and picking
 التخصص	Specialization
 التخصص الدراسي	Field of study
 التخصيص	Allocation
@@ -2387,6 +2391,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التسليم غير موجود	Delivery not found
 التسليم للعميل	handover to the client
 التسليم والعيوب	Handover and defects
+التسويات الدورية	Periodic adjustments
 التسوية البنكية	Bank reconciliation
 التسوية غير موجودة	Reconciliation not found
 التسوية مكتملة	Reconciliation is completed
@@ -2395,6 +2400,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التسويق والحملات والفرص	Marketing, campaigns and opportunities
 التشاجر مع الزملاء أو مع الغير أو إحداث مشاغبات في مكان العمل	Quarrelling with co-workers or others, or causing disturbances at the workplace
 التصحيح بإشعار دائن	corrections are made with a credit note
+التصنيع	Manufacturing
 التصنيع لصلاحية المخزون أو المشتريات	Manufacturing is for stock or purchasing staff
 التصنيع وخطة المواد	Manufacturing and materials plan
 التصنيف	Category
@@ -2489,6 +2495,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التواريخ بالميلادي أو الهجري	Dates in Gregorian or Hijri
 التواصل	Contact
 التواصل مع المالك	Contact the owner
+التواصل مع الموظفين	Employee communication
 التواصل والبنك	Contact and bank
 التوافق مع بيئة العمل	Culture fit
 التوافق والأمان	Compliance & security
@@ -2990,6 +2997,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الشيك ملغى	The cheque is cancelled
 الشيكات	Cheques
 الشيكات الواردة من العملاء والصادرة للموردين	Cheques received from customers and issued to suppliers
+الشيكات والعهد	Cheques and petty cash
 الصادرة	Issued
 الصافي	Net
 الصافي سالب	Net is negative
@@ -3033,6 +3041,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الصيانة الوقائية	Preventive maintenance
 الصيانة كل	Service every
 الصيغة	Format
+الضرائب والزكاة	Taxes and zakat
 الضريبة	VAT
 الضريبة أكبر من الإجمالي	The VAT is more than the total
 الضريبة أكبر من الإجمالي.	The VAT is more than the total.
@@ -3984,6 +3993,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الموظفون لا يسجلون هنا	Employees don't sign up here
 الموظفون والأقسام	employees and departments
 الموظفون والرواتب والحضور والمستندات وصلاحيات الموظفين	employees, payroll, attendance, documents and staff access
+الموظفون والمستندات	Employees and documents
 الموعد	Due
 الموعد التالي	Next due
 الموعد القادم	Next date
@@ -4080,6 +4090,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الهوية والآيبان ورقم التحقق ومطابقة الصافي	ID, IBAN, check digits and net match
 الهيكل التنظيمي	Organisation chart
 الواردة	Received
+الوافدون والتوطين	Expats and Saudization
 الواقعة	The incident
 الوثائق	Policies
 الوثيقة	Policy

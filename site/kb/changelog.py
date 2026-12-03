@@ -7,6 +7,7 @@ RELEASES = [
   ('عشرة أبعاد تحليلية خاصة بمنشأتك على سطور القيود (المنطقة، القناة، خط المنتج…) مع تقرير لكل بعد', "Ten analytic dimensions of your own on journal lines (region, channel, product line…) with a report per dimension"),
   ('شاشات الموظف بالأوردو والهندية والفلبينية والبنغالية (تجريبية حتى تراجعها متحدثون أصليون)', 'Employee screens in Urdu, Hindi, Filipino and Bengali (a trial until native speakers review them)'),
   ('فحص سهولة الاستخدام لـ35 شاشة بمعيار WCAG دون أي ملاحظة', 'An accessibility scan of 35 screens to WCAG with no findings'),
+  ('قائمة أخف: الشاشات المترابطة صارت رابطا واحدا تفتح منه تبويباتها، دون حذف أي ميزة', 'A lighter menu: related screens are now one link that opens their tabs, with no feature removed'),
  ]),
  ('4 ديسمبر 2026', '4 December 2026', [
   ('كل قسم يرى أقسامه فقط: الموارد البشرية ترى الموارد البشرية، والمالية ترى المالية وما تشترك فيه مع الموارد البشرية كالرواتب، والنماذج لكل قسم نماذجه؛ والمالك والإدارة يرون الكل', 'Each department sees its own sections: HR sees HR, finance sees finance and what it shares with HR such as payroll, and each department its own forms; the owner and admins see everything'),

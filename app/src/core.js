@@ -789,7 +789,6 @@ function navItems() {
   if (isHR() || has('finance')) {
     g(isHR() ? 'الموارد البشرية' : 'الرواتب والمشترك مع الموارد البشرية');   // finance sees only what it shares with HR (0193)
     if (isHR()) it.push({ h: '#/hrdash', t: 'لوحة الموارد البشرية' }, { h: '#/compliance', t: 'الامتثال' }, { h: '#/onboarding', t: 'التهيئة والترحيب' }, { h: '#/probation', t: 'تقييم فترة التجربة' }, { h: '#/announcements', t: 'الإعلانات الداخلية' }, { h: '#/permissions', t: 'الصلاحيات' }, { h: '#/okrs', t: 'الأهداف (OKRs)' }, { h: '#/reqforms', t: 'منشئ الطلبات' });
-    if (isHR()) it.push({ h: '#/companydocs?t=vehicles', t: 'الأسطول والسيارات' });   // and with HR (drivers, documents)
     if (isHR() && !S.emp) it.push({ h: '#/surveys', t: 'الاستبيانات' });
     if (isHR() || has('finance')) it.push({ h: '#/workforce', t: 'خطة القوى العاملة' });
     if (isHR()) it.push({ h: '#/employees', t: 'الموظفون' }, { h: '#/docs', t: 'المستندات والعقود', pill: NAVC.docs });
@@ -823,7 +822,6 @@ function navItems() {
     if (can('coa') || can('reports')) it.push({ h: '#/costcenters', t: 'مراكز التكلفة' }, { h: '#/budgets', t: 'الموازنات' }, { h: '#/scenarios', t: 'سيناريوهات الموازنة' });
     if (can('sales') || can('purch')) it.push({ h: '#/cheques', t: 'الشيكات' });
     if (can('je')) it.push({ h: '#/petty', t: 'العُهد النقدية' });
-    if (has('owner', 'admin', 'finance')) it.push({ h: '#/companydocs?t=vehicles', t: 'الأسطول والسيارات' });   // fleet costs live with finance too (0119)
     if (can('coa') || can('sales') || can('purch')) it.push({ h: '#/currencies', t: 'العملات' });
     if (can('je')) it.push({ h: '#/bankmatch', t: 'مطابقة كشف البنك' }, { h: '#/prepaid', t: 'المصروفات المقدمة' }, { h: '#/deferred', t: 'الإيرادات المؤجلة' }, { h: '#/leaveprov', t: 'مخصص الإجازات' });
     if (can('purch') || can('je')) it.push({ h: '#/wht', t: 'ضريبة الاستقطاع' });
@@ -972,7 +970,17 @@ const navIcon = h => `<svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><pa
 // related screens share one menu entry and show tabs to each other inside the page (a cycle)
 const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveries', '#/sales']], ['دورة الشراء', ['#/purchreq', '#/rfq', '#/porders', '#/receipts', '#/purchases']],
   ['الحضور والورديات', ['#/att', '#/roster', '#/leavecal']], ['الرواتب ونهاية الخدمة', ['#/payroll', '#/leaveadv', '#/dailypay', '#/eos']], ['البنك', ['#/bankrec', '#/bankmatch']],
-  ['الإقفال', ['#/monthclose', '#/periods']], ['التوظيف والتدريب', ['#/recruit', '#/training', '#/trainplan']]];
+  ['الإقفال', ['#/monthclose', '#/periods']], ['التوظيف والتدريب', ['#/recruit', '#/training', '#/trainplan']],
+  // 2026-12-04 (owner's go-ahead): fewer menu links, nothing removed — each group opens its screens as tabs
+  ['التقارير', ['#/mydash', '#/myreports', '#/report', '#/analytics']],
+  ['إدارة المواهب', ['#/competencies', '#/succession', '#/ninebox', '#/careerpaths', '#/jobdesc', '#/payequity', '#/salaryreview']],
+  ['التواصل مع الموظفين', ['#/announcements', '#/surveys', '#/grievances', '#/exitresults']],
+  ['الموظفون والمستندات', ['#/employees', '#/docs', '#/org']],
+  ['الوافدون والتوطين', ['#/nitaqat', '#/expats', '#/housing', '#/travel']],
+  ['الأصول والإيجارات', ['#/assets', '#/leases']], ['الموازنات', ['#/budgets', '#/scenarios']], ['العملات', ['#/currencies', '#/fxreval']],
+  ['التسويات الدورية', ['#/prepaid', '#/deferred', '#/leaveprov']], ['الشيكات والعهد', ['#/cheques', '#/petty']], ['الضرائب والزكاة', ['#/wht', '#/zakat']],
+  ['خدمة العملاء', ['#/tickets', '#/webchat', '#/fieldjobs']], ['الأسعار والعروض', ['#/pricelists', '#/promos']],
+  ['التخزين والتجهيز', ['#/bins', '#/picking']], ['التصنيع', ['#/mfg', '#/workcenters']]];
 let NAV_TABS = {};   // route → [[route, title], …] of its cycle, as the menu built it for this person
 function navMerge(items) {
   NAV_TABS = {};

@@ -1351,7 +1351,7 @@ with sync_playwright() as pw:
 
     # ---------- company analytics: every section and every export format ----------
     go(o, '#/home'); go(o, '#/analytics?p=y'); o.wait_for_selector('#anbody .kpi')
-    tabs = o.inner_text('.tabs'); ok(all(x in tabs for x in ['نظرة عامة', 'المالية', 'المبيعات', 'المشتريات والمخزون', 'الموارد البشرية', 'الأقسام']), 'analytics shows every section to the owner: ' + tabs.replace('\n', ' '))
+    tabs = o.inner_text('#page .tabs:not(.ctabs)'); ok(all(x in tabs for x in ['نظرة عامة', 'المالية', 'المبيعات', 'المشتريات والمخزون', 'الموارد البشرية', 'الأقسام']), 'analytics shows every section to the owner: ' + tabs.replace('\n', ' '))
     ok('الإيرادات' in o.inner_text('[data-an=exec]') and o.locator('[data-an=exec] svg.chart').count() >= 1 and o.locator('[data-an=sales]').is_hidden(), 'overview KPIs and chart; other tabs hidden')
     o.click('[data-tab=hr]'); o.wait_for_selector('[data-an=hr]:not([hidden])'); ok('معدل الدوران' in o.inner_text('[data-an=hr]'), 'HR tab with turnover')
     if SH: o.screenshot(path=SH + '/analytics.png', full_page=True)
@@ -1590,7 +1590,7 @@ with sync_playwright() as pw:
     go(o, '#/home'); o.wait_for_selector('#odash .ansec', timeout=20000)
     ok(o.locator('#odash .ansec').count() == 1 and o.locator('#odash .ansec table').count() == 0 and o.locator('#odash .kpi').count() >= 4, 'home: the owner sees the overview dashboard, without long tables')
     grp2 = o.eval_on_selector_all('#nav [data-grp]', "xs => xs.map(x => x.dataset.grp)")
-    ok('لوحة التحكم' in grp2 and all(o.locator('#nav a[href="#/dash/%s"]' % dk).count() == 1 for dk in ['exec', 'finance', 'sales', 'supply', 'hr']) and o.locator('#nav a[href="#/analytics"]').count() == 1, 'menu: «Dashboard» lists the sections under it')
+    ok('لوحة التحكم' in grp2 and all(o.locator('#nav a[href="#/dash/%s"]' % dk).count() == 1 for dk in ['exec', 'finance', 'sales', 'supply', 'hr']) and o.locator('#nav a[href="#/mydash"]').count() == 1 and 'التقارير' in o.inner_text('#nav a[href="#/mydash"]') and o.locator('#nav a[href="#/analytics"]').count() == 0, 'menu: «Dashboard» lists the sections under it, and the reports are one link')
     go(o, '#/dash/finance'); o.wait_for_selector('#dsec .ansec[data-an="finance"]'); ok(o.locator('#dsec svg').count() >= 1 and o.locator('#dsec .ansec table').count() == 0, 'dashboards: the finance section shows its numbers and charts')
     ok('إجمالي الرواتب' in o.inner_text('#dsec') and o.locator('#dsec .ansec[data-an="shared"]').count() == 1, 'dashboards: finance also shows the payroll and insurance numbers it shares with HR')
     nav_h = o.eval_on_selector_all('#nav a', "xs => xs.map(a => a.getAttribute('href'))")
@@ -1775,7 +1775,7 @@ with sync_playwright() as pw:
     o.fill('#dlg input[name=ex]', (ksa_today() + datetime.timedelta(days=20)).isoformat()); modal_ok(o); o.wait_for_timeout(600)
     ok('السجل التجاري' in o.inner_text('#cdl') and 'متبقي' in o.inner_text('#cdl'), 'company documents: the commercial registration is recorded with a countdown to expiry')
     # fleet (0119): a vehicle with a service plan and a fuel / service log
-    ok(o.locator('#nav a[href="#/companydocs?t=vehicles"]').count() >= 1, 'fleet: in the HR and finance menus')
+    ok(o.locator('#nav a[href="#/companydocs?t=vehicles"]').count() == 0 and o.locator('#nav a[href="#/companydocs"]').count() == 1, 'fleet: in one place, «company documents and vehicles»')
     go(o, '#/companydocs?t=vehicles'); o.wait_for_selector('#cdnew'); o.click('#cdnew'); o.wait_for_selector('#dlg input[name=plate]')
     o.fill('#dlg input[name=plate]', 'ا ب ج 4455'); o.fill('#dlg input[name=odo]', '20000'); o.fill('#dlg input[name=sek]', '5000'); modal_ok(o); o.wait_for_timeout(500)
     o.locator('#cdl tbody tr', has_text='4455').click(); o.wait_for_selector('#vlnew'); o.click('#vlnew'); o.select_option('#dlg select[name=vk]', 'service'); o.fill('#dlg input[name=va]', '350'); o.fill('#dlg input[name=vo]', '21000'); o.click('#vlsave'); o.wait_for_timeout(600)
