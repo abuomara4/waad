@@ -271,11 +271,17 @@ const KIND = { leave: 'إجازة', permit: 'استئذان', cert: 'تعريف 
 const STATUS = { pending: ['بانتظار', 'wait'], approved: ['معتمد', 'ok'], rejected: ['مرفوض', 'bad'], cancelled: ['ملغى', ''], draft: ['مسودة', 'wait'], paid: ['مصروف', 'ok'], posted: ['مرحّلة', 'ok'], void: ['ملغاة', 'bad'] };
 const badge = s => { const [t, c] = STATUS[s] || [s, '']; return `<span class="badge ${c}">${esc(t)}</span>`; };
 const has = (...roles) => roles.some(r => (S.roles || new Set([S.role])).has(r));
-const FIN_ALL = ['owner', 'admin', 'finance', 'hr'];   // HR has every permission too (0112)
-const can = p => has(...FIN_ALL) || S.perms.has(p);
-const isFin = () => has(...FIN_ALL, 'accountant', 'storekeeper') || (S.perms && [...S.perms].some(p => !p.startsWith('hr_')));
+// 0193 (owner's decision, 2026-12-03): each department sees its own sections. Owner/admin: everything. HR: the HR perms. Finance: every
+// perm outside HR (sales/purchasing/stock records feed the books: invoices, bills, payments, stock value) + the payroll it signs.
+// The menu goes further: finance's menu shows finance, not the sales/purchasing/stock departments (navCan).
+const FIN_ALL = ['owner', 'admin'];
+const permMod = p => ['sales', 'mkt'].includes(p) ? 'sales' : p === 'purch' ? 'purch' : ['stock', 'stockadj', 'items'].includes(p) ? 'stock' : (p === 'payroll' || String(p).startsWith('hr_')) ? 'hr' : p === 'proj' ? 'proj' : 'finance';
+const deptCan = p => (has('hr') && permMod(p) === 'hr') || (has('finance') && (permMod(p) !== 'hr' || ['payroll', 'hr_pay'].includes(p)));
+const can = p => has(...FIN_ALL) || deptCan(p) || S.perms.has(p);
+const navCan = p => has(...FIN_ALL) || S.perms.has(p) || (has('hr') && permMod(p) === 'hr') || (has('finance') && permMod(p) === 'finance');   // a department's own menu
+const isFin = () => has(...FIN_ALL, 'finance', 'accountant', 'storekeeper') || (S.perms && [...S.perms].some(p => !p.startsWith('hr_')));
 // an HR-section permission HR gave this job or person (0112); HR, the owner, the admin and the finance manager have them all
-const hrCan = p => has('owner', 'admin', 'hr', 'finance') || !!(S.perms && S.perms.has(p));
+const hrCan = p => has('owner', 'admin', 'hr') || (has('finance') && ['hr_pay', 'payroll'].includes(p)) || !!(S.perms && S.perms.has(p));   // finance shares only the payroll (0193)
 const hrAny = () => !!(S.perms && [...S.perms].some(p => p.startsWith('hr_')));
 const isHR = () => has('owner', 'admin', 'hr');
 
@@ -769,7 +775,7 @@ function navItems() {
     if (ds.length) { g('لوحة التحكم'); ds.forEach(([k, t]) => it.push({ h: '#/dash/' + k, t })); if (isHR() || isFin() || has('manager')) it.push({ h: '#/analytics', t: 'التحليلات' }); it.push({ h: '#/report', t: 'التقرير التفاعلي' }); if (typeof PR_TABS !== 'undefined' && PR_TABS.some(t => t[2]())) it.push({ h: '#/predict', t: 'التحليلات التنبؤية' }); }
     else if (isHR() || isFin() || has('manager')) it.push({ h: '#/analytics', t: 'التحليلات' }); }
   if (isHR() || has('finance')) {
-    g('الموارد البشرية');
+    g(isHR() ? 'الموارد البشرية' : 'الرواتب والمشترك مع الموارد البشرية');   // finance sees only what it shares with HR (0193)
     if (isHR()) it.push({ h: '#/hrdash', t: 'لوحة الموارد البشرية' }, { h: '#/compliance', t: 'الامتثال' }, { h: '#/onboarding', t: 'التهيئة والترحيب' }, { h: '#/probation', t: 'تقييم فترة التجربة' }, { h: '#/announcements', t: 'الإعلانات الداخلية' }, { h: '#/permissions', t: 'الصلاحيات' }, { h: '#/okrs', t: 'الأهداف (OKRs)' }, { h: '#/reqforms', t: 'منشئ الطلبات' });
     if (isHR()) it.push({ h: '#/companydocs?t=vehicles', t: 'الأسطول والسيارات' });   // and with HR (drivers, documents)
     if (isHR() && !S.emp) it.push({ h: '#/surveys', t: 'الاستبيانات' });
@@ -791,7 +797,7 @@ function navItems() {
     if (isHR()) it.push({ h: '#/salaryreview', t: 'مراجعة الرواتب السنوية' }, { h: '#/ninebox', t: 'مصفوفة المواهب (9-Box)' }, { h: '#/careerpaths', t: 'المسارات الوظيفية' }, { h: '#/courses', t: 'التعلّم الإلكتروني' }, { h: '#/otbudget', t: 'ميزانية العمل الإضافي' });
     if (isHR()) it.push({ h: '#/grievances', t: 'البلاغات السرية' }, { h: '#/exitresults', t: 'مقابلات نهاية الخدمة' }, { h: '#/jobdesc', t: 'مكتبة الوصف الوظيفي' });
     if (isHR()) it.push({ h: '#/recruit', t: 'التوظيف' }, { h: '#/training', t: 'التدريب' }, { h: '#/trainplan', t: 'خطة التدريب السنوية' }, { h: '#/grades', t: 'الدرجات الوظيفية' }, { h: '#/insurance', t: 'التأمين الطبي' });
-    it.push({ h: '#/hrreports', t: 'تقارير الموارد البشرية' }); fm('hr');
+    if (isHR()) { it.push({ h: '#/hrreports', t: 'تقارير الموارد البشرية' }); fm('hr'); }
   }
   if (isFin()) {
     g('المالية');
@@ -815,6 +821,7 @@ function navItems() {
     if (can('je') || can('reports')) it.push({ h: '#/facilities', t: 'القروض وخطابات الضمان' });
     if (can('reports')) it.push({ h: '#/zakat', t: 'الزكاة التقديرية' });
     if (has('owner', 'admin', 'finance')) it.push({ h: '#/periods', t: 'إقفال الفترات والسنة' }, { h: '#/opening', t: 'الأرصدة الافتتاحية' });
+    if (has('finance') && !has('owner', 'admin')) it.push({ h: '#/purchappr', t: 'اعتماد المشتريات', pill: NAVC.pappr });   // finance approves purchases (shared), its purchasing menu is hidden (0193)
     fm('finance');
   }
   const permDeputy = !isHR() && !!(S.company && S.company.perm_deputy && S.session && S.company.perm_deputy === S.session.user.id);
@@ -826,7 +833,7 @@ function navItems() {
     add('hr_ann', { h: '#/announcements', t: 'الإعلانات الداخلية' }, { h: '#/surveys', t: 'الاستبيانات' }); add('hr_cdocs', { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' });
   }
   if (has('manager') && !isHR()) { g('فريقي'); [{ h: '#/att', t: 'حضور الفريق' }, { h: '#/leavecal', t: 'تقويم الإجازات' }, { h: '#/probation', t: 'تقييم فترة التجربة' }, { h: '#/competencies', t: 'جدارات فريقي' }, { h: '#/salaryreview', t: 'مراجعة رواتب فريقي' }, { h: '#/ninebox', t: 'مصفوفة مواهب فريقي' }].concat(has('finance') ? [] : [{ h: '#/workforce', t: 'خطة القوى العاملة' }]).forEach(x => { if (!it.some(y => y.h === x.h)) it.push(x); }); }
-  if (isFin() && (can('sales') || can('stock') || can('mkt'))) {
+  if (isFin() && (navCan('sales') || navCan('stock') || navCan('mkt'))) {
     g('المبيعات');
     if (can('sales') || can('mkt')) it.push({ h: '#/crm', t: 'الفرص والعملاء المحتملون' }, { h: '#/marketing', t: 'التسويق والحملات' });
     if (can('sales')) it.push({ h: '#/reps', t: 'أداء المندوبين' });
@@ -837,7 +844,7 @@ function navItems() {
     if (can('sales')) it.push({ h: '#/pos', t: 'نقطة البيع' }, { h: '#/sales', t: 'فواتير المبيعات' }, { h: '#/recurring', t: 'الفواتير المتكررة' }, { h: '#/agreements', t: 'العقود والاتفاقيات' }, { h: '#/dunning', t: 'تحصيل المتأخرات' }, { h: '#/pricelists', t: 'قوائم الأسعار' }, { h: '#/tickets', t: 'تذاكر الدعم والصيانة' }, { h: '#/webchat', t: 'محادثات الزوار' }, { h: '#/fieldjobs', t: 'الخدمة الميدانية' }, { h: '#/shoporders', t: 'طلبات المتجر الإلكتروني' }, { h: '#/rentals', t: 'تأجير المعدات' }, { h: '#/subscriptions', t: 'الاشتراكات' }, { h: '#/bookings', t: 'حجز المواعيد' }, { h: '#/csat', t: 'رضا العملاء' }, { h: '#/forecast', t: 'توقعات المبيعات' }, { h: '#/parties/customer', t: 'العملاء' });
     fm('sales');
   }
-  if (isFin() && (can('purch') || can('stock'))) {
+  if (isFin() && (navCan('purch') || navCan('stock'))) {
     g('المشتريات');
     if (can('purch')) it.push({ h: '#/purchreq', t: 'طلبات الشراء' }, { h: '#/rfq', t: 'طلبات عروض الأسعار' }, { h: '#/pagreements', t: 'اتفاقيات الشراء الإطارية' });
     it.push({ h: '#/porders', t: 'أوامر الشراء' }, { h: '#/receipts', t: 'استلام البضاعة' });
@@ -845,7 +852,7 @@ function navItems() {
     if (can('purch')) it.push({ h: '#/supinbox', t: 'فواتير الموردين الواردة' }, { h: '#/purchases', t: 'فواتير المشتريات' }, { h: '#/payrun', t: 'دفعة سداد جماعية' }, { h: '#/landed', t: 'التكاليف المحمّلة' }, { h: '#/parties/supplier', t: 'الموردون' });
     fm('purch');
   }
-  if (isFin() && (can('stock') || can('items') || can('stockadj'))) {
+  if (isFin() && (navCan('stock') || navCan('items') || navCan('stockadj'))) {
     g('المخزون');
     it.push({ h: '#/items', t: 'الأصناف والمخزون' }, { h: '#/variants', t: 'الأصناف بمتغيرات' }, { h: '#/warehouses', t: 'المستودعات' });
     if (can('stock')) it.push({ h: '#/transfers', t: 'تحويلات المخزون' }, { h: '#/mfg', t: 'التصنيع وخطة المواد' }, { h: '#/bins', t: 'مواقع التخزين' }, { h: '#/picking', t: 'قوائم التجهيز والتغليف' }, { h: '#/workcenters', t: 'مراكز العمل ومسارات التصنيع' });
@@ -853,7 +860,7 @@ function navItems() {
     if (can('stock')) it.push({ h: '#/expiry', t: 'صلاحية الأصناف' }, { h: '#/reorder', t: 'إعادة الطلب' }, { h: '#/serials', t: 'الأرقام التسلسلية' }, { h: '#/demand', t: 'توقع الطلب على المخزون' }, { h: '#/consignment', t: 'بضاعة الأمانة لدى العملاء' }, { h: '#/quality', t: 'فحص الجودة' }, { h: '#/maintenance', t: 'الصيانة الوقائية' });
     fm('stock');
   }
-  if (has('owner', 'admin', 'finance', 'hr') || can('proj') || S.myPM) { g('المشاريع'); it.push({ h: '#/projects', t: 'المشاريع وجداول الوقت' }); fm('proj'); if (!S.myPM || has('owner', 'admin', 'finance', 'hr') || can('proj')) it.push({ h: '#/resources', t: 'إشغال الفريق' }); }
+  if (navCan('proj') || S.myPM) { g('المشاريع'); it.push({ h: '#/projects', t: 'المشاريع وجداول الوقت' }); fm('proj'); if (!S.myPM || navCan('proj')) it.push({ h: '#/resources', t: 'إشغال الفريق' }); }
   if (has('owner', 'admin', 'hr', 'finance')) { g('الإعدادات'); it.push({ h: '#/branches', t: 'الفروع' }, { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); it.push({ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }, { h: '#/offline', t: 'العمل دون اتصال' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
   return it;
 }

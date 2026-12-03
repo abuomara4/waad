@@ -41,6 +41,13 @@ async function kioskLinkDialog(id, fresh) {
 
 /* ---------- the kiosk on the tablet (no sign-in) ---------- */
 const kioskToken = () => (location.hash.match(/^#\/kiosk\/([0-9a-f]{64})/) || [])[1] || null;
+// no connection at the entrance: the punch is kept on the tablet with its time and sent when the network is back (0194, kiosk_punch_at)
+const kNet = e => netErr(e) || !navigator.onLine || e instanceof TypeError || /Failed to fetch|NetworkError|Load failed|network/i.test(String(e && e.message));
+const kqKey = t => 'waad.kq.' + t.slice(0, 16), kqGet = t => { try { return JSON.parse(localStorage.getItem(kqKey(t)) || '[]'); } catch (e) { return []; } },
+  kqSet = (t, q) => { try { q.length ? localStorage.setItem(kqKey(t), JSON.stringify(q)) : localStorage.removeItem(kqKey(t)); } catch (e) {} };
+async function kqFlush(t) { let q = kqGet(t); if (!q.length || !navigator.onLine) return; const left = [];
+  for (const x of q) { try { await db.rpc('kiosk_punch_at', { p_token: t, p_emp_no: x.no, p_pin: x.pin, p_photo: x.photo || null, p_at: x.at }); } catch (e) { if (kNet(e)) left.push(x); } }
+  kqSet(t, left); const n = $('#kqn'); if (n) n.textContent = left.length ? tr('بانتظار الإرسال') + ': ' + left.length : ''; }
 async function kioskView(token) {
   document.title = tr('كشك الحضور') + ' · ' + tr('وعد');
   let k = null; try { k = await db.rpc('kiosk_view', { p_token: token }); } catch (e) { k = null; }
@@ -51,7 +58,7 @@ async function kioskView(token) {
   const draw = () => {
     const val = step === 'no' ? no : '•'.repeat(pin.length);
     app.innerHTML = `<div class="kiosk"><div class="khead">${k.logo ? `<img src="${esc(k.logo)}" alt="">` : ''}<div><b>${esc((LANG === 'en' && k.company_en) || k.company)}</b><div class="small muted">${esc(k.kiosk)}</div></div>
-        <div class="kclock num" id="kclk"></div><button type="button" class="btn sm" id="klg">${LANG === 'en' ? 'عربي' : 'English'}</button></div>
+        <div class="small" id="kqn" role="status">${kqGet(token).length ? esc(tr('بانتظار الإرسال')) + ': ' + kqGet(token).length : ''}</div><div class="kclock num" id="kclk"></div><button type="button" class="btn sm" id="klg">${LANG === 'en' ? 'عربي' : 'English'}</button></div>
       ${k.att ? `<div class="kbody"><h1>${esc(tr(step === 'no' ? 'اكتب رقمك الوظيفي' : 'اكتب رمزك السري'))}</h1><div class="kval num" aria-live="polite">${esc(val) || '&nbsp;'}</div>
         <div class="kmsg" role="status">${msg}</div>
         <div class="kpad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map(x => `<button type="button" data-kk="${x}" aria-label="${x === 'C' ? esc(tr('مسح')) : x === '⌫' ? esc(tr('حذف')) : x}">${x}</button>`).join('')}</div>
@@ -73,11 +80,17 @@ async function kioskView(token) {
       msg = `<span class="ok">${esc(r.name)} · ${esc(tr(r.action === 'in' ? 'سُجّل حضورك' : 'سُجّل انصرافك'))} <span class="num">${new Date(r.at).toLocaleTimeString(LANG === 'en' ? 'en-GB' : 'ar-SA-u-nu-latn', { hour: '2-digit', minute: '2-digit' })}</span></span>`;
       no = ''; pin = ''; step = 'no'; draw(); clearTimeout(timer); timer = setTimeout(() => { msg = ''; draw(); }, 6000);
     } catch (e) {
+      if (kNet(e)) {   // kept with its time; sent (and checked) when the connection is back
+        kqSet(token, [...kqGet(token), { no, pin, photo: photo || null, at: new Date().toISOString() }]);
+        msg = `<span class="wait">${esc(tr('لا يوجد اتصال: حُفظ تسجيلك وسيُرسل عند عودة الاتصال'))}</span>`; no = ''; pin = ''; step = 'no'; draw(); return;
+      }
       if (/\u0635\u0648\u0631\u062a/.test(e.message) && !photo) { const ph = await attSelfie(); if (ph) return go(ph); }
       msg = `<span class="bad">${esc(e.message)}</span>`; pin = ''; draw();
     }
   };
   draw();
+  if (!window.__kqon) { window.__kqon = 1; window.addEventListener('online', () => kqFlush(token)); setInterval(() => kqFlush(token), 60000); }
+  kqFlush(token);
 }
 
 /* ---------- purchase framework agreements ---------- */

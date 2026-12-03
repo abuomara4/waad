@@ -2352,6 +2352,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التركيبات الموجودة لا تتكرر	existing combinations are not repeated
 الترويسة	header
 التسجيل	Signed up
+التسجيل دون اتصال غير مفعّل في المنشأة	Offline punches are not enabled in the company
 التسجيل دون اتصال غير مفعّل في منشأتك	Offline punches are not enabled in your company
 التسجيل في التأمينات الاجتماعية	Registered with GOSI
 التسجيلات الجديدة يوميا	New sign-ups per day
@@ -2808,6 +2809,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الرواتب والبدلات لا تُعدَّل من هنا	Wages and allowances are not changed here
 الرواتب والتأمينات	Payroll and insurance
 الرواتب والمزايا والسلف	Payroll, benefits and advances
+الرواتب والمشترك مع الموارد البشرية	Payroll and what is shared with HR
 الرواتب ونهاية الخدمة	Payroll and end of service
 الرياض	Riyadh
 الريال السعودي	Saudi riyal
@@ -5922,7 +5924,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حُفظ القالب	Template saved
 حُفظ المحضر	Minutes saved
 حُفظ المستخلص	Claim saved
+حُفظ تسجيلك وسيُرسل عند عودة الاتصال	your punch is kept and will be sent when the connection is back
 حُفظ في الأرشيف	Saved to the archive
+حُفظ وسيُرسل عند عودة الاتصال	kept and will be sent when the connection is back
 حُفظت	Closed
 حُفظت الأسئلة	Questions saved
 حُفظت الصلاحيات	Permissions saved
@@ -9100,6 +9104,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 محاسبة	Accountant
 محاضر الاجتماعات	Meeting minutes
 محاكاة	simulation of
+محاولات خاطئة كثيرة	Too many wrong tries
 محاولات كثيرة	Too many attempts
 محاولات كثيرة لرمز منشأة غير صحيح	Too many attempts with a wrong company code
 محاولات كثيرة لهذا الرقم	Too many tries for this number
@@ -9270,6 +9275,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مسؤول مشتريات	Purchasing officer
 مسائية	Evening
 مساحة التوقيع	Signature area
+مساحة الجهاز لا تكفي لحفظ الصورة	Not enough space on the device to keep the photo
 مساحة النظام ممتلئة مؤقتا ولا تُقبل ملفات جديدة الآن	The system's storage is full for now and new files are not accepted
 مساحة قاعدة البيانات والملفات	Database and file storage
 مسار	Path

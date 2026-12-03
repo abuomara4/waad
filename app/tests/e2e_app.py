@@ -2236,6 +2236,16 @@ with sync_playwright() as pw:
     go(o, '#/tickets?s=all'); o.wait_for_selector('#tkmail'); ok('من المحادثة' in o.inner_text('#page'), 'tickets: the chat ticket carries its source')
     o.click('#tkmail'); o.wait_for_selector('#dlg[open] input[name=e]'); r = o.evaluate(A11Y); ok(r == '', 'accessibility: support mailbox dialog · ' + r); o.evaluate("document.getElementById('dlg').close()")
     ok(len(o.errors) == nerr, 'free gaps screens: no page errors · ' + '; '.join(o.errors[nerr:])[:300])
+    # ---------- departments apart (0193): the menu and the forms of HR and of finance, as each role would see them ----------
+    dep = o.evaluate("""() => { const keep = [S.roles, S.role, S.perms], out = {};
+      for (const r of ['hr', 'finance']) { S.roles = new Set([r]); S.role = r; S.perms = new Set();
+        const hs = navItems().filter(x => x.h).map(x => x.h), gs = navItems().filter(x => x.g).map(x => x.g);
+        out[r] = { hs, gs, forms: ['hr', 'finance', 'sales', 'purch', 'stock', 'proj'].filter(d => formCanDept(d)) }; }
+      [S.roles, S.role, S.perms] = keep; return out; }""")
+    ok(dep['hr']['forms'] == ['hr'] and not any(g in dep['hr']['gs'] for g in ['المالية', 'المبيعات', 'المشتريات', 'المخزون', 'المشاريع']) and '#/employees' in dep['hr']['hs'] and '#/journal' not in dep['hr']['hs'],
+       'departments apart: HR sees the HR menu and HR forms only · ' + str(dep['hr']['gs']) + str(dep['hr']['forms']))
+    ok(dep['finance']['forms'] == ['finance'] and 'المالية' in dep['finance']['gs'] and not any(g in dep['finance']['gs'] for g in ['الموارد البشرية', 'المبيعات', 'المشتريات', 'المخزون']) and '#/payroll' in dep['finance']['hs'] and '#/employees' not in dep['finance']['hs'] and '#/purchappr' in dep['finance']['hs'],
+       'departments apart: finance sees finance and the shared payroll and purchase approvals, nothing else · ' + str(dep['finance']['gs']) + str(dep['finance']['forms']))
     # ---------- free gaps batches 3–5 (0189–0191): bins, picking, request builder, my dashboards, store, rental, field service, work centres ----------
     nerr = len(o.errors)
     for h, txt in [('#/bins', 'مواقع التخزين'), ('#/picking', 'قوائم التجهيز'), ('#/reqforms', 'منشئ الطلبات'), ('#/mydash', 'لوحاتي'), ('#/shoporders', 'طلبات المتجر'),

@@ -8,9 +8,9 @@ BASE = 'http://127.0.0.1:54321'; PW = 'Passw0rd!x'
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'public', 'shots')
 INIT = "window.WAAD_CONFIG={url:'%s',key:'test-publishable-key'}" % BASE
 SCREENS = [('home', '#/home'), ('employees', '#/employees'), ('payroll', '#/payroll/{run}'), ('compliance', '#/compliance'),
-           ('invoice', '#/sales/{inv}'), ('reports', '#/reports'), ('items', '#/items'), ('att', '#/att'), ('dash', '#/hrdash')]
+           ('invoice', '#/sales/{inv}'), ('reports', '#/reports'), ('items', '#/items'), ('att', '#/att'), ('dash', '#/hrdash'), ('service', '#/fieldjobs?s=all')]
 FOCUS = {'home': '.kpi', 'employees': '#page table', 'payroll': '#page table', 'compliance': '.kpi', 'invoice': 'svg.qr, img.qr, .qr, canvas',
-         'reports': '#page table', 'items': '#page table', 'att': '#page table', 'dash': '.kpi'}
+         'reports': '#page table', 'items': '#page table', 'att': '#page table', 'dash': '.kpi', 'service': '#page table'}
 RECT = """sel => { const els = [...document.querySelectorAll(sel)].filter(e => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && r.top < innerHeight && r.bottom > 0; });
   if (!els.length) return null; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const e of els) { const r = e.getBoundingClientRect(); x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); }
@@ -35,6 +35,9 @@ with sync_playwright() as p:
       let inv = null;
       for (const [ci, lines] of [[0, [['PRD-01', 6], ['SRV-01', 2]]], [1, [['SRV-02', 3], ['PRD-02', 10]]]]) { try { inv = await db.rpc('post_sales_invoice', { p_company: c, p_doc: { party: cust[ci % cust.length].id, lines: lines.filter(([k]) => by[k]).map(([k, q]) => ({ item: by[k].id, qty: q, price: by[k].sale_price })) } }); } catch (e) {} }
       const run = await db.rpc('payroll_prepare', { p_company: c, p_year: d.getFullYear(), p_month: d.getMonth() + 1 });
+      const emps = await db.get('employees', { company_id: 'eq.' + c, order: 'emp_no' });
+      for (const [title, h, k] of [['صيانة دورية لأجهزة التكييف', 20, 1], ['تركيب نظام كاميرات المراقبة', 44, 0], ['فحص لوحة الكهرباء الرئيسية', -20, 1]]) { try {
+        await db.rpc('field_job_save', { p_company: c, p_id: null, p: { title, party: cust[k % cust.length].id, address: 'الرياض، حي العليا', at: new Date(Date.now() + h * 36e5).toISOString(), assigned: (emps[2] || emps[0]).id, checklist: [{ t: 'فحص' }, { t: 'تنظيف' }] } }); } catch (e) {} }
       return { run, inv }; }""")
     state = ctx.storage_state(); ctx.close()
     for lang in ('ar', 'en'):

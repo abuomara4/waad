@@ -2,6 +2,12 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('4 ديسمبر 2026', '4 December 2026', [
+  ('كل قسم يرى أقسامه فقط: الموارد البشرية ترى الموارد البشرية، والمالية ترى المالية وما تشترك فيه مع الموارد البشرية كالرواتب، والنماذج لكل قسم نماذجه؛ والمالك والإدارة يرون الكل', 'Each department sees its own sections: HR sees HR, finance sees finance and what it shares with HR such as payroll, and each department its own forms; the owner and admins see everything'),
+  ('كشك الحضور والفني الميداني يعملان دون اتصال: يُحفظ التسجيل ويُرسل عند عودة الاتصال', 'The attendance kiosk and field technicians work without a connection: the record is kept and sent when the connection is back'),
+  ('حماية إضافية لبريد الدعم ومحادثة الموقع وكشك الحضور', 'Extra protection for the support mailbox, website chat and the attendance kiosk'),
+  ('مقالات جديدة: مواقع التخزين، والخدمة الميدانية، وخدمة العملاء بالتذاكر، وتأجير المعدات، وفيديو الجولة بمشهد خدمة العملاء', 'New articles: warehouse bins, field service, customer service with tickets and equipment rental, and the tour video with a customer service scene'),
+ ]),
  ('3 ديسمبر 2026', '3 December 2026', [
   ('كشك الحضور: جهاز لوحي عند المدخل يسجل حضور الموظفين برقمهم الوظيفي ورمز سري، مع صورة لمن تطلب منهم الموارد البشرية ذلك', 'Attendance kiosk: a tablet at the entrance where staff clock in with their number and a PIN, with a photo for those HR chooses'),
   ('بريد الدعم الفني: اربط بريد الدعم لمنشأتك فتصبح كل رسالة تذكرة، ويعود رد العميل إلى تذكرته، مع وقت رد مستهدف وتنبيه بالتذاكر المتأخرة', "Support mailbox: connect your company's support e-mail so each message becomes a ticket and the customer's reply returns to it, with a target response time and late-ticket alerts"),

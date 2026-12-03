@@ -92,7 +92,7 @@ select t.ok((select count(*) from public.employees) = 3, 'manager sees self + 2 
 reset role;
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
 select t.ok((select count(*) from public.employees) = 6, 'HR sees all employees');
-select t.err($$select public.post_sales_invoice('$$ || :'cid' || $$', '{}'::jsonb)$$, 'اختر العميل', 'HR has every permission (0112): it reaches the invoice checks');
+select t.err($$select public.post_sales_invoice('$$ || :'cid' || $$', '{}'::jsonb)$$, 'غير مصرح', 'departments apart (0193): HR cannot post a sales invoice');
 reset role;
 
 -- ================= APPROVAL WORKFLOW =================
@@ -338,7 +338,7 @@ select t.eq((select balance from (select balance, row_number() over () rn from p
             (select debit - credit from public.trial_balance(:'cid', current_date) where code = '1120'), 'bank ledger closing = trial balance');
 reset role;
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
-select t.ok((select count(*) from public.trial_balance(:'cid', current_date)) >= 0, 'HR has every permission (0112): it reads financial reports');
+select t.err($$select count(*) from public.trial_balance('$$ || :'cid' || $$', current_date)$$, 'غير مصرح', 'departments apart (0193): HR does not read the financial reports');
 reset role;
 
 -- ================= FINANCE SUB-ROLES =================
@@ -1495,7 +1495,7 @@ select t.err($$select public.company_analytics('$$ || :'cid' || $$', '2023-01-01
 reset role;
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
 select public.company_analytics(:'cid', '2026-01-01', '2026-12-31') as an \gset
-select t.ok((:'an'::jsonb ? 'hr') and (:'an'::jsonb ? 'finance'), 'HR has every permission (0112): HR and finance analytics');
+select t.ok((:'an'::jsonb ? 'hr') and not (:'an'::jsonb ? 'finance'), 'departments apart (0193): HR analytics only, no finance figures');
 reset role;
 select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
 select public.company_analytics(:'cid', '2026-01-01', '2026-12-31') as an \gset
@@ -2176,7 +2176,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -2203,7 +2203,7 @@ select t.ok((select short_address = 'RRRD2929' and email = 'info@waad.test' and 
   and address like 'مبنى 2345، طريق الملك فهد، حي العليا، الرياض%' from public.companies where id = :'cid'), 'company national address saved, normalised and composed into the letter address');
 reset role;
 insert into public.items(company_id, code, name, type, unit, sale_price) values (:'cid', 'SV-CL', 'خدمة استشارية', 'service', 'ساعة', 100) returning id as isv \gset
-select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
 select t.err($$insert into public.parties(company_id, kind, name, bld_no) values ('$$ || :'cid' || $$','customer','عميل عنوان خطأ','12')$$, 'رقم المبنى', 'building number must be 4 digits for Saudi parties');
 select t.err($$insert into public.parties(company_id, kind, name, country, vat_no) values ('$$ || :'cid' || $$','supplier','مورد خارجي ضريبي','AE','300000000000003')$$, 'داخل المملكة', 'foreign party cannot carry a Saudi VAT number');
 insert into public.parties(company_id, kind, name, country, phone, postal_code, city) values (:'cid', 'supplier', 'Gulf Trading LLC', 'ae', '+971 50 123 4567', 'PO 1234', 'Dubai') returning id as sfx \gset
@@ -2211,6 +2211,7 @@ select t.ok((select country = 'AE' and phone = '+971501234567' from public.parti
 insert into public.parties(company_id, kind, name, credit_limit, terms_days) values (:'cid', 'customer', 'عميل بحد ائتمان', 100, 30) returning id as clim \gset
 select t.err($$update public.parties set terms_days = 400 where id = '$$ || :'clim' || $$'$$, 'مدة السداد', 'payment terms capped at 365 days');
 select t.ok((select terms_days = 30 and credit_limit = 100 and balance = 0 from public.party_credit(:'clim')), 'party_credit returns balance, limit and terms');
+select set_config('request.jwt.claim.sub', :'u_hr', false);   -- HR sets the permissions (0112)
 select public.set_finance_permission(:'cid', 'accountant', 'sales', true);
 reset role;
 select set_config('request.jwt.claim.sub', :'u_acc', false); set role authenticated;
@@ -2365,7 +2366,7 @@ select t.ok((select stage = 'won' and closed_at is not null and probability = 10
 select t.ok((select n = 1 and value = 230 from public.crm_summary(:'cid') where stage = 'won'), 'pipeline summary per stage');
 reset role;
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
-select t.ok((select count(*) > 0 from public.crm_leads), 'HR has every permission (0112): it sees sales opportunities');
+select t.ok((select count(*) = 0 from public.crm_leads), 'departments apart (0193): HR does not see sales opportunities');
 reset role;
 
 -- ================= RFQ & SUPPLIER RATING (0052) =================
@@ -3470,7 +3471,16 @@ delete from public.finance_permissions where company_id = :'cid' and role = 'man
 
 -- every permission set by HR, HR fixed with everything, HR-section permissions for other jobs, a deputy (0112)
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
-select t.ok(public.fin_can(:'cid', 'reports') and public.fin_can(:'cid', 'hr_pay'), 'HR permissions: HR always has every permission, finance included');
+select t.ok(not public.fin_can(:'cid', 'reports') and not public.fin_can(:'cid', 'sales') and public.fin_can(:'cid', 'hr_pay') and public.fin_can(:'cid', 'hr_emp'), 'departments apart (0193): HR holds every HR permission and none of finance or sales');
+select set_config('request.jwt.claim.sub', :'u_fin', false);
+select t.ok(public.fin_can(:'cid', 'reports') and public.fin_can(:'cid', 'sales') and public.fin_can(:'cid', 'payroll') and public.fin_can(:'cid', 'hr_pay') and not public.fin_can(:'cid', 'hr_emp') and not public.fin_can(:'cid', 'hr_recruit'),
+  'departments apart (0193): finance holds the finance permissions and the payroll it shares with HR, not the rest of HR');
+reset role;
+select (select count(*) from public.penalties where company_id = :'cid') + (select count(*) from public.contracts where company_id = :'cid') + (select count(*) from public.job_grades where company_id = :'cid') as hrrows \gset
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select t.ok(:hrrows > 0 and (select count(*) from public.penalties) + (select count(*) from public.contracts) + (select count(*) from public.job_grades) = 0 and (select count(*) from public.payroll_runs) > 0,
+  'departments apart (0193): finance no longer reads penalties, contracts or grades, and still reads the payroll it signs');
+select set_config('request.jwt.claim.sub', :'u_hr', false);
 reset role;
 select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
 select t.err($$select public.set_finance_permission('$$ || :'cid' || $$', 'manager', 'sales', true)$$, 'غير مصرح', 'HR permissions: the finance manager no longer sets job permissions');
@@ -5780,6 +5790,15 @@ select t.ok((select count(*) = 1 from public.attendance where employee_id = :'ek
 update public.attendance set check_in = check_in - interval '2 hours' where employee_id = :'ek' and day = public.riyadh_today();
 set role anon;
 select t.ok((public.kiosk_punch(:'ktok', 'K77', '4826')->>'action') = 'out', 'kiosk: the second punch checks out');
+reset role;
+update public.companies set att_offline = false where id = :'cid';
+set role anon;
+select t.err($$select public.kiosk_punch_at('$$ || :'ktok' || $$', 'K77', '4826', null, now() - interval '1 hour')$$, 'دون اتصال', 'kiosk offline: refused unless the company allows offline punches');
+reset role;
+update public.companies set att_offline = true where id = :'cid';
+set role anon;
+select t.err($$select public.kiosk_punch_at('$$ || :'ktok' || $$', 'K77', '4826', null, now() - interval '30 hours')$$, 'أحدث', 'kiosk offline: a kept punch never lands before a later one');
+select t.err($$select public.kiosk_punch_at('$$ || :'ktok' || $$', 'K77', '4826', null, now() - interval '50 hours')$$, '48', 'kiosk offline: older than 48 hours is refused');
 select public.kiosk_punch(:'ktok', 'K78', '0000') from generate_series(1, 5);
 select t.err($$select public.kiosk_punch('$$ || :'ktok' || $$', 'K78', '0000')$$, 'محاولات كثيرة', 'kiosk: 5 wrong tries stop that number on the kiosk for 15 minutes');
 reset role;
@@ -6027,6 +6046,15 @@ select t.err($$select public.rental_out('$$ || :'rast' || $$', '$$ || :'c1' || $
 select t.err($$select public.shop_order_accept('$$ || :'sord' || $$')$$, '42501|مصرح', 'store: another company cannot accept orders');
 reset role;
 
+-- 0194 security review
+select t.ok(public.support_mail_add(:'cid', 'm9', 'غريب', 'stranger@x.com', 'Re: TK-0001', 'أضيف ردا على تذكرة غيري') = 'new'
+  and (select count(*) from public.ticket_notes n join public.service_tickets t2 on t2.id = n.ticket_id where t2.company_id = :'cid' and t2.no = 'TK-0001' and n.body = 'أضيف ردا على تذكرة غيري') = 0,
+  'security: a stranger naming a staff ticket''s number opens a new ticket instead of writing into it');
+select set_config('t.ktok', :'ktok', false);
+set role anon;
+do $$ begin for i in 1..40 loop begin perform public.kiosk_punch(current_setting('t.ktok'), 'X' || i, '1357'); exception when others then exit; end; end loop; end $$;
+select t.err($$select public.kiosk_punch(current_setting('t.ktok'), 'K77', '4826')$$, 'محاولات خاطئة كثيرة', 'security: the kiosk pauses after 30 wrong tries in 15 minutes, whatever the numbers');
+reset role;
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

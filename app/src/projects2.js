@@ -169,7 +169,7 @@ async function projectRisksTab(body, p, em) {
 
 /* ---------- «إشغال الفريق»: who is booked on which project, week by week ---------- */
 VIEWS['#/resources'] = async page => {
-  if (!has('owner', 'admin', 'finance', 'hr') && !can('proj')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
+  if (!has('owner', 'admin') && !can('proj')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const [rows, em] = await Promise.all([db.rpc('resource_load', { p_company: S.cid, p_weeks: 8 }), employeesMap(true)]);
   const weeks = [...Array(8)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + i * 7); return d.toISOString().slice(0, 10); });
   const emps = [...new Set(rows.map(r => r.employee_id))].map(id => em[id]).filter(Boolean);

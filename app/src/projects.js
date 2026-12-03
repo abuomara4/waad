@@ -6,7 +6,7 @@ const PRJ_STATUS = { active: 'جارٍ', on_hold: 'متوقف مؤقتا', done:
 const PRJ_BILLING = { fixed: 'مقطوعية (سعر ثابت)', hourly: 'زمن ومواد (بالساعة)', claims: 'مستخلصات (مقاولات)', internal: 'داخلي (غير مفوتر)' };
 const TASK_STATUS = { todo: 'لم تبدأ', doing: 'جارية', done: 'منجزة' };
 const TS_STATUS = { submitted: ['بانتظار الاعتماد', 'wait'], approved: ['معتمدة', 'ok'], rejected: ['مرفوضة', 'bad'] };
-const prjOffice = () => has('owner', 'admin', 'finance', 'hr') || can('proj');   // runs all projects; otherwise a manager of his own projects (0125)
+const prjOffice = () => has('owner', 'admin') || can('proj');   // runs all projects; otherwise a manager of his own projects (0125)
 const prjPeople = async () => { if (prjOffice()) return employeesMap(true); const m = {}; (await db.rpc('project_people', { p_company: S.cid })).forEach(e => m[e.id] = e); return m; };
 const prjBadge = s => `<span class="badge ${s === 'active' ? 'ok' : s === 'cancelled' ? 'bad' : s === 'on_hold' ? 'wait' : 'info'}">${esc(tr(PRJ_STATUS[s] || s))}</span>`;
 const taskBadge = s => `<span class="badge ${s === 'done' ? 'ok' : s === 'doing' ? 'info' : 'wait'}">${esc(tr(TASK_STATUS[s] || s))}</span>`;

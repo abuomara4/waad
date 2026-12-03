@@ -67,6 +67,15 @@ VIEWS['#/rentals'] = async (page, arg, q) => {
 /* ----- 3. field service ----- */
 const FJ_S = { scheduled: ['مجدولة', 'info'], on_way: ['في الطريق', 'wait'], started: ['بدأت', 'wait'], done: ['أُنجزت', 'ok'], failed: ['تعذرت', 'bad'], cancelled: ['ملغاة', ''] };
 const fjBadge = s => `<span class="badge ${FJ_S[s][1]}">${esc(tr(FJ_S[s][0]))}</span>`;
+// a technician without signal: the job's moves wait on the phone and are sent in order when the network is back (0194)
+const fjqGet = () => { try { return JSON.parse(localStorage.getItem('waad.fjq') || '[]'); } catch (e) { return []; } },
+  fjqSet = q => { try { q.length ? localStorage.setItem('waad.fjq', JSON.stringify(q)) : localStorage.removeItem('waad.fjq'); } catch (e) { toast(tr('مساحة الجهاز لا تكفي لحفظ الصورة')); } };
+const fjNet = e => netErr(e) || !navigator.onLine || e instanceof TypeError || /Failed to fetch|NetworkError|Load failed|network/i.test(String(e && e.message));
+async function fjMove(id, status, p) { try { await db.rpc('field_job_move', { p_id: id, p_status: status, p }); return true; }
+  catch (e) { if (!fjNet(e)) throw e; fjqSet([...fjqGet(), { id, status, p }]); toast(tr('لا يوجد اتصال: حُفظ وسيُرسل عند عودة الاتصال')); return false; } }
+async function fjqFlush() { const q = fjqGet(); if (!q.length || !navigator.onLine || !S.session) return; const left = [];
+  for (const x of q) { try { await db.rpc('field_job_move', { p_id: x.id, p_status: x.status, p: x.p }); } catch (e) { if (fjNet(e)) left.push(x); } } fjqSet(left); }
+window.addEventListener('online', () => fjqFlush()); setInterval(() => fjqFlush(), 60000);
 const fjMap = j => j.lat != null ? ` <a href="https://www.google.com/maps?q=${+j.lat},${+j.lng}" target="_blank" rel="noopener noreferrer">${esc(tr('الخريطة'))}</a>` : '';
 VIEWS['#/fieldjobs'] = async (page, arg, q) => {
   if (!can('sales')) { page.innerHTML = `<p class="muted">${esc(tr('غير مصرح'))}</p>`; return; }
@@ -109,7 +118,8 @@ VIEWS['#/myjobs'] = async page => {
       <div class="row" style="gap:6px;flex-wrap:wrap">${j.status === 'scheduled' ? `<button type="button" class="btn sm" data-fm="${j.id}:on_way">${esc(tr('في الطريق'))}</button>` : ''}${j.status !== 'started' ? `<button type="button" class="btn sm" data-fm="${j.id}:started">${esc(tr('بدء العمل'))}</button>` : ''}
         <button type="button" class="btn sm pri" data-fd="${j.id}">${esc(tr('إنهاء'))}</button></div></div>`).join('') || `<div class="card"><p class="muted">${esc(tr('لا مهام مفتوحة'))}</p></div>`}
     ${done.length ? `<div class="card"><h2>${esc(tr('آخر المهام'))}</h2>${done.map(j => `<div class="small">${esc(j.no)} · ${esc(j.title)} ${fjBadge(j.status)}</div>`).join('')}</div>` : ''}`;
-  $$('[data-fm]', page).forEach(b => b.onclick = async () => { const [id, s] = b.dataset.fm.split(':'); try { await db.rpc('field_job_move', { p_id: id, p_status: s, p: {} }); route(); } catch (e) { toast(e.message); } });
+  if (fjqGet().length) { const n = document.createElement('div'); n.className = 'card'; n.textContent = tr('بانتظار الإرسال') + ': ' + fjqGet().length; $('.head', page).after(n); fjqFlush(); }
+  $$('[data-fm]', page).forEach(b => b.onclick = async () => { const [id, s] = b.dataset.fm.split(':'); try { if (await fjMove(id, s, {})) route(); } catch (e) { toast(e.message); } });
   $$('[data-fd]', page).forEach(b => b.onclick = () => fjFinish(open.find(j => j.id === b.dataset.fd)));
 };
 function fjFinish(j) {
@@ -118,7 +128,8 @@ function fjFinish(j) {
     <label>${esc(tr('توقيع العميل'))}</label><canvas id="fjs" width="600" height="220" style="width:100%;height:160px;border:1px dashed var(--line);border-radius:8px;background:#fff;touch-action:none" aria-label="${esc(tr('توقيع العميل'))}"></canvas>
     <div class="row" style="gap:6px;margin:4px 0 8px"><button type="button" class="btn sm" id="fjc">${esc(tr('مسح التوقيع'))}</button></div>${field('صورة (اختياري)', '<input type="file" id="fjp" accept="image/*" capture="environment">')}
     <details><summary class="small">${esc(tr('تعذر إنجازها؟'))}</summary><button type="button" class="btn sm danger" id="fjf">${esc(tr('تسجيل التعذر (اكتب السبب أعلاه)'))}</button></details>`,
-    { ok: 'تم الإنجاز', onOk: async f => { await db.rpc('field_job_move', { p_id: j.id, p_status: 'done', p: { report: f.rep, name: f.n, sign: drawn ? cv.toDataURL('image/png') : '', photo: await photo(), checklist: ticks() } }); toast(tr('تم الحفظ')); route(); } });
+    { ok: 'تم الإنجاز', onOk: async f => { if (!(f.rep || '').trim()) throw new Error(tr('اكتب ما تم')); if (!drawn && !$('#fjp', d).files[0]) throw new Error(tr('أضف توقيع العميل أو صورة'));
+      if (await fjMove(j.id, 'done', { report: f.rep, name: f.n, sign: drawn ? cv.toDataURL('image/png') : '', photo: await photo(), checklist: ticks() })) toast(tr('تم الحفظ')); route(); } });
   const cv = $('#fjs', d), cx = cv.getContext('2d'); let drawn = false, down = false; cx.lineWidth = 3; cx.lineCap = 'round'; cx.strokeStyle = '#142039';
   const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
   cv.onpointerdown = e => { down = true; cv.setPointerCapture(e.pointerId); const [x, y] = pt(e); cx.beginPath(); cx.moveTo(x, y); };
@@ -128,7 +139,7 @@ function fjFinish(j) {
   const ticks = () => $$('[data-fc]', d).map(c => c.checked);
   const photo = async () => { const fl = $('#fjp', d).files[0]; if (!fl) return ''; const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(fl); });
     const s = Math.min(1, 1100 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.7); };
-  $('#fjf', d).onclick = async () => { try { await db.rpc('field_job_move', { p_id: j.id, p_status: 'failed', p: { report: $('[name=rep]', d).value, checklist: ticks() } }); d.close(); route(); } catch (e) { showErr($('#merr', d), e); } };
+  $('#fjf', d).onclick = async () => { try { await fjMove(j.id, 'failed', { report: $('[name=rep]', d).value, checklist: ticks() }); d.close(); route(); } catch (e) { showErr($('#merr', d), e); } };
 }
 
 /* ----- 4. manufacturing work centres and routings ----- */

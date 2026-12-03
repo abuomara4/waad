@@ -223,9 +223,9 @@ function dashKeys() {
   if (has('owner', 'admin')) return ['exec', ...gr, ...br, 'finance', 'sales', 'supply', 'hr', 'departments'];
   const k = [];
   if (has('hr')) k.push('hr');
-  if (has('finance', 'accountant')) k.push(...gr, 'finance', ...br, 'sales', 'supply');   // sales, purchasing and the warehouse all post to finance
-  if (!has('hr', 'finance', 'accountant') && can('sales')) k.push('sales');
-  if (!has('hr', 'finance', 'accountant') && (can('purch') || can('stock'))) k.push('supply');
+  if (has('finance', 'accountant')) k.push(...gr, 'finance', ...br);   // each department its own dashboard (0193)
+  if (navCan('sales')) k.push('sales');
+  if (navCan('purch') || navCan('stock')) k.push('supply');
   return k;
 }
 // the home page shows the dashboard of one's own section (the overview for the owner)
