@@ -622,3 +622,4 @@ html[lang=en] .tl .ar,html:not([lang=en]) .tl .en{display:none!important}
 .x5list{padding:6px;max-height:70vh;overflow:auto}.x5it{display:block;padding:8px 10px;border-radius:8px;color:inherit;text-decoration:none}.x5it:hover{background:var(--line)}.x5it.on{background:var(--line)}
 .x5conv{display:flex;flex-direction:column;gap:8px;min-height:360px}.x5msgs{flex:1;max-height:56vh;min-height:220px;overflow:auto;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain}
 .x5m{max-width:80%;align-self:flex-start;background:var(--line);padding:6px 10px;border-radius:12px;white-space:pre-wrap;word-wrap:break-word}.x5m.me{align-self:flex-end;background:#1B6CC9;color:#fff}.x5m.me .muted{color:#dfe8f5}
+.langs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:6px 0 10px}.langs .btn{justify-content:center}

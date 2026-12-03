@@ -4,7 +4,7 @@ const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key
 const DEMO = CFG.demo || null;   // the public demo (demo.js): recorded sample data, nothing saved
 // in the demo nothing of the visitor's real session or company is read or written (same website, so the same localStorage):
 // only the language and the look are kept, under their own names
-const LS = DEMO ? (() => { const m = new Map(), keep = k => /^waad\.(lang|theme)$/.test(k);
+const LS = DEMO ? (() => { const m = new Map(), keep = k => /^waad\.(lang|xl|theme)$/.test(k);
     return { get(k) { if (keep(k)) { try { return JSON.parse(localStorage.getItem('waad.demo.' + k)); } catch (e) { return null; } } return m.has(k) ? m.get(k) : null; },
              set(k, v) { if (keep(k)) { try { v == null ? localStorage.removeItem('waad.demo.' + k) : localStorage.setItem('waad.demo.' + k, JSON.stringify(v)); } catch (e) {} return; } v == null ? m.delete(k) : m.set(k, v); } }; })()
   : { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } },
@@ -13,18 +13,23 @@ const LS = DEMO ? (() => { const m = new Map(), keep = k => /^waad\.(lang|theme)
 /* ===== language: Arabic (default) or English. Screens are written in Arabic; in English mode a DOM
    observer swaps every Arabic text run for its entry in EN (i18n/en.tsv), longest phrase first. ===== */
 let LANG = LS.get('waad.lang') === 'en' ? 'en' : 'ar';
+// workers' languages (Urdu, Hindi, Filipino, Bengali) on the employee screens: LANG stays 'en' for the layout and the logic, XL picks the
+// dictionary (i18n_xl.js, made for the employee's own screens); what it lacks falls back to English. Urdu reads right to left.
+const XLS = { ur: 'اردو', hi: 'हिन्दी', tl: 'Filipino', bn: 'বাংলা' };
+let XL = (() => { const x = LS.get('waad.xl'); return LANG === 'en' && XLS[x] ? x : ''; })();
+const xlGet = k => { const d = XL && typeof XLD !== 'undefined' && XLD[XL]; return d && d[k] != null ? d[k] : EN[k]; };
 const AR_L = '[ء-غـ-ْٰ-ۓ]';
 const AR_RUN = new RegExp(AR_L + '+(?:[  ]+' + AR_L + '+)*', 'g');
 const AR_PUNCT = { '،': ',', '؛': ';', '؟': '?', '«': '"', '»': '"' };
 function trRun(run) {
-  if (EN[run] != null) return EN[run];
+  if (xlGet(run) != null) return xlGet(run);
   const w = run.split(/[  ]+/), out = [];
   for (let i = 0; i < w.length;) {
     let j = w.length, hit = null;
-    for (; j > i; j--) { const k = w.slice(i, j).join(' '); if (EN[k] != null) { hit = EN[k]; break; } }
+    for (; j > i; j--) { const k = w.slice(i, j).join(' '); if (xlGet(k) != null) { hit = xlGet(k); break; } }
     if (hit != null) { out.push(hit); i = j; continue; }
     const x = w[i];
-    if (x.length > 2 && x[0] === 'و' && EN[x.slice(1)] != null) { out.push('and ' + EN[x.slice(1)]); i++; continue; }
+    if (x.length > 2 && x[0] === 'و' && xlGet(x.slice(1)) != null) { out.push((XL && typeof XLD !== 'undefined' && XLD[XL] && XLD[XL]['و'] || 'and') + ' ' + xlGet(x.slice(1))); i++; continue; }
     return run;   // an unknown word means user data (a name, a memo): leave the whole run as typed
   }
   return out.join(' ');
@@ -44,7 +49,7 @@ function trWalk(n) {
 }
 let trObs = null;
 function applyLang() {
-  const h = document.documentElement; h.lang = LANG; h.dir = LANG === 'en' ? 'ltr' : 'rtl';
+  const h = document.documentElement; h.lang = XL || LANG; h.dir = LANG === 'en' && XL !== 'ur' ? 'ltr' : 'rtl';
   document.title = ADMIN ? (LANG === 'en' ? 'Waad · admin' : 'وعد · لوحة الإدارة') : LANG === 'en' ? 'Waad · HR and finance' : 'وعد · الموارد البشرية والمالية';
   if (trObs) { trObs.disconnect(); trObs = null; }
   if (LANG !== 'en') return;
@@ -52,7 +57,14 @@ function applyLang() {
   trObs = new MutationObserver(ms => { for (const m of ms) { if (m.type === 'childList') m.addedNodes.forEach(trWalk); else trWalk(m.target); } });
   trObs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: TR_ATTRS });
 }
-function setLang(l) { LANG = l === 'en' ? 'en' : 'ar'; LS.set('waad.lang', LANG); const d = document.getElementById('dlg'); if (d && d.open) d.close(); applyLang(); boot(); }
+function setLang(l) { XL = XLS[l] ? l : ''; LANG = l === 'ar' ? 'ar' : 'en'; LS.set('waad.lang', LANG); LS.set('waad.xl', XL || null); const d = document.getElementById('dlg'); if (d && d.open) d.close(); applyLang(); boot(); }
+// the language list: Arabic, English and the workers' languages (their names in their own script)
+function langPick() {
+  const L = [['ar', 'العربية'], ['en', 'English'], ...Object.entries(XLS)];
+  const d = modal('Language · اللغة', `<div class="langs" role="list">${L.map(([k, n]) => `<button type="button" class="btn${(XL || LANG) === k ? ' pri' : ''}" data-lg="${k}" lang="${k}" data-nt role="listitem">${esc(n)}</button>`).join('')}</div>
+    <p class="small muted" data-nt>${esc('اردو · हिन्दी · Filipino · বাংলা: ' + (LANG === 'en' ? 'employee screens; the rest in English. Pending review by native speakers.' : 'لشاشات الموظف، والباقي بالإنجليزية. بانتظار مراجعة متحدثين أصليين.'))}</p>`, { ok: '×' });
+  $$('[data-lg]', d).forEach(b => b.onclick = () => { d.close(); setLang(b.dataset.lg); });
+}
 const langBtn = cls => `<button type="button" class="${cls}" id="lg" data-nt lang="${LANG === 'en' ? 'ar' : 'en'}" aria-label="${LANG === 'en' ? 'العربية' : 'English'}"><span class="bt">${LANG === 'en' ? 'العربية' : 'English'}</span><span class="bs">${LANG === 'en' ? 'ع' : 'EN'}</span></button>`;
 
 /* ===== parts loaded when their screen opens (build.py writes chunks/<name>-<hash>.js; WAAD_CHUNKS maps the names) =====
@@ -461,7 +473,7 @@ function authView(tab = LS.get('waad.authtab') || 'staff', msg = '') {
     <form id="af" novalidate>${body}<div id="aerr"></div><div style="height:12px"></div><button class="btn pri full" id="ab">${btn}</button>${foot}</form><div id="sso"></div></div>
     ${links ? `<p class="muted small" style="text-align:center">${links}</p>` : ''}
     <p class="muted small afoot"><a href="#/privacy">سياسة الخصوصية</a> · <a href="#/terms">الشروط والأحكام</a></p><p class="muted small afoot acopy">نظام وعد السحابي لإدارة المنشآت © ${new Date().getFullYear()}</p></div></div>`;
-  $('#lg').onclick = () => setLang(LANG === 'en' ? 'ar' : 'en');
+  $('#lg').onclick = () => langPick();
   if ($('#sso') && tab !== 'staff') ssoButtons($('#sso'), tab).catch(() => {});   // Google / Microsoft: management only (owner)
   $$('[data-go]', app).forEach(a => a.onclick = e => { e.preventDefault(); authView(a.dataset.go); });
   $('#theme').onclick = e => { e.preventDefault(); toggleTheme(); }; applyTheme(curTheme());
@@ -746,7 +758,7 @@ function pendingView() {
   $('#pchk').onclick = () => boot();
   document.querySelectorAll('[data-pco]').forEach(b => b.onclick = () => switchCompany(b.dataset.pco, '#/home'));
   $('#lo').onclick = async () => { await authApi.signOut(); authView(); };
-  $('#lg').onclick = () => setLang(LANG === 'en' ? 'ar' : 'en');
+  $('#lg').onclick = () => langPick();
 }
 const modOn = m => !m || !S.sub || (subLive() && (S.sub.modules || []).includes(m));
 
@@ -815,7 +827,7 @@ function navItems() {
     if (can('coa') || can('sales') || can('purch')) it.push({ h: '#/currencies', t: 'العملات' });
     if (can('je')) it.push({ h: '#/bankmatch', t: 'مطابقة كشف البنك' }, { h: '#/prepaid', t: 'المصروفات المقدمة' }, { h: '#/deferred', t: 'الإيرادات المؤجلة' }, { h: '#/leaveprov', t: 'مخصص الإجازات' });
     if (can('purch') || can('je')) it.push({ h: '#/wht', t: 'ضريبة الاستقطاع' });
-    if (can('je')) it.push({ h: '#/fxreval', t: 'إعادة تقييم العملات' }, { h: '#/allocation', t: 'توزيع المصروفات' });
+    if (can('je')) it.push({ h: '#/fxreval', t: 'إعادة تقييم العملات' }, { h: '#/allocation', t: 'توزيع المصروفات' }, { h: '#/leases', t: 'عقود الإيجار (IFRS 16)' }, { h: '#/dims', t: 'الأبعاد التحليلية' });
     if (can('reports')) it.push({ h: '#/ratios', t: 'النسب المالية' });
     if (can('reports')) it.push({ h: '#/monthclose', t: 'إقفال الشهر' });
     if (can('je') || can('reports')) it.push({ h: '#/facilities', t: 'القروض وخطابات الضمان' });
@@ -898,7 +910,7 @@ function shell() {
   $('#mb').onclick = () => $('#side').classList.toggle('open');
   $('#scrim').onclick = () => $('#side').classList.remove('open');
   $('#th').onclick = toggleTheme; applyTheme(curTheme());
-  $('#lg').onclick = () => setLang(LANG === 'en' ? 'ar' : 'en');
+  $('#lg').onclick = () => langPick();
   $('#pw').onclick = () => changePasswordView(false);
   // safe when the menu is gone (another screen, e.g. sign-in, replaced the shell before a late click or key)
   const umSet = open => { const m = $('#umenu'), b = $('#um'); if (m) m.hidden = !open; if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false'); };

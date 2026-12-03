@@ -2,6 +2,12 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('5 ديسمبر 2026', '5 December 2026', [
+  ('عقود الإيجار وفق المعيار الدولي IFRS 16 للمستأجر: أصل حق الاستخدام والتزام الإيجار بالقيمة الحالية، والإهلاك والفائدة شهريا، والإعفاء للعقود القصيرة', 'Leases under IFRS 16 for the lessee: a right-of-use asset and a lease liability at present value, monthly depreciation and interest, and the short-term exemption'),
+  ('عشرة أبعاد تحليلية خاصة بمنشأتك على سطور القيود (المنطقة، القناة، خط المنتج…) مع تقرير لكل بعد', "Ten analytic dimensions of your own on journal lines (region, channel, product line…) with a report per dimension"),
+  ('شاشات الموظف بالأوردو والهندية والفلبينية والبنغالية (تجريبية حتى تراجعها متحدثون أصليون)', 'Employee screens in Urdu, Hindi, Filipino and Bengali (a trial until native speakers review them)'),
+  ('فحص سهولة الاستخدام لـ35 شاشة بمعيار WCAG دون أي ملاحظة', 'An accessibility scan of 35 screens to WCAG with no findings'),
+ ]),
  ('4 ديسمبر 2026', '4 December 2026', [
   ('كل قسم يرى أقسامه فقط: الموارد البشرية ترى الموارد البشرية، والمالية ترى المالية وما تشترك فيه مع الموارد البشرية كالرواتب، والنماذج لكل قسم نماذجه؛ والمالك والإدارة يرون الكل', 'Each department sees its own sections: HR sees HR, finance sees finance and what it shares with HR such as payroll, and each department its own forms; the owner and admins see everything'),
   ('كشك الحضور والفني الميداني يعملان دون اتصال: يُحفظ التسجيل ويُرسل عند عودة الاتصال', 'The attendance kiosk and field technicians work without a connection: the record is kept and sent when the connection is back'),

@@ -1717,7 +1717,7 @@ with sync_playwright() as pw:
     go(o, '#/items'); o.wait_for_selector('#page tbody tr'); o.locator('#page tbody tr').first.click(); o.wait_for_selector('#dlg input[name=name_en]')
     item = o.input_value('#dlg input[name=name]'); o.fill('#dlg input[name=name_en]', 'Laser Printer'); modal_ok(o)
     sqlx("update shifts set name_en='Morning shift' where company_id=(select id from companies where name='شركة وعد التجريبية')")
-    go(o, '#/employees'); um(o, '#lg'); o.wait_for_selector('#nav'); o.wait_for_timeout(600)
+    go(o, '#/employees'); um(o, '#lg'); o.wait_for_selector('#dlg[open] [data-lg=en]'); o.click('#dlg [data-lg=en]'); o.wait_for_selector('#nav'); o.wait_for_timeout(600)
     ok(o.evaluate('document.documentElement.dir') == 'ltr' and 'Employees' in o.text_content('#nav') and 'الموظفون' not in o.text_content('#nav'), 'English switch: LTR layout and translated menu')
     go(o, '#/employees'); o.click('#ne'); o.fill('#dlg input[name=emp_no]', '5000'); o.fill('#dlg input[name=full_name]', 'Test Person'); o.fill('#dlg input[name=basic]', '1'); o.click('#mok')
     o.wait_for_selector('#merr .err'); ok('already used' in o.inner_text('#merr'), 'server error shown in English: ' + o.inner_text('#merr')); o.click('#mx')
@@ -1749,7 +1749,7 @@ with sync_playwright() as pw:
         left = [r for r in set(ARX.findall(txt)) if not all(w in typed for w in r.split())]
         if left: leftovers[h] = left[:12]
     ok(not leftovers, 'English mode: no untranslated Arabic on any screen ' + json.dumps(leftovers, ensure_ascii=False)[:1500])
-    um(o, '#lg'); o.wait_for_selector('#nav'); o.wait_for_timeout(500); ok(o.evaluate('document.documentElement.dir') == 'rtl' and 'الرئيسية' in o.text_content('#nav') and o.locator('#nav a[href="#/employees"]').count() == 1, 'switch back to Arabic')
+    um(o, '#lg'); o.wait_for_selector('#dlg[open] [data-lg=ar]'); o.click('#dlg [data-lg=ar]'); o.wait_for_selector('#nav'); o.wait_for_timeout(500); ok(o.evaluate('document.documentElement.dir') == 'rtl' and 'الرئيسية' in o.text_content('#nav') and o.locator('#nav a[href="#/employees"]').count() == 1, 'switch back to Arabic')
     # ---------- statements, item master, barcode entry, legal pages, error log ----------
     go(o, '#/parties/customer'); o.locator('#page tbody tr', has_text='مؤسسة النخبة').locator('a[href^="#/statement/"]').click(); o.wait_for_selector('#stf')
     ok('#/statement/' + cust_id in o.url and 'فاتورة مبيعات' in o.inner_text('#page') and 'رصيد أول المدة' in o.inner_text('#page'), 'customer statement opens from the customer list with invoices and opening balance')
@@ -2274,6 +2274,15 @@ with sync_playwright() as pw:
     go(o, '#/workcenters'); o.wait_for_selector('#wcn'); o.click('#wcn'); o.wait_for_selector('#dlg[open] input[name=c]'); o.fill('#dlg input[name=c]', 'E2W'); o.fill('#dlg input[name=n]', 'خط الاختبار'); modal_ok(o); o.wait_for_timeout(900)
     ok(sql(f"select count(*) from work_centers where company_id='{cid}' and code='E2W'") == '1' and 'خط الاختبار' in o.inner_text('#page'), 'work centres: a centre is added and shows in the load table')
     ok(len(o.errors) == nerr, 'free gaps batches 3–5: no page errors · ' + '; '.join(o.errors[nerr:])[:300])
+    # workers' languages: the picker lists them; Urdu reads right to left, Hindi left to right; the menu follows; back to Arabic
+    go(o, '#/home'); o.click('#um'); o.click('#lg'); o.wait_for_selector('#dlg[open] [data-lg=ur]')
+    ok(o.locator('#dlg [data-lg]').count() == 6, 'languages: Arabic, English, Urdu, Hindi, Filipino and Bengali in the picker')
+    o.click('#dlg [data-lg=ur]'); o.wait_for_selector('#nav'); o.wait_for_timeout(600)
+    ok(o.evaluate("document.documentElement.dir") == 'rtl' and o.evaluate("document.documentElement.lang") == 'ur' and 'ہوم' in o.inner_text('#nav'), 'languages: Urdu menu, right to left')
+    o.click('#um'); o.click('#lg'); o.wait_for_selector('#dlg[open] [data-lg=hi]'); o.click('#dlg [data-lg=hi]'); o.wait_for_selector('#nav'); o.wait_for_timeout(600)
+    ok(o.evaluate("document.documentElement.dir") == 'ltr' and 'होम' in o.inner_text('#nav'), 'languages: Hindi menu, left to right')
+    o.click('#um'); o.click('#lg'); o.wait_for_selector('#dlg[open] [data-lg=ar]'); o.click('#dlg [data-lg=ar]'); o.wait_for_selector('#nav'); o.wait_for_timeout(600)
+    ok(o.evaluate("document.documentElement.lang") == 'ar' and 'الرئيسية' in o.inner_text('#nav'), 'languages: back to Arabic')
     # ---------- packages and the admin site (a separate page: waad-admin.html, published as site/admin/) ----------
     pp = new_page(b); signup(pp, 'platform@waad.test'); pp.wait_for_selector('#cf')
     sqlx("insert into platform_admins(user_id, can_export, is_super) select id, true, true from auth.users where email='platform@waad.test'")
@@ -2555,7 +2564,7 @@ with sync_playwright() as pw:
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}
-        for h in ['#/home', '#/employees', '#/payroll', '#/att', '#/requests', '#/sales', '#/orders', '#/parties/customer', '#/journal', '#/reports', '#/coa', '#/payments', '#/items', '#/pos', '#/settings', '#/users', '#/forms', '#/dash/exec', '#/mfg', '#/reps']:
+        for h in ['#/home', '#/employees', '#/payroll', '#/att', '#/requests', '#/sales', '#/orders', '#/parties/customer', '#/journal', '#/reports', '#/coa', '#/payments', '#/items', '#/pos', '#/settings', '#/users', '#/forms', '#/dash/exec', '#/mfg', '#/reps', '#/chat', '#/webchat', '#/tickets', '#/bins', '#/picking', '#/rentals', '#/fieldjobs', '#/shoporders', '#/mydash', '#/reqforms', '#/kiosks', '#/workcenters', '#/pagreements']:
             try:
                 go(o, h); o.wait_for_timeout(1200); o.add_script_tag(path=os.environ['AXE'])
                 found[h] = o.evaluate("axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] }).then(r => r.violations.map(v => ({ id: v.id, impact: v.impact, n: v.nodes.length, help: v.help, t: v.nodes.slice(0, 3).map(x => x.target.join(' ')), d: v.nodes.slice(0, 3).map(x => ((x.any || [])[0] || {}).data || null) })))")

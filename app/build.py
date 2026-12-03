@@ -65,6 +65,7 @@ if(self===top){{var nf=document.getElementById('nofrm');if(nf)nf.remove();}}else
 {EN_JS}
 {CHUNKS_JS}
 {r('core.js')}
+{r('i18n_xl.js')}
 {r('export_lib.js')}
 {r('hr.js')}
 {r('talent.js')}
@@ -134,6 +135,7 @@ if(self===top){{var nf=document.getElementById('nofrm');if(nf)nf.remove();}}else
 {r('extras4.js')}
 {r('extras5.js')}
 {r('extras6.js')}
+{r('finance4.js')}
 {TOOLS_JS}
 {r('tools.js')}
 {r('words.js')}

@@ -6066,6 +6066,62 @@ reset role;
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
 select t.ok(public.archive_can(:'cid', 'sales') and public.dept_can(:'cid', 'hr_emp'), 'departments apart (0195): the owner keeps every department');
 reset role;
+-- 0196 IFRS 16 leases
+select t.ok((select closing from public.lease_schedule(1000, 1, 12, 0, true) where m = 0) = 11000 and (select sum(interest) from public.lease_schedule(1000, 1, 12, 0, true)) = 0,
+  'IFRS 16 ¶26: 12 monthly payments of 1,000 in advance at 0% → liability 11,000 (the first is paid at commencement)');
+select t.ok((select round(closing, 2) from public.lease_schedule(1000, 1, 12, 0, false) where m = 0) = 12000, 'IFRS 16: in arrears at 0% → liability 12,000');
+-- 6% a year, 12 monthly payments in arrears: PV = Σ 1000 / 1.06^(t/12), t = 1..12 (worked out outside the function)
+select t.ok(abs((select closing from public.lease_schedule(1000, 1, 12, 6, false) where m = 0) - (select round(sum(1000 / power(1.06, t / 12.0)), 2) from generate_series(1, 12) t)) < 0.01
+  and (select closing from public.lease_schedule(1000, 1, 12, 6, false) where m = 12) = 0
+  and (select sum(interest) from public.lease_schedule(1000, 1, 12, 6, false)) = 12000 - (select closing from public.lease_schedule(1000, 1, 12, 6, false) where m = 0),
+  'IFRS 16 ¶26 & ¶36: present value at 6%, interest on the balance, the liability ends at zero and interest = payments − present value');
+select t.ok((select count(*) from public.lease_schedule(3000, 3, 12, 5, false) where payment > 0) = 4, 'IFRS 16: quarterly payments fall every third month');
+select t.err($$select * from public.lease_schedule(1000, 3, 10, 5, false)$$, 'مضاعفات', 'IFRS 16: the term must be whole payment periods');
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.lease_save(:'cid', jsonb_build_object('name', 'إيجار مستودع الدمام', 'start', date_trunc('month', current_date - interval '3 months')::date, 'months', 12, 'payment', 1000, 'every', 1, 'advance', true, 'rate', 0, 'idc', 500)) as ls1 \gset
+select public.lease_start(:'ls1') as ls1e \gset
+select t.ok((select liability0 = 11000 and rou0 = 12500 and status = 'active' from public.leases where id = :'ls1'), 'IFRS 16 ¶24: right-of-use asset = liability + first payment + initial direct costs (11,000 + 1,000 + 500)');
+select t.ok((select sum(debit) from public.journal_lines where entry_id = :'ls1e' and account_code = '1750') = 12500 and (select sum(credit) from public.journal_lines where entry_id = :'ls1e' and account_code = '2650') = 11000,
+  'IFRS 16 ¶22: commencement entry Dr right-of-use / Cr lease liability and bank');
+select public.lease_run(:'cid', current_date) as lrun \gset
+select t.ok(:lrun = 3 and (select sum(amount) from public.lease_postings where lease_id = :'ls1' and kind = 'month') = round(12500 / 12.0, 2) * 3, 'IFRS 16 ¶31: three months of straight-line depreciation posted, once');
+select t.ok(public.lease_run(:'cid', current_date) = 0, 'IFRS 16: running again posts nothing twice');
+select public.lease_pay(:'ls1', 1);
+select t.err($$select public.lease_pay('$$ || :'ls1' || $$', 1)$$, 'من قبل', 'IFRS 16: a payment is recorded once');
+select t.ok((select (x->>'liability')::numeric = 10000 from jsonb_array_elements(public.lease_balances(:'cid')) x where x->>'id' = :'ls1'), 'IFRS 16 ¶36: the liability falls by the payment (11,000 − 1,000)');
+select public.lease_end(:'ls1', current_date) as lend \gset
+select t.ok((select sum(debit) - sum(credit) from public.journal_lines l join public.journal_entries j on j.id = l.entry_id where j.company_id = :'cid' and l.account_code in ('1750', '1759', '2650') and j.source = 'lease') = 0,
+  'IFRS 16: ending the lease clears the asset, its depreciation and the liability');
+select public.lease_save(:'cid', jsonb_build_object('name', 'سكن مؤقت', 'start', current_date, 'months', 6, 'payment', 2000, 'exempt', true)) as ls2 \gset
+select public.lease_start(:'ls2');
+select public.lease_pay(:'ls2', 0) as lp2 \gset
+select t.ok((select sum(debit) from public.journal_lines where entry_id = :'lp2' and account_code = '5300') = 2000, 'IFRS 16 ¶6: a short-term lease is an expense when paid');
+select t.err($$select public.lease_save('$$ || :'cid' || $$', jsonb_build_object('name', 'مكتب', 'start', current_date, 'months', 24, 'payment', 2000, 'exempt', true))$$, '12', 'IFRS 16 ¶5: the exemption is for 12 months or less (or a low-value asset)');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((select count(*) from public.leases) = 0, 'IFRS 16: HR does not see the leases (finance)');
+reset role;
+-- 0197 analytic dimensions
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+insert into public.analytic_dims(company_id, slot, name) values (:'cid', 1, 'المنطقة'), (:'cid', 2, 'القناة');
+insert into public.analytic_values(company_id, slot, code, name) values (:'cid', 1, 'RUH', 'الرياض') returning id as dv1 \gset
+insert into public.analytic_values(company_id, slot, code, name) values (:'cid', 1, 'JED', 'جدة') returning id as dv2 \gset
+insert into public.analytic_values(company_id, slot, code, name) values (:'cid', 2, 'ONL', 'إلكتروني') returning id as dv3 \gset
+select public.post_manual_journal(:'cid', current_date, 'مصروف دعاية الرياض', jsonb_build_array(
+  jsonb_build_object('a', '5500', 'd', 300, 'dims', jsonb_build_object('1', :'dv1', '2', :'dv3')), jsonb_build_object('a', '1110', 'c', 300))) as dje \gset
+select t.ok((select d1 = :'dv1' and d2 = :'dv3' from public.journal_line_dims x join public.journal_lines l on l.id = x.line_id where l.entry_id = :'dje' and l.account_code = '5500')
+  and (select count(*) from public.journal_line_dims x join public.journal_lines l on l.id = x.line_id where l.entry_id = :'dje') = 1,
+  'dimensions: the line keeps its region and channel; the line without them has none');
+select t.ok((select (x->>'expense')::numeric = 300 from jsonb_array_elements(public.dim_report(:'cid', 1, current_date, current_date)) x where x->>'code' = 'RUH'), 'dimensions: the report shows 300 of expense for Riyadh');
+select t.err($$select public.post_manual_journal('$$ || :'cid' || $$', current_date, 'قيمة خطأ', jsonb_build_array(jsonb_build_object('a', '5500', 'd', 10, 'dims', jsonb_build_object('2', '$$ || :'dv1' || $$')), jsonb_build_object('a', '1110', 'c', 10)))$$,
+  'قيمة البعد', 'dimensions: a value of another dimension is refused');
+select public.reverse_journal(:'dje', current_date);
+select t.ok((select coalesce((x->>'expense')::numeric, 0) = 0 from jsonb_array_elements(public.dim_report(:'cid', 1, current_date, current_date)) x where x->>'code' = 'RUH'), 'dimensions: a reversal carries the dimensions, Riyadh nets to zero');
+select t.err($$update public.journal_line_dims set d1 = null$$, 'permission denied|block', 'dimensions: posted dimensions cannot be changed');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((select count(*) from public.analytic_dims where company_id = :'cid') = 0, 'dimensions: HR does not see the finance dimensions');
+reset role;
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');
