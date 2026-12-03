@@ -154,6 +154,45 @@ const HELP = {
     ['المالك له كل الصلاحيات دائما، وكل تغيير يُحفظ في سجل التدقيق.', 'The owner always has every permission, and every change is kept in the audit log.']] },
   '#/support': { t: ['الدعم الفني', 'Support'], s: [
     ['اكتب سؤالك أو المشكلة، ويصلك رد فريق وعد هنا وعلى بريدك.', 'Write your question or problem; the Waad team replies here and by e-mail.']] },
+  '#/kiosks': { t: ['كشك الحضور', 'Attendance kiosk'], s: [
+    ['أضف كشكا لكل مدخل واربطه بموقع العمل، ثم افتح رابطه على جهاز لوحي واتركه مفتوحا. من يملك الرابط يفتح الكشك، فلا تنشره.', 'Add a kiosk per entrance tied to its work site, then open its link on a tablet and leave it open. Whoever has the link opens the kiosk, so keep it private.'],
+    ['يسجل الموظف برقمه الوظيفي ورمز سري يضعه من «حضوري»، أو تضعه له هنا. خمس محاولات خاطئة خلال ربع ساعة توقف رقمه مؤقتا.', 'Employees clock in with their number and a PIN they set in «My attendance», or you set it here. Five wrong tries in a quarter of an hour pause the number.']] },
+  '#/pagreements': { t: ['اتفاقيات الشراء الإطارية', 'Purchase framework agreements'], s: [
+    ['سعر متفق عليه مع مورد لفترة، لكل صنف وكمية اختيارية.', 'A price agreed with a supplier for a period, per item, with an optional quantity.'],
+    ['عند اختيار الصنف في أمر شراء لهذا المورد يُعبأ السعر المتفق عليه، وترى هنا ما طُلب مقابل الكمية.', 'Picking the item in a purchase order to that supplier fills the agreed price, and here you see what was ordered against the quantity.']] },
+  '#/webchat': { t: ['محادثات الزوار', 'Visitor chats'], s: [
+    ['فعّل زر المحادثة وضع سطر الشيفرة في موقعك أو شارك الرابط. الزائر يكتب اسمه وسؤاله فيظهر هنا.', 'Switch the chat button on and put the code line in your site or share the link. Visitors write their name and question and it shows here.'],
+    ['ردّ من الخانة أسفل المحادثة، وأنهها عند الانتهاء، أو حوّلها إلى تذكرة دعم لمتابعتها.', 'Reply in the box under the chat, end it when done, or turn it into a support ticket to follow up.']] },
+  '#/chat': { t: ['المحادثة الداخلية', 'Team chat'], s: [
+    ['قنوات للمنشأة كلها، ومحادثات خاصة بين شخصين لا يراها غيرهما.', 'Channels for the whole company and private chats between two people that nobody else sees.'],
+    ['الرسائل غير المقروءة تظهر بجانب الاسم وفي التنبيهات. Enter يرسل، وShift+Enter سطر جديد.', 'Unread messages show beside the name and in the alerts. Enter sends, Shift+Enter makes a new line.']] },
+  '#/bins': { t: ['مواقع التخزين', 'Warehouse bins'], s: [
+    ['أضف رفوف المستودع ثم «تخزين أو نقل» لكل صنف: من غير مخزّن إلى موقع، أو من موقع لآخر.', 'Add the warehouse shelves, then «Put away or move» each item: from unplaced to a bin, or between bins.'],
+    ['مكان الصنف سجل مستقل لا يغيّر كمية المخزون ولا قيمته، وما لم يُخزّن في موقع يظهر في عموده.', 'Where an item sits is a separate record that never changes the stock quantity or value; what is not placed shows in its own column.']] },
+  '#/picking': { t: ['قوائم التجهيز والتغليف', 'Pick and pack lists'], s: [
+    ['أنشئ قائمة من أمر بيع مفتوح (ما لم يُسلّم بعد) أو أصناف يدويا؛ يُقترح لكل صنف الموقع الذي فيه أكثره، وتُرتب حسب الموقع.', 'Make a list from an open sales order (what is not delivered yet) or items by hand; each item gets the bin holding most of it, sorted by bin.'],
+    ['أكّد الكميات المجهّزة، ثم التغليف بعدد الصناديق والوزن، ثم «سُلّمت للشحن». إذن التسليم أو الفاتورة يخصم المخزون كالمعتاد.', 'Confirm the picked quantities, then packing with boxes and weight, then «Handed to shipping». The delivery note or invoice takes the stock out as usual.']] },
+  '#/reqforms': { t: ['منشئ الطلبات', 'Request builder'], s: [
+    ['صمّم طلبا خاصا بمنشأتك: اسمه، وحقوله (نص، رقم، تاريخ، قائمة، نعم/لا)، وما هو إلزامي منها، ومسار اعتماده.', "Design your company's own request: its name, fields (text, number, date, list, yes/no), which are required, and its approval route."],
+    ['يظهر للموظفين في «طلباتي» ← «طلبات أخرى»، ويمر بالاعتمادات المعتادة. أوقف النموذج لإخفائه دون حذف طلباته.', 'Employees find it in «My requests» → «Other requests», and it goes through the usual approvals. Make a form inactive to hide it without deleting its requests.']] },
+  '#/mydash': { t: ['لوحاتي', 'My dashboards'], s: [
+    ['أنشئ لوحة واختر مقاييسها وفترة كل مقياس، ورتّبها بالأسهم.', 'Create a board, choose its measures and each one\'s period, and order them with the arrows.'],
+    ['المالك والإدارة والموارد البشرية والمالية يشاركون لوحاتهم مع المنشأة. كل شخص يرى من المقاييس ما تسمح به صلاحياته فقط.', 'The owner, admins, HR and finance can share their boards with the company. Each person sees only the measures their permissions allow.']] },
+  '#/shoporders': { t: ['طلبات المتجر الإلكتروني', 'Online store orders'], s: [
+    ['فعّل المتجر من «إعداد المتجر»، واختر الأصناف المعروضة من شاشة الأصناف («يظهر في المتجر الإلكتروني»). السعر يظهر شاملا الضريبة.', 'Switch the store on in «Store settings» and choose the items to show from the items screen («Shown in the online store»). Prices show including VAT.'],
+    ['افتح الطلب واقبله فيُنشأ العميل (أو يُعرف من جواله) وأمر البيع بسعر اليوم، أو ارفضه بسبب. لا دفع إلكتروني: تتفق مع العميل على الدفع والتوصيل.', "Open an order and accept it to create the customer (or find them by phone) and the sales order at today's price, or reject it with a reason. No online payment: agree payment and delivery with the customer."]] },
+  '#/rentals': { t: ['تأجير المعدات', 'Equipment rental'], s: [
+    ['أضف المعدة بأجرة يومها والتأمين، ثم عقد التأجير للعميل بتاريخيه؛ لا يُقبل حجز يتعارض مع آخر.', 'Add the equipment with its daily rate and deposit, then the rental contract for the customer with its dates; clashing bookings are refused.'],
+    ['عند الإرجاع تُحسب الأيام من البداية حتى الإرجاع، ويظهر التأخير، ثم «إنشاء الفاتورة». التأمين مسجل على العقد فقط.', 'On return the days from start to return are counted and any delay shown, then «Create the invoice». The deposit is recorded on the contract only.']] },
+  '#/fieldjobs': { t: ['الخدمة الميدانية', 'Field service'], s: [
+    ['جدول زيارة بالعنوان والموقع على الخريطة والموعد والفني وقائمة الفحص، من تذكرة دعم أو بدونها.', 'Schedule a visit with the address, map location, time, technician and checklist, from a support ticket or not.'],
+    ['الفني يحدّثها من «مهامي الميدانية» وينهيها بتقرير وتوقيع العميل أو صورة؛ إنجاز زيارة من تذكرة يحل التذكرة.', "The technician updates it from «My field jobs» and closes it with a report and the customer's signature or a photo; finishing a visit from a ticket resolves the ticket."]] },
+  '#/myjobs': { t: ['مهامي الميدانية', 'My field jobs'], s: [
+    ['زياراتك المفتوحة بموعدها وعنوانها وجوال العميل. اضغط «في الطريق» ثم «بدء العمل».', "Your open visits with time, address and the customer's phone. Press «On the way», then «Start work»."],
+    ['«إنهاء»: علّم قائمة الفحص واكتب ما تم ودع العميل يوقّع أو التقط صورة. تعذرت؟ اكتب السبب و«تسجيل التعذر».', '«Finish»: tick the checklist, write what was done and let the customer sign or take a photo. Could not finish? Write the reason and «Record failure».']] },
+  '#/workcenters': { t: ['مراكز العمل ومسارات التصنيع', 'Work centres and routings'], s: [
+    ['أضف مراكز العمل بساعاتها اليومية وتكلفة ساعتها، ثم مراحل تصنيع كل صنف له قائمة مواد ودقائق كل دفعة.', 'Add work centres with their daily hours and hourly cost, then the manufacturing steps of each item with a bill of materials and the minutes per batch.'],
+    ['ترى حمل كل مركز من أوامر الإنتاج المفتوحة خلال 14 يوما، وتسجل الدقائق الفعلية من الأمر. تكلفة المسار تقديرية؛ المرحّل يبقى المواد والتكلفة الإضافية.', "See each centre's load from open production orders over 14 days, and record the actual minutes from the order. The routing cost is an estimate; what is posted stays the materials and the extra cost."]] },
 };
 // the entry for a route: exact, else the longest key it starts with (#/sales/123 → #/sales)
 const helpFor = h => { h = (h || '#/home').split('?')[0]; if (HELP[h]) return [h, HELP[h]]; const k = Object.keys(HELP).filter(x => h.startsWith(x + '/')).sort((a, b) => b.length - a.length)[0]; return k ? [k, HELP[k]] : null; };

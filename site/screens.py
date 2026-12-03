@@ -69,6 +69,36 @@ with sync_playwright() as p:
         await db.ins('agreements', { company_id: c, direction: dir, party_id: p.id, kind, title, start_date: d(a), end_date: d(b), value, billing, auto_renew: auto, notice_days: notice }); }""")
     shots = [('compliance', '#/compliance'), ('hr', '#/hrdash'), ('finance', '#/reports'), ('marketing', '#/marketing'), ('purch', '#/purchases'), ('stock', '#/items'), ('project', '#/projects/' + (res['projects'] or [''])[0]), ('forms', '#/forms'), ('invoice', '#/sales/' + zinv)]
     shots.append(('agreements', '#/agreements'))
+    # the free-gaps batch (0187–0191) in use: kiosk, bins and a pick list, a framework agreement, rental, field service, work centres,
+    # a request form, a board, team chat, a visitor chat and a store order (all on the fictitious company)
+    o.evaluate("""async () => { const c = S.cid, d = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), T = async f => { try { return await f(); } catch (e) { return 'ERR ' + e.message; } };
+      const items = await db.get('items', { company_id: 'eq.' + c, type: 'eq.stock', order: 'code' }), cust = await db.get('parties', { company_id: 'eq.' + c, kind: 'eq.customer' });
+      const sup = await db.get('parties', { company_id: 'eq.' + c, kind: 'eq.supplier' }), wh = (await db.get('warehouses', { company_id: 'eq.' + c, limit: 1 }))[0];
+      const emps = await db.get('employees', { company_id: 'eq.' + c, order: 'emp_no' });
+      await T(() => db.rpc('kiosk_save', { p_company: c, p_name: 'البوابة الرئيسية', p_site: null, p_id: null, p_active: true }));
+      if (wh) { for (const code of ['A-01', 'A-02', 'B-01']) await T(() => db.ins('stock_bins', { company_id: c, warehouse_id: wh.id, code }));
+        const bins = await db.get('stock_bins', { warehouse_id: 'eq.' + wh.id, order: 'code' });
+        for (const [i, it] of items.slice(0, 3).entries()) await T(() => db.rpc('bin_move', { p_company: c, p_wh: wh.id, p_item: it.id, p_from: null, p_to: bins[i % bins.length].id, p_qty: 25 }));
+        await T(() => db.rpc('pick_create', { p_company: c, p_order: null, p_wh: wh.id, p_lines: items.slice(0, 2).map(i => ({ item: i.id, qty: 3 })), p_assigned: emps[1] ? emps[1].id : null })); }
+      if (sup[0] && items[0]) await T(async () => { const [pa] = await db.ins('purchase_agreements', { company_id: c, party_id: sup[0].id, title: 'توريد سنوي 2026', start_date: d(-30), end_date: d(330) });
+        await db.ins('purchase_agreement_lines', { agreement_id: pa.id, company_id: c, item_id: items[0].id, price: Math.round(items[0].sale_price * 0.55), qty: 500 }); });
+      await T(async () => { const [a] = await db.ins('rental_assets', { company_id: c, code: 'GEN-01', name: 'مولد كهربائي 50 ك.ف', daily_rate: 350, deposit: 2000 });
+        await db.ins('rental_assets', { company_id: c, code: 'SCF-01', name: 'سقالات معدنية (طقم)', daily_rate: 120, deposit: 500 });
+        await db.rpc('rental_out', { p_asset: a.id, p_party: cust[0].id, p_from: d(-4), p_to: d(6), p_rate: null, p_deposit: null }); });
+      await T(() => db.rpc('field_job_save', { p_company: c, p_id: null, p: { title: 'صيانة دورية لأجهزة التكييف', party: cust[0].id, address: 'الرياض، حي العليا', at: new Date(Date.now() + 864e5).toISOString(),
+        assigned: emps[2] ? emps[2].id : emps[0].id, checklist: [{ t: 'فحص الضاغط' }, { t: 'تنظيف الفلاتر' }, { t: 'قياس ضغط الغاز' }] } }));
+      for (const [code, name, h, k] of [['ASM', 'خط التجميع', 8, 45], ['PKG', 'خط التغليف', 8, 30]]) await T(() => db.ins('work_centers', { company_id: c, code, name, hours_per_day: h, cost_per_hour: k }));
+      await T(() => db.ins('request_forms', { company_id: c, name: 'طلب بطاقة دخول', description: 'لدخول المستودع أو موقع العميل', route: ['m', 'p'],
+        fields: [{ key: 'f1', label: 'الموقع', type: 'select', options: ['المستودع', 'موقع العميل'], required: true }, { key: 'f2', label: 'من تاريخ', type: 'date', required: true }, { key: 'f3', label: 'السبب', type: 'textarea' }] }));
+      await T(() => db.ins('dash_boards', { company_id: c, name: 'لوحة المدير', shared: true, widgets: [{ m: 'sales', p: 'month' }, { m: 'collections', p: 'month' }, { m: 'cash' }, { m: 'headcount' }, { m: 'top_customers', p: 'year' }, { m: 'sales_by_month', p: 'last365' }] }));
+      await T(async () => { const [ch] = await db.ins('chat_channels', { company_id: c, kind: 'channel', name: 'عام', created_by: S.session.user.id });
+        for (const body of ['صباح الخير يا فريق، اجتماع الأسبوع الساعة العاشرة.', 'تم تحديث قائمة الأسعار، راجعوها من المبيعات.']) await db.ins('chat_posts', { channel_id: ch.id, company_id: c, body }); });
+      await T(async () => { const k = await db.rpc('chat_key_set', { p_company: c, p_on: true, p_greeting: 'أهلا بك، كيف نخدمك؟' });
+        await db.rpc('chat_open', { p_key: k, p_name: 'زائر الموقع', p_contact: '0550000000', p_body: 'هل يتوفر التوصيل إلى جدة؟' });
+        const [vc] = await db.get('visitor_chats', { company_id: 'eq.' + c, select: 'id' }); if (vc) await db.rpc('chat_reply', { p_chat: vc.id, p_body: 'نعم، خلال ثلاثة أيام عمل.' }); });
+      await T(async () => { for (const it of items.slice(0, 3)) await db.upd('items', { id: 'eq.' + it.id }, { shop: true });
+        const k = await db.rpc('shop_key_set', { p_company: c, p_on: true, p_note: 'التوصيل داخل الرياض خلال يومين.' });
+        await db.rpc('shop_order', { p_key: k, p_name: 'نورة العتيبي', p_phone: '0551234567', p_email: null, p_city: 'الرياض', p_address: 'حي الياسمين', p_note: null, p_lines: [{ item: items[0].id, qty: 2 }] }); }); }""")
     # employee self-service: the owner is linked to a sample employee record and asks for leave and an expense, as any employee would
     e1 = o.evaluate("async () => (await db.get('employees', { company_id: 'eq.' + S.cid, order: 'emp_no', limit: 1 }))[0].id")
     mx(f"update members set employee_id = '{e1}' where company_id = '{cid}' and user_id = (select id from auth.users where email = 'owner@demo.test')")
@@ -80,7 +110,7 @@ with sync_playwright() as p:
     shots.append(('self', '#/requests'))
     if DEMO_OUT:
         o.reload(); o.wait_for_selector('#nav')
-        skip = {'#/portal', '#/careers', '#/q', '#/co', '#/csat', '#/book', '#/rfqa', '#/privacy', '#/terms', '#/letter', '#/statement', '#/welcome', '#/order'}
+        skip = {'#/portal', '#/careers', '#/q', '#/co', '#/csat', '#/book', '#/rfqa', '#/privacy', '#/terms', '#/letter', '#/statement', '#/welcome', '#/order', '#/kiosk', '#/pp'}
         routes = sorted(set(o.evaluate("Object.keys(VIEWS)")) - skip)
         ids = o.evaluate("""async () => { const c = S.cid, one = async (t, q) => { try { return ((await db.get(t, Object.assign({ company_id: 'eq.' + c, limit: 1 }, q || {})))[0] || {}).id; } catch (e) { return null; } };
           return { emp: await one('employees', { order: 'emp_no' }), cust: await one('parties', { kind: 'eq.customer' }), inv: await one('sales_invoices'), bill: await one('purchase_bills'),
