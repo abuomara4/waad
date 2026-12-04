@@ -6,7 +6,8 @@
 // each department sees its own forms; only the owner and the admin see them all (0193, owner's decision)
 const formCanDept = d => has('owner', 'admin') || ({
   hr: has('hr', 'manager') || hrAny(), finance: has('finance', 'accountant') || navCan('je'), sales: navCan('sales') || navCan('mkt'), purch: navCan('purch'),
-  stock: has('storekeeper') || navCan('stock') || navCan('items') || navCan('stockadj'), proj: navCan('proj') || !!S.myPM }[d] || false);
+  stock: has('storekeeper') || navCan('stock') || navCan('items') || navCan('stockadj'), proj: navCan('proj') || !!S.myPM, gov: has('hr') }[d] || false);
+const formModOn = d => d === 'gov' || modOn(d);   // the governance and compliance section is in every plan
 const formCanWrite = () => has('owner', 'admin', 'hr', 'finance');
 const fT = (ar, en) => LANG === 'en' && en ? en : ar;   // library texts carry both languages (not passed through the translator)
 const FORM_PH = [['{e.name}', 'اسم الموظف'], ['{e.no}', 'الرقم الوظيفي'], ['{e.job}', 'المسمى الوظيفي'], ['{e.dept}', 'القسم'], ['{e.id}', 'رقم الهوية/الإقامة'],
@@ -19,8 +20,8 @@ const dbAsTpl = r => ({ key: 'custom:' + r.id, id: r.id, dept: r.dept, subject: 
   fields: customFields(r), sigs: (r.sigs || []).map(s => [s, s]), lib: false, row: r });
 
 VIEWS['#/forms'] = async (page, arg, q) => {
-  await needChunk('forms');   // the library of 370 forms is loaded the first time this screen opens
-  const depts = Object.keys(FORM_DEPTS).filter(d => modOn(d) && formCanDept(d));
+  await needChunk('forms');   // the library of 377 forms is loaded the first time this screen opens
+  const depts = Object.keys(FORM_DEPTS).filter(d => formModOn(d) && formCanDept(d));
   if (!depts.length) { page.innerHTML = `<div class="note">${esc(tr('النماذج لمدراء المنشأة.'))}</div>`; return; }
   const qd = q && q.get('d'), cur = depts.includes(qd) ? qd : depts.includes(LS.get('waad.formdept')) ? LS.get('waad.formdept') : depts[0];
   const [mine, log] = await Promise.all([db.get('form_templates', { company_id: 'eq.' + S.cid, order: 'created_at' }).catch(() => []),
@@ -52,6 +53,11 @@ async function openDocs(partyId, key) {   // a customer's unpaid sales invoices 
 }
 const leaveName = async code => { const lt = await LEAVE_TYPES().catch(() => []), x = lt.find(l => l.code === code); return x ? x.name_ar : code || ''; };
 const FORM_PRE = {
+  // checklists and registers start with the usual lines (FORM_SEED in forms_lib.js); every line can be edited or removed before printing
+  cyber_checklist: async () => ({ date: today(), items: FORM_SEED.cyber_checklist.map(([a, b]) => `${a} / ${b} — ☐ ${FORM_SEED.yesno}`).join('\n') }),
+  pbc_list: async () => ({ items: FORM_SEED.pbc_list.map(([a, b]) => `${a} / ${b} — `).join('\n') }),
+  pdpl_register: async () => ({ asof: today(), contact: [(S.company || {}).name, (S.company || {}).owner_phone, S.session && S.session.user.email].filter(Boolean).join(' · '),
+    acts: FORM_SEED.pdpl_register.map(r => r.map(([a, b]) => `${a} / ${b}`).join(' — ')).join('\n') }),
   hire_decision: async e => ({ start: e.hire_date }),
   clearance: async e => { const it = await db.get('custody_items', { employee_id: 'eq.' + e.id, status: 'eq.held', order: 'issued_on' }).catch(() => []);
     return { last: e.end_date || '', reason: e.end_reason || '', held: it.map(x => x.name + (x.serial ? ' · ' + x.serial : '')).join('\n') }; },
@@ -258,7 +264,7 @@ function formPrintGrid(t, { no, who, vals, deps }) {
 function formEdit(r) {
   const chips = FORM_PH.map(([ph, l]) => `<button type="button" class="btn sm" data-ph="${esc(ph)}" title="${esc(tr(l))}">${esc(tr(l))}</button>`).join(' ');
   const d = modal(r.id ? tr('تعديل نموذج') : tr('نموذج جديد'), `<div class="fg">
-      ${field('القسم', `<select name="dept">${Object.keys(FORM_DEPTS).filter(x => modOn(x) && formCanDept(x)).map(x => opt(x, fT(...FORM_DEPTS[x]), r.dept)).join('')}</select>`)}
+      ${field('القسم', `<select name="dept">${Object.keys(FORM_DEPTS).filter(x => formModOn(x) && formCanDept(x)).map(x => opt(x, fT(...FORM_DEPTS[x]), r.dept)).join('')}</select>`)}
       ${field('يصدر النموذج لـ', `<select name="subject">${[['employee', 'موظف'], ['customer', 'عميل'], ['supplier', 'مورد'], ['none', 'عام']].map(([k, l]) => opt(k, tr(l), r.subject || 'employee')).join('')}</select>`)}
       ${field('عنوان النموذج', inp('title_ar', r.title_ar, 'maxlength="120" required'))}${field('العنوان بالإنجليزية (اختياري)', inp('title_en', r.title_en, 'maxlength="120" dir="ltr"'))}
       <div class="wide"><label>${esc(tr('اضغط لإضافة خانة تُعبّأ تلقائيا'))}</label><div class="row" style="gap:6px;flex-wrap:wrap">${chips}</div></div>

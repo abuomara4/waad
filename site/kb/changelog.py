@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('5 ديسمبر 2026', '5 December 2026', [
+  ('قسم نماذج جديد «الحوكمة والامتثال»، وسبعة نماذج جديدة: سجل أنشطة معالجة البيانات الشخصية وسجل طلبات أصحاب البيانات (بنص نظام حماية البيانات الشخصية)، وقائمة تحقق الأمن السيبراني الأساسية، وخطة استمرارية الأعمال، وقائمة طلبات المراجع الخارجي، وسجل المنافسات، وسجل المحتوى المحلي للمشتريات', "A new forms section «Governance and compliance» and seven new forms: the personal data processing register and the data subject requests log (worded on the Personal Data Protection Law), a basic cybersecurity checklist, a business continuity plan, the auditor's request list, a tenders register and a local content register for purchases"),
+  ('تحليل الصفقات الخاسرة: قيمة الفرص الخاسرة وعددها حسب السبب والمصدر والشهر، ونسبة الكسب، مع تصدير Excel', 'Lost deals analysis: lost opportunities counted and valued by reason, source and month, with the win rate and an Excel export'),
   ('عقود الإيجار وفق المعيار الدولي IFRS 16 للمستأجر: أصل حق الاستخدام والتزام الإيجار بالقيمة الحالية، والإهلاك والفائدة شهريا، والإعفاء للعقود القصيرة', 'Leases under IFRS 16 for the lessee: a right-of-use asset and a lease liability at present value, monthly depreciation and interest, and the short-term exemption'),
   ('عشرة أبعاد تحليلية خاصة بمنشأتك على سطور القيود (المنطقة، القناة، خط المنتج…) مع تقرير لكل بعد', "Ten analytic dimensions of your own on journal lines (region, channel, product line…) with a report per dimension"),
   ('شاشات الموظف بالأوردو والهندية والفلبينية والبنغالية', 'Employee screens in Urdu, Hindi, Filipino and Bengali'),

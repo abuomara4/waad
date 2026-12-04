@@ -2311,6 +2311,13 @@ select t.ok(public.is_member(:'cid') and not (public.mfa_state()->>'required')::
 reset role;
 select set_config('request.jwt.claim.sub', :'u_owner', false); select set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
 select t.ok((select count(*) > 0 and bool_or(mfa) and not bool_and(mfa) from public.members_mfa(:'cid')), '2FA policy: the owner sees who has turned it on');
+reset role; insert into auth.mfa_factors(user_id, factor_type, status) values (:'u_acc', 'totp', 'verified'); set role authenticated;
+select public.member_mfa_reset(:'cid', :'u_acc') as mfr \gset
+reset role;
+select t.ok(:mfr = 1 and (select count(*) from auth.mfa_factors where user_id = :'u_acc') = 0
+  and exists(select 1 from public.access_log where company_id = :'cid' and kind = 'security' and ref = 'mfa_reset:' || :'u_acc'), '2FA reset: the owner resets a manager''s lost authenticator, and it is logged');
+set role authenticated;
+select t.err($$select public.member_mfa_reset('$$ || :'cid' || $$', '$$ || :'u_owner' || $$')$$, 'قائمة اسمك', '2FA reset: not one''s own account');
 select public.mfa_policy_set(:'cid', false);
 reset role;
 select set_config('request.jwt.claims', '', false);

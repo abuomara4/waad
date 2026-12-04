@@ -5,6 +5,8 @@
 /* ================= CRM: opportunities ================= */
 const CRM_STAGES = { new: 'جديدة', contacted: 'تم التواصل', qualified: 'مؤهلة', proposal: 'عرض سعر', negotiation: 'تفاوض', won: 'مكسوبة', lost: 'خاسرة' };
 const CRM_SRC = { website: 'الموقع الإلكتروني', referral: 'توصية', call: 'اتصال', social: 'وسائل التواصل', exhibition: 'معرض', campaign: 'حملة', other: 'أخرى' };
+const CRM_LOST = { price: 'السعر', competitor: 'اختار منافسا', budget: 'لا توجد ميزانية', timing: 'التوقيت غير مناسب', no_response: 'توقف التواصل',
+  needs: 'لا يلبي المتطلبات', relationship: 'العلاقة أو الثقة', other: 'سبب آخر' };
 const CRM_ACT = { call: 'اتصال', meeting: 'اجتماع', email: 'بريد', whatsapp: 'واتساب', visit: 'زيارة', task: 'مهمة', note: 'ملاحظة' };
 const crmBadge = s => `<span class="badge ${s === 'won' ? 'ok' : s === 'lost' ? 'bad' : s === 'proposal' || s === 'negotiation' ? 'info' : 'wait'}">${esc(tr(CRM_STAGES[s] || s))}</span>`;
 VIEWS['#/crm'] = async (page, arg) => {
@@ -19,7 +21,7 @@ VIEWS['#/crm'] = async (page, arg) => {
   const open = sum.filter(x => !['won', 'lost'].includes(x.stage)), pipe = open.reduce((a, x) => a + n0(x.value), 0), weighted = open.reduce((a, x) => a + n0(x.weighted), 0);
   const won = sm.won || { n: 0, value: 0 }, lost = sm.lost || { n: 0 }, rate = won.n + lost.n ? Math.round(100 * won.n / (won.n + lost.n)) : null;
   const view = LS.get('waad.crmv') || 'board', who = l => esc(l.party_id ? pm[l.party_id] || '' : l.prospect || '');
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الفرص والعملاء المحتملون'))}</h1></div><div class="row"><button class="btn" id="crv">${esc(tr(view === 'board' ? 'عرض كقائمة' : 'عرض كمراحل'))}</button><button class="btn pri" id="nop">${esc(tr('فرصة جديدة'))}</button></div></div>
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الفرص والعملاء المحتملون'))}</h1></div><div class="row"><a class="btn" href="#/crmlost">${esc(tr('تحليل الصفقات الخاسرة'))}</a><button class="btn" id="crv">${esc(tr(view === 'board' ? 'عرض كقائمة' : 'عرض كمراحل'))}</button><button class="btn pri" id="nop">${esc(tr('فرصة جديدة'))}</button></div></div>
     <div class="grid" style="margin-bottom:14px">
       <div class="card kpi"><div class="muted small">${esc(tr('فرص مفتوحة'))}</div><div class="v num">${open.reduce((a, x) => a + x.n, 0)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('قيمة الفرص المفتوحة'))}</div><div class="v num">${money(pipe)}</div></div>
@@ -85,7 +87,7 @@ async function crmView(page, id) {
       <div class="card kpi"><div class="muted small">${esc(tr('عرض السعر'))}</div><div class="v">${q ? `<a href="#/quotes/${q.id}" class="num">${esc(q.no)}</a> <span class="small num">${money(q.total)}</span>` : '—'}</div></div></div>
     <div class="card"><h2>${esc(tr('التواصل'))}</h2><p>${(() => { const pp = parties.find(x => x.id === l.party_id) || {}; l.contact_name = l.contact_name || pp.contact_name; l.phone = l.phone || pp.phone; l.email = l.email || pp.email; const parts = [l.contact_name && esc(l.contact_name), l.phone && `<span class="num" dir="ltr">${esc(l.phone)}</span>`, l.email && `<span dir="ltr">${esc(l.email)}</span>`].filter(Boolean); return parts.length ? parts.join(' · ') : `<span class="muted">${esc(tr('لا توجد بيانات تواصل'))}</span>`; })()}</p>
       ${l.phone ? `<p class="row" style="gap:6px"><a class="btn sm" href="tel:${esc(l.phone)}">${esc(tr('اتصال'))}</a><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${esc(String(l.phone).replace(/^0/, '966').replace(/\D/g, ''))}">${esc(tr('واتساب'))}</a></p>` : ''}
-      ${l.note ? `<p class="muted" style="white-space:pre-wrap">${esc(l.note)}</p>` : ''}${l.stage === 'lost' ? `<div class="note">${esc(tr('سبب الخسارة'))}: ${esc(l.lost_reason)}</div>` : ''}</div>
+      ${l.note ? `<p class="muted" style="white-space:pre-wrap">${esc(l.note)}</p>` : ''}${l.stage === 'lost' ? `<div class="note">${esc(tr('سبب الخسارة'))}: ${l.lost_cat ? `<b>${esc(tr(CRM_LOST[l.lost_cat]))}</b> · ` : ''}${esc(l.lost_reason)}</div>` : ''}</div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('المتابعات'))}</h2><button class="btn sm pri" id="nact">${esc(tr('إضافة متابعة'))}</button></div>
       ${tbl([{ t: 'النوع', h: a => esc(tr(CRM_ACT[a.kind])) }, { t: 'الموعد', h: a => a.due_at ? `<span class="num">${esc(String(a.due_at).slice(0, 16).replace('T', ' '))}</span>` : '—' }, { t: 'الملاحظة', k: 'note' },
         { t: 'الحالة', h: a => a.done ? `<span class="badge ok">${esc(tr('تمت'))}</span>` : `<button type="button" class="btn sm" data-done="${a.id}">${esc(tr('تمت'))}</button>` }], acts, { empty: 'لا توجد متابعات' })}</div>`;
@@ -95,8 +97,9 @@ async function crmView(page, id) {
   $$('[data-st]', page).forEach(b => b.onclick = async () => { try { await db.upd('crm_leads', { id: 'eq.' + id }, { stage: b.dataset.st }); route(); } catch (e) { toast(e.message); } });
   on('#cwon', async () => { await db.upd('crm_leads', { id: 'eq.' + id }, { stage: 'won' }); toast(tr('تم')); route(); });
   on('#creo', async () => { await db.upd('crm_leads', { id: 'eq.' + id }, { stage: 'negotiation' }); route(); });
-  on('#clost', () => modal(tr('خسرنا الفرصة'), field('السبب', inp('reason', '', 'required')), { ok: 'حفظ', onOk: async f => {
-    if ((f.reason || '').length < 3) throw new Error('اكتب السبب'); await db.upd('crm_leads', { id: 'eq.' + id }, { stage: 'lost', lost_reason: f.reason }); route(); } }));
+  on('#clost', () => modal(tr('خسرنا الفرصة'), field('نوع السبب', `<select name="cat" required><option value="">—</option>${Object.entries(CRM_LOST).map(([k, t]) => opt(k, tr(t), '')).join('')}</select>`) + field('السبب بالتفصيل', inp('reason', '', 'required')), { ok: 'حفظ', onOk: async f => {
+    if (!f.cat) throw new Error('اختر نوع السبب');
+    if ((f.reason || '').length < 3) throw new Error('اكتب السبب'); await db.upd('crm_leads', { id: 'eq.' + id }, { stage: 'lost', lost_reason: f.reason, lost_cat: f.cat }); route(); } }));
   on('#cq', async e => { try { await busy(e.target, async () => { const pid = await db.rpc('crm_make_customer', { p_lead: id }); location.hash = `#/quotes/new?party=${pid}&lead=${id}`; }); } catch (er) { toast(er.message); } });
   on('#nact', () => modal(tr('متابعة جديدة'), `<div class="fg">${field('النوع', `<select name="kind">${Object.entries(CRM_ACT).map(([k, t]) => opt(k, tr(t), 'call')).join('')}</select>`)}
       ${field('الموعد (اختياري)', '<input type="datetime-local" name="due">')}${field('الملاحظة', `<textarea name="note" rows="2" required></textarea>`, 'wide')}
@@ -110,6 +113,51 @@ async function crmView(page, id) {
 
 /* ================= purchasing: requests for quotation ================= */
 const RFQ_ST = { open: ['مفتوح', 'wait'], awarded: ['تمت الترسية', 'ok'], cancelled: ['ملغى', 'bad'] };
+/* «تحليل الصفقات الخاسرة» (0203): the opportunities lost in a period, counted and valued by reason, by source and by month, against
+   the ones won in the same period — read with the user's own access to crm_leads, nothing stored. A lost opportunity without a
+   reason category (before 0203) shows as «غير مصنفة»; opening it and closing it again lets one pick the category. */
+VIEWS['#/crmlost'] = async page => {
+  if (!can('sales') && !can('mkt')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
+  const pre = ['m', 'q', 'y', 'l12', 'ly'].includes(LS.get('waad.crmlp')) ? LS.get('waad.crmlp') : 'l12', [from, to] = anPreset(pre);
+  const [rows, parties] = await Promise.all([db.get('crm_leads', Object.assign(C(), { stage: 'in.(won,lost)', and: `(closed_at.gte.${from},closed_at.lt.${new Date(Date.parse(to + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10)})`,
+      select: 'id,no,title,party_id,prospect,source,stage,value,lost_cat,lost_reason,closed_at', order: 'closed_at.desc', limit: 2000 })),
+    db.get('parties', Object.assign(C(), { kind: 'eq.customer', select: 'id,name' }))]);
+  const pm = {}; parties.forEach(p => pm[p.id] = p.name);
+  const lost = rows.filter(l => l.stage === 'lost'), won = rows.filter(l => l.stage === 'won'), val = a => a.reduce((s, l) => s + n0(l.value), 0);
+  const lv = val(lost), rate = won.length + lost.length ? Math.round(100 * won.length / (won.length + lost.length)) : null;
+  const group = (arr, key) => { const m = {}; arr.forEach(l => { const k = key(l); (m[k] = m[k] || { k, n: 0, v: 0 }); m[k].n++; m[k].v += n0(l.value); }); return Object.values(m).sort((a, b) => b.v - a.v || b.n - a.n); };
+  const catN = k => k === '-' ? 'غير مصنفة' : CRM_LOST[k] || k;
+  const byCat = group(lost, l => l.lost_cat || '-');
+  const srcs = Object.keys(CRM_SRC).map(k => ({ k, w: won.filter(l => l.source === k).length, l: lost.filter(l => l.source === k), })).filter(x => x.w || x.l.length);
+  const byMon = group(lost, l => String(l.closed_at).slice(0, 7)).sort((a, b) => a.k < b.k ? -1 : 1);
+  const pct = n => lost.length ? Math.round(100 * n / lost.length) + '%' : '—';
+  page.innerHTML = `<div class="head"><div><a href="#/crm" class="small back">${esc(tr('الفرص'))}</a><h1>${esc(tr('تحليل الصفقات الخاسرة'))}</h1>
+      <div class="muted small">${fdate(from)} – ${fdate(to)} · ${esc(tr('حسب تاريخ إغلاق الفرصة'))}</div></div>
+    <div class="row"><select id="crlp" style="width:auto" aria-label="${esc(tr('الفترة'))}">${[['m', 'هذا الشهر'], ['q', 'هذا الربع'], ['y', 'هذه السنة'], ['l12', 'آخر 12 شهرا'], ['ly', 'السنة الماضية']].map(([x, t]) => opt(x, tr(t), pre)).join('')}</select>
+      <button class="btn" id="crlx">${esc(tr('تصدير Excel'))}</button></div></div>
+    <div class="grid" style="margin-bottom:14px">
+      <div class="card kpi"><div class="muted small">${esc(tr('فرص خاسرة'))}</div><div class="v num">${lost.length}</div></div>
+      <div class="card kpi"><div class="muted small">${esc(tr('قيمة الفرص الخاسرة'))}</div><div class="v num">${money(lv)}</div></div>
+      <div class="card kpi"><div class="muted small">${esc(tr('متوسط قيمة الفرصة الخاسرة'))}</div><div class="v num">${lost.length ? money(lv / lost.length) : '—'}</div></div>
+      <div class="card kpi"><div class="muted small">${esc(tr('نسبة الكسب'))}</div><div class="v num">${rate == null ? '—' : rate + '%'}</div></div></div>
+    ${lost.length ? `<div class="grid" id="crlt" style="grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr))">
+      <div class="card"><h2>${esc(tr('الخسارة حسب السبب'))}</h2>${hbars(byCat.map(x => ({ label: tr(catN(x.k)), v: x.v })), v => money(v))}
+        ${tbl([{ t: 'السبب', h: x => esc(tr(catN(x.k))) }, { t: 'العدد', r: 1, h: x => String(x.n) }, { t: 'من الخسائر', r: 1, h: x => pct(x.n) }, { t: 'القيمة', r: 1, h: x => money(x.v) }], byCat)}</div>
+      <div class="card"><h2>${esc(tr('الكسب والخسارة حسب المصدر'))}</h2>
+        ${tbl([{ t: 'المصدر', h: x => esc(tr(CRM_SRC[x.k])) }, { t: 'مكسوبة', r: 1, h: x => String(x.w) }, { t: 'خاسرة', r: 1, h: x => String(x.l.length) },
+          { t: 'نسبة الكسب', r: 1, h: x => Math.round(100 * x.w / (x.w + x.l.length)) + '%' }, { t: 'قيمة الخاسرة', r: 1, h: x => money(val(x.l)) }], srcs)}</div>
+      <div class="card"><h2>${esc(tr('الخسارة شهريا'))}</h2>${hbars(byMon.map(x => ({ label: x.k, v: x.v })), v => money(v))}
+        ${tbl([{ t: 'الشهر', h: x => `<span class="num">${esc(x.k)}</span>` }, { t: 'العدد', r: 1, h: x => String(x.n) }, { t: 'القيمة', r: 1, h: x => money(x.v) }], byMon)}</div></div>
+      <div class="card"><h2>${esc(tr('الفرص الخاسرة'))}</h2>${tbl([{ t: 'الرقم', h: l => `<span class="num">${esc(l.no)}</span>` }, { t: 'الفرصة', k: 'title' },
+        { t: 'العميل', h: l => esc(l.party_id ? pm[l.party_id] || '' : l.prospect || '') }, { t: 'المصدر', h: l => esc(tr(CRM_SRC[l.source] || l.source)) },
+        { t: 'نوع السبب', h: l => esc(tr(catN(l.lost_cat || '-'))) }, { t: 'السبب بالتفصيل', k: 'lost_reason' }, { t: 'القيمة', r: 1, h: l => money(l.value) },
+        { t: 'تاريخ الإغلاق', h: l => `<span class="num">${fdate(String(l.closed_at).slice(0, 10))}</span>` }], lost, { onRow: 1 })}</div>`
+    : `<div class="note">${esc(tr('لا توجد فرص خاسرة في هذه الفترة.'))}</div>`}`;
+  $('#crlp', page).onchange = e => { LS.set('waad.crmlp', e.target.value); route(); };
+  $('#crlx', page).onclick = () => tablesXlsx(page, 'lost-deals-' + from + '_' + to);
+  bindRows(page, lost, l => location.hash = '#/crm/' + l.id);
+};
+
 VIEWS['#/rfq'] = async (page, arg) => {
   if (!can('purch')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   if (arg === 'new') return rfqForm(page);
