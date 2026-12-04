@@ -1683,6 +1683,14 @@ with sync_playwright() as pw:
     ok(sql("select count(*) from leases where name = 'مستودع الرياض' and cont and liability0 = 7200 and rou0 = 7200 and status = 'active'") == '1'
        and sql("select status from leases where name = 'مستودع الرياض' and not cont") == 'ended', 'leases: the remeasured lease carries on with the new rent; the old terms close')
     o.evaluate("LS.set('waad.gdv', 'sum')")
+    # analytic dimensions (0197): a dimension and a value from the screen
+    go(o, '#/dims'); o.wait_for_selector('#dmn'); o.click('#dmn'); o.wait_for_selector('#dlg[open] input[name=name]'); o.fill('#dlg input[name=name]', 'المنطقة'); modal_ok(o); o.wait_for_timeout(700)
+    o.wait_for_selector('#dvn'); o.click('#dvn'); o.wait_for_selector('#dlg[open] input[name=code]'); o.fill('#dlg input[name=code]', 'RUH'); o.fill('#dlg input[name=name]', 'الرياض'); modal_ok(o); o.wait_for_timeout(700)
+    ok(sql("select count(*) from analytic_dims d join analytic_values v on v.company_id = d.company_id and v.slot = d.slot where d.name = 'المنطقة' and v.code = 'RUH'") == '1', 'dimensions: a dimension and its value are added from the screen')
+    # screens no other test opens: each loads without a script error
+    for rt in ['#/fxreval', '#/careerpaths', '#/succession', '#/exitresults', '#/exit', '#/myjobs']:
+        n0e = len(o.errors); go(o, rt); o.wait_for_timeout(900)
+        ok(len(o.errors) == n0e and o.locator('#page').inner_text().strip() != '', 'screen opens without errors: ' + rt)
     # sales reps (0143): a monthly target, the leaderboard and the rep's 360 file
     go(o, '#/reps'); o.wait_for_selector('#rpn'); o.click('#rpn'); o.wait_for_selector('#dlg[open] select[name=e]'); o.click('#mok')
     o.wait_for_selector('#dlg[open] input[name=a]'); o.fill('#dlg input[name=a]', '50000'); o.fill('#dlg input[name=p]', '1.5'); o.click('#mok'); o.wait_for_timeout(1200)

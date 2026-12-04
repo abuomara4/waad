@@ -143,15 +143,22 @@ def updates():
     return (hero('ما الجديد في وعد', 'What\'s new in Waad', 'كل تحديثات وعد منذ إطلاقه، وتصل لكل المشتركين تلقائيا وبدون رسوم', 'Every Waad update since launch; all reach every subscriber automatically at no cost', (HUB[0],) + HUB[1:])
             + '<section><div class="wrap kn-art">%s</div></section>' % (blocks + CTA))
 
+# the search-result description: a short summary gets the article's title before it (search engines show about 160 characters)
+def meta_desc(a, tail='دليل عملي مجاني من مركز وعد للمعرفة.'):
+    d = a['sar'].strip()
+    if len(d) < 90: d = a['ar'].strip() + ': ' + d
+    if len(d) < 110: d += ' ' + tail
+    return d if len(d) <= 165 else d[:162].rsplit(' ', 1)[0] + '…'
+
 def pages():
     """(page, out, title, description, body) for site/build.py"""
     K = 'knowledge'
     out = [(K, 'knowledge.html', 'مركز وعد للمعرفة | وعد', 'دليل عملي مجاني لإدارة المنشآت في السعودية: أدلة نظام العمل، ومكتبة السياسات، ودليل الوظائف، وقاموس المنشأة، وحاسبات مجانية.', hub()),
            (K, 'blog.html', 'الأدلة والمقالات | وعد', 'أدلة نظام العمل السعودي للقطاع الخاص: العقود والتجربة والأجور والإجازات والإشعار ونهاية الخدمة والجزاءات والضريبة والفوترة.', blog())]
-    out += [(K, 'blog-%s.html' % a['slug'], a['ar'] + ' | وعد', a['sar'], article(a)) for a in ARTICLES]
+    out += [(K, 'blog-%s.html' % a['slug'], a['ar'] + ' | وعد', meta_desc(a), article(a)) for a in ARTICLES]
     out += [(K, 'policies.html', 'مكتبة السياسات | وعد', 'نماذج سياسات موارد بشرية مفصلة: الدوام والإجازات والعمل الإضافي والعهد والسلوك والمصروفات والسفر والبيانات والتوظيف والأداء وإنهاء الخدمة.', policies())]
-    out += [(K, 'policy-%s.html' % p['slug'], p['ar'] + ' | وعد', p['purpose'][0], policy(p)) for p in POLICIES]
+    out += [(K, 'policy-%s.html' % p['slug'], p['ar'] + ' | وعد', meta_desc({'ar': p['ar'], 'sar': p['purpose'][0]}, 'نموذج سياسة جاهز من مكتبة وعد، قابل للطباعة.'), policy(p)) for p in POLICIES]
     out += [(K, 'jobs.html', 'دليل الوظائف | وعد', 'أوصاف وظيفية جاهزة لكل الإدارات: الموارد البشرية والمالية والمبيعات والتسويق والمشتريات والمستودعات والإدارة والتقنية.', jobs()),
             (K, 'glossary.html', 'قاموس المنشأة | وعد', 'مصطلحات الموارد البشرية ونظام العمل والمنصات الحكومية والمالية والضريبة والمبيعات والمشتريات والمخزون والمشاريع.', glossary()),
-            (K, 'updates.html', 'ما الجديد في وعد | وعد', 'سجل تحديثات نظام وعد منذ إطلاقه.', updates())]
+            (K, 'updates.html', 'ما الجديد في وعد | وعد', 'سجل تحديثات نظام وعد منذ إطلاقه: كل ميزة جديدة وتحسين في الموارد البشرية والمالية والمبيعات والمخزون والمشاريع، بتاريخها.', updates())]
     return out
