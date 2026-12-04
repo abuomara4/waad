@@ -191,3 +191,7 @@ assert "waad.atheme" in admin and "dataset.theme='light'" in admin
 assert 'serviceWorker.register' not in admin and 'ADMIN_SITE' in admin and 'manifest' not in admin
 open(os.path.join(D, 'waad-admin.html'), 'w', encoding='utf-8').write(admin)
 print('built admin', len(admin), 'bytes')
+
+# the generated code map for sessions (docs/map/app.md, db.md): rewritten only when something changed
+import runpy
+runpy.run_path(os.path.join(os.path.dirname(D), 'docs', 'map', 'make.py'), run_name='__main__')
