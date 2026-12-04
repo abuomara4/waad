@@ -34,6 +34,12 @@ with sync_playwright() as pw:
     g.goto(t); g.wait_for_selector('#teos .trow'); ok(' · ' not in g.inner_text('#teos select[name=reason]'), 'tools: the first calculator opens with one-language lists')
     g.fill('#teos input[name=wage]', '10000'); g.fill('#teos input[name=start]', '2020-01-01'); g.fill('#teos input[name=end]', '2022-12-31'); g.select_option('#teos select[name=reason]', 'resign'); g.wait_for_timeout(100)
     ok('5,004.57' in g.inner_text('#teos .tout'), 'tools: end of service after resignation (Art. 85)')
+    g.goto(t + '#twin'); g.wait_for_selector('#twin .trow'); wt = g.inner_text('#twin .tout')
+    ok('30.0%' in wt and '80' in wt and '2,000,000.00' in wt, 'tools: win rate 12 of 40 = 30%, 24 deals to win → 80 opportunities worth 2,000,000')
+    for tid, want, msg in [('tclaim', '126,000.00', 'progress claim: 150,000 work − 30,000 recovery + 15% VAT − 10% retention = 126,000 due'),
+                           ('tded', '800.00', 'wage deductions: employer loan capped at 10% of the wage (Art. 92)'), ('twht', '20,000.00', 'withholding tax: management fees 20%'),
+                           ('tland', '58.20', 'landed cost per unit'), ('tabc', 'طابعة، حبر، ورق', 'ABC: the items making 80% of the value are class A'), ('thour', '49.90', 'employee hour cost: (wage + employer GOSI) ÷ 240')]:
+        g.goto(t + '#' + tid); g.wait_for_selector('#' + tid + ' .trow'); ok(want in g.inner_text('#' + tid + ' .tout'), 'tools: ' + msg)
     g.goto(t + '#tnit'); g.wait_for_timeout(200); g.fill('#tnit input[name=total]', '0'); ok('واحد على الأقل' in g.inner_text('#tnit .tout'), 'tools: Nitaqat refuses zero employees')
     g.goto(t + '#tgosi'); g.wait_for_timeout(200); g.fill('#tgosi input[name=basic]', '8000'); g.fill('#tgosi input[name=housing]', '2000'); g.fill('#tgosi input[name=first]', '2020-01-01'); g.wait_for_timeout(100)
     ok('975.00' in g.inner_text('#tgosi .tout'), 'tools: GOSI 9.75% for a Saudi registered before July 2024')

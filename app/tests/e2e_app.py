@@ -1799,7 +1799,7 @@ with sync_playwright() as pw:
     cust_id = sql("select id from parties where name='مؤسسة النخبة'")
     leftovers = {}
     pid_any = sql("select id from penalties limit 1")
-    for h in ['#/home', '#/employees', '#/docs', '#/att', '#/leavecal', '#/penalties', '#/penalties?t=register', '#/penalties?t=table', '#/penalties/' + pid_any, '#/payroll', '#/eos', '#/org', '#/org?v=dept', '#/docs/' + sql("select id from employees where emp_no='5000'"), '#/recruit', '#/training', '#/hrreports', '#/reviews', '#/settings', '#/sales', '#/purchases', '#/payments', '#/items', '#/journal', '#/reports', '#/approvals', '#/requests', '#/profile', '#/payslips', '#/attendance', '#/users', '#/assets', '#/bankrec', '#/costcenters', '#/budgets', '#/budgets?m=edit', '#/periods', '#/reports?r=cf', '#/cheques?v=all', '#/currencies', '#/petty', '#/opening', '#/mypetty', '#/statement/' + cust_id, '#/privacy', '#/terms', '#/crm', '#/marketing', '#/projects', '#/rfq', '#/grades', '#/insurance', '#/trainplan', '#/serials', '#/clearance', '#/coa']:
+    for h in ['#/home', '#/employees', '#/docs', '#/att', '#/leavecal', '#/penalties', '#/penalties?t=register', '#/penalties?t=table', '#/penalties/' + pid_any, '#/payroll', '#/eos', '#/org', '#/org?v=dept', '#/docs/' + sql("select id from employees where emp_no='5000'"), '#/recruit', '#/training', '#/hrreports', '#/reviews', '#/settings', '#/sales', '#/purchases', '#/payments', '#/items', '#/journal', '#/reports', '#/approvals', '#/requests', '#/profile', '#/payslips', '#/attendance', '#/users', '#/assets', '#/bankrec', '#/costcenters', '#/budgets', '#/budgets?m=edit', '#/periods', '#/reports?r=cf', '#/cheques?v=all', '#/currencies', '#/petty', '#/opening', '#/mypetty', '#/statement/' + cust_id, '#/privacy', '#/terms', '#/crm', '#/crmlost', '#/marketing', '#/projects', '#/rfq', '#/grades', '#/insurance', '#/trainplan', '#/serials', '#/clearance', '#/coa']:
         go(o, h); o.wait_for_timeout(700)
         txt = o.evaluate("(()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let r=[],n;while(n=w.nextNode()){if(n.parentElement.closest('[data-nt],script,style'))continue;r.push(n.nodeValue)}return r.join('\\n')})()")
         left = [r for r in set(ARX.findall(txt)) if not all(w in typed for w in r.split())]
@@ -1876,6 +1876,14 @@ with sync_playwright() as pw:
     o.select_option('#lb tr:nth-child(1) select[data-f=item]', label='IT-001 · طابعة ليزر'); o.click('#ss'); o.wait_for_url(re.compile(r'#/quotes/[0-9a-f-]{36}$')); o.wait_for_timeout(500)
     ok(sql("select l.stage||'|'||(l.quote_id is not null) from crm_leads l where l.title='تجهيز مكتب جديد'") == 'proposal|true', 'the saved quotation is linked and the stage moves to proposal')
     go(o, '#/crm'); o.wait_for_selector('.kanban'); ok('تجهيز مكتب جديد' in o.inner_text('.kanban'), 'pipeline board shows the opportunity under its stage')
+    # lost deals analysis (0203): closing as lost needs a reason type; the analysis counts and values the loss under it
+    o.click('#nop'); o.fill('#dlg input[name=title]', 'توريد أثاث مكتبي'); o.fill('#dlg input[name=prospect]', 'شركة المدى'); o.fill('#dlg input[name=value]', '8000'); modal_ok(o); o.wait_for_selector('#clost')
+    o.click('#clost'); o.wait_for_selector('#dlg select[name=cat]'); o.select_option('#dlg select[name=cat]', 'competitor'); o.fill('#dlg input[name=reason]', 'اختار عرض منافس أرخص بقليل'); modal_ok(o); o.wait_for_timeout(500)
+    ok(sql("select stage||'|'||lost_cat from crm_leads where title='توريد أثاث مكتبي'") == 'lost|competitor', 'a lost opportunity keeps its reason type')
+    go(o, '#/crmlost'); o.wait_for_selector('#crlp'); lt = o.inner_text('#page')
+    ok('توريد أثاث مكتبي' in lt and 'اختار منافسا' in lt and 'الخسارة حسب السبب' in lt, 'lost deals analysis lists the loss under its reason')
+    go(o, '#/crm/' + sql("select id from crm_leads where title='توريد أثاث مكتبي'")); o.wait_for_selector('#creo'); o.click('#creo'); o.wait_for_timeout(500)
+    ok(sql("select stage||'|'||coalesce(lost_cat,'-')||'|'||coalesce(lost_reason,'-') from crm_leads where title='توريد أثاث مكتبي'") == 'negotiation|-|-', 'reopening clears the reason and its type')
     # ---------- Marketing: a campaign, a lead attributed to it, and the results that roll up ----------
     go(o, '#/marketing'); o.wait_for_selector('#ncamp'); o.click('#ncamp'); o.wait_for_selector('#dlg input[name=name]')
     o.fill('#dlg input[name=name]', 'حملة معرض الرياض'); o.fill('#dlg input[name=budget]', '5000'); o.fill('#dlg input[name=spent]', '3000'); modal_ok(o); o.wait_for_timeout(400)
@@ -2051,6 +2059,7 @@ with sync_playwright() as pw:
     # ---------- forms library: a numbered form filled from the employee record ----------
     go(o, '#/forms'); o.wait_for_selector('.fcard'); ok(o.locator('.fcard').count() >= 10, 'forms: the HR library is listed')
     ok(o.evaluate("Object.keys(FORM_DEPTS).every(d => formCanDept(d))"), 'forms: the owner sees the forms of every department')
+    ok(o.evaluate("FORM_LIB.filter(x => x.dept === 'gov').map(x => x.k).sort().join()") == 'bcp_plan,cyber_checklist,pdpl_register,pdpl_requests' and o.locator('#nav a[href="#/forms?d=gov"]').count() == 1, 'forms: the governance and compliance section holds its four forms and has a menu link')
     fl_chk = o.evaluate("""(() => { const bad = [], per = {}; FORM_LIB.forEach(x => { per[x.dept] = (per[x.dept] || 0) + 1; const t = libAsTpl(x);
       for (const en of [false, true]) { const V = formVals(t, { en, no: 'F-1', who: {}, deps: [] }), html = formFillText(en ? t.body_en : t.body_ar, V, {}, null, en);
         if (/\{[^}]*\}/.test(html.replace(/<[^>]*>/g, ''))) bad.push(x.k + (en ? ' en' : ' ar')); }
