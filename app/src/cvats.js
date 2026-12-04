@@ -148,13 +148,15 @@ function cvShortlist(o, cands) {
 }
 
 // ---- «بريد التوظيف» (0178): the company connects its own recruitment mailbox; the job reads CVs from it every 10 minutes ----
-const MB_PROV = { gmail: ['Gmail / Google Workspace', 'imap.gmail.com'], zoho: ['Zoho Mail', 'imap.zoho.com'], zohosa: ['Zoho Mail (السعودية)', 'imap.zoho.sa'], yahoo: ['Yahoo Mail', 'imap.mail.yahoo.com'], other: ['بريد الاستضافة أو غيره', ''] };
+const MB_PROV = { gmail: ['Gmail / Google Workspace', 'imap.gmail.com'], zoho: ['Zoho Mail', 'imap.zoho.com'], zohosa: ['Zoho Mail (السعودية)', 'imap.zoho.sa'], yahoo: ['Yahoo Mail', 'imap.mail.yahoo.com'], ms: ['Outlook / Microsoft 365', ''], other: ['بريد الاستضافة أو غيره', ''] };
 const MB_HELP = {
   gmail: ['فعّل «التحقق بخطوتين» في حساب قوقل لهذا البريد.', 'افتح صفحة «كلمات مرور التطبيقات»: myaccount.google.com/apppasswords واكتب اسما مثل «وعد» ثم «إنشاء».', 'انسخ الرمز المكون من 16 حرفا والصقه هنا (المسافات لا تهم).'],
   zoho: ['من إعدادات Zoho Mail فعّل «الوصول عبر IMAP».', 'من accounts.zoho.com ← الأمان ← «كلمات مرور التطبيقات» أنشئ كلمة مرور باسم «وعد».', 'الصقها هنا.'],
   zohosa: ['من إعدادات Zoho Mail فعّل «الوصول عبر IMAP».', 'من accounts.zoho.sa ← الأمان ← «كلمات مرور التطبيقات» أنشئ كلمة مرور باسم «وعد».', 'الصقها هنا.'],
   yahoo: ['من معلومات الحساب ← أمان الحساب اختر «إنشاء كلمة مرور للتطبيق».', 'سمّها «وعد» وانسخها.', 'الصقها هنا.'],
-  other: ['اسأل مزود الاستضافة عن عنوان خادم IMAP (غالبا mail.اسم-نطاقك.com) والمنفذ 993.', 'استخدم كلمة مرور البريد أو كلمة مرور تطبيق إن كان المزود يوفرها.', 'بريد مايكروسوفت (Outlook و365) لا يمكن ربطه بهذه الطريقة.'] };
+  ms: ['أنشئ بريد Gmail مخصصا للتوظيف (مثل company.jobs@gmail.com) وكلمة مرور تطبيق له كما في خطوات Gmail.', 'في Outlook افتح الإعدادات ← البريد ← إعادة التوجيه، وحوّل رسائل بريد التوظيف إلى بريد Gmail هذا (في Microsoft 365 يفعّل مسؤول تقنية المعلومات السماح بالتحويل).', 'اختر «Gmail / Google Workspace» أعلاه واربط بريد Gmail، فتصل السير الواردة على بريد Outlook إلى وعد تلقائيا.'],
+  other: ['اسأل مزود الاستضافة عن عنوان خادم IMAP (غالبا mail.اسم-نطاقك.com) والمنفذ 993.', 'استخدم كلمة مرور البريد أو كلمة مرور تطبيق إن كان المزود يوفرها.'] };
+const MS_HOST = /(outlook|office365|hotmail|live)\.com$/;
 const MB_ST = { ok: ['متصل', 'ok'], auth: ['تعذّر الدخول: تأكد من البريد وكلمة مرور التطبيق', 'bad'], connect: ['تعذّر الوصول إلى خادم البريد: تأكد من عنوانه', 'bad'], error: ['تعذّرت القراءة، ستُعاد المحاولة', 'wait'] };
 function mbStatusHtml(mb) {
   if (!mb || !mb.enabled) return '';
@@ -176,10 +178,11 @@ async function mailboxDialog(mb) {
     ${on ? `<div><button type="button" class="btn" id="mboff">${esc(tr('إيقاف الربط'))}</button></div>` : ''}`, {
     wide: true, ok: on ? 'حفظ' : 'ربط البريد', onOk: async f => {
       const host = (f.host || '').trim().toLowerCase();
+      if (f.prov === 'ms' || MS_HOST.test(host)) throw new Error(tr('لبريد Outlook اتبع الخطوات الموضحة: حوّل الرسائل إلى بريد Gmail مخصص ثم اربطه باختيار Gmail'));
       if (!host) throw new Error(tr('أدخل خادم IMAP'));
       await db.rpc('recruit_mailbox_set', { p_company: S.cid, p_email: (f.email || '').trim(), p_host: host, p_username: (f.user || '').trim(), p_password: f.pw || '' });
       toast(tr('رُبط البريد، وأول فحص خلال 10 دقائق')); route(); } });
-  const fm = $('#mform', d), help = () => { const k = fm.prov.value; $('#mbh', d).innerHTML = MB_HELP[k].map(x => `<li>${esc(tr(x))}</li>`).join(''); if (MB_PROV[k][1]) fm.host.value = MB_PROV[k][1]; fm.host.parentElement.hidden = k !== 'other'; };
+  const fm = $('#mform', d), help = () => { const k = fm.prov.value; $('#mbh', d).innerHTML = MB_HELP[k].map(x => `<li>${esc(tr(x))}</li>`).join(''); if (MB_PROV[k][1]) fm.host.value = MB_PROV[k][1]; fm.host.parentElement.hidden = k !== 'other'; [fm.email, fm.user, fm.pw].forEach(x => x.closest('div').hidden = k === 'ms'); fm.email.required = k !== 'ms'; };
   fm.prov.onchange = help; help(); if (on && prov === 'other') fm.host.value = mb.host;
   if ($('#mboff', d)) $('#mboff', d).onclick = e => busy(e.currentTarget, async () => { await db.rpc('recruit_mailbox_off', { p_company: S.cid }); toast(tr('أُوقف الربط وحُذفت كلمة المرور')); $('#dlg').close(); route(); });
 }

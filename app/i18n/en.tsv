@@ -10,6 +10,7 @@
 31 إلى 60 يوما	31 to 60 days
 61 إلى 90 يوما	61 to 90 days
 @ إشارة إلى زميل	@ Mention a colleague
+Outlook / Microsoft 365: حوّل رسائل بريد الدعم تلقائيا إلى بريد Gmail مخصص من إعدادات Outlook ← البريد ← إعادة التوجيه، ثم اربط بريد Gmail هنا.	Outlook / Microsoft 365: forward the support mailbox automatically to a dedicated Gmail address from Outlook Settings → Mail → Forwarding, then connect the Gmail address here.
 PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word or image, up to 3 MB per file
 ء	ء
 آجل	Credit
@@ -409,6 +410,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أعطال متوقعة خلال	Breakdowns expected within
 أعطها للموظف الآن	give it to the employee now
 أعطِ فريقك الدخول	Give your team access
+أعلاه واربط بريد	above and connect the
 أعلى	Up
 أعلى أساسي	Max basic
 أعلى الحسابات	Top accounts
@@ -553,6 +555,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أنشأته أنت	You created it
 أنشأنا حسابك	We created your account
 أنشئ الورديات من	Create the shifts from
+أنشئ بريد	Create a dedicated
+أنشئ بريد Gmail مخصصا للتوظيف (مثل company.jobs@gmail.com) وكلمة مرور تطبيق له كما في خطوات Gmail.	Create a dedicated Gmail address for recruitment (such as company.jobs@gmail.com) and an app password for it, as in the Gmail steps.
 أنشئ حسابا	create an account
 أنشئ دخوله	create his sign-in
 أنشئ قائمة مواد أولا من	Create a bill of materials first from
@@ -1009,6 +1013,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إعادة الاحتساب من الحضور	Recalculate from attendance
 إعادة الاستخراج من الوصف الوظيفي	Take them again from the job description
 إعادة التعيين	Reset
+إعادة التوجيه	Forwarding
 إعادة الربط	Link again
 إعادة الرصيد	balance returned
 إعادة الطلب	Reorder
@@ -1130,6 +1135,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إلى مستودع	To warehouse
 إلى من يهمه الأمر	To whom it may concern
 إلى وظيفة	To job
+إلى وعد تلقائيا	reach Waad automatically
 إماراتي	Emirati
 إمكانات عالية	High potential
 إمكانات غير مستغلة	Untapped potential
@@ -1250,6 +1256,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ابدأ ورديتك بعدّ النقد الموجود في الصندوق	Start your shift by counting the cash in the drawer
 ابن	Son
 ابنة	Daughter
+اتبع الخطوات الموضحة	follow the steps shown
 اتجاه	trend
 اتجاه أسعار الشراء	Purchase price trend
 اترك الحقل فارغا إذا لم يتغير	Leave a field empty if it does not change
@@ -1318,6 +1325,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اختبار غير معروف	Unknown quiz
 اختبر فهمك	Check your understanding
 اختر	choose
+اختر «Gmail / Google Workspace» أعلاه واربط بريد Gmail، فتصل السير الواردة على بريد Outlook إلى وعد تلقائيا.	Choose «Gmail / Google Workspace» above and connect the Gmail address: CVs sent to your Outlook address then reach Waad automatically.
 اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة».	Choose «Add to Home Screen», then «Add».
 اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».	Choose «Install app» or «Add to Home screen».
 اختر أصلا أو سيارة أو اكتب اسم المعدّة	Choose an asset or a vehicle, or name the equipment
@@ -1754,6 +1762,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اعكسه من القيود اليومية	reverse it from the journal
 افتتاحي	Opening
 افتح	Open
+افتح الإعدادات	open Settings
 افتح التقرير التفاعلي	Open the interactive report
 افتح الصفحة	Open the page
 افتح الطلب لمعرفة ما يحتاجه	Open the request to see what it needs
@@ -2663,6 +2672,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الخطة غير موجودة	Plan not found
 الخطر	Risk
 الخطوات	Steps
+الخطوات أدناه	steps below
 الخلايا الملونة من الجدول	Coloured cells come from the roster
 الخلفاء المحتملون	Potential successors
 الخلية الفارغة لا تغيّر شيئا	An empty cell changes nothing
@@ -5534,6 +5544,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ثم اختبار تُصحَّح إجاباته على الخادم	then a quiz marked on the server
 ثم اختر الأصناف المعروضة من شاشة الأصناف	then choose the items to show from the items screen
 ثم ادخل من هنا	then sign in here
+ثم اربط بريد	then connect the
 ثم اربطه به هنا	then link it here
 ثم اربطها هنا	then link it here
 ثم اطبع تجربة على ورقة عادية وضعها فوق الشيك	then print a test on plain paper and lay it over the cheque
@@ -5974,8 +5985,11 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حملة	Campaign
 حملة جديدة	New campaign
 حملة سناب	Snapchat campaign
+حوّل الرسائل إلى بريد	forward the messages to a dedicated
 حوّل الكميات أولا	transfer the quantities first
 حوّل الكميات أولاً	transfer the quantities first
+حوّل رسائل الدعم إلى بريد	forward the support messages to a dedicated
+حوّل رسائل بريد الدعم تلقائيا إلى بريد	forward the support mailbox automatically to a dedicated
 حي	District
 حُدّث	Updated
 حُدّثت بيانات	Updated data of
@@ -6093,6 +6107,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 خطر عال	High risk
 خطط لإجازة	Plan leave for
 خطوات	Steps for
+خطوات Gmail و Zoho و Outlook	Gmail, Zoho and Outlook steps
 خطوات تجهيز منشأتك	Your company's setup steps
 خطوات قصيرة لما تستخدمه في وعد	Short steps for what you use in Waad
 خطوات قصيرة لما تستخدمه في وعد، والصور من منشأة تجريبية.	Short steps for what you use in Waad; the pictures come from a sample company.
@@ -7710,6 +7725,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فترتان مع راحة	Two periods with a break of
 فترتين	Split
 فتصدر له فاتورة بالمباع فقط	and you invoice only what was sold
+فتصل السير الواردة على بريد	address: CVs sent to your
 فتظهر لك خدمات الطلبات والإجازات وقسائم راتبك	so you get requests, leave and payslip services
 فتظهر نتائجه في الدفاتر والتقارير	so its results show in the books and reports
 فتعتمدها الموارد البشرية ثم المالية	HR then finance approve them
@@ -7820,6 +7836,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فوترة الساعات المعتمدة	Invoice approved hours
 فوترها البائع	Invoiced by the seller
 في	in
+في Outlook افتح الإعدادات ← البريد ← إعادة التوجيه، وحوّل رسائل بريد التوظيف إلى بريد Gmail هذا (في Microsoft 365 يفعّل مسؤول تقنية المعلومات السماح بالتحويل).	In Outlook open Settings → Mail → Forwarding and forward the recruitment mailbox to this Gmail address (in Microsoft 365 the IT administrator allows forwarding).
 في إجازة	On leave
 في إجازة الآن أو خلال أسبوعين	On leave now or within two weeks
 في إجازة اليوم	On leave today
@@ -8693,6 +8710,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لازمة لملف حماية الأجور	needed for the wage protection file
 لاسترداد الضريبة أدخل الرقم الضريبي للمورد	To reclaim VAT enter the supplier VAT number
 لاستكمال طلبك لوظيفة	To complete your application for
+لبريد	For
+لبريد Outlook اتبع الخطوات الموضحة: حوّل الرسائل إلى بريد Gmail مخصص ثم اربطه باختيار Gmail	For Outlook, follow the steps shown: forward the messages to a dedicated Gmail address, then connect it by choosing Gmail
+لبريد Outlook حوّل رسائل الدعم إلى بريد Gmail مخصص ثم اربطه هنا (الخطوات أدناه)	For Outlook, forward the support messages to a dedicated Gmail address, then connect it here (steps below)
 لبريد المالك	to the owner's e-mail
 لبناني	Lebanese
 لتحدد أدوار الشخص	to set the person's roles
@@ -9241,8 +9261,12 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مخصص الإجازات المستحقة	Accrued leave provision
 مخصص الزكاة	Zakat provision
 مخصص الزكاة التقديري	Estimated zakat provision
+مخصص ثم اربطه باختيار	address, then connect it by choosing
+مخصص ثم اربطه هنا	address, then connect it here
 مخصص مكافأة نهاية الخدمة	End-of-service provision
+مخصص من إعدادات	address from
 مخصص نهاية الخدمة يزيد تقريبا بنصف أجر شهر لكل سنة في أول	The end-of-service provision grows by about half a month's pay per year for the first
+مخصصا للتوظيف	address for recruitment
 مخطط	Planned
 مخططة	Planned
 مدة الائتمان	Credit period
@@ -10285,6 +10309,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 هدف جديد	New objective
 هدف لمندوب	target for a rep
 هدف واضح وثلاث إلى خمس نتائج قابلة للقياس لكل فترة	A clear objective and three to five measurable results per period
+هذا	address
 هذا أنا	This is me
 هذا إيصال استلام وليس فاتورة ضريبية	This is a receipt of payment, not a tax invoice
 هذا الأسبوع	This week
@@ -10358,6 +10383,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 هل تعود للعمل معنا مستقبلا	Would you work with us again
 هل تنصح غيرك بالعمل هنا	Would you recommend working here
 هل يتضمن شرط تجديد تلقائي	Does it include an automatic renewal clause
+هنا	address here
 هندي	Indian
 هويات ورخص وشهادات صحية تنتهي	IDs, licences and health cards expiring
 هوية	ID
@@ -10575,6 +10601,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وحدّث سعر الصرف عند الحاجة	and update the exchange rate when needed
 وحدّه السنوي	and the yearly cap is
 وحمل كل مركز من أوامر الإنتاج المفتوحة	and each centre's load from open production orders
+وحوّل رسائل بريد التوظيف إلى بريد	and forward the recruitment mailbox to this
 وخصم يزيد مع الكمية	and a discount that grows with quantity
 وخط اتجاه للشهر القادم	a trend for next month
 وخطابات الضمان بغطائها النقدي وتنبيه قبل انتهائها بـ	and letters of guarantee with their cash margin and an alert before expiry by
@@ -10718,6 +10745,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وكل خطوة تنتهي تتعلّم تلقائياً	each step is ticked by itself once done
 وكل فاتورة أو عرض سعر جديد يأخذ مندوب العميل	and every new invoice or quotation takes the customer's rep
 وكل مستخلص يُفوتر الأعمال المنفذة حتى تاريخه مخصوما منها ما فُوتر سابقا	and each claim invoices the work done to date less what was invoiced before
+وكلمة مرور تطبيق له كما في خطوات	with an app password, as in the steps for
 وكلمة مرور مؤقتة تظهر لك الآن	and a temporary password shown to you now
 وكم شهرا يكفي الرصيد الحالي	how many months the current stock lasts
 وكميات الأصناف وتكلفتها	item quantities and their cost
@@ -11090,6 +11118,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يفتح العميل صفحة المشروع بدون تسجيل دخول	The customer opens the project page without signing in
 يفتح المورد الطلب برابطه الخاص بدون تسجيل دخول ويكتب أسعاره	The supplier opens the request with their private link, without signing in, and enters prices
 يفضّل	preferably
+يفعّل مسؤول تقنية المعلومات السماح بالتحويل	the IT administrator allows forwarding
 يفوق التوقعات	Exceeds expectations
 يقترح كل مدير نسبة لفريقه دون أن يرى الرواتب	each manager proposes a % for his team without seeing salaries
 يقر كل موظف بالاطلاع على السياسات المعتمدة	Each employee acknowledges the active policies
