@@ -121,8 +121,9 @@ const EN_AR = [
   [/confirmation (mail|email)|sending.*email/i, 'أطفئ خيار «Confirm email» في إعدادات Supabase ثم أعد المحاولة'],
   [/rate limit|too many/i, 'محاولات كثيرة، انتظر قليلا ثم أعد المحاولة'],
   [/Failed to fetch|NetworkError|Load failed/i, 'تعذّر الاتصال بالخادم، تحقق من الإنترنت'],
+  [/HTTP 5\d\d|\b50[234]\b|timeout|timed out|statement_timeout|57014/i, 'نواجه مشكلة مؤقتة ونعمل على حلها، حاول بعد قليل'],   // brand voice (guide p. 29)
 ];
-function arMsg(m) { m = String(m || ''); if (/[؀-ۿ]/.test(m)) return m; for (const [re, ar] of EN_AR) if (re.test(m)) return ar; return m || 'حدث خطأ غير متوقع'; }
+function arMsg(m) { m = String(m || ''); if (/[؀-ۿ]/.test(m)) return m; for (const [re, ar] of EN_AR) if (re.test(m)) return ar; return m || 'نواجه مشكلة مؤقتة ونعمل على حلها، حاول بعد قليل'; }
 function authMsg(j) { return arMsg(j.msg || j.error_description || j.message || j.error || ''); }
 let LOADN = 0, LOADT = 0;
 const loadBar = d => { LOADN = Math.max(0, LOADN + d); clearTimeout(LOADT); let b = document.getElementById('loadbar');
@@ -382,19 +383,26 @@ document.addEventListener('click', ev => { const t = ev.target.closest && ev.tar
 const noEmpNote = () => `<div class="note">${esc(tr('حسابك غير مربوط بسجل موظف.'))} ${isHR() ? `<a href="#/welcome">${esc(tr('اربطه الآن'))}</a>` : esc(tr('اطلب من الموارد البشرية ربطه.'))}</div>`;
 // Waad's own invoice for a subscription payment (0114): a tax invoice with the QR code when Waad has a VAT number, else a plain invoice
 async function waadInvoicePrint(id) {
-  const v = await db.rpc('waad_invoice', { p_payment: id }), s = v.seller || {}, b = v.buyer || {}, m = x => money(+x);
+  // Waad's own subscription invoice, laid out as the brand guide's «Tax Invoice» (p. 12): logo top right, QR top left, navy table head,
+  // a navy bar with a gold line at the bottom holding Waad's contact details (from the website's contact settings)
+  const [v, sc] = await Promise.all([db.rpc('waad_invoice', { p_payment: id }), db.rpc('site_content').catch(() => ({}))]), s = v.seller || {}, b = v.buyer || {}, m = x => money(+x);
+  const ct = (sc && sc.contact) || {}, ph = /^9665\d{8}$/.test(ct.phone || '') ? '+966 ' + ct.phone.slice(3, 5) + ' ' + ct.phone.slice(5, 8) + ' ' + ct.phone.slice(8) : '+966 55 400 3226';
+  const site = 'abuomara4.github.io/waad/site';   // until the own domain
   const t = !v.tax ? tr('فاتورة') : b.vat ? tr('فاتورة ضريبية') : tr('فاتورة ضريبية مبسطة');   // a VAT-registered customer gets a (standard) tax invoice
+  const te = !v.tax ? 'Invoice' : b.vat ? 'Tax Invoice' : 'Simplified Tax Invoice';
   const qr = v.tax && typeof QR !== 'undefined' ? QR.svg(QR.zatca({ seller: s.name, vat: s.vat, time: new Date(v.at).toISOString().replace(/\.\d{3}Z$/, 'Z'), total: v.total, tax: v.vat }), 120) : '';
   const n = document.createElement('div'); n.className = 'pdoc winv';
-  n.innerHTML = `<div class="ph"><div class="ph-brand"><img class="ph-logo" src="${LOGO_L}" alt=""><div><div class="ph-co">${esc(s.name || 'وعد')}</div>
-      ${s.vat ? `<div class="ph-ids">${esc(tr('الرقم الضريبي'))} <span class="num">${esc(s.vat)}</span></div>` : ''}${s.cr ? `<div class="ph-ids">${esc(tr('السجل التجاري'))} <span class="num">${esc(s.cr)}</span></div>` : ''}${s.address ? `<div class="ph-ids">${esc(s.address)}</div>` : ''}</div></div>
-      <div class="ph-meta"><div class="ph-t">${esc(t)}</div><div>${esc(tr('رقم الفاتورة'))}: <span class="num">${esc(v.no || '')}</span></div><div>${esc(tr('التاريخ'))}: <span class="num">${esc(v.date)}</span></div></div></div>
-    <p><b>${esc(tr('العميل'))}:</b> ${esc(b.name || '')}${b.vat ? ` · ${esc(tr('الرقم الضريبي'))} <span class="num">${esc(b.vat)}</span>` : ''}${b.cr ? ` · ${esc(tr('السجل التجاري'))} <span class="num">${esc(b.cr)}</span>` : ''}${b.city ? ` · ${esc(b.city)}` : ''}</p>
-    <table class="ptbl"><thead><tr><th>${esc(tr('البيان'))}</th><th>${esc(tr('المدة'))}</th><th>${esc(tr('المبلغ'))}</th></tr></thead>
+  n.innerHTML = `<div class="wi-head"><div class="wi-brand"><img class="wi-logo" src="${LOGO_L}" alt="${esc(tr('وعد'))}"><div class="wi-co">${esc(s.name || 'شركة وعد لتقنية المعلومات')}
+        ${s.vat ? `<div>${esc(tr('الرقم الضريبي'))} <span class="num">${esc(s.vat)}</span></div>` : ''}${s.cr ? `<div>${esc(tr('السجل التجاري'))} <span class="num">${esc(s.cr)}</span></div>` : ''}${s.address ? `<div>${esc(s.address)}</div>` : ''}</div></div>
+      <div class="wi-qr">${qr}</div></div>
+    <div class="wi-title"><div><b>${esc(t)}</b> <span dir="ltr">${te}</span></div><div class="wi-meta">${esc(tr('رقم الفاتورة'))}: <b class="num">${esc(v.no || '')}</b> · ${esc(tr('التاريخ'))}: <b class="num">${esc(v.date)}</b></div></div>
+    <div class="wi-to"><span class="muted">${esc(tr('العميل'))}</span> <b>${esc(b.name || '')}</b>${b.vat ? ` · ${esc(tr('الرقم الضريبي'))} <span class="num">${esc(b.vat)}</span>` : ''}${b.cr ? ` · ${esc(tr('السجل التجاري'))} <span class="num">${esc(b.cr)}</span>` : ''}</div>
+    <table class="ptbl wi-tbl"><thead><tr><th>${esc(tr('البيان'))}</th><th>${esc(tr('المدة'))}</th><th>${esc(tr('المبلغ'))}</th></tr></thead>
       <tbody><tr><td>${esc(tr('اشتراك نظام وعد'))}${v.plan ? ' · ' + esc(v.plan) : ''}</td><td>${v.days ? `<span class="num">${v.days}</span> ${esc(tr('يوم'))}` : '—'}</td><td class="num">${m(v.net)}</td></tr></tbody>
       <tfoot>${v.tax ? `<tr><td colspan="2">${esc(tr('الإجمالي قبل الضريبة'))}</td><td class="num">${m(v.net)}</td></tr><tr><td colspan="2">${esc(tr('ضريبة القيمة المضافة'))} <span class="num">${+v.rate}%</span></td><td class="num">${m(v.vat)}</td></tr>` : ''}
-      <tr><td colspan="2"><b>${esc(tr('الإجمالي'))}</b></td><td class="num"><b>${m(v.total)}</b></td></tr></tfoot></table>
-    <div class="row" style="justify-content:space-between;align-items:flex-end;margin-top:14px"><div class="small">${esc(tr('حالة الدفع'))}: ${esc(tr('مدفوعة'))}${v.note ? '<br>' + esc(v.note) : ''}${v.tax ? '' : '<br>' + esc(tr('غير خاضعة لضريبة القيمة المضافة'))}</div>${qr}</div>`;
+      <tr class="wi-tot"><td colspan="2"><b>${esc(tr('الإجمالي'))}</b></td><td class="num"><b>${m(v.total)}</b></td></tr></tfoot></table>
+    <div class="small" style="margin-top:12px">${esc(tr('حالة الدفع'))}: ${esc(tr('مدفوعة'))}${v.note ? '<br>' + esc(v.note) : ''}${v.tax ? '' : '<br>' + esc(tr('غير خاضعة لضريبة القيمة المضافة'))}</div>
+    <div class="wi-foot"><span dir="ltr" class="num">${esc(ph)}</span> · <span dir="ltr">${esc(ct.email || 'waad.erp@gmail.com')}</span> · <span dir="ltr">${site}</span><div class="wi-tag">${esc(tr('حلول دقيقة.. لوعد موثوق'))}</div></div>`;
   printWith(n, '@page{size:A4 portrait;margin:14mm}');
 }
 // the browser's own print (Ctrl+P) on any page gets the same letterhead

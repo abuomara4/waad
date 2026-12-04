@@ -80,9 +80,11 @@ def team():
     if not rows:
         print('no new requests'); return
     lines = ['• %s — %s — %s' % (r['name'], ' · '.join(x for x in (r['email'], r.get('phone'), r.get('city'), r.get('size') and r['size'] + ' موظف') if x) or '—', r['at']) for r in rows]
-    title = 'وعد: %d طلب تجربة جديد' % len(rows) if len(rows) > 1 else 'وعد: طلب تجربة جديد'
-    body = title + '\n\n' + '\n'.join(lines) + '\n\nللقبول افتح لوحة الإدارة ← المنشآت:\n' + ADMIN
-    sent = [n for n, ok in (('email', mail(os.environ.get('NOTIFY_EMAIL_TO', '').strip() or USER, title, body)), ('whatsapp', whatsapp(body)), ('whatsapp-official', wa_cloud.send(body)), ('telegram', telegram(body))) if ok]
+    title = 'وعد: ' + ar_n(len(rows), 'طلب تجربة جديد', 'طلبا تجربة جديدان', 'طلبات تجربة جديدة', 'طلب تجربة جديدا')
+    body = title + '\n\n' + '\n'.join(lines) + '\n\nللقبول افتح لوحة الإدارة ← المنشآت:\n' + ADMIN   # WhatsApp / Telegram keep the short text
+    mtext, mhtml = letter(title.replace('وعد: ', ''), ['وصلت طلبات جديدة لتجربة وعد، وتنتظر القبول من لوحة الإدارة:'], box=('', [l.lstrip('• ') for l in lines]), tone='info',
+                          btn=(ADMIN, 'افتح لوحة الإدارة'), team=True)
+    sent = [n for n, ok in (('email', mail(os.environ.get('NOTIFY_EMAIL_TO', '').strip() or USER, title, mtext, mhtml)), ('whatsapp', whatsapp(body)), ('whatsapp-official', wa_cloud.send(body)), ('telegram', telegram(body))) if ok]
     if TEST:
         print('test message sent by %s' % (' + '.join(sent) or 'nothing — check the secrets')); sys.exit(0 if sent else 1)
     if not sent:
@@ -110,14 +112,13 @@ def remind():
         if not r.get('email'): continue
         trial, when = r['status'] == 'trial', ('اليوم' if r['days'] == 0 else 'بكرة' if r['days'] == 1 else 'بعد يومين' if r['days'] == 2 else 'بعد %d أيام' % r['days'])
         what, what_en = ('تجربتك المجانية', 'free trial') if trial else ('اشتراكك', 'subscription')
-        subject = 'وعد: %s تنتهي %s' % (what, when)
-        body = ('السلام عليكم،\n\n%s في نظام وعد لمنشأة «%s» تنتهي %s (%s).\n'
-                '%s\n\nتواصل معنا:\n%s\n\nفريق وعد\n\n— — —\n'
-                'Your Waad %s for «%s» ends on %s. %s, contact us: %s · %s') % (
-            what, r['name'], when, r['ends'],
-            'للاشتراك وإكمال استخدام النظام بدون انقطاع، تواصل معنا قبل هذا التاريخ.' if trial else 'لتجديد الاشتراك بدون انقطاع، تواصل معنا قبل هذا التاريخ.',
-            reach, what_en, r['name'], r['ends'], 'To subscribe' if trial else 'To renew', phone, cmail)
-        if mail(r['email'], subject, body):
+        subject = '%s في وعد تنتهي %s' % (what, when)
+        body, html = letter(subject, ['السلام عليكم ورحمة الله،', 'نودّ تذكيرك بأن %s لمنشأة «%s» تنتهي %s، بتاريخ %s.' % (what, r['name'], when, r['ends'])],
+            box=('حتى يستمر عملكم دون انقطاع', ['راسلنا قبل هذا التاريخ، ونساعدك في اختيار الباقة المناسبة لعدد موظفيك.' if trial else 'راسلنا قبل هذا التاريخ لتجديد الاشتراك.',
+                 'بياناتكم محفوظة كما هي، ولا يُحذف شيء بانتهاء المدة.']), facts=[('المنشأة', r['name']), ('تاريخ الانتهاء', r['ends'])], tone='warn',
+            btn=('https://wa.me/966%s' % phone[1:], 'راسلنا واتساب'), btn2=(SITE + 'pricing.html', 'الباقات والأسعار'),
+            en=('Your Waad %s ends on %s' % (what_en, r['ends']), ['A quick reminder that the %s for «%s» ends on %s. %s, just get in touch before then. Your data stays exactly as it is.' % (what_en, r['name'], r['ends'], 'To choose a plan' if trial else 'To renew')], 'Message us on WhatsApp'))
+        if mail(r['email'], subject, body, html):
             psql("update public.company_subscriptions set reminded_end = '%s' where company_id = '%s'" % (r['ends'], r['company_id'])); done.append(r['name'])
     print('reminded %d of %d' % (len(done), len(rows)) if done else '::warning::%d reminder(s) due but none sent — check the e-mail secrets' % len(rows))
 
@@ -131,16 +132,15 @@ def purge_notices():
     for r in rows:
         if not r.get('email'): continue
         last = r['stage'] == 2
-        subject = 'وعد: %s بيانات منشأتك «%s»' % ('تنبيه أخير قبل حذف' if last else 'تنبيه قبل حذف', r['name'])
-        body = ('السلام عليكم،\n\nانتهى اشتراك منشأة «%s» في نظام وعد بتاريخ %s ولم يُجدَّد، وبياناتها ما زالت محفوظة كما هي.\n'
-                'ستُحذف بيانات المنشأة نهائيا من خوادمنا ابتداء من %s.\n\n'
-                'قبل هذا التاريخ تقدر:\n• تجدّد الاشتراك فيرجع كل شيء كما كان، أو\n• تدخل النظام بحساب المالك وتنزّل نسخة كاملة من بياناتك (Excel وJSON) من «إعدادات المنشأة».\n\n'
-                'ننبهك أن حفظ السجلات المحاسبية والفواتير للمدة النظامية مسؤولية المنشأة، فنزّل نسختك قبل الحذف.\n\n'
-                'تواصل معنا: %s · %s\n%scontact.html\n\nفريق وعد\n\n— — —\n'
-                'Your Waad subscription for «%s» ended on %s and was not renewed. Its data is kept as is until %s, then deleted from our servers. '
-                'Renew, or sign in as the owner and download a full copy (Excel and JSON) from the company settings first. Contact: %s · %s') % (
-            r['name'], r['ended_on'], r['purge_on'], phone, cmail, SITE, r['name'], r['ended_on'], r['purge_on'], phone, cmail)
-        if mail(r['email'], subject, body):
+        subject = '%sبيانات «%s» تُحذف في %s' % ('تنبيه أخير: ' if last else 'تنبيه: ', r['name'], r['purge_on'])
+        body, html = letter(subject, ['السلام عليكم ورحمة الله،', 'انتهى اشتراك «%s» في وعد بتاريخ %s ولم يُجدَّد. بياناتكم ما زالت محفوظة كاملة، لكنها ستُحذف نهائيا من خوادمنا في %s.' % (r['name'], r['ended_on'], r['purge_on']),
+                 'نرسل لك هذا التنبيه حتى لا يفوتك شيء.'],
+            box=('قبل هذا التاريخ تستطيع', ['تجديد الاشتراك، فيعود كل شيء كما كان.', 'أو الدخول بحساب المالك وتنزيل نسخة كاملة من بياناتك (Excel وJSON) من «إعدادات المنشأة».']), tone='danger',
+            after=['تذكير مهم: حفظ السجلات المحاسبية والفواتير للمدة النظامية مسؤولية المنشأة، فنوصيك بتنزيل نسختك قبل الحذف.'],
+            facts=[('انتهى الاشتراك', r['ended_on']), ('تاريخ الحذف النهائي', r['purge_on'])], btn=(SITE + 'app/', 'ادخل ونزّل نسختك'), btn2=('https://wa.me/966%s' % phone[1:], 'جدّد الاشتراك'),
+            en=('Your company data will be deleted on %s' % r['purge_on'], ['The subscription for «%s» ended on %s and was not renewed. Everything is still kept, but it will be permanently deleted on %s.' % (r['name'], r['ended_on'], r['purge_on']),
+                'Before then you can renew, or sign in as the owner and download a full copy from the company settings.'], 'Sign in'))
+        if mail(r['email'], subject, body, html):
             psql("select public.purge_notice_sent('%s', %d, '%s')" % (r['company_id'], int(r['stage']), r['purge_on'])); n += 1
     print('purge notices: sent %d of %d' % (n, len(rows)) if n else '::warning::%d purge notice(s) due but none sent — check the e-mail secrets' % len(rows))
 
@@ -157,12 +157,12 @@ def export_notices():
     for r in rows:
         if not r.get('email'):
             psql("update public.company_exports_log set notified_at = now() where id = '%s'" % r['id']); continue   # company already deleted: nobody to tell
-        subject = 'وعد: تم تصدير بيانات منشأتك «%s»' % r['name']
-        body = ('السلام عليكم،\n\nصدّر فريق وعد نسخة كاملة من بيانات منشأة «%s» بتاريخ %s بتوقيت الرياض، بناء على طلبكم.\n\n'
-                'إذا لم تطلب ذلك أنت أو أحد المخوّلين في منشأتك، تواصل معنا فورا:\n%s · %s\n\nفريق وعد\n\n— — —\n'
-                'The Waad team exported a full copy of the data of «%s» on %s (Riyadh time), at your request. '
-                'If you did not ask for this, contact us right away: %s · %s') % (r['name'], r['at'], phone, cmail, r['name'], r['at'], phone, cmail)
-        if mail(r['email'], subject, body):
+        subject = 'إشعار: تصدير بيانات «%s»' % r['name']
+        body, html = letter('صدّرنا نسخة من بيانات منشأتك', ['السلام عليكم ورحمة الله،', 'للأمانة نُبلغكم بكل تصدير لبياناتكم: صدّر فريق وعد نسخة كاملة من بيانات «%s» بتاريخ %s بتوقيت الرياض، بناء على طلبكم.' % (r['name'], r['at'])],
+            box=('لم تطلبوا ذلك؟', ['إذا لم يطلبه أنت أو أحد المخوّلين في منشأتك، راسلنا فورا لنراجع الأمر معك.']), tone='warn',
+            facts=[('المنشأة', r['name']), ('الوقت (الرياض)', r['at'])], btn=('https://wa.me/966%s' % phone[1:], 'راسلنا واتساب'),
+            en=('We exported a copy of your company data', ['For your records: the Waad team exported a full copy of «%s» on %s (Riyadh time), at your request. If you did not ask for this, contact us right away.' % (r['name'], r['at'])], 'Message us on WhatsApp'))
+        if mail(r['email'], subject, body, html):
             psql("update public.company_exports_log set notified_at = now() where id = '%s'" % r['id']); n += 1
     print('export notices: sent %d of %d' % (n, len(rows)) if n else '::warning::%d export notice(s) due but none sent — check the e-mail secrets' % len(rows))
 
@@ -262,10 +262,12 @@ def support_team():
        where t.notified_at is null order by t.created_at limit 20) x"""))
     if not rows: return
     kinds = {'question': 'سؤال', 'problem': 'مشكلة', 'suggestion': 'اقتراح'}
-    title = 'وعد: %d طلب دعم جديد' % len(rows) if len(rows) > 1 else 'وعد: طلب دعم جديد'
+    title = 'وعد: ' + ar_n(len(rows), 'طلب دعم جديد', 'طلبا دعم جديدان', 'طلبات دعم جديدة', 'طلب دعم جديدا')
     body = title + '\n\n' + '\n\n'.join('• [%s] %s — %s (%s)\n%s' % (kinds.get(r['kind'], r['kind']), r['subject'], r['name'], r['author'] or '—', r['body']) for r in rows) \
         + '\n\nللرد افتح لوحة الإدارة ← طلبات الدعم:\n' + ADMIN + '#/support'
-    sent = [n for n, ok in (('email', mail(os.environ.get('NOTIFY_EMAIL_TO', '').strip() or USER, title, body)), ('whatsapp', whatsapp(body)), ('whatsapp-official', wa_cloud.send(body)), ('telegram', telegram(body))) if ok]
+    mtext, mhtml = letter(title.replace('وعد: ', ''), ['وصلت طلبات دعم جديدة من العملاء:'], box=('', ['[%s] %s — %s (%s): %s' % (kinds.get(r['kind'], r['kind']), r['subject'], r['name'], r['author'] or '—', r['body'][:300]) for r in rows]), tone='info',
+                          btn=(ADMIN + '#/support', 'افتح طلبات الدعم'), team=True)
+    sent = [n for n, ok in (('email', mail(os.environ.get('NOTIFY_EMAIL_TO', '').strip() or USER, title, mtext, mhtml)), ('whatsapp', whatsapp(body)), ('whatsapp-official', wa_cloud.send(body)), ('telegram', telegram(body))) if ok]
     if sent:
         psql('update public.support_tickets set notified_at = now() where id in (%s)' % ','.join("'%s'" % r['id'] for r in rows))
         print('support: told the team about %d request(s)' % len(rows))
@@ -278,8 +280,10 @@ def support_replies():
        where t.reply is not null and t.replied_at is not null and t.reply_notified_at is null order by t.replied_at limit 30) x"""))
     n = 0
     for r in rows:
-        if r.get('author') and mail(r['author'], 'وعد: رد على طلبك «%s»' % r['subject'],
-                'السلام عليكم،\n\nرد فريق وعد على طلبك «%s» لمنشأة «%s»:\n\n%s\n\nتشوف الرد كمان في النظام ← قائمة حسابك ← الدعم الفني.\n\nفريق وعد' % (r['subject'], r['name'], r['reply'])):
+        body, html = letter('وصلك رد من فريق وعد', ['السلام عليكم ورحمة الله،', 'شكرا لتواصلك معنا بخصوص «%s». هذا ردّنا:' % r['subject']], box=('', [r['reply']]), tone='info',
+            after=['إن بقي أي شيء غير واضح، اكتب لنا من «الدعم الفني» في النظام أو ردّ على هذه الرسالة.'], btn=(SITE + 'app/#/support', 'افتح الدعم الفني'),
+            en=('A reply from the Waad team', ['Thank you for getting in touch about «%s». Our reply is above; you can also read it under Support in the system.' % r['subject']], 'Open support'))
+        if r.get('author') and mail(r['author'], 'رد على طلبك: %s' % r['subject'], body, html):
             psql("update public.support_tickets set reply_notified_at = now() where id = '%s'" % r['id']); n += 1
     if rows: print('support: sent %d of %d replies' % (n, len(rows)))
 
@@ -296,16 +300,18 @@ def welcome():
     for r in rows:
         if not r.get('email'): continue
         until = (' حتى %s' % r['ends']) if r.get('ends') else ''
-        body = ('السلام عليكم،\n\nأهلاً بك في وعد! فعّلنا %s لمنشأة «%s»%s.\n\n'
-                'ادخل النظام: %sapp/\n\nأول ثلاث خطوات:\n'
-                '١. الإعدادات ← «بيانات تجريبية» إذا تبي تجرّب بدون بياناتك الحقيقية.\n'
-                '٢. الموظفون ← أضفهم واحد واحد أو ارفعهم من ملف Excel.\n'
-                '٣. أرسل للموظفين رمز المنشأة (%s) ليدخلوا برقمهم الوظيفي من جوالاتهم.\n\n'
-                'أي سؤال: من النظام ← قائمة حسابك ← الدعم الفني، أو واتساب/اتصال %s · %s\n\nفريق وعد\n\n— — —\n'
-                'Welcome to Waad! Your %s for «%s» is active%s. Sign in: %sapp/. Company code for staff: %s. Questions: Support in the account menu, or %s · %s') % (
-            'التجربة المجانية' if r['status'] == 'trial' else 'الاشتراك', r['name'], until, SITE, r.get('code') or '—', phone, email,
-            'free trial' if r['status'] == 'trial' else 'subscription', r['name'], (' until %s' % r['ends']) if r.get('ends') else '', SITE, r.get('code') or '—', phone, email)
-        if mail(r['email'], 'أهلاً بك في وعد: حسابك جاهز', body):
+        code = r.get('code') or '—'
+        body, html = letter('أهلا بك في وعد', ['السلام عليكم ورحمة الله،', 'يسعدنا انضمام «%s» إلى وعد. فعّلنا لكم %s%s، وحسابكم جاهز من الآن.' % (r['name'], 'التجربة المجانية' if r['status'] == 'trial' else 'الاشتراك', until),
+                 'جهّزنا لك ثلاث خطوات تختصر عليك البداية:'],
+            box=('', ['افتح «ابدأ هنا» من الصفحة الرئيسية: قائمة قصيرة بخطوات تجهيز منشأتك، تتعلّم كل خطوة تلقائيا عند إنجازها.',
+                      'انقل بياناتك من «الانتقال إلى وعد» في الإعدادات: ارفع ملفات الموظفين والعملاء والأصناف كما هي من نظامك السابق أو من Excel.',
+                      ('html', 'أرسل لموظفيك رمز المنشأة <b style="color:#142039;font-size:17px;letter-spacing:1px" dir="ltr">%s</b> ليدخلوا من جوالاتهم برقمهم الوظيفي.' % hesc(code))]), tone='steps',
+            after=['وإذا فضّلت أن نرتّب البداية معك، ردّ على هذه الرسالة أو راسلنا واتساب، ويسعدنا ذلك.'],
+            facts=[('رمز المنشأة', code)] + ([('صالح حتى', r['ends'])] if r.get('ends') else []), btn=(SITE + 'app/', 'ادخل إلى وعد'), btn2=(SITE + 'app/#/guide', 'دليل الاستخدام'),
+            en=('Welcome to Waad', ['We are glad to have «%s» with us. Your %s is active%s and your account is ready.' % (r['name'], 'free trial' if r['status'] == 'trial' else 'subscription', (' until %s' % r['ends']) if r.get('ends') else ''),
+                'Start with «Start here» on the home page, bring your data in through «Moving to Waad», and send your staff the company code %s.' % code,
+                'If you would like help getting started, just reply to this e-mail.'], 'Sign in'))
+        if mail(r['email'], 'أهلا بك في وعد، حسابك جاهز', body, html):
             psql("update public.company_subscriptions set welcomed_at = now() where company_id = '%s'" % r['company_id']); n += 1
     print('welcome: sent %d of %d' % (n, len(rows)))
 
@@ -330,10 +336,11 @@ def nurture():
         ar = tip[1] % {'code': r.get('code') or '—'} if tip else 'جرّب التقارير ولوحات التحكم: من «لوحة التحكم» ترى الموظفين والرواتب والمبيعات في صفحة واحدة.'
         en = tip[2] % {'code': r.get('code') or '—'} if tip else 'Try the dashboards: «Dashboard» shows staff, payroll and sales on one page.'
         left = (' تنتهي تجربتك في %s.' % r['ends']) if r.get('ends') else ''
-        body = ('السلام عليكم،\n\nخطوة واحدة تفيد منشأة «%s» في وعد هذا الأسبوع:\n\n%s\n\nادخل النظام: %sapp/\nدليل الاستخدام داخل النظام: %sapp/#/guide\n%s\n\n'
-                'أي سؤال: الدعم الفني من قائمة حسابك، أو %s · %s\n\nفريق وعد\n\n— — —\nOne useful step for «%s» this week:\n%s\nSign in: %sapp/') % (
-            r['name'], ar, SITE, SITE, left, phone, email, r['name'], en, SITE)
-        if mail(r['email'], 'خطوتك التالية في وعد', body):
+        body, html = letter('خطوة واحدة تفرق معكم هذا الأسبوع', ['السلام عليكم ورحمة الله،', 'نتمنى أن تكون تجربة «%s» مع وعد كما تحب. من واقع حسابكم، هذه الخطوة هي الأنفع لكم الآن:' % r['name']],
+            box=('', [ar]), tone='info', after=['تأخذ دقائق قليلة، وإن احتجت مساعدة في أي جزء منها فنحن على بُعد رسالة.'],
+            facts=[('تنتهي التجربة في', r['ends'])] if r.get('ends') else (), btn=(SITE + 'app/', 'ادخل إلى وعد'), btn2=(SITE + 'app/#/guide', 'دليل الاستخدام'),
+            en=('One step that makes a difference this week', ['We hope «%s» is getting on well with Waad. Based on your account, this is the most useful next step:' % r['name'], en, 'It takes a few minutes, and we are a message away if you need a hand.'], 'Sign in'), pre=ar[:90])
+        if mail(r['email'], 'خطوتك التالية في وعد', body, html):
             psql("select public.trial_nurture_mark('%s', '%s')" % (r['company_id'], r['step'])); n += 1
     print('nurture: sent %d of %d' % (n, len(rows)))   # counts only (public log)
 
@@ -352,6 +359,86 @@ def sar(x):   # the official riyal sign (an image: mail apps have no font for U+
     v = float(x or 0)
     return ('<span style="white-space:nowrap;direction:ltr;unicode-bidi:isolate;display:inline-block"><img src="%ssar%s.png" alt="SAR" width="15" height="14" '
             'style="vertical-align:-1px;border:0;margin-inline-end:4px">%s</span>') % (IMG, '-red' if v < 0 else '', money(v))
+# ---------- the designed e-mail every customer message uses (2026-12-05): logo bar, heading, text, a highlighted box, facts, buttons, English part ----------
+def brand_mail(title, paras, box=None, facts=(), btn=None, btn2=None, tone='info', en=None, footer=None, pre=None, after=(), team=False):
+    """title: the heading; paras: Arabic paragraphs (already escaped HTML allowed via ('html', s)); box: (heading, [lines]) shown
+    in a tinted panel (numbered when tone == 'steps'); facts: [(label, value)]; btn / btn2: (url, label); en: (title, [lines], button label);
+    tone: info | steps | warn | danger. Returns the HTML; the plain text is sent alongside it."""
+    F = "font-family:'IBM Plex Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif"
+    T = {'info': ('#EEF4FC', '#C9DBF3', '#1B6CC9'), 'steps': ('#F6F8FB', '#E3E8F0', '#142039'), 'warn': ('#FBF8F1', '#EADFC3', '#8A6D1F'), 'danger': ('#FDF2F2', '#F3C9C9', '#B42318')}[tone]
+    ltr = lambda t: re.sub(r'(\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2})?|\d+-\d+)', r'<span dir="ltr" style="unicode-bidi:isolate">\1</span>', t)   # dates and ranges read left to right   # dates read left to right inside Arabic
+    h = lambda s: s[1] if isinstance(s, tuple) and s[0] == 'html' else ltr(hesc(s).replace('\n', '<br>'))
+    body = ''.join('<p style="margin:0 0 14px;color:#1F2937;font-size:15px;line-height:1.9">%s</p>' % h(p) for p in paras)
+    if box:
+        head, lines = box
+        if tone == 'steps':
+            items = ''.join('<tr><td valign="top" style="padding:8px 0;width:34px"><div style="width:26px;height:26px;border-radius:13px;background:#142039;color:#C9B27B;font-weight:700;font-size:13px;text-align:center;line-height:26px">%d</div></td>'
+                            '<td style="padding:8px 0;color:#1F2937;font-size:15px;line-height:1.8">%s</td></tr>' % (i + 1, h(x)) for i, x in enumerate(lines))
+        elif len(lines) == 1:
+            items = '<tr><td style="padding:4px 0;color:#1F2937;font-size:15px;line-height:1.9">%s</td></tr>' % h(lines[0])
+        else:
+            items = ''.join('<tr><td valign="top" style="padding:6px 0;width:20px;color:%s;font-weight:700">●</td><td style="padding:6px 0;color:#1F2937;font-size:15px;line-height:1.8">%s</td></tr>' % (T[2], h(x)) for x in lines)
+        body += ('<div style="background:%s;border:1px solid %s;border-radius:12px;padding:14px 18px;margin:4px 0 16px">%s<table role="presentation" width="100%%" cellspacing="0" cellpadding="0">%s</table></div>'
+                 % (T[0], T[1], ('<div style="color:%s;font-weight:700;font-size:15px;margin-bottom:4px">%s</div>' % (T[2], hesc(head))) if head else '', items))
+    if facts:
+        body += ('<table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="border:1px solid #E6E8EC;border-radius:12px;border-collapse:separate;margin:4px 0 16px">%s</table>'
+                 % ''.join('<tr><td style="padding:10px 16px;color:#6B7280;font-size:14px;%s">%s</td><td style="padding:10px 16px;color:#142039;font-size:15px;font-weight:700;%s">%s</td></tr>'
+                           % ('' if i == 0 else 'border-top:1px solid #EEF0F3;', hesc(k), '' if i == 0 else 'border-top:1px solid #EEF0F3;', h(v)) for i, (k, v) in enumerate(facts)))
+    body += ''.join('<p style="margin:0 0 14px;color:#1F2937;font-size:15px;line-height:1.9">%s</p>' % h(x) for x in after)
+    btns = ''
+    if btn: btns += '<a href="%s" style="background:#1B6CC9;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 30px;border-radius:8px;display:inline-block;margin:4px">%s</a>' % (hesc(btn[0]), hesc(btn[1]))
+    if btn2: btns += '<a href="%s" style="background:#fff;color:#142039;border:1px solid #D7DCE3;text-decoration:none;font-weight:700;font-size:15px;padding:12px 24px;border-radius:8px;display:inline-block;margin:4px">%s</a>' % (hesc(btn2[0]), hesc(btn2[1]))
+    if btns: body += '<div style="text-align:center;margin:20px 0 6px">%s</div>' % btns
+    phone, cmail = contact()
+    help_ar = ('' if team else 'مع التحية،<br><b style="color:#142039">فريق وعد</b><br>'
+               '<span style="color:#9CA3AF">واتساب <a href="https://wa.me/966%s" style="color:#1B6CC9;text-decoration:none" dir="ltr">%s</a> · <a href="mailto:%s" style="color:#1B6CC9;text-decoration:none">%s</a></span>' % (phone[1:], phone, cmail, cmail))
+    en_h = ''
+    if en:
+        et, el, eb = (list(en) + [None, None])[:3]
+        en_h = ('<tr><td style="padding:18px 26px;border-top:1px solid #E6E8EC;background:#FAFBFC" dir="ltr"><div style="color:#142039;font-weight:700;font-size:15px;font-family:Inter,\'Segoe UI\',Arial,sans-serif">%s</div>%s%s</td></tr>'
+                % (hesc(et), ''.join('<div style="color:#4B5563;font-size:14px;line-height:1.7;margin-top:6px;font-family:Inter,\'Segoe UI\',Arial,sans-serif">%s</div>' % hesc(x) for x in (el or [])),
+                   ('<div style="margin-top:10px"><a href="%s" style="color:#1B6CC9;font-weight:700;text-decoration:none;font-family:Inter,\'Segoe UI\',Arial,sans-serif">%s →</a></div>' % (hesc(btn[0]), hesc(eb))) if eb and btn else ''))
+    return ('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>%(t)s</title></head>'
+      '<body style="margin:0;padding:0;background:#F1F3F6;%(F)s">'
+      '<div style="display:none;max-height:0;overflow:hidden;opacity:0">%(pre)s</div>'
+      '<table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="background:#F1F3F6"><tr><td align="center" style="padding:28px 12px">'
+      '<table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%%;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #E6E8EC">'
+      '<tr><td style="background:#142039;padding:20px 26px;border-bottom:3px solid #C9B27B"><table role="presentation" width="100%%"><tr>'
+      '<td><img src="%(img)slogo-mail-w.png" width="104" alt="وعد Waad" style="display:block;width:104px;height:auto;border:0"></td>'
+      '<td align="left" style="color:#C9B27B;font-size:12px;font-family:Inter,\'Segoe UI\',Arial,sans-serif">حلول دقيقة.. لوعد موثوق</td></tr></table></td></tr>'
+      '<tr><td style="padding:28px 26px 8px" dir="rtl"><div style="color:#142039;font-size:22px;font-weight:700;line-height:1.5;margin-bottom:16px">%(title)s</div>%(body)s</td></tr>'
+      '<tr><td style="padding:4px 26px 22px;color:#374151;font-size:14px;line-height:1.9" dir="rtl">%(help)s</td></tr>'
+      '%(en)s'
+      '<tr><td style="padding:16px 26px 22px;color:#9CA3AF;font-size:12px;line-height:1.8;border-top:1px solid #E6E8EC" dir="rtl">%(foot)sشركة وعد لتقنية المعلومات · Waad Information Technology Company</td></tr>'
+      '</table></td></tr></table></body></html>') % {'t': hesc(title), 'F': F, 'pre': hesc(pre or title), 'img': IMG, 'title': ltr(hesc(title)), 'body': body, 'help': help_ar, 'en': en_h,
+                                                     'foot': (hesc(footer) + '<br>') if footer else ''}
+
+# Arabic counting: 1 طلب, 2 طلبان, 3–10 طلبات, 11+ طلبًا
+def ar_n(n, one, two, few, many): return one if n == 1 else two if n == 2 else '%d %s' % (n, few) if 3 <= n % 100 <= 10 else '%d %s' % (n, many)
+
+# one message, two forms: the designed HTML and the same words as plain text (for mail apps that show no HTML)
+def _plain(x): return re.sub(r'<[^>]+>', '', x[1]) if isinstance(x, tuple) else str(x)
+def letter(title, paras, box=None, facts=(), btn=None, btn2=None, tone='info', after=(), en=None, footer=None, pre=None, team=False):
+    html = brand_mail(title, list(paras), box=box, facts=facts, btn=btn, btn2=btn2, tone=tone, after=list(after), en=en, footer=footer, pre=pre, team=team)
+    t = [title, '']
+    t += [_plain(x) + '\n' for x in paras]
+    if box:
+        if box[0]: t.append(box[0])
+        t += [('%d. ' % (i + 1) if tone == 'steps' else '• ') + _plain(x) for i, x in enumerate(box[1])]; t.append('')
+    if facts: t += ['%s: %s' % (k, _plain(v)) for k, v in facts] + ['']
+    t += [_plain(x) + '\n' for x in after]
+    if btn: t.append('%s: %s' % (btn[1], btn[0]))
+    if btn2: t.append('%s: %s' % (btn2[1], btn2[0]))
+    if btn or btn2: t.append('')
+    if not team:
+        phone, cmail = contact()
+        t += ['مع التحية،', 'فريق وعد', 'واتساب %s · %s' % (phone, cmail)]
+    if footer: t += ['', footer]
+    if en:
+        t += ['', '— — —', en[0]] + list(en[1] or [])
+        if len(en) > 2 and en[2] and btn: t.append('%s: %s' % (en[2], btn[0]))
+    return '\n'.join(t).strip() + '\n', html
+
 def html_mail(kind_ar, kind_en, name, when_ar, when_en, cards, team, attention, note=None, team_t='فريقك هذا الأسبوع', btn=None, stop=''):
     F = "font-family:'IBM Plex Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif"
     def card(c):
@@ -843,9 +930,10 @@ def report_schedules():
     for r in rows:
         if not r.get('email'): continue
         link = '%sapp/#/myreports/%s' % (SITE, r['id'])
-        body = ('السلام عليكم،\n\nتقريرك «%s» في «%s» جاهز للاطلاع (يُفتح بعد تسجيل الدخول):\n%s\n\nلإيقاف هذا الإيميل: افتح التقرير ← تعديل ← الإرسال بالإيميل: بدون.\n\nفريق وعد\n\n— — —\n'
-                'Your report «%s» at «%s» is ready (opens after you sign in):\n%s') % (r['name'], r['company'], link, r['name'], r['company'], link)
-        if mail(r['email'], 'وعد: تقرير «%s»' % r['name'], body):
+        body, html = letter('تقريرك «%s» جاهز' % r['name'], ['السلام عليكم ورحمة الله،', 'تقريرك المجدول في «%s» جاهز. يُفتح الرابط بعد تسجيل دخولك، ولا نرسل أرقام التقرير في البريد حفاظا على سرّيتها.' % r['company']],
+            btn=(link, 'افتح التقرير'), footer='لإيقاف هذا البريد: افتح التقرير ← تعديل ← الإرسال بالبريد: بدون.',
+            en=('Your report «%s» is ready' % r['name'], ['It opens after you sign in; we never put the report\'s figures in an e-mail.'], 'Open the report'))
+        if mail(r['email'], 'تقريرك «%s» جاهز' % r['name'], body, html):
             psql("select public.report_schedule_sent('%s')" % r['id']); n += 1
     print('scheduled reports: %d e-mails of %d due' % (n, len(rows)))
 
@@ -890,10 +978,11 @@ def approval_reminders():
     for r in rows:
         if not r.get('email'): continue
         lines = ['• ' + x for x in r['lines']]
-        body = ('السلام عليكم،\n\nهذه الطلبات في «%s» تنتظر اعتمادك منذ أيام:\n\n%s\n\nللاعتماد أو الرفض: %sapp/#/approvals\n\nفريق وعد\n\n— — —\n'
-                'These requests at «%s» have been waiting for your approval for days:\n%s\nApprove or reject: %sapp/#/approvals') % (
-            r['company'], '\n'.join(lines), SITE, r['company'], '\n'.join(lines), SITE)
-        if mail(r['email'], 'وعد: %d طلب متأخر بانتظار اعتمادك' % len(lines), body):
+        body, html = letter(ar_n(len(lines), 'طلب بانتظار قرارك', 'طلبان بانتظار قرارك', 'طلبات بانتظار قرارك', 'طلبا بانتظار قرارك'), ['السلام عليكم ورحمة الله،', 'هذه الطلبات في «%s» تنتظر اعتمادك منذ أيام، وأصحابها بانتظار ردّك:' % r['company']],
+            box=('', list(r['lines'])), tone='warn', after=['يكفي فتح «الاعتمادات» للموافقة أو الرفض، وإن كنت في إجازة تستطيع تفويض زميل من الصفحة نفسها.'],
+            btn=(SITE + 'app/#/approvals', 'افتح الاعتمادات'),
+            en=(('1 request is' if len(lines) == 1 else '%d requests are' % len(lines)) + ' waiting for your decision', ['These requests at «%s» have been waiting for your approval for some days:' % r['company']] + list(r['lines'])[:5], 'Open approvals'))
+        if mail(r['email'], ar_n(len(lines), 'طلب بانتظار قرارك', 'طلبان بانتظار قرارك', 'طلبات بانتظار قرارك', 'طلبا بانتظار قرارك') + ' في وعد', body, html):
             psql("select public.approval_reminders_mark('%s', array[%s]::text[])" % (r['user_id'], ','.join(sqlq(k) for k in r['keys'])))
             n += 1
     print('approval reminders: %d e-mails of %d due' % (n, len(rows)))
