@@ -1647,6 +1647,13 @@ with sync_playwright() as pw:
     go(o, '#/dash/group'); o.wait_for_selector('.gdv'); o.select_option('.gdv', 'upi'); o.wait_for_selector('#gun'); o.click('#gun'); o.wait_for_selector('#dlg[open] input[name=h]')
     o.fill('#dlg input[name=h]', '1000'); o.fill('#dlg input[name=m]', '20'); modal_ok(o); o.wait_for_timeout(800)
     ok(sql("select count(*) from group_upi where held = 1000 and margin_pct = 20") == '1' and 'الربح غير المحقق' in o.inner_text('#gbody'), 'groups: inventory held from a sister is recorded and its unrealised profit eliminated')
+    # an asset sold to the sister (0200)
+    co_s = sql("select id from companies where name = 'شركة التجارة الشقيقة'")
+    sqlx("insert into fixed_assets(company_id, code, name, acquire_date, cost, life_months, status, disposed_on, disposal_amount) values ('%s', 'E2E-FA1', 'سيارة نقل', current_date - 500, 50000, 60, 'disposed', current_date - 30, 60000)" % cid0)
+    sqlx("insert into fixed_assets(company_id, code, name, acquire_date, cost, life_months) values ('%s', 'E2E-FA2', 'سيارة نقل (من الشقيقة)', current_date - 30, 60000, 60)" % co_s)
+    go(o, '#/parties/customer'); go(o, '#/dash/group'); o.wait_for_selector('.gdv'); o.select_option('.gdv', 'fa'); o.wait_for_selector('#gfn'); o.click('#gfn'); o.wait_for_selector('#dlg[open] select[name=s]')
+    o.select_option('#dlg select[name=s]', sql("select id from fixed_assets where code = 'E2E-FA1'")); o.select_option('#dlg select[name=b]', sql("select id from fixed_assets where code = 'E2E-FA2'")); modal_ok(o); o.wait_for_timeout(800)
+    ok(sql("select count(*) from group_asset_ic") == '1' and 'سيارة نقل' in o.inner_text('#gbody'), 'groups: an asset sold to a sister is linked and its gain (10,000) shown as unrealised')
     # IFRS 16 remeasurement (0199): a lease in arrears, six months posted and paid, then the rent rises
     go(o, '#/leases'); o.wait_for_selector('#lsn'); o.click('#lsn'); o.wait_for_selector('#dlg[open] input[name=name]')
     ls_start = sql("select date_trunc('month', current_date - interval '6 months')::date::text")

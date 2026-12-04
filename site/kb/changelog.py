@@ -10,6 +10,7 @@ RELEASES = [
   ('قائمة أخف: الشاشات المترابطة صارت رابطا واحدا تفتح منه تبويباتها، دون حذف أي ميزة', 'A lighter menu: related screens are now one link that opens their tabs, with no feature removed'),
   ('إعادة قياس عقد الإيجار عند تغيّر الإيجار أو المدة أو معدل الخصم وفق IFRS 16، مع عرض الأرقام قبل الترحيل', 'Lease remeasurement when the rent, term or discount rate changes under IFRS 16, with the figures shown before posting'),
   ('القوائم الموحدة تستبعد الربح غير المحقق في بضاعة اشترتها شركة من أختها ولم تُبع بعد، مع نسبة ربح مقترحة من دفاتر البائع', 'Consolidated statements eliminate the unrealised profit in goods a company bought from its sister and has not sold yet, with a margin proposed from the seller\'s books'),
+  ('القوائم الموحدة تستبعد ربح الأصل الثابت الذي باعته شركة لأختها، ويتحقق تدريجيا مع إهلاكه', 'Consolidated statements eliminate the gain on a fixed asset sold to a sister company, earned gradually as it is depreciated'),
   ('ربط بريد Outlook و Microsoft 365 للتوظيف والدعم بخطوات تحويل واضحة', 'Outlook and Microsoft 365 recruitment and support mailboxes connect through clear forwarding steps'),
   ('المرفقات تُحفظ في مخزن ملفات خاص ومحمي بدل قاعدة البيانات، فتبقى قاعدة البيانات أخف وأسرع، ويُفتح كل ملف برابط مؤقت لمن يحق له فقط', 'Attachments are kept in a private, protected file store instead of the database, so the database stays lighter and faster; each file opens through a short-lived link only for those allowed to see it'),
  ]),

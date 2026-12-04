@@ -305,8 +305,12 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أصدر إشعاراً دائناً عليه ثم فاتورة صحيحة جديدة	issue a credit note on it, then a new correct invoice
 أصدر له شهادة خدمة	issue a service certificate instead
 أصل	asset(s)
+أصل البائع	Seller's asset
+أصل البائع لم يُستبعد	The seller's asset has not been disposed of
 أصل القروض المتبقي	Loan principal outstanding
+أصل المشتري	Buyer's asset
 أصل ثابت	Fixed asset
+أصل ثابت باعته شركة لأختها	A fixed asset a company sold to its sister
 أصل جديد	New asset
 أصل حق الاستخدام	Right-of-use asset
 أصل حق الاستخدام بعد التغيير	Right-of-use asset after the change
@@ -327,6 +331,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أصناف وصلت حد إعادة الطلب	Items at reorder level
 أصناف يدويا	items by hand
 أصول	Asset
+أصول بيعت بين الشركات	Assets sold between companies
 أصول ثابتة	Fixed assets
 أصول حق الاستخدام	Right-of-use assets
 أضعاف	Times
@@ -1340,6 +1345,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة».	Choose «Add to Home Screen», then «Add».
 اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».	Choose «Install app» or «Add to Home screen».
 اختر أصلا أو سيارة أو اكتب اسم المعدّة	Choose an asset or a vehicle, or name the equipment
+اختر أصلا باعته شركة وأصلا اشترته أختها في المجموعة	Choose an asset a company sold and the asset its sister bought, in the group
 اختر اسما آخر	pick another name
 اختر اسماً آخر	pick another name
 اختر الأحداث	Choose the events
@@ -3713,6 +3719,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المساعدة	Helpfulness
 المسافات لا تهم	spaces do not matter
 المسافرون	Travellers
+المستبعد في دفاتره	disposed of in its books
 المستحق	Payable
 المستحق حتى اليوم	Accrued to date
 المستحق عليكم	Amount due from you
@@ -4685,6 +4692,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تاريخ البدء	Start date
 تاريخ البداية	Start date
 تاريخ البنك	Bank date
+تاريخ البيع	Sale date
 تاريخ التحقيق	Investigation date
 تاريخ التحقيق غير صحيح	Invalid investigation date
 تاريخ التسليم	Issue date
@@ -4757,6 +4765,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تاريخ انتهاء الشهادة	Certificate expiry date
 تاريخ انتهاء العرض بعد تاريخه	Quotation expiry must be after its date
 تاريخ بداية العقد مطلوب	The contract start date is required
+تاريخ شراء أصل المشتري أقدم من تاريخ البيع	The buyer's asset was acquired before the sale date
 تاريخ صلاحية	Expiry date of
 تاريخ غير صحيح	Invalid date
 تاريخ كشف الحساب	Bank statement date
@@ -4861,6 +4870,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تحصيل ينتقل لما بعد الـ	Collections moved past the
 تحصيلات من العملاء	Collections from customers
 تحقق	Verify
+تحقق بالإهلاك	Earned through depreciation
 تحقق مرة ثانية	Check again
 تحقق من الأرقام	Check the numbers
 تحقق من الأسعار	check the prices
@@ -5583,6 +5593,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ثم اختبار تُصحَّح إجاباته على الخادم	then a quiz marked on the server
 ثم اختر الأصناف المعروضة من شاشة الأصناف	then choose the items to show from the items screen
 ثم ادخل من هنا	then sign in here
+ثم اربط أصل البائع المستبعد بأصل المشتري هنا	then link the seller's disposed asset to the buyer's asset here
 ثم اربط بريد	then connect the
 ثم اربطه به هنا	then link it here
 ثم اربطها هنا	then link it here
@@ -6332,10 +6343,13 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 راسل الدعم الفني	contact support
 راكد بقيمة	is slow-moving, worth
 ربح	Gain
+ربح البائع	Seller's gain
 ربح البائع فيها لم يتحقق للمجموعة بعد	the seller's profit in them is not yet earned by the group
+ربح البائع لا يتحقق للمجموعة	the seller's gain is not earned by the group
 ربح ثابت على أصل القرض	Flat profit on the original amount
 ربح على الرصيد المتناقص	profit on the declining balance
 ربط	Link
+ربط أصل بيع بين الشركات	Link an asset sold between companies
 ربط البريد	Connect mailbox
 ربط السجل بحسابك	Link record to your account
 ربط الشركات كعملاء وموردين	Link the companies as customers and suppliers
@@ -6752,6 +6766,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 سجّل استلام المبلغ في البنك الآن	Record the amount received in the bank now
 سجّل الإرجاع أولا	Record the return first
 سجّل الإقامة ورخصة العمل وجواز السفر	record the iqama, work permit and passport
+سجّل البيع في دفاتر الشركتين كالمعتاد	Record the sale in both companies' books as usual
 سجّل التأشيرة أولا	Record the visa first
 سجّل التأشيرة أولاً	Record the visa first
 سجّل التحقيق أولا	Record the investigation first
@@ -7657,6 +7672,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 غير متوازن	Unbalanced
 غير محدد	indefinite
 غير محدد المدة	Indefinite
+غير محقق	Unrealised
 غير مخزّن في موقع	Not placed in a bin
 غير مربوطة	Not linked
 غير مرتبط بالوظيفة	Not related to the job
@@ -7905,6 +7921,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 في النظام	System qty
 في حدود الأصول المحسومة	within the deducted assets
 في حساب قوقل لهذا البريد	in this mailbox's Google account
+في دفاتر الشركة الشقيقة	in the sister company's books
+في دفاتر شركات المجموعة	in the group companies' books
+في دفاتره بعد	in its books yet
 في رمضان	In Ramadan
 في سلسلة الفرع مستندات لم تصل زاتكا بعد	The branch chain still has documents that have not reached ZATCA
 في طريقة الأجر من ملف الموظف	as the pay basis in the employee file
@@ -7921,6 +7940,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 في نظام وعد	in Waad
 في يناير عن السنة الماضية	in January for the past year
 في يناير ويوليو	in January and July
+فيبقى الأصل في القوائم الموحدة بقيمته الدفترية عند البائع	so the asset stays in the consolidated statements at the seller's carrying amount
 فيبقى الفرق الفعلي عند السداد	so the actual difference stays at payment
 فيتغيّر جدول الورديات لكما تلقائيا	and the roster changes for both of you automatically
 فيتنامي	Vietnamese
@@ -8312,6 +8332,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا توجد أصناف مخزنية لها حركة	No stock items with movement
 لا توجد أصناف مطابقة	No matching items
 لا توجد أصول	No assets
+لا توجد أصول بيعت بين شركات المجموعة	No assets sold between the group's companies
 لا توجد أعضاء	No members
 لا توجد أقسام	No departments
 لا توجد أقسام متاحة لك في هذا التقرير	No sections of this report are available to you.
@@ -8636,6 +8657,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يوجد آيبان	No IBAN
 لا يوجد أحد خارج المملكة	Nobody is abroad
 لا يوجد أرشيف متاح لصلاحياتك	No archive is open to your permissions
+لا يوجد أصل مستبعد	No disposed asset
 لا يوجد أعضاء	No members
 لا يوجد أي تصدير	No exports
 لا يوجد أي تغيير	No changes
@@ -10499,6 +10521,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 واقتطاع التلفيات كذلك	and so do damage deductions
 واكتب اسما مثل	and type a name such as
 واكتب الرمز الظاهر لحساب وعد	and type the code shown for the Waad account
+والأصول الثابتة المبيعة بين الشركات من تبويبها	and fixed assets sold between the companies from their tab
 والأصول المشتراة من شركة شقيقة	and assets bought from a sister company
 والأصول غير الملموسة	intangible assets
 والإشعارات الآلية	and webhooks
@@ -10902,6 +10925,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ويتابعها النظام وينبه قبل انتهائها	and the system tracks it and alerts before expiry
 ويتحدّث تلقائيا	and it updates by itself
 ويتحدّث تلقائياً	and it updates by itself
+ويتحقق الربح تدريجيا مع إهلاك المشتري للأصل	and the gain is earned gradually as the buyer depreciates the asset
 ويجوز حسم الديون المستحقة بسبب العمل كرصيد السلف	work-related debts such as outstanding advances may be deducted
 ويجوز شهر إضافي بدون أجر	plus an optional unpaid month
 ويحق لك العدول عنها خلال	You may withdraw it within
@@ -11363,6 +11387,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يومياً أو	a day or
 يومين	two days
 يونيو	June
+يُباع	sold
 يُبنى الهيكل من	The chart is built from
 يُترك فارغا لاستخدام المهام المقترحة	Leave empty to use the suggested tasks
 يُترك فارغا لاستخدام مكان المنشأة	Leave empty to use the company place

@@ -173,6 +173,7 @@ const GUIDE = {
     { id: 'upi', go: '#/dash/group', t: ['الربح غير المحقق بين شركات المجموعة', 'Unrealised profit between group companies'], s: [
       ['في «المجموعة» اختر تبويب «الربح غير المحقق في المخزون».', 'In «Group», choose the «Unrealised profit in inventory» tab.'],
       ['في نهاية كل فترة سجّل ما بقي عند كل شركة من بضاعة اشترتها من أختها، بتكلفة المشتري. يقترح وعد نسبة ربح البائع.', 'At each period end record what each company still holds of goods bought from its sister, at the buyer\'s cost. Waad proposes the seller\'s margin.'],
+      ['وأصل ثابت باعته شركة لأختها: سجّل البيع في دفتري الشركتين، ثم في تبويب «أصول بيعت بين الشركات» اربط أصل البائع بأصل المشتري.', 'A fixed asset one company sold its sister: record the sale in both books, then link the seller\'s asset to the buyer\'s in the «Assets sold between companies» tab.'],
       ['تُعدّل القوائم الموحدة وحدها؛ دفاتر الشركات لا تتغير.', 'Only the consolidated statements change; the companies\' books do not.']] },
     { id: 'arch', go: '#/archive', t: ['الأرشيف لكل قسم', 'The archive of every department'], s: [
       ['افتح «الأرشيف» واختر القسم: يظهر فيه تلقائيا ما انتهى، مثل الموظفين السابقين والمسيرات المعتمدة والفواتير الملغاة أو القديمة والعقود والمشاريع المنتهية.', 'Open «Archive» and pick the department: what finished shows by itself, such as former employees, approved payrolls, void or old invoices, ended contracts and projects.'],

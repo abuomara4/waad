@@ -4262,6 +4262,32 @@ select t.ok(coalesce((select sum(adj) from public.group_elims(:'grp', current_da
 select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
 select t.err($$select public.group_upi_set('$$ || :'grp' || $$', current_date, '$$ || :'cid4' || $$', '$$ || :'cid' || $$', 10, 10)$$, '42501|لمالك', 'group: only the group owner records unrealised profit');
 reset role;
+-- 0200 an asset sold between sisters: cost 10,000, sold for 12,000 (gain 2,000); the buyer depreciates 12,000 over 12 months, 3 months so far
+insert into public.fixed_assets(company_id, code, name, acquire_date, cost, life_months) values (:'cid4', 'FA-IC1', 'رافعة شوكية', current_date - 400, 10000, 60) returning id as fas \gset
+insert into public.fixed_assets(company_id, code, name, acquire_date, cost, life_months) values (:'cid', 'FA-IC2', 'رافعة شوكية (من الشقيقة)', current_date - 95, 12000, 12) returning id as fab \gset
+insert into public.asset_depreciation(asset_id, company_id, period, amount) select :'fab', :'cid', (current_date - 95 + (k * 30))::date, 1000 from generate_series(1, 3) k;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.group_fa_link('$$ || :'grp' || $$', '$$ || :'fas' || $$', '$$ || :'fab' || $$')$$, 'لم يُستبعد', 'group: the seller''s asset must be sold in its own books first');
+select public.asset_dispose(:'fas', current_date - 96, 12000, '1110');
+select (select amount from public.group_income_statement(:'grp', current_date - 120, current_date) where section = 'net_profit') as fnp0 \gset
+select public.group_fa_link(:'grp', :'fas', :'fab') as fal \gset
+select t.ok((select (x->0->>'gain')::numeric = 2000 and (x->0->>'realised')::numeric = 500 and (x->0->>'unrealised')::numeric = 1500 from (select public.group_fa_list(:'grp', current_date) x) q),
+  'group: the 2,000 gain on an asset sold to a sister is earned as the buyer depreciates it (3,000 of 12,000 → 500 so far)');
+select t.ok((select amount from public.group_income_statement(:'grp', current_date - 120, current_date) where section = 'net_profit') = :fnp0 - 1500
+  and (select elim = -2000 from public.group_balance_sheet(:'grp', current_date) where code = '1700') and (select elim = 500 from public.group_balance_sheet(:'grp', current_date) where code = '1790'),
+  'group: the gain leaves the period profit, the asset goes back to the seller''s carrying amount, and the extra depreciation is reversed');
+select t.ok((select abs(sum(amount) filter (where section = 'asset') - sum(amount) filter (where section in ('liab','equity'))) < 0.01 from public.group_balance_sheet(:'grp', current_date))
+  and (select abs(sum(debit) - sum(credit)) < 0.01 from public.group_trial_balance(:'grp', current_date)), 'group: with an asset sold between sisters the consolidated statements still balance');
+-- the last month (depreciation dated 5 days ago): 2,000 × 3,000/12,000 − 2,000 × 2,000/12,000 = 500 − 333.33 = 166.67 reversed; the sale is outside the window
+select t.ok(coalesce((select elim from public.group_income_statement(:'grp', current_date - 10, current_date) where code = '4900'), 0) = 0
+  and (select elim = -166.67 from public.group_income_statement(:'grp', current_date - 10, current_date) where code = '5700'),
+  'group: a later period only reverses that period''s extra depreciation (166.67); the gain stays in the period of the sale');
+select public.group_fa_unlink(:'fal');
+select t.ok((select count(*) from public.group_asset_ic) = 0, 'group: the owner can remove the link');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select t.err($$select public.group_fa_link('$$ || :'grp' || $$', '$$ || :'fas' || $$', '$$ || :'fab' || $$')$$, '42501|لمالك', 'group: only the group owner links assets between sisters');
+reset role;
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
 reset role;
 select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;

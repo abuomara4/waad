@@ -265,7 +265,7 @@ async function dashBranches(box, title) {
 
 // «المجموعة» (0141): the group's companies side by side, and its consolidated income statement, balance sheet and trial
 // balance — every account with each company's share and the total. Transactions between the companies are not eliminated yet.
-const GROUP_V = [['sum', 'الشركات جنبا إلى جنب'], ['is', 'قائمة الدخل الموحدة'], ['bs', 'الميزانية الموحدة'], ['tb', 'ميزان المراجعة الموحد'], ['ic', 'مطابقة المعاملات بين الشركات'], ['upi', 'الربح غير المحقق في المخزون']];
+const GROUP_V = [['sum', 'الشركات جنبا إلى جنب'], ['is', 'قائمة الدخل الموحدة'], ['bs', 'الميزانية الموحدة'], ['tb', 'ميزان المراجعة الموحد'], ['ic', 'مطابقة المعاملات بين الشركات'], ['upi', 'الربح غير المحقق في المخزون'], ['fa', 'أصول بيعت بين الشركات']];
 async function dashGroup(box, title) {
   const g = S.group; if (!g) { box.innerHTML = ''; return; }
   const pre = LS.get('waad.odp') || 'y', [from, to] = anPreset(pre), v = GROUP_V.some(x => x[0] === LS.get('waad.gdv')) ? LS.get('waad.gdv') : 'sum';
@@ -315,6 +315,13 @@ async function dashGroup(box, title) {
       <div class="card">${tbl([{ t: 'التاريخ', h: r => fdate(r.as_of) + (r.current ? '' : ` <span class="small muted">${esc(tr('(سابق)'))}</span>`) }, { t: 'البائع', h: r => `<b data-nt>${esc(r.seller_name)}</b>` }, { t: 'المشتري', h: r => `<span data-nt>${esc(r.buyer_name)}</span>` },
         { t: 'المخزون المتبقي', r: 1, h: r => money(r.held) }, { t: 'نسبة الربح', r: 1, h: r => `<span class="num">${n0(r.margin_pct)}%</span>` }, { t: 'الربح المستبعد', r: 1, h: r => r.current ? `<b>${money(r.profit)}</b>` : `<span class="muted">${money(r.profit)}</span>` },
         { t: '', h: r => `<button type="button" class="btn sm" data-gud="${r.id}">${esc(tr('حذف'))}</button>` }], x.rows, { empty: 'لا يوجد مخزون مشترى من شركة شقيقة مسجّل' })}</div>`;
+  } else if (v === 'fa') {
+    const x = await db.rpc('group_fa_list', { p_group: g.id, p_at: to });
+    body = `<div class="card"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><p class="muted small" style="margin:0;max-width:680px">${esc(tr('أصل ثابت باعته شركة لأختها: ربح البائع لا يتحقق للمجموعة، فيبقى الأصل في القوائم الموحدة بقيمته الدفترية عند البائع، ويتحقق الربح تدريجيا مع إهلاك المشتري للأصل (المعيار الدولي 10، الفقرة ب86). سجّل البيع في دفاتر الشركتين كالمعتاد، ثم اربط أصل البائع المستبعد بأصل المشتري هنا.'))}</p>
+        <button type="button" class="btn sm pri" id="gfn">+ ${esc(tr('ربط أصل بيع بين الشركات'))}</button></div></div>
+      <div class="card">${tbl([{ t: 'تاريخ البيع', h: r => fdate(r.sold_on) }, { t: 'البائع', h: r => `<b data-nt>${esc(r.seller_name)}</b><div class="small muted">${esc(r.seller_asset)}</div>` }, { t: 'المشتري', h: r => `<span data-nt>${esc(r.buyer_name)}</span><div class="small muted">${esc(r.buyer_asset)}</div>` },
+        { t: 'سعر البيع', r: 1, h: r => money(r.price) }, { t: 'ربح البائع', r: 1, h: r => money(r.gain) }, { t: 'تحقق بالإهلاك', r: 1, h: r => money(r.realised) }, { t: 'غير محقق', r: 1, h: r => `<b>${money(r.unrealised)}</b>` },
+        { t: '', h: r => `<button type="button" class="btn sm" data-gfd="${r.id}">${esc(tr('حذف'))}</button>` }], x, { empty: 'لا توجد أصول بيعت بين شركات المجموعة' })}</div>`;
   } else {
     const rows = await db.rpc('group_trial_balance', { p_group: g.id, p_as_of: to }), sd = rows.reduce((a, x) => a + n0(x.debit), 0), sc = rows.reduce((a, x) => a + n0(x.credit), 0);
     body = `<div class="card">${tbl([{ t: 'الحساب', h: x => `<span class="num">${esc(x.code === 'IC' ? '' : x.code)}</span> ${esc(tr(x.name))}` }, ...cos.map(c => ({ t: c.name, r: 1, h: x => by(x, c.id) ? money(by(x, c.id)) : '' })), elCol,
@@ -330,7 +337,7 @@ async function dashGroup(box, title) {
         <button type="button" class="btn sm" id="gx">Excel</button><button type="button" class="btn sm" id="gp">${esc(tr('طباعة'))}</button></div></div>
     <div class="muted small" style="margin-bottom:6px"><b data-nt>${esc(g.name)}</b> · ${v === 'bs' || v === 'tb' ? esc(tr('حتى تاريخ')) + ' ' + fdate(to) : fdate(from) + ' – ' + fdate(to)}</div>
     <div id="gbody">${body}</div>
-    <p class="note small">${esc(tr('القوائم تجمع دفاتر شركات المجموعة حسب رمز الحساب، وتُستبعد المعاملات بين شركاتها (الإيراد مقابل التكلفة، والذمم المدينة مقابل الدائنة) دون أن تتغير دفاتر أي شركة. ويُستبعد الربح غير المحقق في بضاعة لم تُبع بعد خارج المجموعة من تبويبه. يُسوّى يدويا: الأصول الثابتة المشتراة من شركة شقيقة.'))}</p>`;
+    <p class="note small">${esc(tr('القوائم تجمع دفاتر شركات المجموعة حسب رمز الحساب، وتُستبعد المعاملات بين شركاتها (الإيراد مقابل التكلفة، والذمم المدينة مقابل الدائنة) دون أن تتغير دفاتر أي شركة. ويُستبعد الربح غير المحقق في بضاعة لم تُبع بعد خارج المجموعة من تبويبه. والأصول الثابتة المبيعة بين الشركات من تبويبها.'))}</p>`;
   if ($('#glk', box)) $('#glk', box).onclick = () => busy($('#glk', box), async () => { const n = await db.rpc('group_link_parties', { p_group: g.id }); toast(n ? tr('تم الربط') + ': ' + n : tr('الشركات مرتبطة بالفعل')); });
   if ($('#gun', box)) $('#gun', box).onclick = () => { const f0 = modal(tr('مخزون متبقٍ من شركة شقيقة'), `<div class="fg">${field('التاريخ (نهاية الفترة)', inp('d', to, 'type="date" required'))}
         ${field('البائع', `<select name="s">${cos.map(c => opt(c.id, c.name, '')).join('')}</select>`)}${field('المشتري (الذي ما زالت البضاعة عنده)', `<select name="b">${cos.map(c => opt(c.id, c.name, (cos[1] || {}).id)).join('')}</select>`)}
@@ -339,6 +346,14 @@ async function dashGroup(box, title) {
       const fm = $('#mform', f0), sug = async () => { if (fm.s.value === fm.b.value) { $('#gum', f0).textContent = ''; return; } const m = await db.rpc('group_upi_margin', { p_group: g.id, p_seller: fm.s.value, p_buyer: fm.b.value, p_to: fm.d.value }).catch(() => null);
         $('#gum', f0).textContent = m == null ? tr('لا مبيعات من البائع لهذه الشركة في آخر 12 شهرا؛ أدخل النسبة.') : tr('نسبة ربح البائع على مبيعاته لهذه الشركة في آخر 12 شهرا') + ': ' + m + '%'; if (m != null && !fm.m.value) fm.m.value = m; };
       ['s', 'b', 'd'].forEach(k => fm[k].addEventListener('change', sug)); sug(); };
+  if ($('#gfn', box)) $('#gfn', box).onclick = async () => {
+    const fas = await db.get('fixed_assets', { company_id: 'in.(' + cos.map(c => c.id).join(',') + ')', select: 'id,company_id,code,name,status,disposed_on,disposal_amount', order: 'code' }).catch(() => []);
+    const sold = fas.filter(a => a.status === 'disposed'), act = fas.filter(a => a.status === 'active'), lab = a => cname(a.company_id) + ' · ' + a.code + ' ' + a.name;
+    if (!sold.length) return toast(tr('لا يوجد أصل مستبعد (مبيع) في دفاتر شركات المجموعة'));
+    modal(tr('ربط أصل بيع بين الشركات'), `<div class="fg">${field('أصل البائع (المستبعد في دفاتره)', `<select name="s">${sold.map(a => opt(a.id, lab(a) + (a.disposed_on ? ' · ' + a.disposed_on : ''), '')).join('')}</select>`, 'wide')}
+        ${field('أصل المشتري (في دفاتر الشركة الشقيقة)', `<select name="b">${act.map(a => opt(a.id, lab(a), '')).join('')}</select>`, 'wide')}${field('ملاحظة', inp('n', '', 'maxlength="300"'), 'wide')}</div>`,
+      { onOk: async f => { await db.rpc('group_fa_link', { p_group: g.id, p_seller_asset: f.s, p_buyer_asset: f.b, p_note: f.n || null }); toast(tr('تم الحفظ')); dashGroup(box, title).catch(() => {}); } }); };
+  $$('[data-gfd]', box).forEach(b => b.onclick = () => busy(b, async () => { await db.rpc('group_fa_unlink', { p_id: b.dataset.gfd }); dashGroup(box, title).catch(() => {}); }));
   $$('[data-gud]', box).forEach(b => b.onclick = () => busy(b, async () => { await db.rpc('group_upi_delete', { p_id: b.dataset.gud }); dashGroup(box, title).catch(() => {}); }));
   $('.gdv', box).onchange = e => { LS.set('waad.gdv', e.target.value); dashGroup(box, title).catch(() => {}); };
   $('.dashp', box).onchange = e => { LS.set('waad.odp', e.target.value); dashGroup(box, title).catch(() => {}); };
