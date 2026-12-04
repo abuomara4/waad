@@ -105,7 +105,8 @@ async function formFill(t) {
       ${t.subject === 'employee' ? field('الموظف', `<input id="whoq" type="search" autocomplete="off" aria-label="${esc(tr('بحث'))}" placeholder="${esc(tr('ابحث بالاسم أو الرقم الوظيفي'))}" style="margin-bottom:6px"><select name="who" required>${el.map(e => opt(e.id, e.emp_no + ' · ' + e.full_name)).join('')}</select>`, 'wide') : ''}
       ${kinds.length ? field(t.subject === 'supplier' ? 'المورد' : t.subject === 'customer' ? 'العميل' : 'العميل أو المورد', `<input id="whoq" type="search" autocomplete="off" aria-label="${esc(tr('بحث'))}" placeholder="${esc(tr('ابحث بالاسم'))}" style="margin-bottom:6px"><select name="who" required>${parties.map(p => opt(p.id, p.name)).join('')}</select>`, 'wide') : ''}
       ${t.lib || t.body_en ? `<input type="hidden" name="lang" value="ar"><div class="wide small muted">${esc(tr('يظهر بالعربية والإنجليزية معا على نفس الورقة.'))}</div>` : field('لغة النموذج', `<select name="lang">${opt('ar', 'العربية', LANG)}${t.body_en ? opt('en', 'English', LANG) : ''}</select>`)}
-      ${t.fields.map(inputFor).join('')}</div>
+      ${t.fields.map(inputFor).join('')}
+      ${field('ملاحظات (تُطبع في مساحة الملاحظات، واتركها فارغة للكتابة باليد)', '<textarea name="f___notes" rows="3" maxlength="1500"></textarea>', 'wide')}</div>
     ${(t.subject === 'employee' && !el.length) || (kinds.length && !parties.length) ? `<div class="note">${esc(tr('لا توجد سجلات للاختيار منها. أضفها أولا.'))}</div>` : ''}
     ${!t.lib && formCanWrite() ? `<button type="button" class="btn sm" id="fedit" style="margin-top:8px">${esc(tr('تعديل النموذج'))}</button>` : ''}`, {
     wide: true, ok: 'معاينة وطباعة', onOk: async f => {
@@ -113,7 +114,7 @@ async function formFill(t) {
       if ((t.subject === 'employee' || kinds.length) && !who) throw new Error('اختر من القائمة');
       const deps = t.subject === 'employee' ? await db.get('departments', { company_id: 'eq.' + S.cid }).catch(() => []) : [];
       deps.emps = emps;
-      const vals = {}; t.fields.forEach(([k]) => { vals[k] = f['f_' + k] || ''; });
+      const vals = {}; t.fields.forEach(([k]) => { vals[k] = f['f_' + k] || ''; }); vals.__notes = (f.f___notes || '').trim();
       const title = en ? (t.title_en || t.title_ar) : t.title_ar, whoName = who ? (en && who.full_name_en ? who.full_name_en : en && who.name_en ? who.name_en : who.full_name || who.name) : '';
       // an inside preview first; the number is issued (and logged) only when the user prints
       const run = no => formPrint(t, { en, no, who, vals, deps });
@@ -194,8 +195,9 @@ function formPrint(t, { en, no, who, vals, deps }) {
   w.innerHTML = `<div class="fh"><div class="fhb">${c.logo ? `<img src="${esc(c.logo)}" alt="">` : ''}<div><div class="fco">${esc(V['c.name'] || '')}</div>${ids ? `<div class="fid">${esc(ids)}</div>` : ''}</div></div>
       <div class="fmeta"><div>${en ? 'No.' : 'الرقم'}: <b class="num">${esc(no)}</b></div><div>${en ? 'Date' : 'التاريخ'}: <span class="num">${esc(d0)}</span></div>${V.hijri ? `<div>${esc(V.hijri)}</div>` : ''}</div></div>
     <h1 class="ft">${esc(title)}</h1><div class="fb">${body}</div>
+    ${vals.__notes ? `<div class="fnt"><b>${en ? 'Notes' : 'ملاحظات'}:</b><br>${esc(vals.__notes).replace(/\n/g, '<br>')}</div>` : ''}
     ${(t.sigs || []).length ? `<div class="fsig">${t.sigs.map(s => `<div><div class="fsl">${esc(en ? s[1] || s[0] : s[0])}</div><div class="fsn">${en ? 'Name' : 'الاسم'}: ..................</div><div class="fsn">${en ? 'Signature' : 'التوقيع'}: ..............</div></div>`).join('')}</div>` : ''}`;
-  formOut(w, FORM_CSS + `.fsheet .fsig{display:grid;grid-template-columns:repeat(${Math.min((t.sigs || []).length, 3) || 1},1fr);gap:8mm;margin-top:16mm}`);
+  formOut(w, FORM_CSS + `.fsheet .fnt{margin-top:6mm;padding:3mm 4mm;border:.6pt solid #8a99a8;border-radius:2mm;line-height:1.8}.fsheet .fsig{display:grid;grid-template-columns:repeat(${Math.min((t.sigs || []).length, 3) || 1},1fr);gap:8mm;margin-top:16mm}`);
   toast(tr('النموذج') + ' ' + no);
 }
 // the same form as a bilingual table (Arabic + English on one sheet): details grid, item table, approve / not-approve rows,
@@ -235,7 +237,7 @@ function formPrintGrid(t, { no, who, vals, deps }) {
     ${rows.length ? `<div class="gsec">${H('البيانات', 'Details')}<table class="gt gd2">${rows.join('')}</table></div>` : ''}
     ${boxes.map(([l, v]) => `<table class="gt"><tr><th class="gbh">${l}</th></tr><tr><td class="${v ? 'gboxf' : 'gbox'}">${v ? esc(v).replace(/\n/g, '<br>') : ''}</td></tr></table>`).join('')}
     ${list}${ck}${decl}
-    <div class="gnh">${L('ملاحظات', 'Notes')}</div><div class="gnotes"></div>
+    <div class="gnh">${L('ملاحظات', 'Notes')}</div><div class="gnotes">${vals.__notes ? `<div class="gntx" dir="auto">${esc(vals.__notes).replace(/\n/g, '<br>')}</div>` : ''}</div>
     ${sg.length ? '<div class="gsec">' + H('الاعتماد', 'Approvals') + `<table class="gt gs"><tr>${sg.map(s => `<th>${L(s[0], s[1] || s[0])}</th>`).join('')}</tr>
       ${[['الاسم', 'Name'], ['التوقيع والتاريخ', 'Signature & date']].map(([a, b]) => `<tr>${sg.map(() => `<td><span class="gsl">${L(a, b)}</span></td>`).join('')}</tr>`).join('')}</table></div>` : ''}</div>`;
   formOut(w, FORM_CSS + `@page{size:A4 portrait;margin:10mm}.gsheet{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -244,7 +246,7 @@ function formPrintGrid(t, { no, who, vals, deps }) {
     .gsheet .fhx .fco{font-size:14pt}.gsheet .fmrow{display:flex;justify-content:center;gap:8mm;font-size:9pt;color:#444;margin-top:1mm}
     .gsheet th,.gsheet td{white-space:normal}.gsheet .gtx b{unicode-bidi:plaintext}.gsheet .gtx{table-layout:fixed;width:100%}.gsheet .gtx td{width:50%;padding:2.5mm 3mm;font-size:10.5pt;line-height:1.7;overflow-wrap:anywhere}.gsheet .gtx .gxe{text-align:left}.gsheet .gtx p{margin:0 0 2mm;text-align:justify}.gsheet .gtx .gxe{color:#222;border-inline-start:.6pt solid #8a99a8}
     .gsheet .gnh{background:#eef2f6;border:.6pt solid #8a99a8;padding:1mm 2mm;margin-top:3mm;font-weight:700;display:flex;justify-content:space-between;align-items:baseline}.gsheet .gnh .gle{display:inline}
-    .gsheet .gnotes{flex:1 1 auto;min-height:16mm;border:.6pt solid #8a99a8;border-top:0;background:repeating-linear-gradient(to bottom,transparent 0,transparent 7mm,#c5cfd9 7mm,#c5cfd9 7.25mm)}.gsheet .gsec{break-inside:avoid;page-break-inside:avoid}.gsheet{font-size:9.5pt;line-height:1.4}.gsheet .fh{margin-bottom:3mm;padding-bottom:2mm}.gsheet .fhb img{max-height:14mm}.gsheet .ft{margin-bottom:3mm;font-size:15pt}
+    .gsheet .gntx{padding:0 2mm;line-height:7.25mm;font-size:10.5pt;white-space:normal;overflow-wrap:anywhere}.gsheet .gnotes{flex:1 1 auto;min-height:16mm;border:.6pt solid #8a99a8;border-top:0;background:repeating-linear-gradient(to bottom,transparent 0,transparent 7mm,#c5cfd9 7mm,#c5cfd9 7.25mm)}.gsheet .gsec{break-inside:avoid;page-break-inside:avoid}.gsheet{font-size:9.5pt;line-height:1.4}.gsheet .fh{margin-bottom:3mm;padding-bottom:2mm}.gsheet .fhb img{max-height:14mm}.gsheet .ft{margin-bottom:3mm;font-size:15pt}
     .gsheet .ft .gle{display:block;font-size:11pt;font-weight:600}
     .gsheet .gle{display:block;font-size:8pt;color:#444;font-weight:400}.gsheet .gla{display:block}
     .gsheet .gh{background:#1f3b57;color:#fff;padding:1mm 3mm;margin-top:3mm;display:flex;justify-content:space-between;align-items:baseline;font-weight:700}

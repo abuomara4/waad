@@ -5588,6 +5588,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تُضاف إلى صلاحيات دوره العامة في	Added to the general permissions of the role in
 تُضاف البيانات التجريبية فقط لمنشأة جديدة بلا موظفين	Sample data is only added to a new company with no employees
 تُطبع الشيكات الصادرة فقط	Only outgoing cheques are printed
+تُطبع في مساحة الملاحظات	printed in the notes area
 تُطبَّق تلقائيا في عروض الأسعار وأوامر البيع وفواتير المبيعات	Applied automatically in quotations, sales orders and sales invoices
 تُطبَّق فقط إذا زاد المبلغ أو عدد أيام الإجازة عن الحد	applies only when the amount or the leave days exceed the limit
 تُطبّق الزيادات في تاريخ سريانها أو بعده	Raises are applied on or after their effective date
@@ -9883,6 +9884,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مكوّن	component
 ملاحظ	notes
 ملاحظات	Notes
+ملاحظات (تُطبع في مساحة الملاحظات، واتركها فارغة للكتابة باليد)	Notes (printed in the notes area; leave empty to write by hand)
 ملاحظات أخرى	Other comments
 ملاحظات الفريق	Team notes
 ملاحظات للموردين	Notes for suppliers
@@ -10602,6 +10604,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وإن لم يكن لها اشتراك قائم تبقى الأيام	if it has no running subscription the days stay
 وإن لم يُحدد تبدأ من بداية الدوام في رمضان أدناه بعدد الساعات	if none is set, it starts at the Ramadan start below for the set number of hours
 وإيقاف الربط يحذفها فورا	and disconnecting deletes it at once
+واتركها فارغة للكتابة باليد	leave empty to write by hand
 واتساب	WhatsApp
 واختر الصحيح	and mark the correct one
 واختر القالب المناسب	and choose the matching template
