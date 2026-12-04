@@ -21,6 +21,9 @@ def factors_of(uid):
     raw = psql(f"select '@@' || coalesce(json_agg(json_build_object('id', id, 'factor_type', factor_type, 'status', status, 'friendly_name', friendly_name)), '[]') from auth.mfa_factors where user_id = {lit(uid)};")
     return json.loads(raw or '[]')
 LOG = []
+FILE_TABLES = {'agreement_files', 'archive_docs', 'candidate_files', 'company_document_files', 'contract_files', 'custody_files', 'document_files',
+               'project_docs', 'purchase_bill_files', 'request_attachments', 'supplier_inbox_files', 'travel_files', 'vehicle_files', 'mail_applications'}
+FILE_STORE = '/tmp/waad-mock-files-' + PG_PORT
 
 def psql(sql):
     p = subprocess.run(['psql', '-X', '-q', '-At', '-h', '/tmp', '-p', PG_PORT, '-U', 'postgres', '-v', 'ON_ERROR_STOP=1',
@@ -74,6 +77,7 @@ IDENT = re.compile(r'^[a-z_][a-z0-9_]*$')
 
 def one_cond(k, v):
     if not IDENT.match(k): raise PgError('PGRST100', 'bad column ' + k)
+    if v.startswith('not.'): return f'not ({one_cond(k, v[4:])})'   # PostgREST negation, e.g. not.is.null
     op, _, val = v.partition('.')
     if op == 'is': return f'{k} is {"null" if val == "null" else ("true" if val == "true" else "false")}'
     if op == 'in':
@@ -125,6 +129,8 @@ class H(BaseHTTPRequestHandler):
                 if self.headers.get('apikey') != 'test-publishable-key': return self.send(401, {'message': 'Invalid API key'})
                 return self.rest(method, path[9:], params)
             if path.startswith('/mock/'): return self.mock(path[6:], params)
+            if path == '/functions/v1/files' and method == 'POST': return self.files_fn()
+            if path.startswith('/mockstore/'): return self.files_get(path[11:], params)
             f = os.path.join(STATIC, path.lstrip('/') or 'index.html')
             if os.path.isfile(f):
                 ext = os.path.splitext(f)[1]
@@ -136,6 +142,48 @@ class H(BaseHTTPRequestHandler):
             st = 401 if e.code == '42501' and not claims_from(self.headers) else (403 if e.code == '42501' else 400)
             if e.code == '23505': st = 409
             self.send(st, {'code': e.code, 'message': e.msg, 'details': None, 'hint': None})
+
+    # the «files» Edge Function (0198): same checks as supabase/functions/files/index.ts, objects kept in a folder instead of Storage
+    def files_fn(self):
+        b = self.body() or {}; a = b.get('action'); t = b.get('table'); i = b.get('id')
+        if a in ('move', 'url'):
+            if t not in FILE_TABLES or not re.fullmatch(r'[0-9a-f-]{36}', str(i or '')): return self.send(400, {'error': 'bad request'})
+            c = claims_from(self.headers)
+            row = psql(wrap(c, f"select row_to_json(x) from (select id, company_id, path, file_name, mime from public.{t} where id = {lit(i)}) x")) if c else None
+            if not row: return self.send(404, {'error': 'المرفق غير موجود'})
+            row = json.loads(row)
+            if a == 'move':
+                if row['path']: return self.send(200, {'ok': True, 'path': row['path']})
+                return self.send(200, {'ok': self.files_move(t, i)})
+            if not row['path']: return self.send(409, {'error': 'not moved'})
+            inline = bool(re.fullmatch(r'application/pdf|image/(jpeg|png|webp|gif)', (row['mime'] or '').lower()))
+            q = urllib.parse.urlencode({'mime': row['mime'] or '', **({} if inline else {'download': row['file_name'] or 'file'})})
+            return self.send(200, {'url': f'http://localhost:{HTTP_PORT}/mockstore/{row["path"]}?{q}', 'inline': inline, 'mime': row['mime'], 'name': row['file_name']})
+        if a == 'sweep':
+            if psql(f"select '@@' || public.file_sweep_ok({lit(b.get('key'))})") != 'true': return self.send(403, {'error': 'forbidden'})
+            moved = removed = 0
+            for f in json.loads(psql("select '@@' || coalesce(json_agg(json_build_object('t', tbl, 'id', id)), '[]') from public.file_move_batch(20, 15728640)")):
+                moved += self.files_move(f['t'], f['id'])
+            for pth in json.loads(psql("select '@@' || coalesce(json_agg(x), '[]') from public.file_trash_take(200) x")):
+                try: os.remove(os.path.join(FILE_STORE, pth))
+                except OSError: pass
+                removed += 1
+            return self.send(200, {'moved': moved, 'failed': 0, 'removed': removed, 'waiting': int(psql("select '@@' || public.files_waiting()"))})
+        self.send(400, {'error': 'unknown action'})
+    def files_move(self, t, i):
+        r = psql(f"select '@@' || coalesce((select row_to_json(x) from public.file_move_one({lit(t)}, {lit(i)}) x)::text, '')")
+        if not r: return 0
+        r = json.loads(r); pth = f"{r['company_id']}/{t}/{i}"
+        os.makedirs(os.path.dirname(os.path.join(FILE_STORE, pth)), exist_ok=True)
+        open(os.path.join(FILE_STORE, pth), 'wb').write(base64.b64decode(r['data']))
+        return 1 if psql(f"select '@@' || public.file_move_done({lit(t)}, {lit(i)}, {lit(pth)})") == 'true' else 0
+    def files_get(self, pth, params):
+        f = os.path.join(FILE_STORE, pth)
+        if '..' in pth or not os.path.isfile(f): return self.send(404, {'message': 'not found'})
+        data = open(f, 'rb').read(); self.send_response(200)
+        self.send_header('Content-Type', (params.get('mime') or ['application/octet-stream'])[0] or 'application/octet-stream')
+        if params.get('download'): self.send_header('Content-Disposition', 'attachment; filename*=UTF-8\'\'' + urllib.parse.quote(params['download'][0]))
+        self.send_header('Access-Control-Allow-Origin', '*'); self.send_header('Content-Length', str(len(data))); self.end_headers(); self.wfile.write(data)
 
     def mock(self, what, params):
         if what == 'confirm':

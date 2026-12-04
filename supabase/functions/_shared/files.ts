@@ -1,0 +1,33 @@
+// Attachments out of the database into Supabase Storage (0198). Pure helpers shared by the «files» Edge Function and its tests.
+// A file is first saved as today (base64 in its table, so nothing is lost if the move fails); the function then copies it to the
+// private bucket «files» at <company>/<table>/<row id> and clears the column. Reads go through short signed links.
+
+// the tables that hold attachments, with the largest file each accepts (bytes)
+export const FILE_TABLES: Record<string, number> = {
+  agreement_files: 5 * 1048576, archive_docs: 5 * 1048576, candidate_files: 3 * 1048576, company_document_files: 5 * 1048576,
+  contract_files: 5 * 1048576, custody_files: 5 * 1048576, document_files: 5 * 1048576, project_docs: 5 * 1048576,
+  purchase_bill_files: 5 * 1048576, request_attachments: 5 * 1048576, supplier_inbox_files: 5 * 1048576, travel_files: 5 * 1048576,
+  vehicle_files: 5 * 1048576, mail_applications: 3 * 1048576,
+};
+export const BUCKET = 'files';
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+export function okTable(t: unknown): t is string { return typeof t === 'string' && Object.prototype.hasOwnProperty.call(FILE_TABLES, t); }
+export function okId(id: unknown): id is string { return typeof id === 'string' && UUID.test(id); }
+// where a row's file lives in the bucket: the company first, so a whole company can be listed or removed at once
+export function objectPath(company: string, table: string, id: string): string {
+  if (!okId(company) || !okTable(table) || !okId(id)) throw new Error('bad path');
+  return `${company}/${table}/${id}`;
+}
+// only PDFs and pictures open in a tab; anything else is downloaded (a stored HTML or SVG must never run in the system's origin)
+export function inlineMime(mime: unknown): boolean { return /^(application\/pdf|image\/(jpeg|png|webp|gif))$/.test(String(mime || '').toLowerCase()); }
+export function b64Bytes(b64: string): Uint8Array<ArrayBuffer> {
+  const bin = atob(b64.replace(/\s/g, '')); const u = new Uint8Array(new ArrayBuffer(bin.length));
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return u;
+}
+// a safe download name: no path, no control or quote characters, at most 120 characters
+export function safeName(n: unknown): string {
+  const s = String(n || 'file').split(/[\\/]/).pop()!.replace(/[\u0000-\u001f"<>|*?:]/g, '_').trim();
+  return (s || 'file').slice(0, 120);
+}

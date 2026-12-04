@@ -57,6 +57,14 @@ jobs:
         run: |
           command -v psql >/dev/null || sudo apt-get install -y -qq postgresql-client > /dev/null
           timeout 300 python3 .github/scripts/support_mail.py
+      # attachments out of the database into Storage (0198): a few files per run + objects of deleted rows; counts only in the log
+      - name: Files to storage
+        if: always() && !inputs.test
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          command -v psql >/dev/null || sudo apt-get install -y -qq postgresql-client > /dev/null
+          timeout 600 python3 .github/scripts/files_sweep.py
       # Uptime: the website, the system, the admin site, Supabase and the database; alerts the team on a change (state kept in the cache)
       - uses: actions/cache/restore@v4
         if: always() && !inputs.test

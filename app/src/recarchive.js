@@ -25,10 +25,9 @@ const archDl = (blob, name) => { const a = document.createElement('a'); a.href =
 // a document file from the archive, downloaded with its own name
 async function archOpen(id) {
   accessNote('file', { ref: 'archive_docs:' + id, label: 'archive' });
-  try { const [a] = await db.get('archive_docs', { id: 'eq.' + id, select: 'file_name,mime,data' }); if (!a) throw new Error(tr('المرفق غير موجود'));
-    const bin = atob(a.data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    const blob = new Blob([u], { type: a.mime });
-    if (/^(application\/pdf|image\/)/.test(a.mime)) { const w = window.open(URL.createObjectURL(blob), '_blank'); if (!w) archDl(blob, a.file_name); } else archDl(blob, a.file_name);
+  try { const a = await fileBytes('archive_docs', id);
+    const inline = /^(application\/pdf|image\/(jpeg|png|webp|gif))$/.test(a.mime), blob = new Blob([a.u], { type: inline ? a.mime : 'application/octet-stream' });
+    if (inline) { const w = window.open(URL.createObjectURL(blob), '_blank'); if (!w) archDl(blob, a.name); } else archDl(blob, a.name);
   } catch (er) { toast(er.message); }
 }
 

@@ -1230,6 +1230,10 @@ with sync_playwright() as pw:
     e.set_input_files('#rqf', [img, pdf]); modal_ok(e)
     rq_ex = sql("select id from requests where employee_id='%s' and payload->>'exam_mode'='repeat'" % eid5)
     ok(sql("select string_agg(mime||':'||(size<400000)::text, ',' order by mime) from request_attachments where request_id='%s'" % rq_ex) == 'application/pdf:true,image/jpeg:true', 'the image is shrunk to JPEG and the PDF kept, both stored with the request')
+    for _ in range(20):
+        if sql("select count(*) from request_attachments where request_id='%s' and path is not null and data is null" % rq_ex) == '2': break
+        e.wait_for_timeout(250)
+    ok(sql("select count(*) from request_attachments where request_id='%s' and path is not null and data is null" % rq_ex) == '2', 'attachments move from the database to storage right after saving (0198)')
     e.locator('#page tbody tr').first.click(); e.wait_for_selector('#dlg [data-att]'); ok(e.locator('#dlg [data-att]').count() == 2 and e.locator('#ratt').count() == 1, 'the employee sees own attachments and can add more while pending')
     with e.expect_popup() as pop: e.locator('#dlg [data-att]').first.click()
     pp = pop.value
@@ -1437,6 +1441,16 @@ with sync_playwright() as pw:
     ok(dl.value.suggested_filename.endswith('.zip') and emp_x and 'الموظفون' in _zf.ZipFile(_io.BytesIO(zz.read(emp_x[0]))).read('xl/workbook.xml').decode()
        and any(n.endswith('.xlsx') and 'المبيعات' in n for n in zn) and 'اقرأني.txt' in zn, 'owner exports the company data as a ZIP: one Excel file per section (employees, sales…)')
     ok(not int(sql("select count(*) from request_attachments")) or any(n.startswith('المرفقات/') for n in zn), 'the ZIP holds the attachments as real files')
+    ok(any(n.startswith('المرفقات/') and n.endswith('.pdf') for n in zn) and int(sql("select count(*) from request_attachments where path is not null")) > 0, 'the ZIP also holds files kept in storage')
+    def fsweep(k):
+        rq = urllib.request.Request(BASE + '/functions/v1/files', data=json.dumps({'action': 'sweep', 'key': k}).encode(), headers={'Content-Type': 'application/json'})
+        try:
+            with urllib.request.urlopen(rq) as r: return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as er: return er.code, {}
+    sqlx("insert into request_attachments(company_id, request_id, file_name, mime, size, data) select company_id, id, 'old.pdf', 'application/pdf', 5, 'SGVsbG8=' from requests where id = '%s'" % rq_ex)
+    ok(fsweep('wrong')[0] == 403, 'the storage sweep refuses a caller without the key')
+    st, out = fsweep(sql("select k from file_sweep_key"))
+    ok(st == 200 and out.get('moved', 0) >= 1 and out.get('waiting') == 0 and sql("select count(*) from request_attachments where file_name = 'old.pdf' and path is not null and data is null") == '1', 'the sweep moves files still kept in the database')
     with o.expect_download() as dl: o.click('#exj')
     import json as _j; xj = _j.loads(open(dl.value.path(), encoding='utf-8').read())
     ok(xj['with_files'] and len(xj['tables']['employees']) == int(sql("select count(*) from employees e join companies c on c.id=e.company_id where c.name='شركة وعد التجريبية'")), 'owner exports the full company data as JSON')

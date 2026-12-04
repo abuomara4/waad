@@ -1,0 +1,26 @@
+import { assert, assertEquals, assertThrows } from 'jsr:@std/assert@1';
+import { b64Bytes, FILE_TABLES, inlineMime, objectPath, okId, okTable, safeName } from './files.ts';
+
+const C = '11111111-2222-3333-4444-555555555555', R = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+Deno.test('files: only the attachment tables are accepted', () => {
+  assert(okTable('request_attachments') && okTable('candidate_files'));
+  assert(!okTable('employees') && !okTable('__proto__') && !okTable('constructor') && !okTable(''));
+  assertEquals(Object.keys(FILE_TABLES).length, 14);
+});
+Deno.test('files: the path is company/table/row, and nothing else gets through', () => {
+  assertEquals(objectPath(C, 'document_files', R), `${C}/document_files/${R}`);
+  assertThrows(() => objectPath('../x', 'document_files', R));
+  assertThrows(() => objectPath(C, 'users', R));
+  assertThrows(() => objectPath(C, 'document_files', R + '/../../x'));
+  assert(okId(R) && !okId('x') && !okId(R.toUpperCase()));
+});
+Deno.test('files: only PDFs and pictures open in a tab', () => {
+  assert(inlineMime('application/pdf') && inlineMime('IMAGE/PNG'));
+  assert(!inlineMime('text/html') && !inlineMime('image/svg+xml') && !inlineMime('application/msword') && !inlineMime(null));
+});
+Deno.test('files: base64 to bytes, and a safe download name', () => {
+  assertEquals([...b64Bytes('SGVsbG8=')], [72, 101, 108, 108, 111]);
+  assertEquals(safeName('../../etc/"pass"wd'), '_pass_wd');
+  assertEquals(safeName(''), 'file');
+  assertEquals(safeName('عقد العمل.pdf'), 'عقد العمل.pdf');
+});

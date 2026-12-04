@@ -143,7 +143,9 @@ jobs:
           REF=$(printf '%s' "$DB" | grep -oE 'postgres\.[a-z0-9]{20}|db\.[a-z0-9]{20}\.supabase' | head -1 | sed -E 's/^(postgres|db)\.//; s/\.supabase$//')
           test -n "$REF" || { echo "::error::could not read the project ref from SUPABASE_DB_URL"; exit 1; }
           ok=0; for i in 1 2 3; do npx -y supabase@2.39.2 functions deploy zatca --project-ref "$REF" --use-api && { ok=1; break; }; echo "retry $i"; sleep 15; done
-          [ $ok = 1 ] || { echo "::error::server functions not deployed"; exit 1; }
+          # «files» checks each caller itself (the row through their own login; the sweep with its database key), so no gateway JWT check
+          for i in 1 2 3; do npx -y supabase@2.39.2 functions deploy files --project-ref "$REF" --use-api --no-verify-jwt && { ok=2; break; }; echo "retry $i"; sleep 15; done
+          [ $ok = 2 ] || { echo "::error::server functions not deployed"; exit 1; }
       - name: Build
         run: |
           python3 app/build.py

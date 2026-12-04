@@ -163,10 +163,10 @@ function learnNames(rows, pairs) {
 }
 const db = {
   get: (t, q = {}) => api('/rest/v1/' + t + '?' + qs(Object.assign({ select: '*' }, q))).then(r => { if (BILINGUAL[t]) learnNames(r, BILINGUAL[t]); return r; }),
-  ins: (t, rows) => api('/rest/v1/' + t, { method: 'POST', body: rows, headers: { Prefer: 'return=representation' } }),
+  ins: (t, rows) => api('/rest/v1/' + t, { method: 'POST', body: rows, headers: { Prefer: 'return=representation' } }).then(r => { if (FILE_TBL.has(t)) (Array.isArray(r) ? r : [r]).forEach(x => x && x.id && fileMove(t, x.id)); return r; }),
   upd: (t, q, patch) => api('/rest/v1/' + t + '?' + qs(q), { method: 'PATCH', body: patch, headers: { Prefer: 'return=representation' } }),
   del: (t, q) => api('/rest/v1/' + t + '?' + qs(q), { method: 'DELETE', headers: { Prefer: 'return=representation' } }),
-  rpc: (fn, args = {}) => api('/rest/v1/rpc/' + fn, { method: 'POST', body: args }).then(r => { if (S.zatcaOn && /^post_(sales_invoice|credit_note|debit_note)|invoice_from|to_invoice/.test(fn)) zatcaKick(); return r; }),
+  rpc: (fn, args = {}) => api('/rest/v1/rpc/' + fn, { method: 'POST', body: args }).then(r => { if ((Array.isArray(args.p_files) && args.p_files.length) || (args.p_payload && Array.isArray(args.p_payload.files) && args.p_payload.files.length)) fileMoveNew(); if (S.zatcaOn && /^post_(sales_invoice|credit_note|debit_note)|invoice_from|to_invoice/.test(fn)) zatcaKick(); return r; }),
 };
 // ZATCA Phase 2: a company linked to Fatoora sends its sales documents from the server (function «zatca», chain order).
 // The app only asks it to start: right after a sales invoice / credit / debit note is posted, and when a finance user opens it.
@@ -240,6 +240,27 @@ async function fnCall(name, body) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.error) throw new ApiError(j.error || j.message || ('HTTP ' + r.status), r.status);
   return j;
+}
+// attachments (0198): a file is saved in its row as before, then the «files» function moves it to Storage (best effort: if that
+// fails it stays in the database and keeps working; the notify job moves it later). Reads take the row's copy or a one-minute link.
+const FILE_TBL = new Set(['agreement_files', 'archive_docs', 'candidate_files', 'company_document_files', 'contract_files', 'custody_files', 'document_files',
+  'project_docs', 'purchase_bill_files', 'request_attachments', 'supplier_inbox_files', 'travel_files', 'vehicle_files', 'mail_applications']);
+function fileMove(table, id) { if (!DEMO && S.session) fnCall('files', { action: 'move', table, id }).catch(() => {}); }
+// files saved by a database function (request and travel attachments): move the ones this user can see that still wait
+function fileMoveNew() {
+  if (DEMO || !S.session || !S.cid) return;
+  ['request_attachments', 'travel_files'].forEach(t => db.get(t, { company_id: 'eq.' + S.cid, data: 'not.is.null', path: 'is.null', select: 'id', order: 'id', limit: 10 })
+    .then(rows => rows.forEach(x => fileMove(t, x.id))).catch(() => {}));
+}
+// a file's bytes wherever it lives: { name, mime, u (Uint8Array) }
+async function fileBytes(table, id, row) {
+  const a = row || (await db.get(table, { id: 'eq.' + id, select: 'file_name,mime,data,path' }))[0];
+  if (!a) throw new Error(tr('المرفق غير موجود'));
+  if (a.data) { const bin = atob(a.data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return { name: a.file_name, mime: a.mime, u }; }
+  if (!a.path) throw new Error(tr('المرفق غير موجود'));
+  const l = await fnCall('files', { action: 'url', table, id });
+  const r = await fetch(l.url).catch(() => null); if (!r || !r.ok) throw new Error(tr('تعذّر تحميل المرفق، حاول مرة أخرى'));
+  return { name: a.file_name, mime: a.mime, u: new Uint8Array(await r.arrayBuffer()) };
 }
 let zatcaTimer = null;
 function zatcaKick() {
@@ -1238,13 +1259,12 @@ function accessNote(kind, o = {}) { if (S.cid) db.rpc('access_note', { p_company
 async function openAttachment(id, table = 'request_attachments') {
   accessNote('file', { ref: table + ':' + id, label: table });
   const w = window.open('', '_blank');
-  try { const [a] = await db.get(table, { id: 'eq.' + id, select: 'file_name,mime,data' }); if (!a) throw new Error('المرفق غير موجود');
-    const bin = atob(a.data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  try { const a = await fileBytes(table, id), u = a.u;
     // only PDFs and pictures open in a tab; anything else (Word, Excel, drawings…) is downloaded — a stored HTML or SVG file
     // opened from a blob would run inside the system with the user's session
     const inline = /^(application\/pdf|image\/(jpeg|png|webp|gif))$/.test(String(a.mime || '').toLowerCase());
     const url = URL.createObjectURL(new Blob([u], { type: inline ? a.mime : 'application/octet-stream' }));
-    if (!inline) { if (w) w.close(); const l = document.createElement('a'); l.href = url; l.download = a.file_name || 'file'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); return; }
+    if (!inline) { if (w) w.close(); const l = document.createElement('a'); l.href = url; l.download = a.name || 'file'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); return; }
     if (w) w.location = url; else location.href = url;
   } catch (er) { if (w) w.close(); toast(er.message); }
 }

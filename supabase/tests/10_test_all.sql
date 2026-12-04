@@ -6122,6 +6122,25 @@ reset role;
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
 select t.ok((select count(*) from public.analytic_dims where company_id = :'cid') = 0, 'dimensions: HR does not see the finance dimensions');
 reset role;
+-- 0198 attachments to Storage (the database side of the «files» function)
+select id as fra, company_id as frc from public.request_attachments where data is not null order by id limit 1 \gset
+select t.ok((select count(*) from public.file_move_batch(50, 1000000000) b where b.id = :'fra') = 1 and public.files_waiting() > 0, 'files: a file still in the database is offered for the move');
+select t.ok(public.file_move_done('request_attachments', :'fra', :'frc' || '/request_attachments/' || :'fra'), 'files: the move points the row at its object');
+select t.ok((select data is null and path = :'frc' || '/request_attachments/' || :'fra' and size > 0 from public.request_attachments where id = :'fra'), 'files: the copy in the database is gone, the size still counts');
+select t.ok(not public.file_move_done('request_attachments', :'fra', 'x/y/z'), 'files: a moved file is not moved twice');
+select t.ok((select count(*) from public.file_move_one('request_attachments', :'fra')) = 0, 'files: nothing left to move for that row');
+select t.err($$select public.file_move_done('employees', gen_random_uuid(), 'x')$$, 'bad table', 'files: only the attachment tables');
+delete from public.request_attachments where id = :'fra';
+select t.ok((select count(*) from public.file_trash where path = :'frc' || '/request_attachments/' || :'fra') = 1, 'files: a deleted row leaves its object to be removed');
+select t.ok((select count(*) from public.file_trash_take(1000) x where x = :'frc' || '/request_attachments/' || :'fra') = 1, 'files: the removal list is taken');
+select t.ok((select count(*) from public.file_trash) = 0, 'files: and only once');
+select t.ok(public.file_sweep_ok((select k from public.file_sweep_key)) and not public.file_sweep_ok('x') and not public.file_sweep_ok(null) and (select count(*) from public.file_sweep_key) = 1, 'files: the sweep needs the key kept in the database');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select * from public.file_move_batch(1, 1)$$, 'permission denied', 'files: only the server moves files');
+select t.err($$select * from public.file_trash$$, 'permission denied', 'files: the removal list is server-only');
+select t.err($$select * from public.file_sweep_key$$, 'permission denied', 'files: the sweep key is server-only');
+select t.err($$select public.file_sweep_ok('x')$$, 'permission denied', 'files: and so is checking it');
+reset role;
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

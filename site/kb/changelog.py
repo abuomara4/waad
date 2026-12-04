@@ -8,6 +8,7 @@ RELEASES = [
   ('شاشات الموظف بالأوردو والهندية والفلبينية والبنغالية', 'Employee screens in Urdu, Hindi, Filipino and Bengali'),
   ('فحص سهولة الاستخدام لـ35 شاشة بمعيار WCAG دون أي ملاحظة', 'An accessibility scan of 35 screens to WCAG with no findings'),
   ('قائمة أخف: الشاشات المترابطة صارت رابطا واحدا تفتح منه تبويباتها، دون حذف أي ميزة', 'A lighter menu: related screens are now one link that opens their tabs, with no feature removed'),
+  ('المرفقات تُحفظ في مخزن ملفات خاص ومحمي بدل قاعدة البيانات، فتبقى قاعدة البيانات أخف وأسرع، ويُفتح كل ملف برابط مؤقت لمن يحق له فقط', 'Attachments are kept in a private, protected file store instead of the database, so the database stays lighter and faster; each file opens through a short-lived link only for those allowed to see it'),
  ]),
  ('4 ديسمبر 2026', '4 December 2026', [
   ('كل قسم يرى أقسامه فقط: الموارد البشرية ترى الموارد البشرية، والمالية ترى المالية وما تشترك فيه مع الموارد البشرية كالرواتب، والنماذج لكل قسم نماذجه؛ والمالك والإدارة يرون الكل', 'Each department sees its own sections: HR sees HR, finance sees finance and what it shares with HR such as payroll, and each department its own forms; the owner and admins see everything'),

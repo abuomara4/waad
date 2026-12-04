@@ -90,12 +90,13 @@ const EXP_C = { name: ['الاسم', 'Name'], full_name: ['الاسم الكام
 const expPick = p => LANG === 'en' ? p[1] : p[0];
 const expB64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 const expSafe = s => String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
-// d = the result of company_export / platform_company_export; returns a ZIP Blob
-async function exportZip(d, companyName) {
+// d = the result of company_export / platform_company_export; returns a ZIP Blob. getFile(table, row) → bytes of a file that lives in
+// Storage (0198); without it (the platform's export) such files are listed as not included
+async function exportZip(d, companyName, getFile) {
   const tables = d.tables || {}, files = [], done = new Set(), ar = LANG !== 'en';
   const cell = v => v == null ? '' : typeof v === 'number' ? v : typeof v === 'boolean' ? (v ? (ar ? 'نعم' : 'Yes') : (ar ? 'لا' : 'No')) : (typeof v === 'object' ? JSON.stringify(v) : String(v)).slice(0, 32000);
   const sheet = t => { const rows = tables[t]; done.add(t); if (!rows || !rows.length) return null;
-    const all = [...new Set(rows.flatMap(r => Object.keys(r)))].filter(c => c !== 'company_id' && c !== 'data' && !(t === 'companies' && c === 'logo'));
+    const all = [...new Set(rows.flatMap(r => Object.keys(r)))].filter(c => c !== 'company_id' && c !== 'data' && c !== 'path' && !(t === 'companies' && c === 'logo'));
     const ids = all.filter(c => c === 'id' || /_id$/.test(c)), cols = [...all.filter(c => !ids.includes(c)), ...ids];
     return { name: expPick(EXP_T[t] || [t, t]), rows: [cols.map(c => EXP_C[c] ? expPick(EXP_C[c]) : c), ...rows.map(r => cols.map(c => cell(r[c])))] }; };
   const index = [];
@@ -110,8 +111,10 @@ async function exportZip(d, companyName) {
   for (const t of fileT) { const folder = expSafe(expPick(EXP_T[t] || [t, t]));
     for (const r of tables[t]) { let fn = expSafe(r.file_name) || String(r.id).slice(0, 8), path = (ar ? 'المرفقات/' : 'Attachments/') + folder + '/' + fn;
       if (used.has(path)) path = path.replace(/(\.[^./]*)?$/, m => '-' + String(r.id).slice(0, 6) + m); used.add(path);
-      attRows.push([folder, r.file_name || '', r.data ? path : (ar ? 'غير مضمّن' : 'not included'), r.id]);
-      if (r.data) try { att.push([path, expB64(r.data)]); } catch (e) { /* a damaged file is listed but skipped */ } } }
+      let u = null;
+      try { u = r.data ? expB64(r.data) : (r.path && getFile ? await getFile(t, r) : null); } catch (e) { /* a damaged or unreachable file is listed but skipped */ }
+      attRows.push([folder, r.file_name || '', u ? path : (ar ? 'غير مضمّن' : 'not included'), r.id]);
+      if (u) att.push([path, u]); } }
   if (attRows.length > 1) { const fname = '98 ' + (ar ? 'قائمة المرفقات' : 'Attachments list') + '.xlsx'; index.push([fname, String(attRows.length - 1)]); files.push([fname, [{ name: ar ? 'المرفقات' : 'Attachments', rows: attRows }]]); }
   const entries = [];
   for (const [fname, sheets] of files) entries.push([fname, new Uint8Array(await xlsxBook(sheets).arrayBuffer())]);

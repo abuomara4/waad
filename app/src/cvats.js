@@ -23,7 +23,7 @@ function cvPdfLib() {
 }
 async function cvOcrCanvas(cv) { const w = await ocrWorker(); const r = await w.recognize(cv); return r.data.text || ''; }
 async function cvText(f) {
-  const bin = Uint8Array.from(atob(f.data), c => c.charCodeAt(0));
+  const bin = (await fileBytes('candidate_files', f.id, f)).u;
   if (/wordprocessingml/.test(f.mime)) {
     let x; try { x = await zipText(await unzipEntries(bin.buffer), 'word/document.xml'); } catch (e) { x = null; }
     if (!x) throw new Error(tr('تعذّرت قراءة ملف Word. احفظه من جديد بصيغة DOCX أو PDF.'));
@@ -79,7 +79,7 @@ async function cvReqsDialog(o, then) {
 
 // ---- analyse one candidate's latest CV (or the file chosen) and keep the result ----
 async function cvAnalyse(c, o, fileId) {
-  const fs = await db.get('candidate_files', Object.assign({ candidate_id: 'eq.' + c.id, order: 'created_at.desc', select: 'id,file_name,mime,data', limit: 1 }, fileId ? { id: 'eq.' + fileId } : {}));
+  const fs = await db.get('candidate_files', Object.assign({ candidate_id: 'eq.' + c.id, order: 'created_at.desc', select: 'id,file_name,mime,data,path', limit: 1 }, fileId ? { id: 'eq.' + fileId } : {}));
   if (!fs.length) throw new Error(tr('لا توجد سيرة ذاتية مرفقة لهذا المرشح'));
   const req = await cvReqs(o), text = (await cvText(fs[0])).normalize('NFKC');
   if (text.replace(/\s/g, '').length < 30) throw new Error(tr('لم يُقرأ نص كاف من الملف. إن كانت صورة فاطلب صورة أوضح أو ملف PDF.'));

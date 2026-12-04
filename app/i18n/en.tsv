@@ -5126,6 +5126,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تعذّر الوصول إلى خادم البريد	Could not reach the mail server
 تعذّر تأكيد الحساب الجديد	The new account could not be confirmed
 تعذّر تحديد موقعك	Could not get your location
+تعذّر تحميل المرفق	The attachment could not be loaded
+تعذّر تحميل المرفق، حاول مرة أخرى	The attachment could not be loaded, please try again
 تعذّر تحميل النسخة التجريبية	The demo could not be loaded
 تعذّر تحميل جزء من النظام	Part of the system could not be loaded
 تعذّر تفعيل التنبيهات على هذا الجهاز	Could not turn on notifications on this device
@@ -5703,6 +5705,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حاول بعد عشر دقائق	try again in ten minutes
 حاول بعد قليل	try again shortly
 حاول لاحقا	try later
+حاول مرة أخرى	please try again
 حاول مرة أخرى أو ادخل بكلمة المرور	Try again or sign in with your password
 حاولت التصدير كثيرا	Too many exports
 حاولت التصدير كثيرا, انتظر ساعة ثم أعد المحاولة	Too many exports, wait an hour and try again

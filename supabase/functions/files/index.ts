@@ -1,0 +1,92 @@
+// Supabase Edge Function «files» (0198): attachments live in the private Storage bucket «files», not in the database.
+// action "move" {table, id}: the app calls it right after saving a file (still base64 in its row). The caller must see the row with
+//   their own login; the file is copied to <company>/<table>/<id> and the row's copy is cleared. If anything fails the file simply
+//   stays in the database and keeps working.
+// action "url" {table, id}: a link valid for 60 seconds to a moved file, only for someone who can see the row with their own login.
+//   PDFs and pictures open in the browser; anything else is a download (a stored HTML or SVG must never run as a page).
+// action "sweep": moves a few files still in the database (oldest first) and removes the objects of deleted rows. Called by the notify
+//   job every 10 minutes; it only ever moves files to their own place or deletes objects whose rows are gone, so it needs no login.
+import { b64Bytes, BUCKET, FILE_TABLES, inlineMime, objectPath, okId, okTable, safeName } from '../_shared/files.ts';
+
+const URL_ = Deno.env.get('SUPABASE_URL')!, ANON = Deno.env.get('SUPABASE_ANON_KEY')!, SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+const SV = { apikey: SERVICE, Authorization: 'Bearer ' + SERVICE };
+
+async function service(fn: string, args: Record<string, unknown>) {
+  const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error(fn + ': ' + r.status + ' ' + (await r.text()).slice(0, 200));
+  return r.json();
+}
+// the row as the caller sees it (their own login, so every permission and branch rule applies)
+async function rowAsCaller(table: string, id: string, auth: string) {
+  const r = await fetch(`${URL_}/rest/v1/${table}?id=eq.${id}&select=id,company_id,path,file_name,mime`, { headers: { apikey: ANON, Authorization: auth } });
+  if (!r.ok) return null;
+  const rows = await r.json();
+  return Array.isArray(rows) && rows.length === 1 ? rows[0] : null;
+}
+async function put(path: string, mime: string, b64: string) {
+  const send = () => fetch(`${URL_}/storage/v1/object/${BUCKET}/${path}`, { method: 'POST', headers: { ...SV, 'Content-Type': mime || 'application/octet-stream', 'x-upsert': 'true' }, body: b64Bytes(b64) });
+  let r = await send();
+  if (!r.ok && /bucket not found/i.test(await r.clone().text())) {   // the migration could not make the private bucket: make it once
+    await fetch(`${URL_}/storage/v1/bucket`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: BUCKET, name: BUCKET, public: false }) });
+    r = await send();
+  }
+  if (!r.ok) throw new Error('upload: ' + r.status);
+}
+async function moveRow(table: string, id: string, company: string, mime: string, data: string) {
+  const bytes = Math.floor(data.length * 3 / 4);
+  if (bytes > FILE_TABLES[table] * 1.05) throw new Error('too large');
+  const path = objectPath(company, table, id);
+  await put(path, mime, data);
+  return await service('file_move_done', { p_table: table, p_id: id, p_path: path });
+}
+
+Deno.serve(async req => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (req.method !== 'POST') return reply({ error: 'POST only' }, 405);
+  const auth = req.headers.get('Authorization') || '';
+  // deno-lint-ignore no-explicit-any
+  let p: any; try { p = await req.json(); } catch { return reply({ error: 'bad request' }, 400); }
+
+  if (p.action === 'move' || p.action === 'url') {
+    if (!okTable(p.table) || !okId(p.id)) return reply({ error: 'bad request' }, 400);
+    const row = await rowAsCaller(p.table, p.id, auth);
+    if (!row) return reply({ error: 'المرفق غير موجود' }, 404);
+    if (p.action === 'move') {
+      if (row.path) return reply({ ok: true, path: row.path });
+      try {
+        const [f] = await service('file_move_one', { p_table: p.table, p_id: p.id });
+        if (!f) return reply({ ok: false });
+        const done = await moveRow(p.table, p.id, f.company_id, f.mime, f.data);
+        return reply({ ok: !!done });
+      } catch (e) { return reply({ ok: false, error: (e as Error).message }, 200); }   // the file stays in the database
+    }
+    if (!row.path) return reply({ error: 'not moved' }, 409);
+    const r = await fetch(`${URL_}/storage/v1/object/sign/${BUCKET}/${row.path}`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 60 }) });
+    if (!r.ok) return reply({ error: 'sign ' + r.status }, 502);
+    const { signedURL } = await r.json();
+    const inline = inlineMime(row.mime);
+    const url = `${URL_}/storage/v1${signedURL}` + (inline ? '' : `&download=${encodeURIComponent(safeName(row.file_name))}`);
+    return reply({ url, inline, mime: row.mime, name: safeName(row.file_name) });
+  }
+
+  if (p.action === 'sweep') {
+    let moved = 0, failed = 0, removed = 0;
+    try {
+      if (typeof p.key !== 'string' || !(await service('file_sweep_ok', { p_key: p.key }))) return reply({ error: 'forbidden' }, 403);
+      const batch = await service('file_move_batch', { p_limit: 20, p_max_bytes: 15 * 1048576 });
+      for (const f of batch) {
+        try { if (await moveRow(f.tbl, f.id, f.company_id, f.mime, f.data)) moved++; } catch { failed++; }
+      }
+      const gone: string[] = await service('file_trash_take', { p_limit: 200 });
+      if (gone.length) {
+        const r = await fetch(`${URL_}/storage/v1/object/${BUCKET}`, { method: 'DELETE', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: gone }) });
+        if (r.ok) removed = gone.length; else await service('file_trash_back', { p_paths: gone });   // try again next time
+      }
+      const waiting = await service('files_waiting', {});
+      return reply({ moved, failed, removed, waiting });   // counts only
+    } catch (e) { return reply({ error: (e as Error).message, moved, failed, removed }, 500); }
+  }
+  return reply({ error: 'unknown action' }, 400);
+});

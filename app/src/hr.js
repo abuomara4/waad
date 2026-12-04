@@ -1107,7 +1107,7 @@ VIEWS['#/settings'] = async page => {
 async function exportCompany(json) {
   const d = await db.rpc('company_export', { p_company: S.cid, p_files: true }), base = 'waad-' + (S.company.code || 'company') + '-' + today();
   if (json) anSave(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), base + '.json');
-  else anSave(await exportZip(d, S.company.name), base + '.zip');
+  else anSave(await exportZip(d, S.company.name, (t, r) => fileBytes(t, r.id, r).then(x => x.u)), base + '.zip');
   toast(tr('تم التصدير'));
 }
 

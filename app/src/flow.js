@@ -15,9 +15,8 @@ const ttCls = t => t.status === 'issued' ? 'ok' : t.status === 'cancelled' ? '' 
 const tfBtns = fl => (fl || []).map(f => `<button type="button" class="btn sm" data-tfile="${f.id}">${f.mime === 'application/pdf' ? 'PDF' : esc(tr('صورة'))} · ${esc(f.name)}</button>`).join(' ');
 async function openTravelFile(id) {
   const w = window.open('', '_blank');
-  try { const [a] = await db.get('travel_files', { id: 'eq.' + id, select: 'file_name,mime,data' }); if (!a) throw new Error(tr('المرفق غير موجود'));
-    const bin = atob(a.data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    const url = URL.createObjectURL(new Blob([u], { type: a.mime })); if (w) w.location = url; else location.href = url;
+  try { const a = await fileBytes('travel_files', id);
+    const url = URL.createObjectURL(new Blob([a.u], { type: /^(application\/pdf|image\/(jpeg|png|webp|gif))$/.test(a.mime) ? a.mime : 'application/octet-stream' })); if (w) w.location = url; else location.href = url;
   } catch (er) { if (w) w.close(); toast(er.message); }
 }
 const bindTravelFiles = root => $$('[data-tfile]', root).forEach(b => b.onclick = () => openTravelFile(b.dataset.tfile));
