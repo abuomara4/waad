@@ -3371,6 +3371,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الفوترة بالساعات للمشاريع بالساعة فقط	Hour billing is for hourly projects only
 القائمة	Menu
 القائمة الافتراضية تُطبَّق على من ليست له قائمة	The default list applies to customers without a list
+القائمة المبسطة	Simple menu
 القائمة تحتاج خيارين على الأقل	A list needs at least two options
 القائمة غير موجودة	The list does not exist
 القائمة ليست مفتوحة	The list is not open
@@ -7519,6 +7520,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 عرض عمل أفضل	A better job offer
 عرض فقط	View only
 عرض كقائمة	Show as list
+عرض كل الصفحات	Show all pages
 عرض كمراحل	Show as stages
 عرض مسيرات الرواتب	View payroll runs
 عرض مقدم	Proposal sent

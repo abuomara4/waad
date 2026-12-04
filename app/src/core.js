@@ -1029,15 +1029,26 @@ function cycleTabs(page, key) {
   const tabs = NAV_TABS[key]; if (!tabs || $('.ctabs', page)) return;
   page.insertAdjacentHTML('afterbegin', `<nav class="tabs ctabs" aria-label="${esc(tr('أقسام هذه الدورة'))}" style="margin-bottom:12px;flex-wrap:wrap">${tabs.map(([h, t]) => `<a href="${h}" class="${h === key ? 'on' : ''}"${h === key ? ' aria-current="page"' : ''}>${esc(tr(t))}</a>`).join('')}</nav>`);
 }
+// «القائمة المبسطة» (owner, 2026-12-05): a small company sees the everyday screens first; «عرض كل الصفحات» shows everything and is remembered
+// on the device (localStorage waad.navfull). Only for menus longer than 25 links; search (Ctrl+K) and every link still open any screen.
+const NAV_SIMPLE = new Set(['#/home', '#/attendance', '#/emp', '#/requests', '#/payslips', '#/profile', '#/approvals', '#/guide',
+  '#/employees', '#/docs', '#/att', '#/leavecal', '#/payroll', '#/eos', '#/compliance', '#/recruit',
+  '#/payments', '#/journal', '#/reports', '#/coa', '#/sales', '#/quotes', '#/pos', '#/parties/customer', '#/purchases', '#/parties/supplier', '#/items',
+  '#/projects', '#/settings', '#/users', '#/migrate', '#/welcome']);
 function drawNav() {
   const cur = location.hash.split('?')[0] || '#/home', opened = LS.get('waad.navopen');
   const isOn = i => cur === i.h || (cur.startsWith(i.h + '/') && i.h !== '#/home') || (i.cyc || []).some(h => cur === h || cur.startsWith(h + '/'));
-  const groups = [{ g: null, items: [] }]; navMerge(navItems().filter(i => i.g || (modOn(routeModule(i.h)) && (S.premium || !PREMIUM_ROUTES.includes(i.h))))).forEach(i => i.g ? groups.push({ g: i.g, items: [] }) : groups[groups.length - 1].items.push(i));
+  const all = navMerge(navItems().filter(i => i.g || (modOn(routeModule(i.h)) && (S.premium || !PREMIUM_ROUTES.includes(i.h)))));
+  const links = all.filter(i => !i.g).length, full = LS.get('waad.navfull') === true, simple = links > 25 && !full;
+  const keep = i => i.g || !simple || NAV_SIMPLE.has(i.h) || i.h.startsWith('#/forms') || (i.cyc || []).some(h => NAV_SIMPLE.has(h)) || isOn(i);
+  const groups = [{ g: null, items: [] }]; all.filter(keep).forEach(i => i.g ? groups.push({ g: i.g, items: [] }) : groups[groups.length - 1].items.push(i));
   // only the section of the open screen is unfolded (and the one the person opened last); the others stay folded
   const multi = groups.filter(x => x.g && x.items.length).length > 1;
   $('#nav').innerHTML = groups.filter(x => x.items.length).map(x => { const open = !x.g || !multi || x.items.some(isOn) || (opened || [])[0] === x.g;
     return `${x.g ? `<button type="button" class="grp" data-grp="${esc(x.g)}" aria-expanded="${open}">${esc(x.g)}<span class="chev">▾</span></button>` : ''}<div class="nitems" ${open ? '' : 'hidden'}>${x.items.map(i =>
-      `<a href="${i.h}" class="${isOn(i) ? 'on' : ''}">${navIcon(i.h)}<span class="nt">${esc(i.t)}</span>${i.pill ? `<span class="pill">${i.pill}</span>` : ''}</a>`).join('')}</div>`; }).join('');
+      `<a href="${i.h}" class="${isOn(i) ? 'on' : ''}">${navIcon(i.h)}<span class="nt">${esc(i.t)}</span>${i.pill ? `<span class="pill">${i.pill}</span>` : ''}</a>`).join('')}</div>`; }).join('')
+    + (links > 25 ? `<button type="button" class="navmode" id="navmode">${esc(tr(simple ? 'عرض كل الصفحات' : 'القائمة المبسطة'))}${simple ? ` <span class="pill">${links}</span>` : ''}</button>` : '');
+  if ($('#navmode')) $('#navmode').onclick = () => { LS.set('waad.navfull', simple ? true : false); drawNav(); };
   // opening a section folds the others (the section of the open screen stays open)
   $$('[data-grp]', $('#nav')).forEach(b => b.onclick = () => { const g = b.dataset.grp, box = b.nextElementSibling, open = box.hidden;
     if (open) $$('[data-grp]', $('#nav')).forEach(o => { if (o !== b && !o.nextElementSibling.querySelector('a.on')) { o.nextElementSibling.hidden = true; o.setAttribute('aria-expanded', 'false'); } });

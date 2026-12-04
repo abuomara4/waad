@@ -636,3 +636,5 @@ html[lang=en] .tl .ar,html:not([lang=en]) .tl .en{display:none!important}
 .auth>*{position:relative}
 :root[data-theme="dark"] .auth::before{opacity:.06}
 @media print{.auth::before{display:none}}
+
+.navmode{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:10px 0 4px;padding:9px 10px;border:1px dashed var(--line2);border-radius:8px;background:none;color:var(--acc-txt);font:inherit;font-size:13px;cursor:pointer}.navmode:hover{background:var(--soft)}

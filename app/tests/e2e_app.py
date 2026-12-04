@@ -8,7 +8,7 @@ def ksa_today(): return (datetime.datetime.utcnow() + datetime.timedelta(hours=3
 
 BASE = 'http://127.0.0.1:54321'
 CHROME = os.environ.get('CHROME_PATH', '/opt/pw-browsers/chromium-1194/chrome-linux/chrome')
-INIT = "window.WAAD_CONFIG={url:'%s',key:'test-publishable-key'}" % BASE
+INIT = "window.WAAD_CONFIG={url:'%s',key:'test-publishable-key'};if(localStorage.getItem('waad.navfull')===null)localStorage.setItem('waad.navfull','true')" % BASE   # the full menu unless a test asks for the simple one
 PW = 'Passw0rd!x'
 results = []
 def ok(c, name):
@@ -1656,6 +1656,11 @@ with sync_playwright() as pw:
     o.select_option('.gdv', 'ic'); o.wait_for_selector('#glk'); o.click('#glk'); o.wait_for_timeout(1500)
     ok(sql("select count(*) from parties p join companies c on c.id = p.company_id join company_groups g on g.id = c.group_id where g.name = 'مجموعة الاختبار' and p.group_company_id is not null") == '4', 'groups: one click links the sister companies as customers and suppliers')
     go(o, '#/parties/customer'); o.wait_for_selector('table'); ok('شركة شقيقة' in o.inner_text('#page') if o.locator('#page').count() else 'شركة شقيقة' in o.inner_text('body'), 'groups: a sister company is marked in the customer list')
+    # the simple menu (2026-12-05): the everyday screens first, «show all» brings the rest back and is remembered
+    o.evaluate("LS.set('waad.navfull', false); drawNav()"); o.wait_for_selector('#navmode')
+    n_simple = o.locator('#nav a').count(); ok(o.locator('#nav a[href="#/employees"]').count() == 1 and o.locator('#nav a[href="#/leases"]').count() == 0 and 'عرض كل الصفحات' in o.inner_text('#navmode'), 'menu: the simple menu keeps the everyday screens and hides the rest (%d links)' % n_simple)
+    o.click('#navmode'); o.wait_for_timeout(300)
+    ok(o.locator('#nav a').count() > n_simple + 20 and o.evaluate("LS.get('waad.navfull')") is True, 'menu: «show all pages» brings every screen back and is remembered')
     # unrealised profit in inventory from a sister (0199)
     go(o, '#/dash/group'); o.wait_for_selector('.gdv'); o.select_option('.gdv', 'upi'); o.wait_for_selector('#gun'); o.click('#gun'); o.wait_for_selector('#dlg[open] input[name=h]')
     o.fill('#dlg input[name=h]', '1000'); o.fill('#dlg input[name=m]', '20'); modal_ok(o); o.wait_for_timeout(800)
