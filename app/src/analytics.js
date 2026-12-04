@@ -265,7 +265,7 @@ async function dashBranches(box, title) {
 
 // «المجموعة» (0141): the group's companies side by side, and its consolidated income statement, balance sheet and trial
 // balance — every account with each company's share and the total. Transactions between the companies are not eliminated yet.
-const GROUP_V = [['sum', 'الشركات جنبا إلى جنب'], ['is', 'قائمة الدخل الموحدة'], ['bs', 'الميزانية الموحدة'], ['tb', 'ميزان المراجعة الموحد'], ['ic', 'مطابقة المعاملات بين الشركات']];
+const GROUP_V = [['sum', 'الشركات جنبا إلى جنب'], ['is', 'قائمة الدخل الموحدة'], ['bs', 'الميزانية الموحدة'], ['tb', 'ميزان المراجعة الموحد'], ['ic', 'مطابقة المعاملات بين الشركات'], ['upi', 'الربح غير المحقق في المخزون']];
 async function dashGroup(box, title) {
   const g = S.group; if (!g) { box.innerHTML = ''; return; }
   const pre = LS.get('waad.odp') || 'y', [from, to] = anPreset(pre), v = GROUP_V.some(x => x[0] === LS.get('waad.gdv')) ? LS.get('waad.gdv') : 'sum';
@@ -307,6 +307,14 @@ async function dashGroup(box, title) {
         { t: 'رصيد البائع المدين', r: 1, h: r => money(r.receivable) }, { t: 'رصيد المشتري الدائن', r: 1, h: r => money(r.payable) }, { t: 'الفرق', h: r => diff(r.receivable, r.payable) }], rows,
         { empty: 'لا توجد معاملات بين شركات المجموعة في الفترة' })}
       <p class="muted small">${esc(tr('المبالغ شاملة الضريبة وبعد المرتجعات. الفرق يعني مستندا سجلته شركة ولم تسجله أختها أو بمبلغ مختلف، ويظهر في الميزانية الموحدة سطرا مستقلا حتى يُصحّح.'))}</p></div>`;
+  } else if (v === 'upi') {
+    const x = await db.rpc('group_upi_list', { p_group: g.id, p_at: to });
+    body = `<div class="card"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><p class="muted small" style="margin:0;max-width:680px">${esc(tr('بضاعة اشترتها شركة من أختها وما زالت في مخزونها: ربح البائع فيها لم يتحقق للمجموعة بعد، فيُستبعد من تكلفة المبيعات والمخزون في القوائم الموحدة حتى تُباع خارج المجموعة (المعيار الدولي 10، الفقرة ب86). أدخل في نهاية كل فترة قيمة المتبقي بتكلفة المشتري؛ يقترح وعد نسبة الربح من مبيعات البائع لأخته في آخر 12 شهرا.'))}</p>
+        <button type="button" class="btn sm pri" id="gun">+ ${esc(tr('تسجيل مخزون متبقٍ'))}</button></div>
+      <p>${esc(tr('الربح غير المحقق المستبعد'))} ${esc(tr('حتى تاريخ'))} ${fdate(to)}: <b class="num">${money(x.total)}</b></p></div>
+      <div class="card">${tbl([{ t: 'التاريخ', h: r => fdate(r.as_of) + (r.current ? '' : ` <span class="small muted">${esc(tr('(سابق)'))}</span>`) }, { t: 'البائع', h: r => `<b data-nt>${esc(r.seller_name)}</b>` }, { t: 'المشتري', h: r => `<span data-nt>${esc(r.buyer_name)}</span>` },
+        { t: 'المخزون المتبقي', r: 1, h: r => money(r.held) }, { t: 'نسبة الربح', r: 1, h: r => `<span class="num">${n0(r.margin_pct)}%</span>` }, { t: 'الربح المستبعد', r: 1, h: r => r.current ? `<b>${money(r.profit)}</b>` : `<span class="muted">${money(r.profit)}</span>` },
+        { t: '', h: r => `<button type="button" class="btn sm" data-gud="${r.id}">${esc(tr('حذف'))}</button>` }], x.rows, { empty: 'لا يوجد مخزون مشترى من شركة شقيقة مسجّل' })}</div>`;
   } else {
     const rows = await db.rpc('group_trial_balance', { p_group: g.id, p_as_of: to }), sd = rows.reduce((a, x) => a + n0(x.debit), 0), sc = rows.reduce((a, x) => a + n0(x.credit), 0);
     body = `<div class="card">${tbl([{ t: 'الحساب', h: x => `<span class="num">${esc(x.code === 'IC' ? '' : x.code)}</span> ${esc(tr(x.name))}` }, ...cos.map(c => ({ t: c.name, r: 1, h: x => by(x, c.id) ? money(by(x, c.id)) : '' })), elCol,
@@ -322,8 +330,16 @@ async function dashGroup(box, title) {
         <button type="button" class="btn sm" id="gx">Excel</button><button type="button" class="btn sm" id="gp">${esc(tr('طباعة'))}</button></div></div>
     <div class="muted small" style="margin-bottom:6px"><b data-nt>${esc(g.name)}</b> · ${v === 'bs' || v === 'tb' ? esc(tr('حتى تاريخ')) + ' ' + fdate(to) : fdate(from) + ' – ' + fdate(to)}</div>
     <div id="gbody">${body}</div>
-    <p class="note small">${esc(tr('القوائم تجمع دفاتر شركات المجموعة حسب رمز الحساب، وتُستبعد المعاملات بين شركاتها (الإيراد مقابل التكلفة، والذمم المدينة مقابل الدائنة) دون أن تتغير دفاتر أي شركة. يُسوّى يدويا: الربح غير المحقق في بضاعة لم تُبع بعد خارج المجموعة، والأصول المشتراة من شركة شقيقة.'))}</p>`;
+    <p class="note small">${esc(tr('القوائم تجمع دفاتر شركات المجموعة حسب رمز الحساب، وتُستبعد المعاملات بين شركاتها (الإيراد مقابل التكلفة، والذمم المدينة مقابل الدائنة) دون أن تتغير دفاتر أي شركة. ويُستبعد الربح غير المحقق في بضاعة لم تُبع بعد خارج المجموعة من تبويبه. يُسوّى يدويا: الأصول الثابتة المشتراة من شركة شقيقة.'))}</p>`;
   if ($('#glk', box)) $('#glk', box).onclick = () => busy($('#glk', box), async () => { const n = await db.rpc('group_link_parties', { p_group: g.id }); toast(n ? tr('تم الربط') + ': ' + n : tr('الشركات مرتبطة بالفعل')); });
+  if ($('#gun', box)) $('#gun', box).onclick = () => { const f0 = modal(tr('مخزون متبقٍ من شركة شقيقة'), `<div class="fg">${field('التاريخ (نهاية الفترة)', inp('d', to, 'type="date" required'))}
+        ${field('البائع', `<select name="s">${cos.map(c => opt(c.id, c.name, '')).join('')}</select>`)}${field('المشتري (الذي ما زالت البضاعة عنده)', `<select name="b">${cos.map(c => opt(c.id, c.name, (cos[1] || {}).id)).join('')}</select>`)}
+        ${field('قيمة المتبقي بتكلفة المشتري', inp('h', '', 'type="number" min="0" step="0.01" required'))}${field('نسبة ربح البائع %', inp('m', '', 'type="number" min="0" max="100" step="0.001" required'))}${field('ملاحظة', inp('n', '', 'maxlength="300"'), 'wide')}</div>
+        <p class="small muted" id="gum"></p>`, { onOk: async f => { await db.rpc('group_upi_set', { p_group: g.id, p_as_of: f.d, p_seller: f.s, p_buyer: f.b, p_held: +f.h, p_margin: +f.m, p_note: f.n || null }); toast(tr('تم الحفظ')); dashGroup(box, title).catch(() => {}); } });
+      const fm = $('#mform', f0), sug = async () => { if (fm.s.value === fm.b.value) { $('#gum', f0).textContent = ''; return; } const m = await db.rpc('group_upi_margin', { p_group: g.id, p_seller: fm.s.value, p_buyer: fm.b.value, p_to: fm.d.value }).catch(() => null);
+        $('#gum', f0).textContent = m == null ? tr('لا مبيعات من البائع لهذه الشركة في آخر 12 شهرا؛ أدخل النسبة.') : tr('نسبة ربح البائع على مبيعاته لهذه الشركة في آخر 12 شهرا') + ': ' + m + '%'; if (m != null && !fm.m.value) fm.m.value = m; };
+      ['s', 'b', 'd'].forEach(k => fm[k].addEventListener('change', sug)); sug(); };
+  $$('[data-gud]', box).forEach(b => b.onclick = () => busy(b, async () => { await db.rpc('group_upi_delete', { p_id: b.dataset.gud }); dashGroup(box, title).catch(() => {}); }));
   $('.gdv', box).onchange = e => { LS.set('waad.gdv', e.target.value); dashGroup(box, title).catch(() => {}); };
   $('.dashp', box).onchange = e => { LS.set('waad.odp', e.target.value); dashGroup(box, title).catch(() => {}); };
   $('#gx', box).onclick = () => tablesXlsx($('#gbody', box), g.name + ' · ' + tr(vt) + ' ' + to);

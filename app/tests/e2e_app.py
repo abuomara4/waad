@@ -1643,6 +1643,25 @@ with sync_playwright() as pw:
     o.select_option('.gdv', 'ic'); o.wait_for_selector('#glk'); o.click('#glk'); o.wait_for_timeout(1500)
     ok(sql("select count(*) from parties p join companies c on c.id = p.company_id join company_groups g on g.id = c.group_id where g.name = 'مجموعة الاختبار' and p.group_company_id is not null") == '4', 'groups: one click links the sister companies as customers and suppliers')
     go(o, '#/parties/customer'); o.wait_for_selector('table'); ok('شركة شقيقة' in o.inner_text('#page') if o.locator('#page').count() else 'شركة شقيقة' in o.inner_text('body'), 'groups: a sister company is marked in the customer list')
+    # unrealised profit in inventory from a sister (0199)
+    go(o, '#/dash/group'); o.wait_for_selector('.gdv'); o.select_option('.gdv', 'upi'); o.wait_for_selector('#gun'); o.click('#gun'); o.wait_for_selector('#dlg[open] input[name=h]')
+    o.fill('#dlg input[name=h]', '1000'); o.fill('#dlg input[name=m]', '20'); modal_ok(o); o.wait_for_timeout(800)
+    ok(sql("select count(*) from group_upi where held = 1000 and margin_pct = 20") == '1' and 'الربح غير المحقق' in o.inner_text('#gbody'), 'groups: inventory held from a sister is recorded and its unrealised profit eliminated')
+    # IFRS 16 remeasurement (0199): a lease in arrears, six months posted and paid, then the rent rises
+    go(o, '#/leases'); o.wait_for_selector('#lsn'); o.click('#lsn'); o.wait_for_selector('#dlg[open] input[name=name]')
+    ls_start = sql("select date_trunc('month', current_date - interval '6 months')::date::text")
+    o.fill('#dlg input[name=name]', 'مستودع الرياض'); o.fill('#dlg input[name=start]', ls_start); o.fill('#dlg input[name=months]', '12'); o.fill('#dlg input[name=payment]', '1000')
+    o.select_option('#dlg select[name=advance]', 'false'); o.fill('#dlg input[name=rate]', '0'); modal_ok(o); o.wait_for_timeout(400)
+    o.locator('#page tbody tr', has_text='مستودع الرياض').click(); o.wait_for_selector('#lst'); o.click('#lst'); o.wait_for_timeout(800)
+    o.click('#lsr'); o.wait_for_timeout(1000)
+    for _ in range(6):
+        o.locator('#page tbody tr', has_text='مستودع الرياض').first.click(); o.wait_for_selector('#dlg[open] [data-lp]:not([disabled])'); o.locator('#dlg [data-lp]:not([disabled])').first.click(); o.wait_for_timeout(700)
+    o.locator('#page tbody tr', has_text='مستودع الرياض').first.click(); o.wait_for_selector('#lsm'); o.click('#lsm'); o.wait_for_selector('#dlg[open] input[name=pay]')
+    o.fill('#dlg input[name=pay]', '1200'); o.fill('#dlg input[name=left]', '6'); o.click('#mok'); o.wait_for_selector('#lmv table')
+    ok('7,200' in o.inner_text('#lmv') or '7200' in o.inner_text('#lmv'), 'leases: the remeasurement shows the new liability (7,200) before posting')
+    modal_ok(o); o.wait_for_timeout(600)
+    ok(sql("select count(*) from leases where name = 'مستودع الرياض' and cont and liability0 = 7200 and rou0 = 7200 and status = 'active'") == '1'
+       and sql("select status from leases where name = 'مستودع الرياض' and not cont") == 'ended', 'leases: the remeasured lease carries on with the new rent; the old terms close')
     o.evaluate("LS.set('waad.gdv', 'sum')")
     # sales reps (0143): a monthly target, the leaderboard and the rep's 360 file
     go(o, '#/reps'); o.wait_for_selector('#rpn'); o.click('#rpn'); o.wait_for_selector('#dlg[open] select[name=e]'); o.click('#mok')

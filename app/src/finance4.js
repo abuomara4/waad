@@ -43,6 +43,23 @@ VIEWS['#/dims'] = async (page, arg, q) => {
 };
 
 /* ----- leases (IFRS 16, lessee) ----- */
+// remeasurement (0199, ¶39–46): the new payment, the months left and the rate; the figures are shown before posting
+function leaseRemeasure(r, b) {
+  const left = r.months - n0(b.months_done);
+  const d = modal(tr('إعادة قياس') + ' ' + r.no, `<p class="small muted">${esc(tr('عند تغيّر الإيجار أو المدة أو معدل الخصم: يُعاد قياس الالتزام بالقيمة الحالية للدفعات الجديدة، ويُعدّل أصل حق الاستخدام بالفرق. تقصير المدة يخفض الأصل والالتزام بالنسبة أولا ويُثبت الفرق ربحا أو خسارة (الفقرات 39 إلى 46). يبدأ التغيير من أول شهر لم يُرحّل.'))}</p>
+    <div class="fg">${field('الدفعة الجديدة', inp('pay', r.payment, 'type="number" min="0.01" step="0.01" required'))}${field('الأشهر المتبقية', inp('left', left, 'type="number" min="1" max="600" required'))}
+      ${field('معدل الخصم السنوي % (المعدّل)', inp('rate', r.rate_pct, 'type="number" min="0" max="50" step="0.001"'))}${field('ملاحظة', inp('note', '', 'maxlength="300"'), 'wide')}</div>
+    <div id="lmv"></div>`, { ok: 'معاينة', onOk: async f => {
+      const a = { p_id: r.id, p_payment: +f.pay, p_months_left: +f.left, p_rate: +f.rate || 0 };
+      if (d.dataset.ok !== JSON.stringify(a)) {
+        const x = await db.rpc('lease_remeasure_preview', a), row = (t, v) => `<tr><td>${esc(tr(t))}</td><td class="num">${money(v)}</td></tr>`;
+        $('#lmv', d).innerHTML = `<div class="tw"><table><tbody><tr><td>${esc(tr('تاريخ التغيير'))}</td><td>${fdate(x.date)}</td></tr>${row('الالتزام قبل التغيير', x.liability)}${row('القيمة الدفترية قبل التغيير', x.carrying)}
+          ${n0(x.dec_rou) ? row('تخفيض الأصل لتقصير المدة', x.dec_rou) + row('تخفيض الالتزام لتقصير المدة', x.dec_liab) : ''}${row('الالتزام بعد إعادة القياس', x.new_liability)}${row('تعديل الأصل', x.adjust)}${row('أصل حق الاستخدام بعد التغيير', x.new_rou)}
+          ${n0(x.gain) ? row(n0(x.gain) > 0 ? 'ربح' : 'خسارة', Math.abs(n0(x.gain))) : ''}</tbody></table></div>`;
+        d.dataset.ok = JSON.stringify(a); $('#mok', d).textContent = tr('ترحيل إعادة القياس'); throw new Error(tr('راجع الأرقام ثم اضغط «ترحيل إعادة القياس»'));
+      }
+      await db.rpc('lease_remeasure', Object.assign(a, { p_note: f.note || null })); toast(tr('أُعيد قياس العقد')); route(); } });
+}
 const LS_ST = { draft: ['مسودة', ''], active: ['قائم', 'ok'], ended: ['منتهٍ', ''] };
 VIEWS['#/leases'] = async page => {
   if (!can('je')) { page.innerHTML = `<p class="muted">${esc(tr('غير مصرح'))}</p>`; return; }
@@ -70,21 +87,24 @@ VIEWS['#/leases'] = async page => {
         exempt: !!f.exempt, low_value: !!f.low, paid_from: f.paid_from, cc: f.cc } }); toast(tr('تم الحفظ')); route(); } });
   $('#lsn', page).onclick = () => form(null);
   bindRows(page, rows, async r => {
-    const sch = r.exempt ? [] : await db.rpc('lease_schedule', { p_payment: r.payment, p_every: r.every_months, p_months: r.months, p_annual_pct: r.rate_pct, p_advance: r.advance });
+    const sch = r.exempt ? [] : await db.rpc('lease_schedule', { p_payment: r.payment, p_every: r.every_months, p_months: r.months, p_annual_pct: r.rate_pct, p_advance: r.advance, p_include0: !!r.cont });
     const b = bm[r.id] || { paid: [] }, paid = new Set(b.paid || []), td = today();
     const due = m => { const d0 = new Date(r.start_date + 'T00:00:00'); d0.setMonth(d0.getMonth() + m); return d0.toISOString().slice(0, 10); };
-    const payRows = r.exempt ? [...Array(r.months / r.every_months).keys()].map(k => ({ m: k * r.every_months, payment: r.payment })) : sch.filter(s => s.m > 0 && n0(s.payment) > 0);
+    const payRows = r.exempt ? [...Array(r.months / r.every_months).keys()].map(k => ({ m: k * r.every_months, payment: r.payment })) : sch.filter(s => (s.m > 0 || r.cont) && n0(s.payment) > 0);
     const d = modal(r.no + ' · ' + r.name, `<p class="small">${fdate(r.start_date)} · ${r.months} ${esc(tr('شهرا'))} · ${money(r.payment)} ${esc(tr('كل'))} ${r.every_months} ${esc(tr('شهر'))} · ${esc(tr(r.advance ? 'مقدما' : 'مؤخرا'))} · ${r.rate_pct}%</p>
       ${r.status !== 'draft' && !r.exempt ? `<p>${esc(tr('الالتزام الأولي'))} ${money(r.liability0)} · ${esc(tr('أصل حق الاستخدام'))} ${money(r.rou0)} · ${esc(tr('الالتزام الآن'))} <b>${money(b.liability)}</b> · ${esc(tr('القيمة الدفترية'))} <b>${money(b.carrying)}</b></p>` : ''}
       ${!r.exempt ? `<details${r.status === 'draft' ? ' open' : ''}><summary>${esc(tr('جدول الالتزام'))}</summary><div class="tw"><table><thead><tr><th>${esc(tr('الشهر'))}</th><th>${esc(tr('الرصيد أول الشهر'))}</th><th>${esc(tr('الفائدة'))}</th><th>${esc(tr('الدفعة'))}</th><th>${esc(tr('الرصيد آخر الشهر'))}</th></tr></thead><tbody>
         ${sch.map(s => `<tr><td class="num">${s.m}</td><td class="num">${money(s.opening)}</td><td class="num">${money(s.interest)}</td><td class="num">${n0(s.payment) ? money(s.payment) : ''}</td><td class="num">${money(s.closing)}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
       ${r.status === 'active' ? `<h3>${esc(tr('الدفعات'))}</h3>${payRows.filter(p => !paid.has(p.m)).slice(0, 6).map(p => `<div class="row" style="gap:8px;margin:4px 0"><span class="num">${fdate(due(p.m))}</span> ${money(p.payment)} <button type="button" class="btn sm" data-lp="${p.m}" ${due(p.m) > td ? 'disabled' : ''}>${esc(tr('سداد'))}</button></div>`).join('') || `<p class="muted small">${esc(tr('سُددت كل الدفعات المستحقة'))}</p>`}` : ''}
       <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">${r.status === 'draft' ? `<button type="button" class="btn pri" id="lst">${esc(tr('بدء العقد وترحيل قيده'))}</button><button type="button" class="btn" id="lse">${esc(tr('تعديل'))}</button><button type="button" class="btn danger" id="lsd">${esc(tr('حذف'))}</button>` : ''}
-        ${r.status === 'active' ? `<button type="button" class="btn danger" id="lsx">${esc(tr('إنهاء العقد'))}</button>` : ''}</div>`, { wide: true, ok: 'إغلاق' });
+        ${r.status === 'active' && !r.exempt ? `<button type="button" class="btn" id="lsm">${esc(tr('إعادة القياس (تغيّر الإيجار أو المدة)'))}</button>` : ''}
+        ${r.status === 'active' ? `<button type="button" class="btn danger" id="lsx">${esc(tr('إنهاء العقد'))}</button>` : ''}</div>
+      ${r.prev_id ? `<p class="small muted">${esc(tr('استمرار لعقد سابق بعد إعادة القياس'))}</p>` : ''}`, { wide: true, ok: 'إغلاق' });
     const act = (sel, fn) => { if ($(sel, d)) $(sel, d).onclick = async () => { try { await fn(); d.close(); toast(tr('تم الحفظ')); route(); } catch (e) { showErr($('#merr', d), e); } }; };
     act('#lst', () => db.rpc('lease_start', { p_id: r.id })); act('#lsd', () => db.rpc('lease_delete', { p_id: r.id }));
     act('#lsx', () => db.rpc('lease_end', { p_id: r.id, p_date: td }));
     if ($('#lse', d)) $('#lse', d).onclick = () => { d.close(); form(r); };
+    if ($('#lsm', d)) $('#lsm', d).onclick = () => { d.close(); leaseRemeasure(r, b); };
     $$('[data-lp]', d).forEach(x => x.onclick = async () => { try { await db.rpc('lease_pay', { p_id: r.id, p_m: +x.dataset.lp, p_date: td }); d.close(); toast(tr('سُجّل السداد')); route(); } catch (e) { showErr($('#merr', d), e); } });
   });
 };

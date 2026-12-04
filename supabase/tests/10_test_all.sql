@@ -4240,6 +4240,29 @@ select t.ok((select amount = -345 from public.group_balance_sheet(:'grp', curren
   'eliminations: an invoice the sister never recorded shows as a difference to review, and the statements still balance');
 select t.ok((select invoiced = 920 and recorded = 575 from public.group_ic_recon(:'grp', current_date - 30, current_date) where seller = :'cid4' and buyer = :'cid'),
   'eliminations: the matching report points at the pair that differs');
+-- 0199 unrealised profit in inventory bought from a sister (IFRS 10 ¶B86(c))
+select t.ok(public.group_upi_margin(:'grp', :'cid4', :'cid', current_date) = 100 and public.group_upi_margin(:'grp', :'cid', :'cid4', current_date) is null,
+  'group: Waad proposes the seller''s margin on its sales to the sister (a service: 100%), none where nothing was sold');
+select (select amount from public.group_income_statement(:'grp', current_date - 30, current_date) where section = 'net_profit') as np0 \gset
+select public.group_upi_set(:'grp', current_date - 10, :'cid4', :'cid', 1000, 20) as upi1 \gset
+select t.ok((select amount from public.group_income_statement(:'grp', current_date - 30, current_date) where section = 'net_profit') = :np0 - 200
+  and (select elim = -200 from public.group_balance_sheet(:'grp', current_date) where code = '1300'),
+  'group: 1,000 of goods still held with a 20% margin → 200 of profit leaves the group''s profit and its inventory');
+select t.ok((select abs(sum(amount) filter (where section = 'asset') - sum(amount) filter (where section in ('liab','equity'))) < 0.01 from public.group_balance_sheet(:'grp', current_date))
+  and (select abs(sum(debit) - sum(credit)) < 0.01 from public.group_trial_balance(:'grp', current_date)), 'group: with the unrealised profit the consolidated balance sheet and trial balance still balance');
+select public.group_upi_set(:'grp', current_date, :'cid4', :'cid', 0, 20);
+select t.ok((select (x->>'total')::numeric = 0 and jsonb_array_length(x->'rows') = 2 from (select public.group_upi_list(:'grp', current_date) x) q)
+  and (select (x->>'total')::numeric = 200 from (select public.group_upi_list(:'grp', current_date - 1) x) q), 'group: the latest figure of each pair counts at a date');
+select t.ok((select amount from public.group_income_statement(:'grp', current_date - 30, current_date) where section = 'net_profit') = :np0,
+  'group: goods bought from the sister and sold within the period leave no profit eliminated at its end');
+reset role;
+select t.ok(coalesce((select sum(adj) from public.group_elims(:'grp', current_date - 5, current_date) where code = '5100'), 0)
+          - coalesce((select sum(adj) from public.group_elims(:'grp', current_date - 30, current_date) where code = '5100'), 0) = -200,
+  'group: profit eliminated at the end of an earlier period is recognised in the period the goods are sold (cost of sales −200)');
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select t.err($$select public.group_upi_set('$$ || :'grp' || $$', current_date, '$$ || :'cid4' || $$', '$$ || :'cid' || $$', 10, 10)$$, '42501|لمالك', 'group: only the group owner records unrealised profit');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
 reset role;
 select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
 select t.ok((select count(*) = 1 from public.group_sisters(:'cid') where id = :'cid4'), 'group: finance of a company sees its sister companies for the party form');
@@ -6097,6 +6120,25 @@ select public.lease_start(:'ls2');
 select public.lease_pay(:'ls2', 0) as lp2 \gset
 select t.ok((select sum(debit) from public.journal_lines where entry_id = :'lp2' and account_code = '5300') = 2000, 'IFRS 16 ¶6: a short-term lease is an expense when paid');
 select t.err($$select public.lease_save('$$ || :'cid' || $$', jsonb_build_object('name', 'مكتب', 'start', current_date, 'months', 24, 'payment', 2000, 'exempt', true))$$, '12', 'IFRS 16 ¶5: the exemption is for 12 months or less (or a low-value asset)');
+-- 0199 remeasurement (¶39–46): 12 months × 1,000 in arrears at 0%, six months posted and paid, then the rent rises to 1,200 for the six months left
+select public.lease_save(:'cid', jsonb_build_object('name', 'معرض جدة', 'start', date_trunc('month', current_date - interval '6 months')::date, 'months', 12, 'payment', 1000, 'every', 1, 'advance', false, 'rate', 0)) as ls3 \gset
+select public.lease_start(:'ls3');
+select public.lease_run(:'cid', current_date);
+select t.err($$select public.lease_remeasure('$$ || :'ls3' || $$', 1200, 6, 0)$$, 'الدفعات المستحقة', 'IFRS 16: a change waits until the payments due before it are recorded');
+select public.lease_pay(:'ls3', m) from generate_series(1, 6) m;
+select t.ok((select (x->>'liability')::numeric = 6000 and (x->>'carrying')::numeric = 6000 and (x->>'new_liability')::numeric = 7200 and (x->>'new_rou')::numeric = 7200 and (x->>'gain')::numeric = 0
+  and (x->>'months_done')::int = 6 from (select public.lease_remeasure_preview(:'ls3', 1200, 6, 0) x) q), 'IFRS 16 ¶39: a higher rent remeasures the liability (6,000 → 7,200) and adds the difference to the asset (6,000 → 7,200)');
+select public.lease_remeasure(:'ls3', 1200, 6, 0) as ls3b \gset
+select t.ok((select status = 'ended' from public.leases where id = :'ls3') and (select cont and prev_id = :'ls3' and liability0 = 7200 and rou0 = 7200 and months = 6 and payment = 1200 and status = 'active' from public.leases where id = :'ls3b'),
+  'IFRS 16: the old terms close and a continuation lease carries on with the new ones');
+select t.ok((select sum(debit) = sum(credit) and sum(debit) filter (where account_code = '1750') = 7200 and sum(credit) filter (where account_code = '2650') = 7200
+  and sum(debit) filter (where account_code = '2650') = 6000 from public.journal_lines where entry_id = (select end_entry from public.leases where id = :'ls3')), 'IFRS 16: one balanced entry takes the old lease out and puts the remeasured one in');
+select t.ok((select (x->>'ratio')::numeric = 0.5 and (x->>'dec_rou')::numeric = 3600 and (x->>'dec_liab')::numeric = 3600 and (x->>'new_liability')::numeric = 3600 and (x->>'new_rou')::numeric = 3600
+  from (select public.lease_remeasure_preview(:'ls3b', 1200, 3, 0) x) q), 'IFRS 16 ¶46(a): a shorter term first reduces the asset and the liability in proportion (half)');
+select t.ok((select (x->>'new_liability')::numeric < 3600 and (x->>'new_rou')::numeric = 3600 + (x->>'adjust')::numeric from (select public.lease_remeasure_preview(:'ls3b', 1200, 3, 10) x) q),
+  'IFRS 16 ¶45(c): a revised discount rate lowers the remeasured liability and the asset with it');
+select t.ok((select closing from public.lease_schedule(1200, 1, 6, 0, true, true) where m = 0) = 6000 and (select opening from public.lease_schedule(1200, 1, 6, 0, true, true) where m = 0) = 7200,
+  'IFRS 16: a continuation paid in advance keeps its first payment inside the liability');
 reset role;
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
 select t.ok((select count(*) from public.leases) = 0, 'IFRS 16: HR does not see the leases (finance)');
