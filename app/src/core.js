@@ -709,6 +709,7 @@ async function boot() {
     const [mfa, plat, comps] = await Promise.all([db.rpc('mfa_state').catch(() => null), db.rpc('is_platform_admin').catch(() => false), db.rpc('my_companies').catch(e => { if (e.status === 401) throw e; return null; })]);
     S.mfa = mfa; S.platform = plat;
     if (mfa && mfa.enrolled && mfa.aal !== 'aal2') return mfaChallengeView();
+    if (!ADMIN && mfa && mfa.required && !mfa.enrolled) return mfaRequiredView();
     if (LS.get('waad.terms')) { db.rpc('accept_terms', { p_version: LS.get('waad.terms') }).catch(() => {}); LS.set('waad.terms', null); }
     if (ADMIN) {
       if (!S.platform) return (await db.rpc('platform_needs_mfa').catch(() => false)) ? adminMfaView() : notAdminView();
@@ -892,7 +893,7 @@ function navItems() {
     fm('stock');
   }
   if (navCan('proj') || S.myPM) { g('المشاريع'); it.push({ h: '#/projects', t: 'المشاريع وجداول الوقت' }); fm('proj'); if (!S.myPM || navCan('proj')) it.push({ h: '#/resources', t: 'إشغال الفريق' }); }
-  if (has('owner', 'admin', 'hr', 'finance')) { g('الإعدادات'); it.push({ h: '#/branches', t: 'الفروع' }, { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); it.push({ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }, { h: '#/offline', t: 'العمل دون اتصال' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
+  if (has('owner', 'admin', 'hr', 'finance')) { g('الإعدادات'); it.push({ h: '#/migrate', t: 'الانتقال إلى وعد' }, { h: '#/branches', t: 'الفروع' }, { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); it.push({ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }, { h: '#/offline', t: 'العمل دون اتصال' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
   return it;
 }
 // the company switcher: a group's companies under the group's name (0140), the others after them
@@ -1195,9 +1196,19 @@ function mfaChallengeView() {
     try { await busy($('#mfb'), async () => { const [f] = (await totpFactors()).filter(x => x.status === 'verified'); if (!f) throw new Error('لا يوجد تطبيق مصادقة مربوط'); await mfaVerify(f.id, code); }); boot(); }
     catch (er) { showErr('#merr2', er); } };
 }
-async function mfaSetup() {
+// 0201: the company requires it and this account has no authenticator yet: nothing opens until it is added
+function mfaRequiredView() {
+  $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card"><h2>${esc(tr('التحقق بخطوتين مطلوب'))}</h2>
+    <p class="small">${esc(tr('منشأتك تطلب من كل من له صلاحيات إدارية تفعيل التحقق بخطوتين لحماية بياناتها. فعّله الآن مرة واحدة، ثم يُطلب منك رمز من تطبيق المصادقة عند كل دخول.'))}</p>
+    <button class="btn pri" id="mfrq" style="width:100%">${esc(tr('تفعيل الآن'))}</button>
+    <p class="muted small" style="text-align:center"><a href="#" id="mfo">${esc(tr('تسجيل الخروج'))}</a></p></div></div></div>`;
+  $('#mfo').onclick = async e => { e.preventDefault(); await authApi.signOut(); authView(); };
+  $('#mfrq').onclick = () => mfaSetup(() => boot());
+}
+async function mfaSetup(after) {
   const fs = await totpFactors().catch(e => { toast(e.message); return null; }); if (!fs) return;
   const on = fs.find(f => f.status === 'verified');
+  if (on && S.mfa && S.mfa.required) return modal('التحقق بخطوتين', `<div class="note">${esc(tr('مفعّل، ومنشأتك تجعله إلزاميا للإدارة فلا يمكن إيقافه من هنا.'))}</div>`, { ok: 'تم', onOk: async () => {} });
   if (on) {
     modal('التحقق بخطوتين', `<div class="note">${esc(tr('مفعّل، يُطلب رمز من تطبيق المصادقة عند كل دخول.'))}</div><p class="muted small">${esc(tr('عند الإيقاف يكفي البريد وكلمة المرور للدخول إلى حسابك.'))}</p>`, { ok: 'إيقاف التحقق بخطوتين', onOk: async () => {
       await authFetch('factors/' + on.id, 'DELETE'); S.mfa = { enrolled: false }; toast(tr('أُوقف التحقق بخطوتين')); ADMIN ? boot() : route(); } });
@@ -1210,7 +1221,7 @@ async function mfaSetup() {
       <li>${esc(tr('امسح الرمز التالي من التطبيق، أو أدخل المفتاح يدويا.'))}</li><li>${esc(tr('اكتب الرمز المكوّن من 6 أرقام الذي يظهر في التطبيق.'))}</li></ol>
     <div style="text-align:center" data-nt>${QR.svg(t.uri || '', 180)}<div class="small num" dir="ltr" id="mfs" style="word-break:break-all;margin-top:6px">${esc(secret)}</div></div>
     <div class="fg">${field('رمز التحقق', '<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" required>')}</div>`, {
-    ok: 'تفعيل', onOk: async f => { await mfaVerify(en.id, (f.code || '').trim()); S.mfa = { enrolled: true, aal: 'aal2' }; toast(tr('فُعّل التحقق بخطوتين')); ADMIN ? boot() : route(); } });
+    ok: 'تفعيل', onOk: async f => { await mfaVerify(en.id, (f.code || '').trim()); S.mfa = { enrolled: true, aal: 'aal2' }; toast(tr('فُعّل التحقق بخطوتين')); typeof after === 'function' ? after() : ADMIN ? boot() : route(); } });
 }
 // report unexpected script errors (message and place only) so they can be fixed before anyone complains
 let ERR_N = 0;

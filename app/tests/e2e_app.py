@@ -420,6 +420,19 @@ with sync_playwright() as pw:
     cf = os.path.join(tempfile.mkdtemp(), 'bad.csv'); open(cf, 'w', encoding='utf-8').write('Employee number,Full name,Hire date,Basic\n5000,Duplicate Person,2025-01-01,5000\n7100,Bad Date,31-31-2025,x\n')
     o.click('#imx'); o.set_input_files('#imf', cf); o.wait_for_selector('#imp .err')
     t = o.inner_text('#imp').replace('\u064b', ''); ok('مسجّل مسبقا' in t and 'الراتب الأساسي' in t and o.locator('#go').count() == 0, 'CSV with English headers validated; errors block import')
+    # «الانتقال إلى وعد»: another system's export with its own column names; an unknown column is matched by hand and remembered
+    o.click('#mx'); go(o, '#/migrate'); o.wait_for_selector('[data-mg="emp"]'); o.click('[data-mg="emp"]'); o.wait_for_selector('#dlg[open] #imf', state='attached')
+    ff = os.path.join(tempfile.mkdtemp(), 'other.csv'); open(ff, 'w', encoding='utf-8').write('Staff Ref,Employee Name,Date of Joining,Basic Pay,Designation\n7201,Omar Saleh,2025-02-01,7000,Storekeeper\n')
+    o.set_input_files('#imf', ff); o.wait_for_selector('#imp select[data-col]')
+    ok(o.locator('#go').count() == 0 and 'الرقم الوظيفي' in o.inner_text('#cmr') and o.eval_on_selector('#imp select[data-col="1"]', 'e => e.value') == 'full_name'
+       and o.eval_on_selector('#imp select[data-col="2"]', 'e => e.value') == 'hire_date' and o.eval_on_selector('#imp select[data-col="3"]', 'e => e.value') == 'basic',
+       'migrate: another system\'s column names are matched; the unknown one is asked for')
+    o.select_option('#imp select[data-col="0"]', 'emp_no'); o.wait_for_selector('#go'); o.click('#mx')
+    o.click('[data-mg="emp"]'); o.wait_for_selector('#dlg[open] #imf', state='attached'); o.set_input_files('#imf', ff); o.wait_for_selector('#go')
+    ok(o.eval_on_selector('#imp select[data-col="0"]', 'e => e.value') == 'emp_no', 'migrate: the match made by hand is remembered for the next file from the same system')
+    o.click('#go'); o.wait_for_selector('#dlg', state='hidden'); o.wait_for_timeout(400)
+    ok(sql("select full_name||':'||hire_date||':'||job_title from employees where emp_no = '7201'") == 'Omar Saleh:2025-02-01:Storekeeper', 'migrate: the employee is imported from the other system\'s file')
+    go(o, '#/employees'); o.wait_for_selector('#imx'); o.click('#imx'); o.wait_for_selector('#dlg[open] #imf', state='attached')
     rt = o.evaluate("(async () => { const rows = await readXlsx(await templateXlsx([['أ','ب'],['1','2']]).arrayBuffer()); return JSON.stringify(rows); })()")
     ok(rt == '[["أ","ب"],["1","2"]]', 'downloadable template round-trips through the reader'); o.click('#mx')
     # documents and contracts from Excel
@@ -2571,6 +2584,12 @@ with sync_playwright() as pw:
     leak = json.loads(urllib.request.urlopen(urllib.request.Request(BASE + '/rest/v1/employees?select=id', headers={'apikey': 'test-publishable-key', 'Authorization': 'Bearer ' + tok1})).read())
     ok(leak == [], 'the password-only session reads no company data even outside the app')
     o.fill('#mf input[name=code]', totp(sec)); o.click('#mfb'); o.wait_for_selector('#nav'); ok(True, 'owner signs in with the authenticator code')
+    # 0201: the owner makes it compulsory for management; a manager without an authenticator is sent to the setup screen
+    go(o, '#/users'); o.wait_for_selector('#mfreq'); o.check('#mfreq'); o.wait_for_timeout(800)
+    ok(sql("select bool_or(mfa_required)::text from companies where name = 'شركة وعد التجريبية'") == 'true', '2FA policy: the owner makes two-step verification compulsory for management')
+    m.reload(); m.wait_for_selector('#mfrq', timeout=15000); ok(m.locator('#nav').count() == 0, '2FA policy: a manager without an authenticator gets the setup screen and nothing else')
+    o.uncheck('#mfreq'); o.wait_for_timeout(800); m.reload(); m.wait_for_selector('#nav', timeout=15000); ok(True, '2FA policy: switched off, the manager works again')
+    o.reload(); o.wait_for_selector('#nav')
     um(o, '#mfa'); o.wait_for_selector('#dlg[open]'); modal_ok(o); o.wait_for_timeout(500)
     ok(sql("select count(*) from auth.mfa_factors") == '0', 'owner can turn two-step verification off')
     # logout

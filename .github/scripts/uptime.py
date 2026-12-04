@@ -66,9 +66,20 @@ def notify(subject, body):
 
 import urllib.parse
 down = [name for name, url, key in CHECKS if not http_ok(url, key)]
-if not db_ok(): down.append('قاعدة البيانات')
+dbok = db_ok()
+if not dbok: down.append('قاعدة البيانات')
 try: st = json.load(open(STATE))
 except Exception: st = {}
+# the public status page's history (0202): which services were down in this run; kept and sent later if the database is down
+codes = [c for (name, _, _), c in zip(CHECKS, ['site', 'app', 'admin', 'api']) if name in down] + ([] if dbok else ['db'])
+pend = (st.get('pending') or [])[-300:] + [[time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), codes]]
+if dbok and db.startswith(('postgres://', 'postgresql://')):
+    sql = ''.join("select public.uptime_record('%s'::timestamptz, array[%s]::text[]);" % (t, ','.join("'%s'" % c for c in cs if c in ('site', 'app', 'admin', 'api', 'db'))) for t, cs in pend)
+    try:
+        ok_rec = subprocess.run(['psql', '-X', '-q', '-d', db, '-v', 'ON_ERROR_STOP=1', '-c', sql], capture_output=True, text=True, timeout=60).returncode == 0
+    except Exception:
+        ok_rec = False
+    pend = [] if ok_rec else pend
 now, prev = time.time(), st.get('down', [])
 if down:
     if sorted(down) != sorted(prev) or now - st.get('alerted', 0) >= 3600:
@@ -88,5 +99,6 @@ if db.startswith(('postgres://', 'postgresql://')) and now - st.get('storage_at'
     except Exception:
         print('::warning::storage check skipped')
 st['down'] = down
+st['pending'] = pend if db.startswith(('postgres://', 'postgresql://')) else []
 os.makedirs(os.path.dirname(STATE), exist_ok=True); json.dump(st, open(STATE, 'w'))
 print('uptime: %d of %d down' % (len(down), len(CHECKS) + 1))

@@ -935,6 +935,17 @@ VIEWS['#/users'] = async page => {
         + `<div class="small" style="margin-top:4px"><a href="#" data-mbrs="${m.user_id}">${esc(['owner', 'admin', 'hr', 'finance'].includes(m.role) ? tr('يرى كل الفروع') : m.branches && m.branches.length ? tr('مقيّد بـ') + ' ' + m.branches.map(id => (brs.find(b => b.id === id) || {}).code || '?').join('، ') : tr('كل الفروع'))}</a></div>` }] : []),
       { t: '', h: m => (canAcc(m) ? `<button class="btn sm pri" data-acc="${m.user_id}">${esc('الصلاحيات')}</button> ` : '') + (admin && (m.role !== 'owner' || has('owner')) ? `<button class="btn sm" data-ed="${m.user_id}">تعديل</button>` : '') }], mem)}`;
   bindRows(page, pending, inviteBox);
+  if (admin) {   // 0201: two-step verification, compulsory for management when the owner says so
+    const mf = {}; (await db.rpc('members_mfa', { p_company: S.cid }).catch(() => [])).forEach(x => mf[x.user_id] = x.mfa);
+    const mgmt = mem.filter(m => m.user_id in mf), on = mgmt.filter(m => mf[m.user_id]).length, req = !!(S.company && S.company.mfa_required);
+    page.insertAdjacentHTML('beforeend', `<div class="card" id="mfac" style="margin-top:18px"><h2>${esc(tr('التحقق بخطوتين للإدارة'))}</h2>
+      <p class="small muted">${esc(tr('مع التحقق بخطوتين لا تكفي كلمة المرور وحدها: يُطلب رمز من تطبيق المصادقة في الجوال عند الدخول. عند جعله إلزاميا لا يرى أي مستخدم غير الموظف العادي شيئا حتى يفعّله، ويفتح له وعد خطوات التفعيل أول ما يدخل. الموظفون لا يتأثرون.'))}</p>
+      <label class="row small" style="gap:6px;margin:8px 0"><input type="checkbox" id="mfreq" style="width:auto"${req ? ' checked' : ''}> <b>${esc(tr('إلزامي لكل من له صلاحيات غير الموظف'))}</b></label>
+      <p class="small">${esc(tr('فعّله'))} <b class="num">${on}</b> ${esc(tr('من'))} <b class="num">${mgmt.length}</b>${mgmt.length > on ? ': ' + esc(tr('لم يفعّله')) + ' ' + mgmt.filter(m => !mf[m.user_id]).map(m => esc(mail[m.user_id] || (m.employee_id && em[m.employee_id] ? em[m.employee_id].full_name : ROLES[m.role] || m.role))).join('، ') : ''}</p></div>`);
+    $('#mfreq', page).onchange = async e => { const c = e.target;
+      try { await db.rpc('mfa_policy_set', { p_company: S.cid, p_on: c.checked }); if (S.company) S.company.mfa_required = c.checked; toast(tr(c.checked ? 'صار التحقق بخطوتين إلزاميا للإدارة' : 'لم يعد إلزاميا')); }
+      catch (er) { c.checked = !c.checked; toast(er.message); } };
+  }
   $$('[data-rv]', page).forEach(b => b.addEventListener('click', ev => ev.stopPropagation()));
   $('#ni', page).onclick = () => {
     const linked = new Set(mem.map(m => m.employee_id).filter(Boolean));

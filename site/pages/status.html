@@ -1,5 +1,5 @@
 <div class="phero"><div class="wrap"><h1><span class="ar">حالة خدمات وعد</span><span class="en">Waad service status</span></h1>
-<p><span class="ar">فحص مباشر يجريه متصفحك الآن لكل خدمة من خدمات وعد. لا تُحفظ نتائج هذه الصفحة؛ وفريق وعد يراقب الخدمات آليا كل 10 دقائق ويُنبَّه عند أي انقطاع.</span><span class="en">A live check your browser runs now against each Waad service. This page keeps no results; the Waad team monitors the services automatically every 10 minutes and is alerted to any outage.</span></p></div></div>
+<p><span class="ar">فحص مباشر يجريه متصفحك الآن لكل خدمة من خدمات وعد، وتحته سجل آخر 90 يوما من فحص فريق وعد الآلي كل 10 دقائق، والفريق يُنبَّه عند أي انقطاع.</span><span class="en">A live check your browser runs now against each Waad service, and below it the last 90 days of the Waad team's automatic check every 10 minutes; the team is alerted to any outage.</span></p></div></div>
 <section>
   <div class="wrap">
     <div id="stall" class="card" style="text-align:center;padding:18px;margin-bottom:16px" role="status" aria-live="polite"><b><span class="ar">جاري الفحص…</span><span class="en">Checking…</span></b></div>
@@ -11,6 +11,9 @@
         <tr data-svc="db"><td><span class="ar">قاعدة البيانات وتسجيل الدخول</span><span class="en">Database and sign-in</span></td><td class="st">…</td><td class="ms" style="text-align:end">—</td></tr>
       </tbody></table>
       <p style="margin-top:12px"><button type="button" class="btn" id="stre"><span class="ar">أعد الفحص</span><span class="en">Check again</span></button> <small id="stat" class="muted"></small></p></div>
+    <div class="card" style="margin-top:16px"><h2 style="margin-top:0"><span class="ar">آخر 90 يوما</span><span class="en">The last 90 days</span></h2>
+      <p class="muted"><span class="ar">من فحص فريق «وعد» الآلي كل 10 دقائق. كل عمود يوم: الأخضر عمل طوال اليوم، والأصفر توقف جزءا منه، والرمادي لا فحوص.</span><span class="en">From the Waad team's automatic check every 10 minutes. Each bar is a day: green worked all day, amber stopped for part of it, grey no checks.</span></p>
+      <div id="sthist"><span class="muted"><span class="ar">جاري التحميل…</span><span class="en">Loading…</span></span></div></div>
     <p class="muted"><span class="ar">إن ظهرت خدمة متوقفة لديك فقط، فقد يكون السبب في اتصالك أو شبكة جهة عملك. للإبلاغ عن مشكلة: صفحة</span><span class="en">If a service looks down only for you, the cause may be your connection or your workplace network. To report a problem: the</span> <a href="contact.html"><span class="ar">التواصل</span><span class="en">contact page</span></a>.</p>
   </div>
 </section>
@@ -45,5 +48,19 @@
     });
   }
   document.getElementById('stre').onclick = run; run();
+  // the history (0202): daily share of the checks that found each service working
+  var SV = [['site', 'الموقع', 'Website'], ['app', 'النظام (التطبيق)', 'The system (app)'], ['admin', 'موقع الإدارة', 'Admin site'], ['api', 'خادم البيانات', 'Data server'], ['db', 'قاعدة البيانات', 'Database']];
+  fetch(DB + '/rest/v1/rpc/uptime_history', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: '{"p_days":90}' }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+    var by = {}; (rows || []).forEach(function (x) { by[x.d] = x; });
+    var days = []; for (var i = 89; i >= 0; i--) { var dt = new Date(Date.now() + 3 * 3600e3 - i * 864e5); days.push(dt.toISOString().slice(0, 10)); }
+    var html = SV.map(function (s) {
+      var n = 0, ok = 0, bars = days.map(function (d) { var x = by[d]; if (!x || !x.n) return '<i title="' + d + '" style="background:#c9ccd1"></i>';
+        n += x.n; ok += x[s[0]]; var p = x[s[0]] / x.n; return '<i title="' + d + ' · ' + (Math.round(p * 1000) / 10) + '%" style="background:' + (p >= 0.999 ? '#1f9d55' : p >= 0.9 ? '#d4a017' : '#c0392b') + '"></i>'; }).join('');
+      return '<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + L(s[1], s[2]) + '</b><span class="muted">' + (n ? (Math.round(ok / n * 10000) / 100) + '%' : '—') + '</span></div>'
+        + '<div class="uph" dir="ltr" aria-hidden="true">' + bars + '</div></div>';
+    }).join('');
+    document.getElementById('sthist').innerHTML = (rows && rows.length ? '' : '<p class="muted">' + L('يبدأ السجل من تاريخ تفعيل هذه الميزة.', 'The record starts from the day this feature was switched on.') + '</p>') + html
+      + '<style>.uph{display:flex;gap:2px;height:28px;margin-top:4px}.uph i{flex:1;border-radius:2px;min-width:2px}</style>';
+  }).catch(function () { document.getElementById('sthist').innerHTML = '<span class="muted">' + L('تعذّر تحميل السجل الآن.', 'The history could not be loaded now.') + '</span>'; });
 })();
 </script>

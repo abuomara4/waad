@@ -2176,7 +2176,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -2291,6 +2291,31 @@ reset role;
 select set_config('request.jwt.claims', '', false);
 select set_config('request.jwt.claim.sub', :'u_acc', false); set role authenticated;
 select t.ok(public.fin_can(:'cid', 'sales'), 'users without an authenticator are unaffected');
+reset role;
+-- 0201 the owner makes it compulsory for the company's management
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.mfa_policy_set('$$ || :'cid' || $$', true)$$, 'لحسابك أولا', '2FA policy: the owner must use two-step verification before making it compulsory');
+reset role;
+insert into auth.mfa_factors(user_id, factor_type, status) values (:'u_owner', 'totp', 'verified');
+select set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select public.mfa_policy_set(:'cid', true);
+reset role;
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', :'u_acc', false); set role authenticated;
+select t.ok(not public.fin_can(:'cid', 'sales') and (select count(*) = 0 from public.parties) and (public.mfa_state()->>'required')::boolean,
+  '2FA policy: a manager without an authenticator sees nothing once the company requires it, and the app knows why');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok(public.is_member(:'cid') and not (public.mfa_state()->>'required')::boolean, '2FA policy: an employee is not affected');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); select set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select t.ok((select count(*) > 0 and bool_or(mfa) and not bool_and(mfa) from public.members_mfa(:'cid')), '2FA policy: the owner sees who has turned it on');
+select public.mfa_policy_set(:'cid', false);
+reset role;
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', :'u_acc', false); set role authenticated;
+select t.ok(public.fin_can(:'cid', 'sales'), '2FA policy: switched off, the manager works again');
 reset role;
 delete from auth.mfa_factors;
 
@@ -6209,6 +6234,17 @@ select t.err($$select * from public.file_trash$$, 'permission denied', 'files: t
 select t.err($$select * from public.file_sweep_key$$, 'permission denied', 'files: the sweep key is server-only');
 select t.err($$select public.file_sweep_ok('x')$$, 'permission denied', 'files: and so is checking it');
 reset role;
+-- 0202 uptime history for the public status page
+select date_trunc('minute', now()) - interval '20 minutes' as ut1, date_trunc('minute', now()) - interval '10 minutes' as ut2 \gset
+select public.uptime_record(:'ut1', '{}'); select public.uptime_record(:'ut2', array['db']);
+select public.uptime_record(:'ut2', '{}');
+set role anon;
+select t.ok((select sum((x->>'n')::int) = 2 and sum((x->>'site')::int) = 2 and sum((x->>'db')::int) = 1 from jsonb_array_elements(public.uptime_history(90)) x),
+  'status: the public page reads checks per day and service, each run once');
+select t.err($$select * from public.uptime_checks$$, 'permission denied', 'status: the raw checks are not readable');
+select t.err($$select public.uptime_record(now(), '{}')$$, 'permission denied', 'status: only the job records checks');
+reset role;
+select t.err($$select public.uptime_record(now(), array['other'])$$, 'check', 'status: only the known services are recorded');
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

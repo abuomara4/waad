@@ -78,20 +78,22 @@ async function itemUnits(it, d) {
       $('#iun', d).value = ''; $('#iuf', d).value = ''; $('#iub', d).value = ''; $('#iuerr', d).innerHTML = ''; draw(); } catch (er) { showErr($('#iuerr', d), er); } };
   draw();
 }
-const ITEM_COLS = [['code', 'رمز الصنف', 'code|item code|الرمز|رمز', true], ['name', 'اسم الصنف', 'name|item|الاسم|الصنف'], ['name_en', 'الاسم بالإنجليزية', 'name_en|english name'],
+const ITEM_COLS = [['code', 'رمز الصنف', 'code|item code|sku|item no|product code|الرمز|رمز|كود الصنف|رقم الصنف', true], ['name', 'اسم الصنف', 'name|item|item name|product|product name|description|الاسم|الصنف|اسم المنتج'], ['name_en', 'الاسم بالإنجليزية', 'name_en|english name'],
   ['type', 'النوع (مخزني / خدمة)', 'type|النوع'], ['unit', 'الوحدة', 'unit|الوحدة'], ['category', 'التصنيف', 'category|التصنيف|الفئة'], ['barcode', 'الباركود', 'barcode|الباركود|ean'],
   ['sale_price', 'سعر البيع', 'sale price|price|سعر البيع'], ['purchase_price', 'سعر الشراء', 'purchase price|cost|سعر الشراء'], ['vat_rate', 'نسبة الضريبة (0 أو 15)', 'vat|vat rate|الضريبة|نسبة الضريبة'],
   ['reorder_level', 'حد إعادة الطلب', 'reorder level|حد إعادة الطلب']];
 function itemImport() {
-  const d = modal(tr('استيراد الأصناف من Excel'), `<ol class="small" style="padding-inline-start:18px;margin-top:0"><li>${esc(tr('نزّل القالب واملأ سطرا لكل صنف، الرمز مطلوب، والاسم مطلوب للصنف الجديد.'))}</li>
+  const d = modal(tr('استيراد الأصناف من Excel'), `<ol class="small" style="padding-inline-start:18px;margin-top:0"><li>${esc(tr('ارفع ملفك كما هو من نظامك الحالي أو من القالب: يتعرف وعد على الأعمدة وتعدّل المطابقة قبل الاستيراد. الرمز مطلوب، والاسم مطلوب للصنف الجديد.'))}</li>
     <li>${esc(tr('الرمز الموجود تُحدَّث بياناته من الخانات المعبأة فقط، والجديد يُضاف. نوع الصنف لا يتغير بعد إنشائه.'))}</li><li>${esc(tr('الكميات الافتتاحية تُدخل من «الأرصدة الافتتاحية».'))}</li></ol>
     <div class="row"><button type="button" class="btn" id="itpl">${esc(tr('تنزيل القالب'))}</button><label class="btn pri" style="margin:0;color:var(--prim-ink)">${esc(tr('اختيار الملف'))}<input type="file" id="iimf" accept=".xlsx,.csv,text/csv" hidden></label></div><div id="iimp"></div>`, { wide: true });
   $('#itpl', d).onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(templateXlsx([ITEM_COLS.map(c => tr(c[1]) + (c[3] ? ' *' : ''))])); a.download = 'waad-items.xlsx'; a.click(); };
   $('#iimf', d).onchange = async ev => {
-    const file = ev.target.files[0]; if (!file) return; const box = $('#iimp', d);
-    try {
-      const { hdr, body } = await readSheetFile(file), idx = mapHeadersBy(ITEM_COLS, hdr);
-      if (!('code' in idx)) throw new Error('عمود رمز الصنف غير موجود، استخدم القالب');
+    const file = ev.target.files[0]; if (!file) return; const box0 = $('#iimp', d);
+    try { const raw = await readRawFile(file); colMapStep(box0, ITEM_COLS, raw, 'items', (hi, idx, box) => { try { itemPreview(raw, hi, idx, box); } catch (er) { showErr(box, er); } }); } catch (er) { showErr(box0, er); }
+    ev.target.value = '';
+  };
+  function itemPreview(raw, hi, idx, box) {
+      const body = raw.slice(hi + 1).map((r, i) => ({ r, no: hi + i + 2 })).filter(x => x.r && x.r.some(v => String(v == null ? '' : v).trim()));
       if (!body.length) throw new Error('لا توجد صفوف تحت العناوين');
       if (body.length > 3000) throw new Error('الحد الأقصى 3000 سطر في الملف الواحد');
       const seen = {}, rows = body.map(({ r, no }) => { const x = { _row: no }, errs = [];
@@ -108,9 +110,7 @@ function itemImport() {
       if ($('#igo', d)) $('#igo', d).onclick = async () => { try { await busy($('#igo', d), async () => {
         const res = await db.rpc('import_items', { p_company: S.cid, p_rows: rows.map(i => i.x) }); d.close(); cache.items = null;
         toast(tr('أُضيف') + ' ' + res.added + ' · ' + tr('حُدّث') + ' ' + res.updated); route(); }); } catch (er) { showErr($('#iier', d), er); } };
-    } catch (er) { showErr(box, er); }
-    ev.target.value = '';
-  };
+  }
 }
 
 /* ----- warehouses ----- */

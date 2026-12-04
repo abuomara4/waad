@@ -1,0 +1,69 @@
+<div class="phero"><div class="wrap"><h1><span class="ar">نظام واحد بدل ثلاثة</span><span class="en">One system instead of three</span></h1>
+<p><span class="ar">كثير من المنشآت تدفع على نظام للموارد البشرية والرواتب، وآخر للمحاسبة والفوترة، وثالث للمخزون أو نقاط البيع، ثم تنقل الأرقام بينها يدويا. احسب ما تدفعه اليوم وقارنه بسعر وعد لعدد موظفيك.</span><span class="en">Many companies pay for one system for HR and payroll, another for accounting and invoicing, and a third for stock or the point of sale, then move the figures between them by hand. Work out what you pay today and compare it with Waad's price for your headcount.</span></p></div></div>
+<section>
+  <div class="wrap">
+    <div class="card">
+      <h2 style="margin-top:0"><span class="ar">الحاسبة</span><span class="en">The calculator</span></h2>
+      <form id="osf" onsubmit="return false">
+        <div class="osg">
+          <label><span class="ar">عدد الموظفين</span><span class="en">Employees</span><input type="number" name="emp" min="1" max="1000" value="20" inputmode="numeric"></label>
+        </div>
+        <p style="margin:14px 0 6px"><b><span class="ar">ماذا تحتاج؟ وكم تدفع شهريا اليوم على كل نظام (شامل الضريبة)؟</span><span class="en">What do you need, and what do you pay a month today for each system (incl. VAT)?</span></b></p>
+        <div class="osg">
+          <label class="oschk"><span class="osh"><input type="checkbox" name="n_hr" checked> <span class="ar">الموارد البشرية والرواتب</span><span class="en">HR and payroll</span></span><input type="number" name="c_hr" min="0" step="1" placeholder="0" inputmode="numeric"></label>
+          <label class="oschk"><span class="osh"><input type="checkbox" name="n_fin" checked> <span class="ar">المحاسبة والفوترة الإلكترونية</span><span class="en">Accounting and e-invoicing</span></span><input type="number" name="c_fin" min="0" step="1" placeholder="0" inputmode="numeric"></label>
+          <label class="oschk"><span class="osh"><input type="checkbox" name="n_ops"> <span class="ar">المبيعات ونقاط البيع والمشتريات والمخزون</span><span class="en">Sales, POS, purchasing and stock</span></span><input type="number" name="c_ops" min="0" step="1" placeholder="0" inputmode="numeric"></label>
+          <label class="oschk"><span class="osh"><input type="checkbox" name="n_proj"> <span class="ar">المشاريع والمقاولات</span><span class="en">Projects and contracting</span></span><input type="number" name="c_proj" min="0" step="1" placeholder="0" inputmode="numeric"></label>
+          <label class="oschk"><span class="osh"><span class="ar">أخرى (جداول، برامج حضور، تطبيقات)</span><span class="en">Other (spreadsheets, attendance apps, add-ons)</span></span><input type="number" name="c_oth" min="0" step="1" placeholder="0" inputmode="numeric"></label>
+        </div>
+      </form>
+      <div id="osr" class="osr" role="status" aria-live="polite"></div>
+      <p class="muted" style="margin-bottom:0"><span class="ar">أدخل أنت أسعار أنظمتك الحالية؛ لا نعرض أسعار أنظمة أخرى. سعر وعد من</span><span class="en">You enter your current systems' prices; we do not show other systems' prices. Waad's price is from</span> <a href="pricing.html"><span class="ar">صفحة الأسعار</span><span class="en">the pricing page</span></a><span class="ar">، شامل الضريبة.</span><span class="en">, VAT included.</span></p>
+    </div>
+
+    <h2><span class="ar">ما الذي يتغير غير السعر</span><span class="en">What changes besides the price</span></h2>
+    <div class="grid3">
+      <div class="card"><h3><span class="ar">لا نقل يدوي</span><span class="en">No moving figures by hand</span></h3><p><span class="ar">مسير الرواتب المعتمد يصبح قيدا في الحسابات، والفاتورة تخرج من المخزون وتُرسل لهيئة الزكاة والضريبة والجمارك، وتكلفة الموظف تُحمّل على مشروعه، دون تصدير واستيراد بين الأنظمة.</span><span class="en">An approved payroll becomes a journal entry, an invoice takes the goods out of stock and goes to ZATCA, and an employee's cost is charged to the project, with no exporting and importing between systems.</span></p></div>
+      <div class="card"><h3><span class="ar">رقم واحد للحقيقة</span><span class="en">One version of the truth</span></h3><p><span class="ar">الموظف والعميل والصنف مسجل مرة واحدة، فلا تختلف الأرقام بين نظام الموارد البشرية ونظام المحاسبة عند الإقفال.</span><span class="en">Each employee, customer and item is recorded once, so HR and the books never disagree at month end.</span></p></div>
+      <div class="card"><h3><span class="ar">صلاحيات وسجل واحد</span><span class="en">One set of permissions and logs</span></h3><p><span class="ar">كل قسم يرى قسمه فقط، وسجل تدقيق واحد لكل تعديل، وتحقق بخطوتين يفرضه المالك على الإدارة.</span><span class="en">Each department sees only its own, one audit trail for every change, and two-step verification the owner can require of management.</span></p></div>
+      <div class="card"><h3><span class="ar">السعر بعدد الموظفين</span><span class="en">Priced by employees</span></h3><p><span class="ar">لا تدفع لكل مستخدم: المدراء والمحاسبون والموظفون كلهم يدخلون، والسعر يتبع عدد الموظفين.</span><span class="en">You do not pay per user: managers, accountants and employees all sign in, and the price follows the headcount.</span></p></div>
+      <div class="card"><h3><span class="ar">مبني على النظام السعودي</span><span class="en">Built on Saudi rules</span></h3><p><span class="ar">مواد نظام العمل وفاتورة والزكاة وضريبة الاستقطاع ونطاقات، بالعربي أولا.</span><span class="en">The Labor Law articles, Fatoora e-invoicing, zakat, withholding tax and Nitaqat, Arabic first.</span></p></div>
+      <div class="card"><h3><span class="ar">انتقال سهل</span><span class="en">An easy move</span></h3><p><span class="ar">ارفع ملفات Excel المصدّرة من أنظمتك كما هي، ويتعرف وعد على الأعمدة ويتذكر مطابقتك.</span><span class="en">Upload the Excel files exported from your systems as they are; Waad recognises the columns and remembers your matching.</span></p></div>
+    </div>
+    <p style="text-align:center;margin-top:20px"><a class="btn gold" href="app/?start=signup"><span class="ar">ابدأ التجربة المجانية 14 يوما</span><span class="en">Start the 14-day free trial</span></a> <a class="btn line" href="demo/"><span class="ar">جرّب النسخة التجريبية</span><span class="en">Try the demo</span></a></p>
+  </div>
+</section>
+<style>
+.osg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px}
+.osg label{display:flex;flex-direction:column;gap:6px}
+.oschk .osh{display:flex;gap:8px;align-items:center;min-height:24px}.oschk input[type=checkbox]{width:auto;margin:0}
+.osr{margin:16px 0;padding:14px;border-radius:12px;background:rgba(201,178,123,.12)}
+.osr .big{font-size:22px;font-weight:700}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+</style>
+<script>
+(function () {
+  // plan prices: keep in sync with migration 0172, the pricing page and assistant_site.js
+  var P = [{ k: 'أساس', e: 'Asas', p: 499, inc: 10, ex: 12, max: 25, lv: 0 }, { k: 'نمو', e: 'Numow', p: 999, inc: 25, ex: 10, max: 75, lv: 1 }, { k: 'ريادة', e: 'Riyada', p: 1499, inc: 75, ex: 8, max: 300, lv: 2 }];
+  var fmt = function (n) { return Number(Math.round(n)).toLocaleString('en-US'); }, sar = function (n) { return '⁦⃁ ' + fmt(n) + '⁩'; };
+  var L = function (ar, en) { return '<span class="ar">' + ar + '</span><span class="en">' + en + '</span>'; };
+  var f = document.getElementById('osf'), out = document.getElementById('osr');
+  function run() {
+    var n = Math.max(1, Math.round(+f.emp.value || 0)), need = f.n_proj.checked ? 2 : f.n_ops.checked ? 1 : 0;
+    var now = ['hr', 'fin', 'ops', 'proj', 'oth'].reduce(function (a, k) { var box = f['n_' + k]; return a + ((!box || box.checked) ? Math.max(0, +f['c_' + k].value || 0) : 0); }, 0);
+    var plan = P.filter(function (x) { return x.lv >= need && n <= x.max; })[0];
+    if (!plan) { out.innerHTML = L('لأكثر من 300 موظف: باقة «مؤسسات» بعرض سعر.', 'Over 300 employees: the «Enterprise» plan on quotation.') + ' <a href="contact.html#contact">' + L('تواصل معنا', 'Contact us') + '</a>'; return; }
+    var m = plan.p + Math.max(0, n - plan.inc) * plan.ex, y = m * 10;   // a year paid up front = 10 months
+    var html = '<div>' + L('باقة وعد المناسبة', 'The Waad plan that fits') + ': <b>' + L(plan.k, plan.e) + '</b> · <span class="big">' + sar(m) + '</span> ' + L('شهريا', '/ month') + ' · ' + sar(y) + ' ' + L('للسنة المدفوعة مقدما', 'a year paid up front') + '</div>';
+    if (now > 0) {
+      var d = now - m;
+      html += '<div style="margin-top:8px">' + L('ما تدفعه اليوم', 'What you pay today') + ': <b>' + sar(now) + '</b> ' + L('شهريا', '/ month') + ' · <b>' + sar(now * 12) + '</b> ' + L('سنويا', 'a year') + '</div>';
+      var save = now * 12 - y;   // a year of today's systems against a year of Waad paid up front
+      html += '<div style="margin-top:8px" class="big">' + (save >= 0 ? L('توفّر', 'You save') + ' ' + sar(save) + ' ' + L('في السنة بالدفع السنوي', 'a year when paying yearly')
+        : L('سعر وعد أعلى بـ', 'Waad costs') + ' ' + sar(-save) + ' ' + L('في السنة، مقابل نظام واحد بلا نقل يدوي', 'more a year, for one system with no moving figures by hand')) + '</div>';
+    } else html += '<div class="muted" style="margin-top:8px">' + L('أدخل ما تدفعه اليوم على كل نظام لترى الفرق.', 'Enter what you pay today for each system to see the difference.') + '</div>';
+    out.innerHTML = html;
+  }
+  f.addEventListener('input', run); f.addEventListener('change', run); run();
+})();
+</script>

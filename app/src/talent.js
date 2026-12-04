@@ -396,23 +396,23 @@ const EXPORT_COLS = [['emp_no', 'الرقم الوظيفي', e => e.emp_no], ['f
 /* ===== employee import from Excel (.xlsx) or CSV — no external library ===== */
 
 const IMPORT_COLS = [
-  ['emp_no', 'الرقم الوظيفي', 'employee number|emp no|emp_no|رقم الموظف', true],
-  ['full_name', 'الاسم الكامل', 'full name|name|الاسم|اسم الموظف', true],
+  ['emp_no', 'الرقم الوظيفي', 'employee number|emp no|emp_no|employee id|employee code|staff id|staff no|رقم الموظف|كود الموظف', true],
+  ['full_name', 'الاسم الكامل', 'full name|name|employee name|arabic name|الاسم|اسم الموظف|الاسم بالعربي', true],
   ['full_name_en', 'الاسم بالإنجليزية', 'english name|name (english)|name en|name_en|full_name_en|full name english|الاسم بالانجليزي'],
-  ['national_id', 'رقم الهوية/الإقامة', 'national id|id|iqama|الهوية|رقم الهوية|رقم الإقامة|national_id'],
+  ['national_id', 'رقم الهوية/الإقامة', 'national id|id|iqama|iqama number|id number|iqama/id|national_id|الهوية|رقم الهوية|رقم الإقامة|رقم الهوية/الإقامة'],
   ['is_saudi', 'الجنسية (سعودي/غير سعودي)', 'nationality|saudi|is_saudi|الجنسية'],
   ['gender', 'الجنس (ذكر/أنثى)', 'gender|الجنس'],
-  ['job_title', 'المسمى الوظيفي', 'job title|title|job_title|الوظيفة'],
+  ['job_title', 'المسمى الوظيفي', 'job title|title|job_title|position|designation|occupation|الوظيفة|المهنة'],
   ['job_title_en', 'المسمى الوظيفي بالإنجليزية', 'job title english|job_title_en|title en|المسمى بالانجليزي'],
-  ['department', 'القسم', 'department|dept|الإدارة'],
+  ['department', 'القسم', 'department|dept|division|الإدارة|القسم'],
   ['manager_emp_no', 'الرقم الوظيفي للمدير', 'manager|manager number|manager_emp_no|المدير المباشر|رقم المدير'],
-  ['hire_date', 'تاريخ المباشرة (YYYY-MM-DD)', 'hire date|start date|hire_date|تاريخ التعيين|تاريخ المباشرة', true],
+  ['hire_date', 'تاريخ المباشرة (YYYY-MM-DD)', 'hire date|start date|hire_date|joining date|date of joining|join date|doj|تاريخ التعيين|تاريخ المباشرة|تاريخ الالتحاق', true],
   ['probation_end', 'نهاية فترة التجربة', 'probation end|probation_end|نهاية التجربة'],
-  ['basic', 'الراتب الأساسي', 'basic|basic salary|الأساسي', true],
-  ['housing', 'بدل السكن', 'housing|housing allowance|السكن'],
-  ['transport', 'بدل النقل', 'transport|transport allowance|النقل|المواصلات'],
-  ['iban', 'الآيبان', 'iban|ايبان|الحساب البنكي'],
-  ['phone', 'الجوال', 'phone|mobile|جوال|رقم الجوال'],
+  ['basic', 'الراتب الأساسي', 'basic|basic salary|basic pay|base salary|الأساسي|الراتب الأساسي', true],
+  ['housing', 'بدل السكن', 'housing|housing allowance|house allowance|السكن|بدل سكن'],
+  ['transport', 'بدل النقل', 'transport|transport allowance|transportation|transportation allowance|النقل|المواصلات|بدل مواصلات'],
+  ['iban', 'الآيبان', 'iban|iban number|bank account|ايبان|الحساب البنكي|رقم الحساب'],
+  ['phone', 'الجوال', 'phone|mobile|mobile number|phone number|جوال|رقم الجوال|الهاتف'],
   ['email', 'البريد', 'email|e-mail|البريد الإلكتروني'],
   ['nationality', 'بلد الجنسية', 'nationality country|country|الدولة|بلد الجنسية'], ...PROFILE_COLS];
 const normHead = h => String(h || '').replace(/\(.*?\)|\*/g, '').replace(/[إأآ]/g, 'ا').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -518,7 +518,7 @@ function templateXlsx(rows) {
     ['xl/worksheets/sheet1.xml', sheet]]);
 }
 function importDialog() {
-  const d = modal('استيراد الموظفين من Excel', `<ol class="small" style="padding-inline-start:18px;margin-top:0"><li>نزّل القالب واملأ سطرا لكل موظف. الأعمدة المطلوبة: الرقم الوظيفي، الاسم الكامل، تاريخ المباشرة، الراتب الأساسي.</li>
+  const d = modal('استيراد الموظفين من Excel', `<ol class="small" style="padding-inline-start:18px;margin-top:0"><li>ارفع ملفك كما هو من نظامك الحالي أو من القالب: يتعرف وعد على الأعمدة وتعدّل المطابقة قبل الاستيراد. الأعمدة المطلوبة: الرقم الوظيفي، الاسم الكامل، تاريخ المباشرة، الراتب الأساسي.</li>
       <li>الأقسام غير الموجودة تُنشأ تلقائيا، والمدير المباشر يُكتب برقمه الوظيفي (من الملف أو من الموظفين الحاليين).</li><li>رصيد الإجازة الافتتاحي: رصيد الموظف من الإجازة السنوية كما في نهاية «تاريخ الرصيد الافتتاحي»، وما يُطلب بعده يُخصم منه. مركز التكلفة يُكتب برمزه، وموقع العمل باسمه.</li><li>ارفع الملف (xlsx أو CSV) وراجع المعاينة ثم اضغط استيراد. إذا كان في أي سطر خطأ لا يُستورد شيء.</li></ol>
     <div class="row"><button type="button" class="btn" id="tpl">تنزيل القالب</button><label class="btn pri" style="margin:0;color:var(--prim-ink)">اختيار الملف<input type="file" id="imf" accept=".xlsx,.csv,text/csv" hidden></label></div>
     <div id="imp"></div>`, { wide: true });
@@ -528,14 +528,15 @@ function importDialog() {
     a.href = URL.createObjectURL(templateXlsx([IMPORT_COLS.map(c => c[1] + (c[3] ? ' *' : '')), IMPORT_COLS.map(c => ex[c[0]] || '')].map(r => r.map(tr))));
     a.download = 'waad-employees-template.xlsx'; a.click(); };
   $('#imf', d).onchange = async ev => {
-    const file = ev.target.files[0]; if (!file) return; const box = $('#imp', d);
+    const file = ev.target.files[0]; if (!file) return; const box0 = $('#imp', d);
     try {
-      const buf = await file.arrayBuffer();
-      const rows = /\.csv$/i.test(file.name) ? readCsv(new TextDecoder().decode(buf)) : await readXlsx(buf);
-      const hi = rows.findIndex(r => r && r.some(v => String(v || '').trim())); if (hi < 0) throw new Error('الملف فارغ');
-      const idx = mapHeaders(rows[hi]);
-      const miss = IMPORT_COLS.filter(c => c[3] && !(c[0] in idx)).map(c => c[1]);
-      if (miss.length) throw new Error('أعمدة مطلوبة غير موجودة: ' + miss.join('، ') + '، استخدم القالب');
+      const rows = await readRawFile(file);
+      colMapStep(box0, IMPORT_COLS, rows, 'emp', (hi, idx, box) => empPreview(rows, hi, idx, box).catch(er => showErr(box, er)));
+    } catch (er) { showErr(box0, er); }
+    ev.target.value = '';
+  };
+  async function empPreview(rows, hi, idx, box) {
+    {
       const items = rows.slice(hi + 1).map((r, i) => r && r.some(v => String(v == null ? '' : v).trim()) ? importRow(r, idx, hi + i + 2) : null).filter(Boolean);
       if (!items.length) throw new Error('لا توجد صفوف موظفين تحت العناوين');
       const nos = {}; items.forEach(x => { if (x.r.emp_no) { if (nos[x.r.emp_no]) x.errs.push('رقم مكرر في الملف'); nos[x.r.emp_no] = 1; } });
@@ -546,9 +547,8 @@ function importDialog() {
         ${tbl([{ t: 'السطر', h: x => x.r._row }, { t: 'الرقم', h: x => esc(x.r.emp_no) }, { t: 'الاسم', h: x => esc(x.r.full_name) }, { t: 'القسم', h: x => esc(x.r.department || '—') }, { t: 'المباشرة', h: x => esc(x.r.hire_date) }, { t: 'الأساسي', r: 1, h: x => money(x.r.basic) }, { t: 'الملاحظات', h: x => x.errs.length ? `<span class="bad">${esc(x.errs.join('، '))}</span>` : '<span class="ok">✓</span>' }], bad.length ? bad.concat(items.filter(x => !x.errs.length)).slice(0, 200) : items.slice(0, 200))}
         ${bad.length ? '' : `<div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="go">${esc(tr('استيراد'))} ${esc(arCount(items.length, 'موظف'))}</button></div><div id="ier"></div>`}`;
       if ($('#go', d)) $('#go', d).onclick = async () => { try { await busy($('#go', d), async () => { const n = await db.rpc('import_employees', { p_company: S.cid, p_rows: items.map(x => x.r) }); cache.emps = null; cache.deps = null; d.close(); toast('استُورد ' + n + ' موظف'); route(); }); } catch (er) { showErr($('#ier', d), er); } };
-    } catch (er) { showErr(box, er); }
-    ev.target.value = '';
-  };
+    }
+  }
 }
 
 /* ===== my training (employee) ===== */

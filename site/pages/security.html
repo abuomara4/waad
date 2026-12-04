@@ -22,7 +22,7 @@
     <h2><span class="ar">4. الدخول</span><span class="en">4. Signing in</span></h2>
     <ul>
       <li><span class="ar">كلمة مرور لا تقل عن 8 أحرف، والموظف يدخل برمز منشأته ورقمه الوظيفي، وكلمة المرور المؤقتة يجب تغييرها عند أول دخول.</span><span class="en">Passwords of at least 8 characters; employees sign in with their company code and employee number, and a temporary password must be changed at first sign-in.</span></li>
-      <li><span class="ar">التحقق بخطوتين عبر تطبيق المصادقة على الجوال متاح لكل حساب، وإلزامي لفريق «وعد» في موقع الإدارة.</span><span class="en">Two-step verification with an authenticator app is available to every account and required for the Waad team on the admin site.</span></li>
+      <li><span class="ar">التحقق بخطوتين عبر تطبيق المصادقة على الجوال متاح لكل حساب، وإلزامي لفريق «وعد» في موقع الإدارة. ويستطيع مالك المنشأة جعله إلزاميا لكل من له صلاحيات إدارية فيها، فلا يرى أي منهم شيئا حتى يفعّله. وقاعدة البيانات نفسها ترفض جلسة بكلمة المرور وحدها لأي حساب فعّله.</span><span class="en">Two-step verification with an authenticator app is available to every account and required for the Waad team on the admin site. A company owner can make it compulsory for everyone with management access, who then see nothing until they turn it on. The database itself refuses a password-only session for any account that has it.</span></li>
       <li><span class="ar">الدخول بالبصمة أو الوجه قفل محلي على الجهاز لجلسة محفوظة، ولا يحفظ وعد بصمتك أو صورة وجهك.</span><span class="en">Fingerprint or face sign-in is a local lock on the device for a saved session; Waad never stores your fingerprint or face.</span></li>
     </ul>
 
@@ -41,11 +41,13 @@
     <h2><span class="ar">7. النسخ الاحتياطي والاستمرارية</span><span class="en">7. Backups and continuity</span></h2>
     <ul>
       <li><span class="ar">نسخة احتياطية يومية مشفرة تُحفظ 30 يوما، واختبار استعادة شهري في قاعدة منفصلة.</span><span class="en">A daily encrypted backup kept for 30 days, and a monthly restore test into a separate database.</span></li>
-      <li><span class="ar">فحص الموقع والنظام وقاعدة البيانات كل 10 دقائق مع تنبيه فوري للفريق عند أي توقف.</span><span class="en">The site, system and database are checked every 10 minutes, and the team is alerted at once if anything stops.</span></li>
+      <li><span class="ar">فحص الموقع والنظام وقاعدة البيانات كل 10 دقائق مع تنبيه فوري للفريق عند أي توقف، وسجل آخر 90 يوما منشور في</span><span class="en">The site, system and database are checked every 10 minutes, the team is alerted at once if anything stops, and the last 90 days are published on</span> <a href="status.html"><span class="ar">صفحة الحالة</span><span class="en">the status page</span></a>.</li>
+      <li><span class="ar">المرفقات (العقود والإقامات والفواتير والسير الذاتية) في مخزن ملفات خاص منفصل عن قاعدة البيانات، لا يصله إلا خادم وعد، ويُفتح كل ملف برابط صالح دقيقة واحدة لمن يحق له رؤيته فقط.</span><span class="en">Attachments (contracts, iqamas, invoices, CVs) live in a private file store apart from the database, reachable only by Waad's server; each file opens through a link valid for one minute, only for someone allowed to see it.</span></li>
     </ul>
 
     <h2><span class="ar">8. حماية التطبيق</span><span class="en">8. Application protection</span></h2>
     <ul>
+      <li><span class="ar">لا يُنشر أي تحديث قبل أن تنجح كل الاختبارات الآلية، وهي أكثر من 3,000 اختبار: أكثر من 2,000 لقاعدة البيانات، منها اختبار يستدعي كل دالة في النظام بحساب من منشأة أخرى ويفشل إن أعطته أي بيانات، وأكثر من 1,000 اختبار يشغّل النظام في متصفح حقيقي.</span><span class="en">No update is published until every automated test passes: more than 3,000 of them, over 2,000 for the database, including one that calls every function in the system as an account of another company and fails if it returns any data, and over 1,000 that run the system in a real browser.</span></li>
       <li><span class="ar">سياسة أمان محتوى تمنع تحميل أي سكربت من مصدر غير معتمد، وكل دالة تعمل بصلاحيات مرتفعة في قاعدة البيانات مقيدة بمسار بحث محدد.</span><span class="en">A content security policy blocks scripts from any unapproved source, and every elevated database function is pinned to a fixed search path.</span></li>
       <li><span class="ar">قراءة الفواتير بالكاميرا ومساعد «رشيد» يعملان داخل وعد، ولا يُرسل أي منهما بياناتك إلى خدمة خارجية أو ذكاء اصطناعي خارجي.</span><span class="en">Reading invoices with the camera and the «Rasheed» assistant run inside Waad; neither sends your data to an outside service or outside AI.</span></li>
       <li><span class="ar">لا يتصل «وعد» بمنصات حكومية نيابة عنك: يجهز الملفات وترفعها أنت.</span><span class="en">Waad does not connect to government platforms on your behalf: it prepares the files and you upload them.</span></li>
@@ -58,7 +60,13 @@
       <li><span class="ar">تضبط المنشأة مدد الاحتفاظ بسجلات الزوار والحجوزات والمرشحين المرفوضين، ولا تُمس السجلات النظامية والمالية.</span><span class="en">The company sets how long visitor, booking and rejected-candidate records are kept; statutory and financial records are never touched.</span></li>
     </ul>
 
-    <h2><span class="ar">10. للتواصل بشأن الأمان</span><span class="en">10. Security contact</span></h2>
+    <h2><span class="ar">10. للتواصل بشأن الأمان والإبلاغ عن ثغرة</span><span class="en">10. Security contact and reporting a vulnerability</span></h2>
     <p><span class="ar">لأي ملاحظة أمنية أو طلب يخص بياناتك تواصل معنا من</span><span class="en">For any security concern or request about your data, contact us from</span> <a href="contact.html#contact"><span class="ar">صفحة التواصل</span><span class="en">the contact page</span></a>.</p>
+    <p><span class="ar">إن وجدت ثغرة أمنية فنشكرك على إبلاغنا بها مباشرة من صفحة التواصل قبل نشرها، مع خطوات تكرارها. ونطلب منك:</span><span class="en">If you find a security vulnerability, thank you for reporting it to us directly from the contact page before making it public, with the steps to reproduce it. We ask you:</span></p>
+    <ul>
+      <li><span class="ar">ألا تطّلع على بيانات منشأة غير منشأتك أو تنسخها أو تغيّرها، وأن تتوقف عند إثبات الثغرة.</span><span class="en">Not to view, copy or change the data of any company other than your own, and to stop once the vulnerability is shown.</span></li>
+      <li><span class="ar">ألا تعطّل الخدمة أو تُثقلها بالطلبات، وألا تستخدم الهندسة الاجتماعية مع عملائنا أو فريقنا.</span><span class="en">Not to disrupt the service or flood it with requests, and not to use social engineering on our customers or team.</span></li>
+      <li><span class="ar">أن تمنحنا وقتا معقولا للإصلاح قبل أي نشر.</span><span class="en">To give us reasonable time to fix it before anything is made public.</span></li>
+    </ul>
   </div>
 </section>
