@@ -105,6 +105,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0199_lease_remeasure_group_upi.sql**: group_upi
 - **0200_group_asset_transfers.sql**: group_asset_ic
 - **0202_uptime_history.sql**: uptime_checks
+- **0207_labels_giftcards_safety_audit.sql**: audit_engagements, audit_findings, gift_card_moves, gift_cards, ppe_issues, risks, safety_incidents
 
 ## Functions
 
@@ -284,3 +285,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0204_crm_lost_cat.sql**: crm_lead_lost_cat
 - **0205_platform_storage_files.sql**: execute_storage_summary, platform_storage
 - **0206_plan_storage.sql**: my_storage, platform_storage_extra_set, subscription_storage_by_plan
+- **0207_labels_giftcards_safety_audit.sql**: gift_card_active, gift_card_check, gift_card_issue, gift_card_left, gift_card_redeem, pos_sale_gift

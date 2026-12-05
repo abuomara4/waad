@@ -3,6 +3,10 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('5 ديسمبر 2026', '5 December 2026', [
+  ('طباعة ملصقات الباركود والأسعار للأصناف على لفة ملصقات أو ورقة A4، بباركود EAN-13 أو Code 128 والسعر شامل الضريبة', 'Barcode and price labels for items on a label roll or an A4 sheet, with EAN-13 or Code 128 barcodes and the price incl. VAT'),
+  ('بطاقات الهدايا وأرصدة العملاء: تُصدر وتُطبع بباركود، وتُستخدم في نقطة البيع جزءا من الدفع', 'Gift cards and customer credit: issued and printed with a barcode, and used at the point of sale as part of the payment'),
+  ('السلامة المهنية: سجل الحوادث وإصابات العمل والإجراء التصحيحي، وتسليم معدات الوقاية للموظفين بسند استلام', 'Workplace safety: a register of incidents and work injuries with corrective actions, and protective equipment handed to employees with a signed receipt'),
+  ('التدقيق الداخلي وسجل المخاطر: خريطة المخاطر بالاحتمال والأثر، ومهام التدقيق وملاحظاتها حتى تُغلق', 'Internal audit and the risk register: a risk map by likelihood and impact, and audit engagements with their findings until closed'),
   ('مساحة ملفات في كل باقة: أساس 25 جيجابايت، نمو 50، ريادة 100، ومساحة إضافية تختارها عند الاشتراك (كل 50 جيجابايت بـ 49 ريالا شهريا)', 'File space in every plan: Asas 25 GB, Numow 50, Riyada 100, plus extra space you choose when subscribing (49 SAR a month per 50 GB)'),
   ('بطاقة «مساحة الملفات» في الإعدادات: ما استخدمته منشأتك من مساحتها، وطلب مساحة إضافية', 'A «File space» card in settings: how much of its space your company has used, and a request for more'),
   ('إيميلات وعد للعملاء بتصميم جديد بهوية وعد: الترحيب والتنبيهات والتذكيرات وردود الدعم', 'Waad\'s e-mails to customers in a new design with the Waad identity: welcome, notices, reminders and support replies'),

@@ -6275,6 +6275,59 @@ select t.err($$select * from public.uptime_checks$$, 'permission denied', 'statu
 select t.err($$select public.uptime_record(now(), '{}')$$, 'permission denied', 'status: only the job records checks');
 reset role;
 select t.err($$select public.uptime_record(now(), array['other'])$$, 'check', 'status: only the known services are recorded');
+-- ================= GIFT CARDS, WORKPLACE SAFETY, INTERNAL AUDIT (0207) =================
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.gift_card_issue(:'cid', 'gift', 100, '1110', null, null, 'هدية') as gc1 \gset
+select :'gc1'::jsonb->>'code' as gcc, :'gc1'::jsonb->>'id' as gcid \gset
+select t.ok((public.gift_card_check(:'cid', lower(:'gcc'))->>'balance')::numeric = 100 and (public.gift_card_check(:'cid', :'gcc')->>'usable')::boolean, 'gift cards: a 100 card holds 100 and is usable (code in any case)');
+select t.ok((select sum(credit) = 100 from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.company_id = :'cid' and e.source = 'giftcard' and l.account_code = '2190')
+  and (select sum(debit) = 100 from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.company_id = :'cid' and e.source = 'giftcard' and l.account_code = '1110'),
+  'gift cards: issuing posts cash against the gift card liability (2190), no sale and no VAT');
+select t.err($$select public.gift_card_issue('$$ || :'cid' || $$', 'gift', 0, '1110')$$, 'أكبر من صفر', 'gift cards: no card for zero');
+select t.err($$select public.gift_card_issue('$$ || :'cid' || $$', 'gift', 50, '4100')$$, 'غير صحيحة', 'gift cards: only cash, bank or a free card');
+select coalesce((select id::text from public.pos_shifts where company_id = :'cid' and opened_by = :'u_owner' and status = 'open' limit 1), '') as gsh \gset
+select coalesce(nullif(:'gsh', ''), (select public.pos_shift_open(:'cid', 0)::text)) as gsh \gset
+-- 200 + VAT 30 = 230: the card pays 100, cash 130
+select public.pos_sale_gift(:'cid', :'gsh'::uuid, jsonb_build_object('party', :'c1', 'lines', jsonb_build_array(jsonb_build_object('item', :'i3', 'qty', 1, 'price', 200))), 130, 0, null, :'gcc', 100) as gs1 \gset
+select t.ok((:'gs1'::jsonb->>'gift_left')::numeric = 0 and (select sum(amount) from public.payments where invoice_id = (:'gs1'::jsonb->>'invoice')::uuid) = 230
+  and (select total = 230 and vat = 30 from public.sales_invoices where id = (:'gs1'::jsonb->>'invoice')::uuid),
+  'gift cards: at the till the card pays 100 of a 230 bill, the VAT stays on the invoice, the bill is fully paid');
+select t.ok((select coalesce(sum(debit) - sum(credit), 0) = 0 from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.company_id = :'cid' and e.source = 'giftcard' and l.account_code = '2190'),
+  'gift cards: once used, the liability for the card is back to zero');
+select t.err($$select public.pos_sale_gift('$$ || :'cid' || $$', '$$ || :'gsh' || $$', '{"party":"$$ || :'c1' || $$","lines":[{"item":"$$ || :'i3' || $$","qty":1,"price":200}]}', 0, 0, null, '$$ || :'gcc' || $$', 50)$$,
+  'رصيد البطاقة', 'gift cards: not more than the card holds (and the sale is undone)');
+select public.gift_card_issue(:'cid', 'credit', 40, '5976', :'c1', current_date + 30) as gc2 \gset
+select public.gift_card_active((:'gc2'::jsonb->>'id')::uuid, false);
+select t.err($$select public.pos_sale_gift('$$ || :'cid' || $$', '$$ || :'gsh' || $$', '{"party":"$$ || :'c1' || $$","lines":[{"item":"$$ || :'i3' || $$","qty":1,"price":200}]}', 190, 0, null, '$$ || (:'gc2'::jsonb->>'code') || $$', 40)$$,
+  'موقوفة', 'gift cards: a stopped card cannot pay');
+select t.ok((select count(*) = 1 from public.accounts where company_id = :'cid' and code = '5976'), 'gift cards: a free card is an expense (5976)');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.gift_cards), 'gift cards: HR without sales rights sees none');
+select t.err($$select public.gift_card_issue('$$ || :'cid' || $$', 'gift', 10, '1110')$$, '42501|مصرح', 'gift cards: HR cannot issue one');
+-- workplace safety: HR records an injury and protective equipment
+insert into public.safety_incidents(company_id, employee_id, occurred_on, kind, severity, description, days_lost) values (:'cid', :'e_emp', current_date - 2, 'injury', 'lost_time', 'انزلاق في المستودع', 3) returning id as si1 \gset
+insert into public.safety_incidents(company_id, occurred_on, kind, description) values (:'cid', current_date, 'near_miss', 'سقوط صندوق قرب ممر المشاة');
+insert into public.ppe_issues(company_id, employee_id, item, size) values (:'cid', :'e_emp', 'خوذة', 'L');
+select t.ok((select count(*) = 2 from public.safety_incidents where company_id = :'cid') and (select count(*) = 1 from public.ppe_issues where company_id = :'cid'), 'safety: HR records an injury, a near miss and protective equipment');
+select t.ok((select count(*) = 0 from public.risks) and (select count(*) = 0 from public.audit_engagements), 'audit: HR sees no risks or audit engagements');
+select t.err($$insert into public.risks(company_id, title, likelihood, impact) values ('$$ || :'cid' || $$', 'خطر', 3, 3)$$, 'row-level|policy', 'audit: HR cannot add a risk');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.safety_incidents) and (select count(*) = 0 from public.ppe_issues), 'safety: an employee does not see the safety register');
+select t.err($$insert into public.safety_incidents(company_id, occurred_on, kind, description) values ('$$ || :'cid' || $$', current_date, 'near_miss', 'تجربة')$$, 'row-level|policy', 'safety: an employee cannot write to it');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+insert into public.risks(company_id, title, category, likelihood, impact) values (:'cid', 'تأخر تجديد إقامات العمال', 'compliance', 4, 4) returning id as rk1 \gset
+insert into public.audit_engagements(company_id, title, area) values (:'cid', 'تدقيق المشتريات', 'المشتريات') returning id as ae1 \gset
+insert into public.audit_findings(company_id, engagement_id, risk_id, title, rating, due) values (:'cid', :'ae1', :'rk1', 'أوامر شراء دون اعتماد', 'high', current_date + 14);
+select t.ok((select likelihood * impact = 16 from public.risks where id = :'rk1') and (select count(*) = 1 from public.audit_findings where engagement_id = :'ae1'), 'audit: the owner records a risk (4 × 4) and an audit finding linked to it');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.risks) and (select count(*) = 0 from public.safety_incidents) and (select count(*) = 0 from public.gift_cards), 'safety / audit / gift cards: another company sees nothing');
+select t.err($$select public.gift_card_check('$$ || :'cid' || $$', '$$ || :'gcc' || $$')$$, '42501|مصرح', 'gift cards: another company cannot look up a card');
+select t.err($$insert into public.audit_findings(company_id, engagement_id, title) values ('$$ || :'cid' || $$', '$$ || :'ae1' || $$', 'x')$$, 'row-level|policy', 'audit: another company cannot add a finding');
+reset role;
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

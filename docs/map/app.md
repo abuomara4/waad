@@ -14,6 +14,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/assets` | financeplus.js |
 | `#/att` | attendance.js |
 | `#/attendance` | attendance.js |
+| `#/audit` | extras7.js |
 | `#/bankmatch` | finance2.js |
 | `#/bankrec` | financeplus.js |
 | `#/bins` | extras5.js |
@@ -62,6 +63,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/forecast` | finsales.js |
 | `#/forms` | forms.js |
 | `#/fxreval` | extras3.js |
+| `#/giftcards` | extras7.js |
 | `#/grades` | modules.js |
 | `#/grievance` | extras2.js |
 | `#/grievances` | extras2.js |
@@ -78,6 +80,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/kiosks` | extras4.js |
 | `#/kitchen` | restaurant.js |
 | `#/kudos` | extras3.js |
+| `#/labels` | extras7.js |
 | `#/landed` | extras2.js |
 | `#/leases` | finance4.js |
 | `#/leaveadv` | paylaw.js |
@@ -153,6 +156,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/rfq` | modules.js |
 | `#/rooms` | office.js |
 | `#/roster` | hrplus.js |
+| `#/safety` | extras7.js |
 | `#/salaryreview` | hr3.js |
 | `#/sales` | finance.js |
 | `#/scenarios` | finsales.js |
@@ -214,6 +218,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **extras4.js**: agreedPrice, kNet, kioskLinkDialog, kioskToken, kioskView, kqFlush, kqKey, ppToken, projectPortalBtn, projectPortalView
 - **extras5.js**: chatNotifs, dashForm, dpRange, rfAnswers, rfButton, rfForm, rfLabel, siteBase, supportMailDialog, tkExtras, tkLate, tkMailto, tkSrcBadge, webchatSetup, x5Tick, x5Time, x5Whs
 - **extras6.js**: fjBadge, fjFinish, fjMap, fjMove, fjNet, fjView, fjqFlush, fjqGet
+- **extras7.js**: barcodeSvg, code128Values, code128Widths, ean13Bits, eanCheck, giftCardPrint, isEan13, riskLevel
 - **finance.js**: C, accounts, addrFields, addrLine, cashAccounts, debitNoteForm, docForm, docList, docView, ibanBank, paidMap, partyClean, partyImport, paymentForm, stockMap, zatcaBadge, zatcaBox
 - **finance2.js**: accOpts, allocateForm, bankAccs, jdForm, jdImport, jdView, journalDrafts
 - **finance3.js**: budgetWarn, vatDocs

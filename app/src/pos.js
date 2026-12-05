@@ -39,6 +39,7 @@ VIEWS['#/pos'] = async page => {
     const byName = sellable.filter(i => i.name.includes(v) || (i.name_en || '').toLowerCase().includes(v.toLowerCase()));
     return byName.length === 1 ? { it: byName[0], f: 1 } : null; };
   let coupon = null;   // { code, pct, items, category } from pos_coupon_check (0180)
+  let gift = null;     // { code, balance } from gift_card_check (0207): a gift card or customer credit pays part of the bill
   const extra = it => Math.max(promoPct(promos, it), coupon && promoFits(coupon, it) ? +coupon.pct : 0);   // promotion %, on top of which the cashier's limit applies
   const add = (it, q = 1) => { const l = cart.find(x => x.it.id === it.id); if (l) l.qty = r2(l.qty + q); else cart.push({ it, qty: q, disc: Math.max(extra(it), n0($('#pdall', page) && $('#pdall', page).value)) }); draw(); };
   const tot = () => { let net = 0, vat = 0, disc = 0; cart.forEach(l => { const p = priceOf(l), a = r2(l.qty * p); net += a; vat += r2(a * n0(l.it.vat_rate == null ? 15 : l.it.vat_rate) / 100); disc += r2(l.qty * (n0(l.it.sale_price) - p)); });
@@ -53,6 +54,7 @@ VIEWS['#/pos'] = async page => {
       <div class="card" style="align-self:start"><div id="pcart"></div>
         <div class="fg" style="margin-top:10px">${field('خصم على كل الأصناف %', inp('dall', '', `id="pdall" type="number" min="0" max="${mgr ? 100 : lim}" step="0.5" placeholder="0"`), 'wide')}
           <div class="wide"><label for="pcp">${esc(tr('كوبون'))}</label><div class="row" style="gap:6px"><input id="pcp" dir="ltr" maxlength="20" autocomplete="off" style="flex:1;text-transform:uppercase"><button type="button" class="btn" id="pcpb">${esc(tr('تطبيق'))}</button></div><div class="small" id="pcpm" role="status">${promos.length ? esc(tr('عروض سارية')) + ': ' + promos.map(p => esc(p.name) + ' <span class="num">' + +p.pct + '%</span>').join(' · ') : ''}</div></div>
+          <div class="wide"><label for="pgc">${esc(tr('بطاقة هدية أو رصيد عميل'))}</label><div class="row" style="gap:6px"><input id="pgc" dir="ltr" maxlength="24" autocomplete="off" style="flex:1;text-transform:uppercase" placeholder="GC-"><button type="button" class="btn" id="pgcb">${esc(tr('تحقق'))}</button></div><div class="small" id="pgcm" role="status"></div></div>
           ${field('العميل', `<select id="pcu"><option value="">${esc(tr(POS_CASH))}</option>${custs.filter(c => c.name !== POS_CASH).map(c => opt(c.id, c.name)).join('')}</select>`, 'wide')}<div class="wide" id="ploy"></div>
           ${field('طريقة الدفع', `<select id="ppm">${opt('cash', tr('نقدا'))}${opt('card', tr('شبكة / بطاقة'))}${opt('cheque', tr('شيك'))}${opt('credit', tr('آجل، بدون قبض'))}${opt('mix', tr('أكثر من طريقة'))}</select>`, 'wide')}
           <div class="wide" id="ppx"></div></div>
@@ -94,6 +96,13 @@ VIEWS['#/pos'] = async page => {
         onOk: async f => { const d = n0(f.d); if (d < 0 || d > 100) throw new Error(tr('نسبة الخصم بين 0 و 100')); if (!okDisc(d, l.it)) throw new Error(tr('أعلى خصم مسموح') + ' ' + r2(extra(l.it) + lim) + '%'); l.disc = d; draw(); } }); });
     if ($('#ppx', page)) payBox();
   };
+  $('#pgcb', page).onclick = () => busy($('#pgcb', page), async () => { const code = $('#pgc', page).value.trim().toUpperCase();
+    if (!code) { gift = null; $('#pgcm', page).textContent = ''; return; }
+    try { const g = await db.rpc('gift_card_check', { p_company: S.cid, p_code: code });
+      if (!g.usable || !(n0(g.balance) > 0)) { gift = null; $('#pgcm', page).innerHTML = `<span class="bad">${esc(tr(!g.usable ? 'البطاقة موقوفة أو منتهية' : 'لا رصيد في البطاقة'))}</span>`; return; }
+      gift = { code: g.code, balance: n0(g.balance) };
+      $('#pgcm', page).innerHTML = `<span class="ok">${esc(tr('رصيد البطاقة'))} <b class="num">${money(gift.balance)}</b> · ${esc(tr('يُخصم منه عند إتمام البيع'))}</span>`;
+    } catch (e) { gift = null; $('#pgcm', page).textContent = e.message; } });
   $('#pcpb', page).onclick = () => busy($('#pcpb', page), async () => { const code = $('#pcp', page).value.trim();
     if (!code) { coupon = null; cart.forEach(l => l.disc = Math.max(extra(l.it), n0($('#pdall', page).value))); return draw(); }
     try { const c = await db.rpc('pos_coupon_check', { p_company: S.cid, p_code: code, p_total: r2(cart.reduce((a, l) => a + l.qty * n0(l.it.sale_price), 0)) });
@@ -125,7 +134,8 @@ VIEWS['#/pos'] = async page => {
     try { await busy($('#pok', page), async () => {
       const t = tot(), m = $('#ppm', page).value, v = x => $(x, page) ? r2(n0($(x, page).value)) : 0;
       let party = $('#pcu', page).value;
-      const pts = S.company && S.company.loyalty_on && party && $('#ppts', page) ? Math.floor(n0($('#ppts', page).value)) : 0, ptsVal = r2(pts * n0((S.company || {}).loyalty_value)), due = r2(t.total - ptsVal);
+      const pts = S.company && S.company.loyalty_on && party && $('#ppts', page) ? Math.floor(n0($('#ppts', page).value)) : 0, ptsVal = r2(pts * n0((S.company || {}).loyalty_value)),
+        gAmt = gift ? r2(Math.min(gift.balance, t.total - ptsVal)) : 0, due = r2(t.total - ptsVal - gAmt);
       const card = m === 'card' ? due : m === 'mix' ? v('#pmd') : 0, chq = m === 'cheque' ? due : m === 'mix' ? v('#pmq') : 0;
       const cash = m === 'cash' ? due : m === 'mix' ? v('#pmc') : 0, rest = r2(due - cash - card - chq);
       if (rest < -0.004) throw new Error(tr('المدفوع أكبر من الإجمالي'));
@@ -137,16 +147,18 @@ VIEWS['#/pos'] = async page => {
         party = w ? w.id : (await db.ins('parties', { company_id: S.cid, kind: 'customer', name: POS_CASH }))[0].id; LS.set('waad.poscash.' + S.cid, party); }
         catch (er) { if (typeof netErr === 'function' && netErr(er) && LS.get('waad.poscash.' + S.cid)) party = LS.get('waad.poscash.' + S.cid); else throw er; } }
       const doc = { party, points: pts, coupon: coupon ? coupon.code : null, lines: cart.map(l => ({ item: l.it.id, qty: l.qty, price: priceOf(l) })) }; let res;
-      try { res = await db.rpc('pos_sale_pts', { p_company: S.cid, p_shift: shift.id, p_doc: doc, p_cash: cash, p_card: card, p_cheque: cheque }); }
+      try { res = gAmt > 0 ? await db.rpc('pos_sale_gift', { p_company: S.cid, p_shift: shift.id, p_doc: doc, p_cash: cash, p_card: card, p_cheque: cheque, p_gift_code: gift.code, p_gift: gAmt })
+        : await db.rpc('pos_sale_pts', { p_company: S.cid, p_shift: shift.id, p_doc: doc, p_cash: cash, p_card: card, p_cheque: cheque }); }
       catch (er) {   // no connection: the sale waits on this device (0166) — cash or card only, no points, no credit
-        if (typeof netErr === 'function' && netErr(er) && S.company && S.company.pos_offline && !cheque && !pts && rest <= 0.004) {
+        if (typeof netErr === 'function' && netErr(er) && S.company && S.company.pos_offline && !cheque && !pts && !gAmt && rest <= 0.004) {
           offPosSale(shift.id, doc, cash, card, cart.map(l => ({ ...l, price: priceOf(l) })), t.total); cart.length = 0; $('#pdall', page).value = ''; coupon = null; $('#pcp', page).value = ''; draw(); return; }
         throw er; }
       const id = res.invoice;
+      if (gAmt > 0) { toast(tr('رصيد البطاقة المتبقي') + ': ' + moneyN(res.gift_left)); gift = null; $('#pgc', page).value = ''; $('#pgcm', page).textContent = ''; }
       if (res.loyalty && res.loyalty.earned) toast(tr('نقاط مكتسبة') + ': ' + res.loyalty.earned + ' · ' + tr('الرصيد') + ' ' + res.loyalty.balance);
       const got = m === 'cash' && $('#prc', page) ? n0($('#prc', page).value) : 0;
       const lines = cart.map(l => ({ ...l, price: priceOf(l) })); cart.length = 0; $('#pdall', page).value = ''; coupon = null; $('#pcp', page).value = ''; draw();
-      toast(tr('تم البيع')); await posReceipt(id, lines, { cash, card, chq, got, disc: t.disc });
+      toast(tr('تم البيع')); await posReceipt(id, lines, { cash, card, chq, got, disc: t.disc, gift: gAmt });
     }); } catch (er) { showErr($('#perr', page), er); }
   };
   showItems(''); draw(); setTimeout(() => $('#psc', page).focus(), 50);
@@ -194,7 +206,7 @@ async function posReceipt(id, lines, pay) {
   if (S.zatcaOn) { await fnCall('zatca', { action: 'process', company: S.cid }).catch(() => null);
     const [z] = await db.get('zatca_docs', { doc_id: 'eq.' + id, select: 'qr' }).catch(() => []); if (z && z.qr) doc._zqr = z.qr; }
   const ln = (t, v, b) => `<div style="display:flex;justify-content:space-between${b ? ';font-weight:700;font-size:12pt' : ''}"><span>${t}</span><span class="num">${v}</span></div>`;
-  const parts = [[pay.cash, 'نقدا Cash'], [pay.card, 'شبكة Card'], [pay.chq, 'شيك Cheque']].filter(x => n0(x[0]) > 0), rest = r2(n0(doc.total) - n0(pay.cash) - n0(pay.card) - n0(pay.chq));
+  const parts = [[pay.cash, 'نقدا Cash'], [pay.card, 'شبكة Card'], [pay.chq, 'شيك Cheque'], [pay.gift, 'بطاقة هدية Gift card']].filter(x => n0(x[0]) > 0), rest = r2(n0(doc.total) - n0(pay.cash) - n0(pay.card) - n0(pay.chq) - n0(pay.gift));
   const how = parts.length === 1 && rest <= 0 ? parts[0][1] : !parts.length ? 'آجل Credit' : '';
   const w = document.createElement('div'); w.className = 'rcpt'; w.setAttribute('data-nt', ''); w.dir = 'rtl';
   w.innerHTML = `<div style="text-align:center">${c.logo ? `<img src="${esc(c.logo)}" alt="" style="max-height:18mm;max-width:50mm">` : ''}<div style="font-weight:700;font-size:12pt">${esc(c.name || '')}</div>

@@ -2288,6 +2288,60 @@ with sync_playwright() as pw:
     o.locator('#page tr[data-row]').first.click(); o.wait_for_selector('#dlg[open] #hae'); o.select_option('#hae', index=1); o.click('#has'); o.wait_for_timeout(900)
     ok(sql(f"select count(*) from housing_assignments a join housing_units u on u.id = a.unit_id where u.company_id='{cid}' and u.name='سكن الاختبار'") == '1', 'housing: an employee housed from the screen')
     ok(len(o.errors) == nerr, 'all-in-one screens: no page errors · ' + '; '.join(o.errors[nerr:])[:300])
+    # ---------- review gaps (0207): barcode labels, gift cards, workplace safety, internal audit ----------
+    nerr = len(o.errors)
+    for h, txt in [('#/labels', 'ملصقات الباركود والأسعار'), ('#/giftcards', 'بطاقات الهدايا'), ('#/safety', 'السلامة المهنية'), ('#/audit', 'التدقيق الداخلي والمخاطر')]:
+        go(o, h)
+        try: o.wait_for_function("(t) => document.querySelector('#page h1') && document.querySelector('#page h1').innerText.includes(t)", arg=txt, timeout=10000)
+        except Exception: pass
+        ok(txt in o.inner_text('#page') and o.locator('#page .err').count() == 0, 'review gaps: the screen opens · ' + h)
+        ok(inmenu(o, h), 'review gaps: the screen is in the owner\'s menu · ' + h)
+        o.wait_for_timeout(300); r = o.evaluate(A11Y); ok(r == '', 'accessibility: every control is named · ' + h + (' · ' + r if r else ''))
+    # labels: 3 of the first item → 3 labels, each with its barcode, sent to the printer
+    go(o, '#/labels'); o.wait_for_selector('#lbl [data-q]'); o.locator('#lbl [data-q]').first.fill('3'); o.wait_for_timeout(200)
+    o.evaluate("window.__pc=0;window.__print=window.print;window.print=()=>{window.__pc++};0"); o.click('#lbp'); o.wait_for_timeout(300)
+    r = o.evaluate("[window.__pc, document.querySelectorAll('#printarea .lbl').length, [...document.querySelectorAll('#printarea .lbl')].every(l => l.querySelectorAll('svg rect').length > 15)]")
+    o.evaluate("window.print=window.__print;window.dispatchEvent(new Event('afterprint'))")
+    ok(r == [1, 3, True], 'labels: 3 labels with a barcode go to the printer ' + str(r))
+    ok(o.evaluate("(() => { const v = code128Values('S-001'); return v[0] === 104 && v[v.length - 1] === 106 && isEan13('4006381333931') && !isEan13('4006381333932') && ean13Bits('4006381333931').length === 95; })()"),
+       'labels: Code 128 and EAN-13 encoders (start/stop codes, check digit, 95 modules)')
+    # gift cards: a 50 card issued from the screen pays part of a sale at the till
+    go(o, '#/giftcards'); o.wait_for_selector('#gcn'); o.evaluate("window.__print=window.print;window.print=()=>{};0")
+    o.click('#gcn'); o.wait_for_selector('#dlg[open] input[name=amount]'); o.fill('#dlg input[name=amount]', '50'); modal_ok(o); o.wait_for_timeout(1500)
+    gcode = sql(f"select code from gift_cards where company_id='{cid}' and amount=50 order by created_at desc limit 1")
+    ok(gcode.startswith('GC-') and o.locator('#printarea .gcard svg').count() == 1, 'gift cards: a card is issued from the screen and prints with its barcode')
+    o.evaluate("window.dispatchEvent(new Event('afterprint'))")
+    go(o, '#/pos'); o.wait_for_selector('#pof, #pgrid [data-i]')
+    if o.locator('#pof').count(): o.fill('#pof input[name=f]', '0'); o.click('#pob')
+    o.wait_for_selector('#pgrid [data-i]'); o.locator('#pgrid [data-i]', has_text=zname).first.click()
+    o.fill('#pgc', gcode.lower()); o.click('#pgcb'); o.wait_for_selector('#pgcm .ok')
+    o.select_option('#ppm', 'cash'); o.click('#pok'); o.wait_for_timeout(3000)
+    ginv = sql(f"select id from sales_invoices where company_id='{cid}' order by created_at desc limit 1")
+    ok(sql(f"select count(*) from payments where invoice_id='{ginv}' and account_code='2190'") == '1' and sql(f"select count(*) from gift_card_moves m join gift_cards g on g.id = m.card_id where g.code='{gcode}' and m.kind='redeem'") == '1',
+       'gift cards: at the till the card pays part of the bill (receipt from 2190)')
+    ok('بطاقة هدية' in o.evaluate("document.getElementById('printarea').innerText"), 'gift cards: the receipt shows what the card paid')
+    o.evaluate("window.print=window.__print;window.dispatchEvent(new Event('afterprint'))")
+    # workplace safety: an injury with 2 days lost, then a helmet handed to an employee and its receipt printed
+    go(o, '#/safety'); o.wait_for_selector('#sfn'); o.click('#sfn'); o.wait_for_selector('#dlg[open] textarea[name=desc]')
+    o.select_option('#dlg select[name=sev]', 'lost_time'); o.select_option('#dlg select[name=emp]', index=1); o.fill('#dlg textarea[name=desc]', 'انزلاق على أرضية مبللة'); o.fill('#dlg input[name=days]', '2'); modal_ok(o); o.wait_for_timeout(900)
+    ok(sql(f"select count(*) from safety_incidents where company_id='{cid}' and days_lost=2 and severity='lost_time' and employee_id is not null") == '1', 'safety: an injury is recorded from the screen')
+    ok('لم يُسجّل' in o.inner_text('#page'), 'safety: an injury with time off and no GOSI report date is flagged')
+    o.click('#sfp'); o.wait_for_selector('#dlg[open] input[name=item]'); o.select_option('#dlg select[name=emp]', index=1); o.fill('#dlg input[name=item]', 'خوذة'); modal_ok(o); o.wait_for_timeout(900)
+    ok(sql(f"select count(*) from ppe_issues where company_id='{cid}' and item='خوذة'") == '1', 'safety: protective equipment handed over from the screen')
+    txt = print_check(o, lambda: o.locator('#page [data-pr]').first.click(), 'protective equipment receipt')
+    ok('خوذة' in txt and 'توقيع الموظف' in txt, 'safety: the receipt names the equipment and has the signature line')
+    # internal audit: a 4 × 5 risk shows on the map; an engagement gets a finding
+    go(o, '#/audit'); o.wait_for_selector('#rkn'); o.click('#rkn'); o.wait_for_selector('#dlg[open] input[name=title]')
+    o.fill('#dlg input[name=title]', 'تعطل نظام نقاط البيع'); o.select_option('#dlg select[name=lik]', '4'); o.select_option('#dlg select[name=imp]', '5'); modal_ok(o); o.wait_for_timeout(900)
+    ok(sql(f"select likelihood * impact from risks where company_id='{cid}' and title='تعطل نظام نقاط البيع'") == '20' and 'حرج' in o.inner_text('#rkt'), 'audit: a risk scored 20 is recorded and shown as critical')
+    o.click('#aun'); o.wait_for_selector('#dlg[open] input[name=title]'); o.fill('#dlg input[name=title]', 'تدقيق الصندوق'); modal_ok(o); o.wait_for_timeout(900)
+    o.locator('#aut tr[data-row]').first.click(); o.wait_for_selector('#dlg[open] #afn'); o.click('#afn'); o.wait_for_selector('#dlg[open] input[name=title]')
+    o.fill('#dlg input[name=title]', 'لا يُجرد الصندوق يوميا'); o.select_option('#dlg select[name=rt]', 'high'); modal_ok(o); o.wait_for_timeout(900)
+    ok(sql(f"select count(*) from audit_findings f join audit_engagements a on a.id = f.engagement_id where a.company_id='{cid}' and a.title='تدقيق الصندوق' and f.rating='high'") == '1', 'audit: a high finding added to an engagement from the screen')
+    for h, btn in [('#/giftcards', '#gcn'), ('#/safety', '#sfn'), ('#/safety', '#sfp'), ('#/audit', '#rkn'), ('#/audit', '#aun')]:
+        go(o, h); o.wait_for_selector(btn); o.click(btn); o.wait_for_selector('#dlg[open]'); o.wait_for_timeout(300); r = o.evaluate(A11Y)
+        ok(r == '', 'accessibility: the dialog\'s controls are named · ' + h + ' ' + btn + (' · ' + r if r else '')); o.evaluate("document.getElementById('dlg').close()")
+    ok(len(o.errors) == nerr, 'review gaps: no page errors · ' + '; '.join(o.errors[nerr:])[:300])
     # ---------- free gaps batch (0187–0188): kiosk, purchase agreements, website chat, team chat ----------
     nerr = len(o.errors)
     for h, txt in [('#/kiosks', 'كشك الحضور'), ('#/pagreements', 'اتفاقيات الشراء'), ('#/webchat', 'محادثات الزوار'), ('#/chat', 'المحادثة الداخلية')]:
