@@ -103,6 +103,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أجور عمال اليومية	Daily workers' pay
 أحتاج تأشيرة خروج وعودة	I need an exit/re-entry visa
 أحتاج تذكرة السفر المستحقة	I need my entitled travel ticket
+أحجام وأعداد فقط	Sizes and counts only
 أحرف أو أكثر	characters or more
 أحرف على الأقل	characters minimum
 أحسنت	Well done
@@ -238,6 +239,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أرصدة افتتاحية	Opening balances
 أرصدة الحسابات والعملاء والموردين والمخزون في تاريخ البدء	Balances of accounts, customers, suppliers and stock at the start date
 أرصدة العهد لدى الموظفين	Petty cash held by employees
+أرغب في زيادة مساحة ملفات منشأة	I would like more file space for the company
 أرغب في صرف أجر الإجازة قبل بدايتها	I would like the leave wage paid before it starts
 أرفض	I reject
 أرفق التأشيرة	Attach the visa
@@ -1016,6 +1018,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إضافة وردية أخرى بعد الحفظ	Add another shift after saving
 إضافي	Overtime
 إضافي معتمد	Approved overtime
+إضافية	extra
 إطلاق الخدمة	service launch
 إظهار	Show
 إظهار الشريط	Show the bar
@@ -1726,6 +1729,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اطلب رمز	Request an
 اطلب عروضا من أكثر من مورد	Ask several suppliers for offers
 اطلب عروضاً من أكثر من مورد	Ask several suppliers for offers
+اطلب مساحة إضافية	Ask for more space
 اطلب من العميل	Ask the customer
 اطلب من المرشح السيرة بصيغة	Ask the candidate for the CV as
 اطلب من الموارد البشرية إعادة تعيينها	ask HR to reset it
@@ -2136,6 +2140,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الإضافي المعتمد بين	Approved overtime must be between
 الإضافي المعتمد مسبقا يُحتسب من سجل الحضور	overtime approved in advance counts through the attendance record
 الإضافي لا يُحتسب إلا بعد اعتماده	Overtime counts only once approved
+الإضافية	extra
 الإعدادات	Settings
 الإعفاء للعقد قصير الأجل	The exemption is for a short-term lease
 الإعلان	Announcement
@@ -2300,6 +2305,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الباقات	Plans
 الباقات والأسعار	Plans and prices
 الباقة	Plan
+الباقة + الإضافية	Plan + extra
 الباقة غير موجودة	Plan not found
 الباقي	Change
 الباقي آجل على العميل	The rest is on credit to the customer
@@ -3193,6 +3199,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 العقود السابقة	Previous contracts
 العقود القائمة	Active contracts
 العقود المنتهية	Ended contracts
+العقود والإقامات والفواتير والسير الذاتية وغيرها	contracts, iqamas, invoices, CVs and more
 العقود والاتفاقيات	Contracts and agreements
 العقود وفترات التجربة	Contracts and probation
 العلاقة أو الثقة	Relationship or trust
@@ -3744,6 +3751,10 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المسؤول	Contact person
 المسؤول عن الإصلاح	Responsible for the fix
 المسؤول عن الحساب	Account contact
+المساحة	Space
+المساحة الإضافية	Extra space
+المساحة الإضافية (جيجابايت)	Extra space (GB)
+المساحة الإضافية بمضاعفات	Extra space comes in steps of
 المسار	Route
 المسار الحرج	Critical path
 المسارات الوظيفية	Career paths
@@ -3961,6 +3972,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الملف لا يحتوي موظفين	The file has no employees
 الملف ليس بصيغة	The file is not in
 الملفات	Files
+الملفات تُنقل تلقائيا من قاعدة البيانات إلى مخزن الملفات خلال دقائق من رفعها	files move from the database to the file store automatically within minutes of upload
 المملكة العربية السعودية	Kingdom of Saudi Arabia
 المملكه العربيه السعودي	Saudi Arabia
 المملكه العربيه السعوديه	Kingdom of Saudi Arabia
@@ -4309,6 +4321,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 باقات بأسعار ثابتة تُفوتر تلقائيا كل فترة عبر	Fixed-price plans invoiced automatically each period through
 باقة	Plan
 باقة جديدة	New plan
+باقتك فيها	Your plan includes
 باقي	remaining
 باقي يوم واحد	1 day left
 باقي يومان	2 days left
@@ -4359,6 +4372,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بانتظار المراجعة	Awaiting review
 بانتظار الموارد البشرية	Waiting for HR
 بانتظار الموافقة	Awaiting approval
+بانتظار النقل	waiting to move
 بانتظار توقيعك	Awaiting your signature
 بانتظار رأيك	Waiting for your opinion
 بانتظار ردكم	Waiting for your answer
@@ -4552,6 +4566,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بقيمة	for
 بكالوريوس	Bachelor's
 بلا آيبان	without IBAN
+بلا أي ملف أو اسم ملف	never a file or a file name
 بلا تغيير	unchanged
 بلا تكليف	Unassigned
 بلا تمديد	no extension
@@ -5786,6 +5801,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 جواله المسجّل فقط	Only his registered phone
 جودة العمل	Quality of work
 جودة الموردين	Supplier quality
+جيجابايت	GB
+جيجابايت بـ	GB for
 جيد	Good
 جيد جدا	Very good
 جُدد العقد	Contract renewed
@@ -5862,6 +5879,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حد الطلب	Reorder level
 حد المطالبة	Per-claim limit
 حد المطالبة الواحدة	Per-claim limit
+حد المنشأة	Company limit
+حد المنشأة (ميجابايت)	Company limit (MB)
 حد خصم الكاشير يُضاف فوق العرض فقط	The cashier's discount limit applies on top of the promotion only
 حد ساعات الاستئذان بين	Permit hours limit between
 حد ساعات الاستئذان في الشهر	Permit hours per month
@@ -6654,6 +6673,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ريال للوحدة	SAR per unit
 ريال مبيعات بعد تكلفة البضاعة	SAR of sales after the cost of goods
 ريال يوميا داخل المملكة و	SAR a day inside the Kingdom and
+ريالا شهريا	SAR a month
+ريالا شهريا شامل الضريبة	SAR a month incl. VAT
 ريع	royalty
 رُبط البريد	Mailbox connected
 رُحّل	Posted
@@ -7477,6 +7498,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 عدد المسافرين المستحق لك	Your entitled number of travellers is
 عدد المشاركين	Participants
 عدد المقابلات	Interviews
+عدد الملفات	Files
 عدد الموظفين	Employees
 عدد الموظفين لكل درجة	employees per rating
 عدد الموظفين والحركة	Headcount and movement
@@ -7982,6 +8004,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 في الكشف	in the statement
 في المالية	in finance
 في المجموعة منشأة بهذا الاسم	The group already has a company with this name
+في المخزن	In the store
 في المخزون	In stock
 في المستودع	in the warehouse
 في المقابلات	In interviews
@@ -8065,6 +8088,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 قاعة	Room
 قاعة اجتماعات	Meeting room
 قاعة جديدة	New room
+قاعدة البيانات	Database
+قاعدة البيانات ومخزن الملفات	database and file store
 قاعدة توزيع	Allocation rule
 قاعدة توزيع جديدة	New allocation rule
 قالب سريع	Quick template
@@ -8246,6 +8271,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 كل المستندات والعقود سارية	all documents and contracts are valid
 كل المصادر	All sources
 كل المعاملات بالريال	all transactions are in riyals
+كل الملفات	All files
 كل المندوبين	All reps
 كل المنشآت نشطة	All companies are active
 كل المنشأة	Whole company
@@ -9151,6 +9177,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مؤهلة	Qualified
 ما أرسلت طلبات للحين	You haven't sent any requests yet
 ما أهم سبب لتقييمك	What is the main reason for your score
+ما اختاره العميل عند الاشتراك أو بعده	What the customer chose at or after subscribing
+ما اختاره العميل عند الاشتراك أو بعده، كل 50 جيجابايت بـ 49 ريالا شهريا. يصبح حد المنشأة مساحة باقتها مع الإضافية.	What the customer chose at or after subscribing, 49 SAR a month per 50 GB. The company limit becomes its plan space plus the extra.
 ما الذي تقترح تحسينه	What do you suggest improving
 ما الذي كان سيجعل انضمامك أسهل	What would have made joining easier
 ما الذي يحتاج إلى تحسين	What needs improving
@@ -9410,6 +9438,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مخالفة بسيطة	minor violation
 مخالفة منسوبة إليك	A violation is attributed to you
 مخرجات	Output
+مخزن الملفات	File store
 مخزني	Stock
 مخزني أو خدمة	stock or service
 مخزون	Stock
@@ -9529,6 +9558,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مرفق نسخة PDF.	A PDF copy is attached.
 مرفقات	attachments
 مرفقات للطلب	attachments per request
+مرفقات منشأتك	Your company attachments
 مرفوض	Rejected
 مرفوضة	Rejected
 مركز	Centre
@@ -9551,8 +9581,10 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مسؤول مبيعات	sales officer
 مسؤول مشتريات	Purchasing officer
 مسائية	Evening
+مساحة إضافية	Extra space
 مساحة التوقيع	Signature area
 مساحة الجهاز لا تكفي لحفظ الصورة	Not enough space on the device to keep the photo
+مساحة الملفات	File space
 مساحة النظام ممتلئة مؤقتا ولا تُقبل ملفات جديدة الآن	The system's storage is full for now and new files are not accepted
 مساحة قاعدة البيانات والملفات	Database and file storage
 مسار	Path
@@ -10024,6 +10056,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 من متوسط الأشهر التي فيها نشاط في آخر	From the average of the months with activity in the last
 من مركز	From centre
 من مركز التكلفة	From cost centre
+من مساحة المخزن	Share of the store
 من مستودع	From warehouse
 من معلومات الحساب	From Account info
 من منشأتك	from your company
@@ -11243,6 +11276,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يشتري كل	Buys every
 يشمل	Covers
 يصبح الاشتراك	the subscription becomes
+يصبح حد المنشأة مساحة باقتها مع الإضافية	The company limit becomes its plan space plus the extra
 يصبح محتجز الضمان مستحق الدفع للمقاول بعد انتهاء فترة الضمان أو حسب العقد	The retention becomes payable to the contractor after the defects period or as the contract says
 يصبح مشرفا بعد التفعيل	It becomes an admin after activation
 يصدر الخطاب بعد اعتماد طلب التعريف بالراتب	The letter is issued after the salary certificate request is approved

@@ -91,6 +91,16 @@ elif prev:
     mins = int((now - st.get('since', now)) / 60)
     notify('وعد: عاد كل شيء للعمل', 'عاد للعمل: ' + '، '.join(prev) + '\nمدة التوقف التقريبية: %d دقيقة.' % mins)
     st = {}
+# the file store (0198) near its plan limit: one alert a day (the percentage only); before then, move to Supabase's paid plan
+FILE_T = ['agreement_files', 'archive_docs', 'candidate_files', 'company_document_files', 'contract_files', 'custody_files', 'document_files', 'project_docs', 'purchase_bill_files', 'request_attachments', 'supplier_inbox_files', 'travel_files', 'vehicle_files', 'mail_applications']
+if db.startswith(('postgres://', 'postgresql://')) and now - st.get('files_at', 0) >= 86400:
+    try:
+        q = ("select round(100.0 * (select coalesce(sum(x), 0) from (" + " union all ".join("select coalesce(sum(size), 0) x from public.%s where path is not null" % t for t in FILE_T)
+             + ") s) / (storage_limit_mb * 1048576.0)) from public.platform_settings limit 1")
+        fp = int(subprocess.run(['psql', '-X', '-At', '-d', db, '-c', q], capture_output=True, text=True, timeout=60).stdout.strip())
+        if fp >= 80 and notify('وعد: مخزن الملفات %d%%' % fp, 'اقترب مخزن الملفات من حد الخطة. انتقل إلى خطة Supabase المدفوعة أو راجع «أرقام النظام» في لوحة الإدارة.'): st['files_at'] = now
+    except Exception:
+        print('::warning::file store check skipped')
 # the database near its plan limit: one alert a day (the percentage only)
 if db.startswith(('postgres://', 'postgresql://')) and now - st.get('storage_at', 0) >= 86400:
     try:

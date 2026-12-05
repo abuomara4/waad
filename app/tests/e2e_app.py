@@ -2416,7 +2416,7 @@ with sync_playwright() as pw:
     # system numbers
     go(pp, '#/system'); pp.wait_for_selector('#ppage .pbars')
     ok('نسبة التحويل إلى اشتراك' in pp.inner_text('#ppage') and 'محمد العتيبي' not in pp.inner_text('#app'), 'admin site: system numbers from subscription data only')
-    pp.wait_for_selector('#pstore h2'); ok('مساحة قاعدة البيانات' in pp.inner_text('#pstore'), 'admin site: database and file storage are shown')
+    pp.wait_for_selector('#pstore h2'); ok('قاعدة البيانات ومخزن الملفات' in pp.inner_text('#pstore') and 'الباقة + الإضافية' in pp.inner_text('#pstore'), 'admin site: database and file storage are shown')
     # website visitors: the public site's counter (signed out) feeds the admin site
     def anon_rpc(fn, body):
         req = urllib.request.Request(BASE + '/rest/v1/rpc/' + fn, data=json.dumps(body).encode(), headers={'Content-Type': 'application/json', 'apikey': 'test-publishable-key'})

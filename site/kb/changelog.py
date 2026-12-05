@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('5 ديسمبر 2026', '5 December 2026', [
+  ('مساحة ملفات في كل باقة: أساس 25 جيجابايت، نمو 50، ريادة 100، ومساحة إضافية تختارها عند الاشتراك (كل 50 جيجابايت بـ 49 ريالا شهريا)', 'File space in every plan: Asas 25 GB, Numow 50, Riyada 100, plus extra space you choose when subscribing (49 SAR a month per 50 GB)'),
+  ('بطاقة «مساحة الملفات» في الإعدادات: ما استخدمته منشأتك من مساحتها، وطلب مساحة إضافية', 'A «File space» card in settings: how much of its space your company has used, and a request for more'),
   ('إيميلات وعد للعملاء بتصميم جديد بهوية وعد: الترحيب والتنبيهات والتذكيرات وردود الدعم', 'Waad\'s e-mails to customers in a new design with the Waad identity: welcome, notices, reminders and support replies'),
   ('فاتورة اشتراك وعد بقالب دليل الهوية: الشعار ورمز QR وشريط التواصل الكحلي', 'The Waad subscription invoice in the brand guide\'s layout: logo, QR code and the navy contact bar'),
   ('قسم نماذج جديد «الحوكمة والامتثال»، وسبعة نماذج جديدة: سجل أنشطة معالجة البيانات الشخصية وسجل طلبات أصحاب البيانات (بنص نظام حماية البيانات الشخصية)، وقائمة تحقق الأمن السيبراني الأساسية، وخطة استمرارية الأعمال، وقائمة طلبات المراجع الخارجي، وسجل المنافسات، وسجل المحتوى المحلي للمشتريات', "A new forms section «Governance and compliance» and seven new forms: the personal data processing register and the data subject requests log (worded on the Personal Data Protection Law), a basic cybersecurity checklist, a business continuity plan, the auditor's request list, a tenders register and a local content register for purchases"),

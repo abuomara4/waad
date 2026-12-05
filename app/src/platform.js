@@ -242,14 +242,29 @@ PV.system = async page => {
       ${countCard('حسب النشاط', countBy(rows, 'industry', INDUSTRY))}${countCard('من وين عرفوا عن وعد', countBy(rows, 'heard_from', HEARD))}</div>`;
   pStorage($('#pstore', page));
 };
-/* database size against the plan's limit, and the files each company keeps inside it (sizes only) */
+/* the database and the file store against the plan's limits, and every company's files (0205: sizes and counts only, never a file) */
 async function pStorage(box) {
   const s = await db.rpc('platform_storage').catch(() => null); if (!s || !box) return;
-  const mb = b => (n0(b) / 1048576).toFixed(1), share = Math.round(n0(s.db_bytes) / 1048576 / n0(s.limit_mb) * 100);
-  box.innerHTML = `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('مساحة قاعدة البيانات والملفات'))} <span class="badge ${share >= 80 ? 'bad' : share >= 60 ? 'wait' : 'ok'} num">${share}%</span></h2>
-    <p class="muted small" style="margin-top:0"><span class="num">${mb(s.db_bytes)}</span> ${esc(tr('ميجابايت من'))} <span class="num">${s.limit_mb}</span> ${esc(tr('ميجابايت'))} · ${esc(tr('الملفات'))} <span class="num">${mb(s.files_bytes)}</span> ${esc(tr('ميجابايت'))}. ${esc(tr('يصل الفريق تنبيه عند 80%.'))}</p>
-    ${tbl([{ t: 'المنشأة', h: c => esc(c.name) }, { t: 'ملفاتها (ميجابايت)', r: 1, h: c => `<span class="num">${mb(c.bytes)}</span>` }, { t: 'الحد', r: 1, h: c => c.quota ? `<span class="num">${c.quota}</span>` : esc(tr('بلا حد')) },
-      { t: '', h: c => pcan('subs') ? `<button class="btn sm" data-fq="${c.id}">${esc(tr('تحديد'))}</button>` : '' }], s.companies, { empty: 'لا توجد ملفات بعد' })}</div>`;
+  const mb = b => (n0(b) / 1048576).toFixed(1), pct = (a, l) => l ? Math.round(n0(a) / 1048576 / n0(l) * 100) : 0;
+  const dbp = pct(s.db_bytes, s.limit_mb), stp = pct(s.stored_bytes, s.storage_limit_mb), tone = x => x >= 80 ? 'bad' : x >= 60 ? 'wait' : 'ok';
+  const bar = x => `<div style="height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0 2px"><div style="height:100%;width:${Math.min(x, 100)}%;background:${x >= 80 ? 'var(--bad)' : x >= 60 ? '#d4a017' : 'var(--ok)'}"></div></div>`;
+  const use = c => c.quota ? Math.round(n0(c.bytes) / 1048576 / c.quota * 100) : null;
+  box.innerHTML = `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('المساحة: قاعدة البيانات ومخزن الملفات'))}</h2>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));margin-bottom:10px">
+      <div><div class="small muted">${esc(tr('قاعدة البيانات'))} <span class="badge ${tone(dbp)} num">${dbp}%</span></div>${bar(dbp)}<div class="small"><span class="num">${mb(s.db_bytes)}</span> ${esc(tr('من'))} <span class="num">${s.limit_mb}</span> ${esc(tr('ميجابايت'))}</div></div>
+      <div><div class="small muted">${esc(tr('مخزن الملفات'))} <span class="badge ${tone(stp)} num">${stp}%</span></div>${bar(stp)}<div class="small"><span class="num">${mb(s.stored_bytes)}</span> ${esc(tr('من'))} <span class="num">${s.storage_limit_mb}</span> ${esc(tr('ميجابايت'))}</div></div>
+      <div><div class="small muted">${esc(tr('كل الملفات'))}</div><div style="font-size:20px;font-weight:700" class="num">${n0(s.files_n).toLocaleString('en-US')}</div><div class="small">${esc(tr('ملف'))} · <span class="num">${mb(s.files_bytes)}</span> ${esc(tr('ميجابايت'))}${n0(s.waiting) ? ` · <span class="badge wait">${esc(tr('بانتظار النقل'))} <span class="num">${s.waiting}</span></span>` : ''}</div></div></div>
+    <p class="muted small" style="margin-top:0">${esc(tr('أحجام وأعداد فقط، بلا أي ملف أو اسم ملف. الملفات تُنقل تلقائيا من قاعدة البيانات إلى مخزن الملفات خلال دقائق من رفعها.'))}</p>
+    ${tbl([{ t: 'المنشأة', h: c => esc(c.name) }, { t: 'عدد الملفات', r: 1, h: c => `<span class="num">${c.n}</span>` }, { t: 'الحجم (ميجابايت)', r: 1, h: c => `<b class="num">${mb(c.bytes)}</b>` },
+      { t: 'في المخزن', r: 1, h: c => `<span class="num">${mb(c.stored)}</span>${c.waiting ? ` <span class="small muted">(${esc(tr('بانتظار'))} <span class="num">${c.waiting}</span>)</span>` : ''}` },
+      { t: 'من مساحة المخزن', r: 1, h: c => `<span class="num">${s.storage_limit_mb ? (n0(c.bytes) / 1048576 / s.storage_limit_mb * 100).toFixed(1) : 0}%</span>` },
+      { t: 'الباقة + الإضافية', r: 1, h: c => c.plan_gb || n0(c.extra_gb) ? `<span class="num">${c.plan_gb || 0}</span>${n0(c.extra_gb) ? ` + <b class="num">${c.extra_gb}</b>` : ''} ${esc(tr('جيجابايت'))}` : '—' },
+      { t: 'حد المنشأة (ميجابايت)', r: 1, h: c => c.quota ? `<span class="num">${c.quota}</span> <span class="badge ${tone(use(c))} num">${use(c)}%</span>` : esc(tr('بلا حد')) },
+      { t: '', h: c => pcan('subs') ? `<button class="btn sm" data-fx="${c.id}">${esc(tr('مساحة إضافية'))}</button> <button class="btn sm" data-fq="${c.id}">${esc(tr('تحديد'))}</button>` : '' }], s.companies, { empty: 'لا توجد ملفات بعد' })}</div>`;
+  $$('[data-fx]', box).forEach(b => b.onclick = () => { const c = s.companies.find(x => x.id === b.dataset.fx);
+    modal(tr('مساحة إضافية') + ' · ' + c.name, `<p class="small muted" style="margin-top:0">${esc(tr('ما اختاره العميل عند الاشتراك أو بعده، كل 50 جيجابايت بـ 49 ريالا شهريا. يصبح حد المنشأة مساحة باقتها مع الإضافية.'))}</p>`
+      + field('المساحة الإضافية (جيجابايت)', `<select name="gb">${[0, 50, 100, 150, 200, 300, 500, 1000].map(g => opt(g, g ? '+' + g : tr('بدون'), n0(c.extra_gb))).join('')}</select>`),
+      { onOk: async f => { await db.rpc('platform_storage_extra_set', { p_company: c.id, p_gb: +f.gb }); toast(tr('تم الحفظ')); pStorage(box); } }); });
   $$('[data-fq]', box).forEach(b => b.onclick = () => { const c = s.companies.find(x => x.id === b.dataset.fq);
     modal(tr('حد ملفات المنشأة') + ' · ' + c.name, field('الحد بالميجابايت (فارغ = بلا حد)', inp('mb', c.quota || '', 'type="number" min="1" step="1"')), { onOk: async f => { await db.rpc('platform_file_quota_set', { p_company: c.id, p_mb: f.mb ? +f.mb : null }); toast(tr('تم الحفظ')); pStorage(box); } }); });
 }

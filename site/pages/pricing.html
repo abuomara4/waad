@@ -8,6 +8,8 @@
       <label><span class="ar">كم موظفا في منشأتك؟</span><span class="en">How many employees?</span><input type="number" name="n" min="1" max="100000" value="30" inputmode="numeric"></label>
       <label class="row small" style="gap:8px;align-items:center"><input type="checkbox" name="sell" style="width:auto"> <span class="ar">أبيع وأصدر فواتير، أو عندي مشتريات ومخزون</span><span class="en">I sell and issue invoices, or have purchasing and stock</span></label>
       <label class="row small" style="gap:8px;align-items:center"><input type="checkbox" name="stock" style="width:auto"> <span class="ar">عندي مشاريع أو فروع، أو أريد تقارير الإدارة والتنبؤات</span><span class="en">I have projects or branches, or want management reports and forecasts</span></label>
+      <label><span class="ar">مساحة ملفات إضافية فوق مساحة الباقة (كل 50 جيجابايت بـ 49 ريالا شهريا)</span><span class="en">Extra file space on top of the plan (49 SAR a month per 50 GB)</span>
+        <select name="xs"><option value="0">بدون · None</option><option value="50">+50 GB</option><option value="100">+100 GB</option><option value="150">+150 GB</option><option value="200">+200 GB</option><option value="300">+300 GB</option><option value="500">+500 GB</option></select></label>
       <div class="tout" aria-live="polite"></div>
     </form>
   </div>
@@ -27,6 +29,7 @@
         <div class="price" data-m="499" data-y="4990"><b>⁦⃁ 499⁩</b> <span class="pper"><span class="ar">شهريا شامل الضريبة</span><span class="en">/ month incl. VAT</span></span></div>
         <div class="pyear"><span class="ar">أو ⁦⃁ 4,990⁩ للسنة دفعة واحدة</span><span class="en">or ⁦⃁ 4,990⁩ for the year upfront</span></div>
         <ul>
+          <li><b><span class="ar">مساحة ملفات 25 جيجابايت</span><span class="en">25 GB of file space</span></b></li>
           <li><span class="ar">الموارد البشرية والرواتب وحماية الأجور</span><span class="en">HR, payroll and wage protection</span></li>
           <li><span class="ar">المالية والمحاسبة والقوائم المالية</span><span class="en">Finance, accounting and financial statements</span></li>
           <li><span class="ar">الحضور والانصراف والإجازات والورديات</span><span class="en">Attendance, leave and shifts</span></li>
@@ -44,6 +47,7 @@
         <div class="price" data-m="999" data-y="9990"><b>⁦⃁ 999⁩</b> <span class="pper"><span class="ar">شهريا شامل الضريبة</span><span class="en">/ month incl. VAT</span></span></div>
         <div class="pyear"><span class="ar">أو ⁦⃁ 9,990⁩ للسنة دفعة واحدة</span><span class="en">or ⁦⃁ 9,990⁩ for the year upfront</span></div>
         <ul>
+          <li><b><span class="ar">مساحة ملفات 50 جيجابايت</span><span class="en">50 GB of file space</span></b></li>
           <li><span class="ar">كل ما في باقة «أساس»</span><span class="en">Everything in Asas</span></li>
           <li><span class="ar">الفواتير الضريبية والربط مع «فاتورة» (المرحلة الثانية)</span><span class="en">Tax invoices linked with Fatoora (Phase 2)</span></li>
           <li><span class="ar">المبيعات وعروض الأسعار ونقطة البيع</span><span class="en">Sales, quotes and point of sale</span></li>
@@ -59,6 +63,7 @@
         <div class="price" data-m="1499" data-y="14990"><b>⁦⃁ 1,499⁩</b> <span class="pper"><span class="ar">شهريا شامل الضريبة</span><span class="en">/ month incl. VAT</span></span></div>
         <div class="pyear"><span class="ar">أو ⁦⃁ 14,990⁩ للسنة دفعة واحدة</span><span class="en">or ⁦⃁ 14,990⁩ for the year upfront</span></div>
         <ul>
+          <li><b><span class="ar">مساحة ملفات 100 جيجابايت</span><span class="en">100 GB of file space</span></b></li>
           <li><span class="ar">كل ما في باقة «نمو»</span><span class="en">Everything in Numow</span></li>
           <li><span class="ar">المشاريع وتكاليفها ومستخلصاتها</span><span class="en">Projects, their costs and progress claims</span></li>
           <li><b><span class="ar">تقارير الإدارة بالإيميل من اليومي إلى السنوي، ولكل مدير تقريره</span><span class="en">Management reports by e-mail, daily to yearly, each manager his own</span></b></li>
@@ -74,6 +79,7 @@
         <div class="price"><b style="font-size:30px"><span class="ar">عرض سعر</span><span class="en">By quote</span></b></div>
         <div class="pyear"><span class="ar">حسب عدد الموظفين والاحتياج</span><span class="en">By headcount and needs</span></div>
         <ul>
+          <li><b><span class="ar">مساحة ملفات حسب الاتفاق</span><span class="en">File space by agreement</span></b></li>
           <li><span class="ar">كل ما في باقة «ريادة»</span><span class="en">Everything in Riyada</span></li>
           <li><span class="ar">عدد موظفين بلا حد</span><span class="en">Unlimited employees</span></li>
           <li><span class="ar">اتفاقية مستوى خدمة مكتوبة</span><span class="en">A written service-level agreement</span></li>
@@ -92,6 +98,7 @@
   <div class="wrap">
     <div class="sh"><h2><span class="ar">أسئلة عن الاشتراك</span><span class="en">Subscription questions</span></h2></div>
     <div class="faq">
+    <details><summary><span class="ar">كم مساحة الملفات؟ وهل أقدر أزيدها؟</span><span class="en">How much file space, and can I add more?</span></summary><p><span class="ar">كل باقة فيها مساحة لمرفقاتك (العقود والإقامات والفواتير والسير الذاتية): «أساس» 25 جيجابايت، و«نمو» 50، و«ريادة» 100، و«مؤسسات» حسب الاتفاق. تكفي أغلب المنشآت سنوات. وإذا احتجت أكثر تختار عند الاشتراك مساحة إضافية، كل 50 جيجابايت بـ 49 ريالا شهريا شامل الضريبة (السنة بسعر 10 أشهر)، وتزيدها لاحقا متى احتجت من إعدادات المنشأة. التجربة المجانية فيها 100 ميجابايت.</span><span class="en">Every plan includes space for your attachments (contracts, iqamas, invoices, CVs): Asas 25 GB, Numow 50, Riyada 100, Enterprise by agreement — enough for most companies for years. Need more? Choose extra space when you subscribe, 49 SAR a month per 50 GB incl. VAT (a year = 10 months), and add more later from the company settings. The free trial includes 100 MB.</span></p></details>
     <details><summary><span class="ar">كيف يُحسب السعر بعدد الموظفين؟</span><span class="en">How does the price depend on employees?</span></summary><p><span class="ar">سعر الباقة يشمل عددا من الموظفين على رأس العمل (10 في «أساس»، و25 في «نمو»، و75 في «ريادة»). كل موظف فوقها يضيف سعرا ثابتا شهريا يقل كلما ارتفعت الباقة (12 ريالا في «أساس»، و10 في «نمو»، و8 في «ريادة»). مثال: منشأة بـ40 موظفا في «نمو» تدفع 999 + 15 × 10 = 1,149 ريالا شهريا.</span><span class="en">Each plan's price covers a number of employees in service (10 in Asas, 25 in Numow, 75 in Riyada). Each employee above that adds a fixed monthly amount that falls as the plan rises (12 SAR in Asas, 10 in Numow, 8 in Riyada). Example: a company of 40 on Numow pays 999 + 15 × 10 = 1,149 SAR a month.</span></p></details>
     <details><summary><span class="ar">ما الفرق بين الدفع الشهري والسنوي؟</span><span class="en">Monthly or yearly?</span></summary><p><span class="ar">الشهري بالسعر الكامل كل شهر. السنوي تدفعه مقدما بسعر 10 أشهر وتحصل على 12 شهرا، أي توفر شهرين.</span><span class="en">Monthly is the full price each month. Yearly is paid upfront at the price of 10 months for 12, saving two months.</span></p></details>
     <details><summary><span class="ar">ماذا لو زاد موظفي عن حد الباقة؟</span><span class="en">What if I grow past my plan's limit?</span></summary><p><span class="ar">تنتقل للباقة الأعلى في أي وقت وتبقى بياناتك كما هي. وفوق 300 موظف نجهز لك عرض «مؤسسات».</span><span class="en">Move up a plan at any time and your data stays as it is. Above 300 employees we prepare an Enterprise offer.</span></p></details>
@@ -141,17 +148,19 @@
   var f = document.getElementById('pq'); if (!f) return;
   var run = function () {
     var n = Math.max(1, Math.round(+f.n.value || 1)), need = f.stock.checked ? 2 : f.sell.checked ? 1 : 0, mul = bill === 'y' ? 10 : 1;
+    var xs = +(f.xs && f.xs.value) || 0, xsc = xs / 50 * 49;   // extra space: 49 SAR a month per 50 GB (keep in sync with migration 0206)
+    var costx = function (x, k) { return cost(x, k) + xsc; };
     var per = bill === 'y' ? ['للسنة', '/ year'] : ['شهريا', '/ month'];
     var fits = P.filter(function (x) { return x.lv >= need && n <= x.max; });
     if (!fits.length) {
       f.querySelector('.tout').innerHTML = '<span class="ar"><p><b>الأنسب لك: «مؤسسات»</b></p><p>لـ' + fmt(n) + ' موظفا نجهز لك عرض سعر حسب احتياجك.</p></span><span class="en"><p><b>Best fit: Enterprise</b></p><p>For ' + fmt(n) + ' employees we prepare a quote for your needs.</p></span><p style="margin-top:10px"><a class="btn gold" href="contact.html#contact"><span class="ar">تواصل معنا</span><span class="en">Contact us</span></a></p>';
       return;
     }
-    var rows = P.map(function (x) { var ok = n <= x.max; return '<tr><td>' + '<span class="ar">' + x.k + '</span><span class="en">' + x.e + '</span>' + '</td><td style="text-align:end">' + (ok ? sar(cost(x, n) * mul) : '<span class="ar">فوق حدها</span><span class="en">over its limit</span>') + '</td></tr>'; }).join('');
-    var best = fits[0], top = P[2], add = n <= top.max && best !== top ? cost(top, n) - cost(best, n) : null;
-    var ar = '<p><b>الأنسب لك: «' + best.k + '»</b> بـ' + sar(cost(best, n) * mul) + ' ' + per[0] + ' شامل الضريبة.</p>' +
+    var rows = P.map(function (x) { var ok = n <= x.max; return '<tr><td>' + '<span class="ar">' + x.k + '</span><span class="en">' + x.e + '</span>' + '</td><td style="text-align:end">' + (ok ? sar(costx(x, n) * mul) : '<span class="ar">فوق حدها</span><span class="en">over its limit</span>') + '</td></tr>'; }).join('');
+    var best = fits[0], top = P[2], add = n <= top.max && best !== top ? costx(top, n) - costx(best, n) : null;
+    var ar = '<p><b>الأنسب لك: «' + best.k + '»</b> بـ' + sar(costx(best, n) * mul) + ' ' + per[0] + ' شامل الضريبة.</p>' +
       (add !== null ? '<p class="small">' + (add <= 0 ? 'و«ريادة» لا تكلفك أكثر وفيها كل شيء، فاخترها.' : 'وبزيادة ' + sar(add * mul) + ' ' + per[0] + ' تحصل على «ريادة»: كل الأقسام، وتقارير الإدارة بالإيميل، والتنبؤات، والفروع، والمشاريع.') + '</p>' : '');
-    var en = '<p><b>Best fit: ' + best.e + '</b> at ' + sar(cost(best, n) * mul) + ' ' + per[1] + ' incl. VAT.</p>' +
+    var en = '<p><b>Best fit: ' + best.e + '</b> at ' + sar(costx(best, n) * mul) + ' ' + per[1] + ' incl. VAT.</p>' +
       (add !== null ? '<p class="small">' + (add <= 0 ? 'Riyada costs you no more and has everything, so take it.' : 'For ' + sar(add * mul) + ' ' + per[1] + ' more you get Riyada: every module, management reports by e-mail, forecasts, branches and projects.') + '</p>' : '');
     f.querySelector('.tout').innerHTML = '<span class="ar">' + ar + '</span><span class="en">' + en + '</span><table class="small" style="width:100%;margin-top:8px">' + rows + '</table><p style="margin-top:10px"><a class="btn gold" href="app/?start=signup"><span class="ar">ابدأ التجربة المجانية 14 يوما</span><span class="en">Start the 14-day free trial</span></a></p>';
   };

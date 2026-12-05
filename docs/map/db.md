@@ -211,7 +211,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0124_projects_phase2.sql**: claim_approve, claim_calc, claim_delete, claim_retention_released, co_decide, co_decide_internal, co_view, fin3_accounts, lg_set_project, project_part2_guard, resource_load
 - **0125_projects_finance_batch.sql**: boq_done, cc_milestones, claim_credit, claim_figures, claim_live, claim_save, co_apply, co_save, co_send, credit_notes_claim, journal_lines_ms, ms_use, petty_claim_decide, petty_claim_set_project, po_bill, po_save_wh, proj_mgr, project_boq_lock, project_contract, project_hours, project_milestone_costs, project_people, project_pnl, require_proj_of, sales_invoices_claim_void, stock_issue_project, timesheet_submit_many
 - **0126_cross_company_fix.sql**: feedback_request, feedback_summary, okr_progress, per_diem_rate, request_attach, request_budget, request_timeline, ticket_status, training_company
-- **0127_indexes_storage.sql**: platform_file_quota_set, platform_storage
+- **0127_indexes_storage.sql**: platform_file_quota_set
 - **0128_access_log.sql**: access_add, access_note, company_export, platform_company_export
 - **0129_staff_password_help.sql**: reset_staff_password, staff_password_dismiss
 - **0130_leave_seha_abroad.sql**: requests_leave_guard, sick_preview, sick_split, sick_verify
@@ -282,3 +282,5 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0202_uptime_history.sql**: uptime_history, uptime_record
 - **0203_mfa_reset.sql**: member_mfa_reset
 - **0204_crm_lost_cat.sql**: crm_lead_lost_cat
+- **0205_platform_storage_files.sql**: execute_storage_summary, platform_storage
+- **0206_plan_storage.sql**: my_storage, platform_storage_extra_set, subscription_storage_by_plan

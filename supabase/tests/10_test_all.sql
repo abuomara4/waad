@@ -4008,6 +4008,29 @@ insert into public.purchase_bill_files(company_id, bill_id, file_name, mime, siz
 select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
 select t.err($$select public.platform_storage()$$, '42501|مصرح', 'storage: only the Waad team sees it');
 reset role;
+-- 0205 every file table, stored vs waiting, per company (sizes and counts only)
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select public.platform_storage() as pst \gset
+reset role;
+select t.ok((:'pst'::jsonb->>'files_n')::int >= 1 and (:'pst'::jsonb->>'storage_limit_mb')::int = 1024
+  and exists(select 1 from jsonb_array_elements(:'pst'::jsonb->'companies') c where c->>'id' = :'cid' and (c->>'bytes')::bigint >= 1500000 and (c->>'n')::int >= 1)
+  and not (:'pst'::text ~ 'a\.pdf'), 'storage: the team sees each company''s files (count and size, stored or waiting), never a file name');
+-- 0206 space by plan, extra chosen at subscription
+select coalesce(max_file_mb::text, '') as mfm0 from public.company_subscriptions where company_id = :'cid' \gset
+update public.company_subscriptions set plan_id = (select id from public.platform_plans where tier = 'asas'), max_file_mb = 100 where company_id = :'cid';
+select t.ok((select max_file_mb = 25 * 1024 from public.company_subscriptions where company_id = :'cid'), 'storage: subscribing to «أساس» gives the company 25 GB of files');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select public.platform_storage_extra_set(:'cid', 50);
+select t.err($$select public.platform_storage_extra_set('$$ || :'cid' || $$', 30)$$, '50', 'storage: extra space comes in steps of 50 GB');
+reset role;
+select t.ok((select max_file_mb = 75 * 1024 and extra_storage_gb = 50 from public.company_subscriptions where company_id = :'cid'), 'storage: 50 GB extra chosen at subscription → 75 GB in all');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((select (x->>'plan_gb')::int = 25 and (x->>'extra_gb')::int = 50 and (x->>'limit_mb')::int = 76800 from (select public.my_storage(:'cid') x) q), 'storage: the owner sees the plan''s space, the extra and the limit');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select t.err($$select public.my_storage('$$ || :'cid' || $$')$$, '42501|للمالك', 'storage: only the owner and the system admin see it');
+reset role;
+update public.company_subscriptions set extra_storage_gb = 0, plan_id = null, max_file_mb = nullif(:'mfm0', '')::int where company_id = :'cid';
 
 -- access log (0128)
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;

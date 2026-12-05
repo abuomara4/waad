@@ -1074,7 +1074,7 @@ VIEWS['#/settings'] = async page => {
      <p>${Object.entries(MODULES).map(([k, t]) => `<span class="badge ${modOn(k) ? 'ok' : ''}">${esc(tr(t))}${modOn(k) ? '' : ' · ' + esc(tr('غير مفعّل'))}</span>`).join(' ')}</p>${IN_APP ? '' : `<p class="muted small">${esc(tr('لتغيير الباقة أو فتح قسم تواصل مع إدارة وعد.'))}</p>`}</div>` : ''}
    ${has('owner') && !IN_APP ? '<div class="card" id="grpc"></div>' : ''}
    ${admin && !IN_APP ? '<div class="card" id="refc"></div>' : ''}
-   ${admin && !IN_APP ? '<div class="card" id="winvs"></div>' : ''}
+   ${admin ? '<div class="card" id="mystore"></div>' : ''}${admin && !IN_APP ? '<div class="card" id="winvs"></div>' : ''}
    ${admin && (modOn('finance') || modOn('sales')) ? '<div class="card" id="zcard"></div>' : ''}
    ${admin ? '<div class="card" id="apic"></div><div class="card" id="whc"></div>' : ''}${has('owner', 'admin', 'finance') && modOn('sales') ? '<div class="card" id="lyc"></div>' : ''}
    ${admin && seeded ? `<div class="card"><h2>${esc(tr('بيانات تجريبية'))}</h2>
@@ -1105,6 +1105,16 @@ VIEWS['#/settings'] = async page => {
       <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><input readonly value="${esc(link)}" dir="ltr" style="flex:1;min-width:220px" aria-label="${esc(tr('رابط الدعوة'))}"><button class="btn" id="refcp">${esc(tr('نسخ الرابط'))}</button><a class="btn pri" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">${esc(tr('أرسل بالواتساب'))}</a></div>
       <p class="small" style="margin-bottom:0">${esc(tr('سجّلت من رابطك'))}: <b class="num">${r.joined}</b> · ${esc(tr('اشتركت'))}: <b class="num">${r.paid}</b> · ${esc(tr('أيام مجانية حصلت عليها'))}: <b class="num">${r.days}</b>${r.waiting ? ` · ${esc(tr('بانتظار التفعيل'))}: <b class="num">${r.waiting}</b>` : ''}</p>`;
     $('#refcp', el).onclick = () => { try { navigator.clipboard.writeText(link); toast(tr('نُسخ الرابط')); } catch (e) { toast(link); } }; });
+  // 0206: the company's file space, used against its plan (+ any extra); more space is asked for here and the team adds it
+  if ($('#mystore', page)) db.rpc('my_storage', { p_company: S.cid }).then(x => { const el = $('#mystore', page); if (!el || !x) return;
+    const usedMb = n0(x.bytes) / 1048576, lim = n0(x.limit_mb), pc = lim ? Math.min(100, Math.round(usedMb / lim * 100)) : 0, gb = v => (v / 1024).toFixed(v >= 1024 ? 1 : 2);
+    const lab = lim >= 1024 ? gb(lim) + ' ' + tr('جيجابايت') : lim + ' ' + tr('ميجابايت'), used = usedMb >= 1024 ? gb(usedMb) + ' ' + tr('جيجابايت') : usedMb.toFixed(1) + ' ' + tr('ميجابايت');
+    const msg = encodeURIComponent(tr('السلام عليكم، أرغب في زيادة مساحة ملفات منشأة') + ' «' + (S.company.name || '') + '» ' + tr('(رمز المنشأة') + ' ' + (S.company.code || '') + ').');
+    el.innerHTML = `<h2>${esc(tr('مساحة الملفات'))}</h2>
+      <p class="small muted" style="margin-top:0">${esc(tr('مرفقات منشأتك: العقود والإقامات والفواتير والسير الذاتية وغيرها.'))}${x.plan_gb ? ' ' + esc(tr('باقتك فيها')) + ' <b class="num">' + x.plan_gb + '</b> ' + esc(tr('جيجابايت')) + (n0(x.extra_gb) ? ' + <b class="num">' + x.extra_gb + '</b> ' + esc(tr('إضافية')) : '') + '.' : ''}</p>
+      <div style="height:10px;background:var(--line);border-radius:6px;overflow:hidden"><div style="height:100%;width:${lim ? pc : 0}%;background:${pc >= 90 ? 'var(--bad)' : pc >= 70 ? '#d4a017' : 'var(--ok)'}"></div></div>
+      <p class="small" style="margin:6px 0 10px">${esc(tr('مستخدم'))} <b class="num">${esc(used)}</b>${lim ? ` ${esc(tr('من'))} <b class="num">${esc(lab)}</b> <span class="muted num">(${pc}%)</span>` : ''}</p>
+      ${IN_APP ? '' : `<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/966554003226?text=${msg}">${esc(tr('اطلب مساحة إضافية'))}</a> <span class="small muted">${esc(tr('كل 50 جيجابايت بـ 49 ريالا شهريا شامل الضريبة'))}</span>`}`; }).catch(() => { const el = $('#mystore', page); if (el) el.remove(); });
   if ($('#winvs', page)) db.rpc('my_waad_invoices', { p_company: S.cid }).catch(() => []).then(inv => { const el = $('#winvs', page); if (!el) return; if (!inv.length) { el.remove(); return; }
     el.innerHTML = `<h2>${esc(tr('فواتير اشتراك وعد'))}</h2>` + tbl([{ t: 'رقم الفاتورة', h: x => `<span class="num">${esc(x.inv_no || '')}</span>` }, { t: 'التاريخ', h: x => `<span class="num">${esc(x.paid_on)}</span>` },
       { t: 'الباقة', h: x => esc(x.plan || '—') }, { t: 'المبلغ', r: 1, h: x => money(x.amount) }, { t: '', h: x => `<button class="btn sm" data-winv="${x.id}">${esc(tr('طباعة'))}</button>` }], inv);
