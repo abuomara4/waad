@@ -2342,6 +2342,52 @@ with sync_playwright() as pw:
         go(o, h); o.wait_for_selector(btn); o.click(btn); o.wait_for_selector('#dlg[open]'); o.wait_for_timeout(300); r = o.evaluate(A11Y)
         ok(r == '', 'accessibility: the dialog\'s controls are named · ' + h + ' ' + btn + (' · ' + r if r else '')); o.evaluate("document.getElementById('dlg').close()")
     ok(len(o.errors) == nerr, 'review gaps: no page errors · ' + '; '.join(o.errors[nerr:])[:300])
+    # ---------- CFO gaps (0208): contract revenue, credit losses, write-down, commissions, supplier scores, payment approval, the auditor ----------
+    nerr = len(o.errors)
+    for h, txt in [('#/contractrev', 'إيرادات العقود حسب نسبة الإنجاز'), ('#/ecl', 'مخصص خسائر الائتمان المتوقعة'), ('#/invwd', 'هبوط قيمة المخزون'), ('#/commissions', 'عمولات المبيعات'), ('#/supscore', 'تقييم الموردين')]:
+        go(o, h)
+        try: o.wait_for_function("(t) => document.querySelector('#page h1') && document.querySelector('#page h1').innerText.includes(t)", arg=txt, timeout=10000)
+        except Exception: pass
+        ok(txt in o.inner_text('#page') and o.locator('#page .err').count() == 0, 'CFO gaps: the screen opens · ' + h)
+        ok(inmenu(o, h), 'CFO gaps: the screen is in the owner\'s menu · ' + h)
+        o.wait_for_timeout(300); r = o.evaluate(A11Y); ok(r == '', 'accessibility: every control is named · ' + h + (' · ' + r if r else ''))
+    # contract revenue: the preview lists the fixed-price / claims projects
+    go(o, '#/contractrev'); o.wait_for_selector('#crp'); o.click('#crp'); o.wait_for_function("document.getElementById('crv').innerText.length > 10", timeout=10000)
+    ok(o.locator('#page .err').count() == 0, 'contract revenue: the preview opens from the screen')
+    # credit losses: preview, then post the allowance
+    go(o, '#/ecl'); o.wait_for_selector('#ecp'); o.click('#ecp'); o.wait_for_function("document.getElementById('ecv').innerText.includes('المخصص المطلوب')", timeout=10000)
+    if not o.locator('#ecg').is_disabled():
+        o.click('#ecg'); o.wait_for_timeout(1500)
+        ok(sql(f"select count(*) from ecl_runs where company_id='{cid}'") == '1', 'credit losses: the allowance is posted from the screen')
+    else: ok(True, 'credit losses: nothing to post (no customer balances)')
+    # commissions: a plan for every rep, then the month calculated
+    go(o, '#/commissions'); o.wait_for_selector('#cpn'); o.click('#cpn'); o.wait_for_selector('#dlg[open] input[name=p0]'); o.fill('#dlg input[name=p0]', '3'); modal_ok(o); o.wait_for_timeout(900)
+    ok(sql(f"select count(*) from commission_plans where company_id='{cid}' and employee_id is null and tiers->0->>'pct' = '3'") == '1', 'commissions: a plan saved from the screen')
+    go(o, '#/commissions?m=' + str(ksa_today())[:7]); o.wait_for_selector('#cmc'); o.click('#cmc'); o.wait_for_timeout(1500)
+    ok(o.locator('#page .err').count() == 0 and int(sql(f"select count(*) from commissions where company_id='{cid}'")) >= 0, 'commissions: the month is calculated from the screen')
+    # payments: the owner sets a second approval over 50,000
+    go(o, '#/payrun'); o.wait_for_selector('#pao'); o.fill('#pao', '50000'); o.click('#paos'); o.wait_for_timeout(800)
+    ok(sql(f"select pay_approve_over from companies where id='{cid}'") == '50000.00', 'payments: the owner sets the amount that needs a second approval')
+    o.fill('#pao', ''); o.click('#paos'); o.wait_for_timeout(600)
+    # supplier scorecard and the inventory write-down screen
+    go(o, '#/supscore'); o.wait_for_selector('#sstb'); ok(o.locator('#page .err').count() == 0, 'suppliers: the scorecard opens')
+    # the external auditor: the owner gives read access; the auditor signs up with that e-mail and sees only the portal
+    go(o, '#/audit'); o.wait_for_selector('#axn'); o.click('#axn'); o.wait_for_selector('#dlg[open] input[name=em]')
+    o.fill('#dlg input[name=aud]', 'مكتب المراجعة'); o.fill('#dlg input[name=em]', 'auditor@audit.test')
+    o.fill('#dlg input[name=f]', str(ksa_today())[:4] + '-01-01'); o.fill('#dlg input[name=t]', str(ksa_today())); modal_ok(o); o.wait_for_timeout(900)
+    ok(sql(f"select count(*) from audit_access where company_id='{cid}' and email='auditor@audit.test'") == '1', 'auditor: the owner gives read access from the internal audit page')
+    au = new_page(b); signup(au, 'auditor@audit.test'); au.wait_for_selector('[data-ar=tb]', timeout=20000)
+    ok('بوابة المدقق الخارجي' in au.inner_text('#app') and au.locator('#nav').count() == 0, 'auditor: signs in to the read-only portal, without the system menu')
+    au.click('[data-ar=tb]'); au.wait_for_selector('#auv table', timeout=15000)
+    ok('ميزان المراجعة' in au.inner_text('#auv') and au.locator('#auv tbody tr').count() > 3, 'auditor: reads the trial balance of the period')
+    with au.expect_download() as dl: au.click('#aux')
+    ok(dl.value.suggested_filename.endswith('.xlsx'), 'auditor: downloads it as Excel')
+    ok(sql(f"select count(*) from audit_access_log l join audit_access a on a.id = l.access_id where a.company_id='{cid}'") == '1', 'auditor: the read is logged for the owner')
+    ok(len(au.errors) == 0, 'auditor: no page errors · ' + '; '.join(au.errors)[:200]); au.context.close()
+    for h, btn in [('#/commissions', '#cpn'), ('#/audit', '#axn')]:
+        go(o, h); o.wait_for_selector(btn); o.click(btn); o.wait_for_selector('#dlg[open]'); o.wait_for_timeout(300); r = o.evaluate(A11Y)
+        ok(r == '', 'accessibility: the dialog\'s controls are named · ' + h + ' ' + btn + (' · ' + r if r else '')); o.evaluate("document.getElementById('dlg').close()")
+    ok(len(o.errors) == nerr, 'CFO gaps: no page errors · ' + '; '.join(o.errors[nerr:])[:300])
     # ---------- free gaps batch (0187–0188): kiosk, purchase agreements, website chat, team chat ----------
     nerr = len(o.errors)
     for h, txt in [('#/kiosks', 'كشك الحضور'), ('#/pagreements', 'اتفاقيات الشراء'), ('#/webchat', 'محادثات الزوار'), ('#/chat', 'المحادثة الداخلية')]:

@@ -226,6 +226,7 @@ VIEWS['#/audit'] = async page => {
     <div class="card" id="aut" style="margin-bottom:14px"><h2>${esc(tr('مهام التدقيق الداخلي'))}</h2>${tbl([{ t: 'المهمة', h: a => esc(a.title) + (a.area ? `<div class="small muted">${esc(a.area)}</div>` : '') },
       { t: 'المدقق', h: a => esc(a.auditor || '') }, { t: 'الموعد', h: a => fdate(a.planned_on) }, { t: 'الملاحظات المفتوحة', r: 1, h: a => openF.filter(f => f.engagement_id === a.id).length },
       { t: 'الحالة', h: a => `<span class="badge ${a.status === 'closed' ? '' : a.status === 'reported' ? 'ok' : 'wait'}">${esc(tr(AUD_ST[a.status]))}</span>` }], engs, { onRow: true, empty: 'لا توجد مهام تدقيق' })}</div>
+    <div class="card" id="auext" style="margin-bottom:14px"></div>
     <div class="card"><h2>${esc(tr('الملاحظات المفتوحة'))}</h2>${tbl([{ t: 'الملاحظة', h: f => esc(f.title) + `<div class="small muted">${esc((engs.find(a => a.id === f.engagement_id) || {}).title || '')}</div>` },
       { t: 'الأهمية', h: f => `<span class="badge ${f.rating === 'high' ? 'bad' : f.rating === 'medium' ? 'wait' : ''}">${esc(tr(FIND_RT[f.rating]))}</span>` }, { t: 'المسؤول', h: f => esc(f.owner || '') },
       { t: 'الموعد', h: f => fdate(f.due) + (f.due && f.due < now ? ` <span class="badge bad">${esc(tr('متأخر'))}</span>` : '') }], openF, { empty: 'لا توجد ملاحظات مفتوحة' })}</div>`;
@@ -261,6 +262,7 @@ VIEWS['#/audit'] = async page => {
     async f => { const row = { title: f.title, rating: f.rt, risk_id: f.risk || null, detail: blank(f.det), recommendation: blank(f.rec), owner: blank(f.owner), due: blank(f.due), response: blank(f.resp) };
       if (x) await db.upd('audit_findings', { id: 'eq.' + x.id }, Object.assign(row, { status: f.st, closed_on: f.st === 'closed' ? (x.closed_on || now) : null }));
       else await db.ins('audit_findings', Object.assign(row, { company_id: S.cid, engagement_id: a.id })); }, { wide: true });
+  if (typeof auditorAccessCard === 'function') auditorAccessCard($('#auext', page));
   $('#rkn', page).onclick = () => riskForm(null);
   $('#aun', page).onclick = () => engForm(null);
   bindRows($('#rkt', page), open.concat(risks.filter(r => r.status !== 'open')), riskForm);

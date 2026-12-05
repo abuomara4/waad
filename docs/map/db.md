@@ -106,6 +106,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0200_group_asset_transfers.sql**: group_asset_ic
 - **0202_uptime_history.sql**: uptime_checks
 - **0207_labels_giftcards_safety_audit.sql**: audit_engagements, audit_findings, gift_card_moves, gift_cards, ppe_issues, risks, safety_incidents
+- **0208_cfo_gaps.sql**: audit_access, audit_access_log, commission_plans, commissions, contract_rev_runs, ecl_runs, inv_writedowns
 
 ## Functions
 
@@ -237,7 +238,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0152_approval_reminders.sql**: approval_reminders_due, approval_reminders_mark, reminder_days, request_kind_ar, waited_days
 - **0153_priority_one.sql**: day_shift, dunning_note, list_price, overdue_customers, parties_price_list_guard, payroll_ot_fill, payroll_ot_requests, price_list_delete, price_list_save, probation_can, probation_decide, probation_due, probation_review_save, request_files_can, swap_answer, swap_ask, swap_can_decide, swap_cancel, swap_colleagues, swap_decide, swaps_list
 - **0154_hr_batch_two.sql**: candidate_score_save, directory_me_set, exit_interview_me, exit_interview_submit, exit_results, grievance_handler, grievance_inbox, grievance_mine, grievance_reply, grievance_status, grievance_submit, job_openings_jd_guard, staff_directory
-- **0155_finance_batch_two.sql**: deferred_create, deferred_run, deferred_stop, ensure_fin3_accounts, landed_post, payment_batch, quote_convert, quote_link_get, quote_respond, quote_view, wht_month, wht_pay, wht_rate, wht_remit
+- **0155_finance_batch_two.sql**: deferred_create, deferred_run, deferred_stop, ensure_fin3_accounts, landed_post, quote_convert, quote_link_get, quote_respond, quote_view, wht_month, wht_pay, wht_rate, wht_remit
 - **0156_enterprise_finance.sql**: alloc_rule_save, alloc_run, fin_ratios, fx_reval_preview, fx_revalue, report_schedule_sent, report_schedules_due, webhook_emit, webhook_events, webhook_list, webhook_mark, webhook_save, webhook_toggle, webhook_trg, webhooks_due
 - **0157_enterprise_people.sql**: competency_save, employee_competencies_set, employee_jd_set, jd_competencies_set, kudos_send, kudos_wall, loyalty_apply, loyalty_balance, loyalty_set, loyalty_void_trg, pay_equity, portal_ticket_open, portal_tickets, pos_sale_pts, succession_save, ticket_note, ticket_save, warranty_end, warranty_lookup
 - **0159_welcome_message.sql**: wel_lines, welcome_emp_set, welcome_set
@@ -286,3 +287,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0205_platform_storage_files.sql**: execute_storage_summary, platform_storage
 - **0206_plan_storage.sql**: my_storage, platform_storage_extra_set, subscription_storage_by_plan
 - **0207_labels_giftcards_safety_audit.sql**: gift_card_active, gift_card_check, gift_card_issue, gift_card_left, gift_card_redeem, pos_sale_gift
+- **0208_cfo_gaps.sql**: acct_bal_ex, auditor_read, bad_debt_writeoff, commission_approve, commission_calc, commission_rate, commission_to_payroll, contract_rev_post, contract_rev_preview, ecl_post, ecl_preview, ensure_cfo_accounts, inv_writedown_post, my_audit_access, pay_approve_set, payment_batch, payment_batch_decide, payment_batch_post, stock_reserved, supplier_scores

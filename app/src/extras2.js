@@ -229,7 +229,12 @@ VIEWS['#/payrun'] = async page => {
     ${tbl([{ t: '', h: b => `<input type="checkbox" data-pb="${b.id}" style="width:auto" aria-label="${esc(tr('تحديد'))}">` }, { t: 'المورد', h: b => `<span data-nt>${esc((pm[b.party_id] || {}).name || '')}</span>${(pm[b.party_id] || {}).iban ? '' : ` <span class="badge wait">${esc(tr('بدون آيبان'))}</span>`}` },
       { t: 'الفاتورة', h: b => `<span class="num">${esc(b.supplier_ref || b.no)}</span>` }, { t: 'الاستحقاق', h: b => fdate(b.due_date) + (b.due_date < today() ? ` <span class="badge bad">${esc(tr('متأخرة'))}</span>` : '') },
       { t: 'المتبقي', r: 1, h: b => money(b.rem) }, { t: 'يُدفع', r: 1, h: b => `<input type="number" data-pa="${b.id}" value="${b.rem}" min="0" max="${b.rem}" step="0.01" style="width:120px">` }], open, { empty: 'لا توجد فواتير موردين مستحقة' })}</div>
-    ${batches.length ? `<div class="card"><h2>${esc(tr('الدفعات السابقة'))}</h2>${tbl([{ t: 'الرقم', h: x => `<span class="num">${esc(x.no)}</span>` }, { t: 'التاريخ', h: x => fdate(x.date) }, { t: 'الفواتير', r: 1, h: x => `<span class="num">${x.n}</span>` }, { t: 'الإجمالي', r: 1, h: x => money(x.total) }, { t: '', h: x => `<button class="btn sm" data-pbf="${x.id}">${esc(tr('ملف البنك'))}</button>` }], batches, {})}</div>` : ''}`;
+    ${batches.length ? `<div class="card"><h2>${esc(tr('الدفعات السابقة'))}</h2>${tbl([{ t: 'الرقم', h: x => `<span class="num">${esc(x.no)}</span>` }, { t: 'التاريخ', h: x => fdate(x.date) }, { t: 'الفواتير', r: 1, h: x => `<span class="num">${x.n}</span>` }, { t: 'الإجمالي', r: 1, h: x => money(x.total) },
+      { t: 'الحالة', h: x => x.status === 'pending' ? `<span class="badge wait">${esc(tr('بانتظار الاعتماد'))}</span>` : x.status === 'rejected' ? `<span class="badge bad" title="${esc(x.reject_note || '')}">${esc(tr('مرفوضة'))}</span>` : `<span class="badge ok">${esc(tr('مدفوعة'))}</span>` },
+      { t: '', h: x => x.status === 'paid' ? `<button class="btn sm" data-pbf="${x.id}">${esc(tr('ملف البنك'))}</button>`
+        : x.status === 'pending' && has('owner', 'admin', 'finance') && x.created_by !== (S.session.user || {}).id ? `<button class="btn sm pri" data-pba="${x.id}">${esc(tr('اعتماد'))}</button> <button class="btn sm" data-pbr="${x.id}">${esc(tr('رفض'))}</button>` : '' }], batches, {})}</div>` : ''}
+    ${has('owner', 'admin') ? `<div class="card"><h2>${esc(tr('اعتماد ثانٍ للدفعات'))}</h2><p class="small muted">${esc(tr('دفعة يزيد إجماليها على هذا المبلغ لا تُدفع حتى يعتمدها المالك أو مدير النظام أو المدير المالي، ولا يعتمدها من أعدّها. اتركه فارغا لإيقافه.'))}</p>
+      <div class="row" style="gap:8px;align-items:flex-end">${field('المبلغ', `<input type="number" id="pao" min="1" step="0.01" value="${(S.company || {}).pay_approve_over ?? ''}" placeholder="${esc(tr('بدون'))}">`)}<button class="btn" id="paos">${esc(tr('حفظ'))}</button></div></div>` : ''}`;
   const sel = () => $$('[data-pb]:checked', page).map(x => ({ bill: x.dataset.pb, amount: +$(`[data-pa="${x.dataset.pb}"]`, page).value }));
   const sync = () => { if (!$('#prt', page)) return; const s = sel(); $('#prt', page).textContent = money(s.reduce((a, x) => a + n0(x.amount), 0)); $('#prgo', page).disabled = !s.length; };
   page.addEventListener('input', sync); page.addEventListener('change', e => { if (!$('#prt', page)) return; if (e.target.id === 'prall') $$('[data-pb]', page).forEach(x => { const b = open.find(o => o.id === x.dataset.pb); x.checked = e.target.checked && b.due_date <= today(); }); sync(); });
@@ -238,9 +243,19 @@ VIEWS['#/payrun'] = async page => {
     const csv = '﻿' + [[tr('المستفيد'), 'IBAN', tr('المبلغ'), tr('المرجع'), tr('رقم السند')], ...rows].map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'payment-batch.csv'; a.click(); };
   $$('[data-pbf]', page).forEach(b => b.onclick = () => bankFileOf(b.dataset.pbf));
+  // 0208: a second person approves a batch over the company's limit
+  $$('[data-pba]', page).forEach(b => b.onclick = () => busy(b, async () => { try { await db.rpc('payment_batch_decide', { p_batch: b.dataset.pba, p_ok: true }); toast(tr('اعتُمدت الدفعة ودُفعت')); await bankFileOf(b.dataset.pba); route(); } catch (e) { toast(e.message); } }));
+  $$('[data-pbr]', page).forEach(b => b.onclick = () => modal(tr('رفض الدفعة'), field('السبب', '<textarea name="r" rows="2" maxlength="300" required></textarea>'),
+    { ok: 'رفض', onOk: async f => { await db.rpc('payment_batch_decide', { p_batch: b.dataset.pbr, p_ok: false, p_note: f.r }); route(); } }));
+  if ($('#paos', page)) $('#paos', page).onclick = () => busy($('#paos', page), async () => { try { const v = $('#pao', page).value;
+    await db.rpc('pay_approve_set', { p_company: S.cid, p_over: v === '' ? null : +v }); if (S.company) S.company.pay_approve_over = v === '' ? null : +v; toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } });
   $('#prgo', page).onclick = async () => { const s = sel().filter(x => x.amount > 0); if (!s.length) return; const tot = s.reduce((a, x) => a + x.amount, 0);
     if (!await confirmBox(tr('دفعة سداد جماعية'), tr('سداد') + ' ' + s.length + ' ' + tr('فاتورة بإجمالي') + ' ' + money(tot) + '؟', tr('سداد'))) return;
-    try { const bid = await db.rpc('payment_batch', { p_company: S.cid, p_doc: { account: $('#pra', page).value, date: $('#prd', page).value, items: s } }); toast(tr('تم السداد')); await bankFileOf(bid); route(); } catch (e) { toast(e.message); } };
+    try { const bid = await db.rpc('payment_batch', { p_company: S.cid, p_doc: { account: $('#pra', page).value, date: $('#prd', page).value, items: s } });
+      const [pb] = await db.get('payment_batches', { id: 'eq.' + bid, select: 'status' });
+      if (pb && pb.status === 'pending') toast(tr('الدفعة بانتظار اعتماد شخص ثانٍ'));
+      else { toast(tr('تم السداد')); await bankFileOf(bid); }
+      route(); } catch (e) { toast(e.message); } };
 };
 
 /* ----- 17. withholding tax (ZATCA guideline, May 2026) ----- */

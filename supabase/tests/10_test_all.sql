@@ -6328,6 +6328,109 @@ select t.ok((select count(*) = 0 from public.risks) and (select count(*) = 0 fro
 select t.err($$select public.gift_card_check('$$ || :'cid' || $$', '$$ || :'gcc' || $$')$$, '42501|مصرح', 'gift cards: another company cannot look up a card');
 select t.err($$insert into public.audit_findings(company_id, engagement_id, title) values ('$$ || :'cid' || $$', '$$ || :'ae1' || $$', 'x')$$, 'row-level|policy', 'audit: another company cannot add a finding');
 reset role;
+-- ================= CFO GAPS (0208) =================
+-- 1. contract revenue over time: contract 100,000, estimated cost 80,000, cost so far 20,000, billed 10,000 → 25% → 25,000 recognised, +15,000
+insert into public.projects(company_id, name, party_id, billing, contract_value, cost_budget, start_date) values (:'cid', 'عقد اختبار الإنجاز', :'c1', 'fixed', 100000, 80000, current_date - 60) returning id as cpj \gset
+select coalesce(cost_center_id::text, '') as cpjcc from public.projects where id = :'cpj' \gset
+select public.post_journal(:'cid', current_date - 5, 'تكلفة عقد الاختبار', 'manual', null, jsonb_build_array(jsonb_build_object('a', '5300', 'd', 20000, 'cc', :'cpjcc'), jsonb_build_object('a', '1110', 'c', 20000))) \g /dev/null
+select public.post_journal(:'cid', current_date - 5, 'فوترة عقد الاختبار', 'manual', null, jsonb_build_array(jsonb_build_object('a', '1200', 'd', 10000), jsonb_build_object('a', '4100', 'c', 10000, 'cc', :'cpjcc'))) \g /dev/null
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select x as crp from jsonb_array_elements(public.contract_rev_preview(:'cid', current_date)) x where x->>'project' = :'cpj' \gset
+select t.ok((:'crp'::jsonb->>'pct')::numeric = 25 and (:'crp'::jsonb->>'recognised')::numeric = 25000 and (:'crp'::jsonb->>'adj')::numeric = 15000 and (:'crp'::jsonb->>'loss')::numeric = 0,
+  'contract revenue: 20,000 of 80,000 spent = 25% of a 100,000 contract; 10,000 billed → 15,000 more revenue');
+select public.contract_rev_post(:'cid', current_date) as crr \gset
+select t.ok((select sum(l.debit) = 15000 from public.journal_lines l join public.contract_rev_runs r on r.entry_id = l.entry_id where r.id = :'crr' and l.account_code = '1260')
+  and (select sum(l.credit) = 15000 from public.journal_lines l join public.contract_rev_runs r on r.entry_id = l.entry_id where r.id = :'crr' and l.account_code = '4150' and l.cost_center_id = :'cpjcc'),
+  'contract revenue: posted as a contract asset (1260) against revenue on the project''s cost centre');
+select t.ok((select e.date = current_date + 1 from public.journal_entries e join public.contract_rev_runs r on r.reversal_id = e.id where r.id = :'crr'), 'contract revenue: reversed the next day, recalculated each month');
+select t.err($$select public.contract_rev_post('$$ || :'cid' || $$', current_date)$$, 'في هذا التاريخ', 'contract revenue: once per date');
+-- an onerous contract: estimated cost 120,000 on a 100,000 contract → the rest of the 20,000 loss is provided now
+select x as crl from jsonb_array_elements(public.contract_rev_preview(:'cid', current_date - 1, jsonb_build_object(:'cpj', 120000))) x where x->>'project' = :'cpj' \gset
+select t.ok(round((:'crl'::jsonb->>'loss')::numeric) = round(20000 * (1 - 20000.0 / 120000)), 'contract revenue: an expected loss is provided for the work still to do (IAS 37)');
+-- 2. expected credit losses
+select public.ecl_preview(:'cid', current_date, '{"nd":1,"a1":3,"a2":10,"a3":25,"a4":50}') as eclp \gset
+select t.ok((:'eclp'::jsonb->>'required')::numeric = round(((:'eclp'::jsonb->'buckets'->>'nd')::numeric * 0.01 + (:'eclp'::jsonb->'buckets'->>'a1')::numeric * 0.03 + (:'eclp'::jsonb->'buckets'->>'a2')::numeric * 0.10
+  + (:'eclp'::jsonb->'buckets'->>'a3')::numeric * 0.25 + (:'eclp'::jsonb->'buckets'->>'a4')::numeric * 0.50), 2) and (:'eclp'::jsonb->>'required')::numeric > 0, 'credit losses: the provision is each age bucket times its rate');
+select public.ecl_post(:'cid', current_date, '{"nd":1,"a1":3,"a2":10,"a3":25,"a4":50}') as eclr \gset
+select t.ok((select adj = required - before and entry_id is not null from public.ecl_runs where id = :'eclr'), 'credit losses: the allowance is brought to the required amount (5961 / 1290)');
+select t.err($$select public.ecl_preview('$$ || :'cid' || $$', current_date, '{"nd":150}')$$, 'بين 0 و 100', 'credit losses: rates between 0 and 100');
+select i.id as bdi from public.sales_invoices i where i.company_id = :'cid' and i.status = 'posted' and i.total - (select coalesce(sum(amount), 0) from public.payments where invoice_id = i.id) > 1 order by i.date limit 1 \gset
+select public.bad_debt_writeoff(:'cid', :'bdi', 'العميل أفلس ولا يمكن التحصيل') \g /dev/null
+select t.ok((select sum(amount) from public.payments where invoice_id = :'bdi') = (select total from public.sales_invoices where id = :'bdi')
+  and exists(select 1 from public.payments where invoice_id = :'bdi' and account_code = '1290'), 'credit losses: a bad debt is written off against the allowance and the invoice closes');
+select t.err($$select public.bad_debt_writeoff('$$ || :'cid' || $$', '$$ || :'bdi' || $$', 'مرة ثانية للاختبار')$$, 'مسددة', 'credit losses: a closed invoice is not written off twice');
+-- 6. inventory write-down
+select public.inv_writedown_post(:'cid', current_date, jsonb_build_array(jsonb_build_object('item', :'i1', 'amount', 300, 'reason', 'تقادم'))) as iwd \gset
+select t.ok((select sum(credit) = 300 from public.journal_lines where entry_id = :'iwd' and account_code = '1390') and (select sum(amount) = 300 from public.inv_writedowns where item_id = :'i1'),
+  'inventory: a write-down to net realisable value (5962 / 1390)');
+select t.err($$select public.inv_writedown_post('$$ || :'cid' || $$', current_date, '[{"item":"$$ || :'i1' || $$","amount":-500}]')$$, 'لا يُرد أكثر', 'inventory: a reversal is limited to what was written down');
+-- 4. reserved stock: an open order for 3 of an item reserves 3
+select public.sales_doc_save(:'cid', jsonb_build_object('kind', 'order', 'party', :'c1', 'date', current_date, 'lines', jsonb_build_array(jsonb_build_object('item', :'i1', 'qty', 3, 'price', 10)))) as rso \gset
+select t.ok((select sum(reserved) >= 3 from public.stock_reserved(:'cid') where item_id = :'i1'), 'reserved stock: an open sales order reserves its quantity');
+-- 5. commissions: 2% from 0, 5% from 1,000, on invoiced sales of the month
+insert into public.commission_plans(company_id, basis, tiers) values (:'cid', 'invoiced', '[{"from":0,"pct":2},{"from":1000,"pct":5}]');
+select public.commission_calc(:'cid', extract(year from current_date)::int, extract(month from current_date)::int) \g /dev/null
+select t.ok((select c.amount = round(c.base * public.commission_rate('[{"from":0,"pct":2},{"from":1000,"pct":5}]', c.base) / 100, 2)
+   and c.base = (select coalesce(sum(subtotal), 0) from public.sales_invoices where company_id = :'cid' and sales_rep_id = :'e_emp' and status = 'posted' and date >= date_trunc('month', current_date)::date)
+              - (select coalesce(sum(cn.subtotal), 0) from public.credit_notes cn join public.sales_invoices i on i.id = cn.doc_id where cn.company_id = :'cid' and cn.kind = 'sales' and i.sales_rep_id = :'e_emp' and cn.date >= date_trunc('month', current_date)::date)
+   from public.commissions c where c.company_id = :'cid' and c.employee_id = :'e_emp'), 'commissions: the month''s net invoiced sales of the rep at the rate of the tier reached');
+select t.ok(public.commission_rate('[{"from":0,"pct":2},{"from":1000,"pct":5}]', 999) = 2 and public.commission_rate('[{"from":0,"pct":2},{"from":1000,"pct":5}]', 1000) = 5, 'commissions: the tier is chosen by the amount reached');
+select public.commission_approve(:'cid', extract(year from current_date)::int, extract(month from current_date)::int) \g /dev/null
+reset role;
+select public.payroll_prepare(:'cid', 2030, 1, '2030-01-25') as crun \gset
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select bonus as b0 from public.payroll_lines where run_id = :'crun' and employee_id = :'e_emp' \gset
+select public.commission_to_payroll(:'crun') \g /dev/null
+select t.ok((select bonus from public.payroll_lines where run_id = :'crun' and employee_id = :'e_emp') = :'b0'::numeric + (select amount from public.commissions where company_id = :'cid' and employee_id = :'e_emp' and payroll_run_id = :'crun'),
+  'commissions: approved commissions go into the rep''s draft payroll line as bonus, once');
+select t.ok(public.commission_to_payroll(:'crun') = 0, 'commissions: not added twice');
+select t.err($$select public.commission_approve('$$ || :'cid' || $$', 2026, 1)$$, '42501|للمالك', 'commissions: HR does not approve commissions');
+reset role;
+-- 3. a second approval for payments over 100
+select code as pacc from public.accounts where company_id = :'cid' and parent_code = '1100' and not is_header order by public.account_balance(:'cid', code, current_date) desc limit 1 \gset
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.pay_approve_set(:'cid', 100);
+select public.post_purchase_bill(:'cid', jsonb_build_object('party', :'s1', 'ref', 'PB-APPR-1', 'date', current_date, 'lines', jsonb_build_array(jsonb_build_object('account', '5300', 'qty', 1, 'price', 200)))) as pbb \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.payment_batch(:'cid', jsonb_build_object('account', :'pacc', 'date', current_date, 'items', jsonb_build_array(jsonb_build_object('bill', :'pbb', 'amount', 230)))) as pbt \gset
+select t.ok((select status = 'pending' from public.payment_batches where id = :'pbt') and not exists(select 1 from public.payments where bill_id = :'pbb'), 'payments: a batch over the limit waits for a second approval, nothing paid yet');
+select t.err($$select public.payment_batch_decide('$$ || :'pbt' || $$', true)$$, 'من أعدّها', 'payments: the person who prepared the batch cannot approve it');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.payment_batch_decide(:'pbt', true);
+select t.ok((select status = 'paid' and decided_by = :'u_owner' from public.payment_batches where id = :'pbt') and (select sum(amount) = 230 from public.payments where bill_id = :'pbb'), 'payments: the owner approves and the bill is paid');
+select public.pay_approve_set(:'cid', null);
+reset role;
+-- 7. the external auditor: read-only by e-mail, for the period given, every read logged
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+insert into public.audit_access(company_id, email, auditor, from_date, to_date, expires_on) values (:'cid', 'Auditor@Example.com', 'مكتب التدقيق', date_trunc('year', current_date)::date, current_date, current_date + 30) returning id as aud \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); select set_config('request.jwt.claims', '{"email":"auditor@example.com"}', false); set role authenticated;
+select t.ok(jsonb_array_length(public.my_audit_access()) = 1, 'auditor: the auditor sees the company he was given, by his e-mail');
+select t.ok(jsonb_array_length(public.auditor_read(:'aud', 'tb')->'rows') > 5 and jsonb_array_length(public.auditor_read(:'aud', 'sales')->'rows') > 0, 'auditor: reads the trial balance and the sales invoices');
+select t.ok((select count(*) = 0 from public.sales_invoices) and (select count(*) = 0 from public.journal_entries), 'auditor: no direct access to any table');
+reset role;
+select t.ok((select count(*) >= 2 from public.audit_access_log where access_id = :'aud'), 'auditor: every read is logged for the owner');
+select set_config('request.jwt.claims', '{"email":"someone@example.com"}', false);
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.err($$select public.auditor_read('$$ || :'aud' || $$', 'tb')$$, '42501|مصرح', 'auditor: another e-mail cannot read');
+reset role;
+update public.audit_access set expires_on = current_date - 1 where id = :'aud';
+select set_config('request.jwt.claims', '{"email":"auditor@example.com"}', false);
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.err($$select public.auditor_read('$$ || :'aud' || $$', 'tb')$$, '42501|مصرح', 'auditor: access ends on its expiry date');
+reset role;
+select set_config('request.jwt.claims', '', false);
+-- 8. supplier scorecard
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok(jsonb_array_length(public.supplier_scores(:'cid', current_date - 365, current_date)) >= 1, 'suppliers: a scorecard for the suppliers of the period');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.err($$select public.supplier_scores('$$ || :'cid' || $$', current_date - 365, current_date)$$, '42501|مصرح', 'suppliers: another company cannot see the scorecard');
+select t.err($$select public.contract_rev_preview('$$ || :'cid' || $$', current_date)$$, '42501|مصرح', 'contract revenue: another company cannot see it');
+select t.ok((select count(*) = 0 from public.commissions) and (select count(*) = 0 from public.audit_access), 'commissions / auditor access: another company sees none');
+reset role;
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

@@ -2,6 +2,16 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('6 ديسمبر 2026', '6 December 2026', [
+  ('إيرادات عقود المقاولات حسب نسبة الإنجاز (IFRS 15): أصول العقود والتزاماتها في آخر كل شهر، والعقد الخاسر يُثبت خسارته', 'Contract revenue by percentage of completion (IFRS 15): contract assets and liabilities at each month end, and a loss-making contract books its loss'),
+  ('مخصص خسائر الائتمان المتوقعة حسب عمر الدين (IFRS 9)، وشطب الديون المعدومة على المخصص', 'An expected credit loss allowance by age of the debt (IFRS 9), and bad-debt write-offs against it'),
+  ('اعتماد ثانٍ لدفعات سداد الموردين فوق مبلغ يحدده المالك، ولا يعتمدها من أعدّها', 'A second approval for supplier payment batches above an amount the owner sets, never by the person who prepared it'),
+  ('الكمية المحجوزة لأوامر البيع والمتاح في شاشة الأصناف، وتنبيه عند طلب أكثر من المتاح', 'Quantity reserved for sales orders and what is available on the items screen, with a warning when an order asks for more'),
+  ('عمولات المبيعات بشرائح على المفوتر أو المحصّل، تعتمدها الإدارة وتُضاف لمسير الرواتب', 'Tiered sales commissions on invoiced or collected sales, approved by management and added to payroll'),
+  ('هبوط قيمة المخزون إلى صافي القيمة القابلة للتحقق (IAS 2) ورده', 'Inventory written down to net realisable value (IAS 2), and reversed'),
+  ('بوابة المدقق الخارجي: اطلاع فقط على الدفاتر للفترة التي يحددها المالك، مع تنزيل Excel وسجل لكل اطلاع', 'An external auditor portal: read-only access to the books for the period the owner sets, with Excel downloads and a log of every read'),
+  ('تقييم الموردين: الالتزام بالموعد والكمية والجودة والمرتجعات وفرق السعر', 'Supplier scorecard: on time, quantity, quality, returns and price variance'),
+ ]),
  ('5 ديسمبر 2026', '5 December 2026', [
   ('طباعة ملصقات الباركود والأسعار للأصناف على لفة ملصقات أو ورقة A4، بباركود EAN-13 أو Code 128 والسعر شامل الضريبة', 'Barcode and price labels for items on a label roll or an A4 sheet, with EAN-13 or Code 128 barcodes and the price incl. VAT'),
   ('بطاقات الهدايا وأرصدة العملاء: تُصدر وتُطبع بباركود، وتُستخدم في نقطة البيع جزءا من الدفع', 'Gift cards and customer credit: issued and printed with a barcode, and used at the point of sale as part of the payment'),

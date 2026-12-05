@@ -28,10 +28,12 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/cheques` | financemore.js |
 | `#/clearance` | docs.js |
 | `#/coa` | finance.js |
+| `#/commissions` | extras8.js |
 | `#/companydocs` | archive.js |
 | `#/competencies` | extras3.js |
 | `#/compliance` | compliance.js |
 | `#/consignment` | ops.js |
+| `#/contractrev` | extras8.js |
 | `#/costcenters` | financeplus.js |
 | `#/counts` | inventory.js |
 | `#/courses` | hr3.js |
@@ -50,6 +52,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/directory` | extras2.js |
 | `#/docs` | docs.js |
 | `#/dunning` | extras.js |
+| `#/ecl` | extras8.js |
 | `#/emp` | hr.js |
 | `#/employees` | hr.js |
 | `#/eos` | hr.js |
@@ -74,6 +77,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/hrdash` | hrplus.js |
 | `#/hrreports` | talent.js |
 | `#/insurance` | modules.js |
+| `#/invwd` | extras8.js |
 | `#/items` | inventory.js |
 | `#/jobdesc` | extras2.js |
 | `#/journal` | finance.js |
@@ -170,6 +174,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/succession` | extras3.js |
 | `#/supinbox` | spend.js |
 | `#/support` | support.js |
+| `#/supscore` | extras8.js |
 | `#/surveys` | engage.js |
 | `#/tables` | restaurant.js |
 | `#/terms` | legal.js |
@@ -219,6 +224,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **extras5.js**: chatNotifs, dashForm, dpRange, rfAnswers, rfButton, rfForm, rfLabel, siteBase, supportMailDialog, tkExtras, tkLate, tkMailto, tkSrcBadge, webchatSetup, x5Tick, x5Time, x5Whs
 - **extras6.js**: fjBadge, fjFinish, fjMap, fjMove, fjNet, fjView, fjqFlush, fjqGet
 - **extras7.js**: barcodeSvg, code128Values, code128Widths, ean13Bits, eanCheck, giftCardPrint, isEan13, riskLevel
+- **extras8.js**: auditorAccessCard, auditorPortal, lastMonthEnd, orderOverAvailable, pctTxt, stockReservedMap
 - **finance.js**: C, accounts, addrFields, addrLine, cashAccounts, debitNoteForm, docForm, docList, docView, ibanBank, paidMap, partyClean, partyImport, paymentForm, stockMap, zatcaBadge, zatcaBox
 - **finance2.js**: accOpts, allocateForm, bankAccs, jdForm, jdImport, jdView, journalDrafts
 - **finance3.js**: budgetWarn, vatDocs

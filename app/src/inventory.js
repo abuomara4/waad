@@ -24,12 +24,14 @@ async function stockLevels() { const rows = can('stock') || can('sales') || can(
 
 /* ----- items ----- */
 VIEWS['#/items'] = async page => {
-  const [items, st, wm, ro] = await Promise.all([db.get('items', Object.assign(C(), { order: 'code' })), stockLevels(), whMap(), can('stock') || can('purch') ? db.rpc('reorder_list', { p_company: S.cid }).catch(() => []) : []]);
+  const [items, st, wm, ro, rs] = await Promise.all([db.get('items', Object.assign(C(), { order: 'code' })), stockLevels(), whMap(), can('stock') || can('purch') ? db.rpc('reorder_list', { p_company: S.cid }).catch(() => []) : [],
+    typeof stockReservedMap === 'function' ? stockReservedMap() : {}]);
   const multi = Object.values(wm).filter(w => w.active).length > 1, low = new Set(ro.map(r => r.item_id));
   page.innerHTML = `<div class="head"><div><h1>الأصناف والمخزون</h1></div><div class="row"><a class="btn" href="#/labels">${esc(tr('طباعة ملصقات'))}</a>${can('stockadj') ? '<button class="btn" id="adj">تسوية مخزون</button>' : ''}${can('items') ? '<button class="btn" id="iim">استيراد من Excel</button><button class="btn pri" id="ni">صنف جديد</button>' : ''}</div></div>
     ${ro.length ? `<div class="note">${esc(tr('أصناف وصلت حد إعادة الطلب'))}: <b class="num">${ro.length}</b> · <a href="#/reorder">${esc(tr('إعادة الطلب'))}</a></div>` : ''}
     ${tbl([{ t: 'الرمز', k: 'code' }, { t: 'الصنف', h: i => esc(i.name) + (i.track_expiry ? ` <span class="badge">${esc(tr('صلاحية'))}</span>` : '') + (i.active === false ? ` <span class="badge">${esc(tr('موقوف'))}</span>` : '') + (i.category || i.barcode ? `<div class="small muted">${esc([i.category, i.barcode].filter(Boolean).join(' · '))}</div>` : '') }, { t: 'النوع', h: i => i.type === 'stock' ? 'مخزني' : 'خدمة' }, { t: 'سعر البيع', r: 1, h: i => money(i.sale_price) + (n0(i.vat_rate) === 0 ? ` <span class="small muted">${esc(tr('ضريبة 0%'))}</span>` : '') },
       ...(can('stock') ? [{ t: 'الكمية', r: 1, h: i => i.type !== 'stock' ? '—' : `<span class="num">${qtyTxt((st[i.id] || {}).qty)}</span>${low.has(i.id) ? ' <span class="badge wait">إعادة طلب</span>' : ''}`
+        + (rs[i.id] ? `<div class="small muted">${esc(tr('محجوز'))} <span class="num">${qtyTxt(rs[i.id].reserved)}</span> · ${esc(tr('المتاح'))} <b class="num ${n0((st[i.id] || {}).qty) - rs[i.id].reserved - rs[i.id].out < 0 ? 'bad' : ''}">${qtyTxt(n0((st[i.id] || {}).qty) - rs[i.id].reserved - rs[i.id].out)}</b></div>` : '')
         + (multi && st[i.id] ? `<div class="small muted whlist" dir="rtl">${Object.entries(st[i.id].by).map(([w, q]) => '<span class="whq">' + esc(whName(wm[w])) + ': <span class="num">' + qtyTxt(q) + '</span></span>').join('')}</div>` : '') },
         { t: 'إجمالي تكلفة المخزون', r: 1, h: i => i.type === 'stock' && st[i.id] ? money(st[i.id].value) : '—' }] : [])],
       items, { empty: 'لا توجد أصناف', onRow: can('items') })}`;

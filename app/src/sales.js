@@ -93,6 +93,8 @@ async function soForm(page, kind, id, q) {
     if (ls.some(l => !(l.qty > 0) || !(l.price >= 0) || isNaN(l.price))) return showErr($('#serr', page), 'تحقق من الكميات والأسعار');
     if (ls.some(l => l.disc < 0 || l.disc > 100)) return showErr($('#serr', page), 'نسبة الخصم بين 0 و 100');
     const d = { kind, party: f.party, date: f.date, note: blank(f.note), terms: blank(f.terms), warehouse: blank(f.warehouse), lines: ls }; if (id) d.id = id; if (kind === 'quote') d.valid_until = f.valid_until;
+    if (kind === 'order' && !id && typeof orderOverAvailable === 'function') { const over = await orderOverAvailable(ls).catch(() => []);
+      if (over.length && !await confirmBox(tr('الكمية أكبر من المتاح'), over.map(([it, q, av]) => ((L.im[it] || {}).name || '') + ': ' + tr('المطلوب') + ' ' + q + ' · ' + tr('المتاح') + ' ' + Math.max(0, r2(av))).join('\n') + '\n' + tr('المتاح = الموجود ناقص المحجوز لأوامر بيع أخرى. هل تحفظ الأمر؟'), tr('حفظ'))) return; }
     try { await busy($('#ss', page), async () => { const nid = await db.rpc('sales_doc_save_wh', { p_company: S.cid, p_doc: d }); if (lead && kind === 'quote' && !id) await db.rpc('crm_link_quote', { p_lead: lead, p_quote: nid }).catch(() => {}); toast('تم الحفظ'); location.hash = `${K.h}/${nid}`; }); } catch (er) { showErr($('#serr', page), er); }
   };
 }

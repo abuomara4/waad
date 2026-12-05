@@ -136,6 +136,7 @@ if(self===top){{var nf=document.getElementById('nofrm');if(nf)nf.remove();}}else
 {r('extras5.js')}
 {r('extras6.js')}
 {r('extras7.js')}
+{r('extras8.js')}
 {r('finance4.js')}
 {r('migrate.js')}
 {TOOLS_JS}
