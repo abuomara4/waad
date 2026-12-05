@@ -1107,13 +1107,14 @@ VIEWS['#/settings'] = async page => {
     $('#refcp', el).onclick = () => { try { navigator.clipboard.writeText(link); toast(tr('نُسخ الرابط')); } catch (e) { toast(link); } }; });
   // 0206: the company's file space, used against its plan (+ any extra); more space is asked for here and the team adds it
   if ($('#mystore', page)) db.rpc('my_storage', { p_company: S.cid }).then(x => { const el = $('#mystore', page); if (!el || !x) return;
-    const usedMb = n0(x.bytes) / 1048576, lim = n0(x.limit_mb), pc = lim ? Math.min(100, Math.round(usedMb / lim * 100)) : 0, gb = v => (v / 1024).toFixed(v >= 1024 ? 1 : 2);
-    const lab = lim >= 1024 ? gb(lim) + ' ' + tr('جيجابايت') : lim + ' ' + tr('ميجابايت'), used = usedMb >= 1024 ? gb(usedMb) + ' ' + tr('جيجابايت') : usedMb.toFixed(1) + ' ' + tr('ميجابايت');
+    const usedMb = n0(x.bytes) / 1048576, lim = n0(x.limit_mb), pc = lim ? Math.min(100, Math.round(usedMb / lim * 100)) : 0, gb = v => String(+(v / 1024).toFixed(v >= 1024 ? 1 : 2));
+    // number and unit apart, so the number stays before the unit in Arabic
+    const sz = mb => mb >= 1024 ? `<b class="num">${gb(mb)}</b> ${esc(tr('جيجابايت'))}` : `<b class="num">${+mb.toFixed(1)}</b> ${esc(tr('ميجابايت'))}`;
     const msg = encodeURIComponent(tr('السلام عليكم، أرغب في زيادة مساحة ملفات منشأة') + ' «' + (S.company.name || '') + '» ' + tr('(رمز المنشأة') + ' ' + (S.company.code || '') + ').');
     el.innerHTML = `<h2>${esc(tr('مساحة الملفات'))}</h2>
       <p class="small muted" style="margin-top:0">${esc(tr('مرفقات منشأتك: العقود والإقامات والفواتير والسير الذاتية وغيرها.'))}${x.plan_gb ? ' ' + esc(tr('باقتك فيها')) + ' <b class="num">' + x.plan_gb + '</b> ' + esc(tr('جيجابايت')) + (n0(x.extra_gb) ? ' + <b class="num">' + x.extra_gb + '</b> ' + esc(tr('إضافية')) : '') + '.' : ''}</p>
       <div style="height:10px;background:var(--line);border-radius:6px;overflow:hidden"><div style="height:100%;width:${lim ? pc : 0}%;background:${pc >= 90 ? 'var(--bad)' : pc >= 70 ? '#d4a017' : 'var(--ok)'}"></div></div>
-      <p class="small" style="margin:6px 0 10px">${esc(tr('مستخدم'))} <b class="num">${esc(used)}</b>${lim ? ` ${esc(tr('من'))} <b class="num">${esc(lab)}</b> <span class="muted num">(${pc}%)</span>` : ''}</p>
+      <p class="small" style="margin:6px 0 10px">${esc(tr('المستهلك'))} ${sz(usedMb)}${lim ? ` ${esc(tr('من أصل'))} ${sz(lim)} <span class="muted num">(${pc}%)</span>` : ''}</p>
       ${IN_APP ? '' : `<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/966554003226?text=${msg}">${esc(tr('اطلب مساحة إضافية'))}</a> <span class="small muted">${esc(tr('كل 50 جيجابايت بـ 49 ريالا شهريا شامل الضريبة'))}</span>`}`; }).catch(() => { const el = $('#mystore', page); if (el) el.remove(); });
   if ($('#winvs', page)) db.rpc('my_waad_invoices', { p_company: S.cid }).catch(() => []).then(inv => { const el = $('#winvs', page); if (!el) return; if (!inv.length) { el.remove(); return; }
     el.innerHTML = `<h2>${esc(tr('فواتير اشتراك وعد'))}</h2>` + tbl([{ t: 'رقم الفاتورة', h: x => `<span class="num">${esc(x.inv_no || '')}</span>` }, { t: 'التاريخ', h: x => `<span class="num">${esc(x.paid_on)}</span>` },
