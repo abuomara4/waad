@@ -49,6 +49,12 @@ def um(p, sel):
     if p.locator('#umenu').is_hidden(): p.click('#um')
     p.click(sel)
 def go(p, h): p.evaluate(f"location.hash='{h}'"); p.wait_for_timeout(350)
+def open_dlg(p, btn, sel, tries=3):   # a click can land just before the page redraws: click again until the dialog shows
+    for i in range(tries):
+        p.wait_for_selector(btn); p.click(btn)
+        try: p.wait_for_selector(sel, timeout=4000); return
+        except Exception:
+            if i == tries - 1: raise
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=CHROME)
@@ -156,7 +162,9 @@ with sync_playwright() as pw:
     ok(sql("select count(*) from approval_delegations where to_date >= current_date") == '0', 'approvals: the delegation can be ended at once')
     go(m, '#/approvals'); m.locator('tbody tr', has_text='إجازة').click(); m.wait_for_selector('#dlg[open]')
     m.locator('#dlg .btn.danger').click(); m.wait_for_selector('#merr .err'); ok('سبب الرفض' in m.inner_text('#merr'), 'reject requires a reason')
-    m.click('#mok'); m.wait_for_selector('#dlg', state='hidden'); m.wait_for_timeout(300)
+    m.click('#mok'); m.wait_for_selector('#dlg', state='hidden')
+    try: m.wait_for_function("document.querySelectorAll('#page tbody tr').length === 1", timeout=10000)   # the queue redraws after the approval
+    except Exception: pass
     ok(m.locator('tbody tr').count() == 1, 'approved leave leaves the manager queue')
     ok(sql("select step::text||status from requests where kind='leave'") == '1pending', 'leave moved to next step (HR)')
     ok(m.locator('#nav a[href="#/employees"]').count() == 0, 'manager has no HR menu')
@@ -371,7 +379,7 @@ with sync_playwright() as pw:
         z.writestr('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>')
         z.writestr('word/document.xml', '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + ''.join(f'<w:p><w:r><w:t>{l}</w:t></w:r></w:p>' for l in text.split('\n')) + '</w:body></w:document>'); z.close(); return bb.getvalue()
     go(o, '#/recruit'); o.click('#no'); o.fill('#dlg input[name=title]', 'محاسب أول'); modal_ok(o); o.wait_for_selector('#cvr')
-    o.click('#cvr'); o.wait_for_selector('#dlg[open] textarea[name=must]'); o.fill('#dlg textarea[name=must]', 'VAT\nIFRS\nالزكاة'); o.fill('#dlg input[name=years]', '4'); modal_ok(o)
+    open_dlg(o, '#cvr', '#dlg[open] textarea[name=must]'); o.fill('#dlg textarea[name=must]', 'VAT\nIFRS\nالزكاة'); o.fill('#dlg input[name=years]', '4'); modal_ok(o)
     o.click('#nc'); o.fill('#dlg input[name=full_name]', 'خالد المطيري'); modal_ok(o); o.wait_for_timeout(300); o.locator('tbody tr', has_text='خالد المطيري').click(); o.wait_for_selector('#cvf', state='attached')
     o.set_input_files('#cvf', files=[{'name': 'khaled.docx', 'mimeType': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                                       'buffer': _docx('خالد المطيري\nتاريخ الميلاد: 1990\nمحاسب - شركة الأفق 2018 - 2024\nإعداد إقرارات ضريبة القيمة المضافة وفق IFRS\nمهارات: Python')}])
@@ -2091,7 +2099,10 @@ with sync_playwright() as pw:
     ok('مباشرة عمل' in sheet and re.search(r'F-\d{4}-\d{4}', sheet) is not None and 'التوقيع' in sheet, 'forms: the sheet is filled, numbered and has signature lines')
     ok('Joining Report' in sheet and 'Approvals' in sheet and o.locator('#printarea .gsheet table').count() >= 2, 'forms: a procedural form prints as a bilingual table')
     o.evaluate("window.dispatchEvent(new Event('afterprint'))")
-    o.locator('.fcard', has_text='لفت نظر').click(); o.wait_for_selector('#dlg select[name=who]'); ok(o.locator('#dlg select[name=lang]').count() == 0, 'forms: a library form has no language choice (it prints in both)')
+    # the card titled exactly «لفت نظر» (a supplier letter's text also contains «نلفت نظركم»), and its employee picked before going on
+    o.locator('.fcard').filter(has=o.locator('b', has_text=re.compile(r'^\s*لفت نظر\s*$'))).first.click(); o.wait_for_selector('#dlg select[name=who]')
+    o.wait_for_function("(() => { const s = document.querySelector('#dlg select[name=who]'); return s && s.value !== ''; })()", timeout=10000)
+    ok(o.locator('#dlg select[name=lang]').count() == 0, 'forms: a library form has no language choice (it prints in both)')
     o.fill('#dlg textarea[name=f___notes]', 'تم إبلاغ الموظف شفهيا قبل التسليم'); modal_ok(o); o.wait_for_selector('#fpv'); modal_ok(o); o.wait_for_timeout(800)
     sheet2 = o.evaluate("document.getElementById('printarea').innerText"); o.emulate_media(media='print'); fill_h = o.evaluate("(() => { const p = document.querySelector('#printarea .gpage'); return p ? p.getBoundingClientRect().height : 0; })()"); o.emulate_media(media='screen')
     ok('لفت نظر' in sheet2 and 'Notice of Attention' in sheet2 and o.locator('#printarea .gtx .gxe').count() == 1 and o.locator('#printarea .gnotes').count() == 1 and fill_h > 900, 'forms: an ordinary form prints Arabic and English side by side on a full A4 page (%d px)' % fill_h)
