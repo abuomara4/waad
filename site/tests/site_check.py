@@ -17,6 +17,15 @@ for p in pages:
     for h in re.findall(r'href="([^"#?:]+\.html)', open(p, encoding='utf-8').read()):
         if '/' not in h and h not in names: bad.add((os.path.basename(p), h))
 ok(not bad, 'website: every internal link points to an existing page %s' % sorted(bad)[:5])
+# downloads (files/…) exist, and security.txt has not expired (move SEC_EXPIRES in build.py a year on when this fails)
+miss = {(os.path.basename(p), h) for p in pages for h in re.findall(r'href="(files/[^"#?]+)"', open(p, encoding='utf-8').read()) if not os.path.exists(os.path.join(SITE, h))}
+ok(not miss, 'website: every download link points to a file that exists %s' % sorted(miss)[:3])
+import datetime, zipfile
+st = open(os.path.join(SITE, '.well-known', 'security.txt'), encoding='utf-8').read()
+exp = datetime.date.fromisoformat(re.search(r'^Expires: (\d{4}-\d\d-\d\d)', st, re.M).group(1))
+ok(exp > datetime.date.today() + datetime.timedelta(days=60) and 'Contact: mailto:' in st and 'disclosure.html' in st, 'security.txt: contact, policy, and at least 60 days before it expires (%s)' % exp)
+xl = zipfile.ZipFile(os.path.join(SITE, 'files', 'waad-security-questionnaire.xlsx')).read('xl/workbook.xml').decode()
+ok(xl.count('<sheet ') == 5 and 'ضوابط الحوسبة السحابية' in xl, 'procurement: the Excel pack has the read-me, provider, questionnaire, NCA and PDPL sheets')
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.environ.get('CHROME_PATH') or None)

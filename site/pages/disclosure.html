@@ -1,0 +1,39 @@
+<div class="phero"><div class="wrap"><h1><span class="ar">الإبلاغ عن ثغرة أمنية</span><span class="en">Report a security vulnerability</span></h1><p><span class="ar">إذا وجدت ثغرة في وعد فأبلغنا قبل نشرها، لنصلحها ونحمي بيانات المنشآت. هذه القواعد تبيّن كيف تبلغ، وما المسموح في الفحص، وما نلتزم به نحن. الإصدار: ديسمبر 2026.</span><span class="en">If you find a vulnerability in Waad, tell us before publishing it, so we can fix it and protect companies' data. These rules say how to report, what testing is allowed, and what we commit to. Version: December 2026.</span></p></div></div>
+
+<section>
+  <div class="wrap secdoc">
+    <h2><span class="ar">1. كيف تبلغ</span><span class="en">1. How to report</span></h2>
+    <p><span class="ar">راسلنا على</span><span class="en">E-mail us at</span> <a href="mailto:waad.erp@gmail.com?subject=Security%20report">waad.erp@gmail.com</a> <span class="ar">بعنوان «ثغرة أمنية»، واكتب فيه:</span><span class="en">with the subject «Security report», and include:</span></p>
+    <ul>
+      <li><span class="ar">الصفحة أو الوظيفة المتأثرة.</span><span class="en">The page or function affected.</span></li>
+      <li><span class="ar">خطوات تكرار المشكلة بالترتيب.</span><span class="en">Steps to reproduce it, in order.</span></li>
+      <li><span class="ar">أثرها: ماذا يستطيع المهاجم أن يرى أو يغيّر.</span><span class="en">Its impact: what an attacker could see or change.</span></li>
+      <li><span class="ar">وسيلة نتواصل معك بها.</span><span class="en">How we can reach you.</span></li>
+    </ul>
+    <p><span class="ar">لا ترسل في بلاغك بيانات شخصية حقيقية لأي أحد. وإن وصلت إليها أثناء الفحص فاذكر ذلك فقط دون نسخها.</span><span class="en">Do not put anyone's real personal data in your report. If you reached such data while testing, say so without copying it.</span></p>
+
+    <h2><span class="ar">2. ما يشمله الفحص</span><span class="en">2. What is in scope</span></h2>
+    <table>
+      <tr><th><span class="ar">داخل النطاق</span><span class="en">In scope</span></th><td><span class="ar">النظام (site/app)، وموقع الإدارة (site/admin)، والنسخة التجريبية (site/demo)، والموقع العام، ودوال قاعدة البيانات التي يستدعيها النظام.</span><span class="en">The system (site/app), the admin site (site/admin), the demo (site/demo), the public website, and the database functions the system calls.</span></td></tr>
+      <tr><th><span class="ar">خارج النطاق</span><span class="en">Out of scope</span></th><td><span class="ar">بنية المزوّدين أنفسهم (Supabase وGitHub وGoogle وCloudflare)، فأبلغهم مباشرة. وتقارير أدوات الفحص الآلي دون إثبات أثر، والملاحظات التي لا يترتب عليها أثر عملي.</span><span class="en">The providers' own infrastructure (Supabase, GitHub, Google, Cloudflare): report to them directly. Also automated scanner reports without a proven impact, and findings with no practical impact.</span></td></tr>
+    </table>
+
+    <h2><span class="ar">3. قواعد الفحص</span><span class="en">3. Testing rules</span></h2>
+    <ul>
+      <li><span class="ar">افحص بحساب ومنشأة أنشأتهما بنفسك فقط. التجربة المجانية تكفي لذلك.</span><span class="en">Test only with an account and a company you created yourself. The free trial is enough for that.</span></li>
+      <li><span class="ar">إذا وصلت إلى بيانات منشأة أخرى فتوقف فورا وأبلغنا، ولا تطّلع عليها أكثر ولا تحفظها.</span><span class="en">If you reach another company's data, stop at once and tell us; do not look further or keep it.</span></li>
+      <li><span class="ar">لا تعطّل الخدمة: لا هجمات حجب الخدمة، ولا اختبارات ضغط، ولا إرسال رسائل بكميات.</span><span class="en">Do not disrupt the service: no denial-of-service attacks, no load testing, no bulk messages.</span></li>
+      <li><span class="ar">لا تخدع موظفي وعد أو مشتركيه (الهندسة الاجتماعية)، ولا تحاول الوصول المادي لأي جهاز.</span><span class="en">Do not trick Waad's staff or subscribers (social engineering), and do not try physical access to any device.</span></li>
+      <li><span class="ar">لا تنشر الثغرة حتى نصلحها، أو حتى تمضي 90 يوما من بلاغك، أيهما أسبق.</span><span class="en">Do not publish the vulnerability until we fix it, or until 90 days after your report, whichever comes first.</span></li>
+    </ul>
+
+    <h2><span class="ar">4. ما نلتزم به</span><span class="en">4. What we commit to</span></h2>
+    <ul>
+      <li><span class="ar">نؤكد استلام بلاغك خلال 3 أيام عمل.</span><span class="en">We confirm receipt of your report within 3 working days.</span></li>
+      <li><span class="ar">نخبرك بتقييمنا وبموعد الإصلاح المتوقع، ونبلغك عند إصلاحها.</span><span class="en">We tell you our assessment and the expected fix date, and tell you when it is fixed.</span></li>
+      <li><span class="ar">لا نعدّ الفحص الذي يلتزم بهذه القواعد بحسن نية إساءة، ولا نتقدم بشكوى بسببه.</span><span class="en">We do not treat testing done in good faith within these rules as misuse, and we will not file a complaint over it.</span></li>
+      <li><span class="ar">نشكرك باسمك في سجل التحديثات إن رغبت.</span><span class="en">We thank you by name in the changelog if you wish.</span></li>
+    </ul>
+    <p class="small"><span class="ar">لا نقدم مكافآت مالية حاليا. وإذا مسّت الثغرة بيانات منشأة أبلغناها وفق التزامنا في</span><span class="en">We do not offer cash rewards at present. If a vulnerability touched a company's data, we tell that company as committed in</span> <a href="procurement.html#pdpl"><span class="ar">حزمة المشتريات وتقنية المعلومات</span><span class="en">the procurement and IT pack</span></a>.</p>
+  </div>
+</section>

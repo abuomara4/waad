@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('6 ديسمبر 2026', '6 December 2026', [
+  ('في حزمة المشتريات: تقييم ذاتي مقابل ضوابط الأمن السيبراني للحوسبة السحابية (CCC-2:2024) بأرقام الضوابط، وجدول نظام حماية البيانات الشخصية بالمواد، والحزمة كاملة في ملف Excel، ونموذج من تصدير البيانات', 'In the procurement pack: a self-assessment against the Cloud Cybersecurity Controls (CCC-2:2024) by control number, a Personal Data Protection Law table by article, the whole pack as an Excel file, and a sample data export'),
+  ('صفحة «الإبلاغ عن ثغرة أمنية»: كيف تبلغ، وقواعد الفحص، ومتى نرد', 'A «Report a security vulnerability» page: how to report, testing rules, and when we reply'),
   ('حزمة المشتريات وتقنية المعلومات في الموقع: مركز البيانات ومزوّده، وإجابات استبيان الأمان، والوثائق المتاحة عند الطلب', 'A procurement and IT pack on the website: the data centre and its provider, answers to the security questionnaire, and the documents available on request'),
   ('برنامج المنشآت المرجعية: يختار المالك من الإعدادات أن يستقبل اتصالا من منشأة تفكر في وعد، أو قصة عن تجربته، أو ذكر اسمه', 'A reference programme: the owner chooses in settings to take a call from a company considering Waad, a story about their experience, or their name being mentioned'),
   ('إيرادات عقود المقاولات حسب نسبة الإنجاز (IFRS 15): أصول العقود والتزاماتها في آخر كل شهر، والعقد الخاسر يُثبت خسارته', 'Contract revenue by percentage of completion (IFRS 15): contract assets and liabilities at each month end, and a loss-making contract books its loss'),

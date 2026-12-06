@@ -35,6 +35,8 @@ PAGES = [  # page, output file, title, description
      'كيف يحمي وعد بيانات منشأتك: مكان التخزين، عزل كل منشأة، الصلاحيات، الدخول، ما يراه فريق وعد، السجلات، النسخ الاحتياطي، وحقوقك في بياناتك.'),
     ('procurement', 'procurement.html', 'حزمة المشتريات وتقنية المعلومات | وعد',
      'ما تطلبه لجنة المشتريات وتقنية المعلومات قبل اعتماد وعد: مركز البيانات ومزوّده، وإجابات استبيان الأمان، والوثائق المتاحة.'),
+    ('disclosure', 'disclosure.html', 'الإبلاغ عن ثغرة أمنية | وعد',
+     'كيف تبلغ وعد عن ثغرة أمنية: ما يشمله الفحص، وقواعده، ومتى نرد عليك.'),
     ('status', 'status.html', 'حالة الخدمات | وعد',
      'فحص مباشر لحالة خدمات وعد الآن: الموقع والنظام وقاعدة البيانات وتسجيل الدخول.'),
     ('contact', 'contact.html', 'أسئلة وتواصل | وعد',
@@ -79,3 +81,61 @@ print('built site/sitemap.xml + site/robots.txt')
 # «مساعد وعد»: what it knows (the site's FAQ, pages and the knowledge centre) + its engine → site/assistant*.js and app/src/assistant_kb.js
 import assistant_index
 print('built site/assistant.js + site/assistant-kb.js + app/src/assistant_kb.js', assistant_index.build(), 'entries')
+
+# security.txt (RFC 9116): where to report a vulnerability. It takes effect where site/ is the domain root (Cloudflare Pages
+# now, the own domain later). Expires must stay in the future: site_check.py fails 60 days before it, then move it a year on.
+SEC_EXPIRES = '2027-12-01T00:00:00.000Z'
+os.makedirs(os.path.join(D, '.well-known'), exist_ok=True)
+open(os.path.join(D, '.well-known', 'security.txt'), 'w', encoding='utf-8').write(
+    'Contact: mailto:waad.erp@gmail.com\nExpires: %s\nPreferred-Languages: ar, en\nPolicy: %sdisclosure.html\n' % (SEC_EXPIRES, BASE))
+
+# the procurement pack as an Excel file: every <table data-xlsx> of pages/procurement.html becomes a sheet (Arabic columns,
+# then English, then an empty notes column for the buyer's committee). Built here so it never drifts from the page.
+# Stored (not deflated) with a fixed date, so the bytes are the same on every machine and CI can compare them.
+import zipfile, html as _html
+def _cells(tr):
+    out = []
+    for cell in re.findall(r'<t[hd]>(.*?)</t[hd]>', tr, re.S):
+        ar = re.search(r'<span class="ar">(.*?)</span><span class="en">', cell, re.S); en = re.search(r'<span class="en">(.*?)</span>$', cell, re.S)
+        clean = lambda m: _html.unescape(re.sub(r'<[^>]+>', '', m.group(1))).strip() if m else ''
+        out.append((clean(ar), clean(en)))
+    return out
+def _xl(v): return v.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;')
+def _sheet(rows):
+    col = lambda i: chr(65 + i)
+    x = ''.join('<row r="%d">%s</row>' % (ri + 1, ''.join('<c r="%s%d" t="inlineStr"%s><is><t xml:space="preserve">%s</t></is></c>' % (col(ci), ri + 1, ' s="1"' if ri == 0 else ' s="2"', _xl(v)) for ci, v in enumerate(r))) for ri, r in enumerate(rows))
+    n = max(len(r) for r in rows)
+    cols = ''.join('<col min="%d" max="%d" width="%d" customWidth="1"/>' % (i + 1, i + 1, 22 if i == 0 else 48) for i in range(n))
+    return ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            '<sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+            '<cols>%s</cols><sheetData>%s</sheetData></worksheet>' % (cols, x))
+def procurement_xlsx():
+    src = open(os.path.join(D, 'pages', 'procurement.html'), encoding='utf-8').read()
+    names = {'provider': 'المزود والمنطقة', 'questionnaire': 'استبيان الأمان', 'nca-ccc': 'ضوابط الحوسبة السحابية', 'pdpl': 'حماية البيانات الشخصية'}
+    sheets = []
+    for key, body in re.findall(r'<table data-xlsx="([^"]+)">(.*?)</table>', src, re.S):
+        rows = [_cells(tr) for tr in re.findall(r'<tr>(.*?)</tr>', body, re.S)]
+        if '<td>' not in body.split('</tr>')[0]:   # the first row is all headers
+            head, rows = rows[0], rows[1:]
+        else:
+            head = [('البند', 'Item'), ('الوصف', 'Detail')]
+        out = [[a for a, _ in head] + [e for _, e in head] + ['ملاحظات اللجنة / Committee notes']]
+        out += [[a for a, _ in r] + [e for _, e in r] + [''] for r in rows]
+        sheets.append((names[key], out))
+    sheets.insert(0, ('اقرأني', [['حزمة المشتريات وتقنية المعلومات · وعد', 'Waad procurement and IT pack'],
+                                 ['المصدر: ' + BASE + 'procurement.html', 'Source: ' + BASE + 'procurement.html'],
+                                 ['تقييم ذاتي، وليس شهادة أو اعتمادا من أي جهة.', 'A self-assessment, not a certificate or an approval from any body.'],
+                                 ['اكتبوا ملاحظاتكم في العمود الأخير من كل ورقة.', 'Write your notes in the last column of each sheet.']]))
+    parts = [('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>%s<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' % ''.join('<Override PartName="/xl/worksheets/sheet%d.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' % (i + 1) for i in range(len(sheets)))),
+             ('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
+             ('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>%s</sheets></workbook>' % ''.join('<sheet name="%s" sheetId="%d" r:id="rId%d"/>' % (_xl(n), i + 1, i + 1) for i, (n, _) in enumerate(sheets))),
+             ('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">%s<Relationship Id="rId%d" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' % (''.join('<Relationship Id="rId%d" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet%d.xml"/>' % (i + 1, i + 1) for i in range(len(sheets))), len(sheets) + 1)),
+             ('xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf fontId="1" applyFont="1"><alignment vertical="top" wrapText="1"/></xf><xf applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>')]
+    parts += [('xl/worksheets/sheet%d.xml' % (i + 1), _sheet(rows)) for i, (_, rows) in enumerate(sheets)]
+    os.makedirs(os.path.join(D, 'files'), exist_ok=True)
+    with zipfile.ZipFile(os.path.join(D, 'files', 'waad-security-questionnaire.xlsx'), 'w', zipfile.ZIP_STORED) as z:
+        for name, data in parts:
+            zi = zipfile.ZipInfo(name, date_time=(2026, 12, 1, 0, 0, 0)); zi.external_attr = 0o644 << 16
+            z.writestr(zi, data.encode('utf-8'))
+    return len(sheets)
+print('built site/.well-known/security.txt + site/files/waad-security-questionnaire.xlsx', procurement_xlsx(), 'sheets')

@@ -13,10 +13,11 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', uid, 'email', owner_email, 'role', 'authenticated')::text, true);
 
   cid := public.create_company('مؤسسة الأفق التجريبية', '300000000000003', '1010000000');
+  update public.company_subscriptions set modules = array['hr','finance','sales','purch','stock'], status = 'trial', trial_ends = current_date + 14 where company_id = cid;   -- the demo shows every section, no approval wait
   update public.companies set address = 'الرياض — حي العليا (عنوان تجريبي)' where id = cid;
 
   for r in select * from (values ('admin','الإدارة'),('hr','الموارد البشرية'),('fin','المالية'),('sales','المبيعات'),('tech','التقنية'),('wh','المستودع')) v(k,n) loop
-    insert into public.departments(company_id, name) values (cid, r.n) returning jsonb_build_object(r.k, id) into d;
+    insert into public.departments(company_id, name) values (cid, r.n) on conflict (company_id, name) do update set name = excluded.name returning jsonb_build_object(r.k, id) into d;
     dep := dep || d;
   end loop;
 
@@ -68,6 +69,8 @@ begin
   -- September payroll: prepared, approved and paid
   run := public.payroll_prepare(cid, 2026, 9, '2026-09-27');
   perform public.payroll_adjust(run, (emp->>'1005')::uuid, 6, 500, 0);
+  perform public.payroll_sign(run);   -- HR sign-off (0113)
+  perform public.payroll_sign(run);   -- finance sign-off
   perform public.payroll_approve(run);
   perform public.payroll_mark_paid(run, '1120');
   -- October payroll left as a draft to review
