@@ -785,8 +785,8 @@ function routeModule(h) {
   for (const [m, rs] of Object.entries(MOD_ROUTES)) if (rs.includes(r)) return m;
   return null;
 }
-// 0212 «ادفع بعد أول مسير صحيح»: until the first payroll run is approved the trial carries on, at most 45 days past its end (same rule as trial_live_until)
-const trialEnd = s => !s || !s.trial_ends ? null : s.payroll_proven_on ? s.trial_ends : new Date(new Date(s.trial_ends + 'T12:00:00Z').getTime() + 45 * 864e5).toISOString().slice(0, 10);
+// 0212 «ادفع بعد أول مسير صحيح»: until the first payroll run is approved the trial carries on, at most 21 days past its end (same rule as trial_live_until)
+const trialEnd = s => !s || !s.trial_ends ? null : s.payroll_proven_on ? s.trial_ends : new Date(new Date(s.trial_ends + 'T12:00:00Z').getTime() + 21 * 864e5).toISOString().slice(0, 10);
 const subLive = () => { const s = S.sub; if (!s) return true;
   if (s.status === 'active') return !s.sub_ends || s.sub_ends >= today();
   if (s.status === 'trial') return !s.trial_ends || trialEnd(s) >= today();

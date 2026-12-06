@@ -293,4 +293,5 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0209_references.sql**: platform_references, reference_set
 - **0210_idle_export_consent.sql**: export_request_decide, export_request_live, export_requests_guard, idle_policy_set, platform_company_export, platform_export_request, platform_export_requests, platform_export_withdraw
 - **0211_books_guide.sql**: books_checks, books_settings_set, filing_calendar, filing_calendar_core, filing_reminder_sent, filing_reminders_due, vat_period_of
-- **0212_pay_after_payroll.sql**: module_on, payroll_proves_trial, trial_live_until
+- **0212_pay_after_payroll.sql**: module_on, payroll_proves_trial
+- **0213_trial_cap_21.sql**: trial_live_until

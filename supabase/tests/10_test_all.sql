@@ -6497,12 +6497,12 @@ select public.reference_set(:'cid', false, false, false);
 select t.ok((select not ref_call and ref_contact is null and ref_at is null from public.companies where id = :'cid'), 'references: the owner can withdraw, and the contact is cleared');
 reset role;
 -- ================= «ادفع بعد أول مسير صحيح» (0212) =================
-select t.ok(public.trial_live_until('2026-12-01', null) = '2027-01-15' and public.trial_live_until('2026-12-01', '2026-11-20') = '2026-12-01' and public.trial_live_until(null, null) is null,
-  'pay after payroll: an unproven trial lives 45 days past its end, a proven one ends on time');
+select t.ok(public.trial_live_until('2026-12-01', null) = '2026-12-22' and public.trial_live_until('2026-12-01', '2026-11-20') = '2026-12-01' and public.trial_live_until(null, null) is null,
+  'pay after payroll: an unproven trial lives 21 days past its end (0213), a proven one ends on time');
 update public.company_subscriptions set status = 'trial', trial_ends = current_date - 1, payroll_proven_on = null where company_id = :'cnoap';
 select t.ok(public.module_on(:'cnoap', 'hr'), 'pay after payroll: a trial past its end stays open while no payroll was approved');
-update public.company_subscriptions set trial_ends = current_date - 46 where company_id = :'cnoap';
-select t.ok(not public.module_on(:'cnoap', 'hr'), 'pay after payroll: but not more than 45 days');
+update public.company_subscriptions set trial_ends = current_date - 22 where company_id = :'cnoap';
+select t.ok(not public.module_on(:'cnoap', 'hr'), 'pay after payroll: but not more than 21 days');
 update public.company_subscriptions set trial_ends = current_date - 1, payroll_proven_on = current_date - 10 where company_id = :'cnoap';
 select t.ok(not public.module_on(:'cnoap', 'hr'), 'pay after payroll: once a payroll was approved, the trial ends on its date');
 select t.ok((select payroll_proven_on is not null from public.company_subscriptions where company_id = :'cid'), 'pay after payroll: approving the first payroll marks the company proven');
