@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="d2c93887bdc2">
+<meta name="waad-build" content="4126ce4ecf7a">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -1477,8 +1477,8 @@ function routeModule(h) {
   for (const [m, rs] of Object.entries(MOD_ROUTES)) if (rs.includes(r)) return m;
   return null;
 }
-// 0212 «ادفع بعد أول مسير صحيح»: until the first payroll run is approved the trial carries on, at most 45 days past its end (same rule as trial_live_until)
-const trialEnd = s => !s || !s.trial_ends ? null : s.payroll_proven_on ? s.trial_ends : new Date(new Date(s.trial_ends + 'T12:00:00Z').getTime() + 45 * 864e5).toISOString().slice(0, 10);
+// 0212 «ادفع بعد أول مسير صحيح»: until the first payroll run is approved the trial carries on, at most 21 days past its end (same rule as trial_live_until)
+const trialEnd = s => !s || !s.trial_ends ? null : s.payroll_proven_on ? s.trial_ends : new Date(new Date(s.trial_ends + 'T12:00:00Z').getTime() + 21 * 864e5).toISOString().slice(0, 10);
 const subLive = () => { const s = S.sub; if (!s) return true;
   if (s.status === 'active') return !s.sub_ends || s.sub_ends >= today();
   if (s.status === 'trial') return !s.trial_ends || trialEnd(s) >= today();
@@ -10392,7 +10392,7 @@ const LEGAL = {
   },
   terms: {
     ar: { t: 'الشروط والأحكام', d: 'آخر تحديث: 6 ديسمبر 2026، الإصدار 2026-11', s: [
-      ['التجربة والاشتراك', 'تبدأ كل منشأة بتجربة مجانية مدتها 14 يوما، ولا تنتهي قبل أن تعتمد المنشأة أول مسير رواتب لها في النظام (حتى 45 يوما بعد نهايتها)، وبعد اعتماده تستمر 7 أيام على الأقل، ثم تستمر باشتراك مدفوع حسب الباقة المختارة وما تشمله من أقسام وحد للموظفين، والأسعار المعلنة شاملة ضريبة القيمة المضافة. إذا انتهت التجربة أو الاشتراك دون تجديد تُقفل الأقسام وتبقى البيانات محفوظة وفق بند «مدة الحفظ» في سياسة الخصوصية.'],
+      ['التجربة والاشتراك', 'تبدأ كل منشأة بتجربة مجانية مدتها 14 يوما، ولا تنتهي قبل أن تعتمد المنشأة أول مسير رواتب لها في النظام (حتى 21 يوما بعد نهايتها)، وبعد اعتماده تستمر 7 أيام على الأقل، ثم تستمر باشتراك مدفوع حسب الباقة المختارة وما تشمله من أقسام وحد للموظفين، والأسعار المعلنة شاملة ضريبة القيمة المضافة. إذا انتهت التجربة أو الاشتراك دون تجديد تُقفل الأقسام وتبقى البيانات محفوظة وفق بند «مدة الحفظ» في سياسة الخصوصية.'],
       ['الخدمة', 'نبذل عناية معقولة لاستمرار الخدمة وحماية البيانات، مع نسخ احتياطي يومي مشفّر. قد تتوقف الخدمة مؤقتا للصيانة أو لأسباب خارجة عن إرادتنا، وقد نطوّر المزايا أو نغيّرها، ولا نحذف بيانات منشأة إلا وفق سياسة الخصوصية أو بطلب مالكها.'],
       ['الحساب', 'لكل حساب منشأة واحدة. أنت مسؤول عن سرية كلمة مرورك وعن كل ما يتم من حسابك، وعن صلاحيات المستخدمين الذين تضيفهم.'],
       ['البيانات', 'أنت مسؤول عن صحة ما تُدخله وعن نظامية جمعه، وعن إبلاغ موظفيك وعملائك بأن بياناتهم تُحفظ لدى مزوّد سحابي خارج المملكة (اليابان). يمكنك البدء ببياناتك الفعلية من أول يوم في التجربة، واستكمال العمل عليها عند الاشتراك.'],
@@ -10402,7 +10402,7 @@ const LEGAL = {
       ['الإيقاف', 'يحق لنا إيقاف أي حساب يخالف هذه الشروط أو يهدد أمن الخدمة.'],
       ['النظام المطبق', 'تخضع هذه الشروط لأنظمة المملكة العربية السعودية.']] },
     en: { t: 'Terms of Use', d: 'Last updated: 6 December 2026, version 2026-11', s: [
-      ['Trial and subscription', 'Every company starts with a 14-day free trial, which does not end before the company approves its first payroll in the system (up to 45 days after its end), and after that approval lasts at least 7 more days; then continues on a paid subscription according to the chosen plan, with its modules and employee limit; listed prices include VAT. If the trial or subscription ends without renewal, the modules close and the data is kept as set out in «Retention» in the privacy policy.'],
+      ['Trial and subscription', 'Every company starts with a 14-day free trial, which does not end before the company approves its first payroll in the system (up to 21 days after its end), and after that approval lasts at least 7 more days; then continues on a paid subscription according to the chosen plan, with its modules and employee limit; listed prices include VAT. If the trial or subscription ends without renewal, the modules close and the data is kept as set out in «Retention» in the privacy policy.'],
       ['The service', 'We take reasonable care to keep the service running and the data protected, with an encrypted daily backup. The service may stop for a while for maintenance or for reasons beyond our control, and we may develop or change features. We delete a company\'s data only under the privacy policy or at its owner\'s request.'],
       ['Account', 'Each account has one company. You are responsible for keeping your password secret, for everything done from your account, and for the permissions of the users you add.'],
       ['Data', 'You are responsible for the accuracy of what you enter, for collecting it lawfully, and for informing your employees and customers that their data is stored with a cloud provider outside the Kingdom (Japan). You can start with your real data from day one of the trial and keep it if you subscribe.'],
