@@ -232,3 +232,45 @@ async function exportRequestsCard(el) {
   el.querySelectorAll('[data-xok]').forEach(b => b.onclick = decide(b.dataset.xok, true));
   el.querySelectorAll('[data-xno]').forEach(b => b.onclick = decide(b.dataset.xno, false));
 }
+
+/* ---------- «محاسبك في وعد» (0211): what is due and when, this month's tasks in plain words, and what looks wrong ---------- */
+const BK_SRC = { vat: 'اللائحة التنفيذية لنظام ضريبة القيمة المضافة: المواد «الفترة الضريبية» و«سداد الضريبة» و«الإقرارات الضريبية»', zakat: 'اللائحة التنفيذية لجباية الزكاة 1445هـ، المادة 102', wht: WHT_SRC };
+const BK_TASK = { drafts: ['اعتمد القيود المعلّقة أو احذفها', 'كل مصروف أو قبض يجب أن يكون قيدا معتمدا.'], bank: ['طابق كشف البنك مع وعد', 'ارفع كشف الحساب من بنكك، ووعد يربط كل حركة بقيدها.'],
+  depreciation: ['رحّل إهلاك الأصول لهذا الشهر', 'ضغطة واحدة تحسب إهلاك كل أصل.'], prepaid: ['رحّل أقساط المصروفات المقدمة', 'مثل الإيجار المدفوع مقدما لسنة.'],
+  payroll: ['اعتمد مسير رواتب الشهر', 'المسير المعتمد يُرحَّل قيده تلقائيا.'], zatca: ['تأكد أن كل الفواتير وصلت لزاتكا', 'الفاتورة التي فيها خطأ تظهر في المبيعات.'], loans: ['سدّد أقساط القروض المستحقة', 'القسط غير المسجل يجعل الرصيد غير صحيح.'] };
+VIEWS['#/mybooks'] = async page => {
+  const td = today(), prev = new Date(new Date(td).getFullYear(), new Date(td).getMonth() - 1, 15).toISOString().slice(0, 10);
+  const [cal, chk, mc] = await Promise.all([db.rpc('filing_calendar', { p_company: S.cid }), db.rpc('books_checks', { p_company: S.cid }),
+    db.rpc('month_close_status', { p_company: S.cid, p_month: prev.slice(0, 7) + '-01' }).catch(() => null)]);
+  const c = S.company || {}, canSet = has('owner', 'admin', 'finance');
+  const dueTxt = d => d.days === 0 ? tr('اليوم') : d.days + ' ' + tr('يوما');
+  const calRow = d => d.kind === 'vat' ? [tr(d.open ? 'إقرار ضريبة القيمة المضافة (الفترة الجارية)' : 'إقرار ضريبة القيمة المضافة وسدادها'), d.from + ' → ' + d.to, `#/reports?r=vat&from=${d.from}&to=${d.to}`, d.open ? 'افتح الإقرار حتى الآن' : 'افتح الإقرار']
+    : d.kind === 'zakat' ? [tr('إقرار الزكاة وسدادها'), tr('السنة المنتهية في') + ' ' + d.year_end, '#/zakat', 'احسب الزكاة التقديرية'] : [tr('ضريبة الاستقطاع المحجوزة الشهر الماضي'), d.n + ' ' + tr('مبالغ لم تُورَّد'), '#/wht', 'افتح الاستقطاع'];
+  const tasks = mc ? mc.checks.filter(x => !x.na && BK_TASK[x.k]) : [];
+  const CHK = { neg_cash: x => [tr('رصيد بالسالب في') + ' ' + x.code + ' · ' + x.name + ': ' + money(x.amount), tr('الصندوق أو البنك لا يكون بالسالب: غالبا قبض لم يُسجَّل أو صرف على الحساب الخطأ.'), '#/reports?r=ledger&code=' + x.code],
+    vat_manual: x => [x.n + ' ' + tr('قيود يدوية على حسابات الضريبة خلال 3 أشهر'), tr('القيد اليدوي على الضريبة يغيّر الإقرار؛ تأكد أن له سببا ومستندا.'), '#/journal'],
+    ar_90: x => [x.n + ' ' + tr('فواتير عملاء متأخرة أكثر من 90 يوما') + ': ' + money(x.amount), tr('تابع التحصيل، أو كوّن مخصص خسائر الائتمان إن تعذّر.'), '#/ecl'],
+    ap_90: x => [x.n + ' ' + tr('فواتير موردين متأخرة أكثر من 90 يوما') + ': ' + money(x.amount), tr('تأخر السداد يضر علاقتك بالمورد؛ أو أن الفاتورة سُدّدت ولم يُسجَّل السداد.'), '#/payments'],
+    open_books: x => [tr('الدفاتر غير مقفلة حتى') + ' ' + x.should, tr('أقفل كل شهر بعد مراجعته حتى لا تتغير أرقامه بعد تقديم الإقرار.'), '#/monthclose'] };
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('محاسبك في وعد'))}</h1><div class="muted">${esc(tr('ما يستحق ومتى، وما تفعله هذا الشهر، وما يبدو خطأ في الدفاتر. وعد يُعد الأرقام والإقرارات، وأنت تقدّمها في بوابة هيئة الزكاة والضريبة والجمارك.'))}</div></div></div>
+    <div class="card"><h2>${esc(tr('المواعيد القادمة'))}</h2>
+      ${cal.length ? cal.map(d => { const [t, sub, h, b] = calRow(d); return `<div class="row" style="gap:10px;margin:8px 0;align-items:center;flex-wrap:wrap"><span class="badge ${d.days <= 10 && !d.open ? 'bad' : 'info'} num">${esc(dueTxt(d))}</span>
+        <div style="flex:1;min-width:200px"><b>${esc(t)}</b><div class="small muted"><span class="num">${esc(sub)}</span> · ${esc(tr('آخر موعد'))} <span class="num">${esc(d.due)}</span></div></div><a class="btn sm" href="${h}">${esc(tr(b))}</a></div>`; }).join('')
+        : `<p class="muted">${esc(tr(c.vat_no ? 'لا مواعيد قريبة.' : 'لا مواعيد قريبة. أضف الرقم الضريبي في إعدادات المنشأة لتظهر مواعيد ضريبة القيمة المضافة.'))}</p>`}
+      <p class="small muted">${esc(tr('المصادر'))}: ${esc(tr(BK_SRC.vat))}؛ ${esc(tr(BK_SRC.zakat))}؛ ${esc(tr(BK_SRC.wht))}.</p>
+      ${canSet ? `<details class="small"><summary>${esc(tr('إعدادات المواعيد'))}</summary><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">
+        <label>${esc(tr('الفترة الضريبية'))} <select id="bkvp" style="width:auto">${opt('quarterly', tr('ربع سنوية (الأساس)'), c.vat_period)}${opt('monthly', tr('شهرية'), c.vat_period)}</select></label>
+        <label>${esc(tr('نهاية السنة المالية'))} <select id="bkfy" style="width:auto">${[...Array(12)].map((_, i) => opt(i + 1, tr('شهر') + ' ' + (i + 1), c.fy_end_month || 12)).join('')}</select></label>
+        <button class="btn sm" id="bksv" aria-label="${esc(tr('حفظ إعدادات المواعيد'))}">${esc(tr('حفظ'))}</button></div>
+        <p class="muted">${esc(tr('الفترة شهرية إذا تجاوزت توريداتك الخاضعة للضريبة 40 مليون ريال في آخر 12 شهرا، وربع سنوية لغيرك ما لم توافق الهيئة على طلبك الشهري.'))}</p></details>` : ''}</div>
+    <div class="card"><h2>${esc(tr('مهام الشهر الماضي'))} <span class="small muted num">${esc(mc ? mc.month : '')}</span></h2>
+      ${tasks.length ? tasks.map(x => `<div class="row" style="gap:10px;margin:8px 0;align-items:center"><span class="badge ${x.ok ? 'ok' : 'wait'}">${esc(tr(x.ok ? 'تم' : 'بقي'))}</span>
+        <div style="flex:1"><b>${esc(tr(BK_TASK[x.k][0]))}</b>${x.n ? ` <span class="num small">(${x.n})</span>` : ''}<div class="small muted">${esc(tr(BK_TASK[x.k][1]))}</div></div>${x.ok ? '' : `<a class="btn sm" href="${(MC_K[x.k] || [])[1] || '#/monthclose'}">${esc(tr('افعلها'))}</a>`}</div>`).join('')
+        + `<p style="margin-top:10px"><a class="btn ${tasks.every(x => x.ok) ? 'pri' : ''}" href="#/monthclose">${esc(tr('أقفل الشهر'))}</a></p>` : `<p class="muted">${esc(tr('لا مهام.'))}</p>`}</div>
+    <div class="card"><h2>${esc(tr('المراجعة الآلية'))}</h2>
+      ${chk.length ? chk.map(x => { const [t, why, h] = CHK[x.k](x); return `<div class="row" style="gap:10px;margin:8px 0;align-items:center"><span class="badge wait">!</span><div style="flex:1"><b>${esc(t)}</b><div class="small muted">${esc(why)}</div></div><a class="btn sm" href="${h}">${esc(tr('راجع'))}</a></div>`; }).join('')
+        : `<p><span class="badge ok">${esc(tr('لا ملاحظات'))}</span> ${esc(tr('لم نجد ما يستدعي المراجعة.'))}</p>`}</div>`;
+  if ($('#bksv', page)) $('#bksv', page).onclick = () => busy($('#bksv', page), async () => { try {
+    await db.rpc('books_settings_set', { p_company: S.cid, p_vat_period: $('#bkvp', page).value, p_fy_end_month: +$('#bkfy', page).value });
+    Object.assign(S.company, { vat_period: $('#bkvp', page).value, fy_end_month: +$('#bkfy', page).value }); toast(tr('تم الحفظ')); route(); } catch (e) { toast(e.message); } });
+};

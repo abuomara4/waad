@@ -108,6 +108,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0207_labels_giftcards_safety_audit.sql**: audit_engagements, audit_findings, gift_card_moves, gift_cards, ppe_issues, risks, safety_incidents
 - **0208_cfo_gaps.sql**: audit_access, audit_access_log, commission_plans, commissions, contract_rev_runs, ecl_runs, inv_writedowns
 - **0210_idle_export_consent.sql**: export_requests
+- **0211_books_guide.sql**: filing_reminders
 
 ## Functions
 
@@ -291,3 +292,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0208_cfo_gaps.sql**: acct_bal_ex, auditor_read, bad_debt_writeoff, commission_approve, commission_calc, commission_rate, commission_to_payroll, contract_rev_post, contract_rev_preview, ecl_post, ecl_preview, ensure_cfo_accounts, inv_writedown_post, my_audit_access, pay_approve_set, payment_batch, payment_batch_decide, payment_batch_post, stock_reserved, supplier_scores
 - **0209_references.sql**: platform_references, reference_set
 - **0210_idle_export_consent.sql**: export_request_decide, export_request_live, export_requests_guard, idle_policy_set, platform_company_export, platform_export_request, platform_export_requests, platform_export_withdraw
+- **0211_books_guide.sql**: books_checks, books_settings_set, filing_calendar, filing_calendar_core, filing_reminder_sent, filing_reminders_due, vat_period_of

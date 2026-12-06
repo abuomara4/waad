@@ -2401,6 +2401,12 @@ with sync_playwright() as pw:
     # reference companies (0209): the owner agrees from settings to a call from a prospect
     go(o, '#/settings'); o.wait_for_selector('#myref #rfsv'); o.check('#rfc'); o.fill('#rfn', 'أبو فهد · 0500000000'); o.click('#rfsv'); o.wait_for_timeout(900)
     ok(sql(f"select (ref_call and ref_contact is not null)::text from companies where id='{cid}'") == 'true', 'references: the owner agrees to a reference call from settings')
+    # «محاسبك في وعد» (0211): deadlines, last month's tasks, the automatic review; the owner sets the VAT period
+    go(o, '#/mybooks'); o.wait_for_selector('#bksv', state='attached')
+    t = o.inner_text('#app'); ok('المواعيد القادمة' in t and 'مهام الشهر الماضي' in t and 'المراجعة الآلية' in t, '«your accountant in Waad»: deadlines, month tasks and checks on one screen')
+    o.click('#app details summary'); o.select_option('#bkvp', 'monthly'); o.click('#bksv'); o.wait_for_timeout(900)
+    ok(sql(f"select vat_period from companies where id='{cid}'") == 'monthly', '«your accountant in Waad»: the owner sets a monthly VAT period')
+    r = o.evaluate(A11Y); ok(r == '', 'accessibility: «your accountant in Waad» controls are named' + (' · ' + r if r else ''))
     ok(len(o.errors) == nerr, 'CFO gaps: no page errors · ' + '; '.join(o.errors[nerr:])[:300])
     # ---------- free gaps batch (0187–0188): kiosk, purchase agreements, website chat, team chat ----------
     nerr = len(o.errors)

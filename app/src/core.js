@@ -855,6 +855,7 @@ function navItems() {
   }
   if (isFin()) {
     g('المالية');
+    if (has('owner', 'admin', 'finance', 'accountant') && modOn('finance')) it.push({ h: '#/mybooks', t: 'محاسبك في وعد' });   // 0211: deadlines, month tasks, checks
     if (can('sales') || can('purch')) it.push({ h: '#/payments', t: 'سندات القبض والصرف' });
     if (can('je')) it.push({ h: '#/journal', t: 'القيود اليومية' });
     if (can('reports')) it.push({ h: '#/spend', t: 'لوحة الإنفاق' });
@@ -1093,6 +1094,8 @@ async function loadNotifs() {
     if (t) add(tr(t) + ' ' + r.month + '/' + r.year, '#/payroll/' + r.id, { hot: 1 }); });
   if (has('owner', 'admin', 'finance')) { const pa = (await safe(db.rpc('purchase_approvals', { p_company: S.cid })) || []).filter(x => !x.mine || has('owner')); NAVC.pappr = pa.length;
     if (pa.length) add(pa.length + ' ' + tr('مستندات شراء بانتظار اعتمادك'), '#/purchappr', { hot: 1 }); }
+  if (has('owner', 'admin', 'finance', 'accountant') && modOn('finance')) (await safe(db.rpc('filing_calendar', { p_company: S.cid })) || [])   // 0211: filings due within 10 days
+    .filter(d => !d.open && d.days <= 10).forEach(d => add(tr({ vat: 'إقرار ضريبة القيمة المضافة', zakat: 'إقرار الزكاة', wht: 'توريد ضريبة الاستقطاع' }[d.kind]) + ' ' + tr('آخر موعده') + ' ' + d.due, '#/mybooks', { hot: 1 }));
   if (has('owner')) { const xr = await safe(db.get('export_requests', { company_id: 'eq.' + S.cid, status: 'eq.pending', select: 'id' }));   // 0210
     if (xr && xr.length) add(tr('فريق وعد يطلب موافقتك على تصدير بيانات المنشأة'), '#/settings?exp=1', { hot: 1 }); }
   if (typeof notesForMe === 'function') (await safe(notesForMe()) || []).forEach(n => add(tr('أشار إليك زميل في ملاحظة'), (NOTE_LINK[n.entity] || '#/home') + n.ref_id, { at: n.created_at, tail: '— ' + String(n.body).slice(0, 60) }));

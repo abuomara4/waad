@@ -144,6 +144,27 @@ def purge_notices():
             psql("select public.purge_notice_sent('%s', %d, '%s')" % (r['company_id'], int(r['stage']), r['purge_on'])); n += 1
     print('purge notices: sent %d of %d' % (n, len(rows)) if n else '::warning::%d purge notice(s) due but none sent — check the e-mail secrets' % len(rows))
 
+# ---------- 7b. a VAT / zakat / withholding filing is due within 10 days → remind the owner once (0211) ----------
+def filing_reminders():
+    rows = json.loads(psql("select coalesce(json_agg(x), '[]') from public.filing_reminders_due() x"))
+    if not rows:
+        print('filing reminders: none due'); return
+    what = {'vat': ('إقرار ضريبة القيمة المضافة وسدادها', 'the VAT return and payment'), 'zakat': ('إقرار الزكاة وسدادها', 'the zakat return and payment'),
+            'wht': ('توريد ضريبة الاستقطاع', 'paying the withholding tax')}
+    n = 0
+    for r in rows:
+        if not r.get('email'):
+            psql("select public.filing_reminder_sent('%s', '%s', '%s')" % (r['company_id'], r['kind'], r['due'])); continue
+        ar, en = what[r['kind']]
+        subject = 'تذكير: آخر موعد لـ%s %s' % (ar, r['due'])
+        body, html = letter('موعد قريب: ' + ar, ['السلام عليكم ورحمة الله،', 'آخر موعد لـ%s لمنشأة «%s» هو %s، بعد %d أيام.' % (ar, r['name'], r['due'], int(r['days'])),
+            'وعد جهّز الأرقام في «محاسبك في وعد»، وتقدّمه أنت في بوابة هيئة الزكاة والضريبة والجمارك.'],
+            facts=[('المنشأة', r['name']), ('آخر موعد', r['due'])], btn=(SITE + 'app/#/mybooks', 'افتح محاسبك في وعد'),
+            en=('Due soon: ' + en, ['The deadline for %s for «%s» is %s, in %d days. Waad has the figures ready in «Your accountant in Waad»; you file on ZATCA\'s portal.' % (en, r['name'], r['due'], int(r['days']))], 'Open it'))
+        if mail(r['email'], subject, body, html):
+            psql("select public.filing_reminder_sent('%s', '%s', '%s')" % (r['company_id'], r['kind'], r['due'])); n += 1
+    print('filing reminders: sent %d of %d' % (n, len(rows)) if n else '::warning::%d filing reminder(s) due but none sent — check the e-mail secrets' % len(rows))
+
 # ---------- 8. the Waad team exported a company's data at its owner's request → tell the owner at once (0102) ----------
 def export_notices():
     rows = json.loads(psql("""select coalesce(json_agg(x), '[]') from (
@@ -1012,4 +1033,4 @@ def approval_reminders():
 
 team()
 if not TEST:
-    remind(); support_team(); support_replies(); welcome(); nurture(); reports(); purge_notices(); export_notices(); export_requests(); push_notices(); approval_reminders(); webhooks(); report_schedules(); retention()
+    remind(); support_team(); support_replies(); welcome(); nurture(); reports(); purge_notices(); filing_reminders(); export_notices(); export_requests(); push_notices(); approval_reminders(); webhooks(); report_schedules(); retention()

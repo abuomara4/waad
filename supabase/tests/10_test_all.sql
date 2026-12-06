@@ -6496,6 +6496,28 @@ select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenti
 select public.reference_set(:'cid', false, false, false);
 select t.ok((select not ref_call and ref_contact is null and ref_at is null from public.companies where id = :'cid'), 'references: the owner can withdraw, and the contact is cleared');
 reset role;
+-- ================= «محاسبك في وعد»: filing deadlines and book checks (0211) =================
+select t.ok((select period_start = '2026-10-01' and period_end = '2026-12-31' and due = '2027-01-31' from public.vat_period_of('2026-12-06', false)), 'filings: a quarterly VAT period and its due date (last day of the next month)');
+select t.ok((select period_start = '2026-12-01' and period_end = '2026-12-31' and due = '2027-01-31' from public.vat_period_of('2026-12-06', true)), 'filings: a monthly VAT period and its due date');
+select t.ok((select period_start = '2026-01-01' and due = '2026-04-30' from public.vat_period_of('2026-02-10', false)), 'filings: the first quarter is due on 30 April');
+select t.ok((select due = '2026-03-31' from public.vat_period_of('2026-02-10', true)), 'filings: February is due on 31 March');
+update public.companies set vat_no = coalesce(nullif(vat_no, ''), '300000000000003'), fy_end_month = extract(month from (public.riyadh_today() - interval '1 month'))::int where id = :'cid';
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.err($$select public.books_settings_set('$$ || :'cid' || $$', 'monthly', 12)$$, 'للمالك والمالية', 'filings: HR cannot change the filing settings');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.books_settings_set('$$ || :'cid' || $$', 'weekly', 12)$$, 'شهريا أو ربع', 'filings: only monthly or quarterly');
+select public.filing_calendar(:'cid') as fcal \gset
+select t.ok(exists(select 1 from jsonb_array_elements(:'fcal'::jsonb) x where x->>'kind' = 'vat' and (x->>'due')::date >= public.riyadh_today()), 'filings: the VAT return due date is listed');
+select t.ok(exists(select 1 from jsonb_array_elements(:'fcal'::jsonb) x where x->>'kind' = 'zakat' and (x->>'due')::date = (x->>'year_end')::date + 120), 'filings: zakat is due 120 days after the financial year (Art. 102)');
+select t.ok(jsonb_typeof(public.books_checks(:'cid')) = 'array', 'checks: the automatic review runs');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.err($$select public.filing_calendar('$$ || :'cid' || $$')$$, '42501|مصرح', 'filings: an outsider cannot read another company''s calendar');
+select t.err($$select public.books_checks('$$ || :'cid' || $$')$$, '42501|مصرح', 'checks: an outsider cannot read another company''s checks');
+select t.err($$select * from public.filing_reminders_due()$$, '42501|permission', 'filings: the reminder list is for the notify job only');
+reset role;
+select t.ok((select count(*) from public.filing_reminders_due() where company_id = :'cid') >= 0, 'filings: the notify job can list due reminders');
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

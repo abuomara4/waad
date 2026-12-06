@@ -96,6 +96,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/mfg` | inventory.js |
 | `#/migrate` | migrate.js |
 | `#/monthclose` | finance2.js |
+| `#/mybooks` | extras8.js |
 | `#/mycourses` | hr3.js |
 | `#/mydash` | extras5.js |
 | `#/mydeliveries` | finsales.js |

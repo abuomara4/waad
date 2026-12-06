@@ -3,6 +3,7 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('6 ديسمبر 2026', '6 December 2026', [
+  ('«محاسبك في وعد»: مواعيد إقرارات ضريبة القيمة المضافة والزكاة والاستقطاع مع تذكير قبلها بعشرة أيام، ومهام الشهر بلغة بسيطة، ومراجعة آلية للدفاتر', '«Your accountant in Waad»: VAT, zakat and withholding deadlines with a reminder ten days before, the month\'s tasks in plain words, and an automatic review of the books'),
   ('لا يصدّر فريق وعد بيانات منشأة إلا بموافقة مالكها من داخل وعد: يصله الطلب في الإعدادات والتنبيهات وبالبريد، والموافقة لتصدير واحد خلال 48 ساعة', 'The Waad team exports a company\'s data only with its owner\'s approval inside Waad: the request reaches settings, alerts and e-mail, and an approval allows one export within 48 hours'),
   ('الخروج التلقائي عند عدم الاستخدام: يحدد المالك المدة لكل مستخدمي المنشأة من شاشة المستخدمين', 'Automatic sign-out when idle: the owner sets the time for every user of the company from the users screen'),
   ('خطة استجابة للحوادث مكتوبة والتزام بإبلاغ المنشأة خلال 24 ساعة، وفحص أمني شهري آلي للمواقع، وتقييم مكتوب لكل مزوّد', 'A written incident response plan with a 24-hour commitment to tell the company, a monthly automated security scan of the sites, and a written assessment of each provider'),
