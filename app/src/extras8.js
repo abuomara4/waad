@@ -210,3 +210,25 @@ async function referenceCard(el) {
     await db.rpc('reference_set', v); Object.assign(S.company, { ref_call: v.p_call, ref_story: v.p_story, ref_logo: v.p_logo, ref_contact: v.p_call ? v.p_contact : null });
     toast(tr(v.p_call || v.p_story || v.p_logo ? 'شكرا لك، سجّلنا موافقتك' : 'أُلغيت الموافقة')); } catch (e) { toast(e.message); } });
 }
+
+/* ---------- the Waad team's export requests (0210, NCA CCC 2-2-P-1-9): only the owner's yes lets Waad export, once, within 48 hours ---------- */
+async function exportRequestsCard(el) {
+  if (!el) return;
+  const rows = await db.get('export_requests', { company_id: 'eq.' + S.cid, order: 'requested_at.desc', limit: 10 }).catch(() => []);
+  if (!rows.length) { el.hidden = true; return; }
+  el.hidden = false;
+  const ST = { pending: ['بانتظار ردك', 'wait'], approved: ['وافقت', 'ok'], refused: ['رفضت', 'bad'], used: ['صُدّرت بموافقتك', 'info'], withdrawn: ['سحبه فريق وعد', ''] };
+  const pend = rows.filter(r => r.status === 'pending');
+  el.innerHTML = `<h2>${esc(tr('طلبات فريق وعد لتصدير بياناتك'))}</h2>
+    <p class="small muted" style="margin-top:0">${esc(tr('لا يستطيع فريق وعد تصدير بيانات منشأتك إلا بموافقتك هنا. الموافقة تسمح بتصدير واحد خلال 48 ساعة، ويصلك إيميل بعده. إذا لم تطلب شيئا من فريق وعد فارفض الطلب وراسلنا.'))}</p>
+    ${pend.map(r => `<div class="card" style="margin:8px 0;padding:10px"><b>${esc(r.reason)}</b>
+      <div class="small muted num">${esc(String(r.requested_at).slice(0, 16).replace('T', ' '))}</div>
+      <div class="row" style="gap:8px;margin-top:8px"><button class="btn pri sm" data-xok="${r.id}">${esc(tr('أوافق على تصدير واحد'))}</button><button class="btn sm" data-xno="${r.id}">${esc(tr('أرفض'))}</button></div></div>`).join('')}
+    ${tbl([{ t: 'السبب', h: r => esc(r.reason) }, { t: 'التاريخ', h: r => `<span class="num">${esc(String(r.requested_at).slice(0, 10))}</span>` },
+      { t: 'الحالة', h: r => `<span class="badge ${(ST[r.status] || [])[1] || ''}">${esc(tr((ST[r.status] || [r.status])[0]))}</span>` }], rows.filter(r => r.status !== 'pending'), { empty: '—' })}`;
+  const decide = (id, ok) => async () => {
+    if (!await confirmBox(tr(ok ? 'الموافقة على التصدير' : 'رفض الطلب'), tr(ok ? 'يستطيع فريق وعد تصدير نسخة كاملة من بيانات منشأتك مرة واحدة خلال 48 ساعة. متأكد؟' : 'لن يُصدَّر شيء. متأكد؟'))) return;
+    try { await db.rpc('export_request_decide', { p_id: id, p_ok: ok }); toast(tr(ok ? 'تمت الموافقة' : 'رُفض الطلب')); exportRequestsCard(el); } catch (e) { toast(e.message); } };
+  el.querySelectorAll('[data-xok]').forEach(b => b.onclick = decide(b.dataset.xok, true));
+  el.querySelectorAll('[data-xno]').forEach(b => b.onclick = decide(b.dataset.xno, false));
+}

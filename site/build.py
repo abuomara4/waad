@@ -111,7 +111,7 @@ def _sheet(rows):
             '<cols>%s</cols><sheetData>%s</sheetData></worksheet>' % (cols, x))
 def procurement_xlsx():
     src = open(os.path.join(D, 'pages', 'procurement.html'), encoding='utf-8').read()
-    names = {'provider': 'المزود والمنطقة', 'questionnaire': 'استبيان الأمان', 'nca-ccc': 'ضوابط الحوسبة السحابية', 'pdpl': 'حماية البيانات الشخصية'}
+    names = {'provider': 'المزود والمنطقة', 'questionnaire': 'استبيان الأمان', 'nca-ccc': 'ضوابط الحوسبة السحابية', 'pdpl': 'حماية البيانات الشخصية', 'vendors': 'المزودون'}
     sheets = []
     for key, body in re.findall(r'<table data-xlsx="([^"]+)">(.*?)</table>', src, re.S):
         rows = [_cells(tr) for tr in re.findall(r'<tr>(.*?)</tr>', body, re.S)]

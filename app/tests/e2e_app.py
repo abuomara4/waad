@@ -2514,14 +2514,30 @@ with sync_playwright() as pw:
     ok('منشأة غادرت' in pp.inner_text('#dlg'), 'admin site: the deleted company appears in the deletion log'); pp.click('#mx')
     pp.locator('#ppage tbody tr', has_text='شركة وعد التجريبية').click(); pp.wait_for_selector('#csub')
     ok(pp.locator('#ppurge').count() == 0, 'admin site: a live company has no delete button')
-    # export at the owner's request: the reason is required, the file is a ZIP, the export is logged for the owner's e-mail
+    # export (0210): the team asks, the company owner approves inside Waad, then one export; the reason is required, the file is a ZIP,
+    # the export is logged for the owner's e-mail
     pp.click('#pexp'); pp.wait_for_selector('#dlg[open] textarea[name=reason]'); pp.click('#mok'); pp.wait_for_timeout(300)
     ok(pp.locator('#dlg[open]').count() == 1, 'admin export: refused without the reason')
-    pp.fill('#dlg textarea[name=reason]', 'اتصال من المالك يطلب نسخة كاملة')
+    pp.fill('#dlg textarea[name=reason]', 'اتصال من المالك يطلب نسخة كاملة'); pp.click('#mok'); pp.wait_for_timeout(800)
+    ok(sql("select count(*) from export_requests where reason = 'اتصال من المالك يطلب نسخة كاملة' and status = 'pending'") == '1', 'export consent: the team sends the request to the owner, nothing is exported')
+    pp.click('#pexp'); pp.wait_for_selector('#dlg[open]'); ok('بانتظار المالك' in pp.inner_text('#dlg') and pp.locator('#dlg textarea').count() == 0, 'export consent: the admin site shows the request waiting for the owner'); pp.click('#mx')
+    go(o, '#/settings?exp=1'); o.wait_for_selector('#myexp [data-xok]')
+    ok('اتصال من المالك يطلب نسخة كاملة' in o.inner_text('#myexp'), 'export consent: the owner sees the request and its reason in settings')
+    o.click('#myexp [data-xok]'); o.wait_for_selector('#dlg[open]'); modal_ok(o); o.wait_for_timeout(900)
+    ok(sql("select status from export_requests where reason = 'اتصال من المالك يطلب نسخة كاملة'") == 'approved', 'export consent: the owner approves one export')
+    pp.click('#pexp'); pp.wait_for_selector('#dlg[open] select[name=fmt]')
     with pp.expect_download() as dl: pp.click('#mok')
     zn2 = _zf.ZipFile(dl.value.path()).namelist()
-    ok(dl.value.suggested_filename.endswith('.zip') and any(n.endswith('.xlsx') for n in zn2), 'admin export: the company data downloads as a ZIP of Excel files')
-    ok(sql("select count(*) from company_exports_log where reason = 'اتصال من المالك يطلب نسخة كاملة' and notified_at is null") == '1', 'admin export: logged with the reason, the owner e-mail is queued')
+    ok(dl.value.suggested_filename.endswith('.zip') and any(n.endswith('.xlsx') for n in zn2), 'admin export: with the approval, the company data downloads as a ZIP of Excel files')
+    ok(sql("select count(*) from company_exports_log where reason like 'اتصال من المالك يطلب نسخة كاملة%' and notified_at is null") == '1'
+       and sql("select status from export_requests where reason = 'اتصال من المالك يطلب نسخة كاملة'") == 'used', 'admin export: logged with the reason, the approval used up, the owner e-mail is queued')
+    # 0210: the owner's idle sign-out limit
+    go(o, '#/users'); o.wait_for_selector('#idlem'); o.select_option('#idlem', '30'); o.wait_for_timeout(800)
+    ok(sql(f"select idle_minutes::text from companies where id='{cid}'") == '30', 'idle sign-out: the owner sets 30 minutes for every user')
+    over = o.evaluate("(() => { const a = localStorage.getItem('waad.act'); localStorage.setItem('waad.act', JSON.stringify(Date.now() - 31 * 60000)); const r = idleOver(); localStorage.setItem('waad.act', a); return r; })()")
+    ok(over is True and o.evaluate("idleOver()") is False, 'idle sign-out: 31 minutes without use is over the limit, a fresh use is not')
+    o.select_option('#idlem', ''); o.wait_for_timeout(800)
+    ok(sql(f"select coalesce(idle_minutes::text, 'off') from companies where id='{cid}'") == 'off' and o.evaluate("idleOver()") is False, 'idle sign-out: the owner turns it off')
     go(pp, '#/companies'); pp.wait_for_selector('#pxlog'); pp.click('#pxlog'); pp.wait_for_selector('#dlg[open] table')
     ok('اتصال من المالك يطلب نسخة كاملة' in pp.inner_text('#dlg'), 'admin site: the export log shows who exported, when and why'); pp.click('#mx')
     # company activity (0183): counts and dates only, never a company's records

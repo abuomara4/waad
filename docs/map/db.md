@@ -107,6 +107,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0202_uptime_history.sql**: uptime_checks
 - **0207_labels_giftcards_safety_audit.sql**: audit_engagements, audit_findings, gift_card_moves, gift_cards, ppe_issues, risks, safety_incidents
 - **0208_cfo_gaps.sql**: audit_access, audit_access_log, commission_plans, commissions, contract_rev_runs, ecl_runs, inv_writedowns
+- **0210_idle_export_consent.sql**: export_requests
 
 ## Functions
 
@@ -214,7 +215,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0125_projects_finance_batch.sql**: boq_done, cc_milestones, claim_credit, claim_figures, claim_live, claim_save, co_apply, co_save, co_send, credit_notes_claim, journal_lines_ms, ms_use, petty_claim_decide, petty_claim_set_project, po_bill, po_save_wh, proj_mgr, project_boq_lock, project_contract, project_hours, project_milestone_costs, project_people, project_pnl, require_proj_of, sales_invoices_claim_void, stock_issue_project, timesheet_submit_many
 - **0126_cross_company_fix.sql**: feedback_request, feedback_summary, okr_progress, per_diem_rate, request_attach, request_budget, request_timeline, ticket_status, training_company
 - **0127_indexes_storage.sql**: platform_file_quota_set
-- **0128_access_log.sql**: access_add, access_note, company_export, platform_company_export
+- **0128_access_log.sql**: access_add, access_note, company_export
 - **0129_staff_password_help.sql**: reset_staff_password, staff_password_dismiss
 - **0130_leave_seha_abroad.sql**: requests_leave_guard, sick_preview, sick_split, sick_verify
 - **0133_agreements.sql**: agreements_due, agreements_guard
@@ -289,3 +290,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0207_labels_giftcards_safety_audit.sql**: gift_card_active, gift_card_check, gift_card_issue, gift_card_left, gift_card_redeem, pos_sale_gift
 - **0208_cfo_gaps.sql**: acct_bal_ex, auditor_read, bad_debt_writeoff, commission_approve, commission_calc, commission_rate, commission_to_payroll, contract_rev_post, contract_rev_preview, ecl_post, ecl_preview, ensure_cfo_accounts, inv_writedown_post, my_audit_access, pay_approve_set, payment_batch, payment_batch_decide, payment_batch_post, stock_reserved, supplier_scores
 - **0209_references.sql**: platform_references, reference_set
+- **0210_idle_export_consent.sql**: export_request_decide, export_request_live, export_requests_guard, idle_policy_set, platform_company_export, platform_export_request, platform_export_requests, platform_export_withdraw

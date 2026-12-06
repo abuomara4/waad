@@ -86,7 +86,8 @@ if (typeof WAAD_CHUNKS !== 'undefined') window.addEventListener('load', () => se
 /* ===== minimal Supabase client (Auth + PostgREST) — no external dependency ===== */
 const S = { session: LS.get('waad.session'), cid: LS.get('waad.cid'), companies: [], role: null, emp: null, perms: new Set(), company: null, myEmp: null };
 let refreshing = null;
-function setSession(s) { S.session = s ? { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + (s.expires_in || 3600) * 1000, user: s.user } : null; LS.set('waad.session', S.session); }
+function setSession(s) { if (s && !S.session) LS.set('waad.act', Date.now());   // a new sign-in starts the idle clock (0210)
+  S.session = s ? { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + (s.expires_in || 3600) * 1000, user: s.user } : null; LS.set('waad.session', S.session); }
 async function refreshSession() {
   if (!S.session) throw new Error('no session');
   if (!refreshing) refreshing = (async () => {
@@ -638,7 +639,7 @@ async function loadContext(pre) {
     db.rpc('my_plan', { p_company: S.cid }).catch(() => null),
     typeof cfLoad === 'function' ? cfLoad() : null,
     S.emp ? db.rpc('my_time_projects', { p_company: S.cid }).catch(() => []) : [], S.emp ? db.rpc('my_deliveries', { p_company: S.cid }).catch(() => []) : []]);
-  S.company = co; S.sub = sub || null; S.group = grp;
+  S.company = co; S.sub = sub || null; S.group = grp; LS.set('waad.idle', co && co.idle_minutes || null);
   S.plan = plan; S.premium = !S.plan || S.plan.premium !== false;   // null unless this account owns the group
   S.perms = new Set();
   (c.perms || []).forEach(p => S.perms.add(p));
@@ -692,11 +693,20 @@ function startTab() {
   if (q.has('start')) { q.delete('start'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }
   return t;
 }
+/* the owner's idle limit (0210, NCA CCC 2-2-P-1-2): no use for that many minutes signs this device out. Every tab shares the
+   last-activity time, so working in one tab keeps the others signed in; a device reopened after the limit starts signed out. */
+const IDLE = { last: 0 };
+function idleTouch() { const n = Date.now(); if (n - IDLE.last > 15000) { IDLE.last = n; LS.set('waad.act', n); } }
+['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev => addEventListener(ev, idleTouch, { passive: true, capture: true }));
+function idleOver() { const m = +LS.get('waad.idle') || 0, a = +LS.get('waad.act') || 0; return !!(m > 0 && S.session && a && Date.now() - a > m * 60000); }
+async function idleOut() { const m = LS.get('waad.idle'); await authApi.signOut(); authView(undefined, tr('خرجت تلقائيا بعد') + ' ' + m + ' ' + tr('دقيقة دون استخدام، كما حددت منشأتك')); }
+setInterval(() => { if (idleOver()) idleOut(); }, 30000);
 /* «تذكر دخولي»: on by default; off = the sign-in ends when the browser closes */
 const rememberBox = () => `<label class="row small" style="gap:6px;margin-top:10px"><input type="checkbox" name="remember" checked style="width:auto"> <span>${esc(tr('تذكر دخولي على هذا الجهاز'))}</span></label>`;
 function rememberSet(on) { LS.set('waad.noremember', on ? null : 1); try { sessionStorage.setItem('waad.live', '1'); sessionStorage.setItem('waad.unlocked', '1'); } catch (e) {} }
 async function boot() {
   try { if (LS.get('waad.noremember') && S.session && !sessionStorage.getItem('waad.live')) setSession(null); } catch (e) {}
+  if (idleOver()) return idleOut();
   const link = await authFromLink();
   if (link && link.error) return authView('in', link.error);
   if (link && link.type === 'recovery') return changePasswordView('recovery');
@@ -1083,6 +1093,8 @@ async function loadNotifs() {
     if (t) add(tr(t) + ' ' + r.month + '/' + r.year, '#/payroll/' + r.id, { hot: 1 }); });
   if (has('owner', 'admin', 'finance')) { const pa = (await safe(db.rpc('purchase_approvals', { p_company: S.cid })) || []).filter(x => !x.mine || has('owner')); NAVC.pappr = pa.length;
     if (pa.length) add(pa.length + ' ' + tr('مستندات شراء بانتظار اعتمادك'), '#/purchappr', { hot: 1 }); }
+  if (has('owner')) { const xr = await safe(db.get('export_requests', { company_id: 'eq.' + S.cid, status: 'eq.pending', select: 'id' }));   // 0210
+    if (xr && xr.length) add(tr('فريق وعد يطلب موافقتك على تصدير بيانات المنشأة'), '#/settings?exp=1', { hot: 1 }); }
   if (typeof notesForMe === 'function') (await safe(notesForMe()) || []).forEach(n => add(tr('أشار إليك زميل في ملاحظة'), (NOTE_LINK[n.entity] || '#/home') + n.ref_id, { at: n.created_at, tail: '— ' + String(n.body).slice(0, 60) }));
   if (typeof coExpiring === 'function') { const ce = await safe(coExpiring()); if (ce) add(ce + ' مستندات أو سيارات للمنشأة تنتهي خلال 30 يوما أو انتهت', '#/companydocs', { hot: 1 }); }
   if (S.emp) { const sg = await safe(db.get('signature_requests', { employee_id: 'eq.' + S.emp, status: 'eq.pending', select: 'id' })); NAVC.sign = (sg || []).length; if (NAVC.sign) add(NAVC.sign + ' مستندات بانتظار توقيعك', '#/sign?open=1', { hot: 1 }); }

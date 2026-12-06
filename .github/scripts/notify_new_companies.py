@@ -166,6 +166,29 @@ def export_notices():
             psql("update public.company_exports_log set notified_at = now() where id = '%s'" % r['id']); n += 1
     print('export notices: sent %d of %d' % (n, len(rows)) if n else '::warning::%d export notice(s) due but none sent — check the e-mail secrets' % len(rows))
 
+# ---------- 8b. the Waad team asks to export a company's data → ask its owner, who approves inside Waad (0210) ----------
+def export_requests():
+    rows = json.loads(psql("""select coalesce(json_agg(x), '[]') from (
+      select r.id, c.name, r.reason, to_char(r.requested_at at time zone 'Asia/Riyadh', 'YYYY-MM-DD HH24:MI') as at,
+             (select u.email from public.members m join auth.users u on u.id = m.user_id where m.company_id = r.company_id and m.role = 'owner' limit 1) as email
+        from public.export_requests r join public.companies c on c.id = r.company_id where r.notified_at is null and r.status = 'pending' order by r.requested_at limit 50) x"""))
+    if not rows:
+        print('export requests: none due'); return
+    n = 0
+    for r in rows:
+        if not r.get('email'):
+            psql("update public.export_requests set notified_at = now() where id = '%s'" % r['id']); continue
+        subject = 'طلب موافقتك: تصدير بيانات «%s»' % r['name']
+        body, html = letter('فريق وعد يطلب موافقتك على تصدير بياناتك', ['السلام عليكم ورحمة الله،', 'لا يصدّر فريق وعد بيانات أي منشأة إلا بموافقة مالكها. طلبنا تصدير نسخة من بيانات «%s» للسبب التالي:' % r['name'], r['reason'],
+            'ادخل إلى وعد، ثم الإعدادات، ووافق أو ارفض. الموافقة تسمح بتصدير واحد خلال 48 ساعة.'],
+            box=('لم تطلب شيئا منا؟', ['ارفض الطلب من الإعدادات وراسلنا لنراجع الأمر معك.']), tone='warn',
+            facts=[('المنشأة', r['name']), ('وقت الطلب (الرياض)', r['at'])], btn=(SITE + 'app/#/settings?exp=1', 'افتح الطلب'),
+            en=('The Waad team asks your approval to export your data', ['Waad never exports a company\'s data without its owner\'s approval. We asked to export a copy of «%s» for this reason: %s' % (r['name'], r['reason']),
+                'Sign in, open settings, and approve or refuse. An approval allows one export within 48 hours. If you did not ask us for anything, refuse it and contact us.'], 'Open the request'))
+        if mail(r['email'], subject, body, html):
+            psql("update public.export_requests set notified_at = now() where id = '%s'" % r['id']); n += 1
+    print('export requests: sent %d of %d' % (n, len(rows)) if n else '::warning::%d export request e-mail(s) due but none sent — check the e-mail secrets' % len(rows))
+
 # ---------- 9. notifications on the users' devices (Web Push, 0106) ----------
 def sqlq(x): return "'" + str(x).replace("'", "''") + "'"
 def native_senders():
@@ -989,4 +1012,4 @@ def approval_reminders():
 
 team()
 if not TEST:
-    remind(); support_team(); support_replies(); welcome(); nurture(); reports(); purge_notices(); export_notices(); push_notices(); approval_reminders(); webhooks(); report_schedules(); retention()
+    remind(); support_team(); support_replies(); welcome(); nurture(); reports(); purge_notices(); export_notices(); export_requests(); push_notices(); approval_reminders(); webhooks(); report_schedules(); retention()

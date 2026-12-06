@@ -3,6 +3,9 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('6 ديسمبر 2026', '6 December 2026', [
+  ('لا يصدّر فريق وعد بيانات منشأة إلا بموافقة مالكها من داخل وعد: يصله الطلب في الإعدادات والتنبيهات وبالبريد، والموافقة لتصدير واحد خلال 48 ساعة', 'The Waad team exports a company\'s data only with its owner\'s approval inside Waad: the request reaches settings, alerts and e-mail, and an approval allows one export within 48 hours'),
+  ('الخروج التلقائي عند عدم الاستخدام: يحدد المالك المدة لكل مستخدمي المنشأة من شاشة المستخدمين', 'Automatic sign-out when idle: the owner sets the time for every user of the company from the users screen'),
+  ('خطة استجابة للحوادث مكتوبة والتزام بإبلاغ المنشأة خلال 24 ساعة، وفحص أمني شهري آلي للمواقع، وتقييم مكتوب لكل مزوّد', 'A written incident response plan with a 24-hour commitment to tell the company, a monthly automated security scan of the sites, and a written assessment of each provider'),
   ('في حزمة المشتريات: تقييم ذاتي مقابل ضوابط الأمن السيبراني للحوسبة السحابية (CCC-2:2024) بأرقام الضوابط، وجدول نظام حماية البيانات الشخصية بالمواد، والحزمة كاملة في ملف Excel، ونموذج من تصدير البيانات', 'In the procurement pack: a self-assessment against the Cloud Cybersecurity Controls (CCC-2:2024) by control number, a Personal Data Protection Law table by article, the whole pack as an Excel file, and a sample data export'),
   ('صفحة «الإبلاغ عن ثغرة أمنية»: كيف تبلغ، وقواعد الفحص، ومتى نرد', 'A «Report a security vulnerability» page: how to report, testing rules, and when we reply'),
   ('حزمة المشتريات وتقنية المعلومات في الموقع: مركز البيانات ومزوّده، وإجابات استبيان الأمان، والوثائق المتاحة عند الطلب', 'A procurement and IT pack on the website: the data centre and its provider, answers to the security questionnaire, and the documents available on request'),

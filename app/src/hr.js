@@ -949,6 +949,14 @@ VIEWS['#/users'] = async page => {
     $('#mfreq', page).onchange = async e => { const c = e.target;
       try { await db.rpc('mfa_policy_set', { p_company: S.cid, p_on: c.checked }); if (S.company) S.company.mfa_required = c.checked; toast(tr(c.checked ? 'صار التحقق بخطوتين إلزاميا للإدارة' : 'لم يعد إلزاميا')); }
       catch (er) { c.checked = !c.checked; toast(er.message); } };
+    // 0210: sign out after idle time, for every user of the company
+    const im = S.company && S.company.idle_minutes || '';
+    page.insertAdjacentHTML('beforeend', `<div class="card" id="idlec" style="margin-top:18px"><h2>${esc(tr('الخروج التلقائي عند عدم الاستخدام'))}</h2>
+      <p class="small muted">${esc(tr('إذا تُرك الجهاز دون استخدام هذه المدة يخرج المستخدم تلقائيا ويدخل من جديد. يسري على كل مستخدمي المنشأة، ويحمي الأجهزة المشتركة والمتروكة مفتوحة.'))}</p>
+      <select id="idlem" style="width:auto">${[['', 'لا يخرج تلقائيا'], [15, '15 دقيقة'], [30, '30 دقيقة'], [60, 'ساعة'], [120, 'ساعتان'], [240, '4 ساعات']].map(([v, t]) => opt(v, tr(t), im)).join('')}</select></div>`);
+    $('#idlem', page).onchange = async e => { const v = e.target.value ? +e.target.value : null;
+      try { await db.rpc('idle_policy_set', { p_company: S.cid, p_minutes: v }); if (S.company) S.company.idle_minutes = v; LS.set('waad.idle', v); toast(tr(v ? 'تم: يخرج المستخدم تلقائيا بعد المدة' : 'أُلغي الخروج التلقائي')); }
+      catch (er) { e.target.value = im; toast(er.message); } };
   }
   $$('[data-rv]', page).forEach(b => b.addEventListener('click', ev => ev.stopPropagation()));
   $('#ni', page).onclick = () => {
@@ -1074,7 +1082,7 @@ VIEWS['#/settings'] = async page => {
      <p>${Object.entries(MODULES).map(([k, t]) => `<span class="badge ${modOn(k) ? 'ok' : ''}">${esc(tr(t))}${modOn(k) ? '' : ' · ' + esc(tr('غير مفعّل'))}</span>`).join(' ')}</p>${IN_APP ? '' : `<p class="muted small">${esc(tr('لتغيير الباقة أو فتح قسم تواصل مع إدارة وعد.'))}</p>`}</div>` : ''}
    ${has('owner') && !IN_APP ? '<div class="card" id="grpc"></div>' : ''}
    ${admin && !IN_APP ? '<div class="card" id="refc"></div>' : ''}
-   ${admin ? '<div class="card" id="mystore"></div>' : ''}${has('owner') && !IN_APP ? '<div class="card" id="myref"></div>' : ''}${admin && !IN_APP ? '<div class="card" id="winvs"></div>' : ''}
+   ${has('owner') ? '<div class="card" id="myexp" hidden></div>' : ''}${admin ? '<div class="card" id="mystore"></div>' : ''}${has('owner') && !IN_APP ? '<div class="card" id="myref"></div>' : ''}${admin && !IN_APP ? '<div class="card" id="winvs"></div>' : ''}
    ${admin && (modOn('finance') || modOn('sales')) ? '<div class="card" id="zcard"></div>' : ''}
    ${admin ? '<div class="card" id="apic"></div><div class="card" id="whc"></div>' : ''}${has('owner', 'admin', 'finance') && modOn('sales') ? '<div class="card" id="lyc"></div>' : ''}
    ${admin && seeded ? `<div class="card"><h2>${esc(tr('بيانات تجريبية'))}</h2>
@@ -1117,6 +1125,7 @@ VIEWS['#/settings'] = async page => {
       <p class="small" style="margin:6px 0 10px">${esc(tr('المستهلك'))} ${sz(usedMb)}${lim ? ` ${esc(tr('من أصل'))} ${sz(lim)} <span class="muted num">(${pc}%)</span>` : ''}</p>
       ${IN_APP ? '' : `<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/966554003226?text=${msg}">${esc(tr('اطلب مساحة إضافية'))}</a> <span class="small muted">${esc(tr('كل 50 جيجابايت بـ 49 ريالا شهريا شامل الضريبة'))}</span>`}`; }).catch(() => { const el = $('#mystore', page); if (el) el.remove(); });
   if ($('#myref', page) && typeof referenceCard === 'function') referenceCard($('#myref', page));
+  if ($('#myexp', page) && typeof exportRequestsCard === 'function') exportRequestsCard($('#myexp', page)).then(() => { if (location.hash.includes('exp=1') && !$('#myexp', page).hidden) $('#myexp', page).scrollIntoView({ block: 'start' }); });
   if ($('#winvs', page)) db.rpc('my_waad_invoices', { p_company: S.cid }).catch(() => []).then(inv => { const el = $('#winvs', page); if (!el) return; if (!inv.length) { el.remove(); return; }
     el.innerHTML = `<h2>${esc(tr('فواتير اشتراك وعد'))}</h2>` + tbl([{ t: 'رقم الفاتورة', h: x => `<span class="num">${esc(x.inv_no || '')}</span>` }, { t: 'التاريخ', h: x => `<span class="num">${esc(x.paid_on)}</span>` },
       { t: 'الباقة', h: x => esc(x.plan || '—') }, { t: 'المبلغ', r: 1, h: x => money(x.amount) }, { t: '', h: x => `<button class="btn sm" data-winv="${x.id}">${esc(tr('طباعة'))}</button>` }], inv);

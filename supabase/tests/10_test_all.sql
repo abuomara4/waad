@@ -3245,10 +3245,57 @@ select t.err($$select public.platform_company_export('$$ || :'cid' || $$', 'طل
 select t.ok(not public.platform_can_export(), 'admin export: the button is hidden for that team member');
 reset role;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
-select t.err($$select public.platform_company_export('$$ || :'cid' || $$', 'x')$$, 'اكتب كيف طلب المالك', 'admin export: the reason (how the owner asked) is required');
 select t.ok(public.platform_can_export(), 'admin export: the platform owner sees the button');
-select public.platform_company_export(:'cid', 'اتصال من المالك يطلب نسخة', true) as aexp \gset
-select (select count(*) from public.platform_exports_log() where company_ref = :'cid' and reason = 'اتصال من المالك يطلب نسخة' and with_files and notified_at is null) as alog \gset
+-- 0210: no export without the company owner's approval inside Waad (NCA CCC 2-2-P-1-9)
+select t.err($$select public.platform_company_export('$$ || :'cid' || $$', 'طلب المالك بالهاتف')$$, 'لا توجد موافقة سارية', 'export consent: the platform cannot export before the owner approves');
+select t.err($$select public.platform_export_request('$$ || :'cid' || $$', 'x')$$, 'اكتب سبب التصدير', 'export consent: the request needs a reason the owner will read');
+select public.platform_export_request(:'cid', 'اتصال من المالك يطلب نسخة') as xreq1 \gset
+select t.err($$select public.platform_export_request('$$ || :'cid' || $$', 'طلب ثان قبل الرد')$$, 'بانتظار رد المالك', 'export consent: one pending request at a time');
+select t.err($$select public.platform_company_export('$$ || :'cid' || $$', '')$$, 'لا توجد موافقة سارية', 'export consent: a pending request is not an approval');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.err($$select public.export_request_decide('$$ || :'xreq1' || $$', true)$$, 'لمالك المنشأة فقط', 'export consent: only the company owner decides, not HR');
+select t.ok((select count(*) from public.export_requests) = 0, 'export consent: HR does not see the requests');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((select count(*) from public.export_requests where id = :'xreq1' and status = 'pending') = 1, 'export consent: the owner sees the pending request');
+select t.err($$update public.export_requests set status = 'approved'$$, 'permission denied|42501', 'export consent: the owner cannot approve by writing the table directly');
+select public.export_request_decide(:'xreq1', true);
+select t.err($$select public.export_request_decide('$$ || :'xreq1' || $$', false)$$, 'بُتّ في هذا الطلب', 'export consent: a decided request is not decided again');
+select t.ok((select count(*) from public.audit_log where entity = 'export_request' and entity_id = :'xreq1' and action = 'approve') = 1, 'export consent: the approval is in the company''s audit log');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select public.platform_company_export(:'cid', '', true) as aexp \gset
+select t.err($$select public.platform_company_export('$$ || :'cid' || $$', '')$$, 'لا توجد موافقة سارية', 'export consent: one approval allows one export only');
+select t.ok((select status = 'used' and used_at is not null from public.platform_export_requests(:'cid') where id = :'xreq1'), 'export consent: the approval is marked used');
+select public.platform_export_request(:'cid', 'طلب سيرفضه المالك') as xreq2 \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.export_request_decide(:'xreq2', false);
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select t.err($$select public.platform_company_export('$$ || :'cid' || $$', '')$$, 'لا توجد موافقة سارية', 'export consent: a refusal allows nothing');
+select public.platform_export_request(:'cid', 'طلب سنسحبه') as xreq3 \gset
+select public.platform_export_withdraw(:'xreq3');
+select t.ok((select status from public.platform_export_requests(:'cid') where id = :'xreq3') = 'withdrawn', 'export consent: the team withdraws its own pending request');
+select (select count(*) from public.platform_exports_log() where company_ref = :'cid' and reason like 'اتصال من المالك يطلب نسخة%' and with_files and notified_at is null) as alog \gset
+reset role;
+select t.err($$delete from public.export_requests$$, 'لا تُحذف', 'export consent: requests are never deleted');
+select t.err($$update public.export_requests set reason = 'تغيير' where id = '$$ || :'xreq2' || $$'$$, 'لا يتغيّر', 'export consent: a decided request cannot be changed');
+update public.export_requests set notified_at = now() where id = :'xreq2';
+select t.ok((select notified_at is not null from public.export_requests where id = :'xreq2'), 'export consent: the notify job can mark the owner''s e-mail as sent');
+-- 0210: the owner's idle sign-out limit (NCA CCC 2-2-P-1-2)
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.err($$select public.idle_policy_set('$$ || :'cid' || $$', 30)$$, 'للمالك ومدير النظام', 'idle sign-out: HR cannot set it');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.idle_policy_set('$$ || :'cid' || $$', 2)$$, 'بين 5 دقائق', 'idle sign-out: under 5 minutes is refused');
+select public.idle_policy_set(:'cid', 30);
+select t.ok((select idle_minutes = 30 from public.companies where id = :'cid'), 'idle sign-out: the owner sets 30 minutes');
+select public.idle_policy_set(:'cid', null);
+select t.ok((select idle_minutes is null from public.companies where id = :'cid'), 'idle sign-out: the owner turns it off');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
 reset role;
 select t.ok(jsonb_array_length(:'aexp'::jsonb->'tables'->'employees') > 0 and (:'aexp'::jsonb->>'company_name') is not null
   and (select bool_and(r ? 'data') from jsonb_array_elements(:'aexp'::jsonb->'tables'->'request_attachments') r), 'admin export: the full company data with attachments');

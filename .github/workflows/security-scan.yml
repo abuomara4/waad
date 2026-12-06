@@ -1,0 +1,35 @@
+# Monthly (and on demand): a passive vulnerability scan of the published website, system and admin site with OWASP ZAP's
+# baseline scan (it crawls and reads responses; it sends no attacks). NCA CCC 2-9-P-1-1 asks for monthly assessment of
+# external components. The Actions logs are public, so the log shows COUNTS by risk only; the full report is encrypted with
+# the backup passphrase and kept 30 days as an artifact (decrypt: docs/SECURITY_SCAN.md). A High finding fails the run.
+name: security scan
+on:
+  schedule: [{ cron: '0 4 3 * *' }]   # 3rd of each month, 07:00 Riyadh
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  zap:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: ZAP baseline scan (passive)
+        run: |
+          mkdir -p zap && chmod 777 zap
+          for t in site site/app site/admin; do
+            n=$(echo "$t" | tr '/' '-')
+            docker run --rm -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
+              -t "https://abuomara4.github.io/waad/$t/" -m 3 -J "$n.json" -I > /dev/null 2>&1 || true
+          done
+      - name: Counts by risk (public log)
+        run: python3 .github/scripts/zap_counts.py zap
+      - name: Encrypt the full report
+        if: always()
+        env: { BACKUP_PASSPHRASE: '${{ secrets.BACKUP_PASSPHRASE }}' }
+        run: |
+          tar czf zap.tar.gz zap
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE -in zap.tar.gz -out "zap-$(date +%F).tar.gz.enc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: waad-security-scan, path: 'zap-*.tar.gz.enc', retention-days: 30, if-no-files-found: warn }

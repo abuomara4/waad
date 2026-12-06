@@ -471,16 +471,28 @@ function bindPurge(page, c) {
       await db.rpc('platform_company_purge', { p_company: c.company_id, p_confirm: f.confirm, p_reason: f.reason });
       toast(tr('حُذفت المنشأة نهائيا')); location.hash = '#/companies'; } });
 }
-// export at the owner's request: reason required, logged, the owner is e-mailed (0102)
-function adminExport(c) {
-  modal(tr('تصدير بيانات المنشأة بطلب المالك'), `<p class="small" style="margin-top:0">${esc(tr('صدّر فقط إذا طلب مالك المنشأة نفسه، وسلّم الملف له وحده.'))} <b>${esc(c.name)}</b></p>
-    <div class="fg">${field('كيف طلب المالك ومتى', `<textarea name="reason" rows="2" maxlength="300" required placeholder="${esc(tr('مثلا: اتصال من المالك اليوم يطلب نسخة كاملة'))}"></textarea>`, 'wide')}
-    ${field('الصيغة', `<select name="fmt">${opt('zip', tr('ملفات Excel لكل قسم مع المرفقات (ZIP)'), 'zip')}${opt('json', tr('ملف JSON كامل'), 'zip')}</select>`, 'wide')}</div>`,
+// export of a company's data: the company owner approves inside Waad first (0210), the approval allows one export within 48
+// hours, everything is logged and the owner is e-mailed (0102)
+async function adminExport(c) {
+  const rq = await db.rpc('platform_export_requests', { p_company: c.company_id }).catch(() => []);
+  const live = rq.find(r => r.status === 'approved' && Date.now() - new Date(r.decided_at) < 48 * 36e5), pend = rq.find(r => r.status === 'pending');
+  const ST = { pending: 'بانتظار رد المالك', approved: 'وافق المالك', refused: 'رفض المالك', used: 'صُدّرت', withdrawn: 'سُحب' };
+  const hist = rq.length ? `<details class="small" style="margin-top:8px"><summary>${esc(tr('الطلبات السابقة'))}</summary>${rq.map(r => `<div>${esc(tr(ST[r.status] || r.status))} · <span class="num">${esc(String(r.requested_at).slice(0, 10))}</span> · ${esc(r.reason)}</div>`).join('')}</details>` : '';
+  if (live) return modal(tr('تصدير بيانات المنشأة بموافقة المالك'), `<p class="small" style="margin-top:0"><b>${esc(c.name)}</b> · ${esc(tr('وافق'))} ${esc(live.decided_name || '')} <span class="num">${esc(String(live.decided_at).slice(0, 16).replace('T', ' '))}</span></p>
+    <p class="small">${esc(live.reason)}</p><p class="small muted">${esc(tr('الموافقة لتصدير واحد خلال 48 ساعة. سلّم الملف للمالك وحده.'))}</p>
+    <div class="fg">${field('الصيغة', `<select name="fmt">${opt('zip', tr('ملفات Excel لكل قسم مع المرفقات (ZIP)'), 'zip')}${opt('json', tr('ملف JSON كامل'), 'zip')}</select>`, 'wide')}</div>${hist}`,
     { ok: tr('تصدير'), onOk: async f => {
-      if ((f.reason || '').trim().length < 5) throw new Error('اكتب كيف طلب المالك التصدير ومتى');
-      const d = await db.rpc('platform_company_export', { p_company: c.company_id, p_reason: f.reason, p_files: true }), base = 'waad-' + (d.company_code || 'company') + '-' + today();
+      const d = await db.rpc('platform_company_export', { p_company: c.company_id, p_reason: '', p_files: true }), base = 'waad-' + (d.company_code || 'company') + '-' + today();
       if (f.fmt === 'json') anSave(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), base + '.json'); else anSave(await exportZip(d, c.name), base + '.zip');
       toast(tr('تم التصدير، وسيصل المالك إيميل بذلك')); } });
+  if (pend) return modal(tr('طلب تصدير بانتظار المالك'), `<p class="small" style="margin-top:0"><b>${esc(c.name)}</b> · <span class="num">${esc(String(pend.requested_at).slice(0, 16).replace('T', ' '))}</span></p>
+    <p class="small">${esc(pend.reason)}</p><p class="small muted">${esc(tr('يرى المالك الطلب في إعدادات المنشأة وتنبيهاته، ويصله إيميل. لا يمكن التصدير قبل موافقته.'))}</p>${hist}`,
+    { ok: tr('سحب الطلب'), onOk: async () => { await db.rpc('platform_export_withdraw', { p_id: pend.id }); toast(tr('سُحب الطلب')); } });
+  modal(tr('طلب موافقة المالك على تصدير بياناته'), `<p class="small" style="margin-top:0">${esc(tr('لا يُصدَّر شيء إلا بموافقة مالك المنشأة من داخل وعد. اكتب السبب كما سيقرؤه.'))} <b>${esc(c.name)}</b></p>
+    <div class="fg">${field('السبب', `<textarea name="reason" rows="2" maxlength="300" required placeholder="${esc(tr('مثلا: طلبتَ اليوم بالهاتف نسخة كاملة من بياناتك'))}"></textarea>`, 'wide')}</div>${hist}`,
+    { ok: tr('أرسل الطلب للمالك'), onOk: async f => {
+      if ((f.reason || '').trim().length < 5) throw new Error('اكتب سبب التصدير كما سيقرؤه المالك');
+      await db.rpc('platform_export_request', { p_company: c.company_id, p_reason: f.reason }); toast(tr('أُرسل الطلب، وتقدر تصدّر بعد موافقة المالك')); } });
 }
 async function exportsLog() {
   const rows = await db.rpc('platform_exports_log');
