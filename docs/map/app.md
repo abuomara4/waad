@@ -224,7 +224,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **extras5.js**: chatNotifs, dashForm, dpRange, rfAnswers, rfButton, rfForm, rfLabel, siteBase, supportMailDialog, tkExtras, tkLate, tkMailto, tkSrcBadge, webchatSetup, x5Tick, x5Time, x5Whs
 - **extras6.js**: fjBadge, fjFinish, fjMap, fjMove, fjNet, fjView, fjqFlush, fjqGet
 - **extras7.js**: barcodeSvg, code128Values, code128Widths, ean13Bits, eanCheck, giftCardPrint, isEan13, riskLevel
-- **extras8.js**: auditorAccessCard, auditorPortal, lastMonthEnd, orderOverAvailable, pctTxt, stockReservedMap
+- **extras8.js**: auditorAccessCard, auditorPortal, lastMonthEnd, orderOverAvailable, pctTxt, referenceCard, stockReservedMap
 - **finance.js**: C, accounts, addrFields, addrLine, cashAccounts, debitNoteForm, docForm, docList, docView, ibanBank, paidMap, partyClean, partyImport, paymentForm, stockMap, zatcaBadge, zatcaBox
 - **finance2.js**: accOpts, allocateForm, bankAccs, jdForm, jdImport, jdView, journalDrafts
 - **finance3.js**: budgetWarn, vatDocs

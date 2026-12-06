@@ -288,3 +288,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0206_plan_storage.sql**: my_storage, platform_storage_extra_set, subscription_storage_by_plan
 - **0207_labels_giftcards_safety_audit.sql**: gift_card_active, gift_card_check, gift_card_issue, gift_card_left, gift_card_redeem, pos_sale_gift
 - **0208_cfo_gaps.sql**: acct_bal_ex, auditor_read, bad_debt_writeoff, commission_approve, commission_calc, commission_rate, commission_to_payroll, contract_rev_post, contract_rev_preview, ecl_post, ecl_preview, ensure_cfo_accounts, inv_writedown_post, my_audit_access, pay_approve_set, payment_batch, payment_batch_decide, payment_batch_post, stock_reserved, supplier_scores
+- **0209_references.sql**: platform_references, reference_set

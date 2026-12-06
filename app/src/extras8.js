@@ -193,3 +193,20 @@ async function auditorAccessCard(box) {
       await db.ins('audit_access', { company_id: S.cid, auditor: f.aud, email: f.em.trim().toLowerCase(), from_date: f.f, to_date: f.t, expires_on: f.x }); toast(tr('مُنحت الصلاحية')); auditorAccessCard(box); } });
   $$('[data-axs]', box).forEach(b => b.onclick = () => busy(b, async () => { await db.upd('audit_access', { id: 'eq.' + b.dataset.axs }, { active: false }); auditorAccessCard(box); }));
 }
+
+/* ---------- reference companies (0209): the owner chooses what Waad may say about his company ---------- */
+async function referenceCard(el) {
+  if (!el) return; const c = S.company || {};
+  el.innerHTML = `<h2>${esc(tr('منشأة مرجعية'))}</h2>
+    <p class="small muted" style="margin-top:0">${esc(tr('أصحاب المنشآت يسألون: «من يستخدم وعد بحجمي؟». إن رضيت عن وعد، اختر ما تسمح به. لا يُنشر شيء دون موافقتك، وتقدر تلغيها متى شئت. لا يرى فريق وعد بيانات منشأتك، بل أعدادا فقط: الموظفون ومسيرات الرواتب ومدة الاستخدام.'))}</p>
+    <label class="row small" style="gap:6px"><input type="checkbox" id="rfc" style="width:auto" ${c.ref_call ? 'checked' : ''}> ${esc(tr('أقبل اتصالا قصيرا من منشأة تفكر في وعد'))}</label>
+    <div id="rfcw" ${c.ref_call ? '' : 'hidden'} style="margin:6px 0 6px 0">${field('من يرد على الاتصال ورقمه', `<input id="rfn" maxlength="120" value="${esc(c.ref_contact || '')}" placeholder="${esc(tr('الاسم · 05XXXXXXXX'))}">`)}</div>
+    <label class="row small" style="gap:6px"><input type="checkbox" id="rfs" style="width:auto" ${c.ref_story ? 'checked' : ''}> ${esc(tr('أقبل كتابة قصة قصيرة عن تجربتنا، أراجعها قبل النشر'))}</label>
+    <label class="row small" style="gap:6px"><input type="checkbox" id="rfl" style="width:auto" ${c.ref_logo ? 'checked' : ''}> ${esc(tr('أقبل ذكر اسم منشأتنا أو شعارها في موقع وعد'))}</label>
+    <button class="btn" id="rfsv" style="margin-top:8px">${esc(tr('حفظ'))}</button>`;
+  $('#rfc', el).onchange = e => { $('#rfcw', el).hidden = !e.target.checked; };
+  $('#rfsv', el).onclick = () => busy($('#rfsv', el), async () => { try {
+    const v = { p_company: S.cid, p_call: $('#rfc', el).checked, p_story: $('#rfs', el).checked, p_logo: $('#rfl', el).checked, p_contact: $('#rfn', el).value || null };
+    await db.rpc('reference_set', v); Object.assign(S.company, { ref_call: v.p_call, ref_story: v.p_story, ref_logo: v.p_logo, ref_contact: v.p_call ? v.p_contact : null });
+    toast(tr(v.p_call || v.p_story || v.p_logo ? 'شكرا لك، سجّلنا موافقتك' : 'أُلغيت الموافقة')); } catch (e) { toast(e.message); } });
+}

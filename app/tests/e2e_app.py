@@ -2398,6 +2398,9 @@ with sync_playwright() as pw:
     for h, btn in [('#/commissions', '#cpn'), ('#/audit', '#axn')]:
         go(o, h); o.wait_for_selector(btn); o.click(btn); o.wait_for_selector('#dlg[open]'); o.wait_for_timeout(300); r = o.evaluate(A11Y)
         ok(r == '', 'accessibility: the dialog\'s controls are named · ' + h + ' ' + btn + (' · ' + r if r else '')); o.evaluate("document.getElementById('dlg').close()")
+    # reference companies (0209): the owner agrees from settings to a call from a prospect
+    go(o, '#/settings'); o.wait_for_selector('#myref #rfsv'); o.check('#rfc'); o.fill('#rfn', 'أبو فهد · 0500000000'); o.click('#rfsv'); o.wait_for_timeout(900)
+    ok(sql(f"select (ref_call and ref_contact is not null)::text from companies where id='{cid}'") == 'true', 'references: the owner agrees to a reference call from settings')
     ok(len(o.errors) == nerr, 'CFO gaps: no page errors · ' + '; '.join(o.errors[nerr:])[:300])
     # ---------- free gaps batch (0187–0188): kiosk, purchase agreements, website chat, team chat ----------
     nerr = len(o.errors)
@@ -2522,6 +2525,9 @@ with sync_playwright() as pw:
     go(pp, '#/companies'); pp.wait_for_selector('#pxlog'); pp.click('#pxlog'); pp.wait_for_selector('#dlg[open] table')
     ok('اتصال من المالك يطلب نسخة كاملة' in pp.inner_text('#dlg'), 'admin site: the export log shows who exported, when and why'); pp.click('#mx')
     # company activity (0183): counts and dates only, never a company's records
+    go(pp, '#/activity'); pp.wait_for_selector('#ppage table')
+    go(pp, '#/references'); pp.wait_for_selector('#ppage h1')
+    ok('المنشآت المرجعية' in pp.inner_text('#ppage') and 'أبو فهد' in pp.inner_text('#ppage'), 'admin site: reference companies listed with the contact the owner gave')
     go(pp, '#/activity'); pp.wait_for_selector('#ppage table')
     ok('نشاط المنشآت' in pp.inner_text('#ppage') and 'محمد العتيبي' not in pp.inner_text('#app'), 'admin site: company activity in counts and dates only')
     # system numbers

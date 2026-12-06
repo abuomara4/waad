@@ -1074,7 +1074,7 @@ VIEWS['#/settings'] = async page => {
      <p>${Object.entries(MODULES).map(([k, t]) => `<span class="badge ${modOn(k) ? 'ok' : ''}">${esc(tr(t))}${modOn(k) ? '' : ' · ' + esc(tr('غير مفعّل'))}</span>`).join(' ')}</p>${IN_APP ? '' : `<p class="muted small">${esc(tr('لتغيير الباقة أو فتح قسم تواصل مع إدارة وعد.'))}</p>`}</div>` : ''}
    ${has('owner') && !IN_APP ? '<div class="card" id="grpc"></div>' : ''}
    ${admin && !IN_APP ? '<div class="card" id="refc"></div>' : ''}
-   ${admin ? '<div class="card" id="mystore"></div>' : ''}${admin && !IN_APP ? '<div class="card" id="winvs"></div>' : ''}
+   ${admin ? '<div class="card" id="mystore"></div>' : ''}${has('owner') && !IN_APP ? '<div class="card" id="myref"></div>' : ''}${admin && !IN_APP ? '<div class="card" id="winvs"></div>' : ''}
    ${admin && (modOn('finance') || modOn('sales')) ? '<div class="card" id="zcard"></div>' : ''}
    ${admin ? '<div class="card" id="apic"></div><div class="card" id="whc"></div>' : ''}${has('owner', 'admin', 'finance') && modOn('sales') ? '<div class="card" id="lyc"></div>' : ''}
    ${admin && seeded ? `<div class="card"><h2>${esc(tr('بيانات تجريبية'))}</h2>
@@ -1116,6 +1116,7 @@ VIEWS['#/settings'] = async page => {
       <div style="height:10px;background:var(--line);border-radius:6px;overflow:hidden"><div style="height:100%;width:${lim ? pc : 0}%;background:${pc >= 90 ? 'var(--bad)' : pc >= 70 ? '#d4a017' : 'var(--ok)'}"></div></div>
       <p class="small" style="margin:6px 0 10px">${esc(tr('المستهلك'))} ${sz(usedMb)}${lim ? ` ${esc(tr('من أصل'))} ${sz(lim)} <span class="muted num">(${pc}%)</span>` : ''}</p>
       ${IN_APP ? '' : `<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/966554003226?text=${msg}">${esc(tr('اطلب مساحة إضافية'))}</a> <span class="small muted">${esc(tr('كل 50 جيجابايت بـ 49 ريالا شهريا شامل الضريبة'))}</span>`}`; }).catch(() => { const el = $('#mystore', page); if (el) el.remove(); });
+  if ($('#myref', page) && typeof referenceCard === 'function') referenceCard($('#myref', page));
   if ($('#winvs', page)) db.rpc('my_waad_invoices', { p_company: S.cid }).catch(() => []).then(inv => { const el = $('#winvs', page); if (!el) return; if (!inv.length) { el.remove(); return; }
     el.innerHTML = `<h2>${esc(tr('فواتير اشتراك وعد'))}</h2>` + tbl([{ t: 'رقم الفاتورة', h: x => `<span class="num">${esc(x.inv_no || '')}</span>` }, { t: 'التاريخ', h: x => `<span class="num">${esc(x.paid_on)}</span>` },
       { t: 'الباقة', h: x => esc(x.plan || '—') }, { t: 'المبلغ', r: 1, h: x => money(x.amount) }, { t: '', h: x => `<button class="btn sm" data-winv="${x.id}">${esc(tr('طباعة'))}</button>` }], inv);

@@ -6,7 +6,7 @@ const subState = c => c.status === 'trial' && c.trial_ends && c.trial_ends < tod
   : c.status === 'active' && c.sub_ends && c.sub_ends < today() ? ['انتهى الاشتراك', 'bad'] : SUB_ST[c.status] || [c.status, ''];
 const subEnd = c => c.status === 'trial' ? c.trial_ends : c.status === 'active' ? c.sub_ends : null;
 const daysLeft = d => d ? Math.round((new Date(d + 'T12:00:00Z') - new Date(today() + 'T12:00:00Z')) / 864e5) : null;
-const PTABS = [['home', 'الرئيسية'], ['companies', 'المنشآت'], ['activity', 'نشاط المنشآت'], ['support', 'طلبات الدعم'], ['billing', 'الإيرادات والباقات'], ['system', 'أرقام النظام'], ['errors', 'أخطاء النظام'], ['site', 'زوار الموقع'], ['content', 'محتوى الموقع'], ['news', 'الإعلانات'], ['team', 'فريق وعد']];
+const PTABS = [['home', 'الرئيسية'], ['companies', 'المنشآت'], ['activity', 'نشاط المنشآت'], ['references', 'المنشآت المرجعية'], ['support', 'طلبات الدعم'], ['billing', 'الإيرادات والباقات'], ['system', 'أرقام النظام'], ['errors', 'أخطاء النظام'], ['site', 'زوار الموقع'], ['content', 'محتوى الموقع'], ['news', 'الإعلانات'], ['team', 'فريق وعد']];
 const PV = {};   // tab id -> async (page, arg) => void   (#/company/<id> opens one company)
 const money0 = n => '\u2066\u20C1\u00A0' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '\u2069';   // with the riyal sign (core.js money)
 const MONTH0 = () => today().slice(0, 8) + '01';
@@ -205,6 +205,17 @@ function countBy(rows, key, names) {
 }
 const countCard = (title, list) => `<div class="card"><h2>${esc(tr(title))}</h2>${tbl([{ t: '', h: ([k]) => esc(k) }, { t: 'المنشآت', r: 1, h: ([, n]) => n }], list, { empty: 'لا توجد بيانات' })}</div>`;
 /* each company's use in counts and dates only (0183): who may leave, who needs a call */
+// reference companies (0209): the owners who agreed to a call, a story or their name on the site; counts only
+PV.references = async page => {
+  const rows = await db.rpc('platform_references'), IND = { trade: 'تجارة', contracting: 'مقاولات', services: 'خدمات', food: 'مطاعم وأغذية', industry: 'صناعة', health: 'صحة', education: 'تعليم وتدريب', tech: 'تقنية', other: 'أخرى' };
+  const yes = (b, t) => b ? `<span class="badge ok">${esc(tr(t))}</span>` : '';
+  page.innerHTML = `<h1>${esc(tr('المنشآت المرجعية'))}</h1><p class="muted small">${esc(tr('مالكون وافقوا من إعدادات منشآتهم على اتصال من عميل محتمل أو قصة أو ذكر الاسم. اختر لكل عميل منشأة بحجمه ونشاطه. الأعداد فقط، دون أي بيانات من المنشأة.'))}</p>
+    <div class="card">${tbl([{ t: 'المنشأة', h: r => `<a href="#/company/${r.id}">${esc(r.name)}</a><div class="small muted">${esc([IND[r.industry] ? tr(IND[r.industry]) : '', r.city || '', r.size ? r.size + ' ' + tr('موظف') : ''].filter(Boolean).join(' · '))}</div>` },
+      { t: 'الباقة', h: r => esc(r.plan || tr(r.status === 'trial' ? 'تجربة' : '')) }, { t: 'على وعد', r: 1, h: r => `<span class="num">${r.months}</span> ${esc(tr('شهر'))}` },
+      { t: 'الموظفون', r: 1, h: r => `<span class="num">${r.employees}</span>` }, { t: 'مسيرات الرواتب', r: 1, h: r => `<span class="num">${r.payrolls}</span>` },
+      { t: 'وافق على', h: r => yes(r.call, 'اتصال') + ' ' + yes(r.story, 'قصة') + ' ' + yes(r.logo, 'الاسم في الموقع') },
+      { t: 'للتواصل', h: r => r.contact ? `<span dir="auto">${esc(r.contact)}</span>` : '—' }, { t: 'منذ', h: r => `<span class="num">${esc(r.since || '')}</span>` }], rows, { empty: 'لم توافق أي منشأة بعد' })}</div>`;
+};
 PV.activity = async page => {
   const rows = await db.rpc('platform_activity');
   const RISK = ['', 'تنبيه', 'خطر', 'خطر عال'], ST = { trial: 'تجربة', active: 'مشترك', pending: 'بانتظار القبول' };

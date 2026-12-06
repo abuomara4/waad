@@ -6431,6 +6431,24 @@ select t.err($$select public.supplier_scores('$$ || :'cid' || $$', current_date 
 select t.err($$select public.contract_rev_preview('$$ || :'cid' || $$', current_date)$$, '42501|مصرح', 'contract revenue: another company cannot see it');
 select t.ok((select count(*) = 0 from public.commissions) and (select count(*) = 0 from public.audit_access), 'commissions / auditor access: another company sees none');
 reset role;
+-- ================= REFERENCE COMPANIES (0209) =================
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.reference_set('$$ || :'cid' || $$', true, false, false, '')$$, 'من يرد', 'references: a call needs who answers it');
+select public.reference_set(:'cid', true, true, false, 'أبو فهد · 0500000000');
+select t.ok((select ref_call and ref_story and not ref_logo and ref_at is not null from public.companies where id = :'cid'), 'references: the owner agrees to a call and a story');
+select t.err($$select public.platform_references()$$, '42501|مصرح|فريق', 'references: only the Waad team sees the list');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.err($$select public.reference_set('$$ || :'cid' || $$', false, false, true)$$, '42501|لمالك', 'references: only the owner decides');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select x as refrow from jsonb_array_elements(public.platform_references()) x where x->>'id' = :'cid' \gset
+select t.ok((:'refrow'::jsonb->>'call')::boolean and (:'refrow'::jsonb ? 'payrolls') and (:'refrow'::jsonb ? 'employees') and not (:'refrow'::jsonb ? 'salary'), 'references: the Waad team sees the company that agreed, with counts only');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.reference_set(:'cid', false, false, false);
+select t.ok((select not ref_call and ref_contact is null and ref_at is null from public.companies where id = :'cid'), 'references: the owner can withdraw, and the contact is cleared');
+reset role;
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

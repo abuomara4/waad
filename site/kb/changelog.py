@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('6 ديسمبر 2026', '6 December 2026', [
+  ('حزمة المشتريات وتقنية المعلومات في الموقع: مركز البيانات ومزوّده، وإجابات استبيان الأمان، والوثائق المتاحة عند الطلب', 'A procurement and IT pack on the website: the data centre and its provider, answers to the security questionnaire, and the documents available on request'),
+  ('برنامج المنشآت المرجعية: يختار المالك من الإعدادات أن يستقبل اتصالا من منشأة تفكر في وعد، أو قصة عن تجربته، أو ذكر اسمه', 'A reference programme: the owner chooses in settings to take a call from a company considering Waad, a story about their experience, or their name being mentioned'),
   ('إيرادات عقود المقاولات حسب نسبة الإنجاز (IFRS 15): أصول العقود والتزاماتها في آخر كل شهر، والعقد الخاسر يُثبت خسارته', 'Contract revenue by percentage of completion (IFRS 15): contract assets and liabilities at each month end, and a loss-making contract books its loss'),
   ('مخصص خسائر الائتمان المتوقعة حسب عمر الدين (IFRS 9)، وشطب الديون المعدومة على المخصص', 'An expected credit loss allowance by age of the debt (IFRS 9), and bad-debt write-offs against it'),
   ('اعتماد ثانٍ لدفعات سداد الموردين فوق مبلغ يحدده المالك، ولا يعتمدها من أعدّها', 'A second approval for supplier payment batches above an amount the owner sets, never by the person who prepared it'),
