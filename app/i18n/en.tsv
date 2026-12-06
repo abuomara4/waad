@@ -735,6 +735,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أيام دون إصابة	Days without an injury
 أيام ضائعة	Days lost
 أيام في الشهر	days per month
+أيام لتقرر	days to decide
 أيام مجانية حصلت عليها	Free days earned
 أيام مستحقة	Days due
 أيام من الشهر التالي	days of the following month
@@ -1541,6 +1542,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ادعُ منشأة	Invite a company
 ادعُ منشأة واحصل على شهر مجاني	Invite a company, get a free month
 ادفع الأقساط السابقة أولاً	Pay the earlier instalments first
+ادفع بعد أول مسير صحيح	Pay after your first correct payroll
 اربط البريد الذي تستقبل عليه المنشأة طلبات التوظيف	Connect the mailbox where the company receives job applications
 اربط الفرصة بالحملة من صفحة الفرصة	link the opportunity to the campaign from its page
 اربط بريد الدعم الخاص بمنشأتك	Connect your company's own support mailbox
@@ -4571,6 +4573,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بحث في الشروحات	Search the guides
 بحث في القائمة	Search the list
 بحث في الموظفين	Search employees
+بحد أقصى	at most until
 بحد ما خُفّض للصنف	up to what was written down for the item
 بحري	sea
 بحريني	Bahraini
@@ -5089,6 +5092,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تجديدات	Renewals
 تجربة	Trial
 تجربتك المجانية	Your free trial
+تجربتك المجانية مستمرة حتى تعتمد أول مسير رواتب حقيقي	Your free trial continues until you approve your first real payroll
 تجريبي	test
 تجريبية	Trial
 تجميع منتج عند البيع	Kit assembled on sale

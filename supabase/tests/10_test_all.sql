@@ -6496,6 +6496,16 @@ select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenti
 select public.reference_set(:'cid', false, false, false);
 select t.ok((select not ref_call and ref_contact is null and ref_at is null from public.companies where id = :'cid'), 'references: the owner can withdraw, and the contact is cleared');
 reset role;
+-- ================= «ادفع بعد أول مسير صحيح» (0212) =================
+select t.ok(public.trial_live_until('2026-12-01', null) = '2027-01-15' and public.trial_live_until('2026-12-01', '2026-11-20') = '2026-12-01' and public.trial_live_until(null, null) is null,
+  'pay after payroll: an unproven trial lives 45 days past its end, a proven one ends on time');
+update public.company_subscriptions set status = 'trial', trial_ends = current_date - 1, payroll_proven_on = null where company_id = :'cnoap';
+select t.ok(public.module_on(:'cnoap', 'hr'), 'pay after payroll: a trial past its end stays open while no payroll was approved');
+update public.company_subscriptions set trial_ends = current_date - 46 where company_id = :'cnoap';
+select t.ok(not public.module_on(:'cnoap', 'hr'), 'pay after payroll: but not more than 45 days');
+update public.company_subscriptions set trial_ends = current_date - 1, payroll_proven_on = current_date - 10 where company_id = :'cnoap';
+select t.ok(not public.module_on(:'cnoap', 'hr'), 'pay after payroll: once a payroll was approved, the trial ends on its date');
+select t.ok((select payroll_proven_on is not null from public.company_subscriptions where company_id = :'cid'), 'pay after payroll: approving the first payroll marks the company proven');
 -- ================= «محاسبك في وعد»: filing deadlines and book checks (0211) =================
 select t.ok((select period_start = '2026-10-01' and period_end = '2026-12-31' and due = '2027-01-31' from public.vat_period_of('2026-12-06', false)), 'filings: a quarterly VAT period and its due date (last day of the next month)');
 select t.ok((select period_start = '2026-12-01' and period_end = '2026-12-31' and due = '2027-01-31' from public.vat_period_of('2026-12-06', true)), 'filings: a monthly VAT period and its due date');

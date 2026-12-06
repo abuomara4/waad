@@ -785,9 +785,11 @@ function routeModule(h) {
   for (const [m, rs] of Object.entries(MOD_ROUTES)) if (rs.includes(r)) return m;
   return null;
 }
+// 0212 «ادفع بعد أول مسير صحيح»: until the first payroll run is approved the trial carries on, at most 45 days past its end (same rule as trial_live_until)
+const trialEnd = s => !s || !s.trial_ends ? null : s.payroll_proven_on ? s.trial_ends : new Date(new Date(s.trial_ends + 'T12:00:00Z').getTime() + 45 * 864e5).toISOString().slice(0, 10);
 const subLive = () => { const s = S.sub; if (!s) return true;
   if (s.status === 'active') return !s.sub_ends || s.sub_ends >= today();
-  if (s.status === 'trial') return !s.trial_ends || s.trial_ends >= today();
+  if (s.status === 'trial') return !s.trial_ends || trialEnd(s) >= today();
   return false; };   // pending (waiting for Waad's approval) and suspended: closed
 // a new company waits until the Waad team accepts it (admin site → المنشآت)
 function pendingView() {
@@ -986,10 +988,12 @@ function drawSubBar() {
   const box = $('#subbar'), s = S.sub; if (!box) return;
   if (IN_APP) { box.innerHTML = ''; return; }
   if (!s || !has('owner', 'admin') || !['trial', 'active'].includes(s.status)) { box.innerHTML = ''; return; }
-  const end = s.status === 'trial' ? s.trial_ends : s.sub_ends; if (!end) { box.innerHTML = ''; return; }
+  const end = s.status === 'trial' ? trialEnd(s) : s.sub_ends; if (!end) { box.innerHTML = ''; return; }
   const n = Math.round((new Date(end + 'T12:00:00Z') - new Date(today() + 'T12:00:00Z')) / 864e5), trial = s.status === 'trial';
   const what = trial ? tr('تجربتك المجانية') : tr('اشتراكك'), link = SITE_URL + 'contact.html#contact';
+  const unproven = trial && !s.payroll_proven_on && n >= 0;   // 0212: the trial waits for the first approved payroll
   const msg = n < 0 ? (trial ? tr('انتهت تجربتك المجانية') : tr('انتهى اشتراكك')) + ` (<span class="num">${esc(end)}</span>)`
+    : unproven ? `${esc(tr('تجربتك المجانية مستمرة حتى تعتمد أول مسير رواتب حقيقي، ثم 7 أيام لتقرر'))} · ${esc(tr('بحد أقصى'))} <span class="num">${esc(end)}</span> <a href="#/payroll">${esc(tr('مسير الرواتب'))}</a>`
     : `${esc(what)}: <b>${esc(tr(daysAr(n)))}</b> · ${esc(tr('تنتهي'))} <span class="num">${esc(end)}</span>`;
   const act = trial ? tr('اشترك الآن') : tr('جدّد الاشتراك');
   box.innerHTML = `<div class="subbar ${n < 0 ? 'bad' : n <= 3 ? 'warn' : ''}" role="status"><span>${msg}</span>

@@ -95,13 +95,13 @@ def team():
 # ---------- 2. 3 days before the end → the customer ----------
 def remind():
     rows = json.loads(psql("""select coalesce(json_agg(x), '[]') from (
-      select s.company_id, c.name, s.status, case when s.status = 'trial' then s.trial_ends else s.sub_ends end as ends,
-             (case when s.status = 'trial' then s.trial_ends else s.sub_ends end) - (now() at time zone 'Asia/Riyadh')::date as days,
+      select s.company_id, c.name, s.status, case when s.status = 'trial' then public.trial_live_until(s.trial_ends, s.payroll_proven_on) else s.sub_ends end as ends,
+             (case when s.status = 'trial' then public.trial_live_until(s.trial_ends, s.payroll_proven_on) else s.sub_ends end) - (now() at time zone 'Asia/Riyadh')::date as days,
              (select u.email from public.members m join auth.users u on u.id = m.user_id where m.company_id = c.id and m.role = 'owner' limit 1) as email
         from public.company_subscriptions s join public.companies c on c.id = s.company_id
        where s.status in ('trial','active')
-         and (case when s.status = 'trial' then s.trial_ends else s.sub_ends end) between (now() at time zone 'Asia/Riyadh')::date and (now() at time zone 'Asia/Riyadh')::date + 3
-         and s.reminded_end is distinct from (case when s.status = 'trial' then s.trial_ends else s.sub_ends end)
+         and (case when s.status = 'trial' then public.trial_live_until(s.trial_ends, s.payroll_proven_on) else s.sub_ends end) between (now() at time zone 'Asia/Riyadh')::date and (now() at time zone 'Asia/Riyadh')::date + 3
+         and s.reminded_end is distinct from (case when s.status = 'trial' then public.trial_live_until(s.trial_ends, s.payroll_proven_on) else s.sub_ends end)
        limit 50) x"""))
     if not rows:
         print('no reminders due'); return

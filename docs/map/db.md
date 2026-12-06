@@ -164,7 +164,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0059_demo_data.sql**: demo_clear, demo_seed
 - **0062_admin_site.sql**: my_announcements, platform_announcements, platform_site_stats, site_content, site_hit
 - **0063_admin_team.sql**: admin_email, password_changed
-- **0068_approval_and_duration.sql**: company_sub_init, module_on
+- **0068_approval_and_duration.sql**: company_sub_init
 - **0069_admin_billing.sql**: platform_delete_note, platform_guard, platform_plans_list
 - **0070_company_profile.sql**: company_usage
 - **0071_admin_mfa_reminders.sql**: is_platform_admin, platform_needs_mfa
@@ -293,3 +293,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0209_references.sql**: platform_references, reference_set
 - **0210_idle_export_consent.sql**: export_request_decide, export_request_live, export_requests_guard, idle_policy_set, platform_company_export, platform_export_request, platform_export_requests, platform_export_withdraw
 - **0211_books_guide.sql**: books_checks, books_settings_set, filing_calendar, filing_calendar_core, filing_reminder_sent, filing_reminders_due, vat_period_of
+- **0212_pay_after_payroll.sql**: module_on, payroll_proves_trial, trial_live_until

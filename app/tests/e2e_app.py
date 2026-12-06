@@ -2663,7 +2663,7 @@ with sync_playwright() as pw:
     pp.select_option('#dlg select[name=status]', 'trial'); pp.fill('#dlg input[name=days]', '7'); modal_ok(pp); pp.wait_for_timeout(600)
     ok(sql("(select status || '|' || (trial_ends - current_date) from company_subscriptions s join companies c on c.id = s.company_id where c.name = 'منشأة تنتظر القبول')") == 'trial|7', 'admin accepts it as a 7-day trial')
     wp.click('#pchk'); wp.wait_for_selector('#nav'); ok(True, 'once accepted the owner gets into the system')
-    wp.wait_for_selector('.subbar'); ok('متبقي 7 أيام' in wp.inner_text('.subbar') and wp.locator('.subbar a').count() == 1, 'the owner sees the trial countdown (7 days left) with «subscribe now»')
+    wp.wait_for_selector('.subbar'); ok('حتى تعتمد أول مسير رواتب' in wp.inner_text('.subbar') and wp.locator('.subbar a[href="#/payroll"]').count() == 1 and wp.locator('.subbar a').count() == 2, 'pay after payroll (0212): before the first approved payroll the trial bar says it lasts until then, with «subscribe now» and a link to payroll')
     ok(sql("(select xfer_consent_at is not null from companies where name = 'منشأة تنتظر القبول')") == 'true', 'the consent to storage outside the Kingdom is recorded with the company')
     pp.wait_for_selector('#csub'); pp.click('#csub'); pp.wait_for_selector('#dlg input[name=ends]')
     pp.select_option('#dlg select[name=status]', 'active'); pp.fill('#dlg input[name=days]', '30'); modal_ok(pp); pp.wait_for_timeout(600)
