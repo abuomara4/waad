@@ -531,7 +531,7 @@ h1,h2,h3,.ph-co{font-family:WaadSAR,"Plus Jakarta Sans","Noto Kufi Arabic","IBM 
 .top{padding-top:max(12px,calc(env(safe-area-inset-top) + 6px))}
 @media(max-width:860px){.top{padding-top:max(10px,calc(env(safe-area-inset-top) + 6px))}
  .side{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px + env(safe-area-inset-bottom))}}
-.auth{padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.auth{padding-top:calc(64px + env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .page{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 dialog{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 .wv-x{top:calc(10px + env(safe-area-inset-top))}
@@ -593,6 +593,22 @@ body:has(#asfab:not([hidden])) .page{padding-bottom:calc(84px + env(safe-area-in
 @media (prefers-reduced-motion:reduce){#asplash{animation-timing-function:steps(1,end)}}
 .aseg{gap:8px;margin-bottom:14px}.aseg .btn{flex:1;justify-content:center;min-height:48px;font-size:15px}
 .afoot.acopy{margin-top:4px}
+/* sign-in on phones: the whole form fits one screen (no scrolling), the theme/language buttons stay in the corner beside a smaller logo */
+@media (max-width:600px){
+  .auth{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:calc(8px + env(safe-area-inset-bottom));align-content:start;align-content:safe center}
+  .auth .brand{margin:6px 0 4px}.auth .wlogo{height:46px}
+  .atools{top:calc(8px + env(safe-area-inset-top));left:8px}.atools .btn{min-width:38px;min-height:38px}
+  .atag{margin:0 0 10px;font-size:13px}
+  .auth .card{padding:14px}
+  .auth h2{margin:0 0 10px;font-size:18px}
+  .aseg{margin-bottom:10px}.aseg .btn{min-height:42px;font-size:14px}
+  .auth .card .note{padding:8px 12px;margin:0 0 10px}
+  .auth .card input:not([type=checkbox]){min-height:44px;padding-block:8px}
+  .auth #sso .row{margin:8px 0 4px!important}.auth #sso .btn{min-height:44px}
+  .auth p.muted.small{margin:10px 0 0}
+  .afoot{margin-top:6px}.afoot.acopy{display:none}
+  #af>div[style*="height:10px"]{height:4px!important}#af>div[style*="height:12px"]{height:8px!important}
+}
 /* «رشيد»: an article of the Labor Law keeps its lines and paragraphs */
 .asm .aslaw{white-space:pre-line}.asm .aslawx{margin-top:6px}.asm .aslawx summary{cursor:pointer;color:var(--acc-txt);font-size:13px}.asm .asnote{color:var(--acc-txt);margin:2px 0 4px}
 /* «ماذا نفعل؟» (0175): numbered recommendations, the urgent ones marked */
@@ -633,7 +649,7 @@ html[lang=en] .tl .ar,html:not([lang=en]) .tl .en{display:none!important}
 
 /* brand pattern (guide p. 7): the symbol repeated at 18°, faint, behind the sign-in screen */
 .auth::before{content:"";position:absolute;inset:0;background:url(data:image/webp;base64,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) 0 0/96px 96px repeat;opacity:.09;pointer-events:none}
-.auth>*{position:relative}
+.auth>*:not(.atools){position:relative}
 :root[data-theme="dark"] .auth::before{opacity:.06}
 @media print{.auth::before{display:none}}
 
