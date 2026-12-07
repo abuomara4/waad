@@ -497,7 +497,7 @@ function authView(tab = LS.get('waad.authtab') || 'staff', msg = '') {
   const links = IN_APP ? '' : step === 'code' ? `<a href="#" data-go="in">صاحب منشأة؟ ادخل بالبريد</a> · <a href="#" data-go="up">منشأة جديدة؟ أنشئ حسابا</a>`
     : split ? `<a href="#" data-go="up">حساب جديد بالبريد</a>`
     : `<a href="#" data-go="staff">الدخول برمز المنشأة</a> · ${tab === 'in' ? '<a href="#" data-go="up">حساب جديد بالبريد</a>' : '<a href="#" data-go="in">لديك حساب؟ دخول بالبريد</a>'}`;
-  app.innerHTML = `<div class="auth"><div class="atools"><button type="button" class="btn sm" id="theme" data-theme-btn="icon"></button><button type="button" class="btn sm" id="lg" data-nt lang="${LANG === 'en' ? 'ar' : 'en'}" aria-label="${LANG === 'en' ? 'العربية' : 'English'}" title="${LANG === 'en' ? 'العربية' : 'English'}">${LANG === 'en' ? 'ع' : 'EN'}</button></div><div class="abox">${brand()}<div class="atag">${esc(tr('حلول دقيقة.. لوعد موثوق'))}</div><div class="card">
+  app.innerHTML = `<div class="auth"><div class="abox"><div class="atools"><button type="button" class="btn sm" id="theme" data-theme-btn="icon"></button><button type="button" class="btn sm" id="lg" data-nt lang="${LANG === 'en' ? 'ar' : 'en'}" aria-label="${LANG === 'en' ? 'العربية' : 'English'}" title="${LANG === 'en' ? 'العربية' : 'English'}">${LANG === 'en' ? 'ع' : 'EN'}</button></div>${brand()}<div class="atag">${esc(tr('حلول دقيقة.. لوعد موثوق'))}</div><div class="card">
     ${seg}${tab !== 'staff' && !split ? `<h2>${tab === 'in' ? 'دخول الإدارة بالبريد' : 'حساب جديد بالبريد'}</h2>` : ''}
     ${msg ? `<div class="note">${esc(msg)}</div>` : ''}${firm}
     <form id="af" novalidate>${body}<div id="aerr"></div><div style="height:12px"></div><button class="btn pri full" id="ab">${btn}</button>${foot}</form><div id="sso"></div></div>
@@ -627,6 +627,8 @@ async function loadContext(pre) {
   if (!S.companies.length) return false;
   let c = S.companies.find(x => x.company_id === S.cid) || S.companies[0];
   S.cid = c.company_id; LS.set('waad.cid', S.cid); S.role = c.role; S.roles = new Set(c.roles && c.roles.length ? c.roles : [c.role]); S.emp = c.employee_id; S.mustChange = !!c.must_change_password; if (c.code) { LS.set('waad.ccode', c.code); LS.set('waad.cname', c.name); }
+  // next time the sign-in page opens on the right tab: employee for an account signed in with company code + employee number, management for e-mail or Google sign-in
+  if (S.session && S.session.user && S.session.user.email) LS.set('waad.authtab', /@staff\.waad\.app$/i.test(S.session.user.email) ? 'staff' : 'in');
   const fr = ['accountant', 'storekeeper', 'manager', 'employee'].filter(r => S.roles.has(r));   // jobs whose permissions HR sets (0111, 0112)
   // everything the start needs goes out in one round (each round trip to the server costs ~0.25 s from Riyadh)
   const [[co], [sub], , fp, me, pf, team, grp, plan, , prj0, dlv0] = await Promise.all([db.get('companies', { id: 'eq.' + S.cid }), db.get('company_subscriptions', { company_id: 'eq.' + S.cid }).catch(() => []), preloadNames(),

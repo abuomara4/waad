@@ -3,6 +3,7 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('7 ديسمبر 2026', '7 December 2026', [
+  ('شاشة الدخول تفتح على «دخول الإدارة» أو «دخول الموظف» حسب آخر دخول لك، وزرّا الوضع الليلي واللغة بمحاذاة طرف النموذج، والنموذج يظهر كاملا في الشاشات القصيرة', 'The sign-in screen opens on «Management» or «Employee» according to your last sign-in, the dark-mode and language buttons line up with the edge of the form, and the form fits short screens'),
   ('شاشة الدخول على الجوال تظهر كاملة دون تمرير، وزرّا الوضع الليلي واللغة في الزاوية لا يغطيان الشعار على الجوال والكمبيوتر', 'The sign-in screen fits one phone screen without scrolling, and the dark-mode and language buttons sit in the corner clear of the logo on phones and computers'),
   ('«افحص مسيرك» في الحاسبات المجانية: الصق مسير الشهر من Excel لترى التأمينات والصافي ومجموع التحويل، وتنبيها عن الآيبان الخاطئ أو المكرر والحسم فوق نصف الأجر؛ الفحص داخل متصفحك ولا يُرسل شيء', '«Check your payroll» in the free calculators: paste the month from Excel to see GOSI, net pay and the transfer total, with warnings on wrong or repeated IBANs and deductions above half the wage; it runs in your browser and nothing is sent'),
   ('ضمان ملف حماية الأجور: إذا رُفض الملف بسبب خطأ من وعد فالشهر التالي من اشتراكك مجاني', 'Wage protection file guarantee: if the file is rejected because of an error by Waad, your next month is free'),
