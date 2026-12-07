@@ -37,7 +37,11 @@ with sync_playwright() as p:
       const sup = await db.get('parties', { company_id: 'eq.' + c, kind: 'eq.supplier' });
       out.bills = [];
       for (const [ref, lines] of [['S-2041', [['PRD-01', 15, 1300], ['PRD-02', 20, 390]]], ['S-2057', [['PRD-02', 12, 385]]]]) { try { out.bills.push(await db.rpc('post_purchase_bill', { p_company: c, p_doc: { party: sup[0].id, ref, lines: lines.map(([code, qty, price]) => ({ item: by[code].id, qty, price })) } })); } catch (e) { out.bills.push('ERR ' + e.message); } }
-      const d = new Date(); try { out.run = await db.rpc('payroll_prepare', { p_company: c, p_year: d.getFullYear(), p_month: d.getMonth() + 1 }); } catch (e) { out.run = 'ERR ' + e.message; }
+      // last month's payroll prepared, signed by HR and finance, approved and paid (payslips and the wage protection file ready); this month's left as a draft
+      const d = new Date(), pm = d.getMonth() === 0 ? 12 : d.getMonth(), py = d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear();
+      try { const pr = await db.rpc('payroll_prepare', { p_company: c, p_year: py, p_month: pm }); await db.rpc('payroll_sign', { p_run: pr }); await db.rpc('payroll_sign', { p_run: pr });
+        await db.rpc('payroll_approve', { p_run: pr }); await db.rpc('payroll_mark_paid', { p_run: pr, p_account: '1120' }); out.paid = pr; } catch (e) { out.paid = 'ERR ' + e.message; }
+      try { out.run = await db.rpc('payroll_prepare', { p_company: c, p_year: d.getFullYear(), p_month: d.getMonth() + 1 }); } catch (e) { out.run = 'ERR ' + e.message; }
       out.projects = (await db.get('projects', { company_id: 'eq.' + c })).map(p => p.id);
       return out; }""")
     print(json.dumps(res, ensure_ascii=False)[:600])

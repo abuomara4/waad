@@ -2,6 +2,10 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('8 ديسمبر 2026', '8 December 2026', [
+  ('النسخة التجريبية تعرض «محاسبك في وعد» بمواعيده ومهامه، وشهر رواتب معتمدا ومصروفا، دون شريط الاشتراك', 'The demo shows «Your accountant in Waad» with its deadlines and tasks, and an approved, paid payroll month, without the subscription bar'),
+  ('صفحتا الحاسبات وحزمة المشتريات لا تتجاوزان عرض الجوال، وخيار «بدون» في حاسبة السعر بلغة الصفحة', 'The calculators and procurement pack pages fit the phone width, and the «None» option in the price calculator follows the page language'),
+ ]),
  ('7 ديسمبر 2026', '7 December 2026', [
   ('زر الدخول بحساب Google يظهر فورا في شاشة الدخول دون انتظار', 'The «Continue with Google» button appears at once on the sign-in screen'),
   ('شاشة الدخول تفتح على «دخول الإدارة» أو «دخول الموظف» حسب آخر دخول لك، وزرّا الوضع الليلي واللغة بمحاذاة طرف النموذج، والنموذج يظهر كاملا في الشاشات القصيرة', 'The sign-in screen opens on «Management» or «Employee» according to your last sign-in, the dark-mode and language buttons line up with the edge of the form, and the form fits short screens'),

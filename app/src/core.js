@@ -1004,7 +1004,7 @@ const daysAr = n => n === 0 ? 'اليوم آخر يوم' : n === 1 ? 'متبقي
 // the owner sees how long the trial or the subscription has left, counting down every day
 function drawSubBar() {
   const box = $('#subbar'), s = S.sub; if (!box) return;
-  if (IN_APP) { box.innerHTML = ''; return; }
+  if (IN_APP || DEMO) { box.innerHTML = ''; return; }   // the public demo has its own «start your free trial» strip
   if (!s || !has('owner', 'admin') || !['trial', 'active'].includes(s.status)) { box.innerHTML = ''; return; }
   const end = s.status === 'trial' ? trialEnd(s) : s.sub_ends; if (!end) { box.innerHTML = ''; return; }
   const n = Math.round((new Date(end + 'T12:00:00Z') - new Date(today() + 'T12:00:00Z')) / 864e5), trial = s.status === 'trial';
