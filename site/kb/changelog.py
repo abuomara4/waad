@@ -2,6 +2,10 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('7 ديسمبر 2026', '7 December 2026', [
+  ('«افحص مسيرك» في الحاسبات المجانية: الصق مسير الشهر من Excel لترى التأمينات والصافي ومجموع التحويل، وتنبيها عن الآيبان الخاطئ أو المكرر والحسم فوق نصف الأجر؛ الفحص داخل متصفحك ولا يُرسل شيء', '«Check your payroll» in the free calculators: paste the month from Excel to see GOSI, net pay and the transfer total, with warnings on wrong or repeated IBANs and deductions above half the wage; it runs in your browser and nothing is sent'),
+  ('ضمان ملف حماية الأجور: إذا رُفض الملف بسبب خطأ من وعد فالشهر التالي من اشتراكك مجاني', 'Wage protection file guarantee: if the file is rejected because of an error by Waad, your next month is free'),
+ ]),
  ('6 ديسمبر 2026', '6 December 2026', [
   ('ادفع بعد أول مسير صحيح: التجربة المجانية لا تنتهي قبل أن تعتمد أول مسير رواتب حقيقي (حتى 21 يوما إضافية)، ثم 7 أيام لتقرر', 'Pay after your first correct payroll: the free trial does not end before you approve your first real payroll (up to 21 more days), then 7 days to decide'),
   ('«محاسبك في وعد»: مواعيد إقرارات ضريبة القيمة المضافة والزكاة والاستقطاع مع تذكير قبلها بعشرة أيام، ومهام الشهر بلغة بسيطة، ومراجعة آلية للدفاتر', '«Your accountant in Waad»: VAT, zakat and withholding deadlines with a reminder ten days before, the month\'s tasks in plain words, and an automatic review of the books'),

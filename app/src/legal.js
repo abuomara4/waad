@@ -31,8 +31,9 @@ const LEGAL = {
       ['Changes', 'If this policy changes materially we will ask you to accept the new version when you sign in.']] },
   },
   terms: {
-    ar: { t: 'الشروط والأحكام', d: 'آخر تحديث: 6 ديسمبر 2026، الإصدار 2026-11', s: [
+    ar: { t: 'الشروط والأحكام', d: 'آخر تحديث: 7 ديسمبر 2026، الإصدار 2026-11', s: [
       ['التجربة والاشتراك', 'تبدأ كل منشأة بتجربة مجانية مدتها 14 يوما، ولا تنتهي قبل أن تعتمد المنشأة أول مسير رواتب لها في النظام (حتى 21 يوما بعد نهايتها)، وبعد اعتماده تستمر 7 أيام على الأقل، ثم تستمر باشتراك مدفوع حسب الباقة المختارة وما تشمله من أقسام وحد للموظفين، والأسعار المعلنة شاملة ضريبة القيمة المضافة. إذا انتهت التجربة أو الاشتراك دون تجديد تُقفل الأقسام وتبقى البيانات محفوظة وفق بند «مدة الحفظ» في سياسة الخصوصية.'],
+      ['ضمان ملف حماية الأجور', 'إذا رُفض ملف حماية الأجور الذي أعدّه وعد بسبب خطأ في حساب وعد أو في تنسيق الملف، لا بسبب بيانات أدخلتها المنشأة، يُضاف شهر مجاني إلى اشتراك المنشأة، بشرط إبلاغنا خلال 30 يوما من الرفض مع إرفاق إشعار الرفض. هذا الشهر هو تعويضنا الوحيد عن الرفض، ولا يشمل أي غرامة أو التزام آخر.'],
       ['الخدمة', 'نبذل عناية معقولة لاستمرار الخدمة وحماية البيانات، مع نسخ احتياطي يومي مشفّر. قد تتوقف الخدمة مؤقتا للصيانة أو لأسباب خارجة عن إرادتنا، وقد نطوّر المزايا أو نغيّرها، ولا نحذف بيانات منشأة إلا وفق سياسة الخصوصية أو بطلب مالكها.'],
       ['الحساب', 'لكل حساب منشأة واحدة. أنت مسؤول عن سرية كلمة مرورك وعن كل ما يتم من حسابك، وعن صلاحيات المستخدمين الذين تضيفهم.'],
       ['البيانات', 'أنت مسؤول عن صحة ما تُدخله وعن نظامية جمعه، وعن إبلاغ موظفيك وعملائك بأن بياناتهم تُحفظ لدى مزوّد سحابي خارج المملكة (اليابان). يمكنك البدء ببياناتك الفعلية من أول يوم في التجربة، واستكمال العمل عليها عند الاشتراك.'],
@@ -41,8 +42,9 @@ const LEGAL = {
       ['النتائج والحسابات', 'يحسب وعد الرواتب ونهاية الخدمة والضريبة وفق الأنظمة السعودية حسب البيانات المدخلة، لكنه لا يغني عن مراجعة المختص، ولا يتحمل مسؤولية قرار يُبنى على نتائجه دون مراجعة.'],
       ['الإيقاف', 'يحق لنا إيقاف أي حساب يخالف هذه الشروط أو يهدد أمن الخدمة.'],
       ['النظام المطبق', 'تخضع هذه الشروط لأنظمة المملكة العربية السعودية.']] },
-    en: { t: 'Terms of Use', d: 'Last updated: 6 December 2026, version 2026-11', s: [
+    en: { t: 'Terms of Use', d: 'Last updated: 7 December 2026, version 2026-11', s: [
       ['Trial and subscription', 'Every company starts with a 14-day free trial, which does not end before the company approves its first payroll in the system (up to 21 days after its end), and after that approval lasts at least 7 more days; then continues on a paid subscription according to the chosen plan, with its modules and employee limit; listed prices include VAT. If the trial or subscription ends without renewal, the modules close and the data is kept as set out in «Retention» in the privacy policy.'],
+      ['Wage protection file guarantee', 'If a wage protection file prepared by Waad is rejected because of an error in the calculation by Waad or in the format of the file, not because of data the company entered, one free month is added to the subscription of the company, provided you tell us within 30 days of the rejection and attach the rejection notice. This month is our only compensation for the rejection and does not cover any fine or other liability.'],
       ['The service', 'We take reasonable care to keep the service running and the data protected, with an encrypted daily backup. The service may stop for a while for maintenance or for reasons beyond our control, and we may develop or change features. We delete a company\'s data only under the privacy policy or at its owner\'s request.'],
       ['Account', 'Each account has one company. You are responsible for keeping your password secret, for everything done from your account, and for the permissions of the users you add.'],
       ['Data', 'You are responsible for the accuracy of what you enter, for collecting it lawfully, and for informing your employees and customers that their data is stored with a cloud provider outside the Kingdom (Japan). You can start with your real data from day one of the trial and keep it if you subscribe.'],

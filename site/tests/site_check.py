@@ -52,6 +52,8 @@ with sync_playwright() as pw:
     g.goto(t + '#tnit'); g.wait_for_timeout(200); g.fill('#tnit input[name=total]', '0'); ok('واحد على الأقل' in g.inner_text('#tnit .tout'), 'tools: Nitaqat refuses zero employees')
     g.goto(t + '#tgosi'); g.wait_for_timeout(200); g.fill('#tgosi input[name=basic]', '8000'); g.fill('#tgosi input[name=housing]', '2000'); g.fill('#tgosi input[name=first]', '2020-01-01'); g.wait_for_timeout(100)
     ok('975.00' in g.inner_text('#tgosi .tout'), 'tools: GOSI 9.75% for a Saudi registered before July 2024')
+    g.goto(t + '#tcheck'); g.wait_for_selector('#tcheck .tchk'); ct = g.inner_text('#tcheck .tout')
+    ok('9,525.00' in ct and '975.00' in ct and 'الآيبان مكرر' in ct and 'غير صحيح' in ct and '93' in ct and '⚠ 2' in ct, 'tools: payroll check (Ahmed net 9,525 after 975 GOSI; bad IBAN, duplicate IBAN and Art. 93 flagged)')
     g.goto('file://' + os.path.join(SITE, 'pricing.html')); g.wait_for_selector('#pq .tout p'); g.fill('#pq input[name=n]', '40'); g.check('#pq input[name=sell]'); g.wait_for_timeout(100)
     ok('1,149' in g.inner_text('#pq .tout') and '1,499' in g.inner_text('#pq .tout'), 'pricing: the price calculator works (40 employees who sell = Numow 1,149, Riyada 1,499)')
     # «مساعد وعد» on the website: loads on demand, prices from the published plans, answers from the knowledge centre
