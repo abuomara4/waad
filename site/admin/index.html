@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="83e8d247fd68">
+<meta name="waad-build" content="8eedad11a7e7">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -1366,13 +1366,28 @@ async function loadContext(pre) {
 // The buttons appear only for the providers
 // switched on in Supabase (Authentication → Providers, docs/SSO.md); Supabase returns to the app with #access_token=…, which
 // authFromLink below already takes. Not inside the iPhone shell: Google refuses sign-in in embedded web views.
+// Google / Microsoft buttons: drawn at once from the providers remembered on this device, then checked against the server
+// (the settings request alone took a moment, so the button used to appear late)
 async function ssoButtons(el, tab) {
   if (ADMIN || window.Capacitor) return;
-  const r = await fetch(CFG.url + '/auth/v1/settings', { headers: { apikey: CFG.key } }).catch(() => null);
-  const st = r && r.ok ? await r.json().catch(() => null) : null, ex = (st && st.external) || {};
+  const known = LS.get('waad.sso');
+  if (Array.isArray(known)) ssoDraw(el, tab, known);
+  const st = await ssoSettings();
+  if (!st) return;   // offline or the server did not answer: keep what was drawn
+  const ex = st.external || {}, on = ['google', 'azure'].filter(k => ex[k]);
+  LS.set('waad.sso', on);
+  if (!known || on.join() !== known.join()) ssoDraw(el, tab, on);
+}
+let ssoReq = null;   // one settings request per page load, shared by every sign-in screen
+function ssoSettings() {
+  return ssoReq || (ssoReq = fetch(CFG.url + '/auth/v1/settings', { headers: { apikey: CFG.key } }).then(r => r.ok ? r.json() : null).catch(() => null)
+    .then(st => { if (!st) ssoReq = null; return st; }));
+}
+function ssoDraw(el, tab, on) {
+  if (!el.isConnected) return;
   const ps = [['google', 'Google', '<path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" fill="#4285F4"/><path d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" fill="#34A853"/><path d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z" fill="#FBBC05"/><path d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1z" fill="#EA4335"/>'],
-    ['azure', 'Microsoft', '<path d="M3 3h8.5v8.5H3z" fill="#F25022"/><path d="M12.5 3H21v8.5h-8.5z" fill="#7FBA00"/><path d="M3 12.5h8.5V21H3z" fill="#00A4EF"/><path d="M12.5 12.5H21V21h-8.5z" fill="#FFB900"/>']].filter(p => ex[p[0]]);
-  if (!ps.length || !el.isConnected) return;
+    ['azure', 'Microsoft', '<path d="M3 3h8.5v8.5H3z" fill="#F25022"/><path d="M12.5 3H21v8.5h-8.5z" fill="#7FBA00"/><path d="M3 12.5h8.5V21H3z" fill="#00A4EF"/><path d="M12.5 12.5H21V21h-8.5z" fill="#FFB900"/>']].filter(p => on.includes(p[0]));
+  if (!ps.length) { el.innerHTML = ''; return; }
   const back = location.origin + location.pathname;
   el.innerHTML = `<div class="row" style="align-items:center;gap:8px;margin:14px 0 10px"><span style="flex:1;border-top:1px solid var(--line)"></span><span class="muted small">${esc(tr('أو'))}</span><span style="flex:1;border-top:1px solid var(--line)"></span></div>
     ${ps.map(([k, n, svg]) => `<a class="btn full" data-sso="${k}" href="${esc(CFG.url + '/auth/v1/authorize?provider=' + k + (k === 'azure' ? '&scopes=email' : '') + '&redirect_to=' + encodeURIComponent(back))}" style="margin-top:6px;gap:8px;justify-content:center">
@@ -1410,6 +1425,7 @@ setInterval(() => { if (idleOver()) idleOut(); }, 30000);
 const rememberBox = () => `<label class="row small" style="gap:6px;margin-top:10px"><input type="checkbox" name="remember" checked style="width:auto"> <span>${esc(tr('تذكر دخولي على هذا الجهاز'))}</span></label>`;
 function rememberSet(on) { LS.set('waad.noremember', on ? null : 1); try { sessionStorage.setItem('waad.live', '1'); sessionStorage.setItem('waad.unlocked', '1'); } catch (e) {} }
 async function boot() {
+  if (!S.session && !ADMIN && !window.Capacitor) ssoSettings();   // start asking for the sign-in providers while the page loads
   try { if (LS.get('waad.noremember') && S.session && !sessionStorage.getItem('waad.live')) setSession(null); } catch (e) {}
   if (idleOver()) return idleOut();
   const link = await authFromLink();
