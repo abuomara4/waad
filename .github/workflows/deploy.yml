@@ -159,7 +159,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A site/app/index.html site/admin/index.html site/*.html app/waad-app.html app/waad-admin.html app/waad-demo.html site/app/chunks app/chunks site/demo/index.html site/demo/chunks
           if git diff --cached --quiet; then echo "no app changes"; exit 0; fi
-          git commit -q -m "Deploy ${GITHUB_SHA::7}: built app [skip ci]"
+          # no «[skip ci]»: a push made with GITHUB_TOKEN never starts another workflow run, and the tag made Cloudflare Pages
+          # (waad-4k1.pages.dev) skip the built app, so it stayed one deploy behind
+          git commit -q -m "Deploy ${GITHUB_SHA::7}: built app"
           # another deploy may have published in the meantime: the built files are generated, so ours (newer source) wins
           git pull -q --rebase --autostash -X theirs origin main
           git push -q origin HEAD:main

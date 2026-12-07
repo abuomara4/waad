@@ -51,7 +51,7 @@ A push that changes only the marketing website (site/ except site/app and site/a
 `.github/workflows/deploy.yml`: on push to `main` it runs the DB tests + i18n check + build + browser tests, then (main only) applies NEW Supabase migrations and publishes the app.
 One repository secret the owner adds once (Settings → Secrets and variables → Actions):
 - `SUPABASE_DB_URL` — Supabase → Project Settings → Database → connection string (URI, session pooler).
-Publishing needs no token: the deploy job commits the built app to `site/app/index.html` on `main` with its own `GITHUB_TOKEN` (commit tagged `[skip ci]`), and GitHub Pages serves `main` /.
+Publishing needs no token: the deploy job commits the built app to `site/app/index.html` on `main` with its own `GITHUB_TOKEN` (no `[skip ci]` tag: a GITHUB_TOKEN push starts no workflow, and the tag made Cloudflare Pages skip the build), and GitHub Pages serves `main` /.
 First deploy treats migrations up to `supabase/BASELINE` as already applied by hand and applies the rest.
 After that: edit source → build + tests green → commit → push. CI migrates Supabase and deploys. No manual SQL editor, no manual file upload.
 
