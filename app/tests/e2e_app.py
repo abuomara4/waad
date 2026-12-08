@@ -1326,6 +1326,16 @@ with sync_playwright() as pw:
     ok(sql("select count(*) from finance_permissions where role='manager' and perm='hr_att'") == '1' and e.locator('#pdep').count() == 0, 'the deputy sets job permissions but cannot name a deputy')
     e.locator('input[data-r=manager][data-p=hr_att]').uncheck(); e.wait_for_timeout(400)
     o.select_option('#pdep', ''); o.click('#pdepsave'); o.wait_for_timeout(500); go(e, '#/home')
+    # department delegation (0214): the payroll preparation goes to an employee; signing stays with HR
+    ok('#/delegate' in o.inner_html('#nav'), 'the delegation screen is in the menu')
+    go(o, '#/delegate'); o.wait_for_selector(f'input[data-u="{uemp}"][data-p=hr_pay_prep]')
+    o.locator(f'input[data-u="{uemp}"][data-p=hr_pay_prep]').check(); o.wait_for_timeout(700)
+    ok(sql(f"select count(*) from dept_delegations where user_id='{uemp}' and perm in ('hr_pay_prep','hr_pay')") == '2' and 'تفويض' in o.inner_text('#page'), 'the head delegates payroll preparation; it is logged')
+    e.reload(); e.wait_for_selector('#nav'); ok('#/payroll' in e.inner_html('#nav'), 'the delegate gets the payroll page in the menu')
+    go(e, '#/payroll'); e.wait_for_selector('#page h1'); ok(e.locator('#np').count() == 1 and e.locator('#cut').count() == 0, 'the delegate can prepare a payroll but not set the closing day')
+    o.wait_for_selector(f'input[data-u="{uemp}"][data-p=hr_pay_prep]'); o.locator(f'input[data-u="{uemp}"][data-p=hr_pay_prep]').uncheck(); o.wait_for_timeout(700)
+    ok(sql(f"select count(*) from dept_delegations where user_id='{uemp}' and perm='hr_pay_prep'") == '0' and int(sql(f"select count(*) from dept_delegation_log where user_id='{uemp}' and action='revoke'")) >= 1, 'withdrawing the delegation is logged')
+    go(e, '#/home')
 
     # ---------- approval routes, request journey, tickets and visas ----------
     go(o, '#/home'); go(o, '#/workflows'); o.wait_for_selector('[data-wk=leave]')

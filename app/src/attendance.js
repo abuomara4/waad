@@ -139,9 +139,9 @@ async function attToday(box) {
       <div class="card kpi"><div class="muted small">لم يسجّلوا بعد</div><div class="v num ${c(['pending']) ? 'bad' : ''}">${c(['pending'])}</div></div>
       <div class="card kpi"><div class="muted small">في إجازة</div><div class="v num">${c(['leave'])}</div></div></div>
     ${tbl([{ t: 'الموظف', h: r => esc((em[r.employee_id] || {}).full_name || '') }, { t: 'الحالة', h: r => atBadge(r.status) }, { t: 'الحضور', h: r => `<span class="num">${hm(r.check_in)}</span>` }, { t: 'الانصراف', h: r => `<span class="num">${hm(r.check_out)}</span>` }, { t: 'التأخير', h: lateCell }],
-      rows.filter(r => r.status !== 'na'), { empty: 'لا يوجد موظفون', onRow: isHR() })}
-    <p class="muted small">يوم <span class="num">${d}</span> بتوقيت الرياض.${isHR() ? ' اضغط على أي موظف لتعديل حضوره.' : ''}</p>`;
-  if (isHR()) bindRows(box, rows.filter(r => r.status !== 'na'), r => attEdit(r, em));
+      rows.filter(r => r.status !== 'na'), { empty: 'لا يوجد موظفون', onRow: attEditor() })}
+    <p class="muted small">يوم <span class="num">${d}</span> بتوقيت الرياض.${attEditor() ? ' اضغط على أي موظف لتعديل حضوره.' : ''}</p>`;
+  if (attEditor()) bindRows(box, rows.filter(r => r.status !== 'na' && (isHR() || r.employee_id !== S.emp)), r => attEdit(r, em));
 }
 async function attMonth(box, sub) {
   const [ymArg, empArg] = String(sub || '').split(':');
@@ -155,8 +155,8 @@ async function attMonth(box, sub) {
   if (empArg) {
     box.innerHTML = pick + tbl([{ t: 'التاريخ', h: r => `${esc(dayName(r.day))} <span class="num muted">${fdate(r.day)}</span>` }, { t: 'الحالة', h: r => atBadge(r.status) }, { t: 'الحضور', h: r => `<span class="num">${hm(r.check_in)}</span>` }, { t: 'الانصراف', h: r => `<span class="num">${hm(r.check_out)}</span>` },
       { t: 'التأخير', h: lateCell }, { t: 'خروج مبكر', h: r => mins(r.early_min) }, { t: 'إضافي', h: r => mins(r.extra_min) }, { t: 'إضافي معتمد', h: r => r.ot_min ? `<span class="ok">${mins(r.ot_min)}</span>` : '—' }, { t: 'ملاحظة', h: r => esc(r.note || '') }],
-      rows.filter(r => r.status !== 'na'), { empty: 'لا توجد بيانات', onRow: isHR() });
-    if (isHR()) bindRows(box, rows.filter(r => r.status !== 'na'), r => attEdit(r, em));
+      rows.filter(r => r.status !== 'na'), { empty: 'لا توجد بيانات', onRow: attEditor() });
+    if (attEditor()) bindRows(box, rows.filter(r => r.status !== 'na' && (isHR() || r.employee_id !== S.emp)), r => attEdit(r, em));
   } else {
     const sumBy = id => { const l = rows.filter(r => r.employee_id === id); const n = s => l.filter(r => s.includes(r.status)).length;
       return { id, present: n(['present', 'late', 'open', 'nocheckout']), absent: n(['absent']), leave: n(['leave']), noout: n(['nocheckout']), late: l.reduce((a, r) => a + n0(r.late_min), 0), extra: l.reduce((a, r) => a + n0(r.extra_min), 0), ot: l.reduce((a, r) => a + n0(r.ot_min), 0) }; };

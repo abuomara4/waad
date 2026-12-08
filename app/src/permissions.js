@@ -59,6 +59,30 @@ VIEWS['#/permissions'] = async page => {
   $$('input[data-p]', page).forEach(c => c.onchange = async () => { try { await db.rpc('set_finance_permission', { p_company: S.cid, p_role: c.dataset.r, p_perm: c.dataset.p, p_allowed: c.checked }); toast(tr('تم الحفظ')); } catch (e) { c.checked = !c.checked; toast(e.message); } });
 };
 
+/* ===== «تفويض صلاحيات القسم» (0214): a department head (HR, finance, a manager) hands a permission he holds to someone in his department
+   or a direct report, e.g. Khalid reviews attendance, Fahd prepares the payroll and the HR manager signs it. Owner/admin can delegate anything.
+   A delegation adds to the person's permissions; the preparer never signs his own work (signing stays with the HR / finance roles). ===== */
+VIEWS['#/delegate'] = async page => {
+  if (!has('owner', 'admin', 'hr', 'finance', 'manager')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لرؤساء الأقسام.'))}</div>`; return; }
+  const [d, log] = await Promise.all([db.rpc('delegate_list', { p_company: S.cid }), db.get('dept_delegation_log', { company_id: 'eq.' + S.cid, order: 'at.desc', limit: 50 }).catch(() => [])]);
+  const perms = (d && d.perms) || [], people = (d && d.people) || [];
+  const nm = {}; people.forEach(p => (nm[p.user_id] = p.name));
+  const lbl = p => tr(FPERMS[p] || p);
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('تفويض صلاحيات القسم'))}</h1><div class="muted">${esc(tr('فوّض أي موظف في قسمك بمتابعة عمل من أعمال القسم، مثل مراجعة الحضور أو إعداد مسير الرواتب، وتبقى أنت من يعتمد.'))}</div></div></div>
+    <div class="note">${esc(tr('تفوّض فقط ما تملكه من صلاحيات، ولموظفي قسمك أو من يتبعونك مباشرة. من يُعدّ المسير لا يعتمده: الاعتماد يبقى للموارد البشرية ثم المالية. كل تفويض أو سحب يُسجل أدناه، ويصل للمفوَّض تنبيه.'))}</div>
+    ${!perms.length ? `<div class="card"><p class="muted">${esc(tr('ليست لديك صلاحيات يمكن تفويضها.'))}</p></div>` : !people.length ? `<div class="card"><p class="muted">${esc(tr('لا يوجد موظفون في قسمك لديهم حساب في وعد. ادعهم من «المستخدمون والدعوات» أولا.'))}</p></div>` :
+    `<div class="card"><h2>${esc(tr('الموظفون والصلاحيات المفوّضة'))}</h2>
+      ${tbl([{ t: 'الموظف', h: p => `<b>${esc(p.name || '—')}</b>${p.emp_no ? ` <span class="small muted num">${esc(String(p.emp_no))}</span>` : ''}<div class="small muted">${esc([p.title, p.dept].filter(Boolean).join(' · '))}</div>` },
+        { t: 'الصلاحيات المفوّضة', h: p => perms.map(k => `<label class="small" style="display:block"><input type="checkbox" data-u="${p.user_id}" data-p="${k}" ${(p.perms || []).includes(k) ? 'checked' : ''}> ${esc(lbl(k))}</label>`).join('') }], people)}</div>`}
+    <div class="card"><h2>${esc(tr('سجل التفويض'))}</h2>
+      ${tbl([{ t: 'التاريخ', h: x => `<span class="num">${esc(String(x.at).slice(0, 16).replace('T', ' '))}</span>` }, { t: 'الموظف', h: x => esc(nm[x.user_id] || '—') },
+        { t: 'الصلاحية', h: x => esc(lbl(x.perm)) }, { t: 'الإجراء', h: x => `<span class="badge ${x.action === 'grant' ? 'ok' : ''}">${esc(tr(x.action === 'grant' ? 'تفويض' : 'سحب'))}</span>` },
+        { t: 'بواسطة', h: x => esc(x.by_name || '—') }], log || [], { empty: 'لا يوجد تفويض بعد' })}</div>`;
+  $$('input[data-u]', page).forEach(c => c.onchange = async () => {
+    try { await db.rpc('dept_delegate_set', { p_company: S.cid, p_user: c.dataset.u, p_perm: c.dataset.p, p_allowed: c.checked }); toast(tr('تم الحفظ')); route(); }
+    catch (e) { c.checked = !c.checked; toast(e.message); } });
+};
+
 /* ===== «سجل الوصول» (0128): who opened sensitive data. The owner and admins read it; nobody can edit it ===== */
 const ACCESS_K = { employee: 'ملف موظف', payroll: 'مسير رواتب', payslip: 'قسيمة راتب', bank_file: 'ملف بنك أو حماية أجور', report: 'تقرير موارد بشرية', file: 'مرفق', export: 'تصدير بيانات المنشأة' };
 VIEWS['#/accesslog'] = async (page, arg, q) => {

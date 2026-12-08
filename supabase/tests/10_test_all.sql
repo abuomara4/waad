@@ -6528,6 +6528,51 @@ select t.err($$select public.books_checks('$$ || :'cid' || $$')$$, '42501|مصر
 select t.err($$select * from public.filing_reminders_due()$$, '42501|permission', 'filings: the reminder list is for the notify job only');
 reset role;
 select t.ok((select count(*) from public.filing_reminders_due() where company_id = :'cid') >= 0, 'filings: the notify job can list due reminders');
+-- delegation inside a department (0214): the HR manager hands payroll preparation to an employee of her department
+insert into public.departments(company_id, name) values (:'cid', 'الموارد البشرية - تفويض') returning id as d_hr \gset
+update public.employees set department_id = :'d_hr' where id in (:'e_hr', :'e_emp');
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.payroll_prepare('$$ || :'cid' || $$', 2031, 1)$$, '42501|مصرح', 'delegation: before it, an employee cannot prepare the payroll');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((public.delegate_list(:'cid')->'perms') ? 'hr_pay_prep' and not ((public.delegate_list(:'cid')->'perms') ? 'je'), 'delegation: HR may hand out HR permissions only');
+select t.ok(exists(select 1 from jsonb_array_elements(public.delegate_list(:'cid')->'people') x where x->>'user_id' = :'u_emp'), 'delegation: an employee of her department is listed');
+select t.ok(not exists(select 1 from jsonb_array_elements(public.delegate_list(:'cid')->'people') x where x->>'user_id' = :'u_acc'), 'delegation: someone from another department is not listed');
+select public.dept_delegate_set(:'cid', :'u_emp', 'hr_pay_prep', true);
+select t.err($$select public.dept_delegate_set('$$ || :'cid' || $$', '$$ || :'u_emp' || $$', 'je', true)$$, '42501|قسمك', 'delegation: HR cannot hand out a finance permission');
+select t.err($$select public.dept_delegate_set('$$ || :'cid' || $$', '$$ || :'u_acc' || $$', 'hr_att', true)$$, '42501|قسمك', 'delegation: HR cannot delegate to another department');
+select t.err($$select public.dept_delegate_set('$$ || :'cid' || $$', '$$ || :'u_hr' || $$', 'hr_att', true)$$, '42501|قسمك', 'delegation: nobody delegates to themselves');
+reset role;
+select t.ok((select count(*) = 2 from public.dept_delegations where company_id = :'cid' and user_id = :'u_emp' and perm in ('hr_pay_prep','hr_pay')), 'delegation: preparing the payroll also grants viewing it');
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select public.payroll_prepare(:'cid', 2031, 1) as run_dl \gset
+select t.ok((select count(*) > 0 from public.payroll_lines where run_id = :'run_dl'), 'delegation: the delegate prepares the payroll and sees its lines');
+select t.err($$select public.payroll_sign('$$ || :'run_dl' || $$')$$, '42501|مصرح', 'delegation: the delegate cannot sign the HR step');
+select t.ok((select count(*) = 2 from public.dept_delegations where company_id = :'cid'), 'delegation: the delegate reads their own delegations');
+reset role;
+select t.ok((select prepared_by = :'u_emp'::uuid and prepared_name is not null from public.payroll_runs where id = :'run_dl'), 'delegation: the run records who prepared it');
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok(public.payroll_sign(:'run_dl') = 'hr', 'delegation: the HR manager signs what the delegate prepared');
+select public.dept_delegate_set(:'cid', :'u_emp', 'hr_pay_prep', false);
+select public.dept_delegate_set(:'cid', :'u_emp', 'hr_att_edit', true);
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select public.att_set(:'cid', :'e_hr', '2026-11-02', '08:00', '16:00', 'تصحيح بتفويض');
+select t.ok(exists(select 1 from public.attendance where employee_id = :'e_hr' and day = '2026-11-02'), 'delegation: the attendance delegate corrects a colleague''s attendance');
+select t.err($$select public.att_set('$$ || :'cid' || $$', '$$ || :'e_emp' || $$', '2026-11-02', '08:00', '16:00', 'تعديل ذاتي')$$, '42501|مصرح', 'delegation: the attendance delegate cannot correct their own attendance');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+reset role;
+select t.ok((select count(*) = 2 from public.dept_delegation_log where company_id = :'cid' and user_id = :'u_emp' and perm = 'hr_pay_prep'), 'delegation: the grant and the withdrawal are logged');
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.payroll_prepare('$$ || :'cid' || $$', 2031, 2)$$, '42501|مصرح', 'delegation: after withdrawal the employee cannot prepare again');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.err($$select public.delegate_list('$$ || :'cid' || $$')$$, '42501|مصرح', 'delegation: an outsider cannot list another company''s people');
+select t.err($$select public.dept_delegate_set('$$ || :'cid' || $$', '$$ || :'u_emp' || $$', 'hr_att', true)$$, '42501|قسمك', 'delegation: an outsider cannot delegate');
+select t.ok((select count(*) = 0 from public.dept_delegations), 'delegation: an outsider reads no delegations');
+reset role;
+delete from public.payroll_runs where id = :'run_dl';
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

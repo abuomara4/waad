@@ -428,6 +428,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أعد فتح وعد ثم حاول مرة أخرى	Reopen Waad and try again
 أعد للموظف	refund the employee
 أعداد وتواريخ فقط	Counts and dates only
+أعدّه	Prepared by
 أعدّه واعتمده	Prepared and approved by
 أعزب	Single
 أعضاء الفريق	Team members
@@ -794,6 +795,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أُضيفت خطة القالب	The template's plan was added
 أُضيفت ساعات الإضافي لـ	Overtime hours added for
 أُضيفت للإجازة التعويضية	Added to compensatory leave
+أُعطيت صلاحية	You were given a permission
 أُعيد إلى السجلات النشطة	Back among the active records
 أُعيد التقييم في هذا التاريخ	Already revalued on this date
 أُعيد التقييم للمقيّم	Review returned to the reviewer
@@ -1098,11 +1100,13 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إعادة للمقيّم	Return to reviewer
 إعداد	Prepare
 إعداد المتجر	Store settings
+إعداد المسير للموارد البشرية أو لمن فوّضه مديرها	Preparing the payroll is for HR or someone its manager delegated
 إعداد المطعم	Restaurant setup
 إعداد الموازنة	Set up budget
 إعداد شكل الشيك	Cheque layout
 إعداد مسير	Prepare payroll
 إعداد مسير الأسبوع	Prepare the week's sheet
+إعداد مسير الرواتب وتعديله	Prepare and edit the payroll
 إعداد مسير شهر	Prepare monthly payroll
 إعداد مسيرات الرواتب	Preparing payroll
 إعدادات	Settings
@@ -1539,6 +1543,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اخصم أجر الإجازة يدوياً في المسير القادم	deduct the leave pay manually in the next payroll
 ادخل بالبريد	sign in with e-mail
 ادخل بوابة فاتورة	Sign in to the Fatoora portal
+ادعهم من	invite them from
 ادعُ منشأة	Invite a company
 ادعُ منشأة واحصل على شهر مجاني	Invite a company, get a free month
 ادفع الأقساط السابقة أولاً	Pay the earlier instalments first
@@ -2358,6 +2363,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الاعتماد النهائي للمسير للمدير العام	The final payroll approval is for the general manager
 الاعتماد النهائي وترحيل القيد	Final approval and post the entry
 الاعتماد والسداد	Approval and payment
+الاعتماد يبقى للموارد البشرية ثم المالية	approval stays with HR, then finance
 الاعتمادات	Approvals
 الاعتمادات المنتظرة وأهم التنبيهات	approvals waiting and the top alerts
 الافتراضي	Default
@@ -2590,6 +2596,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التفصيل	Detail
 التفعيل	Activation
 التفويض	The delegation
+التفويض لموظفي قسمك فقط	delegation is only for staff in your department
 التقارير	Reports
 التقارير التي تصله	Reports he receives
 التقارير تصل للمالك فقط	reports go to the owner only
@@ -3207,6 +3214,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الصلاحيات	Permissions
 الصلاحيات الخاصة تحل محل صلاحيات دوره في المالية والمخزون	Personal permissions replace the role's finance and inventory permissions
 الصلاحيات الخاصة لأي شخص تحل محل صلاحيات وظيفته	A person's own permissions replace their job's permissions
+الصلاحيات المفوّضة	Delegated permissions
 الصلاحيات وتقنية المعلومات	Access rights and IT
 الصلاحيات يحددها مالك المنصة	Permissions are set by the platform owner
 الصلاحية	Role
@@ -4249,6 +4257,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الموظفون لا يسجلون هنا	Employees don't sign up here
 الموظفون والأقسام	employees and departments
 الموظفون والرواتب والحضور والمستندات وصلاحيات الموظفين	employees, payroll, attendance, documents and staff access
+الموظفون والصلاحيات المفوّضة	Staff and delegated permissions
 الموظفون والمستندات	Employees and documents
 الموظفون ومسيرات الرواتب ومدة الاستخدام	staff, payroll runs and time on Waad
 الموظفين	employees
@@ -5317,6 +5326,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تشغيلية أخرى	Other operating
 تشهد المنشأة بأن	The company certifies that
 تصبح الإجازة السنوية	annual leave becomes
+تصحيح الحضور واعتماد الإضافي	Correct attendance and approve overtime
 تصدر الفاتورة الضريبية المبسطة عند عودة الاتصال	The simplified tax invoice is issued when the connection returns
 تصدر الفواتير من	Invoices are issued from
 تصدر شهادة الخدمة في آخر يوم عمل أو بعده	The service certificate is issued on or after the last working day
@@ -5524,8 +5534,11 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تفعيل المتجر	Switch on the store
 تفعيل المحادثة	Switch on chat
 تفعيل نقاط الولاء للعملاء المسجلين	Turn on loyalty points for registered customers
+تفويض	Delegated
 تفويض الاعتمادات	Delegate approvals
 تفويض جديد	New delegation
+تفويض صلاحيات القسم	Department delegation
+تفوّض فقط ما تملكه من صلاحيات	You can delegate only permissions you hold
 تقادم	obsolescence
 تقارير	Reports
 تقارير الإدارة بالإيميل	Management reports by e-mail
@@ -7098,6 +7111,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 سجل التصدير	Export log
 سجل التصدير لا يتغيّر	The export log cannot be changed
 سجل التصدير لا يُحذف	The export log cannot be deleted
+سجل التفويض	Delegation log
 سجل التنفيذ	Work log
 سجل التواصل	Contact log
 سجل الرواتب	Salary history
@@ -8332,6 +8346,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فواتير موردين متأخرة أكثر من	supplier bills overdue more than
 فوترة الساعات المعتمدة	Invoice approved hours
 فوترها البائع	Invoiced by the seller
+فوّض أي موظف في قسمك بمتابعة عمل من أعمال القسم	Delegate any employee in your department to handle a department task
 في	in
 في Outlook افتح الإعدادات ← البريد ← إعادة التوجيه، وحوّل رسائل بريد التوظيف إلى بريد Gmail هذا (في Microsoft 365 يفعّل مسؤول تقنية المعلومات السماح بالتحويل).	In Outlook open Settings → Mail → Forwarding and forward the recruitment mailbox to this Gmail address (in Microsoft 365 the IT administrator allows forwarding).
 في إجازة	On leave
@@ -8638,6 +8653,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 كل تصدير لبيانات منشأة من لوحة الإدارة	Every export of a company's data from the admin site
 كل تصدير لبيانات منشأة من لوحة الإدارة، ولا يمكن حذفه أو تعديله.	Every export of a company's data from the admin site; it cannot be deleted or changed.
 كل تغيير يُحفظ في سجل التدقيق	Every change is kept in the audit log
+كل تفويض أو سحب يُسجل أدناه	every grant or withdrawal is logged below
 كل جهة في سطر	one per line
 كل حالات الدخول	Any sign-in status
 كل حركات الكشف مطابقة	Every statement line is matched
@@ -9137,6 +9153,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يمكن طلب تعديل الحقل	You cannot request a change to the field
 لا يمكنك البت في طلبك	You can't decide your own request
 لا يمكنك تعديل صلاحياتك بنفسك	You cannot change your own access
+لا يمكنك تفويض صلاحية ليست من قسمك	You cannot delegate a permission outside your department
+لا يمكنك تفويض هذا الشخص	You cannot delegate to this person
 لا يمكنك تقييم نفسك	You cannot review yourself
 لا يملك حسابا بعد	No account yet
 لا يملك حساباً بعد	No account yet
@@ -9164,6 +9182,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يوجد تطبيق مصادقة مربوط	No authenticator app is linked
 لا يوجد تظلم قائم	There is no pending grievance
 لا يوجد تفويض	No delegation
+لا يوجد تفويض بعد	No delegations yet
 لا يوجد تنفيذ مسجل	No work recorded
 لا يوجد تواصل مسجّل	No contact recorded
 لا يوجد جرد	No stock counts
@@ -9223,6 +9242,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يوجد موظفون على رأس العمل في هذه الفترة	No active employees in this period
 لا يوجد موظفون غير سعوديين	No non-Saudi employees
 لا يوجد موظفون في فريقك	No employees in your team
+لا يوجد موظفون في قسمك لديهم حساب في وعد	No one in your department has a Waad account
 لا يوجد موظفون في هذا القسم	No employees in this department
 لا يوجد موظفون يغادرون حاليا	No employees are leaving now
 لا يوجد موظفون يغادرون حالياً	No employees are leaving now
@@ -9540,6 +9560,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ليس صورة أو	is not an image or
 ليس في ورقة هذا الجرد	Not on this count sheet
 ليس مستودع أمانة	Not a consignment warehouse
+ليست لديك صلاحيات يمكن تفويضها	You have no permissions you can delegate
 ليست لديك صلاحية لهذا الإجراء	You don't have permission for this action
 ليست لديك هذه الصلاحية في لوحة الإدارة	You do not have this permission on the admin site
 ليست لديك هذه الصلاحية في لوحة الإدارة, اطلبها من مالك المنصة	You do not have this permission on the admin site, ask the platform owner for it
@@ -9766,6 +9787,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مثل المنطقة أو القناة أو خط المنتج	such as region, channel or product line
 مثل قيود وزوهو بوكس وأودو	such as Qoyod, Zoho Books and Odoo
 مثل كرتون	e.g. carton
+مثل مراجعة الحضور أو إعداد مسير الرواتب	such as reviewing attendance or preparing the payroll
 مثل ملف	such as the file
 مثل منصة	such as the
 مثل: إيجار المكتب لشهر نوفمبر	e.g. office rent for November
@@ -10098,6 +10120,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مسير الشهر معتمد	The month's payroll is approved
 مسير رواتب	Payroll run
 مسير رواتب بانتظار اعتماد المالية	Payroll awaiting finance approval
+مسير رواتب بانتظار اعتماد الموارد البشرية	Payroll awaiting HR approval
 مسير رواتب بانتظار اعتمادك النهائي	Payroll awaiting your final approval
 مسير رواتب شهر	Payroll for
 مسير هذا الشهر معتمد	This month's payroll is approved
@@ -10518,6 +10541,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 من يملك الرابط يستطيع فتح الكشك	Anyone with the link can open the kiosk
 من ينضم يوم	Whoever joins on day
 من ينوب عن الموارد البشرية في الصلاحيات	HR deputy for permissions
+من يُعدّ المسير لا يعتمده	whoever prepares the payroll does not approve it
 منتج مجمّع	Kit
 منتجات مقترحة لعميل	Suggested products for a customer
 منتظم	Regular
@@ -11016,6 +11040,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 هذه الصفحة خاصة بكم؛ لا تشاركوا رابطها.	This page is private to you; do not share its link.
 هذه الصفحة لإدارة المنشأة	This page is for the company management
 هذه الصفحة لإدارة المنشأة.	This page is for the company's management.
+هذه الصفحة لرؤساء الأقسام	This page is for department heads
 هذه الصفحة للإدارة والمالية	This page is for management and finance
 هذه الصفحة للمالك والإدارة والموارد البشرية والمالية	This page is for the owner, admins, HR and finance
 هذه الصفحة للمالك والإدارة والموارد البشرية والمالية.	This page is for the owner, admins, HR and finance.
@@ -11210,6 +11235,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وبيطلب منه النظام يغيّر كلمة المرور أول ما يدخل	and they will be asked to change the password at first sign-in
 وتأشيرات الخروج والعودة لغير السعوديين بعد اعتماد طلباتهم	and exit/re-entry visas for non-Saudis after their requests are approved
 وتؤخذ المصروفات الأخرى من أسابيع فعلية من آخر	other spending is taken from real weeks of the last
+وتبقى أنت من يعتمد	and you remain the one who approves
 وتبقى الرواتب وفواتير الموردين والأقساط والضريبة كما هي	and payroll, supplier bills, instalments and VAT stay as they are
 وتبقى الساعات المسجلة عليها في المشروع بلا مهمة	its logged hours stay in the project without a task
 وتبقى الضريبة على كامل الفاتورة	and VAT stays on the whole invoice
@@ -11476,6 +11502,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ولم يشترها هو بعد	that this customer has not bought yet
 ولمسح قيمة اكتب	to clear a value write
 ولمواعيد التحصيل	For collection dates
+ولموظفي قسمك أو من يتبعونك مباشرة	to staff in your department or your direct reports
 وليس	and is not
 وليس حكما	and not a verdict
 وليس حكما عليه	not a judgement about them
@@ -11564,6 +11591,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ويسحب وعد السير منه كل	Waad takes the CVs from it every
 ويسقط الأجر إذا ثبت عدم أداء الامتحان	and pay is lost if the exam was not sat
 ويصل المالك إيميل فوري بأن بياناته صُدّرت	and the owner gets an instant e-mail that his data was exported
+ويصل للمفوَّض تنبيه	and the delegate is notified
 ويصلك إيميل بعده	and you get an e-mail after it
 ويصله إيميل	and they get an e-mail
 ويضيف فقط إن سمحت له بالإضافة	and adds only if you allow it

@@ -109,6 +109,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0208_cfo_gaps.sql**: audit_access, audit_access_log, commission_plans, commissions, contract_rev_runs, ecl_runs, inv_writedowns
 - **0210_idle_export_consent.sql**: export_requests
 - **0211_books_guide.sql**: filing_reminders
+- **0214_dept_delegation.sql**: dept_delegation_log, dept_delegations
 
 ## Functions
 
@@ -125,7 +126,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0016_permits_attendance.sql**: permit_att_sync
 - **0017_penalties.sql**: pen_decide, pen_defend, pen_grievance_deadline, pen_grievance_decide, pen_grieve, pen_investigate, pen_open, pen_step
 - **0019_bilingual_all.sql**: account_set_name_en, hire_candidate, review_cycle_set_name_en
-- **0020_labor_items.sql**: apply_deemed_resignations, att_ot_to_comp, comp_credit, exam_not_sat, resign_defer
+- **0020_labor_items.sql**: apply_deemed_resignations, comp_credit, exam_not_sat, resign_defer
 - **0021_allowances_salary_history.sql**: emp_allow, eos_for_employee, gross_wage, issue_letter, payroll_recalc_emp, pen_calc, salary_change, salary_trg
 - **0022_import_docs_contracts.sql**: import_contracts, import_documents
 - **0023_org_chart.sql**: department_guard, employee_manager_guard
@@ -137,9 +138,9 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0030_monthly_limits.sql**: att_month_of, month_limits_set, my_month_limits
 - **0031_hr_compliance.sql**: nitaqat_set, org_can_see, org_chart, org_visibility_set
 - **0032_gosi_days.sql**: wage_month
-- **0033_custody_ramadan_ot.sql**: att_approve_ot, clearance_can, clearance_mark, custody_return, custody_save, ot_year_hours, payroll_set_line, ramadan_set
+- **0033_custody_ramadan_ot.sql**: clearance_can, clearance_mark, custody_return, custody_save, ot_year_hours, ramadan_set
 - **0034_shift_schedules.sql**: department_shift_guard, department_shift_set, employee_shift, shift_guard, span_min
-- **0035_hr_batch.sql**: att_month, att_recalc, att_set, employee_shift_on, is_workday, ot_cap_check, policy_ack, policy_save, punch_apply, roster_assign, roster_clear, salary_raise_bulk
+- **0035_hr_batch.sql**: att_month, att_recalc, employee_shift_on, is_workday, ot_cap_check, policy_ack, policy_save, punch_apply, roster_assign, roster_clear, salary_raise_bulk
 - **0036_analytics.sql**: an_balance, an_open
 - **0037_request_flow.sql**: decide_request, hr_manager_set, request_sla_set, request_waiting_on, ticket_issue, travel_check, visa_close
 - **0038_travel_documents.sql**: ticket_attach, ticket_cancel, ticket_pay, travel_board, travel_file_list, travel_store_files, visa_record
@@ -261,7 +262,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0175_prescriptive.sql**: pr_cashflow, pr_profit_base
 - **0176_cash_risk_accuracy.sql**: forecast_trend, pr_accuracy, pr_backtest, pr_cash_risk, pr_year_end
 - **0178_recruit_mailbox.sql**: mail_application_add, mail_application_assign, mail_application_dismiss, recruit_can, recruit_mail_skip, recruit_mailbox_off, recruit_mailbox_result, recruit_mailbox_set, recruit_mailboxes_due
-- **0179_leave_advance_weekly_pay.sql**: leave_advance_cancel, leave_advance_create, leave_advance_guard, leave_advance_pay, leave_advance_refund, leave_advance_taken, leave_advances_list, payroll_approve, payroll_line_recalc, payroll_prepare, wage_line_calc, wage_week_approve, wage_week_mark_paid, wage_week_prepare, wage_week_set_line
+- **0179_leave_advance_weekly_pay.sql**: leave_advance_cancel, leave_advance_create, leave_advance_guard, leave_advance_pay, leave_advance_refund, leave_advance_taken, leave_advances_list, payroll_approve, payroll_line_recalc, wage_line_calc, wage_week_approve, wage_week_mark_paid, wage_week_prepare, wage_week_set_line
 - **0180_variants_promos_rfqlink_approvals.sql**: pos_coupon_check, pos_promo_fits, pos_promo_live, pos_promos_active, pos_sale, purchase_appr_guard, purchase_appr_trg, purchase_approvals, purchase_decide, purchase_limits_set, rfq_invite, rfq_portal_answer, rfq_portal_view, variants_generate
 - **0181_contracting_site.sql**: housing_guard, mr_decide, project_eq_unpost, project_equipment_post, project_site_guard, project_task_deps_guard, project_template_apply, project_template_save, sc_claim_approve, sc_claim_save, sc_retention_release, sc_save
 - **0182_restaurant.sql**: kitchen_bump, pos_order_cancel, pos_order_clean, pos_order_pay, pos_order_save, pos_order_send
@@ -274,7 +275,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0190_api_write_forms_dash.sql**: api_key_write_set, api_post, dash_metric, request_form_check, requests_custom_form
 - **0191_shop_rental_field_mfg.sql**: field_job_move, field_job_save, mo_op_log, mo_ops, rental_cancel, rental_invoice, rental_out, rental_return, shop_key_set, shop_order, shop_order_accept, shop_order_reject, shop_price, shop_view, wc_load
 - **0192_guide_quiz_gaps.sql**: guide_quiz_key
-- **0193_departments_apart.sql**: dept_perm, fin_can
+- **0193_departments_apart.sql**: dept_perm
 - **0194_security_review.sql**: chat_send, kiosk_punch, kiosk_punch_at, support_mail_add
 - **0195_departments_reports.sql**: archive_can, company_analytics, dept_can, report_sections
 - **0196_ifrs16_leases.sql**: ensure_lease_accounts, lease_delete, lease_end, lease_save, lease_start
@@ -295,3 +296,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0211_books_guide.sql**: books_checks, books_settings_set, filing_calendar, filing_calendar_core, filing_reminder_sent, filing_reminders_due, vat_period_of
 - **0212_pay_after_payroll.sql**: module_on, payroll_proves_trial
 - **0213_trial_cap_21.sql**: trial_live_until
+- **0214_dept_delegation.sql**: att_approve_ot, att_ot_to_comp, att_set, delegable_perms, delegate_list, delegate_ok, dept_delegate_set, fin_can, payroll_prepare, payroll_set_line, perm_direct

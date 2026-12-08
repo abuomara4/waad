@@ -63,6 +63,7 @@ PAGES += [(p, out, t, d) for p, out, t, d, _ in industries.pages()]
 
 for page, out, title, desc in PAGES:
     body = KN[out] if out in KN else guide_body(out) if page == 'guide' else open(os.path.join(D, 'pages', page + '.html'), encoding='utf-8').read()
+    body = body.replace('__LOGO_D__', logo['LOGO_D'])   # a page may show the logo too («من وراء وعد»)
     url = BASE if out == 'index.html' else BASE + out
     t = (layout.replace('__BODY__', body).replace('__TITLE__', title).replace('__DESC__', desc)
                .replace('__URL__', url).replace('__PAGE__', page).replace('__SB_URL__', SB.group(1)).replace('__SB_KEY__', SB.group(2)))

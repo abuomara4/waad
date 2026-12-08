@@ -316,6 +316,9 @@ const can = p => has(...FIN_ALL) || deptCan(p) || S.perms.has(p);
 const navCan = p => has(...FIN_ALL) || S.perms.has(p) || (has('hr') && permMod(p) === 'hr') || (has('finance') && permMod(p) === 'finance');   // a department's own menu
 const isFin = () => has(...FIN_ALL, 'finance', 'accountant', 'storekeeper') || (S.perms && [...S.perms].some(p => !p.startsWith('hr_')));
 // an HR-section permission HR gave this job or person (0112); HR, the owner, the admin and the finance manager have them all
+// delegated «do» permissions (0214): correct attendance, prepare the payroll
+const attEditor = () => isHR() || hrCan('hr_att_edit');
+const payPrep = () => isHR() || hrCan('hr_pay_prep');
 const hrCan = p => has('owner', 'admin', 'hr') || (has('finance') && ['hr_pay', 'payroll'].includes(p)) || !!(S.perms && S.perms.has(p));   // finance shares only the payroll (0193)
 const hrAny = () => !!(S.perms && [...S.perms].some(p => p.startsWith('hr_')));
 const isHR = () => has('owner', 'admin', 'hr');
@@ -644,9 +647,10 @@ async function loadContext(pre) {
     S.emp ? db.rpc('my_time_projects', { p_company: S.cid }).catch(() => []) : [], S.emp ? db.rpc('my_deliveries', { p_company: S.cid }).catch(() => []) : []]);
   S.company = co; S.sub = sub || null; S.group = grp; LS.set('waad.idle', co && co.idle_minutes || null);
   S.plan = plan; S.premium = !S.plan || S.plan.premium !== false;   // null unless this account owns the group
-  S.perms = new Set();
+  S.perms = new Set(); S.deleg = [];
   (c.perms || []).forEach(p => S.perms.add(p));
   if (!(c.perms || []).length) fp.forEach(p => S.perms.add(p.perm));   // personal permissions, when set, replace the role's defaults
+  if (S.session) (await db.get('dept_delegations', { company_id: 'eq.' + S.cid, user_id: 'eq.' + S.session.user.id, select: 'perm,granted_at,granted_by_name' }).catch(() => [])).forEach(x => { S.perms.add(x.perm); S.deleg.push(x); });   // 0214: delegated by the department head
   S.myEmp = me[0] || null;
   S.hasPetty = pf.length > 0; S.hasTeam = team.length > 0;
   const modIn = m => !S.sub || (S.sub.modules || []).includes(m);
@@ -797,7 +801,7 @@ const MOD_ROUTES = {
   finance: ['contractrev', 'ecl', 'invwd', 'expensepolicy', 'payments', 'journal', 'reports', 'coa', 'bankrec', 'cheques', 'petty', 'mypetty', 'currencies', 'opening', 'assets', 'costcenters', 'budgets', 'periods', 'bankmatch', 'prepaid', 'monthclose', 'facilities', 'zakat', 'spend', 'deferred', 'wht', 'fxreval', 'allocation', 'ratios', 'leaveprov', 'scenarios'],
   proj: ['projects', 'mytime', 'resources'] };
 const VIEW_ONLY = { employees: 'hr_emp', docs: 'hr_emp', att: 'hr_att', leavecal: 'hr_att', payroll: 'hr_pay', penalties: 'hr_disc', reviews: 'hr_disc' };
-function viewOnlyPage(path) { const r = String(path || '').split('/')[1]; return !!VIEW_ONLY[r] && !isHR() && !has('owner', 'admin', 'finance') && hrCan(VIEW_ONLY[r]); }
+function viewOnlyPage(path) { const r = String(path || '').split('/')[1]; if ((r === 'payroll' && hrCan('hr_pay_prep')) || (r === 'att' && hrCan('hr_att_edit'))) return false; return !!VIEW_ONLY[r] && !isHR() && !has('owner', 'admin', 'finance') && hrCan(VIEW_ONLY[r]); }
 function routeModule(h) {
   const p = String(h || '').split('?')[0].split('/'), r = p[1] || '';
   if (r === 'parties') return p[2] === 'supplier' ? 'purch' : 'sales';
@@ -907,7 +911,7 @@ function navItems() {
     add('hr_recruit', { h: '#/recruit', t: 'التوظيف' }, { h: '#/workforce', t: 'خطة القوى العاملة' }); add('hr_train', { h: '#/training', t: 'التدريب' }, { h: '#/trainplan', t: 'خطة التدريب السنوية' });
     add('hr_ann', { h: '#/announcements', t: 'الإعلانات الداخلية' }, { h: '#/surveys', t: 'الاستبيانات' }); add('hr_cdocs', { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' });
   }
-  if (has('manager') && !isHR()) { g('فريقي'); [{ h: '#/att', t: 'حضور الفريق' }, { h: '#/leavecal', t: 'تقويم الإجازات' }, { h: '#/probation', t: 'تقييم فترة التجربة' }, { h: '#/competencies', t: 'جدارات فريقي' }, { h: '#/salaryreview', t: 'مراجعة رواتب فريقي' }, { h: '#/ninebox', t: 'مصفوفة مواهب فريقي' }].concat(has('finance') ? [] : [{ h: '#/workforce', t: 'خطة القوى العاملة' }]).forEach(x => { if (!it.some(y => y.h === x.h)) it.push(x); }); }
+  if (has('manager') && !isHR()) { g('فريقي'); [{ h: '#/att', t: 'حضور الفريق' }, { h: '#/leavecal', t: 'تقويم الإجازات' }, { h: '#/probation', t: 'تقييم فترة التجربة' }, { h: '#/competencies', t: 'جدارات فريقي' }, { h: '#/salaryreview', t: 'مراجعة رواتب فريقي' }, { h: '#/ninebox', t: 'مصفوفة مواهب فريقي' }].concat(has('finance') ? [] : [{ h: '#/workforce', t: 'خطة القوى العاملة' }, { h: '#/delegate', t: 'تفويض صلاحيات القسم' }]).forEach(x => { if (!it.some(y => y.h === x.h)) it.push(x); }); }
   if (isFin() && (navCan('sales') || navCan('stock') || navCan('mkt'))) {
     g('المبيعات');
     if (can('sales') || can('mkt')) it.push({ h: '#/crm', t: 'الفرص والعملاء المحتملون' }, { h: '#/marketing', t: 'التسويق والحملات' });
@@ -939,7 +943,7 @@ function navItems() {
     fm('stock');
   }
   if (navCan('proj') || S.myPM) { g('المشاريع'); it.push({ h: '#/projects', t: 'المشاريع وجداول الوقت' }); fm('proj'); if (!S.myPM || navCan('proj')) it.push({ h: '#/resources', t: 'إشغال الفريق' }); }
-  if (has('owner', 'admin', 'hr', 'finance')) { g('الإعدادات'); if (has('owner', 'admin')) it.push({ h: '#/audit', t: 'التدقيق الداخلي والمخاطر' }); if (typeof FORM_DEPTS !== 'undefined' && FORM_DEPTS.gov && has('owner', 'admin', 'hr')) it.push({ h: '#/forms?d=gov', t: 'نماذج الحوكمة والامتثال' }); it.push({ h: '#/migrate', t: 'الانتقال إلى وعد' }, { h: '#/branches', t: 'الفروع' }, { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); it.push({ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }, { h: '#/offline', t: 'العمل دون اتصال' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
+  if (has('owner', 'admin', 'hr', 'finance')) { g('الإعدادات'); it.push({ h: '#/delegate', t: 'تفويض صلاحيات القسم' }); if (has('owner', 'admin')) it.push({ h: '#/audit', t: 'التدقيق الداخلي والمخاطر' }); if (typeof FORM_DEPTS !== 'undefined' && FORM_DEPTS.gov && has('owner', 'admin', 'hr')) it.push({ h: '#/forms?d=gov', t: 'نماذج الحوكمة والامتثال' }); it.push({ h: '#/migrate', t: 'الانتقال إلى وعد' }, { h: '#/branches', t: 'الفروع' }, { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); it.push({ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }, { h: '#/offline', t: 'العمل دون اتصال' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
   return it;
 }
 // the company switcher: a group's companies under the group's name (0140), the others after them
@@ -1112,9 +1116,10 @@ async function loadNotifs() {
     isHR() ? safe(db.get('penalties', { company_id: 'eq.' + S.cid, status: 'in.(open,applied)', select: 'id,status,inv_on,griev_on,griev_result' })) : null,
     S.emp ? safe(db.get('penalties', { employee_id: 'eq.' + S.emp, status: 'in.(open,applied)', select: 'id,status,inv_on,emp_defense,notified_on,griev_on' })) : null]);
   if (mine && mine.length) add(mine.length + ' طلبات بانتظار اعتمادك', '#/approvals', { hot: 1 });
-  if (has('owner', 'admin', 'hr', 'finance')) (await safe(db.get('payroll_runs', { company_id: 'eq.' + S.cid, status: 'eq.draft', select: 'id,year,month,hr_ok_at,fin_ok_at,return_note' })) || []).forEach(r => {
-    const t = !r.hr_ok_at ? (r.return_note && has('owner', 'admin', 'hr') ? 'أُعيد مسير الرواتب للتعديل' : null) : !r.fin_ok_at ? (has('owner', 'finance') ? 'مسير رواتب بانتظار اعتماد المالية' : null) : (has('owner') ? 'مسير رواتب بانتظار اعتمادك النهائي' : null);
+  if (has('owner', 'admin', 'hr', 'finance')) (await safe(db.get('payroll_runs', { company_id: 'eq.' + S.cid, status: 'eq.draft', select: 'id,year,month,hr_ok_at,fin_ok_at,return_note,prepared_by' })) || []).forEach(r => {
+    const t = !r.hr_ok_at ? (r.return_note && has('owner', 'admin', 'hr') ? 'أُعيد مسير الرواتب للتعديل' : r.prepared_by && r.prepared_by !== S.session.user.id && has('owner', 'admin', 'hr') ? 'مسير رواتب بانتظار اعتماد الموارد البشرية' : null) : !r.fin_ok_at ? (has('owner', 'finance') ? 'مسير رواتب بانتظار اعتماد المالية' : null) : (has('owner') ? 'مسير رواتب بانتظار اعتمادك النهائي' : null);
     if (t) add(tr(t) + ' ' + r.month + '/' + r.year, '#/payroll/' + r.id, { hot: 1 }); });
+  (S.deleg || []).filter(x => Date.now() - new Date(x.granted_at) < 14 * 864e5).forEach(x => add(tr('أُعطيت صلاحية') + ': ' + tr(FPERMS[x.perm] || x.perm) + (x.granted_by_name ? ' — ' + x.granted_by_name : ''), x.perm.startsWith('hr_pay') ? '#/payroll' : x.perm.startsWith('hr_att') ? '#/att' : '#/home', { at: x.granted_at }));
   if (has('owner', 'admin', 'finance')) { const pa = (await safe(db.rpc('purchase_approvals', { p_company: S.cid })) || []).filter(x => !x.mine || has('owner')); NAVC.pappr = pa.length;
     if (pa.length) add(pa.length + ' ' + tr('مستندات شراء بانتظار اعتمادك'), '#/purchappr', { hot: 1 }); }
   if (has('owner', 'admin', 'finance', 'accountant') && modOn('finance')) (await safe(db.rpc('filing_calendar', { p_company: S.cid })) || [])   // 0211: filings due within 10 days
