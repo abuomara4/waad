@@ -210,6 +210,30 @@ def export_requests():
             psql("update public.export_requests set notified_at = now() where id = '%s'" % r['id']); n += 1
     print('export requests: sent %d of %d' % (n, len(rows)) if n else '::warning::%d export request e-mail(s) due but none sent — check the e-mail secrets' % len(rows))
 
+def owner_password_notices():
+    """0217: HR / finance / admin issued the owner a temporary password at his request; the owner is told at once, so a reset
+    he did not ask for is noticed (it still cannot open his account without his second step)."""
+    rows = json.loads(psql("""select coalesce(json_agg(x), '[]') from (
+      select q.id, c.name, q.handled_name as who, to_char(q.handled_at at time zone 'Asia/Riyadh', 'YYYY-MM-DD HH24:MI') as at, u.email
+        from public.owner_password_requests q join public.companies c on c.id = q.company_id join auth.users u on u.id = q.user_id
+       where q.status = 'done' and q.notified_at is null order by q.handled_at limit 50) x"""))
+    if not rows:
+        print('owner password notices: none due'); return
+    n = 0
+    for r in rows:
+        if not r.get('email'):
+            psql("update public.owner_password_requests set notified_at = now() where id = '%s'" % r['id']); continue
+        subject = 'أُصدرت كلمة مرور مؤقتة لحسابك في «%s»' % r['name']
+        body, html = letter('أُصدرت كلمة مرور مؤقتة لحسابك', ['السلام عليكم ورحمة الله،',
+            'بناء على طلبك «نسيت كلمة المرور»، أصدر %s كلمة مرور مؤقتة لحسابك في «%s». ادخل بها مع رمز التحقق بخطوتين من جوالك، وسيُطلب منك تغييرها فورا.' % (r.get('who') or 'فريقك', r['name'])],
+            box=('لم تطلب ذلك؟', ['لا يستطيع أحد الدخول إلى حسابك بهذه الكلمة دون رمز جوالك. ادخل وغيّر كلمة المرور، وراجع سجل الوصول في وعد، وراسلنا.']), tone='warn',
+            facts=[('المنشأة', r['name']), ('أصدرها', r.get('who') or '—'), ('الوقت (الرياض)', r['at'])], btn=(SITE + 'app/', 'الدخول إلى وعد'),
+            en=('A temporary password was issued for your account', ['At your «Forgot password» request, %s issued a temporary password for your account at «%s». Sign in with it and your two-step code; you will be asked to change it at once.' % (r.get('who') or 'your team', r['name']),
+                'Did not ask for it? Nobody can sign in with it without your phone code. Sign in, change the password, check the access log and contact us.'], 'Sign in to Waad'))
+        if mail(r['email'], subject, body, html):
+            psql("update public.owner_password_requests set notified_at = now() where id = '%s'" % r['id']); n += 1
+    print('owner password notices: sent %d of %d' % (n, len(rows)) if n else '::warning::%d owner password e-mail(s) due but none sent — check the e-mail secrets' % len(rows))
+
 # ---------- 9. notifications on the users' devices (Web Push, 0106) ----------
 def sqlq(x): return "'" + str(x).replace("'", "''") + "'"
 def native_senders():
@@ -1033,4 +1057,4 @@ def approval_reminders():
 
 team()
 if not TEST:
-    remind(); support_team(); support_replies(); welcome(); nurture(); reports(); purge_notices(); filing_reminders(); export_notices(); export_requests(); push_notices(); approval_reminders(); webhooks(); report_schedules(); retention()
+    remind(); support_team(); support_replies(); welcome(); nurture(); reports(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); push_notices(); approval_reminders(); webhooks(); report_schedules(); retention()

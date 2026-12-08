@@ -316,6 +316,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أصدر إشعارا دائنا عليه ثم فاتورة صحيحة جديدة	issue a credit note on it, then a new correct invoice
 أصدر إشعاراً دائناً عليه ثم فاتورة صحيحة جديدة	issue a credit note on it, then a new correct invoice
 أصدر له شهادة خدمة	issue a service certificate instead
+أصدر له كلمة مرور مؤقتة وأرسلها له	Issue a temporary password and send it to him
 أصل	asset(s)
 أصل البائع	Seller's asset
 أصل البائع لم يُستبعد	The seller's asset has not been disposed of
@@ -1029,6 +1030,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إصدار فاتورة	Issue invoice
 إصدار فاتورة ضريبية من الأمر	Issue a tax invoice from the order
 إصدار كلمة مؤقتة	Issue a temporary password
+إصدار كلمة مؤقتة للمالك	Issue the owner a temporary password
+إصدار كلمة مرور مؤقتة للمالك	Temporary password issued to the owner
 إصلاح	Repair
 إضافات	Add-ons
 إضافة	Add
@@ -3673,7 +3676,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المؤهلات	Qualifications
 المادة	Article
 المادتان	Articles
-المالك	Owner
+المالك	The owner
+المالك غير مفعّل للتحقق بخطوتين	The owner has not turned on two-step verification
 المالك فقط	The owner only
 المالك له كل الصلاحيات دائما	The owner always has full access
 المالك له كل الصلاحيات دائما ولا تُعدَّل	The owner always has full access and it cannot be changed
@@ -3685,6 +3689,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المالك ومدير النظام والمدير المالي يرون كل شيء دائما	The owner, the system admin and the finance manager always see everything
 المالك ومدير النظام والموارد البشرية والمالية يرون كل الفروع دائما	The owner, admins, HR and finance always see every branch
 المالك ومدير النظام يرون كل شيء	The owner and the system admin see everything
+المالك يطلب إعادة كلمة المرور	The owner asks for a new password
 المالك يملك كل الصلاحيات	The owner has full access
 المالية	Finance
 المالية (المدفوعات والحسابات وميزان المراجعة)	Finance (payments, accounts and trial balance)
@@ -4884,6 +4889,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تأشيرات تنتهي أو تأخر صاحبها	Visas expiring or holder late
 تأشيرة الخروج والعودة لغير السعوديين	Exit/re-entry visas are for non-Saudis
 تأشيرة خروج وعودة	Exit/re-entry visa
+تأكد أن الطلب من المالك نفسه قبل تسليمه كلمة المرور	Make sure the request is from the owner before handing over the password
 تأكد أن المالك نزّل نسخة من بياناته قبل الحذف	Make sure the owner downloaded a copy of their data before deleting
 تأكد أن فيه رقم الموظف والتاريخ والوقت	make sure it has the employee number, date and time
 تأكد أن كل الفواتير وصلت لزاتكا	Make sure every invoice reached ZATCA
@@ -5075,6 +5081,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تتكرر	repeating
 تتوقف الإشعارات إليه	Notifications to it stop
 تتوقف كلمة المرور الحالية وتظهر لك كلمة مؤقتة جديدة	The current password stops working and a new temporary one is shown to you
+تتوقف كلمة مرور المالك الحالية وتظهر لك كلمة مؤقتة يغيّرها عند الدخول	The owner's current password stops working and you get a temporary one he changes at sign-in
 تتوقف ولا تُحذف الفواتير التي صدرت منها	It stops; the invoices already issued from it are not deleted
 تتوقف ولا تُحذف الفواتير التي صدرت منها.	It stops; the invoices already issued from it are not deleted.
 تثبيت أعلى الصفحة الرئيسية	Pin to the top of the home page
@@ -8793,6 +8800,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا تعديل ولا حذف عبر الربط	No edits or deletes through the API
 لا تعويض إذا وافق اليوم الوطني أو يوم التأسيس أحد العيدين	no compensation when National Day or Founding Day falls on one of the Eids
 لا تغييرات تحتاج تحديثا في التأمينات حسب آخر مسير	No changes to update in GOSI according to the last payroll
+لا تفتح حسابه إلا مع التحقق بخطوتين من جواله	it opens his account only with the two-step code from his phone
 لا تقدر تحذف حسابك	You cannot remove your own account
 لا تقل الإجازة التعويضية عن ساعة ونصف عن كل ساعة عمل إضافي	Compensatory leave is at least one and a half hours per overtime hour
 لا تقل الكمية عن المنفذ	the quantity cannot go below what was done
@@ -9219,6 +9227,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يوجد صنف بهذا الباركود أو الرمز	No item with this barcode or code
 لا يوجد ضغط زائد	No overload
 لا يوجد طلب بانتظار الرد	There is no request waiting for an answer
+لا يوجد طلب من المالك خلال آخر	There is no request from the owner in the last
 لا يوجد عقد مسجّل لهذا الموظف	No contract recorded for this employee
 لا يوجد عمال يومية في هذا الأسبوع	No daily workers this week
 لا يوجد عملاء بعد	No customers yet
@@ -11139,6 +11148,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وإلا الوردية الافتراضية	otherwise the default shift
 وإلا لا يُصرف راتبه	or their salary cannot be paid
 وإلا وردية قسمه	otherwise the department's shift
+وإن كنت مالك المنشأة ومفعّلا للتحقق بخطوتين وصل طلبك إلى الموارد البشرية والمالية	If you own the company and use two-step verification, your request also reached HR and finance
 وإن كنت موظفا في منشأة وصل طلبك أيضا إلى الموارد البشرية	If you are an employee of a company, your request also reached HR
 وإن كنت موظفا في منشأة وصل طلبك أيضا إلى الموارد البشرية، وستزودك بكلمة مرور مؤقتة	If you are an employee of a company, your request also reached HR, who will give you a temporary password
 وإن كنتم سددتم فنرجو تجاهل هذه الرسالة	if you have already paid, please disregard this message
@@ -11618,6 +11628,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ويصل للمفوَّض تنبيه	and the delegate is notified
 ويصلك إيميل بعده	and you get an e-mail after it
 ويصله إيميل	and they get an e-mail
+ويصله بريد بأنك أصدرتها	and he is e-mailed that you issued it
 ويضيف فقط إن سمحت له بالإضافة	and adds only if you allow it
 ويظهر إن كان المنتج في الضمان	and it shows whether the product is under warranty
 ويظهر ذلك في حساب نهاية الخدمة	and this shows in the end-of-service calculation

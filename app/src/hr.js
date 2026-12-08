@@ -43,7 +43,19 @@ VIEWS['#/home'] = async page => {
   if ($('#instx', page)) $('#instx', page).onclick = () => { LS.set('waad.instx', 1); $('#instg', page).remove(); };
   if ($('#setupx', page)) $('#setupx', page).onclick = () => { LS.set('waad.setupdone', 1); const g = $('#setupg', page); if (g) g.remove(); };
   if ($('#mfan', page)) $('#mfan', page).onclick = mfaSetup;
+  if (has('admin', 'hr', 'finance') && !has('owner')) ownerPwBanner(page).catch(() => {});
 };
+// 0217: the owner (with two-step verification) asked for a new password; HR / finance / admin issue a temporary one, useless without his phone
+async function ownerPwBanner(page) {
+  const rows = await db.get('owner_password_requests', { company_id: 'eq.' + S.cid, status: 'eq.open', order: 'created_at.desc', limit: 1 }); if (!rows.length || !page.isConnected || $('#opwreq', page)) return;
+  const h = $('.head', page); if (!h) return;
+  h.insertAdjacentHTML('afterend', `<div class="note warn" id="opwreq"><b>${esc(tr('المالك يطلب إعادة كلمة المرور'))}</b><p class="small" style="margin:4px 0">${esc(tr('أصدر له كلمة مرور مؤقتة وأرسلها له. لا تفتح حسابه إلا مع التحقق بخطوتين من جواله، ويصله بريد بأنك أصدرتها.'))}</p>
+    <div class="row" style="gap:6px"><button class="btn sm pri" id="opwr">${esc(tr('إصدار كلمة مؤقتة للمالك'))}</button><button class="btn sm" id="opwd">${esc(tr('تجاهل'))}</button></div><p class="small muted" style="margin:8px 0 0">${esc(tr('تأكد أن الطلب من المالك نفسه قبل تسليمه كلمة المرور.'))}</p></div>`);
+  $('#opwd', page).onclick = async () => { try { await db.rpc('owner_password_dismiss', { p_id: rows[0].id }); route(); } catch (e) { toast(e.message); } };
+  $('#opwr', page).onclick = () => modal(tr('إصدار كلمة مؤقتة للمالك'), `<p>${esc(tr('تتوقف كلمة مرور المالك الحالية وتظهر لك كلمة مؤقتة يغيّرها عند الدخول.'))}</p>`, {
+    ok: 'إصدار', onOk: async () => { const pw = tempPassword(); const mail = await db.rpc('owner_password_reset', { p_company: S.cid, p_password: pw }); route();
+      setTimeout(() => credentialsBox({ full_name: tr('المالك'), phone: S.company.owner_phone || '', emp_no: '' }, pw, false, mail), 60); } });
+}
 // Art. 109: annual leave accrues daily — 21 days a year, 30 after five continuous years
 async function leaveBalance() {
   if (!S.myEmp) return { ent: 0, used: 0, left: 0 };

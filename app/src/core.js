@@ -514,7 +514,7 @@ function authView(tab = LS.get('waad.authtab') || 'staff', msg = '') {
   if ($('#chg')) $('#chg').onclick = e => { e.preventDefault(); LS.set('waad.ccode', null); LS.set('waad.cname', null); LS.set('waad.empno', null); authView('staff'); };
   if ($('#sforgot')) $('#sforgot').onclick = async e => { e.preventDefault(); const n = arDigits($('#af').emp.value).trim(); if (!/^[A-Za-z0-9_-]{1,20}$/.test(n)) return showErr('#aerr', 'اكتب رقمك الوظيفي أولا');
     try { await db.rpc('staff_password_help', { p_code: ccode, p_emp_no: n }); authView('staff', 'إذا كان الرقم مرتبطا بحساب دخول، وصل طلبك إلى الموارد البشرية في منشأتك، وستزودك بكلمة مرور مؤقتة.'); } catch (er) { showErr('#aerr', er); } };
-  if ($('#forgot')) $('#forgot').onclick = async e => { e.preventDefault(); const em = $('#af').email.value.trim(); if (!em) return showErr('#aerr', 'يرجى إدخال البريد الإلكتروني أولا'); try { await Promise.all([authApi.recover(em), ADMIN ? null : db.rpc('member_password_help', { p_email: em }).catch(() => null)]); authView('in', ADMIN ? 'أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك (إن كان مسجلا).' : 'إذا كان بريدك مسجلا أرسلنا له رابطا لتعيين كلمة مرور جديدة. وإن كنت موظفا في منشأة وصل طلبك أيضا إلى الموارد البشرية، وستزودك بكلمة مرور مؤقتة.'); } catch (er) { showErr('#aerr', er); } };
+  if ($('#forgot')) $('#forgot').onclick = async e => { e.preventDefault(); const em = $('#af').email.value.trim(); if (!em) return showErr('#aerr', 'يرجى إدخال البريد الإلكتروني أولا'); try { await Promise.all([authApi.recover(em), ADMIN ? null : db.rpc('member_password_help', { p_email: em }).catch(() => null)]); authView('in', ADMIN ? 'أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك (إن كان مسجلا).' : 'إذا كان بريدك مسجلا أرسلنا له رابطا لتعيين كلمة مرور جديدة. وإن كنت موظفا في منشأة وصل طلبك أيضا إلى الموارد البشرية، وستزودك بكلمة مرور مؤقتة. وإن كنت مالك المنشأة ومفعّلا للتحقق بخطوتين وصل طلبك إلى الموارد البشرية والمالية.'); } catch (er) { showErr('#aerr', er); } };
   $('#af').onsubmit = async e => {
     e.preventDefault(); const f = formData(e.target);
     if (step === 'code') {
@@ -1152,6 +1152,7 @@ async function loadNotifs() {
   if (can('sales')) { const so = await safe(db.get('shop_orders', { company_id: 'eq.' + S.cid, status: 'eq.new', select: 'id' })); if (so && so.length) add(so.length + ' ' + tr('طلبات جديدة من المتجر الإلكتروني'), '#/shoporders', { hot: 1 }); }
   if (typeof prNotifs === 'function') await prNotifs(add, safe);   // forecasts (0167)
   if (typeof pwNotifs === 'function') await pwNotifs(add, safe);
+  if (has('admin', 'hr', 'finance') && !has('owner')) { const op = await safe(db.get('owner_password_requests', { company_id: 'eq.' + S.cid, status: 'eq.open', select: 'id' })); if (op && op.length) add(tr('المالك يطلب إعادة كلمة المرور'), '#/home', { hot: 1 }); }   // 0217
   // the employee's payslip of an approved payroll (also sent to the phone by push_due, key pay:<run>)
   if (S.emp) { const ls = await safe(db.get('payroll_lines', { employee_id: 'eq.' + S.emp, select: 'run_id', limit: 24 }));
     if (ls && ls.length) (await safe(db.get('payroll_runs', { id: 'in.(' + [...new Set(ls.map(l => l.run_id))].join(',') + ')', status: 'neq.draft', approved_at: 'gte.' + new Date(Date.now() - 30 * 864e5).toISOString(), select: 'id,year,month,approved_at' })) || [])

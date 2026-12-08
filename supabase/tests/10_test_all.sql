@@ -4137,6 +4137,31 @@ select t.err($$select public.reset_staff_password('$$ || :'cid' || $$', '$$ || :
 reset role;
 update public.members set must_change_password = false where company_id = :'cid' and user_id = :'u_emp';
 
+-- the owner's «forgot password» (0217): only with two-step verification, issued by HR / finance / admin, useless without the owner's phone
+select t.ok((select count(*) = 0 from public.owner_password_requests), 'owner password help: an owner without two-step verification leaves no request (he recovers by e-mail)');
+delete from public.staff_help_hits;
+insert into auth.mfa_factors(user_id, factor_type, status) values (:'u_owner', 'totp', 'verified');
+set role anon; select public.member_password_help('owner@test'); reset role;
+select t.ok((select count(*) = 1 from public.owner_password_requests where company_id = :'cid' and user_id = :'u_owner' and status = 'open'), 'owner password help: an owner with two-step verification reaches HR and finance');
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.owner_password_requests), 'owner password help: employees do not see the request');
+select t.err($$select public.owner_password_reset('$$ || :'cid' || $$', 'OwnTemp9x!')$$, 'غير مصرح', 'owner password help: an employee cannot reset the owner');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); select set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select t.ok(public.owner_password_reset(:'cid', 'OwnTemp9x!') = 'owner@test', 'owner password help: finance issues a temporary password and gets the owner''s sign-in e-mail');
+select t.err($$select public.owner_password_reset('$$ || :'cid' || $$', 'Again9x!!')$$, 'لا يوجد طلب', 'owner password help: no second reset without a new request from the owner');
+reset role;
+select t.ok((select encrypted_password = crypt('OwnTemp9x!', encrypted_password) from auth.users where id = :'u_owner')
+  and (select status = 'done' and handled_name is not null and notified_at is null from public.owner_password_requests where user_id = :'u_owner')
+  and exists(select 1 from public.access_log where company_id = :'cid' and kind = 'security' and ref like 'owner_pw:%'), 'owner password help: password set, request closed with who did it, logged, the owner''s e-mail queued');
+select set_config('request.jwt.claim.sub', :'u_owner', false); select set_config('request.jwt.claims', '{"aal":"aal1"}', false); set role authenticated;
+select t.ok(not public.has_role(:'cid', array['owner']) and not public.fin_can(:'cid', 'sales'), 'owner password help: the temporary password alone opens nothing without the owner''s second step');
+reset role;
+select set_config('request.jwt.claims', '', false);
+update public.members set must_change_password = false where company_id = :'cid' and user_id = :'u_owner';
+delete from auth.mfa_factors where user_id = :'u_owner';
+
 -- contracts and agreements (0133)
 reset role;
 insert into public.parties(company_id, kind, name) values (:'cid', 'customer', 'عميل العقود'), (:'cid', 'supplier', 'مورد العقود');
