@@ -214,7 +214,7 @@ def owner_password_notices():
     """0217: HR / finance / admin issued the owner a temporary password at his request; the owner is told at once, so a reset
     he did not ask for is noticed (it still cannot open his account without his second step)."""
     rows = json.loads(psql("""select coalesce(json_agg(x), '[]') from (
-      select q.id, c.name, q.handled_name as who, to_char(q.handled_at at time zone 'Asia/Riyadh', 'YYYY-MM-DD HH24:MI') as at, u.email
+      select q.id, c.name, q.handled_name as who, q.mfa, to_char(q.handled_at at time zone 'Asia/Riyadh', 'YYYY-MM-DD HH24:MI') as at, u.email
         from public.owner_password_requests q join public.companies c on c.id = q.company_id join auth.users u on u.id = q.user_id
        where q.status = 'done' and q.notified_at is null order by q.handled_at limit 50) x"""))
     if not rows:
@@ -225,10 +225,11 @@ def owner_password_notices():
             psql("update public.owner_password_requests set notified_at = now() where id = '%s'" % r['id']); continue
         subject = 'أُصدرت كلمة مرور مؤقتة لحسابك في «%s»' % r['name']
         body, html = letter('أُصدرت كلمة مرور مؤقتة لحسابك', ['السلام عليكم ورحمة الله،',
-            'بناء على طلبك «نسيت كلمة المرور»، أصدر %s كلمة مرور مؤقتة لحسابك في «%s». ادخل بها مع رمز التحقق بخطوتين من جوالك، وسيُطلب منك تغييرها فورا.' % (r.get('who') or 'فريقك', r['name'])],
-            box=('لم تطلب ذلك؟', ['لا يستطيع أحد الدخول إلى حسابك بهذه الكلمة دون رمز جوالك. ادخل وغيّر كلمة المرور، وراجع سجل الوصول في وعد، وراسلنا.']), tone='warn',
+            'بناء على طلبك «نسيت كلمة المرور»، أصدر %s كلمة مرور مؤقتة لحسابك في «%s». ادخل بها%s، وسيُطلب منك تغييرها فورا.' % (r.get('who') or 'فريقك', r['name'], ' مع رمز التحقق بخطوتين من جوالك' if r.get('mfa') else '')],
+            box=('لم تطلب ذلك؟', ['لا يستطيع أحد الدخول إلى حسابك بهذه الكلمة دون رمز جوالك. ادخل وغيّر كلمة المرور، وراجع سجل الوصول في وعد، وراسلنا.' if r.get('mfa') else
+                'ادخل فورا من «نسيت كلمة المرور» وغيّر كلمة المرور، وراجع سجل الوصول في وعد، وراسلنا. ننصحك بتفعيل التحقق بخطوتين.']), tone='warn',
             facts=[('المنشأة', r['name']), ('أصدرها', r.get('who') or '—'), ('الوقت (الرياض)', r['at'])], btn=(SITE + 'app/', 'الدخول إلى وعد'),
-            en=('A temporary password was issued for your account', ['At your «Forgot password» request, %s issued a temporary password for your account at «%s». Sign in with it and your two-step code; you will be asked to change it at once.' % (r.get('who') or 'your team', r['name']),
+            en=('A temporary password was issued for your account', ['At your «Forgot password» request, %s issued a temporary password for your account at «%s». Sign in with it%s; you will be asked to change it at once.' % (r.get('who') or 'your team', r['name'], ' and your two-step code' if r.get('mfa') else ''),
                 'Did not ask for it? Nobody can sign in with it without your phone code. Sign in, change the password, check the access log and contact us.'], 'Sign in to Waad'))
         if mail(r['email'], subject, body, html):
             psql("update public.owner_password_requests set notified_at = now() where id = '%s'" % r['id']); n += 1
@@ -339,6 +340,21 @@ def support_team():
     if sent:
         psql('update public.support_tickets set notified_at = now() where id in (%s)' % ','.join("'%s'" % r['id'] for r in rows))
         print('support: told the team about %d request(s)' % len(rows))
+
+def team_owner_pw():
+    """0218: an owner asked for a new password; the team calls him on the registered phone before issuing one (admin site home)."""
+    rows = json.loads(psql("""select coalesce(json_agg(x), '[]') from (
+      select q.id, c.name from public.owner_password_requests q join public.companies c on c.id = q.company_id
+       where q.status = 'open' and q.team_notified_at is null and q.created_at > now() - interval '24 hours' order by q.created_at limit 20) x"""))
+    if not rows: return
+    title = 'وعد: ' + ar_n(len(rows), 'طلب استعادة كلمة مرور مالك', 'طلبا استعادة كلمة مرور مالك', 'طلبات استعادة كلمة مرور مالك', 'طلب استعادة كلمة مرور مالك')
+    body = title + '\n\n' + '\n'.join('• ' + r['name'] for r in rows) + '\n\nاتصل بالمالك على جواله المسجّل وتأكد أنه هو، ثم أصدر الكلمة من لوحة الإدارة (الرئيسية):\n' + ADMIN + '#/home'
+    mtext, mhtml = letter(title.replace('وعد: ', ''), ['مالك منشأة نسي كلمة مروره وطلب المساعدة. اتصل به على جواله المسجّل في المنشأة وتأكد أنه هو قبل إصدار كلمة مؤقتة. الطلب صالح 24 ساعة.'],
+                          box=('', [r['name'] for r in rows]), btn=(ADMIN + '#/home', 'افتح الطلبات'), team=True)
+    sent = [n for n, ok in (('email', mail(os.environ.get('NOTIFY_EMAIL_TO', '').strip() or USER, title, mtext, mhtml)), ('whatsapp', whatsapp(body)), ('whatsapp-official', wa_cloud.send(body)), ('telegram', telegram(body))) if ok]
+    if sent:
+        psql('update public.owner_password_requests set team_notified_at = now() where id in (%s)' % ','.join("'%s'" % r['id'] for r in rows))
+        print('owner password: told the team about %d request(s)' % len(rows))
 
 # ---------- 4. the team's reply → the customer who asked ----------
 def support_replies():
@@ -1057,4 +1073,4 @@ def approval_reminders():
 
 team()
 if not TEST:
-    remind(); support_team(); support_replies(); welcome(); nurture(); reports(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); push_notices(); approval_reminders(); webhooks(); report_schedules(); retention()
+    remind(); support_team(); support_replies(); welcome(); nurture(); reports(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); push_notices(); approval_reminders(); webhooks(); report_schedules(); retention()

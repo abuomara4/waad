@@ -2002,7 +2002,7 @@ with sync_playwright() as pw:
     # 0217: the owner (with two-step verification) asks; HR issues a temporary password that is useless without the owner's phone
     gmu = sql("select id from auth.users where email = 'gm@waad.test'"); sqlx("insert into auth.mfa_factors(user_id, factor_type, status) values ('" + gmu + "', 'totp', 'verified')"); sqlx("delete from staff_help_hits")   # the forgot-password tests above share one address
     mc = b.new_context(bypass_csp=True, locale='ar-SA'); mc.add_init_script(INIT); mp = mc.new_page(); mp.goto(BASE + '/waad-app.html'); mp.click('[data-go=in]'); mp.wait_for_selector('#af input[name=email]')
-    mp.fill('#af input[name=email]', 'gm@waad.test'); mp.click('#forgot'); mp.wait_for_selector('.auth .note >> text=المالية'); mc.close()
+    mp.fill('#af input[name=email]', 'gm@waad.test'); mp.click('#forgot'); mp.wait_for_selector('.auth .note >> text=فريق وعد'); mc.close()
     ok(sql("select count(*) from owner_password_requests where status = 'open'") >= '1', 'owner forgot password: with two-step verification the request reaches HR and finance')
     sqlx("update members set role = 'hr' where user_id = (select id from auth.users where email = 'khalid@waad.test')"); m.reload(); m.wait_for_selector('#nav'); go(m, '#/home'); m.wait_for_selector('#opwreq'); m.click('#opwr'); m.wait_for_selector('#mok'); m.click('#mok')
     m.wait_for_selector('#dlg[open] >> text=gm@waad.test'); ok(sql("select count(*) from owner_password_requests where status = 'open'") == '0' and sql("select count(*) from owner_password_requests where status = 'done' and notified_at is null") == '1', 'owner forgot password: HR issues a temporary password with the owner\'s sign-in e-mail; the request closes in every company of the group, one e-mail to the owner'); m.click('#mx')
@@ -2519,6 +2519,15 @@ with sync_playwright() as pw:
     ok(pp.evaluate("document.documentElement.dataset.theme") == 'light', 'the admin site is light by default')
     ok('شركة وعد التجريبية' in pp.inner_text('#ppage') and 'gm@waad.test' in pp.inner_text('#ppage'), 'platform panel lists companies with the owner e-mail')
     ok('محمد العتيبي' not in pp.inner_text('#app'), 'platform panel shows no company records')
+    # 0218: an owner without two-step verification forgot his password; the team calls him, then issues a temporary one
+    sqlx("delete from staff_help_hits"); sqlx("delete from owner_password_requests")
+    mc = b.new_context(bypass_csp=True, locale='ar-SA'); mc.add_init_script(INIT); mp = mc.new_page(); mp.goto(BASE + '/waad-app.html'); mp.click('[data-go=in]'); mp.wait_for_selector('#af input[name=email]')
+    mp.fill('#af input[name=email]', 'gm@waad.test'); mp.click('#forgot'); mp.wait_for_selector('.auth .note >> text=فريق وعد'); mc.close()
+    go(pp, '#/home'); pp.wait_for_selector('#opwc'); ok('gm@waad.test' in pp.inner_text('#opwc') and pp.locator('#opwc [data-opwr]').first.is_disabled(), 'owner forgot password: the team sees the request; issuing waits until the call is confirmed')
+    pp.locator('#opwc [data-opwok]').first.check(); pp.locator('#opwc [data-opwr]').first.click(); pp.wait_for_selector('#dlg[open] >> text=gm@waad.test')
+    ok(pp.locator('#opwwa').count() == 1 and sql("select count(*) from owner_password_requests where status = 'done' and handled_name like 'فريق وعد%'") >= '1', 'owner forgot password: the team issues a temporary password to send to the owner\'s registered phone'); pp.click('#mx')
+    gmu2 = sql("select id from auth.users where email = 'gm@waad.test'"); sqlx("update auth.users set encrypted_password = crypt('" + PW + "', gen_salt('bf')) where id = '" + gmu2 + "'"); sqlx("update members set must_change_password = false where user_id = '" + gmu2 + "'")
+    go(pp, '#/companies'); pp.wait_for_selector('.plat tbody tr')
     pp.locator('#ppage tbody tr', has_text='شركة وعد التجريبية').click(); pp.wait_for_selector('#csub'); pp.click('#csub'); pp.wait_for_selector('#dlg input[name=m_sales]')
     pp.uncheck('#dlg input[name=m_sales]'); pp.fill('#dlg input[name=plan]', 'الموارد والمالية'); pp.select_option('#dlg select[name=status]', 'active'); modal_ok(pp); pp.wait_for_timeout(600)
     ok(sql("select plan||'|'||array_to_string(modules,',')||'|'||status from company_subscriptions s join companies c on c.id=s.company_id where c.name='شركة وعد التجريبية'") == 'الموارد والمالية|hr,finance,purch,stock,proj|active', 'platform admin changes a company package')

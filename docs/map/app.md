@@ -256,7 +256,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **paylaw.js**: dailyWeek, dayAdd, hrCanPay, payFin, payStaff, weekSunday
 - **penalties.js**: VTYPES, bindMyPenalties, isDismiss, myPenaltiesHtml, penBadge, penDetail, penLabel, penNew
 - **periodic.js**: eom, recipientsBox, reportsBox, rptSecFor
-- **platform.js**: MONTH0, adminAuthView, adminExport, adminMfaView, annForm, annState, approveForm, bindCopy, bindPurge, bindQuick, cannedList, countBy, countCard, credsBox, dayAgo, daysLeft, deletionsLog, exportsLog, gmailTo, localPhone, mailBtns, modChecks, money0, notAdminView, pStorage, pbars, pcan, pct, phoneBtns, pickMods, pkpi, planForm, platPayForm, platformView, printReceipt, purgeCard, quickAct, quickBtns, siteDefaults, subEnd, subForm, subState, tempPw, ticketForm, waTo
+- **platform.js**: MONTH0, adminAuthView, adminExport, adminMfaView, annForm, annState, approveForm, bindCopy, bindOwnerPw, bindPurge, bindQuick, cannedList, countBy, countCard, credsBox, dayAgo, daysLeft, deletionsLog, exportsLog, gmailTo, localPhone, mailBtns, modChecks, money0, notAdminView, opwCard, pStorage, pTempPw, pbars, pcan, pct, phoneBtns, pickMods, pkpi, planForm, platPayForm, platformView, printReceipt, purgeCard, quickAct, quickBtns, siteDefaults, subEnd, subForm, subState, tempPw, ticketForm, waTo
 - **portal.js**: portalLinkDialog, portalToken, portalView
 - **pos.js**: posClose, posHistory, posReceipt, posUid, posZ
 - **predict.js**: prAccuracy, prB, prBars, prCard, prDo, prFinance, prHR, prMod, prNotifs, prProjects, prSales, prScore, prSec, prStock

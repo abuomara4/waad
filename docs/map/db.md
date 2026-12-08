@@ -300,4 +300,5 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0214_dept_delegation.sql**: att_approve_ot, att_ot_to_comp, att_set, delegable_perms, delegate_list, delegate_ok, dept_delegate_set, fin_can, payroll_prepare, payroll_set_line, perm_direct
 - **0215_gcc_gosi.sql**: gosi_emp_for, gosi_er_for, payroll_line_recalc
 - **0216_member_password_help.sql**: reset_staff_password
-- **0217_owner_password_help.sql**: member_password_help, owner_has_mfa, owner_password_dismiss, owner_password_reset
+- **0217_owner_password_help.sql**: owner_has_mfa, owner_password_dismiss, owner_password_reset
+- **0218_team_owner_password.sql**: member_password_help, platform_owner_pw_dismiss, platform_owner_pw_requests, platform_owner_pw_reset

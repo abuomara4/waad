@@ -4138,7 +4138,11 @@ reset role;
 update public.members set must_change_password = false where company_id = :'cid' and user_id = :'u_emp';
 
 -- the owner's «forgot password» (0217): only with two-step verification, issued by HR / finance / admin, useless without the owner's phone
-select t.ok((select count(*) = 0 from public.owner_password_requests), 'owner password help: an owner without two-step verification leaves no request (he recovers by e-mail)');
+select t.ok((select count(*) = 1 and bool_and(not mfa) from public.owner_password_requests), 'owner password help: an owner without two-step verification reaches only the Waad team');
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.owner_password_requests), 'owner password help: HR does not see the request of an owner without two-step verification');
+reset role;
+delete from public.owner_password_requests;
 delete from public.staff_help_hits;
 insert into auth.mfa_factors(user_id, factor_type, status) values (:'u_owner', 'totp', 'verified');
 set role anon; select public.member_password_help('owner@test'); reset role;
@@ -4161,6 +4165,33 @@ reset role;
 select set_config('request.jwt.claims', '', false);
 update public.members set must_change_password = false where company_id = :'cid' and user_id = :'u_owner';
 delete from auth.mfa_factors where user_id = :'u_owner';
+
+-- the Waad team answers an owner's request after calling him (0218)
+delete from public.owner_password_requests; delete from public.staff_help_hits;
+set role anon; select public.member_password_help('owner@test'); reset role;
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-0000000000b7', 'plat.pw@admin.waad.app') on conflict do nothing;
+insert into public.platform_admins(user_id, username, perms) values ('00000000-0000-0000-0000-0000000000b7', 'pwteam', array['support']) on conflict do nothing;
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.err($$select * from public.platform_owner_pw_requests()$$, 'لوحة الإدارة', 'team password help: a company user cannot list owners'' requests');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b7', false); set role authenticated;
+select (select id from public.platform_owner_pw_requests() limit 1) as opid, (select owner_email from public.platform_owner_pw_requests() limit 1) as opmail \gset
+select t.ok(:'opmail' = 'owner@test', 'team password help: the team sees the owner''s request with his e-mail and registered phone');
+select t.ok(public.platform_owner_pw_reset(:'opid', 'TeamTemp9x') = 'owner@test', 'team password help: after calling the owner the team issues a temporary password');
+select t.err($$select public.platform_owner_pw_reset('$$ || :'opid' || $$', 'Again9x!!')$$, 'لا يوجد طلب', 'team password help: never twice for one request');
+reset role;
+select t.ok((select encrypted_password = crypt('TeamTemp9x', encrypted_password) from auth.users where id = :'u_owner')
+  and (select must_change_password from public.members where company_id = :'cid' and user_id = :'u_owner')
+  and (select handled_name like 'فريق وعد%' and notified_at is null from public.owner_password_requests where id = :'opid')
+  and exists(select 1 from public.access_log where company_id = :'cid' and kind = 'security' and label like '%فريق وعد%'), 'team password help: must be changed at sign-in, the owner''s e-mail is queued, and his company''s access log shows it');
+update public.platform_admins set perms = '{}' where user_id = '00000000-0000-0000-0000-0000000000b7';
+set role anon; select public.member_password_help('owner@test'); reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b7', false); set role authenticated;
+select t.err($$select * from public.platform_owner_pw_requests()$$, 'لوحة الإدارة', 'team password help: only team members with the support permission');
+reset role;
+update public.members set must_change_password = false where company_id = :'cid' and user_id = :'u_owner';
+delete from public.owner_password_requests; delete from public.platform_admins where user_id = '00000000-0000-0000-0000-0000000000b7';
 
 -- contracts and agreements (0133)
 reset role;

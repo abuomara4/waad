@@ -243,6 +243,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أرسله للشخص مع رابط النظام	send it to the person with the system link
 أرسله للعميل	send it to the customer
 أرسله للعميل فقط	send it to the customer only
+أرسلها لجوال المالك المسجّل فقط	Send it only to the owner's registered phone
 أرصدة إجازات متراكمة	Accumulated leave balances
 أرصدة افتتاحية	Opening balances
 أرصدة الحسابات والعملاء والموردين والمخزون في تاريخ البدء	Balances of accounts, customers, suppliers and stock at the start date
@@ -990,6 +991,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إرسال للمطبخ	Send to kitchen
 إرسال واتساب	Send on WhatsApp
 إرسال واتساب إلى	Send on WhatsApp to
+إرسال واتساب للمالك	Send to the owner on WhatsApp
 إرفاق	Attach
 إرفاق التأشيرة	Attach visa
 إرفاق التذكرة	Attach ticket
@@ -1032,6 +1034,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إصدار كلمة مؤقتة	Issue a temporary password
 إصدار كلمة مؤقتة للمالك	Issue the owner a temporary password
 إصدار كلمة مرور مؤقتة للمالك	Temporary password issued to the owner
+إصدار كلمة مرور مؤقتة للمالك من فريق وعد بطلبه	The Waad team issued the owner a temporary password at his request
 إصلاح	Repair
 إضافات	Add-ons
 إضافة	Add
@@ -1369,7 +1372,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اتصال	Call
 اتصال مرئي	video call
 اتصال من المالك اليوم يطلب نسخة كاملة	a call from the owner today asking for a full copy
+اتصل بالمالك على جواله المسجّل في المنشأة وتأكد أنه هو قبل إصدار كلمة مؤقتة	Call the owner on the phone registered for the company and confirm it is him before issuing a temporary password
 اتصلت بالمالك	I called the owner
+اتصلت بالمالك على جواله المسجّل وتأكدت أنه هو	I called the owner on his registered phone and confirmed it is him
 اتفاق الطرفين	Mutual agreement
 اتفاقيات الشراء الإطارية	Purchase framework agreements
 اتفاقيات منع الازدواج الضريبي قد تخفض النسبة بطلب من الهيئة	Double-tax treaties may reduce the rate on application to ZATCA
@@ -3283,6 +3288,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الطقس	Weather
 الطلب	Request
 الطلب الذي يتأخر عند مرحلة أكثر من المهلة يظهر	A request waiting at a step longer than the deadline shows as
+الطلب صالح	The request is valid for
 الطلب غير موجود	Request not found
 الطلب فارغ	The order is empty
 الطلب لا يخص هذا الموظف	The request does not belong to this employee
@@ -7352,6 +7358,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 سيُربط سجل الموظف	The employee record will be linked
 سيُربط هذا السجل بحسابك	This record will be linked to your account
 سيُطلب منك تغييرها عند أول دخول	You will be asked to change it at first sign-in
+سيُطلب منك تغييرها عند أول دخول.	You will be asked to change it at your first sign-in.
 سيُغلق العقد الحالي	The current contract will be closed
 سُجل الصرف	Payment recorded
 سُجلت التسوية	Adjustment recorded
@@ -8155,6 +8162,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 غير معرّفة	is not defined
 غير معيّن	Not appointed
 غير مفعّل	Not enabled
+غير مفعّل التحقق بخطوتين	No two-step verification
 غير مفوتر	non-billable
 غير موجود	not found
 غير موجود أو رئيسي	not found or is a parent account
@@ -8718,6 +8726,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 كلمة المرور الحالية غير صحيحة	The current password is wrong
 كلمة المرور المؤقتة	Temporary password
 كلمة المرور لا يراها أحد	No one can see the password
+كلمة مؤقتة للمالك	Temporary password for the owner
 كلمة مرور التطبيق	App password
 كلمة مرور التطبيق غير صحيحة	App password is wrong
 كلمة مرور مؤقتة	Temporary password
@@ -9068,6 +9077,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا تُدفع قبل اعتمادها	it cannot be paid before approval
 لا تُستخدم النقاط دون اتصال	Points cannot be used offline
 لا تُسجل حركات بتاريخ قبلها	no transactions may be dated on or before it
+لا تُصدر كلمة	do not issue a password
 لا تُعاد كلمة مروره إلا بطلب منه من	the password is reset only after their own request from
 لا تُعدَّل بنوده	its lines cannot be changed
 لا تُعدّل التكلفة أو العمر أو التاريخ	cost, life and date cannot be changed
@@ -9209,6 +9219,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يوجد جرد	No stock counts
 لا يوجد جوال أو إيميل للعميل	The customer has no mobile or e-mail
 لا يوجد جوال صحيح في سجل الموظف	No valid mobile in the employee record
+لا يوجد جوال مسجّل	No registered phone
 لا يوجد حساب بنك في دليل الحسابات	There is no bank account in the chart of accounts
 لا يوجد حساب دخول لهذا الموظف	This employee has no sign-in account
 لا يوجد خليفة	No successor
@@ -9227,6 +9238,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يوجد صنف بهذا الباركود أو الرمز	No item with this barcode or code
 لا يوجد ضغط زائد	No overload
 لا يوجد طلب بانتظار الرد	There is no request waiting for an answer
+لا يوجد طلب مفتوح من المالك خلال آخر	There is no open request from the owner in the last
 لا يوجد طلب من المالك خلال آخر	There is no request from the owner in the last
 لا يوجد عقد مسجّل لهذا الموظف	No contract recorded for this employee
 لا يوجد عمال يومية في هذا الأسبوع	No daily workers this week
@@ -9546,6 +9558,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لمن	For
 لن تظهر كلمة المرور مجددا	The password will not be shown again
 لن تظهر كلمة المرور مجدداً	The password will not be shown again
+لن تظهر مجددا	It will not be shown again
 لن يستطيع دخول اللوحة بعد الحذف	They will not be able to sign in to the admin site after removal
 لن يظهر رمز	No
 لن يظهر مرة أخرى	it will not show again
@@ -9681,6 +9694,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مارس	March
 مالك المنصة	Platform owner
 مالك المنصة: كل الصلاحيات	Platform owner: all permissions
+مالك نسي كلمة المرور	An owner forgot the password
 مالكون وافقوا من إعدادات منشآتهم على اتصال من عميل محتمل أو قصة أو ذكر الاسم	Owners who agreed in their company settings to a call from a prospect, a story or their name being mentioned
 مالي	Financial
 ماليزي	Malaysian
@@ -10306,6 +10320,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مفتوحة للاقتراحات	Open for proposals
 مفردة أو متعددة	single or multiple
 مفعّل	Enabled
+مفعّل التحقق بخطوتين	Two-step verification on
 مفعّل في	is enabled in
 مفعّل منذ	Enabled since
 مفعّلا	active
@@ -10593,6 +10608,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 منشآت مشتركة	Subscribed companies
 منشآت نشطة هذا الأسبوع	Companies active this week
 منشآتك الأخرى	Your other companies
+منشأة أخرى	other companies
 منشأة جديدة	New company
 منشأة جديدة في المجموعة	New company in the group
 منشأة في المجموعة	company in the group
@@ -11122,6 +11138,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وأتعهد بالمحافظة عليها وإعادتها عند الطلب أو عند انتهاء خدمتي	and undertake to keep it safe and return it on request or when my service ends
 وأجر الساعة	and the hour's wage
 وأخيرا المستندات والعقود	and last the documents and contracts
+وأرسلها لنفس الجوال	and send it to the same phone
 وأرفق ملف	and attach the file
 وأرفق نص رسالة الخطأ إن وجدت	and include the error message if there is one
 وأشر إلى زميل ليصله تنبيه	and mention a colleague to alert them
@@ -11148,6 +11165,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وإلا الوردية الافتراضية	otherwise the default shift
 وإلا لا يُصرف راتبه	or their salary cannot be paid
 وإلا وردية قسمه	otherwise the department's shift
+وإن كنت مالك المنشأة وصل طلبك إلى فريق وعد	If you own the company, your request reached the Waad team
 وإن كنت مالك المنشأة ومفعّلا للتحقق بخطوتين وصل طلبك إلى الموارد البشرية والمالية	If you own the company and use two-step verification, your request also reached HR and finance
 وإن كنت موظفا في منشأة وصل طلبك أيضا إلى الموارد البشرية	If you are an employee of a company, your request also reached HR
 وإن كنت موظفا في منشأة وصل طلبك أيضا إلى الموارد البشرية، وستزودك بكلمة مرور مؤقتة	If you are an employee of a company, your request also reached HR, who will give you a temporary password
@@ -11612,6 +11630,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ويتحقق الربح تدريجيا مع إهلاك المشتري للأصل	and the gain is earned gradually as the buyer depreciates the asset
 ويتذكرها للمرة القادمة	and it remembers it next time
 ويتذكرها وعد للملفات المشابهة	and Waad remembers it for similar files
+ويتصل بك على جوالك المسجّل قبل إصدار كلمة مؤقتة	who will call you on your registered phone before issuing a temporary password
 ويجوز حسم الديون المستحقة بسبب العمل كرصيد السلف	work-related debts such as outstanding advances may be deducted
 ويجوز شهر إضافي بدون أجر	plus an optional unpaid month
 ويحق لك العدول عنها خلال	You may withdraw it within

@@ -514,6 +514,7 @@ PV.home = async page => {
   const [rows, st, visits, pays, tks, pq] = await Promise.all([db.rpc('platform_companies'), db.rpc('platform_get_settings'),
     db.rpc('platform_site_stats', { p_days: 7 }).catch(() => []), db.rpc('platform_payments_list', { p_from: MONTH0(), p_to: today() }).catch(() => []), db.rpc('platform_tickets', { p_status: 'open' }).catch(() => []),
     db.rpc('platform_purge_queue').catch(() => [])]);
+  const opw = await db.rpc('platform_owner_pw_requests').catch(() => []);   // 0218: owners who forgot their password (support permission)
   const purgeDue = pq.filter(x => x.due).map(x => Object.assign({}, rows.find(c => c.company_id === x.company_id) || { company_id: x.company_id, name: x.name }, { ended_on: x.ended_on, purge_on: x.purge_on }));
   const t0 = today(), pending = rows.filter(c => c.status === 'pending');
   const trialEnd = rows.filter(c => c.status === 'trial' && c.trial_ends && c.trial_ends >= t0 && c.trial_ends <= dayAgo(-3));
@@ -525,6 +526,7 @@ PV.home = async page => {
   const nameCol = { t: 'المنشأة', h: c => esc(c.name) + `<div class="small muted" dir="ltr">${esc(c.owner_email || '—')}</div>` };
   const endCol = { t: 'ينتهي', h: c => `<span class="num">${esc(subEnd(c) || '')}</span>` }, actCol = { t: '', h: c => `<div class="row" style="gap:4px">${quickBtns(c)}</div>` };
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الرئيسية'))}</h1><div class="muted">${esc(tr('ما يحتاج متابعتك اليوم، وأهم الأرقام.'))}</div></div></div>
+    ${opwCard(opw)}
     ${tks.length ? `<a class="note" href="#/support" style="display:block">${esc(tr('طلبات دعم تنتظر ردك'))}: <b class="num">${tks.length}</b></a>` : ''}
     <div class="grid" style="margin-bottom:14px">${pkpi('بانتظار القبول', pending.length)}${pkpi('طلبات دعم مفتوحة', tks.length)}${pkpi('منشآت مشتركة', rows.filter(c => c.status === 'active' && subState(c)[1] !== 'bad').length)}
       ${pkpi('تجارب شغّالة', rows.filter(c => c.status === 'trial' && subState(c)[1] !== 'bad').length)}${pkpi('إيرادات هذا الشهر', money0(sum(pays, 'amount')))}
@@ -542,8 +544,41 @@ PV.home = async page => {
   const all = [...pending, ...trialEnd, ...subEnd7, ...ended];
   $$('.g2p .card', page).forEach((card, i) => bindRows(card, [pending, trialEnd, subEnd7, ended, purgeDue][i], c => { location.hash = '#/company/' + c.company_id; }));
   bindQuick(page, all, st);
+  bindOwnerPw(page, opw);
   $$('.g2p a.btn', page).forEach(a => a.addEventListener('click', ev => ev.stopPropagation()));   // contact links do not open the company
 };
+
+/* ---------- 0218: an owner forgot his password. Call him on the phone registered for the company; only after confirming it is him,
+   issue a temporary password and send it to the same phone. He must change it at sign-in, is e-mailed, and his access log shows it. ---------- */
+function opwCard(rows) {
+  if (!rows.length) return '';
+  return `<div class="card" id="opwc"><h2>${esc(tr('مالك نسي كلمة المرور'))} <span class="badge info num">${rows.length}</span></h2>
+    <p class="muted small" style="margin-top:0">${esc(tr('اتصل بالمالك على جواله المسجّل في المنشأة وتأكد أنه هو قبل إصدار كلمة مؤقتة، وأرسلها لنفس الجوال. الطلب صالح 24 ساعة.'))}</p>
+    ${rows.map(r => `<div class="card" style="margin:8px 0;padding:12px" data-opw="${esc(r.id)}"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <div><b>${esc(r.name)}</b>${r.companies > 1 ? ` <span class="small muted">+<span class="num">${r.companies - 1}</span> ${esc(tr('منشأة أخرى'))}</span>` : ''}<div class="small muted" dir="ltr">${esc(r.owner_email || '')}</div>
+        <div class="small"><span class="num">${esc(String(r.created_at).slice(0, 16).replace('T', ' '))}</span> · ${r.mfa ? `<span class="badge ok">${esc(tr('مفعّل التحقق بخطوتين'))}</span>` : `<span class="badge warn">${esc(tr('غير مفعّل التحقق بخطوتين'))}</span>`}</div></div>
+      <div class="row" style="gap:4px">${r.owner_phone ? phoneBtns(r.owner_phone) : `<span class="bad small">${esc(tr('لا يوجد جوال مسجّل: لا تُصدر كلمة'))}</span>`}</div></div>
+      <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" data-opwok> ${esc(tr('اتصلت بالمالك على جواله المسجّل وتأكدت أنه هو'))}</label>
+      <div class="row" style="gap:6px;margin-top:6px"><button class="btn sm pri" data-opwr disabled>${esc(tr('إصدار كلمة مؤقتة'))}</button><button class="btn sm" data-opwd>${esc(tr('تجاهل'))}</button></div></div>`).join('')}</div>`;
+}
+function pTempPw() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint32Array(8)); let p = ''; for (const x of r) p += A[x % A.length]; return p; }
+function bindOwnerPw(page, rows) {
+  $$('[data-opw]', page).forEach(box => {
+    const r = rows.find(x => x.id === box.dataset.opw), ok = $('[data-opwok]', box), go = $('[data-opwr]', box);
+    ok.onchange = () => { go.disabled = !ok.checked || !r.owner_phone; };
+    $('[data-opwd]', box).onclick = async () => { try { await db.rpc('platform_owner_pw_dismiss', { p_id: r.id }); platformView(); } catch (e) { toast(e.message); } };
+    go.onclick = async () => {
+      const pw = pTempPw(); let mail;
+      try { mail = await db.rpc('platform_owner_pw_reset', { p_id: r.id, p_password: pw }); } catch (e) { return toast(e.message); }
+      const msg = tr('بيانات دخولك لنظام وعد') + ' (' + r.name + '):\n' + tr('الرابط') + ': ' + APP_URL + '\n' + tr('البريد الإلكتروني للدخول') + ': ' + mail + '\n' + tr('كلمة المرور المؤقتة') + ': ' + pw + '\n' + tr('سيُطلب منك تغييرها عند أول دخول.');
+      await platformView();
+      setTimeout(() => modal(tr('كلمة مؤقتة للمالك'), `<div class="tw"><table><tbody><tr><td class="muted">${esc(tr('البريد الإلكتروني للدخول'))}</td><td dir="ltr"><b>${esc(mail)}</b></td></tr>
+        <tr><td class="muted">${esc(tr('كلمة المرور المؤقتة'))}</td><td class="num" style="font-weight:700;font-size:17px">${esc(pw)}</td></tr></tbody></table></div>
+        <p class="muted small">${esc(tr('لن تظهر مجددا. أرسلها لجوال المالك المسجّل فقط.'))}</p>
+        <div class="row" style="justify-content:center"><a class="btn pri" id="opwwa" target="_blank" rel="noopener" href="${esc(waTo(r.owner_phone) + '?text=' + encodeURIComponent(msg))}">${esc(tr('إرسال واتساب للمالك'))}</a></div>`, { ok: 'تم' }), 80);
+    };
+  });
+}
 
 /* ---------- one company: subscription, quick actions, payments, notes, history ---------- */
 PV.company = async (page, id) => {

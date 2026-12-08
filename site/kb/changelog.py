@@ -2,6 +2,9 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('9 ديسمبر 2026', '9 December 2026', [
+  ('مالك المنشأة إذا نسي كلمة المرور يصل طلبه إلى فريق وعد، فيتصل به على جواله المسجّل ويتأكد منه قبل إصدار كلمة مؤقتة يغيّرها عند الدخول، ويصله بريد فوري، وتظهر العملية في سجل الوصول لديه', 'An owner who forgets the password reaches the Waad team, who call him on his registered phone and confirm it is him before issuing a temporary password he changes at sign-in; he is e-mailed at once, and the action shows in his access log'),
+ ]),
  ('8 ديسمبر 2026', '8 December 2026', [
   ('«نسيت كلمة المرور» للمالك المفعّل للتحقق بخطوتين يصل إلى الموارد البشرية والمالية، فتصدر له كلمة مؤقتة لا تفتح حسابه إلا برمز جواله، ويصله بريد فوري بمن أصدرها', 'An owner with two-step verification who forgets the password reaches HR and finance, who issue a temporary password that opens nothing without his phone code; he is e-mailed at once with who issued it'),
   ('«نسيت كلمة المرور» لكل موظف يصل إلى الموارد البشرية، حتى من يدخل ببريده، فتعطيه كلمة مرور مؤقتة يغيّرها عند الدخول. ولا تُعاد كلمة مرور حساب بالبريد إلا بطلب من صاحبه', 'Every employee\'s «Forgot password» reaches HR, including those who sign in with an e-mail, and HR gives a temporary password to change at sign-in. An e-mail account\'s password is reset only at its holder\'s request'),
