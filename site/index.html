@@ -82,16 +82,17 @@ nav.links a:hover{color:#fff}
 .pill b{width:8px;height:8px;border-radius:50%;background:var(--gold2);display:inline-block}
 h1{font-size:clamp(32px,5vw,52px);line-height:1.25;margin:18px 0 16px;font-weight:700;letter-spacing:-.5px}
 h1 em{font-style:normal;color:var(--gold2)}
+html:not([lang=en]) h1,html:not([lang=en]) .kicker,html:not([lang=en]) .eyebrow{letter-spacing:0}
 :focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
 @media(max-width:700px){footer nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
-.kicker{margin:0 0 10px;color:var(--gold2);font-weight:600;font-size:clamp(15px,3.6vw,19px);letter-spacing:.2px}
+.kicker{margin:0 0 10px;color:rgba(255,255,255,.78);font-weight:600;font-size:clamp(15px,3.6vw,19px);letter-spacing:.2px}
 .fbrand{display:flex;flex-direction:column;gap:6px}.ftag{font-size:13px;color:var(--gold2);font-weight:500}
 html:not([lang=en]) .hero h1{font-size:clamp(22px,8vw,46px)}
 .hero h1 .nw{white-space:nowrap}   /* the heading may wrap, but only before «في نظام واحد» — it never runs under the picture beside it */
 .lead{font-size:clamp(16px,2vw,19px);color:#cbd5e1;max-width:620px;margin:0 0 30px}
 .cta{display:flex;gap:12px;flex-wrap:wrap}
-.note7{margin:12px 0 0;color:#e0b45e;font-size:14px;font-weight:600}
+.note7{margin:14px 0 0;color:rgba(255,255,255,.72);font-size:14px;font-weight:500;line-height:1.8}.note7 a{color:#fff;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:4px}.note7 a:hover{text-decoration-color:currentColor}@media(max-width:600px){.note7 .sep{display:none}.note7 a{display:block;margin-top:6px}}
 .trust{display:flex;gap:22px;flex-wrap:wrap;margin-top:34px;color:#94a3b8;font-size:14px}
 .trust span{display:inline-flex;align-items:center;gap:7px}
 .trust svg{width:18px;height:18px;color:var(--gold2)}
@@ -115,7 +116,7 @@ html:not([lang=en]) .hero h1{font-size:clamp(22px,8vw,46px)}
 .tag.ok{background:rgba(63,195,146,.15);color:#3fc392}.tag.w{background:rgba(224,180,94,.15);color:#e0b45e}
 /* inner-page header */
 .phero{background:var(--navy);color:#fff;padding:56px 0 48px;border-bottom:3px solid var(--gold)}
-.hero,.phero{position:relative}.hero::before,.phero::before{content:"";position:absolute;inset:0;background:url(img/pattern.png) 0 0/96px 96px repeat;opacity:.07;pointer-events:none}.hero>*,.phero>*{position:relative}   /* brand pattern, guide p. 7 */
+.hero,.phero{position:relative}.phero::before{content:"";position:absolute;inset:0;background:url(img/pattern.png) 0 0/96px 96px repeat;opacity:.07;pointer-events:none}.hero>*,.phero>*{position:relative}   /* brand pattern, guide p. 7 */
 .phero h1{margin:0 0 10px;font-size:clamp(28px,4vw,42px);line-height:1.3}.phero p{margin:0;max-width:640px;color:#cbd5e1;font-size:17px}
 nav.links a[aria-current=page]{color:#fff;box-shadow:inset 0 -2px 0 var(--gold2)}
 .more{margin:24px 0 0}.more a{color:var(--gold);font-weight:700;text-decoration:none;border-bottom:1px solid currentColor}.dark .more a{color:var(--gold2)}
@@ -296,8 +297,7 @@ video{-webkit-touch-callout:none}
         <a class="btn gold" href="app/?start=signup"><span class="ar">جرّبه مجانا حتى أول مسير صحيح</span><span class="en">Free until your first correct payroll</span></a>
         <a class="btn ghost" href="demo/"><span class="ar">جرّب النظام بدون تسجيل</span><span class="en">Try it without signing up</span></a>
       </div>
-      <p class="note7"><span class="ar">دون الحاجة لبطاقة ائتمانية</span><span class="en">No credit card needed</span></p>
-      <p style="margin-top:14px"><a href="founding.html" style="display:inline-block;border:1px solid rgba(201,178,123,.6);color:#C9B27B;border-radius:999px;padding:6px 14px;font-size:14px;text-decoration:none"><span class="ar">برنامج المنشآت المؤسِّسة: أول مسير صحيح خلال 7 أيام، لأول 20 منشأة ←</span><span class="en">Founding Companies programme: your first correct payroll in 7 days, for the first 20 companies →</span></a></p>
+      <p class="note7"><span class="ar">دون الحاجة لبطاقة ائتمانية</span><span class="en">No credit card needed</span><span class="sep"> · </span><a href="founding.html"><span class="ar">برنامج المنشآت المؤسِّسة: أول مسير صحيح خلال 7 أيام، لأول 20 منشأة</span><span class="en">Founding Companies programme: your first correct payroll in 7 days, for the first 20 companies</span></a></p>
     </div>
     <div class="shot" id="shot" aria-hidden="true">
       <div class="tb"><button type="button" tabindex="-1" class="on" aria-label="الشاشة 1 · Screen 1"></button><button type="button" tabindex="-1" aria-label="الشاشة 2 · Screen 2"></button><button type="button" tabindex="-1" aria-label="الشاشة 3 · Screen 3"></button></div>
@@ -306,8 +306,8 @@ video{-webkit-touch-callout:none}
         <div class="st"><span class="ar">الموارد البشرية</span><span class="en">Human resources</span></div>
       <div class="kp">
         <div class="k"><small><span class="ar">الموظفون النشطون</span><span class="en">Active employees</span></small><b>48</b></div>
-        <div class="k"><small><span class="ar">نسبة التوطين</span><span class="en">Saudization</span></small><b>36%</b> <span class="up">▲</span></div>
-        <div class="k"><small><span class="ar">مسير الشهر</span><span class="en">This month's payroll</span></small><b>412,500</b></div>
+        <div class="k"><small><span class="ar">نسبة التوطين</span><span class="en">Saudization</span></small><b>36%</b></div>
+        <div class="k"><small><span class="ar">مسير الشهر</span><span class="en">This month's payroll</span></small><b>⁦⃁ 412,500⁩</b></div>
         <div class="k"><small><span class="ar">في إجازة اليوم</span><span class="en">On leave today</span></small><b>3</b></div>
       </div>
       <div class="rows">
@@ -320,10 +320,10 @@ video{-webkit-touch-callout:none}
       <div class="slide" data-i="1">
         <div class="st"><span class="ar">المالية والمبيعات</span><span class="en">Finance & sales</span></div>
       <div class="kp">
-        <div class="k"><small><span class="ar">مبيعات الشهر</span><span class="en">Sales this month</span></small><b>1.2M</b> <span class="up">▲</span></div>
-        <div class="k"><small><span class="ar">ضريبة القيمة المضافة المستحقة</span><span class="en">VAT payable</span></small><b>156,300</b></div>
-        <div class="k"><small><span class="ar">ذمم العملاء</span><span class="en">Receivables</span></small><b>284,900</b></div>
-        <div class="k"><small><span class="ar">النقد والبنوك</span><span class="en">Cash & banks</span></small><b>2.4M</b> <span class="up">▲</span></div>
+        <div class="k"><small><span class="ar">مبيعات الشهر</span><span class="en">Sales this month</span></small><b>⁦⃁ 1.2M⁩</b></div>
+        <div class="k"><small><span class="ar">ضريبة القيمة المضافة المستحقة</span><span class="en">VAT payable</span></small><b>⁦⃁ 156,300⁩</b></div>
+        <div class="k"><small><span class="ar">ذمم العملاء</span><span class="en">Receivables</span></small><b>⁦⃁ 284,900⁩</b></div>
+        <div class="k"><small><span class="ar">النقد والبنوك</span><span class="en">Cash & banks</span></small><b>⁦⃁ 2.4M⁩</b></div>
       </div>
       <div class="rows">
         <div><span class="ar">آخر الحركات</span><span class="en">Latest activity</span><span></span></div>
@@ -336,8 +336,8 @@ video{-webkit-touch-callout:none}
         <div class="st"><span class="ar">المخزون والمشتريات</span><span class="en">Inventory & purchasing</span></div>
       <div class="kp">
         <div class="k"><small><span class="ar">أصناف في المخزون</span><span class="en">Items in stock</span></small><b>1,284</b></div>
-        <div class="k"><small><span class="ar">قيمة المخزون</span><span class="en">Stock value</span></small><b>865,200</b></div>
-        <div class="k"><small><span class="ar">تحت حد الطلب</span><span class="en">Below reorder level</span></small><b>7</b> <span class="dn">▼</span></div>
+        <div class="k"><small><span class="ar">قيمة المخزون</span><span class="en">Stock value</span></small><b>⁦⃁ 865,200⁩</b></div>
+        <div class="k"><small><span class="ar">تحت حد الطلب</span><span class="en">Below reorder level</span></small><b>7</b></div>
         <div class="k"><small><span class="ar">أوامر شراء مفتوحة</span><span class="en">Open purchase orders</span></small><b>5</b></div>
       </div>
       <div class="rows">
@@ -355,7 +355,7 @@ video{-webkit-touch-callout:none}
 
 <section id="overview">
   <div class="wrap">
-    <div class="sh"><h2><span class="ar">كل منشأتك في نظام واحد</span><span class="en">Your whole company in one system</span></h2>
+    <div class="sh"><h2><span class="ar">ستة أقسام تعمل كقسم واحد</span><span class="en">Six departments that work as one</span></h2>
       <p><span class="ar">ستة أقسام باشتراك واحد، يغذي كل منها الآخر تلقائيا: يُرحَّل قيد الرواتب إلى الحسابات بمجرد اعتماد المسير، ويتحدث المخزون مع كل عملية بيع. ولكل موظف خدمته الذاتية من جواله: طلباته وحضوره وقسيمة راتبه. فعّل ما تحتاجه منشأتك فقط، ومعه 377 نموذجا جاهزا تُعبَّأ من بياناتك.</span><span class="en">Six modules in one subscription, each feeding the others: payroll posts to the accounts once approved, and stock updates with every sale. Every employee gets self-service on the phone: requests, attendance and payslips. Turn on only what your company needs, with 377 ready forms filled from your data.</span></p></div>
     <div class="mtabs">
       <div class="mtl" role="tablist" aria-label="الأقسام">
