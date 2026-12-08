@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="974d7b9470cd">
+<meta name="waad-build" content="2c4b35bc29af">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -2428,7 +2428,8 @@ async function platformView() {
     $('#lg').onclick = () => setLang(LANG === 'en' ? 'ar' : 'en');
   }
   $('#ptabs').innerHTML = PTABS.map(([k, t]) => `<a href="#/${k}"${k === nav ? ' aria-current="page"' : ''}>${esc(tr(t))}</a>`).join('');
-  const page = $('#ppage'); page.innerHTML = `<div class="muted">${esc(tr('جارٍ التحميل…'))}</div>`;
+  // a fresh page element per visit: a slow screen that finishes after the user moved on writes into the detached old one, never over the new screen
+  const old = $('#ppage'), page = old.cloneNode(false); old.replaceWith(page); page.innerHTML = `<div class="muted">${esc(tr('جارٍ التحميل…'))}</div>`;
   try { await PV[cur](page, arg); } catch (e) { if (page.isConnected) page.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
 }
 // sign-in for the Waad team: a username and a password (internal address <username>@admin.waad.app, never mailed).
@@ -2870,10 +2871,9 @@ async function deletionsLog() {
 
 /* ---------- home: what needs the team today ---------- */
 PV.home = async page => {
-  const [rows, st, visits, pays, tks, pq] = await Promise.all([db.rpc('platform_companies'), db.rpc('platform_get_settings'),
+  const [rows, st, visits, pays, tks, pq, opw] = await Promise.all([db.rpc('platform_companies'), db.rpc('platform_get_settings'),
     db.rpc('platform_site_stats', { p_days: 7 }).catch(() => []), db.rpc('platform_payments_list', { p_from: MONTH0(), p_to: today() }).catch(() => []), db.rpc('platform_tickets', { p_status: 'open' }).catch(() => []),
-    db.rpc('platform_purge_queue').catch(() => [])]);
-  const opw = await db.rpc('platform_owner_pw_requests').catch(() => []);   // 0218: owners who forgot their password (support permission)
+    db.rpc('platform_purge_queue').catch(() => []), db.rpc('platform_owner_pw_requests').catch(() => [])]);   // 0218: owners who forgot their password (support permission)
   const purgeDue = pq.filter(x => x.due).map(x => Object.assign({}, rows.find(c => c.company_id === x.company_id) || { company_id: x.company_id, name: x.name }, { ended_on: x.ended_on, purge_on: x.purge_on }));
   const t0 = today(), pending = rows.filter(c => c.status === 'pending');
   const trialEnd = rows.filter(c => c.status === 'trial' && c.trial_ends && c.trial_ends >= t0 && c.trial_ends <= dayAgo(-3));
