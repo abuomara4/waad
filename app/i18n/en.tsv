@@ -950,6 +950,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إذا سجّلت منه ثم اشتركت	if it signs up from it and subscribes
 إذا كان الرقم مرتبطا بحساب دخول	If this number has a sign-in account
 إذا كان الشخص نفسه في مرحلتين متتاليتين يعتمد مرة واحدة	If the same person holds two consecutive steps, one approval covers both
+إذا كان بريدك مسجلا أرسلنا له رابطا لتعيين كلمة مرور جديدة	If your e-mail is registered, we sent it a link to set a new password
 إذا كان في أي سطر خطأ لا يُحدَّث شيء	If any row has an error nothing is updated
 إذا كان في أي سطر خطأ لا يُستورد شيء	If any row has an error, nothing is imported
 إذا كان لديك أكثر من سجل تجاري مستقل	If you have more than one separate commercial registration
@@ -1544,6 +1545,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اخصم أجر الإجازة يدوياً في المسير القادم	deduct the leave pay manually in the next payroll
 ادخل بالبريد	sign in with e-mail
 ادخل بوابة فاتورة	Sign in to the Fatoora portal
+ادخل من	Sign in from
+ادخل من «دخول الإدارة» ببريدك	Sign in from «Management sign-in» with your e-mail
 ادعهم من	invite them from
 ادعُ منشأة	Invite a company
 ادعُ منشأة واحصل على شهر مجاني	Invite a company, get a free month
@@ -2427,6 +2430,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 البريد أو كلمة المرور غير صحيحة	Wrong email or password
 البريد الإلكتروني	Email
 البريد الإلكتروني غير صحيح	Invalid email address
+البريد الإلكتروني للدخول	Sign-in e-mail
 البريد الالكتروني	Email
 البريد الشخصي	Personal email
 البطاقة موقوفة	The card is stopped
@@ -4568,6 +4572,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بانتظارك منذ	Waiting for you
 بانتظاره	waiting
 بانتظاري	Waiting for me
+ببريدك	with your e-mail
 بتاريخ	on
 بتواريخ استحقاقها	with their due dates
 بتوقيت الرياض	Riyadh time
@@ -6501,6 +6506,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 خطوات قصيرة لما تستخدمه في وعد، والصور من منشأة تجريبية.	Short steps for what you use in Waad; the pictures come from a sample company.
 خطوات متابعة داخلية	Internal follow-up steps
 خلال	within
+خلال آخر	in the last
+خلال آخر 24 ساعة	in the last 24 hours
 خلال أسبوع	Within a week
 خلال سنة	Within a year
 خلال سنتين	Within two years
@@ -9053,6 +9060,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا تُدفع قبل اعتمادها	it cannot be paid before approval
 لا تُستخدم النقاط دون اتصال	Points cannot be used offline
 لا تُسجل حركات بتاريخ قبلها	no transactions may be dated on or before it
+لا تُعاد كلمة مروره إلا بطلب منه من	the password is reset only after their own request from
 لا تُعدَّل بنوده	its lines cannot be changed
 لا تُعدّل التكلفة أو العمر أو التاريخ	cost, life and date cannot be changed
 لا تُعدّل بعد الترحيل	Cannot be edited after posting
@@ -11023,6 +11031,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 هذا الحساب غير مفعّل في لوحة الإدارة	This account is not activated for the admin site
 هذا الحساب ليس من فريق وعد	This account is not on the Waad team
 هذا الحساب مرتبط بمنشأة أخرى	This account belongs to another company too
+هذا الحساب مرتبط بمنشأة أخرى أيضا	This account also belongs to another company
+هذا الحساب مرتبط بمنشأة أخرى أيضا: يستعيد كلمة المرور من رابط البريد	This account also belongs to another company: the password is recovered from the e-mail link
 هذا الحساب يدخل بالبريد	This account signs in by e-mail
 هذا الربط يصنع دائرة بين المهام	This link makes a loop between tasks
 هذا الربع	This quarter
@@ -11037,6 +11047,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 هذا القسم غير مشمول في باقة منشأتك	This module is not included in your company's plan
 هذا المستخلص	This claim
 هذا الموظف يدخل ببريده	This employee signs in with their email
+هذا الموظف يدخل ببريده: لا تُعاد كلمة مروره إلا بطلب منه من «نسيت كلمة المرور» خلال آخر 24 ساعة	This employee signs in with an e-mail: the password is reset only after their own «Forgot password» request in the last 24 hours
 هذا الوقت لم يعد متاحا	This time is no longer available
 هذا رصيد افتتاحي	This is an opening balance
 هذا رمز منشأتك	This is your company code
@@ -11128,6 +11139,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وإلا الوردية الافتراضية	otherwise the default shift
 وإلا لا يُصرف راتبه	or their salary cannot be paid
 وإلا وردية قسمه	otherwise the department's shift
+وإن كنت موظفا في منشأة وصل طلبك أيضا إلى الموارد البشرية	If you are an employee of a company, your request also reached HR
+وإن كنت موظفا في منشأة وصل طلبك أيضا إلى الموارد البشرية، وستزودك بكلمة مرور مؤقتة	If you are an employee of a company, your request also reached HR, who will give you a temporary password
 وإن كنتم سددتم فنرجو تجاهل هذه الرسالة	if you have already paid, please disregard this message
 وإن لم يكن لها اشتراك قائم تبقى الأيام	if it has no running subscription the days stay
 وإن لم يُحدد تبدأ من بداية الدوام في رمضان أدناه بعدد الساعات	if none is set, it starts at the Ramadan start below for the set number of hours
@@ -11791,6 +11804,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يستخدم	Uses
 يستطيع فريق وعد تصدير نسخة كاملة من بيانات منشأتك مرة واحدة خلال	The Waad team can export a full copy of your company data once within
 يستعيد كلمة المرور من	and recovers the password from
+يستعيد كلمة المرور من رابط البريد	the password is recovered from the e-mail link
 يستقبله	Who meets them
 يسجل ما يُفتح من شاشات النظام وعمليات التصدير	Records what is opened from system screens and data exports
 يسجّل الحضور والانصراف الاستقبال أو الموارد البشرية	Reception or HR records arrivals and departures

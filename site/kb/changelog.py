@@ -3,6 +3,7 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('8 ديسمبر 2026', '8 December 2026', [
+  ('«نسيت كلمة المرور» لكل موظف يصل إلى الموارد البشرية، حتى من يدخل ببريده، فتعطيه كلمة مرور مؤقتة يغيّرها عند الدخول. ولا تُعاد كلمة مرور حساب بالبريد إلا بطلب من صاحبه', 'Every employee\'s «Forgot password» reaches HR, including those who sign in with an e-mail, and HR gives a temporary password to change at sign-in. An e-mail account\'s password is reset only at its holder\'s request'),
   ('تأمينات مواطني دول الخليج: تُدخل الموارد البشرية نسبتي الموظف وصاحب العمل من فاتورة التأمينات في ملف الموظف، ويحسبها المسير تلقائيا', 'Social insurance for GCC nationals: HR enters the employee and employer rates from the GOSI bill in the employee file, and payroll applies them'),
   ('خطوة جديدة في «ابدأ هنا»: تسجيل آيبان كل موظف قبل أول مسير، وتحميل أسرع للنظام', 'A new «Start here» step: record every employee\'s IBAN before the first payroll, and a faster first load'),
   ('تفويض صلاحيات القسم: يفوّض مدير الموارد البشرية أو المالية أو أي مدير قسم موظفا من قسمه بعمل محدد، مثل مراجعة الحضور وتصحيحه أو إعداد مسير الرواتب، ويبقى الاعتماد له. كل تفويض يُسجل ويصل للمفوَّض تنبيه، ومن يُعدّ المسير يظهر اسمه عليه', 'Department delegation: the HR or finance manager, or any department head, delegates a specific task to someone in the department, such as reviewing and correcting attendance or preparing the payroll, and keeps the approval. Every delegation is logged and the delegate is notified; the payroll shows who prepared it'),

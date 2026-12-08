@@ -218,7 +218,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0126_cross_company_fix.sql**: feedback_request, feedback_summary, okr_progress, per_diem_rate, request_attach, request_budget, request_timeline, ticket_status, training_company
 - **0127_indexes_storage.sql**: platform_file_quota_set
 - **0128_access_log.sql**: access_add, access_note, company_export
-- **0129_staff_password_help.sql**: reset_staff_password, staff_password_dismiss
+- **0129_staff_password_help.sql**: staff_password_dismiss
 - **0130_leave_seha_abroad.sql**: requests_leave_guard, sick_preview, sick_split, sick_verify
 - **0133_agreements.sql**: agreements_due, agreements_guard
 - **0134_weekly_report.sql**: weekly_report, weekly_report_due
@@ -298,3 +298,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0213_trial_cap_21.sql**: trial_live_until
 - **0214_dept_delegation.sql**: att_approve_ot, att_ot_to_comp, att_set, delegable_perms, delegate_list, delegate_ok, dept_delegate_set, fin_can, payroll_prepare, payroll_set_line, perm_direct
 - **0215_gcc_gosi.sql**: gosi_emp_for, gosi_er_for, payroll_line_recalc
+- **0216_member_password_help.sql**: member_password_help, reset_staff_password

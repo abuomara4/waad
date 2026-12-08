@@ -2176,7 +2176,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -4117,6 +4117,25 @@ select t.ok((select count(*) = 1 from public.staff_password_requests), 'password
 select public.reset_staff_password(:'cid', :'e_pw', 'TempPass9x');
 reset role;
 select t.ok((select status = 'done' and handled_by = :'u_hr' from public.staff_password_requests), 'password help: issuing a temporary password closes the request');
+
+-- every employee's «forgot password» reaches HR, e-mail sign-in included (0216)
+reset role;
+delete from public.staff_help_hits;
+set role anon;
+select public.member_password_help(' EMP@test '); select public.member_password_help('nobody@test'); select public.member_password_help('owner@test');
+reset role;
+select t.ok((select count(*) = 1 from public.staff_password_requests where status = 'open' and employee_id = :'e_emp'), 'e-mail password help: the employee''s request reaches his company''s HR');
+select t.ok((select count(*) = 1 from public.staff_password_requests where status = 'open'), 'e-mail password help: an unknown address or the owner leaves nothing, with the same answer');
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok(public.reset_staff_password(:'cid', :'e_emp', 'MailTemp9x') = 'emp@test', 'e-mail account: HR issues a temporary password and gets the sign-in e-mail to hand over');
+reset role;
+select t.ok((select encrypted_password = crypt('MailTemp9x', encrypted_password) from auth.users where id = :'u_emp')
+  and (select must_change_password from public.members where company_id = :'cid' and user_id = :'u_emp')
+  and not exists(select 1 from public.staff_password_requests where employee_id = :'e_emp' and status = 'open'), 'e-mail account: new password set, must be changed at sign-in, request closed');
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.err($$select public.reset_staff_password('$$ || :'cid' || $$', '$$ || :'e_emp' || $$', 'Takeover9x')$$, 'يدخل ببريده', 'e-mail account: no reset without the employee''s own request');
+reset role;
+update public.members set must_change_password = false where company_id = :'cid' and user_id = :'u_emp';
 
 -- contracts and agreements (0133)
 reset role;

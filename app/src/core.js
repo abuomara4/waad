@@ -514,7 +514,7 @@ function authView(tab = LS.get('waad.authtab') || 'staff', msg = '') {
   if ($('#chg')) $('#chg').onclick = e => { e.preventDefault(); LS.set('waad.ccode', null); LS.set('waad.cname', null); LS.set('waad.empno', null); authView('staff'); };
   if ($('#sforgot')) $('#sforgot').onclick = async e => { e.preventDefault(); const n = arDigits($('#af').emp.value).trim(); if (!/^[A-Za-z0-9_-]{1,20}$/.test(n)) return showErr('#aerr', 'اكتب رقمك الوظيفي أولا');
     try { await db.rpc('staff_password_help', { p_code: ccode, p_emp_no: n }); authView('staff', 'إذا كان الرقم مرتبطا بحساب دخول، وصل طلبك إلى الموارد البشرية في منشأتك، وستزودك بكلمة مرور مؤقتة.'); } catch (er) { showErr('#aerr', er); } };
-  if ($('#forgot')) $('#forgot').onclick = async e => { e.preventDefault(); const em = $('#af').email.value.trim(); if (!em) return showErr('#aerr', 'يرجى إدخال البريد الإلكتروني أولا'); try { await authApi.recover(em); authView('in', 'أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك (إن كان مسجلا).'); } catch (er) { showErr('#aerr', er); } };
+  if ($('#forgot')) $('#forgot').onclick = async e => { e.preventDefault(); const em = $('#af').email.value.trim(); if (!em) return showErr('#aerr', 'يرجى إدخال البريد الإلكتروني أولا'); try { await Promise.all([authApi.recover(em), ADMIN ? null : db.rpc('member_password_help', { p_email: em }).catch(() => null)]); authView('in', ADMIN ? 'أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك (إن كان مسجلا).' : 'إذا كان بريدك مسجلا أرسلنا له رابطا لتعيين كلمة مرور جديدة. وإن كنت موظفا في منشأة وصل طلبك أيضا إلى الموارد البشرية، وستزودك بكلمة مرور مؤقتة.'); } catch (er) { showErr('#aerr', er); } };
   $('#af').onsubmit = async e => {
     e.preventDefault(); const f = formData(e.target);
     if (step === 'code') {

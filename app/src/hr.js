@@ -621,7 +621,7 @@ async function staffPwBanner(page, em) {
 }
 function resetStaffPassword(e) {
   modal('إعادة تعيين كلمة المرور: ' + e.full_name, '<p>تتوقف كلمة المرور الحالية وتظهر لك كلمة مؤقتة جديدة، ويُطلب من الموظف تغييرها عند الدخول.</p>', {
-    ok: 'إعادة التعيين', onOk: async () => { const pw = tempPassword(); await db.rpc('reset_staff_password', { p_company: S.cid, p_employee: e.id, p_password: pw }); route(); setTimeout(() => credentialsBox(e, pw), 60); }
+    ok: 'إعادة التعيين', onOk: async () => { const pw = tempPassword(); const mail = await db.rpc('reset_staff_password', { p_company: S.cid, p_employee: e.id, p_password: pw }); route(); setTimeout(() => credentialsBox(e, pw, false, mail || null), 60); }
   });
 }
 /* ===== WhatsApp: opens the chat with the message typed; the user presses send (nothing is sent automatically) ===== */
@@ -634,12 +634,13 @@ function waPhone(p) {   // Saudi numbers in any usual form, and international nu
 }
 const waUrl = (phone, text) => 'https://wa.me/' + waPhone(phone) + '?text=' + encodeURIComponent(text);
 const waBtn = (phone, text, label = 'إرسال واتساب', cls = 'btn wa') => `<a class="${cls}" target="_blank" rel="noopener" href="${esc(waUrl(phone, text))}">${esc(label)}</a>`;
-function credentialsBox(e, pw, warnConfirm) {
-  const link = location.origin + location.pathname + '?c=' + S.company.code;
-  const msg = 'بيانات دخولك لنظام وعد (' + S.company.name + '):\nالرابط: ' + link + '\nرمز المنشأة: ' + S.company.code + '\nالرقم الوظيفي: ' + e.emp_no + '\nكلمة المرور المؤقتة: ' + pw + '\nسيُطلب منك تغييرها عند أول دخول.';
+function credentialsBox(e, pw, warnConfirm, mail) {
+  const link = location.origin + location.pathname + (mail ? '' : '?c=' + S.company.code);
+  const msg = mail ? 'بيانات دخولك لنظام وعد (' + S.company.name + '):\nالرابط: ' + link + '\nادخل من «دخول الإدارة» ببريدك\nالبريد الإلكتروني للدخول: ' + mail + '\nكلمة المرور المؤقتة: ' + pw + '\nسيُطلب منك تغييرها عند أول دخول.'
+    : 'بيانات دخولك لنظام وعد (' + S.company.name + '):\nالرابط: ' + link + '\nرمز المنشأة: ' + S.company.code + '\nالرقم الوظيفي: ' + e.emp_no + '\nكلمة المرور المؤقتة: ' + pw + '\nسيُطلب منك تغييرها عند أول دخول.';
   const row = (t, v) => `<tr><td class="muted">${t}</td><td class="num" style="font-weight:700;font-size:17px">${esc(v)}</td></tr>`;
   const d = modal('بيانات دخول ' + e.full_name, `${warnConfirm ? '<div class="err">خيار «Confirm email» مفعّل في Supabase، فلن يستطيع الموظف الدخول حتى يُطفأ.</div>' : ''}
-    <div class="tw"><table><tbody>${row('رمز المنشأة', S.company.code)}${row('الرقم الوظيفي', e.emp_no)}${row('كلمة المرور المؤقتة', pw)}</tbody></table></div>
+    <div class="tw"><table><tbody>${mail ? row('البريد الإلكتروني للدخول', mail) : row('رمز المنشأة', S.company.code) + row('الرقم الوظيفي', e.emp_no)}${row('كلمة المرور المؤقتة', pw)}</tbody></table></div>${mail ? `<p class="muted small">${esc(tr('ادخل من «دخول الإدارة» ببريدك'))}</p>` : ''}
     <p class="muted small">لن تظهر كلمة المرور مجددا. أعطها للموظف الآن، ويمكنك إعادة تعيينها لاحقا.</p>
     <div class="row" style="justify-content:center">${waBtn(e.phone, tr(msg), waPhone(e.phone) ? 'إرسال واتساب إلى ' + e.phone : 'إرسال واتساب')}<button type="button" class="btn pri" id="cpm">نسخ الرسالة</button>${navigator.share ? '<button type="button" class="btn" id="shm">مشاركة</button>' : ''}</div>
     ${waPhone(e.phone) ? '' : '<p class="muted small" style="text-align:center">لا يوجد جوال صحيح في سجل الموظف، سيفتح واتساب لتختار المحادثة بنفسك.</p>'}`);
