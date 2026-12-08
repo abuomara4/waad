@@ -671,3 +671,22 @@ html[lang=en] .tl .ar,html:not([lang=en]) .tl .en{display:none!important}
 .gcard .gcc{font-size:9pt;letter-spacing:1px;text-align:center}.gcard .gce{font-size:7pt;color:#444}
 @media print{body.printing #printarea .lblsheet,body.printing #printarea .gcard{display:flex}body.printing #printarea .lblsheet{display:block}body.printing #printarea .lblsheet.a4{display:grid}}
 .tchk{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.tchk th,.tchk td{padding:6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+
+/* tbl(…, { cards: true }) on phones: one card per row, each cell with its column name */
+@media (max-width:600px){
+  .tcards table,.tcards tbody,.tcards tr,.tcards td{display:block;width:100%}
+  .tcards thead{display:none}
+  .tcards tr{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;background:var(--surface)}
+  .tcards td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0!important;padding:4px 0!important;text-align:start;min-height:0}
+  .tcards td[data-l]::before{content:attr(data-l);color:var(--muted);font-size:13px;flex:none}
+  .tcards td:not([data-l]){justify-content:flex-end}
+  .tcards td:empty{display:none}
+  .tcards td.r{direction:inherit;text-align:end}
+}
+
+/* the public demo on a phone: a one-line strip, and the welcome-video card left out so the first screen shows the company itself */
+.demobar .dbs{display:none}
+@media (max-width:600px){
+  .demobar{flex-wrap:nowrap;padding:6px 10px;font-size:13px;gap:8px}.demobar .dbl{display:none}.demobar .dbs{display:inline}.demobar .btn{white-space:nowrap}
+  body:has(.demobar) .wvcard{display:none}
+}

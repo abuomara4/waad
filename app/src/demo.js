@@ -8,7 +8,7 @@ const DM = { exact: new Map(), rows: new Map(), rpc: new Map(), user: null, cid:
 const demoKey = (m, path, body) => { const [p, q = ''] = path.split('?'); return m + ' ' + p + '?' + q.split('&').filter(Boolean).sort().join('&') + ' ' + (body || ''); };
 async function demoStart() {
   const bar = document.createElement('div'); bar.className = 'demobar'; bar.setAttribute('role', 'note');
-  bar.innerHTML = `<span>${esc(tr('نسخة تجريبية ببيانات وهمية: تصفح كل الأقسام، والتغييرات لا تُحفظ.'))}</span> <a class="btn sm pri" href="../app/?start=signup">${esc(tr('ابدأ تجربتك المجانية'))}</a>`;
+  bar.innerHTML = `<span class="dbl">${esc(tr('نسخة تجريبية ببيانات وهمية: تصفح كل الأقسام، والتغييرات لا تُحفظ.'))}</span><span class="dbs">${esc(tr('نسخة تجريبية: التغييرات لا تُحفظ'))}</span> <a class="btn sm pri" href="../app/?start=signup">${esc(tr('ابدأ تجربتك المجانية'))}</a>`;
   document.body.prepend(bar);
   $('#app').innerHTML = `<div class="muted" style="padding:40px;text-align:center">${esc(tr('جاري تجهيز النسخة التجريبية…'))}</div>`;
   let d;

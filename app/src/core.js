@@ -326,9 +326,10 @@ function formData(f) { const o = {}; for (const el of f.elements) { if (!el.name
 const blank = v => v === '' || v == null ? null : v;
 const snSplit = v => [...new Set(String(v || '').split(/[\n,;،]+/).map(x => x.trim()).filter(Boolean))];
 async function busy(btn, fn) { if (btn) { btn.disabled = true; } try { return await fn(); } finally { if (btn) btn.disabled = false; } }
-function tbl(cols, rows, { empty = 'لا توجد بيانات', onRow, foot } = {}) {
+// cards: on a phone each row becomes a card with the column names as labels (no sideways scrolling)
+function tbl(cols, rows, { empty = 'لا توجد بيانات', onRow, foot, cards } = {}) {
   if (!rows || !rows.length) return `<div class="tw"><div class="empty"><svg class="eico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4zM4 7l2-3h12l2 3M9 12h6"/></svg><div>${esc(empty)}</div></div></div>`;
-  return `<div class="tw"><table><thead><tr>${cols.map(c => `<th class="${c.r ? 'r' : ''}">${esc(c.t)}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr${onRow ? ` class="click" data-row="${i}"` : ''}>${cols.map(c => `<td class="${c.r ? 'r num' : ''}">${c.h ? c.h(r) : esc(r[c.k])}</td>`).join('')}</tr>`).join('')}</tbody>${foot ? `<tfoot><tr>${foot}</tr></tfoot>` : ''}</table></div>`;
+  return `<div class="tw${cards ? ' tcards' : ''}"><table><thead><tr>${cols.map(c => `<th class="${c.r ? 'r' : ''}">${esc(c.t)}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr${onRow ? ` class="click" data-row="${i}"` : ''}>${cols.map(c => `<td class="${c.r ? 'r num' : ''}"${cards && c.t ? ` data-l="${esc(tr(c.t))}"` : ''}>${c.h ? c.h(r) : esc(r[c.k])}</td>`).join('')}</tr>`).join('')}</tbody>${foot ? `<tfoot><tr>${foot}</tr></tfoot>` : ''}</table></div>`;
 }
 function bindRows(root, rows, fn) { $$('tr[data-row]', root).forEach(tr => tr.onclick = () => fn(rows[+tr.dataset.row])); }
 const opt = (v, t, sel) => `<option value="${esc(v)}"${String(sel) === String(v) ? ' selected' : ''}>${esc(t)}</option>`;
@@ -1086,7 +1087,7 @@ function drawNav() {
   $('#nav').innerHTML = groups.filter(x => x.items.length).map(x => { const open = !x.g || !multi || x.items.some(isOn) || (opened || [])[0] === x.g;
     return `${x.g ? `<button type="button" class="grp" data-grp="${esc(x.g)}" aria-expanded="${open}">${esc(x.g)}<span class="chev">▾</span></button>` : ''}<div class="nitems" ${open ? '' : 'hidden'}>${x.items.map(i =>
       `<a href="${i.h}" class="${isOn(i) ? 'on' : ''}">${navIcon(i.h)}<span class="nt">${esc(i.t)}</span>${i.pill ? `<span class="pill">${i.pill}</span>` : ''}</a>`).join('')}</div>`; }).join('')
-    + (links > 25 ? `<button type="button" class="navmode" id="navmode">${esc(tr(simple ? 'عرض كل الصفحات' : 'القائمة المبسطة'))}${simple ? ` <span class="pill">${links}</span>` : ''}</button>` : '');
+    + (links > 25 ? `<button type="button" class="navmode" id="navmode">${esc(tr(simple ? 'عرض كل الصفحات' : 'القائمة المبسطة'))}</button>` : '');
   if ($('#navmode')) $('#navmode').onclick = () => { LS.set('waad.navfull', simple ? true : false); drawNav(); };
   // opening a section folds the others (the section of the open screen stays open)
   $$('[data-grp]', $('#nav')).forEach(b => b.onclick = () => { const g = b.dataset.grp, box = b.nextElementSibling, open = box.hidden;

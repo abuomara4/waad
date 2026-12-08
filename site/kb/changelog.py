@@ -3,6 +3,7 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('8 ديسمبر 2026', '8 December 2026', [
+  ('قائمة الموظفين على الجوال بطاقات واضحة بدل جدول يُسحب جانبا، وتاريخ الصرف يظهر للمسير المصروف، والباقات أولا في صفحة الأسعار', 'The employee list on phones shows clear cards instead of a table to swipe, the pay date shows for a paid payroll, and the plans come first on the pricing page'),
   ('النسخة التجريبية تعرض «محاسبك في وعد» بمواعيده ومهامه، وشهر رواتب معتمدا ومصروفا، دون شريط الاشتراك', 'The demo shows «Your accountant in Waad» with its deadlines and tasks, and an approved, paid payroll month, without the subscription bar'),
   ('صفحتا الحاسبات وحزمة المشتريات لا تتجاوزان عرض الجوال، وخيار «بدون» في حاسبة السعر بلغة الصفحة', 'The calculators and procurement pack pages fit the phone width, and the «None» option in the price calculator follows the page language'),
  ]),

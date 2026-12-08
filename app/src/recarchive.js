@@ -47,7 +47,7 @@ async function archAuto(k) {
   if (k === 'finance') {
     const [pr, pl, fa] = await Promise.all([q('payroll_runs', { status: 'in.(approved,paid)', order: 'year.desc,month.desc', select: 'id,year,month,status,pay_date' }),
       q('period_locks', { order: 'at.desc', select: 'action,through,reason,at' }), q('fixed_assets', { status: 'eq.disposed', order: 'disposed_on.desc', select: 'id,code,name,name_en,cost,disposed_on' })]);
-    return [['مسيرات الرواتب المعتمدة', [{ t: 'المسير', h: r => link('#/payroll/' + r.id, r.month + '/' + r.year) }, { t: 'تاريخ الصرف', h: r => (r.pay_date ? fdate(r.pay_date) : '—') }, { t: 'الحالة', h: r => badge(r.status) }], pr, r => r.year + '-' + String(r.month).padStart(2, '0') + '-01'],
+    return [['مسيرات الرواتب المعتمدة', [{ t: 'المسير', h: r => link('#/payroll/' + r.id, r.month + '/' + r.year) }, { t: 'تاريخ الصرف', h: r => (r.pay_date || r.paid_at ? fdate(r.pay_date || String(r.paid_at).slice(0, 10)) : '—') }, { t: 'الحالة', h: r => badge(r.status) }], pr, r => r.year + '-' + String(r.month).padStart(2, '0') + '-01'],
       ['إقفال الفترات المالية', [{ t: 'حتى تاريخ', h: r => fdate(r.through) }, { t: 'الإجراء', h: r => esc(tr(r.action === 'lock' ? 'إقفال' : r.action === 'unlock' ? 'فتح' : r.action || '')) }, { t: 'السبب', h: r => esc(r.reason || '—') }, { t: 'في', h: r => fdate(r.at) }], pl, r => r.through || r.at],
       ['الأصول المستبعدة', [{ t: 'الأصل', h: r => esc((r.code ? r.code + ' · ' : '') + archName(r)) }, { t: 'التكلفة', r: 1, h: r => money(r.cost) }, { t: 'تاريخ الاستبعاد', h: r => fdate(r.disposed_on) }], fa, r => r.disposed_on]];
   }

@@ -2585,6 +2585,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التغيير	Change
 التغيير يظهر في سجل التدقيق الخاص بالمنشأة	The change appears in the company's audit log
 التغييرات	Changes
+التغييرات لا تُحفظ	Changes are not saved
 التفاصيل	Details
 التفصيل	Detail
 التفعيل	Activation
@@ -10780,6 +10781,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 نسخ رمز الخدمة	Copy service code
 نسخة تجريبية	Demo
 نسخة تجريبية ببيانات وهمية	A demo with sample data
+نسخة تجريبية: التغييرات لا تُحفظ	Demo: changes are not saved
 نسخة جديدة من وعد جاهزة	A new version of Waad is ready
 نسخة كاملة من بيانات المنشأة لتسلّمها لمالكها عند طلبه	A full copy of the company's data to hand to its owner when he asks
 نسخة كاملة من بيانات المنشأة لتسلّمها لمالكها عند طلبه. يُسجَّل كل تصدير مع سببه، ويصل المالك إيميل فوري بأن بياناته صُدّرت.	A full copy of the company's data to hand to its owner when he asks. Every export is logged with its reason, and the owner gets an instant e-mail that his data was exported.
