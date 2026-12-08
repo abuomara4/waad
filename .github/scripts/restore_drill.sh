@@ -16,6 +16,9 @@ say "PASS decrypted and unpacked"
 
 T="${PGBIN}psql -X -q -v ON_ERROR_STOP=1 -At -d $TEST"
 $T -f supabase/tests/00_supabase_shim.sql > /dev/null
+# Supabase keeps pgcrypto in the «extensions» schema and the dump's column defaults call it there (gen_random_bytes for the kiosk,
+# RFQ, website-chat and file-sweep tokens); without it those tables are skipped by pg_restore
+$T -c "create schema if not exists extensions" -c "create extension if not exists pgcrypto with schema extensions" > /dev/null
 # sign-in accounts first (company data points at them)
 $T -c "create temp table j(j jsonb)" -c "\copy j from '$W/auth_users.jsonl'" \
    -c "insert into auth.users(id, email, created_at) select (j->>'id')::uuid, j->>'email', coalesce((j->>'created_at')::timestamptz, now()) from j on conflict do nothing" > /dev/null

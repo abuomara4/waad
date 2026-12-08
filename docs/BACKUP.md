@@ -27,3 +27,5 @@ Actions → *restore drill* → *Run workflow*). It downloads the latest backup,
 it into a throwaway PostgreSQL on the runner (gone when the job ends) and checks: every table is back, the key tables have
 data, every journal entry balances. The log prints only PASS / FAIL lines — never data or counts (the logs are public).
 A failed drill shows as a failed run in Actions: fix it before you need the backup.
+
+Restoring into a plain PostgreSQL (not a Supabase project): first run `create schema extensions; create extension pgcrypto with schema extensions;` — the dump's column defaults call `extensions.gen_random_bytes`, and without it four token tables (kiosks, RFQ links, website chats, file sweep) are skipped. Found by the deploy rehearsal on 2026-12-08; `restore_drill.sh` does it.
