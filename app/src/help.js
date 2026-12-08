@@ -23,6 +23,7 @@ VIEWS['#/help'] = async page => {
 // «ابدأ هنا»: what is done is read from the company's own data
 async function setupSteps() {
   const co = S.company || {}, cnt = async (t, q) => (await db.get(t, Object.assign({ company_id: 'eq.' + S.cid, select: 'id', limit: 2 }, q || {})).catch(() => [])).length;
+  const noIban = modOn('hr') ? (await db.get('employees', { company_id: 'eq.' + S.cid, end_date: 'is.null', or: '(iban.is.null,iban.eq.)', select: 'id' }).catch(() => [])).length : 0;
   const [emps, mem, runs, inv, zs] = await Promise.all([modOn('hr') ? cnt('employees') : 0, cnt('members', { select: 'user_id' }), modOn('hr') ? cnt('payroll_runs') : 0,
     modOn('sales') ? cnt('sales_invoices') : 0, modOn('sales') && co.vat_no ? db.get('zatca_settings', { company_id: 'eq.' + S.cid, select: 'enabled' }).catch(() => []) : []]);
   const z = zs[0];
@@ -30,7 +31,8 @@ async function setupSteps() {
     { k: 'co', t: 'أكمل بيانات المنشأة', d: 'السجل التجاري والعنوان الوطني (والرقم الضريبي إن كنت مسجّلا)، تظهر في الفواتير والخطابات.', ok: !!(co.cr_no && co.city && co.street), h: '#/settings' },
     { k: 'logo', t: 'ارفع شعار المنشأة', d: 'يظهر أعلى الفواتير والخطابات والنماذج المطبوعة.', ok: !!co.logo, h: '#/settings' },
     ...(modOn('hr') ? [{ k: 'me', t: 'أضف نفسك كموظف', d: 'ليظهر لك نظام الطلبات وقسائم الراتب، ويُعرف أنك المدير العام في مسارات الاعتماد.', ok: !!S.emp, btn: 'me' },
-      { k: 'emps', t: 'أضف الموظفين', d: 'سجلات الموظفين ورواتبهم ومديريهم المباشرين، أو انقلهم من نظامك السابق أو من Excel كما هي من «الانتقال إلى وعد».', ok: emps >= 2, h: '#/migrate' }] : []),
+      { k: 'emps', t: 'أضف الموظفين', d: 'سجلات الموظفين ورواتبهم ومديريهم المباشرين، أو انقلهم من نظامك السابق أو من Excel كما هي من «الانتقال إلى وعد».', ok: emps >= 2, h: '#/migrate' },
+      { k: 'iban', t: 'سجّل آيبان كل موظف', d: 'ملف البنك وملف حماية الأجور يحتاجان آيبان صحيحا لكل موظف على رأس العمل، وإلا لا يُصرف راتبه.', ok: emps >= 2 && !noIban, h: '#/employees' }] : []),
     { k: 'team', t: 'أعطِ فريقك الدخول', d: 'الموظف من سجله في «الموظفون» ← «إنشاء دخول للموظف»، والمدراء من «المستخدمون والدعوات».', ok: mem >= 2, h: '#/users', code: true },
     { k: 'mfa', t: 'فعّل التحقق بخطوتين', d: 'حتى لا تكفي كلمة المرور وحدها للدخول إلى الرواتب والأموال.', ok: !!(S.mfa && S.mfa.enrolled), btn: 'mfa' },
     ...(modOn('hr') ? [{ k: 'pay', t: 'جهّز أول مسير رواتب', d: 'يُحسب الراتب والتأمينات، ويعتمده الموارد البشرية ثم المالية ثم المدير العام، ويُخرج ملف حماية الأجور.', ok: runs > 0, h: '#/payroll' }] : []),

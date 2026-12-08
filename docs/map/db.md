@@ -262,7 +262,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0175_prescriptive.sql**: pr_cashflow, pr_profit_base
 - **0176_cash_risk_accuracy.sql**: forecast_trend, pr_accuracy, pr_backtest, pr_cash_risk, pr_year_end
 - **0178_recruit_mailbox.sql**: mail_application_add, mail_application_assign, mail_application_dismiss, recruit_can, recruit_mail_skip, recruit_mailbox_off, recruit_mailbox_result, recruit_mailbox_set, recruit_mailboxes_due
-- **0179_leave_advance_weekly_pay.sql**: leave_advance_cancel, leave_advance_create, leave_advance_guard, leave_advance_pay, leave_advance_refund, leave_advance_taken, leave_advances_list, payroll_approve, payroll_line_recalc, wage_line_calc, wage_week_approve, wage_week_mark_paid, wage_week_prepare, wage_week_set_line
+- **0179_leave_advance_weekly_pay.sql**: leave_advance_cancel, leave_advance_create, leave_advance_guard, leave_advance_pay, leave_advance_refund, leave_advance_taken, leave_advances_list, payroll_approve, wage_line_calc, wage_week_approve, wage_week_mark_paid, wage_week_prepare, wage_week_set_line
 - **0180_variants_promos_rfqlink_approvals.sql**: pos_coupon_check, pos_promo_fits, pos_promo_live, pos_promos_active, pos_sale, purchase_appr_guard, purchase_appr_trg, purchase_approvals, purchase_decide, purchase_limits_set, rfq_invite, rfq_portal_answer, rfq_portal_view, variants_generate
 - **0181_contracting_site.sql**: housing_guard, mr_decide, project_eq_unpost, project_equipment_post, project_site_guard, project_task_deps_guard, project_template_apply, project_template_save, sc_claim_approve, sc_claim_save, sc_retention_release, sc_save
 - **0182_restaurant.sql**: kitchen_bump, pos_order_cancel, pos_order_clean, pos_order_pay, pos_order_save, pos_order_send
@@ -297,3 +297,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0212_pay_after_payroll.sql**: module_on, payroll_proves_trial
 - **0213_trial_cap_21.sql**: trial_live_until
 - **0214_dept_delegation.sql**: att_approve_ot, att_ot_to_comp, att_set, delegable_perms, delegate_list, delegate_ok, dept_delegate_set, fin_can, payroll_prepare, payroll_set_line, perm_direct
+- **0215_gcc_gosi.sql**: gosi_emp_for, gosi_er_for, payroll_line_recalc

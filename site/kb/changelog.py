@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('8 ديسمبر 2026', '8 December 2026', [
+  ('تأمينات مواطني دول الخليج: تُدخل الموارد البشرية نسبتي الموظف وصاحب العمل من فاتورة التأمينات في ملف الموظف، ويحسبها المسير تلقائيا', 'Social insurance for GCC nationals: HR enters the employee and employer rates from the GOSI bill in the employee file, and payroll applies them'),
+  ('خطوة جديدة في «ابدأ هنا»: تسجيل آيبان كل موظف قبل أول مسير، وتحميل أسرع للنظام', 'A new «Start here» step: record every employee\'s IBAN before the first payroll, and a faster first load'),
   ('تفويض صلاحيات القسم: يفوّض مدير الموارد البشرية أو المالية أو أي مدير قسم موظفا من قسمه بعمل محدد، مثل مراجعة الحضور وتصحيحه أو إعداد مسير الرواتب، ويبقى الاعتماد له. كل تفويض يُسجل ويصل للمفوَّض تنبيه، ومن يُعدّ المسير يظهر اسمه عليه', 'Department delegation: the HR or finance manager, or any department head, delegates a specific task to someone in the department, such as reviewing and correcting attendance or preparing the payroll, and keeps the approval. Every delegation is logged and the delegate is notified; the payroll shows who prepared it'),
   ('قائمة الموظفين على الجوال بطاقات واضحة بدل جدول يُسحب جانبا، وتاريخ الصرف يظهر للمسير المصروف، والباقات أولا في صفحة الأسعار', 'The employee list on phones shows clear cards instead of a table to swipe, the pay date shows for a paid payroll, and the plans come first on the pricing page'),
   ('النسخة التجريبية تعرض «محاسبك في وعد» بمواعيده ومهامه، وشهر رواتب معتمدا ومصروفا، دون شريط الاشتراك', 'The demo shows «Your accountant in Waad» with its deadlines and tasks, and an approved, paid payroll month, without the subscription bar'),

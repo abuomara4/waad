@@ -39,5 +39,33 @@ done
 # the books still balance in the restored copy
 ub=$($T -c "select count(*) from (select entry_id from public.journal_lines group by entry_id having sum(debit) <> sum(credit)) x")
 [ "$ub" = 0 ] && say "PASS every journal entry balances" || bad "unbalanced journal entries after restore"
+
+# REHEARSE=1 (deploy, before the live database): apply the migrations the copy does not have yet to this copy of the real
+# data. A migration that fails on real rows, unbalances the books or empties a table stops the deploy before it touches
+# the live database. Counts are compared here and never printed.
+if [ "${REHEARSE:-}" = 1 ] && [ $fail = 0 ]; then
+  cnt() { $T -c "select string_agg(relname || '=' || n, ',' order by relname) from (select c.relname, (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from public.%I', c.relname), false, true, '')))[1]::text::bigint n from pg_class c join pg_namespace s on s.oid = c.relnamespace where s.nspname = 'public' and c.relkind = 'r') x"; }
+  before=$(cnt); applied=0
+  have_sm=$($T -c "select to_regclass('public.schema_migrations') is not null")
+  for f in supabase/migrations/*.sql; do
+    v=$(basename "$f" .sql)
+    if [ "$have_sm" = t ] && [ "$($T -c "select count(*) from public.schema_migrations where version = '$v'")" != 0 ]; then continue; fi
+    if ! $T -1 -f "$f" > "$W/m.log" 2>&1; then bad "migration $v fails on a copy of the real data"; grep -iE 'error' "$W/m.log" | sed -E 's/^psql:[^:]*:[0-9]+: //' | cut -c1-200 | head -3; break; fi
+    [ "$have_sm" = t ] && $T -c "insert into public.schema_migrations(version) values ('$v')"
+    applied=$((applied + 1)); say "PASS $v applies to a copy of the real data"
+  done
+  if [ $fail = 0 ]; then
+    ub=$($T -c "select count(*) from (select entry_id from public.journal_lines group by entry_id having sum(debit) <> sum(credit)) x")
+    [ "$ub" = 0 ] && say "PASS the books still balance after the new migrations" || bad "the new migrations unbalance journal entries"
+    after=$(cnt)
+    lost=$(python3 - "$before" "$after" <<'PY'
+import sys
+b = dict(x.split('=') for x in sys.argv[1].split(',') if x); a = dict(x.split('=') for x in sys.argv[2].split(',') if x)
+print(' '.join(t for t, n in b.items() if int(a.get(t, 0)) < int(n)))
+PY
+)
+    [ -z "$lost" ] && say "PASS no table lost rows ($applied new migrations)" || bad "the new migrations delete rows from: $lost"
+  fi
+fi
 rm -rf "$W"
 [ $fail = 0 ] && echo "RESTORE DRILL PASSED" || { echo "RESTORE DRILL FAILED"; exit 1; }

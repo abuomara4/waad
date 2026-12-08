@@ -727,6 +727,7 @@ setInterval(() => { if (idleOver()) idleOut(); }, 30000);
 const rememberBox = () => `<label class="row small" style="gap:6px;margin-top:10px"><input type="checkbox" name="remember" checked style="width:auto"> <span>${esc(tr('تذكر دخولي على هذا الجهاز'))}</span></label>`;
 function rememberSet(on) { LS.set('waad.noremember', on ? null : 1); try { sessionStorage.setItem('waad.live', '1'); sessionStorage.setItem('waad.unlocked', '1'); } catch (e) {} }
 async function boot() {
+  if (XL) { await needChunk('xl').catch(() => {}); applyLang(); }   // workers' languages are a part loaded on demand (build.py)
   if (!S.session && !ADMIN && !window.Capacitor) ssoSettings();   // start asking for the sign-in providers while the page loads
   try { if (LS.get('waad.noremember') && S.session && !sessionStorage.getItem('waad.live')) setSession(null); } catch (e) {}
   if (idleOver()) return idleOut();

@@ -24,7 +24,7 @@ The whole frontend is concatenated into ONE self-contained HTML file and hosted 
     `operations.md` sales, POS, purchasing, stock, manufacturing, projects, customer service · `security.md` permissions, departments,
     branches, reviews, API/SSO · `reports.md` dashboards, reports, forecasts · `platform.md` website, admin site, plans, jobs, storage,
     demo, apps, brand, Rasheed, guides, batch decisions. These hold the owner's decisions per feature: check them before changing a feature.
-- `docs/RULES.md` — Saudi Labor Law rules; any change needs a cited source.
+- Saudi Labor Law rules with their sources: `site/kb/articles.py` (every figure cited by article, official consolidated law on hrsd.gov.sa) and `site/kb/labor_law.json` (the articles' text); the legal logic sits in the migrations next to its article. Any change needs a cited source.
 
 ## Always-on rules (details in docs/map/)
 - Never invent legal facts, rates or articles: cite the official source. Never claim a government integration (Mudad, Qiwa, GOSI, Muqeem, Seha, Nafath): Waad prepares files, the user uploads. Government links wait for the own domain (owner's decision).

@@ -16,14 +16,15 @@ _tm = re.search(r'(<nav class="tdepts".*?)<p style="text-align:center"><a class=
 _ts = re.search(r'<script>\s*(.*?)\s*</script>', _tp, re.S)
 if not _tm or not _ts: raise SystemExit('site/pages/tools.html: calculators or their script not found')
 # parts of the system loaded only when their screen opens (written next to the page as chunks/<name>-<content hash>.js, so a new
-# version never meets an old cached copy): the forms library (#/forms) and Rasheed's knowledge (when Rasheed opens).
+# version never meets an old cached copy): the forms library (#/forms), Rasheed's knowledge (when Rasheed opens) and the workers'
+# languages (only when someone picks Urdu, Hindi, Filipino or Bengali; boot() waits for it).
 import hashlib, glob
 CH = os.path.join(D, 'chunks'); os.makedirs(CH, exist_ok=True)
 for _old in glob.glob(os.path.join(CH, '*.js')): os.remove(_old)
 _fl = r('forms_lib.js'); _cut = _fl.index('const FORM_LIB = [')
 FORMS_HEAD = _fl[:_cut]   # FORM_DEPTS and SIG stay in the page (the menu and the signatures need them at once)
 CHUNKS = {}
-for _name, _src in (('forms', "'use strict';\n" + _fl[_cut:]), ('akb', r('assistant_kb.js'))):
+for _name, _src in (('forms', "'use strict';\n" + _fl[_cut:]), ('akb', r('assistant_kb.js')), ('xl', r('i18n_xl.js'))):
     _h = hashlib.sha256(_src.encode()).hexdigest()[:10]
     open(os.path.join(CH, '%s-%s.js' % (_name, _h)), 'w', encoding='utf-8').write(_src)
     CHUNKS[_name] = 'chunks/%s-%s.js' % (_name, _h)
@@ -65,7 +66,6 @@ if(self===top){{var nf=document.getElementById('nofrm');if(nf)nf.remove();}}else
 {EN_JS}
 {CHUNKS_JS}
 {r('core.js')}
-{r('i18n_xl.js')}
 {r('export_lib.js')}
 {r('hr.js')}
 {r('talent.js')}

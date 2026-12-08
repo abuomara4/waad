@@ -1352,6 +1352,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اتركه فارغا إن كان مستمرا	leave empty if ongoing
 اتركه فارغا لإلغاء الربط	leave empty to unlink
 اتركه فارغا لإيقافه	leave it empty to turn it off
+اتركه فارغا لغير الخليجي	Leave empty for non-GCC staff
 اتركه فارغا لفتح كل شيء	leave empty to open everything
 اتركه فارغا ليمر كل طلب عليه	leave it empty for every request to go through it
 اتركه فارغاً إذا كانت كل إجازاته منذ المباشرة مسجّلة في النظام	Leave it empty if all their leave since joining is recorded in the system
@@ -4904,6 +4905,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تأمين على الحياة	Life insurance
 تأمينات المنشأة	Employer GOSI
 تأمينات خطابات الضمان	Letter of guarantee margins
+تأمينات مواطن خليجي	GCC national social insurance
+تأمينات مواطن خليجي: نسبة الموظف % (من فاتورة التأمينات)	GCC national social insurance: employee % (from the GOSI bill)
+تأمينات مواطن خليجي: نسبة صاحب العمل %	GCC national social insurance: employer %
 تؤرشفها بإلغاء	Archive one by unticking
 تابع التحصيل	Follow up collection
 تابع الرد من هذه الصفحة	Follow the answer on this page
@@ -7134,6 +7138,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 سجلات آخر	Records in the last
 سجلات الموظفين ورواتبهم ومديريهم المباشرين	Employee records, pay and direct managers
 سجلات الموظفين ورواتبهم ومديريهم المباشرين، أو انقلهم من نظامك السابق أو من Excel كما هي من «الانتقال إلى وعد».	Staff records, salaries and line managers, or move them from your previous system or Excel as they are from «Moving to Waad».
+سجّل آيبان كل موظف	Record every employee's IBAN
 سجّل استلام المبلغ في البنك الآن	Record the amount received in the bank now
 سجّل الإرجاع أولا	Record the return first
 سجّل الإقامة ورخصة العمل وجواز السفر	record the iqama, work permit and passport
@@ -10397,6 +10402,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ملف JSON كامل (مع المرفقات)	Full JSON file (with attachments)
 ملف إضافي	Additional file
 ملف البنك	Bank file
+ملف البنك وملف حماية الأجور يحتاجان آيبان صحيحا لكل موظف على رأس العمل	The bank file and the wage protection file need a valid IBAN for every employee in service
+ملف البنك وملف حماية الأجور يحتاجان آيبان صحيحا لكل موظف على رأس العمل، وإلا لا يُصرف راتبه	The bank file and the wage protection file need a valid IBAN for every employee in service, or their salary cannot be paid
 ملف السيرة	CV file
 ملف العميل	Customer file
 ملف العميل الشامل	Customer 360 file
@@ -10497,6 +10504,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 من طلب شراء معتمد	from an approved purchase request
 من طلب عروض الأسعار	from request for quotations
 من عرض السعر	from quotation
+من فاتورة التأمينات	from the GOSI bill
 من فتح البيانات الحساسة ومتى	Who opened sensitive data and when
 من فتح الوظيفة إلى مباشرة المعيّن في الوظائف السابقة	From opening the position to the hire's start date in past positions
 من قائمة اسمك	from the menu under your name
@@ -10783,12 +10791,14 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 نسبة المحتجز شرط في العقد بينكم	The retention rate is a term of your contract
 نسبة المديونية	Debt ratio
 نسبة المرفوض	Reject rate
+نسبة الموظف	employee rate
 نسبة النساء	Share of women
 نسبة النطاق بين	Band percentage between
 نسبة النقدية	Cash ratio
 نسبة تفرغ كل موظف على المشاريع الجارية أسبوعا بأسبوع	Each employee's allocation on active projects, week by week
 نسبة ربح البائع	Seller's margin
 نسبة ربح البائع على مبيعاته لهذه الشركة في آخر	Seller's margin on its sales to this company in the last
+نسبة صاحب العمل	employer rate
 نسبة كسب الفرص	Win rate
 نسبة ما يُحصَّل من العملاء	Share of customer payments collected
 نسبة محتجز الضمان	Retention rate
@@ -11116,6 +11126,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وإذا لم يُرد عليها خلال	If there is no reply within
 وإرسالها للمديرين متاحة في باقة	and sending them to managers are available in the
 وإلا الوردية الافتراضية	otherwise the default shift
+وإلا لا يُصرف راتبه	or their salary cannot be paid
 وإلا وردية قسمه	otherwise the department's shift
 وإن كنتم سددتم فنرجو تجاهل هذه الرسالة	if you have already paid, please disregard this message
 وإن لم يكن لها اشتراك قائم تبقى الأيام	if it has no running subscription the days stay

@@ -6573,6 +6573,16 @@ select t.err($$select public.dept_delegate_set('$$ || :'cid' || $$', '$$ || :'u_
 select t.ok((select count(*) = 0 from public.dept_delegations), 'delegation: an outsider reads no delegations');
 reset role;
 delete from public.payroll_runs where id = :'run_dl';
+-- GCC nationals (0215): HR's percentages from the GOSI bill replace the non-Saudi 2%; empty keeps the old rule
+select t.ok((select public.gosi_emp_for(jsonb_populate_record(e, '{"is_saudi":false,"gcc_emp_pct":11,"gcc_er_pct":12.5}'), 8000, 2000, true, '2027-01-01') = 1100
+  and public.gosi_er_for(jsonb_populate_record(e, '{"is_saudi":false,"gcc_emp_pct":11,"gcc_er_pct":12.5}'), 8000, 2000, true, '2027-01-01') = 1250
+  from public.employees e limit 1), 'GCC national: employee and employer social insurance from the entered percentages');
+select t.ok((select public.gosi_emp_for(jsonb_populate_record(e, '{"is_saudi":false,"gcc_emp_pct":null,"gcc_er_pct":null}'), 8000, 2000, true, '2027-01-01') = 0
+  and public.gosi_er_for(jsonb_populate_record(e, '{"is_saudi":false,"gcc_emp_pct":null,"gcc_er_pct":null}'), 8000, 2000, true, '2027-01-01') = 200
+  from public.employees e limit 1), 'without GCC percentages a non-Saudi keeps 2% paid by the employer');
+select t.ok((select public.gosi_emp_for(jsonb_populate_record(e, '{"is_saudi":true,"gcc_emp_pct":5}'), 8000, 2000, false, '2027-01-01') = public.gosi_employee(true, 8000, 2000, false, '2027-01-01')
+  from public.employees e limit 1), 'a Saudi employee ignores the GCC fields');
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

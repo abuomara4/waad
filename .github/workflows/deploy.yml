@@ -97,13 +97,42 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: test
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     environment: production
     permissions:
       contents: write
+      actions: read
+    services:
+      pg:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: rehearse }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 30
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
+      # rehearsal: the new migrations run first on yesterday's encrypted backup restored into a throwaway database on the
+      # runner; if one fails on real rows, unbalances the books or deletes rows, the live database is never touched.
+      # Skipped (with a warning) only when there is no backup or no BACKUP_PASSPHRASE yet. Logs show PASS / FAIL lines only.
+      - name: Rehearse the new migrations on a copy of the real data
+        env:
+          GH_TOKEN: '${{ github.token }}'
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          TEST: postgresql://postgres:rehearse@localhost:5432/postgres
+          PGBIN: /usr/lib/postgresql/17/bin/
+          BK: bk
+          REHEARSE: '1'
+        run: |
+          [ -n "$BACKUP_PASSPHRASE" ] || { echo "::warning::no BACKUP_PASSPHRASE: rehearsal skipped"; exit 0; }
+          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow backup.yml --status success -L 1 --json databaseId -q '.[0].databaseId' || true)
+          [ -n "$id" ] || { echo "::warning::no backup yet: rehearsal skipped"; exit 0; }
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -n waad-backup -D bk
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 > /dev/null && break; sleep 15; done
+          DB="$(printf '%s' "$DB" | tr -d '[:space:]')" bash .github/scripts/restore_drill.sh
       - name: Apply new database migrations
         env:
           DB: ${{ secrets.SUPABASE_DB_URL }}
