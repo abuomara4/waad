@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="be933fa5e64a">
+<meta name="waad-build" content="b987e7f46119">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -735,7 +735,7 @@ html[lang=en] .tl .ar,html:not([lang=en]) .tl .en{display:none!important}
 <dialog id="dlg"></dialog>
 <script>
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-be39249056.js", "akb": "chunks/akb-09bcb3c155.js", "xl": "chunks/xl-a79447dd0e.js", "en": "chunks/en-d642ac2c24.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-be39249056.js", "akb": "chunks/akb-09bcb3c155.js", "xl": "chunks/xl-a79447dd0e.js", "en": "chunks/en-5ea95540a8.js"};
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
@@ -8955,13 +8955,18 @@ function notAdminView() {
 }
 
 /* ---------- companies and subscriptions ---------- */
+// long lists show the first 300 rows (thousands of companies drew slowly); search reaches every company, «عرض الكل» draws them all
+const PCAP = 300; let platAll = false;
+const capNote = (n, id) => n > PCAP && !platAll ? `<p class="muted small" style="margin:8px 0 0">${esc(tr('معروض'))} <span class="num">${PCAP}</span> ${esc(tr('من'))} <span class="num">${n}</span> · ${esc(tr('ابحث للوصول إلى أي منشأة'))} · <a href="#" id="${id}">${esc(tr('عرض الكل'))}</a></p>` : '';
+const capBind = (page, id) => { const a = $('#' + id, page); if (a) a.onclick = e => { e.preventDefault(); platAll = true; platformView(); }; };
 PV.companies = async page => {
   const [rows, st] = await Promise.all([db.rpc('platform_companies'), db.rpc('platform_get_settings')]);
   const live = rows.filter(c => subState(c)[1] !== 'bad'), q = (LS.get('waad.platq') || '').toLowerCase();
   const BUCKET = { all: ['الكل', () => true], pending: ['بانتظار القبول', c => c.status === 'pending'], trial: ['تجربة', c => c.status === 'trial' && subState(c)[1] !== 'bad'],
     active: ['مشتركة', c => c.status === 'active' && subState(c)[1] !== 'bad'], ended: ['منتهية', c => subState(c)[1] === 'bad' && c.status !== 'suspended'], suspended: ['موقوفة', c => c.status === 'suspended'] };
   const fk = BUCKET[LS.get('waad.platf')] ? LS.get('waad.platf') : 'all';
-  const shown = rows.filter(BUCKET[fk][1]).filter(c => !q || (c.name + ' ' + (c.owner_email || '') + ' ' + c.plan).toLowerCase().includes(q));
+  const found = rows.filter(BUCKET[fk][1]).filter(c => !q || (c.name + ' ' + (c.owner_email || '') + ' ' + c.plan).toLowerCase().includes(q));
+  const shown = platAll ? found : found.slice(0, PCAP);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('المنشآت والاشتراكات'))}</h1><div class="muted">${esc(tr('بيانات الاشتراك فقط، لا تظهر هنا بيانات المنشآت نفسها.'))}</div></div></div>
     ${rows.some(c => c.status === 'pending') ? `<div class="note">${esc(tr('طلبات تنتظر قبولك'))}: <b class="num">${rows.filter(c => c.status === 'pending').length}</b> · ${esc(tr('اضغط على المنشأة لقبولها كتجربة أو اشتراك.'))}</div>` : ''}
     <div class="grid" style="margin-bottom:14px">${pkpi('المنشآت', rows.length)}${pkpi('بانتظار القبول', rows.filter(c => c.status === 'pending').length)}${pkpi('مفعّلة', rows.filter(c => c.status === 'active').length)}
@@ -8977,7 +8982,7 @@ PV.companies = async page => {
       { t: 'ينتهي', h: c => { const e = subEnd(c), n = daysLeft(e); return e ? `<span class="num">${esc(e)}</span>` + (n >= 0 ? `<div class="small muted">${esc(tr('باقي'))} <span class="num">${n}</span> ${esc(tr('يوم'))}</div>` : '') : '—'; } },
       { t: 'المستخدمون', r: 1, h: c => `<span class="num">${c.users}${c.max_users ? ' / ' + c.max_users : ''}</span>` },
       { t: 'آخر دخول', h: c => c.last_sign_in ? `<span class="num">${esc(String(c.last_sign_in).slice(0, 10))}</span>` : '—' },
-      { t: 'التسجيل', h: c => `<span class="num">${esc(String(c.created_at).slice(0, 10))}</span>` }, { t: '', h: c => `<div class="row" style="gap:4px;flex-wrap:nowrap">${quickBtns(c)}</div>` }], shown, { empty: 'لا توجد منشآت', onRow: true })}
+      { t: 'التسجيل', h: c => `<span class="num">${esc(String(c.created_at).slice(0, 10))}</span>` }, { t: '', h: c => `<div class="row" style="gap:4px;flex-wrap:nowrap">${quickBtns(c)}</div>` }], shown, { empty: 'لا توجد منشآت', onRow: true })}${capNote(found.length, 'pall')}
     <div class="card" style="margin-top:16px"><h2>${esc(tr('إعدادات المنشآت الجديدة'))}</h2>
       <form id="psf" class="fg">${field('الأقسام المفتوحة عند التسجيل', modChecks(st.default_modules), 'wide')}
       ${field('مدة التجربة بالأيام', inp('days', st.default_trial_days || 14, 'type="number" min="1" max="365" required'))}
@@ -8985,6 +8990,7 @@ PV.companies = async page => {
       <div class="wide"><div id="pserr"></div><button class="btn pri" id="psb">${esc(tr('حفظ'))}</button></div></form></div>`;
   $('#pq', page).oninput = e => { LS.set('waad.platq', e.target.value); clearTimeout(platformView.t); platformView.t = setTimeout(platformView, 400); };
   bindRows(page, shown, c => { location.hash = '#/company/' + c.company_id; }); bindCopy(page); bindQuick(page, shown, st);
+  capBind(page, 'pall');
   $('#pdlog', page).onclick = deletionsLog; $('#pxlog', page).onclick = exportsLog;
   $$('[data-f]', page).forEach(a => a.onclick = e => { e.preventDefault(); LS.set('waad.platf', a.dataset.f); platformView(); });
   $('#psf', page).onsubmit = async e => { e.preventDefault(); const f = e.target;
@@ -9052,17 +9058,18 @@ PV.references = async page => {
       { t: 'للتواصل', h: r => r.contact ? `<span dir="auto">${esc(r.contact)}</span>` : '—' }, { t: 'منذ', h: r => `<span class="num">${esc(r.since || '')}</span>` }], rows, { empty: 'لم توافق أي منشأة بعد' })}</div>`;
 };
 PV.activity = async page => {
-  const rows = await db.rpc('platform_activity');
+  const all = await db.rpc('platform_activity'), rows = platAll ? all : all.slice(0, PCAP);
   const RISK = ['', 'تنبيه', 'خطر', 'خطر عال'], ST = { trial: 'تجربة', active: 'مشترك', pending: 'بانتظار القبول' };
   const days = d => d ? Math.round((new Date(d) - new Date(today())) / 864e5) : null;
   page.innerHTML = `<h1>${esc(tr('نشاط المنشآت'))}</h1><p class="muted small">${esc(tr('أعداد وتواريخ فقط، بدون أي سجل من بيانات المنشأة. الخطر: لا دخول من 14 يوما، أقل من مستخدمَين نشطين في 30 يوما، ينتهي الاشتراك أو التجربة خلال 7 أيام.'))}</p>
-    <div class="grid" style="margin-bottom:14px">${[['منشآت نشطة هذا الأسبوع', rows.filter(r => n0(r.active7) > 0).length], ['بلا دخول من 14 يوما', rows.filter(r => !r.last_in || days(r.last_in) < -14).length], ['معرضة للخسارة', rows.filter(r => r.risk >= 2).length]]
+    <div class="grid" style="margin-bottom:14px">${[['منشآت نشطة هذا الأسبوع', all.filter(r => n0(r.active7) > 0).length], ['بلا دخول من 14 يوما', all.filter(r => !r.last_in || days(r.last_in) < -14).length], ['معرضة للخسارة', all.filter(r => r.risk >= 2).length]]
       .map(([t, v]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num">${v}</div></div>`).join('')}</div>
     <div class="card">${tbl([{ t: 'المنشأة', h: r => `<a href="#/company/${r.id}">${esc(r.name)}</a><div class="small muted">${esc(tr(ST[r.status] || r.status))}</div>` },
       { t: 'آخر دخول', h: r => r.last_in ? `<span class="num">${esc(r.last_in)}</span>` : '—' }, { t: 'نشطون 7 / 30 يوما', r: 1, h: r => `<span class="num">${r.active7} / ${r.active30}</span> <span class="muted small num">(${r.users})</span>` },
       { t: 'الموظفون', r: 1, h: r => `<span class="num">${r.employees}</span>` }, { t: 'سجلات آخر 30 يوما', r: 1, h: r => `<span class="num">${r.records30}</span>` },
       { t: 'متبقٍ', r: 1, h: r => r.ends ? `<span class="num ${days(r.ends) <= 7 ? 'bad' : ''}">${days(r.ends)}</span>` : '—' },
-      { t: 'الخطر', h: r => r.risk ? `<span class="badge ${r.risk >= 2 ? 'bad' : 'wait'}">${esc(tr(RISK[r.risk]))}</span>` : `<span class="badge ok">${esc(tr('جيد'))}</span>` }], rows, { empty: 'لا توجد منشآت' })}</div>`;
+      { t: 'الخطر', h: r => r.risk ? `<span class="badge ${r.risk >= 2 ? 'bad' : 'wait'}">${esc(tr(RISK[r.risk]))}</span>` : `<span class="badge ok">${esc(tr('جيد'))}</span>` }], rows, { empty: 'لا توجد منشآت' })}${capNote(all.length, 'pall')}</div>`;
+  capBind(page, 'pall');
 };
 PV.system = async page => {
   const rows = await db.rpc('platform_companies'), t0 = today();

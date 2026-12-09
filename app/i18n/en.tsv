@@ -1331,6 +1331,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ابحث بالاسم أو الرقم الوظيفي	Search by name or employee number
 ابحث برقم الحساب أو اسمه	Search by account number or name
 ابحث برقم تسلسلي لتعرف متى دخل ولمن بيع	Search a serial number to see when it came in and who bought it
+ابحث للوصول إلى أي منشأة	search to reach any company
 ابحث: موظف، عميل، رقم فاتورة، صنف، صفحة…	Search: employee, customer, invoice number, item, page…
 ابحث، مثل	Search, e.g.
 ابحث، مثل: إجازة، راتب، حضور	Search, e.g. leave, pay, attendance
@@ -7909,6 +7910,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 عرض السعر غير موجود	Quotation not found
 عرض الشيك	Cheque width
 عرض القيود	View entries
+عرض الكل	Show all
 عرض المخزون	View stock
 عرض المستندات	Show the documents
 عرض سعر	Quotation
@@ -10302,6 +10304,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 معرض	Exhibition
 معرض أو فعالية	An exhibition or event
 معرضة للخسارة	Likely to leave
+معروض	Showing
 معرّف البيع غير صحيح	Invalid sale id
 معفاة	exempt
 معفى	Exempt

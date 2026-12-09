@@ -3,6 +3,7 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('9 ديسمبر 2026', '9 December 2026', [
+  ('لوحة إدارة وعد أسرع مع آلاف المنشآت: قائمة المنشآت ونشاطها تعرض أول 300 مع البحث في الكل وزر «عرض الكل»', 'The Waad admin site is faster with thousands of companies: the company and activity lists show the first 300, with search across all and «Show all»'),
   ('إصلاح: لا يتكرر رقم المستند بعد 9,999 (كان القيد أو الفاتورة رقم 10,000 يُرفض)، وفي أعمار الديون في لوحات التحكم يُخصم الإشعار الدائن مرة واحدة لا مرتين', 'Fix: document numbers no longer repeat after 9,999 (the 10,000th entry or invoice was refused), and the dashboards\' aging subtracts a credit note once, not twice'),
   ('التقارير المالية والتحصيل ولوحات التحكم أسرع بكثير مع آلاف الفواتير: التقارير من 29 ثانية إلى أقل من ثانية بتجربة 20,000 فاتورة', 'Financial reports, collections and dashboards are much faster with thousands of invoices: reports went from 29 seconds to under one in a 20,000-invoice test'),
   ('النظام يفتح أسرع أول مرة: صار أخف بالخُمس، فالقاموس الإنجليزي يُحمَّل عند الحاجة، والخطوط أخف في النظام والموقع', 'The system opens faster the first time: a fifth lighter, with the English dictionary loaded when needed and lighter fonts in the system and on the website'),
