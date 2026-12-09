@@ -182,7 +182,6 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0084_guide_quiz.sql**: guide_quiz_submit
 - **0086_manager_override.sql**: request_override
 - **0087_qa_access_dates.sql**: has_role, is_member, member_live, my_employee, my_ended, my_role
-- **0088_qa_figures.sql**: hr_dashboard
 - **0089_employee_delete.sql**: employee_delete
 - **0090_roles_purchasing.sql**: proj_can, step_label
 - **0091_asset_details.sql**: asset_details
@@ -297,10 +296,11 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0211_books_guide.sql**: books_checks, books_settings_set, filing_calendar, filing_calendar_core, filing_reminder_sent, filing_reminders_due, vat_period_of
 - **0212_pay_after_payroll.sql**: module_on, payroll_proves_trial
 - **0213_trial_cap_21.sql**: trial_live_until
-- **0214_dept_delegation.sql**: att_approve_ot, att_ot_to_comp, att_set, delegable_perms, delegate_list, delegate_ok, dept_delegate_set, fin_can, payroll_prepare, payroll_set_line, perm_direct
+- **0214_dept_delegation.sql**: att_approve_ot, att_ot_to_comp, att_set, delegable_perms, delegate_list, delegate_ok, dept_delegate_set, fin_can, payroll_set_line, perm_direct
 - **0215_gcc_gosi.sql**: gosi_emp_for, gosi_er_for, payroll_line_recalc
 - **0216_member_password_help.sql**: reset_staff_password
 - **0217_owner_password_help.sql**: owner_has_mfa, owner_password_dismiss, owner_password_reset
 - **0218_team_owner_password.sql**: member_password_help, platform_owner_pw_dismiss, platform_owner_pw_requests, platform_owner_pw_reset
 - **0219_rls_set_checks.sql**: my_emp_ids, perm_cos, role_cos, unscoped_cos
 - **0220_heavy_reads.sql**: att_sheet, doc_alerts, emp_branch_ok, pay_runs_all, pay_runs_issued, pay_runs_scoped
+- **0221_payroll_dashboard_speed.sql**: hr_dashboard, payroll_prepare

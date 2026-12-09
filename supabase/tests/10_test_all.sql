@@ -6658,6 +6658,23 @@ select t.ok((select public.gosi_emp_for(jsonb_populate_record(e, '{"is_saudi":fa
 select t.ok((select public.gosi_emp_for(jsonb_populate_record(e, '{"is_saudi":true,"gcc_emp_pct":5}'), 8000, 2000, false, '2027-01-01') = public.gosi_employee(true, 8000, 2000, false, '2027-01-01')
   from public.employees e limit 1), 'a Saudi employee ignores the GCC fields');
 
+-- 0221: the dashboard's set-based overtime and comp-time lists equal the per-employee functions
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) values (:'cid', '8221', 'موظف اختبار الإضافي', '2020-01-01', 6000) returning id as e_ot \gset
+set session_replication_role = replica;   -- the attendance trigger would recompute ot_min from the punch times
+insert into public.attendance(company_id, employee_id, day, check_in, check_out, worked_min, extra_min, ot_min)
+  values (:'cid', :'e_ot', make_date(extract(year from public.riyadh_today())::int, 1, 6), now() - interval '400 days', now() - interval '399 days', 480, 36600, 36600);
+set session_replication_role = origin;
+insert into public.comp_credits(company_id, employee_id, ot_hours, hours, earned_on, use_by, note) values (:'cid', :'e_ot', 6, 9, public.riyadh_today() - 30, public.riyadh_today() + 5, 'اختبار 0221');
+select set_config('request.jwt.claim.sub', :'u_hr', false); select set_config('request.jwt.claims', '', false); set role authenticated;
+select t.ok((select (x->>'hours')::numeric = round(public.ot_year_hours(:'e_ot', extract(year from public.riyadh_today())::int), 1)
+   from jsonb_array_elements(public.hr_dashboard(:'cid')->'ot_near_cap') x where x->>'id' = :'e_ot'), 'HR dashboard: overtime near the cap equals ot_year_hours');
+select t.ok((select (x->>'hours')::numeric = (select balance_hours from public.comp_balance(:'e_ot'))
+   from jsonb_array_elements(public.hr_dashboard(:'cid')->'comp_expiring') x where x->>'id' = :'e_ot'), 'HR dashboard: expiring comp time equals comp_balance');
+reset role;
+delete from public.comp_credits where employee_id = :'e_ot' and note = 'اختبار 0221';
+delete from public.attendance where employee_id = :'e_ot';
+delete from public.employees where id = :'e_ot';
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');
