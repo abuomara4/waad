@@ -226,7 +226,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0135_approval_delegation.sql**: can_act, delegated_pending, delegation_end, delegation_people, delegation_set, requests_route_rule, workflow_f_set
 - **0136_branches.sql**: branch_guard, branch_save, member_branch_set
 - **0137_branch_summary.sql**: branch_summary
-- **0138_branch_access.sql**: annual_leave_balance, att_sheet, branch_ok, branch_scope, can_see_payline, comp_balance, doc_alerts, emp_branch_ok, gosi_report, member_branches_set, probation_effective_end, probation_ends
+- **0138_branch_access.sql**: annual_leave_balance, branch_ok, branch_scope, can_see_payline, comp_balance, gosi_report, member_branches_set, probation_effective_end, probation_ends
 - **0139_zatca_branch_units.sql**: company_export_data, zatca_can_send, zatca_claim, zatca_doc_data, zatca_docs_guard, zatca_enqueue, zatca_prev_hash, zatca_unit_creds, zatca_unit_off, zatca_unit_onboard_failed, zatca_unit_onboard_info, zatca_unit_onboarded, zatca_unit_prev_hash, zatca_waiting
 - **0140_company_groups.sql**: companies_group_guard, group_company_create, group_company_remove, group_create, group_rename, my_companies, my_group, platform_companies
 - **0141_group_reports.sql**: group_account_names, group_can, group_need, group_summary
@@ -302,3 +302,5 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0216_member_password_help.sql**: reset_staff_password
 - **0217_owner_password_help.sql**: owner_has_mfa, owner_password_dismiss, owner_password_reset
 - **0218_team_owner_password.sql**: member_password_help, platform_owner_pw_dismiss, platform_owner_pw_requests, platform_owner_pw_reset
+- **0219_rls_set_checks.sql**: my_emp_ids, perm_cos, role_cos, unscoped_cos
+- **0220_heavy_reads.sql**: att_sheet, doc_alerts, emp_branch_ok, pay_runs_all, pay_runs_issued, pay_runs_scoped

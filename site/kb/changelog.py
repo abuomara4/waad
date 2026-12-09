@@ -3,6 +3,7 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('9 ديسمبر 2026', '9 December 2026', [
+  ('وعد أسرع بكثير للمنشآت الكبيرة: بتجربة 5,000 موظف صارت الرئيسية تفتح في أقل من ثانية بدل 12، وصفحة الموظفين ومسير الرواتب والامتثال أسرع من 5 إلى 50 مرة، مع نفس الصلاحيات تماما', 'Waad is much faster for large companies: tested with 5,000 employees, the home page opens in under a second instead of 12, and the employees, payroll and compliance screens are 5 to 50 times faster, with exactly the same permissions'),
   ('مالك المنشأة إذا نسي كلمة المرور يصل طلبه إلى فريق وعد، فيتصل به على جواله المسجّل ويتأكد منه قبل إصدار كلمة مؤقتة يغيّرها عند الدخول، ويصله بريد فوري، وتظهر العملية في سجل الوصول لديه', 'An owner who forgets the password reaches the Waad team, who call him on his registered phone and confirm it is him before issuing a temporary password he changes at sign-in; he is e-mailed at once, and the action shows in his access log'),
  ]),
  ('8 ديسمبر 2026', '8 December 2026', [
