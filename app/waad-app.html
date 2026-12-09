@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="a351589ceaf7">
+<meta name="waad-build" content="72f53583acd7">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -1390,11 +1390,13 @@ async function loadContext(pre) {
   S.perms = new Set(); S.deleg = []; S.itTeam = false; S.legalTeam = false; S.govTeam = false; S.myRes = 0;
   (c.perms || []).forEach(p => S.perms.add(p));
   if (!(c.perms || []).length) fp.forEach(p => S.perms.add(p.perm));   // personal permissions, when set, replace the role's defaults
-  if (S.session) (await db.get('dept_delegations', { company_id: 'eq.' + S.cid, user_id: 'eq.' + S.session.user.id, select: 'perm,granted_at,granted_by_name' }).catch(() => [])).forEach(x => { S.perms.add(x.perm); S.deleg.push(x); });
-  if (S.session) S.itTeam = !!(await db.get('it_team', { company_id: 'eq.' + S.cid, user_id: 'eq.' + S.session.user.id, select: 'user_id' }).catch(() => [])).length;   // 0225
-  if (S.session) S.legalTeam = !!(await db.get('legal_team', { company_id: 'eq.' + S.cid, user_id: 'eq.' + S.session.user.id, select: 'user_id' }).catch(() => [])).length;   // 0226
-  if (S.session) S.govTeam = !!(await db.get('gov_team', { company_id: 'eq.' + S.cid, user_id: 'eq.' + S.session.user.id, select: 'user_id' }).catch(() => [])).length;   // 0227
-  if (S.emp) S.myRes = (await db.get('gov_resolutions', { owner_emp: 'eq.' + S.emp, status: 'in.(open,in_progress)', select: 'id' }).catch(() => [])).length;   // 0214: delegated by the department head
+  {   // the user's extra rights, read together (0214 delegations, 0225 IT, 0226 legal, 0227 governance teams, resolutions assigned to him)
+    const me1 = S.session && S.session.user.id, q = (t, extra) => db.get(t, Object.assign({ company_id: 'eq.' + S.cid, user_id: 'eq.' + me1, select: 'user_id' }, extra || {})).catch(() => []);
+    const [dg, itq, lgq, gvq, rs] = await Promise.all([me1 ? q('dept_delegations', { select: 'perm,granted_at,granted_by_name' }) : [], me1 ? q('it_team') : [], me1 ? q('legal_team') : [], me1 ? q('gov_team') : [],
+      S.emp ? db.get('gov_resolutions', { owner_emp: 'eq.' + S.emp, status: 'in.(open,in_progress)', select: 'id' }).catch(() => []) : []]);
+    dg.forEach(x => { S.perms.add(x.perm); S.deleg.push(x); });
+    S.itTeam = !!itq.length; S.legalTeam = !!lgq.length; S.govTeam = !!gvq.length; S.myRes = rs.length;
+  }
   S.myEmp = me[0] || null;
   S.hasPetty = pf.length > 0; S.hasTeam = team.length > 0;
   const modIn = m => !S.sub || (S.sub.modules || []).includes(m);

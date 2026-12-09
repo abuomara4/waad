@@ -52,6 +52,13 @@ def um(p, sel):
     if p.locator('#umenu').is_hidden(): p.click('#um')
     p.click(sel)
 def go(p, h): p.evaluate(f"location.hash='{h}'"); p.wait_for_timeout(350)
+def lang_open(p, code):   # the user menu can close while the page redraws after a language change: retry
+    for i in range(5):
+        try:
+            p.click('#um'); p.wait_for_selector('#lg', state='visible', timeout=3000); p.click('#lg'); p.wait_for_selector(f'#dlg[open] [data-lg={code}]', timeout=5000); return
+        except Exception:
+            p.keyboard.press('Escape'); p.wait_for_timeout(800)
+    p.click('#um'); p.click('#lg'); p.wait_for_selector(f'#dlg[open] [data-lg={code}]')
 def open_dlg(p, btn, sel, tries=3):   # a click can land just before the page redraws: click again until the dialog shows
     for i in range(tries):
         p.wait_for_selector(btn); p.click(btn)
@@ -2568,15 +2575,19 @@ with sync_playwright() as pw:
     ok(sql(f"select count(*) from work_centers where company_id='{cid}' and code='E2W'") == '1' and 'خط الاختبار' in o.inner_text('#page'), 'work centres: a centre is added and shows in the load table')
     ok(len(o.errors) == nerr, 'free gaps batches 3–5: no page errors · ' + '; '.join(o.errors[nerr:])[:300])
     # workers' languages: the picker lists them; Urdu reads right to left, Hindi left to right; the menu follows; back to Arabic
-    go(o, '#/home'); o.click('#um'); o.click('#lg'); o.wait_for_selector('#dlg[open] [data-lg=ur]')
+    go(o, '#/home'); lang_open(o, 'ur')
     ok(o.locator('#dlg [data-lg]').count() == 6, 'languages: Arabic, English, Urdu, Hindi, Filipino and Bengali in the picker')
-    o.click('#dlg [data-lg=ur]'); o.wait_for_selector('#nav'); o.wait_for_timeout(600)
+    o.click('#dlg [data-lg=ur]'); o.wait_for_selector('#nav')
+    try: o.wait_for_function("document.documentElement.lang === 'ur' && /ہوم/.test((document.querySelector('#nav') || {}).innerText || '')", timeout=15000)
+    except Exception: pass
     ok(o.evaluate("document.documentElement.dir") == 'rtl' and o.evaluate("document.documentElement.lang") == 'ur' and 'ہوم' in o.inner_text('#nav'), 'languages: Urdu menu, right to left')
-    o.click('#um'); o.click('#lg'); o.wait_for_selector('#dlg[open] [data-lg=hi]'); o.click('#dlg [data-lg=hi]'); o.wait_for_selector('#nav')
+    lang_open(o, 'hi'); o.click('#dlg [data-lg=hi]'); o.wait_for_selector('#nav')
     try: o.wait_for_function("document.documentElement.dir === 'ltr' && /होम/.test((document.querySelector('#nav') || {}).innerText || '')", timeout=15000)
     except Exception: pass
     ok(o.evaluate("document.documentElement.dir") == 'ltr' and 'होम' in o.inner_text('#nav'), 'languages: Hindi menu, left to right')
-    o.click('#um'); o.click('#lg'); o.wait_for_selector('#dlg[open] [data-lg=ar]'); o.click('#dlg [data-lg=ar]'); o.wait_for_selector('#nav'); o.wait_for_timeout(600)
+    lang_open(o, 'ar'); o.click('#dlg [data-lg=ar]'); o.wait_for_selector('#nav')
+    try: o.wait_for_function("document.documentElement.lang === 'ar' && /الرئيسية/.test((document.querySelector('#nav') || {}).innerText || '')", timeout=15000)
+    except Exception: pass
     ok(o.evaluate("document.documentElement.lang") == 'ar' and 'الرئيسية' in o.inner_text('#nav'), 'languages: back to Arabic')
     # ---------- packages and the admin site (a separate page: waad-admin.html, published as site/admin/) ----------
     pp = new_page(b); signup(pp, 'platform@waad.test'); pp.wait_for_selector('#cf')
