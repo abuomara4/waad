@@ -114,7 +114,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 
 ## Functions
 
-- **0001_core.sql**: next_doc_no, require_role
+- **0001_core.sql**: require_role
 - **0002_hr.sql**: advance_remaining, annual_entitlement, days_between, eos_calc, gosi_base, gosi_employee, gosi_employer, gosi_is_new, gosi_rate, payroll_mark_paid, sick_days_used
 - **0003_finance.sql**: account_balance, account_ledger, add_account, aging, balance_sheet, check_entry_balanced, fin, je_visible, paid_on, post_credit_note, post_manual_journal, post_purchase_bill, post_sales_invoice, record_payment, stock_state, trial_balance, vat_summary, void_purchase_bill, void_sales_invoice
 - **0005_invites.sql**: accept_invite, invite_member, members_guard, revoke_invite
@@ -142,7 +142,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0033_custody_ramadan_ot.sql**: clearance_can, clearance_mark, custody_return, custody_save, ot_year_hours, ramadan_set
 - **0034_shift_schedules.sql**: department_shift_guard, department_shift_set, employee_shift, shift_guard, span_min
 - **0035_hr_batch.sql**: att_month, att_recalc, employee_shift_on, is_workday, ot_cap_check, policy_ack, policy_save, punch_apply, roster_assign, roster_clear, salary_raise_bulk
-- **0036_analytics.sql**: an_balance, an_open
+- **0036_analytics.sql**: an_balance
 - **0037_request_flow.sql**: decide_request, hr_manager_set, request_sla_set, request_waiting_on, ticket_issue, travel_check, visa_close
 - **0038_travel_documents.sql**: ticket_attach, ticket_cancel, ticket_pay, travel_board, travel_file_list, travel_store_files, visa_record
 - **0039_sales_cycle.sql**: delivered_uninvoiced, delivery_void, order_cancel, quote_decide, quote_to_order, sales_doc_save, so_fill_lines, so_invoice_void
@@ -173,7 +173,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0072_support_errors_welcome.sql**: platform_errors, platform_tickets, support_can, support_mine, support_open
 - **0073_contact_log.sql**: platform_add_note, platform_company
 - **0074_review_fixes.sql**: my_manager, stock_adjust
-- **0076_forms.sql**: form_issue, forms_can
+- **0076_forms.sql**: forms_can
 - **0078_zatca_chain.sql**: post_debit_note, zatca_void_guard
 - **0079_zatca_onboarding.sql**: zatca_onboard_failed, zatca_onboard_info, zatca_onboarded
 - **0080_zatca_sending.sql**: zatca_creds, zatca_result, zatca_signed
@@ -204,7 +204,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0110_monthly_report_more.sql**: monthly_report
 - **0112_hr_permissions.sql**: pen_preview, perm_deputy_set, perm_module, perm_setter, set_finance_permission, survey_results
 - **0113_payroll_signoff.sql**: payroll_lines_unsign, payroll_return, payroll_runs_signoff, payroll_sign, signer_name
-- **0114_waad_invoices.sql**: my_waad_invoices, platform_invoice_settings, platform_invoice_settings_set, platform_payments_list, platform_payments_number, waad_invoice
+- **0114_waad_invoices.sql**: my_waad_invoices, platform_invoice_settings, platform_invoice_settings_set, platform_payments_list, waad_invoice
 - **0115_referrals.sql**: companies_ref_guard, my_referrals, platform_payments_referral, platform_referral_credit_clear, platform_referrals, referral_claim
 - **0116_spend_control.sql**: budget_block_set, budget_position, per_diem_set, po_match, request_budget_account, requests_budget_guard, spend_summary, supplier_inbox_link, supplier_inbox_review
 - **0118_okrs_device.sql**: att_import, okr_can_manage
@@ -304,3 +304,6 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0219_rls_set_checks.sql**: my_emp_ids, perm_cos, role_cos, unscoped_cos
 - **0220_heavy_reads.sql**: att_sheet, doc_alerts, emp_branch_ok, pay_runs_all, pay_runs_issued, pay_runs_scoped
 - **0221_payroll_dashboard_speed.sql**: hr_dashboard, payroll_prepare
+- **0222_doc_numbers_past_9999.sql**: form_issue, next_doc_no, pad_no, platform_payments_number
+- **0223_rls_set_checks_2.sql**: mod_cos, my_cos
+- **0224_branch_check_once.sql**: an_open

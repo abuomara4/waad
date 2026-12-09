@@ -6675,6 +6675,15 @@ delete from public.comp_credits where employee_id = :'e_ot' and note = 'اختب
 delete from public.attendance where employee_id = :'e_ot';
 delete from public.employees where id = :'e_ot';
 
+-- 0222: numbers keep growing past 9,999 (lpad cut them and the 10,000th document collided with the 1,000th)
+select t.ok(public.pad_no(7, 4) = '0007' and public.pad_no(9999, 4) = '9999' and public.pad_no(10000, 4) = '10000' and public.pad_no(123456, 4) = '123456', 'document numbers: four digits up to 9,999, then they grow');
+update public.doc_sequences set last_no = 9999 where company_id = :'cid' and kind = 'AJ';
+select t.ok(public.next_doc_no(:'cid', 'AJ') = 'AJ-10000' and public.next_doc_no(:'cid', 'AJ') = 'AJ-10001', 'document numbers: the 10,000th entry is AJ-10000, not a duplicate of AJ-1000');
+
+-- 0224: the open amount of a document subtracts a credit note once (it was subtracted twice)
+select t.ok(public.an_open(x.id, x.total) = greatest(0, x.total - public.paid_on(x.id)), 'aging: open amount = total − (payments + credit notes), the credit note counted once')
+  from (select s.id, s.total from public.sales_invoices s where exists(select 1 from public.credit_notes c where c.doc_id = s.id) limit 1) x;
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

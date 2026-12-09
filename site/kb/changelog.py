@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('9 ديسمبر 2026', '9 December 2026', [
+  ('إصلاح: لا يتكرر رقم المستند بعد 9,999 (كان القيد أو الفاتورة رقم 10,000 يُرفض)، وفي أعمار الديون في لوحات التحكم يُخصم الإشعار الدائن مرة واحدة لا مرتين', 'Fix: document numbers no longer repeat after 9,999 (the 10,000th entry or invoice was refused), and the dashboards\' aging subtracts a credit note once, not twice'),
+  ('التقارير المالية والتحصيل ولوحات التحكم أسرع بكثير مع آلاف الفواتير: التقارير من 29 ثانية إلى أقل من ثانية بتجربة 20,000 فاتورة', 'Financial reports, collections and dashboards are much faster with thousands of invoices: reports went from 29 seconds to under one in a 20,000-invoice test'),
   ('النظام يفتح أسرع أول مرة: صار أخف بالخُمس، فالقاموس الإنجليزي يُحمَّل عند الحاجة، والخطوط أخف في النظام والموقع', 'The system opens faster the first time: a fifth lighter, with the English dictionary loaded when needed and lighter fonts in the system and on the website'),
   ('إعداد مسير 5,000 موظف أسرع بأكثر من الضعف، ولوحة الموارد البشرية تفتح في أقل من ثانية بدل 5 ثوان، بنفس الأرقام تماما', 'Preparing a 5,000-employee payroll is more than twice as fast, and the HR dashboard opens in under a second instead of 5, with exactly the same figures'),
   ('وعد أسرع بكثير للمنشآت الكبيرة: بتجربة 5,000 موظف صارت الرئيسية تفتح في أقل من ثانية بدل 12، وصفحة الموظفين ومسير الرواتب والامتثال أسرع من 5 إلى 50 مرة، مع نفس الصلاحيات تماما', 'Waad is much faster for large companies: tested with 5,000 employees, the home page opens in under a second instead of 12, and the employees, payroll and compliance screens are 5 to 50 times faster, with exactly the same permissions'),
