@@ -42,7 +42,7 @@ html = f'''<!doctype html>
 <style id="nofrm">html{{display:none!important}}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){{var nf=document.getElementById('nofrm');if(nf)nf.remove();}}else{{try{{top.location=self.location.href;}}catch(e){{}}}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131b29">
 <meta name="color-scheme" content="dark light">
@@ -141,6 +141,11 @@ if(self===top){{var nf=document.getElementById('nofrm');if(nf)nf.remove();}}else
 {r('extras5.js')}
 {r('extras6.js')}
 {r('extras7.js')}
+{r('it.js')}
+{r('legalx.js')}
+{r('gov.js')}
+{r('approvals.js')}
+{r('pay.js')}
 {r('extras8.js')}
 {r('finance4.js')}
 {r('migrate.js')}

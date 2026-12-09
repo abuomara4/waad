@@ -111,6 +111,12 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0211_books_guide.sql**: filing_reminders
 - **0214_dept_delegation.sql**: dept_delegation_log, dept_delegations
 - **0217_owner_password_help.sql**: owner_password_requests
+- **0225_it.sql**: it_access, it_assets, it_software, it_software_users, it_team, it_ticket_notes, it_tickets
+- **0226_legal_affairs.sql**: legal_cases, legal_hearings, legal_poas, legal_requests, legal_team
+- **0227_governance.sql**: doa_rules, gov_bodies, gov_meetings, gov_members, gov_resolutions, gov_team
+- **0228_approval_engine.sql**: appr_actions, appr_requests, appr_rules
+- **0229_group_currencies.sql**: group_fx_rates
+- **0230_card_payments.sql**: card_payments
 
 ## Functions
 
@@ -228,8 +234,8 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0138_branch_access.sql**: annual_leave_balance, branch_ok, branch_scope, can_see_payline, comp_balance, gosi_report, member_branches_set, probation_effective_end, probation_ends
 - **0139_zatca_branch_units.sql**: company_export_data, zatca_can_send, zatca_claim, zatca_doc_data, zatca_docs_guard, zatca_enqueue, zatca_prev_hash, zatca_unit_creds, zatca_unit_off, zatca_unit_onboard_failed, zatca_unit_onboard_info, zatca_unit_onboarded, zatca_unit_prev_hash, zatca_waiting
 - **0140_company_groups.sql**: companies_group_guard, group_company_create, group_company_remove, group_create, group_rename, my_companies, my_group, platform_companies
-- **0141_group_reports.sql**: group_account_names, group_can, group_need, group_summary
-- **0142_group_eliminations.sql**: group_accounts, group_balance_sheet, group_ic_lines, group_ic_recon, group_income_statement, group_link_parties, group_sisters, group_trial_balance, parties_group_guard
+- **0141_group_reports.sql**: group_account_names, group_can, group_need
+- **0142_group_eliminations.sql**: group_accounts, group_ic_lines, group_ic_recon, group_link_parties, group_sisters, parties_group_guard
 - **0143_sales_reps.sql**: rep_360, rep_list, rep_net_sales, sales_rep_guard, sales_target_set
 - **0144_pos_shifts.sql**: pos_shift_close, pos_shift_open, pos_shift_summary, sales_invoices_pos, sales_invoices_pos_lock
 - **0145_manufacturing.sql**: bom_delete, bom_save, mo_cancel, mo_complete, mo_needs, mo_save, mrp_plan
@@ -307,3 +313,9 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0222_doc_numbers_past_9999.sql**: form_issue, next_doc_no, pad_no, platform_payments_number
 - **0223_rls_set_checks_2.sql**: mod_cos, my_cos
 - **0224_branch_check_once.sql**: an_open
+- **0225_it.sql**: it_alerts, it_cos, it_team_set, it_ticket_note, it_ticket_open, it_ticket_update
+- **0226_legal_affairs.sql**: legal_alerts, legal_cases_emp_guard, legal_cases_no, legal_cos, legal_hearings_guard, legal_request_answer, legal_request_open, legal_team_set
+- **0227_governance.sql**: gov_alerts, gov_cos, gov_meetings_guard, gov_members_guard, gov_resolution_progress, gov_resolutions_guard, gov_team_set
+- **0228_approval_engine.sql**: appr_act, appr_call_sql, appr_can_act, appr_cancel, appr_doc_of, appr_execute, appr_gate, appr_inbox, appr_rules_guard, appr_submit, appr_type_ar
+- **0229_group_currencies.sql**: group_balance_sheet, group_currency_set, group_fx_apply, group_fx_info, group_fx_map, group_fx_sum, group_income_statement, group_pres_set, group_summary, group_trial_balance, my_group_ids
+- **0230_card_payments.sql**: card_pay_confirm, card_pay_start, card_plans, platform_card_settings, platform_card_settings_set

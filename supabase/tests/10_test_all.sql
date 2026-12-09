@@ -6684,6 +6684,181 @@ select t.ok(public.next_doc_no(:'cid', 'AJ') = 'AJ-10000' and public.next_doc_no
 select t.ok(public.an_open(x.id, x.total) = greatest(0, x.total - public.paid_on(x.id)), 'aging: open amount = total − (payments + credit notes), the credit note counted once')
   from (select s.id, s.total from public.sales_invoices s where exists(select 1 from public.credit_notes c where c.doc_id = s.id) limit 1) x;
 
+-- IT (0225): helpdesk, devices, software seats, access register and the alerts
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select public.it_ticket_open(:'cid', 'hardware', 'urgent', 'الشاشة لا تعمل', 'منذ الصباح') as itk \gset
+select t.ok((select no like 'IT-%' and due_at <= now() + interval '4 hours' and employee_id is not null from public.it_tickets where id = :'itk'), 'IT: an employee opens a ticket with a number and a 4-hour target for urgent');
+select t.ok((select count(*) = 1 from public.it_tickets), 'IT: the employee sees his own ticket');
+select t.err($$select public.it_ticket_update('$$ || :'itk' || $$', 'resolved')$$, 'غير مصرح', 'IT: the requester cannot mark it resolved');
+select t.err($$select public.it_team_set('$$ || :'cid' || $$', '$$ || :'u_emp' || $$', true)$$, 'للمالك', 'IT: only the owner or admin names the IT team');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.it_tickets), 'IT: someone outside the IT team does not see others'' tickets');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.it_team_set(:'cid', :'u_hr', true);
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.it_ticket_note(:'itk', 'تم استبدال الكابل');
+select public.it_ticket_update(:'itk', 'resolved', :'u_hr', 'استبدال كابل الشاشة');
+select t.ok((select status = 'resolved' and resolved_at is not null and assignee = :'u_hr' from public.it_tickets where id = :'itk'), 'IT: the IT team resolves and assigns the ticket');
+insert into public.it_assets(company_id, tag, kind, status, employee_id) values (:'cid', 'LT-001', 'laptop', 'assigned', :'e_staff');
+insert into public.it_access(company_id, employee_id, system) values (:'cid', :'e_staff', 'البريد الإلكتروني');
+insert into public.it_software(company_id, name, seats, renews_on) values (:'cid', 'حزمة مكتبية', 1, public.riyadh_today() + 10) returning id as sw \gset
+insert into public.it_software_users(software_id, employee_id, company_id) values (:'sw', :'e_staff', :'cid'), (:'sw', :'e_emp', :'cid');
+reset role;
+update public.employees set end_date = public.riyadh_today() - 1 where id = :'e_staff';
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((select jsonb_array_length(a->'leavers_access') = 1 and jsonb_array_length(a->'leavers_assets') = 1 and jsonb_array_length(a->'seats_over') = 1 and jsonb_array_length(a->'renewals') = 1
+  from (select public.it_alerts(:'cid') a) x), 'IT alerts: a leaver''s open access and device, seats over the licence, a renewal within 30 days');
+reset role;
+update public.employees set end_date = null where id = :'e_staff';
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.err($$select public.it_ticket_open('$$ || :'cid' || $$', 'other', 'low', 'اختبار دخيل', null)$$, 'غير مصرح', 'IT: an outsider cannot open a ticket in another company');
+select t.ok((select count(*) = 0 from public.it_assets) and (select count(*) = 0 from public.it_tickets), 'IT: an outsider sees no devices or tickets');
+reset role;
+
+-- Legal affairs (0226): cases, hearings, powers of attorney and requests, for the legal team only
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+insert into public.legal_cases(company_id, title, kind, our_role, opponent, claim_amount, employee_id) values (:'cid', 'مطالبة عمالية بأجور', 'labor', 'defendant', 'موظف سابق', 45000, :'e_emp') returning id as lc \gset
+select t.ok((select no like 'LC-%' from public.legal_cases where id = :'lc'), 'legal: a case gets its number LC-NNNN');
+insert into public.legal_hearings(case_id, company_id, at, place) values (:'lc', :'cid', now() + interval '3 days', 'المحكمة العمالية');
+insert into public.legal_poas(company_id, agent, scope, expires_on) values (:'cid', 'محامي المنشأة', 'الترافع والمطالبة', public.riyadh_today() + 10);
+select t.ok((select (a->>'cases_open')::int = 1 and (a->>'exposure')::numeric = 45000 and jsonb_array_length(a->'hearings') = 1 and jsonb_array_length(a->'poa_expiring') = 1 from (select public.legal_alerts(:'cid') a) x),
+  'legal alerts: open case and exposure, a hearing within two weeks, a power of attorney ending within 30 days');
+select public.legal_team_set(:'cid', :'u_fin', true);
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select public.legal_request_open(:'cid', 'contract_review', 'مراجعة عقد توريد', 'العقد مرفق', public.riyadh_today() + 5) as lr \gset
+select t.ok((select count(*) = 0 from public.legal_cases) and (select count(*) = 1 from public.legal_requests), 'legal: an employee raises a request and sees only it, never the cases');
+select t.err($$select public.legal_request_answer('$$ || :'lr' || $$', 'answered', 'رأي')$$, 'غير مصرح', 'legal: the requester cannot answer his own request');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.legal_request_answer(:'lr', 'answered', 'لا مانع من التوقيع بعد تعديل البند 4');
+select t.ok((select status = 'answered' and answer like 'لا مانع%' and answered_at is not null from public.legal_requests where id = :'lr') and (select count(*) = 1 from public.legal_cases), 'legal: the legal team answers and sees the cases');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.legal_cases) and (select count(*) = 0 from public.legal_poas), 'legal: an outsider sees nothing');
+select t.err($$insert into public.legal_cases(company_id, title) values ('$$ || :'cid' || $$', 'قضية دخيلة')$$, 'row-level security|42501', 'legal: an outsider cannot add a case');
+reset role;
+
+-- Governance (0227): bodies, meetings, resolutions with follow-up, and the delegation-of-authority matrix
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+insert into public.gov_bodies(company_id, name, kind, term_to) values (:'cid', 'مجلس الإدارة', 'board', public.riyadh_today() + 60) returning id as gb \gset
+insert into public.gov_members(body_id, company_id, name, role) values (:'gb', :'cid', 'رئيس المجلس', 'chair');
+insert into public.gov_meetings(body_id, company_id, at, status, agenda) values (:'gb', :'cid', now() - interval '20 days', 'held', 'اعتماد الموازنة') returning id as gm \gset
+insert into public.gov_meetings(body_id, company_id, at) values (:'gb', :'cid', now() + interval '5 days');
+insert into public.gov_resolutions(meeting_id, company_id, text, owner_emp, owner_name, due) values (:'gm', :'cid', 'اعتماد موازنة العام القادم ورفعها للجمعية', :'e_emp', 'محمد', public.riyadh_today() - 2) returning id as gr \gset
+insert into public.doa_rules(company_id, area, action, limit_from, limit_to, approver) values (:'cid', 'المشتريات', 'اعتماد أمر شراء', 0, 50000, 'المدير المالي');
+select t.ok((select no like 'MT-%' from public.gov_meetings where id = :'gm') and (select no like 'RS-%' from public.gov_resolutions where id = :'gr'), 'governance: meetings MT-NNNN and resolutions RS-NNNN are numbered');
+select t.ok((select jsonb_array_length(a->'meetings') = 1 and (a->>'minutes_missing')::int = 1 and jsonb_array_length(a->'overdue') = 1 and jsonb_array_length(a->'terms_ending') = 1 from (select public.gov_alerts(:'cid') a) x),
+  'governance alerts: the next meeting, held without minutes, an overdue resolution, a board term ending');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.gov_meetings) and (select count(*) = 1 from public.gov_resolutions) and (select count(*) = 1 from public.doa_rules),
+  'governance: an employee sees only the resolution assigned to him, and the authority matrix');
+select public.gov_resolution_progress(:'gr', 'done', 'رُفعت للجمعية');
+select t.ok((select status = 'done' and done_on is not null and followup = 'رُفعت للجمعية' from public.gov_resolutions where id = :'gr'), 'governance: the person responsible reports it done');
+select t.err($$insert into public.doa_rules(company_id, area, action, approver) values ('$$ || :'cid' || $$', 'المالية', 'صرف', 'أنا')$$, 'row-level security|42501', 'governance: an employee cannot change the authority matrix');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.gov_bodies) and (select count(*) = 0 from public.doa_rules) and (select count(*) = 0 from public.gov_resolutions), 'governance: an outsider sees nothing');
+reset role;
+
+-- Approval engine (0228): a manual journal above 10,000 needs HR's named approver then the owner; the server refuses it otherwise
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+insert into public.appr_rules(company_id, doc_type, min_amount, steps) values (:'cid', 'journal', 10000, jsonb_build_array(jsonb_build_object('user', :'u_hr', 'label', 'مراجعة'), jsonb_build_object('role', 'owner')));
+select t.err($$insert into public.appr_rules(company_id, doc_type, min_amount, steps) values ('$$ || :'cid' || $$', 'journal', 1, '[{"role":"king"}]')$$, 'دور غير معروف', 'approvals: a step needs a known role');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+-- the gate runs at the end of the transaction (after the lines): a nested block makes it run now
+select t.err($q$do $x$ begin perform public.post_manual_journal('$q$ || :'cid' || $q$', current_date, 'دفعة كبيرة', '[{"a":"1120","d":50000},{"a":"3100","c":50000}]'); set constraints all immediate; end $x$$q$, 'WAAD_APPR', 'approvals: the server refuses a journal above the limit without approval');
+set constraints all deferred;
+select (public.post_manual_journal(:'cid', current_date, 'دفعة صغيرة', '[{"a":"1120","d":5000},{"a":"3100","c":5000}]') is not null) as small_ok \gset
+select t.ok(:'small_ok'::boolean, 'approvals: a journal under the limit posts directly');
+select (public.appr_submit(:'cid', 'post_manual_journal', jsonb_build_object('p_date', current_date, 'p_memo', 'دفعة كبيرة', 'p_lines', '[{"a":"1120","d":50000},{"a":"3100","c":50000}]'::jsonb)))->>'id' as ap \gset
+select t.ok((select doc_type = 'journal' and amount = 50000 and status = 'pending' and no like 'AP-%' from public.appr_requests where id = :'ap'), 'approvals: the request carries the type and amount found by the dry run');
+select t.ok((select count(*) = 0 from public.journal_entries where memo = 'دفعة كبيرة'), 'approvals: the dry run leaves nothing posted');
+select t.err($$select public.appr_act('$$ || :'ap' || $$', true)$$, 'بنفسك', 'approvals: the maker cannot approve his own request');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.appr_execute('$$ || :'ap' || $$')$$, 'لم يكتمل', 'approvals: nothing is issued before the last step');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((select jsonb_array_length(public.appr_inbox(:'cid')) = 1), 'approvals: the named approver sees it in his inbox');
+select t.ok(public.appr_act(:'ap', true, 'مطابق') = 'next', 'approvals: step 1 approved, it moves to the owner');
+select t.err($$select public.appr_act('$$ || :'ap' || $$', true)$$, 'ليست خطوتك', 'approvals: one person acts once and only on his step');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok(public.appr_act(:'ap', true) = 'approved', 'approvals: the owner approves the last step');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.appr_execute(:'ap');
+select t.ok((select status = 'done' and doc_id is not null from public.appr_requests where id = :'ap') and (select count(*) = 1 from public.journal_entries where memo = 'دفعة كبيرة'), 'approvals: the maker issues the approved journal once');
+select t.err($$select public.appr_execute('$$ || :'ap' || $$')$$, 'صدر', 'approvals: an approved request issues only one document');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.appr_requests) and (select count(*) = 0 from public.appr_rules), 'approvals: an outsider sees nothing');
+reset role;
+update public.appr_rules set active = false where company_id = :'cid';
+
+-- Group currencies (0229): a sister company keeps AED books; the group reports in SAR with IAS 21 translation
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.group_currency_set(:'cid4', 'AED', 1.0);
+select t.err($$select * from public.group_balance_sheet('$$ || :'grp' || $$', current_date)$$, 'أدخل سعري', 'group fx: no report without the rate the group entered');
+insert into public.group_fx_rates(group_id, currency, as_of, closing, average, source) values (:'grp', 'AED', current_date - 400, 1.02, 1.01, 'اختبار');
+select t.ok((select round(sum(amount), 2) from public.group_balance_sheet(:'grp', current_date) where section = 'asset')
+    = round((select sum(amount) from public.balance_sheet(:'cid', current_date) where section = 'asset') + 1.02 * (select sum(amount) from public.balance_sheet(:'cid4', current_date) where section = 'asset')
+          + (select coalesce(sum(elim), 0) from public.group_balance_sheet(:'grp', current_date) where section = 'asset'), 2),
+  'group fx: the sister''s assets are translated at the closing rate');
+select t.ok((select abs(coalesce(sum(amount) filter (where section = 'asset'), 0) - coalesce(sum(amount) filter (where section in ('liab','equity')), 0)) < 0.02 from public.group_balance_sheet(:'grp', current_date))
+  and exists(select 1 from public.group_balance_sheet(:'grp', current_date) where code = 'CTA'), 'group fx: the balance sheet balances through the translation reserve');
+select t.ok((select abs(sum(debit) - sum(credit)) < 0.02 from public.group_trial_balance(:'grp', current_date)), 'group fx: the trial balance balances after translation');
+select t.ok((select (by_company->>:'cid4')::numeric = 1010 from public.group_income_statement(:'grp', current_date - 365, current_date) where code = '4100'), 'group fx: revenue at the average rate');
+select t.ok((select jsonb_array_length(public.group_fx_info(:'grp')->'rates') = 1), 'group fx: the screen lists the rates');
+select public.group_currency_set(:'cid4', 'SAR');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.group_fx_rates), 'group fx: only the group owner sees the rates');
+select t.err($$select public.group_currency_set('$$ || :'cid4' || $$', 'USD')$$, '42501|لمالك|غير مصرح', 'group fx: only the group owner changes a currency');
+reset role;
+
+-- Card payment of the Waad subscription (0230): the amount is fixed on the server; only the server function records a payment, once
+select set_config('request.jwt.claims', '', false);
+reset role;
+insert into public.platform_plans(name, price, period_days, active, tier, included_employees, extra_price, max_employees) values ('خطة البطاقة', 499, 30, true, 'asas', 10, 12, 200) returning id as cplan \gset
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.card_pay_start('$$ || :'cid' || $$', '$$ || :'cplan' || $$', false)$$, 'غير متاح', 'card pay: refused until Waad switches it on');
+reset role;
+update public.platform_settings set card_pay_on = true, moyasar_pk = 'pk_test_abcdefghij1234';
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((select (x->>'on')::boolean and (x->>'test')::boolean and jsonb_array_length(x->'plans') >= 1 from (select public.card_plans(:'cid') x) z), 'card pay: the owner sees the plans priced for his employees');
+select public.card_pay_start(:'cid', :'cplan', true) as cp \gset
+select (:'cp'::jsonb->>'id') as cpid, (:'cp'::jsonb->>'halalas')::bigint as cph \gset
+select t.ok((select amount = public.plan_quote(499, 10, 12, employees, true) and days = 365 and status = 'created' from public.card_payments where id = :'cpid')
+  and :'cph'::bigint = (select (amount * 100)::bigint from public.card_payments where id = :'cpid'), 'card pay: a year is 10 months of the plan price for the active employees, fixed on the server');
+select t.ok(not has_function_privilege('authenticated', 'public.card_pay_confirm(uuid, text, text, bigint, text, text)', 'execute'), 'card pay: no signed-in user can record a payment');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.card_pay_start('$$ || :'cid' || $$', '$$ || :'cplan' || $$', false)$$, 'غير مصرح', 'card pay: an employee cannot start a payment');
+select t.ok((select count(*) = 0 from public.card_payments), 'card pay: an employee sees no card payments');
+reset role;
+select set_config('request.jwt.claims', '', false); select set_config('request.jwt.claim.sub', '', false);
+select t.err($$select public.card_pay_confirm('$$ || :'cpid' || $$', 'pay-1', 'paid', 100, 'SAR')$$, 'لا يطابقان', 'card pay: a paid amount different from the request is refused');
+select (select coalesce(sub_ends, current_date) from public.company_subscriptions where company_id = :'cid') as sub_before \gset
+select public.card_pay_confirm(:'cpid', 'pay-1', 'paid', :'cph', 'SAR');
+select t.ok((select status = 'active' and sub_ends >= :'sub_before'::date + 364 from public.company_subscriptions where company_id = :'cid')
+  and (select count(*) = 1 from public.platform_payments where method = 'card' and note like 'ميسّر pay-1%'), 'card pay: a confirmed payment records the payment and adds a year');
+select public.card_pay_confirm(:'cpid', 'pay-1', 'paid', :'cph', 'SAR') as again \gset
+select t.ok((:'again'::jsonb->>'again') = 'true', 'card pay: a second confirmation is recognised ' || :'again');
+select t.ok((select count(*) = 1 from public.platform_payments where note like 'ميسّر pay-1%'), 'card pay: confirming twice records it once');
+update public.platform_settings set card_pay_on = false, moyasar_pk = null;
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

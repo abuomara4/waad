@@ -68,7 +68,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with: { deno-version: v2.x }
       - name: ZATCA e-invoice tests (XML, hash, signature, QR)
-        run: deno test --allow-read supabase/functions/_shared/ && deno check supabase/functions/zatca/index.ts .github/scripts/zatca_retry.ts
+        run: deno test --allow-read supabase/functions/_shared/ && deno check supabase/functions/zatca/index.ts supabase/functions/pay/index.ts .github/scripts/zatca_retry.ts
       - name: Every Arabic text has an English translation
         run: python3 app/i18n/extract.py 2> i18n.log; cat i18n.log; grep -q ' 0 missing' i18n.log
       - name: Build the app
@@ -174,7 +174,9 @@ jobs:
           ok=0; for i in 1 2 3; do npx -y supabase@2.39.2 functions deploy zatca --project-ref "$REF" --use-api && { ok=1; break; }; echo "retry $i"; sleep 15; done
           # «files» checks each caller itself (the row through their own login; the sweep with its database key), so no gateway JWT check
           for i in 1 2 3; do npx -y supabase@2.39.2 functions deploy files --project-ref "$REF" --use-api --no-verify-jwt && { ok=2; break; }; echo "retry $i"; sleep 15; done
-          [ $ok = 2 ] || { echo "::error::server functions not deployed"; exit 1; }
+          # «pay» (0230) is called by the app's return page and by Moyasar's webhook: it trusts neither, it fetches the payment itself
+          for i in 1 2 3; do npx -y supabase@2.39.2 functions deploy pay --project-ref "$REF" --use-api --no-verify-jwt && { okp=1; break; }; echo "retry $i"; sleep 15; done
+          [ $ok = 2 ] && [ "${okp:-0}" = 1 ] || { echo "::error::server functions not deployed"; exit 1; }
       - name: Build
         run: |
           python3 app/build.py

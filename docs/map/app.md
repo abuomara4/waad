@@ -51,6 +51,8 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/demand` | ops.js |
 | `#/dims` | finance4.js |
 | `#/directory` | extras2.js |
+| `#/doa` | gov.js |
+| `#/docappr` | approvals.js |
 | `#/docs` | docs.js |
 | `#/dunning` | extras.js |
 | `#/ecl` | extras8.js |
@@ -68,6 +70,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/forms` | forms.js |
 | `#/fxreval` | extras3.js |
 | `#/giftcards` | extras7.js |
+| `#/gov` | gov.js |
 | `#/grades` | modules.js |
 | `#/grievance` | extras2.js |
 | `#/grievances` | extras2.js |
@@ -79,6 +82,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/hrreports` | talent.js |
 | `#/insurance` | modules.js |
 | `#/invwd` | extras8.js |
+| `#/it` | it.js |
 | `#/items` | inventory.js |
 | `#/jobdesc` | extras2.js |
 | `#/journal` | finance.js |
@@ -91,6 +95,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/leaveadv` | paylaw.js |
 | `#/leavecal` | attendance.js |
 | `#/leaveprov` | hr3.js |
+| `#/legal` | legalx.js |
 | `#/letter` | docs.js |
 | `#/maintenance` | ops.js |
 | `#/marketing` | marketing.js |
@@ -101,9 +106,12 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/mycourses` | hr3.js |
 | `#/mydash` | extras5.js |
 | `#/mydeliveries` | finsales.js |
+| `#/myit` | it.js |
 | `#/myjobs` | extras6.js |
+| `#/mylegal` | legalx.js |
 | `#/mypetty` | financemore.js |
 | `#/myreports` | extras3.js |
+| `#/myres` | gov.js |
 | `#/mytime` | projects.js |
 | `#/ninebox` | hr3.js |
 | `#/nitaqat` | hr.js |
@@ -202,6 +210,7 @@ Screen routes → file. Search a name here, then open only that file.
 
 - **agreements.js**: agBadge, agCan, agForm, agLeft, agNotifs, agPeriodAmount, agT, partyFile
 - **analytics.js**: anChg, anCsv, anCsvCell, anEnd, anFlat, anFmt, anISO, anModel, anNm, anPng, anPreset, anSectionHtml, anWord, dashBranches, dashGroup, dashKeys, dashSection, ownerDash
+- **approvals.js**: apBadge, apMembers, apStep, apView, apprCatch
 - **archive.js**: coCan, coDocName, coExpiring, expBadge, expLeft, vehicleLog
 - **assistant.js**: aT, aW, asAKP, asActs, asAnswer, asCard, asDo, asDocs, asFab, asIndex, asIntent, asMsgHtml, asScreen, asSearch, asSuggestions, assistantOpen
 - **assistant_engine.js**: AE
@@ -210,7 +219,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **branches.js**: brName, branchesList, groupCard, switchCompany
 - **calendar.js**: calEvents
 - **contracting.js**: cpmCard, dlg, projectDocsTab, projectHandoverTab, projectSiteTab, projectSubsTab
-- **core.js**: CAM_OK, IN_APP, accessNote, adminEmail, api, api0, appReady, applyLang, applyTheme, arCount, arMsg, attEditor, authFetch, authFromLink, authMsg, authSplash, authView, b64u, badge, bindRows, blank, blobB64, boot, brand, busy, camify, can, canAct, changePasswordView, companyCodeBox, confirmBox, csOpts, curTheme, cycleTabs, daysAr, deptCan, docLabel, drawAnn, drawBell, drawNav, drawSubBar, employeesMap, enF, endedView, esc, fdate, field, fileBytes, fileMove, fileMoveNew, firstOfMonth, fnCall, foreignError, formData, has, hrAny, hrCan, idleOut, idleOver, idleTouch, inp, installApp, isFin, isHR, isStandalone, langBtn, langPick, learnNames, listSearch, loadBar, loadContext, loadNotifs, markWide, mfaChallengeView, mfaRequiredView, mfaSetup, mfaVerify, modOn, modal, money, moneyN, n0, navCan, navIcon, navItems, navMerge, needChunk, noCaret, noEmpNote, onboardView, openAttachment, opt, payPrep, pendingForMe, pendingView, permMod, plainEmp, preloadNames, premiumNote, printBlock, printHead, printWith, profileErr, profileFields, profileRow, pushEnable, pushNative, pushNativeEnable, pushOk, pwInput, qs, r2, readAttachment, refLabel, refreshCounts, refreshSession, rememberBox, rememberSet, reportError, route, routeModule, seenKey, selOpts, setLang, setSession, shell, showErr, snSplit, ssoButtons, ssoDraw, ssoSettings, staffEmail, startTab, subLive, tbl, toast, today, toggleTheme, totpFactors, tr, trRun, trTo, trWalk, trialEnd, viewOnlyPage, waadInvoicePrint, xlGet, zatcaKick
+- **core.js**: CAM_OK, IN_APP, accessNote, adminEmail, api, api0, appReady, applyLang, applyTheme, arCount, arMsg, attEditor, authFetch, authFromLink, authMsg, authSplash, authView, b64u, badge, bindRows, blank, blobB64, boot, brand, busy, camify, can, canAct, changePasswordView, companyCodeBox, confirmBox, csOpts, curSign, curTheme, cycleTabs, daysAr, deptCan, docLabel, drawAnn, drawBell, drawNav, drawSubBar, employeesMap, enF, endedView, esc, fdate, field, fileBytes, fileMove, fileMoveNew, firstOfMonth, fnCall, foreignError, formData, has, hrAny, hrCan, idleOut, idleOver, idleTouch, inp, installApp, isFin, isHR, isStandalone, langBtn, langPick, learnNames, listSearch, loadBar, loadContext, loadNotifs, markWide, mfaChallengeView, mfaRequiredView, mfaSetup, mfaVerify, modOn, modal, money, moneyN, n0, navCan, navIcon, navItems, navMerge, needChunk, noCaret, noEmpNote, onboardView, openAttachment, opt, payPrep, pendingForMe, pendingView, permMod, plainEmp, preloadNames, premiumNote, printBlock, printHead, printWith, profileErr, profileFields, profileRow, pushEnable, pushNative, pushNativeEnable, pushOk, pwInput, qs, r2, readAttachment, refLabel, refreshCounts, refreshSession, rememberBox, rememberSet, reportError, route, routeModule, seenKey, selOpts, setLang, setSession, shell, showErr, snSplit, ssoButtons, ssoDraw, ssoSettings, staffEmail, startTab, subLive, tbl, toast, today, toggleTheme, totpFactors, tr, trRun, trTo, trWalk, trialEnd, viewOnlyPage, waadInvoicePrint, xlGet, zatcaKick
 - **cpm.js**: CPM
 - **custom.js**: cfCollect, cfDefs, cfFields, cfLabel, cfLoad, cfView
 - **cvats.js**: cvAnalyse, cvAnalyseAll, cvOcrCanvas, cvPdfLib, cvReqs, cvReqsDialog, cvResultHtml, cvShortlist, cvShow, cvSkill, cvText, mailInboxBind, mailInboxHtml, mailboxDialog, mbStatusHtml
@@ -236,6 +245,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **finsales.js**: bindDnDelivery, bookPublicView, bookToken, bookUrl, chequeLayoutForm, chequePrintBtn, chequeSheet, chqLayout, csStars, csatPublicView, csatToken, csatUrl, dnDeliveryBox, proofForm
 - **flow.js**: badgeT, bindTravelFiles, fdt, journeyHtml, openTravelFile, slaLate, tfBtns, travelBox, ttCls, ttSt, waitAt, waitTxt
 - **forms.js**: customFields, dbAsTpl, fT, formCanDept, formCanWrite, formEdit, formFill, formFillText, formModOn, formOut, formPrint, formPrintGrid, formVals, lastRequest, leaveName, libAsTpl, openDocs, plusDays
+- **gov.js**: doaTable, govTeam, grBadge
 - **guide.js**: guideImg, guideLink, guidePrint, guideSections, guideWelcome, quizCard, quizDone, quizForm, quizResults
 - **help.js**: helpModal, setupSteps
 - **help_lib.js**: hT, helpFor
@@ -243,7 +253,9 @@ Screen routes → file. Search a name here, then open only that file.
 - **hr3.js**: bindTripOpts, crsCan, crsTake, hrPayView, rvDetail, rvManager, srvBadge, tripOptsBox
 - **hrplus.js**: addDaysU, barChart, bulkRaiseDialog, bullet, donut, kfmt, leaveStatementCard, pendingPolicies, policyForm, weekStart
 - **inventory.js**: countView, invSheet, itemImport, itemUnits, stockLevels, trForm, trView, whField, whList, whMap, whName
+- **it.js**: itPriBadge, itStBadge, itTeam, itTicketForm, itTicketView
 - **legal.js**: legalHash, legalHtml, legalView
+- **legalx.js**: dtl, legalRequestForm, legalRequestView, legalTeam, lrBadge
 - **letters.js**: gregOf, hijriOf, imgToLogo, invoiceSheet, letterHtml, periodTxt, printSheet, servicePeriod
 - **marketing.js**: campaignForm, campaignView, mktBadge, roiCls
 - **migrate.js**: colGuess, colMapStep, colSig, readRawFile
@@ -253,6 +265,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **okr.js**: devImport, devParse, okrPct, okrPeriodName, okrPeriods
 - **onboarding.js**: welcomeSetup
 - **org.js**: orgInitials
+- **pay.js**: cardPayOpen, cardReturn, mpfLoad
 - **paylaw.js**: dailyWeek, dayAdd, hrCanPay, payFin, payStaff, weekSunday
 - **penalties.js**: VTYPES, bindMyPenalties, isDismiss, myPenaltiesHtml, penBadge, penDetail, penLabel, penNew
 - **periodic.js**: eom, recipientsBox, reportsBox, rptSecFor

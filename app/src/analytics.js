@@ -267,7 +267,7 @@ async function dashBranches(box, title) {
 
 // «المجموعة» (0141): the group's companies side by side, and its consolidated income statement, balance sheet and trial
 // balance — every account with each company's share and the total. Transactions between the companies are not eliminated yet.
-const GROUP_V = [['sum', 'الشركات جنبا إلى جنب'], ['is', 'قائمة الدخل الموحدة'], ['bs', 'الميزانية الموحدة'], ['tb', 'ميزان المراجعة الموحد'], ['ic', 'مطابقة المعاملات بين الشركات'], ['upi', 'الربح غير المحقق في المخزون'], ['fa', 'أصول بيعت بين الشركات']];
+const GROUP_V = [['sum', 'الشركات جنبا إلى جنب'], ['is', 'قائمة الدخل الموحدة'], ['bs', 'الميزانية الموحدة'], ['tb', 'ميزان المراجعة الموحد'], ['ic', 'مطابقة المعاملات بين الشركات'], ['upi', 'الربح غير المحقق في المخزون'], ['fa', 'أصول بيعت بين الشركات'], ['fx', 'العملات وأسعار الصرف']];
 async function dashGroup(box, title) {
   const g = S.group; if (!g) { box.innerHTML = ''; return; }
   const pre = LS.get('waad.odp') || 'y', [from, to] = anPreset(pre), v = GROUP_V.some(x => x[0] === LS.get('waad.gdv')) ? LS.get('waad.gdv') : 'sum';
@@ -276,8 +276,20 @@ async function dashGroup(box, title) {
   const by = (x, id) => n0((x.by_company || {})[id]);
   const coCols = cos.map(c => ({ t: c.name, r: 1, h: x => by(x, c.id) ? money(by(x, c.id)) : '' }));
   const elCol = { t: 'الاستبعادات', r: 1, h: x => n0(x.elim) ? `<span class="muted">${money(x.elim)}</span>` : '' };
-  let body = '';
-  if (v === 'sum') {
+  let body = '', fxInfo = null;
+  try {
+  if (v === 'fx') {   // 0229: book currencies, presentation currency and the group's rates (IAS 21)
+    const x = await db.rpc('group_fx_info', { p_group: g.id }); fxInfo = x;
+    body = `<div class="card"><p class="muted small" style="margin-top:0">${esc(tr('شركة تمسك دفاترها بعملة أخرى تُترجم إلى عملة عرض المجموعة: الأصول والخصوم بسعر الإقفال، والإيرادات والمصروفات بمتوسط الفترة، وحقوق الملكية بالسعر التاريخي، والفرق في «احتياطي فروق ترجمة العملات الأجنبية» (معيار المحاسبة الدولي 21). الأسعار تدخلها المجموعة، ولا يصدر تقرير ينقصه سعر. الاستبعادات بين شركات بعملات مختلفة تُراجع يدويا.'))}</p>
+        <div class="row" style="gap:6px;align-items:end;flex-wrap:wrap">${field('عملة عرض المجموعة', `<input id="gpc" value="${esc(x.pres)}" maxlength="3" dir="ltr" style="width:90px;text-transform:uppercase">`)}<button type="button" class="btn sm" id="gpres">${esc(tr('حفظ'))}</button></div></div>
+      <div class="card"><h2>${esc(tr('عملة دفاتر كل شركة'))}</h2>${tbl([{ t: 'الشركة', h: c => `<b data-nt>${esc(c.name)}</b>` }, { t: 'العملة', h: c => `<span class="num" dir="ltr">${esc(c.currency)}</span>` },
+        { t: 'السعر التاريخي لحقوق الملكية', r: 1, h: c => c.currency === x.pres ? '—' : c.equity_rate ? `<span class="num">${c.equity_rate}</span>` : `<span class="badge bad">${esc(tr('مطلوب'))}</span>` },
+        { t: '', h: c => `<button type="button" class="btn sm" data-gcc="${c.id}">${esc(tr('تعديل'))}</button>` }], x.companies)}</div>
+      <div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('أسعار الصرف'))}</h2><button type="button" class="btn sm pri" id="gfr">+ ${esc(tr('سعر'))}</button></div>
+        <p class="muted small" style="margin-top:0">${esc(tr('كم وحدة من عملة العرض تساوي وحدة واحدة من عملة الشركة. يُستخدم آخر سعر حتى تاريخ التقرير.'))}</p>
+        ${tbl([{ t: 'العملة', h: r => `<span class="num" dir="ltr">${esc(r.currency)}</span>` }, { t: 'حتى تاريخ', h: r => fdate(r.as_of) }, { t: 'سعر الإقفال', r: 1, h: r => `<span class="num">${r.closing}</span>` },
+          { t: 'متوسط الفترة', r: 1, h: r => `<span class="num">${r.average}</span>` }, { t: 'المصدر', h: r => esc(r.source || '') }, { t: '', h: r => `<button type="button" class="btn sm" data-gfrd="${r.id}">${esc(tr('حذف'))}</button>` }], x.rates, { empty: 'لا توجد أسعار' })}</div>`;
+  } else if (v === 'sum') {
     const rows = await db.rpc('group_summary', { p_group: g.id, p_from: from, p_to: to }).catch(e => { throw e; });
     const tot = k => rows.reduce((a, r) => a + n0(r[k]), 0);
     body = `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))">
@@ -331,6 +343,8 @@ async function dashGroup(box, title) {
       { empty: 'لا توجد حركات', foot: `<td colspan="${cos.length + 2}"><b>${esc(tr('الإجمالي'))}</b> ${Math.abs(sd - sc) < 0.01 ? `<span class="badge ok">${esc(tr('متوازن'))}</span>` : `<span class="badge bad">${esc(tr('غير متوازن'))}</span>`}</td><td class="r"><b>${money(sd)}</b></td><td class="r"><b>${money(sc)}</b></td>` })}
       <p class="muted small">${esc(tr('أعمدة الشركات: الرصيد المدين بالموجب والدائن بالسالب.'))}</p></div>`;
   }
+  } catch (e) { if (!/سعر/.test(e.message || '')) throw e;
+    body = `<div class="note">${esc(e.message)} <button type="button" class="btn sm" id="gtofx">${esc(tr('العملات وأسعار الصرف'))}</button></div>`; }
   if (!box.isConnected) return;
   const vt = (GROUP_V.find(x => x[0] === v) || [])[1];
   box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:${title ? '0' : '18px'} 0 6px">${title || `<h2 style="margin:0">${esc(tr('المجموعة'))}</h2>`}
@@ -357,6 +371,17 @@ async function dashGroup(box, title) {
       { onOk: async f => { await db.rpc('group_fa_link', { p_group: g.id, p_seller_asset: f.s, p_buyer_asset: f.b, p_note: f.n || null }); toast(tr('تم الحفظ')); dashGroup(box, title).catch(() => {}); } }); };
   $$('[data-gfd]', box).forEach(b => b.onclick = () => busy(b, async () => { await db.rpc('group_fa_unlink', { p_id: b.dataset.gfd }); dashGroup(box, title).catch(() => {}); }));
   $$('[data-gud]', box).forEach(b => b.onclick = () => busy(b, async () => { await db.rpc('group_upi_delete', { p_id: b.dataset.gud }); dashGroup(box, title).catch(() => {}); }));
+  if ($('#gtofx', box)) $('#gtofx', box).onclick = () => { LS.set('waad.gdv', 'fx'); dashGroup(box, title).catch(() => {}); };
+  if ($('#gpres', box)) $('#gpres', box).onclick = () => busy($('#gpres', box), async () => { await db.rpc('group_pres_set', { p_group: g.id, p_currency: $('#gpc', box).value.trim() }); toast(tr('تم الحفظ')); dashGroup(box, title).catch(() => {}); });
+  $$('[data-gcc]', box).forEach(b => b.onclick = () => { const c = fxInfo.companies.find(z => z.id === b.dataset.gcc);
+    modal(c.name, `<div class="fg">${field('عملة الدفاتر', inp('c', c.currency, 'maxlength="3" required dir="ltr" style="text-transform:uppercase"'))}${field('السعر التاريخي لحقوق الملكية', inp('r', c.equity_rate || '', 'type="number" min="0" step="0.00000001"'))}</div>
+      <p class="muted small">${esc(tr('السعر التاريخي: سعر الصرف يوم تأسيس الشركة أو تملكها، يُترجم به رأس المال والأرباح المحتجزة.'))}</p>`,
+      { onOk: async f => { await db.rpc('group_currency_set', { p_company: c.id, p_currency: f.c.trim(), p_equity_rate: blank(f.r) }); toast(tr('تم الحفظ')); dashGroup(box, title).catch(() => {}); } }); });
+  if ($('#gfr', box)) $('#gfr', box).onclick = () => { const curs = [...new Set(fxInfo.companies.map(c => c.currency).filter(c => c !== fxInfo.pres))];
+    modal(tr('سعر صرف'), `<div class="fg">${field('العملة', curs.length ? `<select name="c">${curs.map(c => opt(c, c, '')).join('')}</select>` : inp('c', '', 'maxlength="3" required dir="ltr"'))}${field('حتى تاريخ', inp('d', to, 'type="date" required'))}
+        ${field('سعر الإقفال', inp('cl', '', 'type="number" min="0" step="0.00000001" required'))}${field('متوسط الفترة', inp('av', '', 'type="number" min="0" step="0.00000001" required'))}${field('المصدر', inp('s', '', 'maxlength="200"'), 'wide')}</div>`,
+      { onOk: async f => { await db.ins('group_fx_rates', { group_id: g.id, currency: f.c.trim().toUpperCase(), as_of: f.d, closing: +f.cl, average: +f.av, source: blank(f.s) }); toast(tr('تم الحفظ')); dashGroup(box, title).catch(() => {}); } }); };
+  $$('[data-gfrd]', box).forEach(b => b.onclick = () => busy(b, async () => { await db.del('group_fx_rates', { id: 'eq.' + b.dataset.gfrd }); dashGroup(box, title).catch(() => {}); }));
   $('.gdv', box).onchange = e => { LS.set('waad.gdv', e.target.value); dashGroup(box, title).catch(() => {}); };
   $('.dashp', box).onchange = e => { LS.set('waad.odp', e.target.value); dashGroup(box, title).catch(() => {}); };
   $('#gx', box).onclick = () => tablesXlsx($('#gbody', box), g.name + ' · ' + tr(vt) + ' ' + to);

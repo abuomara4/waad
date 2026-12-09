@@ -692,7 +692,7 @@ PV.billing = async page => {
   const months = Array.from({ length: 12 }, (_, i) => { const d = new Date(m0 + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 11 + i); return d.toISOString().slice(0, 7); });
   const paying = rows.filter(c => c.status === 'active' && subState(c)[1] !== 'bad').length;
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الإيرادات والباقات'))}</h1><div class="muted">${esc(tr('سجّل كل دفعة من صفحة المنشأة، وتنحسب هنا.'))}</div></div>
-      <div class="row">${pcan('billing') ? `<button class="btn" id="pinvs">${esc(tr('بيانات فواتير وعد'))}</button>` : ''}<button class="btn pri" id="padd">${esc(tr('باقة جديدة'))}</button></div></div>
+      <div class="row">${pcan('billing') ? `<button class="btn" id="pcard">${esc(tr('الدفع بالبطاقة (ميسّر)'))}</button>` : ''}${pcan('billing') ? `<button class="btn" id="pinvs">${esc(tr('بيانات فواتير وعد'))}</button>` : ''}<button class="btn pri" id="padd">${esc(tr('باقة جديدة'))}</button></div></div>
     <div class="grid" style="margin-bottom:14px">${pkpi('هذا الشهر', money0(sumIf(p => p.paid_on >= m0)))}${pkpi('الشهر الماضي', money0(sumIf(p => p.paid_on >= lm && p.paid_on < m0)))}
       ${pkpi('هذه السنة', money0(sumIf(p => p.paid_on >= y0)))}${pkpi('منشآت مشتركة', paying)}</div>
     <div class="card" style="margin-bottom:14px"><h2>${esc(tr('الإيرادات شهريا (آخر 12 شهرا)'))}</h2>${pbars(months.map(k => ({ k, v: Math.round(sumIf(p => p.paid_on.slice(0, 7) === k)) })), 'الإيرادات شهريا (آخر 12 شهرا)')}</div>
@@ -715,6 +715,14 @@ PV.billing = async page => {
         { t: 'بانتظار التفعيل', h: x => x.waiting_days ? `<span class="num">${x.waiting_days}</span> ${esc(tr('يوم'))} ${pcan('billing') ? `<button class="btn sm" data-rclr="${x.referrer}">${esc(tr('أضفتها'))}</button>` : ''}` : '—' }], rs);
     $$('[data-rclr]', el).forEach(b => b.onclick = async () => { await db.rpc('platform_referral_credit_clear', { p_company: b.dataset.rclr }); toast(tr('تم الحفظ')); platformView(); }); });
   $$('[data-winv]', page).forEach(b => b.onclick = ev => { ev.stopPropagation(); waadInvoicePrint(b.dataset.winv).catch(e => toast(e.message)); });
+  if ($('#pcard', page)) $('#pcard', page).onclick = async () => { const v = await db.rpc('platform_card_settings') || {};   // 0230
+    const st = { created: 'لم يكتمل', paid: 'مدفوع', failed: 'فشل' };
+    modal(tr('الدفع بالبطاقة (ميسّر)'), `<div class="fg">${field('المفتاح العام (pk_test_ أو pk_live_)', inp('pk', v.pk || '', 'maxlength="100" dir="ltr" autocomplete="off"'), 'wide')}
+        ${field('الحالة', `<select name="on">${opt('false', tr('متوقف'), String(!!v.on))}${opt('true', tr('مفعّل للمنشآت'), String(!!v.on))}</select>`)}</div>
+      <div class="note small">${esc(tr('المفتاح السري لا يوضع هنا أبدا. يُحفظ في Supabase ← Edge Functions ← Secrets باسم MOYASAR_SECRET_KEY. وفي لوحة ميسّر أضف الإشعار (Webhook) إلى رابط الدالة pay لأحداث payment_paid و payment_failed.'))}</div>
+      <h3>${esc(tr('آخر عمليات الدفع'))}</h3>${tbl([{ t: 'المنشأة', h: r => `<span data-nt>${esc(r.company)}</span>` }, { t: 'المبلغ', r: 1, h: r => money(r.amount) }, { t: 'المدة', h: r => esc(tr(r.yearly ? 'سنة' : 'شهر')) },
+        { t: 'الحالة', h: r => `<span class="badge ${r.status === 'paid' ? 'ok' : r.status === 'failed' ? 'bad' : ''}">${esc(tr(st[r.status]))}</span>` }, { t: 'التاريخ', h: r => `<span class="num">${esc(String(r.at).slice(0, 16).replace('T', ' '))}</span>` }], v.recent || [], { empty: 'لا توجد عمليات' })}`,
+      { wide: true, onOk: async f => { await db.rpc('platform_card_settings_set', { p_on: f.on === 'true', p_pk: f.pk.trim() || null }); toast(tr('تم الحفظ')); } }); };
   if ($('#pinvs', page)) $('#pinvs', page).onclick = async () => { const v = await db.rpc('platform_invoice_settings') || {};
     modal(tr('بيانات فواتير وعد'), `<div class="fg">${field('اسم البائع (كما في السجل التجاري)', inp('inv_name', v.inv_name, 'maxlength="120"'))}${field('الرقم الضريبي (فارغ = غير مسجل في الضريبة)', inp('inv_vat', v.inv_vat, 'inputmode="numeric" maxlength="15"'))}
       ${field('السجل التجاري', inp('inv_cr', v.inv_cr, 'maxlength="30"'))}${field('نسبة الضريبة %', inp('inv_vat_rate', v.inv_vat_rate == null ? 15 : v.inv_vat_rate, 'type="number" min="0" max="100" step="0.01"'))}
