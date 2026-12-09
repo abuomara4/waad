@@ -11,7 +11,7 @@ const PV = {};   // tab id -> async (page, arg) => void   (#/company/<id> opens 
 const money0 = n => '\u2066\u20C1\u00A0' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '\u2069';   // with the riyal sign (core.js money)
 const MONTH0 = () => today().slice(0, 8) + '01';
 const PAY_M = { transfer: 'تحويل بنكي', card: 'بطاقة', cash: 'نقدا', other: 'أخرى' };
-const CH_N = { email: ['إيميل', '✉'], whatsapp: ['واتساب', '💬'], call: ['اتصال', '📞'], meeting: ['مقابلة حضورية', '🤝'], other: ['أخرى', '📝'] };
+const CH_N = { email: ['إيميل'], whatsapp: ['واتساب'], call: ['اتصال'], meeting: ['مقابلة حضورية'], other: ['أخرى'] };   // plain words, no emoji (review 2026-12-09)
 // quick actions on a company (list, home and company page); each re-draws the current screen
 async function quickAct(c, act, days, st) {
   if (act === 'approve') { await db.rpc('platform_approve', { p_company: c.company_id, p_status: 'trial', p_days: (st && st.default_trial_days) || 14 }); toast(tr('تم القبول')); }
@@ -25,7 +25,7 @@ const PPERMS = [['subs', 'قبول المنشآت والاشتراكات'], ['bi
 const pcan = p => !!(S.pme && (S.pme.super || (S.pme.perms || []).includes(p)));
 const quickBtns = c => { if (!pcan('subs')) return ''; const b = (a, t, d) => `<button type="button" class="btn sm" data-q="${a}" data-d="${d || ''}" data-c="${esc(c.company_id)}">${esc(tr(t))}</button>`;
   return c.status === 'pending' ? b('approve', 'قبول تجربة') : c.status === 'suspended' ? b('resume', 'إعادة تفعيل')
-    : b('extend', '+٧ أيام', 7) + ' ' + b('extend', '+٣٠ يوم', 30); };
+    : b('extend', '+7 أيام', 7) + ' ' + b('extend', '+30 يوم', 30); };
 function bindQuick(root, rows, st) {
   $$('[data-q]', root).forEach(btn => btn.onclick = async ev => { ev.stopPropagation();
     const c = rows.find(x => x.company_id === btn.dataset.c); if (!c) return;
@@ -59,7 +59,8 @@ async function platformView() {
   if (!$('#ppage')) {
     app.innerHTML = `<div class="plat"><header class="top"><div class="brand">${brand()}</div><div class="cname"><b>${esc(tr('لوحة إدارة وعد'))}</b></div><div class="sp"></div>
         <a class="btn sm" href="${SITE_URL}" target="_blank" rel="noopener">${esc(tr('الموقع'))}</a><a class="btn sm" href="${APP_URL}" target="_blank" rel="noopener">${esc(tr('النظام'))}</a>
-        <button class="btn sm" id="pth" data-theme-btn="icon"></button><button class="btn sm" id="ppw">${esc(tr('تغيير كلمة المرور'))}</button><button class="btn sm" id="pmfa">${esc(tr('التحقق بخطوتين'))}</button>${langBtn('btn sm')}<button class="btn sm" id="plo">${esc(tr('تسجيل الخروج'))}</button></header>
+        <button class="btn sm" id="pth" data-theme-btn="icon"></button>${langBtn('btn sm')}
+        <div class="hmore"><button type="button" class="btn sm hmore-t" aria-expanded="false" aria-haspopup="true">${esc(tr('حسابي'))} ▾</button><div class="hmore-i"><button class="btn sm" id="ppw">${esc(tr('تغيير كلمة المرور'))}</button><button class="btn sm" id="pmfa">${esc(tr('التحقق بخطوتين'))}</button><button class="btn sm" id="plo">${esc(tr('تسجيل الخروج'))}</button></div></div></header>
       <nav class="ptabs" id="ptabs" aria-label="${esc(tr('أقسام اللوحة'))}"></nav>
       <main class="page" id="ppage"></main></div>`;
     $('#plo').onclick = async () => { await authApi.signOut(); S.platform = false; authView(); };
@@ -69,6 +70,7 @@ async function platformView() {
     $('#lg').onclick = () => setLang(LANG === 'en' ? 'ar' : 'en');
   }
   $('#ptabs').innerHTML = PTABS.map(([k, t]) => `<a href="#/${k}"${k === nav ? ' aria-current="page"' : ''}>${esc(tr(t))}</a>`).join('');
+  { const cur = $('#ptabs a[aria-current]'); if (cur && innerWidth <= 700) cur.scrollIntoView({ block: 'nearest', inline: 'center' }); }   // the open tab is in view on phones
   // a fresh page element per visit: a slow screen that finishes after the user moved on writes into the detached old one, never over the new screen
   const old = $('#ppage'), page = old.cloneNode(false); old.replaceWith(page); page.innerHTML = `<div class="muted">${esc(tr('جارٍ التحميل…'))}</div>`;
   try { await PV[cur](page, arg); } catch (e) { if (page.isConnected) page.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
@@ -93,7 +95,7 @@ function adminAuthView(msg = '') {
   $('#af').onsubmit = async e => { e.preventDefault(); const f = formData(e.target), u = (f.user || '').trim().toLowerCase();
     try { await busy($('#ab'), async () => {
       if (setup) {
-        if (!/^[a-z0-9._-]{3,30}$/.test(u)) throw new Error('اسم المستخدم من ٣ إلى ٣٠ حرفا إنجليزيا أو رقما');
+        if (!/^[a-z0-9._-]{3,30}$/.test(u)) throw new Error('اسم المستخدم من 3 إلى 30 حرفا إنجليزيا أو رقما');
         if ((f.password || '').length < 8) throw new Error('كلمة المرور 8 أحرف على الأقل');
         if (f.password !== f.password2) throw new Error('كلمتا المرور غير متطابقتين');
         const r = await authApi.createStaff(adminEmail(u), f.password);
@@ -136,7 +138,7 @@ PV.companies = async page => {
     <div class="ptabs pfil" role="tablist">${Object.entries(BUCKET).map(([k, [t, f]]) => `<a href="#" data-f="${k}"${k === fk ? ' aria-current="page"' : ''}>${esc(tr(t))} <span class="num">${rows.filter(f).length}</span></a>`).join('')}</div>
     <div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap"><input id="pq" placeholder="${esc(tr('بحث بالاسم أو البريد أو الباقة'))}" value="${esc(q)}" style="max-width:320px">
       <div class="sp"></div><button type="button" class="btn sm" id="pxlog">${esc(tr('سجل التصدير'))}</button><button type="button" class="btn sm" id="pdlog">${esc(tr('سجل المنشآت المحذوفة'))}</button><button type="button" class="btn sm" data-copymail="${esc([...new Set(shown.map(c => c.owner_email).filter(Boolean))].join(', '))}">${esc(tr('نسخ إيميلات المنشآت الظاهرة'))}</button></div>
-    ${tbl([{ t: 'المنشأة', h: c => esc(c.name) + (c.group_name ? ` <span class="badge info" title="${esc(tr('مجموعة المنشآت'))}">${esc(c.group_name)}</span>` : '') + `<div class="small muted" dir="ltr">${esc(c.owner_email || '—')}${c.owner_phone ? ' · <span class="num">' + esc(c.owner_phone) + '</span>' : ''}</div>` }, { t: 'الباقة', h: c => esc(c.plan) },
+    ${tbl([{ t: 'المنشأة', h: c => esc(c.name) + (c.group_name ? ` <span class="badge info" title="${esc(tr('مجموعة المنشآت'))}">${esc(c.group_name)}</span>` : '') + `<div class="small muted" dir="ltr">${esc(c.owner_email || '—')}${c.owner_phone ? ' · <span class="num">' + esc(c.owner_phone) + '</span>' : ''}</div>` }, { t: 'الباقة', h: c => esc(c.plan === 'trial' ? tr('تجربة') : c.plan) },
       { t: 'المدينة', h: c => esc(c.city || '—') + (c.size_band ? `<div class="small muted">${esc(tr(SIZE_B[c.size_band] || c.size_band))}</div>` : '') },
       { t: 'يستخدم', h: c => { const u = c.usage || {}; return `${esc(tr('الموظفون'))}: <span class="num">${u.employees || 0}${c.max_employees ? ' / ' + c.max_employees : ''}</span><div class="small muted">${(u.modules || []).map(m => esc(tr(MODULES[m] || m))).join('، ') || '—'}</div>`; } },
       { t: 'الحالة', h: c => { const [t, k] = subState(c); return `<span class="badge ${k}">${esc(tr(t))}</span>`; } },
@@ -239,14 +241,14 @@ PV.system = async page => {
   const quiet = rows.filter(c => subState(c)[1] !== 'bad' && (!c.last_sign_in || String(c.last_sign_in).slice(0, 10) <= dayAgo(14)));
   const days = Array.from({ length: 30 }, (_, i) => dayAgo(29 - i));
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('أرقام النظام'))}</h1><div class="muted">${esc(tr('من بيانات الاشتراك وآخر دخول فقط.'))}</div></div></div>
-    <div class="grid" style="margin-bottom:14px">${pkpi('تسجيلات آخر ٧ أيام', since(7))}${pkpi('تسجيلات آخر ٣٠ يوما', since(30))}
-      ${pkpi('منشآت دخلت آخر ٧ أيام', active7, rows.length ? pct(active7, rows.length) + ' ' + tr('من المنشآت') : '')}
-      ${pkpi('نسبة التحويل إلى اشتراك', pct(paid, decided), 'من المنشآت التي انتهت تجربتها أو اشتركت')}${pkpi('تجارب تنتهي خلال ٣ أيام', ending.length)}${pkpi('بانتظار القبول', rows.filter(c => c.status === 'pending').length)}</div>
+    <div class="grid" style="margin-bottom:14px">${pkpi('تسجيلات آخر 7 أيام', since(7))}${pkpi('تسجيلات آخر 30 يوما', since(30))}
+      ${pkpi('منشآت دخلت آخر 7 أيام', active7, rows.length ? pct(active7, rows.length) + ' ' + tr('من المنشآت') : '')}
+      ${pkpi('نسبة التحويل إلى اشتراك', pct(paid, decided), 'من المنشآت التي انتهت تجربتها أو اشتركت')}${pkpi('تجارب تنتهي خلال 3 أيام', ending.length)}${pkpi('بانتظار القبول', rows.filter(c => c.status === 'pending').length)}</div>
     <div class="card" style="margin-bottom:14px"><h2>${esc(tr('التسجيلات الجديدة يوميا (آخر 30 يوما)'))}</h2>${pbars(days.map(k => ({ k, v: rows.filter(c => String(c.created_at).slice(0, 10) === k).length })), 'التسجيلات الجديدة يوميا (آخر 30 يوما)')}</div>
     <div class="g2p">
       <div class="card"><h2>${esc(tr('تجارب تنتهي قريبا'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('تواصل معهم قبل ما تنتهي التجربة.'))}</p>
-        ${tbl([{ t: 'المنشأة', h: c => esc(c.name) + `<div class="small muted" dir="ltr">${esc(c.owner_email || '—')}</div>` }, { t: 'نهاية التجربة', h: c => `<span class="num">${esc(c.trial_ends)}</span>` }, { t: '', h: c => c.owner_email ? `<a class="btn sm" href="${esc(gmailTo(c.owner_email, 'وعد: ' + c.name))}" target="_blank" rel="noopener">${esc(tr('مراسلة'))}</a>` : '' }], ending, { empty: 'لا توجد تجارب تنتهي خلال ٣ أيام' })}</div>
-      <div class="card"><h2>${esc(tr('منشآت ما دخلت من أسبوعين'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('اشتراكها مفتوح وما أحد دخل منها من ١٤ يوما أو أكثر.'))}</p>
+        ${tbl([{ t: 'المنشأة', h: c => esc(c.name) + `<div class="small muted" dir="ltr">${esc(c.owner_email || '—')}</div>` }, { t: 'نهاية التجربة', h: c => `<span class="num">${esc(c.trial_ends)}</span>` }, { t: '', h: c => c.owner_email ? `<a class="btn sm" href="${esc(gmailTo(c.owner_email, 'وعد: ' + c.name))}" target="_blank" rel="noopener">${esc(tr('مراسلة'))}</a>` : '' }], ending, { empty: 'لا توجد تجارب تنتهي خلال 3 أيام' })}</div>
+      <div class="card"><h2>${esc(tr('منشآت ما دخلت من أسبوعين'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('اشتراكها مفتوح وما أحد دخل منها من 14 يوما أو أكثر.'))}</p>
         ${tbl([{ t: 'المنشأة', h: c => esc(c.name) + `<div class="small muted" dir="ltr">${esc(c.owner_email || '—')}</div>` }, { t: 'آخر دخول', h: c => c.last_sign_in ? `<span class="num">${esc(String(c.last_sign_in).slice(0, 10))}</span>` : '—' }, { t: '', h: c => c.owner_email ? `<a class="btn sm" href="${esc(gmailTo(c.owner_email, 'وعد: ' + c.name))}" target="_blank" rel="noopener">${esc(tr('مراسلة'))}</a>` : '' }], quiet, { empty: 'كل المنشآت نشطة' })}</div></div>
     <div id="pstore"></div>
     <h2 style="margin:18px 0 10px">${esc(tr('مين عملاؤك'))}</h2>
@@ -419,7 +421,7 @@ PV.team = async page => {
         ${(S.pme || {}).super ? `<h3 style="margin:12px 0 6px">${esc(tr('الصلاحيات'))}</h3><div style="display:grid;gap:6px">${PPERMS.map(([k, t]) => `<label class="row" style="gap:8px"><input type="checkbox" name="pp_${k}" style="width:auto"> ${esc(tr(t))}</label>`).join('')}</div><p class="muted small">${esc(tr('بدون صلاحيات يرى اللوحة فقط.'))}</p>` : ''}`, {
       ok: 'إضافة', onOk: async f => {
         const u = (f.user || '').trim().toLowerCase();
-        if (!/^[a-z0-9._-]{3,30}$/.test(u)) throw new Error('اسم المستخدم من ٣ إلى ٣٠ حرفا إنجليزيا أو رقما');
+        if (!/^[a-z0-9._-]{3,30}$/.test(u)) throw new Error('اسم المستخدم من 3 إلى 30 حرفا إنجليزيا أو رقما');
         if ((f.pw || '').length < 8) throw new Error('كلمة المرور 8 أحرف على الأقل');
         const r = await authApi.createStaff(adminEmail(u), f.pw);
         if (r.existed) throw new Error('اسم المستخدم محجوز، اختر اسما آخر');
@@ -454,12 +456,12 @@ PV.team = async page => {
 /* ---------- deleting a company that left (0101): never automatic; 60 days after the end it waits for the admin ---------- */
 function purgeCard(c, q) {
   if (!(q || c.status === 'suspended' || c.status === 'pending')) return '';
-  const warned = q && q.warned ? (q.warned === 2 ? tr('أُرسل للمالك التنبيهان: قبل ٣٠ يوما وقبل ٧ أيام.') : tr('أُرسل للمالك التنبيه الأول قبل ٣٠ يوما.')) : '';
+  const warned = q && q.warned ? (q.warned === 2 ? tr('أُرسل للمالك التنبيهان: قبل 30 يوما وقبل 7 أيام.') : tr('أُرسل للمالك التنبيه الأول قبل 30 يوما.')) : '';
   return `<div class="card" id="purgecard" style="margin-top:14px"><h2>${esc(tr('حذف بيانات المنشأة'))}</h2>
     <p class="muted small" style="margin-top:0">${q ? `${esc(tr('انتهت في'))} <span class="num">${esc(q.ended_on)}</span> · ${esc(tr(q.due ? 'حان موعد قرار الحذف منذ' : 'موعد قرار الحذف'))} <span class="num">${esc(q.purge_on)}</span>. ${esc(warned)}`
       : esc(tr('المنشأة موقوفة أو لم تُقبل بعد، فيمكن حذفها عند طلب المالك.'))}</p>
-    <p class="small" style="margin-top:0">${esc(tr('الحذف نهائي: تُحذف كل بيانات المنشأة وحسابات دخول موظفيها، ويبقى في وعد سجل مختصر بالحذف ودفعات الاشتراك فقط. النسخ الاحتياطية المشفّرة تُمسح تلقائيا خلال ٣٠ يوما.'))}</p>
-    <div class="row" style="gap:6px;flex-wrap:wrap">${q && pcan('subs') ? `<button class="btn" id="pext">${esc(tr('تمديد المهلة ٣٠ يوما'))}</button>` : ''}${pcan('purge') ? `<button class="btn danger" id="ppurge">${esc(tr('حذف المنشأة نهائيا…'))}</button>` : `<span class="muted small">${esc(tr('الحذف النهائي لمالك المنصة فقط.'))}</span>`}</div></div>`;
+    <p class="small" style="margin-top:0">${esc(tr('الحذف نهائي: تُحذف كل بيانات المنشأة وحسابات دخول موظفيها، ويبقى في وعد سجل مختصر بالحذف ودفعات الاشتراك فقط. النسخ الاحتياطية المشفّرة تُمسح تلقائيا خلال 30 يوما.'))}</p>
+    <div class="row" style="gap:6px;flex-wrap:wrap">${q && pcan('subs') ? `<button class="btn" id="pext">${esc(tr('تمديد المهلة 30 يوما'))}</button>` : ''}${pcan('purge') ? `<button class="btn danger" id="ppurge">${esc(tr('حذف المنشأة نهائيا…'))}</button>` : `<span class="muted small">${esc(tr('الحذف النهائي لمالك المنصة فقط.'))}</span>`}</div></div>`;
 }
 function bindPurge(page, c) {
   if ($('#pext', page)) $('#pext', page).onclick = async () => { const d = await db.rpc('platform_purge_extend', { p_company: c.company_id, p_days: 30 }); toast(tr('موعد قرار الحذف الجديد') + ' ' + d); platformView(); };
@@ -522,24 +524,23 @@ PV.home = async page => {
   const ended = rows.filter(c => subState(c)[1] === 'bad' && c.status !== 'suspended');
   const sum = (a, k) => a.reduce((x, r) => x + (+r[k] || 0), 0);
   const list = (title, sub, items, cols) => `<div class="card"><h2>${esc(tr(title))} <span class="badge${items.length ? ' info' : ''} num">${items.length}</span></h2>
-    ${sub ? `<p class="muted small" style="margin-top:0">${esc(tr(sub))}</p>` : ''}${tbl(cols, items, { empty: 'لا يوجد شيء', onRow: true })}</div>`;
+    ${items.length ? (sub ? `<p class="muted small" style="margin-top:0">${esc(tr(sub))}</p>` : '') + tbl(cols, items, { onRow: true }) : `<p class="muted small" style="margin:0">${esc(tr('لا يوجد شيء'))}</p>`}</div>`;   // an empty list is one quiet line
   const nameCol = { t: 'المنشأة', h: c => esc(c.name) + `<div class="small muted" dir="ltr">${esc(c.owner_email || '—')}</div>` };
   const endCol = { t: 'ينتهي', h: c => `<span class="num">${esc(subEnd(c) || '')}</span>` }, actCol = { t: '', h: c => `<div class="row" style="gap:4px">${quickBtns(c)}</div>` };
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الرئيسية'))}</h1><div class="muted">${esc(tr('ما يحتاج متابعتك اليوم، وأهم الأرقام.'))}</div></div></div>
     ${opwCard(opw)}
-    ${tks.length ? `<a class="note" href="#/support" style="display:block">${esc(tr('طلبات دعم تنتظر ردك'))}: <b class="num">${tks.length}</b></a>` : ''}
-    <div class="grid" style="margin-bottom:14px">${pkpi('بانتظار القبول', pending.length)}${pkpi('طلبات دعم مفتوحة', tks.length)}${pkpi('منشآت مشتركة', rows.filter(c => c.status === 'active' && subState(c)[1] !== 'bad').length)}
+    <div class="grid" style="margin-bottom:14px">${pkpi('بانتظار القبول', pending.length)}${pkpi('طلبات دعم مفتوحة', tks.length).replace('<div class="card kpi">', `<a class="card kpi" href="#/support" style="color:inherit;text-decoration:none${tks.length ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('منشآت مشتركة', rows.filter(c => c.status === 'active' && subState(c)[1] !== 'bad').length)}
       ${pkpi('تجارب شغّالة', rows.filter(c => c.status === 'trial' && subState(c)[1] !== 'bad').length)}${pkpi('إيرادات هذا الشهر', money0(sum(pays, 'amount')))}
-      ${pkpi('زيارات الموقع (٧ أيام)', sum(visits, 'visits'))}${pkpi('ضغطات «جرّبه» (٧ أيام)', sum(visits, 'cta'))}</div>
+      ${pkpi('زيارات الموقع (7 أيام)', sum(visits, 'visits'))}${pkpi('ضغطات «جرّبه» (7 أيام)', sum(visits, 'cta'))}</div>
     <div class="g2p">
       ${list('طلبات تنتظر قبولك', 'اقبلها كتجربة بضغطة، أو افتح المنشأة لتختار اشتراك ومدة.', pending, [nameCol, { t: 'التسجيل', h: c => `<span class="num">${esc(String(c.created_at).slice(0, 10))}</span>` }, actCol])}
-      ${list('تجارب تنتهي خلال ٣ أيام', 'تواصل معهم قبل ما تنتهي.', trialEnd, [nameCol, endCol, actCol])}
-      ${list('اشتراكات تنتهي خلال ٧ أيام', 'ذكّرهم بالتجديد.', subEnd7, [nameCol, endCol, actCol])}
-      ${list('انتهت ولم تُجدَّد', 'أقسامها مقفلة وبياناتها محفوظة. تواصل معهم قبل موعد قرار الحذف (٦٠ يوما بعد الانتهاء).', ended, [nameCol, endCol,
+      ${list('تجارب تنتهي خلال 3 أيام', 'تواصل معهم قبل ما تنتهي.', trialEnd, [nameCol, endCol, actCol])}
+      ${list('اشتراكات تنتهي خلال 7 أيام', 'ذكّرهم بالتجديد.', subEnd7, [nameCol, endCol, actCol])}
+      ${list('انتهت ولم تُجدَّد', 'أقسامها مقفلة وبياناتها محفوظة. تواصل معهم قبل موعد قرار الحذف (60 يوما بعد الانتهاء).', ended, [nameCol, endCol,
         { t: 'قرار الحذف', h: c => { const q = pq.find(x => x.company_id === c.company_id); if (!q) return '—'; const n = daysLeft(q.purge_on);
           return `<span class="num">${esc(q.purge_on)}</span><div class="small ${n <= 7 ? 'bad' : 'muted'}">${n > 0 ? `<span class="num">${n}</span> ` + esc(tr('يوم متبقي')) : esc(tr('حان موعده'))}</div>`; } },
         { t: 'التواصل', h: c => `<div class="row" style="gap:4px;flex-wrap:wrap">${phoneBtns(c.owner_phone)}${c.owner_email ? `<a class="btn sm" href="${esc(gmailTo(c.owner_email, 'وعد: ' + c.name))}" target="_blank" rel="noopener">${esc(tr('إيميل'))}</a>` : ''}</div>` }, actCol])}
-      ${purgeDue.length ? list('بانتظار قرار الحذف', 'مرّ ٦٠ يوما على انتهائها دون تجديد، ونبّهنا المالك قبلها بالإيميل. لا يُحذف شيء إلا بقرارك: افتح المنشأة واحذفها أو مدّد المهلة.', purgeDue,
+      ${purgeDue.length ? list('بانتظار قرار الحذف', 'مرّ 60 يوما على انتهائها دون تجديد، ونبّهنا المالك قبلها بالإيميل. لا يُحذف شيء إلا بقرارك: افتح المنشأة واحذفها أو مدّد المهلة.', purgeDue,
         [nameCol, { t: 'انتهت', h: c => `<span class="num">${esc(c.ended_on)}</span>` }]) : ''}</div>`;
   const all = [...pending, ...trialEnd, ...subEnd7, ...ended];
   $$('.g2p .card', page).forEach((card, i) => bindRows(card, [pending, trialEnd, subEnd7, ended, purgeDue][i], c => { location.hash = '#/company/' + c.company_id; }));
@@ -593,11 +594,11 @@ PV.company = async (page, id) => {
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:14px">
       ${c.status === 'pending' && pcan('subs') ? `<button class="btn pri" id="capp">${esc(tr('قبول…'))}</button>` : ''}
       ${pcan('billing') ? `<button class="btn pri" id="cpay">${esc(tr('تسجيل دفعة'))}</button>` : ''}${pcan('subs') ? `<button class="btn" id="csub">${esc(tr('تعديل الاشتراك'))}</button>` : ''}
-      ${(c.status === 'trial' || c.status === 'active') && pcan('subs') ? `<button class="btn" data-q="extend" data-d="7" data-c="${esc(id)}">${esc(tr('+٧ أيام'))}</button><button class="btn" data-q="extend" data-d="30" data-c="${esc(id)}">${esc(tr('+٣٠ يوم'))}</button>` : ''}
+      ${(c.status === 'trial' || c.status === 'active') && pcan('subs') ? `<button class="btn" data-q="extend" data-d="7" data-c="${esc(id)}">${esc(tr('+7 أيام'))}</button><button class="btn" data-q="extend" data-d="30" data-c="${esc(id)}">${esc(tr('+30 يوم'))}</button>` : ''}
       ${!pcan('subs') ? '' : c.status === 'suspended' ? `<button class="btn" data-q="resume" data-c="${esc(id)}">${esc(tr('إعادة تفعيل'))}</button>` : c.status !== 'pending' ? `<button class="btn" data-q="suspend" data-c="${esc(id)}">${esc(tr('إيقاف'))}</button>` : ''}</div>
     <div class="g2p">
       <div class="card"><h2>${esc(tr('الاشتراك'))}</h2><dl class="pdl">
-        <dt>${esc(tr('الباقة'))}</dt><dd>${esc(plan ? plan.name : c.plan)}${plan ? ` · <span class="num">${money0(plan.price)}</span> / <span class="num">${plan.period_days}</span> ${esc(tr('يوم'))}` : ''}</dd>
+        <dt>${esc(tr('الباقة'))}</dt><dd>${esc(plan ? plan.name : c.plan === 'trial' ? tr('تجربة') : c.plan)}${plan ? ` · <span class="num">${money0(plan.price)}</span> / <span class="num">${plan.period_days}</span> ${esc(tr('يوم'))}` : ''}</dd>
         <dt>${esc(tr('ينتهي'))}</dt><dd>${e ? `<span class="num">${esc(e)}</span>` + (n >= 0 ? ` · ${esc(tr('باقي'))} <span class="num">${n}</span> ${esc(tr('يوم'))}` : ` · ${esc(tr('انتهى'))}`) : esc(tr('بدون نهاية'))}</dd>
         <dt>${esc(tr('الأقسام'))}</dt><dd>${(c.modules || []).map(m => `<span class="badge">${esc(tr(MODULES[m] || m))}</span>`).join(' ')}</dd>
         <dt>${esc(tr('المستخدمون'))}</dt><dd class="num">${c.users}${c.max_users ? ' / ' + c.max_users : ''}</dd>
@@ -617,11 +618,11 @@ PV.company = async (page, id) => {
       <div class="card"><h2>${esc(tr('التواصل مع المالك'))}</h2><div class="row" style="gap:8px;flex-wrap:wrap">${phoneBtns(c.owner_phone)}${mailBtns(c.owner_email, 'وعد: ' + c.name)}</div>
         <h2 style="margin-top:18px">${esc(tr('سجل التواصل'))}</h2>
         <form id="nform"><div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
-            <select name="channel" style="width:auto">${Object.entries(CH_N).map(([k, [t, i]]) => opt(k, i + ' ' + tr(t), 'call')).join('')}</select>
+            <select name="channel" style="width:auto">${Object.entries(CH_N).map(([k, [t]]) => opt(k, tr(t), 'call')).join('')}</select>
             <input type="date" name="on" value="${today()}" max="${today()}" style="width:auto" aria-label="${esc(tr('تاريخ التواصل'))}"></div>
           <div class="row" style="gap:8px;align-items:flex-start"><textarea name="body" rows="2" maxlength="1000" placeholder="${esc(tr('مثلا: تواصلت مع المالك ويرغب في باقة أكبر'))}" style="flex:1"></textarea><button class="btn pri">${esc(tr('إضافة'))}</button></div></form>
         <div id="nerr"></div>
-        ${d.notes.length ? d.notes.map(x => { const [t, i] = CH_N[x.channel] || CH_N.other; return `<div class="pnote"><div><span class="badge">${i} ${esc(tr(t))}</span> <span class="num small">${esc(x.on || String(x.at).slice(0, 10))}</span></div>
+        ${d.notes.length ? d.notes.map(x => { const [t] = CH_N[x.channel] || CH_N.other; return `<div class="pnote"><div><span class="badge">${esc(tr(t))}</span> <span class="num small">${esc(x.on || String(x.at).slice(0, 10))}</span></div>
           <div data-nt style="margin-top:4px">${esc(x.body)}</div><div class="small muted"><span dir="ltr">${esc(x.by || '')}</span> · <a href="#" data-dn="${esc(x.id)}">${esc(tr('حذف'))}</a></div></div>`; }).join('')
           : `<p class="muted small">${esc(tr('لا يوجد تواصل مسجّل.'))}</p>`}</div></div>
     <div class="card" style="margin-bottom:14px"><h2>${esc(tr('الدفعات'))}</h2>
@@ -689,8 +690,8 @@ PV.billing = async page => {
       ${pkpi('هذه السنة', money0(sumIf(p => p.paid_on >= y0)))}${pkpi('منشآت مشتركة', paying)}</div>
     <div class="card" style="margin-bottom:14px"><h2>${esc(tr('الإيرادات شهريا (آخر 12 شهرا)'))}</h2>${pbars(months.map(k => ({ k, v: Math.round(sumIf(p => p.paid_on.slice(0, 7) === k)) })), 'الإيرادات شهريا (آخر 12 شهرا)')}</div>
     <div class="card" id="cplans" style="margin-bottom:14px"><h2>${esc(tr('الباقات والأسعار'))}</h2><p class="muted small" style="margin-top:-4px">${esc(tr('اضغط أي باقة لتعديل اسمها أو سعرها أو مدتها أو أقسامها أو حد الموظفين.'))}</p>
-      ${tbl([{ t: 'الباقة', h: p => `<b>${esc(p.name)}</b>` + (p.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`) }, { t: 'السعر', r: 1, h: p => money0(p.price) },
-        { t: 'المدة', h: p => `<span class="num">${p.period_days}</span> ${esc(tr('يوم'))}` }, { t: 'الأقسام', h: p => p.modules.map(m => `<span class="badge">${esc(tr(MODULES[m] || m))}</span>`).join(' ') },
+      ${tbl([{ t: 'الباقة', h: p => `<b>${esc(p.name)}</b>` + (p.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`) }, { t: 'السعر', r: 1, h: p => n0(p.price) ? money0(p.price) : esc(tr('بعرض سعر')) },
+        { t: 'المدة', h: p => n0(p.price) ? `<span class="num">${p.period_days}</span> ${esc(tr('يوم'))}` : '—' }, { t: 'الأقسام', h: p => p.modules.map(m => `<span class="badge">${esc(tr(MODULES[m] || m))}</span>`).join(' ') },
         { t: 'المستخدمون', r: 1, h: p => p.max_users || '—' }, { t: 'الموظفون', r: 1, h: p => (p.included_employees ? p.included_employees + ' + ' + (p.extra_price != null ? money0(p.extra_price) + '/' + tr('موظف') : '') + ' · ' : '') + (p.max_employees || '—') }, { t: '', h: () => `<span class="btn sm">${esc(tr('تعديل'))}</span>` }], plans, { empty: 'لا توجد باقات. أضف أول باقة.', onRow: true })}</div>
     <div class="card" id="crefs" style="margin-bottom:14px" hidden></div>
     <div class="card" id="cpays"><h2>${esc(tr('آخر الدفعات'))}</h2>

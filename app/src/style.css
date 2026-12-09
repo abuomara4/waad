@@ -310,6 +310,10 @@ tr.hl td{background:var(--waitbg)}
 .ptabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
 .ptabs a{white-space:nowrap;padding:7px 14px;border-radius:8px;color:var(--muted);font-weight:500}
 .ptabs a[aria-current]{background:var(--soft);color:var(--accent);font-weight:600}
+/* admin site (review 2026-12-09): the tabs stay one scrolling line on phones; number cards keep one width instead of the last one stretching */
+@media(max-width:700px){.ptabs:not(.pfil){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.ptabs:not(.pfil)::-webkit-scrollbar{display:none}}
+.plat .grid:has(> .card.kpi){display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}@media(max-width:600px){.plat .grid:has(> .card.kpi){grid-template-columns:1fr 1fr}}
+.plat .hmore-i .btn{white-space:nowrap}
 .pbars{display:flex;align-items:flex-end;gap:2px;height:120px;padding-top:6px}
 .pb{flex:1;height:100%;display:flex;align-items:flex-end;min-width:0}.pb i{display:block;width:100%;background:var(--accent);border-radius:3px 3px 0 0;opacity:.85}
 .pbx{display:flex;justify-content:space-between;margin-top:4px}

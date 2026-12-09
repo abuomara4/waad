@@ -503,6 +503,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أقسام هذه الدورة	Screens of this cycle
 أقسامها مقفلة الحين	their modules are closed now
 أقسامها مقفلة وبياناتها محفوظة	Its modules are closed and its data is kept
+أقسامها مقفلة وبياناتها محفوظة. تواصل معهم قبل موعد قرار الحذف (60 يوما بعد الانتهاء).	Its modules are closed and its data is kept. Contact them before the deletion decision date (60 days after the end).
 أقسامها مقفلة وبياناتها محفوظة. تواصل معهم قبل موعد قرار الحذف (٦٠ يوما بعد الانتهاء).	Its modules are closed and its data is kept. Contact them before the deletion decision date (60 days after the end).
 أقصى تأخير مسموح	Allowed delay
 أقصى عدد يُختار	Most that can be picked
@@ -772,8 +773,10 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أُرسل للاعتماد	Sent for approval
 أُرسل للعميل	Sent to customer
 أُرسل للمالك التنبيه الأول قبل	The owner got the first notice
+أُرسل للمالك التنبيه الأول قبل 30 يوما.	The owner got the first notice, 30 days before.
 أُرسل للمالك التنبيه الأول قبل ٣٠ يوما.	The owner got the first notice, 30 days before.
 أُرسل للمالك التنبيهان	The owner got both notices
+أُرسل للمالك التنبيهان: قبل 30 يوما وقبل 7 أيام.	The owner got both notices: 30 days and 7 days before.
 أُرسل للمالك التنبيهان: قبل ٣٠ يوما وقبل ٧ أيام.	The owner got both notices: 30 days and 7 days before.
 أُرسل للمطبخ	Sent to the kitchen
 أُرسل ما سُجّل دون اتصال	What was recorded offline has been sent
@@ -2768,6 +2771,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الحذف النهائي لمالك المنصة فقط	Permanent deletion is for the platform owner only
 الحذف النهائي لمالك المنصة فقط.	Permanent deletion is for the platform owner only.
 الحذف نهائي	Deletion is permanent
+الحذف نهائي: تُحذف كل بيانات المنشأة وحسابات دخول موظفيها، ويبقى في وعد سجل مختصر بالحذف ودفعات الاشتراك فقط. النسخ الاحتياطية المشفّرة تُمسح تلقائيا خلال 30 يوما.	Deletion is permanent: all the company's data and its staff sign-in accounts are deleted; Waad keeps only a short record of the deletion and the subscription payments. Encrypted backups are erased automatically within 30 days.
 الحذف نهائي: تُحذف كل بيانات المنشأة وحسابات دخول موظفيها، ويبقى في وعد سجل مختصر بالحذف ودفعات الاشتراك فقط. النسخ الاحتياطية المشفّرة تُمسح تلقائيا خلال ٣٠ يوما.	Deletion is permanent: all the company's data and its staff sign-in accounts are deleted; Waad keeps only a short record of the deletion and the subscription payments. Encrypted backups are erased automatically within 30 days.
 الحركات غير المسجلة	Lines not in the books
 الحركة	Movement
@@ -4769,6 +4773,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بعد هذه الخطوات يصبح أقل رصيد متوقع	After these steps the lowest expected balance becomes
 بعدها كل دخول يطلب رمز من التطبيق	After that every sign-in asks for a code from the app
 بعدها يصدر ملف البنك من كل مسير بنفس الترتيب	then every payroll exports the bank file in the same order
+بعرض سعر	By quote
 بعض ما سُجّل دون اتصال رُفض	Some offline records were refused
 بعضها يكتمل تلقائيا من بياناته	some complete automatically from their data
 بقائمة فحص ومسؤول	with a checklist and a person in charge
@@ -5724,6 +5729,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تمت معالجة هذه التسوية	This settlement has been processed
 تمديد	Extend
 تمديد المهلة	Extend the period
+تمديد المهلة 30 يوما	Extend by 30 days
 تمديد المهلة ٣٠ يوما	Extend by 30 days
 تمديد خطاب ضمان	Letter of guarantee extended
 تمديد فترة التجربة	Extend the probation
@@ -10053,6 +10059,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مركز عمل	Work centre
 مروّجون	Promoters
 مرّ	It has been
+مرّ 60 يوما على انتهائها دون تجديد، ونبّهنا المالك قبلها بالإيميل. لا يُحذف شيء إلا بقرارك: افتح المنشأة واحذفها أو مدّد المهلة.	60 days have passed since it ended without renewal, and we e-mailed the owner before that. Nothing is deleted without your decision: open the company and delete it or extend the period.
 مرّ ٦٠ يوما على انتهائها دون تجديد، ونبّهنا المالك قبلها بالإيميل. لا يُحذف شيء إلا بقرارك: افتح المنشأة واحذفها أو مدّد المهلة.	60 days have passed since it ended without renewal, and we e-mailed the owner before that. Nothing is deleted without your decision: open the company and delete it or extend the period.
 مسؤول الإجراء	Action owner
 مسؤول العميل في بطاقته	the customer's account manager in its card
@@ -10466,6 +10473,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ممتاز	Excellent
 ممكن	Possible
 من	from
+من 1 إلى 10 موظفين	1 to 10 employees
+من 11 إلى 50 موظفا	11 to 50 employees
+من 51 إلى 200 موظف	51 to 200 employees
 من آخر تقييم أداء	From the last performance review
 من أجر الساعة الأساسي	of the basic hourly wage
 من أجر يوم	of a day's wage
