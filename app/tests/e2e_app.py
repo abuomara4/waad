@@ -1183,12 +1183,12 @@ with sync_playwright() as pw:
     o.click('#bpanel a >> nth=0'); o.wait_for_timeout(300); ok(o.locator('#bpanel').is_hidden(), 'clicking a notification closes the panel')
     lv = sql("select from_date::text from requests r join employees e on e.id=r.employee_id where e.emp_no='5000' and r.kind='leave' and r.status='pending' order by from_date limit 1")
     sqlx("update requests set status='approved', decided_at=now(), step=cardinality(route) where kind='leave' and from_date='%s' and employee_id=(select id from employees where emp_no='5000')" % lv)
-    e.reload(); e.wait_for_selector('#nav'); e.wait_for_timeout(800)
-    n1 = e.inner_text('#bcnt') if not e.locator('#bcnt').is_hidden() else '0'
+    e.reload(); e.wait_for_selector('#nav'); e.wait_for_selector('#bcnt', state='visible', timeout=15000)   # the count arrives after the page; slow CI needs the wait
+    n1 = e.inner_text('#bcnt')
     um(e, '#bell'); e.wait_for_selector('#bpanel [data-ready]'); bt = e.inner_text('#bpanel')
     ok('اعتُمد طلبك' in bt, 'employee bell shows decided requests: ' + bt[:160])
     ok('صدرت قسيمة راتبك' in bt, 'employee bell shows the payslip of an approved payroll')
-    e.click('#um'); e.reload(); e.wait_for_selector('#nav'); e.wait_for_timeout(800)
+    e.click('#um'); e.reload(); e.wait_for_selector('#nav'); e.wait_for_timeout(3000)
     n2 = e.inner_text('#bcnt') if not e.locator('#bcnt').is_hidden() else '0'
     ok(int(n2.rstrip('+')) < int(n1.rstrip('+')), 'opened decisions are no longer counted as new (%s → %s)' % (n1, n2))
     go(o, '#/leavecal?m=' + lv[:7]); o.wait_for_selector('.lcal')
