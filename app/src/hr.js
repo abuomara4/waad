@@ -3,7 +3,9 @@
 // the home page's suggestions (setup, two-step verification, link to an employee record, install the app): one notice shows
 // as it is; two or more become one «مهام مقترحة» card so the figures below are not pushed off a phone screen
 const homeTasks = list => { const t = list.filter(Boolean); if (t.length < 2) return t.join('');
-  return `<div class="card tasks"><h2 style="font-size:1rem;margin:0 0 4px">${esc(tr('مهام مقترحة'))}</h2>${t.map(x => x.replace(/^<div class="note"/, '<div class="trow"')).join('')}</div>`; };
+  // the most important task shows; the others wait behind «مهام أخرى» so the page's numbers stay near the top (review 2026-12-09)
+  const rows = t.map(x => x.replace(/^<div class="note"/, '<div class="trow"'));
+  return `<div class="card tasks"><h2 style="font-size:1rem;margin:0 0 4px">${esc(tr('مهام مقترحة'))}</h2>${rows[0]}<details class="tmore"><summary>${esc(tr('مهام أخرى'))} <span class="num">(${rows.length - 1})</span></summary>${rows.slice(1).join('')}</details></div>`; };
 VIEWS['#/home'] = async page => {
   const cards = [];
   if (isHR()) { try { const n = await db.rpc('apply_deemed_resignations', { p_company: S.cid }); if (n) toast(n + ' استقالة اعتُبرت مقبولة لمضي 30 يوما دون رد (م79 مكرر)'); } catch (e) {} }
@@ -451,7 +453,8 @@ VIEWS['#/employees'] = async (page, arg, q) => {
   const searchStr = e => [e.emp_no, e.full_name, e.full_name_en, e.job_title, e.job_title_en, dm[e.department_id], e.manager_id && em[e.manager_id] ? em[e.manager_id].full_name : '', e.national_id, e.iqama_no, e.mobile].filter(Boolean).join(' ').toLowerCase();
   if (isHR()) setTimeout(() => staffPwBanner(page, em), 0);
   page.innerHTML = `<div class="head"><div><h1>الموظفون</h1><div class="muted" id="ecount" data-nt>${esc(arCount(rows.length, 'موظف'))}</div></div><div class="row">
-     <div class="hmore"><button type="button" class="btn hmore-t" aria-expanded="false">${esc(tr('المزيد'))}</button><div class="hmore-i"><a class="btn" href="#/employees${showEnded ? '' : '?all=1'}">${showEnded ? 'على رأس العمل فقط' : 'إظهار المنتهية خدماتهم'}</a><button class="btn" id="dep">الأقسام</button><button class="btn" id="imx">استيراد من Excel</button><button class="btn" id="upx">تحديث جماعي من Excel</button><button class="btn" id="brs">زيادة جماعية</button></div></div><button class="btn pri" id="ne">إضافة موظف</button></div></div>
+     <a class="btn" href="#/employees${showEnded ? '' : '?all=1'}">${showEnded ? 'على رأس العمل فقط' : 'إظهار المنتهية خدماتهم'}</a><button class="btn" id="dep">الأقسام</button>
+     <div class="hmore"><button type="button" class="btn hmore-t" aria-expanded="false" aria-haspopup="true">${esc(tr('المزيد'))} ▾</button><div class="hmore-i"><button class="btn" id="imx">استيراد من Excel</button><button class="btn" id="upx">تحديث جماعي من Excel</button><button class="btn" id="brs">زيادة جماعية</button></div></div><button class="btn pri" id="ne">إضافة موظف</button></div></div>
    <div class="row" style="margin-bottom:12px;gap:8px;flex-wrap:wrap"><input id="esrch" type="search" aria-label="${esc(tr('بحث في الموظفين'))}" placeholder="بحث: الرقم الوظيفي، الاسم، المسمى، القسم، المدير، الهوية، الجوال…" autocomplete="off" style="flex:1;min-width:220px">
      <select id="efdep" style="width:auto" aria-label="${esc(tr('القسم'))}"><option value="">${esc(tr('كل الأقسام'))}</option><option value="none">${esc(tr('بلا قسم'))}</option>${Object.entries(dm).map(([k, n]) => opt(k, n)).join('')}</select>
      <select id="efnat" style="width:auto" aria-label="${esc(tr('الجنسية'))}"><option value="">${esc(tr('كل الجنسيات'))}</option><option value="sa">${esc(tr('سعودي'))}</option><option value="nsa">${esc(tr('غير سعودي'))}</option></select>

@@ -15,7 +15,8 @@ function anPreset(k) {
   if (k === 'l12') return [anISO(new Date(Date.UTC(y, m - 12, 1))), anEnd(y, m)];
   return [`${y}-${p2(m)}-01`, anEnd(y, m)];
 }
-const anFmt = (v, f) => v == null || v === '' ? '—' : f === 'money' ? money(v) : f === 'pct' ? r2(n0(v)) + '%' : f === 'num' ? String(r2(n0(v))) : String(v);
+// a ratio beyond ±300% (revenue tiny next to costs) says nothing useful on screen: «غير ذي دلالة»; exports keep the raw figure (review 2026-12-09)
+const anFmt = (v, f) => v == null || v === '' ? '—' : f === 'money' ? money(v) : f === 'pct' ? (Math.abs(n0(v)) > 300 ? tr('غير ذي دلالة') : r2(n0(v)) + '%') : f === 'num' ? String(r2(n0(v))) : String(v);
 const anChg = (v, p) => p == null || n0(p) === 0 ? null : r2((n0(v) - n0(p)) / Math.abs(n0(p)) * 100);
 const anNm = x => (LANG === 'en' && x.name_en) || x.name;
 
@@ -83,8 +84,9 @@ function anModel(d, lt) {
 
 function anSectionHtml(s) {
   const kpi = k => { const c = anChg(k.v, k.p), good = c == null ? null : (c >= 0) !== !!k.inv;
-    const sp = (k.sp && k.sp.length > 1) ? `<div style="margin-top:6px">${sparkline(k.sp, good === false ? 'var(--bad)' : good ? 'var(--ok)' : 'var(--accent)')}</div>` : '';
-    return `<div class="card kpi"><div class="muted small">${esc(tr(k.l))}</div><div class="v num">${esc(anFmt(k.v, k.f))}</div>${k.p != null ? `<div class="small ${good === false ? 'bad' : good ? 'ok' : 'muted'}">${c == null ? '' : (c >= 0 ? '▲ ' : '▼ ') + Math.abs(c) + '% '}<span class="muted">${esc(tr('السابقة'))}: <span class="num">${esc(anFmt(k.p, k.f))}</span></span></div>` : ''}${sp}</div>`; };
+    // the trend line only when there is a trend (3+ periods with figures); «السابقة» only when the previous period had one
+    const sp = (k.sp && k.sp.filter(v => n0(v) !== 0).length >= 3) ? `<div style="margin-top:6px">${sparkline(k.sp, good === false ? 'var(--bad)' : good ? 'var(--ok)' : 'var(--accent)')}</div>` : '';
+    return `<div class="card kpi"><div class="muted small">${esc(tr(k.l))}</div><div class="v num">${esc(anFmt(k.v, k.f))}</div>${k.p != null && n0(k.p) !== 0 ? `<div class="small ${good === false ? 'bad' : good ? 'ok' : 'muted'}">${c == null ? '' : (c >= 0 ? '▲ ' : '▼ ') + Math.abs(c) + '% '}<span class="muted">${esc(tr('السابقة'))}: <span class="num">${esc(anFmt(k.p, k.f))}</span></span></div>` : ''}${sp}</div>`; };
   const chart = c => `<div class="card"><h2>${esc(tr(c.t))}</h2>${c.h ? (c.h.length ? (c.donut ? donut(c.h, v => anFmt(v, c.f)) : hbars(c.h, v => anFmt(v, c.f))) : `<p class="muted small">${esc(tr('لا توجد بيانات'))}</p>`)
     : c.bars.length ? barChart(c.bars.map(b => ({ label: b.label, values: b.values.map(v => Math.max(0, n0(v))) })), c.series.map((n, i) => ({ name: n, color: AN_C[i] })), { fmt: v => anFmt(v, c.f) }) : `<p class="muted small">${esc(tr('لا توجد بيانات'))}</p>`}</div>`;
   const table = t => `<div class="card"><h2>${esc(tr(t.t))}</h2>${t.rows.length ? `<div class="tw"><table><thead><tr>${t.cols.map(c => `<th${c[1] ? ' class="r"' : ''}>${esc(tr(c[0]))}</th>`).join('')}</tr></thead><tbody>

@@ -45,6 +45,9 @@ def modal_ok(p):
     p.click('#mok')
     try: p.wait_for_selector('#dlg', state='hidden', timeout=8000)
     except Exception: raise AssertionError('modal stayed open: ' + p.inner_text('#merr') + ' | ' + '; '.join(p.errors))
+def more(p, sel):   # the employees page keeps its bulk actions under «المزيد»
+    if p.locator(sel).is_hidden(): p.click('.hmore-t')
+    p.click(sel)
 def um(p, sel):
     if p.locator('#umenu').is_hidden(): p.click('#um')
     p.click(sel)
@@ -420,13 +423,13 @@ with sync_playwright() as pw:
     ws.append([7002, 'سامي الغامدي', 1000000012, 'سعودي', 'ذكر', 'المبيعات', 1000, datetime.date(2024, 6, 15), 11000, 2750, None])
     ws.append([7003, 'Ali Khan', 2000000013, 'غير سعودي', 'ذكر', '', '', '2025-09-01', 4000, 1000, None])
     xf = os.path.join(tempfile.mkdtemp(), 'emps.xlsx'); wb.save(xf)
-    go(o, '#/employees'); o.click('#imx'); o.set_input_files('#imf', xf); o.wait_for_selector('#imp .note, #imp .err')
+    go(o, '#/employees'); more(o, '#imx'); o.set_input_files('#imf', xf); o.wait_for_selector('#imp .note, #imp .err')
     ok('3 موظف' in o.inner_text('#imp') and o.locator('#go').count() == 1, 'xlsx parsed: 3 employees ready, no errors')
     o.click('#go'); o.wait_for_selector('#dlg', state='hidden'); o.wait_for_timeout(400)
     ok(sql("select e.phone||':'||m.emp_no||':'||d.name||':'||e.hire_date||':'||e.gender from employees e join employees m on m.id=e.manager_id join departments d on d.id=e.department_id where e.emp_no='7001'") == '0501234567:7002:المبيعات:2025-03-01:f', 'import: Excel date, phone zero, new department and manager link')
     ok(sql("select is_saudi::text from employees where emp_no='7003'") == 'false', 'import: nationality mapped')
     cf = os.path.join(tempfile.mkdtemp(), 'bad.csv'); open(cf, 'w', encoding='utf-8').write('Employee number,Full name,Hire date,Basic\n5000,Duplicate Person,2025-01-01,5000\n7100,Bad Date,31-31-2025,x\n')
-    o.click('#imx'); o.set_input_files('#imf', cf); o.wait_for_selector('#imp .err')
+    more(o, '#imx'); o.set_input_files('#imf', cf); o.wait_for_selector('#imp .err')
     t = o.inner_text('#imp').replace('\u064b', ''); ok('مسجّل مسبقا' in t and 'الراتب الأساسي' in t and o.locator('#go').count() == 0, 'CSV with English headers validated; errors block import')
     # «الانتقال إلى وعد»: another system's export with its own column names; an unknown column is matched by hand and remembered
     o.click('#mx'); go(o, '#/migrate'); o.wait_for_selector('[data-mg="emp"]'); o.click('[data-mg="emp"]'); o.wait_for_selector('#dlg[open] #imf', state='attached')
@@ -440,7 +443,7 @@ with sync_playwright() as pw:
     ok(o.eval_on_selector('#imp select[data-col="0"]', 'e => e.value') == 'emp_no', 'migrate: the match made by hand is remembered for the next file from the same system')
     o.click('#go'); o.wait_for_selector('#dlg', state='hidden'); o.wait_for_timeout(400)
     ok(sql("select full_name||':'||hire_date||':'||job_title from employees where emp_no = '7201'") == 'Omar Saleh:2025-02-01:Storekeeper', 'migrate: the employee is imported from the other system\'s file')
-    go(o, '#/employees'); o.wait_for_selector('#imx'); o.click('#imx'); o.wait_for_selector('#dlg[open] #imf', state='attached')
+    go(o, '#/employees'); o.wait_for_selector('#imx', state='attached'); more(o, '#imx'); o.wait_for_selector('#dlg[open] #imf', state='attached')
     rt = o.evaluate("(async () => { const rows = await readXlsx(await templateXlsx([['أ','ب'],['1','2']]).arrayBuffer()); return JSON.stringify(rows); })()")
     ok(rt == '[["أ","ب"],["1","2"]]', 'downloadable template round-trips through the reader'); o.click('#mx')
     # documents and contracts from Excel
@@ -563,7 +566,7 @@ with sync_playwright() as pw:
     o.select_option('#ovis', 'all'); o.wait_for_timeout(600); e.reload(); e.wait_for_selector('#nav')
 
     # ---------- bulk update of employee data ----------
-    go(o, '#/employees'); o.wait_for_selector('#upx'); o.click('#upx')
+    go(o, '#/employees'); o.wait_for_selector('#upx', state='attached'); more(o, '#upx')
     with o.expect_download() as dl: o.click('#tpl')
     tp = os.path.join(tempfile.mkdtemp(), 'u.xlsx'); dl.value.save_as(tp); wb = openpyxl.load_workbook(tp); ws = wb.active
     hdr = [c.value for c in ws[1]]; col = {h.replace(' *', ''): i + 1 for i, h in enumerate(hdr)}
@@ -700,7 +703,7 @@ with sync_playwright() as pw:
     if SH: o.screenshot(path=SH + '/roster.png', full_page=True)
     sqlx(f"delete from shift_roster where employee_id='{e5}'")
     b0 = float(sql(f"select basic from employees where id='{e5}'"))
-    go(o, '#/home'); go(o, '#/employees'); o.wait_for_selector('#brs'); o.click('#brs'); o.wait_for_selector('#brp')
+    go(o, '#/home'); go(o, '#/employees'); o.wait_for_selector('#brs', state='attached'); more(o, '#brs'); o.wait_for_selector('#brp')
     o.fill('#dlg input[name=pct]', '10'); o.wait_for_timeout(200); ok('زيادة التكلفة الشهرية' in o.inner_text('#brp'), 'bulk raise previews the cost')
     modal_ok(o); o.wait_for_timeout(800)
     ok(abs(float(sql(f"select basic from employees where id='{e5}'")) - round(b0 * 1.1, 2)) < 0.01, 'bulk raise of 10% applied in the app (no Excel)')
@@ -2771,7 +2774,7 @@ with sync_playwright() as pw:
     def totp(sec):
         k = b64.b32decode(sec + '=' * (-len(sec) % 8)); h = hmac.new(k, struct.pack('>Q', int(tm.time() // 30)), hashlib.sha1).digest(); x = h[-1] & 15
         return '%06d' % ((struct.unpack('>I', h[x:x + 4])[0] & 0x7fffffff) % 1000000)
-    go(o, '#/home'); o.wait_for_selector('#mfan'); ok(True, 'owner home nudges to turn on two-step verification')
+    go(o, '#/home'); o.wait_for_selector('#mfan', state='attached'); ok(True, 'owner home nudges to turn on two-step verification (under «مهام أخرى» when setup steps come first)')
     um(o, '#mfa'); o.wait_for_selector('#mfs'); sec = o.inner_text('#mfs').strip(); ok(o.locator('#dlg svg.qr').count() == 1, 'setup shows a QR code and the manual key')
     o.fill('#dlg input[name=code]', '000000'); o.click('#mok'); o.wait_for_timeout(600); ok('الرمز غير صحيح' in o.inner_text('#merr'), 'a wrong authenticator code is refused')
     o.fill('#dlg input[name=code]', totp(sec)); modal_ok(o); o.wait_for_timeout(500)
