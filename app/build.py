@@ -9,6 +9,11 @@ for ln in open(os.path.join(D, 'i18n', 'en.tsv'), encoding='utf-8'):
     ln = ln.rstrip('\n')
     if ln and not ln.startswith('#'): a, _, b = ln.partition('\t'); EN[a] = b
 EN_JS = 'const EN = ' + json.dumps(EN, ensure_ascii=False, separators=(',', ':')) + ';'
+# the system and the demo start with an empty dictionary and load it as the part «en» (12,000 phrases, about a fifth of the page):
+# Arabic users get the screen without waiting for it (boot() starts it right after), English users wait for it in boot().
+# The admin site keeps it inline (EN_JS).
+EN_LAZY = 'const EN = {}; let EN_OK = false;'
+EN_CHUNK = 'Object.assign(EN, ' + json.dumps(EN, ensure_ascii=False, separators=(',', ':')) + '); EN_OK = true;'
 # the website's calculators (site/pages/tools.html) inside the system at #/tools: the same markup and the same code, taken at build time
 # so the two never drift apart; the page's script runs with window.WAAD_TOOLS_EMBED (no address-bar links inside the app)
 _tp = open(os.path.join(D, '..', 'site', 'pages', 'tools.html'), encoding='utf-8').read()
@@ -24,7 +29,7 @@ for _old in glob.glob(os.path.join(CH, '*.js')): os.remove(_old)
 _fl = r('forms_lib.js'); _cut = _fl.index('const FORM_LIB = [')
 FORMS_HEAD = _fl[:_cut]   # FORM_DEPTS and SIG stay in the page (the menu and the signatures need them at once)
 CHUNKS = {}
-for _name, _src in (('forms', "'use strict';\n" + _fl[_cut:]), ('akb', r('assistant_kb.js')), ('xl', r('i18n_xl.js'))):
+for _name, _src in (('forms', "'use strict';\n" + _fl[_cut:]), ('akb', r('assistant_kb.js')), ('xl', r('i18n_xl.js')), ('en', EN_CHUNK)):
     _h = hashlib.sha256(_src.encode()).hexdigest()[:10]
     open(os.path.join(CH, '%s-%s.js' % (_name, _h)), 'w', encoding='utf-8').write(_src)
     CHUNKS[_name] = 'chunks/%s-%s.js' % (_name, _h)
@@ -53,7 +58,7 @@ if(self===top){{var nf=document.getElementById('nofrm');if(nf)nf.remove();}}else
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <title>وعد — الموارد البشرية والمالية</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@600;700&family=Plus+Jakarta+Sans:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Noto+Kufi+Arabic:wght@700&family=Plus+Jakarta+Sans:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
 {r('style.css')}
 </style>
@@ -63,7 +68,7 @@ if(self===top){{var nf=document.getElementById('nofrm');if(nf)nf.remove();}}else
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <dialog id="dlg"></dialog>
 <script>
-{EN_JS}
+{EN_LAZY}
 {CHUNKS_JS}
 {r('core.js')}
 {r('export_lib.js')}
@@ -165,7 +170,7 @@ boot();
 html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="waad-build" content="%s">' % hashlib.sha256(html.encode()).hexdigest()[:12], 1)
 open(os.path.join(D, 'waad-app.html'), 'w', encoding='utf-8').write(html)
 # the public demo (site/demo/ by CI): the same page on recorded sample data — no database address, no service worker, a banner
-demo = html.replace('<script>\n' + EN_JS, '<script>window.WAAD_CONFIG = { url: \'https://demo.invalid\', key: \'demo\', demo: \'demo-data.json\' };</script>\n<script>\n' + EN_JS, 1)
+demo = html.replace('<script>\n' + EN_LAZY, '<script>window.WAAD_CONFIG = { url: \'https://demo.invalid\', key: \'demo\', demo: \'demo-data.json\' };</script>\n<script>\n' + EN_LAZY, 1)
 demo = re.sub(r"<script>if\('serviceWorker'.*?</script>\n", '', demo, flags=re.S)
 demo = demo.replace('applyLang();\nboot();', 'demoStart();', 1).replace('<title>وعد — الموارد البشرية والمالية</title>', '<title>وعد — نسخة تجريبية</title>', 1)
 demo = re.sub(r'<link rel="manifest"[^>]*>\n?', '', demo)
@@ -182,8 +187,8 @@ def no_duplicate_names(src, label):
         (dup if m.group(1) in seen else seen).add(m.group(1))
     if dup: raise SystemExit('%s: names declared twice: %s' % (label, ', '.join(sorted(dup))))
 no_duplicate_names(html + ''.join(open(os.path.join(CH, os.path.basename(v)), encoding='utf-8').read() for v in CHUNKS.values()), 'app')
-start, end = html.index('<script>\n' + EN_JS), html.index('applyLang();\nboot();')
-admin = html[:start] + '<script>\nconst ADMIN_SITE = true;\n' + EN_JS + '\n' + r('core.js') + '\n' + r('export_lib.js') + '\n' + r('qr.js') + '\n' + r('legal.js') + '\n' + r('support_lib.js') + '\n' + r('platform.js') + '\n' + html[end:]
+start, end = html.index('<script>\n' + EN_LAZY), html.index('applyLang();\nboot();')
+admin = html[:start] + '<script>\nconst ADMIN_SITE = true;\n' + EN_JS + ' const EN_OK = true;\n' + r('core.js') + '\n' + r('export_lib.js') + '\n' + r('qr.js') + '\n' + r('legal.js') + '\n' + r('support_lib.js') + '\n' + r('platform.js') + '\n' + html[end:]
 admin = re.sub(r'<link rel="manifest"[^>]*>\n?|<link rel="apple-touch-icon"[^>]*>\n?|<meta name="(apple-mobile-web-app-capable|apple-mobile-web-app-title|mobile-web-app-capable)"[^>]*>\n?', '', admin)
 admin = re.sub(r"<script>if\('serviceWorker'.*?</script>\n", '', admin, flags=re.S)
 admin = admin.replace('<title>وعد — الموارد البشرية والمالية</title>', '<title>وعد — لوحة الإدارة</title>')

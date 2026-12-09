@@ -36,6 +36,7 @@ function trRun(run) {
 }
 function trTo(s) {
   s = String(s == null ? '' : s); if (!/[؀-ۿ«»]/.test(s)) return s;
+  if (typeof EN_OK !== 'undefined' && !EN_OK) try { needChunk('en').catch(() => {}); } catch (e) {}   // a bilingual print in the first seconds: ask for it (safe before needChunk's state exists)
   return s.replace(AR_RUN, trRun).replace(/[،؛؟«»]/g, c => AR_PUNCT[c]).replace(/Art\.(\d)/g, 'Art. $1')
     .replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660);
 }
@@ -727,6 +728,8 @@ setInterval(() => { if (idleOver()) idleOut(); }, 30000);
 const rememberBox = () => `<label class="row small" style="gap:6px;margin-top:10px"><input type="checkbox" name="remember" checked style="width:auto"> <span>${esc(tr('تذكر دخولي على هذا الجهاز'))}</span></label>`;
 function rememberSet(on) { LS.set('waad.noremember', on ? null : 1); try { sessionStorage.setItem('waad.live', '1'); sessionStorage.setItem('waad.unlocked', '1'); } catch (e) {} }
 async function boot() {
+  // the English dictionary is a part loaded on demand (build.py): English screens wait for it, Arabic ones load it right behind
+  if (typeof EN_OK !== 'undefined' && !EN_OK) { const en = needChunk('en').catch(() => {}); if (LANG === 'en' || XL) { await en; applyLang(); } }
   if (XL) { await needChunk('xl').catch(() => {}); applyLang(); }   // workers' languages are a part loaded on demand (build.py)
   if (!S.session && !ADMIN && !window.Capacitor) ssoSettings();   // start asking for the sign-in providers while the page loads
   try { if (LS.get('waad.noremember') && S.session && !sessionStorage.getItem('waad.live')) setSession(null); } catch (e) {}
