@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="5e4e95a9d10b">
+<meta name="waad-build" content="64f232582551">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -735,7 +735,7 @@ html[lang=en] .tl .ar,html:not([lang=en]) .tl .en{display:none!important}
 <script>window.WAAD_CONFIG = { url: 'https://demo.invalid', key: 'demo', demo: 'demo-data.json' };</script>
 <script>
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-be39249056.js", "akb": "chunks/akb-5224a1dedf.js", "xl": "chunks/xl-a79447dd0e.js", "en": "chunks/en-cff59da500.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-be39249056.js", "akb": "chunks/akb-5912d651b8.js", "xl": "chunks/xl-a79447dd0e.js", "en": "chunks/en-c66c590347.js"};
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
@@ -1391,7 +1391,7 @@ async function loadContext(pre) {
     typeof cfLoad === 'function' ? cfLoad() : null,
     S.emp ? db.rpc('my_time_projects', { p_company: S.cid }).catch(() => []) : [], S.emp ? db.rpc('my_deliveries', { p_company: S.cid }).catch(() => []) : []]);
   S.company = co; S.sub = sub || null; S.group = grp; LS.set('waad.idle', co && co.idle_minutes || null);
-  S.plan = plan; S.premium = !S.plan || S.plan.premium !== false;   // null unless this account owns the group
+  S.plan = plan; S.premium = !S.plan || S.plan.premium !== false; S.open = (S.plan && S.plan.open) || null;   // 0242: which departments the plan opens   // null unless this account owns the group
   S.perms = new Set(); S.deleg = []; S.itTeam = false; S.legalTeam = false; S.govTeam = false; S.myRes = 0;
   (c.perms || []).forEach(p => S.perms.add(p));
   if (!(c.perms || []).length) fp.forEach(p => S.perms.add(p.perm));   // personal permissions, when set, replace the role's defaults
@@ -1606,7 +1606,7 @@ function navItems() {
   if (S.emp) { g('خدماتي'); if (S.company && S.company.att_enabled && !(S.myEmp && S.myEmp.att_exempt)) it.push({ h: '#/attendance', t: 'حضوري' });
     it.push({ h: '#/emp', t: 'ملفي' }, { h: '#/requests', t: 'طلباتي' }, { h: '#/directory', t: 'دليل الموظفين' }, ...(has('owner', 'admin', 'hr', 'finance') ? [] : [{ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'زواري' }]), { h: '#/kudos', t: 'الشكر والتقدير' }, { h: '#/grievance', t: 'بلاغ سري' }, ...(S.myEmp && S.myEmp.end_date ? [{ h: '#/exit', t: 'مقابلة نهاية الخدمة' }] : []), { h: '#/sign', t: 'توقيعاتي', pill: NAVC.sign }, { h: '#/payslips', t: 'قسائم الراتب' }, ...(S.myTime ? [{ h: '#/mytime', t: 'ساعات عملي', pill: NAVC.time }] : []), ...(S.drv ? [{ h: '#/mydeliveries', t: 'توصيلاتي' }] : []), { h: '#/reviews', t: 'تقييم الأداء' }, ...(isHR() ? [] : [{ h: '#/okrs', t: 'أهدافي (OKRs)' }]), { h: '#/mycourses', t: 'دوراتي' }, { h: '#/careerpaths', t: 'مساري الوظيفي' }, { h: '#/surveys', t: 'الاستبيانات' }, { h: '#/profile', t: 'بياناتي ومستنداتي' });
     if (S.hasPetty) it.push({ h: '#/mypetty', t: 'عهدتي النقدية' });
-    it.push({ h: '#/myit', t: 'الدعم الفني' }, { h: '#/mylegal', t: 'طلباتي القانونية' }, { h: '#/doa', t: 'جدول الصلاحيات' });
+    if (tierOn('numow')) it.push({ h: '#/myit', t: 'الدعم الفني' }); if (tierOn('riyada')) it.push({ h: '#/mylegal', t: 'طلباتي القانونية' }); if (tierOn('enterprise')) it.push({ h: '#/doa', t: 'جدول الصلاحيات' });
     if (S.myRes) it.push({ h: '#/myres', t: 'القرارات المكلّف بها', pill: S.myRes });
     if (S.boardMember) it.push({ h: '#/board', t: 'بوابة المجلس' });
     if (!isHR()) it.push({ h: '#/policies', t: 'السياسات واللوائح' });
@@ -1711,9 +1711,9 @@ function navItems() {
   }
   if (navCan('proj') || S.myPM) { g('المشاريع'); it.push({ h: '#/projects', t: 'المشاريع وجداول الوقت' }); fm('proj'); if (!S.myPM || navCan('proj')) it.push({ h: '#/resources', t: 'إشغال الفريق' }); }
   if (has('owner', 'admin', 'finance', 'accountant', 'hr', 'sales', 'purch', 'storekeeper', 'manager')) { g('مسارات الاعتماد'); it.push({ h: '#/docappr', t: 'مسارات الاعتماد', pill: NAVC.appr }); }   // 0228
-  if (has('owner', 'admin') || S.govTeam) { g('الحوكمة'); it.push({ h: '#/gov', t: 'الحوكمة ومجلس الإدارة' }); }
-  if (has('owner', 'admin') || S.legalTeam) { g('الشؤون القانونية'); it.push({ h: '#/legal', t: 'الشؤون القانونية' }); }
-  if (has('owner', 'admin') || S.itTeam) { g('تقنية المعلومات'); it.push({ h: '#/it', t: 'تقنية المعلومات' }); if (!S.emp) it.push({ h: '#/myit', t: 'الدعم الفني' }); }
+  if ((has('owner', 'admin') || S.govTeam) && tierOn('enterprise')) { g('الحوكمة'); it.push({ h: '#/gov', t: 'الحوكمة ومجلس الإدارة' }); }
+  if (has('owner', 'admin') || S.legalTeam) { g('الشؤون القانونية'); it.push(tierOn('riyada') ? { h: '#/legal', t: 'الشؤون القانونية' } : { h: '#/legal?t=firms', t: 'مكاتب المحاماة الشريكة' }); }   // the partner firms: every plan
+  if ((has('owner', 'admin') || S.itTeam) && tierOn('numow')) { g('تقنية المعلومات'); it.push({ h: '#/it', t: 'تقنية المعلومات' }); if (!S.emp) it.push({ h: '#/myit', t: 'الدعم الفني' }); }
   if (has('owner', 'admin', 'hr', 'finance')) { g('الإعدادات'); it.push({ h: '#/delegate', t: 'تفويض صلاحيات القسم' }); if (has('owner', 'admin')) it.push({ h: '#/audit', t: 'التدقيق الداخلي والمخاطر' }); if (typeof FORM_DEPTS !== 'undefined' && FORM_DEPTS.gov && has('owner', 'admin', 'hr')) it.push({ h: '#/forms?d=gov', t: 'نماذج الحوكمة والامتثال' }); it.push({ h: '#/migrate', t: 'الانتقال إلى وعد' }, { h: '#/branches', t: 'الفروع' }, { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); it.push({ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }, { h: '#/offline', t: 'العمل دون اتصال' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
   return it;
 }
@@ -1969,8 +1969,15 @@ function listSearch(page) {
 }
 // «ريادة»-only screens (0172) and the note shown instead of them
 const PREMIUM_ROUTES = ['#/report', '#/predict', '#/branches'];
+// 0242: departments by plan (the trial and first-edition plans open them all); the database enforces the same rule
+const tierOn = k => !S.open || S.open[k] !== false;
+const TIER_ROUTES = { '#/it': 'numow', '#/myit': 'numow', '#/mylegal': 'riyada', '#/gov': 'enterprise', '#/doa': 'enterprise', '#/board': 'enterprise' };
+const TIER_NAME = { numow: 'نمو', riyada: 'ريادة', enterprise: 'مؤسسات' };
+const tierNote = k => `<div class="card" style="border:1px solid #C9B27B"><h2>${esc(tr('هذه الإدارة في باقة') + ' «' + tr(TIER_NAME[k]) + '» ' + tr('وما فوقها'))}</h2>
+  <p class="muted">${esc(tr('تقنية المعلومات من باقة «نمو»، والشؤون القانونية ومسارات الاعتماد المتقدمة من «ريادة»، والحوكمة ومجلس الإدارة ومجموعات الشركات في «مؤسسات». مكاتب المحاماة الشريكة متاحة في كل الباقات.'))}</p>
+  ${has('owner', 'admin') && !IN_APP ? `<p><a class="btn pri" href="${esc(SITE_URL)}pricing.html" target="_blank" rel="noopener">${esc(tr('قارن الباقات'))}</a></p>` : ''}</div>`;
 const premiumNote = (what = '') => `<div class="card" style="border:1px solid #C9B27B"><h2>${esc(tr('هذه الميزة في باقة «ريادة»'))}</h2>
-  <p class="muted">${esc(tr(what || 'تقارير الإدارة بالإيميل والتقرير التفاعلي والتحليلات التنبؤية والفروع ومجموعات الشركات والربط البرمجي متاحة في باقة «ريادة» و«مؤسسات».'))}</p>
+  <p class="muted">${esc(tr(what || 'تقارير الإدارة بالإيميل والتقرير التفاعلي والتحليلات التنبؤية والفروع والربط البرمجي متاحة في باقة «ريادة» و«مؤسسات».'))}</p>
   ${has('owner', 'admin') && !IN_APP ? `<p><a class="btn pri" href="${esc(SITE_URL)}pricing.html" target="_blank" rel="noopener">${esc(tr('قارن الباقات'))}</a></p>` : ''}</div>`;
 async function route() {
   if (!S.session || !S.cid || !$('#page')) return;
@@ -1986,6 +1993,7 @@ async function route() {
   const page = document.createElement('div'); page.innerHTML = '<div class="muted">جاري التحميل…</div>';
   $('#page').replaceChildren(page);
   if (!S.premium && PREMIUM_ROUTES.some(r => path === r || path.startsWith(r + '/'))) { page.innerHTML = premiumNote(); return; }
+  { const tk = TIER_ROUTES['#/' + (path.split('/')[1] || '')]; if (tk && !tierOn(tk)) { page.innerHTML = tierNote(tk); return; } }
   if (!modOn(routeModule(path))) { page.innerHTML = `<div class="note">${esc(tr('هذا القسم غير مشمول في باقة منشأتك.'))} ${IN_APP ? '' : has('owner') ? esc(tr('لتفعيله تواصل مع إدارة وعد.')) : esc(tr('راجع مالك المنشأة.'))}</div>`; return; }
   appReady();
   try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home' && typeof guideWelcome === 'function') guideWelcome(page); if (key === '#/home' && typeof welcomeCard === 'function') welcomeCard(page); }
@@ -17224,12 +17232,13 @@ VIEWS['#/mylegal'] = async page => {
 /* ---------- the legal team ---------- */
 VIEWS['#/legal'] = async (page, arg, q) => {
   if (!legalTeam()) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للشؤون القانونية.'))} <a href="#/mylegal">${esc(tr('طلباتي القانونية'))}</a></div>`; return; }
-  const tab = (q && q.get && q.get('t')) || 'cases';
-  const [al, em] = await Promise.all([db.rpc('legal_alerts', { p_company: S.cid }), employeesMap()]);
+  const dept = tierOn('riyada'), tab = dept ? ((q && q.get && q.get('t')) || 'cases') : 'firms';   // 0242: the legal department from «ريادة»; the partner firms on every plan
+  if (!dept) { page.innerHTML = `<div class="head"><div><h1>${esc(tr('مكاتب المحاماة الشريكة'))}</h1><div class="muted">${esc(tr('القضايا والوكالات والعقود والطلبات القانونية في باقة «ريادة» وما فوقها.'))}</div></div></div><div id="lgbody"></div>`; }
+  const [al, em] = dept ? await Promise.all([db.rpc('legal_alerts', { p_company: S.cid }), employeesMap()]) : [{ hearings: [], poa_expiring: [] }, {}];
   const TABS = [['cases', 'القضايا والجلسات'], ['contracts', 'العقود'], ['clauses', 'مكتبة البنود'], ['poas', 'الوكالات'], ['requests', 'الطلبات القانونية'], ['firms', 'مكاتب المحاماة الشريكة'], ['team', 'الفريق القانوني']];
   const alerts = [].concat(al.hearings.map(h => `${esc(tr('جلسة'))} <span class="num">${esc(dtl(h.at))}</span>: <b>${esc(h.title)}</b> <span class="num">${esc(h.no)}</span>${h.place ? ' · ' + esc(h.place) : ''}`),
     al.poa_expiring.map(p => `${esc(tr('وكالة تنتهي'))} <span class="num">${esc(p.expires_on)}</span>: <b>${esc(p.agent)}</b>`));
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الشؤون القانونية'))}</h1><div class="muted">${esc(tr('القضايا وجلساتها، والوكالات، والطلبات القانونية من الموظفين. كل المواعيد يدخلها الفريق القانوني.'))}</div></div>
+  if (dept) page.innerHTML = `<div class="head"><div><h1>${esc(tr('الشؤون القانونية'))}</h1><div class="muted">${esc(tr('القضايا وجلساتها، والوكالات، والطلبات القانونية من الموظفين. كل المواعيد يدخلها الفريق القانوني.'))}</div></div>
       <a class="btn" href="#/mylegal">${esc(tr('طلباتي القانونية'))}</a></div>
     <div class="grid" style="margin-bottom:14px">${[['قضايا منظورة', al.cases_open], ['المطالبات على المنشأة', money(al.exposure)], ['طلبات مفتوحة', al.requests_open], ['طلبات تجاوزت موعدها', al.requests_late]]
       .map(([t, v]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num">${v}</div></div>`).join('')}</div>
@@ -18203,7 +18212,7 @@ VIEWS['#/docappr'] = async (page, arg, q) => {
       return `<div class="apst" data-i="${i}" style="border-bottom:1px solid var(--line);padding:6px 0"><div class="row" style="gap:6px;flex-wrap:wrap"><b class="num">${i + 1}.</b>
         <select data-k style="width:auto"><option value="">—</option><optgroup label="${esc(tr('دور'))}">${AP_ROLES.map(r => opt('role:' + r, tr('كل من دوره') + ' ' + tr(AP_RN(r)), k)).join('')}</optgroup>
           <optgroup label="${esc(tr('شخص'))}">${ppl.map(m => opt('user:' + m.user_id, m.name, k)).join('')}</optgroup>
-          <optgroup label="${esc(tr('أخرى'))}">${opt('group', tr('مجموعة أشخاص'), k)}${[1, 2, 3].map(n => opt('mgr:' + n, n === 1 ? tr('المدير المباشر لمقدم الطلب') : tr('مدراء مقدم الطلب حتى المستوى') + ' ' + n, k)).join('')}</optgroup></select>
+          ${tierOn('riyada') || k === 'group' || k.startsWith('mgr:') ? `<optgroup label="${esc(tr('أخرى'))}">${opt('group', tr('مجموعة أشخاص'), k)}${[1, 2, 3].map(n => opt('mgr:' + n, n === 1 ? tr('المدير المباشر لمقدم الطلب') : tr('مدراء مقدم الطلب حتى المستوى') + ' ' + n, k)).join('')}</optgroup>` : ''}</select>
         <input data-l placeholder="${esc(tr('اسم الخطوة'))}" maxlength="60" value="${esc(s && s.label || '')}" style="width:auto"></div>
         <div data-g class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap" ${k === 'group' ? '' : 'hidden'}><select data-u multiple size="4" style="width:auto;min-width:220px">${ppl.map(m => `<option value="${m.user_id}" ${us.includes(m.user_id) ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
           <select data-m style="width:auto">${opt('any', tr('يكفي اعتماد أي واحد منهم'), s && s.mode || 'any')}${opt('all', tr('يعتمد الجميع'), s && s.mode || 'any')}</select></div></div>`; };
@@ -18213,8 +18222,9 @@ VIEWS['#/docappr'] = async (page, arg, q) => {
       return Object.assign(o, l ? { label: l } : {}); }).filter(Boolean);
     const form = r => { const d = dlg(r ? tr(AP_TYPES[r.doc_type]) : tr('قاعدة اعتماد'), `<div class="fg">${field('المستند', `<select name="dt">${Object.entries(AP_TYPES).map(([k, v]) => opt(k, tr(v), r ? r.doc_type : 'payment_out')).join('')}</select>`)}
         ${field('يحتاج اعتمادا إذا زاد المبلغ عن', inp('min', r ? r.min_amount : 0, 'type="number" min="0" step="0.01" required'))}
-        ${brs.length ? field('الفرع', `<select name="br"><option value="">${esc(tr('كل الفروع'))}</option>${brs.map(b => opt(b.id, b.name, r ? r.branch_id : '')).join('')}</select>`) : ''}
-        ${field('التصعيد إذا تأخر الاعتماد (ساعات)', inp('esc', r && r.escalate_hours || '', 'type="number" min="1" max="720" placeholder="' + esc(tr('بلا تصعيد')) + '"'))}
+        ${!tierOn('riyada') ? `<p class="note small wide">${esc(tr('مسار الاعتماد حسب الفرع، والتصعيد، ومجموعات الأشخاص، والمدير المباشر في باقة «ريادة» وما فوقها.'))}</p>` : ''}
+        ${brs.length && tierOn('riyada') ? field('الفرع', `<select name="br"><option value="">${esc(tr('كل الفروع'))}</option>${brs.map(b => opt(b.id, b.name, r ? r.branch_id : '')).join('')}</select>`) : ''}
+        ${tierOn('riyada') ? field('التصعيد إذا تأخر الاعتماد (ساعات)', inp('esc', r && r.escalate_hours || '', 'type="number" min="1" max="720" placeholder="' + esc(tr('بلا تصعيد')) + '"')) : ''}
         <div class="wide"><h3>${esc(tr('خطوات الاعتماد بالترتيب'))}</h3>${[0, 1, 2, 3, 4].map(i => stepRow(i, r && r.steps[i])).join('')}
           <p class="muted small">${esc(tr('لا يعتمد أحد طلبه بنفسه، ولا يعتمد الشخص خطوتين في الطلب نفسه. المالك يستطيع الاعتماد في أي خطوة. المعتمد في إجازة يغطيه من فوّضه في «تفويض الاعتماد». بعد ساعات التصعيد يستطيع مدير النظام الاعتماد.'))}</p></div>
         ${r ? field('الحالة', `<select name="act">${opt('true', tr('مفعلة'), String(r.active))}${opt('false', tr('موقوفة'), String(r.active))}</select>`) : ''}${field('ملاحظة', inp('note', r ? r.note || '' : '', 'maxlength="500"'), 'wide')}</div>`,

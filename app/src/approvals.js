@@ -68,7 +68,7 @@ VIEWS['#/docappr'] = async (page, arg, q) => {
       return `<div class="apst" data-i="${i}" style="border-bottom:1px solid var(--line);padding:6px 0"><div class="row" style="gap:6px;flex-wrap:wrap"><b class="num">${i + 1}.</b>
         <select data-k style="width:auto"><option value="">—</option><optgroup label="${esc(tr('دور'))}">${AP_ROLES.map(r => opt('role:' + r, tr('كل من دوره') + ' ' + tr(AP_RN(r)), k)).join('')}</optgroup>
           <optgroup label="${esc(tr('شخص'))}">${ppl.map(m => opt('user:' + m.user_id, m.name, k)).join('')}</optgroup>
-          <optgroup label="${esc(tr('أخرى'))}">${opt('group', tr('مجموعة أشخاص'), k)}${[1, 2, 3].map(n => opt('mgr:' + n, n === 1 ? tr('المدير المباشر لمقدم الطلب') : tr('مدراء مقدم الطلب حتى المستوى') + ' ' + n, k)).join('')}</optgroup></select>
+          ${tierOn('riyada') || k === 'group' || k.startsWith('mgr:') ? `<optgroup label="${esc(tr('أخرى'))}">${opt('group', tr('مجموعة أشخاص'), k)}${[1, 2, 3].map(n => opt('mgr:' + n, n === 1 ? tr('المدير المباشر لمقدم الطلب') : tr('مدراء مقدم الطلب حتى المستوى') + ' ' + n, k)).join('')}</optgroup>` : ''}</select>
         <input data-l placeholder="${esc(tr('اسم الخطوة'))}" maxlength="60" value="${esc(s && s.label || '')}" style="width:auto"></div>
         <div data-g class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap" ${k === 'group' ? '' : 'hidden'}><select data-u multiple size="4" style="width:auto;min-width:220px">${ppl.map(m => `<option value="${m.user_id}" ${us.includes(m.user_id) ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
           <select data-m style="width:auto">${opt('any', tr('يكفي اعتماد أي واحد منهم'), s && s.mode || 'any')}${opt('all', tr('يعتمد الجميع'), s && s.mode || 'any')}</select></div></div>`; };
@@ -78,8 +78,9 @@ VIEWS['#/docappr'] = async (page, arg, q) => {
       return Object.assign(o, l ? { label: l } : {}); }).filter(Boolean);
     const form = r => { const d = dlg(r ? tr(AP_TYPES[r.doc_type]) : tr('قاعدة اعتماد'), `<div class="fg">${field('المستند', `<select name="dt">${Object.entries(AP_TYPES).map(([k, v]) => opt(k, tr(v), r ? r.doc_type : 'payment_out')).join('')}</select>`)}
         ${field('يحتاج اعتمادا إذا زاد المبلغ عن', inp('min', r ? r.min_amount : 0, 'type="number" min="0" step="0.01" required'))}
-        ${brs.length ? field('الفرع', `<select name="br"><option value="">${esc(tr('كل الفروع'))}</option>${brs.map(b => opt(b.id, b.name, r ? r.branch_id : '')).join('')}</select>`) : ''}
-        ${field('التصعيد إذا تأخر الاعتماد (ساعات)', inp('esc', r && r.escalate_hours || '', 'type="number" min="1" max="720" placeholder="' + esc(tr('بلا تصعيد')) + '"'))}
+        ${!tierOn('riyada') ? `<p class="note small wide">${esc(tr('مسار الاعتماد حسب الفرع، والتصعيد، ومجموعات الأشخاص، والمدير المباشر في باقة «ريادة» وما فوقها.'))}</p>` : ''}
+        ${brs.length && tierOn('riyada') ? field('الفرع', `<select name="br"><option value="">${esc(tr('كل الفروع'))}</option>${brs.map(b => opt(b.id, b.name, r ? r.branch_id : '')).join('')}</select>`) : ''}
+        ${tierOn('riyada') ? field('التصعيد إذا تأخر الاعتماد (ساعات)', inp('esc', r && r.escalate_hours || '', 'type="number" min="1" max="720" placeholder="' + esc(tr('بلا تصعيد')) + '"')) : ''}
         <div class="wide"><h3>${esc(tr('خطوات الاعتماد بالترتيب'))}</h3>${[0, 1, 2, 3, 4].map(i => stepRow(i, r && r.steps[i])).join('')}
           <p class="muted small">${esc(tr('لا يعتمد أحد طلبه بنفسه، ولا يعتمد الشخص خطوتين في الطلب نفسه. المالك يستطيع الاعتماد في أي خطوة. المعتمد في إجازة يغطيه من فوّضه في «تفويض الاعتماد». بعد ساعات التصعيد يستطيع مدير النظام الاعتماد.'))}</p></div>
         ${r ? field('الحالة', `<select name="act">${opt('true', tr('مفعلة'), String(r.active))}${opt('false', tr('موقوفة'), String(r.active))}</select>`) : ''}${field('ملاحظة', inp('note', r ? r.note || '' : '', 'maxlength="500"'), 'wide')}</div>`,

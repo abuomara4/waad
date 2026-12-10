@@ -2,6 +2,9 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('11 ديسمبر 2026', '11 December 2026', [
+  ('الباقات بإصدارها الثاني: موظفون أكثر ومساحة أكبر في كل باقة، وتقنية المعلومات من «نمو»، والشؤون القانونية ومسارات الاعتماد المتقدمة من «ريادة»، والحوكمة ومجموعات الشركات في «مؤسسات»، ومكاتب المحاماة الشريكة في كل الباقات، والمشتركون الحاليون يبقون على باقاتهم وأسعارهم', 'Plans, second edition: more employees and more space in every plan, IT from Numow, legal affairs and advanced approvals from Riyada, governance and groups in Enterprise, partner law firms in every plan; current subscribers keep their plans and prices'),
+ ]),
  ('10 ديسمبر 2026', '10 December 2026', [
   ('الموقع: صفحة «للشركات الكبرى» بالشؤون القانونية والحوكمة وتقنية المعلومات ومسارات الاعتماد ومجموعات الشركات، وصور جديدة لكل الأقسام، وفيديو تعريفي فيه الإدارات الجديدة، ونسخة تجريبية محدّثة', 'Website: a «For large companies» page with legal affairs, governance, IT, approval routes and groups of companies, new screens for every module, a tour video with the new departments, and an updated demo'),
   ('محادثة بين المنشأة ومكتب المحاماة داخل وعد: رسائل تظهر فورا، وإرسال المستندات في المحادثة، ومكالمة صوتية أو فيديو مباشرة بين الطرفين، وأزرار الاتصال بالهاتف والواتساب', 'A chat between the company and its law firm inside Waad: messages appear at once, documents sent in the chat, a voice or video call straight between the two, and phone and WhatsApp buttons'),

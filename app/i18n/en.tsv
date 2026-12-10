@@ -2403,6 +2403,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الإشعارات	Notes
 الإشغال	Occupancy
 الإصدار	Version
+الإصدار الأول	first edition
 الإصدار هجري	Issue date Hijri
 الإصلاحات	Repairs
 الإضافات	additions
@@ -3780,6 +3781,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الفرنسية	French
 الفروع	Branches
 الفروع المسموحة	Allowed branches
+الفروع والتصعيد والأشخاص المحددون والمدير المباشر في مسار الاعتماد في باقة	Branches, escalation, named people and the line manager in approval routes are in the plan
 الفروق قد تفسرها الخبرة أو الأقدمية أو الأداء	Differences may be explained by experience, seniority or performance
 الفروقات عن أشهر معتمدة تُضاف مكافأة في المسير القادم	differences for approved months are added as a bonus in the next payroll
 الفروقات عن أشهر معتمدة تُضاف مكافأةً في المسير القادم	differences for approved months are added as a bonus in the next payroll
@@ -3852,6 +3854,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 القسم يُكتب باسمه	Write the department by its name
 القضايا	Cases
 القضايا والجلسات	Cases and hearings
+القضايا والوكالات والعقود والطلبات القانونية في باقة	Cases, powers of attorney, contracts and legal requests are in the plan
 القضايا وجلساتها	Cases and their hearings
 القضية	Case
 القضية المرتبطة	Related case
@@ -6009,6 +6012,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تقادم	obsolescence
 تقارير	Reports
 تقارير الإدارة بالإيميل	Management reports by e-mail
+تقارير الإدارة بالإيميل والتقرير التفاعلي والتحليلات التنبؤية والفروع والربط البرمجي متاحة في باقة	Management reports by e-mail, the interactive report, forecasts, branches and the API are in the plan
 تقارير الإدارة بالإيميل والتقرير التفاعلي والتحليلات التنبؤية والفروع ومجموعات الشركات والربط البرمجي متاحة في باقة	Management reports by e-mail, the interactive report, forecasts, branches, company groups and the API are available in the
 تقارير المجموعة لمالك المجموعة فقط	Group reports are for the group's owner only
 تقارير الموارد البشرية	HR reports
@@ -6051,6 +6055,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تقصير المدة يخفض الأصل والالتزام بالنسبة أولا ويُثبت الفرق ربحا أو خسارة	a shorter term first reduces the asset and the liability in proportion and records the difference as a gain or loss
 تقنية	Technology
 تقنية المعلومات	IT
+تقنية المعلومات من باقة	IT starts in the plan
 تقويم الإجازات	Leave calendar
 تقييم	Review of
 تقييم أداء منخفض	Low performance review
@@ -10701,6 +10706,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مجموع المدفوع	Total paid
 مجموع النسب	The percents add up to
 مجموع ساعات اليوم يتجاوز	The day's hours exceed
+مجموعات الشركات في باقة	Groups of companies are in the plan
 مجموعة أشخاص	A group of people
 مجموعة إضافات	Add-on group
 مجموعة المنشآت	Group of companies
@@ -10938,6 +10944,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مسار اعتماد كل نوع طلب ومن يرفع طلبات الشراء يُحددان في	Each request type's approval path and who may raise purchase requests are set in
 مسار الاعتماد	Approval route
 مسار الاعتماد بالترتيب	Approval route, in order
+مسار الاعتماد حسب الفرع	Approval routes by branch
 مسار التصنيع	Routing
 مسار الطلب	Request journey
 مسار وظيفي	Career path
@@ -11279,6 +11286,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مقيّد بـ	Limited to
 مكاتب المحاماة	Law firms
 مكاتب المحاماة الشريكة	Partner law firms
+مكاتب المحاماة الشريكة متاحة في كل الباقات	The partner law firms come with every plan
 مكاتب محاماة مرخصة شريكة لوعد	Licensed law firms partnering with Waad
 مكافأة	Bonus
 مكافأة نهاية الخدمة	End-of-service award
@@ -12050,6 +12058,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 هذا ما تراه المنشآت عن مكتبكم	This is what companies see about your firm
 هذه الإجازة تُمنح مرة واحدة خلال الخدمة	This leave is granted once during employment
 هذه الإجازة لا تنطبق عليك	This leave does not apply to you
+هذه الإدارة في باقة	This department is in the plan
 هذه البيانات لغير السعوديين	These details are for non-Saudis
 هذه السنة	This year
 هذه الصفحة خاصة بكم	This page is private to you
@@ -12200,6 +12209,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 والباقي يظهر في	the rest appear in
 والبرامج وتراخيصها	software and its licences
 والتحقيق معك بتاريخ	and your questioning on
+والتصعيد	and escalation
 والتصنيف الرسمي في قوى	the official band is in Qiwa
 والتصويت	voting
 والتظلم كتابة خلال	and to file a written grievance within
@@ -12214,6 +12224,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 والجوال	and mobile
 والحد	and the limit is
 والحكم عليها يكون حسب نشاطك	and judging them depends on your business
+والحوكمة ومجلس الإدارة ومجموعات الشركات في	and governance, the board and groups of companies in
 والخادم	and the server is
 والخلايا الفارغة لا تمسح المحفوظ	and empty cells keep what is stored
 والدائن	and credit
@@ -12227,6 +12238,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 والرمادية من وردية الموظف أو قسمه أو الافتراضية	grey ones from the employee's, department or default shift
 والسجل التجاري	and the C.R.
 والسطر الذي يبدأ بـ	and a line starting with
+والشؤون القانونية ومسارات الاعتماد المتقدمة من	legal affairs and advanced approval routes from
 والشهرة وهبوط قيمتها	goodwill and its impairment
 والصور من منشأة تجريبية	the pictures come from a sample company
 والضريبة على فاتورة البضاعة عند استخدامها	and the VAT is on the goods invoice when it is used
@@ -12263,6 +12275,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 والمدراء من	and managers from
 والمدير العام لا يعتمد طلبه بنفسه	and the general manager does not approve his own request
 والمدير المباشر برقمه الوظيفي	and the direct manager by employee number
+والمدير المباشر في باقة	and the line manager are in the plan
 والمدير المباشر يُكتب برقمه الوظيفي	and the direct manager is written as their employee number
 والمدير يرى كل الطلبات	and the manager sees every request
 والمراجعة الداخلية	and internal audit
@@ -12617,6 +12630,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وما بيع منه يذهب إلى تكلفة المبيعات	and what was sold goes to cost of sales
 وما تفعله هذا الشهر	what to do this month
 وما عداها لا يدخل في الدرجة	anything else does not enter the score
+وما فوقها	and above
 وما لا بيانات له لا يُحسب	a part with no data does not count
 وما لم يُستخدم منها يظهر في حساب المخالصة	unused tickets appear in the final settlement
 وما يبدو خطأ في الدفاتر	and what looks wrong in the books
@@ -12629,6 +12643,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ومتى يُتوقع سداد فواتيره المفتوحة	and when their open invoices are expected to be paid
 ومجموع التمويل المطلوب	with total funding needed of
 ومجموع الحسميات لا يتجاوز نصف الأجر	and total deductions cannot exceed half the wage
+ومجموعات الأشخاص	groups of people
 ومحتجز الضمان جزء من قيمة الفاتورة تُحسب عليه الضريبة ولا تصدر فاتورة عند استرداده	and retention is part of the invoice value, taxed, with no invoice when it is repaid
 ومديونية كل عميل	what each customer owes
 ومرحلة مدير الموارد البشرية تُتخطى إن لم يُعيَّن	and the HR-manager step is skipped if none is appointed

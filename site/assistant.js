@@ -155,14 +155,15 @@ const AE = (() => {
   var T = function (p) { return Array.isArray(p) ? (en() ? p[1] || p[0] : p[0] || p[1]) : (p || ''); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   // the published plans (pricing.html): monthly price incl. VAT, employees included, price of each extra employee, the most
-  var PLANS = [{ n: ['أساس', 'Asas'], p: 499, inc: 10, x: 12, max: 25, m: ['الموارد البشرية والرواتب، والمالية والمحاسبة', 'HR and payroll, finance and accounting'] },
-    { n: ['نمو', 'Numow'], p: 999, inc: 25, x: 10, max: 75, m: ['أساس + المبيعات والفوترة الإلكترونية ونقاط البيع، والمشتريات، والمخزون', 'Asas + sales, e-invoicing and POS, purchasing and inventory'] },
-    { n: ['ريادة', 'Riyada'], p: 1499, inc: 75, x: 8, max: 300, m: ['كل الأقسام ومنها المشاريع، مع التقارير والتوقعات والفروع', 'Every module incl. projects, with reports, forecasts and branches'] }];
+  var PLANS = [{ n: ['أساس', 'Asas'], p: 699, inc: 20, x: 15, max: 50, m: ['الموارد البشرية والرواتب، والمالية والمحاسبة، ومكاتب المحاماة الشريكة', 'HR and payroll, finance and accounting, partner law firms'] },
+    { n: ['نمو', 'Numow'], p: 1299, inc: 50, x: 12, max: 150, m: ['أساس + المبيعات والفوترة الإلكترونية ونقاط البيع، والمشتريات، والمخزون، وتقنية المعلومات', 'Asas + sales, e-invoicing and POS, purchasing, inventory and IT'] },
+    { n: ['ريادة', 'Riyada'], p: 2499, inc: 150, x: 10, max: 500, m: ['نمو + المشاريع والشؤون القانونية ومسارات الاعتماد المتقدمة، مع التقارير والتوقعات والفروع', 'Numow + projects, legal affairs and advanced approvals, with reports, forecasts and branches'] },
+    { n: ['مؤسسات', 'Enterprise'], p: 4999, inc: 500, x: 8, max: 1e9, m: ['ريادة + الحوكمة ومجلس الإدارة ومجموعات الشركات واتفاقية مستوى خدمة', 'Riyada + governance and the board, groups of companies and an SLA'] }];
   var docs = (window.AKB || []).map(function (d) { var x = AE.docText(d); return Object.assign({}, d, { tt: d.t, xx: x, t: d.t[0] + ' ' + d.t[1], k: d.k || '', x: x[0] + ' ' + x[1] }); });
   var ix = AE.index(docs), log = [];
   function quote(n) {
     var ok = PLANS.filter(function (p) { return n <= p.max; }).map(function (p) { return { p: p, m: p.p + Math.max(0, n - p.inc) * p.x }; });
-    if (!ok.length) return { text: W('فوق 300 موظف نجهز لك عرض «مؤسسات» حسب احتياجك.', 'Above 300 employees we prepare an Enterprise offer for you.'), link: 'contact.html#contact', linkLabel: W('تواصل معنا', 'Contact us') };
+    if (!ok.length) return { text: W('نجهز لك عرض «مؤسسات» حسب احتياجك.', 'We prepare an Enterprise offer for you.'), link: 'contact.html#contact', linkLabel: W('تواصل معنا', 'Contact us') };
     return { title: W('السعر الشهري لـ ' + n + ' موظفا', 'Monthly price for ' + n + ' employees'), list: ok.map(function (o) { return T(o.p.n) + ': ' + o.m.toLocaleString('en') + W(' ريال شهريا', ' SAR a month') + ' (' + T(o.p.m) + ')'; }),
       text: W('الأسعار شاملة الضريبة. الدفع السنوي بسعر 10 أشهر عن 12 شهرا، وكل الباقات تبدأ بتجربة مجانية 14 يوما لا تنتهي قبل أول مسير رواتب معتمد (حتى 21 يوما إضافية)، ثم 7 أيام لتقرر. وإذا رُفض ملف حماية الأجور بسبب خطأ من وعد فالشهر التالي مجاني.', 'Prices include VAT. Paying yearly costs 10 months for 12, and every plan starts with a free 14-day trial that does not end before your first approved payroll (up to 21 more days), then 7 days to decide. If a wage protection file is rejected because of an error by Waad, the next month is free.'), link: 'pricing.html', linkLabel: W('صفحة الأسعار', 'Pricing page') };
   }

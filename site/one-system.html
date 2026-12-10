@@ -334,7 +334,7 @@ video{-webkit-touch-callout:none}
 <script>
 (function () {
   // plan prices: keep in sync with migration 0172, the pricing page and assistant_site.js
-  var P = [{ k: 'أساس', e: 'Asas', p: 499, inc: 10, ex: 12, max: 25, lv: 0 }, { k: 'نمو', e: 'Numow', p: 999, inc: 25, ex: 10, max: 75, lv: 1 }, { k: 'ريادة', e: 'Riyada', p: 1499, inc: 75, ex: 8, max: 300, lv: 2 }];
+  var P = [{ k: 'أساس', e: 'Asas', p: 699, inc: 20, ex: 15, max: 50, lv: 0 }, { k: 'نمو', e: 'Numow', p: 1299, inc: 50, ex: 12, max: 150, lv: 1 }, { k: 'ريادة', e: 'Riyada', p: 2499, inc: 150, ex: 10, max: 500, lv: 2 }];   // keep in sync with 0242 and pricing.html
   var fmt = function (n) { return Number(Math.round(n)).toLocaleString('en-US'); }, sar = function (n) { return '⁦⃁ ' + fmt(n) + '⁩'; };
   var L = function (ar, en) { return '<span class="ar">' + ar + '</span><span class="en">' + en + '</span>'; };
   var f = document.getElementById('osf'), out = document.getElementById('osr');
@@ -342,7 +342,7 @@ video{-webkit-touch-callout:none}
     var n = Math.max(1, Math.round(+f.emp.value || 0)), need = f.n_proj.checked ? 2 : f.n_ops.checked ? 1 : 0;
     var now = ['hr', 'fin', 'ops', 'proj', 'oth'].reduce(function (a, k) { var box = f['n_' + k]; return a + ((!box || box.checked) ? Math.max(0, +f['c_' + k].value || 0) : 0); }, 0);
     var plan = P.filter(function (x) { return x.lv >= need && n <= x.max; })[0];
-    if (!plan) { out.innerHTML = L('لأكثر من 300 موظف: باقة «مؤسسات» بعرض سعر.', 'Over 300 employees: the «Enterprise» plan on quotation.') + ' <a href="contact.html#contact">' + L('تواصل معنا', 'Contact us') + '</a>'; return; }
+    if (!plan) { out.innerHTML = L('لأكثر من 500 موظف: باقة «مؤسسات» تبدأ من 4,999 ريالا شهريا.', 'Over 500 employees: the «Enterprise» plan from 4,999 SAR a month.') + ' <a href="contact.html#contact">' + L('تواصل معنا', 'Contact us') + '</a>'; return; }
     var m = plan.p + Math.max(0, n - plan.inc) * plan.ex, y = m * 10;   // a year paid up front = 10 months
     var html = '<div>' + L('باقة وعد المناسبة', 'The Waad plan that fits') + ': <b>' + L(plan.k, plan.e) + '</b> · <span class="big">' + sar(m) + '</span> ' + L('شهريا', '/ month') + ' · ' + sar(y) + ' ' + L('للسنة المدفوعة مقدما', 'a year paid up front') + '</div>';
     if (now > 0) {

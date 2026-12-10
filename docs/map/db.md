@@ -244,7 +244,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0138_branch_access.sql**: annual_leave_balance, branch_ok, branch_scope, can_see_payline, comp_balance, gosi_report, member_branches_set, probation_effective_end, probation_ends
 - **0139_zatca_branch_units.sql**: company_export_data, zatca_can_send, zatca_claim, zatca_doc_data, zatca_docs_guard, zatca_enqueue, zatca_prev_hash, zatca_unit_creds, zatca_unit_off, zatca_unit_onboard_failed, zatca_unit_onboard_info, zatca_unit_onboarded, zatca_unit_prev_hash, zatca_waiting
 - **0140_company_groups.sql**: companies_group_guard, group_company_create, group_company_remove, group_create, group_rename, my_companies, my_group, platform_companies
-- **0141_group_reports.sql**: group_account_names, group_can, group_need
+- **0141_group_reports.sql**: group_account_names, group_can
 - **0142_group_eliminations.sql**: group_accounts, group_ic_recon, group_link_parties, group_sisters, parties_group_guard
 - **0143_sales_reps.sql**: rep_360, rep_list, rep_net_sales, sales_rep_guard, sales_target_set
 - **0144_pos_shifts.sql**: pos_shift_close, pos_shift_open, pos_shift_summary, sales_invoices_pos, sales_invoices_pos_lock
@@ -272,7 +272,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0169_expats.sql**: expat_digest, expat_overview, expat_renewals_raw, expat_set, expat_settings, transfer_save
 - **0170_period_reports.sql**: owner_digest, owner_report, owner_report_d, owner_report_x, period_stats, pr_expiry, pr_overload_n, rb_ok, rd_ok, report_request, weekly_report_now
 - **0171_report_distribution.sql**: day_report, report_pick, report_recipient_save, report_recipients_list, reports_mark, reports_set
-- **0172_plans_by_employees.sql**: my_plan, my_report, plan_quote, platform_save_plan, pr_g_fin, pr_g_hr, pr_g_proj, pr_g_sales, pr_g_stock, premium_guard, premium_on, reports_due
+- **0172_plans_by_employees.sql**: my_report, plan_quote, platform_save_plan, pr_g_fin, pr_g_hr, pr_g_proj, pr_g_sales, pr_g_stock, premium_guard, premium_on, reports_due
 - **0173_att_identity.sql**: att_device_reset, att_identity_check, clock, clock_offline
 - **0174_native_push.sql**: predict_push_due, push_device_register, push_device_unregister, push_due
 - **0175_prescriptive.sql**: pr_cashflow, pr_profit_base
@@ -323,14 +323,14 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0222_doc_numbers_past_9999.sql**: form_issue, next_doc_no, pad_no, platform_payments_number
 - **0223_rls_set_checks_2.sql**: mod_cos, my_cos
 - **0224_branch_check_once.sql**: an_open
-- **0225_it.sql**: it_alerts, it_cos, it_team_set, it_ticket_note, it_ticket_open, it_ticket_update
+- **0225_it.sql**: it_alerts, it_team_set, it_ticket_note, it_ticket_open, it_ticket_update
 - **0226_legal_affairs.sql**: legal_alerts, legal_cases_emp_guard, legal_cases_no, legal_cos, legal_hearings_guard, legal_request_answer, legal_request_open, legal_team_set
-- **0227_governance.sql**: gov_cos, gov_meetings_guard, gov_resolution_progress, gov_team_set
+- **0227_governance.sql**: gov_meetings_guard, gov_resolution_progress, gov_team_set
 - **0228_approval_engine.sql**: appr_call_sql, appr_cancel, appr_execute, appr_type_ar
 - **0229_group_currencies.sql**: group_currency_set, group_fx_apply, group_fx_info, group_fx_map, group_fx_sum, group_pres_set, group_summary, my_group_ids
 - **0230_card_payments.sql**: card_pay_confirm, card_pay_start, card_plans, platform_card_settings, platform_card_settings_set
 - **0231_approval_engine_2.sql**: appr_act, appr_acts_for, appr_can_act, appr_doc_of, appr_expand, appr_gate, appr_inbox, appr_norm, appr_rule_for, appr_rules_guard, appr_stats, appr_submit, appr_user_has_role, doa_apply
-- **0232_it_2.sql**: it_catalog_order, it_change_step, it_hr_events, it_numbers, it_request_decide, it_sla_report, it_tasks_guard, it_ticket_links_guard, it_ticket_problem, it_ticket_system
+- **0232_it_2.sql**: it_catalog_order, it_change_step, it_hr_events, it_numbers, it_request_decide, it_sla_report, it_tasks_guard, it_ticket_links_guard, it_ticket_problem
 - **0233_contracts_clm.sql**: agreement_clauses_set, agreement_legal_decide, agreement_review, agreement_signed, clause_approve, clm_guard, ensure_legal_accounts, legal_provision_set, obligation_next, obligations_due
 - **0234_governance_2.sql**: gov_alerts, gov_docs_guard, gov_members_guard, gov_resolutions_guard, gov_vote_close, gov_vote_open, my_gov_bodies, policy_ack_stats, policy_meta_set, policy_version
 - **0235_group_ownership.sql**: group_ownership_guard
@@ -340,3 +340,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0239_law_firms.sql**: law_firm_apply, law_request_close, law_request_message, law_request_open, platform_law_app_reject
 - **0240_law_firm_portal.sql**: firm_email, law_firm_assign, law_firm_by_code, law_firm_inbox, law_firm_intent, law_firm_me, law_firm_profile_set, law_firm_reply, law_firm_reply_do, law_firm_request_open, law_firm_setup_prepare, law_firm_setup_view, law_firm_team, law_firm_user_claim, law_firm_user_prepare, law_firm_user_set, law_portal_reply, law_portal_view, my_firm_user, password_changed, platform_law_firm_invite, platform_law_firm_save, platform_law_firms
 - **0241_law_firm_chat_calls.sql**: company_files_bytes, file_tables, law_call_answer, law_call_end, law_call_get, law_call_incoming, law_call_start, law_calls_expire, law_chat, law_file_opened, law_firm_files_guard, law_firms_list, law_my_name, law_side, law_unread, my_firm_request_ids
+- **0242_plans_v2.sql**: appr_tier_guard, gov_cos, group_need, group_tier_guard, it_cos, it_ticket_system, it_tier_guard, legal_dept_cos, legal_tier_guard, my_plan, tier_cos, tier_need, tier_ok, tier_rank

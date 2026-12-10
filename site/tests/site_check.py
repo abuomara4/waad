@@ -55,11 +55,11 @@ with sync_playwright() as pw:
     g.goto(t + '#tcheck'); g.wait_for_selector('#tcheck .tchk'); ct = g.inner_text('#tcheck .tout')
     ok('9,525.00' in ct and '975.00' in ct and 'الآيبان مكرر' in ct and 'غير صحيح' in ct and '93' in ct and '⚠ 2' in ct, 'tools: payroll check (Ahmed net 9,525 after 975 GOSI; bad IBAN, duplicate IBAN and Art. 93 flagged)')
     g.goto('file://' + os.path.join(SITE, 'pricing.html')); g.wait_for_selector('#pq .tout p'); g.fill('#pq input[name=n]', '40'); g.check('#pq input[name=sell]'); g.wait_for_timeout(100)
-    ok('1,149' in g.inner_text('#pq .tout') and '1,499' in g.inner_text('#pq .tout'), 'pricing: the price calculator works (40 employees who sell = Numow 1,149, Riyada 1,499)')
+    ok('1,299' in g.inner_text('#pq .tout') and '2,499' in g.inner_text('#pq .tout'), 'pricing: the price calculator works (40 employees who sell = Numow 1,299, Riyada 2,499)')
     # «مساعد وعد» on the website: loads on demand, prices from the published plans, answers from the knowledge centre
     g.goto('file://' + os.path.join(SITE, 'index.html')); g.click('#asbtn'); g.wait_for_selector('#aspanel.on #asq')
     sa = lambda q: (g.fill('#asq', q), g.press('#asq', 'Enter'), g.wait_for_timeout(150), g.locator('#aspanel .asm.bot').last.inner_text())[-1]
-    ok('1,149' in sa('عندي 40 موظف كم ادفع'), 'website assistant: works out the price from the headcount (40 = Numow 1,149)')
+    ok('1,299' in sa('عندي 40 موظف كم ادفع') and 'أساس: 999' in sa('عندي 40 موظف كم ادفع'), 'website assistant: works out the price from the headcount (40 = Asas 699 + 20 × 15 = 999, Numow 1,299)')
     ok('المادة 75' in sa('كم مدة الإشعار'), 'website assistant: answers the Labor Law with its article (notice, Art. 75)')
     sa('ابي اجرب'); ok('start=signup' in g.locator('#aspanel .asm.bot').last.inner_html(), 'website assistant: «I want to try» links to the free trial')
     # the Labor Law itself (site/kb/labor_law.json, official text from the Bureau of Experts)

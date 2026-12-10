@@ -2911,7 +2911,7 @@ reset role;
 -- ================= EMPLOYEE LIMIT PER PLAN (0082) =================
 select count(*)::int as ecount from public.employees where company_id = :'cid' and (end_date is null or end_date >= current_date) \gset
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
-select public.platform_set_subscription(:'cid', 'نمو', array['hr','finance','sales','purch','stock','proj'], 'active', null, null, null, null, :ecount);
+select public.platform_set_subscription(:'cid', 'نمو (الإصدار الأول)', array['hr','finance','sales','purch','stock','proj'], 'active', null, null, null, null, :ecount);
 select t.ok((select max_employees from public.platform_companies() where company_id = :'cid') = :ecount, 'employee limit: the admin sets it and the list shows it');
 select public.platform_save_plan('{"name":"أساس سنوي","price":2490,"period_days":365,"modules":["hr"],"max_employees":10}') as plan_cap \gset
 select t.ok((select max_employees from public.platform_plans_list() where id = :'plan_cap') = 10, 'employee limit: a plan carries its own limit');
@@ -2924,7 +2924,7 @@ select t.ok(true, 'employee limit: a former employee (past end date) can still b
 select t.err($$update public.employees set end_date = null where id = '$$ || :'e_old' || $$'$$, 'الحد الأعلى للموظفين', 'employee limit: bringing a former employee back beyond the limit is refused');
 select t.ok((select count(*) from public.employees where company_id = :'cid' and (end_date is null or end_date >= current_date)) = :ecount, 'employee limit: the count stays at the limit');
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
-select public.platform_set_subscription(:'cid', 'نمو', array['hr','finance','sales','purch','stock','proj'], 'active', null, null, null, null, null);
+select public.platform_set_subscription(:'cid', 'نمو (الإصدار الأول)', array['hr','finance','sales','purch','stock','proj'], 'active', null, null, null, null, null);
 reset role;
 update public.employees set end_date = null where id = :'e_old';
 select t.ok((select end_date is null from public.employees where id = :'e_old'), 'employee limit: an empty limit means no limit');
@@ -4064,15 +4064,15 @@ select t.ok((:'pst'::jsonb->>'files_n')::int >= 1 and (:'pst'::jsonb->>'storage_
   and not (:'pst'::text ~ 'a\.pdf'), 'storage: the team sees each company''s files (count and size, stored or waiting), never a file name');
 -- 0206 space by plan, extra chosen at subscription
 select coalesce(max_file_mb::text, '') as mfm0 from public.company_subscriptions where company_id = :'cid' \gset
-update public.company_subscriptions set plan_id = (select id from public.platform_plans where tier = 'asas'), max_file_mb = 100 where company_id = :'cid';
-select t.ok((select max_file_mb = 25 * 1024 from public.company_subscriptions where company_id = :'cid'), 'storage: subscribing to «أساس» gives the company 25 GB of files');
+update public.company_subscriptions set plan_id = (select id from public.platform_plans where tier = 'asas' and not legacy), max_file_mb = 100 where company_id = :'cid';
+select t.ok((select max_file_mb = 30 * 1024 from public.company_subscriptions where company_id = :'cid'), 'storage: subscribing to «أساس» gives the company 30 GB of files');
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
 select public.platform_storage_extra_set(:'cid', 50);
 select t.err($$select public.platform_storage_extra_set('$$ || :'cid' || $$', 30)$$, '50', 'storage: extra space comes in steps of 50 GB');
 reset role;
-select t.ok((select max_file_mb = 75 * 1024 and extra_storage_gb = 50 from public.company_subscriptions where company_id = :'cid'), 'storage: 50 GB extra chosen at subscription → 75 GB in all');
+select t.ok((select max_file_mb = 80 * 1024 and extra_storage_gb = 50 from public.company_subscriptions where company_id = :'cid'), 'storage: 50 GB extra chosen at subscription → 80 GB in all');
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
-select t.ok((select (x->>'plan_gb')::int = 25 and (x->>'extra_gb')::int = 50 and (x->>'limit_mb')::int = 76800 from (select public.my_storage(:'cid') x) q), 'storage: the owner sees the plan''s space, the extra and the limit');
+select t.ok((select (x->>'plan_gb')::int = 30 and (x->>'extra_gb')::int = 50 and (x->>'limit_mb')::int = 81920 from (select public.my_storage(:'cid') x) q), 'storage: the owner sees the plan''s space, the extra and the limit');
 reset role;
 select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
 select t.err($$select public.my_storage('$$ || :'cid' || $$')$$, '42501|للمالك', 'storage: only the owner and the system admin see it');
@@ -5533,17 +5533,35 @@ reset role;
 -- 41. plans by employees (0172): the price formula, and «ريادة»-only features
 select t.ok(public.plan_quote(1499, 75, 8, 150) = 2099 and public.plan_quote(1499, 75, 8, 60) = 1499 and public.plan_quote(499, 10, 12, 20, true) = 6190,
   'plans: base price covers the included employees, each extra adds its price, a year = 10 months');
-select t.ok((select count(*) from public.platform_plans where tier in ('asas','numow','riyada','enterprise')) = 4, 'plans: the three published plans and «مؤسسات» exist');
+select t.ok((select count(*) from public.platform_plans where tier in ('asas','numow','riyada','enterprise') and active and not legacy) = 4
+  and (select price = 699 and included_employees = 20 and storage_gb = 30 from public.platform_plans where name = 'أساس')
+  and (select price = 2499 and included_employees = 150 and max_employees = 500 and storage_gb = 200 from public.platform_plans where name = 'ريادة'),
+  'plans (0242): the second edition is published (أساس 699 · 20 · 30 GB … ريادة 2,499 · 150 · 500 · 200 GB)');
+select t.ok((select count(*) = 4 from public.platform_plans where legacy and not active), 'plans (0242): the first edition stays for current subscribers, closed to new sales');
 create temp table sub_keep as select status, plan_id from public.company_subscriptions where company_id = :'cid';
-update public.company_subscriptions set status = 'active', plan_id = (select id from public.platform_plans where tier = 'asas') where company_id = :'cid';
+update public.company_subscriptions set status = 'active', plan_id = (select id from public.platform_plans where tier = 'asas' and not legacy) where company_id = :'cid';
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
 select t.ok((public.my_plan(:'cid')->>'premium')::boolean = false and public.my_plan(:'cid')->>'tier' = 'asas', 'plans: the company sees its plan and that it is not «ريادة»');
+select t.ok((public.my_plan(:'cid')->'open'->>'numow')::boolean = false and (public.my_plan(:'cid')->'open'->>'enterprise')::boolean = false, 'plans (0242): the app knows which departments the plan opens');
+select t.err($$select public.it_ticket_open('$$ || :'cid' || $$', 'hardware', 'normal', 'جهاز', 'لا يعمل')$$, 'نمو', 'plans (0242): IT needs «نمو»');
+select t.err($$insert into public.legal_cases(company_id, title) values ('$$ || :'cid' || $$', 'قضية')$$, 'row-level|policy', 'plans (0242): legal affairs need «ريادة»');
+select t.ok(:'cid' in (select public.legal_cos()) and :'cid' not in (select public.legal_dept_cos()), 'plans (0242): the partner law firms stay open on every plan (only the legal department closes)');
+select t.err($$insert into public.appr_rules(company_id, doc_type, min_amount, steps, escalate_hours) values ('$$ || :'cid' || $$', 'journal', 777, '[{"roles":["finance"]}]', 24)$$, 'ريادة', 'plans (0242): escalation in approval routes needs «ريادة»');
+insert into public.appr_rules(company_id, doc_type, min_amount, steps) values (:'cid', 'journal', 777, '[{"roles":["finance"]}]');
+delete from public.appr_rules where company_id = :'cid' and doc_type = 'journal' and min_amount = 777;
+reset role;
+update public.company_subscriptions set plan_id = (select id from public.platform_plans where tier = 'asas' and legacy) where company_id = :'cid';
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((public.my_plan(:'cid')->'open'->>'enterprise')::boolean and (select count(*) >= 0 from public.legal_cases), 'plans (0242): a current subscriber on a first-edition plan keeps every department');
+reset role;
+update public.company_subscriptions set plan_id = (select id from public.platform_plans where tier = 'asas' and not legacy) where company_id = :'cid';
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
 select t.err($$select public.branch_save('$$ || :'cid' || $$', '{"code":"NEW9","name":"فرع تجربة"}')$$, 'ريادة', 'plans: branches need «ريادة»');
 select t.err($$select public.my_report('$$ || :'cid' || $$', 'week', current_date - 7, current_date - 1)$$, 'ريادة', 'plans: the interactive report needs «ريادة»');
 select t.err($$select public.pr_cashflow('$$ || :'cid' || $$', 13)$$, '42501|مصرح', 'plans: forecasts need «ريادة»');
 reset role;
 select t.ok(not exists(select 1 from public.reports_due() where company_id = :'cid'), 'plans: no management reports by e-mail below «ريادة»');
-update public.company_subscriptions set plan_id = (select id from public.platform_plans where tier = 'riyada') where company_id = :'cid';
+update public.company_subscriptions set plan_id = (select id from public.platform_plans where tier = 'riyada' and not legacy) where company_id = :'cid';
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
 select t.ok((public.my_plan(:'cid')->>'premium')::boolean and public.my_report(:'cid', 'week', current_date - 7, current_date - 1) ? 'cur', 'plans: on «ريادة» the report opens again');
 reset role;
@@ -6831,7 +6849,7 @@ reset role;
 -- Card payment of the Waad subscription (0230): the amount is fixed on the server; only the server function records a payment, once
 select set_config('request.jwt.claims', '', false);
 reset role;
-insert into public.platform_plans(name, price, period_days, active, tier, included_employees, extra_price, max_employees) values ('خطة البطاقة', 499, 30, true, 'asas', 10, 12, 200) returning id as cplan \gset
+insert into public.platform_plans(name, price, period_days, active, tier, included_employees, extra_price, max_employees, legacy) values ('خطة البطاقة', 499, 30, true, 'asas', 10, 12, 200, true) returning id as cplan \gset
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
 select t.err($$select public.card_pay_start('$$ || :'cid' || $$', '$$ || :'cplan' || $$', false)$$, 'غير متاح', 'card pay: refused until Waad switches it on');
 reset role;
