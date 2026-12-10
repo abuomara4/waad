@@ -7,7 +7,8 @@ const AP_TYPES = { sales_invoice: 'فاتورة مبيعات', sales_order: 'أ�
 const AP_ST = { pending: 'بانتظار الاعتماد', approved: 'معتمد، جاهز للإصدار', rejected: 'مرفوض', cancelled: 'ملغى', done: 'صدر المستند' };
 const AP_ROLES = ['owner', 'admin', 'finance', 'accountant', 'hr', 'sales', 'purch', 'storekeeper'];
 const apBadge = r => `<span class="badge ${r.status === 'done' || r.status === 'approved' ? 'ok' : r.status === 'rejected' ? 'bad' : r.status === 'pending' ? 'wait' : ''}">${esc(tr(AP_ST[r.status]))}</span>`;
-const apStep = (s, mem) => s.role ? tr(ROLES[s.role] || s.role) : ((mem || []).find(m => m.user_id === s.user) || {}).name || tr('شخص محدد');
+const apStep = (s, mem) => { const nm = u => ((mem || []).find(m => m.user_id === u) || {}).name || tr('شخص محدد'), rs = s.roles || (s.role ? [s.role] : []), us = s.users || (s.user ? [s.user] : []);
+  return rs.map(r => tr(ROLES[r] || r)).concat(us.map(nm)).join(s.mode === 'all' ? ' + ' : ' / ') + (us.length > 1 ? ` (${tr(s.mode === 'all' ? 'الجميع' : 'أي واحد')})` : ''); };
 
 // the server refused a document for lack of approval: send the same call for approval and tell the user
 async function apprCatch(e, fn, args) {
@@ -30,7 +31,7 @@ function apView(r, mem, acts) {
 
 VIEWS['#/docappr'] = async (page, arg, q) => {
   const admin = has('owner', 'admin'), tab = (q && q.get && q.get('t')) || 'inbox';
-  const TABS = [['inbox', 'بانتظار اعتمادي'], ['mine', 'طلباتي'], ['log', 'السجل'], ['rules', 'قواعد الاعتماد']];
+  const TABS = [['inbox', 'بانتظار اعتمادي'], ['mine', 'طلباتي'], ['log', 'السجل'], ['rules', 'قواعد الاعتماد']].concat(has('owner', 'admin', 'finance') ? [['stats', 'سرعة الاعتماد']] : []);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('مسارات الاعتماد'))}</h1><div class="muted">${esc(tr('المستند الذي يتجاوز حد الاعتماد لا يصدر حتى يعتمده كل من في مساره، بالترتيب. يرسله النظام للاعتماد تلقائيا عند حفظه.'))}</div></div></div>
     <nav class="tabs ctabs" style="margin-bottom:12px;flex-wrap:wrap">${TABS.map(([k, t]) => `<a href="#/docappr?t=${k}" class="${k === tab ? 'on' : ''}">${esc(tr(t))}</a>`).join('')}</nav><div id="apbody"></div>`;
   const box = $('#apbody', page), mem = await apMembers();
@@ -47,7 +48,7 @@ VIEWS['#/docappr'] = async (page, arg, q) => {
 
   if (tab === 'inbox') {
     const rows = await db.rpc('appr_inbox', { p_company: S.cid });
-    box.innerHTML = `<div class="card">${tbl(cols.concat([{ t: 'الخطوة', h: r => `<span class="num">${r.step} / ${r.steps}</span>` }]), rows, { onRow: true, empty: 'لا شيء بانتظار اعتمادك' })}</div>`;
+    box.innerHTML = `<div class="card">${tbl(cols.concat([{ t: 'الخطوة', h: r => `<span class="num">${r.step} / ${r.steps}</span>${r.overdue ? ` <span class="badge bad">${esc(tr('متأخر'))}</span>` : ''}` }]), rows, { onRow: true, empty: 'لا شيء بانتظار اعتمادك' })}</div>`;
     bindRows(box, rows, async x => { const [r] = await db.get('appr_requests', { id: 'eq.' + x.id });
       open(r, `<div class="fg">${field('ملاحظة (مطلوبة عند الرفض)', `<textarea id="apnote" rows="2" maxlength="1000"></textarea>`, 'wide')}</div><div class="row" style="gap:8px"><button type="button" class="btn pri" id="apok">${esc(tr('اعتماد'))}</button><button type="button" class="btn danger" id="apno">${esc(tr('رفض'))}</button></div>`); });
   }
@@ -58,20 +59,51 @@ VIEWS['#/docappr'] = async (page, arg, q) => {
       open(r, `<div class="row" style="gap:8px;margin-top:10px">${r.status === 'approved' && mine ? `<button type="button" class="btn pri" id="apex">${esc(tr('إصدار المستند'))}</button>` : ''}${['pending', 'approved'].includes(r.status) && mine ? `<button type="button" class="btn" id="apcn">${esc(tr('إلغاء الطلب'))}</button>` : ''}</div>`); });
   }
   if (tab === 'rules') {
-    const rules = await db.get('appr_rules', { company_id: 'eq.' + S.cid, order: 'doc_type,min_amount' });
-    const stepSel = (i, s) => `<div class="row" style="gap:6px;margin-bottom:6px"><b class="num">${i + 1}.</b><select name="s${i}" style="width:auto"><option value="">—</option>${AP_ROLES.map(r => opt('role:' + r, tr('كل من دوره') + ' ' + tr(ROLES[r] || r), s && s.role ? 'role:' + s.role : '')).join('')}${mem.filter(m => m.role !== 'employee').map(m => opt('user:' + m.user_id, m.name, s && s.user ? 'user:' + s.user : '')).join('')}</select><input name="l${i}" placeholder="${esc(tr('اسم الخطوة'))}" maxlength="60" value="${esc(s && s.label || '')}" style="width:auto"></div>`;
-    const form = r => dlg(r ? tr(AP_TYPES[r.doc_type]) : tr('قاعدة اعتماد'), `<div class="fg">${field('المستند', `<select name="dt">${Object.entries(AP_TYPES).map(([k, v]) => opt(k, tr(v), r ? r.doc_type : 'payment_out')).join('')}</select>`)}
+    const [rules, brs] = await Promise.all([db.get('appr_rules', { company_id: 'eq.' + S.cid, order: 'doc_type,min_amount' }), db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => [])]);
+    const ppl = mem.filter(m => m.role !== 'employee');
+    // one step: a role, one person, a group (any one / everyone) or the maker's managers
+    const kindOf = s => !s ? '' : s.manager ? 'mgr:' + s.manager : (s.users && s.users.length > 1) || s.mode === 'all' ? 'group' : s.role || (s.roles && s.roles.length === 1 && !(s.users || []).length) ? 'role:' + (s.role || s.roles[0]) : (s.user || (s.users || [])[0]) ? 'user:' + (s.user || s.users[0]) : '';
+    const stepRow = (i, s) => { const k = kindOf(s), us = s ? (s.users || (s.user ? [s.user] : [])) : [];
+      return `<div class="apst" data-i="${i}" style="border-bottom:1px solid var(--line);padding:6px 0"><div class="row" style="gap:6px;flex-wrap:wrap"><b class="num">${i + 1}.</b>
+        <select data-k style="width:auto"><option value="">—</option><optgroup label="${esc(tr('دور'))}">${AP_ROLES.map(r => opt('role:' + r, tr('كل من دوره') + ' ' + tr(ROLES[r] || r), k)).join('')}</optgroup>
+          <optgroup label="${esc(tr('شخص'))}">${ppl.map(m => opt('user:' + m.user_id, m.name, k)).join('')}</optgroup>
+          <optgroup label="${esc(tr('أخرى'))}">${opt('group', tr('مجموعة أشخاص'), k)}${[1, 2, 3].map(n => opt('mgr:' + n, n === 1 ? tr('المدير المباشر لمقدم الطلب') : tr('مدراء مقدم الطلب حتى المستوى') + ' ' + n, k)).join('')}</optgroup></select>
+        <input data-l placeholder="${esc(tr('اسم الخطوة'))}" maxlength="60" value="${esc(s && s.label || '')}" style="width:auto"></div>
+        <div data-g class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap" ${k === 'group' ? '' : 'hidden'}><select data-u multiple size="4" style="width:auto;min-width:220px">${ppl.map(m => `<option value="${m.user_id}" ${us.includes(m.user_id) ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
+          <select data-m style="width:auto">${opt('any', tr('يكفي اعتماد أي واحد منهم'), s && s.mode || 'any')}${opt('all', tr('يعتمد الجميع'), s && s.mode || 'any')}</select></div></div>`; };
+    const readSteps = d => $$('.apst', d).map(x => { const k = $('[data-k]', x).value, l = $('[data-l]', x).value.trim(); if (!k) return null;
+      const o = k.startsWith('role:') ? { role: k.slice(5) } : k.startsWith('user:') ? { user: k.slice(5) } : k.startsWith('mgr:') ? { manager: +k.slice(4) }
+        : { users: [...$('[data-u]', x).selectedOptions].map(o => o.value), mode: $('[data-m]', x).value };
+      return Object.assign(o, l ? { label: l } : {}); }).filter(Boolean);
+    const form = r => { const d = dlg(r ? tr(AP_TYPES[r.doc_type]) : tr('قاعدة اعتماد'), `<div class="fg">${field('المستند', `<select name="dt">${Object.entries(AP_TYPES).map(([k, v]) => opt(k, tr(v), r ? r.doc_type : 'payment_out')).join('')}</select>`)}
         ${field('يحتاج اعتمادا إذا زاد المبلغ عن', inp('min', r ? r.min_amount : 0, 'type="number" min="0" step="0.01" required'))}
-        <div class="wide"><h3>${esc(tr('خطوات الاعتماد بالترتيب'))}</h3>${[0, 1, 2, 3, 4].map(i => stepSel(i, r && r.steps[i])).join('')}<p class="muted small">${esc(tr('لا يعتمد أحد طلبه بنفسه، ولا يعتمد الشخص خطوتين في الطلب نفسه. المالك يستطيع الاعتماد في أي خطوة.'))}</p></div>
+        ${brs.length ? field('الفرع', `<select name="br"><option value="">${esc(tr('كل الفروع'))}</option>${brs.map(b => opt(b.id, b.name, r ? r.branch_id : '')).join('')}</select>`) : ''}
+        ${field('التصعيد إذا تأخر الاعتماد (ساعات)', inp('esc', r && r.escalate_hours || '', 'type="number" min="1" max="720" placeholder="' + esc(tr('بلا تصعيد')) + '"'))}
+        <div class="wide"><h3>${esc(tr('خطوات الاعتماد بالترتيب'))}</h3>${[0, 1, 2, 3, 4].map(i => stepRow(i, r && r.steps[i])).join('')}
+          <p class="muted small">${esc(tr('لا يعتمد أحد طلبه بنفسه، ولا يعتمد الشخص خطوتين في الطلب نفسه. المالك يستطيع الاعتماد في أي خطوة. المعتمد في إجازة يغطيه من فوّضه في «تفويض الاعتماد». بعد ساعات التصعيد يستطيع مدير النظام الاعتماد.'))}</p></div>
         ${r ? field('الحالة', `<select name="act">${opt('true', tr('مفعلة'), String(r.active))}${opt('false', tr('موقوفة'), String(r.active))}</select>`) : ''}${field('ملاحظة', inp('note', r ? r.note || '' : '', 'maxlength="500"'), 'wide')}</div>`,
-      async f => { const steps = [0, 1, 2, 3, 4].map(i => f['s' + i] ? Object.assign(f['s' + i].startsWith('role:') ? { role: f['s' + i].slice(5) } : { user: f['s' + i].slice(5) }, f['l' + i] ? { label: f['l' + i].trim() } : {}) : null).filter(Boolean);
+      async f => { const steps = readSteps($('#dlg'));
         if (!steps.length) throw new Error(tr('اختر خطوة واحدة على الأقل'));
-        const row = { doc_type: f.dt, min_amount: +f.min || 0, steps, note: blank(f.note) };
+        const row = { doc_type: f.dt, min_amount: +f.min || 0, steps, note: blank(f.note), branch_id: blank(f.br), escalate_hours: blank(f.esc) };
         if (r) await db.upd('appr_rules', { id: 'eq.' + r.id }, Object.assign(row, { active: f.act === 'true' })); else await db.ins('appr_rules', Object.assign(row, { company_id: S.cid })); }, { wide: true });
+      $$('#dlg [data-k]').forEach(s => s.onchange = () => { $('[data-g]', s.closest('.apst')).hidden = s.value !== 'group'; }); return d; };
+    const desc = s => s.manager ? (s.manager === 1 ? tr('المدير المباشر') : tr('المدراء حتى المستوى') + ' ' + s.manager) : s.users && s.users.length > 1
+      ? s.users.map(u => (mem.find(m => m.user_id === u) || {}).name || '?').join(s.mode === 'all' ? ' + ' : ' / ') + ` (${tr(s.mode === 'all' ? 'الجميع' : 'أي واحد')})` : apStep(s.roles ? { role: s.roles[0], user: (s.users || [])[0] } : s, mem);
     box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('قواعد الاعتماد'))}</h2>${admin ? `<button class="btn pri" id="aprn">${esc(tr('+ قاعدة'))}</button>` : ''}</div>
-      <p class="muted small" style="margin-top:0">${esc(tr('عند تجاوز المبلغ تُطبق القاعدة ذات الحد الأعلى. لا تشمل مبيعات نقاط البيع والأرصدة الافتتاحية ودفعات الموردين المجمعة (لها اعتمادها).'))}</p>
-      ${tbl([{ t: 'المستند', h: r => esc(tr(AP_TYPES[r.doc_type])) + (r.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`) }, { t: 'إذا زاد عن', r: 1, h: r => money(r.min_amount) },
-        { t: 'الخطوات', h: r => r.steps.map((s, i) => `<span class="num">${i + 1}.</span> ${esc(s.label ? s.label + ': ' : '')}${esc(apStep(s, mem))}`).join(' ← ') }], rules, { onRow: admin, empty: 'لا توجد قواعد اعتماد' })}</div>`;
+      <p class="muted small" style="margin-top:0">${esc(tr('عند تجاوز المبلغ تُطبق قاعدة الفرع أولا ثم القاعدة ذات الحد الأعلى. لا تشمل مبيعات نقاط البيع والأرصدة الافتتاحية ودفعات الموردين المجمعة (لها اعتمادها). يمكن توليد القواعد من جدول الصلاحيات في «الحوكمة».'))}</p>
+      ${tbl([{ t: 'المستند', h: r => esc(tr(AP_TYPES[r.doc_type])) + (r.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`) + (r.branch_id ? `<div class="small muted">${esc((brs.find(b => b.id === r.branch_id) || {}).name || '')}</div>` : '') },
+        { t: 'إذا زاد عن', r: 1, h: r => money(r.min_amount) },
+        { t: 'الخطوات', h: r => r.steps.map((s, i) => `<span class="num">${i + 1}.</span> ${esc(s.label ? s.label + ': ' : '')}${esc(desc(s))}`).join(' ← ') + (r.escalate_hours ? `<div class="small muted">${esc(tr('تصعيد بعد'))} <span class="num">${r.escalate_hours}</span> ${esc(tr('ساعة'))}</div>` : '') }],
+        rules, { onRow: admin, empty: 'لا توجد قواعد اعتماد' })}</div>`;
     if (admin) { $('#aprn', box).onclick = () => form(null); bindRows(box, rules, form); }
+  }
+  if (tab === 'stats') {
+    const to = today(), from = addDays(to, -90), x = await db.rpc('appr_stats', { p_company: S.cid, p_from: from, p_to: to });
+    box.innerHTML = `<div class="card"><h2>${esc(tr('آخر 90 يوما حسب المستند'))}</h2>${tbl([{ t: 'المستند', h: r => esc(tr(AP_TYPES[r.type] || r.type)) }, { t: 'الطلبات', r: 1, h: r => r.n },
+        { t: 'معتمد', r: 1, h: r => r.approved }, { t: 'مرفوض', r: 1, h: r => r.rejected }, { t: 'بانتظار', r: 1, h: r => r.pending }, { t: 'متوسط مدة القرار (ساعة)', r: 1, h: r => r.avg_hours == null ? '—' : r.avg_hours }], x.types, { empty: 'لا توجد طلبات اعتماد' })}</div>
+      <div class="card" style="margin-top:14px"><h2>${esc(tr('المعتمدون'))}</h2>${tbl([{ t: 'المعتمد', h: r => esc(r.name || '') }, { t: 'قرارات', r: 1, h: r => r.n }, { t: 'رفض', r: 1, h: r => r.rejected },
+        { t: 'متوسط مدة اعتماده (ساعة)', r: 1, h: r => r.avg_hours == null ? '—' : r.avg_hours }], x.people, { empty: 'لا توجد قرارات' })}</div>
+      <div class="card" style="margin-top:14px"><h2>${esc(tr('بانتظار الاعتماد الآن'))}</h2>${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'المستند', h: r => esc(tr(AP_TYPES[r.type] || r.type)) },
+        { t: 'المبلغ', r: 1, h: r => money(r.amount) }, { t: 'الخطوة', h: r => `<span class="num">${r.step}</span> ${esc(r.label || '')}` }, { t: 'منذ (أيام)', r: 1, h: r => `<span class="${r.days > 2 ? 'bad' : ''}">${r.days}</span>` }], x.waiting, { empty: 'لا شيء بانتظار الاعتماد' })}</div>`;
   }
 };

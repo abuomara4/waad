@@ -60,7 +60,7 @@ function agForm(a, parties, em) {
       <label class="row small wide" style="gap:6px"><input type="checkbox" name="renew" style="width:auto"${v.auto_renew ? ' checked' : ''}> ${esc(tr('يتجدد تلقائيا ما لم يُشعر أحد الطرفين'))}</label>
       ${field('ملاحظات وشروط مهمة', `<textarea name="notes" rows="3" maxlength="2000">${esc(v.notes || '')}</textarea>`, 'wide')}
       ${a ? `<div class="wide" id="agf" style="border-top:1px solid var(--line3);padding-top:10px"></div>
-        <div class="wide row" style="gap:6px;flex-wrap:wrap">${a.end_date && a.status === 'active' ? `<button type="button" class="btn sm" id="agr">${esc(tr('تجديد لمدة مماثلة'))}</button>` : ''}${a.direction === 'sale' && can('sales') && !a.recurring_id && AG_BILL[a.billing][2] ? `<button type="button" class="btn sm" id="agi">${esc(tr('إنشاء فاتورة متكررة'))}</button>` : ''}${a.recurring_id ? `<a class="btn sm" href="#/recurring">${esc(tr('الفاتورة المتكررة'))}</a>` : ''}<button type="button" class="btn sm danger" id="agdel">${esc(tr('حذف العقد'))}</button></div>`
+        <div class="wide row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm pri" id="agclm">${esc(tr('البنود والاعتماد والالتزامات'))}</button>${a.end_date && a.status === 'active' ? `<button type="button" class="btn sm" id="agr">${esc(tr('تجديد لمدة مماثلة'))}</button>` : ''}${a.direction === 'sale' && can('sales') && !a.recurring_id && AG_BILL[a.billing][2] ? `<button type="button" class="btn sm" id="agi">${esc(tr('إنشاء فاتورة متكررة'))}</button>` : ''}${a.recurring_id ? `<a class="btn sm" href="#/recurring">${esc(tr('الفاتورة المتكررة'))}</a>` : ''}<button type="button" class="btn sm danger" id="agdel">${esc(tr('حذف العقد'))}</button></div>`
         : filePick()}</div>`, {
     wide: true, onOk: async f => {
       const d = a ? a.direction : f.dir;
@@ -72,6 +72,7 @@ function agForm(a, parties, em) {
       toast(tr('تم الحفظ')); route(); } });
   if (!a) { const F = $('#mform', m); F.dir.onchange = () => { v.party_id = ''; F.party.innerHTML = partyOpts(F.dir.value); }; return; }
   fileBox($('#agf', m), 'agreement_files', 'agreement_id', a.id).catch(() => {});
+  $('#agclm', m).onclick = () => { m.close(); agClm(a); };   // 0233
   if ($('#agr', m)) $('#agr', m).onclick = async () => { const days = Math.round((new Date(a.end_date + 'T12:00:00Z') - new Date(a.start_date + 'T12:00:00Z')) / 864e5) + 1, nf = addDaysU(a.end_date, 1), nt = addDaysU(a.end_date, days);
     if (!await confirmBox(tr('تجديد العقد'), tr('يبدأ من') + ' ' + nf + ' ' + tr('وينتهي في') + ' ' + nt, tr('تجديد'))) return;
     try { await db.upd('agreements', { id: 'eq.' + a.id }, { start_date: nf, end_date: nt, status: 'active' }); toast(tr('جُدد العقد')); route(); } catch (e) { toast(e.message); } };

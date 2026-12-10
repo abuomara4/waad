@@ -267,7 +267,7 @@ async function dashBranches(box, title) {
 
 // «المجموعة» (0141): the group's companies side by side, and its consolidated income statement, balance sheet and trial
 // balance — every account with each company's share and the total. Transactions between the companies are not eliminated yet.
-const GROUP_V = [['sum', 'الشركات جنبا إلى جنب'], ['is', 'قائمة الدخل الموحدة'], ['bs', 'الميزانية الموحدة'], ['tb', 'ميزان المراجعة الموحد'], ['ic', 'مطابقة المعاملات بين الشركات'], ['upi', 'الربح غير المحقق في المخزون'], ['fa', 'أصول بيعت بين الشركات'], ['fx', 'العملات وأسعار الصرف']];
+const GROUP_V = [['sum', 'الشركات جنبا إلى جنب'], ['is', 'قائمة الدخل الموحدة'], ['bs', 'الميزانية الموحدة'], ['tb', 'ميزان المراجعة الموحد'], ['ic', 'مطابقة المعاملات بين الشركات'], ['upi', 'الربح غير المحقق في المخزون'], ['fa', 'أصول بيعت بين الشركات'], ['fx', 'العملات وأسعار الصرف'], ['own', 'الملكية وحقوق الأقلية']];
 async function dashGroup(box, title) {
   const g = S.group; if (!g) { box.innerHTML = ''; return; }
   const pre = LS.get('waad.odp') || 'y', [from, to] = anPreset(pre), v = GROUP_V.some(x => x[0] === LS.get('waad.gdv')) ? LS.get('waad.gdv') : 'sum';
@@ -276,9 +276,17 @@ async function dashGroup(box, title) {
   const by = (x, id) => n0((x.by_company || {})[id]);
   const coCols = cos.map(c => ({ t: c.name, r: 1, h: x => by(x, c.id) ? money(by(x, c.id)) : '' }));
   const elCol = { t: 'الاستبعادات', r: 1, h: x => n0(x.elim) ? `<span class="muted">${money(x.elim)}</span>` : '' };
-  let body = '', fxInfo = null;
+  let body = '', fxInfo = null, ownInfo = null;
   try {
-  if (v === 'fx') {   // 0229: book currencies, presentation currency and the group's rates (IAS 21)
+  if (v === 'own') {   // 0235: ownership, goodwill and non-controlling interest (IFRS 10, IFRS 3)
+    const x = await db.rpc('group_ownership_list', { p_group: g.id }); ownInfo = x;
+    body = `<div class="card"><p class="muted small" style="margin-top:0">${esc(tr('لكل شركة تابعة: نسبة ملكية الشركة الأم، وتاريخ الاقتناء، وتكلفة الاستثمار كما في دفاتر الأم، وصافي أصول التابعة بالقيمة العادلة يوم الاقتناء (بعملة العرض). في القوائم الموحدة يُستبعد الاستثمار مقابل حصة الأم في حقوق ملكية التابعة عند الاقتناء، والفرق شهرة (أو ربح شراء بسعر مخفض)، وتظهر حقوق الأقلية بحصتها من حقوق ملكية التابعة ومن صافي الربح. الشركة الأم نفسها تُترك بلا نسبة.'))}</p>
+        ${tbl([{ t: 'الشركة', h: r => `<b data-nt>${esc(r.name)}</b>` }, { t: 'نسبة الملكية', r: 1, h: r => r.pct != null ? `<span class="num">${+r.pct}%</span>` : '—' },
+          { t: 'تاريخ الاقتناء', h: r => r.acquired_on ? fdate(r.acquired_on) : '—' }, { t: 'تكلفة الاستثمار', r: 1, h: r => r.id ? money(r.cost) : '—' },
+          { t: 'صافي الأصول عند الاقتناء', r: 1, h: r => r.id ? money(r.net_assets) : '—' }, { t: 'الشهرة', r: 1, h: r => r.id ? money(Math.max(0, r.cost - r.pct / 100 * r.net_assets)) : '—' },
+          { t: '', h: r => `<button type="button" class="btn sm" data-gow="${r.company_id}">${esc(tr(r.id ? 'تعديل' : 'شركة تابعة'))}</button>` }], x)}
+        <p class="muted small">${esc(tr('حدود: ربح التابعة يُؤخذ للفترة كاملة حتى لو اقتُنيت خلالها، واختبار هبوط قيمة الشهرة والاقتناء على مراحل وفقد السيطرة تُقيد يدويا.'))}</p></div>`;
+  } else if (v === 'fx') {   // 0229: book currencies, presentation currency and the group's rates (IAS 21)
     const x = await db.rpc('group_fx_info', { p_group: g.id }); fxInfo = x;
     body = `<div class="card"><p class="muted small" style="margin-top:0">${esc(tr('شركة تمسك دفاترها بعملة أخرى تُترجم إلى عملة عرض المجموعة: الأصول والخصوم بسعر الإقفال، والإيرادات والمصروفات بمتوسط الفترة، وحقوق الملكية بالسعر التاريخي، والفرق في «احتياطي فروق ترجمة العملات الأجنبية» (معيار المحاسبة الدولي 21). الأسعار تدخلها المجموعة، ولا يصدر تقرير ينقصه سعر. الاستبعادات بين شركات بعملات مختلفة تُراجع يدويا.'))}</p>
         <div class="row" style="gap:6px;align-items:end;flex-wrap:wrap">${field('عملة عرض المجموعة', `<input id="gpc" value="${esc(x.pres)}" maxlength="3" dir="ltr" style="width:90px;text-transform:uppercase">`)}<button type="button" class="btn sm" id="gpres">${esc(tr('حفظ'))}</button></div></div>
@@ -300,7 +308,7 @@ async function dashGroup(box, title) {
         { t: 'الإيرادات', r: 1, h: r => money(r.revenue) }, { t: 'المصروفات', r: 1, h: r => money(r.expense) }, { t: 'صافي الربح', r: 1, h: r => `<b class="${n0(r.profit) < 0 ? 'bad' : ''}">${money(r.profit)}</b>` }, { t: 'النقد والبنك', r: 1, h: r => money(r.cash) }], rows,
         { foot: `<td><b>${esc(tr('المجموعة'))}</b></td>${['sales'].map(k => `<td class="r"><b>${money(tot(k))}</b></td>`).join('')}<td class="r num"><b>${tot('sales_n')}</b></td>${['collected', 'purchases', 'payroll'].map(k => `<td class="r"><b>${money(tot(k))}</b></td>`).join('')}<td class="r num"><b>${tot('headcount')}</b></td>${['revenue', 'expense', 'profit', 'cash'].map(k => `<td class="r"><b>${money(tot(k))}</b></td>`).join('')}` })}</div>`;
   } else if (v === 'is') {
-    const ord = { revenue: 0, cogs: 1, expense: 2, net_profit: 9 }, sec = { revenue: 'الإيرادات', cogs: 'تكلفة المبيعات', expense: 'المصروفات', net_profit: '' };
+    const ord = { revenue: 0, cogs: 1, expense: 2, net_profit: 9, nci: 10, parent: 11 }, sec = { revenue: 'الإيرادات', cogs: 'تكلفة المبيعات', expense: 'المصروفات', net_profit: '', nci: '', parent: '' };
     const rows = (await db.rpc('group_income_statement', { p_group: g.id, p_from: from, p_to: to })).map((x, i) => [x, i]).sort((a, b) => ((ord[a[0].section] ?? 5) - (ord[b[0].section] ?? 5)) || a[1] - b[1]).map(x => x[0]);
     body = `<div class="card">${tbl([{ t: 'القسم', h: x => esc(tr(sec[x.section] || '')) }, { t: 'الحساب', h: x => x.section === 'net_profit' ? `<b>${esc(tr(x.name))}</b>` : `<span class="num">${esc(x.code)}</span> ${esc(x.name)}` },
       ...cos.map(c => ({ t: c.name, r: 1, h: x => x.section === 'net_profit' ? `<b>${money(by(x, c.id))}</b>` : by(x, c.id) ? money(by(x, c.id)) : '' })), elCol,
@@ -382,6 +390,13 @@ async function dashGroup(box, title) {
         ${field('سعر الإقفال', inp('cl', '', 'type="number" min="0" step="0.00000001" required'))}${field('متوسط الفترة', inp('av', '', 'type="number" min="0" step="0.00000001" required'))}${field('المصدر', inp('s', '', 'maxlength="200"'), 'wide')}</div>`,
       { onOk: async f => { await db.ins('group_fx_rates', { group_id: g.id, currency: f.c.trim().toUpperCase(), as_of: f.d, closing: +f.cl, average: +f.av, source: blank(f.s) }); toast(tr('تم الحفظ')); dashGroup(box, title).catch(() => {}); } }); };
   $$('[data-gfrd]', box).forEach(b => b.onclick = () => busy(b, async () => { await db.del('group_fx_rates', { id: 'eq.' + b.dataset.gfrd }); dashGroup(box, title).catch(() => {}); }));
+  $$('[data-gow]', box).forEach(b => b.onclick = () => { const r = ownInfo.find(z => z.company_id === b.dataset.gow);
+    modal(r.name, `<div class="fg">${field('نسبة ملكية الشركة الأم %', inp('pct', r.pct || '', 'type="number" min="0.01" max="100" step="0.01" required'))}${field('تاريخ الاقتناء', inp('on', r.acquired_on || '', 'type="date"'))}
+      ${field('تكلفة الاستثمار', inp('cost', r.cost || 0, 'type="number" min="0" step="0.01"'))}${field('صافي الأصول بالقيمة العادلة عند الاقتناء', inp('na', r.net_assets || 0, 'type="number" step="0.01"'))}
+      ${field('ملاحظة', inp('note', r.note || '', 'maxlength="500"'), 'wide')}</div>${r.id ? `<button type="button" class="btn sm danger" id="gowd">${esc(tr('ليست شركة تابعة (حذف)'))}</button>` : ''}`,
+      { onOk: async f => { const row = { group_id: g.id, company_id: r.company_id, pct: +f.pct, acquired_on: blank(f.on), cost: +f.cost || 0, net_assets: +f.na || 0, note: blank(f.note) };
+        if (r.id) await db.upd('group_ownership', { id: 'eq.' + r.id }, row); else await db.ins('group_ownership', row); toast(tr('تم الحفظ')); dashGroup(box, title).catch(() => {}); } });
+    const del = $('#gowd'); if (del) del.onclick = async () => { await db.del('group_ownership', { id: 'eq.' + r.id }); $('#dlg').close(); dashGroup(box, title).catch(() => {}); }; });
   $('.gdv', box).onchange = e => { LS.set('waad.gdv', e.target.value); dashGroup(box, title).catch(() => {}); };
   $('.dashp', box).onchange = e => { LS.set('waad.odp', e.target.value); dashGroup(box, title).catch(() => {}); };
   $('#gx', box).onclick = () => tablesXlsx($('#gbody', box), g.name + ' · ' + tr(vt) + ' ' + to);

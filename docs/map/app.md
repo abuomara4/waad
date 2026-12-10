@@ -18,6 +18,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/bankmatch` | finance2.js |
 | `#/bankrec` | financeplus.js |
 | `#/bins` | extras5.js |
+| `#/board` | gov.js |
 | `#/bookings` | finsales.js |
 | `#/branches` | branches.js |
 | `#/budgets` | financeplus.js |
@@ -245,7 +246,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **finsales.js**: bindDnDelivery, bookPublicView, bookToken, bookUrl, chequeLayoutForm, chequePrintBtn, chequeSheet, chqLayout, csStars, csatPublicView, csatToken, csatUrl, dnDeliveryBox, proofForm
 - **flow.js**: badgeT, bindTravelFiles, fdt, journeyHtml, openTravelFile, slaLate, tfBtns, travelBox, ttCls, ttSt, waitAt, waitTxt
 - **forms.js**: customFields, dbAsTpl, fT, formCanDept, formCanWrite, formEdit, formFill, formFillText, formModOn, formOut, formPrint, formPrintGrid, formVals, lastRequest, leaveName, libAsTpl, openDocs, plusDays
-- **gov.js**: doaTable, govTeam, grBadge
+- **gov.js**: doaTable, govDocLink, govFile, govTeam, grBadge
 - **guide.js**: guideImg, guideLink, guidePrint, guideSections, guideWelcome, quizCard, quizDone, quizForm, quizResults
 - **help.js**: helpModal, setupSteps
 - **help_lib.js**: hT, helpFor
@@ -255,7 +256,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **inventory.js**: countView, invSheet, itemImport, itemUnits, stockLevels, trForm, trView, whField, whList, whMap, whName
 - **it.js**: itPriBadge, itStBadge, itTeam, itTicketForm, itTicketView
 - **legal.js**: legalHash, legalHtml, legalView
-- **legalx.js**: dtl, legalRequestForm, legalRequestView, legalTeam, lrBadge
+- **legalx.js**: agClm, dtl, lcBadge, legalRequestForm, legalRequestView, legalTeam, lrBadge
 - **letters.js**: gregOf, hijriOf, imgToLogo, invoiceSheet, letterHtml, periodTxt, printSheet, servicePeriod
 - **marketing.js**: campaignForm, campaignView, mktBadge, roiCls
 - **migrate.js**: colGuess, colMapStep, colSig, readRawFile

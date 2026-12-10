@@ -1712,6 +1712,13 @@ with sync_playwright() as pw:
     o.select_option('.gdv', 'tb'); o.wait_for_function("/متوازن/.test((document.querySelector('#gbody') || {}).innerText || '')", timeout=10000)
     ok(True, 'group currencies: the translated trial balance balances')
     sqlx(f"update companies set book_currency = 'SAR', fx_equity_rate = null where id = '{gsis}'")
+    # 0235: the sister becomes an 80% subsidiary → non-controlling interest in the consolidated balance sheet
+    go(o, '#/parties/customer'); go(o, '#/dash/group'); o.wait_for_selector('.gdv'); o.select_option('.gdv', 'own'); o.wait_for_selector(f'[data-gow="{gsis}"]')
+    o.click(f'[data-gow="{gsis}"]'); o.wait_for_selector('#dlg[open] input[name=pct]'); o.fill('#dlg input[name=pct]', '80'); o.fill('#dlg input[name=cost]', '500'); o.fill('#dlg input[name=na]', '400'); modal_ok(o); o.wait_for_timeout(800)
+    ok(sql("select pct::int from group_ownership") == '80', 'group ownership: the owner records an 80% subsidiary')
+    o.select_option('.gdv', 'bs'); o.wait_for_function("/الشهرة/.test((document.querySelector('#gbody') || {}).innerText || '')", timeout=10000)
+    ok('استبعاد الاستثمار' in o.inner_text('#gbody'), 'group ownership: goodwill and the eliminated investment show in the consolidated balance sheet')
+    sqlx("delete from group_ownership")
     # IFRS 16 remeasurement (0199): a lease in arrears, six months posted and paid, then the rent rises
     go(o, '#/leases'); o.wait_for_selector('#lsn'); o.click('#lsn'); o.wait_for_selector('#dlg[open] input[name=name]')
     ls_start = sql("select date_trunc('month', current_date - interval '6 months')::date::text")
@@ -2073,6 +2080,39 @@ with sync_playwright() as pw:
     o.select_option('#dlg #cpp', label='باقة البطاقة'); o.select_option('#dlg #cpy', 'true'); o.click('#dlg #mok'); o.wait_for_selector('#dlg .mysr-form *', timeout=15000)
     ok(sql("select count(*) from card_payments where yearly and status = 'created' and amount > 0") == '1', 'card pay: the owner starts a yearly payment and Moyasar\'s form appears')
     o.click('#mx'); sqlx("update platform_settings set card_pay_on = false, moyasar_pk = null")
+    # 0231: approval rules editor — a group step («everyone») and the speed report open
+    go(o, '#/docappr?t=rules'); o.wait_for_selector('#aprn'); o.click('#aprn'); o.wait_for_selector('#dlg[open] .apst [data-k]')
+    o.select_option('#dlg .apst[data-i="0"] [data-k]', 'group'); o.wait_for_timeout(200)
+    ok(o.locator('#dlg .apst[data-i="0"] [data-g]').is_visible() and o.locator('#dlg .apst[data-i="0"] [data-k] option[value="mgr:1"]').count() == 1, 'approvals 2: a step can be a group of people or the requester\'s managers')
+    o.click('#mx'); go(o, '#/docappr?t=stats'); o.wait_for_selector('#apbody h2'); ok('المعتمدون' in o.inner_text('#apbody'), 'approvals 2: the approval speed report opens')
+    # 0232: IT catalog — the employee requests a laptop, his manager approves, IT gets the ticket with its steps
+    go(o, '#/it?t=catalog'); o.wait_for_selector('#itcn'); o.click('#itcn'); o.wait_for_selector('#dlg[open] input[name=name]')
+    o.fill('#dlg input[name=name]', 'حاسب محمول للموظف'); o.select_option('#dlg select[name=ap]', 'manager'); o.fill('#dlg textarea[name=tasks]', 'تجهيز الجهاز\nتسليم الجهاز'); modal_ok(o); o.wait_for_timeout(500)
+    go(e, '#/home'); go(e, '#/myit'); e.wait_for_selector('[data-itcat]'); e.click('[data-itcat]'); e.wait_for_selector('#dlg[open] textarea[name=body]'); e.fill('#dlg textarea[name=body]', 'جهازي قديم'); modal_ok(e); e.wait_for_timeout(600)
+    ok(sql("select status from it_tickets where subject = 'حاسب محمول للموظف'") == 'pending_approval', 'IT 2: a catalog request waits for the manager')
+    go(m, '#/home'); go(m, '#/myit'); m.wait_for_selector('[data-itok]'); m.click('[data-itok]'); m.wait_for_timeout(800)
+    ok(sql("select status from it_tickets where subject = 'حاسب محمول للموظف'") == 'open' and sql("select count(*) from it_ticket_tasks k join it_tickets t on t.id = k.ticket_id where t.subject = 'حاسب محمول للموظف'") == '2', 'IT 2: the manager approves and IT gets the ticket with its steps')
+    go(o, '#/it?t=changes'); o.wait_for_selector('#ichn'); o.click('#ichn'); o.wait_for_selector('#dlg[open] input[name=title]')
+    o.fill('#dlg input[name=title]', 'ترقية خادم البريد'); o.fill('#dlg textarea[name=plan]', 'ترقية ليلية'); o.fill('#dlg textarea[name=rb]', 'العودة للنسخة السابقة'); modal_ok(o); o.wait_for_timeout(600)
+    ok(sql("select status from it_changes where title = 'ترقية خادم البريد'") == 'submitted', 'IT 2: a change request is sent for approval')
+    # 0233: clause library — a clause is written and approved by the legal team
+    go(o, '#/legal?t=clauses'); o.wait_for_selector('#clnew'); o.click('#clnew'); o.wait_for_selector('#dlg[open] input[name=title]')
+    o.fill('#dlg input[name=title]', 'القانون الواجب التطبيق'); o.select_option('#dlg select[name=cat]', 'disputes'); o.fill('#dlg textarea[name=body]', 'يخضع هذا العقد لأنظمة المملكة العربية السعودية.'); modal_ok(o); o.wait_for_timeout(500)
+    o.locator('#lgbody tbody tr', has_text='القانون الواجب التطبيق').first.click(); o.wait_for_selector('#dlg[open] #clap'); o.wait_for_timeout(300); o.click('#dlg #clap')
+    for _ in range(10):
+        if sql("select status from contract_clauses where title = 'القانون الواجب التطبيق'") == 'approved': break
+        o.wait_for_timeout(500)
+    if sql("select status from contract_clauses where title = 'القانون الواجب التطبيق'") != 'approved': print('DEBUG clause:', o.inner_text('body')[-400:].replace('\n', ' | '))
+    ok(sql("select status from contract_clauses where title = 'القانون الواجب التطبيق'") == 'approved', 'contracts 2: the legal team adds and approves a library clause')
+    go(o, '#/legal?t=contracts'); o.wait_for_selector('#lgbody h2'); ok('عقود بانتظار المراجعة القانونية' in o.inner_text('#lgbody'), 'contracts 2: the legal team sees contracts waiting for review')
+    # 0234: a circular resolution with an electronic vote from the board portal
+    cg = sql("select company_id from gov_meetings limit 1"); ou = sql(f"select user_id from members where company_id = '{cg}' and role = 'owner' limit 1"); gbid = sql(f"select id from gov_bodies where company_id = '{cg}' limit 1")
+    sqlx(f"insert into gov_members(body_id, company_id, name, role, user_id) values ('{gbid}', '{cg}', 'المالك عضوا', 'member', '{ou}')")
+    go(o, '#/gov?t=circular'); o.wait_for_selector('#gcn'); o.click('#gcn'); o.wait_for_selector('#dlg[open] textarea[name=text]'); o.fill('#dlg textarea[name=text]', 'اعتماد سياسة السفر بالتمرير'); modal_ok(o); o.wait_for_timeout(800)
+    ok(sql("select vote_status from gov_resolutions where text = 'اعتماد سياسة السفر بالتمرير'") == 'open', 'governance 2: a circular resolution opens for voting')
+    o.reload(); o.wait_for_selector('#nav'); go(o, '#/board'); o.wait_for_selector('[data-vt]'); o.locator('[data-vt][data-v="for"]').first.click(); o.wait_for_timeout(800)
+    ok(sql("select count(*) from gov_votes v join gov_resolutions r on r.id = v.resolution_id where r.text = 'اعتماد سياسة السفر بالتمرير' and v.vote = 'for'") == '1', 'governance 2: a member votes from the board portal')
+    go(o, '#/gov?t=policies'); o.wait_for_selector('#gvbody h2'); ok('إقرار الموظفين' in o.inner_text('#gvbody'), 'governance 2: policies show their acknowledgement rate')
     # 0217: the owner (with two-step verification) asks; HR issues a temporary password that is useless without the owner's phone
     gmu = sql("select id from auth.users where email = 'gm@waad.test'"); sqlx("insert into auth.mfa_factors(user_id, factor_type, status) values ('" + gmu + "', 'totp', 'verified')"); sqlx("delete from staff_help_hits")   # the forgot-password tests above share one address
     mc = b.new_context(bypass_csp=True, locale='ar-SA'); mc.add_init_script(INIT); mp = mc.new_page(); mp.goto(BASE + '/waad-app.html'); mp.click('[data-go=in]'); mp.wait_for_selector('#af input[name=email]')

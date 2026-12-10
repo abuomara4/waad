@@ -117,6 +117,10 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0228_approval_engine.sql**: appr_actions, appr_requests, appr_rules
 - **0229_group_currencies.sql**: group_fx_rates
 - **0230_card_payments.sql**: card_payments
+- **0232_it_2.sql**: it_catalog, it_changes, it_problems, it_settings, it_ticket_tasks
+- **0233_contracts_clm.sql**: agreement_clauses, agreement_obligations, contract_clauses, legal_case_fees
+- **0234_governance_2.sql**: gov_disclosures, gov_docs, gov_votes
+- **0235_group_ownership.sql**: group_ownership
 
 ## Functions
 
@@ -315,7 +319,12 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0224_branch_check_once.sql**: an_open
 - **0225_it.sql**: it_alerts, it_cos, it_team_set, it_ticket_note, it_ticket_open, it_ticket_update
 - **0226_legal_affairs.sql**: legal_alerts, legal_cases_emp_guard, legal_cases_no, legal_cos, legal_hearings_guard, legal_request_answer, legal_request_open, legal_team_set
-- **0227_governance.sql**: gov_alerts, gov_cos, gov_meetings_guard, gov_members_guard, gov_resolution_progress, gov_resolutions_guard, gov_team_set
-- **0228_approval_engine.sql**: appr_act, appr_call_sql, appr_can_act, appr_cancel, appr_doc_of, appr_execute, appr_gate, appr_inbox, appr_rules_guard, appr_submit, appr_type_ar
-- **0229_group_currencies.sql**: group_balance_sheet, group_currency_set, group_fx_apply, group_fx_info, group_fx_map, group_fx_sum, group_income_statement, group_pres_set, group_summary, group_trial_balance, my_group_ids
+- **0227_governance.sql**: gov_cos, gov_meetings_guard, gov_resolution_progress, gov_team_set
+- **0228_approval_engine.sql**: appr_call_sql, appr_cancel, appr_execute, appr_type_ar
+- **0229_group_currencies.sql**: group_currency_set, group_fx_apply, group_fx_info, group_fx_map, group_fx_sum, group_pres_set, group_summary, my_group_ids
 - **0230_card_payments.sql**: card_pay_confirm, card_pay_start, card_plans, platform_card_settings, platform_card_settings_set
+- **0231_approval_engine_2.sql**: appr_act, appr_acts_for, appr_can_act, appr_doc_of, appr_expand, appr_gate, appr_inbox, appr_norm, appr_rule_for, appr_rules_guard, appr_stats, appr_submit, appr_user_has_role, doa_apply
+- **0232_it_2.sql**: it_catalog_order, it_change_step, it_hr_events, it_numbers, it_request_decide, it_sla_report, it_tasks_guard, it_ticket_links_guard, it_ticket_problem, it_ticket_system
+- **0233_contracts_clm.sql**: agreement_clauses_set, agreement_legal_decide, agreement_review, agreement_signed, clause_approve, clm_guard, ensure_legal_accounts, legal_provision_set, obligation_next, obligations_due
+- **0234_governance_2.sql**: gov_alerts, gov_disclose, gov_docs_guard, gov_members_guard, gov_resolutions_guard, gov_vote_cast, gov_vote_close, gov_vote_open, my_gov_bodies, policy_ack_stats, policy_meta_set, policy_version
+- **0235_group_ownership.sql**: group_balance_sheet, group_income_statement, group_nci_calc, group_ownership_guard, group_ownership_list, group_trial_balance
