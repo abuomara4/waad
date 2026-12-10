@@ -1929,7 +1929,7 @@ with sync_playwright() as pw:
     lp.fill('#af input[name=email]', 'terms@waad.test'); lp.fill('#af input[name=password]', PW); lp.fill('#af input[name=password2]', PW); lp.click('#ab'); lp.wait_for_timeout(500)
     ok('وافق على الشروط والأحكام' in lp.inner_text('#aerr'), 'sign-up requires accepting the terms and privacy policy')
     lp.check('#af input[name=agree]'); lp.click('#ab'); lp.wait_for_selector('#app .card'); lp.wait_for_timeout(1200)
-    ok(sql("select count(*) from terms_acceptance t join auth.users u on u.id = t.user_id where u.email='terms@waad.test' and version='2026-11'") == '1', 'acceptance of terms version 2026-11 recorded for the new account')
+    ok(sql("select count(*) from terms_acceptance t join auth.users u on u.id = t.user_id where u.email='terms@waad.test' and version='2026-12'") == '1', 'acceptance of terms version 2026-12 recorded for the new account')
     ok(not lp.errors, 'no JS errors on legal pages and sign-up %s' % lp.errors[:2]); lp.context.close()
 
 
