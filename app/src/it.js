@@ -240,7 +240,7 @@ VIEWS['#/it'] = async (page, arg, q) => {
     box.innerHTML = `<div class="card"><h2>${esc(tr('مستوى الخدمة آخر 90 يوما'))}</h2>${tbl([{ t: 'الأولوية', h: r => itPriBadge(r.priority) }, { t: 'الطلبات', r: 1, h: r => r.n }, { t: 'تم حلها', r: 1, h: r => r.resolved },
         { t: 'في الموعد', r: 1, h: r => r.resolved ? `<b class="${r.met / r.resolved >= 0.9 ? 'ok' : 'bad'}">${Math.round(100 * r.met / r.resolved)}%</b>` : '—' },
         { t: 'مفتوحة ومتأخرة', r: 1, h: r => r.late_open ? `<span class="bad">${r.late_open}</span>` : 0 }, { t: 'متوسط وقت الحل (ساعة)', r: 1, h: r => r.avg_hours == null ? '—' : r.avg_hours }], rows, { empty: 'لا توجد طلبات' })}
-      <p class="muted small">${esc(tr('المستهدف حسب الأولوية: عاجلة 4 ساعات، عالية يوم، عادية 3 أيام، منخفضة 5 أيام، بالساعات الفعلية لا ساعات العمل.'))}</p></div>`;
+      <p class="muted small">${esc(tr('المستهدف حسب الأولوية: عاجلة 4 ساعات، عالية يوم، عادية 3 أيام، منخفضة 5 أيام. يُحسب بساعات العمل إذا فُعّل ذلك في «الفريق والإعدادات».'))}</p></div>`;
   }
 
   if (tab === 'team') {
@@ -255,9 +255,15 @@ VIEWS['#/it'] = async (page, arg, q) => {
         <label class="row" style="gap:8px"><input type="checkbox" name="off" ${st && st.auto_offboard ? 'checked' : ''}> ${esc(tr('طلب إيقاف تلقائي عند انتهاء الخدمة'))}</label>
         ${field('خطوات التجهيز (سطر لكل خطوة)', `<textarea name="ont" rows="4">${esc(st ? st.onboard_tasks.join('\n') : 'إنشاء البريد الإلكتروني\nإنشاء حسابات الأنظمة حسب الوظيفة\nتجهيز الجهاز وتسليمه\nتعريف الموظف بسياسة استخدام الأجهزة')}</textarea>`, 'wide')}
         ${field('خطوات الإيقاف (تُضاف إليها صلاحياته وأجهزته)', `<textarea name="offt" rows="3">${esc(st ? st.offboard_tasks.join('\n') : 'إيقاف البريد الإلكتروني وتحويله\nنسخ ملفات العمل المهمة\nإيقاف كل الحسابات')}</textarea>`, 'wide')}
+        <div class="wide"><h3>${esc(tr('مستوى الخدمة بساعات العمل'))}</h3></div>
+        <label class="row" style="gap:8px"><input type="checkbox" name="uh" ${st && st.use_hours ? 'checked' : ''}> ${esc(tr('احسب مواعيد الطلبات بساعات العمل لا بالساعات الفعلية'))}</label>
+        ${field('بداية الدوام', `<input type="time" name="ds" value="${esc(st ? String(st.day_start).slice(0, 5) : '08:00')}">`)}${field('نهاية الدوام', `<input type="time" name="de" value="${esc(st ? String(st.day_end).slice(0, 5) : '17:00')}">`)}
+        <div class="wide row" style="gap:10px;flex-wrap:wrap">${['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'].map((dn, i) => `<label class="small"><input type="checkbox" name="wd${i}" style="width:auto" ${(st ? st.work_days : [0, 1, 2, 3, 4]).includes(i) ? 'checked' : ''}> ${esc(tr(dn))}</label>`).join('')}</div>
+        <p class="muted small wide">${esc(tr('تُستثنى العطل الرسمية المسجلة في المنشأة. الأولوية العاجلة 4 ساعات عمل، والعالية يوم عمل، والعادية 3 أيام عمل، والمنخفضة 5 أيام عمل.'))}</p>
         <div class="wide"><button type="submit" class="btn pri" id="itss">${esc(tr('حفظ'))}</button></div></form></div>`);
     $('#itsf', box).onsubmit = async ev => { ev.preventDefault(); const f = formData($('#itsf', box)), lines = v => (v || '').split('\n').map(x => x.trim()).filter(Boolean);
-      const row = { company_id: S.cid, auto_onboard: !!f.on, auto_offboard: !!f.off, onboard_tasks: lines(f.ont), offboard_tasks: lines(f.offt), updated_at: new Date().toISOString() };
+      const wd = [0, 1, 2, 3, 4, 5, 6].filter(i => f['wd' + i]); if (!wd.length) { toast(tr('اختر يوم عمل واحدا على الأقل')); return; }
+      const row = { company_id: S.cid, auto_onboard: !!f.on, auto_offboard: !!f.off, onboard_tasks: lines(f.ont), offboard_tasks: lines(f.offt), use_hours: !!f.uh, day_start: f.ds || '08:00', day_end: f.de || '17:00', work_days: wd, updated_at: new Date().toISOString() };
       try { if (st) await db.upd('it_settings', { company_id: 'eq.' + S.cid }, row); else await db.ins('it_settings', row); toast(tr('تم الحفظ')); route(); } catch (e) { toast(e.message); } };
     $$('[data-itt]', box).forEach(c => c.onchange = async () => { try { await db.rpc('it_team_set', { p_company: S.cid, p_user: c.dataset.itt, p_on: c.checked }); toast(tr('تم الحفظ')); } catch (e) { c.checked = !c.checked; toast(e.message); } });
   }

@@ -246,7 +246,7 @@ async function fnCall(name, body) {
 }
 // attachments (0198): a file is saved in its row as before, then the «files» function moves it to Storage (best effort: if that
 // fails it stays in the database and keeps working; the notify job moves it later). Reads take the row's copy or a one-minute link.
-const FILE_TBL = new Set(['agreement_files', 'archive_docs', 'candidate_files', 'company_document_files', 'contract_files', 'custody_files', 'document_files',
+const FILE_TBL = new Set(['gov_docs', 'agreement_files', 'archive_docs', 'candidate_files', 'company_document_files', 'contract_files', 'custody_files', 'document_files',
   'project_docs', 'purchase_bill_files', 'request_attachments', 'supplier_inbox_files', 'travel_files', 'vehicle_files', 'mail_applications']);
 function fileMove(table, id) { if (!DEMO && S.session) fnCall('files', { action: 'move', table, id }).catch(() => {}); }
 // files saved by a database function (request and travel attachments): move the ones this user can see that still wait
@@ -748,6 +748,8 @@ async function boot() {
   if (typeof careersToken === 'function' && careersToken()) return careersView(careersToken());
   if (typeof quoteToken === 'function' && quoteToken()) return quotePublicView(quoteToken());   // a customer answers a quotation: no sign-in
   if (typeof csatToken === 'function' && csatToken()) return csatPublicView(csatToken());   // a customer rates the service: no sign-in
+  if (typeof gpToken === 'function' && gpToken()) return gpPublicView(gpToken());   // 0237: an external board member's private link
+  if (typeof csignToken === 'function' && csignToken()) return csignPublicView(csignToken());   // 0237: the other party signs a contract
   if (typeof bookToken === 'function' && bookToken()) return bookPublicView(bookToken());   // a customer books an appointment: no sign-in
   if (typeof kioskToken === 'function' && kioskToken()) return kioskView(kioskToken());   // the attendance kiosk on a tablet: no sign-in
   if (typeof ppToken === 'function' && ppToken()) return projectPortalView(ppToken());   // a customer follows his project: no sign-in

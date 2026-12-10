@@ -71,6 +71,21 @@ Deno.serve(async req => {
     return reply({ url, inline, mime: row.mime, name: safeName(row.file_name) });
   }
 
+  // a board document opened from an external member's private link (0237): the link is checked by the database, not a login
+  if (p.action === 'gov_url') {
+    if (!okId(p.id) || typeof p.token !== 'string' || !/^[0-9a-f]{64}$/.test(p.token)) return reply({ error: 'bad request' }, 400);
+    const ok = await service('gov_portal_doc_ok', { p_token: p.token, p_doc: p.id }).catch(() => false);
+    if (ok !== true) return reply({ error: 'المرفق غير موجود' }, 404);
+    const g = await fetch(`${URL_}/rest/v1/gov_docs?id=eq.${p.id}&select=path,file_name,mime,data`, { headers: SV });
+    const [row] = g.ok ? await g.json() : [];
+    if (!row) return reply({ error: 'المرفق غير موجود' }, 404);
+    if (!row.path) return reply({ data: row.data, mime: row.mime, name: safeName(row.file_name) });   // not moved yet: the bytes themselves
+    const r = await fetch(`${URL_}/storage/v1/object/sign/${BUCKET}/${row.path}`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 60 }) });
+    if (!r.ok) return reply({ error: 'sign ' + r.status }, 502);
+    const { signedURL } = await r.json();
+    return reply({ url: `${URL_}/storage/v1${signedURL}&download=${encodeURIComponent(safeName(row.file_name))}`, mime: row.mime, name: safeName(row.file_name) });
+  }
+
   if (p.action === 'sweep') {
     let moved = 0, failed = 0, removed = 0;
     try {

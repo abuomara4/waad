@@ -1166,7 +1166,10 @@ with sync_playwright() as pw:
     emp_m = sql("select m.employee_id from members m join auth.users u on u.id=m.user_id where u.email='mohammed@waad.test'")
     go(o, '#/petty'); o.wait_for_selector('#npf'); o.click('#npf'); o.select_option('#dlg select[name=emp]', emp_m); o.fill('#dlg input[name=amount]', '500'); o.fill('#dlg input[name=ceiling]', '1000'); o.select_option('#dlg select[name=from]', '1120'); modal_ok(o); o.wait_for_timeout(700)
     ok(sql("select count(*) from petty_funds where status='active'") == '1', 'petty cash fund opened for the employee')
-    e.reload(); e.wait_for_selector('#nav'); ok(e.locator('#nav a[href="#/mypetty"]').count() == 1, 'the employee sees «my petty cash» in his menu')
+    e.reload()
+    try: e.wait_for_selector('#nav', timeout=30000)
+    except Exception: print('DEBUG employee page:', e.url, e.inner_text('body')[:500].replace('\n', ' | '), e.errors[-3:]); raise
+    ok(e.locator('#nav a[href="#/mypetty"]').count() == 1, 'the employee sees «my petty cash» in his menu')
     go(e, '#/mypetty'); e.wait_for_selector('#mpc'); ok('500.00' in e.inner_text('#page'), 'the employee sees his fund balance')
     e.click('#mpc'); e.wait_for_selector('#pcl'); e.fill('#pcl tr:nth-child(1) [data-k=desc]', 'قرطاسية'); e.fill('#pcl tr:nth-child(1) [data-k=amount]', '120'); e.fill('#pcl tr:nth-child(1) [data-k=ref]', 'R-1'); modal_ok(e); e.wait_for_timeout(600)
     ok('PCC-0001' in e.inner_text('#page'), 'the employee submits a settlement')
@@ -1719,6 +1722,7 @@ with sync_playwright() as pw:
     o.select_option('.gdv', 'bs'); o.wait_for_function("/الشهرة/.test((document.querySelector('#gbody') || {}).innerText || '')", timeout=10000)
     ok('استبعاد الاستثمار' in o.inner_text('#gbody'), 'group ownership: goodwill and the eliminated investment show in the consolidated balance sheet')
     sqlx("delete from group_ownership")
+    o.select_option('.gdv', 'icm'); o.wait_for_selector('#gict', timeout=10000); ok('الفرق المقبول' in o.inner_text('#gbody'), 'digital: the inter-company document matching opens')
     # IFRS 16 remeasurement (0199): a lease in arrears, six months posted and paid, then the rent rises
     go(o, '#/leases'); o.wait_for_selector('#lsn'); o.click('#lsn'); o.wait_for_selector('#dlg[open] input[name=name]')
     ls_start = sql("select date_trunc('month', current_date - interval '6 months')::date::text")
@@ -2113,6 +2117,36 @@ with sync_playwright() as pw:
     o.reload(); o.wait_for_selector('#nav'); go(o, '#/board'); o.wait_for_selector('[data-vt]'); o.locator('[data-vt][data-v="for"]').first.click(); o.wait_for_timeout(800)
     ok(sql("select count(*) from gov_votes v join gov_resolutions r on r.id = v.resolution_id where r.text = 'اعتماد سياسة السفر بالتمرير' and v.vote = 'for'") == '1', 'governance 2: a member votes from the board portal')
     go(o, '#/gov?t=policies'); o.wait_for_selector('#gvbody h2'); ok('إقرار الموظفين' in o.inner_text('#gvbody'), 'governance 2: policies show their acknowledgement rate')
+    # 0237: an external board member votes through his private link, without a login
+    gxm = sql(f"select id from gov_members where company_id = '{cg}' and user_id is null limit 1") or ''
+    if not gxm:
+        sqlx(f"insert into gov_members(body_id, company_id, name, role) values ('{gbid}', '{cg}', 'عضو خارجي', 'independent')"); gxm = sql(f"select id from gov_members where company_id = '{cg}' and user_id is null limit 1")
+    gtok = o.evaluate(f"db.rpc('gov_member_link', {{ p_member: '{gxm}', p_on: true }})")
+    sqlx(f"insert into gov_resolutions(body_id, company_id, text, vote_status, vote_ends) values ('{gbid}', '{cg}', 'اعتماد تقرير المراجعة الخارجية', 'open', now() + interval '2 days')")
+    gp = new_page(b); gp.evaluate(f"location.hash = '#/gp/{gtok}'"); gp.reload(); gp.wait_for_selector('.portal [data-vt]', timeout=15000)
+    ok('بوابة المجلس' in gp.inner_text('.portal'), 'digital: the external member opens his portal from the private link')
+    gp.locator('.portal [data-vt][data-v="for"]').first.click(); gp.wait_for_timeout(1000)
+    ok(sql("select count(*) from gov_votes v join gov_resolutions r on r.id = v.resolution_id where r.text = 'اعتماد تقرير المراجعة الخارجية'") == '1', 'digital: the external member votes without a Waad account')
+    gp.context.close()
+    # 0237: the other party signs a contract through its link (drawn signature), then the company signs inside Waad
+    cust = sql(f"select id from parties where company_id = '{cg}' and kind = 'customer' limit 1")
+    sqlx(f"insert into agreements(company_id, no, direction, party_id, kind, title, start_date, value, lifecycle) values ('{cg}', 'AG-E2E', 'sale', '{cust}', 'service', 'عقد صيانة سنوي', current_date, 24000, 'approved')")
+    agid = sql("select id from agreements where title = 'عقد صيانة سنوي' order by created_at desc limit 1")
+    stok = o.evaluate(f"db.rpc('agreement_sign_send', {{ p_agreement: '{agid}', p_name: 'مدير العميل', p_email: null }})")
+    cs = new_page(b); cs.evaluate(f"location.hash = '#/csign/{stok}'"); cs.reload(); cs.wait_for_selector('#cspad canvas', timeout=15000)
+    ok('عقد صيانة سنوي' in cs.inner_text('.portal'), 'digital: the other party reads the contract from the link')
+    cs.fill('#csn', 'مدير العميل'); cs.fill('#csi', '1010101010'); bx = cs.locator('#cspad canvas').bounding_box()
+    cs.mouse.move(bx['x'] + 20, bx['y'] + 30); cs.mouse.down()
+    for k in range(1, 12): cs.mouse.move(bx['x'] + 20 + k * 25, bx['y'] + 30 + (k % 3) * 20)
+    cs.mouse.up(); cs.check('#csa'); cs.click('#css'); cs.wait_for_timeout(1500)
+    ok(sql(f"select status from agreement_signatures where agreement_id = '{agid}' and side = 'them'") == 'signed', 'digital: the other party signs with a drawn signature through the link')
+    cs.context.close()
+    o.evaluate(f"db.rpc('agreement_sign_ours', {{ p_agreement: '{agid}', p_name: 'المدير العام', p_title: 'المدير العام', p_signature: 'data:image/png;base64,' + 'A'.repeat(400) }})")
+    ok(sql(f"select lifecycle from agreements where id = '{agid}'") == 'signed', 'digital: with both signatures the contract is signed')
+    # 0237: board evaluation and the related-party register open for the secretariat
+    go(o, '#/gov?t=evaluations'); o.wait_for_selector('#gevn'); o.click('#gevn'); o.wait_for_selector('#dlg[open] textarea[name=q]'); modal_ok(o); o.wait_for_timeout(600)
+    ok(sql("select count(*) from gov_evaluations") != '0', 'digital: the secretariat opens an annual board evaluation')
+    go(o, '#/gov?t=rpt'); o.wait_for_selector('#grpn'); ok('سجل التعاملات مع الأطراف ذات العلاقة' in o.inner_text('#gvbody'), 'digital: the related-party register opens')
     # 0217: the owner (with two-step verification) asks; HR issues a temporary password that is useless without the owner's phone
     gmu = sql("select id from auth.users where email = 'gm@waad.test'"); sqlx("insert into auth.mfa_factors(user_id, factor_type, status) values ('" + gmu + "', 'totp', 'verified')"); sqlx("delete from staff_help_hits")   # the forgot-password tests above share one address
     mc = b.new_context(bypass_csp=True, locale='ar-SA'); mc.add_init_script(INIT); mp = mc.new_page(); mp.goto(BASE + '/waad-app.html'); mp.click('[data-go=in]'); mp.wait_for_selector('#af input[name=email]')

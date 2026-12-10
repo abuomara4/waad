@@ -21,7 +21,7 @@ def factors_of(uid):
     raw = psql(f"select '@@' || coalesce(json_agg(json_build_object('id', id, 'factor_type', factor_type, 'status', status, 'friendly_name', friendly_name)), '[]') from auth.mfa_factors where user_id = {lit(uid)};")
     return json.loads(raw or '[]')
 LOG = []
-FILE_TABLES = {'agreement_files', 'archive_docs', 'candidate_files', 'company_document_files', 'contract_files', 'custody_files', 'document_files',
+FILE_TABLES = {'gov_docs', 'agreement_files', 'archive_docs', 'candidate_files', 'company_document_files', 'contract_files', 'custody_files', 'document_files',
                'project_docs', 'purchase_bill_files', 'request_attachments', 'supplier_inbox_files', 'travel_files', 'vehicle_files', 'mail_applications'}
 FILE_STORE = '/tmp/waad-mock-files-' + PG_PORT
 
@@ -159,6 +159,14 @@ class H(BaseHTTPRequestHandler):
             inline = bool(re.fullmatch(r'application/pdf|image/(jpeg|png|webp|gif)', (row['mime'] or '').lower()))
             q = urllib.parse.urlencode({'mime': row['mime'] or '', **({} if inline else {'download': row['file_name'] or 'file'})})
             return self.send(200, {'url': f'http://localhost:{HTTP_PORT}/mockstore/{row["path"]}?{q}', 'inline': inline, 'mime': row['mime'], 'name': row['file_name']})
+        if a == 'gov_url':   # 0237: a board document from an external member's private link
+            tok = str(b.get('token') or '')
+            if not re.fullmatch(r'[0-9a-f]{64}', tok) or not re.fullmatch(r'[0-9a-f-]{36}', str(i or '')): return self.send(400, {'error': 'bad request'})
+            if psql(f"select '@@' || public.gov_portal_doc_ok({lit(tok)}, {lit(i)})") != 'true': return self.send(404, {'error': 'المرفق غير موجود'})
+            row = json.loads(psql(f"select '@@' || row_to_json(x) from (select path, file_name, mime, data from public.gov_docs where id = {lit(i)}) x"))
+            if not row['path']: return self.send(200, {'data': row['data'], 'mime': row['mime'], 'name': row['file_name']})
+            q = urllib.parse.urlencode({'mime': row['mime'] or '', 'download': row['file_name'] or 'file'})
+            return self.send(200, {'url': f'http://localhost:{HTTP_PORT}/mockstore/{row["path"]}?{q}', 'mime': row['mime'], 'name': row['file_name']})
         if a == 'sweep':
             if psql(f"select '@@' || public.file_sweep_ok({lit(b.get('key'))})") != 'true': return self.send(403, {'error': 'forbidden'})
             moved = removed = 0

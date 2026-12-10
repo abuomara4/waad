@@ -5,7 +5,7 @@ const C = '11111111-2222-3333-4444-555555555555', R = 'aaaaaaaa-bbbb-cccc-dddd-e
 Deno.test('files: only the attachment tables are accepted', () => {
   assert(okTable('request_attachments') && okTable('candidate_files'));
   assert(!okTable('employees') && !okTable('__proto__') && !okTable('constructor') && !okTable(''));
-  assertEquals(Object.keys(FILE_TABLES).length, 14);
+  assertEquals(Object.keys(FILE_TABLES).length, 15);   // + gov_docs (0237)
 });
 Deno.test('files: the path is company/table/row, and nothing else gets through', () => {
   assertEquals(objectPath(C, 'document_files', R), `${C}/document_files/${R}`);

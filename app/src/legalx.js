@@ -162,6 +162,7 @@ const AG_LC = { draft: 'صياغة', legal_review: 'مراجعة قانونية'
 const CL_CAT = { general: 'عام', payment: 'الدفع', liability: 'المسؤولية والتعويض', confidentiality: 'السرية', termination: 'الإنهاء', disputes: 'حل النزاعات', delivery: 'التسليم', warranty: 'الضمان', other: 'أخرى' };
 const lcBadge = s => `<span class="badge ${s === 'signed' ? 'ok' : s === 'approved' ? 'ok' : s === 'legal_review' ? 'wait' : ''}">${esc(tr(AG_LC[s || 'draft']))}</span>`;
 async function agClm(a) {
+  const sigs = await db.get('agreement_signatures', { agreement_id: 'eq.' + a.id, status: 'neq.cancelled', select: 'id,side,status,signer_name,signer_title,signer_id_no,signed_at,ip,text_hash,token,expires_at', order: 'created_at' }).catch(() => []);
   const [lib, mine, obs, pr] = await Promise.all([db.get('contract_clauses', { company_id: 'eq.' + S.cid, status: 'eq.approved', order: 'category,title' }).catch(() => []),
     db.get('agreement_clauses', { agreement_id: 'eq.' + a.id, order: 'sort' }).catch(() => []), db.get('agreement_obligations', { agreement_id: 'eq.' + a.id, order: 'due' }).catch(() => []),
     a.party_id ? db.get('parties', { id: 'eq.' + a.party_id, select: 'name' }).catch(() => []) : []]);
@@ -176,8 +177,13 @@ async function agClm(a) {
     <div class="row" style="gap:6px;flex-wrap:wrap;margin:10px 0">
       ${draft && editor ? `<button type="button" class="btn pri" id="clrv">${esc(tr('إرسال للمراجعة القانونية'))}</button>` : ''}
       ${lc === 'legal_review' && legal ? `<button type="button" class="btn pri" data-lgd="1">${esc(tr('اعتماد قانوني'))}</button><button type="button" class="btn danger" data-lgd="0">${esc(tr('إعادة بملاحظات'))}</button>` : ''}
-      ${lc === 'approved' && editor ? `<button type="button" class="btn pri" id="clsg">${esc(tr('تسجيل التوقيع'))}</button>` : ''}
+      ${lc === 'approved' && editor && !sigs.some(x => x.side === 'us' && x.status === 'signed') ? `<button type="button" class="btn pri" id="clsg">${esc(tr('توقيع المنشأة إلكترونيا'))}</button>` : ''}
+      ${lc === 'approved' && editor && !sigs.some(x => x.side === 'them' && x.status === 'signed') ? `<button type="button" class="btn" id="clst">${esc(tr('رابط توقيع الطرف الآخر'))}</button>` : ''}
       <button type="button" class="btn" id="clpr">${esc(tr('طباعة العقد'))}</button></div>
+    ${sigs.length ? `<h3>${esc(tr('التوقيع الإلكتروني'))}</h3>${sigs.map(x => `<div class="small" style="border-bottom:1px solid var(--line);padding:5px 0"><b>${esc(tr(x.side === 'us' ? 'عن المنشأة' : 'عن الطرف الآخر'))}</b>: ${esc(x.signer_name || '—')}${x.signer_title ? ' · ' + esc(x.signer_title) : ''}
+      ${x.status === 'signed' ? ` <span class="badge ok">${esc(tr('وقّع'))}</span> <span class="num">${esc(String(x.signed_at).slice(0, 16).replace('T', ' '))}</span>${x.ip ? ` · IP <span class="num" dir="ltr">${esc(x.ip)}</span>` : ''}${x.signer_id_no ? ` · ${esc(tr('هوية أو سجل'))} <span class="num">${esc(x.signer_id_no)}</span>` : ''}`
+        : ` <span class="badge wait">${esc(tr('بانتظار التوقيع'))}</span>${x.token ? ` <button type="button" class="btn sm" data-sgl="${x.token}">${esc(tr('الرابط'))}</button>` : ''}`}
+      <div class="muted" dir="ltr" style="font-size:11px">SHA-256 ${esc(x.text_hash || '')}</div></div>`).join('')}` : ''}
     <h3>${esc(tr('الالتزامات والتسليمات'))}</h3>
     ${tbl([{ t: 'الالتزام', h: o => esc(o.title) + `<div class="small muted">${esc(tr(o.side === 'us' ? 'علينا' : 'على الطرف الآخر'))}${o.every_months ? ' · ' + esc(tr('يتكرر كل')) + ' ' + o.every_months + ' ' + esc(tr('شهر')) : ''}${o.owner_name ? ' · ' + esc(o.owner_name) : ''}</div>` },
       { t: 'الموعد', h: o => fdate(o.due) + (o.status === 'open' && o.due < today() ? ` <span class="badge bad">${esc(tr('متأخر'))}</span>` : '') },
@@ -191,8 +197,20 @@ async function agClm(a) {
   if ($('#clrv', d)) $('#clrv', d).onclick = e => run(e.target, () => db.rpc('agreement_review', { p_agreement: a.id }));
   $$('[data-lgd]', d).forEach(b => b.onclick = async () => { const ok = b.dataset.lgd === '1', note = ok ? '' : prompt(tr('الملاحظات المطلوب تعديلها')) || '';
     if (!ok && note.trim().length < 3) return; run(b, () => db.rpc('agreement_legal_decide', { p_agreement: a.id, p_ok: ok, p_note: note })); });
-  if ($('#clsg', d)) $('#clsg', d).onclick = () => { d.close(); dlg(tr('تسجيل التوقيع'), `<div class="fg">${field('تاريخ التوقيع', `<input type="date" name="on" value="${today()}" required>`)}${field('وقّع عن المنشأة', inp('ours', '', 'maxlength="150"'))}${field('وقّع عن الطرف الآخر', inp('theirs', '', 'maxlength="150"'))}</div>`,
-    async f => { await db.rpc('agreement_signed', { p_agreement: a.id, p_on: f.on, p_ours: f.ours, p_theirs: f.theirs }); toast(tr('سُجّل التوقيع')); route(); }); };
+  // our authorised signatory draws the signature in Waad; the other party gets a private link (0237)
+  if ($('#clsg', d)) $('#clsg', d).onclick = () => { d.close(); const m = modal(tr('توقيع المنشأة إلكترونيا'), `<p class="small muted" style="margin-top:0">${esc(tr('يُحفظ التوقيع مع بصمة نص العقد (SHA-256) والوقت والعنوان، ولا يتغير بعده.'))}</p>
+      <div class="fg">${field('اسم الموقّع عن المنشأة', inp('n', '', 'required maxlength="150"'))}${field('صفته', inp('t', '', 'maxlength="150" placeholder="' + esc(tr('مثال: المدير العام')) + '"'))}</div><div id="sgpad"></div>`,
+      { ok: tr('توقيع'), wide: true, onOk: async f => { if (pad.empty()) throw new Error(tr('ارسم توقيعك أولا'));
+        await db.rpc('agreement_sign_ours', { p_agreement: a.id, p_name: f.n, p_title: f.t, p_signature: pad.png() }); toast(tr('وُقّع عن المنشأة')); const [x] = await db.get('agreements', { id: 'eq.' + a.id }); agClm(x || a); } });
+    const pad = signPad($('#sgpad', m)); };
+  const shareSign = t => { const url = location.origin + location.pathname + '#/csign/' + t, msg = tr('نرجو مراجعة العقد وتوقيعه إلكترونيا من الرابط:') + '\n' + url;
+    const m = modal(tr('رابط توقيع الطرف الآخر'), `<p class="small muted" style="margin-top:0">${esc(tr('يفتح الطرف الآخر العقد من الرابط دون حساب، ويوقّع باسمه ورقم هويته أو سجله. الرابط صالح 30 يوما، ولا يعمل إذا تغيّر نص العقد.'))}</p>
+      <input readonly id="sgu" value="${esc(url)}" dir="ltr"><div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn" id="sgc">${esc(tr('نسخ الرابط'))}</button>
+      <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">${esc(tr('واتساب'))}</a><a class="btn" href="mailto:?subject=${encodeURIComponent(tr('توقيع عقد'))}&body=${encodeURIComponent(msg)}">${esc(tr('بريد'))}</a></div>`, { wide: true });
+    $('#sgc', m).onclick = () => { navigator.clipboard && navigator.clipboard.writeText(url); toast(tr('نُسخ الرابط')); }; };
+  if ($('#clst', d)) $('#clst', d).onclick = () => { d.close(); dlg(tr('رابط توقيع الطرف الآخر'), `<div class="fg">${field('اسم الموقّع المتوقع', inp('n', '', 'maxlength="150"'))}${field('بريده (اختياري)', inp('e', '', 'type="email" maxlength="200" dir="ltr"'))}</div>`,
+    async f => { const t = await db.rpc('agreement_sign_send', { p_agreement: a.id, p_name: f.n, p_email: blank(f.e) }); setTimeout(() => shareSign(t), 300); }, { ok: tr('إنشاء الرابط') }); };
+  $$('[data-sgl]', d).forEach(b => b.onclick = () => { d.close(); shareSign(b.dataset.sgl); });
   $('#clpr', d).onclick = () => { const n = document.createElement('div');
     n.innerHTML = `<h2>${esc(a.title)}</h2><p>${esc(tr('رقم العقد'))}: <b>${esc(a.no || '')}</b> · ${esc(tr('الطرف'))}: <b>${esc((pr[0] || {}).name || '')}</b> · ${esc(tr('من'))} ${esc(a.start_date || '')}${a.end_date ? ' ' + esc(tr('إلى')) + ' ' + esc(a.end_date) : ''} · ${esc(tr('القيمة'))} ${money(a.value)}</p>`
       + $('#clprint', d).innerHTML + `<div style="display:flex;justify-content:space-between;margin-top:40px"><div>${esc(tr('عن المنشأة'))}: ${esc(a.our_signatory || '')}<br><br>____________</div><div>${esc(tr('عن الطرف الآخر'))}: ${esc(a.their_signatory || '')}<br><br>____________</div></div>`;
@@ -200,4 +218,30 @@ async function agClm(a) {
   $$('[data-obd]', d).forEach(b => b.onclick = () => run(b, () => db.upd('agreement_obligations', { id: 'eq.' + b.dataset.obd }, { status: 'done' })));
   if ($('#obadd', d)) $('#obadd', d).onclick = e => { const t = $('#obt', d).value.trim(), due = $('#obdd', d).value; if (t.length < 2 || !due) { toast(tr('اكتب الالتزام وموعده')); return; }
     run(e.target, () => db.ins('agreement_obligations', { agreement_id: a.id, company_id: S.cid, title: t, side: $('#obs', d).value, due, every_months: blank($('#obe', d).value), owner_name: blank($('#obo', d).value.trim()) })); };
+}
+
+/* ---------- 0237: the other party signs a contract through a private link (no login) ---------- */
+const csignToken = () => (location.hash.match(/^#\/csign\/([0-9a-f]{64})/) || [])[1] || null;
+async function csignPublicView(token) {
+  document.title = tr('توقيع عقد') + ' · ' + tr('وعد');
+  $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
+  let o = null; try { o = await db.rpc('agreement_sign_view', { p_token: token }); } catch (e) { o = null; }
+  const box = $('.portal');
+  if (!o) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2></div>`; return; }
+  const closed = o.signed || o.expired || o.changed;
+  box.innerHTML = `<div class="phead"><div>${o.logo ? `<img src="${esc(o.logo)}" alt="" style="max-height:48px">` : ''}<h1>${esc(o.company)}</h1><div class="small muted">${esc(tr('توقيع عقد إلكترونيا'))}</div></div><button class="btn sm" id="plg">${LANG === 'en' ? 'العربية' : 'English'}</button></div>
+    <div class="card"><div style="white-space:pre-wrap" data-nt>${esc(o.text)}</div><div class="muted" dir="ltr" style="font-size:11px;margin-top:8px">SHA-256 ${esc(o.hash || '')}</div></div>
+    <div class="card">${o.signed ? `<h2>${esc(tr('وُقّع هذا العقد'))}</h2><p class="num">${esc(String(o.signed_at).slice(0, 16).replace('T', ' '))}</p>` : o.expired ? `<h2>${esc(tr('انتهت صلاحية الرابط، اطلب رابطا جديدا'))}</h2>`
+      : o.changed ? `<h2>${esc(tr('تغيّر نص العقد بعد إرساله، اطلب رابطا جديدا'))}</h2>` : `<h2>${esc(tr('التوقيع'))}</h2>
+      <div class="fg">${field('الاسم الكامل', `<input id="csn" maxlength="150" value="${esc(o.name || '')}">`)}${field('الصفة', '<input id="cst" maxlength="150">')}${field('رقم الهوية أو السجل التجاري', '<input id="csi" maxlength="40" dir="ltr">')}</div>
+      <div id="cspad"></div><label class="row small" style="gap:8px;margin-top:8px"><input type="checkbox" id="csa" style="width:auto"> ${esc(tr('اطلعت على نص العقد وأوافق عليه، وأقر بأن هذا توقيعي'))}</label>
+      <p class="small muted">${esc(tr('يُحفظ مع توقيعك وقت التوقيع وعنوان الجهاز وبصمة نص العقد أعلاه.'))}</p><div class="err" id="cse"></div><button class="btn pri" id="css">${esc(tr('توقيع العقد'))}</button>`}</div>
+    <p class="small muted" style="text-align:center">${esc(tr('نظام وعد'))}</p>`;
+  $('#plg').onclick = () => { setLang(LANG === 'en' ? 'ar' : 'en'); csignPublicView(token); };
+  if (closed) return;
+  const pad = signPad($('#cspad', box));
+  $('#css', box).onclick = () => busy($('#css', box), async () => { try {
+    if (pad.empty()) throw new Error(tr('ارسم توقيعك أولا'));
+    await db.rpc('agreement_sign_submit', { p_token: token, p_name: $('#csn').value, p_title: $('#cst').value, p_id_no: $('#csi').value, p_signature: pad.png(), p_agree: $('#csa').checked });
+    csignPublicView(token); } catch (e) { $('#cse').textContent = e.message; } });
 }

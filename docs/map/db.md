@@ -121,6 +121,8 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0233_contracts_clm.sql**: agreement_clauses, agreement_obligations, contract_clauses, legal_case_fees
 - **0234_governance_2.sql**: gov_disclosures, gov_docs, gov_votes
 - **0235_group_ownership.sql**: group_ownership
+- **0236_group_ownership_2.sql**: group_gw_impairments, group_ownership_changes
+- **0237_enterprise_digital.sql**: agreement_signatures, gov_eval_answers, gov_evaluations, gov_member_links, gov_rpt, group_ic_reviews
 
 ## Functions
 
@@ -239,7 +241,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0139_zatca_branch_units.sql**: company_export_data, zatca_can_send, zatca_claim, zatca_doc_data, zatca_docs_guard, zatca_enqueue, zatca_prev_hash, zatca_unit_creds, zatca_unit_off, zatca_unit_onboard_failed, zatca_unit_onboard_info, zatca_unit_onboarded, zatca_unit_prev_hash, zatca_waiting
 - **0140_company_groups.sql**: companies_group_guard, group_company_create, group_company_remove, group_create, group_rename, my_companies, my_group, platform_companies
 - **0141_group_reports.sql**: group_account_names, group_can, group_need
-- **0142_group_eliminations.sql**: group_accounts, group_ic_lines, group_ic_recon, group_link_parties, group_sisters, parties_group_guard
+- **0142_group_eliminations.sql**: group_accounts, group_ic_recon, group_link_parties, group_sisters, parties_group_guard
 - **0143_sales_reps.sql**: rep_360, rep_list, rep_net_sales, sales_rep_guard, sales_target_set
 - **0144_pos_shifts.sql**: pos_shift_close, pos_shift_open, pos_shift_summary, sales_invoices_pos, sales_invoices_pos_lock
 - **0145_manufacturing.sql**: bom_delete, bom_save, mo_cancel, mo_complete, mo_needs, mo_save, mrp_plan
@@ -290,7 +292,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0195_departments_reports.sql**: archive_can, company_analytics, dept_can, report_sections
 - **0196_ifrs16_leases.sql**: ensure_lease_accounts, lease_delete, lease_end, lease_save, lease_start
 - **0197_analytic_dims.sql**: dim_report, jl_dims_row, post_journal, reverse_journal
-- **0198_files_storage.sql**: company_files_bytes, file_move_batch, file_move_done, file_move_one, file_sweep_ok, file_tables, file_trash_add, file_trash_back, file_trash_take, files_waiting
+- **0198_files_storage.sql**: file_move_batch, file_move_done, file_move_one, file_sweep_ok, file_trash_add, file_trash_back, file_trash_take, files_waiting
 - **0199_lease_remeasure_group_upi.sql**: group_upi_at, group_upi_delete, group_upi_list, group_upi_margin, group_upi_set, lease_balances, lease_pay, lease_remeasure, lease_remeasure_preview, lease_run, lease_schedule
 - **0200_group_asset_transfers.sql**: group_elims, group_fa_link, group_fa_list, group_fa_rows, group_fa_unlink
 - **0201_mfa_required.sql**: aal_ok, members_mfa, mfa_policy_set, mfa_required_me, mfa_state
@@ -326,5 +328,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0231_approval_engine_2.sql**: appr_act, appr_acts_for, appr_can_act, appr_doc_of, appr_expand, appr_gate, appr_inbox, appr_norm, appr_rule_for, appr_rules_guard, appr_stats, appr_submit, appr_user_has_role, doa_apply
 - **0232_it_2.sql**: it_catalog_order, it_change_step, it_hr_events, it_numbers, it_request_decide, it_sla_report, it_tasks_guard, it_ticket_links_guard, it_ticket_problem, it_ticket_system
 - **0233_contracts_clm.sql**: agreement_clauses_set, agreement_legal_decide, agreement_review, agreement_signed, clause_approve, clm_guard, ensure_legal_accounts, legal_provision_set, obligation_next, obligations_due
-- **0234_governance_2.sql**: gov_alerts, gov_disclose, gov_docs_guard, gov_members_guard, gov_resolutions_guard, gov_vote_cast, gov_vote_close, gov_vote_open, my_gov_bodies, policy_ack_stats, policy_meta_set, policy_version
-- **0235_group_ownership.sql**: group_balance_sheet, group_income_statement, group_nci_calc, group_ownership_guard, group_ownership_list, group_trial_balance
+- **0234_governance_2.sql**: gov_alerts, gov_docs_guard, gov_members_guard, gov_resolutions_guard, gov_vote_close, gov_vote_open, my_gov_bodies, policy_ack_stats, policy_meta_set, policy_version
+- **0235_group_ownership.sql**: group_ownership_guard
+- **0236_group_ownership_2.sql**: group_balance_sheet, group_events_guard, group_ic_lines, group_income_statement, group_nci_calc, group_out_at, group_ownership_list, group_pct_at, group_strip, group_trial_balance
+- **0237_enterprise_digital.sql**: agreement_hash, agreement_sign_finish, agreement_sign_ours, agreement_sign_send, agreement_sign_submit, agreement_sign_view, agreement_text, company_files_bytes, file_tables, gov_disclose, gov_disclose_member, gov_docs_size, gov_eval_answer, gov_eval_guard, gov_eval_member, gov_eval_results, gov_member_by_token, gov_member_link, gov_party_related, gov_portal_disclose, gov_portal_doc_ok, gov_portal_eval, gov_portal_view, gov_portal_vote, gov_rpt_activity, gov_rpt_guard, gov_vote_cast, gov_vote_member, group_ic_match, group_ic_settings, it_add_work, it_due_trg

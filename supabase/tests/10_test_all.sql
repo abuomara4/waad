@@ -2176,7 +2176,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -7024,9 +7024,121 @@ select t.ok((select round(n.amount, 2) = round(0.2 * c.e_now, 2) from public.gro
 set role authenticated;
 select t.ok((select count(*) = 2 from public.group_income_statement(:'grp', current_date - 365, current_date) where code in ('NCI','PAR')), 'group ownership: profit is split between the parent''s owners and the minority');
 select t.ok((select abs(sum(debit) - sum(credit)) < 0.02 from public.group_trial_balance(:'grp', current_date)), 'group ownership: the trial balance still balances');
-select t.ok((select jsonb_array_length(public.group_ownership_list(:'grp')) >= 2), 'group ownership: the screen lists every company of the group');
+select t.ok((select jsonb_array_length(public.group_ownership_list(:'grp')->'companies') >= 2), 'group ownership: the screen lists every company of the group');
 delete from public.group_ownership where group_id = :'grp';
 reset role;
+
+-- Group ownership 2 (0236): acquisition mid-period, impairment, a sale without loss of control, loss of control
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.post_manual_journal(:'cid4', current_date - 10, 'إيراد قبل الاقتناء', '[{"a":"1120","d":500},{"a":"4100","c":500}]');
+insert into public.group_ownership(group_id, company_id, pct, acquired_on, cost, net_assets) values (:'grp', :'cid4', 80, current_date - 5, 900, 1000);
+reset role;
+select (select (by_company->>:'cid4')::numeric from public.group_is_fx(:'grp', current_date - 30, current_date) where code = '4100') as r_all \gset
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((select :'r_all'::numeric - (by_company->>:'cid4')::numeric = 500 from public.group_income_statement(:'grp', current_date - 30, current_date) where code = '4100'),
+  'group ownership 2: a subsidiary''s revenue before its acquisition date stays out of the consolidated profit');
+insert into public.group_gw_impairments(group_id, company_id, date, amount) values (:'grp', :'cid4', current_date - 1, 40);
+select t.ok((select amount = 60 from public.group_balance_sheet(:'grp', current_date) where code = 'GW') and (select amount = -40 from public.group_income_statement(:'grp', current_date - 30, current_date) where code = 'GWI'),
+  'group ownership 2: goodwill 100 impaired by 40 → 60, and the impairment is an expense of its period');
+insert into public.group_ownership_changes(group_id, company_id, date, pct_after, consideration, cost_change) values (:'grp', :'cid4', current_date - 2, 60, -300, -225);
+select t.ok((select amount = -75 from public.group_income_statement(:'grp', current_date - 30, current_date) where code = 'OWNPL'),
+  'group ownership 2: the parent''s gain on selling 20% without losing control (300 − 225) leaves the consolidated profit');
+select t.ok((select abs(coalesce(sum(amount) filter (where section = 'asset'), 0) - coalesce(sum(amount) filter (where section in ('liab','equity')), 0)) < 0.02 from public.group_balance_sheet(:'grp', current_date))
+  and (select abs(sum(debit) - sum(credit)) < 0.02 from public.group_trial_balance(:'grp', current_date)), 'group ownership 2: after the impairment and the sale the statements still balance');
+update public.group_ownership set lost_on = current_date, proceeds = 700, retained_fv = 400, retained_cost = 300 where group_id = :'grp' and company_id = :'cid4';
+select t.ok((select count(*) = 0 from public.group_balance_sheet(:'grp', current_date) where by_company ? :'cid4')
+  and (select amount = 100 from public.group_balance_sheet(:'grp', current_date) where code = 'RETFV' and section = 'asset'),
+  'group ownership 2: after the loss of control the former subsidiary leaves the balance sheet and the kept interest is at fair value');
+select t.ok((select abs(coalesce(sum(amount) filter (where section = 'asset'), 0) - coalesce(sum(amount) filter (where section in ('liab','equity')), 0)) < 0.02 from public.group_balance_sheet(:'grp', current_date)),
+  'group ownership 2: the balance sheet balances after the loss of control');
+select t.ok((select count(*) = 1 from public.group_income_statement(:'grp', current_date - 30, current_date) where code = 'DEC'), 'group ownership 2: the loss of control adjusts the consolidated gain');
+delete from public.group_gw_impairments where group_id = :'grp'; delete from public.group_ownership_changes where group_id = :'grp'; delete from public.group_ownership where group_id = :'grp';
+reset role;
+
+-- Everything digital (0237): inter-company matching, working hours, two-sided e-signature, board links, evaluation, related parties
+select set_config('request.jwt.claims', '', false);
+reset role;
+select id as pc4 from public.parties where company_id = :'cid' and group_company_id = :'cid4' and kind = 'customer' limit 1 \gset
+select id as ps4 from public.parties where company_id = :'cid4' and group_company_id = :'cid' and kind = 'supplier' limit 1 \gset
+insert into public.sales_invoices(company_id, no, date, due_date, party_id, subtotal, vat, total) values
+  (:'cid', 'ICM-1', current_date, current_date, :'pc4', 870, 130, 1000), (:'cid', 'ICM-2', current_date, current_date, :'pc4', 435, 65, 500);
+insert into public.purchase_bills(company_id, no, supplier_ref, date, due_date, party_id, subtotal, vat, total) values
+  (:'cid4', 'B-ICM1', 'icm-1 ', current_date, current_date, :'ps4', 870.5, 130, 1000.5), (:'cid4', 'B-ICM9', 'ICM-9', current_date, current_date, :'ps4', 260, 40, 300);
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((select count(*) filter (where x->>'doc' = 'ICM-1' and x->>'status' = 'matched') = 1 and count(*) filter (where x->>'doc' = 'ICM-2' and x->>'status' = 'missing') = 1
+     and count(*) filter (where x->>'doc' = 'ICM-9' and x->>'status' = 'orphan') = 1 from jsonb_array_elements(public.group_ic_match(:'grp', current_date - 1, current_date)) x),
+  'digital: each sister invoice is matched to the bill with its number (within the tolerance), missing and orphan documents are flagged');
+insert into public.group_ic_reviews(group_id, seller_id, buyer_id, doc_no, note) values (:'grp', :'cid', :'cid4', 'ICM-2', 'تصل الفاتورة الشهر القادم');
+select t.ok((select x->>'status' = 'reviewed' from jsonb_array_elements(public.group_ic_match(:'grp', current_date - 1, current_date)) x where x->>'doc' = 'ICM-2'), 'digital: a reviewed difference is marked with its note');
+select public.group_ic_settings(:'grp', 0);
+select t.ok((select x->>'status' = 'amount' from jsonb_array_elements(public.group_ic_match(:'grp', current_date - 1, current_date)) x where x->>'doc' = 'ICM-1'), 'digital: with no tolerance a 0.50 difference is flagged');
+reset role;
+delete from public.group_ic_reviews where group_id = :'grp';
+delete from public.purchase_bills where no in ('B-ICM1','B-ICM9'); delete from public.sales_invoices where no in ('ICM-1','ICM-2');
+-- working hours: Sunday to Thursday, 08:00–17:00
+insert into public.it_settings(company_id, use_hours) values (:'cid', true) on conflict (company_id) do update set use_hours = true;
+select t.ok(public.it_add_work(:'cid', '2026-12-06 16:00+03', 4) = '2026-12-07 11:00+03'::timestamptz, 'digital: 4 working hours from Sunday 16:00 end Monday 11:00');
+select t.ok(public.it_add_work(:'cid', '2026-12-10 16:00+03', 4) = '2026-12-13 11:00+03'::timestamptz, 'digital: the weekend is skipped (Thursday 16:00 + 4 h → Sunday 11:00)');
+delete from public.it_settings where company_id = :'cid';
+-- a contract signed by both sides electronically
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+insert into public.agreements(company_id, no, direction, party_id, kind, title, start_date, value, lifecycle)
+values (:'cid', 'AG-T2', 'sale', (select id from public.parties where company_id = :'cid' and kind = 'customer' limit 1), 'service', 'عقد توقيع إلكتروني', current_date, 50000, 'approved') returning id as ag2 \gset
+select public.agreement_sign_send(:'ag2', 'مدير العميل', null) as stok \gset
+reset role;
+insert into public.agreement_clauses(agreement_id, company_id, title, body, sort) values (:'ag2', :'cid', 'بند أُضيف لاحقا', 'نص جديد', 9);
+set role anon;
+select t.ok((public.agreement_sign_view(:'stok')->>'changed')::boolean, 'digital: the link shows the text changed after it was sent');
+select t.err($$select public.agreement_sign_submit('$$ || :'stok' || $$', 'مدير العميل', 'المدير', '1010101010', 'data:image/png;base64,$$ || repeat('A', 300) || $$', true)$$, 'تغيّر', 'digital: a changed contract cannot be signed through an old link');
+reset role;
+delete from public.agreement_clauses where agreement_id = :'ag2';
+select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.9","user-agent":"اختبار"}', false);
+set role anon;
+select public.agreement_sign_submit(:'stok', 'مدير العميل', 'المدير', '1010101010', 'data:image/png;base64,' || repeat('A', 300), true);
+reset role;
+select t.ok((select status = 'signed' and ip = '203.0.113.9' and text_hash = public.agreement_hash(:'ag2') from public.agreement_signatures where token = :'stok'), 'digital: the other party signs through the link with its IP and the text fingerprint');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.agreement_sign_ours(:'ag2', 'المدير العام', 'المدير العام', 'data:image/png;base64,' || repeat('B', 300));
+select t.ok((select lifecycle = 'signed' and our_signatory = 'المدير العام' and their_signatory = 'مدير العميل' from public.agreements where id = :'ag2'), 'digital: both signatures make the contract signed');
+-- an external board member through a private link; evaluation; related party
+insert into public.gov_members(body_id, company_id, name, role) values (:'gb2', :'cid', 'عضو مستقل خارجي', 'independent') returning id as gmx \gset
+select public.gov_member_link(:'gmx', true) as gtok \gset
+insert into public.gov_resolutions(body_id, company_id, text) values (:'gb2', :'cid', 'اعتماد تعامل مع طرف ذي علاقة') returning id as rr \gset
+select public.gov_vote_open(:'rr', now() + interval '2 days');
+insert into public.gov_rpt(company_id, party_name, nature, amount, member_id, resolution_id) values (:'cid', 'شركة قريب العضو', 'توريد', 20000, :'gm1', :'rr');
+insert into public.gov_evaluations(company_id, body_id, year, questions) values (:'cid', :'gb2', 2026, '["وضوح الاستراتيجية","جودة مواد الاجتماعات"]') returning id as gev \gset
+reset role;
+set role anon;
+select t.ok((select (x->>'member') = 'عضو مستقل خارجي' and jsonb_array_length(x->'votes') = 1 and jsonb_array_length(x->'evaluations') = 1 from (select public.gov_portal_view(:'gtok') x) z), 'digital: an external member opens his portal through the private link');
+select public.gov_portal_vote(:'gtok', :'rr', 'for');
+select public.gov_portal_disclose(:'gtok', false, null, null);
+select public.gov_portal_eval(:'gtok', :'gev', '[5,4]', 'جيد');
+select t.err($$select public.gov_portal_view('$$ || repeat('0', 64) || $$')$$, 'رابط', 'digital: an unknown link opens nothing');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select t.err($$select * from public.gov_member_links$$, 'permission denied', 'digital: no member can read another member''s private link');
+reset role;
+set role anon;
+reset role;
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select t.err($$select public.gov_vote_cast('$$ || :'rr' || $$', 'for')$$, 'صاحب المصلحة', 'digital: the interested member cannot vote on his related-party transaction');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((select count(*) = 1 from public.gov_votes where resolution_id = :'rr') and (select count(*) = 1 from public.gov_disclosures where member_id = :'gmx'), 'digital: the external member''s vote and disclosure are recorded');
+select t.ok((select (x->>'answers')::int = 1 and (x->'questions'->0->>'avg')::numeric = 5 from (select public.gov_eval_results(:'gev') x) z), 'digital: the board evaluation averages each question');
+select public.gov_member_link(:'gmx', false);
+reset role;
+set role anon;
+select t.err($$select public.gov_portal_view('$$ || :'gtok' || $$')$$, 'رابط', 'digital: a revoked link stops working');
+reset role;
+update public.parties set related_party = true, related_relation = 'يملكها قريب عضو' where id = (select id from public.parties where company_id = :'cid' and kind = 'customer' limit 1);
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((select jsonb_array_length(public.gov_rpt_activity(:'cid', current_date - 365, current_date)) >= 1), 'digital: the related-party register shows the activity in the books');
+insert into public.gov_docs(meeting_id, company_id, title, file_name, mime, data) values (:'gm', :'cid', 'حزمة الاجتماع', 'pack.pdf', 'application/pdf', encode(convert_to(repeat('x', 3000), 'UTF8'), 'base64')) returning id as gdoc \gset
+reset role;
+select t.ok((select size between 2900 and 3100 from public.gov_docs where id = :'gdoc') and 'gov_docs' = any(public.file_tables()), 'digital: board documents have a size and move to the private file store');
+update public.parties set related_party = false where company_id = :'cid';
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
