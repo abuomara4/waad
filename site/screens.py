@@ -112,6 +112,35 @@ with sync_playwright() as p:
       try { await db.rpc('submit_request', { p_company: c, p_kind: 'expense', p_amount: 230, p_payload: {}, p_note: 'ضيافة اجتماع العميل' }); } catch (e) {}
       try { await db.rpc('submit_request', { p_company: c, p_kind: 'letter', p_payload: {}, p_note: 'تعريف بالراتب للبنك' }); } catch (e) {} }""")
     shots.append(('self', '#/requests'))
+    # the enterprise departments in use (2026-12-10): legal cases and a law-firm request, a board meeting with resolutions,
+    # IT tickets; three partner law firms exist on the platform (all fictitious)
+    for nm, lic, sp in [('مكتب العدالة للمحاماة والاستشارات', '41/1234', '{عمالي,تجاري,عقود}'), ('شركة الميزان للمحاماة', '41/5678', '{شركات,حوكمة,ملكية فكرية}'), ('مكتب الحكمة القانوني', '41/9012', '{عمالي,عقاري,تنفيذ}')]:
+        mx(f"insert into law_firms(name, license_no, email, city, specialties, phone, about) values ('{nm}', '{lic}', 'firm{lic[-4:]}@example.com', 'الرياض', '{sp}', '0112345678', 'مكتب مرخص من الهيئة السعودية للمحامين.')")
+    o.evaluate("""async () => { const c = S.cid, d = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), T = async f => { try { return await f(); } catch (e) { return 'ERR ' + e.message; } };
+      const emps = await db.get('employees', { company_id: 'eq.' + c, order: 'emp_no' });
+      for (const [title, kind, role, opp, court, cno, claim] of [['مطالبة مستحقات نهاية خدمة', 'labor', 'defendant', 'موظف سابق', 'المحكمة العمالية بالرياض', '4470123', 38000],
+          ['تحصيل قيمة فواتير توريد', 'commercial', 'plaintiff', 'شركة النخبة للتجارة', 'المحكمة التجارية بالرياض', '4471456', 215000], ['نزاع عقد إيجار المستودع', 'real_estate', 'defendant', 'مالك العقار', 'محكمة التنفيذ', '4472789', 60000]])
+        await T(async () => { const [k] = await db.ins('legal_cases', { company_id: c, title, kind, our_role: role, opponent: opp, court, case_no: cno, claim_amount: claim, filed_on: d(-40), status: 'open' });
+          await db.ins('legal_hearings', { case_id: k.id, company_id: c, at: new Date(Date.now() + (5 + Math.floor(claim / 30000)) * 864e5).toISOString(), place: court, attendee: 'المستشار القانوني' }); });
+      await T(() => db.ins('legal_poas', { company_id: c, agent: 'عبدالله الشهري', agent_id_no: '1012345678', no: '43219876', issued_on: d(-300), expires_on: d(20), status: 'active', scope: 'الترافع والمدافعة أمام المحاكم العمالية والتجارية' }));
+      await T(() => db.rpc('legal_request_open', { p_company: c, p_kind: 'contract_review', p_subject: 'مراجعة عقد توريد جديد', p_body: 'نحتاج مراجعة بنود الغرامات والضمان قبل التوقيع', p_needed_by: d(7) }));
+      const firms = await db.rpc('law_firms_list');
+      if (firms[0]) await T(async () => { const r = await db.rpc('law_request_open', { p_company: c, p_firm: firms[0].id, p_subject: 'رأي في إنهاء عقد موظف', p_details: 'نحتاج رأيا قانونيا في إنهاء عقد موظف خلال فترة التجربة وما يستحقه.', p_contact_name: 'مدير الموارد البشرية', p_contact_phone: '0550000000', p_consent: true });
+        await db.rpc('law_request_message', { p_request: r, p_body: 'أرفقنا العقد وسجل الحضور، وننتظر رأيكم.' }); });
+      await T(async () => { const [b] = await db.ins('gov_bodies', { company_id: c, name: 'مجلس الإدارة', kind: 'board', term_from: d(-400), term_to: d(700) });
+        for (const [nm, rl] of [['م. خالد الراشد', 'chair'], ['أ. سارة القحطاني', 'member'], ['د. فهد العمري', 'independent'], ['أ. ريم الدوسري', 'member']]) await T(() => db.ins('gov_members', { body_id: b.id, company_id: c, name: nm, role: rl }));
+        const [m] = await db.ins('gov_meetings', { body_id: b.id, company_id: c, at: new Date(Date.now() - 12 * 864e5).toISOString(), place: 'قاعة الاجتماعات', agenda: 'اعتماد القوائم المالية الربعية، خطة التوسع في جدة، تجديد عقد المراجع الخارجي', attendees: 'م. خالد الراشد، أ. سارة القحطاني، د. فهد العمري', quorum_met: true });
+        for (const [tx, f, ag] of [['اعتماد القوائم المالية للربع الثالث', 4, 0], ['الموافقة على افتتاح فرع جدة خلال الربع الأول', 3, 1]]) await db.ins('gov_resolutions', { meeting_id: m.id, company_id: c, text: tx, votes_for: f, votes_against: ag, votes_abstain: 0, owner_name: 'الرئيس التنفيذي', due: d(60) });
+        await db.ins('gov_meetings', { body_id: b.id, company_id: c, at: new Date(Date.now() + 9 * 864e5).toISOString(), place: 'قاعة الاجتماعات', agenda: 'مراجعة المخاطر، تقييم أداء المجلس السنوي' }); });
+      for (const [cat, pr, sub] of [['hardware', 'high', 'الحاسب المحمول لا يعمل بعد التحديث'], ['access', 'normal', 'صلاحية دخول لنظام المحاسبة لموظف جديد'], ['email', 'urgent', 'البريد لا يستقبل رسائل العملاء'], ['printer', 'low', 'طابعة الدور الثاني تحتاج حبرا']])
+        await T(() => db.rpc('it_ticket_open', { p_company: c, p_category: cat, p_priority: pr, p_subject: sub, p_body: sub })); }""")
+    o.evaluate("""async () => { const c = S.cid, T = async f => { try { return await f(); } catch (e) { return 'ERR ' + e.message; } };
+      for (const [dt, min, steps, esc, note] of [['purchase_order', 0, [{ roles: ['purch'] }], null, 'كل أوامر الشراء: مدير المشتريات'],
+          ['purchase_order', 50000, [{ manager: 1 }, { roles: ['finance'] }, { roles: ['owner'] }], 24, 'من 50 ألفا: المدير المباشر ثم المالية ثم المالك'],
+          ['payment_out', 20000, [{ roles: ['finance'] }, { roles: ['owner', 'admin'] }], 12, 'المدفوعات الكبيرة: توقيعان'],
+          ['sales_invoice', 100000, [{ roles: ['sales'] }, { roles: ['finance'] }], 48, 'فواتير المبيعات الكبيرة']])
+        await T(() => db.ins('appr_rules', { company_id: c, doc_type: dt, min_amount: min, steps, escalate_hours: esc, note })); }""")
+    shots += [('legal', '#/legal?t=cases'), ('lawfirms', '#/legal?t=firms'), ('gov', '#/gov'), ('it', '#/it'), ('approvals', '#/docappr?t=rules')]
     if DEMO_OUT:
         o.reload(); o.wait_for_selector('#nav')
         skip = {'#/portal', '#/careers', '#/q', '#/co', '#/csat', '#/book', '#/rfqa', '#/privacy', '#/terms', '#/letter', '#/statement', '#/welcome', '#/order', '#/kiosk', '#/pp'}

@@ -211,7 +211,7 @@ Screen routes → file. Search a name here, then open only that file.
 
 - **agreements.js**: agBadge, agCan, agForm, agLeft, agNotifs, agPeriodAmount, agT, partyFile
 - **analytics.js**: anChg, anCsv, anCsvCell, anEnd, anFlat, anFmt, anISO, anModel, anNm, anPng, anPreset, anSectionHtml, anWord, dashBranches, dashGroup, dashKeys, dashSection, ownerDash
-- **approvals.js**: apBadge, apMembers, apStep, apView, apprCatch
+- **approvals.js**: AP_RN, apBadge, apMembers, apStep, apView, apprCatch
 - **archive.js**: coCan, coDocName, coExpiring, expBadge, expLeft, vehicleLog
 - **assistant.js**: aT, aW, asAKP, asActs, asAnswer, asCard, asDo, asDocs, asFab, asIndex, asIntent, asMsgHtml, asScreen, asSearch, asSuggestions, assistantOpen
 - **assistant_engine.js**: AE

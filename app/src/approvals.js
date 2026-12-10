@@ -6,9 +6,10 @@ const AP_TYPES = { sales_invoice: 'فاتورة مبيعات', sales_order: 'أ�
   journal: 'قيد يومية يدوي', purchase_order: 'أمر شراء', purchase_bill: 'فاتورة مشتريات' };
 const AP_ST = { pending: 'بانتظار الاعتماد', approved: 'معتمد، جاهز للإصدار', rejected: 'مرفوض', cancelled: 'ملغى', done: 'صدر المستند' };
 const AP_ROLES = ['owner', 'admin', 'finance', 'accountant', 'hr', 'sales', 'purch', 'storekeeper'];
+const AP_RN = r => ROLES[r] || { sales: 'مسؤول المبيعات', purch: 'مسؤول المشتريات' }[r] || r;   // the extra roles have no entry in ROLES
 const apBadge = r => `<span class="badge ${r.status === 'done' || r.status === 'approved' ? 'ok' : r.status === 'rejected' ? 'bad' : r.status === 'pending' ? 'wait' : ''}">${esc(tr(AP_ST[r.status]))}</span>`;
 const apStep = (s, mem) => { const nm = u => ((mem || []).find(m => m.user_id === u) || {}).name || tr('شخص محدد'), rs = s.roles || (s.role ? [s.role] : []), us = s.users || (s.user ? [s.user] : []);
-  return rs.map(r => tr(ROLES[r] || r)).concat(us.map(nm)).join(s.mode === 'all' ? ' + ' : ' / ') + (us.length > 1 ? ` (${tr(s.mode === 'all' ? 'الجميع' : 'أي واحد')})` : ''); };
+  return rs.map(r => tr(AP_RN(r))).concat(us.map(nm)).join(s.mode === 'all' ? ' + ' : ' / ') + (us.length > 1 ? ` (${tr(s.mode === 'all' ? 'الجميع' : 'أي واحد')})` : ''); };
 
 // the server refused a document for lack of approval: send the same call for approval and tell the user
 async function apprCatch(e, fn, args) {
@@ -65,7 +66,7 @@ VIEWS['#/docappr'] = async (page, arg, q) => {
     const kindOf = s => !s ? '' : s.manager ? 'mgr:' + s.manager : (s.users && s.users.length > 1) || s.mode === 'all' ? 'group' : s.role || (s.roles && s.roles.length === 1 && !(s.users || []).length) ? 'role:' + (s.role || s.roles[0]) : (s.user || (s.users || [])[0]) ? 'user:' + (s.user || s.users[0]) : '';
     const stepRow = (i, s) => { const k = kindOf(s), us = s ? (s.users || (s.user ? [s.user] : [])) : [];
       return `<div class="apst" data-i="${i}" style="border-bottom:1px solid var(--line);padding:6px 0"><div class="row" style="gap:6px;flex-wrap:wrap"><b class="num">${i + 1}.</b>
-        <select data-k style="width:auto"><option value="">—</option><optgroup label="${esc(tr('دور'))}">${AP_ROLES.map(r => opt('role:' + r, tr('كل من دوره') + ' ' + tr(ROLES[r] || r), k)).join('')}</optgroup>
+        <select data-k style="width:auto"><option value="">—</option><optgroup label="${esc(tr('دور'))}">${AP_ROLES.map(r => opt('role:' + r, tr('كل من دوره') + ' ' + tr(AP_RN(r)), k)).join('')}</optgroup>
           <optgroup label="${esc(tr('شخص'))}">${ppl.map(m => opt('user:' + m.user_id, m.name, k)).join('')}</optgroup>
           <optgroup label="${esc(tr('أخرى'))}">${opt('group', tr('مجموعة أشخاص'), k)}${[1, 2, 3].map(n => opt('mgr:' + n, n === 1 ? tr('المدير المباشر لمقدم الطلب') : tr('مدراء مقدم الطلب حتى المستوى') + ' ' + n, k)).join('')}</optgroup></select>
         <input data-l placeholder="${esc(tr('اسم الخطوة'))}" maxlength="60" value="${esc(s && s.label || '')}" style="width:auto"></div>
