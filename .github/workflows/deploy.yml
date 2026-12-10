@@ -125,7 +125,7 @@ jobs:
           REHEARSE: '1'
         run: |
           [ -n "$BACKUP_PASSPHRASE" ] || { echo "::warning::no BACKUP_PASSPHRASE: rehearsal skipped"; exit 0; }
-          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow backup.yml --status success -L 1 --json databaseId -q '.[0].databaseId' || true)
+          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow backup.yml -L 30 --json databaseId,createdAt,conclusion -q '[.[] | select(.conclusion == "success")] | sort_by(.createdAt) | last | .databaseId' || true)   # the newest successful one by date: «--status success» has returned old runs
           [ -n "$id" ] || { echo "::warning::no backup yet: rehearsal skipped"; exit 0; }
           gh run download "$id" -R "$GITHUB_REPOSITORY" -n waad-backup -D bk
           sudo install -d /usr/share/postgresql-common/pgdg

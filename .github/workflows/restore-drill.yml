@@ -27,7 +27,7 @@ jobs:
       - name: Download the latest backup
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow backup.yml --status success -L 1 --json databaseId -q '.[0].databaseId')
+          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow backup.yml -L 30 --json databaseId,createdAt,conclusion -q '[.[] | select(.conclusion == "success")] | sort_by(.createdAt) | last | .databaseId')   # the newest successful one by date: «--status success» has returned old runs
           test -n "$id" || { echo "::error::no successful backup run yet"; exit 1; }
           gh run download "$id" -R "$GITHUB_REPOSITORY" -n waad-backup -D bk
       - name: Decrypt, restore into a throwaway database and check
