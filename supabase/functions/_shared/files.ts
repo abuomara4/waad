@@ -8,6 +8,7 @@ export const FILE_TABLES: Record<string, number> = {
   contract_files: 5 * 1048576, custody_files: 5 * 1048576, document_files: 5 * 1048576, project_docs: 5 * 1048576,
   purchase_bill_files: 5 * 1048576, request_attachments: 5 * 1048576, supplier_inbox_files: 5 * 1048576, travel_files: 5 * 1048576,
   vehicle_files: 5 * 1048576, mail_applications: 3 * 1048576, gov_docs: 15 * 1048576,   // board packs (0237)
+  law_firm_files: 15 * 1048576,   // documents between a company and its law firm (0241)
 };
 export const BUCKET = 'files';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

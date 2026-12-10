@@ -1,0 +1,49 @@
+<div class="phero"><div class="wrap"><h1><span class="ar">انضم كمكتب محاماة شريك</span><span class="en">Join as a partner law firm</span></h1><p><span class="ar">منشآت تستخدم «وعد» لإدارة موظفيها وعقودها وقضاياها، وتحتاج مكتب محاماة موثوقا تتواصل معه من داخل النظام.</span><span class="en">Companies run their staff, contracts and cases on Waad, and need a trusted law firm they can reach from inside the system.</span></p></div></div>
+
+<section>
+  <div class="wrap">
+    <div class="sh"><h2><span class="ar">كيف تعمل الشراكة</span><span class="en">How the partnership works</span></h2></div>
+    <div class="grid g2">
+      <div class="card"><h3><span class="ar">المنشأة تختار مكتبكم</span><span class="en">The company picks your firm</span></h3><p><span class="ar">يظهر مكتبكم في «الشؤون القانونية» داخل وعد مع ترخيصه وتخصصاته وتقييم المنشآت له، ويرسل صاحب المنشأة أو فريقها القانوني طلبه لكم مباشرة.</span><span class="en">Your firm appears in Legal affairs inside Waad with its licence, specialties and ratings; the owner or the legal team sends you a request directly.</span></p></div>
+      <div class="card"><h3><span class="ar">بوابة خاصة لمكتبكم</span><span class="en">Your own firm portal</span></h3><p><span class="ar">بعد الاعتماد يصلكم رمز المكتب، وتدخلون من صفحة دخول وعد برمز المكتب ثم اسم المستخدم. في البوابة كل طلبات المنشآت، وتكليف كل طلب لمحام من فريقكم، وسجل بمن اطلع على كل طلب، والتحقق بخطوتين.</span><span class="en">Once approved you get your firm code and sign in on Waad with it, then a username. The portal holds every company request, assigning each to a lawyer on your team, a log of who opened each request, and two-step verification.</span></p></div>
+      <div class="card"><h3><span class="ar">العقد والأتعاب بينكم وبين المنشأة</span><span class="en">The engagement is yours</span></h3><p><span class="ar">وعد منصة ربط إلكترونية ولا يقدم أي رأي قانوني. تتعاقدون مع المنشأة وتحددون أتعابكم وفق نظام المحاماة وقواعد السلوك المهني.</span><span class="en">Waad is an electronic intermediary and gives no legal advice. You contract with the company and set your fees under the Advocacy Law and the professional conduct rules.</span></p></div>
+      <div class="card"><h3><span class="ar">سرية الطلبات</span><span class="en">Requests stay confidential</span></h3><p><span class="ar">لا تُشارك بيانات الطلب إلا بموافقة المنشأة الصريحة، ولا يطّلع فريق وعد على محتوى الطلبات والمراسلات.</span><span class="en">A request is shared only with the company's explicit consent, and the Waad team never sees requests or messages.</span></p></div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="sh"><h2><span class="ar">طلب الانضمام</span><span class="en">Apply to join</span></h2><p><span class="ar">نتحقق من الترخيص لدى الهيئة السعودية للمحامين قبل القبول، ونتواصل معكم على البريد أو الجوال.</span><span class="en">We check the licence with the Saudi Bar Association before accepting, and contact you by e-mail or phone.</span></p></div>
+    <form class="card tool" id="lfap" style="max-width:720px;margin:0 auto" novalidate>
+      <label><span><span class="ar">اسم المكتب أو الشركة المهنية</span><span class="en">Firm name</span></span><input name="name" maxlength="200" required></label>
+      <label><span><span class="ar">رقم الترخيص</span><span class="en">Licence number</span></span><input name="lic" maxlength="60" required dir="ltr"></label>
+      <label><span><span class="ar">المدينة</span><span class="en">City</span></span><input name="city" maxlength="80"></label>
+      <label><span><span class="ar">التخصصات (افصل بفاصلة: عمالي، تجاري، عقود…)</span><span class="en">Specialties (comma separated)</span></span><input name="sp" maxlength="400"></label>
+      <label><span><span class="ar">اسم المسؤول عن التواصل</span><span class="en">Contact person</span></span><input name="contact" maxlength="150" required></label>
+      <label><span><span class="ar">البريد الإلكتروني (تصله طلبات المنشآت)</span><span class="en">E-mail (company requests go here)</span></span><input name="email" type="email" maxlength="200" required dir="ltr"></label>
+      <label><span><span class="ar">الجوال</span><span class="en">Mobile</span></span><input name="phone" maxlength="30" required dir="ltr" inputmode="tel"></label>
+      <label><span><span class="ar">نبذة عن المكتب (اختياري)</span><span class="en">About the firm (optional)</span></span><textarea name="note" rows="4" maxlength="1500"></textarea></label>
+      <label style="display:none" aria-hidden="true">website<input name="hp" tabindex="-1" autocomplete="off"></label>
+      <button class="btn gold" type="submit"><span class="ar">أرسل طلب الانضمام</span><span class="en">Send the application</span></button>
+      <p id="lfmsg" role="status" style="margin:0;font-weight:600"></p>
+    </form>
+  </div>
+</section>
+<script>
+(function(){
+  var f=document.getElementById('lfap'),m=document.getElementById('lfmsg'),en=document.documentElement.lang==='en';
+  f.addEventListener('submit',function(e){
+    e.preventDefault(); if(f.hp.value) return;
+    if(!f.checkValidity()){ m.style.color='#b42318'; m.textContent=en?'Fill in the required fields.':'أكمل الحقول المطلوبة.'; return; }
+    var b=f.querySelector('button'); b.disabled=true; m.style.color=''; m.textContent=en?'Sending…':'جارٍ الإرسال…';
+    fetch('__SB_URL__/rest/v1/rpc/law_firm_apply',{method:'POST',headers:{apikey:'__SB_KEY__','Content-Type':'application/json'},body:JSON.stringify({
+      p_name:f.name.value,p_license:f.lic.value,p_contact:f.contact.value,p_email:f.email.value,p_phone:f.phone.value,p_city:f.city.value||null,
+      p_specialties:f.sp.value.split(/[،,]/).map(function(x){return x.trim()}).filter(Boolean),p_note:f.note.value||null})})
+    .then(function(r){ return r.ok?null:r.json().then(function(j){throw new Error(j.message||'')}) })
+    .then(function(){ f.reset(); m.style.color='#0f766e'; m.textContent=en?'Received. We will contact you after checking the licence.':'وصلنا طلبكم، وسنتواصل معكم بعد التحقق من الترخيص.'; })
+    .catch(function(err){ m.style.color='#b42318'; m.textContent=err.message||(en?'Could not send, try again.':'تعذر الإرسال، حاول مرة أخرى.'); })
+    .then(function(){ b.disabled=false; });
+  });
+})();
+</script>

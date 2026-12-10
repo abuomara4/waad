@@ -2176,7 +2176,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -2648,10 +2648,10 @@ select t.err($$select public.waad_invoice('$$ || :'pay1' || $$')$$, '42501|غي�
 select t.err($$select * from public.my_waad_invoices('$$ || :'cbill' || $$')$$, '42501|غير مصرح|صلاحية', 'Waad invoices: nor list them');
 reset role;
 -- «ادعُ منشأة» (0115)
-insert into auth.users(id, email) values ('00000000-0000-0000-0000-0000000000f1', 'ref.owner@test.sa');
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-00000000fa11', 'ref.owner@test.sa');
 select ref_code as cbill_code from public.companies where id = :'cbill' \gset
 select (select sub_ends from public.company_subscriptions where company_id = :'cbill') as cbill_end0 \gset
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f1', false); set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000fa11', false); set role authenticated;
 select public.create_company('منشأة مدعوة') as cinv \gset
 select t.ok(not public.referral_claim(:'cinv', (select ref_code from public.companies where id = :'cinv')), 'referrals: a company cannot invite itself');
 select t.ok(public.referral_claim(:'cinv', lower(:'cbill_code')) and not public.referral_claim(:'cinv', :'cbill_code'), 'referrals: the new owner records the inviting company once');
@@ -7139,6 +7139,161 @@ insert into public.gov_docs(meeting_id, company_id, title, file_name, mime, data
 reset role;
 select t.ok((select size between 2900 and 3100 from public.gov_docs where id = :'gdoc') and 'gov_docs' = any(public.file_tables()), 'digital: board documents have a size and move to the private file store');
 update public.parties set related_party = false where company_id = :'cid';
+
+-- Associates, translation reserve on disposal, link e-mails (0238)
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+insert into public.group_associates(group_id, investor_id, name, pct, from_date, initial_carrying, book_cost) values (:'grp', :'cid', 'شركة زميلة خارجية', 25, current_date - 20, 1000, 1000) returning id as asc1 \gset
+insert into public.group_associate_results(associate_id, group_id, period_to, profit, dividends) values (:'asc1', :'grp', current_date - 1, 400, 50);
+select t.ok((select amount = 50 from public.group_balance_sheet(:'grp', current_date) where code = 'ASSOC' and section = 'asset'),
+  'associates: carried at 1,000 + 25% × 400 − 50 dividends = 1,050 → 50 over the cost in the investor''s books');
+select t.ok((select amount = 100 from public.group_income_statement(:'grp', current_date - 30, current_date) where code = 'ASSOCP')
+  and (select amount = -50 from public.group_income_statement(:'grp', current_date - 30, current_date) where code = 'ASSOCD'),
+  'associates: the share of profit (100) is profit, the dividends (50) leave the parent''s income');
+select t.ok((select abs(coalesce(sum(amount) filter (where section = 'asset'), 0) - coalesce(sum(amount) filter (where section in ('liab','equity')), 0)) < 0.02 from public.group_balance_sheet(:'grp', current_date))
+  and (select abs(sum(debit) - sum(credit)) < 0.02 from public.group_trial_balance(:'grp', current_date)), 'associates: the statements still balance');
+insert into public.group_associate_results(associate_id, group_id, period_to, profit) values (:'asc1', :'grp', current_date, -10000);
+reset role;
+select t.ok((select carrying = 0 from public.group_assoc_at(:'grp', current_date) where associate_id = :'asc1'), 'associates: losses stop at zero (IAS 28 ¶38)');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+delete from public.group_associates where group_id = :'grp';
+-- a foreign subsidiary sold: its translation reserve moves to profit
+select public.group_currency_set(:'cid4', 'AED', 1.0);
+insert into public.group_ownership(group_id, company_id, pct, acquired_on, cost, net_assets, lost_on, proceeds, retained_fv, retained_cost) values (:'grp', :'cid4', 80, current_date - 300, 900, 1000, current_date, 1200, 0, 0);
+select t.ok((select count(*) = 1 from public.group_income_statement(:'grp', current_date - 30, current_date) where code = 'CTAR'), 'disposal: the parent''s share of the translation reserve is reclassified to profit (IAS 21 ¶48)');
+delete from public.group_ownership where group_id = :'grp';
+select public.group_currency_set(:'cid4', 'SAR');
+-- the signing link and the board link go out by e-mail from Waad
+insert into public.agreements(company_id, no, direction, party_id, kind, title, start_date, value, lifecycle)
+values (:'cid', 'AG-T3', 'sale', (select id from public.parties where company_id = :'cid' and kind = 'customer' limit 1), 'service', 'عقد إرسال بالبريد', current_date, 1000, 'approved') returning id as ag3 \gset
+select public.agreement_sign_send(:'ag3', 'العميل', 'client@example.com');
+select t.err($$select * from public.mail_outbox$$, 'permission denied', 'mail: nobody reads the e-mail queue (it holds the links)');
+select t.err($$select public.gov_member_link_mail('$$ || :'gmx' || $$')$$, 'بريد', 'mail: a member needs an e-mail address first');
+update public.gov_members set email = 'member@example.com' where id = :'gmx';
+select public.gov_member_link_mail(:'gmx');
+reset role;
+select t.ok((select count(*) = 2 from public.mail_outbox where status = 'queued' and to_email in ('client@example.com','member@example.com')), 'mail: both links are queued for the notify job');
+select public.mail_outbox_mark(id, true) from public.mail_outbox where status = 'queued';
+select t.ok((select mailed_at is not null from public.agreement_signatures where agreement_id = :'ag3' and side = 'them') and (select link_mailed_at is not null from public.gov_members where id = :'gmx'),
+  'mail: once sent, the contract and the member show when the link was e-mailed');
+
+-- Partner law firms (0239)
+reset role; select set_config('request.jwt.claims', '', false);
+select public.law_firm_apply('مكتب الاختبار للمحاماة', 'LIC-777', 'أحمد', 'firm@example.com', '0550000000', 'الرياض', array['عمالي','تجاري'], null);
+select t.err($$select public.law_firm_apply('مكتب آخر', 'lic-777', 'سعد', 'x@example.com', '0550000001')$$, 'الترخيص', 'law firms: one open application per licence');
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.platform_law_firms()$$, 'غير مصرح', 'law firms: only the Waad team sees applications');
+select t.ok(public.law_firms_list() = '[]'::jsonb, 'law firms: an employee outside the legal team sees no firms');
+select t.err($$select * from public.law_firm_links$$, 'permission denied', 'law firms: nobody reads the firms'' private links');
+reset role; select a.id as lapp from public.law_firm_applications a where a.license_no = 'LIC-777' \gset
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select public.platform_law_firm_save(jsonb_build_object('name', 'مكتب الاختبار للمحاماة', 'license_no', 'LIC-777', 'email', 'firm@example.com', 'specialties', jsonb_build_array('عمالي'),
+  'application_id', :'lapp')) as lfirm \gset
+reset role;
+select t.ok((select status = 'approved' and firm_id = :'lfirm' from public.law_firm_applications where license_no = 'LIC-777'), 'law firms: approving the application creates the partner firm');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok(jsonb_array_length(public.law_firms_list()) = 1, 'law firms: the owner sees the partner firms');
+select t.err($$select public.law_request_open('$$ || :'cid' || $$', '$$ || :'lfirm' || $$', 'فصل موظف', 'نحتاج رأيا في إنهاء عقد موظف', 'المالك')$$, 'وافق', 'law firms: nothing is shared without consent');
+select t.err($$select public.law_request_open('$$ || :'cid2' || $$', '$$ || :'lfirm' || $$', 'فصل موظف', 'نحتاج رأيا في إنهاء عقد موظف', 'المالك', null, null, null, false, true)$$, 'غير مصرح', 'law firms: not for another company');
+select public.law_request_open(:'cid', :'lfirm', 'فصل موظف', 'نحتاج رأيا في إنهاء عقد موظف', 'المالك', '0551112222', 'owner@example.com', null, false, true) as lreq \gset
+reset role;
+select l.token as ltok from public.law_firm_links l where l.request_id = :'lreq' \gset
+select t.ok((select count(*) = 1 from public.mail_outbox where ref_id = :'lreq' and kind = 'lawfirm' and to_email = 'firm@example.com'), 'law firms: Waad e-mails the firm its private link');
+set role anon;
+select t.ok((public.law_portal_view(:'ltok')->>'subject') = 'فصل موظف' and public.law_portal_view(repeat('0', 64)) is null, 'law firms: the firm opens the request by its link only');
+select public.law_portal_reply(:'ltok', 'نقبل الطلب، نحتاج نسخة العقد', 'accepted', 'المحامي أحمد');
+reset role;
+select t.ok((select status = 'accepted' from public.law_firm_requests where id = :'lreq') and (select count(*) = 1 from public.mail_outbox where ref_id = :'lreq' and kind = 'lawco'),
+  'law firms: the firm accepts and replies; the company is told by e-mail');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.law_request_message(:'lreq', 'أرسلنا العقد');
+select t.ok((select count(*) = 2 from public.law_firm_messages where request_id = :'lreq'), 'law firms: the conversation is kept in the company');
+select public.law_request_close(:'lreq', 5);
+reset role;
+select t.ok((select rating = 5 and status = 'closed' from public.law_firm_requests where id = :'lreq'), 'law firms: the company closes the request and rates the firm');
+set role anon;
+select t.err($$select public.law_portal_reply('$$ || :'ltok' || $$', 'رسالة')$$, 'مغلق', 'law firms: a closed request takes no more replies');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select t.ok((select (f->>'requests')::int = 1 and not (f ? 'subject') from jsonb_array_elements(public.platform_law_firms()->'firms') f), 'law firms: the Waad team sees counts, never the request');
+reset role;
+
+-- The law firms' portal: firm code, accounts, inbox (0240)
+reset role;
+select code as lfcode from public.law_firms where id = :'lfirm' \gset
+select t.ok(:'lfcode' ~ '^L[A-Z0-9]{6}$' and public.law_firm_by_code(lower(:'lfcode')) = 'مكتب الاختبار للمحاماة' and public.company_by_code(:'lfcode') is null,
+  'firm portal: the firm has its own sign-in code, apart from company codes');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select public.platform_law_firm_invite(:'lfirm');
+reset role;
+select token as linv from public.law_firm_invites where firm_id = :'lfirm' and used_at is null and expires_at > now() \gset
+select t.ok((select count(*) >= 1 from public.mail_outbox where kind = 'lawinvite' and ref_id = :'lfirm'), 'firm portal: Waad e-mails the firm its code and set-up link');
+set role anon;
+select public.law_firm_setup_prepare(:'linv', 'boss', 'مدير المكتب') as lsp \gset
+reset role;
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-00000000ffa1', (:'lsp'::jsonb)->>'email');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000ffa1', false); set role authenticated;
+select t.err($$select public.law_firm_user_claim('00000000000000000000000000000000')$$, 'غير مصرح', 'firm portal: an account without the one-time proof is not linked');
+select public.law_firm_user_claim((:'lsp'::jsonb)->>'nonce');
+select t.ok((public.law_firm_me()->>'role') = 'manager', 'firm portal: the set-up link makes the firm''s manager account');
+reset role;
+select t.ok((select used_at is not null from public.law_firm_invites where token = :'linv'), 'firm portal: the set-up link works once');
+set role anon;
+select t.ok((public.law_portal_view(:'ltok')->>'login')::boolean and public.law_portal_view(:'ltok') ? 'subject' = false, 'firm portal: once the firm has accounts, an e-mailed link no longer opens the request');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.law_request_open(:'cid', :'lfirm', 'مراجعة لائحة العمل', 'نحتاج مراجعة لائحة تنظيم العمل', 'المالك', null, null, null, false, true) as lreq2 \gset
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000ffa1', false); set role authenticated;
+select t.ok(exists(select 1 from jsonb_array_elements(public.law_firm_inbox()) x where x->>'id' = :'lreq2'), 'firm portal: the request arrives in the firm''s inbox');
+select public.law_firm_user_prepare('lawyer1', 'المحامي سعد') as lup \gset
+reset role;
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-00000000ffa2', (:'lup'::jsonb)->>'email');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000ffa2', false); set role authenticated;
+select public.law_firm_user_claim((:'lup'::jsonb)->>'nonce');
+select t.ok((public.law_firm_me()->>'role') = 'lawyer' and (public.law_firm_me()->>'must_change')::boolean, 'firm portal: the manager adds a lawyer, who changes the password at first sign-in');
+select t.err($$select public.law_firm_user_prepare('x2', 'آخر')$$, 'غير مصرح', 'firm portal: only the manager adds accounts');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000ffa1', false); set role authenticated;
+select public.law_firm_assign(:'lreq2', '00000000-0000-0000-0000-00000000ffa1');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000ffa2', false); set role authenticated;
+select t.err($$select public.law_firm_request_open('$$ || :'lreq2' || $$')$$, 'غير مصرح', 'firm portal: a lawyer sees only requests assigned to him or not yet assigned');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000ffa1', false); set role authenticated;
+select t.ok((public.law_firm_request_open(:'lreq2')->>'subject') = 'مراجعة لائحة العمل', 'firm portal: the manager opens the request');
+select public.law_firm_reply(:'lreq2', 'نقبل ونرسل العرض', 'accepted');
+reset role;
+select t.ok((select status = 'accepted' from public.law_firm_requests where id = :'lreq2') and (select count(*) = 1 from public.law_firm_views where request_id = :'lreq2'),
+  'firm portal: the firm replies from the portal, and every opening is logged');
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok(public.law_firm_me() is null, 'firm portal: a company user is not a firm user');
+select t.err($$select public.law_firm_inbox()$$, 'غير مصرح', 'firm portal: nobody else reads a firm''s inbox');
+select t.err($$select * from public.law_firm_users$$, 'permission denied', 'firm portal: the firm accounts table is closed');
+reset role;
+
+-- Chat, documents and calls between a company and its law firm (0241)
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+insert into public.law_firm_files(request_id, file_name, mime, data, side, company_id) values (:'lreq2', 'عقد العمل.pdf', 'application/pdf', 'JVBERi0xLjQK', 'firm', :'cid2') returning id as lfile \gset
+reset role;
+select t.ok((select side = 'company' and company_id = :'cid' and author is not null from public.law_firm_files where id = :'lfile'), 'law chat: the server sets who sent a document and for which company');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000ffa2', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.law_firm_files where id = :'lfile'), 'law chat: a lawyer not assigned to the request cannot see its documents');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000ffa1', false); set role authenticated;
+select t.ok((select count(*) = 1 from public.law_firm_files where id = :'lfile') and (public.law_unread()->>:'lreq2')::int >= 1, 'law chat: the firm sees the document and an unread count');
+select jsonb_array_length(public.law_chat(:'lreq2')->'items') as lchn \gset
+select t.ok(:lchn >= 2 and coalesce((public.law_unread()->>:'lreq2')::int, 0) = 0, 'law chat: opening the chat shows the timeline and clears the unread count');
+select public.law_call_start(:'lreq2', 'video', 'v=0 o=- 1 2 IN IP4 127.0.0.1 s=- t=0 0 offer') as lcall \gset
+select t.err($$select public.law_call_start('$$ || :'lreq2' || $$', 'audio', 'v=0 o=- 1 2 IN IP4 127.0.0.1 s=- t=0 0 second')$$, 'جارية', 'law calls: one call at a time per request');
+select t.ok(public.law_call_incoming() = '[]'::jsonb, 'law calls: the caller does not ring himself');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok(exists(select 1 from jsonb_array_elements(public.law_call_incoming()) x where x->>'id' = :'lcall'), 'law calls: the company''s legal team hears the firm ringing');
+select public.law_call_answer(:'lcall', 'v=0 o=- 3 4 IN IP4 127.0.0.1 s=- t=0 0 answer');
+select t.ok((public.law_call_get(:'lcall')->>'status') = 'answered' and (public.law_call_get(:'lcall')->>'answer') like '%answer', 'law calls: the answer reaches the caller through the server (set-up only, no sound)');
+select public.law_call_end(:'lcall');
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.law_call_get('$$ || :'lcall' || $$')$$, 'غير مصرح', 'law calls: nobody outside the request sees a call');
+select t.err($$select public.law_chat('$$ || :'lreq2' || $$')$$, 'غير مصرح', 'law chat: nobody outside the request reads the chat');
+select t.err($$select * from public.law_firm_calls$$, 'permission denied', 'law calls: the calls table is closed');
+reset role;
+select t.ok((select status = 'ended' and ended_at is not null from public.law_firm_calls where id = :'lcall') and 'law_firm_files' = any(public.file_tables()),
+  'law calls: the call is logged in the chat; documents join the file store');
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

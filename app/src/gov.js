@@ -104,13 +104,13 @@ VIEWS['#/gov'] = async (page, arg, q) => {
         ${field('المهام والصلاحيات', `<textarea name="mandate" rows="3" maxlength="2000">${esc(b ? b.mandate || '' : '')}</textarea>`, 'wide')}
         ${b ? `<div class="wide"><h3>${esc(tr('الأعضاء'))}</h3>${mem.filter(x => x.body_id === b.id).map(x => `<div class="small row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0"><span><b>${esc(x.name)}</b> · ${esc(tr(GM_ROLE[x.role]))}${x.user_id ? ` <span class="badge ok">${esc(tr('يدخل البوابة'))}</span>` : x.portal_at ? ` <span class="badge ok">${esc(tr('رابط خاص فعّال'))}</span>` : ''}</span>
                 ${x.user_id ? '' : `<button type="button" class="btn sm" data-gml="${x.id}">${esc(tr(x.portal_at ? 'الرابط' : 'رابط خاص للعضو'))}</button>`}<button type="button" class="btn sm danger" data-gmd="${x.id}">${esc(tr('حذف'))}</button></div>`).join('') || `<p class="muted small">${esc(tr('لا يوجد أعضاء'))}</p>`}
-          <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><input name="mn" placeholder="${esc(tr('اسم العضو'))}" maxlength="150" style="width:auto"><select name="mr" style="width:auto">${Object.entries(GM_ROLE).map(([k, v]) => opt(k, tr(v), 'member')).join('')}</select>${empSel('me', '')}<select name="mu" style="width:auto"><option value="">${esc(tr('حساب في وعد (للبوابة والتصويت)'))}</option>${users.map(m => opt(m.user_id, uName(m.user_id), '')).join('')}</select></div>
+          <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><input name="mn" placeholder="${esc(tr('اسم العضو'))}" maxlength="150" style="width:auto"><select name="mr" style="width:auto">${Object.entries(GM_ROLE).map(([k, v]) => opt(k, tr(v), 'member')).join('')}</select>${empSel('me', '')}<input name="mem" type="email" placeholder="${esc(tr('بريد العضو (لإرسال رابطه)'))}" maxlength="200" dir="ltr" style="width:auto"><select name="mu" style="width:auto"><option value="">${esc(tr('حساب في وعد (للبوابة والتصويت)'))}</option>${users.map(m => opt(m.user_id, uName(m.user_id), '')).join('')}</select></div>
           <p class="muted small">${esc(tr('لإضافة عضو اكتب اسمه أو اختر موظفا ثم احفظ.'))}</p></div>` + field('الحالة', `<select name="act">${opt('true', tr('نشط'), String(b.active))}${opt('false', tr('منتهي'), String(b.active))}</select>`) : ''}</div>`,
       async f => { const row = { name: f.name.trim(), kind: f.kind, term_from: blank(f.tf), term_to: blank(f.tt), mandate: blank(f.mandate) };
         if (!b) { await db.ins('gov_bodies', Object.assign(row, { company_id: S.cid })); return; }
         await db.upd('gov_bodies', { id: 'eq.' + b.id }, Object.assign(row, { active: f.act === 'true' }));
         const me = blank(f.me), nm = (f.mn || '').trim() || (me && em[me] ? em[me].full_name : '');
-        if (nm) await db.ins('gov_members', { body_id: b.id, company_id: S.cid, name: nm, role: f.mr, employee_id: me, user_id: blank(f.mu) }); }, { wide: true });
+        if (nm) await db.ins('gov_members', { body_id: b.id, company_id: S.cid, name: nm, role: f.mr, employee_id: me, user_id: blank(f.mu), email: blank(f.mem) }); }, { wide: true });
     box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('المجالس واللجان'))}</h2><button class="btn pri" id="gbn">${esc(tr('+ مجلس أو لجنة'))}</button></div>
       ${tbl([{ t: 'الاسم', h: b => `<b>${esc(b.name)}</b>${b.active ? '' : ` <span class="badge">${esc(tr('منتهي'))}</span>`}<div class="small muted">${esc(tr(GB_KIND[b.kind]))}</div>` },
         { t: 'الأعضاء', r: 1, h: b => mem.filter(x => x.body_id === b.id).length }, { t: 'الرئيس', h: b => esc((mem.find(x => x.body_id === b.id && x.role === 'chair') || {}).name || '—') },
@@ -256,8 +256,13 @@ async function govMemberLink(m) {
     const d = modal(tr('رابط العضو') + ' · ' + m.name, `<p class="small muted" style="margin-top:0">${esc(tr('يفتح العضو بوابة المجلس من هذا الرابط دون حساب: الاجتماعات ومستنداتها، والتصويت، والإفصاح، والتقييم. يتوقف عند انتهاء عضويته أو عند إلغائه.'))}</p>
       <input readonly id="gmlu" value="${esc(url)}" dir="ltr"><div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn" id="gmlc">${esc(tr('نسخ الرابط'))}</button>
       <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">${esc(tr('واتساب'))}</a><a class="btn" href="mailto:?subject=${encodeURIComponent(tr('بوابة المجلس'))}&body=${encodeURIComponent(msg)}">${esc(tr('بريد'))}</a>
-      <button type="button" class="btn danger" id="gmlx">${esc(tr('إلغاء الرابط'))}</button></div>`, { wide: true });
+      <button type="button" class="btn danger" id="gmlx">${esc(tr('إلغاء الرابط'))}</button></div>
+      <div class="row" style="gap:6px;margin-top:12px;flex-wrap:wrap;align-items:end">${field('بريد العضو', `<input id="gmle" type="email" maxlength="200" dir="ltr" value="${esc(m.email || '')}">`)}<button type="button" class="btn pri" id="gmlm">${esc(tr('أرسل الرابط بالبريد من وعد'))}</button></div>
+      ${m.link_mailed_at ? `<p class="small muted">${esc(tr('آخر إرسال بالبريد'))}: <span class="num">${esc(String(m.link_mailed_at).slice(0, 16).replace('T', ' '))}</span></p>` : ''}`, { wide: true });
     $('#gmlc', d).onclick = () => { navigator.clipboard && navigator.clipboard.writeText(url); toast(tr('نُسخ الرابط')); };
+    $('#gmlm', d).onclick = () => busy($('#gmlm', d), async () => { try { const em = $('#gmle', d).value.trim();
+      if (em !== (m.email || '')) await db.upd('gov_members', { id: 'eq.' + m.id }, { email: em || null });
+      await db.rpc('gov_member_link_mail', { p_member: m.id }); toast(tr('سيصله البريد من وعد خلال دقائق')); } catch (e) { toast(e.message); } });
     $('#gmlx', d).onclick = async () => { await db.rpc('gov_member_link', { p_member: m.id, p_on: false }); toast(tr('أُلغي الرابط')); d.close(); route(); }; };
   try { show(await db.rpc('gov_member_link', { p_member: m.id, p_on: true })); } catch (e) { toast(e.message); }
 }

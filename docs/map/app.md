@@ -255,8 +255,9 @@ Screen routes → file. Search a name here, then open only that file.
 - **hrplus.js**: addDaysU, barChart, bulkRaiseDialog, bullet, donut, kfmt, leaveStatementCard, pendingPolicies, policyForm, weekStart
 - **inventory.js**: countView, invSheet, itemImport, itemUnits, stockLevels, trForm, trView, whField, whList, whMap, whName
 - **it.js**: itPriBadge, itStBadge, itTeam, itTicketForm, itTicketView
+- **lawfirm.js**: firmAuthView, firmEmail, firmInbox, firmMakeAccount, firmPortal, firmProfile, firmTeam, lawCallAccept, lawCallCheck, lawCallClean, lawCallHang, lawCallStart, lawCallState, lawCallUi, lawCallWatch, lawChat, lawFmtSize, lawGathered, lawItem, lawMedia, lawPeer, lawRingStart, lawRingStop, lawTime, lfSetupToken, lfSetupView
 - **legal.js**: legalHash, legalHtml, legalView
-- **legalx.js**: agClm, csignPublicView, csignToken, dtl, lcBadge, legalRequestForm, legalRequestView, legalTeam, lrBadge
+- **legalx.js**: agClm, csignPublicView, csignToken, dtl, lcBadge, legalRequestForm, legalRequestView, legalTeam, lfPublicView, lfToken, lrBadge
 - **letters.js**: gregOf, hijriOf, imgToLogo, invoiceSheet, letterHtml, periodTxt, printSheet, servicePeriod
 - **marketing.js**: campaignForm, campaignView, mktBadge, roiCls
 - **migrate.js**: colGuess, colMapStep, colSig, readRawFile

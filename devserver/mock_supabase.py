@@ -21,7 +21,7 @@ def factors_of(uid):
     raw = psql(f"select '@@' || coalesce(json_agg(json_build_object('id', id, 'factor_type', factor_type, 'status', status, 'friendly_name', friendly_name)), '[]') from auth.mfa_factors where user_id = {lit(uid)};")
     return json.loads(raw or '[]')
 LOG = []
-FILE_TABLES = {'gov_docs', 'agreement_files', 'archive_docs', 'candidate_files', 'company_document_files', 'contract_files', 'custody_files', 'document_files',
+FILE_TABLES = {'law_firm_files', 'gov_docs', 'agreement_files', 'archive_docs', 'candidate_files', 'company_document_files', 'contract_files', 'custody_files', 'document_files',
                'project_docs', 'purchase_bill_files', 'request_attachments', 'supplier_inbox_files', 'travel_files', 'vehicle_files', 'mail_applications'}
 FILE_STORE = '/tmp/waad-mock-files-' + PG_PORT
 

@@ -6,7 +6,7 @@ const subState = c => c.status === 'trial' && c.trial_ends && c.trial_ends < tod
   : c.status === 'active' && c.sub_ends && c.sub_ends < today() ? ['انتهى الاشتراك', 'bad'] : SUB_ST[c.status] || [c.status, ''];
 const subEnd = c => c.status === 'trial' ? c.trial_ends : c.status === 'active' ? c.sub_ends : null;
 const daysLeft = d => d ? Math.round((new Date(d + 'T12:00:00Z') - new Date(today() + 'T12:00:00Z')) / 864e5) : null;
-const PTABS = [['home', 'الرئيسية'], ['companies', 'المنشآت'], ['activity', 'نشاط المنشآت'], ['references', 'المنشآت المرجعية'], ['support', 'طلبات الدعم'], ['billing', 'الإيرادات والباقات'], ['system', 'أرقام النظام'], ['errors', 'أخطاء النظام'], ['site', 'زوار الموقع'], ['content', 'محتوى الموقع'], ['news', 'الإعلانات'], ['team', 'فريق وعد']];
+const PTABS = [['home', 'الرئيسية'], ['companies', 'المنشآت'], ['activity', 'نشاط المنشآت'], ['references', 'المنشآت المرجعية'], ['support', 'طلبات الدعم'], ['lawfirms', 'مكاتب المحاماة'], ['billing', 'الإيرادات والباقات'], ['system', 'أرقام النظام'], ['errors', 'أخطاء النظام'], ['site', 'زوار الموقع'], ['content', 'محتوى الموقع'], ['news', 'الإعلانات'], ['team', 'فريق وعد']];
 const PV = {};   // tab id -> async (page, arg) => void   (#/company/<id> opens one company)
 const money0 = n => '\u2066\u20C1\u00A0' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '\u2069';   // with the riyal sign (core.js money)
 const MONTH0 = () => today().slice(0, 8) + '01';
@@ -224,6 +224,35 @@ PV.references = async page => {
       { t: 'الموظفون', r: 1, h: r => `<span class="num">${r.employees}</span>` }, { t: 'مسيرات الرواتب', r: 1, h: r => `<span class="num">${r.payrolls}</span>` },
       { t: 'وافق على', h: r => yes(r.call, 'اتصال') + ' ' + yes(r.story, 'قصة') + ' ' + yes(r.logo, 'الاسم في الموقع') },
       { t: 'للتواصل', h: r => r.contact ? `<span dir="auto">${esc(r.contact)}</span>` : '—' }, { t: 'منذ', h: r => `<span class="num">${esc(r.since || '')}</span>` }], rows, { empty: 'لم توافق أي منشأة بعد' })}</div>`;
+};
+// 0239: partner law firms. The team approves firms and sees request COUNTS per firm (for the firm's account), never a request.
+PV.lawfirms = async page => {
+  const x = await db.rpc('platform_law_firms'), apps = x.applications.filter(a => a.status === 'new');
+  const form = (f, a) => modal(tr(f ? 'تعديل مكتب' : 'مكتب شريك جديد'), `<div class="fg">${field('اسم المكتب', inp('name', f ? f.name : a ? a.name : '', 'maxlength="200" required'))}${field('الاسم بالإنجليزي', inp('name_en', f ? f.name_en || '' : '', 'maxlength="200" dir="ltr"'))}
+      ${field('رقم الترخيص', inp('license_no', f ? f.license_no : a ? a.license_no : '', 'maxlength="60" required dir="ltr"'))}${field('المدينة', inp('city', f ? f.city || '' : a ? a.city || '' : '', 'maxlength="80"'))}
+      ${field('تخصصات المكتب مفصولة بفواصل', inp('sp', ((f || a || {}).specialties || []).join('، '), 'maxlength="400"'), 'wide')}${field('نبذة عن المكتب', `<textarea name="about" rows="3" maxlength="1500">${esc(f ? f.about || '' : a ? a.note || '' : '')}</textarea>`, 'wide')}
+      ${field('بريد استقبال الطلبات', inp('email', f ? f.email : a ? a.email : '', 'type="email" maxlength="200" required dir="ltr"'))}${field('الجوال', inp('phone', f ? f.phone || '' : a ? a.phone : '', 'maxlength="30" dir="ltr"'))}
+      ${field('الموقع', inp('website', f ? f.website || '' : '', 'maxlength="200" dir="ltr"'))}${field('الحالة', `<select name="active">${opt('true', tr('ظاهر للمنشآت'), String(f ? f.active : true))}${opt('false', tr('موقوف'), String(f ? f.active : true))}</select>`)}</div>
+      <p class="small muted">${esc(tr('تحقق من الترخيص في الهيئة السعودية للمحامين قبل القبول.'))} ${f ? '' : esc(tr('عند الحفظ يصل المكتب بريد برمز المكتب ورابط إعداد حساب مديره.'))}</p>`,
+    { wide: true, onOk: async v => { await db.rpc('platform_law_firm_save', { p: { id: f ? f.id : null, application_id: a ? a.id : null, name: v.name, name_en: v.name_en, license_no: v.license_no, city: v.city,
+        specialties: v.sp.split(/[،,]/).map(z => z.trim()).filter(Boolean), about: v.about, email: v.email, phone: v.phone, website: v.website, active: v.active === 'true' } }); toast(tr('تم الحفظ')); platformView(); } });
+  page.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h1>${esc(tr('مكاتب المحاماة الشريكة'))}</h1>${pcan('subs') ? `<button class="btn pri" id="lfnew">${esc(tr('+ مكتب شريك'))}</button>` : ''}</div>
+    <p class="muted small">${esc(tr('وعد منصة ربط: المنشأة تختار المكتب وتراسله داخل النظام، والمكتب يرد برابط خاص يصله بالبريد. تظهر هنا أعداد الطلبات فقط، ولا يطّلع الفريق على محتواها.'))}</p>
+    ${apps.length ? `<div class="card"><h2>${esc(tr('طلبات الانضمام'))} <span class="badge wait num">${apps.length}</span></h2>${tbl([{ t: 'مكتب المحاماة', h: a => `<b>${esc(a.name)}</b><div class="small muted">${esc(a.city || '')} · ${esc((a.specialties || []).join('، '))}</div>` },
+      { t: 'رقم الترخيص', h: a => `<span class="num" dir="ltr">${esc(a.license_no)}</span>` }, { t: 'للتواصل', h: a => `${esc(a.contact_name)}<div class="small" dir="ltr">${esc(a.email)} · ${esc(a.phone)}</div>` },
+      { t: 'التاريخ', h: a => `<span class="num">${esc(String(a.created_at).slice(0, 10))}</span>` },
+      { t: '', h: a => pcan('subs') ? `<button class="btn sm pri" data-lfa="${a.id}">${esc(tr('قبول'))}</button> <button class="btn sm danger" data-lfr="${a.id}">${esc(tr('رفض'))}</button>` : '' }], apps)}</div>` : ''}
+    <div class="card">${tbl([{ t: 'مكتب المحاماة', h: f => `<b>${esc(f.name)}</b><div class="small muted">${esc(f.city || '')} · ${esc((f.specialties || []).join('، '))}</div>` }, { t: 'رقم الترخيص', h: f => `<span class="num" dir="ltr">${esc(f.license_no)}</span>` },
+      { t: 'رمز المكتب', h: f => `<b class="num" dir="ltr">${esc(f.code)}</b>` }, { t: 'حسابات البوابة', r: 1, h: f => f.users ? `<span class="num">${f.users}</span>` : `<span class="badge wait">${esc(tr(f.invited ? 'دُعي، لم يُنشئ حسابا' : 'لم يُدعَ'))}</span>` },
+      { t: 'الطلبات', r: 1, h: f => `<span class="num">${f.requests}</span>` }, { t: 'هذا الشهر', r: 1, h: f => `<span class="num">${f.month}</span>` }, { t: 'قبلها المكتب', r: 1, h: f => `<span class="num">${f.accepted}</span>` },
+      { t: 'التقييم', h: f => f.rating ? `★ <span class="num">${f.rating}</span>` : '—' }, { t: 'الحالة', h: f => `<span class="badge ${f.active ? 'ok' : ''}">${esc(tr(f.active ? 'ظاهر' : 'موقوف'))}</span>` },
+      { t: '', h: f => pcan('subs') && f.active ? `<button class="btn sm" data-lfi="${f.id}">${esc(tr('إرسال رابط الإعداد'))}</button>` : '' }],
+      x.firms, { onRow: pcan('subs'), empty: 'لا توجد مكاتب شريكة بعد' })}</div>`;
+  if ($('#lfnew', page)) $('#lfnew', page).onclick = () => form(null, null);
+  if (pcan('subs')) bindRows(page, x.firms, f => form(f, null));
+  $$('[data-lfa]', page).forEach(b => b.onclick = () => form(null, apps.find(a => a.id === b.dataset.lfa)));
+  $$('[data-lfr]', page).forEach(b => b.onclick = () => busy(b, async () => { await db.rpc('platform_law_app_reject', { p_id: b.dataset.lfr }); platformView(); }));
+  $$('[data-lfi]', page).forEach(b => b.onclick = ev => { ev.stopPropagation(); busy(b, async () => { try { await db.rpc('platform_law_firm_invite', { p_firm: b.dataset.lfi }); toast(tr('يصل المكتب بريد برمزه ورابط الإعداد خلال دقائق')); platformView(); } catch (e) { toast(e.message); } }); });
 };
 PV.activity = async page => {
   const all = await db.rpc('platform_activity'), rows = platAll ? all : all.slice(0, PCAP);

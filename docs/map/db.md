@@ -123,6 +123,10 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0235_group_ownership.sql**: group_ownership
 - **0236_group_ownership_2.sql**: group_gw_impairments, group_ownership_changes
 - **0237_enterprise_digital.sql**: agreement_signatures, gov_eval_answers, gov_evaluations, gov_member_links, gov_rpt, group_ic_reviews
+- **0238_associates_mail.sql**: group_associate_results, group_associates, mail_outbox
+- **0239_law_firms.sql**: law_firm_applications, law_firm_links, law_firm_messages, law_firm_requests, law_firms
+- **0240_law_firm_portal.sql**: law_firm_intents, law_firm_invites, law_firm_users, law_firm_views
+- **0241_law_firm_chat_calls.sql**: law_firm_calls, law_firm_files
 
 ## Functions
 
@@ -177,7 +181,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0058_projects.sql**: project_child_guard, project_guard, project_summary, require_proj
 - **0059_demo_data.sql**: demo_clear, demo_seed
 - **0062_admin_site.sql**: my_announcements, platform_announcements, platform_site_stats, site_content, site_hit
-- **0063_admin_team.sql**: admin_email, password_changed
+- **0063_admin_team.sql**: admin_email
 - **0068_approval_and_duration.sql**: company_sub_init
 - **0069_admin_billing.sql**: platform_delete_note, platform_guard, platform_plans_list
 - **0070_company_profile.sql**: company_usage
@@ -330,5 +334,9 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0233_contracts_clm.sql**: agreement_clauses_set, agreement_legal_decide, agreement_review, agreement_signed, clause_approve, clm_guard, ensure_legal_accounts, legal_provision_set, obligation_next, obligations_due
 - **0234_governance_2.sql**: gov_alerts, gov_docs_guard, gov_members_guard, gov_resolutions_guard, gov_vote_close, gov_vote_open, my_gov_bodies, policy_ack_stats, policy_meta_set, policy_version
 - **0235_group_ownership.sql**: group_ownership_guard
-- **0236_group_ownership_2.sql**: group_balance_sheet, group_events_guard, group_ic_lines, group_income_statement, group_nci_calc, group_out_at, group_ownership_list, group_pct_at, group_strip, group_trial_balance
-- **0237_enterprise_digital.sql**: agreement_hash, agreement_sign_finish, agreement_sign_ours, agreement_sign_send, agreement_sign_submit, agreement_sign_view, agreement_text, company_files_bytes, file_tables, gov_disclose, gov_disclose_member, gov_docs_size, gov_eval_answer, gov_eval_guard, gov_eval_member, gov_eval_results, gov_member_by_token, gov_member_link, gov_party_related, gov_portal_disclose, gov_portal_doc_ok, gov_portal_eval, gov_portal_view, gov_portal_vote, gov_rpt_activity, gov_rpt_guard, gov_vote_cast, gov_vote_member, group_ic_match, group_ic_settings, it_add_work, it_due_trg
+- **0236_group_ownership_2.sql**: group_events_guard, group_ic_lines, group_nci_calc, group_out_at, group_ownership_list, group_pct_at, group_strip
+- **0237_enterprise_digital.sql**: agreement_hash, agreement_sign_finish, agreement_sign_ours, agreement_sign_submit, agreement_sign_view, agreement_text, gov_disclose, gov_disclose_member, gov_docs_size, gov_eval_answer, gov_eval_guard, gov_eval_member, gov_eval_results, gov_member_by_token, gov_member_link, gov_party_related, gov_portal_disclose, gov_portal_doc_ok, gov_portal_eval, gov_portal_view, gov_portal_vote, gov_rpt_activity, gov_rpt_guard, gov_vote_cast, gov_vote_member, group_ic_match, group_ic_settings, it_add_work, it_due_trg
+- **0238_associates_mail.sql**: agreement_sign_send, gov_member_link_mail, group_assoc_at, group_assoc_guard, group_assoc_list, group_balance_sheet, group_income_statement, group_trial_balance, mail_outbox_due, mail_outbox_mark
+- **0239_law_firms.sql**: law_firm_apply, law_request_close, law_request_message, law_request_open, platform_law_app_reject
+- **0240_law_firm_portal.sql**: firm_email, law_firm_assign, law_firm_by_code, law_firm_inbox, law_firm_intent, law_firm_me, law_firm_profile_set, law_firm_reply, law_firm_reply_do, law_firm_request_open, law_firm_setup_prepare, law_firm_setup_view, law_firm_team, law_firm_user_claim, law_firm_user_prepare, law_firm_user_set, law_portal_reply, law_portal_view, my_firm_user, password_changed, platform_law_firm_invite, platform_law_firm_save, platform_law_firms
+- **0241_law_firm_chat_calls.sql**: company_files_bytes, file_tables, law_call_answer, law_call_end, law_call_get, law_call_incoming, law_call_start, law_calls_expire, law_chat, law_file_opened, law_firm_files_guard, law_firms_list, law_my_name, law_side, law_unread, my_firm_request_ids

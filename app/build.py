@@ -143,6 +143,7 @@ if(self===top){{var nf=document.getElementById('nofrm');if(nf)nf.remove();}}else
 {r('extras7.js')}
 {r('it.js')}
 {r('legalx.js')}
+{r('lawfirm.js')}
 {r('gov.js')}
 {r('approvals.js')}
 {r('pay.js')}

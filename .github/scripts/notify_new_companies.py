@@ -1055,6 +1055,57 @@ def reports():
         mark(ok); n += ok; bad += not ok
     print('reports: sent %d, quiet %d, failed %d, of %d due' % (n, skip, bad, len(rows)))
 
+def link_mails():
+    # 0238/0239: the private links a company asked Waad to e-mail — a contract to sign, a board member's portal, a partner law firm's request (only counts are printed)
+    rows = json.loads(psql("select public.mail_outbox_due()"))
+    n = bad = 0
+    for r in rows:
+        p = r['payload']
+        if r['kind'] == 'csign':
+            url = SITE + 'app/#/csign/' + p['token']
+            subject = 'عقد بانتظار توقيعك: %s' % p.get('title', '')
+            body, html = letter('عقد بانتظار توقيعك', ['السلام عليكم%s،' % ((' ' + p['name']) if p.get('name') else ''),
+                'أرسلت لكم «%s» العقد التالي لمراجعته وتوقيعه إلكترونيا. يفتح الرابط العقد كاملا دون حساب، وتوقّعون باسمكم ورقم الهوية أو السجل التجاري.' % p.get('company', '')],
+                facts=[('العقد', p.get('title', '')), ('رقمه', p.get('no', ''))], btn=(url, 'افتح العقد ووقّعه'),
+                after=['الرابط خاص بكم وصالح 30 يوما، ولا يعمل إذا تغيّر نص العقد بعد إرساله.'],
+                en=('A contract is waiting for your signature', ['«%s» sent you the contract «%s» to review and sign electronically. The link opens the full contract without an account; it is personal and valid for 30 days.' % (p.get('company', ''), p.get('title', ''))]))
+        elif r['kind'] == 'lawfirm':   # 0239: a company's request (or a new message) for a partner law firm
+            url = SITE + 'app/#/lf/' + p['token']
+            subject = ('طلب جديد من «%s» عبر وعد' if p.get('new') else 'رسالة جديدة من «%s» عبر وعد') % p.get('company', '')
+            body, html = letter('طلب جديد لمكتبكم' if p.get('new') else 'رسالة جديدة على طلب', ['السلام عليكم «%s»،' % p.get('firm', ''),
+                ('أرسلت «%s» طلبا لمكتبكم بصفتكم مكتبا شريكا في وعد. يفتح الرابط الطلب كاملا، وتقبلونه أو تعتذرون عنه، وتتواصلون مع المنشأة منه.' if p.get('new')
+                 else 'كتبت «%s» رسالة جديدة على طلبها لمكتبكم. افتح الرابط لقراءتها والرد.') % p.get('company', '')],
+                facts=[('الموضوع', p.get('subject', ''))], btn=(url, 'افتح الطلب'),
+                after=['الرابط خاص بمكتبكم لهذا الطلب، لا تشاركوه. والعقد والأتعاب بينكم وبين المنشأة مباشرة.'],
+                en=('A request for your firm' if p.get('new') else 'A new message on a request', ['«%s» sent your firm a request through Waad. The private link opens it; the engagement and fees are between you and the company.' % p.get('company', '')]))
+        elif r['kind'] == 'lawinvite':   # 0240: an approved firm gets its code and the set-up link of its portal
+            url = SITE + 'app/#/lfsetup/' + p['token']
+            subject = 'رمز مكتبكم ورابط إعداد بوابة المكاتب في وعد'
+            body, html = letter('أهلا بكم في شبكة مكاتب وعد' if not p.get('again') else 'رابط إعداد جديد لبوابة المكاتب', ['السلام عليكم «%s»،' % p.get('firm', ''),
+                'اعتُمد مكتبكم شريكا في وعد. ادخلوا بوابة مكاتب المحاماة من صفحة دخول وعد برمز مكتبكم، ثم باسم المستخدم وكلمة المرور. أنشئوا حساب مدير المكتب من الرابط أدناه، ثم أضيفوا محامي المكتب من البوابة.'],
+                facts=[('رمز المكتب', p.get('code', '')), ('صفحة الدخول', SITE + 'app/?f=' + p.get('code', ''))], btn=(url, 'إعداد حساب مدير المكتب'),
+                after=['رابط الإعداد يعمل مرة واحدة خلال 14 يوما. لا تشاركوه.'],
+                en=('Welcome to the Waad law firm network', ['Your firm is a Waad partner. Sign in on Waad with your firm code %s, then a username and password. Make the manager account from the link; it works once within 14 days.' % p.get('code', '')]))
+        elif r['kind'] == 'lawco':   # 0239: the firm answered a company's request
+            url = SITE + 'app/#/legal?t=firms'
+            dec = {'accepted': 'قبل المكتب طلبكم', 'declined': 'اعتذر المكتب عن طلبكم'}.get(p.get('decision') or '', 'رد المكتب على طلبكم')
+            subject = '%s: %s' % (dec, p.get('subject', ''))
+            body, html = letter(dec, ['السلام عليكم%s،' % ((' ' + p['name']) if p.get('name') else ''),
+                '%s «%s». تجد الرد كاملا في وعد: الشؤون القانونية ← مكاتب المحاماة الشريكة.' % (dec, p.get('subject', ''))],
+                facts=[('المكتب', p.get('firm', ''))], btn=(url, 'افتح الطلب في وعد'),
+                en=('The law firm answered your request', ['«%s» answered your request «%s». Open Waad: Legal affairs, Partner law firms.' % (p.get('firm', ''), p.get('subject', ''))]))
+        else:
+            url = SITE + 'app/#/gp/' + p['token']
+            subject = 'بوابة المجلس: %s' % p.get('company', '')
+            body, html = letter('رابطك الخاص لبوابة المجلس', ['السلام عليكم %s،' % p.get('name', ''),
+                'هذا رابطك الخاص لبوابة «%s» في «%s»: الاجتماعات ومستنداتها، والتصويت على القرارات، وإفصاح تعارض المصالح، والتقييم السنوي، دون حساب.' % (p.get('body', ''), p.get('company', ''))],
+                btn=(url, 'افتح بوابة المجلس'), after=['الرابط خاص بك، لا تشاركه مع أحد. يتوقف عند انتهاء عضويتك أو عند إلغائه.'],
+                en=('Your private link to the board portal', ['This is your private link to the «%s» portal at «%s»: meetings and their documents, voting, disclosures and the annual evaluation, without an account. Do not share it.' % (p.get('body', ''), p.get('company', ''))]))
+        ok = mail(r['to'], subject, body, html)
+        psql("select public.mail_outbox_mark('%s', %s)" % (r['id'], 'true' if ok else 'false'))
+        n += ok; bad += not ok
+    print('link e-mails: sent %d, failed %d, of %d due' % (n, bad, len(rows)))
+
 def approval_reminders():
     # requests waiting at an approver's step longer than the company's deadline (3 days by default): one e-mail per approver and company
     rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from public.approval_reminders_due() limit 500) x"))
@@ -1073,4 +1124,4 @@ def approval_reminders():
 
 team()
 if not TEST:
-    remind(); support_team(); support_replies(); welcome(); nurture(); reports(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); push_notices(); approval_reminders(); webhooks(); report_schedules(); retention()
+    link_mails(); remind(); support_team(); support_replies(); welcome(); nurture(); reports(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); push_notices(); approval_reminders(); webhooks(); report_schedules(); retention()
