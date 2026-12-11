@@ -509,6 +509,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أقر بأنني اطلعت على هذه السياسة	I acknowledge I have read this policy
 أقر باستلام العهدة الآتية بحالة سليمة	I acknowledge receiving the following item in good condition
 أقر باستلامي الإشعار الخاص بالمخالفة	I acknowledge receiving the notice about the violation
+أقر بالإقرارات الأربعة	Accepted the four declarations
 أقر بعدم وجود أي مصلحة تتعارض مع عضويتي	I declare I have no interest that conflicts with my membership
 أقرب موقع	nearest site
 أقررت	Acknowledged
@@ -569,6 +570,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أكمل أولا في	First complete in
 أكمل أولاً في	First complete in
 أكمل الأجر والتواريخ	Complete the wage and dates
+أكمل التحقق من بيانات المتقدم والمكتب قبل القبول	Complete the verification of the applicant and the firm before approving
 أكمل بيانات المنشأة	Complete the company data
 أكمل تجهيز منشأتك في ثلاث خطوات	finish setting up your company in three steps
 أكمل رمزه يدويا	fill in its code manually
@@ -1465,6 +1467,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اتصل بالمالك على جواله المسجّل في المنشأة وتأكد أنه هو قبل إصدار كلمة مؤقتة	Call the owner on the phone registered for the company and confirm it is him before issuing a temporary password
 اتصلت بالمالك	I called the owner
 اتصلت بالمالك على جواله المسجّل وتأكدت أنه هو	I called the owner on his registered phone and confirmed it is him
+اتصلت بالمكتب وتأكدت من البيانات	I called the firm and confirmed the details
 اتفاق الطرفين	Mutual agreement
 اتفاقيات الشراء الإطارية	Purchase framework agreements
 اتفاقيات منع الازدواج الضريبي قد تخفض النسبة بطلب من الهيئة	Double-tax treaties may reduce the rate on application to ZATCA
@@ -1547,6 +1550,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اختر القالب عند إنشاء مشروع جديد فتُنشأ خطته من تاريخ بدايته	choose the template when creating a new project and its plan is laid out from its start date
 اختر القرار	Choose the decision
 اختر المحادثة	choose the chat
+اختر المدينة	Choose the city
 اختر المقاييس التي تهمك ورتّبها في لوحة	Pick the measures that matter to you and arrange them on a board
 اختر المندوب	Choose the rep
 اختر المورد	Choose the supplier
@@ -1564,6 +1568,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اختر تاريخا بعده	choose a later date
 اختر تاريخاً بعده	choose a later date
 اختر تجربة أو اشتراك	Choose trial or subscription
+اختر تخصصا واحدا على الأقل	Choose at least one specialty
 اختر تفاصيل التذكرة	Choose the ticket details
 اختر تقريرا واحدا وقسما واحدا على الأقل	Choose at least one report and one section
 اختر تقييما من	Choose a rating from
@@ -1584,6 +1589,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اختر شركتين مختلفتين من المجموعة	Choose two different companies of the group
 اختر شهر نهاية السنة المالية	Choose the month the financial year ends
 اختر شهريا أو ربع سنوي	Choose monthly or quarterly
+اختر صفتك في المكتب	Choose your role in the firm
 اختر صلاحية واحدة على الأقل	Choose at least one role
 اختر صنفا	pick an item
 اختر صنفا أو حساب مصروف صالحا	Choose an item or a valid expense account
@@ -1631,6 +1637,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اختر نوع التأشيرة	Choose the visa type
 اختر نوع الدفعة	Choose the payment type
 اختر نوع السبب	Choose the reason type
+اختر نوع المكتب	Choose the firm type
 اختر وردية واحدة على الأقل	Choose at least one shift
 اختر وظيفتين مختلفتين	Choose two different jobs
 اختر وقتا آخر	choose another time
@@ -2042,6 +2049,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 افتح الطلب من بوابة مكاتب المحاماة برمز مكتبكم واسم المستخدم	Open the request in the law firms' portal with your firm code and username
 افتح الفرصة لإغلاقها أو إعادة فتحها	Open the opportunity to close or reopen it
 افتح المنشأة واحذفها أو مدّد المهلة	open the company and delete it or extend the period
+افتح الموقع	Open the location
 افتح الواتساب أو البريد برسالة جاهزة	Open WhatsApp or e-mail with a ready message
 افتح تطبيق المصادقة في جوالك	Open the authenticator app on your phone
 افتح دليل الاستخدام	Open the user guide
@@ -2096,6 +2104,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اكتب اسم المستلم	Enter the receiver's name
 اكتب اسم المستند	Write the document name
 اكتب اسم المستند الآخر	Enter the name of the other document
+اكتب اسم المكتب	Enter the firm name
 اكتب اسم المنشأة	Enter the company's name
 اكتب اسم المنشأة كما هو للتأكيد	Type the company name exactly to confirm
 اكتب اسم الموقّع	Write the signer's name
@@ -2146,6 +2155,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اكتب رقم اللوحة	Write the plate number
 اكتب رقم الهوية أو السجل التجاري	Write the ID or commercial registration number
 اكتب رقم جوال صحيحا	Enter a valid mobile number
+اكتب رقم سجل الشركة المهنية	Enter the professional company registration number
 اكتب رقم فاتورة المورد	Enter the supplier invoice number
 اكتب رقمك الوظيفي	Type your employee number
 اكتب رقمك الوظيفي أولا	Enter your employee number first
@@ -2169,10 +2179,12 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اكتب سبب العمل الإضافي	Write the reason for the overtime
 اكتب سبب العمل عن بعد	Write the reason for remote work
 اكتب سبب تعذر التسليم	Enter why the delivery failed
+اكتب عدد المحامين المرخصين في المكتب	Enter the number of licensed lawyers in the firm
 اكتب عنوان السياسة	Enter the policy title
 اكتب عنوان الطلب	Type the request title
 اكتب عنوان العقد	Enter the contract title
 اكتب عنوان المستند	Write the document title
+اكتب عنوان المكتب	Enter the office address
 اكتب عنوان الهدف	Write the title of goal
 اكتب قرار التظلم	Write the grievance decision
 اكتب كيف طلب المالك التصدير ومتى	Write how and when the owner asked for the export
@@ -2698,6 +2710,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التحقق بخطوتين	Two-step verification
 التحقق بخطوتين للإدارة	Two-step verification for management
 التحقق بخطوتين مطلوب	Two-step verification required
+التحقق قبل القبول	Verification before approval
 التحقق من الموقع	Location check
 التحقيق	Investigation
 التحقيق الشفهي فقط للمخالفات البسيطة التي جزاؤها إنذار أو غرامة لا تزيد على أجر يوم	Oral questioning is only for minor violations punished by a warning or a fine of up to one day's wage
@@ -2809,6 +2822,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التغييرات	Changes
 التغييرات لا تُحفظ	Changes are not saved
 التفاصيل	Details
+التفاصيل والتحقق	Details and verification
 التفصيل	Detail
 التفعيل	Activation
 التفويض	The delegation
@@ -3032,6 +3046,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الحوكمة	Governance
 الحوكمة ومجلس الإدارة	Governance and the board
 الحي	District
+الحي والشارع	district and street
 الخادم	the server is
 الخارج	Out
 الخاصية	Attribute
@@ -3539,6 +3554,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الطلب الذي يتأخر عند مرحلة أكثر من المهلة يظهر	A request waiting at a step longer than the deadline shows as
 الطلب صالح	The request is valid for
 الطلب غير موجود	Request not found
+الطلب غير موجود أو تمت معالجته	The application does not exist or was already handled
 الطلب فارغ	The order is empty
 الطلب لا يخص هذا الموظف	The request does not belong to this employee
 الطلب لا يخفض الأجر	The request does not lower the pay
@@ -4636,6 +4652,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الموعد المخطط	Planned date
 الموقع	Site
 الموقع الإلكتروني	Website
+الموقع الإلكتروني غير صحيح	Invalid website
 الموقع الرئيسي	Main website
 الموقع اليومي	Daily site
 الموقع ليس في هذا المستودع	The bin is not in this warehouse
@@ -4925,6 +4942,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بانتظار الاعتماد	Pending approval
 بانتظار الاعتماد الآن	Waiting for approval now
 بانتظار التجهيز	Waiting to be picked
+بانتظار التحقق	Awaiting verification
 بانتظار التسليم	awaiting delivery
 بانتظار التفعيل	Waiting to be applied
 بانتظار التوقيع	Awaiting signature
@@ -5208,6 +5226,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بنتواصل معك على إيميلك	We'll contact you by e-mail
 بنتيجة	with a score of
 بند	line
+بند تحقق غير معروف	Unknown verification item
 بند جديد	New item
 بند غير معروف	Unknown step
 بند غير موجود في الأمر	Line not in this order
@@ -5248,6 +5267,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بيانات العقد غير صحيحة	Invalid lease terms
 بيانات الكفالة	Sponsorship details
 بيانات المكالمة ناقصة	Call data is incomplete
+بيانات المكتب	Firm details
 بيانات المنشأة	Company details
 بيانات الموظف المرسلة	Employee data sent
 بيانات تجريبية	Sample data
@@ -5583,6 +5603,10 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تحقق من الكمية والسعر	Check the quantity and price
 تحقق من بنود أمر التغيير	Check the change order items
 تحقق منه في منصة صحة	verify it on the Seha platform
+تحقق يدويا من رخصة المحامي وترخيص المكتب عبر خدمات الاستعلام الرسمية	Verify the lawyer licence and the firm licence by hand through the official enquiry services
+تحققت من ترخيص المكتب	I verified the firm licence
+تحققت من رخصة المحاماة لمقدم الطلب	I verified the applicant's lawyer licence
+تحققت من سجل الشركة المهنية	I verified the professional company registration
 تحقيق أهداف المندوبين نهاية الشهر	Reps' targets at the month end
 تحقيق كتابي	Written investigation
 تحليل السير الذاتية	CV analysis
@@ -5614,6 +5638,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تخرج الكميات من المخزون ويُعكس القيد وتعود للمتبقي في أمر الشراء	The quantities leave stock, the entry is reversed and they return to the order's remaining
 تخزين	Storage
 تخزين أو نقل	Put away or move
+تخصصات المكتب	Firm specialties
 تخصصات المكتب مفصولة بفواصل	Firm specialties, separated by commas
 تخطيط الإحلال	Succession planning
 تخطيط الإحلال الوظيفي	Succession planning
@@ -6142,6 +6167,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تم البت في طلب الاستقالة	The resignation has already been decided
 تم البيع	Sale completed
 تم التأكيد	Confirmed
+تم التحقق	Verified
 تم الترحيل	Posted
 تم التسليم	Delivered
 تم التصدير	Exported
@@ -6419,6 +6445,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ثم سجّل التحقيق وسماع دفاعه قبل توقيع أي جزاء	then record the investigation and the worker's defence before imposing any penalty
 ثم سجّل النتيجة هنا	then record the result here
 ثم سجّل تاريخه هنا	then record its date here
+ثم سجّل كل بند	then record each item
 ثم ضع الشيفرة في موقعك	then put the code in your website
 ثم ضع العلامة	then tick the box
 ثم عد هنا	then come back here
@@ -6587,6 +6614,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حاضرون اليوم	Present today
 حافظ على أدائه	Keep their performance steady
 حافظ عليه وطوّره	Keep and develop them
+حالة التحقق	Verification
 حالة الدراسة	Study status
 حالة الدفع	Payment status
 حالة المعدة	Equipment condition
@@ -6775,6 +6803,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حركة في المرة	lines at a time
 حروف إنجليزية صغيرة وأرقام	lowercase English letters and digits
 حروف إنجليزية وأرقام	Latin letters and digits
+حروف ثم	letters then
 حروف و	letters and
 حزام أمان للعمل على ارتفاع	Fall-arrest harness
 حساب	account(s)
@@ -6860,6 +6889,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حفظ إعدادات المواعيد	Save the deadline settings
 حفظ الأسئلة	Save questions
 حفظ البنود	Save clauses
+حفظ التحقق	Save verification
 حفظ التعديل	Save change
 حفظ التفويض	Save delegation
 حفظ التقييم	Save the evaluation
@@ -7205,6 +7235,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 رابط الاجتماع (مرئية)	Meeting link (video)
 رابط الاجتماع يبدأ بـ	The meeting link starts with
 رابط التقييم	Rating link
+رابط الخرائط يبدأ بـ	The map link starts with
 رابط الدخول	Sign-in link
 رابط الدعوة	Invitation link
 رابط العرض للعميل	Quotation link for the customer
@@ -7472,10 +7503,15 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 رقم الهوية في ملفه	ID number in their file
 رقم الوثيقة	Policy no.
 رقم الوكالة	Power of attorney number
+رقم ترخيص المكتب	Firm licence number
+رقم ترخيص المكتب غير صحيح	Invalid firm licence number
 رقم تصريح الحج	Hajj permit number
 رقم جوال الطوارئ غير صحيح	Invalid emergency phone number
 رقم حساب غير موجود	Account number not found
 رقم رخصة القيادة	driving licence number
+رقم رخصة المحاماة	Lawyer licence number
+رقم رخصة المحاماة غير صحيح	Invalid lawyer licence number
+رقم سجل الشركة المهنية	Professional company registration number
 رقم شهادة الميلاد	Birth certificate number
 رقم شهادة الوفاة	Death certificate number
 رقم ضريبي وتأمينات ودفاتر خاصة	its own VAT number, GOSI and books
@@ -7887,6 +7923,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 سنؤكد لك موعد المقابلة قريبا	We will confirm the interview time soon
 سناب شات	Snapchat
 سنة	years
+سنة التأسيس	Year founded
 سنة الصنع	Year
 سنة خدمة	year(s) of service
 سنة دراسية معادة	Repeated academic year
@@ -8027,6 +8064,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 شركة شقيقة	Sister company
 شركة شقيقة في المجموعة	Sister company in the group
 شركة للمجموعة فيها تأثير مهم دون سيطرة	A company where the group has significant influence without control
+شركة محاماة مهنية	Professional law company
 شركة وعد لتقنية المعلومات	Waad Information Technology Company
 شركتك	yourcompany
 شروط الاستخدام	Terms of Use
@@ -8034,6 +8072,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 شروط الدفع والتسليم	Payment and delivery terms
 شريحة اتصال	SIM card
 شريط تنبيه أعلى الموقع	Notice bar at the top of the website
+شريك في المكتب	Partner at the firm
 شطب	Write off
 شطب الديون المعدومة	Bad debt write-offs
 شطب دين معدوم	Write off a bad debt
@@ -8354,6 +8393,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 طلب النقل أو الترقية يرفعه المدير المباشر أو الموارد البشرية من ملف الموظف	A transfer or promotion is raised by the direct manager or HR from the employee file
 طلب النقل أو الترقية يمر على الموارد البشرية	A transfer or promotion request passes HR
 طلب الوظائف لمدراء الأقسام والموارد البشرية	Requesting positions is for department managers and HR
+طلب انضمام	Application to join
 طلب بانتظار اعتمادك	A request is waiting for your approval
 طلب تجهيز تلقائي للموظف الجديد	Automatic setup ticket for a new employee
 طلب تصدير بانتظار المالك	Export request waiting for the owner
@@ -8510,6 +8550,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 عدد العملاء	Customers
 عدد الفواتير	Invoice count
 عدد المتغيرات	Number of variants
+عدد المحامين المرخصين	Licensed lawyers
 عدد المرات	Times
 عدد المرافقين	Dependents
 عدد المرافقين بين	Dependents must be between
@@ -8644,6 +8685,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 على أن يسبقه إنذار كتابي بعد الغياب مدة عشرين يوماً	preceded by a written warning after twenty days of absence
 على أن يُثبت في المحضر	to be recorded in the minutes
 على الأقل	at least
+على الخرائط	On the map
 على الطاولة طلب مفتوح	The table has an open order
 على الطرف الآخر	on the other party
 على الفاتورة	on invoice
@@ -9214,6 +9256,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 قبول الطلب	Accept the request
 قبول الطلب أو الاعتذار عنه لمدير المكتب أو المحامي المكلف	Accepting or declining is for the firm's manager or the assigned lawyer
 قبول العميل	Customer accepted
+قبول المكتب	Approve the firm
 قبول المنشآت والاشتراكات	Accepting companies and subscriptions
 قبول المنشأة	Accept company
 قبول تجربة	Accept trial
@@ -9983,6 +10026,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يمكن حذف الموظف لوجود حركات مرتبطة به	The employee can't be deleted: records are linked to him
 لا يمكن ربطه بهذه الطريقة	cannot be connected this way
 لا يمكن طلب تعديل الحقل	You cannot request a change to the field
+لا يمكن قبول المكتب قبل اكتمال البنود	The firm cannot be approved before every item is done
 لا يمكنك البت في طلبك	You can't decide your own request
 لا يمكنك تعديل صلاحياتك بنفسك	You cannot change your own access
 لا يمكنك تفويض صلاحية ليست من قسمك	You cannot delegate a permission outside your department
@@ -10187,6 +10231,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لطلب دعم فني افتح	To ask for IT help open
 لعامل اليومية	for a daily worker
 لعميل له رقم ضريبي	for a customer with a VAT number
+لغات الخدمة	Service languages
 لغة الخطاب	Letter language
 لغة الخطاب غير معروفة	Unknown letter language
 لغة الرسالة	Message language
@@ -10528,6 +10573,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ماذا يرى كل دور	What each role sees
 مارس	March
 مالك السياسة	Policy owner
+مالك المكتب	Firm owner
 مالك المنصة	Platform owner
 مالك المنصة: كل الصلاحيات	Platform owner: all permissions
 مالك نسي كلمة المرور	An owner forgot the password
@@ -10724,6 +10770,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 محاضر الاجتماعات	Meeting minutes
 محاكاة	simulation of
 محام جديد	New lawyer
+محام في المكتب	Lawyer at the firm
 محامي المكتب	Firm lawyer
 محاولات خاطئة كثيرة	Too many wrong tries
 محاولات كثيرة	Too many attempts
@@ -11273,6 +11320,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مقدار الأجر الشهري	Monthly wage
 مقدار الغرامة	Fine amount
 مقدم البلاغ	Reporter
+مقدم الطلب	The applicant
 مقدما	in advance
 مقرّبة نحو نسبة المنشأة حين تكون البيانات قليلة	pulled toward the company rate when data is scarce
 مقطوعية	Lump sum
@@ -11309,6 +11357,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مكتب المحاماة	Law firm
 مكتب شريك	partner firm
 مكتب شريك جديد	New partner firm
+مكتب محاماة أجنبي مرخص	Licensed foreign law firm
+مكتب محاماة فردي	Individual law firm
 مكتبة البنود	Clause library
 مكتبة الوصف الوظيفي	Job descriptions library
 مكتبي	Office
@@ -11336,6 +11386,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ملاحظات وشروط مهمة	Notes and key terms
 ملاحظاتك	Your comments
 ملاحظة	Note
+ملاحظة التحقق	Verification note
 ملاحظة العميل	Customer note
 ملاحظة المراجعة	Review note
 ملاحظة الموارد البشرية	HR note
@@ -11968,6 +12019,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 نوع المستند غير معروف	Unknown document type
 نوع المستند مطلوب	The document type is required
 نوع المقابلة	Interview type
+نوع المكتب	Firm type
 نوع الوردية	Shift type
 نوع تواصل غير معروف	Unknown contact type
 نوع حقل غير معروف	Unknown field type
@@ -12181,6 +12233,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وافق المالك	The owner approved
 وافق المجلس	Approved by the board
 وافق على	Agreed to
+وافق على الإقرارات الأربعة لإرسال الطلب	Accept the four declarations to send the application
 وافق على الشروط والأحكام وسياسة الخصوصية لإنشاء الحساب	Accept the terms and conditions and the privacy policy to create the account
 وافق على حفظ البيانات خارج المملكة لإكمال إنشاء المنشأة	Agree to storing the data outside the Kingdom to finish creating the company
 وافق على شروط الاستخدام وسياسة الخصوصية لإنشاء الحساب	Accept the Terms of Use and Privacy Policy to create the account

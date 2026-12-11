@@ -2926,6 +2926,13 @@ with sync_playwright() as pw:
        'a payment on a plan applies its employee limit, shown on the company page')
     pp.click('[data-q=extend][data-d="7"]'); pp.wait_for_timeout(700)
     ok(sql("(select sub_ends - current_date from company_subscriptions s join companies c on c.id = s.company_id where c.name = 'منشأة تنتظر القبول')") == '67', 'quick action: +7 days')
+    # 0243: a law firm's application is verified step by step before the firm can be approved
+    sqlx("insert into law_firm_applications(name, license_no, city, address, map_url, specialties, contact_name, email, phone, firm_type, lawyers_count, applicant_role, applicant_license, consents) values ('مكتب التحقق للمحاماة', '41/8888', 'الرياض', 'حي الملقا، طريق أنس بن مالك', 'https://maps.app.goo.gl/example', '{عمالي}', 'أحمد بن علي', 'v@example.com', '0551234567', 'individual', 3, 'owner', '12345', '{\"at\": \"2026-12-11\"}')")
+    go(pp, '#/lawfirms'); pp.wait_for_selector('[data-lfv]'); pp.locator('[data-lfv]').first.click(); pp.wait_for_selector('#dlg[open] #lfok')
+    ok(pp.is_disabled('#lfok') and '41/8888' in pp.inner_text('#dlg'), 'law firms (0243): the application shows in full, and approval waits for the verification')
+    for k in ('applicant_license', 'firm_license', 'call'): pp.check('#dlg [data-ck="%s"]' % k)
+    pp.click('#lfcs'); pp.wait_for_timeout(1200)
+    ok(sql("select (verified_at is not null)::text from law_firm_applications where license_no = '41/8888'") == 'true', 'law firms (0243): the team records each check; all done = verified')
     go(pp, '#/system'); pp.wait_for_selector('#ppage .pbars'); ok('حسب المدينة' in pp.inner_text('#ppage') and 'الرياض' in pp.inner_text('#ppage'), 'system numbers: companies by city, size, activity and source')
     go(pp, '#/billing'); pp.wait_for_selector('#ppage .pbars'); ok('299' in pp.inner_text('#ppage'), 'revenue page counts the payment')
     ok(sql("select r.name from companies c join companies r on r.id = c.referred_by where c.name = 'منشأة تنتظر القبول' and c.ref_rewarded_at is not null") == 'شركة وعد التجريبية'

@@ -3,6 +3,7 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('11 ديسمبر 2026', '11 December 2026', [
+  ('انضمام مكاتب المحاماة باستبانة من ثلاث خطوات في الموقع: بيانات المكتب ومقدم الطلب والإقرارات، ويتحقق فريق وعد من الرخص والبيانات قبل القبول', 'Law firms join through a three-step questionnaire on the website: the firm, the applicant and the declarations; the Waad team verifies the licences and details before approving'),
   ('أسرع: الحاسبات داخل النظام تُحمَّل عند فتح شاشتها، والصفحة الرئيسية في الموقع لا تنزّل صورة فيديو اللغة الأخرى', 'Faster: the calculators inside the system load when their screen opens, and the website home no longer downloads the other language\'s video cover'),
   ('الموقع بالإنجليزي في صفحات مستقلة تظهر في البحث الإنجليزي، وزر اللغة ينقلك بين النسختين، وعناوين أقصر للأدلة', 'The website in English on its own pages that show in English search, the language button moves between the two versions, and shorter guide titles'),
   ('حاسبات داخل أدلتها: نهاية الخدمة والإجازة السنوية والتأمينات والعمل الإضافي والإشعار والإجازة المرضية ونطاقات والضريبة وفترة التجربة، كل حاسبة في صفحة دليلها', 'Calculators inside their guides: end of service, annual leave, GOSI, overtime, notice, sick leave, Nitaqat, VAT and probation, each in its guide'),

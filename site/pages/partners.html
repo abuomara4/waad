@@ -12,38 +12,83 @@
   </div>
 </section>
 
-<section style="padding-top:0">
+<section style="padding-top:0" id="apply">
   <div class="wrap">
-    <div class="sh"><h2><span class="ar">طلب الانضمام</span><span class="en">Apply to join</span></h2><p><span class="ar">نتحقق من الترخيص لدى الهيئة السعودية للمحامين قبل القبول، ونتواصل معكم على البريد أو الجوال.</span><span class="en">We check the licence with the Saudi Bar Association before accepting, and contact you by e-mail or phone.</span></p></div>
-    <form class="card tool" id="lfap" style="max-width:720px;margin:0 auto" novalidate>
-      <label><span><span class="ar">اسم المكتب أو الشركة المهنية</span><span class="en">Firm name</span></span><input name="name" maxlength="200" required></label>
-      <label><span><span class="ar">رقم الترخيص</span><span class="en">Licence number</span></span><input name="lic" maxlength="60" required dir="ltr"></label>
-      <label><span><span class="ar">المدينة</span><span class="en">City</span></span><input name="city" maxlength="80"></label>
-      <label><span><span class="ar">التخصصات (افصل بفاصلة: عمالي، تجاري، عقود…)</span><span class="en">Specialties (comma separated)</span></span><input name="sp" maxlength="400"></label>
-      <label><span><span class="ar">اسم المسؤول عن التواصل</span><span class="en">Contact person</span></span><input name="contact" maxlength="150" required></label>
-      <label><span><span class="ar">البريد الإلكتروني (تصله طلبات المنشآت)</span><span class="en">E-mail (company requests go here)</span></span><input name="email" type="email" maxlength="200" required dir="ltr"></label>
-      <label><span><span class="ar">الجوال</span><span class="en">Mobile</span></span><input name="phone" maxlength="30" required dir="ltr" inputmode="tel"></label>
-      <label><span><span class="ar">نبذة عن المكتب (اختياري)</span><span class="en">About the firm (optional)</span></span><textarea name="note" rows="4" maxlength="1500"></textarea></label>
+    <div class="sh"><h2><span class="ar">طلب الانضمام</span><span class="en">Apply to join</span></h2><p><span class="ar">استبانة من ثلاث خطوات. نتحقق من رخصة المحامي وترخيص المكتب وبياناته قبل القبول، ثم يصلكم بريد برمز المكتب ورابط إعداد البوابة.</span><span class="en">A three-step questionnaire. We verify the lawyer licence, the firm licence and its details before approving; you then receive an e-mail with your firm code and the portal set-up link.</span></p></div>
+    <form class="card tool" id="lfap" style="max-width:760px;margin:0 auto" novalidate>
+      <ol class="lfsteps" style="display:flex;gap:8px;list-style:none;padding:0;margin:0 0 6px;font-size:14px;font-weight:600"><li data-sv="1">1 · <span class="ar">المكتب</span><span class="en">The firm</span></li><li data-sv="2">2 · <span class="ar">مقدم الطلب</span><span class="en">The applicant</span></li><li data-sv="3">3 · <span class="ar">الإقرارات والإرسال</span><span class="en">Declarations</span></li></ol>
+      <div data-step="1">
+      <label><span><span class="ar">اسم المكتب أو الشركة المهنية *</span><span class="en">Firm name *</span></span><input name="name" maxlength="200" required></label>
+      <label><span><span class="ar">نوع المكتب *</span><span class="en">Firm type *</span></span><select name="ft" required><option value="">—</option><option value="individual" data-ar="مكتب محاماة فردي" data-en="Individual law firm">مكتب محاماة فردي</option><option value="professional_company" data-ar="شركة محاماة مهنية" data-en="Professional law company">شركة محاماة مهنية</option><option value="foreign" data-ar="مكتب محاماة أجنبي مرخص" data-en="Licensed foreign law firm">مكتب محاماة أجنبي مرخص</option></select></label>
+      <label><span><span class="ar">رقم ترخيص المكتب *</span><span class="en">Firm licence number *</span></span><input name="lic" maxlength="40" required dir="ltr"></label>
+      <label><span><span class="ar">رقم سجل الشركة المهنية (للشركة المهنية)</span><span class="en">Professional company registration number (for a company)</span></span><input name="cr" maxlength="40" dir="ltr"></label>
+      <label><span><span class="ar">المدينة *</span><span class="en">City *</span></span><select name="city" required><option value="">—</option><option value="الرياض" data-ar="الرياض" data-en="Riyadh">الرياض</option><option value="جدة" data-ar="جدة" data-en="Jeddah">جدة</option><option value="مكة المكرمة" data-ar="مكة المكرمة" data-en="Makkah">مكة المكرمة</option><option value="المدينة المنورة" data-ar="المدينة المنورة" data-en="Madinah">المدينة المنورة</option><option value="الدمام" data-ar="الدمام" data-en="Dammam">الدمام</option><option value="الخبر" data-ar="الخبر" data-en="Khobar">الخبر</option><option value="الأحساء" data-ar="الأحساء" data-en="Al-Ahsa">الأحساء</option><option value="القصيم" data-ar="القصيم" data-en="Qassim">القصيم</option><option value="أبها" data-ar="أبها" data-en="Abha">أبها</option><option value="تبوك" data-ar="تبوك" data-en="Tabuk">تبوك</option><option value="حائل" data-ar="حائل" data-en="Hail">حائل</option><option value="جازان" data-ar="جازان" data-en="Jazan">جازان</option><option value="نجران" data-ar="نجران" data-en="Najran">نجران</option><option value="الباحة" data-ar="الباحة" data-en="Al-Baha">الباحة</option><option value="الجوف" data-ar="الجوف" data-en="Al-Jouf">الجوف</option><option value="أخرى" data-ar="أخرى" data-en="Other">أخرى</option></select></label>
+      <label><span><span class="ar">عنوان المكتب (الحي والشارع) *</span><span class="en">Office address (district and street) *</span></span><input name="addr" maxlength="300" required></label>
+      <label><span><span class="ar">العنوان الوطني المختصر (مثل RRRD2929)</span><span class="en">National short address (like RRRD2929)</span></span><input name="sa" maxlength="9" dir="ltr" style="text-transform:uppercase"></label>
+      <label><span><span class="ar">رابط موقع المكتب على الخرائط (Google أو Apple)</span><span class="en">The office on a map (Google or Apple link)</span></span><input name="map" maxlength="300" dir="ltr" inputmode="url" placeholder="https://maps.app.goo.gl/…"></label>
+      <label><span><span class="ar">سنة التأسيس</span><span class="en">Year founded</span></span><input name="year" type="number" min="1950" max="2100" inputmode="numeric"></label>
+      <label><span><span class="ar">عدد المحامين المرخصين في المكتب *</span><span class="en">Licensed lawyers in the firm *</span></span><input name="cnt" type="number" min="1" max="5000" required inputmode="numeric"></label>
+      <fieldset style="border:1px solid var(--line);border-radius:8px;padding:8px 10px"><legend style="font-size:14px;font-weight:600"><span class="ar">التخصصات (اختر واحدا على الأقل) *</span><span class="en">Specialties (choose at least one) *</span></legend><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px"><label class="row" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="sp" value="عمالي" style="width:auto"> <span class="ar">عمالي</span><span class="en">Labour</span></label><label class="row" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="sp" value="تجاري" style="width:auto"> <span class="ar">تجاري</span><span class="en">Commercial</span></label><label class="row" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="sp" value="شركات" style="width:auto"> <span class="ar">شركات</span><span class="en">Corporate</span></label><label class="row" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="sp" value="عقود" style="width:auto"> <span class="ar">عقود</span><span class="en">Contracts</span></label><label class="row" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="sp" value="عقاري" style="width:auto"> <span class="ar">عقاري</span><span class="en">Real estate</span></label><label class="row" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="sp" value="تنفيذ" style="width:auto"> <span class="ar">تنفيذ</span><span class="en">Enforcement</span></label><label class="row" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="sp" value="تحكيم" style="width:auto"> <span class="ar">تحكيم</span><span class="en">Arbitration</span></label><label class="row" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="sp" value="ملكية فكرية" style="width:auto"> <span class="ar">ملكية فكرية</span><span class="en">Intellectual property</span></label><label class="row" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="sp" value="إداري" style="width:auto"> <span class="ar">إداري</span><span class="en">Administrative</span></label><label class="row" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="sp" value="حوكمة وامتثال" style="width:auto"> <span class="ar">حوكمة وامتثال</span><span class="en">Governance and compliance</span></label><label class="row" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="sp" value="ضريبة وزكاة" style="width:auto"> <span class="ar">ضريبة وزكاة</span><span class="en">Tax and zakat</span></label><label class="row" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="sp" value="أحوال شخصية" style="width:auto"> <span class="ar">أحوال شخصية</span><span class="en">Family</span></label></div></fieldset>
+      <fieldset style="border:1px solid var(--line);border-radius:8px;padding:8px 10px"><legend style="font-size:14px;font-weight:600"><span class="ar">لغات الخدمة</span><span class="en">Service languages</span></legend><div style="display:flex;gap:14px;flex-wrap:wrap"><label class="row" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="lg" value="العربية" style="width:auto"> <span class="ar">العربية</span><span class="en">Arabic</span></label><label class="row" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="lg" value="الإنجليزية" style="width:auto"> <span class="ar">الإنجليزية</span><span class="en">English</span></label><label class="row" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="lg" value="لغة أخرى" style="width:auto"> <span class="ar">لغة أخرى</span><span class="en">Another language</span></label></div></fieldset>
+      <label><span><span class="ar">الموقع الإلكتروني للمكتب (إن وُجد)</span><span class="en">The firm website (if any)</span></span><input name="web" maxlength="200" dir="ltr" inputmode="url" placeholder="https://"></label>
+      </div>
+      <div data-step="2" hidden>
+      <label><span><span class="ar">الاسم الكامل *</span><span class="en">Full name *</span></span><input name="contact" maxlength="150" required></label>
+      <label><span><span class="ar">صفتك في المكتب *</span><span class="en">Your role in the firm *</span></span><select name="role" required><option value="">—</option><option value="owner" data-ar="مالك المكتب" data-en="Owner">مالك المكتب</option><option value="partner" data-ar="شريك" data-en="Partner">شريك</option><option value="manager" data-ar="مدير المكتب" data-en="Firm manager">مدير المكتب</option><option value="lawyer" data-ar="محام في المكتب" data-en="Lawyer at the firm">محام في المكتب</option></select></label>
+      <label><span><span class="ar">رقم رخصة المحاماة الخاصة بك *</span><span class="en">Your lawyer licence number *</span></span><input name="plic" maxlength="40" required dir="ltr"></label>
+      <label><span><span class="ar">الجوال *</span><span class="en">Mobile *</span></span><input name="phone" maxlength="20" required dir="ltr" inputmode="tel" placeholder="05XXXXXXXX"></label>
+      <label><span><span class="ar">البريد الإلكتروني (تصله طلبات المنشآت) *</span><span class="en">E-mail (company requests go here) *</span></span><input name="email" type="email" maxlength="200" required dir="ltr"></label>
+      </div>
+      <div data-step="3" hidden>
+      <label><span><span class="ar">نبذة عن المكتب وخبراته (تظهر للمنشآت بعد القبول)</span><span class="en">About the firm (shown to companies once approved)</span></span><textarea name="note" rows="4" maxlength="1500"></textarea></label>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label class="row" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="c1" value="أقر بأن ترخيص المكتب ورخصتي ساريان لدى الجهات المختصة" style="width:auto" required> <span class="ar">أقر بأن ترخيص المكتب ورخصتي ساريان لدى الجهات المختصة</span><span class="en">I confirm the firm licence and my licence are valid</span></label>
+        <label class="row" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="c2" value="نلتزم بسرية ما نطّلع عليه من بيانات المنشآت وفق نظام المحاماة" style="width:auto" required> <span class="ar">نلتزم بسرية ما نطّلع عليه من بيانات المنشآت وفق نظام المحاماة</span><span class="en">We keep company data confidential under the Advocacy Law</span></label>
+        <label class="row" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="c3" value="أقر بصحة البيانات أعلاه" style="width:auto" required> <span class="ar">أقر بصحة البيانات أعلاه</span><span class="en">I confirm the details above are correct</span></label>
+        <label class="row" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="c4" value="أوافق على أن يتحقق فريق وعد من البيانات ويتواصل معي" style="width:auto" required> <span class="ar">أوافق على أن يتحقق فريق وعد من البيانات ويتواصل معي</span><span class="en">I agree that the Waad team verifies the details and contacts me</span></label>
+      </div>
+      <p class="small" style="margin:0"><span class="ar">وعد منصة ربط: التعاقد والأتعاب بين المكتب والمنشأة مباشرة وفق نظام المحاماة، ولا يقدم وعد رأيا قانونيا.</span><span class="en">Waad connects: the engagement and fees are directly between the firm and the company under the Advocacy Law; Waad gives no legal advice.</span></p>
+      </div>
       <label style="display:none" aria-hidden="true">website<input name="hp" tabindex="-1" autocomplete="off"></label>
-      <button class="btn gold" type="submit"><span class="ar">أرسل طلب الانضمام</span><span class="en">Send the application</span></button>
+      <div class="row" style="gap:8px;justify-content:space-between;flex-wrap:wrap"><button type="button" class="btn line" id="lfback" hidden><span class="ar">السابق</span><span class="en">Back</span></button><button type="button" class="btn gold" id="lfnext"><span class="ar">التالي</span><span class="en">Next</span></button><button class="btn gold" type="submit" id="lfsend" hidden><span class="ar">إرسال الطلب</span><span class="en">Send the application</span></button></div>
       <p id="lfmsg" role="status" style="margin:0;font-weight:600"></p>
     </form>
   </div>
 </section>
 <script>
 (function(){
-  var f=document.getElementById('lfap'),m=document.getElementById('lfmsg'),en=document.documentElement.lang==='en';
+  var f=document.getElementById('lfap'),m=document.getElementById('lfmsg'),en=function(){return document.documentElement.lang==='en'},step=1;
+  var T=function(a,e){return en()?e:a},err=function(t){m.style.color='#b42318';m.textContent=t};
+  var steps=f.querySelectorAll('[data-step]'),dots=f.querySelectorAll('[data-sv]');
+  var show=function(n){step=n;steps.forEach(function(d){d.hidden=+d.getAttribute('data-step')!==n});dots.forEach(function(d){d.style.opacity=+d.getAttribute('data-sv')===n?'1':'.45'});
+    document.getElementById('lfback').hidden=n===1;document.getElementById('lfnext').hidden=n===3;document.getElementById('lfsend').hidden=n!==3;m.textContent='';f.scrollIntoView({block:'start',behavior:'smooth'})};
+  var checked=function(n){return [].slice.call(f.querySelectorAll('input[name="'+n+'"]:checked')).map(function(x){return x.value})};
+  var phone=function(v){return /^(05[0-9]{8}|\+?9665[0-9]{8})$/.test(v.replace(/[\s-]/g,''))};
+  var check=function(n){var box=f.querySelector('[data-step="'+n+'"]'),bad=[].slice.call(box.querySelectorAll('[required]')).filter(function(x){return x.type==='checkbox'?!x.checked:!x.value.trim()});
+    if(bad.length){bad[0].focus();return err(T('أكمل الحقول المطلوبة (*).','Fill in the required fields (*).')),false}
+    if(n===1&&!checked('sp').length)return err(T('اختر تخصصا واحدا على الأقل.','Choose at least one specialty.')),false;
+    if(n===1&&f.ft.value==='professional_company'&&f.cr.value.trim().length<5){f.cr.focus();return err(T('اكتب رقم سجل الشركة المهنية.','Enter the professional company registration number.')),false}
+    if(n===1&&f.sa.value.trim()&&!/^[A-Za-z]{4}\s?[0-9]{4}$/.test(f.sa.value.trim())){f.sa.focus();return err(T('العنوان الوطني المختصر 4 حروف ثم 4 أرقام، مثل RRRD2929.','The national short address is 4 letters then 4 digits, like RRRD2929.')),false}
+    if(n===1&&f.map.value.trim()&&!/^https:\/\/\S{6,}$/i.test(f.map.value.trim())){f.map.focus();return err(T('رابط الخرائط يبدأ بـ https://','The map link starts with https://')),false}
+    if(n===1&&f.web.value.trim()&&!/^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(f.web.value.trim())){f.web.focus();return err(T('الموقع الإلكتروني غير صحيح.','Invalid website.')),false}
+    if(n===2&&!phone(f.phone.value)){f.phone.focus();return err(T('رقم الجوال بصيغة 05XXXXXXXX.','Mobile as 05XXXXXXXX.')),false}
+    if(n===2&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.value.trim())){f.email.focus();return err(T('البريد الإلكتروني غير صحيح.','Invalid e-mail.')),false}
+    return true};
+  document.getElementById('lfnext').addEventListener('click',function(){if(check(step))show(step+1)});
+  document.getElementById('lfback').addEventListener('click',function(){show(step-1)});
+  var opts=function(){f.querySelectorAll('option[data-ar]').forEach(function(o){o.textContent=en()?o.getAttribute('data-en'):o.getAttribute('data-ar')})};opts();
   f.addEventListener('submit',function(e){
-    e.preventDefault(); if(f.hp.value) return;
-    if(!f.checkValidity()){ m.style.color='#b42318'; m.textContent=en?'Fill in the required fields.':'أكمل الحقول المطلوبة.'; return; }
-    var b=f.querySelector('button'); b.disabled=true; m.style.color=''; m.textContent=en?'Sending…':'جارٍ الإرسال…';
-    fetch('__SB_URL__/rest/v1/rpc/law_firm_apply',{method:'POST',headers:{apikey:'__SB_KEY__','Content-Type':'application/json'},body:JSON.stringify({
-      p_name:f.name.value,p_license:f.lic.value,p_contact:f.contact.value,p_email:f.email.value,p_phone:f.phone.value,p_city:f.city.value||null,
-      p_specialties:f.sp.value.split(/[،,]/).map(function(x){return x.trim()}).filter(Boolean),p_note:f.note.value||null})})
-    .then(function(r){ return r.ok?null:r.json().then(function(j){throw new Error(j.message||'')}) })
-    .then(function(){ f.reset(); m.style.color='#0f766e'; m.textContent=en?'Received. We will contact you after checking the licence.':'وصلنا طلبكم، وسنتواصل معكم بعد التحقق من الترخيص.'; })
-    .catch(function(err){ m.style.color='#b42318'; m.textContent=err.message||(en?'Could not send, try again.':'تعذر الإرسال، حاول مرة أخرى.'); })
-    .then(function(){ b.disabled=false; });
+    e.preventDefault(); if(f.hp.value) return; if(!check(3)) return;
+    var b=document.getElementById('lfsend'); b.disabled=true; m.style.color=''; m.textContent=T('جارٍ الإرسال…','Sending…');
+    fetch('__SB_URL__/rest/v1/rpc/law_firm_apply',{method:'POST',headers:{apikey:'__SB_KEY__','Content-Type':'application/json'},body:JSON.stringify({p:{
+      name:f.name.value,firm_type:f.ft.value,license_no:f.lic.value,cr_no:f.cr.value||null,city:f.city.value,address:f.addr.value,short_address:f.sa.value.trim()||null,map_url:f.map.value.trim()||null,founded_year:f.year.value||null,lawyers_count:+f.cnt.value||0,
+      specialties:checked('sp'),languages:checked('lg'),website:f.web.value||null,contact:f.contact.value,applicant_role:f.role.value,applicant_license:f.plic.value,phone:f.phone.value,email:f.email.value,
+      note:f.note.value||null,consents:{licence:f.c1.checked,confidential:f.c2.checked,accurate:f.c3.checked,verify:f.c4.checked}}})})
+    .then(function(r){return r.ok?null:r.json().then(function(j){throw new Error(j.message||'')})})
+    .then(function(){f.reset();show(1);m.style.color='#0f766e';m.textContent=T('وصلنا طلبكم. نتحقق من الترخيص والبيانات ونتواصل معكم، ثم يصلكم رمز المكتب بالبريد.','Received. We verify the licence and details and contact you; then your firm code reaches you by e-mail.')})
+    .catch(function(x){err(x.message||T('تعذر الإرسال، حاول مرة أخرى.','Could not send, try again.'))})
+    .then(function(){b.disabled=false});
   });
+  show(1); window.scrollTo(0,0);
 })();
 </script>

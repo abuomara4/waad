@@ -7197,14 +7197,24 @@ select t.ok((select mailed_at is not null from public.agreement_signatures where
 
 -- Partner law firms (0239)
 reset role; select set_config('request.jwt.claims', '', false);
-select public.law_firm_apply('مكتب الاختبار للمحاماة', 'LIC-777', 'أحمد', 'firm@example.com', '0550000000', 'الرياض', array['عمالي','تجاري'], null);
-select t.err($$select public.law_firm_apply('مكتب آخر', 'lic-777', 'سعد', 'x@example.com', '0550000001')$$, 'الترخيص', 'law firms: one open application per licence');
+select t.err($$select public.law_firm_apply(jsonb_build_object('name', 'مكتب بلا إقرار', 'license_no', 'L-1', 'consents', '{}'::jsonb))$$, 'الإقرارات', 'law firms (0243): the questionnaire needs the four declarations');
+select public.law_firm_apply(jsonb_build_object('name', 'مكتب الاختبار للمحاماة', 'license_no', 'LIC-777', 'firm_type', 'individual', 'city', 'الرياض', 'address', 'حي العليا، شارع التحلية', 'short_address', 'rrrd2929', 'website', 'example-firm.sa', 'lawyers_count', 3,
+  'specialties', jsonb_build_array('عمالي','تجاري'), 'contact', 'أحمد بن علي', 'applicant_role', 'owner', 'applicant_license', '12345', 'email', 'firm@example.com', 'phone', '0550000000',
+  'consents', jsonb_build_object('licence', true, 'confidential', true, 'accurate', true, 'verify', true)));
+select t.err($$select public.law_firm_apply(jsonb_build_object('name', 'مكتب الاختبار للمحاماة', 'license_no', 'lic-777', 'firm_type', 'individual', 'city', 'الرياض', 'address', 'حي العليا، شارع التحلية', 'short_address', 'rrrd2929', 'website', 'example-firm.sa', 'lawyers_count', 3,
+  'specialties', jsonb_build_array('عمالي','تجاري'), 'contact', 'أحمد بن علي', 'applicant_role', 'owner', 'applicant_license', '12345', 'email', 'firm@example.com', 'phone', '0550000000',
+  'consents', jsonb_build_object('licence', true, 'confidential', true, 'accurate', true, 'verify', true)))$$, 'الترخيص', 'law firms: one open application per licence');
 select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
 select t.err($$select public.platform_law_firms()$$, 'غير مصرح', 'law firms: only the Waad team sees applications');
 select t.ok(public.law_firms_list() = '[]'::jsonb, 'law firms: an employee outside the legal team sees no firms');
 select t.err($$select * from public.law_firm_links$$, 'permission denied', 'law firms: nobody reads the firms'' private links');
 reset role; select a.id as lapp from public.law_firm_applications a where a.license_no = 'LIC-777' \gset
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+reset role;
+select t.ok((select short_address = 'RRRD2929' and address like 'حي العليا%' from public.law_firm_applications where license_no = 'LIC-777'), 'law firms (0243): the office place is kept (address, national short address)');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select t.err($$select public.platform_law_firm_save(jsonb_build_object('name', 'مكتب مبكر', 'license_no', 'LIC-777', 'email', 'firm@example.com', 'application_id', '$$ || :'lapp' || $$'))$$, 'التحقق', 'law firms (0243): a firm is approved only after its verification');
+select public.platform_law_app_check(:'lapp', 'applicant_license', true), public.platform_law_app_check(:'lapp', 'firm_license', true), public.platform_law_app_check(:'lapp', 'call', true, 'اتصلت بالمكتب وتأكدت');
 select public.platform_law_firm_save(jsonb_build_object('name', 'مكتب الاختبار للمحاماة', 'license_no', 'LIC-777', 'email', 'firm@example.com', 'specialties', jsonb_build_array('عمالي'),
   'application_id', :'lapp')) as lfirm \gset
 reset role;
