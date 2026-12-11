@@ -62,7 +62,7 @@ a{color:inherit}
 /* header */
 header{position:sticky;top:0;z-index:20;background:rgba(19,27,46,.92);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid rgba(255,255,255,.08)}
 .bar{display:flex;align-items:center;gap:16px;height:68px}
-.brand img{height:38px;display:block}
+.brand img{height:38px;width:auto;display:block}
 nav.links{display:flex;gap:22px;margin-inline-start:12px}
 nav.links a{color:#cbd5e1;text-decoration:none;font-size:15px;font-weight:500}
 nav.links a:hover{color:#fff}
@@ -240,7 +240,7 @@ details p{margin:0 0 16px;color:var(--muted)}
 .ccard p{margin:2px 0 18px;color:var(--muted);font-size:17px}.ccard .ic svg{width:24px;height:24px}.ccard .btn{margin-top:auto}
 footer{background:#0d1424;color:#94a3b8;padding:40px 0;font-size:14px}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
-.foot img{height:32px}
+.foot img{height:32px;width:auto}.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.kn-d h3.h4{font-size:1em;margin:12px 0 4px}
 .foot nav{display:flex;gap:20px;flex-wrap:wrap}.foot a{text-decoration:none}.foot a:hover{color:#fff}
 @media(max-width:960px){.hero-g{grid-template-columns:minmax(0,1fr)}.shot{max-width:520px;width:100%;margin-inline:auto}.g3{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){nav.links{display:none}.menu{display:block}.hide-m{display:none}
@@ -267,7 +267,7 @@ video{-webkit-touch-callout:none}
 <body data-page="__PAGE__">
 <header>
   <div class="wrap bar">
-    <a class="brand" href="./" aria-label="وعد"><img src="__LOGO_D__" alt="وعد Waad"></a>
+    <a class="brand" href="./" aria-label="وعد"><img src="__LOGO_D__" alt="وعد Waad" width="280" height="115"></a>
     <nav class="links" id="nl">
       <a href="modules.html" data-page="modules"><span class="ar">الأقسام</span><span class="en">Modules</span></a>
       <a href="trust.html" data-page="trust"><span class="ar">التوافق والأمان</span><span class="en">Compliance &amp; security</span></a>
@@ -285,14 +285,14 @@ video{-webkit-touch-callout:none}
   </div>
 </header>
 
-<div class="pbrand" aria-hidden="true"><img src="__LOGO_L__" alt=""><b class="ptitle"></b></div>
+<div class="pbrand" aria-hidden="true"><img src="__LOGO_L__" alt="" width="280" height="113" loading="lazy"><b class="ptitle"></b></div>
 <div class="pfoot" aria-hidden="true"><span class="ar">الرياض، المملكة العربية السعودية</span><span class="en">Riyadh, Saudi Arabia</span> | waad.erp@gmail.com | <span dir="ltr">+966 55 400 3226</span></div>
 <main id="top">
 __BODY__</main>
 
 <footer>
   <div class="wrap foot">
-    <img src="__LOGO_D__" alt="وعد Waad">
+    <img src="__LOGO_D__" alt="وعد Waad" width="280" height="115" loading="lazy">
     <nav>
       <a href="app/"><span class="ar">دخول النظام</span><span class="en">Sign in</span></a>
       <a href="demo/"><span class="ar">نسخة تجريبية بدون تسجيل</span><span class="en">Demo without sign-up</span></a>

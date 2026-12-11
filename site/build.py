@@ -12,18 +12,22 @@ logo = {n: re.search(n + r" = '(data:image/webp;base64,[^']+)'", core).group(1) 
 fav = re.search(r'<link rel="icon" type="image/png" href="(data:image/png;base64,[^"]+)"', open(os.path.join(D, '..', 'app', 'build.py'), encoding='utf-8').read()).group(1)
 layout = open(os.path.join(D, 'layout.html'), encoding='utf-8').read()
 layout = layout.replace('<link rel="icon" href="__LOGO_L__">', '<link rel="icon" type="image/png" href="%s">' % fav)
-layout = layout.replace('__LOGO_D__', logo['LOGO_D']).replace('__LOGO_L__', logo['LOGO_L'])
+# the two logos as files (cached once by the browser) instead of inside every page (SEO review 2026-12-11)
+import base64
+for _n, _f in (('LOGO_D', 'logo-d.webp'), ('LOGO_L', 'logo-l.webp')):
+    open(os.path.join(D, 'img', _f), 'wb').write(base64.b64decode(logo[_n].split(',', 1)[1]))
+layout = layout.replace('__LOGO_D__', 'img/logo-d.webp').replace('__LOGO_L__', 'img/logo-l.webp')
 
 PAGES = [  # page, output file, title, description
     ('home', 'index.html', 'وعد | حلول دقيقة.. لوعد موثوق — نظام المنشآت السعودية',
-     'حلول دقيقة.. لوعد موثوق. نظام سعودي للمنشآت الصغيرة والمتوسطة: الموظفين والرواتب وحماية الأجور والحسابات والفواتير الضريبية والمشتريات والمخزون، بالعربي والإنجليزي.'),
-    ('modules', 'modules.html', 'الأقسام | وعد',
+     'حلول دقيقة.. لوعد موثوق. نظام سعودي للمنشآت: الموظفون والرواتب وحماية الأجور والحسابات والفواتير الضريبية والمخزون والشؤون القانونية، بالعربي والإنجليزي.'),
+    ('modules', 'modules.html', 'أقسام وعد: الموارد البشرية والرواتب والمحاسبة والمخزون | وعد',
      'أقسام وعد بالتفصيل: الموارد البشرية والرواتب، المالية والمحاسبة، المبيعات والتسويق، المشتريات، المخزون، والمشاريع.'),
-    ('trust', 'trust.html', 'التوافق والأمان | وعد',
+    ('trust', 'trust.html', 'التوافق مع نظام العمل وزاتكا وحماية البيانات | وعد',
      'كيف يحسب وعد نظام العمل ونطاقات وضريبة القيمة المضافة والتأمينات وحماية الأجور والتأمين الطبي، وكيف يحمي بيانات كل منشأة.'),
-    ('pricing', 'pricing.html', 'الباقات والأسعار | وعد',
+    ('pricing', 'pricing.html', 'باقات وعد وأسعارها: أساس ونمو وريادة ومؤسسات | وعد',
      'باقات وعد الثلاث: أساس ونمو وريادة. اشتراك سنوي يُدفع مقدما بسعر 10 أشهر أو على أقساط شهرية، مع تجربة مجانية 14 يوما.'),
-    ('one-system', 'one-system.html', 'نظام واحد بدل ثلاثة | وعد',
+    ('one-system', 'one-system.html', 'نظام واحد بدل ثلاثة: احسب ما توفره مع وعد | وعد',
      'احسب ما تدفعه اليوم على أنظمة الموارد البشرية والمحاسبة والمخزون المنفصلة، وقارنه بسعر وعد لعدد موظفيك: نظام سعودي واحد بلا نقل يدوي.'),
     ('founding', 'founding.html', 'برنامج المنشآت المؤسِّسة | وعد',
      'أول مسير رواتب صحيح خلال 7 أيام: ننقل بياناتك، ونشغّل أول مسير بالتوازي مع طريقتك، ودعم واتساب أيام الصرف، وسعر ثابت سنتين. لأول 20 منشأة.'),
@@ -39,11 +43,11 @@ PAGES = [  # page, output file, title, description
      'كيف تبلغ وعد عن ثغرة أمنية: ما يشمله الفحص، وقواعده، ومتى نرد عليك.'),
     ('status', 'status.html', 'حالة الخدمات | وعد',
      'فحص مباشر لحالة خدمات وعد الآن: الموقع والنظام وقاعدة البيانات وتسجيل الدخول.'),
-    ('partners', 'partners.html', 'انضم كمكتب محاماة شريك | وعد',
+    ('partners', 'partners.html', 'انضم كمكتب محاماة شريك في شبكة وعد | وعد',
      'مكاتب المحاماة المرخصة: انضموا لشبكة وعد، واستقبلوا طلبات المنشآت التي تستخدم النظام، وردوا عليها برابط خاص. وعد منصة ربط ولا يقدم رأيا قانونيا.'),
-    ('enterprise', 'enterprise.html', 'وعد للشركات الكبرى | الشؤون القانونية والحوكمة وتقنية المعلومات',
-     'للشركات الكبرى ومجموعات الشركات: الشؤون القانونية ومكاتب المحاماة الشريكة، والحوكمة ومجلس الإدارة، وتقنية المعلومات، ومسارات الاعتماد، وتوحيد القوائم المالية، في نظام سعودي واحد.'),
-    ('contact', 'contact.html', 'أسئلة وتواصل | وعد',
+    ('enterprise', 'enterprise.html', 'وعد للشركات الكبرى: القانونية والحوكمة وتقنية المعلومات',
+     'للشركات الكبرى ومجموعاتها: الشؤون القانونية ومكاتب المحاماة، والحوكمة ومجلس الإدارة، وتقنية المعلومات، ومسارات الاعتماد، والقوائم الموحدة.'),
+    ('contact', 'contact.html', 'أسئلة شائعة عن وعد والتواصل مع فريقه | وعد',
      'أسئلة شائعة عن وعد والتجربة المجانية، وطرق التواصل معنا بالواتساب أو الإيميل.'),
 ]
 
@@ -65,9 +69,33 @@ import industries   # «وعد حسب القطاع»
 KN.update({out: body for _, out, _, _, body in industries.pages()})
 PAGES += [(p, out, t, d) for p, out, t, d, _ in industries.pages()]
 
+# search results (SEO review 2026-12-11): a short title gets the product line; a section that starts at h3 gets a hidden h2;
+# a page with a «faq» block gets FAQPage data built from its own Arabic questions and answers
+def seo_title(page, out, title):
+    if len(title) >= 30 or not title.endswith(' | وعد'): return title
+    if out.startswith('policy-'): return title[:-6] + ' — نموذج للمنشآت السعودية | وعد'
+    return title[:-6] + ' | نظام وعد للموارد البشرية والمالية'
+def seo_headings(out, body):
+    if out == 'jobs.html': body = body.replace('<h4>', '<h3 class="h4">').replace('</h4>', '</h3>')
+    i = body.find('<h3'); j = body.find('<h2')
+    if i >= 0 and (j < 0 or j > i):
+        body = body[:i] + '<h2 class="vh"><span class="ar">المحتوى</span><span class="en">Contents</span></h2>' + body[i:]
+    return body
+import html as _h, json as _json
+def seo_faq(body):
+    if 'class="faq"' not in body or '"FAQPage"' in body: return ''
+    txt = lambda x: _h.unescape(re.sub(r'<[^>]+>', '', x)).strip()
+    qa = re.findall(r'<details><summary><span class="ar">(.*?)</span>.*?</summary><p><span class="ar">(.*?)</span>', body, re.S)
+    if not qa: return ''
+    data = {'@context': 'https://schema.org', '@type': 'FAQPage', 'inLanguage': 'ar', 'mainEntity': [
+        {'@type': 'Question', 'name': txt(q), 'acceptedAnswer': {'@type': 'Answer', 'text': txt(a)}} for q, a in qa]}
+    return '\n<script type="application/ld+json">' + _json.dumps(data, ensure_ascii=False) + '</script>\n'
+
 for page, out, title, desc in PAGES:
     body = KN[out] if out in KN else guide_body(out) if page == 'guide' else open(os.path.join(D, 'pages', page + '.html'), encoding='utf-8').read()
-    body = body.replace('__LOGO_D__', logo['LOGO_D'])   # a page may show the logo too («من وراء وعد»)
+    body = body.replace('__LOGO_D__', 'img/logo-d.webp')   # a page may show the logo too («من وراء وعد»)
+    title = seo_title(page, out, title)
+    body = seo_headings(out, body) + seo_faq(body)
     url = BASE if out == 'index.html' else BASE + out
     t = (layout.replace('__BODY__', body).replace('__TITLE__', title).replace('__DESC__', desc)
                .replace('__URL__', url).replace('__PAGE__', page).replace('__SB_URL__', SB.group(1)).replace('__SB_KEY__', SB.group(2)))
@@ -78,7 +106,10 @@ for page, out, title, desc in PAGES:
 # search engines: one sitemap of the public pages (canonical GitHub Pages URLs). robots.txt only takes effect where
 # site/ is the domain root (Cloudflare Pages); on github.io the root belongs to another repo, so submit the sitemap
 # in Google Search Console instead. The system (app/) carries its own noindex.
-urls = ''.join('  <url><loc>%s</loc></url>\n' % (BASE if out == 'index.html' else BASE + out) for _, out, _, _ in PAGES)  # no lastmod: it would change on every build
+import datetime as _dt
+sys.path.insert(0, os.path.join(D, 'kb')); import changelog as _cl
+LASTMOD = _dt.datetime.strptime(_cl.RELEASES[0][1], '%d %B %Y').date().isoformat()   # the latest release: fixed per release, same on every machine
+urls = ''.join('  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (BASE if out == 'index.html' else BASE + out, LASTMOD) for _, out, _, _ in PAGES)
 open(os.path.join(D, 'sitemap.xml'), 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + '</urlset>\n')
 open(os.path.join(D, 'robots.txt'), 'w', encoding='utf-8').write('User-agent: *\nDisallow: /app/\nDisallow: /admin/\nSitemap: %ssitemap.xml\n' % BASE)
 print('built site/sitemap.xml + site/robots.txt')

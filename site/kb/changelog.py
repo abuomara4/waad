@@ -3,6 +3,7 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('11 ديسمبر 2026', '11 December 2026', [
+  ('الموقع: ظهور أوضح في محركات البحث، بعناوين أدق للصفحات، وتعريف بوعد وباقاته وأسئلته الشائعة تفهمه محركات البحث، وصفحات أخف بربع حجمها', 'Website: clearer in search engines, with sharper page titles, information about Waad, its plans and its FAQ that search engines understand, and pages a quarter lighter'),
   ('سياسة الخصوصية والشروط بإصدار 2026-12: ما يُشارك مع مكاتب المحاماة الشريكة وبموافقة من، والمكالمات المباشرة دون تسجيل، والروابط المرسلة بالبريد وإثبات التوقيع الإلكتروني، وأن وعد منصة ربط لا تقدم استشارة قانونية', 'Privacy policy and terms, version 2026-12: what is shared with partner law firms and with whose consent, direct calls with no recording, links sent by e-mail and proof of e-signature, and that Waad connects and gives no legal advice'),
   ('الباقات بإصدارها الثاني: موظفون أكثر ومساحة أكبر في كل باقة، وتقنية المعلومات من «نمو»، والشؤون القانونية ومسارات الاعتماد المتقدمة من «ريادة»، والحوكمة ومجموعات الشركات في «مؤسسات»، ومكاتب المحاماة الشريكة في كل الباقات، والمشتركون الحاليون يبقون على باقاتهم وأسعارهم', 'Plans, second edition: more employees and more space in every plan, IT from Numow, legal affairs and advanced approvals from Riyada, governance and groups in Enterprise, partner law firms in every plan; current subscribers keep their plans and prices'),
  ]),
