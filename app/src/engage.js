@@ -307,7 +307,7 @@ VIEWS['#/workforce'] = async page => {
   const months = h => 13 - (h.start_month || 1), annual = h => n0(h.monthly_cost) * h.positions * months(h);
   const live = rows.filter(h => h.status !== 'rejected'), ok = rows.filter(h => h.status === 'approved' || h.status === 'hired');
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('خطة القوى العاملة'))}</h1><div class="muted">${esc(tr('مدراء الأقسام يطلبون الوظائف بتكلفتها، فتعتمدها الموارد البشرية ثم المالية، وتتحول المعتمدة إلى وظيفة شاغرة.'))}</div></div>
-      <div class="row" style="gap:6px"><select id="hcy" style="width:auto">${[0, 1, 2].map(i => new Date().getFullYear() + i).map(y => opt(y, y, y0)).join('')}</select><button class="btn pri" id="hcn">${esc(tr('+ طلب وظيفة'))}</button></div></div>
+      <div class="row" style="gap:6px"><select id="hcy" style="width:auto">${[0, 1, 2].map(i => new Date().getFullYear() + i).map(y => opt(y, y, y0)).join('')}</select>${has('owner', 'admin', 'hr') || S.hasTeam ? `<button class="btn pri" id="hcn">${esc(tr('+ طلب وظيفة'))}</button>` : ''}</div></div>
     <div class="grid" style="margin-bottom:14px"><div class="card kpi"><div class="muted small">${esc(tr('الوظائف المطلوبة'))}</div><div class="v num">${live.reduce((a, h) => a + h.positions, 0)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('المعتمدة'))}</div><div class="v num">${ok.reduce((a, h) => a + h.positions, 0)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('تكلفة المعتمد في السنة'))}</div><div class="v num">${money(ok.reduce((a, h) => a + annual(h), 0))}</div></div>
@@ -316,7 +316,7 @@ VIEWS['#/workforce'] = async page => {
       { t: 'من شهر', h: h => `<span class="num">${h.start_month || 1}</span>` }, { t: 'التكلفة الشهرية للفرد', r: 1, h: h => money(h.monthly_cost) }, { t: 'تكلفة السنة', r: 1, h: h => money(annual(h)) },
       { t: 'الحالة', h: h => `<span class="badge ${HC_ST[h.status][1]}">${esc(tr(HC_ST[h.status][0]))}</span>` }], rows, { empty: 'لا توجد طلبات لهذه السنة', onRow: true })}`;
   $('#hcy', page).onchange = e => { LS.set('waad.hcy', e.target.value); route(); };
-  $('#hcn', page).onclick = () => modal(tr('طلب وظيفة'), `<div class="fg">${field('المسمى الوظيفي', inp('title', '', 'required maxlength="120"'))}${field('العدد', inp('pos', 1, 'type="number" min="1" max="500"'))}
+  if ($('#hcn', page)) $('#hcn', page).onclick = () => modal(tr('طلب وظيفة'), `<div class="fg">${field('المسمى الوظيفي', inp('title', '', 'required maxlength="120"'))}${field('العدد', inp('pos', 1, 'type="number" min="1" max="500"'))}
     ${field('القسم', `<select name="dep"><option value="">—</option>${deps.map(d => opt(d.id, d.name, (S.myEmp || {}).department_id)).join('')}</select>`)}${field('من شهر', `<select name="sm">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => opt(n, n, 1)).join('')}</select>`)}
     ${field('التكلفة الشهرية للفرد (الراتب والبدلات والتأمينات)', inp('cost', '', 'type="number" min="0" step="0.01" required'), 'wide')}${field('السبب', '<textarea name="reason" rows="2" maxlength="1000"></textarea>', 'wide')}</div>`, {
     ok: 'إرسال', onOk: async f => { if (!(+f.cost >= 0) || f.cost === '') throw new Error('أدخل التكلفة الشهرية');

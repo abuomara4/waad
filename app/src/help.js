@@ -23,8 +23,7 @@ VIEWS['#/help'] = async page => {
 // «ابدأ هنا»: what is done is read from the company's own data
 async function setupSteps() {
   const co = S.company || {}, cnt = async (t, q) => (await db.get(t, Object.assign({ company_id: 'eq.' + S.cid, select: 'id', limit: 2 }, q || {})).catch(() => [])).length;
-  const noIban = modOn('hr') ? (await db.get('employees', { company_id: 'eq.' + S.cid, end_date: 'is.null', or: '(iban.is.null,iban.eq.)', select: 'id' }).catch(() => [])).length : 0;
-  const [emps, mem, runs, inv, zs] = await Promise.all([modOn('hr') ? cnt('employees') : 0, cnt('members', { select: 'user_id' }), modOn('hr') ? cnt('payroll_runs') : 0,
+  const [noIban, emps, mem, runs, inv, zs] = await Promise.all([modOn('hr') ? db.get('employees', { company_id: 'eq.' + S.cid, end_date: 'is.null', or: '(iban.is.null,iban.eq.)', select: 'id' }).catch(() => []).then(r => r.length) : 0, modOn('hr') ? cnt('employees') : 0, cnt('members', { select: 'user_id' }), modOn('hr') ? cnt('payroll_runs') : 0,
     modOn('sales') ? cnt('sales_invoices') : 0, modOn('sales') && co.vat_no ? db.get('zatca_settings', { company_id: 'eq.' + S.cid, select: 'enabled' }).catch(() => []) : []]);
   const z = zs[0];
   return [

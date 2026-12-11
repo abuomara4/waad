@@ -2,6 +2,14 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('12 ديسمبر 2026', '12 December 2026', [
+  ('الرئيسية أسرع: كل أرقامها تُطلب معا بدل واحد بعد الآخر', 'The home screen is faster: all its figures are asked for at once instead of one after another'),
+  ('فاتورة البيع تعرض الكمية المتوفرة تحت كل صنف، والفاتورة التي عليها دفعة تشرح كيف تُلغى', 'The sales invoice shows the stock available under each item, and a paid invoice explains how to cancel it'),
+  ('رسائل أوضح في كل النظام: القائمة الفارغة تُسمّى باسمها، والتاريخ الناقص يُطلب كاملا', 'Clearer messages across the system: an empty list is named, and a half-typed date asks to be completed'),
+  ('الموظف يرى رسالة بدل شاشات الأقسام التي ليست له، والنوافذ تُغلق عند الانتقال لشاشة أخرى', 'An employee sees a note instead of department screens that are not theirs, and dialogs close when moving to another screen'),
+  ('ملف الموظف فيه زر تعديل، وقائمة المسيرات تعرض مستحقات الشهر السابق', 'The employee file has an edit button, and the payroll list shows last month\'s dues'),
+  ('الموقع: القائمة تطوى على الآيباد بالطول، وأزرار أكبر على الجوال', 'Website: the menu folds on iPad portrait, and larger buttons on phones'),
+ ]),
  ('11 ديسمبر 2026', '11 December 2026', [
   ('الموقع: شريط مزايا تحت الواجهة، وأيقونات للبطاقات، و«كيف تبدأ» في ثلاث خطوات، وشريط سفلي بأعمدة، وأزرار أوضح في الجوال', 'Website: a strip of key points under the hero, icons on the cards, «how to start» in three steps, a footer in columns, and clearer buttons on phones'),
   ('صاحب المنشأة يضيف منشأة مستقلة أخرى من حسابه نفسه على أي باقة، لكل منشأة بياناتها واشتراكها، ويتنقل بينها من قائمة المنشآت', 'A company owner adds another separate company from the same account on any plan, each with its own data and subscription, and moves between them from the company list'),

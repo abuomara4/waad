@@ -431,6 +431,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أضف هدفاً واحداً على الأقل	Add at least one goal
 أضف وردية افتراضية قبل تفعيل الحضور	Add a default shift before enabling attendance
 أضفتها	I applied them
+أضفه أولا من شاشته	add it first from its own screen
 أضفها أول	Add them first
 أضفها أولا	add them first
 أضفها إلى القائمة لاستخدامها لاحقا	Add it to the list for later
@@ -546,7 +547,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أقل مؤهل	Minimum qualification
 أقل مدة لهذه الإجازة	The minimum for this leave is
 أقل من	below
+أقل من الكمية المطلوبة	less than the quantity asked
 أقل من ساعة	less than an hour ago
+أقل من سنة	under a year
 أقل من مستخدمَين نشطين في	fewer than two active users in
 أكبر العملاء	Top customers
 أكبر الفواتير المتأخرة	Largest overdue invoices
@@ -655,6 +658,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أو أحدث	or later
 أو أدخل المفتاح يدويا	or enter the key manually
 أو أدخل المفتاح يدوياً	or enter the key manually
+أو أصدر إشعارا دائنا	or issue a credit note
 أو أصل منخفض القيمة	or a low-value asset
 أو أصناف يدويا	Or items by hand
 أو أن الفاتورة سُدّدت ولم يُسجَّل السداد	or the bill was paid and the payment was not recorded
@@ -1499,6 +1503,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 احتياطي فروق ترجمة العملات الأجنبية	Foreign currency translation reserve
 احذف المستخدم بدلا منها	remove the user instead
 احذف المستخدم بدلاً منها	remove the user instead
+احذف سند القبض أو الصرف أولا، أو أصدر إشعارا دائنا	delete the receipt or payment voucher first, or issue a credit note
 احذف ملفات لا تحتاجها أو تواصل مع وعد	Delete files you do not need or contact Waad
 احذفه وسجّله من جديد	delete it and log it again
 احذفها لعكسها	delete it to reverse it
@@ -1524,7 +1529,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اختار منافسا	Chose a competitor
 اختبار غير معروف	Unknown quiz
 اختبر فهمك	Check your understanding
-اختر	choose
+اختر	Choose
 اختر «Gmail / Google Workspace» أعلاه واربط بريد Gmail، فتصل السير الواردة على بريد Outlook إلى وعد تلقائيا.	Choose «Gmail / Google Workspace» above and connect the Gmail address: CVs sent to your Outlook address then reach Waad automatically.
 اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة».	Choose «Add to Home Screen», then «Add».
 اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».	Choose «Install app» or «Add to Home screen».
@@ -1610,6 +1615,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اختر قائمة العميل من بطاقته	Choose a customer's list on the customer card
 اختر قسما واحدا على الأقل	Choose at least one module
 اختر قسماً واحداً على الأقل	Choose at least one module
+اختر قيمة لكل قائمة في النموذج	Choose a value in every list of the form
 اختر كلمة مرور جديدة	Choose a new password
 اختر كلمة مرور جديدة لحسابك	choose a new password for your account
 اختر كلمة مرور خاصة بك لا يعرفها غيرك	Choose your own password that nobody else knows
@@ -2038,6 +2044,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اعتُمدت الساعات ولا تُسحب	The hours are approved and cannot be withdrawn
 اعتُمدت المراجعة	Review approved
 اعرضه بخصم أو أوقف شراءه حتى يتحرك	offer it at a discount or stop buying it until it moves
+اعكس قيد سند القبض أو الصرف أولا	reverse the voucher entry first
+اعكس قيد سند القبض أو الصرف أولا، أو أصدر إشعارا دائنا	reverse the voucher entry first, or issue a credit note
 اعكسه من القيود اليومية	reverse it from the journal
 افتتاحي	Opening
 افتح	Open
@@ -2118,6 +2126,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اكتب اسمك الكامل	Write your full name
 اكتب الاسم	Write the name
 اكتب الالتزام وموعده	Write the obligation and its due date
+اكتب التاريخ والوقت كاملين	Enter the date and time in full
 اكتب التعليق	Write the comment
 اكتب الجهة	Enter the provider
 اكتب الحل قبل إغلاق التذكرة	Write the resolution before closing the ticket
@@ -3689,6 +3698,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 العنوان بالإنجليزية (اختياري)	Title in English (optional)
 العهد	Custody
 العهد التي بحوزته	Custody items he holds
+العهد المسلّمة للموظف	Custody items held
 العهد المسلّمة للموظفين	Assets issued to employees
 العهدة	Item
 العهدة غير موجودة	Item not found
@@ -3831,6 +3841,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 القائمة المبسطة	Simple menu
 القائمة تحتاج خيارين على الأقل	A list needs at least two options
 القائمة غير موجودة	The list does not exist
+القائمة فارغة	The list is empty
+القائمة فارغة: أضفه أولا من شاشته	the list is empty: add it first from its own screen
 القائمة ليست مفتوحة	The list is not open
 القابل للفوترة	Billable
 القابلة للاسترداد	refundable
@@ -4103,7 +4115,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المتوسط الآخر	the other average
 المتوسط الأعلى	the higher average
 المتوسط من	Average out of
-المتوفر	On hand
+المتوفر	Available
 المتوفر في المستودع	Available in the warehouse
 المتوفر في المصدر	Available at source
 المتوقع	Expected
@@ -5878,6 +5890,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تعديل الباقة	Edit plan
 تعديل البعد	Edit dimension
 تعديل البند	Edit item
+تعديل البيانات	Edit details
 تعديل التغطية	Edit cover
 تعديل التقرير	Edit report
 تعديل الحضور	Correct attendance
@@ -8711,6 +8724,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 علينا	On us
 عليه إشعار دائن	Has a credit note
 عليه مبالغ متأخرة	Has overdue amounts
+عليها دفعة	It has a payment
+عليها دفعة: احذف سند القبض أو الصرف أولا، أو أصدر إشعارا دائنا	It has a payment: delete the receipt or payment voucher first, or issue a credit note
+عليها دفعة: اعكس قيد سند القبض أو الصرف أولا، أو أصدر إشعارا دائنا	It has a payment: reverse the voucher entry first, or issue a credit note
 علّم البنود المطابقة	Tick the checks that pass
 علّم ما تريد ثم اضغط إضافة المحدد	Tick what you need and press Add selected
 عمال اليومية الحاليون	Current daily workers
@@ -9409,6 +9425,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 كأرقام حسابات	as account figures
 كافيهات الركن	Al-Rukn Cafes
 كامل	Full pay
+كاملا	in full
 كاملة أو على دفعات	in full or in parts
 كاميرا	Camera
 كان	was
@@ -9989,6 +10006,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يطبق عليه	Does not apply
 لا يطلب منك إفصاح	No disclosure is required from you
 لا يظهر اسمي لمن يعالج البلاغ	my name does not show to whoever handles it
+لا يظهر لك موظفون لتحديد أهدافهم	No staff are visible to you to set targets
+لا يظهر لك موظفون لتحديد أهدافهم: يحددها مدير المبيعات أو المالك أو الموارد البشرية.	No staff are visible to you to set targets: the sales manager, the owner or HR sets them.
 لا يعتمد أحد طلبه بنفسه	No one approves their own request
 لا يعتمد أحد مستندا أنشأه بنفسه إلا المالك	Nobody approves a document they created, except the owner
 لا يعتمد الدفعة من أعدّها	The person who prepared the batch cannot approve it
@@ -12124,9 +12143,17 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 هذه الصفحة خاصة بكم	This page is private to you
 هذه الصفحة خاصة بكم؛ لا تشاركوا رابطها.	This page is private to you; do not share its link.
 هذه الصفحة لأمانة المجلس	This page is for the board secretariat.
+هذه الصفحة لأمين المخزن	This page is for the storekeeper
+هذه الصفحة لأمين المخزن.	This page is for the storekeeper.
+هذه الصفحة لإدارة المشاريع	This page is for project management
+هذه الصفحة لإدارة المشاريع.	This page is for project management.
 هذه الصفحة لإدارة المنشأة	This page is for the company management
 هذه الصفحة لإدارة المنشأة.	This page is for the company's management.
 هذه الصفحة لرؤساء الأقسام	This page is for department heads
+هذه الصفحة لفريق المبيعات	This page is for the sales team
+هذه الصفحة لفريق المبيعات.	This page is for the sales team.
+هذه الصفحة لفريق المشتريات	This page is for the purchasing team
+هذه الصفحة لفريق المشتريات.	This page is for the purchasing team.
 هذه الصفحة لفريق تقنية المعلومات	This page is for the IT team
 هذه الصفحة للإدارة والمالية	This page is for management and finance
 هذه الصفحة للشؤون القانونية	This page is for legal affairs.
@@ -12139,6 +12166,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 هذه الصفحة للمالك ومدير النظام والموارد البشرية والمدير المالي.	This page is for the owner, the system admin, HR and the finance manager.
 هذه الصفحة للمالك ومدير النظام.	This page is for the owner and system admin.
 هذه الصفحة للمالية	This page is for finance
+هذه الصفحة للمالية والمحاسبة	This page is for finance and accounting
+هذه الصفحة للمالية والمحاسبة.	This page is for finance and accounting.
 هذه الصفحة للمبيعات والمشتريات والمالية	This page is for sales, purchasing and finance
 هذه الصفحة للمشتريات والمالية	This page is for purchasing and finance
 هذه الصفحة للموارد البشرية	This page is for HR
@@ -12935,6 +12964,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يحتسب النظام التأمينات والغياب وأقساط السلف تلقائياً	The system calculates GOSI, absence and advance installments automatically
 يحتوي النص	Contains text
 يحجز كل موظف وقتا فارغا	every employee books a free time
+يحددها مدير المبيعات أو المالك أو الموارد البشرية	the sales manager, the owner or HR sets them
 يحذفها المالك أو الإدارة أو المالية	the owner, administration or finance deletes it
 يحق لك التظلم كتابة لدى إدارة الموارد البشرية خلال	You may file a written grievance with HR within
 يحق لك التظلم كتابةً لدى إدارة الموارد البشرية خلال	You may file a written grievance with HR within

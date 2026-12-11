@@ -8,30 +8,40 @@ const homeTasks = list => { const t = list.filter(Boolean); if (t.length < 2) re
   return `<div class="card tasks"><h2 style="font-size:1rem;margin:0 0 4px">${esc(tr('مهام مقترحة'))}</h2>${rows[0]}<details class="tmore"><summary>${esc(tr('مهام أخرى'))} <span class="num">(${rows.length - 1})</span></summary>${rows.slice(1).join('')}</details></div>`; };
 VIEWS['#/home'] = async page => {
   const cards = [];
-  if (isHR()) { try { const n = await db.rpc('apply_deemed_resignations', { p_company: S.cid }); if (n) toast(n + ' استقالة اعتُبرت مقبولة لمضي 30 يوما دون رد (م79 مكرر)'); } catch (e) {} }
-  const pend = await pendingForMe().catch(() => []);
+  const hr = isHR(), attOn = S.emp && S.company.att_enabled && !(S.myEmp && S.myEmp.att_exempt);
+  // the deemed resignations (Article 79 bis) run alongside, and say so when one applies
+  if (hr) db.rpc('apply_deemed_resignations', { p_company: S.cid }).then(n => { if (n) toast(n + ' استقالة اعتُبرت مقبولة لمضي 30 يوما دون رد (م79 مكرر)'); }).catch(() => {});
+  // every card's figure is asked for at once (each wait to the server is ~0.6 s; one after the other they took ~10 s)
+  const [pend, mine, attRows, bal, emps, docN, inv, bills, ss, pp] = await Promise.all([
+    pendingForMe().catch(() => []),
+    S.emp ? db.get('requests', { employee_id: 'eq.' + S.emp, status: 'eq.pending', select: 'id' }) : null,
+    attOn ? db.rpc('att_sheet', { p_company: S.cid, p_from: rToday(), p_to: rToday(), p_emp: S.emp }).catch(() => []) : null,
+    S.emp ? leaveBalance() : null,
+    hr ? db.get('employees', { company_id: 'eq.' + S.cid, end_date: 'is.null', select: 'id' }) : null,
+    hr ? docAlertCount() : null,
+    can('sales') ? db.get('sales_invoices', { company_id: 'eq.' + S.cid, status: 'eq.posted', select: 'total' }) : null,
+    can('purch') ? db.get('purchase_bills', { company_id: 'eq.' + S.cid, status: 'eq.posted', select: 'total' }) : null,
+    has('owner', 'admin') && !LS.get('waad.setupdone') ? setupSteps().catch(() => []) : [],
+    pendingPolicies().catch(() => [])]);
   NAVC.approvals = pend.length; drawNav();
   if ((!['accountant', 'storekeeper'].includes(S.role) || S.emp) && (!plainEmp() || S.hasTeam || pend.length)) cards.push(`<a class="card kpi" href="#/approvals"><div class="muted small">بانتظار اعتمادك</div><div class="v num">${pend.length}</div></a>`);
   if (S.emp) {
-    const mine = await db.get('requests', { employee_id: 'eq.' + S.emp, status: 'eq.pending', select: 'id' });
     cards.push(`<a class="card kpi" href="#/requests"><div class="muted small">طلباتي قيد المعالجة</div><div class="v num">${mine.length}</div></a>`);
-    if (S.company.att_enabled && !(S.myEmp && S.myEmp.att_exempt)) { const [t] = await db.rpc('att_sheet', { p_company: S.cid, p_from: rToday(), p_to: rToday(), p_emp: S.emp }).catch(() => []);
+    if (attOn) { const [t] = attRows || [];
       cards.push(`<a class="card kpi" href="#/attendance"><div class="muted small">حضور اليوم</div><div class="v">${t ? atBadge(t.status) : '—'} ${t && t.check_in ? '<span class="small">حضور <b class="num">' + hm(t.check_in) + '</b>' + (t.check_out ? ' · انصراف <b class="num">' + hm(t.check_out) + '</b>' : '') + '</span>' : ''}</div></a>`); }
-    const bal = await leaveBalance();
     cards.push(`<a class="card kpi" href="#/requests"><div class="muted small">رصيد الإجازة السنوية</div><div class="v num">${bal.left} <span class="small muted">يوما متراكما (${bal.ent} يوما/سنة)</span></div></a>`);
   }
-  if (isHR()) { const emps = await db.get('employees', { company_id: 'eq.' + S.cid, end_date: 'is.null', select: 'id' }); cards.push(`<a class="card kpi" href="#/employees"><div class="muted small">الموظفون على رأس العمل</div><div class="v num">${emps.length}</div></a>`);
-    NAVC.docs = await docAlertCount(); drawNav(); cards.push(`<a class="card kpi" href="#/docs"><div class="muted small">مستندات وعقود منتهية أو تنتهي خلال 30 يوما</div><div class="v num ${NAVC.docs ? 'bad' : ''}">${NAVC.docs}</div></a>`); }
-  if (can('sales')) { const inv = await db.get('sales_invoices', { company_id: 'eq.' + S.cid, status: 'eq.posted', select: 'total' }); cards.push(`<a class="card kpi" href="#/sales"><div class="muted small">إجمالي المبيعات المرحّلة</div><div class="v num">${money(inv.reduce((a, x) => a + n0(x.total), 0))}</div></a>`); }
-  if (can('purch')) { const b = await db.get('purchase_bills', { company_id: 'eq.' + S.cid, status: 'eq.posted', select: 'total' }); cards.push(`<a class="card kpi" href="#/purchases"><div class="muted small">إجمالي المشتريات المرحّلة</div><div class="v num">${money(b.reduce((a, x) => a + n0(x.total), 0))}</div></a>`); }
+  if (hr) { cards.push(`<a class="card kpi" href="#/employees"><div class="muted small">الموظفون على رأس العمل</div><div class="v num">${emps.length}</div></a>`);
+    NAVC.docs = docN; drawNav(); cards.push(`<a class="card kpi" href="#/docs"><div class="muted small">مستندات وعقود منتهية أو تنتهي خلال 30 يوما</div><div class="v num ${NAVC.docs ? 'bad' : ''}">${NAVC.docs}</div></a>`); }
+  if (inv) { cards.push(`<a class="card kpi" href="#/sales"><div class="muted small">إجمالي المبيعات المرحّلة</div><div class="v num">${money(inv.reduce((a, x) => a + n0(x.total), 0))}</div></a>`); }
+  if (bills) { const b = bills; cards.push(`<a class="card kpi" href="#/purchases"><div class="muted small">إجمالي المشتريات المرحّلة</div><div class="v num">${money(b.reduce((a, x) => a + n0(x.total), 0))}</div></a>`); }
   // first-use guide: a dismissible banner that walks a new owner back to the setup steps
   // on a phone, suggest installing the app once (until installed or dismissed)
   const inst = !IN_APP && !isStandalone() && innerWidth < 760 && !LS.get('waad.instx') ? `<div class="note" id="instg" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${esc(tr('ثبّت وعد على جوالك ليفتح مثل التطبيق، مجانا وبدون متجر.'))}</span><span style="white-space:nowrap"><button class="btn sm pri" id="instb">${esc(tr('ثبّت'))}</button> <button class="btn sm" id="instx" aria-label="${esc(tr('إخفاء'))}">×</button></span></div>` : '';
-  const ss = has('owner', 'admin') && !LS.get('waad.setupdone') ? await setupSteps().catch(() => []) : [], sd = ss.filter(x => x.ok).length;
+  const sd = ss.filter(x => x.ok).length;
   const setup = ss.length && sd < ss.length
     ? `<div class="note" id="setupg" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${esc(tr('ابدأ هنا: جهّز منشأتك'))} · ${esc(tr('تم'))} <b class="num">${sd}</b> ${esc(tr('من'))} <b class="num">${ss.length}</b></span><span style="white-space:nowrap"><a class="btn sm pri" href="#/welcome">${esc(tr('أكمل'))}</a> <button class="btn sm" id="setupx" aria-label="${esc(tr('إخفاء'))}">×</button></span></div>` : '';
   const nudge = !S.emp && !['accountant', 'storekeeper'].includes(S.role) ? `<div class="note">حسابك غير مربوط بسجل موظف، لذلك لا تظهر لك خدمات الإجازات والطلبات. ${isHR() ? '<a href="#/welcome">اربطه الآن</a>' : 'اطلب من الموارد البشرية ربطه.'}</div>` : '';
-  const pp = await pendingPolicies().catch(() => []);
   const polNote = pp.length ? `<a class="note" href="#/policies" style="display:block">${esc(tr('سياسات بانتظار إقرارك'))}: <b class="num">${pp.length}</b> · ${pp.map(p => esc((LANG === 'en' && p.title_en) || p.title)).join('، ')}</a>` : '';
   // owners and finance hold the keys to payroll and money: nudge them to turn on two-step verification
   const mfaNote = has('owner', 'admin', 'finance') && S.mfa && !S.mfa.enrolled ? `<div class="note">${esc(tr('احمِ حسابك: فعّل التحقق بخطوتين حتى لا تكفي كلمة المرور وحدها للدخول.'))} <button class="btn sm" id="mfan">${esc(tr('تفعيل الآن'))}</button></div>` : '';
@@ -669,13 +679,13 @@ VIEWS['#/payroll'] = async (page, arg) => {
   if (!(isHR() || has('finance') || hrCan('hr_pay'))) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للموارد البشرية والمالية.'))}</div>`; return; }
   if (arg) return payrollRun(page, arg);
   const runs = await db.get('payroll_runs', { company_id: 'eq.' + S.cid, order: 'year.desc,month.desc' });
-  const pl = runs.length ? await db.get('payroll_lines', { run_id: 'in.(' + runs.slice(0, 36).map(r => r.id).join(',') + ')', select: 'run_id,gross,net' }).catch(() => []) : [], ps = {};
-  pl.forEach(l => { const x = ps[l.run_id] || (ps[l.run_id] = { n: 0, g: 0, net: 0 }); x.n++; x.g += n0(l.gross); x.net += n0(l.net); });
+  const pl = runs.length ? await db.get('payroll_lines', { run_id: 'in.(' + runs.slice(0, 36).map(r => r.id).join(',') + ')', select: 'run_id,gross,net,arrears' }).catch(() => []) : [], ps = {};
+  pl.forEach(l => { const x = ps[l.run_id] || (ps[l.run_id] = { n: 0, g: 0, net: 0 }); x.n++; x.g += n0(l.gross); x.a = n0(x.a) + n0(l.arrears); x.net += n0(l.net); });
   const d = new Date();
   const cut = S.company && S.company.payroll_cutoff;
   page.innerHTML = `<div class="head"><div><h1>مسير الرواتب</h1><div class="muted small">${cut ? esc(tr('يوم الإقفال')) + ' <span class="num">' + cut + '</span> · ' + esc(tr('الحضور والغياب والإضافي من يوم')) + ' <span class="num">' + cut + '</span> ' + esc(tr('في الشهر السابق إلى يوم')) + ' <span class="num">' + (cut - 1) + '</span>' : esc(tr('بدون يوم إقفال، الحضور والغياب حسب الشهر الميلادي'))}</div></div>
     <div class="row">${isHR() ? '<button class="btn" id="cut">يوم الإقفال</button>' : ''}${payPrep() ? '<button class="btn pri" id="np">إعداد مسير شهر</button>' : ''}</div></div>
-    ${tbl([{ t: 'الشهر', h: r => `${r.month}/${r.year}` }, { t: 'تاريخ الصرف', h: r => fdate(r.pay_date || (r.paid_at && String(r.paid_at).slice(0, 10))) }, { t: 'الموظفون', r: 1, h: r => ps[r.id] ? `<span class="num">${ps[r.id].n}</span>` : '—' }, { t: 'إجمالي الرواتب', r: 1, h: r => ps[r.id] ? money(ps[r.id].g) : '—' }, { t: 'الصافي', r: 1, h: r => ps[r.id] ? money(ps[r.id].net) : '—' }, { t: 'الحالة', h: r => badge(r.status) }], runs, { empty: 'لا توجد مسيرات', onRow: true })}`;
+    ${tbl([{ t: 'الشهر', h: r => `${r.month}/${r.year}` }, { t: 'تاريخ الصرف', h: r => fdate(r.pay_date || (r.paid_at && String(r.paid_at).slice(0, 10))) }, { t: 'الموظفون', r: 1, h: r => ps[r.id] ? `<span class="num">${ps[r.id].n}</span>` : '—' }, { t: 'إجمالي الرواتب', r: 1, h: r => ps[r.id] ? money(ps[r.id].g) : '—' }, ...(Object.values(ps).some(x => n0(x.a)) ? [{ t: 'مستحقات الشهر السابق', r: 1, h: r => ps[r.id] && n0(ps[r.id].a) ? money(ps[r.id].a) : '—' }] : []), { t: 'الصافي', r: 1, h: r => ps[r.id] ? money(ps[r.id].net) : '—' }, { t: 'الحالة', h: r => badge(r.status) }], runs, { empty: 'لا توجد مسيرات', onRow: true })}`;
   bindRows(page, runs, r => location.hash = '#/payroll/' + r.id);
   if ($('#cut', page)) $('#cut', page).onclick = () => modal('يوم إقفال الرواتب', `${field('يوم الإقفال', `<select name="c"><option value="">${esc(tr('بدون إقفال (الشهر الميلادي)'))}</option>${[...Array(27)].map((_, i) => opt(i + 2, i + 2, String(cut || ''))).join('')}</select>`)}
     <p class="muted small">${esc(tr('مثال يوم 21: مسير أكتوبر يحسب الحضور والغياب والإضافي والإجازات من 21 سبتمبر إلى 20 أكتوبر. من ينضم يوم 21 أو بعده لا يدخل مسير أكتوبر، وتُصرف له أيام أكتوبر في مسير نوفمبر كمستحقات الشهر السابق مع راتب نوفمبر كاملا. المغادر يُحسب له إلى آخر يوم عمل.'))}</p>
@@ -1271,8 +1281,8 @@ VIEWS['#/emp'] = async (page, id) => {
   const at = r.attendance || {}, pay = r.pay, gross = pay ? n0(pay.basic) + n0(pay.housing) + n0(pay.transport) + n0(pay.allowances) : 0;
   page.innerHTML = `<div class="head"><div>${c.hr ? `<a href="#/employees" class="small back">${esc(tr('الموظفون'))}</a>` : ''}<h1 data-nt>${esc((LANG === 'en' && p.name_en) || p.name)} <span class="muted num" style="font-size:.6em">${esc(p.emp_no)}</span>${p.end_date ? ` <span class="badge">${esc(tr('انتهت خدمته'))}</span>` : ''}</h1>
       <div class="muted">${[(LANG === 'en' && p.job_en) || p.job, p.department, p.branch].filter(Boolean).map(esc).join(' · ')}</div>
-      <div class="small" style="margin-top:4px">${esc(tr('المدير'))}: ${p.manager ? `<span data-nt>${esc(p.manager.name)}</span>` : '—'} · ${esc(tr('تاريخ المباشرة'))} ${fdate(p.hire_date)} (<span class="num">${p.years}</span> ${esc(tr('سنة'))})${p.team ? ` · ${esc(tr('فريقه'))} <span class="num">${p.team}</span>` : ''}${p.phone ? ` · <span class="num" dir="ltr">${esc(p.phone)}</span>` : ''}</div></div>
-      <div class="row" style="gap:6px;flex-wrap:wrap">${!c.self && !p.end_date ? `<button class="btn" id="emove">${esc(tr('طلب نقل أو ترقية'))}</button>` : ''}${c.hr ? `<a class="btn" href="#/docs/${p.id}">${esc(tr('المستندات والعقود والخطابات'))}</a>` : ''}</div></div>
+      <div class="small" style="margin-top:4px">${esc(tr('المدير'))}: ${p.manager ? `<span data-nt>${esc(p.manager.name)}</span>` : '—'} · ${esc(tr('تاريخ المباشرة'))} ${fdate(p.hire_date)} (${+p.years >= 1 ? `<span class="num">${p.years}</span> ${esc(tr('سنة'))}` : esc(tr('أقل من سنة'))})${p.team ? ` · ${esc(tr('فريقه'))} <span class="num">${p.team}</span>` : ''}${p.phone ? ` · <span class="num" dir="ltr">${esc(p.phone)}</span>` : ''}</div></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">${c.hr ? `<button class="btn pri" id="eedit">${esc(tr('تعديل البيانات'))}</button>` : ''}${!c.self && !p.end_date ? `<button class="btn" id="emove">${esc(tr('طلب نقل أو ترقية'))}</button>` : ''}${c.hr ? `<a class="btn" href="#/docs/${p.id}">${esc(tr('المستندات والعقود والخطابات'))}</a>` : ''}</div></div>
     ${p.end_date ? '<div id="eclr" style="margin-bottom:14px"></div>' : ''}
     <div class="grid" style="margin-bottom:14px">${pay ? kpi('إجمالي الراتب الشهري', money(gross), '', `${esc(tr('الأساسي'))} ${money(pay.basic)}`) : ''}
       ${kpi('رصيد الإجازة السنوية', r.leave_balance == null ? '—' : String(+n0(r.leave_balance).toFixed(1)), '', esc(tr('يوم')))}
@@ -1286,7 +1296,7 @@ VIEWS['#/emp'] = async (page, id) => {
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))">
       <div class="card"><h2>${esc(tr('آخر الطلبات'))}</h2>${tbl([{ t: 'الطلب', h: x => esc(tr(KIND[x.kind] || x.kind)) }, { t: 'الفترة', h: x => x.from_date ? fdate(x.from_date) + (x.to_date && x.to_date !== x.from_date ? ' – ' + fdate(x.to_date) : '') : fdate(String(x.created_at).slice(0, 10)) },
         { t: 'المدة / المبلغ', r: 1, h: x => x.days ? `<span class="num">${x.days}</span> ${esc(tr('يوم'))}` : x.amount ? money(x.amount) : '—' }, { t: 'الحالة', h: x => badge(x.status) }], r.requests, { empty: 'لا توجد طلبات' })}</div>
-      <div class="card"><h2>${esc(tr('العهد التي بحوزته'))}</h2>${tbl([{ t: 'العهدة', h: x => `<span data-nt>${esc(x.name)}</span>${x.serial ? ` <span class="small muted num">${esc(x.serial)}</span>` : ''}` }, { t: 'منذ', h: x => fdate(x.issued_on) },
+      <div class="card"><h2>${esc(tr('العهد المسلّمة للموظف'))}</h2>${tbl([{ t: 'العهدة', h: x => `<span data-nt>${esc(x.name)}</span>${x.serial ? ` <span class="small muted num">${esc(x.serial)}</span>` : ''}` }, { t: 'منذ', h: x => fdate(x.issued_on) },
         { t: 'القيمة', r: 1, h: x => x.value != null ? money(x.value) : '—' }], r.custody, { empty: 'لا توجد عهد' })}</div></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))">
       <div class="card"><h2>${esc(tr('المستندات'))}</h2>${tbl([{ t: 'المستند', h: x => `<span data-nt>${esc(x.title || x.type)}</span>${x.no ? ` <span class="small muted num">${esc(x.no)}</span>` : ''}` },
@@ -1295,6 +1305,7 @@ VIEWS['#/emp'] = async (page, id) => {
         ${r.penalties ? `<h2 style="margin-top:14px">${esc(tr('الجزاءات'))}</h2>${tbl([{ t: 'التاريخ', h: x => fdate(x.occurred_on) }, { t: 'الإجراء', h: x => esc(typeof penLabel === 'function' ? penLabel(x.action) : x.action) },
           { t: 'الغرامة', r: 1, h: x => n0(x.fine) ? money(x.fine) : '—' }, { t: 'الحالة', h: x => badge(x.status) }], r.penalties, { empty: 'لا توجد جزاءات' })}` : ''}</div></div>`;
   if ($('#emove', page)) $('#emove', page).onclick = () => moveRequest(p);
+  if ($('#eedit', page)) $('#eedit', page).onclick = async () => { const e = (await employeesMap(true))[p.id]; if (e) employeeForm(e); };
   if ($('#eclr', page) && typeof clearanceCard === 'function') clearanceCard($('#eclr', page), { id: p.id, end_date: p.end_date, full_name: p.name }).catch(() => $('#eclr', page).remove());
   if (!c.self && typeof accessNote === 'function') accessNote('employee', { emp: p.id, label: 'ملف الموظف' });
 };

@@ -355,9 +355,23 @@ function modal(title, body, { ok = 'حفظ', onOk, wide } = {}) {
   d.innerHTML = `<form method="dialog" id="mform" novalidate><div class="dh"><b>${esc(title)}</b><button type="button" class="x" aria-label="إغلاق" id="mx">×</button></div><div class="db">${body}<div id="merr"></div></div>${onOk ? `<div class="df"><button type="button" class="btn" id="mc">إلغاء</button><button class="btn pri" id="mok">${esc(ok)}</button></div>` : ''}</form>`;
   const close = () => d.close();
   $('#mx', d).onclick = close; if ($('#mc', d)) $('#mc', d).onclick = close;
-  $('#mform', d).onsubmit = async ev => { ev.preventDefault(); if (!onOk) return close(); const b = $('#mok', d); try { await busy(b, () => onOk(formData($('#mform', d)), d)); close(); } catch (e) { showErr($('#merr', d), e); } };
+  $('#mform', d).onsubmit = async ev => { ev.preventDefault(); if (!onOk) return close(); const b = $('#mok', d); try { await busy(b, () => onOk(formData($('#mform', d)), d)); close(); } catch (e) { showErr($('#merr', d), emptyPick(d, e)); } };
   d.showModal(); const first = $('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=date]):not([readonly]),textarea', d); if (first) first.focus();   // never a dropdown: on phones that opens it setTimeout(() => markWide(d), 60);
   return d;
+}
+// a list left empty reaches the server as '' and came back as «the link is wrong»: name the list instead (and say when it has nothing to pick)
+function emptyPick(d, e) {
+  // a date or time left empty or half typed: «Invalid time value» from the browser → name the field in Arabic
+  if (e && (e instanceof RangeError || /Invalid time value/i.test(e.message || ''))) {
+    const dt = $$('input[type=date],input[type=datetime-local],input[type=time]', d).find(x => !x.value && x.offsetParent !== null);
+    const lb = dt && d.querySelector('label[for="' + dt.id + '"]'), lab = ((lb && lb.textContent) || '').replace('*', '').trim();
+    return new Error(lab ? tr('اكتب') + ' «' + lab + '» ' + tr('كاملا') : tr('اكتب التاريخ والوقت كاملين'));
+  }
+  if (!e || e.code !== '22P02') return e;
+  const sel = $$('select', d).find(x => !x.value && x.offsetParent !== null); if (!sel) return e;
+  const lb = d.querySelector('label[for="' + sel.id + '"]'), lab = ((lb && lb.textContent) || '').replace('*', '').trim();
+  const none = ![...sel.options].some(o => o.value);
+  return new Error(lab ? tr('اختر') + ' «' + lab + '»' + (none ? ' · ' + tr('القائمة فارغة: أضفه أولا من شاشته') : '') : tr('اختر قيمة لكل قائمة في النموذج'));
 }
 const confirmBox = (title, msg, okText = 'تأكيد') => new Promise(res => { modal(title, `<p>${esc(msg)}</p>`, { ok: okText, onOk: async () => res(true) }); $('#dlg').addEventListener('close', () => res(false), { once: true }); });
 
@@ -909,7 +923,7 @@ function navItems() {
   }
   if (isFin()) {
     g('المالية');
-    if (has('owner', 'admin', 'finance', 'accountant') && modOn('finance')) it.push({ h: '#/mybooks', t: 'محاسبك في وعد' });   // 0211: deadlines, month tasks, checks
+    if (has('owner', 'admin', 'finance', 'accountant') && can('reports') && modOn('finance')) it.push({ h: '#/mybooks', t: 'محاسبك في وعد' });   // 0211: deadlines, month tasks, checks (the server asks for «reports»)
     if (can('sales') || can('purch')) it.push({ h: '#/payments', t: 'سندات القبض والصرف' });
     if (can('je')) it.push({ h: '#/journal', t: 'القيود اليومية' });
     if (can('reports')) it.push({ h: '#/spend', t: 'لوحة الإنفاق' });
@@ -1256,6 +1270,10 @@ async function route() {
   $('#page').replaceChildren(page);
   if (!S.premium && PREMIUM_ROUTES.some(r => path === r || path.startsWith(r + '/'))) { page.innerHTML = premiumNote(); return; }
   { const tk = TIER_ROUTES['#/' + (path.split('/')[1] || '')]; if (tk && !tierOn(tk)) { page.innerHTML = tierNote(tk); return; } }
+  // a staff member without a department role or a personal permission: a department screen typed by address shows who it is for, not an empty page with its buttons
+  { const md = routeModule(path), lim = (plainEmp() || (has('manager') && !has('owner', 'admin', 'hr', 'finance', 'accountant', 'storekeeper'))) && !(S.perms && S.perms.size);
+    if (lim && ['finance', 'sales', 'purch', 'stock', 'proj'].includes(md) && !/^#\/my/.test(key) && ![...document.querySelectorAll('#nav a[href]')].some(x => x.getAttribute('href').split('?')[0] === key)) {
+      page.innerHTML = `<div class="note">${esc(tr({ finance: 'هذه الصفحة للمالية والمحاسبة.', sales: 'هذه الصفحة لفريق المبيعات.', purch: 'هذه الصفحة لفريق المشتريات.', stock: 'هذه الصفحة لأمين المخزن.', proj: 'هذه الصفحة لإدارة المشاريع.' }[md]))}</div>`; return; } }
   if (!modOn(routeModule(path))) { page.innerHTML = `<div class="note">${esc(tr('هذا القسم غير مشمول في باقة منشأتك.'))} ${IN_APP ? '' : has('owner') ? esc(tr('لتفعيله تواصل مع إدارة وعد.')) : esc(tr('راجع مالك المنشأة.'))}</div>`; return; }
   appReady();
   try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home' && typeof guideWelcome === 'function') guideWelcome(page); if (key === '#/home' && typeof welcomeCard === 'function') welcomeCard(page); }
@@ -1263,22 +1281,26 @@ async function route() {
 }
 window.addEventListener('hashchange', () => /(^#|&)(access_token|error_code)=/.test(location.hash) ? boot() : !S.session && legalHash() ? legalView(legalHash()) : !S.session && $('#lback') ? authView() : ADMIN ? (S.platform && $('#ppage') ? platformView() : null) : S.platform && /^#\/platform/.test(location.hash) ? (location.href = ADMIN_URL) : S.platform && !$('#page') ? boot() : route());
 window.addEventListener('hashchange', () => { if (!ADMIN && Date.now() - BELL_AT > 60000) drawBell(); });
+// moving to another screen closes a dialog left open on the one before (it belonged to that screen)
+window.addEventListener('hashchange', () => { const d = document.getElementById('dlg'); if (d && d.open && !d.dataset.keep) d.close(); });
 
 /* ===== shared look-ups ===== */
 const cache = {};
 async function employeesMap(force) { if (force || !cache.emps) { cache.emps = await db.get('employees', { company_id: 'eq.' + S.cid, order: 'emp_no' }); } const m = {}; cache.emps.forEach(e => m[e.id] = e); return m; }
 async function pendingForMe() {
-  const reqs = await db.get('requests', { company_id: 'eq.' + S.cid, status: 'eq.pending', order: 'created_at' });
+  // two round trips instead of five (the server is far away: each wait is ~0.6 s)
+  const [reqs, del] = await Promise.all([db.get('requests', { company_id: 'eq.' + S.cid, status: 'eq.pending', order: 'created_at' }),
+    db.rpc('delegated_pending', { p_company: S.cid }).catch(() => [])]);   // requests that reach me through a delegation (0135)
   if (!reqs.length) return [];
+  const ids = [...new Set(reqs.map(r => r.employee_id))], own0 = has('owner', 'admin');
+  const [emps, ms, buyers] = await Promise.all([db.get('employees', { id: 'in.(' + ids.join(',') + ')', select: 'id,manager_id,department_id,full_name,emp_no' }),
+    own0 ? db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,role,extra_roles,employee_id' }).catch(() => []) : null,
+    own0 ? db.get('member_perms', { company_id: 'eq.' + S.cid, perm: 'eq.purch', select: 'user_id' }).catch(() => []) : null]);
   // the owner stands in where nobody else can act (0085): no finance user, no HR/admin user, or a manager without a login
-  if (has('owner', 'admin')) { const ms = await db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,role,extra_roles,employee_id' }).catch(() => []), hasR = rs => ms.some(m => rs.includes(m.role) || (m.extra_roles || []).some(x => rs.includes(x)));
-    const buyers = await db.get('member_perms', { company_id: 'eq.' + S.cid, perm: 'eq.purch', select: 'user_id' }).catch(() => []), accs = new Set(ms.filter(m => m.role === 'accountant' || (m.extra_roles || []).includes('accountant')).map(m => m.user_id));
+  if (own0) { const hasR = rs => ms.some(m => rs.includes(m.role) || (m.extra_roles || []).some(x => rs.includes(x))), accs = new Set(ms.filter(m => m.role === 'accountant' || (m.extra_roles || []).includes('accountant')).map(m => m.user_id));
     cache.ownMem = { noFin: !hasR(['finance']), noHR: !hasR(['hr', 'admin']), noBuyer: !buyers.some(b => accs.has(b.user_id)), linked: new Set(ms.map(m => m.employee_id).filter(Boolean)) }; cache.noFin = cache.ownMem.noFin; }
-  const ids = [...new Set(reqs.map(r => r.employee_id))];
-  const emps = await db.get('employees', { id: 'in.(' + ids.join(',') + ')', select: 'id,manager_id,department_id,full_name,emp_no' });
   const em = {}; emps.forEach(e => em[e.id] = e);
   const own = reqs.filter(r => canAct(r, em[r.employee_id])).map(r => Object.assign(r, { _emp: em[r.employee_id] })), seen = new Set(own.map(r => r.id));
-  const del = await db.rpc('delegated_pending', { p_company: S.cid }).catch(() => []);   // requests that reach me through a delegation (0135)
   return own.concat((del || []).filter(r => !seen.has(r.id)));
 }
 function canAct(r, e) {

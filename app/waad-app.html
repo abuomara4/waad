@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="5a4dd4258198">
+<meta name="waad-build" content="e9722dcd8f07">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -735,7 +735,7 @@ html[lang=en] .tl .ar,html:not([lang=en]) .tl .en{display:none!important}
 <dialog id="dlg"></dialog>
 <script>
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-be39249056.js", "akb": "chunks/akb-5912d651b8.js", "xl": "chunks/xl-a79447dd0e.js", "en": "chunks/en-9c1651654f.js", "tools": "chunks/tools-8f5fc095b8.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-be39249056.js", "akb": "chunks/akb-5912d651b8.js", "xl": "chunks/xl-a79447dd0e.js", "en": "chunks/en-9e8ee9fd16.js", "tools": "chunks/tools-8f5fc095b8.js"};
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
@@ -1093,9 +1093,23 @@ function modal(title, body, { ok = 'حفظ', onOk, wide } = {}) {
   d.innerHTML = `<form method="dialog" id="mform" novalidate><div class="dh"><b>${esc(title)}</b><button type="button" class="x" aria-label="إغلاق" id="mx">×</button></div><div class="db">${body}<div id="merr"></div></div>${onOk ? `<div class="df"><button type="button" class="btn" id="mc">إلغاء</button><button class="btn pri" id="mok">${esc(ok)}</button></div>` : ''}</form>`;
   const close = () => d.close();
   $('#mx', d).onclick = close; if ($('#mc', d)) $('#mc', d).onclick = close;
-  $('#mform', d).onsubmit = async ev => { ev.preventDefault(); if (!onOk) return close(); const b = $('#mok', d); try { await busy(b, () => onOk(formData($('#mform', d)), d)); close(); } catch (e) { showErr($('#merr', d), e); } };
+  $('#mform', d).onsubmit = async ev => { ev.preventDefault(); if (!onOk) return close(); const b = $('#mok', d); try { await busy(b, () => onOk(formData($('#mform', d)), d)); close(); } catch (e) { showErr($('#merr', d), emptyPick(d, e)); } };
   d.showModal(); const first = $('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=date]):not([readonly]),textarea', d); if (first) first.focus();   // never a dropdown: on phones that opens it setTimeout(() => markWide(d), 60);
   return d;
+}
+// a list left empty reaches the server as '' and came back as «the link is wrong»: name the list instead (and say when it has nothing to pick)
+function emptyPick(d, e) {
+  // a date or time left empty or half typed: «Invalid time value» from the browser → name the field in Arabic
+  if (e && (e instanceof RangeError || /Invalid time value/i.test(e.message || ''))) {
+    const dt = $$('input[type=date],input[type=datetime-local],input[type=time]', d).find(x => !x.value && x.offsetParent !== null);
+    const lb = dt && d.querySelector('label[for="' + dt.id + '"]'), lab = ((lb && lb.textContent) || '').replace('*', '').trim();
+    return new Error(lab ? tr('اكتب') + ' «' + lab + '» ' + tr('كاملا') : tr('اكتب التاريخ والوقت كاملين'));
+  }
+  if (!e || e.code !== '22P02') return e;
+  const sel = $$('select', d).find(x => !x.value && x.offsetParent !== null); if (!sel) return e;
+  const lb = d.querySelector('label[for="' + sel.id + '"]'), lab = ((lb && lb.textContent) || '').replace('*', '').trim();
+  const none = ![...sel.options].some(o => o.value);
+  return new Error(lab ? tr('اختر') + ' «' + lab + '»' + (none ? ' · ' + tr('القائمة فارغة: أضفه أولا من شاشته') : '') : tr('اختر قيمة لكل قائمة في النموذج'));
 }
 const confirmBox = (title, msg, okText = 'تأكيد') => new Promise(res => { modal(title, `<p>${esc(msg)}</p>`, { ok: okText, onOk: async () => res(true) }); $('#dlg').addEventListener('close', () => res(false), { once: true }); });
 
@@ -1647,7 +1661,7 @@ function navItems() {
   }
   if (isFin()) {
     g('المالية');
-    if (has('owner', 'admin', 'finance', 'accountant') && modOn('finance')) it.push({ h: '#/mybooks', t: 'محاسبك في وعد' });   // 0211: deadlines, month tasks, checks
+    if (has('owner', 'admin', 'finance', 'accountant') && can('reports') && modOn('finance')) it.push({ h: '#/mybooks', t: 'محاسبك في وعد' });   // 0211: deadlines, month tasks, checks (the server asks for «reports»)
     if (can('sales') || can('purch')) it.push({ h: '#/payments', t: 'سندات القبض والصرف' });
     if (can('je')) it.push({ h: '#/journal', t: 'القيود اليومية' });
     if (can('reports')) it.push({ h: '#/spend', t: 'لوحة الإنفاق' });
@@ -1994,6 +2008,10 @@ async function route() {
   $('#page').replaceChildren(page);
   if (!S.premium && PREMIUM_ROUTES.some(r => path === r || path.startsWith(r + '/'))) { page.innerHTML = premiumNote(); return; }
   { const tk = TIER_ROUTES['#/' + (path.split('/')[1] || '')]; if (tk && !tierOn(tk)) { page.innerHTML = tierNote(tk); return; } }
+  // a staff member without a department role or a personal permission: a department screen typed by address shows who it is for, not an empty page with its buttons
+  { const md = routeModule(path), lim = (plainEmp() || (has('manager') && !has('owner', 'admin', 'hr', 'finance', 'accountant', 'storekeeper'))) && !(S.perms && S.perms.size);
+    if (lim && ['finance', 'sales', 'purch', 'stock', 'proj'].includes(md) && !/^#\/my/.test(key) && ![...document.querySelectorAll('#nav a[href]')].some(x => x.getAttribute('href').split('?')[0] === key)) {
+      page.innerHTML = `<div class="note">${esc(tr({ finance: 'هذه الصفحة للمالية والمحاسبة.', sales: 'هذه الصفحة لفريق المبيعات.', purch: 'هذه الصفحة لفريق المشتريات.', stock: 'هذه الصفحة لأمين المخزن.', proj: 'هذه الصفحة لإدارة المشاريع.' }[md]))}</div>`; return; } }
   if (!modOn(routeModule(path))) { page.innerHTML = `<div class="note">${esc(tr('هذا القسم غير مشمول في باقة منشأتك.'))} ${IN_APP ? '' : has('owner') ? esc(tr('لتفعيله تواصل مع إدارة وعد.')) : esc(tr('راجع مالك المنشأة.'))}</div>`; return; }
   appReady();
   try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home' && typeof guideWelcome === 'function') guideWelcome(page); if (key === '#/home' && typeof welcomeCard === 'function') welcomeCard(page); }
@@ -2001,22 +2019,26 @@ async function route() {
 }
 window.addEventListener('hashchange', () => /(^#|&)(access_token|error_code)=/.test(location.hash) ? boot() : !S.session && legalHash() ? legalView(legalHash()) : !S.session && $('#lback') ? authView() : ADMIN ? (S.platform && $('#ppage') ? platformView() : null) : S.platform && /^#\/platform/.test(location.hash) ? (location.href = ADMIN_URL) : S.platform && !$('#page') ? boot() : route());
 window.addEventListener('hashchange', () => { if (!ADMIN && Date.now() - BELL_AT > 60000) drawBell(); });
+// moving to another screen closes a dialog left open on the one before (it belonged to that screen)
+window.addEventListener('hashchange', () => { const d = document.getElementById('dlg'); if (d && d.open && !d.dataset.keep) d.close(); });
 
 /* ===== shared look-ups ===== */
 const cache = {};
 async function employeesMap(force) { if (force || !cache.emps) { cache.emps = await db.get('employees', { company_id: 'eq.' + S.cid, order: 'emp_no' }); } const m = {}; cache.emps.forEach(e => m[e.id] = e); return m; }
 async function pendingForMe() {
-  const reqs = await db.get('requests', { company_id: 'eq.' + S.cid, status: 'eq.pending', order: 'created_at' });
+  // two round trips instead of five (the server is far away: each wait is ~0.6 s)
+  const [reqs, del] = await Promise.all([db.get('requests', { company_id: 'eq.' + S.cid, status: 'eq.pending', order: 'created_at' }),
+    db.rpc('delegated_pending', { p_company: S.cid }).catch(() => [])]);   // requests that reach me through a delegation (0135)
   if (!reqs.length) return [];
+  const ids = [...new Set(reqs.map(r => r.employee_id))], own0 = has('owner', 'admin');
+  const [emps, ms, buyers] = await Promise.all([db.get('employees', { id: 'in.(' + ids.join(',') + ')', select: 'id,manager_id,department_id,full_name,emp_no' }),
+    own0 ? db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,role,extra_roles,employee_id' }).catch(() => []) : null,
+    own0 ? db.get('member_perms', { company_id: 'eq.' + S.cid, perm: 'eq.purch', select: 'user_id' }).catch(() => []) : null]);
   // the owner stands in where nobody else can act (0085): no finance user, no HR/admin user, or a manager without a login
-  if (has('owner', 'admin')) { const ms = await db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,role,extra_roles,employee_id' }).catch(() => []), hasR = rs => ms.some(m => rs.includes(m.role) || (m.extra_roles || []).some(x => rs.includes(x)));
-    const buyers = await db.get('member_perms', { company_id: 'eq.' + S.cid, perm: 'eq.purch', select: 'user_id' }).catch(() => []), accs = new Set(ms.filter(m => m.role === 'accountant' || (m.extra_roles || []).includes('accountant')).map(m => m.user_id));
+  if (own0) { const hasR = rs => ms.some(m => rs.includes(m.role) || (m.extra_roles || []).some(x => rs.includes(x))), accs = new Set(ms.filter(m => m.role === 'accountant' || (m.extra_roles || []).includes('accountant')).map(m => m.user_id));
     cache.ownMem = { noFin: !hasR(['finance']), noHR: !hasR(['hr', 'admin']), noBuyer: !buyers.some(b => accs.has(b.user_id)), linked: new Set(ms.map(m => m.employee_id).filter(Boolean)) }; cache.noFin = cache.ownMem.noFin; }
-  const ids = [...new Set(reqs.map(r => r.employee_id))];
-  const emps = await db.get('employees', { id: 'in.(' + ids.join(',') + ')', select: 'id,manager_id,department_id,full_name,emp_no' });
   const em = {}; emps.forEach(e => em[e.id] = e);
   const own = reqs.filter(r => canAct(r, em[r.employee_id])).map(r => Object.assign(r, { _emp: em[r.employee_id] })), seen = new Set(own.map(r => r.id));
-  const del = await db.rpc('delegated_pending', { p_company: S.cid }).catch(() => []);   // requests that reach me through a delegation (0135)
   return own.concat((del || []).filter(r => !seen.has(r.id)));
 }
 function canAct(r, e) {
@@ -2279,30 +2301,40 @@ const homeTasks = list => { const t = list.filter(Boolean); if (t.length < 2) re
   return `<div class="card tasks"><h2 style="font-size:1rem;margin:0 0 4px">${esc(tr('مهام مقترحة'))}</h2>${rows[0]}<details class="tmore"><summary>${esc(tr('مهام أخرى'))} <span class="num">(${rows.length - 1})</span></summary>${rows.slice(1).join('')}</details></div>`; };
 VIEWS['#/home'] = async page => {
   const cards = [];
-  if (isHR()) { try { const n = await db.rpc('apply_deemed_resignations', { p_company: S.cid }); if (n) toast(n + ' استقالة اعتُبرت مقبولة لمضي 30 يوما دون رد (م79 مكرر)'); } catch (e) {} }
-  const pend = await pendingForMe().catch(() => []);
+  const hr = isHR(), attOn = S.emp && S.company.att_enabled && !(S.myEmp && S.myEmp.att_exempt);
+  // the deemed resignations (Article 79 bis) run alongside, and say so when one applies
+  if (hr) db.rpc('apply_deemed_resignations', { p_company: S.cid }).then(n => { if (n) toast(n + ' استقالة اعتُبرت مقبولة لمضي 30 يوما دون رد (م79 مكرر)'); }).catch(() => {});
+  // every card's figure is asked for at once (each wait to the server is ~0.6 s; one after the other they took ~10 s)
+  const [pend, mine, attRows, bal, emps, docN, inv, bills, ss, pp] = await Promise.all([
+    pendingForMe().catch(() => []),
+    S.emp ? db.get('requests', { employee_id: 'eq.' + S.emp, status: 'eq.pending', select: 'id' }) : null,
+    attOn ? db.rpc('att_sheet', { p_company: S.cid, p_from: rToday(), p_to: rToday(), p_emp: S.emp }).catch(() => []) : null,
+    S.emp ? leaveBalance() : null,
+    hr ? db.get('employees', { company_id: 'eq.' + S.cid, end_date: 'is.null', select: 'id' }) : null,
+    hr ? docAlertCount() : null,
+    can('sales') ? db.get('sales_invoices', { company_id: 'eq.' + S.cid, status: 'eq.posted', select: 'total' }) : null,
+    can('purch') ? db.get('purchase_bills', { company_id: 'eq.' + S.cid, status: 'eq.posted', select: 'total' }) : null,
+    has('owner', 'admin') && !LS.get('waad.setupdone') ? setupSteps().catch(() => []) : [],
+    pendingPolicies().catch(() => [])]);
   NAVC.approvals = pend.length; drawNav();
   if ((!['accountant', 'storekeeper'].includes(S.role) || S.emp) && (!plainEmp() || S.hasTeam || pend.length)) cards.push(`<a class="card kpi" href="#/approvals"><div class="muted small">بانتظار اعتمادك</div><div class="v num">${pend.length}</div></a>`);
   if (S.emp) {
-    const mine = await db.get('requests', { employee_id: 'eq.' + S.emp, status: 'eq.pending', select: 'id' });
     cards.push(`<a class="card kpi" href="#/requests"><div class="muted small">طلباتي قيد المعالجة</div><div class="v num">${mine.length}</div></a>`);
-    if (S.company.att_enabled && !(S.myEmp && S.myEmp.att_exempt)) { const [t] = await db.rpc('att_sheet', { p_company: S.cid, p_from: rToday(), p_to: rToday(), p_emp: S.emp }).catch(() => []);
+    if (attOn) { const [t] = attRows || [];
       cards.push(`<a class="card kpi" href="#/attendance"><div class="muted small">حضور اليوم</div><div class="v">${t ? atBadge(t.status) : '—'} ${t && t.check_in ? '<span class="small">حضور <b class="num">' + hm(t.check_in) + '</b>' + (t.check_out ? ' · انصراف <b class="num">' + hm(t.check_out) + '</b>' : '') + '</span>' : ''}</div></a>`); }
-    const bal = await leaveBalance();
     cards.push(`<a class="card kpi" href="#/requests"><div class="muted small">رصيد الإجازة السنوية</div><div class="v num">${bal.left} <span class="small muted">يوما متراكما (${bal.ent} يوما/سنة)</span></div></a>`);
   }
-  if (isHR()) { const emps = await db.get('employees', { company_id: 'eq.' + S.cid, end_date: 'is.null', select: 'id' }); cards.push(`<a class="card kpi" href="#/employees"><div class="muted small">الموظفون على رأس العمل</div><div class="v num">${emps.length}</div></a>`);
-    NAVC.docs = await docAlertCount(); drawNav(); cards.push(`<a class="card kpi" href="#/docs"><div class="muted small">مستندات وعقود منتهية أو تنتهي خلال 30 يوما</div><div class="v num ${NAVC.docs ? 'bad' : ''}">${NAVC.docs}</div></a>`); }
-  if (can('sales')) { const inv = await db.get('sales_invoices', { company_id: 'eq.' + S.cid, status: 'eq.posted', select: 'total' }); cards.push(`<a class="card kpi" href="#/sales"><div class="muted small">إجمالي المبيعات المرحّلة</div><div class="v num">${money(inv.reduce((a, x) => a + n0(x.total), 0))}</div></a>`); }
-  if (can('purch')) { const b = await db.get('purchase_bills', { company_id: 'eq.' + S.cid, status: 'eq.posted', select: 'total' }); cards.push(`<a class="card kpi" href="#/purchases"><div class="muted small">إجمالي المشتريات المرحّلة</div><div class="v num">${money(b.reduce((a, x) => a + n0(x.total), 0))}</div></a>`); }
+  if (hr) { cards.push(`<a class="card kpi" href="#/employees"><div class="muted small">الموظفون على رأس العمل</div><div class="v num">${emps.length}</div></a>`);
+    NAVC.docs = docN; drawNav(); cards.push(`<a class="card kpi" href="#/docs"><div class="muted small">مستندات وعقود منتهية أو تنتهي خلال 30 يوما</div><div class="v num ${NAVC.docs ? 'bad' : ''}">${NAVC.docs}</div></a>`); }
+  if (inv) { cards.push(`<a class="card kpi" href="#/sales"><div class="muted small">إجمالي المبيعات المرحّلة</div><div class="v num">${money(inv.reduce((a, x) => a + n0(x.total), 0))}</div></a>`); }
+  if (bills) { const b = bills; cards.push(`<a class="card kpi" href="#/purchases"><div class="muted small">إجمالي المشتريات المرحّلة</div><div class="v num">${money(b.reduce((a, x) => a + n0(x.total), 0))}</div></a>`); }
   // first-use guide: a dismissible banner that walks a new owner back to the setup steps
   // on a phone, suggest installing the app once (until installed or dismissed)
   const inst = !IN_APP && !isStandalone() && innerWidth < 760 && !LS.get('waad.instx') ? `<div class="note" id="instg" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${esc(tr('ثبّت وعد على جوالك ليفتح مثل التطبيق، مجانا وبدون متجر.'))}</span><span style="white-space:nowrap"><button class="btn sm pri" id="instb">${esc(tr('ثبّت'))}</button> <button class="btn sm" id="instx" aria-label="${esc(tr('إخفاء'))}">×</button></span></div>` : '';
-  const ss = has('owner', 'admin') && !LS.get('waad.setupdone') ? await setupSteps().catch(() => []) : [], sd = ss.filter(x => x.ok).length;
+  const sd = ss.filter(x => x.ok).length;
   const setup = ss.length && sd < ss.length
     ? `<div class="note" id="setupg" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${esc(tr('ابدأ هنا: جهّز منشأتك'))} · ${esc(tr('تم'))} <b class="num">${sd}</b> ${esc(tr('من'))} <b class="num">${ss.length}</b></span><span style="white-space:nowrap"><a class="btn sm pri" href="#/welcome">${esc(tr('أكمل'))}</a> <button class="btn sm" id="setupx" aria-label="${esc(tr('إخفاء'))}">×</button></span></div>` : '';
   const nudge = !S.emp && !['accountant', 'storekeeper'].includes(S.role) ? `<div class="note">حسابك غير مربوط بسجل موظف، لذلك لا تظهر لك خدمات الإجازات والطلبات. ${isHR() ? '<a href="#/welcome">اربطه الآن</a>' : 'اطلب من الموارد البشرية ربطه.'}</div>` : '';
-  const pp = await pendingPolicies().catch(() => []);
   const polNote = pp.length ? `<a class="note" href="#/policies" style="display:block">${esc(tr('سياسات بانتظار إقرارك'))}: <b class="num">${pp.length}</b> · ${pp.map(p => esc((LANG === 'en' && p.title_en) || p.title)).join('، ')}</a>` : '';
   // owners and finance hold the keys to payroll and money: nudge them to turn on two-step verification
   const mfaNote = has('owner', 'admin', 'finance') && S.mfa && !S.mfa.enrolled ? `<div class="note">${esc(tr('احمِ حسابك: فعّل التحقق بخطوتين حتى لا تكفي كلمة المرور وحدها للدخول.'))} <button class="btn sm" id="mfan">${esc(tr('تفعيل الآن'))}</button></div>` : '';
@@ -2940,13 +2972,13 @@ VIEWS['#/payroll'] = async (page, arg) => {
   if (!(isHR() || has('finance') || hrCan('hr_pay'))) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للموارد البشرية والمالية.'))}</div>`; return; }
   if (arg) return payrollRun(page, arg);
   const runs = await db.get('payroll_runs', { company_id: 'eq.' + S.cid, order: 'year.desc,month.desc' });
-  const pl = runs.length ? await db.get('payroll_lines', { run_id: 'in.(' + runs.slice(0, 36).map(r => r.id).join(',') + ')', select: 'run_id,gross,net' }).catch(() => []) : [], ps = {};
-  pl.forEach(l => { const x = ps[l.run_id] || (ps[l.run_id] = { n: 0, g: 0, net: 0 }); x.n++; x.g += n0(l.gross); x.net += n0(l.net); });
+  const pl = runs.length ? await db.get('payroll_lines', { run_id: 'in.(' + runs.slice(0, 36).map(r => r.id).join(',') + ')', select: 'run_id,gross,net,arrears' }).catch(() => []) : [], ps = {};
+  pl.forEach(l => { const x = ps[l.run_id] || (ps[l.run_id] = { n: 0, g: 0, net: 0 }); x.n++; x.g += n0(l.gross); x.a = n0(x.a) + n0(l.arrears); x.net += n0(l.net); });
   const d = new Date();
   const cut = S.company && S.company.payroll_cutoff;
   page.innerHTML = `<div class="head"><div><h1>مسير الرواتب</h1><div class="muted small">${cut ? esc(tr('يوم الإقفال')) + ' <span class="num">' + cut + '</span> · ' + esc(tr('الحضور والغياب والإضافي من يوم')) + ' <span class="num">' + cut + '</span> ' + esc(tr('في الشهر السابق إلى يوم')) + ' <span class="num">' + (cut - 1) + '</span>' : esc(tr('بدون يوم إقفال، الحضور والغياب حسب الشهر الميلادي'))}</div></div>
     <div class="row">${isHR() ? '<button class="btn" id="cut">يوم الإقفال</button>' : ''}${payPrep() ? '<button class="btn pri" id="np">إعداد مسير شهر</button>' : ''}</div></div>
-    ${tbl([{ t: 'الشهر', h: r => `${r.month}/${r.year}` }, { t: 'تاريخ الصرف', h: r => fdate(r.pay_date || (r.paid_at && String(r.paid_at).slice(0, 10))) }, { t: 'الموظفون', r: 1, h: r => ps[r.id] ? `<span class="num">${ps[r.id].n}</span>` : '—' }, { t: 'إجمالي الرواتب', r: 1, h: r => ps[r.id] ? money(ps[r.id].g) : '—' }, { t: 'الصافي', r: 1, h: r => ps[r.id] ? money(ps[r.id].net) : '—' }, { t: 'الحالة', h: r => badge(r.status) }], runs, { empty: 'لا توجد مسيرات', onRow: true })}`;
+    ${tbl([{ t: 'الشهر', h: r => `${r.month}/${r.year}` }, { t: 'تاريخ الصرف', h: r => fdate(r.pay_date || (r.paid_at && String(r.paid_at).slice(0, 10))) }, { t: 'الموظفون', r: 1, h: r => ps[r.id] ? `<span class="num">${ps[r.id].n}</span>` : '—' }, { t: 'إجمالي الرواتب', r: 1, h: r => ps[r.id] ? money(ps[r.id].g) : '—' }, ...(Object.values(ps).some(x => n0(x.a)) ? [{ t: 'مستحقات الشهر السابق', r: 1, h: r => ps[r.id] && n0(ps[r.id].a) ? money(ps[r.id].a) : '—' }] : []), { t: 'الصافي', r: 1, h: r => ps[r.id] ? money(ps[r.id].net) : '—' }, { t: 'الحالة', h: r => badge(r.status) }], runs, { empty: 'لا توجد مسيرات', onRow: true })}`;
   bindRows(page, runs, r => location.hash = '#/payroll/' + r.id);
   if ($('#cut', page)) $('#cut', page).onclick = () => modal('يوم إقفال الرواتب', `${field('يوم الإقفال', `<select name="c"><option value="">${esc(tr('بدون إقفال (الشهر الميلادي)'))}</option>${[...Array(27)].map((_, i) => opt(i + 2, i + 2, String(cut || ''))).join('')}</select>`)}
     <p class="muted small">${esc(tr('مثال يوم 21: مسير أكتوبر يحسب الحضور والغياب والإضافي والإجازات من 21 سبتمبر إلى 20 أكتوبر. من ينضم يوم 21 أو بعده لا يدخل مسير أكتوبر، وتُصرف له أيام أكتوبر في مسير نوفمبر كمستحقات الشهر السابق مع راتب نوفمبر كاملا. المغادر يُحسب له إلى آخر يوم عمل.'))}</p>
@@ -3542,8 +3574,8 @@ VIEWS['#/emp'] = async (page, id) => {
   const at = r.attendance || {}, pay = r.pay, gross = pay ? n0(pay.basic) + n0(pay.housing) + n0(pay.transport) + n0(pay.allowances) : 0;
   page.innerHTML = `<div class="head"><div>${c.hr ? `<a href="#/employees" class="small back">${esc(tr('الموظفون'))}</a>` : ''}<h1 data-nt>${esc((LANG === 'en' && p.name_en) || p.name)} <span class="muted num" style="font-size:.6em">${esc(p.emp_no)}</span>${p.end_date ? ` <span class="badge">${esc(tr('انتهت خدمته'))}</span>` : ''}</h1>
       <div class="muted">${[(LANG === 'en' && p.job_en) || p.job, p.department, p.branch].filter(Boolean).map(esc).join(' · ')}</div>
-      <div class="small" style="margin-top:4px">${esc(tr('المدير'))}: ${p.manager ? `<span data-nt>${esc(p.manager.name)}</span>` : '—'} · ${esc(tr('تاريخ المباشرة'))} ${fdate(p.hire_date)} (<span class="num">${p.years}</span> ${esc(tr('سنة'))})${p.team ? ` · ${esc(tr('فريقه'))} <span class="num">${p.team}</span>` : ''}${p.phone ? ` · <span class="num" dir="ltr">${esc(p.phone)}</span>` : ''}</div></div>
-      <div class="row" style="gap:6px;flex-wrap:wrap">${!c.self && !p.end_date ? `<button class="btn" id="emove">${esc(tr('طلب نقل أو ترقية'))}</button>` : ''}${c.hr ? `<a class="btn" href="#/docs/${p.id}">${esc(tr('المستندات والعقود والخطابات'))}</a>` : ''}</div></div>
+      <div class="small" style="margin-top:4px">${esc(tr('المدير'))}: ${p.manager ? `<span data-nt>${esc(p.manager.name)}</span>` : '—'} · ${esc(tr('تاريخ المباشرة'))} ${fdate(p.hire_date)} (${+p.years >= 1 ? `<span class="num">${p.years}</span> ${esc(tr('سنة'))}` : esc(tr('أقل من سنة'))})${p.team ? ` · ${esc(tr('فريقه'))} <span class="num">${p.team}</span>` : ''}${p.phone ? ` · <span class="num" dir="ltr">${esc(p.phone)}</span>` : ''}</div></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">${c.hr ? `<button class="btn pri" id="eedit">${esc(tr('تعديل البيانات'))}</button>` : ''}${!c.self && !p.end_date ? `<button class="btn" id="emove">${esc(tr('طلب نقل أو ترقية'))}</button>` : ''}${c.hr ? `<a class="btn" href="#/docs/${p.id}">${esc(tr('المستندات والعقود والخطابات'))}</a>` : ''}</div></div>
     ${p.end_date ? '<div id="eclr" style="margin-bottom:14px"></div>' : ''}
     <div class="grid" style="margin-bottom:14px">${pay ? kpi('إجمالي الراتب الشهري', money(gross), '', `${esc(tr('الأساسي'))} ${money(pay.basic)}`) : ''}
       ${kpi('رصيد الإجازة السنوية', r.leave_balance == null ? '—' : String(+n0(r.leave_balance).toFixed(1)), '', esc(tr('يوم')))}
@@ -3557,7 +3589,7 @@ VIEWS['#/emp'] = async (page, id) => {
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))">
       <div class="card"><h2>${esc(tr('آخر الطلبات'))}</h2>${tbl([{ t: 'الطلب', h: x => esc(tr(KIND[x.kind] || x.kind)) }, { t: 'الفترة', h: x => x.from_date ? fdate(x.from_date) + (x.to_date && x.to_date !== x.from_date ? ' – ' + fdate(x.to_date) : '') : fdate(String(x.created_at).slice(0, 10)) },
         { t: 'المدة / المبلغ', r: 1, h: x => x.days ? `<span class="num">${x.days}</span> ${esc(tr('يوم'))}` : x.amount ? money(x.amount) : '—' }, { t: 'الحالة', h: x => badge(x.status) }], r.requests, { empty: 'لا توجد طلبات' })}</div>
-      <div class="card"><h2>${esc(tr('العهد التي بحوزته'))}</h2>${tbl([{ t: 'العهدة', h: x => `<span data-nt>${esc(x.name)}</span>${x.serial ? ` <span class="small muted num">${esc(x.serial)}</span>` : ''}` }, { t: 'منذ', h: x => fdate(x.issued_on) },
+      <div class="card"><h2>${esc(tr('العهد المسلّمة للموظف'))}</h2>${tbl([{ t: 'العهدة', h: x => `<span data-nt>${esc(x.name)}</span>${x.serial ? ` <span class="small muted num">${esc(x.serial)}</span>` : ''}` }, { t: 'منذ', h: x => fdate(x.issued_on) },
         { t: 'القيمة', r: 1, h: x => x.value != null ? money(x.value) : '—' }], r.custody, { empty: 'لا توجد عهد' })}</div></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))">
       <div class="card"><h2>${esc(tr('المستندات'))}</h2>${tbl([{ t: 'المستند', h: x => `<span data-nt>${esc(x.title || x.type)}</span>${x.no ? ` <span class="small muted num">${esc(x.no)}</span>` : ''}` },
@@ -3566,6 +3598,7 @@ VIEWS['#/emp'] = async (page, id) => {
         ${r.penalties ? `<h2 style="margin-top:14px">${esc(tr('الجزاءات'))}</h2>${tbl([{ t: 'التاريخ', h: x => fdate(x.occurred_on) }, { t: 'الإجراء', h: x => esc(typeof penLabel === 'function' ? penLabel(x.action) : x.action) },
           { t: 'الغرامة', r: 1, h: x => n0(x.fine) ? money(x.fine) : '—' }, { t: 'الحالة', h: x => badge(x.status) }], r.penalties, { empty: 'لا توجد جزاءات' })}` : ''}</div></div>`;
   if ($('#emove', page)) $('#emove', page).onclick = () => moveRequest(p);
+  if ($('#eedit', page)) $('#eedit', page).onclick = async () => { const e = (await employeesMap(true))[p.id]; if (e) employeeForm(e); };
   if ($('#eclr', page) && typeof clearanceCard === 'function') clearanceCard($('#eclr', page), { id: p.id, end_date: p.end_date, full_name: p.name }).catch(() => $('#eclr', page).remove());
   if (!c.self && typeof accessNote === 'function') accessNote('employee', { emp: p.id, label: 'ملف الموظف' });
 };
@@ -7372,7 +7405,8 @@ VIEWS['#/sales'] = docList('sales'); VIEWS['#/purchases'] = docList('purchases')
 async function docForm(page, key) {
   const D = DOCS[key];
   const [allParties, items, acc] = await Promise.all([db.get('parties', Object.assign(C(), { kind: 'eq.' + D.party, order: 'name' })), db.get('items', Object.assign(C(), { order: 'code' })), accounts()]);
-  const parties = allParties.filter(p => p.active !== false), units = await db.get('item_units', Object.assign(C(), { select: 'item_id,name,name_en,factor,barcode' })).catch(() => []);
+  const parties = allParties.filter(p => p.active !== false), [units, stk] = await Promise.all([db.get('item_units', Object.assign(C(), { select: 'item_id,name,name_en,factor,barcode' })).catch(() => []),
+    key === 'sales' && typeof stockLevels === 'function' ? stockLevels().catch(() => ({})) : {}]);
   const expAcc = acc.filter(a => !a.is_header && (a.type === 'exp' || a.type === 'asset') && !['1110', '1120', '1200', '1300', '1400'].includes(a.code) && a.parent_code !== '1100');
   if (!parties.length) { page.innerHTML = `<div class="note">أضف ${key === 'sales' ? 'عميلا' : 'موردا'} أولا. <a href="#/parties/${D.party}">${key === 'sales' ? 'العملاء' : 'الموردون'}</a></div>`; return; }
   const lines = [{}], whf = await whField(null, key === 'sales' ? 'يُصرف من مستودع' : 'يُستلم في مستودع'), ccf = await ccField(null), curs = await currencies();
@@ -7388,7 +7422,8 @@ async function docForm(page, key) {
   const accOpts = key === 'purchases' ? `<optgroup label="حسابات المصروفات">${expAcc.map(a => opt('a:' + a.code, a.code + ' · ' + a.name)).join('')}</optgroup>` : '';
   const draw = () => {
     $('#lb', page).innerHTML = lines.map((l, i) => { const it = l.what && l.what.startsWith('i:') ? items.find(x => x.id === l.what.slice(2)) : null, us = it ? units.filter(u => u.item_id === it.id) : [];
-      return `<tr data-i="${i}"><td style="min-width:220px"><select data-f="what"><option value="">—</option>${itemOpts}${accOpts}</select>${it && it.track_serial && key === 'sales' ? `<textarea data-f="sn" rows="2" dir="ltr" placeholder="${esc(tr('الأرقام التسلسلية، رقم في كل سطر'))}" style="margin-top:4px">${esc(l.sn || '')}</textarea>` : ''}</td><td><input data-f="qty" type="number" step="0.001" min="0" value="${esc(l.qty || 1)}" style="width:90px">${us.length ? `<select data-f="u" style="width:110px;margin-top:4px" aria-label="${esc(tr('الوحدة'))}">${opt(1, it.unit || tr('الوحدة الأساسية'), l.u || 1)}${us.map(u => opt(+u.factor, ((LANG === 'en' && u.name_en) || u.name) + ' (' + (+u.factor) + ')', l.u || 1)).join('')}</select>` : ''}</td><td><input data-f="price" type="number" step="0.01" min="0" value="${esc(l.price || '')}" style="width:120px"></td><td><select data-f="vat" style="width:90px">${opt(15, '15%', l.vat == null ? 15 : l.vat)}${opt(0, '0%', l.vat)}</select></td><td class="r num" data-amt></td><td><button type="button" class="btn sm" data-rm aria-label="حذف البند">×</button></td></tr>`; }).join('');
+      return `<tr data-i="${i}"><td style="min-width:220px"><select data-f="what"><option value="">—</option>${itemOpts}${accOpts}</select>${it && key === 'sales' && it.type !== 'service' ? (() => { const wh = ($('#page [name=warehouse]') || {}).value, s0 = stk[it.id] || { qty: 0, by: {} }, q = wh ? n0(s0.by[wh]) : n0(s0.qty), need = n0(l.qty == null ? 1 : l.qty) * n0(l.u || 1);
+        return `<div class="small ${q < need ? 'bad' : 'muted'}" style="margin-top:4px">${esc(tr('المتوفر'))}: <span class="num">${q}</span>${q < need ? ' · ' + esc(tr('أقل من الكمية المطلوبة')) : ''}</div>`; })() : ''}${it && it.track_serial && key === 'sales' ? `<textarea data-f="sn" rows="2" dir="ltr" placeholder="${esc(tr('الأرقام التسلسلية، رقم في كل سطر'))}" style="margin-top:4px">${esc(l.sn || '')}</textarea>` : ''}</td><td><input data-f="qty" type="number" step="0.001" min="0" value="${esc(l.qty || 1)}" style="width:90px">${us.length ? `<select data-f="u" style="width:110px;margin-top:4px" aria-label="${esc(tr('الوحدة'))}">${opt(1, it.unit || tr('الوحدة الأساسية'), l.u || 1)}${us.map(u => opt(+u.factor, ((LANG === 'en' && u.name_en) || u.name) + ' (' + (+u.factor) + ')', l.u || 1)).join('')}</select>` : ''}</td><td><input data-f="price" type="number" step="0.01" min="0" value="${esc(l.price || '')}" style="width:120px"></td><td><select data-f="vat" style="width:90px">${opt(15, '15%', l.vat == null ? 15 : l.vat)}${opt(0, '0%', l.vat)}</select></td><td class="r num" data-amt></td><td><button type="button" class="btn sm" data-rm aria-label="حذف البند">×</button></td></tr>`; }).join('');
     $$('tr', $('#lb', page)).forEach(tr => { const l = lines[+tr.dataset.i]; $('[data-f=what]', tr).value = l.what || ''; });
     calc();
   };
@@ -7459,7 +7494,7 @@ async function docView(page, key, id) {
   const ccTxt = doc.cost_center_id ? ' · ' + esc(ccName((await ccList()).find(c => c.id === doc.cost_center_id))) : '';
   const co = S.company, [so] = doc.order_id ? await db.get(key === 'sales' ? 'sales_orders' : 'purchase_orders', { id: 'eq.' + doc.order_id, select: 'id,no' }) : [];
   page.innerHTML = `<div class="head"><div><a href="#/${key}" class="small back">${D.t}</a><h1>${isDn ? esc(tr('إشعار مدين')) : D.one} <span class="num">${esc(doc.no)}</span> ${badge(doc.status)}</h1><div class="muted">${esc(party ? party.name : '')} · ${fdate(doc.date)}${ref ? ` · ${esc(tr('على الفاتورة'))} <a href="#/sales/${ref.id}" class="num">${esc(ref.no)}</a>` : ''}${doc.reason ? ' · ' + esc(doc.reason) : ''}${doc.supplier_ref ? ' · رقم المورد ' + esc(doc.supplier_ref) : ''}${whTxt}${ccTxt}${so ? ` · ${key === 'sales' ? 'أمر البيع' : 'أمر الشراء'} <a href="#/${key === 'sales' ? 'orders' : 'porders'}/${so.id}" class="num">${esc(so.no)}</a>` : ''}</div></div>
-    <div class="row">${doc.status === 'posted' && rem > 0.001 ? `<button class="btn pri" id="pay">${key === 'sales' ? 'تسجيل قبض' : 'تسجيل صرف'}</button>` : ''}${doc.status === 'posted' && rem > 0.001 && !doc.currency ? '<button class="btn" id="chq">شيك</button>' : ''}${key === 'purchases' && doc.status === 'posted' && rem > 0.001 && !doc.currency && can('purch') ? `<button class="btn" id="whtp">${esc(tr('سداد مع ضريبة الاستقطاع'))}</button>` : ''}${doc.status === 'posted' && can('void') && !doc.is_opening ? `<button class="btn" id="cn">${key === 'sales' ? 'إشعار دائن' : 'مرتجع'}</button>` : ''}${key === 'sales' && doc.status === 'posted' && !doc.is_opening && !isDn && can('sales') ? `<button class="btn" id="dn">${esc(tr('إشعار مدين'))}</button>` : ''}${doc.status === 'posted' && can('void') && paid === 0 && !doc.is_opening && !zm[id] ? '<button class="btn danger" id="vd">إلغاء الفاتورة</button>' : ''}${key === 'sales' && doc.status === 'posted' && !doc.is_opening ? `<button class="btn" id="dsend">${esc(tr('إرسال للعميل'))}</button>` : ''}${doc.is_opening ? '' : '<button class="btn" id="dprint">طباعة</button>'}</div></div>
+    <div class="row">${doc.status === 'posted' && rem > 0.001 ? `<button class="btn pri" id="pay">${key === 'sales' ? 'تسجيل قبض' : 'تسجيل صرف'}</button>` : ''}${doc.status === 'posted' && rem > 0.001 && !doc.currency ? '<button class="btn" id="chq">شيك</button>' : ''}${key === 'purchases' && doc.status === 'posted' && rem > 0.001 && !doc.currency && can('purch') ? `<button class="btn" id="whtp">${esc(tr('سداد مع ضريبة الاستقطاع'))}</button>` : ''}${doc.status === 'posted' && can('void') && !doc.is_opening ? `<button class="btn" id="cn">${key === 'sales' ? 'إشعار دائن' : 'مرتجع'}</button>` : ''}${key === 'sales' && doc.status === 'posted' && !doc.is_opening && !isDn && can('sales') ? `<button class="btn" id="dn">${esc(tr('إشعار مدين'))}</button>` : ''}${doc.status === 'posted' && can('void') && paid === 0 && !doc.is_opening && !zm[id] ? '<button class="btn danger" id="vd">إلغاء الفاتورة</button>' : ''}${doc.status === 'posted' && can('void') && paid > 0 && !doc.is_opening && !zm[id] ? `<button class="btn" type="button" disabled title="${esc(tr('عليها دفعة: اعكس قيد سند القبض أو الصرف أولا، أو أصدر إشعارا دائنا'))}">${esc(tr('إلغاء الفاتورة'))}</button><span class="muted small" style="align-self:center">${esc(tr('عليها دفعة: اعكس قيد سند القبض أو الصرف أولا، أو أصدر إشعارا دائنا'))}</span>` : ''}${key === 'sales' && doc.status === 'posted' && !doc.is_opening ? `<button class="btn" id="dsend">${esc(tr('إرسال للعميل'))}</button>` : ''}${doc.is_opening ? '' : '<button class="btn" id="dprint">طباعة</button>'}</div></div>
     ${zm[id] ? zatcaBox(zm[id]) : ''}
     <div class="card" id="dcard">${doc.is_opening ? `<p><span class="badge info">${esc(tr('رصيد افتتاحي'))}</span></p>` : ''}${key === 'sales' && !doc.is_opening ? `<div class="row" style="justify-content:space-between;align-items:flex-start"><div class="ph-dup"><b>${esc(co.name)}</b><div class="small muted">${co.vat_no ? 'الرقم الضريبي ' + esc(co.vat_no) : 'لا يوجد رقم ضريبي مسجّل'}</div></div><div style="text-align:end"><b>فاتورة ضريبية${party && party.vat_no ? '' : ' مبسطة'}</b><div class="small muted">${esc(party ? party.name : '')}${party && party.vat_no ? ' · ' + esc(party.vat_no) : ''}</div></div>${co.vat_no ? `<div class="dqr" title="رمز الفاتورة الإلكترونية (زاتكا)">${zatcaQr(doc, 96)}</div>` : ''}</div>${co.vat_no ? '' : '<p class="small" style="color:var(--gold)">لن يظهر رمز QR للفاتورة الإلكترونية حتى يُسجّل الرقم الضريبي للمنشأة في الإعدادات.</p>'}<div style="height:12px"></div>` : ''}
     ${tbl([{ t: 'البند', h: l => esc(l.item_id ? (im[l.item_id] || {}).name : l.account_code + ' · ' + (am[l.account_code] || '')) }, { t: 'الكمية', r: 1, h: l => +l.qty }, { t: 'السعر', r: 1, h: l => money(l.unit_price) }, { t: 'الضريبة', r: 1, h: l => l.vat_rate + '%' }, { t: 'المبلغ', r: 1, h: l => money(l.amount) }], lines,
@@ -10256,6 +10291,7 @@ VIEWS['#/reps'] = async page => {
   bindRows(page, rows, r => location.hash = '#/rep/' + r.employee_id);
   $('#rpp', page).onchange = e => { LS.set('waad.repp', e.target.value); route(); };
   $('#rpn', page).onclick = async () => { const em = Object.values(await employeesMap()).filter(e => !e.end_date || e.end_date >= today());
+    if (!em.length) return toast(tr('لا يظهر لك موظفون لتحديد أهدافهم: يحددها مدير المبيعات أو المالك أو الموارد البشرية.'));
     modal(tr('اختر المندوب'), `<div class="fg">${field('الموظف', `<select name="e" required>${em.map(e => opt(e.id, e.emp_no + ' · ' + e.full_name)).join('')}</select>`, 'wide')}</div>`, {
       ok: 'التالي', onOk: async f => { const e = em.find(x => x.id === f.e); setTimeout(() => repTargetDlg(f.e, e ? e.full_name : '', () => route()), 50); } }); };
 };
@@ -11463,8 +11499,7 @@ VIEWS['#/help'] = async page => {
 // «ابدأ هنا»: what is done is read from the company's own data
 async function setupSteps() {
   const co = S.company || {}, cnt = async (t, q) => (await db.get(t, Object.assign({ company_id: 'eq.' + S.cid, select: 'id', limit: 2 }, q || {})).catch(() => [])).length;
-  const noIban = modOn('hr') ? (await db.get('employees', { company_id: 'eq.' + S.cid, end_date: 'is.null', or: '(iban.is.null,iban.eq.)', select: 'id' }).catch(() => [])).length : 0;
-  const [emps, mem, runs, inv, zs] = await Promise.all([modOn('hr') ? cnt('employees') : 0, cnt('members', { select: 'user_id' }), modOn('hr') ? cnt('payroll_runs') : 0,
+  const [noIban, emps, mem, runs, inv, zs] = await Promise.all([modOn('hr') ? db.get('employees', { company_id: 'eq.' + S.cid, end_date: 'is.null', or: '(iban.is.null,iban.eq.)', select: 'id' }).catch(() => []).then(r => r.length) : 0, modOn('hr') ? cnt('employees') : 0, cnt('members', { select: 'user_id' }), modOn('hr') ? cnt('payroll_runs') : 0,
     modOn('sales') ? cnt('sales_invoices') : 0, modOn('sales') && co.vat_no ? db.get('zatca_settings', { company_id: 'eq.' + S.cid, select: 'enabled' }).catch(() => []) : []]);
   const z = zs[0];
   return [
@@ -13923,7 +13958,7 @@ VIEWS['#/workforce'] = async page => {
   const months = h => 13 - (h.start_month || 1), annual = h => n0(h.monthly_cost) * h.positions * months(h);
   const live = rows.filter(h => h.status !== 'rejected'), ok = rows.filter(h => h.status === 'approved' || h.status === 'hired');
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('خطة القوى العاملة'))}</h1><div class="muted">${esc(tr('مدراء الأقسام يطلبون الوظائف بتكلفتها، فتعتمدها الموارد البشرية ثم المالية، وتتحول المعتمدة إلى وظيفة شاغرة.'))}</div></div>
-      <div class="row" style="gap:6px"><select id="hcy" style="width:auto">${[0, 1, 2].map(i => new Date().getFullYear() + i).map(y => opt(y, y, y0)).join('')}</select><button class="btn pri" id="hcn">${esc(tr('+ طلب وظيفة'))}</button></div></div>
+      <div class="row" style="gap:6px"><select id="hcy" style="width:auto">${[0, 1, 2].map(i => new Date().getFullYear() + i).map(y => opt(y, y, y0)).join('')}</select>${has('owner', 'admin', 'hr') || S.hasTeam ? `<button class="btn pri" id="hcn">${esc(tr('+ طلب وظيفة'))}</button>` : ''}</div></div>
     <div class="grid" style="margin-bottom:14px"><div class="card kpi"><div class="muted small">${esc(tr('الوظائف المطلوبة'))}</div><div class="v num">${live.reduce((a, h) => a + h.positions, 0)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('المعتمدة'))}</div><div class="v num">${ok.reduce((a, h) => a + h.positions, 0)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('تكلفة المعتمد في السنة'))}</div><div class="v num">${money(ok.reduce((a, h) => a + annual(h), 0))}</div></div>
@@ -13932,7 +13967,7 @@ VIEWS['#/workforce'] = async page => {
       { t: 'من شهر', h: h => `<span class="num">${h.start_month || 1}</span>` }, { t: 'التكلفة الشهرية للفرد', r: 1, h: h => money(h.monthly_cost) }, { t: 'تكلفة السنة', r: 1, h: h => money(annual(h)) },
       { t: 'الحالة', h: h => `<span class="badge ${HC_ST[h.status][1]}">${esc(tr(HC_ST[h.status][0]))}</span>` }], rows, { empty: 'لا توجد طلبات لهذه السنة', onRow: true })}`;
   $('#hcy', page).onchange = e => { LS.set('waad.hcy', e.target.value); route(); };
-  $('#hcn', page).onclick = () => modal(tr('طلب وظيفة'), `<div class="fg">${field('المسمى الوظيفي', inp('title', '', 'required maxlength="120"'))}${field('العدد', inp('pos', 1, 'type="number" min="1" max="500"'))}
+  if ($('#hcn', page)) $('#hcn', page).onclick = () => modal(tr('طلب وظيفة'), `<div class="fg">${field('المسمى الوظيفي', inp('title', '', 'required maxlength="120"'))}${field('العدد', inp('pos', 1, 'type="number" min="1" max="500"'))}
     ${field('القسم', `<select name="dep"><option value="">—</option>${deps.map(d => opt(d.id, d.name, (S.myEmp || {}).department_id)).join('')}</select>`)}${field('من شهر', `<select name="sm">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => opt(n, n, 1)).join('')}</select>`)}
     ${field('التكلفة الشهرية للفرد (الراتب والبدلات والتأمينات)', inp('cost', '', 'type="number" min="0" step="0.01" required'), 'wide')}${field('السبب', '<textarea name="reason" rows="2" maxlength="1000"></textarea>', 'wide')}</div>`, {
     ok: 'إرسال', onOk: async f => { if (!(+f.cost >= 0) || f.cost === '') throw new Error('أدخل التكلفة الشهرية');

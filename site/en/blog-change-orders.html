@@ -75,7 +75,7 @@ nav.links a:hover{color:#fff}
 .btn.gold{background:#C9B27B;color:#142039}.btn.gold:hover{background:#b89f63}
 .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.28)}.btn.ghost:hover{background:rgba(255,255,255,.08)}
 .btn.line{background:#fff;color:var(--navy);border-color:var(--line)}.btn.line:hover{border-color:#94a3b8}
-.lang{background:transparent;border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:10px;padding:8px 12px;font-family:inherit;font-weight:600;cursor:pointer}
+.lang{background:transparent;border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:10px;padding:8px 12px;min-height:40px;min-width:44px;font-family:inherit;font-weight:600;cursor:pointer}
 .mlogin{display:none!important}
 .menu{display:none;background:transparent;border:0;color:#fff;font-size:26px;cursor:pointer;padding:4px 8px}
 /* hero */
@@ -103,6 +103,7 @@ html:not([lang=en]) .hero h1{font-size:clamp(22px,8vw,46px)}
 .shot .tb{display:flex;gap:6px;margin-bottom:12px}
 .shot .tb button{width:10px;height:10px;padding:0;border:0;border-radius:999px;background:#334155;cursor:pointer;transition:width .3s,background .3s}
 .shot .tb button.on{width:24px;background:var(--gold2)}
+.shot .tb button{position:relative}.shot .tb button::after{content:'';position:absolute;inset:-14px -4px}   /* a finger-sized tap area around the small dot */
 .slides{display:grid}.slide{grid-area:1/1;opacity:0;transform:translateY(8px);transition:opacity .6s,transform .6s;pointer-events:none}
 .slide.on{opacity:1;transform:none;pointer-events:auto}
 .slide .st{color:#e2e8f0;font-size:13px;font-weight:700;margin-bottom:10px}
@@ -114,7 +115,7 @@ html:not([lang=en]) .hero h1{font-size:clamp(22px,8vw,46px)}
 .rows{margin-top:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;overflow:hidden}
 .rows div{display:flex;justify-content:space-between;padding:10px 12px;font-size:13px;color:#cbd5e1;border-top:1px solid rgba(255,255,255,.06)}
 .rows div:first-child{border-top:0;color:#94a3b8;font-size:12px}
-.tag{border-radius:999px;padding:1px 10px;font-size:11px;font-weight:600}
+.tag{border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
 .tag.ok{background:rgba(63,195,146,.15);color:#3fc392}.tag.w{background:rgba(224,180,94,.15);color:#e0b45e}
 /* inner-page header */
 .phero{background:var(--navy);color:#fff;padding:56px 0 48px;border-bottom:3px solid var(--gold)}
@@ -262,9 +263,10 @@ footer{background:#0d1424;color:#94a3b8;font-size:14px;border-top:3px solid var(
 @media(max-width:900px){.fgrid{grid-template-columns:1fr 1fr;gap:28px}.fbrand{grid-column:1/-1}}
 @media(max-width:700px){footer{padding-top:40px}.fcol a{min-height:40px;display:flex;align-items:center;padding:0}.fbot{flex-direction:column;padding-bottom:88px;padding-inline-start:0}}.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.kn-d h3.h4{font-size:1em;margin:12px 0 4px}
 @media(max-width:960px){.hero-g{grid-template-columns:minmax(0,1fr)}.shot{max-width:520px;width:100%;margin-inline:auto}.g3{grid-template-columns:1fr 1fr}}
-@media(max-width:760px){nav.links{display:none}.menu{display:block}.hide-m{display:none}
+@media(max-width:1000px){nav.links{display:none}.menu{display:block}.hide-m{display:none}
   nav.links.open .mlogin{display:inline-flex!important;color:#fff}
-  nav.links.open{display:flex;flex-direction:column;position:absolute;top:68px;inset-inline:0;background:var(--navy);padding:16px 20px;gap:14px;border-bottom:1px solid rgba(255,255,255,.08)}
+  nav.links.open{display:flex;flex-direction:column;position:absolute;top:68px;inset-inline:0;background:var(--navy);padding:16px 20px;gap:14px;border-bottom:1px solid rgba(255,255,255,.08)}}
+@media(max-width:760px){
   .g3,.g2{grid-template-columns:1fr}.hero{padding:56px 0 64px}section{padding:60px 0}.band{padding:30px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 .tourv{width:100%;height:auto;aspect-ratio:16/9;border-radius:16px;background:#142039;box-shadow:0 18px 40px -18px rgba(20,32,57,.45);display:block}

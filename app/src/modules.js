@@ -378,6 +378,7 @@ VIEWS['#/reps'] = async page => {
   bindRows(page, rows, r => location.hash = '#/rep/' + r.employee_id);
   $('#rpp', page).onchange = e => { LS.set('waad.repp', e.target.value); route(); };
   $('#rpn', page).onclick = async () => { const em = Object.values(await employeesMap()).filter(e => !e.end_date || e.end_date >= today());
+    if (!em.length) return toast(tr('لا يظهر لك موظفون لتحديد أهدافهم: يحددها مدير المبيعات أو المالك أو الموارد البشرية.'));
     modal(tr('اختر المندوب'), `<div class="fg">${field('الموظف', `<select name="e" required>${em.map(e => opt(e.id, e.emp_no + ' · ' + e.full_name)).join('')}</select>`, 'wide')}</div>`, {
       ok: 'التالي', onOk: async f => { const e = em.find(x => x.id === f.e); setTimeout(() => repTargetDlg(f.e, e ? e.full_name : '', () => route()), 50); } }); };
 };
