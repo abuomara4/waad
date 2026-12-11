@@ -734,7 +734,9 @@ with sync_playwright() as pw:
     go(o, '#/docs'); o.wait_for_selector('#page .tw'); t = o.inner_text('#page .tw >> nth=0')
     ok('الهوية الوطنية' in t and 'عقد العمل' in t and 'خلال 30 يوما' in t.replace('\u064b', ''), 'ID and contract expiring within 30 days are alerted')
     if SH: o.screenshot(path=SH + '/docs_alerts.png', full_page=True)
-    wa = o.locator('#page .tw >> nth=0').locator('a.wa').first.get_attribute('href'); ok('wa.me/' in wa and 'الهوية' in urllib.parse.unquote(wa), 'WhatsApp reminder to the employee for an expiring document')
+    # the rows' order depends on the dates (the contract may come first): look for the ID's reminder among the links
+    was = [urllib.parse.unquote(x.get_attribute('href') or '') for x in o.locator('#page .tw >> nth=0').locator('a.wa').all()]
+    ok(any('wa.me/' in w and 'الهوية' in w for w in was), 'WhatsApp reminder to the employee for an expiring document')
     go(o, '#/docs/' + sql("select id from employees where emp_no='5000'")); o.wait_for_selector('#crn'); o.click('#crn'); o.fill('#dlg input[name=en]', later); modal_ok(o); o.wait_for_timeout(400)
     ok(sql("select count(*) from contracts c join employees e on e.id=c.employee_id where e.emp_no='5000' and c.status='active' and c.renewal_no=1") == '1', 'contract renewed from the employee page')
     go(e, '#/profile'); e.wait_for_selector('text=مستنداتي وعقدي'); ok('الهوية الوطنية' in e.inner_text('#page'), 'employee sees own documents and contract in profile')
