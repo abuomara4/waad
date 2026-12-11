@@ -95,15 +95,16 @@
 <section id="tour" style="padding-top:10px">
   <div class="wrap">
     <div class="sh"><h2><span class="ar">جولة في وعد خلال دقيقة</span><span class="en">A one-minute tour of Waad</span></h2><p><span class="ar">من منشأة تجريبية ببيانات وهمية: اضغط أي قسم لتنتقل إليه في الفيديو.</span><span class="en">From a sample company with made-up data: click any section to jump to it.</span></p></div>
-    <div class="ar"><video class="tourv" id="tv-ar" controls playsinline preload="none" poster="img/tour-ar.webp" width="1280" height="720"><source src="img/tour-ar.mp4" type="video/mp4"></video>
+    <div class="ar"><video class="tourv" id="tv-ar" controls playsinline preload="none" width="1280" height="720"><source src="img/tour-ar.mp4" type="video/mp4"></video>
       <div class="tourch"><button type="button" data-tv="tv-ar" data-t="12.5">الموارد البشرية</button><button type="button" data-tv="tv-ar" data-t="16.5">الرواتب</button><button type="button" data-tv="tv-ar" data-t="20.6">الامتثال</button><button type="button" data-tv="tv-ar" data-t="24.7">الفواتير الإلكترونية</button><button type="button" data-tv="tv-ar" data-t="28.7">القوائم المالية</button><button type="button" data-tv="tv-ar" data-t="32.8">المخزون والمشاريع</button><button type="button" data-tv="tv-ar" data-t="36.9">الشؤون القانونية</button><button type="button" data-tv="tv-ar" data-t="40.9">الحوكمة وتقنية المعلومات</button><button type="button" data-tv="tv-ar" data-t="45.0">خدمة العملاء</button></div></div>
-    <div class="en"><video class="tourv" id="tv-en" controls playsinline preload="none" poster="img/tour-en.webp" width="1280" height="720"><source src="img/tour-en.mp4" type="video/mp4"></video>
+    <div class="en"><video class="tourv" id="tv-en" controls playsinline preload="none" width="1280" height="720"><source src="img/tour-en.mp4" type="video/mp4"></video>
       <div class="tourch"><button type="button" data-tv="tv-en" data-t="12.5">HR</button><button type="button" data-tv="tv-en" data-t="16.5">Payroll</button><button type="button" data-tv="tv-en" data-t="20.6">Compliance</button><button type="button" data-tv="tv-en" data-t="24.7">E-invoices</button><button type="button" data-tv="tv-en" data-t="28.7">Financial statements</button><button type="button" data-tv="tv-en" data-t="32.8">Inventory and projects</button><button type="button" data-tv="tv-en" data-t="36.9">Legal affairs</button><button type="button" data-tv="tv-en" data-t="40.9">Governance and IT</button><button type="button" data-tv="tv-en" data-t="45.0">Customer service</button></div></div>
   </div>
   <style>.tourv.tall{aspect-ratio:1080/1920;width:auto;height:82vh;max-width:100%;max-height:none;margin-inline:auto;object-fit:contain}.tourv.tab{aspect-ratio:4/3;width:auto;height:min(82vh,calc(100vw * .75));max-width:100%;margin-inline:auto;object-fit:contain}</style>
   <script>(function(){var ph=window.matchMedia('(max-width:640px)'),tb=window.matchMedia('(min-width:641px) and (max-width:1366px) and (pointer:coarse)');
     // phones get the portrait tour, tablets and iPads the 4:3 one, computers the wide one
-    function pick(){var k=ph.matches?'-m':tb.matches?'-t':'';['ar','en'].forEach(function(l){var v=document.getElementById('tv-'+l);if(!v)return;
+    // only the page's own language gets its video and cover (the other one is hidden: no download)
+    function pick(){var k=ph.matches?'-m':tb.matches?'-t':'';[document.documentElement.lang==='en'?'en':'ar'].forEach(function(l){var v=document.getElementById('tv-'+l);if(!v)return;
     var want='img/tour-'+l+k+'.mp4';if(v.getAttribute('data-src')===want)return;var at=v.currentTime||0,was=!v.paused;v.setAttribute('data-src',want);
     v.innerHTML='';v.src=want;v.poster='img/tour-'+l+k+'.webp';v.width=k==='-m'?1080:k==='-t'?1440:1280;v.height=k==='-m'?1920:k==='-t'?1080:720;v.classList.toggle('tall',k==='-m');v.classList.toggle('tab',k==='-t');
     if(at){v.currentTime=at;}if(was)v.play().catch(function(){});});}

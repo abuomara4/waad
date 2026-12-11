@@ -3,6 +3,7 @@
    end of service, net salary, GOSI, overtime, leave, sick leave, notice, probation, Nitaqat, VAT, loans, depreciation, break-even,
    pricing, discount, commission, reorder point, EOQ, stock turnover, earned value). Nothing is saved; nothing leaves the browser. */
 VIEWS['#/tools'] = async page => {
+  await needChunk('tools');   // the calculators load with this screen (build.py)
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الحاسبات'))}</h1><div class="muted">${esc(tr('حاسبات سريعة للموارد البشرية والمالية والمبيعات والمشتريات والمخزون والمشاريع، بنفس قواعد الحساب في وعد. لا يُحفظ شيء.'))}</div></div></div>
     <div class="tl">${TOOLS_HTML}</div>`;
   toolsMount();

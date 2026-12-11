@@ -3,6 +3,7 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('11 ديسمبر 2026', '11 December 2026', [
+  ('أسرع: الحاسبات داخل النظام تُحمَّل عند فتح شاشتها، والصفحة الرئيسية في الموقع لا تنزّل صورة فيديو اللغة الأخرى', 'Faster: the calculators inside the system load when their screen opens, and the website home no longer downloads the other language\'s video cover'),
   ('الموقع بالإنجليزي في صفحات مستقلة تظهر في البحث الإنجليزي، وزر اللغة ينقلك بين النسختين، وعناوين أقصر للأدلة', 'The website in English on its own pages that show in English search, the language button moves between the two versions, and shorter guide titles'),
   ('حاسبات داخل أدلتها: نهاية الخدمة والإجازة السنوية والتأمينات والعمل الإضافي والإشعار والإجازة المرضية ونطاقات والضريبة وفترة التجربة، كل حاسبة في صفحة دليلها', 'Calculators inside their guides: end of service, annual leave, GOSI, overtime, notice, sick leave, Nitaqat, VAT and probation, each in its guide'),
   ('الموقع: ظهور أوضح في محركات البحث، بعناوين أدق للصفحات، وتعريف بوعد وباقاته وأسئلته الشائعة تفهمه محركات البحث، وصفحات أخف بربع حجمها', 'Website: clearer in search engines, with sharper page titles, information about Waad, its plans and its FAQ that search engines understand, and pages a quarter lighter'),

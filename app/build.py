@@ -29,12 +29,13 @@ for _old in glob.glob(os.path.join(CH, '*.js')): os.remove(_old)
 _fl = r('forms_lib.js'); _cut = _fl.index('const FORM_LIB = [')
 FORMS_HEAD = _fl[:_cut]   # FORM_DEPTS and SIG stay in the page (the menu and the signatures need them at once)
 CHUNKS = {}
-for _name, _src in (('forms', "'use strict';\n" + _fl[_cut:]), ('akb', r('assistant_kb.js')), ('xl', r('i18n_xl.js')), ('en', EN_CHUNK)):
+# the calculators (82 KB) load when «الحاسبات» opens (speed review 2026-12-11)
+TOOLS_JS = 'var TOOLS_HTML = ' + json.dumps(_tm.group(1).strip(), ensure_ascii=False) + ';\nfunction toolsMount() {\n  window.WAAD_TOOLS_EMBED = true;\n' + _ts.group(1) + '\n}'
+for _name, _src in (('forms', "'use strict';\n" + _fl[_cut:]), ('akb', r('assistant_kb.js')), ('xl', r('i18n_xl.js')), ('en', EN_CHUNK), ('tools', TOOLS_JS)):
     _h = hashlib.sha256(_src.encode()).hexdigest()[:10]
     open(os.path.join(CH, '%s-%s.js' % (_name, _h)), 'w', encoding='utf-8').write(_src)
     CHUNKS[_name] = 'chunks/%s-%s.js' % (_name, _h)
 CHUNKS_JS = 'const WAAD_CHUNKS = ' + json.dumps(CHUNKS) + ';'
-TOOLS_JS = 'const TOOLS_HTML = ' + json.dumps(_tm.group(1).strip(), ensure_ascii=False) + ';\nfunction toolsMount() {\n  window.WAAD_TOOLS_EMBED = true;\n' + _ts.group(1) + '\n}'
 html = f'''<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -150,7 +151,6 @@ if(self===top){{var nf=document.getElementById('nofrm');if(nf)nf.remove();}}else
 {r('extras8.js')}
 {r('finance4.js')}
 {r('migrate.js')}
-{TOOLS_JS}
 {r('tools.js')}
 {r('words.js')}
 {r('finsales.js')}
