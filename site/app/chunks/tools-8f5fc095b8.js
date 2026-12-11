@@ -179,11 +179,11 @@ function toolsMount() {
   var all = function () { opts(); ids.forEach(function (id) { calc[id]($(id)); }); };
   // one calculator at a time: the chips pick it, and the address (tools.html#tot) opens it directly
   var hint = document.getElementById('tpick');
-  var show = function (id) { if (!calc[id]) id = null;   // the first calculator opens unless the link asks for another
+  var show = function (id, still) { if (!calc[id]) id = null;   // the first calculator opens unless the link asks for another
     if (hint) hint.hidden = !!id;
     ids.forEach(function (k) { $(k).hidden = k !== id; });
     document.querySelectorAll('[data-tool]').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tool === id ? 'true' : 'false'); });
-    if (id) { calc[id]($(id)); if (ids.length > 1) $(id).scrollIntoView({ block: 'nearest' }); } };
+    if (id) { calc[id]($(id)); if (ids.length > 1 && !still) $(id).scrollIntoView({ block: 'nearest' }); } };
   var dept = function (d) { document.querySelectorAll('[data-dpick]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.dpick === d ? 'true' : 'false'); });
     document.querySelectorAll('[data-tool]').forEach(function (b) { b.hidden = b.dataset.dept !== d; }); };
   document.querySelectorAll('[data-dpick]').forEach(function (b) { b.addEventListener('click', function () { dept(b.dataset.dpick); var first = document.querySelector('[data-tool][data-dept="' + b.dataset.dpick + '"]');
@@ -191,7 +191,7 @@ function toolsMount() {
   document.querySelectorAll('[data-tool]').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.tool); if (!emb && history.replaceState) history.replaceState(null, '', '#' + b.dataset.tool); }); });
   if (!emb) window.addEventListener('hashchange', function () { var id = location.hash.slice(1), bt = document.querySelector('[data-tool="' + id + '"]'); if (bt) dept(bt.dataset.dept); show(id); });
   var start = !emb && ids.indexOf(location.hash.slice(1)) >= 0 ? location.hash.slice(1) : (ids.indexOf('teos') >= 0 ? 'teos' : ids[0]), sb = document.querySelector('[data-tool="' + start + '"]');
-  dept(sb ? sb.dataset.dept : 'hr'); show(start);
+  dept(sb ? sb.dataset.dept : 'hr'); show(start, start !== location.hash.slice(1));   // the page opens at its top unless a link asks for a calculator
   var tf = $('tcheck'); if (tf) tf.file.addEventListener('change', function () { var x = tf.file.files[0]; if (!x) return; var rd = new FileReader(); rd.onload = function () { tf.rows.value = String(rd.result).replace(/^\uFEFF/, ''); calc.tcheck(tf); }; rd.readAsText(x); });
   ids.forEach(function (id) { var f = $(id), fn = function () { calc[id](f); }; f.addEventListener('input', fn); f.addEventListener('change', fn); });
   all();
