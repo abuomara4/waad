@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="d89e4e508487">
+<meta name="waad-build" content="51a1bcc74576">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -735,7 +735,7 @@ html[lang=en] .tl .ar,html:not([lang=en]) .tl .en{display:none!important}
 <script>window.WAAD_CONFIG = { url: 'https://demo.invalid', key: 'demo', demo: 'demo-data.json' };</script>
 <script>
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-be39249056.js", "akb": "chunks/akb-5912d651b8.js", "xl": "chunks/xl-a79447dd0e.js", "en": "chunks/en-b4f83accf1.js", "tools": "chunks/tools-8e5778614f.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-be39249056.js", "akb": "chunks/akb-5912d651b8.js", "xl": "chunks/xl-a79447dd0e.js", "en": "chunks/en-9c1651654f.js", "tools": "chunks/tools-8e5778614f.js"};
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
@@ -3369,7 +3369,7 @@ VIEWS['#/settings'] = async page => {
      <div id="lgerr"></div><p class="muted small">يظهر أعلى الخطابات المطبوعة. يفضّل PNG بخلفية شفافة؛ نصغّر الصورة تلقائيا.</p></div>` : ''}
    ${admin && S.sub ? `<div class="card"><h2>${esc(tr('الاشتراك'))}</h2><p>${esc(tr('الباقة'))}: <b>${esc(S.sub.plan === 'trial' ? tr('تجريبية') : S.sub.plan)}</b> · <span class="badge ${subState(S.sub)[1]}">${esc(tr(subState(S.sub)[0]))}</span>${S.sub.status === 'trial' && S.sub.trial_ends ? ` · ${esc(tr('تنتهي التجربة'))} <span class="num">${esc(S.sub.trial_ends)}</span>` : ''}${S.sub.status === 'active' && S.sub.sub_ends ? ` · ${esc(tr('ينتهي الاشتراك'))} <span class="num">${esc(S.sub.sub_ends)}</span>` : ''}${S.sub.max_users ? ` · ${esc(tr('الحد الأعلى للمستخدمين'))} <span class="num">${S.sub.max_users}</span>` : ''}${S.sub.max_employees ? ` · ${esc(tr('الحد الأعلى للموظفين'))} <span class="num">${S.sub.max_employees}</span>` : ''}</p>
      <p>${Object.entries(MODULES).map(([k, t]) => `<span class="badge ${modOn(k) ? 'ok' : ''}">${esc(tr(t))}${modOn(k) ? '' : ' · ' + esc(tr('غير مفعّل'))}</span>`).join(' ')}</p>${IN_APP ? '' : `<p class="muted small">${esc(tr('لتغيير الباقة أو فتح قسم تواصل مع إدارة وعد.'))}</p><button type="button" class="btn sm pri" id="cardpay">${esc(tr('ادفع اشتراكك بالبطاقة'))}</button>`}</div>` : ''}
-   ${has('owner') && !IN_APP ? '<div class="card" id="grpc"></div>' : ''}
+   ${has('owner') && !IN_APP ? '<div class="card" id="ownc"></div><div class="card" id="grpc"></div>' : ''}
    ${admin && !IN_APP ? '<div class="card" id="refc"></div>' : ''}
    ${has('owner') ? '<div class="card" id="myexp" hidden></div>' : ''}${admin ? '<div class="card" id="mystore"></div>' : ''}${has('owner') && !IN_APP ? '<div class="card" id="myref"></div>' : ''}${admin && !IN_APP ? '<div class="card" id="winvs"></div>' : ''}
    ${admin && (modOn('finance') || modOn('sales')) ? '<div class="card" id="zcard"></div>' : ''}
@@ -3392,6 +3392,7 @@ VIEWS['#/settings'] = async page => {
   if ($('#lgd', page)) $('#lgd', page).onclick = () => setLogo(null);
   if ($('#rptbox', page) && typeof reportsBox === 'function') { if (S.premium) reportsBox($('#rptbox', page), co); else $('#rptbox', page).innerHTML = premiumNote('تقارير الإدارة بالإيميل (من اليومي إلى السنوي) وإرسالها للمديرين متاحة في باقة «ريادة».'); }   // periodic reports (0170)
   if ($('#zcard', page)) zatcaCard($('#zcard', page));
+  if ($('#ownc', page)) ownedCard($('#ownc', page)).catch(() => {});
   if ($('#grpc', page)) { if (S.premium) groupCard($('#grpc', page)).catch(() => {}); else $('#grpc', page).remove(); }
   if ($('#apic', page)) { if (S.premium) apiCard($('#apic', page)).catch(() => {}); else $('#apic', page).innerHTML = premiumNote('الربط البرمجي (API) والإشعارات الآلية (Webhooks) متاحة في باقة «ريادة».'); }
   if ($('#whc', page) && typeof webhooksCard === 'function') { if (S.premium) webhooksCard($('#whc', page)).catch(() => $('#whc', page).remove()); else $('#whc', page).remove(); }
@@ -13350,6 +13351,30 @@ VIEWS['#/branches'] = async page => {
    under one owner, who moves between them from one account. Each company keeps its own subscription. ===== */
 // through boot(), so a company still waiting for approval shows its waiting page (with the way back to the others)
 async function switchCompany(id, hash) { S.cid = id; LS.set('waad.cid', id); cache.branches = null; history.replaceState(null, '', hash || '#/home'); await boot(); }
+// 0244: the owner's separate companies on any plan (groups, with group reports, stay in «مؤسسات»)
+async function ownedCard(el) {
+  const list = await db.rpc('my_owned_companies').catch(() => []);
+  const ST = { pending: ['بانتظار الموافقة', 'warn'], trial: ['تجريبية', 'info'], active: ['فعّال', 'ok'], suspended: ['موقوف', 'bad'] };
+  const st = c => c.status === 'trial' && c.trial_ends && c.trial_ends < today() ? ['انتهت التجربة', 'bad'] : c.status === 'active' && c.sub_ends && c.sub_ends < today() ? ['انتهى الاشتراك', 'bad'] : ST[c.status] || [c.status || '—', ''];
+  el.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">${esc(tr('منشآتك المستقلة'))}</h2>
+      <button type="button" class="btn sm pri" id="onc">${esc(tr('+ منشأة مستقلة أخرى'))}</button></div>
+    <p class="muted small">${esc(tr('أدر أكثر من منشأة من حسابك نفسه: لكل منشأة بياناتها واشتراكها المنفصل، وتنتقل بينها من قائمة المنشآت أعلى الشاشة.'))}</p>
+    ${list.length > 1 ? tbl([{ t: 'المنشأة', h: c => `<b data-nt>${esc(c.name)}</b>${c.id === S.cid ? ` <span class="badge info">${esc(tr('الحالية'))}</span>` : ''}<div class="small muted num">${esc(c.vat_no || '')}</div>` },
+      { t: 'الاشتراك', h: c => `<span class="badge ${st(c)[1]}">${esc(tr(st(c)[0]))}</span>` },
+      { t: '', h: c => c.id === S.cid ? '' : `<button type="button" class="btn sm" data-oop="${c.id}">${esc(tr('فتح'))}</button>` }], list, {}) : ''}`;
+  $$('[data-oop]', el).forEach(b => b.onclick = () => switchCompany(b.dataset.oop, '#/home'));
+  $('#onc', el).onclick = () => modal(tr('منشأة مستقلة أخرى'), `<div class="fg">${field('اسم المنشأة', inp('name', '', 'required maxlength="120"'))}
+      ${field('الرقم الضريبي', inp('vat', '', 'dir="ltr" inputmode="numeric" maxlength="15"'))}${field('السجل التجاري', inp('cr', '', 'dir="ltr" inputmode="numeric" maxlength="10"'))}
+      <label class="row small wide" style="gap:6px;align-items:flex-start"><input type="checkbox" name="xfer" style="width:auto;margin-top:4px"> <span>${esc(tr('أوافق على حفظ بيانات منشأتي وموظفيها وعملائها لدى مزوّد سحابي خارج المملكة (اليابان)، وأتحمّل إبلاغهم بذلك، كما في'))} <a href="#/privacy">${esc(tr('سياسة الخصوصية'))}</a>.</span></label></div>
+    <p class="muted small">${esc(tr('تبدأ المنشأة الجديدة فارغة باشتراكها الخاص، مثل أي منشأة جديدة في وعد.'))}</p>`, {
+    ok: 'إنشاء', onOk: async f => {
+      if ((f.name || '').trim().length < 3) throw new Error('اسم المنشأة 3 أحرف على الأقل');
+      if (f.vat && !/^3\d{13}3$/.test(f.vat)) throw new Error('الرقم الضريبي 15 رقما يبدأ وينتهي بـ 3');
+      if (f.cr && !/^\d{10}$/.test(f.cr)) throw new Error('السجل التجاري 10 أرقام');
+      if (!f.xfer) throw new Error('وافق على حفظ البيانات خارج المملكة لإكمال إنشاء المنشأة');
+      const cid = await db.rpc('owner_company_create', { p_name: f.name.trim(), p_vat: blank(f.vat), p_cr: blank(f.cr), p_consent: true });
+      toast(tr('تم إنشاء المنشأة')); await switchCompany(cid, '#/home'); } });
+}
 async function groupCard(el) {
   const g = await db.rpc('my_group').catch(() => null);
   const ST = { pending: ['بانتظار الموافقة', 'warn'], trial: ['تجريبية', 'info'], active: ['فعّال', 'ok'], suspended: ['موقوف', 'bad'] };
