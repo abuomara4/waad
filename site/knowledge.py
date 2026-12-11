@@ -3,7 +3,7 @@
   jobs.html (job descriptions by department) · glossary.html (company glossary by department) · updates.html (what's new)
 Edit the content in site/kb/, never the built pages. Legal figures are cited and checked against the official Labor Law."""
 from html import escape as e
-import json
+import json, os, re
 BASE = 'https://abuomara4.github.io/waad/site/'
 from kb.articles import ARTICLES, CATS, HR_CATS
 from kb.policies import POLICIES
@@ -77,6 +77,24 @@ def ld(obj):
 def crumbs(*items):
     return {'@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': n, 'item': BASE + u} for i, (n, u) in enumerate(items)]}
 
+# guides that carry their calculator (SEO, 2026-12-11): one page that explains and computes, with the forms and the script
+# taken from pages/tools.html so they never drift; the title names the calculator
+TOOL_FOR = {'end-of-service': ('teos', 'حاسبة مكافأة نهاية الخدمة وطريقة حسابها'), 'annual-leave': ('tleave', 'حاسبة الإجازة السنوية: 21 يوما أو 30'),
+            'gosi': ('tgosi', 'حاسبة التأمينات الاجتماعية: حصة المنشأة والموظف'), 'overtime': ('tot', 'حاسبة أجر العمل الإضافي في نظام العمل'),
+            'notice-period': ('tnot', 'حاسبة مهلة الإشعار عند إنهاء العقد'), 'sick-leave': ('tsick', 'حاسبة أجر الإجازة المرضية وحدودها'),
+            'nitaqat': ('tnit', 'حاسبة نطاقات: نسبة التوطين في منشأتك'), 'vat': ('tvat', 'حاسبة ضريبة القيمة المضافة للمنشآت'),
+            'probation': ('tprob', 'حاسبة فترة التجربة بعد تعديلات نظام العمل')}
+_TOOLS = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pages', 'tools.html'), encoding='utf-8').read()
+_TOOLS_JS = _TOOLS[_TOOLS.index('<script>\n(function () {\n  var emb'):]
+_TOOLS_JS = _TOOLS_JS[:_TOOLS_JS.index('</script>') + 9]
+def tool_block(slug):
+    if slug not in TOOL_FOR: return ''
+    tid = TOOL_FOR[slug][0]
+    m = re.search(r'<form class="card tool" hidden id="%s".*?</form>' % tid, _TOOLS, re.S)
+    form = m.group(0).replace(' hidden id=', ' id=', 1)
+    return ('<section style="padding-bottom:0"><div class="wrap kn-art"><div class="tools tone">%s</div>'
+            '<p class="small kn-note">%s <a href="tools.html#%s">%s</a></p></div></section>' % (form, bi('نتائج تقديرية للاسترشاد، والتفاصيل والاستثناءات في الدليل أدناه.', 'Estimates for guidance; the details and exceptions are in the guide below.'), tid, bi('كل حاسبات وعد ←', 'All Waad calculators →')))
+
 def article(a):
     cat = next(c for c in CATS if c[0] == a['cat'])
     schema = ld({'@context': 'https://schema.org', '@graph': [
@@ -87,9 +105,10 @@ def article(a):
     body = ''.join('<h2>%s</h2><p>%s</p>' % (bi(h1, h2), bi(p1, p2)) for h1, h2, p1, p2 in a['body'])
     rel = [x for x in ARTICLES if x['cat'] == a['cat'] and x is not a] + [x for x in ARTICLES if x['cat'] != a['cat']]
     more = ''.join('<li><a href="blog-%s.html">%s</a></li>' % (x['slug'], bi(x['ar'], x['en'])) for x in rel[:5])
-    return (hero(a['ar'], a['en'], a['sar'], a['sen'], ('blog.html', 'الأدلة والمقالات', 'Guides and articles'))
+    return (hero(a['ar'], a['en'], a['sar'], a['sen'], ('blog.html', 'الأدلة والمقالات', 'Guides and articles')) + tool_block(a['slug'])
             + '<section><div class="wrap kn-art"><article class="card kn-policy">%s<div class="kn-cat">%s</div>%s<p class="kn-ref"><b>%s</b> %s</p>%s</article>%s<div class="card"><h3>%s</h3><ul class="kn-list">%s</ul></div></div></section>' % (
-                PRINT_BTN, bi(cat[1], cat[2]), body, bi('المرجع:', 'Reference:'), e(a['refs']), NOTE if a['cat'] in HR_CATS else NOTE_BIZ, CTA, bi('أدلة ذات صلة', 'Related guides'), more) + schema)
+                PRINT_BTN, bi(cat[1], cat[2]), body, bi('المرجع:', 'Reference:'), e(a['refs']), NOTE if a['cat'] in HR_CATS else NOTE_BIZ, CTA, bi('أدلة ذات صلة', 'Related guides'), more) + schema
+            + (_TOOLS_JS if a['slug'] in TOOL_FOR else ''))
 
 def policies():
     groups, counts = '', {}
@@ -155,7 +174,7 @@ def pages():
     K = 'knowledge'
     out = [(K, 'knowledge.html', 'مركز وعد للمعرفة | وعد', 'دليل عملي مجاني لإدارة المنشآت في السعودية: أدلة نظام العمل، ومكتبة السياسات، ودليل الوظائف، وقاموس المنشأة، وحاسبات مجانية.', hub()),
            (K, 'blog.html', 'الأدلة والمقالات | وعد', 'أدلة نظام العمل السعودي للقطاع الخاص: العقود والتجربة والأجور والإجازات والإشعار ونهاية الخدمة والجزاءات والضريبة والفوترة.', blog())]
-    out += [(K, 'blog-%s.html' % a['slug'], a['ar'] + ' | وعد', meta_desc(a), article(a)) for a in ARTICLES]
+    out += [(K, 'blog-%s.html' % a['slug'], (TOOL_FOR[a['slug']][1] if a['slug'] in TOOL_FOR else a['ar']) + ' | وعد', meta_desc(a), article(a)) for a in ARTICLES]
     out += [(K, 'policies.html', 'مكتبة السياسات | وعد', 'نماذج سياسات موارد بشرية مفصلة: الدوام والإجازات والعمل الإضافي والعهد والسلوك والمصروفات والسفر والبيانات والتوظيف والأداء وإنهاء الخدمة.', policies())]
     out += [(K, 'policy-%s.html' % p['slug'], p['ar'] + ' | وعد', meta_desc({'ar': p['ar'], 'sar': p['purpose'][0]}, 'نموذج سياسة جاهز من مكتبة وعد، قابل للطباعة.'), policy(p)) for p in POLICIES]
     out += [(K, 'jobs.html', 'دليل الوظائف | وعد', 'أوصاف وظيفية جاهزة لكل الإدارات: الموارد البشرية والمالية والمبيعات والتسويق والمشتريات والمستودعات والإدارة والتقنية.', jobs()),

@@ -1,0 +1,77 @@
+# وعد · Waad
+
+> نظام سعودي سحابي للموارد البشرية والرواتب والمحاسبة والفواتير الإلكترونية (زاتكا) والمبيعات والمشتريات والمخزون والمشاريع، ومعها الشؤون القانونية والحوكمة وتقنية المعلومات للشركات الكبرى، بالعربي والإنجليزي، ويطبق نظام العمل السعودي.
+
+A Saudi cloud system for HR, payroll, accounting, ZATCA e-invoicing, sales, purchasing, inventory and projects, plus legal affairs, governance and IT for large companies; Arabic and English; built on the Saudi Labor Law.
+
+## الصفحات الرئيسية
+- [وعد | حلول دقيقة.. لوعد موثوق — نظام المنشآت السعودية](https://abuomara4.github.io/waad/site/): حلول دقيقة.. لوعد موثوق. نظام سعودي للمنشآت: الموظفون والرواتب وحماية الأجور والحسابات والفواتير الضريبية والمخزون والشؤون القانونية، بالعربي والإنجليزي.
+- [أقسام وعد: الموارد البشرية والرواتب والمحاسبة والمخزون | وعد](https://abuomara4.github.io/waad/site/modules.html): أقسام وعد بالتفصيل: الموارد البشرية والرواتب، المالية والمحاسبة، المبيعات والتسويق، المشتريات، المخزون، والمشاريع.
+- [وعد للشركات الكبرى: القانونية والحوكمة وتقنية المعلومات](https://abuomara4.github.io/waad/site/enterprise.html): للشركات الكبرى ومجموعاتها: الشؤون القانونية ومكاتب المحاماة، والحوكمة ومجلس الإدارة، وتقنية المعلومات، ومسارات الاعتماد، والقوائم الموحدة.
+- [باقات وعد وأسعارها: أساس ونمو وريادة ومؤسسات | وعد](https://abuomara4.github.io/waad/site/pricing.html): باقات وعد الثلاث: أساس ونمو وريادة. اشتراك سنوي يُدفع مقدما بسعر 10 أشهر أو على أقساط شهرية، مع تجربة مجانية 14 يوما.
+- [نظام واحد بدل ثلاثة: احسب ما توفره مع وعد | وعد](https://abuomara4.github.io/waad/site/one-system.html): احسب ما تدفعه اليوم على أنظمة الموارد البشرية والمحاسبة والمخزون المنفصلة، وقارنه بسعر وعد لعدد موظفيك: نظام سعودي واحد بلا نقل يدوي.
+- [التوافق مع نظام العمل وزاتكا وحماية البيانات | وعد](https://abuomara4.github.io/waad/site/trust.html): كيف يحسب وعد نظام العمل ونطاقات وضريبة القيمة المضافة والتأمينات وحماية الأجور والتأمين الطبي، وكيف يحمي بيانات كل منشأة.
+- [وثيقة الأمان وحماية البيانات | وعد](https://abuomara4.github.io/waad/site/security.html): كيف يحمي وعد بيانات منشأتك: مكان التخزين، عزل كل منشأة، الصلاحيات، الدخول، ما يراه فريق وعد، السجلات، النسخ الاحتياطي، وحقوقك في بياناتك.
+- [حزمة المشتريات وتقنية المعلومات | وعد](https://abuomara4.github.io/waad/site/procurement.html): ما تطلبه لجنة المشتريات وتقنية المعلومات قبل اعتماد وعد: مركز البيانات ومزوّده، وإجابات استبيان الأمان، والوثائق المتاحة.
+- [انضم كمكتب محاماة شريك في شبكة وعد | وعد](https://abuomara4.github.io/waad/site/partners.html): مكاتب المحاماة المرخصة: انضموا لشبكة وعد، واستقبلوا طلبات المنشآت التي تستخدم النظام، وردوا عليها برابط خاص. وعد منصة ربط ولا يقدم رأيا قانونيا.
+- [أسئلة شائعة عن وعد والتواصل مع فريقه | وعد](https://abuomara4.github.io/waad/site/contact.html): أسئلة شائعة عن وعد والتجربة المجانية، وطرق التواصل معنا بالواتساب أو الإيميل.
+
+## أدلة نظام العمل والحاسبات
+- [مكونات عقد العمل النظامي | وعد](https://abuomara4.github.io/waad/site/blog-employment-contract.html)
+- [حاسبة فترة التجربة بعد تعديلات نظام العمل | وعد](https://abuomara4.github.io/waad/site/blog-probation.html)
+- [العقد محدد المدة وغير محدد المدة: متى يتحول أحدهما للآخر؟ | وعد](https://abuomara4.github.io/waad/site/blog-fixed-term.html)
+- [صرف الأجور وحماية الأجور | وعد](https://abuomara4.github.io/waad/site/blog-paying-wages.html)
+- [ضوابط الاستقطاع من الراتب وحدوده النظامية | وعد](https://abuomara4.github.io/waad/site/blog-deductions.html)
+- [حاسبة التأمينات الاجتماعية: حصة المنشأة والموظف | وعد](https://abuomara4.github.io/waad/site/blog-gosi.html)
+- [حاسبة أجر العمل الإضافي في نظام العمل | وعد](https://abuomara4.github.io/waad/site/blog-overtime.html)
+- [ساعات العمل والراحة ودوام رمضان | وعد](https://abuomara4.github.io/waad/site/blog-working-hours.html)
+- [حاسبة الإجازة السنوية: 21 يوما أو 30 | وعد](https://abuomara4.github.io/waad/site/blog-annual-leave.html)
+- [الإجازات الخاصة: الزواج والمولود والوفاة والحج والامتحانات | وعد](https://abuomara4.github.io/waad/site/blog-special-leave.html)
+- [حاسبة أجر الإجازة المرضية وحدودها | وعد](https://abuomara4.github.io/waad/site/blog-sick-leave.html)
+- [المرأة العاملة: إجازة الوضع والرضاعة والحماية من الفصل | وعد](https://abuomara4.github.io/waad/site/blog-working-women.html)
+- [حاسبة مهلة الإشعار عند إنهاء العقد | وعد](https://abuomara4.github.io/waad/site/blog-notice-period.html)
+- [التعويض عن إنهاء العقد لسبب غير مشروع | وعد](https://abuomara4.github.io/waad/site/blog-unjustified-termination.html)
+- [حاسبة مكافأة نهاية الخدمة وطريقة حسابها | وعد](https://abuomara4.github.io/waad/site/blog-end-of-service.html)
+- [المادتان 80 و81: الفسخ دون مكافأة، وترك العمل دون إشعار | وعد](https://abuomara4.github.io/waad/site/blog-article-80-81.html)
+- [المخالصة: موعد صرف المستحقات وإخلاء الطرف | وعد](https://abuomara4.github.io/waad/site/blog-final-settlement.html)
+- [الجزاءات التأديبية: ما يجوز وما لا يجوز | وعد](https://abuomara4.github.io/waad/site/blog-penalties.html)
+- [حاسبة نطاقات: نسبة التوطين في منشأتك | وعد](https://abuomara4.github.io/waad/site/blog-nitaqat.html)
+- [وثائق الموظفين غير السعوديين: متابعة الإقامات والتأشيرات | وعد](https://abuomara4.github.io/waad/site/blog-expat-documents.html)
+- [حاسبة ضريبة القيمة المضافة للمنشآت | وعد](https://abuomara4.github.io/waad/site/blog-vat.html)
+- [الفوترة الإلكترونية (فاتورة): المرحلتان | وعد](https://abuomara4.github.io/waad/site/blog-e-invoicing.html)
+- [ضبط المخزون: الحد الأدنى وإعادة الطلب والجرد | وعد](https://abuomara4.github.io/waad/site/blog-inventory-control.html)
+- [دورة المشتريات الصحيحة: من الطلب إلى السداد | وعد](https://abuomara4.github.io/waad/site/blog-purchasing-cycle.html)
+- [التحصيل وإدارة الذمم المدينة | وعد](https://abuomara4.github.io/waad/site/blog-collections.html)
+- [كيف تعد الميزانية التقديرية لمنشأتك | وعد](https://abuomara4.github.io/waad/site/blog-budget.html)
+- [إدارة التدفق النقدي: لماذا تتعثر منشآت رابحة | وعد](https://abuomara4.github.io/waad/site/blog-cash-flow.html)
+- [الإقفال الشهري خطوة بخطوة | وعد](https://abuomara4.github.io/waad/site/blog-month-close.html)
+- [قراءة القوائم المالية لغير المحاسبين | وعد](https://abuomara4.github.io/waad/site/blog-financial-statements.html)
+- [إدارة خط المبيعات والفرص | وعد](https://abuomara4.github.io/waad/site/blog-sales-pipeline.html)
+- [التسعير وهامش الربح: الفرق بين الهامش والإضافة | وعد](https://abuomara4.github.io/waad/site/blog-pricing-margin.html)
+- [الاحتفاظ بالعملاء أرخص من كسب عملاء جدد | وعد](https://abuomara4.github.io/waad/site/blog-customer-retention.html)
+- [طلب عروض الأسعار ومقارنتها بعدالة | وعد](https://abuomara4.github.io/waad/site/blog-rfq.html)
+- [تقييم الموردين: بطاقة أداء بسيطة | وعد](https://abuomara4.github.io/waad/site/blog-supplier-evaluation.html)
+- [المخزون الآمن وحد إعادة الطلب بالأرقام | وعد](https://abuomara4.github.io/waad/site/blog-safety-stock.html)
+- [الجرد الدوري بدل الجرد السنوي فقط | وعد](https://abuomara4.github.io/waad/site/blog-cycle-count.html)
+- [القيمة المكتسبة: هل مشروعك متأخر أو متجاوز للتكلفة؟ | وعد](https://abuomara4.github.io/waad/site/blog-earned-value.html)
+- [أوامر التغيير: كيف لا يضيع ربح المشروع | وعد](https://abuomara4.github.io/waad/site/blog-change-orders.html)
+- [المستخلصات والمحتجزات في المقاولات | وعد](https://abuomara4.github.io/waad/site/blog-progress-claims.html)
+- [حماية البيانات الشخصية في منشأتك: البداية الصحيحة | وعد](https://abuomara4.github.io/waad/site/blog-pdpl-basics.html)
+- [الأرشفة الإلكترونية: وداعا للملفات المفقودة | وعد](https://abuomara4.github.io/waad/site/blog-digital-archive.html)
+- [مواقع التخزين وقوائم التجهيز: كيف تجد الصنف في ثوان؟ | وعد](https://abuomara4.github.io/waad/site/blog-warehouse-bins.html)
+- [الخدمة الميدانية: من الموعد حتى توقيع العميل | وعد](https://abuomara4.github.io/waad/site/blog-field-service.html)
+- [خدمة العملاء بالتذاكر: لا رسالة تضيع | وعد](https://abuomara4.github.io/waad/site/blog-customer-service-tickets.html)
+- [تأجير المعدات: الحجز والإرجاع والفاتورة | وعد](https://abuomara4.github.io/waad/site/blog-equipment-rental.html)
+- [عقود الإيجار للمستأجر وفق المعيار الدولي IFRS 16 | وعد](https://abuomara4.github.io/waad/site/blog-ifrs16-leases.html)
+- [الأبعاد التحليلية: ربح كل منطقة وقناة ومنتج من نفس القيود | وعد](https://abuomara4.github.io/waad/site/blog-analytic-dimensions.html)
+- [القوائم الموحدة: الربح غير المحقق في بضاعة بين الشركات الشقيقة | وعد](https://abuomara4.github.io/waad/site/blog-group-unrealised-profit.html)
+- [ربط بريد التوظيف بوعد، ومنه بريد Outlook و Microsoft 365 | وعد](https://abuomara4.github.io/waad/site/blog-recruitment-email-outlook.html)
+- [نقل بياناتك من نظامك السابق إلى وعد خطوة بخطوة | وعد](https://abuomara4.github.io/waad/site/blog-move-to-waad.html)
+- [التحقق بخطوتين: لماذا تحتاجه منشأتك وكيف تفرضه على الإدارة | وعد](https://abuomara4.github.io/waad/site/blog-two-step-verification.html)
+
+## أخرى
+- [حاسبات وعد المجانية](https://abuomara4.github.io/waad/site/tools.html)
+- [مكتبة السياسات](https://abuomara4.github.io/waad/site/policies.html)
+- [دليل الوظائف](https://abuomara4.github.io/waad/site/jobs.html)
+- [قاموس المنشأة](https://abuomara4.github.io/waad/site/glossary.html)
+- [ما الجديد](https://abuomara4.github.io/waad/site/updates.html)

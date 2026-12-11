@@ -114,6 +114,22 @@ open(os.path.join(D, 'sitemap.xml'), 'w', encoding='utf-8').write('<?xml version
 open(os.path.join(D, 'robots.txt'), 'w', encoding='utf-8').write('User-agent: *\nDisallow: /app/\nDisallow: /admin/\nSitemap: %ssitemap.xml\n' % BASE)
 print('built site/sitemap.xml + site/robots.txt')
 
+# llms.txt (llmstxt.org): a plain summary of the site and its main pages for AI assistants and answer engines. Like robots.txt
+# it is read at the domain root (the own domain later); built from PAGES so it never drifts.
+_main = ['index.html', 'modules.html', 'enterprise.html', 'pricing.html', 'one-system.html', 'trust.html', 'security.html', 'procurement.html', 'partners.html', 'contact.html']
+_by = {out: (t, d) for _, out, t, d in PAGES}
+_guides = [out for _, out, _, _ in PAGES if out.startswith('blog-')]
+llms = ['# وعد · Waad', '',
+        '> نظام سعودي سحابي للموارد البشرية والرواتب والمحاسبة والفواتير الإلكترونية (زاتكا) والمبيعات والمشتريات والمخزون والمشاريع، ومعها الشؤون القانونية والحوكمة وتقنية المعلومات للشركات الكبرى، بالعربي والإنجليزي، ويطبق نظام العمل السعودي.',
+        '', 'A Saudi cloud system for HR, payroll, accounting, ZATCA e-invoicing, sales, purchasing, inventory and projects, plus legal affairs, governance and IT for large companies; Arabic and English; built on the Saudi Labor Law.',
+        '', '## الصفحات الرئيسية']
+llms += ['- [%s](%s): %s' % (_by[o][0], BASE if o == 'index.html' else BASE + o, _by[o][1]) for o in _main if o in _by]
+llms += ['', '## أدلة نظام العمل والحاسبات']
+llms += ['- [%s](%s)' % (_by[o][0], BASE + o) for o in _guides]
+llms += ['', '## أخرى', '- [حاسبات وعد المجانية](%stools.html)' % BASE, '- [مكتبة السياسات](%spolicies.html)' % BASE, '- [دليل الوظائف](%sjobs.html)' % BASE, '- [قاموس المنشأة](%sglossary.html)' % BASE, '- [ما الجديد](%supdates.html)' % BASE, '']
+open(os.path.join(D, 'llms.txt'), 'w', encoding='utf-8').write('\n'.join(llms))
+print('built site/llms.txt', len(llms), 'lines')
+
 # «مساعد وعد»: what it knows (the site's FAQ, pages and the knowledge centre) + its engine → site/assistant*.js and app/src/assistant_kb.js
 import assistant_index
 print('built site/assistant.js + site/assistant-kb.js + app/src/assistant_kb.js', assistant_index.build(), 'entries')
