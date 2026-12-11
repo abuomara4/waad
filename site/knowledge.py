@@ -92,7 +92,7 @@ def tool_block(slug):
     tid = TOOL_FOR[slug][0]
     m = re.search(r'<form class="card tool" hidden id="%s".*?</form>' % tid, _TOOLS, re.S)
     form = m.group(0).replace(' hidden id=', ' id=', 1)
-    return ('<section style="padding-bottom:0"><div class="wrap kn-art"><div class="tools tone">%s</div>'
+    return ('<section style="padding-bottom:0"><div class="wrap kn-tool" style="max-width:860px"><div class="tools tone">%s</div>'
             '<p class="small kn-note">%s <a href="tools.html#%s">%s</a></p></div></section>' % (form, bi('نتائج تقديرية للاسترشاد، والتفاصيل والاستثناءات في الدليل أدناه.', 'Estimates for guidance; the details and exceptions are in the guide below.'), tid, bi('كل حاسبات وعد ←', 'All Waad calculators →')))
 
 def article(a):
