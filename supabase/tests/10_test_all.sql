@@ -3617,6 +3617,9 @@ reset role;
 select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
 select t.ok(not (public.request_budget(:'trip1')->>'has')::boolean, 'budgets: without a budget the request shows none');
 select public.budget_save(:'cid', extract(year from current_date + 10)::int, null, '[{"a":"5230","m":[100,100,100,100,100,100,100,100,100,100,100,100]}]'::jsonb);
+-- near the year end the second trip falls in the next year: that year gets the same budget (the test held only before 11 December)
+select public.budget_save(:'cid', extract(year from current_date + 20)::int, null, '[{"a":"5230","m":[100,100,100,100,100,100,100,100,100,100,100,100]}]'::jsonb)
+ where extract(year from current_date + 20) <> extract(year from current_date + 10);
 select t.ok(not (public.request_budget(:'trip1')->>'over')::boolean and (public.request_budget(:'trip2')->>'over')::boolean, 'budgets: a trip within the 1,200 budget is fine, one over it is flagged');
 select public.budget_block_set(:'cid', true);
 reset role;
