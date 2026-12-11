@@ -2,7 +2,7 @@
 
 Owner: Abdulaziz Al-Fawzan (HR professional, Riyadh). Reply in Arabic, concise, direct, show trade-offs.
 Everything is bilingual Arabic (RTL, default) + English, must follow Saudi Labor Law, work on desktop + mobile.
-Free-tier only (Supabase free plan + GitHub). One account = one company, or one group of companies (0140). Platform admin sees only subscription metadata, never company data.
+Free-tier only (Supabase free plan + GitHub). One account owns up to 10 separate companies (0244, any plan, each its own subscription) or a group of companies (0140, «مؤسسات»). Platform admin sees only subscription metadata, never company data.
 
 ## What this is
 A single-file vanilla-JS web app (no framework, no bundler) with a Supabase (Postgres + PostgREST + Auth) backend.

@@ -7323,6 +7323,30 @@ reset role;
 select t.ok((select status = 'ended' and ended_at is not null from public.law_firm_calls where id = :'lcall') and 'law_firm_files' = any(public.file_tables()),
   'law calls: the call is logged in the chat; documents join the file store');
 
+-- separate companies from one account (0244)
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select t.err($$select public.owner_company_create('منشأة دخيلة', null, null, true)$$, '42501|لصاحب منشأة', 'separate companies (0244): only a company owner adds another company');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.owner_company_create('متجر الحي')$$, 'الموافقة', 'separate companies (0244): the new company needs the storage consent');
+select t.err($$select public.owner_company_create('متجر الحي', '123', null, true)$$, 'الرقم الضريبي', 'separate companies (0244): the VAT number is checked');
+select public.owner_company_create('متجر الحي', null, null, true) as cid_own \gset
+reset role;
+select t.ok((select group_id is null from public.companies where id = :'cid_own')
+  and exists(select 1 from public.members where company_id = :'cid_own' and user_id = :'u_owner' and role = 'owner')
+  and exists(select 1 from public.company_subscriptions where company_id = :'cid_own') and exists(select 1 from public.accounts where company_id = :'cid_own')
+  and not exists(select 1 from public.employees where company_id = :'cid_own'),
+  'separate companies (0244): the owner adds an independent company: no group, own subscription and chart, and it starts empty');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok(exists(select 1 from public.my_companies() where company_id = :'cid_own') and public.my_owned_companies() @> jsonb_build_array(jsonb_build_object('id', :'cid_own')),
+  'separate companies (0244): the owner switches to it from the same account');
+select t.err($$select public.owner_company_create('متجر الحي', null, null, true)$$, 'بهذا الاسم', 'separate companies (0244): two of the owner''s companies never share a name');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select t.ok(not exists(select 1 from public.my_companies() where company_id = :'cid_own') and (select count(*) = 0 from public.employees where company_id = :'cid_own'),
+  'separate companies (0244): staff of the first company see nothing of the new one');
+reset role;
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

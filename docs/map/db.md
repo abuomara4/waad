@@ -342,3 +342,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0241_law_firm_chat_calls.sql**: company_files_bytes, file_tables, law_call_answer, law_call_end, law_call_get, law_call_incoming, law_call_start, law_calls_expire, law_chat, law_file_opened, law_firm_files_guard, law_my_name, law_side, law_unread, my_firm_request_ids
 - **0242_plans_v2.sql**: appr_tier_guard, gov_cos, group_need, group_tier_guard, it_cos, it_ticket_system, it_tier_guard, legal_dept_cos, legal_tier_guard, my_plan, tier_cos, tier_need, tier_ok, tier_rank
 - **0243_law_firm_questionnaire.sql**: law_app_checks_needed, law_app_place_copy, law_app_verified_guard, law_firm_apply, law_firms_list, platform_law_app_check
+- **0244_owner_more_companies.sql**: my_owned_companies, owner_company_create

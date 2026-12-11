@@ -1098,7 +1098,7 @@ VIEWS['#/settings'] = async page => {
      <div id="lgerr"></div><p class="muted small">يظهر أعلى الخطابات المطبوعة. يفضّل PNG بخلفية شفافة؛ نصغّر الصورة تلقائيا.</p></div>` : ''}
    ${admin && S.sub ? `<div class="card"><h2>${esc(tr('الاشتراك'))}</h2><p>${esc(tr('الباقة'))}: <b>${esc(S.sub.plan === 'trial' ? tr('تجريبية') : S.sub.plan)}</b> · <span class="badge ${subState(S.sub)[1]}">${esc(tr(subState(S.sub)[0]))}</span>${S.sub.status === 'trial' && S.sub.trial_ends ? ` · ${esc(tr('تنتهي التجربة'))} <span class="num">${esc(S.sub.trial_ends)}</span>` : ''}${S.sub.status === 'active' && S.sub.sub_ends ? ` · ${esc(tr('ينتهي الاشتراك'))} <span class="num">${esc(S.sub.sub_ends)}</span>` : ''}${S.sub.max_users ? ` · ${esc(tr('الحد الأعلى للمستخدمين'))} <span class="num">${S.sub.max_users}</span>` : ''}${S.sub.max_employees ? ` · ${esc(tr('الحد الأعلى للموظفين'))} <span class="num">${S.sub.max_employees}</span>` : ''}</p>
      <p>${Object.entries(MODULES).map(([k, t]) => `<span class="badge ${modOn(k) ? 'ok' : ''}">${esc(tr(t))}${modOn(k) ? '' : ' · ' + esc(tr('غير مفعّل'))}</span>`).join(' ')}</p>${IN_APP ? '' : `<p class="muted small">${esc(tr('لتغيير الباقة أو فتح قسم تواصل مع إدارة وعد.'))}</p><button type="button" class="btn sm pri" id="cardpay">${esc(tr('ادفع اشتراكك بالبطاقة'))}</button>`}</div>` : ''}
-   ${has('owner') && !IN_APP ? '<div class="card" id="grpc"></div>' : ''}
+   ${has('owner') && !IN_APP ? '<div class="card" id="ownc"></div><div class="card" id="grpc"></div>' : ''}
    ${admin && !IN_APP ? '<div class="card" id="refc"></div>' : ''}
    ${has('owner') ? '<div class="card" id="myexp" hidden></div>' : ''}${admin ? '<div class="card" id="mystore"></div>' : ''}${has('owner') && !IN_APP ? '<div class="card" id="myref"></div>' : ''}${admin && !IN_APP ? '<div class="card" id="winvs"></div>' : ''}
    ${admin && (modOn('finance') || modOn('sales')) ? '<div class="card" id="zcard"></div>' : ''}
@@ -1121,6 +1121,7 @@ VIEWS['#/settings'] = async page => {
   if ($('#lgd', page)) $('#lgd', page).onclick = () => setLogo(null);
   if ($('#rptbox', page) && typeof reportsBox === 'function') { if (S.premium) reportsBox($('#rptbox', page), co); else $('#rptbox', page).innerHTML = premiumNote('تقارير الإدارة بالإيميل (من اليومي إلى السنوي) وإرسالها للمديرين متاحة في باقة «ريادة».'); }   // periodic reports (0170)
   if ($('#zcard', page)) zatcaCard($('#zcard', page));
+  if ($('#ownc', page)) ownedCard($('#ownc', page)).catch(() => {});
   if ($('#grpc', page)) { if (S.premium) groupCard($('#grpc', page)).catch(() => {}); else $('#grpc', page).remove(); }
   if ($('#apic', page)) { if (S.premium) apiCard($('#apic', page)).catch(() => {}); else $('#apic', page).innerHTML = premiumNote('الربط البرمجي (API) والإشعارات الآلية (Webhooks) متاحة في باقة «ريادة».'); }
   if ($('#whc', page) && typeof webhooksCard === 'function') { if (S.premium) webhooksCard($('#whc', page)).catch(() => $('#whc', page).remove()); else $('#whc', page).remove(); }

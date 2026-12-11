@@ -87,7 +87,6 @@ h1{font-size:clamp(32px,5vw,52px);line-height:1.25;margin:18px 0 16px;font-weigh
 h1 em{font-style:normal;color:var(--gold2)}
 html:not([lang=en]) h1,html:not([lang=en]) .kicker,html:not([lang=en]) .eyebrow{letter-spacing:0}
 :focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
-@media(max-width:700px){footer nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
 .kicker{margin:0 0 10px;color:rgba(255,255,255,.78);font-weight:600;font-size:clamp(15px,3.6vw,19px);letter-spacing:.2px}
 .fbrand{display:flex;flex-direction:column;gap:6px}.ftag{font-size:13px;color:var(--gold2);font-weight:500}
@@ -241,10 +240,17 @@ details p{margin:0 0 16px;color:var(--muted)}
 .band h2{margin:0 0 6px}.band p{margin:0;color:#cbd5e1}
 .ccard{display:flex;flex-direction:column;align-items:flex-start;text-decoration:none;color:inherit}
 .ccard p{margin:2px 0 18px;color:var(--muted);font-size:17px}.ccard .ic svg{width:24px;height:24px}.ccard .btn{margin-top:auto}
-footer{background:#0d1424;color:#94a3b8;padding:40px 0;font-size:14px}
-.foot{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
-.foot img{height:32px;width:auto}.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.kn-d h3.h4{font-size:1em;margin:12px 0 4px}
-.foot nav{display:flex;gap:20px;flex-wrap:wrap}.foot a{text-decoration:none}.foot a:hover{color:#fff}
+footer{background:#0d1424;color:#94a3b8;font-size:14px;border-top:3px solid var(--gold2);padding:56px 0 0}
+.fgrid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:40px}
+.fbrand img{display:block;height:40px;width:97px;object-fit:contain}.fbrand p{margin:14px 0 18px;max-width:340px;line-height:1.8;color:#a8b4c6}
+.fcta{display:flex;gap:10px;flex-wrap:wrap}.fcta .btn{padding:9px 16px;font-size:14px}
+.btn.fline{background:transparent;color:#e2e8f0;border:1px solid #334155}.btn.fline:hover{border-color:var(--gold2);color:#fff}
+.fcol h2{color:#fff;font-size:15px;font-weight:700;margin:4px 0 14px}
+.fcol a{display:block;color:#94a3b8;text-decoration:none;padding:5px 0;transition:color .15s}.fcol a:hover{color:var(--gold2)}
+.fbot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid #1e293b;margin-top:44px;padding:20px 0 28px;padding-inline-start:180px;font-size:13px;color:#7c8aa0}
+.ftag{color:var(--gold2)}
+@media(max-width:900px){.fgrid{grid-template-columns:1fr 1fr;gap:28px}.fbrand{grid-column:1/-1}}
+@media(max-width:700px){footer{padding-top:40px}.fcol a{min-height:40px;display:flex;align-items:center;padding:0}.fbot{flex-direction:column;padding-bottom:88px;padding-inline-start:0}}.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.kn-d h3.h4{font-size:1em;margin:12px 0 4px}
 @media(max-width:960px){.hero-g{grid-template-columns:minmax(0,1fr)}.shot{max-width:520px;width:100%;margin-inline:auto}.g3{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){nav.links{display:none}.menu{display:block}.hide-m{display:none}
   nav.links.open .mlogin{display:inline-flex!important;color:#fff}
@@ -296,27 +302,24 @@ video{-webkit-touch-callout:none}
 <section><div class="wrap kn-art"><article class="card kn-policy"><div class="kn-tools"><button class="btn line" type="button" onclick="window.print()"><span class="ar">طباعة أو حفظ PDF</span><span class="en">Print or save as PDF</span></button></div><div class="kn-cat"><span class="ar">المشتريات</span><span class="en">Purchasing</span></div><h2><span class="ar">الطلب والاعتماد</span><span class="en">Request and approval</span></h2><p><span class="ar">يبدأ الشراء بطلب من القسم يعتمده المدير والمالية حسب المبلغ، فلا شراء دون حاجة موثقة.</span><span class="en">Buying starts with a department request approved by the manager and finance by amount, so nothing is bought without a documented need.</span></p><h2><span class="ar">عروض الأسعار</span><span class="en">Quotes</span></h2><p><span class="ar">اطلب ثلاثة عروض على الأقل للمشتريات المهمة، وقارن السعر والجودة ومدة التوريد وشروط الدفع.</span><span class="en">Get at least three quotes for significant purchases and compare price, quality, lead time and payment terms.</span></p><h2><span class="ar">المطابقة الثلاثية</span><span class="en">Three-way matching</span></h2><p><span class="ar">لا تسدد فاتورة المورد إلا بعد مطابقتها مع أمر الشراء وسند الاستلام في الكمية والسعر.</span><span class="en">Pay a supplier bill only after matching it with the purchase order and the goods receipt on quantity and price.</span></p><h2><span class="ar">تقييم الموردين</span><span class="en">Rating suppliers</span></h2><p><span class="ar">قيم الموردين دوريا في الالتزام بالمواعيد والجودة والأسعار، واعتمد على الأفضل.</span><span class="en">Rate suppliers regularly on timeliness, quality and price, and rely on the best.</span></p><p class="kn-ref"><b><span class="ar">المرجع:</span><span class="en">Reference:</span></b> ممارسات الرقابة الداخلية</p><p class="small kn-note"><span class="ar">محتوى إرشادي عام مبني على ما تنشره هيئة الزكاة والضريبة والجمارك والممارسات المحاسبية المتعارف عليها. المرجع النهائي هو الأنظمة واللوائح الرسمية، فراجع محاسبك أو مستشارك الضريبي قبل أي قرار.</span><span class="en">General guidance based on what the Zakat, Tax and Customs Authority publishes and on accepted accounting practice. The final reference is the official regulations; consult your accountant or tax adviser before any decision.</span></p></article><div class="kn-cta card"><p class="ar">طبق هذا تلقائيا في منشأتك: وعد يحسب الإجازات والرواتب والمكافآت وينبهك قبل كل موعد</p><p class="en">Apply this automatically: Waad calculates leave, payroll and awards and alerts you before every deadline</p><a class="btn gold" href="app/?start=signup"><span class="ar">جرب وعد مجانا 14 يوما</span><span class="en">Try Waad free for 14 days</span></a></div><div class="card"><h3><span class="ar">أدلة ذات صلة</span><span class="en">Related guides</span></h3><ul class="kn-list"><li><a href="blog-rfq.html"><span class="ar">طلب عروض الأسعار ومقارنتها بعدالة</span><span class="en">Requesting and comparing quotations fairly</span></a></li><li><a href="blog-supplier-evaluation.html"><span class="ar">تقييم الموردين: بطاقة أداء بسيطة</span><span class="en">Evaluating suppliers: a simple scorecard</span></a></li><li><a href="blog-employment-contract.html"><span class="ar">مكونات عقد العمل النظامي</span><span class="en">The employment contract: what must it include?</span></a></li><li><a href="blog-probation.html"><span class="ar">فترة التجربة بعد تعديلات نظام العمل</span><span class="en">Probation after the Labor Law amendments</span></a></li><li><a href="blog-fixed-term.html"><span class="ar">العقد محدد المدة وغير محدد المدة: متى يتحول أحدهما للآخر؟</span><span class="en">Fixed-term and open-ended contracts: when does one become the other?</span></a></li></ul></div></div></section><script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "دورة المشتريات الصحيحة: من الطلب إلى السداد", "alternativeHeadline": "A sound purchasing cycle: from request to payment", "description": "طلب الشراء، وعروض الأسعار، وأمر الشراء، والاستلام، ومطابقة الفاتورة.", "inLanguage": ["ar", "en"], "articleSection": "المشتريات", "url": "https://abuomara4.github.io/waad/site/blog-purchasing-cycle.html", "citation": "ممارسات الرقابة الداخلية", "publisher": {"@type": "Organization", "name": "وعد Waad", "url": "https://abuomara4.github.io/waad/site/"}, "author": {"@type": "Organization", "name": "وعد Waad"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "مركز وعد للمعرفة", "item": "https://abuomara4.github.io/waad/site/knowledge.html"}, {"@type": "ListItem", "position": 2, "name": "الأدلة والمقالات", "item": "https://abuomara4.github.io/waad/site/blog.html"}, {"@type": "ListItem", "position": 3, "name": "دورة المشتريات الصحيحة: من الطلب إلى السداد", "item": "https://abuomara4.github.io/waad/site/blog-purchasing-cycle.html"}]}]}</script></main>
 
 <footer>
-  <div class="wrap foot">
-    <img src="img/logo-d.webp" alt="وعد Waad" width="280" height="115" loading="lazy">
-    <nav>
-      <a href="app/"><span class="ar">دخول النظام</span><span class="en">Sign in</span></a>
-      <a href="demo/"><span class="ar">نسخة تجريبية بدون تسجيل</span><span class="en">Demo without sign-up</span></a>
-      <a href="app/#/privacy"><span class="ar">سياسة الخصوصية</span><span class="en">Privacy policy</span></a>
-      <a href="app/#/terms"><span class="ar">الشروط والأحكام</span><span class="en">Terms</span></a>
-      <a href="pricing.html"><span class="ar">الأسعار</span><span class="en">Pricing</span></a>
-      <a href="one-system.html"><span class="ar">نظام واحد بدل ثلاثة</span><span class="en">One system instead of three</span></a>
-      <a href="enterprise.html"><span class="ar">للشركات الكبرى</span><span class="en">For large companies</span></a>
-      <a href="industries.html"><span class="ar">حسب القطاع</span><span class="en">By sector</span></a>
-      <a href="knowledge.html"><span class="ar">المعرفة</span><span class="en">Knowledge</span></a>
-      <a href="blog.html"><span class="ar">المدونة</span><span class="en">Blog</span></a>
-      <a href="tools.html"><span class="ar">أدوات مجانية</span><span class="en">Free tools</span></a>
-      <a href="status.html"><span class="ar">حالة الخدمات</span><span class="en">Service status</span></a>
-      <a href="updates.html"><span class="ar">ما الجديد</span><span class="en">What's new</span></a>
-      <a href="guide.html"><span class="ar">دليل الاستخدام</span><span class="en">User guide</span></a>
-      <a href="partners.html"><span class="ar">مكاتب المحاماة الشريكة</span><span class="en">Partner law firms</span></a>
-      <a href="contact.html#contact"><span class="ar">تواصل معنا</span><span class="en">Contact us</span></a>
-    </nav>
-    <div>© <span id="yr"></span> <span class="ar">شركة وعد لتقنية المعلومات · حلول دقيقة.. لوعد موثوق</span><span class="en">Waad Information Technology Co. · Precise solutions, a promise you can trust</span></div>
+  <div class="wrap">
+    <div class="fgrid">
+      <div class="fbrand">
+        <img src="img/logo-d.webp" alt="وعد Waad" width="97" height="40" loading="lazy">
+        <p><span class="ar">نظام سعودي واحد للموارد البشرية والرواتب والمحاسبة والمبيعات والمخزون، مبني على نظام العمل السعودي.</span><span class="en">One Saudi system for HR, payroll, accounting, sales and inventory, built on the Saudi Labor Law.</span></p>
+        <div class="fcta"><a class="btn gold" href="app/"><span class="ar">دخول النظام</span><span class="en">Sign in</span></a><a class="btn fline" href="demo/"><span class="ar">جرّب النسخة التجريبية</span><span class="en">Try the demo</span></a></div>
+      </div>
+      <div class="fcol"><h2><span class="ar">المنتج</span><span class="en">Product</span></h2>
+        <a href="pricing.html"><span class="ar">الأسعار</span><span class="en">Pricing</span></a><a href="one-system.html"><span class="ar">نظام واحد بدل ثلاثة</span><span class="en">One system instead of three</span></a><a href="enterprise.html"><span class="ar">للشركات الكبرى</span><span class="en">For large companies</span></a><a href="industries.html"><span class="ar">حسب القطاع</span><span class="en">By sector</span></a><a href="updates.html"><span class="ar">ما الجديد</span><span class="en">What’s new</span></a>
+      </div>
+      <div class="fcol"><h2><span class="ar">الموارد</span><span class="en">Resources</span></h2>
+        <a href="knowledge.html"><span class="ar">المعرفة</span><span class="en">Knowledge</span></a><a href="blog.html"><span class="ar">المدونة</span><span class="en">Blog</span></a><a href="tools.html"><span class="ar">أدوات مجانية</span><span class="en">Free tools</span></a><a href="guide.html"><span class="ar">دليل الاستخدام</span><span class="en">User guide</span></a><a href="status.html"><span class="ar">حالة الخدمات</span><span class="en">Service status</span></a>
+      </div>
+      <div class="fcol"><h2><span class="ar">وعد</span><span class="en">Waad</span></h2>
+        <a href="contact.html#contact"><span class="ar">تواصل معنا</span><span class="en">Contact us</span></a><a href="partners.html"><span class="ar">مكاتب المحاماة الشريكة</span><span class="en">Partner law firms</span></a><a href="app/#/privacy"><span class="ar">سياسة الخصوصية</span><span class="en">Privacy policy</span></a><a href="app/#/terms"><span class="ar">الشروط والأحكام</span><span class="en">Terms</span></a>
+      </div>
+    </div>
+    <div class="fbot"><div>© <span id="yr"></span> <span class="ar">شركة وعد لتقنية المعلومات</span><span class="en">Waad Information Technology Co.</span></div><div class="ftag"><span class="ar">حلول دقيقة.. لوعد موثوق</span><span class="en">Precise solutions.. for a trusted promise</span></div></div>
   </div>
 </footer>
 

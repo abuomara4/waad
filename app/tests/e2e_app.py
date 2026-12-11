@@ -1678,6 +1678,7 @@ with sync_playwright() as pw:
     ok(sql("select count(*) from employees e join companies c on c.id = e.company_id where c.name = 'شركة التجارة الشقيقة'") == '0', 'groups: the sister company starts with its own empty data')
     o.select_option('#cs', cid0); o.wait_for_function("S.cid === '%s'" % cid0, timeout=15000); o.wait_for_timeout(500)
     go(o, '#/settings'); o.wait_for_selector('#grpc [data-grm]'); ok('شركة التجارة الشقيقة' in o.inner_text('#grpc'), 'groups: the owner sees the group\'s companies in the settings and switches back')
+    o.wait_for_selector('#ownc #onc'); ok('شركة التجارة الشقيقة' in o.inner_text('#ownc') and o.locator('#ownc [data-oop]').count() >= 1, 'separate companies (0244): the owner sees «منشآتك المستقلة» with a button to add another and to open each')
     o.wait_for_selector('#nav a[href="#/dash/group"]', state='attached', timeout=10000); go(o, '#/dash/group'); o.wait_for_selector('#gbody table')
     ok('شركة التجارة الشقيقة' in o.inner_text('#gbody') and o.locator('#gbody tfoot').count() == 1, 'groups: the group dashboard shows each company side by side with the group total')
     o.select_option('.gdv', 'is'); o.wait_for_function("document.querySelector('.gdv') && document.querySelector('.gdv').value === 'is' && /صافي الربح/.test((document.querySelector('#gbody') || {}).innerText || '')", timeout=10000)

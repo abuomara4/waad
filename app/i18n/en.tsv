@@ -225,6 +225,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أدخل نسب النطاقات من منصة قوى لمعرفة النطاق المتوقع	Enter the Nitaqat thresholds from Qiwa to see the expected band
 أدخل نسب النطاقات من منصة قوى لمعرفة النطاق والمطلوب	Enter the band thresholds from Qiwa to see your band and what is needed
 أدخله هنا	enter it here
+أدر أكثر من منشأة من حسابك نفسه	Run more than one company from the same account
 أدناه	below
 أدنى أساسي	Min basic
 أدنى راتب أساسي	Minimum basic salary
@@ -570,6 +571,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أكمل أولا في	First complete in
 أكمل أولاً في	First complete in
 أكمل الأجر والتواريخ	Complete the wage and dates
+أكمل التحقق بخطوتين أولا	Complete the two-step verification first
 أكمل التحقق من بيانات المتقدم والمكتب قبل القبول	Complete the verification of the applicant and the firm before approving
 أكمل بيانات المنشأة	Complete the company data
 أكمل تجهيز منشأتك في ثلاث خطوات	finish setting up your company in three steps
@@ -1131,6 +1133,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إضافة مستلم	Add a recipient
 إضافة مستلم للتقارير	Add a report recipient
 إضافة من الفرص	Add from opportunities
+إضافة منشأة أخرى لصاحب منشأة في وعد	Only a company owner in Waad can add another company
 إضافة منشأة للمجموعة لمالك المجموعة فقط	Only the group's owner adds companies to it
 إضافة موظف	Add employee
 إضافة وحذف وكلمات المرور	add, remove, passwords
@@ -10215,6 +10218,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لديك طلب نسيان بصمة لهذا اليوم قيد المراجعة	You already have a forgotten-fingerprint request for this day under review
 لديك مجموعة منشآت بالفعل	You already have a group of companies
 لديك مكالمة جارية	You are already on a call
+لديك منشأة بهذا الاسم	You already have a company with this name
 لديك وردية مفتوحة	You already have an open shift
 لذلك تظهر للموارد البشرية بعلامة خاصة لمراجعتها	so HR sees them marked for review
 لذلك لا تذكر سبب انتهاء الخدمة ولا أي ملاحظات	so it states no end reason and no notes
@@ -10261,6 +10265,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لكل قائمة	for each list
 لكل قسم مع المرفقات	per section with attachments
 لكل مستودع رصيده	Each warehouse keeps its own balance
+لكل منشأة بياناتها واشتراكها المنفصل	each company has its own data and subscription
 لكل منهما	each
 لكل مورد رابط لا يرى فيه أسعار غيره	each supplier has a link that never shows others' prices
 لكل موظف	of each employee
@@ -11595,14 +11600,17 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 منشآت تأثرت	Companies affected
 منشآت دخلت آخر	Companies signed in, last
 منشآت ما دخلت من أسبوعين	Companies inactive for two weeks
+منشآت مستقلة لكل حساب	separate companies per account
 منشآت مشتركة	Subscribed companies
 منشآت نشطة هذا الأسبوع	Companies active this week
 منشآتك الأخرى	Your other companies
+منشآتك المستقلة	Your separate companies
 منشأة أخرى	other companies
 منشأة جديدة	New company
 منشأة جديدة في المجموعة	New company in the group
 منشأة في المجموعة	company in the group
 منشأة مرجعية	Reference company
+منشأة مستقلة أخرى	Another separate company
 منشأتك تحتوي بيانات تجريبية	Your company contains sample data
 منشأتك تطلب من كل من له صلاحيات إدارية تفعيل التحقق بخطوتين لحماية بياناتها	Your company asks everyone with management access to turn on two-step verification to protect its data
 منشأتك تمنع اعتماد ما يتجاوز الموازنة	Your company blocks approving anything over budget
@@ -12665,6 +12673,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ولا يُعكس الهبوط بعد تسجيله	and an impairment is never reversed once recorded
 ولكل من الطرفين إنهاء العقد خلالها دون تعويض ولا مكافأة نهاية خدمة عنها	and either party may end the contract during it with no compensation and no end-of-service award for it
 ولكل منشأة اشتراكها وبياناتها المنفصلة	and each company has its own subscription and separate data
+وللأكثر استخدم مجموعة المنشآت	for more, use a group of companies
 وللوافدين إقامة ورخصة عمل	and expatriates have an iqama and work permit
 ولم يشترها هو بعد	that this customer has not bought yet
 ولمسح قيمة اكتب	to clear a value write

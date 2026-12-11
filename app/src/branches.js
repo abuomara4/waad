@@ -36,6 +36,30 @@ VIEWS['#/branches'] = async page => {
    under one owner, who moves between them from one account. Each company keeps its own subscription. ===== */
 // through boot(), so a company still waiting for approval shows its waiting page (with the way back to the others)
 async function switchCompany(id, hash) { S.cid = id; LS.set('waad.cid', id); cache.branches = null; history.replaceState(null, '', hash || '#/home'); await boot(); }
+// 0244: the owner's separate companies on any plan (groups, with group reports, stay in «مؤسسات»)
+async function ownedCard(el) {
+  const list = await db.rpc('my_owned_companies').catch(() => []);
+  const ST = { pending: ['بانتظار الموافقة', 'warn'], trial: ['تجريبية', 'info'], active: ['فعّال', 'ok'], suspended: ['موقوف', 'bad'] };
+  const st = c => c.status === 'trial' && c.trial_ends && c.trial_ends < today() ? ['انتهت التجربة', 'bad'] : c.status === 'active' && c.sub_ends && c.sub_ends < today() ? ['انتهى الاشتراك', 'bad'] : ST[c.status] || [c.status || '—', ''];
+  el.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">${esc(tr('منشآتك المستقلة'))}</h2>
+      <button type="button" class="btn sm pri" id="onc">${esc(tr('+ منشأة مستقلة أخرى'))}</button></div>
+    <p class="muted small">${esc(tr('أدر أكثر من منشأة من حسابك نفسه: لكل منشأة بياناتها واشتراكها المنفصل، وتنتقل بينها من قائمة المنشآت أعلى الشاشة.'))}</p>
+    ${list.length > 1 ? tbl([{ t: 'المنشأة', h: c => `<b data-nt>${esc(c.name)}</b>${c.id === S.cid ? ` <span class="badge info">${esc(tr('الحالية'))}</span>` : ''}<div class="small muted num">${esc(c.vat_no || '')}</div>` },
+      { t: 'الاشتراك', h: c => `<span class="badge ${st(c)[1]}">${esc(tr(st(c)[0]))}</span>` },
+      { t: '', h: c => c.id === S.cid ? '' : `<button type="button" class="btn sm" data-oop="${c.id}">${esc(tr('فتح'))}</button>` }], list, {}) : ''}`;
+  $$('[data-oop]', el).forEach(b => b.onclick = () => switchCompany(b.dataset.oop, '#/home'));
+  $('#onc', el).onclick = () => modal(tr('منشأة مستقلة أخرى'), `<div class="fg">${field('اسم المنشأة', inp('name', '', 'required maxlength="120"'))}
+      ${field('الرقم الضريبي', inp('vat', '', 'dir="ltr" inputmode="numeric" maxlength="15"'))}${field('السجل التجاري', inp('cr', '', 'dir="ltr" inputmode="numeric" maxlength="10"'))}
+      <label class="row small wide" style="gap:6px;align-items:flex-start"><input type="checkbox" name="xfer" style="width:auto;margin-top:4px"> <span>${esc(tr('أوافق على حفظ بيانات منشأتي وموظفيها وعملائها لدى مزوّد سحابي خارج المملكة (اليابان)، وأتحمّل إبلاغهم بذلك، كما في'))} <a href="#/privacy">${esc(tr('سياسة الخصوصية'))}</a>.</span></label></div>
+    <p class="muted small">${esc(tr('تبدأ المنشأة الجديدة فارغة باشتراكها الخاص، مثل أي منشأة جديدة في وعد.'))}</p>`, {
+    ok: 'إنشاء', onOk: async f => {
+      if ((f.name || '').trim().length < 3) throw new Error('اسم المنشأة 3 أحرف على الأقل');
+      if (f.vat && !/^3\d{13}3$/.test(f.vat)) throw new Error('الرقم الضريبي 15 رقما يبدأ وينتهي بـ 3');
+      if (f.cr && !/^\d{10}$/.test(f.cr)) throw new Error('السجل التجاري 10 أرقام');
+      if (!f.xfer) throw new Error('وافق على حفظ البيانات خارج المملكة لإكمال إنشاء المنشأة');
+      const cid = await db.rpc('owner_company_create', { p_name: f.name.trim(), p_vat: blank(f.vat), p_cr: blank(f.cr), p_consent: true });
+      toast(tr('تم إنشاء المنشأة')); await switchCompany(cid, '#/home'); } });
+}
 async function groupCard(el) {
   const g = await db.rpc('my_group').catch(() => null);
   const ST = { pending: ['بانتظار الموافقة', 'warn'], trial: ['تجريبية', 'info'], active: ['فعّال', 'ok'], suspended: ['موقوف', 'bad'] };

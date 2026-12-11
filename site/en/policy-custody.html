@@ -87,7 +87,6 @@ h1{font-size:clamp(32px,5vw,52px);line-height:1.25;margin:18px 0 16px;font-weigh
 h1 em{font-style:normal;color:var(--gold2)}
 html:not([lang=en]) h1,html:not([lang=en]) .kicker,html:not([lang=en]) .eyebrow{letter-spacing:0}
 :focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
-@media(max-width:700px){footer nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
 .kicker{margin:0 0 10px;color:rgba(255,255,255,.78);font-weight:600;font-size:clamp(15px,3.6vw,19px);letter-spacing:.2px}
 .fbrand{display:flex;flex-direction:column;gap:6px}.ftag{font-size:13px;color:var(--gold2);font-weight:500}
@@ -241,10 +240,17 @@ details p{margin:0 0 16px;color:var(--muted)}
 .band h2{margin:0 0 6px}.band p{margin:0;color:#cbd5e1}
 .ccard{display:flex;flex-direction:column;align-items:flex-start;text-decoration:none;color:inherit}
 .ccard p{margin:2px 0 18px;color:var(--muted);font-size:17px}.ccard .ic svg{width:24px;height:24px}.ccard .btn{margin-top:auto}
-footer{background:#0d1424;color:#94a3b8;padding:40px 0;font-size:14px}
-.foot{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
-.foot img{height:32px;width:auto}.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.kn-d h3.h4{font-size:1em;margin:12px 0 4px}
-.foot nav{display:flex;gap:20px;flex-wrap:wrap}.foot a{text-decoration:none}.foot a:hover{color:#fff}
+footer{background:#0d1424;color:#94a3b8;font-size:14px;border-top:3px solid var(--gold2);padding:56px 0 0}
+.fgrid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:40px}
+.fbrand img{display:block;height:40px;width:97px;object-fit:contain}.fbrand p{margin:14px 0 18px;max-width:340px;line-height:1.8;color:#a8b4c6}
+.fcta{display:flex;gap:10px;flex-wrap:wrap}.fcta .btn{padding:9px 16px;font-size:14px}
+.btn.fline{background:transparent;color:#e2e8f0;border:1px solid #334155}.btn.fline:hover{border-color:var(--gold2);color:#fff}
+.fcol h2{color:#fff;font-size:15px;font-weight:700;margin:4px 0 14px}
+.fcol a{display:block;color:#94a3b8;text-decoration:none;padding:5px 0;transition:color .15s}.fcol a:hover{color:var(--gold2)}
+.fbot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid #1e293b;margin-top:44px;padding:20px 0 28px;padding-inline-start:180px;font-size:13px;color:#7c8aa0}
+.ftag{color:var(--gold2)}
+@media(max-width:900px){.fgrid{grid-template-columns:1fr 1fr;gap:28px}.fbrand{grid-column:1/-1}}
+@media(max-width:700px){footer{padding-top:40px}.fcol a{min-height:40px;display:flex;align-items:center;padding:0}.fbot{flex-direction:column;padding-bottom:88px;padding-inline-start:0}}.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.kn-d h3.h4{font-size:1em;margin:12px 0 4px}
 @media(max-width:960px){.hero-g{grid-template-columns:minmax(0,1fr)}.shot{max-width:520px;width:100%;margin-inline:auto}.g3{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){nav.links{display:none}.menu{display:block}.hide-m{display:none}
   nav.links.open .mlogin{display:inline-flex!important;color:#fff}
@@ -296,27 +302,24 @@ video{-webkit-touch-callout:none}
 <section><div class="wrap kn-art"><article class="card kn-policy"><div class="kn-tools"><button class="btn line" type="button" onclick="window.print()"><span class="ar">طباعة أو حفظ PDF</span><span class="en">Print or save as PDF</span></button></div><h2><span class="ar">الغرض</span><span class="en">Purpose</span></h2><p><span class="ar">حماية أصول المنشأة المسلمة للموظفين وتحديد المسؤولية عنها.</span><span class="en">To protect company assets handed to employees and set responsibility for them.</span></p><h2><span class="ar">النطاق</span><span class="en">Scope</span></h2><p><span class="ar">تطبق على جميع موظفي المنشأة بمختلف عقودهم ومواقعهم.</span><span class="en">Applies to all employees, whatever their contract or location.</span></p><h2><span class="ar">الأحكام</span><span class="en">Provisions</span></h2><ol><li><span class="ar">تسلم كل عهدة بمحضر استلام موقع يبين وصفها ورقمها التسلسلي وقيمتها وحالتها.</span><span class="en">Every item is handed over with a signed receipt stating its description, serial number, value and condition.</span></li><li><span class="ar">العهدة ملك للمنشأة، تستخدم لأغراض العمل فقط، ولا تعار لغير الموظف.</span><span class="en">Items are company property for work use only and not lent to others.</span></li><li><span class="ar">يبلغ الموظف فورا عن أي تلف أو فقد أو سرقة.</span><span class="en">Damage, loss or theft is reported at once.</span></li><li><span class="ar">يكون الحسم مقابل الفقد أو التلف بخطأ الموظف بعد التحقيق ووفق النظام (المادة 92).</span><span class="en">Any deduction for loss or damage caused by the employee follows an investigation and the law (Article 92).</span></li><li><span class="ar">تعاد العهد عند انتهاء الخدمة أو عند الطلب، ضمن إخلاء الطرف.</span><span class="en">Items are returned when service ends or on request, as part of clearance.</span></li></ol><h2><span class="ar">الإجراءات</span><span class="en">Procedures</span></h2><ol><li><span class="ar">تسجل الموارد البشرية أو التقنية العهدة في النظام ويوقع الموظف إلكترونيا على استلامها.</span><span class="en">HR or IT records the item in the system and the employee e-signs receipt.</span></li><li><span class="ar">عند الإعادة يسجل تاريخها وحالتها، وتغلق العهدة.</span><span class="en">On return, its date and condition are recorded and it is closed.</span></li></ol><h2><span class="ar">المسؤوليات</span><span class="en">Responsibilities</span></h2><ol><li><span class="ar">الموظف: المحافظة والإبلاغ.</span><span class="en">Employee: care and reporting.</span></li><li><span class="ar">الموارد البشرية والتقنية: التسليم والاستلام والسجلات.</span><span class="en">HR and IT: handover, return and records.</span></li></ol><h2><span class="ar">الاعتماد والمراجعة</span><span class="en">Approval and review</span></h2><p><span class="ar">تعتمد هذه السياسة من الإدارة العليا، وتراجع سنويا أو عند تعديل الأنظمة، وتربط بلائحة تنظيم العمل المعتمدة في المنشأة.</span><span class="en">Approved by senior management, reviewed yearly or when the law changes, and linked to the company&#x27;s approved work regulations.</span></p><p class="kn-ref"><b><span class="ar">المرجع:</span><span class="en">Reference:</span></b> نظام العمل: المادة 92</p><p class="small kn-note"><span class="ar">محتوى إرشادي عام، راجعناه على النص الرسمي لنظام العمل المنشور من وزارة الموارد البشرية (بتعديلاته حتى 2025). المرجع النهائي هو النظام ولوائحه والمنصات الرسمية، فراجع المختص قبل أي قرار.</span><span class="en">General guidance checked against the official Labor Law text published by the Ministry of Human Resources (amended to 2025). The final reference is the law, its regulations and the official platforms; consult a specialist before any decision.</span></p></article><div class="kn-cta card"><p class="ar">طبق هذا تلقائيا في منشأتك: وعد يحسب الإجازات والرواتب والمكافآت وينبهك قبل كل موعد</p><p class="en">Apply this automatically: Waad calculates leave, payroll and awards and alerts you before every deadline</p><a class="btn gold" href="../app/?start=signup"><span class="ar">جرب وعد مجانا 14 يوما</span><span class="en">Try Waad free for 14 days</span></a></div></div></section></main>
 
 <footer>
-  <div class="wrap foot">
-    <img src="../img/logo-d.webp" alt="وعد Waad" width="280" height="115" loading="lazy">
-    <nav>
-      <a href="../app/"><span class="ar">دخول النظام</span><span class="en">Sign in</span></a>
-      <a href="../demo/"><span class="ar">نسخة تجريبية بدون تسجيل</span><span class="en">Demo without sign-up</span></a>
-      <a href="../app/#/privacy"><span class="ar">سياسة الخصوصية</span><span class="en">Privacy policy</span></a>
-      <a href="../app/#/terms"><span class="ar">الشروط والأحكام</span><span class="en">Terms</span></a>
-      <a href="pricing.html"><span class="ar">الأسعار</span><span class="en">Pricing</span></a>
-      <a href="one-system.html"><span class="ar">نظام واحد بدل ثلاثة</span><span class="en">One system instead of three</span></a>
-      <a href="enterprise.html"><span class="ar">للشركات الكبرى</span><span class="en">For large companies</span></a>
-      <a href="industries.html"><span class="ar">حسب القطاع</span><span class="en">By sector</span></a>
-      <a href="knowledge.html"><span class="ar">المعرفة</span><span class="en">Knowledge</span></a>
-      <a href="blog.html"><span class="ar">المدونة</span><span class="en">Blog</span></a>
-      <a href="tools.html"><span class="ar">أدوات مجانية</span><span class="en">Free tools</span></a>
-      <a href="status.html"><span class="ar">حالة الخدمات</span><span class="en">Service status</span></a>
-      <a href="updates.html"><span class="ar">ما الجديد</span><span class="en">What's new</span></a>
-      <a href="guide.html"><span class="ar">دليل الاستخدام</span><span class="en">User guide</span></a>
-      <a href="partners.html"><span class="ar">مكاتب المحاماة الشريكة</span><span class="en">Partner law firms</span></a>
-      <a href="contact.html#contact"><span class="ar">تواصل معنا</span><span class="en">Contact us</span></a>
-    </nav>
-    <div>© <span id="yr"></span> <span class="ar">شركة وعد لتقنية المعلومات · حلول دقيقة.. لوعد موثوق</span><span class="en">Waad Information Technology Co. · Precise solutions, a promise you can trust</span></div>
+  <div class="wrap">
+    <div class="fgrid">
+      <div class="fbrand">
+        <img src="../img/logo-d.webp" alt="وعد Waad" width="97" height="40" loading="lazy">
+        <p><span class="ar">نظام سعودي واحد للموارد البشرية والرواتب والمحاسبة والمبيعات والمخزون، مبني على نظام العمل السعودي.</span><span class="en">One Saudi system for HR, payroll, accounting, sales and inventory, built on the Saudi Labor Law.</span></p>
+        <div class="fcta"><a class="btn gold" href="../app/"><span class="ar">دخول النظام</span><span class="en">Sign in</span></a><a class="btn fline" href="../demo/"><span class="ar">جرّب النسخة التجريبية</span><span class="en">Try the demo</span></a></div>
+      </div>
+      <div class="fcol"><h2><span class="ar">المنتج</span><span class="en">Product</span></h2>
+        <a href="pricing.html"><span class="ar">الأسعار</span><span class="en">Pricing</span></a><a href="one-system.html"><span class="ar">نظام واحد بدل ثلاثة</span><span class="en">One system instead of three</span></a><a href="enterprise.html"><span class="ar">للشركات الكبرى</span><span class="en">For large companies</span></a><a href="industries.html"><span class="ar">حسب القطاع</span><span class="en">By sector</span></a><a href="updates.html"><span class="ar">ما الجديد</span><span class="en">What’s new</span></a>
+      </div>
+      <div class="fcol"><h2><span class="ar">الموارد</span><span class="en">Resources</span></h2>
+        <a href="knowledge.html"><span class="ar">المعرفة</span><span class="en">Knowledge</span></a><a href="blog.html"><span class="ar">المدونة</span><span class="en">Blog</span></a><a href="tools.html"><span class="ar">أدوات مجانية</span><span class="en">Free tools</span></a><a href="guide.html"><span class="ar">دليل الاستخدام</span><span class="en">User guide</span></a><a href="status.html"><span class="ar">حالة الخدمات</span><span class="en">Service status</span></a>
+      </div>
+      <div class="fcol"><h2><span class="ar">وعد</span><span class="en">Waad</span></h2>
+        <a href="contact.html#contact"><span class="ar">تواصل معنا</span><span class="en">Contact us</span></a><a href="partners.html"><span class="ar">مكاتب المحاماة الشريكة</span><span class="en">Partner law firms</span></a><a href="../app/#/privacy"><span class="ar">سياسة الخصوصية</span><span class="en">Privacy policy</span></a><a href="../app/#/terms"><span class="ar">الشروط والأحكام</span><span class="en">Terms</span></a>
+      </div>
+    </div>
+    <div class="fbot"><div>© <span id="yr"></span> <span class="ar">شركة وعد لتقنية المعلومات</span><span class="en">Waad Information Technology Co.</span></div><div class="ftag"><span class="ar">حلول دقيقة.. لوعد موثوق</span><span class="en">Precise solutions.. for a trusted promise</span></div></div>
   </div>
 </footer>
 
