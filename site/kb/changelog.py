@@ -3,6 +3,7 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('11 ديسمبر 2026', '11 December 2026', [
+  ('الموقع: شريط مزايا تحت الواجهة، وأيقونات للبطاقات، و«كيف تبدأ» في ثلاث خطوات، وشريط سفلي بأعمدة، وأزرار أوضح في الجوال', 'Website: a strip of key points under the hero, icons on the cards, «how to start» in three steps, a footer in columns, and clearer buttons on phones'),
   ('صاحب المنشأة يضيف منشأة مستقلة أخرى من حسابه نفسه على أي باقة، لكل منشأة بياناتها واشتراكها، ويتنقل بينها من قائمة المنشآت', 'A company owner adds another separate company from the same account on any plan, each with its own data and subscription, and moves between them from the company list'),
   ('انضمام مكاتب المحاماة باستبانة من ثلاث خطوات في الموقع: بيانات المكتب ومقدم الطلب والإقرارات، ويتحقق فريق وعد من الرخص والبيانات قبل القبول', 'Law firms join through a three-step questionnaire on the website: the firm, the applicant and the declarations; the Waad team verifies the licences and details before approving'),
   ('أسرع: الحاسبات داخل النظام تُحمَّل عند فتح شاشتها، والصفحة الرئيسية في الموقع لا تنزّل صورة فيديو اللغة الأخرى', 'Faster: the calculators inside the system load when their screen opens, and the website home no longer downloads the other language\'s video cover'),
