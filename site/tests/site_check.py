@@ -10,6 +10,15 @@ def ok(cond, name):
     print(('PASS ' if cond else 'FAIL ') + name)
     if not cond: fails.append(name)
 
+# the English versions (en/): every page has one, and its local links resolve inside en/ or one level up
+for p in pages:
+    n = os.path.basename(p); ep = os.path.join(SITE, 'en', n)
+    if 'noindex' in open(p, encoding='utf-8').read()[:4000]: continue   # the store and the visitor chat have no English page
+    if not os.path.exists(ep): print('FAIL en: missing en/%s' % n); continue
+    for h in re.findall(r'(?:href|src)="([^"]*)"', open(ep, encoding='utf-8').read()):
+        if re.match(r'([a-z]+:|//|/|#)', h) or h in ('', './'): continue
+        h = h.split('#')[0].split('?')[0]
+        if not os.path.exists(os.path.normpath(os.path.join(SITE, 'en', h))) and not h.endswith('/'): print('FAIL en: %s → %s' % (n, h))
 # internal links: every href to a local .html page must exist
 names = {os.path.basename(p) for p in pages}
 bad = set()

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-pl="ar" data-alt="https://abuomara4.github.io/waad/site/en/blog-overtime.html">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -18,6 +18,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://abuomara4.github.io/waad/site/og.png">
 <link rel="canonical" href="https://abuomara4.github.io/waad/site/blog-overtime.html">
+<link rel="alternate" hreflang="ar" href="https://abuomara4.github.io/waad/site/blog-overtime.html">
+<link rel="alternate" hreflang="en" href="https://abuomara4.github.io/waad/site/en/blog-overtime.html">
+<link rel="alternate" hreflang="x-default" href="https://abuomara4.github.io/waad/site/blog-overtime.html">
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAnCAMAAABKdvqKAAAAwFBMVEVcZmaioGybl2omULAjT54oXNBoem+PiWR4i3qidWeWj2UTcfMpWcNqjXAsaHRtiHxojIP///8NG3OcnJwnVbtgnp5wjIIAAP+EfFg1PK9qOw1jY/9vhnlrhYH//wAAKytiWiqaZBfDrmcsXMYA/wBmZplff4NVqv9//3+ClIL/AAD/fwAAAACPlnN0lYcqZed8fnywpGmmm2VqjYKEmYQqYtp0jXuRk29ti4NTWFZUZ2tne3WqmF11g3RVVap8kXtBj4qOAAAAQHRSTlMUEtxdI+JOV8QWmgOcGAet4gEIBZoEqwFICggCa1oBBg4I/38BBUADAt8BAgD6+/0G/vf3/vf2zMkIEDP3SAP76+CavQAAApNJREFUeNptlImWojAQRcOOoKK2S3dPL9M9+0wRksgiuP3/X01VCLaNxHM4oJdXVe8lMhhYJ1iMPc8bu3jXLTbAxeAUGa3C+SDZkF7HZVlHzgfAzWbqZV5WFAWS3kO80NwA+AAOEc7UQTpbwheAEbDoFnRhnFHNGFwPy7ubBXK2ugW/EFi4p0UMS5Qcwwpq+10NKS614kO8cQt6BfXk4TAEuh72+Bq7cdvEV+Rsmw3ZSFM7+qUic96IO9wP+6jNdl3HXY4fkZPy/sYeMbLECUtidx7KLh4r5FQAVg8U7eBuGw32h5xS9+Rkj9tHUfAKep4sW74ZzuolI+AplVLaDAN2nW8O1lVSjYj7BKJemeKSEdzR8z/ipDUKqKPPoM+JlPYU4Mcv1nKWDLBFA4rJ/Lf4PiWQyEpATXmkSgWWeg+6HoVRnAKbbZG0I/yqriS+4gOKRgZcAXta79bPDO/8Ged5Je5epoYT6tCBAtiO09rt8YklyVMDL3VEU+EUDMG2tICfnG+3nJec703L87qykTviEIHsQPC3HD8JXYmcrsSc2XarB0wpdajhL4LPM9Rbo4Uz4vcg8NewrWuBdihqDSeO+zChTrH6BOYszHVdw6Vs/kIg/q5rrqAJeZnzySJJDSdMgqI9140hJ3iXn/MyTM/ki9ZLpbJ0YQRPLbllRM7y8px3HA6EyXRxMArLaKJ6SGR+pHlp8NS6xIbG1ab6hCYKsfozbp5Gc/6F0w73NI/IsarHtVHUl4kENHRhOplrzmRWQ33RRD1RtU5ecd3G1ZqlSaYJb7nLDhcmmSPeDnEfRwG3akJkkpTkZJ+7OjOC+ix5nqPe+Xjzz8Cuz1az5vyMhv/x+3r9UwjHXVnO1qw9rp/Wf2y18Td/DYv0AAAAAElFTkSuQmCC">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Noto+Kufi+Arabic:wght@700&family=Plus+Jakarta+Sans:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -27,7 +30,7 @@
 /* the site used to be one page: send old #section links to their new page */
 (function(){var m={'#modules':'modules.html','#saudi':'trust.html#saudi','#security':'trust.html#security','#faq':'contact.html#faq','#contact':'contact.html#contact'};var p=location.pathname;if(/(\/|index\.html)$/.test(p)&&m[location.hash])location.replace(m[location.hash]);})();
 /* remember the visitor's language and share it with the system (same storage key) */
-(function(){var l='ar';try{l=JSON.parse(localStorage.getItem('waad.lang'))||'ar'}catch(e){}if(!/^(ar|en)$/.test(l))l=(navigator.language||'').slice(0,2)==='en'?'en':'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';})();
+(function(){var d=document.documentElement,pl=d.getAttribute('data-pl'),alt=d.getAttribute('data-alt'),s=null;try{s=JSON.parse(localStorage.getItem('waad.lang'))}catch(e){}if(pl){if(alt&&(s==='ar'||s==='en')&&s!==pl){location.replace(alt+location.hash);return}d.lang=pl;d.dir=pl==='en'?'ltr':'rtl';return}var l='ar';try{l=JSON.parse(localStorage.getItem('waad.lang'))||'ar'}catch(e){}if(!/^(ar|en)$/.test(l))l=(navigator.language||'').slice(0,2)==='en'?'en':'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';})();
 </script>
 <style>
 :root{--navy:#142039;--navy2:#1c2a45;--ink:#0f172a;--muted:#5b6b82;--line:#e2e8f0;--bg:#f6f8fc;--card:#fff;--gold:#946a24;--gold2:#C9B27B;--blue:#1B6CC9;--blue2:#217FE1;--sage:#81988C;--ok:#0d9488;--r:16px}
@@ -531,7 +534,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   var d=document.documentElement;
   document.getElementById('yr').textContent=new Date().getFullYear();
   var cur=document.body.dataset.page;[].forEach.call(document.querySelectorAll('#nl [data-page]'),function(a){if(a.dataset.page===cur)a.setAttribute('aria-current','page')});
-  document.getElementById('lg').onclick=function(){var l=d.lang==='en'?'ar':'en';d.lang=l;d.dir=l==='en'?'ltr':'rtl';try{localStorage.setItem('waad.lang',JSON.stringify(l))}catch(e){}};(function(){var f=function(){var en=d.lang==='en';document.querySelectorAll('option[data-ar]').forEach(function(o){o.textContent=en?o.getAttribute('data-en'):o.getAttribute('data-ar')})};f();new MutationObserver(f).observe(d,{attributes:true,attributeFilter:['lang']})})();
+  document.getElementById('lg').onclick=function(){var l=d.lang==='en'?'ar':'en',alt=d.getAttribute('data-alt');try{localStorage.setItem('waad.lang',JSON.stringify(l))}catch(e){}if(alt){location.href=alt+location.hash;return}d.lang=l;d.dir=l==='en'?'ltr':'rtl'};(function(){var f=function(){var en=d.lang==='en';document.querySelectorAll('option[data-ar]').forEach(function(o){o.textContent=en?o.getAttribute('data-en'):o.getAttribute('data-ar')})};f();new MutationObserver(f).observe(d,{attributes:true,attributeFilter:['lang']})})();
   var nl=document.getElementById('nl');document.getElementById('mn').onclick=function(){nl.classList.toggle('open')};
   nl.addEventListener('click',function(e){if(e.target.closest('a'))nl.classList.remove('open')});
   // home «built for Saudi»: each tile opens its details below the grid; tapping it again closes them

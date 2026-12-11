@@ -3,6 +3,7 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('11 ديسمبر 2026', '11 December 2026', [
+  ('الموقع بالإنجليزي في صفحات مستقلة تظهر في البحث الإنجليزي، وزر اللغة ينقلك بين النسختين، وعناوين أقصر للأدلة', 'The website in English on its own pages that show in English search, the language button moves between the two versions, and shorter guide titles'),
   ('حاسبات داخل أدلتها: نهاية الخدمة والإجازة السنوية والتأمينات والعمل الإضافي والإشعار والإجازة المرضية ونطاقات والضريبة وفترة التجربة، كل حاسبة في صفحة دليلها', 'Calculators inside their guides: end of service, annual leave, GOSI, overtime, notice, sick leave, Nitaqat, VAT and probation, each in its guide'),
   ('الموقع: ظهور أوضح في محركات البحث، بعناوين أدق للصفحات، وتعريف بوعد وباقاته وأسئلته الشائعة تفهمه محركات البحث، وصفحات أخف بربع حجمها', 'Website: clearer in search engines, with sharper page titles, information about Waad, its plans and its FAQ that search engines understand, and pages a quarter lighter'),
   ('سياسة الخصوصية والشروط بإصدار 2026-12: ما يُشارك مع مكاتب المحاماة الشريكة وبموافقة من، والمكالمات المباشرة دون تسجيل، والروابط المرسلة بالبريد وإثبات التوقيع الإلكتروني، وأن وعد منصة ربط لا تقدم استشارة قانونية', 'Privacy policy and terms, version 2026-12: what is shared with partner law firms and with whose consent, direct calls with no recording, links sent by e-mail and proof of e-signature, and that Waad connects and gives no legal advice'),

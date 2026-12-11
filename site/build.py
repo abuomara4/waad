@@ -71,7 +71,18 @@ PAGES += [(p, out, t, d) for p, out, t, d, _ in industries.pages()]
 
 # search results (SEO review 2026-12-11): a short title gets the product line; a section that starts at h3 gets a hidden h2;
 # a page with a «faq» block gets FAQPage data built from its own Arabic questions and answers
+SHORT_TITLES = {   # guides whose title runs past 60 characters (search results cut it)
+    'blog-analytic-dimensions.html': 'الأبعاد التحليلية: ربح كل منطقة وقناة ومنتج | وعد',
+    'blog-article-80-81.html': 'المادتان 80 و81: الفسخ دون مكافأة وترك العمل | وعد',
+    'blog-expat-documents.html': 'وثائق غير السعوديين: متابعة الإقامات والتأشيرات | وعد',
+    'blog-fixed-term.html': 'العقد محدد المدة وغير محدد المدة: الفرق والتحول | وعد',
+    'blog-group-unrealised-profit.html': 'الربح غير المحقق بين الشركات في القوائم الموحدة | وعد',
+    'blog-recruitment-email-outlook.html': 'ربط بريد التوظيف بوعد ومنه Outlook | وعد',
+    'blog-special-leave.html': 'الإجازات الخاصة: الزواج والمولود والوفاة والحج | وعد',
+    'blog-two-step-verification.html': 'التحقق بخطوتين: لماذا تحتاجه منشأتك وكيف تفرضه | وعد',
+}
 def seo_title(page, out, title):
+    if out in SHORT_TITLES: return SHORT_TITLES[out]
     if len(title) >= 30 or not title.endswith(' | وعد'): return title
     if out.startswith('policy-'): return title[:-6] + ' — نموذج للمنشآت السعودية | وعد'
     return title[:-6] + ' | نظام وعد للموارد البشرية والمالية'
@@ -91,17 +102,57 @@ def seo_faq(body):
         {'@type': 'Question', 'name': txt(q), 'acceptedAnswer': {'@type': 'Answer', 'text': txt(a)}} for q, a in qa]}
     return '\n<script type="application/ld+json">' + _json.dumps(data, ensure_ascii=False) + '</script>\n'
 
+# English pages: a title and description from the page's own English heading and lead, and every address that is not a
+# page reached from the en/ folder (assets one level up; page links stay inside en/)
+PAGE_NAMES = {out for _, out, _, _ in PAGES}
+def _en_text(x): return _h.unescape(re.sub(r'<[^>]+>', '', x)).strip()
+EN_TITLES = {   # the main pages: what people search for in English
+    'index.html': 'Waad: Saudi HR, payroll, accounting and ERP system',
+    'modules.html': 'Waad modules: HR, payroll, accounting, inventory and more',
+    'pricing.html': 'Waad pricing: Asas, Numow, Riyada and Enterprise plans',
+    'enterprise.html': 'Waad for large companies: legal, governance and IT',
+    'one-system.html': 'One system instead of three: what you save with Waad',
+    'trust.html': 'Saudi Labor Law, ZATCA and data protection | Waad',
+    'contact.html': 'Waad FAQ and contact',
+    'tools.html': 'Free Saudi HR and payroll calculators | Waad',
+    'partners.html': 'Join Waad as a partner law firm',
+}
+def en_title(body, title, out=''):
+    if out in EN_TITLES: return EN_TITLES[out]
+    m = re.search(r'<h1[^>]*>.*?<span class="en">(.*?)</span>', body, re.S)
+    t = _en_text(m.group(1)) if m else ''
+    return (t + ' | Waad') if t else title
+def en_desc(body, desc):
+    m = re.search(r'class="phero".*?<p[^>]*>.*?<span class="en">(.*?)</span>', body, re.S) or re.search(r'<p[^>]*>(?:(?!</p>).)*?<span class="en">(.*?)</span>', body, re.S)
+    d = _en_text(m.group(1)) if m else ''
+    if not d: return desc
+    return d if len(d) <= 160 else d[:157].rsplit(' ', 1)[0] + '…'
+def en_page(t):
+    def fix(m):
+        attr, v = m.group(1), m.group(2)
+        if re.match(r'(https?:|//|#|mailto:|tel:|data:|javascript:|/)', v) or v == '': return m.group(0)
+        if v.split('#')[0].split('?')[0] in PAGE_NAMES or v.startswith('./'): return m.group(0)
+        return '%s="../%s"' % (attr, v)
+    t = re.sub(r'\b(href|src)="([^"]*)"', fix, t)
+    return t.replace('url(img/', 'url(../img/')
+
 for page, out, title, desc in PAGES:
     body = KN[out] if out in KN else guide_body(out) if page == 'guide' else open(os.path.join(D, 'pages', page + '.html'), encoding='utf-8').read()
     body = body.replace('__LOGO_D__', 'img/logo-d.webp')   # a page may show the logo too («من وراء وعد»)
     title = seo_title(page, out, title)
     body = seo_headings(out, body) + seo_faq(body)
     url = BASE if out == 'index.html' else BASE + out
-    t = (layout.replace('__BODY__', body).replace('__TITLE__', title).replace('__DESC__', desc)
-               .replace('__URL__', url).replace('__PAGE__', page).replace('__SB_URL__', SB.group(1)).replace('__SB_KEY__', SB.group(2)))
+    en_url = BASE + 'en/' + ('' if out == 'index.html' else out)
+    fill = lambda x, ti, de, u, alt: (x.replace('__BODY__', body).replace('__TITLE__', ti).replace('__DESC__', de).replace('__URL__', u).replace('__ALT__', alt)
+               .replace('__AR_URL__', url).replace('__EN_URL__', en_url).replace('__PAGE__', page).replace('__SB_URL__', SB.group(1)).replace('__SB_KEY__', SB.group(2)))
+    t = fill(layout, title, desc, url, en_url)
     assert not re.search(r'__[A-Z]+__', t), out   # every placeholder filled
     open(os.path.join(D, out), 'w', encoding='utf-8').write(t)
-    print('built site/%s' % out, len(t.encode()), 'bytes')
+    # the English version (SEO 2026-12-11): the same page in English under /en/, its own title and description, linked both ways
+    te = en_page(fill(layout, en_title(body, title, out), en_desc(body, desc), en_url, url).replace('<html lang="ar" dir="rtl" data-pl="ar"', '<html lang="en" dir="ltr" data-pl="en"'))
+    os.makedirs(os.path.join(D, 'en'), exist_ok=True)
+    open(os.path.join(D, 'en', out), 'w', encoding='utf-8').write(te)
+    print('built site/%s + en/%s' % (out, out), len(t.encode()), 'bytes')
 
 # search engines: one sitemap of the public pages (canonical GitHub Pages URLs). robots.txt only takes effect where
 # site/ is the domain root (Cloudflare Pages); on github.io the root belongs to another repo, so submit the sitemap
@@ -109,7 +160,7 @@ for page, out, title, desc in PAGES:
 import datetime as _dt
 sys.path.insert(0, os.path.join(D, 'kb')); import changelog as _cl
 LASTMOD = _dt.datetime.strptime(_cl.RELEASES[0][1], '%d %B %Y').date().isoformat()   # the latest release: fixed per release, same on every machine
-urls = ''.join('  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (BASE if out == 'index.html' else BASE + out, LASTMOD) for _, out, _, _ in PAGES)
+urls = ''.join('  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (BASE if out == 'index.html' else BASE + out, LASTMOD, BASE + 'en/' + ('' if out == 'index.html' else out), LASTMOD) for _, out, _, _ in PAGES)
 open(os.path.join(D, 'sitemap.xml'), 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + '</urlset>\n')
 open(os.path.join(D, 'robots.txt'), 'w', encoding='utf-8').write('User-agent: *\nDisallow: /app/\nDisallow: /admin/\nSitemap: %ssitemap.xml\n' % BASE)
 print('built site/sitemap.xml + site/robots.txt')
