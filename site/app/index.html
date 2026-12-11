@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="bae006911e45">
+<meta name="waad-build" content="d89e4e508487">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -735,7 +735,7 @@ html[lang=en] .tl .ar,html:not([lang=en]) .tl .en{display:none!important}
 <dialog id="dlg"></dialog>
 <script>
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-be39249056.js", "akb": "chunks/akb-5912d651b8.js", "xl": "chunks/xl-a79447dd0e.js", "en": "chunks/en-c66c590347.js", "tools": "chunks/tools-8e5778614f.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-be39249056.js", "akb": "chunks/akb-5912d651b8.js", "xl": "chunks/xl-a79447dd0e.js", "en": "chunks/en-b4f83accf1.js", "tools": "chunks/tools-8e5778614f.js"};
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
@@ -9239,7 +9239,8 @@ PV.lawfirms = async page => {
     ${apps.length ? `<div class="card"><h2>${esc(tr('طلبات الانضمام'))} <span class="badge wait num">${apps.length}</span></h2>${tbl([{ t: 'مكتب المحاماة', h: a => `<b>${esc(a.name)}</b><div class="small muted">${esc(a.city || '')} · ${esc((a.specialties || []).join('، '))}</div>` },
       { t: 'رقم الترخيص', h: a => `<span class="num" dir="ltr">${esc(a.license_no)}</span>` }, { t: 'للتواصل', h: a => `${esc(a.contact_name)}<div class="small" dir="ltr">${esc(a.email)} · ${esc(a.phone)}</div>` },
       { t: 'التاريخ', h: a => `<span class="num">${esc(String(a.created_at).slice(0, 10))}</span>` },
-      { t: '', h: a => pcan('subs') ? `<button class="btn sm pri" data-lfa="${a.id}">${esc(tr('قبول'))}</button> <button class="btn sm danger" data-lfr="${a.id}">${esc(tr('رفض'))}</button>` : '' }], apps)}</div>` : ''}
+      { t: 'حالة التحقق', h: a => a.verified_at ? `<span class="badge ok">${esc(tr('تم التحقق'))}</span>` : `<span class="badge wait">${esc(tr('بانتظار التحقق'))}</span>` },
+      { t: '', h: a => pcan('subs') ? `<button class="btn sm pri" data-lfv="${a.id}">${esc(tr('التفاصيل والتحقق'))}</button> <button class="btn sm danger" data-lfr="${a.id}">${esc(tr('رفض'))}</button>` : '' }], apps)}</div>` : ''}
     <div class="card">${tbl([{ t: 'مكتب المحاماة', h: f => `<b>${esc(f.name)}</b><div class="small muted">${esc(f.city || '')} · ${esc((f.specialties || []).join('، '))}</div>` }, { t: 'رقم الترخيص', h: f => `<span class="num" dir="ltr">${esc(f.license_no)}</span>` },
       { t: 'رمز المكتب', h: f => `<b class="num" dir="ltr">${esc(f.code)}</b>` }, { t: 'حسابات البوابة', r: 1, h: f => f.users ? `<span class="num">${f.users}</span>` : `<span class="badge wait">${esc(tr(f.invited ? 'دُعي، لم يُنشئ حسابا' : 'لم يُدعَ'))}</span>` },
       { t: 'الطلبات', r: 1, h: f => `<span class="num">${f.requests}</span>` }, { t: 'هذا الشهر', r: 1, h: f => `<span class="num">${f.month}</span>` }, { t: 'قبلها المكتب', r: 1, h: f => `<span class="num">${f.accepted}</span>` },
@@ -9248,7 +9249,27 @@ PV.lawfirms = async page => {
       x.firms, { onRow: pcan('subs'), empty: 'لا توجد مكاتب شريكة بعد' })}</div>`;
   if ($('#lfnew', page)) $('#lfnew', page).onclick = () => form(null, null);
   if (pcan('subs')) bindRows(page, x.firms, f => form(f, null));
-  $$('[data-lfa]', page).forEach(b => b.onclick = () => form(null, apps.find(a => a.id === b.dataset.lfa)));
+  // 0243: the application in full, the verification checklist, and approval once every step is done
+  const FT = { individual: 'مكتب محاماة فردي', professional_company: 'شركة محاماة مهنية', foreign: 'مكتب محاماة أجنبي مرخص' };
+  const RL = { owner: 'مالك المكتب', partner: 'شريك في المكتب', manager: 'مدير المكتب', lawyer: 'محام في المكتب' };
+  const CK = [['applicant_license', 'تحققت من رخصة المحاماة لمقدم الطلب'], ['firm_license', 'تحققت من ترخيص المكتب'], ['cr', 'تحققت من سجل الشركة المهنية'], ['call', 'اتصلت بالمكتب وتأكدت من البيانات']];
+  $$('[data-lfv]', page).forEach(b => b.onclick = () => { const a = apps.find(x => x.id === b.dataset.lfv), need = CK.filter(([k]) => k !== 'cr' || a.firm_type === 'professional_company');
+    const row = (t, v) => v ? `<tr><th style="text-align:start;padding:4px 8px;white-space:nowrap">${esc(tr(t))}</th><td style="padding:4px 8px" data-nt>${v}</td></tr>` : '';
+    modal(tr('طلب انضمام') + ' · ' + a.name, `<h3 style="margin-top:0">${esc(tr('بيانات المكتب'))}</h3><table class="small">${row('اسم المكتب', esc(a.name))}${row('نوع المكتب', esc(tr(FT[a.firm_type] || '—')))}
+        ${row('رقم ترخيص المكتب', `<span dir="ltr" class="num">${esc(a.license_no)}</span>`)}${row('رقم سجل الشركة المهنية', a.cr_no ? `<span dir="ltr" class="num">${esc(a.cr_no)}</span>` : '')}${row('المدينة', esc(a.city || ''))}${row('العنوان', esc(a.address || ''))}${row('العنوان الوطني المختصر', a.short_address ? `<span dir="ltr" class="num">${esc(a.short_address)}</span>` : '')}${row('على الخرائط', a.map_url ? `<a href="${esc(a.map_url)}" target="_blank" rel="noopener noreferrer">${esc(tr('افتح الموقع'))}</a>` : '')}
+        ${row('سنة التأسيس', a.founded_year ? `<span class="num">${a.founded_year}</span>` : '')}${row('عدد المحامين المرخصين', a.lawyers_count ? `<span class="num">${a.lawyers_count}</span>` : '')}${row('تخصصات المكتب', esc((a.specialties || []).join('، ')))}
+        ${row('لغات الخدمة', esc((a.languages || []).join('، ')))}${row('الموقع الإلكتروني', a.website ? `<a href="${esc(/^https?:/i.test(a.website) ? a.website : 'https://' + a.website)}" target="_blank" rel="noopener noreferrer" dir="ltr">${esc(a.website)}</a>` : '')}${row('نبذة عن المكتب', esc(a.note || ''))}</table>
+      <h3>${esc(tr('مقدم الطلب'))}</h3><table class="small">${row('الاسم', esc(a.contact_name))}${row('الصفة', esc(tr(RL[a.applicant_role] || '—')))}${row('رقم رخصة المحاماة', a.applicant_license ? `<span dir="ltr" class="num">${esc(a.applicant_license)}</span>` : '')}
+        ${row('الجوال', `<span dir="ltr" class="num">${esc(a.phone)}</span>`)}${row('البريد', `<span dir="ltr">${esc(a.email)}</span>`)}${row('أقر بالإقرارات الأربعة', a.consents && a.consents.at ? `<span class="num">${esc(String(a.consents.at).slice(0, 16).replace('T', ' '))}</span>` : '')}</table>
+      <h3>${esc(tr('التحقق قبل القبول'))}</h3><p class="small muted">${esc(tr('تحقق يدويا من رخصة المحامي وترخيص المكتب عبر خدمات الاستعلام الرسمية، ثم سجّل كل بند. لا يمكن قبول المكتب قبل اكتمال البنود.'))}</p>
+      ${need.map(([k, t]) => `<label class="row small" style="gap:8px;margin:4px 0"><input type="checkbox" data-ck="${k}" style="width:auto" ${a.checks && a.checks[k] ? 'checked' : ''}> ${esc(tr(t))}${a.checks && a.checks[k] ? ` <span class="muted">(${esc(a.checks[k].by || '')} · <span class="num">${esc(String(a.checks[k].at).slice(0, 10))}</span>)</span>` : ''}</label>`).join('')}
+      ${field('ملاحظة التحقق', `<textarea id="lfcn" rows="2" maxlength="1000">${esc(a.check_note || '')}</textarea>`)}
+      <div class="row" style="gap:8px;margin-top:10px"><button type="button" class="btn" id="lfcs">${esc(tr('حفظ التحقق'))}</button><button type="button" class="btn pri" id="lfok" ${a.verified_at ? '' : 'disabled'}>${esc(tr('قبول المكتب'))}</button></div>`, { wide: true });
+    $('#lfcs').onclick = () => busy($('#lfcs'), async () => { try {
+      for (const x of $$('[data-ck]')) { const k = x.dataset.ck, on = !!(a.checks && a.checks[k]); if (x.checked !== on) await db.rpc('platform_law_app_check', { p_id: a.id, p_key: k, p_ok: x.checked, p_note: $('#lfcn').value }); }
+      if (!$$('[data-ck]').length || $('#lfcn').value !== (a.check_note || '')) await db.rpc('platform_law_app_check', { p_id: a.id, p_key: 'call', p_ok: !!(a.checks && a.checks.call) || !!($('[data-ck="call"]') || {}).checked, p_note: $('#lfcn').value });
+      toast(tr('تم الحفظ')); $('#dlg').close(); platformView(); } catch (e) { toast(e.message); } });
+    $('#lfok').onclick = () => { $('#dlg').close(); form(null, a); }; });
   $$('[data-lfr]', page).forEach(b => b.onclick = () => busy(b, async () => { await db.rpc('platform_law_app_reject', { p_id: b.dataset.lfr }); platformView(); }));
   $$('[data-lfi]', page).forEach(b => b.onclick = ev => { ev.stopPropagation(); busy(b, async () => { try { await db.rpc('platform_law_firm_invite', { p_firm: b.dataset.lfi }); toast(tr('يصل المكتب بريد برمزه ورابط الإعداد خلال دقائق')); platformView(); } catch (e) { toast(e.message); } }); });
 };
@@ -17306,7 +17327,7 @@ VIEWS['#/legal'] = async (page, arg, q) => {
       <div class="grid" style="margin-bottom:14px">${fs.map(f => `<div class="card"><h3 style="margin-top:0" data-nt>${esc(LANG === 'en' && f.name_en ? f.name_en : f.name)}</h3>
           <div class="small muted">${esc(tr('رقم الترخيص'))} <span class="num" dir="ltr">${esc(f.license_no)}</span>${f.city ? ' · ' + esc(f.city) : ''}${f.rating ? ` · ★ <span class="num">${f.rating}</span> (<span class="num">${f.ratings}</span>)` : ''}</div>
           ${(f.specialties || []).length ? `<div style="margin:6px 0">${f.specialties.map(x => `<span class="badge" data-nt>${esc(x)}</span>`).join(' ')}</div>` : ''}
-          ${f.about ? `<p class="small" data-nt>${esc(f.about)}</p>` : ''}${f.phone ? `<p class="small"><a href="tel:${esc(String(f.phone).replace(/[^0-9+]/g, ''))}" dir="ltr">${esc(f.phone)}</a></p>` : ''}<button type="button" class="btn pri sm" data-lfo="${f.id}">${esc(tr('تواصل مع المكتب'))}</button></div>`).join('')
+          ${f.about ? `<p class="small" data-nt>${esc(f.about)}</p>` : ''}${f.phone ? `<p class="small"><a href="tel:${esc(String(f.phone).replace(/[^0-9+]/g, ''))}" dir="ltr">${esc(f.phone)}</a></p>` : ''}${f.address ? `<p class="small" data-nt>${esc(f.address)}${f.map_url ? ` · <a href="${esc(f.map_url)}" target="_blank" rel="noopener noreferrer">${esc(tr('على الخرائط'))}</a>` : ''}</p>` : ''}${f.website ? `<p class="small"><a href="${esc(/^https?:/i.test(f.website) ? f.website : 'https://' + f.website)}" target="_blank" rel="noopener noreferrer" dir="ltr">${esc(f.website)}</a></p>` : ''}<button type="button" class="btn pri sm" data-lfo="${f.id}">${esc(tr('تواصل مع المكتب'))}</button></div>`).join('')
         || `<div class="card muted">${esc(tr('لا توجد مكاتب شريكة بعد'))}</div>`}</div>
       <div class="card"><h2>${esc(tr('طلباتي للمكاتب'))}</h2><p class="small muted">${esc(tr('افتح الطلب للمحادثة مع المكتب وإرسال المستندات والاتصال صوتا أو فيديو.'))}</p>${tbl([{ t: 'الموضوع', h: r => `<b data-nt>${esc(r.subject)}</b>${unr[r.id] ? ` <span class="badge wait"><span class="num">${unr[r.id]}</span> ${esc(tr('جديد'))}</span>` : ''}` }, { t: 'مكتب المحاماة', h: r => `<span data-nt>${esc(fn(r.firm_id))}</span>` },
         { t: 'الحالة', h: r => `<span class="badge ${RST[r.status][1]}">${esc(tr(RST[r.status][0]))}</span>` }, { t: 'التاريخ', h: r => `<span class="num">${esc(String(r.created_at).slice(0, 10))}</span>` }], rq, { onRow: true, empty: 'لا توجد طلبات' })}</div>`;
