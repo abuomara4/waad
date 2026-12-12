@@ -42,7 +42,7 @@ VIEWS['#/pos'] = async page => {
   let gift = null;     // { code, balance } from gift_card_check (0207): a gift card or customer credit pays part of the bill
   const extra = it => Math.max(promoPct(promos, it), coupon && promoFits(coupon, it) ? +coupon.pct : 0);   // promotion %, on top of which the cashier's limit applies
   const add = (it, q = 1) => { const l = cart.find(x => x.it.id === it.id); if (l) l.qty = r2(l.qty + q); else cart.push({ it, qty: q, disc: Math.max(extra(it), n0($('#pdall', page) && $('#pdall', page).value)) }); draw(); };
-  const tot = () => { let net = 0, vat = 0, disc = 0; cart.forEach(l => { const p = priceOf(l), a = r2(l.qty * p); net += a; vat += r2(a * n0(l.it.vat_rate == null ? 15 : l.it.vat_rate) / 100); disc += r2(l.qty * (n0(l.it.sale_price) - p)); });
+  const tot = () => { let net = 0, vat = 0, disc = 0; cart.forEach(l => { const p = priceOf(l), a = r2(l.qty * p); net += a; vat += r2(a * sVat(n0(l.it.vat_rate == null ? 15 : l.it.vat_rate)) / 100); disc += r2(l.qty * (n0(l.it.sale_price) - p)); });
     return { net: r2(net), vat: r2(vat), total: r2(net + vat), disc: r2(disc) }; };
   const okDisc = (d, it) => mgr || d <= (it ? extra(it) : 0) + lim + 0.0001;
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('نقطة البيع'))}</h1><div class="muted">${esc(tr('وردية'))} <span class="num">${esc(shift.no)}</span> · ${esc(tr('منذ'))} <span class="num">${esc(String(shift.opened_at).slice(11, 16))}</span></div></div>
@@ -146,7 +146,7 @@ VIEWS['#/pos'] = async page => {
       if (!party) { try { const [w] = await db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', name: 'eq.' + POS_CASH, select: 'id' });
         party = w ? w.id : (await db.ins('parties', { company_id: S.cid, kind: 'customer', name: POS_CASH }))[0].id; LS.set('waad.poscash.' + S.cid, party); }
         catch (er) { if (typeof netErr === 'function' && netErr(er) && LS.get('waad.poscash.' + S.cid)) party = LS.get('waad.poscash.' + S.cid); else throw er; } }
-      const doc = { party, points: pts, coupon: coupon ? coupon.code : null, lines: cart.map(l => ({ item: l.it.id, qty: l.qty, price: priceOf(l) })) }; let res;
+      const doc = { party, points: pts, coupon: coupon ? coupon.code : null, lines: cart.map(l => ({ item: l.it.id, qty: l.qty, price: priceOf(l), vat: sVat(n0(l.it.vat_rate == null ? 15 : l.it.vat_rate)) })) }; let res;
       try { res = gAmt > 0 ? await db.rpc('pos_sale_gift', { p_company: S.cid, p_shift: shift.id, p_doc: doc, p_cash: cash, p_card: card, p_cheque: cheque, p_gift_code: gift.code, p_gift: gAmt })
         : await db.rpc('pos_sale_pts', { p_company: S.cid, p_shift: shift.id, p_doc: doc, p_cash: cash, p_card: card, p_cheque: cheque }); }
       catch (er) {   // no connection: the sale waits on this device (0166) — cash or card only, no points, no credit
@@ -210,7 +210,7 @@ async function posReceipt(id, lines, pay) {
   const how = parts.length === 1 && rest <= 0 ? parts[0][1] : !parts.length ? 'آجل Credit' : '';
   const w = document.createElement('div'); w.className = 'rcpt'; w.setAttribute('data-nt', ''); w.dir = 'rtl';
   w.innerHTML = `<div style="text-align:center">${c.logo ? `<img src="${esc(c.logo)}" alt="" style="max-height:18mm;max-width:50mm">` : ''}<div style="font-weight:700;font-size:12pt">${esc(c.name || '')}</div>
-      ${c.vat_no ? `<div>الرقم الضريبي VAT <span class="num">${esc(c.vat_no)}</span></div>` : ''}<div style="font-weight:700;margin-top:2mm">فاتورة ضريبية مبسطة<br>Simplified Tax Invoice</div>
+      ${c.vat_no ? `<div>الرقم الضريبي VAT <span class="num">${esc(c.vat_no)}</span></div>` : ''}<div style="font-weight:700;margin-top:2mm">${c.vat_no ? 'فاتورة ضريبية مبسطة<br>Simplified Tax Invoice' : 'فاتورة<br>Invoice'}</div>
       <div>${esc(doc.no)} · <span class="num">${esc(String(doc.created_at || '').slice(0, 16).replace('T', ' '))}</span></div></div>
     <table style="width:100%;border-collapse:collapse;margin-top:2mm">${lines.map(l => `<tr><td>${esc(l.it.name)}<br><span class="num">${+l.qty} × ${money(l.price)}</span>${n0(l.disc) ? ` <span class="num">(−${n0(l.disc)}%)</span>` : ''}</td><td class="num" style="text-align:end;vertical-align:bottom">${money(r2(l.qty * l.price))}</td></tr>`).join('')}</table>
     <div style="border-top:1px dashed #000;margin-top:2mm;padding-top:2mm">

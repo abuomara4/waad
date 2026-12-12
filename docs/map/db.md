@@ -198,7 +198,6 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0084_guide_quiz.sql**: guide_quiz_submit
 - **0086_manager_override.sql**: request_override
 - **0087_qa_access_dates.sql**: has_role, is_member, member_live, my_employee, my_ended, my_role
-- **0089_employee_delete.sql**: employee_delete
 - **0090_roles_purchasing.sql**: proj_can, step_label
 - **0091_asset_details.sql**: asset_details
 - **0092_review_cycle_add.sql**: review_cycle_add
@@ -343,3 +342,5 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0242_plans_v2.sql**: appr_tier_guard, gov_cos, group_need, group_tier_guard, it_cos, it_ticket_system, it_tier_guard, legal_dept_cos, legal_tier_guard, my_plan, tier_cos, tier_need, tier_ok, tier_rank
 - **0243_law_firm_questionnaire.sql**: law_app_checks_needed, law_app_place_copy, law_app_verified_guard, law_firm_apply, law_firms_list, platform_law_app_check
 - **0244_owner_more_companies.sql**: my_owned_companies, owner_company_create
+- **0245_vat_registered_only.sql**: sil_vat_registered
+- **0246_employee_delete_draft_payroll.sql**: employee_delete

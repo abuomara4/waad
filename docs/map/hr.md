@@ -29,3 +29,4 @@ HR may delegate `hr_pay_prep` (#/delegate): the delegate prepares, recalculates 
 
 ## GCC nationals' social insurance (0215, owner 2026-12-08)
 A GCC national working in the Kingdom is insured under the GCC extension of insurance protection at his own country's rates, which differ by country and change. Waad states no rate: HR enters `employees.gcc_emp_pct` / `gcc_er_pct` from GOSI's monthly bill (employee form); `gosi_emp_for` / `gosi_er_for` use them in `payroll_line_recalc` for a non-Saudi with the fields set, on the same base (basic + housing, 1,500–45,000). Empty = the old rule (2% hazards, employer only).
+- Delete an employee added by mistake (0089 → 0246, owner 2026-12-12): `employee_delete` first removes his lines from draft payroll runs nobody signed (`hr_ok_at` and `fin_ok_at` null); a signed draft, an approved or paid run, or any request/document still refuses. Note: an edited payroll line clears the run's signatures (0113 `payroll_lines_unsign`).

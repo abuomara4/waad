@@ -93,7 +93,7 @@ function invoiceSheet({ key, doc, lines, party, im, am, paid, cn, ref }) {
   const L = (ar, en) => `<div>${ar}</div><div class="iv-en" dir="ltr">${en}</div>`;
   const dn = !cn && doc.doc_type === 'debit';
   const title = dn ? (b2b ? ['إشعار مدين للفاتورة الضريبية', 'Tax Invoice Debit Note'] : ['إشعار مدين للفاتورة الضريبية المبسطة', 'Simplified Tax Invoice Debit Note']) : cn ? (b2b ? ['إشعار دائن للفاتورة الضريبية', 'Tax Invoice Credit Note'] : ['إشعار دائن للفاتورة الضريبية المبسطة', 'Simplified Tax Invoice Credit Note'])
-    : sale ? (b2b ? ['فاتورة ضريبية', 'Tax Invoice'] : ['فاتورة ضريبية مبسطة', 'Simplified Tax Invoice']) : ['فاتورة مشتريات', 'Purchase Bill'];
+    : sale ? (!vatReg() ? ['فاتورة', 'Invoice'] : b2b ? ['فاتورة ضريبية', 'Tax Invoice'] : ['فاتورة ضريبية مبسطة', 'Simplified Tax Invoice']) : ['فاتورة مشتريات', 'Purchase Bill'];
   const qr = sale ? zatcaQr(doc, 118) : '';
   const nm = l => { if (l.item_id) { const it = im[l.item_id] || {}; return [it.name || '', it.name_en || enOf(it.name || '')]; } const a = am[l.account_code] || ''; return [l.account_code + ' · ' + a, l.account_code + ' · ' + enOf(a)]; };
   const vat = l => Math.round(n0(l.amount) * n0(l.vat_rate)) / 100;

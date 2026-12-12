@@ -690,6 +690,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أو رد	or reversal
 أو رفع أجور السعوديين المحتسبين جزئيا	or raise the wages of Saudis counted partially
 أو رفع أجور السعوديين المحتسبين جزئياً	or raise the wages of Saudis counted partially
+أو سجّل الرقم الضريبي في إعدادات المنشأة	or record the VAT number in the company settings
 أو سنة معادة	or a repeated year
 أو شارك رابط المحادثة مباشرة	Or share the chat link directly
 أو صور أو نص أو	or images, text or
@@ -1488,6 +1489,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اجتماع جديد	New meeting
 اجتماعات قادمة	Upcoming meetings
 اجتماعات منعقدة بلا محضر	Meetings held without minutes
+اجعل نسبة الضريبة	set the VAT rate to
 اجعله الافتراضي	Make default
 اجمالي	Total
 اجمع طلبات الدعم المتكررة تحت مشكلة واحدة	Group repeated support tickets under one problem
@@ -7188,6 +7190,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 دكتوراه	PhD
 دليل الاستخدام	User guide
 دليل الحسابات	Chart of accounts
+دليل الفوترة الضريبية	Tax invoicing guideline
 دليل الموظف في نظام وعد	Employee guide to Waad
 دليل الموظفين	Staff directory
 دوام	Duty
@@ -8449,6 +8452,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 طلب وظيفة	Position request
 طلبات أخرى	Other requests
 طلبات أو رواتب أو مستندات	requests, payroll or documents
+طلبات أو رواتب معتمدة أو مستندات	requests, approved payroll or documents
 طلبات إعادة كلمة المرور	Password requests
 طلبات إعادة كلمة مرور من الموظفين	password requests from employees
 طلبات الاستيضاح	Requests for information
@@ -8787,6 +8791,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 عند التجديد عدّل تاريخ الانتهاء أو أضف المستند الجديد	On renewal, update the expiry date or add the new document
 عند التحديد يرى موظفي هذه الفروع ومستنداتها فقط	When ticked, they see only these branches' staff and documents
 عند التحديد يرى موظفي هذه الفروع ومستنداتها فقط، وسجله هو دائما.	When ticked, they see only these branches' staff and documents, and always their own record.
+عند التسجيل أضف الرقم الضريبي في إعدادات المنشأة	Once registered, add the VAT number in the company settings
 عند التسليم سجّل اسم المستلم وتوقيعه أو صورة	At the door, record the receiver's name and signature or a photo
 عند التفعيل يحصل موقعك على شيفرة قصيرة تضيف زر محادثة	Once switched on, your website gets a short code that adds a chat button
 عند التنفيذ يتحرك الموعد التالي تلقائيا	when done, the next date moves automatically
@@ -9089,6 +9094,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فقط المالك يغيّر صلاحية المالك	Only an owner can change an owner's role
 فقط المالك يمنح صلاحية المالك	Only an owner can grant the owner role
 فلا تنشره	so do not share it
+فلا تُحصَّل الضريبة	so no VAT is collected
 فلا يتعطل فرع بسبب فرع آخر	so one branch is never held up by another
 فلا يرى أحد بريد غيره	so nobody sees anyone else's address
 فلا يُخصم	so nothing is deducted
@@ -9930,6 +9936,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا توجد وظائف متاحة حاليا	No open jobs at the moment
 لا توجد وظائف مفتوحة	No open positions
 لا توجد وكالات مسجلة	No powers of attorney recorded
+لا تُحصَّل الضريبة وتصدر فاتورة عادية	no VAT is charged and a plain invoice is issued
+لا تُحصَّل الضريبة وتصدر فاتورة عادية. عند التسجيل أضف الرقم الضريبي في إعدادات المنشأة.	no VAT is charged and a plain invoice is issued. Once registered, add the VAT number in the company settings.
 لا تُحفظ التغييرات	changes are not saved
 لا تُدفع	it cannot be paid
 لا تُدفع قبل اعتمادها	it cannot be paid before approval
@@ -11574,6 +11582,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 من ميزان المراجعة في نظامك السابق	from the trial balance of your previous system
 من نظام العمل	of the Labor Law
 من نظام ضريبة الدخل والمادة	of the Income Tax Law and Article
+من نظام ضريبة القيمة المضافة	of the VAT Law
 من نظامك الحالي	From your current system
 من وظيفة	From job
 من وعد	From Waad
@@ -11635,6 +11644,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 منشأتك تمنع اعتماد ما يتجاوز الموازنة	Your company blocks approving anything over budget
 منشأتك تمنع اعتماد ما يتجاوزها	your company blocks approving what exceeds it
 منشأتك تمنع الاعتماد النهائي لما يتجاوز الموازنة	your company blocks the final approval of what exceeds the budget
+منشأتك غير مسجلة في ضريبة القيمة المضافة	Your company is not registered for VAT
+منشأتك غير مسجلة في ضريبة القيمة المضافة: لا تُحصَّل الضريبة وتصدر فاتورة عادية. عند التسجيل أضف الرقم الضريبي في إعدادات المنشأة.	Your company is not registered for VAT: no VAT is charged and a plain invoice is issued. Once registered, add the VAT number in the company settings.
 منشئ الطلبات	Request builder
 منصب	Position
 منصب جديد	New position
@@ -12493,6 +12504,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وخطابات الضمان بغطائها النقدي وتنبيه قبل انتهائها بـ	and letters of guarantee with their cash margin and an alert before expiry by
 ودائنية كل مورد	what you owe each supplier
 ودخوله إن وُجد	and his sign-in, if any
+ودخوله إن وُجد، ويخرج من مسودة المسير التي لم يوقّعها أحد. لا يُحذف إذا كانت عليه أي حركات (طلبات أو رواتب معتمدة أو مستندات)؛ أنهِ خدمته بدلا من ذلك.	and his sign-in if any, and he leaves a draft payroll nobody has signed. He is not deleted if anything is recorded for him (requests, approved payroll or documents); end his service instead.
 وذلك استنادا إلى المادة	pursuant to Article
 وذلك استناداً إلى المادة	pursuant to Article
 وراجع التوقع كل شهر	and review the forecast every month
@@ -12794,6 +12806,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ويحق لك العدول عنها خلال	You may withdraw it within
 ويحمي الأجهزة المشتركة والمتروكة مفتوحة	and protects shared devices and ones left open
 ويختار المعتمد واحدا من كل نوع	and the approver picks one of each kind
+ويخرج من مسودة المسير التي لم يوقّعها أحد	and he leaves a draft payroll nobody has signed
 ويدخل كل واحد برمز المكتب واسم المستخدم	and each signs in with the firm code and a username
 ويراها مالك المنشأة في إعداداته	and the company owner sees it in settings
 ويرى الجميع تقدم أهداف المنشأة والأقسام	and everyone sees the progress of company and department objectives

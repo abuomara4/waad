@@ -3057,6 +3057,22 @@ select t.err($$select public.employee_delete('$$ || :'del2' || $$')$$, 'حركا
 select public.employee_delete(:'del1');
 reset role;
 select t.ok(not exists(select 1 from public.employees where id = :'del1') and exists(select 1 from public.requests where employee_id = :'del2'), 'delete employee: a clean record added by mistake is deleted; the other keeps its request');
+-- 0246: his line in an unsigned draft run goes with him; a signed draft still stops the deletion
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic)
+ values (:'cid', 'DEL3', 'سجل في مسودة', true, 'm', 'فني', '2026-01-01', 5000) returning id as del3 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic)
+ values (:'cid', 'DEL4', 'سجل في مسودة موقعة', true, 'm', 'فني', '2026-01-01', 5000) returning id as del4 \gset
+insert into public.payroll_runs(company_id, year, month, status) values (:'cid', 2031, 1, 'draft') returning id as drun \gset
+insert into public.payroll_runs(company_id, year, month, status) values (:'cid', 2031, 2, 'draft') returning id as srun \gset
+insert into public.payroll_lines(run_id, employee_id, basic, housing, transport, gross, net) values (:'drun', :'del3', 5000, 0, 0, 5000, 5000), (:'srun', :'del4', 5000, 0, 0, 5000, 5000);
+update public.payroll_runs set hr_ok_at = now() where id = :'srun';   -- signed after its lines (an edited line clears the signatures, 0113)
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.employee_delete(:'del3');
+select t.err($$select public.employee_delete('$$ || :'del4' || $$')$$, 'حركات مرتبطة', 'delete employee (0246): a draft run already signed by HR still stops the deletion');
+reset role;
+select t.ok(not exists(select 1 from public.employees where id = :'del3') and not exists(select 1 from public.payroll_lines where run_id = :'drun'),
+  'delete employee (0246): a record added by mistake leaves an unsigned draft run with it');
+delete from public.payroll_lines where run_id in (:'drun', :'srun'); delete from public.payroll_runs where id in (:'drun', :'srun'); delete from public.employees where id = :'del4';
 
 -- ================= SEPARATE JOB ROLES AND THE PURCHASING STEP (0090) =================
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
@@ -4361,7 +4377,7 @@ select t.ok((select group_id is null from public.companies where id = :'cid3') a
 reset role;
 -- group reports (0141)
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
-select public.group_company_create(:'grp', 'شركة المقاولات', null, null, true) as cid4 \gset
+select public.group_company_create(:'grp', 'شركة المقاولات', '311111111100013', null, true) as cid4 \gset
 select public.post_manual_journal(:'cid4', current_date, 'إيراد اختبار', '[{"a":"1120","d":1000},{"a":"4100","c":1000}]');
 select t.ok((select amount from public.group_income_statement(:'grp', current_date - 365, current_date) where section = 'net_profit')
     = (select sum(x.amount) from (select amount from public.income_statement(:'cid', current_date - 365, current_date) where section = 'net_profit'
@@ -7349,6 +7365,16 @@ select set_config('request.jwt.claim.sub', :'u_fin', false); set role authentica
 select t.ok(not exists(select 1 from public.my_companies() where company_id = :'cid_own') and (select count(*) = 0 from public.employees where company_id = :'cid_own'),
   'separate companies (0244): staff of the first company see nothing of the new one');
 reset role;
+
+-- VAT only for a registered company (0245, ZATCA tax invoicing guideline 4.1.3, VAT Law Article 44)
+insert into public.parties(company_id, kind, name) values (:'cid_own', 'customer', 'عميل المتجر') returning id as vp \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'cid_own', 'S-1', 'خدمة تركيب', 'service', 'خدمة', 100) returning id as vit \gset
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.post_sales_invoice('$$ || :'cid_own' || $$', jsonb_build_object('party', '$$ || :'vp' || $$', 'date', current_date, 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'vit' || $$', 'qty', 1, 'price', 100))))$$,
+  'غير مسجلة في ضريبة القيمة المضافة', 'vat (0245): a company without a VAT number cannot charge VAT');
+select public.post_sales_invoice(:'cid_own', jsonb_build_object('party', :'vp', 'date', current_date, 'lines', jsonb_build_array(jsonb_build_object('item', :'vit', 'qty', 1, 'price', 100, 'vat', 0)))) as vinv \gset
+reset role;
+select t.ok((select vat = 0 and total = 100 from public.sales_invoices where id = :'vinv'), 'vat (0245): the same sale at 0% is issued as a plain invoice');
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

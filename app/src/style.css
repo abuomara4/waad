@@ -594,6 +594,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body:has(dialog[open]) .asfab{display:none}
 @media(max-width:700px){.asfab .asft{display:none}.asfab{padding:4px!important;bottom:calc(14px + env(safe-area-inset-bottom))}.asfab .asav{width:40px;height:40px;font-size:18px}}
 @media print{.asfab{display:none!important}}
+/* phones: the corner button steps aside while typing, sits smaller on narrow screens, and the page ends above it */
+@media(max-width:700px){body:has(#page input:focus,#page select:focus,#page textarea:focus) .asfab{display:none}#page{padding-bottom:72px}}
+@media(max-width:380px){.asfab{bottom:calc(10px + env(safe-area-inset-bottom));inset-inline-end:10px}.asfab .asav{width:34px;height:34px;font-size:15px}}
 body:has(.wv.mini) .asfab{bottom:calc(190px + env(safe-area-inset-bottom))}
 body:has(#asfab:not([hidden])) .page{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 /* sign-in: logo first, then the company code, then employee | management */

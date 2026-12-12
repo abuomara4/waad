@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('12 ديسمبر 2026', '12 December 2026', [
+  ('المنشأة غير المسجلة في ضريبة القيمة المضافة لا تُحصّل الضريبة وتصدر فاتورة عادية، كما في دليل الفوترة الضريبية من الهيئة (4.1.3) والمادة 44 من النظام', 'A company not registered for VAT charges no VAT and issues a plain invoice, as in ZATCA\'s tax invoicing guideline (4.1.3) and Article 44 of the VAT Law'),
+  ('حذف موظف أُضيف بالخطأ يُخرجه من مسودة المسير التي لم يوقّعها أحد، وزر «اسأل رشيد» يتنحى وقت الكتابة على الجوال', 'Deleting an employee added by mistake takes him out of an unsigned draft payroll, and the «Ask Rasheed» button steps aside while typing on phones'),
   ('الرئيسية أسرع: كل أرقامها تُطلب معا بدل واحد بعد الآخر', 'The home screen is faster: all its figures are asked for at once instead of one after another'),
   ('فاتورة البيع تعرض الكمية المتوفرة تحت كل صنف، والفاتورة التي عليها دفعة تشرح كيف تُلغى', 'The sales invoice shows the stock available under each item, and a paid invoice explains how to cancel it'),
   ('رسائل أوضح في كل النظام: القائمة الفارغة تُسمّى باسمها، والتاريخ الناقص يُطلب كاملا', 'Clearer messages across the system: an empty list is named, and a half-typed date asks to be completed'),

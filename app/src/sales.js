@@ -69,7 +69,7 @@ async function soForm(page, kind, id, q) {
   const draw = () => {
     $('#lb', page).innerHTML = lines.map((l, i) => `<tr data-i="${i}"><td style="min-width:200px"><select data-f="item"><option value="">—</option>${itemOpts}</select></td><td><input data-f="desc" value="${esc(l.desc || '')}" style="min-width:140px"></td>
       <td><input data-f="qty" type="number" step="0.001" min="0" value="${esc(l.qty == null ? 1 : l.qty)}" style="width:80px"></td><td><input data-f="price" type="number" step="0.01" min="0" value="${esc(l.price == null ? '' : l.price)}" style="width:110px"></td>
-      <td><input data-f="disc" type="number" step="0.01" min="0" max="100" value="${esc(l.disc || 0)}" style="width:75px"></td><td><select data-f="vat" style="width:80px">${opt(15, '15%', l.vat == null ? 15 : l.vat)}${opt(0, '0%', l.vat)}</select></td>
+      <td><input data-f="disc" type="number" step="0.01" min="0" max="100" value="${esc(l.disc || 0)}" style="width:75px"></td><td><select data-f="vat" style="width:80px">${opt(15, '15%', l.vat == null ? sVat(15) : l.vat)}${opt(0, '0%', l.vat)}</select></td>
       <td class="r num" data-amt></td><td><button type="button" class="btn sm" data-rm aria-label="حذف البند">×</button></td></tr>`).join('');
     $$('tr', $('#lb', page)).forEach(tr => { $('[data-f=item]', tr).value = lines[+tr.dataset.i].item || ''; });
     calc();
@@ -79,7 +79,7 @@ async function soForm(page, kind, id, q) {
     $('#tg', page).textContent = money(g); $('#td', page).textContent = money(g - s); $('#ts', page).textContent = money(s); $('#tv', page).textContent = money(v); $('#tt', page).textContent = money(s + v); };
   $('#lb', page).addEventListener('input', e => { const tr = e.target.closest('tr'); if (!tr) return; const l = lines[+tr.dataset.i], f = e.target.dataset.f; l[f] = e.target.value;
     if (f === 'price') l.pman = true;
-    if (f === 'item') { l.pman = false; const it = L.im[l.item]; if (it) { l.price = it.sale_price; $('[data-f=price]', tr).value = it.sale_price; } if (it) { l.vat = n0(it.vat_rate == null ? 15 : it.vat_rate); $('[data-f=vat]', tr).value = String(l.vat); } }
+    if (f === 'item') { l.pman = false; const it = L.im[l.item]; if (it) { l.price = it.sale_price; $('[data-f=price]', tr).value = it.sale_price; } if (it) { l.vat = sVat(n0(it.vat_rate == null ? 15 : it.vat_rate)); $('[data-f=vat]', tr).value = String(l.vat); } }
     if ((f === 'item' || f === 'qty') && l.item && typeof plApply === 'function') plApply(l, $('[name=party]', page).value, l.item, n0(l.qty == null ? 1 : l.qty), () => { $('[data-f=price]', tr).value = l.price; calc(); });
     calc(); });
   if ($('[name=party]', page)) $('[name=party]', page).addEventListener('change', () => $$('tr', $('#lb', page)).forEach(tr => { const l = lines[+tr.dataset.i]; if (l && l.item && typeof plApply === 'function') plApply(l, $('[name=party]', page).value, l.item, n0(l.qty == null ? 1 : l.qty), () => { $('[data-f=price]', tr).value = l.price; calc(); }); }));
@@ -88,7 +88,7 @@ async function soForm(page, kind, id, q) {
   draw();
   $('#sf', page).onsubmit = async e => {
     e.preventDefault(); const f = formData(e.target);
-    const ls = lines.filter(l => l.item).map(l => ({ item: l.item, qty: +(l.qty == null ? 1 : l.qty), price: +l.price, disc: +(l.disc || 0), vat: +(l.vat == null ? 15 : l.vat), desc: blank((l.desc || '').trim()) }));
+    const ls = lines.filter(l => l.item).map(l => ({ item: l.item, qty: +(l.qty == null ? 1 : l.qty), price: +l.price, disc: +(l.disc || 0), vat: +(l.vat == null ? sVat(15) : l.vat), desc: blank((l.desc || '').trim()) }));
     if (!ls.length) return showErr($('#serr', page), 'أضف بندا واحدا على الأقل');
     if (ls.some(l => !(l.qty > 0) || !(l.price >= 0) || isNaN(l.price))) return showErr($('#serr', page), 'تحقق من الكميات والأسعار');
     if (ls.some(l => l.disc < 0 || l.disc > 100)) return showErr($('#serr', page), 'نسبة الخصم بين 0 و 100');

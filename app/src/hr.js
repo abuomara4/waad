@@ -599,7 +599,7 @@ async function employeeForm(e, { linkMe } = {}) {
   _hd.addEventListener('change', () => { if (+_pd.value) _recalc(); });
   if (e && $('#mklogin', dlg)) $('#mklogin', dlg).onclick = () => createStaffLogin(e);
   if (e && $('#edel', dlg)) $('#edel', dlg).onclick = async () => {
-    if (!await confirmBox(tr('حذف سجل الموظف'), tr('يُحذف سجل') + ' ' + e.full_name + ' ' + tr('ودخوله إن وُجد. لا يُحذف إذا كانت عليه أي حركات (طلبات أو رواتب أو مستندات)؛ أنهِ خدمته بدلا من ذلك.'), tr('حذف'))) return;
+    if (!await confirmBox(tr('حذف سجل الموظف'), tr('يُحذف سجل') + ' ' + e.full_name + ' ' + tr('ودخوله إن وُجد، ويخرج من مسودة المسير التي لم يوقّعها أحد. لا يُحذف إذا كانت عليه أي حركات (طلبات أو رواتب معتمدة أو مستندات)؛ أنهِ خدمته بدلا من ذلك.'), tr('حذف'))) return;
     try { await db.rpc('employee_delete', { p_emp: e.id }); cache.emps = null; cache.logins = null; toast(tr('حُذف السجل')); route(); } catch (er) { toast(er.message); } };
   if (e && $('#rspw', dlg)) $('#rspw', dlg).onclick = () => resetStaffPassword(e);
   if (e && $('#linkself', dlg)) $('#linkself', dlg).onclick = async () => {

@@ -373,6 +373,10 @@ function emptyPick(d, e) {
   const none = ![...sel.options].some(o => o.value);
   return new Error(lab ? tr('اختر') + ' «' + lab + '»' + (none ? ' · ' + tr('القائمة فارغة: أضفه أولا من شاشته') : '') : tr('اختر قيمة لكل قائمة في النموذج'));
 }
+// 0245: a company not registered for VAT charges none (ZATCA tax invoicing guideline 4.1.3; VAT Law Article 44)
+const vatReg = () => !!String((S.company || {}).vat_no || '').trim();
+const sVat = v => vatReg() ? v : 0;
+const noVatNote = () => vatReg() ? '' : `<div class="note">${esc(tr('منشأتك غير مسجلة في ضريبة القيمة المضافة: لا تُحصَّل الضريبة وتصدر فاتورة عادية. عند التسجيل أضف الرقم الضريبي في إعدادات المنشأة.'))}</div>`;
 const confirmBox = (title, msg, okText = 'تأكيد') => new Promise(res => { modal(title, `<p>${esc(msg)}</p>`, { ok: okText, onOk: async () => res(true) }); $('#dlg').addEventListener('close', () => res(false), { once: true }); });
 
 /* ===== printing: every printout carries the company letterhead (logo, name, CR, VAT) ===== */
