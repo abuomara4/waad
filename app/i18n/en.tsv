@@ -2096,6 +2096,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اقامة	iqama
 اقبلها كتجربة بضغطة	Accept as a trial in one click
 اقتراح	Suggestion
+اقتربت من حد الترجمة لهذا الشهر	You are close to this month's translation allowance
 اقترح نسبة زيادة لكل موظف في فريقك مع السبب	Propose a raise % for each person in your team, with the reason
 اقترحنا أول أيام عمل بعد العطلة	We suggested the first working days after the holiday
 اقتطاع التلفيات لا يزيد على أجر	Damage deductions cannot exceed the wage of
@@ -4130,6 +4131,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المتوقع وقتها	Forecast at the time
 المجال	Area
 المجالس واللجان	Boards and committees
+المجانية	The free one
 المجلس أو اللجنة	Board or committee
 المجلس أو اللجنة ليس في منشأتك	The board or committee is not in your company
 المجموع	Total
@@ -4877,6 +4879,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 انتهى الاشتراك	Subscription ended
 انتهى التحقيق في هذه المخالفة	The investigation of this case has ended
 انتهى التفويض	Delegation ended
+انتهى حد الترجمة لهذا الشهر	This month's translation allowance is used up
 انتهى في	Ended on
 انتهى موعد الرد على هذا الطلب	The reply date for this request has passed
 انتهى هذا الرابط أو أُلغي	This link has expired or was revoked
@@ -4919,6 +4922,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 باقة جديدة	New plan
 باقتك فيها	Your plan includes
 باقي	remaining
+باقي على نهاية الشهر	Left until the end of the month
 باقي يوم واحد	1 day left
 باقي يومان	2 days left
 باكستاني	Pakistani
@@ -5705,6 +5709,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تراه الموارد البشرية فقط	only HR sees it
 تراها الموارد البشرية والمدير المباشر فقط	seen only by HR and the direct manager
 ترتيب الأعمدة في قالب مدد قد يختلف حسب البنك وإصدار المنصة	The column order of the Mudad template may differ by bank and platform version
+ترجمة الرسائل هذا الشهر	Message translation this month
 ترجمة رسائل المحادثة	Chat message translation
 ترحيل	Post
 ترحيل أشهر الإيراد المستحقة	Post the months of revenue due
@@ -5867,6 +5872,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تظلم من الجزاء	Grievance against the penalty
 تظلمات بانتظار البت	Grievances awaiting decision
 تظلمات من جزاءات بانتظار البت خلال	penalty grievances awaiting a decision within
+تظهر الرسائل كما كُتبت حتى بداية الشهر القادم أو ترقية الخطة في	messages show as written until next month or a plan upgrade in
 تظهر النتائج بعد	Results show after
 تظهر بالتكلفة مضافا إليها حصة المجموعة من أرباحها ومطروحا منها الأرباح الموزعة المستلمة	is shown at cost plus the group's share of its profit less dividends received
 تظهر في الفواتير والخطابات	they appear on invoices and letters
@@ -6020,6 +6026,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تغيير	Change
 تغيير الاسم	Rename
 تغيير الحالة	Change status
+تغيير الحد	Change the allowance
 تغيير الشعار	Change logo
 تغيير المسمى	Title change
 تغيير النص يرفع الإصدار ويطلب إقرار الموظفين من جديد	Changing the text raises the version and asks employees to acknowledge again
@@ -6703,6 +6710,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حد الائتمان أرقام فقط	Credit limit must be a number
 حد الائتمان لا يكون سالبا	Credit limit cannot be negative
 حد الائتمان لا يكون سالباً	Credit limit cannot be negative
+حد الترجمة الشهري	Monthly translation allowance
 حد الطلب	Reorder level
 حد الفرق المقبول صفر أو أكثر	The accepted difference is zero or more
 حد المطالبة	Per-claim limit
@@ -6714,6 +6722,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حد ساعات الاستئذان في الشهر	Permit hours per month
 حد سير البريد اليومي	Daily limit of e-mail CVs
 حد طلبات نسيان البصمة في الشهر	Forgotten-fingerprint requests per month
+حد غير صحيح	Invalid allowance
 حد لكل فئة مطالبة	A limit for each claim category
 حد للمطالبة الواحدة وحد شهري	a per-claim limit and a monthly limit
 حد ملفات المنشأة	Company file limit
@@ -6816,6 +6825,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حذف هذا المسار	Delete this path
 حرج	Critical
 حرجة	Critical
+حرف	characters
 حرفا أو رقما	letters or digits
 حرفا إنجليزيا أو رقما	English letters or digits
 حرفا والصقه هنا	characters and paste it here
@@ -7562,6 +7572,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 رقماً يبدأ وينتهي بـ	digits starting and ending with
 رقمه الضريبي	Their VAT number
 رقمه الوظيفي	their employee number
+رقِّ خطة	Upgrade the
 ركيزة أساسية	Core player
 رمز	Code
 رمز الأصل	Asset code
@@ -8555,6 +8566,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 عدد	number
 عدد أيام السنة المالية	Days in the financial year
 عدد أيام السنة المالية غير صحيح	The number of days in the financial year is not valid
+عدد الأحرف المسموح شهريا في خطة	The characters allowed each month on your
 عدد الأسرّة	Number of beds
 عدد الأشهر	Number of months
 عدد الأشهر من	Number of months from
@@ -8821,6 +8833,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 عند موعدها تصدرها بضغطة	when due, issue it with one click
 عند موعدها تصدرها من	When due, issue it from
 عند نقل الموظف	When moving the employee
+عندك في	plan in
 عندما يقل ما يمكن بيع الصنف به	When what an item can be sold for
 عنده الآن	With them now
 عنوان	Address
@@ -9276,6 +9289,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 قبضه وردّه يتمان كالمعتاد في المالية	it is received and returned as usual in finance
 قبل	before
 قبل أمر التغيير	Before change order
+قبل أن يكتمل	before it is used up
 قبل إقفال الشهر تأكد من هذه الخطوات	Before closing the month check these steps
 قبل التسليم	Before handover
 قبل الحفظ	before saving

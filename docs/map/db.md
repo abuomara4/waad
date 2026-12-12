@@ -129,6 +129,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0241_law_firm_chat_calls.sql**: law_firm_calls, law_firm_files
 - **0247_user_lang.sql**: user_langs
 - **0248_chat_translate.sql**: msg_tr
+- **0249_translate_usage.sql**: tr_usage
 
 ## Functions
 
@@ -348,3 +349,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0246_employee_delete_draft_payroll.sql**: employee_delete
 - **0247_user_lang.sql**: set_my_lang
 - **0248_chat_translate.sql**: chat_translate_set, grievance_inbox, grievance_mine, grievance_msg_texts
+- **0249_translate_usage.sql**: platform_tr_limit_set, platform_tr_usage, tr_usage_add

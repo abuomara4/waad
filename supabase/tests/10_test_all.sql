@@ -7420,6 +7420,22 @@ reset role;
 select set_config('request.jwt.claim.sub', '', false); set role anon;
 select t.err($$select public.set_my_lang('en')$$, 'permission denied', 'user lang: not for visitors who are not signed in');
 reset role;
+-- ================= TRANSLATION ALLOWANCE (0249) =================
+select public.tr_usage_add(1200);
+select public.tr_usage_add(800);
+select t.ok((select chars = 2000 and calls = 2 from public.tr_usage where month = date_trunc('month', now() at time zone 'utc')::date), 'translation use: characters and calls add up for the month');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.tr_usage_add(5)$$, 'permission denied', 'translation use: only the server function adds to it');
+select t.err($$select * from public.tr_usage$$, 'permission denied', 'translation use: not readable from the app');
+select t.err($$select public.platform_tr_usage()$$, '42501|مصرح', 'translation use: a company owner does not see the platform figure');
+select t.err($$select public.platform_tr_limit_set(5000000)$$, '42501|مصرح', 'translation use: a company owner cannot change the allowance');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select t.ok((public.platform_tr_usage()->>'chars')::bigint = 2000 and (public.platform_tr_usage()->>'limit')::bigint = 2000000, 'translation use: the platform admin sees the month against the free allowance');
+select public.platform_tr_limit_set(5000000);
+select t.ok((public.platform_tr_usage()->>'limit')::bigint = 5000000, 'translation use: the platform admin changes the allowance');
+select t.err($$select public.platform_tr_limit_set(10)$$, 'حد غير', 'translation use: an allowance below 1,000 is refused');
+reset role;
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

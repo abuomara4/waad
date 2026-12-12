@@ -54,6 +54,8 @@ Deno.serve(async req => {
         body: JSON.stringify(todo.map(p => ({ Text: p.body }))) });
       if (!mr.ok) { console.error('translator', mr.status); return reply({ tr: out, later: true }); }
       const rows = rowsFrom(src, todo, await mr.json(), lang);
+      // the month's use for the admin site's warning (0249): characters sent, never the text
+      await fetch(`${URL_}/rest/v1/rpc/tr_usage_add`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_chars: todo.reduce((n, p) => n + p.body.length, 0) }) }).catch(() => {});
       await fetch(`${URL_}/rest/v1/msg_tr`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify(rows) });
       for (const r of rows) out[r.ref] = { t: r.body, same: r.same };
     }
