@@ -3,9 +3,10 @@ function toolsMount() {
   window.WAAD_TOOLS_EMBED = true;
 (function () {
   var emb = !!window.WAAD_TOOLS_EMBED;   // inside the Waad system (#/tools): the address bar belongs to the app, so no hash links
-  var ar = function () { return document.documentElement.lang !== 'en'; };
+  var ar = function () { return document.documentElement.lang !== 'en' && !document.documentElement.classList.contains('xl'); };
+  var WX = function (a, e) { return window.WAAD_XT ? window.WAAD_XT(a, e) : e; };
   var fmt = function (n) { return '\u2066\u20C1\u00A0' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\u2069'; };   // amounts with the Saudi riyal sign
-  var row = function (a, e, v) { return '<div class="trow"><span>' + (ar() ? a : e) + '</span><b class="num">' + v + '</b></div>'; };
+  var row = function (a, e, v) { return '<div class="trow"><span>' + (ar() ? a : WX(a, e)) + '</span><b class="num">' + v + '</b></div>'; };
   var $ = function (id) { return document.getElementById(id); }, out = function (f, h) { f.querySelector('.tout').innerHTML = h; };
   var iso = function (d) { return d.toISOString().slice(0, 10); }, todayIso = iso(new Date());
   // GOSI pension share: 9%; for those first registered from July 2024 it rises 0.5 each July 2025–2028 (same as Waad)
@@ -31,20 +32,20 @@ function toolsMount() {
     tleave: function (f) { if (!f.asof.value) f.asof.value = todayIso;
       var s = new Date(f.start.value), a = new Date(f.asof.value); if (!(a >= s)) return out(f, row('التاريخ قبل المباشرة', 'Date is before the start', '—'));
       var d = Math.round((a - s) / 864e5) + 1, acc = Math.min(d, 1826) * 21 / 365 + Math.max(d - 1826, 0) * 30 / 365, bal = Math.round((acc - (+f.taken.value || 0)) * 100) / 100;
-      out(f, row('الاستحقاق السنوي الحالي', 'Current yearly entitlement', (d > 1826 ? 30 : 21) + (ar() ? ' يوما' : ' days')) + row('الأيام المستحقة منذ المباشرة', 'Days earned since start', acc.toFixed(2))
+      out(f, row('الاستحقاق السنوي الحالي', 'Current yearly entitlement', (d > 1826 ? 30 : 21) + (ar() ? ' يوما' : WX(' يوما', ' days'))) + row('الأيام المستحقة منذ المباشرة', 'Days earned since start', acc.toFixed(2))
         + row('الرصيد المتبقي', 'Remaining balance', bal.toFixed(2)) + row('أجر الرصيد (الأجر ÷ 30 × الأيام)', 'Value of the balance (wage ÷ 30 × days)', fmt(Math.max(bal, 0) * (+f.wage.value || 0) / 30))); },
     tsick: function (f) { var w = (+f.wage.value || 0) / 30, p = +f.prev.value || 0, n = +f.days.value || 0, full = 0, tq = 0, none = 0;
       for (var i = p + 1; i <= p + n; i++) { if (i <= 30) full++; else if (i <= 90) tq++; else none++; }
       out(f, row('أيام بأجر كامل', 'Days at full pay', full) + row('أيام بثلاثة أرباع الأجر', 'Days at three-quarters', tq) + row('أيام بدون أجر', 'Unpaid days', none) + row('أجر الإجازة', 'Leave pay', fmt(full * w + tq * w * 0.75))); },
     tnot: function (f) { var w = +f.wage.value || 0, y = +f.years.value || 0, open = f.ct.value === 'open';
-      var notice = !open ? (ar() ? 'حسب العقد' : 'per the contract') : f.by.value === 'er' ? (ar() ? '60 يوما على الأقل' : 'at least 60 days') : (ar() ? '30 يوما على الأقل' : 'at least 30 days');
+      var notice = !open ? (ar() ? 'حسب العقد' : WX('حسب العقد', 'per the contract')) : f.by.value === 'er' ? (ar() ? '60 يوما على الأقل' : WX('60 يوما على الأقل', 'at least 60 days')) : (ar() ? '30 يوما على الأقل' : WX('30 يوما على الأقل', 'at least 30 days'));
       var comp = open ? w / 2 * y : w * (+f.left.value || 0); comp = Math.max(comp, 2 * w);
       out(f, row('مهلة الإشعار (أجر شهري)', 'Notice (monthly pay)', notice) + row('التعويض عند الإنهاء لسبب غير مشروع', 'Compensation for unjustified termination', fmt(comp))
-        + row('الأساس', 'Basis', open ? (ar() ? 'أجر 15 يوما عن كل سنة، وبحد أدنى شهرين' : '15 days per year, at least two months') : (ar() ? 'أجر المدة الباقية، وبحد أدنى شهرين' : 'remaining term, at least two months'))); },
+        + row('الأساس', 'Basis', open ? (ar() ? 'أجر 15 يوما عن كل سنة، وبحد أدنى شهرين' : WX('أجر 15 يوما عن كل سنة، وبحد أدنى شهرين', '15 days per year, at least two months')) : (ar() ? 'أجر المدة الباقية، وبحد أدنى شهرين' : WX('أجر المدة الباقية، وبحد أدنى شهرين', 'remaining term, at least two months')))); },
     tprob: function (f) { var s = new Date(f.start.value), n = Math.min(Math.max(+f.days.value || 0, 1), 180), x = +f.ex.value || 0;
       if (isNaN(s)) return out(f, '');
       var end = new Date(s.getTime() + (n + x - 1) * 864e5);
-      out(f, row('المدة المعتمدة', 'Length applied', n + (ar() ? ' يوما' : ' days') + ((+f.days.value || 0) > 180 ? (ar() ? ' (الحد الأعلى)' : ' (the maximum)') : '')) + row('تنتهي التجربة في', 'Probation ends on', end.toLocaleDateString(ar() ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))); },
+      out(f, row('المدة المعتمدة', 'Length applied', n + (ar() ? ' يوما' : WX(' يوما', ' days')) + ((+f.days.value || 0) > 180 ? (ar() ? ' (الحد الأعلى)' : WX(' (الحد الأعلى)', ' (the maximum)')) : '')) + row('تنتهي التجربة في', 'Probation ends on', end.toLocaleDateString(ar() ? 'ar-SA-u-ca-gregory-nu-latn' : WX('ar-SA-u-ca-gregory-nu-latn', 'en-GB'), { day: 'numeric', month: 'long', year: 'numeric' }))); },
     tvat: function (f) { var a = +f.amt.value || 0, inc = f.mode.value === 'in', net = inc ? a / 1.15 : a, v = net * 0.15;
       out(f, row('قبل الضريبة', 'Before VAT', fmt(net)) + row('الضريبة 15%', 'VAT 15%', fmt(v)) + row('الإجمالي', 'Total', fmt(net + v))); },
     tnit: function (f) { if (!(+f.total.value >= 1)) return out(f, row('أدخل إجمالي الموظفين (واحد على الأقل)', 'Enter the total number of employees (at least one)', '—'));
@@ -93,7 +94,7 @@ function toolsMount() {
       var best = L.slice().sort(function (a, b) { return a[4] - b[4]; })[0];
       out(f, L.map(function (x) { return row('المورد ' + x[0] + ': التكلفة الكلية (للوحدة ' + (x[4] / q).toFixed(2) + ')', 'Supplier ' + x[1] + ': total cost (per unit ' + (x[4] / q).toFixed(2) + ')', fmt(x[4])); }).join('')
         + row('الأقل تكلفة', 'Lowest total cost', ar() ? 'المورد ' + best[0] : 'Supplier ' + best[1])
-        + L.filter(function (x) { return x !== best; }).map(function (x) { return row('التوفير مقابل المورد ' + x[0], 'Saving against supplier ' + x[1], fmt(x[4] - best[4])); }).join('')); },
+        + L.filter(function (x) { return x !== best; }).map(function (x) { return row('التوفير مقابل المورد ' + x[0], WX('التوفير مقابل المورد', 'Saving against supplier') + ' ' + x[1], fmt(x[4] - best[4])); }).join('')); },
     tpchg: function (f) { var o = +f.old.value || 0, n = +f.new.value || 0, u = +f.units.value || 0, sp = +f.sell.value || 0;
       if (!(o > 0) || !(sp > 0)) return out(f, row('أدخل السعر السابق وسعر البيع', 'Enter the previous price and the selling price', '—'));
       var m0 = (sp - o) / sp, m1 = (sp - n) / sp;
@@ -109,13 +110,13 @@ function toolsMount() {
     teac: function (f) { var cv = +f.contract.value || 0, bud = +f.budget.value || 0, c = +f.cost.value || 0, p = (+f.pct.value || 0) / 100;
       if (!(p > 0)) return out(f, row('أدخل نسبة الإنجاز', 'Enter the percent complete', '—'));
       var eac = c / p;
-      out(f, row('التكلفة المتوقعة عند الإنجاز', 'Estimated cost at completion', fmt(eac)) + row('الفرق عن الميزانية', 'Difference from budget', fmt(bud - eac) + (eac > bud ? (ar() ? ' (تجاوز)' : ' (over)') : ''))
+      out(f, row('التكلفة المتوقعة عند الإنجاز', 'Estimated cost at completion', fmt(eac)) + row('الفرق عن الميزانية', 'Difference from budget', fmt(bud - eac) + (eac > bud ? (ar() ? ' (تجاوز)' : WX(' (تجاوز)', ' (over)')) : ''))
         + row('التكلفة المتبقية', 'Cost still to come', fmt(Math.max(eac - c, 0))) + row('الربح المتوقع', 'Expected profit', fmt(cv - eac)) + row('هامش المشروع المتوقع', 'Expected project margin', (cv ? (cv - eac) / cv * 100 : 0).toFixed(1) + '%')); },
     tdso: function (f) { var d = +f.days.value || 365, s = +f.sales.value || 0, p = +f.purch.value || 0, a = s ? (+f.ar.value || 0) / s * d : 0, b = p ? (+f.ap.value || 0) / p * d : 0;
       out(f, row('أيام التحصيل (DSO)', 'Days sales outstanding (DSO)', a.toFixed(0)) + row('أيام السداد (DPO)', 'Days payables outstanding (DPO)', b.toFixed(0))
         + row(a > b ? 'تموّل عملاءك هذه الأيام من مالك' : 'يموّلك الموردون هذه الأيام', a > b ? 'Days you fund your customers from your own cash' : 'Days your suppliers fund you', Math.abs(a - b).toFixed(0))); },
     trun: function (f) { var c = +f.cash.value || 0, burn = (+f.cout.value || 0) - (+f.cin.value || 0);
-      if (!(burn > 0)) return out(f, row('ما يدخل يغطي ما يخرج: النقد لا ينقص', 'Money in covers money out: cash is not shrinking', fmt(-burn) + (ar() ? ' شهريا' : ' a month')));
+      if (!(burn > 0)) return out(f, row('ما يدخل يغطي ما يخرج: النقد لا ينقص', 'Money in covers money out: cash is not shrinking', fmt(-burn) + (ar() ? ' شهريا' : WX(' شهريا', ' a month'))));
       var m = c / burn, d = new Date(); d.setDate(d.getDate() + Math.floor(m * 30.44));
       out(f, row('صافي النقص الشهري', 'Net monthly shortfall', fmt(burn)) + row('عدد الأشهر', 'Months', m.toFixed(1)) + row('ينفد النقد تقريبا في', 'Cash runs out around', iso(d))); },
     tpay: function (f) { var i = +f.inv.value || 0, y = +f.yearly.value || 0, n = +f.years.value || 0;
@@ -158,21 +159,21 @@ function toolsMount() {
         if (c.length < 3 || isNaN(num(c[2]))) return;   // a header or an empty line
         var b = num(c[2]) || 0, h = num(c[3]) || 0, o = num(c[4]) || 0, d = num(c[5]) || 0, sa = /^(y|yes|نعم|1|سعودي|saudi|true)$/i.test(c[1] || ''), iban = dig(c[6]).toUpperCase(), first = /^\d{4}-\d{2}-\d{2}$/.test(c[7] || '') ? c[7] : null;
         var g = gosi(b, h, sa, first), gross = b + h + o, net = gross - g.emp - d, iss = [];
-        if (b <= 0) iss.push(ar() ? 'الراتب الأساسي مفقود' : 'Basic salary missing');
-        if (!iban) iss.push(ar() ? 'لا يوجد آيبان' : 'No IBAN');
-        else if (!ibanOk(iban)) iss.push(ar() ? 'الآيبان غير صحيح (SA و22 رقما، وخانات التحقق)' : 'IBAN not valid (SA + 22 digits, check digits)');
-        else if (seen[iban]) iss.push((ar() ? 'الآيبان مكرر مع ' : 'IBAN repeated with ') + esc(seen[iban])); else seen[iban] = c[0] || '?';
-        if (d + g.emp > gross / 2) iss.push(ar() ? 'الحسم يتجاوز نصف الأجر (المادة 93)' : 'Deductions above half the wage (Article 93)');
-        if (net <= 0) iss.push(ar() ? 'الصافي صفر أو أقل' : 'Net pay is zero or less');
+        if (b <= 0) iss.push(ar() ? 'الراتب الأساسي مفقود' : WX('الراتب الأساسي مفقود', 'Basic salary missing'));
+        if (!iban) iss.push(ar() ? 'لا يوجد آيبان' : WX('لا يوجد آيبان', 'No IBAN'));
+        else if (!ibanOk(iban)) iss.push(ar() ? 'الآيبان غير صحيح (SA و22 رقما، وخانات التحقق)' : WX('الآيبان غير صحيح (SA و22 رقما، وخانات التحقق)', 'IBAN not valid (SA + 22 digits, check digits)'));
+        else if (seen[iban]) iss.push((ar() ? 'الآيبان مكرر مع ' : WX('الآيبان مكرر مع ', 'IBAN repeated with ')) + esc(seen[iban])); else seen[iban] = c[0] || '?';
+        if (d + g.emp > gross / 2) iss.push(ar() ? 'الحسم يتجاوز نصف الأجر (المادة 93)' : WX('الحسم يتجاوز نصف الأجر (المادة 93)', 'Deductions above half the wage (Article 93)'));
+        if (net <= 0) iss.push(ar() ? 'الصافي صفر أو أقل' : WX('الصافي صفر أو أقل', 'Net pay is zero or less'));
         if (iss.length) bad++; T.g += gross; T.e += g.emp; T.r += g.er; T.n += Math.max(net, 0);
         res.push('<tr><td>' + esc(c[0] || '') + '</td><td class="num">' + fmt(net) + '</td><td class="num">' + fmt(g.emp) + '</td><td>' + (iss.length ? '⚠ ' + iss.join('، ') : '✓') + '</td></tr>'); });
       if (!res.length) return out(f, row('لم أجد صفوفا بالترتيب المطلوب', 'No rows in the expected order', '—'));
       out(f, row('عدد الموظفين', 'Employees', res.length) + row('مجموع الرواتب', 'Total gross', fmt(T.g)) + row('حصة الموظفين في التأمينات', 'Employees\' GOSI share', fmt(T.e))
         + row('حصة المنشأة في التأمينات', 'Company\'s GOSI share', fmt(T.r)) + row('مجموع التحويل للبنوك', 'Total bank transfer', fmt(T.n)) + row('صفوف تحتاج مراجعة', 'Rows to review', bad ? '⚠ ' + bad : '✓ 0')
-        + '<div style="overflow-x:auto"><table class="tchk"><thead><tr><th>' + (ar() ? 'الاسم' : 'Name') + '</th><th>' + (ar() ? 'الصافي' : 'Net') + '</th><th>' + (ar() ? 'تأمينات الموظف' : 'Employee GOSI') + '</th><th>' + (ar() ? 'الملاحظات' : 'Notes') + '</th></tr></thead><tbody>' + res.join('') + '</tbody></table></div>'); },
+        + '<div style="overflow-x:auto"><table class="tchk"><thead><tr><th>' + (ar() ? 'الاسم' : WX('الاسم', 'Name')) + '</th><th>' + (ar() ? 'الصافي' : WX('الصافي', 'Net')) + '</th><th>' + (ar() ? 'تأمينات الموظف' : WX('تأمينات الموظف', 'Employee GOSI')) + '</th><th>' + (ar() ? 'الملاحظات' : WX('الملاحظات', 'Notes')) + '</th></tr></thead><tbody>' + res.join('') + '</tbody></table></div>'); },
     tevm: function (f) { var bac = +f.bac.value || 0, pv = bac * (+f.pv.value || 0) / 100, ev = bac * (+f.ev.value || 0) / 100, ac = +f.ac.value || 0, spi = pv ? ev / pv : 0, cpi = ac ? ev / ac : 0;
-      out(f, row('القيمة المخططة', 'Planned value', fmt(pv)) + row('القيمة المكتسبة', 'Earned value', fmt(ev)) + row('مؤشر أداء الجدول', 'Schedule index (SPI)', spi.toFixed(2) + (spi && spi < 1 ? (ar() ? ' (متأخر)' : ' (behind)') : ''))
-        + row('مؤشر أداء التكلفة', 'Cost index (CPI)', cpi.toFixed(2) + (cpi && cpi < 1 ? (ar() ? ' (متجاوز)' : ' (over budget)') : '')) + row('التكلفة المتوقعة عند الإنجاز', 'Estimate at completion', fmt(cpi ? bac / cpi : 0))); }
+      out(f, row('القيمة المخططة', 'Planned value', fmt(pv)) + row('القيمة المكتسبة', 'Earned value', fmt(ev)) + row('مؤشر أداء الجدول', 'Schedule index (SPI)', spi.toFixed(2) + (spi && spi < 1 ? (ar() ? ' (متأخر)' : WX(' (متأخر)', ' (behind)')) : ''))
+        + row('مؤشر أداء التكلفة', 'Cost index (CPI)', cpi.toFixed(2) + (cpi && cpi < 1 ? (ar() ? ' (متجاوز)' : WX(' (متجاوز)', ' (over budget)')) : '')) + row('التكلفة المتوقعة عند الإنجاز', 'Estimate at completion', fmt(cpi ? bac / cpi : 0))); }
   };
   var opts = function () { document.querySelectorAll('.tool option').forEach(function (o) { if (!o.dataset.ar) { var p = o.text.split(' · '); o.dataset.ar = p[0]; o.dataset.en = p[1] || p[0]; } o.text = ar() ? o.dataset.ar : o.dataset.en; }); };
   var ids = Object.keys(calc).filter(function (id) { return $(id); });   // the calculators on this page (a guide carries only its own)

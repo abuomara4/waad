@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="4de08f2ff452">
+<meta name="waad-build" content="61aee123bcdc">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -657,7 +657,7 @@ body:has(#asfab:not([hidden])) .page{padding-bottom:calc(84px + env(safe-area-in
 .cvscore{width:84px;height:84px;border-radius:50%;display:grid;place-content:center;text-align:center;border:5px solid var(--line);flex:none}.cvscore .num{font-size:26px;font-weight:700;line-height:1}.cvscore small{color:var(--muted)}
 .cvscore.ok{border-color:var(--ok)}.cvscore.wait{border-color:var(--wait)}.cvscore.bad{border-color:var(--bad)}.cvev{padding-inline-start:20px}.cvev li{margin-bottom:6px}
 /* the website's calculators inside the system (#/tools, built from site/pages/tools.html): one language at a time, the site's layout in the app's colours */
-html[lang=en] .tl .ar,html:not([lang=en]) .tl .en{display:none!important}
+html[lang=en] .tl .ar,html.xl .tl .ar,html:not([lang=en]):not(.xl) .tl .en{display:none!important}
 .tl .tdepts,.tl .tchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .tl .tdepts button,.tl .tchips button{font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);cursor:pointer}
 .tl .tdepts button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -738,7 +738,7 @@ html[lang=en] .tl .ar,html:not([lang=en]) .tl .en{display:none!important}
 <dialog id="dlg"></dialog>
 <script>
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-be39249056.js", "akb": "chunks/akb-5912d651b8.js", "xl": "chunks/xl-a79447dd0e.js", "en": "chunks/en-6cda80d49a.js", "tools": "chunks/tools-8f5fc095b8.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-be39249056.js", "akb": "chunks/akb-5912d651b8.js", "en": "chunks/en-72e92d1dac.js", "tools": "chunks/tools-df140d6bfa.js", "xl_ur": "chunks/xl_ur-eb1ac2f548.js", "xl_hi": "chunks/xl_hi-d7a6b31575.js", "xl_tl": "chunks/xl_tl-cf923ad9de.js", "xl_bn": "chunks/xl_bn-02edabf24b.js", "akx_ur": "chunks/akx_ur-2d8a81685a.js", "akx_hi": "chunks/akx_hi-3aefef2b5f.js", "akx_tl": "chunks/akx_tl-92922678ac.js", "akx_bn": "chunks/akx_bn-5b00f0d0b7.js"};
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
@@ -759,6 +759,14 @@ let LANG = LS.get('waad.lang') === 'en' ? 'en' : 'ar';
 const XLS = { ur: 'اردو', hi: 'हिन्दी', tl: 'Filipino', bn: 'বাংলা' };
 let XL = (() => { const x = LS.get('waad.xl'); return LANG === 'en' && XLS[x] ? x : ''; })();
 const xlGet = k => { const d = XL && typeof XLD !== 'undefined' && XLD[XL]; return d && d[k] != null ? d[k] : EN[k]; };
+// a whole Arabic text in the worker's language: Rasheed, help, guide, forms and legal texts (AKX, chunk akx_ur…), then the screens (XLD); '' when none
+const xlS = ar => { if (!XL || !ar) return ''; const k = String(ar).trim(), w = (typeof AKX !== 'undefined' && AKX[XL] && AKX[XL][k]) || (typeof XLD !== 'undefined' && XLD[XL] && XLD[XL][k]) || '';
+  return w ? String(ar).match(/^\s*/)[0] + w + String(ar).match(/\s*$/)[0] : ''; };   // keeps the spaces around a piece joined to a number (' days' stays ' days', translated)
+// a text written in the code as an Arabic / English pair: Arabic, English, or the worker's language (its own text, else translated run by run)
+// the second language of a bilingual sheet (forms, prints): English, or the worker's language when one is chosen; and its direction
+const xE = (ar, en) => (LANG === 'en' && XL ? xlS(ar) || en : en);
+const xlDir = () => (XL === 'ur' ? 'rtl' : 'ltr');
+const xT = (ar, en) => { if (LANG !== 'en') return ar; if (!XL) return en; const w = xlS(ar); if (w) return w; const t = ar ? tr(ar) : ''; return t && t !== ar ? t : en; };   // never the untranslated Arabic in a worker's language: English instead (Urdu shares the Arabic letters, so compare, not test the script)
 const AR_L = '[ء-غـ-ْٰ-ۓ]';
 const AR_RUN = new RegExp(AR_L + '+(?:[  ]+' + AR_L + '+)*', 'g');
 const AR_PUNCT = { '،': ',', '؛': ';', '؟': '?', '«': '"', '»': '"' };
@@ -791,7 +799,7 @@ function trWalk(n) {
 }
 let trObs = null;
 function applyLang() {
-  const h = document.documentElement; h.lang = XL || LANG; h.dir = LANG === 'en' && XL !== 'ur' ? 'ltr' : 'rtl';
+  const h = document.documentElement; h.lang = XL || LANG; h.dir = LANG === 'en' && XL !== 'ur' ? 'ltr' : 'rtl'; h.classList.toggle('xl', !!XL);   // .xl: a worker's language reads the English side of ar/en pairs (calculators), translated
   document.title = ADMIN ? (LANG === 'en' ? 'Waad · admin' : 'وعد · لوحة الإدارة') : LANG === 'en' ? 'Waad · HR and finance' : 'وعد · الموارد البشرية والمالية';
   if (trObs) { trObs.disconnect(); trObs = null; }
   if (LANG !== 'en') return;
@@ -1040,7 +1048,7 @@ const firstOfMonth = () => today().slice(0, 8) + '01';
 const AR_PL = { 'يوم': ['يوم واحد', 'يومين', 'أيام', 'يوما', 'day', 'days'], 'ساعة': ['ساعة واحدة', 'ساعتين', 'ساعات', 'ساعة', 'hour', 'hours'],
   'دقيقة': ['دقيقة واحدة', 'دقيقتين', 'دقائق', 'دقيقة', 'minute', 'minutes'], 'موظف': ['موظف واحد', 'موظفين', 'موظفين', 'موظفا', 'employee', 'employees'] };
 const arCount = (n, u) => { const f = AR_PL[u]; n = +n || 0; if (!f) return n + ' ' + tr(u);
-  if (LANG === 'en') return n + ' ' + (n === 1 ? f[4] : f[5]);
+  if (LANG === 'en') return n + ' ' + xT(u, n === 1 ? f[4] : f[5]);   // a worker's language: its word for the unit
   return n === 0 ? '0 ' + u : n === 1 ? f[0] : n === 2 ? f[1] : n >= 3 && n <= 10 ? n + ' ' + f[2] : n + ' ' + f[3]; };
 const fdate = d => d ? String(d).slice(0, 10) : '—';
 const ROLES = { owner: 'المالك / المدير العام', admin: 'مدير النظام', hr: 'الموارد البشرية', finance: 'المدير المالي', accountant: 'محاسب', storekeeper: 'أمين مستودع', manager: 'مدير قسم', employee: 'موظف' };
@@ -1501,7 +1509,7 @@ function rememberSet(on) { LS.set('waad.noremember', on ? null : 1); try { sessi
 async function boot() {
   // the English dictionary is a part loaded on demand (build.py): English screens wait for it, Arabic ones load it right behind
   if (typeof EN_OK !== 'undefined' && !EN_OK) { const en = needChunk('en').catch(() => {}); if (LANG === 'en' || XL) { await en; applyLang(); } }
-  if (XL) { await needChunk('xl').catch(() => {}); applyLang(); }   // workers' languages are a part loaded on demand (build.py)
+  if (XL) { await Promise.all([needChunk('xl_' + XL), needChunk('akx_' + XL)]).catch(() => {}); applyLang(); }   // workers' languages: one part per language loaded on demand (build.py): the screens (xl_ur…), and Rasheed, help and guide (akx_ur…)
   if (!S.session && !ADMIN && !window.Capacitor) ssoSettings();   // start asking for the sign-in providers while the page loads
   try { if (LS.get('waad.noremember') && S.session && !sessionStorage.getItem('waad.live')) setSession(null); } catch (e) {}
   if (idleOver()) return idleOut();
@@ -2257,7 +2265,7 @@ const EXP_C = { name: ['الاسم', 'Name'], full_name: ['الاسم الكام
   note: ['ملاحظة', 'Note'], reason: ['السبب', 'Reason'], kind: ['النوع', 'Kind'], type: ['النوع', 'Type'], title: ['العنوان', 'Title'], description: ['الوصف', 'Description'], start_date: ['تاريخ البداية', 'Start date'],
   due_date: ['تاريخ الاستحقاق', 'Due date'], expiry_date: ['تاريخ الانتهاء', 'Expiry date'], file_name: ['اسم الملف', 'File name'], debit: ['مدين', 'Debit'], credit: ['دائن', 'Credit'], memo: ['البيان', 'Memo'],
   month: ['الشهر', 'Month'], days: ['الأيام', 'Days'], role: ['الصلاحية', 'Role'], created_at: ['تاريخ الإنشاء', 'Created at'] };
-const expPick = p => LANG === 'en' ? p[1] : p[0];
+const expPick = p => xT(p[0], p[1]);
 const expB64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 const expSafe = s => String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
 // d = the result of company_export / platform_company_export; returns a ZIP Blob. getFile(table, row) → bytes of a file that lives in
@@ -3343,7 +3351,7 @@ async function zatcaCard(el) {
     ${z && z.enabled ? `<p><span class="badge ok">${esc(tr('مربوطة'))}</span> ${esc(tr(envN[z.env] || z.env))}${z.onboarded_at ? ' · ' + esc(tr('منذ')) + ' ' + fdate(String(z.onboarded_at).slice(0, 10)) : ''} · ${esc(tr('آخر تسلسل'))} <span class="num">${z.icv}</span></p>
       <p class="small">${esc(tr('أُبلغت أو اعتُمدت'))} <b class="num">${cnt('reported') + cnt('cleared') + cnt('warning')}</b> · ${esc(tr('بانتظار الإرسال'))} <b class="num">${cnt('pending') + cnt('error')}</b> · ${esc(tr('مرفوضة'))} <b class="num">${cnt('rejected')}</b></p>
       <p class="muted small">${esc(tr('كل فاتورة مبيعات وإشعار دائن أو مدين يُرسل تلقائيا بعد ترحيله. الفاتورة الضريبية (لعميل له رقم ضريبي) تُعتمد قبل تسليمها، والمبسطة تُبلَّغ خلال 24 ساعة. لا تُلغى الفواتير بعد الربط؛ التصحيح بإشعار دائن.'))}</p>`
-    : `<p class="muted small">${esc(LANG === 'en' ? 'Link your company to the Fatoora portal so sales invoices go to ZATCA automatically, as Phase 2 of e-invoicing requires.' : 'اربط منشأتك ببوابة «فاتورة» لتُرسل فواتير المبيعات إلى زاتكا تلقائيا كما تشترط المرحلة الثانية من الفوترة الإلكترونية.')}</p>
+    : `<p class="muted small">${esc(xT('اربط منشأتك ببوابة «فاتورة» لتُرسل فواتير المبيعات إلى زاتكا تلقائيا كما تشترط المرحلة الثانية من الفوترة الإلكترونية.', 'Link your company to the Fatoora portal so sales invoices go to ZATCA automatically, as Phase 2 of e-invoicing requires.'))}</p>
       <ol class="small" style="margin:0 0 8px;padding-inline-start:18px"><li>${esc(tr('ادخل بوابة فاتورة fatoora.zatca.gov.sa بحساب المنشأة.'))}</li><li>${esc(tr('اختر «تسجيل وحدة حلول فوترة إلكترونية جديدة» واطلب رمز OTP (صالح لمدة قصيرة).'))}</li><li>${esc(tr('الصق الرمز هنا واضغط «ربط». نُكمل الباقي: الشهادة واختبارات الامتثال الستة وشهادة الإنتاج.'))}</li></ol>`}
     ${missing.length ? `<p class="small" style="color:var(--gold)">${esc(tr('أكمل أولا في «بيانات المنشأة»'))}: ${missing.map(esc).join('، ')}</p>` : ''}
     ${!co.cr_no ? `<p class="small muted">${esc(tr('يُفضّل إضافة السجل التجاري في «بيانات المنشأة»: زاتكا تقبل الفاتورة بدونه لكن مع ملاحظة.'))}</p>` : ''}
@@ -3421,7 +3429,7 @@ VIEWS['#/settings'] = async page => {
          : ''}
      <div id="demoerr"></div></div>` : ''}
    ${has('owner') ? `<div class="card"><h2>${esc(tr('تصدير بيانات المنشأة'))}</h2><p class="muted small">${esc(tr('نسخة كاملة من كل بيانات منشأتك لحفظها لديك أو نقلها. للمالك فقط، ويُسجَّل كل تصدير في سجل التدقيق.'))}</p>
-     <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn pri" id="exx">${esc(tr('ملفات Excel لكل قسم مع المرفقات (ZIP)'))}</button><button type="button" class="btn" id="exj">${esc((LANG === 'en' ? 'Full JSON file (with attachments)' : 'ملف JSON كامل (مع المرفقات)'))}</button></div><div id="exerr"></div></div>` : ''}
+     <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn pri" id="exx">${esc(tr('ملفات Excel لكل قسم مع المرفقات (ZIP)'))}</button><button type="button" class="btn" id="exj">${esc((xT('ملف JSON كامل (مع المرفقات)', 'Full JSON file (with attachments)')))}</button></div><div id="exerr"></div></div>` : ''}
 `;
   if ($('#cf', page)) $('#cf', page).onsubmit = async e => { e.preventDefault(); const f = formData(e.target);
     try { await busy($('#cb', page), async () => { const pe = profileErr(f, false); if (pe) throw new Error(pe); await db.upd('companies', { id: 'eq.' + S.cid }, Object.assign({ name: f.name, name_en: blank((f.name_en || '').trim()), vat_no: blank(f.vat_no), cr_no: blank(f.cr_no), unified_no: blank(f.unified_no), mhrsd_no: blank(f.mhrsd_no), gosi_no: blank(f.gosi_no),
@@ -6015,7 +6023,7 @@ async function letterDialog(e, kind, req) {
   const prev = ((await db.get('letters', { employee_id: 'eq.' + e.id, lang: 'eq.en', order: 'issued_at.desc', limit: 1 }).catch(() => []))[0] || { data: {} }).data.en || {};
   const m = modal(kind === 'service' ? 'شهادة خدمة (م64)' : 'خطاب تعريف بالراتب', `<div class="fg">
     ${field('لغة الخطاب', `<select name="lang">${opt('ar', 'عربي')}${opt('en', 'إنجليزي')}</select>`)}
-    ${field('الجهة المرسل إليها', `<select name="tolist"><option value="">${esc(tr('إلى من يهمه الأمر'))}</option>${LETTER_TO.map(([g, xs]) => `<optgroup label="${esc(tr(g))}">${xs.map(([a, en]) => `<option value="${esc(a)}" data-en="${esc(en)}">${esc(LANG === 'en' ? en : a)}</option>`).join('')}</optgroup>`).join('')}<option value="__other">${esc(tr('جهة أخرى، اكتبها'))}</option></select>`)}
+    ${field('الجهة المرسل إليها', `<select name="tolist"><option value="">${esc(tr('إلى من يهمه الأمر'))}</option>${LETTER_TO.map(([g, xs]) => `<optgroup label="${esc(tr(g))}">${xs.map(([a, en]) => `<option value="${esc(a)}" data-en="${esc(en)}">${esc(xT(a, en))}</option>`).join('')}</optgroup>`).join('')}<option value="__other">${esc(tr('جهة أخرى، اكتبها'))}</option></select>`)}
     ${field('موجّه إلى', inp('to', '', 'placeholder="إلى من يهمه الأمر"'))}
     ${kind === 'salary' ? field('الراتب', `<select name="sal">${opt('true', 'يظهر الراتب وتفاصيله')}${opt('false', 'بدون راتب')}</select>`) : ''}
     ${!self && !e.is_saudi ? field('الجنسية', inp('nat', '')) : ''}
@@ -7067,7 +7075,7 @@ async function dashGroup(box, title) {
 // how long it has waited, exactly: minutes, then hours and minutes, then days and hours
 const waitTxt = ts => { if (!ts) return ''; const m = Math.max(0, Math.floor((Date.now() - new Date(ts)) / 6e4)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mi = m % 60;
   const p = d ? [[d, 'يوم'], [h, 'ساعة']] : h ? [[h, 'ساعة'], [mi, 'دقيقة']] : [[mi, 'دقيقة']];
-  return tr('منذ') + ' ' + p.filter(([n], k) => n || k === 0).map(([n, u]) => arCount(n, u)).join(LANG === 'en' ? ' and ' : ' و'); };
+  return tr('منذ') + ' ' + p.filter(([n], k) => n || k === 0).map(([n, u]) => arCount(n, u)).join(xT(' و', ' and ')); };
 // the moment it arrived, in Riyadh time: 2026-11-14 17:05
 const waitAt = ts => { if (!ts) return ''; const p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ts)).forEach(x => p[x.type] = x.value);
   return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`; };
@@ -9022,11 +9030,14 @@ const LEGAL = {
   },
 };
 function legalHtml(kind) {
-  const L = LEGAL[kind][LANG === 'en' ? 'en' : 'ar'];
-  const contact = LEGAL_CONTACT ? `<p>${LANG === 'en' ? 'Privacy contact' : 'للتواصل بشأن الخصوصية'}: <a href="mailto:${esc(LEGAL_CONTACT)}" dir="ltr">${esc(LEGAL_CONTACT)}</a></p>` : '';
-  return `<div class="legal" data-nt dir="${LANG === 'en' ? 'ltr' : 'rtl'}"><h1>${esc(L.t)}</h1><p class="muted small">${esc(L.d)}</p>
+  const A = LEGAL[kind].ar, E = LEGAL[kind].en;
+  // a worker's language: the Arabic text translated (AKX), English where a part has no translation, and a note that the Arabic prevails
+  const L = LANG !== 'en' ? A : !XL ? E : { t: xE(A.t, E.t), d: xE(A.d, E.d), s: A.s.map(([h, b], i) => [xE(h, (E.s[i] || [])[0] || h), xE(b, (E.s[i] || [])[1] || b)]) };
+  const prevails = LANG === 'en' && XL ? `<p class="note">${esc(xT('هذه ترجمة للتسهيل، والنص العربي هو المعتمد عند الاختلاف', 'This translation is for convenience; the Arabic text prevails in case of difference'))}</p>` : '';
+  const contact = LEGAL_CONTACT ? `<p>${xT('للتواصل بشأن الخصوصية', 'Privacy contact')}: <a href="mailto:${esc(LEGAL_CONTACT)}" dir="ltr">${esc(LEGAL_CONTACT)}</a></p>` : '';
+  return `<div class="legal" data-nt dir="${LANG === 'en' ? xlDir() : 'rtl'}"><h1>${esc(L.t)}</h1><p class="muted small">${esc(L.d)}</p>${prevails}
     ${L.s.map(([h, b]) => `<h2>${esc(h)}</h2><p>${esc(b)}</p>`).join('')}${kind === 'privacy' ? contact : ''}
-    <p class="small"><a href="#/${kind === 'privacy' ? 'terms' : 'privacy'}">${esc(LEGAL[kind === 'privacy' ? 'terms' : 'privacy'][LANG === 'en' ? 'en' : 'ar'].t)}</a></p></div>`;
+    <p class="small"><a href="#/${kind === 'privacy' ? 'terms' : 'privacy'}">${esc(xT(LEGAL[kind === 'privacy' ? 'terms' : 'privacy'].ar.t, LEGAL[kind === 'privacy' ? 'terms' : 'privacy'].en.t))}</a></p></div>`;
 }
 // signed out: a standalone page; signed in: a normal screen
 function legalView(kind) {
@@ -11001,13 +11012,14 @@ const formCanDept = d => has('owner', 'admin') || ({
   stock: has('storekeeper') || navCan('stock') || navCan('items') || navCan('stockadj'), proj: navCan('proj') || !!S.myPM, gov: has('hr') }[d] || false);
 const formModOn = d => d === 'gov' || modOn(d);   // the governance and compliance section is in every plan
 const formCanWrite = () => has('owner', 'admin', 'hr', 'finance');
-const fT = (ar, en) => LANG === 'en' && en ? en : ar;   // library texts carry both languages (not passed through the translator)
+const fT = (ar, en) => (LANG === 'en' && (en || XL) ? xT(ar, en || ar) : ar);   // library texts carry both languages (not passed through the translator)
 const FORM_PH = [['{e.name}', 'اسم الموظف'], ['{e.no}', 'الرقم الوظيفي'], ['{e.job}', 'المسمى الوظيفي'], ['{e.dept}', 'القسم'], ['{e.id}', 'رقم الهوية/الإقامة'],
   ['{e.nat}', 'الجنسية'], ['{e.hire}', 'تاريخ المباشرة'], ['{e.gross}', 'إجمالي الراتب'], ['{e.mgr}', 'المدير المباشر'], ['{e.phone}', 'جوال الموظف'], ['{e.end}', 'آخر يوم عمل'], ['{p.name}', 'اسم العميل/المورد'], ['{p.vat}', 'رقمه الضريبي'],
   ['{c.name}', 'اسم المنشأة'], ['{date}', 'التاريخ'], ['{hijri}', 'التاريخ الهجري'], ['{no}', 'رقم النموذج'], ['{f:المبلغ}', 'خانة تكتبها وقت التعبئة']];
 // fields of a custom template = the {f:…} tokens in its text, in order of appearance
 const customFields = t => [...new Set([...String(t.body_ar || '').matchAll(/\{f:([^}]{1,40})\}/g)].map(m => m[1].trim()))].map(k => [k, k, k, /ملاحظ|تفاصيل|بنود|أصناف/.test(k) ? 'textarea' : 'text']);
-const libAsTpl = x => ({ key: x.k, dept: x.dept, subject: x.subject, title_ar: x.t[0], title_en: x.t[1], body_ar: x.ar, body_en: x.en, fields: x.f, sigs: x.sig.map(s => SIG[s]), lib: true });
+const libAsTpl = x => ({ key: x.k, dept: x.dept, subject: x.subject, title_ar: x.t[0], title_en: xE(x.t[0], x.t[1]), body_ar: x.ar, body_en: xE(x.ar, x.en),
+  fields: x.f.map(([k, a, e, ty]) => [k, a, xE(a, e), ty]), sigs: x.sig.map(s => [SIG[s][0], xE(SIG[s][0], SIG[s][1])]), lib: true });   // a worker's language replaces the English side (xE)
 const dbAsTpl = r => ({ key: 'custom:' + r.id, id: r.id, dept: r.dept, subject: r.subject, title_ar: r.title_ar, title_en: r.title_en, body_ar: r.body_ar, body_en: r.body_en,
   fields: customFields(r), sigs: (r.sigs || []).map(s => [s, s]), lib: false, row: r });
 
@@ -11196,8 +11208,8 @@ function formPrint(t, { en, no, who, vals, deps }) {
 // notes, then one column per signer — for forms that are filled in and passed between departments (FORM_GRID)
 function formPrintGrid(t, { no, who, vals, deps }) {
   const grid = !!(t.lib && FORM_GRID[t.key]), g = grid ? FORM_GRID[t.key] : {}, c = S.company || {}, A = formVals(t, { en: false, no, who, deps }), E = formVals(t, { en: true, no, who, deps });
-  const L = (ar, en) => `<span class="gla">${esc(ar)}</span><span class="gle" dir="ltr">${esc(en)}</span>`;
-  const both = k => { const a = A[k] || '', b = E[k] || ''; return a && b && a !== b ? `${esc(a)}<br><span class="gle" dir="ltr">${esc(b)}</span>` : esc(a || b); };
+  const L = (ar, en) => `<span class="gla">${esc(ar)}</span><span class="gle" dir="${xlDir()}">${esc(xE(ar, en))}</span>`;
+  const both = k => { const a = A[k] || '', b = E[k] || ''; return a && b && a !== b ? `${esc(a)}<br><span class="gle" dir="${xlDir()}">${esc(b)}</span>` : esc(a || b); };
   const cells = [];
   if (t.subject === 'employee') [['e.name', 'الاسم', 'Name'], ['e.no', 'الرقم الوظيفي', 'Employee no.'], ['e.job', 'الوظيفة', 'Position'], ['e.dept', 'القسم', 'Division'],
     ['e.nat', 'الجنسية', 'Nationality'], ['e.id', 'رقم الهوية / الإقامة', 'ID / Iqama no.'], ['e.hire', 'تاريخ التعيين', 'Hire date'], ['e.mgr', 'المدير المباشر', 'Direct manager']]
@@ -11217,15 +11229,15 @@ function formPrintGrid(t, { no, who, vals, deps }) {
     list = '<div class="gsec">' + H(fl[1].replace(/\s*\(.*\)$/, ''), fl[2].replace(/\s*\(.*\)$/, '')) + `<table class="gt gl"><tr><th class="gn">#<br><span class="gle">م</span></th>${cols.map(([a, b]) => `<th>${L(a, b)}</th>`).join('')}</tr>
       ${lines.map((r, i) => `<tr><td class="gn">${r.length ? i + 1 : ''}</td>${cols.map((x, j) => `<td>${esc(j === cols.length - 1 && r.length > cols.length ? r.slice(j).join(' · ') : r[j] || '')}</td>`).join('')}</tr>`).join('')}</table></div>`; }
   const ck = g.ck ? '<div class="gsec">' + H('بيانات إخلاء الطرف', 'Clearance data') + `<table class="gt gc"><tr><th>${L('الإدارة', 'Department')}</th><th>${L('القرار', 'Decision')}</th><th>${L('المتعلقات', 'Pending items')}</th><th>${L('التوقيع', 'Signature')}</th></tr>
-      ${g.ck.map(([a, b], i) => `<tr><th>${L(a, b)}</th><td class="gd">☐ ${L('تم إخلاء الطرف', 'Approved')}<br>☐ ${L('لم يتم إخلاء الطرف', 'Not approved')}</td><td class="small">${i === g.ck.length - 1 && vals.held ? esc(vals.held).replace(/\n/g, '<br>') : ''}</td><td></td></tr>`).join('')}</table></div>` : '';
+      ${g.ck.map(([a, b], i) => `<tr><th>${L(a, b)}</th><td class="gd">☐ ${L('تم إخلاء الطرف', 'Cleared')}<br>☐ ${L('لم يتم إخلاء الطرف', 'Not cleared')}</td><td class="small">${i === g.ck.length - 1 && vals.held ? esc(vals.held).replace(/\n/g, '<br>') : ''}</td><td></td></tr>`).join('')}</table></div>` : '';
   const paras = (b, V, en) => String(b || '').split(/\n\s*\n/).filter((p, i) => !grid || g.note == null || i === g.note).map(p => `<p>${formFillText(p, V, vals, lf, en).replace(/\n/g, '<br>')}</p>`).join('');
-  const decl = !grid || g.d || g.ck ? `<table class="gt gtx"><tr><td class="gxa">${paras(t.body_ar, A, false)}</td>${t.body_en ? `<td class="gxe" dir="ltr" lang="en">${paras(t.body_en, E, true)}</td>` : ''}</tr></table>` : '';
+  const decl = !grid || g.d || g.ck ? `<table class="gt gtx"><tr><td class="gxa">${paras(t.body_ar, A, false)}</td>${t.body_en ? `<td class="gxe" dir="${xlDir()}" lang="${XL || 'en'}">${paras(t.body_en, E, true)}</td>` : ''}</tr></table>` : '';
   const sg = t.sigs || [];
   const w = document.createElement('div'); w.className = 'fsheet gsheet'; w.setAttribute('data-nt', ''); w.dir = 'rtl'; w.lang = 'ar';
   w.innerHTML = `<div class="gpage"><div class="fhx">${c.logo ? `<img class="flogo" src="${esc(c.logo)}" alt="">` : ''}<div class="fco">${esc(A['c.name'] || '')}</div>${E['c.name'] && E['c.name'] !== A['c.name'] ? `<div class="fid" dir="ltr">${esc(E['c.name'])}</div>` : ''}
         ${c.cr_no || c.vat_no ? `<div class="fid">${[c.cr_no && 'السجل التجاري CR ' + c.cr_no, c.vat_no && 'الرقم الضريبي VAT ' + c.vat_no].filter(Boolean).map(esc).join(' · ')}</div>` : ''}
       <div class="fmrow"><span>الرقم No.: <b class="num">${esc(no)}</b></span><span>التاريخ Date: <span class="num">${esc(A.date)}</span></span>${A.hijri ? `<span>${esc(A.hijri)}</span>` : ''}</div></div>
-    <h1 class="ft">${esc(t.title_ar)}<span class="gle" dir="ltr">${esc(t.title_en || '')}</span></h1>
+    <h1 class="ft">${esc(t.title_ar)}<span class="gle" dir="${xlDir()}">${esc(t.title_en || '')}</span></h1>
     ${rows.length ? `<div class="gsec">${H('البيانات', 'Details')}<table class="gt gd2">${rows.join('')}</table></div>` : ''}
     ${boxes.map(([l, v]) => `<table class="gt"><tr><th class="gbh">${l}</th></tr><tr><td class="${v ? 'gboxf' : 'gbox'}">${v ? esc(v).replace(/\n/g, '<br>') : ''}</td></tr></table>`).join('')}
     ${list}${ck}${decl}
@@ -11479,7 +11491,7 @@ const HELP = {
 };
 // the entry for a route: exact, else the longest key it starts with (#/sales/123 → #/sales)
 const helpFor = h => { h = (h || '#/home').split('?')[0]; if (HELP[h]) return [h, HELP[h]]; const k = Object.keys(HELP).filter(x => h.startsWith(x + '/')).sort((a, b) => b.length - a.length)[0]; return k ? [k, HELP[k]] : null; };
-const hT = p => LANG === 'en' && p[1] ? p[1] : p[0];
+const hT = p => LANG === 'en' ? (typeof asXL === 'function' && asXL(p[0])) || p[1] || p[0] : p[0];   // a worker's language first (AKX), then English
 
 'use strict';
 /* «مركز المساعدة» (#/help) and the «؟» button in the top bar (help_lib.js holds the texts), and «ابدأ هنا» (#/welcome):
@@ -11497,7 +11509,7 @@ VIEWS['#/help'] = async page => {
     <input id="hq" type="search" aria-label="${esc(tr('بحث في الشروحات'))}" placeholder="${esc(tr('ابحث، مثل: الرواتب، فاتورة، زاتكا'))}" style="max-width:420px;margin-bottom:12px">
     <div id="hl" data-nt>${list.map(([k, v]) => `<details class="card hitem" data-k="${esc(k)}" style="margin-bottom:8px"><summary style="cursor:pointer"><b>${esc(hT(v.t))}</b></summary>
       <ol style="padding-inline-start:20px;margin:8px 0 0">${v.s.map(x => `<li style="margin-bottom:6px">${esc(hT(x))}</li>`).join('')}</ol>
-      <a class="small" href="${esc(k)}">${esc(LANG === 'en' ? 'Open the page' : 'افتح الصفحة')}</a></details>`).join('')}</div>
+      <a class="small" href="${esc(k)}">${esc(xT('افتح الصفحة', 'Open the page'))}</a></details>`).join('')}</div>
     ${has('owner', 'admin', 'hr', 'finance', 'accountant') ? `<p class="small muted">${esc(tr('ما لقيت جوابك؟'))} <a href="#/support">${esc(tr('راسل الدعم الفني'))}</a></p>` : ''}`;
   $('#hq', page).oninput = e => { const q = e.target.value.trim().toLowerCase();
     $$('.hitem', page).forEach(x => { const hit = !q || x.textContent.toLowerCase().includes(q); x.style.display = hit ? '' : 'none'; if (q && hit) x.open = true; }); };
@@ -12073,7 +12085,7 @@ VIEWS['#/guide'] = async page => {
   const card = it => `<details class="card gitem" data-g="${esc(it.id)}"><summary><b>${esc(hT(it.t))}</b></summary>
       <div class="gbody"><ol>${it.s.map(x => `<li>${esc(hT(x))}</li>`).join('')}</ol>
         ${it.img ? `<img class="gshot" src="${esc(guideImg(it.img))}" alt="${esc(hT(it.t))}" loading="lazy" onerror="this.remove()">` : ''}</div>
-      ${it.go && open.has(it.go) ? `<a class="small" href="${esc(it.go)}">${esc(LANG === 'en' ? 'Try it now' : 'جرّبها الآن')}</a>` : ''}</details>`;
+      ${it.go && open.has(it.go) ? `<a class="small" href="${esc(it.go)}">${esc(xT('جرّبها الآن', 'Try it now'))}</a>` : ''}</details>`;
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('دليل الاستخدام'))}</h1><div class="muted">${esc(tr('خطوات قصيرة لما تستخدمه في وعد، والصور من منشأة تجريبية.'))}</div></div>
       <div class="row">${welcomeReplayKind() ? `<button class="btn" id="gwv">▶ ${esc(tr('رسالة الترحيب'))}</button>` : ''}${has('owner', 'admin', 'hr') ? `<button class="btn pri" id="gprint">${esc(tr('اطبع دليل الموظف'))}</button>` : ''}</div></div>
     <input id="gq" type="search" aria-label="${esc(tr('بحث في الدليل'))}" placeholder="${esc(tr('ابحث، مثل: إجازة، راتب، حضور'))}" style="max-width:420px;margin-bottom:12px">
@@ -12092,11 +12104,11 @@ VIEWS['#/guide'] = async page => {
 function guidePrint() {
   const c = S.company || {}, items = GUIDE.emp.items.filter(it => ['login', 'leave', 'track', 'slip', 'profile'].includes(it.id) || (it.id === 'att' && it.when()));
   const doc = document.createElement('div'); doc.className = 'pdoc gprint'; doc.setAttribute('data-nt', '');
-  doc.innerHTML = printHead(LANG === 'en' ? 'Employee guide to Waad' : 'دليل الموظف في نظام وعد') + `
-    <div class="gpbox"><div><div class="muted">${esc(LANG === 'en' ? 'Company code' : 'رمز المنشأة')}</div><div class="gpcode">${esc(c.code || '')}</div></div>
-      <div><div class="muted">${esc(LANG === 'en' ? 'Sign-in link' : 'رابط الدخول')}</div><div class="num" dir="ltr" style="word-break:break-all">${esc(guideLink())}</div></div></div>
+  doc.innerHTML = printHead(xT('دليل الموظف في نظام وعد', 'Employee guide to Waad')) + `
+    <div class="gpbox"><div><div class="muted">${esc(xT('رمز المنشأة', 'Company code'))}</div><div class="gpcode">${esc(c.code || '')}</div></div>
+      <div><div class="muted">${esc(xT('رابط الدخول', 'Sign-in link'))}</div><div class="num" dir="ltr" style="word-break:break-all">${esc(guideLink())}</div></div></div>
     ${items.map(it => `<div class="gpitem"><h3>${esc(hT(it.t))}</h3><ol>${it.s.map(x => `<li>${esc(hT(x))}</li>`).join('')}</ol></div>`).join('')}
-    <p class="muted small">${esc(LANG === 'en' ? 'More: open «User guide» in the menu after you sign in.' : 'للمزيد: افتح «دليل الاستخدام» من القائمة بعد دخولك.')}</p>`;
+    <p class="muted small">${esc(xT('للمزيد: افتح «دليل الاستخدام» من القائمة بعد دخولك.', 'More: open «User guide» in the menu after you sign in.'))}</p>`;
   printWith(doc, '@page{size:A4 portrait;margin:10mm}');
 }
 
@@ -12162,7 +12174,7 @@ async function quizResults(rows) {
    job, department, manager, start date, what he can do from his phone). Nothing is rendered on a server or stored: free,
    instant, and always in the language the person chose. Sound effects are synthesized (Web Audio), no music, no files.
    Texts carry both languages here (W(ar, en)), so this file is excluded from the i18n extract. */
-const W = (ar, en) => (LANG === 'en' ? en : ar);
+const W = (ar, en) => xT(ar, en);
 const wvFirst = (ar, en) => { const a = String(ar || '').trim().split(/\s+/)[0] || '', e = String(en || '').trim().split(/\s+/)[0] || ''; return LANG === 'en' ? (e || a) : a; };
 let WV = {};   // what this playback shows: the employee and company (HR previews pass their own)
 const wvC = () => WV.c || S.company || {};
@@ -12204,7 +12216,7 @@ function wvOwnerScenes() {
   return [
     { s: 3.2, sfx: [[0.2, 'whoosh']], h: `${wvIn(wvLogo(), 0.1, 'pop')}${wvIn(`<span class="wv-k">${esc(W('رسالة ترحيب', 'A welcome message'))}</span>`, 0.9)}` },
     { s: 4.2, sfx: [[0.4, 'pop']], h: `${wvIn(`<h2 class="wv-h">${esc(name ? W('أهلًا ' + name, 'Welcome, ' + name) : W('أهلًا بك', 'Welcome'))}</h2>`, 0.15)}
-        ${wvIn(`<p class="wv-p">${esc(W('مرحبًا بـ', 'Welcome to Waad, '))}<b class="wv-gold">${esc(co)}</b>${esc(W(' في وعد', ''))}</p>`, 0.8)}${wvIn('<i class="wv-bar"></i>', 1.3, 'draw')}` },
+        ${wvIn(`<p class="wv-p">${xlS('مرحبًا بـ {co} في وعد') ? esc(xlS('مرحبًا بـ {co} في وعد')).replace('{co}', `<b class="wv-gold">${esc(co)}</b>`) : `${esc(W('مرحبًا بـ', 'Welcome to Waad, '))}<b class="wv-gold">${esc(co)}</b>${esc(W(' في وعد', ''))}`}</p>`, 0.8)}${wvIn('<i class="wv-bar"></i>', 1.3, 'draw')}` },
     { s: 4.6, sfx: [[0.6, 'pop'], [1.5, 'pop']], h: `${wvIn(`<h3 class="wv-h3">${esc(W('منشأتك كاملة في نظام واحد', 'Your whole company in one system'))}</h3>`, 0.1)}
         <div class="wv-chips">${mods.map((m, i) => wvIn(`<span>${ML[m][0]}</span>${esc(W(ML[m][1], ML[m][2]))}`, 0.5 + i * 0.22, 'pop', '')).join('')}</div>` },
     { s: 6.2, sfx: [[0.5, 'click'], [0.95, 'click'], [1.4, 'click']], h: `${wvIn(`<h3 class="wv-h3">${esc(W('ابدأ في ثلاث خطوات', 'Start in three steps'))}</h3>`, 0.1)}${wvList(steps, 0.5)}` },
@@ -12369,7 +12381,7 @@ function welcomeCard(page) {
   const kind = welcomeKind(); if (!kind || !page || $('#wvcard', page) || LS.get(wvKey(kind)) || wvVisits(kind) > 3) return;
   const el = document.createElement('div'); el.className = 'card wvcard'; el.id = 'wvcard'; el.setAttribute('data-nt', '');
   el.innerHTML = `<button type="button" class="wvc-play" aria-label="${esc(W('شاهد رسالة الترحيب', 'Watch the welcome message'))}">▶</button>
-    <div><b>${esc(kind === 'owner' ? W('رسالة ترحيب لك ولـ' + wvCo(), 'A welcome for you and ' + wvCo()) : W('رسالة ترحيب لك من الموارد البشرية في ' + wvCo(), 'A welcome message from HR at ' + wvCo()))}</b>
+    <div><b>${esc(kind === 'owner' ? (xlS('رسالة ترحيب لك ولـ {co}') ? xlS('رسالة ترحيب لك ولـ {co}').replace('{co}', wvCo()) : W('رسالة ترحيب لك ولـ' + wvCo(), 'A welcome for you and ' + wvCo())) : (xlS('رسالة ترحيب لك من الموارد البشرية في {co}') ? xlS('رسالة ترحيب لك من الموارد البشرية في {co}').replace('{co}', wvCo()) : W('رسالة ترحيب لك من الموارد البشرية في ' + wvCo(), 'A welcome message from HR at ' + wvCo())))}</b>
       <div class="muted small">${esc(kind === 'owner' ? W('أقل من نصف دقيقة، باسمك واسم منشأتك', 'Under half a minute, with your name and your company') : W('أقل من دقيقة: فريقك ويومك الأول وأسبوعك الأول', 'Under a minute: your team, your first day and first week'))}</div></div>
     <button type="button" class="x" aria-label="${esc(W('إغلاق', 'Close'))}">×</button>`;
   page.prepend(el);
@@ -12648,8 +12660,10 @@ const AE = (() => {
    - the knowledge centre guides, policies and glossary (AKB, generated by site/assistant_index.py, legal figures cited),
    and it answers from the company's data only through the same calls and permissions as the screens
    (leave balance, my requests, approvals waiting, headcount, overdue invoices). Texts as aW(ar, en): skipped by i18n. ===== */
-const aW = (ar, en) => (LANG === 'en' ? en : ar);
-const aT = p => (Array.isArray(p) ? (LANG === 'en' ? p[1] || p[0] : p[0] || p[1]) : (p || ''));
+// a worker's language (XL: Urdu, Hindi, Filipino, Bengali) reads Rasheed's own texts (AKX, chunk «akx») or the screens' (XLD); else English
+const asXL = xlS;
+const aW = (ar, en) => (LANG === 'en' ? asXL(ar) || en : ar);
+const aT = p => (Array.isArray(p) ? (LANG === 'en' ? asXL(p[0]) || p[1] || p[0] : p[0] || p[1]) : (p || ''));
 let AS = { ix: null, key: '', log: [] };
 // screens built by shared list functions (no title of their own in the code): their buttons, or the route of a new document
 const AS_EXTRA = [
@@ -12675,8 +12689,8 @@ function asDocs() {
     let show = true; try { show = !it.when || it.when(); } catch (e) { show = false; }
     if (show) docs.push({ c: 'u', t: it.t, steps: it.s, x: [it.s.map(s => s[0]).join(' '), it.s.map(s => s[1]).join(' ')], go: okRoute(it.go) ? it.go : '' }); }));
   if (typeof AKB !== 'undefined') AKB.forEach(d => docs.push(d));
-  // both languages are searched, whatever the screen language
-  return docs.map(d => { const x = AE.docText(d); return Object.assign({}, d, { t: (d.t[0] || '') + ' ' + (d.t[1] || ''), k: d.k || '', x: (x[0] || '') + ' ' + (x[1] || ''), tt: d.t, xx: x }); });
+  // both languages are searched, whatever the screen language, and a worker's language too (a question typed in Urdu finds its answer)
+  return docs.map(d => { const x = AE.docText(d); return Object.assign({}, d, { t: (d.t[0] || '') + ' ' + (d.t[1] || '') + ' ' + asXL(d.t[0]), k: d.k || '', x: (x[0] || '') + ' ' + (x[1] || '') + ' ' + asXL(x[0]), tt: d.t, xx: x }); });
 }
 const asScreen = h => (h ? asAKP().find(x => x.r === h.split('?')[0]) : null);
 // the buttons of a screen as actions: the one that matches the question first
@@ -12805,7 +12819,7 @@ function asSuggestions() {
 function asMsgHtml(m) {
   if (m.me) return `<div class="asm me" dir="auto">${esc(m.q)}</div>`;
   const a = m.a;
-  return `<div class="asrow"><span class="asav" aria-hidden="true">${LANG === 'en' ? 'R' : 'ر'}</span><div class="asm bot">${a.title ? `<b>${esc(aT(a.title))}</b>` : ''}${a.note ? `<div class="small asnote">${esc(a.note)}</div>` : ''}${a.text ? `<p${a.law ? ' class="aslaw" dir="rtl" lang="ar"' : ''}>${esc(a.text)}</p>` : ''}
+  return `<div class="asrow"><span class="asav" aria-hidden="true">${xT('ر', 'R')}</span><div class="asm bot">${a.title ? `<b>${esc(aT(a.title))}</b>` : ''}${a.note ? `<div class="small asnote">${esc(a.note)}</div>` : ''}${a.text ? `<p${a.law ? ' class="aslaw" dir="rtl" lang="ar"' : ''}>${esc(a.text)}</p>` : ''}
     ${a.list ? `<ul${a.law ? ' class="aslaw" dir="rtl" lang="ar"' : ''}>${a.list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     ${a.steps ? `<ol>${a.steps.map(s => `<li>${esc(aT(s))}</li>`).join('')}</ol>` : ''}
     ${a.ref ? `<div class="small muted">${esc(aW('المرجع: ', 'Source: ') + a.ref)}</div>` : ''}
@@ -12834,11 +12848,11 @@ async function asDo(act, d) {
   }
 }
 function assistantOpen() {
-  needChunk('akb').then(() => { AS.ix = null; }).catch(() => {});   // the knowledge centre and the Labor Law, loaded the first time Rasheed opens
+  Promise.all([needChunk('akb'), typeof XL !== 'undefined' && XL ? needChunk('akx_' + XL) : null]).then(() => { AS.ix = null; }).catch(() => {});   // the knowledge centre and the Labor Law, loaded the first time Rasheed opens
   if (!AS.log.length) {
     const h = typeof helpFor === 'function' ? helpFor(location.hash) : null;
     const fn = S.myEmp && S.myEmp.full_name ? S.myEmp.full_name.split(' ')[0] + '، ' : '', fne = S.myEmp && (S.myEmp.full_name_en || '').split(' ')[0];
-    AS.log.push({ a: asCard({ text: aW('أهلا ' + fn + 'أنا رشيد مساعد وعد. اسألني عن أي شيء في النظام أو نظام العمل، أو اطلب خدمة وأنا أفتحها لك.', 'Hi' + (fne ? ' ' + fne : '') + ', I am Rasheed, the Waad assistant. Ask about anything in the system or the Labor Law, or ask for a service and I will open it for you.') }) });
+    AS.log.push({ a: asCard({ text: xlS('أنا رشيد مساعد وعد. اسألني عن أي شيء في النظام أو نظام العمل، أو اطلب خدمة وأنا أفتحها لك.') ? (fne ? fne + ' — ' : '') + xlS('أنا رشيد مساعد وعد. اسألني عن أي شيء في النظام أو نظام العمل، أو اطلب خدمة وأنا أفتحها لك.') : aW('أهلا ' + fn + 'أنا رشيد مساعد وعد. اسألني عن أي شيء في النظام أو نظام العمل، أو اطلب خدمة وأنا أفتحها لك.', 'Hi' + (fne ? ' ' + fne : '') + ', I am Rasheed, the Waad assistant. Ask about anything in the system or the Labor Law, or ask for a service and I will open it for you.') }) });
     if (h) AS.log.push({ a: asCard({ title: h[1].t, steps: h[1].s }) });
   } else { const h = typeof helpFor === 'function' ? helpFor(location.hash) : null; const last = AS.log[AS.log.length - 1];
     if (h && !(last.a && last.a.title === h[1].t)) AS.log.push({ a: asCard({ title: h[1].t, steps: h[1].s }) }); }
@@ -12846,7 +12860,7 @@ function assistantOpen() {
     <div class="aschips" id="aschips">${asSuggestions().map(s => `<button type="button" class="chip" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div>
     <div class="asin"><input id="asq" type="text" autocomplete="off" enterkeyhint="send" aria-label="${esc(aW('اكتب سؤالك', 'Type your question'))}" placeholder="${esc(aW('اكتب سؤالك أو الخدمة التي تريدها…', 'Ask a question or name a service…'))}"><button type="submit" class="btn pri" id="ass" aria-label="${esc(aW('إرسال', 'Send'))}">${esc(aW('إرسال', 'Send'))}</button></div>
     <p class="small muted" style="margin:6px 0 0">${esc(aW('يجيب من محتوى وعد وبيانات منشأتك حسب صلاحيتك، ولا يرسل شيئا خارج النظام.', 'Answers from Waad\'s content and your company\'s data within your permissions; nothing is sent outside the system.'))} · <a href="#/help" id="ashelp">${esc(aW('كل الشروحات', 'All guides'))}</a></p></div>`, { wide: true });
-  d.classList.add('asdlg'); const hb = $('.dh b', d); if (hb) hb.insertAdjacentHTML('afterbegin', `<span class="asav" aria-hidden="true">${LANG === 'en' ? 'R' : 'ر'}</span> `);
+  d.classList.add('asdlg'); const hb = $('.dh b', d); if (hb) hb.insertAdjacentHTML('afterbegin', `<span class="asav" aria-hidden="true">${xT('ر', 'R')}</span> `);
   const log = $('#aslog', d), q = $('#asq', d);
   const draw = () => { log.innerHTML = AS.log.map(asMsgHtml).join(''); log.scrollTop = log.scrollHeight; };
   let autoT = 0;   // a pending «open it for you» is dropped when the person asks something else
@@ -12868,7 +12882,7 @@ function asFab() {
   const off = route === '#/pos' || (navigator.webdriver && !LS.get('waad.asfab'));
   if (off) { if (b) b.hidden = true; return; }
   if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'asfab'; b.className = 'asfab'; document.body.appendChild(b); b.onclick = () => assistantOpen(); }
-  b.hidden = false; b.innerHTML = `<span class="asav" aria-hidden="true">${LANG === 'en' ? 'R' : 'ر'}</span><span class="asft">${esc(aW('اسأل رشيد', 'Ask Rasheed'))}</span>`;
+  b.hidden = false; b.innerHTML = `<span class="asav" aria-hidden="true">${xT('ر', 'R')}</span><span class="asft">${esc(aW('اسأل رشيد', 'Ask Rasheed'))}</span>`;
   b.setAttribute('aria-label', aW('اسأل رشيد', 'Ask Rasheed'));
 }
 
@@ -18880,7 +18894,11 @@ VIEWS['#/tools'] = async page => {
   await needChunk('tools');   // the calculators load with this screen (build.py)
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الحاسبات'))}</h1><div class="muted">${esc(tr('حاسبات سريعة للموارد البشرية والمالية والمبيعات والمشتريات والمخزون والمشاريع، بنفس قواعد الحساب في وعد. لا يُحفظ شيء.'))}</div></div></div>
     <div class="tl">${TOOLS_HTML}</div>`;
+  window.WAAD_XT = (a, e) => (XL ? xT(a, e) : e);
   toolsMount();
+  // a worker's language: each English half of an ar/en pair shows the translation of its Arabic half (also for parts the calculators redraw)
+  if (XL) { const fix = () => page.querySelectorAll('.tl .ar + .en').forEach(e => { const w = xlS(e.previousElementSibling.textContent.trim()); if (w && e.textContent !== w) { e.textContent = w; e.dir = xlDir(); } });
+    fix(); const mo = new MutationObserver(fix); mo.observe(page, { subtree: true, childList: true }); }
 };
 
 /* ===== amounts in words (cheques, vouchers): Arabic and English, riyals and halalas. Pure, tested by app/tests/words_test.js ===== */
@@ -19865,7 +19883,7 @@ async function prNotifs(add, safe) {
   if (typeof S !== "undefined" && S.premium === false) return;   // forecasts are in «ريادة» (0172)
   if (!has('owner', 'admin', 'hr', 'finance', 'accountant', 'storekeeper', 'sales', 'purch')) return;
   const r = await safe(db.rpc('pr_alerts', { p_company: S.cid }));
-  (r || []).forEach(x => add('🔮 ' + (LANG === 'en' ? x.en : x.ar), x.url, { hot: x.lvl === 'bad' }));
+  (r || []).forEach(x => add('🔮 ' + xT(x.ar, x.en), x.url, { hot: x.lvl === 'bad' }));
 }
 
 /* ===== non-Saudi staff and sponsorship (0169): «الموظفون غير السعوديين» =====
@@ -19982,7 +20000,7 @@ async function recipientsBox(box) {
   if (!box) return;
   let list = [];
   try { list = await db.rpc('report_recipients_list', { p_company: S.cid }); } catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
-  const on = list.filter(r => r.active), lab = (arr, src) => (arr || []).map(k => tr((src.find(x => x[0] === k) || [k, k])[1])).join(LANG === 'en' ? ', ' : '، ');
+  const on = list.filter(r => r.active), lab = (arr, src) => (arr || []).map(k => tr((src.find(x => x[0] === k) || [k, k])[1])).join(xT('، ', ', '));
   box.innerHTML = `<b>${esc(tr('إرسال التقارير للمديرين'))}</b>
     <div class="small muted" style="margin:2px 0 8px">${esc(tr('اختر لكل مدير التقارير التي تصله والأقسام التي تظهر فيها. يصله ملف PDF بأقسامه فقط على بريده.'))}</div>
     ${on.length ? `<div class="tablewrap"><table><thead><tr><th>${esc(tr('المستلم'))}</th><th>${esc(tr('التقارير'))}</th><th>${esc(tr('الأقسام'))}</th><th></th></tr></thead><tbody>${on.map(r => `<tr>
@@ -20222,7 +20240,7 @@ function rpSection(k, r, st) {
   }
   // forecasts
   const al = r.alerts || [];
-  return al.length ? `<div class="card">${al.map(a => `<a class="row rpai" href="${esc(a.url || '#/predict')}"><span>🔮</span><span style="flex:1">${esc(LANG === 'en' ? a.en : a.ar)}</span><span class="muted">↗</span></a>`).join('')}
+  return al.length ? `<div class="card">${al.map(a => `<a class="row rpai" href="${esc(a.url || '#/predict')}"><span>🔮</span><span style="flex:1">${esc(xT(a.ar, a.en))}</span><span class="muted">↗</span></a>`).join('')}
     <p class="small muted" style="margin-top:8px">${esc(tr('التوقعات تقديرات للتخطيط من بيانات منشأتك، وليست أرقاما مضمونة.'))}</p></div>` : `<div class="card small ok">✓ ${esc(tr('لا توجد تنبيهات تنبؤية الآن'))}</div>`;
 }
 
