@@ -2701,11 +2701,13 @@ with sync_playwright() as pw:
     ok(len(o.errors) == nerr, 'free gaps batches 3–5: no page errors · ' + '; '.join(o.errors[nerr:])[:300])
     # workers' languages: the picker lists them; Urdu reads right to left, Hindi left to right; the menu follows; back to Arabic
     go(o, '#/home'); lang_open(o, 'ur')
-    ok(o.locator('#dlg [data-lg]').count() == 6, 'languages: Arabic, English, Urdu, Hindi, Filipino and Bengali in the picker')
+    ok(o.locator('#dlg [data-lg]').count() == 7, 'languages: Arabic, English, Urdu, Hindi, Filipino, Bengali and Chinese in the picker')
     o.click('#dlg [data-lg=ur]'); o.wait_for_selector('#nav')
     try: o.wait_for_function("document.documentElement.lang === 'ur' && /ہوم/.test((document.querySelector('#nav') || {}).innerText || '')", timeout=15000)
     except Exception: pass
     ok(o.evaluate("document.documentElement.dir") == 'rtl' and o.evaluate("document.documentElement.lang") == 'ur' and 'ہوم' in o.inner_text('#nav'), 'languages: Urdu menu, right to left')
+    time.sleep(2)   # the language is saved in the background
+    ok(sql("select count(*) from public.user_langs where lang = 'ur'") != '0', 'languages: the chosen language is saved for phone notifications (0247)')
     lang_open(o, 'hi'); o.click('#dlg [data-lg=hi]'); o.wait_for_selector('#nav')
     try: o.wait_for_function("document.documentElement.dir === 'ltr' && /होम/.test((document.querySelector('#nav') || {}).innerText || '')", timeout=15000)
     except Exception: pass

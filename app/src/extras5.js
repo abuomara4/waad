@@ -54,11 +54,11 @@ VIEWS['#/webchat'] = async (page, arg, q) => {
       <div class="x5grid"><div class="card x5list">${chats.length ? chats.map(x => `<a href="#/webchat?c=${x.id}" class="x5it ${x.id === sel ? 'on' : ''}"><b>${esc(x.name)}</b>${x.status === 'open' && (!x.staff_seen_at || x.staff_seen_at < x.last_at) ? ` <span class="badge bad">${esc(tr('جديد'))}</span>` : ''}${x.status === 'closed' ? ` <span class="badge">${esc(tr('مغلقة'))}</span>` : ''}<div class="small muted">${x5Time(x.last_at)}${x.contact ? ' · ' + esc(x.contact) : ''}</div></a>`).join('') : `<p class="muted">${esc(tr('لا توجد محادثات'))}</p>`}</div>
       <div class="card x5conv">${c ? `<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><div><b>${esc(c.name)}</b> <span class="small muted" dir="ltr">${esc(c.contact || '')}</span></div><div class="row" style="gap:6px">
           ${c.ticket_id ? `<a class="btn sm" href="#/tickets?s=all">${esc(tr('فُتحت تذكرة'))}</a>` : `<button type="button" class="btn sm" id="wctk">${esc(tr('تحويل إلى تذكرة'))}</button>`}${c.status === 'open' ? `<button type="button" class="btn sm" id="wccl">${esc(tr('إنهاء المحادثة'))}</button>` : ''}</div></div>
-        <div class="x5msgs" id="wcm">${msgs.map(m => `<div class="x5m ${m.side === 'staff' ? 'me' : ''}"><div>${esc(m.body)}</div><div class="small muted">${x5Time(m.at)}</div></div>`).join('')}</div>
+        <div class="x5msgs" id="wcm">${msgs.map(m => `<div class="x5m ${m.side === 'staff' ? 'me' : ''}"><div data-xm="visitor:${m.id}"${m.side === 'staff' ? ' data-mine' : ''}>${esc(m.body)}</div><div class="small muted">${x5Time(m.at)}</div></div>`).join('')}</div>
         ${c.status === 'open' ? `<form id="wcf" class="row" style="gap:6px" novalidate><textarea name="b" rows="2" aria-label="${esc(tr('ردك'))}" placeholder="${esc(tr('ردك'))}" maxlength="2000" style="flex:1"></textarea><button class="btn pri">${esc(tr('إرسال'))}</button></form>` : ''}`
         : `<p class="muted">${esc(tr(open.length ? 'اختر محادثة' : 'لا توجد محادثات مفتوحة'))}</p>`}</div></div>`;
     $('#wcset', page).onclick = () => webchatSetup().catch(e => toast(e.message));
-    const m = $('#wcm', page); if (m) m.scrollTop = m.scrollHeight;
+    const m = $('#wcm', page); if (m) m.scrollTop = m.scrollHeight; msgTr(page);
     if (c) {
       if (c.status === 'open' && (!c.staff_seen_at || c.staff_seen_at < c.last_at)) db.rpc('chat_seen', { p_chat: c.id }).catch(() => {});
       if ($('#wcf', page)) { const f = $('#wcf', page), ta = $('textarea', f); ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } };
@@ -108,9 +108,10 @@ VIEWS['#/chat'] = async (page, arg, q) => {
     const top = posts.length ? posts[posts.length - 1].id : 0; if (top === last && $('#chm', box)) return; last = top;
     const keep = $('#chf textarea', box) ? $('#chf textarea', box).value : '';
     box.innerHTML = `<div class="row" style="justify-content:space-between"><b>${esc(title(c))}</b>${canManage(c) ? `<button type="button" class="btn sm danger" id="chdel">${esc(tr('حذف القناة'))}</button>` : ''}</div>
-      <div class="x5msgs" id="chm">${posts.map(p => `<div class="x5m ${p.user_id === me ? 'me' : ''}">${p.user_id === me ? '' : `<div class="small"><b>${esc(pn[p.user_id] || '—')}</b></div>`}<div>${esc(p.body)}</div><div class="small muted">${x5Time(p.at)}</div></div>`).join('') || `<p class="muted">${esc(tr('لا رسائل بعد'))}</p>`}</div>
+      <div class="x5msgs" id="chm">${posts.map(p => `<div class="x5m ${p.user_id === me ? 'me' : ''}">${p.user_id === me ? '' : `<div class="small"><b>${esc(pn[p.user_id] || '—')}</b></div>`}<div data-xm="chat:${p.id}"${p.user_id === me ? ' data-mine' : ''}>${esc(p.body)}</div><div class="small muted">${x5Time(p.at)}</div></div>`).join('') || `<p class="muted">${esc(tr('لا رسائل بعد'))}</p>`}</div>
       <form id="chf" class="row" style="gap:6px" novalidate><textarea name="b" rows="2" maxlength="4000" aria-label="${esc(tr('اكتب رسالة'))}" placeholder="${esc(tr('اكتب رسالة'))}" style="flex:1"></textarea><button class="btn pri">${esc(tr('إرسال'))}</button></form>`;
     const m = $('#chm', box); m.scrollTop = m.scrollHeight; const f = $('#chf', box), ta = $('textarea', f); ta.value = keep;
+    msgTr(box);
     ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } };
     f.onsubmit = async e => { e.preventDefault(); const v = ta.value.trim(); if (!v) return;
       try { await db.ins('chat_posts', { channel_id: c.id, company_id: S.cid, body: v }); ta.value = ''; await conv(); $('#chf textarea', box).focus(); } catch (x) { toast(x.message); } };

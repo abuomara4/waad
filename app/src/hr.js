@@ -985,6 +985,14 @@ VIEWS['#/users'] = async page => {
     $('#idlem', page).onchange = async e => { const v = e.target.value ? +e.target.value : null;
       try { await db.rpc('idle_policy_set', { p_company: S.cid, p_minutes: v }); if (S.company) S.company.idle_minutes = v; LS.set('waad.idle', v); toast(tr(v ? 'تم: يخرج المستخدم تلقائيا بعد المدة' : 'أُلغي الخروج التلقائي')); }
       catch (er) { e.target.value = im; toast(er.message); } };
+    // 0248: team chat in each reader's language (only the message text goes to Microsoft Translator); the company may turn it off
+    const ct = !(S.company && S.company.chat_translate === false);
+    page.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:18px"><h2>${esc(tr('ترجمة رسائل المحادثة'))}</h2>
+      <p class="small muted">${esc(tr('تُعرض رسالة الزميل بلغة القارئ تلقائيا. يُرسل نص الرسالة فقط إلى خدمة الترجمة من Microsoft، ولا شيء غيره. أطفئها إن كانت سياستكم تمنع ذلك.'))}</p>
+      <label class="row" style="gap:8px"><input type="checkbox" id="chtr" style="width:auto"${ct ? ' checked' : ''}> <span>${esc(tr('ترجمة رسائل المحادثة'))}</span></label></div>`);
+    $('#chtr', page).onchange = async e => { const c = e.target;
+      try { await db.rpc('chat_translate_set', { p_company: S.cid, p_on: c.checked }); if (S.company) S.company.chat_translate = c.checked; toast(tr(c.checked ? 'صارت ترجمة المحادثة مفعّلة' : 'أُطفئت ترجمة المحادثة')); }
+      catch (er) { c.checked = !c.checked; toast(er.message); } };
   }
   $$('[data-rv]', page).forEach(b => b.addEventListener('click', ev => ev.stopPropagation()));
   $('#ni', page).onclick = () => {

@@ -268,6 +268,32 @@ def native_senders():
             print('::warning::push: the Android sender is not ready'); fcm = None
     return {'ios': apns, 'android': fcm}
 
+# each person's language (0247): the fixed titles and texts of a notification in it, from the app's own dictionaries;
+# a text is changed only when every Arabic run in it is known, so what a person typed (a name, an announcement) stays as written
+_XL = None
+_AR_RUN = re.compile(r'[\u0621-\u063A\u0640-\u0652\u0670-\u06D3]+(?:[ \u00A0]+[\u0621-\u063A\u0640-\u0652\u0670-\u06D3]+)*')
+def _xl_dicts():
+    global _XL
+    if _XL is None:
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app')
+        en = {}
+        try:
+            for line in open(os.path.join(root, 'i18n', 'en.tsv'), encoding='utf-8'):
+                if '\t' in line: k, v = line.rstrip('\n').split('\t', 1); en[k] = v
+            src = open(os.path.join(root, 'src', 'i18n_xl.js'), encoding='utf-8').read()
+            xl = json.JSONDecoder().raw_decode(src[src.index('const XLD = ') + len('const XLD = '):])[0]
+        except Exception as e:
+            print('::warning::push: dictionaries not read (%s), notifications stay in Arabic' % type(e).__name__); en, xl = {}, {}
+        _XL = {'en': en, **{l: {**en, **d} for l, d in xl.items()}}
+    return _XL
+def in_lang(text, lang):
+    if not text or lang in (None, '', 'ar'): return text
+    d = _xl_dicts().get(lang) or {}
+    if text.strip() in d: return d[text.strip()]
+    runs = _AR_RUN.findall(text)
+    if not runs or any(r not in d for r in runs): return text
+    return _AR_RUN.sub(lambda m: d[m.group(0)], text)
+
 def push_notices():
     try:
         import base64
@@ -289,8 +315,10 @@ def push_notices():
     _, cmail = contact()
     subs = {}; devs = {}; native = native_senders()
     sent = gone = 0
+    langs = dict((x['u'], x['l']) for x in json.loads(psql("select coalesce(json_agg(json_build_object('u', user_id, 'l', lang)), '[]') from public.user_langs")))
     for r in rows:
         uid = r['user_id']
+        lg = langs.get(uid, 'ar'); r['title'] = in_lang(r['title'], lg); r['body'] = in_lang(r['body'], lg)
         if uid not in subs:
             subs[uid] = json.loads(psql("select coalesce(json_agg(json_build_object('endpoint', endpoint, 'keys', json_build_object('p256dh', p256dh, 'auth', auth))), '[]') from public.push_subscriptions where user_id = %s" % sqlq(uid)))
             devs[uid] = json.loads(psql("select coalesce(json_agg(json_build_object('platform', platform, 'token', token)), '[]') from public.push_devices where user_id = %s" % sqlq(uid)))

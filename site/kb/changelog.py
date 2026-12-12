@@ -3,6 +3,9 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('12 ديسمبر 2026', '12 December 2026', [
+  ('الرسائل تُعرض بلغة القارئ: المحادثة الداخلية والبلاغات السرية والملاحظات والتذاكر ورسائل زوار الموقع؛ يكتب المدير بالعربي ويقرأ العامل بلغته والعكس، مع «عرض الأصل»، ويستطيع المالك إطفاءها', 'Messages show in the reader\'s language: internal chat, confidential reports, notes, tickets and website visitor messages; the manager writes in Arabic and the worker reads in their own, and back, with «Show original»; the owner can turn it off'),
+  ('تنبيهات الجوال تصل بلغة صاحبها', 'Phone notifications arrive in each person\'s own language'),
+  ('الصينية (المبسّطة) لغة سابعة: كل الشاشات ورشيد والدليل والنماذج والحاسبات والمحادثة والتنبيهات', 'Chinese (Simplified) as a seventh language: every screen, Rasheed, the guide, forms, calculators, chat and notifications'),
   ('النظام كله صار بلغات العمال: الأردية والهندية والفلبينية والبنغالية، كل الشاشات وليس شاشات الموظف فقط', 'The whole system is now in the workers\' languages: Urdu, Hindi, Filipino and Bengali, every screen, not only the employee screens'),
   ('رشيد يجاوب بلغة العامل، ويفهم سؤاله بها، ومعه خطوات المساعدة ودليل الاستخدام', 'Rasheed answers in the worker\'s language and understands questions asked in it, and so do the help steps and the user guide'),
   ('والنماذج الجاهزة والحاسبات وسياسة الخصوصية والشروط ورسالة الترحيب بلغة العامل أيضا، مع تنبيه أن النص العربي هو المعتمد', 'The ready-made forms, the calculators, the privacy policy and terms and the welcome message are in the worker\'s language too, with a note that the Arabic text prevails'),

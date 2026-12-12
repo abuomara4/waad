@@ -442,6 +442,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أطراف ذات علاقة	Related parties
 أطفئ خيار	Turn off the
 أطفئه ليعمل دخول الموظفين	turn it off for staff sign-in to work
+أطفئها إن كانت سياستكم تمنع ذلك	Turn it off if your policy forbids this
 أظهر بريدي لزملائي	Show my e-mail to colleagues
 أظهر جوالي لزملائي	Show my mobile to colleagues
 أعتمد أمر التغيير	I approve the change order
@@ -853,6 +854,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أُضيفت خطة القالب	The template's plan was added
 أُضيفت ساعات الإضافي لـ	Overtime hours added for
 أُضيفت للإجازة التعويضية	Added to compensatory leave
+أُطفئت ترجمة المحادثة	Chat translation is off
 أُعطيت صلاحية	You were given a permission
 أُعيد إلى السجلات النشطة	Back among the active records
 أُعيد التقييم في هذا التاريخ	Already revalued on this date
@@ -5696,12 +5698,14 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تذكير العميل	Customer reminder
 تذكير بفواتير مستحقة	Reminder of invoices due
 تذكير عبر واتساب	WhatsApp reminder
+تذكير: طلب متأخر بانتظار اعتمادك	Reminder: a late request is waiting for your approval
 تراجعها المالية وتعتمدها	finance reviews and approves it
 تراكمي	cumulative
 تراكمية	cumulative
 تراه الموارد البشرية فقط	only HR sees it
 تراها الموارد البشرية والمدير المباشر فقط	seen only by HR and the direct manager
 ترتيب الأعمدة في قالب مدد قد يختلف حسب البنك وإصدار المنصة	The column order of the Mudad template may differ by bank and platform version
+ترجمة رسائل المحادثة	Chat message translation
 ترحيل	Post
 ترحيل أشهر الإيراد المستحقة	Post the months of revenue due
 ترحيل أقساط المصروفات المقدمة	Post the prepaid instalments
@@ -6402,6 +6406,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تُعتمد قبل تسليمها	is cleared before it is handed over
 تُعتمد قبل تسليمها للعميل	cleared before it is given to the customer
 تُعدَّل من صفحة الموظف	change them from the employee page
+تُعرض رسالة الزميل بلغة القارئ تلقائيا	A colleague's message shows in the reader's language automatically
+تُعرض رسالة الزميل بلغة القارئ تلقائيا. يُرسل نص الرسالة فقط إلى خدمة الترجمة من Microsoft، ولا شيء غيره. أطفئها إن كانت سياستكم تمنع ذلك.	A colleague's message shows in the reader's language automatically. Only the message text is sent to Microsoft's translation service, nothing else. Turn it off if your policy forbids this.
 تُعرف المعاملات بين الشركات من العميل أو المورد المعلَّم	Transactions between the companies are recognised by the customer or supplier marked
 تُعكس فقط	they are only reversed
 تُفتح الرسالة جاهزة من بريدك وواتساب جهازك	The message opens ready in your own mailbox and your device's WhatsApp
@@ -8159,6 +8165,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 صادر لـ	Issued to
 صادرة لم تُصرف	Issued, not yet paid
 صار التحقق بخطوتين إلزاميا للإدارة	Two-step verification is now compulsory for management
+صارت ترجمة المحادثة مفعّلة	Chat translation is on
 صافي	Net
 صافي الأصول الثابتة	net fixed assets
 صافي الأصول بالقيمة العادلة عند الاقتناء	Net assets at fair value at acquisition
@@ -8614,6 +8621,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 عربي وإنجليزي	Arabic and English
 عرض	Show
 عرض أو كوبون	Promotion or coupon
+عرض الأصل	Show original
+عرض الترجمة	Show translation
 عرض الجزاءات وتقييم الأداء	View penalties and performance reviews
 عرض الحضور وتقويم الإجازات	View attendance and the leave calendar
 عرض السعر	Quotation
@@ -9068,7 +9077,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فعالية	Event
 فعالية اللجان وتقاريرها	Effectiveness of committees and their reports
 فعالية النقاش واتخاذ القرار	Effectiveness of discussion and decision-making
-فعلي	live
+فعلي	Actual
 فعلي السنة الماضية	Last year's actual
 فعّال	Active
 فعّالة	Active
@@ -10269,6 +10278,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لغة الرسالة	Message language
 لغة الكتابة	Writing language
 لغة النموذج	Form language
+لغة غير معروفة	Unknown language
 لغير السعودي	For non-Saudis
 لـ	for
 لفاتورة مورد استخدم	for a supplier bill use
@@ -10684,6 +10694,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 متحفظ	Conservative
 متر	metres
 متر نطاق مناسب لأغلب المباني	metres suits most buildings
+مترجم آليا	Machine-translated
 متزوج	Married
 متزوجة	Married
 متشائم	Pessimistic
@@ -12685,6 +12696,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ولا تُعرض إلا من رأيين فأكثر	and are shown only from two answers
 ولا تُعرض النتائج إلا بعد	and results show only after
 ولا تُفوتر بضاعة لم تُستلم	goods not received cannot be billed
+ولا شيء غيره	nothing else
 ولا مقابل الإشعار إن لم يُراعَ	or pay in lieu of notice if notice was not given
 ولا يؤثر على مستحقاتك	and it does not affect your dues
 ولا يتجاوز أجر	and may not exceed
@@ -13379,6 +13391,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يُرسل العقد للتوقيع بعد اعتماده قانونيا	The contract is sent for signature after legal approval
 يُرسل تلقائيا عند عودته	it is sent automatically when it returns
 يُرسل من الرقم المفتوح في واتساب على هذا الجهاز	It is sent from the number signed in to WhatsApp on this device
+يُرسل نص الرسالة فقط إلى خدمة الترجمة من	Only the message text is sent to the translation service of
 يُرقّم عند الطباعة	numbered when printed
 يُستخدم آخر سعر حتى تاريخ التقرير	The latest rate up to the report date is used
 يُستخدم لمن ليست له درجة أو لدرجة بلا بدل	Used for employees without a grade or with a grade that has no per diem

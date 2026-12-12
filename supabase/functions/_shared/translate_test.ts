@@ -1,0 +1,29 @@
+import { assertEquals, assertThrows } from 'jsr:@std/assert@1';
+import { batch, cleanIds, fromMs, msLang, okLang, okSrc, rowsFrom, MAX_IDS } from './translate.ts';
+
+Deno.test('languages: the seven of the app; Filipino is «fil» and Chinese «zh-Hans» at the service', () => {
+  assertEquals(okLang('ur'), true); assertEquals(okLang('zh'), true); assertEquals(okLang('fr'), false); assertEquals(okLang(null), false);
+  assertEquals(msLang('tl'), 'fil'); assertEquals(msLang('ar'), 'ar'); assertEquals(fromMs('fil'), 'tl');
+  assertEquals(msLang('zh'), 'zh-Hans'); assertEquals(fromMs('zh-Hans'), 'zh'); assertEquals(fromMs('zh-Hant'), 'zh');
+});
+Deno.test('sources: only the known conversations', () => {
+  assertEquals(okSrc('chat'), true); assertEquals(okSrc('grievance'), true); assertEquals(okSrc('employees'), false); assertEquals(okSrc('constructor'), false);
+});
+Deno.test('ids: numbers or uuids by source, no repeats, at most 50', () => {
+  assertEquals(cleanIds([3, '4', 3, -1, 1.5, 'x', 0]), ['3', '4']);
+  assertEquals(cleanIds('1,2'), []);
+  assertEquals(cleanIds(Array.from({ length: 80 }, (_, i) => i + 1)).length, MAX_IDS);
+  const u = '0b9e3c1a-4d2f-4a6b-9c8d-1e2f3a4b5c6d';
+  assertEquals(cleanIds([u, u.toUpperCase(), '1;drop', 5], false), [u]);
+});
+Deno.test('batch: stops before 20,000 characters and skips empty messages', () => {
+  const big = 'a'.repeat(15000);
+  assertEquals(batch([{ id: '1', body: big }, { id: '2', body: '' }, { id: '3', body: big }, { id: '4', body: 'b' }]).map(p => p.id), ['1']);
+});
+Deno.test('answer: translation, or the message as written when already in the reader language', () => {
+  const sent = [{ id: '7', body: 'مرحبا' }, { id: '8', body: 'سلام' }];
+  const rows = rowsFrom('chat', sent, [{ detectedLanguage: { language: 'ar' }, translations: [{ text: 'ہیلو' }] }, { detectedLanguage: { language: 'ur' }, translations: [{ text: 'سلام' }] }], 'ur');
+  assertEquals(rows, [{ src: 'chat', ref: '7', lang: 'ur', body: 'ہیلو', same: false }, { src: 'chat', ref: '8', lang: 'ur', body: 'سلام', same: true }]);
+  assertEquals(rowsFrom('note', [{ id: '9', body: 'Kumusta' }], [{ detectedLanguage: { language: 'fil' }, translations: [{ text: 'Kumusta' }] }], 'tl')[0].same, true);
+  assertThrows(() => rowsFrom('chat', sent, [{}], 'ur'));
+});

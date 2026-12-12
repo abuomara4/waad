@@ -15,7 +15,7 @@ const LS = DEMO ? (() => { const m = new Map(), keep = k => /^waad\.(lang|xl|the
 let LANG = LS.get('waad.lang') === 'en' ? 'en' : 'ar';
 // workers' languages (Urdu, Hindi, Filipino, Bengali) on the employee screens: LANG stays 'en' for the layout and the logic, XL picks the
 // dictionary (i18n_xl.js, made for the employee's own screens); what it lacks falls back to English. Urdu reads right to left.
-const XLS = { ur: 'اردو', hi: 'हिन्दी', tl: 'Filipino', bn: 'বাংলা' };
+const XLS = { ur: 'اردو', hi: 'हिन्दी', tl: 'Filipino', bn: 'বাংলা', zh: '中文' };   // zh = Simplified Chinese (2026-12-12)
 let XL = (() => { const x = LS.get('waad.xl'); return LANG === 'en' && XLS[x] ? x : ''; })();
 const xlGet = k => { const d = XL && typeof XLD !== 'undefined' && XLD[XL]; return d && d[k] != null ? d[k] : EN[k]; };
 // a whole Arabic text in the worker's language: Rasheed, help, guide, forms and legal texts (AKX, chunk akx_ur…), then the screens (XLD); '' when none
@@ -357,6 +357,26 @@ const pwInput = (name, ac = 'current-password', extra = 'required') => `<div cla
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.peye'); if (!b) return; const i = b.parentNode.querySelector('input'); if (!i) return; const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.classList.toggle('on', show); const lbl = show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'; b.setAttribute('aria-label', lbl); b.title = lbl; });
 
 /* modal */
+// conversations in the reader's language (0248): any element marked data-xm="<src>:<id>" (src: chat, grievance, note, ticket, it,
+// visitor, law) that is not the reader's own (data-mine) is translated once on the server («translate» function) and shown with
+// «مترجم آليا · عرض الأصل». Run after a page or a dialog is drawn (route, modal) and by screens that redraw themselves.
+const MSG_TR = {};
+async function msgTr(root) {
+  if (!root || !root.querySelectorAll || !S.company || S.company.chat_translate === false || !S.session) return;
+  const lang = XL || LANG, els = [...root.querySelectorAll('[data-xm]:not([data-mine]):not([data-xmd])')]; if (!els.length) return;
+  const by = {}; els.forEach(e => { const [src, id] = e.dataset.xm.split(':'); if (src && id) (by[src] = by[src] || new Set()).add(id); });
+  for (const [src, set] of Object.entries(by)) {
+    const need = [...set].filter(id => !MSG_TR[src + ':' + lang + ':' + id]).slice(-50);
+    if (!need.length) continue;
+    try { const r = await fnCall('translate', { src, ids: need, lang }); if (r.off) { S.company.chat_translate = false; return; }
+      Object.entries(r.tr || {}).forEach(([id, v]) => { MSG_TR[src + ':' + lang + ':' + id] = v; }); } catch (e) { /* shown as written */ }
+  }
+  els.forEach(el => { const [src, id] = el.dataset.xm.split(':'), v = MSG_TR[src + ':' + lang + ':' + id]; if (!v || v.same || el.dataset.xmd || !el.isConnected) return;
+    const orig = el.textContent; el.dataset.xmd = '1'; el.textContent = v.t; el.dir = 'auto';
+    const n = document.createElement('div'); n.className = 'small muted'; n.innerHTML = `${esc(tr('مترجم آليا'))} · <a href="#" role="button">${esc(tr('عرض الأصل'))}</a>`;
+    n.querySelector('a').onclick = e => { e.preventDefault(); const o = el.textContent === v.t; el.textContent = o ? orig : v.t; e.target.textContent = tr(o ? 'عرض الترجمة' : 'عرض الأصل'); };
+    el.after(n); });
+}
 function modal(title, body, { ok = 'حفظ', onOk, wide } = {}) {
   const d = $('#dlg');
   d.style.width = wide ? 'min(960px,calc(100vw - 32px))' : '';
@@ -364,7 +384,7 @@ function modal(title, body, { ok = 'حفظ', onOk, wide } = {}) {
   const close = () => d.close();
   $('#mx', d).onclick = close; if ($('#mc', d)) $('#mc', d).onclick = close;
   $('#mform', d).onsubmit = async ev => { ev.preventDefault(); if (!onOk) return close(); const b = $('#mok', d); try { await busy(b, () => onOk(formData($('#mform', d)), d)); close(); } catch (e) { showErr($('#merr', d), emptyPick(d, e)); } };
-  d.showModal(); const first = $('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=date]):not([readonly]),textarea', d); if (first) first.focus();   // never a dropdown: on phones that opens it setTimeout(() => markWide(d), 60);
+  d.showModal(); msgTr(d); const first = $('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=date]):not([readonly]),textarea', d); if (first) first.focus();   // never a dropdown: on phones that opens it setTimeout(() => markWide(d), 60);
   return d;
 }
 // a list left empty reaches the server as '' and came back as «the link is wrong»: name the list instead (and say when it has nothing to pick)
@@ -765,6 +785,9 @@ setInterval(() => { if (idleOver()) idleOut(); }, 30000);
 /* «تذكر دخولي»: on by default; off = the sign-in ends when the browser closes */
 const rememberBox = () => `<label class="row small" style="gap:6px;margin-top:10px"><input type="checkbox" name="remember" checked style="width:auto"> <span>${esc(tr('تذكر دخولي على هذا الجهاز'))}</span></label>`;
 function rememberSet(on) { LS.set('waad.noremember', on ? null : 1); try { sessionStorage.setItem('waad.live', '1'); sessionStorage.setItem('waad.unlocked', '1'); } catch (e) {} }
+// the person's language on the server (0247), so phone notifications reach them in it: sent once per change, never blocks the screen
+function myLangSave() { const l = XL || LANG, k = l + ':' + ((S.session && S.session.user && S.session.user.id) || ''); if (!S.session || ADMIN || LS.get('waad.mylang') === k) return;
+  db.rpc('set_my_lang', { p_lang: l }).then(() => LS.set('waad.mylang', k)).catch(() => {}); }
 async function boot() {
   // the English dictionary is a part loaded on demand (build.py): English screens wait for it, Arabic ones load it right behind
   if (typeof EN_OK !== 'undefined' && !EN_OK) { const en = needChunk('en').catch(() => {}); if (LANG === 'en' || XL) { await en; applyLang(); } }
@@ -795,6 +818,7 @@ async function boot() {
     // startup calls that do not depend on each other go out together (each round trip to the server costs ~0.2 s)
     const [mfa, plat, comps] = await Promise.all([db.rpc('mfa_state').catch(() => null), db.rpc('is_platform_admin').catch(() => false), db.rpc('my_companies').catch(e => { if (e.status === 401) throw e; return null; })]);
     S.mfa = mfa; S.platform = plat;
+    myLangSave();
     if (mfa && mfa.enrolled && mfa.aal !== 'aal2') return mfaChallengeView();
     if (!ADMIN && mfa && mfa.required && !mfa.enrolled) return mfaRequiredView();
     if (LS.get('waad.terms')) { db.rpc('accept_terms', { p_version: LS.get('waad.terms') }).catch(() => {}); LS.set('waad.terms', null); }
@@ -1288,7 +1312,7 @@ async function route() {
       page.innerHTML = `<div class="note">${esc(tr({ finance: 'هذه الصفحة للمالية والمحاسبة.', sales: 'هذه الصفحة لفريق المبيعات.', purch: 'هذه الصفحة لفريق المشتريات.', stock: 'هذه الصفحة لأمين المخزن.', proj: 'هذه الصفحة لإدارة المشاريع.' }[md]))}</div>`; return; } }
   if (!modOn(routeModule(path))) { page.innerHTML = `<div class="note">${esc(tr('هذا القسم غير مشمول في باقة منشأتك.'))} ${IN_APP ? '' : has('owner') ? esc(tr('لتفعيله تواصل مع إدارة وعد.')) : esc(tr('راجع مالك المنشأة.'))}</div>`; return; }
   appReady();
-  try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home' && typeof guideWelcome === 'function') guideWelcome(page); if (key === '#/home' && typeof welcomeCard === 'function') welcomeCard(page); }
+  try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); msgTr(page); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home' && typeof guideWelcome === 'function') guideWelcome(page); if (key === '#/home' && typeof welcomeCard === 'function') welcomeCard(page); }
   catch (e) { if (e.status === 401 && !S.session) { if (!$('#af')) authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); return; } /* a late answer from a page left behind never replaces a sign-in screen already shown */ if (page.isConnected) page.innerHTML = `<div class="err">${esc(e.message)}</div><p style="margin-top:10px"><button type="button" class="btn" onclick="history.length > 1 ? history.back() : (location.hash = '#/home')">${esc(tr('رجوع'))}</button> <a class="btn" href="#/home">${esc(tr('الرئيسية'))}</a></p>`; }
 }
 window.addEventListener('hashchange', () => /(^#|&)(access_token|error_code)=/.test(location.hash) ? boot() : !S.session && legalHash() ? legalView(legalHash()) : !S.session && $('#lback') ? authView() : ADMIN ? (S.platform && $('#ppage') ? platformView() : null) : S.platform && /^#\/platform/.test(location.hash) ? (location.href = ADMIN_URL) : S.platform && !$('#page') ? boot() : route());

@@ -127,6 +127,8 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0239_law_firms.sql**: law_firm_applications, law_firm_links, law_firm_messages, law_firm_requests, law_firms
 - **0240_law_firm_portal.sql**: law_firm_intents, law_firm_invites, law_firm_users, law_firm_views
 - **0241_law_firm_chat_calls.sql**: law_firm_calls, law_firm_files
+- **0247_user_lang.sql**: user_langs
+- **0248_chat_translate.sql**: msg_tr
 
 ## Functions
 
@@ -255,7 +257,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0151_request_kinds.sql**: attendance_ot_preapproved, cancel_request, clearance_status, default_route, move_apply, move_options, my_remote_today, on_request_approved, ot_preapproved_apply, ot_preapproved_min, remote_on, request_file, request_file_can, submit_request, workflow_set
 - **0152_approval_reminders.sql**: approval_reminders_due, approval_reminders_mark, reminder_days, request_kind_ar, waited_days
 - **0153_priority_one.sql**: day_shift, dunning_note, list_price, overdue_customers, parties_price_list_guard, payroll_ot_fill, payroll_ot_requests, price_list_delete, price_list_save, probation_can, probation_decide, probation_due, probation_review_save, request_files_can, swap_answer, swap_ask, swap_can_decide, swap_cancel, swap_colleagues, swap_decide, swaps_list
-- **0154_hr_batch_two.sql**: candidate_score_save, directory_me_set, exit_interview_me, exit_interview_submit, exit_results, grievance_handler, grievance_inbox, grievance_mine, grievance_reply, grievance_status, grievance_submit, job_openings_jd_guard, staff_directory
+- **0154_hr_batch_two.sql**: candidate_score_save, directory_me_set, exit_interview_me, exit_interview_submit, exit_results, grievance_handler, grievance_reply, grievance_status, grievance_submit, job_openings_jd_guard, staff_directory
 - **0155_finance_batch_two.sql**: deferred_create, deferred_run, deferred_stop, ensure_fin3_accounts, landed_post, quote_convert, quote_link_get, quote_respond, quote_view, wht_month, wht_pay, wht_rate, wht_remit
 - **0156_enterprise_finance.sql**: alloc_rule_save, alloc_run, fin_ratios, fx_reval_preview, fx_revalue, report_schedule_sent, report_schedules_due, webhook_emit, webhook_events, webhook_list, webhook_mark, webhook_save, webhook_toggle, webhook_trg, webhooks_due
 - **0157_enterprise_people.sql**: competency_save, employee_competencies_set, employee_jd_set, jd_competencies_set, kudos_send, kudos_wall, loyalty_apply, loyalty_balance, loyalty_set, loyalty_void_trg, pay_equity, portal_ticket_open, portal_tickets, pos_sale_pts, succession_save, ticket_note, ticket_save, warranty_end, warranty_lookup
@@ -344,3 +346,5 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0244_owner_more_companies.sql**: my_owned_companies, owner_company_create
 - **0245_vat_registered_only.sql**: sil_vat_registered
 - **0246_employee_delete_draft_payroll.sql**: employee_delete
+- **0247_user_lang.sql**: set_my_lang
+- **0248_chat_translate.sql**: chat_translate_set, grievance_inbox, grievance_mine, grievance_msg_texts

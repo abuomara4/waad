@@ -4891,6 +4891,21 @@ reset role;
 select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
 select t.err($$select public.grievance_inbox('$$ || :'cid' || $$')$$, '42501|مصرح', 'grievances: a manager has no inbox');
 reset role;
+-- 0248: each message carries its id, and its text reaches only the reporter or the handler (for translation)
+select id as grm1 from public.grievance_messages where grievance_id = :'gr1id' limit 1 \gset
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select x->'messages'->0->>'id' = :'grm1' from jsonb_array_elements(public.grievance_mine(:'cid')) x where x->>'no' = :'gr1'), 'grievances: each message carries its id');
+select t.ok((select count(*) from public.grievance_msg_texts(array[:'grm1'::uuid, :'gr1id'::uuid])) = 2, 'grievance texts: the reporter gets the report and the reply');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((select count(*) from public.grievance_msg_texts(array[:'grm1'::uuid])) = 1, 'grievance texts: the handler gets the reply');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select t.ok((select count(*) from public.grievance_msg_texts(array[:'grm1'::uuid, :'gr1id'::uuid])) = 0, 'grievance texts: a manager who is neither side gets nothing');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.ok((select count(*) from public.grievance_msg_texts(array[:'grm1'::uuid, :'gr1id'::uuid])) = 0, 'grievance texts: another company gets nothing');
+reset role;
 -- 10. exit interview
 select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
 select t.err($$select public.exit_interview_submit('$$ || :'cid' || $$', '{"reasons":["pay"]}')$$, 'المغادر', 'exit interview: only for a leaving employee');
@@ -6164,6 +6179,21 @@ reset role;
 select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
 select t.ok((select count(*) from public.chat_channels where company_id = :'cid') = 0, 'internal chat: another company sees no channel');
 select t.err($$select public.chat_dm('$$ || :'cid' || $$', '$$ || :'u_hr' || $$')$$, '42501|مصرح', 'internal chat: an outsider cannot open a conversation');
+reset role;
+-- conversation translation (0248): the cache is server-only; only owner/admin switch it; confidential report texts go only to
+-- the reporter or the handler (the translate function reads them with the caller's login)
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select * from public.msg_tr$$, 'permission denied', 'conversation translation: the cache is not readable from the app');
+select t.err($$insert into public.msg_tr(src, ref, lang, body) values ('chat', '1', 'en', 'x')$$, 'permission denied', 'conversation translation: written only by the server function');
+select t.err($$select public.chat_translate_set('$$ || :'cid' || $$', false)$$, '42501|للمالك', 'conversation translation: an employee cannot turn it off');
+reset role;
+select t.ok((select chat_translate from public.companies where id = :'cid'), 'conversation translation: on for a company by default');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.chat_translate_set(:'cid', false);
+reset role;
+select t.ok(not (select chat_translate from public.companies where id = :'cid'), 'conversation translation: the owner turns it off');
+update public.companies set chat_translate = true where id = :'cid';
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
 select t.err($$select public.chat_reply('$$ || :'vchat' || $$', 'x')$$, '42501|مصرح', 'web chat: another company cannot answer');
 select t.err($$select public.support_mailbox_set('$$ || :'cid' || $$', 'a@b.com', 'imap.gmail.com', '', 'xxxxxxxx')$$, '42501|مصرح', 'support mail: another company cannot connect a mailbox');
 reset role;
@@ -7376,6 +7406,20 @@ select public.post_sales_invoice(:'cid_own', jsonb_build_object('party', :'vp', 
 reset role;
 select t.ok((select vat = 0 and total = 100 from public.sales_invoices where id = :'vinv'), 'vat (0245): the same sale at 0% is issued as a plain invoice');
 
+-- ================= EACH PERSON'S LANGUAGE FOR NOTIFICATIONS (0247) =================
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select public.set_my_lang('ur');
+select public.set_my_lang('hi');
+select t.ok((select lang from public.user_langs) = 'hi' and (select count(*) from public.user_langs) = 1, 'user lang: a person sees only their own row, the last language chosen');
+select t.err($$select public.set_my_lang('fr')$$, 'لغة', 'user lang: only the six languages of the app');
+select t.err($$insert into public.user_langs(user_id, lang) values (gen_random_uuid(), 'en')$$, 'permission denied', 'user lang: written only through set_my_lang');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((select count(*) from public.user_langs) = 0, 'user lang: another person''s language is not visible');
+reset role;
+select set_config('request.jwt.claim.sub', '', false); set role anon;
+select t.err($$select public.set_my_lang('en')$$, 'permission denied', 'user lang: not for visitors who are not signed in');
+reset role;
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

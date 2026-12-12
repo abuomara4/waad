@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="61aee123bcdc">
+<meta name="waad-build" content="3b335e584f71">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -738,7 +738,7 @@ html[lang=en] .tl .ar,html.xl .tl .ar,html:not([lang=en]):not(.xl) .tl .en{displ
 <dialog id="dlg"></dialog>
 <script>
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-be39249056.js", "akb": "chunks/akb-5912d651b8.js", "en": "chunks/en-72e92d1dac.js", "tools": "chunks/tools-df140d6bfa.js", "xl_ur": "chunks/xl_ur-eb1ac2f548.js", "xl_hi": "chunks/xl_hi-d7a6b31575.js", "xl_tl": "chunks/xl_tl-cf923ad9de.js", "xl_bn": "chunks/xl_bn-02edabf24b.js", "akx_ur": "chunks/akx_ur-2d8a81685a.js", "akx_hi": "chunks/akx_hi-3aefef2b5f.js", "akx_tl": "chunks/akx_tl-92922678ac.js", "akx_bn": "chunks/akx_bn-5b00f0d0b7.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-be39249056.js", "akb": "chunks/akb-5912d651b8.js", "en": "chunks/en-42792f5b70.js", "tools": "chunks/tools-df140d6bfa.js", "xl_ur": "chunks/xl_ur-f84e531232.js", "xl_hi": "chunks/xl_hi-e8379a2749.js", "xl_tl": "chunks/xl_tl-f09a7e9953.js", "xl_bn": "chunks/xl_bn-4de09f83bf.js", "xl_zh": "chunks/xl_zh-17c6beb7ff.js", "akx_ur": "chunks/akx_ur-21809b60dd.js", "akx_hi": "chunks/akx_hi-c21b769f2a.js", "akx_tl": "chunks/akx_tl-113e80ad0b.js", "akx_bn": "chunks/akx_bn-6c1fc7d59a.js", "akx_zh": "chunks/akx_zh-0b6d5609d7.js"};
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
@@ -756,7 +756,7 @@ const LS = DEMO ? (() => { const m = new Map(), keep = k => /^waad\.(lang|xl|the
 let LANG = LS.get('waad.lang') === 'en' ? 'en' : 'ar';
 // workers' languages (Urdu, Hindi, Filipino, Bengali) on the employee screens: LANG stays 'en' for the layout and the logic, XL picks the
 // dictionary (i18n_xl.js, made for the employee's own screens); what it lacks falls back to English. Urdu reads right to left.
-const XLS = { ur: 'اردو', hi: 'हिन्दी', tl: 'Filipino', bn: 'বাংলা' };
+const XLS = { ur: 'اردو', hi: 'हिन्दी', tl: 'Filipino', bn: 'বাংলা', zh: '中文' };   // zh = Simplified Chinese (2026-12-12)
 let XL = (() => { const x = LS.get('waad.xl'); return LANG === 'en' && XLS[x] ? x : ''; })();
 const xlGet = k => { const d = XL && typeof XLD !== 'undefined' && XLD[XL]; return d && d[k] != null ? d[k] : EN[k]; };
 // a whole Arabic text in the worker's language: Rasheed, help, guide, forms and legal texts (AKX, chunk akx_ur…), then the screens (XLD); '' when none
@@ -1098,6 +1098,26 @@ const pwInput = (name, ac = 'current-password', extra = 'required') => `<div cla
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.peye'); if (!b) return; const i = b.parentNode.querySelector('input'); if (!i) return; const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.classList.toggle('on', show); const lbl = show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'; b.setAttribute('aria-label', lbl); b.title = lbl; });
 
 /* modal */
+// conversations in the reader's language (0248): any element marked data-xm="<src>:<id>" (src: chat, grievance, note, ticket, it,
+// visitor, law) that is not the reader's own (data-mine) is translated once on the server («translate» function) and shown with
+// «مترجم آليا · عرض الأصل». Run after a page or a dialog is drawn (route, modal) and by screens that redraw themselves.
+const MSG_TR = {};
+async function msgTr(root) {
+  if (!root || !root.querySelectorAll || !S.company || S.company.chat_translate === false || !S.session) return;
+  const lang = XL || LANG, els = [...root.querySelectorAll('[data-xm]:not([data-mine]):not([data-xmd])')]; if (!els.length) return;
+  const by = {}; els.forEach(e => { const [src, id] = e.dataset.xm.split(':'); if (src && id) (by[src] = by[src] || new Set()).add(id); });
+  for (const [src, set] of Object.entries(by)) {
+    const need = [...set].filter(id => !MSG_TR[src + ':' + lang + ':' + id]).slice(-50);
+    if (!need.length) continue;
+    try { const r = await fnCall('translate', { src, ids: need, lang }); if (r.off) { S.company.chat_translate = false; return; }
+      Object.entries(r.tr || {}).forEach(([id, v]) => { MSG_TR[src + ':' + lang + ':' + id] = v; }); } catch (e) { /* shown as written */ }
+  }
+  els.forEach(el => { const [src, id] = el.dataset.xm.split(':'), v = MSG_TR[src + ':' + lang + ':' + id]; if (!v || v.same || el.dataset.xmd || !el.isConnected) return;
+    const orig = el.textContent; el.dataset.xmd = '1'; el.textContent = v.t; el.dir = 'auto';
+    const n = document.createElement('div'); n.className = 'small muted'; n.innerHTML = `${esc(tr('مترجم آليا'))} · <a href="#" role="button">${esc(tr('عرض الأصل'))}</a>`;
+    n.querySelector('a').onclick = e => { e.preventDefault(); const o = el.textContent === v.t; el.textContent = o ? orig : v.t; e.target.textContent = tr(o ? 'عرض الترجمة' : 'عرض الأصل'); };
+    el.after(n); });
+}
 function modal(title, body, { ok = 'حفظ', onOk, wide } = {}) {
   const d = $('#dlg');
   d.style.width = wide ? 'min(960px,calc(100vw - 32px))' : '';
@@ -1105,7 +1125,7 @@ function modal(title, body, { ok = 'حفظ', onOk, wide } = {}) {
   const close = () => d.close();
   $('#mx', d).onclick = close; if ($('#mc', d)) $('#mc', d).onclick = close;
   $('#mform', d).onsubmit = async ev => { ev.preventDefault(); if (!onOk) return close(); const b = $('#mok', d); try { await busy(b, () => onOk(formData($('#mform', d)), d)); close(); } catch (e) { showErr($('#merr', d), emptyPick(d, e)); } };
-  d.showModal(); const first = $('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=date]):not([readonly]),textarea', d); if (first) first.focus();   // never a dropdown: on phones that opens it setTimeout(() => markWide(d), 60);
+  d.showModal(); msgTr(d); const first = $('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=date]):not([readonly]),textarea', d); if (first) first.focus();   // never a dropdown: on phones that opens it setTimeout(() => markWide(d), 60);
   return d;
 }
 // a list left empty reaches the server as '' and came back as «the link is wrong»: name the list instead (and say when it has nothing to pick)
@@ -1506,6 +1526,9 @@ setInterval(() => { if (idleOver()) idleOut(); }, 30000);
 /* «تذكر دخولي»: on by default; off = the sign-in ends when the browser closes */
 const rememberBox = () => `<label class="row small" style="gap:6px;margin-top:10px"><input type="checkbox" name="remember" checked style="width:auto"> <span>${esc(tr('تذكر دخولي على هذا الجهاز'))}</span></label>`;
 function rememberSet(on) { LS.set('waad.noremember', on ? null : 1); try { sessionStorage.setItem('waad.live', '1'); sessionStorage.setItem('waad.unlocked', '1'); } catch (e) {} }
+// the person's language on the server (0247), so phone notifications reach them in it: sent once per change, never blocks the screen
+function myLangSave() { const l = XL || LANG, k = l + ':' + ((S.session && S.session.user && S.session.user.id) || ''); if (!S.session || ADMIN || LS.get('waad.mylang') === k) return;
+  db.rpc('set_my_lang', { p_lang: l }).then(() => LS.set('waad.mylang', k)).catch(() => {}); }
 async function boot() {
   // the English dictionary is a part loaded on demand (build.py): English screens wait for it, Arabic ones load it right behind
   if (typeof EN_OK !== 'undefined' && !EN_OK) { const en = needChunk('en').catch(() => {}); if (LANG === 'en' || XL) { await en; applyLang(); } }
@@ -1536,6 +1559,7 @@ async function boot() {
     // startup calls that do not depend on each other go out together (each round trip to the server costs ~0.2 s)
     const [mfa, plat, comps] = await Promise.all([db.rpc('mfa_state').catch(() => null), db.rpc('is_platform_admin').catch(() => false), db.rpc('my_companies').catch(e => { if (e.status === 401) throw e; return null; })]);
     S.mfa = mfa; S.platform = plat;
+    myLangSave();
     if (mfa && mfa.enrolled && mfa.aal !== 'aal2') return mfaChallengeView();
     if (!ADMIN && mfa && mfa.required && !mfa.enrolled) return mfaRequiredView();
     if (LS.get('waad.terms')) { db.rpc('accept_terms', { p_version: LS.get('waad.terms') }).catch(() => {}); LS.set('waad.terms', null); }
@@ -2029,7 +2053,7 @@ async function route() {
       page.innerHTML = `<div class="note">${esc(tr({ finance: 'هذه الصفحة للمالية والمحاسبة.', sales: 'هذه الصفحة لفريق المبيعات.', purch: 'هذه الصفحة لفريق المشتريات.', stock: 'هذه الصفحة لأمين المخزن.', proj: 'هذه الصفحة لإدارة المشاريع.' }[md]))}</div>`; return; } }
   if (!modOn(routeModule(path))) { page.innerHTML = `<div class="note">${esc(tr('هذا القسم غير مشمول في باقة منشأتك.'))} ${IN_APP ? '' : has('owner') ? esc(tr('لتفعيله تواصل مع إدارة وعد.')) : esc(tr('راجع مالك المنشأة.'))}</div>`; return; }
   appReady();
-  try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home' && typeof guideWelcome === 'function') guideWelcome(page); if (key === '#/home' && typeof welcomeCard === 'function') welcomeCard(page); }
+  try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); msgTr(page); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home' && typeof guideWelcome === 'function') guideWelcome(page); if (key === '#/home' && typeof welcomeCard === 'function') welcomeCard(page); }
   catch (e) { if (e.status === 401 && !S.session) { if (!$('#af')) authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); return; } /* a late answer from a page left behind never replaces a sign-in screen already shown */ if (page.isConnected) page.innerHTML = `<div class="err">${esc(e.message)}</div><p style="margin-top:10px"><button type="button" class="btn" onclick="history.length > 1 ? history.back() : (location.hash = '#/home')">${esc(tr('رجوع'))}</button> <a class="btn" href="#/home">${esc(tr('الرئيسية'))}</a></p>`; }
 }
 window.addEventListener('hashchange', () => /(^#|&)(access_token|error_code)=/.test(location.hash) ? boot() : !S.session && legalHash() ? legalView(legalHash()) : !S.session && $('#lback') ? authView() : ADMIN ? (S.platform && $('#ppage') ? platformView() : null) : S.platform && /^#\/platform/.test(location.hash) ? (location.href = ADMIN_URL) : S.platform && !$('#page') ? boot() : route());
@@ -3293,6 +3317,14 @@ VIEWS['#/users'] = async page => {
     $('#idlem', page).onchange = async e => { const v = e.target.value ? +e.target.value : null;
       try { await db.rpc('idle_policy_set', { p_company: S.cid, p_minutes: v }); if (S.company) S.company.idle_minutes = v; LS.set('waad.idle', v); toast(tr(v ? 'تم: يخرج المستخدم تلقائيا بعد المدة' : 'أُلغي الخروج التلقائي')); }
       catch (er) { e.target.value = im; toast(er.message); } };
+    // 0248: team chat in each reader's language (only the message text goes to Microsoft Translator); the company may turn it off
+    const ct = !(S.company && S.company.chat_translate === false);
+    page.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:18px"><h2>${esc(tr('ترجمة رسائل المحادثة'))}</h2>
+      <p class="small muted">${esc(tr('تُعرض رسالة الزميل بلغة القارئ تلقائيا. يُرسل نص الرسالة فقط إلى خدمة الترجمة من Microsoft، ولا شيء غيره. أطفئها إن كانت سياستكم تمنع ذلك.'))}</p>
+      <label class="row" style="gap:8px"><input type="checkbox" id="chtr" style="width:auto"${ct ? ' checked' : ''}> <span>${esc(tr('ترجمة رسائل المحادثة'))}</span></label></div>`);
+    $('#chtr', page).onchange = async e => { const c = e.target;
+      try { await db.rpc('chat_translate_set', { p_company: S.cid, p_on: c.checked }); if (S.company) S.company.chat_translate = c.checked; toast(tr(c.checked ? 'صارت ترجمة المحادثة مفعّلة' : 'أُطفئت ترجمة المحادثة')); }
+      catch (er) { c.checked = !c.checked; toast(er.message); } };
   }
   $$('[data-rv]', page).forEach(b => b.addEventListener('click', ev => ev.stopPropagation()));
   $('#ni', page).onclick = () => {
@@ -8967,7 +8999,7 @@ const TERMS_VERSION = '2026-12';
 const LEGAL_CONTACT = 'waad.erp@gmail.com';   // privacy contact e-mail; shown when set
 const LEGAL = {
   privacy: {
-    ar: { t: 'سياسة الخصوصية', d: 'آخر تحديث: 11 ديسمبر 2026، الإصدار 2026-12', s: [
+    ar: { t: 'سياسة الخصوصية', d: 'آخر تحديث: 12 ديسمبر 2026، الإصدار 2026-12', s: [
       ['من نحن', 'وعد نظام سحابي لإدارة الموارد البشرية والمالية والمبيعات والمشتريات والمخزون للمنشآت، تقدّمه شركة وعد لتقنية المعلومات (الرياض).'],
       ['دور كل طرف', 'المنشأة التي تسجّل في وعد هي «جهة التحكم» في البيانات التي تُدخلها عن موظفيها وعملائها ومورديها، ووعد «جهة معالجة» تحفظ هذه البيانات وتعالجها نيابة عنها ولغرض تشغيل الخدمة فقط، وفق نظام حماية البيانات الشخصية في المملكة العربية السعودية ولوائحه.'],
       ['البيانات التي نجمعها', 'بيانات الحساب: البريد الإلكتروني وكلمة المرور (تُحفظ مشفّرة لدى مزوّد الدخول ولا نراها). بيانات المنشأة وما يُدخله مستخدموها: الموظفون والرواتب والحضور والفواتير والعملاء والموردون وغيرها. بيانات تقنية محدودة: رسائل الأخطاء التقنية دون محتوى السجلات، وعنوان IP عند إدخال رمز منشأة خاطئ (لمنع التخمين، ويُحذف بعد يوم). بيانات التسجيل عن المنشأة: جوال المالك والمدينة وعدد الموظفين التقريبي ونشاط المنشأة ومن أين عرفت عن وعد.'],
@@ -8976,6 +9008,7 @@ const LEGAL = {
       ['الدفع بالبطاقة', 'عند دفع اشتراك وعد بالبطاقة تذهب بيانات البطاقة مباشرة من المتصفح إلى بوابة الدفع ميسّر ولا تمر بوعد ولا يحفظها. يرسل وعد إلى ميسّر المبلغ ووصف الدفعة (اسم الباقة واسم المنشأة) ورقم الطلب فقط، ولا يرسل أي بيانات موظفين أو عملاء.'],
       ['بريد التوظيف المربوط', 'إذا ربطت المنشأة بريد التوظيف الخاص بها بوعد، يقرأ وعد من صندوق الوارد فيه الرسائل التي تحمل سيرة ذاتية فقط، ليضيف أصحابها مرشحين في المنشأة نفسها، ولا يحذف أو يرسل أو ينقل أو يعلّم أي رسالة، ولا يقرأ غيرها لأي غرض آخر. تُحفظ كلمة مرور التطبيق في مكان لا تصل إليه شاشات النظام ولا فريق وعد، وتُحذف فور إيقاف الربط.'],
       ['مكاتب المحاماة الشريكة', 'عندما ترسل المنشأة طلبا إلى مكتب محاماة شريك، يشارك وعد مع ذلك المكتب ما اختارته المنشأة في الطلب فقط: الموضوع والتفاصيل، واسم من يتواصل معه المكتب وجواله وبريده، وملخص القضية إذا اختارت المنشأة مشاركته. ولا يُرسل الطلب إلا بعد موافقة صريحة من المنشأة على كل طلب. وتصل المكتب بعد ذلك الرسائل والمستندات التي يرسلها الطرفان في المحادثة. المكتب جهة مستقلة مسؤولة عن البيانات التي تصله، ويلتزم بسرية ما يطّلع عليه وفق المادة الثالثة والعشرين من نظام المحاماة. يُسجَّل كل فتح لطلب أو مستند من جهة المكتب، ولا يطّلع فريق وعد على محتوى الطلبات والمحادثات، بل يرى عدد الطلبات لكل مكتب فقط.'],
+      ['ترجمة رسائل المحادثة', 'تُعرض الرسائل بلغة القارئ: المحادثة الداخلية، والبلاغات السرية وردودها، والملاحظات على السجلات، وتذاكر الخدمة وتقنية المعلومات، ورسائل زوار الموقع. لترجمتها يُرسل نص الرسالة وحده (دون اسم المرسل أو بيانات المنشأة) إلى خدمة Microsoft Translator من Microsoft، بعد التأكد أن القارئ يحق له رؤيتها، ثم تُحفظ الترجمة في وعد فلا تُرسل الرسالة نفسها مرة أخرى. يستطيع مالك المنشأة أو مدير النظام إطفاءها من «المستخدمون والدعوات»، وعندها لا يخرج أي نص من وعد.'],
       ['المكالمات', 'المكالمة الصوتية أو المرئية بين المنشأة ومكتب المحاماة تمر مباشرة بين جهازي الطرفين مشفّرة، ولا يمر صوتها أو صورتها بوعد، ولا يسجّلها وعد ولا يحفظها. يحفظ وعد وقت المكالمة ومدتها ومن أجراها فقط. ولكي يجد الجهازان طريق الاتصال، يتصل كل منهما بخادم عام لتحديد مسار الاتصال، يرى عنوان IP للجهاز فقط دون أي محتوى.'],
       ['الروابط المرسلة بالبريد والتوقيع الإلكتروني', 'عندما تطلب المنشأة إرسال رابط توقيع عقد أو رابط عضو مجلس أو طلب لمكتب محاماة، يرسله وعد من بريده الرسمي لدى مزوّد خدمة البريد الذي يستخدمه إلى البريد الذي أدخلته المنشأة، ويتضمن اسم المنشأة وعنوان الطلب أو العقد والرابط. وعند توقيع الطرف الآخر على عقد، يُحفظ اسمه وصفته ورقم هويته أو سجله التجاري ووقت التوقيع وعنوان IP وبصمة نص العقد، إثباتا للتوقيع.'],
       ['أين تُحفظ', 'تُحفظ البيانات لدى مزوّد البنية السحابية Supabase على خوادم في طوكيو باليابان، أي خارج المملكة. يوافق مالك المنشأة على ذلك صراحة عند إنشاء المنشأة، وهو مسؤول عن إبلاغ موظفيه وعملائه بأن بياناتهم تُحفظ خارج المملكة وعن استيفاء ما يتطلبه نظام حماية البيانات الشخصية لنقلها. ونعمل على نقل الحفظ إلى موقع داخل المملكة.'],
@@ -8983,7 +9016,7 @@ const LEGAL = {
       ['الحماية', 'الاتصال مشفّر، وكل منشأة معزولة في قاعدة البيانات بقواعد وصول، وكل تعديل مسجّل في سجل تدقيق لا يُعدّل. يمكن تفعيل التحقق بخطوتين لكل حساب. ونسجّل من يفتح البيانات الحساسة من شاشات النظام، مثل ملفات الموظفين والرواتب، ويطّلع على هذا السجل مالك المنشأة ومدير النظام. وإذا فعّل المستخدم الدخول بالبصمة أو الوجه فالتحقق يتم في جهازه، ولا تصل بصمته أو صورة وجهه إلى وعد.'],
       ['حقوقك', 'لصاحب البيانات حق العلم بمعالجتها، والوصول إليها، وطلب تصحيحها أو إتلافها، والرجوع عن موافقته. يُقدَّم الطلب أولا إلى المنشأة التي يعمل لديها أو يتعامل معها، وسنساعدها في تنفيذه.'],
       ['التغييرات', 'إذا تغيّرت هذه السياسة تغييرا جوهريا سنطلب موافقتك على الإصدار الجديد عند الدخول.']] },
-    en: { t: 'Privacy Policy', d: 'Last updated: 11 December 2026, version 2026-12', s: [
+    en: { t: 'Privacy Policy', d: 'Last updated: 12 December 2026, version 2026-12', s: [
       ['Who we are', 'Waad is a cloud system for HR, finance, sales, purchasing and inventory, provided by Waad Information Technology Company (Riyadh).'],
       ['Roles', 'The company that signs up is the "controller" of the data it enters about its employees, customers and suppliers. Waad is a "processor" that stores and processes that data on the company\'s behalf, only to run the service, under the Saudi Personal Data Protection Law and its regulations.'],
       ['Data we collect', 'Account data: e-mail and password (stored hashed by the sign-in provider; we never see it). Company data entered by its users: employees, payroll, attendance, invoices, customers, suppliers and so on. Limited technical data: technical error messages without record contents, and the IP address when a wrong company code is entered (to prevent guessing; deleted after one day). Sign-up details about the company: the owner\'s mobile, city, approximate number of employees, activity, and how it heard about Waad.'],
@@ -8992,6 +9025,7 @@ const LEGAL = {
       ['Card payment', 'When the Waad subscription is paid by card, the card details go straight from the browser to the payment gateway Moyasar; they never pass through Waad and Waad does not keep them. Waad sends Moyasar only the amount, the payment description (plan name and company name) and the request number, never any employee or customer data.'],
       ['A connected recruitment mailbox', 'If a company connects its own recruitment mailbox to Waad, Waad reads only the messages in its inbox that carry a CV, to add the senders as candidates of that same company. It never deletes, sends, moves or marks a message, and reads nothing else for any other purpose. The app password is kept where neither the system\'s screens nor the Waad team can reach it, and it is deleted as soon as the link is switched off.'],
       ['Partner law firms', 'When a company sends a request to a partner law firm, Waad shares with that firm only what the company chose in the request: the subject and details, the name, mobile and e-mail of the person the firm contacts, and the case summary if the company chose to share it. A request is sent only after the company explicitly agrees, for each request. The firm then receives the messages and documents both sides send in the chat. The firm is an independent party responsible for the data it receives and keeps what it learns confidential under Article 23 of the Advocacy Law. Every opening of a request or document by the firm is logged. The Waad team does not see the content of requests or chats, only the number of requests per firm.'],
+      ['Chat message translation', 'Messages are shown in the reader\'s language: the internal chat, confidential reports and their replies, notes on records, service and IT tickets, and website visitor messages. To translate one, only the message text (not the sender\'s name or any company data) is sent to Microsoft\'s Microsoft Translator service, after checking that the reader may see it; the translation is then kept in Waad so the same message is not sent again. The company owner or system admin can turn this off in «Users and invitations», and then no text leaves Waad.'],
       ['Calls', 'A voice or video call between a company and a law firm goes straight between the two devices, encrypted; its sound and picture never pass through Waad, and Waad neither records nor keeps it. Waad keeps only the time and length of the call and who made it. To find a route, each device contacts a public server for that purpose, which sees only the device\'s IP address and no content.'],
       ['Links sent by e-mail and e-signature', 'When a company asks Waad to send a contract signing link, a board member\'s link or a request to a law firm, Waad sends it from its official mailbox with the e-mail provider it uses, to the address the company entered, with the company\'s name, the title of the request or contract and the link. When the other party signs a contract, their name, capacity, ID or commercial registration number, the signing time, the IP address and the fingerprint of the contract text are kept as proof of the signature.'],
       ['Where it is stored', 'Data is stored with the cloud provider Supabase on servers in Tokyo, Japan, i.e. outside the Kingdom. The company owner explicitly agrees to this when creating the company, and is responsible for informing its employees and customers that their data is stored outside the Kingdom and for meeting what the Personal Data Protection Law requires for the transfer. We are working on moving storage to a location inside the Kingdom.'],
@@ -13154,7 +13188,7 @@ async function notesBox(root, entity, refId) {
     const [rows, names] = await Promise.all([db.get('record_notes', { company_id: 'eq.' + S.cid, entity: 'eq.' + entity, ref_id: 'eq.' + refId, order: 'created_at.desc' }).catch(() => []), memberNames()]);
     const nm = {}; names.forEach(n => nm[n.user_id] = n.name); const me = S.session.user.id;
     card.innerHTML = `<h2>${esc(tr('ملاحظات'))} <span class="num muted small">${rows.length || ''}</span></h2>
-      <div class="nlist">${rows.map(r => `<div class="nrow"><div class="small muted"><b>${esc(nm[r.created_by] || tr('مستخدم'))}</b> · <span class="num">${esc(waitAt(r.created_at))}</span>${r.mentions.length ? ' · ' + esc(tr('إلى')) + ' ' + r.mentions.map(u => '@' + esc(nm[u] || '')).join(' ') : ''}${r.created_by === me ? ` <button type="button" class="linkbtn small" data-ndel="${r.id}">${esc(tr('حذف'))}</button>` : ''}</div><div style="white-space:pre-wrap">${esc(r.body)}</div></div>`).join('') || `<p class="muted small">${esc(tr('لا توجد ملاحظات بعد.'))}</p>`}</div>
+      <div class="nlist">${rows.map(r => `<div class="nrow"><div class="small muted"><b>${esc(nm[r.created_by] || tr('مستخدم'))}</b> · <span class="num">${esc(waitAt(r.created_at))}</span>${r.mentions.length ? ' · ' + esc(tr('إلى')) + ' ' + r.mentions.map(u => '@' + esc(nm[u] || '')).join(' ') : ''}${r.created_by === me ? ` <button type="button" class="linkbtn small" data-ndel="${r.id}">${esc(tr('حذف'))}</button>` : ''}</div><div style="white-space:pre-wrap" data-xm="note:${r.id}"${r.created_by === me ? ' data-mine' : ''}>${esc(r.body)}</div></div>`).join('') || `<p class="muted small">${esc(tr('لا توجد ملاحظات بعد.'))}</p>`}</div>
       <div class="nadd"><textarea rows="2" maxlength="2000" placeholder="${esc(tr('اكتب ملاحظة… وأشر إلى زميل ليصله تنبيه'))}"></textarea>
         <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><select class="nm" style="width:auto"><option value="">${esc(tr('@ إشارة إلى زميل'))}</option>${names.filter(n => n.user_id !== me).map(n => opt(n.user_id, n.name)).join('')}</select><span class="nchips"></span>
           <button type="button" class="btn sm pri" data-nadd>${esc(tr('إضافة الملاحظة'))}</button></div><div class="nerr"></div></div>`;
@@ -13164,6 +13198,7 @@ async function notesBox(root, entity, refId) {
     $('[data-nadd]', card).onclick = async () => { const body = $('textarea', card).value.trim(); if (!body) return showErr($('.nerr', card), tr('اكتب الملاحظة'));
       try { await db.ins('record_notes', { company_id: S.cid, entity, ref_id: refId, body, mentions: [...picked] }); draw(); } catch (er) { showErr($('.nerr', card), er); } };
     $$('[data-ndel]', card).forEach(b => b.onclick = async () => { try { await db.del('record_notes', { id: 'eq.' + b.dataset.ndel }); draw(); } catch (er) { toast(er.message); } });
+    msgTr(card);   // a colleague's note in the reader's language (0248)
   };
   draw().catch(() => {});
 }
@@ -14523,7 +14558,7 @@ VIEWS['#/directory'] = async (page, arg, q) => {
 const GRV_C = { harassment: 'تحرش أو إساءة', discrimination: 'تمييز', safety: 'السلامة في العمل', conduct: 'سلوك زميل أو مدير', pay: 'الأجر والمستحقات', workload: 'ضغط العمل وساعاته', policy: 'تطبيق السياسات', other: 'أخرى' };
 const GRV_S = { open: ['جديد', 'wait'], review: ['قيد المعالجة', 'info'], resolved: ['تمت المعالجة', 'ok'], closed: ['مغلق', ''] };
 const grvBadge = s => `<span class="badge ${GRV_S[s][1]}">${esc(tr(GRV_S[s][0]))}</span>`;
-const grvThread = g => (g.messages || []).map(m => `<div class="card" style="padding:8px 10px;margin:6px 0;${m.side === 'handler' ? 'border-inline-start:4px solid var(--brand-blue,#217FE1)' : ''}"><div class="small muted">${esc(tr(m.side === 'handler' ? 'رد الجهة المختصة' : 'مقدم البلاغ'))} · ${fdate(String(m.at).slice(0, 10))}</div><div style="white-space:pre-wrap">${esc(m.body)}</div></div>`).join('');
+const grvThread = g => (g.messages || []).map(m => `<div class="card" style="padding:8px 10px;margin:6px 0;${m.side === 'handler' ? 'border-inline-start:4px solid var(--brand-blue,#217FE1)' : ''}"><div class="small muted">${esc(tr(m.side === 'handler' ? 'رد الجهة المختصة' : 'مقدم البلاغ'))} · ${fdate(String(m.at).slice(0, 10))}</div><div style="white-space:pre-wrap" data-xm="grievance:${m.id}"${(m.side === 'handler') === !!g.handler ? ' data-mine' : ''}>${esc(m.body)}</div></div>`).join('');
 VIEWS['#/grievance'] = async page => {
   if (!S.emp) { page.innerHTML = noEmpNote(); return; }
   const mine = await db.rpc('grievance_mine', { p_company: S.cid });
@@ -14536,17 +14571,17 @@ VIEWS['#/grievance'] = async page => {
       <label class="row small wide" style="gap:6px"><input type="checkbox" name="an" style="width:auto"> ${esc(tr('أرسله بدون اسمي (لا يظهر اسمي لمن يعالج البلاغ)'))}</label></div>
       <p class="muted small">${esc(tr('يُحفظ البلاغ في النظام بسرية، ولا يراه إلا من اخترته. تابع الرد من هذه الصفحة.'))}</p>`,
     { ok: 'إرسال', onOk: async f => { const no = await db.rpc('grievance_submit', { p_company: S.cid, p_category: f.c, p_subject: f.s, p_body: f.b, p_anonymous: !!f.an, p_to: f.to }); toast(tr('أُرسل البلاغ') + ' ' + no); route(); } });
-  bindRows(page, mine, g => { const d = modal(g.no + ' · ' + g.subject, `<p style="white-space:pre-wrap">${esc(g.body)}</p>${grvBadge(g.status)}${g.resolution ? `<div class="note" style="margin-top:8px">${esc(tr('ما تم'))}: ${esc(g.resolution)}</div>` : ''}${grvThread(g)}
+  bindRows(page, mine, g => { const d = modal(g.no + ' · ' + g.subject, `<p style="white-space:pre-wrap" data-xm="grievance:${g.id}"${g.handler ? '' : ' data-mine'}>${esc(g.body)}</p>${grvBadge(g.status)}${g.resolution ? `<div class="note" style="margin-top:8px">${esc(tr('ما تم'))}: ${esc(g.resolution)}</div>` : ''}${grvThread(g)}
       ${g.status !== 'closed' ? field('إضافة تعليق', '<textarea name="r" rows="2"></textarea>') : ''}`, g.status !== 'closed' ? { ok: 'إرسال', onOk: async f => { if (!(f.r || '').trim()) throw new Error(tr('اكتب التعليق')); await db.rpc('grievance_reply', { p_id: g.id, p_body: f.r }); toast(tr('تم')); route(); } } : {}); });
 };
 VIEWS['#/grievances'] = async page => {
   if (!has('owner', 'admin', 'hr')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
-  const rows = await db.rpc('grievance_inbox', { p_company: S.cid });
+  const rows = await db.rpc('grievance_inbox', { p_company: S.cid }); rows.forEach(g => { g.handler = true; });   // the handler's view: the reporter's texts are the ones to translate (0248)
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('البلاغات السرية'))}</h1><div class="muted">${esc(tr('بلاغات الموظفين إليك. البلاغ بدون اسم لا يظهر فيه اسم مقدمه. ردودك تصل إليه في صفحته.'))}</div></div></div>
     ${tbl([{ t: 'الرقم', h: g => `<span class="num">${esc(g.no)}</span>` }, { t: 'الموضوع', h: g => esc(g.subject) + `<div class="small muted">${esc(tr(GRV_C[g.category]))}${g.to === 'owner' ? ' · ' + esc(tr('إلى المالك')) : ''}</div>` },
       { t: 'مقدم البلاغ', h: g => g.reporter ? `<span data-nt>${esc(g.reporter.name)}</span> <span class="small muted num">${esc(g.reporter.no)}</span>` : `<span class="muted">${esc(tr('بدون اسم'))}</span>` },
       { t: 'التاريخ', h: g => fdate(String(g.created_at).slice(0, 10)) }, { t: 'الحالة', h: g => grvBadge(g.status) }], rows, { empty: 'لا توجد بلاغات', onRow: true })}`;
-  bindRows(page, rows, g => { const d = modal(g.no + ' · ' + g.subject, `<p class="small muted">${esc(tr(GRV_C[g.category]))} · ${g.reporter ? esc(g.reporter.name) : esc(tr('بدون اسم'))}</p><p style="white-space:pre-wrap">${esc(g.body)}</p>${grvThread(g)}
+  bindRows(page, rows, g => { const d = modal(g.no + ' · ' + g.subject, `<p class="small muted">${esc(tr(GRV_C[g.category]))} · ${g.reporter ? esc(g.reporter.name) : esc(tr('بدون اسم'))}</p><p style="white-space:pre-wrap" data-xm="grievance:${g.id}"${g.handler ? '' : ' data-mine'}>${esc(g.body)}</p>${grvThread(g)}
       <div class="fg">${field('ردك على مقدم البلاغ', '<textarea name="r" rows="2"></textarea>', 'wide')}${field('الحالة', `<select name="st">${Object.entries(GRV_S).map(([k, [t]]) => opt(k, tr(t), g.status)).join('')}</select>`)}
       ${field('ما تم بشأن البلاغ', inp('res', g.resolution || ''), 'wide')}</div>`,
     { onOk: async f => { if ((f.r || '').trim()) await db.rpc('grievance_reply', { p_id: g.id, p_body: f.r });
@@ -15058,7 +15093,7 @@ VIEWS['#/tickets'] = async (page, arg, q) => {
       $('#tki', d).innerHTML = '<option value="">—</option>' + inv.map(i => opt(i.id, i.no + ' · ' + i.date)).join(''); }; };
   bindRows(page, ls, async t => { const notes = await db.get('ticket_notes', { ticket_id: 'eq.' + t.id, order: 'created_at' }).catch(() => []);
     modal(t.no + ' · ' + t.subject, `<p class="small muted">${esc(tr(TK_K[t.kind]))} · ${esc(pm[t.party_id] || t.contact || '')} · ${fdate(String(t.created_at).slice(0, 10))}${t.serial ? ' · <span class="num">' + esc(t.serial) + '</span>' : ''}</p>${t.description ? `<p style="white-space:pre-wrap">${esc(t.description)}</p>` : ''}${t.from_email && typeof tkMailto === 'function' ? `<p><a class="btn sm" href="${esc(tkMailto(t))}">📧 ${esc(tr('الرد بالبريد'))}</a> <span class="small muted">${esc(tr('يبقى رقم التذكرة في العنوان ليعود رد العميل إليها'))}</span></p>` : ''}
-      ${notes.map(n => `<div class="card" style="padding:8px 10px;margin:6px 0;${n.side === 'internal' ? 'background:var(--line)' : ''}"><div class="small muted">${esc(tr(n.side === 'internal' ? 'ملاحظة داخلية' : n.side === 'customer' ? 'العميل' : 'رد للعميل'))} · ${fdate(String(n.created_at).slice(0, 10))}</div><div style="white-space:pre-wrap">${esc(n.body)}</div></div>`).join('')}
+      ${notes.map(n => `<div class="card" style="padding:8px 10px;margin:6px 0;${n.side === 'internal' ? 'background:var(--line)' : ''}"><div class="small muted">${esc(tr(n.side === 'internal' ? 'ملاحظة داخلية' : n.side === 'customer' ? 'العميل' : 'رد للعميل'))} · ${fdate(String(n.created_at).slice(0, 10))}</div><div style="white-space:pre-wrap" data-xm="ticket:${n.id}"${n.by_user === S.session.user.id ? ' data-mine' : ''}>${esc(n.body)}</div></div>`).join('')}
       <div class="fg">${field('ردّ أو ملاحظة', '<textarea name="n" rows="2"></textarea>', 'wide')}<label class="row small" style="gap:6px"><input type="checkbox" name="int" style="width:auto"> ${esc(tr('ملاحظة داخلية (لا يراها العميل)'))}</label>
         ${field('الحالة', `<select name="st">${Object.entries(TK_S).map(([k, [x]]) => opt(k, tr(x), t.status)).join('')}</select>`)}${field('المسؤول', `<select name="a"><option value="">—</option>${emps.map(e => opt(e.id, e.full_name, t.assigned_to || '')).join('')}</select>`)}
         ${field('الحل', inp('res', t.resolution || ''), 'wide')}</div>`,
@@ -16324,11 +16359,11 @@ VIEWS['#/webchat'] = async (page, arg, q) => {
       <div class="x5grid"><div class="card x5list">${chats.length ? chats.map(x => `<a href="#/webchat?c=${x.id}" class="x5it ${x.id === sel ? 'on' : ''}"><b>${esc(x.name)}</b>${x.status === 'open' && (!x.staff_seen_at || x.staff_seen_at < x.last_at) ? ` <span class="badge bad">${esc(tr('جديد'))}</span>` : ''}${x.status === 'closed' ? ` <span class="badge">${esc(tr('مغلقة'))}</span>` : ''}<div class="small muted">${x5Time(x.last_at)}${x.contact ? ' · ' + esc(x.contact) : ''}</div></a>`).join('') : `<p class="muted">${esc(tr('لا توجد محادثات'))}</p>`}</div>
       <div class="card x5conv">${c ? `<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><div><b>${esc(c.name)}</b> <span class="small muted" dir="ltr">${esc(c.contact || '')}</span></div><div class="row" style="gap:6px">
           ${c.ticket_id ? `<a class="btn sm" href="#/tickets?s=all">${esc(tr('فُتحت تذكرة'))}</a>` : `<button type="button" class="btn sm" id="wctk">${esc(tr('تحويل إلى تذكرة'))}</button>`}${c.status === 'open' ? `<button type="button" class="btn sm" id="wccl">${esc(tr('إنهاء المحادثة'))}</button>` : ''}</div></div>
-        <div class="x5msgs" id="wcm">${msgs.map(m => `<div class="x5m ${m.side === 'staff' ? 'me' : ''}"><div>${esc(m.body)}</div><div class="small muted">${x5Time(m.at)}</div></div>`).join('')}</div>
+        <div class="x5msgs" id="wcm">${msgs.map(m => `<div class="x5m ${m.side === 'staff' ? 'me' : ''}"><div data-xm="visitor:${m.id}"${m.side === 'staff' ? ' data-mine' : ''}>${esc(m.body)}</div><div class="small muted">${x5Time(m.at)}</div></div>`).join('')}</div>
         ${c.status === 'open' ? `<form id="wcf" class="row" style="gap:6px" novalidate><textarea name="b" rows="2" aria-label="${esc(tr('ردك'))}" placeholder="${esc(tr('ردك'))}" maxlength="2000" style="flex:1"></textarea><button class="btn pri">${esc(tr('إرسال'))}</button></form>` : ''}`
         : `<p class="muted">${esc(tr(open.length ? 'اختر محادثة' : 'لا توجد محادثات مفتوحة'))}</p>`}</div></div>`;
     $('#wcset', page).onclick = () => webchatSetup().catch(e => toast(e.message));
-    const m = $('#wcm', page); if (m) m.scrollTop = m.scrollHeight;
+    const m = $('#wcm', page); if (m) m.scrollTop = m.scrollHeight; msgTr(page);
     if (c) {
       if (c.status === 'open' && (!c.staff_seen_at || c.staff_seen_at < c.last_at)) db.rpc('chat_seen', { p_chat: c.id }).catch(() => {});
       if ($('#wcf', page)) { const f = $('#wcf', page), ta = $('textarea', f); ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } };
@@ -16378,9 +16413,10 @@ VIEWS['#/chat'] = async (page, arg, q) => {
     const top = posts.length ? posts[posts.length - 1].id : 0; if (top === last && $('#chm', box)) return; last = top;
     const keep = $('#chf textarea', box) ? $('#chf textarea', box).value : '';
     box.innerHTML = `<div class="row" style="justify-content:space-between"><b>${esc(title(c))}</b>${canManage(c) ? `<button type="button" class="btn sm danger" id="chdel">${esc(tr('حذف القناة'))}</button>` : ''}</div>
-      <div class="x5msgs" id="chm">${posts.map(p => `<div class="x5m ${p.user_id === me ? 'me' : ''}">${p.user_id === me ? '' : `<div class="small"><b>${esc(pn[p.user_id] || '—')}</b></div>`}<div>${esc(p.body)}</div><div class="small muted">${x5Time(p.at)}</div></div>`).join('') || `<p class="muted">${esc(tr('لا رسائل بعد'))}</p>`}</div>
+      <div class="x5msgs" id="chm">${posts.map(p => `<div class="x5m ${p.user_id === me ? 'me' : ''}">${p.user_id === me ? '' : `<div class="small"><b>${esc(pn[p.user_id] || '—')}</b></div>`}<div data-xm="chat:${p.id}"${p.user_id === me ? ' data-mine' : ''}>${esc(p.body)}</div><div class="small muted">${x5Time(p.at)}</div></div>`).join('') || `<p class="muted">${esc(tr('لا رسائل بعد'))}</p>`}</div>
       <form id="chf" class="row" style="gap:6px" novalidate><textarea name="b" rows="2" maxlength="4000" aria-label="${esc(tr('اكتب رسالة'))}" placeholder="${esc(tr('اكتب رسالة'))}" style="flex:1"></textarea><button class="btn pri">${esc(tr('إرسال'))}</button></form>`;
     const m = $('#chm', box); m.scrollTop = m.scrollHeight; const f = $('#chf', box), ta = $('textarea', f); ta.value = keep;
+    msgTr(box);
     ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } };
     f.onsubmit = async e => { e.preventDefault(); const v = ta.value.trim(); if (!v) return;
       try { await db.ins('chat_posts', { channel_id: c.id, company_id: S.cid, body: v }); ta.value = ''; await conv(); $('#chf textarea', box).focus(); } catch (x) { toast(x.message); } };
@@ -17070,7 +17106,7 @@ async function itTicketView(t) {
       · ${esc(tr('المستهدف'))} <span class="num">${esc(String(t.due_at).slice(0, 16).replace('T', ' '))}</span></p>
     ${t.body ? `<p style="white-space:pre-wrap">${esc(t.body)}</p>` : ''}${t.resolution ? `<div class="note ok"><b>${esc(tr('الحل'))}:</b> ${esc(t.resolution)}</div>` : ''}
     ${tasks.length ? `<h3>${esc(tr('خطوات التنفيذ'))} <span class="badge num">${tasks.filter(k => k.done).length} / ${tasks.length}</span></h3>${tasks.map(k => `<label class="small" style="display:flex;gap:8px;align-items:center;padding:3px 0"><input type="checkbox" data-itk="${k.id}" ${k.done ? 'checked' : ''} ${team ? '' : 'disabled'}> ${esc(k.title)}${k.done_by_name ? ` <span class="muted">(${esc(k.done_by_name)})</span>` : ''}</label>`).join('')}` : ''}
-    <h3>${esc(tr('المتابعة'))}</h3>${notes.length ? notes.map(n => `<div class="small" style="border-bottom:1px solid var(--line);padding:6px 0"><b>${esc(n.by_name || '')}</b> <span class="muted num">${esc(String(n.at).slice(0, 16).replace('T', ' '))}</span><div style="white-space:pre-wrap">${esc(n.body)}</div></div>`).join('') : `<p class="muted small">${esc(tr('لا توجد ملاحظات بعد'))}</p>`}
+    <h3>${esc(tr('المتابعة'))}</h3>${notes.length ? notes.map(n => `<div class="small" style="border-bottom:1px solid var(--line);padding:6px 0"><b>${esc(n.by_name || '')}</b> <span class="muted num">${esc(String(n.at).slice(0, 16).replace('T', ' '))}</span><div style="white-space:pre-wrap" data-xm="it:${n.id}"${n.by_user === S.session.user.id ? ' data-mine' : ''}>${esc(n.body)}</div></div>`).join('') : `<p class="muted small">${esc(tr('لا توجد ملاحظات بعد'))}</p>`}
     <div class="fg" style="margin-top:10px">${field('ملاحظة', `<textarea id="itn" rows="2" maxlength="2000"></textarea>`, 'wide')}
     ${team ? field('الحالة', `<select id="its">${Object.entries(IT_ST).map(([k, v]) => opt(k, tr(v), t.status)).join('')}</select>`) + field('المكلّف', `<select id="ita"><option value="">—</option>${mem.map(m => opt(m.user_id, nm(m), t.assignee)).join('')}</select>`) + field('الحل', `<textarea id="itr" rows="2" maxlength="2000">${esc(t.resolution || '')}</textarea>`, 'wide') + (probs.length || t.problem_id ? field('مرتبط بمشكلة', `<select id="itp"><option value="">—</option>${probs.map(p => opt(p.id, p.no + ' · ' + p.title, t.problem_id)).join('')}</select>`, 'wide') : '') : ''}</div>`, {
     ok: tr('حفظ'), wide: true, onOk: async (f, dd) => {

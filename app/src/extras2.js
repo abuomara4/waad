@@ -24,7 +24,7 @@ VIEWS['#/directory'] = async (page, arg, q) => {
 const GRV_C = { harassment: 'تحرش أو إساءة', discrimination: 'تمييز', safety: 'السلامة في العمل', conduct: 'سلوك زميل أو مدير', pay: 'الأجر والمستحقات', workload: 'ضغط العمل وساعاته', policy: 'تطبيق السياسات', other: 'أخرى' };
 const GRV_S = { open: ['جديد', 'wait'], review: ['قيد المعالجة', 'info'], resolved: ['تمت المعالجة', 'ok'], closed: ['مغلق', ''] };
 const grvBadge = s => `<span class="badge ${GRV_S[s][1]}">${esc(tr(GRV_S[s][0]))}</span>`;
-const grvThread = g => (g.messages || []).map(m => `<div class="card" style="padding:8px 10px;margin:6px 0;${m.side === 'handler' ? 'border-inline-start:4px solid var(--brand-blue,#217FE1)' : ''}"><div class="small muted">${esc(tr(m.side === 'handler' ? 'رد الجهة المختصة' : 'مقدم البلاغ'))} · ${fdate(String(m.at).slice(0, 10))}</div><div style="white-space:pre-wrap">${esc(m.body)}</div></div>`).join('');
+const grvThread = g => (g.messages || []).map(m => `<div class="card" style="padding:8px 10px;margin:6px 0;${m.side === 'handler' ? 'border-inline-start:4px solid var(--brand-blue,#217FE1)' : ''}"><div class="small muted">${esc(tr(m.side === 'handler' ? 'رد الجهة المختصة' : 'مقدم البلاغ'))} · ${fdate(String(m.at).slice(0, 10))}</div><div style="white-space:pre-wrap" data-xm="grievance:${m.id}"${(m.side === 'handler') === !!g.handler ? ' data-mine' : ''}>${esc(m.body)}</div></div>`).join('');
 VIEWS['#/grievance'] = async page => {
   if (!S.emp) { page.innerHTML = noEmpNote(); return; }
   const mine = await db.rpc('grievance_mine', { p_company: S.cid });
@@ -37,17 +37,17 @@ VIEWS['#/grievance'] = async page => {
       <label class="row small wide" style="gap:6px"><input type="checkbox" name="an" style="width:auto"> ${esc(tr('أرسله بدون اسمي (لا يظهر اسمي لمن يعالج البلاغ)'))}</label></div>
       <p class="muted small">${esc(tr('يُحفظ البلاغ في النظام بسرية، ولا يراه إلا من اخترته. تابع الرد من هذه الصفحة.'))}</p>`,
     { ok: 'إرسال', onOk: async f => { const no = await db.rpc('grievance_submit', { p_company: S.cid, p_category: f.c, p_subject: f.s, p_body: f.b, p_anonymous: !!f.an, p_to: f.to }); toast(tr('أُرسل البلاغ') + ' ' + no); route(); } });
-  bindRows(page, mine, g => { const d = modal(g.no + ' · ' + g.subject, `<p style="white-space:pre-wrap">${esc(g.body)}</p>${grvBadge(g.status)}${g.resolution ? `<div class="note" style="margin-top:8px">${esc(tr('ما تم'))}: ${esc(g.resolution)}</div>` : ''}${grvThread(g)}
+  bindRows(page, mine, g => { const d = modal(g.no + ' · ' + g.subject, `<p style="white-space:pre-wrap" data-xm="grievance:${g.id}"${g.handler ? '' : ' data-mine'}>${esc(g.body)}</p>${grvBadge(g.status)}${g.resolution ? `<div class="note" style="margin-top:8px">${esc(tr('ما تم'))}: ${esc(g.resolution)}</div>` : ''}${grvThread(g)}
       ${g.status !== 'closed' ? field('إضافة تعليق', '<textarea name="r" rows="2"></textarea>') : ''}`, g.status !== 'closed' ? { ok: 'إرسال', onOk: async f => { if (!(f.r || '').trim()) throw new Error(tr('اكتب التعليق')); await db.rpc('grievance_reply', { p_id: g.id, p_body: f.r }); toast(tr('تم')); route(); } } : {}); });
 };
 VIEWS['#/grievances'] = async page => {
   if (!has('owner', 'admin', 'hr')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
-  const rows = await db.rpc('grievance_inbox', { p_company: S.cid });
+  const rows = await db.rpc('grievance_inbox', { p_company: S.cid }); rows.forEach(g => { g.handler = true; });   // the handler's view: the reporter's texts are the ones to translate (0248)
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('البلاغات السرية'))}</h1><div class="muted">${esc(tr('بلاغات الموظفين إليك. البلاغ بدون اسم لا يظهر فيه اسم مقدمه. ردودك تصل إليه في صفحته.'))}</div></div></div>
     ${tbl([{ t: 'الرقم', h: g => `<span class="num">${esc(g.no)}</span>` }, { t: 'الموضوع', h: g => esc(g.subject) + `<div class="small muted">${esc(tr(GRV_C[g.category]))}${g.to === 'owner' ? ' · ' + esc(tr('إلى المالك')) : ''}</div>` },
       { t: 'مقدم البلاغ', h: g => g.reporter ? `<span data-nt>${esc(g.reporter.name)}</span> <span class="small muted num">${esc(g.reporter.no)}</span>` : `<span class="muted">${esc(tr('بدون اسم'))}</span>` },
       { t: 'التاريخ', h: g => fdate(String(g.created_at).slice(0, 10)) }, { t: 'الحالة', h: g => grvBadge(g.status) }], rows, { empty: 'لا توجد بلاغات', onRow: true })}`;
-  bindRows(page, rows, g => { const d = modal(g.no + ' · ' + g.subject, `<p class="small muted">${esc(tr(GRV_C[g.category]))} · ${g.reporter ? esc(g.reporter.name) : esc(tr('بدون اسم'))}</p><p style="white-space:pre-wrap">${esc(g.body)}</p>${grvThread(g)}
+  bindRows(page, rows, g => { const d = modal(g.no + ' · ' + g.subject, `<p class="small muted">${esc(tr(GRV_C[g.category]))} · ${g.reporter ? esc(g.reporter.name) : esc(tr('بدون اسم'))}</p><p style="white-space:pre-wrap" data-xm="grievance:${g.id}"${g.handler ? '' : ' data-mine'}>${esc(g.body)}</p>${grvThread(g)}
       <div class="fg">${field('ردك على مقدم البلاغ', '<textarea name="r" rows="2"></textarea>', 'wide')}${field('الحالة', `<select name="st">${Object.entries(GRV_S).map(([k, [t]]) => opt(k, tr(t), g.status)).join('')}</select>`)}
       ${field('ما تم بشأن البلاغ', inp('res', g.resolution || ''), 'wide')}</div>`,
     { onOk: async f => { if ((f.r || '').trim()) await db.rpc('grievance_reply', { p_id: g.id, p_body: f.r });
