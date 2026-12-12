@@ -7,7 +7,7 @@
 import { batch, cleanIds, msLang, okLang, okSrc, rowsFrom, SOURCES } from '../_shared/translate.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!, ANON = Deno.env.get('SUPABASE_ANON_KEY')!, SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const KEY = Deno.env.get('AZURE_TRANSLATOR_KEY') || '', REGION = Deno.env.get('AZURE_TRANSLATOR_REGION') || '';
+const KEY = (Deno.env.get('AZURE_TRANSLATOR_KEY') || '').trim(), REGION = (Deno.env.get('AZURE_TRANSLATOR_REGION') || '').trim().toLowerCase();   // a pasted key may carry spaces or a line break
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const SV = { apikey: SERVICE, Authorization: 'Bearer ' + SERVICE };
@@ -52,7 +52,7 @@ Deno.serve(async req => {
       const mr = await fetch(`https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&to=${msLang(lang)}`, {
         method: 'POST', headers: { 'Ocp-Apim-Subscription-Key': KEY, ...(REGION ? { 'Ocp-Apim-Subscription-Region': REGION } : {}), 'Content-Type': 'application/json' },
         body: JSON.stringify(todo.map(p => ({ Text: p.body }))) });
-      if (!mr.ok) { console.error('translator', mr.status); return reply({ tr: out, later: true }); }
+      if (!mr.ok) { console.error('translator', mr.status); return reply({ tr: out, later: true, code: mr.status }); }   // the service's status only (401 key, 403 quota/region, 429 busy), never text
       const rows = rowsFrom(src, todo, await mr.json(), lang);
       // the month's use for the admin site's warning (0249): characters sent, never the text
       await fetch(`${URL_}/rest/v1/rpc/tr_usage_add`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_chars: todo.reduce((n, p) => n + p.body.length, 0) }) }).catch(() => {});
