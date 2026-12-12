@@ -9,13 +9,14 @@ const formCanDept = d => has('owner', 'admin') || ({
   stock: has('storekeeper') || navCan('stock') || navCan('items') || navCan('stockadj'), proj: navCan('proj') || !!S.myPM, gov: has('hr') }[d] || false);
 const formModOn = d => d === 'gov' || modOn(d);   // the governance and compliance section is in every plan
 const formCanWrite = () => has('owner', 'admin', 'hr', 'finance');
-const fT = (ar, en) => LANG === 'en' && en ? en : ar;   // library texts carry both languages (not passed through the translator)
+const fT = (ar, en) => (LANG === 'en' && (en || XL) ? xT(ar, en || ar) : ar);   // library texts carry both languages (not passed through the translator)
 const FORM_PH = [['{e.name}', 'اسم الموظف'], ['{e.no}', 'الرقم الوظيفي'], ['{e.job}', 'المسمى الوظيفي'], ['{e.dept}', 'القسم'], ['{e.id}', 'رقم الهوية/الإقامة'],
   ['{e.nat}', 'الجنسية'], ['{e.hire}', 'تاريخ المباشرة'], ['{e.gross}', 'إجمالي الراتب'], ['{e.mgr}', 'المدير المباشر'], ['{e.phone}', 'جوال الموظف'], ['{e.end}', 'آخر يوم عمل'], ['{p.name}', 'اسم العميل/المورد'], ['{p.vat}', 'رقمه الضريبي'],
   ['{c.name}', 'اسم المنشأة'], ['{date}', 'التاريخ'], ['{hijri}', 'التاريخ الهجري'], ['{no}', 'رقم النموذج'], ['{f:المبلغ}', 'خانة تكتبها وقت التعبئة']];
 // fields of a custom template = the {f:…} tokens in its text, in order of appearance
 const customFields = t => [...new Set([...String(t.body_ar || '').matchAll(/\{f:([^}]{1,40})\}/g)].map(m => m[1].trim()))].map(k => [k, k, k, /ملاحظ|تفاصيل|بنود|أصناف/.test(k) ? 'textarea' : 'text']);
-const libAsTpl = x => ({ key: x.k, dept: x.dept, subject: x.subject, title_ar: x.t[0], title_en: x.t[1], body_ar: x.ar, body_en: x.en, fields: x.f, sigs: x.sig.map(s => SIG[s]), lib: true });
+const libAsTpl = x => ({ key: x.k, dept: x.dept, subject: x.subject, title_ar: x.t[0], title_en: xE(x.t[0], x.t[1]), body_ar: x.ar, body_en: xE(x.ar, x.en),
+  fields: x.f.map(([k, a, e, ty]) => [k, a, xE(a, e), ty]), sigs: x.sig.map(s => [SIG[s][0], xE(SIG[s][0], SIG[s][1])]), lib: true });   // a worker's language replaces the English side (xE)
 const dbAsTpl = r => ({ key: 'custom:' + r.id, id: r.id, dept: r.dept, subject: r.subject, title_ar: r.title_ar, title_en: r.title_en, body_ar: r.body_ar, body_en: r.body_en,
   fields: customFields(r), sigs: (r.sigs || []).map(s => [s, s]), lib: false, row: r });
 
@@ -204,8 +205,8 @@ function formPrint(t, { en, no, who, vals, deps }) {
 // notes, then one column per signer — for forms that are filled in and passed between departments (FORM_GRID)
 function formPrintGrid(t, { no, who, vals, deps }) {
   const grid = !!(t.lib && FORM_GRID[t.key]), g = grid ? FORM_GRID[t.key] : {}, c = S.company || {}, A = formVals(t, { en: false, no, who, deps }), E = formVals(t, { en: true, no, who, deps });
-  const L = (ar, en) => `<span class="gla">${esc(ar)}</span><span class="gle" dir="ltr">${esc(en)}</span>`;
-  const both = k => { const a = A[k] || '', b = E[k] || ''; return a && b && a !== b ? `${esc(a)}<br><span class="gle" dir="ltr">${esc(b)}</span>` : esc(a || b); };
+  const L = (ar, en) => `<span class="gla">${esc(ar)}</span><span class="gle" dir="${xlDir()}">${esc(xE(ar, en))}</span>`;
+  const both = k => { const a = A[k] || '', b = E[k] || ''; return a && b && a !== b ? `${esc(a)}<br><span class="gle" dir="${xlDir()}">${esc(b)}</span>` : esc(a || b); };
   const cells = [];
   if (t.subject === 'employee') [['e.name', 'الاسم', 'Name'], ['e.no', 'الرقم الوظيفي', 'Employee no.'], ['e.job', 'الوظيفة', 'Position'], ['e.dept', 'القسم', 'Division'],
     ['e.nat', 'الجنسية', 'Nationality'], ['e.id', 'رقم الهوية / الإقامة', 'ID / Iqama no.'], ['e.hire', 'تاريخ التعيين', 'Hire date'], ['e.mgr', 'المدير المباشر', 'Direct manager']]
@@ -225,15 +226,15 @@ function formPrintGrid(t, { no, who, vals, deps }) {
     list = '<div class="gsec">' + H(fl[1].replace(/\s*\(.*\)$/, ''), fl[2].replace(/\s*\(.*\)$/, '')) + `<table class="gt gl"><tr><th class="gn">#<br><span class="gle">م</span></th>${cols.map(([a, b]) => `<th>${L(a, b)}</th>`).join('')}</tr>
       ${lines.map((r, i) => `<tr><td class="gn">${r.length ? i + 1 : ''}</td>${cols.map((x, j) => `<td>${esc(j === cols.length - 1 && r.length > cols.length ? r.slice(j).join(' · ') : r[j] || '')}</td>`).join('')}</tr>`).join('')}</table></div>`; }
   const ck = g.ck ? '<div class="gsec">' + H('بيانات إخلاء الطرف', 'Clearance data') + `<table class="gt gc"><tr><th>${L('الإدارة', 'Department')}</th><th>${L('القرار', 'Decision')}</th><th>${L('المتعلقات', 'Pending items')}</th><th>${L('التوقيع', 'Signature')}</th></tr>
-      ${g.ck.map(([a, b], i) => `<tr><th>${L(a, b)}</th><td class="gd">☐ ${L('تم إخلاء الطرف', 'Approved')}<br>☐ ${L('لم يتم إخلاء الطرف', 'Not approved')}</td><td class="small">${i === g.ck.length - 1 && vals.held ? esc(vals.held).replace(/\n/g, '<br>') : ''}</td><td></td></tr>`).join('')}</table></div>` : '';
+      ${g.ck.map(([a, b], i) => `<tr><th>${L(a, b)}</th><td class="gd">☐ ${L('تم إخلاء الطرف', 'Cleared')}<br>☐ ${L('لم يتم إخلاء الطرف', 'Not cleared')}</td><td class="small">${i === g.ck.length - 1 && vals.held ? esc(vals.held).replace(/\n/g, '<br>') : ''}</td><td></td></tr>`).join('')}</table></div>` : '';
   const paras = (b, V, en) => String(b || '').split(/\n\s*\n/).filter((p, i) => !grid || g.note == null || i === g.note).map(p => `<p>${formFillText(p, V, vals, lf, en).replace(/\n/g, '<br>')}</p>`).join('');
-  const decl = !grid || g.d || g.ck ? `<table class="gt gtx"><tr><td class="gxa">${paras(t.body_ar, A, false)}</td>${t.body_en ? `<td class="gxe" dir="ltr" lang="en">${paras(t.body_en, E, true)}</td>` : ''}</tr></table>` : '';
+  const decl = !grid || g.d || g.ck ? `<table class="gt gtx"><tr><td class="gxa">${paras(t.body_ar, A, false)}</td>${t.body_en ? `<td class="gxe" dir="${xlDir()}" lang="${XL || 'en'}">${paras(t.body_en, E, true)}</td>` : ''}</tr></table>` : '';
   const sg = t.sigs || [];
   const w = document.createElement('div'); w.className = 'fsheet gsheet'; w.setAttribute('data-nt', ''); w.dir = 'rtl'; w.lang = 'ar';
   w.innerHTML = `<div class="gpage"><div class="fhx">${c.logo ? `<img class="flogo" src="${esc(c.logo)}" alt="">` : ''}<div class="fco">${esc(A['c.name'] || '')}</div>${E['c.name'] && E['c.name'] !== A['c.name'] ? `<div class="fid" dir="ltr">${esc(E['c.name'])}</div>` : ''}
         ${c.cr_no || c.vat_no ? `<div class="fid">${[c.cr_no && 'السجل التجاري CR ' + c.cr_no, c.vat_no && 'الرقم الضريبي VAT ' + c.vat_no].filter(Boolean).map(esc).join(' · ')}</div>` : ''}
       <div class="fmrow"><span>الرقم No.: <b class="num">${esc(no)}</b></span><span>التاريخ Date: <span class="num">${esc(A.date)}</span></span>${A.hijri ? `<span>${esc(A.hijri)}</span>` : ''}</div></div>
-    <h1 class="ft">${esc(t.title_ar)}<span class="gle" dir="ltr">${esc(t.title_en || '')}</span></h1>
+    <h1 class="ft">${esc(t.title_ar)}<span class="gle" dir="${xlDir()}">${esc(t.title_en || '')}</span></h1>
     ${rows.length ? `<div class="gsec">${H('البيانات', 'Details')}<table class="gt gd2">${rows.join('')}</table></div>` : ''}
     ${boxes.map(([l, v]) => `<table class="gt"><tr><th class="gbh">${l}</th></tr><tr><td class="${v ? 'gboxf' : 'gbox'}">${v ? esc(v).replace(/\n/g, '<br>') : ''}</td></tr></table>`).join('')}
     ${list}${ck}${decl}

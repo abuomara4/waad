@@ -2924,6 +2924,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التوظيف	Recruitment
 التوظيف والتدريب	Recruitment and training
 التوظيف وخطة القوى العاملة	Recruitment and workforce plan
+التوفير مقابل المورد	Saving against supplier
 التوقع تقدير من حركة البيع السابقة	The forecast is an estimate from past sales
 التوقع لا يُظهر نقصا	The forecast shows no shortage
 التوقعات تقديرات للتخطيط من بيانات منشأتك	Forecasts are planning estimates from your company's data
@@ -6168,7 +6169,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تلقائي	automatic
 تلقائي في نقطة البيع	Automatic at the POS
 تم	Done
-تم إخلاء الطرف	Approved
+تم إخلاء الطرف	Cleared
 تم إنشاء الحساب	Account created
 تم إنشاء المجموعة	Group created
 تم إنشاء المنشأة	Company created
@@ -9420,7 +9421,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 قيّم نفسك بصدق	Rate yourself honestly
 قُبل	Accepted
 قُبل التظلم وأُلغي الجزاء	Grievance accepted and penalty cancelled
-قُدّم	Served
+قُدّم	Submitted
 قُدّم التظلم	Grievance submitted
 قُدّم تظلم على هذا الجزاء	A grievance was already filed against this penalty
 قُرئ نص الفاتورة	Invoice text read
@@ -10019,7 +10020,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يعتمد أحد طلبه بنفسه	No one approves their own request
 لا يعتمد أحد مستندا أنشأه بنفسه إلا المالك	Nobody approves a document they created, except the owner
 لا يعتمد الدفعة من أعدّها	The person who prepared the batch cannot approve it
-لا يعتمد الشخص نفسه مرحلتين من المسير	The same person cannot sign two payroll steps
+لا يعتمد الشخص نفسه مرحلتين من المسير	The same person cannot approve two payroll steps
 لا يعتمد القيد من أعدّه	The person who prepared the entry cannot approve it
 لا يعتمد الموظف ساعاته بنفسه	An employee does not approve his own hours
 لا يعتمد صاحب التغيير تغييره	The requester does not approve his own change
@@ -10397,7 +10398,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لم يبدأ	Not started
 لم يبدأ الإهلاك	Depreciation not started
 لم يتغير الأجر	The wage did not change
-لم يتم إخلاء الطرف	Not approved
+لم يتم إخلاء الطرف	Not cleared
 لم يتم الدفع	Payment not made
 لم يجتز	Not passed
 لم يجتز بعد	Not passed yet
@@ -10419,7 +10420,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لم يعد إلزاميا	No longer compulsory
 لم يغيّر كلمة المرور المؤقتة	Has not changed the temporary password
 لم يغيّر كلمة المرور بعد	Hasn't changed the password yet
-لم يفعّله	not yet
+لم يفعّله	Not turned on by
 لم يقر بعد	Not acknowledged yet
 لم يكتمل	Not completed
 لم يكتمل اعتماد الطلب	The request is not fully approved yet
@@ -10509,7 +10510,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ليست لديك هذه الصلاحية في لوحة الإدارة	You do not have this permission on the admin site
 ليست لديك هذه الصلاحية في لوحة الإدارة, اطلبها من مالك المنصة	You do not have this permission on the admin site, ask the platform owner for it
 ليظهر أعلى الخطاب	to show it at the top of letters
-ليظهر الإشغال هنا	to see the allocation here
+ليظهر الإشغال هنا	to see the occupancy here
 ليظهر لك نظام الطلبات وقسائم الراتب	so requests and payslips appear for you
 ليلي	dark
 ليلية	Night
@@ -10552,7 +10553,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ما تظهره الدفاتر آخر سنة	What the books show over the last year
 ما تم	Action taken
 ما تم بشأن البلاغ	Action taken on the report
-ما تمنحه لوظيفة	What you give the job
+ما تمنحه لوظيفة	What you grant to the role
 ما حُجز من مدفوعات غير المقيمين في الشهر	What was withheld from payments to non-residents in the month
 ما رُحّل يبقى كما هو	what was posted stays
 ما زال في المخزون ترتفع تكلفته	what is still in stock costs more
@@ -11254,7 +11255,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 معتمد	Approved
 معتمد قانونيا	Legally approved
 معتمد مسبقا	pre-approved
-معتمدة	Active
+معتمدة	Approved
 معدات	equipment
 معدات السلامة	Safety equipment
 معدات الوقاية الشخصية	Personal protective equipment
@@ -11269,7 +11270,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 معدّل من اللوحة	Changed from admin
 معرض	Exhibition
 معرض أو فعالية	An exhibition or event
-معرضة للخسارة	Likely to leave
+معرضة للخسارة	At risk
 معروض	Showing
 معرّف البيع غير صحيح	Invalid sale id
 معفاة	exempt
@@ -12030,7 +12031,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 نهاية فترة ضمان العيوب	End of the defects period
 نواجه مشكلة مؤقتة ونعمل على حلها	We are facing a temporary problem and working on it
 نواجه مشكلة مؤقتة ونعمل على حلها، حاول بعد قليل	We are facing a temporary problem and working on it; please try again shortly
-نوبة	Rota
+نوبة	Shift
 نود تذكيركم بالفواتير التالية من	This is a reminder of the following invoices from
 نوع إجازة غير معروف	Unknown leave type
 نوع الإجازة	Leave type
@@ -12190,6 +12191,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 هذه الفاتورة مقدّمة من قبل في المنشأة	This invoice was already submitted in the company
 هذه الفاتورة مقدّمة من قبل في المنشأة. تأكد أنها ليست مكررة.	This invoice was already submitted in the company. Make sure it is not a duplicate.
 هذه الميزة في باقة	This feature is in the
+هذه ترجمة للتسهيل، والنص العربي هو المعتمد عند الاختلاف	This translation is for convenience; the Arabic text prevails in case of difference
 هذه نسخة تجريبية للعرض ببيانات وهمية	This is a demo with sample data
 هذي السنة	This year
 هـ	AH
@@ -12201,7 +12203,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 هل تعود للعمل معنا مستقبلا	Would you work with us again
 هل تنصح غيرك بالعمل هنا	Would you recommend working here
 هل يتضمن شرط تجديد تلقائي	Does it include an automatic renewal clause
-هنا	address here
+هنا	here
 هندي	Indian
 هويات ورخص وشهادات صحية تنتهي	IDs, licences and health cards expiring
 هوية	ID
@@ -12927,7 +12929,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يبقى ما استُلم وفُوتر كما هو	What was received and billed stays as is
 يبقى ما سُلّم وفُوتر كما هو	What was delivered and invoiced stays as is
 يبي باقة أكبر	wants a bigger plan
-يتأخر أكثر من	Pays more than
+يتأخر أكثر من	Late by more than
 يتأخر عادة	Usually late
 يتأخر في	Late in
 يتاح الحجز قبل	Bookable up to
@@ -13418,7 +13420,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يُطلب من الموظف تقييم نفسه	The employee is asked to rate themselves
 يُعاد احتساب الحضور تلقائيا	Attendance is recalculated automatically
 يُعاد احتساب الحضور تلقائياً	Attendance is recalculated automatically
-يُعاد الرصيد المتبقي	The remaining balance
+يُعاد الرصيد المتبقي	The remaining balance is returned
 يُعاد قياس الالتزام بالقيمة الحالية للدفعات الجديدة	the liability is remeasured at the present value of the new payments
 يُعالج بإشعار دائن على فاتورته	handle it with a credit note on its invoice
 يُعدّل نص السياسة من	The policy text is edited from

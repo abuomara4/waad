@@ -18,6 +18,14 @@ let LANG = LS.get('waad.lang') === 'en' ? 'en' : 'ar';
 const XLS = { ur: 'اردو', hi: 'हिन्दी', tl: 'Filipino', bn: 'বাংলা' };
 let XL = (() => { const x = LS.get('waad.xl'); return LANG === 'en' && XLS[x] ? x : ''; })();
 const xlGet = k => { const d = XL && typeof XLD !== 'undefined' && XLD[XL]; return d && d[k] != null ? d[k] : EN[k]; };
+// a whole Arabic text in the worker's language: Rasheed, help, guide, forms and legal texts (AKX, chunk akx_ur…), then the screens (XLD); '' when none
+const xlS = ar => { if (!XL || !ar) return ''; const k = String(ar).trim(), w = (typeof AKX !== 'undefined' && AKX[XL] && AKX[XL][k]) || (typeof XLD !== 'undefined' && XLD[XL] && XLD[XL][k]) || '';
+  return w ? String(ar).match(/^\s*/)[0] + w + String(ar).match(/\s*$/)[0] : ''; };   // keeps the spaces around a piece joined to a number (' days' stays ' days', translated)
+// a text written in the code as an Arabic / English pair: Arabic, English, or the worker's language (its own text, else translated run by run)
+// the second language of a bilingual sheet (forms, prints): English, or the worker's language when one is chosen; and its direction
+const xE = (ar, en) => (LANG === 'en' && XL ? xlS(ar) || en : en);
+const xlDir = () => (XL === 'ur' ? 'rtl' : 'ltr');
+const xT = (ar, en) => { if (LANG !== 'en') return ar; if (!XL) return en; const w = xlS(ar); if (w) return w; const t = ar ? tr(ar) : ''; return t && t !== ar ? t : en; };   // never the untranslated Arabic in a worker's language: English instead (Urdu shares the Arabic letters, so compare, not test the script)
 const AR_L = '[ء-غـ-ْٰ-ۓ]';
 const AR_RUN = new RegExp(AR_L + '+(?:[  ]+' + AR_L + '+)*', 'g');
 const AR_PUNCT = { '،': ',', '؛': ';', '؟': '?', '«': '"', '»': '"' };
@@ -50,7 +58,7 @@ function trWalk(n) {
 }
 let trObs = null;
 function applyLang() {
-  const h = document.documentElement; h.lang = XL || LANG; h.dir = LANG === 'en' && XL !== 'ur' ? 'ltr' : 'rtl';
+  const h = document.documentElement; h.lang = XL || LANG; h.dir = LANG === 'en' && XL !== 'ur' ? 'ltr' : 'rtl'; h.classList.toggle('xl', !!XL);   // .xl: a worker's language reads the English side of ar/en pairs (calculators), translated
   document.title = ADMIN ? (LANG === 'en' ? 'Waad · admin' : 'وعد · لوحة الإدارة') : LANG === 'en' ? 'Waad · HR and finance' : 'وعد · الموارد البشرية والمالية';
   if (trObs) { trObs.disconnect(); trObs = null; }
   if (LANG !== 'en') return;
@@ -299,7 +307,7 @@ const firstOfMonth = () => today().slice(0, 8) + '01';
 const AR_PL = { 'يوم': ['يوم واحد', 'يومين', 'أيام', 'يوما', 'day', 'days'], 'ساعة': ['ساعة واحدة', 'ساعتين', 'ساعات', 'ساعة', 'hour', 'hours'],
   'دقيقة': ['دقيقة واحدة', 'دقيقتين', 'دقائق', 'دقيقة', 'minute', 'minutes'], 'موظف': ['موظف واحد', 'موظفين', 'موظفين', 'موظفا', 'employee', 'employees'] };
 const arCount = (n, u) => { const f = AR_PL[u]; n = +n || 0; if (!f) return n + ' ' + tr(u);
-  if (LANG === 'en') return n + ' ' + (n === 1 ? f[4] : f[5]);
+  if (LANG === 'en') return n + ' ' + xT(u, n === 1 ? f[4] : f[5]);   // a worker's language: its word for the unit
   return n === 0 ? '0 ' + u : n === 1 ? f[0] : n === 2 ? f[1] : n >= 3 && n <= 10 ? n + ' ' + f[2] : n + ' ' + f[3]; };
 const fdate = d => d ? String(d).slice(0, 10) : '—';
 const ROLES = { owner: 'المالك / المدير العام', admin: 'مدير النظام', hr: 'الموارد البشرية', finance: 'المدير المالي', accountant: 'محاسب', storekeeper: 'أمين مستودع', manager: 'مدير قسم', employee: 'موظف' };
@@ -760,7 +768,7 @@ function rememberSet(on) { LS.set('waad.noremember', on ? null : 1); try { sessi
 async function boot() {
   // the English dictionary is a part loaded on demand (build.py): English screens wait for it, Arabic ones load it right behind
   if (typeof EN_OK !== 'undefined' && !EN_OK) { const en = needChunk('en').catch(() => {}); if (LANG === 'en' || XL) { await en; applyLang(); } }
-  if (XL) { await needChunk('xl').catch(() => {}); applyLang(); }   // workers' languages are a part loaded on demand (build.py)
+  if (XL) { await Promise.all([needChunk('xl_' + XL), needChunk('akx_' + XL)]).catch(() => {}); applyLang(); }   // workers' languages: one part per language loaded on demand (build.py): the screens (xl_ur…), and Rasheed, help and guide (akx_ur…)
   if (!S.session && !ADMIN && !window.Capacitor) ssoSettings();   // start asking for the sign-in providers while the page loads
   try { if (LS.get('waad.noremember') && S.session && !sessionStorage.getItem('waad.live')) setSession(null); } catch (e) {}
   if (idleOver()) return idleOut();

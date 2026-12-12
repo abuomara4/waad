@@ -229,7 +229,7 @@ async function letterDialog(e, kind, req) {
   const prev = ((await db.get('letters', { employee_id: 'eq.' + e.id, lang: 'eq.en', order: 'issued_at.desc', limit: 1 }).catch(() => []))[0] || { data: {} }).data.en || {};
   const m = modal(kind === 'service' ? 'شهادة خدمة (م64)' : 'خطاب تعريف بالراتب', `<div class="fg">
     ${field('لغة الخطاب', `<select name="lang">${opt('ar', 'عربي')}${opt('en', 'إنجليزي')}</select>`)}
-    ${field('الجهة المرسل إليها', `<select name="tolist"><option value="">${esc(tr('إلى من يهمه الأمر'))}</option>${LETTER_TO.map(([g, xs]) => `<optgroup label="${esc(tr(g))}">${xs.map(([a, en]) => `<option value="${esc(a)}" data-en="${esc(en)}">${esc(LANG === 'en' ? en : a)}</option>`).join('')}</optgroup>`).join('')}<option value="__other">${esc(tr('جهة أخرى، اكتبها'))}</option></select>`)}
+    ${field('الجهة المرسل إليها', `<select name="tolist"><option value="">${esc(tr('إلى من يهمه الأمر'))}</option>${LETTER_TO.map(([g, xs]) => `<optgroup label="${esc(tr(g))}">${xs.map(([a, en]) => `<option value="${esc(a)}" data-en="${esc(en)}">${esc(xT(a, en))}</option>`).join('')}</optgroup>`).join('')}<option value="__other">${esc(tr('جهة أخرى، اكتبها'))}</option></select>`)}
     ${field('موجّه إلى', inp('to', '', 'placeholder="إلى من يهمه الأمر"'))}
     ${kind === 'salary' ? field('الراتب', `<select name="sal">${opt('true', 'يظهر الراتب وتفاصيله')}${opt('false', 'بدون راتب')}</select>`) : ''}
     ${!self && !e.is_saudi ? field('الجنسية', inp('nat', '')) : ''}

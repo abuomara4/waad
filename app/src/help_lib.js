@@ -196,4 +196,4 @@ const HELP = {
 };
 // the entry for a route: exact, else the longest key it starts with (#/sales/123 → #/sales)
 const helpFor = h => { h = (h || '#/home').split('?')[0]; if (HELP[h]) return [h, HELP[h]]; const k = Object.keys(HELP).filter(x => h.startsWith(x + '/')).sort((a, b) => b.length - a.length)[0]; return k ? [k, HELP[k]] : null; };
-const hT = p => LANG === 'en' && p[1] ? p[1] : p[0];
+const hT = p => LANG === 'en' ? (typeof asXL === 'function' && asXL(p[0])) || p[1] || p[0] : p[0];   // a worker's language first (AKX), then English

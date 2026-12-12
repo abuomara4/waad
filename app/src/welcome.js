@@ -4,7 +4,7 @@
    job, department, manager, start date, what he can do from his phone). Nothing is rendered on a server or stored: free,
    instant, and always in the language the person chose. Sound effects are synthesized (Web Audio), no music, no files.
    Texts carry both languages here (W(ar, en)), so this file is excluded from the i18n extract. */
-const W = (ar, en) => (LANG === 'en' ? en : ar);
+const W = (ar, en) => xT(ar, en);
 const wvFirst = (ar, en) => { const a = String(ar || '').trim().split(/\s+/)[0] || '', e = String(en || '').trim().split(/\s+/)[0] || ''; return LANG === 'en' ? (e || a) : a; };
 let WV = {};   // what this playback shows: the employee and company (HR previews pass their own)
 const wvC = () => WV.c || S.company || {};
@@ -46,7 +46,7 @@ function wvOwnerScenes() {
   return [
     { s: 3.2, sfx: [[0.2, 'whoosh']], h: `${wvIn(wvLogo(), 0.1, 'pop')}${wvIn(`<span class="wv-k">${esc(W('رسالة ترحيب', 'A welcome message'))}</span>`, 0.9)}` },
     { s: 4.2, sfx: [[0.4, 'pop']], h: `${wvIn(`<h2 class="wv-h">${esc(name ? W('أهلًا ' + name, 'Welcome, ' + name) : W('أهلًا بك', 'Welcome'))}</h2>`, 0.15)}
-        ${wvIn(`<p class="wv-p">${esc(W('مرحبًا بـ', 'Welcome to Waad, '))}<b class="wv-gold">${esc(co)}</b>${esc(W(' في وعد', ''))}</p>`, 0.8)}${wvIn('<i class="wv-bar"></i>', 1.3, 'draw')}` },
+        ${wvIn(`<p class="wv-p">${xlS('مرحبًا بـ {co} في وعد') ? esc(xlS('مرحبًا بـ {co} في وعد')).replace('{co}', `<b class="wv-gold">${esc(co)}</b>`) : `${esc(W('مرحبًا بـ', 'Welcome to Waad, '))}<b class="wv-gold">${esc(co)}</b>${esc(W(' في وعد', ''))}`}</p>`, 0.8)}${wvIn('<i class="wv-bar"></i>', 1.3, 'draw')}` },
     { s: 4.6, sfx: [[0.6, 'pop'], [1.5, 'pop']], h: `${wvIn(`<h3 class="wv-h3">${esc(W('منشأتك كاملة في نظام واحد', 'Your whole company in one system'))}</h3>`, 0.1)}
         <div class="wv-chips">${mods.map((m, i) => wvIn(`<span>${ML[m][0]}</span>${esc(W(ML[m][1], ML[m][2]))}`, 0.5 + i * 0.22, 'pop', '')).join('')}</div>` },
     { s: 6.2, sfx: [[0.5, 'click'], [0.95, 'click'], [1.4, 'click']], h: `${wvIn(`<h3 class="wv-h3">${esc(W('ابدأ في ثلاث خطوات', 'Start in three steps'))}</h3>`, 0.1)}${wvList(steps, 0.5)}` },
@@ -211,7 +211,7 @@ function welcomeCard(page) {
   const kind = welcomeKind(); if (!kind || !page || $('#wvcard', page) || LS.get(wvKey(kind)) || wvVisits(kind) > 3) return;
   const el = document.createElement('div'); el.className = 'card wvcard'; el.id = 'wvcard'; el.setAttribute('data-nt', '');
   el.innerHTML = `<button type="button" class="wvc-play" aria-label="${esc(W('شاهد رسالة الترحيب', 'Watch the welcome message'))}">▶</button>
-    <div><b>${esc(kind === 'owner' ? W('رسالة ترحيب لك ولـ' + wvCo(), 'A welcome for you and ' + wvCo()) : W('رسالة ترحيب لك من الموارد البشرية في ' + wvCo(), 'A welcome message from HR at ' + wvCo()))}</b>
+    <div><b>${esc(kind === 'owner' ? (xlS('رسالة ترحيب لك ولـ {co}') ? xlS('رسالة ترحيب لك ولـ {co}').replace('{co}', wvCo()) : W('رسالة ترحيب لك ولـ' + wvCo(), 'A welcome for you and ' + wvCo())) : (xlS('رسالة ترحيب لك من الموارد البشرية في {co}') ? xlS('رسالة ترحيب لك من الموارد البشرية في {co}').replace('{co}', wvCo()) : W('رسالة ترحيب لك من الموارد البشرية في ' + wvCo(), 'A welcome message from HR at ' + wvCo())))}</b>
       <div class="muted small">${esc(kind === 'owner' ? W('أقل من نصف دقيقة، باسمك واسم منشأتك', 'Under half a minute, with your name and your company') : W('أقل من دقيقة: فريقك ويومك الأول وأسبوعك الأول', 'Under a minute: your team, your first day and first week'))}</div></div>
     <button type="button" class="x" aria-label="${esc(W('إغلاق', 'Close'))}">×</button>`;
   page.prepend(el);

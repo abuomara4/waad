@@ -6,5 +6,9 @@ VIEWS['#/tools'] = async page => {
   await needChunk('tools');   // the calculators load with this screen (build.py)
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الحاسبات'))}</h1><div class="muted">${esc(tr('حاسبات سريعة للموارد البشرية والمالية والمبيعات والمشتريات والمخزون والمشاريع، بنفس قواعد الحساب في وعد. لا يُحفظ شيء.'))}</div></div></div>
     <div class="tl">${TOOLS_HTML}</div>`;
+  window.WAAD_XT = (a, e) => (XL ? xT(a, e) : e);
   toolsMount();
+  // a worker's language: each English half of an ar/en pair shows the translation of its Arabic half (also for parts the calculators redraw)
+  if (XL) { const fix = () => page.querySelectorAll('.tl .ar + .en').forEach(e => { const w = xlS(e.previousElementSibling.textContent.trim()); if (w && e.textContent !== w) { e.textContent = w; e.dir = xlDir(); } });
+    fix(); const mo = new MutationObserver(fix); mo.observe(page, { subtree: true, childList: true }); }
 };

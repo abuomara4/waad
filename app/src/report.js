@@ -209,6 +209,6 @@ function rpSection(k, r, st) {
   }
   // forecasts
   const al = r.alerts || [];
-  return al.length ? `<div class="card">${al.map(a => `<a class="row rpai" href="${esc(a.url || '#/predict')}"><span>🔮</span><span style="flex:1">${esc(LANG === 'en' ? a.en : a.ar)}</span><span class="muted">↗</span></a>`).join('')}
+  return al.length ? `<div class="card">${al.map(a => `<a class="row rpai" href="${esc(a.url || '#/predict')}"><span>🔮</span><span style="flex:1">${esc(xT(a.ar, a.en))}</span><span class="muted">↗</span></a>`).join('')}
     <p class="small muted" style="margin-top:8px">${esc(tr('التوقعات تقديرات للتخطيط من بيانات منشأتك، وليست أرقاما مضمونة.'))}</p></div>` : `<div class="card small ok">✓ ${esc(tr('لا توجد تنبيهات تنبؤية الآن'))}</div>`;
 }

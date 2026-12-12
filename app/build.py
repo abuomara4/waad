@@ -30,8 +30,20 @@ _fl = r('forms_lib.js'); _cut = _fl.index('const FORM_LIB = [')
 FORMS_HEAD = _fl[:_cut]   # FORM_DEPTS and SIG stay in the page (the menu and the signatures need them at once)
 CHUNKS = {}
 # the calculators (82 KB) load when «الحاسبات» opens (speed review 2026-12-11)
-TOOLS_JS = 'var TOOLS_HTML = ' + json.dumps(_tm.group(1).strip(), ensure_ascii=False) + ';\nfunction toolsMount() {\n  window.WAAD_TOOLS_EMBED = true;\n' + _ts.group(1) + '\n}'
-for _name, _src in (('forms', "'use strict';\n" + _fl[_cut:]), ('akb', r('assistant_kb.js')), ('xl', r('i18n_xl.js')), ('en', EN_CHUNK), ('tools', TOOLS_JS)):
+# inside the system a worker's language (html.xl) reads the English side, through WAAD_XT (core.js xT: its own translation of the Arabic)
+_tjs = _ts.group(1).replace("var ar = function () { return document.documentElement.lang !== 'en'; };",
+    "var ar = function () { return document.documentElement.lang !== 'en' && !document.documentElement.classList.contains('xl'); };\n  var WX = function (a, e) { return window.WAAD_XT ? window.WAAD_XT(a, e) : e; };")
+if 'var WX' not in _tjs: raise SystemExit('site/pages/tools.html: the ar() helper changed; update build.py')
+_tjs = _tjs.replace("(ar() ? a : e)", "(ar() ? a : WX(a, e))")
+_tjs = _tjs.replace("'Saving against supplier ' + x[1]", "WX('التوفير مقابل المورد', 'Saving against supplier') + ' ' + x[1]")   # a label joined to a supplier letter
+_tjs = re.sub(r"ar\(\) \? ('(?:[^'\\]|\\.)*') : ('(?:[^'\\]|\\.)*')", lambda m: "ar() ? %s : WX(%s, %s)" % (m.group(1), m.group(1), m.group(2)), _tjs)
+TOOLS_JS = 'var TOOLS_HTML = ' + json.dumps(_tm.group(1).strip(), ensure_ascii=False) + ';\nfunction toolsMount() {\n  window.WAAD_TOOLS_EMBED = true;\n' + _tjs + '\n}'
+# workers' languages: one part per language (a worker downloads only theirs, ~1.3 MB instead of 5 MB): the screens (xl_ur…) and Rasheed, help and guide (akx_ur…)
+def _per_lang(src, var):
+    _o = json.JSONDecoder().raw_decode(src[src.index('const %s = ' % var) + len('const %s = ' % var):])[0]
+    return [('%s_%s' % ('xl' if var == 'XLD' else 'akx', _l), 'var %s = window.%s || {};\n%s.%s = %s;\n' % (var, var, var, _l, json.dumps(_v, ensure_ascii=False, separators=(',', ':')))) for _l, _v in _o.items()]
+_XL_PARTS = _per_lang(r('i18n_xl.js'), 'XLD') + _per_lang(r('assistant_xl.js'), 'AKX')
+for _name, _src in [('forms', "'use strict';\n" + _fl[_cut:]), ('akb', r('assistant_kb.js')), ('en', EN_CHUNK), ('tools', TOOLS_JS)] + _XL_PARTS:
     _h = hashlib.sha256(_src.encode()).hexdigest()[:10]
     open(os.path.join(CH, '%s-%s.js' % (_name, _h)), 'w', encoding='utf-8').write(_src)
     CHUNKS[_name] = 'chunks/%s-%s.js' % (_name, _h)

@@ -14,7 +14,7 @@ VIEWS['#/help'] = async page => {
     <input id="hq" type="search" aria-label="${esc(tr('بحث في الشروحات'))}" placeholder="${esc(tr('ابحث، مثل: الرواتب، فاتورة، زاتكا'))}" style="max-width:420px;margin-bottom:12px">
     <div id="hl" data-nt>${list.map(([k, v]) => `<details class="card hitem" data-k="${esc(k)}" style="margin-bottom:8px"><summary style="cursor:pointer"><b>${esc(hT(v.t))}</b></summary>
       <ol style="padding-inline-start:20px;margin:8px 0 0">${v.s.map(x => `<li style="margin-bottom:6px">${esc(hT(x))}</li>`).join('')}</ol>
-      <a class="small" href="${esc(k)}">${esc(LANG === 'en' ? 'Open the page' : 'افتح الصفحة')}</a></details>`).join('')}</div>
+      <a class="small" href="${esc(k)}">${esc(xT('افتح الصفحة', 'Open the page'))}</a></details>`).join('')}</div>
     ${has('owner', 'admin', 'hr', 'finance', 'accountant') ? `<p class="small muted">${esc(tr('ما لقيت جوابك؟'))} <a href="#/support">${esc(tr('راسل الدعم الفني'))}</a></p>` : ''}`;
   $('#hq', page).oninput = e => { const q = e.target.value.trim().toLowerCase();
     $$('.hitem', page).forEach(x => { const hit = !q || x.textContent.toLowerCase().includes(q); x.style.display = hit ? '' : 'none'; if (q && hit) x.open = true; }); };

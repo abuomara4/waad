@@ -43,7 +43,7 @@ async function recipientsBox(box) {
   if (!box) return;
   let list = [];
   try { list = await db.rpc('report_recipients_list', { p_company: S.cid }); } catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
-  const on = list.filter(r => r.active), lab = (arr, src) => (arr || []).map(k => tr((src.find(x => x[0] === k) || [k, k])[1])).join(LANG === 'en' ? ', ' : '، ');
+  const on = list.filter(r => r.active), lab = (arr, src) => (arr || []).map(k => tr((src.find(x => x[0] === k) || [k, k])[1])).join(xT('، ', ', '));
   box.innerHTML = `<b>${esc(tr('إرسال التقارير للمديرين'))}</b>
     <div class="small muted" style="margin:2px 0 8px">${esc(tr('اختر لكل مدير التقارير التي تصله والأقسام التي تظهر فيها. يصله ملف PDF بأقسامه فقط على بريده.'))}</div>
     ${on.length ? `<div class="tablewrap"><table><thead><tr><th>${esc(tr('المستلم'))}</th><th>${esc(tr('التقارير'))}</th><th>${esc(tr('الأقسام'))}</th><th></th></tr></thead><tbody>${on.map(r => `<tr>

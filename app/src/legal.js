@@ -68,11 +68,14 @@ const LEGAL = {
   },
 };
 function legalHtml(kind) {
-  const L = LEGAL[kind][LANG === 'en' ? 'en' : 'ar'];
-  const contact = LEGAL_CONTACT ? `<p>${LANG === 'en' ? 'Privacy contact' : 'للتواصل بشأن الخصوصية'}: <a href="mailto:${esc(LEGAL_CONTACT)}" dir="ltr">${esc(LEGAL_CONTACT)}</a></p>` : '';
-  return `<div class="legal" data-nt dir="${LANG === 'en' ? 'ltr' : 'rtl'}"><h1>${esc(L.t)}</h1><p class="muted small">${esc(L.d)}</p>
+  const A = LEGAL[kind].ar, E = LEGAL[kind].en;
+  // a worker's language: the Arabic text translated (AKX), English where a part has no translation, and a note that the Arabic prevails
+  const L = LANG !== 'en' ? A : !XL ? E : { t: xE(A.t, E.t), d: xE(A.d, E.d), s: A.s.map(([h, b], i) => [xE(h, (E.s[i] || [])[0] || h), xE(b, (E.s[i] || [])[1] || b)]) };
+  const prevails = LANG === 'en' && XL ? `<p class="note">${esc(xT('هذه ترجمة للتسهيل، والنص العربي هو المعتمد عند الاختلاف', 'This translation is for convenience; the Arabic text prevails in case of difference'))}</p>` : '';
+  const contact = LEGAL_CONTACT ? `<p>${xT('للتواصل بشأن الخصوصية', 'Privacy contact')}: <a href="mailto:${esc(LEGAL_CONTACT)}" dir="ltr">${esc(LEGAL_CONTACT)}</a></p>` : '';
+  return `<div class="legal" data-nt dir="${LANG === 'en' ? xlDir() : 'rtl'}"><h1>${esc(L.t)}</h1><p class="muted small">${esc(L.d)}</p>${prevails}
     ${L.s.map(([h, b]) => `<h2>${esc(h)}</h2><p>${esc(b)}</p>`).join('')}${kind === 'privacy' ? contact : ''}
-    <p class="small"><a href="#/${kind === 'privacy' ? 'terms' : 'privacy'}">${esc(LEGAL[kind === 'privacy' ? 'terms' : 'privacy'][LANG === 'en' ? 'en' : 'ar'].t)}</a></p></div>`;
+    <p class="small"><a href="#/${kind === 'privacy' ? 'terms' : 'privacy'}">${esc(xT(LEGAL[kind === 'privacy' ? 'terms' : 'privacy'].ar.t, LEGAL[kind === 'privacy' ? 'terms' : 'privacy'].en.t))}</a></p></div>`;
 }
 // signed out: a standalone page; signed in: a normal screen
 function legalView(kind) {

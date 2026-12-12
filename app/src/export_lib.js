@@ -87,7 +87,7 @@ const EXP_C = { name: ['الاسم', 'Name'], full_name: ['الاسم الكام
   note: ['ملاحظة', 'Note'], reason: ['السبب', 'Reason'], kind: ['النوع', 'Kind'], type: ['النوع', 'Type'], title: ['العنوان', 'Title'], description: ['الوصف', 'Description'], start_date: ['تاريخ البداية', 'Start date'],
   due_date: ['تاريخ الاستحقاق', 'Due date'], expiry_date: ['تاريخ الانتهاء', 'Expiry date'], file_name: ['اسم الملف', 'File name'], debit: ['مدين', 'Debit'], credit: ['دائن', 'Credit'], memo: ['البيان', 'Memo'],
   month: ['الشهر', 'Month'], days: ['الأيام', 'Days'], role: ['الصلاحية', 'Role'], created_at: ['تاريخ الإنشاء', 'Created at'] };
-const expPick = p => LANG === 'en' ? p[1] : p[0];
+const expPick = p => xT(p[0], p[1]);
 const expB64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 const expSafe = s => String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
 // d = the result of company_export / platform_company_export; returns a ZIP Blob. getFile(table, row) → bytes of a file that lives in

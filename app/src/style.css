@@ -631,7 +631,7 @@ body:has(#asfab:not([hidden])) .page{padding-bottom:calc(84px + env(safe-area-in
 .cvscore{width:84px;height:84px;border-radius:50%;display:grid;place-content:center;text-align:center;border:5px solid var(--line);flex:none}.cvscore .num{font-size:26px;font-weight:700;line-height:1}.cvscore small{color:var(--muted)}
 .cvscore.ok{border-color:var(--ok)}.cvscore.wait{border-color:var(--wait)}.cvscore.bad{border-color:var(--bad)}.cvev{padding-inline-start:20px}.cvev li{margin-bottom:6px}
 /* the website's calculators inside the system (#/tools, built from site/pages/tools.html): one language at a time, the site's layout in the app's colours */
-html[lang=en] .tl .ar,html:not([lang=en]) .tl .en{display:none!important}
+html[lang=en] .tl .ar,html.xl .tl .ar,html:not([lang=en]):not(.xl) .tl .en{display:none!important}
 .tl .tdepts,.tl .tchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .tl .tdepts button,.tl .tchips button{font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);cursor:pointer}
 .tl .tdepts button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}

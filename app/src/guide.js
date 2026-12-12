@@ -16,7 +16,7 @@ VIEWS['#/guide'] = async page => {
   const card = it => `<details class="card gitem" data-g="${esc(it.id)}"><summary><b>${esc(hT(it.t))}</b></summary>
       <div class="gbody"><ol>${it.s.map(x => `<li>${esc(hT(x))}</li>`).join('')}</ol>
         ${it.img ? `<img class="gshot" src="${esc(guideImg(it.img))}" alt="${esc(hT(it.t))}" loading="lazy" onerror="this.remove()">` : ''}</div>
-      ${it.go && open.has(it.go) ? `<a class="small" href="${esc(it.go)}">${esc(LANG === 'en' ? 'Try it now' : 'جرّبها الآن')}</a>` : ''}</details>`;
+      ${it.go && open.has(it.go) ? `<a class="small" href="${esc(it.go)}">${esc(xT('جرّبها الآن', 'Try it now'))}</a>` : ''}</details>`;
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('دليل الاستخدام'))}</h1><div class="muted">${esc(tr('خطوات قصيرة لما تستخدمه في وعد، والصور من منشأة تجريبية.'))}</div></div>
       <div class="row">${welcomeReplayKind() ? `<button class="btn" id="gwv">▶ ${esc(tr('رسالة الترحيب'))}</button>` : ''}${has('owner', 'admin', 'hr') ? `<button class="btn pri" id="gprint">${esc(tr('اطبع دليل الموظف'))}</button>` : ''}</div></div>
     <input id="gq" type="search" aria-label="${esc(tr('بحث في الدليل'))}" placeholder="${esc(tr('ابحث، مثل: إجازة، راتب، حضور'))}" style="max-width:420px;margin-bottom:12px">
@@ -35,11 +35,11 @@ VIEWS['#/guide'] = async page => {
 function guidePrint() {
   const c = S.company || {}, items = GUIDE.emp.items.filter(it => ['login', 'leave', 'track', 'slip', 'profile'].includes(it.id) || (it.id === 'att' && it.when()));
   const doc = document.createElement('div'); doc.className = 'pdoc gprint'; doc.setAttribute('data-nt', '');
-  doc.innerHTML = printHead(LANG === 'en' ? 'Employee guide to Waad' : 'دليل الموظف في نظام وعد') + `
-    <div class="gpbox"><div><div class="muted">${esc(LANG === 'en' ? 'Company code' : 'رمز المنشأة')}</div><div class="gpcode">${esc(c.code || '')}</div></div>
-      <div><div class="muted">${esc(LANG === 'en' ? 'Sign-in link' : 'رابط الدخول')}</div><div class="num" dir="ltr" style="word-break:break-all">${esc(guideLink())}</div></div></div>
+  doc.innerHTML = printHead(xT('دليل الموظف في نظام وعد', 'Employee guide to Waad')) + `
+    <div class="gpbox"><div><div class="muted">${esc(xT('رمز المنشأة', 'Company code'))}</div><div class="gpcode">${esc(c.code || '')}</div></div>
+      <div><div class="muted">${esc(xT('رابط الدخول', 'Sign-in link'))}</div><div class="num" dir="ltr" style="word-break:break-all">${esc(guideLink())}</div></div></div>
     ${items.map(it => `<div class="gpitem"><h3>${esc(hT(it.t))}</h3><ol>${it.s.map(x => `<li>${esc(hT(x))}</li>`).join('')}</ol></div>`).join('')}
-    <p class="muted small">${esc(LANG === 'en' ? 'More: open «User guide» in the menu after you sign in.' : 'للمزيد: افتح «دليل الاستخدام» من القائمة بعد دخولك.')}</p>`;
+    <p class="muted small">${esc(xT('للمزيد: افتح «دليل الاستخدام» من القائمة بعد دخولك.', 'More: open «User guide» in the menu after you sign in.'))}</p>`;
   printWith(doc, '@page{size:A4 portrait;margin:10mm}');
 }
 
