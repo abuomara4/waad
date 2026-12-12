@@ -2,14 +2,12 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
- ('12 ديسمبر 2026 (2)', '12 December 2026 (2)', [
+ ('12 ديسمبر 2026', '12 December 2026', [
   ('النظام كله صار بلغات العمال: الأردية والهندية والفلبينية والبنغالية، كل الشاشات وليس شاشات الموظف فقط', 'The whole system is now in the workers\' languages: Urdu, Hindi, Filipino and Bengali, every screen, not only the employee screens'),
   ('رشيد يجاوب بلغة العامل، ويفهم سؤاله بها، ومعه خطوات المساعدة ودليل الاستخدام', 'Rasheed answers in the worker\'s language and understands questions asked in it, and so do the help steps and the user guide'),
   ('والنماذج الجاهزة والحاسبات وسياسة الخصوصية والشروط ورسالة الترحيب بلغة العامل أيضا، مع تنبيه أن النص العربي هو المعتمد', 'The ready-made forms, the calculators, the privacy policy and terms and the welcome message are in the worker\'s language too, with a note that the Arabic text prevails'),
   ('كل لغة تُحمَّل وحدها، فلا يُنزّل الجوال إلا لغة صاحبه', 'Each language loads on its own, so a phone downloads only its owner\'s language'),
   ('تصحيح عبارات إنجليزية: «مقدَّم» و«معتمدة» و«إخلاء الطرف» و«الإشغال» و«الوردية»', 'English wording fixed: Submitted, Approved, Cleared, Occupancy and Shift'),
- ]),
- ('12 ديسمبر 2026', '12 December 2026', [
   ('المنشأة غير المسجلة في ضريبة القيمة المضافة لا تُحصّل الضريبة وتصدر فاتورة عادية، كما في دليل الفوترة الضريبية من الهيئة (4.1.3) والمادة 44 من النظام', 'A company not registered for VAT charges no VAT and issues a plain invoice, as in ZATCA\'s tax invoicing guideline (4.1.3) and Article 44 of the VAT Law'),
   ('حذف موظف أُضيف بالخطأ يُخرجه من مسودة المسير التي لم يوقّعها أحد، وزر «اسأل رشيد» يتنحى وقت الكتابة على الجوال', 'Deleting an employee added by mistake takes him out of an unsigned draft payroll, and the «Ask Rasheed» button steps aside while typing on phones'),
   ('الرئيسية أسرع: كل أرقامها تُطلب معا بدل واحد بعد الآخر', 'The home screen is faster: all its figures are asked for at once instead of one after another'),
