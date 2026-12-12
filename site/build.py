@@ -136,6 +136,52 @@ def en_page(t):
     t = re.sub(r'\b(href|src)="([^"]*)"', fix, t)
     return t.replace('url(img/', 'url(../img/')
 
+# the main pages also in the workers' and investors' languages (owner 2026-12-13: «في السعودية مستثمرين ممكن يكون واحد من
+# هالجنسيات»): /ur/ /hi/ /tl/ /bn/ /zh/. Each Arabic/English pair shows the translation of its Arabic half (site/i18n/site_xl.json,
+# translated then reviewed independently); a text without one shows its English. The knowledge articles stay Arabic + English.
+import json as _json
+XL_LANGS = [('ur', 'اردو', 'rtl'), ('hi', 'हिन्दी', 'ltr'), ('tl', 'Filipino', 'ltr'), ('bn', 'বাংলা', 'ltr'), ('zh', '中文', 'ltr')]
+_xlp = os.path.join(D, 'i18n', 'site_xl.json')
+XL_SITE = _json.load(open(_xlp, encoding='utf-8')) if os.path.exists(_xlp) else {}
+XL_PAGES = {out for _, out, _, _ in PAGES if out not in KN}
+def lang_urls(out):
+    u = {'ar': BASE if out == 'index.html' else BASE + out, 'en': BASE + 'en/' + ('' if out == 'index.html' else out)}
+    for c, _, _ in XL_LANGS: u[c] = BASE + c + '/' + ('' if out == 'index.html' or out not in XL_PAGES else out)
+    return u
+def lang_opts(out, cur):
+    u, names = lang_urls(out), [('ar', 'العربية'), ('en', 'English')] + [(c, n) for c, n, _ in XL_LANGS]
+    return ''.join('<option value="%s" data-l="%s"%s>%s</option>' % (u[c], c, ' selected' if c == cur else '', n) for c, n in names)
+def xl_alts(out):
+    if out not in XL_PAGES: return ''
+    u = lang_urls(out)
+    return ''.join('<link rel="alternate" hreflang="%s" href="%s">\n' % ('fil' if c == 'tl' else c, u[c]) for c, _, _ in XL_LANGS)
+_PAIR = re.compile(r'(<span class="ar">(.*?)</span>(\s*)<span class="en")>(.*?)</span>', re.S)
+def xl_text(t, code):
+    d = XL_SITE.get(code, {})
+    t = _PAIR.sub(lambda m: '%s lang="%s">%s</span>' % (m.group(1), code, d.get(m.group(2).strip(), m.group(4))), t)
+    # pickers whose options carry both languages (data-ar / data-en): the English side becomes the translation
+    t = re.sub(r'data-ar="([^"]*)" data-en="([^"]*)"', lambda m: 'data-ar="%s" data-en="%s"' % (m.group(1), _h.escape(_h.unescape(d.get(_h.unescape(m.group(1)).strip(), _h.unescape(m.group(2)))), quote=True)), t)
+    return t
+def xl_page(t, code):
+    def fix(m):
+        attr, v = m.group(1), m.group(2)
+        if re.match(r'(https?:|//|#|mailto:|tel:|data:|javascript:|/)', v) or v == '': return m.group(0)
+        f = v.split('#')[0].split('?')[0]
+        if f in XL_PAGES or v.startswith('./'): return m.group(0)
+        if f in PAGE_NAMES: return '%s="../en/%s"' % (attr, v)   # a knowledge article: its English version
+        return '%s="../%s"' % (attr, v)
+    t = re.sub(r'\b(href|src)="([^"]*)"', fix, t)
+    t = t.replace('url(img/', 'url(../img/')
+    # the calculators page: its results in this language too (the same switch as inside the system, build.py of the app)
+    a = "var ar = function () { return document.documentElement.lang !== 'en'; };"
+    if a in t:
+        d = {k: v for k, v in XL_SITE.get(code, {}).items() if len(k) < 200}
+        t = t.replace(a, "var ar = function () { return false; };\n  var WX = function (a, e) { var d = window.WAAD_SITE_XL || {}, k = String(a).trim(); return d[k] ? String(a).match(/^\\s*/)[0] + d[k] + String(a).match(/\\s*$/)[0] : e; };")
+        t = t.replace("(ar() ? a : e)", "(ar() ? a : WX(a, e))")
+        t = re.sub(r"ar\(\) \? ('(?:[^'\\]|\\.)*') : ('(?:[^'\\]|\\.)*')", lambda m: "ar() ? %s : WX(%s, %s)" % (m.group(1), m.group(1), m.group(2)), t)
+        t = t.replace('</head>', '<script>window.WAAD_SITE_XL = %s;</script>\n</head>' % _json.dumps(d, ensure_ascii=False), 1)
+    return t
+
 for page, out, title, desc in PAGES:
     body = KN[out] if out in KN else guide_body(out) if page == 'guide' else open(os.path.join(D, 'pages', page + '.html'), encoding='utf-8').read()
     body = body.replace('__LOGO_D__', 'img/logo-d.webp')   # a page may show the logo too («من وراء وعد»)
@@ -143,16 +189,30 @@ for page, out, title, desc in PAGES:
     body = seo_headings(out, body) + seo_faq(body)
     url = BASE if out == 'index.html' else BASE + out
     en_url = BASE + 'en/' + ('' if out == 'index.html' else out)
-    fill = lambda x, ti, de, u, alt: (x.replace('__BODY__', body).replace('__TITLE__', ti).replace('__DESC__', de).replace('__URL__', u).replace('__ALT__', alt)
-               .replace('__AR_URL__', url).replace('__EN_URL__', en_url).replace('__PAGE__', page).replace('__SB_URL__', SB.group(1)).replace('__SB_KEY__', SB.group(2)))
+    fill = lambda x, ti, de, u, alt, cur='ar': (x.replace('__BODY__', body).replace('__TITLE__', ti).replace('__DESC__', de).replace('__URL__', u).replace('__ALT__', alt)
+               .replace('__AR_URL__', url).replace('__EN_URL__', en_url).replace('__PAGE__', page).replace('__SB_URL__', SB.group(1)).replace('__SB_KEY__', SB.group(2))
+               .replace('__XL_ALTS__', xl_alts(out)).replace('__LANG_OPTS__', lang_opts(out, cur)))
     t = fill(layout, title, desc, url, en_url)
     assert not re.search(r'__[A-Z]+__', t), out   # every placeholder filled
     open(os.path.join(D, out), 'w', encoding='utf-8').write(t)
     # the English version (SEO 2026-12-11): the same page in English under /en/, its own title and description, linked both ways
-    te = en_page(fill(layout, en_title(body, title, out), en_desc(body, desc), en_url, url).replace('<html lang="ar" dir="rtl" data-pl="ar"', '<html lang="en" dir="ltr" data-pl="en"'))
+    te = en_page(fill(layout, en_title(body, title, out), en_desc(body, desc), en_url, url, 'en').replace('<html lang="ar" dir="rtl" data-pl="ar"', '<html lang="en" dir="ltr" data-pl="en"'))
     os.makedirs(os.path.join(D, 'en'), exist_ok=True)
     open(os.path.join(D, 'en', out), 'w', encoding='utf-8').write(te)
     print('built site/%s + en/%s' % (out, out), len(t.encode()), 'bytes')
+    if out in XL_PAGES:
+        for code, _, dr in XL_LANGS:
+            xu = lang_urls(out)[code]
+            tx = fill(layout, en_title(body, title, out), en_desc(body, desc), xu, en_url, code)
+            tx = tx.replace('<html lang="ar" dir="rtl" data-pl="ar"', '<html lang="%s" dir="%s" data-pl="%s" data-xl="%s"' % (code, dr, code, code))
+            tx = xl_text(tx, code)
+            # its own title and description: the translated heading and lead of the page
+            h = re.search(r'<h1[^>]*>.*?<span class="en" lang="%s">(.*?)</span>' % code, tx, re.S)
+            if h: tx = re.sub(r'<title>.*?</title>', lambda m: '<title>%s | Waad</title>' % _h.escape(_en_text(h.group(1))), tx, 1, re.S)
+            tx = xl_page(tx, code)
+            assert not re.search(r'__[A-Z_]+__', tx), (code, out)
+            os.makedirs(os.path.join(D, code), exist_ok=True)
+            open(os.path.join(D, code, out), 'w', encoding='utf-8').write(tx)
 
 # search engines: one sitemap of the public pages (canonical GitHub Pages URLs). robots.txt only takes effect where
 # site/ is the domain root (Cloudflare Pages); on github.io the root belongs to another repo, so submit the sitemap
@@ -161,6 +221,7 @@ import datetime as _dt
 sys.path.insert(0, os.path.join(D, 'kb')); import changelog as _cl
 LASTMOD = _dt.datetime.strptime(_cl.RELEASES[0][1], '%d %B %Y').date().isoformat()   # the latest release: fixed per release, same on every machine
 urls = ''.join('  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (BASE if out == 'index.html' else BASE + out, LASTMOD, BASE + 'en/' + ('' if out == 'index.html' else out), LASTMOD) for _, out, _, _ in PAGES)
+urls += ''.join('  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (lang_urls(out)[c], LASTMOD) for _, out, _, _ in PAGES if out in XL_PAGES for c, _, _ in XL_LANGS)   # the five more languages
 open(os.path.join(D, 'sitemap.xml'), 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + '</urlset>\n')
 open(os.path.join(D, 'robots.txt'), 'w', encoding='utf-8').write('User-agent: *\nDisallow: /app/\nDisallow: /admin/\nSitemap: %ssitemap.xml\n' % BASE)
 print('built site/sitemap.xml + site/robots.txt')

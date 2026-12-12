@@ -30,7 +30,7 @@
 /* the site used to be one page: send old #section links to their new page */
 (function(){var m={'#modules':'modules.html','#saudi':'trust.html#saudi','#security':'trust.html#security','#faq':'contact.html#faq','#contact':'contact.html#contact'};var p=location.pathname;if(/(\/|index\.html)$/.test(p)&&m[location.hash])location.replace(m[location.hash]);})();
 /* remember the visitor's language and share it with the system (same storage key) */
-(function(){var d=document.documentElement,pl=d.getAttribute('data-pl'),alt=d.getAttribute('data-alt'),s=null;try{s=JSON.parse(localStorage.getItem('waad.lang'))}catch(e){}if(pl){if(alt&&(s==='ar'||s==='en')&&s!==pl){location.replace(alt+location.hash);return}d.lang=pl;d.dir=pl==='en'?'ltr':'rtl';return}var l='ar';try{l=JSON.parse(localStorage.getItem('waad.lang'))||'ar'}catch(e){}if(!/^(ar|en)$/.test(l))l=(navigator.language||'').slice(0,2)==='en'?'en':'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';})();
+(function(){var d=document.documentElement,pl=d.getAttribute('data-pl'),alt=d.getAttribute('data-alt'),s=null;try{s=JSON.parse(localStorage.getItem('waad.lang'))}catch(e){}if(pl){if(alt&&/^(ar|en)$/.test(pl)&&(s==='ar'||s==='en')&&s!==pl){location.replace(alt+location.hash);return}d.lang=pl;d.dir=/^(ar|ur)$/.test(pl)?'rtl':'ltr';return}var l='ar';try{l=JSON.parse(localStorage.getItem('waad.lang'))||'ar'}catch(e){}if(!/^(ar|en)$/.test(l))l=(navigator.language||'').slice(0,2)==='en'?'en':'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';})();
 </script>
 <style>
 :root{--navy:#142039;--navy2:#1c2a45;--ink:#0f172a;--muted:#5b6b82;--line:#e2e8f0;--bg:#f6f8fc;--card:#fff;--gold:#946a24;--gold2:#C9B27B;--blue:#1B6CC9;--blue2:#217FE1;--sage:#81988C;--ok:#0d9488;--r:16px}
@@ -40,7 +40,7 @@ section[id]{scroll-margin-top:72px}
 .topnote{background:var(--gold);color:#fff;text-align:center;padding:8px 0;font-size:14px;font-weight:500}  /* menu links land below the sticky header */
 @font-face{font-family:WaadSAR;src:url(data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkp6aW4AAAEoAAAAYGNtYXBBc9/cAAABlAAAADxnbHlmBDP6KQAAAdgAAACUaGVhZDNQEdwAAACsAAAANmhoZWENUARgAAAA5AAAACRobXR4C9IAbgAAAYgAAAAMbG9jYQAAAEoAAAHQAAAACG1heHAABgArAAABCAAAACBuYW1lLCp8YAAAAmwAAABgcG9zdDmtspwAAALMAAAAMAABAAAAAQAAILOIBV8PPPUAAwgAAAAAAOcr46UAAAAA5yvjpQBuAAAFdAWaAAAAAwACAAAAAAAAAAEAAAds/gwAAAXiAG4AbgV0AAEAAAAAAAAAAAAAAAAAAAADAAEAAAADACkAAgAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwPxAZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAgAAAAAAAAAAPz8/PwAAACAgwQds/gwAAAdsAfQAAAAAAAAAAAAAAAAAAAAgAAAD6AAAAggAAAXiAG4AAAACAAAAAwAAABQAAwABAAAAFAAEACgAAAAGAAQAAQACACAgwf//AAAAICDB////4d9BAAEAAAAAAAAAAAAAAAAASgACAG4AAAV0BZoAIgAoAAABEQUGByUVBQYHJTY3NzY1NTcRJTY3BTUlNjcFEQYHEQcRBgEGByU2NwI0/q4kCQF//mYkCAGwNh1ODJcB5x8M/oUBUB8M/oVTRJdSARYlCAHnHwwFGv2nSE1XUsJZTFZbDSxzFBiqIP7LZ0xZUZpITFhQAiwuUv40IAK3MPs3TFVjTVgAAAAEADYAAQAAAAAAAQAHAAAAAQAAAAAAAgAHAAcAAwABBAkAAQAOAA4AAwABBAkAAgAOABxXYWFkU0FSUmVndWxhcgBXAGEAYQBkAFMAQQBSAFIAZQBnAHUAbABhAHIAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAwECB3VuaTIwQzE=) format('truetype');unicode-range:U+20C1;font-display:block}
 body{margin:0;font-family:WaadSAR,"Inter","IBM Plex Sans Arabic",system-ui,Tahoma,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.7;-webkit-font-smoothing:antialiased}
-html[lang=en] .ar,html[lang=ar] .en{display:none!important}
+html[lang=en] .ar,html[lang=ar] .en,html[data-xl] .ar{display:none!important}
 /* «مساعد وعد» */
 .asbtn{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));inset-inline-start:16px;z-index:60;display:flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:12px 16px;background:#142039;color:#fff;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 8px 24px rgba(20,32,57,.35)}
 .asbtn:hover{background:#1d2f55}.asbtn.wait{opacity:.7;cursor:progress}.asbtn svg{color:#C9B27B}
@@ -76,6 +76,7 @@ nav.links a:hover{color:#fff}
 .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.28)}.btn.ghost:hover{background:rgba(255,255,255,.08)}
 .btn.line{background:#fff;color:var(--navy);border-color:var(--line)}.btn.line:hover{border-color:#94a3b8}
 .lang{background:transparent;border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:10px;padding:8px 12px;min-height:40px;min-width:44px;font-family:inherit;font-weight:600;cursor:pointer}
+select.lang{appearance:none;-webkit-appearance:none;padding-inline:12px 12px;max-width:120px}.lang option{color:#0f172a;background:#fff}
 .mlogin{display:none!important}
 .menu{display:none;background:transparent;border:0;color:#fff;font-size:26px;cursor:pointer;padding:4px 8px}
 /* hero */
@@ -301,7 +302,7 @@ video{-webkit-touch-callout:none}
       <a class="btn gold mlogin" href="../app/"><span class="ar">دخول النظام</span><span class="en">Sign in</span></a>
     </nav>
     <div class="sp"></div>
-    <button class="lang" id="lg" type="button"><span class="ar">EN</span><span class="en">عربي</span></button>
+    <select class="lang" id="lg" aria-label="اللغة · Language"><option value="https://abuomara4.github.io/waad/site/policy-quotes.html" data-l="ar">العربية</option><option value="https://abuomara4.github.io/waad/site/en/policy-quotes.html" data-l="en" selected>English</option><option value="https://abuomara4.github.io/waad/site/ur/" data-l="ur">اردو</option><option value="https://abuomara4.github.io/waad/site/hi/" data-l="hi">हिन्दी</option><option value="https://abuomara4.github.io/waad/site/tl/" data-l="tl">Filipino</option><option value="https://abuomara4.github.io/waad/site/bn/" data-l="bn">বাংলা</option><option value="https://abuomara4.github.io/waad/site/zh/" data-l="zh">中文</option></select>
     <a class="btn gold hide-m" href="../app/"><span class="ar">دخول النظام</span><span class="en">Sign in</span></a>
     <button class="menu" id="mn" type="button" aria-label="menu">☰</button>
   </div>
@@ -345,7 +346,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   var d=document.documentElement;
   document.getElementById('yr').textContent=new Date().getFullYear();
   var cur=document.body.dataset.page;[].forEach.call(document.querySelectorAll('#nl [data-page]'),function(a){if(a.dataset.page===cur)a.setAttribute('aria-current','page')});
-  document.getElementById('lg').onclick=function(){var l=d.lang==='en'?'ar':'en',alt=d.getAttribute('data-alt');try{localStorage.setItem('waad.lang',JSON.stringify(l))}catch(e){}if(alt){location.href=alt+location.hash;return}d.lang=l;d.dir=l==='en'?'ltr':'rtl'};(function(){var f=function(){var en=d.lang==='en';document.querySelectorAll('option[data-ar]').forEach(function(o){o.textContent=en?o.getAttribute('data-en'):o.getAttribute('data-ar')})};f();new MutationObserver(f).observe(d,{attributes:true,attributeFilter:['lang']})})();
+  document.getElementById('lg').onchange=function(){var o=this.options[this.selectedIndex],c=o.getAttribute('data-l');try{localStorage.setItem('waad.lang',JSON.stringify(c==='ar'?'ar':'en'));localStorage.setItem('waad.xl',JSON.stringify(/^(ar|en)$/.test(c)?null:c))}catch(e){}location.href=o.value+location.hash};   // the system opens in the same language (waad.lang + waad.xl)(function(){var f=function(){var en=d.lang==='en';document.querySelectorAll('option[data-ar]').forEach(function(o){o.textContent=en?o.getAttribute('data-en'):o.getAttribute('data-ar')})};f();new MutationObserver(f).observe(d,{attributes:true,attributeFilter:['lang']})})();
   var nl=document.getElementById('nl');document.getElementById('mn').onclick=function(){nl.classList.toggle('open')};
   nl.addEventListener('click',function(e){if(e.target.closest('a'))nl.classList.remove('open')});
   // home «built for Saudi»: each tile opens its details below the grid; tapping it again closes them

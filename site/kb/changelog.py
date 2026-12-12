@@ -3,6 +3,7 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('13 ديسمبر 2026', '13 December 2026', [
+  ('الموقع بسبع لغات: العربية والإنجليزية والأردية والهندية والفلبينية والبنغالية والصينية، مع قائمة لاختيار اللغة', 'The website in seven languages: Arabic, English, Urdu, Hindi, Filipino, Bengali and Chinese, with a language menu'),
   ('خدمة الترجمة مراقبة: يُحسب ما يُترجم كل شهر حتى لا تتوقف ترجمة الرسائل فجأة', 'The translation service is monitored: monthly use is counted so message translation does not stop without warning'),
  ]),
  ('12 ديسمبر 2026', '12 December 2026', [
