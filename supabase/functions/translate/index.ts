@@ -4,13 +4,20 @@
 // ever sent; the company must have chat_translate on. Each message is translated once per language and kept in msg_tr. Only the
 // message text goes to Microsoft Translator (secrets AZURE_TRANSLATOR_KEY, AZURE_TRANSLATOR_REGION); without the key it answers
 // {off: true} and the app shows the messages as written.
-import { batch, cleanIds, msLang, okLang, okSrc, rowsFrom, SOURCES } from '../_shared/translate.ts';
+// Before the outside service (0250): the workplace phrasebook (everyday work sentences, «مرحبا {name}» for the company's own
+// employees), then the same text already translated inside the same company (tr_memo; never across companies, never confidential
+// reports). Only what neither knows goes out; the characters answered inside Waad are counted as saved.
+import { batch, cleanIds, msLang, okLang, okSrc, rowsFrom, SOURCES, type Lang } from '../_shared/translate.ts';
+import { buildIndex, lookup, nameBook } from '../_shared/phrases.ts';
+import { PHRASEBOOK } from '../_shared/phrasebook.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!, ANON = Deno.env.get('SUPABASE_ANON_KEY')!, SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const KEY = (Deno.env.get('AZURE_TRANSLATOR_KEY') || '').trim(), REGION = (Deno.env.get('AZURE_TRANSLATOR_REGION') || '').trim().toLowerCase();   // a pasted key may carry spaces or a line break
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const SV = { apikey: SERVICE, Authorization: 'Bearer ' + SERVICE };
+const IDX = buildIndex(PHRASEBOOK);
+const sha = async (t: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t.trim())))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 // the messages as the caller sees them
 async function asCaller(src: string, ids: string[], auth: string): Promise<{ id: string; body: string; company_id: string }[] | null> {
@@ -47,7 +54,39 @@ Deno.serve(async req => {
     const out: Record<string, { t: string; same: boolean }> = {};
     const kr = await fetch(`${URL_}/rest/v1/msg_tr?src=eq.${src}&lang=eq.${lang}&ref=in.(${mine.map(p => p.id).join(',')})&select=ref,body,same`, { headers: SV });
     for (const k of (await kr.json()) as { ref: string; body: string; same: boolean }[]) out[k.ref] = { t: k.body, same: k.same };
-    const todo = batch(mine.filter(p => !out[p.id]).map(p => ({ id: p.id, body: p.body })));
+    let rest = mine.filter(p => !out[p.id]), saved = 0;
+    const fresh: { src: string; ref: string; lang: Lang; body: string; same: boolean }[] = [];
+    // 1. the phrasebook (names: the company's employees, read here with the service key and never sent anywhere)
+    if (rest.length) {
+      const er = await fetch(`${URL_}/rest/v1/employees?company_id=in.(${cos.join(',')})&select=company_id,full_name,full_name_en&limit=20000`, { headers: SV });
+      const ppl = er.ok ? (await er.json()) as { company_id: string; full_name: string; full_name_en: string | null }[] : [];
+      const books = new Map(cos.map(c => [c, nameBook(ppl.filter(x => x.company_id === c).map(x => ({ ar: x.full_name, en: x.full_name_en })))]));
+      rest = rest.filter(p => {
+        const r = lookup(IDX, p.body, lang, books.get(p.company_id));
+        if (!r) return true;
+        fresh.push({ src, ref: p.id, lang, body: r.t.slice(0, 8000), same: r.same }); saved += p.body.length; return false;
+      });
+    }
+    // 2. the same text already translated inside the same company
+    const memo = src !== 'grievance';
+    const hs = new Map<string, string>();
+    if (memo && rest.length) {
+      for (const p of rest) hs.set(p.id, await sha(p.body));
+      const mr0 = await fetch(`${URL_}/rest/v1/tr_memo?company_id=in.(${cos.join(',')})&lang=eq.${lang}&h=in.(${[...new Set(hs.values())].join(',')})&select=company_id,h,body,same`, { headers: SV });
+      const got = mr0.ok ? (await mr0.json()) as { company_id: string; h: string; body: string; same: boolean }[] : [];
+      const key = new Map(got.map(g => [g.company_id + ':' + g.h, g]));
+      rest = rest.filter(p => {
+        const g = key.get(p.company_id + ':' + hs.get(p.id)); if (!g) return true;
+        fresh.push({ src, ref: p.id, lang, body: g.same ? p.body : g.body, same: g.same }); saved += p.body.length; return false;
+      });
+    }
+    if (fresh.length) {
+      await fetch(`${URL_}/rest/v1/msg_tr`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify(fresh) });
+      for (const r of fresh) out[r.ref] = { t: r.body, same: r.same };
+    }
+    // 3. the outside service, for what is left
+    const todo = batch(rest.map(p => ({ id: p.id, body: p.body })));
+    if (!todo.length && saved) await fetch(`${URL_}/rest/v1/rpc/tr_usage_add`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_chars: 0, p_saved: saved }) }).catch(() => {});
     if (todo.length) {
       const mr = await fetch(`https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&to=${msLang(lang)}`, {
         method: 'POST', headers: { 'Ocp-Apim-Subscription-Key': KEY, ...(REGION ? { 'Ocp-Apim-Subscription-Region': REGION } : {}), 'Content-Type': 'application/json' },
@@ -55,8 +94,13 @@ Deno.serve(async req => {
       if (!mr.ok) { console.error('translator', mr.status); return reply({ tr: out, later: true, code: mr.status }); }   // the service's status only (401 key, 403 quota/region, 429 busy), never text
       const rows = rowsFrom(src, todo, await mr.json(), lang);
       // the month's use for the admin site's warning (0249): characters sent, never the text
-      await fetch(`${URL_}/rest/v1/rpc/tr_usage_add`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_chars: todo.reduce((n, p) => n + p.body.length, 0) }) }).catch(() => {});
+      await fetch(`${URL_}/rest/v1/rpc/tr_usage_add`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_chars: todo.reduce((n, p) => n + p.body.length, 0), p_saved: saved }) }).catch(() => {});
       await fetch(`${URL_}/rest/v1/msg_tr`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify(rows) });
+      if (memo) {
+        const co = new Map(rest.map(p => [p.id, p.company_id]));
+        const mem = rows.map(r => ({ company_id: co.get(r.ref), lang, h: hs.get(r.ref), body: r.body, same: r.same })).filter(m => m.company_id && m.h);
+        if (mem.length) await fetch(`${URL_}/rest/v1/tr_memo`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify(mem) }).catch(() => {});
+      }
       for (const r of rows) out[r.ref] = { t: r.body, same: r.same };
     }
     return reply({ tr: out });

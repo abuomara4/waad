@@ -1,0 +1,57 @@
+import { assertEquals } from 'jsr:@std/assert@1';
+import { buildIndex, lookup, nameBook, norm, type Entry } from './phrases.ts';
+
+const PB: Entry[] = [
+  { t: { ar: 'متى ينزل الراتب؟', en: 'When will the salary be paid?', ur: 'تنخواہ کب آئے گی؟', hi: 'सैलरी कब आएगी?', tl: 'Kailan papasok ang sahod?', bn: 'বেতন কবে আসবে?', zh: '工资什么时候发？' },
+    v: { ar: ['متى الراتب'], ur: ['salary kab aayegi'] } },
+  { t: { ar: 'السلام عليكم', en: 'Peace be upon you', ur: 'السلام علیکم', hi: 'अस्सलाम अलैकुम', tl: 'Assalamu alaikum', bn: 'আসসালামু আলাইকুম', zh: '你好' } },
+  { t: { ar: 'مرحبا {n}', en: 'Hello {n}', ur: 'ہیلو {n}', hi: 'नमस्ते {n}', tl: 'Hello {n}', bn: 'হ্যালো {n}', zh: '{n}，你好' },
+    v: { ar: ['هلا {n}', 'مرحبا يا {n}'] } },
+  { t: { ar: 'تعال المكتب يا {n}', en: '{n}, come to the office', ur: '{n}، دفتر آئیں', hi: '{n}, ऑफ़िस आइए', tl: '{n}, pumunta ka sa opisina', bn: '{n}, অফিসে আসুন', zh: '{n}，请来办公室' } },
+];
+const IDX = buildIndex(PB);
+const NAMES = nameBook([{ ar: 'أحمد علي القحطاني', en: 'Ahmed Ali Al-Qahtani' }, { ar: 'راجو كومار', en: 'Raju Kumar' }]);
+
+Deno.test('normalising: diacritics, hamza, ta marbuta, punctuation, emoji, held letters and spaces do not matter', () => {
+  assertEquals(norm('مَتَى الرّاتِب؟؟ 🙏'), norm('متى الراتب'));
+  assertEquals(norm('أحمد'), norm('احمد'));
+  assertEquals(norm('شكراااااا'), 'شكرا');
+  assertEquals(norm('  Salary   KAB aayegi!! '), 'salary kab aayegi');
+  assertEquals(norm('السلام علیکم'), norm('السلام عليكم'));   // Urdu ی and ک are the Arabic letters
+});
+Deno.test('a phrase in any of its wordings shows in the reader language, without the outside service', () => {
+  assertEquals(lookup(IDX, 'متى الراتب؟', 'ur'), { t: 'تنخواہ کب آئے گی؟', same: false });
+  assertEquals(lookup(IDX, 'salary kab aayegi', 'ar'), { t: 'متى ينزل الراتب؟', same: false });
+  assertEquals(lookup(IDX, 'مَتى ينزل الراتب', 'zh'), { t: '工资什么时候发？', same: false });
+});
+Deno.test('a message already in the reader language is shown as written', () => {
+  assertEquals(lookup(IDX, 'متى الراتب', 'ar'), { t: 'متى الراتب', same: true });
+});
+Deno.test('several known sentences in one message are each answered; one unknown sentence sends the whole message out', () => {
+  assertEquals(lookup(IDX, 'السلام عليكم، متى الراتب؟', 'en'), { t: 'Peace be upon you When will the salary be paid?', same: false });
+  assertEquals(lookup(IDX, 'السلام عليكم، عندي سؤال عن العقد الجديد', 'en'), null);
+  assertEquals(lookup(IDX, 'كيف حالك اليوم يا صديقي', 'en'), null);
+});
+Deno.test('a phrase with a name: only an employee name of the company, written for the reader', () => {
+  assertEquals(lookup(IDX, 'مرحبا أحمد', 'en', NAMES), { t: 'Hello Ahmed', same: false });
+  assertEquals(lookup(IDX, 'هلا يا راجو', 'hi', NAMES), { t: 'नमस्ते Raju', same: false });
+  assertEquals(lookup(IDX, 'تعال المكتب يا أحمد', 'ur', NAMES), { t: 'أحمد، دفتر آئیں', same: false });
+  assertEquals(lookup(IDX, 'مرحبا أحمد علي القحطاني', 'zh', NAMES), { t: 'Ahmed Ali Al-Qahtani，你好', same: false });
+  assertEquals(lookup(IDX, 'مرحبا بالجميع', 'en', NAMES), null);    // not a name: the outside service decides
+  assertEquals(lookup(IDX, 'مرحبا أحمد', 'en'), null);              // no names given: never guessed
+});
+Deno.test('numbers, emoji and links alone are not translated', () => {
+  assertEquals(lookup(IDX, '👍', 'en'), { t: '👍', same: true });
+  assertEquals(lookup(IDX, '1500', 'ur'), { t: '1500', same: true });
+  assertEquals(lookup(IDX, 'https://example.com/a', 'zh'), { t: 'https://example.com/a', same: true });
+});
+Deno.test('a question and a statement typed alike are told apart by the question mark', () => {
+  const pb: Entry[] = [
+    { t: { ar: 'جاهز؟', en: 'Is it ready?', ur: 'تیار ہے؟', hi: 'तैयार है?', tl: 'Handa na ba?', bn: 'তৈরি?', zh: '准备好了吗？' } },
+    { t: { ar: 'جاهز.', en: 'It is ready.', ur: 'تیار ہے۔', hi: 'तैयार है।', tl: 'Handa na.', bn: 'তৈরি।', zh: '准备好了。' } },
+  ];
+  const ix = buildIndex(pb);
+  assertEquals(lookup(ix, 'جاهز؟', 'en')?.t, 'Is it ready?');
+  assertEquals(lookup(ix, 'جاهز', 'en')?.t, 'It is ready.');
+  assertEquals(lookup(IDX, 'متى الراتب', 'en')?.t, 'When will the salary be paid?');   // one meaning: the mark may be left out
+});

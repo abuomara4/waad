@@ -5,6 +5,7 @@ RELEASES = [
  ('13 ديسمبر 2026', '13 December 2026', [
   ('الموقع بسبع لغات: العربية والإنجليزية والأردية والهندية والفلبينية والبنغالية والصينية، مع قائمة لاختيار اللغة', 'The website in seven languages: Arabic, English, Urdu, Hindi, Filipino, Bengali and Chinese, with a language menu'),
   ('خدمة الترجمة مراقبة: يُحسب ما يُترجم كل شهر حتى لا تتوقف ترجمة الرسائل فجأة', 'The translation service is monitored: monthly use is counted so message translation does not stop without warning'),
+  ('ترجمة الرسائل أسرع وأوفر: أكثر من 1,400 عبارة عمل يومية بسبع لغات (مع اللهجة السعودية والأردو والهندي المكتوبة بحروف إنجليزية) تُترجم داخل وعد فورًا، و«مرحبا» مع اسم الموظف، والرسالة المكررة في المنشأة لا تُرسل مرة أخرى', 'Message translation faster and lighter: over 1,400 everyday work sentences in seven languages (Saudi dialect and Urdu/Hindi typed in English letters included) are translated inside Waad at once, «hello» with an employee\'s name too, and a message repeated in the company is not sent out again'),
   ('فيديو تعريفي بوعد في الصفحة الرئيسية بسبع لغات: الصوت والنصوص بلغة الصفحة، ونسخة طولية للجوال، بدقة عالية', 'An introduction video on the home page in seven languages: narration and on-screen text in the page\'s language, with a portrait cut for phones, in full HD'),
  ]),
  ('12 ديسمبر 2026', '12 December 2026', [

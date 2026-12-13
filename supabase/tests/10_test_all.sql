@@ -7436,6 +7436,16 @@ select public.platform_tr_limit_set(5000000);
 select t.ok((public.platform_tr_usage()->>'limit')::bigint = 5000000, 'translation use: the platform admin changes the allowance');
 select t.err($$select public.platform_tr_limit_set(10)$$, 'حد غير', 'translation use: an allowance below 1,000 is refused');
 reset role;
+-- ================= PHRASEBOOK AND COMPANY MEMORY (0250) =================
+select public.tr_usage_add(0, 450);
+select t.ok((select chars = 2000 and calls = 2 and saved = 450 from public.tr_usage where month = date_trunc('month', now() at time zone 'utc')::date), 'translation saved: characters answered inside Waad are counted apart and add no call');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select * from public.tr_memo$$, 'permission denied', 'translation memory: not readable from the app');
+select t.err($$select public.tr_usage_add(0, 5)$$, 'permission denied', 'translation saved: only the server function adds to it');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select t.ok((public.platform_tr_usage()->>'saved')::bigint = 450, 'translation saved: the platform admin sees what the phrasebook saved this month');
+reset role;
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

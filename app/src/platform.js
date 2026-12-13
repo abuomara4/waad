@@ -127,7 +127,8 @@ function notAdminView() {
 const PCAP = 300; let platAll = false;
 const capNote = (n, id) => n > PCAP && !platAll ? `<p class="muted small" style="margin:8px 0 0">${esc(tr('معروض'))} <span class="num">${PCAP}</span> ${esc(tr('من'))} <span class="num">${n}</span> · ${esc(tr('ابحث للوصول إلى أي منشأة'))} · <a href="#" id="${id}">${esc(tr('عرض الكل'))}</a></p>` : '';
 const capBind = (page, id) => { const a = $('#' + id, page); if (a) a.onclick = e => { e.preventDefault(); platAll = true; platformView(); }; };
-// message translation (0248/0249): the month's characters against the allowance (free F0: 2,000,000); a warning from 80%,
+// message translation (0248/0249/0250): the month's characters against the allowance (free F0: 2,000,000) and what the
+// phrasebook and the companies' earlier translations answered inside Waad (not counted by Microsoft); a warning from 80%,
 // red at 95% and when the allowance is used up (then messages show as written until the next month or a paid plan)
 function trUsageCard(u) {
   if (!u) return '';
@@ -137,7 +138,7 @@ function trUsageCard(u) {
   return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b>${esc(tr('ترجمة الرسائل هذا الشهر'))}</b>
       <span class="badge ${lv}"><span class="num">${pct}%</span></span></div>
     <div style="height:8px;border-radius:4px;background:var(--line);margin:8px 0;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--${lv === 'ok' ? 'brand-blue,#217FE1' : lv === 'wait' ? 'warn,#d98c00' : 'bad,#c0392b'})"></div></div>
-    <div class="small muted"><span class="num">${Number(u.chars).toLocaleString('en-US')}</span> / <span class="num">${Number(u.limit).toLocaleString('en-US')}</span> ${esc(tr('حرف'))} · ${esc(tr('باقي على نهاية الشهر'))} <span class="num">${u.days_left}</span> ${esc(tr('يوم'))}
+    <div class="small muted"><span class="num">${Number(u.chars).toLocaleString('en-US')}</span> / <span class="num">${Number(u.limit).toLocaleString('en-US')}</span> ${esc(tr('حرف'))}${u.saved ? ` · ${esc(tr('وفّر القاموس'))} <span class="num">${Number(u.saved).toLocaleString('en-US')}</span> ${esc(tr('حرف'))}` : ''} · ${esc(tr('باقي على نهاية الشهر'))} <span class="num">${u.days_left}</span> ${esc(tr('يوم'))}
       · <a href="#" id="trlim">${esc(tr('تغيير الحد'))}</a></div>${msg ? `<div class="note ${lv === 'bad' ? 'err' : ''}" style="margin-top:8px">${esc(tr(msg))}</div>` : ''}</div>`;
 }
 document.addEventListener('click', e => { if (!e.target || e.target.id !== 'trlim') return; e.preventDefault();
