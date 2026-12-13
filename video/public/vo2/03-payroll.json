@@ -1,0 +1,16 @@
+{
+  "idempotency_key": "3a491942-08de-41f6-a400-fbe6ad216fc6",
+  "operation_id": "7763ad44-2ff9-4f94-8c5d-4831138706d7",
+  "voice": "9760eee1-1740-58af-b676-333904f93ded",
+  "path": "/Users/abdulazizalfawzan/Waad/video/public/vo2/03-payroll.wav",
+  "partial_path": null,
+  "state": "completed",
+  "characters": 120,
+  "settings": {
+    "model": "arabic-tts-1",
+    "response_format": "pcm",
+    "sample_rate": 24000,
+    "enhance_pronunciation": true
+  },
+  "duration_seconds": 9.6
+}

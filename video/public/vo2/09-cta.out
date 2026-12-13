@@ -1,0 +1,22 @@
+{"event": "generation_started", "idempotency_key": "4eba3c83-bf2e-4a2e-a7e1-7a936d5c9f2b", "operation_id": null, "voice": "9760eee1-1740-58af-b676-333904f93ded", "path": "/Users/abdulazizalfawzan/Waad/video/public/vo2/09-cta.wav", "partial_path": null, "state": "started", "characters": 54, "settings": {"model": "arabic-tts-1", "response_format": "pcm", "sample_rate": 24000, "enhance_pronunciation": true}}
+{"event": "generation_headers", "idempotency_key": "4eba3c83-bf2e-4a2e-a7e1-7a936d5c9f2b", "operation_id": "325cfa4e-7039-48fe-8b4e-7b5081abd942", "voice": "9760eee1-1740-58af-b676-333904f93ded", "path": "/Users/abdulazizalfawzan/Waad/video/public/vo2/09-cta.wav", "partial_path": null, "state": "streaming", "characters": 54, "settings": {"model": "arabic-tts-1", "response_format": "pcm", "sample_rate": 24000, "enhance_pronunciation": true}}
+{"event": "generation_completed", "idempotency_key": "4eba3c83-bf2e-4a2e-a7e1-7a936d5c9f2b", "operation_id": "325cfa4e-7039-48fe-8b4e-7b5081abd942", "voice": "9760eee1-1740-58af-b676-333904f93ded", "path": "/Users/abdulazizalfawzan/Waad/video/public/vo2/09-cta.wav", "partial_path": null, "state": "completed", "characters": 54, "settings": {"model": "arabic-tts-1", "response_format": "pcm", "sample_rate": 24000, "enhance_pronunciation": true}, "duration_seconds": 5.6}
+{
+  "idempotency_key": "4eba3c83-bf2e-4a2e-a7e1-7a936d5c9f2b",
+  "operation_id": "325cfa4e-7039-48fe-8b4e-7b5081abd942",
+  "voice": "9760eee1-1740-58af-b676-333904f93ded",
+  "path": "/Users/abdulazizalfawzan/Waad/video/public/vo2/09-cta.wav",
+  "partial_path": null,
+  "state": "completed",
+  "characters": 54,
+  "settings": {
+    "model": "arabic-tts-1",
+    "response_format": "pcm",
+    "sample_rate": 24000,
+    "enhance_pronunciation": true
+  },
+  "duration_seconds": 5.6,
+  "metadata_path": "/Users/abdulazizalfawzan/Waad/video/public/vo2/09-cta.json",
+  "sample_rate": 24000,
+  "channels": 1
+}

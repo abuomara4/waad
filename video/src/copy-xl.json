@@ -1,0 +1,789 @@
+{
+ "ur": {
+  "hook1": "آپ کا پورا ادارہ،",
+  "hook2": "ایک ہی سسٹم میں",
+  "hookGold": [
+   "ایک",
+   "سسٹم"
+  ],
+  "hookSub": "ایچ آر · فنانس · سیلز · اسٹاک · پروجیکٹس · قانونی امور · گورننس",
+  "features": [
+   {
+    "shot": "dash",
+    "kicker": "ایچ آر",
+    "title": "آپ کے تمام ملازمین ایک ڈیش بورڈ پر",
+    "gold": [
+     "ایک",
+     "ڈیش",
+     "بورڈ"
+    ],
+    "points": [
+     "حاضری اور چھٹیاں لمحہ بہ لمحہ",
+     "معاہدوں اور دستاویزات کے الرٹس",
+     "سعودائزیشن اور ٹرن اوور ایک نظر میں"
+    ]
+   },
+   {
+    "shot": "payroll",
+    "kicker": "پے رول",
+    "title": "سعودی لیبر قانون کے مطابق پے رول",
+    "gold": [
+     "لیبر",
+     "قانون"
+    ],
+    "points": [
+     "اوور ٹائم، غیر حاضری اور GOSI خودکار",
+     "تین مراحل میں منظوری",
+     "اجرتوں کے تحفظ اور بینک کی فائلیں"
+    ]
+   },
+   {
+    "shot": "compliance",
+    "kicker": "تعمیل",
+    "title": "آپ کی مکمل تعمیل ایک صفحے پر",
+    "gold": [
+     "ایک",
+     "صفحے"
+    ],
+    "points": [
+     "اجرتوں کا تحفظ اور GOSI",
+     "ختم ہوتی دستاویزات اور معاہدے",
+     "Nitaqat کی نگرانی"
+    ]
+   },
+   {
+    "shot": "invoice",
+    "kicker": "سیلز",
+    "title": "ZATCA کے مطابق ای انوائسز",
+    "gold": [
+     "ZATCA"
+    ],
+    "points": [
+     "QR کوڈ کے ساتھ ٹیکس انوائس",
+     "کوٹیشنز اور سیلز آرڈرز",
+     "گاہکوں کو واجبات کی یاد دہانی"
+    ]
+   },
+   {
+    "shot": "reports",
+    "kicker": "فنانس",
+    "title": "ہر لین دین کے ساتھ تازہ مالیاتی گوشوارے",
+    "gold": [
+     "ہر",
+     "لین",
+     "دین"
+    ],
+    "points": [
+     "ہر دستاویز سے خودکار اندراجات",
+     "ٹرائل بیلنس اور مالیاتی گوشوارے",
+     "ویلیو ایڈڈ ٹیکس اور زکوٰۃ"
+    ]
+   },
+   {
+    "shot": "items",
+    "kicker": "آپریشنز",
+    "title": "اسٹاک، خریداری اور پروجیکٹس",
+    "gold": [
+     "پروجیکٹس"
+    ],
+    "points": [
+     "گودام، اسٹاک کی گنتی اور مینوفیکچرنگ",
+     "خریداری کا مکمل سائیکل",
+     "پروجیکٹس اور پیش رفت بل"
+    ]
+   },
+   {
+    "shot": "legal",
+    "kicker": "قانونی امور",
+    "title": "آپ کے مقدمات، معاہدے اور وکلاء ایک ہی جگہ",
+    "gold": [
+     "ایک",
+     "جگہ"
+    ],
+    "points": [
+     "مقدمات، سماعتیں اور مختار نامے",
+     "ای دستخط والے معاہدے",
+     "شراکت دار لا فرمز، چیٹ اور کال پر"
+    ]
+   },
+   {
+    "shot": "gov",
+    "kicker": "بڑی کمپنیوں کے لیے",
+    "title": "بورڈ آف ڈائریکٹرز، آئی ٹی اور گورننس",
+    "gold": [
+     "گورننس"
+    ],
+    "points": [
+     "اجلاس، فیصلے اور ای ووٹنگ",
+     "اختیارات کا جدول اور منظوری کے راستے",
+     "آئی ٹی سپورٹ ٹکٹ اور سروس لیول"
+    ]
+   },
+   {
+    "shot": "service",
+    "kicker": "کسٹمر سروس",
+    "title": "آپ کے گاہک اور ٹیم ہمیشہ رابطے میں",
+    "gold": [
+     "ہمیشہ",
+     "رابطے",
+     "میں"
+    ],
+    "points": [
+     "ای میل اور ویب سائٹ چیٹ ٹکٹ بن جاتے ہیں",
+     "گاہک کے دستخط کے ساتھ ٹیکنیشن کے دورے",
+     "اندرونی چیٹ اور آن لائن اسٹور"
+    ]
+   }
+  ],
+  "numbers": [
+   {
+    "to": 370,
+    "label": "عربی اور انگریزی میں تیار فارم"
+   },
+   {
+    "to": 9,
+    "label": "شعبے ایک ہی سسٹم میں"
+   },
+   {
+    "to": 7,
+    "label": "زبانیں جن میں ہر ملازم پڑھتا ہے"
+   },
+   {
+    "to": 14,
+    "label": "دن کا مفت ٹرائل"
+   }
+  ],
+  "cta": "Waad مفت آزمائیں",
+  "ctaGold": [
+   "مفت"
+  ],
+  "ctaSub": "اور پہلا درست پے رول منظور ہونے کے بعد ادائیگی کریں · درست حل، قابلِ بھروسہ وعدہ",
+  "start": "ابھی اپنا مفت ٹرائل شروع کریں"
+ },
+ "hi": {
+  "hook1": "आपकी पूरी कंपनी,",
+  "hook2": "एक ही सिस्टम में",
+  "hookGold": [
+   "एक",
+   "सिस्टम"
+  ],
+  "hookSub": "HR · वित्त · बिक्री · स्टॉक · प्रोजेक्ट · क़ानूनी मामले · गवर्नेंस",
+  "features": [
+   {
+    "shot": "dash",
+    "kicker": "मानव संसाधन",
+    "title": "आपके सभी कर्मचारी एक डैशबोर्ड पर",
+    "gold": [
+     "एक",
+     "डैशबोर्ड"
+    ],
+    "points": [
+     "हाज़िरी और छुट्टियाँ पल-पल की",
+     "अनुबंधों और दस्तावेज़ों के अलर्ट",
+     "सऊदीकरण और टर्नओवर एक नज़र में"
+    ]
+   },
+   {
+    "shot": "payroll",
+    "kicker": "पेरोल",
+    "title": "सऊदी श्रम क़ानून के अनुसार पेरोल",
+    "gold": [
+     "श्रम",
+     "क़ानून"
+    ],
+    "points": [
+     "ओवरटाइम, ग़ैरहाज़िरी और GOSI अपने-आप",
+     "तीन चरणों में मंज़ूरी",
+     "वेतन सुरक्षा और बैंक फ़ाइलें"
+    ]
+   },
+   {
+    "shot": "compliance",
+    "kicker": "अनुपालन",
+    "title": "आपका पूरा अनुपालन एक पेज पर",
+    "gold": [
+     "एक",
+     "पेज"
+    ],
+    "points": [
+     "वेतन सुरक्षा और GOSI",
+     "समाप्त होते दस्तावेज़ और अनुबंध",
+     "Nitaqat की निगरानी"
+    ]
+   },
+   {
+    "shot": "invoice",
+    "kicker": "बिक्री",
+    "title": "ZATCA के अनुरूप ई-इनवॉइस",
+    "gold": [
+     "ZATCA"
+    ],
+    "points": [
+     "QR कोड वाला टैक्स चालान",
+     "कोटेशन और बिक्री आदेश",
+     "ग्राहकों को बकाया की याद"
+    ]
+   },
+   {
+    "shot": "reports",
+    "kicker": "वित्त",
+    "title": "हर लेन-देन के साथ अपडेट होते वित्तीय विवरण",
+    "gold": [
+     "हर",
+     "लेन-देन"
+    ],
+    "points": [
+     "हर दस्तावेज़ से अपने-आप एंट्री",
+     "ट्रायल बैलेंस और वित्तीय विवरण",
+     "VAT और ज़कात"
+    ]
+   },
+   {
+    "shot": "items",
+    "kicker": "संचालन",
+    "title": "स्टॉक, ख़रीद और प्रोजेक्ट",
+    "gold": [
+     "प्रोजेक्ट"
+    ],
+    "points": [
+     "गोदाम, स्टॉक गिनती और मैन्युफ़ैक्चरिंग",
+     "ख़रीद का पूरा चक्र",
+     "प्रोजेक्ट और प्रगति बिल"
+    ]
+   },
+   {
+    "shot": "legal",
+    "kicker": "क़ानूनी मामले",
+    "title": "आपके मुक़दमे, अनुबंध और वकील एक ही जगह",
+    "gold": [
+     "एक",
+     "जगह"
+    ],
+    "points": [
+     "मुक़दमे, सुनवाइयाँ और पावर ऑफ़ अटॉर्नी",
+     "ई-हस्ताक्षर वाले अनुबंध",
+     "साझेदार लॉ फ़र्में, चैट और कॉल पर"
+    ]
+   },
+   {
+    "shot": "gov",
+    "kicker": "बड़ी कंपनियों के लिए",
+    "title": "निदेशक मंडल, IT और गवर्नेंस",
+    "gold": [
+     "गवर्नेंस"
+    ],
+    "points": [
+     "बैठकें, निर्णय और ई-वोटिंग",
+     "अधिकारों की तालिका और मंज़ूरी के रास्ते",
+     "IT सपोर्ट टिकट और सर्विस लेवल"
+    ]
+   },
+   {
+    "shot": "service",
+    "kicker": "ग्राहक सेवा",
+    "title": "आपके ग्राहक और टीम हमेशा संपर्क में",
+    "gold": [
+     "हमेशा",
+     "संपर्क",
+     "में"
+    ],
+    "points": [
+     "ईमेल और वेबसाइट चैट बन जाते हैं टिकट",
+     "ग्राहक के हस्ताक्षर के साथ तकनीशियन विज़िट",
+     "आंतरिक चैट और ऑनलाइन स्टोर"
+    ]
+   }
+  ],
+  "numbers": [
+   {
+    "to": 370,
+    "label": "अरबी और अंग्रेज़ी में तैयार फ़ॉर्म"
+   },
+   {
+    "to": 9,
+    "label": "विभाग एक ही सिस्टम में"
+   },
+   {
+    "to": 7,
+    "label": "भाषाएँ जिनमें हर कर्मचारी पढ़ता है"
+   },
+   {
+    "to": 14,
+    "label": "दिन का मुफ़्त ट्रायल"
+   }
+  ],
+  "cta": "Waad मुफ़्त आज़माएँ",
+  "ctaGold": [
+   "मुफ़्त"
+  ],
+  "ctaSub": "और पहला सही पेरोल मंज़ूर होने के बाद भुगतान करें · सटीक समाधान, भरोसेमंद वादा",
+  "start": "अभी अपना मुफ़्त ट्रायल शुरू करें"
+ },
+ "tl": {
+  "hook1": "Ang buong kumpanya mo,",
+  "hook2": "sa iisang sistema",
+  "hookGold": [
+   "iisang",
+   "sistema"
+  ],
+  "hookSub": "HR · Finance · Benta · Stock · Mga proyekto · Legal · Pamamahala",
+  "features": [
+   {
+    "shot": "dash",
+    "kicker": "HR",
+    "title": "Lahat ng empleyado mo sa iisang dashboard",
+    "gold": [
+     "iisang",
+     "dashboard"
+    ],
+    "points": [
+     "Attendance at leave, real time",
+     "Alerto sa mga kontrata at dokumento",
+     "Saudization at turnover sa isang tingin"
+    ]
+   },
+   {
+    "shot": "payroll",
+    "kicker": "Payroll",
+    "title": "Payroll ayon sa Saudi Labor Law",
+    "gold": [
+     "Labor",
+     "Law"
+    ],
+    "points": [
+     "Overtime, pagliban at GOSI, awtomatiko",
+     "Pag-apruba sa tatlong hakbang",
+     "File ng proteksyon ng sahod at ng bangko"
+    ]
+   },
+   {
+    "shot": "compliance",
+    "kicker": "Pagsunod sa batas",
+    "title": "Buong compliance mo sa iisang pahina",
+    "gold": [
+     "iisang",
+     "pahina"
+    ],
+    "points": [
+     "Proteksyon ng sahod at GOSI",
+     "Mga dokumento at kontratang mag-e-expire",
+     "Pagsubaybay sa Nitaqat"
+    ]
+   },
+   {
+    "shot": "invoice",
+    "kicker": "Benta",
+    "title": "Mga e-invoice na sumusunod sa ZATCA",
+    "gold": [
+     "ZATCA"
+    ],
+    "points": [
+     "Tax invoice na may QR code",
+     "Mga quotation at sales order",
+     "Paalala sa customer sa mga overdue"
+    ]
+   },
+   {
+    "shot": "reports",
+    "kicker": "Finance",
+    "title": "Financial statements na updated sa bawat transaksyon",
+    "gold": [
+     "bawat",
+     "transaksyon"
+    ],
+    "points": [
+     "Awtomatikong entry mula sa bawat dokumento",
+     "Trial balance at mga financial statement",
+     "VAT at zakat"
+    ]
+   },
+   {
+    "shot": "items",
+    "kicker": "Operasyon",
+    "title": "Stock, pagbili at mga proyekto",
+    "gold": [
+     "proyekto"
+    ],
+    "points": [
+     "Mga bodega, bilang ng stock at manufacturing",
+     "Buong siklo ng pagbili",
+     "Mga proyekto at progress claim"
+    ]
+   },
+   {
+    "shot": "legal",
+    "kicker": "Legal affairs",
+    "title": "Mga kaso, kontrata at abogado mo sa iisang lugar",
+    "gold": [
+     "iisang",
+     "lugar"
+    ],
+    "points": [
+     "Mga kaso, pagdinig at power of attorney",
+     "Mga kontratang may e-signature",
+     "Partner na law firm, sa chat at tawag"
+    ]
+   },
+   {
+    "shot": "gov",
+    "kicker": "Para sa malalaking kumpanya",
+    "title": "Board of directors, IT at pamamahala",
+    "gold": [
+     "pamamahala"
+    ],
+    "points": [
+     "Mga pulong, resolusyon at e-voting",
+     "Talaan ng mga pahintulot at ruta ng pag-apruba",
+     "Mga IT ticket at service level"
+    ]
+   },
+   {
+    "shot": "service",
+    "kicker": "Customer service",
+    "title": "Mga customer at team mo, laging konektado",
+    "gold": [
+     "laging",
+     "konektado"
+    ],
+    "points": [
+     "Email at website chat, nagiging ticket",
+     "Pagbisita ng technician na may pirma ng customer",
+     "Internal chat at online store"
+    ]
+   }
+  ],
+  "numbers": [
+   {
+    "to": 370,
+    "label": "handang form sa Arabic at English"
+   },
+   {
+    "to": 9,
+    "label": "departamento sa iisang sistema"
+   },
+   {
+    "to": 7,
+    "label": "wikang mababasa ng bawat empleyado"
+   },
+   {
+    "to": 14,
+    "label": "araw na libreng trial"
+   }
+  ],
+  "cta": "Subukan ang Waad nang libre",
+  "ctaGold": [
+   "libre"
+  ],
+  "ctaSub": "at magbayad pagkatapos maaprubahan ang unang tamang payroll · Tumpak na solusyon, pangakong maaasahan",
+  "start": "Simulan ang libreng trial ngayon"
+ },
+ "bn": {
+  "hook1": "আপনার পুরো প্রতিষ্ঠান,",
+  "hook2": "একটি সিস্টেমেই",
+  "hookGold": [
+   "একটি",
+   "সিস্টেমেই"
+  ],
+  "hookSub": "মানবসম্পদ · অর্থ · বিক্রি · স্টক · প্রকল্প · আইনি বিষয় · সুশাসন",
+  "features": [
+   {
+    "shot": "dash",
+    "kicker": "মানবসম্পদ",
+    "title": "আপনার সব কর্মী একটি ড্যাশবোর্ডে",
+    "gold": [
+     "একটি",
+     "ড্যাশবোর্ডে"
+    ],
+    "points": [
+     "উপস্থিতি ও ছুটি মুহূর্তে মুহূর্তে",
+     "চুক্তি ও নথির সতর্কবার্তা",
+     "সৌদিকরণ ও কর্মী বদল এক নজরে"
+    ]
+   },
+   {
+    "shot": "payroll",
+    "kicker": "বেতন",
+    "title": "সৌদি শ্রম আইন মেনে বেতন তালিকা",
+    "gold": [
+     "শ্রম",
+     "আইন"
+    ],
+    "points": [
+     "ওভারটাইম, অনুপস্থিতি ও GOSI স্বয়ংক্রিয়ভাবে",
+     "তিন ধাপে অনুমোদন",
+     "মজুরি সুরক্ষা ফাইল ও ব্যাংক ফাইল"
+    ]
+   },
+   {
+    "shot": "compliance",
+    "kicker": "কমপ্লায়েন্স",
+    "title": "আপনার পুরো কমপ্লায়েন্স এক পাতায়",
+    "gold": [
+     "এক",
+     "পাতায়"
+    ],
+    "points": [
+     "মজুরি সুরক্ষা ও GOSI",
+     "মেয়াদ ফুরোনো নথি ও চুক্তি",
+     "Nitaqat পর্যবেক্ষণ"
+    ]
+   },
+   {
+    "shot": "invoice",
+    "kicker": "বিক্রি",
+    "title": "ZATCA মেনে তৈরি ই-ইনভয়েস",
+    "gold": [
+     "ZATCA"
+    ],
+    "points": [
+     "QR কোডসহ ট্যাক্স ইনভয়েস",
+     "কোটেশন ও বিক্রয় অর্ডার",
+     "গ্রাহকদের বকেয়ার রিমাইন্ডার"
+    ]
+   },
+   {
+    "shot": "reports",
+    "kicker": "অর্থ বিভাগ",
+    "title": "প্রতিটি লেনদেনে হালনাগাদ আর্থিক বিবরণী",
+    "gold": [
+     "প্রতিটি",
+     "লেনদেনে"
+    ],
+    "points": [
+     "প্রতিটি নথি থেকে স্বয়ংক্রিয় এন্ট্রি",
+     "ট্রায়াল ব্যালেন্স ও আর্থিক বিবরণী",
+     "VAT ও যাকাত"
+    ]
+   },
+   {
+    "shot": "items",
+    "kicker": "অপারেশন",
+    "title": "স্টক, কেনাকাটা ও প্রকল্প",
+    "gold": [
+     "প্রকল্প"
+    ],
+    "points": [
+     "গুদাম, স্টক গণনা ও উৎপাদন",
+     "সম্পূর্ণ কেনাকাটা চক্র",
+     "প্রকল্প ও অগ্রগতি বিল"
+    ]
+   },
+   {
+    "shot": "legal",
+    "kicker": "আইনি বিষয়",
+    "title": "আপনার মামলা, চুক্তি ও আইনজীবী এক জায়গায়",
+    "gold": [
+     "এক",
+     "জায়গায়"
+    ],
+    "points": [
+     "মামলা, শুনানি ও পাওয়ার অব অ্যাটর্নি",
+     "ই-স্বাক্ষরসহ চুক্তি",
+     "অংশীদার ল ফার্ম, চ্যাট ও কলে"
+    ]
+   },
+   {
+    "shot": "gov",
+    "kicker": "বড় কোম্পানির জন্য",
+    "title": "পরিচালনা পর্ষদ, আইটি ও সুশাসন",
+    "gold": [
+     "সুশাসন"
+    ],
+    "points": [
+     "সভা, সিদ্ধান্ত ও ই-ভোটিং",
+     "ক্ষমতার তালিকা ও অনুমোদনের ধাপ",
+     "আইটি সাপোর্ট টিকিট ও সার্ভিস লেভেল"
+    ]
+   },
+   {
+    "shot": "service",
+    "kicker": "গ্রাহক সেবা",
+    "title": "আপনার গ্রাহক ও টিম সবসময় যোগাযোগে",
+    "gold": [
+     "সবসময়",
+     "যোগাযোগে"
+    ],
+    "points": [
+     "ইমেইল ও ওয়েবসাইট চ্যাট হয়ে যায় টিকিট",
+     "গ্রাহকের স্বাক্ষরসহ টেকনিশিয়ান ভিজিট",
+     "অভ্যন্তরীণ চ্যাট ও অনলাইন স্টোর"
+    ]
+   }
+  ],
+  "numbers": [
+   {
+    "to": 370,
+    "label": "আরবি ও ইংরেজিতে তৈরি ফর্ম"
+   },
+   {
+    "to": 9,
+    "label": "বিভাগ একটি সিস্টেমে"
+   },
+   {
+    "to": 7,
+    "label": "ভাষায় পড়েন প্রত্যেক কর্মী"
+   },
+   {
+    "to": 14,
+    "label": "দিনের ফ্রি ট্রায়াল"
+   }
+  ],
+  "cta": "Waad বিনামূল্যে চালিয়ে দেখুন",
+  "ctaGold": [
+   "বিনামূল্যে"
+  ],
+  "ctaSub": "আর প্রথম সঠিক বেতন তালিকা অনুমোদনের পর টাকা দিন · নির্ভুল সমাধান, ভরসার প্রতিশ্রুতি",
+  "start": "এখনই ফ্রি ট্রায়াল শুরু করুন"
+ },
+ "zh": {
+  "hook1": "您的整个企业，",
+  "hook2": "尽在一个系统",
+  "hookGold": [
+   "一个系统"
+  ],
+  "hookSub": "人力资源 · 财务 · 销售 · 库存 · 项目 · 法律事务 · 治理",
+  "features": [
+   {
+    "shot": "dash",
+    "kicker": "人力资源",
+    "title": "全体员工，一个看板全掌握",
+    "gold": [
+     "一个看板"
+    ],
+    "points": [
+     "考勤与休假实时掌握",
+     "合同与证件到期提醒",
+     "沙特化与人员流动一目了然"
+    ]
+   },
+   {
+    "shot": "payroll",
+    "kicker": "工资",
+    "title": "按沙特劳动法计算工资",
+    "gold": [
+     "劳动法"
+    ],
+    "points": [
+     "加班、缺勤与GOSI自动计算",
+     "三级审批",
+     "工资保护文件与银行文件"
+    ]
+   },
+   {
+    "shot": "compliance",
+    "kicker": "合规",
+    "title": "全部合规，一页掌握",
+    "gold": [
+     "一页"
+    ],
+    "points": [
+     "工资保护与GOSI",
+     "证件与合同到期",
+     "Nitaqat跟踪"
+    ]
+   },
+   {
+    "shot": "invoice",
+    "kicker": "销售",
+    "title": "符合ZATCA要求的电子发票",
+    "gold": [
+     "ZATCA"
+    ],
+    "points": [
+     "带QR码的税务发票",
+     "报价单与销售订单",
+     "客户逾期款项提醒"
+    ]
+   },
+   {
+    "shot": "reports",
+    "kicker": "财务",
+    "title": "财务报表随每笔交易实时更新",
+    "gold": [
+     "每笔交易"
+    ],
+    "points": [
+     "每张单据自动生成分录",
+     "试算表与财务报表",
+     "增值税与天课"
+    ]
+   },
+   {
+    "shot": "items",
+    "kicker": "运营",
+    "title": "库存、采购与项目",
+    "gold": [
+     "项目"
+    ],
+    "points": [
+     "仓库、盘点与生产",
+     "完整的采购流程",
+     "项目与进度款账单"
+    ]
+   },
+   {
+    "shot": "legal",
+    "kicker": "法律事务",
+    "title": "案件、合同与律师，集中一处",
+    "gold": [
+     "一处"
+    ],
+    "points": [
+     "案件、庭审与授权书",
+     "电子签名合同",
+     "合作律所，在线聊天与通话"
+    ]
+   },
+   {
+    "shot": "gov",
+    "kicker": "面向大型企业",
+    "title": "治理、董事会与IT",
+    "gold": [
+     "治理"
+    ],
+    "points": [
+     "会议、决议与电子投票",
+     "权限矩阵与审批流程",
+     "IT工单与服务级别"
+    ]
+   },
+   {
+    "shot": "service",
+    "kicker": "客户服务",
+    "title": "客户与团队，始终保持联系",
+    "gold": [
+     "始终保持联系"
+    ],
+    "points": [
+     "邮件与网站聊天自动转为工单",
+     "技术人员上门，客户签字确认",
+     "内部聊天与网上商店"
+    ]
+   }
+  ],
+  "numbers": [
+   {
+    "to": 370,
+    "label": "份阿拉伯语和英语现成表单"
+   },
+   {
+    "to": 9,
+    "label": "个部门，一个系统"
+   },
+   {
+    "to": 7,
+    "label": "种语言，每位员工都能读懂"
+   },
+   {
+    "to": 14,
+    "label": "天免费试用"
+   }
+  ],
+  "cta": "免费试用Waad",
+  "ctaGold": [
+   "免费"
+  ],
+  "ctaSub": "首份正确工资单审批通过后再付款 · 精准方案，值得信赖的承诺",
+  "start": "立即开始免费试用"
+ }
+}

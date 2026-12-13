@@ -6,13 +6,14 @@ import {fade} from '@remotion/transitions/fade';
 import {slide} from '@remotion/transitions/slide';
 import {COPY, type Lang} from './copy';
 import {LightSweep} from './parts';
+import {rtl} from './brand';
 import {COUNTER_DELAYS, CtaScene, FeatureScene, HookScene, IntroScene, NumbersScene} from './Scenes';
 
-// timing (30 fps): intro 10 s, promise 3.5 s, seven sections × 4.6 s, numbers 4 s, call to action 5 s
+// timing (30 fps): intro 10 s, promise 3.5 s, nine sections × 4.6 s, numbers 4 s, call to action 5 s
 export const FPS = 30;
 const INTRO = 300, HOOK = 105, FEAT = 138, NUMS = 120, CTA = 150;
 const T_FADE = 15, T_CUT = 16;
-export const NFEAT = 7;
+export const NFEAT = 9;
 const SCENES = [INTRO, HOOK, ...new Array(NFEAT).fill(FEAT), NUMS, CTA];
 const TRANS = [T_FADE, ...new Array(SCENES.length - 2).fill(T_CUT)];
 // where each scene starts once the transitions overlap
@@ -28,7 +29,7 @@ const Sfx: React.FC<{at: number; src: string; volume?: number}> = ({at, src, vol
 export const WaadTour: React.FC<{lang: Lang}> = ({lang}) => {
   const c = COPY[lang];
   // Arabic reads right to left, so the next section enters from the left; English the other way
-  const next = slide({direction: lang === 'ar' ? 'from-left' : 'from-right'});
+  const next = slide({direction: rtl(lang) ? 'from-left' : 'from-right'});
   const cut = springTiming({config: {damping: 200}, durationInFrames: T_CUT});
   const feats = STARTS.slice(2, 2 + NFEAT);
   return (
@@ -52,7 +53,7 @@ export const WaadTour: React.FC<{lang: Lang}> = ({lang}) => {
       {/* light sweeps over the cuts */}
       {STARTS.slice(2).map((s, i) => (
         <Sequence key={`l${i}`} from={s - 4} durationInFrames={T_CUT + 14} name="light">
-          <LightSweep reverse={lang === 'ar'} />
+          <LightSweep reverse={rtl(lang)} />
         </Sequence>
       ))}
 

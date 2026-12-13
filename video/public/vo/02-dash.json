@@ -1,0 +1,16 @@
+{
+  "idempotency_key": "bb7d16e2-3f35-42c0-9d8c-f0f8bfa7a527",
+  "operation_id": "68dc0713-ad28-4bb0-953b-a22b229ca2b4",
+  "voice": "9760eee1-1740-58af-b676-333904f93ded",
+  "path": "/Users/abdulazizalfawzan/Waad/video/public/vo/02-dash.wav",
+  "partial_path": null,
+  "state": "completed",
+  "characters": 68,
+  "settings": {
+    "model": "arabic-tts-1",
+    "response_format": "pcm",
+    "sample_rate": 24000,
+    "enhance_pronunciation": true
+  },
+  "duration_seconds": 5.12
+}

@@ -1,7 +1,7 @@
 import React from 'react';
 import {AbsoluteFill, Easing, Img, interpolate, random, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import focusJson from '../public/shots/focus.json';
-import {BLUE, GOLD, NAVY, NAVY_DEEP, body, dir} from './brand';
+import {BLUE, GOLD, NAVY, NAVY_DEEP, body, dir, rtl} from './brand';
 import type {Lang} from './copy';
 
 const FOCUS = focusJson as Record<string, number[] | null>;
@@ -36,17 +36,22 @@ export const Backdrop: React.FC<{glow?: string}> = ({glow = BLUE}) => {
   );
 };
 
+// Chinese has no spaces: its words come from the browser's word segmenter (a gold phrase colours every word inside it)
+const words = (lang: Lang, text: string) => lang === 'zh' && typeof Intl !== 'undefined' && 'Segmenter' in Intl
+  ? [...new Intl.Segmenter('zh', {granularity: 'word'}).segment(text)].map(s => s.segment).filter(s => s.trim())
+  : text.split(' ');
 // a line that rises out of a mask, word by word (Arabic letters stay joined)
 export const Words: React.FC<{lang: Lang; text: string; delay?: number; style?: React.CSSProperties; gold?: string[]}> = ({lang, text, delay = 0, style, gold = []}) => {
   const frame = useCurrentFrame();
   return (
     <div dir={dir(lang)} lang={lang} style={{textWrap: 'balance', ...style}}>
-      {text.split(' ').map((w, i) => (
-        <span key={i} style={{display: 'inline-block', overflow: 'hidden', verticalAlign: 'bottom', paddingBottom: '0.12em', marginInlineEnd: '0.26em'}}>
+      {words(lang, text).map((w, i) => (
+        <span key={i} style={{display: 'inline-block', clipPath: 'inset(-1em -0.6em 0 -0.6em)', verticalAlign: 'bottom',   // hide only below (the words rise from there): Nastaliq letters reach past their box sideways
+           paddingBottom: lang === 'ur' ? '0.45em' : '0.12em', marginBottom: lang === 'ur' ? '-0.33em' : 0, marginInlineEnd: lang === 'zh' ? 0 : '0.26em'}}>
           <span
             style={{
               display: 'inline-block',
-              color: gold.includes(w) ? GOLD : undefined,
+              color: gold.includes(w) || gold.includes(w.replace(/[،,.:؛;!?、，。]+$/u, '')) || (lang === 'zh' && gold.some(g => g.includes(w))) ? GOLD : undefined,   // a gold word followed by a comma stays gold
               translate: interpolate(frame, [delay + i * 3, delay + i * 3 + 16], ['0px 110%', '0px 0%'], {...CL, easing: EASE}),
               opacity: interpolate(frame, [delay + i * 3, delay + i * 3 + 8], [0, 1], CL),
             }}
@@ -61,7 +66,7 @@ export const Words: React.FC<{lang: Lang; text: string; delay?: number; style?: 
 
 export const Chip: React.FC<{lang: Lang; text: string; delay: number; size: number}> = ({lang, text, delay, size}) => {
   const frame = useCurrentFrame();
-  const from = lang === 'ar' ? '40px 0px' : '-40px 0px';
+  const from = rtl(lang) ? '40px 0px' : '-40px 0px';
   return (
     <div
       dir={dir(lang)}
@@ -129,7 +134,7 @@ export const Device: React.FC<{lang: Lang; shot: string; kind: 'desk' | 'phone';
         width: w, borderRadius: desk ? 18 : w * 0.12, padding: pad, overflow: 'hidden', background: desk ? '#0E1830' : '#050A14',
         boxShadow: '0 50px 110px -30px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.1)',
         opacity: enter, scale: 0.92 + enter * 0.08, translate: `0px ${(1 - enter) * 60}px`,
-        rotate: desk ? `${interpolate(frame, [0, durationInFrames], [lang === 'ar' ? -0.6 : 0.6, 0])}deg` : '0deg',
+        rotate: desk ? `${interpolate(frame, [0, durationInFrames], [rtl(lang) ? -0.6 : 0.6, 0])}deg` : '0deg',
       }}
     >
       {desk ? (
@@ -148,7 +153,7 @@ export const Device: React.FC<{lang: Lang; shot: string; kind: 'desk' | 'phone';
             }}
           />
         </div>
-        <Cursor x={cx * vw * z + tx} y={cy * vh * z + ty} from={[lang === 'ar' ? vw * 0.85 : vw * 0.15, vh * 0.95]} t0={t0 + 2} size={desk ? w * 0.03 : w * 0.07} />
+        <Cursor x={cx * vw * z + tx} y={cy * vh * z + ty} from={[rtl(lang) ? vw * 0.85 : vw * 0.15, vh * 0.95]} t0={t0 + 2} size={desk ? w * 0.03 : w * 0.07} />
       </div>
     </div>
   );
