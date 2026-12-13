@@ -3,7 +3,9 @@ Run:  bash devserver/start.sh app   (fresh DB)  then  python3 site/tour.py
 Needs playwright + pillow + imageio-ffmpeg (bundles ffmpeg). Signs up a throwaway owner on the local mock, loads the demo seed,
 then walks through the main screens with a caption on each, in Arabic and in English, at computer size (1280x720) and at phone size
 (390x844, files *-m.mp4). The brand intro (site/img/intro-wide.mp4 / intro-tall.mp4, from the owner's video) opens each one.
-Chapters (seconds, intro included) are printed for home.html."""
+Chapters (seconds, intro included) are printed for home.html.
+Since 2026-12-13 the home page shows the narrated introduction instead (site/img/intro-<lang>.mp4, from video/, one per
+language, its sections as buttons); this tour and its files were taken off the site (kept in git history)."""
 import json, os, re, shutil, subprocess, tempfile
 from playwright.sync_api import sync_playwright
 import imageio_ffmpeg

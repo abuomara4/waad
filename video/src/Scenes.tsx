@@ -69,13 +69,16 @@ export const FeatureScene: React.FC<{lang: Lang; f: Feature; i: number}> = ({lan
     return (
       <AbsoluteFill>
         <Backdrop />
-        <AbsoluteFill dir={dir(lang)} style={{padding: '120px 76px 0', alignItems: 'flex-start', gap: 16}}>
-          {kick}
-          {title}
-          {list}
-        </AbsoluteFill>
-        <AbsoluteFill style={{justifyContent: 'flex-start', alignItems: 'center', paddingTop: 760}}>
-          <Device lang={lang} shot={f.shot} kind="phone" w={600} />
+        {/* the phone sits under the text: at 760 px from the top, lower when the text runs longer (Urdu's tall script) */}
+        <AbsoluteFill dir={dir(lang)} style={{padding: '120px 76px 0', alignItems: 'flex-start'}}>
+          <div style={{minHeight: 640, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 16, paddingBottom: 40, boxSizing: 'border-box', width: '100%'}}>
+            {kick}
+            {title}
+            {list}
+          </div>
+          <div style={{alignSelf: 'center', display: 'flex', justifyContent: 'center', width: '100%'}}>
+            <Device lang={lang} shot={f.shot} kind="phone" w={600} />
+          </div>
         </AbsoluteFill>
       </AbsoluteFill>
     );

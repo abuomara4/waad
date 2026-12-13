@@ -410,38 +410,23 @@ video{-webkit-touch-callout:none}
   </div>
 </section>
 
-<section id="intro" style="padding-top:10px">
-  <div class="wrap">
-    <div class="sh"><h2><span class="ar">تعرّف على وعد</span><span class="en" lang="zh">认识 Waad</span></h2><p><span class="ar">فيديو دقيقة واحدة، بالصوت والنص بلغتك.</span><span class="en" lang="zh">一分钟视频，配音和字幕都是您的语言。</span></p></div>
-    <video class="tourv" id="iv" controls playsinline preload="none" width="1280" height="720"></video>
-  </div>
-  <script>(function(){
-    // the narrated introduction in the page's own language (Arabic in the owner's voice; the other six in a neural voice of
-    // that language, video/tts.py): phones get the portrait cut. Pages other than the Arabic one live one folder down.
-    var h=document.documentElement,P=h.getAttribute('data-pl')==='ar'?'':'../',L=h.getAttribute('data-xl')||(h.lang==='en'?'en':'ar'),v=document.getElementById('iv'),ph=window.matchMedia('(max-width:640px)');
-    function pick(){var k=ph.matches?'-m':'',want=P+'img/intro-'+L+k+'.mp4';if(v.getAttribute('data-src')===want)return;var at=v.currentTime||0,was=!v.paused;v.setAttribute('data-src',want);
-    v.src=want;v.poster=P+'img/intro-'+L+k+'.webp';v.width=k?720:1280;v.height=k?1280:720;v.classList.toggle('tall',!!k);if(at)v.currentTime=at;if(was)v.play().catch(function(){});}
-    pick();if(ph.addEventListener)ph.addEventListener('change',pick);else if(ph.addListener)ph.addListener(pick);})();</script>
-</section>
-
 <section id="tour" style="padding-top:10px">
   <div class="wrap">
-    <div class="sh"><h2><span class="ar">جولة في وعد خلال دقيقة</span><span class="en" lang="zh">一分钟了解 Waad</span></h2><p><span class="ar">من منشأة تجريبية ببيانات وهمية: اضغط أي قسم لتنتقل إليه في الفيديو.</span><span class="en" lang="zh">演示公司使用的是虚构数据：点击任一模块即可跳转到视频相应位置。</span></p></div>
-    <div class="ar"><video class="tourv" id="tv-ar" controls playsinline preload="none" width="1280" height="720"><source src="../img/tour-ar.mp4" type="video/mp4"></video>
-      <div class="tourch"><button type="button" data-tv="tv-ar" data-t="12.5">الموارد البشرية</button><button type="button" data-tv="tv-ar" data-t="16.5">الرواتب</button><button type="button" data-tv="tv-ar" data-t="20.6">الامتثال</button><button type="button" data-tv="tv-ar" data-t="24.7">الفواتير الإلكترونية</button><button type="button" data-tv="tv-ar" data-t="28.7">القوائم المالية</button><button type="button" data-tv="tv-ar" data-t="32.8">المخزون والمشاريع</button><button type="button" data-tv="tv-ar" data-t="36.9">الشؤون القانونية</button><button type="button" data-tv="tv-ar" data-t="40.9">الحوكمة وتقنية المعلومات</button><button type="button" data-tv="tv-ar" data-t="45.0">خدمة العملاء</button></div></div>
-    <div class="en"><video class="tourv" id="tv-en" controls playsinline preload="none" width="1280" height="720"><source src="../img/tour-en.mp4" type="video/mp4"></video>
-      <div class="tourch"><button type="button" data-tv="tv-en" data-t="12.5">HR</button><button type="button" data-tv="tv-en" data-t="16.5">Payroll</button><button type="button" data-tv="tv-en" data-t="20.6">Compliance</button><button type="button" data-tv="tv-en" data-t="24.7">E-invoices</button><button type="button" data-tv="tv-en" data-t="28.7">Financial statements</button><button type="button" data-tv="tv-en" data-t="32.8">Inventory and projects</button><button type="button" data-tv="tv-en" data-t="36.9">Legal affairs</button><button type="button" data-tv="tv-en" data-t="40.9">Governance and IT</button><button type="button" data-tv="tv-en" data-t="45.0">Customer service</button></div></div>
+    <div class="sh"><h2><span class="ar">تعرّف على وعد في دقيقة</span><span class="en" lang="zh">一分钟认识 Waad</span></h2><p><span class="ar">بالصوت والنص بلغتك، من منشأة تجريبية ببيانات وهمية: اضغط أي قسم لتنتقل إليه.</span><span class="en" lang="zh">配音和字幕都是您的语言，内容来自一家使用虚构数据的示例公司：点击任意部分即可跳转。</span></p></div>
+    <video class="tourv" id="iv" controls playsinline preload="none" width="1920" height="1080"></video>
+    <div class="tourch" id="ivch"></div>
   </div>
-  <style>.tourv.tall{aspect-ratio:1080/1920;width:auto;height:82vh;max-width:100%;max-height:none;margin-inline:auto;object-fit:contain}.tourv.tab{aspect-ratio:4/3;width:auto;height:min(82vh,calc(100vw * .75));max-width:100%;margin-inline:auto;object-fit:contain}</style>
-  <script>(function(){var ph=window.matchMedia('(max-width:640px)'),tb=window.matchMedia('(min-width:641px) and (max-width:1366px) and (pointer:coarse)');
-    // phones get the portrait tour, tablets and iPads the 4:3 one, computers the wide one
-    // only the page's own language gets its video and cover (the other one is hidden: no download); the other languages' pages
-    // (one folder down) show the English tour
-    function pick(){var k=ph.matches?'-m':tb.matches?'-t':'',P=document.documentElement.getAttribute('data-pl')==='ar'?'':'../';[document.documentElement.lang==='ar'?'ar':'en'].forEach(function(l){var v=document.getElementById('tv-'+l);if(!v)return;
-    var want=P+'img/tour-'+l+k+'.mp4';if(v.getAttribute('data-src')===want)return;var at=v.currentTime||0,was=!v.paused;v.setAttribute('data-src',want);
-    v.innerHTML='';v.src=want;v.poster=P+'img/tour-'+l+k+'.webp';v.width=k==='-m'?1080:k==='-t'?1440:1280;v.height=k==='-m'?1920:k==='-t'?1080:720;v.classList.toggle('tall',k==='-m');v.classList.toggle('tab',k==='-t');
-    if(at){v.currentTime=at;}if(was)v.play().catch(function(){});});}
-    pick();[ph,tb].forEach(function(m){if(m.addEventListener)m.addEventListener('change',pick);else if(m.addListener)m.addListener(pick);});})();</script>
+  <script>(function(){
+    // one video: the narrated introduction in the page's own language (Arabic in the owner's voice; the other six in a neural voice
+    // of that language, video/tts.py), the portrait cut on phones, and its sections as buttons (start second, name in that language;
+    // from the video's timing, video/src/WaadIntroVO.tsx). Pages other than the Arabic one live one folder down.
+    var CH={"ar":[[14.0,"الموارد البشرية"],[21.9,"الرواتب"],[35.8,"الامتثال"],[41.6,"المبيعات"],[47.3,"المالية"],[51.7,"العمليات"],[57.0,"خدمة العملاء"]],"en":[[13.5,"Human resources"],[22.0,"Payroll"],[31.2,"Compliance"],[37.8,"Sales"],[43.7,"Finance"],[49.3,"Operations"],[54.1,"Customer service"]],"ur":[[13.6,"ایچ آر"],[23.5,"پے رول"],[35.1,"تعمیل"],[41.1,"سیلز"],[47.1,"فنانس"],[52.7,"آپریشنز"],[57.3,"کسٹمر سروس"]],"hi":[[14.6,"मानव संसाधन"],[25.7,"पेरोल"],[37.7,"अनुपालन"],[45.6,"बिक्री"],[52.7,"वित्त"],[59.3,"संचालन"],[64.4,"ग्राहक सेवा"]],"tl":[[14.1,"HR"],[23.1,"Payroll"],[33.0,"Pagsunod sa batas"],[40.1,"Benta"],[46.5,"Finance"],[52.6,"Operasyon"],[57.5,"Customer service"]],"bn":[[14.1,"মানবসম্পদ"],[21.8,"বেতন"],[31.6,"কমপ্লায়েন্স"],[38.1,"বিক্রি"],[43.5,"অর্থ বিভাগ"],[49.3,"অপারেশন"],[53.9,"গ্রাহক সেবা"]],"zh":[[13.8,"人力资源"],[21.8,"工资"],[30.9,"合规"],[37.0,"销售"],[43.0,"财务"],[47.9,"运营"],[52.7,"客户服务"]]};
+    var h=document.documentElement,P=h.getAttribute('data-pl')==='ar'?'':'../',L=h.getAttribute('data-xl')||(h.lang==='en'?'en':'ar'),v=document.getElementById('iv'),ph=window.matchMedia('(max-width:640px)'),bx=document.getElementById('ivch');
+    (CH[L]||CH.en).forEach(function(c){var b=document.createElement('button');b.type='button';b.setAttribute('data-tv','iv');b.setAttribute('data-t',c[0]);b.textContent=c[1];bx.appendChild(b);});
+    function pick(){var k=ph.matches?'-m':'',want=P+'img/intro-'+L+k+'.mp4';if(v.getAttribute('data-src')===want)return;var at=v.currentTime||0,was=!v.paused;v.setAttribute('data-src',want);
+    v.src=want;v.poster=P+'img/intro-'+L+k+'.webp';v.width=k?1080:1920;v.height=k?1920:1080;v.classList.toggle('tall',!!k);if(at)v.currentTime=at;if(was)v.play().catch(function(){});}
+    pick();if(ph.addEventListener)ph.addEventListener('change',pick);else if(ph.addListener)ph.addListener(pick);})();</script>
+  <style>.tourv.tall{aspect-ratio:1080/1920;width:auto;height:82vh;max-width:100%;max-height:none;margin-inline:auto;object-fit:contain}</style>
 </section>
 
 
