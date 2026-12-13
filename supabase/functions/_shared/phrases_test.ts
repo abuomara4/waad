@@ -55,3 +55,13 @@ Deno.test('a question and a statement typed alike are told apart by the question
   assertEquals(lookup(ix, 'جاهز', 'en')?.t, 'It is ready.');
   assertEquals(lookup(IDX, 'متى الراتب', 'en')?.t, 'When will the salary be paid?');   // one meaning: the mark may be left out
 });
+import { guessLang } from './phrases.ts';
+Deno.test('the language of a message: by its script, and Filipino or English by their words; unsure → left to the service', () => {
+  const ix = buildIndex([...PB, { t: { ar: 'سأتأخر اليوم.', en: 'I will be late today.', ur: 'میں آج دیر سے آؤں گا۔', hi: 'मैं आज देर से आऊँगा।', tl: 'Male-late ako ngayon.', bn: 'আমি আজ দেরি করব।', zh: '我今天会迟到。' } }]);
+  assertEquals(guessLang(ix, 'Kumusta ka'), 'tl'); assertEquals(guessLang(ix, 'Salamat po'), 'tl'); assertEquals(guessLang(ix, 'Sige po'), 'tl');
+  assertEquals(guessLang(ix, 'I will be late today'), 'en');
+  assertEquals(guessLang(ix, 'meri tankhwah abhi tak nahi aayi'), null);   // Urdu/Hindi in English letters: the service reads them well
+  assertEquals(guessLang(ix, 'کیا حال ہے'), 'ur'); assertEquals(guessLang(ix, 'كيف حالك'), 'ar');
+  assertEquals(guessLang(ix, 'मेरी तनख्वाह'), 'hi'); assertEquals(guessLang(ix, 'বেতন কবে'), 'bn'); assertEquals(guessLang(ix, '工资什么时候发'), 'zh');
+  assertEquals(guessLang(ix, '👍 123'), null);
+});

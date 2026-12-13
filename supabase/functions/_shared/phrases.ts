@@ -1,44 +1,54 @@
 // The workplace phrasebook (0250): everyday work sentences answered inside Waad, so they never reach Microsoft Translator.
 // Pure functions, tested in phrases_test.ts. The data (phrasebook.ts) is one entry per meaning: `t` the sentence shown in each of the
-// seven languages, `v` other ways people type it (Saudi dialect, Roman Urdu/Hindi/Bengali, Taglish…). `{n}` marks a person's name:
-// such an entry matches only when the words in its place are the name of one of the company's employees.
+// seven languages, `v` other ways people type it (Saudi dialect, Roman Urdu/Hindi/Bengali, Taglish…). Slots mark the changing part:
+// {n} a person's name (only an employee of the company), {d} a day, {t} a time, {q} a duration, {m} an amount (slots.ts reads each
+// one from the message and writes it in the reader's language).
 import type { Lang } from './translate.ts';
+import { asciiDigits, KIND_OF, type Kind, needsBare, parseSlot, renderSlot, SLOT, SLOT_SIZE, type Val } from './slots.ts';
 
 export type Entry = { t: Record<Lang, string>; v?: Partial<Record<Lang, string[]>> };
 export type Person = { ar?: string | null; en?: string | null };
 type Hit = { i: number; l: Lang; q: boolean };
-type Tpl = { re: RegExp; i: number; l: Lang };
-export type Index = { exact: Map<string, Hit>; tpl: Tpl[]; pb: Entry[] };
+type Tpl = { re: RegExp; kinds: Kind[]; i: number; l: Lang; lit: number; src: string };
+export type Index = { exact: Map<string, Hit>; tpl: Tpl[]; keys: [string, Tpl[]][]; loose: Tpl[]; words: Map<string, Set<Lang>>; pb: Entry[] };
+type Names = Map<string, { ar: string; en: string }>;
 
-const SLOT = '';   // stands for {n} while a phrase is normalised (a private-use character: never typed)
+const SLOTS = Object.values(SLOT).join('');
+const PH = /\{([ndtqm])\}/g;   // a slot as written in the data
 
-// the same sentence however it is typed: no diacritics, one form of each Arabic letter (Urdu's ی ک ہ included), no punctuation or
-// emoji, lower case, a letter held down (شكراااا, hiii) counted once, single spaces
+// the same sentence however it is typed: no diacritics, one form of each Arabic letter (Urdu's ی ک ہ included), one form of digits,
+// no punctuation or emoji (a time 3:30, a date 15/12 and a number 1,500 kept), lower case, a letter held down (شكراااا, hiii) counted
+// once, single spaces
 export function norm(s: string): string {
-  return String(s || '').normalize('NFKC').toLowerCase()
-    .replace(/[ً-ٰٟۖ-ۭـ]/g, '')          // Arabic diacritics and the stretching line
+  return asciiDigits(String(s || '').normalize('NFKC').toLowerCase())
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')          // Arabic diacritics and the stretching line
     .replace(/[أإآٱ]/g, 'ا').replace(/[ىیۍې]/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
     .replace(/[ةۃ]/g, 'ه').replace(/[ہھ]/g, 'ه').replace(/ک/g, 'ك')
-    .replace(new RegExp(`[^\\p{L}\\p{N}\\p{M}${SLOT}\\s]`, 'gu'), ' ')   // punctuation, symbols, emoji
-    .replace(/(.)\1{2,}/gu, '$1')                                        // three or more of one letter → one
+    .replace(/(\d)\s*[:٫.]\s*(?=\d)/g, '$1:').replace(/(\d)\s*[/\-]\s*(?=\d)/g, '$1/').replace(/(\d),(?=\d{3}\b)/g, '$1')
+    .replace(new RegExp(`[^\\p{L}\\p{N}\\p{M}${SLOTS}\\s:/]`, 'gu'), ' ')   // punctuation, symbols, emoji
+    .replace(/(?<!\d)[:/]|[:/](?!\d)/g, ' ')
+    .replace(/(\p{L})\1{2,}/gu, '$1')                                     // three or more of one letter → one
     .replace(/\s+/g, ' ').trim();
 }
 
 const isQ = (s: string) => /[?؟？]\s*$/u.test(String(s).trim());
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const withSlots = (s: string) => String(s).replace(PH, (_, k: Kind) => SLOT[k]);
 
 export function buildIndex(pb: Entry[]): Index {
-  const exact = new Map<string, Hit>(), tpl: Tpl[] = [], seen = new Set<string>();
+  const exact = new Map<string, Hit>(), tpl: Tpl[] = [], seen = new Set<string>(), words = new Map<string, Set<Lang>>();
   pb.forEach((e, i) => {
     for (const l of Object.keys(e.t) as Lang[]) {
       for (const raw of [e.t[l], ...(e.v?.[l] || [])]) {
-        const k = norm(String(raw).replace(/\{n\}/g, SLOT));
+        const k = norm(withSlots(raw));
+        for (const w of k.split(' ')) if (/^\p{Script=Latin}{2,}$/u.test(w)) { if (!words.has(w)) words.set(w, new Set()); words.get(w)!.add(l); }
         const sk = k + '|' + l + '|' + isQ(String(raw));
         if (!k || seen.has(sk)) continue;
         seen.add(sk);
-        if (k.includes(SLOT)) {
-          const [a, b] = k.split(SLOT);
-          tpl.push({ re: new RegExp('^' + esc(a) + '(.{1,60}?)' + esc(b || '') + '$', 'u'), i, l });
+        const kinds = [...k].filter(c => KIND_OF[c]).map(c => KIND_OF[c]);
+        if (kinds.length) {
+          const re = '^' + [...k].map(c => (KIND_OF[c] ? '(.{1,40}?)' : esc(c))).join('') + '$';
+          tpl.push({ re: new RegExp(re, 'u'), kinds, i, l, lit: k.length - kinds.length, src: k });
         } else {
           // a question and a statement typed alike («جاهز؟» / «جاهز.») are told apart by the question mark; a wording with one meaning
           // matches with or without it (people often leave it out)
@@ -49,12 +59,21 @@ export function buildIndex(pb: Entry[]): Index {
       }
     }
   });
-  return { exact, tpl, pb };
+  tpl.sort((a, b) => b.lit - a.lit);   // the most specific wording first
+  // speed: each wording with slots is filed under its longest fixed piece; a message is tried only against wordings whose piece it
+  // contains (a few dozen instead of thousands); wordings with no piece of 2+ letters are always tried
+  const by = new Map<string, Tpl[]>(), loose: Tpl[] = [];
+  for (const t of tpl) {
+    const piece = t.src.split(new RegExp(`[\\s${SLOTS}]+`, 'u')).filter(w => [...w].length >= 2).sort((a, b) => [...b].length - [...a].length)[0];
+    if (!piece) { loose.push(t); continue; }
+    if (!by.has(piece)) by.set(piece, []); by.get(piece)!.push(t);
+  }
+  return { exact, tpl, keys: [...by.entries()], loose, words, pb };
 }
 
 // the company's people by every way their name may be written: the full name and the first name, in Arabic and in English
-export function nameBook(people: Person[]): Map<string, { ar: string; en: string }> {
-  const m = new Map<string, { ar: string; en: string }>();
+export function nameBook(people: Person[]): Names {
+  const m: Names = new Map();
   for (const p of people) {
     const ar = String(p.ar || '').trim(), en = String(p.en || '').trim();
     if (!ar && !en) continue;
@@ -69,35 +88,98 @@ export function nameBook(people: Person[]): Map<string, { ar: string; en: string
 // Arabic-script readers see the Arabic form of a name; the others the English (Latin) one
 const nameFor = (v: { ar: string; en: string }, lang: Lang) => (lang === 'ar' || lang === 'ur' ? v.ar : v.en);
 
-function one(idx: Index, part: string, lang: Lang, names: Map<string, { ar: string; en: string }>): { t: string; same: boolean } | null {
+function one(idx: Index, part: string, lang: Lang, names: Names): { t: string; same: boolean } | null {
   const k = norm(part);
   if (!k) return { t: part, same: true };
   const q = isQ(part), h0 = idx.exact.get(k), h = (h0 && h0.q !== q && idx.exact.get(k + (q ? ' ?' : ' .'))) || h0;
   if (h) return h.l === lang ? { t: part, same: true } : { t: idx.pb[h.i].t[lang], same: false };
-  if (!names.size) return null;
-  for (const tp of idx.tpl) {
+  const cand: Tpl[] = [...idx.loose];
+  for (const [piece, ts] of idx.keys) if (k.includes(piece)) cand.push(...ts);
+  cand.sort((a, b) => b.lit - a.lit);
+  for (const tp of cand) {
+    if (tp.kinds.includes('n') && !names.size) continue;
     const m = tp.re.exec(k); if (!m) continue;
-    let who = names.get(m[1].trim());
-    if (!who) { const s = m[1].replace(/^(يا|ya|o) /u, '').trim(); who = names.get(s); }
-    if (!who) continue;
+    const vals: (Val | { k: 'n'; who: { ar: string; en: string } })[] = []; let ok = true;
+    tp.kinds.forEach((kind, j) => {
+      if (!ok) return;
+      const s = m[j + 1].trim();
+      if (kind === 'n') {
+        const who = names.get(s) || names.get(s.replace(/^(يا|ya|o) /u, '').trim());
+        if (who) vals.push({ k: 'n', who }); else ok = false;
+      } else { const v = parseSlot(kind, s); if (v) vals.push(v); else ok = false; }
+    });
+    if (!ok) continue;
     if (tp.l === lang) return { t: part, same: true };
-    return { t: idx.pb[tp.i].t[lang].replace('{n}', nameFor(who, lang)), same: false };
+    // each kind of slot appears once per sentence, so the values go by kind (word order differs between languages)
+    const byKind = new Map(tp.kinds.map((kd, j) => [kd, vals[j]]));
+    const tt = idx.pb[tp.i].t[lang];
+    const out = tt.replace(PH, (_m: string, kd: Kind, at: number) => {
+      const v = byKind.get(kd)!;
+      if (v.k === 'n') return nameFor((v as { who: { ar: string; en: string } }).who, lang);
+      return renderSlot(v as Val, lang, needsBare(tt.slice(0, at), tt.slice(at + 3), lang));
+    }).replace(/([ap]\.m\.)\./g, '$1');
+    return { t: out, same: false };
   }
   return null;
 }
 
-// a whole message: answered here only when every sentence of it is in the phrasebook (or carries no words: numbers, emoji, links);
-// otherwise null, and the message goes to the outside service as a whole
-export function lookup(idx: Index, text: string, lang: Lang, names: Map<string, { ar: string; en: string }> = new Map()): { t: string; same: boolean } | null {
+// a whole message: answered here only when the whole of it, or every sentence of it, is in the phrasebook (or it carries no words:
+// numbers, emoji, links); otherwise null, and the message goes to the outside service as a whole
+export function lookup(idx: Index, text: string, lang: Lang, names: Names = new Map()): { t: string; same: boolean } | null {
   const body = String(text || '').trim();
   if (!body) return { t: body, same: true };
   if (!/\p{L}/u.test(body.replace(/https?:\/\/\S+/g, ''))) return { t: body, same: true };   // nothing to translate
   const whole = one(idx, body, lang, names);   // the whole message first (a sentence may hold a comma)
   if (whole) return whole.same ? { t: body, same: true } : whole;
-  const parts = body.split(/(?<=[.!?؟،,;؛\n…。！？，])\s*/u).map(s => s.trim()).filter(Boolean);
-  if (parts.length > 6) return null;
+  // sentences: split after ! ? ؟ ، ; ؛ … and the Chinese marks, and after . or , only before a space (3.30 and 1,500 stay whole)
+  const parts = body.split(/(?<=[!?؟،;؛\n…。！？，])\s*|(?<=[.,])\s+/u).map(s => s.trim()).filter(Boolean);
+  if (parts.length < 2 || parts.length > 6) return null;
   const out: { t: string; same: boolean }[] = [];
   for (const p of parts) { const r = one(idx, p, lang, names); if (!r) return null; out.push(r); }
   if (out.every(r => r.same)) return { t: body, same: true };
   return { t: out.map(r => r.t).join(lang === 'zh' ? '' : ' '), same: false };
+}
+
+// how many typed messages the phrasebook answers: every fixed wording, and for each wording with slots the values each slot reads
+export function coverage(idx: Index): { fixed: number; withSlots: number; total: number } {
+  const fixed = idx.exact.size;
+  const withSlots = idx.tpl.reduce((n, t) => n + t.kinds.reduce((p, k) => p * SLOT_SIZE[k], 1), 0);
+  return { fixed, withSlots, total: fixed + withSlots };
+}
+
+// The language a message is written in, when Waad can tell for sure (null when not). The outside service guesses the language of
+// short messages badly (it read «Kumusta ka» as Estonian, «Salamat po» as Polish), so a sure answer is passed to it as the source.
+// Scripts settle Chinese, Hindi (Devanagari), Bengali, and Urdu or Arabic by their own letters; Latin letters are told apart by the
+// phrasebook's words: Filipino or English when most words are known and one language clearly leads. Urdu, Hindi and Bengali typed in
+// English letters are left to the service (it reads them well as «hi-Latn»).
+const TL_MARK = new Set(['po', 'opo', 'ako', 'ikaw', 'kayo', 'siya', 'kami', 'tayo', 'ang', 'ng', 'mga', 'naman', 'lang', 'kasi', 'wala', 'salamat',
+  'kumusta', 'kamusta', 'bukas', 'ngayon', 'sige', 'oo', 'hindi', 'nasaan', 'saan', 'ano', 'bakit', 'paano', 'kailan', 'pupunta', 'papunta',
+  'nandito', 'nandiyan', 'pasensya', 'ingat', 'magandang', 'umaga', 'hapon', 'gabi', 'trabaho', 'sahod', 'sweldo', 'kanina', 'mamaya']);
+const UH_MARK = new Set(['hai', 'hain', 'nahi', 'nahin', 'kya', 'mera', 'meri', 'main', 'mein', 'aap', 'tum', 'ki', 'ko', 'se', 'kab', 'kahan', 'kyun',
+  'bhai', 'abhi', 'kal', 'aaj', 'tha', 'thi', 'raha', 'rahi', 'gaya', 'gayi', 'karo', 'karein', 'chahiye', 'shukriya', 'theek', 'acha', 'accha']);
+export function guessLang(idx: Index, text: string): Lang | null {
+  const t = String(text || '');
+  const n = (re: RegExp) => (t.match(re) || []).length;
+  const han = n(/\p{Script=Han}/gu), deva = n(/\p{Script=Devanagari}/gu), beng = n(/\p{Script=Bengali}/gu), arab = n(/\p{Script=Arabic}/gu), lat = n(/\p{Script=Latin}/gu);
+  const all = han + deva + beng + arab + lat;
+  if (!all) return null;
+  if (han / all > 0.6) return 'zh';
+  if (deva / all > 0.6) return 'hi';
+  if (beng / all > 0.6) return 'bn';
+  if (arab / all > 0.6) {
+    const ur = n(/[\u0679\u0688\u0691\u06BA\u06D2\u06D3\u06A9\u06CC\u06C1\u06BE]/g), ar = n(/[\u0643\u064A\u0629\u0649]/g);   // ٹ ڈ ڑ ں ے ۓ ک ی ہ ھ / ك ي ة ى
+    return ur && !ar ? 'ur' : ar && !ur ? 'ar' : null;
+  }
+  if (lat / all < 0.8) return null;
+  const toks = norm(t).split(' ').filter(w => /^\p{Script=Latin}{2,}$/u.test(w));
+  if (!toks.length) return null;
+  // words that only Filipino uses this way, and their Urdu/Hindi-in-English-letters counterparts (a short «Salamat po» is Filipino)
+  const tlw = toks.filter(w => TL_MARK.has(w)).length, uhw = toks.filter(w => UH_MARK.has(w)).length;
+  if (tlw && tlw > uhw && tlw / toks.length >= 0.3) return 'tl';
+  const score: Partial<Record<Lang, number>> = {}; let known = 0;
+  for (const w of toks) { const ls = idx.words.get(w); if (!ls) continue; known++; for (const l of ls) score[l] = (score[l] || 0) + 1 / ls.size; }
+  const top = (Object.entries(score) as [Lang, number][]).sort((a, b) => b[1] - a[1]);
+  if (!top.length || known / toks.length < 0.5) return null;
+  const [l1, s1] = top[0], s2 = top[1]?.[1] || 0;
+  return (l1 === 'tl' || l1 === 'en') && s1 >= 1 && s1 >= 2 * s2 ? l1 : null;
 }

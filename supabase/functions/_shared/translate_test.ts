@@ -27,3 +27,9 @@ Deno.test('answer: translation, or the message as written when already in the re
   assertEquals(rowsFrom('note', [{ id: '9', body: 'Kumusta' }], [{ detectedLanguage: { language: 'fil' }, translations: [{ text: 'Kumusta' }] }], 'tl')[0].same, true);
   assertThrows(() => rowsFrom('chat', sent, [{}], 'ur'));
 });
+Deno.test('answer: a guess outside the seven languages is not trusted; a source Waad told the service is', () => {
+  const sent = [{ id: '1', body: 'Kumusta ka' }];
+  assertEquals(rowsFrom('chat', sent, [{ detectedLanguage: { language: 'et' }, translations: [{ text: 'كوموستا أيضا' }] }], 'ar')[0], { src: 'chat', ref: '1', lang: 'ar', body: 'Kumusta ka', same: true });
+  assertEquals(rowsFrom('chat', sent, [{ translations: [{ text: 'كيف حالك' }] }], 'ar', 'tl')[0].body, 'كيف حالك');
+  assertEquals(rowsFrom('chat', [{ id: '2', body: 'meri salary nahi aayi' }], [{ detectedLanguage: { language: 'hi-Latn' }, translations: [{ text: 'راتبي لم يصل' }] }], 'ar')[0].same, false);
+});

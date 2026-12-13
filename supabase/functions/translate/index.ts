@@ -8,7 +8,7 @@
 // employees), then the same text already translated inside the same company (tr_memo; never across companies, never confidential
 // reports). Only what neither knows goes out; the characters answered inside Waad are counted as saved.
 import { batch, cleanIds, msLang, okLang, okSrc, rowsFrom, SOURCES, type Lang } from '../_shared/translate.ts';
-import { buildIndex, lookup, nameBook } from '../_shared/phrases.ts';
+import { buildIndex, guessLang, lookup, nameBook } from '../_shared/phrases.ts';
 import { PHRASEBOOK } from '../_shared/phrasebook.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!, ANON = Deno.env.get('SUPABASE_ANON_KEY')!, SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -80,19 +80,30 @@ Deno.serve(async req => {
         fresh.push({ src, ref: p.id, lang, body: g.same ? p.body : g.body, same: g.same }); saved += p.body.length; return false;
       });
     }
+    // 3. the outside service, for what is left, told the source language when Waad can tell it (a message already in the reader's
+    //    language is not sent at all)
+    const guess = new Map(rest.map(p => [p.id, guessLang(IDX, p.body)]));
+    rest = rest.filter(p => {
+      if (guess.get(p.id) !== lang) return true;
+      fresh.push({ src, ref: p.id, lang, body: p.body, same: true }); saved += p.body.length; return false;
+    });
+    const todo = batch(rest.map(p => ({ id: p.id, body: p.body })));
+    if (!todo.length && saved) await fetch(`${URL_}/rest/v1/rpc/tr_usage_add`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_chars: 0, p_saved: saved }) }).catch(() => {});
     if (fresh.length) {
       await fetch(`${URL_}/rest/v1/msg_tr`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify(fresh) });
       for (const r of fresh) out[r.ref] = { t: r.body, same: r.same };
     }
-    // 3. the outside service, for what is left
-    const todo = batch(rest.map(p => ({ id: p.id, body: p.body })));
-    if (!todo.length && saved) await fetch(`${URL_}/rest/v1/rpc/tr_usage_add`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_chars: 0, p_saved: saved }) }).catch(() => {});
     if (todo.length) {
-      const mr = await fetch(`https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&to=${msLang(lang)}`, {
-        method: 'POST', headers: { 'Ocp-Apim-Subscription-Key': KEY, ...(REGION ? { 'Ocp-Apim-Subscription-Region': REGION } : {}), 'Content-Type': 'application/json' },
-        body: JSON.stringify(todo.map(p => ({ Text: p.body }))) });
-      if (!mr.ok) { console.error('translator', mr.status); return reply({ tr: out, later: true, code: mr.status }); }   // the service's status only (401 key, 403 quota/region, 429 busy), never text
-      const rows = rowsFrom(src, todo, await mr.json(), lang);
+      const groups = new Map<string, typeof todo>();
+      for (const p of todo) { const g = guess.get(p.id) || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g)!.push(p); }
+      const rows: { src: string; ref: string; lang: Lang; body: string; same: boolean }[] = [];
+      for (const [g, part] of groups) {
+        const mr = await fetch(`https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&to=${msLang(lang)}${g ? '&from=' + msLang(g as Lang) : ''}`, {
+          method: 'POST', headers: { 'Ocp-Apim-Subscription-Key': KEY, ...(REGION ? { 'Ocp-Apim-Subscription-Region': REGION } : {}), 'Content-Type': 'application/json' },
+          body: JSON.stringify(part.map(p => ({ Text: p.body }))) });
+        if (!mr.ok) { console.error('translator', mr.status); return reply({ tr: out, later: true, code: mr.status }); }   // the service's status only (401 key, 403 quota/region, 429 busy), never text
+        rows.push(...rowsFrom(src, part, await mr.json(), lang, (g || undefined) as Lang | undefined));
+      }
       // the month's use for the admin site's warning (0249): characters sent, never the text
       await fetch(`${URL_}/rest/v1/rpc/tr_usage_add`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_chars: todo.reduce((n, p) => n + p.body.length, 0), p_saved: saved }) }).catch(() => {});
       await fetch(`${URL_}/rest/v1/msg_tr`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify(rows) });

@@ -45,13 +45,15 @@ export function batch(posts: { id: string; body: string }[]): { id: string; body
 }
 
 // the service's answer → one row per message: the translation, or «same» when the message was already in the reader's language
-export function rowsFrom(src: string, sent: { id: string; body: string }[], answer: unknown, lang: Lang): { src: string; ref: string; lang: Lang; body: string; same: boolean }[] {
+// `from`: the language Waad told the service (phrases.ts guessLang); otherwise the service's own guess. A guess outside the seven
+// languages of Waad («Kumusta ka» read as Estonian) is not trusted: the message is shown as written rather than mistranslated.
+export function rowsFrom(src: string, sent: { id: string; body: string }[], answer: unknown, lang: Lang, from?: Lang): { src: string; ref: string; lang: Lang; body: string; same: boolean }[] {
   if (!Array.isArray(answer) || answer.length !== sent.length) throw new Error('unexpected answer');
   return sent.map((p, i) => {
     const a = answer[i] as { detectedLanguage?: { language?: string }; translations?: { text?: string }[] };
-    const det = fromMs(String(a?.detectedLanguage?.language || ''));
+    const det = from || fromMs(String(a?.detectedLanguage?.language || '').replace(/-Latn$/, ''));
     const text = String(a?.translations?.[0]?.text ?? '');
-    const same = det === lang || !text.trim() || text.trim() === p.body.trim();
+    const same = det === lang || !okLang(det) || !text.trim() || text.trim() === p.body.trim();
     return { src, ref: p.id, lang, body: same ? p.body : text.slice(0, 8000), same };
   });
 }
