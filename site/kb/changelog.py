@@ -5,6 +5,7 @@ RELEASES = [
  ('13 ديسمبر 2026', '13 December 2026', [
   ('الموقع بسبع لغات: العربية والإنجليزية والأردية والهندية والفلبينية والبنغالية والصينية، مع قائمة لاختيار اللغة', 'The website in seven languages: Arabic, English, Urdu, Hindi, Filipino, Bengali and Chinese, with a language menu'),
   ('خدمة الترجمة مراقبة: يُحسب ما يُترجم كل شهر حتى لا تتوقف ترجمة الرسائل فجأة', 'The translation service is monitored: monthly use is counted so message translation does not stop without warning'),
+  ('فيديو تعريفي بوعد في الصفحة الرئيسية بسبع لغات: الصوت والنصوص بلغة الصفحة، ونسخة طولية للجوال', 'An introduction video on the home page in seven languages: narration and on-screen text in the page\'s language, with a portrait cut for phones'),
  ]),
  ('12 ديسمبر 2026', '12 December 2026', [
   ('الرسائل تُعرض بلغة القارئ: المحادثة الداخلية والبلاغات السرية والملاحظات والتذاكر ورسائل زوار الموقع؛ يكتب المدير بالعربي ويقرأ العامل بلغته والعكس، مع «عرض الأصل»، ويستطيع المالك إطفاءها', 'Messages show in the reader\'s language: internal chat, confidential reports, notes, tickets and website visitor messages; the manager writes in Arabic and the worker reads in their own, and back, with «Show original»; the owner can turn it off'),
