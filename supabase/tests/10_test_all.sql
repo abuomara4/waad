@@ -718,6 +718,11 @@ select public.att_set(:'cid', :'e_emp', '2026-09-18', '09:00', '13:00', 'عمل 
 select t.ok((select late_min = 0 and extra_min = 240 from public.attendance where employee_id = :'e_emp' and day = '2026-09-18'), 'all time worked on a day off is extra');
 select public.att_set(:'cid', :'e_mgr', '2026-09-13', '22:30', '06:10', 'وردية ليلية');
 select t.ok((select late_min = 30 and worked_min = 460 and extra_min = 10 from public.attendance where employee_id = :'e_mgr' and day = '2026-09-13'), 'night shift ends the next morning');
+-- 0255: a check-in after the shift has ended (the trial: 19:43 on 08:00–16:00 gave 704 minutes late) counts at most the whole shift
+select public.att_set(:'cid', :'e_emp', '2026-09-15', '19:43', '20:30', 'بعد نهاية الوردية');
+select t.ok((select late_min = 480 from public.attendance where employee_id = :'e_emp' and day = '2026-09-15'), 'a check-in after the shift ended counts the whole shift as late, not 11 hours (0255)');
+reset role; delete from public.attendance where employee_id = :'e_emp' and day = '2026-09-15';
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
 select t.err($$select public.att_approve_ot('$$ || :'a13' || $$', 200)$$, 'بين 0 و90', 'approved overtime cannot exceed the extra time');
 select public.att_approve_ot(:'a13', 60);
 select t.ok((select string_agg(status, ',' order by day) from public.att_sheet(:'cid', '2026-09-13', '2026-09-19', :'e_emp')) = 'late,holiday,absent,leave,present,present,off', 'daily sheet: late, holiday, absent, leave, present, day off');
@@ -1473,6 +1478,16 @@ reset role;
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
 select public.policy_save(:'cid', :'pol', 'لائحة تنظيم العمل', 'Work regulation', 'نص لائحة تنظيم العمل بعد التعديل', null, true);
 select t.ok((select count(*) from public.policy_acks where policy_id = :'pol') = 0, 'a changed policy text needs a new acknowledgement');
+-- dashboard: «late today» counts a late check-in still open, as the attendance board does (0255; att_sheet calls it «open»)
+reset role;
+select e.id as late_emp from public.employees e where e.company_id = :'cid' and not e.att_exempt and e.hire_date <= public.riyadh_today() and e.end_date is null
+   and not exists(select 1 from public.attendance a where a.employee_id = e.id and a.day = public.riyadh_today()) order by e.emp_no limit 1 \gset
+insert into public.attendance(company_id, employee_id, day, check_in, late_min) values (:'cid', :'late_emp', public.riyadh_today(), now() - interval '1 hour', 25) returning id as late_open \gset
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((select count(*) from public.att_sheet(:'cid', public.riyadh_today(), public.riyadh_today()) s where s.employee_id = :'late_emp' and s.status = 'open') = 1
+  and (public.hr_dashboard(:'cid')->'today'->>'late')::int >= 1, 'the HR dashboard counts a late check-in that is still open (0255)');
+reset role; delete from public.attendance where id = :'late_open';
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
 -- dashboard
 select public.hr_dashboard(:'cid') as dash \gset
 select t.ok((:'dash'::jsonb->>'active')::int >= 5 and jsonb_array_length(:'dash'::jsonb->'months') = 12 and (:'dash'::jsonb ? 'today') and (:'dash'::jsonb->>'policies_unacked')::int >= 5,

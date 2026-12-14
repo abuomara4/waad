@@ -9,6 +9,8 @@ VIEWS['#/tools'] = async page => {
   window.WAAD_XT = (a, e) => (XL ? xT(a, e) : e);
   toolsMount();
   // a worker's language: each English half of an ar/en pair shows the translation of its Arabic half (also for parts the calculators redraw)
-  if (XL) { const fix = () => page.querySelectorAll('.tl .ar + .en').forEach(e => { const w = xlS(e.previousElementSibling.textContent.trim()); if (w && e.textContent !== w) { e.textContent = w; e.dir = xlDir(); } });
+  if (XL) { const fix = () => { page.querySelectorAll('.tl .ar + .en').forEach(e => { const w = xlS(e.previousElementSibling.textContent.trim()); if (w && e.textContent !== w) { e.textContent = w; e.dir = xlDir(); } });
+      // the choices of a list («Arabic · English» in the markup, the calculators keep the Arabic half in data-ar): the trial found them in English
+      page.querySelectorAll('.tl option').forEach(o => { const w = xlS(o.dataset.ar || o.text.split(' · ')[0].trim()); if (w && o.text !== w) o.text = w; }); };
     fix(); const mo = new MutationObserver(fix); mo.observe(page, { subtree: true, childList: true }); }
 };

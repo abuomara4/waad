@@ -74,18 +74,62 @@ VIEWS['#/retention'] = async page => {
 /* ----- 23. field-level change history (from the audit log) ----- */
 const CHG_E = { employees: 'الموظفون', parties: 'العملاء والموردون', items: 'الأصناف', accounts: 'دليل الحسابات', members: 'المستخدمون', companies: 'إعدادات المنشأة', payments: 'السندات', sales_invoices: 'فواتير المبيعات', purchase_bills: 'فواتير المشتريات',
   requests: 'الطلبات', payroll_runs: 'مسيرات الرواتب', attendance: 'الحضور', shifts: 'الورديات', reviews: 'التقييمات', custody: 'العهد', rooms: 'القاعات' };
+// every other audited table, shown by its Arabic name in the log (the 2026-12-14 trial: «إضافة work_sites»); not offered in the filter
+const CHG_E2 = { agreements: 'الاتفاقيات', approval_delegations: 'تفويض الاعتماد', archive_docs: 'الأرشيف', bank_recons: 'التسويات البنكية', bills: 'فواتير المشتريات', branches: 'الفروع',
+  candidates: 'المرشحون', cheques: 'الشيكات', clearance: 'إخلاء الطرف', comp_credits: 'أرصدة التعويض', company_subscriptions: 'الاشتراك', contracts: 'العقود', cost_centers: 'مراكز التكلفة',
+  credit_notes: 'الإشعارات الدائنة', crm_leads: 'العملاء المحتملون', currencies: 'العملات', delivery_notes: 'إشعارات التسليم', documents: 'المستندات', employee_documents: 'مستندات الموظفين',
+  employee_allowances: 'بدلات الموظفين', exit_visas: 'تأشيرات الخروج والعودة', fiscal_closings: 'إقفال السنة المالية', fixed_assets: 'الأصول الثابتة', goods_receipts: 'استلام البضاعة',
+  invites: 'الدعوات', je: 'القيود اليومية', journal_entries: 'القيود اليومية', letters: 'الخطابات', marketing_campaigns: 'الحملات التسويقية', member_perms: 'صلاحيات المستخدمين',
+  opening_batches: 'الأرصدة الافتتاحية', penalties: 'الجزاءات', period_locks: 'إقفال الفترات', petty_claims: 'مطالبات العهدة النقدية', petty_funds: 'العهد النقدية', policies: 'السياسات',
+  purchase_orders: 'أوامر الشراء', rfqs: 'طلبات عروض الأسعار', roster: 'جدول المناوبات', sales: 'المبيعات', sales_orders: 'أوامر البيع', stock_counts: 'الجرد', stock_transfers: 'التحويلات المخزنية',
+  supplier_ratings: 'تقييم الموردين', trainings: 'التدريب', travel_tickets: 'تذاكر السفر', warehouses: 'المستودعات', work_sites: 'مواقع العمل', departments: 'الأقسام', holidays: 'العطل الرسمية',
+  projects: 'المشاريع', project_tasks: 'مهام المشاريع', project_costs: 'تكاليف المشاريع', project_claims: 'مستخلصات المشاريع', project_members: 'فريق المشروع', timesheets: 'ساعات العمل على المشاريع',
+  quotes: 'عروض الأسعار', vehicles: 'المركبات', tickets: 'تذاكر العملاء', loans: 'السلف' };
+// the fields people change most, in Arabic; any other shows as it is stored
+const CHG_F = { status: 'الحالة', name: 'الاسم', name_en: 'الاسم بالإنجليزية', full_name: 'الاسم الكامل', full_name_en: 'الاسم بالإنجليزية', no: 'الرقم', code: 'الرمز', date: 'التاريخ', due_date: 'تاريخ الاستحقاق',
+  note: 'ملاحظة', notes: 'ملاحظات', description: 'الوصف', title: 'العنوان', kind: 'النوع', type: 'النوع', sub: 'التفصيل', amount: 'المبلغ', total: 'الإجمالي', subtotal: 'المبلغ قبل الضريبة', vat: 'الضريبة',
+  discount: 'الخصم', paid: 'المدفوع', balance: 'الرصيد', qty: 'الكمية', price: 'السعر', unit: 'الوحدة', sale_price: 'سعر البيع', purchase_price: 'سعر الشراء', reorder_level: 'حد إعادة الطلب',
+  emp_no: 'الرقم الوظيفي', job_title: 'المسمى الوظيفي', department_id: 'القسم', branch_id: 'الفرع', manager_id: 'المدير المباشر', employee_id: 'الموظف', party_id: 'الطرف', supplier_id: 'المورد', customer_id: 'العميل',
+  item_id: 'الصنف', warehouse_id: 'المستودع', project_id: 'المشروع', shift_id: 'الوردية', work_site_id: 'موقع العمل', account_code: 'الحساب', cost_center_id: 'مركز التكلفة',
+  basic: 'الراتب الأساسي', housing: 'بدل السكن', transport: 'بدل النقل', other_allowances: 'بدلات أخرى', iban: 'رقم الآيبان', bank: 'البنك', hire_date: 'تاريخ المباشرة', end_date: 'تاريخ الانتهاء',
+  start_date: 'تاريخ البداية', from_date: 'من تاريخ', to_date: 'إلى تاريخ', days: 'الأيام', hours: 'الساعات', is_saudi: 'سعودي', gender: 'الجنس', nationality: 'الجنسية', national_id: 'رقم الهوية',
+  phone: 'الجوال', mobile: 'الجوال', email: 'البريد', city: 'المدينة', address: 'العنوان', vat_no: 'الرقم الضريبي', cr_no: 'السجل التجاري', credit_limit: 'حد الائتمان', terms_days: 'مدة السداد',
+  role: 'الدور', roles: 'الأدوار', perms: 'الصلاحيات', step: 'مرحلة الاعتماد', route: 'مسار الاعتماد', reason: 'السبب', payload: 'تفاصيل الطلب', decided_by: 'صاحب القرار', decided_at: 'وقت القرار',
+  approved_by: 'اعتمده', approved_at: 'وقت الاعتماد', prepared_by: 'أعدّه', prepared_at: 'وقت الإعداد', prepared_name: 'اسم من أعدّه', reviewed_by: 'راجعه', reviewed_at: 'وقت المراجعة',
+  posted_by: 'رحّله', posted_at: 'وقت الترحيل', created_by: 'أنشأه', updated_by: 'عدّله', paid_at: 'وقت الدفع', closed_at: 'وقت الإغلاق', cancelled_at: 'وقت الإلغاء',
+  year: 'السنة', month: 'الشهر', check_in: 'الحضور', check_out: 'الانصراف', late_min: 'دقائق التأخير', early_min: 'دقائق الخروج المبكر', worked_min: 'دقائق العمل', extra_min: 'الدقائق الإضافية',
+  ot_min: 'الإضافي المعتمد', permit_min: 'دقائق الاستئذان', start_time: 'وقت البداية', end_time: 'وقت النهاية', grace_min: 'مهلة التأخير', break_min: 'الاستراحة', work_days: 'أيام العمل',
+  is_default: 'افتراضية', lat: 'خط العرض', lng: 'خط الطول', radius_m: 'نطاق الموقع (م)', progress: 'نسبة الإنجاز', assignee_id: 'المسؤول', priority: 'الأولوية', due: 'الموعد',
+  att_enabled: 'تفعيل الحضور', att_start: 'بداية الحضور', modules: 'الأقسام المفعّلة', plan: 'الباقة', logo: 'الشعار', contract_type: 'نوع العقد', renewal_no: 'رقم التجديد',
+  doc_type: 'نوع المستند', doc_no: 'رقم المستند', expiry_date: 'تاريخ الانتهاء', issue_date: 'تاريخ الإصدار', score: 'الدرجة', rating: 'التقييم', direction: 'النوع', method: 'طريقة الدفع' };
+// stored values people read in words (status-like fields and yes/no)
+const CHG_V = { pending: 'بانتظار الاعتماد', approved: 'معتمد', rejected: 'مرفوض', draft: 'مسودة', posted: 'مرحّل', paid: 'مدفوع', unpaid: 'غير مدفوع', partial: 'مدفوع جزئيا',
+  cancelled: 'ملغى', canceled: 'ملغى', void: 'ملغى', active: 'نشط', inactive: 'موقوف', closed: 'مغلق', open: 'مفتوح', done: 'منجز', new: 'جديد', in_progress: 'قيد التنفيذ', issued: 'صادر',
+  sent: 'مرسل', returned: 'مرتجع', expired: 'منتهي', received: 'مستلم', delivered: 'مسلّم', prepared: 'مُعدّ', reviewed: 'تمت مراجعته', withdrawn: 'مسحوب', true: 'نعم', false: 'لا' };
+const CHG_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CHG_A = { insert: ['إضافة', 'ok'], update: ['تعديل', 'wait'], delete: ['حذف', 'bad'] };
 VIEWS['#/changes'] = async (page, arg, q) => {
   if (!has('owner', 'admin')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const from = (q && q.get('from')) || addDays(today(), -7), to = (q && q.get('to')) || today(), en = (q && q.get('e')) || '', id = (q && q.get('id')) || '';
   const rows = await db.rpc('field_changes', { p_company: S.cid, p_from: from, p_to: to, p_entity: en || null, p_entity_id: id || null });
-  const show = v => v == null ? '<span class="muted">—</span>' : `<span class="small" dir="auto" data-nt>${esc(String(v).replace(/^"|"$/g, '').slice(0, 120))}</span>`;
+  // ids become the person's name (an employee, or the user who signed), times become «2026-12-14 08:35», states and yes/no become words
+  const ids = new Set(); rows.forEach(r => [r.old_value, r.new_value].forEach(v => { const x = String(v || '').replace(/^"|"$/g, ''); if (CHG_UUID.test(x)) ids.add(x); }));
+  const who = {};
+  if (ids.size) { const [em, ms] = await Promise.all([employeesMap(true).catch(() => ({})), db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id' }).catch(() => [])]);
+    const nm = e => (e ? ((LANG === 'en' && e.full_name_en) || e.full_name) : '');
+    Object.keys(em).forEach(k => { if (ids.has(k)) who[k] = nm(em[k]); }); ms.forEach(m => { if (ids.has(m.user_id) && em[m.employee_id]) who[m.user_id] = nm(em[m.employee_id]); }); }
+  const show = (v, f) => { if (v == null) return '<span class="muted">—</span>';
+    const x = String(v).replace(/^"|"$/g, '');
+    if (CHG_UUID.test(x)) return who[x] ? `<span class="small" data-nt>${esc(who[x])}</span>` : `<span class="muted small">${esc(tr('سجل مرتبط'))}</span>`;
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(x)) return `<span class="num small">${esc(new Date(x).toLocaleString('sv-SE').slice(0, 16))}</span>`;
+    if (CHG_V[x] && (x === 'true' || x === 'false' || /(status|state)$/.test(f || ''))) return `<span class="small">${esc(tr(CHG_V[x]))}</span>`;
+    return `<span class="small" dir="auto" data-nt>${esc(x.slice(0, 120))}</span>`; };
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('سجل تغييرات الحقول'))}</h1><div class="muted">${esc(tr('كل حقل تغيّر في السجلات المهمة: القيمة السابقة والجديدة، ومن غيّرها ومتى. يراه المالك ومدير النظام فقط.'))}</div></div>
       <form id="chf" class="row" style="gap:6px;flex-wrap:wrap"><input type="date" name="from" value="${from}" aria-label="${esc(tr('من'))}"><input type="date" name="to" value="${to}" aria-label="${esc(tr('إلى'))}">
         <select name="e" aria-label="${esc(tr('السجل'))}"><option value="">${esc(tr('كل السجلات'))}</option>${Object.entries(CHG_E).map(([k, t]) => opt(k, tr(t), en)).join('')}</select><button class="btn">${esc(tr('عرض'))}</button><button type="button" class="btn" id="chx">${esc(tr('Excel'))}</button></form></div>
     <div class="card" id="cht">${tbl([{ t: 'الوقت', h: r => `<span class="num small">${esc(new Date(r.at).toLocaleString('sv-SE').slice(0, 16))}</span>` }, { t: 'بواسطة', h: r => `<span data-nt>${esc(r.actor)}</span>` },
-      { t: 'السجل', h: r => `<span class="badge ${CHG_A[r.action] ? CHG_A[r.action][1] : ''}">${esc(tr((CHG_A[r.action] || [r.action])[0]))}</span> ${esc(tr(CHG_E[r.entity] || r.entity))} <span class="small" data-nt>${esc(r.label || '')}</span>` },
-      { t: 'الحقل', h: r => r.field ? `<span class="num small">${esc(r.field)}</span>` : '' }, { t: 'قبل', h: r => r.field ? show(r.old_value) : '' }, { t: 'بعد', h: r => r.field ? show(r.new_value) : '' }], rows, { empty: 'لا توجد تغييرات في هذه الفترة' })}</div>
+      { t: 'السجل', h: r => `<span class="badge ${CHG_A[r.action] ? CHG_A[r.action][1] : ''}">${esc(tr((CHG_A[r.action] || [r.action])[0]))}</span> ${CHG_E[r.entity] || CHG_E2[r.entity] ? esc(tr(CHG_E[r.entity] || CHG_E2[r.entity])) : `<span class="muted small" dir="ltr">${esc(r.entity)}</span>`} <span class="small" data-nt>${esc(r.label || '')}</span>` },
+      { t: 'الحقل', h: r => r.field ? (CHG_F[r.field] ? `<span class="small">${esc(tr(CHG_F[r.field]))}</span>` : `<span class="num small muted" dir="ltr">${esc(r.field)}</span>`) : '' }, { t: 'قبل', h: r => r.field ? show(r.old_value, r.field) : '' }, { t: 'بعد', h: r => r.field ? show(r.new_value, r.field) : '' }], rows, { empty: 'لا توجد تغييرات في هذه الفترة' })}</div>
     ${rows.length >= 1000 ? `<p class="muted small">${esc(tr('يُعرض آخر 1000 تغيير؛ ضيّق الفترة لرؤية المزيد.'))}</p>` : ''}`;
   $('#chf', page).onsubmit = ev => { ev.preventDefault(); const f = formData(ev.target); location.hash = `#/changes?from=${f.from}&to=${f.to}&e=${f.e}`; };
   $('#chx', page).onclick = () => tablesXlsx($('#cht', page), tr('سجل تغييرات الحقول'));

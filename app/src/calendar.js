@@ -29,7 +29,7 @@ async function calEvents(ms, me) {
   cd.forEach(c => add('intv', c.interview_at, tr('مقابلة') + ': ' + c.full_name, '#/recruit'));
   tk.forEach(t => add('task', t.due_date, t.title, '#/projects/' + t.project_id + '?t=plan'));
   mst.forEach(m => add('ms', m.end_date, m.name, '#/projects/' + m.project_id + '?t=plan'));
-  ed.forEach(d => add('doc', d.expiry_date, (d.employee_id === S.emp ? tr('مستندي') : nm(d.employee_id)) + ' — ' + (d.title || d.doc_type || ''), d.employee_id === S.emp ? '#/profile' : '#/docs'));
+  ed.forEach(d => add('doc', d.expiry_date, (d.employee_id === S.emp ? tr('مستندي') : nm(d.employee_id)) + ' — ' + (d.title || tr((typeof DOC_T !== 'undefined' && DOC_T[d.doc_type]) || d.doc_type || '')), d.employee_id === S.emp ? '#/profile' : '#/docs'));
   cdoc.forEach(d => add('doc', d.expiry_date, d.title, '#/companydocs'));
   agr.forEach(a => add('agr', a.end_date, a.no + ' ' + a.title, '#/agreements'));
   pr.forEach(r => add('pay', r.pay_date, tr('صرف رواتب') + ' ' + r.month + '/' + r.year, '#/payroll/' + r.id));

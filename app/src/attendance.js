@@ -69,7 +69,7 @@ async function clockCard() {
   return `<div class="card clock"><div><div class="muted small">${esc(dayName(rToday()))} <span class="num">${rToday()}</span>${sh ? ` · ${esc(sh.name)} <span class="num">${sh.start_time.slice(0, 5)}–${sh.end_time.slice(0, 5)}</span>` : ''}</div>
       <div style="margin:4px 0 2px">${t ? atBadge(t.status) : ''} ${t && t.check_in ? `حضور <b class="num">${hm(t.check_in)}</b>` : ''} ${t && t.check_out ? ` · انصراف <b class="num">${hm(t.check_out)}</b>` : ''}</div>
       ${t && t.late_min ? `<div class="small bad">تأخير ${mins(t.late_min)}</div>` : ''}</div>
-    ${done ? '<div class="muted">سجّلت الحضور والانصراف لهذا اليوم</div>' : `<button class="btn pri big" id="clk">${inside ? 'تسجيل الانصراف' : 'تسجيل الحضور'}</button>`}
+    ${done ? '<div class="muted">سجّلت الحضور والانصراف لهذا اليوم</div>' : `<button class="btn pri big" id="clk"${!inside && sh && sh.end_time > sh.start_time ? ` data-end="${sh.end_time.slice(0, 5)}"` : ''}>${inside ? 'تسجيل الانصراف' : 'تسجيل الحضور'}</button>`}
     <div id="clkerr" style="width:100%"></div></div>`;
 }
 // per-employee attendance identity (0173): this phone's own token (only its hash is kept on the server) and a small selfie
@@ -100,6 +100,9 @@ function bindClock(page) {
   const b = $('#clk', page); if (!b) return;
   b.onclick = () => busy(b, async () => {
     $('#clkerr', page).innerHTML = '';
+    // a day shift already over (the 2026-12-14 trial: a check-in at 19:43 on an 08:00–16:00 shift): say so before recording it
+    if (b.dataset.end && new Date(Date.now() + 3 * 3600e3).toISOString().slice(11, 16) > b.dataset.end
+      && !await confirmBox(tr('انتهت ورديتك اليوم'), tr('انتهت ورديتك اليوم الساعة') + ' ' + b.dataset.end + '. ' + tr('إن سجّلت الحضور الآن تُحسب الوردية كلها تأخيرا، والعمل بعدها وقت إضافي يعتمده مديرك. إن كنت حضرت في وقتك ونسيت التسجيل فقدّم طلب «نسيان بصمة».'), tr('سجّل الحضور'))) return;
     let pos = null, photo = null;
     if (S.myEmp && S.myEmp.att_selfie) { photo = await attSelfie(); if (!photo) { showErr($('#clkerr', page), new Error(tr('التقط صورة لوجهك لتسجيل الحضور'))); return; } }
     const remote = S.myEmp && !S.myEmp.att_any_place ? await db.rpc('my_remote_today', { p_company: S.cid }).catch(() => false) : false;

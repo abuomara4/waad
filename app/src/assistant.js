@@ -11,8 +11,16 @@ const asXL = xlS;
 // word (a request kind) is translated too
 const aF = (ar, en, ...v) => {
   const put = t => t.replace(/\{(\d)\}/g, (_, i) => { const x = v[+i]; return typeof x === 'string' && /[\u0600-\u06FF]/.test(x) ? aW(x, tr(x)) : x; });
-  return put(LANG === 'en' ? asXL(ar) || en : ar);
+  return asCount(put(LANG === 'en' ? asXL(ar) || en : ar));
 };
+// a number with its noun (the 2026-12-14 trial: «6 سنة»، «21 يوم»، «10 ساعة»، «1 invoices»): Arabic 3–10 takes the plural, 11–99 the
+// singular «يوما»; English 1 takes the singular. Other numbers keep the singular as written.
+const AS_NOUN = { 'يوم': ['أيام', 'يوما'], 'ساعة': ['ساعات', 'ساعة'], 'سنة': ['سنوات', 'سنة'], 'شهر': ['أشهر', 'شهرا'], 'فاتورة': ['فواتير', 'فاتورة'], 'دقيقة': ['دقائق', 'دقيقة'], 'موظف': ['موظفين', 'موظفا'] };
+function asCount(t) {
+  if (LANG !== 'en') return t.replace(/(^|[^\d.,])(\d{1,3}(?:,\d{3})*|\d+)\s+(يوم|ساعة|سنة|شهر|فاتورة|دقيقة|موظف)(?![\u0621-\u064A])/g, (m, b, num, w) => {
+    const k = +num.replace(/,/g, '') % 100; return b + num + ' ' + (k >= 3 && k <= 10 ? AS_NOUN[w][0] : k >= 11 ? AS_NOUN[w][1] : w); });
+  return XL ? t : t.replace(/(^|[^\d.,])1 (invoice|day|hour|year|month|minute|employee|item|request|customer|document|contract)s\b/g, '$11 $2');
+}
 const aW = (ar, en) => (LANG === 'en' ? asXL(ar) || en : ar);
 const aT = p => (Array.isArray(p) ? (LANG === 'en' ? asXL(p[0]) || p[1] || p[0] : p[0] || p[1]) : (p || ''));
 let AS = { ix: null, key: '', log: [] };
@@ -121,6 +129,8 @@ async function asIntent(q) {
 const asNav = h => navItems().some(i => i.h === h);
 let AS_HRD = null;   // the HR dashboard figures, kept one minute
 const asHRD = async () => (AS_HRD && Date.now() - AS_HRD.t < 60000 ? AS_HRD.d : (AS_HRD = { t: Date.now(), d: await db.rpc('hr_dashboard', { p_company: S.cid }) }).d);
+// a document kind in words (DOC_T, docs.js: «iqama» → «الإقامة»), in the screen's language
+const asDT = k => { const a = (typeof DOC_T !== 'undefined' && DOC_T[k]) || k || ''; return aW(a, tr(a)); };
 const asNo = () => asCard({ text: aW('هذه المعلومة ليست ضمن صلاحيات حسابك. إن كنت تحتاجها فاطلبها من الموارد البشرية أو مالك المنشأة.', 'This is not within your account\'s permissions. If you need it, ask HR or the company owner.') });
 // the numbers in a question with what follows each («8000 ريال», «6 سنين», «10 ساعات»), in any digits
 const asNums = q => [...String(q).replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x0660).replace(/[\u06F0-\u06F9]/g, d => d.charCodeAt(0) - 0x06F0).replace(/(\d),(?=\d{3})/g, '$1')
@@ -134,7 +144,8 @@ async function asData(q, n) {
     const yrs = (ns.find(x => /^(سن|year|yr)/.test(x.w)) || {}).v || 0, mos = (ns.find(x => /^(شهر|اشهر|شهور|month)/.test(x.w) && x.v < 12) || {}).v || 0;
     if (yrs || mos) {
       // eos_calc (0002, the end-of-service screen's own function): Art. 84 the full award, Art. 85 the share on resignation
-      const end = today(), st = new Date(end + 'T12:00:00Z'); st.setUTCMonth(st.getUTCMonth() - Math.round(yrs * 12 + mos)); const start = st.toISOString().slice(0, 10);
+      // eos_calc counts (days + 1) / 365: the start is set so that «6 years» is exactly 6 (the trial: 28,044 instead of 28,000)
+      const end = today(), st = new Date(end + 'T12:00:00Z'); st.setUTCDate(st.getUTCDate() - Math.round(yrs * 365 + mos * 365 / 12) + 1); const start = st.toISOString().slice(0, 10);
       const [full] = await db.rpc('eos_calc', { p_wage: sal, p_start: start, p_end: end, p_reason: 'agree', p_unused_leave: 0 });
       const [res] = await db.rpc('eos_calc', { p_wage: sal, p_start: start, p_end: end, p_reason: 'resign', p_unused_leave: 0 });
       const svc = (yrs ? yrs + ' ' + aW('سنة', 'years') : '') + (yrs && mos ? ' ' + aW('و', 'and') + ' ' : '') + (mos ? mos + ' ' + aW('شهر', 'months') : '');
@@ -157,7 +168,7 @@ async function asData(q, n) {
   if (S.emp && /(اقامتي|جوازي|رخصتي|هويتي|وثايقي|مستنداتي|my iqama|my passport|my documents?)/.test(n)) {
     const ds = await db.get('employee_documents', { employee_id: 'eq.' + S.emp, select: 'doc_type,expiry_date', order: 'expiry_date.asc' });
     return asCard({ text: ds.length ? aW('وثائقك المسجلة وتواريخ انتهائها:', 'Your documents on file and when they expire:') : aW('لا توجد وثائق مسجلة لك. يسجلها قسم الموارد البشرية.', 'No documents are on file for you; HR records them.'),
-      list: ds.map(d => `${tr(d.doc_type)} · ${d.expiry_date ? fdate(d.expiry_date) : aW('بلا تاريخ', 'no date')}`), go: '#/emp', goLabel: aW('ملفي', 'My file') });
+      list: ds.map(d => `${asDT(d.doc_type)} · ${d.expiry_date ? fdate(d.expiry_date) : aW('بلا تاريخ', 'no date')}`), go: '#/emp', goLabel: aW('ملفي', 'My file') });
   }
   if (S.emp && /(عقدي|my contract)/.test(n)) {
     const [c] = await db.get('contracts', { employee_id: 'eq.' + S.emp, select: 'contract_type,start_date,end_date', order: 'start_date.desc', limit: 1 });
@@ -167,7 +178,8 @@ async function asData(q, n) {
   if (hrQ(/(مين|من|اسماء|who|names)/) && hrQ(/(غايب|غايبين|غياب|ما داوم|ما حضر|absent)/)) {
     if (!hrd) return asNo();
     const [rows, em] = await Promise.all([db.rpc('att_sheet', { p_company: S.cid, p_from: today(), p_to: today() }), employeesMap(true)]);
-    const ab = rows.filter(r => r.status === 'absent'), nm = id => { const e = em[id]; return e ? ((LANG === 'en' && e.full_name_en) || e.full_name) : ''; };
+    // «pending» = a working day today with no check-in yet (att_sheet)
+    const ab = rows.filter(r => r.status === 'absent' || r.status === 'pending'), nm = id => { const e = em[id]; return e ? ((LANG === 'en' && e.full_name_en) || e.full_name) : ''; };
     return asCard({ text: ab.length ? aF('لم يسجّل حضورا اليوم حتى الآن: {0}.', 'Not clocked in today so far: {0}.', ab.length) : aW('سجّل الجميع حضورهم اليوم، أو لا يوجد دوام.', 'Everyone has clocked in today, or it is not a working day.'), list: ab.slice(0, 10).map(r => nm(r.employee_id)), go: '#/att', goLabel: aW('الحضور', 'Attendance') });
   }
   // --- today at work (HR dashboard) ---
@@ -178,8 +190,10 @@ async function asData(q, n) {
   }
   if (hrQ(/(متاخر|متأخر|تاخير|late)/) && (today_ || /(كم|مين|من|who|how many)/.test(n)) && !/(خصم|ماده|نظام|سياسه|deduct)/.test(n)) {
     if (!hrd) return asNo();
-    const t = (await asHRD()).today || {};
-    return asCard({ text: aF("المتأخرون اليوم: {0}.", "Late today: {0}.", n0(t.late)), go: '#/att', goLabel: aW('الحضور', 'Attendance') });
+    // by name, from the same sheet as the attendance board (late_min > 0, also for people still at work)
+    const [rows, em] = await Promise.all([db.rpc('att_sheet', { p_company: S.cid, p_from: today(), p_to: today() }), employeesMap(true)]);
+    const lt = rows.filter(r => n0(r.late_min) > 0).sort((a, b) => n0(b.late_min) - n0(a.late_min)), nm = id => { const e = em[id]; return e ? ((LANG === 'en' && e.full_name_en) || e.full_name) : ''; };
+    return asCard({ text: aF("المتأخرون اليوم: {0}.", "Late today: {0}.", lt.length), list: lt.slice(0, 10).map(r => `${nm(r.employee_id)} · ${aF("{0} دقيقة", "{0} min", n0(r.late_min))}`), go: '#/att', goLabel: aW('الحضور', 'Attendance') });
   }
   if (hrQ(/(اجاز|leave|vacation)/) && today_ && /(مين|من|كم|who|how many)/.test(n) && !/(رصيد|رصيدي|اجازتي|balance)/.test(n)) {
     if (!hrd) return asNo();
@@ -210,7 +224,7 @@ async function asData(q, n) {
   if (hrQ(/((حسب|كل) (ال)?(قسم|اداره)|بالاقسام|في كل قسم|by department|per department)/)) {
     if (!hrd) return asNo();
     const d = await asHRD(), nm = x => (LANG === 'en' && x.name_en) || x.name;
-    return asCard({ text: aW('الموظفون حسب القسم:', 'Employees by department:'), list: (d.by_dept || []).slice(0, 8).map(x => `${x.name === '—' ? aW('بلا قسم', 'No department') : nm(x)}: ${x.n}`), go: '#/hrdash', goLabel: aW('لوحة الموارد البشرية', 'HR dashboard') });
+    return asCard({ text: aW('الموظفون حسب القسم:', 'Employees by department:'), list: (d.by_dept || []).map(x => `${x.name === '—' ? aW('بلا قسم', 'No department') : nm(x)}: ${x.n}`), go: '#/hrdash', goLabel: aW('لوحة الموارد البشرية', 'HR dashboard') });
   }
   if (hrQ(/(مسير|الرواتب|رواتب الموظفين|payroll)/) && /(كم|تكلفه|اجمالي|اخر|total|cost|last)/.test(n) && !/(راتبي|قسيمتي|my )/.test(n)) {
     if (!hrd) return asNo();
@@ -223,10 +237,12 @@ async function asData(q, n) {
     if (!isHR()) return asNo();
     const days = /(60|ستين|شهرين)/.test(n) ? 60 : /(90|تسعين|ثلاث شهور|3 شهور)/.test(n) ? 90 : 30;
     const [al, em] = await Promise.all([db.rpc('doc_alerts', { p_company: S.cid, p_within: days }), employeesMap(true)]);
-    const list = al.filter(a => a.level !== 'missing' && a.kind !== 'missing'), exp = list.filter(a => a.level === 'expired').length;
+    // an iqama question lists iqamas, a contract question contracts, a documents question the documents (the trial: one mixed list for both)
+    const wantC = /(عقود|عقد|contract)/.test(n), wantD = /(اقام|جواز|رخص|وثيق|وثائق|مستند|iqama|passport|permit|document)/.test(n), wantI = /(اقام|iqama)/.test(n) && !/(جواز|رخص|وثيق|وثائق|مستند|passport|permit|document)/.test(n);
+    const list = al.filter(a => a.level !== 'missing' && a.kind !== 'missing' && (wantC && wantD ? (a.kind === 'doc' || a.kind === 'contract') : wantC ? a.kind === 'contract' : a.kind === 'doc' && (!wantI || a.label === 'iqama'))), exp = list.filter(a => a.level === 'expired').length;
     const nm = id => { const e = em[id]; return e ? ((LANG === 'en' && e.full_name_en) || e.full_name) : ''; };
     return asCard({ text: list.length ? aF("مستندات وعقود منتهية أو تنتهي خلال {0} يوما: {1} (منها {2} منتهية).", "{1} documents and contracts expired or ending within {0} days ({2} already expired).", days, list.length, exp) : aF("لا مستندات ولا عقود تنتهي خلال {0} يوما.", "Nothing ends within {0} days.", days),
-      list: list.slice(0, 6).map(a => `${nm(a.employee_id)} · ${tr(a.label || a.kind)} · ${a.level === 'expired' ? aW('منتهية', 'expired') : aF("بعد {0} يوما", "in {0} days", a.days_left)}`), go: '#/docs', goLabel: aW('المستندات والعقود', 'Documents and contracts') });
+      list: list.slice(0, 6).map(a => `${nm(a.employee_id)} · ${asDT(a.label || a.kind)} · ${a.level === 'expired' ? aW('منتهية', 'expired') : aF("بعد {0} يوما", "in {0} days", a.days_left)}`), go: '#/docs', goLabel: aW('المستندات والعقود', 'Documents and contracts') });
   }
   // --- my own pay (any employee) ---
   if (S.emp && /(راتبي|قسيمتي|قسيمه راتبي|معاشي|صافي راتبي|my salary|my pay|payslip)/.test(n)) {
@@ -318,8 +334,66 @@ async function asMisses() {
   modal(aW('أسئلة لم يعرفها رشيد', 'Questions Rasheed did not know'), `<p class="small muted">${esc(aW('آخر 90 يوما، دون أسماء من سألوا. أرسل ما يتكرر إلى فريق وعد ليضاف إلى رشيد.', 'The last 90 days, without who asked. Send what repeats to the Waad team so it is added to Rasheed.'))}</p>
     ${rows.length ? tbl([{ t: aW('السؤال', 'Question'), h: x => esc(x.q) }, { t: aW('مرات', 'Times'), r: 1, h: x => `<b class="num">${x.n}</b>` }, { t: aW('آخر مرة', 'Last'), h: x => fdate(String(x.last_at).slice(0, 10)) }], rows) : `<p class="muted">${esc(aW('لا توجد أسئلة بعد.', 'No questions yet.'))}</p>`}`, { wide: true });
 }
+// ---------- a worker's question in their own language (the 2026-12-14 trial: about 1.5 of 25 Urdu, Hindi, Filipino, Bengali and
+// Chinese questions understood, some answered confidently wrong). The question is matched to one of Rasheed's own Arabic questions by
+// its key words in each language, then answered as that Arabic question, in the screen's language. Every group must match; the first
+// matching question wins, so the narrow ones come first. Latin words match at the start of a word. ----------
+const asQN = s => String(s || '').toLowerCase().replace(/[ً-ْٰ]/g, '').replace(/[یىې]/g, 'ي').replace(/[ہۃةھ]/g, 'ه').replace(/ک/g, 'ك').replace(/ے/g, 'ي').replace(/[أإآ]/g, 'ا');
+const asQG = ws => { const lat = ws.filter(w => /^[a-z]/.test(w)), oth = ws.filter(w => !/^[a-z]/.test(w)).map(asQN);
+  const re = [lat.length ? new RegExp('(^|[^a-z])(' + lat.join('|') + ')') : null, oth.length ? new RegExp('(' + oth.join('|') + ')') : null].filter(Boolean);
+  return s => re.some(r => r.test(s)); };
+const AQ_MY = ['my', 'mine', 'net', 'میرا', 'میری', 'میرے', 'نیٹ', 'मेरा', 'मेरी', 'मेरे', 'नेट', 'ko', 'aking', 'akin', 'আমার', 'নেট', '我'];
+const AQ_LEAVE = ['leave', 'vacation', 'holiday', 'bakasyon', 'liban', 'day off', 'چھٹی', 'چھٹیاں', 'چھٹیوں', 'رخصت', 'छुट्टी', 'छुट्टियां', 'छुट्टियाँ', 'अवकाश', 'ছুটি', '假'];
+const AQ_HOW = ['how do', 'how to', 'how can', 'apply', 'request', 'file', 'paano', 'mag-apply', 'magapply', 'humingi', 'mag-file', 'magfile', 'کیسے', 'كيسي', 'درخواست', 'اپلائی', 'कैसे', 'आवेदन', 'अप्लाई', 'अनुरोध', 'কিভাবে', 'কীভাবে', 'আবেদন', '怎么', '如何', '申请', '请假'];
+const AQ_COUNT = ['how many', 'how much', 'number', 'ilan', 'gaano', 'کتنے', 'کتنی', 'کتنا', 'कितने', 'कितनी', 'कितना', 'কত', 'কতজন', '多少', '几'];
+const AQ_TODAY = ['today', 'now', 'ngayon', 'آج', 'आज', 'আজ', '今天', '今日'];
+const AQ = [
+  // the Labor Law first: a kind of leave or a rule is never «my balance»
+  ['كم الإجازة المرضية؟', [['sick', 'medical', 'sakit', 'بیماری', 'بیمار', 'میڈیکل', 'बीमारी', 'बीमार', 'मेडिकल', 'অসুস্থ', 'অসুস্থতা', '病假', '生病'], AQ_LEAVE.concat(['病假'])]],
+  ['كم إجازة الوضع للمرأة؟', [['maternity', 'panganganak', 'زچگی', 'मातृत्व', 'प्रसूति', 'মাতৃত্ব', 'প্রসূতি', '产假']]],
+  ['كم إجازة الحج؟', [['hajj', 'حج', 'हज', 'হজ', '朝觐']]],
+  ['كم ساعات العمل في رمضان؟', [['ramadan', 'رمضان', 'रमज़ान', 'रमजान', 'রমজান', 'রমযান', '斋月']]],
+  ['كم مدة فترة التجربة؟', [['probation', 'پروبیشن', 'آزمائشی', 'परिवीक्षा', 'प्रोबेशन', 'প্রবেশন', 'শিক্ষানবিশ', '试用期']]],
+  ['كيف تحسب مكافأة نهاية الخدمة؟', [['end of service', 'gratuity', 'eos', 'katapusan ng serbisyo', 'گریجویٹی', 'اختتام خدمت', 'سروس کے اختتام', 'اینڈ آف سروس', 'ग्रेच्युटी', 'सेवा समाप्ति', 'सेवांत', 'গ্র্যাচুইটি', 'চাকরি শেষ', 'সার্ভিস শেষ', '服务终止', '离职金', '服务结束', '终了金']]],
+  ['كيف يحسب أجر العمل الإضافي؟', [['overtime', 'over time', 'اوور ٹائم', 'اوورٹائم', 'ओवरटाइम', 'ওভারটাইম', '加班']]],
+  // services: «I want to…»
+  ['أبي أطلب سلفة', [['advance', 'loan', 'utang', 'bale', 'ایڈوانس', 'قرض', 'एडवांस', 'अग्रिम', 'उधार', 'অগ্রিম', 'এডভান্স', '预支', '借支', '借钱']]],
+  ['أبي أطلب تأشيرة خروج وعودة', [['exit', 're-entry', 'reentry', 'ایگزٹ', 'ری انٹری', 'एग्जिट', 'री-एंट्री', 'रीएंट्री', 'এক্সিট', 'রি-এন্ট্রি', '出入境', '再入境', '出境']]],
+  ['أبي شهادة تعريف بالراتب', [['certificate', 'sertipiko', 'سرٹیفکیٹ', 'تصدیق نامه', 'प्रमाणपत्र', 'सर्टिफिकेट', 'সার্টিফিকেট', 'সনদ', '证明']]],
+  ['كيف أقدم استقالتي؟', [['resign', 'magbitiw', 'pagbibitiw', 'استعفی', 'استعفيٰ', 'استعفا', 'इस्तीफा', 'इस्तीफ़ा', 'त्यागपत्र', 'পদত্যাগ', '辞职']]],
+  ['أبي أطلب إجازة', [AQ_LEAVE, AQ_HOW]],
+  ['كم رصيد إجازتي؟', [AQ_LEAVE, AQ_MY.concat(['balance', 'left', 'remaining', 'natitira', 'balanse', 'باقی', 'بیلنس', 'बाकी', 'शेष', 'बैलेंस', 'বাকি', 'ব্যালেন্স', '剩', '余额', '还有'])]],
+  ['كم مدة الإجازة السنوية؟', [['annual', 'taunang', 'taunan', 'سالانه', 'सालाना', 'वार्षिक', 'বার্ষিক', '年假', '年休']]],
+  // my own records
+  ['متى تنتهي إقامتي؟', [['iqama', 'iqamah', 'residency', 'resident permit', 'اقامه', 'اقامت', 'ریزیڈنسی', 'इकामा', 'इक़ामा', 'रेजिडेंसी', 'ইকামা', 'আকামা', 'রেসিডেন্সি', '居留', '伊卡玛', '居住证'], AQ_MY]],
+  ['متى ينتهي عقدي؟', [['contract', 'kontrata', 'معاهده', 'کنٹریکٹ', 'كنٹریكٹ', 'अनुबंध', 'कॉन्ट्रैक्ट', 'करार', 'চুক্তি', 'কন্ট্রাক্ট', '合同', '合约'], AQ_MY]],
+  ['وش مستنداتي؟', [['documents', 'document', 'dokumento', 'دستاویزات', 'کاغذات', 'دستاويزات', 'दस्तावेज़', 'दस्तावेज', 'कागजात', 'নথি', 'কাগজপত্র', 'ডকুমেন্ট', '证件', '文件'], AQ_MY]],
+  ['كم صافي راتبي؟', [['salary', 'pay', 'payslip', 'wage', 'sahod', 'sweldo', 'suweldo', 'تنخواه', 'سیلری', 'वेतन', 'तनख्वाह', 'तनख़्वाह', 'सैलरी', 'पगार', 'বেতন', 'স্যালারি', '工资', '薪水', '薪资', '工錢'], AQ_MY]],
+  ['وين وصل طلبي؟', [['request', 'application', 'status', 'درخواست', 'अनुरोध', 'आवेदन', 'আবেদন', '申请'], AQ_MY.concat(['status', 'where', 'nasaan', 'کہاں', 'स्थिति', 'कहां', 'कहाँ', 'অবস্থা', 'কোথায়', '状态', '哪'])]],
+  // the company's figures (their permission is checked by the answer itself)
+  ['وش الإقامات اللي تنتهي؟', [['iqama', 'iqamah', 'residency', 'resident permit', 'اقامه', 'اقامت', 'ریزیڈنسی', 'इकामा', 'इक़ामा', 'रेजिडेंसी', 'ইকামা', 'আকামা', 'রেসিডেন্সি', '居留', '伊卡玛', '居住证']]],
+  ['وش العقود اللي تنتهي قريب؟', [['contract', 'kontrata', 'معاهده', 'کنٹریکٹ', 'كنٹریكٹ', 'अनुबंध', 'कॉन्ट्रैक्ट', 'करार', 'চুক্তি', 'কন্ট্রাক্ট', '合同', '合约']]],
+  ['مين غايب اليوم؟', [['absent', 'lumiban', 'غیر حاضر', 'غائب', 'غير حاضر', 'अनुपस्थित', 'गैरहाजिर', 'ग़ैरहाज़िर', 'অনুপস্থিত', '缺勤', '缺席', '没来']]],
+  ['مين متأخر اليوم؟', [['late', 'huli', 'دیر', 'لیٹ', 'देर', 'लेट', 'দেরি', 'লেট', '迟到'], AQ_TODAY.concat(['who', 'sino', 'کون', 'कौन', 'কে', '谁'])]],
+  ['كم نسبة التوطين؟', [['saudization', 'saudisation', 'nitaqat', 'سعودائزیشن', 'سعودیائزیشن', 'سعودائزيشن', 'نطاقات', 'सऊदीकरण', 'सउदीकरण', 'निताकात', 'সৌদিকরণ', 'নিতাকাত', '沙特化', '尼塔卡特']]],
+  ['كم موظف عندي؟', [['employees', 'staff', 'empleyado', 'manggagawa', 'ملازمین', 'ملازم', 'कर्मचारी', 'কর্মী', 'কর্মচারী', '员工', '职员'], AQ_COUNT]],
+  ['كم مبيعات هذا الشهر؟', [['sales', 'benta', 'سیلز', 'فروخت', 'बिक्री', 'सेल्स', 'বিক্রি', 'বিক্রয়', '销售']]],
+  ['كم ساعات العمل؟', [['working hours', 'work hours', 'oras ng trabaho', 'کام کے گھنٹے', 'اوقات کار', 'काम के घंटे', 'कार्य समय', 'কাজের সময়', 'কর্মঘণ্টা', '工作时间', '工时']]]
+].map(([ar, gs]) => ({ ar, gs: gs.map(asQG) }));
+// the Arabic question for a worker's question, or ''; only for a question without Arabic letters (an Urdu screen: any)
+function asBridge(q) {
+  if (/[؀-ۿ]/.test(q) && XL !== 'ur') return '';
+  const s = asQN(q); const m = AQ.find(x => x.gs.every(g => g(s)));
+  if (!m) return '';
+  // an end-of-service or overtime sum with its figures: the largest number is the wage, the other the years or the hours
+  const ns = asNums(q).map(x => x.v).filter(v => v > 0);
+  if (ns.length >= 2 && /نهاية الخدمة|الإضافي/.test(m.ar)) { const w = Math.max(...ns), o = ns.find(v => v !== w) || ns[1];
+    return /نهاية/.test(m.ar) ? `كم نهاية خدمة موظف راتبه ${w} ريال وخدم ${o} سنة` : `كم أجر ${o} ساعات اضافي لراتب ${w} ريال`; }
+  return m.ar;
+}
 async function asAnswer(q) {
-  try { return (await asIntent(q)) || asSearch(q) || asMiss(q) || asCard({ text: aW('ما عندي إجابة مؤكدة عن هذا السؤال، وما أجاوب إلا بما أعرفه من نظام وعد ونظام العمل وبيانات منشأتك المسموحة لك. جرب صياغة أخرى، أو اختر من الاقتراحات، أو راسل فريق الدعم.', 'I do not have a sure answer to this. I only answer from Waad, the Labor Law and the company data you may see. Try other words, pick a suggestion, or write to support.'), go: navItems().some(i => i.h === '#/support') ? '#/support' : '#/guide', goLabel: navItems().some(i => i.h === '#/support') ? aW('الدعم الفني', 'Support') : aW('دليل الاستخدام', 'User guide'), sugg: true }); }
+  try { const qa = asBridge(q); if (qa) { const r = (await asIntent(qa)) || asSearch(qa); if (r) return r; }
+    return (await asIntent(q)) || asSearch(q) || asMiss(q) || asCard({ text: aW('ما عندي إجابة مؤكدة عن هذا السؤال، وما أجاوب إلا بما أعرفه من نظام وعد ونظام العمل وبيانات منشأتك المسموحة لك. جرب صياغة أخرى، أو اختر من الاقتراحات، أو راسل فريق الدعم.', 'I do not have a sure answer to this. I only answer from Waad, the Labor Law and the company data you may see. Try other words, pick a suggestion, or write to support.'), go: navItems().some(i => i.h === '#/support') ? '#/support' : '#/guide', goLabel: navItems().some(i => i.h === '#/support') ? aW('الدعم الفني', 'Support') : aW('دليل الاستخدام', 'User guide'), sugg: true }); }
   catch (e) { return asCard({ text: aW('تعذر جلب البيانات الآن: ', 'Could not fetch the data now: ') + (e.message || e) }); }
 }
 

@@ -164,7 +164,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0032_gosi_days.sql**: wage_month
 - **0033_custody_ramadan_ot.sql**: clearance_can, clearance_mark, custody_return, custody_save, ot_year_hours, ramadan_set
 - **0034_shift_schedules.sql**: department_shift_guard, department_shift_set, employee_shift, shift_guard, span_min
-- **0035_hr_batch.sql**: att_month, att_recalc, employee_shift_on, is_workday, ot_cap_check, policy_ack, policy_save, punch_apply, roster_assign, roster_clear, salary_raise_bulk
+- **0035_hr_batch.sql**: att_month, employee_shift_on, is_workday, ot_cap_check, policy_ack, policy_save, punch_apply, roster_assign, roster_clear, salary_raise_bulk
 - **0036_analytics.sql**: an_balance
 - **0037_request_flow.sql**: decide_request, hr_manager_set, request_sla_set, request_waiting_on, ticket_issue, travel_check, visa_close
 - **0038_travel_documents.sql**: ticket_attach, ticket_cancel, ticket_pay, travel_board, travel_file_list, travel_store_files, visa_record
@@ -325,7 +325,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0218_team_owner_password.sql**: member_password_help, platform_owner_pw_dismiss, platform_owner_pw_requests, platform_owner_pw_reset
 - **0219_rls_set_checks.sql**: my_emp_ids, perm_cos, role_cos, unscoped_cos
 - **0220_heavy_reads.sql**: att_sheet, doc_alerts, emp_branch_ok, pay_runs_all, pay_runs_issued, pay_runs_scoped
-- **0221_payroll_dashboard_speed.sql**: hr_dashboard, payroll_prepare
+- **0221_payroll_dashboard_speed.sql**: payroll_prepare
 - **0222_doc_numbers_past_9999.sql**: form_issue, next_doc_no, pad_no, platform_payments_number
 - **0223_rls_set_checks_2.sql**: mod_cos, my_cos
 - **0224_branch_check_once.sql**: an_open
@@ -357,3 +357,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0250_translate_phrasebook.sql**: platform_tr_usage, tr_usage_add
 - **0253_delegation_revoke_view.sql**: dept_delegate_set
 - **0254_assistant_misses.sql**: assistant_miss_add, assistant_misses
+- **0255_attendance_today_fix.sql**: att_recalc, hr_dashboard

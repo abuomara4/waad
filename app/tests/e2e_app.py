@@ -613,7 +613,10 @@ with sync_playwright() as pw:
     ok(sql("select count(*) from holidays where name like 'تعويض عن%'") == '2' and sql("select count(*) from holidays where name = 'عيد الفطر'") == '4', 'holiday and its compensation days saved')
     e.reload(); e.wait_for_selector('#nav a[href="#/attendance"]', state='attached'); ok(True, 'employee menu shows attendance once enabled')
     go(e, '#/attendance'); e.wait_for_selector('#clk'); ok('تسجيل الحضور' in e.inner_text('#clk'), 'check-in button shown')
-    e.click('#clk'); e.wait_for_selector('#clk:has-text("تسجيل الانصراف")')
+    e.click('#clk'); e.wait_for_timeout(400)
+    if e.locator('#dlg[open]').count():   # run after the shift's end (Riyadh time): the warning first (0255), then the check-in
+        ok('انتهت ورديتك' in e.inner_text('#dlg'), 'a check-in after the shift has ended is warned first'); e.click('#dlg[open] #mok')
+    e.wait_for_selector('#clk:has-text("تسجيل الانصراف")')
     ok(sql("select count(*) from attendance a join employees x on x.id=a.employee_id where x.emp_no='5000' and a.in_site is not null") == '1', 'employee checks in from inside the work site')
     sqlx("update attendance set check_in = check_in - interval '2 hours'")
     e.context.set_geolocation({'latitude': 24.80, 'longitude': 46.70, 'accuracy': 15}); e.click('#clk'); e.wait_for_selector('#clkerr .err')
@@ -2405,6 +2408,10 @@ with sync_playwright() as pw:
     # figures from the company's data (2026-12-14) and an honest «no sure answer» to what Rasheed does not know
     ok('حضور اليوم' in ask('كم الحاضرين اليوم؟') and 'السعوديون' in ask('كم نسبة التوطين؟') and 'تحت فترة التجربة' in ask('كم موظف تحت التجربة؟'), 'assistant: attendance today, Saudization and probation from the HR dashboard figures')
     ok('ما عندي إجابة مؤكدة' in ask('وش افضل مطعم شاورما في الرياض'), 'assistant: a question outside Waad gets «no sure answer», not something near')
+    ok('28,000.00' in ask('كم نهاية خدمة موظف راتبه 8000 ريال وخدم 6 سنين'), 'assistant: six years of service are exactly six (5 × half a month + 1 × a month = 28,000; the trial got 28,044)')
+    # a question in a worker's own language is matched to Rasheed's own question (the trial: about 1.5 of 25 understood)
+    ok('السعوديون' in ask('What is our Saudization rate?') and 'على رأس العمل' in ask('कितने कर्मचारी हैं?') and 'المادة 109' in ask('年假有多少天？') and 'المتأخرون اليوم' in ask('Who is late today?'),
+       'assistant: English, Hindi and Chinese questions are understood and answered')
     ok('م84' in ask('كم نهاية خدمة موظف راتبه 8000 ريال وخدم 6 سنين') and 'م107' in ask('كم أجر 10 ساعات اضافي لراتب 6000 ريال'), 'assistant: computes the end-of-service award and overtime pay with their articles')
     o.fill('#asq', 'أضيف موظف'); o.press('#asq', 'Enter'); o.wait_for_selector('#dlg[open] input[name=full_name]', timeout=8000)
     ok(o.evaluate('location.hash') == '#/employees', 'assistant: «add an employee» opens the employees page with the new-employee form')

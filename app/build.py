@@ -3,7 +3,12 @@
 import os
 import re
 import json
-D = os.path.dirname(os.path.abspath(__file__)); r = lambda f: open(os.path.join(D, 'src', f), encoding='utf-8').read()
+D = os.path.dirname(os.path.abspath(__file__))
+# the browser's look-ahead scanner reads «<img src="${…}">» inside the page's script as a real tag and asks the server for
+# «${esc(c.logo)}» (the 2026-12-14 trial: 11 failed requests on every load): in the code the tag name is written \u0069mg /
+# \u0073cript, which a JS string, template or regex reads as the same letter, and the scanner does not see as a tag
+_NOPRE = lambda s: s.replace('<img ', '<\\u0069mg ').replace('<script src=', '<\\u0073cript src=')
+r = lambda f: (_NOPRE if f.endswith('.js') else (lambda s: s))(open(os.path.join(D, 'src', f), encoding='utf-8').read())
 EN = {}
 for ln in open(os.path.join(D, 'i18n', 'en.tsv'), encoding='utf-8'):
     ln = ln.rstrip('\n')
