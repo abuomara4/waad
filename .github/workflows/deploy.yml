@@ -161,6 +161,13 @@ jobs:
               $P -1 -f "$f" -c "insert into public.schema_migrations(version) values ('$v')"
             fi
           done
+          # the phrasebook's packed index (0252): too big for the translate function's upload, so the function reads it from the
+          # database; written only when phrase_index.ts changed (its sha-256), as one dollar-quoted value (base64 has no '$')
+          h=$(sha256sum supabase/functions/_shared/phrase_index.ts | cut -c1-64)
+          if [ "$($P -c "select coalesce((select h from public.tr_phrase_index where id = 1), '')")" != "$h" ]; then
+            python3 -c "import re,sys; s=open('supabase/functions/_shared/phrase_index.ts').read(); g=re.search(r'PHRASE_INDEX_GZ = \"([A-Za-z0-9+/=]+)\"', s).group(1); print(\"insert into public.tr_phrase_index(id, h, gz) values (1, '%s', \$pb\$%s\$pb\$) on conflict (id) do update set h = excluded.h, gz = excluded.gz, at = now();\" % (sys.argv[1], g))" "$h" > /tmp/phrase_index.sql
+            $P -f /tmp/phrase_index.sql && echo "phrase index loaded ($(wc -c < /tmp/phrase_index.sql) bytes)"
+          fi
       - name: Deploy server functions (Supabase Edge Functions)
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

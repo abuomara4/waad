@@ -7442,6 +7442,7 @@ select t.ok((select chars = 2000 and calls = 2 and saved = 450 from public.tr_us
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
 select t.err($$select * from public.tr_memo$$, 'permission denied', 'translation memory: not readable from the app');
 select t.err($$select * from public.tr_shared$$, 'permission denied', 'shared translation memory (0251): not readable from the app');
+select t.err($$select * from public.tr_phrase_index$$, 'permission denied', 'phrase index (0252): not readable from the app');
 select t.err($$insert into public.tr_shared(lang, h, body) values ('en', repeat('a', 64), 'x')$$, 'permission denied', 'shared translation memory: written only by the server function');
 select t.err($$select public.tr_usage_add(0, 5)$$, 'permission denied', 'translation saved: only the server function adds to it');
 reset role;

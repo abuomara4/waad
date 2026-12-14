@@ -9,15 +9,22 @@
 // reports), then (0251) the same short, impersonal text already translated anywhere in Waad (tr_shared). Only what none of them knows
 // goes out; the characters answered inside Waad are counted as saved.
 import { batch, cleanIds, msLang, okLang, okSrc, rowsFrom, SOURCES, type Lang } from '../_shared/translate.ts';
-import { guessLang, loadIndex, lookup, nameBook, shareable } from '../_shared/phrases.ts';
-import { PHRASE_INDEX_GZ } from '../_shared/phrase_index.ts';   // packed from phrasebook.ts at build time (make_phrase_index.ts)
+import { guessLang, type Index, loadIndex, lookup, nameBook, shareable } from '../_shared/phrases.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!, ANON = Deno.env.get('SUPABASE_ANON_KEY')!, SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const KEY = (Deno.env.get('AZURE_TRANSLATOR_KEY') || '').trim(), REGION = (Deno.env.get('AZURE_TRANSLATOR_REGION') || '').trim().toLowerCase();   // a pasted key may carry spaces or a line break
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const SV = { apikey: SERVICE, Authorization: 'Bearer ' + SERVICE };
-const IDX = await loadIndex(PHRASE_INDEX_GZ);   // unpacked once per instance (~0.4 s)
+// the phrasebook's packed index lives in the database (0252: too big for this function's upload); read once per instance. Without
+// it the function still answers (company memory, shared memory, the outside service), only without the phrasebook.
+let IDX_P: Promise<Index | null> | null = null;
+const getIdx = () => IDX_P || (IDX_P = (async () => {
+  const r = await fetch(`${URL_}/rest/v1/tr_phrase_index?id=eq.1&select=gz`, { headers: SV });
+  if (!r.ok) throw new Error('status ' + r.status);
+  const [row] = (await r.json()) as { gz: string }[];
+  return row ? await loadIndex(row.gz) : null;
+})().catch(e => { console.error('phrase index', (e as Error).message); IDX_P = null; return null; }));
 const sha = async (t: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t.trim())))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 // the messages as the caller sees them
@@ -55,6 +62,7 @@ Deno.serve(async req => {
     const out: Record<string, { t: string; same: boolean }> = {};
     const kr = await fetch(`${URL_}/rest/v1/msg_tr?src=eq.${src}&lang=eq.${lang}&ref=in.(${mine.map(p => p.id).join(',')})&select=ref,body,same`, { headers: SV });
     for (const k of (await kr.json()) as { ref: string; body: string; same: boolean }[]) out[k.ref] = { t: k.body, same: k.same };
+    const IDX = await getIdx();
     let rest = mine.filter(p => !out[p.id]), saved = 0;
     const fresh: { src: string; ref: string; lang: Lang; body: string; same: boolean }[] = [];
     // 1. the phrasebook (names: the company's employees, read here with the service key and never sent anywhere)
@@ -64,7 +72,7 @@ Deno.serve(async req => {
       const ppl = er.ok ? (await er.json()) as { company_id: string; full_name: string; full_name_en: string | null }[] : [];
       books = new Map(cos.map(c => [c, nameBook(ppl.filter(x => x.company_id === c).map(x => ({ ar: x.full_name, en: x.full_name_en })))]));
       rest = rest.filter(p => {
-        const r = lookup(IDX, p.body, lang, books.get(p.company_id));
+        const r = IDX && lookup(IDX, p.body, lang, books.get(p.company_id));
         if (!r) return true;
         fresh.push({ src, ref: p.id, lang, body: r.t.slice(0, 8000), same: r.same }); saved += p.body.length; return false;
       });
@@ -96,7 +104,7 @@ Deno.serve(async req => {
     }
     // 3. the outside service, for what is left, told the source language when Waad can tell it (a message already in the reader's
     //    language is not sent at all)
-    const guess = new Map(rest.map(p => [p.id, guessLang(IDX, p.body)]));
+    const guess = new Map(rest.map(p => [p.id, IDX ? guessLang(IDX, p.body) : null]));
     rest = rest.filter(p => {
       if (guess.get(p.id) !== lang) return true;
       fresh.push({ src, ref: p.id, lang, body: p.body, same: true }); saved += p.body.length; return false;
