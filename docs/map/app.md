@@ -213,7 +213,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **analytics.js**: anChg, anCsv, anCsvCell, anEnd, anFlat, anFmt, anISO, anModel, anNm, anPng, anPreset, anSectionHtml, anWord, dashBranches, dashGroup, dashKeys, dashSection, ownerDash
 - **approvals.js**: AP_RN, apBadge, apMembers, apStep, apView, apprCatch
 - **archive.js**: coCan, coDocName, coExpiring, expBadge, expLeft, vehicleLog
-- **assistant.js**: aT, aW, asAKP, asActs, asAnswer, asCard, asDo, asDocs, asFab, asIndex, asIntent, asMsgHtml, asScreen, asSearch, asSuggestions, assistantOpen
+- **assistant.js**: aT, aW, asAKP, asActs, asAnswer, asCard, asData, asDo, asDocs, asFab, asHRD, asIndex, asIntent, asMsgHtml, asNav, asNo, asScreen, asSearch, asSuggestions, assistantOpen
 - **assistant_engine.js**: AE
 - **attendance.js**: atBadge, attDevice, attEdit, attMonth, attOn, attSelfie, attSelfieNative, attSettings, attToday, bindClock, clockCard, dayName, hm, lateCell, mins, monthEnd, rToday, shClock, shTime, shiftLibrary, shiftOpts, shiftPick, shiftRow, spanMin, teamOverlap
 - **bio.js**: bioAsk, bioAvailable, bioBytes, bioEnable, bioGate, bioMenu, bioMine, bioNative, bioRand, bioText, bioUnlocked, bioVerify

@@ -65,7 +65,10 @@ const AE = (() => {
       qt.forEach((w, t) => { const f = m.get(t); if (!f) return; hit += w; const idf = Math.log(1 + (ix.n - ix.df.get(t) + 0.5) / (ix.df.get(t) + 0.5));
         s += w * idf * (f * (k1 + 1)) / (f + k1 * (1 - b + b * ix.len[i] / ix.avg)); });
       let kh = 0; if (ix.kw) qt.forEach((w, t) => { if (w === 1 && ix.kw[i].has(t)) kh++; });
-      if (s > 0) res.push({ d: ix.docs[i], s: s * (0.6 + 0.4 * Math.min(1, hit / [...qt.values()].filter(v => v === 1).length)) * (1 + 0.3 * kh) }); });
+      // cov: the share of the question's own words (not their related words) that this document has — Rasheed answers only when
+      // most of the question is there (owner 2026-12-14: «اي شي مايعرفه مايجاوب عليه»)
+      const base = [...qt].filter(([, v]) => v === 1), cov = base.length ? base.filter(([t]) => m.has(t)).length / base.length : 0;
+      if (s > 0) res.push({ d: ix.docs[i], s: s * (0.6 + 0.4 * Math.min(1, hit / [...qt.values()].filter(v => v === 1).length)) * (1 + 0.3 * kh), cov }); });
     return res.sort((a, b) => b.s - a.s).slice(0, n);
   }
   const has = (q, re) => re.test(norm(q));

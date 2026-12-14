@@ -2,6 +2,10 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('14 ديسمبر 2026', '14 December 2026', [
+  ('سحب تفويض «إعداد المسير» يسحب معه «عرض الرواتب»، وسحب «تعديل الحضور» يسحب «عرض الحضور»، فلا يبقى المفوَّض السابق يرى رواتب الموظفين', 'Withdrawing a delegated «prepare payroll» also withdraws «view payroll», and «correct attendance» withdraws «view attendance», so a former delegate no longer sees everyone\'s salary'),
+  ('رشيد يجاوب بأرقام منشأتك حسب صلاحياتك: الحضور والمتأخرون والإجازات اليوم، والتوطين، والتجربة، والإقامات والعقود التي تنتهي بالأسماء، وتكلفة آخر مسير، وصافي راتبك، وضريبة الربع، والمبيعات، والأصناف التي قاربت النفاد، والمشاريع، وتذاكر العملاء؛ وما لا يعرفه يقول عنه «ما عندي إجابة مؤكدة» بدل أن يخمّن', 'Rasheed answers with your company\'s figures within your permissions: attendance, late and leave today, Saudization, probation, iqamas and contracts ending (with names), the last payroll cost, your net pay, the quarter\'s VAT, sales, items running low, projects and customer tickets; what it does not know it says so instead of guessing'),
+ ]),
  ('13 ديسمبر 2026', '13 December 2026', [
   ('الموقع بسبع لغات: العربية والإنجليزية والأردية والهندية والفلبينية والبنغالية والصينية، مع قائمة لاختيار اللغة', 'The website in seven languages: Arabic, English, Urdu, Hindi, Filipino, Bengali and Chinese, with a language menu'),
   ('خدمة الترجمة مراقبة: يُحسب ما يُترجم كل شهر حتى لا تتوقف ترجمة الرسائل فجأة', 'The translation service is monitored: monthly use is counted so message translation does not stop without warning'),

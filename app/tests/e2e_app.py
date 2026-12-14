@@ -2400,8 +2400,11 @@ with sync_playwright() as pw:
     ok('فواتير المبيعات' in o.inner_text('#dlg') and 'إشعار مدين' in o.inner_text('#dlg'), 'help: «؟» opens the guide of the page you are on')
     # «مساعد وعد»: the same button is a chat that answers from the company's data and from Waad's texts, and opens services
     ask = lambda q: (o.fill('#asq', q), o.press('#asq', 'Enter'), o.wait_for_timeout(900), o.locator('.asm.bot').last.inner_text())[-1]
-    ok('على رأس العمل' in ask('كم موظف عندي؟') and 'المادة 109' in ask('كم مدة الإجازة السنوية؟') and 'لم أجد' in ask('qwzx plok'), 'assistant: headcount from the data, the Labor Law with its article, and an honest «not found»')
+    ok('على رأس العمل' in ask('كم موظف عندي؟') and 'المادة 109' in ask('كم مدة الإجازة السنوية؟') and 'ما عندي إجابة مؤكدة' in ask('qwzx plok'), 'assistant: headcount from the data, the Labor Law with its article, and an honest «not found»')
     ok('خمسة عشر يوم' in ask('المادة 77') and 'خمسة أيام' in ask('كم يوم إجازة الزواج') and o.locator('.asm.bot').last.locator('details.aslawx').count() == 1, 'assistant: the Labor Law article by number, and a common question answered with the official text of its article')
+    # figures from the company's data (2026-12-14) and an honest «no sure answer» to what Rasheed does not know
+    ok('حضور اليوم' in ask('كم الحاضرين اليوم؟') and 'السعوديون' in ask('كم نسبة التوطين؟') and 'تحت فترة التجربة' in ask('كم موظف تحت التجربة؟'), 'assistant: attendance today, Saudization and probation from the HR dashboard figures')
+    ok('ما عندي إجابة مؤكدة' in ask('وش افضل مطعم شاورما في الرياض'), 'assistant: a question outside Waad gets «no sure answer», not something near')
     o.fill('#asq', 'أضيف موظف'); o.press('#asq', 'Enter'); o.wait_for_selector('#dlg[open] input[name=full_name]', timeout=8000)
     ok(o.evaluate('location.hash') == '#/employees', 'assistant: «add an employee» opens the employees page with the new-employee form')
     o.click('#mx'); o.click('#hb'); o.wait_for_selector('#dlg[open] #asq'); ask('كيف اسوي مسير رواتب')

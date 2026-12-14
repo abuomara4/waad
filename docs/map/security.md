@@ -28,6 +28,7 @@
 - Single sign-on decision (owner, 2026-12-06): Google sign-in is enough (live; `docs/SSO.md`). No SAML / enterprise SSO for now (it would need Supabase Pro); Microsoft sign-in stays available in code but is not required.
 
 ## Department delegation (0214, owner 2026-12-08)
+Withdrawing «prepare payroll» (hr_pay_prep) or «correct attendance» (hr_att_edit) also withdraws the view that came with it (hr_pay / hr_att) and logs it (0253, owner 2026-12-14: «اسحبها معه»; before, a former delegate kept seeing every salary). The migration removed views left behind by earlier withdrawals.
 A department head delegates a permission he holds DIRECTLY (role or personal perms, never one he got by delegation) to an employee in his department (same `department_id`) or a direct report (`manager_id`). Owner/admin may delegate anything to anyone except the owner. Table `dept_delegations` is ADDITIVE (unlike `member_perms`, which replaces role defaults); `fin_can` = `perm_direct` or a live delegation with the module on. Every grant/revoke goes to `dept_delegation_log`. Screen `#/delegate` (permissions.js), menu: settings group for owner/admin/hr/finance, «فريقي» for managers. Two task perms: `hr_att_edit` (correct attendance, approve overtime; never his own record) and `hr_pay_prep` (prepare/recalculate/edit lines of a draft payroll). Each also grants the view perm (`hr_att` / `hr_pay`). Signing (`payroll_sign`) stays with the HR/finance roles, so the preparer never approves his own payroll.
 
 ## Every employee's «forgot password» reaches HR (0216, owner 2026-12-08)

@@ -6706,8 +6706,10 @@ reset role;
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
 reset role;
 select t.ok((select count(*) = 2 from public.dept_delegation_log where company_id = :'cid' and user_id = :'u_emp' and perm = 'hr_pay_prep'), 'delegation: the grant and the withdrawal are logged');
+select t.ok(exists(select 1 from public.dept_delegation_log where company_id = :'cid' and user_id = :'u_emp' and perm = 'hr_pay' and action = 'revoke'), 'delegation (0253): the withdrawn «view payroll» is logged too');
 select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
 select t.err($$select public.payroll_prepare('$$ || :'cid' || $$', 2031, 2)$$, '42501|مصرح', 'delegation: after withdrawal the employee cannot prepare again');
+select t.ok(not public.fin_can(:'cid', 'hr_pay') and (select count(*) from public.payroll_lines where employee_id <> :'e_emp') = 0, 'delegation (0253): withdrawing «prepare payroll» also withdraws «view payroll»: the former delegate sees no one else''s salary');
 reset role;
 select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
 select t.err($$select public.delegate_list('$$ || :'cid' || $$')$$, '42501|مصرح', 'delegation: an outsider cannot list another company''s people');
@@ -7448,6 +7450,29 @@ select t.err($$select public.tr_usage_add(0, 5)$$, 'permission denied', 'transla
 reset role;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
 select t.ok((public.platform_tr_usage()->>'saved')::bigint = 450, 'translation saved: the platform admin sees what the phrasebook saved this month');
+reset role;
+-- ================= RASHEED'S FIGURES: only this company, only within the asker's role (owner 2026-12-14) =================
+-- Rasheed reads the same functions and tables as the screens; each refuses another company and a role that may not see it.
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.err($$select public.hr_dashboard('$$ || :'cid' || $$')$$, '42501|مصرح', 'Rasheed: another company''s owner cannot read this company''s attendance, Saudization or payroll figures');
+select t.err($$select * from public.doc_alerts('$$ || :'cid' || $$', 30)$$, '42501|مصرح', 'Rasheed: another company cannot list this company''s iqamas and contracts ending');
+select t.err($$select * from public.reorder_list('$$ || :'cid' || $$')$$, '42501|مصرح', 'Rasheed: another company cannot read this company''s stock to reorder');
+select t.err($$select * from public.vat_summary('$$ || :'cid' || $$', current_date - 90, current_date)$$, '42501|مصرح|صلاح', 'Rasheed: another company cannot read this company''s VAT');
+select t.ok((select count(*) from public.sales_invoices where company_id = :'cid') = 0 and (select count(*) from public.projects where company_id = :'cid') = 0
+  and (select count(*) from public.service_tickets where company_id = :'cid') = 0 and (select count(*) from public.payroll_lines pl join public.payroll_runs pr on pr.id = pl.run_id where pr.company_id = :'cid') = 0,
+  'Rasheed: another company sees none of this company''s sales, projects, customer tickets or pay');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.hr_dashboard('$$ || :'cid' || $$')$$, '42501|مصرح', 'Rasheed: an ordinary employee cannot read the company''s HR figures');
+select t.err($$select * from public.doc_alerts('$$ || :'cid' || $$', 30)$$, '42501|مصرح', 'Rasheed: an ordinary employee cannot list colleagues'' documents ending');
+select t.err($$select * from public.vat_summary('$$ || :'cid' || $$', current_date - 90, current_date)$$, '42501|مصرح|صلاح', 'Rasheed: an ordinary employee cannot read the VAT');
+select t.ok((select count(*) from public.payroll_lines where employee_id <> :'e_emp') = 0, 'Rasheed: an employee sees only their own pay lines («كم صافي راتبي»)');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select t.ok(public.fin_can(:'cid', 'hr_pay') or not exists(select 1 from public.payroll_lines pl where pl.employee_id not in (select public.my_emp_ids())), 'Rasheed: a manager without a payroll permission sees no one else''s pay, not even the team''s');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((public.hr_dashboard(:'cid')->>'active')::int >= 1, 'Rasheed: HR reads its own company''s figures');
 reset role;
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

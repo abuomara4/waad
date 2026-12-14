@@ -82,6 +82,8 @@ async function asIntent(q) {
     const c = NAVC.approvals || 0;
     return asCard({ text: c ? aW(`عدد الطلبات بانتظار اعتمادك: ${c}.`, `${c} requests are waiting for your approval.`) : aW('لا توجد طلبات بانتظار اعتمادك الآن.', 'Nothing is waiting for your approval now.'), go: '#/approvals', goLabel: aW('الاعتمادات', 'Approvals') });
   }
+  // a figure from the company's data (before headcount: «كم موظف تحت التجربة» is about probation)
+  const dd = await asData(q, n); if (dd) return dd;
   // headcount (HR, owner, admin)
   if (isHR() && /((كم|عدد) (ال)?(موظف|عامل|عمال)|how many (employees|staff|people)|headcount)/.test(n)) {
     const es = await db.get('employees', { company_id: 'eq.' + S.cid, select: 'id,end_date,is_saudi' }), t = today();
@@ -107,6 +109,119 @@ async function asIntent(q) {
   return null;
 }
 
+// ---------- figures from the company's own data (owner 2026-12-14: «ضفها واكثر») ----------
+// Each answer reads what the matching screen reads, through the same calls and permissions, and is offered only to someone who may
+// open that screen; a figure this account may not see gets a plain «not within your permissions», never a guess.
+const asNav = h => navItems().some(i => i.h === h);
+let AS_HRD = null;   // the HR dashboard figures, kept one minute
+const asHRD = async () => (AS_HRD && Date.now() - AS_HRD.t < 60000 ? AS_HRD.d : (AS_HRD = { t: Date.now(), d: await db.rpc('hr_dashboard', { p_company: S.cid }) }).d);
+const asNo = () => asCard({ text: aW('هذه المعلومة ليست ضمن صلاحيات حسابك. إن كنت تحتاجها فاطلبها من الموارد البشرية أو مالك المنشأة.', 'This is not within your account\'s permissions. If you need it, ask HR or the company owner.') });
+async function asData(q, n) {
+  const today_ = /(اليوم|الحين|الان|هلحين|today|now)/.test(n), hrd = isHR() || has('finance');
+  const hrQ = re => re.test(n);
+  // --- today at work (HR dashboard) ---
+  if (hrQ(/(حاضر|حضور|غايب|غايبين|غياب|داوم|present|absent|attendance)/) && (today_ || /(كم|مين|من|who|how many)/.test(n)) && !/(سياسه|نظام|ماده|كيف|how to)/.test(n)) {
+    if (!hrd) return asNo();
+    const t = (await asHRD()).today || {}, ab = Math.max(0, n0(t.expected) - n0(t.present));   // «expected» already leaves out leave, days off and holidays
+    return asCard({ text: aW(`حضور اليوم: ${n0(t.present)} من ${n0(t.expected)}، متأخرون ${n0(t.late)}، في إجازة ${n0(t.leave)}، ولم يسجّل حضورا بعد ${ab}.`, `Today: ${n0(t.present)} of ${n0(t.expected)} present, ${n0(t.late)} late, ${n0(t.leave)} on leave, ${ab} not clocked in yet.`), go: '#/att', goLabel: aW('الحضور', 'Attendance') });
+  }
+  if (hrQ(/(متاخر|متأخر|تاخير|late)/) && (today_ || /(كم|مين|من|who|how many)/.test(n)) && !/(خصم|ماده|نظام|سياسه|deduct)/.test(n)) {
+    if (!hrd) return asNo();
+    const t = (await asHRD()).today || {};
+    return asCard({ text: aW(`المتأخرون اليوم: ${n0(t.late)}.`, `Late today: ${n0(t.late)}.`), go: '#/att', goLabel: aW('الحضور', 'Attendance') });
+  }
+  if (hrQ(/(اجاز|leave|vacation)/) && today_ && /(مين|من|كم|who|how many)/.test(n) && !/(رصيد|رصيدي|اجازتي|balance)/.test(n)) {
+    if (!hrd) return asNo();
+    const t = (await asHRD()).today || {};
+    return asCard({ text: aW(`في إجازة اليوم: ${n0(t.leave)}.`, `On leave today: ${n0(t.leave)}.`), go: '#/leavecal', goLabel: aW('تقويم الإجازات', 'Leave calendar') });
+  }
+  // --- people figures ---
+  if (hrQ(/(توطين|نطاقات|نسبه السعود|السعوديين|saudization|nitaqat)/) && !/(ماده|كيف|how)/.test(n)) {
+    if (!hrd) return asNo();
+    const d = await asHRD(), p = d.active ? r2(d.saudi / d.active * 100) : 0;
+    return asCard({ text: aW(`السعوديون ${d.saudi} من ${d.active} على رأس العمل، بنسبة ${p}%. التقدير التفصيلي للنطاق في صفحة نطاقات.`, `${d.saudi} of ${d.active} employees are Saudi (${p}%). The band estimate is on the Nitaqat page.`), go: '#/nitaqat', goLabel: aW('نطاقات والتوطين', 'Nitaqat') });
+  }
+  if (hrQ(/(تحت التجربه|فتره التجربه|في التجربه|probation)/) && /(كم|مين|من|who|how many)/.test(n) && !/(مده|ماده|كم يوم|how long)/.test(n)) {
+    if (!hrd) return asNo();
+    const d = await asHRD();
+    return asCard({ text: aW(`تحت فترة التجربة الآن: ${n0(d.probation)}.`, `On probation now: ${n0(d.probation)}.`), go: '#/docs', goLabel: aW('المستندات والعقود', 'Documents and contracts') });
+  }
+  if (hrQ(/(دوران|turnover)/)) {
+    if (!hrd) return asNo();
+    const d = await asHRD();
+    return asCard({ text: aW(`معدل دوران الموظفين في آخر 12 شهرا: ${d.turnover}%.`, `Staff turnover over the last 12 months: ${d.turnover}%.`), go: '#/hrdash', goLabel: aW('لوحة الموارد البشرية', 'HR dashboard') });
+  }
+  if (hrQ(/(اخلاء طرف|اخلاءات|clearance)/) && /(كم|مين|ناقص|مفتوح|open|how many)/.test(n)) {
+    if (!hrd) return asNo();
+    const d = await asHRD();
+    return asCard({ text: aW(`إخلاءات طرف غير مكتملة: ${n0(d.clearance_open)}.`, `Open clearances: ${n0(d.clearance_open)}.`), go: '#/clearance', goLabel: aW('إخلاء الطرف', 'Clearance') });
+  }
+  if (hrQ(/((حسب|كل) (ال)?(قسم|اداره)|بالاقسام|في كل قسم|by department|per department)/)) {
+    if (!hrd) return asNo();
+    const d = await asHRD(), nm = x => (LANG === 'en' && x.name_en) || x.name;
+    return asCard({ text: aW('الموظفون حسب القسم:', 'Employees by department:'), list: (d.by_dept || []).slice(0, 8).map(x => `${x.name === '—' ? aW('بلا قسم', 'No department') : nm(x)}: ${x.n}`), go: '#/hrdash', goLabel: aW('لوحة الموارد البشرية', 'HR dashboard') });
+  }
+  if (hrQ(/(مسير|الرواتب|رواتب الموظفين|payroll)/) && /(كم|تكلفه|اجمالي|اخر|total|cost|last)/.test(n) && !/(راتبي|قسيمتي|my )/.test(n)) {
+    if (!hrd) return asNo();
+    const last = ((await asHRD()).payroll || []).slice(-1)[0];
+    if (!last) return asCard({ text: aW('لم يُعتمد مسير رواتب بعد.', 'No payroll has been approved yet.'), go: '#/payroll', goLabel: aW('مسير الرواتب', 'Payroll') });
+    return asCard({ text: aW(`آخر مسير (${last.p}): الإجمالي ${moneyN(n0(last.gross))} ريال، والصافي ${moneyN(n0(last.net))} ريال، وحصة المنشأة في التأمينات ${moneyN(n0(last.employer_gosi))} ريال.`, `Last payroll (${last.p}): gross ${moneyN(n0(last.gross))} SAR, net ${moneyN(n0(last.net))} SAR, employer GOSI ${moneyN(n0(last.employer_gosi))} SAR.`), go: '#/payroll', goLabel: aW('مسير الرواتب', 'Payroll') });
+  }
+  // --- documents and contracts ending (HR) ---
+  if (hrQ(/(اقام|جواز|رخص|وثيق|وثائق|مستند|عقود|عقد|iqama|passport|permit|document|contract)/) && hrQ(/(تنتهي|ينتهي|منتهي|انتهت|قربت|قريب|تخلص|expir|ending|due)/) && !/(اقامتي|جوازي|عقدي|my )/.test(n)) {
+    if (!isHR()) return asNo();
+    const days = /(60|ستين|شهرين)/.test(n) ? 60 : /(90|تسعين|ثلاث شهور|3 شهور)/.test(n) ? 90 : 30;
+    const [al, em] = await Promise.all([db.rpc('doc_alerts', { p_company: S.cid, p_within: days }), employeesMap(true)]);
+    const list = al.filter(a => a.level !== 'missing' && a.kind !== 'missing'), exp = list.filter(a => a.level === 'expired').length;
+    const nm = id => { const e = em[id]; return e ? ((LANG === 'en' && e.full_name_en) || e.full_name) : ''; };
+    return asCard({ text: list.length ? aW(`مستندات وعقود منتهية أو تنتهي خلال ${days} يوما: ${list.length} (منها ${exp} منتهية).`, `${list.length} documents and contracts expired or ending within ${days} days (${exp} already expired).`) : aW(`لا مستندات ولا عقود تنتهي خلال ${days} يوما.`, `Nothing ends within ${days} days.`),
+      list: list.slice(0, 6).map(a => `${nm(a.employee_id)} · ${tr(a.label || a.kind)} · ${a.level === 'expired' ? aW('منتهية', 'expired') : aW(`بعد ${a.days_left} يوما`, `in ${a.days_left} days`)}`), go: '#/docs', goLabel: aW('المستندات والعقود', 'Documents and contracts') });
+  }
+  // --- my own pay (any employee) ---
+  if (S.emp && /(راتبي|قسيمتي|قسيمه راتبي|معاشي|صافي راتبي|my salary|my pay|payslip)/.test(n)) {
+    const lines = await db.get('payroll_lines', { employee_id: 'eq.' + S.emp, select: 'run_id,net,gross' });
+    const runs = lines.length ? await db.get('payroll_runs', { id: 'in.(' + lines.map(l => l.run_id).join(',') + ')', select: 'id,year,month,status' }) : [];
+    const rm = {}; runs.forEach(r => rm[r.id] = r);
+    const last = lines.map(l => Object.assign({}, l, { r: rm[l.run_id] })).filter(l => l.r && l.r.status !== 'draft').sort((a, b) => (b.r.year * 12 + b.r.month) - (a.r.year * 12 + a.r.month))[0];
+    return asCard({ text: last ? aW(`صافي راتبك لشهر ${last.r.month}/${last.r.year}: ${moneyN(n0(last.net))} ريال.`, `Your net pay for ${last.r.month}/${last.r.year}: ${moneyN(n0(last.net))} SAR.`) : aW('لا توجد قسيمة راتب معتمدة لك بعد.', 'There is no approved payslip for you yet.'), go: '#/payslips', goLabel: aW('قسائم الراتب', 'Payslips') });
+  }
+  // --- money (finance) ---
+  if (/(ضريب|القيمه المضافه|vat)/.test(n) && /(كم|مستحق|علينا|الاقرار|this|due|payable|how much)/.test(n) && !/(ماده|نسبه|كيف|how)/.test(n)) {
+    if (!asNav('#/reports')) return asNo();
+    const d = new Date(today() + 'T12:00:00Z'), qs = new Date(Date.UTC(d.getUTCFullYear(), Math.floor(d.getUTCMonth() / 3) * 3, 1)).toISOString().slice(0, 10);
+    const [v] = await db.rpc('vat_summary', { p_company: S.cid, p_from: qs, p_to: today() });
+    return asCard({ text: aW(`ضريبة القيمة المضافة من ${qs} حتى اليوم: المحصلة ${moneyN(n0(v && v.output_vat))} ريال، والمدفوعة ${moneyN(n0(v && v.input_vat))} ريال، والصافي ${moneyN(n0(v && v.net_vat))} ريال.`, `VAT from ${qs} to today: output ${moneyN(n0(v && v.output_vat))} SAR, input ${moneyN(n0(v && v.input_vat))} SAR, net ${moneyN(n0(v && v.net_vat))} SAR.`), go: '#/reports?r=vat', goLabel: aW('إقرار الضريبة', 'VAT return') });
+  }
+  if (/(مبيعات|المبيعات|بعنا|sales)/.test(n) && /(كم|اجمالي|الشهر|اليوم|total|how much|month|today)/.test(n) && !/(ضريب|vat|ماده)/.test(n)) {
+    if (!can('sales')) return asNo();
+    const t = today(), from = today_ ? t : t.slice(0, 8) + '01';
+    const rows = await db.get('sales_invoices', { company_id: 'eq.' + S.cid, status: 'eq.posted', date: 'gte.' + from, select: 'total', limit: 5000 });
+    const tot = rows.reduce((a, r) => a + n0(r.total), 0);
+    return asCard({ text: aW(`مبيعات ${today_ ? 'اليوم' : 'هذا الشهر'}: ${rows.length} فاتورة بمجموع ${moneyN(tot)} ريال شامل الضريبة.`, `Sales ${today_ ? 'today' : 'this month'}: ${rows.length} invoices, ${moneyN(tot)} SAR including VAT.`), go: '#/sales', goLabel: aW('فواتير المبيعات', 'Sales invoices') });
+  }
+  // --- stock, projects, service ---
+  if (/(حد الطلب|اعاده الطلب|نقص|ناقص|خلص|قرب يخلص|reorder|low stock|running out)/.test(n) && /(مخزون|اصناف|صنف|بضاعه|stock|items?)/.test(n)) {
+    if (!(can('stock') || can('purch'))) return asNo();
+    const ro = await db.rpc('reorder_list', { p_company: S.cid });
+    const its = ro.length ? await db.get('items', { id: 'in.(' + ro.slice(0, 5).map(r => r.item_id).join(',') + ')', select: 'id,name,name_en' }).catch(() => []) : [];
+    const inm = id => { const i = its.find(x => x.id === id); return i ? ((LANG === 'en' && i.name_en) || i.name) : ''; };
+    return asCard({ text: ro.length ? aW(`أصناف وصلت حد إعادة الطلب: ${ro.length}.`, `${ro.length} items have reached their reorder level.`) : aW('لا أصناف وصلت حد إعادة الطلب.', 'No item has reached its reorder level.'), list: ro.slice(0, 5).map(r => `${inm(r.item_id)} · ${aW('المتوفر', 'on hand')} ${n0(r.on_hand)}`), go: '#/reorder', goLabel: aW('إعادة الطلب', 'Reorder') });
+  }
+  if (/(مشاريع|المشاريع|مشروع|projects?)/.test(n) && /(كم|جاريه|قائمه|مفتوح|شغاله|نشط|active|how many|open|running)/.test(n)) {
+    if (!asNav('#/projects')) return asNo();
+    const ps = await db.get('projects', { company_id: 'eq.' + S.cid, select: 'status' });
+    const c = st => ps.filter(p => p.status === st).length;
+    return asCard({ text: aW(`المشاريع: ${c('active')} جارية، و${c('on_hold')} متوقفة، و${c('done')} مكتملة.`, `Projects: ${c('active')} active, ${c('on_hold')} on hold, ${c('done')} done.`), go: '#/projects', goLabel: aW('المشاريع', 'Projects') });
+  }
+  if (/(تذاكر|تذكره|شكاوي العملاء|tickets?)/.test(n) && /(كم|مفتوح|مفتوحه|معلق|جديد|open|how many|pending)/.test(n) && !/(تقنيه|it )/.test(n)) {
+    if (!asNav('#/tickets')) return asNo();
+    const ts = await db.get('service_tickets', { company_id: 'eq.' + S.cid, status: 'in.(new,open,waiting)', select: 'status', limit: 5000 });
+    const c = st => ts.filter(t => t.status === st).length;
+    return asCard({ text: aW(`تذاكر العملاء المفتوحة: ${ts.length} (جديدة ${c('new')}، قيد العمل ${c('open')}، بانتظار العميل ${c('waiting')}).`, `Open customer tickets: ${ts.length} (new ${c('new')}, open ${c('open')}, waiting ${c('waiting')}).`), go: '#/tickets', goLabel: aW('تذاكر العملاء', 'Customer tickets') });
+  }
+  return null;
+}
+
 // ---------- search answers ----------
 function asSearch(q) {
   // a «how do I / I want to» question goes to the screen that does it; a legal question to the article that cites the law
@@ -116,8 +231,11 @@ function asSearch(q) {
   const la = AE.lawAnswer(asIndex(), q);   // a common Labor Law question: Waad's guide paragraph + the article's text
   if (la) return la.guide ? asCard({ title: la.guide.tt, text: aT(la.guide.xx), ref: la.guide.r || '', lawx: la.law, link: (typeof SITE_URL !== 'undefined' ? SITE_URL : '../') + la.guide.u, linkLabel: aW('اقرأ المزيد', 'Read more') }) : AE.lawCard(la.law, aW);
   const W8 = { x: how ? 1.2 : 0.8, s: how ? 1.7 : 1, h: how ? 1.5 : 1, u: how ? 1.4 : 1, n: how ? 1.3 : 1, a: law ? 1.5 : how ? 0.75 : 1, g: law ? 1.2 : how ? 0.7 : 1, p: how ? 0.8 : 1, l: law ? 1.7 : how ? 0.5 : 0.9 };
-  const hits = AE.search(asIndex(), q, 14).map(h => ({ d: h.d, s: h.s * (W8[h.d.c] || 1) })).sort((a, b) => b.s - a.s).slice(0, 6);
-  if (!hits.length || hits[0].s < 1.2) return null;
+  const hits = AE.search(asIndex(), q, 14).map(h => ({ d: h.d, s: h.s * (W8[h.d.c] || 1), cov: h.cov })).sort((a, b) => b.s - a.s).slice(0, 6);
+  // sure enough to answer: a clear score, and most of the question's own words in the answer (one word of three is a guess, not
+  // an answer); otherwise Rasheed says it does not know rather than show something near
+  const nq = AE.tokens(q).length;
+  if (!hits.length || hits[0].s < 1.2 || (nq >= 2 && hits[0].cov < (nq >= 4 ? 0.5 : 0.6))) return null;
   // a screen this person may use wins over a closed one when it is nearly as close
   if (hits[0].d.c === 'x') { const ok = hits.find(h => 'shun'.includes(h.d.c) && h.s >= hits[0].s * 0.8); if (ok) hits.unshift(hits.splice(hits.indexOf(ok), 1)[0]); }
   const d = hits[0].d, rel = hits.slice(1).filter(h => h.s > hits[0].s * 0.45 && aT(h.d.tt) !== aT(d.tt)).slice(0, 3).map(h => aT(h.d.tt));
@@ -142,18 +260,19 @@ function asSearch(q) {
 }
 
 async function asAnswer(q) {
-  try { return (await asIntent(q)) || asSearch(q) || asCard({ text: aW('لم أجد إجابة دقيقة لسؤالك. جرب كلمات أخرى، أو اختر من الاقتراحات، أو راسل فريق الدعم.', 'I could not find a clear answer. Try other words, pick a suggestion, or write to support.'), go: navItems().some(i => i.h === '#/support') ? '#/support' : '#/guide', goLabel: navItems().some(i => i.h === '#/support') ? aW('الدعم الفني', 'Support') : aW('دليل الاستخدام', 'User guide'), sugg: true }); }
+  try { return (await asIntent(q)) || asSearch(q) || asCard({ text: aW('ما عندي إجابة مؤكدة عن هذا السؤال، وما أجاوب إلا بما أعرفه من نظام وعد ونظام العمل وبيانات منشأتك المسموحة لك. جرب صياغة أخرى، أو اختر من الاقتراحات، أو راسل فريق الدعم.', 'I do not have a sure answer to this. I only answer from Waad, the Labor Law and the company data you may see. Try other words, pick a suggestion, or write to support.'), go: navItems().some(i => i.h === '#/support') ? '#/support' : '#/guide', goLabel: navItems().some(i => i.h === '#/support') ? aW('الدعم الفني', 'Support') : aW('دليل الاستخدام', 'User guide'), sugg: true }); }
   catch (e) { return asCard({ text: aW('تعذر جلب البيانات الآن: ', 'Could not fetch the data now: ') + (e.message || e) }); }
 }
 
 function asSuggestions() {
   const s = [], nav = h => navItems().some(i => i.h && i.h.split('?')[0] === h);
-  if (S.emp) s.push(aW('كم رصيد إجازتي؟', 'How much leave do I have?'), aW('أبي أطلب إجازة', 'I want to request leave'), aW('وين وصل طلبي؟', 'Where is my request?'));
+  if (S.emp) s.push(aW('كم رصيد إجازتي؟', 'How much leave do I have?'), aW('كم صافي راتبي؟', 'What is my net pay?'), aW('أبي أطلب إجازة', 'I want to request leave'), aW('وين وصل طلبي؟', 'Where is my request?'));
   if (nav('#/approvals') && (has('manager') || S.hasTeam || NAVC.approvals)) s.push(aW('الطلبات بانتظار اعتمادي', 'Requests waiting for my approval'));
-  if (isHR()) s.push(aW('كم موظف عندي؟', 'How many employees do I have?'), aW('أضيف موظف', 'Add an employee'), aW('كيف اسوي مسير رواتب', 'How do I run payroll?'));
+  if (isHR()) s.push(aW('مين غايب اليوم؟', 'Who is absent today?'), aW('وش الإقامات والعقود اللي تنتهي؟', 'Which iqamas and contracts are ending?'), aW('كم نسبة التوطين؟', 'What is our Saudization?'), aW('كم موظف عندي؟', 'How many employees do I have?'), aW('أضيف موظف', 'Add an employee'));
   if (can('je')) s.push(aW('اسوي قيد يومية', 'Make a journal entry'), aW('كيف أقفل الشهر', 'How do I close the month?'));
-  if (can('sales')) s.push(aW('الفواتير المتأخرة', 'Overdue invoices'), aW('ابي اسوي عرض سعر', 'I want to make a quotation'), aW('كيف اضيف عميل', 'How do I add a customer?'));
+  if (can('sales')) s.push(aW('كم مبيعات هذا الشهر؟', 'Sales this month?'), aW('الفواتير المتأخرة', 'Overdue invoices'), aW('ابي اسوي عرض سعر', 'I want to make a quotation'), aW('كيف اضيف عميل', 'How do I add a customer?'));
   if (can('purch')) s.push(aW('طلب شراء جديد', 'A new purchase request'));
+  if (can('stock') || can('purch')) s.push(aW('وش الأصناف اللي قربت تخلص؟', 'Which items are running low?'));
   if (can('stock') || can('items')) s.push(aW('كيف اسوي جرد للمخزون', 'How do I count stock?'));
   if (!S.emp && !isHR()) s.push(aW('كيف أبدأ؟', 'How do I start?'));
   s.push(aW('مدة الإجازة السنوية في نظام العمل', 'Annual leave under the Labor Law'));
