@@ -442,7 +442,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     var t=b.dataset.copy,done=function(){var o=b.innerHTML;b.textContent=document.documentElement.lang==='en'?'Copied':'تم النسخ';setTimeout(function(){b.innerHTML=o;b.closest('details').open=false},1200)};
     if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,function(){prompt('',t)});else prompt('',t)}});
   document.addEventListener('click',function(e){[].forEach.call(document.querySelectorAll('details.mm[open]'),function(d){if(!d.contains(e.target)||e.target.closest('.mml a'))d.open=false})});
-  // hero preview: three dashboards that rotate by themselves (paused on hover, off for reduced motion)
+  // hero preview: the dashboards of every department (seven), rotating by themselves (paused on hover, off for reduced motion)
   var sh=document.getElementById('shot');
   if(sh){var sl=sh.querySelectorAll('.slide'),dt=sh.querySelectorAll('.tb button'),cur=0,tm=null;
     var show=function(i){cur=(i+sl.length)%sl.length;for(var j=0;j<sl.length;j++){sl[j].classList.toggle('on',j===cur);dt[j].classList.toggle('on',j===cur)}};

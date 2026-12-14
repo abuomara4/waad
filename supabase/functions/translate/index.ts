@@ -9,15 +9,15 @@
 // reports), then (0251) the same short, impersonal text already translated anywhere in Waad (tr_shared). Only what none of them knows
 // goes out; the characters answered inside Waad are counted as saved.
 import { batch, cleanIds, msLang, okLang, okSrc, rowsFrom, SOURCES, type Lang } from '../_shared/translate.ts';
-import { guessLang, lookup, nameBook, shareable, unpackIndex } from '../_shared/phrases.ts';
-import { PHRASE_INDEX } from '../_shared/phrase_index.ts';   // packed from phrasebook.ts at build time (make_phrase_index.ts)
+import { guessLang, loadIndex, lookup, nameBook, shareable } from '../_shared/phrases.ts';
+import { PHRASE_INDEX_GZ } from '../_shared/phrase_index.ts';   // packed from phrasebook.ts at build time (make_phrase_index.ts)
 
 const URL_ = Deno.env.get('SUPABASE_URL')!, ANON = Deno.env.get('SUPABASE_ANON_KEY')!, SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const KEY = (Deno.env.get('AZURE_TRANSLATOR_KEY') || '').trim(), REGION = (Deno.env.get('AZURE_TRANSLATOR_REGION') || '').trim().toLowerCase();   // a pasted key may carry spaces or a line break
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const SV = { apikey: SERVICE, Authorization: 'Bearer ' + SERVICE };
-const IDX = unpackIndex(PHRASE_INDEX);
+const IDX = await loadIndex(PHRASE_INDEX_GZ);   // unpacked once per instance (~0.4 s)
 const sha = async (t: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t.trim())))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 // the messages as the caller sees them

@@ -96,6 +96,12 @@ export function packIndex(ix: Index): Packed {
     words: [...ix.words].map(([w, ls]) => [w, [...ls].reduce((m, l) => m | (1 << LS.indexOf(l)), 0)]),
   };
 }
+// the packed index as stored in phrase_index.ts (gzip + base64) → the index
+export async function loadIndex(gzB64: string): Promise<Index> {
+  const bin = Uint8Array.from(atob(gzB64), c => c.charCodeAt(0));
+  const json = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  return unpackIndex(JSON.parse(json));
+}
 export function unpackIndex(p: Packed): Index {
   const tpl: Tpl[] = p.tp.map(([src, ks, i, li, lit]) => ({ src, kinds: [...ks] as Kind[], i, l: LS[li], lit }));
   return {
