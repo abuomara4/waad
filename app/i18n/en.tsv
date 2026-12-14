@@ -1737,6 +1737,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 استبيان بانتظار رأيك	A survey is waiting for your opinion
 استبيان جديد	New survey
 استبيان مخصص	Custom survey
+استثمار	investment
+استثمارات في شركات تابعة	Investments in subsidiaries
 استجواب شفهي	Oral questioning
 استحقاق التذكرة	Ticket entitlement
 استحقاق رواتب	Payroll accrual
@@ -3915,6 +3917,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 القطيف	Qatif
 القناة	Channel
 القوائم المالية	Financial statements
+القوائم الموحدة للمجموعة واستبعاد المعاملات بين شركاتها	The group's consolidated statements, with transactions between its companies eliminated
 القوائم الموحدة للمجموعة واستبعاد المعاملات بين شركاتها في المرحلة التالية	Consolidated statements for the group and eliminating transactions between its companies come in the next phase
 القوائم تجمع دفاتر شركات المجموعة حسب رمز الحساب	The statements add up the group companies' books by account code
 القوة القاهرة	Force majeure
@@ -5140,6 +5143,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 برنامج	Software
 برنامج أو اشتراك	Software or subscription
 برنامج البريد برسالة جاهزة إلى	your mail app with a ready message to
+برنامج الولاء	Loyalty programme
 برنامج جديد	New programme
 بريد	E-mail
 بريد إلكتروني	E-mail
@@ -5873,6 +5877,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تصل كل موظف جديد باسمه ومسماه وقسمه من الموارد البشرية. تُكتب مرة واحدة، والجزء الفارغ لا يظهر في الرسالة.	Every new employee gets it from HR with their name, title and department. Write it once; an empty part is left out of the message.
 تصل لبريد المالك في ملفين	Sent to the owner's e-mail as two files
 تصميم الواجهات	UI design
+تصنيع	Manufacturing
 تصنيف	Category
 تصويت إلكتروني	Electronic vote
 تصويت مفتوح	Open vote
@@ -6093,6 +6098,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تقارير الإدارة بالإيميل	Management reports by e-mail
 تقارير الإدارة بالإيميل والتقرير التفاعلي والتحليلات التنبؤية والفروع والربط البرمجي متاحة في باقة	Management reports by e-mail, the interactive report, forecasts, branches and the API are in the plan
 تقارير الإدارة بالإيميل والتقرير التفاعلي والتحليلات التنبؤية والفروع ومجموعات الشركات والربط البرمجي متاحة في باقة	Management reports by e-mail, the interactive report, forecasts, branches, company groups and the API are available in the
+تقارير المجموعة	Group reports
 تقارير المجموعة لمالك المجموعة فقط	Group reports are for the group's owner only
 تقارير الموارد البشرية	HR reports
 تقارير في اليوم	reports a day
@@ -6337,6 +6343,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 توزيع التقديرات	Rating distribution
 توزيع المصروفات	Cost allocation
 توزيع المصروفات العامة	Allocation of shared costs
+توزيع تكاليف	Cost allocation
 توزيع جديد	New schedule
 توزيع شهر	Allocate a month
 توزيع مصروف مقدم	Spread a prepaid expense
@@ -7844,6 +7851,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 سجّل استلام المبلغ في البنك الآن	Record the amount received in the bank now
 سجّل الإرجاع أولا	Record the return first
 سجّل الإقامة ورخصة العمل وجواز السفر	record the iqama, work permit and passport
+سجّل الاستثمار في دفاتر الشركة الأم	Record the investment in the parent company's books
 سجّل البيع في دفاتر الشركتين كالمعتاد	Record the sale in both companies' books as usual
 سجّل التأشيرة أولا	Record the visa first
 سجّل التأشيرة أولاً	Record the visa first
@@ -8147,6 +8155,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 شطب	Write off
 شطب الديون المعدومة	Bad debt write-offs
 شطب دين معدوم	Write off a bad debt
+شطب مخزون	Inventory write-down
 شعار المنشأة	Company logo
 شغّل الإهلاك بالترتيب	run depreciation in order
 شقيقة	sister
@@ -9099,6 +9108,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فرع	Branch
 فرع جديد	New branch
 فرع غير صحيح	Invalid branch
+فرع فرع	Branch branch
 فرق الربح	profit difference
 فرق الربح المعدّل عن الدفتري	Adjusted minus book profit
 فرق السعر عن الأمر	Price against the order
@@ -9110,6 +9120,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فروع أو مشاريع أو أقسام	Branches, projects or departments
 فروق المعاملات بين الشركات	Differences between the companies' transactions
 فروق المعاملات بين الشركات (تُراجع)	Differences between the companies' transactions (to review)
+فروق عملة	Currency differences
 فروقات المخزون	Inventory differences
 فروقات عملة	exchange differences
 فريق التقنية	IT team
@@ -9224,6 +9235,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 في المخزن	In the store
 في المخزون	In stock
 في المستودع	in the warehouse
+في المستودع فعليا	Physically in the warehouse
 في المشروع	in the project
 في المقابلات	In interviews
 في الملف	in the file
@@ -9714,6 +9726,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا تكفي	is not enough
 لا تكفي مكونات المنتج المجمّع	Not enough parts for the kit
 لا تملك صلاحية التقارير	You don't have permission for reports
+لا تملك صلاحية هذا التقرير	You do not have permission for this report
 لا توجد	None
 لا توجد أبعاد بعد	No dimensions yet
 لا توجد أجهزة مسجلة	No devices recorded
@@ -10923,6 +10936,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مخصص القضايا والمطالبات	Provision for legal claims
 مخصص ثم اربطه باختيار	address, then connect it by choosing
 مخصص ثم اربطه هنا	address, then connect it here
+مخصص خسائر ائتمانية	Expected credit loss
 مخصص خسائر الائتمان	Credit loss allowance
 مخصص خسائر الائتمان المتوقعة	Expected credit loss allowance
 مخصص خسائر العقود المتوقعة	Provision for onerous contracts
@@ -11181,6 +11195,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مسلم	Muslim
 مسلمة	Muslim
 مسلّم	Delivered
+مسلّم بانتظار الفوترة	delivered, awaiting invoice
 مسلّم لموظف	With an employee
 مسودة	Draft
 مسودة قيد	Draft entry
@@ -11385,6 +11400,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مفقودة	Lost
 مفقودة أو تالفة	Lost or damaged
 مفوتر	Invoiced
+مفوتر بانتظار التسليم	invoiced, awaiting delivery
 مفوتر, بانتظار التسليم	Invoiced, awaiting delivery
 مفوترة	Billable
 مفيد لمن لا يحمل جوالا أو لا يملك حساب دخول	useful for those without a phone or a sign-in account
@@ -11796,6 +11812,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 موظف في الملف	employee(s) in the file
 موظف في الملف الواحد	employees per file
 موظف في فرعك	employees in your branch
+موظف في فريقك	employees in your team
 موظف مبيعات أو مشتريات	A sales or purchasing employee
 موظف مبيعات أو مشتريات أو تسويق أو مشاريع	A sales, purchasing, marketing or projects employee
 موظف واحد	one employee
@@ -12043,6 +12060,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 نفس الفترة من العام الماضي	Same period last year
 نفس طريقة التوقع مطبقة على الماضي	The same forecasting method applied to the past
 نفيدكم بأن مصلحة العمل تقتضي تأجيل قبول الاستقالة مدة	we inform you that work needs require deferring acceptance of the resignation for
+نقاط البيع	Point of sale
 نقاط العميل	Customer's points
 نقاط القوة	Strengths
 نقاط الولاء في نقطة البيع	Loyalty points at the point of sale
@@ -12330,6 +12348,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وإرسالها للمديرين متاحة في باقة	and sending them to managers are available in the
 وإلا الوردية الافتراضية	otherwise the default shift
 وإلا تُدخل نتائجها	otherwise its results are entered
+وإلا ظهرت أصول المجموعة أقل بالفرق	or the group's assets show short by the difference
 وإلا لا يُصرف راتبه	or their salary cannot be paid
 وإلا وردية قسمه	otherwise the department's shift
 وإن كنت مالك المنشأة وصل طلبك إلى فريق وعد	If you own the company, your request reached the Waad team
@@ -12575,6 +12594,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وحدة فوترة لكل فرع	An e-invoicing unit per branch
 وحدّث سعر الصرف عند الحاجة	and update the exchange rate when needed
 وحدّه السنوي	and the yearly cap is
+وحسابات الاستثمار في دفاتر الشركات لا تحمل إلا	while the investment accounts in the companies' books hold only
 وحقوق الأقلية حسب النسبة في كل فترة	and non-controlling interest by the percentage in each period
 وحقوق الملكية بالسعر التاريخي	and equity at the historical rate
 وحمل كل مركز من أوامر الإنتاج المفتوحة	and each centre's load from open production orders
@@ -13278,6 +13298,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يملأ منشأتك بموظفين وعملاء وحملات ومشاريع تجريبية لتجربة النظام كاملا	Fills your company with sample employees, customers, campaigns and projects to try the full system
 يملأ منشأتك بموظفين وعملاء وحملات ومشاريع تجريبية لتجربة النظام كاملاً	Fills your company with sample employees, customers, campaigns and projects to try the full system
 يملكها قريب عضو مجلس	owned by a relative of a board member
+يمنحها مالك المنشأة أو المدير المالي	The company owner or the finance manager grants it
 يمنع التكرار عند إعادة المحاولة	prevents duplicates when a call is retried
 يمني	Yemeni
 يميل للأعلى	tends high
@@ -13470,6 +13491,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يُرسل من الرقم المفتوح في واتساب على هذا الجهاز	It is sent from the number signed in to WhatsApp on this device
 يُرسل نص الرسالة فقط إلى خدمة الترجمة من	Only the message text is sent to the translation service of
 يُرقّم عند الطباعة	numbered when printed
+يُستبعد في التوحيد استثمار في الشركات التابعة بتكلفة	Consolidation eliminates an investment in subsidiaries at a cost of
 يُستخدم آخر سعر حتى تاريخ التقرير	The latest rate up to the report date is used
 يُستخدم لمن ليست له درجة أو لدرجة بلا بدل	Used for employees without a grade or with a grade that has no per diem
 يُسترد المصروف فقط	Only a paid one can be returned

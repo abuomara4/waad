@@ -11,7 +11,7 @@ The whole frontend is concatenated into ONE self-contained HTML file and hosted 
 ## Layout
 - `app/src/*.js` + `app/src/style.css` — the source. Each module registers routes on `VIEWS['#/...']`.
 - `app/build.py` — concatenates `app/i18n/en.tsv` (as a `const EN = {...}`) + an EXPLICIT list of `src/*.js` into `app/waad-app.html`. The file list is hard-coded in build.py (not a glob) — add new src files there.
-- `app/i18n/en.tsv` — Arabic→English, one pair per `\t` line. UI is authored in Arabic; `tr()` translates each Arabic run at render time. Add entries with `echo 'arabic|english' | python3 app/i18n/add.py` (it re-sorts). `python3 app/i18n/extract.py` MUST print `0 missing`.
+- `app/i18n/en.tsv` — Arabic→English, one pair per `\t` line. UI is authored in Arabic; `tr()` translates each Arabic run at render time. Add entries with `echo 'arabic|english' | python3 app/i18n/add.py` (it re-sorts). `python3 app/i18n/extract.py` MUST print `0 missing` (it also counts texts missing from the five workers' languages in `app/src/i18n_xl.js`: add them there too).
 - `supabase/migrations/NNNN_*.sql` — ordered DB migrations (RLS on every table; `has_role(company, roles[])` gates access).
 - `supabase/tests/run.sh` — spins a throwaway Postgres, applies all migrations + test files, must end `… 0 failed`.
 - `app/tests/e2e_app.py` — Playwright end-to-end against the dev server.

@@ -26,4 +26,11 @@ if __name__ == '__main__':
     r, d = runs(), load()
     miss = [k for k in r if k not in d]
     for k in sorted(miss, key=lambda k: (r[k], k)): print(r[k] + '\t' + k)
-    print(len(r), 'runs,', len(miss), 'missing', file=sys.stderr)
+    # the workers' languages (src/i18n_xl.js XLD): every text with an English translation needs one in each of them too, or a worker
+    # reads it in English (2026-12-14: 74 new texts were found without them); counted in the same «missing» total CI checks
+    import json
+    xs = open(os.path.join(ROOT, 'src', 'i18n_xl.js'), encoding='utf-8').read(); i = xs.index('const XLD = ') + len('const XLD = ')
+    X = json.JSONDecoder().raw_decode(xs[i:])[0]
+    xmiss = [(l, k) for l in X for k in d if k not in X[l]]
+    for l, k in xmiss: print('xl_' + l + '\t' + k)
+    print(len(r), 'runs,', len(miss) + len(xmiss), 'missing' + (' (%d in the workers\' languages)' % len(xmiss) if xmiss else ''), file=sys.stderr)

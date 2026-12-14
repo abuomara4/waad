@@ -4262,6 +4262,7 @@ reset role;
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
 select public.branch_save(:'cid', '{"code":"ruh","name":"فرع الرياض","city":"الرياض","is_main":true}') as br1 \gset
 select public.branch_save(:'cid', '{"code":"JED","name":"فرع جدة","city":"جدة"}') as br2 \gset
+select t.ok((select name from public.cost_centers where company_id = :'cid' and code = 'BR-JED') = 'فرع جدة', 'branches: a branch named «فرع جدة» gives the cost centre «فرع جدة», not «فرع فرع جدة» (0256)');
 select t.ok((select count(*) from public.branches b join public.cost_centers c on c.id = b.cost_center_id and c.branch_id = b.id join public.warehouses w on w.id = b.warehouse_id where b.company_id = :'cid') = 2
   and (select code from public.branches where id = :'br1') = 'RUH', 'branches: each branch gets its own cost centre and warehouse');
 select t.err($$select public.branch_save('$$ || :'cid' || $$', '{"code":"bad code!","name":"x"}')$$, 'رمز', 'branches: a code is letters and digits');
@@ -6807,7 +6808,7 @@ reset role;
 select set_config('request.jwt.claims', '', false);
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
 insert into public.legal_cases(company_id, title, kind, our_role, opponent, claim_amount, employee_id) values (:'cid', 'مطالبة عمالية بأجور', 'labor', 'defendant', 'موظف سابق', 45000, :'e_emp') returning id as lc \gset
-select t.ok((select no like 'LC-%' from public.legal_cases where id = :'lc'), 'legal: a case gets its number LC-NNNN');
+select t.ok((select no like 'CASE-%' from public.legal_cases where id = :'lc'), 'legal: a case gets its own number CASE-NNNN, apart from landed costs'' LC (0256)');
 insert into public.legal_hearings(case_id, company_id, at, place) values (:'lc', :'cid', now() + interval '3 days', 'المحكمة العمالية');
 insert into public.legal_poas(company_id, agent, scope, expires_on) values (:'cid', 'محامي المنشأة', 'الترافع والمطالبة', public.riyadh_today() + 10);
 select t.ok((select (a->>'cases_open')::int = 1 and (a->>'exposure')::numeric = 45000 and jsonb_array_length(a->'hearings') = 1 and jsonb_array_length(a->'poa_expiring') = 1 from (select public.legal_alerts(:'cid') a) x),

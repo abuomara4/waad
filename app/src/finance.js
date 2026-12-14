@@ -399,7 +399,10 @@ async function paymentForm({ dir, party, doc, amount }) {
 }
 
 /* ===== journal ===== */
-const SRC = { manual: 'يدوي', reversal: 'عكس', sales: 'مبيعات', purchase: 'مشتريات', receipt: 'قبض', payment: 'صرف', stock: 'مخزون', payroll: 'رواتب', payroll_pay: 'صرف رواتب', advance: 'سلفة', expense: 'مصروفات', opening: 'افتتاحي', sales_return: 'مرتجع مبيعات', purchase_return: 'مرتجع مشتريات', asset: 'أصول ثابتة', depreciation: 'إهلاك', trip: 'بدل انتداب', cheque: 'شيكات', closing: 'إقفال السنة', petty: 'عهدة نقدية', vehicle: 'سيارات', prepaid: 'مصروف مقدم', bank: 'كشف البنك', loan: 'قرض', guarantee: 'خطاب ضمان', zakat: 'زكاة' };
+const SRC = { manual: 'يدوي', reversal: 'عكس', sales: 'مبيعات', purchase: 'مشتريات', receipt: 'قبض', payment: 'صرف', stock: 'مخزون', payroll: 'رواتب', payroll_pay: 'صرف رواتب', advance: 'سلفة', expense: 'مصروفات', opening: 'افتتاحي', sales_return: 'مرتجع مبيعات', purchase_return: 'مرتجع مشتريات', asset: 'أصول ثابتة', depreciation: 'إهلاك', trip: 'بدل انتداب', cheque: 'شيكات', closing: 'إقفال السنة', petty: 'عهدة نقدية', vehicle: 'سيارات', prepaid: 'مصروف مقدم', bank: 'كشف البنك', loan: 'قرض', guarantee: 'خطاب ضمان', zakat: 'زكاة',
+  // every other source the books allow (0233 journal_entries_source_check): the trial found «landed» and «project» in English
+  project: 'مشاريع', pos: 'نقاط البيع', production: 'تصنيع', landed: 'تكاليف محمّلة', deferred: 'إيراد مؤجل', wht: 'ضريبة استقطاع', fx: 'فروق عملة', allocation: 'توزيع تكاليف',
+  loyalty: 'برنامج الولاء', leave_prov: 'مخصص الإجازات', lease: 'عقود الإيجار', giftcard: 'بطاقات الهدايا', contract: 'العقود', ecl: 'مخصص خسائر ائتمانية', inv_wd: 'شطب مخزون', legal: 'الشؤون القانونية' };
 VIEWS['#/journal'] = async (page, arg, q) => {
   const jf = q.get('from') || '', jt0 = q.get('to') || '', js = q.get('src') || '';   // filters: a date range and the source
   const jq = Object.assign(C(), { order: 'date.desc,created_at.desc', limit: 500 }); if (jf && jt0) jq.and = `(date.gte.${jf},date.lte.${jt0})`; else if (jf) jq.date = 'gte.' + jf; else if (jt0) jq.date = 'lte.' + jt0; if (js) jq.source = 'eq.' + js;
@@ -470,10 +473,13 @@ VIEWS['#/reports'] = async (page, arg, q) => {
   const tabs = [['tb', 'ميزان المراجعة', 'reports'], ['is', 'قائمة الدخل', 'reports'], ['bs', 'المركز المالي', 'reports'], ['cf', 'التدفقات النقدية', 'reports'], ['vat', 'إقرار الضريبة', 'vat'], ['ar', 'أعمار الذمم المدينة', 'sales'], ['ap', 'أعمار الذمم الدائنة', 'purch'], ['ledger', 'دفتر الأستاذ', 'ledger']].filter(t => can(t[2]));
   if (!tabs.length) { page.innerHTML = '<div class="note">لا تملك صلاحية التقارير.</div>'; return; }
   const r = tabs.some(t => t[0] === q.get('r')) ? q.get('r') : tabs[0][0];
+  // a report asked for by address that this account may not open: said, not silently swapped for another one (the trial: an
+  // accountant without «financial statements» opening the trial balance got the aging report)
+  const denied = q.get('r') && q.get('r') !== r;
   const from = q.get('from') || today().slice(0, 4) + '-01-01', to = q.get('to') || today();
   const acc = await accounts();
   const ranged = ['is', 'cf', 'vat', 'ledger'].includes(r);
-  page.innerHTML = `<div class="head"><div><h1>التقارير</h1></div></div><div class="seg" style="margin-bottom:14px">${tabs.map(t => `<a href="#/reports?r=${t[0]}" class="${t[0] === r ? 'on' : ''}">${t[1]}</a>`).join('')}</div>
+  page.innerHTML = `<div class="head"><div><h1>التقارير</h1></div></div>${denied ? `<div class="note bad">${esc(tr('لا تملك صلاحية هذا التقرير. يمنحها مالك المنشأة أو المدير المالي.'))}</div>` : ''}<div class="seg" style="margin-bottom:14px">${tabs.map(t => `<a href="#/reports?r=${t[0]}" class="${t[0] === r ? 'on' : ''}">${t[1]}</a>`).join('')}</div>
     <form id="rf" class="row card" style="padding:12px">${r === 'ledger' ? `<select name="code" style="width:auto">${acc.filter(a => !a.is_header).map(a => opt(a.code, a.code + ' · ' + a.name, q.get('code') || '1120')).join('')}</select>` : ''}
       ${ranged ? `<label style="margin:0">من</label><input type="date" name="from" value="${from}" style="width:auto">` : ''}<label style="margin:0">${ranged ? 'إلى' : 'حتى تاريخ'}</label><input type="date" name="to" value="${to}" style="width:auto"><button class="btn">عرض</button><button type="button" class="btn" id="rxls">Excel</button><button type="button" class="btn" id="rprint">طباعة</button></form><div id="rb">جاري التحميل…</div>`;
   $('#rxls', page).onclick = () => tablesXlsx($('#rb', page), tabs.find(t => t[0] === r)[1] + ' ' + to);

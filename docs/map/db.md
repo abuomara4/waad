@@ -160,7 +160,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0028_proration.sql**: allowance_save, salary_log
 - **0029_payroll_cutoff.sql**: payroll_cutoff_set, payroll_period
 - **0030_monthly_limits.sql**: att_month_of, month_limits_set, my_month_limits
-- **0031_hr_compliance.sql**: nitaqat_set, org_can_see, org_chart, org_visibility_set
+- **0031_hr_compliance.sql**: nitaqat_set, org_can_see, org_visibility_set
 - **0032_gosi_days.sql**: wage_month
 - **0033_custody_ramadan_ot.sql**: clearance_can, clearance_mark, custody_return, custody_save, ot_year_hours, ramadan_set
 - **0034_shift_schedules.sql**: department_shift_guard, department_shift_set, employee_shift, shift_guard, span_min
@@ -245,7 +245,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0133_agreements.sql**: agreements_due, agreements_guard
 - **0134_weekly_report.sql**: weekly_report, weekly_report_due
 - **0135_approval_delegation.sql**: can_act, delegated_pending, delegation_end, delegation_people, delegation_set, requests_route_rule, workflow_f_set
-- **0136_branches.sql**: branch_guard, branch_save, member_branch_set
+- **0136_branches.sql**: branch_guard, member_branch_set
 - **0137_branch_summary.sql**: branch_summary
 - **0138_branch_access.sql**: annual_leave_balance, branch_ok, branch_scope, can_see_payline, comp_balance, gosi_report, member_branches_set, probation_effective_end, probation_ends
 - **0139_zatca_branch_units.sql**: company_export_data, zatca_can_send, zatca_claim, zatca_doc_data, zatca_docs_guard, zatca_enqueue, zatca_prev_hash, zatca_unit_creds, zatca_unit_off, zatca_unit_onboard_failed, zatca_unit_onboard_info, zatca_unit_onboarded, zatca_unit_prev_hash, zatca_waiting
@@ -330,7 +330,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0223_rls_set_checks_2.sql**: mod_cos, my_cos
 - **0224_branch_check_once.sql**: an_open
 - **0225_it.sql**: it_alerts, it_team_set, it_ticket_note, it_ticket_open, it_ticket_update
-- **0226_legal_affairs.sql**: legal_alerts, legal_cases_emp_guard, legal_cases_no, legal_cos, legal_hearings_guard, legal_request_answer, legal_request_open, legal_team_set
+- **0226_legal_affairs.sql**: legal_alerts, legal_cases_emp_guard, legal_cos, legal_hearings_guard, legal_request_answer, legal_request_open, legal_team_set
 - **0227_governance.sql**: gov_meetings_guard, gov_resolution_progress, gov_team_set
 - **0228_approval_engine.sql**: appr_call_sql, appr_cancel, appr_execute, appr_type_ar
 - **0229_group_currencies.sql**: group_currency_set, group_fx_apply, group_fx_info, group_fx_map, group_fx_sum, group_pres_set, group_summary, my_group_ids
@@ -358,3 +358,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0253_delegation_revoke_view.sql**: dept_delegate_set
 - **0254_assistant_misses.sql**: assistant_miss_add, assistant_misses
 - **0255_attendance_today_fix.sql**: att_recalc, hr_dashboard
+- **0256_trial_departments_fixes.sql**: branch_save, legal_cases_no, org_chart, stock_invoiced_undelivered

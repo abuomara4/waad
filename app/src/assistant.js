@@ -99,12 +99,12 @@ async function asIntent(q) {
   // a figure from the company's data (before headcount: «كم موظف تحت التجربة» is about probation)
   const dd = await asData(q, n); if (dd) return dd;
   // headcount (HR, owner, admin)
-  if (isHR() && /((كم|عدد) (ال)?(موظف|عامل|عمال)|how many (employees|staff|people)|headcount)/.test(n)) {
+  if ((isHR() || has('finance')) && /((كم|عدد) (ال)?(موظف|عامل|عمال)|how many (employees|staff|people)|headcount)/.test(n)) {
     const es = await db.get('employees', { company_id: 'eq.' + S.cid, select: 'id,end_date,is_saudi' }), t = today();
     const on = es.filter(e => !e.end_date || e.end_date >= t), sa = on.filter(e => e.is_saudi).length;
     return asCard({ text: aF("عدد الموظفين على رأس العمل: {0}، منهم {1} سعوديون.", "{0} employees in service, {1} of them Saudi.", on.length, sa), go: '#/employees', goLabel: aW('الموظفون', 'Employees') });
   }
-  if (!isHR() && /((كم|عدد) (ال)?(موظف|عامل|عمال)|how many (employees|staff)|headcount)/.test(n))
+  if (!(isHR() || has('finance')) && /((كم|عدد) (ال)?(موظف|عامل|عمال)|how many (employees|staff)|headcount)/.test(n))
     return asCard({ text: aW('أعداد الموظفين وبياناتهم عند الموارد البشرية والإدارة، وليست ضمن صلاحيات حسابك.', 'Headcount and staff records are for HR and management; they are not within your account\'s permissions.') });
   // add an employee (HR)
   if (isHR() && /(اضيف|اضافه|ادخل|اسجل|ابي اسجل|add|new) (موظف|employee)/.test(n))
@@ -188,7 +188,7 @@ async function asData(q, n) {
     const t = (await asHRD()).today || {}, ab = Math.max(0, n0(t.expected) - n0(t.present));   // «expected» already leaves out leave, days off and holidays
     return asCard({ text: aF("حضور اليوم: {0} من {1}، متأخرون {2}، في إجازة {3}، ولم يسجّل حضورا بعد {4}.", "Today: {0} of {1} present, {2} late, {3} on leave, {4} not clocked in yet.", n0(t.present), n0(t.expected), n0(t.late), n0(t.leave), ab), go: '#/att', goLabel: aW('الحضور', 'Attendance') });
   }
-  if (hrQ(/(متاخر|متأخر|تاخير|late)/) && (today_ || /(كم|مين|من|who|how many)/.test(n)) && !/(خصم|ماده|نظام|سياسه|deduct)/.test(n)) {
+  if (hrQ(/(متاخر|متأخر|تاخير|late)/) && (today_ || /(كم|مين|من|who|how many)/.test(n)) && !/(خصم|ماده|نظام|سياسه|deduct|عميل|عملاء|فاتور|فواتير|سداد|تحصيل|مورد|customer|invoice|payment|supplier|overdue)/.test(n)) {
     if (!hrd) return asNo();
     // by name, from the same sheet as the attendance board (late_min > 0, also for people still at work)
     const [rows, em] = await Promise.all([db.rpc('att_sheet', { p_company: S.cid, p_from: today(), p_to: today() }), employeesMap(true)]);
@@ -265,6 +265,29 @@ async function asData(q, n) {
     const rows = await db.get('sales_invoices', { company_id: 'eq.' + S.cid, status: 'eq.posted', date: 'gte.' + from, select: 'total', limit: 5000 });
     const tot = rows.reduce((a, r) => a + n0(r.total), 0);
     return asCard({ text: (today_ ? aF("مبيعات اليوم: {0} فاتورة بمجموع {1} ريال شامل الضريبة.", "Sales today: {0} invoices, {1} SAR including VAT.", rows.length, moneyN(tot)) : aF("مبيعات هذا الشهر: {0} فاتورة بمجموع {1} ريال شامل الضريبة.", "Sales this month: {0} invoices, {1} SAR including VAT.", rows.length, moneyN(tot))), go: '#/sales', goLabel: aW('فواتير المبيعات', 'Sales invoices') });
+  }
+  // --- the books (whoever may open the financial reports): net profit, cash and bank, owed to suppliers, owed by customers ---
+  if (/(صافي الربح|صافي ربح|الارباح|الربح|كم ربحنا|خسار|net profit|profit|loss)/.test(n) && !/(هامش|نسبه|حاسب|كيف|margin|how)/.test(n)) {
+    if (!asNav('#/reports')) return asNo();
+    const y = today().slice(0, 4) + '-01-01', rows = await db.rpc('income_statement', { p_company: S.cid, p_from: y, p_to: today() });
+    const sum = k => rows.filter(r => r.section === k).reduce((a, r) => a + n0(r.amount), 0), np = rows.find(r => r.section === 'net_profit');
+    return asCard({ text: aF('من بداية السنة حتى اليوم: الإيرادات {0} ريال، وصافي الربح {1} ريال.', 'From the start of the year to today: revenue SAR {0}, net profit SAR {1}.', moneyN(sum('revenue')), moneyN(np ? n0(np.amount) : 0)), go: '#/reports?r=is', goLabel: aW('قائمة الدخل', 'Income statement') });
+  }
+  if (/(رصيد البنك|رصيد الصندوق|رصيدنا|النقد|السيوله|كم في البنك|كم عندنا فلوس|bank balance|cash balance|cash)/.test(n) && !/(تدفق|كيف|حاسب|flow|how)/.test(n)) {
+    if (!asNav('#/reports')) return asNo();
+    const tb = await db.rpc('trial_balance', { p_company: S.cid, p_as_of: today() }), bal = re => tb.filter(r => re.test(r.code)).reduce((a, r) => a + n0(r.debit) - n0(r.credit), 0);
+    return asCard({ text: aF('الرصيد اليوم: البنك {0} ريال، والصندوق {1} ريال، والمجموع {2} ريال.', 'Balance today: bank SAR {0}, cash box SAR {1}, total SAR {2}.', moneyN(bal(/^112/)), moneyN(bal(/^111/)), moneyN(bal(/^11[12]/))), go: '#/reports?r=tb', goLabel: aW('ميزان المراجعة', 'Trial balance') });
+  }
+  if (/(موردين|الموردين|للموردين|مورد|suppliers?|payables?)/.test(n) && /(كم|علينا|مستحق|ندين|ديون|رصيد|owe|due|how much|balance)/.test(n)) {
+    if (!asNav('#/reports')) return asNo();
+    const rows = await db.rpc('aging', { p_company: S.cid, p_kind: 'purchase', p_as_of: today() }), tot = rows.reduce((a, r) => a + n0(r.net), 0), od = rows.reduce((a, r) => a + n0(r.d1_30) + n0(r.d31_60) + n0(r.d61_90) + n0(r.d90_plus), 0);
+    return asCard({ text: aF('المستحق للموردين: {0} ريال، منها {1} ريال تجاوزت موعد السداد.', 'Owed to suppliers: SAR {0}, of which SAR {1} is past due.', moneyN(tot), moneyN(od)), list: rows.filter(r => n0(r.net) > 0).sort((a, b) => n0(b.net) - n0(a.net)).slice(0, 5).map(r => `${r.party} · ${moneyN(n0(r.net))}`), go: '#/reports?r=ap', goLabel: aW('أعمار الموردين', 'Payables aging') });
+  }
+  if (/(المشاريع|مشاريع|مشروع|projects?)/.test(n) && /(حاله|وضع|كم|متاخر|نسبه|انجاز|status|how many|progress)/.test(n) && !/(كيف|اضيف|how to|add)/.test(n)) {
+    if (!asNav('#/projects')) return asNo();
+    const ps = (await db.rpc('project_summary', { p_company: S.cid })).filter(p => p.status !== 'closed' && p.status !== 'cancelled');
+    return asCard({ text: ps.length ? aF('المشاريع القائمة: {0}.', 'Running projects: {0}.', ps.length) : aW('لا توجد مشاريع قائمة.', 'There are no running projects.'),
+      list: ps.slice(0, 6).map(p => `${p.name} · ${aF('المهام المنجزة {0} من {1}', 'tasks done {0} of {1}', n0(p.tasks_done), n0(p.tasks))}${n0(p.budget) ? ' · ' + aF('الميزانية {0} ريال', 'budget SAR {0}', moneyN(n0(p.budget))) : ''}`), go: '#/projects', goLabel: aW('المشاريع', 'Projects') });
   }
   // --- stock, projects, service ---
   if (/(حد الطلب|اعاده الطلب|نقص|ناقص|خلص|قرب يخلص|reorder|low stock|running out)/.test(n) && /(مخزون|اصناف|صنف|بضاعه|stock|items?)/.test(n)) {
@@ -391,8 +414,15 @@ function asBridge(q) {
     return /نهاية/.test(m.ar) ? `كم نهاية خدمة موظف راتبه ${w} ريال وخدم ${o} سنة` : `كم أجر ${o} ساعات اضافي لراتب ${w} ريال`; }
   return m.ar;
 }
+// a question naming another of this person's companies: Rasheed answers for the open one only, and says so (the trial: the parent's
+// sales given for a sister company's name without a word)
+function asOtherCo(q) {
+  const n = AE.norm(q), cur = (S.companies || []).find(c => c.company_id === S.cid);
+  const o = (S.companies || []).find(c => c.company_id !== S.cid && c.name && AE.norm(c.name).length > 3 && n.includes(AE.norm(c.name)));
+  return o ? asCard({ text: aF('أجيب عن المنشأة المفتوحة الآن «{0}» فقط. لأرقام «{1}» انتقل إليها من قائمة المنشآت ثم اسألني.', 'I answer for the company open now, «{0}», only. For «{1}»\'s figures, switch to it from the company list and ask me there.', new String(cur ? cur.name : ''), new String(o.name)) }) : null;   // String objects: a name is never run through the dictionary (aF translates Arabic words)
+}
 async function asAnswer(q) {
-  try { const qa = asBridge(q); if (qa) { const r = (await asIntent(qa)) || asSearch(qa); if (r) return r; }
+  try { const oc = asOtherCo(q); if (oc) return oc; const qa = asBridge(q); if (qa) { const r = (await asIntent(qa)) || asSearch(qa); if (r) return r; }
     return (await asIntent(q)) || asSearch(q) || asMiss(q) || asCard({ text: aW('ما عندي إجابة مؤكدة عن هذا السؤال، وما أجاوب إلا بما أعرفه من نظام وعد ونظام العمل وبيانات منشأتك المسموحة لك. جرب صياغة أخرى، أو اختر من الاقتراحات، أو راسل فريق الدعم.', 'I do not have a sure answer to this. I only answer from Waad, the Labor Law and the company data you may see. Try other words, pick a suggestion, or write to support.'), go: navItems().some(i => i.h === '#/support') ? '#/support' : '#/guide', goLabel: navItems().some(i => i.h === '#/support') ? aW('الدعم الفني', 'Support') : aW('دليل الاستخدام', 'User guide'), sugg: true }); }
   catch (e) { return asCard({ text: aW('تعذر جلب البيانات الآن: ', 'Could not fetch the data now: ') + (e.message || e) }); }
 }

@@ -348,7 +348,12 @@ async function dashGroup(box, title) {
     const rows = await db.rpc('group_balance_sheet', { p_group: g.id, p_as_of: to }), tot = k => rows.filter(x => x.section === k).reduce((a, x) => a + n0(x.amount), 0);
     body = `<div class="card">${tbl([{ t: 'القسم', h: x => esc(tr(sec[x.section])) }, { t: 'الحساب', h: x => `${x.code && x.code !== 'IC' ? `<span class="num">${esc(x.code)}</span> ` : ''}${x.code === 'IC' ? `<b class="bad">${esc(tr(x.name))}</b>` : esc(tr(x.name))}` }, ...coCols, elCol,
       { t: 'المجموعة', r: 1, h: x => `<b>${money(x.amount)}</b>` }], rows, { empty: 'لا توجد أرصدة' })}
-      <p>${esc(tr('الأصول'))} <b class="num">${money(tot('asset'))}</b> · ${esc(tr('الخصوم وحقوق الملكية'))} <b class="num">${money(tot('liab') + tot('equity'))}</b></p></div>`;
+      <p>${esc(tr('الأصول'))} <b class="num">${money(tot('asset'))}</b> · ${esc(tr('الخصوم وحقوق الملكية'))} <b class="num">${money(tot('liab') + tot('equity'))}</b></p></div>
+      // the elimination takes out the investment's cost (0236); if the parent never booked it, the group's assets come out short by it
+      // with the balance sheet still balancing (the 2026-12-14 trial: 40,000 missing): say so
+      ${(() => { const inv = -n0((rows.find(x => x.code === 'INV') || {}).amount), sp = ['INV', 'GW', 'ASSOC', 'RETFV', 'IC'];
+        const booked = rows.filter(x => x.section === 'asset' && !sp.includes(x.code) && /استثمار|invest/i.test(x.name || '')).reduce((a, x) => a + n0(x.amount) - n0(x.elim), 0);
+        return inv > 0.005 && booked + 0.005 < inv ? `<div class="note bad">${esc(tr('يُستبعد في التوحيد استثمار في الشركات التابعة بتكلفة'))} <b class="num">${money(inv)}</b>${esc(tr('، وحسابات الاستثمار في دفاتر الشركات لا تحمل إلا'))} <b class="num">${money(booked)}</b>. ${esc(tr('سجّل الاستثمار في دفاتر الشركة الأم (حساب «استثمارات في شركات تابعة») وإلا ظهرت أصول المجموعة أقل بالفرق.'))}</div>` : ''; })()}`;
   } else if (v === 'ic') {
     const rows = (await db.rpc('group_ic_recon', { p_group: g.id, p_from: from, p_to: to })).filter(r => n0(r.invoiced) || n0(r.recorded) || n0(r.receivable) || n0(r.payable));
     const diff = (a, b) => Math.abs(n0(a) - n0(b)) < 0.01 ? `<span class="badge ok">${esc(tr('مطابق'))}</span>` : `<span class="badge bad">${money(n0(a) - n0(b))}</span>`;

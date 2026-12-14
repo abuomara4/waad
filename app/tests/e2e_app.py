@@ -2063,7 +2063,7 @@ with sync_playwright() as pw:
     ok(sql("select count(*) from legal_requests where subject = 'مراجعة عقد الإيجار' and no like 'LR-%'") == '1', 'legal: an employee sends a contract-review request')
     go(o, '#/legal'); o.wait_for_selector('#lgcn'); o.click('#lgcn'); o.wait_for_selector('#dlg[open] input[name=title]'); o.fill('#dlg input[name=title]', 'مطالبة مورد بفواتير'); o.fill('#dlg input[name=claim]', '120000'); o.click('#mok'); o.wait_for_timeout(800)
     o.locator('#lgbody tbody tr', has_text='مطالبة مورد بفواتير').first.click(); o.wait_for_selector('#dlg[open] input[name=hat]'); o.fill('#dlg input[name=hat]', (__import__('datetime').datetime.now() + __import__('datetime').timedelta(days=3)).strftime('%Y-%m-%dT10:00')); o.fill('#dlg input[name=hpl]', 'المحكمة التجارية'); o.click('#mok'); o.wait_for_timeout(800)
-    ok(sql("select count(*) from legal_cases where title = 'مطالبة مورد بفواتير' and no like 'LC-%'") == '1' and sql("select count(*) from legal_hearings") == '1', 'legal: a case with its number and a hearing')
+    ok(sql("select count(*) from legal_cases where title = 'مطالبة مورد بفواتير' and no like 'CASE-%'") == '1' and sql("select count(*) from legal_hearings") == '1', 'legal: a case with its number and a hearing')
     go(o, '#/legal?t=requests'); o.wait_for_selector('#lgbody tbody tr'); o.locator('#lgbody tbody tr', has_text='مراجعة عقد الإيجار').first.click(); o.wait_for_selector('#dlg[open] #lra'); o.fill('#dlg #lra', 'العقد سليم مع تعديل مدة الإشعار'); o.click('#mok'); o.wait_for_timeout(800)
     ok(sql("select status from legal_requests where subject = 'مراجعة عقد الإيجار'") == 'answered', 'legal: the request is answered')
     # 0227: governance — a board, a meeting, a resolution assigned to an employee who reports it done; the authority matrix for everyone
@@ -2409,6 +2409,8 @@ with sync_playwright() as pw:
     ok('حضور اليوم' in ask('كم الحاضرين اليوم؟') and 'السعوديون' in ask('كم نسبة التوطين؟') and 'تحت فترة التجربة' in ask('كم موظف تحت التجربة؟'), 'assistant: attendance today, Saudization and probation from the HR dashboard figures')
     ok('ما عندي إجابة مؤكدة' in ask('وش افضل مطعم شاورما في الرياض'), 'assistant: a question outside Waad gets «no sure answer», not something near')
     ok('28,000.00' in ask('كم نهاية خدمة موظف راتبه 8000 ريال وخدم 6 سنين'), 'assistant: six years of service are exactly six (5 × half a month + 1 × a month = 28,000; the trial got 28,044)')
+    ok('المتأخرون اليوم' not in ask('مين العملاء المتأخرين في السداد؟'), 'assistant: overdue customers are not answered with late employees (departments trial)')
+    ok('صافي الربح' in ask('كم صافي الربح هذه السنة؟') and 'البنك' in ask('كم رصيد البنك؟'), 'assistant: net profit and the bank balance from the books (departments trial)')
     # a question in a worker's own language is matched to Rasheed's own question (the trial: about 1.5 of 25 understood)
     ok('السعوديون' in ask('What is our Saudization rate?') and 'على رأس العمل' in ask('कितने कर्मचारी हैं?') and 'المادة 109' in ask('年假有多少天？') and 'المتأخرون اليوم' in ask('Who is late today?'),
        'assistant: English, Hindi and Chinese questions are understood and answered')
