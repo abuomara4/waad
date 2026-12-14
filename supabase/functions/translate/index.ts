@@ -6,17 +6,18 @@
 // {off: true} and the app shows the messages as written.
 // Before the outside service (0250): the workplace phrasebook (everyday work sentences, «مرحبا {name}» for the company's own
 // employees), then the same text already translated inside the same company (tr_memo; never across companies, never confidential
-// reports). Only what neither knows goes out; the characters answered inside Waad are counted as saved.
+// reports), then (0251) the same short, impersonal text already translated anywhere in Waad (tr_shared). Only what none of them knows
+// goes out; the characters answered inside Waad are counted as saved.
 import { batch, cleanIds, msLang, okLang, okSrc, rowsFrom, SOURCES, type Lang } from '../_shared/translate.ts';
-import { buildIndex, guessLang, lookup, nameBook } from '../_shared/phrases.ts';
-import { PHRASEBOOK } from '../_shared/phrasebook.ts';
+import { guessLang, lookup, nameBook, shareable, unpackIndex } from '../_shared/phrases.ts';
+import { PHRASE_INDEX } from '../_shared/phrase_index.ts';   // packed from phrasebook.ts at build time (make_phrase_index.ts)
 
 const URL_ = Deno.env.get('SUPABASE_URL')!, ANON = Deno.env.get('SUPABASE_ANON_KEY')!, SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const KEY = (Deno.env.get('AZURE_TRANSLATOR_KEY') || '').trim(), REGION = (Deno.env.get('AZURE_TRANSLATOR_REGION') || '').trim().toLowerCase();   // a pasted key may carry spaces or a line break
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const SV = { apikey: SERVICE, Authorization: 'Bearer ' + SERVICE };
-const IDX = buildIndex(PHRASEBOOK);
+const IDX = unpackIndex(PHRASE_INDEX);
 const sha = async (t: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t.trim())))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 // the messages as the caller sees them
@@ -57,10 +58,11 @@ Deno.serve(async req => {
     let rest = mine.filter(p => !out[p.id]), saved = 0;
     const fresh: { src: string; ref: string; lang: Lang; body: string; same: boolean }[] = [];
     // 1. the phrasebook (names: the company's employees, read here with the service key and never sent anywhere)
+    let books = new Map<string, ReturnType<typeof nameBook>>();
     if (rest.length) {
       const er = await fetch(`${URL_}/rest/v1/employees?company_id=in.(${cos.join(',')})&select=company_id,full_name,full_name_en&limit=20000`, { headers: SV });
       const ppl = er.ok ? (await er.json()) as { company_id: string; full_name: string; full_name_en: string | null }[] : [];
-      const books = new Map(cos.map(c => [c, nameBook(ppl.filter(x => x.company_id === c).map(x => ({ ar: x.full_name, en: x.full_name_en })))]));
+      books = new Map(cos.map(c => [c, nameBook(ppl.filter(x => x.company_id === c).map(x => ({ ar: x.full_name, en: x.full_name_en })))]));
       rest = rest.filter(p => {
         const r = lookup(IDX, p.body, lang, books.get(p.company_id));
         if (!r) return true;
@@ -77,6 +79,18 @@ Deno.serve(async req => {
       const key = new Map(got.map(g => [g.company_id + ':' + g.h, g]));
       rest = rest.filter(p => {
         const g = key.get(p.company_id + ':' + hs.get(p.id)); if (!g) return true;
+        fresh.push({ src, ref: p.id, lang, body: g.same ? p.body : g.body, same: g.same }); saved += p.body.length; return false;
+      });
+    }
+    // 2b. the same short, impersonal text already translated anywhere in Waad (shared by every company; never confidential reports,
+    //     never a message naming one of the company's employees, a long number, an e-mail or a link)
+    const share = new Set(memo ? rest.filter(p => shareable(p.body, books.get(p.company_id))).map(p => p.id) : []);
+    if (share.size) {
+      const sh = [...new Set(rest.filter(p => share.has(p.id)).map(p => hs.get(p.id)!))];
+      const sr = await fetch(`${URL_}/rest/v1/tr_shared?lang=eq.${lang}&h=in.(${sh.join(',')})&select=h,body,same`, { headers: SV });
+      const got = new Map((sr.ok ? (await sr.json()) as { h: string; body: string; same: boolean }[] : []).map(g => [g.h, g]));
+      rest = rest.filter(p => {
+        const g = share.has(p.id) && got.get(hs.get(p.id)!); if (!g) return true;
         fresh.push({ src, ref: p.id, lang, body: g.same ? p.body : g.body, same: g.same }); saved += p.body.length; return false;
       });
     }
@@ -112,6 +126,8 @@ Deno.serve(async req => {
         const mem = rows.map(r => ({ company_id: co.get(r.ref), lang, h: hs.get(r.ref), body: r.body, same: r.same })).filter(m => m.company_id && m.h);
         if (mem.length) await fetch(`${URL_}/rest/v1/tr_memo`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify(mem) }).catch(() => {});
       }
+      const shr = rows.filter(r => share.has(r.ref)).map(r => ({ lang, h: hs.get(r.ref), body: r.body, same: r.same })).filter(m => m.h);
+      if (shr.length) await fetch(`${URL_}/rest/v1/tr_shared`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify(shr) }).catch(() => {});
       for (const r of rows) out[r.ref] = { t: r.body, same: r.same };
     }
     return reply({ tr: out });

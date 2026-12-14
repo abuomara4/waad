@@ -65,3 +65,13 @@ Deno.test('the language of a message: by its script, and Filipino or English by 
   assertEquals(guessLang(ix, 'मेरी तनख्वाह'), 'hi'); assertEquals(guessLang(ix, 'বেতন কবে'), 'bn'); assertEquals(guessLang(ix, '工资什么时候发'), 'zh');
   assertEquals(guessLang(ix, '👍 123'), null);
 });
+import { shareable } from './phrases.ts';
+Deno.test('shared memory: short impersonal messages only (no employee name, long number, e-mail or link)', () => {
+  const nb = nameBook([{ ar: 'أحمد علي', en: 'Ahmed Ali' }]);
+  assertEquals(shareable('Pupunta na ako sa site ngayon', nb), true);
+  assertEquals(shareable('أحمد تعال المكتب', nb), false);
+  assertEquals(shareable('call ahmed ali now', nb), false);
+  assertEquals(shareable('رقمي 0551234567', nb), false);
+  assertEquals(shareable('send it to a@b.com', nb), false);
+  assertEquals(shareable('x'.repeat(201), nb), false);
+});

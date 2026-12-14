@@ -9,7 +9,7 @@ import { asciiDigits, KIND_OF, type Kind, needsBare, parseSlot, renderSlot, SLOT
 export type Entry = { t: Record<Lang, string>; v?: Partial<Record<Lang, string[]>> };
 export type Person = { ar?: string | null; en?: string | null };
 type Hit = { i: number; l: Lang; q: boolean };
-type Tpl = { re: RegExp; kinds: Kind[]; i: number; l: Lang; lit: number; src: string };
+type Tpl = { rx?: RegExp; kinds: Kind[]; i: number; l: Lang; lit: number; src: string };   // rx: compiled on first use
 export type Index = { exact: Map<string, Hit>; tpl: Tpl[]; keys: [string, Tpl[]][]; loose: Tpl[]; words: Map<string, Set<Lang>>; pb: Entry[] };
 type Names = Map<string, { ar: string; en: string }>;
 
@@ -31,6 +31,13 @@ export function norm(s: string): string {
     .replace(/\s+/g, ' ').trim();
 }
 
+// a wording's key in the index: a 53-bit fingerprint of its normalised text (two FNV-1a hashes), written in base 36, so the packed
+// index carries ~11 characters per wording instead of the text (a false match needs two of 200,000 keys among 9·10^15 values)
+export function kh(s: string): string {
+  let a = 0x811c9dc5, b = 0x050c5d1f;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = Math.imul(b ^ c, 0x01000193) ^ (b >>> 15); }
+  return ((a >>> 11) * 4294967296 + (b >>> 0)).toString(36);
+}
 const isQ = (s: string) => /[?؟？]\s*$/u.test(String(s).trim());
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const withSlots = (s: string) => String(s).replace(PH, (_, k: Kind) => SLOT[k]);
@@ -47,14 +54,13 @@ export function buildIndex(pb: Entry[]): Index {
         seen.add(sk);
         const kinds = [...k].filter(c => KIND_OF[c]).map(c => KIND_OF[c]);
         if (kinds.length) {
-          const re = '^' + [...k].map(c => (KIND_OF[c] ? '(.{1,40}?)' : esc(c))).join('') + '$';
-          tpl.push({ re: new RegExp(re, 'u'), kinds, i, l, lit: k.length - kinds.length, src: k });
+          tpl.push({ kinds, i, l, lit: k.length - kinds.length, src: k });
         } else {
           // a question and a statement typed alike («جاهز؟» / «جاهز.») are told apart by the question mark; a wording with one meaning
           // matches with or without it (people often leave it out)
-          const q = isQ(String(raw)), was = exact.get(k);
-          if (!was) exact.set(k, { i, l, q });
-          else if (was.q !== q && was.i !== i) exact.set(k + (q ? ' ?' : ' .'), { i, l, q });
+          const q = isQ(String(raw)), was = exact.get(kh(k));
+          if (!was) exact.set(kh(k), { i, l, q });
+          else if (was.q !== q && was.i !== i) exact.set(kh(k + (q ? ' ?' : ' .')), { i, l, q });
         }
       }
     }
@@ -69,6 +75,42 @@ export function buildIndex(pb: Entry[]): Index {
     if (!by.has(piece)) by.set(piece, []); by.get(piece)!.push(t);
   }
   return { exact, tpl, keys: [...by.entries()], loose, words, pb };
+}
+
+const reOf = (t: Tpl) => t.rx || (t.rx = new RegExp('^' + [...t.src].map(c => (KIND_OF[c] ? '(.{1,40}?)' : esc(c))).join('') + '$', 'u'));
+
+// The index, packed at build time (make_phrase_index.ts → phrase_index.ts) so the translate function starts in a fraction of a
+// second within its CPU and memory limits: the seven shown sentences per meaning, every wording's key, the wordings with slots and
+// the Latin words for guessLang. The other ways of typing (the `v` lists) are needed only to build it, not to answer.
+type Packed = { t: string[][]; ex: string; tp: [string, string, number, number, number][]; keys: [string, number[]][]; loose: number[]; words: [string, number][] };
+const LS: Lang[] = ['ar', 'en', 'ur', 'hi', 'tl', 'bn', 'zh'];
+export function packIndex(ix: Index): Packed {
+  const tpn = new Map(ix.tpl.map((t, n) => [t, n]));
+  return {
+    t: ix.pb.map(e => LS.map(l => e.t[l])),
+    // every wording: its 11-character key and a 4-character code (meaning, language, question mark), back to back
+    ex: [...ix.exact].map(([k, h]) => k.padStart(11, '0') + (h.i * 16 + LS.indexOf(h.l) * 2 + (h.q ? 1 : 0)).toString(36).padStart(4, '0')).join(''),
+    tp: ix.tpl.map(t => [t.src, t.kinds.join(''), t.i, LS.indexOf(t.l), t.lit]),
+    keys: ix.keys.map(([p, ts]) => [p, ts.map(t => tpn.get(t)!)]),
+    loose: ix.loose.map(t => tpn.get(t)!),
+    words: [...ix.words].map(([w, ls]) => [w, [...ls].reduce((m, l) => m | (1 << LS.indexOf(l)), 0)]),
+  };
+}
+export function unpackIndex(p: Packed): Index {
+  const tpl: Tpl[] = p.tp.map(([src, ks, i, li, lit]) => ({ src, kinds: [...ks] as Kind[], i, l: LS[li], lit }));
+  return {
+    pb: p.t.map(r => ({ t: Object.fromEntries(LS.map((l, j) => [l, r[j]])) as Record<Lang, string> })),
+    exact: (() => {
+      const m = new Map<string, Hit>();
+      for (let o = 0; o < p.ex.length; o += 15) {
+        const k = p.ex.slice(o, o + 11).replace(/^0+(?=.)/, ''), c = parseInt(p.ex.slice(o + 11, o + 15), 36);
+        m.set(k, { i: c >> 4, l: LS[(c >> 1) & 7], q: !!(c & 1) });
+      }
+      return m;
+    })(),
+    tpl, keys: p.keys.map(([w, ns]) => [w, ns.map(n => tpl[n])]), loose: p.loose.map(n => tpl[n]),
+    words: new Map(p.words.map(([w, m]) => [w, new Set(LS.filter((_, j) => m & (1 << j)))])),
+  };
 }
 
 // the company's people by every way their name may be written: the full name and the first name, in Arabic and in English
@@ -91,14 +133,14 @@ const nameFor = (v: { ar: string; en: string }, lang: Lang) => (lang === 'ar' ||
 function one(idx: Index, part: string, lang: Lang, names: Names): { t: string; same: boolean } | null {
   const k = norm(part);
   if (!k) return { t: part, same: true };
-  const q = isQ(part), h0 = idx.exact.get(k), h = (h0 && h0.q !== q && idx.exact.get(k + (q ? ' ?' : ' .'))) || h0;
+  const q = isQ(part), h0 = idx.exact.get(kh(k)), h = (h0 && h0.q !== q && idx.exact.get(kh(k + (q ? ' ?' : ' .')))) || h0;
   if (h) return h.l === lang ? { t: part, same: true } : { t: idx.pb[h.i].t[lang], same: false };
   const cand: Tpl[] = [...idx.loose];
   for (const [piece, ts] of idx.keys) if (k.includes(piece)) cand.push(...ts);
   cand.sort((a, b) => b.lit - a.lit);
   for (const tp of cand) {
     if (tp.kinds.includes('n') && !names.size) continue;
-    const m = tp.re.exec(k); if (!m) continue;
+    const m = reOf(tp).exec(k); if (!m) continue;
     const vals: (Val | { k: 'n'; who: { ar: string; en: string } })[] = []; let ok = true;
     tp.kinds.forEach((kind, j) => {
       if (!ok) return;
@@ -182,4 +224,15 @@ export function guessLang(idx: Index, text: string): Lang | null {
   if (!top.length || known / toks.length < 0.5) return null;
   const [l1, s1] = top[0], s2 = top[1]?.[1] || 0;
   return (l1 === 'tl' || l1 === 'en') && s1 >= 1 && s1 >= 2 * s2 ? l1 : null;
+}
+
+// Waad's shared memory (0251): a message translated once is reused by every company when it is short and carries nothing personal:
+// at most 200 characters, no long number (phone, id, account), no e-mail or link, and no word that is the name of one of the writing
+// company's employees (a typed name keeps the message inside its company). Confidential reports never (the caller checks the source).
+export function shareable(text: string, names: Names = new Map()): boolean {
+  const t = String(text || '').trim();
+  if (!t || t.length > 200 || /\d{5,}/.test(asciiDigits(t).replace(/[\s-]/g, '')) || /@|https?:|www\./i.test(t)) return false;
+  const w = norm(t).split(' ');
+  for (let i = 0; i < w.length; i++) if (names.has(w[i]) || (i + 1 < w.length && names.has(w[i] + ' ' + w[i + 1]))) return false;
+  return true;
 }
