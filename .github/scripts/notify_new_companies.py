@@ -1011,7 +1011,7 @@ def weekly():
             dg = json.loads(psql("select public.owner_digest('%s', '%s')" % (r['company_id'], r['week_from'])))
             pdfs = digest_pdfs(r['name'], dg)
             body = digest_mail_text(r['name'], dg) if pdfs else digest_text(r['name'], dg)
-        if body is None or mail(r['email'], 'وعد: ملخصك الأسبوعي · %s | Your weekly summary' % r['name'], body, None if pdfs else digest_html(r['name'], dg), pdfs):
+        if body is None or mail(r['email'], 'وعد: ملخصك الأسبوعي · %s | Your weekly summary' % r['name'], body, digest_cover_html(r['name'], dg) if pdfs else digest_html(r['name'], dg), pdfs):   # always a designed part: plain text has no riyal sign (owner 2026-12-15)
             psql("update public.companies set weekly_report_sent = '%s' where id = '%s'" % (r['week_from'], r['company_id']))
             n += body is not None; skip += body is None
     print('weekly: sent %d, nothing to report %d, of %d due' % (n, skip, len(rows)))

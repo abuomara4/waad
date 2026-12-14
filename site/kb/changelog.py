@@ -3,7 +3,7 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('14 ديسمبر 2026', '14 December 2026', [
-  ('التقرير اليومي بالبريد يعرض رمز الريال الرسمي للمبالغ السالبة أيضا (كان يظهر مربع صورة و«SAR»)', 'The daily report e-mail shows the official riyal sign for negative amounts too (a broken image and «SAR» showed before)'),
+  ('تقارير البريد كلها (اليومي والأسبوعي والشهري والربعي) تعرض رمز الريال الرسمي، والمبالغ السالبة به أيضا باللون الأحمر؛ والأسبوعي المرفق بملفات PDF صار برسالة مصممة بدل النص العادي', 'Every report e-mail (daily, weekly, monthly, quarterly) shows the official riyal sign, negative amounts too in red; the weekly one sent with PDF files now comes as a designed e-mail instead of plain text'),
   ('من يفتح برابط صفحةً لقسم ليس له (المبيعات أو المشتريات أو المخزون أو المشاريع) يرى لمن هي بدل «غير موجود»، ورسائل الصلاحيات تسمّي الصلاحية بالكلمات', 'Opening by link a page of a department that is not yours (sales, purchasing, stock or projects) says whom it is for instead of «not found», and permission messages name the permission in words'),
   ('التنقل بين منشآتك لا يُبقي شيئا من المنشأة السابقة: الموظفون والمستودعات ومراكز التكلفة والعملات تُقرأ من جديد', 'Moving between your companies keeps nothing from the previous one: employees, warehouses, cost centres and currencies are read again'),
   ('شاشة الأصناف تعرض الموجود في المستودع فعليا مع المفوتر بانتظار التسليم والمسلّم بانتظار الفوترة', 'The items screen shows what is physically in the warehouse, with what is invoiced awaiting delivery and delivered awaiting invoice'),
