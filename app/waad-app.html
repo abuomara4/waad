@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="eaf778ff8938">
+<meta name="waad-build" content="c7223feb580b">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -1078,7 +1078,9 @@ const hrAny = () => !!(S.perms && [...S.perms].some(p => p.startsWith('hr_')));
 const isHR = () => has('owner', 'admin', 'hr');
 
 function toast(m) { const t = $('#toast'); t.textContent = String(m == null ? '' : m).replace(NOTANWEEN, ''); t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
-function showErr(where, e) { const box = typeof where === 'string' ? $(where) : where; const m = e && e.message ? e.message : String(e); if (box) { box.innerHTML = `<div class="err" role="alert">${esc(m)}</div>`; try { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (x) {} } else toast(m); }
+// a server message naming a permission by its code («reports») names it in words (FPERMS, hr.js), as the permissions page does
+const errWords = m => String(m).replace(/«([a-z_]+)»/g, (x, k) => (typeof FPERMS !== 'undefined' && FPERMS[k] ? '«' + FPERMS[k] + '»' : x));
+function showErr(where, e) { const box = typeof where === 'string' ? $(where) : where; const m = errWords(e && e.message ? e.message : String(e)); if (box) { box.innerHTML = `<div class="err" role="alert">${esc(m)}</div>`; try { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (x) {} } else toast(m); }
 function formData(f) { const o = {}; for (const el of f.elements) { if (!el.name) continue; if (el.type === 'checkbox') o[el.name] = el.checked; else o[el.name] = el.value.trim(); } return o; }
 const blank = v => v === '' || v == null ? null : v;
 const snSplit = v => [...new Set(String(v || '').split(/[\n,;،]+/).map(x => x.trim()).filter(Boolean))];
@@ -2063,12 +2065,13 @@ async function route() {
   // a staff member without a department role or a personal permission: a department screen typed by address shows who it is for, not an empty page with its buttons
   { const md = routeModule(path), lim = (plainEmp() || (has('manager') && !has('owner', 'admin', 'hr', 'finance', 'accountant', 'storekeeper'))) && !(S.perms && S.perms.size);
     // HR (or anyone) without that department's permission too: the 2026-12-14 trial got «الفاتورة غير موجودة» and «أضف عميلا أولا» instead
-    if ((lim || (has('hr') && !has('owner', 'admin', 'finance', 'accountant', 'storekeeper') && !can(md))) && ['finance', 'sales', 'purch', 'stock', 'proj'].includes(md) && !/^#\/my/.test(key) && ![...document.querySelectorAll('#nav a[href]')].some(x => x.getAttribute('href').split('?')[0] === key)) {
+    // and anyone below the owner and admin without that department (the sweep: a sales user got «الأمر غير موجود» on a purchase order)
+    if ((lim || (has('hr') && !has('owner', 'admin', 'finance', 'accountant', 'storekeeper') && !can(md)) || (!has('owner', 'admin') && ['sales', 'purch', 'stock', 'proj'].includes(md) && !can(md))) && ['finance', 'sales', 'purch', 'stock', 'proj'].includes(md) && !/^#\/my/.test(key) && ![...document.querySelectorAll('#nav a[href]')].some(x => x.getAttribute('href').split('?')[0] === key)) {
       page.innerHTML = `<div class="note">${esc(tr({ finance: 'هذه الصفحة للمالية والمحاسبة.', sales: 'هذه الصفحة لفريق المبيعات.', purch: 'هذه الصفحة لفريق المشتريات.', stock: 'هذه الصفحة لأمين المخزن.', proj: 'هذه الصفحة لإدارة المشاريع.' }[md]))}</div>`; return; } }
   if (!modOn(routeModule(path))) { page.innerHTML = `<div class="note">${esc(tr('هذا القسم غير مشمول في باقة منشأتك.'))} ${IN_APP ? '' : has('owner') ? esc(tr('لتفعيله تواصل مع إدارة وعد.')) : esc(tr('راجع مالك المنشأة.'))}</div>`; return; }
   appReady();
   try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); msgTr(page); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home' && typeof guideWelcome === 'function') guideWelcome(page); if (key === '#/home' && typeof welcomeCard === 'function') welcomeCard(page); }
-  catch (e) { if (e.status === 401 && !S.session) { if (!$('#af')) authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); return; } /* a late answer from a page left behind never replaces a sign-in screen already shown */ if (page.isConnected) page.innerHTML = `<div class="err">${esc(e.message)}</div><p style="margin-top:10px"><button type="button" class="btn" onclick="history.length > 1 ? history.back() : (location.hash = '#/home')">${esc(tr('رجوع'))}</button> <a class="btn" href="#/home">${esc(tr('الرئيسية'))}</a></p>`; }
+  catch (e) { if (e.status === 401 && !S.session) { if (!$('#af')) authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); return; } /* a late answer from a page left behind never replaces a sign-in screen already shown */ if (page.isConnected) page.innerHTML = `<div class="err">${esc(errWords(e.message))}</div><p style="margin-top:10px"><button type="button" class="btn" onclick="history.length > 1 ? history.back() : (location.hash = '#/home')">${esc(tr('رجوع'))}</button> <a class="btn" href="#/home">${esc(tr('الرئيسية'))}</a></p>`; }
 }
 window.addEventListener('hashchange', () => /(^#|&)(access_token|error_code)=/.test(location.hash) ? boot() : !S.session && legalHash() ? legalView(legalHash()) : !S.session && $('#lback') ? authView() : ADMIN ? (S.platform && $('#ppage') ? platformView() : null) : S.platform && /^#\/platform/.test(location.hash) ? (location.href = ADMIN_URL) : S.platform && !$('#page') ? boot() : route());
 window.addEventListener('hashchange', () => { if (!ADMIN && Date.now() - BELL_AT > 60000) drawBell(); });
@@ -7305,7 +7308,7 @@ function partyClean(k, v) {
 VIEWS['#/parties'] = async (page, kind) => {
   kind = kind === 'supplier' ? 'supplier' : 'customer';
   const cust = kind === 'customer', rows = await db.get('parties', Object.assign(C(), { kind: 'eq.' + kind, order: 'active.desc,name' }));
-  const scm = {}; if (!cust) (await db.rpc('supplier_scorecard', { p_company: S.cid }).catch(() => [])).forEach(x => scm[x.party_id] = x);
+  const scm = {}; if (!cust && can('purch')) (await db.rpc('supplier_scorecard', { p_company: S.cid }).catch(() => [])).forEach(x => scm[x.party_id] = x);
   const reps = cust ? Object.values(await employeesMap()).filter(e => !e.end_date || e.end_date >= today()) : [];   // the customer's sales rep (0143)
   const sis = S.company && S.company.group_id ? await db.rpc('group_sisters', { p_company: S.cid }).catch(() => []) : [];   // sister companies of the group (0142)
   const PLISTS = cust ? await db.get('price_lists', { company_id: 'eq.' + S.cid, active: 'eq.true', order: 'name', select: 'id,name' }).catch(() => []) : [];   // price lists (0153)
@@ -8750,6 +8753,7 @@ VIEWS['#/costcenters'] = async (page, arg, q) => {
 
 /* ----- budgets ----- */
 VIEWS['#/budgets'] = async (page, arg, q) => {
+  if (!can('reports')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالية والمحاسبة.'))}</div>`; return; }   // the sweep: a raw «reports» refusal and a failed request
   const year = +(q.get('y')) || +today().slice(0, 4), cc = q.get('cc') || '', mode = q.get('m') === 'edit' && can('coa') ? 'edit' : 'report', tm = +(q.get('to')) || (year === +today().slice(0, 4) ? +today().slice(5, 7) : 12);
   const [acc, cs] = await Promise.all([accounts(), ccList()]);
   const blockBox = has('owner', 'admin', 'finance') ? `<label class="row small" style="gap:6px;margin:8px 0"><input type="checkbox" id="bblk" style="width:auto" ${S.company && S.company.budget_block ? 'checked' : ''}> ${esc(tr('منع الاعتماد النهائي لطلبات الصرف (المصروفات والشراء ورحلات العمل والتذاكر) التي تتجاوز الموازنة'))}</label>` : '';
@@ -19043,6 +19047,7 @@ const BK_TASK = { drafts: ['اعتمد القيود المعلّقة أو احذ
   depreciation: ['رحّل إهلاك الأصول لهذا الشهر', 'ضغطة واحدة تحسب إهلاك كل أصل.'], prepaid: ['رحّل أقساط المصروفات المقدمة', 'مثل الإيجار المدفوع مقدما لسنة.'],
   payroll: ['اعتمد مسير رواتب الشهر', 'المسير المعتمد يُرحَّل قيده تلقائيا.'], zatca: ['تأكد أن كل الفواتير وصلت لزاتكا', 'الفاتورة التي فيها خطأ تظهر في المبيعات.'], loans: ['سدّد أقساط القروض المستحقة', 'القسط غير المسجل يجعل الرصيد غير صحيح.'] };
 VIEWS['#/mybooks'] = async page => {
+  if (!can('reports')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالية والمحاسبة.'))}</div>`; return; }
   const td = today(), prev = new Date(new Date(td).getFullYear(), new Date(td).getMonth() - 1, 15).toISOString().slice(0, 10);
   const [cal, chk, mc] = await Promise.all([db.rpc('filing_calendar', { p_company: S.cid }), db.rpc('books_checks', { p_company: S.cid }),
     db.rpc('month_close_status', { p_company: S.cid, p_month: prev.slice(0, 7) + '-01' }).catch(() => null)]);

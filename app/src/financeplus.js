@@ -132,6 +132,7 @@ VIEWS['#/costcenters'] = async (page, arg, q) => {
 
 /* ----- budgets ----- */
 VIEWS['#/budgets'] = async (page, arg, q) => {
+  if (!can('reports')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالية والمحاسبة.'))}</div>`; return; }   // the sweep: a raw «reports» refusal and a failed request
   const year = +(q.get('y')) || +today().slice(0, 4), cc = q.get('cc') || '', mode = q.get('m') === 'edit' && can('coa') ? 'edit' : 'report', tm = +(q.get('to')) || (year === +today().slice(0, 4) ? +today().slice(5, 7) : 12);
   const [acc, cs] = await Promise.all([accounts(), ccList()]);
   const blockBox = has('owner', 'admin', 'finance') ? `<label class="row small" style="gap:6px;margin:8px 0"><input type="checkbox" id="bblk" style="width:auto" ${S.company && S.company.budget_block ? 'checked' : ''}> ${esc(tr('منع الاعتماد النهائي لطلبات الصرف (المصروفات والشراء ورحلات العمل والتذاكر) التي تتجاوز الموازنة'))}</label>` : '';

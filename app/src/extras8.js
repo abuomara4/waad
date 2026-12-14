@@ -239,6 +239,7 @@ const BK_TASK = { drafts: ['اعتمد القيود المعلّقة أو احذ
   depreciation: ['رحّل إهلاك الأصول لهذا الشهر', 'ضغطة واحدة تحسب إهلاك كل أصل.'], prepaid: ['رحّل أقساط المصروفات المقدمة', 'مثل الإيجار المدفوع مقدما لسنة.'],
   payroll: ['اعتمد مسير رواتب الشهر', 'المسير المعتمد يُرحَّل قيده تلقائيا.'], zatca: ['تأكد أن كل الفواتير وصلت لزاتكا', 'الفاتورة التي فيها خطأ تظهر في المبيعات.'], loans: ['سدّد أقساط القروض المستحقة', 'القسط غير المسجل يجعل الرصيد غير صحيح.'] };
 VIEWS['#/mybooks'] = async page => {
+  if (!can('reports')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالية والمحاسبة.'))}</div>`; return; }
   const td = today(), prev = new Date(new Date(td).getFullYear(), new Date(td).getMonth() - 1, 15).toISOString().slice(0, 10);
   const [cal, chk, mc] = await Promise.all([db.rpc('filing_calendar', { p_company: S.cid }), db.rpc('books_checks', { p_company: S.cid }),
     db.rpc('month_close_status', { p_company: S.cid, p_month: prev.slice(0, 7) + '-01' }).catch(() => null)]);
