@@ -276,7 +276,7 @@ async function fileBytes(table, id, row) {
 let zatcaTimer = null;
 function zatcaKick() {
   clearTimeout(zatcaTimer);
-  zatcaTimer = setTimeout(() => { if (!S.session || !S.cid) return;
+  zatcaTimer = setTimeout(() => { if (DEMO || !S.session || !S.cid) return;   // the public demo saves nothing and has no server (speed review: a CSP error on every open)
     fetch(CFG.url + '/functions/v1/zatca', { method: 'POST', headers: { apikey: CFG.key, Authorization: 'Bearer ' + S.session.access_token, 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'process', company: S.cid }) }).catch(() => {}); }, 1500);
 }
@@ -790,7 +790,8 @@ function myLangSave() { const l = XL || LANG, k = l + ':' + ((S.session && S.ses
   db.rpc('set_my_lang', { p_lang: l }).then(() => LS.set('waad.mylang', k)).catch(() => {}); }
 async function boot() {
   // the English dictionary is a part loaded on demand (build.py): English screens wait for it, Arabic ones load it right behind
-  if (typeof EN_OK !== 'undefined' && !EN_OK) { const en = needChunk('en').catch(() => {}); if (LANG === 'en' || XL) { await en; applyLang(); } }
+  // (speed 2026-12-14: an Arabic screen no longer loads it at start, 259 KB; it comes 15 s later, and a bilingual print asks for it itself)
+  if (typeof EN_OK !== 'undefined' && !EN_OK) { if (LANG === 'en' || XL) { await needChunk('en').catch(() => {}); applyLang(); } else setTimeout(() => needChunk('en').catch(() => {}), 15000); }
   if (XL) { await Promise.all([needChunk('xl_' + XL), needChunk('akx_' + XL)]).catch(() => {}); applyLang(); }   // workers' languages: one part per language loaded on demand (build.py): the screens (xl_ur…), and Rasheed, help and guide (akx_ur…)
   if (!S.session && !ADMIN && !window.Capacitor) ssoSettings();   // start asking for the sign-in providers while the page loads
   try { if (LS.get('waad.noremember') && S.session && !sessionStorage.getItem('waad.live')) setSession(null); } catch (e) {}

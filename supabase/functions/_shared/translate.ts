@@ -10,13 +10,14 @@ export const fromMs = (l: string): string => (l === 'fil' ? 'tl' : /^zh/.test(l)
 
 // where each kind of conversation lives: a table the reader reads with their own login (its row rules apply), or, for confidential
 // reports (no table access from the app), a function that returns only what the reader may see
-export const SOURCES: Record<string, { table?: string; rpc?: string; num?: boolean }> = {
-  chat: { table: 'chat_posts', num: true },          // team chat (0188)
-  grievance: { rpc: 'grievance_msg_texts' },          // confidential reports and their replies (0154)
-  note: { table: 'record_notes' },                    // notes and @mentions on any record (0098)
-  ticket: { table: 'ticket_notes' },                  // service tickets (0157)
-  it: { table: 'it_ticket_notes' },                   // IT tickets (0225)
-  visitor: { table: 'visitor_chat_msgs', num: true },  // website visitor chat, read by the company (0188)
+// by: the column holding the writer (a woman's own words are shown in her form, phrases.ts); confidential reports keep no writer here
+export const SOURCES: Record<string, { table?: string; rpc?: string; num?: boolean; by?: string }> = {
+  chat: { table: 'chat_posts', num: true, by: 'user_id' },          // team chat (0188)
+  grievance: { rpc: 'grievance_msg_texts' },                         // confidential reports and their replies (0154)
+  note: { table: 'record_notes', by: 'created_by' },                 // notes and @mentions on any record (0098)
+  ticket: { table: 'ticket_notes', by: 'by_user' },                  // service tickets (0157)
+  it: { table: 'it_ticket_notes', by: 'by_user' },                   // IT tickets (0225)
+  visitor: { table: 'visitor_chat_msgs', num: true, by: 'by_user' }, // website visitor chat, read by the company (0188)
 };
 export const okSrc = (s: unknown): s is string => typeof s === 'string' && Object.prototype.hasOwnProperty.call(SOURCES, s);
 

@@ -75,3 +75,17 @@ Deno.test('shared memory: short impersonal messages only (no employee name, long
   assertEquals(shareable('send it to a@b.com', nb), false);
   assertEquals(shareable('x'.repeat(201), nb), false);
 });
+import { splitKnown } from './phrases.ts';
+Deno.test('a woman\'s own words in her form; a woman typing her form is understood', () => {
+  const ix = buildIndex([{ t: { ar: 'أنا قادم.', en: 'I am coming.', ur: 'میں آ رہا ہوں۔', hi: 'मैं आ रहा हूँ।', tl: 'Papunta na ako.', bn: 'আমি আসছি।', zh: '我来了。' },
+    f: { ar: 'أنا قادمة.', ur: 'میں آ رہی ہوں۔', hi: 'मैं आ रही हूँ।' } }]);
+  assertEquals(lookup(ix, 'Papunta na ako', 'ur', new Map(), 'f')?.t, 'میں آ رہی ہوں۔');
+  assertEquals(lookup(ix, 'Papunta na ako', 'ur', new Map(), 'm')?.t, 'میں آ رہا ہوں۔');
+  assertEquals(lookup(ix, 'أنا قادمة', 'en')?.t, 'I am coming.');
+});
+Deno.test('a long message: the known sentences are answered here, only the others are marked to go out', () => {
+  const sk = splitKnown(IDX, 'السلام عليكم، عندي سؤال عن العقد الجديد. متى الراتب؟', 'en');
+  assertEquals(sk?.map(x => x.t ?? null), ['Peace be upon you', null, 'When will the salary be paid?']);
+  assertEquals(splitKnown(IDX, 'السلام عليكم، متى الراتب؟', 'en'), null);         // all known: lookup answers it whole
+  assertEquals(splitKnown(IDX, 'عندي سؤال عن العقد الجديد', 'en'), null);        // one sentence: the service as a whole
+});

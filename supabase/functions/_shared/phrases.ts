@@ -6,7 +6,8 @@
 import type { Lang } from './translate.ts';
 import { asciiDigits, KIND_OF, type Kind, needsBare, parseSlot, renderSlot, SLOT, SLOT_SIZE, type Val } from './slots.ts';
 
-export type Entry = { t: Record<Lang, string>; v?: Partial<Record<Lang, string[]>> };
+// f: the sentence as a woman says it, where the speaker's own words change (Arabic, Urdu, Hindi first person: «أنا قادمة»)
+export type Entry = { t: Record<Lang, string>; v?: Partial<Record<Lang, string[]>>; f?: Partial<Record<Lang, string>> };
 export type Person = { ar?: string | null; en?: string | null };
 type Hit = { i: number; l: Lang; q: boolean };
 type Tpl = { rx?: RegExp; kinds: Kind[]; i: number; l: Lang; lit: number; src: string };   // rx: compiled on first use
@@ -46,7 +47,7 @@ export function buildIndex(pb: Entry[]): Index {
   const exact = new Map<string, Hit>(), tpl: Tpl[] = [], seen = new Set<string>(), words = new Map<string, Set<Lang>>();
   pb.forEach((e, i) => {
     for (const l of Object.keys(e.t) as Lang[]) {
-      for (const raw of [e.t[l], ...(e.v?.[l] || [])]) {
+      for (const raw of [e.t[l], ...(e.f?.[l] ? [e.f[l]!] : []), ...(e.v?.[l] || [])]) {
         const k = norm(withSlots(raw));
         for (const w of k.split(' ')) if (/^\p{Script=Latin}{2,}$/u.test(w)) { if (!words.has(w)) words.set(w, new Set()); words.get(w)!.add(l); }
         const sk = k + '|' + l + '|' + isQ(String(raw));
@@ -82,12 +83,13 @@ const reOf = (t: Tpl) => t.rx || (t.rx = new RegExp('^' + [...t.src].map(c => (K
 // The index, packed at build time (make_phrase_index.ts → phrase_index.ts) so the translate function starts in a fraction of a
 // second within its CPU and memory limits: the seven shown sentences per meaning, every wording's key, the wordings with slots and
 // the Latin words for guessLang. The other ways of typing (the `v` lists) are needed only to build it, not to answer.
-type Packed = { t: string[][]; ex: string; tp: [string, string, number, number, number][]; keys: [string, number[]][]; loose: number[]; words: [string, number][] };
+type Packed = { t: string[][]; f?: [number, string, string, string][]; ex: string; tp: [string, string, number, number, number][]; keys: [string, number[]][]; loose: number[]; words: [string, number][] };
 const LS: Lang[] = ['ar', 'en', 'ur', 'hi', 'tl', 'bn', 'zh'];
 export function packIndex(ix: Index): Packed {
   const tpn = new Map(ix.tpl.map((t, n) => [t, n]));
   return {
     t: ix.pb.map(e => LS.map(l => e.t[l])),
+    f: ix.pb.map((e, i) => [i, e.f?.ar || '', e.f?.ur || '', e.f?.hi || ''] as [number, string, string, string]).filter(r => r[1] || r[2] || r[3]),
     // every wording: its 11-character key and a 4-character code (meaning, language, question mark), back to back
     ex: [...ix.exact].map(([k, h]) => k.padStart(11, '0') + (h.i * 16 + LS.indexOf(h.l) * 2 + (h.q ? 1 : 0)).toString(36).padStart(4, '0')).join(''),
     tp: ix.tpl.map(t => [t.src, t.kinds.join(''), t.i, LS.indexOf(t.l), t.lit]),
@@ -105,7 +107,9 @@ export async function loadIndex(gzB64: string): Promise<Index> {
 export function unpackIndex(p: Packed): Index {
   const tpl: Tpl[] = p.tp.map(([src, ks, i, li, lit]) => ({ src, kinds: [...ks] as Kind[], i, l: LS[li], lit }));
   return {
-    pb: p.t.map(r => ({ t: Object.fromEntries(LS.map((l, j) => [l, r[j]])) as Record<Lang, string> })),
+    pb: (() => { const pb: Entry[] = p.t.map(r => ({ t: Object.fromEntries(LS.map((l, j) => [l, r[j]])) as Record<Lang, string> }));
+      for (const [i, ar, ur, hi] of p.f || []) { const f: Partial<Record<Lang, string>> = {}; if (ar) f.ar = ar; if (ur) f.ur = ur; if (hi) f.hi = hi; pb[i].f = f; }
+      return pb; })(),
     exact: (() => {
       const m = new Map<string, Hit>();
       for (let o = 0; o < p.ex.length; o += 15) {
@@ -136,11 +140,13 @@ export function nameBook(people: Person[]): Names {
 // Arabic-script readers see the Arabic form of a name; the others the English (Latin) one
 const nameFor = (v: { ar: string; en: string }, lang: Lang) => (lang === 'ar' || lang === 'ur' ? v.ar : v.en);
 
-function one(idx: Index, part: string, lang: Lang, names: Names): { t: string; same: boolean } | null {
+type Gender = 'm' | 'f' | null | undefined;
+const shown = (e: Entry, lang: Lang, g: Gender) => (g === 'f' && e.f?.[lang]) || e.t[lang];   // a woman's own words in her form
+function one(idx: Index, part: string, lang: Lang, names: Names, g?: Gender): { t: string; same: boolean } | null {
   const k = norm(part);
   if (!k) return { t: part, same: true };
   const q = isQ(part), h0 = idx.exact.get(kh(k)), h = (h0 && h0.q !== q && idx.exact.get(kh(k + (q ? ' ?' : ' .')))) || h0;
-  if (h) return h.l === lang ? { t: part, same: true } : { t: idx.pb[h.i].t[lang], same: false };
+  if (h) return h.l === lang ? { t: part, same: true } : { t: shown(idx.pb[h.i], lang, g), same: false };
   const cand: Tpl[] = [...idx.loose];
   for (const [piece, ts] of idx.keys) if (k.includes(piece)) cand.push(...ts);
   cand.sort((a, b) => b.lit - a.lit);
@@ -160,7 +166,7 @@ function one(idx: Index, part: string, lang: Lang, names: Names): { t: string; s
     if (tp.l === lang) return { t: part, same: true };
     // each kind of slot appears once per sentence, so the values go by kind (word order differs between languages)
     const byKind = new Map(tp.kinds.map((kd, j) => [kd, vals[j]]));
-    const tt = idx.pb[tp.i].t[lang];
+    const tt = shown(idx.pb[tp.i], lang, g);
     const out = tt.replace(PH, (_m: string, kd: Kind, at: number) => {
       const v = byKind.get(kd)!;
       if (v.k === 'n') return nameFor((v as { who: { ar: string; en: string } }).who, lang);
@@ -173,20 +179,33 @@ function one(idx: Index, part: string, lang: Lang, names: Names): { t: string; s
 
 // a whole message: answered here only when the whole of it, or every sentence of it, is in the phrasebook (or it carries no words:
 // numbers, emoji, links); otherwise null, and the message goes to the outside service as a whole
-export function lookup(idx: Index, text: string, lang: Lang, names: Names = new Map()): { t: string; same: boolean } | null {
+export function lookup(idx: Index, text: string, lang: Lang, names: Names = new Map(), g?: Gender): { t: string; same: boolean } | null {
   const body = String(text || '').trim();
   if (!body) return { t: body, same: true };
   if (!/\p{L}/u.test(body.replace(/https?:\/\/\S+/g, ''))) return { t: body, same: true };   // nothing to translate
-  const whole = one(idx, body, lang, names);   // the whole message first (a sentence may hold a comma)
+  const whole = one(idx, body, lang, names, g);   // the whole message first (a sentence may hold a comma)
   if (whole) return whole.same ? { t: body, same: true } : whole;
   // sentences: split after ! ? ؟ ، ; ؛ … and the Chinese marks, and after . or , only before a space (3.30 and 1,500 stay whole)
   const parts = body.split(/(?<=[!?؟،;؛\n…。！？，])\s*|(?<=[.,])\s+/u).map(s => s.trim()).filter(Boolean);
   if (parts.length < 2 || parts.length > 6) return null;
   const out: { t: string; same: boolean }[] = [];
-  for (const p of parts) { const r = one(idx, p, lang, names); if (!r) return null; out.push(r); }
+  for (const p of parts) { const r = one(idx, p, lang, names, g); if (!r) return null; out.push(r); }
   if (out.every(r => r.same)) return { t: body, same: true };
   return { t: out.map(r => r.t).join(lang === 'zh' ? '' : ' '), same: false };
 }
+
+// A long message split into sentences (after . ! ? ، , ; and line breaks) where some are in the phrasebook and some are not: the
+// known ones are answered here and only the others go out (owner 2026-12-14). Sentences, not clauses: a sentence translated alone
+// keeps its grammar. Null when it is one sentence, or none or all of them are known (lookup handles those).
+export function splitKnown(idx: Index, text: string, lang: Lang, names: Names = new Map(), g?: Gender): { t?: string; raw: string }[] | null {
+  const body = String(text || '').trim();
+  const parts = body.split(/(?<=[!?؟،;؛\n…。！？，])\s*|(?<=[.,])\s+/u).map(s => s.trim()).filter(Boolean);
+  if (parts.length < 2 || parts.length > 12) return null;
+  const out = parts.map(p => { const r = /\p{L}/u.test(p) ? one(idx, p, lang, names, g) : { t: p, same: true }; return r ? { t: r.same ? p : r.t, raw: p } : { raw: p }; });
+  const known = out.filter(o => o.t !== undefined).length;
+  return known && known < out.length ? out : null;
+}
+export const joinParts = (ts: string[], lang: Lang) => ts.join(lang === 'zh' ? '' : ' ');
 
 // how many typed messages the phrasebook answers: every fixed wording, and for each wording with slots the values each slot reads
 export function coverage(idx: Index): { fixed: number; withSlots: number; total: number } {

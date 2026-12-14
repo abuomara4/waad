@@ -9,7 +9,7 @@
 // reports), then (0251) the same short, impersonal text already translated anywhere in Waad (tr_shared). Only what none of them knows
 // goes out; the characters answered inside Waad are counted as saved.
 import { batch, cleanIds, msLang, okLang, okSrc, rowsFrom, SOURCES, type Lang } from '../_shared/translate.ts';
-import { guessLang, type Index, loadIndex, lookup, nameBook, shareable } from '../_shared/phrases.ts';
+import { guessLang, type Index, joinParts, loadIndex, lookup, nameBook, shareable, splitKnown } from '../_shared/phrases.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!, ANON = Deno.env.get('SUPABASE_ANON_KEY')!, SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const KEY = (Deno.env.get('AZURE_TRANSLATOR_KEY') || '').trim(), REGION = (Deno.env.get('AZURE_TRANSLATOR_REGION') || '').trim().toLowerCase();   // a pasted key may carry spaces or a line break
@@ -28,14 +28,14 @@ const getIdx = () => IDX_P || (IDX_P = (async () => {
 const sha = async (t: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t.trim())))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 // the messages as the caller sees them
-async function asCaller(src: string, ids: string[], auth: string): Promise<{ id: string; body: string; company_id: string }[] | null> {
+async function asCaller(src: string, ids: string[], auth: string): Promise<{ id: string; body: string; company_id: string; by?: string }[] | null> {
   const s = SOURCES[src], h = { apikey: ANON, Authorization: auth };
   const r = s.rpc
     ? await fetch(`${URL_}/rest/v1/rpc/${s.rpc}`, { method: 'POST', headers: { ...h, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_ids: ids }) })
-    : await fetch(`${URL_}/rest/v1/${s.table}?id=in.(${ids.join(',')})&select=id,body,company_id`, { headers: h });
+    : await fetch(`${URL_}/rest/v1/${s.table}?id=in.(${ids.join(',')})&select=id,body,company_id${s.by ? ',' + s.by : ''}`, { headers: h });
   if (!r.ok) return null;
   const rows = await r.json();
-  return Array.isArray(rows) ? rows.map((x: { id: unknown; body: string; company_id: string }) => ({ id: String(x.id), body: x.body || '', company_id: x.company_id })) : null;
+  return Array.isArray(rows) ? rows.map((x: Record<string, unknown>) => ({ id: String(x.id), body: String(x.body || ''), company_id: String(x.company_id), by: s.by && x[s.by] ? String(x[s.by]) : undefined })) : null;
 }
 
 Deno.serve(async req => {
@@ -67,12 +67,21 @@ Deno.serve(async req => {
     const fresh: { src: string; ref: string; lang: Lang; body: string; same: boolean }[] = [];
     // 1. the phrasebook (names: the company's employees, read here with the service key and never sent anywhere)
     let books = new Map<string, ReturnType<typeof nameBook>>();
+    const gen = new Map<string, 'm' | 'f'>();   // company:writer → the writer's gender, from their employee record
+    const gOf = (p: { company_id: string; by?: string }) => (p.by ? gen.get(p.company_id + ':' + p.by) : undefined);
     if (rest.length) {
-      const er = await fetch(`${URL_}/rest/v1/employees?company_id=in.(${cos.join(',')})&select=company_id,full_name,full_name_en&limit=20000`, { headers: SV });
-      const ppl = er.ok ? (await er.json()) as { company_id: string; full_name: string; full_name_en: string | null }[] : [];
+      const er = await fetch(`${URL_}/rest/v1/employees?company_id=in.(${cos.join(',')})&select=id,company_id,full_name,full_name_en,gender&limit=20000`, { headers: SV });
+      const ppl = er.ok ? (await er.json()) as { id: string; company_id: string; full_name: string; full_name_en: string | null; gender: 'm' | 'f' }[] : [];
       books = new Map(cos.map(c => [c, nameBook(ppl.filter(x => x.company_id === c).map(x => ({ ar: x.full_name, en: x.full_name_en })))]));
+      const writers = [...new Set(rest.map(p => p.by).filter(Boolean))];
+      if (writers.length) {
+        const mr = await fetch(`${URL_}/rest/v1/members?company_id=in.(${cos.join(',')})&user_id=in.(${writers.join(',')})&select=company_id,user_id,employee_id`, { headers: SV });
+        const ms = mr.ok ? (await mr.json()) as { company_id: string; user_id: string; employee_id: string | null }[] : [];
+        const g = new Map(ppl.map(x => [x.id, x.gender]));
+        for (const m of ms) if (m.employee_id && g.get(m.employee_id)) gen.set(m.company_id + ':' + m.user_id, g.get(m.employee_id)!);
+      }
       rest = rest.filter(p => {
-        const r = IDX && lookup(IDX, p.body, lang, books.get(p.company_id));
+        const r = IDX && lookup(IDX, p.body, lang, books.get(p.company_id), gOf(p));
         if (!r) return true;
         fresh.push({ src, ref: p.id, lang, body: r.t.slice(0, 8000), same: r.same }); saved += p.body.length; return false;
       });
@@ -109,7 +118,19 @@ Deno.serve(async req => {
       if (guess.get(p.id) !== lang) return true;
       fresh.push({ src, ref: p.id, lang, body: p.body, same: true }); saved += p.body.length; return false;
     });
-    const todo = batch(rest.map(p => ({ id: p.id, body: p.body })));
+    // 2c. a long message: its sentences in the phrasebook are answered here, only the others go out (each «id~k»), then joined back
+    const plans = new Map<string, { t?: string; raw: string }[]>();
+    const items: { id: string; body: string; company_id: string }[] = [];
+    for (const p of rest) {
+      const sk = IDX ? splitKnown(IDX, p.body, lang, books.get(p.company_id), gOf(p)) : null;
+      if (!sk) { items.push(p); continue; }
+      plans.set(p.id, sk);
+      sk.forEach((x, k) => { if (x.t === undefined) items.push({ id: p.id + '~' + k, body: x.raw, company_id: p.company_id }); else saved += x.raw.length; });
+    }
+    for (const it of items) if (!guess.has(it.id)) guess.set(it.id, IDX ? guessLang(IDX, it.body) : null);
+    if (memo) for (const it of items) if (!hs.has(it.id)) hs.set(it.id, await sha(it.body));
+    for (const it of items) if (it.id.includes('~') && memo && shareable(it.body, books.get(it.company_id))) share.add(it.id);
+    const todo = batch(items.map(p => ({ id: p.id, body: p.body })));
     if (!todo.length && saved) await fetch(`${URL_}/rest/v1/rpc/tr_usage_add`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_chars: 0, p_saved: saved }) }).catch(() => {});
     if (fresh.length) {
       await fetch(`${URL_}/rest/v1/msg_tr`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify(fresh) });
@@ -128,15 +149,22 @@ Deno.serve(async req => {
       }
       // the month's use for the admin site's warning (0249): characters sent, never the text
       await fetch(`${URL_}/rest/v1/rpc/tr_usage_add`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_chars: todo.reduce((n, p) => n + p.body.length, 0), p_saved: saved }) }).catch(() => {});
-      await fetch(`${URL_}/rest/v1/msg_tr`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify(rows) });
+      // the split messages put back together (only when every sentence came back; the rest wait for the next call)
+      const got = new Map(rows.map(r => [r.ref, r]));
+      const whole = rows.filter(r => !r.ref.includes('~'));
+      for (const [id, sk] of plans) {
+        if (!sk.every((x, k) => x.t !== undefined || got.has(id + '~' + k))) continue;
+        whole.push({ src, ref: id, lang, body: joinParts(sk.map((x, k) => x.t ?? got.get(id + '~' + k)!.body), lang).slice(0, 8000), same: false });
+      }
+      if (whole.length) await fetch(`${URL_}/rest/v1/msg_tr`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify(whole) });
       if (memo) {
-        const co = new Map(rest.map(p => [p.id, p.company_id]));
+        const co = new Map(items.map(p => [p.id, p.company_id]));
         const mem = rows.map(r => ({ company_id: co.get(r.ref), lang, h: hs.get(r.ref), body: r.body, same: r.same })).filter(m => m.company_id && m.h);
         if (mem.length) await fetch(`${URL_}/rest/v1/tr_memo`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify(mem) }).catch(() => {});
       }
       const shr = rows.filter(r => share.has(r.ref)).map(r => ({ lang, h: hs.get(r.ref), body: r.body, same: r.same })).filter(m => m.h);
       if (shr.length) await fetch(`${URL_}/rest/v1/tr_shared`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify(shr) }).catch(() => {});
-      for (const r of rows) out[r.ref] = { t: r.body, same: r.same };
+      for (const r of whole) out[r.ref] = { t: r.body, same: r.same };
     }
     return reply({ tr: out });
   } catch (e) {

@@ -133,6 +133,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0250_translate_phrasebook.sql**: tr_memo
 - **0251_translate_shared.sql**: tr_shared
 - **0252_phrase_index.sql**: tr_phrase_index
+- **0254_assistant_misses.sql**: assistant_misses
 
 ## Functions
 
@@ -355,3 +356,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0249_translate_usage.sql**: platform_tr_limit_set
 - **0250_translate_phrasebook.sql**: platform_tr_usage, tr_usage_add
 - **0253_delegation_revoke_view.sql**: dept_delegate_set
+- **0254_assistant_misses.sql**: assistant_miss_add, assistant_misses

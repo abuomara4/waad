@@ -7474,6 +7474,20 @@ reset role;
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
 select t.ok((public.hr_dashboard(:'cid')->>'active')::int >= 1, 'Rasheed: HR reads its own company''s figures');
 reset role;
+-- Rasheed's unanswered questions (0254): any member adds one for their own company; only the owner and admins read them
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select public.assistant_miss_add(:'cid', 'وش افضل مطعم شاورما');
+select public.assistant_miss_add(:'cid', 'وش افضل مطعم شاورما');
+select t.err($$select * from public.assistant_misses('$$ || :'cid' || $$')$$, '42501|مصرح', 'Rasheed misses: an employee cannot read the company''s unanswered questions');
+select t.err($$select * from public.assistant_misses$$, 'permission denied', 'Rasheed misses: the table is not readable from the app');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.err($$select public.assistant_miss_add('$$ || :'cid' || $$', 'دخيل')$$, '42501|مصرح', 'Rasheed misses: another company cannot add to this company''s list');
+select t.err($$select * from public.assistant_misses('$$ || :'cid' || $$')$$, '42501|مصرح', 'Rasheed misses: another company cannot read them');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((select n = 2 from public.assistant_misses(:'cid') where q = 'وش افضل مطعم شاورما'), 'Rasheed misses: the owner sees each question with how often it was asked, without who asked');
+reset role;
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

@@ -2405,6 +2405,7 @@ with sync_playwright() as pw:
     # figures from the company's data (2026-12-14) and an honest «no sure answer» to what Rasheed does not know
     ok('حضور اليوم' in ask('كم الحاضرين اليوم؟') and 'السعوديون' in ask('كم نسبة التوطين؟') and 'تحت فترة التجربة' in ask('كم موظف تحت التجربة؟'), 'assistant: attendance today, Saudization and probation from the HR dashboard figures')
     ok('ما عندي إجابة مؤكدة' in ask('وش افضل مطعم شاورما في الرياض'), 'assistant: a question outside Waad gets «no sure answer», not something near')
+    ok('م84' in ask('كم نهاية خدمة موظف راتبه 8000 ريال وخدم 6 سنين') and 'م107' in ask('كم أجر 10 ساعات اضافي لراتب 6000 ريال'), 'assistant: computes the end-of-service award and overtime pay with their articles')
     o.fill('#asq', 'أضيف موظف'); o.press('#asq', 'Enter'); o.wait_for_selector('#dlg[open] input[name=full_name]', timeout=8000)
     ok(o.evaluate('location.hash') == '#/employees', 'assistant: «add an employee» opens the employees page with the new-employee form')
     o.click('#mx'); o.click('#hb'); o.wait_for_selector('#dlg[open] #asq'); ask('كيف اسوي مسير رواتب')
