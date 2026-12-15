@@ -9490,6 +9490,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 قيود غير متوازنة	Unbalanced entries
 قيود يدوية على حسابات الضريبة خلال	manual entries on the tax accounts in
 قيّم البنود من	Rate the items from
+قيّم كل البنود	Rate every item
 قيّم كل البنود من	Rate every item from
 قيّم نفسك بصدق	Rate yourself honestly
 قُبل	Accepted
@@ -10099,6 +10100,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يعتمد الموظف ساعاته بنفسه	An employee does not approve his own hours
 لا يعتمد صاحب التغيير تغييره	The requester does not approve his own change
 لا يعدل	cannot be edited
+لا يعدّل الموظف حضوره بنفسه	An employee does not edit their own attendance
 لا يعيد ضبط المالك إلا المالك	Only the owner can reset the owner
 لا يقبل هذه الطريقة	does not accept this method
 لا يكفي المخزون من بعض المكوّنات	There is not enough stock of some components

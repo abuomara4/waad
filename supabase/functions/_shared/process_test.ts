@@ -25,6 +25,12 @@ Deno.test('ZATCA answers: reported / cleared (stamped XML + QR kept) / warning /
   assertEquals(mapResult(null, false, 1).status, 'error');
   assertEquals(mapResult(res(401, ''), false, 1).retry, 3600);
   assertEquals([backoff(1), backoff(2), backoff(20)], [60, 120, 3600]);
+  // a duplicate (409, security review WAD-24): a simplified invoice is done; a standard one only with its cleared copy
+  assertEquals(mapResult(res(409, {}), false, 1).status, 'warning');
+  const d1 = mapResult(res(409, { clearedInvoice: btoa(xml) }), true, 1);
+  assertEquals([d1.status, d1.xml, d1.qr], ['warning', xml, 'QRDATA']);
+  const d2 = mapResult(res(409, {}), true, 1);
+  assertEquals([d2.status, d2.xml ?? null, /لم تصل نسخته المعتمدة/.test(d2.error || '')], ['warning', null, true]);
 });
 
 Deno.test('signed properties: digest over the form ZATCA checks (ds namespace per element, self-closing DigestMethod)', () => {

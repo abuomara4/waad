@@ -215,7 +215,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **archive.js**: coCan, coDocName, coExpiring, expBadge, expLeft, vehicleLog
 - **assistant.js**: aF, aT, aW, asAKP, asActs, asAnswer, asBridge, asCard, asCount, asDT, asData, asDo, asDocs, asFab, asHRD, asIndex, asIntent, asMiss, asMisses, asMsgHtml, asNav, asNo, asNums, asOtherCo, asQG, asQN, asScreen, asSearch, asSuggestions, assistantOpen
 - **assistant_engine.js**: AE
-- **attendance.js**: atBadge, attDevice, attEdit, attMonth, attOn, attSelfie, attSelfieNative, attSettings, attToday, bindClock, clockCard, dayName, hm, lateCell, mins, monthEnd, rToday, shClock, shTime, shiftLibrary, shiftOpts, shiftPick, shiftRow, spanMin, teamOverlap
+- **attendance.js**: atBadge, attDevice, attEdit, attMonth, attOn, attOpen, attSelfie, attSelfieNative, attSettings, attToday, bindClock, clockCard, dayName, hm, lateCell, mins, monthEnd, rToday, shClock, shTime, shiftLibrary, shiftOpts, shiftPick, shiftRow, spanMin, teamOverlap
 - **bio.js**: bioAsk, bioAvailable, bioBytes, bioEnable, bioGate, bioMenu, bioMine, bioNative, bioRand, bioText, bioUnlocked, bioVerify
 - **branches.js**: brName, branchesList, groupCard, ownedCard, switchCompany
 - **calendar.js**: calEvents
@@ -246,7 +246,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **finsales.js**: bindDnDelivery, bookPublicView, bookToken, bookUrl, chequeLayoutForm, chequePrintBtn, chequeSheet, chqLayout, csStars, csatPublicView, csatToken, csatUrl, dnDeliveryBox, proofForm
 - **flow.js**: badgeT, bindTravelFiles, fdt, journeyHtml, openTravelFile, slaLate, tfBtns, travelBox, ttCls, ttSt, waitAt, waitTxt
 - **forms.js**: customFields, dbAsTpl, fT, formCanDept, formCanWrite, formEdit, formFill, formFillText, formModOn, formOut, formPrint, formPrintGrid, formVals, lastRequest, leaveName, libAsTpl, openDocs, plusDays
-- **gov.js**: doaTable, govDocLink, govEvalForm, govFile, govMemberLink, govSave, govTeam, gpFile, gpPublicView, gpToken, grBadge
+- **gov.js**: atLocal, doaTable, govDocLink, govEvalForm, govFile, govMemberLink, govSave, govTeam, gpFile, gpPublicView, gpToken, grBadge
 - **guide.js**: guideImg, guideLink, guidePrint, guideSections, guideWelcome, quizCard, quizDone, quizForm, quizResults
 - **help.js**: helpModal, setupSteps
 - **help_lib.js**: hT, helpFor

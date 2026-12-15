@@ -126,15 +126,18 @@ VIEWS['#/courses'] = async (page, arg) => {
   $('#crn', page).onclick = () => form(null); bindRows(page, cs, c => form(c));
   const stop = b => b.addEventListener('click', e => e.stopPropagation());
   $$('[data-crq]', page).forEach(b => { stop(b); b.onclick = async () => { const qs0 = await db.rpc('course_quiz_get', { p_course: b.dataset.crq });
-    const qrow = (x, i) => `<div class="card" data-q style="padding:10px"><div class="row" style="justify-content:space-between"><b class="small">${esc(tr('سؤال'))} <span class="num">${i + 1}</span></b><button type="button" class="btn sm" data-qx>×</button></div>
+    const qrow = (x, i, key) => `<div class="card" data-q style="padding:10px"><div class="row" style="justify-content:space-between"><b class="small">${esc(tr('سؤال'))} <span class="num">${i + 1}</span></b><button type="button" class="btn sm" data-qx>×</button></div>
       ${field('السؤال', `<input data-qq maxlength="500" value="${esc(x.q || '')}">`)}<div class="small muted">${esc(tr('الخيارات: سطر لكل خيار، واختر الصحيح'))}</div>
-      ${[0, 1, 2, 3].map(k => `<div class="row" style="gap:6px;margin-top:4px"><input type="radio" name="qa${i}" value="${k}" style="width:auto" ${x.answer === k ? 'checked' : ''} aria-label="${esc(tr('الإجابة الصحيحة'))}"><input data-qo="${k}" maxlength="200" value="${esc((x.options || [])[k] || '')}"></div>`).join('')}</div>`;
-    const d = modal(tr('أسئلة الاختبار'), `<div id="qz">${(qs0.length ? qs0 : [{}]).map(qrow).join('')}</div><button type="button" class="btn sm" id="qzadd">+ ${esc(tr('سؤال'))}</button>`, { wide: true,
+      ${[0, 1, 2, 3].map(k => `<div class="row" style="gap:6px;margin-top:4px"><input type="radio" name="qa${key}" value="${k}" style="width:auto" ${x.answer === k ? 'checked' : ''} aria-label="${esc(tr('الإجابة الصحيحة'))}"><input data-qo="${k}" maxlength="200" value="${esc((x.options || [])[k] || '')}"></div>`).join('')}</div>`;
+    const d = modal(tr('أسئلة الاختبار'), `<div id="qz">${(qs0.length ? qs0 : [{}]).map((x, i) => qrow(x, i, i)).join('')}</div><button type="button" class="btn sm" id="qzadd">+ ${esc(tr('سؤال'))}</button>`, { wide: true,
       onOk: async () => { const items = $$('[data-q]', d).map(c => { const opts = $$('[data-qo]', c).map(i => i.value.trim()), ch = $('input[type=radio]:checked', c), keep = opts.map((o, k) => [o, k]).filter(x => x[0]);
         if (!$('[data-qq]', c).value.trim()) return null; if (keep.length < 2) throw new Error(tr('لكل سؤال خياران على الأقل')); if (!ch || !opts[+ch.value]) throw new Error(tr('حدد الإجابة الصحيحة لكل سؤال'));
         return { q: $('[data-qq]', c).value.trim(), options: keep.map(x => x[0]), answer: keep.findIndex(x => x[1] === +ch.value) }; }).filter(Boolean);
         const n = await db.rpc('course_quiz_set', { p_course: b.dataset.crq, p_items: items }); toast(tr('حُفظت الأسئلة') + ' (' + n + ')'); } });
-    $('#qzadd', d).onclick = () => { const n = $$('[data-q]', d).length; $('#qz', d).insertAdjacentHTML('beforeend', qrow({}, n)); };
+    // each question's answer group keeps its own name for good (security review WAD-42: after deleting a question, the next one added
+    // reused a remaining question's name and the two shared one correct answer)
+    let qkey = Math.max(qs0.length, 1);
+    $('#qzadd', d).onclick = () => { const n = $$('[data-q]', d).length; $('#qz', d).insertAdjacentHTML('beforeend', qrow({}, n, qkey++)); };
     $('#qz', d).addEventListener('click', e => { if (e.target.matches('[data-qx]')) e.target.closest('[data-q]').remove(); }); }; });
   $$('[data-cra]', page).forEach(b => { stop(b); b.onclick = () => { const live = Object.values(em).filter(e => !e.end_date || e.end_date >= today());
     const d = modal(tr('تكليف الموظفين'), `${field('آخر موعد', `<input type="date" name="due" value="">`)}<label class="row small" style="gap:6px"><input type="checkbox" id="crall" style="width:auto"> ${esc(tr('كل الموظفين'))}</label>

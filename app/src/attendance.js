@@ -144,8 +144,11 @@ async function attToday(box) {
     ${tbl([{ t: 'الموظف', h: r => esc((em[r.employee_id] || {}).full_name || '') }, { t: 'الحالة', h: r => atBadge(r.status) }, { t: 'الحضور', h: r => `<span class="num">${hm(r.check_in)}</span>` }, { t: 'الانصراف', h: r => `<span class="num">${hm(r.check_out)}</span>` }, { t: 'التأخير', h: lateCell }],
       rows.filter(r => r.status !== 'na'), { empty: 'لا يوجد موظفون', onRow: attEditor() })}
     <p class="muted small">يوم <span class="num">${d}</span> بتوقيت الرياض.${attEditor() ? ' اضغط على أي موظف لتعديل حضوره.' : ''}</p>`;
-  if (attEditor()) bindRows(box, rows.filter(r => r.status !== 'na' && (isHR() || r.employee_id !== S.emp)), r => attEdit(r, em));
+  if (attEditor()) bindRows(box, rows.filter(r => r.status !== 'na'), attOpen(em));
 }
+// a row opens the employee it shows (security review WAD-26: the click list left out the delegate's own row while the table showed
+// it, so every row after it opened the next employee); a delegate's own record is refused, not skipped
+const attOpen = em => r => (!isHR() && r.employee_id === S.emp ? toast(tr('لا يعدّل الموظف حضوره بنفسه')) : attEdit(r, em));
 async function attMonth(box, sub) {
   const [ymArg, empArg] = String(sub || '').split(':');
   const ym = /^\d{4}-\d{2}$/.test(ymArg || '') ? ymArg : rToday().slice(0, 7);
@@ -159,7 +162,7 @@ async function attMonth(box, sub) {
     box.innerHTML = pick + tbl([{ t: 'التاريخ', h: r => `${esc(dayName(r.day))} <span class="num muted">${fdate(r.day)}</span>` }, { t: 'الحالة', h: r => atBadge(r.status) }, { t: 'الحضور', h: r => `<span class="num">${hm(r.check_in)}</span>` }, { t: 'الانصراف', h: r => `<span class="num">${hm(r.check_out)}</span>` },
       { t: 'التأخير', h: lateCell }, { t: 'خروج مبكر', h: r => mins(r.early_min) }, { t: 'إضافي', h: r => mins(r.extra_min) }, { t: 'إضافي معتمد', h: r => r.ot_min ? `<span class="ok">${mins(r.ot_min)}</span>` : '—' }, { t: 'ملاحظة', h: r => esc(r.note || '') }],
       rows.filter(r => r.status !== 'na'), { empty: 'لا توجد بيانات', onRow: attEditor() });
-    if (attEditor()) bindRows(box, rows.filter(r => r.status !== 'na' && (isHR() || r.employee_id !== S.emp)), r => attEdit(r, em));
+    if (attEditor()) bindRows(box, rows.filter(r => r.status !== 'na'), attOpen(em));
   } else {
     const sumBy = id => { const l = rows.filter(r => r.employee_id === id); const n = s => l.filter(r => s.includes(r.status)).length;
       return { id, present: n(['present', 'late', 'open', 'nocheckout']), absent: n(['absent']), leave: n(['leave']), noout: n(['nocheckout']), late: l.reduce((a, r) => a + n0(r.late_min), 0), extra: l.reduce((a, r) => a + n0(r.extra_min), 0), ot: l.reduce((a, r) => a + n0(r.ot_min), 0) }; };

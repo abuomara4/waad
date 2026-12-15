@@ -1818,6 +1818,7 @@ with sync_playwright() as pw:
     if o.locator('#page .tw').first.locator('tbody tr[data-row]').count():
         o.locator('#page .tw').first.locator('tbody tr[data-row]').first.click(); o.wait_for_selector('#dlg[open] .svb'); o.locator('#dlg .svb', has_text='9').first.click(); modal_ok(o); o.wait_for_timeout(700)
         ok(sql("select count(*) from survey_takers") == '1' and sql("select count(*) from survey_responses where respondent is null") == '1', 'surveys: an answer is recorded once, without the name')
+        ok(sql("select answers->>0 from survey_responses") == '9', 'surveys: the rating chosen (9) is the one saved, not the last of the scale (security review WAD-02)')
     # workforce plan and expense policy
     go(o, '#/workforce'); o.wait_for_selector('#hcn'); o.click('#hcn'); o.wait_for_selector('#dlg[open] input[name=title]'); o.fill('#dlg input[name=title]', 'محاسب أول'); o.fill('#dlg input[name=cost]', '9000'); modal_ok(o); o.wait_for_timeout(600)
     ok(sql("select count(*) from headcount_plans where title = 'محاسب أول' and status = 'submitted'") == '1', 'workforce plan: a position is requested with its monthly cost')

@@ -115,10 +115,12 @@ function reportEdit(d) {
 }
 async function reportRun(page, d) {
   const ds = RB[d.dataset], f = d.filters || {}, dt = ds[3], q = { company_id: 'eq.' + S.cid, select: d.fields.concat(['id']).filter((x, i, a) => a.indexOf(x) === i).join(','), limit: 5000 };
-  if (dt) { const from = f.last ? addDays(today(), -f.last) : f.from; if (from) q[dt] = 'gte.' + from; if (dt) q.order = dt + '.desc'; }
-  if (f.status && d.fields.includes('status')) q.status = 'eq.' + f.status;
+  // both date bounds and the status go to the server, whatever columns are shown (security review WAD-20: the end date was applied
+  // to the rows after they came back, so it needed the date column, and rows past the 5,000 limit were cut before it)
+  if (dt) { const from = f.last ? addDays(today(), -f.last) : f.from, to = f.last ? '' : f.to, c = [];
+    if (from) c.push(dt + '.gte.' + from); if (to) c.push(dt + '.lt.' + addDays(to, 1)); if (c.length) q.and = '(' + c.join(',') + ')'; q.order = dt + '.desc'; }
+  if (f.status && ds[2].status) q.status = 'eq.' + f.status;
   let rows = await db.get(d.dataset, q).catch(e => { toast(e.message); return []; });
-  if (dt && f.to && !f.last) rows = rows.filter(r => String(r[dt]).slice(0, 10) <= f.to);
   const [pm, em, dm] = await Promise.all([d.fields.includes('party_id') ? db.get('parties', { company_id: 'eq.' + S.cid, select: 'id,name' }).then(x => Object.fromEntries(x.map(p => [p.id, p.name]))).catch(() => ({})) : {},
     d.fields.includes('employee_id') ? employeesMap(true).catch(() => ({})) : {}, d.fields.includes('department_id') ? db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name' }).then(x => Object.fromEntries(x.map(p => [p.id, p.name]))).catch(() => ({})) : {}]);
   const show = (k, v) => v == null ? '' : k === 'party_id' ? pm[v] || '' : k === 'employee_id' ? (em[v] || {}).full_name || '' : k === 'department_id' ? dm[v] || '' : k === 'kind' && KIND[v] ? tr(KIND[v]) : typeof v === 'boolean' ? tr(v ? 'نعم' : 'لا') : String(v);

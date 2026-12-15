@@ -340,7 +340,10 @@ function toast(m) { const t = $('#toast'); t.textContent = String(m == null ? ''
 // a server message naming a permission by its code («reports») names it in words (FPERMS, hr.js), as the permissions page does
 const errWords = m => String(m).replace(/«([a-z_]+)»/g, (x, k) => (typeof FPERMS !== 'undefined' && FPERMS[k] ? '«' + FPERMS[k] + '»' : x));
 function showErr(where, e) { const box = typeof where === 'string' ? $(where) : where; const m = errWords(e && e.message ? e.message : String(e)); if (box) { box.innerHTML = `<div class="err" role="alert">${esc(m)}</div>`; try { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (x) {} } else toast(m); }
-function formData(f) { const o = {}; for (const el of f.elements) { if (!el.name) continue; if (el.type === 'checkbox') o[el.name] = el.checked; else o[el.name] = el.value.trim(); } return o; }
+// a group of radio buttons gives the chosen one's value, or '' when none is chosen (the security review WAD-02: every radio overwrote
+// the one before, so a 1–5 rating always read 5, chosen or not)
+function formData(f) { const o = {}; for (const el of f.elements) { if (!el.name) continue; if (el.type === 'checkbox') o[el.name] = el.checked;
+  else if (el.type === 'radio') { if (el.checked) o[el.name] = el.value; else if (!(el.name in o)) o[el.name] = ''; } else o[el.name] = el.value.trim(); } return o; }
 const blank = v => v === '' || v == null ? null : v;
 const snSplit = v => [...new Set(String(v || '').split(/[\n,;،]+/).map(x => x.trim()).filter(Boolean))];
 async function busy(btn, fn) { if (btn) { btn.disabled = true; } try { return await fn(); } finally { if (btn) btn.disabled = false; } }

@@ -30,7 +30,15 @@ export function mapResult(r: ApiResult | null, standard: boolean, attempts: numb
   const xml = standard && b.clearedInvoice ? utf8(b.clearedInvoice) : null;
   if ((r.status === 200 || r.status === 202) && /^(REPORTED|CLEARED)$/.test(st))
     return { status: r.status === 202 || warns ? 'warning' : standard ? 'cleared' : 'reported', xml, qr: xml ? qrOf(xml) : null, retry: 0, error: warns ? msgs.join(' — ') : null };
-  if (r.status === 409) return { status: 'warning', retry: 0, error: 'سبق إرسال المستند: ' + msgs.join(' — ') };
+  // already sent before (a lost answer then a retry): a simplified invoice is reported, so that is the end; a standard (B2B) invoice
+  // is complete only with its cleared copy (ZATCA's stamp). If the duplicate answer carries it, it is kept; if not, the document is
+  // not shown as done (security review WAD-24): it stays a warning saying the cleared copy is missing, without holding up the
+  // invoices after it in the chain (a held chain would stop every later B2B invoice)
+  if (r.status === 409) {
+    if (!standard) return { status: 'warning', retry: 0, error: 'سبق الإبلاغ عن المستند: ' + msgs.join(' — ') };
+    if (xml) return { status: 'warning', xml, qr: qrOf(xml), retry: 0, error: 'سبق اعتماد المستند، وحُفظت نسخته المعتمدة' };
+    return { status: 'warning', retry: 0, error: 'سبق إرسال المستند ولم تصل نسخته المعتمدة من زاتكا: نزّلها من بوابة فاتورة قبل إرسالها للعميل. ' + msgs.join(' — ') };
+  }
   if (r.status === 400 && /NOT_/.test(st)) return { status: 'rejected', retry: 0, error: msgs.join(' — ') || st };
   if (r.status === 401 || r.status === 403) return { status: 'error', retry: 3600, error: 'شهادة الربط غير مقبولة — أعد الربط مع فاتورة' };
   return { status: 'error', retry: backoff(attempts), error: (msgs.join(' — ') || 'HTTP ' + r.status).slice(0, 500) };

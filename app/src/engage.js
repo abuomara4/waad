@@ -134,7 +134,7 @@ async function feedbackMine(page, em) {
   bindRows(box, rows, f => modal(tr('تقييم 360'), `<p class="muted small" style="margin-top:0">${esc(f.kind === 'self' ? tr('قيّم نفسك بصدق.') : tr('رأيك لا يظهر باسمك.'))}</p>
     <div style="display:grid;gap:10px">${FB_C.map(([k, t]) => `<div><label>${esc(tr(t))}</label><div class="row" style="gap:4px">${[1, 2, 3, 4, 5].map(n => `<label class="svb"><input type="radio" name="${k}" value="${n}"><span class="num">${n}</span></label>`).join('')}</div></div>`).join('')}
     ${field('ملاحظة (اختياري)', '<textarea name="cm" rows="2" maxlength="2000"></textarea>')}</div>`, {
-    ok: 'إرسال', onOk: async v => { const sc = {}; FB_C.forEach(([k]) => sc[k] = +v[k] || 0);
+    ok: 'إرسال', onOk: async v => { if (FB_C.some(([k]) => !v[k])) throw new Error(tr('قيّم كل البنود')); const sc = {}; FB_C.forEach(([k]) => sc[k] = +v[k]);
       await db.rpc('feedback_submit', { p_id: f.id, p_scores: sc, p_comment: blank(v.cm) }); toast(tr('شكرا لك')); route(); } }));
 }
 async function feedbackBox(cycleId, empId) {

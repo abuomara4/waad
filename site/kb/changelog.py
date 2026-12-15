@@ -2,6 +2,12 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('15 ديسمبر 2026', '15 December 2026', [
+  ('من مراجعة الأمان: تقييم الاستبيانات والتقييم 360 يحفظ الدرجة المختارة (كان يحفظ أعلى درجة)، ولا يُرسل تقييم ناقص', 'From the security review: survey and 360 ratings save the score chosen (the top score was saved before), and an incomplete rating is not sent'),
+  ('تاريخ النهاية في التقارير المخصصة يُطبّق دائما، والضغط على صف في جدول الحضور يفتح الموظف نفسه، واجتماعات المجلس لا يتغير وقتها عند التعديل، وأسئلة الاختبار لا تختلط إجاباتها', 'The end date in custom reports always applies, a row in the attendance table opens that employee, board meetings keep their time when edited, and quiz questions no longer share answers'),
+  ('فتح ملف PDF لا يستبدل نسخة النظام المحفوظة دون اتصال، والفاتورة الضريبية التي سبق إرسالها لزاتكا لا تُعد مكتملة إلا بنسختها المعتمدة', 'Opening a PDF no longer replaces the offline copy of the system, and a tax invoice already sent to ZATCA counts as complete only with its cleared copy'),
+  ('النشر يتوقف إذا فشل أي اختبار أو تعذر نشر أي خدمة من خدمات الخادم', 'A release stops if any test fails or any server service fails to deploy'),
+ ]),
  ('14 ديسمبر 2026', '14 December 2026', [
   ('تقارير البريد كلها (اليومي والأسبوعي والشهري والربعي) تعرض رمز الريال الرسمي، والمبالغ السالبة به أيضا باللون الأحمر؛ والأسبوعي المرفق بملفات PDF صار برسالة مصممة بدل النص العادي', 'Every report e-mail (daily, weekly, monthly, quarterly) shows the official riyal sign, negative amounts too in red; the weekly one sent with PDF files now comes as a designed e-mail instead of plain text'),
   ('من يفتح برابط صفحةً لقسم ليس له (المبيعات أو المشتريات أو المخزون أو المشاريع) يرى لمن هي بدل «غير موجود»، ورسائل الصلاحيات تسمّي الصلاحية بالكلمات', 'Opening by link a page of a department that is not yours (sales, purchasing, stock or projects) says whom it is for instead of «not found», and permission messages name the permission in words'),
