@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="2058826203d5">
+<meta name="waad-build" content="c6a2950bfb57">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -738,7 +738,7 @@ html[lang=en] .tl .ar,html.xl .tl .ar,html:not([lang=en]):not(.xl) .tl .en{displ
 <dialog id="dlg"></dialog>
 <script>
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-be39249056.js", "akb": "chunks/akb-5912d651b8.js", "en": "chunks/en-65ecbe023c.js", "tools": "chunks/tools-df140d6bfa.js", "xl_ur": "chunks/xl_ur-b0d966393b.js", "xl_hi": "chunks/xl_hi-73ff4359b1.js", "xl_tl": "chunks/xl_tl-416f533e20.js", "xl_bn": "chunks/xl_bn-2a18672cd1.js", "xl_zh": "chunks/xl_zh-e092a1b92c.js", "akx_ur": "chunks/akx_ur-23553835ad.js", "akx_hi": "chunks/akx_hi-62bfbf6242.js", "akx_tl": "chunks/akx_tl-cb2aa343a8.js", "akx_bn": "chunks/akx_bn-98099c8908.js", "akx_zh": "chunks/akx_zh-f1d3d963b4.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-be39249056.js", "akb": "chunks/akb-dc840e1d1b.js", "en": "chunks/en-c210b7cf84.js", "tools": "chunks/tools-df140d6bfa.js", "xl_ur": "chunks/xl_ur-13748421e0.js", "xl_hi": "chunks/xl_hi-aa171298b8.js", "xl_tl": "chunks/xl_tl-dc8dbd9155.js", "xl_bn": "chunks/xl_bn-d99ba087f0.js", "xl_zh": "chunks/xl_zh-cf8ec5bb3a.js", "akx_ur": "chunks/akx_ur-23553835ad.js", "akx_hi": "chunks/akx_hi-62bfbf6242.js", "akx_tl": "chunks/akx_tl-cb2aa343a8.js", "akx_bn": "chunks/akx_bn-98099c8908.js", "akx_zh": "chunks/akx_zh-f1d3d963b4.js"};
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
@@ -758,7 +758,16 @@ let LANG = LS.get('waad.lang') === 'en' ? 'en' : 'ar';
 // dictionary (i18n_xl.js, made for the employee's own screens); what it lacks falls back to English. Urdu reads right to left.
 const XLS = { ur: 'اردو', hi: 'हिन्दी', tl: 'Filipino', bn: 'বাংলা', zh: '中文' };   // zh = Simplified Chinese (2026-12-12)
 let XL = (() => { const x = LS.get('waad.xl'); return LANG === 'en' && XLS[x] ? x : ''; })();
-const xlGet = k => { const d = XL && typeof XLD !== 'undefined' && XLD[XL]; return d && d[k] != null ? d[k] : EN[k]; };
+// English names users stored (learnNames) live apart from the UI dictionary: a UI word always wins over a learned name, and a
+// learned name is made text-safe (no < >, typographic quotes) because tr() output is put into HTML in places (WAD-11)
+const EN_NAMES = Object.create(null);
+const nameSafe = v => String(v).trim().replace(/[<>]/g, '').replace(/"/g, '\u201D').replace(/'/g, '\u2019');
+const learnName = (ar, en) => { const k = String(ar || '').trim().replace(/\s+/g, ' '), v = en == null ? '' : nameSafe(en); if (k && v) EN_NAMES[k] = v; };
+// a record's own English name (a customer, an item) wins over the dictionary, so the name its owner typed is the one shown; it never
+// replaces a one-word interface term (a name «حفظ» cannot turn the Save buttons into something else). Learned names are cleaned
+// (nameSafe): no markup can come in through them.
+const xlGet = k => { const d = XL && typeof XLD !== 'undefined' && XLD[XL]; if (d && d[k] != null) return d[k];
+  if (EN_NAMES[k] != null && (EN[k] == null || /\s/.test(k))) return EN_NAMES[k]; return EN[k] != null ? EN[k] : EN_NAMES[k]; };
 // a whole Arabic text in the worker's language: Rasheed, help, guide, forms and legal texts (AKX, chunk akx_ur…), then the screens (XLD); '' when none
 const xlS = ar => { if (!XL || !ar) return ''; const k = String(ar).trim(), w = (typeof AKX !== 'undefined' && AKX[XL] && AKX[XL][k]) || (typeof XLD !== 'undefined' && XLD[XL] && XLD[XL][k]) || '';
   return w ? String(ar).match(/^\s*/)[0] + w + String(ar).match(/\s*$/)[0] : ''; };   // keeps the spaces around a piece joined to a number (' days' stays ' days', translated)
@@ -911,7 +920,7 @@ async function preloadNames() {
 }
 const enF = (name, v, label = 'الاسم بالإنجليزية', cls = '') => field(label, inp(name, v, 'dir="ltr"'), cls);
 function learnNames(rows, pairs) {
-  (Array.isArray(rows) ? rows : [rows]).forEach(r => r && pairs.forEach(([a, b]) => { const k = String(r[a] || '').trim().replace(/\s+/g, ' '); if (k && r[b] && String(r[b]).trim()) EN[k] = String(r[b]).trim(); }));
+  (Array.isArray(rows) ? rows : [rows]).forEach(r => r && pairs.forEach(([a, b]) => { if (r[b]) learnName(r[a], r[b]); }));
 }
 const db = {
   get: (t, q = {}) => api('/rest/v1/' + t + '?' + qs(Object.assign({ select: '*' }, q))).then(r => { if (BILINGUAL[t]) learnNames(r, BILINGUAL[t]); return r; }),
@@ -1023,8 +1032,8 @@ function zatcaKick() {
 }
 const authApi = {
   async signIn(email, password) { const r = await fetch(CFG.url + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) }).catch(e => { throw new ApiError(arMsg(e.message), 0); }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new ApiError(authMsg(j), r.status); setSession(j); },
-  async signUp(email, password) { const r = await fetch(CFG.url + '/auth/v1/signup', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) }).catch(e => { throw new ApiError(arMsg(e.message), 0); }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new ApiError(authMsg(j), r.status); if (j.access_token) { setSession(j); return true; } return false; },
-  async recover(email) { const r = await fetch(CFG.url + '/auth/v1/recover?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }); if (!r.ok) { const j = await r.json().catch(() => ({})); throw new ApiError(authMsg(j), r.status); } },
+  async signUp(email, password) { const r = await fetch(CFG.url + '/auth/v1/signup', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) }).catch(e => { throw new ApiError(arMsg(e.message), 0); }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new ApiError(authMsg(j), r.status); if (j.access_token) { setSession(j); return true; } authPending(); return false; },
+  async recover(email) { authPending(); const r = await fetch(CFG.url + '/auth/v1/recover?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }); if (!r.ok) { const j = await r.json().catch(() => ({})); throw new ApiError(authMsg(j), r.status); } },
   async setPassword(password) { await api('/auth/v1/user', { method: 'PUT', body: { password } }); },
   // HR creates a staff account without touching its own session
   async createStaff(email, password) { const r = await fetch(CFG.url + '/auth/v1/signup', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) }).catch(e => { throw new ApiError(arMsg(e.message), 0); }); const j = await r.json().catch(() => ({})); if (!r.ok && !/already registered|already exists/i.test(j.msg || j.message || '')) throw new ApiError(authMsg(j), r.status); return { confirmed: !!j.access_token, existed: !r.ok, token: j.access_token || null }; },
@@ -1037,6 +1046,9 @@ const NOTANWEEN = /[\u064B-\u064D]/g;
 // a name from the company's data (a customer, a supplier, an item, an employee): shown as written, never run through the dictionary
 // (the 2026-12-14 trial: «شركة الأفق للتجارة» became «地平线贸易公司»); the English name, if the record has one, on an English screen
 const escN = (ar, en) => `<span data-nt>${esc((LANG === 'en' && en) || ar)}</span>`;
+// CSV text cells: a value a spreadsheet would read as a formula (= + - @ tab CR first) gets a leading apostrophe (WAD-31);
+// numbers, and plain signed numbers such as "+966 50 123 4567" or "-12.50", stay exactly as they are
+const csvSafe = v => { if (typeof v === 'number') return v; const t = String(v == null ? '' : v); return /^[=+\-@\t\r]/.test(t) && !/^[+-]?\d[\d .,]*$/.test(t) ? "'" + t : t; };
 const esc = v => String(v == null ? '' : v).replace(NOTANWEEN, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // amounts carry the Saudi riyal sign (U+20C1, SAMA guidelines: left of the number with a space, left of a minus sign) inside an LTR isolate;
 // moneyN is the number alone (inputs, calculations)
@@ -1503,7 +1515,13 @@ function ssoDraw(el, tab, on) {
     ${ps.map(([k, n, svg]) => `<a class="btn full" data-sso="${k}" href="${esc(CFG.url + '/auth/v1/authorize?provider=' + k + (k === 'azure' ? '&scopes=email' : '') + '&redirect_to=' + encodeURIComponent(back))}" style="margin-top:6px;gap:8px;justify-content:center">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">${svg}</svg>${esc(tr('المتابعة بحساب'))} ${n}</a>`).join('')}
     ${tab === 'up' ? `<p class="muted small" style="margin:8px 0 0">${esc(tr('بالمتابعة توافق على الشروط والأحكام وسياسة الخصوصية.'))}</p>` : ''}`;
+  el.querySelectorAll('[data-sso]').forEach(a => a.addEventListener('click', authPending));
 }
+// WAD-30: a sign-in this browser started (recovery / confirmation e-mail, Google / Microsoft) leaves a mark for 24 hours (the e-mail
+// link opens in a new tab, so not sessionStorage). A link carrying a token without that mark never silently replaces a session
+// already open here: a different account is only taken after the person agrees, with its e-mail shown.
+const authPending = () => LS.set('waad.auth_pending', Date.now());
+const authPendingTake = () => { const t = +LS.get('waad.auth_pending') || 0; LS.set('waad.auth_pending', null); return t > 0 && Date.now() - t < 864e5; };
 // links from auth emails (password recovery, sign-up confirmation) come back as #access_token=…&type=… or #error=…
 async function authFromLink() {
   const h = location.hash || '';
@@ -1511,9 +1529,14 @@ async function authFromLink() {
   const p = new URLSearchParams(h.slice(1));
   history.replaceState(null, '', location.pathname + location.search);
   if (!p.get('access_token')) return { error: p.get('error_code') === 'otp_expired' ? 'انتهت صلاحية الرابط أو استُخدم من قبل، اطلب رابطا جديدا' : 'الرابط غير صالح، اطلب رابطا جديدا' };
-  setSession({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: +p.get('expires_in') || 3600, user: null });
-  try { const u = await api('/auth/v1/user'); setSession({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: +p.get('expires_in') || 3600, user: u }); }
-  catch (e) { setSession(null); return { error: 'الرابط غير صالح، اطلب رابطا جديدا' }; }
+  const tok = p.get('access_token'), started = authPendingTake();
+  let u = null;
+  try { const r = await fetch(CFG.url + '/auth/v1/user', { headers: { apikey: CFG.key, Authorization: 'Bearer ' + tok } }); if (r.ok) u = await r.json(); } catch (e) {}
+  if (!u || !u.id) return { error: 'الرابط غير صالح، اطلب رابطا جديدا' };
+  const cur = S.session && S.session.user;
+  if (S.session && !started && !(cur && cur.id === u.id)
+    && !confirm(tr('هذا الرابط يفتح وعد بحساب') + ' ' + (u.email || u.phone || '?') + '\n' + tr('بدل الحساب المفتوح الآن على هذا الجهاز. متابعة؟'))) return null;
+  setSession({ access_token: tok, refresh_token: p.get('refresh_token'), expires_in: +p.get('expires_in') || 3600, user: u });
   return { type: p.get('type') };
 }
 // the landing page links to app/?start=signup (new company) or ?start=signin (owner/admin e-mail login)
@@ -3147,7 +3170,7 @@ async function bankFile(run, lines, em) {
       remarks: tr('رواتب') + ' ' + ym, '': '' }[k]; };
   const rows = lines.filter(l => n0(l.net) > 0).map(l => tpl.map.map(k => val(k, l, em[l.employee_id] || {})));
   const name = 'salaries-' + ym + '-' + (tpl.bank || 'bank').replace(/[^\w\u0600-\u06FF-]+/g, '_');
-  const blob = tpl.ext === 'csv' ? new Blob(['\ufeff' + [tpl.headers, ...rows].map(r => r.map(v => typeof v === 'number' ? v.toFixed(2) : '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }) : templateXlsx([tpl.headers, ...rows]);
+  const blob = tpl.ext === 'csv' ? new Blob(['\ufeff' + [tpl.headers, ...rows].map(r => r.map(v => typeof v === 'number' ? v.toFixed(2) : '"' + String(csvSafe(v)).replace(/"/g, '""') + '"').join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }) : templateXlsx([tpl.headers, ...rows]);
   const d = modal(tr('ملف البنك'), `<p>${esc(tpl.bank || tr('البنك'))}: <b class="num">${rows.length}</b> ${esc(tr('موظف'))} · ${esc(tr('الإجمالي'))} <b class="num">${money(rows.length ? lines.filter(l => n0(l.net) > 0).reduce((a, l) => a + n0(l.net), 0) : 0)}</b></p>
     <div class="row"><a class="btn pri" id="bkd" download="${esc(name)}.${tpl.ext === 'csv' ? 'csv' : 'xlsx'}">${esc(tr('تنزيل الملف'))}</a><button type="button" class="btn" id="bkc">${esc(tr('تعديل قالب البنك'))}</button></div>
     <p class="muted small">${esc(tr('راجع الملف قبل رفعه في بوابة البنك، والمسؤولية في صحة البيانات على المنشأة.'))}</p>`);
@@ -3169,7 +3192,7 @@ function wpsFile(run, lines, em) {
   const data = rows.map(({ l, e, iban, bank }) => [e.national_id || '', (en && e.full_name_en) || e.full_name || '', bank ? bank[0] : '', iban, r2(l.basic), r2(l.housing), lineOther(l), lineDed(l), r2(l.net)]);
   const ym = run.year + '-' + String(run.month).padStart(2, '0');
   const xurl = URL.createObjectURL(templateXlsx([head, ...data]));
-  const csv = '﻿' + [head, ...data].map(r => r.map(v => typeof v === 'number' ? v.toFixed(2) : '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const csv = '﻿' + [head, ...data].map(r => r.map(v => typeof v === 'number' ? v.toFixed(2) : '"' + String(csvSafe(v)).replace(/"/g, '""') + '"').join(',')).join('\r\n');
   const curl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const d = modal('ملف حماية الأجور (مدد)', `<p class="small">${esc(tr('الحقول المعتمدة في نظام حماية الأجور: الهوية، الاسم، البنك، الآيبان، الأساسي، السكن، الدخل الآخر، الاستقطاعات، الصافي.'))} <span class="muted">${esc(tr('الدخل الآخر = النقل والبدلات والمستحقات السابقة والإضافي والمكافآت. الاستقطاعات تشمل حصة الموظف في التأمينات.'))}</span></p>
     <div class="row" style="gap:16px;margin:8px 0"><span>${esc(tr('عدد الموظفين'))}: <b class="num">${rows.length}</b></span><span>${esc(tr('إجمالي الصافي'))}: <b class="num">${money(total)}</b></span></div>
@@ -3532,7 +3555,12 @@ VIEWS['#/settings'] = async page => {
 /* ===== full company export (owner): Excel without attachments, or complete JSON ===== */
 async function exportCompany(json) {
   const d = await db.rpc('company_export', { p_company: S.cid, p_files: true }), base = 'waad-' + (S.company.code || 'company') + '-' + today();
-  if (json) anSave(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), base + '.json');
+  // the complete JSON carries the attachments too: files moved to storage (0198) have only a path in their row, so their bytes are
+  // fetched and put back as base64 (security review WAD-27: the JSON copy had none of them); a file that cannot be read is named
+  if (json) { for (const [t, rows] of Object.entries(d.tables || d)) if (Array.isArray(rows)) for (const r of rows) if (r && r.path && !r.data && 'file_name' in r) {
+      try { const u = (await fileBytes(t, r.id, r)).u; let b = ''; for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); r.data = btoa(b); }
+      catch (e) { r.data_missing = true; } }
+    anSave(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), base + '.json'); }
   else anSave(await exportZip(d, S.company.name, (t, r) => fileBytes(t, r.id, r).then(x => x.u)), base + '.zip');
   toast(tr('تم التصدير'));
 }
@@ -4047,7 +4075,7 @@ VIEWS['#/hrreports'] = async page => {
     ${isHR() ? `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">العهد المسلّمة للموظفين</h2><span class="muted small">إجمالي القيمة: <b class="num">${money(custTotal)}</b></span></div>
       ${tbl([{ t: 'الموظف', h: c => esc((em[c.employee_id] || {}).full_name || '—') }, { t: 'العهدة', h: c => esc((LANG === 'en' && c.name_en) || c.name) }, { t: 'الرقم التسلسلي', h: c => esc(c.serial || '—') }, { t: 'القيمة', r: 1, h: c => c.value == null ? '—' : money(c.value) }, { t: 'تاريخ التسليم', h: c => fdate(c.issued_on) }], custody, { empty: 'لا توجد عهد مسلّمة حاليا' })}</div>` : ''}
     ${lastCyc ? `<div class="card"><h2>توزيع نتائج ${esc(lastCyc.name)}</h2>${tbl([{ t: 'التقدير', h: x => x.k + ' · ' + esc(RATING[x.k]) }, { t: 'العدد', r: 1, h: x => x.n }, { t: 'النسبة', r: 1, h: x => pct(x.n, dist.reduce((a, z) => a + z.n, 0)) }], dist)}</div>` : ''}`;
-  const dl = (name, rows) => { const csv = '﻿' + rows.map(r => r.map(tr)).map(r => r.map(v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(',')).join('\r\n');
+  const dl = (name, rows) => { const csv = '﻿' + rows.map(r => r.map(tr)).map(r => r.map(v => (v = String(csvSafe(v)), /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v)).join(',')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = name; a.click(); };
   $('#xd', page).onclick = () => dl('departments-' + today() + '.csv', [['القسم', 'العدد', 'سعودي', 'غير سعودي', 'الرواتب الشهرية'], ...groups.map(g => [g.n, g.l.length, g.l.filter(e => e.is_saudi).length, g.l.filter(e => !e.is_saudi).length, r2(g.l.reduce((a, e) => a + gross(e), 0))])]);
   $('#xe', page).onclick = () => dl('employees-' + today() + '.csv', [EXPORT_COLS.map(c => c[1]), ...act.map(e => EXPORT_COLS.map(c => c[2](e, em, dm)))]);
@@ -4166,24 +4194,39 @@ function importRow(raw, idx, rowNo) {
   if (r.leave_open_date && !r.leave_open_days) errs.push('أدخل رصيد الإجازة الافتتاحي');
   return { r, errs };
 }
+// WAD-40: a CV or Excel file is read in this browser, so a crafted archive (zip bomb) must not be able to fill its memory:
+// at most 2,000 entries, 10 MB per entry, 20 MB inflated per file, and no entry inflating more than 100 times its packed size
+const ZIP_LIM = { entries: 2000, entry: 10 << 20, total: 20 << 20, ratio: 100 };
+const ZIP_BIG = 'الملف كبير جدا أو تالف، ولا يمكن قراءته';
+const ZIP_USED = new WeakMap();   // inflated bytes so far, per opened file
 async function unzipEntries(buf) {
   const dv = new DataView(buf); let e = buf.byteLength - 22;
   while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
   if (e < 0) throw new Error('الملف ليس بصيغة Excel (.xlsx)، احفظه بصيغة xlsx أو CSV');
   const out = {}; let p = dv.getUint32(e + 16, true);
+  if (dv.getUint16(e + 10, true) > ZIP_LIM.entries) throw new Error(ZIP_BIG);
   for (let i = 0, n = dv.getUint16(e + 10, true); i < n; i++) {
-    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), usize = dv.getUint32(p + 24, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
     const name = new TextDecoder().decode(new Uint8Array(buf, p + 46, nl));
+    if (usize > ZIP_LIM.entry || (method === 0 && size > ZIP_LIM.entry) || (usize > (1 << 20) && usize > size * ZIP_LIM.ratio)) throw new Error(ZIP_BIG);
     out[name] = { method, data: new Uint8Array(buf, lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), size) };
     p += 46 + nl + xl + cl;
   }
+  ZIP_USED.set(out, 0);
   return out;
 }
 async function zipText(z, name) {
   const e = z[name]; if (!e) return null;
   if (e.method === 0) return new TextDecoder().decode(e.data);
   if (typeof DecompressionStream === 'undefined') throw new Error('متصفحك لا يدعم قراءة ملفات Excel، احفظ الملف بصيغة CSV');
-  return new Response(new Blob([e.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  // the declared sizes can lie: count the bytes as they inflate and stop at the limits
+  const rd = new Blob([e.data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), parts = [];
+  let n = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break;
+    n += value.length; const used = (ZIP_USED.get(z) || 0) + value.length; ZIP_USED.set(z, used);
+    if (n > ZIP_LIM.entry || used > ZIP_LIM.total || (n > (1 << 20) && n > e.data.length * ZIP_LIM.ratio)) { rd.cancel().catch(() => {}); throw new Error(ZIP_BIG); }
+    parts.push(value); }
+  return new TextDecoder().decode(await new Blob(parts).arrayBuffer());
 }
 async function readXlsx(buf) {
   const z = await unzipEntries(buf), xml = s => new DOMParser().parseFromString(s, 'application/xml');
@@ -4501,7 +4544,7 @@ async function cvOcrCanvas(cv) { const w = await ocrWorker(); const r = await w.
 async function cvText(f) {
   const bin = (await fileBytes('candidate_files', f.id, f)).u;
   if (/wordprocessingml/.test(f.mime)) {
-    let x; try { x = await zipText(await unzipEntries(bin.buffer), 'word/document.xml'); } catch (e) { x = null; }
+    let x; try { x = await zipText(await unzipEntries(bin.buffer), 'word/document.xml'); } catch (e) { if (e.message === ZIP_BIG) throw new Error(tr(ZIP_BIG)); x = null; }
     if (!x) throw new Error(tr('تعذّرت قراءة ملف Word. احفظه من جديد بصيغة DOCX أو PDF.'));
     return x.replace(/<w:tab\/>/g, ' ').replace(/<w:br\/>|<\/w:p>/g, '\n').replace(/<[^>]+>/g, '')
       .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (m, c) => String.fromCharCode(+c)).replace(/&amp;/g, '&');
@@ -6020,7 +6063,7 @@ async function payAndRequestsSection(page, e) {
       ${field('المبلغ الشهري', inp('amount', a ? a.amount : '', 'type="number" step="0.01" min="0"'))}${field('من تاريخ', `<input type="date" name="st" value="${esc(a ? a.start_on : today())}">`)}${field('إلى تاريخ (اتركه فارغا إن كان مستمرا)', `<input type="date" name="en" value="${esc(a && a.end_on || '')}">`)}${field('ملاحظة', inp('note', a ? a.note : ''), 'wide')}</div>
       <p class="muted small">لإيقاف البدل حدد تاريخ النهاية؛ لا يُحذف حتى يبقى في السجل. يدخل البدل مسير الشهر إذا كان ساريا في آخر يوم منه.</p>`, {
       onOk: async f => { const x = await db.rpc('allowance_save', { p_id: a ? a.id : null, p_emp: e.id, p_name: f.name, p_name_en: blank(f.name_en), p_amount: +f.amount || 0, p_start: blank(f.st), p_end: blank(f.en), p_note: blank(f.note) });
-        if (f.name_en) EN[f.name.trim().replace(/\s+/g, ' ')] = f.name_en.trim(); cache.emps = null; toast('تم الحفظ'); route(); } });
+        if (f.name_en) learnName(f.name, f.name_en); cache.emps = null; toast('تم الحفظ'); route(); } });
   $('#alnew', page).onclick = () => alForm(null);
   bindRows($('#altbl', page), als, alForm);
   $('#salch', page).onclick = () => { const m = modal('تعديل الأجر', `<div class="fg">${field('الراتب الأساسي', inp('b', e.basic, 'type="number" step="0.01" min="0"'))}${field('بدل السكن', inp('h', e.housing, 'type="number" step="0.01" min="0"'))}${field('بدل النقل', inp('t', e.transport, 'type="number" step="0.01" min="0"'))}
@@ -6767,7 +6810,7 @@ function anFlat(model) {
   }
   return out;
 }
-const anCsvCell = v => { let t = String(v ?? ''); if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+const anCsvCell = v => { const t = String(csvSafe(v)); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
 const anCsv = flat => '\ufeff' + flat.map(s => [[s.name], ...s.rows].map(r => r.map(anCsvCell).join(',')).join('\r\n')).join('\r\n\r\n');
 function anWord(model, title, sub) {
   const rtl = LANG !== 'en', e = esc, cell = 'border:1px solid #cbd5e1;padding:4px 6px';
@@ -14492,7 +14535,7 @@ VIEWS['#/accesslog'] = async (page, arg, q) => {
   const draw = () => { const t = $('#alq', page).value.trim(), r2w = rows.filter(r => !t || (String(r.actor_name || '') + ' ' + String(r.employee_name || '')).includes(t));
     $('#alb', page).innerHTML = tbl([{ t: 'الوقت', h: r => `<span class="num">${esc(String(r.at).slice(0, 16).replace('T', ' '))}</span>` }, { t: 'من', h: r => esc(r.actor_name || '') }, { t: 'ماذا فتح', h: r => esc(what(r)) }, { t: 'عنوان IP', h: r => `<span class="num" dir="ltr">${esc(r.ip || '—')}</span>` }, { t: 'الجهاز', h: r => `<span class="small" dir="ltr">${esc(dev(r.ua) || '—')}</span>` }], r2w, { empty: 'لا توجد سجلات في هذه الفترة' }); return r2w; };
   draw(); $('#alq', page).oninput = draw; ['#alf', '#alt', '#alk'].forEach(x => $(x, page).onchange = go);
-  $('#alx', page).onclick = () => { const c = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', csv = '\ufeff' + [[tr('الوقت'), tr('من'), tr('ماذا فتح'), tr('عنوان IP'), tr('الجهاز')].map(c).join(',')].concat(draw().map(r => [String(r.at).slice(0, 19).replace('T', ' '), r.actor_name, what(r), r.ip, dev(r.ua)].map(c).join(','))).join('\n');
+  $('#alx', page).onclick = () => { const c = v => '"' + String(csvSafe(v)).replace(/"/g, '""') + '"', csv = '\ufeff' + [[tr('الوقت'), tr('من'), tr('ماذا فتح'), tr('عنوان IP'), tr('الجهاز')].map(c).join(',')].concat(draw().map(r => [String(r.at).slice(0, 19).replace('T', ' '), r.actor_name, what(r), r.ip, dev(r.ua)].map(c).join(','))).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'waad-access-log.csv'; a.click(); };
 };
 
@@ -14581,7 +14624,7 @@ function journalExport() {
         return [j.date, j.no, j.memo || '', l.account_code, (en && a.name_en) || a.name || '', r2(n0(l.debit)), r2(n0(l.credit)), c ? (c.code ? c.code + ' ' : '') + c.name : '', SRC[j.source] || j.source, l.memo || '']; });
       const name = 'waad-journal-' + f.f + '-' + f.t;
       let blob;
-      if (f.x === 'csv') blob = new Blob(['﻿' + [head, ...rows].map(r => r.map(v => typeof v === 'number' ? v.toFixed(2) : '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      if (f.x === 'csv') blob = new Blob(['﻿' + [head, ...rows].map(r => r.map(v => typeof v === 'number' ? v.toFixed(2) : '"' + String(csvSafe(v)).replace(/"/g, '""') + '"').join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
       else blob = templateXlsx([head, ...rows]);
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name + '.' + (f.x === 'csv' ? 'csv' : 'xlsx'); document.body.appendChild(a); a.click(); a.remove();
       toast(tr('تم التنزيل') + ' · ' + rows.length);
@@ -14686,7 +14729,7 @@ async function devImport() {
       <li>${esc(tr('أول بصمة في اليوم حضور، وآخر بصمة انصراف، ويُحسب التأخير والإضافي تلقائيا.'))}</li></ol>
     <div class="row"><label class="btn pri" style="margin:0;color:var(--prim-ink)">${esc(tr('اختيار الملف'))}<input type="file" id="devf" accept=".dat,.txt,.csv,.xlsx" hidden></label><button type="button" class="btn" id="devx">${esc(tr('تنزيل قائمة الموظفين للجهاز'))}</button></div><div id="devp"></div>`, { wide: true });
   $('#devx', d).onclick = async () => { const em = Object.values(await employeesMap(true)).filter(e => !e.end_date || e.end_date >= today());
-    const csv = '﻿' + [['No', 'Name'], ...em.map(e => [e.emp_no, (e.full_name_en || e.full_name || '').replace(/,/g, ' ')])].map(r => r.join(',')).join('\r\n');
+    const csv = '﻿' + [['No', 'Name'], ...em.map(e => [e.emp_no, csvSafe((e.full_name_en || e.full_name || '').replace(/[,\r\n]/g, ' '))])].map(r => r.join(',')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'waad-employees-for-device.csv'; a.click(); };
   $('#devf', d).onchange = async ev => { const file = ev.target.files[0]; if (!file) return; const box = $('#devp', d);
     let rows;
@@ -15119,7 +15162,7 @@ VIEWS['#/payrun'] = async page => {
   const sync = () => { if (!$('#prt', page)) return; const s = sel(); $('#prt', page).textContent = money(s.reduce((a, x) => a + n0(x.amount), 0)); $('#prgo', page).disabled = !s.length; };
   page.addEventListener('input', sync); page.addEventListener('change', e => { if (!$('#prt', page)) return; if (e.target.id === 'prall') $$('[data-pb]', page).forEach(x => { const b = open.find(o => o.id === x.dataset.pb); x.checked = e.target.checked && b.due_date <= today(); }); sync(); });
   const bankFileOf = async bid => { const ps = await db.get('payments', { batch_id: 'eq.' + bid, select: 'party_id,amount,bill_id,no' }), bl = {}; bills.forEach(b => bl[b.id] = b);
-    const rows = ps.map(p => [(pm[p.party_id] || {}).name || '', (pm[p.party_id] || {}).iban || '', +p.amount, (bl[p.bill_id] || {}).supplier_ref || (bl[p.bill_id] || {}).no || '', p.no]);
+    const rows = ps.map(p => [csvSafe((pm[p.party_id] || {}).name || ''), (pm[p.party_id] || {}).iban || '', +p.amount, csvSafe((bl[p.bill_id] || {}).supplier_ref || (bl[p.bill_id] || {}).no || ''), csvSafe(p.no)]);
     const csv = '﻿' + [[tr('المستفيد'), 'IBAN', tr('المبلغ'), tr('المرجع'), tr('رقم السند')], ...rows].map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'payment-batch.csv'; a.click(); };
   $$('[data-pbf]', page).forEach(b => b.onclick = () => bankFileOf(b.dataset.pbf));
@@ -17947,7 +17990,7 @@ async function csignPublicView(token) {
   if (!o) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2></div>`; return; }
   const closed = o.signed || o.expired || o.changed;
   box.innerHTML = `<div class="phead"><div>${o.logo ? `<\u0069mg src="${esc(o.logo)}" alt="" style="max-height:48px">` : ''}<h1>${esc(o.company)}</h1><div class="small muted">${esc(tr('توقيع عقد إلكترونيا'))}</div></div><button class="btn sm" id="plg">${LANG === 'en' ? 'العربية' : 'English'}</button></div>
-    <div class="card"><div style="white-space:pre-wrap" data-nt>${esc(o.text)}</div><div class="muted" dir="ltr" style="font-size:11px;margin-top:8px">SHA-256 ${esc(o.hash || '')}</div></div>
+    ${o.text ? `<div class="card"><div style="white-space:pre-wrap" data-nt>${esc(o.text)}</div><div class="muted" dir="ltr" style="font-size:11px;margin-top:8px">SHA-256 ${esc(o.hash || '')}</div></div>` : ''}
     <div class="card">${o.signed ? `<h2>${esc(tr('وُقّع هذا العقد'))}</h2><p class="num">${esc(String(o.signed_at).slice(0, 16).replace('T', ' '))}</p>` : o.expired ? `<h2>${esc(tr('انتهت صلاحية الرابط، اطلب رابطا جديدا'))}</h2>`
       : o.changed ? `<h2>${esc(tr('تغيّر نص العقد بعد إرساله، اطلب رابطا جديدا'))}</h2>` : `<h2>${esc(tr('التوقيع'))}</h2>
       <div class="fg">${field('الاسم الكامل', `<input id="csn" maxlength="150" value="${esc(o.name || '')}">`)}${field('الصفة', '<input id="cst" maxlength="150">')}${field('رقم الهوية أو السجل التجاري', '<input id="csi" maxlength="40" dir="ltr">')}</div>
@@ -18235,7 +18278,8 @@ function lawCallClean() {
   clearInterval(LCALL.poll); clearInterval(LCALL.clock); lawRingStop();
   if (LCALL.pc) try { LCALL.pc.close(); } catch (e) {}
   if (LCALL.stream) LCALL.stream.getTracks().forEach(t => t.stop());
-  Object.assign(LCALL, { pc: null, stream: null, id: null, poll: null, t0: 0, clock: null });
+  // each hang-up starts a new attempt number: a setup still waiting for the camera or the server sees it is stale and stops (WAD-28)
+  Object.assign(LCALL, { pc: null, stream: null, id: null, poll: null, t0: 0, clock: null, seq: (LCALL.seq || 0) + 1 });
   const o = $('#lcallo'); if (o) o.remove();
 }
 async function lawCallHang(status) { const id = LCALL.id; lawCallClean(); if (id) await db.rpc('law_call_end', { p_call: id, p_status: status }).catch(() => {}); }
@@ -18249,9 +18293,13 @@ async function lawCallStart(requestId, kind, title) {
   if (LCALL.id) return toast(tr('لديك مكالمة جارية'));
   try {
     lawCallUi(title, kind, tr('جاري الاتصال…'));
-    LCALL.stream = await lawMedia(kind); LCALL.pc = lawPeer(kind);
-    await LCALL.pc.setLocalDescription(await LCALL.pc.createOffer()); await lawGathered(LCALL.pc);
-    LCALL.id = await db.rpc('law_call_start', { p_request: requestId, p_kind: kind, p_offer: LCALL.pc.localDescription.sdp });
+    const tok = LCALL.seq = (LCALL.seq || 0) + 1, gone = () => LCALL.seq !== tok;
+    const st = await lawMedia(kind); if (gone()) { st.getTracks().forEach(t => t.stop()); return; }   // hung up while the camera was opening
+    LCALL.stream = st; LCALL.pc = lawPeer(kind);
+    await LCALL.pc.setLocalDescription(await LCALL.pc.createOffer()); await lawGathered(LCALL.pc); if (gone()) return;
+    const id = await db.rpc('law_call_start', { p_request: requestId, p_kind: kind, p_offer: LCALL.pc.localDescription.sdp });
+    if (gone()) { db.rpc('law_call_end', { p_call: id, p_status: 'ended' }).catch(() => {}); return; }   // the call started after the hang-up: closed at once
+    LCALL.id = id;
     lawCallState(tr('يرن… ينتظر الرد'));
     lawCallWatch(async c => { try { await LCALL.pc.setRemoteDescription({ type: 'answer', sdp: c.answer }); lawCallState(tr('جاري الربط…') + (c.answered_by ? ' · ' + c.answered_by : '')); } catch (e) { lawCallHang('failed'); } });
   } catch (e) { lawCallClean(); toast(e.message); }
@@ -18260,8 +18308,11 @@ async function lawCallAccept(c) {
   try {
     lawRingStop(); lawCallUi(c.who, c.kind, tr('جاري الربط…'));
     const g = await db.rpc('law_call_get', { p_call: c.id }); if (g.status !== 'ringing') { lawCallClean(); return toast(tr('انتهت المكالمة')); }
-    LCALL.id = c.id; LCALL.stream = await lawMedia(c.kind); LCALL.pc = lawPeer(c.kind);
+    LCALL.id = c.id; const tok = LCALL.seq = (LCALL.seq || 0) + 1, gone = () => LCALL.seq !== tok;
+    const st = await lawMedia(c.kind); if (gone()) { st.getTracks().forEach(t => t.stop()); return; }
+    LCALL.stream = st; LCALL.pc = lawPeer(c.kind);
     await LCALL.pc.setRemoteDescription({ type: 'offer', sdp: g.offer }); await LCALL.pc.setLocalDescription(await LCALL.pc.createAnswer()); await lawGathered(LCALL.pc);
+    if (gone()) return;
     await db.rpc('law_call_answer', { p_call: c.id, p_answer: LCALL.pc.localDescription.sdp });
     lawCallWatch(null);
   } catch (e) { const id = c.id; lawCallClean(); db.rpc('law_call_end', { p_call: id, p_status: 'failed' }).catch(() => {}); toast(e.message); }
@@ -18932,7 +18983,7 @@ VIEWS['#/commissions'] = async page => {
       ${field('الأساس', `<select name="basis">${opt('invoiced', tr('المبيعات المفوترة'), p ? p.basis : 'invoiced')}${opt('collected', tr('المبالغ المحصّلة'), p ? p.basis : '')}</select>`)}
       ${p ? field('الحالة', `<select name="act">${opt('true', tr('مفعّلة'), String(p.active))}${opt('false', tr('موقوفة'), String(p.active))}</select>`) : ''}</div>
       <p class="small muted">${esc(tr('الشرائح: من مبلغ مبيعات الشهر، والنسبة. اترك الباقي فارغا.'))}</p>
-      ${t.map((x, i) => `<div class="row" style="gap:6px;margin-bottom:6px"><input type="number" min="0" step="0.01" name="f${i}" value="${x.from == null ? '' : x.from}" placeholder="${esc(tr('من مبلغ'))}" aria-label="${esc(tr('من مبلغ'))}" style="max-width:160px"><input type="number" min="0" max="100" step="0.01" name="p${i}" value="${x.pct == null ? '' : x.pct}" placeholder="%" aria-label="${esc(tr('النسبة'))}" style="max-width:100px"></div>`).join('')}`,
+      ${t.map((x, i) => `<div class="row" style="gap:6px;margin-bottom:6px"><input type="number" min="0" step="0.01" name="f${i}" value="${esc(x.from)}" placeholder="${esc(tr('من مبلغ'))}" aria-label="${esc(tr('من مبلغ'))}" style="max-width:160px"><input type="number" min="0" max="100" step="0.01" name="p${i}" value="${esc(x.pct)}" placeholder="%" aria-label="${esc(tr('النسبة'))}" style="max-width:100px"></div>`).join('')}`,
       async f => { const tiers = [0, 1, 2, 3, 4].filter(i => f['p' + i] !== '').map(i => ({ from: +f['f' + i] || 0, pct: +f['p' + i] })).sort((a, b) => a.from - b.from);
         if (!tiers.length) throw new Error(tr('أدخل شريحة واحدة على الأقل'));
         if (tiers.some(x => x.pct < 0 || x.pct > 100)) throw new Error(tr('النسبة بين 0 و 100'));
@@ -19360,7 +19411,7 @@ function chequePrintBtn(d, c, partyName) {
   $('#cql', box).onclick = () => { d.close(); chequeLayoutForm(c, partyName); };
 }
 function chequeLayoutForm(c, partyName) {
-  const L = chqLayout(), num = (n, v, ex = '') => `<input type="number" name="${n}" value="${v}" step="0.5" min="0" max="400" style="width:80px" ${ex}>`;
+  const L = chqLayout(), num = (n, v, ex = '') => `<input type="number" name="${n}" value="${esc(v)}" step="0.5" min="0" max="400" style="width:80px" ${ex}>`;
   const d = modal(tr('إعداد شكل الشيك'), `<p class="muted small">${esc(tr('قِس بالمسطرة من الحافة اليسرى والعليا لشيك بنكك (بالمليمتر)، ثم اطبع تجربة على ورقة عادية وضعها فوق الشيك.'))}</p>
     <div class="fg">${field('عرض الشيك (مم)', num('w', L.w))}${field('ارتفاع الشيك (مم)', num('h', L.h))}${field('حجم الخط', num('size', L.size, 'max="20"'))}
       ${field('لغة الكتابة', `<select name="lang">${opt('ar', 'العربية', L.lang)}${opt('en', 'English', L.lang)}</select>`)}</div>
