@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="8ed5508ef9df">
+<meta name="waad-build" content="611f2e03aa29">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -738,7 +738,7 @@ html[lang=en] .tl .ar,html.xl .tl .ar,html:not([lang=en]):not(.xl) .tl .en{displ
 <dialog id="dlg"></dialog>
 <script>
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-be39249056.js", "akb": "chunks/akb-dc840e1d1b.js", "en": "chunks/en-79098cb9ce.js", "tools": "chunks/tools-df140d6bfa.js", "xl_ur": "chunks/xl_ur-8698845303.js", "xl_hi": "chunks/xl_hi-8e2e012252.js", "xl_tl": "chunks/xl_tl-1b64bf2727.js", "xl_bn": "chunks/xl_bn-f23c00d49a.js", "xl_zh": "chunks/xl_zh-9d4bbae7b5.js", "akx_ur": "chunks/akx_ur-23553835ad.js", "akx_hi": "chunks/akx_hi-62bfbf6242.js", "akx_tl": "chunks/akx_tl-cb2aa343a8.js", "akx_bn": "chunks/akx_bn-98099c8908.js", "akx_zh": "chunks/akx_zh-f1d3d963b4.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-be39249056.js", "akb": "chunks/akb-dc840e1d1b.js", "en": "chunks/en-852cf79913.js", "tools": "chunks/tools-df140d6bfa.js", "xl_ur": "chunks/xl_ur-dd91240ee6.js", "xl_hi": "chunks/xl_hi-89b79080b6.js", "xl_tl": "chunks/xl_tl-a30b368a39.js", "xl_bn": "chunks/xl_bn-331ba47d1a.js", "xl_zh": "chunks/xl_zh-6e62739a85.js", "akx_ur": "chunks/akx_ur-23553835ad.js", "akx_hi": "chunks/akx_hi-62bfbf6242.js", "akx_tl": "chunks/akx_tl-cb2aa343a8.js", "akx_bn": "chunks/akx_bn-98099c8908.js", "akx_zh": "chunks/akx_zh-f1d3d963b4.js"};
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
@@ -2774,7 +2774,7 @@ function payslip(l, e) {
   const title = `قسيمة راتب ${l._r ? l._r.month + '/' + l._r.year : ''}`;
   const d = modal(title, `<div id="psl"><p><b>${esc(e ? e.full_name : '')}</b> <span class="muted">${esc(e ? e.emp_no : '')}</span>${l.paid_days != null && l.paid_days < 30 ? ` <span class="badge">${esc(tr('أيام مستحقة'))} <span class="num">${l.paid_days}/30</span></span>` : ''}</p><div class="tw"><table><tbody>
     ${row('الراتب الأساسي', l.basic)}${row('بدل السكن', l.housing)}${row('بدل النقل', l.transport)}${n0(l.allowances) ? row('بدلات أخرى', l.allowances) : ''}${n0(l.arrears) ? row(tr('مستحقات الشهر السابق') + ' (' + l.arrears_days + ' ' + tr('يوم') + ')', l.arrears) : ''}${n0(l.overtime) ? row('عمل إضافي (' + r2(n0(l.overtime_hours) + n0(l.att_ot_hours)) + ' ساعة)', l.overtime) : ''}${n0(l.bonus) ? row('مكافأة', l.bonus) : ''}
-    ${row('التأمينات الاجتماعية', l.gosi, 1)}${n0(l.absence) ? row('غياب/إجازة بدون راتب (' + l.absence_days + ' يوم)', l.absence, 1) : ''}${n0(l.att_absence) ? row('غياب بدون عذر (' + l.att_absent_days + ' يوم)', l.att_absence, 1) : ''}${n0(l.late_deduction) ? row('تأخير (' + l.late_min + ' دقيقة)', l.late_deduction, 1) : ''}${n0(l.sick_deduction) ? row('إجازة مرضية (' + l.sick_days + ' يوم بأجر جزئي/بدون أجر)', l.sick_deduction, 1) : ''}${n0(l.deductions) ? row('غرامات', l.deductions, 1) : ''}${n0(l.penalty_fine) ? row('جزاءات تأديبية', l.penalty_fine, 1) : ''}${n0(l.damages) ? row('اقتطاع تلفيات', l.damages, 1) : ''}${n0(l.advance) ? row('قسط سلفة', l.advance, 1) : ''}${n0(l.leave_paid) ? row('أجر إجازة صُرف مقدما (م109)', l.leave_paid, 1) : ''}
+    ${row('التأمينات الاجتماعية', l.gosi, 1)}${n0(l.absence) ? row('غياب/إجازة بدون راتب (' + l.absence_days + ' يوم' + (n0(l.absence_prev_days) ? ' + ' + l.absence_prev_days + ' ' + tr('يوم من فترة مسير سابق') : '') + ')', l.absence, 1) : ''}${n0(l.att_absence) ? row('غياب بدون عذر (' + l.att_absent_days + ' يوم)', l.att_absence, 1) : ''}${n0(l.late_deduction) ? row('تأخير (' + l.late_min + ' دقيقة)', l.late_deduction, 1) : ''}${n0(l.sick_deduction) ? row('إجازة مرضية (' + l.sick_days + ' يوم بأجر جزئي/بدون أجر)', l.sick_deduction, 1) : ''}${n0(l.deductions) ? row('غرامات', l.deductions, 1) : ''}${n0(l.penalty_fine) ? row('جزاءات تأديبية', l.penalty_fine, 1) : ''}${n0(l.damages) ? row('اقتطاع تلفيات', l.damages, 1) : ''}${n0(l.advance) ? row('قسط سلفة', l.advance, 1) : ''}${n0(l.leave_paid) ? row('أجر إجازة صُرف مقدما (م109)', l.leave_paid, 1) : ''}
     </tbody><tfoot><tr><td>الصافي</td><td class="r num">${money(l.net)}</td></tr></tfoot></table></div></div>
     <div style="margin-top:10px"><button type="button" class="btn sm" id="pslp">طباعة</button></div>`);
   $('#pslp', d).onclick = () => printBlock($('#psl', d), title);
@@ -9090,7 +9090,7 @@ const TERMS_VERSION = '2026-12';
 const LEGAL_CONTACT = 'waad.erp@gmail.com';   // privacy contact e-mail; shown when set
 const LEGAL = {
   privacy: {
-    ar: { t: 'سياسة الخصوصية', d: 'آخر تحديث: 12 ديسمبر 2026، الإصدار 2026-12', s: [
+    ar: { t: 'سياسة الخصوصية', d: 'آخر تحديث: 15 ديسمبر 2026، الإصدار 2026-12', s: [
       ['من نحن', 'وعد نظام سحابي لإدارة الموارد البشرية والمالية والمبيعات والمشتريات والمخزون للمنشآت، تقدّمه شركة وعد لتقنية المعلومات (الرياض).'],
       ['دور كل طرف', 'المنشأة التي تسجّل في وعد هي «جهة التحكم» في البيانات التي تُدخلها عن موظفيها وعملائها ومورديها، ووعد «جهة معالجة» تحفظ هذه البيانات وتعالجها نيابة عنها ولغرض تشغيل الخدمة فقط، وفق نظام حماية البيانات الشخصية في المملكة العربية السعودية ولوائحه.'],
       ['البيانات التي نجمعها', 'بيانات الحساب: البريد الإلكتروني وكلمة المرور (تُحفظ مشفّرة لدى مزوّد الدخول ولا نراها). بيانات المنشأة وما يُدخله مستخدموها: الموظفون والرواتب والحضور والفواتير والعملاء والموردون وغيرها. بيانات تقنية محدودة: رسائل الأخطاء التقنية دون محتوى السجلات، وعنوان IP عند إدخال رمز منشأة خاطئ (لمنع التخمين، ويُحذف بعد يوم). بيانات التسجيل عن المنشأة: جوال المالك والمدينة وعدد الموظفين التقريبي ونشاط المنشأة ومن أين عرفت عن وعد.'],
@@ -9100,6 +9100,7 @@ const LEGAL = {
       ['بريد التوظيف المربوط', 'إذا ربطت المنشأة بريد التوظيف الخاص بها بوعد، يقرأ وعد من صندوق الوارد فيه الرسائل التي تحمل سيرة ذاتية فقط، ليضيف أصحابها مرشحين في المنشأة نفسها، ولا يحذف أو يرسل أو ينقل أو يعلّم أي رسالة، ولا يقرأ غيرها لأي غرض آخر. تُحفظ كلمة مرور التطبيق في مكان لا تصل إليه شاشات النظام ولا فريق وعد، وتُحذف فور إيقاف الربط.'],
       ['مكاتب المحاماة الشريكة', 'عندما ترسل المنشأة طلبا إلى مكتب محاماة شريك، يشارك وعد مع ذلك المكتب ما اختارته المنشأة في الطلب فقط: الموضوع والتفاصيل، واسم من يتواصل معه المكتب وجواله وبريده، وملخص القضية إذا اختارت المنشأة مشاركته. ولا يُرسل الطلب إلا بعد موافقة صريحة من المنشأة على كل طلب. وتصل المكتب بعد ذلك الرسائل والمستندات التي يرسلها الطرفان في المحادثة. المكتب جهة مستقلة مسؤولة عن البيانات التي تصله، ويلتزم بسرية ما يطّلع عليه وفق المادة الثالثة والعشرين من نظام المحاماة. يُسجَّل كل فتح لطلب أو مستند من جهة المكتب، ولا يطّلع فريق وعد على محتوى الطلبات والمحادثات، بل يرى عدد الطلبات لكل مكتب فقط.'],
       ['ترجمة رسائل المحادثة', 'تُعرض الرسائل بلغة القارئ: المحادثة الداخلية، والبلاغات السرية وردودها، والملاحظات على السجلات، وتذاكر الخدمة وتقنية المعلومات، ورسائل زوار الموقع. لترجمتها يُرسل نص الرسالة وحده (دون اسم المرسل أو بيانات المنشأة) إلى خدمة Microsoft Translator من Microsoft، بعد التأكد أن القارئ يحق له رؤيتها، ثم تُحفظ الترجمة في وعد فلا تُرسل الرسالة نفسها مرة أخرى. يستطيع مالك المنشأة أو مدير النظام إطفاءها من «المستخدمون والدعوات»، وعندها لا يخرج أي نص من وعد.'],
+      ['رشيد، المساعد داخل وعد', 'يجيب رشيد من محتوى وعد ونظام العمل وبيانات المنشأة المسموحة للسائل، ولا يرسل الأسئلة أو البيانات إلى أي خدمة خارج وعد. السؤال الذي لا يعرف رشيد جوابه يُحفظ نصه دون اسم السائل 90 يوما ثم يُحذف، وتُخفى منه الأرقام الطويلة مثل رقم الهوية والجوال والآيبان، ويراه مالك المنشأة ومسؤولو النظام فيها فقط لتحسين الإجابات، ولا يطّلع عليه فريق وعد. ويظهر هذا التنبيه أسفل نافذة رشيد.'],
       ['المكالمات', 'المكالمة الصوتية أو المرئية بين المنشأة ومكتب المحاماة تمر مباشرة بين جهازي الطرفين مشفّرة، ولا يمر صوتها أو صورتها بوعد، ولا يسجّلها وعد ولا يحفظها. يحفظ وعد وقت المكالمة ومدتها ومن أجراها فقط. ولكي يجد الجهازان طريق الاتصال، يتصل كل منهما بخادم عام لتحديد مسار الاتصال، يرى عنوان IP للجهاز فقط دون أي محتوى.'],
       ['الروابط المرسلة بالبريد والتوقيع الإلكتروني', 'عندما تطلب المنشأة إرسال رابط توقيع عقد أو رابط عضو مجلس أو طلب لمكتب محاماة، يرسله وعد من بريده الرسمي لدى مزوّد خدمة البريد الذي يستخدمه إلى البريد الذي أدخلته المنشأة، ويتضمن اسم المنشأة وعنوان الطلب أو العقد والرابط. وعند توقيع الطرف الآخر على عقد، يُحفظ اسمه وصفته ورقم هويته أو سجله التجاري ووقت التوقيع وعنوان IP وبصمة نص العقد، إثباتا للتوقيع.'],
       ['أين تُحفظ', 'تُحفظ البيانات لدى مزوّد البنية السحابية Supabase على خوادم في طوكيو باليابان، أي خارج المملكة. يوافق مالك المنشأة على ذلك صراحة عند إنشاء المنشأة، وهو مسؤول عن إبلاغ موظفيه وعملائه بأن بياناتهم تُحفظ خارج المملكة وعن استيفاء ما يتطلبه نظام حماية البيانات الشخصية لنقلها. ونعمل على نقل الحفظ إلى موقع داخل المملكة.'],
@@ -9107,7 +9108,7 @@ const LEGAL = {
       ['الحماية', 'الاتصال مشفّر، وكل منشأة معزولة في قاعدة البيانات بقواعد وصول، وكل تعديل مسجّل في سجل تدقيق لا يُعدّل. يمكن تفعيل التحقق بخطوتين لكل حساب. ونسجّل من يفتح البيانات الحساسة من شاشات النظام، مثل ملفات الموظفين والرواتب، ويطّلع على هذا السجل مالك المنشأة ومدير النظام. وإذا فعّل المستخدم الدخول بالبصمة أو الوجه فالتحقق يتم في جهازه، ولا تصل بصمته أو صورة وجهه إلى وعد.'],
       ['حقوقك', 'لصاحب البيانات حق العلم بمعالجتها، والوصول إليها، وطلب تصحيحها أو إتلافها، والرجوع عن موافقته. يُقدَّم الطلب أولا إلى المنشأة التي يعمل لديها أو يتعامل معها، وسنساعدها في تنفيذه.'],
       ['التغييرات', 'إذا تغيّرت هذه السياسة تغييرا جوهريا سنطلب موافقتك على الإصدار الجديد عند الدخول.']] },
-    en: { t: 'Privacy Policy', d: 'Last updated: 12 December 2026, version 2026-12', s: [
+    en: { t: 'Privacy Policy', d: 'Last updated: 15 December 2026, version 2026-12', s: [
       ['Who we are', 'Waad is a cloud system for HR, finance, sales, purchasing and inventory, provided by Waad Information Technology Company (Riyadh).'],
       ['Roles', 'The company that signs up is the "controller" of the data it enters about its employees, customers and suppliers. Waad is a "processor" that stores and processes that data on the company\'s behalf, only to run the service, under the Saudi Personal Data Protection Law and its regulations.'],
       ['Data we collect', 'Account data: e-mail and password (stored hashed by the sign-in provider; we never see it). Company data entered by its users: employees, payroll, attendance, invoices, customers, suppliers and so on. Limited technical data: technical error messages without record contents, and the IP address when a wrong company code is entered (to prevent guessing; deleted after one day). Sign-up details about the company: the owner\'s mobile, city, approximate number of employees, activity, and how it heard about Waad.'],
@@ -9117,6 +9118,7 @@ const LEGAL = {
       ['A connected recruitment mailbox', 'If a company connects its own recruitment mailbox to Waad, Waad reads only the messages in its inbox that carry a CV, to add the senders as candidates of that same company. It never deletes, sends, moves or marks a message, and reads nothing else for any other purpose. The app password is kept where neither the system\'s screens nor the Waad team can reach it, and it is deleted as soon as the link is switched off.'],
       ['Partner law firms', 'When a company sends a request to a partner law firm, Waad shares with that firm only what the company chose in the request: the subject and details, the name, mobile and e-mail of the person the firm contacts, and the case summary if the company chose to share it. A request is sent only after the company explicitly agrees, for each request. The firm then receives the messages and documents both sides send in the chat. The firm is an independent party responsible for the data it receives and keeps what it learns confidential under Article 23 of the Advocacy Law. Every opening of a request or document by the firm is logged. The Waad team does not see the content of requests or chats, only the number of requests per firm.'],
       ['Chat message translation', 'Messages are shown in the reader\'s language: the internal chat, confidential reports and their replies, notes on records, service and IT tickets, and website visitor messages. To translate one, only the message text (not the sender\'s name or any company data) is sent to Microsoft\'s Microsoft Translator service, after checking that the reader may see it; the translation is then kept in Waad so the same message is not sent again. The company owner or system admin can turn this off in «Users and invitations», and then no text leaves Waad.'],
+      ['Rasheed, the assistant inside Waad', 'Rasheed answers from Waad\'s content, the Labor Law and the company data the person asking may see, and sends no question or data to any service outside Waad. A question Rasheed cannot answer is kept as text, without the asker\'s name, for 90 days and then deleted, with long numbers such as ID, mobile and IBAN numbers hidden; only the company owner and its admins see it, to improve the answers, and the Waad team does not. This notice is also shown under Rasheed\'s window.'],
       ['Calls', 'A voice or video call between a company and a law firm goes straight between the two devices, encrypted; its sound and picture never pass through Waad, and Waad neither records nor keeps it. Waad keeps only the time and length of the call and who made it. To find a route, each device contacts a public server for that purpose, which sees only the device\'s IP address and no content.'],
       ['Links sent by e-mail and e-signature', 'When a company asks Waad to send a contract signing link, a board member\'s link or a request to a law firm, Waad sends it from its official mailbox with the e-mail provider it uses, to the address the company entered, with the company\'s name, the title of the request or contract and the link. When the other party signs a contract, their name, capacity, ID or commercial registration number, the signing time, the IP address and the fingerprint of the contract text are kept as proof of the signature.'],
       ['Where it is stored', 'Data is stored with the cloud provider Supabase on servers in Tokyo, Japan, i.e. outside the Kingdom. The company owner explicitly agrees to this when creating the company, and is responsible for informing its employees and customers that their data is stored outside the Kingdom and for meeting what the Personal Data Protection Law requires for the transfer. We are working on moving storage to a location inside the Kingdom.'],
@@ -11734,6 +11736,7 @@ VIEWS['#/pos'] = async page => {
     return byName.length === 1 ? { it: byName[0], f: 1 } : null; };
   let coupon = null;   // { code, pct, items, category } from pos_coupon_check (0180)
   let gift = null;     // { code, balance } from gift_card_check (0207): a gift card or customer credit pays part of the bill
+  let saleKey = null;  // the sale's own key (0262): the same cart sent again after a lost answer returns the first invoice, never a second one
   const extra = it => Math.max(promoPct(promos, it), coupon && promoFits(coupon, it) ? +coupon.pct : 0);   // promotion %, on top of which the cashier's limit applies
   const add = (it, q = 1) => { const l = cart.find(x => x.it.id === it.id); if (l) l.qty = r2(l.qty + q); else cart.push({ it, qty: q, disc: Math.max(extra(it), n0($('#pdall', page) && $('#pdall', page).value)) }); draw(); };
   const tot = () => { let net = 0, vat = 0, disc = 0; cart.forEach(l => { const p = priceOf(l), a = r2(l.qty * p); net += a; vat += r2(a * sVat(n0(l.it.vat_rate == null ? 15 : l.it.vat_rate)) / 100); disc += r2(l.qty * (n0(l.it.sale_price) - p)); });
@@ -11841,13 +11844,16 @@ VIEWS['#/pos'] = async page => {
         party = w ? w.id : (await db.ins('parties', { company_id: S.cid, kind: 'customer', name: POS_CASH }))[0].id; LS.set('waad.poscash.' + S.cid, party); }
         catch (er) { if (typeof netErr === 'function' && netErr(er) && LS.get('waad.poscash.' + S.cid)) party = LS.get('waad.poscash.' + S.cid); else throw er; } }
       const doc = { party, points: pts, coupon: coupon ? coupon.code : null, lines: cart.map(l => ({ item: l.it.id, qty: l.qty, price: priceOf(l), vat: sVat(n0(l.it.vat_rate == null ? 15 : l.it.vat_rate)) })) }; let res;
+      const fp = JSON.stringify([doc, cash, card, cheque, gAmt, gift && gift.code]);
+      if (!saleKey || saleKey.fp !== fp) saleKey = { fp, id: window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12) };
+      doc.client = saleKey.id;
       try { res = gAmt > 0 ? await db.rpc('pos_sale_gift', { p_company: S.cid, p_shift: shift.id, p_doc: doc, p_cash: cash, p_card: card, p_cheque: cheque, p_gift_code: gift.code, p_gift: gAmt })
         : await db.rpc('pos_sale_pts', { p_company: S.cid, p_shift: shift.id, p_doc: doc, p_cash: cash, p_card: card, p_cheque: cheque }); }
       catch (er) {   // no connection: the sale waits on this device (0166) — cash or card only, no points, no credit
         if (typeof netErr === 'function' && netErr(er) && S.company && S.company.pos_offline && !cheque && !pts && !gAmt && rest <= 0.004) {
-          offPosSale(shift.id, doc, cash, card, cart.map(l => ({ ...l, price: priceOf(l) })), t.total); cart.length = 0; $('#pdall', page).value = ''; coupon = null; $('#pcp', page).value = ''; draw(); return; }
+          offPosSale(shift.id, doc, cash, card, cart.map(l => ({ ...l, price: priceOf(l) })), t.total); saleKey = null; cart.length = 0; $('#pdall', page).value = ''; coupon = null; $('#pcp', page).value = ''; draw(); return; }
         throw er; }
-      const id = res.invoice;
+      const id = res.invoice; saleKey = null;
       if (gAmt > 0) { toast(tr('رصيد البطاقة المتبقي') + ': ' + moneyN(res.gift_left)); gift = null; $('#pgc', page).value = ''; $('#pgcm', page).textContent = ''; }
       if (res.loyalty && res.loyalty.earned) toast(tr('نقاط مكتسبة') + ': ' + res.loyalty.earned + ' · ' + tr('الرصيد') + ' ' + res.loyalty.balance);
       const got = m === 'cash' && $('#prc', page) ? n0($('#prc', page).value) : 0;
@@ -13287,7 +13293,7 @@ function assistantOpen() {
   const d = modal(aW('رشيد · مساعد وعد', 'Rasheed · Waad assistant'), `<div class="asw" data-nt><div class="aslog" id="aslog" aria-live="polite"></div>
     <div class="aschips" id="aschips">${asSuggestions().map(s => `<button type="button" class="chip" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div>
     <div class="asin"><input id="asq" type="text" autocomplete="off" enterkeyhint="send" aria-label="${esc(aW('اكتب سؤالك', 'Type your question'))}" placeholder="${esc(aW('اكتب سؤالك أو الخدمة التي تريدها…', 'Ask a question or name a service…'))}"><button type="submit" class="btn pri" id="ass" aria-label="${esc(aW('إرسال', 'Send'))}">${esc(aW('إرسال', 'Send'))}</button></div>
-    <p class="small muted" style="margin:6px 0 0">${esc(aW('يجيب من محتوى وعد وبيانات منشأتك حسب صلاحيتك، ولا يرسل شيئا خارج النظام.', 'Answers from Waad\'s content and your company\'s data within your permissions; nothing is sent outside the system.'))} · <a href="#/help" id="ashelp">${esc(aW('كل الشروحات', 'All guides'))}</a></p>${has('owner', 'admin') ? `<p class="small" style="margin:4px 0 0"><a href="#" id="asmiss">${esc(aW('أسئلة لم يعرفها رشيد', 'Questions Rasheed did not know'))}</a></p>` : ''}</div>`, { wide: true });
+    <p class="small muted" style="margin:6px 0 0">${esc(aW('يجيب من محتوى وعد وبيانات منشأتك حسب صلاحيتك، ولا يرسل شيئا خارج النظام.', 'Answers from Waad\'s content and your company\'s data within your permissions; nothing is sent outside the system.'))} ${esc(aW('الأسئلة التي لا يعرف رشيد جوابها تُحفظ 90 يوما دون اسمك، ويراها مالك المنشأة ومسؤولو النظام فيها لتحسين الإجابات.', 'Questions Rasheed cannot answer are kept for 90 days without your name; the company owner and its admins see them to improve the answers.'))} · <a href="#/help" id="ashelp">${esc(aW('كل الشروحات', 'All guides'))}</a></p>${has('owner', 'admin') ? `<p class="small" style="margin:4px 0 0"><a href="#" id="asmiss">${esc(aW('أسئلة لم يعرفها رشيد', 'Questions Rasheed did not know'))}</a></p>` : ''}</div>`, { wide: true });
   d.classList.add('asdlg'); const hb = $('.dh b', d); if (hb) hb.insertAdjacentHTML('afterbegin', `<span class="asav" aria-hidden="true">${xT('ر', 'R')}</span> `);
   const log = $('#aslog', d), q = $('#asq', d);
   const draw = () => { log.innerHTML = AS.log.map(asMsgHtml).join(''); log.scrollTop = log.scrollHeight; };
@@ -19959,6 +19965,14 @@ function offPosSale(shift, doc, cash, card, lines, total) {
   printBlock(n, tr('إيصال مؤقت'));
   toast(tr('لا يوجد اتصال: حُفظ البيع على جهازك ويُرسل عند عودة الاتصال'));
 }
+// how long after the device's time an offline punch reached the server (0261); over 2 hours is marked for review
+const offLag = r => {
+  const lag = [[r.in_offline, r.check_in, r.in_recv_at], [r.out_offline, r.check_out, r.out_recv_at]]
+    .filter(x => x[0] && x[1] && x[2]).map(x => (new Date(x[2]) - new Date(x[1])) / 36e5);
+  if (!lag.length) return '—';
+  const h = Math.max(...lag);
+  return `<span class="num ${h > 2 ? 'bad' : ''}">${h < 1 ? Math.max(0, Math.round(h * 60)) + ' ' + esc(tr('دقيقة')) : h.toFixed(1) + ' ' + esc(tr('ساعة'))}</span>`;
+};
 // settings + what this device still holds + offline punches for HR
 VIEWS['#/offline'] = async page => {
   const hrOk = has('owner', 'admin', 'hr'), finOk = has('owner', 'admin', 'finance'), c = S.company || {};
@@ -19966,7 +19980,8 @@ VIEWS['#/offline'] = async page => {
   const em = punches.length ? await employeesMap() : {}, q = offQ(), errs = LS.get(offKey() + '.err') || [];
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('العمل دون اتصال'))}</h1><div class="muted">${esc(tr('عند انقطاع الإنترنت يستمر تسجيل الحضور والبيع في نقطة البيع، ويُحفظ على الجهاز ثم يُرسل تلقائيا عند عودة الاتصال، مع علامة «دون اتصال» للمراجعة.'))}</div></div></div>
     ${hrOk || finOk ? `<div class="card"><h2>${esc(tr('الإعدادات'))}</h2>
-      ${hrOk ? `<label class="row" style="gap:8px"><input type="checkbox" id="ofa" style="width:auto" ${c.att_offline ? 'checked' : ''}> ${esc(tr('السماح بتسجيل الحضور دون اتصال (حتى 48 ساعة)'))}</label>` : ''}
+      ${hrOk ? `<label class="row" style="gap:8px"><input type="checkbox" id="ofa" style="width:auto" ${c.att_offline ? 'checked' : ''}> ${esc(tr('السماح بتسجيل الحضور دون اتصال'))}</label>
+        <label class="row" style="gap:8px;margin-top:6px">${esc(tr('يُقبل التسجيل دون اتصال إذا وصل خلال'))} <input type="number" id="ofh" min="1" max="48" style="width:5em" value="${esc(c.att_offline_hours || 12)}"> ${esc(tr('ساعة من وقته (حتى 48)'))}</label>` : ''}
       ${finOk ? `<label class="row" style="gap:8px;margin-top:6px"><input type="checkbox" id="ofp" style="width:auto" ${c.pos_offline ? 'checked' : ''}> ${esc(tr('السماح بالبيع دون اتصال في نقطة البيع (نقدا أو شبكة، حتى 72 ساعة)'))}</label>
         <p class="small muted">${esc(tr('البيع دون اتصال يطبع إيصالا مؤقتا، وتصدر الفاتورة الضريبية المبسطة وتُرسل للهيئة عند عودة الاتصال. راجع متطلبات هيئة الزكاة والضريبة والجمارك لنشاطك قبل تفعيله.'))}</p>` : ''}
       <p class="small muted">${esc(tr('وقت البصمة دون اتصال هو وقت جهاز الموظف، لذلك تظهر للموارد البشرية بعلامة خاصة لمراجعتها.'))}</p></div>` : ''}
@@ -19974,9 +19989,12 @@ VIEWS['#/offline'] = async page => {
       ${errs.length ? `<h3>${esc(tr('رُفض من الخادم'))}</h3><ul class="small">${errs.map(x => `<li><span class="num">${esc(new Date(x.at).toLocaleString('sv-SE').slice(0, 16))}</span> · ${esc(tr(x.kind === 'clock' ? 'بصمة' : 'بيع'))}: <span class="bad">${esc(x.msg)}</span></li>`).join('')}</ul><button class="btn sm" id="ofe">${esc(tr('مسح القائمة'))}</button>` : ''}</div>
     ${hrOk ? `<div class="card"><h2>${esc(tr('بصمات سُجّلت دون اتصال'))}</h2>${tbl([{ t: 'اليوم', h: r => fdate(r.day) }, { t: 'الموظف', h: r => esc((em[r.employee_id] || {}).full_name || '') },
       { t: 'الحضور', h: r => `<span class="num">${r.check_in ? new Date(r.check_in).toLocaleTimeString('en-GB').slice(0, 5) : '—'}</span>${r.in_offline ? ` <span class="badge wait">${esc(tr('دون اتصال'))}</span>` : ''}` },
-      { t: 'الانصراف', h: r => `<span class="num">${r.check_out ? new Date(r.check_out).toLocaleTimeString('en-GB').slice(0, 5) : '—'}</span>${r.out_offline ? ` <span class="badge wait">${esc(tr('دون اتصال'))}</span>` : ''}` }], punches, { empty: 'لا توجد بصمات دون اتصال' })}</div>` : ''}`;
+      { t: 'الانصراف', h: r => `<span class="num">${r.check_out ? new Date(r.check_out).toLocaleTimeString('en-GB').slice(0, 5) : '—'}</span>${r.out_offline ? ` <span class="badge wait">${esc(tr('دون اتصال'))}</span>` : ''}` },
+      { t: 'وصل بعد', h: r => offLag(r) }], punches, { empty: 'لا توجد بصمات دون اتصال' })}
+      <p class="small muted">${esc(tr('«وصل بعد» هو الفرق بين وقت الجهاز ووقت وصول البصمة إلى الخادم؛ الفرق الكبير يستحق المراجعة.'))}</p></div>` : ''}`;
   const set = (a, p) => async ev => { try { await db.rpc('offline_set', { p_company: S.cid, p_att: a ? ev.target.checked : null, p_pos: p ? ev.target.checked : null }); if (a) S.company.att_offline = ev.target.checked; if (p) S.company.pos_offline = ev.target.checked; offCtxSave(); toast(tr('تم الحفظ')); } catch (e) { ev.target.checked = !ev.target.checked; toast(e.message); } };
   if ($('#ofa', page)) $('#ofa', page).onchange = set(true, false);
+  if ($('#ofh', page)) $('#ofh', page).onchange = async ev => { const h = +ev.target.value; try { await db.rpc('att_offline_hours_set', { p_company: S.cid, p_hours: h }); S.company.att_offline_hours = h; toast(tr('تم الحفظ')); } catch (e) { ev.target.value = c.att_offline_hours || 12; toast(e.message); } };
   if ($('#ofp', page)) $('#ofp', page).onchange = set(false, true);
   if ($('#ofs', page)) $('#ofs', page).onclick = () => offFlush(true);
   if ($('#ofe', page)) $('#ofe', page).onclick = () => { LS.set(offKey() + '.err', null); route(); };
