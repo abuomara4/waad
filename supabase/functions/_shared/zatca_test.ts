@@ -4,7 +4,7 @@
 import { assert, assertEquals, assertThrows } from 'jsr:@std/assert@1.0.13';
 import { secp256k1 } from 'npm:@noble/curves@1.4.0/secp256k1';
 import { sha256 } from 'npm:@noble/hashes@1.4.0/sha256';
-import { certInfo, hashedXml, invoiceHash, PIH0, signInvoice, totals, unb64, type ZDoc } from './zatca.ts';
+import { certInfo, hashedXml, invoiceHash, PIH0, signInvoice, totals, unb64, type ZDoc, ZDocError } from './zatca.ts';
 
 // a certificate issued by ZATCA's developer sandbox (test only, public data)
 const CERT = 'MIICFDCCAbqgAwIBAgIGAaHMlub6MAoGCCqGSM49BAMCMBUxEzARBgNVBAMMCmVJbnZvaWNpbmcwHhcNMjYxMTExMjE0OTU5WhcNMzExMTExMjEwMDAwWjBfMQswCQYDVQQGEwJTQTETMBEGA1UECwwKMzEyMzQ1Njc4OTETMBEGA1UECgwKMzEyMzQ1Njc4OTEmMCQGA1UEAwwdVFNULTg4NjQzMTE0NS0zMTIzNDU2Nzg5MDAwMDMwVjAQBgcqhkjOPQIBBgUrgQQACgNCAATBiww0LlOcA+xAqPwhpPDs43T8me+Ot7O5DlFbAkR1tVgUFFONU5Ax4uB1RFxzSgUDmxtETEVOremX6Q2KjM5Ao4GuMIGrMAwGA1UdEwEB/wQCMAAwgZoGA1UdEQSBkjCBj6SBjDCBiTE7MDkGA1UEBAwyMS1UU1R8Mi1UU1R8My1lZDIyZjFkOC1lNmEyLTExMTgtOWI1OC1kOWE4ZjExZTQ0NWYxHzAdBgoJkiaJk/IsZAEBDA8zMTIzNDU2Nzg5MDAwMDMxDTALBgNVBAwMBDExMTExDDAKBgNVBBoMA1RTVDEMMAoGA1UEDwwDVFNUMAoGCCqGSM49BAMCA0gAMEUCIQCYsJEQuPmmOtepFfzH3of+ksczAatk84XNqg1esVy5ogIgDbd0U96z/3c5ZIXd17LmFthpNE7SwAneWh2QcsXmPKs=';
@@ -97,5 +97,22 @@ Deno.test('totals equal what Waad posted: the category VAT is the sum of the lin
   assert(x.includes('<cac:TaxTotal><cbc:TaxAmount currencyID="SAR">1.50</cbc:TaxAmount></cac:TaxTotal>') && x.includes('<cbc:PayableAmount currencyID="SAR">11.80</cbc:PayableAmount>')
     && x.includes('<cbc:TaxableAmount currencyID="SAR">10.30</cbc:TaxableAmount><cbc:TaxAmount currencyID="SAR">1.50</cbc:TaxAmount>'));
   // a gap of 1 riyal or more between Σ line VAT and the category's taxable × rate would be refused by BR-S-09: stopped before signing
-  assertThrows(() => totals({ ...simp, lines: Array.from({ length: 300 }, () => ({ name: 'x', qty: 1, price: 0.03, rate: 15 })) }), Error, 'قسّم');
+  assertThrows(() => totals({ ...simp, lines: Array.from({ length: 300 }, () => ({ name: 'x', qty: 1, price: 0.03, rate: 15 })) }), ZDocError, 'بريال أو أكثر');
+});
+
+// public.vat_alloc (0268) without bounds, in halalas: each line = round(running total) − round(running total before it)
+const vatAlloc = (amts: number[], rate: number) => { let cum = 0; return amts.map(a => { const ex = Math.round(a * 100) * rate, prev = cum; cum += ex;
+  return (Math.floor((cum + 50) / 100) - Math.floor((prev + 50) / 100)) / 100; }); };
+Deno.test('documents posted since 0268 never trip the category check: category VAT = round(taxable × rate), lines within a halala (review round 2)', () => {
+  const big = vatAlloc(Array(222).fill(1.03), 15);
+  const t = totals({ ...simp, lines: big.map(v => ({ name: 'x', qty: 1, price: 1.03, rate: 15, amount: 1.03, vat: v })) });
+  assertEquals([t.net, t.vat, t.subs[0].tax], [228.66, 34.3, 34.3]);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 300; k++) {
+    const n = 1 + Math.floor(rnd() * 400), amts = Array.from({ length: n }, () => Math.round(rnd() * (rnd() < 0.5 ? 2 : 5000) * 100) / 100), vs = vatAlloc(amts, 15);
+    const d = totals({ ...simp, lines: amts.map((a, i) => ({ name: 'x', qty: 1, price: a, rate: 15, amount: a, vat: vs[i] })) });
+    const taxable = Math.round(amts.reduce((a, b) => a + Math.round(b * 100), 0)), want = Math.floor((taxable * 15 + 50) / 100) / 100;
+    assertEquals(d.subs[0].tax, want, 'case ' + k);
+    for (let i = 0; i < n; i++) assert(Math.abs(vs[i] - amts[i] * 0.15) < 0.0100001, 'line within a halala');
+  }
 });

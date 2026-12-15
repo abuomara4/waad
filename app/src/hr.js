@@ -72,8 +72,8 @@ async function ownerPwBanner(page) {
 async function leaveBalance() {
   if (!S.myEmp) return { ent: 0, used: 0, left: 0 };
   const [b] = await db.rpc('annual_leave_balance', { p_emp: S.emp });
-  const yrs = (new Date(today()) - new Date(S.myEmp.hire_date)) / 864e5 / 365;
-  return { ent: yrs >= 5 ? 30 : 21, used: n0(b && b.taken), left: Math.floor(n0(b && b.balance)) };
+  const yrs = await db.rpc('service_years', { p_start: S.myEmp.hire_date, p_end: today(), p_cal: (S.company || {}).contract_calendar || 'g' }).catch(() => 0);   // 0267: calendar years (Art. 10)
+  return { ent: n0(yrs) >= 5 ? 30 : 21, used: n0(b && b.taken), left: Math.floor(n0(b && b.balance)) };
 }
 
 /* ===== first-run checklist for a new owner ===== */
@@ -384,7 +384,7 @@ VIEWS['#/payslips'] = async page => {
   const runs = lines.length ? await db.get('payroll_runs', { id: 'in.(' + lines.map(l => l.run_id).join(',') + ')' }) : [];
   const rm = {}; runs.forEach(r => rm[r.id] = r);
   const rows = lines.map(l => Object.assign({}, l, { _r: rm[l.run_id] })).filter(l => l._r).sort((a, b) => (b._r.year * 12 + b._r.month) - (a._r.year * 12 + a._r.month));
-  page.innerHTML = `<div class="head"><div><h1>قسائم الراتب</h1></div></div>${tbl([{ t: 'الشهر', h: l => `${l._r.month}/${l._r.year}` }, { t: 'الإجمالي', r: 1, h: l => money(n0(l.gross) + n0(l.arrears)) }, { t: 'الاستقطاعات', r: 1, h: l => money(n0(l.gosi) + n0(l.absence) + n0(l.att_absence) + n0(l.late_deduction) + n0(l.sick_deduction) + n0(l.deductions) + n0(l.penalty_fine) + n0(l.damages) + n0(l.advance) + n0(l.leave_paid)) }, { t: 'الصافي', r: 1, h: l => '<b>' + money(l.net) + '</b>' }, { t: 'الحالة', h: l => badge(l._r.status) }], rows, { empty: 'لا توجد قسائم معتمدة بعد', onRow: true })}`;
+  page.innerHTML = `<div class="head"><div><h1>قسائم الراتب</h1></div></div>${tbl([{ t: 'الشهر', h: l => `${l._r.month}/${l._r.year}` }, { t: 'الإجمالي', r: 1, h: l => money(n0(l.gross) + n0(l.arrears)) }, { t: 'الاستقطاعات', r: 1, h: l => money(n0(l.gosi) + n0(l.absence) + n0(l.att_absence) + n0(l.late_deduction) + n0(l.sick_deduction) + n0(l.deductions) + n0(l.penalty_fine) + n0(l.damages) + n0(l.advance) + n0(l.leave_paid) + n0(l.carry_in)) }, { t: 'الصافي', r: 1, h: l => '<b>' + money(l.net) + '</b>' }, { t: 'الحالة', h: l => badge(l._r.status) }], rows, { empty: 'لا توجد قسائم معتمدة بعد', onRow: true })}`;
   bindRows(page, rows, l => payslip(l, S.myEmp));
 };
 function payslip(l, e) {
@@ -393,8 +393,8 @@ function payslip(l, e) {
   const title = `قسيمة راتب ${l._r ? l._r.month + '/' + l._r.year : ''}`;
   const d = modal(title, `<div id="psl"><p><b>${esc(e ? e.full_name : '')}</b> <span class="muted">${esc(e ? e.emp_no : '')}</span>${l.paid_days != null && l.paid_days < 30 ? ` <span class="badge">${esc(tr('أيام مستحقة'))} <span class="num">${l.paid_days}/30</span></span>` : ''}</p><div class="tw"><table><tbody>
     ${row('الراتب الأساسي', l.basic)}${row('بدل السكن', l.housing)}${row('بدل النقل', l.transport)}${n0(l.allowances) ? row('بدلات أخرى', l.allowances) : ''}${n0(l.arrears) ? row(tr('مستحقات الشهر السابق') + ' (' + l.arrears_days + ' ' + tr('يوم') + ')', l.arrears) : ''}${n0(l.overtime) ? row('عمل إضافي (' + r2(n0(l.overtime_hours) + n0(l.att_ot_hours)) + ' ساعة)', l.overtime) : ''}${n0(l.bonus) ? row('مكافأة', l.bonus) : ''}
-    ${row('التأمينات الاجتماعية', l.gosi, 1)}${n0(l.absence) ? row('غياب/إجازة بدون راتب (' + l.absence_days + ' يوم' + (n0(l.absence_prev_days) ? ' + ' + l.absence_prev_days + ' ' + tr('يوم من فترة مسير سابق') : '') + ')', l.absence, 1) : ''}${n0(l.att_absence) ? row('غياب بدون عذر (' + l.att_absent_days + ' يوم)', l.att_absence, 1) : ''}${n0(l.late_deduction) ? row('تأخير (' + l.late_min + ' دقيقة)', l.late_deduction, 1) : ''}${n0(l.sick_deduction) ? row('إجازة مرضية (' + l.sick_days + ' يوم بأجر جزئي/بدون أجر)', l.sick_deduction, 1) : ''}${n0(l.deductions) ? row('غرامات', l.deductions, 1) : ''}${n0(l.penalty_fine) ? row('جزاءات تأديبية', l.penalty_fine, 1) : ''}${n0(l.damages) ? row('اقتطاع تلفيات', l.damages, 1) : ''}${n0(l.advance) ? row('قسط سلفة', l.advance, 1) : ''}${n0(l.leave_paid) ? row('أجر إجازة صُرف مقدما (م109)', l.leave_paid, 1) : ''}
-    </tbody><tfoot><tr><td>الصافي</td><td class="r num">${money(l.net)}</td></tr></tfoot></table></div></div>
+    ${row('التأمينات الاجتماعية', l.gosi, 1)}${n0(l.absence) ? row('غياب/إجازة بدون راتب (' + l.absence_days + ' يوم' + (n0(l.absence_prev_days) ? ' + ' + l.absence_prev_days + ' ' + tr('يوم من فترة مسير سابق') : '') + ')', l.absence, 1) : ''}${n0(l.att_absence) ? row('غياب بدون عذر (' + l.att_absent_days + ' يوم)', l.att_absence, 1) : ''}${n0(l.late_deduction) ? row('تأخير (' + l.late_min + ' دقيقة)', l.late_deduction, 1) : ''}${n0(l.sick_deduction) ? row('إجازة مرضية (' + l.sick_days + ' يوم بأجر جزئي/بدون أجر' + (n0(l.sick_prev_days) ? ' + ' + l.sick_prev_days + ' ' + tr('يوم من فترة مسير سابق') : '') + ')', l.sick_deduction, 1) : ''}${n0(l.deductions) ? row('غرامات', l.deductions, 1) : ''}${n0(l.penalty_fine) ? row('جزاءات تأديبية', l.penalty_fine, 1) : ''}${n0(l.damages) ? row('اقتطاع تلفيات', l.damages, 1) : ''}${n0(l.advance) ? row('قسط سلفة', l.advance, 1) : ''}${n0(l.leave_paid) ? row('أجر إجازة صُرف مقدما (م109)', l.leave_paid, 1) : ''}${n0(l.carry_in) ? row('مستحق من الشهر السابق', l.carry_in, 1) : ''}
+    </tbody><tfoot><tr><td>الصافي</td><td class="r num">${money(l.net)}</td></tr></tfoot></table></div>${n0(l.carry_out) ? `<p class="muted small">${esc(tr('الاستقطاعات أكثر من أجر هذا الشهر؛ يُحسم الباقي في المسير التالي'))}: <span class="num">${money(l.carry_out)}</span></p>` : ''}</div>
     <div style="margin-top:10px"><button type="button" class="btn sm" id="pslp">طباعة</button></div>`);
   $('#pslp', d).onclick = () => printBlock($('#psl', d), title);
 }
@@ -471,7 +471,7 @@ VIEWS['#/employees'] = async (page, arg, q) => {
      <select id="eflog" style="width:auto" aria-label="${esc(tr('الدخول'))}"><option value="">${esc(tr('كل حالات الدخول'))}</option><option value="yes">${esc(tr('له دخول'))}</option><option value="no">${esc(tr('بدون حساب'))}</option></select></div>
    <div id="emptbl"></div>`;
   const draw = term => { const t = (term || '').trim().toLowerCase(), fd = $('#efdep', page).value, fn = $('#efnat', page).value, fl = $('#eflog', page).value;
-    const fr = rows.filter(e => (!t || searchStr(e).includes(t)) && (!fd || (fd === 'none' ? !e.department_id : e.department_id === fd)) && (!fn || (fn === 'sa') === !!e.is_saudi) && (!fl || (fl === 'yes') === !!cache.logins[e.id])); const ec = $('#ecount', page); if (ec) ec.textContent = arCount(fr.length, 'موظف'); $('#emptbl', page).innerHTML = tbl(cols, fr, { empty: t ? 'لا نتائج مطابقة' : 'لم تُضف موظفين بعد', onRow: true, cards: true }); bindRows(page, fr, e => employeeForm(e)); };
+    const fr = rows.filter(e => (!t || searchStr(e).includes(t)) && (!fd || (fd === 'none' ? !e.department_id : e.department_id === fd)) && (!fn || (fn === 'sa') === !!e.is_saudi) && (!fl || (fl === 'yes') === !!cache.logins[e.id])); const ec = $('#ecount', page); if (ec) ec.textContent = arCount(fr.length, 'موظف'); $('#emptbl', page).innerHTML = tbl(cols, fr, { empty: t ? 'لا نتائج مطابقة' : 'لم تُضف موظفين بعد', onRow: true, cards: true, search: false }); bindRows(page, fr, e => employeeForm(e)); };
   draw('');
   $('#esrch', page).oninput = e => draw(e.target.value);
   ['#efdep', '#efnat', '#eflog'].forEach(id => $(id, page).onchange = () => draw($('#esrch', page).value));
@@ -684,13 +684,18 @@ VIEWS['#/payroll'] = async (page, arg) => {
   const d = new Date();
   const cut = S.company && S.company.payroll_cutoff;
   page.innerHTML = `<div class="head"><div><h1>مسير الرواتب</h1><div class="muted small">${cut ? esc(tr('يوم الإقفال')) + ' <span class="num">' + cut + '</span> · ' + esc(tr('الحضور والغياب والإضافي من يوم')) + ' <span class="num">' + cut + '</span> ' + esc(tr('في الشهر السابق إلى يوم')) + ' <span class="num">' + (cut - 1) + '</span>' : esc(tr('بدون يوم إقفال، الحضور والغياب حسب الشهر الميلادي'))}</div></div>
-    <div class="row">${isHR() ? '<button class="btn" id="cut">يوم الإقفال</button>' : ''}${payPrep() ? '<button class="btn pri" id="np">إعداد مسير شهر</button>' : ''}</div></div>
+    <div class="row">${isHR() ? '<button class="btn" id="cut">يوم الإقفال</button>' : ''}${has('owner', 'admin') ? `<button class="btn" id="ccal">${esc(tr('تقويم عقود العمل'))}</button>` : ''}${payPrep() ? '<button class="btn pri" id="np">إعداد مسير شهر</button>' : ''}</div></div>
     ${tbl([{ t: 'الشهر', h: r => `${r.month}/${r.year}` }, { t: 'تاريخ الصرف', h: r => fdate(r.pay_date || (r.paid_at && String(r.paid_at).slice(0, 10))) }, { t: 'الموظفون', r: 1, h: r => ps[r.id] ? `<span class="num">${ps[r.id].n}</span>` : '—' }, { t: 'إجمالي الرواتب', r: 1, h: r => ps[r.id] ? money(ps[r.id].g) : '—' }, ...(Object.values(ps).some(x => n0(x.a)) ? [{ t: 'مستحقات الشهر السابق', r: 1, h: r => ps[r.id] && n0(ps[r.id].a) ? money(ps[r.id].a) : '—' }] : []), { t: 'الصافي', r: 1, h: r => ps[r.id] ? money(ps[r.id].net) : '—' }, { t: 'الحالة', h: r => badge(r.status) }], runs, { empty: 'لا توجد مسيرات', onRow: true })}`;
   bindRows(page, runs, r => location.hash = '#/payroll/' + r.id);
   if ($('#cut', page)) $('#cut', page).onclick = () => modal('يوم إقفال الرواتب', `${field('يوم الإقفال', `<select name="c"><option value="">${esc(tr('بدون إقفال (الشهر الميلادي)'))}</option>${[...Array(27)].map((_, i) => opt(i + 2, i + 2, String(cut || ''))).join('')}</select>`)}
     <p class="muted small">${esc(tr('مثال يوم 21: مسير أكتوبر يحسب الحضور والغياب والإضافي والإجازات من 21 سبتمبر إلى 20 أكتوبر. من ينضم يوم 21 أو بعده لا يدخل مسير أكتوبر، وتُصرف له أيام أكتوبر في مسير نوفمبر كمستحقات الشهر السابق مع راتب نوفمبر كاملا. المغادر يُحسب له إلى آخر يوم عمل.'))}</p>
     <p class="muted small">${esc(tr('تنبيه: المادة 90 تلزم بصرف الأجر الشهري مرة في الشهر على الأقل، فالمنضم بعد الإقفال يتأخر أول راتب له.'))}</p>`, {
     ok: 'حفظ', onOk: async f => { await db.rpc('payroll_cutoff_set', { p_company: S.cid, p_day: f.c ? +f.c : null }); await loadContext(); toast('تم الحفظ'); route(); } });
+  // 0267 (Art. 10): the calendar in which the contracts' periods are counted (service years for Art. 84/85, the five years of Art. 109)
+  if ($('#ccal', page)) $('#ccal', page).onclick = () => { const cc = (S.company || {}).contract_calendar || 'g';
+    modal(tr('تقويم عقود العمل'), `${field('التقويم', `<select name="c">${opt('g', tr('الميلادي'), cc)}${opt('h', tr('الهجري (أم القرى)'), cc)}</select>`)}
+    <p class="muted small">${esc(tr('المادة 10: تحسب المدد في نظام العمل بالتقويم الهجري ما لم ينص عقد العمل أو لائحة تنظيم العمل على خلاف ذلك. نصوص العقود في وعد تذكر التقويم الذي تختاره هنا، وبه تُحسب سنوات الخدمة لمكافأة نهاية الخدمة (المادتان 84 و85) والسنوات الخمس للإجازة السنوية (المادة 109). اختره مرة واحدة ووافقه مع عقود موظفيك.'))}</p>`,
+      { ok: 'حفظ', onOk: async f => { await db.rpc('contract_calendar_set', { p_company: S.cid, p_cal: f.c }); await loadContext(); toast(tr('تم الحفظ')); } }); };
   if ($('#np', page)) $('#np', page).onclick = () => modal('إعداد مسير', `<div class="fg">${field('السنة', inp('y', d.getFullYear(), 'type="number"'))}${field('الشهر', `<select name="m">${[...Array(12)].map((_, i) => opt(i + 1, i + 1, d.getMonth() + 1)).join('')}</select>`)}${field('تاريخ الصرف', `<input type="date" name="pd" value="${today()}">`)}</div><p class="muted small">يحتسب النظام التأمينات والغياب وأقساط السلف تلقائيا. يمكنك إعادة الإعداد ما دام المسير مسودة.</p>`, {
     ok: 'إعداد', onOk: async f => { const id = await db.rpc('payroll_prepare', { p_company: S.cid, p_year: +f.y, p_month: +f.m, p_pay_date: blank(f.pd) }); location.hash = '#/payroll/' + id; }
   });
@@ -719,9 +724,19 @@ async function payrollRun(page, id) {
   const [[run], lines, em] = await Promise.all([db.get('payroll_runs', { id: 'eq.' + id }), db.get('payroll_lines', { run_id: 'eq.' + id }), employeesMap(true)]);
   if (!run) throw new Error('المسير غير موجود');
   accessNote('payroll', { ref: id, label: run.month + '/' + run.year });
+  // 0271: a big company's preparation is calculated 400 lines a call; the rest is finished here with its progress, then the run is drawn
+  const pend = run.status === 'draft' ? lines.filter(l => l.calc_pending).length : 0;
+  if (pend) {
+    if (!payPrep()) { page.innerHTML = `<div class="note">${esc(tr('لم يكتمل احتساب المسير بعد؛ يكمله من أعدّه.'))}</div>`; return; }
+    page.innerHTML = `<div class="card"><h2>${esc(tr('جارٍ احتساب المسير'))} ${run.month}/${run.year}</h2><p role="status" id="pprog"></p><progress id="ppbar" max="${lines.length}" value="${lines.length - pend}" style="width:100%"></progress></div>`;
+    let left = pend; const show = () => { if ($('#pprog', page)) { $('#pprog', page).textContent = tr('بقي') + ' ' + left + ' ' + tr('من') + ' ' + lines.length; $('#ppbar', page).value = lines.length - left; } };
+    show();
+    while (left > 0 && page.isConnected) { left = await db.rpc('payroll_prepare_continue', { p_run: id, p_limit: 400 }); show(); }
+    if (page.isConnected) route(); return;
+  }
   lines.sort((a, b) => String((em[a.employee_id] || {}).emp_no).localeCompare(String((em[b.employee_id] || {}).emp_no)));
   const sum = k => lines.reduce((a, l) => a + n0(l[k]), 0);
-  const draft = run.status === 'draft', hasArr = lines.some(l => n0(l.arrears)), hasLv = lines.some(l => n0(l.leave_paid));
+  const draft = run.status === 'draft', hasArr = lines.some(l => n0(l.arrears)), hasLv = lines.some(l => n0(l.leave_paid)), hasCy = lines.some(l => n0(l.carry_in) || n0(l.carry_out));
   // three-step sign-off (0113): HR, then finance, then the general manager's final approval that posts the entry
   const step = !run.hr_ok_at ? 'hr' : !run.fin_ok_at ? 'fin' : 'gm';
   const signBtn = !draft || !lines.length ? '' : step === 'hr' && has('owner', 'admin', 'hr') ? `<button class="btn pri" id="sg">${esc(tr('اعتماد الموارد البشرية'))}</button>`
@@ -731,16 +746,20 @@ async function payrollRun(page, id) {
     <div class="row">${draft && payPrep() ? '<button class="btn" id="re">إعادة الاحتساب</button>' : ''}${draft && payPrep() && !(S.company || {}).att_enabled ? `<button class="btn" id="otf">${esc(tr('إضافة الإضافي المعتمد مسبقا'))}</button>` : ''}${signBtn}${draft && (run.hr_ok_at || run.fin_ok_at) && has('owner', 'admin', 'hr', 'finance') ? `<button class="btn" id="rt">${esc(tr('إرجاع للتعديل'))}</button>` : ''}${run.status === 'approved' && has('owner', 'finance') ? '<button class="btn pri" id="pd">تسجيل الصرف</button>' : ''}<button class="btn" id="prn">${esc(tr('طباعة المسير'))}</button><button class="btn" id="gos">تقرير التأمينات</button>${run.status !== 'draft' ? '<button class="btn" id="wps">ملف حماية الأجور</button>' : ''}${run.status !== 'draft' ? `<button class="btn" id="bkf">${esc(tr('ملف البنك'))}</button>` : ''}</div></div>
     ${paySteps(run)}${draft && run.return_note ? `<div class="note">${esc(tr('أُعيد المسير للتعديل'))}: ${esc(run.return_note)}</div>` : ''}
     ${tbl([{ t: 'الموظف', h: l => esc((em[l.employee_id] || {}).full_name || '') + (l.paid_days != null && l.paid_days < 30 ? ` <span class="badge" title="${esc(tr('جزء من الشهر'))}">${l.paid_days}/30</span>` : '') }, { t: 'الإجمالي', r: 1, h: l => money(l.gross) }, ...(hasArr ? [{ t: 'مستحقات الشهر السابق', r: 1, h: l => n0(l.arrears) ? money(l.arrears) + ` <span class="muted small num">(${l.arrears_days})</span>` : '—' }] : []), { t: 'إضافي', r: 1, h: l => money(l.overtime) }, { t: 'مكافأة', r: 1, h: l => money(l.bonus) },
-      { t: 'التأمينات', r: 1, h: l => money(l.gosi) }, { t: 'بدون أجر', r: 1, h: l => money(l.absence) }, { t: 'غياب وتأخير', r: 1, h: l => money(n0(l.att_absence) + n0(l.late_deduction)) }, { t: 'مرضية', r: 1, h: l => money(l.sick_deduction) }, { t: 'غرامات وجزاءات', r: 1, h: l => money(n0(l.deductions) + n0(l.penalty_fine)) }, { t: 'تلفيات', r: 1, h: l => money(l.damages) }, { t: 'سلفة', r: 1, h: l => money(l.advance) }, ...(hasLv ? [{ t: 'أجر إجازة مقدم', r: 1, h: l => money(l.leave_paid) }] : []), { t: 'الصافي', r: 1, h: l => '<b>' + money(l.net) + '</b>' }],
-      lines, { onRow: true, foot: `<td>الإجمالي</td>${['gross', ...(hasArr ? ['arrears'] : []), 'overtime', 'bonus', 'gosi', 'absence', 'att', 'sick_deduction', 'fines', 'damages', 'advance', ...(hasLv ? ['leave_paid'] : []), 'net'].map(k => `<td class="r num">${money(k === 'att' ? sum('att_absence') + sum('late_deduction') : k === 'fines' ? sum('deductions') + sum('penalty_fine') : sum(k))}</td>`).join('')}` })}
+      { t: 'التأمينات', r: 1, h: l => money(l.gosi) }, { t: 'بدون أجر', r: 1, h: l => money(l.absence) }, { t: 'غياب وتأخير', r: 1, h: l => money(n0(l.att_absence) + n0(l.late_deduction)) }, { t: 'مرضية', r: 1, h: l => money(l.sick_deduction) }, { t: 'غرامات وجزاءات', r: 1, h: l => money(n0(l.deductions) + n0(l.penalty_fine)) }, { t: 'تلفيات', r: 1, h: l => money(l.damages) }, { t: 'سلفة', r: 1, h: l => money(l.advance) }, ...(hasLv ? [{ t: 'أجر إجازة مقدم', r: 1, h: l => money(l.leave_paid) }] : []), ...(hasCy ? [{ t: 'مستحق من الشهر السابق', r: 1, h: l => money(l.carry_in) + (n0(l.carry_out) ? ` <span class="badge" title="${esc(tr('يُحسم في المسير التالي'))}">+${money(l.carry_out)}</span>` : '') }] : []), { t: 'الصافي', r: 1, h: l => '<b>' + money(l.net) + '</b>' }],
+      lines, { onRow: true, sticky: true, foot: `<td>الإجمالي</td>${['gross', ...(hasArr ? ['arrears'] : []), 'overtime', 'bonus', 'gosi', 'absence', 'att', 'sick_deduction', 'fines', 'damages', 'advance', ...(hasLv ? ['leave_paid'] : []), ...(hasCy ? ['carry_in'] : []), 'net'].map(k => `<td class="r num">${money(k === 'att' ? sum('att_absence') + sum('late_deduction') : k === 'fines' ? sum('deductions') + sum('penalty_fine') : sum(k))}</td>`).join('')}` })}
     <p class="muted small">المرضية: أول 30 يوما بأجر كامل، ثم 60 يوما بثلاثة أرباع الأجر، ثم 30 يوما بدون أجر خلال سنة الإجازة المرضية (م117). قسط السلفة لا يتجاوز 10% من الأجر (م92)، ومجموع الحسميات لا يتجاوز نصف الأجر (م93).</p>
     <p class="muted small">حصة المنشأة في التأمينات: <span class="num">${money(sum('employer_gosi'))}</span></p>`;
   bindRows(page, lines, l => {
     if (!(draft && payPrep())) return payslip(Object.assign({ _r: run }, l), em[l.employee_id]);
     const cap5 = r2(n0(l.gross) / 30 * 5);
-    modal('تعديل بند: ' + (em[l.employee_id] || {}).full_name, `<div class="fg">${field('ساعات العمل الإضافي', inp('ot', l.overtime_hours, 'type="number" step="0.5" min="0"'))}${field('مكافأة', inp('b', l.bonus, 'type="number" step="0.01" min="0"'))}${field('غرامات جزائية (حد ' + money(cap5) + ')', inp('d', l.deductions, 'type="number" step="0.01" min="0"'))}${field('اقتطاع تلفيات (حد ' + money(cap5) + ')', inp('dm', l.damages, 'type="number" step="0.01" min="0"'))}</div>
-      <p class="muted small">أجر الساعة الإضافية = أجر الساعة + 50% من أجر الساعة الأساسي (م107). الغرامة لا تتجاوز أجر 5 أيام في الشهر (م70)، واقتطاع التلفيات كذلك (م91)، ولا يوقَّع جزاء إلا بعد إبلاغ الموظف كتابة والتحقيق معه (م71).</p>`,
+    const md = modal('تعديل بند: ' + (em[l.employee_id] || {}).full_name, `<div class="fg">${field('ساعات العمل الإضافي', inp('ot', l.overtime_hours, 'type="number" step="0.5" min="0"'))}${field('مكافأة', inp('b', l.bonus, 'type="number" step="0.01" min="0"'))}${field('غرامات جزائية (حد ' + money(cap5) + ')', inp('d', l.deductions, 'type="number" step="0.01" min="0"'))}${field('اقتطاع تلفيات (حد ' + money(cap5) + ')', inp('dm', l.damages, 'type="number" step="0.01" min="0"'))}</div>
+      <p class="muted small">أجر الساعة الإضافية = أجر الساعة + 50% من أجر الساعة الأساسي (م107). الغرامة لا تتجاوز أجر 5 أيام في الشهر (م70)، واقتطاع التلفيات كذلك (م91)، ولا يوقَّع جزاء إلا بعد إبلاغ الموظف كتابة والتحقيق معه (م71).</p>
+      ${n0(l.carry_in) && has('owner', 'admin', 'hr') ? `<p class="muted small">${esc(tr('مستحق من الشهر السابق'))}: <span class="num">${money(l.carry_in)}</span> <button type="button" class="btn sm" id="cyw">${esc(tr('إعفاء الموظف منه'))}</button></p>` : ''}`,
       { onOk: async f => { await db.rpc('payroll_set_line', { p_run: id, p_emp: l.employee_id, p_ot_hours: +f.ot || 0, p_bonus: +f.b || 0, p_fines: +f.d || 0, p_damages: +f.dm || 0 }); route(); } });
+    // 0267: the amount carried from an earlier payroll can be waived (Dr 5200 / Cr 1500)
+    if (md && $('#cyw', md)) $('#cyw', md).onclick = () => modal(tr('إعفاء الموظف منه'), field('سبب الإعفاء', '<textarea name="n" rows="2" required></textarea>'),
+      { ok: 'إعفاء', onOk: async g => { await db.rpc('payroll_carry_waive', { p_emp: l.employee_id, p_note: g.n || '' }); toast(tr('تم الحفظ')); route(); } });
   });
   if ($('#otf', page)) $('#otf', page).onclick = () => busy($('#otf', page), async () => { try { const n = await db.rpc('payroll_ot_fill', { p_run: run.id }); toast(n ? tr('أُضيفت ساعات الإضافي لـ') + ' ' + n + ' ' + tr('موظف') : tr('لا توجد ساعات إضافي معتمدة مسبقا لم تُضف')); route(); } catch (e) { toast(e.message); } });
   if ($('#re', page)) $('#re', page).onclick = () => busy($('#re', page), async () => { await db.rpc('payroll_prepare', { p_company: S.cid, p_year: run.year, p_month: run.month, p_pay_date: run.pay_date }); route(); });
@@ -761,7 +780,7 @@ const SA_BANKS = { '05': ['INMA', 'مصرف الإنماء'], '10': ['NCBK', 'ا
 function ibanOk(v) { const s = String(v || '').replace(/\s/g, '').toUpperCase(); if (!/^SA\d{22}$/.test(s)) return false;
   const r = (s.slice(4) + s.slice(0, 4)).replace(/[A-Z]/g, c => c.charCodeAt(0) - 55); let m = 0; for (const ch of r) m = (m * 10 + +ch) % 97; return m === 1; }
 const lineOther = l => r2(n0(l.transport) + n0(l.allowances) + n0(l.arrears) + n0(l.overtime) + n0(l.bonus));
-const lineDed = l => r2(n0(l.gosi) + n0(l.absence) + n0(l.att_absence) + n0(l.late_deduction) + n0(l.sick_deduction) + n0(l.deductions) + n0(l.penalty_fine) + n0(l.damages) + n0(l.advance) + n0(l.leave_paid));
+const lineDed = l => r2(n0(l.gosi) + n0(l.absence) + n0(l.att_absence) + n0(l.late_deduction) + n0(l.sick_deduction) + n0(l.deductions) + n0(l.penalty_fine) + n0(l.damages) + n0(l.advance) + n0(l.leave_paid) + n0(l.carry_in));
 // the bank's own salary-upload layout (Al Rajhi «تبادل» and others): the company uploads the bank's sample file once and maps
 // its columns; every payroll then exports in exactly that layout (0119)
 const BANK_F = { '': '— فارغ —', national_id: 'رقم الهوية / الإقامة', name: 'اسم الموظف', name_en: 'اسم الموظف بالإنجليزي', emp_no: 'الرقم الوظيفي', iban: 'الآيبان', account: 'رقم الحساب (من الآيبان)',
@@ -903,7 +922,7 @@ VIEWS['#/eos'] = async page => {
         return;
       }
       if (!(+v.w > 0) || !v.s || !v.t) return showErr($('#er', page), 'أكمل الأجر والتواريخ');
-      const [x] = await db.rpc('eos_calc', { p_wage: +v.w, p_start: v.s, p_end: v.t, p_reason: v.r, p_unused_leave: +v.l || 0 });
+      const [x] = await db.rpc('eos_calc', { p_wage: +v.w, p_start: v.s, p_end: v.t, p_reason: v.r, p_unused_leave: +v.l || 0, p_cal: (S.company || {}).contract_calendar || 'g' });
       $('#er', page).innerHTML = `<div class="tw" style="margin-top:14px"><table><tbody>${row('مدة الخدمة', (+x.years).toFixed(2) + ' سنة')}${row('المكافأة الكاملة', money(x.full_award))}${row('النسبة المستحقة', Math.round(x.fraction * 100) + '%')}${row('المكافأة المستحقة', money(x.award))}${row('بدل الإجازات', money(x.leave_pay))}</tbody><tfoot><tr><td>الإجمالي</td><td class="r num">${money(x.total)}</td></tr></tfoot></table></div><p class="muted small">تقدير استرشادي؛ اختر الموظف من القائمة لحساب المخالصة كاملة من بياناته.</p>`;
     } catch (e) { showErr($('#er', page), e); } };
 };
@@ -1049,7 +1068,7 @@ async function zatcaCard(el) {
   const missing = [!/^3\d{13}3$/.test(co.vat_no || '') && tr('الرقم الضريبي (15 رقما يبدأ وينتهي بـ 3)'), !(co.street && co.bld_no && co.district && co.city && co.postal_code) && tr('العنوان الوطني كاملا')].filter(Boolean);
   el.innerHTML = `<h2>${esc(tr('الربط مع فاتورة (زاتكا، المرحلة الثانية)'))}</h2>
     ${z && z.enabled ? `<p><span class="badge ok">${esc(tr('مربوطة'))}</span> ${esc(tr(envN[z.env] || z.env))}${z.onboarded_at ? ' · ' + esc(tr('منذ')) + ' ' + fdate(String(z.onboarded_at).slice(0, 10)) : ''} · ${esc(tr('آخر تسلسل'))} <span class="num">${z.icv}</span></p>
-      <p class="small">${esc(tr('أُبلغت أو اعتُمدت'))} <b class="num">${cnt('reported') + cnt('cleared') + cnt('warning')}</b> · ${esc(tr('بانتظار الإرسال'))} <b class="num">${cnt('pending') + cnt('error')}</b> · ${esc(tr('مرفوضة'))} <b class="num">${cnt('rejected')}</b></p>
+      <p class="small">${esc(tr('أُبلغت أو اعتُمدت'))} <b class="num">${cnt('reported') + cnt('cleared') + cnt('warning')}</b> · ${esc(tr('بانتظار الإرسال'))} <b class="num">${cnt('pending') + cnt('error')}</b> · ${esc(tr('مرفوضة'))} <b class="num">${cnt('rejected')}</b>${cnt('failed') ? ` · <span class="bad">${esc(tr('تعذّر بناؤها لزاتكا، لن يُعاد إرسالها'))}</span> <b class="num">${cnt('failed')}</b>` : ''}</p>
       <p class="muted small">${esc(tr('كل فاتورة مبيعات وإشعار دائن أو مدين يُرسل تلقائيا بعد ترحيله. الفاتورة الضريبية (لعميل له رقم ضريبي) تُعتمد قبل تسليمها، والمبسطة تُبلَّغ خلال 24 ساعة. لا تُلغى الفواتير بعد الربط؛ التصحيح بإشعار دائن.'))}</p>`
     : `<p class="muted small">${esc(xT('اربط منشأتك ببوابة «فاتورة» لتُرسل فواتير المبيعات إلى زاتكا تلقائيا كما تشترط المرحلة الثانية من الفوترة الإلكترونية.', 'Link your company to the Fatoora portal so sales invoices go to ZATCA automatically, as Phase 2 of e-invoicing requires.'))}</p>
       <ol class="small" style="margin:0 0 8px;padding-inline-start:18px"><li>${esc(tr('ادخل بوابة فاتورة fatoora.zatca.gov.sa بحساب المنشأة.'))}</li><li>${esc(tr('اختر «تسجيل وحدة حلول فوترة إلكترونية جديدة» واطلب رمز OTP (صالح لمدة قصيرة).'))}</li><li>${esc(tr('الصق الرمز هنا واضغط «ربط». نُكمل الباقي: الشهادة واختبارات الامتثال الستة وشهادة الإنتاج.'))}</li></ol>`}

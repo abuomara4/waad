@@ -114,12 +114,12 @@ VIEWS['#/facilities'] = async page => {
 const VAT_BOX = { sales: 'المبيعات الخاضعة للنسبة الأساسية', sales_zero: 'المبيعات الصفرية', purch: 'المشتريات الخاضعة للنسبة الأساسية', purch_zero: 'المشتريات الصفرية' };
 async function vatDocs(from, to, box) {
   const rows = await db.rpc('vat_docs', { p_company: S.cid, p_from: from, p_to: to, p_box: box });
-  const K = { invoice: 'فاتورة', debit: 'إشعار مدين', bill: 'فاتورة مورد', credit: 'إشعار دائن' };
+  const K = { invoice: 'فاتورة', debit: 'إشعار مدين', bill: 'فاتورة مورد', credit: 'إشعار دائن', petty: 'تسوية عهدة' };   // petty: approved petty-cash claims with VAT (0268)
   const d = modal(tr(VAT_BOX[box]), `<p class="muted small">${fdate(from)} · ${fdate(to)} · ${rows.length} ${esc(tr('مستند'))}</p>` +
     tbl([{ t: 'النوع', h: r => esc(tr(K[r.kind])) }, { t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'التاريخ', h: r => fdate(r.date) }, { t: 'الطرف', h: r => esc(r.party || '') },
       { t: 'المبلغ', r: 1, h: r => money(r.amount) }, { t: 'الضريبة', r: 1, h: r => money(r.vat) }], rows,
       { empty: 'لا توجد مستندات', onRow: true, foot: `<td colspan="4">${esc(tr('الإجمالي'))}</td><td class="r num">${money(rows.reduce((a, r) => a + n0(r.amount), 0))}</td><td class="r num">${money(rows.reduce((a, r) => a + n0(r.vat), 0))}</td>` }), { wide: true });
-  bindRows(d, rows, r => { d.close(); location.hash = (box.startsWith('sales') ? '#/sales/' : '#/purchases/') + r.doc_id; });
+  bindRows(d, rows, r => { d.close(); location.hash = r.kind === 'petty' ? '#/petty' : (box.startsWith('sales') ? '#/sales/' : '#/purchases/') + r.doc_id; });
 }
 
 /* ---------- budget warnings on a purchase order / a journal draft ---------- */

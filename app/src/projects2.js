@@ -13,14 +13,16 @@ async function projectClaimsTab(body, p) {
   const approved = claims.filter(claimLive), lastQty = {};
   approved.filter(c => c.kind !== 'advance').forEach(c => (c.lines || []).forEach(l => { lastQty[l.boq] = Math.max(n0(lastQty[l.boq]), n0(l.qty)); }));
   const hasFinal = approved.some(c => c.kind === 'final');
+  const boqOpen = can('sales') && !claims.some(c => c.status === 'approved' && c.kind !== 'advance');   // after an approved claim: change orders only (0269)
   const kpi = (t, v) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num">${v}</div></div>`;
   body.innerHTML = `<div class="grid" style="margin-bottom:14px">${kpi('قيمة البنود', money(ct.boq_total))}${kpi('المنفذ المعتمد', money(ct.certified))}
       ${kpi('الدفعة المقدمة', money(ct.advance))}${kpi('المسترد منها', money(ct.recovered))}${kpi('محتجز الضمان لدى العميل', money(ct.retention))}</div>
-    <div class="card" id="boqc"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('بنود العقد (جدول الكميات)'))}</h2>${prjOffice() ? `<button class="btn sm pri" id="nboq">${esc(tr('بند جديد'))}</button>` : ''}</div>
+    <div class="card" id="boqc"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('بنود العقد (جدول الكميات)'))}</h2>${boqOpen ? `<button class="btn sm pri" id="nboq">${esc(tr('بند جديد'))}</button>` : ''}</div>
       ${tbl([{ t: 'الرمز', h: b => `<span class="num">${esc(b.code || '')}</span>` }, { t: 'البند', h: b => esc(b.description) + (b.co_id ? ` <span class="badge info small">${esc(tr('أمر تغيير'))}</span>` : '') }, { t: 'الوحدة', h: b => esc(b.unit || '') },
         { t: 'الكمية', r: 1, h: b => qtyTxt(b.qty) }, { t: 'السعر', r: 1, h: b => money(b.rate) }, { t: 'القيمة', r: 1, h: b => money(r2(n0(b.qty) * n0(b.rate))) },
         { t: 'المنفذ', r: 1, h: b => `${qtyTxt(lastQty[b.id] || 0)} <span class="small muted">${n0(b.qty) ? Math.round(100 * n0(lastQty[b.id]) / n0(b.qty)) : 0}%</span>` }], boq,
-        { empty: 'أضف بنود العقد بكمياتها وأسعارها', onRow: true, foot: `<td colspan="5">${esc(tr('الإجمالي'))}</td><td class="r num">${money(ct.boq_total)}</td><td></td>` })}</div>
+        { empty: 'أضف بنود العقد بكمياتها وأسعارها', onRow: true, foot: `<td colspan="5">${esc(tr('الإجمالي'))}</td><td class="r num">${money(ct.boq_total)}</td><td></td>` })}
+      ${!boqOpen && approved.some(c => c.kind !== 'advance') ? `<p class="small muted">${esc(tr('بعد اعتماد مستخلص تتغير بنود العقد بأمر تغيير يوافق عليه العميل.'))}</p>` : ''}</div>
     <div class="card" id="clmc"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><h2>${esc(tr('المستخلصات'))}</h2>
       ${can('sales') && !hasFinal ? `<div class="row" style="gap:6px"><button class="btn sm" id="nadv">${esc(tr('دفعة مقدمة'))}</button><button class="btn sm pri" id="nclm">${esc(tr('مستخلص جديد'))}</button></div>` : ''}</div>
       ${tbl([{ t: 'الرقم', h: c => `<span class="num">${esc(c.no)}</span>` }, { t: 'النوع', h: c => esc(tr(CLAIM_KIND[c.kind])) }, { t: 'التاريخ', h: c => fdate(c.date) },
@@ -61,7 +63,10 @@ async function projectClaimsTab(body, p) {
     if ($('#cap', d)) $('#cap', d).onclick = () => busy($('#cap', d), async () => { try { const iid = await db.rpc('claim_approve', { p_id: c.id }); d.close(); toast(tr('اعتُمد المستخلص وصدرت فاتورته')); if (typeof zatcaKick === 'function') zatcaKick(); route(); } catch (e) { showErr($('#merr', d), e); } });
     if ($('#ced', d)) $('#ced', d).onclick = () => { d.close(); claimForm(c); };
     if ($('#cdl', d)) $('#cdl', d).onclick = async () => { try { await db.rpc('claim_delete', { p_id: c.id }); d.close(); route(); } catch (e) { showErr($('#merr', d), e); } };
-    if ($('#crr', d)) $('#crr', d).onclick = async () => { try { await db.rpc('claim_retention_released', { p_id: c.id, p_date: today() }); d.close(); toast(tr('تم')); route(); } catch (e) { showErr($('#merr', d), e); } };
+    if ($('#crr', d)) $('#crr', d).onclick = () => { const due = prjRetDue(p); d.close();
+      modal(tr('استُلم المحتجز'), `${due && today() >= due ? '' : `<p class="note">${esc(due ? tr('فترة ضمان العيوب تنتهي في') + ' ' + fdate(due) : tr('لم يُسجَّل تاريخ تسليم المشروع'))}. ${esc(tr('اكتب سبب الاستلام قبلها (مثل نص العقد).'))}</p>`}
+        <div class="fg">${field('تاريخ الاستلام', `<input type="date" name="d" value="${today()}" max="${today()}" required>`)}${due && today() >= due ? '' : field('السبب', inp('r', '', 'required minlength="3" maxlength="300"'), 'wide')}</div>`,
+        { onOk: async f => { await db.rpc('claim_retention_released', { p_id: c.id, p_date: f.d, p_reason: f.r || null }); toast(tr('تم')); route(); } }); };
     $('#cpr', d).onclick = () => { const n = document.createElement('div'); n.className = 'pdoc';
       const bl = c.kind === 'advance' ? '' : `<table class="pt"><thead><tr><th>${esc(tr('البند'))}</th><th>${esc(tr('الوحدة'))}</th><th>${esc(tr('كمية العقد'))}</th><th>${esc(tr('السعر'))}</th><th>${esc(tr('المنفذ حتى تاريخه'))}</th><th>${esc(tr('القيمة'))}</th></tr></thead><tbody>
         ${(c.lines || []).map(l => { const b = boq.find(x => x.id === l.boq) || {}; return `<tr><td>${esc((b.code ? b.code + ' · ' : '') + (b.description || ''))}</td><td>${esc(b.unit || '')}</td><td class="num">${qtyTxt(b.qty)}</td><td class="num">${money(b.rate)}</td><td class="num">${qtyTxt(l.qty)}</td><td class="num">${money(r2(n0(l.qty) * n0(b.rate)))}</td></tr>`; }).join('')}</tbody></table>`;

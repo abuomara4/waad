@@ -99,7 +99,16 @@ if (typeof WAAD_CHUNKS !== 'undefined' && 'serviceWorker' in navigator) navigato
   const b = document.createElement('div'); b.id = 'updbar'; b.className = 'updbar'; b.setAttribute('role', 'status');
   b.innerHTML = `<span>${esc(tr('نسخة جديدة من وعد جاهزة'))}</span> <button type="button" class="btn sm pri">${esc(tr('تحديث الآن'))}</button>`;
   b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); });
-if (typeof WAAD_CHUNKS !== 'undefined') window.addEventListener('load', () => setTimeout(() => Object.values(WAAD_CHUNKS).forEach(u => fetch(u).catch(() => {})), 15000));
+// only the parts this person can use (review 2026-12-15: every user fetched all 14, 12 MB, five languages they never read): their own
+// worker's language, English, Rasheed's knowledge, and the forms and calculators for the management roles; nothing on a data saver or a slow line
+function chunkPrefetchList() {
+  if (typeof WAAD_CHUNKS === 'undefined') return [];
+  const c = navigator.connection; if (c && (c.saveData || /(^|-)(2g|3g)$/.test(c.effectiveType || ''))) return [];
+  const n = ['en', 'akb']; if (XL) n.push('xl_' + XL, 'akx_' + XL);
+  if (S.session && !plainEmp()) n.push('forms', 'tools');
+  return n.filter(k => WAAD_CHUNKS[k]).map(k => WAAD_CHUNKS[k]);
+}
+if (typeof WAAD_CHUNKS !== 'undefined') window.addEventListener('load', () => setTimeout(() => chunkPrefetchList().forEach(u => fetch(u).catch(() => {})), 15000));
 
 /* ===== minimal Supabase client (Auth + PostgREST) — no external dependency ===== */
 const S = { session: LS.get('waad.session'), cid: LS.get('waad.cid'), companies: [], role: null, emp: null, perms: new Set(), company: null, myEmp: null };
@@ -361,11 +370,44 @@ const blank = v => v === '' || v == null ? null : v;
 const snSplit = v => [...new Set(String(v || '').split(/[\n,;،]+/).map(x => x.trim()).filter(Boolean))];
 async function busy(btn, fn) { if (btn) { btn.disabled = true; } try { return await fn(); } finally { if (btn) btn.disabled = false; } }
 // cards: on a phone each row becomes a card with the column names as labels (no sideways scrolling)
-function tbl(cols, rows, { empty = 'لا توجد بيانات', onRow, foot, cards } = {}) {
+// long lists (review 2026-12-15, 5,000 employees: 65,906 elements and a 6 s freeze on a phone): past TBL_AT rows only the first TBL_PAGE
+// are drawn, with «عرض المزيد» / «عرض الكل» and a search over every row (rows keep their own index, so bindRows still finds them);
+// sticky: the first column stays in view while a wide table scrolls sideways (the payroll run on a phone)
+const TBL_AT = 300, TBL_PAGE = 200, TBLS = new Map(); let TBL_N = 0;
+const tblRow = (t, i) => `<tr${t.onRow ? ` class="click" data-row="${i}"` : ''}>${t.cols.map(c => `<td class="${c.r ? 'r num' : ''}"${t.cards && c.t ? ` data-l="${esc(tr(c.t))}"` : ''}>${c.h ? c.h(t.rows[i]) : esc(t.rows[i][c.k])}</td>`).join('')}</tr>`;
+function tbl(cols, rows, { empty = 'لا توجد بيانات', onRow, foot, cards, sticky, page = true, search = true } = {}) {
   if (!rows || !rows.length) return `<div class="tw"><div class="empty"><svg class="eico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4zM4 7l2-3h12l2 3M9 12h6"/></svg><div>${esc(empty)}</div></div></div>`;
-  return `<div class="tw${cards ? ' tcards' : ''}"><table><thead><tr>${cols.map(c => `<th class="${c.r ? 'r' : ''}">${esc(c.t)}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr${onRow ? ` class="click" data-row="${i}"` : ''}>${cols.map(c => `<td class="${c.r ? 'r num' : ''}"${cards && c.t ? ` data-l="${esc(tr(c.t))}"` : ''}>${c.h ? c.h(r) : esc(r[c.k])}</td>`).join('')}</tr>`).join('')}</tbody>${foot ? `<tfoot><tr>${foot}</tr></tfoot>` : ''}</table></div>`;
+  const t = { cols, rows, onRow, cards, idx: rows.map((_, i) => i), shown: rows.length }, paged = page && rows.length > TBL_AT;
+  let id = '';
+  if (paged) { id = 't' + (++TBL_N); t.shown = TBL_PAGE; t.search = search; TBLS.set(id, t); if (TBLS.size > 40) TBLS.delete(TBLS.keys().next().value); }
+  return `<div class="tw${cards ? ' tcards' : ''}${sticky ? ' tstick' : ''}"${paged ? ` data-tm="${id}"` : ''}><table><thead><tr>${cols.map(c => `<th class="${c.r ? 'r' : ''}">${esc(c.t)}</th>`).join('')}</tr></thead><tbody>${t.idx.slice(0, t.shown).map(i => tblRow(t, i)).join('')}</tbody>${foot ? `<tfoot><tr>${foot}</tr></tfoot>` : ''}</table></div>${paged ? tblBar(id) : ''}`;
 }
-function bindRows(root, rows, fn) { $$('tr[data-row]', root).forEach(tr => tr.onclick = () => fn(rows[+tr.dataset.row])); }
+const tblBar = id => { const t = TBLS.get(id), n = t.idx.length, k = Math.min(t.shown, n);
+  return `<div class="tmbar row" data-tmb="${id}">${t.search ? `<input type="search" data-tmq="${id}" value="${esc(t.q || '')}" placeholder="${esc(tr('بحث في كل الصفوف'))}" aria-label="${esc(tr('بحث في كل الصفوف'))}" autocomplete="off">` : ''}
+    <span class="small muted">${esc(tr('المعروض'))} <span class="num">${k.toLocaleString('en')}</span> ${esc(tr('من'))} <span class="num">${n.toLocaleString('en')}</span></span>
+    ${k < n ? `<button type="button" class="btn sm" data-tmore="${id}">${esc(tr('عرض المزيد'))}</button><button type="button" class="btn sm" data-tmall="${id}">${esc(tr('عرض الكل'))}</button>` : ''}</div>`; };
+// draw the rows of a paged table again (more, all, or a search), then the row clicks bindRows gave it
+function tblDraw(id, from) {
+  const t = TBLS.get(id), tw = document.querySelector(`.tw[data-tm="${id}"]`); if (!t || !tw) return;
+  const tb = $('tbody', tw), list = t.idx.slice(from, t.shown);
+  // in steps, so a phone stays responsive while a few thousand rows are drawn
+  const step = a => { if (!tw.isConnected) return; tb.insertAdjacentHTML('beforeend', list.slice(a, a + TBL_PAGE).map(i => tblRow(t, i)).join(''));
+    if (t.fn) $$('tr[data-row]', tb).forEach(r => { if (!r.onclick) r.onclick = () => t.fn(t.rows[+r.dataset.row]); });
+    if (a + TBL_PAGE < list.length) setTimeout(() => step(a + TBL_PAGE), 0); };
+  if (!from) tb.innerHTML = '';
+  step(0);
+  const bar = document.querySelector(`[data-tmb="${id}"]`), focus = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.tmq === id;
+  if (bar) { bar.outerHTML = tblBar(id); if (focus) { const q = document.querySelector(`[data-tmq="${id}"]`); q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-tmore],[data-tmall]'); if (!b) return;
+  const id = b.dataset.tmore || b.dataset.tmall, t = TBLS.get(id); if (!t) return; const from = Math.min(t.shown, t.idx.length);
+  t.shown = b.dataset.tmall ? t.idx.length : t.shown + TBL_PAGE * 2; tblDraw(id, from); });
+document.addEventListener('input', e => { const id = e.target.dataset && e.target.dataset.tmq, t = id && TBLS.get(id); if (!t) return;
+  clearTimeout(t.qt); t.qt = setTimeout(() => { const v = e.target.value.trim().toLowerCase(); t.q = e.target.value;
+    if (v && !t.txt) t.txt = t.rows.map(r => t.cols.map(c => String(c.h ? c.h(r) : r[c.k] == null ? '' : r[c.k]).replace(/<[^>]*>/g, ' ')).join(' ').toLowerCase());
+    t.idx = v ? t.rows.map((_, i) => i).filter(i => t.txt[i].includes(v)) : t.rows.map((_, i) => i); t.shown = TBL_PAGE; tblDraw(id, 0); }, 250); });
+function bindRows(root, rows, fn) { $$('tr[data-row]', root).forEach(tr => tr.onclick = () => fn(rows[+tr.dataset.row]));
+  if (root) [...(root.matches && root.matches('[data-tm]') ? [root] : []), ...$$('[data-tm]', root)].forEach(w => { const t = TBLS.get(w.dataset.tm); if (t && t.rows === rows) t.fn = fn; }); }
 const opt = (v, t, sel) => `<option value="${esc(v)}"${String(sel) === String(v) ? ' selected' : ''}>${esc(t)}</option>`;
 // a field: its label is tied to its control (for / id), so screen readers announce what each input is (WCAG 1.3.1, 4.1.2)
 let FIELD_N = 0;
@@ -833,7 +875,9 @@ async function boot() {
   // the English dictionary is a part loaded on demand (build.py): English screens wait for it, Arabic ones load it right behind
   // (speed 2026-12-14: an Arabic screen no longer loads it at start, 259 KB; it comes 15 s later, and a bilingual print asks for it itself)
   if (typeof EN_OK !== 'undefined' && !EN_OK) { if (LANG === 'en' || XL) { await needChunk('en').catch(() => {}); applyLang(); } else setTimeout(() => needChunk('en').catch(() => {}), 15000); }
-  if (XL) { await Promise.all([needChunk('xl_' + XL), needChunk('akx_' + XL)]).catch(() => {}); applyLang(); }   // workers' languages: one part per language loaded on demand (build.py): the screens (xl_ur…), and Rasheed, help and guide (akx_ur…)
+  // workers' languages: one part per language loaded on demand (build.py): the screens (xl_ur…) before the first screen; Rasheed, help, guide,
+  // forms and legal texts (akx_ur…, ~1 MB) behind it, awaited only by the screens that read them (AKX_ROUTES, route())
+  if (XL) { await needChunk('xl_' + XL).catch(() => {}); applyLang(); needChunk('akx_' + XL).catch(() => {}); }
   if (!S.session && !ADMIN && !window.Capacitor) ssoSettings();   // start asking for the sign-in providers while the page loads
   try { if (LS.get('waad.noremember') && S.session && !sessionStorage.getItem('waad.live')) setSession(null); } catch (e) {}
   if (idleOver()) return idleOut();
@@ -853,7 +897,7 @@ async function boot() {
   if (typeof ppToken === 'function' && ppToken()) return projectPortalView(ppToken());   // a customer follows his project: no sign-in
   if (typeof rfqToken === 'function' && rfqToken()) return rfqPublicView(rfqToken());   // a supplier answers a request for quotation: no sign-in
   if (typeof coToken === 'function' && coToken()) return coPublicView(coToken());   // a customer approves a change order: no sign-in   // the company's public careers page: no sign-in
-  if (!S.session) return legalHash() ? legalView(legalHash()) : authView(startTab());
+  if (!S.session) return legalHash() ? legalOpen(legalHash()) : authView(startTab());
   if (!navigator.onLine && typeof offlineView === 'function' && offCtx()) return offlineView();   // no connection: the offline start screen (0166)
   if (!ADMIN && typeof bioGate === 'function' && bioGate()) return;
   try {
@@ -1084,7 +1128,7 @@ function shell() {
       <a href="#/home" class="tlogo" aria-label="وعد Waad"><img class="wlogo wl-d" src="${LOGO_D}" alt="وعد Waad"><img class="wlogo wl-l" src="${LOGO_L}" alt="وعد Waad"></a>
       <div class="cname"><b>${esc(S.company ? S.company.name : '')}</b> <span class="badge info">${esc(ROLES[S.role] || S.role)}</span></div><div class="sp"></div>
       ${multi ? `<select id="cs" style="width:auto;min-height:32px" aria-label="${esc(tr('المنشأة'))}">${csOpts()}</select>` : ''}
-      ${ADMIN ? '' : '<button class="btn sm" id="gsb" aria-label="بحث" title="بحث (Ctrl+K)"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="bt">بحث</span></button><button class="btn sm" id="hb" aria-label="اسأل رشيد" title="اسأل رشيد" style="min-width:34px"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM9 10h.01M12 10h.01M15 10h.01"/></svg><span class="bt">اسأل رشيد</span></button>'}
+      ${ADMIN ? '' : '<button class="btn sm" id="gsb" aria-label="بحث" title="بحث (Ctrl+K)"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="bt">بحث</span></button><button class="btn sm" id="hb" aria-label="اسأل رشيد" title="اسأل رشيد"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM9 10h.01M12 10h.01M15 10h.01"/></svg><span class="bt">اسأل رشيد</span></button>'}
       <div class="umw"><button class="btn sm um" id="um" aria-haspopup="true" aria-expanded="false" aria-label="حسابي" title="حسابي"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg><span class="bt">${esc(S.myEmp ? S.myEmp.full_name.split(' ')[0] : tr('حسابي'))}</span><span class="brole small muted">${esc(tr(ROLES[S.role] || ''))}</span><span class="bdot" id="bcnt" hidden></span></button>
         <div class="umenu" id="umenu" role="menu" hidden>
           <button type="button" class="mi" id="bell" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>التنبيهات</span><span class="mcnt" id="bcnt2" hidden></span></button>
@@ -1317,7 +1361,7 @@ function markWide(root = document) {
 window.addEventListener('resize', () => { clearTimeout(markWide.t); markWide.t = setTimeout(() => markWide(), 250); });
 const LIST_SEARCH = new Set(['#/users', '#/petty', '#/facilities', '#/parties', '#/sales', '#/purchases', '#/items', '#/payments', '#/warehouses', '#/quotes', '#/orders', '#/porders', '#/receipts', '#/deliveries', '#/costcenters', '#/cheques', '#/assets', '#/journal']);
 function listSearch(page) {
-  const tw = $('.tw', page), rows = tw ? $$('tbody tr', tw) : []; if (rows.length < 8 || $('.lsq', page)) return;
+  const tw = $('.tw', page), rows = tw ? $$('tbody tr', tw) : []; if (rows.length < 8 || $('.lsq', page) || tw.dataset.tm) return;   // a long list has its own search over every row (tbl)
   tw.insertAdjacentHTML('beforebegin', `<input type="search" class="lsq" placeholder="${esc(tr('بحث في القائمة'))}" aria-label="${esc(tr('بحث في القائمة'))}" style="margin-bottom:10px;max-width:360px">`);
   const q = $('.lsq', page); q.oninput = () => { const v = q.value.trim().toLowerCase(); rows.forEach(r => r.hidden = !!v && !r.textContent.toLowerCase().includes(v)); };
 }
@@ -1333,6 +1377,9 @@ const tierNote = k => `<div class="card" style="border:1px solid #C9B27B"><h2>${
 const premiumNote = (what = '') => `<div class="card" style="border:1px solid #C9B27B"><h2>${esc(tr('هذه الميزة في باقة «ريادة»'))}</h2>
   <p class="muted">${esc(tr(what || 'تقارير الإدارة بالإيميل والتقرير التفاعلي والتحليلات التنبؤية والفروع والربط البرمجي متاحة في باقة «ريادة» و«مؤسسات».'))}</p>
   ${has('owner', 'admin') && !IN_APP ? `<p><a class="btn pri" href="${esc(SITE_URL)}pricing.html" target="_blank" rel="noopener">${esc(tr('قارن الباقات'))}</a></p>` : ''}</div>`;
+// screens whose texts come whole from the worker's-language part akx_ (help, guide, forms, calculators, legal texts, the welcome)
+const legalOpen = async k => { if (XL) await needChunk('akx_' + XL).catch(() => {}); legalView(k); };   // signed out: the legal texts in the worker's language
+const AKX_ROUTES = new Set(['#/help', '#/welcome', '#/guide', '#/forms', '#/tools', '#/privacy', '#/terms', '#/legal', '#/mylegal']);
 async function route() {
   if (!S.session || !S.cid || !$('#page')) return;
   if (typeof asFab === 'function') asFab();   // «اسأل رشيد» corner button
@@ -1356,10 +1403,11 @@ async function route() {
       page.innerHTML = `<div class="note">${esc(tr({ finance: 'هذه الصفحة للمالية والمحاسبة.', sales: 'هذه الصفحة لفريق المبيعات.', purch: 'هذه الصفحة لفريق المشتريات.', stock: 'هذه الصفحة لأمين المخزن.', proj: 'هذه الصفحة لإدارة المشاريع.' }[md]))}</div>`; return; } }
   if (!modOn(routeModule(path))) { page.innerHTML = `<div class="note">${esc(tr('هذا القسم غير مشمول في باقة منشأتك.'))} ${IN_APP ? '' : has('owner') ? esc(tr('لتفعيله تواصل مع إدارة وعد.')) : esc(tr('راجع مالك المنشأة.'))}</div>`; return; }
   appReady();
-  try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); msgTr(page); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home' && typeof guideWelcome === 'function') guideWelcome(page); if (key === '#/home' && typeof welcomeCard === 'function') welcomeCard(page); }
+  if (XL && AKX_ROUTES.has(key)) await needChunk('akx_' + XL).catch(() => {});
+  try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); msgTr(page); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home' && typeof guideWelcome === 'function') guideWelcome(page); if (key === '#/home' && typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }
   catch (e) { if (e.status === 401 && !S.session) { if (!$('#af')) authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); return; } /* a late answer from a page left behind never replaces a sign-in screen already shown */ if (page.isConnected) page.innerHTML = `<div class="err">${esc(errWords(e.message))}</div><p style="margin-top:10px"><button type="button" class="btn" onclick="history.length > 1 ? history.back() : (location.hash = '#/home')">${esc(tr('رجوع'))}</button> <a class="btn" href="#/home">${esc(tr('الرئيسية'))}</a></p>`; }
 }
-window.addEventListener('hashchange', () => /(^#|&)(access_token|error_code)=/.test(location.hash) ? boot() : !S.session && legalHash() ? legalView(legalHash()) : !S.session && $('#lback') ? authView() : ADMIN ? (S.platform && $('#ppage') ? platformView() : null) : S.platform && /^#\/platform/.test(location.hash) ? (location.href = ADMIN_URL) : S.platform && !$('#page') ? boot() : route());
+window.addEventListener('hashchange', () => /(^#|&)(access_token|error_code)=/.test(location.hash) ? boot() : !S.session && legalHash() ? legalOpen(legalHash()) : !S.session && $('#lback') ? authView() : ADMIN ? (S.platform && $('#ppage') ? platformView() : null) : S.platform && /^#\/platform/.test(location.hash) ? (location.href = ADMIN_URL) : S.platform && !$('#page') ? boot() : route());
 window.addEventListener('hashchange', () => { if (!ADMIN && Date.now() - BELL_AT > 60000) drawBell(); });
 // moving to another screen closes a dialog left open on the one before (it belonged to that screen)
 window.addEventListener('hashchange', () => { const d = document.getElementById('dlg'); if (d && d.open && !d.dataset.keep) d.close(); });

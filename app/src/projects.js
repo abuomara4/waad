@@ -243,9 +243,9 @@ async function projectView(page, id) {
         { t: 'نسبة التفرغ', r: 1, h: m => prjPct(m.alloc) }, ...(prjOffice() ? [{ t: 'تكلفة الساعة', r: 1, h: m => money(empHourEst(em[m.employee_id])) }] : [])], mem, { empty: 'لا يوجد أعضاء، أضف الفريق ليسجّلوا ساعاتهم من «ساعات عملي»', onRow: true })}
       <p class="small muted">${esc(tr('أعضاء الفريق ومدير المشروع ومن كُلّف بمهمة يسجّلون ساعاتهم بأنفسهم، ويعتمدها مدير المشروع. تكلفة الساعة هنا تقديرية من الأجر الحالي.'))}</p></div>`;
     const memForm = m => { const d = modal(m ? tr('تعديل العضو') : tr('إضافة عضو'), `<div class="fg">${m ? '' : field('الموظف', `<select name="employee_id">${liveEmps.filter(e => !mem.some(x => x.employee_id === e.id)).map(e => opt(e.id, nm(e) + ' (' + e.emp_no + ')')).join('')}</select>`)}
-        ${field('الدور في المشروع', inp('role', m && m.role, 'maxlength="80"'))}${field('سعر الساعة للعميل (اختياري)', inp('rate', m && m.rate, 'type="number" min="0" step="0.01"'))}${field('نسبة التفرغ %', inp('alloc', m && m.alloc, 'type="number" min="1" max="100"'))}</div>
+        ${field('الدور في المشروع', inp('role', m && m.role, 'maxlength="80"'))}${can('sales') ? field('سعر الساعة للعميل (اختياري)', inp('rate', m && m.rate, 'type="number" min="0" step="0.01"')) : ''}${field('نسبة التفرغ %', inp('alloc', m && m.alloc, 'type="number" min="1" max="100"'))}</div>
         ${m ? `<button type="button" class="btn danger sm" id="mdel">${esc(tr('إزالة من الفريق'))}</button>` : ''}`, {
-      onOk: async f => { const row = { role: blank(f.role), rate: blank(f.rate), alloc: blank(f.alloc) };
+      onOk: async f => { const row = { role: blank(f.role), alloc: blank(f.alloc) }; if (can('sales')) row.rate = blank(f.rate);   // the customer rate is for sales/finance (0269)
         if (m) await db.upd('project_members', { id: 'eq.' + m.id }, row); else await db.ins('project_members', Object.assign(row, { company_id: S.cid, project_id: id, employee_id: f.employee_id })); toast(tr('تم الحفظ')); route(); } });
       if (m) $('#mdel', d).onclick = async () => { await db.del('project_members', { id: 'eq.' + m.id }); d.close(); route(); }; };
     $('#nmem', body).onclick = () => memForm(null);

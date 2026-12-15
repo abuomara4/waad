@@ -151,11 +151,13 @@ const AE = (() => {
 
 /* ===== «مساعد وعد» on the website (site/build.py appends this to the engine as site/assistant.js; loaded only when a
    visitor opens it). Answers from the site's own texts (window.AKB: FAQ, pages, knowledge centre); prices are the published
-   ones on pricing.html (keep in sync with migration 0172 and the pricing page). Nothing is sent anywhere. ===== */
+   ones on pricing.html (keep in sync with migration 0242 and the pricing page). Nothing is sent anywhere. ===== */
 (function () {
   var en = function () { return document.documentElement.lang === 'en'; };
   var W = function (ar, e) { return en() ? e : ar; };
   var T = function (p) { return Array.isArray(p) ? (en() ? p[1] || p[0] : p[0] || p[1]) : (p || ''); };
+  // the official Saudi riyal sign left of the number, as on the pricing page
+  var SAR = function (n) { return '\u2066\u20C1 ' + Number(n).toLocaleString('en') + '\u2069'; };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   // the published plans (pricing.html): monthly price incl. VAT, employees included, price of each extra employee, the most
   var PLANS = [{ n: ['أساس', 'Asas'], p: 699, inc: 20, x: 15, max: 50, m: ['الموارد البشرية والرواتب، والمالية والمحاسبة، ومكاتب المحاماة الشريكة', 'HR and payroll, finance and accounting, partner law firms'] },
@@ -167,7 +169,7 @@ const AE = (() => {
   function quote(n) {
     var ok = PLANS.filter(function (p) { return n <= p.max; }).map(function (p) { return { p: p, m: p.p + Math.max(0, n - p.inc) * p.x }; });
     if (!ok.length) return { text: W('نجهز لك عرض «مؤسسات» حسب احتياجك.', 'We prepare an Enterprise offer for you.'), link: 'contact.html#contact', linkLabel: W('تواصل معنا', 'Contact us') };
-    return { title: W('السعر الشهري لـ ' + n + ' موظفا', 'Monthly price for ' + n + ' employees'), list: ok.map(function (o) { return T(o.p.n) + ': ' + o.m.toLocaleString('en') + W(' ريال شهريا', ' SAR a month') + ' (' + T(o.p.m) + ')'; }),
+    return { title: W('السعر الشهري لـ ' + n + ' موظفا', 'Monthly price for ' + n + ' employees'), list: ok.map(function (o) { return T(o.p.n) + ': ' + SAR(o.m) + W(' شهريا', ' a month') + ' (' + T(o.p.m) + ')'; }),
       text: W('الأسعار شاملة الضريبة. الدفع السنوي بسعر 10 أشهر عن 12 شهرا، وكل الباقات تبدأ بتجربة مجانية 14 يوما لا تنتهي قبل أول مسير رواتب معتمد (حتى 21 يوما إضافية)، ثم 7 أيام لتقرر. وإذا رُفض ملف حماية الأجور بسبب خطأ من وعد فالشهر التالي مجاني.', 'Prices include VAT. Paying yearly costs 10 months for 12, and every plan starts with a free 14-day trial that does not end before your first approved payroll (up to 21 more days), then 7 days to decide. If a wage protection file is rejected because of an error by Waad, the next month is free.'), link: 'pricing.html', linkLabel: W('صفحة الأسعار', 'Pricing page') };
   }
   function answer(q) {
@@ -177,7 +179,7 @@ const AE = (() => {
     var la = AE.lawAnswer(ix, q);   // a common Labor Law question: Waad's guide paragraph + the article's text
     if (la) return la.guide ? { title: la.guide.tt, text: T(la.guide.xx), ref: la.guide.r || '', lawx: la.law, link: la.guide.u, linkLabel: W('اقرأ المزيد', 'Read more') } : AE.lawCard(la.law, W);
     if (num && /(موظف|عامل|employee|staff)/.test(n)) return quote(+num);
-    if (/(سعر|اسعار|تكلف|كم الاشتراك|باقه|باقات|price|pricing|cost|plan)/.test(n)) return { title: W('الباقات والأسعار', 'Plans and prices'), list: PLANS.map(function (p) { return T(p.n) + ': ' + p.p.toLocaleString('en') + W(' ريال شهريا، تشمل ', ' SAR a month, includes ') + p.inc + W(' موظفين، وكل موظف إضافي ', ' employees, each extra one ') + p.x + W(' ريال (حتى ', ' SAR (up to ') + p.max + ')'; }).concat([W('«مؤسسات» فوق 300 موظف: عرض خاص', 'Enterprise above 300 employees: a custom offer')]),
+    if (/(سعر|اسعار|تكلف|كم الاشتراك|باقه|باقات|price|pricing|cost|plan)/.test(n)) return { title: W('الباقات والأسعار', 'Plans and prices'), list: PLANS.map(function (p) { return T(p.n) + ': ' + SAR(p.p) + W(' شهريا، تشمل ', ' a month, includes ') + p.inc + W(' موظفين، وكل موظف إضافي ', ' employees, each extra one ') + SAR(p.x) + ' ('  + (p.max >= 1e9 ? W('بلا حد', 'no limit') : W('حتى ', 'up to ') + p.max) + ')'; }).concat([W('فوق ' + PLANS[2].max + ' موظف تناسبك «مؤسسات»', 'Above ' + PLANS[2].max + ' employees, Enterprise fits you')]),
       text: W('شاملة الضريبة، والسنوي بسعر 10 أشهر. اكتب عدد موظفيك (مثل: 40 موظف) وأحسب لك السعر.', 'VAT included; yearly costs 10 months. Type your headcount (e.g. 40 employees) and I will work out the price.'), link: 'pricing.html', linkLabel: W('صفحة الأسعار', 'Pricing page') };
     if (/(جرب|تجربه|اشترك|ابدا|حساب جديد|سجلني|try|trial|sign up|start)/.test(n) && !/(فتره التجربه|مده التجربه|تحت التجربه|نظام العمل|ماده|probation)/.test(n)) return { text: W('التجربة مجانية 14 يوما بكل المزايا ودون بطاقة دفع، ولا تنتهي قبل أن تعتمد أول مسير رواتب (حتى 21 يوما إضافية)، ثم 7 أيام لتقرر. أنشئ حسابك وابدأ ببيانات منشأتك.', 'The trial is free for 14 days with every feature and no card, and does not end before you approve your first payroll (up to 21 more days), then 7 days to decide. Create your account and start with your company data.'), link: 'app/?start=signup', linkLabel: W('ابدأ التجربة المجانية', 'Start the free trial') };
     if (/(دخول|سجل دخول|login|sign in)/.test(n)) return { text: W('الدخول للمشتركين من صفحة النظام: برمز المنشأة والرقم الوظيفي للموظفين، أو بالبريد للإدارة.', 'Subscribers sign in on the system page: company code and employee number for staff, or e-mail for management.'), link: 'app/', linkLabel: W('دخول النظام', 'Sign in') };

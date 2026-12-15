@@ -131,3 +131,25 @@ Deno.test('sending: each branch unit signs with its own certificate, and one bra
   assertEquals(credsAsked, ['A', 'B']);
   assert(auth.every(h => h === 'Basic ' + btoa('tB:s')));
 });
+
+Deno.test('sending: a document that can never be built (posted VAT 1 riyal off) is failed, not retried, and the chain goes on from the last built one (0268)', async () => {
+  // deno-lint-ignore no-explicit-any
+  const docs: any[] = [1, 2, 3].map(icv => ({ id: icv, icv, unit: null, doc_id: crypto.randomUUID(), inv_type: 'simplified', status: 'pending', attempts: 0, hash: null, pih: null, drift: icv === 2 }));
+  const prevHash = (icv: number) => { const p = docs.filter(y => y.icv < icv && !(y.status === 'failed' && !y.hash)).pop(); return p ? p.hash : PIH0; };   // zatca_unit_prev_hash
+  const rpc: Rpc = async (fn, a) => {
+    if (fn === 'zatca_unit_creds') return { env: 'sandbox', cert: CERT, key: keyPem, token: 't', secret: 's' };
+    if (fn === 'zatca_claim') { const d = docs.find(x => ['pending', 'error'].includes(x.status) && !x.waiting && !docs.some(y => y.icv < x.icv && ['pending', 'error'].includes(y.status)));
+      if (!d) return null; d.attempts++; return { ...d, pih: d.pih || prevHash(d.icv) }; }
+    if (fn === 'zatca_doc_data') { const d = docs.find(x => x.doc_id === a.p_doc);
+      return { kind: 'invoice', type: 'simplified', no: 'I-' + d.icv, uuid: d.doc_id, icv: d.icv, issueDate: '2026-12-15', issueTime: '10:00:00', seller, buyer: null,
+        lines: d.drift ? Array.from({ length: 300 }, () => ({ name: 'x', qty: 1, price: 0.03, rate: 15, amount: 0.03, vat: 0 })) : [{ name: 'خدمة', qty: 1, price: 100, rate: 15, amount: 100, vat: 15 }] }; }
+    if (fn === 'zatca_signed') { const d = docs.find(x => x.id === a.p_id); Object.assign(d, { pih: a.p_pih, hash: a.p_hash, xml: a.p_xml }); return null; }
+    if (fn === 'zatca_result') { const d = docs.find(x => x.id === a.p_id); Object.assign(d, { status: a.p_status, error: a.p_error, retry: a.p_retry, waiting: a.p_status === 'error' }); return null; }
+  };
+  const out = await processCompany('c', rpc, { fetcher: (async () => new Response(JSON.stringify({ reportingStatus: 'REPORTED' }), { status: 200 })) as unknown as typeof fetch });
+  assertEquals(out.map(o => o.status), ['reported', 'failed', 'reported']);
+  assertEquals([docs[1].status, docs[1].retry, docs[1].hash], ['failed', 0, null]);
+  assert(/لن يُعاد إرساله/.test(docs[1].error));
+  assertEquals(docs[2].pih, docs[0].hash, 'the next document chains to the last one built');
+  assertEquals(await processCompany('c', rpc, {}), [], 'nothing is retried');
+});

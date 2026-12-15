@@ -244,6 +244,7 @@ PV.references = async page => {
       { t: 'للتواصل', h: r => r.contact ? `<span dir="auto">${esc(r.contact)}</span>` : '—' }, { t: 'منذ', h: r => `<span class="num">${esc(r.since || '')}</span>` }], rows, { empty: 'لم توافق أي منشأة بعد' })}</div>`;
 };
 // 0239: partner law firms. The team approves firms and sees request COUNTS per firm (for the firm's account), never a request.
+const LF_DUP = { license: 'الترخيص', phone: 'الجوال', cr: 'السجل التجاري' };
 PV.lawfirms = async page => {
   const x = await db.rpc('platform_law_firms'), apps = x.applications.filter(a => a.status === 'new');
   const form = (f, a) => modal(tr(f ? 'تعديل مكتب' : 'مكتب شريك جديد'), `<div class="fg">${field('اسم المكتب', inp('name', f ? f.name : a ? a.name : '', 'maxlength="200" required'))}${field('الاسم بالإنجليزي', inp('name_en', f ? f.name_en || '' : '', 'maxlength="200" dir="ltr"'))}
@@ -256,10 +257,11 @@ PV.lawfirms = async page => {
         specialties: v.sp.split(/[،,]/).map(z => z.trim()).filter(Boolean), about: v.about, email: v.email, phone: v.phone, website: v.website, active: v.active === 'true' } }); toast(tr('تم الحفظ')); platformView(); } });
   page.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h1>${esc(tr('مكاتب المحاماة الشريكة'))}</h1>${pcan('subs') ? `<button class="btn pri" id="lfnew">${esc(tr('+ مكتب شريك'))}</button>` : ''}</div>
     <p class="muted small">${esc(tr('وعد منصة ربط: المنشأة تختار المكتب وتراسله داخل النظام، والمكتب يرد برابط خاص يصله بالبريد. تظهر هنا أعداد الطلبات فقط، ولا يطّلع الفريق على محتواها.'))}</p>
-    ${apps.length ? `<div class="card"><h2>${esc(tr('طلبات الانضمام'))} <span class="badge wait num">${apps.length}</span></h2>${tbl([{ t: 'مكتب المحاماة', h: a => `<b>${esc(a.name)}</b><div class="small muted">${esc(a.city || '')} · ${esc((a.specialties || []).join('، '))}</div>` },
+    ${apps.length ? `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('طلبات الانضمام'))} <span class="badge wait num">${apps.length}</span></h2>${pcan('subs') && apps.some(a => !a.verified_at) ? `<button class="btn sm danger" id="lfspam">${esc(tr('رفض غير المتحقق منها كمزعج'))}</button>` : ''}</div>${tbl([{ t: 'مكتب المحاماة', h: a => `<b>${esc(a.name)}</b><div class="small muted">${esc(a.city || '')} · ${esc((a.specialties || []).join('، '))}</div>` },
       { t: 'رقم الترخيص', h: a => `<span class="num" dir="ltr">${esc(a.license_no)}</span>` }, { t: 'للتواصل', h: a => `${esc(a.contact_name)}<div class="small" dir="ltr">${esc(a.email)} · ${esc(a.phone)}</div>` },
       { t: 'التاريخ', h: a => `<span class="num">${esc(String(a.created_at).slice(0, 10))}</span>` },
-      { t: 'حالة التحقق', h: a => a.verified_at ? `<span class="badge ok">${esc(tr('تم التحقق'))}</span>` : `<span class="badge wait">${esc(tr('بانتظار التحقق'))}</span>` },
+      { t: 'حالة التحقق', h: a => (a.verified_at ? `<span class="badge ok">${esc(tr('تم التحقق'))}</span>` : `<span class="badge wait">${esc(tr('بانتظار التحقق'))}</span>`)
+          + ((a.dups || []).length ? ` <span class="badge bad">${esc(tr('مكرر مع طلب آخر'))}: ${esc((a.dups || []).map(k => tr(LF_DUP[k] || k)).join('، '))}</span>` : '') },
       { t: '', h: a => pcan('subs') ? `<button class="btn sm pri" data-lfv="${a.id}">${esc(tr('التفاصيل والتحقق'))}</button> <button class="btn sm danger" data-lfr="${a.id}">${esc(tr('رفض'))}</button>` : '' }], apps)}</div>` : ''}
     <div class="card">${tbl([{ t: 'مكتب المحاماة', h: f => `<b>${esc(f.name)}</b><div class="small muted">${esc(f.city || '')} · ${esc((f.specialties || []).join('، '))}</div>` }, { t: 'رقم الترخيص', h: f => `<span class="num" dir="ltr">${esc(f.license_no)}</span>` },
       { t: 'رمز المكتب', h: f => `<b class="num" dir="ltr">${esc(f.code)}</b>` }, { t: 'حسابات البوابة', r: 1, h: f => f.users ? `<span class="num">${f.users}</span>` : `<span class="badge wait">${esc(tr(f.invited ? 'دُعي، لم يُنشئ حسابا' : 'لم يُدعَ'))}</span>` },
@@ -291,6 +293,10 @@ PV.lawfirms = async page => {
       toast(tr('تم الحفظ')); $('#dlg').close(); platformView(); } catch (e) { toast(e.message); } });
     $('#lfok').onclick = () => { $('#dlg').close(); form(null, a); }; });
   $$('[data-lfr]', page).forEach(b => b.onclick = () => busy(b, async () => { await db.rpc('platform_law_app_reject', { p_id: b.dataset.lfr }); platformView(); }));
+  // 0270: applications reach the team only after the applicant confirms the e-mail; fake ones that still get through go in one step
+  if ($('#lfspam', page)) $('#lfspam', page).onclick = () => { const ids = apps.filter(a => !a.verified_at).map(a => a.id);
+    modal(tr('رفض غير المتحقق منها كمزعج'), `<p>${esc(tr('ستُرفض كل الطلبات التي لم تكتمل بنود التحقق فيها'))}: <b class="num">${ids.length}</b></p>`,
+      { ok: tr('رفض'), onOk: async () => { const n = await db.rpc('platform_law_apps_spam', { p_ids: ids }); toast(tr('رُفضت') + ' ' + n); platformView(); } }); };
   $$('[data-lfi]', page).forEach(b => b.onclick = ev => { ev.stopPropagation(); busy(b, async () => { try { await db.rpc('platform_law_firm_invite', { p_firm: b.dataset.lfi }); toast(tr('يصل المكتب بريد برمزه ورابط الإعداد خلال دقائق')); platformView(); } catch (e) { toast(e.message); } }); });
 };
 PV.activity = async page => {
@@ -549,6 +555,28 @@ function bindPurge(page, c) {
       await db.rpc('platform_company_purge', { p_company: c.company_id, p_confirm: f.confirm, p_reason: f.reason });
       toast(tr('حُذفت المنشأة نهائيا')); location.hash = '#/companies'; } });
 }
+// the export's attachments kept in Storage (0198): the files function signs them for the team member who made this export, with the
+// export's own key (0270, WAD-27: they were listed as «not included»). Links are asked 100 rows at a time and table by table.
+function adminExportFiles(d) {
+  const key = d.file_key, links = {}, asked = {};
+  if (!key) return null;
+  return async (t, r) => {   // links last 5 minutes: each group of 100 is asked when its first file is reached
+    const ids = ((d.tables || {})[t] || []).filter(x => x && x.path && !x.data).map(x => x.id), k = t + ':' + Math.floor(ids.indexOf(r.id) / 100);
+    if (!asked[k]) { asked[k] = true; const i = Math.floor(ids.indexOf(r.id) / 100) * 100;
+      const res = await fnCall('files', { action: 'export_files', key, table: t, ids: ids.slice(i, i + 100) }).catch(() => ({}));
+      (res.files || []).forEach(x => { links[t + ':' + x.id] = x.url; }); }
+    const u = links[t + ':' + r.id]; if (!u) throw new Error(tr('المرفق غير موجود'));
+    const res = await fetch(u).catch(() => null); if (!res || !res.ok) throw new Error(tr('تعذّر تحميل المرفق، حاول مرة أخرى'));
+    return new Uint8Array(await res.arrayBuffer());
+  };
+}
+// the complete JSON carries the stored files as base64 like the owner's own export; a file that cannot be read is named
+async function adminExportJsonFiles(d, getFile) {
+  if (!getFile) return;
+  for (const [t, rows] of Object.entries(d.tables || {})) if (Array.isArray(rows)) for (const r of rows) if (r && r.path && !r.data && 'file_name' in r) {
+    try { const u = await getFile(t, r); let b = ''; for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); r.data = btoa(b); }
+    catch (e) { r.data_missing = true; } }
+}
 // export of a company's data: the company owner approves inside Waad first (0210), the approval allows one export within 48
 // hours, everything is logged and the owner is e-mailed (0102)
 async function adminExport(c) {
@@ -561,7 +589,9 @@ async function adminExport(c) {
     <div class="fg">${field('الصيغة', `<select name="fmt">${opt('zip', tr('ملفات Excel لكل قسم مع المرفقات (ZIP)'), 'zip')}${opt('json', tr('ملف JSON كامل'), 'zip')}</select>`, 'wide')}</div>${hist}`,
     { ok: tr('تصدير'), onOk: async f => {
       const d = await db.rpc('platform_company_export', { p_company: c.company_id, p_reason: '', p_files: true }), base = 'waad-' + (d.company_code || 'company') + '-' + today();
-      if (f.fmt === 'json') anSave(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), base + '.json'); else anSave(await exportZip(d, c.name), base + '.zip');
+      const getFile = adminExportFiles(d); delete d.file_key;   // the key fetches this export's stored files only; it is not written into the file
+      if (f.fmt === 'json') { await adminExportJsonFiles(d, getFile); anSave(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), base + '.json'); }
+      else anSave(await exportZip(d, c.name, getFile), base + '.zip');
       toast(tr('تم التصدير، وسيصل المالك إيميل بذلك')); } });
   if (pend) return modal(tr('طلب تصدير بانتظار المالك'), `<p class="small" style="margin-top:0"><b>${esc(c.name)}</b> · <span class="num">${esc(String(pend.requested_at).slice(0, 16).replace('T', ' '))}</span></p>
     <p class="small">${esc(pend.reason)}</p><p class="small muted">${esc(tr('يرى المالك الطلب في إعدادات المنشأة وتنبيهاته، ويصله إيميل. لا يمكن التصدير قبل موافقته.'))}</p>${hist}`,

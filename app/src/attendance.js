@@ -317,17 +317,27 @@ VIEWS['#/leavecal'] = async (page, arg, q) => {
   const wd = (shifts[0] || {}).work_days || [0, 1, 2, 3, 4];
   const hol = {}; hols.filter(h => h.day <= me).forEach(h => hol[h.day] = h.name);
   const days = Array.from({ length: nd }, (_, i) => { const d = m + '-' + String(i + 1).padStart(2, '0'); return { d, n: i + 1, dow: new Date(d + 'T12:00:00').getDay() }; });
-  const cell = (e, d) => reqs.find(r => r.employee_id === e.id && r.from_date <= d && r.to_date >= d);
+  const byEmp = {}; reqs.forEach(r => (byEmp[r.employee_id] = byEmp[r.employee_id] || []).push(r));   // one list per employee, not a search of every request per cell
+  const cell = (e, d) => (byEmp[e.id] || []).find(r => r.from_date <= d && r.to_date >= d);
   const DN = x => new Date(x.d + 'T12:00:00').toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ar-SA', { weekday: 'narrow' });
-  const cnt = days.map(x => team.filter(e => cell(e, x.d)).length), lim = Math.max(2, Math.ceil(team.length / 3));
+  const cnt = days.map(x => team.filter(e => byEmp[e.id] && cell(e, x.d)).length), lim = Math.max(2, Math.ceil(team.length / 3));
+  // a big team (over 60; 5,000 employees drew 166,169 elements) sees by default only who has a leave this month; «كل الموظفين» and a department narrow it
+  const all = q.has('all') ? q.get('all') === '1' : team.length <= 60, dep = q.get('dep') || '', deps = isHR() ? await db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => []) : [];
+  const shown = team.filter(e => (all || byEmp[e.id]) && (!dep || e.department_id === dep)), LIM = 300, more = all && shown.length > LIM && q.get('n') !== 'all';
+  const qs = (o) => { const u = new URLSearchParams({ m }); const v = Object.assign({ all: all ? '1' : '0', dep }, o); Object.entries(v).forEach(([k, x]) => x && u.set(k, x)); return '#/leavecal?' + u; };
   const ab = d => { const r = cell(d.e, d.x.d); return r ? `<td class="lc ${r.status === 'approved' ? 'on' : 'pend'}" title="${esc((ltn[r.sub] || 'إجازة') + ' · ' + r.from_date + ' → ' + r.to_date + (r.status === 'pending' ? ' · بانتظار الاعتماد' : ''))}"></td>` : `<td class="lc${hol[d.x.d] ? ' hol' : !wd.includes(d.x.dow) ? ' off' : ''}"></td>`; };
   page.innerHTML = `<div class="head"><div><h1>تقويم الإجازات</h1><div class="muted">${isHR() ? 'كل الموظفين' : 'فريقك'} · الإجازات المعتمدة وتحت الاعتماد</div></div>
       <div class="row"><a class="btn sm" href="#/leavecal?m=${shiftM(-1)}">→ السابق</a><b class="num">${m}</b><a class="btn sm" href="#/leavecal?m=${shiftM(1)}">التالي ←</a></div></div>
-    ${team.length ? `<div class="tw lcal"><table><thead><tr><th class="lname">الموظف</th>${days.map(x => `<th class="${hol[x.d] ? 'hol' : !wd.includes(x.dow) ? 'off' : ''}" title="${esc(hol[x.d] || '')}"><span class="num">${x.n}</span><br><span class="small muted" data-nt>${DN(x)}</span></th>`).join('')}</tr></thead>
-      <tbody>${team.map(e => `<tr><td class="lname">${esc(e.full_name)}</td>${days.map(x => ab({ e, x })).join('')}</tr>`).join('')}</tbody>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><a class="btn sm${all ? '' : ' pri'}" href="${qs({ all: '0' })}">${esc(tr('من لديهم إجازة هذا الشهر'))}</a><a class="btn sm${all ? ' pri' : ''}" href="${qs({ all: '1' })}">${esc(tr('كل الموظفين'))}</a>
+      ${deps.length ? `<select id="lcdep" style="width:auto" aria-label="${esc(tr('القسم'))}"><option value="">${esc(tr('كل الأقسام'))}</option>${deps.map(d => opt(d.id, d.name, dep)).join('')}</select>` : ''}
+      <span class="small muted"><span class="num">${shown.length}</span> ${esc(tr('من'))} <span class="num">${team.length}</span></span></div>
+    ${team.length && !shown.length ? `<div class="note">${esc(tr('لا أحد في إجازة خلال هذا الشهر.'))}</div>` : ''}
+    ${shown.length ? `<div class="tw lcal"><table><thead><tr><th class="lname">الموظف</th>${days.map(x => `<th class="${hol[x.d] ? 'hol' : !wd.includes(x.dow) ? 'off' : ''}" title="${esc(hol[x.d] || '')}"><span class="num">${x.n}</span><br><span class="small muted" data-nt>${DN(x)}</span></th>`).join('')}</tr></thead>
+      <tbody>${(more ? shown.slice(0, LIM) : shown).map(e => `<tr><td class="lname">${esc(e.full_name)}</td>${days.map(x => ab({ e, x })).join('')}</tr>`).join('')}</tbody>
       <tfoot><tr><td class="lname">الغائبون</td>${cnt.map(c => `<td class="${c >= lim ? 'bad' : ''}"><span class="num">${c || ''}</span></td>`).join('')}</tr></tfoot></table></div>
-      <div class="row small" style="margin-top:10px;gap:14px"><span><i class="lk on"></i> إجازة معتمدة</span><span><i class="lk pend"></i> بانتظار الاعتماد</span><span><i class="lk hol"></i> عطلة رسمية</span><span><i class="lk off"></i> راحة أسبوعية</span><span class="bad">الرقم الأحمر: غياب ثلث الفريق أو أكثر</span></div>`
-      : '<div class="note">لا يوجد موظفون في فريقك.</div>'}`;
+      <div class="row small" style="margin-top:10px;gap:14px"><span><i class="lk on"></i> إجازة معتمدة</span><span><i class="lk pend"></i> بانتظار الاعتماد</span><span><i class="lk hol"></i> عطلة رسمية</span><span><i class="lk off"></i> راحة أسبوعية</span><span class="bad">الرقم الأحمر: غياب ثلث الفريق أو أكثر</span></div>${more ? `<p><a class="btn sm" href="${qs({ n: 'all' })}">${esc(tr('عرض الكل'))} (<span class="num">${shown.length}</span>)</a></p>` : ''}`
+      : team.length ? '' : '<div class="note">لا يوجد موظفون في فريقك.</div>'}`;
+  if ($('#lcdep', page)) $('#lcdep', page).onchange = ev => location.hash = qs({ dep: ev.target.value });
 };
 // leave overlap inside the requester's team, shown to whoever decides the request
 async function teamOverlap(r) {

@@ -12,7 +12,7 @@ const formCanWrite = () => has('owner', 'admin', 'hr', 'finance');
 const fT = (ar, en) => (LANG === 'en' && (en || XL) ? xT(ar, en || ar) : ar);   // library texts carry both languages (not passed through the translator)
 const FORM_PH = [['{e.name}', 'اسم الموظف'], ['{e.no}', 'الرقم الوظيفي'], ['{e.job}', 'المسمى الوظيفي'], ['{e.dept}', 'القسم'], ['{e.id}', 'رقم الهوية/الإقامة'],
   ['{e.nat}', 'الجنسية'], ['{e.hire}', 'تاريخ المباشرة'], ['{e.gross}', 'إجمالي الراتب'], ['{e.mgr}', 'المدير المباشر'], ['{e.phone}', 'جوال الموظف'], ['{e.end}', 'آخر يوم عمل'], ['{p.name}', 'اسم العميل/المورد'], ['{p.vat}', 'رقمه الضريبي'],
-  ['{c.name}', 'اسم المنشأة'], ['{date}', 'التاريخ'], ['{hijri}', 'التاريخ الهجري'], ['{no}', 'رقم النموذج'], ['{f:المبلغ}', 'خانة تكتبها وقت التعبئة']];
+  ['{c.name}', 'اسم المنشأة'], ['{c.cal}', 'تقويم عقود العمل'], ['{date}', 'التاريخ'], ['{hijri}', 'التاريخ الهجري'], ['{no}', 'رقم النموذج'], ['{f:المبلغ}', 'خانة تكتبها وقت التعبئة']];
 // fields of a custom template = the {f:…} tokens in its text, in order of appearance
 const customFields = t => [...new Set([...String(t.body_ar || '').matchAll(/\{f:([^}]{1,40})\}/g)].map(m => m[1].trim()))].map(k => [k, k, k, /ملاحظ|تفاصيل|بنود|أصناف/.test(k) ? 'textarea' : 'text']);
 const libAsTpl = x => ({ key: x.k, dept: x.dept, subject: x.subject, title_ar: x.t[0], title_en: xE(x.t[0], x.t[1]), body_ar: x.ar, body_en: xE(x.ar, x.en),
@@ -160,7 +160,7 @@ function formVals(t, { en, no, who, deps }) {
   const dep = (deps || []).find(x => x.id === e.department_id) || {};
   const nat = e.is_saudi ? (en ? 'Saudi' : 'سعودي') : e.nationality ? (en ? trTo(natName(e.nationality)) : natName(e.nationality)) : (en ? 'Non-Saudi' : 'غير سعودي');
   const gross = (+e.basic || 0) + (+e.housing || 0) + (+e.transport || 0), d0 = today();
-  return { 'c.name': en && c.name_en ? c.name_en : c.name, 'c.cr': c.cr_no, 'c.vat': c.vat_no,
+  return { 'c.name': en && c.name_en ? c.name_en : c.name, 'c.cal': c.contract_calendar === 'h' ? (en ? 'Hijri (Umm al-Qura)' : 'الهجري (أم القرى)') : (en ? 'Gregorian' : 'الميلادي'), 'c.cr': c.cr_no, 'c.vat': c.vat_no,
     'e.name': en && e.full_name_en ? e.full_name_en : e.full_name, 'e.no': e.emp_no, 'e.job': en && e.job_title_en ? e.job_title_en : e.job_title,
     'e.dept': en && dep.name_en ? dep.name_en : dep.name, 'e.idlabel': e.is_saudi ? (en ? 'National ID' : 'هوية وطنية') : (en ? 'Iqama' : 'إقامة'), 'e.id': e.national_id,
     'e.nat': who && t.subject === 'employee' ? nat : '', 'e.hire': e.hire_date, 'e.basic': e.basic != null ? money(e.basic) : '', 'e.housing': e.housing != null ? money(e.housing) : '',

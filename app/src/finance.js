@@ -185,20 +185,48 @@ async function paidMap(D, ids) {
   const [pays, cns] = await Promise.all([db.get('payments', { [D.payKey + '_id']: 'in.(' + ids.join(',') + ')', select: D.payKey + '_id,amount' }), db.get('credit_notes', { doc_id: 'in.(' + ids.join(',') + ')', select: 'doc_id,total' })]);
   const m = {}; pays.forEach(p => m[p[D.payKey + '_id']] = (m[p[D.payKey + '_id']] || 0) + n0(p.amount)); cns.forEach(c => m[c.doc_id] = (m[c.doc_id] || 0) + n0(c.total)); return m;
 }
+// the list reads 300 at a time (review 2026-12-15: it stopped at 300 without saying so): «تحميل المزيد» reads the next 300, and
+// the dates, the party and the state are filtered on the server, so an older invoice is always reachable
+const DOC_PAGE = 300;
 function docList(key) {
-  return async (page, arg) => {
+  return async (page, arg, q) => {
     const D = DOCS[key];
     if (arg === 'new') return docForm(page, key);
     if (arg) return docView(page, key, arg);
-    const [docs, parties] = await Promise.all([db.get(D.table, Object.assign(C(), { order: 'date.desc,no.desc', limit: 300 })), db.get('parties', Object.assign(C(), { kind: 'eq.' + D.party, select: 'id,name' }))]);
+    q = q || new URLSearchParams();
+    const f = { from: q.get('from') || '', to: q.get('to') || '', party: q.get('party') || '', st: q.get('st') || '' }, filt = C();
+    if (f.from && f.to) filt.and = `(date.gte.${f.from},date.lte.${f.to})`; else if (f.from) filt.date = 'gte.' + f.from; else if (f.to) filt.date = 'lte.' + f.to;
+    if (/^[0-9a-f-]{36}$/.test(f.party)) filt.party_id = 'eq.' + f.party;
+    if (f.st === 'void') filt.status = 'eq.void'; else if (f.st) filt.status = 'neq.void';
+    const read = off => db.get(D.table, Object.assign({}, filt, { order: 'date.desc,no.desc', limit: DOC_PAGE, offset: off }));
+    const [docs0, parties] = await Promise.all([read(0), db.get('parties', Object.assign(C(), { kind: 'eq.' + D.party, select: 'id,name', order: 'name' }))]);
     const pm = {}; parties.forEach(p => pm[p.id] = p.name);
-    const paid = await paidMap(D, docs.filter(d => d.status === 'posted').map(d => d.id));
-    page.innerHTML = `<div class="head"><div><h1>${D.t}</h1></div><a class="btn pri" href="#/${key}/new">${D.one} جديدة</a></div>
-      ${tbl([{ t: 'الرقم', h: d => `<span class="num">${esc(d.no)}</span>` }, ...(key === 'purchases' ? [{ t: 'رقم المورد', h: d => `<span class="num">${esc(d.supplier_ref || '—')}</span>` }] : []), { t: 'التاريخ', h: d => fdate(d.date) }, { t: key === 'sales' ? 'العميل' : 'المورد', h: d => esc(pm[d.party_id] || '') },
+    let docs = docs0, paid = await paidMap(D, docs.filter(d => d.status === 'posted').map(d => d.id));
+    const st = d => d.status === 'void' ? 'void' : n0(d.total) - n0(paid[d.id]) <= 0.001 ? 'paid' : d.due_date < today() ? 'late' : 'due';
+    const go = o => { const u = new URLSearchParams(Object.assign({}, f, o)); [...u.keys()].forEach(k => !u.get(k) && u.delete(k)); location.hash = `#/${key}` + (u.toString() ? '?' + u : ''); };
+    page.innerHTML = `<div class="head"><div><h1>${D.t}</h1><div class="muted small" id="dlc"></div></div><a class="btn pri" href="#/${key}/new">${D.one} جديدة</a></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:flex-end">
+        <label class="small">${esc(tr('من'))} <input type="date" id="dlf" value="${esc(f.from)}" style="width:auto"></label><label class="small">${esc(tr('إلى'))} <input type="date" id="dlt" value="${esc(f.to)}" style="width:auto"></label>
+        <select id="dlp" style="width:auto;max-width:220px" aria-label="${key === 'sales' ? 'العميل' : 'المورد'}"><option value="">${key === 'sales' ? 'كل العملاء' : 'كل الموردين'}</option>${parties.map(p => opt(p.id, p.name, f.party)).join('')}</select>
+        <select id="dls" style="width:auto" aria-label="${esc(tr('الحالة'))}">${opt('', tr('كل الحالات'), f.st)}${opt('due', tr('مستحقة'), f.st)}${opt('late', tr('متأخرة'), f.st)}${opt('paid', tr('مسددة'), f.st)}${opt('void', tr('ملغاة'), f.st)}</select>
+        ${f.from || f.to || f.party || f.st ? `<a class="btn sm" href="#/${key}">${esc(tr('مسح التصفية'))}</a>` : ''}</div>
+      <div id="dlb"></div><div id="dlm" style="margin-top:10px"></div>`;
+    const draw = () => {
+      const rows = ['due', 'late', 'paid'].includes(f.st) ? docs.filter(d => st(d) === f.st) : docs;
+      $('#dlc', page).textContent = tr('المعروض') + ' ' + rows.length + ' · ' + tr('الأحدث أولا');
+      $('#dlb', page).innerHTML = tbl([{ t: 'الرقم', h: d => `<span class="num">${esc(d.no)}</span>` }, ...(key === 'purchases' ? [{ t: 'رقم المورد', h: d => `<span class="num">${esc(d.supplier_ref || '—')}</span>` }] : []), { t: 'التاريخ', h: d => fdate(d.date) }, { t: key === 'sales' ? 'العميل' : 'المورد', h: d => esc(pm[d.party_id] || '') },
         { t: 'الإجمالي', r: 1, h: d => money(d.total) }, { t: 'المتبقي', r: 1, h: d => { if (d.status !== 'posted') return '—'; const x = r2(n0(d.total) - n0(paid[d.id])); return x < -0.001 ? `<span class="ok">رصيد دائن ${money(-x)}</span>` : money(x); } },
-        { t: 'الحالة', h: d => d.status === 'void' ? badge('void') : n0(d.total) - n0(paid[d.id]) <= 0.001 ? '<span class="badge ok">مسددة</span>' : d.due_date < today() ? '<span class="badge bad">متأخرة</span>' : '<span class="badge wait">مستحقة</span>' }],
-        docs, { empty: 'لا توجد فواتير', onRow: true })}`;
-    bindRows(page, docs, d => location.hash = `#/${key}/${d.id}`);
+        { t: 'الحالة', h: d => ({ void: badge('void'), paid: '<span class="badge ok">مسددة</span>', late: '<span class="badge bad">متأخرة</span>', due: '<span class="badge wait">مستحقة</span>' })[st(d)] }],
+        rows, { empty: f.from || f.to || f.party || f.st ? 'لا فواتير مطابقة' : 'لا توجد فواتير', onRow: true, page: false });
+      bindRows(page, rows, d => location.hash = `#/${key}/${d.id}`);
+      // a full page means there may be older ones: say so and offer the next 300
+      $('#dlm', page).innerHTML = docs.length % DOC_PAGE === 0 && docs.length ? `<span class="small muted">${esc(tr('تعرض القائمة آخر'))} <span class="num">${docs.length}</span> ${esc(tr('فاتورة حسب التاريخ'))}</span> <button type="button" class="btn sm" id="dlmb">${esc(tr('تحميل المزيد'))}</button>` : '';
+      if ($('#dlmb', page)) $('#dlmb', page).onclick = () => busy($('#dlmb', page), async () => { const more = await read(docs.length), pm2 = await paidMap(D, more.filter(d => d.status === 'posted').map(d => d.id));
+        docs = docs.concat(more); Object.assign(paid, pm2); draw(); if (more.length < DOC_PAGE) $('#dlm', page).innerHTML = ''; });
+    };
+    draw();
+    $('#dlf', page).onchange = e => go({ from: e.target.value }); $('#dlt', page).onchange = e => go({ to: e.target.value });
+    $('#dlp', page).onchange = e => go({ party: e.target.value }); $('#dls', page).onchange = e => go({ st: e.target.value });
   };
 }
 VIEWS['#/sales'] = docList('sales'); VIEWS['#/purchases'] = docList('purchases');
@@ -215,8 +243,8 @@ async function docForm(page, key) {
   page.innerHTML = `<div class="head"><div><a href="#/${key}" class="small back">${D.t}</a><h1>${D.one} جديدة</h1></div></div>${key === 'sales' ? noVatNote() : ''}<form id="df" class="card" novalidate>
     <div class="fg">${field(key === 'sales' ? 'العميل' : 'المورد', `<select name="party" id="dpt">${parties.map(p => opt(p.id, p.name)).join('')}</select>`)}${field('التاريخ', `<input type="date" name="date" id="ddt" value="${today()}" max="${today()}">`)}${field('تاريخ الاستحقاق', `<input type="date" name="due" id="ddu" value="${today()}">`)}<div class="wide small muted" id="pcr"></div>
       ${key === 'purchases' ? field('رقم فاتورة المورد', inp('ref', '', 'dir="ltr"')) : ''}${whf}${ccf}${fxf}${field('ملاحظات', inp('note'), 'wide')}</div>
-    <div style="height:14px"></div><div class="tw"><table class="lines"><thead><tr><th>${key === 'purchases' ? 'صنف أو حساب مصروف' : 'الصنف'}</th><th>الكمية</th><th>السعر</th><th>الضريبة</th><th class="r">المبلغ</th><th></th></tr></thead><tbody id="lb"></tbody>
-    <tfoot><tr><td colspan="4">الإجمالي قبل الضريبة</td><td class="r num" id="ts">0.00</td><td></td></tr><tr><td colspan="4">ضريبة القيمة المضافة</td><td class="r num" id="tv">0.00</td><td></td></tr><tr><td colspan="4">الإجمالي</td><td class="r num" id="tt">0.00</td><td></td></tr><tr id="tsr" hidden><td colspan="4">${esc(tr('المعادل بالريال'))}</td><td class="r num" id="tsar"></td><td></td></tr></tfoot></table></div>
+    <div style="height:14px"></div><div class="tw"><table class="lines"><thead><tr><th>${key === 'purchases' ? 'صنف أو حساب مصروف' : 'الصنف'}</th><th>الكمية</th><th>السعر</th><th>الضريبة</th><th class="r">المبلغ</th><th></th></tr></thead><tbody id="lb"></tbody></table></div>
+    <div class="dtot" role="group" aria-label="${esc(tr('الإجماليات'))}"><div><span>الإجمالي قبل الضريبة</span><b class="num" id="ts">0.00</b></div><div><span>ضريبة القيمة المضافة</span><b class="num" id="tv">0.00</b></div><div class="dtt"><span>الإجمالي</span><b class="num" id="tt">0.00</b></div><div id="tsr" hidden><span>${esc(tr('المعادل بالريال'))}</span><b class="num" id="tsar"></b></div></div>
     <div class="row" style="margin-top:10px"><button type="button" class="btn sm" id="al">+ بند</button><input id="dbc" dir="ltr" autocomplete="off" placeholder="${esc(tr('امسح الباركود أو اكتب رمز الصنف ثم اضغط إدخال'))}" style="max-width:260px" aria-label="${esc(tr('باركود'))}"><span class="small muted" id="dbm"></span></div><div id="derr"></div>
     <div class="row" style="margin-top:14px"><button class="btn pri" id="ds">ترحيل الفاتورة</button><a class="btn" href="#/${key}">إلغاء</a></div></form>`;
   const itemOpts = items.filter(i => i.active !== false).map(i => opt('i:' + i.id, i.code + ' · ' + i.name)).join('');
@@ -228,7 +256,7 @@ async function docForm(page, key) {
     $$('tr', $('#lb', page)).forEach(tr => { const l = lines[+tr.dataset.i]; $('[data-f=what]', tr).value = l.what || ''; });
     calc();
   };
-  const calc = () => { let s = 0, v = 0; $$('tr', $('#lb', page)).forEach(tr => { const l = lines[+tr.dataset.i]; const a = r2(n0(l.qty == null ? 1 : l.qty) * n0(l.u || 1) * n0(l.price)); const t = r2(a * n0(l.vat == null ? 15 : l.vat) / 100); s += a; v += t; $('[data-amt]', tr).textContent = money(a); }); $('#ts', page).textContent = money(s); $('#tv', page).textContent = money(v); $('#tt', page).textContent = money(s + v); const cu = $('#dcur', page) && $('#dcur', page).value; if ($('#tsr', page)) { $('#tsr', page).hidden = !cu; if (cu) $('#tsar', page).textContent = money((s + v) * n0($('#dfx', page).value)); } };
+  const calc = () => { let s = 0, v = 0; const vr = []; $$('tr', $('#lb', page)).forEach(tr => { const l = lines[+tr.dataset.i]; const a = r2(n0(l.qty == null ? 1 : l.qty) * n0(l.u || 1) * n0(l.price)); const t = r2(a * n0(l.vat == null ? 15 : l.vat) / 100); s += a; v += t; vr.push([a, n0(l.vat == null ? 15 : l.vat)]); $('[data-amt]', tr).textContent = money(a); }); if (key === 'sales') v = vatByRate(vr); $('#ts', page).textContent = money(s); $('#tv', page).textContent = money(v); $('#tt', page).textContent = money(s + v); const cu = $('#dcur', page) && $('#dcur', page).value; if ($('#tsr', page)) { $('#tsr', page).hidden = !cu; if (cu) $('#tsar', page).textContent = money((s + v) * n0($('#dfx', page).value)); } };
   const plQty = l => n0(l.qty == null ? 1 : l.qty) * n0(l.u || 1);
   const plLine = (l, done) => { if (key === 'sales' && l.what && l.what.startsWith('i:') && typeof plApply === 'function') plApply(l, $('#dpt', page).value, l.what.slice(2), plQty(l), done); };
   $('#lb', page).addEventListener('input', e => { const tr = e.target.closest('tr'); if (!tr) return; const l = lines[+tr.dataset.i]; const f = e.target.dataset.f; l[f] = e.target.value;
@@ -328,14 +356,14 @@ async function docView(page, key, id) {
 
 /* ===== ZATCA Phase 2 on a sales document: status in the Fatoora chain, resend, debit note ===== */
 const ZST = { pending: ['بانتظار الإرسال إلى زاتكا', 'wait'], reported: ['أُبلغت زاتكا', 'ok'], cleared: ['اعتمدتها زاتكا', 'ok'], warning: ['قبلتها زاتكا مع ملاحظات', 'wait'],
-  rejected: ['رفضتها زاتكا', 'bad'], error: ['تعذّر الإرسال، ستُعاد المحاولة', 'wait'] };
+  rejected: ['رفضتها زاتكا', 'bad'], error: ['تعذّر الإرسال، ستُعاد المحاولة', 'wait'], failed: ['تعذّر بناؤها لزاتكا، لن يُعاد إرسالها', 'bad'] };
 const zatcaBadge = st => `<span class="badge ${(ZST[st] || ['', ''])[1]}">${esc(tr((ZST[st] || [st])[0]))}</span>`;
 function zatcaBox(z) {
   const again = ['pending', 'error'].includes(z.status);
   return `<div class="card zbox" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap">
       <div>${esc(tr('فاتورة (زاتكا)'))}: ${zatcaBadge(z.status)} <span class="small muted">${esc(tr(z.inv_type === 'standard' ? 'ضريبية، تُعتمد قبل تسليمها للعميل' : 'مبسطة، تُبلَّغ خلال 24 ساعة'))} · ${esc(tr('التسلسل'))} <span class="num">${z.icv}</span>${z.sent_at ? ' · ' + fdate(String(z.sent_at).slice(0, 10)) : ''}</span></div>
       ${again ? `<button class="btn sm" id="zrs">${esc(tr('إعادة الإرسال الآن'))}</button>` : ''}</div>
-    ${z.last_error ? `<p class="small" style="margin:6px 0 0;color:var(${z.status === 'rejected' ? '--bad' : '--gold'})" data-nt>${esc(z.last_error)}</p>` : ''}
+    ${z.last_error ? `<p class="small" style="margin:6px 0 0;color:var(${['rejected', 'failed'].includes(z.status) ? '--bad' : '--gold'})" data-nt>${esc(z.last_error)}</p>` : ''}
     ${z.status === 'rejected' ? `<p class="small muted" style="margin:6px 0 0">${esc(tr('المستند المرفوض لا يُعدّل: أصدر إشعارا دائنا عليه ثم فاتورة صحيحة جديدة.'))}</p>` : ''}
     ${z.inv_type === 'standard' && z.status === 'pending' ? `<p class="small muted" style="margin:6px 0 0">${esc(tr('لا تسلّم الفاتورة الضريبية للعميل قبل اعتماد زاتكا.'))}</p>` : ''}</div>`;
 }
@@ -454,7 +482,7 @@ VIEWS['#/coa'] = async page => {
   const under = {}; acc.forEach(a => { let p = a.parent_code; const up = []; while (p) { up.push(p); const x = acc.find(y => y.code === p); p = x && x.parent_code; } under[a.code] = up; });
   page.innerHTML = `<div class="head"><div><h1>دليل الحسابات</h1></div>${can('coa') ? '<button class="btn pri" id="na">حساب فرعي</button>' : ''}</div>
     <div class="row" style="gap:8px;margin-bottom:10px;flex-wrap:wrap"><input id="coaq" type="search" aria-label="${esc(tr('بحث'))}" placeholder="${esc(tr('ابحث برقم الحساب أو اسمه'))}" style="max-width:320px"><select id="coat" style="width:auto"><option value="">${esc(tr('كل الأنواع'))}</option>${[['asset', 'أصول'], ['liab', 'خصوم'], ['equity', 'حقوق ملكية'], ['rev', 'إيرادات'], ['exp', 'مصروفات']].map(([k, t]) => opt(k, tr(t))).join('')}</select></div>
-    ${tbl([{ t: 'الرمز', h: a => `<span class="num">${esc(a.code)}</span>` }, { t: 'الحساب', h: a => a.is_header ? `<button type="button" class="btn sm" data-tg="${esc(a.code)}" aria-expanded="true" aria-label="${esc(tr('طي الفرع'))}" style="padding:0 6px;min-height:22px">▾</button> <b>${esc(a.name)}</b>` : '&nbsp;&nbsp;&nbsp;' + esc(a.name) },
+    ${tbl([{ t: 'الرمز', h: a => `<span class="num">${esc(a.code)}</span>` }, { t: 'الحساب', h: a => a.is_header ? `<button type="button" class="btn sm" data-tg="${esc(a.code)}" aria-expanded="true" aria-label="${esc(tr('طي الفرع'))}">▾</button> <b>${esc(a.name)}</b>` : '&nbsp;&nbsp;&nbsp;' + esc(a.name) },
       ...(tb ? [{ t: 'الرصيد الحالي', r: 1, h: a => balOf(a) == null ? '—' : a.is_header ? `<b>${money(balOf(a))}</b>` : money(balOf(a)) }] : []), { t: 'النوع', h: a => ({ asset: 'أصول', liab: 'خصوم', equity: 'حقوق ملكية', rev: 'إيرادات', exp: 'مصروفات' })[a.type] }], acc, { onRow: can('ledger') })}`;
   if (can('ledger')) bindRows(page, acc, a => { if (!a.is_header) location.hash = '#/reports?r=ledger&code=' + a.code; });
   const coaF = () => { const q = $('#coaq', page).value.trim().toLowerCase(), t = $('#coat', page).value;

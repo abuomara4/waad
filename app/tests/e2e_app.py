@@ -251,6 +251,9 @@ with sync_playwright() as pw:
     go(o, '#/sales/new'); o.select_option('#lb tr:nth-child(1) select[data-f=what]', label='IT-001 · طابعة ليزر'); o.fill('#lb tr:nth-child(1) input[data-f=qty]', '20')
     o.click('#ds'); o.wait_for_selector('#derr .err'); ok('الكمية المتوفرة' in o.inner_text('#derr'), 'cannot sell more than stock')
     o.fill('#lb tr:nth-child(1) input[data-f=qty]', '2'); ok(amt(o.inner_text('#tt')) == '575.00', 'sale price auto-filled, total 575.00')
+    o.set_viewport_size({'width': 390, 'height': 844}); o.wait_for_timeout(200)
+    ok(o.evaluate("(() => { const r = document.getElementById('tt').getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth; })()"), 'phone: the invoice total is on screen under the lines, not in a column scrolled out of view')
+    o.set_viewport_size({'width': 1280, 'height': 900})
     o.click('#ds'); o.wait_for_selector('text=فاتورة مبيعات INV-0001'); ok('فاتورة ضريبية' in o.inner_text('#page'), 'tax invoice header shown')
     o.click('#pay'); ok(o.input_value('#pam') == '575', 'receipt prefilled with remaining'); o.fill('#pam', '300'); modal_ok(o); o.wait_for_timeout(900)
     ok('275.00' in o.inner_text('#page') and o.locator('#mb').is_hidden(), 'remaining 275.00 after partial receipt')
@@ -2436,6 +2439,14 @@ with sync_playwright() as pw:
     o.evaluate("window.__print=window.print;window.print=()=>{};0")
     o.click('#pcart [data-d]'); o.wait_for_selector('#dlg[open] input[name=d]'); o.fill('#dlg input[name=d]', '5'); modal_ok(o)
     ok('5%' in o.inner_text('#pcart'), 'point of sale: a line discount shows in the cart')
+    # the till with a line in the cart fits phones and tablets (review 2026-12-15: 497 px wide at 390, 1145 px at 1024)
+    posw = {}
+    for vw, vh in [(360, 740), (390, 844), (768, 1024), (1024, 768)]:
+        o.set_viewport_size({'width': vw, 'height': vh}); o.wait_for_timeout(300)
+        why = o.evaluate(FIT)
+        if why: posw[vw] = why
+    o.set_viewport_size({'width': 1280, 'height': 900}); o.wait_for_timeout(200)
+    ok(not posw, 'point of sale: with an open shift and items in the cart the page fits 360/390/768/1024 px with no sideways scroll ' + json.dumps(posw, ensure_ascii=False)[:300])
     o.select_option('#ppm', 'cash'); o.click('#pok'); o.wait_for_timeout(3000)
     pinv = sql(f"select id from sales_invoices where company_id='{cid}' order by created_at desc limit 1")
     ok(int(sql(f"select count(*) from sales_invoices where company_id='{cid}'")) == before + 1
@@ -2849,7 +2860,7 @@ with sync_playwright() as pw:
     sp.click('[data-tool=teos]'); sp.wait_for_selector('#teos .trow'); sp.click('[data-tool=tleave]'); sp.wait_for_timeout(150)
     ok(sp.locator('.tool:not([hidden])').count() == 1 and sp.is_visible('#tleave') and not sp.is_visible('#teos'), 'website tools: picking another calculator hides the previous one')
     sp.click('[data-tool=teos]'); sp.fill('#teos input[name=wage]', '10000'); sp.fill('#teos input[name=start]', '2020-01-01'); sp.fill('#teos input[name=end]', '2022-12-31'); sp.select_option('#teos select[name=reason]', 'resign'); sp.wait_for_timeout(200)
-    ok('5,004.57' in sp.inner_text('#teos .tout') and '33%' in sp.inner_text('#teos .tout'), 'website tools: resignation after 3 years = one third of half a month per year (Art. 85)')
+    ok('5,000.00' in sp.inner_text('#teos .tout') and '33%' in sp.inner_text('#teos .tout'), 'website tools: resignation after 3 years = one third of half a month per year (Art. 85)')
     sp.click('[data-tool=tgosi]'); sp.fill('#tgosi input[name=basic]', '8000'); sp.fill('#tgosi input[name=housing]', '2000'); sp.fill('#tgosi input[name=first]', '2020-01-01'); sp.wait_for_timeout(200)
     ok('975.00' in sp.inner_text('#tgosi .tout') and '1,175.00' in sp.inner_text('#tgosi .tout'), 'website tools: GOSI 9.75% / 11.75% for a Saudi registered before July 2024')
     sp.goto('file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'site', 'pricing.html'))); sp.wait_for_selector('#pq .tout p')

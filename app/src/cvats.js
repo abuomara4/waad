@@ -21,7 +21,7 @@ function cvPdfLib() {
     .catch(() => { cvPdfP = null; throw new Error(tr('قراءة ملفات PDF غير متاحة بعد في هذه النسخة. ارفع السيرة بصيغة Word (DOCX) أو صورة، أو تواصل مع الدعم الفني.')); });
   return cvPdfP;
 }
-async function cvOcrCanvas(cv) { const w = await ocrWorker(); const r = await w.recognize(cv); return r.data.text || ''; }
+async function cvOcrCanvas(cv) { return ocrText(cv); }   // receipts.js: text only, the worker closed when idle
 async function cvText(f) {
   const bin = (await fileBytes('candidate_files', f.id, f)).u;
   if (/wordprocessingml/.test(f.mime)) {

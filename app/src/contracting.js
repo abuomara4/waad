@@ -6,6 +6,8 @@
    cpmCard  — the critical path of the tasks (CPM in cpm.js) under the timeline
    #/housing — workers' housing: units, beds, who lives where */
 const SC_ST = { active: ['ساري', 'ok'], closed: ['مغلق', ''] };
+// retention falls due at handover + the defects-liability period (0269); null = no handover date yet
+const prjRetDue = p => { if (!p.handover_date) return null; const d = new Date(p.handover_date + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + (+p.defects_months || 0)); return d.toISOString().slice(0, 10); };
 const dlg = (title, body, onOk, o = {}) => modal(title, body, Object.assign({ onOk: async (f, d) => { await onOk(f, d); route(); } }, o));
 
 async function projectSubsTab(body, p) {
@@ -42,8 +44,13 @@ async function projectSubsTab(body, p) {
       f => db.rpc('sc_claim_save', { p_sub: s.id, p_period_to: f.to, p_work_to_date: +f.w, p_note: f.note || null }));
     if ($('#sca', d)) $('#sca', d).onclick = () => dlg(tr('اعتماد المستخلص'), `<p>${esc(tr('هذا المستخلص'))}: <b>${money(dr.this_gross)}</b> + ${esc(tr('الضريبة'))} · ${esc(tr('المحتجز'))} ${money(dr.retention)}</p>${field('رقم فاتورة المقاول (اختياري)', inp('ref', '', 'maxlength="40"'))}`,
       f => db.rpc('sc_claim_approve', { p_claim: dr.id, p_ref: f.ref || null }), { ok: 'اعتماد' });
-    if ($('#scr', d)) $('#scr', d).onclick = async () => { if (!await confirmBox(tr('الإفراج عن المحتجز'), tr('يصبح محتجز الضمان مستحق الدفع للمقاول بعد انتهاء فترة الضمان أو حسب العقد.'), tr('إفراج'))) return;
-      try { const n = await db.rpc('sc_retention_release', { p_sub: s.id }); toast(tr('أُفرج عن') + ' ' + money(n)); route(); } catch (e) { toast(e.message); } };
+    if ($('#scr', d)) $('#scr', d).onclick = async () => { const due = prjRetDue(p);
+      if (due && today() >= due) { if (!await confirmBox(tr('الإفراج عن المحتجز'), tr('يصبح محتجز الضمان مستحق الدفع للمقاول بعد انتهاء فترة الضمان أو حسب العقد.'), tr('إفراج'))) return;
+        try { const n = await db.rpc('sc_retention_release', { p_sub: s.id }); toast(tr('أُفرج عن') + ' ' + money(n)); route(); } catch (e) { toast(e.message); } return; }
+      d.close();
+      modal(tr('الإفراج عن المحتجز'), `<p class="note">${esc(due ? tr('فترة ضمان العيوب تنتهي في') + ' ' + fdate(due) : tr('لم يُسجَّل تاريخ تسليم المشروع'))}. ${esc(tr('اكتب سبب الإفراج قبلها (مثل نص العقد).'))}</p>
+        <div class="fg">${field('السبب', inp('r', '', 'required minlength="3" maxlength="300"'), 'wide')}</div>`,
+        { ok: 'إفراج', onOk: async f => { const n = await db.rpc('sc_retention_release', { p_sub: s.id, p_reason: f.r }); toast(tr('أُفرج عن') + ' ' + money(n)); route(); } }); };
     $('#sce', d).onclick = () => form(s);
   });
 }

@@ -19,6 +19,15 @@ function ocrWorker() {
     .catch(e => { ocrP = null; throw e; });
   return ocrP;
 }
+// one reading: only the plain text is asked for (tesseract.js 5.1.1 builds blocks, hOCR and TSV by default, several times the
+// memory on a phone; worker.min.js merges these flags over its defaults), and the worker (~100 MB with the Arabic model) is
+// closed a minute after the last reading (WAD-23)
+let ocrBusy = 0, ocrIdle = null;
+async function ocrText(cv) {
+  clearTimeout(ocrIdle); ocrBusy++;
+  try { const w = await ocrWorker(), r = await w.recognize(cv, {}, { text: true, blocks: false, hocr: false, tsv: false }); return (r && r.data && r.data.text) || ''; }
+  finally { ocrBusy--; if (!ocrBusy) ocrIdle = setTimeout(() => { if (ocrBusy || !ocrP) return; const p = ocrP; ocrP = null; p.then(w => w.terminate()).catch(() => {}); }, 60000); }
+}
 async function ocrRead(file, tick) {
   const url = URL.createObjectURL(file);
   try {
@@ -26,8 +35,8 @@ async function ocrRead(file, tick) {
     const big = Math.max(im.naturalWidth, im.naturalHeight), k = big < 1200 ? 2 : Math.min(1, 2200 / big), cv = document.createElement('canvas');
     cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
     const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height);
-    ocrTick = tick; const w = await ocrWorker(), r = await w.recognize(cv); ocrTick = null;
-    return receiptFromText(r.data.text || '');
+    ocrTick = tick; const text = await ocrText(cv); ocrTick = null;
+    return receiptFromText(text);
   } finally { URL.revokeObjectURL(url); ocrTick = null; }
 }
 

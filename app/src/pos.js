@@ -5,6 +5,12 @@
    sends it to ZATCA when linked, and prints a small receipt with the QR. Closing the shift counts the cash and prints the Z
    report; a shortage or overage is posted at once (0144). */
 const POS_CASH = 'عميل نقدي';
+// a document's VAT as the server posts it (0268, ZATCA standard ch. 10): per rate, round(Σ line amounts × rate / 100) — not the
+// sum of each line rounded. rows = [[amount, rate], …]; used by the till, the restaurant and the invoice form.
+function vatByRate(rows) {
+  const by = {}; rows.forEach(([a, r]) => { r = n0(r); if (r) by[r] = (by[r] || 0) + Math.round(n0(a) * 100); });
+  return Object.keys(by).reduce((v, r) => { const c = Math.round(by[r] * +r); return v + Math.sign(c) * Math.floor((Math.abs(c) + 50) / 100); }, 0) / 100;
+}
 const posUid = () => ((S.session || {}).user || {}).id;
 VIEWS['#/pos'] = async page => {
   if (!can('sales')) { page.innerHTML = `<div class="note">${esc(tr('نقطة البيع لمن لديه صلاحية المبيعات.'))}</div>`; return; }
@@ -43,8 +49,8 @@ VIEWS['#/pos'] = async page => {
   let saleKey = null;  // the sale's own key (0262): the same cart sent again after a lost answer returns the first invoice, never a second one
   const extra = it => Math.max(promoPct(promos, it), coupon && promoFits(coupon, it) ? +coupon.pct : 0);   // promotion %, on top of which the cashier's limit applies
   const add = (it, q = 1) => { const l = cart.find(x => x.it.id === it.id); if (l) l.qty = r2(l.qty + q); else cart.push({ it, qty: q, disc: Math.max(extra(it), n0($('#pdall', page) && $('#pdall', page).value)) }); draw(); };
-  const tot = () => { let net = 0, vat = 0, disc = 0; cart.forEach(l => { const p = priceOf(l), a = r2(l.qty * p); net += a; vat += r2(a * sVat(n0(l.it.vat_rate == null ? 15 : l.it.vat_rate)) / 100); disc += r2(l.qty * (n0(l.it.sale_price) - p)); });
-    return { net: r2(net), vat: r2(vat), total: r2(net + vat), disc: r2(disc) }; };
+  const tot = () => { let net = 0, disc = 0; const vr = []; cart.forEach(l => { const p = priceOf(l), a = r2(l.qty * p); net += a; vr.push([a, sVat(n0(l.it.vat_rate == null ? 15 : l.it.vat_rate))]); disc += r2(l.qty * (n0(l.it.sale_price) - p)); });
+    const vat = vatByRate(vr); return { net: r2(net), vat, total: r2(net + vat), disc: r2(disc) }; };
   const okDisc = (d, it) => mgr || d <= (it ? extra(it) : 0) + lim + 0.0001;
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('نقطة البيع'))}</h1><div class="muted">${esc(tr('وردية'))} <span class="num">${esc(shift.no)}</span> · ${esc(tr('منذ'))} <span class="num">${esc(String(shift.opened_at).slice(11, 16))}</span></div></div>
       <div class="row" style="gap:6px;flex-wrap:wrap">${headBtns}<button type="button" class="btn danger" id="pcl">${esc(tr('إغلاق الوردية'))}</button></div></div>
@@ -150,13 +156,31 @@ VIEWS['#/pos'] = async page => {
       const doc = { party, points: pts, coupon: coupon ? coupon.code : null, lines: cart.map(l => ({ item: l.it.id, qty: l.qty, price: priceOf(l), vat: sVat(n0(l.it.vat_rate == null ? 15 : l.it.vat_rate)) })) }; let res;
       const fp = JSON.stringify([doc, cash, card, cheque, gAmt, gift && gift.code]);
       if (!saleKey || saleKey.fp !== fp) saleKey = { fp, id: window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12) };
+      // a credit sale above the approval rule (WAD-64, 0268): sent for approval from here and held (nothing recorded); once approved the
+      // same cart completes it here (or «إصدار المستند» in «مسارات الاعتماد»); another sale meanwhile leaves the request as it is
+      const hk = 'waad.poshold.' + S.cid, held = LS.get(hk);
+      if (held && held.fp === fp) {
+        const r = await db.rpc('pos_appr_complete', { p_id: held.id, p_rpc: held.rpc, p_args: { ...held.args, p_shift: shift.id } });
+        if (r.status === 'pending') { throw new Error(tr('البيع بانتظار الاعتماد') + ' (' + held.no + ')'); }
+        if (r.status !== 'done') { LS.set(hk, null); throw new Error(tr('رُفض البيع الآجل') + (r.note ? ': ' + r.note : '') + '. ' + tr('خذ المبلغ كاملا أو عدّل البيع.')); }
+        LS.set(hk, null); res = r;
+      } else {
       doc.client = saleKey.id;
-      try { res = gAmt > 0 ? await db.rpc('pos_sale_gift', { p_company: S.cid, p_shift: shift.id, p_doc: doc, p_cash: cash, p_card: card, p_cheque: cheque, p_gift_code: gift.code, p_gift: gAmt })
-        : await db.rpc('pos_sale_pts', { p_company: S.cid, p_shift: shift.id, p_doc: doc, p_cash: cash, p_card: card, p_cheque: cheque }); }
-      catch (er) {   // no connection: the sale waits on this device (0166) — cash or card only, no points, no credit
+      const rpcName = gAmt > 0 ? 'pos_sale_gift' : 'pos_sale_pts', args = gAmt > 0 ? { p_shift: shift.id, p_doc: doc, p_cash: cash, p_card: card, p_cheque: cheque, p_gift_code: gift.code, p_gift: gAmt }
+        : { p_shift: shift.id, p_doc: doc, p_cash: cash, p_card: card, p_cheque: cheque };
+      try { res = await db.rpc(rpcName, { p_company: S.cid, ...args }); }
+      catch (er) {
+        if (/WAAD_APPR/.test(er.message || '')) {
+          if (!await confirmBox(tr('يحتاج اعتمادا'), tr('الجزء الآجل من هذا البيع يتجاوز حد الاعتماد. أرسله للاعتماد؟ يبقى معلقا دون فاتورة حتى يُعتمد، ثم تكمله من هنا بنفس السلة.'), 'إرسال للاعتماد'))
+            throw new Error(tr('لم يُرسل البيع للاعتماد: خذ المبلغ كاملا أو عدّل البيع.'));
+          const r = await db.rpc('pos_appr_submit', { p_company: S.cid, p_rpc: rpcName, p_args: args });
+          LS.set(hk, { id: r.id, no: r.no, fp, rpc: rpcName, args }); posHeld(page); return;   // the cart stays on the screen
+        }
+        // no connection: the sale waits on this device (0166) — cash or card only, no points, no credit
         if (typeof netErr === 'function' && netErr(er) && S.company && S.company.pos_offline && !cheque && !pts && !gAmt && rest <= 0.004) {
           offPosSale(shift.id, doc, cash, card, cart.map(l => ({ ...l, price: priceOf(l) })), t.total); saleKey = null; cart.length = 0; $('#pdall', page).value = ''; coupon = null; $('#pcp', page).value = ''; draw(); return; }
         throw er; }
+      }
       const id = res.invoice; saleKey = null;
       if (gAmt > 0) { toast(tr('رصيد البطاقة المتبقي') + ': ' + moneyN(res.gift_left)); gift = null; $('#pgc', page).value = ''; $('#pgcm', page).textContent = ''; }
       if (res.loyalty && res.loyalty.earned) toast(tr('نقاط مكتسبة') + ': ' + res.loyalty.earned + ' · ' + tr('الرصيد') + ' ' + res.loyalty.balance);
@@ -165,9 +189,17 @@ VIEWS['#/pos'] = async page => {
       toast(tr('تم البيع')); await posReceipt(id, lines, { cash, card, chq, got, disc: t.disc, gift: gAmt });
     }); } catch (er) { showErr($('#perr', page), er); }
   };
-  showItems(''); draw(); setTimeout(() => $('#psc', page).focus(), 50);
+  showItems(''); draw(); setTimeout(() => $('#psc', page).focus(), 50); posHeld(page);
   if (typeof posLoyalty === 'function') posLoyalty(page).catch(() => {});
 };
+// a sale waiting for approval on this device (0268): where it stands, under the pay button
+async function posHeld(page) {
+  const held = LS.get('waad.poshold.' + S.cid), box = $('#perr', page); if (!held || !box) return;
+  const st = await db.rpc('pos_appr_status', { p_id: held.id }).catch(() => null);
+  if (!st || ['cancelled', 'done'].includes(st.status)) { if (st) LS.set('waad.poshold.' + S.cid, null); return; }
+  box.innerHTML = `<div class="note ${st.status === 'rejected' ? 'warn' : ''}">${esc(tr('بيع آجل أُرسل للاعتماد'))} <b class="num">${esc(st.no)}</b> (<span class="num">${money(st.amount)}</span>): ${esc(tr(
+    st.status === 'approved' ? 'اعتُمد، اضغط «إتمام البيع» بنفس السلة لإكماله.' : st.status === 'rejected' ? 'رُفض البيع الآجل' : 'بانتظار الاعتماد، والسلة محفوظة. بعد اعتماده اضغط «إتمام البيع» بنفس السلة.'))}${st.status === 'rejected' && st.note ? ': ' + esc(st.note) : ''}</div>`;
+}
 // close the shift: the figures, the cash counted, then the Z report
 async function posClose(id) {
   const s = await db.rpc('pos_shift_summary', { p_shift: id });

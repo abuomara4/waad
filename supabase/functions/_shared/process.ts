@@ -3,11 +3,11 @@
 // Database and network are passed in, so the whole loop is tested offline (process_test.ts).
 import { api, type ApiResult, docBody, zMessages } from './fatoora.ts';
 import type { Env } from './csr.ts';
-import { signInvoice, type ZDoc } from './zatca.ts';
+import { signInvoice, type ZDoc, ZDocError } from './zatca.ts';
 
 // deno-lint-ignore no-explicit-any
 export type Rpc = (fn: string, args: Record<string, unknown>) => Promise<any>;
-export type Outcome = { status: 'reported' | 'cleared' | 'warning' | 'rejected' | 'error'; xml?: string | null; qr?: string | null; retry: number; error?: string | null };
+export type Outcome = { status: 'reported' | 'cleared' | 'warning' | 'rejected' | 'error' | 'failed'; xml?: string | null; qr?: string | null; retry: number; error?: string | null };
 
 // deno-lint-ignore no-explicit-any
 export function toZDoc(d: any, pih: string): ZDoc {
@@ -76,7 +76,13 @@ export async function processCompany(company: string, rpc: Rpc, o: { fetcher?: t
         const s = signInvoice(toZDoc(await rpc('zatca_doc_data', { p_doc: c.doc_id }), c.pih), { certB64: cr.cert, keyPem: cr.key, signingTime: riyadhNow(now()) });
         await rpc('zatca_signed', { p_id: c.id, p_pih: c.pih, p_hash: s.hash, p_xml: s.xml, p_qr: s.qr });
         xml = s.xml; hash = s.hash;
-      } catch (e) {   // the document cannot be built (e.g. a zero-rated item without its exemption): it waits, and so do the ones after it
+      } catch (e) {
+        if (e instanceof ZDocError) {   // it can never be built: final, shown to the user, and the chain goes on without it (0268)
+          const msg = 'تعذّر بناء المستند لزاتكا ولن يُعاد إرساله: ' + e.message + '. راجع المحاسب لتصحيحه بإشعار دائن وفاتورة جديدة.';
+          await rpc('zatca_result', { p_id: c.id, p_status: 'failed', p_resp: null, p_xml: null, p_qr: null, p_retry: 0, p_error: msg });
+          out.push({ icv: c.icv, status: 'failed', error: msg }); continue;
+        }
+        // it cannot be built yet (e.g. a zero-rated item without its exemption, fixable on the item): it waits, and so do the ones after it
         const msg = (e as Error).message;
         await rpc('zatca_result', { p_id: c.id, p_status: 'error', p_resp: null, p_xml: null, p_qr: null, p_retry: 600, p_error: msg });
         out.push({ icv: c.icv, status: 'error', error: msg }); continue;   // its chain waits; the other units go on

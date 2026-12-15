@@ -2,6 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<!-- what this page may load (security review WAD-88): its own inline code and styles, pictures and the riyal font as data:, and Waad's
+     database only. No frame-ancestors here: a company may show this page inside its own site (a meta tag cannot set it anyway). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src https://egfygyfmwqxshvwbevdd.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>المتجر</title>

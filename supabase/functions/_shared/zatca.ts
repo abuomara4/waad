@@ -45,6 +45,11 @@ const SAR = ' currencyID="SAR"';
 // The VAT breakdown's tax amount is therefore Σ the category's line VAT, not round(taxable × rate): the two differ by the rounding of
 // the lines (ten lines of 1.03 at 15% = 1.50 posted against 1.55). EN 16931 BR-S-09 / BR-CO-17 (ZATCA's validation includes the CEN
 // rules) accept a category tax amount within 1 of taxable × rate rounded; a larger gap would be refused, so it is stopped here.
+// Since 0268 Waad posts each category's VAT as round(taxable × rate) (ZATCA XML Implementation Standard v1.2 ch. 10: the category tax
+// amount is rounded at document level), so only documents posted before it can still differ.
+// a document that can never be built from what Waad posted (no later run can change it): the sender marks it failed (0268), so it
+// stops retrying and does not hold the documents after it; a fixable problem (an item's missing exemption code) stays an Error
+export class ZDocError extends Error {}
 const catOf = (l: Line) => l.rate > 0 ? 'S' : (l.exemptCode && /^VATEX-SA-(29|29-7|30)$/.test(l.exemptCode) ? 'E' : 'Z');
 const given = (x: unknown) => x != null && x !== '' && Number.isFinite(Number(x));
 export function totals(d: ZDoc) {
@@ -60,7 +65,7 @@ export function totals(d: ZDoc) {
   }
   const subs = [...cats.values()];
   for (const c of subs) if (Math.abs(c.tax - r2(c.taxable * c.rate / 100)) >= 1)
-    throw new Error(`ضريبة البنود بنسبة ${c.rate}% (${c.tax.toFixed(2)}) تبتعد عن ضريبة مجموعها (${r2(c.taxable * c.rate / 100).toFixed(2)}) بريال أو أكثر — قسّم الفاتورة`);
+    throw new ZDocError(`ضريبة البنود بنسبة ${c.rate}% (${c.tax.toFixed(2)}) تبتعد عن ضريبة مجموعها (${r2(c.taxable * c.rate / 100).toFixed(2)}) بريال أو أكثر`);
   const net = r2(lines.reduce((a, l) => a + l.amount, 0)), vat = r2(subs.reduce((a, c) => a + c.tax, 0));
   return { lines, subs, net, vat, gross: r2(net + vat) };
 }

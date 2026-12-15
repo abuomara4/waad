@@ -62,7 +62,8 @@ async function soForm(page, kind, id, q) {
       ${kind === 'quote' ? field('صالح حتى', `<input type="date" name="valid_until" value="${doc ? doc.valid_until : new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10)}">`) : ''}
       ${whf}${field('ملاحظات', inp('note', doc && doc.note), 'wide')}${field('الشروط والأحكام (تظهر في المطبوع)', `<textarea name="terms" rows="2">${esc(doc && doc.terms || '')}</textarea>`, 'wide')}</div>
     <div style="height:14px"></div><div class="tw"><table class="lines"><thead><tr><th>الصنف</th><th>الوصف</th><th>الكمية</th><th>السعر</th><th>الخصم %</th><th>الضريبة</th><th class="r">المبلغ</th><th></th></tr></thead><tbody id="lb"></tbody>
-    <tfoot><tr><td colspan="6">الإجمالي قبل الخصم</td><td class="r num" id="tg">0.00</td><td></td></tr><tr><td colspan="6">الخصم</td><td class="r num" id="td">0.00</td><td></td></tr><tr><td colspan="6">الإجمالي قبل الضريبة</td><td class="r num" id="ts">0.00</td><td></td></tr><tr><td colspan="6">ضريبة القيمة المضافة</td><td class="r num" id="tv">0.00</td><td></td></tr><tr><td colspan="6">الإجمالي</td><td class="r num" id="tt">0.00</td><td></td></tr></tfoot></table></div>
+    </table></div>
+    <div class="dtot" role="group" aria-label="${esc(tr('الإجماليات'))}"><div><span>الإجمالي قبل الخصم</span><b class="num" id="tg">0.00</b></div><div><span>الخصم</span><b class="num" id="td">0.00</b></div><div><span>الإجمالي قبل الضريبة</span><b class="num" id="ts">0.00</b></div><div><span>ضريبة القيمة المضافة</span><b class="num" id="tv">0.00</b></div><div class="dtt"><span>الإجمالي</span><b class="num" id="tt">0.00</b></div></div>
     <div class="row" style="margin-top:10px"><button type="button" class="btn sm" id="al">+ بند</button></div><div id="serr"></div>
     <div class="row" style="margin-top:14px"><button class="btn pri" id="ss">حفظ</button><a class="btn" href="${back}">إلغاء</a></div></form>`;
   const itemOpts = L.items.filter(i => i.active !== false || lines.some(l => l.item === i.id)).map(i => opt(i.id, i.code + ' · ' + i.name)).join('');
@@ -194,7 +195,7 @@ function salesSheet({ kind, doc, lines, party, im, order }) {
   const itm = l => { const it = im[l.item_id] || {}; return two(it.name || '', it.name_en || enOf(it.name || '')) + (l.description ? `<div class="small">${esc(l.description)}</div>` : ''); };
   const row = (ar, en, v, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td>${L(esc(ar), esc(en))}</td><td class="num r">${v}</td></tr>`;
   const head = `<div class="iv-head"><div class="ph-brand">${c.logo ? `<img class="ph-logo" src="${esc(c.logo)}" alt="">` : ''}<div><div class="ph-co">${esc(c.name || '')}</div>${c.name_en ? `<div class="iv-en" dir="ltr"><b>${esc(c.name_en)}</b></div>` : ''}
-      <div class="ph-ids">${c.vat_no ? 'الرقم الضريبي VAT No. <span class="num">' + esc(c.vat_no) + '</span>' : ''}${c.cr_no ? ' · س.ت C.R. <span class="num">' + esc(c.cr_no) + '</span>' : ''}</div>${c.address ? `<div class="ph-ids">${esc(c.address)}</div>` : ''}</div></div>
+      <div class="ph-ids">${c.vat_no ? 'الرقم الضريبي <bdi dir="ltr">VAT No.</bdi> <span class="num">' + esc(c.vat_no) + '</span>' : ''}${c.cr_no ? ' · س.ت <bdi dir="ltr">C.R.</bdi> <span class="num">' + esc(c.cr_no) + '</span>' : ''}</div>${c.address ? `<div class="ph-ids">${esc(c.address)}</div>` : ''}</div></div>
       <div class="iv-title">${L(title[0], title[1])}</div></div>`;
   const meta = `<table class="iv-meta"><tbody>
       <tr><td>${L('الرقم', 'No.')}</td><td class="num">${esc(doc.no)}</td><td>${L('التاريخ', 'Date')}</td><td class="num">${esc(fdate(doc.date))}</td></tr>

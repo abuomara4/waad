@@ -5,6 +5,9 @@
 #   SUPABASE_DB_URL   — Supabase → Project Settings → Database → Connection string (URI, session pooler)
 # Publishing uses the workflow's own GITHUB_TOKEN: it commits the built app to site/app/ on main,
 # and GitHub Pages (branch main, folder /) serves it at abuomara4.github.io/waad/site/app/.
+# The app published is the very file the browser tests ran on (the test job's artifact, checked by its sha-256), never a rebuild.
+# Once the owner switches Settings → Pages → Source to «GitHub Actions» and sets the repository variable PAGES_FROM_ACTIONS = 1,
+# the «pages» job below publishes the site only after the tests pass (until then Pages serves main as soon as it is pushed).
 name: Test and deploy
 on:
   push:
@@ -69,6 +72,7 @@ jobs:
       build: ${{ steps.build.outcome }}
       unit: ${{ steps.unit.outcome }}
       browser: ${{ steps.browser.outcome }}
+      apphash: ${{ steps.build.outputs.apphash }}
     steps:
       - uses: actions/checkout@v4
       - name: Database tests
@@ -89,7 +93,11 @@ jobs:
         run: python3 app/i18n/extract.py 2> i18n.log; cat i18n.log; grep -q ' 0 missing' i18n.log
       - name: Build the app
         id: build
-        run: python3 app/build.py
+        # the fingerprint of every published file, taken right after the build: the deploy job publishes these exact files (WAD-17)
+        run: |
+          python3 app/build.py
+          sha256sum app/waad-app.html app/waad-admin.html app/waad-demo.html app/chunks/*.js > app/RELEASE.sha256
+          echo "apphash=$(sha256sum app/RELEASE.sha256 | cut -c1-64)" >> "$GITHUB_OUTPUT"
       - name: Built scripts parse; amounts in words and the QR reader
         id: unit
         run: |
@@ -109,8 +117,18 @@ jobs:
           SHOTS=/tmp/shots python3 app/tests/e2e_app.py
           python3 app/tests/sw_test.py   # the installed app: saved copy first, update notice, parts on demand, offline
           python3 app/tests/demo_test.py   # the public demo: recorded sample data only, nothing sent anywhere, saving refused
+      - name: The tested files are the built files
+        run: sha256sum --quiet -c app/RELEASE.sha256
       - uses: actions/upload-artifact@v4
-        with: { name: waad-app, path: app/waad-app.html }
+        with:
+          name: waad-app
+          if-no-files-found: error
+          path: |
+            app/waad-app.html
+            app/waad-admin.html
+            app/waad-demo.html
+            app/chunks/*.js
+            app/RELEASE.sha256
       - name: Test gates (summary)
         if: always()
         env:
@@ -128,6 +146,8 @@ jobs:
     permissions:
       contents: write
       actions: read
+    outputs:
+      sha: ${{ steps.publish.outputs.sha }}
     services:
       pg:
         image: postgres:17
@@ -135,6 +155,15 @@ jobs:
         ports: ['5432:5432']
         options: --health-cmd pg_isready --health-interval 5s --health-retries 30
     steps:
+      # every test gate must have passed and reported itself: a gate with no result (renamed, never run) stops the release (WAD-17)
+      - name: Test gates passed
+        env:
+          G: "db=${{ needs.test.outputs.db }};zatca=${{ needs.test.outputs.zatca }};i18n=${{ needs.test.outputs.i18n }};build=${{ needs.test.outputs.build }};unit=${{ needs.test.outputs.unit }};browser=${{ needs.test.outputs.browser }};apphash=${{ needs.test.outputs.apphash }}"
+        run: |
+          bad=0; IFS=';'; for g in $G; do r=${g#*=}
+            if [ -z "$r" ]; then echo "::error::test gate ${g%%=*} is MISSING (no result)"; bad=1
+            elif [ "${g%%=*}" != apphash ] && [ "$r" != success ]; then echo "::error::test gate ${g%%=*}: $r"; bad=1; fi; done
+          exit $bad
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       # rehearsal: the new migrations run first on yesterday's encrypted backup restored into a throwaway database on the
@@ -221,34 +250,73 @@ jobs:
           for f in okz:zatca okf:files okp:pay okt:translate; do v=${f%%:*}; [ "${!v:-0}" = 1 ] || { echo "::error::server function ${f#*:} not deployed"; bad=1; }; done
           [ -z "${bad:-}" ] || exit 1
           echo "result=passed" >> "$GITHUB_OUTPUT"
+      # the app, admin and demo pages and their parts exactly as tested (not rebuilt), checked against the test job's fingerprint
+      - name: Take the tested app
+        run: rm -rf app/chunks
+      - uses: actions/download-artifact@v4
+        with: { name: waad-app, path: app }
       - name: Build
         id: build
+        env:
+          TESTED: ${{ needs.test.outputs.apphash }}
         run: |
-          python3 app/build.py
+          sha256sum --quiet -c app/RELEASE.sha256 || { echo "::error::the downloaded app does not match its fingerprint"; exit 1; }
+          [ "$(sha256sum app/RELEASE.sha256 | cut -c1-64)" = "$TESTED" ] || { echo "::error::the app to publish is not the tested one"; exit 1; }
           python3 site/build.py
       - name: Publish (commit the built app to main; GitHub Pages serves it)
         id: publish
         run: |
           mkdir -p site/app site/admin && cp app/waad-app.html site/app/index.html && cp app/waad-admin.html site/admin/index.html
+          cmp app/waad-app.html site/app/index.html && cmp app/waad-admin.html site/admin/index.html
           rm -rf site/app/chunks && mkdir -p site/app/chunks && cp app/chunks/*.js site/app/chunks/   # parts loaded on demand (content-hashed names)
           rm -rf site/demo/chunks && mkdir -p site/demo/chunks && cp app/chunks/*.js site/demo/chunks/ && cp app/waad-demo.html site/demo/index.html   # the public demo (its recorded data, site/demo/demo-data.json, is committed)
           git config user.name "waad-deploy"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A site/app/index.html site/admin/index.html site/*.html app/waad-app.html app/waad-admin.html app/waad-demo.html site/app/chunks app/chunks site/demo/index.html site/demo/chunks
-          if git diff --cached --quiet; then echo "no app changes"; exit 0; fi
+          if git diff --cached --quiet; then echo "no app changes"; echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"; exit 0; fi
           # no «[skip ci]»: a push made with GITHUB_TOKEN never starts another workflow run, and the tag made Cloudflare Pages
           # (waad-4k1.pages.dev) skip the built app, so it stayed one deploy behind
           git commit -q -m "Deploy ${GITHUB_SHA::7}: built app"
           # another deploy may have published in the meantime: the built files are generated, so ours (newer source) wins
           git pull -q --rebase --autostash -X theirs origin main
           git push -q origin HEAD:main
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       # release record (security review WAD-17): every gate passed / skipped / failed in the run's summary; results only, no data
       - name: Release record (summary)
         if: always()
         env:
+          TESTED: ${{ needs.test.outputs.apphash }}
           G: "db tests=${{ needs.test.outputs.db }};server-code tests=${{ needs.test.outputs.zatca }};i18n=${{ needs.test.outputs.i18n }};build=${{ needs.test.outputs.build }};unit tests=${{ needs.test.outputs.unit }};browser tests=${{ needs.test.outputs.browser }};rehearsal on backup=${{ steps.rehearse.outputs.result || steps.rehearse.outcome }};migrations=${{ steps.migrate.outcome }};server functions=${{ steps.fns.outputs.result || steps.fns.outcome }};publish=${{ steps.publish.outcome }}"
         run: |
           { echo "### Release ${GITHUB_SHA::7}"; echo "| gate | result |"; echo "|---|---|"
-            IFS=';'; for g in $G; do r=${g#*=}; [ "$r" = success ] && r=passed; [ -n "$r" ] || r=skipped; echo "| ${g%%=*} | $r |"; done
-            if [ -f app/waad-app.html ]; then echo ""; echo "built app sha-256: \`$(sha256sum app/waad-app.html | cut -c1-64)\`"; fi; } >> "$GITHUB_STEP_SUMMARY"
+            IFS=';'; for g in $G; do r=${g#*=}; [ "$r" = success ] && r=passed; [ -n "$r" ] || r='MISSING (no result)'; echo "| ${g%%=*} | $r |"; done
+            echo ""; echo "tested files fingerprint: \`${TESTED:-none}\`"
+            if [ -f site/app/index.html ]; then echo "published app sha-256: \`$(sha256sum site/app/index.html | cut -c1-64)\` (the tested app/waad-app.html: \`$(sha256sum app/waad-app.html 2>/dev/null | cut -c1-64)\`)"; fi; } >> "$GITHUB_STEP_SUMMARY"
+          # a gate skipped on purpose (an optional secret) is a warning; a gate with no result at all is an error
+          case "$G" in *'=;'*|*'=') echo "::error::a gate has no result (MISSING): see the run summary";; esac
           case "$G" in *skipped*) echo "::warning::this release skipped a gate: see the run summary";; esac
+
+  # GitHub Pages from this workflow, only after the tests (WAD-17): the website after the «website» job, the system after «deploy»,
+  # each time the exact commit that passed. Waits for the owner's one-time switch (Settings → Pages → Source: GitHub Actions, then
+  # Settings → Secrets and variables → Actions → Variables: PAGES_FROM_ACTIONS = 1); until then it does not run.
+  pages:
+    needs: [changes, website, deploy]
+    if: always() && vars.PAGES_FROM_ACTIONS == '1' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (needs.website.result == 'success' || needs.deploy.result == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.dep.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ needs.deploy.outputs.sha || github.sha }}" }
+      - name: The published folder (the redirect page and the site; the sources stay out)
+        run: mkdir -p _pages && cp index.html _pages/ && cp -r site _pages/site && rm -rf _pages/site/pages _pages/site/tests && touch _pages/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _pages }
+      - id: dep
+        uses: actions/deploy-pages@v4

@@ -14,6 +14,7 @@ const apStep = (s, mem) => { const nm = u => ((mem || []).find(m => m.user_id ==
 // the server refused a document for lack of approval: send the same call for approval and tell the user
 async function apprCatch(e, fn, args) {
   if (!e || !/WAAD_APPR/.test(e.message || '') || fn === 'appr_submit' || DEMO) throw e;
+  if (/^pos_sale_(pts|gift)$/.test(fn)) throw e;   // the till asks the cashier first and holds the sale (pos.js, 0268)
   const { p_company, ...rest } = args || {};
   const r = await db.rpc('appr_submit', { p_company: p_company || S.cid, p_rpc: fn, p_args: rest });
   const msg = tr('يتجاوز هذا المستند حد الاعتماد، فأُرسل للاعتماد برقم') + ' ' + r.no + ' (' + tr(AP_TYPES[r.type] || r.type) + ' · ' + money(r.amount) + '). ' + tr('بعد اعتماده تصدره من «مسارات الاعتماد».');

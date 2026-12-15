@@ -1,10 +1,17 @@
 // Waad service worker — makes the system installable and fast on repeat visits.
 // It ONLY ever touches same-origin static assets and the app shell. It never caches API
 // calls (Supabase is cross-origin in production; and we also skip /rest, /auth, /mock).
-const V = 'waad-v5';
+const V = 'waad-v6';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './icon-180.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+// the parts (chunks/<name>-<hash>.js) of builds no longer in use are deleted: a build's page names its own in WAAD_CHUNKS, so every
+// saved chunks/ file it does not name is from an older build (review 2026-12-15: they piled up in the one cache until V changed)
+const chunksOf = html => { const m = String(html).match(/const WAAD_CHUNKS = (\{[^}]*\});/); try { return m ? Object.values(JSON.parse(m[1])) : null; } catch (_) { return null; } };
+const prune = html => { const keep = chunksOf(html); if (!keep) return Promise.resolve();
+  const want = new Set(keep.map(u => new URL(u, self.registration.scope).href));
+  return caches.open(V).then(c => c.keys().then(rs => Promise.all(rs.filter(r => /\/chunks\/[^/]+\.js$/.test(new URL(r.url).pathname) && !want.has(r.url.split('?')[0])).map(r => c.delete(r))))); };
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k))))
+  .then(() => caches.match('./index.html')).then(c => c ? c.text().then(prune) : null).catch(() => {}).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -27,7 +34,7 @@ self.addEventListener('fetch', e => {
       const html = /text\/html/.test(x.keep.headers.get('content-type') || '');
       return Promise.all([cached.then(c => c ? c.text() : '').catch(() => ''), x.peek.text()]).then(([o, n]) => {
         if (!html || !id(n)) return;
-        return caches.open(V).then(c => c.put('./index.html', x.keep)).then(() => {
+        return caches.open(V).then(c => c.put('./index.html', x.keep)).then(() => prune(n)).catch(() => {}).then(() => {
         if (o && id(o) && id(n) && id(o) !== id(n)) return new Promise(r => setTimeout(r, 1500))   // the page that just opened is listening by then
           .then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true })).then(cs => cs.forEach(c => c.postMessage({ t: 'waad-update' })));
         });

@@ -85,10 +85,17 @@
       specialties:checked('sp'),languages:checked('lg'),website:f.web.value||null,contact:f.contact.value,applicant_role:f.role.value,applicant_license:f.plic.value,phone:f.phone.value,email:f.email.value,
       note:f.note.value||null,consents:{licence:f.c1.checked,confidential:f.c2.checked,accurate:f.c3.checked,verify:f.c4.checked}}})})
     .then(function(r){return r.ok?null:r.json().then(function(j){throw new Error(j.message||'')})})
-    .then(function(){f.reset();show(1);m.style.color='#0f766e';m.textContent=T('وصلنا طلبكم. نتحقق من الترخيص والبيانات ونتواصل معكم، ثم يصلكم رمز المكتب بالبريد.','Received. We verify the licence and details and contact you; then your firm code reaches you by e-mail.')})
+    .then(function(){var em=f.email.value.trim();f.reset();show(1);m.style.color='#0f766e';m.textContent=T('بقيت خطوة: أرسلنا رابط تأكيد إلى '+em+' خلال دقائق. افتحه خلال 24 ساعة ليصل طلبكم إلى فريق وعد.','One step left: a confirmation link is on its way to '+em+'. Open it within 24 hours so your application reaches the Waad team.')})
     .catch(function(x){err(x.message||T('تعذر الإرسال، حاول مرة أخرى.','Could not send, try again.'))})
     .then(function(){b.disabled=false});
   });
   show(1); window.scrollTo(0,0);
+  // the link in the confirmation e-mail (0270): partners.html#lfc=<key> sends the application to the team
+  var lk=/[#&]lfc=([0-9a-f]{64})/.exec(location.hash);
+  if(lk){history.replaceState(null,'',location.pathname+location.search);m.style.color='';m.textContent=T('جارٍ تأكيد الطلب…','Confirming…');f.scrollIntoView({block:'start'});
+    fetch('__SB_URL__/rest/v1/rpc/law_firm_apply_confirm',{method:'POST',headers:{apikey:'__SB_KEY__','Content-Type':'application/json'},body:JSON.stringify({p_token:lk[1]})})
+    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.message||'');return j})})
+    .then(function(j){m.style.color='#0f766e';m.textContent=j.already?T('طلبكم مؤكد ووصل إلى فريق وعد، سنتواصل معكم.','Your application is confirmed and with the Waad team; we will contact you.'):T('تأكد طلبكم ووصل إلى فريق وعد. نتحقق من الترخيص والبيانات ونتواصل معكم، ثم يصلكم رمز المكتب بالبريد.','Confirmed: your application is with the Waad team. We verify the licence and details and contact you; then your firm code reaches you by e-mail.')})
+    .catch(function(x){err(x.message||T('تعذر التأكيد، حاول مرة أخرى.','Could not confirm, try again.'))});}
 })();
 </script>

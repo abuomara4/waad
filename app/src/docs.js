@@ -53,6 +53,7 @@ VIEWS['#/docs'] = async (page, arg) => {
   const [alerts, em] = await Promise.all([db.rpc('doc_alerts', { p_company: S.cid, p_within: within }), employeesMap(true)]);
   NAVC.docs = alerts.filter(a => a.level === 'expired' || a.level === 'd30').length; drawNav();
   const c = l => alerts.filter(a => a.level === l).length;
+  const acnt = {}; alerts.forEach(a => acnt[a.employee_id] = (acnt[a.employee_id] || 0) + 1);   // one pass, not one search of every alert per employee (5,000 employees)
   page.innerHTML = `<div class="head"><div><h1>المستندات والعقود</h1><div class="muted">الإقامات ورخص العمل والجوازات والعقود ونهاية فترات التجربة وإكمال 5 سنوات خدمة، نحفظ الأرقام والتواريخ فقط بدون صور المستندات</div></div>
       <div class="row"><select id="dw" style="width:auto">${[30, 60, 90, 180].map(n => opt(n, 'خلال ' + n + ' يوما', within)).join('')}</select><button class="btn" id="imd">استيراد المستندات</button><button class="btn" id="imc">استيراد العقود</button></div></div>
     <div class="grid" style="margin-bottom:16px">
@@ -65,7 +66,7 @@ VIEWS['#/docs'] = async (page, arg) => {
       { t: 'ملاحظة', h: a => a.note ? `<span class="small">${esc(a.note)}</span>` : '' },
       { t: '', h: a => a.kind === 'doc' && em[a.employee_id] ? waBtn(em[a.employee_id].phone, tr(docWaMsg(a, em[a.employee_id])), 'تذكير', 'btn sm wa') : '' }], alerts, { empty: 'لا توجد تنبيهات، كل المستندات والعقود سارية', onRow: true })}
     <p class="muted small">غير السعودي: يُفترض وجود إقامة ورخصة عمل سارية، وعقد مكتوب محدد المدة (م37). عدم تجديد رخص العمل والإقامة يعرّض المنشأة لإيقاف الخدمات.</p>
-    <h2 style="margin-top:20px">الموظفون</h2>${tbl([{ t: 'الرقم', k: 'emp_no' }, { t: 'الاسم', k: 'full_name' }, { t: 'الجنسية', h: e => e.is_saudi ? 'سعودي' : 'غير سعودي' }, { t: 'التنبيهات', r: 1, h: e => alerts.filter(a => a.employee_id === e.id).length || '' }],
+    <h2 style="margin-top:20px">الموظفون</h2>${tbl([{ t: 'الرقم', k: 'emp_no' }, { t: 'الاسم', k: 'full_name' }, { t: 'الجنسية', h: e => e.is_saudi ? 'سعودي' : 'غير سعودي' }, { t: 'التنبيهات', r: 1, h: e => acnt[e.id] || '' }],
       Object.values(em).filter(e => !e.end_date || e.end_date >= today()), { empty: 'لا يوجد موظفون', onRow: true })}`;
   const [t1, t2] = $$('.tw', page);
   bindRows(t1, alerts, a => location.hash = '#/docs/' + a.employee_id);
@@ -85,7 +86,7 @@ async function docsEmployee(page, id) {
   const st = d => { const n = left(d); return n == null ? '' : n < 0 ? lvlBadge('expired') : n <= 30 ? lvlBadge('d30') : n <= 60 ? lvlBadge('d60') : n <= 90 ? lvlBadge('d90') : '<span class="badge ok">ساري</span>'; };
   const conv = cur && cur.contract_type === 'fixed' && e.is_saudi && (cur.renewal_no >= 3 || (new Date(cur.end_date) - new Date(cur.first_start)) / 864e5 >= 4 * 365 - 1);
   page.innerHTML = `<div class="head"><div><a href="#/docs" class="small back">المستندات والعقود</a><h1>${esc(e.full_name)}</h1><div class="muted"><span class="num">${esc(e.emp_no)}</span> · ${e.is_saudi ? 'سعودي' : 'غير سعودي'} · المباشرة ${fdate(e.hire_date)}</div></div></div>
-    <div class="card"><div class="row" style="justify-content:space-between"><h2>العقد</h2><div class="row">${cur ? signState(sigs, 'contract', cur.id, e, tr('عقد العمل') + ' · ' + e.full_name, tr('أقر بأنني اطلعت على عقد العمل المسجل في نظام وعد ووافقت عليه') + ': ' + tr(CT_T[cur.contract_type]) + ' ' + tr('من') + ' ' + cur.start_date + (cur.end_date ? ' ' + tr('إلى') + ' ' + cur.end_date : '') + '.') : ''}${cur && cur.contract_type === 'fixed' ? '<button class="btn sm" id="crn">تجديد</button><button class="btn sm" id="cind">تحويل لغير محدد المدة</button>' : ''}<button class="btn sm pri" id="cnew">عقد جديد</button></div></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h2>العقد</h2><div class="row">${cur ? signState(sigs, 'contract', cur.id, e, tr('عقد العمل') + ' · ' + e.full_name, tr('أقر بأنني اطلعت على عقد العمل المسجل في نظام وعد ووافقت عليه') + ': ' + tr(CT_T[cur.contract_type]) + ' ' + tr('من') + ' ' + cur.start_date + (cur.end_date ? ' ' + tr('إلى') + ' ' + cur.end_date : '') + '. ' + tr((S.company || {}).contract_calendar === 'h' ? 'تُحسب جميع المدد في هذا العقد وفي نظام العمل بالتقويم الهجري (أم القرى) (المادة 10).' : 'تُحسب جميع المدد في هذا العقد وفي نظام العمل بالتقويم الميلادي (المادة 10).')) : ''}${cur && cur.contract_type === 'fixed' ? '<button class="btn sm" id="crn">تجديد</button><button class="btn sm" id="cind">تحويل لغير محدد المدة</button>' : ''}<button class="btn sm pri" id="cnew">عقد جديد</button></div></div>
       ${cur ? `<div class="tw"><table><tbody>
         <tr><td class="muted">النوع</td><td>${esc(CT_T[cur.contract_type])}${cur.renewal_no ? '، التجديد رقم ' + cur.renewal_no : ''}</td></tr>
         <tr><td class="muted">من</td><td>${fdate(cur.start_date)}</td></tr><tr><td class="muted">إلى</td><td>${cur.end_date ? fdate(cur.end_date) + ' ' + st(cur.end_date) : '—'}</td></tr>

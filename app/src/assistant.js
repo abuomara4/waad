@@ -144,8 +144,9 @@ async function asData(q, n) {
     const yrs = (ns.find(x => /^(سن|year|yr)/.test(x.w)) || {}).v || 0, mos = (ns.find(x => /^(شهر|اشهر|شهور|month)/.test(x.w) && x.v < 12) || {}).v || 0;
     if (yrs || mos) {
       // eos_calc (0002, the end-of-service screen's own function): Art. 84 the full award, Art. 85 the share on resignation
-      // eos_calc counts (days + 1) / 365: the start is set so that «6 years» is exactly 6 (the trial: 28,044 instead of 28,000)
-      const end = today(), st = new Date(end + 'T12:00:00Z'); st.setUTCDate(st.getUTCDate() - Math.round(yrs * 365 + mos * 365 / 12) + 1); const start = st.toISOString().slice(0, 10);
+      // eos_calc counts calendar years (0267, Art. 10): the start is the day after «end minus the years and months», so «6 years» is exactly 6
+      const end = today(), st = new Date(end + 'T12:00:00Z'); st.setUTCDate(st.getUTCDate() + 1); const dd = st.getUTCDate(); st.setUTCDate(1);
+      st.setUTCMonth(st.getUTCMonth() - Math.round(yrs * 12 + mos)); st.setUTCDate(Math.min(dd, new Date(Date.UTC(st.getUTCFullYear(), st.getUTCMonth() + 1, 0)).getUTCDate())); const start = st.toISOString().slice(0, 10);
       const [full] = await db.rpc('eos_calc', { p_wage: sal, p_start: start, p_end: end, p_reason: 'agree', p_unused_leave: 0 });
       const [res] = await db.rpc('eos_calc', { p_wage: sal, p_start: start, p_end: end, p_reason: 'resign', p_unused_leave: 0 });
       const svc = (yrs ? yrs + ' ' + aW('سنة', 'years') : '') + (yrs && mos ? ' ' + aW('و', 'and') + ' ' : '') + (mos ? mos + ' ' + aW('شهر', 'months') : '');

@@ -51,7 +51,7 @@ with sync_playwright() as pw:
     t = 'file://' + os.path.join(SITE, 'tools.html')
     g.goto(t); g.wait_for_selector('#teos .trow'); ok(' · ' not in g.inner_text('#teos select[name=reason]'), 'tools: the first calculator opens with one-language lists')
     g.fill('#teos input[name=wage]', '10000'); g.fill('#teos input[name=start]', '2020-01-01'); g.fill('#teos input[name=end]', '2022-12-31'); g.select_option('#teos select[name=reason]', 'resign'); g.wait_for_timeout(100)
-    ok('5,004.57' in g.inner_text('#teos .tout'), 'tools: end of service after resignation (Art. 85)')
+    ok('5,000.00' in g.inner_text('#teos .tout'), 'tools: end of service after resignation (Art. 85): three full Gregorian years (0267) = a third of 15,000')
     g.goto(t + '#twin'); g.wait_for_selector('#twin .trow'); wt = g.inner_text('#twin .tout')
     ok('30.0%' in wt and '80' in wt and '2,000,000.00' in wt, 'tools: win rate 12 of 40 = 30%, 24 deals to win → 80 opportunities worth 2,000,000')
     for tid, want, msg in [('tclaim', '126,000.00', 'progress claim: 150,000 work − 30,000 recovery + 15% VAT − 10% retention = 126,000 due'),
@@ -68,7 +68,7 @@ with sync_playwright() as pw:
     # «مساعد وعد» on the website: loads on demand, prices from the published plans, answers from the knowledge centre
     g.goto('file://' + os.path.join(SITE, 'index.html')); g.click('#asbtn'); g.wait_for_selector('#aspanel.on #asq')
     sa = lambda q: (g.fill('#asq', q), g.press('#asq', 'Enter'), g.wait_for_timeout(150), g.locator('#aspanel .asm.bot').last.inner_text())[-1]
-    ok('1,299' in sa('عندي 40 موظف كم ادفع') and 'أساس: 999' in sa('عندي 40 موظف كم ادفع'), 'website assistant: works out the price from the headcount (40 = Asas 699 + 20 × 15 = 999, Numow 1,299)')
+    ok('1,299' in sa('عندي 40 موظف كم ادفع') and 'أساس: \u2066\u20c1 999' in sa('عندي 40 موظف كم ادفع'), 'website assistant: works out the price from the headcount (40 = Asas 699 + 20 × 15 = 999, Numow 1,299)')
     ok('المادة 75' in sa('كم مدة الإشعار'), 'website assistant: answers the Labor Law with its article (notice, Art. 75)')
     sa('ابي اجرب'); ok('start=signup' in g.locator('#aspanel .asm.bot').last.inner_html(), 'website assistant: «I want to try» links to the free trial')
     # the Labor Law itself (site/kb/labor_law.json, official text from the Bureau of Experts)

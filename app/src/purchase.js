@@ -66,7 +66,8 @@ async function poForm(page, id, reqId, q) {
       ${whf}${ccf}<div id="msw" style="display:contents"></div>${field('ملاحظات', inp('note', doc && doc.note), 'wide')}${field('الشروط (تظهر في المطبوع)', `<textarea name="terms" rows="2">${esc(doc && doc.terms || '')}</textarea>`, 'wide')}</div>
     ${req && !id ? '<p class="small" style="color:var(--gold)">اختر لكل بند الصنف أو حساب المصروف، وعدّل السعر حسب عرض المورد.</p>' : ''}
     <div style="height:14px"></div><div class="tw"><table class="lines"><thead><tr><th>صنف أو حساب مصروف</th><th>الوصف</th><th>الكمية</th><th>السعر</th><th>الضريبة</th><th class="r">المبلغ</th><th></th></tr></thead><tbody id="lb"></tbody>
-    <tfoot><tr><td colspan="5">الإجمالي قبل الضريبة</td><td class="r num" id="ts">0.00</td><td></td></tr><tr><td colspan="5">ضريبة القيمة المضافة</td><td class="r num" id="tv">0.00</td><td></td></tr><tr><td colspan="5">الإجمالي</td><td class="r num" id="tt">0.00</td><td></td></tr></tfoot></table></div>
+    </table></div>
+    <div class="dtot" role="group" aria-label="${esc(tr('الإجماليات'))}"><div><span>الإجمالي قبل الضريبة</span><b class="num" id="ts">0.00</b></div><div><span>ضريبة القيمة المضافة</span><b class="num" id="tv">0.00</b></div><div class="dtt"><span>الإجمالي</span><b class="num" id="tt">0.00</b></div></div>
     <div class="row" style="margin-top:10px"><button type="button" class="btn sm" id="al">+ بند</button></div><div id="perr"></div>
     <div class="row" style="margin-top:14px"><button class="btn pri" id="ps">حفظ</button><a class="btn" href="${back}">إلغاء</a></div></form>`;
   const opts = L.items.filter(i => i.active !== false || lines.some(l => l.what === 'i:' + i.id)).map(i => opt('i:' + i.id, i.code + ' · ' + i.name)).join('') + `<optgroup label="${esc(tr('حسابات المصروفات'))}">${L.expAcc.map(a => opt('a:' + a.code, a.code + ' · ' + a.name)).join('')}</optgroup>`;
@@ -193,7 +194,7 @@ function poSheet({ kind, doc, lines, party, L, order }) {
     const a = L.am[l.account_code] || {}; return two(a.name || l.account_code, a.name_en || enOf(a.name || '')) + (l.description ? `<div class="small">${esc(l.description)}</div>` : ''); };
   const row = (ar, en, v) => `<tr><td>${B(esc(ar), esc(en))}</td><td class="num r">${v}</td></tr>`;
   const head = `<div class="iv-head"><div class="ph-brand">${c.logo ? `<img class="ph-logo" src="${esc(c.logo)}" alt="">` : ''}<div><div class="ph-co">${esc(c.name || '')}</div>${c.name_en ? `<div class="iv-en" dir="ltr"><b>${esc(c.name_en)}</b></div>` : ''}
-      <div class="ph-ids">${c.vat_no ? 'الرقم الضريبي VAT No. <span class="num">' + esc(c.vat_no) + '</span>' : ''}${c.cr_no ? ' · س.ت C.R. <span class="num">' + esc(c.cr_no) + '</span>' : ''}</div>${c.address ? `<div class="ph-ids">${esc(c.address)}</div>` : ''}</div></div>
+      <div class="ph-ids">${c.vat_no ? 'الرقم الضريبي <bdi dir="ltr">VAT No.</bdi> <span class="num">' + esc(c.vat_no) + '</span>' : ''}${c.cr_no ? ' · س.ت <bdi dir="ltr">C.R.</bdi> <span class="num">' + esc(c.cr_no) + '</span>' : ''}</div>${c.address ? `<div class="ph-ids">${esc(c.address)}</div>` : ''}</div></div>
       <div class="iv-title">${B(title[0], title[1])}</div></div>`;
   const meta = `<table class="iv-meta"><tbody>
       <tr><td>${B('الرقم', 'No.')}</td><td class="num">${esc(doc.no)}</td><td>${B('التاريخ', 'Date')}</td><td class="num">${esc(fdate(doc.date))}</td></tr>

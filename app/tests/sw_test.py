@@ -20,6 +20,8 @@ try:
         pg.wait_for_timeout(3000); pg.reload(); pg.wait_for_timeout(2500)
         ok(pg.evaluate("!!navigator.serviceWorker.controller"), 'the service worker controls the page')
         old = pg.evaluate("document.querySelector('meta[name=waad-build]').content")
+        # a part of an older build saved in the cache (chunks/<name>-<hash>.js): it must be deleted once the new build is saved
+        pg.evaluate("caches.keys().then(ks => caches.open(ks.find(k => k.startsWith('waad-'))).then(c => c.put(new URL('chunks/forms-0000000000.js', location.href).href, new Response('//old', { headers: { 'content-type': 'text/javascript' } }))))")
         # a new build on the server
         h = open(os.path.join(T, 'index.html'), encoding='utf-8').read().replace('content="%s"' % old, 'content="newbuild0001"').replace('<title>', '<title>NEWVERSION ')
         open(os.path.join(T, 'index.html'), 'w', encoding='utf-8').write(h)
@@ -30,9 +32,13 @@ try:
         ok(bar and 'تحديث الآن' in pg.inner_text('#updbar'), 'the page is told a new version is ready («تحديث الآن»)')
         if bar: pg.click('#updbar button'); pg.wait_for_timeout(2500)
         ok(pg.evaluate("document.querySelector('meta[name=waad-build]').content") == 'newbuild0001', 'updating loads the new version')
+        left = pg.evaluate("caches.keys().then(ks => caches.open(ks.find(k => k.startsWith('waad-'))).then(c => c.keys())).then(rs => rs.map(r => new URL(r.url).pathname).filter(p => p.includes('/chunks/')))")
+        ok(not [x for x in left if 'forms-0000000000' in x], "an older build's part is deleted from the cache when the new build is saved " + str(left)[:200])
         # the forms library chunk loads on demand and is kept for offline use
         ok(pg.evaluate("needChunk('forms').then(() => typeof FORM_LIB !== 'undefined' && FORM_LIB.length > 300)"), 'the forms library loads on demand (370 forms)')
         ok(pg.evaluate("needChunk('akb').then(() => typeof AKB !== 'undefined' && AKB.length > 100)"), "Rasheed's knowledge loads on demand")
+        kept = pg.evaluate("new Promise(r => setTimeout(r, 800)).then(() => caches.keys()).then(ks => caches.open(ks.find(k => k.startsWith('waad-'))).then(c => c.keys())).then(rs => rs.map(r => new URL(r.url).pathname).filter(p => p.includes('/chunks/')))")
+        ok(any('/chunks/forms-' in x for x in kept), "the current build's parts stay saved for use offline " + str(kept)[:200])
         srv.terminate(); srv.wait(); pg.wait_for_timeout(500)
         pg.reload(); pg.wait_for_timeout(2000)
         ok('newbuild0001' == pg.evaluate("document.querySelector('meta[name=waad-build]').content"), 'with the server down the app still opens from the saved copy (offline)')

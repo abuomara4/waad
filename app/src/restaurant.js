@@ -14,7 +14,7 @@ async function restMenu() {
   return { items: items.filter(i => !i.track_serial && !/^PRJ-/.test(i.code || '')), groups };
 }
 const restLinePrice = (l, im) => n0((im[l.item] || {}).sale_price) + (l.mods || []).reduce((a, m) => a + n0(m.price), 0);
-const restTotals = (lines, im) => { let net = 0, vat = 0; lines.forEach(l => { const a = r2(n0(l.qty) * restLinePrice(l, im)); net += a; vat += r2(a * n0((im[l.item] || {}).vat_rate ?? 15) / 100); }); return { net: r2(net), vat: r2(vat), total: r2(net + vat) }; };
+const restTotals = (lines, im) => { let net = 0, vat = 0; const vr = []; lines.forEach(l => { const a = r2(n0(l.qty) * restLinePrice(l, im)); net += a; vr.push([a, n0((im[l.item] || {}).vat_rate ?? 15)]); }); vat = vatByRate(vr); return { net: r2(net), vat: r2(vat), total: r2(net + vat) }; };
 
 VIEWS['#/tables'] = async page => {
   if (!can('sales')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }

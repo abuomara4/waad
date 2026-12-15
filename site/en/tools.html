@@ -333,7 +333,7 @@ video{-webkit-touch-callout:none}
     <div class="tools tone">
       <form class="card tool" hidden id="teos" onsubmit="return false">
         <h2 class="vh"><span class="ar">المحتوى</span><span class="en">Contents</span></h2><h3><span class="ar">مكافأة نهاية الخدمة</span><span class="en">End-of-service award</span></h3>
-        <p class="small"><span class="ar">المواد 84 و85 و87 و80</span><span class="en">Articles 84, 85, 87 and 80</span></p>
+        <p class="small"><span class="ar">المواد 84 و85 و87 و80. تُحسب سنوات الخدمة بالتقويم الميلادي سنوات كاملة ثم جزء السنة بنسبة أيامها؛ المادة 10 تجعل المدد بالهجري ما لم ينص العقد أو اللائحة على غير ذلك.</span><span class="en">Articles 84, 85, 87 and 80. Service is counted in Gregorian calendar years (full years, then the part of a year by its days); Article 10 counts periods in the Hijri calendar unless the contract or the work regulations say otherwise.</span></p>
         <label><span class="ar">آخر أجر شهري (الأساسي والبدلات الثابتة)</span><span class="en">Last monthly wage (basic and fixed allowances)</span><input type="number" name="wage" min="0" step="0.01" value="10000"></label>
         <label><span class="ar">تاريخ المباشرة</span><span class="en">Start date</span><input type="date" name="start" value="2019-01-01"></label>
         <label><span class="ar">تاريخ انتهاء الخدمة</span><span class="en">End date</span><input type="date" name="end"></label>
@@ -692,11 +692,16 @@ John	no	5000	1250	300	0	SA0380000000608010167519</textarea></label>
     return !isNew ? 9 : 9 + 0.5 * ['2025-07-01', '2026-07-01', '2027-07-01', '2028-07-01'].filter(function (d) { return now >= new Date(d); }).length; };
   var gosi = function (b, h, sa, first) { var base = Math.min(Math.max(b + h, 1500), 45000), an = annuity(first);
     return { base: base, emp: sa ? base * (an + 0.75) / 100 : 0, er: base * (sa ? an + 0.75 + 2 : 2) / 100, er_rate: sa ? an + 2.75 : 2, emp_rate: sa ? an + 0.75 : 0 }; };
+  // completed calendar (Gregorian) years from s to the day after e, then the part of the current year in proportion to its days
+  // (Art. 84; Art. 10 lets the contract choose the Gregorian calendar, as Waad's contracts do by default)
+  var addY = function (d, k) { var x = new Date(Date.UTC(d.getUTCFullYear() + k, d.getUTCMonth(), d.getUTCDate())); if (x.getUTCMonth() !== d.getUTCMonth()) x.setUTCDate(0); return x; };
+  var svcYears = function (s, e) { var x = new Date(e.getTime() + 864e5), y = 0; if (!(x > s)) return 0;
+    while (addY(s, y + 1) <= x) y++; var a = addY(s, y), b = addY(s, y + 1); return y + (x - a) / (b - a); };
   var calc = {
     teos: function (f) { if (!f.end.value) f.end.value = todayIso;
       var w = +f.wage.value || 0, s = new Date(f.start.value), e = new Date(f.end.value), r = f.reason.value;
       if (!(e >= s)) return out(f, row('تاريخ الانتهاء قبل المباشرة', 'End date is before the start', '—'));
-      var y = (Math.round((e - s) / 864e5) + 1) / 365, full = y <= 5 ? w / 2 * y : w / 2 * 5 + w * (y - 5);
+      var y = svcYears(s, e), full = y <= 5 ? w / 2 * y : w / 2 * 5 + w * (y - 5);
       // Art. 85: one third after 2 to 5 years inclusive («ولا تزيد على خمس سنوات»), two thirds above five and under ten, full from ten
       var fr = r === 'art80' ? 0 : r === 'resign' ? (y < 2 ? 0 : y <= 5 ? 1 / 3 : y < 10 ? 2 / 3 : 1) : 1;
       out(f, row('مدة الخدمة (سنة)', 'Service (years)', y.toFixed(2)) + row('المكافأة الكاملة', 'Full award', fmt(full)) + row('النسبة المستحقة', 'Entitled share', Math.round(fr * 100) + '%') + row('المكافأة المستحقة', 'Award due', fmt(full * fr))); },
@@ -710,8 +715,8 @@ John	no	5000	1250	300	0	SA0380000000608010167519</textarea></label>
       out(f, row('أجر الساعة العادية', 'Normal hourly wage', fmt(t / 30 / hr)) + row('أجر الساعة الإضافية', 'Overtime hourly wage', fmt(rate)) + row('أجر الساعات الإضافية', 'Overtime pay', fmt(rate * n))); },
     tleave: function (f) { if (!f.asof.value) f.asof.value = todayIso;
       var s = new Date(f.start.value), a = new Date(f.asof.value); if (!(a >= s)) return out(f, row('التاريخ قبل المباشرة', 'Date is before the start', '—'));
-      var d = Math.round((a - s) / 864e5) + 1, acc = Math.min(d, 1826) * 21 / 365 + Math.max(d - 1826, 0) * 30 / 365, bal = Math.round((acc - (+f.taken.value || 0)) * 100) / 100;
-      out(f, row('الاستحقاق السنوي الحالي', 'Current yearly entitlement', (d > 1826 ? 30 : 21) + (ar() ? ' يوما' : ' days')) + row('الأيام المستحقة منذ المباشرة', 'Days earned since start', acc.toFixed(2))
+      var d = Math.round((a - s) / 864e5) + 1, f5 = Math.round((addY(s, 5) - s) / 864e5), acc = Math.min(d, f5) * 21 / 365 + Math.max(d - f5, 0) * 30 / 365, bal = Math.round((acc - (+f.taken.value || 0)) * 100) / 100;
+      out(f, row('الاستحقاق السنوي الحالي', 'Current yearly entitlement', (d > f5 ? 30 : 21) + (ar() ? ' يوما' : ' days')) + row('الأيام المستحقة منذ المباشرة', 'Days earned since start', acc.toFixed(2))
         + row('الرصيد المتبقي', 'Remaining balance', bal.toFixed(2)) + row('أجر الرصيد (الأجر ÷ 30 × الأيام)', 'Value of the balance (wage ÷ 30 × days)', fmt(Math.max(bal, 0) * (+f.wage.value || 0) / 30))); },
     tsick: function (f) { var w = (+f.wage.value || 0) / 30, p = +f.prev.value || 0, n = +f.days.value || 0, full = 0, tq = 0, none = 0;
       for (var i = p + 1; i <= p + n; i++) { if (i <= 30) full++; else if (i <= 90) tq++; else none++; }

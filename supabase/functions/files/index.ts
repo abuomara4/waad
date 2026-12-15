@@ -5,6 +5,7 @@
 // action "url" {table, id}: a link valid for 60 seconds to a moved file, only for someone who can see the row with their own login.
 //   PDFs and pictures open in the browser; anything else is a download (a stored HTML or SVG must never run as a page).
 // action "backup": short links to stored files for the daily backup (the sweep key), see below.
+// action "export_files": short links to one company's stored files for the Waad team's export, within the owner's approval (0270).
 // action "sweep": moves a few files still in the database (oldest first) and removes the objects of deleted rows. Called by the notify
 //   job every 10 minutes; it only ever moves files to their own place or deletes objects whose rows are gone, so it needs no login.
 import { b64Bytes, BUCKET, FILE_TABLES, inlineMime, objectPath, okId, okTable, safeName } from '../_shared/files.ts';
@@ -88,6 +89,25 @@ Deno.serve(async req => {
     if (!r.ok) return reply({ error: 'sign ' + r.status }, 502);
     const { signedURL } = await r.json();
     return reply({ url: `${URL_}/storage/v1${signedURL}&download=${encodeURIComponent(safeName(row.file_name))}`, mime: row.mime, name: safeName(row.file_name) });
+  }
+
+  // action "export_files" {key, table, ids}: the Waad team's export of one company (0270, WAD-27). The database checks the caller's
+  // own login (a team member with the export permission, the one who made this export) and the export's key (two hours), and gives
+  // the Storage places of those rows of that company only; each is signed for 5 minutes
+  if (p.action === 'export_files') {
+    if (typeof p.key !== 'string' || !/^[0-9a-f]{64}$/.test(p.key) || !okTable(p.table) || !Array.isArray(p.ids) || !p.ids.length || p.ids.length > 100 || !p.ids.every(okId))
+      return reply({ error: 'bad request' }, 400);
+    const r0 = await fetch(`${URL_}/rest/v1/rpc/platform_export_paths`, { method: 'POST', headers: { apikey: ANON, Authorization: auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_key: p.key, p_table: p.table, p_ids: p.ids }) });
+    if (!r0.ok) return reply({ error: 'forbidden' }, 403);
+    const rows: { id: string; path: string }[] = await r0.json();
+    const ok = (Array.isArray(rows) ? rows : []).filter(x => { try { return okId(x.id) && x.path === objectPath(String(x.path).slice(0, 36), p.table, x.id); } catch { return false; } });
+    if (!ok.length) return reply({ files: [] });
+    const r = await fetch(`${URL_}/storage/v1/object/sign/${BUCKET}`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 300, paths: ok.map(x => x.path) }) });
+    if (!r.ok) return reply({ error: 'sign ' + r.status }, 502);
+    // deno-lint-ignore no-explicit-any
+    const signed: any[] = await r.json(), byPath = new Map(ok.map(x => [x.path, x.id]));
+    return reply({ files: signed.map(x => ({ id: byPath.get(x.path) || null, url: x.signedURL ? `${URL_}/storage/v1${x.signedURL}` : null })).filter(x => x.id) });
   }
 
   if (p.action === 'sweep') {

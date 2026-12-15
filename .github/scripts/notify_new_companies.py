@@ -1092,6 +1092,13 @@ def link_mails():
                 facts=[('رمز المكتب', p.get('code', '')), ('صفحة الدخول', SITE + 'app/?f=' + p.get('code', ''))], btn=(url, 'إعداد حساب مدير المكتب'),
                 after=['رابط الإعداد يعمل مرة واحدة خلال 14 يوما. لا تشاركوه.'],
                 en=('Welcome to the Waad law firm network', ['Your firm is a Waad partner. Sign in on Waad with your firm code %s, then a username and password. Make the manager account from the link; it works once within 14 days.' % p.get('code', '')]))
+        elif r['kind'] == 'lawapply':   # 0270: a law firm confirms its own application from the address it gave (WAD-87)
+            url = SITE + 'partners.html#lfc=' + p['token']
+            subject = 'أكّدوا طلب انضمام مكتبكم إلى وعد'
+            body, html = letter('أكّدوا طلب الانضمام', ['السلام عليكم%s،' % ((' ' + p['name']) if p.get('name') else ''),
+                'وصلنا طلب انضمام «%s» إلى شبكة مكاتب المحاماة الشريكة في وعد بهذا البريد. افتحوا الرابط أدناه لتأكيده، فيصل الطلب إلى فريق وعد للتحقق.' % p.get('firm', '')],
+                btn=(url, 'تأكيد الطلب'), after=['الرابط صالح 24 ساعة. إن لم تقدّموا هذا الطلب فتجاهلوا الرسالة، ولن يُحفظ شيء.'],
+                en=('Confirm your application', ['An application for «%s» to join the Waad partner law firm network was sent with this address. Open the link to confirm it (valid for 24 hours); if it was not you, ignore this e-mail and nothing is kept.' % p.get('firm', '')]))
         elif r['kind'] == 'lawco':   # 0239: the firm answered a company's request
             url = SITE + 'app/#/legal?t=firms'
             dec = {'accepted': 'قبل المكتب طلبكم', 'declined': 'اعتذر المكتب عن طلبكم'}.get(p.get('decision') or '', 'رد المكتب على طلبكم')
@@ -1112,6 +1119,11 @@ def link_mails():
         n += ok; bad += not ok
     print('link e-mails: sent %d, failed %d, of %d due' % (n, bad, len(rows)))
 
+def purges():
+    # 0270: Rasheed's unanswered questions past 90 days (the privacy policy's period) and unconfirmed law firm applications past a day
+    a = psql("select public.assistant_misses_purge()"); b = psql("select public.law_firm_apply_expire()")
+    print('purge: %s old questions, %s unconfirmed applications' % (a or '0', b or '0'))
+
 def approval_reminders():
     # requests waiting at an approver's step longer than the company's deadline (3 days by default): one e-mail per approver and company
     rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from public.approval_reminders_due() limit 500) x"))
@@ -1130,4 +1142,4 @@ def approval_reminders():
 
 team()
 if not TEST:
-    link_mails(); remind(); support_team(); support_replies(); welcome(); nurture(); reports(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); push_notices(); approval_reminders(); webhooks(); report_schedules(); retention()
+    purges(); link_mails(); remind(); support_team(); support_replies(); welcome(); nurture(); reports(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); push_notices(); approval_reminders(); webhooks(); report_schedules(); retention()

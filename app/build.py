@@ -53,6 +53,11 @@ for _name, _src in [('forms', "'use strict';\n" + _fl[_cut:]), ('akb', r('assist
     open(os.path.join(CH, '%s-%s.js' % (_name, _h)), 'w', encoding='utf-8').write(_src)
     CHUNKS[_name] = 'chunks/%s-%s.js' % (_name, _h)
 CHUNKS_JS = 'const WAAD_CHUNKS = ' + json.dumps(CHUNKS) + ';'
+# the CSP allows Waad's own Supabase project only (security review round 2: *.supabase.co let an injected script send data to any
+# project); the project is the one in core.js CFG, as site/build.py reads it. The dev server and the browser tests are same-origin ('self').
+_sbm = re.search(r"const CFG = Object\.assign\(\{ url: 'https://([a-z0-9]{20}\.supabase\.co)'", r('core.js'))
+if not _sbm: raise SystemExit('core.js: the Supabase project URL (CFG.url) was not found')
+SB_HOST = _sbm.group(1)
 html = f'''<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -60,7 +65,7 @@ html = f'''<!doctype html>
 <style id="nofrm">html{{display:none!important}}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){{var nf=document.getElementById('nofrm');if(nf)nf.remove();}}else{{try{{top.location=self.location.href;}}catch(e){{}}}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://{SB_HOST} wss://{SB_HOST} https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131b29">
 <meta name="color-scheme" content="dark light">
@@ -69,6 +74,8 @@ if(self===top){{var nf=document.getElementById('nofrm');if(nf)nf.remove();}}else
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAnCAMAAABKdvqKAAAAwFBMVEVcZmaioGybl2omULAjT54oXNBoem+PiWR4i3qidWeWj2UTcfMpWcNqjXAsaHRtiHxojIP///8NG3OcnJwnVbtgnp5wjIIAAP+EfFg1PK9qOw1jY/9vhnlrhYH//wAAKytiWiqaZBfDrmcsXMYA/wBmZplff4NVqv9//3+ClIL/AAD/fwAAAACPlnN0lYcqZed8fnywpGmmm2VqjYKEmYQqYtp0jXuRk29ti4NTWFZUZ2tne3WqmF11g3RVVap8kXtBj4qOAAAAQHRSTlMUEtxdI+JOV8QWmgOcGAet4gEIBZoEqwFICggCa1oBBg4I/38BBUADAt8BAgD6+/0G/vf3/vf2zMkIEDP3SAP76+CavQAAApNJREFUeNptlImWojAQRcOOoKK2S3dPL9M9+0wRksgiuP3/X01VCLaNxHM4oJdXVe8lMhhYJ1iMPc8bu3jXLTbAxeAUGa3C+SDZkF7HZVlHzgfAzWbqZV5WFAWS3kO80NwA+AAOEc7UQTpbwheAEbDoFnRhnFHNGFwPy7ubBXK2ugW/EFi4p0UMS5Qcwwpq+10NKS614kO8cQt6BfXk4TAEuh72+Bq7cdvEV+Rsmw3ZSFM7+qUic96IO9wP+6jNdl3HXY4fkZPy/sYeMbLECUtidx7KLh4r5FQAVg8U7eBuGw32h5xS9+Rkj9tHUfAKep4sW74ZzuolI+AplVLaDAN2nW8O1lVSjYj7BKJemeKSEdzR8z/ipDUKqKPPoM+JlPYU4Mcv1nKWDLBFA4rJ/Lf4PiWQyEpATXmkSgWWeg+6HoVRnAKbbZG0I/yqriS+4gOKRgZcAXta79bPDO/8Ged5Je5epoYT6tCBAtiO09rt8YklyVMDL3VEU+EUDMG2tICfnG+3nJec703L87qykTviEIHsQPC3HD8JXYmcrsSc2XarB0wpdajhL4LPM9Rbo4Uz4vcg8NewrWuBdihqDSeO+zChTrH6BOYszHVdw6Vs/kIg/q5rrqAJeZnzySJJDSdMgqI9140hJ3iXn/MyTM/ki9ZLpbJ0YQRPLbllRM7y8px3HA6EyXRxMArLaKJ6SGR+pHlp8NS6xIbG1ab6hCYKsfozbp5Gc/6F0w73NI/IsarHtVHUl4kENHRhOplrzmRWQ33RRD1RtU5ecd3G1ZqlSaYJb7nLDhcmmSPeDnEfRwG3akJkkpTkZJ+7OjOC+ix5nqPe+Xjzz8Cuz1az5vyMhv/x+3r9UwjHXVnO1qw9rp/Wf2y18Td/DYv0AAAAAElFTkSuQmCC">
 <script>try{{var t=JSON.parse(localStorage.getItem('waad.theme'));if(t!=='auto')document.documentElement.dataset.theme=t==='light'?'light':'dark'}}catch(e){{document.documentElement.dataset.theme='dark'}}</script>
+<script>/* the saved language before the first paint (review 2026-12-15: a Hindi user saw Arabic right-to-left «جارٍ التحميل…» first); core.js applyLang() does the same later */
+try{{if(JSON.parse(localStorage.getItem('waad.lang'))==='en'){{var wx=JSON.parse(localStorage.getItem('waad.xl')),de=document.documentElement;wx={{ur:1,hi:1,tl:1,bn:1,zh:1}}[wx]?wx:'';de.lang=wx||'en';de.dir=wx==='ur'?'rtl':'ltr';if(wx)de.className+=' xl'}}}}catch(e){{}}</script>
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="manifest.webmanifest">
@@ -83,6 +90,7 @@ if(self===top){{var nf=document.getElementById('nofrm');if(nf)nf.remove();}}else
 </head>
 <body>
 <div id="app"><div class="auth"><div class="muted">جارٍ التحميل…</div></div></div>
+<script>(function(){{var l=document.documentElement.lang,t={{en:'Loading…',ur:'\\u0644\\u0648\\u0688 \\u06c1\\u0648 \\u0631\\u06c1\\u0627 \\u06c1\\u06d2\\u2026',hi:'लोड हो रहा है…',tl:'Naglo-load…',bn:'লোড হচ্ছে…',zh:'加载中…'}}[l];if(t)document.querySelector('#app .muted').textContent=t}})();</script>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <dialog id="dlg"></dialog>
 <script>

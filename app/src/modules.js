@@ -203,7 +203,8 @@ async function rfqView(page, id) {
       <tr><td colspan="2">${esc(tr('مدة التوريد (يوم)'))}</td>${qs.map(q => `<td class="r num">${q.delivery_days == null ? '—' : q.delivery_days}</td>`).join('')}</tr>
       <tr><td colspan="2">${esc(tr('الالتزام بالمواعيد سابقا'))}</td>${qs.map(q => `<td class="r num">${scm[q.party_id] && scm[q.party_id].on_time_pct != null ? scm[q.party_id].on_time_pct + '%' : '—'}</td>`).join('')}</tr>
       <tr><td colspan="2">${esc(tr('صالح حتى'))}</td>${qs.map(q => `<td class="r num">${fdate(q.valid_until)}</td>`).join('')}</tr>
-      ${open ? `<tr><td colspan="2"></td>${qs.map(q => `<td class="r"><button type="button" class="btn sm" data-eq="${q.id}">${esc(tr('تعديل'))}</button> <button type="button" class="btn sm pri" data-aw="${q.id}">${esc(tr('ترسية'))}</button></td>`).join('')}</tr>`
+      <tr><td colspan="2">${esc(tr('مصدر العرض'))}</td>${qs.map(q => `<td class="r small">${q.source === 'portal' ? `<span class="badge ok">${esc(tr('من المورد عبر الرابط'))}</span>` : esc(tr('أدخله موظف'))}</td>`).join('')}</tr>
+      ${open ? `<tr><td colspan="2"></td>${qs.map(q => `<td class="r">${q.source === 'portal' ? '' : `<button type="button" class="btn sm" data-eq="${q.id}">${esc(tr('تعديل'))}</button>`} <button type="button" class="btn sm pri" data-aw="${q.id}">${esc(tr('ترسية'))}</button></td>`).join('')}</tr>`
         : `<tr><td colspan="2"></td>${qs.map(q => `<td class="r">${q.id === r.awarded_quote ? `<span class="badge ok">${esc(tr('العرض الفائز'))}</span>` : ''}</td>`).join('')}</tr>`}
       </tbody></table></div><p class="muted small">${esc(tr('الأخضر = أقل سعر للبند ولإجمالي العرض. الترسية تنشئ أمر شراء بأسعار العرض الفائز.'))}</p>` : `<div class="note">${esc(tr('لم تُدخل عروض بعد، أرسل الطلب للموردين ثم أدخل عرض كل مورد.'))}</div>`}</div>
     ${r.note ? `<div class="card"><p>${esc(r.note)}</p></div>` : ''}${r.reason ? `<div class="note">${esc(tr('سبب الإلغاء'))}: ${esc(r.reason)}</div>` : ''}`;

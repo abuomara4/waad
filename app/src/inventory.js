@@ -190,7 +190,7 @@ VIEWS['#/counts'] = async (page, arg) => {
     ok: 'إنشاء ورقة الجرد', onOk: async f => { const id = await db.rpc('count_open', { p_company: S.cid, p_wh: f.wh, p_note: blank(f.note) }); location.hash = '#/counts/' + id; } });
 };
 async function countView(page, id) {
-  const [[c], lines, items, wm, units] = await Promise.all([db.get('stock_counts', { id: 'eq.' + id }), db.get('stock_count_lines', { count_id: 'eq.' + id, order: 'id' }), db.get('items', Object.assign(C(), { select: 'id,code,name,name_en,unit,track_expiry,barcode' })), whMap(), db.get('item_units', Object.assign(C(), { select: 'item_id,factor,barcode' })).catch(() => [])]);
+  const [[c], lines, items, wm, units] = await Promise.all([db.get('stock_counts', { id: 'eq.' + id }), db.get('stock_count_lines', { count_id: 'eq.' + id, order: 'id' }), db.get('items', Object.assign(C(), { select: 'id,code,name,name_en,unit,track_expiry,barcode,type' })), whMap(), db.get('item_units', Object.assign(C(), { select: 'item_id,factor,barcode' })).catch(() => [])]);
   if (!c) throw new Error('الجرد غير موجود');
   const im = {}; items.forEach(i => im[i.id] = i); const draft = c.status === 'draft' && can('stockadj');
   const nm = l => esc((im[l.item_id] || {}).code + ' · ' + (im[l.item_id] || {}).name);
@@ -199,17 +199,19 @@ async function countView(page, id) {
     ${draft ? `<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><input id="cscan" dir="ltr" autocomplete="off" placeholder="${esc(tr('امسح الباركود أو اكتب رمز الصنف ثم اضغط إدخال، كل مسحة تزيد المعدود'))}" style="max-width:420px">
       ${'BarcodeDetector' in window ? `<button type="button" class="btn" id="ccam">${esc(tr('المسح بكاميرا الجوال'))}</button>` : ''}<span class="small" id="cmsg" role="status"></span></div></div>` : ''}
     <div class="card"><div class="tw"><table><thead><tr><th>الصنف</th><th class="r">في النظام</th><th class="r">المعدود</th>${c.status === 'posted' ? '<th class="r">الفرق</th><th class="r">القيمة</th>' : '<th>الدفعة / الصلاحية (للزيادة)</th>'}</tr></thead><tbody>
-      ${lines.map(l => `<tr data-l="${l.id}" data-it="${l.item_id}"><td>${nm(l)}</td><td class="r num">${qtyTxt(c.status === 'posted' && l.posted_qty != null ? l.posted_qty : l.system_qty)}</td>
+      ${lines.map(l => `<tr data-l="${l.id}" data-it="${l.item_id}"><td>${nm(l)}</td><td class="r num">${qtyTxt(l.system_qty)}</td>
         <td class="r">${draft ? `<input data-c type="number" min="0" step="0.001" value="${l.counted == null ? '' : +l.counted}" style="width:100px">` : `<span class="num">${l.counted == null ? '—' : qtyTxt(l.counted)}</span>`}</td>
         ${c.status === 'posted' ? `<td class="r num ${n0(l.diff) < 0 ? 'bad' : n0(l.diff) > 0 ? 'ok' : ''}">${l.diff == null ? '—' : qtyTxt(l.diff)}</td><td class="r num">${l.value == null ? '—' : money(l.value)}</td>`
           : `<td>${(im[l.item_id] || {}).track_expiry && draft ? `<input data-b placeholder="${esc(tr('الدفعة'))}" value="${esc(l.batch || '')}" style="width:110px"> <input data-x type="date" value="${l.expiry || ''}" style="width:150px">` : ''}</td>`}</tr>`).join('')}</tbody></table></div>
-      <p class="muted small">${esc(tr('اترك المعدود فارغا للأصناف التي لم تُعد؛ لا تتغير. الفرق يُحسب على الكمية في النظام لحظة الترحيل.'))}</p></div>`;
+      <p class="muted small">${esc(tr('اترك المعدود فارغا للأصناف التي لم تُعد؛ لا تتغير. «في النظام» هو الرصيد لحظة فتح الجرد (أو لحظة إضافة الصنف إليه)، والفرق = المعدود ناقص هذا الرصيد؛ ما يُباع أو يُصرف أو يُستلم بعده يبقى كما هو، فلا حاجة لإيقاف المستودع.'))}</p></div>`;
   const collect = () => $$('tr[data-l]', page).map(tr => ({ id: +tr.dataset.l, counted: $('[data-c]', tr).value, batch: $('[data-b]', tr) ? $('[data-b]', tr).value : null, expiry: $('[data-x]', tr) ? $('[data-x]', tr).value : null }));
   const on = (s, fn) => { const b = $(s, page); if (b) b.onclick = fn; };
   // scanning: each scan adds one piece (or a carton's worth when its unit barcode is scanned) to the counted quantity
   const scan = v => { v = String(v || '').trim(); if (!v) return;
     const un = units.find(u => u.barcode === v), it = un ? items.find(i => i.id === un.item_id) : items.find(i => i.barcode === v || String(i.code).toLowerCase() === v.toLowerCase());
     const row = it && $(`tr[data-it="${it.id}"]`, page);
+    if (!row && it && it.type === 'stock') {   // an item made after the count was opened joins the sheet with its balance now (0269)
+      db.rpc('count_save', { p_id: id, p_lines: collect().concat([{ item: it.id, counted: un ? +un.factor : 1 }]) }).then(() => { toast(tr('أُضيف الصنف إلى ورقة الجرد')); route(); }, e => toast(e.message)); return; }
     if (!row) { $('#cmsg', page).innerHTML = `<span class="bad">${esc(tr('ليس في ورقة هذا الجرد'))}: ${esc(v)}</span>`; return; }
     const inp = $('[data-c]', row); inp.value = r2(n0(inp.value) + (un ? +un.factor : 1));
     $$('tr.hl', page).forEach(x => x.classList.remove('hl')); row.classList.add('hl'); row.scrollIntoView({ block: 'center' });
