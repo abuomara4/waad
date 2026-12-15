@@ -4,6 +4,7 @@
 //   stays in the database and keeps working.
 // action "url" {table, id}: a link valid for 60 seconds to a moved file, only for someone who can see the row with their own login.
 //   PDFs and pictures open in the browser; anything else is a download (a stored HTML or SVG must never run as a page).
+// action "backup": short links to stored files for the daily backup (the sweep key), see below.
 // action "sweep": moves a few files still in the database (oldest first) and removes the objects of deleted rows. Called by the notify
 //   job every 10 minutes; it only ever moves files to their own place or deletes objects whose rows are gone, so it needs no login.
 import { b64Bytes, BUCKET, FILE_TABLES, inlineMime, objectPath, okId, okTable, safeName } from '../_shared/files.ts';
@@ -102,6 +103,19 @@ Deno.serve(async req => {
       const waiting = await service('files_waiting', {});
       return reply({ moved, failed, removed, waiting });   // counts only
     } catch (e) { return reply({ error: (e as Error).message, moved, failed, removed }, 500); }
+  }
+  // action "backup" {key, paths}: links valid for 10 minutes to up to 100 stored files, for the daily backup job only (it holds the same
+  // database-kept key as the sweep). The job lists the objects itself with its database secret and keeps a copy of each file with its
+  // checksum (security review WAD-01: restoring the database alone left every moved file's path pointing at nothing)
+  if (p.action === 'backup') {
+    if (typeof p.key !== 'string' || !(await service('file_sweep_ok', { p_key: p.key }).catch(() => false))) return reply({ error: 'forbidden' }, 403);
+    const paths: string[] = Array.isArray(p.paths) ? p.paths.slice(0, 100) : [];
+    if (!paths.length || paths.some(x => typeof x !== 'string' || !/^[0-9a-f-]{36}\/[a-z_]{2,40}\/[0-9a-f-]{36}$/.test(x))) return reply({ error: 'bad request' }, 400);
+    const r = await fetch(`${URL_}/storage/v1/object/sign/${BUCKET}`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 600, paths }) });
+    if (!r.ok) return reply({ error: 'sign ' + r.status }, 502);
+    // deno-lint-ignore no-explicit-any
+    const out = (await r.json()).map((x: any) => ({ path: x.path, url: x.signedURL ? `${URL_}/storage/v1${x.signedURL}` : null, error: x.error || null }));
+    return reply({ files: out });
   }
   return reply({ error: 'unknown action' }, 400);
 });

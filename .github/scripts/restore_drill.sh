@@ -23,11 +23,28 @@ $T -c "create schema if not exists extensions" -c "create extension if not exist
 $T -c "create temp table j(j jsonb)" -c "\copy j from '$W/auth_users.jsonl'" \
    -c "insert into auth.users(id, email, created_at) select (j->>'id')::uuid, j->>'email', coalesce((j->>'created_at')::timestamptz, now()) from j on conflict do nothing" > /dev/null
 say "PASS sign-in accounts loaded"
-"${PGBIN}pg_restore" --no-owner --no-privileges -d "$TEST" "$W/public.dump" 2> "$W/err.log" || true
+"${PGBIN}pg_restore" --no-owner -d "$TEST" "$W/public.dump" 2> "$W/err.log" || true   # with the permissions in the dump (WAD-07)
 n=$(grep -c '^pg_restore: error' "$W/err.log" || true)
 # extensions / platform objects that exist only on Supabase are expected to fail here; real tables must not
 if grep '^pg_restore: error' "$W/err.log" | grep -qiE 'create table|copy|table data|violates'; then bad "table data or a link between tables failed to restore"; grep '^pg_restore: error' "$W/err.log" | grep -iE 'create table|copy|violates' | cut -c1-160 | head -5; fi
 say "restore finished ($n non-table messages, expected for Supabase-only objects)"
+
+# the permissions: put back from acl.tsv, then compared line by line with it (security review WAD-07). Older backups have no acl.tsv.
+if [ -s "$W/acl.tsv" ]; then
+  $T -v acl="$W/acl.tsv" -f .github/scripts/acl_restore.sql > /dev/null 2>&1 || bad "the permissions could not be put back"
+  $T -c "\copy (select 'f', p.oid::regprocedure::text, has_function_privilege('anon', p.oid, 'execute'), has_function_privilege('authenticated', p.oid, 'execute') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and not exists(select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') union all select 't', c.relname, has_table_privilege('anon', c.oid, 'select,insert,update,delete'), has_table_privilege('authenticated', c.oid, 'select,insert,update,delete') from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind in ('r','v') order by 1, 2) to '$W/acl_now.tsv'"
+  d=$(comm -23 <(sort "$W/acl.tsv") <(sort "$W/acl_now.tsv") | wc -l | tr -d ' ')
+  [ "$d" = 0 ] && say "PASS every function and table has the same permissions as the live database" || { bad "$d permissions differ from the live database after restore"; comm -23 <(sort "$W/acl.tsv") <(sort "$W/acl_now.tsv") | cut -f1,2 | head -5; }
+else say "note: an older backup without the permissions list (acl.tsv)"; fi
+# the attachments (WAD-01): every file's checksum matches, and every path the restored rows point at is in the backup
+if [ -s "$W/files.tsv" ]; then
+  bad_sum=$(tail -n +2 "$W/files.tsv" | while IFS=$'\t' read -r p n h; do f="$W/files/$p"; [ -f "$f" ] && [ "$(sha256sum "$f" | cut -d' ' -f1)" = "$h" ] || echo x; done | wc -l | tr -d ' ')
+  [ "$bad_sum" = 0 ] && say "PASS every stored attachment in the backup matches its checksum" || bad "$bad_sum attachments missing or changed in the backup"
+  refs=$($T -c "select string_agg(format('select path from public.%I where path is not null', t), ' union ') from unnest(public.file_tables()) t where to_regclass('public.' || t) is not null")
+  [ -n "$refs" ] && $T -c "\copy ($refs) to '$W/refs.txt'"
+  miss=$(comm -23 <(sort -u "$W/refs.txt" 2>/dev/null) <(tail -n +2 "$W/files.tsv" | cut -f1 | sort -u) | wc -l | tr -d ' ')
+  [ "$miss" = 0 ] && say "PASS every attachment the restored rows point at is in the backup" || bad "$miss attachments the rows point at are not in the backup"
+else say "note: an older backup without the stored attachments (files.tsv)"; fi
 
 # every table in the dump exists, and every table that has rows in the dump got them back
 want=$("${PGBIN}pg_restore" -l "$W/public.dump" | awk '/ TABLE public / {print $6}' | sort -u)

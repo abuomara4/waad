@@ -2,7 +2,8 @@
 # Daily database backup, encrypted before it leaves the runner (the repository is public; artifacts can be downloaded
 # by any signed-in GitHub user, so nothing is ever stored unencrypted).
 #   in : DB (connection URI), BACKUP_PASSPHRASE (the owner's own passphrase, kept in a password manager), OUT (folder)
-#   out: $OUT/waad-backup-<date>.tar.gz.enc  =  public schema (pg_dump custom format) + sign-in accounts (JSON lines)
+#   out: $OUT/waad-backup-<date>.tar.gz.enc  =  public schema with its permissions (pg_dump custom format) + sign-in accounts (JSON lines)
+#        + the stored attachments (files/ + files.tsv with their checksums) + who may run each function / read each table (acl.tsv)
 # Restore: see docs/BACKUP.md.
 set -euo pipefail
 DB="$(printf '%s' "${DB:-}" | tr -d '[:space:]')"
@@ -11,10 +12,18 @@ case "$DB" in postgres://*|postgresql://*) ;; *) echo "::error::SUPABASE_DB_URL 
 [ ${#BACKUP_PASSPHRASE} -ge 12 ] || { echo "::error::BACKUP_PASSPHRASE must be 12 characters or more"; exit 1; }
 PGBIN="${PGBIN:-}"; OUT="${OUT:-backup}"; D=$(date -u +%Y-%m-%d); W=$(mktemp -d)
 mkdir -p "$OUT"
-"${PGBIN}pg_dump" -d "$DB" -Fc --schema=public --no-owner --no-privileges -f "$W/public.dump"
+# with its permissions (security review WAD-07): the revokes that keep internal functions from anon and signed-in callers are part of
+# the copy, so a restored database is not more open than the live one
+"${PGBIN}pg_dump" -d "$DB" -Fc --schema=public --no-owner -f "$W/public.dump"
+# the expected permissions, to compare after a restore (the drill does): one line per function and table
+"${PGBIN}psql" -X -q -d "$DB" -v ON_ERROR_STOP=1 -c "\copy (select 'f', p.oid::regprocedure::text, has_function_privilege('anon', p.oid, 'execute'), has_function_privilege('authenticated', p.oid, 'execute') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and not exists(select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') union all select 't', c.relname, has_table_privilege('anon', c.oid, 'select,insert,update,delete'), has_table_privilege('authenticated', c.oid, 'select,insert,update,delete') from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind in ('r','v') order by 1, 2) to '$W/acl.tsv'"
+# the attachments kept in Storage (0198): copied with their checksums; a failure still leaves the database copy, then the job fails
+fs=0; PGBIN="$PGBIN" python3 .github/scripts/backup_files.py "$W" || fs=$?
+mkdir -p "$W/files"; [ -f "$W/files.tsv" ] || { printf 'path\tbytes\tsha256\n' > "$W/files.tsv"; fs=1; }
 "${PGBIN}psql" -X -q -d "$DB" -v ON_ERROR_STOP=1 -c "\copy (select row_to_json(u) from auth.users u order by u.created_at) to '$W/auth_users.jsonl'"
-printf 'Waad backup %s (UTC)\npublic.dump: pg_restore --no-owner --no-privileges -d <db> public.dump\nauth_users.jsonl: sign-in accounts, one JSON per line (password hashes only)\n' "$D" > "$W/README.txt"
-tar -C "$W" -czf "$W/b.tar.gz" public.dump auth_users.jsonl README.txt
+printf 'Waad backup %s (UTC)\npublic.dump: pg_restore --no-owner -d <db> public.dump (permissions included; compare with acl.tsv)\nauth_users.jsonl: sign-in accounts, one JSON per line (password hashes only)\nfiles/: the stored attachments by their path, files.tsv: path, bytes, sha256 (upload them to the bucket «files» at the same paths)\n' "$D" > "$W/README.txt"
+tar -C "$W" -czf "$W/b.tar.gz" public.dump auth_users.jsonl acl.tsv files.tsv files README.txt
 openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE -in "$W/b.tar.gz" -out "$OUT/waad-backup-$D.tar.gz.enc"
 rm -rf "$W"
 echo "backup ready: $OUT/waad-backup-$D.tar.gz.enc ($(du -h "$OUT/waad-backup-$D.tar.gz.enc" | cut -f1))"
+[ "$fs" = 0 ] || exit 1   # saved and uploaded (the upload step runs anyway), but the run shows red: some attachments are missing

@@ -3,6 +3,7 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('15 ديسمبر 2026', '15 December 2026', [
+  ('النسخة الاحتياطية اليومية تحفظ المرفقات وصلاحيات قاعدة البيانات، وتجربة الاستعادة الشهرية تتحقق من الملفات وتطابق الصلاحيات مع النظام الحي', 'The daily backup keeps the attachments and the database permissions, and the monthly restore drill checks the files and that the permissions match the live system'),
   ('من مراجعة الأمان: تقييم الاستبيانات والتقييم 360 يحفظ الدرجة المختارة (كان يحفظ أعلى درجة)، ولا يُرسل تقييم ناقص', 'From the security review: survey and 360 ratings save the score chosen (the top score was saved before), and an incomplete rating is not sent'),
   ('تاريخ النهاية في التقارير المخصصة يُطبّق دائما، والضغط على صف في جدول الحضور يفتح الموظف نفسه، واجتماعات المجلس لا يتغير وقتها عند التعديل، وأسئلة الاختبار لا تختلط إجاباتها', 'The end date in custom reports always applies, a row in the attendance table opens that employee, board meetings keep their time when edited, and quiz questions no longer share answers'),
   ('فتح ملف PDF لا يستبدل نسخة النظام المحفوظة دون اتصال، والفاتورة الضريبية التي سبق إرسالها لزاتكا لا تُعد مكتملة إلا بنسختها المعتمدة', 'Opening a PDF no longer replaces the offline copy of the system, and a tax invoice already sent to ZATCA counts as complete only with its cleared copy'),
