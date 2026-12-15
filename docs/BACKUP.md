@@ -13,7 +13,7 @@ passphrase in a password manager. If it is lost, old backups cannot be opened (s
 ```bash
 # 1. download the artifact from the run page (Actions → daily backup → a run → waad-backup), unzip it
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in waad-backup-YYYY-MM-DD.tar.gz.enc -out backup.tar.gz   # asks for the passphrase
-tar -xzf backup.tar.gz            # public.dump, auth_users.jsonl, acl.tsv, files.tsv, files/, README.txt
+tar -xzf backup.tar.gz            # public.dump, auth_users.jsonl, auth_identities.jsonl, auth_mfa_factors.jsonl, acl.tsv, files.tsv, files/, README.txt
 # 2. look before you restore: list what is inside
 pg_restore -l public.dump | head
 # 3. restore into a NEW, empty Supabase project (never over the live one without a reason):
@@ -27,6 +27,12 @@ psql -d "postgresql://…new project…" -v acl=acl.tsv -f .github/scripts/acl_r
 
 `auth_users.jsonl` holds the sign-in accounts (one JSON per line, password hashes only); they are re-created in the new
 project's `auth.users` only if the whole project has to be rebuilt — ask for help with that step.
+`auth_identities.jsonl` (how each account signs in: e-mail or Google) and `auth_mfa_factors.jsonl` (two-step verification factors,
+with their TOTP secrets — another reason the archive is never stored unencrypted) are in backups made since 2026-12-15. In a rebuild
+they go back after `auth.users` and in this order: users → identities → mfa_factors (each row's `user_id` points at a user). Without
+them Google users would not reach their accounts and everyone who turned on two-step verification would sign in with the password
+alone; if they cannot be restored, require two-step verification for management in every company (`mfa_required`) until people
+enrol again.
 
 **Restore drill (automatic):** `.github/workflows/restore-drill.yml` runs on the 1st of every month (and on demand:
 Actions → *restore drill* → *Run workflow*). It downloads the latest backup, decrypts it with `BACKUP_PASSPHRASE`, restores
@@ -40,3 +46,5 @@ Restoring into a plain PostgreSQL (not a Supabase project): first run `create sc
 some attachments could not be copied, and still keeps the database copy. The drill restores with the permissions, runs
 `acl_restore.sql`, then checks every function and table against `acl.tsv`, every file against its checksum, and that every path
 the restored rows point at is in the backup. Backups made before this have no `acl.tsv` / `files.tsv`: the drill notes it.
+The drill also checks `auth_identities.jsonl` and `auth_mfa_factors.jsonl` when the backup has them (each line readable, every row
+belongs to an account in `auth_users.jsonl`, not empty when the live database has rows); older backups without them are noted.

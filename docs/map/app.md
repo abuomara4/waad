@@ -263,7 +263,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **migrate.js**: colGuess, colMapStep, colSig, readRawFile
 - **modules.js**: crmBadge, crmView, leadForm, rateSupplier, repKpi, repPct, repTargetDlg, rfqForm, rfqView
 - **notes.js**: memberNames, notesBox, notesForMe
-- **offline.js**: netErr, offBadge, offClock, offCtx, offCtxSave, offFlush, offId, offKey, offPosSale, offPush, offQ, offSave, offUid, offlineView
+- **offline.js**: netErr, offBadge, offClock, offCtx, offCtxSave, offFlush, offId, offKey, offLag, offPosSale, offPush, offQ, offSave, offUid, offlineView
 - **okr.js**: devImport, devParse, okrPct, okrPeriodName, okrPeriods
 - **onboarding.js**: welcomeSetup
 - **org.js**: orgInitials

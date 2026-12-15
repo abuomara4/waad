@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Uptime check (every 10 minutes, from notify.yml): the website, the system, the admin site, Supabase's API and the database.
-Tells the Waad team (e-mail and/or WhatsApp) when something goes down, again every hour while it stays down, and when it is back.
+Tells the Waad team (e-mail and/or the official WhatsApp, wa_cloud.py) when something goes down, again every hour while it stays down, and when it is back.
 State between runs lives in .uptime/state.json (kept by actions/cache). The Actions logs are public: only counts are printed."""
 import json, os, re, smtplib, subprocess, time, urllib.request
 from email.mime.text import MIMEText
@@ -14,7 +14,6 @@ CHECKS = [('الموقع التسويقي', SITE, None), ('النظام', SITE +
 db = re.sub(r'\s', '', os.environ.get('DB', ''))
 USER, PW = os.environ.get('NOTIFY_GMAIL_USER', '').strip(), re.sub(r'\s', '', os.environ.get('NOTIFY_GMAIL_APP_PASSWORD', ''))
 TO = os.environ.get('NOTIFY_EMAIL_TO', '').strip()
-WA_PHONE, WA_KEY = re.sub(r'[^\d+]', '', os.environ.get('CALLMEBOT_PHONE', '')), os.environ.get('CALLMEBOT_APIKEY', '').strip()
 STATE = os.path.join(ROOT, '.uptime/state.json')
 
 def http_ok(url, key):
@@ -49,19 +48,6 @@ def notify(subject, body):
             print('::warning::e-mail not sent:', type(e).__name__)
     import wa_cloud
     sent = wa_cloud.send(subject + ' — ' + body) or sent
-    tok, chat = os.environ.get('TELEGRAM_BOT_TOKEN', '').strip(), os.environ.get('TELEGRAM_CHAT_ID', '').strip()
-    if tok and chat:
-        try:
-            data = urllib.parse.urlencode({'chat_id': chat, 'text': subject + '\n' + body}).encode()
-            with urllib.request.urlopen('https://api.telegram.org/bot%s/sendMessage' % tok, data=data, timeout=30) as r: sent = sent or r.status == 200
-        except Exception as e:
-            print('::warning::Telegram not sent:', type(e).__name__)
-    if WA_PHONE and WA_KEY:
-        try:
-            q = urllib.parse.urlencode({'phone': WA_PHONE, 'text': subject + '\n' + body, 'apikey': WA_KEY})
-            with urllib.request.urlopen('https://api.callmebot.com/whatsapp.php?' + q, timeout=30) as r: sent = sent or r.status == 200
-        except Exception as e:
-            print('::warning::WhatsApp not sent:', type(e).__name__)
     return sent
 
 import urllib.parse

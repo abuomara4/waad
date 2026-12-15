@@ -40,6 +40,7 @@ VIEWS['#/pos'] = async page => {
     return byName.length === 1 ? { it: byName[0], f: 1 } : null; };
   let coupon = null;   // { code, pct, items, category } from pos_coupon_check (0180)
   let gift = null;     // { code, balance } from gift_card_check (0207): a gift card or customer credit pays part of the bill
+  let saleKey = null;  // the sale's own key (0262): the same cart sent again after a lost answer returns the first invoice, never a second one
   const extra = it => Math.max(promoPct(promos, it), coupon && promoFits(coupon, it) ? +coupon.pct : 0);   // promotion %, on top of which the cashier's limit applies
   const add = (it, q = 1) => { const l = cart.find(x => x.it.id === it.id); if (l) l.qty = r2(l.qty + q); else cart.push({ it, qty: q, disc: Math.max(extra(it), n0($('#pdall', page) && $('#pdall', page).value)) }); draw(); };
   const tot = () => { let net = 0, vat = 0, disc = 0; cart.forEach(l => { const p = priceOf(l), a = r2(l.qty * p); net += a; vat += r2(a * sVat(n0(l.it.vat_rate == null ? 15 : l.it.vat_rate)) / 100); disc += r2(l.qty * (n0(l.it.sale_price) - p)); });
@@ -147,13 +148,16 @@ VIEWS['#/pos'] = async page => {
         party = w ? w.id : (await db.ins('parties', { company_id: S.cid, kind: 'customer', name: POS_CASH }))[0].id; LS.set('waad.poscash.' + S.cid, party); }
         catch (er) { if (typeof netErr === 'function' && netErr(er) && LS.get('waad.poscash.' + S.cid)) party = LS.get('waad.poscash.' + S.cid); else throw er; } }
       const doc = { party, points: pts, coupon: coupon ? coupon.code : null, lines: cart.map(l => ({ item: l.it.id, qty: l.qty, price: priceOf(l), vat: sVat(n0(l.it.vat_rate == null ? 15 : l.it.vat_rate)) })) }; let res;
+      const fp = JSON.stringify([doc, cash, card, cheque, gAmt, gift && gift.code]);
+      if (!saleKey || saleKey.fp !== fp) saleKey = { fp, id: window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12) };
+      doc.client = saleKey.id;
       try { res = gAmt > 0 ? await db.rpc('pos_sale_gift', { p_company: S.cid, p_shift: shift.id, p_doc: doc, p_cash: cash, p_card: card, p_cheque: cheque, p_gift_code: gift.code, p_gift: gAmt })
         : await db.rpc('pos_sale_pts', { p_company: S.cid, p_shift: shift.id, p_doc: doc, p_cash: cash, p_card: card, p_cheque: cheque }); }
       catch (er) {   // no connection: the sale waits on this device (0166) — cash or card only, no points, no credit
         if (typeof netErr === 'function' && netErr(er) && S.company && S.company.pos_offline && !cheque && !pts && !gAmt && rest <= 0.004) {
-          offPosSale(shift.id, doc, cash, card, cart.map(l => ({ ...l, price: priceOf(l) })), t.total); cart.length = 0; $('#pdall', page).value = ''; coupon = null; $('#pcp', page).value = ''; draw(); return; }
+          offPosSale(shift.id, doc, cash, card, cart.map(l => ({ ...l, price: priceOf(l) })), t.total); saleKey = null; cart.length = 0; $('#pdall', page).value = ''; coupon = null; $('#pcp', page).value = ''; draw(); return; }
         throw er; }
-      const id = res.invoice;
+      const id = res.invoice; saleKey = null;
       if (gAmt > 0) { toast(tr('رصيد البطاقة المتبقي') + ': ' + moneyN(res.gift_left)); gift = null; $('#pgc', page).value = ''; $('#pgcm', page).textContent = ''; }
       if (res.loyalty && res.loyalty.earned) toast(tr('نقاط مكتسبة') + ': ' + res.loyalty.earned + ' · ' + tr('الرصيد') + ' ' + res.loyalty.balance);
       const got = m === 'cash' && $('#prc', page) ? n0($('#prc', page).value) : 0;

@@ -1264,6 +1264,7 @@ reset role;
 update public.employees set end_date = '2027-08-31', end_reason = 'resign' where id = :'cj';
 
 -- ================= MONTHLY LIMITS: PERMIT HOURS AND FORGOTTEN FINGERPRINT =================
+update public.payroll_runs set approved_at = att_from - 1 where id = :'run';   -- 0261: the tests below edit this month's past days, which the run approved above would lock
 select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
 select t.err($$select public.month_limits_set('$$ || :'cid' || $$', 4, 2)$$, '42501|غير مصرح', 'an employee cannot set the limits');
 reset role;
@@ -5425,7 +5426,7 @@ select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticat
 select public.offline_set(:'cid', true, null);
 reset role;
 select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
-select t.err($$select public.clock_offline('$$ || :'cid' || $$', now() - interval '3 days', 24.7137, 46.6754, 20)$$, '48', 'offline: a punch older than 48 hours is refused');
+select t.err($$select public.clock_offline('$$ || :'cid' || $$', now() - interval '3 days', 24.7137, 46.6754, 20)$$, '12 ساعة', 'offline: a punch older than the company''s window (12 hours by default, 0261) is refused');
 select t.err($$select public.clock_offline('$$ || :'cid' || $$', now() + interval '1 hour', 24.7137, 46.6754, 20)$$, 'غير صحيح', 'offline: a punch in the future is refused');
 select t.ok((public.clock_offline(:'cid', now() - interval '2 hours', 24.7137, 46.6754, 20))->>'action' = 'in', 'offline: the check-in is recorded at the time it was made');
 select t.ok((public.clock_offline(:'cid', now() - interval '30 minutes', 24.7137, 46.6754, 20))->>'action' = 'out', 'offline: … and the check-out');
@@ -6097,8 +6098,8 @@ select t.err($$select public.kiosk_punch_at('$$ || :'ktok' || $$', 'K77', '4826'
 reset role;
 update public.companies set att_offline = true where id = :'cid';
 set role anon;
-select t.err($$select public.kiosk_punch_at('$$ || :'ktok' || $$', 'K77', '4826', null, now() - interval '30 hours')$$, 'أحدث', 'kiosk offline: a kept punch never lands before a later one');
-select t.err($$select public.kiosk_punch_at('$$ || :'ktok' || $$', 'K77', '4826', null, now() - interval '50 hours')$$, '48', 'kiosk offline: older than 48 hours is refused');
+select t.err($$select public.kiosk_punch_at('$$ || :'ktok' || $$', 'K77', '4826', null, now() - interval '3 hours')$$, 'أحدث', 'kiosk offline: a kept punch never lands before a later one');
+select t.err($$select public.kiosk_punch_at('$$ || :'ktok' || $$', 'K77', '4826', null, now() - interval '50 hours')$$, '12 ساعة', 'kiosk offline: older than the company''s window (12 hours by default, 0261) is refused');
 select public.kiosk_punch(:'ktok', 'K78', '0000') from generate_series(1, 5);
 select t.err($$select public.kiosk_punch('$$ || :'ktok' || $$', 'K78', '0000')$$, 'محاولات كثيرة', 'kiosk: 5 wrong tries stop that number on the kiosk for 15 minutes');
 reset role;
@@ -7603,6 +7604,322 @@ reset role;
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
 select t.err($$update public.companies set books_closed_through = '2020-01-31' where id = '$$ || :'cid' || $$'$$, 'شاشة إقفال', 'the month-end lock cannot be moved straight through the API (0260)');
 reset role;
+
+-- ===== full review, medium findings: hr (0261-0264) =====
+-- ================= 0261: medium HR / payroll findings of the full review =================
+-- its own company, so nothing above is disturbed (one account = one company: four new users)
+insert into auth.users(id, email) values
+ ('00000000-0000-0000-0261-000000000001','owner261@test'), ('00000000-0000-0000-0261-000000000002','hr261@test'),
+ ('00000000-0000-0000-0261-000000000003','emp261@test'), ('00000000-0000-0000-0261-000000000004','dele261@test');
+\set u261o '00000000-0000-0000-0261-000000000001'
+\set u261h '00000000-0000-0000-0261-000000000002'
+\set u261e '00000000-0000-0000-0261-000000000003'
+\set u261d '00000000-0000-0000-0261-000000000004'
+select (date_trunc('month', current_date) - interval '1 month')::date as m261p, date_trunc('month', current_date)::date as m261c \gset
+select set_config('request.jwt.claim.sub', :'u261o', false); set role authenticated;
+select public.create_company('منشأة اختبار 0261') as c261 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic, housing, transport)
+ values (:'c261','1','المالك',true,'m','2015-01-01',20000,5000,1000) returning id as e261o \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic, housing, transport)
+ values (:'c261','2','الموارد',true,'f','2019-01-01',10000,2500,500) returning id as e261h \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic, housing, transport)
+ values (:'c261','3','الموظف',false,'m','2020-01-01',4000,1000,400) returning id as e261e \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic, housing, transport)
+ values (:'c261','4','المفوض',false,'m','2021-01-01',3000,750,250) returning id as e261d \gset
+update public.members set employee_id = :'e261o' where company_id = :'c261' and user_id = :'u261o';
+insert into public.members(company_id, user_id, role, employee_id) values
+ (:'c261', :'u261h', 'hr', :'e261h'), (:'c261', :'u261e', 'employee', :'e261e'), (:'c261', :'u261d', 'employee', :'e261d');
+reset role;
+
+-- 4. own pay and the owner's pay
+select set_config('request.jwt.claim.sub', :'u261h', false); set role authenticated;
+select t.err($$update public.employees set basic = 50000 where id = '$$ || :'e261h' || $$'$$, 'المالك فقط', 'own pay (0261): HR cannot raise their own salary through the API');
+select t.err($$update public.employees set leave_open_days = 999, leave_open_date = current_date where id = '$$ || :'e261h' || $$'$$, 'المالك فقط', 'own pay (0261): HR cannot set their own opening leave balance');
+select t.err($$update public.employees set hire_date = '2005-01-01' where id = '$$ || :'e261h' || $$'$$, 'المالك فقط', 'own pay (0261): HR cannot move their own hire date');
+select t.err($$update public.employees set basic = 1 where id = '$$ || :'e261o' || $$'$$, 'المالك فقط', 'own pay (0261): HR cannot change the owner''s pay');
+select t.err($$select public.salary_change('$$ || :'e261h' || $$', 15000, 2500, 500, current_date, 'زيادة ذاتية')$$, 'المالك فقط', 'own pay (0261): nor through the salary-change screen');
+select t.err($$select public.allowance_save(null, '$$ || :'e261h' || $$', 'بدل ذاتي', null, 3000, current_date, null, null)$$, 'المالك فقط', 'own pay (0261): nor by giving themselves an allowance');
+update public.employees set job_title = 'أخصائية موارد' where id = :'e261h';
+update public.employees set basic = 4200 where id = :'e261e';
+reset role;
+select t.ok((select basic = 10000 and job_title = 'أخصائية موارد' from public.employees where id = :'e261h') and (select basic = 4200 from public.employees where id = :'e261e'),
+  'own pay (0261): HR still edits their own other fields and other employees'' pay');
+select set_config('request.jwt.claim.sub', :'u261o', false); set role authenticated;
+update public.employees set basic = 4000 where id = :'e261e';
+update public.employees set basic = 11000 where id = :'e261h';
+reset role;
+select t.ok((select basic = 11000 from public.employees where id = :'e261h'), 'own pay (0261): the owner changes HR''s pay');
+select set_config('request.jwt.claim.sub', '', false);
+update public.employees set basic = 10000 where id = :'e261h';   -- a server job (no user) is not stopped
+
+-- 5. the payroll-preparation delegate and his own line
+insert into public.dept_delegations(company_id, user_id, perm) values (:'c261', :'u261d', 'hr_pay_prep');
+select set_config('request.jwt.claim.sub', :'u261h', false); set role authenticated;
+select public.payroll_prepare(:'c261', extract(year from :'m261p'::date)::int, extract(month from :'m261p'::date)::int) as r261p \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u261d', false); set role authenticated;
+select t.err($$select public.payroll_set_line('$$ || :'r261p' || $$', '$$ || :'e261d' || $$', 0, 9000, 0)$$, '42501|مصرح', 'payroll delegate (0261): cannot set a bonus on his own line');
+select public.payroll_set_line(:'r261p', :'e261e', 0, 100, 0);
+reset role;
+select t.ok((select bonus = 100 from public.payroll_lines where run_id = :'r261p' and employee_id = :'e261e'), 'payroll delegate (0261): still edits a colleague''s line');
+select set_config('request.jwt.claim.sub', :'u261h', false); set role authenticated;
+select public.payroll_set_line(:'r261p', :'e261e', 0, 0, 0);
+reset role;
+
+-- 1. attendance inside an approved payroll period is locked; 2. unpaid leave approved afterwards is deducted in the next payroll
+select set_config('request.jwt.claim.sub', '', false);
+update public.payroll_runs set status = 'approved' where id = :'r261p';   -- as a server step (the sign-off cycle is tested above)
+select set_config('request.jwt.claim.sub', :'u261h', false); set role authenticated;
+select t.err($$select public.att_set('$$ || :'c261' || $$', '$$ || :'e261e' || $$', '$$ || (:'m261p'::date + 9) || $$', '08:00', '16:00', 'تعديل بعد الصرف')$$, 'مقفلة', 'attendance lock (0261): a day of an approved payroll period cannot be edited');
+select t.err($$select public.att_set('$$ || :'c261' || $$', '$$ || :'e261e' || $$', '$$ || (:'m261p'::date + 9) || $$', null, null, 'حذف بعد الصرف')$$, 'مقفلة', 'attendance lock (0261): nor deleted');
+select public.att_set(:'c261', :'e261e', :'m261c'::date, '08:00', '16:00', 'تعديل في الفترة المفتوحة');
+select t.ok(exists(select 1 from public.attendance where employee_id = :'e261e' and day = :'m261c'::date), 'attendance lock (0261): the open period is still edited');
+reset role;
+select t.ok(not public.att_day_locked(:'e261e', :'m261c'::date) and public.att_day_locked(:'e261e', :'m261p'::date), 'attendance lock (0261): locked only inside the approved period');
+select set_config('request.jwt.claim.sub', :'u261e', false); set role authenticated;
+select public.submit_request(:'c261', 'leave', 'unpaid', :'m261p'::date + 2, :'m261p'::date + 4, null, '{}', 'ظرف خاص') as q261 \gset
+reset role;
+select set_config('t.q261', :'q261', false);
+set role authenticated;
+do $$ declare i int := 0; u text; begin   -- each step by whoever holds it (HR, then the owner)
+  while (select status from public.requests where id = current_setting('t.q261')::uuid) = 'pending' and i < 8 loop
+    u := case when i % 2 = 0 then '00000000-0000-0000-0261-000000000002' else '00000000-0000-0000-0261-000000000001' end;
+    perform set_config('request.jwt.claim.sub', u, false);
+    begin perform public.decide_request(current_setting('t.q261')::uuid, true, 'موافق'); exception when others then null; end;
+    i := i + 1; end loop;
+end $$;
+reset role;
+select t.ok((select status = 'approved' from public.requests where id = :'q261'), 'unpaid leave (0261): approved after its month''s payroll');
+select set_config('request.jwt.claim.sub', :'u261h', false); set role authenticated;
+select public.payroll_prepare(:'c261', extract(year from :'m261c'::date)::int, extract(month from :'m261c'::date)::int) as r261c \gset
+reset role;
+select t.ok((select absence_prev_days = 3 and absence = 5400 / 30.0 * 3 from public.payroll_lines where run_id = :'r261c' and employee_id = :'e261e'),
+  'unpaid leave (0261): the 3 days approved after the earlier payroll are deducted in the next one');
+select t.ok((select absence_prev_days = 0 from public.payroll_lines where run_id = :'r261c' and employee_id = :'e261d'), 'unpaid leave (0261): nothing for someone without such leave');
+update public.payroll_lines set absence_prev_days = 3 where run_id = :'r261c' and employee_id = :'e261e';
+select set_config('request.jwt.claim.sub', '', false);
+update public.payroll_runs set status = 'approved' where id = :'r261c';
+select t.eq(public.unpaid_leave_undeducted(:'e261e', (:'m261c'::date + interval '1 month')::date), 0, 'unpaid leave (0261): once deducted, the days are not deducted again');
+update public.payroll_runs set status = 'draft' where id = :'r261c';
+
+-- 3. a deduction never takes more than the wage
+select t.eq(public.absence_amount(5400, 31, 5400), 5400, 'absence cap (0261): 31 unpaid days in a 31-day month deduct the month''s wage, not 5,580');
+select t.eq(public.absence_amount(5400, 30, 5400), 5400, 'absence cap (0261): 30 days = the month''s wage');
+select t.eq(public.absence_amount(5400, 28, 5400), 5040, 'absence cap (0261): 28 days (February) = 28/30 of the wage (owner''s decision pending)');
+select t.eq(public.absence_amount(5400, 3, 100), 100, 'absence cap (0261): never more than what is left to deduct');
+select t.eq(public.absence_amount(5400, 3, -50), 0, 'absence cap (0261): never negative');
+
+-- 7. end-of-service leave pay: pending and later leave requests do not reduce it
+select set_config('request.jwt.claim.sub', :'u261o', false); set role authenticated;
+select leave_days as lv261a from public.eos_for_employee(:'e261e', current_date, 'employer') \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u261e', false); set role authenticated;
+select public.submit_request(:'c261', 'leave', 'annual', current_date + 60, current_date + 70, null, '{}', 'سفر') as q261a \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u261o', false); set role authenticated;
+select t.eq((select leave_days from public.eos_for_employee(:'e261e', current_date, 'employer')), :lv261a, 'end-of-service leave pay (0261): a pending leave after the end date does not reduce the unused days (Art. 111)');
+reset role;
+
+-- 8. offline punches: the company's window (default 12 hours) and the time they reached the server
+update public.companies set att_enabled = true, att_offline = true where id = :'c261';
+select set_config('request.jwt.claim.sub', :'u261e', false); set role authenticated;
+select t.err($$select public.clock_offline('$$ || :'c261' || $$', now() - interval '20 hours')$$, '12 ساعة', 'offline punch (0261): older than the company''s 12 hours is refused');
+select public.clock_offline(:'c261', now() - interval '30 minutes');
+reset role;
+select t.ok((select in_offline and in_recv_at is not null and in_recv_at - check_in >= interval '29 minutes' from public.attendance where employee_id = :'e261e' and check_in > now() - interval '1 hour'),
+  'offline punch (0261): the server keeps the time it arrived next to the device''s time');
+select set_config('request.jwt.claim.sub', :'u261e', false); set role authenticated;
+select t.err($$select public.att_offline_hours_set('$$ || :'c261' || $$', 24)$$, '42501|مصرح', 'offline punch (0261): an employee cannot widen the window');
+reset role;
+select set_config('request.jwt.claim.sub', :'u261h', false); set role authenticated;
+select t.err($$select public.att_offline_hours_set('$$ || :'c261' || $$', 72)$$, '48', 'offline punch (0261): the window is 48 hours at most');
+select public.att_offline_hours_set(:'c261', 24);
+reset role;
+select t.ok((select att_offline_hours = 24 from public.companies where id = :'c261'), 'offline punch (0261): HR sets the window');
+reset role;
+
+-- ===== full review, medium findings: finance_sales (0261-0264) =====
+-- 0262: finance and sales medium findings of the full review (2026-12-15)
+reset role;
+select set_config('request.jwt.claim.sub', '', false);   -- set-up rows as the database, not as the user the block before left signed in
+insert into public.parties(company_id, kind, name) values (:'cid', 'customer', 'عميل اختبار 0262') returning id as rf_c \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'cid', 'RF-262', 'قهوة 0262', 'service', 'كوب', 14.50) returning id as rf_i \gset
+update public.parties set credit_limit = 10 where id = :'rf_c';
+-- a sales user cannot lift the credit limit or the payment terms; owner/admin/finance can
+select set_config('request.jwt.claim.sub', :'u_acc', false); set role authenticated;
+select t.err($$update public.parties set credit_limit = null where id = '$$ || :'rf_c' || $$'$$, 'المدير المالي', 'credit limit (0262): an accountant cannot remove a customer''s credit limit');
+select t.err($$update public.parties set terms_days = 120 where id = '$$ || :'rf_c' || $$'$$, 'المدير المالي', 'credit limit (0262): nor change the payment terms');
+update public.parties set phone = '0500000262', credit_limit = 10 where id = :'rf_c';
+select t.ok((select phone = '0500000262' from public.parties where id = :'rf_c'), 'credit limit (0262): the rest of the card is still edited, the same limit sent back is fine');
+select t.err($$select public.post_sales_invoice('$$ || :'cid' || $$', jsonb_build_object('party', '$$ || :'rf_c' || $$', 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'rf_i' || $$', 'qty', 10, 'price', 14.50))))$$,
+  'حد الائتمان', 'credit limit (0262): so the limit still stops the invoice');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+update public.parties set credit_limit = 100000 where id = :'rf_c';
+select t.ok((select credit_limit = 100000 from public.parties where id = :'rf_c'), 'credit limit (0262): the finance manager changes it');
+reset role;
+
+-- the till: the screen's total is the books' total (no one-halala remainder), a sale sent twice is made once
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select coalesce((select id::text from public.pos_shifts where company_id = :'cid' and opened_by = auth.uid() and status = 'open' limit 1), (select public.pos_shift_open(:'cid', 0)::text)) as rf_sh \gset
+select public.pos_sale_pts(:'cid', :'rf_sh', jsonb_build_object('client', 'rf-0262-key-1', 'party', :'rf_c', 'lines', jsonb_build_array(jsonb_build_object('item', :'rf_i', 'qty', 1, 'price', 14.50, 'vat', 15))), 16.68, 0) as rf_r1 \gset
+select t.ok((select total = 16.68 and vat = 2.18 and (select sum(p.amount) from public.payments p where p.invoice_id = s.id) = 16.68 from public.sales_invoices s where s.id = (:'rf_r1'::jsonb->>'invoice')::uuid), 'pos (0262): 14.50 at 15% is 16.68 on the screen and in the books, fully paid');
+select public.pos_sale_pts(:'cid', :'rf_sh', jsonb_build_object('client', 'rf-0262-key-1', 'party', :'rf_c', 'lines', jsonb_build_array(jsonb_build_object('item', :'rf_i', 'qty', 1, 'price', 14.50, 'vat', 15))), 16.68, 0) as rf_r2 \gset
+select t.ok(:'rf_r2'::jsonb->>'invoice' = :'rf_r1'::jsonb->>'invoice' and (:'rf_r2'::jsonb->>'duplicate')::boolean
+  and (select count(*) = 1 from public.sales_invoices s join public.sales_invoice_lines l on l.invoice_id = s.id where l.item_id = :'rf_i'), 'pos (0262): the same sale key returns the first invoice, no second one');
+select t.err($$select public.pos_sale_pts('$$ || :'cid' || $$', '$$ || :'rf_sh' || $$', '{"client": "x y", "lines": []}'::jsonb, 0, 0)$$, 'معرّف البيع', 'pos (0262): a malformed sale key is refused');
+reset role;
+select pos_offline as rf_pos_off from public.companies where id = :'cid' \gset
+update public.companies set pos_offline = true where id = :'cid';
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.pos_sale_offline(:'cid', :'rf_sh', jsonb_build_object('client', 'rf-0262-key-1', 'party', :'rf_c', 'lines', jsonb_build_array(jsonb_build_object('item', :'rf_i', 'qty', 1, 'price', 14.50, 'vat', 15))), 16.68, 0, 'rf-0262-queue-1', now()) as rf_r3 \gset
+select t.ok(:'rf_r3'::jsonb->>'invoice' = :'rf_r1'::jsonb->>'invoice' and not exists(select 1 from public.pos_offline_sales where client_id = 'rf-0262-queue-1'),
+  'pos (0262): a sale saved online and then queued offline after a lost answer is not made again, nor marked offline');
+select t.err($$select * from public.pos_sale_keys$$, 'permission denied', 'pos (0262): the sale keys are not readable from the app');
+reset role;
+
+-- a credit sale at the till follows the sales-invoice approval rules on its unpaid part; a sale paid in full does not
+insert into public.appr_rules(company_id, doc_type, min_amount, steps) values (:'cid', 'sales_invoice', 100, '[{"role":"owner"}]') returning id as rf_rule \gset
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.pos_sale('$$ || :'cid' || $$', '$$ || :'rf_sh' || $$', jsonb_build_object('party', '$$ || :'rf_c' || $$', 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'rf_i' || $$', 'qty', 20, 'price', 14.50, 'vat', 15))), 0, 0); set constraints all immediate$$,
+  'WAAD_APPR', 'approvals (0262): a till sale left unpaid above the rule needs approval');
+set constraints all deferred;
+select public.pos_sale(:'cid', :'rf_sh', jsonb_build_object('party', :'rf_c', 'lines', jsonb_build_array(jsonb_build_object('item', :'rf_i', 'qty', 20, 'price', 14.50, 'vat', 15))), 333.50, 0) as rf_paid \gset
+select t.ok((select total = 333.50 and (select sum(p.amount) from public.payments p where p.invoice_id = s.id) = 333.50 from public.sales_invoices s where s.id = :'rf_paid'), 'approvals (0262): the same sale paid in full at the counter needs none');
+reset role;
+delete from public.appr_rules where id = :'rf_rule';
+
+-- a manual entry is reversed once, even by two users at once (the entry is locked; one reversal per entry)
+select t.ok(exists(select 1 from pg_indexes where indexname = 'journal_entries_one_reversal'), 'reversal (0262): one reversal per entry (unique index)');
+select t.ok((select prosrc ~* 'for update' from pg_proc where proname = 'reverse_journal'), 'reversal (0262): reverse_journal locks the entry before checking');
+
+-- ZATCA: the document data carries each line's posted amount and VAT
+select set_config('rf.inv', :'rf_r1'::jsonb->>'invoice', false), set_config('rf.cid', :'cid', false);
+do $$ declare ok boolean; inv uuid := current_setting('rf.inv')::uuid; begin
+  begin   -- a zatca_docs row cannot be deleted: add it, read the data, then roll the block back
+    insert into public.zatca_docs(company_id, doc_id, kind, inv_type, icv) values (current_setting('rf.cid')::uuid, inv, 'invoice', 'simplified', 999262) on conflict do nothing;
+    select bool_and(l->>'amount' = '14.50' and l->>'vat' = '2.18') into ok from jsonb_array_elements(public.zatca_doc_data(inv)->'lines') l;
+    raise exception 'rf-rollback:%', coalesce(ok, false);
+  exception when others then if sqlerrm !~ '^rf-rollback:' then raise; end if; ok := sqlerrm = 'rf-rollback:t'; end;
+  perform t.ok(ok, 'zatca (0262): the e-invoice is built from the line amount and VAT Waad posted');
+end $$;
+update public.companies set pos_offline = :'rf_pos_off'::boolean where id = :'cid';
+reset role;
+reset role;
+
+-- ===== full review, medium findings: ops (0261-0264) =====
+-- 0263: projects, purchasing and stock (medium findings of the full review)
+select t.err($$select public.claim_calc('{"kind":"final","gross_to_date":100000,"previous_gross":99000,"adv_open":20100,"recovery_pct":10}')$$,
+  'أكبر من أعمال المستخلص الختامي', 'claims (0263): a final claim below the open down payment asks for a credit note first');
+select t.ok((public.claim_calc('{"kind":"final","gross_to_date":100000,"previous_gross":99000,"adv_open":20,"recovery_pct":10}')->>'advance_recovery')::numeric = 20,
+  'claims (0263): the final claim recovers all that is left of the down payment');
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+insert into public.projects(company_id, name, party_id, billing, contract_value, retention_pct, advance_recovery_pct, start_date, due_date)
+  values (:'cid', 'ترميم مبنى إداري', :'c1', 'claims', 100000, 0, 10, current_date - 30, current_date + 60) returning id as ap \gset
+insert into public.project_boq(company_id, project_id, code, description, unit, qty, rate) values (:'cid', :'ap', 'R1', 'أعمال الترميم', 'م2', 100, 1000) returning id as ab \gset
+select public.claim_save(:'ap', '{"kind":"advance","advance":30000}') as aca \gset
+select public.claim_approve(:'aca') as acainv \gset
+select public.claim_save(:'ap', jsonb_build_object('kind', 'interim', 'lines', jsonb_build_array(jsonb_build_object('boq', :'ab', 'qty', 99)))) as aci \gset
+select public.claim_approve(:'aci');
+select t.ok((select advance_recovery = 9900 from public.project_claims where id = :'aci'), 'claims (0263): the interim claim recovers 10% (9,900)');
+select t.err($$select public.claim_save('$$ || :'ap' || $$', jsonb_build_object('kind', 'final', 'lines', jsonb_build_array(jsonb_build_object('boq', '$$ || :'ab' || $$', 'qty', 100))))$$,
+  'أكبر من أعمال المستخلص الختامي', 'claims (0263): a final claim of 1,000 cannot leave 19,100 of the down payment in 2170');
+select public.post_credit_note_cc(:'cid', jsonb_build_object('kind', 'sales', 'doc', :'acainv', 'reason', 'رد الجزء غير المنفذ من الدفعة المقدمة',
+  'lines', jsonb_build_array(jsonb_build_object('line', (select id from public.sales_invoice_lines where invoice_id = :'acainv'), 'qty', 0.637))));
+select public.claim_save(:'ap', jsonb_build_object('kind', 'final', 'lines', jsonb_build_array(jsonb_build_object('boq', :'ab', 'qty', 100)))) as acf \gset
+select public.claim_approve(:'acf');
+select t.ok((select advance_recovery = 990 and net = 10 from public.project_claims where id = :'acf')
+  and (select coalesce(sum(l.credit - l.debit), 0) = 0 from public.journal_lines l join public.journal_entries e on e.id = l.entry_id
+        where e.source = 'project' and e.source_id = :'ap' and l.account_code = '2170'),
+  'claims (0263): after a credit note on the down payment the final claim recovers the rest, and 2170 is cleared for the project');
+reset role;
+-- a company without a VAT number bills its claims without VAT (0245 refuses a VAT line)
+select vat_no as keep_vat from public.companies where id = :'cid' \gset
+update public.companies set vat_no = null where id = :'cid';
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+insert into public.projects(company_id, name, party_id, billing, contract_value, start_date, due_date)
+  values (:'cid', 'صيانة سور', :'c1', 'claims', 5000, current_date - 5, current_date + 30) returning id as nvp \gset
+select public.claim_save(:'nvp', '{"kind":"advance","advance":1000}') as nva \gset
+select public.claim_approve(:'nva') as nvinv \gset
+select t.ok((select vat = 0 and payable = 1000 from public.project_claims where id = :'nva') and (select subtotal = 1000 and vat = 0 from public.sales_invoices where id = :'nvinv'),
+  'claims (0263): a company not registered for VAT approves its claim with no VAT');
+reset role;
+update public.companies set vat_no = :'keep_vat' where id = :'cid';
+-- a stock count is not posted when the warehouse moved after it was opened (a sale would come back as a count gain)
+insert into public.items(company_id, code, name, type, unit) values (:'cid', 'CNT-263', 'صنف جرد 0263', 'stock', 'حبة') returning id as cit \gset
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.stock_adjust(:'cid', :'cit', current_date, 10, 5, 'رصيد للتجربة', :'whm');
+select public.count_open(:'cid', :'whm', 'جرد 0263') as cnt \gset
+select public.count_save(:'cnt', (select jsonb_agg(jsonb_build_object('id', id, 'counted', 10)) from public.stock_count_lines where count_id = :'cnt' and item_id = :'cit'));
+select public.stock_adjust(:'cid', :'cit', current_date, -3, null, 'صرف بعد العد', :'whm');
+select t.err($$select public.count_post('$$ || :'cnt' || $$')$$, 'تغيّر رصيد', 'stock count (0263): a move after the count was opened stops the posting instead of booking a false gain');
+select t.ok((select coalesce(sum(qty), 0) = 7 from public.stock_moves where item_id = :'cit'), 'stock count (0263): the balance stays as moved (7)');
+select public.count_cancel(:'cnt');
+reset role;
+-- the concurrency fixes (two sessions are checked outside this file): the row or the warehouse is locked before it is read
+select t.ok((select bool_and(prosrc ~* 'for update') from pg_proc where proname in ('purchase_decide', 'project_equipment_post', 'project_invoice_hours') and pronamespace = 'public'::regnamespace)
+  and (select prosrc ~ 'pg_advisory_xact_lock' from pg_proc where proname = 'sm_before' and pronamespace = 'public'::regnamespace),
+  'locks (0263): purchase decisions, equipment posting and hours invoicing lock their row; a move out of a warehouse locks the warehouse');
+reset role;
+reset role;
+
+-- ===== full review, medium findings: platform (0261-0264) =====
+-- 0264: sales reps count documents of the member's branches (pr_reps, rep_list, rep_360)
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.post_sales_invoice_sn(:'cid', jsonb_build_object('party', :'c1', 'date', current_date, 'due', current_date, 'lines', jsonb_build_array(jsonb_build_object('item', :'i3', 'qty', 1, 'price', 300)))) as brinv1 \gset
+select public.post_sales_invoice_sn(:'cid', jsonb_build_object('party', :'c1', 'date', current_date, 'due', current_date, 'lines', jsonb_build_array(jsonb_build_object('item', :'i3', 'qty', 1, 'price', 700)))) as brinv2 \gset
+reset role;
+select coalesce(branch_id::text, '') as brw_fin from public.employees where id = :'e_fin' \gset
+select coalesce(branch_id::text, '') as brw_emp from public.employees where id = :'e_emp' \gset
+set session_replication_role = replica;   -- fixture only: put the two invoices in two branches under two reps
+update public.sales_invoices set branch_id = :'br1', sales_rep_id = :'e_fin' where id = :'brinv1';
+update public.sales_invoices set branch_id = :'br2', sales_rep_id = :'e_emp' where id = :'brinv2';
+update public.employees set branch_id = :'br1' where id = :'e_fin';
+update public.employees set branch_id = :'br2' where id = :'e_emp';
+set session_replication_role = origin;
+select coalesce(plan_id::text, '') as brplan from public.company_subscriptions where company_id = :'cid' \gset
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.member_branches_set(:'cid', :'u_acc', array[:'br2']::uuid[]);
+select t.ok(exists(select 1 from public.rep_list(:'cid', date_trunc('month', current_date)::date, current_date) where employee_id = :'e_fin' and sales >= 300),
+  'reps by branch (0264): the owner sees the rep of the first branch');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_acc', false); set role authenticated;
+select t.ok(not exists(select 1 from public.rep_list(:'cid', date_trunc('month', current_date)::date, current_date) where employee_id = :'e_fin'),
+  'reps by branch (0264): a member limited to the second branch does not see the first branch''s rep on the leaderboard');
+select t.ok((select sales = public_sales from (select r.sales, (select coalesce(sum(s.subtotal), 0) from public.sales_invoices s where s.company_id = :'cid' and s.sales_rep_id = :'e_emp'
+    and s.status = 'posted' and not s.is_opening and s.date between date_trunc('month', current_date)::date and current_date) - coalesce((select sum(n.subtotal) from public.credit_notes n join public.sales_invoices s on s.id = n.doc_id
+    where n.company_id = :'cid' and n.kind = 'sales' and s.sales_rep_id = :'e_emp' and n.date between date_trunc('month', current_date)::date and current_date), 0) public_sales
+    from public.rep_list(:'cid', date_trunc('month', current_date)::date, current_date) r where r.employee_id = :'e_emp') z),
+  'reps by branch (0264): his rep''s sales are exactly the invoices he can open in his branch');
+select t.err($$select public.rep_360('$$ || :'cid' || $$', '$$ || :'e_fin' || $$', current_date - 30, current_date)$$, 'غير موجود', 'reps by branch (0264): the file of another branch''s rep with no sale in his branch is closed');
+select t.ok((public.rep_360(:'cid', :'e_emp', date_trunc('month', current_date)::date, current_date)->>'sales')::numeric
+           = (select sales from public.rep_list(:'cid', date_trunc('month', current_date)::date, current_date) where employee_id = :'e_emp'),
+  'reps by branch (0264): his rep''s file counts the same documents');
+reset role;
+update public.company_subscriptions set plan_id = null where company_id = :'cid';   -- the projections are a «ريادة» feature
+select set_config('request.jwt.claim.sub', :'u_acc', false); set role authenticated;
+select t.ok(not exists(select 1 from public.pr_reps(:'cid') where employee_id = :'e_fin') and exists(select 1 from public.pr_reps(:'cid') where employee_id = :'e_emp' and so_far >= 700),
+  'reps by branch (0264): the month-end projection shows only the reps and sales of his branch');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok(exists(select 1 from public.pr_reps(:'cid') where employee_id = :'e_fin' and so_far >= 300), 'reps by branch (0264): the owner''s projection still has every branch');
+select public.member_branches_set(:'cid', :'u_acc', null);
+reset role;
+update public.company_subscriptions set plan_id = nullif(:'brplan', '')::uuid where company_id = :'cid';
+update public.employees set branch_id = nullif(:'brw_fin', '')::uuid where id = :'e_fin';
+update public.employees set branch_id = nullif(:'brw_emp', '')::uuid where id = :'e_emp';
+-- 0264: Rasheed's unanswered questions hide long numbers before they are kept for the owner
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select public.assistant_miss_add(:'cid', 'هويتي 1012345678 وجوالي 05 1234 5678 وآيباني SA03 8000 0000 6080 1016 7519 وراتبي 9500 كم؟');
+select public.assistant_miss_add(:'cid', 'رقم إقامتي ٢٣٤٥٦٧٨٩٠١ متى تنتهي');
+reset role;
+select t.ok(exists(select 1 from public.assistant_misses where company_id = :'cid' and q = 'هويتي ••• وجوالي ••• وآيباني SA••• وراتبي 9500 كم؟')
+  and exists(select 1 from public.assistant_misses where company_id = :'cid' and q = 'رقم إقامتي ••• متى تنتهي')
+  and not exists(select 1 from public.assistant_misses where q ~ '[0-9٠-٩]{8}'),
+  'Rasheed misses (0264): ID, mobile, IBAN and iqama numbers are hidden before the question is kept; short numbers stay');
+reset role;
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

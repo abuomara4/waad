@@ -15,7 +15,8 @@ export function toZDoc(d: any, pih: string): ZDoc {
   return { kind: d.kind, type: d.type, no: d.no, uuid: d.uuid, issueDate: d.issueDate, issueTime: d.issueTime, icv: Number(d.icv), pih,
     refNo: d.refNo, reason: d.reason, seller: d.seller, buyer: d.buyer,
     // deno-lint-ignore no-explicit-any
-    lines: (d.lines || []).map((l: any) => ({ name: l.name, qty: num(l.qty), price: num(l.price), rate: num(l.rate), exemptCode: l.exemptCode, exemptReason: l.exemptReason })) };
+    lines: (d.lines || []).map((l: any) => ({ name: l.name, qty: num(l.qty), price: num(l.price), rate: num(l.rate), exemptCode: l.exemptCode, exemptReason: l.exemptReason,
+      amount: l.amount == null ? null : num(l.amount), vat: l.vat == null ? null : num(l.vat) })) };   // the posted figures (0262)
 }
 
 const utf8 = (b64s: string) => new TextDecoder().decode(Uint8Array.from(atob(b64s), c => c.charCodeAt(0)));

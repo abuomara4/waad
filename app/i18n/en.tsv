@@ -106,6 +106,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أجر شهر عن كل سنة بعد الخمس	a month's wage for each year after five
 أجرة المعدة	the equipment's rate
 أجرة اليوم	Daily rate
+أجرك وتاريخ مباشرتك ورصيد إجازتك ونهاية خدمتك	Your pay, hire date, leave balance and end of service
 أجره اليومي	their daily wage
 أجهزة	devices
 أجهزة المنشأة	Company devices
@@ -333,6 +334,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أصحاب المنشآت يسألون	Business owners ask
 أصدر أول فاتورة	Issue your first invoice
 أصدر إشعارا دائنا بتاريخ اليوم	issue a credit note dated today
+أصدر إشعارا دائنا على فاتورة الدفعة المقدمة بما لا يقل عن	issue a credit note on the down payment's invoice for at least
 أصدر إشعارا دائنا عليه ثم فاتورة صحيحة جديدة	issue a credit note on it, then a new correct invoice
 أصدر إشعاراً دائناً عليه ثم فاتورة صحيحة جديدة	issue a credit note on it, then a new correct invoice
 أصدر له شهادة خدمة	issue a service certificate instead
@@ -563,6 +565,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أكبر الموردين	Top suppliers
 أكبر الموردين في الفترة	Top suppliers in the period
 أكبر من	is larger than
+أكبر من أعمال المستخلص الختامي	is larger than the work in the final claim
 أكبر من الحد المسموح	is above the allowed limit
 أكبر من المتوسط بثلاثة انحرافات معيارية وضعفه على الأقل	above the average by three standard deviations and at least double it
 أكبر من رصيد العهدة	is more than the fund balance
@@ -591,6 +594,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أكملها قبل الرفع	complete them before uploading
 ألغاه الموظف	Cancelled by the employee
 ألغيت آخر	Cancelled in the last
+ألغِ الجرد وافتح جردا جديدا بعد إيقاف حركة المستودع حتى لا يُحسب البيع أو الصرف زيادة جرد	cancel the count and open a new one after pausing the warehouse's moves, so a sale or issue is not booked as a count gain
 ألغِ الطلب أو أضف سطرا جديدا	cancel the order or add a new line
 ألغِها أولا لإعادة الاستيراد	undo them first to import again
 ألغِها أولاً لإعادة الاستيراد	undo them first to import again
@@ -2304,6 +2308,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الأرقام التي تصله تخرج من النظام إلى بريده	the figures he receives leave the system for his mailbox
 الأرقام المستخدمة	Figures used
 الأسئلة	Questions
+الأسئلة التي لا يعرف رشيد جوابها تُحفظ 90 يوما دون اسمك، ويراها مالك المنشأة ومسؤولو النظام فيها لتحسين الإجابات.	Questions Rasheed cannot answer are kept for 90 days without your name; the company owner and its admins see them to improve the answers.
 الأسئلة الشائعة	Common questions
 الأسئلة قائمة حتى	Questions are a list of up to
 الأسابيع الثمانية القادمة التي يتجاوز فيها تخصيص موظف	The next eight weeks where an employee's allocation exceeds
@@ -3181,6 +3186,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الدفعة الجديدة	New payment
 الدفعة المقدمة	Down payment
 الدفعة المقدمة تصدر لها فاتورة ضريبية عند استلامها	a down payment gets a tax invoice when received
+الدفعة المقدمة غير المستردة	The unrecovered down payment
 الدفعة بانتظار اعتماد شخص ثانٍ	The batch waits for a second person's approval
 الدفعة ليست بانتظار الاعتماد	The batch is not waiting for approval
 الدقائق الإضافية	Extra minutes
@@ -3836,6 +3842,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الفرع موقوف	The branch is inactive
 الفرع نشط	Branch active
 الفرق	Difference
+الفرق الكبير يستحق المراجعة	a large gap is worth reviewing
 الفرق المفهوم	An understood difference
 الفرق المقبول	Accepted difference
 الفرق بين سعر الفاتورة وسعر اليوم يُقيد ربحا	the difference between the invoice rate and today's rate is booked as a gain
@@ -6086,6 +6093,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تغيّر الأجر	Wage changed
 تغيّر الإيجار أو المدة	rent or term changed
 تغيّر المستند عن المعتمد	The document changed from what was approved
+تغيّر رصيد	The balance changed for
 تغيّر نسبة الملكية	Ownership change
 تغيّر نسبة الملكية دون فقد السيطرة	Ownership changes without loss of control
 تغيّر نص العقد بعد إرساله	The contract text changed after it was sent
@@ -6450,6 +6458,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تُسدد الأقدم فالأحدث	paid oldest first
 تُسدد قبل	due before
 تُسدد من	Paid from
+تُسوّى الفروقات في المسير المفتوح بمكافأة أو حسم	settle any difference in the open payroll with a bonus or a deduction
 تُصدر من أمر البيع عند خروج البضاعة للعميل	Issued from the sales order when goods leave for the customer
 تُصرف المكوّنات بمتوسط تكلفتها ويدخل الصنف المصنّع بتكلفتها مضافا إليها التكلفة الإضافية للدفعات	Components leave at their average cost and the manufactured item enters at that cost plus the batches' extra cost
 تُضاف إلى صلاحيات دوره العامة في	Added to the general permissions of the role in
@@ -6514,6 +6523,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ثم اربطها هنا	then link it here
 ثم اطبع تجربة على ورقة عادية وضعها فوق الشيك	then print a test on plain paper and lay it over the cheque
 ثم اطبعها على لفة ملصقات أو ورقة	then print them on a label roll or an
+ثم اعتمد الختامي	then approve the final claim
 ثم افتحه من أيقونته وفعّل التنبيهات	then open it from its icon and turn notifications on
 ثم الأرصدة الافتتاحية في تاريخ البدء	then the opening balances at the start date
 ثم الإهلاك والفائدة شهريا	then depreciation and interest every month
@@ -6765,6 +6775,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حد الائتمان أرقام فقط	Credit limit must be a number
 حد الائتمان لا يكون سالبا	Credit limit cannot be negative
 حد الائتمان لا يكون سالباً	Credit limit cannot be negative
+حد الائتمان ومدة السداد يغيّرهما المالك أو المدير أو المدير المالي	Only the owner, an admin or the finance manager can change the credit limit and payment terms
 حد الترجمة الشهري	Monthly translation allowance
 حد الطلب	Reorder level
 حد الفرق المقبول صفر أو أكثر	The accepted difference is zero or more
@@ -7798,6 +7809,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ساعة سنويا	hours a year
 ساعة سنوياً	hours a year
 ساعة مقابل ميزانية	hours against a budget of
+ساعة من وقته	hours of its time
 ساعة واحدة	one hour
 ساعتان	2 hours
 ساعتين	two hours
@@ -8428,6 +8440,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ضريبة الاستقطاع المستحقة	Withholding tax payable
 ضريبة الاستقطاع على المدفوعات لغير المقيمين مقابل دخل من مصدر في المملكة	Withholding tax on payments to non-residents for income from a source in the Kingdom
 ضريبة البند لا تتجاوز	Line VAT cannot exceed
+ضريبة البنود بنسبة ${rate}% (${tax}) تبتعد عن ضريبة مجموعها (${calc}) بريال أو أكثر — قسّم الفاتورة	The VAT of the lines at ${rate}% (${tax}) differs from the VAT of their total (${calc}) by 1 riyal or more — split the invoice
 ضريبة القيمة المضافة	VAT
 ضريبة القيمة المضافة المتوقعة للربع	Expected VAT for the quarter
 ضريبة المخرجات	Output VAT
@@ -8444,6 +8457,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ضغطة واحدة تحسب إهلاك كل أصل	One click works out each asset's depreciation
 ضمان	warranty
 ضمن الفرق المقبول	within the accepted difference
+ضمن فترة مسير معتمد ومقفلة	is inside an approved, locked payroll period
 ضيافة	hospitality
 ضيّق الفترة لرؤية المزيد	narrow the period to see more
 طابعة	Printer
@@ -10990,6 +11004,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مدة التأجيل من يوم إلى	The deferral is from one day to
 مدة التجربة	Probation period
 مدة التجربة بالأيام	Trial length in days
+مدة التسجيل دون اتصال بين ساعة و	The offline punch window is between 1 hour and
 مدة التنفيذ	Time to complete
 مدة التوريد	Delivery time
 مدة التوريد بالأيام من	Delivery days from
@@ -11746,6 +11761,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مندوبو المبيعات	Sales reps
 منذ	for
 منذ تاريخ	Since
+منذ فتح الجرد	since the count was opened
 منسقة عمليات	Operations Coordinator
 منشآت	Companies
 منشآت تأثرت	Companies affected
@@ -12334,6 +12350,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 هل يتضمن شرط تجديد تلقائي	Does it include an automatic renewal clause
 هنا	here
 هندي	Indian
+هو الفرق بين وقت الجهاز ووقت وصول البصمة إلى الخادم	is the gap between the device's time and when the punch reached the server
 هويات ورخص وشهادات صحية تنتهي	IDs, licences and health cards expiring
 هوية	ID
 هوية أو سجل	ID or CR
@@ -12351,6 +12368,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وأتعهد باستعمالها أثناء العمل والمحافظة عليها	and undertake to use it at work and look after it
 وأتعهد بالمحافظة عليها وإعادتها عند الطلب أو عند انتهاء خدمتي	and undertake to keep it safe and return it on request or when my service ends
 وأجر الساعة	and the hour's wage
+وأجر المالك	and the owner's pay
 وأجهزة المنشأة	company devices
 وأخيرا المستندات والعقود	and last the documents and contracts
 وأرسلها لنفس الجوال	and send it to the same phone
@@ -12691,6 +12709,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وصف للموظف	Description for the employee
 وصف وظيفي	Job description
 وصف وظيفي جديد	New job description
+وصل بعد	Arrived after
 وصل رأيك	your opinion was received
 وصل طلبك	Your application was received
 وصل طلبك إلى الشؤون القانونية	Your request reached legal affairs
@@ -13263,6 +13282,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يعتمد الجميع	Everyone approves
 يعتمده	Approved by
 يعتمدها المدير المالي أو المالك	the finance manager or owner must approve it
+يعدّلها المالك فقط	are changed by the owner only
 يعمل	Working
 يعني أن الالتزامات قصيرة الأجل أكبر من الأصول المتداولة	means short-term obligations are larger than current assets
 يعني تأخرا أو تجاوزا للتكلفة	means behind schedule or over cost
@@ -13396,6 +13416,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يوم في المرة	days at a time
 يوم متبقي	days left
 يوم من العطلة في يوم الراحة الأسبوعية	holiday day(s) on the weekly rest day
+يوم من فترة مسير سابق	days from an earlier payroll period
 يوم واحد	1 day
 يوما	days
 يوما أو أكثر	days or more
@@ -13591,6 +13612,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يُفضّل إضافة السجل التجاري في	Better add the commercial registration in
 يُفضّل بريد مخصص للتوظيف	A mailbox used only for recruitment is best
 يُفعَّل عندما يضيفه مشرف من	it is activated when an admin adds it from
+يُقبل التسجيل دون اتصال إذا وصل خلال	An offline punch is accepted if it arrives within
 يُقدَّم للعامل مكتوبا	given to the worker in writing
 يُقدَّم للعامل مكتوباً	given to the worker in writing
 يُقيد إهلاك شهر	Posts depreciation for month

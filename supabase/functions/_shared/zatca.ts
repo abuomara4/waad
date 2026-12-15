@@ -13,7 +13,8 @@ export type Party = {
   name: string; vat?: string | null; cr?: string | null;
   street?: string | null; building?: string | null; district?: string | null; city?: string | null; postal?: string | null; addNo?: string | null;
 };
-export type Line = { name: string; qty: number; price: number; rate: number; exemptCode?: string | null; exemptReason?: string | null };
+// amount / vat: the line's net and VAT as Waad posted them (sales_invoice_lines / credit_note_lines); when given they are used as they are
+export type Line = { name: string; qty: number; price: number; rate: number; exemptCode?: string | null; exemptReason?: string | null; amount?: number | null; vat?: number | null };
 export type ZDoc = {
   kind: 'invoice' | 'credit' | 'debit';
   type: 'standard' | 'simplified';      // standard = B2B (buyer has a VAT number) → clearance; simplified = B2C → reporting
@@ -39,17 +40,27 @@ export const r2 = (n: number) => { const a = Math.abs(n), c = Number((Number(a.t
 const a2 = (n: number) => r2(n).toFixed(2);
 const SAR = ' currencyID="SAR"';
 
-// money as Waad posts it: line amount = qty × price rounded, line VAT = amount × rate rounded; per-category VAT from the taxable sum
+// money as Waad posts it: line amount = qty × price rounded, line VAT = amount × rate rounded (or the stored figures when the line carries
+// them), and every total is the sum of the lines — the invoice Waad posted (sales_invoices.vat = Σ line VAT, 0003 post_sales_invoice).
+// The VAT breakdown's tax amount is therefore Σ the category's line VAT, not round(taxable × rate): the two differ by the rounding of
+// the lines (ten lines of 1.03 at 15% = 1.50 posted against 1.55). EN 16931 BR-S-09 / BR-CO-17 (ZATCA's validation includes the CEN
+// rules) accept a category tax amount within 1 of taxable × rate rounded; a larger gap would be refused, so it is stopped here.
+const catOf = (l: Line) => l.rate > 0 ? 'S' : (l.exemptCode && /^VATEX-SA-(29|29-7|30)$/.test(l.exemptCode) ? 'E' : 'Z');
+const given = (x: unknown) => x != null && x !== '' && Number.isFinite(Number(x));
 export function totals(d: ZDoc) {
-  const lines = d.lines.map((l, i) => { const amount = r2(l.qty * l.price); return { ...l, i: i + 1, amount, vat: r2(amount * l.rate / 100) }; });
-  const cats = new Map<string, { cat: string; rate: number; taxable: number; code?: string | null; reason?: string | null }>();
+  const lines = d.lines.map((l, i) => {
+    const amount = given(l.amount) ? r2(Number(l.amount)) : r2(l.qty * l.price);
+    return { ...l, i: i + 1, amount, vat: given(l.vat) ? r2(Number(l.vat)) : r2(amount * l.rate / 100) };
+  });
+  const cats = new Map<string, { cat: string; rate: number; taxable: number; tax: number; code?: string | null; reason?: string | null }>();
   for (const l of lines) {
-    const cat = l.rate > 0 ? 'S' : (l.exemptCode && /^VATEX-SA-(29|29-7|30)$/.test(l.exemptCode) ? 'E' : 'Z');
-    const k = cat + '|' + l.rate + '|' + (l.exemptCode || '');
-    const c = cats.get(k) || { cat, rate: l.rate, taxable: 0, code: l.exemptCode, reason: l.exemptReason };
-    c.taxable = r2(c.taxable + l.amount); cats.set(k, c);
+    const cat = catOf(l), k = cat + '|' + l.rate + '|' + (l.exemptCode || '');
+    const c = cats.get(k) || { cat, rate: l.rate, taxable: 0, tax: 0, code: l.exemptCode, reason: l.exemptReason };
+    c.taxable = r2(c.taxable + l.amount); c.tax = r2(c.tax + l.vat); cats.set(k, c);
   }
-  const subs = [...cats.values()].map(c => ({ ...c, tax: r2(c.taxable * c.rate / 100) }));
+  const subs = [...cats.values()];
+  for (const c of subs) if (Math.abs(c.tax - r2(c.taxable * c.rate / 100)) >= 1)
+    throw new Error(`ضريبة البنود بنسبة ${c.rate}% (${c.tax.toFixed(2)}) تبتعد عن ضريبة مجموعها (${r2(c.taxable * c.rate / 100).toFixed(2)}) بريال أو أكثر — قسّم الفاتورة`);
   const net = r2(lines.reduce((a, l) => a + l.amount, 0)), vat = r2(subs.reduce((a, c) => a + c.tax, 0));
   return { lines, subs, net, vat, gross: r2(net + vat) };
 }
@@ -91,7 +102,7 @@ export function invoiceParts(d: ZDoc) {
     + `${el('cbc:AllowanceTotalAmount', '0.00', SAR)}${el('cbc:PrepaidAmount', '0.00', SAR)}${el('cbc:PayableAmount', a2(t.gross), SAR)}</cac:LegalMonetaryTotal>`
     + t.lines.map(l => `<cac:InvoiceLine>${el('cbc:ID', l.i)}${el('cbc:InvoicedQuantity', +l.qty.toFixed(6), ' unitCode="PCE"')}${el('cbc:LineExtensionAmount', a2(l.amount), SAR)}`
       + `<cac:TaxTotal>${el('cbc:TaxAmount', a2(l.vat), SAR)}${el('cbc:RoundingAmount', a2(l.amount + l.vat), SAR)}</cac:TaxTotal>`
-      + `<cac:Item>${el('cbc:Name', l.name)}<cac:ClassifiedTaxCategory>${el('cbc:ID', l.rate > 0 ? 'S' : (l.exemptCode && /^VATEX-SA-(29|29-7|30)$/.test(l.exemptCode) ? 'E' : 'Z'))}${el('cbc:Percent', a2(l.rate))}<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item>`
+      + `<cac:Item>${el('cbc:Name', l.name)}<cac:ClassifiedTaxCategory>${el('cbc:ID', catOf(l))}${el('cbc:Percent', a2(l.rate))}<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item>`
       + `<cac:Price>${el('cbc:PriceAmount', +l.price.toFixed(6), SAR)}</cac:Price></cac:InvoiceLine>`).join('');
   return { head, tail, totals: t };
 }

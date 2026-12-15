@@ -23,6 +23,21 @@ $T -c "create schema if not exists extensions" -c "create extension if not exist
 $T -c "create temp table j(j jsonb)" -c "\copy j from '$W/auth_users.jsonl'" \
    -c "insert into auth.users(id, email, created_at) select (j->>'id')::uuid, j->>'email', coalesce((j->>'created_at')::timestamptz, now()) from j on conflict do nothing" > /dev/null
 say "PASS sign-in accounts loaded"
+# the sign-in methods (Google) and two-step factors (review 2026-12-15): required only in backups that carry them (older ones do not).
+# Each line is JSON, belongs to an account in auth_users.jsonl, and the file is not empty when the live database has such rows.
+for t in identities mfa_factors; do
+  x="$W/auth_$t.jsonl"
+  if [ -f "$x" ]; then
+    python3 - "$x" "$W/auth_users.jsonl" <<'PY' || bad "auth_$t.jsonl is not readable or points at accounts that are not in the backup"
+import json, sys
+users = {json.loads(l)['id'] for l in open(sys.argv[2], encoding='utf-8') if l.strip()}
+rows = [json.loads(l) for l in open(sys.argv[1], encoding='utf-8') if l.strip()]
+sys.exit(0 if all(r.get('user_id') in users for r in rows) else 1)
+PY
+    live=$("${PGBIN}psql" -X -At -d "$DB" -c "select exists(select 1 from auth.$t)" 2>/dev/null || echo f)
+    if [ "$live" = t ] && [ ! -s "$x" ]; then bad "auth_$t.jsonl is empty while the live database has rows"; else say "PASS auth.$t in the backup"; fi
+  else say "note: an older backup without auth.$t"; fi
+done
 "${PGBIN}pg_restore" --no-owner -d "$TEST" "$W/public.dump" 2> "$W/err.log" || true   # with the permissions in the dump (WAD-07)
 n=$(grep -c '^pg_restore: error' "$W/err.log" || true)
 # extensions / platform objects that exist only on Supabase are expected to fail here; real tables must not

@@ -2,7 +2,7 @@
 # Daily database backup, encrypted before it leaves the runner (the repository is public; artifacts can be downloaded
 # by any signed-in GitHub user, so nothing is ever stored unencrypted).
 #   in : DB (connection URI), BACKUP_PASSPHRASE (the owner's own passphrase, kept in a password manager), OUT (folder)
-#   out: $OUT/waad-backup-<date>.tar.gz.enc  =  public schema with its permissions (pg_dump custom format) + sign-in accounts (JSON lines)
+#   out: $OUT/waad-backup-<date>.tar.gz.enc  =  public schema with its permissions (pg_dump custom format) + sign-in accounts, their sign-in methods and two-step factors (JSON lines)
 #        + the stored attachments (files/ + files.tsv with their checksums) + who may run each function / read each table (acl.tsv)
 # Restore: see docs/BACKUP.md.
 set -euo pipefail
@@ -21,8 +21,15 @@ mkdir -p "$OUT"
 fs=0; PGBIN="$PGBIN" python3 .github/scripts/backup_files.py "$W" || fs=$?
 mkdir -p "$W/files"; [ -f "$W/files.tsv" ] || { printf 'path\tbytes\tsha256\n' > "$W/files.tsv"; fs=1; }
 "${PGBIN}psql" -X -q -d "$DB" -v ON_ERROR_STOP=1 -c "\copy (select row_to_json(u) from auth.users u order by u.created_at) to '$W/auth_users.jsonl'"
-printf 'Waad backup %s (UTC)\npublic.dump: pg_restore --no-owner -d <db> public.dump (permissions included; compare with acl.tsv)\nauth_users.jsonl: sign-in accounts, one JSON per line (password hashes only)\nfiles/: the stored attachments by their path, files.tsv: path, bytes, sha256 (upload them to the bucket «files» at the same paths)\n' "$D" > "$W/README.txt"
-tar -C "$W" -czf "$W/b.tar.gz" public.dump auth_users.jsonl acl.tsv files.tsv files README.txt
+# the Google sign-in links and the two-step verification factors (review 2026-12-15): without them a rebuilt project loses the link to
+# Google accounts and every user's second step, so a password alone would pass aal_ok(). The TOTP secrets stay inside the encrypted
+# archive. A failure keeps the rest of the copy and turns the run red, like missing attachments.
+for t in identities mfa_factors; do
+  "${PGBIN}psql" -X -q -d "$DB" -v ON_ERROR_STOP=1 -c "\copy (select row_to_json(x) from auth.$t x order by x.created_at) to '$W/auth_$t.jsonl'" \
+    || { echo "::warning::auth.$t could not be copied"; rm -f "$W/auth_$t.jsonl"; fs=1; }
+done
+printf 'Waad backup %s (UTC)\npublic.dump: pg_restore --no-owner -d <db> public.dump (permissions included; compare with acl.tsv)\nauth_users.jsonl: sign-in accounts, one JSON per line (password hashes only)\nauth_identities.jsonl: how each account signs in (e-mail, Google), one JSON per line\nauth_mfa_factors.jsonl: two-step verification factors (TOTP secrets: keep this archive encrypted), one JSON per line\nfiles/: the stored attachments by their path, files.tsv: path, bytes, sha256 (upload them to the bucket «files» at the same paths)\n' "$D" > "$W/README.txt"
+tar -C "$W" -czf "$W/b.tar.gz" public.dump auth_users.jsonl $(cd "$W" && ls auth_identities.jsonl auth_mfa_factors.jsonl 2>/dev/null) acl.tsv files.tsv files README.txt
 openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE -in "$W/b.tar.gz" -out "$OUT/waad-backup-$D.tar.gz.enc"
 rm -rf "$W"
 echo "backup ready: $OUT/waad-backup-$D.tar.gz.enc ($(du -h "$OUT/waad-backup-$D.tar.gz.enc" | cut -f1))"

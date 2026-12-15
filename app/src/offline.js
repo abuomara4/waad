@@ -78,6 +78,14 @@ function offPosSale(shift, doc, cash, card, lines, total) {
   printBlock(n, tr('إيصال مؤقت'));
   toast(tr('لا يوجد اتصال: حُفظ البيع على جهازك ويُرسل عند عودة الاتصال'));
 }
+// how long after the device's time an offline punch reached the server (0261); over 2 hours is marked for review
+const offLag = r => {
+  const lag = [[r.in_offline, r.check_in, r.in_recv_at], [r.out_offline, r.check_out, r.out_recv_at]]
+    .filter(x => x[0] && x[1] && x[2]).map(x => (new Date(x[2]) - new Date(x[1])) / 36e5);
+  if (!lag.length) return '—';
+  const h = Math.max(...lag);
+  return `<span class="num ${h > 2 ? 'bad' : ''}">${h < 1 ? Math.max(0, Math.round(h * 60)) + ' ' + esc(tr('دقيقة')) : h.toFixed(1) + ' ' + esc(tr('ساعة'))}</span>`;
+};
 // settings + what this device still holds + offline punches for HR
 VIEWS['#/offline'] = async page => {
   const hrOk = has('owner', 'admin', 'hr'), finOk = has('owner', 'admin', 'finance'), c = S.company || {};
@@ -85,7 +93,8 @@ VIEWS['#/offline'] = async page => {
   const em = punches.length ? await employeesMap() : {}, q = offQ(), errs = LS.get(offKey() + '.err') || [];
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('العمل دون اتصال'))}</h1><div class="muted">${esc(tr('عند انقطاع الإنترنت يستمر تسجيل الحضور والبيع في نقطة البيع، ويُحفظ على الجهاز ثم يُرسل تلقائيا عند عودة الاتصال، مع علامة «دون اتصال» للمراجعة.'))}</div></div></div>
     ${hrOk || finOk ? `<div class="card"><h2>${esc(tr('الإعدادات'))}</h2>
-      ${hrOk ? `<label class="row" style="gap:8px"><input type="checkbox" id="ofa" style="width:auto" ${c.att_offline ? 'checked' : ''}> ${esc(tr('السماح بتسجيل الحضور دون اتصال (حتى 48 ساعة)'))}</label>` : ''}
+      ${hrOk ? `<label class="row" style="gap:8px"><input type="checkbox" id="ofa" style="width:auto" ${c.att_offline ? 'checked' : ''}> ${esc(tr('السماح بتسجيل الحضور دون اتصال'))}</label>
+        <label class="row" style="gap:8px;margin-top:6px">${esc(tr('يُقبل التسجيل دون اتصال إذا وصل خلال'))} <input type="number" id="ofh" min="1" max="48" style="width:5em" value="${esc(c.att_offline_hours || 12)}"> ${esc(tr('ساعة من وقته (حتى 48)'))}</label>` : ''}
       ${finOk ? `<label class="row" style="gap:8px;margin-top:6px"><input type="checkbox" id="ofp" style="width:auto" ${c.pos_offline ? 'checked' : ''}> ${esc(tr('السماح بالبيع دون اتصال في نقطة البيع (نقدا أو شبكة، حتى 72 ساعة)'))}</label>
         <p class="small muted">${esc(tr('البيع دون اتصال يطبع إيصالا مؤقتا، وتصدر الفاتورة الضريبية المبسطة وتُرسل للهيئة عند عودة الاتصال. راجع متطلبات هيئة الزكاة والضريبة والجمارك لنشاطك قبل تفعيله.'))}</p>` : ''}
       <p class="small muted">${esc(tr('وقت البصمة دون اتصال هو وقت جهاز الموظف، لذلك تظهر للموارد البشرية بعلامة خاصة لمراجعتها.'))}</p></div>` : ''}
@@ -93,9 +102,12 @@ VIEWS['#/offline'] = async page => {
       ${errs.length ? `<h3>${esc(tr('رُفض من الخادم'))}</h3><ul class="small">${errs.map(x => `<li><span class="num">${esc(new Date(x.at).toLocaleString('sv-SE').slice(0, 16))}</span> · ${esc(tr(x.kind === 'clock' ? 'بصمة' : 'بيع'))}: <span class="bad">${esc(x.msg)}</span></li>`).join('')}</ul><button class="btn sm" id="ofe">${esc(tr('مسح القائمة'))}</button>` : ''}</div>
     ${hrOk ? `<div class="card"><h2>${esc(tr('بصمات سُجّلت دون اتصال'))}</h2>${tbl([{ t: 'اليوم', h: r => fdate(r.day) }, { t: 'الموظف', h: r => esc((em[r.employee_id] || {}).full_name || '') },
       { t: 'الحضور', h: r => `<span class="num">${r.check_in ? new Date(r.check_in).toLocaleTimeString('en-GB').slice(0, 5) : '—'}</span>${r.in_offline ? ` <span class="badge wait">${esc(tr('دون اتصال'))}</span>` : ''}` },
-      { t: 'الانصراف', h: r => `<span class="num">${r.check_out ? new Date(r.check_out).toLocaleTimeString('en-GB').slice(0, 5) : '—'}</span>${r.out_offline ? ` <span class="badge wait">${esc(tr('دون اتصال'))}</span>` : ''}` }], punches, { empty: 'لا توجد بصمات دون اتصال' })}</div>` : ''}`;
+      { t: 'الانصراف', h: r => `<span class="num">${r.check_out ? new Date(r.check_out).toLocaleTimeString('en-GB').slice(0, 5) : '—'}</span>${r.out_offline ? ` <span class="badge wait">${esc(tr('دون اتصال'))}</span>` : ''}` },
+      { t: 'وصل بعد', h: r => offLag(r) }], punches, { empty: 'لا توجد بصمات دون اتصال' })}
+      <p class="small muted">${esc(tr('«وصل بعد» هو الفرق بين وقت الجهاز ووقت وصول البصمة إلى الخادم؛ الفرق الكبير يستحق المراجعة.'))}</p></div>` : ''}`;
   const set = (a, p) => async ev => { try { await db.rpc('offline_set', { p_company: S.cid, p_att: a ? ev.target.checked : null, p_pos: p ? ev.target.checked : null }); if (a) S.company.att_offline = ev.target.checked; if (p) S.company.pos_offline = ev.target.checked; offCtxSave(); toast(tr('تم الحفظ')); } catch (e) { ev.target.checked = !ev.target.checked; toast(e.message); } };
   if ($('#ofa', page)) $('#ofa', page).onchange = set(true, false);
+  if ($('#ofh', page)) $('#ofh', page).onchange = async ev => { const h = +ev.target.value; try { await db.rpc('att_offline_hours_set', { p_company: S.cid, p_hours: h }); S.company.att_offline_hours = h; toast(tr('تم الحفظ')); } catch (e) { ev.target.value = c.att_offline_hours || 12; toast(e.message); } };
   if ($('#ofp', page)) $('#ofp', page).onchange = set(false, true);
   if ($('#ofs', page)) $('#ofs', page).onclick = () => offFlush(true);
   if ($('#ofe', page)) $('#ofe', page).onclick = () => { LS.set(offKey() + '.err', null); route(); };

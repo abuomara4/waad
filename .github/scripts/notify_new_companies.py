@@ -10,9 +10,9 @@
 10. approvers reminded of late requests; companies' webhooks delivered (signed); scheduled custom reports (a link only).
 Channels (each optional, set as repository secrets):
   e-mail   : NOTIFY_GMAIL_USER + NOTIFY_GMAIL_APP_PASSWORD (a Google «App password»); team mail goes to NOTIFY_EMAIL_TO or to itself
-  WhatsApp : CALLMEBOT_PHONE + CALLMEBOT_APIKEY (free CallMeBot key for your own number) — team notices only
-  WhatsApp (official, Meta Cloud API): WA_TOKEN + WA_PHONE_ID + WA_TO (+ WA_TEMPLATE) — see wa_cloud.py
-  Telegram : TELEGRAM_BOT_TOKEN (from @BotFather) + TELEGRAM_CHAT_ID (your id, e.g. from @userinfobot; send /start to the bot first) — team notices only
+  WhatsApp (official, Meta Cloud API): WA_TOKEN + WA_PHONE_ID + WA_TO (+ WA_TEMPLATE) — see wa_cloud.py; team notices only, and they carry
+             only the count and the admin-site link (no names, e-mails, phones or ticket text: owner's decision «official WhatsApp only»,
+             review 2026-12-15; CallMeBot and Telegram were removed)
 Something is marked as done only after it was delivered; with no channel set nothing is marked."""
 import hashlib, hmac, json, os, re, smtplib, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 from email.mime.text import MIMEText
@@ -26,7 +26,6 @@ db = re.sub(r'\s', '', os.environ.get('DB', ''))
 if not TEST and not db.startswith(('postgres://', 'postgresql://')):
     print('::error::SUPABASE_DB_URL is missing or not a connection URI'); sys.exit(1)
 USER, PW = os.environ.get('NOTIFY_GMAIL_USER', '').strip(), re.sub(r'\s', '', os.environ.get('NOTIFY_GMAIL_APP_PASSWORD', ''))
-WA_PHONE, WA_KEY = re.sub(r'[^\d+]', '', os.environ.get('CALLMEBOT_PHONE', '')), os.environ.get('CALLMEBOT_APIKEY', '').strip()
 
 def psql(q):
     return subprocess.run(['psql', '-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', '-d', db, '-c', q], check=True, capture_output=True, text=True).stdout.strip()
@@ -50,27 +49,8 @@ def mail(to, subject, body, html=None, files=()):
     except Exception as e:
         print('::warning::e-mail not sent:', type(e).__name__); return False
 
-def whatsapp(text):
-    if not (WA_PHONE and WA_KEY): return False
-    try:
-        q = urllib.parse.urlencode({'phone': WA_PHONE, 'text': text, 'apikey': WA_KEY})
-        with urllib.request.urlopen('https://api.callmebot.com/whatsapp.php?' + q, timeout=30) as r:
-            return r.status == 200
-    except Exception as e:
-        print('::warning::WhatsApp not sent:', type(e).__name__); return False
-
-TG_TOKEN, TG_CHAT = os.environ.get('TELEGRAM_BOT_TOKEN', '').strip(), os.environ.get('TELEGRAM_CHAT_ID', '').strip()
 import report_pdf   # the weekly dashboard report (PDF)
 import wa_cloud   # official WhatsApp (Meta Cloud API) — .github/scripts/wa_cloud.py
-def telegram(text):
-    if not (TG_TOKEN and TG_CHAT): return False
-    try:
-        data = urllib.parse.urlencode({'chat_id': TG_CHAT, 'text': text[:4000], 'disable_web_page_preview': 'true'}).encode()
-        with urllib.request.urlopen('https://api.telegram.org/bot%s/sendMessage' % TG_TOKEN, data=data, timeout=30) as r:
-            return r.status == 200
-    except Exception as e:
-        print('::warning::Telegram not sent:', type(e).__name__); return False
-
 # ---------- 1. new requests → the Waad team ----------
 def team():
     rows = [{'company_id': None, 'name': 'رسالة تجربة من وعد', 'email': 'test@example.com', 'at': 'الآن'}] if TEST else json.loads(psql("""select coalesce(json_agg(x), '[]') from (
@@ -83,10 +63,10 @@ def team():
         print('no new requests'); return
     lines = ['• %s — %s — %s' % (r['name'], ' · '.join(x for x in (r['email'], r.get('phone'), r.get('city'), r.get('size') and r['size'] + ' موظف') if x) or '—', r['at']) for r in rows]
     title = 'وعد: ' + ar_n(len(rows), 'طلب تجربة جديد', 'طلبا تجربة جديدان', 'طلبات تجربة جديدة', 'طلب تجربة جديدا')
-    body = title + '\n\n' + '\n'.join(lines) + '\n\nللقبول افتح لوحة الإدارة ← المنشآت:\n' + ADMIN   # WhatsApp / Telegram keep the short text
+    body = title + ' — للقبول افتح لوحة الإدارة ← المنشآت: ' + ADMIN   # WhatsApp: the count and the link only, never names, e-mails or phones
     mtext, mhtml = letter(title.replace('وعد: ', ''), ['وصلت طلبات جديدة لتجربة وعد، وتنتظر القبول من لوحة الإدارة:'], box=('', [l.lstrip('• ') for l in lines]), tone='info',
                           btn=(ADMIN, 'افتح لوحة الإدارة'), team=True)
-    sent = [n for n, ok in (('email', mail(os.environ.get('NOTIFY_EMAIL_TO', '').strip() or USER, title, mtext, mhtml)), ('whatsapp', whatsapp(body)), ('whatsapp-official', wa_cloud.send(body)), ('telegram', telegram(body))) if ok]
+    sent = [n for n, ok in (('email', mail(os.environ.get('NOTIFY_EMAIL_TO', '').strip() or USER, title, mtext, mhtml)), ('whatsapp-official', wa_cloud.send(body))) if ok]
     if TEST:
         print('test message sent by %s' % (' + '.join(sent) or 'nothing — check the secrets')); sys.exit(0 if sent else 1)
     if not sent:
@@ -362,11 +342,10 @@ def support_team():
     if not rows: return
     kinds = {'question': 'سؤال', 'problem': 'مشكلة', 'suggestion': 'اقتراح'}
     title = 'وعد: ' + ar_n(len(rows), 'طلب دعم جديد', 'طلبا دعم جديدان', 'طلبات دعم جديدة', 'طلب دعم جديدا')
-    body = title + '\n\n' + '\n\n'.join('• [%s] %s — %s (%s)\n%s' % (kinds.get(r['kind'], r['kind']), r['subject'], r['name'], r['author'] or '—', r['body']) for r in rows) \
-        + '\n\nللرد افتح لوحة الإدارة ← طلبات الدعم:\n' + ADMIN + '#/support'
+    body = title + ' — للرد افتح لوحة الإدارة ← طلبات الدعم: ' + ADMIN + '#/support'   # WhatsApp: no ticket text or author
     mtext, mhtml = letter(title.replace('وعد: ', ''), ['وصلت طلبات دعم جديدة من العملاء:'], box=('', ['[%s] %s — %s (%s): %s' % (kinds.get(r['kind'], r['kind']), r['subject'], r['name'], r['author'] or '—', r['body'][:300]) for r in rows]), tone='info',
                           btn=(ADMIN + '#/support', 'افتح طلبات الدعم'), team=True)
-    sent = [n for n, ok in (('email', mail(os.environ.get('NOTIFY_EMAIL_TO', '').strip() or USER, title, mtext, mhtml)), ('whatsapp', whatsapp(body)), ('whatsapp-official', wa_cloud.send(body)), ('telegram', telegram(body))) if ok]
+    sent = [n for n, ok in (('email', mail(os.environ.get('NOTIFY_EMAIL_TO', '').strip() or USER, title, mtext, mhtml)), ('whatsapp-official', wa_cloud.send(body))) if ok]
     if sent:
         psql('update public.support_tickets set notified_at = now() where id in (%s)' % ','.join("'%s'" % r['id'] for r in rows))
         print('support: told the team about %d request(s)' % len(rows))
@@ -378,10 +357,10 @@ def team_owner_pw():
        where q.status = 'open' and q.team_notified_at is null and q.created_at > now() - interval '24 hours' order by q.created_at limit 20) x"""))
     if not rows: return
     title = 'وعد: ' + ar_n(len(rows), 'طلب استعادة كلمة مرور مالك', 'طلبا استعادة كلمة مرور مالك', 'طلبات استعادة كلمة مرور مالك', 'طلب استعادة كلمة مرور مالك')
-    body = title + '\n\n' + '\n'.join('• ' + r['name'] for r in rows) + '\n\nاتصل بالمالك على جواله المسجّل وتأكد أنه هو، ثم أصدر الكلمة من لوحة الإدارة (الرئيسية):\n' + ADMIN + '#/home'
+    body = title + ' — اتصل بالمالك على جواله المسجّل وتأكد أنه هو، ثم أصدر الكلمة من لوحة الإدارة (الرئيسية): ' + ADMIN + '#/home'   # WhatsApp: no company names
     mtext, mhtml = letter(title.replace('وعد: ', ''), ['مالك منشأة نسي كلمة مروره وطلب المساعدة. اتصل به على جواله المسجّل في المنشأة وتأكد أنه هو قبل إصدار كلمة مؤقتة. الطلب صالح 24 ساعة.'],
                           box=('', [r['name'] for r in rows]), btn=(ADMIN + '#/home', 'افتح الطلبات'), team=True)
-    sent = [n for n, ok in (('email', mail(os.environ.get('NOTIFY_EMAIL_TO', '').strip() or USER, title, mtext, mhtml)), ('whatsapp', whatsapp(body)), ('whatsapp-official', wa_cloud.send(body)), ('telegram', telegram(body))) if ok]
+    sent = [n for n, ok in (('email', mail(os.environ.get('NOTIFY_EMAIL_TO', '').strip() or USER, title, mtext, mhtml)), ('whatsapp-official', wa_cloud.send(body))) if ok]
     if sent:
         psql('update public.owner_password_requests set team_notified_at = now() where id in (%s)' % ','.join("'%s'" % r['id'] for r in rows))
         print('owner password: told the team about %d request(s)' % len(rows))

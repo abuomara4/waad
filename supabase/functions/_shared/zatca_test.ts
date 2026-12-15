@@ -84,3 +84,18 @@ Deno.test('VAT rounding matches Postgres round(numeric, 2): half away from zero 
   let bad = 0; for (let c = 1; c <= 50000; c++) if (Math.floor((c * 15 + 50) / 100) !== Math.round(r2((c / 100) * 0.15) * 100)) bad++;
   if (bad) throw new Error(bad + ' prices round differently from the books');
 });
+
+Deno.test('totals equal what Waad posted: the category VAT is the sum of the line VAT (review 2026-12-15, 0262)', () => {
+  const ten = totals({ ...simp, lines: Array.from({ length: 10 }, () => ({ name: 'x', qty: 1, price: 1.03, rate: 15 })) });
+  assertEquals([ten.net, ten.vat, ten.gross, ten.subs[0].tax], [10.3, 1.5, 11.8, 1.5]);   // the books: 10.30 + 1.50 = 11.80 (not 1.55)
+  const three = totals({ ...simp, lines: Array.from({ length: 3 }, () => ({ name: 'x', qty: 1, price: 0.1, rate: 15 })) });
+  assertEquals([three.vat, three.gross], [0.06, 0.36]);
+  // the stored figures are used as they are (zatca_doc_data sends amount and vat)
+  const st = totals({ ...simp, lines: [{ name: 'قهوة', qty: 1, price: 14.5, rate: 15, amount: 14.5, vat: 2.18 }, { name: 'x', qty: 34.3, price: 302.65, rate: 15, amount: 10380.9, vat: 1557.14 }] });
+  assertEquals([st.net, st.vat, st.gross], [10395.4, 1559.32, 11954.72]);
+  const x = hashedXml({ ...simp, lines: Array.from({ length: 10 }, () => ({ name: 'x', qty: 1, price: 1.03, rate: 15 })) });
+  assert(x.includes('<cac:TaxTotal><cbc:TaxAmount currencyID="SAR">1.50</cbc:TaxAmount></cac:TaxTotal>') && x.includes('<cbc:PayableAmount currencyID="SAR">11.80</cbc:PayableAmount>')
+    && x.includes('<cbc:TaxableAmount currencyID="SAR">10.30</cbc:TaxableAmount><cbc:TaxAmount currencyID="SAR">1.50</cbc:TaxAmount>'));
+  // a gap of 1 riyal or more between Σ line VAT and the category's taxable × rate would be refused by BR-S-09: stopped before signing
+  assertThrows(() => totals({ ...simp, lines: Array.from({ length: 300 }, () => ({ name: 'x', qty: 1, price: 0.03, rate: 15 })) }), Error, 'قسّم');
+});
