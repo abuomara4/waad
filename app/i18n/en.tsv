@@ -332,6 +332,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أشهر و	months and
 أصحاب المنشآت يسألون	Business owners ask
 أصدر أول فاتورة	Issue your first invoice
+أصدر إشعارا دائنا بتاريخ اليوم	issue a credit note dated today
 أصدر إشعارا دائنا عليه ثم فاتورة صحيحة جديدة	issue a credit note on it, then a new correct invoice
 أصدر إشعاراً دائناً عليه ثم فاتورة صحيحة جديدة	issue a credit note on it, then a new correct invoice
 أصدر له شهادة خدمة	issue a service certificate instead
@@ -497,6 +498,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أعمدة مطلوبة غير موجودة	Missing required columns
 أغسطس	August
 أغلقت المنشأة الطلب	The company closed the request
+أغلقه بدلا من حذفه	close it instead of deleting it
 أفضل ما في العمل هنا	The best thing about working here
 أفضل نتيجة	Best score
 أفغاني	Afghan
@@ -1248,6 +1250,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إقفال الفترات	Period closing
 إقفال الفترات المالية	Closed financial periods
 إقفال الفترات والسنة	Period & year closing
+إقفال الفترات يتم من شاشة إقفال الفترة فقط	Periods are closed only from the period-close screen
 إقفال الفترة	Close period
 إقفال الفترة حتى	Close the period through
 إقفال حتى تاريخ	Close through date
@@ -1690,6 +1693,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ادفع الأقساط السابقة أولاً	Pay the earlier instalments first
 ادفع بعد أول مسير صحيح	Pay after your first correct payroll
 اذكر تفاصيل التعارض	Describe the conflict
+اذكر كل بند مرة واحدة بكميته المنفذة حتى تاريخه	list each item once with its quantity done to date
 اربط البريد الذي تستقبل عليه المنشأة طلبات التوظيف	Connect the mailbox where the company receives job applications
 اربط الطلب بالمشكلة من نافذة الطلب	Link a ticket to the problem from the ticket window
 اربط الفرصة بالحملة من صفحة الفرصة	link the opportunity to the campaign from its page
@@ -2678,6 +2682,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 البلد	Country
 البند	Line
 البند غير موجود في هذا المشروع	The item is not in this project
+البند مكرر في المستخلص	The item is repeated in the claim
 البند مُطالَب به في مستخلص معتمد	The item is in an approved claim
 البنك	Bank
 البنك الأهلي السعودي	Saudi National Bank
@@ -2702,6 +2707,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 البيانات الشخصية	Personal details
 البيع الآجل لعميل مسجّل	A credit sale needs a registered customer
 البيع اليومي	Daily sales
+البيع بنسبة	selling at
 البيع دون اتصال غير مفعّل في منشأتك	Offline sales are not enabled in your company
 البيع دون اتصال يطبع إيصالا مؤقتا	An offline sale prints a temporary receipt
 البيع والشراء	Sales and purchases
@@ -3716,6 +3722,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 العميل أو المورد لا يخص هذه المنشأة	The customer or supplier does not belong to this company
 العميل غير موجود	Customer not found
 العميل مدين والمورد دائن	A customer is a debit and a supplier a credit
+العميل والقيمة والمحتجز والدفعة المقدمة	the customer, value, retention and advance
 العميل والمورد	Customer and supplier
 العنوان	Address
 العنوان المختصر	Short address
@@ -3782,6 +3789,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الفاتورة بانتظار الاعتماد	The bill is waiting for approval
 الفاتورة تصل الشهر القادم	the invoice arrives next month
 الفاتورة غير موجودة	Invoice not found
+الفاتورة في فترة مقفلة	The invoice is in a closed period
 الفاتورة مرسلة إلى زاتكا ولا تُلغى	The invoice was sent to ZATCA and cannot be voided
 الفاتورة مرفوضة	The bill was rejected
 الفاتورة مسددة	The invoice is paid
@@ -4002,6 +4010,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الكمية المفحوصة	Quantity checked
 الكمية المقترحة	Suggested qty
 الكمية المنفذة أكبر من كمية العقد في البند	The quantity done is more than the contract quantity for item
+الكمية المنفذة لا تكون سالبة	The quantity done cannot be negative
 الكمية غير المخزّنة في موقع لا تكفي	The quantity not placed in a bin is not enough
 الكمية غير صحيحة	Invalid quantity
 الكمية في الموقع	The quantity in bin
@@ -5290,6 +5299,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بند غير معروف	Unknown step
 بند غير موجود في الأمر	Line not in this order
 بند غير موجود في الفاتورة	Line not found on the invoice
+بند ليس من بنود عقد هذا المشروع	An item that is not in this project's contract
 بندا في الطلب	lines per request
 بنداً في الطلب	lines per request
 بنسب تحددها المنشأة من خبرتها في التحصيل	at rates the company sets from its collection experience
@@ -5561,6 +5571,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تتجاوز العهدة سقفها	The fund would exceed its ceiling
 تتجاوز الميزانية بـ	is over budget by
 تتحدث تلقائيا كل	Refreshes itself every
+تتغير شروط عقده بأمر تغيير	its contract terms change through a change order
 تتغير مع الكمية	moves with quantity
 تتكرر	repeating
 تتوقف الإشعارات إليه	Notifications to it stop
@@ -7062,6 +7073,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 خارجية	Abroad
 خاسرة	Lost
 خاصة به	Their own
+خاضع للضريبة	is subject to VAT
 خالد الدوسري	Khalid Al-Dosari
 خانة تكتبها وقت التعبئة	A field you type when filling
 خانة غير معروفة	Unknown box
@@ -7860,6 +7872,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 سجلات الموظفين ورواتبهم ومديريهم المباشرين	Employee records, pay and direct managers
 سجلات الموظفين ورواتبهم ومديريهم المباشرين، أو انقلهم من نظامك السابق أو من Excel كما هي من «الانتقال إلى وعد».	Staff records, salaries and line managers, or move them from your previous system or Excel as they are from «Moving to Waad».
 سجّل آيبان كل موظف	Record every employee's IBAN
+سجّل إشعارا مدينا أو مرتجعا بتاريخ اليوم	record a debit note or a return dated today
 سجّل استلام المبلغ في البنك الآن	Record the amount received in the bank now
 سجّل الإرجاع أولا	Record the return first
 سجّل الإقامة ورخصة العمل وجواز السفر	record the iqama, work permit and passport
@@ -8161,6 +8174,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 شروط الاستخدام	Terms of Use
 شروط الدفع	Payment terms
 شروط الدفع والتسليم	Payment and delivery terms
+شروط عقد المشروع	The project's contract terms
 شريحة اتصال	SIM card
 شريط تنبيه أعلى الموقع	Notice bar at the top of the website
 شريك في المكتب	Partner at the firm
@@ -10426,6 +10440,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 للمالك والإدارة المالية	For the owner and finance management
 للمالك والمالية فقط	Owner and finance only
 للمالك ومدير النظام فقط	For the owner and the system admin only
+للمبيعات والمالية	are for sales and finance
 للمحدد المدة	for a fixed term
 للمدير المباشر	For direct managers
 للمراجعة	for review
@@ -10438,6 +10453,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 للمسلمين	for Muslims
 للمشاريع بسعر ثابت أو بالمستخلصات	For fixed-price or claims projects
 للمشروع	for the project
+للمشروع مستخلصات معتمدة	The project has approved claims
+للمشروع مستخلصات معتمدة فلا يُحذف	The project has approved claims, so it is not deleted
 للمفاتيح المسموح لها بالإضافة	for keys allowed to add
 للمنضم والمغادر	for joiners and leavers
 للموردين خلال	Due to suppliers within
@@ -10833,6 +10850,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مثل إيجار سنة	such as a year's rent
 مثل الإيجار المدفوع مقدما لسنة	such as rent paid a year ahead
 مثل البوابة الرئيسية	such as the main gate
+مثل التصدير أو الأدوية	such as exports or medicines
 مثل العمولات	such as charges
 مثل القروض طويلة الأجل ومخصص نهاية الخدمة	such as long-term loans and the end-of-service provision
 مثل المخصصات غير المستخدمة	such as unused provisions
@@ -12737,6 +12755,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وعيد الأضحى	and Eid al-Adha
 وغطاء خطابات الضمان	and guarantee margins
 وفاتورة مبيعات عادية	and a normal sales invoice
+وفتحها للمالك	and reopening them is for the owner
 وفجوات الجدارات مع وصفه الوظيفي	competency gaps against the job description
 وفريق وعد يراجع الطلب ويفعّل لك التجربة قريبا	and the Waad team will review it and start your trial soon
 وفريق وعد يراجع الطلب ويفعّل لك التجربة قريباً	and the Waad team will review it and start your trial soon
@@ -12810,6 +12829,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ولا تُعرض إلا من رأيين فأكثر	and are shown only from two answers
 ولا تُعرض النتائج إلا بعد	and results show only after
 ولا تُفوتر بضاعة لم تُستلم	goods not received cannot be billed
+ولا تُلغى حتى لا يتغير إقرارها	and is not voided so its return does not change
 ولا شبكة داخلية	nor an internal network
 ولا شيء غيره	nothing else
 ولا مقابل الإشعار إن لم يُراعَ	or pay in lieu of notice if notice was not given
@@ -13095,6 +13115,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يحتاج تحديثاً في التأمينات	Needs updating in GOSI
 يحتاج تصحيحا قبل الرفع	Needs fixing before upload
 يحتاج تصحيحاً قبل الرفع	Needs fixing before upload
+يحتاج رمز الإعفاء من زاتكا في بطاقة الصنف	needs the ZATCA exemption code on the item card
 يحتاج ضبط	Needs attention
 يحتاج مبيعات شهرية	Needs monthly sales of
 يحتاج متابعة	Needs follow-up

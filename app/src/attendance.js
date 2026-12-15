@@ -334,7 +334,7 @@ async function teamOverlap(r) {
   if (r.kind !== 'leave' || !r.from_date || !r._emp) return '';
   const os = await db.get('requests', { company_id: 'eq.' + S.cid, kind: 'eq.leave', status: 'in.(approved,pending)', from_date: 'lte.' + r.to_date, to_date: 'gte.' + r.from_date, employee_id: 'neq.' + r.employee_id }).catch(() => []);
   if (!os.length) return '<p class="small ok">لا أحد من الفريق في إجازة خلال هذه الفترة.</p>';
-  const em = await db.get('employees', { id: 'in.(' + [...new Set(os.map(o => o.employee_id))].join(',') + ')', select: 'id,full_name,manager_id,department_id' }).catch(() => []);
+  const em = await db.get('employees', { id: 'in.(' + [...new Set(os.map(o => o.employee_id))].join(',') + ')', select: 'id,full_name,manager_id,department_id' }).catch(() => []).then(r => withTeam(r, [...new Set(os.map(o => o.employee_id))]));
   const mates = em.filter(x => (r._emp.manager_id && x.manager_id === r._emp.manager_id) || (r._emp.department_id && x.department_id === r._emp.department_id));
   if (!mates.length) return '<p class="small ok">لا أحد من الفريق في إجازة خلال هذه الفترة.</p>';
   return `<div class="note" style="margin:8px 0"><span>في إجازة خلال نفس الفترة من الفريق:</span> ${mates.map(x => { const o = os.find(z => z.employee_id === x.id); return `<b>${esc(x.full_name)}</b>` + ` <span class="num small">(${o.from_date} → ${o.to_date}${o.status === 'pending' ? '، بانتظار الاعتماد' : ''})</span>`; }).join('، ')}</div>`;

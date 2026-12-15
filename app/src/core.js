@@ -315,7 +315,8 @@ const moneyN = v => (v == null || v === '' ? '—' : Number(v).toLocaleString('e
 const curSign = () => { const c = typeof S !== 'undefined' && S.company && S.company.book_currency; return c && c !== 'SAR' ? c + '\u00A0' : '\u20C1\u00A0'; };   // 0229: a group company keeping its books in another currency
 const money = v => (v == null || v === '' ? '—' : '\u2066' + curSign() + moneyN(v) + '\u2069');
 const n0 = v => Number(v || 0);
-const r2 = v => Math.round((n0(v) + Number.EPSILON) * 100) / 100;
+// half away from zero on the decimal value, as the database rounds (review 2026-12-15: 16.675 gave 16.67 here and 16.68 in the books)
+const r2 = v => { const n = n0(v), a = Math.abs(n), c = Number((Number(a.toPrecision(12)) * 100).toPrecision(12)); return Math.sign(n) * Math.round(c) / 100 || 0; };
 const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);   // Riyadh (UTC+3, no DST), like the database
 const firstOfMonth = () => today().slice(0, 8) + '01';
 // a number with its word in correct Arabic (1 / 2 / 3–10 / 11+); in English the plain plural
@@ -711,7 +712,7 @@ async function loadContext(pre) {
   const [[co], [sub], , fp, me, pf, team, grp, plan, , prj0, dlv0] = await Promise.all([db.get('companies', { id: 'eq.' + S.cid }), db.get('company_subscriptions', { company_id: 'eq.' + S.cid }).catch(() => []), preloadNames(),
     fr.length ? db.get('finance_permissions', { company_id: 'eq.' + S.cid, role: 'in.(' + fr.join(',') + ')', select: 'perm' }) : [],
     S.emp ? db.get('employees', { id: 'eq.' + S.emp }) : [], S.emp ? db.get('petty_funds', { employee_id: 'eq.' + S.emp, select: 'id', limit: 1 }).catch(() => []) : [],
-    S.emp ? db.get('employees', { company_id: 'eq.' + S.cid, manager_id: 'eq.' + S.emp, end_date: 'is.null', select: 'id', limit: 1 }).catch(() => []) : [],
+    S.emp ? db.rpc('my_team', { p_company: S.cid }).then(r => (r || []).filter(e => !e.end_date).slice(0, 1)).catch(() => []) : [],
     // the group this account owns (0140/0141): adds «المجموعة» under the dashboard once known
     c.group_id ? db.rpc('my_group').catch(() => null) : null,
     // the plan (0172): reports by e-mail, the interactive report, forecasts, branches, groups and the API are in «ريادة»
@@ -1365,14 +1366,19 @@ window.addEventListener('hashchange', () => { const d = document.getElementById(
 
 /* ===== shared look-ups ===== */
 const cache = {};
-async function employeesMap(force) { if (force || !cache.emps) { cache.emps = await db.get('employees', { company_id: 'eq.' + S.cid, order: 'emp_no' }); } const m = {}; cache.emps.forEach(e => m[e.id] = e); return m; }
+// a manager reads his team through my_team (0260): who they are, never pay or ID numbers; the full rows are for HR, finance and the owner
+const teamOnly = () => !!S.emp && !has('owner', 'admin', 'hr', 'finance') && !(S.perms && S.perms.has('hr_emp'));
+async function teamRows() { return teamOnly() ? await db.rpc('my_team', { p_company: S.cid }).catch(() => []) : []; }
+async function withTeam(rows, ids) { if (!teamOnly()) return rows; const have = new Set(rows.map(r => r.id)), t = await teamRows();
+  return rows.concat(t.filter(r => !have.has(r.id) && (!ids || ids.includes(r.id)))); }
+async function employeesMap(force) { if (force || !cache.emps) { cache.emps = await withTeam(await db.get('employees', { company_id: 'eq.' + S.cid, order: 'emp_no' })); } const m = {}; cache.emps.forEach(e => m[e.id] = e); return m; }
 async function pendingForMe() {
   // two round trips instead of five (the server is far away: each wait is ~0.6 s)
   const [reqs, del] = await Promise.all([db.get('requests', { company_id: 'eq.' + S.cid, status: 'eq.pending', order: 'created_at' }),
     db.rpc('delegated_pending', { p_company: S.cid }).catch(() => [])]);   // requests that reach me through a delegation (0135)
   if (!reqs.length) return [];
   const ids = [...new Set(reqs.map(r => r.employee_id))], own0 = has('owner', 'admin');
-  const [emps, ms, buyers] = await Promise.all([db.get('employees', { id: 'in.(' + ids.join(',') + ')', select: 'id,manager_id,department_id,full_name,emp_no' }),
+  const [emps, ms, buyers] = await Promise.all([db.get('employees', { id: 'in.(' + ids.join(',') + ')', select: 'id,manager_id,department_id,full_name,emp_no' }).then(r => withTeam(r, ids)),
     own0 ? db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,role,extra_roles,employee_id' }).catch(() => []) : null,
     own0 ? db.get('member_perms', { company_id: 'eq.' + S.cid, perm: 'eq.purch', select: 'user_id' }).catch(() => []) : null]);
   // the owner stands in where nobody else can act (0085): no finance user, no HR/admin user, or a manager without a login

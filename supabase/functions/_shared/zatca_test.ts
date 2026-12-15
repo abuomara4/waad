@@ -77,3 +77,10 @@ Deno.test('signing: the signature verifies over the invoice hash, and the QR car
     .replace(/<cac:AdditionalDocumentReference><cbc:ID>QR<\/cbc:ID>.*?<\/cac:AdditionalDocumentReference>/, '').replace(/<cac:Signature>.*?<\/cac:Signature>/, '');
   assertEquals(stripped, hashedXml(simp));
 });
+
+Deno.test('VAT rounding matches Postgres round(numeric, 2): half away from zero on the decimal value (review 2026-12-15)', async () => {
+  const { r2 } = await import('./zatca.ts');
+  if ([14.5 * 0.15, 15.9 * 0.15, 27.9 * 0.15, -14.5 * 0.15, 2.675].map(r2).join(' ') !== '2.18 2.39 4.19 -2.18 2.68') throw new Error('rounding');
+  let bad = 0; for (let c = 1; c <= 50000; c++) if (Math.floor((c * 15 + 50) / 100) !== Math.round(r2((c / 100) * 0.15) * 100)) bad++;
+  if (bad) throw new Error(bad + ' prices round differently from the books');
+});

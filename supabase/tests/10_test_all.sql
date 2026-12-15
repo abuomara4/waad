@@ -88,7 +88,9 @@ update public.employees set basic = 99999 where emp_no = '5000';
 reset role;
 select t.ok((select basic from public.employees where emp_no = '5000' and company_id = :'cid') = 8000, 'salary unchanged after employee attempt');
 select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
-select t.ok((select count(*) from public.employees) = 3, 'manager sees self + 2 team members');
+select t.ok((select count(*) from public.employees) = 1, 'a manager reads only his own full row (0260: not his team''s pay or ID numbers)');
+select t.ok((select count(*) from public.my_team(:'cid')) = 2 and not exists(select 1 from public.my_team(:'cid') x where x ? 'basic' or x ? 'iban' or x ? 'national_id'),
+  'a manager sees his 2 team members through my_team, without salary, IBAN or ID number (0260)');
 reset role;
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
 select t.ok((select count(*) from public.employees) = 6, 'HR sees all employees');
@@ -205,6 +207,7 @@ select t.err($$select public.post_purchase_bill('$$ || :'cid' || $$', '{"party":
 select t.err($$select public.post_sales_invoice('$$ || :'cid' || $$', '{"party":"$$ || :'c1' || $$","lines":[{"item":"$$ || :'i1' || $$","qty":11,"price":1200}]}')$$, 'المتوفرة', 'cannot sell more than on hand');
 select t.err($$select public.post_sales_invoice('$$ || :'cid' || $$', '{"party":"$$ || :'s1' || $$","lines":[{"item":"$$ || :'i1' || $$","qty":1,"price":1200}]}')$$, 'العميل', 'supplier cannot be invoiced as customer');
 select t.err($$select public.post_sales_invoice('$$ || :'cid' || $$', '{"party":"$$ || :'c1' || $$","date":"2099-01-01","lines":[{"item":"$$ || :'i1' || $$","qty":1,"price":1}]}')$$, 'المستقبل', 'future-dated invoice rejected');
+select t.err($$select public.post_sales_invoice('$$ || :'cid' || $$', '{"party":"$$ || :'c1' || $$","lines":[{"item":"$$ || :'i1' || $$","qty":1,"price":100,"vat":0}]}')$$, 'رمز الإعفاء', 'a taxable item is not sold at 0% without its ZATCA exemption code (0260)');
 select public.post_sales_invoice(:'cid', jsonb_build_object('party', :'c1', 'date', current_date - 10,
   'lines', jsonb_build_array(jsonb_build_object('item', :'i1','qty',3,'price',1200), jsonb_build_object('item', :'i3','qty',5,'price',200)))) as v1 \gset
 select public.post_sales_invoice(:'cid', jsonb_build_object('party', :'c2', 'date', current_date - 5,
@@ -741,7 +744,7 @@ select t.ok((select att_absent_days = 17 and att_absence = round(10500 / 30.0 * 
              from public.payroll_lines where run_id = :'sep' and employee_id = :'e_emp'), 'payroll takes absence, lateness and approved overtime from attendance');
 reset role;
 select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
-select t.ok((select bool_and(e.id = :'e_mgr' or e.manager_id = :'e_mgr') and bool_or(e.id = :'e_emp') and bool_or(e.id = :'e_mgr') from (select distinct employee_id from public.att_sheet(:'cid', '2026-09-13', '2026-09-19')) x join public.employees e on e.id = x.employee_id) and (select count(*) from public.attendance where employee_id = :'e_emp') >= 3, 'a manager sees own and direct reports attendance');
+select t.ok((select bool_and(e.id = :'e_mgr' or e.manager_id = :'e_mgr') and bool_or(e.id = :'e_emp') and bool_or(e.id = :'e_mgr') from (select distinct employee_id from public.att_sheet(:'cid', '2026-09-13', '2026-09-19')) x join (select id, manager_id from public.employees union select (j->>'id')::uuid, (j->>'manager_id')::uuid from public.my_team(:'cid') j) e on e.id = x.employee_id) and (select count(*) from public.attendance where employee_id = :'e_emp') >= 3, 'a manager sees own and direct reports attendance');
 reset role;
 select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
 select t.ok((select count(distinct employee_id) from public.att_sheet(:'cid', '2026-09-13', '2026-09-19')) = 1 and (select count(*) from public.attendance where employee_id <> :'e_emp') = 0, 'an employee sees only own attendance');
@@ -4880,7 +4883,7 @@ select set_config('request.jwt.claim.sub', :'u_emp', false); set role authentica
 select public.directory_me_set(:'cid', '123', true, false);
 reset role;
 select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
-select t.ok((select ext = '123' and phone is not distinct from (select phone from public.employees where id = :'e_emp') and email is null from public.staff_directory(:'cid') where id = :'e_emp'),
+select t.ok((select ext = '123' and phone is not distinct from (select j->>'phone' from public.my_team(:'cid') j where (j->>'id')::uuid = :'e_emp') and email is null from public.staff_directory(:'cid') where id = :'e_emp'),
   'directory: the extension shows, the mobile only because he chose it, the e-mail stays hidden');
 reset role;
 select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
@@ -7595,6 +7598,10 @@ update public.tr_usage set chars = :tr0 where month = date_trunc('month', now() 
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
 select t.err($$select public.tr_budget_take(jsonb_build_object('$$ || :'cid' || $$', 1))$$, 'permission denied', 'translation budget (WAD-37): not callable from the app');
 select t.err($$select * from public.tr_usage_co$$, 'permission denied', 'translation budget (WAD-37): the company counts are not readable from the app');
+reset role;
+-- 0260: the month-end lock moves only through the period functions
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$update public.companies set books_closed_through = '2020-01-31' where id = '$$ || :'cid' || $$'$$, 'شاشة إقفال', 'the month-end lock cannot be moved straight through the API (0260)');
 reset role;
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

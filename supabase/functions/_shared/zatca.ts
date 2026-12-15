@@ -33,7 +33,9 @@ const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g,
 const escA = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/\t/g, '&#x9;').replace(/\n/g, '&#xA;').replace(/\r/g, '&#xD;');
 const el = (tag: string, v: unknown, attrs = '') => `<${tag}${attrs}>${esc(v)}</${tag}>`;
 const opt = (tag: string, v: unknown) => (v == null || String(v).trim() === '') ? '' : el(tag, String(v).trim());
-export const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+// half away from zero on the decimal value, as Postgres round(numeric, 2) posts it (review 2026-12-15: 14.50 × 15% = 2.175 is stored as
+// 2.1749999… in binary, so the old rounding gave 2.17 against Waad's 2.18); 12 significant digits drop the binary noise first
+export const r2 = (n: number) => { const a = Math.abs(n), c = Number((Number(a.toPrecision(12)) * 100).toPrecision(12)); return Math.sign(n) * Math.round(c) / 100 || 0; };
 const a2 = (n: number) => r2(n).toFixed(2);
 const SAR = ' currencyID="SAR"';
 
