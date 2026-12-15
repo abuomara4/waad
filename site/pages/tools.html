@@ -70,7 +70,8 @@
         <p class="small"><span class="ar">الإشعار (المادة 75) والتعويض عن الإنهاء لسبب غير مشروع (المادة 77)</span><span class="en">Notice (Article 75) and compensation for unjustified termination (Article 77)</span></p>
         <label><span class="ar">نوع العقد</span><span class="en">Contract</span><select name="ct"><option value="open">غير محدد المدة · Open-ended</option><option value="fixed">محدد المدة · Fixed-term</option></select></label>
         <label><span class="ar">من ينهي العقد</span><span class="en">Who ends it</span><select name="by"><option value="er">صاحب العمل · Employer</option><option value="ee">العامل · Employee</option></select></label>
-        <label><span class="ar">الأجر الشهري</span><span class="en">Monthly wage</span><input type="number" name="wage" min="0" step="0.01" value="9000"></label>
+        <label><span class="ar">طريقة دفع الأجر</span><span class="en">Wage paid</span><select name="pay"><option value="m">شهريا · Monthly</option><option value="nm">غير شهري (أسبوعي، يومي…) · Not monthly (weekly, daily…)</option></select></label>
+        <label><span class="ar">الأجر الشهري (أو ما يعادله شهريا)</span><span class="en">Monthly wage (or its monthly equivalent)</span><input type="number" name="wage" min="0" step="0.01" value="9000"></label>
         <label><span class="ar">سنوات الخدمة</span><span class="en">Years of service</span><input type="number" name="years" min="0" step="0.1" value="3"></label>
         <label><span class="ar">الأشهر الباقية من العقد (للعقد محدد المدة)</span><span class="en">Months left on the contract (fixed-term)</span><input type="number" name="left" min="0" step="0.5" value="6"></label>
         <div class="tout" aria-live="polite"></div>
@@ -371,7 +372,8 @@ John	no	5000	1250	300	0	SA0380000000608010167519</textarea></label>
       var w = +f.wage.value || 0, s = new Date(f.start.value), e = new Date(f.end.value), r = f.reason.value;
       if (!(e >= s)) return out(f, row('تاريخ الانتهاء قبل المباشرة', 'End date is before the start', '—'));
       var y = (Math.round((e - s) / 864e5) + 1) / 365, full = y <= 5 ? w / 2 * y : w / 2 * 5 + w * (y - 5);
-      var fr = r === 'art80' ? 0 : r === 'resign' ? (y < 2 ? 0 : y < 5 ? 1 / 3 : y < 10 ? 2 / 3 : 1) : 1;
+      // Art. 85: one third after 2 to 5 years inclusive («ولا تزيد على خمس سنوات»), two thirds above five and under ten, full from ten
+      var fr = r === 'art80' ? 0 : r === 'resign' ? (y < 2 ? 0 : y <= 5 ? 1 / 3 : y < 10 ? 2 / 3 : 1) : 1;
       out(f, row('مدة الخدمة (سنة)', 'Service (years)', y.toFixed(2)) + row('المكافأة الكاملة', 'Full award', fmt(full)) + row('النسبة المستحقة', 'Entitled share', Math.round(fr * 100) + '%') + row('المكافأة المستحقة', 'Award due', fmt(full * fr))); },
     tnet: function (f) { var b = +f.basic.value || 0, h = +f.housing.value || 0, o = +f.other.value || 0, g = gosi(b, h, f.saudi.value === '1', f.first.value);
       out(f, row('إجمالي الراتب', 'Gross salary', fmt(b + h + o)) + row('حصة الموظف في التأمينات', 'Employee GOSI share', fmt(g.emp)) + row('صافي الراتب', 'Net salary', fmt(b + h + o - g.emp))); },
@@ -390,9 +392,13 @@ John	no	5000	1250	300	0	SA0380000000608010167519</textarea></label>
       for (var i = p + 1; i <= p + n; i++) { if (i <= 30) full++; else if (i <= 90) tq++; else none++; }
       out(f, row('أيام بأجر كامل', 'Days at full pay', full) + row('أيام بثلاثة أرباع الأجر', 'Days at three-quarters', tq) + row('أيام بدون أجر', 'Unpaid days', none) + row('أجر الإجازة', 'Leave pay', fmt(full * w + tq * w * 0.75))); },
     tnot: function (f) { var w = +f.wage.value || 0, y = +f.years.value || 0, open = f.ct.value === 'open';
-      var notice = !open ? (ar() ? 'حسب العقد' : 'per the contract') : f.by.value === 'er' ? (ar() ? '60 يوما على الأقل' : 'at least 60 days') : (ar() ? '30 يوما على الأقل' : 'at least 30 days');
+      // Art. 75 (amended by M/44, 1446/2/8): (1) open-ended and paid monthly: 30 days from the worker, 60 from the employer;
+      // (2) open-ended and «الأجر لا يدفع شهريًّا»: 30 days from whichever party ends it
+      var monthly = !f.pay || f.pay.value !== 'nm';
+      var notice = !open ? (ar() ? 'حسب العقد' : 'per the contract') : f.by.value === 'er' && monthly ? (ar() ? '60 يوما على الأقل (م75 فقرة 1)' : 'at least 60 days (Art. 75(1))')
+        : monthly ? (ar() ? '30 يوما على الأقل (م75 فقرة 1)' : 'at least 30 days (Art. 75(1))') : (ar() ? '30 يوما على الأقل للطرفين، الأجر غير شهري (م75 فقرة 2)' : 'at least 30 days either way, wage not paid monthly (Art. 75(2))');
       var comp = open ? w / 2 * y : w * (+f.left.value || 0); comp = Math.max(comp, 2 * w);
-      out(f, row('مهلة الإشعار (أجر شهري)', 'Notice (monthly pay)', notice) + row('التعويض عند الإنهاء لسبب غير مشروع', 'Compensation for unjustified termination', fmt(comp))
+      out(f, row('مهلة الإشعار', 'Notice', notice) + row('التعويض عند الإنهاء لسبب غير مشروع', 'Compensation for unjustified termination', fmt(comp))
         + row('الأساس', 'Basis', open ? (ar() ? 'أجر 15 يوما عن كل سنة، وبحد أدنى شهرين' : '15 days per year, at least two months') : (ar() ? 'أجر المدة الباقية، وبحد أدنى شهرين' : 'remaining term, at least two months'))); },
     tprob: function (f) { var s = new Date(f.start.value), n = Math.min(Math.max(+f.days.value || 0, 1), 180), x = +f.ex.value || 0;
       if (isNaN(s)) return out(f, '');

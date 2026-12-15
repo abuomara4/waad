@@ -7920,6 +7920,175 @@ select t.ok(exists(select 1 from public.assistant_misses where company_id = :'ci
   'Rasheed misses (0264): ID, mobile, IBAN and iqama numbers are hidden before the question is kept; short numbers stay');
 reset role;
 
+
+-- ===== full review, low findings: low_db (0265-0266) =====
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+
+-- ===== full review, low findings (0265) =====
+reset role;
+-- partial returns never credit more than the line: three returns of 1 on 3 × 0.10 (0.30 + 0.05 VAT) add up to 0.30 + 0.05
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.post_sales_invoice_sn(:'cid', jsonb_build_object('party', :'c1', 'date', current_date, 'due', current_date, 'lines', jsonb_build_array(jsonb_build_object('item', :'i3', 'qty', 3, 'price', 0.10, 'vat', 15)))) as lw_inv \gset
+select id as lw_l from public.sales_invoice_lines where invoice_id = :'lw_inv' \gset
+select public.post_credit_note(:'cid', jsonb_build_object('kind','sales','doc', :'lw_inv','reason','مرتجع جزئي','lines', jsonb_build_array(jsonb_build_object('line', :'lw_l','qty',1)))) from generate_series(1, 3) \g /dev/null
+reset role;
+select t.ok((select sum(l.amount) = 0.30 and sum(l.vat) = 0.05 and sum(l.amount) = (select amount from public.sales_invoice_lines where id = :'lw_l')
+                and sum(l.vat) = (select vat from public.sales_invoice_lines where id = :'lw_l')
+               from public.credit_note_lines l join public.credit_notes n on n.id = l.note_id where n.doc_id = :'lw_inv')
+  and (select sum(total) = 0.35 from public.credit_notes where doc_id = :'lw_inv'),
+  'returns (0265): partial credit notes of a line add up to the line (amount 0.30, VAT 0.05), never more');
+select t.ok((select coalesce(sum(l.credit - l.debit), 0) = 0 from public.journal_lines l join public.journal_entries e on e.id = l.entry_id
+              where e.source_id in (select :'lw_inv'::uuid union all select id from public.credit_notes where doc_id = :'lw_inv') and l.account_code = '2200'),
+  'returns (0265): the output VAT of the invoice is reversed exactly by its returns');
+
+-- ZATCA: a back-dated invoice is reported with the moment it was issued; its own date goes as the supply date
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.post_sales_invoice_sn(:'cid', jsonb_build_object('party', :'c1', 'date', current_date - 3, 'due', current_date, 'lines', jsonb_build_array(jsonb_build_object('item', :'i3', 'qty', 1, 'price', 50, 'vat', 15)))) as lw_old \gset
+reset role;
+select set_config('lw.inv', :'lw_old', false), set_config('lw.cid', :'cid', false);
+do $$ declare ok boolean; inv uuid := current_setting('lw.inv')::uuid; j jsonb; begin
+  begin   -- a zatca_docs row cannot be deleted: add it, read the data, then roll the block back
+    insert into public.zatca_docs(company_id, doc_id, kind, inv_type, icv) values (current_setting('lw.cid')::uuid, inv, 'invoice', 'simplified', 999265) on conflict do nothing;
+    j := public.zatca_doc_data(inv);
+    ok := (j->>'issueDate')::date = (select (created_at at time zone 'Asia/Riyadh')::date from public.sales_invoices where id = inv)
+          and (j->>'supplyDate')::date = current_date - 3;
+    raise exception 'lw-rollback:%', coalesce(ok, false);
+  exception when others then if sqlerrm !~ '^lw-rollback:' then raise; end if; ok := sqlerrm = 'lw-rollback:t'; end;
+  perform t.ok(ok, 'zatca (0265): a back-dated invoice is reported with its issue moment, its own date as the supply date');
+end $$;
+
+-- purchase orders split under the limit: optional, same supplier within the window
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.purchase_limits_set(:'cid', 1000, null);
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.po_save_wh(:'cid', jsonb_build_object('party', :'sa', 'lines', jsonb_build_array(jsonb_build_object('item', :'tsh_m', 'qty', 1, 'price', 800)))) as lw_po1 \gset
+select public.po_save_wh(:'cid', jsonb_build_object('party', :'sa', 'lines', jsonb_build_array(jsonb_build_object('item', :'tsh_m', 'qty', 1, 'price', 800)))) as lw_po2 \gset
+select t.ok((select bool_and(appr is null) from public.purchase_orders where id in (:'lw_po1', :'lw_po2')), 'split orders (0265): without the option, each order is checked alone (as before)');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.purchase_limits_set('$$ || :'cid' || $$', 1000, null, 40)$$, '31', 'split orders (0265): the window is 1 to 31 days');
+select public.purchase_limits_set(:'cid', 1000, null, 1);
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.po_save_wh(:'cid', jsonb_build_object('party', :'sa', 'lines', jsonb_build_array(jsonb_build_object('item', :'tsh_m', 'qty', 1, 'price', 100)))) as lw_po3 \gset
+select t.ok((select appr = 'pending' from public.purchase_orders where id = :'lw_po3'),
+  'split orders (0265): with the option on, a small order that takes the same supplier''s unapproved orders of the day past the limit waits for approval');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.purchase_limits_set(:'cid', 1000, null);
+select t.ok((select po_split_days = 1 from public.companies where id = :'cid'), 'split orders (0265): saving the limits from an older screen keeps the window');
+select public.purchase_limits_set(:'cid', null, null, 0);
+select t.ok((select po_split_days is null and po_approve_above is null from public.companies where id = :'cid'), 'split orders (0265): 0 turns the option off');
+reset role;
+select t.ok((select prosrc ~ 'branch_ok\(cid, br\)' from pg_proc where proname = 'purchase_decide' and pronamespace = 'public'::regnamespace),
+  'purchase approvals (0265): purchase_decide checks the document''s branch like the approvals list');
+
+-- a down payment cannot exceed the contract value
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+insert into public.projects(company_id, name, party_id, billing, contract_value, retention_pct, advance_recovery_pct, start_date, due_date)
+  values (:'cid', 'ترميم فرع الخبر', :'c1', 'claims', 50000, 0, 20, current_date - 10, current_date + 90) returning id as lw_prj \gset
+select t.err($$select public.claim_save('$$ || :'lw_prj' || $$', '{"kind":"advance","advance":500000}')$$, 'تتجاوز قيمة العقد', 'claims (0265): a down payment above the contract value is refused');
+select public.claim_save(:'lw_prj', '{"kind":"advance","advance":30000}') as lw_ca \gset
+select public.claim_approve(:'lw_ca') \g /dev/null
+select t.err($$select public.claim_save('$$ || :'lw_prj' || $$', '{"kind":"advance","advance":25000}')$$, 'تتجاوز قيمة العقد', 'claims (0265): open down payments together stay within the contract value');
+select t.ok(public.claim_save(:'lw_prj', '{"kind":"advance","advance":20000}') is not null, 'claims (0265): a down payment within what is left of the contract value is saved');
+reset role;
+
+-- till hours by branch: a member limited to a branch sees that branch's till sales only
+select coalesce(branch_id::text, '') as lw_b1, coalesce(pos_shift_id::text, '') as lw_s1 from public.sales_invoices where id = :'brinv1' \gset
+select coalesce(branch_id::text, '') as lw_b2, coalesce(pos_shift_id::text, '') as lw_s2 from public.sales_invoices where id = :'brinv2' \gset
+set session_replication_role = replica;   -- fixture only: two till sales in two branches
+update public.sales_invoices set branch_id = :'br1', pos_shift_id = :'sh' where id = :'brinv1';
+update public.sales_invoices set branch_id = :'br2', pos_shift_id = :'sh' where id = :'brinv2';
+set session_replication_role = origin;
+select coalesce(plan_id::text, '') as lw_plan from public.company_subscriptions where company_id = :'cid' \gset
+update public.company_subscriptions set plan_id = null where company_id = :'cid';
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.member_branches_set(:'cid', :'u_acc', array[:'br2']::uuid[]);
+reset role;
+select set_config('request.jwt.claim.sub', :'u_acc', false); set role authenticated;
+select coalesce(sum(sales), 0) as lw_acc from public.pr_pos_hours(:'cid') \gset
+reset role;
+select t.ok(:'lw_acc'::numeric = (select coalesce(sum(total), 0) from public.sales_invoices where company_id = :'cid' and pos_shift_id is not null and status = 'posted'
+                                   and created_at > now() - interval '90 days' and branch_id = :'br2'),
+  'till hours (0265): a member limited to a branch sees only that branch''s till sales');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((select coalesce(sum(sales), 0) from public.pr_pos_hours(:'cid')) > :'lw_acc'::numeric, 'till hours (0265): the owner still sees every branch');
+select public.member_branches_set(:'cid', :'u_acc', null);
+reset role;
+set session_replication_role = replica;
+update public.sales_invoices set branch_id = nullif(:'lw_b1', '')::uuid, pos_shift_id = nullif(:'lw_s1', '')::uuid where id = :'brinv1';
+update public.sales_invoices set branch_id = nullif(:'lw_b2', '')::uuid, pos_shift_id = nullif(:'lw_s2', '')::uuid where id = :'brinv2';
+set session_replication_role = origin;
+update public.company_subscriptions set plan_id = nullif(:'lw_plan', '')::uuid where company_id = :'cid';
+
+-- Rasheed's unanswered questions: at most 50 a day per person
+select count(*) as lw_m0 from public.assistant_misses where company_id = :'cid' \gset
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select public.assistant_miss_add(:'cid', 'سؤال تجريبي ' || g) from generate_series(1, 60) g \g /dev/null
+reset role;
+select t.ok((select count(*) from public.assistant_miss_hits where h = md5('assistant_miss:' || :'u_emp')) = 50
+  and (select count(*) from public.assistant_misses where company_id = :'cid') - :'lw_m0'::int <= 50,
+  'Rasheed misses (0265): one person adds at most 50 questions a day; the rest are skipped');
+select t.ok(not has_table_privilege('authenticated', 'public.assistant_miss_hits', 'select'), 'Rasheed misses (0265): the daily count table is closed to users');
+
+-- law firm applications: no lasting stop after a flood; the same e-mail or mobile is not applied twice
+insert into public.law_firm_applications(name, license_no, contact_name, email, phone) values ('مكتب سابق', 'DUP-9265', 'محام سابق', 'dup@firm9265.sa', '0551112233');
+set role anon;
+select t.err($$select public.law_firm_apply(jsonb_build_object('name', 'مكتب مكرر', 'license_no', 'LIC-9265', 'firm_type', 'individual', 'city', 'الرياض', 'address', 'حي العليا، شارع التحلية', 'lawyers_count', 2,
+  'specialties', jsonb_build_array('عمالي'), 'contact', 'محام آخر', 'email', 'DUP@firm9265.sa', 'phone', '0559990000', 'applicant_role', 'owner', 'applicant_license', 'AL-9265',
+  'consents', jsonb_build_object('licence', true, 'confidential', true, 'accurate', true, 'verify', true)))$$,
+  'بهذا البريد', 'law firms (0265): an application with the e-mail of an open one is refused');
+select t.err($$select public.law_firm_apply(jsonb_build_object('name', 'مكتب مكرر', 'license_no', 'LIC-9265', 'firm_type', 'individual', 'city', 'الرياض', 'address', 'حي العليا، شارع التحلية', 'lawyers_count', 2,
+  'specialties', jsonb_build_array('عمالي'), 'contact', 'محام آخر', 'email', 'other@firm9265.sa', 'phone', '+966551112233', 'applicant_role', 'owner', 'applicant_license', 'AL-9265',
+  'consents', jsonb_build_object('licence', true, 'confidential', true, 'accurate', true, 'verify', true)))$$,
+  'الجوال', 'law firms (0265): ... or with its mobile number (any form)');
+reset role;
+insert into public.law_firm_applications(name, license_no, contact_name, email, phone) select 'طلب ' || g, 'FLOOD-' || g, 'زائر', 'f' || g || '@flood.test', '05000000' || lpad(g::text, 2, '0') from generate_series(1, 30) g;
+set role anon;
+select t.err($$select public.law_firm_apply(jsonb_build_object('name', 'مكتب حقيقي', 'license_no', 'REAL-9265', 'firm_type', 'individual', 'city', 'الرياض', 'address', 'حي الملقا، طريق أنس', 'lawyers_count', 2,
+  'specialties', jsonb_build_array('تجاري'), 'contact', 'محام حقيقي', 'email', 'real@firm9265.sa', 'phone', '0559265000', 'applicant_role', 'owner', 'applicant_license', 'AL-9266',
+  'consents', jsonb_build_object('licence', true, 'confidential', true, 'accurate', true, 'verify', true)))$$,
+  'غدا', 'law firms (0265): after 30 applications in a day the form asks to come back tomorrow (not a lasting stop)');
+reset role;
+update public.law_firm_applications set created_at = now() - interval '25 hours' where license_no like 'FLOOD-%';
+set role anon;
+select public.law_firm_apply(jsonb_build_object('name', 'مكتب حقيقي', 'license_no', 'REAL-9265', 'firm_type', 'individual', 'city', 'الرياض', 'address', 'حي الملقا، طريق أنس', 'lawyers_count', 2,
+  'specialties', jsonb_build_array('تجاري'), 'contact', 'محام حقيقي', 'email', 'real@firm9265.sa', 'phone', '0559265000', 'applicant_role', 'owner', 'applicant_license', 'AL-9266',
+  'consents', jsonb_build_object('licence', true, 'confidential', true, 'accurate', true, 'verify', true)));
+reset role;
+select t.ok(exists(select 1 from public.law_firm_applications where license_no = 'REAL-9265'), 'law firms (0265): the next day a real firm applies');
+delete from public.law_firm_applications where license_no like 'FLOOD-%' or license_no in ('REAL-9265', 'DUP-9265');
+
+-- TRUNCATE: closed to anon / signed-in users, and the append-only tables refuse it
+select t.ok(not exists(select 1 from information_schema.role_table_grants where table_schema = 'public' and privilege_type = 'TRUNCATE' and grantee in ('anon', 'authenticated')),
+  'truncate (0265): no public table can be truncated by anon or signed-in users');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err('truncate public.audit_log', 'permission denied', 'truncate (0265): the owner cannot truncate the audit log');
+reset role;
+select t.err('truncate public.audit_log', 'append-only', 'truncate (0265): even the database owner''s TRUNCATE is refused on the audit log');
+select t.ok((select count(*) >= 15 from pg_trigger where tgname like '%\_no\_truncate'), 'truncate (0265): every append-only table refuses TRUNCATE');
+reset role;
+reset role;
+
+-- ===== full review, low findings: low_law (0265-0266) =====
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+-- ================= 0266: END OF SERVICE ON RESIGNATION, THE FIVE-YEAR BOUNDARY (Art. 85) =================
+reset role;
+select t.ok(public.eos_fraction('resign', 5) = 1.0/3, 'EOS resignation at exactly 5 years = one third («ولا تزيد على خمس سنوات», Art. 85, 0266)');
+select t.ok(public.eos_fraction('resign', 2) = 1.0/3 and public.eos_fraction('resign', 1.9999) = 0, 'EOS resignation: from exactly 2 years one third, under 2 nothing (Art. 85)');
+select t.ok(public.eos_fraction('resign', 5.0001) = 2.0/3 and public.eos_fraction('resign', 9.9999) = 2.0/3, 'EOS resignation: above 5 and under 10 years = two thirds (Art. 85)');
+select t.ok(public.eos_fraction('resign', 10) = 1, 'EOS resignation at 10 years = full (Art. 85)');
+select t.eq((select fraction from public.eos_calc(10000, '2021-01-02', '2025-12-31', 'resign')), 0.3333, 'EOS: 1,825 days = 5.0000 years on resignation = one third (0266)');
+select t.eq((select award from public.eos_calc(10000, '2021-01-02', '2025-12-31', 'resign')), round(25000 / 3.0), 'EOS: award at exactly 5 years on resignation = a third of 25,000 (0266)');
+select t.eq((select fraction from public.eos_calc(10000, '2021-01-01', '2025-12-31', 'resign')), 0.6667, 'EOS: one day more than 5 years on resignation = two thirds (0266)');
+select t.eq((select fraction from public.eos_calc(10000, '2021-01-02', '2025-12-31', 'employer')), 1, 'EOS: the boundary change touches resignation only (employer ending = full, Art. 84)');
+reset role;
+reset role;
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

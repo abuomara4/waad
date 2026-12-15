@@ -2,6 +2,13 @@
 <html lang="ar" dir="rtl" data-pl="ar" data-alt="https://abuomara4.github.io/waad/site/en/blog-overtime.html">
 <head>
 <meta charset="utf-8">
+<!-- Content-Security-Policy (GitHub Pages sends no headers, so a meta tag, like the system's in app/build.py). Exactly what the pages load:
+     scripts = the inline ones in this layout and the pages (calculators, status, partners, tour) + assistant-kb.js/assistant.js (self)
+     + Cloudflare Web Analytics; styles = inline + Google Fonts CSS; fonts = Google Fonts + the riyal-sign font (data:); images = self +
+     the data: favicon; video = self (img/intro-*.mp4); connect = Waad's Supabase (visit counter, site texts, partners' form, status)
+     + Cloudflare's analytics endpoint; no frames, no plugins; forms post nowhere (they submit by script). frame-ancestors is not
+     allowed in a meta tag (browsers ignore it), so it is left out. A new external host must be added here. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co https://cloudflareinsights.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>حاسبة أجر العمل الإضافي في نظام العمل | وعد</title>
 <meta name="description" content="حساب أجر العمل الإضافي: المعادلة النظامية، والتعويض بإجازة بدل الأجر، والعمل في العطل. دليل عملي مجاني من مركز وعد للمعرفة.">
@@ -338,7 +345,8 @@ video{-webkit-touch-callout:none}
       var w = +f.wage.value || 0, s = new Date(f.start.value), e = new Date(f.end.value), r = f.reason.value;
       if (!(e >= s)) return out(f, row('تاريخ الانتهاء قبل المباشرة', 'End date is before the start', '—'));
       var y = (Math.round((e - s) / 864e5) + 1) / 365, full = y <= 5 ? w / 2 * y : w / 2 * 5 + w * (y - 5);
-      var fr = r === 'art80' ? 0 : r === 'resign' ? (y < 2 ? 0 : y < 5 ? 1 / 3 : y < 10 ? 2 / 3 : 1) : 1;
+      // Art. 85: one third after 2 to 5 years inclusive («ولا تزيد على خمس سنوات»), two thirds above five and under ten, full from ten
+      var fr = r === 'art80' ? 0 : r === 'resign' ? (y < 2 ? 0 : y <= 5 ? 1 / 3 : y < 10 ? 2 / 3 : 1) : 1;
       out(f, row('مدة الخدمة (سنة)', 'Service (years)', y.toFixed(2)) + row('المكافأة الكاملة', 'Full award', fmt(full)) + row('النسبة المستحقة', 'Entitled share', Math.round(fr * 100) + '%') + row('المكافأة المستحقة', 'Award due', fmt(full * fr))); },
     tnet: function (f) { var b = +f.basic.value || 0, h = +f.housing.value || 0, o = +f.other.value || 0, g = gosi(b, h, f.saudi.value === '1', f.first.value);
       out(f, row('إجمالي الراتب', 'Gross salary', fmt(b + h + o)) + row('حصة الموظف في التأمينات', 'Employee GOSI share', fmt(g.emp)) + row('صافي الراتب', 'Net salary', fmt(b + h + o - g.emp))); },
@@ -357,9 +365,13 @@ video{-webkit-touch-callout:none}
       for (var i = p + 1; i <= p + n; i++) { if (i <= 30) full++; else if (i <= 90) tq++; else none++; }
       out(f, row('أيام بأجر كامل', 'Days at full pay', full) + row('أيام بثلاثة أرباع الأجر', 'Days at three-quarters', tq) + row('أيام بدون أجر', 'Unpaid days', none) + row('أجر الإجازة', 'Leave pay', fmt(full * w + tq * w * 0.75))); },
     tnot: function (f) { var w = +f.wage.value || 0, y = +f.years.value || 0, open = f.ct.value === 'open';
-      var notice = !open ? (ar() ? 'حسب العقد' : 'per the contract') : f.by.value === 'er' ? (ar() ? '60 يوما على الأقل' : 'at least 60 days') : (ar() ? '30 يوما على الأقل' : 'at least 30 days');
+      // Art. 75 (amended by M/44, 1446/2/8): (1) open-ended and paid monthly: 30 days from the worker, 60 from the employer;
+      // (2) open-ended and «الأجر لا يدفع شهريًّا»: 30 days from whichever party ends it
+      var monthly = !f.pay || f.pay.value !== 'nm';
+      var notice = !open ? (ar() ? 'حسب العقد' : 'per the contract') : f.by.value === 'er' && monthly ? (ar() ? '60 يوما على الأقل (م75 فقرة 1)' : 'at least 60 days (Art. 75(1))')
+        : monthly ? (ar() ? '30 يوما على الأقل (م75 فقرة 1)' : 'at least 30 days (Art. 75(1))') : (ar() ? '30 يوما على الأقل للطرفين، الأجر غير شهري (م75 فقرة 2)' : 'at least 30 days either way, wage not paid monthly (Art. 75(2))');
       var comp = open ? w / 2 * y : w * (+f.left.value || 0); comp = Math.max(comp, 2 * w);
-      out(f, row('مهلة الإشعار (أجر شهري)', 'Notice (monthly pay)', notice) + row('التعويض عند الإنهاء لسبب غير مشروع', 'Compensation for unjustified termination', fmt(comp))
+      out(f, row('مهلة الإشعار', 'Notice', notice) + row('التعويض عند الإنهاء لسبب غير مشروع', 'Compensation for unjustified termination', fmt(comp))
         + row('الأساس', 'Basis', open ? (ar() ? 'أجر 15 يوما عن كل سنة، وبحد أدنى شهرين' : '15 days per year, at least two months') : (ar() ? 'أجر المدة الباقية، وبحد أدنى شهرين' : 'remaining term, at least two months'))); },
     tprob: function (f) { var s = new Date(f.start.value), n = Math.min(Math.max(+f.days.value || 0, 1), 180), x = +f.ex.value || 0;
       if (isNaN(s)) return out(f, '');

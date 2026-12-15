@@ -2767,7 +2767,10 @@ with sync_playwright() as pw:
     pp.locator('#ppage .card', has_text='بانتظار قرار الحذف').locator('tbody tr', has_text='منشأة غادرت').click(); pp.wait_for_selector('#ppurge')
     pp.click('#ppurge'); pp.wait_for_selector('#dlg[open] input[name=confirm]'); pp.fill('#dlg input[name=confirm]', 'اسم خطأ'); pp.click('#mok'); pp.wait_for_timeout(400)
     ok(pp.locator('#dlg[open]').count() == 1 and int(sql("select count(*) from companies where name = 'منشأة غادرت'")) == 1, 'admin site: a wrong name does not delete anything')
-    pp.fill('#dlg input[name=confirm]', 'منشأة غادرت'); pp.click('#mok'); pp.wait_for_timeout(1200)
+    pp.fill('#dlg input[name=confirm]', 'منشأة غادرت'); pp.click('#mok')
+    for _ in range(30):   # the purge removes every row of the company; wait for it instead of a fixed pause
+        if int(sql("select count(*) from companies where name = 'منشأة غادرت'")) == 0: break
+        pp.wait_for_timeout(200)
     ok(int(sql("select count(*) from companies where name = 'منشأة غادرت'")) == 0 and int(sql("select count(*) from company_deletions where company_name = 'منشأة غادرت'")) == 1,
        'admin site: typing the exact name deletes the company and logs it')
     go(pp, '#/companies'); pp.wait_for_selector('#pdlog'); pp.click('#pdlog'); pp.wait_for_selector('#dlg[open] table')

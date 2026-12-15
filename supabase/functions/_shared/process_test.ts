@@ -43,6 +43,15 @@ Deno.test('signed properties: digest over the form ZATCA checks (ds namespace pe
   assert(s.xml.includes(`URI="#xadesSignedProperties"><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"></ds:DigestMethod><ds:DigestValue>${want}</ds:DigestValue>`));
 });
 
+Deno.test('a back-dated invoice: issued now, its own date goes as the supply date (0265)', () => {
+  const base = { kind: 'invoice', type: 'simplified', no: 'I-2', uuid: crypto.randomUUID(), issueDate: '2026-12-15', issueTime: '09:30:00', icv: 2, seller, lines: [{ name: 'x', qty: '1', price: '100.00', rate: '15.00' }] };
+  const d = toZDoc({ ...base, supplyDate: '2026-12-10' }, PIH0);
+  const xml = signInvoice(d, { certB64: CERT, keyPem, signingTime: '2026-12-15T09:30:01' }).xml;
+  assert(xml.includes('<cbc:IssueDate>2026-12-15</cbc:IssueDate>') && xml.includes('<cbc:ActualDeliveryDate>2026-12-10</cbc:ActualDeliveryDate>'));
+  const same = signInvoice(toZDoc(base, PIH0), { certB64: CERT, keyPem, signingTime: '2026-12-15T09:30:01' }).xml;
+  assert(!same.includes('ActualDeliveryDate'));
+});
+
 // a fake database with the same rules as 0080: strict chain order, sign once, results stored
 function fakeDb(types: ('simplified' | 'standard')[]) {
   // deno-lint-ignore no-explicit-any

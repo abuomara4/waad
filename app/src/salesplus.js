@@ -148,7 +148,7 @@ VIEWS['#/purchappr'] = async page => {
   const rows = await db.rpc('purchase_approvals', { p_company: S.cid }), c = S.company || {};
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('اعتماد المشتريات'))}</h1><div class="muted">${esc(tr('أوامر الشراء وفواتير الموردين التي تتجاوز الحد تنتظر اعتماد المالك أو الإدارة أو المالية قبل الاستلام أو الدفع.'))}</div></div>
       ${has('owner', 'admin') ? `<button class="btn" id="plm">${esc(tr('حدود الاعتماد'))}</button>` : ''}</div>
-    <p class="muted small">${esc(tr('أوامر الشراء فوق'))}: <b>${c.po_approve_above == null ? esc(tr('بدون اعتماد')) : money(c.po_approve_above)}</b> · ${esc(tr('فواتير الموردين فوق'))}: <b>${c.bill_approve_above == null ? esc(tr('بدون اعتماد')) : money(c.bill_approve_above)}</b></p>
+    <p class="muted small">${esc(tr('أوامر الشراء فوق'))}: <b>${c.po_approve_above == null ? esc(tr('بدون اعتماد')) : money(c.po_approve_above)}</b> · ${esc(tr('فواتير الموردين فوق'))}: <b>${c.bill_approve_above == null ? esc(tr('بدون اعتماد')) : money(c.bill_approve_above)}</b>${c.po_split_days ? ` · ${esc(tr('تجميع أوامر المورد خلال'))}: <b>${c.po_split_days} ${esc(tr('يوم'))}</b>` : ''}</p>
     <div class="card">${tbl([{ t: 'المستند', h: x => esc(tr(x.kind === 'po' ? 'أمر شراء' : 'فاتورة مورد')) + ` <span class="num">${esc(x.no)}</span>` }, { t: 'التاريخ', h: x => fdate(x.date) }, { t: 'المورد', k: 'party' },
       { t: 'الإجمالي', r: 1, h: x => money(x.total) }, { t: '', h: x => x.mine && !has('owner') ? `<span class="muted small">${esc(tr('أنشأته أنت'))}</span>` : `<button class="btn sm pri" data-ok="${x.id}" data-k="${x.kind}">${esc(tr('اعتماد'))}</button> <button class="btn sm danger" data-no="${x.id}" data-k="${x.kind}">${esc(tr('رفض'))}</button>` }],
       rows, { empty: 'لا شيء بانتظار الاعتماد' })}</div>`;
@@ -157,7 +157,9 @@ VIEWS['#/purchappr'] = async page => {
     { ok: 'رفض', onOk: async f => { await db.rpc('purchase_decide', { p_kind: b.dataset.k, p_id: b.dataset.no, p_ok: false, p_note: f.n || '' }); toast(tr('رُفض')); route(); } }));
   $$('td [data-ok], td [data-no]', page).forEach(b => b.closest('tr') && (b.closest('tr').onclick = null));
   if ($('#plm', page)) $('#plm', page).onclick = () => modal(tr('حدود الاعتماد'), `<div class="fg">${field('أمر الشراء يحتاج اعتمادا إذا تجاوز (فارغ = لا يحتاج)', inp('po', c.po_approve_above ?? '', 'type="number" min="0" step="0.01"'))}
-      ${field('فاتورة المورد تحتاج اعتمادا إذا تجاوزت (فارغ = لا تحتاج)', inp('bill', c.bill_approve_above ?? '', 'type="number" min="0" step="0.01"'))}</div>
+      ${field('فاتورة المورد تحتاج اعتمادا إذا تجاوزت (فارغ = لا تحتاج)', inp('bill', c.bill_approve_above ?? '', 'type="number" min="0" step="0.01"'))}
+      ${field('اجمع أوامر المورد الواحد خلال (أيام، فارغ = لا تجميع)', inp('split', c.po_split_days ?? '', 'type="number" min="1" max="31" step="1"'))}</div>
+    <p class="muted small">${esc(tr('مع التجميع: إذا تجاوز مجموع أوامر المورد نفسه غير المعتمدة خلال هذه الأيام الحد، احتاج الأمر الجديد اعتمادا، حتى لا يُجزّأ الشراء تحت الحد.'))}</p>
     <p class="muted small">${esc(tr('الفاتورة الناتجة عن أمر شراء معتمد لا تحتاج اعتمادا جديدا ما دامت في حدود قيمته. لا يعتمد أحد مستندا أنشأه بنفسه إلا المالك.'))}</p>`,
-    { onOk: async f => { await db.rpc('purchase_limits_set', { p_company: S.cid, p_po: f.po === '' ? null : +f.po, p_bill: f.bill === '' ? null : +f.bill }); await loadContext(); toast(tr('تم الحفظ')); route(); } });
+    { onOk: async f => { await db.rpc('purchase_limits_set', { p_company: S.cid, p_po: f.po === '' ? null : +f.po, p_bill: f.bill === '' ? null : +f.bill, p_split_days: f.split === '' ? 0 : +f.split }); await loadContext(); toast(tr('تم الحفظ')); route(); } });
 };

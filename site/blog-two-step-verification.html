@@ -2,6 +2,13 @@
 <html lang="ar" dir="rtl" data-pl="ar" data-alt="https://abuomara4.github.io/waad/site/en/blog-two-step-verification.html">
 <head>
 <meta charset="utf-8">
+<!-- Content-Security-Policy (GitHub Pages sends no headers, so a meta tag, like the system's in app/build.py). Exactly what the pages load:
+     scripts = the inline ones in this layout and the pages (calculators, status, partners, tour) + assistant-kb.js/assistant.js (self)
+     + Cloudflare Web Analytics; styles = inline + Google Fonts CSS; fonts = Google Fonts + the riyal-sign font (data:); images = self +
+     the data: favicon; video = self (img/intro-*.mp4); connect = Waad's Supabase (visit counter, site texts, partners' form, status)
+     + Cloudflare's analytics endpoint; no frames, no plugins; forms post nowhere (they submit by script). frame-ancestors is not
+     allowed in a meta tag (browsers ignore it), so it is left out. A new external host must be added here. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co https://cloudflareinsights.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>التحقق بخطوتين: لماذا تحتاجه منشأتك وكيف تفرضه | وعد</title>
 <meta name="description" content="التحقق بخطوتين: لماذا تحتاجه منشأتك وكيف تفرضه على الإدارة: كلمة المرور وحدها لا تكفي لحساب يرى الرواتب والحسابات. خطوات تفعيله وجعله إلزاميا.">

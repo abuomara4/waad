@@ -7,7 +7,10 @@
 + قائمة مكوّنات	+ Bill of materials
 + مكوّن	+ Component
 + منشأة في المجموعة	+ Company in the group
+30 يوما على الأقل (م75 فقرة 1)	at least 30 days (Art. 75(1))
+30 يوما على الأقل للطرفين، الأجر غير شهري (م75 فقرة 2)	at least 30 days either way, wage not paid monthly (Art. 75(2))
 31 إلى 60 يوما	31 to 60 days
+60 يوما على الأقل (م75 فقرة 1)	at least 60 days (Art. 75(1))
 61 إلى 90 يوما	61 to 90 days
 @ إشارة إلى زميل	@ Mention a colleague
 Outlook / Microsoft 365: حوّل رسائل بريد الدعم تلقائيا إلى بريد Gmail مخصص من إعدادات Outlook ← البريد ← إعادة التوجيه، ثم اربط بريد Gmail هنا.	Outlook / Microsoft 365: forward the support mailbox automatically to a dedicated Gmail address from Outlook Settings → Mail → Forwarding, then connect the Gmail address here.
@@ -248,6 +251,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أرسل الطلب للموردين ثم أدخل عرض كل مورد	send the request to suppliers, then enter each supplier's offer
 أرسل بالواتساب	Send on WhatsApp
 أرسل رابطك لمنشأة تعرفها	Send your link to a company you know
+أرسل طلبك غدا أو تواصل معنا	send your application tomorrow or contact us
 أرسل له بيانات الدخول	Send them their sign-in details
 أرسل له بياناته	Send them their details
 أرسل لي ملخص الأسبوع الماضي الآن	Send me last week's summary now
@@ -1019,6 +1023,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إذا انتهت العلاقة قبل استخدامها يُصرف للعامل أجرها	if employment ends before they are used, the worker is paid for them
 إذا بدأ في اليوم التالي لنهاية العقد الحالي يُسجَّل تجديدا له	if it starts the day after the current one ends it is recorded as its renewal
 إذا بدأ في اليوم التالي لنهاية العقد الحالي يُسجَّل تجديداً له	if it starts the day after the current one ends it is recorded as its renewal
+إذا تجاوز مجموع أوامر المورد نفسه غير المعتمدة خلال هذه الأيام الحد	if the total of the same supplier's unapproved orders within these days exceeds the limit
 إذا ترتب على ذلك تعطيل عمال آخرين	if it held up other workers
 إذا تغيّر النص يُطلب إقرار جديد من كل الموظفين	If the text changes, everyone must acknowledge again
 إذا تُرك الجهاز دون استخدام هذه المدة يخرج المستخدم تلقائيا ويدخل من جديد	If a device is left unused this long, the user is signed out and signs in again
@@ -1507,8 +1512,10 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اجعل نسبة الضريبة	set the VAT rate to
 اجعله الافتراضي	Make default
 اجمالي	Total
+اجمع أوامر المورد الواحد خلال	Group one supplier's orders within
 اجمع طلبات الدعم المتكررة تحت مشكلة واحدة	Group repeated support tickets under one problem
 اجمعها في مجموعة	gather them in a group
+احتاج الأمر الجديد اعتمادا	the new order needs approval
 احتساب العاملين على كفالة جهة أخرى أو أجير ضمن عمالة المنشأة في تقدير نطاقات	Count staff on another sponsor or through Ajeer in the Nitaqat estimate
 احتفظ بأصول الفواتير لتسليمها للمالية	keep the original invoices to hand over to finance
 احتفظ بهامش أو تابع التحصيل مبكرا	Keep a margin or follow up collections early
@@ -2270,6 +2277,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الأجر الخاضع	Contribution wage
 الأجر الخاضع للاشتراك	The contribution wage
 الأجر الذي تُصرف عليه الإجازة يحدده عقد العمل ولائحة المنشأة	The pay used for leave is set by the employment contract and the company's regulations
+الأجر الشهري (أو ما يعادله شهريا)	Monthly wage (or its monthly equivalent)
 الأجر الشهري مع البدلات	monthly wage with allowances
 الأجر الفعلي	actual wage
 الأجر الفعلي الشهري	Actual monthly wage
@@ -5262,6 +5270,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بل أعدادا فقط	only counts
 بلا آيبان	without IBAN
 بلا أي ملف أو اسم ملف	never a file or a file name
+بلا تجميع	no grouping
 بلا تصعيد	No escalation
 بلا تغيير	unchanged
 بلا تكليف	Unassigned
@@ -5577,6 +5586,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تتجاوز	Exceeds
 تتجاوز العهدة سقفها	The fund would exceed its ceiling
 تتجاوز الميزانية بـ	is over budget by
+تتجاوز قيمة العقد	exceed the contract value
 تتحدث تلقائيا كل	Refreshes itself every
 تتغير شروط عقده بأمر تغيير	its contract terms change through a change order
 تتغير مع الكمية	moves with quantity
@@ -5628,6 +5638,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تجربتك المجانية مستمرة حتى تعتمد أول مسير رواتب حقيقي	Your free trial continues until you approve your first real payroll
 تجريبي	test
 تجريبية	Trial
+تجميع أوامر المورد خلال	Supplier orders grouped within
 تجميع منتج عند البيع	Kit assembled on sale
 تجنب	Avoid
 تجهيز الجهاز وتسليمه	Prepare and hand over the device
@@ -6749,6 +6760,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حتى شهر	Through month
 حتى عشرة أبعاد خاصة بمنشأتك بجانب مركز التكلفة	Up to ten dimensions of your own beside the cost centre
 حتى لا تكفي كلمة المرور وحدها للدخول إلى الرواتب والأموال	so a password alone is not enough to reach payroll and money
+حتى لا يُجزّأ الشراء تحت الحد	so a purchase is not split below the limit
 حتى يحصّله البنك	until the bank collects it
 حتى يصرفه البنك	until the bank pays it
 حتى يُستخدم	until it is used
@@ -8500,6 +8512,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 طريقة الدفع	Payment method
 طريقة الربط	How to connect
 طريقة الفوترة	Billing method
+طريقة دفع الأجر	Wage paid
 طريقة غير معروفة	Unknown method
 طلب	A request for
 طلب أُرسل للمطبخ	An order sent to the kitchen
@@ -9733,6 +9746,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا بد أن يبقى للمنشأة مالك واحد على الأقل	The company must keep at least one owner
 لا تتجاوز نصف الأجر المستحق	do not exceed half the wage due
 لا تتغير	they stay unchanged
+لا تجميع	no grouping
 لا تحتاج	none needed
 لا تحدد هدفك بنفسك	You cannot set your own target
 لا تزيد الإجازة التعويضية في السنة على	Compensatory leave cannot exceed per year
@@ -11021,6 +11035,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مدة السداد وحد الائتمان أرقام فقط	Payment terms and credit limit must be numbers
 مدة المفتاح بين يوم وسنتين	The key lasts between one day and two years
 مدة الموعد	Appointment length
+مدة تجميع أوامر المورد من	The period for grouping a supplier's orders is from
 مدة حفظ البيانات	Data retention
 مدة رمضان من	Ramadan lasts from
 مدة غير صحيحة	Invalid period
@@ -11362,8 +11377,10 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مع إنذار بالفصل وفق المادة	with a dismissal warning under Article
 مع اسمه	with its name
 مع الإيراد الشهري المتكرر ونسبة الإلغاء	with monthly recurring revenue and churn
+مع التجميع	With grouping
 مع التحقق بخطوتين لا تكفي كلمة المرور وحدها	With two-step verification a password alone is not enough
 مع التحية	Kind regards
+مع الدفعات المقدمة غير المستردة	with the unrecovered down payments
 مع الرقم الضريبي تصبح كل فاتورة فاتورة ضريبية	With a VAT number every invoice becomes a tax invoice
 مع السبب	with the reason
 مع الفرص المفتوحة في إدارة العملاء مرجحة باحتمال الفوز حسب تاريخ الإغلاق المتوقع	with open CRM opportunities weighted by win probability by expected close date
@@ -12734,8 +12751,10 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وصلتك تذكرة السفر	Your travel ticket has arrived
 وصلنا تقييمك	we received your rating
 وصلنا تقييمك من قبل	we already received your rating
+وصلنا طلب بهذا البريد أو الجوال أو السجل	We already have an application with this e-mail, mobile number or commercial registration
 وصلنا طلب بهذا الترخيص	We already have an application with this licence
 وصلنا طلبك	We got your request
+وصلنا عدد كبير من الطلبات اليوم	We have received many applications today
 وصور وغيرها	images and more
 وضع التجربة	Test mode
 وضوح استراتيجية المنشأة وأهدافها لدى المجلس	Clarity of the company's strategy and goals for the board
