@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="c6a2950bfb57">
+<meta name="waad-build" content="8ed5508ef9df">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -738,7 +738,7 @@ html[lang=en] .tl .ar,html.xl .tl .ar,html:not([lang=en]):not(.xl) .tl .en{displ
 <dialog id="dlg"></dialog>
 <script>
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-be39249056.js", "akb": "chunks/akb-dc840e1d1b.js", "en": "chunks/en-c210b7cf84.js", "tools": "chunks/tools-df140d6bfa.js", "xl_ur": "chunks/xl_ur-13748421e0.js", "xl_hi": "chunks/xl_hi-aa171298b8.js", "xl_tl": "chunks/xl_tl-dc8dbd9155.js", "xl_bn": "chunks/xl_bn-d99ba087f0.js", "xl_zh": "chunks/xl_zh-cf8ec5bb3a.js", "akx_ur": "chunks/akx_ur-23553835ad.js", "akx_hi": "chunks/akx_hi-62bfbf6242.js", "akx_tl": "chunks/akx_tl-cb2aa343a8.js", "akx_bn": "chunks/akx_bn-98099c8908.js", "akx_zh": "chunks/akx_zh-f1d3d963b4.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-be39249056.js", "akb": "chunks/akb-dc840e1d1b.js", "en": "chunks/en-79098cb9ce.js", "tools": "chunks/tools-df140d6bfa.js", "xl_ur": "chunks/xl_ur-8698845303.js", "xl_hi": "chunks/xl_hi-8e2e012252.js", "xl_tl": "chunks/xl_tl-1b64bf2727.js", "xl_bn": "chunks/xl_bn-f23c00d49a.js", "xl_zh": "chunks/xl_zh-9d4bbae7b5.js", "akx_ur": "chunks/akx_ur-23553835ad.js", "akx_hi": "chunks/akx_hi-62bfbf6242.js", "akx_tl": "chunks/akx_tl-cb2aa343a8.js", "akx_bn": "chunks/akx_bn-98099c8908.js", "akx_zh": "chunks/akx_zh-f1d3d963b4.js"};
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
@@ -1056,7 +1056,8 @@ const moneyN = v => (v == null || v === '' ? '—' : Number(v).toLocaleString('e
 const curSign = () => { const c = typeof S !== 'undefined' && S.company && S.company.book_currency; return c && c !== 'SAR' ? c + '\u00A0' : '\u20C1\u00A0'; };   // 0229: a group company keeping its books in another currency
 const money = v => (v == null || v === '' ? '—' : '\u2066' + curSign() + moneyN(v) + '\u2069');
 const n0 = v => Number(v || 0);
-const r2 = v => Math.round((n0(v) + Number.EPSILON) * 100) / 100;
+// half away from zero on the decimal value, as the database rounds (review 2026-12-15: 16.675 gave 16.67 here and 16.68 in the books)
+const r2 = v => { const n = n0(v), a = Math.abs(n), c = Number((Number(a.toPrecision(12)) * 100).toPrecision(12)); return Math.sign(n) * Math.round(c) / 100 || 0; };
 const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);   // Riyadh (UTC+3, no DST), like the database
 const firstOfMonth = () => today().slice(0, 8) + '01';
 // a number with its word in correct Arabic (1 / 2 / 3–10 / 11+); in English the plain plural
@@ -1452,7 +1453,7 @@ async function loadContext(pre) {
   const [[co], [sub], , fp, me, pf, team, grp, plan, , prj0, dlv0] = await Promise.all([db.get('companies', { id: 'eq.' + S.cid }), db.get('company_subscriptions', { company_id: 'eq.' + S.cid }).catch(() => []), preloadNames(),
     fr.length ? db.get('finance_permissions', { company_id: 'eq.' + S.cid, role: 'in.(' + fr.join(',') + ')', select: 'perm' }) : [],
     S.emp ? db.get('employees', { id: 'eq.' + S.emp }) : [], S.emp ? db.get('petty_funds', { employee_id: 'eq.' + S.emp, select: 'id', limit: 1 }).catch(() => []) : [],
-    S.emp ? db.get('employees', { company_id: 'eq.' + S.cid, manager_id: 'eq.' + S.emp, end_date: 'is.null', select: 'id', limit: 1 }).catch(() => []) : [],
+    S.emp ? db.rpc('my_team', { p_company: S.cid }).then(r => (r || []).filter(e => !e.end_date).slice(0, 1)).catch(() => []) : [],
     // the group this account owns (0140/0141): adds «المجموعة» under the dashboard once known
     c.group_id ? db.rpc('my_group').catch(() => null) : null,
     // the plan (0172): reports by e-mail, the interactive report, forecasts, branches, groups and the API are in «ريادة»
@@ -2106,14 +2107,19 @@ window.addEventListener('hashchange', () => { const d = document.getElementById(
 
 /* ===== shared look-ups ===== */
 const cache = {};
-async function employeesMap(force) { if (force || !cache.emps) { cache.emps = await db.get('employees', { company_id: 'eq.' + S.cid, order: 'emp_no' }); } const m = {}; cache.emps.forEach(e => m[e.id] = e); return m; }
+// a manager reads his team through my_team (0260): who they are, never pay or ID numbers; the full rows are for HR, finance and the owner
+const teamOnly = () => !!S.emp && !has('owner', 'admin', 'hr', 'finance') && !(S.perms && S.perms.has('hr_emp'));
+async function teamRows() { return teamOnly() ? await db.rpc('my_team', { p_company: S.cid }).catch(() => []) : []; }
+async function withTeam(rows, ids) { if (!teamOnly()) return rows; const have = new Set(rows.map(r => r.id)), t = await teamRows();
+  return rows.concat(t.filter(r => !have.has(r.id) && (!ids || ids.includes(r.id)))); }
+async function employeesMap(force) { if (force || !cache.emps) { cache.emps = await withTeam(await db.get('employees', { company_id: 'eq.' + S.cid, order: 'emp_no' })); } const m = {}; cache.emps.forEach(e => m[e.id] = e); return m; }
 async function pendingForMe() {
   // two round trips instead of five (the server is far away: each wait is ~0.6 s)
   const [reqs, del] = await Promise.all([db.get('requests', { company_id: 'eq.' + S.cid, status: 'eq.pending', order: 'created_at' }),
     db.rpc('delegated_pending', { p_company: S.cid }).catch(() => [])]);   // requests that reach me through a delegation (0135)
   if (!reqs.length) return [];
   const ids = [...new Set(reqs.map(r => r.employee_id))], own0 = has('owner', 'admin');
-  const [emps, ms, buyers] = await Promise.all([db.get('employees', { id: 'in.(' + ids.join(',') + ')', select: 'id,manager_id,department_id,full_name,emp_no' }),
+  const [emps, ms, buyers] = await Promise.all([db.get('employees', { id: 'in.(' + ids.join(',') + ')', select: 'id,manager_id,department_id,full_name,emp_no' }).then(r => withTeam(r, ids)),
     own0 ? db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,role,extra_roles,employee_id' }).catch(() => []) : null,
     own0 ? db.get('member_perms', { company_id: 'eq.' + S.cid, perm: 'eq.purch', select: 'user_id' }).catch(() => []) : null]);
   // the owner stands in where nobody else can act (0085): no finance user, no HR/admin user, or a manager without a login
@@ -5060,7 +5066,7 @@ async function teamOverlap(r) {
   if (r.kind !== 'leave' || !r.from_date || !r._emp) return '';
   const os = await db.get('requests', { company_id: 'eq.' + S.cid, kind: 'eq.leave', status: 'in.(approved,pending)', from_date: 'lte.' + r.to_date, to_date: 'gte.' + r.from_date, employee_id: 'neq.' + r.employee_id }).catch(() => []);
   if (!os.length) return '<p class="small ok">لا أحد من الفريق في إجازة خلال هذه الفترة.</p>';
-  const em = await db.get('employees', { id: 'in.(' + [...new Set(os.map(o => o.employee_id))].join(',') + ')', select: 'id,full_name,manager_id,department_id' }).catch(() => []);
+  const em = await db.get('employees', { id: 'in.(' + [...new Set(os.map(o => o.employee_id))].join(',') + ')', select: 'id,full_name,manager_id,department_id' }).catch(() => []).then(r => withTeam(r, [...new Set(os.map(o => o.employee_id))]));
   const mates = em.filter(x => (r._emp.manager_id && x.manager_id === r._emp.manager_id) || (r._emp.department_id && x.department_id === r._emp.department_id));
   if (!mates.length) return '<p class="small ok">لا أحد من الفريق في إجازة خلال هذه الفترة.</p>';
   return `<div class="note" style="margin:8px 0"><span>في إجازة خلال نفس الفترة من الفريق:</span> ${mates.map(x => { const o = os.find(z => z.employee_id === x.id); return `<b>${esc(x.full_name)}</b>` + ` <span class="num small">(${o.from_date} → ${o.to_date}${o.status === 'pending' ? '، بانتظار الاعتماد' : ''})</span>`; }).join('، ')}</div>`;
