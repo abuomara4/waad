@@ -19,3 +19,13 @@ export function checkPayment(p: MoyasarPayment, waadId: string): Check {
 }
 
 export const basicAuth = (secret: string) => 'Basic ' + btoa(secret + ':');
+
+// Moyasar's webhook carries the secret_token set with it in the Moyasar dashboard (server secret MOYASAR_WEBHOOK_SECRET here).
+// A webhook with the right token is trusted to skip the pause between checks (security review WAD-35); compared in constant time.
+// No secret configured → never trusted (the webhook is then checked like any other caller).
+export function tokenOk(given: unknown, secret: string): boolean {
+  if (!secret || typeof given !== 'string' || given.length !== secret.length) return false;
+  let d = 0;
+  for (let i = 0; i < secret.length; i++) d |= given.charCodeAt(i) ^ secret.charCodeAt(i);
+  return d === 0;
+}

@@ -110,7 +110,7 @@ VIEWS['#/commissions'] = async page => {
       ${field('الأساس', `<select name="basis">${opt('invoiced', tr('المبيعات المفوترة'), p ? p.basis : 'invoiced')}${opt('collected', tr('المبالغ المحصّلة'), p ? p.basis : '')}</select>`)}
       ${p ? field('الحالة', `<select name="act">${opt('true', tr('مفعّلة'), String(p.active))}${opt('false', tr('موقوفة'), String(p.active))}</select>`) : ''}</div>
       <p class="small muted">${esc(tr('الشرائح: من مبلغ مبيعات الشهر، والنسبة. اترك الباقي فارغا.'))}</p>
-      ${t.map((x, i) => `<div class="row" style="gap:6px;margin-bottom:6px"><input type="number" min="0" step="0.01" name="f${i}" value="${x.from == null ? '' : x.from}" placeholder="${esc(tr('من مبلغ'))}" aria-label="${esc(tr('من مبلغ'))}" style="max-width:160px"><input type="number" min="0" max="100" step="0.01" name="p${i}" value="${x.pct == null ? '' : x.pct}" placeholder="%" aria-label="${esc(tr('النسبة'))}" style="max-width:100px"></div>`).join('')}`,
+      ${t.map((x, i) => `<div class="row" style="gap:6px;margin-bottom:6px"><input type="number" min="0" step="0.01" name="f${i}" value="${esc(x.from)}" placeholder="${esc(tr('من مبلغ'))}" aria-label="${esc(tr('من مبلغ'))}" style="max-width:160px"><input type="number" min="0" max="100" step="0.01" name="p${i}" value="${esc(x.pct)}" placeholder="%" aria-label="${esc(tr('النسبة'))}" style="max-width:100px"></div>`).join('')}`,
       async f => { const tiers = [0, 1, 2, 3, 4].filter(i => f['p' + i] !== '').map(i => ({ from: +f['f' + i] || 0, pct: +f['p' + i] })).sort((a, b) => a.from - b.from);
         if (!tiers.length) throw new Error(tr('أدخل شريحة واحدة على الأقل'));
         if (tiers.some(x => x.pct < 0 || x.pct > 100)) throw new Error(tr('النسبة بين 0 و 100'));

@@ -28,6 +28,9 @@ jobs:
         if: always()
         env: { BACKUP_PASSPHRASE: '${{ secrets.BACKUP_PASSPHRASE }}' }
         run: |
+          # never «encrypted» with an empty or weak passphrase (security review WAD-29; the same checks as backup.sh)
+          [ -n "${BACKUP_PASSPHRASE:-}" ] || { echo "::error::Add the BACKUP_PASSPHRASE secret first — the report is never stored unencrypted"; exit 1; }
+          [ ${#BACKUP_PASSPHRASE} -ge 12 ] || { echo "::error::BACKUP_PASSPHRASE must be 12 characters or more"; exit 1; }
           tar czf zap.tar.gz zap
           openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE -in zap.tar.gz -out "zap-$(date +%F).tar.gz.enc"
       - uses: actions/upload-artifact@v4

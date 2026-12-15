@@ -795,7 +795,7 @@ async function bankFile(run, lines, em) {
       remarks: tr('رواتب') + ' ' + ym, '': '' }[k]; };
   const rows = lines.filter(l => n0(l.net) > 0).map(l => tpl.map.map(k => val(k, l, em[l.employee_id] || {})));
   const name = 'salaries-' + ym + '-' + (tpl.bank || 'bank').replace(/[^\w\u0600-\u06FF-]+/g, '_');
-  const blob = tpl.ext === 'csv' ? new Blob(['\ufeff' + [tpl.headers, ...rows].map(r => r.map(v => typeof v === 'number' ? v.toFixed(2) : '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }) : templateXlsx([tpl.headers, ...rows]);
+  const blob = tpl.ext === 'csv' ? new Blob(['\ufeff' + [tpl.headers, ...rows].map(r => r.map(v => typeof v === 'number' ? v.toFixed(2) : '"' + String(csvSafe(v)).replace(/"/g, '""') + '"').join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }) : templateXlsx([tpl.headers, ...rows]);
   const d = modal(tr('ملف البنك'), `<p>${esc(tpl.bank || tr('البنك'))}: <b class="num">${rows.length}</b> ${esc(tr('موظف'))} · ${esc(tr('الإجمالي'))} <b class="num">${money(rows.length ? lines.filter(l => n0(l.net) > 0).reduce((a, l) => a + n0(l.net), 0) : 0)}</b></p>
     <div class="row"><a class="btn pri" id="bkd" download="${esc(name)}.${tpl.ext === 'csv' ? 'csv' : 'xlsx'}">${esc(tr('تنزيل الملف'))}</a><button type="button" class="btn" id="bkc">${esc(tr('تعديل قالب البنك'))}</button></div>
     <p class="muted small">${esc(tr('راجع الملف قبل رفعه في بوابة البنك، والمسؤولية في صحة البيانات على المنشأة.'))}</p>`);
@@ -817,7 +817,7 @@ function wpsFile(run, lines, em) {
   const data = rows.map(({ l, e, iban, bank }) => [e.national_id || '', (en && e.full_name_en) || e.full_name || '', bank ? bank[0] : '', iban, r2(l.basic), r2(l.housing), lineOther(l), lineDed(l), r2(l.net)]);
   const ym = run.year + '-' + String(run.month).padStart(2, '0');
   const xurl = URL.createObjectURL(templateXlsx([head, ...data]));
-  const csv = '﻿' + [head, ...data].map(r => r.map(v => typeof v === 'number' ? v.toFixed(2) : '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const csv = '﻿' + [head, ...data].map(r => r.map(v => typeof v === 'number' ? v.toFixed(2) : '"' + String(csvSafe(v)).replace(/"/g, '""') + '"').join(',')).join('\r\n');
   const curl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const d = modal('ملف حماية الأجور (مدد)', `<p class="small">${esc(tr('الحقول المعتمدة في نظام حماية الأجور: الهوية، الاسم، البنك، الآيبان، الأساسي، السكن، الدخل الآخر، الاستقطاعات، الصافي.'))} <span class="muted">${esc(tr('الدخل الآخر = النقل والبدلات والمستحقات السابقة والإضافي والمكافآت. الاستقطاعات تشمل حصة الموظف في التأمينات.'))}</span></p>
     <div class="row" style="gap:16px;margin:8px 0"><span>${esc(tr('عدد الموظفين'))}: <b class="num">${rows.length}</b></span><span>${esc(tr('إجمالي الصافي'))}: <b class="num">${money(total)}</b></span></div>
@@ -1180,7 +1180,12 @@ VIEWS['#/settings'] = async page => {
 /* ===== full company export (owner): Excel without attachments, or complete JSON ===== */
 async function exportCompany(json) {
   const d = await db.rpc('company_export', { p_company: S.cid, p_files: true }), base = 'waad-' + (S.company.code || 'company') + '-' + today();
-  if (json) anSave(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), base + '.json');
+  // the complete JSON carries the attachments too: files moved to storage (0198) have only a path in their row, so their bytes are
+  // fetched and put back as base64 (security review WAD-27: the JSON copy had none of them); a file that cannot be read is named
+  if (json) { for (const [t, rows] of Object.entries(d.tables || d)) if (Array.isArray(rows)) for (const r of rows) if (r && r.path && !r.data && 'file_name' in r) {
+      try { const u = (await fileBytes(t, r.id, r)).u; let b = ''; for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); r.data = btoa(b); }
+      catch (e) { r.data_missing = true; } }
+    anSave(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), base + '.json'); }
   else anSave(await exportZip(d, S.company.name, (t, r) => fileBytes(t, r.id, r).then(x => x.u)), base + '.zip');
   toast(tr('تم التصدير'));
 }

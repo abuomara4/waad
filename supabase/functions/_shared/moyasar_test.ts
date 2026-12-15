@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1';
-import { basicAuth, checkPayment, okUuid } from './moyasar.ts';
+import { basicAuth, checkPayment, okUuid, tokenOk } from './moyasar.ts';
 
 const W = '11111111-2222-3333-4444-555555555555';
 Deno.test('a paid payment with this request id counts', () => {
@@ -21,4 +21,12 @@ Deno.test('a non-integer amount is refused', () => {
 Deno.test('helpers', () => {
   assertEquals(okUuid(W), true); assertEquals(okUuid('1; drop'), false);
   assertEquals(basicAuth('sk_test_abc'), 'Basic ' + btoa('sk_test_abc:'));
+});
+Deno.test('webhook token: only the exact configured secret is trusted (WAD-35)', () => {
+  assertEquals(tokenOk('s3cret-token-123', 's3cret-token-123'), true);
+  assertEquals(tokenOk('s3cret-token-124', 's3cret-token-123'), false);
+  assertEquals(tokenOk('s3cret', 's3cret-token-123'), false);
+  assertEquals(tokenOk(undefined, 's3cret-token-123'), false);
+  assertEquals(tokenOk('', ''), false);   // no secret configured: never trusted
+  assertEquals(tokenOk(123, '123'), false);
 });

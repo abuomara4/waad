@@ -134,12 +134,13 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0251_translate_shared.sql**: tr_shared
 - **0252_phrase_index.sql**: tr_phrase_index
 - **0254_assistant_misses.sql**: assistant_misses
+- **0259_server_hardening.sql**: tr_usage_co
 
 ## Functions
 
 - **0001_core.sql**: require_role
 - **0002_hr.sql**: advance_remaining, annual_entitlement, days_between, eos_calc, gosi_base, gosi_employee, gosi_employer, gosi_is_new, gosi_rate, payroll_mark_paid, sick_days_used
-- **0003_finance.sql**: account_balance, account_ledger, add_account, aging, balance_sheet, check_entry_balanced, fin, je_visible, paid_on, post_credit_note, post_manual_journal, post_purchase_bill, post_sales_invoice, record_payment, stock_state, trial_balance, vat_summary, void_purchase_bill, void_sales_invoice
+- **0003_finance.sql**: account_balance, account_ledger, add_account, aging, balance_sheet, check_entry_balanced, fin, je_visible, paid_on, post_credit_note, post_manual_journal, post_purchase_bill, post_sales_invoice, stock_state, trial_balance, vat_summary, void_purchase_bill, void_sales_invoice
 - **0005_invites.sql**: accept_invite, invite_member, members_guard, revoke_invite
 - **0006_staff_login.sql**: staff_email, staff_logins
 - **0008_labor_law.sql**: annual_leave_accrued, eos_fraction, payroll_adjust
@@ -171,10 +172,10 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0039_sales_cycle.sql**: delivered_uninvoiced, delivery_void, order_cancel, quote_decide, quote_to_order, sales_doc_save, so_fill_lines, so_invoice_void
 - **0040_purchase_cycle.sql**: ensure_grni, grn_void, po_bill_void, po_cancel, po_fill_lines, po_save, purchase_requests
 - **0041_purchase_requesters.sql**: my_purchase_allowed, purchase_allowed, purchase_request_check, purchase_requesters_set
-- **0042_inventory.sql**: count_cancel, count_open, count_post, count_save, delivered_uninvoiced_wh, delivery_post, doc_wh, expiry_list, grn_post, order_invoice, reorder_list, sales_doc_save_wh, sm_batches, sm_before, stock_levels, stock_transfer, warehouse_save, warehouse_set_default, wh_cfg, wh_default, wh_qty, wh_use
+- **0042_inventory.sql**: count_cancel, count_open, count_post, count_save, delivered_uninvoiced_wh, delivery_post, doc_wh, expiry_list, grn_post, order_invoice, reorder_list, sales_doc_save_wh, sm_batches, sm_before, stock_levels, warehouse_save, warehouse_set_default, wh_cfg, wh_default, wh_qty, wh_use
 - **0043_finance_plus.sql**: asset_dispose, asset_save, budget_save, cash_flow, cc_save, cc_use, depreciation_run, depreciation_undo, ensure_fa_accounts, period_close, period_reopen, post_credit_note_cc, recon_cancel, recon_finish, recon_lines, recon_save, recon_start, recon_totals, reverse_source
 - **0044_one_company_per_account.sql**: create_company
-- **0045_finance_more.sql**: an_pl, budget_report, cc_report, cheque_clear, cheque_return, cheque_save, currency_save, ensure_fin2_accounts, fx_convert, income_statement, is_closing_entry, opening_doc_guard, opening_post, opening_undo, period_guard, petty_accounts, petty_balance, petty_close, petty_list, petty_mine, petty_open, petty_topup, post_purchase_bill_wh, post_sales_invoice_wh, record_payment_fx, year_close, year_reopen
+- **0045_finance_more.sql**: an_pl, budget_report, cc_report, cheque_clear, cheque_return, cheque_save, currency_save, ensure_fin2_accounts, fx_convert, income_statement, is_closing_entry, opening_doc_guard, opening_post, opening_undo, period_guard, petty_accounts, petty_balance, petty_close, petty_list, petty_mine, petty_open, petty_topup, post_purchase_bill_wh, post_sales_invoice_wh, year_close, year_reopen
 - **0047_employee_profile.sql**: annual_leave_raw, emp_apply_profile, employees_profile_guard, import_employees, update_employees, update_request_fields
 - **0048_company_party_profile.sql**: addr_clean, addr_text, company_profile_guard, credit_limit_guard, import_parties, party_active_guard, party_balance, party_credit, party_profile_guard
 - **0049_statements_items_mfa.sql**: accept_terms, import_items, item_active_guard, item_profile_guard, log_client_error, party_statement, ping
@@ -254,7 +255,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0142_group_eliminations.sql**: group_accounts, group_ic_recon, group_link_parties, group_sisters, parties_group_guard
 - **0143_sales_reps.sql**: rep_360, rep_list, rep_net_sales, sales_rep_guard, sales_target_set
 - **0144_pos_shifts.sql**: pos_shift_close, pos_shift_open, pos_shift_summary, sales_invoices_pos, sales_invoices_pos_lock
-- **0145_manufacturing.sql**: bom_delete, bom_save, mo_cancel, mo_complete, mo_needs, mo_save, mrp_plan
+- **0145_manufacturing.sql**: bom_delete, bom_save, mo_cancel, mo_needs, mo_save, mrp_plan
 - **0146_api.sql**: api_get, api_key_create, api_key_revoke
 - **0147_users_access.sql**: access_log_meta, members_activity
 - **0148_customer_360.sql**: customer_360
@@ -263,12 +264,12 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0152_approval_reminders.sql**: approval_reminders_due, approval_reminders_mark, reminder_days, request_kind_ar, waited_days
 - **0153_priority_one.sql**: day_shift, dunning_note, list_price, overdue_customers, parties_price_list_guard, payroll_ot_fill, payroll_ot_requests, price_list_delete, price_list_save, probation_can, probation_decide, probation_due, probation_review_save, request_files_can, swap_answer, swap_ask, swap_can_decide, swap_cancel, swap_colleagues, swap_decide, swaps_list
 - **0154_hr_batch_two.sql**: candidate_score_save, directory_me_set, exit_interview_me, exit_interview_submit, exit_results, grievance_handler, grievance_reply, grievance_status, grievance_submit, job_openings_jd_guard, staff_directory
-- **0155_finance_batch_two.sql**: deferred_create, deferred_run, deferred_stop, ensure_fin3_accounts, landed_post, quote_convert, quote_link_get, quote_respond, quote_view, wht_month, wht_pay, wht_rate, wht_remit
-- **0156_enterprise_finance.sql**: alloc_rule_save, alloc_run, fin_ratios, fx_reval_preview, fx_revalue, report_schedule_sent, report_schedules_due, webhook_emit, webhook_events, webhook_list, webhook_mark, webhook_save, webhook_toggle, webhook_trg, webhooks_due
+- **0155_finance_batch_two.sql**: deferred_create, deferred_run, deferred_stop, ensure_fin3_accounts, landed_post, quote_convert, quote_link_get, quote_respond, quote_view, wht_month, wht_pay, wht_rate
+- **0156_enterprise_finance.sql**: alloc_rule_save, alloc_run, fin_ratios, fx_reval_preview, fx_revalue, report_schedule_sent, report_schedules_due, webhook_emit, webhook_events, webhook_list, webhook_mark, webhook_toggle, webhook_trg, webhooks_due
 - **0157_enterprise_people.sql**: competency_save, employee_competencies_set, employee_jd_set, jd_competencies_set, kudos_send, kudos_wall, loyalty_apply, loyalty_balance, loyalty_set, loyalty_void_trg, pay_equity, portal_ticket_open, portal_tickets, pos_sale_pts, succession_save, ticket_note, ticket_save, warranty_end, warranty_lookup
 - **0159_welcome_message.sql**: wel_lines, welcome_emp_set, welcome_set
 - **0160_receipt_reading.sql**: petty_claim_submit, receipt_seen
-- **0162_hr_batch_three.sql**: course_assign, course_can, course_quiz_get, course_quiz_set, course_save, course_submit, ensure_hr5_accounts, grid_set, leave_provision_post, leave_provision_preview, ot_budget_set, ot_budget_status, review_apply, review_approve, review_create, review_my_team, review_propose, review_summary, reviews_open_for_me, trip_option_add, trip_option_can, trip_option_choose, trip_option_del
+- **0162_hr_batch_three.sql**: course_assign, course_can, course_quiz_get, course_quiz_set, course_save, course_submit, ensure_hr5_accounts, grid_set, leave_provision_post, leave_provision_preview, ot_budget_set, ot_budget_status, review_apply, review_approve, review_create, review_my_team, review_summary, reviews_open_for_me, trip_option_add, trip_option_can, trip_option_choose, trip_option_del
 - **0163_fin_sales_batch.sql**: booking_free, booking_make, booking_page_save, booking_status, booking_view, cheque_layout_set, cheque_printed, csat_answer, csat_link, csat_summary, csat_view, csub_metrics, csub_start, csub_status, delivery_assign, delivery_proof, forecast_linear, my_deliveries, sales_forecast, scenario_compare, scenario_create, scenario_delete, scenario_line_set, sub_plan_save
 - **0164_operations.sql**: consign_set, consign_settle, consign_stock, maint_can, maint_done, maint_due, maint_save, qc_save, qc_supplier_stats, qc_template_save, stock_demand
 - **0165_office_system.sql**: field_changes, retention_preview, retention_run, retention_run_all, room_book, room_cancel, room_save, visitor_desk, visitor_move, visitor_register
@@ -283,7 +284,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0174_native_push.sql**: predict_push_due, push_device_register, push_device_unregister, push_due
 - **0175_prescriptive.sql**: pr_cashflow, pr_profit_base
 - **0176_cash_risk_accuracy.sql**: forecast_trend, pr_accuracy, pr_backtest, pr_cash_risk, pr_year_end
-- **0178_recruit_mailbox.sql**: mail_application_add, mail_application_assign, mail_application_dismiss, recruit_can, recruit_mail_skip, recruit_mailbox_off, recruit_mailbox_result, recruit_mailbox_set, recruit_mailboxes_due
+- **0178_recruit_mailbox.sql**: mail_application_add, mail_application_assign, mail_application_dismiss, recruit_can, recruit_mail_skip, recruit_mailbox_off, recruit_mailbox_result, recruit_mailboxes_due
 - **0179_leave_advance_weekly_pay.sql**: leave_advance_cancel, leave_advance_create, leave_advance_guard, leave_advance_pay, leave_advance_refund, leave_advance_taken, leave_advances_list, payroll_approve, wage_line_calc, wage_week_approve, wage_week_mark_paid, wage_week_prepare, wage_week_set_line
 - **0180_variants_promos_rfqlink_approvals.sql**: pos_coupon_check, pos_promo_fits, pos_promo_live, pos_promos_active, pos_sale, purchase_appr_guard, purchase_appr_trg, purchase_approvals, purchase_decide, purchase_limits_set, rfq_invite, rfq_portal_answer, rfq_portal_view, variants_generate
 - **0181_contracting_site.sql**: housing_guard, mr_decide, project_eq_unpost, project_equipment_post, project_site_guard, project_task_deps_guard, project_template_apply, project_template_save, sc_claim_approve, sc_claim_save, sc_retention_release, sc_save
@@ -292,9 +293,9 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0185_security_hardening.sql**: party_company_guard
 - **0186_review_fixes.sql**: careers_apply, company_by_code, files_quota_guard, link_staff_login, mail_daily_guard, retention_apply, retention_set, staff_login_claim, staff_login_prepare, staff_password_help
 - **0187_kiosk_kits_agreements_portal.sql**: kiosk_can, kiosk_link, kiosk_pin_set, kiosk_pins_set, kiosk_save, kiosk_view, kit_assemble, pa_no, pa_status, post_sales_invoice_sn, project_portal_link, project_portal_off, project_portal_view
-- **0188_support_mail_chat.sql**: chat_can_see, chat_close, chat_dm, chat_ip, chat_key_set, chat_open, chat_people, chat_poll, chat_post_touch, chat_read, chat_reply, chat_seen, chat_to_ticket, chat_unread, chat_widget_info, support_mail_skip, support_mailbox_off, support_mailbox_result, support_mailbox_set, support_mailboxes_due, support_sla_set, ticket_first_reply
-- **0189_bins_picking.sql**: bin_best, bin_move, bin_qty, bin_stock, pick_confirm, pick_create, pick_pack, pick_status
-- **0190_api_write_forms_dash.sql**: api_key_write_set, api_post, dash_metric, request_form_check, requests_custom_form
+- **0188_support_mail_chat.sql**: chat_can_see, chat_close, chat_dm, chat_ip, chat_key_set, chat_open, chat_people, chat_poll, chat_post_touch, chat_read, chat_reply, chat_seen, chat_to_ticket, chat_unread, chat_widget_info, support_mail_skip, support_mailbox_off, support_mailbox_result, support_mailboxes_due, support_sla_set, ticket_first_reply
+- **0189_bins_picking.sql**: bin_best, bin_qty, bin_stock
+- **0190_api_write_forms_dash.sql**: api_key_write_set, api_post, request_form_check, requests_custom_form
 - **0191_shop_rental_field_mfg.sql**: field_job_move, field_job_save, mo_op_log, mo_ops, rental_cancel, rental_invoice, rental_out, rental_return, shop_key_set, shop_order, shop_order_accept, shop_order_reject, shop_price, shop_view, wc_load
 - **0192_guide_quiz_gaps.sql**: guide_quiz_key
 - **0193_departments_apart.sql**: dept_perm
@@ -302,7 +303,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0195_departments_reports.sql**: archive_can, company_analytics, dept_can, report_sections
 - **0196_ifrs16_leases.sql**: ensure_lease_accounts, lease_delete, lease_end, lease_save, lease_start
 - **0197_analytic_dims.sql**: dim_report, jl_dims_row, post_journal, reverse_journal
-- **0198_files_storage.sql**: file_move_batch, file_move_done, file_move_one, file_sweep_ok, file_trash_add, file_trash_back, file_trash_take, files_waiting
+- **0198_files_storage.sql**: file_move_batch, file_move_one, file_sweep_ok, file_trash_back, file_trash_take, files_waiting
 - **0199_lease_remeasure_group_upi.sql**: group_upi_at, group_upi_delete, group_upi_list, group_upi_margin, group_upi_set, lease_balances, lease_pay, lease_remeasure, lease_remeasure_preview, lease_run, lease_schedule
 - **0200_group_asset_transfers.sql**: group_elims, group_fa_link, group_fa_list, group_fa_rows, group_fa_unlink
 - **0201_mfa_required.sql**: aal_ok, members_mfa, mfa_policy_set, mfa_required_me, mfa_state
@@ -312,9 +313,9 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0205_platform_storage_files.sql**: execute_storage_summary, platform_storage
 - **0206_plan_storage.sql**: my_storage, platform_storage_extra_set, subscription_storage_by_plan
 - **0207_labels_giftcards_safety_audit.sql**: gift_card_active, gift_card_check, gift_card_issue, gift_card_left, gift_card_redeem, pos_sale_gift
-- **0208_cfo_gaps.sql**: acct_bal_ex, auditor_read, bad_debt_writeoff, commission_approve, commission_calc, commission_rate, commission_to_payroll, contract_rev_post, contract_rev_preview, ecl_post, ecl_preview, ensure_cfo_accounts, inv_writedown_post, my_audit_access, pay_approve_set, payment_batch, payment_batch_decide, payment_batch_post, stock_reserved, supplier_scores
+- **0208_cfo_gaps.sql**: acct_bal_ex, bad_debt_writeoff, commission_approve, commission_calc, commission_rate, contract_rev_post, contract_rev_preview, ecl_post, ecl_preview, ensure_cfo_accounts, inv_writedown_post, pay_approve_set, payment_batch, stock_reserved, supplier_scores
 - **0209_references.sql**: platform_references, reference_set
-- **0210_idle_export_consent.sql**: export_request_decide, export_request_live, export_requests_guard, idle_policy_set, platform_company_export, platform_export_request, platform_export_requests, platform_export_withdraw
+- **0210_idle_export_consent.sql**: export_request_decide, export_request_live, export_requests_guard, idle_policy_set, platform_export_request, platform_export_requests, platform_export_withdraw
 - **0211_books_guide.sql**: books_checks, books_settings_set, filing_calendar, filing_calendar_core, filing_reminder_sent, filing_reminders_due, vat_period_of
 - **0212_pay_after_payroll.sql**: module_on, payroll_proves_trial
 - **0213_trial_cap_21.sql**: trial_live_until
@@ -341,12 +342,12 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0234_governance_2.sql**: gov_alerts, gov_docs_guard, gov_members_guard, gov_resolutions_guard, gov_vote_close, gov_vote_open, my_gov_bodies, policy_ack_stats, policy_meta_set, policy_version
 - **0235_group_ownership.sql**: group_ownership_guard
 - **0236_group_ownership_2.sql**: group_events_guard, group_ic_lines, group_nci_calc, group_out_at, group_ownership_list, group_pct_at, group_strip
-- **0237_enterprise_digital.sql**: agreement_hash, agreement_sign_finish, agreement_sign_ours, agreement_sign_submit, agreement_sign_view, agreement_text, gov_disclose, gov_disclose_member, gov_docs_size, gov_eval_answer, gov_eval_guard, gov_eval_member, gov_eval_results, gov_member_by_token, gov_member_link, gov_party_related, gov_portal_disclose, gov_portal_doc_ok, gov_portal_eval, gov_portal_view, gov_portal_vote, gov_rpt_activity, gov_rpt_guard, gov_vote_cast, gov_vote_member, group_ic_match, group_ic_settings, it_add_work, it_due_trg
+- **0237_enterprise_digital.sql**: agreement_hash, agreement_sign_finish, agreement_sign_ours, agreement_sign_submit, agreement_text, gov_disclose, gov_disclose_member, gov_docs_size, gov_eval_guard, gov_eval_results, gov_member_by_token, gov_member_link, gov_party_related, gov_portal_disclose, gov_portal_doc_ok, gov_portal_eval, gov_portal_view, gov_portal_vote, gov_rpt_activity, gov_rpt_guard, gov_vote_member, group_ic_match, group_ic_settings, it_add_work, it_due_trg
 - **0238_associates_mail.sql**: agreement_sign_send, gov_member_link_mail, group_assoc_at, group_assoc_guard, group_assoc_list, group_balance_sheet, group_income_statement, group_trial_balance, mail_outbox_due, mail_outbox_mark
 - **0239_law_firms.sql**: law_request_close, law_request_message, law_request_open, platform_law_app_reject
-- **0240_law_firm_portal.sql**: firm_email, law_firm_assign, law_firm_by_code, law_firm_inbox, law_firm_intent, law_firm_me, law_firm_profile_set, law_firm_reply, law_firm_reply_do, law_firm_request_open, law_firm_setup_prepare, law_firm_setup_view, law_firm_team, law_firm_user_claim, law_firm_user_prepare, law_firm_user_set, law_portal_reply, law_portal_view, my_firm_user, password_changed, platform_law_firm_invite, platform_law_firm_save, platform_law_firms
+- **0240_law_firm_portal.sql**: firm_email, law_firm_assign, law_firm_by_code, law_firm_inbox, law_firm_intent, law_firm_me, law_firm_profile_set, law_firm_reply, law_firm_reply_do, law_firm_request_open, law_firm_setup_prepare, law_firm_setup_view, law_firm_team, law_firm_user_claim, law_firm_user_prepare, law_firm_user_set, law_portal_reply, law_portal_view, password_changed, platform_law_firm_invite, platform_law_firm_save, platform_law_firms
 - **0241_law_firm_chat_calls.sql**: company_files_bytes, file_tables, law_call_answer, law_call_end, law_call_get, law_call_incoming, law_call_start, law_calls_expire, law_chat, law_file_opened, law_firm_files_guard, law_my_name, law_side, law_unread, my_firm_request_ids
-- **0242_plans_v2.sql**: appr_tier_guard, gov_cos, group_need, group_tier_guard, it_cos, it_ticket_system, it_tier_guard, legal_dept_cos, legal_tier_guard, my_plan, tier_cos, tier_need, tier_ok, tier_rank
+- **0242_plans_v2.sql**: appr_tier_guard, group_need, group_tier_guard, it_cos, it_ticket_system, it_tier_guard, legal_dept_cos, legal_tier_guard, my_plan, tier_cos, tier_need, tier_ok, tier_rank
 - **0243_law_firm_questionnaire.sql**: law_app_checks_needed, law_app_place_copy, law_app_verified_guard, law_firm_apply, law_firms_list, platform_law_app_check
 - **0244_owner_more_companies.sql**: my_owned_companies, owner_company_create
 - **0245_vat_registered_only.sql**: sil_vat_registered
@@ -359,3 +360,6 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0254_assistant_misses.sql**: assistant_miss_add, assistant_misses
 - **0255_attendance_today_fix.sql**: att_recalc, hr_dashboard
 - **0256_trial_departments_fixes.sql**: branch_save, legal_cases_no, org_chart, stock_invoiced_undelivered
+- **0257_no_double_posting.sql**: commission_to_payroll, mo_complete, payment_batch_decide, payment_batch_post, wht_remit
+- **0258_security_review_db.sql**: agreement_sign_view, agreements_cycle_lock, auditor_read, bin_move, dash_metric, file_move_done, file_path_guard, file_trash_add, gov_cos, gov_eval_answer, gov_eval_member, gov_vote_cast, my_audit_access, my_firm_user, pick_confirm, pick_create, pick_pack, pick_status, platform_company_export, record_payment, record_payment_fx, recruit_mailbox_set, review_propose, stock_transfer, support_mailbox_set, wh_ok
+- **0259_server_hardening.sql**: card_pay_check, msg_tr_bind, msg_tr_gone, msg_tr_source_company, tr_budget_release, tr_budget_take, tr_caps, webhook_save, webhook_url_ok

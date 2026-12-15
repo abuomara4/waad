@@ -23,7 +23,7 @@ function chequePrintBtn(d, c, partyName) {
   $('#cql', box).onclick = () => { d.close(); chequeLayoutForm(c, partyName); };
 }
 function chequeLayoutForm(c, partyName) {
-  const L = chqLayout(), num = (n, v, ex = '') => `<input type="number" name="${n}" value="${v}" step="0.5" min="0" max="400" style="width:80px" ${ex}>`;
+  const L = chqLayout(), num = (n, v, ex = '') => `<input type="number" name="${n}" value="${esc(v)}" step="0.5" min="0" max="400" style="width:80px" ${ex}>`;
   const d = modal(tr('إعداد شكل الشيك'), `<p class="muted small">${esc(tr('قِس بالمسطرة من الحافة اليسرى والعليا لشيك بنكك (بالمليمتر)، ثم اطبع تجربة على ورقة عادية وضعها فوق الشيك.'))}</p>
     <div class="fg">${field('عرض الشيك (مم)', num('w', L.w))}${field('ارتفاع الشيك (مم)', num('h', L.h))}${field('حجم الخط', num('size', L.size, 'max="20"'))}
       ${field('لغة الكتابة', `<select name="lang">${opt('ar', 'العربية', L.lang)}${opt('en', 'English', L.lang)}</select>`)}</div>

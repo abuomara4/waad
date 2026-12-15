@@ -256,7 +256,7 @@ async function csignPublicView(token) {
   if (!o) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2></div>`; return; }
   const closed = o.signed || o.expired || o.changed;
   box.innerHTML = `<div class="phead"><div>${o.logo ? `<img src="${esc(o.logo)}" alt="" style="max-height:48px">` : ''}<h1>${esc(o.company)}</h1><div class="small muted">${esc(tr('توقيع عقد إلكترونيا'))}</div></div><button class="btn sm" id="plg">${LANG === 'en' ? 'العربية' : 'English'}</button></div>
-    <div class="card"><div style="white-space:pre-wrap" data-nt>${esc(o.text)}</div><div class="muted" dir="ltr" style="font-size:11px;margin-top:8px">SHA-256 ${esc(o.hash || '')}</div></div>
+    ${o.text ? `<div class="card"><div style="white-space:pre-wrap" data-nt>${esc(o.text)}</div><div class="muted" dir="ltr" style="font-size:11px;margin-top:8px">SHA-256 ${esc(o.hash || '')}</div></div>` : ''}
     <div class="card">${o.signed ? `<h2>${esc(tr('وُقّع هذا العقد'))}</h2><p class="num">${esc(String(o.signed_at).slice(0, 16).replace('T', ' '))}</p>` : o.expired ? `<h2>${esc(tr('انتهت صلاحية الرابط، اطلب رابطا جديدا'))}</h2>`
       : o.changed ? `<h2>${esc(tr('تغيّر نص العقد بعد إرساله، اطلب رابطا جديدا'))}</h2>` : `<h2>${esc(tr('التوقيع'))}</h2>
       <div class="fg">${field('الاسم الكامل', `<input id="csn" maxlength="150" value="${esc(o.name || '')}">`)}${field('الصفة', '<input id="cst" maxlength="150">')}${field('رقم الهوية أو السجل التجاري', '<input id="csi" maxlength="40" dir="ltr">')}</div>

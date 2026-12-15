@@ -17,7 +17,16 @@ let LANG = LS.get('waad.lang') === 'en' ? 'en' : 'ar';
 // dictionary (i18n_xl.js, made for the employee's own screens); what it lacks falls back to English. Urdu reads right to left.
 const XLS = { ur: 'اردو', hi: 'हिन्दी', tl: 'Filipino', bn: 'বাংলা', zh: '中文' };   // zh = Simplified Chinese (2026-12-12)
 let XL = (() => { const x = LS.get('waad.xl'); return LANG === 'en' && XLS[x] ? x : ''; })();
-const xlGet = k => { const d = XL && typeof XLD !== 'undefined' && XLD[XL]; return d && d[k] != null ? d[k] : EN[k]; };
+// English names users stored (learnNames) live apart from the UI dictionary: a UI word always wins over a learned name, and a
+// learned name is made text-safe (no < >, typographic quotes) because tr() output is put into HTML in places (WAD-11)
+const EN_NAMES = Object.create(null);
+const nameSafe = v => String(v).trim().replace(/[<>]/g, '').replace(/"/g, '\u201D').replace(/'/g, '\u2019');
+const learnName = (ar, en) => { const k = String(ar || '').trim().replace(/\s+/g, ' '), v = en == null ? '' : nameSafe(en); if (k && v) EN_NAMES[k] = v; };
+// a record's own English name (a customer, an item) wins over the dictionary, so the name its owner typed is the one shown; it never
+// replaces a one-word interface term (a name «حفظ» cannot turn the Save buttons into something else). Learned names are cleaned
+// (nameSafe): no markup can come in through them.
+const xlGet = k => { const d = XL && typeof XLD !== 'undefined' && XLD[XL]; if (d && d[k] != null) return d[k];
+  if (EN_NAMES[k] != null && (EN[k] == null || /\s/.test(k))) return EN_NAMES[k]; return EN[k] != null ? EN[k] : EN_NAMES[k]; };
 // a whole Arabic text in the worker's language: Rasheed, help, guide, forms and legal texts (AKX, chunk akx_ur…), then the screens (XLD); '' when none
 const xlS = ar => { if (!XL || !ar) return ''; const k = String(ar).trim(), w = (typeof AKX !== 'undefined' && AKX[XL] && AKX[XL][k]) || (typeof XLD !== 'undefined' && XLD[XL] && XLD[XL][k]) || '';
   return w ? String(ar).match(/^\s*/)[0] + w + String(ar).match(/\s*$/)[0] : ''; };   // keeps the spaces around a piece joined to a number (' days' stays ' days', translated)
@@ -170,7 +179,7 @@ async function preloadNames() {
 }
 const enF = (name, v, label = 'الاسم بالإنجليزية', cls = '') => field(label, inp(name, v, 'dir="ltr"'), cls);
 function learnNames(rows, pairs) {
-  (Array.isArray(rows) ? rows : [rows]).forEach(r => r && pairs.forEach(([a, b]) => { const k = String(r[a] || '').trim().replace(/\s+/g, ' '); if (k && r[b] && String(r[b]).trim()) EN[k] = String(r[b]).trim(); }));
+  (Array.isArray(rows) ? rows : [rows]).forEach(r => r && pairs.forEach(([a, b]) => { if (r[b]) learnName(r[a], r[b]); }));
 }
 const db = {
   get: (t, q = {}) => api('/rest/v1/' + t + '?' + qs(Object.assign({ select: '*' }, q))).then(r => { if (BILINGUAL[t]) learnNames(r, BILINGUAL[t]); return r; }),
@@ -282,8 +291,8 @@ function zatcaKick() {
 }
 const authApi = {
   async signIn(email, password) { const r = await fetch(CFG.url + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) }).catch(e => { throw new ApiError(arMsg(e.message), 0); }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new ApiError(authMsg(j), r.status); setSession(j); },
-  async signUp(email, password) { const r = await fetch(CFG.url + '/auth/v1/signup', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) }).catch(e => { throw new ApiError(arMsg(e.message), 0); }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new ApiError(authMsg(j), r.status); if (j.access_token) { setSession(j); return true; } return false; },
-  async recover(email) { const r = await fetch(CFG.url + '/auth/v1/recover?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }); if (!r.ok) { const j = await r.json().catch(() => ({})); throw new ApiError(authMsg(j), r.status); } },
+  async signUp(email, password) { const r = await fetch(CFG.url + '/auth/v1/signup', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) }).catch(e => { throw new ApiError(arMsg(e.message), 0); }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new ApiError(authMsg(j), r.status); if (j.access_token) { setSession(j); return true; } authPending(); return false; },
+  async recover(email) { authPending(); const r = await fetch(CFG.url + '/auth/v1/recover?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }); if (!r.ok) { const j = await r.json().catch(() => ({})); throw new ApiError(authMsg(j), r.status); } },
   async setPassword(password) { await api('/auth/v1/user', { method: 'PUT', body: { password } }); },
   // HR creates a staff account without touching its own session
   async createStaff(email, password) { const r = await fetch(CFG.url + '/auth/v1/signup', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) }).catch(e => { throw new ApiError(arMsg(e.message), 0); }); const j = await r.json().catch(() => ({})); if (!r.ok && !/already registered|already exists/i.test(j.msg || j.message || '')) throw new ApiError(authMsg(j), r.status); return { confirmed: !!j.access_token, existed: !r.ok, token: j.access_token || null }; },
@@ -296,6 +305,9 @@ const NOTANWEEN = /[\u064B-\u064D]/g;
 // a name from the company's data (a customer, a supplier, an item, an employee): shown as written, never run through the dictionary
 // (the 2026-12-14 trial: «شركة الأفق للتجارة» became «地平线贸易公司»); the English name, if the record has one, on an English screen
 const escN = (ar, en) => `<span data-nt>${esc((LANG === 'en' && en) || ar)}</span>`;
+// CSV text cells: a value a spreadsheet would read as a formula (= + - @ tab CR first) gets a leading apostrophe (WAD-31);
+// numbers, and plain signed numbers such as "+966 50 123 4567" or "-12.50", stay exactly as they are
+const csvSafe = v => { if (typeof v === 'number') return v; const t = String(v == null ? '' : v); return /^[=+\-@\t\r]/.test(t) && !/^[+-]?\d[\d .,]*$/.test(t) ? "'" + t : t; };
 const esc = v => String(v == null ? '' : v).replace(NOTANWEEN, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // amounts carry the Saudi riyal sign (U+20C1, SAMA guidelines: left of the number with a space, left of a minus sign) inside an LTR isolate;
 // moneyN is the number alone (inputs, calculations)
@@ -762,7 +774,13 @@ function ssoDraw(el, tab, on) {
     ${ps.map(([k, n, svg]) => `<a class="btn full" data-sso="${k}" href="${esc(CFG.url + '/auth/v1/authorize?provider=' + k + (k === 'azure' ? '&scopes=email' : '') + '&redirect_to=' + encodeURIComponent(back))}" style="margin-top:6px;gap:8px;justify-content:center">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">${svg}</svg>${esc(tr('المتابعة بحساب'))} ${n}</a>`).join('')}
     ${tab === 'up' ? `<p class="muted small" style="margin:8px 0 0">${esc(tr('بالمتابعة توافق على الشروط والأحكام وسياسة الخصوصية.'))}</p>` : ''}`;
+  el.querySelectorAll('[data-sso]').forEach(a => a.addEventListener('click', authPending));
 }
+// WAD-30: a sign-in this browser started (recovery / confirmation e-mail, Google / Microsoft) leaves a mark for 24 hours (the e-mail
+// link opens in a new tab, so not sessionStorage). A link carrying a token without that mark never silently replaces a session
+// already open here: a different account is only taken after the person agrees, with its e-mail shown.
+const authPending = () => LS.set('waad.auth_pending', Date.now());
+const authPendingTake = () => { const t = +LS.get('waad.auth_pending') || 0; LS.set('waad.auth_pending', null); return t > 0 && Date.now() - t < 864e5; };
 // links from auth emails (password recovery, sign-up confirmation) come back as #access_token=…&type=… or #error=…
 async function authFromLink() {
   const h = location.hash || '';
@@ -770,9 +788,14 @@ async function authFromLink() {
   const p = new URLSearchParams(h.slice(1));
   history.replaceState(null, '', location.pathname + location.search);
   if (!p.get('access_token')) return { error: p.get('error_code') === 'otp_expired' ? 'انتهت صلاحية الرابط أو استُخدم من قبل، اطلب رابطا جديدا' : 'الرابط غير صالح، اطلب رابطا جديدا' };
-  setSession({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: +p.get('expires_in') || 3600, user: null });
-  try { const u = await api('/auth/v1/user'); setSession({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: +p.get('expires_in') || 3600, user: u }); }
-  catch (e) { setSession(null); return { error: 'الرابط غير صالح، اطلب رابطا جديدا' }; }
+  const tok = p.get('access_token'), started = authPendingTake();
+  let u = null;
+  try { const r = await fetch(CFG.url + '/auth/v1/user', { headers: { apikey: CFG.key, Authorization: 'Bearer ' + tok } }); if (r.ok) u = await r.json(); } catch (e) {}
+  if (!u || !u.id) return { error: 'الرابط غير صالح، اطلب رابطا جديدا' };
+  const cur = S.session && S.session.user;
+  if (S.session && !started && !(cur && cur.id === u.id)
+    && !confirm(tr('هذا الرابط يفتح وعد بحساب') + ' ' + (u.email || u.phone || '?') + '\n' + tr('بدل الحساب المفتوح الآن على هذا الجهاز. متابعة؟'))) return null;
+  setSession({ access_token: tok, refresh_token: p.get('refresh_token'), expires_in: +p.get('expires_in') || 3600, user: u });
   return { type: p.get('type') };
 }
 // the landing page links to app/?start=signup (new company) or ?start=signin (owner/admin e-mail login)

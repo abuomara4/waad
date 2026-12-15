@@ -239,7 +239,7 @@ VIEWS['#/payrun'] = async page => {
   const sync = () => { if (!$('#prt', page)) return; const s = sel(); $('#prt', page).textContent = money(s.reduce((a, x) => a + n0(x.amount), 0)); $('#prgo', page).disabled = !s.length; };
   page.addEventListener('input', sync); page.addEventListener('change', e => { if (!$('#prt', page)) return; if (e.target.id === 'prall') $$('[data-pb]', page).forEach(x => { const b = open.find(o => o.id === x.dataset.pb); x.checked = e.target.checked && b.due_date <= today(); }); sync(); });
   const bankFileOf = async bid => { const ps = await db.get('payments', { batch_id: 'eq.' + bid, select: 'party_id,amount,bill_id,no' }), bl = {}; bills.forEach(b => bl[b.id] = b);
-    const rows = ps.map(p => [(pm[p.party_id] || {}).name || '', (pm[p.party_id] || {}).iban || '', +p.amount, (bl[p.bill_id] || {}).supplier_ref || (bl[p.bill_id] || {}).no || '', p.no]);
+    const rows = ps.map(p => [csvSafe((pm[p.party_id] || {}).name || ''), (pm[p.party_id] || {}).iban || '', +p.amount, csvSafe((bl[p.bill_id] || {}).supplier_ref || (bl[p.bill_id] || {}).no || ''), csvSafe(p.no)]);
     const csv = '﻿' + [[tr('المستفيد'), 'IBAN', tr('المبلغ'), tr('المرجع'), tr('رقم السند')], ...rows].map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'payment-batch.csv'; a.click(); };
   $$('[data-pbf]', page).forEach(b => b.onclick = () => bankFileOf(b.dataset.pbf));

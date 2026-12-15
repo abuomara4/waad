@@ -8,7 +8,10 @@
 // employees), then the same text already translated inside the same company (tr_memo; never across companies, never confidential
 // reports), then (0251) the same short, impersonal text already translated anywhere in Waad (tr_shared). Only what none of them knows
 // goes out; the characters answered inside Waad are counted as saved.
-import { batch, cleanIds, msLang, okLang, okSrc, rowsFrom, SOURCES, type Lang } from '../_shared/translate.ts';
+// Budget (0259, security review WAD-37): what goes out is reserved first against the platform's and the company's monthly caps
+// (tr_budget_take); over a cap the messages are shown as written ({later: true, code: 'quota'}); a failed call gives the
+// reservation back (tr_budget_release). msg_tr rows are tied to their message in the database (0259 msg_tr_bind) and deleted with it.
+import { batch, charsByCompany, cleanIds, minus, msLang, okLang, okSrc, rowsFrom, SOURCES, type Lang, type Need } from '../_shared/translate.ts';
 import { guessLang, type Index, joinParts, loadIndex, lookup, nameBook, shareable, splitKnown } from '../_shared/phrases.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!, ANON = Deno.env.get('SUPABASE_ANON_KEY')!, SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -25,6 +28,8 @@ const getIdx = () => IDX_P || (IDX_P = (async () => {
   const [row] = (await r.json()) as { gz: string }[];
   return row ? await loadIndex(row.gz) : null;
 })().catch(e => { console.error('phrase index', (e as Error).message); IDX_P = null; return null; }));
+const rpc = (fn: string, args: unknown) => fetch(`${URL_}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+const release = (n: Need) => Object.keys(n).length ? rpc('tr_budget_release', { p_need: n }).then(() => {}, () => {}) : Promise.resolve();
 const sha = async (t: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t.trim())))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 // the messages as the caller sees them
@@ -50,6 +55,7 @@ Deno.serve(async req => {
   const ids = cleanIds(body.ids, !!SOURCES[src].num);
   if (!ids.length) return reply({ error: 'bad request' }, 400);
   if (!KEY) return reply({ off: true });
+  let held: Need = {};   // characters reserved and not yet sent
   try {
     const posts = await asCaller(src, ids, auth);
     if (!posts) return reply({ error: 'not allowed' }, 403);
@@ -131,12 +137,19 @@ Deno.serve(async req => {
     if (memo) for (const it of items) if (!hs.has(it.id)) hs.set(it.id, await sha(it.body));
     for (const it of items) if (it.id.includes('~') && memo && shareable(it.body, books.get(it.company_id))) share.add(it.id);
     const todo = batch(items.map(p => ({ id: p.id, body: p.body })));
-    if (!todo.length && saved) await fetch(`${URL_}/rest/v1/rpc/tr_usage_add`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_chars: 0, p_saved: saved }) }).catch(() => {});
+    // the characters sent are counted by tr_budget_take; this adds only what was answered inside Waad
+    if (saved) await rpc('tr_usage_add', { p_chars: 0, p_saved: saved }).catch(() => {});
     if (fresh.length) {
       await fetch(`${URL_}/rest/v1/msg_tr`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify(fresh) });
       for (const r of fresh) out[r.ref] = { t: r.body, same: r.same };
     }
     if (todo.length) {
+      const coOf = new Map(items.map(p => [p.id, p.company_id]));
+      const need = charsByCompany(todo, id => coOf.get(id));
+      const bt = await rpc('tr_budget_take', { p_need: need });
+      const bg = bt.ok ? await bt.json() as { ok: boolean; scope?: string } : null;
+      if (!bg || !bg.ok) { console.error('translator budget', bg ? bg.scope : bt.status); return reply({ tr: out, later: true, code: bg ? 'quota' : 'budget' }); }
+      held = need;
       const groups = new Map<string, typeof todo>();
       for (const p of todo) { const g = guess.get(p.id) || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g)!.push(p); }
       const rows: { src: string; ref: string; lang: Lang; body: string; same: boolean }[] = [];
@@ -144,11 +157,10 @@ Deno.serve(async req => {
         const mr = await fetch(`https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&to=${msLang(lang)}${g ? '&from=' + msLang(g as Lang) : ''}`, {
           method: 'POST', headers: { 'Ocp-Apim-Subscription-Key': KEY, ...(REGION ? { 'Ocp-Apim-Subscription-Region': REGION } : {}), 'Content-Type': 'application/json' },
           body: JSON.stringify(part.map(p => ({ Text: p.body }))) });
-        if (!mr.ok) { console.error('translator', mr.status); return reply({ tr: out, later: true, code: mr.status }); }   // the service's status only (401 key, 403 quota/region, 429 busy), never text
+        if (!mr.ok) { console.error('translator', mr.status); await release(held); held = {}; return reply({ tr: out, later: true, code: mr.status }); }   // the service's status only (401 key, 403 quota/region, 429 busy), never text
+        held = minus(held, charsByCompany(part, id => coOf.get(id)));   // sent: counted for good
         rows.push(...rowsFrom(src, part, await mr.json(), lang, (g || undefined) as Lang | undefined));
       }
-      // the month's use for the admin site's warning (0249): characters sent, never the text
-      await fetch(`${URL_}/rest/v1/rpc/tr_usage_add`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_chars: todo.reduce((n, p) => n + p.body.length, 0), p_saved: saved }) }).catch(() => {});
       // the split messages put back together (only when every sentence came back; the rest wait for the next call)
       const got = new Map(rows.map(r => [r.ref, r]));
       const whole = rows.filter(r => !r.ref.includes('~'));
@@ -158,8 +170,7 @@ Deno.serve(async req => {
       }
       if (whole.length) await fetch(`${URL_}/rest/v1/msg_tr`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify(whole) });
       if (memo) {
-        const co = new Map(items.map(p => [p.id, p.company_id]));
-        const mem = rows.map(r => ({ company_id: co.get(r.ref), lang, h: hs.get(r.ref), body: r.body, same: r.same })).filter(m => m.company_id && m.h);
+        const mem = rows.map(r => ({ company_id: coOf.get(r.ref), lang, h: hs.get(r.ref), body: r.body, same: r.same })).filter(m => m.company_id && m.h);
         if (mem.length) await fetch(`${URL_}/rest/v1/tr_memo`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify(mem) }).catch(() => {});
       }
       const shr = rows.filter(r => share.has(r.ref)).map(r => ({ lang, h: hs.get(r.ref), body: r.body, same: r.same })).filter(m => m.h);
@@ -168,6 +179,7 @@ Deno.serve(async req => {
     }
     return reply({ tr: out });
   } catch (e) {
+    await release(held);
     console.error('translate', (e as Error).message);   // never the message text
     return reply({ error: 'failed' }, 500);
   }

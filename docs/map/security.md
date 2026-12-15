@@ -54,3 +54,13 @@ Load test with 5,000 employees and 170,000 attendance rows (scratch script, loca
 - Separate companies from one account (0244, owner 2026-12-11 «اضبط المجاني»): `owner_company_create(name, vat, cr, consent)` (an owner of any company, two-step check via `aal_ok`, ≤ 10 owned, no duplicate name, the owner's phone/size/sector copied) starts an independent company like a new sign-up (pending/trial, own subscription, chart, departments); `my_owned_companies()` feeds the settings card «منشآتك المستقلة» (branches.js `ownedCard`, owners, not IN_APP, every plan). Groups (0140, consolidated reports) stay in «مؤسسات». `create_company` (the sign-up path) still refuses a second company; members invited by several companies already switch (0005).
 
 - Company switch (2026-12-14 trial): `companyReset()` in core.js empties `cache`, `MEMBER_NAMES` and Rasheed's `AS_HRD` whenever boot settles on another company; module caches must key on `S.cid` or be cleared there. `org_chart` (0256) limits branch-limited callers with `emp_branch_ok`.
+
+- External security review (SMA Solutions, 2026-12-15, 42 findings; report in the owner's Downloads): 0257 row locks against double posting
+  (commissions, payment batches, withholding remittance, picking, production); 0258 attachment `path` written only by `file_move_done`
+  (trigger `zz_file_path_guard`, the files function signs only `<company>/<table>/<id>`), the agreements cycle moved only by its definer
+  functions (`agreements_cycle_lock` runs as the caller: «authenticated» means a direct API call), mailbox password retyped on change,
+  `record_payment(_fx)` locks, warehouse branch policies (`warehouse_id in (select id from warehouses)`), `aal_ok()` for auditors / gov team /
+  board / law firms, current-member board evaluations, `review_propose` for share, one export per approval, expired signing links show no text;
+  0259 webhook URL rules + `webhook_send.py` (public IPs only, no redirects), card payment check limits (`card_pay_check`), translation budget
+  (`tr_budget_take` / `tr_caps`, platform 90% of `tr_monthly_chars`, company 10%), `msg_tr` tied to its company and deleted with its message.
+  Frontend: `escN`/`nameSafe` (learned names never override UI words), `csvSafe`, `authFromLink` asks before switching accounts, `ZIP_LIM`.

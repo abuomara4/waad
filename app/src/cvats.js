@@ -25,7 +25,7 @@ async function cvOcrCanvas(cv) { const w = await ocrWorker(); const r = await w.
 async function cvText(f) {
   const bin = (await fileBytes('candidate_files', f.id, f)).u;
   if (/wordprocessingml/.test(f.mime)) {
-    let x; try { x = await zipText(await unzipEntries(bin.buffer), 'word/document.xml'); } catch (e) { x = null; }
+    let x; try { x = await zipText(await unzipEntries(bin.buffer), 'word/document.xml'); } catch (e) { if (e.message === ZIP_BIG) throw new Error(tr(ZIP_BIG)); x = null; }
     if (!x) throw new Error(tr('تعذّرت قراءة ملف Word. احفظه من جديد بصيغة DOCX أو PDF.'));
     return x.replace(/<w:tab\/>/g, ' ').replace(/<w:br\/>|<\/w:p>/g, '\n').replace(/<[^>]+>/g, '')
       .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (m, c) => String.fromCharCode(+c)).replace(/&amp;/g, '&');

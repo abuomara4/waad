@@ -83,7 +83,7 @@ function journalExport() {
         return [j.date, j.no, j.memo || '', l.account_code, (en && a.name_en) || a.name || '', r2(n0(l.debit)), r2(n0(l.credit)), c ? (c.code ? c.code + ' ' : '') + c.name : '', SRC[j.source] || j.source, l.memo || '']; });
       const name = 'waad-journal-' + f.f + '-' + f.t;
       let blob;
-      if (f.x === 'csv') blob = new Blob(['﻿' + [head, ...rows].map(r => r.map(v => typeof v === 'number' ? v.toFixed(2) : '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      if (f.x === 'csv') blob = new Blob(['﻿' + [head, ...rows].map(r => r.map(v => typeof v === 'number' ? v.toFixed(2) : '"' + String(csvSafe(v)).replace(/"/g, '""') + '"').join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
       else blob = templateXlsx([head, ...rows]);
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name + '.' + (f.x === 'csv' ? 'csv' : 'xlsx'); document.body.appendChild(a); a.click(); a.remove();
       toast(tr('تم التنزيل') + ' · ' + rows.length);

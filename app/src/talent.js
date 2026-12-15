@@ -339,7 +339,7 @@ VIEWS['#/hrreports'] = async page => {
     ${isHR() ? `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">العهد المسلّمة للموظفين</h2><span class="muted small">إجمالي القيمة: <b class="num">${money(custTotal)}</b></span></div>
       ${tbl([{ t: 'الموظف', h: c => esc((em[c.employee_id] || {}).full_name || '—') }, { t: 'العهدة', h: c => esc((LANG === 'en' && c.name_en) || c.name) }, { t: 'الرقم التسلسلي', h: c => esc(c.serial || '—') }, { t: 'القيمة', r: 1, h: c => c.value == null ? '—' : money(c.value) }, { t: 'تاريخ التسليم', h: c => fdate(c.issued_on) }], custody, { empty: 'لا توجد عهد مسلّمة حاليا' })}</div>` : ''}
     ${lastCyc ? `<div class="card"><h2>توزيع نتائج ${esc(lastCyc.name)}</h2>${tbl([{ t: 'التقدير', h: x => x.k + ' · ' + esc(RATING[x.k]) }, { t: 'العدد', r: 1, h: x => x.n }, { t: 'النسبة', r: 1, h: x => pct(x.n, dist.reduce((a, z) => a + z.n, 0)) }], dist)}</div>` : ''}`;
-  const dl = (name, rows) => { const csv = '﻿' + rows.map(r => r.map(tr)).map(r => r.map(v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(',')).join('\r\n');
+  const dl = (name, rows) => { const csv = '﻿' + rows.map(r => r.map(tr)).map(r => r.map(v => (v = String(csvSafe(v)), /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v)).join(',')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = name; a.click(); };
   $('#xd', page).onclick = () => dl('departments-' + today() + '.csv', [['القسم', 'العدد', 'سعودي', 'غير سعودي', 'الرواتب الشهرية'], ...groups.map(g => [g.n, g.l.length, g.l.filter(e => e.is_saudi).length, g.l.filter(e => !e.is_saudi).length, r2(g.l.reduce((a, e) => a + gross(e), 0))])]);
   $('#xe', page).onclick = () => dl('employees-' + today() + '.csv', [EXPORT_COLS.map(c => c[1]), ...act.map(e => EXPORT_COLS.map(c => c[2](e, em, dm)))]);
@@ -458,24 +458,39 @@ function importRow(raw, idx, rowNo) {
   if (r.leave_open_date && !r.leave_open_days) errs.push('أدخل رصيد الإجازة الافتتاحي');
   return { r, errs };
 }
+// WAD-40: a CV or Excel file is read in this browser, so a crafted archive (zip bomb) must not be able to fill its memory:
+// at most 2,000 entries, 10 MB per entry, 20 MB inflated per file, and no entry inflating more than 100 times its packed size
+const ZIP_LIM = { entries: 2000, entry: 10 << 20, total: 20 << 20, ratio: 100 };
+const ZIP_BIG = 'الملف كبير جدا أو تالف، ولا يمكن قراءته';
+const ZIP_USED = new WeakMap();   // inflated bytes so far, per opened file
 async function unzipEntries(buf) {
   const dv = new DataView(buf); let e = buf.byteLength - 22;
   while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
   if (e < 0) throw new Error('الملف ليس بصيغة Excel (.xlsx)، احفظه بصيغة xlsx أو CSV');
   const out = {}; let p = dv.getUint32(e + 16, true);
+  if (dv.getUint16(e + 10, true) > ZIP_LIM.entries) throw new Error(ZIP_BIG);
   for (let i = 0, n = dv.getUint16(e + 10, true); i < n; i++) {
-    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), usize = dv.getUint32(p + 24, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
     const name = new TextDecoder().decode(new Uint8Array(buf, p + 46, nl));
+    if (usize > ZIP_LIM.entry || (method === 0 && size > ZIP_LIM.entry) || (usize > (1 << 20) && usize > size * ZIP_LIM.ratio)) throw new Error(ZIP_BIG);
     out[name] = { method, data: new Uint8Array(buf, lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), size) };
     p += 46 + nl + xl + cl;
   }
+  ZIP_USED.set(out, 0);
   return out;
 }
 async function zipText(z, name) {
   const e = z[name]; if (!e) return null;
   if (e.method === 0) return new TextDecoder().decode(e.data);
   if (typeof DecompressionStream === 'undefined') throw new Error('متصفحك لا يدعم قراءة ملفات Excel، احفظ الملف بصيغة CSV');
-  return new Response(new Blob([e.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  // the declared sizes can lie: count the bytes as they inflate and stop at the limits
+  const rd = new Blob([e.data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), parts = [];
+  let n = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break;
+    n += value.length; const used = (ZIP_USED.get(z) || 0) + value.length; ZIP_USED.set(z, used);
+    if (n > ZIP_LIM.entry || used > ZIP_LIM.total || (n > (1 << 20) && n > e.data.length * ZIP_LIM.ratio)) { rd.cancel().catch(() => {}); throw new Error(ZIP_BIG); }
+    parts.push(value); }
+  return new TextDecoder().decode(await new Blob(parts).arrayBuffer());
 }
 async function readXlsx(buf) {
   const z = await unzipEntries(buf), xml = s => new DOMParser().parseFromString(s, 'application/xml');

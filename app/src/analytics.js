@@ -108,7 +108,7 @@ function anFlat(model) {
   }
   return out;
 }
-const anCsvCell = v => { let t = String(v ?? ''); if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+const anCsvCell = v => { const t = String(csvSafe(v)); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
 const anCsv = flat => '\ufeff' + flat.map(s => [[s.name], ...s.rows].map(r => r.map(anCsvCell).join(',')).join('\r\n')).join('\r\n\r\n');
 function anWord(model, title, sub) {
   const rtl = LANG !== 'en', e = esc, cell = 'border:1px solid #cbd5e1;padding:4px 6px';

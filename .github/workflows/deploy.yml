@@ -61,9 +61,18 @@ jobs:
     if: needs.changes.outputs.app == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 50
+    # each gate's result, for the release record in the deploy job (security review WAD-17)
+    outputs:
+      db: ${{ steps.db.outcome }}
+      zatca: ${{ steps.zatca.outcome }}
+      i18n: ${{ steps.i18n.outcome }}
+      build: ${{ steps.build.outcome }}
+      unit: ${{ steps.unit.outcome }}
+      browser: ${{ steps.browser.outcome }}
     steps:
       - uses: actions/checkout@v4
       - name: Database tests
+        id: db
         # pipefail: the runner's own exit status counts, so a later test file failing after an earlier «0 failed» summary stops the
         # release (security review WAD-16); and no FAIL line anywhere
         run: |
@@ -73,17 +82,22 @@ jobs:
       - uses: denoland/setup-deno@v2
         with: { deno-version: v2.x }
       - name: ZATCA e-invoice tests (XML, hash, signature, QR)
+        id: zatca
         run: deno test --allow-read supabase/functions/_shared/ && deno check supabase/functions/zatca/index.ts supabase/functions/pay/index.ts supabase/functions/translate/index.ts .github/scripts/zatca_retry.ts
       - name: Every Arabic text has an English translation
+        id: i18n
         run: python3 app/i18n/extract.py 2> i18n.log; cat i18n.log; grep -q ' 0 missing' i18n.log
       - name: Build the app
+        id: build
         run: python3 app/build.py
       - name: Built scripts parse; amounts in words and the QR reader
+        id: unit
         run: |
           python3 -c "import re;[open('/tmp/'+f+'.js','w').write(max(re.findall(r'<script>(.*?)</script>',open('app/'+f,encoding='utf-8').read(),flags=re.S),key=len)) for f in ['waad-app.html','waad-admin.html']]"
           node --check /tmp/waad-app.html.js && node --check /tmp/waad-admin.html.js && for f in app/chunks/*.js; do node --check "$f"; done
-          node app/tests/words_test.js && node app/tests/qrread_test.js && node app/tests/whatif_test.js && node app/tests/cvmatch_test.js && node app/tests/cpm_test.js && python3 .github/scripts/recruit_mail_test.py && python3 .github/scripts/support_mail_test.py
+          node app/tests/words_test.js && node app/tests/qrread_test.js && node app/tests/whatif_test.js && node app/tests/cvmatch_test.js && node app/tests/cpm_test.js && python3 .github/scripts/recruit_mail_test.py && python3 .github/scripts/support_mail_test.py && python3 .github/scripts/webhook_send_test.py
       - name: Browser tests
+        id: browser
         run: |
           pip install --break-system-packages playwright==1.49.1 openpyxl pillow numpy opencv-python-headless
           # the Ubuntu mirror sometimes fails to resolve on the runner: refresh and retry before giving up
@@ -97,6 +111,13 @@ jobs:
           python3 app/tests/demo_test.py   # the public demo: recorded sample data only, nothing sent anywhere, saving refused
       - uses: actions/upload-artifact@v4
         with: { name: waad-app, path: app/waad-app.html }
+      - name: Test gates (summary)
+        if: always()
+        env:
+          G: "db tests=${{ steps.db.outcome }};server-code tests=${{ steps.zatca.outcome }};i18n=${{ steps.i18n.outcome }};build=${{ steps.build.outcome }};unit tests=${{ steps.unit.outcome }};browser tests=${{ steps.browser.outcome }}"
+        run: |
+          { echo "### Test gates (${GITHUB_SHA::7})"; echo "| gate | result |"; echo "|---|---|"
+            IFS=';'; for g in $G; do r=${g#*=}; [ "$r" = success ] && r=passed; echo "| ${g%%=*} | $r |"; done; } >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -120,6 +141,7 @@ jobs:
       # runner; if one fails on real rows, unbalances the books or deletes rows, the live database is never touched.
       # Skipped (with a warning) only when there is no backup or no BACKUP_PASSPHRASE yet. Logs show PASS / FAIL lines only.
       - name: Rehearse the new migrations on a copy of the real data
+        id: rehearse
         env:
           GH_TOKEN: '${{ github.token }}'
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
@@ -129,16 +151,19 @@ jobs:
           BK: bk
           REHEARSE: '1'
         run: |
-          [ -n "$BACKUP_PASSPHRASE" ] || { echo "::warning::no BACKUP_PASSPHRASE: rehearsal skipped"; exit 0; }
+          # a skip still releases (an optional secret), but it is a visible warning and a line in the release record (WAD-17)
+          [ -n "$BACKUP_PASSPHRASE" ] || { echo "::warning::no BACKUP_PASSPHRASE: rehearsal skipped, migrations released untested on real data"; echo "result=skipped (no BACKUP_PASSPHRASE)" >> "$GITHUB_OUTPUT"; exit 0; }
           id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow backup.yml -L 30 --json databaseId,createdAt,conclusion -q '[.[] | select(.conclusion == "success")] | sort_by(.createdAt) | last | .databaseId' || true)   # the newest successful one by date: «--status success» has returned old runs
-          [ -n "$id" ] || { echo "::warning::no backup yet: rehearsal skipped"; exit 0; }
+          [ -n "$id" ] || { echo "::warning::no backup yet: rehearsal skipped, migrations released untested on real data"; echo "result=skipped (no backup)" >> "$GITHUB_OUTPUT"; exit 0; }
           gh run download "$id" -R "$GITHUB_REPOSITORY" -n waad-backup -D bk
           sudo install -d /usr/share/postgresql-common/pgdg
           sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
           for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 > /dev/null && break; sleep 15; done
           DB="$(printf '%s' "$DB" | tr -d '[:space:]')" bash .github/scripts/restore_drill.sh
+          echo "result=passed" >> "$GITHUB_OUTPUT"
       - name: Apply new database migrations
+        id: migrate
         env:
           DB: ${{ secrets.SUPABASE_DB_URL }}
         run: |
@@ -174,12 +199,14 @@ jobs:
             $P -f /tmp/phrase_index.sql && echo "phrase index loaded ($(wc -c < /tmp/phrase_index.sql) bytes)"
           fi
       - name: Deploy server functions (Supabase Edge Functions)
+        id: fns
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           DB: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           # optional: without the SUPABASE_ACCESS_TOKEN secret the app still deploys, only the functions wait
-          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then echo "::notice::Add the SUPABASE_ACCESS_TOKEN secret to deploy the server functions (ZATCA link)"; exit 0; fi
+          # a warning and a line in the release record (WAD-17): new SQL may then run with older server functions
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then echo "::warning::no SUPABASE_ACCESS_TOKEN: server functions NOT deployed, the live ones may be older than this release"; echo "result=skipped (no SUPABASE_ACCESS_TOKEN)" >> "$GITHUB_OUTPUT"; exit 0; fi
           # the project ref is in the database URL: postgres.<ref>@…pooler… or db.<ref>.supabase.co
           REF=$(printf '%s' "$DB" | grep -oE 'postgres\.[a-z0-9]{20}|db\.[a-z0-9]{20}\.supabase' | head -1 | sed -E 's/^(postgres|db)\.//; s/\.supabase$//')
           test -n "$REF" || { echo "::error::could not read the project ref from SUPABASE_DB_URL"; exit 1; }
@@ -193,11 +220,14 @@ jobs:
           for i in 1 2 3; do npx -y supabase@2.39.2 functions deploy translate --project-ref "$REF" --use-api && { okt=1; break; }; echo "retry $i"; sleep 15; done
           for f in okz:zatca okf:files okp:pay okt:translate; do v=${f%%:*}; [ "${!v:-0}" = 1 ] || { echo "::error::server function ${f#*:} not deployed"; bad=1; }; done
           [ -z "${bad:-}" ] || exit 1
+          echo "result=passed" >> "$GITHUB_OUTPUT"
       - name: Build
+        id: build
         run: |
           python3 app/build.py
           python3 site/build.py
       - name: Publish (commit the built app to main; GitHub Pages serves it)
+        id: publish
         run: |
           mkdir -p site/app site/admin && cp app/waad-app.html site/app/index.html && cp app/waad-admin.html site/admin/index.html
           rm -rf site/app/chunks && mkdir -p site/app/chunks && cp app/chunks/*.js site/app/chunks/   # parts loaded on demand (content-hashed names)
@@ -212,3 +242,13 @@ jobs:
           # another deploy may have published in the meantime: the built files are generated, so ours (newer source) wins
           git pull -q --rebase --autostash -X theirs origin main
           git push -q origin HEAD:main
+      # release record (security review WAD-17): every gate passed / skipped / failed in the run's summary; results only, no data
+      - name: Release record (summary)
+        if: always()
+        env:
+          G: "db tests=${{ needs.test.outputs.db }};server-code tests=${{ needs.test.outputs.zatca }};i18n=${{ needs.test.outputs.i18n }};build=${{ needs.test.outputs.build }};unit tests=${{ needs.test.outputs.unit }};browser tests=${{ needs.test.outputs.browser }};rehearsal on backup=${{ steps.rehearse.outputs.result || steps.rehearse.outcome }};migrations=${{ steps.migrate.outcome }};server functions=${{ steps.fns.outputs.result || steps.fns.outcome }};publish=${{ steps.publish.outcome }}"
+        run: |
+          { echo "### Release ${GITHUB_SHA::7}"; echo "| gate | result |"; echo "|---|---|"
+            IFS=';'; for g in $G; do r=${g#*=}; [ "$r" = success ] && r=passed; [ -n "$r" ] || r=skipped; echo "| ${g%%=*} | $r |"; done
+            if [ -f app/waad-app.html ]; then echo ""; echo "built app sha-256: \`$(sha256sum app/waad-app.html | cut -c1-64)\`"; fi; } >> "$GITHUB_STEP_SUMMARY"
+          case "$G" in *skipped*) echo "::warning::this release skipped a gate: see the run summary";; esac

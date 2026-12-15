@@ -16,6 +16,8 @@ Channels (each optional, set as repository secrets):
 Something is marked as done only after it was delivered; with no channel set nothing is marked."""
 import hashlib, hmac, json, os, re, smtplib, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 from email.mime.text import MIMEText
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import webhook_send
 
 ADMIN = 'https://abuomara4.github.io/waad/site/admin/'
 SITE = 'https://abuomara4.github.io/waad/site/'
@@ -1024,12 +1026,9 @@ def webhooks():
         body = json.dumps(r['payload'], ensure_ascii=False, separators=(',', ':')).encode('utf-8')
         ts = str(int(time.time()))
         sig = hmac.new(r['secret'].encode(), (ts + '.').encode() + body, hashlib.sha256).hexdigest()
-        req = urllib.request.Request(r['url'], data=body, method='POST', headers={'Content-Type': 'application/json', 'User-Agent': 'Waad-Webhooks/1',
-              'X-Waad-Event': r['event'], 'X-Waad-Timestamp': ts, 'X-Waad-Signature': 'sha256=' + sig, 'X-Waad-Delivery': str(r['id'])})
-        try:
-            with urllib.request.urlopen(req, timeout=10) as resp: st = resp.status
-        except urllib.error.HTTPError as e: st = e.code
-        except Exception: st = 0
+        # WAD-08: https only, every resolved address public, connect to the vetted address, no redirects (webhook_send.py)
+        st = webhook_send.post(r['url'], body, {'Content-Type': 'application/json', 'User-Agent': 'Waad-Webhooks/1',
+              'X-Waad-Event': r['event'], 'X-Waad-Timestamp': ts, 'X-Waad-Signature': 'sha256=' + sig, 'X-Waad-Delivery': str(r['id'])}, timeout=10)
         good = 200 <= st < 300
         psql("select public.webhook_mark(%d, %d, %s)" % (int(r['id']), st, 'true' if good else 'false'))
         ok += good; bad += not good

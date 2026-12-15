@@ -5640,6 +5640,9 @@ select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenti
 select public.recruit_mailbox_set(:'cid', 'Jobs@Example.com', 'imap.gmail.com', '', 'abcd efgh ijkl mnop');
 select t.ok((select email = 'jobs@example.com' and username = 'Jobs@Example.com' and enabled and since = public.riyadh_today() - 7 from public.recruit_mailboxes where company_id = :'cid'), 'mailbox: HR connects the recruitment e-mail (the week before is read on the first run)');
 select t.err($$select secret from public.recruit_mailbox_secrets$$, 'permission denied', 'mailbox: the app password can never be read from the app');
+select t.err($$select public.recruit_mailbox_set('$$ || :'cid' || $$', 'jobs@example.com', 'imap.evil.example', '', '')$$, 'من جديد', 'mailbox: another server needs the app password typed again, the saved one is never sent there (0258, WAD-15)');
+select public.recruit_mailbox_set(:'cid', 'jobs@example.com', 'imap.gmail.com', 'Jobs@Example.com', '');
+select t.ok(true, 'mailbox: the same mailbox is saved again without retyping the password');
 select t.err($$select public.recruit_mailbox_set('$$ || :'cid' || $$', 'hr@x.com', 'outlook.office365.com', '', 'secret12')$$, 'مايكروسوفت', 'mailbox: Microsoft mail is refused with the reason (no app passwords for IMAP)');
 select t.err($$select * from public.recruit_mailboxes_due()$$, 'permission denied', 'mailbox: only the job lists the mailboxes and their passwords');
 select t.err($$select public.mail_application_add('$$ || :'cid' || $$', 'k', 'a', 'a@b.c', 's', 'b', 'cv.pdf', 'application/pdf', 'QUJD', now())$$, 'permission denied', 'mailbox: only the job adds applications');
@@ -6455,7 +6458,11 @@ select id as fra, company_id as frc from public.request_attachments where data i
 select t.ok((select count(*) from public.file_move_batch(50, 1000000000) b where b.id = :'fra') = 1 and public.files_waiting() > 0, 'files: a file still in the database is offered for the move');
 select t.ok(public.file_move_done('request_attachments', :'fra', :'frc' || '/request_attachments/' || :'fra'), 'files: the move points the row at its object');
 select t.ok((select data is null and path = :'frc' || '/request_attachments/' || :'fra' and size > 0 from public.request_attachments where id = :'fra'), 'files: the copy in the database is gone, the size still counts');
-select t.ok(not public.file_move_done('request_attachments', :'fra', 'x/y/z'), 'files: a moved file is not moved twice');
+select t.ok(not public.file_move_done('request_attachments', :'fra', :'frc' || '/request_attachments/' || :'fra'), 'files: a moved file is not moved twice');
+select t.err($$select public.file_move_done('request_attachments', '$$ || :'fra' || $$', 'x/y/z')$$, 'bad path', 'files: a move only ever writes the row''s own place (0258, WAD-14)');
+-- 0258 WAD-14: the path column cannot be written through the API (another company's file could be signed or deleted)
+update public.request_attachments set path = '00000000-0000-0000-0000-000000000001/request_attachments/00000000-0000-0000-0000-000000000002' where id = :'fra';
+select t.ok((select path = :'frc' || '/request_attachments/' || :'fra' from public.request_attachments where id = :'fra'), 'files: a path written outside the move is ignored (0258, WAD-14)');
 select t.ok((select count(*) from public.file_move_one('request_attachments', :'fra')) = 0, 'files: nothing left to move for that row');
 select t.err($$select public.file_move_done('employees', gen_random_uuid(), 'x')$$, 'bad table', 'files: only the attachment tables');
 delete from public.request_attachments where id = :'fra';
@@ -7167,9 +7174,11 @@ select t.ok(public.it_add_work(:'cid', '2026-12-06 16:00+03', 4) = '2026-12-07 1
 select t.ok(public.it_add_work(:'cid', '2026-12-10 16:00+03', 4) = '2026-12-13 11:00+03'::timestamptz, 'digital: the weekend is skipped (Thursday 16:00 + 4 h → Sunday 11:00)');
 delete from public.it_settings where company_id = :'cid';
 -- a contract signed by both sides electronically
-select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select set_config('request.jwt.claim.sub', :'u_owner', false);
+-- set up as approved outside the API (0258: through the API the approval cycle moves only through its functions)
 insert into public.agreements(company_id, no, direction, party_id, kind, title, start_date, value, lifecycle)
 values (:'cid', 'AG-T2', 'sale', (select id from public.parties where company_id = :'cid' and kind = 'customer' limit 1), 'service', 'عقد توقيع إلكتروني', current_date, 50000, 'approved') returning id as ag2 \gset
+set role authenticated;
 select public.agreement_sign_send(:'ag2', 'مدير العميل', null) as stok \gset
 reset role;
 insert into public.agreement_clauses(agreement_id, company_id, title, body, sort) values (:'ag2', :'cid', 'بند أُضيف لاحقا', 'نص جديد', 9);
@@ -7186,6 +7195,12 @@ select t.ok((select status = 'signed' and ip = '203.0.113.9' and text_hash = pub
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
 select public.agreement_sign_ours(:'ag2', 'المدير العام', 'المدير العام', 'data:image/png;base64,' || repeat('B', 300));
 select t.ok((select lifecycle = 'signed' and our_signatory = 'المدير العام' and their_signatory = 'مدير العميل' from public.agreements where id = :'ag2'), 'digital: both signatures make the contract signed');
+-- 0258 WAD-13: through the API the approval cycle and a signed contract's terms cannot be changed
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$update public.agreements set value = 1 where id = '$$ || :'ag2' || $$'$$, 'موقّع', 'contracts: a signed contract''s terms cannot be changed (0258)');
+update public.agreements set lifecycle = 'draft', signed_on = null where id = :'ag2';
+select t.ok((select lifecycle = 'signed' and signed_on is not null from public.agreements where id = :'ag2'), 'contracts: the cycle columns cannot be set through the API (0258)');
+reset role;
 -- an external board member through a private link; evaluation; related party
 insert into public.gov_members(body_id, company_id, name, role) values (:'gb2', :'cid', 'عضو مستقل خارجي', 'independent') returning id as gmx \gset
 select public.gov_member_link(:'gmx', true) as gtok \gset
@@ -7249,8 +7264,10 @@ select t.ok((select count(*) = 1 from public.group_income_statement(:'grp', curr
 delete from public.group_ownership where group_id = :'grp';
 select public.group_currency_set(:'cid4', 'SAR');
 -- the signing link and the board link go out by e-mail from Waad
+reset role;   -- an approved contract is set up outside the API (0258)
 insert into public.agreements(company_id, no, direction, party_id, kind, title, start_date, value, lifecycle)
 values (:'cid', 'AG-T3', 'sale', (select id from public.parties where company_id = :'cid' and kind = 'customer' limit 1), 'service', 'عقد إرسال بالبريد', current_date, 1000, 'approved') returning id as ag3 \gset
+set role authenticated;
 select public.agreement_sign_send(:'ag3', 'العميل', 'client@example.com');
 select t.err($$select * from public.mail_outbox$$, 'permission denied', 'mail: nobody reads the e-mail queue (it holds the links)');
 select t.err($$select public.gov_member_link_mail('$$ || :'gmx' || $$')$$, 'بريد', 'mail: a member needs an e-mail address first');
@@ -7503,6 +7520,81 @@ select t.err($$select * from public.assistant_misses('$$ || :'cid' || $$')$$, '4
 reset role;
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
 select t.ok((select n = 2 from public.assistant_misses(:'cid') where q = 'وش افضل مطعم شاورما'), 'Rasheed misses: the owner sees each question with how often it was asked, without who asked');
+reset role;
+-- ================= SERVER HARDENING (0259, security review WAD-08 / 35 / 36 / 37) =================
+reset role; select set_config('request.jwt.claims', '', false); select set_config('request.jwt.claim.sub', '', false);
+-- WAD-08: a webhook goes only to a public host name
+select t.ok(public.webhook_url_ok('https://hooks.example.com/waad') and public.webhook_url_ok('https://api.partner.sa:8443/in?x=1') and public.webhook_url_ok('https://xn--mgbh0fb.xn--mgberp4a5d4ar/h'),
+  'webhooks (WAD-08): public https host names are accepted');
+select t.ok(not public.webhook_url_ok(u), 'webhooks (WAD-08): refused at save time: ' || u) from unnest(array[
+  'http://hooks.example.com/x', 'https://127.0.0.1/x', 'https://10.0.0.5/x', 'https://169.254.169.254/latest/meta-data', 'https://[::1]/x', 'https://[fd00::1]:443/x',
+  'https://localhost/x', 'https://LOCALHOST:8443/x', 'https://app.localhost/x', 'https://printer.local/x', 'https://db.internal/x', 'https://router.home.arpa/x',
+  'https://2130706433/x', 'https://0x7f000001/x', 'https://127.1/x', 'https://intranet/x', 'https://user:pw@hooks.example.com/x', 'https://hooks.example.com@10.0.0.1/x',
+  'https://hooks.example.com:0/x', 'https://hooks.example.com:99999/x']) u;
+select t.err($$update public.webhook_endpoints set url = 'https://10.1.2.3/hook' where id = '$$ || :'whk' || $$'$$,
+  'check|webhook_endpoints_url_public', 'webhooks (WAD-08): the table refuses a private address too');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.webhook_save('$$ || :'cid' || $$', 'https://169.254.169.254/latest', array['invoice.posted'], null)$$, 'موقع عام', 'webhooks (WAD-08): the owner gets a clear message for an IP address');
+select t.err($$select public.webhook_save('$$ || :'cid' || $$', 'https://localhost:8080/x', array['invoice.posted'], null)$$, 'موقع عام', 'webhooks (WAD-08): the owner gets a clear message for localhost');
+reset role;
+
+-- WAD-35: the pay function asks Waad's record before Moyasar
+insert into public.card_payments(company_id, plan_id, employees, amount, days, created_by) values (:'cid', :'cplan', 3, 499, 30, :'u_owner') returning id as cpk \gset
+select t.ok(not has_function_privilege('authenticated', 'public.card_pay_check(uuid, text, boolean)', 'execute') and not has_function_privilege('anon', 'public.card_pay_check(uuid, text, boolean)', 'execute'),
+  'card pay check (WAD-35): only the server function may call it');
+select t.ok((public.card_pay_check(gen_random_uuid(), 'p', false)->>'http')::int = 404, 'card pay check (WAD-35): an unknown request never reaches Moyasar');
+select t.ok((public.card_pay_check(:'cpk', 'pay-k', false)->>'go')::boolean, 'card pay check (WAD-35): a pending request is checked');
+select t.ok((select (x->>'go')::boolean = false and (x->>'wait')::boolean and x->'reply'->>'status' = 'pending' from (select public.card_pay_check(:'cpk', 'pay-k', false) x) z),
+  'card pay check (WAD-35): a second check within 5 seconds is answered «pending» without Moyasar');
+select t.ok((public.card_pay_check(:'cpk', 'pay-k', true)->>'go')::boolean, 'card pay check (WAD-35): Moyasar''s webhook with its token is never held back');
+update public.card_payments set last_check_at = now() - interval '1 minute', checks = 40 where id = :'cpk';
+select t.ok((select x->'reply'->>'error' = 'too many checks' from (select public.card_pay_check(:'cpk', 'pay-k', false) x) z), 'card pay check (WAD-35): at most 40 checks of one request');
+select t.ok((select checks = 40 from public.card_payments where id = :'cpk'), 'card pay check (WAD-35): a refused check is not counted');
+update public.card_payments set checks = 0, created_at = now() - interval '8 days' where id = :'cpk';
+select t.ok((public.card_pay_check(:'cpk', 'pay-k', true)->>'http')::int = 410, 'card pay check (WAD-35): a request older than 7 days is not checked');
+update public.card_payments set created_at = now(), status = 'failed', moyasar_id = 'pay-k', message = 'DECLINED' where id = :'cpk';
+select t.ok((select x->'reply'->>'status' = 'failed' and not (x->>'go')::boolean from (select public.card_pay_check(:'cpk', 'pay-k', false) x) z), 'card pay check (WAD-35): a payment already failed is answered from Waad''s record');
+select t.ok((select x->'reply'->>'status' = 'paid' and (x->'reply'->>'again')::boolean from (select public.card_pay_check(:'cpid', 'pay-1', false) x) z), 'card pay check (WAD-35): a paid request is answered from Waad''s record');
+delete from public.card_payments where id = :'cpk';
+
+-- WAD-36: translations belong to their message and go with it
+insert into public.record_notes(company_id, entity, ref_id, body, created_by) values (:'cid', 'employee', :'e_emp', '  تمت الموافقة على الطلب  ', :'u_owner') returning id as trn \gset
+insert into public.msg_tr(src, ref, lang, body) values ('note', :'trn', 'en', 'The request was approved'), ('note', gen_random_uuid()::text, 'en', 'orphan'), ('chat', '999999999', 'en', 'orphan');
+select t.ok((select count(*) = 1 and bool_and(company_id = :'cid') from public.msg_tr where body in ('The request was approved', 'orphan')), 'translation cache (WAD-36): a row is tied to its message''s company; none is kept for a message that does not exist');
+insert into public.tr_memo(company_id, lang, h, body) values (:'cid', 'en', encode(sha256(convert_to('تمت الموافقة على الطلب', 'UTF8')), 'hex'), 'The request was approved');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+delete from public.record_notes where id = :'trn';
+reset role;
+select t.ok(not exists(select 1 from public.record_notes where id = :'trn'), 'translation cache (WAD-36): the writer deletes the note');
+select t.ok(not exists(select 1 from public.msg_tr where ref = :'trn') and not exists(select 1 from public.tr_memo where company_id = :'cid' and body = 'The request was approved'),
+  'translation cache (WAD-36): its translation and the company''s memory of the text go with it');
+select t.ok((select count(distinct tgrelid) = 7 from pg_trigger where tgname = 'msg_tr_gone') and exists(select 1 from pg_constraint where conrelid = 'public.msg_tr'::regclass and contype = 'f' and confdeltype = 'c')
+  and (select attnotnull from pg_attribute where attrelid = 'public.msg_tr'::regclass and attname = 'company_id'),
+  'translation cache (WAD-36): every conversation table removes its translations, and a purged company takes them all');
+
+-- WAD-37: characters are reserved against the platform's and the company's month before the outside service is called
+update public.platform_settings set tr_monthly_chars = 2000000, tr_company_pct = 10;
+select t.ok((select global_cap = 1800000 and company_cap = 200000 from public.tr_caps()), 'translation budget (WAD-37): 1,800,000 a month for Waad (90% of the free 2,000,000), 200,000 for one company');
+select chars as tr0 from public.tr_usage where month = date_trunc('month', now() at time zone 'utc')::date \gset
+select public.tr_budget_take(jsonb_build_object(:'cid', 1000)) as tk1 \gset
+select t.ok((:'tk1'::jsonb->>'ok')::boolean
+  and (select chars = :tr0 + 1000 from public.tr_usage where month = date_trunc('month', now() at time zone 'utc')::date)
+  and (select chars = 1000 from public.tr_usage_co where company_id = :'cid'), 'translation budget (WAD-37): a reservation counts for the platform and the company');
+select public.tr_budget_take(jsonb_build_object(:'cid', 199500)) as tk2 \gset
+select t.ok(:'tk2'::jsonb->>'scope' = 'company' and not (:'tk2'::jsonb->>'ok')::boolean
+  and (select chars = 1000 from public.tr_usage_co where company_id = :'cid'), 'translation budget (WAD-37): one company stops at its own cap, nothing reserved');
+update public.tr_usage set chars = 1799990 where month = date_trunc('month', now() at time zone 'utc')::date;
+select public.tr_budget_take(jsonb_build_object(:'cid2', 100)) as tk3 \gset
+select t.ok(:'tk3'::jsonb->>'scope' = 'platform'
+  and not exists(select 1 from public.tr_usage_co where company_id = :'cid2' and chars > 0), 'translation budget (WAD-37): every company stops before Waad''s cap');
+select public.tr_budget_release(jsonb_build_object(:'cid', 1000));
+select t.ok((select chars = 1798990 from public.tr_usage where month = date_trunc('month', now() at time zone 'utc')::date) and (select chars = 0 from public.tr_usage_co where company_id = :'cid'),
+  'translation budget (WAD-37): a failed call gives its reservation back');
+select t.err($$select public.tr_budget_take('{"x": 5}')$$, 'bad request', 'translation budget (WAD-37): only company ids and whole numbers');
+update public.tr_usage set chars = :tr0 where month = date_trunc('month', now() at time zone 'utc')::date;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.tr_budget_take(jsonb_build_object('$$ || :'cid' || $$', 1))$$, 'permission denied', 'translation budget (WAD-37): not callable from the app');
+select t.err($$select * from public.tr_usage_co$$, 'permission denied', 'translation budget (WAD-37): the company counts are not readable from the app');
 reset role;
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

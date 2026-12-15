@@ -64,6 +64,8 @@ Deno.serve(async req => {
       } catch (e) { return reply({ ok: false, error: (e as Error).message }, 200); }   // the file stays in the database
     }
     if (!row.path) return reply({ error: 'not moved' }, 409);
+    // only the row's own place is ever signed (security review WAD-14: a path written into a row could point at another company's file)
+    if (row.path !== objectPath(row.company_id, p.table, p.id)) return reply({ error: 'المرفق غير موجود' }, 404);
     const r = await fetch(`${URL_}/storage/v1/object/sign/${BUCKET}/${row.path}`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 60 }) });
     if (!r.ok) return reply({ error: 'sign ' + r.status }, 502);
     const { signedURL } = await r.json();
@@ -77,10 +79,11 @@ Deno.serve(async req => {
     if (!okId(p.id) || typeof p.token !== 'string' || !/^[0-9a-f]{64}$/.test(p.token)) return reply({ error: 'bad request' }, 400);
     const ok = await service('gov_portal_doc_ok', { p_token: p.token, p_doc: p.id }).catch(() => false);
     if (ok !== true) return reply({ error: 'المرفق غير موجود' }, 404);
-    const g = await fetch(`${URL_}/rest/v1/gov_docs?id=eq.${p.id}&select=path,file_name,mime,data`, { headers: SV });
+    const g = await fetch(`${URL_}/rest/v1/gov_docs?id=eq.${p.id}&select=company_id,path,file_name,mime,data`, { headers: SV });
     const [row] = g.ok ? await g.json() : [];
     if (!row) return reply({ error: 'المرفق غير موجود' }, 404);
     if (!row.path) return reply({ data: row.data, mime: row.mime, name: safeName(row.file_name) });   // not moved yet: the bytes themselves
+    if (row.path !== objectPath(row.company_id, 'gov_docs', p.id)) return reply({ error: 'المرفق غير موجود' }, 404);
     const r = await fetch(`${URL_}/storage/v1/object/sign/${BUCKET}/${row.path}`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 60 }) });
     if (!r.ok) return reply({ error: 'sign ' + r.status }, 502);
     const { signedURL } = await r.json();
@@ -97,8 +100,11 @@ Deno.serve(async req => {
       }
       const gone: string[] = await service('file_trash_take', { p_limit: 200 });
       if (gone.length) {
-        const r = await fetch(`${URL_}/storage/v1/object/${BUCKET}`, { method: 'DELETE', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: gone }) });
-        if (r.ok) removed = gone.length; else await service('file_trash_back', { p_paths: gone });   // try again next time
+        // a refused or failed request puts the paths back as well as a bad answer (security review WAD-25: a network error skipped this)
+        let done = false;
+        try { const r = await fetch(`${URL_}/storage/v1/object/${BUCKET}`, { method: 'DELETE', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: gone }) }); done = r.ok; }
+        catch { done = false; }
+        if (done) removed = gone.length; else await service('file_trash_back', { p_paths: gone });   // try again next time
       }
       const waiting = await service('files_waiting', {});
       return reply({ moved, failed, removed, waiting });   // counts only

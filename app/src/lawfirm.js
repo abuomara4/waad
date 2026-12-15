@@ -241,7 +241,8 @@ function lawCallClean() {
   clearInterval(LCALL.poll); clearInterval(LCALL.clock); lawRingStop();
   if (LCALL.pc) try { LCALL.pc.close(); } catch (e) {}
   if (LCALL.stream) LCALL.stream.getTracks().forEach(t => t.stop());
-  Object.assign(LCALL, { pc: null, stream: null, id: null, poll: null, t0: 0, clock: null });
+  // each hang-up starts a new attempt number: a setup still waiting for the camera or the server sees it is stale and stops (WAD-28)
+  Object.assign(LCALL, { pc: null, stream: null, id: null, poll: null, t0: 0, clock: null, seq: (LCALL.seq || 0) + 1 });
   const o = $('#lcallo'); if (o) o.remove();
 }
 async function lawCallHang(status) { const id = LCALL.id; lawCallClean(); if (id) await db.rpc('law_call_end', { p_call: id, p_status: status }).catch(() => {}); }
@@ -255,9 +256,13 @@ async function lawCallStart(requestId, kind, title) {
   if (LCALL.id) return toast(tr('لديك مكالمة جارية'));
   try {
     lawCallUi(title, kind, tr('جاري الاتصال…'));
-    LCALL.stream = await lawMedia(kind); LCALL.pc = lawPeer(kind);
-    await LCALL.pc.setLocalDescription(await LCALL.pc.createOffer()); await lawGathered(LCALL.pc);
-    LCALL.id = await db.rpc('law_call_start', { p_request: requestId, p_kind: kind, p_offer: LCALL.pc.localDescription.sdp });
+    const tok = LCALL.seq = (LCALL.seq || 0) + 1, gone = () => LCALL.seq !== tok;
+    const st = await lawMedia(kind); if (gone()) { st.getTracks().forEach(t => t.stop()); return; }   // hung up while the camera was opening
+    LCALL.stream = st; LCALL.pc = lawPeer(kind);
+    await LCALL.pc.setLocalDescription(await LCALL.pc.createOffer()); await lawGathered(LCALL.pc); if (gone()) return;
+    const id = await db.rpc('law_call_start', { p_request: requestId, p_kind: kind, p_offer: LCALL.pc.localDescription.sdp });
+    if (gone()) { db.rpc('law_call_end', { p_call: id, p_status: 'ended' }).catch(() => {}); return; }   // the call started after the hang-up: closed at once
+    LCALL.id = id;
     lawCallState(tr('يرن… ينتظر الرد'));
     lawCallWatch(async c => { try { await LCALL.pc.setRemoteDescription({ type: 'answer', sdp: c.answer }); lawCallState(tr('جاري الربط…') + (c.answered_by ? ' · ' + c.answered_by : '')); } catch (e) { lawCallHang('failed'); } });
   } catch (e) { lawCallClean(); toast(e.message); }
@@ -266,8 +271,11 @@ async function lawCallAccept(c) {
   try {
     lawRingStop(); lawCallUi(c.who, c.kind, tr('جاري الربط…'));
     const g = await db.rpc('law_call_get', { p_call: c.id }); if (g.status !== 'ringing') { lawCallClean(); return toast(tr('انتهت المكالمة')); }
-    LCALL.id = c.id; LCALL.stream = await lawMedia(c.kind); LCALL.pc = lawPeer(c.kind);
+    LCALL.id = c.id; const tok = LCALL.seq = (LCALL.seq || 0) + 1, gone = () => LCALL.seq !== tok;
+    const st = await lawMedia(c.kind); if (gone()) { st.getTracks().forEach(t => t.stop()); return; }
+    LCALL.stream = st; LCALL.pc = lawPeer(c.kind);
     await LCALL.pc.setRemoteDescription({ type: 'offer', sdp: g.offer }); await LCALL.pc.setLocalDescription(await LCALL.pc.createAnswer()); await lawGathered(LCALL.pc);
+    if (gone()) return;
     await db.rpc('law_call_answer', { p_call: c.id, p_answer: LCALL.pc.localDescription.sdp });
     lawCallWatch(null);
   } catch (e) { const id = c.id; lawCallClean(); db.rpc('law_call_end', { p_call: id, p_status: 'failed' }).catch(() => {}); toast(e.message); }

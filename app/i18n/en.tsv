@@ -209,6 +209,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أدخل كلمة المرور	Enter the password
 أدخل كلمة المرور الحالية	Enter your current password
 أدخل كلمة مرور التطبيق	Enter the app password
+أدخل كلمة مرور التطبيق من جديد عند تغيير البريد أو الخادم أو اسم المستخدم	Enter the app password again when you change the address, server or user name
 أدخل كمية التسوية	Enter the adjustment quantity
 أدخل كمية تسليم لبند واحد على الأقل	Enter a delivery quantity for at least one line
 أدخل كمية لبند واحد على الأقل	Enter a quantity for at least one line
@@ -421,6 +422,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أضف مستودعاً ثانياً لتحويل الكميات بينهما	Add a second warehouse to transfer between them
 أضف معدة أولا	Add equipment first
 أضف مكوّنا واحدا على الأقل	Add at least one component
+أضف ملحقا أو عقدا جديدا	add an addendum or a new contract
 أضف من يعمل في التقنية ليرى طلبات الدعم والأجهزة والصلاحيات	Add the people who work in IT so they see the tickets, devices and access
 أضف موردا أولا	Add a supplier first
 أضف مورداً أولاً	Add a supplier first
@@ -1820,6 +1822,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 استُبعد في	Disposed on
 استُخدم	Used
 استُخدمت الأبعاد العشرة	All ten dimensions are in use
+استُخدمت موافقة المالك لتصدير آخر	The owner's approval was used for another export
 استُرد	Returned
 استُرد جزء من الدفعة المقدمة في المستخلصات	Part of the down payment was recovered in claims
 استُلم	Received
@@ -1982,6 +1985,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اطلب من الموارد البشرية ربطه	Ask HR to link it
 اطلب من المورد	Ask the supplier
 اطلب من بنكك	Ask your bank
+اطلب موافقة جديدة	ask for a new approval
 اطلب نحو	Order about
 اطلبها أولا	ask for it first
 اطلبها من مالك المنصة	ask the platform owner for it
@@ -3209,6 +3213,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الرابط غير صحيح أو السجل غير موجود	The link is not valid or the record no longer exists
 الرابط غير موجود	The link does not exist
 الرابط يبدأ بـ	The link starts with
+الرابط يجب أن يكون اسم موقع عام	The link must be a public website name
 الرابط يفتح للعميل فواتيره وكشف حسابه دون تسجيل دخول	The link opens the customer's invoices and statement without signing in
 الرابعة	fourth
 الراتب	Salary
@@ -3653,10 +3658,12 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 العقد غير محدد المدة ليس له تاريخ نهاية	An indefinite contract has no end date
 العقد غير موجود	Contract not found
 العقد قصير الأجل	A short-term lease
+العقد قيد المراجعة القانونية	The contract is under legal review
 العقد ليس في منشأتك	The contract is not in your company
 العقد ليس قائما	The contract is not open
 العقد ليس قيد المراجعة القانونية	The contract is not under legal review
 العقد مغلق	The contract is closed
+العقد موقّع ولا تُعدّل شروطه	The contract is signed and its terms cannot be changed
 العقد مُرسل للمراجعة من قبل	The contract was already sent for review
 العقد والأتعاب بين مكتبكم والمنشأة مباشرة	The engagement and fees are directly between your firm and the company
 العقد والأتعاب بين مكتبكم والمنشأة مباشرة وفق نظام المحاماة	The engagement and fees are directly between your firm and the company under the Advocacy Law
@@ -4547,6 +4554,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الملف فارغ	The file is empty
 الملف فيه بيانات شخصية	The file contains personal data
 الملف كبير أو غير صحيح	The file is too large or not valid
+الملف كبير جدا أو تالف	The file is too large or damaged
 الملف لا يحتوي أسماء	The file has no names
 الملف لا يحتوي أصنافا	The file has no items
 الملف لا يحتوي أصنافاً	The file has no items
@@ -4861,6 +4869,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 انتداب	business trip
 انتظر إرسالها ثم أوقف الوحدة	wait until they are sent, then stop the unit
 انتظر ساعة ثم أعد المحاولة	wait an hour and try again
+انتظر قرارها ثم عدّله	wait for its decision, then edit it
 انتظر قليلا	wait a little
 انتظر قليلا ثم أعد المحاولة	wait a little and try again
 انتظر قليلاً ثم أعد المحاولة	wait a little and try again
@@ -5077,6 +5086,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بدل الانتداب اليومي خارج المملكة	Daily per diem outside the Kingdom
 بدل الانتداب اليومي داخل المملكة	Daily per diem inside the Kingdom
 بدل التاريخين	instead of the two dates
+بدل الحساب المفتوح الآن على هذا الجهاز	instead of the account open now on this device
 بدل السكن	Housing allowance
 بدل السكن الجديد	New housing allowance
 بدل النقل	Transport allowance
@@ -5293,6 +5303,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بنود	items
 بنود الحسابات لا تُستلم	Account lines are not received
 بنود العقد	Contract items
+بنود العقد لا تُعدّل بعد إرساله للمراجعة أو اعتماده أو توقيعه	A contract's clauses cannot be changed once it is sent for review, approved or signed
 بنود المنشأة الخاصة	Company's own steps
 بنود جديدة تُضاف للعقد عند الاعتماد	New items added to the contract on approval
 بوابة العميل	Customer portal
@@ -7810,6 +7821,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 سبق التعامل مع هذا التقديم	This application was already handled
 سبق تأجيل قبول هذه الاستقالة	Acceptance of this resignation was already deferred
 سبق تسجيل مصروف زكاة في هذه السنة	Zakat expense already booked this year
+سبق صرف هذه الدفعة أو البت فيها	This batch was already paid or decided
 سبق صرفه أو إلغاؤه	Already paid or cancelled
 سبق طلب صرف أجر هذه الإجازة	The wage of this leave was already ordered
 سبورة	whiteboard
@@ -10040,6 +10052,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا شيء بانتظارك	Nothing waiting for you
 لا شيء في هذا الشهر	Nothing this month
 لا عقود أو فترات تجربة تنتهي قريبا	No contracts or probation periods ending soon
+لا عنوان	not an
 لا فاتورة ولا ضريبة عند إصدارها	no invoice and no VAT when it is issued
 لا فرق يُسجّل	no difference to post
 لا قيم بعد	No values yet
@@ -12221,6 +12234,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 هذا الحساب مرتبط بمنشأة أخرى أيضا: يستعيد كلمة المرور من رابط البريد	This account also belongs to another company: the password is recovered from the e-mail link
 هذا الحساب موقوف	This account is suspended
 هذا الحساب يدخل بالبريد	This account signs in by e-mail
+هذا الرابط يفتح وعد بحساب	This link opens Waad with the account
 هذا الربط يصنع دائرة بين المهام	This link makes a loop between tasks
 هذا الربع	This quarter
 هذا الشهر	This month
@@ -12787,6 +12801,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وكم شهرا يكفي الرصيد الحالي	how many months the current stock lasts
 وكميات الأصناف وتكلفتها	item quantities and their cost
 وكوبونات يكتبها الكاشير	and coupons the cashier types
+ولا	nor
 ولا تتأثر الفواتير الصادرة	and issued invoices are not affected
 ولا تتضمن أي بيانات من داخل المنشآت	with no data from inside the companies
 ولا ترسله في رسالة أو بريد	and do not send it in a message or e-mail
@@ -12795,6 +12810,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ولا تُعرض إلا من رأيين فأكثر	and are shown only from two answers
 ولا تُعرض النتائج إلا بعد	and results show only after
 ولا تُفوتر بضاعة لم تُستلم	goods not received cannot be billed
+ولا شبكة داخلية	nor an internal network
 ولا شيء غيره	nothing else
 ولا مقابل الإشعار إن لم يُراعَ	or pay in lieu of notice if notice was not given
 ولا يؤثر على مستحقاتك	and it does not affect your dues
@@ -12818,6 +12834,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ولا يعمل إذا تغيّر نص العقد	and it stops working if the contract text changes
 ولا يمكن حذفه أو تعديله	and it cannot be deleted or changed
 ولا يمكن ربطه بهذه الطريقة	and cannot be connected this way
+ولا يمكن قراءته	and cannot be read
 ولا يوقَّع جزاء إلا بعد إبلاغ الموظف كتابة والتحقيق معه	and no penalty may be imposed before notifying the employee in writing and investigating
 ولا يُبنى عليه قرار بحقه	and no decision about them is based on it
 ولا يُتصرف فيها إلا فيما يعود بالنفع على عمال المنشأة	and may only be spent for the benefit of the company's workers

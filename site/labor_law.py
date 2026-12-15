@@ -52,10 +52,23 @@ def segment(note, title):
 
 REPEAL = re.compile(r'(أُلغيت|ألغيت|حُذفت|حذفت) هذه المادة|إلغاء الباب')
 FULL = re.compile(r'(?:هذه المادة|نص هذه المادة)[^"]{0,120}?(?:لتكون|ليكون|لتصبح|ليصبح|وإحلال النص الآتي محله)[^"]{0,40}?"(.+)"\s*\.?$', re.S)
+# «وعدلت الفقرة (1) من هذه المادة لتكون بالنص الآتي: "…"»: only that paragraph changes (security review WAD-19: Art. 107's paragraph 1
+# amendment replaced the whole article and dropped paragraphs 2 and 3, the weekly standard and work on holidays)
+PARA = re.compile(r'(?:عدلت|عُدلت|تعديل)\s+الفقرة\s*\((\d+)\)\s+من (?:هذه )?المادة[^"]{0,60}?(?:لتكون|ليكون|لتصبح)[^"]{0,40}?"(.+)"\s*\.?$', re.S)
+def para_replace(text, n, new):
+    """the article's text with its numbered paragraph n («2 - …») replaced; None when the paragraphs cannot be told apart"""
+    parts = re.split(r'(?m)^\s*(\d+)\s*-\s*', text.strip())
+    if len(parts) < 3 or parts[0].strip(): return None
+    nums, bodies = parts[1::2], parts[2::2]
+    if str(n) not in nums: return None
+    return '\n'.join('%s- %s' % (k, (new.strip() if k == str(n) else b.strip())) for k, b in zip(nums, bodies))
 def current(a):
     """apply the decrees in order: status, the text in force, and the partial amendments still to read with it"""
     st, x, notes = 'orig', a['orig'], []
     for note in a['am']:
+        pm = PARA.search(note)
+        if pm and x and para_replace(x, pm.group(1), pm.group(2)):
+            x, st = para_replace(x, pm.group(1), pm.group(2)), 'replaced'; notes.append(note[:pm.start(2)].rstrip(' "')); continue
         m = FULL.search(note)
         if REPEAL.search(note) and 'وإحلال' not in note: st, x, notes = 'repealed', '', [note]
         elif m and 'بإضافة' not in note[:m.start(1)] and 'إحلال كلمة' not in note: st, x, notes = 'replaced', m.group(1).strip(), [note[:m.start(1)].rstrip(' "')]

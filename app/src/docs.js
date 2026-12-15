@@ -168,7 +168,7 @@ async function payAndRequestsSection(page, e) {
       ${field('المبلغ الشهري', inp('amount', a ? a.amount : '', 'type="number" step="0.01" min="0"'))}${field('من تاريخ', `<input type="date" name="st" value="${esc(a ? a.start_on : today())}">`)}${field('إلى تاريخ (اتركه فارغا إن كان مستمرا)', `<input type="date" name="en" value="${esc(a && a.end_on || '')}">`)}${field('ملاحظة', inp('note', a ? a.note : ''), 'wide')}</div>
       <p class="muted small">لإيقاف البدل حدد تاريخ النهاية؛ لا يُحذف حتى يبقى في السجل. يدخل البدل مسير الشهر إذا كان ساريا في آخر يوم منه.</p>`, {
       onOk: async f => { const x = await db.rpc('allowance_save', { p_id: a ? a.id : null, p_emp: e.id, p_name: f.name, p_name_en: blank(f.name_en), p_amount: +f.amount || 0, p_start: blank(f.st), p_end: blank(f.en), p_note: blank(f.note) });
-        if (f.name_en) EN[f.name.trim().replace(/\s+/g, ' ')] = f.name_en.trim(); cache.emps = null; toast('تم الحفظ'); route(); } });
+        if (f.name_en) learnName(f.name, f.name_en); cache.emps = null; toast('تم الحفظ'); route(); } });
   $('#alnew', page).onclick = () => alForm(null);
   bindRows($('#altbl', page), als, alForm);
   $('#salch', page).onclick = () => { const m = modal('تعديل الأجر', `<div class="fg">${field('الراتب الأساسي', inp('b', e.basic, 'type="number" step="0.01" min="0"'))}${field('بدل السكن', inp('h', e.housing, 'type="number" step="0.01" min="0"'))}${field('بدل النقل', inp('t', e.transport, 'type="number" step="0.01" min="0"'))}

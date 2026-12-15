@@ -58,3 +58,22 @@ export function rowsFrom(src: string, sent: { id: string; body: string }[], answ
     return { src, ref: p.id, lang, body: same ? p.body : text.slice(0, 8000), same };
   });
 }
+
+// the translation budget (security review WAD-37, 0259 tr_budget_take): the characters about to be sent, per company, reserved
+// before the outside service is called; what was reserved and not sent is given back with tr_budget_release
+export type Need = Record<string, number>;
+export function charsByCompany(sent: { id: string; body: string }[], companyOf: (id: string) => string | undefined): Need {
+  const out: Need = {};
+  for (const p of sent) {
+    const c = companyOf(p.id), n = (p.body || '').length;
+    if (!c || !n) continue;
+    out[c] = (out[c] || 0) + n;
+  }
+  return out;
+}
+// a − b, keeping only what is left above zero
+export function minus(a: Need, b: Need): Need {
+  const out: Need = {};
+  for (const [c, n] of Object.entries(a)) { const v = n - (b[c] || 0); if (v > 0) out[c] = v; }
+  return out;
+}

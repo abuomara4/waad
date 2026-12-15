@@ -96,7 +96,7 @@ async function devImport() {
       <li>${esc(tr('أول بصمة في اليوم حضور، وآخر بصمة انصراف، ويُحسب التأخير والإضافي تلقائيا.'))}</li></ol>
     <div class="row"><label class="btn pri" style="margin:0;color:var(--prim-ink)">${esc(tr('اختيار الملف'))}<input type="file" id="devf" accept=".dat,.txt,.csv,.xlsx" hidden></label><button type="button" class="btn" id="devx">${esc(tr('تنزيل قائمة الموظفين للجهاز'))}</button></div><div id="devp"></div>`, { wide: true });
   $('#devx', d).onclick = async () => { const em = Object.values(await employeesMap(true)).filter(e => !e.end_date || e.end_date >= today());
-    const csv = '﻿' + [['No', 'Name'], ...em.map(e => [e.emp_no, (e.full_name_en || e.full_name || '').replace(/,/g, ' ')])].map(r => r.join(',')).join('\r\n');
+    const csv = '﻿' + [['No', 'Name'], ...em.map(e => [e.emp_no, csvSafe((e.full_name_en || e.full_name || '').replace(/[,\r\n]/g, ' '))])].map(r => r.join(',')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'waad-employees-for-device.csv'; a.click(); };
   $('#devf', d).onchange = async ev => { const file = ev.target.files[0]; if (!file) return; const box = $('#devp', d);
     let rows;

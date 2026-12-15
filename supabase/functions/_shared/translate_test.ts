@@ -1,5 +1,5 @@
 import { assertEquals, assertThrows } from 'jsr:@std/assert@1';
-import { batch, cleanIds, fromMs, msLang, okLang, okSrc, rowsFrom, MAX_IDS } from './translate.ts';
+import { batch, charsByCompany, cleanIds, fromMs, minus, msLang, okLang, okSrc, rowsFrom, MAX_IDS } from './translate.ts';
 
 Deno.test('languages: the seven of the app; Filipino is «fil» and Chinese «zh-Hans» at the service', () => {
   assertEquals(okLang('ur'), true); assertEquals(okLang('zh'), true); assertEquals(okLang('fr'), false); assertEquals(okLang(null), false);
@@ -32,4 +32,14 @@ Deno.test('answer: a guess outside the seven languages is not trusted; a source 
   assertEquals(rowsFrom('chat', sent, [{ detectedLanguage: { language: 'et' }, translations: [{ text: 'كوموستا أيضا' }] }], 'ar')[0], { src: 'chat', ref: '1', lang: 'ar', body: 'Kumusta ka', same: true });
   assertEquals(rowsFrom('chat', sent, [{ translations: [{ text: 'كيف حالك' }] }], 'ar', 'tl')[0].body, 'كيف حالك');
   assertEquals(rowsFrom('chat', [{ id: '2', body: 'meri salary nahi aayi' }], [{ detectedLanguage: { language: 'hi-Latn' }, translations: [{ text: 'راتبي لم يصل' }] }], 'ar')[0].same, false);
+});
+
+Deno.test('budget (WAD-37): characters are counted per company, split parts by their message', () => {
+  const co = new Map([['1', 'A'], ['2', 'B'], ['3~0', 'A'], ['3~1', 'A']]);
+  const need = charsByCompany([{ id: '1', body: 'hello' }, { id: '2', body: 'abc' }, { id: '3~0', body: 'xy' }, { id: '3~1', body: '' }, { id: '9', body: 'nobody' }], id => co.get(id));
+  assertEquals(need, { A: 7, B: 3 });
+});
+Deno.test('budget (WAD-37): what was sent is taken off the reservation, nothing below zero', () => {
+  assertEquals(minus({ A: 7, B: 3 }, { A: 5 }), { A: 2, B: 3 });
+  assertEquals(minus({ A: 7, B: 3 }, { A: 7, B: 9 }), {});
 });
