@@ -164,7 +164,10 @@ with sync_playwright() as pw:
     m = new_page(b)
     signup(m, 'khalid@waad.test'); m.wait_for_selector('#jf'); m.fill('#jf input[name=code]', code_mgr); m.click('#jb')
     m.wait_for_selector('#nav a[href="#/approvals"]', state='attached')
-    m.wait_for_timeout(500); ok('2' in m.inner_text('#nav a[href="#/approvals"]'), 'manager sees 2 pending approvals badge')
+    for _ in range(25):   # the badge fills in after the inbox loads; wait for it instead of a fixed pause
+        if '2' in m.inner_text('#nav a[href="#/approvals"]'): break
+        m.wait_for_timeout(200)
+    ok('2' in m.inner_text('#nav a[href="#/approvals"]'), 'manager sees 2 pending approvals badge')
     go(m, '#/approvals'); m.wait_for_selector('#adlg'); m.click('#adlg'); m.wait_for_selector('#dlg[open] select[name=to]')
     m.select_option('#dlg select[name=to]', index=1); modal_ok(m); m.wait_for_timeout(500)
     ok(sql("select count(*) from approval_delegations where to_date >= current_date") == '1', 'approvals: a manager delegates their approvals to a colleague for a period')
