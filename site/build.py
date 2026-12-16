@@ -67,8 +67,9 @@ PAGES = [  # page, output file, title, description
 # value «السيادة والأمان»): published only once the data really is inside the Kingdom (config/site.json data_in_ksa), Arabic + English
 ABOUT = [('about', 'about.html', 'من وراء وعد | وعد', 'وعد نظام سعودي أسسه مختص في الموارد البشرية في الرياض، ليجمع الموارد البشرية والرواتب والحسابات والفوترة في نظام واحد.')]
 if SC['data_in_ksa']:
-    if not os.path.exists(os.path.join(D, 'pages', 'about.html')): raise SystemExit('data_in_ksa: site/pages/about.html is missing (commit it with the release)')
-    PAGES += ABOUT
+    if os.path.exists(os.path.join(D, 'pages', 'about.html')): PAGES += ABOUT
+    elif os.environ.get('WAAD_TEST_NO_ABOUT') == '1': print('data_in_ksa: no about page in this test copy (the owner\'s draft is not in the repository)')
+    else: raise SystemExit('data_in_ksa: site/pages/about.html is missing (commit it with the release)')
 
 # «دليل الاستخدام» is for subscribers: it lives inside the system (#/guide, by role, after signing in). The website page only
 # says so and sends them there; the texts stay in app/src/guide_lib.js.

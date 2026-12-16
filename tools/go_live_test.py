@@ -131,6 +131,7 @@ try:
     shutil.rmtree(T, ignore_errors=True)
 
     # ---------- 4. the data inside the Kingdom (the later release): one switch ----------
+    if not os.path.exists(os.path.join(REPO, 'site', 'pages', 'about.html')): os.environ['WAAD_TEST_NO_ABOUT'] = '1'   # CI: the owner's draft is not committed
     problems, _, T = go_live.dry_run(args(data_in_ksa=True, ksa_provider_ar='مزود تجريبي', ksa_provider_en='Test Provider', ksa_region_ar='الرياض', ksa_region_en='Riyadh',
                                           ksa_provider_url='https://provider.example/security', supabase_url='https://db.provider.example', supabase_key='sb_publishable_TESTKEY123'),
                                      datetime.date(2027, 3, 5)); temps.append(T)
