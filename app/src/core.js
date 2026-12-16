@@ -1108,7 +1108,7 @@ function navItems() {
     fm('stock');
   }
   if (navCan('proj') || S.myPM) { g('المشاريع'); it.push({ h: '#/projects', t: 'المشاريع وجداول الوقت' }); fm('proj'); if (!S.myPM || navCan('proj')) it.push({ h: '#/resources', t: 'إشغال الفريق' }); }
-  if (has('owner', 'admin', 'finance', 'accountant', 'hr', 'sales', 'purch', 'storekeeper', 'manager')) { g('مسارات الاعتماد'); it.push({ h: '#/docappr', t: 'مسارات الاعتماد', pill: NAVC.appr }); }   // 0228
+  if (has('owner', 'admin', 'finance', 'accountant', 'hr', 'sales', 'purch', 'storekeeper', 'manager') || can('sales')) { g('مسارات الاعتماد'); it.push({ h: '#/docappr', t: 'مسارات الاعتماد', pill: NAVC.appr }); }   // 0228
   if ((has('owner', 'admin') || S.govTeam) && tierOn('enterprise')) { g('الحوكمة'); it.push({ h: '#/gov', t: 'الحوكمة ومجلس الإدارة' }); }
   if (has('owner', 'admin') || S.legalTeam) { g('الشؤون القانونية'); it.push(tierOn('riyada') ? { h: '#/legal', t: 'الشؤون القانونية' } : { h: '#/legal?t=firms', t: 'مكاتب المحاماة الشريكة' }); }   // the partner firms: every plan
   if ((has('owner', 'admin') || S.itTeam) && tierOn('numow')) { g('تقنية المعلومات'); it.push({ h: '#/it', t: 'تقنية المعلومات' }); if (!S.emp) it.push({ h: '#/myit', t: 'الدعم الفني' }); }
@@ -1293,6 +1293,9 @@ async function loadNotifs() {
   if (has('owner', 'admin', 'finance')) { const pa = (await safe(db.rpc('purchase_approvals', { p_company: S.cid })) || []).filter(x => !x.mine || has('owner')); NAVC.pappr = pa.length;
     if (pa.length) add(pa.length + ' ' + tr('مستندات شراء بانتظار اعتمادك'), '#/purchappr', { hot: 1 }); }
   { const ai = (await safe(db.rpc('appr_inbox', { p_company: S.cid }))) || []; NAVC.appr = ai.length; if (ai.length) add(ai.length + ' ' + tr('مستندات بانتظار اعتمادك في مسارات الاعتماد'), '#/docappr', { hot: 1 }); }   // 0228
+  // 0275: the result of what I sent for approval (a representative's return among them), for two weeks
+  { const md = await safe(db.get('appr_requests', { company_id: 'eq.' + S.cid, maker: 'eq.' + S.session.user.id, status: 'in.(approved,rejected)', decided_at: 'gte.' + new Date(Date.now() - 14 * 864e5).toISOString(), order: 'decided_at.desc', limit: 20, select: 'id,no,doc_type,status,decided_at' }));
+    (md || []).forEach(r => add(tr(r.status === 'approved' ? 'اعتُمد طلبك، أصدر المستند من «طلباتي»' : 'رُفض طلبك، افتحه لترى السبب') + ' — ' + tr(AP_TYPES[r.doc_type] || r.doc_type) + ' ' + r.no, '#/docappr?t=mine', { at: r.decided_at, hot: r.status === 'approved' ? 1 : 0, ok: r.status === 'approved' })); }
   if ((has('owner', 'admin', 'finance') || (has('accountant') && can('reports'))) && modOn('finance')) (await safe(db.rpc('filing_calendar', { p_company: S.cid })) || [])   // 0211: filings due within 10 days
     .filter(d => !d.open && d.days <= 10).forEach(d => add(tr({ vat: 'إقرار ضريبة القيمة المضافة', zakat: 'إقرار الزكاة', wht: 'توريد ضريبة الاستقطاع' }[d.kind]) + ' ' + tr('آخر موعده') + ' ' + d.due, '#/mybooks', { hot: 1 }));
   if (has('owner')) { const xr = await safe(db.get('export_requests', { company_id: 'eq.' + S.cid, status: 'eq.pending', select: 'id' }));   // 0210

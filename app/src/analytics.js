@@ -217,6 +217,7 @@ async function dashSection(box, k, title) {
     <div class="muted small" style="margin-bottom:6px">${fdate(from)} – ${fdate(to)}</div>
     ${s ? anSectionHtml(Object.assign({}, s, { tables: [] })) : `<div class="note">${esc(tr('لا توجد تحليلات متاحة لصلاحياتك.'))}</div>`}${extra && extra.kpis.length ? anSectionHtml(extra) : ''}`;
   $('.dashp', box).onchange = e => { LS.set('waad.odp', e.target.value); dashSection(box, k, title).catch(() => {}); };
+  if (['exec', 'finance'].includes(k) && typeof depNote === 'function') { const dn = await depNote(to); if (dn && box.isConnected) { const dl = box.querySelector('.muted.small'); if (dl) dl.insertAdjacentHTML('afterend', dn); } }   // 0275
 }
 // which dashboards a person sees: the owner and admins all of them; otherwise the section they manage
 function dashKeys() {

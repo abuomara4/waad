@@ -106,6 +106,7 @@ VIEWS['#/report'] = async page => {
   $$('[data-rt]', page).forEach(b => b.onclick = () => { st.tab = b.dataset.rt; $$('[data-rt]', page).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); }); $('#rpsec', page).innerHTML = html(st.tab); bind();
     history.replaceState(null, '', location.pathname + location.search + location.hash.replace(/([?&])s=[^&]*/, '$1').replace(/[?&]$/, '') + (location.hash.includes('?') ? '&' : '?') + 's=' + st.tab); });
   bind(); rpTips($('#rpbody', page));
+  if (typeof depNote === 'function' && ((r.sections || []).includes('fin') || (r.sections || []).includes('exec'))) { const dn = await depNote(st.to); if (dn && $('#rpsec', page)) $('#rpsec', page).insertAdjacentHTML('beforebegin', dn); }   // 0275
   $('#rppdf', page).onclick = () => { const box = document.createElement('div'); box.innerHTML = shown.map(([k, t]) => `<h2 style="margin:14px 0 6px">${esc(tr(t))}</h2>${rpSection(k, r, st)}`).join('<div style="break-after:page"></div>');
     printBlock(box, tr('التقرير التفاعلي') + ' ' + r.cur.from + ' → ' + r.cur.to); };
   if ($('#rpmail', page)) $('#rpmail', page).onclick = async () => { try { await db.rpc('report_request', { p_company: S.cid, p_kind: st.kind, p_from: st.from, p_to: st.to }); toast(tr('يصل التقرير لبريد المالك خلال 10 دقائق تقريبا')); } catch (e) { toast(e.message); } };

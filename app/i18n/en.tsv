@@ -346,6 +346,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أصدر إشعارا دائنا على فاتورة الدفعة المقدمة بما لا يقل عن	issue a credit note on the down payment's invoice for at least
 أصدر إشعارا دائنا عليه ثم فاتورة صحيحة جديدة	issue a credit note on it, then a new correct invoice
 أصدر إشعاراً دائناً عليه ثم فاتورة صحيحة جديدة	issue a credit note on it, then a new correct invoice
+أصدر المستند من	issue the document from
 أصدر له شهادة خدمة	issue a service certificate instead
 أصدر له كلمة مرور مؤقتة وأرسلها له	Issue a temporary password and send it to him
 أصل	asset(s)
@@ -847,6 +848,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أُرسل ردك	Your reply was sent
 أُرسل طلب التعديل للموارد البشرية	Change request sent to HR
 أُرسل طلب التوقيع للموظف	The signature request was sent to the employee
+أُرسل طلب المرتجع للاعتماد برقم	The return request was sent for approval as no.
 أُرسل للاعتماد	Sent for approval
 أُرسل للعميل	Sent to customer
 أُرسل للمالك التنبيه الأول قبل	The owner got the first notice
@@ -1402,6 +1404,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إهلاك الأصول الثابتة	Fixed asset depreciation
 إهلاك بالقسط الثابت شهريا	Monthly straight-line depreciation
 إهلاك بالقسط الثابت شهرياً	Monthly straight-line depreciation
+إهلاك هذا الشهر يُرحَّل عند إقفاله	This month's depreciation is posted when the month is closed
 إيجار	rent
 إيجار المعدات من مورد يُسجل بفاتورته على مركز المشروع	equipment rented from a supplier is recorded by its bill on the project's centre
 إيجار المقر	Head office rent
@@ -2044,6 +2047,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اعتماد المحدد	Approve selected
 اعتماد المدير العام حسب المبلغ	General manager approval by amount
 اعتماد المراجعة	Approve the review
+اعتماد المرتجع	Return approval
 اعتماد المستخلص	Approve the claim
 اعتماد المستخلص وإنشاء الفاتورة	Approve the claim and create the bill
 اعتماد المسير	Approve payroll
@@ -2132,6 +2136,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 افتح وعد في متصفح Safari.	Open Waad in Safari.
 افتح وعد من جوالك	open Waad on your phone
 افتح يوم العمل من صفحة الحضور	open the work day from the attendance page
+افتحه لترى السبب	open it to see the reason
 افتراضي	default
 افتراضية	Default
 افتراضية لمن ليست له قائمة	Default for customers without a list
@@ -3837,6 +3842,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الفاتورة تصل الشهر القادم	the invoice arrives next month
 الفاتورة غير موجودة	Invoice not found
 الفاتورة في فترة مقفلة	The invoice is in a closed period
+الفاتورة في فرع خارج فروعك	the invoice is in a branch outside yours
 الفاتورة مرسلة إلى زاتكا ولا تُلغى	The invoice was sent to ZATCA and cannot be voided
 الفاتورة مرفوضة	The bill was rejected
 الفاتورة مسددة	The invoice is paid
@@ -5267,6 +5273,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بعد	After
 بعد إبلاغك كتابة بالمخالفة المنسوبة إليك	After you were notified in writing of the violation attributed to you
 بعد إبلاغك كتابةً بالمخالفة المنسوبة إليك	After you were notified in writing of the violation attributed to you
+بعد اعتماد الطلب يصدر الإشعار الدائن من	Once the request is approved, the credit note is issued from
 بعد اعتماد مستخلص تتغير بنود العقد بأمر تغيير يوافق عليه العميل	After a claim is approved, contract items change only by a change order the customer approves
 بعد اعتماده اضغط	Once approved, press
 بعد اعتماده تصدره من	After approval, issue it from
@@ -8610,6 +8617,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 طلب العمل الإضافي قبل العمل أو خلال	An overtime request is made before the work or within
 طلب المالك	Owner's request
 طلب المتجر	Store order
+طلب المرتجع لفواتير المبيعات فقط	A return request is for sales invoices only
 طلب النقل أو الترقية يرفعه المدير المباشر أو الموارد البشرية من ملف الموظف	A transfer or promotion is raised by the direct manager or HR from the employee file
 طلب النقل أو الترقية يمر على الموارد البشرية	A transfer or promotion request passes HR
 طلب الوظائف لمدراء الأقسام والموارد البشرية	Requesting positions is for department managers and HR
@@ -8642,6 +8650,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 طلب لم يُقبل	Request not accepted
 طلب لمكتب محاماة	A request for a law firm
 طلب متأخر بانتظار اعتمادك	A late request awaits your approval
+طلب مرتجع	Return request
+طلب مرتجع على الفاتورة	Return request on invoice
 طلب مستندات	Document request
 طلب معتمد	approved request
 طلب من	A request from
@@ -8664,6 +8674,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 طلبات الشراء المعتمدة	Approved purchase requests
 طلبات العملاء	Customer requests
 طلبات المتجر الإلكتروني	Online store orders
+طلبات المرتجع	Return requests
 طلبات الموظف	Employee requests
 طلبات بانتظار اعتمادك	requests awaiting your approval
 طلبات بانتظار الاعتماد	Requests awaiting approval
@@ -9312,6 +9323,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فلا حاجة لإيقاف المستودع	so the warehouse need not stop
 فلا يتعطل فرع بسبب فرع آخر	so one branch is never held up by another
 فلا يرى أحد بريد غيره	so nobody sees anyone else's address
+فلا يظهر في أرقام الشهر الجاري بعد	so it is not in the current month's figures yet
 فلا يُخصم	so nothing is deducted
 فلا يُخفَّض إلا بموافقة العامل الكتابية	so it is reduced only with the worker's written consent
 فلا يُصرف مرتين	so it is never paid twice
@@ -13016,6 +13028,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ولا يراه إلا من اخترته	and only the one you chose sees it
 ولا يزيد على ما سجّلته في الحضور	and never more than your attendance records
 ولا يشمل الأنشطة التمويلية والتأمين والصناديق التي لها أحكام خاصة	and does not cover finance, insurance and funds, which have their own rules
+ولا يصدر الإشعار الدائن ولا يتحرك المخزون حتى يُعتمد	no credit note is issued and no stock moves until it is approved
 ولا يصدر تقرير ينقصه سعر	and no report is produced while a rate is missing
 ولا يطّلع الفريق على محتواها	and the team never sees their content
 ولا يعتمد الشخص خطوتين في الطلب نفسه	and no one approves two steps of the same request
@@ -13375,6 +13388,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يصبح حد المنشأة مساحة باقتها مع الإضافية	The company limit becomes its plan space plus the extra
 يصبح محتجز الضمان مستحق الدفع للمقاول بعد انتهاء فترة الضمان أو حسب العقد	The retention becomes payable to the contractor after the defects period or as the contract says
 يصبح مشرفا بعد التفعيل	It becomes an admin after activation
+يصدر الإشعار الدائن بعد اعتماده	The credit note is issued after it is approved
 يصدر الخطاب بعد اعتماد طلب التعريف بالراتب	The letter is issued after the salary certificate request is approved
 يصدر النموذج لـ	Form issued to
 يصل إلى	Goes to
@@ -13705,6 +13719,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يُرحَّل قيد لكل مشروع بتكلفة الساعات المعتمدة حتى التاريخ	One entry per project is posted with the approved hours' cost up to the date
 يُرحّل كمستند مستقل على نفس العميل ويُضاف لرصيده	Posted as its own document for the same customer and added to their balance
 يُرسل الطلب للاعتماد بدون مبلغ	the request goes for approval without an amount
+يُرسل الطلب لمديرك للاعتماد	The request goes to your manager for approval
 يُرسل العقد للتوقيع بعد اعتماده قانونيا	The contract is sent for signature after legal approval
 يُرسل تلقائيا عند عودته	it is sent automatically when it returns
 يُرسل من الرقم المفتوح في واتساب على هذا الجهاز	It is sent from the number signed in to WhatsApp on this device

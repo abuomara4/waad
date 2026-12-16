@@ -2091,6 +2091,27 @@ with sync_playwright() as pw:
     go(o, '#/docappr?t=mine'); o.wait_for_selector('#apbody tbody tr'); o.locator('#apbody tbody tr').first.click(); o.wait_for_selector('#dlg[open] #apex'); o.click('#dlg #apex'); o.wait_for_timeout(900)
     ok(sql("select status from appr_requests where amount = 60000") == 'done' and sql("select count(*) from journal_entries where memo = 'قيد كبير للاعتماد'") == '1', 'approvals: the approved journal is issued once')
     sqlx(f"update appr_rules set active = false where company_id = '{cida}'")
+    # 0275: a sales representative (the employee with the sales template, no «void») sends a return for approval; the owner approves; he issues it
+    urep = sql("select id from auth.users where email='mohammed@waad.test'")
+    had = sql(f"select coalesce(string_agg(perm, ','), '') from member_perms where company_id = '{cida}' and user_id = '{urep}'") or ''
+    sqlx(f"insert into member_perms(company_id, user_id, perm) select '{cida}', '{urep}', p from unnest(array['sales','mkt','items']) p on conflict do nothing")
+    inv = sql(f"select s.id from sales_invoices s where s.company_id = '{cida}' and s.status = 'posted' and s.doc_type = 'invoice' and not s.is_opening and s.pos_shift_id is null and s.currency is null and s.branch_id is null and not exists(select 1 from credit_notes c where c.doc_id = s.id) and exists(select 1 from sales_invoice_lines l where l.invoice_id = s.id and l.qty >= 1) order by s.created_at limit 1")
+    if inv:
+        cn0 = sql(f"select count(*) from credit_notes where company_id = '{cida}'")
+        e.reload(); e.wait_for_selector('#nav'); go(e, f'#/sales/{inv}'); e.wait_for_selector('#page #cn')
+        ok('طلب مرتجع' in e.inner_text('#page #cn'), 'sales return (0275): the representative sees «طلب مرتجع» instead of issuing a credit note')
+        e.click('#page #cn'); e.wait_for_selector('#dlg[open] input[name=reason]'); e.locator('#dlg input[name^=q_]').first.fill('1'); e.fill('#dlg input[name=reason]', 'مرتجع المندوب'); e.click('#mok'); e.wait_for_timeout(1200)
+        ok(sql(f"select count(*) from appr_requests where rpc = 'cn_rep_post' and status = 'pending' and maker = '{urep}'") == '1' and sql(f"select count(*) from credit_notes where company_id = '{cida}'") == cn0,
+           'sales return (0275): the return is sent for approval and nothing is issued yet')
+        go(e, f'#/sales/{inv}'); e.wait_for_selector('#page h1'); e.wait_for_timeout(500); ok('طلبات المرتجع' in e.inner_text('#page') and 'بانتظار الاعتماد' in e.inner_text('#page'), 'sales return (0275): the invoice shows the request and its status')
+        go(o, '#/home'); go(o, '#/docappr'); o.wait_for_selector('#apbody tbody tr'); o.locator('#apbody tbody tr', has_text='طلب مرتجع').first.click(); o.wait_for_selector('#dlg[open] #apok'); o.click('#dlg #apok'); o.wait_for_timeout(900)
+        ok(sql(f"select status from appr_requests where rpc = 'cn_rep_post' and maker = '{urep}'") == 'approved', 'sales return (0275): the owner approves it from the approvals inbox')
+        e.reload(); e.wait_for_selector('#nav'); go(e, '#/docappr?t=mine'); e.wait_for_selector('#apbody tbody tr'); e.locator('#apbody tbody tr', has_text='طلب مرتجع').first.click(); e.wait_for_selector('#dlg[open] #apex'); e.click('#dlg #apex'); e.wait_for_timeout(1200)
+        ok(sql(f"select status from appr_requests where rpc = 'cn_rep_post' and maker = '{urep}'") == 'done' and sql(f"select count(*) from credit_notes where company_id = '{cida}'") == str(int(cn0) + 1),
+           'sales return (0275): once approved the representative issues the credit note')
+    else: ok(True, 'sales return (0275): no plain posted invoice to return (skipped)')
+    sqlx(f"delete from member_perms where company_id = '{cida}' and user_id = '{urep}' and perm in ('sales','mkt','items') and not (perm = any(string_to_array('{had}', ',')))")
+    e.reload(); e.wait_for_selector('#nav')
     # 0230: card payment — the owner picks a plan, the amount is fixed on the server and Moyasar's form (served by Waad) appears
     sqlx("insert into platform_plans(name, price, period_days, active, tier, included_employees, extra_price, max_employees, legacy) values ('باقة البطاقة', 499, 30, true, 'asas', 10, 12, 500, true)")
     sqlx("update platform_settings set card_pay_on = true, moyasar_pk = 'pk_test_e2eabcdefghij123'")

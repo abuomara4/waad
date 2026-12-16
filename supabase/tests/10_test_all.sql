@@ -9169,6 +9169,143 @@ select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pro
     regexp_matches(p.prosrc, '((update\s+(only\s+)?public\.\w+\s+set\s|delete\s+from\s+public\.\w+)[^;]*;)', 'gi') m
   where n.nspname = 'public' and m[1] !~* '\mwhere\M') = 0, 'every UPDATE / DELETE in a function has a WHERE (pg-safeupdate on Supabase, 0274)');
 
+-- ================= 0275: A SALES REPRESENTATIVE'S RETURN GOES THROUGH APPROVAL =================
+reset role;
+insert into auth.users(id, email) values
+ ('00000000-0000-0000-0275-000000000001','owner275@test'), ('00000000-0000-0000-0275-000000000002','rep275@test'), ('00000000-0000-0000-0275-000000000003','fin275@test'),
+ ('00000000-0000-0000-0275-000000000004','rep2b275@test'), ('00000000-0000-0000-0275-000000000005','acc275@test');
+\set u275o '00000000-0000-0000-0275-000000000001'
+\set u275r '00000000-0000-0000-0275-000000000002'
+\set u275f '00000000-0000-0000-0275-000000000003'
+\set u275b '00000000-0000-0000-0275-000000000004'
+\set u275a '00000000-0000-0000-0275-000000000005'
+select set_config('request.jwt.claim.sub', :'u275o', false); set role authenticated;
+select public.create_company('منشأة اختبار 0275', '300000000275003', '1010275000') as c275 \gset
+select public.branch_save(:'c275', '{"code":"B1","name":"الفرع الأول","is_main":true}') as b275a \gset
+select public.branch_save(:'c275', '{"code":"B2","name":"الفرع الثاني"}') as b275b \gset
+select warehouse_id as w275a from public.branches where id = :'b275a' \gset
+insert into public.members(company_id, user_id, role, branches) values (:'c275', :'u275r', 'accountant', null), (:'c275', :'u275f', 'finance', null),
+  (:'c275', :'u275b', 'accountant', array[:'b275b']::uuid[]), (:'c275', :'u275a', 'accountant', null);
+reset role;
+-- the sales template (no «void») for the two representatives
+insert into public.member_perms(company_id, user_id, perm) select :'c275', u, p from unnest(array['sales','mkt','items']) p, unnest(array[:'u275r', :'u275b']::uuid[]) u;
+set role authenticated;
+insert into public.parties(company_id, kind, name) values (:'c275','customer','عميل المرتجعات') returning id as k275 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c275','ST','صنف مخزني','stock','حبة',100) returning id as st275 \gset
+select public.stock_adjust(:'c275', :'st275', current_date - 20, 10, 50, 'رصيد');
+select public.member_branch_set(:'c275', :'u275o', :'b275a');
+select public.post_sales_invoice(:'c275', jsonb_build_object('party', :'k275', 'date', current_date - 5, 'lines', jsonb_build_array(jsonb_build_object('item', :'st275', 'qty', 5, 'price', 100, 'vat', 15)))) as v275 \gset
+select id as v275l from public.sales_invoice_lines where invoice_id = :'v275' \gset
+reset role;
+select (select count(*) from public.credit_notes where company_id = :'c275') as cn275n, (select count(*) from public.stock_moves where company_id = :'c275') as sm275n,
+  (select count(*) from public.zatca_docs where company_id = :'c275') as zd275n, (select count(*) from public.journal_entries where company_id = :'c275') as je275n \gset
+select set_config('request.jwt.claim.sub', :'u275r', false); set role authenticated;
+select t.err($$select public.post_credit_note_cc('$$ || :'c275' || $$', jsonb_build_object('kind', 'sales', 'doc', '$$ || :'v275' || $$', 'reason', 'مرتجع', 'lines', '[{"line":$$ || :'v275l' || $$,"qty":1}]'::jsonb))$$,
+  'غير مصرح', 'sales return (0275): a representative without «void» still cannot issue a credit note directly');
+select t.err($$select public.cn_rep_post('$$ || :'c275' || $$', '{}'::jsonb)$$, '42501|permission denied', 'sales return (0275): the internal call cannot be called directly');
+select public.cn_request(:'c275', jsonb_build_object('doc', :'v275', 'date', current_date, 'reason', 'تالف عند الاستلام', 'lines', jsonb_build_array(jsonb_build_object('line', :'v275l', 'qty', 2)))) as q275 \gset
+reset role;
+select t.ok((select status = 'pending' and doc_type = 'credit_note' and amount = 230 and rpc = 'cn_rep_post' and title like 'طلب مرتجع على الفاتورة%' and maker = :'u275r'
+      and steps->0->>'label' = 'اعتماد المرتجع' and steps->0->'roles' ? 'finance' and not (steps->0->'users') ? :'u275r'
+    from public.appr_requests where id = (:'q275'::jsonb->>'id')::uuid),
+  'sales return (0275): the representative''s return waits for approval although the company has no approval rule (230 = 2 × 100 + 15% VAT)');
+select t.ok((select count(*) from public.credit_notes where company_id = :'c275') = :'cn275n'::int and (select count(*) from public.stock_moves where company_id = :'c275') = :'sm275n'::int
+  and (select count(*) from public.zatca_docs where company_id = :'c275') = :'zd275n'::int and (select count(*) from public.journal_entries where company_id = :'c275') = :'je275n'::int,
+  'sales return (0275): while it waits nothing is posted: no credit note, no stock move, no ZATCA document, no entry');
+select set_config('request.jwt.claim.sub', :'u275r', false); set role authenticated;
+select t.err($$select public.appr_act('$$ || (:'q275'::jsonb->>'id') || $$', true)$$, 'بنفسك', 'sales return (0275): the representative cannot approve his own return');
+select t.err($$select public.appr_execute('$$ || (:'q275'::jsonb->>'id') || $$')$$, 'لم يكتمل', 'sales return (0275): ... nor issue it before approval');
+select t.ok(public.appr_inbox(:'c275') = '[]'::jsonb, 'sales return (0275): it is not in his own approvals inbox');
+reset role;
+select set_config('request.jwt.claim.sub', :'u275b', false); set role authenticated;
+select t.err($$select public.cn_request('$$ || :'c275' || $$', jsonb_build_object('doc', '$$ || :'v275' || $$', 'reason', 'مرتجع', 'lines', '[{"line":$$ || :'v275l' || $$,"qty":1}]'::jsonb))$$,
+  'فرع|42501', 'sales return (0275): a representative limited to branch 2 cannot raise a return on a branch-1 invoice');
+select t.err($$select public.appr_submit('$$ || :'c275' || $$', 'cn_rep_post', jsonb_build_object('p_doc', jsonb_build_object('kind', 'sales', 'doc', '$$ || :'v275' || $$', 'reason', 'مرتجع', 'lines', '[{"line":$$ || :'v275l' || $$,"qty":1}]'::jsonb)))$$,
+  'فرع|42501', 'sales return (0275): ... nor through the approval engine directly');
+reset role;
+select set_config('request.jwt.claim.sub', :'u275f', false); set role authenticated;
+select t.ok(public.appr_inbox(:'c275') @> jsonb_build_array(jsonb_build_object('id', :'q275'::jsonb->>'id', 'type', 'credit_note')), 'sales return (0275): the finance manager sees it in his approvals inbox (and bell)');
+select t.ok(public.appr_act((:'q275'::jsonb->>'id')::uuid, true, 'موافق') = 'approved', 'sales return (0275): the finance manager approves it');
+select t.err($$select public.appr_execute('$$ || (:'q275'::jsonb->>'id') || $$')$$, 'غير مصرح|42501', 'sales return (0275): the approver does not issue it (the maker or owner/admin does)');
+reset role;
+select set_config('request.jwt.claim.sub', :'u275r', false); set role authenticated;
+select public.appr_execute((:'q275'::jsonb->>'id')::uuid) as cn275 \gset
+reset role;
+select t.ok((select kind = 'sales' and doc_id = :'v275'::uuid and subtotal = 200 and vat = 30 and total = 230 from public.credit_notes where id = :'cn275'::uuid)
+  and (select status = 'done' and doc_id = :'cn275'::uuid from public.appr_requests where id = (:'q275'::jsonb->>'id')::uuid)
+  and (select sum(l.debit) from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.source = 'sales_return' and e.source_id = :'cn275'::uuid and l.account_code = '2200') = 30
+  and (select sum(l.credit) from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.source = 'sales_return' and e.source_id = :'cn275'::uuid and l.account_code = '1200') = 230
+  and (select qty = 2 from public.stock_moves where source = 'return' and source_id = :'cn275'::uuid),
+  'sales return (0275): once approved the representative issues it and it posts as before: 200 + 30 VAT, receivable down 230, 2 back in stock');
+select set_config('request.jwt.claim.sub', :'u275r', false); set role authenticated;
+select t.err($$select public.appr_execute('$$ || (:'q275'::jsonb->>'id') || $$')$$, 'صدر المستند', 'sales return (0275): an approved return is issued once');
+-- rejection with a reason
+select public.cn_request(:'c275', jsonb_build_object('doc', :'v275', 'reason', 'خصم سعر', 'lines', jsonb_build_array(jsonb_build_object('line', :'v275l', 'qty', 1)))) as q275b \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u275f', false); set role authenticated;
+select t.err($$select public.appr_act('$$ || (:'q275b'::jsonb->>'id') || $$', false)$$, 'سبب الرفض', 'sales return (0275): a rejection needs a reason');
+select t.ok(public.appr_act((:'q275b'::jsonb->>'id')::uuid, false, 'لا يوجد تلف مثبت') = 'rejected', 'sales return (0275): the finance manager rejects with a reason');
+reset role;
+select t.ok((select r.status = 'rejected' and (select a.note from public.appr_actions a where a.request_id = r.id and not a.ok) = 'لا يوجد تلف مثبت' from public.appr_requests r where r.id = (:'q275b'::jsonb->>'id')::uuid)
+  and (select count(*) from public.credit_notes where company_id = :'c275') = :'cn275n'::int + 1, 'sales return (0275): the representative sees the rejection and its reason; nothing was issued');
+select set_config('request.jwt.claim.sub', :'u275r', false); set role authenticated;
+select t.err($$select public.appr_execute('$$ || (:'q275b'::jsonb->>'id') || $$')$$, 'لم يكتمل', 'sales return (0275): a rejected return cannot be issued');
+-- the invoice's remaining quantity is checked again when it is issued
+select public.cn_request(:'c275', jsonb_build_object('doc', :'v275', 'reason', 'مرتجع كامل', 'lines', jsonb_build_array(jsonb_build_object('line', :'v275l', 'qty', 3)))) as q275c \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u275f', false); set role authenticated;
+select public.post_credit_note_cc(:'c275', jsonb_build_object('kind', 'sales', 'doc', :'v275', 'reason', 'مرتجع من المالية', 'lines', jsonb_build_array(jsonb_build_object('line', :'v275l', 'qty', 2)))) as cn275f \gset
+select t.ok((select total = 230 from public.credit_notes where id = :'cn275f'::uuid), 'sales return (0275): a finance user with «void» still issues a credit note directly (no rule)');
+select t.ok(public.appr_act((:'q275c'::jsonb->>'id')::uuid, true) = 'approved', 'sales return (0275): the finance manager approves the third return');
+reset role;
+select set_config('request.jwt.claim.sub', :'u275r', false); set role authenticated;
+select t.err($$select public.appr_execute('$$ || (:'q275c'::jsonb->>'id') || $$')$$, 'أكبر من المتاح', 'sales return (0275): at issue the invoice''s remaining quantity is checked again (only 1 left)');
+reset role;
+select t.ok((select status = 'approved' from public.appr_requests where id = (:'q275c'::jsonb->>'id')::uuid) and (select count(*) from public.credit_notes where company_id = :'c275') = :'cn275n'::int + 2,
+  'sales return (0275): the refused issue leaves the request approved and nothing posted');
+-- a company credit-note rule: its steps apply to the representative too, and to finance as configured
+insert into public.appr_rules(company_id, doc_type, min_amount, steps) values (:'c275', 'credit_note', 0, jsonb_build_array(jsonb_build_object('user', :'u275a', 'label', 'المحاسب'))) returning id as r275 \gset
+select set_config('request.jwt.claim.sub', :'u275r', false); set role authenticated;
+select public.appr_cancel((:'q275c'::jsonb->>'id')::uuid);
+select public.cn_request(:'c275', jsonb_build_object('doc', :'v275', 'reason', 'مرتجع أخير', 'lines', jsonb_build_array(jsonb_build_object('line', :'v275l', 'qty', 1)))) as q275d \gset
+reset role;
+select t.ok((select steps->0->'users' ? :'u275a' and steps->0->>'label' = 'المحاسب' and amount = 115 from public.appr_requests where id = (:'q275d'::jsonb->>'id')::uuid), 'sales return (0275): with a credit-note rule its steps apply to the representative''s return');
+select set_config('request.jwt.claim.sub', :'u275f', false); set role authenticated;
+select t.err($$select public.appr_act('$$ || (:'q275d'::jsonb->>'id') || $$', true)$$, 'ليست خطوتك|42501', 'sales return (0275): ... so finance is not an approver of it then');
+select t.err($$select public.post_credit_note_cc('$$ || :'c275' || $$', jsonb_build_object('kind', 'sales', 'doc', '$$ || :'v275' || $$', 'reason', 'مرتجع', 'lines', '[{"line":$$ || :'v275l' || $$,"qty":1}]'::jsonb)); set constraints all immediate$$,
+  'WAAD_APPR', 'sales return (0275): finance''s own credit note follows the company''s rule as configured');
+set constraints all deferred;
+reset role;
+select set_config('request.jwt.claim.sub', :'u275a', false); set role authenticated;
+select t.ok(public.appr_act((:'q275d'::jsonb->>'id')::uuid, true) = 'approved', 'sales return (0275): the rule''s approver approves');
+reset role;
+select set_config('request.jwt.claim.sub', :'u275o', false); set role authenticated;
+select public.appr_execute((:'q275d'::jsonb->>'id')::uuid) as cn275d \gset
+select t.ok((select status = 'done' and doc_id = :'cn275d'::uuid from public.appr_requests where id = (:'q275d'::jsonb->>'id')::uuid) and (select total = 115 from public.credit_notes where id = :'cn275d'::uuid),
+  'sales return (0275): the owner may issue an approved return for the representative');
+reset role;
+delete from public.appr_rules where id = :'r275';
+select set_config('request.jwt.claim.sub', '99999999-9999-9999-9999-999999999999', false); set role authenticated;
+select t.err($$select public.cn_request('$$ || :'c275' || $$', jsonb_build_object('doc', '$$ || :'v275' || $$', 'reason', 'دخيل', 'lines', '[]'::jsonb))$$, '42501|غير مصرح', 'sales return (0275): an outsider cannot raise a return');
+reset role;
+-- depreciation is posted at month end: the reports say so while this month's run is still to come
+select set_config('request.jwt.claim.sub', :'u275o', false); set role authenticated;
+select t.ok(not public.dep_month_open(:'c275', current_date), 'depreciation note (0275): no note without depreciable assets');
+reset role;
+select public.ensure_fa_accounts(:'c275');
+insert into public.fixed_assets(company_id, code, name, acquire_date, cost, life_months) values (:'c275', 'FA-275', 'سيارة توصيل', current_date - 70, 12000, 12);
+select set_config('request.jwt.claim.sub', :'u275o', false); set role authenticated;
+select t.ok(public.dep_month_open(:'c275', current_date) and public.dep_month_open(:'c275', (date_trunc('year', current_date) + interval '1 year - 1 day')::date),
+  'depreciation note (0275): a period ending this month (or later) says this month''s depreciation is not posted yet');
+select t.ok(not public.dep_month_open(:'c275', (date_trunc('month', current_date) - interval '1 day')::date), 'depreciation note (0275): a period that ended last month has no note');
+select public.depreciation_run(:'c275', current_date) \g /dev/null
+select t.ok(not public.dep_month_open(:'c275', current_date), 'depreciation note (0275): once this month''s depreciation is posted the note goes');
+reset role;
+select set_config('request.jwt.claim.sub', :'u275r', false); set role authenticated;
+select t.ok(not public.dep_month_open(:'cid', current_date), 'depreciation note (0275): another company''s answer is always no');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');
