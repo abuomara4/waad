@@ -353,7 +353,6 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0246_employee_delete_draft_payroll.sql**: employee_delete
 - **0247_user_lang.sql**: set_my_lang
 - **0248_chat_translate.sql**: chat_translate_set, grievance_inbox, grievance_mine, grievance_msg_texts
-- **0249_translate_usage.sql**: platform_tr_limit_set
 - **0250_translate_phrasebook.sql**: platform_tr_usage, tr_usage_add
 - **0253_delegation_revoke_view.sql**: dept_delegate_set
 - **0254_assistant_misses.sql**: assistant_misses
@@ -375,4 +374,5 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0270_round2_platform.sql**: assistant_miss_add, assistant_misses_purge, company_export_data, export_scrub, export_secret_col, file_max_bytes, file_size_guard, file_stored_size, files_quota_guard, law_firm_apply_confirm, law_firm_apply_expire, mail_outbox_due, platform_company_export, platform_export_paths, platform_law_apps_spam, platform_law_firms, pr_expiry, pr_pos_hours, pr_prices, pr_scope, pr_stock, pr_suggest, pr_suppliers
 - **0271_round2_ux.sql**: payroll_calc_guard, payroll_prepare, payroll_prepare_continue
 - **0272_journal_branch.sql**: account_ledger, aging, alloc_run, an_balance, an_pl, asset_branch, balance_sheet, bank_match, bank_quick_post, bank_suggest, books_checks, branch_guard, branch_summary, budget_report, cash_flow, cc_report, closing_je_lines, company_analytics, contract_rev_post, contract_rev_preview, dash_metric, depreciation_run, depreciation_undo, dim_report, ecl_by_branch, ecl_post, ecl_preview, fin_ratios, fx_je_lines, fx_reval_preview, fx_revalue, income_statement, jd_check, jd_run_due, je_source_branch, jl_excl, jl_fix_rev, jl_replace, jl_rows, jl_scope, journal_branch_backfill, leave_provision_post, leave_provision_preview, my_branch_scope, need_all_branches, opening_post, opening_undo, owner_report, owner_report_d, owner_report_x, party_statement, payroll_approve, payroll_je_lines, payroll_mark_paid, payroll_pay_je_lines, period_stats, post_journal, pr_accuracy, pr_cashflow, pr_expense_outliers, pr_profit_base, pr_year_end, project_eq_unpost, project_milestone_costs, project_pnl, recon_finish, recon_lines, recon_save, recon_totals, reverse_journal, reverse_source, sales_forecast, scenario_compare, scenario_create, scoped_branch_ids, spend_summary, trial_balance, vat_docs, vat_summary, vehicle_logs_guard, wage_week_approve, wage_week_je_lines, wage_week_mark_paid, wage_week_pay_je_lines, weekly_report, wht_remit, wht_remit_je_lines, year_close, year_reopen, zakat_inputs, zakat_post
-- **0273_lawfirm_captcha.sql**: law_firm_apply, law_firm_apply_do, law_firm_apply_verified, platform_lawfirm_captcha, platform_lawfirm_captcha_set
+- **0273_lawfirm_captcha.sql**: law_firm_apply, law_firm_apply_do, law_firm_apply_verified, platform_lawfirm_captcha
+- **0274_settings_update_where.sql**: platform_lawfirm_captcha_set, platform_tr_limit_set

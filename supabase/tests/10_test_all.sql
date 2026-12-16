@@ -9163,6 +9163,12 @@ select t.ok(not exists(select 1 from pg_policies where schemaname = 'public' and
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 
+-- 0274: Supabase runs pg-safeupdate for API requests: an UPDATE or DELETE without WHERE inside a function fails live (not here)
+reset role;
+select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace,
+    regexp_matches(p.prosrc, '((update\s+(only\s+)?public\.\w+\s+set\s|delete\s+from\s+public\.\w+)[^;]*;)', 'gi') m
+  where n.nspname = 'public' and m[1] !~* '\mwhere\M') = 0, 'every UPDATE / DELETE in a function has a WHERE (pg-safeupdate on Supabase, 0274)');
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');
