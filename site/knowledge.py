@@ -3,8 +3,10 @@
   jobs.html (job descriptions by department) · glossary.html (company glossary by department) · updates.html (what's new)
 Edit the content in site/kb/, never the built pages. Legal figures are cited and checked against the official Labor Law."""
 from html import escape as e
-import json, os, re
-BASE = 'https://abuomara4.github.io/waad/site/'
+import json, os, re, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools'))
+import siteconf
+BASE = siteconf.load()['site_url']   # config/site.json
 from kb.articles import ARTICLES, CATS, HR_CATS
 from kb.policies import POLICIES
 from kb.jobs import DEPTS

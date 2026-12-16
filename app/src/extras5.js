@@ -40,7 +40,7 @@ function tkExtras(page, rows) {
 const tkSrcBadge = t => t.source === 'portal' ? ` <span class="badge info">${esc(tr('من البوابة'))}</span>` : t.source === 'email' ? ` <span class="badge info">${esc(tr('من البريد'))}</span>` : t.source === 'chat' ? ` <span class="badge info">${esc(tr('من المحادثة'))}</span>` : '';
 
 /* ----- 2. chat on the company's website ----- */
-function siteBase() { return new URL(location.pathname.includes('/site/app') ? '../' : './', location.href).href.replace(/app\/?$/, ''); }
+function siteBase() { return /*@SITE_URL*/new URL(location.pathname.includes('/site/app') ? '../' : './', location.href).href.replace(/app\/?$/, '')/*@*/; }
 VIEWS['#/webchat'] = async (page, arg, q) => {
   if (!can('sales')) { page.innerHTML = `<p class="muted">${esc(tr('غير مصرح'))}</p>`; return; }
   const sel = q && q.get('c');

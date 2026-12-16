@@ -57,13 +57,13 @@ async function ownedCard(el) {
   $$('[data-oop]', el).forEach(b => b.onclick = () => switchCompany(b.dataset.oop, '#/home'));
   $('#onc', el).onclick = () => modal(tr('منشأة مستقلة أخرى'), `<div class="fg">${field('اسم المنشأة', inp('name', '', 'required maxlength="120"'))}
       ${field('الرقم الضريبي', inp('vat', '', 'dir="ltr" inputmode="numeric" maxlength="15"'))}${field('السجل التجاري', inp('cr', '', 'dir="ltr" inputmode="numeric" maxlength="10"'))}
-      <label class="row small wide" style="gap:6px;align-items:flex-start"><input type="checkbox" name="xfer" style="width:auto;margin-top:4px"> <span>${esc(tr('أوافق على حفظ بيانات منشأتي وموظفيها وعملائها لدى مزوّد سحابي خارج المملكة (اليابان)، وأتحمّل إبلاغهم بذلك، كما في'))} <a href="#/privacy">${esc(tr('سياسة الخصوصية'))}</a>.</span></label></div>
+      <label class="row small wide" style="gap:6px;align-items:flex-start"><input type="checkbox" name="xfer" style="width:auto;margin-top:4px"> <span>${esc(tr(/*KSA_ON*/'أوافق على حفظ بيانات منشأتي وموظفيها وعملائها لدى مزوّد سحابي داخل المملكة العربية السعودية، وأتحمّل إبلاغهم بذلك، كما في'||/*KSA_OFF*/'أوافق على حفظ بيانات منشأتي وموظفيها وعملائها لدى مزوّد سحابي خارج المملكة (اليابان)، وأتحمّل إبلاغهم بذلك، كما في'/*KSA_END*/))} <a href="#/privacy">${esc(tr('سياسة الخصوصية'))}</a>.</span></label></div>
     <p class="muted small">${esc(tr('تبدأ المنشأة الجديدة فارغة باشتراكها الخاص، مثل أي منشأة جديدة في وعد.'))}</p>`, {
     ok: 'إنشاء', onOk: async f => {
       if ((f.name || '').trim().length < 3) throw new Error('اسم المنشأة 3 أحرف على الأقل');
       if (f.vat && !/^3\d{13}3$/.test(f.vat)) throw new Error('الرقم الضريبي 15 رقما يبدأ وينتهي بـ 3');
       if (f.cr && !/^\d{10}$/.test(f.cr)) throw new Error('السجل التجاري 10 أرقام');
-      if (!f.xfer) throw new Error('وافق على حفظ البيانات خارج المملكة لإكمال إنشاء المنشأة');
+      if (!f.xfer) throw new Error(/*KSA_ON*/'وافق على حفظ البيانات لدى مزوّد سحابي داخل المملكة لإكمال إنشاء المنشأة'||/*KSA_OFF*/'وافق على حفظ البيانات خارج المملكة لإكمال إنشاء المنشأة'/*KSA_END*/);
       const cid = await db.rpc('owner_company_create', { p_name: f.name.trim(), p_vat: blank(f.vat), p_cr: blank(f.cr), p_consent: true });
       toast(tr('تم إنشاء المنشأة')); await switchCompany(cid, '#/home'); } });
 }
@@ -97,13 +97,13 @@ async function groupCard(el) {
       ok: 'إخراج', onOk: async () => { await db.rpc('group_company_remove', { p_company: c.id }); await loadContext(); shell(); route(); } }); });
   $('#gnc', el).onclick = () => modal(tr('منشأة جديدة في المجموعة'), `<div class="fg">${field('اسم المنشأة', inp('name', '', 'required maxlength="120"'))}
       ${field('الرقم الضريبي', inp('vat', '', 'dir="ltr" inputmode="numeric" maxlength="15"'))}${field('السجل التجاري', inp('cr', '', 'dir="ltr" inputmode="numeric" maxlength="10"'))}
-      <label class="row small wide" style="gap:6px;align-items:flex-start"><input type="checkbox" name="xfer" style="width:auto;margin-top:4px"> <span>${esc(tr('أوافق على حفظ بيانات منشأتي وموظفيها وعملائها لدى مزوّد سحابي خارج المملكة (اليابان)، وأتحمّل إبلاغهم بذلك، كما في'))} <a href="#/privacy">${esc(tr('سياسة الخصوصية'))}</a>.</span></label></div>
+      <label class="row small wide" style="gap:6px;align-items:flex-start"><input type="checkbox" name="xfer" style="width:auto;margin-top:4px"> <span>${esc(tr(/*KSA_ON*/'أوافق على حفظ بيانات منشأتي وموظفيها وعملائها لدى مزوّد سحابي داخل المملكة العربية السعودية، وأتحمّل إبلاغهم بذلك، كما في'||/*KSA_OFF*/'أوافق على حفظ بيانات منشأتي وموظفيها وعملائها لدى مزوّد سحابي خارج المملكة (اليابان)، وأتحمّل إبلاغهم بذلك، كما في'/*KSA_END*/))} <a href="#/privacy">${esc(tr('سياسة الخصوصية'))}</a>.</span></label></div>
     <p class="muted small">${esc(tr('تبدأ المنشأة الجديدة فارغة باشتراكها الخاص، مثل أي منشأة جديدة في وعد.'))}</p>`, {
     ok: 'إنشاء', onOk: async f => {
       if ((f.name || '').trim().length < 3) throw new Error('اسم المنشأة 3 أحرف على الأقل');
       if (f.vat && !/^3\d{13}3$/.test(f.vat)) throw new Error('الرقم الضريبي 15 رقما يبدأ وينتهي بـ 3');
       if (f.cr && !/^\d{10}$/.test(f.cr)) throw new Error('السجل التجاري 10 أرقام');
-      if (!f.xfer) throw new Error('وافق على حفظ البيانات خارج المملكة لإكمال إنشاء المنشأة');
+      if (!f.xfer) throw new Error(/*KSA_ON*/'وافق على حفظ البيانات لدى مزوّد سحابي داخل المملكة لإكمال إنشاء المنشأة'||/*KSA_OFF*/'وافق على حفظ البيانات خارج المملكة لإكمال إنشاء المنشأة'/*KSA_END*/);
       const cid = await db.rpc('group_company_create', { p_group: g.id, p_name: f.name.trim(), p_vat: blank(f.vat), p_cr: blank(f.cr), p_consent: true });
       const co = S.company || {};   // the owner's details carry over (phone, size, sector)
       await db.upd('companies', { id: 'eq.' + cid }, { owner_phone: co.owner_phone || null, size_band: co.size_band || null, industry: co.industry || null, heard_from: co.heard_from || null }).catch(() => {});

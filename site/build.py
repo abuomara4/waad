@@ -3,11 +3,16 @@
   site/trust.html     compliance + security             site/contact.html   FAQ + contact
   site/pricing.html   plans + prices        site/guide.html   points subscribers to the in-app guide
 The official Waad logos are inlined straight from the system's source so they stay identical."""
-import re, os
+import re, os, sys
 D = os.path.dirname(os.path.abspath(__file__))
-BASE = 'https://abuomara4.github.io/waad/site/'
+# addresses, contact details and the «data inside the Kingdom» switch: config/site.json (tools/siteconf.py; change them with tools/go_live.py)
+sys.path.insert(0, os.path.join(D, '..', 'tools'))
+import siteconf
+SC = siteconf.load()
+BASE = SC['site_url']
+KSA = siteconf.ksa_i18n(SC) if SC['data_in_ksa'] else {}
+src = lambda name: siteconf.apply(open(os.path.join(D, 'pages', name), encoding='utf-8').read(), SC)   # a page body: KSA branch + tokens
 core = open(os.path.join(D, '..', 'app', 'src', 'core.js'), encoding='utf-8').read()
-SB = re.search(r"url: '([^']+)', key: '([^']+)'", core)   # CFG in core.js
 # «I am not a robot» on the law-firm application (Cloudflare Turnstile, 0273). The SITE key is public: paste it here (from the Cloudflare
 # dashboard → Turnstile → the widget). Empty = the form works as before (direct, confirmed by e-mail). The SECRET key never goes in the
 # repo: it is the Supabase Edge Functions secret TURNSTILE_SECRET. Setup and the switch-on step: docs/map/platform.md.
@@ -18,7 +23,7 @@ assert re.fullmatch(r'(0x[0-9A-Za-z_-]{10,90}|[0-9]x[0-9A-Za-z_-]{10,90})?', TUR
 TS = 'https://challenges.cloudflare.com'
 logo = {n: re.search(n + r" = '(data:image/webp;base64,[^']+)'", core).group(1) for n in ('LOGO_D', 'LOGO_L')}
 fav = re.search(r'<link rel="icon" type="image/png" href="(data:image/png;base64,[^"]+)"', open(os.path.join(D, '..', 'app', 'build.py'), encoding='utf-8').read()).group(1)
-layout = open(os.path.join(D, 'layout.html'), encoding='utf-8').read()
+layout = siteconf.apply(open(os.path.join(D, 'layout.html'), encoding='utf-8').read(), SC)
 layout = layout.replace('<link rel="icon" href="__LOGO_L__">', '<link rel="icon" type="image/png" href="%s">' % fav)
 # the two logos as files (cached once by the browser) instead of inside every page (SEO review 2026-12-11)
 import base64
@@ -58,6 +63,12 @@ PAGES = [  # page, output file, title, description
     ('contact', 'contact.html', 'أسئلة شائعة عن وعد والتواصل مع فريقه | وعد',
      'أسئلة شائعة عن وعد والتجربة المجانية، وطرق التواصل معنا بالواتساب أو الإيميل.'),
 ]
+# «من وراء وعد» (the owner's draft site/pages/about.html: vision, mission and values word for word, including «أمان البيانات محليا» and the
+# value «السيادة والأمان»): published only once the data really is inside the Kingdom (config/site.json data_in_ksa), Arabic + English
+ABOUT = [('about', 'about.html', 'من وراء وعد | وعد', 'وعد نظام سعودي أسسه مختص في الموارد البشرية في الرياض، ليجمع الموارد البشرية والرواتب والحسابات والفوترة في نظام واحد.')]
+if SC['data_in_ksa']:
+    if not os.path.exists(os.path.join(D, 'pages', 'about.html')): raise SystemExit('data_in_ksa: site/pages/about.html is missing (commit it with the release)')
+    PAGES += ABOUT
 
 # «دليل الاستخدام» is for subscribers: it lives inside the system (#/guide, by role, after signing in). The website page only
 # says so and sends them there; the texts stay in app/src/guide_lib.js.
@@ -151,7 +162,13 @@ import json as _json
 XL_LANGS = [('ur', 'اردو', 'rtl'), ('hi', 'हिन्दी', 'ltr'), ('tl', 'Filipino', 'ltr'), ('bn', 'বাংলা', 'ltr'), ('zh', '中文', 'ltr')]
 _xlp = os.path.join(D, 'i18n', 'site_xl.json')
 XL_SITE = _json.load(open(_xlp, encoding='utf-8')) if os.path.exists(_xlp) else {}
-XL_PAGES = {out for _, out, _, _ in PAGES if out not in KN}
+for _c, _m in KSA.get('site_xl', {}).items(): XL_SITE.setdefault(_c, {}).update(_m)   # the in-Kingdom texts, only with the switch on
+XL_PAGES = {out for _, out, _, _ in PAGES if out not in KN and out != 'about.html'}
+# the subdomain layout (www. / app. / admin.): the site's links to the system become its full address
+def abs_app(t):
+    if SC['layout'] != 'subdomains': return t
+    t = re.sub(r'((?:href|src)=")(?:\.\./)?app/', lambda m: m.group(1) + SC['app_url'], t)
+    return re.sub(r'((?:href|src)=")(?:\.\./)?admin/', lambda m: m.group(1) + SC['admin_url'], t)
 def lang_urls(out):
     u = {'ar': BASE if out == 'index.html' else BASE + out, 'en': BASE + 'en/' + ('' if out == 'index.html' else out)}
     for c, _, _ in XL_LANGS: u[c] = BASE + c + '/' + ('' if out == 'index.html' or out not in XL_PAGES else out)
@@ -195,23 +212,23 @@ def xl_page(t, code):
     return t
 
 for page, out, title, desc in PAGES:
-    body = KN[out] if out in KN else guide_body(out) if page == 'guide' else open(os.path.join(D, 'pages', page + '.html'), encoding='utf-8').read()
+    body = siteconf.apply(KN[out], SC) if out in KN else guide_body(out) if page == 'guide' else src(page + '.html')
     body = body.replace('__LOGO_D__', 'img/logo-d.webp')   # a page may show the logo too («من وراء وعد»)
     title = seo_title(page, out, title)
     body = seo_headings(out, body) + seo_faq(body)
     url = BASE if out == 'index.html' else BASE + out
     en_url = BASE + 'en/' + ('' if out == 'index.html' else out)
     fill = lambda x, ti, de, u, alt, cur='ar': (x.replace('__BODY__', body).replace('__TITLE__', ti).replace('__DESC__', de).replace('__URL__', u).replace('__ALT__', alt)
-               .replace('__AR_URL__', url).replace('__EN_URL__', en_url).replace('__PAGE__', page).replace('__SB_URL__', SB.group(1)).replace('__SB_KEY__', SB.group(2))
+               .replace('__AR_URL__', url).replace('__EN_URL__', en_url).replace('__PAGE__', page).replace('__SB_URL__', SC['supabase_url']).replace('__SB_KEY__', SC['supabase_key'])
                .replace('__TS_KEY__', TURNSTILE_SITE_KEY).replace('__CSP_SCRIPT__', ' ' + TS if page == 'partners' else '').replace('__CSP_FRAME__', TS if page == 'partners' else "'none'")
                .replace('__XL_ALTS__', xl_alts(out)).replace('__LANG_OPTS__', lang_opts(out, cur)))
     t = fill(layout, title, desc, url, en_url)
     assert not re.search(r'__[A-Z]+__', t), out   # every placeholder filled
-    open(os.path.join(D, out), 'w', encoding='utf-8').write(t)
+    open(os.path.join(D, out), 'w', encoding='utf-8').write(abs_app(t))
     # the English version (SEO 2026-12-11): the same page in English under /en/, its own title and description, linked both ways
     te = en_page(fill(layout, en_title(body, title, out), en_desc(body, desc), en_url, url, 'en').replace('<html lang="ar" dir="rtl" data-pl="ar"', '<html lang="en" dir="ltr" data-pl="en"'))
     os.makedirs(os.path.join(D, 'en'), exist_ok=True)
-    open(os.path.join(D, 'en', out), 'w', encoding='utf-8').write(te)
+    open(os.path.join(D, 'en', out), 'w', encoding='utf-8').write(abs_app(te))
     print('built site/%s + en/%s' % (out, out), len(t.encode()), 'bytes')
     if out in XL_PAGES:
         for code, _, dr in XL_LANGS:
@@ -225,7 +242,7 @@ for page, out, title, desc in PAGES:
             tx = xl_page(tx, code)
             assert not re.search(r'__[A-Z_]+__', tx), (code, out)
             os.makedirs(os.path.join(D, code), exist_ok=True)
-            open(os.path.join(D, code, out), 'w', encoding='utf-8').write(tx)
+            open(os.path.join(D, code, out), 'w', encoding='utf-8').write(abs_app(tx))
 
 # search engines: one sitemap of the public pages (canonical GitHub Pages URLs). robots.txt only takes effect where
 # site/ is the domain root (Cloudflare Pages); on github.io the root belongs to another repo, so submit the sitemap
@@ -264,7 +281,7 @@ print('built site/assistant.js + site/assistant-kb.js + app/src/assistant_kb.js'
 SEC_EXPIRES = '2027-12-01T00:00:00.000Z'
 os.makedirs(os.path.join(D, '.well-known'), exist_ok=True)
 open(os.path.join(D, '.well-known', 'security.txt'), 'w', encoding='utf-8').write(
-    'Contact: mailto:waad.erp@gmail.com\nExpires: %s\nPreferred-Languages: ar, en\nPolicy: %sdisclosure.html\n' % (SEC_EXPIRES, BASE))
+    'Contact: mailto:' + SC['contact_email'] + '\nExpires: %s\nPreferred-Languages: ar, en\nPolicy: %sdisclosure.html\n' % (SEC_EXPIRES, BASE))
 
 # the procurement pack as an Excel file: every <table data-xlsx> of pages/procurement.html becomes a sheet (Arabic columns,
 # then English, then an empty notes column for the buyer's committee). Built here so it never drifts from the page.
@@ -287,10 +304,10 @@ def _sheet(rows):
             '<sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
             '<cols>%s</cols><sheetData>%s</sheetData></worksheet>' % (cols, x))
 def procurement_xlsx():
-    src = open(os.path.join(D, 'pages', 'procurement.html'), encoding='utf-8').read()
+    src_ = src('procurement.html')
     names = {'provider': 'المزود والمنطقة', 'questionnaire': 'استبيان الأمان', 'nca-ccc': 'ضوابط الحوسبة السحابية', 'pdpl': 'حماية البيانات الشخصية', 'vendors': 'المزودون'}
     sheets = []
-    for key, body in re.findall(r'<table data-xlsx="([^"]+)">(.*?)</table>', src, re.S):
+    for key, body in re.findall(r'<table data-xlsx="([^"]+)">(.*?)</table>', src_, re.S):
         rows = [_cells(tr) for tr in re.findall(r'<tr>(.*?)</tr>', body, re.S)]
         if '<td>' not in body.split('</tr>')[0]:   # the first row is all headers
             head, rows = rows[0], rows[1:]

@@ -5,8 +5,9 @@ database secret, so nobody outside can run the sweep. The Actions logs are publi
 import json, os, re, subprocess, sys, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-src = open(os.path.join(ROOT, 'app/src/core.js'), encoding='utf-8').read()
-SB_URL = re.search(r"url: '([^']+)'", src).group(1)
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import siteconf
+SB_URL = siteconf.load()['supabase_url']   # config/site.json
 db = re.sub(r'\s', '', os.environ.get('DB', ''))
 if not db:
     print('files: no database secret'); sys.exit(0)

@@ -4,7 +4,7 @@
 # Needs one repository secret (Settings → Secrets and variables → Actions), added by the owner himself:
 #   SUPABASE_DB_URL   — Supabase → Project Settings → Database → Connection string (URI, session pooler)
 # Publishing uses the workflow's own GITHUB_TOKEN: it commits the built app to site/app/ on main,
-# and GitHub Pages (branch main, folder /) serves it at abuomara4.github.io/waad/site/app/.
+# and GitHub Pages serves it at the system's address in config/site.json (app_url: the github.io address until the own domain).
 # The app published is the very file the browser tests ran on (the test job's artifact, checked by its sha-256), never a rebuild.
 # Once the owner switches Settings → Pages → Source to «GitHub Actions» and sets the repository variable PAGES_FROM_ACTIONS = 1,
 # the «pages» job below publishes the site only after the tests pass (until then Pages serves main as soon as it is pushed).
@@ -104,6 +104,7 @@ jobs:
           python3 -c "import re;[open('/tmp/'+f+'.js','w').write(max(re.findall(r'<script>(.*?)</script>',open('app/'+f,encoding='utf-8').read(),flags=re.S),key=len)) for f in ['waad-app.html','waad-admin.html']]"
           node --check /tmp/waad-app.html.js && node --check /tmp/waad-admin.html.js && for f in app/chunks/*.js; do node --check "$f"; done
           node app/tests/words_test.js && node app/tests/qrread_test.js && node app/tests/whatif_test.js && node app/tests/cvmatch_test.js && node app/tests/cpm_test.js && python3 .github/scripts/recruit_mail_test.py && python3 .github/scripts/support_mail_test.py && python3 .github/scripts/webhook_send_test.py
+          python3 tools/go_live_test.py   # config/site.json + the one-command move to the own domain, in temporary copies
       - name: Browser tests
         id: browser
         run: |
@@ -317,8 +318,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ needs.deploy.outputs.sha || github.sha }}" }
-      - name: The published folder (the redirect page and the site; the sources stay out)
-        run: mkdir -p _pages && cp index.html _pages/ && cp -r site _pages/site && rm -rf _pages/site/pages _pages/site/tests && touch _pages/.nojekyll
+      # config/site.json pages_root: «repo» = the redirect page + site/ (today, …/waad/site/); «site» = site/ as the root of the own domain,
+      # with redirect pages at the former /site/… addresses (.github/scripts/pages_dir.py). The domain itself: Settings → Pages → Custom domain.
+      - name: The published folder (the site; the sources stay out)
+        run: python3 .github/scripts/pages_dir.py _pages
       - uses: actions/upload-pages-artifact@v3
         with: { path: _pages }
       - id: dep

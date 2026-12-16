@@ -11,6 +11,9 @@ sys.path.insert(0, D)
 from kb.articles import ARTICLES
 from kb.policies import POLICIES
 from kb.glossary import GROUPS
+sys.path.insert(0, os.path.join(D, '..', 'tools'))
+import siteconf   # config/site.json: addresses and the «data inside the Kingdom» switch
+SC = siteconf.load()
 
 def pair(a, b): return [a, b]
 
@@ -69,7 +72,7 @@ def site_docs():
         docs.append(dict(c='s', t=t, x=x, k=k, u=f))
     for name in sorted(os.listdir(os.path.join(D, 'pages'))):
         if not name.endswith('.html'): continue
-        src = open(os.path.join(D, 'pages', name), encoding='utf-8').read()
+        src = siteconf.apply(open(os.path.join(D, 'pages', name), encoding='utf-8').read(), SC)
         page = 'index.html' if name == 'home.html' else name
         for m in re.finditer(r'<details[^>]*>\s*<summary>(.*?)</summary>(.*?)</details>', src, re.S):
             docs.append(dict(c='f', t=spans(m.group(1)), x=spans(m.group(2)), u=page + ('#faq' if name == 'contact.html' else '')))
@@ -83,7 +86,8 @@ def build():
     open(os.path.join(D, '..', 'app', 'src', 'assistant_kb.js'), 'w', encoding='utf-8').write("'use strict';\n" + head + 'const AKB = ' + dump(kb) + ';\n')
     open(os.path.join(D, 'assistant-kb.js'), 'w', encoding='utf-8').write(head + 'window.AKB = ' + dump(site_docs() + kb) + ';\n')
     eng = open(os.path.join(D, '..', 'app', 'src', 'assistant_engine.js'), encoding='utf-8').read()
-    ui = open(os.path.join(D, 'assistant_site.js'), encoding='utf-8').read()
+    ui = siteconf.apply(open(os.path.join(D, 'assistant_site.js'), encoding='utf-8').read(), SC, js=True)
+    if SC['layout'] == 'subdomains': ui = ui.replace("'app/?", "'" + SC['app_url'] + '?')   # the system on its own subdomain
     open(os.path.join(D, 'assistant.js'), 'w', encoding='utf-8').write(head + eng + '\n' + ui)
     write_app_screens()
     return len(kb)

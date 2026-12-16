@@ -1,6 +1,6 @@
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
-const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
+const CFG = Object.assign({ url: '__WAAD_SUPABASE_URL__', key: '__WAAD_SUPABASE_KEY__' }, window.WAAD_CONFIG || {});
 const DEMO = CFG.demo || null;   // the public demo (demo.js): recorded sample data, nothing saved
 // in the demo nothing of the visitor's real session or company is read or written (same website, so the same localStorage):
 // only the language and the look are kept, under their own names
@@ -502,8 +502,8 @@ async function waadInvoicePrint(id) {
   // Waad's own subscription invoice, laid out as the brand guide's «Tax Invoice» (p. 12): logo top right, QR top left, navy table head,
   // a navy bar with a gold line at the bottom holding Waad's contact details (from the website's contact settings)
   const [v, sc] = await Promise.all([db.rpc('waad_invoice', { p_payment: id }), db.rpc('site_content').catch(() => ({}))]), s = v.seller || {}, b = v.buyer || {}, m = x => money(+x);
-  const ct = (sc && sc.contact) || {}, ph = /^9665\d{8}$/.test(ct.phone || '') ? '+966 ' + ct.phone.slice(3, 5) + ' ' + ct.phone.slice(5, 8) + ' ' + ct.phone.slice(8) : '+966 55 400 3226';
-  const site = 'abuomara4.github.io/waad/site';   // until the own domain
+  const ct = (sc && sc.contact) || {}, ph = /^9665\d{8}$/.test(ct.phone || '') ? '+966 ' + ct.phone.slice(3, 5) + ' ' + ct.phone.slice(5, 8) + ' ' + ct.phone.slice(8) : '__WAAD_PHONE_INTL__';
+  const site = '__WAAD_SITE_HOSTPATH__';   // until the own domain
   const t = !v.tax ? tr('فاتورة') : b.vat ? tr('فاتورة ضريبية') : tr('فاتورة ضريبية مبسطة');   // a VAT-registered customer gets a (standard) tax invoice
   const te = !v.tax ? 'Invoice' : b.vat ? 'Tax Invoice' : 'Simplified Tax Invoice';
   const qr = v.tax && typeof QR !== 'undefined' ? QR.svg(QR.zatca({ seller: s.name, vat: s.vat, time: new Date(v.at).toISOString().replace(/\.\d{3}Z$/, 'Z'), total: v.total, tax: v.vat }), 120) : '';
@@ -518,7 +518,7 @@ async function waadInvoicePrint(id) {
       <tfoot>${v.tax ? `<tr><td colspan="2">${esc(tr('الإجمالي قبل الضريبة'))}</td><td class="num">${m(v.net)}</td></tr><tr><td colspan="2">${esc(tr('ضريبة القيمة المضافة'))} <span class="num">${+v.rate}%</span></td><td class="num">${m(v.vat)}</td></tr>` : ''}
       <tr class="wi-tot"><td colspan="2"><b>${esc(tr('الإجمالي'))}</b></td><td class="num"><b>${m(v.total)}</b></td></tr></tfoot></table>
     <div class="small" style="margin-top:12px">${esc(tr('حالة الدفع'))}: ${esc(tr('مدفوعة'))}${v.note ? '<br>' + esc(v.note) : ''}${v.tax ? '' : '<br>' + esc(tr('غير خاضعة لضريبة القيمة المضافة'))}</div>
-    <div class="wi-foot"><span dir="ltr" class="num">${esc(ph)}</span> · <span dir="ltr">${esc(ct.email || 'waad.erp@gmail.com')}</span> · <span dir="ltr">${site}</span><div class="wi-tag">${esc(tr('حلول دقيقة.. لوعد موثوق'))}</div></div>`;
+    <div class="wi-foot"><span dir="ltr" class="num">${esc(ph)}</span> · <span dir="ltr">${esc(ct.email || '__WAAD_EMAIL__')}</span> · <span dir="ltr">${site}</span><div class="wi-tag">${esc(tr('حلول دقيقة.. لوعد موثوق'))}</div></div>`;
   printWith(n, '@page{size:A4 portrait;margin:14mm}');
 }
 // the browser's own print (Ctrl+P) on any page gets the same letterhead
@@ -549,7 +549,7 @@ const brand = () => `<div class="brand"><img class="wlogo wl-d" src="${LOGO_D}" 
 const adminEmail = user => String(user).trim().toLowerCase() + '@admin.waad.app';   // Waad team accounts (admin site)
 const staffEmail = (code, empNo) => String(empNo).trim().toLowerCase() + '.' + String(code).trim().toLowerCase() + '@staff.waad.app';
 // the public website (landing page) sits one folder up from the app: site/app/ -> site/, pages.dev/app/ -> pages.dev/
-const SITE_URL = new URL('../', location.href.split('#')[0]).href;
+const SITE_URL = /*@SITE_URL*/new URL('../', location.href.split('#')[0]).href/*@*/;
 // inside the store apps (Google Play TWA / iPhone Capacitor shell; both open the system with ?src=app): no subscription,
 // prices or payment prompts anywhere — subscribing happens on the website only (owner's decision, 2026-11-17)
 const IN_APP = (() => { try {
@@ -561,8 +561,8 @@ if (IN_APP) { const vp = document.querySelector('meta[name=viewport]'); if (vp) 
 // the admin site (site/admin/) is a separate build of the same code (build.py sets ADMIN_SITE): Waad's own team only
 const ADMIN = typeof ADMIN_SITE !== 'undefined';
 const DEV_FILE = /waad-(app|admin)\.html$/.test(location.pathname);   // the dev server serves the two builds side by side
-const ADMIN_URL = DEV_FILE ? 'waad-admin.html' : new URL('../admin/', location.href.split('#')[0]).href;
-const APP_URL = DEV_FILE ? 'waad-app.html' : new URL('../app/', location.href.split('#')[0]).href;
+const ADMIN_URL = DEV_FILE ? 'waad-admin.html' : /*@ADMIN_URL*/new URL('../admin/', location.href.split('#')[0]).href/*@*/;
+const APP_URL = DEV_FILE ? 'waad-app.html' : /*@APP_URL*/new URL('../app/', location.href.split('#')[0]).href/*@*/;
 // the iPhone / Android app (Capacitor) keeps its splash screen until the first screen is drawn
 function appReady() { try { const sp = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.SplashScreen; if (sp && !appReady.done) { appReady.done = true; setTimeout(() => sp.hide({ fadeOutDuration: 350 }), 60); } } catch (e) {} }
 // the sign-in opens on the logo, which fades into the company code (owner's decision: logo → code → employee | management);
@@ -706,7 +706,7 @@ function onboardView() {
         ${field('الرقم الضريبي (اختياري)', inp('vat', '', 'dir="ltr" inputmode="numeric" placeholder="3XXXXXXXXXXXXX3"'))}
         ${field('السجل التجاري (اختياري)', inp('cr', '', 'dir="ltr" inputmode="numeric"'))}
         ${profileFields()}
-        <label class="row small wide" style="gap:6px;align-items:flex-start"><input type="checkbox" name="xfer" style="width:auto;margin-top:4px"> <span>${esc(tr('أوافق على حفظ بيانات منشأتي وموظفيها وعملائها لدى مزوّد سحابي خارج المملكة (اليابان)، وأتحمّل إبلاغهم بذلك، كما في'))} <a href="#/privacy">${esc(tr('سياسة الخصوصية'))}</a>.</span></label>
+        <label class="row small wide" style="gap:6px;align-items:flex-start"><input type="checkbox" name="xfer" style="width:auto;margin-top:4px"> <span>${esc(tr(/*KSA_ON*/'أوافق على حفظ بيانات منشأتي وموظفيها وعملائها لدى مزوّد سحابي داخل المملكة العربية السعودية، وأتحمّل إبلاغهم بذلك، كما في'||/*KSA_OFF*/'أوافق على حفظ بيانات منشأتي وموظفيها وعملائها لدى مزوّد سحابي خارج المملكة (اليابان)، وأتحمّل إبلاغهم بذلك، كما في'/*KSA_END*/))} <a href="#/privacy">${esc(tr('سياسة الخصوصية'))}</a>.</span></label>
         <div class="wide"><div id="cerr"></div><button class="btn pri" id="cb">إنشاء المنشأة</button></div>
       </form><p class="muted small">ستكون مالك المنشأة، ويُنشأ دليل الحسابات تلقائيا.</p></div>
     <p class="muted small" style="text-align:center">${esc(S.session.user.email)} · <a href="#" id="lo">تسجيل الخروج</a></p></div></div>`;
@@ -718,7 +718,7 @@ function onboardView() {
     if (f.vat && !/^3\d{13}3$/.test(f.vat)) return showErr('#cerr', 'الرقم الضريبي 15 رقما يبدأ وينتهي بـ 3');
     if (f.cr && !/^\d{10}$/.test(f.cr)) return showErr('#cerr', 'السجل التجاري 10 أرقام');
     try { await busy($('#cb'), async () => { const pe = profileErr(f); if (pe) throw new Error(pe);
-      if (!f.xfer) throw new Error('وافق على حفظ البيانات خارج المملكة لإكمال إنشاء المنشأة');
+      if (!f.xfer) throw new Error(/*KSA_ON*/'وافق على حفظ البيانات لدى مزوّد سحابي داخل المملكة لإكمال إنشاء المنشأة'||/*KSA_OFF*/'وافق على حفظ البيانات خارج المملكة لإكمال إنشاء المنشأة'/*KSA_END*/);
       const cid = await db.rpc('create_company', { p_name: f.name, p_vat: blank(f.vat), p_cr: blank(f.cr) }); S.cid = cid; LS.set('waad.cid', cid);
       if (LS.get('waad.ref')) { await db.rpc('referral_claim', { p_company: cid, p_code: LS.get('waad.ref') }).catch(() => null); LS.set('waad.ref', null); }
       await db.upd('companies', { id: 'eq.' + cid }, Object.assign(profileRow(f), { xfer_consent_at: new Date().toISOString() }, (f.name_en || '').trim() ? { name_en: f.name_en.trim() } : {})); await boot(); if (S.sub && S.sub.status === 'pending') return; location.hash = '#/welcome'; setTimeout(() => companyCodeBox(true), 400); }); } catch (er) { showErr('#cerr', er); } };

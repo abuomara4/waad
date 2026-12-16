@@ -24,6 +24,10 @@ def load():
     return d
 if __name__ == '__main__':
     r, d = runs(), load()
+    # the in-Kingdom texts (KSA_ON branches, config/ksa_i18n.json): joined to the build only when data_in_ksa is on, but checked always
+    import json
+    KSA = json.load(open(os.path.join(ROOT, '..', 'config', 'ksa_i18n.json'), encoding='utf-8'))
+    d.update(KSA['en'])
     miss = [k for k in r if k not in d]
     for k in sorted(miss, key=lambda k: (r[k], k)): print(r[k] + '\t' + k)
     # the workers' languages (src/i18n_xl.js XLD): every text with an English translation needs one in each of them too, or a worker
@@ -31,6 +35,7 @@ if __name__ == '__main__':
     import json
     xs = open(os.path.join(ROOT, 'src', 'i18n_xl.js'), encoding='utf-8').read(); i = xs.index('const XLD = ') + len('const XLD = ')
     X = json.JSONDecoder().raw_decode(xs[i:])[0]
+    for l, m in KSA['xl'].items(): X[l].update(m)
     xmiss = [(l, k) for l in X for k in d if k not in X[l]]
     for l, k in xmiss: print('xl_' + l + '\t' + k)
     print(len(r), 'runs,', len(miss) + len(xmiss), 'missing' + (' (%d in the workers\' languages)' % len(xmiss) if xmiss else ''), file=sys.stderr)

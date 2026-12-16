@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the Waad iPhone app (Capacitor shell around the live system) from this folder, on any Mac with Xcode and Node.
 #
-#   bash mobile/ios/build.sh                     # the system on GitHub Pages (until Waad has its own domain)
+#   bash mobile/ios/build.sh                     # the system at its address in config/site.json
 #   bash mobile/ios/build.sh --domain waad.sa --app-path /app/
 #   bash mobile/ios/build.sh --sim               # + build for the iPhone simulator (Xcode → run, or the simulator tool)
 #
@@ -11,7 +11,7 @@
 #   the app icon (mobile/store/ios-icon-1024.png) and the launch screen with the logo (resources/splash-2732x2732.png).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../.." && pwd)"
-DOMAIN="abuomara4.github.io"; APP_PATH="/waad/site/app/"; PKG="sa.waad.app"; SIM=0
+DOMAIN="$(python3 "$ROOT/tools/siteconf.py" get app_host)"; APP_PATH="$(python3 "$ROOT/tools/siteconf.py" get app_path)";   # config/site.json PKG="sa.waad.app"; SIM=0
 while [ $# -gt 0 ]; do case "$1" in
   --domain) DOMAIN="$2"; shift 2;; --app-path) APP_PATH="$2"; shift 2;; --package) PKG="$2"; shift 2;; --sim) SIM=1; shift;;
   *) echo "unknown option $1"; exit 1;; esac; done

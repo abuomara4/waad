@@ -17,10 +17,11 @@ jobs:
       - name: ZAP baseline scan (passive)
         run: |
           mkdir -p zap && chmod 777 zap
-          for t in site site/app site/admin; do
-            n=$(echo "$t" | tr '/' '-')
+          # the website, the system and the admin site at their addresses in config/site.json (the own domain needs no change here)
+          for t in site:site_url site-app:app_url site-admin:admin_url; do
+            n=${t%%:*}; u=$(python3 tools/siteconf.py get "${t#*:}")
             docker run --rm -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
-              -t "https://abuomara4.github.io/waad/$t/" -m 3 -J "$n.json" -I > /dev/null 2>&1 || true
+              -t "$u" -m 3 -J "$n.json" -I > /dev/null 2>&1 || true
           done
       - name: Counts by risk (public log)
         run: python3 .github/scripts/zap_counts.py zap

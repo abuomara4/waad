@@ -6,13 +6,14 @@ import json, os, re, smtplib, subprocess, time, urllib.request
 from email.mime.text import MIMEText
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SITE = 'https://abuomara4.github.io/waad/site/'
-src = open(os.path.join(ROOT, 'app/src/core.js'), encoding='utf-8').read()
-SB_URL, SB_KEY = re.search(r"url: '([^']+)', key: '([^']+)'", src).groups()
-CHECKS = [('الموقع التسويقي', SITE, None), ('النظام', SITE + 'app/', None), ('لوحة الإدارة', SITE + 'admin/', None),
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import siteconf, mailer   # config/site.json (addresses, database) and the e-mail settings (secrets MAIL_* / NOTIFY_GMAIL_*)
+SC = siteconf.load()
+SITE, SB_URL, SB_KEY = SC['site_url'], SC['supabase_url'], SC['supabase_key']
+CHECKS = [('الموقع التسويقي', SITE, None), ('النظام', SC['app_url'], None), ('لوحة الإدارة', SC['admin_url'], None),
           ('خادم البيانات (Supabase)', SB_URL + '/auth/v1/health', SB_KEY)]
 db = re.sub(r'\s', '', os.environ.get('DB', ''))
-USER, PW = os.environ.get('NOTIFY_GMAIL_USER', '').strip(), re.sub(r'\s', '', os.environ.get('NOTIFY_GMAIL_APP_PASSWORD', ''))
 TO = os.environ.get('NOTIFY_EMAIL_TO', '').strip()
 STATE = os.path.join(ROOT, '.uptime/state.json')
 
@@ -39,11 +40,10 @@ def db_ok():
 
 def notify(subject, body):
     sent = False
-    if USER and PW and TO:
+    if mailer.ready() and TO:
         try:
-            msg = MIMEText(body, 'plain', 'utf-8'); msg['Subject'] = subject; msg['From'] = 'وعد <%s>' % USER; msg['To'] = TO
-            with smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=30) as s: s.login(USER, PW); s.send_message(msg)
-            sent = True
+            msg = MIMEText(body, 'plain', 'utf-8'); msg['Subject'] = subject; msg['To'] = TO
+            sent = mailer.send(msg)
         except Exception as e:
             print('::warning::e-mail not sent:', type(e).__name__)
     import wa_cloud

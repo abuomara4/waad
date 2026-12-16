@@ -1,7 +1,7 @@
 'use strict';
 /* Ready replies for «طلبات الدعم» in the admin site: the Waad team picks one, edits it and sends. They are inserted into the
    reply text (Arabic, as the customers write), so this file is skipped by i18n/extract.py. [label, text] */
-const HELP_URL = 'https://abuomara4.github.io/waad/site/app/#/help';
+const HELP_URL = '__WAAD_APP_URL__#/help';
 const CANNED = [
   ['ترحيب وشكر', 'أهلا بك، وشكرا لتواصلك مع فريق وعد.\n\n'],
   ['نسيت كلمة المرور', 'من شاشة الدخول اضغط «نسيت كلمة المرور» واكتب بريدك، ويصلك رابط لتعيين كلمة مرور جديدة خلال دقائق (راجع مجلد الرسائل غير المرغوبة إن لم يظهر). وإن كنت موظفا يصل طلبك أيضا إلى الموارد البشرية في منشأتك، وتزودك بكلمة مرور مؤقتة تغيّرها عند أول دخول.'],

@@ -1,0 +1,26 @@
+{
+  "layout": "paths",
+  "site_url": "https://abuomara4.github.io/waad/site/",
+  "app_url": "https://abuomara4.github.io/waad/site/app/",
+  "admin_url": "https://abuomara4.github.io/waad/site/admin/",
+  "pages_root": "repo",
+  "custom_domain": "",
+  "extra_hosts": [
+    "waad-4k1.pages.dev"
+  ],
+  "legacy_hosts": [],
+  "contact_email": "waad.erp@gmail.com",
+  "contact_phone": "966554003226",
+  "mail_from": "",
+  "mail_from_name": "وعد",
+  "supabase_url": "https://egfygyfmwqxshvwbevdd.supabase.co",
+  "supabase_key": "sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r",
+  "data_in_ksa": false,
+  "ksa_provider_ar": "",
+  "ksa_provider_en": "",
+  "ksa_region_ar": "",
+  "ksa_region_en": "",
+  "ksa_provider_url": "",
+  "terms_version_ksa": "",
+  "terms_date_ksa": ""
+}

@@ -11,8 +11,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 W = sys.argv[1]
 db = re.sub(r'\s', '', os.environ.get('DB', ''))
 psql = os.environ.get('PGBIN', '') + 'psql'
-src = open(os.path.join(ROOT, 'app/src/core.js'), encoding='utf-8').read()
-SB_URL = re.search(r"url: '([^']+)'", src).group(1)
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import siteconf
+SB_URL = siteconf.load()['supabase_url']   # config/site.json
 
 def q(sql):
     r = subprocess.run([psql, '-X', '-tA', '-d', db, '-c', sql], capture_output=True, text=True, timeout=120)

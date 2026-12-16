@@ -9,7 +9,8 @@
  9. notifications on users' devices (Web Push): approvals waiting, decisions, signatures, mentions, payslips.
 10. approvers reminded of late requests; companies' webhooks delivered (signed); scheduled custom reports (a link only).
 Channels (each optional, set as repository secrets):
-  e-mail   : NOTIFY_GMAIL_USER + NOTIFY_GMAIL_APP_PASSWORD (a Google «App password»); team mail goes to NOTIFY_EMAIL_TO or to itself
+  e-mail   : MAIL_SMTP_HOST/PORT/USER/PASSWORD + MAIL_FROM (any provider, mailer.py), or the older NOTIFY_GMAIL_USER +
+             NOTIFY_GMAIL_APP_PASSWORD (a Google «App password»); team mail goes to NOTIFY_EMAIL_TO or to the sender
   WhatsApp (official, Meta Cloud API): WA_TOKEN + WA_PHONE_ID + WA_TO (+ WA_TEMPLATE) — see wa_cloud.py; team notices only, and they carry
              only the count and the admin-site link (no names, e-mails, phones or ticket text: owner's decision «official WhatsApp only»,
              review 2026-12-15; CallMeBot and Telegram were removed)
@@ -19,19 +20,22 @@ from email.mime.text import MIMEText
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import webhook_send
 
-ADMIN = 'https://abuomara4.github.io/waad/site/admin/'
-SITE = 'https://abuomara4.github.io/waad/site/'
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tools'))
+import siteconf   # config/site.json: the website, system and admin addresses and the public contact details
+SC = siteconf.load()
+ADMIN, SITE, APP = SC['admin_url'], SC['site_url'], SC['app_url']
 TEST = os.environ.get('NOTIFY_TEST') == 'true'   # «Run workflow» with test = true: one test message to the team, nothing read or marked
 db = re.sub(r'\s', '', os.environ.get('DB', ''))
 if not TEST and not db.startswith(('postgres://', 'postgresql://')):
     print('::error::SUPABASE_DB_URL is missing or not a connection URI'); sys.exit(1)
-USER, PW = os.environ.get('NOTIFY_GMAIL_USER', '').strip(), re.sub(r'\s', '', os.environ.get('NOTIFY_GMAIL_APP_PASSWORD', ''))
+import mailer   # the SMTP server and sender: repository secrets MAIL_* (or the older NOTIFY_GMAIL_*), see mailer.py
+USER = mailer.SENDER
 
 def psql(q):
     return subprocess.run(['psql', '-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', '-d', db, '-c', q], check=True, capture_output=True, text=True).stdout.strip()
 
 def mail(to, subject, body, html=None, files=()):
-    if not (USER and PW and to): return False
+    if not (mailer.ready() and to): return False
     try:
         from email.mime.multipart import MIMEMultipart
         if html:   # the designed e-mail, with the plain text kept for mail apps that show no HTML
@@ -42,10 +46,8 @@ def mail(to, subject, body, html=None, files=()):
             outer = MIMEMultipart('mixed'); outer.attach(msg); msg = outer
             for fn, data in files:
                 part = MIMEApplication(data, _subtype='pdf'); part.add_header('Content-Disposition', 'attachment', filename=('utf-8', '', fn)); msg.attach(part)
-        msg['Subject'] = subject; msg['From'] = 'وعد <%s>' % USER; msg['To'] = to
-        with smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=30) as s:
-            s.login(USER, PW); s.send_message(msg)
-        return True
+        msg['Subject'] = subject; msg['To'] = to
+        return mailer.send(msg)
     except Exception as e:
         print('::warning::e-mail not sent:', type(e).__name__); return False
 
@@ -119,7 +121,7 @@ def purge_notices():
                  'نرسل لك هذا التنبيه حتى لا يفوتك شيء.'],
             box=('قبل هذا التاريخ تستطيع', ['تجديد الاشتراك، فيعود كل شيء كما كان.', 'أو الدخول بحساب المالك وتنزيل نسخة كاملة من بياناتك (Excel وJSON) من «إعدادات المنشأة».']), tone='danger',
             after=['تذكير مهم: حفظ السجلات المحاسبية والفواتير للمدة النظامية مسؤولية المنشأة، فنوصيك بتنزيل نسختك قبل الحذف.'],
-            facts=[('انتهى الاشتراك', r['ended_on']), ('تاريخ الحذف النهائي', r['purge_on'])], btn=(SITE + 'app/', 'ادخل ونزّل نسختك'), btn2=('https://wa.me/966%s' % phone[1:], 'جدّد الاشتراك'),
+            facts=[('انتهى الاشتراك', r['ended_on']), ('تاريخ الحذف النهائي', r['purge_on'])], btn=(APP, 'ادخل ونزّل نسختك'), btn2=('https://wa.me/966%s' % phone[1:], 'جدّد الاشتراك'),
             en=('Your company data will be deleted on %s' % r['purge_on'], ['The subscription for «%s» ended on %s and was not renewed. Everything is still kept, but it will be permanently deleted on %s.' % (r['name'], r['ended_on'], r['purge_on']),
                 'Before then you can renew, or sign in as the owner and download a full copy from the company settings.'], 'Sign in'))
         if mail(r['email'], subject, body, html):
@@ -141,7 +143,7 @@ def filing_reminders():
         subject = 'تذكير: آخر موعد لـ%s %s' % (ar, r['due'])
         body, html = letter('موعد قريب: ' + ar, ['السلام عليكم ورحمة الله،', 'آخر موعد لـ%s لمنشأة «%s» هو %s، بعد %d أيام.' % (ar, r['name'], r['due'], int(r['days'])),
             'وعد جهّز الأرقام في «محاسبك في وعد»، وتقدّمه أنت في بوابة هيئة الزكاة والضريبة والجمارك.'],
-            facts=[('المنشأة', r['name']), ('آخر موعد', r['due'])], btn=(SITE + 'app/#/mybooks', 'افتح محاسبك في وعد'),
+            facts=[('المنشأة', r['name']), ('آخر موعد', r['due'])], btn=(APP + '#/mybooks', 'افتح محاسبك في وعد'),
             en=('Due soon: ' + en, ['The deadline for %s for «%s» is %s, in %d days. Waad has the figures ready in «Your accountant in Waad»; you file on ZATCA\'s portal.' % (en, r['name'], r['due'], int(r['days']))], 'Open it'))
         if mail(r['email'], subject, body, html):
             psql("select public.filing_reminder_sent('%s', '%s', '%s')" % (r['company_id'], r['kind'], r['due'])); n += 1
@@ -185,7 +187,7 @@ def export_requests():
         body, html = letter('فريق وعد يطلب موافقتك على تصدير بياناتك', ['السلام عليكم ورحمة الله،', 'لا يصدّر فريق وعد بيانات أي منشأة إلا بموافقة مالكها. طلبنا تصدير نسخة من بيانات «%s» للسبب التالي:' % r['name'], r['reason'],
             'ادخل إلى وعد، ثم الإعدادات، ووافق أو ارفض. الموافقة تسمح بتصدير واحد خلال 48 ساعة.'],
             box=('لم تطلب شيئا منا؟', ['ارفض الطلب من الإعدادات وراسلنا لنراجع الأمر معك.']), tone='warn',
-            facts=[('المنشأة', r['name']), ('وقت الطلب (الرياض)', r['at'])], btn=(SITE + 'app/#/settings?exp=1', 'افتح الطلب'),
+            facts=[('المنشأة', r['name']), ('وقت الطلب (الرياض)', r['at'])], btn=(APP + '#/settings?exp=1', 'افتح الطلب'),
             en=('The Waad team asks your approval to export your data', ['Waad never exports a company\'s data without its owner\'s approval. We asked to export a copy of «%s» for this reason: %s' % (r['name'], r['reason']),
                 'Sign in, open settings, and approve or refuse. An approval allows one export within 48 hours. If you did not ask us for anything, refuse it and contact us.'], 'Open the request'))
         if mail(r['email'], subject, body, html):
@@ -210,7 +212,7 @@ def owner_password_notices():
             'بناء على طلبك «نسيت كلمة المرور»، أصدر %s كلمة مرور مؤقتة لحسابك في «%s». ادخل بها%s، وسيُطلب منك تغييرها فورا.' % (r.get('who') or 'فريقك', r['name'], ' مع رمز التحقق بخطوتين من جوالك' if r.get('mfa') else '')],
             box=('لم تطلب ذلك؟', ['لا يستطيع أحد الدخول إلى حسابك بهذه الكلمة دون رمز جوالك. ادخل وغيّر كلمة المرور، وراجع سجل الوصول في وعد، وراسلنا.' if r.get('mfa') else
                 'ادخل فورا من «نسيت كلمة المرور» وغيّر كلمة المرور، وراجع سجل الوصول في وعد، وراسلنا. ننصحك بتفعيل التحقق بخطوتين.']), tone='warn',
-            facts=[('المنشأة', r['name']), ('أصدرها', r.get('who') or '—'), ('الوقت (الرياض)', r['at'])], btn=(SITE + 'app/', 'الدخول إلى وعد'),
+            facts=[('المنشأة', r['name']), ('أصدرها', r.get('who') or '—'), ('الوقت (الرياض)', r['at'])], btn=(APP, 'الدخول إلى وعد'),
             en=('A temporary password was issued for your account', ['At your «Forgot password» request, %s issued a temporary password for your account at «%s». Sign in with it%s; you will be asked to change it at once.' % (r.get('who') or 'your team', r['name'], ' and your two-step code' if r.get('mfa') else ''),
                 'Did not ask for it? Nobody can sign in with it without your phone code. Sign in, change the password, check the access log and contact us.'], 'Sign in to Waad'))
         if mail(r['email'], subject, body, html):
@@ -330,8 +332,8 @@ def push_notices():
 
 def contact():
     c = json.loads(psql("select coalesce((select value from public.site_content where key = 'contact'), '{}')") or '{}')
-    phone = ('0' + c['phone'][3:]) if re.fullmatch(r'9665\d{8}', c.get('phone') or '') else '0554003226'
-    return phone, c.get('email') or 'waad.erp@gmail.com'
+    phone = ('0' + c['phone'][3:]) if re.fullmatch(r'9665\d{8}', c.get('phone') or '') else SC['phone0']
+    return phone, c.get('email') or SC['contact_email']
 
 # ---------- 3. new support requests → the Waad team ----------
 def support_team():
@@ -374,7 +376,7 @@ def support_replies():
     n = 0
     for r in rows:
         body, html = letter('وصلك رد من فريق وعد', ['السلام عليكم ورحمة الله،', 'شكرا لتواصلك معنا بخصوص «%s». هذا ردّنا:' % r['subject']], box=('', [r['reply']]), tone='info',
-            after=['إن بقي أي شيء غير واضح، اكتب لنا من «الدعم الفني» في النظام أو ردّ على هذه الرسالة.'], btn=(SITE + 'app/#/support', 'افتح الدعم الفني'),
+            after=['إن بقي أي شيء غير واضح، اكتب لنا من «الدعم الفني» في النظام أو ردّ على هذه الرسالة.'], btn=(APP + '#/support', 'افتح الدعم الفني'),
             en=('A reply from the Waad team', ['Thank you for getting in touch about «%s». Our reply is above; you can also read it under Support in the system.' % r['subject']], 'Open support'))
         if r.get('author') and mail(r['author'], 'رد على طلبك: %s' % r['subject'], body, html):
             psql("update public.support_tickets set reply_notified_at = now() where id = '%s'" % r['id']); n += 1
@@ -400,7 +402,7 @@ def welcome():
                       'انقل بياناتك من «الانتقال إلى وعد» في الإعدادات: ارفع ملفات الموظفين والعملاء والأصناف كما هي من نظامك السابق أو من Excel.',
                       ('html', 'أرسل لموظفيك رمز المنشأة <b style="color:#142039;font-size:17px;letter-spacing:1px" dir="ltr">%s</b> ليدخلوا من جوالاتهم برقمهم الوظيفي.' % hesc(code))]), tone='steps',
             after=['وإذا فضّلت أن نرتّب البداية معك، ردّ على هذه الرسالة أو راسلنا واتساب، ويسعدنا ذلك.'],
-            facts=[('رمز المنشأة', code)] + ([('صالح حتى', r['ends'])] if r.get('ends') else []), btn=(SITE + 'app/', 'ادخل إلى وعد'), btn2=(SITE + 'app/#/guide', 'دليل الاستخدام'),
+            facts=[('رمز المنشأة', code)] + ([('صالح حتى', r['ends'])] if r.get('ends') else []), btn=(APP, 'ادخل إلى وعد'), btn2=(APP + '#/guide', 'دليل الاستخدام'),
             en=('Welcome to Waad', ['We are glad to have «%s» with us. Your %s is active%s and your account is ready.' % (r['name'], 'free trial' if r['status'] == 'trial' else 'subscription', (' until %s' % r['ends']) if r.get('ends') else ''),
                 'Start with «Start here» on the home page, bring your data in through «Moving to Waad», and send your staff the company code %s.' % code,
                 'If you would like help getting started, just reply to this e-mail.'], 'Sign in'))
@@ -431,7 +433,7 @@ def nurture():
         left = (' تنتهي تجربتك في %s.' % r['ends']) if r.get('ends') else ''
         body, html = letter('خطوة واحدة تفرق معكم هذا الأسبوع', ['السلام عليكم ورحمة الله،', 'نتمنى أن تكون تجربة «%s» مع وعد كما تحب. من واقع حسابكم، هذه الخطوة هي الأنفع لكم الآن:' % r['name']],
             box=('', [ar]), tone='info', after=['تأخذ دقائق قليلة، وإن احتجت مساعدة في أي جزء منها فنحن على بُعد رسالة.'],
-            facts=[('تنتهي التجربة في', r['ends'])] if r.get('ends') else (), btn=(SITE + 'app/', 'ادخل إلى وعد'), btn2=(SITE + 'app/#/guide', 'دليل الاستخدام'),
+            facts=[('تنتهي التجربة في', r['ends'])] if r.get('ends') else (), btn=(APP, 'ادخل إلى وعد'), btn2=(APP + '#/guide', 'دليل الاستخدام'),
             en=('One step that makes a difference this week', ['We hope «%s» is getting on well with Waad. Based on your account, this is the most useful next step:' % r['name'], en, 'It takes a few minutes, and we are a message away if you need a hand.'], 'Sign in'), pre=ar[:90])
         if mail(r['email'], 'خطوتك التالية في وعد', body, html):
             psql("select public.trial_nurture_mark('%s', '%s')" % (r['company_id'], r['step'])); n += 1
@@ -559,7 +561,7 @@ def html_mail(kind_ar, kind_en, name, when_ar, when_en, cards, team, attention, 
       '<tr><td style="padding:14px 22px 20px;color:#9CA3AF;font-size:12px;line-height:1.7" dir="rtl">%(stopl)s<br>شركة وعد لتقنية المعلومات · Waad Information Technology Company</td></tr>'
       '</table></td></tr></table></body></html>') % {'t': hesc(kind_ar), 'F': F, 'img': IMG, 'kind': hesc(kind_ar), 'kind_en': hesc(kind_en), 'name': hesc(name), 'when': hesc(when_ar), 'when_en': hesc(when_en),
         'rows': rows, 'note': note_h, 'team': team_h, 'att': att_h, 'site': SITE, 'en': en_rows,
-        'burl': hesc(btn[0]) if btn and btn[0] else SITE + 'app/', 'blab': hesc(btn[1]) if btn else 'افتح وعد للتفاصيل',
+        'burl': hesc(btn[0]) if btn and btn[0] else APP, 'blab': hesc(btn[1]) if btn else 'افتح وعد للتفاصيل',
         'stopl': ('لإيقاف هذا الملخص: إعدادات المنشأة ← «%s». <span dir="ltr">To stop it: company settings.</span>' % (stop or ('الملخص الأسبوعي بالإيميل' if 'أسبوع' in kind_ar else 'التقرير الشهري بالإيميل'))) if stop is not None
                  else 'يصلك هذا التقرير باختيار مالك المنشأة؛ لإيقافه اطلب منه. <span dir="ltr">Sent at the company owner\'s choice; ask him to stop it.</span>'}
 
@@ -706,7 +708,7 @@ def digest_html(name, dg):
         att += [('🔮 ' + a['ar'], '🔮 ' + a['en']) for a in (dg.get('alerts') or [])[:5]]
         if att: h += ('<div style="background:#FBF8F1;border:1px solid #EADFC3;border-radius:12px;padding:12px 16px;margin-bottom:12px"><div style="color:#8A6D1F;font-weight:700;margin-bottom:4px">%s</div>%s</div>'
                       % (DG['att'][L], ''.join('<div style="padding:3px 0;font-size:14px">● %s</div>' % hesc(a[L]) for a in att)))
-        h += '<div style="text-align:center;margin:18px 0 6px"><a href="%sapp/" style="background:#1B6CC9;color:#fff;text-decoration:none;font-weight:700;padding:12px 28px;border-radius:8px;display:inline-block">%s</a></div>' % (SITE, DG['open'][L])
+        h += '<div style="text-align:center;margin:18px 0 6px"><a href="%s" style="background:#1B6CC9;color:#fff;text-decoration:none;font-weight:700;padding:12px 28px;border-radius:8px;display:inline-block">%s</a></div>' % (APP, DG['open'][L])
         h += '<div style="color:#9CA3AF;font-size:12px;margin-top:10px">%s<br>%s</div></div>' % (DG['note'][L], DG['stop'][L])
         return h
     return ('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s</title></head>'
@@ -733,7 +735,7 @@ def digest_text(name, dg):
                 pv = '' if r[3] is None else ' (%s: %s)' % (pk(dg)[1][L], fill('{m}%s' % r[3], L) if r[4] == 'm' else _num(r[3]))
                 out.append('  - %s: %s%s' % (r[L], v, pv))
             out += ['  ' + fill(n[L], L) for n in notes]; out.append('')
-        out.append('%s: %sapp/' % (DG['open'][L], SITE)); out.append(DG['stop'][L]); out.append('\n— — —\n')
+        out.append('%s: %s' % (DG['open'][L], APP)); out.append(DG['stop'][L]); out.append('\n— — —\n')
     return '\n'.join(out)
 
 # ---- the weekly digest as two PDF files (Arabic, English): a summary page, then a page per department ----
@@ -769,7 +771,7 @@ def digest_pdfs(name, dg):
             b = p.chromium.launch()
             for L in (0, 1):
                 ins = [re.sub(r'\{m\}(-?[\d.]+)', lambda x: report_pdf.M(x.group(1)), hesc(t)) for t in digest_insights(dg, L)]
-                html = report_pdf.report_html(name, dg, L, ins, _logo(), _sar_font(), time.strftime('%Y-%m-%d'), SITE + 'app/')
+                html = report_pdf.report_html(name, dg, L, ins, _logo(), _sar_font(), time.strftime('%Y-%m-%d'), APP)
                 pg = b.new_page(); pg.set_content(html, wait_until='networkidle', timeout=60000); pg.evaluate('document.fonts.ready')
                 out.append(('%s-%s.pdf' % (pk(dg)[3][L], dg['cur']['from']), pdf_of(pg)))
             b.close()
@@ -782,9 +784,9 @@ def digest_mail_text(name, dg, link='', secs=None):   # the e-mail body that goe
     who = (['أرسل لك مالك المنشأة هذه الأقسام: ' + '، '.join(SEC_N[x][0] for x in secs if x in SEC_N), ''], ['The company owner sends you these sections: ' + ', '.join(SEC_N[x][1] for x in secs if x in SEC_N), '']) if secs else ([], [])
     kt = report_pdf.KT.get(dg.get('kind') or 'week', report_pdf.KT['week'])
     ar = ['السلام عليكم،', '', 'مرفق %s لمنشأة «%s» عن الفترة %s، في ملفين بالعربية والإنجليزية، بلوحة تحليل لكل قسم.' % (kt[0], name, wa), ''] + who[0] + ['باختصار:'] + ['• ' + fill(x, 0) for x in digest_insights(dg, 0)] + \
-         ['', 'افتح التقرير التفاعلي (اختر الفترة والفرع والقسم): %s' % (link or SITE + 'app/#/report'), 'لإيقاف التقارير أو اختيار ما يصلك: إعدادات المنشأة ← «تقارير الإدارة بالإيميل».' if not secs else 'لإيقافه: اطلب من مالك المنشأة.', '', 'فريق وعد']
+         ['', 'افتح التقرير التفاعلي (اختر الفترة والفرع والقسم): %s' % (link or APP + '#/report'), 'لإيقاف التقارير أو اختيار ما يصلك: إعدادات المنشأة ← «تقارير الإدارة بالإيميل».' if not secs else 'لإيقافه: اطلب من مالك المنشأة.', '', 'فريق وعد']
     en = ['Hello,', '', 'Attached is the %s for «%s», %s, in two files (Arabic and English) with a dashboard per department.' % (kt[1], name, we), ''] + who[1] + ['In short:'] + ['• ' + fill(x, 1) for x in digest_insights(dg, 1)] + \
-         ['', 'Open the interactive report (choose the period, branch and department): %s' % (link or SITE + 'app/#/report'), 'To stop reports or choose which you receive: company settings → management reports by e-mail.' if not secs else 'To stop it, ask the company owner.', '', 'The Waad team']
+         ['', 'Open the interactive report (choose the period, branch and department): %s' % (link or APP + '#/report'), 'To stop reports or choose which you receive: company settings → management reports by e-mail.' if not secs else 'To stop it, ask the company owner.', '', 'The Waad team']
     return '\n'.join(ar) + '\n\n— — —\n\n' + '\n'.join(en)
 
 SEC_N = {'exec': ('لوحة الإدارة التنفيذية', 'Executive dashboard'), 'hr': ('الموارد البشرية', 'Human resources'), 'fin': ('المالية', 'Finance'), 'sales': ('المبيعات', 'Sales'),
@@ -839,7 +841,7 @@ def digest_cover_html(name, dg, link='', secs=None):
     """the designed e-mail that carries the two PDF files: right-to-left Arabic first, the headline figures, the summary, what is attached, the interactive report; then English"""
     c, p = dg['cur'], dg['prev']; kind = dg.get('kind') or 'week'
     title = report_pdf.KT.get(kind, report_pdf.KT['week']); vs = report_pdf.VS.get(kind, report_pdf.VS['week'])
-    wa, we = span_ar(c['from'], c['to']); link = link or SITE + 'app/#/report'
+    wa, we = span_ar(c['from'], c['to']); link = link or APP + '#/report'
     ok = lambda s_: secs is None or 'exec' in secs or s_ in secs
     F = "font-family:'IBM Plex Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif"
     def chg(cur, prev, good=True):
@@ -940,10 +942,10 @@ def monthly_body(name, d):
     if d.get('hc_pending'): L.append('• طلبات وظائف بانتظار الاعتماد في خطة القوى العاملة: %d' % d['hc_pending']); E.append('Position requests waiting for approval: %d' % d['hc_pending'])
     if d['zatca_bad']: L.append('• زاتكا: مستندات مرفوضة أو لم تُرسل (عددها %d). راجعها في المبيعات' % d['zatca_bad']); E.append('ZATCA: %d document(s) rejected or not sent' % d['zatca_bad'])
     if not L: return None   # nothing happened: no e-mail
-    return ('السلام عليكم،\n\nملخص شهر %s لمنشأة «%s» من نظام وعد:\n\n%s\n\nللتفاصيل: %sapp/\n'
+    return ('السلام عليكم،\n\nملخص شهر %s لمنشأة «%s» من نظام وعد:\n\n%s\n\nللتفاصيل: %s\n'
             'لإيقاف هذا الملخص: إعدادات المنشأة ← «الملخص الشهري بالإيميل».\n\nفريق وعد\n\n— — —\n'
-            'Your Waad summary for %s, «%s»:\n%s\nDetails: %sapp/ · To stop it: company settings → monthly e-mail summary.') % (
-        d['month'], name, '\n'.join(L), SITE, d['month'], name, '\n'.join(E), SITE)
+            'Your Waad summary for %s, «%s»:\n%s\nDetails: %s · To stop it: company settings → monthly e-mail summary.') % (
+        d['month'], name, '\n'.join(L), APP, d['month'], name, '\n'.join(E), APP)
 
 def monthly():
     rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from public.monthly_report_due()) x"))
@@ -974,10 +976,10 @@ def weekly_body(name, d):
     if d['contracts_due']: L.append('• عقود تنتهي قريبا أو انتهت ولم تجدد: %d' % d['contracts_due']); E.append('Contracts ending soon or not renewed: %d' % d['contracts_due'])
     if d['expiring']: L.append('• مستندات موظفين تنتهي خلال 30 يوما: %d' % d['expiring']); E.append('Employee documents expiring within 30 days: %d' % d['expiring'])
     if not L: return None   # a quiet week: no e-mail
-    return ('السلام عليكم،\n\nملخص أسبوع %s إلى %s لمنشأة «%s» من نظام وعد:\n\n%s\n\nللتفاصيل: %sapp/\n'
+    return ('السلام عليكم،\n\nملخص أسبوع %s إلى %s لمنشأة «%s» من نظام وعد:\n\n%s\n\nللتفاصيل: %s\n'
             'لإيقاف هذا الملخص: إعدادات المنشأة ← «الملخص الأسبوعي بالإيميل».\n\nفريق وعد\n\n— — —\n'
-            'Your Waad week %s to %s, «%s»:\n%s\nDetails: %sapp/ · To stop it: company settings → weekly e-mail summary.') % (
-        d['from'], d['to'], name, '\n'.join(L), SITE, d['from'], d['to'], name, '\n'.join(E), SITE)
+            'Your Waad week %s to %s, «%s»:\n%s\nDetails: %s · To stop it: company settings → weekly e-mail summary.') % (
+        d['from'], d['to'], name, '\n'.join(L), APP, d['from'], d['to'], name, '\n'.join(E), APP)
 
 def weekly():
     rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from public.weekly_report_due()) x"))
@@ -1019,7 +1021,7 @@ def report_schedules():
     n = 0
     for r in rows:
         if not r.get('email'): continue
-        link = '%sapp/#/myreports/%s' % (SITE, r['id'])
+        link = '%s#/myreports/%s' % (APP, r['id'])
         body, html = letter('تقريرك «%s» جاهز' % r['name'], ['السلام عليكم ورحمة الله،', 'تقريرك المجدول في «%s» جاهز. يُفتح الرابط بعد تسجيل دخولك، ولا نرسل أرقام التقرير في البريد حفاظا على سرّيتها.' % r['company']],
             btn=(link, 'افتح التقرير'), footer='لإيقاف هذا البريد: افتح التقرير ← تعديل ← الإرسال بالبريد: بدون.',
             en=('Your report «%s» is ready' % r['name'], ['It opens after you sign in; we never put the report\'s figures in an e-mail.'], 'Open the report'))
@@ -1043,7 +1045,7 @@ def reports():
         mark = lambda ok: psql("select public.reports_mark('%s', '%s', '%s', %s, %s, %s)" % (r['company_id'], r['kind'], r['from_date'], "'%s'" % r['request_id'] if r['request_id'] else 'null',
                                                                                             'true' if ok else 'false', "'%s'" % rid if rid else 'null'))
         if not r.get('email'): mark(False); bad += 1; continue
-        link = SITE + 'app/#/report' + ('' if r['kind'] == 'day' else '?k=%s&f=%s&t=%s' % (r['kind'], r['from_date'], r['to_date']))
+        link = APP + '#/report' + ('' if r['kind'] == 'day' else '?k=%s&f=%s&t=%s' % (r['kind'], r['from_date'], r['to_date']))
         if r['kind'] == 'day':
             d = zdg(json.loads(psql("select public.day_report('%s', '%s')" % (r['company_id'], r['from_date']))))
             res = day_mail(r['name'], d, secs, link)
@@ -1068,7 +1070,7 @@ def link_mails():
     for r in rows:
         p = r['payload']
         if r['kind'] == 'csign':
-            url = SITE + 'app/#/csign/' + p['token']
+            url = APP + '#/csign/' + p['token']
             subject = 'عقد بانتظار توقيعك: %s' % p.get('title', '')
             body, html = letter('عقد بانتظار توقيعك', ['السلام عليكم%s،' % ((' ' + p['name']) if p.get('name') else ''),
                 'أرسلت لكم «%s» العقد التالي لمراجعته وتوقيعه إلكترونيا. يفتح الرابط العقد كاملا دون حساب، وتوقّعون باسمكم ورقم الهوية أو السجل التجاري.' % p.get('company', '')],
@@ -1076,7 +1078,7 @@ def link_mails():
                 after=['الرابط خاص بكم وصالح 30 يوما، ولا يعمل إذا تغيّر نص العقد بعد إرساله.'],
                 en=('A contract is waiting for your signature', ['«%s» sent you the contract «%s» to review and sign electronically. The link opens the full contract without an account; it is personal and valid for 30 days.' % (p.get('company', ''), p.get('title', ''))]))
         elif r['kind'] == 'lawfirm':   # 0239: a company's request (or a new message) for a partner law firm
-            url = SITE + 'app/#/lf/' + p['token']
+            url = APP + '#/lf/' + p['token']
             subject = ('طلب جديد من «%s» عبر وعد' if p.get('new') else 'رسالة جديدة من «%s» عبر وعد') % p.get('company', '')
             body, html = letter('طلب جديد لمكتبكم' if p.get('new') else 'رسالة جديدة على طلب', ['السلام عليكم «%s»،' % p.get('firm', ''),
                 ('أرسلت «%s» طلبا لمكتبكم بصفتكم مكتبا شريكا في وعد. يفتح الرابط الطلب كاملا، وتقبلونه أو تعتذرون عنه، وتتواصلون مع المنشأة منه.' if p.get('new')
@@ -1085,11 +1087,11 @@ def link_mails():
                 after=['الرابط خاص بمكتبكم لهذا الطلب، لا تشاركوه. والعقد والأتعاب بينكم وبين المنشأة مباشرة.'],
                 en=('A request for your firm' if p.get('new') else 'A new message on a request', ['«%s» sent your firm a request through Waad. The private link opens it; the engagement and fees are between you and the company.' % p.get('company', '')]))
         elif r['kind'] == 'lawinvite':   # 0240: an approved firm gets its code and the set-up link of its portal
-            url = SITE + 'app/#/lfsetup/' + p['token']
+            url = APP + '#/lfsetup/' + p['token']
             subject = 'رمز مكتبكم ورابط إعداد بوابة المكاتب في وعد'
             body, html = letter('أهلا بكم في شبكة مكاتب وعد' if not p.get('again') else 'رابط إعداد جديد لبوابة المكاتب', ['السلام عليكم «%s»،' % p.get('firm', ''),
                 'اعتُمد مكتبكم شريكا في وعد. ادخلوا بوابة مكاتب المحاماة من صفحة دخول وعد برمز مكتبكم، ثم باسم المستخدم وكلمة المرور. أنشئوا حساب مدير المكتب من الرابط أدناه، ثم أضيفوا محامي المكتب من البوابة.'],
-                facts=[('رمز المكتب', p.get('code', '')), ('صفحة الدخول', SITE + 'app/?f=' + p.get('code', ''))], btn=(url, 'إعداد حساب مدير المكتب'),
+                facts=[('رمز المكتب', p.get('code', '')), ('صفحة الدخول', APP + '?f=' + p.get('code', ''))], btn=(url, 'إعداد حساب مدير المكتب'),
                 after=['رابط الإعداد يعمل مرة واحدة خلال 14 يوما. لا تشاركوه.'],
                 en=('Welcome to the Waad law firm network', ['Your firm is a Waad partner. Sign in on Waad with your firm code %s, then a username and password. Make the manager account from the link; it works once within 14 days.' % p.get('code', '')]))
         elif r['kind'] == 'lawapply':   # 0270: a law firm confirms its own application from the address it gave (WAD-87)
@@ -1100,7 +1102,7 @@ def link_mails():
                 btn=(url, 'تأكيد الطلب'), after=['الرابط صالح 24 ساعة. إن لم تقدّموا هذا الطلب فتجاهلوا الرسالة، ولن يُحفظ شيء.'],
                 en=('Confirm your application', ['An application for «%s» to join the Waad partner law firm network was sent with this address. Open the link to confirm it (valid for 24 hours); if it was not you, ignore this e-mail and nothing is kept.' % p.get('firm', '')]))
         elif r['kind'] == 'lawco':   # 0239: the firm answered a company's request
-            url = SITE + 'app/#/legal?t=firms'
+            url = APP + '#/legal?t=firms'
             dec = {'accepted': 'قبل المكتب طلبكم', 'declined': 'اعتذر المكتب عن طلبكم'}.get(p.get('decision') or '', 'رد المكتب على طلبكم')
             subject = '%s: %s' % (dec, p.get('subject', ''))
             body, html = letter(dec, ['السلام عليكم%s،' % ((' ' + p['name']) if p.get('name') else ''),
@@ -1108,7 +1110,7 @@ def link_mails():
                 facts=[('المكتب', p.get('firm', ''))], btn=(url, 'افتح الطلب في وعد'),
                 en=('The law firm answered your request', ['«%s» answered your request «%s». Open Waad: Legal affairs, Partner law firms.' % (p.get('firm', ''), p.get('subject', ''))]))
         else:
-            url = SITE + 'app/#/gp/' + p['token']
+            url = APP + '#/gp/' + p['token']
             subject = 'بوابة المجلس: %s' % p.get('company', '')
             body, html = letter('رابطك الخاص لبوابة المجلس', ['السلام عليكم %s،' % p.get('name', ''),
                 'هذا رابطك الخاص لبوابة «%s» في «%s»: الاجتماعات ومستنداتها، والتصويت على القرارات، وإفصاح تعارض المصالح، والتقييم السنوي، دون حساب.' % (p.get('body', ''), p.get('company', ''))],
@@ -1133,7 +1135,7 @@ def approval_reminders():
         lines = ['• ' + x for x in r['lines']]
         body, html = letter(ar_n(len(lines), 'طلب بانتظار قرارك', 'طلبان بانتظار قرارك', 'طلبات بانتظار قرارك', 'طلبا بانتظار قرارك'), ['السلام عليكم ورحمة الله،', 'هذه الطلبات في «%s» تنتظر اعتمادك منذ أيام، وأصحابها بانتظار ردّك:' % r['company']],
             box=('', list(r['lines'])), tone='warn', after=['يكفي فتح «الاعتمادات» للموافقة أو الرفض، وإن كنت في إجازة تستطيع تفويض زميل من الصفحة نفسها.'],
-            btn=(SITE + 'app/#/approvals', 'افتح الاعتمادات'),
+            btn=(APP + '#/approvals', 'افتح الاعتمادات'),
             en=(('1 request is' if len(lines) == 1 else '%d requests are' % len(lines)) + ' waiting for your decision', ['These requests at «%s» have been waiting for your approval for some days:' % r['company']] + list(r['lines'])[:5], 'Open approvals'))
         if mail(r['email'], ar_n(len(lines), 'طلب بانتظار قرارك', 'طلبان بانتظار قرارك', 'طلبات بانتظار قرارك', 'طلبا بانتظار قرارك') + ' في وعد', body, html):
             psql("select public.approval_reminders_mark('%s', array[%s]::text[])" % (r['user_id'], ','.join(sqlq(k) for k in r['keys'])))

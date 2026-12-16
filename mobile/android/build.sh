@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the Waad Android app (the same Capacitor project as the iPhone one: mobile/ios/package.json + config template).
 #
-#   bash mobile/android/build.sh                    # the system on GitHub Pages (until Waad has its own domain)
+#   bash mobile/android/build.sh                    # the system at its address in config/site.json
 #   bash mobile/android/build.sh --domain waad.sa --app-path /app/
 #
 # Output: a debug APK to try on a phone or the emulator ($W/android/app/build/outputs/apk/debug/app-debug.apk).
@@ -10,7 +10,7 @@
 # sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0").
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../.." && pwd)"; IOS="$ROOT/mobile/ios"
-DOMAIN="abuomara4.github.io"; APP_PATH="/waad/site/app/"; PKG="sa.waad.app"
+DOMAIN="$(python3 "$ROOT/tools/siteconf.py" get app_host)"; APP_PATH="$(python3 "$ROOT/tools/siteconf.py" get app_path)";   # config/site.json PKG="sa.waad.app"
 while [ $# -gt 0 ]; do case "$1" in
   --domain) DOMAIN="$2"; shift 2;; --app-path) APP_PATH="$2"; shift 2;; --package) PKG="$2"; shift 2;;
   *) echo "unknown option $1"; exit 1;; esac; done

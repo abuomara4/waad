@@ -9,6 +9,8 @@ language, its sections as buttons); this tour and its files were taken off the s
 import json, os, re, shutil, subprocess, tempfile
 from playwright.sync_api import sync_playwright
 import imageio_ffmpeg
+import sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools')); import siteconf
+SITE_ADDR = siteconf.load()['site_hostpath']   # config/site.json
 SITE = os.path.dirname(os.path.abspath(__file__)); BASE = 'http://127.0.0.1:54321'; PW = 'Passw0rd!x'; OUT = tempfile.mkdtemp()
 INIT = "window.WAAD_CONFIG={url:'%s',key:'test-publishable-key'}" % BASE
 HOLD = 4200   # ms on each screen
@@ -61,7 +63,7 @@ with sync_playwright() as p:
             v.evaluate(CAP, en_t if en else ar); chapters[lang + sfx].append([round(t, 1), en_t if en else ar])
             v.mouse.wheel(0, 260); v.wait_for_timeout(HOLD // 2); v.mouse.wheel(0, -260); v.wait_for_timeout(HOLD // 2); t += (700 + HOLD) / 1000
         v.evaluate("() => { const c = document.getElementById('tourcap'); if (c) c.remove(); }")
-        v.evaluate(CARD, ['Try Waad free for 14 days' if en else 'جرّب وعد 14 يوما مجانا', 'abuomara4.github.io/waad/site']); v.wait_for_timeout(3500)
+        v.evaluate(CARD, ['Try Waad free for 14 days' if en else 'جرّب وعد 14 يوما مجانا', SITE_ADDR]); v.wait_for_timeout(3500)
         path = v.video.path(); vctx.close()
         ff = imageio_ffmpeg.get_ffmpeg_exe(); mp4 = os.path.join(SITE, 'img', f'tour-{lang}{sfx}.mp4')
         dur = subprocess.run([ff, '-i', path], capture_output=True, text=True).stderr
