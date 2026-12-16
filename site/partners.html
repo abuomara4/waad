@@ -8,7 +8,7 @@
      the data: favicon; video = self (img/intro-*.mp4); connect = Waad's Supabase (visit counter, site texts, partners' form, status)
      + Cloudflare's analytics endpoint; no frames, no plugins; forms post nowhere (they submit by script). frame-ancestors is not
      allowed in a meta tag (browsers ignore it), so it is left out. A new external host must be added here. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co https://cloudflareinsights.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co https://cloudflareinsights.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>انضم كمكتب محاماة شريك في شبكة وعد | وعد</title>
 <meta name="description" content="مكاتب المحاماة المرخصة: انضموا لشبكة وعد، واستقبلوا طلبات المنشآت التي تستخدم النظام، وردوا عليها برابط خاص. وعد منصة ربط ولا يقدم رأيا قانونيا.">
@@ -372,6 +372,7 @@ video{-webkit-touch-callout:none}
         <label class="row" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="c3" value="أقر بصحة البيانات أعلاه" style="width:auto" required> <span class="ar">أقر بصحة البيانات أعلاه</span><span class="en">I confirm the details above are correct</span></label>
         <label class="row" style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="c4" value="أوافق على أن يتحقق فريق وعد من البيانات ويتواصل معي" style="width:auto" required> <span class="ar">أوافق على أن يتحقق فريق وعد من البيانات ويتواصل معي</span><span class="en">I agree that the Waad team verifies the details and contacts me</span></label>
       </div>
+      <div id="lfts" hidden style="min-height:70px"><p class="small" style="margin:0 0 6px"><span class="ar">تحقق سريع من أنك لست روبوتا، يمنع الطلبات الآلية.</span><span class="en">A quick check that you are not a robot, to stop automated applications.</span></p><div id="lftsw"></div></div>
       <p class="small" style="margin:0"><span class="ar">وعد منصة ربط: التعاقد والأتعاب بين المكتب والمنشأة مباشرة وفق نظام المحاماة، ولا يقدم وعد رأيا قانونيا.</span><span class="en">Waad connects: the engagement and fees are directly between the firm and the company under the Advocacy Law; Waad gives no legal advice.</span></p>
       </div>
       <label style="display:none" aria-hidden="true">website<input name="hp" tabindex="-1" autocomplete="off"></label>
@@ -383,10 +384,27 @@ video{-webkit-touch-callout:none}
 <script>
 (function(){
   var f=document.getElementById('lfap'),m=document.getElementById('lfmsg'),en=function(){return document.documentElement.lang==='en'},step=1;
-  var T=function(a,e){return en()?e:a},err=function(t){m.style.color='#b42318';m.textContent=t};
+  // texts: Arabic, English, or (on /ur/ /hi/ /tl/ /bn/ /zh/) the translation build.py puts in WAAD_SITE_XL, else English
+  var T=function(a,e){var l=document.documentElement.lang;return l==='en'?e:l==='ar'?a:((window.WAAD_SITE_XL||{})[a]||e)},err=function(t){m.style.color='#b42318';m.textContent=t};
+  // «I am not a robot» (Cloudflare Turnstile, 0273): with a site key (site/build.py TURNSTILE_SITE_KEY) the application goes through the
+  // Edge Function «lawfirm», which verifies the token; without one the page works as before (direct, confirmed by e-mail)
+  var TSK='',tok='',wid=null,tsLoad=false;
+  var TM={off:['التحقق من أنك لست روبوتا غير مهيأ على الخادم بعد، فلم يُرسل الطلب. حاول لاحقا أو تواصل معنا.','The "not a robot" check is not set up on the server yet, so the application was not sent. Try later or contact us.'],
+    many:['محاولات كثيرة من هذا الجهاز، انتظر دقائق ثم حاول مرة أخرى.','Too many attempts from this device; wait a few minutes and try again.'],
+    big:['الطلب أكبر من المسموح.','The application is too large.'],bad:['طلب غير صالح، حدّث الصفحة وحاول مرة أخرى.','Invalid request; reload the page and try again.'],
+    robot:['أكمل التحقق «لست روبوتا» ثم أرسل الطلب.','Complete the "I am not a robot" check, then send.'],expired:['انتهت صلاحية التحقق، أعد التحقق ثم أرسل الطلب.','The check expired; verify again, then send.'],
+    down:['تعذر التحقق الآن، حاول بعد قليل.','Could not verify right now; try again shortly.']};
+  var tm=function(k){return T(TM[k][0],TM[k][1])};
+  var tsReset=function(){tok='';if(wid!==null&&window.turnstile)try{window.turnstile.reset(wid)}catch(x){}};
+  var tsRender=function(){if(wid!==null||!window.turnstile)return;var l=document.documentElement.lang;
+    wid=window.turnstile.render('#lftsw',{sitekey:TSK,action:'lawfirm_apply',language:l==='ar'||l==='en'?l:'auto',theme:'light',size:'flexible',
+      callback:function(t){tok=t},'expired-callback':function(){tok=''},'error-callback':function(){tok='';err(tm('down'))}})};
+  var tsStart=function(){if(!TSK)return;document.getElementById('lfts').hidden=false;if(window.turnstile)return tsRender();if(tsLoad)return;tsLoad=true;
+    window.waadTs=tsRender;var sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=waadTs';sc.async=true;
+    sc.onerror=function(){tsLoad=false;err(tm('down'))};document.head.appendChild(sc)};
   var steps=f.querySelectorAll('[data-step]'),dots=f.querySelectorAll('[data-sv]');
   var show=function(n){step=n;steps.forEach(function(d){d.hidden=+d.getAttribute('data-step')!==n});dots.forEach(function(d){d.style.opacity=+d.getAttribute('data-sv')===n?'1':'.45'});
-    document.getElementById('lfback').hidden=n===1;document.getElementById('lfnext').hidden=n===3;document.getElementById('lfsend').hidden=n!==3;m.textContent='';f.scrollIntoView({block:'start',behavior:'smooth'})};
+    document.getElementById('lfback').hidden=n===1;document.getElementById('lfnext').hidden=n===3;document.getElementById('lfsend').hidden=n!==3;m.textContent='';if(n===3)tsStart();f.scrollIntoView({block:'start',behavior:'smooth'})};
   var checked=function(n){return [].slice.call(f.querySelectorAll('input[name="'+n+'"]:checked')).map(function(x){return x.value})};
   var phone=function(v){return /^(05[0-9]{8}|\+?9665[0-9]{8})$/.test(v.replace(/[\s-]/g,''))};
   var check=function(n){var box=f.querySelector('[data-step="'+n+'"]'),bad=[].slice.call(box.querySelectorAll('[required]')).filter(function(x){return x.type==='checkbox'?!x.checked:!x.value.trim()});
@@ -405,14 +423,17 @@ video{-webkit-touch-callout:none}
   f.addEventListener('submit',function(e){
     e.preventDefault(); if(f.hp.value) return; if(!check(3)) return;
     var b=document.getElementById('lfsend'); b.disabled=true; m.style.color=''; m.textContent=T('جارٍ الإرسال…','Sending…');
-    fetch('https://egfygyfmwqxshvwbevdd.supabase.co/rest/v1/rpc/law_firm_apply',{method:'POST',headers:{apikey:'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r','Content-Type':'application/json'},body:JSON.stringify({p:{
+    if(TSK&&!tok){b.disabled=false;tsStart();return err(tm('robot'))}
+    var p={
       name:f.name.value,firm_type:f.ft.value,license_no:f.lic.value,cr_no:f.cr.value||null,city:f.city.value,address:f.addr.value,short_address:f.sa.value.trim()||null,map_url:f.map.value.trim()||null,founded_year:f.year.value||null,lawyers_count:+f.cnt.value||0,
       specialties:checked('sp'),languages:checked('lg'),website:f.web.value||null,contact:f.contact.value,applicant_role:f.role.value,applicant_license:f.plic.value,phone:f.phone.value,email:f.email.value,
-      note:f.note.value||null,consents:{licence:f.c1.checked,confidential:f.c2.checked,accurate:f.c3.checked,verify:f.c4.checked}}})})
-    .then(function(r){return r.ok?null:r.json().then(function(j){throw new Error(j.message||'')})})
+      note:f.note.value||null,consents:{licence:f.c1.checked,confidential:f.c2.checked,accurate:f.c3.checked,verify:f.c4.checked}};
+    (TSK?fetch('https://egfygyfmwqxshvwbevdd.supabase.co/functions/v1/lawfirm',{method:'POST',headers:{apikey:'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r','Content-Type':'application/json'},body:JSON.stringify({p:p,token:tok})})
+        :fetch('https://egfygyfmwqxshvwbevdd.supabase.co/rest/v1/rpc/law_firm_apply',{method:'POST',headers:{apikey:'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r','Content-Type':'application/json'},body:JSON.stringify({p:p})}))
+    .then(function(r){return r.ok?null:r.json().catch(function(){return {}}).then(function(j){throw new Error(j.code&&TM[j.code]?tm(j.code):(j.message||''))})})
     .then(function(){var em=f.email.value.trim();f.reset();show(1);m.style.color='#0f766e';m.textContent=T('بقيت خطوة: أرسلنا رابط تأكيد إلى '+em+' خلال دقائق. افتحه خلال 24 ساعة ليصل طلبكم إلى فريق وعد.','One step left: a confirmation link is on its way to '+em+'. Open it within 24 hours so your application reaches the Waad team.')})
     .catch(function(x){err(x.message||T('تعذر الإرسال، حاول مرة أخرى.','Could not send, try again.'))})
-    .then(function(){b.disabled=false});
+    .then(function(){b.disabled=false;tsReset()});   // a token is used once: a new check after every try
   });
   show(1); window.scrollTo(0,0);
   // the link in the confirmation e-mail (0270): partners.html#lfc=<key> sends the application to the team

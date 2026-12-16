@@ -87,7 +87,7 @@ jobs:
         with: { deno-version: v2.x }
       - name: ZATCA e-invoice tests (XML, hash, signature, QR)
         id: zatca
-        run: deno test --allow-read supabase/functions/_shared/ && deno check supabase/functions/zatca/index.ts supabase/functions/pay/index.ts supabase/functions/translate/index.ts .github/scripts/zatca_retry.ts
+        run: deno test --allow-read supabase/functions/_shared/ && deno check supabase/functions/zatca/index.ts supabase/functions/pay/index.ts supabase/functions/translate/index.ts supabase/functions/lawfirm/index.ts .github/scripts/zatca_retry.ts
       - name: Every Arabic text has an English translation
         id: i18n
         run: python3 app/i18n/extract.py 2> i18n.log; cat i18n.log; grep -q ' 0 missing' i18n.log
@@ -247,7 +247,10 @@ jobs:
           for i in 1 2 3; do npx -y supabase@2.39.2 functions deploy pay --project-ref "$REF" --use-api --no-verify-jwt && { okp=1; break; }; echo "retry $i"; sleep 15; done
           # «translate» (0248): team chat in the reader's language; the gateway checks the login, then it reads the posts as the caller
           for i in 1 2 3; do npx -y supabase@2.39.2 functions deploy translate --project-ref "$REF" --use-api && { okt=1; break; }; echo "retry $i"; sleep 15; done
-          for f in okz:zatca okf:files okp:pay okt:translate; do v=${f%%:*}; [ "${!v:-0}" = 1 ] || { echo "::error::server function ${f#*:} not deployed"; bad=1; }; done
+          # «lawfirm» (0273): the website's law-firm application behind Cloudflare Turnstile; visitors have no login, so no gateway JWT check:
+          # it verifies the Turnstile token itself (secret TURNSTILE_SECRET, set by the owner in Supabase) and refuses everything without it
+          for i in 1 2 3; do npx -y supabase@2.39.2 functions deploy lawfirm --project-ref "$REF" --use-api --no-verify-jwt && { okl=1; break; }; echo "retry $i"; sleep 15; done
+          for f in okz:zatca okf:files okp:pay okt:translate okl:lawfirm; do v=${f%%:*}; [ "${!v:-0}" = 1 ] || { echo "::error::server function ${f#*:} not deployed"; bad=1; }; done
           [ -z "${bad:-}" ] || exit 1
           echo "result=passed" >> "$GITHUB_OUTPUT"
       # the app, admin and demo pages and their parts exactly as tested (not rebuilt), checked against the test job's fingerprint

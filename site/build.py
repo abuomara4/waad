@@ -8,6 +8,14 @@ D = os.path.dirname(os.path.abspath(__file__))
 BASE = 'https://abuomara4.github.io/waad/site/'
 core = open(os.path.join(D, '..', 'app', 'src', 'core.js'), encoding='utf-8').read()
 SB = re.search(r"url: '([^']+)', key: '([^']+)'", core)   # CFG in core.js
+# «I am not a robot» on the law-firm application (Cloudflare Turnstile, 0273). The SITE key is public: paste it here (from the Cloudflare
+# dashboard → Turnstile → the widget). Empty = the form works as before (direct, confirmed by e-mail). The SECRET key never goes in the
+# repo: it is the Supabase Edge Functions secret TURNSTILE_SECRET. Setup and the switch-on step: docs/map/platform.md.
+TURNSTILE_SITE_KEY = ''
+assert re.fullmatch(r'(0x[0-9A-Za-z_-]{10,90}|[0-9]x[0-9A-Za-z_-]{10,90})?', TURNSTILE_SITE_KEY), 'TURNSTILE_SITE_KEY looks wrong'
+# CSP (layout.html __CSP_SCRIPT__ / __CSP_FRAME__): only the partners page lets Turnstile's script and frame in; every other page keeps
+# frame-src 'none'. Its form posts to the Edge Function «lawfirm» on Waad's Supabase, already in connect-src.
+TS = 'https://challenges.cloudflare.com'
 logo = {n: re.search(n + r" = '(data:image/webp;base64,[^']+)'", core).group(1) for n in ('LOGO_D', 'LOGO_L')}
 fav = re.search(r'<link rel="icon" type="image/png" href="(data:image/png;base64,[^"]+)"', open(os.path.join(D, '..', 'app', 'build.py'), encoding='utf-8').read()).group(1)
 layout = open(os.path.join(D, 'layout.html'), encoding='utf-8').read()
@@ -180,6 +188,10 @@ def xl_page(t, code):
         t = t.replace("(ar() ? a : e)", "(ar() ? a : WX(a, e))")
         t = re.sub(r"ar\(\) \? ('(?:[^'\\]|\\.)*') : ('(?:[^'\\]|\\.)*')", lambda m: "ar() ? %s : WX(%s, %s)" % (m.group(1), m.group(1), m.group(2)), t)
         t = t.replace('</head>', '<script>window.WAAD_SITE_XL = %s;</script>\n</head>' % _json.dumps(d, ensure_ascii=False), 1)
+    elif 'window.WAAD_SITE_XL||{}' in t:
+        # a page whose script picks its messages from WAAD_SITE_XL (partners.html): only the texts it holds
+        d = {k: v for k, v in XL_SITE.get(code, {}).items() if "'" + k + "'" in t}
+        t = t.replace('</head>', '<script>window.WAAD_SITE_XL = %s;</script>\n</head>' % _json.dumps(d, ensure_ascii=False), 1)
     return t
 
 for page, out, title, desc in PAGES:
@@ -191,6 +203,7 @@ for page, out, title, desc in PAGES:
     en_url = BASE + 'en/' + ('' if out == 'index.html' else out)
     fill = lambda x, ti, de, u, alt, cur='ar': (x.replace('__BODY__', body).replace('__TITLE__', ti).replace('__DESC__', de).replace('__URL__', u).replace('__ALT__', alt)
                .replace('__AR_URL__', url).replace('__EN_URL__', en_url).replace('__PAGE__', page).replace('__SB_URL__', SB.group(1)).replace('__SB_KEY__', SB.group(2))
+               .replace('__TS_KEY__', TURNSTILE_SITE_KEY).replace('__CSP_SCRIPT__', ' ' + TS if page == 'partners' else '').replace('__CSP_FRAME__', TS if page == 'partners' else "'none'")
                .replace('__XL_ALTS__', xl_alts(out)).replace('__LANG_OPTS__', lang_opts(out, cur)))
     t = fill(layout, title, desc, url, en_url)
     assert not re.search(r'__[A-Z]+__', t), out   # every placeholder filled

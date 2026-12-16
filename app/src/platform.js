@@ -247,6 +247,9 @@ PV.references = async page => {
 const LF_DUP = { license: 'الترخيص', phone: 'الجوال', cr: 'السجل التجاري' };
 PV.lawfirms = async page => {
   const x = await db.rpc('platform_law_firms'), apps = x.applications.filter(a => a.status === 'new');
+  // 0273: the «I am not a robot» switch (Cloudflare Turnstile). The function «lawfirm» says whether it has its secret (never the secret)
+  const capOn = pcan('subs') ? await db.rpc('platform_lawfirm_captcha').catch(() => null) : null;
+  const capReady = capOn === null ? null : await fetch(CFG.url + '/functions/v1/lawfirm', { headers: { apikey: CFG.key } }).then(r => r.ok ? r.json() : {}).then(j => j.ready === true ? 1 : 0).catch(() => -1);
   const form = (f, a) => modal(tr(f ? 'تعديل مكتب' : 'مكتب شريك جديد'), `<div class="fg">${field('اسم المكتب', inp('name', f ? f.name : a ? a.name : '', 'maxlength="200" required'))}${field('الاسم بالإنجليزي', inp('name_en', f ? f.name_en || '' : '', 'maxlength="200" dir="ltr"'))}
       ${field('رقم الترخيص', inp('license_no', f ? f.license_no : a ? a.license_no : '', 'maxlength="60" required dir="ltr"'))}${field('المدينة', inp('city', f ? f.city || '' : a ? a.city || '' : '', 'maxlength="80"'))}
       ${field('تخصصات المكتب مفصولة بفواصل', inp('sp', ((f || a || {}).specialties || []).join('، '), 'maxlength="400"'), 'wide')}${field('نبذة عن المكتب', `<textarea name="about" rows="3" maxlength="1500">${esc(f ? f.about || '' : a ? a.note || '' : '')}</textarea>`, 'wide')}
@@ -257,6 +260,10 @@ PV.lawfirms = async page => {
         specialties: v.sp.split(/[،,]/).map(z => z.trim()).filter(Boolean), about: v.about, email: v.email, phone: v.phone, website: v.website, active: v.active === 'true' } }); toast(tr('تم الحفظ')); platformView(); } });
   page.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h1>${esc(tr('مكاتب المحاماة الشريكة'))}</h1>${pcan('subs') ? `<button class="btn pri" id="lfnew">${esc(tr('+ مكتب شريك'))}</button>` : ''}</div>
     <p class="muted small">${esc(tr('وعد منصة ربط: المنشأة تختار المكتب وتراسله داخل النظام، والمكتب يرد برابط خاص يصله بالبريد. تظهر هنا أعداد الطلبات فقط، ولا يطّلع الفريق على محتواها.'))}</p>
+    ${capOn === null ? '' : `<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">${esc(tr('التحقق من الروبوت في طلبات الانضمام'))}
+        <span class="badge ${capOn ? 'ok' : ''}">${esc(tr(capOn ? 'مفعّل' : 'غير مفعّل'))}</span></h2><button class="btn sm ${capOn ? '' : 'pri'}" id="lfcap">${esc(tr(capOn ? 'إيقاف' : 'تشغيل'))}</button></div>
+      <p class="small muted" style="margin:6px 0 0">${esc(tr('عند التشغيل يغلق الإرسال المباشر ولا يصل إلا طلب اجتاز التحقق'))}. ${esc(tr('شغله بعد وضع المفتاح العام في الموقع والمفتاح السري في الخادم'))}.
+        <span class="badge ${capReady === 1 ? 'ok' : 'bad'}">${esc(tr(capReady === 1 ? 'الخادم جاهز' : capReady === 0 ? 'ينقص الخادم المفتاح السري' : 'تعذر الوصول إلى الخادم'))}</span></p></div>`}
     ${apps.length ? `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('طلبات الانضمام'))} <span class="badge wait num">${apps.length}</span></h2>${pcan('subs') && apps.some(a => !a.verified_at) ? `<button class="btn sm danger" id="lfspam">${esc(tr('رفض غير المتحقق منها كمزعج'))}</button>` : ''}</div>${tbl([{ t: 'مكتب المحاماة', h: a => `<b>${esc(a.name)}</b><div class="small muted">${esc(a.city || '')} · ${esc((a.specialties || []).join('، '))}</div>` },
       { t: 'رقم الترخيص', h: a => `<span class="num" dir="ltr">${esc(a.license_no)}</span>` }, { t: 'للتواصل', h: a => `${esc(a.contact_name)}<div class="small" dir="ltr">${esc(a.email)} · ${esc(a.phone)}</div>` },
       { t: 'التاريخ', h: a => `<span class="num">${esc(String(a.created_at).slice(0, 10))}</span>` },
@@ -270,6 +277,8 @@ PV.lawfirms = async page => {
       { t: '', h: f => pcan('subs') && f.active ? `<button class="btn sm" data-lfi="${f.id}">${esc(tr('إرسال رابط الإعداد'))}</button>` : '' }],
       x.firms, { onRow: pcan('subs'), empty: 'لا توجد مكاتب شريكة بعد' })}</div>`;
   if ($('#lfnew', page)) $('#lfnew', page).onclick = () => form(null, null);
+  if ($('#lfcap', page)) $('#lfcap', page).onclick = () => { if (!capOn && capReady !== 1) return toast(tr('ينقص الخادم المفتاح السري'));
+    busy($('#lfcap', page), async () => { await db.rpc('platform_lawfirm_captcha_set', { p_on: !capOn }); toast(tr('تم الحفظ')); platformView(); }); };
   if (pcan('subs')) bindRows(page, x.firms, f => form(f, null));
   // 0243: the application in full, the verification checklist, and approval once every step is done
   const FT = { individual: 'مكتب محاماة فردي', professional_company: 'شركة محاماة مهنية', foreign: 'مكتب محاماة أجنبي مرخص' };

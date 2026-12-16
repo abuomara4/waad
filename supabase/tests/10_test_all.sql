@@ -8471,6 +8471,70 @@ delete from public.mail_outbox where kind = 'lawapply';
 select set_config('request.headers', '', false);
 reset role;
 
+-- 0273: the application behind Cloudflare Turnstile. The Edge Function «lawfirm» verifies the token, then uses the service-only path
+select t.ok(not has_function_privilege('anon', 'public.law_firm_apply_verified(jsonb, text)', 'execute') and not has_function_privilege('authenticated', 'public.law_firm_apply_verified(jsonb, text)', 'execute')
+  and has_function_privilege('service_role', 'public.law_firm_apply_verified(jsonb, text)', 'execute'), 'law firms (0273): only the server (service key) calls the verified path');
+select t.ok(not has_function_privilege('anon', 'public.law_firm_apply_do(jsonb, text)', 'execute') and not has_function_privilege('authenticated', 'public.law_firm_apply_do(jsonb, text)', 'execute')
+  and not has_function_privilege('service_role', 'public.law_firm_apply_do(jsonb, text)', 'execute'), 'law firms (0273): the checks behind both paths cannot be called directly');
+set role anon;
+select t.err($$select public.law_firm_apply_verified(jsonb_build_object('name', 'مكتب التحقق 0273', 'license_no', 'TS-0273', 'firm_type', 'individual', 'city', 'الرياض', 'address', 'حي النخيل شارع 7', 'lawyers_count', 1,
+  'specialties', jsonb_build_array('عمالي'), 'contact', 'محام التحقق', 'email', 'anon@ts0273.sa', 'phone', '0551230273', 'applicant_role', 'owner', 'applicant_license', 'AL-0273',
+  'consents', jsonb_build_object('licence', true, 'confidential', true, 'accurate', true, 'verify', true)), '198.51.100.80')$$, 'permission denied', 'law firms (0273): a visitor cannot skip the robot check by calling the server path');
+select t.err($$select public.platform_lawfirm_captcha_set(true)$$, 'permission denied', 'law firms (0273): a visitor cannot turn the robot check off or on');
+reset role;
+select t.ok(not (select lawfirm_captcha from public.platform_settings), 'law firms (0273): the robot check starts off, so the form keeps working until the owner sets it up');
+-- the server path: the address the function passes counts toward the five a day per device; the e-mail confirmation stays
+set role service_role;
+select public.law_firm_apply_verified(jsonb_build_object('name', 'مكتب التحقق 0273', 'license_no', 'TS-0273', 'firm_type', 'individual', 'city', 'الرياض', 'address', 'حي النخيل شارع 7', 'lawyers_count', 1,
+  'specialties', jsonb_build_array('عمالي'), 'contact', 'محام التحقق', 'email', 'ts' || g || '@ts0273.sa', 'phone', '0551230273', 'applicant_role', 'owner', 'applicant_license', 'AL-0273',
+  'consents', jsonb_build_object('licence', true, 'confidential', true, 'accurate', true, 'verify', true)), '198.51.100.80') from generate_series(1, 5) g;
+reset role;
+select t.ok((select count(*) = 5 from public.law_firm_applications where license_no = 'TS-0273' and status = 'unconfirmed')
+  and (select count(*) = 5 from public.mail_outbox where kind = 'lawapply' and to_email like '%@ts0273.sa'), 'law firms (0273): a verified application still waits for its e-mail confirmation');
+set role service_role;
+select t.err($$select public.law_firm_apply_verified(jsonb_build_object('name', 'مكتب التحقق 0273', 'license_no', 'TS-0273', 'firm_type', 'individual', 'city', 'الرياض', 'address', 'حي النخيل شارع 7', 'lawyers_count', 1,
+  'specialties', jsonb_build_array('عمالي'), 'contact', 'محام التحقق', 'email', 'ts6@ts0273.sa', 'phone', '0551230273', 'applicant_role', 'owner', 'applicant_license', 'AL-0273',
+  'consents', jsonb_build_object('licence', true, 'confidential', true, 'accurate', true, 'verify', true)), '198.51.100.80')$$, 'هذا الجهاز', 'law firms (0273): the server path keeps the five-a-day limit per device');
+select t.err($$select public.law_firm_apply_verified(jsonb_build_object('name', 'مكتب التحقق 0273', 'license_no', 'TS-0273', 'firm_type', 'individual', 'city', 'الرياض', 'address', 'حي النخيل شارع 7', 'lawyers_count', 1,
+  'specialties', jsonb_build_array('عمالي'), 'contact', 'محام التحقق', 'email', 'ts7@ts0273.sa', 'phone', '0551230273', 'applicant_role', 'owner', 'applicant_license', 'AL-0273',
+  'consents', jsonb_build_object('licence', true, 'confidential', true, 'accurate', true, 'verify', true)), '1.2.3.4; drop')$$, 'bad address', 'law firms (0273): a malformed address is refused');
+reset role;
+-- the owner's switch (admin site): from then on the direct anon path is closed, the verified path keeps working
+select set_config('request.jwt.claim.sub', '99999999-9999-9999-9999-999999999999', false); set role authenticated;
+select t.err($$select public.platform_lawfirm_captcha_set(true)$$, '42501|غير مصرح', 'law firms (0273): only the platform team turns the robot check on');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select public.platform_lawfirm_captcha_set(true) as lfon \gset
+select t.ok(:'lfon'::boolean and public.platform_lawfirm_captcha(), 'law firms (0273): the platform team turns the robot check on');
+reset role;
+select set_config('request.headers', '{"cf-connecting-ip":"198.51.100.81"}', false);
+set role anon;
+select t.err($$select public.law_firm_apply(jsonb_build_object('name', 'مكتب التحقق 0273', 'license_no', 'TS-0273', 'firm_type', 'individual', 'city', 'الرياض', 'address', 'حي النخيل شارع 7', 'lawyers_count', 1,
+  'specialties', jsonb_build_array('عمالي'), 'contact', 'محام التحقق', 'email', 'direct@ts0273.sa', 'phone', '0551230273', 'applicant_role', 'owner', 'applicant_license', 'AL-0273',
+  'consents', jsonb_build_object('licence', true, 'confidential', true, 'accurate', true, 'verify', true)))$$, 'لست روبوتا', 'law firms (0273): with the robot check on, the direct path is refused');
+reset role;
+set role service_role;
+select public.law_firm_apply_verified(jsonb_build_object('name', 'مكتب التحقق 0273', 'license_no', 'TS-0273', 'firm_type', 'individual', 'city', 'الرياض', 'address', 'حي النخيل شارع 7', 'lawyers_count', 1,
+  'specialties', jsonb_build_array('عمالي'), 'contact', 'محام التحقق', 'email', 'after@ts0273.sa', 'phone', '0551230273', 'applicant_role', 'owner', 'applicant_license', 'AL-0273',
+  'consents', jsonb_build_object('licence', true, 'confidential', true, 'accurate', true, 'verify', true)), '198.51.100.82');
+reset role;
+select t.ok(exists(select 1 from public.law_firm_applications where email = 'after@ts0273.sa' and status = 'unconfirmed')
+  and not exists(select 1 from public.law_firm_applications where email = 'direct@ts0273.sa'), 'law firms (0273): with the robot check on, only verified applications come in');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select t.ok(not public.platform_lawfirm_captcha_set(false), 'law firms (0273): the switch turns back off');
+reset role;
+set role anon;
+select public.law_firm_apply(jsonb_build_object('name', 'مكتب التحقق 0273', 'license_no', 'TS-0273', 'firm_type', 'individual', 'city', 'الرياض', 'address', 'حي النخيل شارع 7', 'lawyers_count', 1,
+  'specialties', jsonb_build_array('عمالي'), 'contact', 'محام التحقق', 'email', 'direct@ts0273.sa', 'phone', '0551230273', 'applicant_role', 'owner', 'applicant_license', 'AL-0273',
+  'consents', jsonb_build_object('licence', true, 'confidential', true, 'accurate', true, 'verify', true)));
+reset role;
+select t.ok(exists(select 1 from public.law_firm_applications where email = 'direct@ts0273.sa'), 'law firms (0273): switched off, the direct path works as before');
+delete from public.mail_outbox where kind = 'lawapply' and to_email like '%@ts0273.sa';
+delete from public.law_firm_applications where license_no = 'TS-0273';
+delete from public.law_firm_apply_hits;
+select set_config('request.headers', '', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false);
+
 
 -- ===== review round 2: hr =====
 reset role;

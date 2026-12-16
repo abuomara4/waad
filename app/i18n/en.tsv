@@ -251,6 +251,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أرسل الطلب للمالك	Send the request to the owner
 أرسل الطلب للموردين ثم أدخل عرض كل مورد	send the request to suppliers, then enter each supplier's offer
 أرسل الطلب مرة أخرى	send the application again
+أرسل الطلب من صفحة الموقع بعد التحقق من أنك لست روبوتا	Send the application from the website page after the check that you are not a robot
 أرسل بالواتساب	Send on WhatsApp
 أرسل رابطك لمنشأة تعرفها	Send your link to a company you know
 أرسل طلبك غدا أو تواصل معنا	send your application tomorrow or contact us
@@ -2788,6 +2789,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التحقق بخطوتين للإدارة	Two-step verification for management
 التحقق بخطوتين مطلوب	Two-step verification required
 التحقق قبل القبول	Verification before approval
+التحقق من الروبوت في طلبات الانضمام	Robot check on join applications
 التحقق من الموقع	Location check
 التحقيق	Investigation
 التحقيق الشفهي فقط للمخالفات البسيطة التي جزاؤها إنذار أو غرامة لا تزيد على أجر يوم	Oral questioning is only for minor violations punished by a warning or a fine of up to one day's wage
@@ -3131,6 +3133,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الحي	District
 الحي والشارع	district and street
 الخادم	the server is
+الخادم جاهز	Server ready
 الخارج	Out
 الخاصية	Attribute
 الخبر	Khobar
@@ -6084,6 +6087,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تعذر التأكد من الدفع الآن	The payment could not be confirmed right now
 تعذر التسليم	Delivery failed
 تعذر النسخ	Copy failed
+تعذر الوصول إلى الخادم	Could not reach the server
 تعذر تحميل نموذج الدفع	The payment form could not be loaded
 تعذرت	Failed
 تعذرت قراءة الملف	The file could not be read
@@ -6868,6 +6872,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حد للمطالبة الواحدة وحد شهري	a per-claim limit and a monthly limit
 حد ملفات المنشأة	Company file limit
 حد نسيان البصمة بين	Forgotten-fingerprint limit between
+حدث الصفحة وحاول مرة أخرى	reload the page and try again
 حدث خطأ غير متوقع	An unexpected error occurred
 حدد آخر يوم عمل	Set the last working day
 حدد أيام التمديد	Set the extension days
@@ -8284,6 +8289,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 شطب دين معدوم	Write off a bad debt
 شطب مخزون	Inventory write-down
 شعار المنشأة	Company logo
+شغله بعد وضع المفتاح العام في الموقع والمفتاح السري في الخادم	Turn it on after the site key is in the website and the secret key is on the server
 شغّل الإهلاك بالترتيب	run depreciation in order
 شقيقة	sister
 شكرا	Thank you
@@ -8994,6 +9000,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 عند التحديد يرى موظفي هذه الفروع ومستنداتها فقط، وسجله هو دائما.	When ticked, they see only these branches' staff and documents, and always their own record.
 عند التسجيل أضف الرقم الضريبي في إعدادات المنشأة	Once registered, add the VAT number in the company settings
 عند التسليم سجّل اسم المستلم وتوقيعه أو صورة	At the door, record the receiver's name and signature or a photo
+عند التشغيل يغلق الإرسال المباشر ولا يصل إلا طلب اجتاز التحقق	When on, direct sending is closed and only applications that passed the check come in
 عند التفعيل يحصل موقعك على شيفرة قصيرة تضيف زر محادثة	Once switched on, your website gets a short code that adds a chat button
 عند التنفيذ يتحرك الموعد التالي تلقائيا	when done, the next date moves automatically
 عند الحفظ يصل المكتب بريد برمز المكتب ورابط إعداد حساب مديره	On saving, the firm gets an e-mail with its code and the set-up link for its manager account
@@ -13535,6 +13542,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ينشئ حساباً بنفس البريد ثم يُدخل الرمز	they create an account with the same email, then enter the code
 ينفد بعد	runs out in
 ينفد في	Runs out on
+ينقص الخادم المفتاح السري	The server is missing the secret key
 ينقصه	Missing
 ينقل صافي ربح السنة	Moves the year's net profit
 يوافق الزميل أولا	The colleague accepts first

@@ -76,6 +76,53 @@ with sync_playwright() as pw:
     ok('السابعة والسبعون' in sa('المادة السابعة والسبعين'), 'website assistant: an article by its name in words')
     ok('أُلغيت' in sa('المادة 156'), 'website assistant: a repealed article says so, with its decree')
     r = sa('كم مدة فترة التجربة'); ok('180' in r and 'التجربة المجانية' not in r and g.locator('#aspanel .asm.bot').last.locator('details.aslawx').count() == 1, 'website assistant: «probation period» is the Labor Law (not the free trial), with the article\'s official text')
+    # the law-firm application and Cloudflare Turnstile (0273). Without a site key: no widget, the direct path, no CSP error
+    import json as _json
+    csp = []
+    g.on('console', lambda m: csp.append(m.text) if 'Content Security Policy' in m.text else None)
+    def lf_fill(pg):
+        pg.fill('#lfap [name=name]', 'مكتب الاختبار'); pg.select_option('#lfap [name=ft]', 'individual'); pg.fill('#lfap [name=lic]', 'L-12345')
+        pg.select_option('#lfap [name=city]', 'الرياض'); pg.fill('#lfap [name=addr]', 'حي العليا شارع 5'); pg.fill('#lfap [name=cnt]', '2'); pg.check('#lfap [name=sp] >> nth=0')
+        pg.click('#lfnext'); pg.fill('#lfap [name=contact]', 'محام الاختبار'); pg.select_option('#lfap [name=role]', 'owner'); pg.fill('#lfap [name=plic]', 'AL-123')
+        pg.fill('#lfap [name=phone]', '0551234567'); pg.fill('#lfap [name=email]', 'firm@example.com'); pg.click('#lfnext')
+        for c in ('c1', 'c2', 'c3', 'c4'): pg.check('#lfap [name=%s]' % c)
+    part = open(os.path.join(SITE, 'partners.html'), encoding='utf-8').read()
+    sb = re.search(r"fetch\('(https://[^/']+)/rest/v1/rpc/law_firm_apply'", part).group(1)
+    ok("var TSK=''" in part and 'frame-src https://challenges.cloudflare.com;' in part and "frame-src 'none';" in open(os.path.join(SITE, 'index.html'), encoding='utf-8').read(),
+       'partners (0273): no site key yet; only the partners page lets Cloudflare Turnstile in (script and frame)')
+    sent = []
+    def lf_route(r):
+        if r.request.method == 'OPTIONS': return r.fulfill(status=204, headers={'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS'})
+        sent.append((r.request.url, r.request.post_data or ''))
+        if r.request.url.endswith('/functions/v1/lawfirm') and len([1 for u, _ in sent if u.endswith('/functions/v1/lawfirm')]) == 1:
+            return r.fulfill(status=400, headers={'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json'}, body=_json.dumps({'code': 'robot', 'message': 'x'}))
+        r.fulfill(status=200 if 'functions' in r.request.url else 204, headers={'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json'}, body='{"ok":true}' if 'functions' in r.request.url else '')
+    page_on = part.replace("var TSK=''", "var TSK='1x00000000000000000000AA'")   # Cloudflare's public always-passes test key
+    c.route('https://waad.test/partners.html', lambda r: r.fulfill(status=200, content_type='text/html; charset=utf-8', body=page_on))
+    c.route('https://waad.test/p0.html', lambda r: r.fulfill(status=200, content_type='text/html; charset=utf-8', body=part))
+    c.route(sb + '/**', lf_route)
+    # a stand-in for Cloudflare's script (offline): renders a box, hands out a token, counts resets
+    ts_js = """window.TS={renders:[],resets:0};window.turnstile={render:function(el,o){var e=document.querySelector(el);e.innerHTML='<div class=ts-box>ok</div>';TS.renders.push(o);
+      setTimeout(function(){o.callback('tok-'+(TS.resets+1))},10);return 'w1'},reset:function(){TS.resets++;var o=TS.renders[TS.renders.length-1];setTimeout(function(){o.callback('tok-'+(TS.resets+1))},10)}};
+      (function(){var s=[].slice.call(document.scripts).filter(function(x){return /turnstile/.test(x.src)})[0];var cb=s&&/onload=([a-zA-Z_]+)/.exec(s.src);if(cb)setTimeout(function(){window[cb[1]]()},0)})();"""
+    c.route('https://challenges.cloudflare.com/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body=ts_js))
+    g.goto('https://waad.test/p0.html'); g.wait_for_selector('#lfap'); lf_fill(g)
+    ok(g.locator('#lfts').is_hidden(), 'partners (0273): without a site key the robot check is not shown')
+    g.click('#lfsend'); g.locator('#lfmsg', has_text='بقيت خطوة').wait_for(timeout=5000)
+    ok(any(u.endswith('/rest/v1/rpc/law_firm_apply') for u, _ in sent) and not any('functions' in u for u, _ in sent), 'partners (0273): without a site key the form sends as before (direct, confirmed by e-mail)')
+    # with a site key: the widget (explicit render, Arabic, the form's action), its token to the Edge Function, a new check after a failure
+    sent.clear(); csp_before = len(csp)
+    g.goto('https://waad.test/partners.html'); g.wait_for_selector('#lfap'); lf_fill(g); g.wait_for_selector('#lftsw .ts-box', timeout=5000)
+    o = g.evaluate('TS.renders[0]')
+    ok(g.locator('#lfts').is_visible() and o['sitekey'] == '1x00000000000000000000AA' and o['action'] == 'lawfirm_apply' and o['language'] == 'ar',
+       'partners (0273): with a site key the robot check shows on the last step (explicit render, Arabic, action lawfirm_apply)')
+    g.wait_for_timeout(50); g.click('#lfsend'); g.locator('#lfmsg', has_text='لست روبوتا').wait_for(timeout=5000)
+    ok(g.evaluate('TS.resets') == 1, 'partners (0273): a refused application shows the reason and asks for a new check')
+    g.wait_for_timeout(50); g.click('#lfsend'); g.locator('#lfmsg', has_text='بقيت خطوة').wait_for(timeout=5000)
+    fn = [_json.loads(b) for u, b in sent if u.endswith('/functions/v1/lawfirm')]
+    ok(len(fn) == 2 and fn[0]['token'] == 'tok-1' and fn[1]['token'] == 'tok-2' and fn[1]['p']['email'] == 'firm@example.com' and fn[1]['p']['consents']['verify'] is True
+       and not any(u.endswith('/rest/v1/rpc/law_firm_apply') for u, _ in sent), 'partners (0273): the application and a fresh token go to the Edge Function only, never the direct path')
+    ok(not csp, 'partners (0273): no Content-Security-Policy error with the robot check off or on %s' % csp[:2])
     b.close()
 print('%d failed' % len(fails))
 sys.exit(1 if fails else 0)
