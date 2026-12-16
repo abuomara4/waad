@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="f6f507c7502b">
+<meta name="waad-build" content="cdc129f60dbb">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -766,7 +766,7 @@ html[lang=zh] body,html[lang=zh] .a4,html[lang=zh] button,html[lang=zh] input,ht
 <script>window.WAAD_CONFIG = { url: 'https://demo.invalid', key: 'demo', demo: 'demo-data.json' };</script>
 <script>
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-35f8ea8262.js", "en": "chunks/en-0cbffd4268.js", "tools": "chunks/tools-976af08099.js", "xl_ur": "chunks/xl_ur-d80182f0e6.js", "xl_hi": "chunks/xl_hi-ba004c62e2.js", "xl_tl": "chunks/xl_tl-fb5c6100e2.js", "xl_bn": "chunks/xl_bn-60ff85a047.js", "xl_zh": "chunks/xl_zh-fe8be4a147.js", "akx_ur": "chunks/akx_ur-23553835ad.js", "akx_hi": "chunks/akx_hi-62bfbf6242.js", "akx_tl": "chunks/akx_tl-cb2aa343a8.js", "akx_bn": "chunks/akx_bn-98099c8908.js", "akx_zh": "chunks/akx_zh-f1d3d963b4.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-35f8ea8262.js", "en": "chunks/en-b9a706401d.js", "tools": "chunks/tools-976af08099.js", "xl_ur": "chunks/xl_ur-4e5d75cb9c.js", "xl_hi": "chunks/xl_hi-d62d557cd2.js", "xl_tl": "chunks/xl_tl-2d890f233f.js", "xl_bn": "chunks/xl_bn-5b1d2f3a85.js", "xl_zh": "chunks/xl_zh-74a6d0a5ba.js", "akx_ur": "chunks/akx_ur-23553835ad.js", "akx_hi": "chunks/akx_hi-62bfbf6242.js", "akx_tl": "chunks/akx_tl-cb2aa343a8.js", "akx_bn": "chunks/akx_bn-98099c8908.js", "akx_zh": "chunks/akx_zh-f1d3d963b4.js"};
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
@@ -3374,7 +3374,7 @@ VIEWS['#/eos'] = async page => {
             ${field('إلى حساب الصرف (دائن)', `<select name="cr">${cash.map(a => opt(a.code, a.code + ' · ' + a.name, '1120')).join('')}</select>`, 'wide')}</div>
             <p class="muted small">${esc(tr('يُنشأ قيد يومية مرحّل باسم الموظف. اختر الحسابين حسب سياسة منشأتك المحاسبية.'))}</p>`, {
             ok: 'ترحيل', onOk: async f => { if (!(+f.amt > 0)) throw new Error('أدخل مبلغا أكبر من صفر');
-              await db.rpc('post_manual_journal', { p_company: S.cid, p_date: f.d, p_memo: tr('مخالصة نهائية') + ' · ' + e.full_name + ' (' + e.emp_no + ')', p_lines: [{ a: f.dr, d: +f.amt, c: 0 }, { a: f.cr, d: 0, c: +f.amt }] });
+              await db.rpc('post_manual_journal', { p_company: S.cid, p_date: f.d, p_memo: tr('مخالصة نهائية') + ' · ' + e.full_name + ' (' + e.emp_no + ')', p_lines: [{ a: f.dr, d: +f.amt, c: 0, br: e.branch_id || null }, { a: f.cr, d: 0, c: +f.amt, br: e.branch_id || null }] });   // the employee's branch (0272)
               toast(tr('رُحّل قيد المخالصة')); } }); };
         return;
       }
@@ -7842,13 +7842,14 @@ VIEWS['#/payments'] = async page => {
   if ($('#pout', page)) $('#pout', page).onclick = () => paymentForm({ dir: 'out' });
   // an expense paid directly (rent, utilities, fees…) with no supplier: a posted entry, expense account against cash/bank
   if ($('#pexp', page)) $('#pexp', page).onclick = async () => {
-    const [acs, cash] = await Promise.all([accounts(), cashAccounts()]), ex = acs.filter(a => !a.is_header && a.type === 'exp');
+    const [acs, cash, jb] = await Promise.all([accounts(), cashAccounts(), jlBranches()]), ex = acs.filter(a => !a.is_header && a.type === 'exp');
     modal(tr('صرف مصروف عام'), `<div class="fg">${field('حساب المصروف', `<select name="dr" required>${ex.map(a => opt(a.code, a.code + ' · ' + a.name)).join('')}</select>`, 'wide')}
       ${field('المبلغ', inp('amt', '', 'type="number" step="0.01" min="0.01" required'))}${field('من حساب', `<select name="cr">${cash.map(a => opt(a.code, a.code + ' · ' + a.name, '1120')).join('')}</select>`)}
-      ${field('التاريخ', `<input type="date" name="d" value="${today()}" max="${today()}">`)}${field('البيان', inp('memo', '', 'required maxlength="200" placeholder="' + esc(tr('مثل: إيجار المكتب لشهر نوفمبر')) + '"'), 'wide')}</div>
+      ${field('التاريخ', `<input type="date" name="d" value="${today()}" max="${today()}">`)}${jb.list.length ? field('الفرع', jlBrSel(jb)) : ''}${field('البيان', inp('memo', '', 'required maxlength="200" placeholder="' + esc(tr('مثل: إيجار المكتب لشهر نوفمبر')) + '"'), 'wide')}</div>
       <p class="muted small">${esc(tr('لمصروف لا يخص موردا مسجلا. لفاتورة مورد استخدم «سند صرف». ضريبة المدخلات تُسجّل من فاتورة مشتريات.'))}</p>`, {
-      ok: 'ترحيل', onOk: async f => { if (!(+f.amt > 0)) throw new Error('أدخل مبلغا أكبر من صفر');
-        await db.rpc('post_manual_journal', { p_company: S.cid, p_date: f.d, p_memo: f.memo, p_lines: [{ a: f.dr, d: +f.amt, c: 0 }, { a: f.cr, d: 0, c: +f.amt }] }); toast(tr('رُحّل المصروف')); route(); } }); };
+      ok: 'ترحيل', onOk: async (f, dd) => { if (!(+f.amt > 0)) throw new Error('أدخل مبلغا أكبر من صفر');
+        const br = jlBrRead(dd);
+        await db.rpc('post_manual_journal', { p_company: S.cid, p_date: f.d, p_memo: f.memo, p_lines: [{ a: f.dr, d: +f.amt, c: 0, br }, { a: f.cr, d: 0, c: +f.amt, br }] }); toast(tr('رُحّل المصروف')); route(); } }); };
 };
 async function paymentForm({ dir, party, doc, amount }) {
   const D = dir === 'in' ? DOCS.sales : DOCS.purchases;
@@ -7884,8 +7885,8 @@ VIEWS['#/journal'] = async (page, arg, q) => {
       <select name="src" style="width:auto" aria-label="${esc(tr('المصدر'))}"><option value="">${esc(tr('كل المصادر'))}</option>${Object.keys(SRC).map(k => opt(k, tr(SRC[k]), js)).join('')}</select><button class="btn sm">${esc(tr('تصفية'))}</button>${jf || jt0 || js ? `<a class="btn sm" href="#/journal">${esc(tr('إلغاء التصفية'))}</a>` : ''}</form>
     ${tbl([{ t: 'الرقم', h: j => `<span class="num">${esc(j.no)}</span>` }, { t: 'التاريخ', h: j => fdate(j.date) }, { t: 'البيان', k: 'memo' }, { t: 'المبلغ', r: 1, h: j => jt[j.id] != null ? money(jt[j.id]) : '—' }, { t: 'المصدر', h: j => `<span class="badge">${esc(SRC[j.source] || j.source)}</span>` + (reversed.has(j.id) ? ' <span class="badge bad">معكوس</span>' : '') }], jes, { empty: 'لا توجد قيود', onRow: true })}`;
   bindRows(page, jes, async j => {
-    const ls = await db.get('journal_lines', { entry_id: 'eq.' + j.id, order: 'id' });
-    const d = modal('قيد ' + j.no, `<p>${esc(j.memo)} · ${fdate(j.date)}</p>${tbl([{ t: 'الحساب', h: l => esc(l.account_code + ' · ' + (am[l.account_code] || '')) + (l.memo ? `<div class="small muted">${esc(l.memo)}</div>` : '') }, { t: 'مدين', r: 1, h: l => n0(l.debit) ? money(l.debit) : '' }, { t: 'دائن', r: 1, h: l => n0(l.credit) ? money(l.credit) : '' }], ls)}
+    const [ls, brs] = await Promise.all([db.get('journal_lines', { entry_id: 'eq.' + j.id, order: 'id' }), branchesList()]), bm = {}; brs.forEach(b => bm[b.id] = b);
+    const d = modal('قيد ' + j.no, `<p>${esc(j.memo)} · ${fdate(j.date)}</p>${tbl([{ t: 'الحساب', h: l => esc(l.account_code + ' · ' + (am[l.account_code] || '')) + (l.memo ? `<div class="small muted">${esc(l.memo)}</div>` : '') }, { t: 'مدين', r: 1, h: l => n0(l.debit) ? money(l.debit) : '' }, { t: 'دائن', r: 1, h: l => n0(l.credit) ? money(l.credit) : '' }].concat(brs.length ? [{ t: 'الفرع', h: l => l.branch_id && bm[l.branch_id] ? esc(bm[l.branch_id].code + ' · ' + brName(bm[l.branch_id])) : `<span class="muted">${esc(tr('بلا فرع'))}</span>` }] : []), ls)}
       ${j.source === 'manual' && !reversed.has(j.id) && can('jepost') ? '<button type="button" class="btn danger sm" id="rv" style="margin-top:12px">عكس القيد</button>' : ''}`);
     if ($('#rv', d)) $('#rv', d).onclick = async () => { try { await db.rpc('reverse_journal', { p_entry: j.id, p_date: today() }); d.close(); toast('عُكس القيد'); route(); } catch (e) { showErr($('#merr', d), e); } };
   });
@@ -7895,10 +7896,11 @@ VIEWS['#/journal'] = async (page, arg, q) => {
   if ($('#nj', page)) $('#nj', page).onclick = async () => {
     const post = acc.filter(a => !a.is_header); const ao = '<option value="">—</option>' + post.map(a => opt(a.code, a.code + ' · ' + a.name)).join('');
     const ccs = (await ccList()).filter(c => c.active), co = ccs.length ? `<option value="">—</option>${ccs.map(c => opt(c.id, ccName(c))).join('')}` : '';
-    const row = () => `<tr><td><select data-a>${ao}</select></td><td><input data-d type="number" step="0.01" min="0" style="width:120px"></td><td><input data-c type="number" step="0.01" min="0" style="width:120px"></td>${co ? `<td><select data-cc style="width:150px">${co}</select></td>` : ''}${typeof dimCells === 'function' ? dimCells({}) : ''}<td><input data-m maxlength="200" placeholder="${esc(tr('بيان السطر'))}" style="min-width:140px"></td><td><button type="button" class="btn sm" data-jx aria-label="${esc(tr('حذف السطر'))}">×</button></td></tr>`;
-    const d = modal('قيد يدوي', `<div class="fg">${field('التاريخ', `<input type="date" name="date" value="${today()}">`)}${field('البيان', inp('memo'))}</div><div style="height:10px"></div><div class="tw"><table class="lines"><thead><tr><th>الحساب</th><th>مدين</th><th>دائن</th>${co ? '<th>مركز التكلفة</th>' : ''}${typeof dimHeads === 'function' ? dimHeads() : ''}<th>${esc(tr('البيان'))}</th><th></th></tr></thead><tbody id="jl">${row()}${row()}</tbody><tfoot><tr><td>${esc(tr('الإجمالي'))}</td><td class="num" id="jtd">0.00</td><td class="num" id="jtc">0.00</td>${co ? '<td></td>' : ''}<td></td><td></td></tr><tr><td>الفرق</td><td colspan="${co ? 3 : 2}" class="num" id="jd">0.00</td><td></td><td></td></tr></tfoot></table></div><button type="button" class="btn sm" id="ja" style="margin-top:8px">+ سطر</button>`, {
+    const jb = await jlBranches(), bo = jb.list.length > 0;   // a branch per line (0272); a member limited to branches must pick one of his
+    const row = () => `<tr><td><select data-a>${ao}</select></td><td><input data-d type="number" step="0.01" min="0" style="width:120px"></td><td><input data-c type="number" step="0.01" min="0" style="width:120px"></td>${co ? `<td><select data-cc style="width:150px">${co}</select></td>` : ''}${bo ? `<td>${jlBrSel(jb)}</td>` : ''}${typeof dimCells === 'function' ? dimCells({}) : ''}<td><input data-m maxlength="200" placeholder="${esc(tr('بيان السطر'))}" style="min-width:140px"></td><td><button type="button" class="btn sm" data-jx aria-label="${esc(tr('حذف السطر'))}">×</button></td></tr>`;
+    const d = modal('قيد يدوي', `<div class="fg">${field('التاريخ', `<input type="date" name="date" value="${today()}">`)}${field('البيان', inp('memo'))}</div><div style="height:10px"></div><div class="tw"><table class="lines"><thead><tr><th>الحساب</th><th>مدين</th><th>دائن</th>${co ? '<th>مركز التكلفة</th>' : ''}${bo ? `<th>${esc(tr('الفرع'))}</th>` : ''}${typeof dimHeads === 'function' ? dimHeads() : ''}<th>${esc(tr('البيان'))}</th><th></th></tr></thead><tbody id="jl">${row()}${row()}</tbody><tfoot><tr><td>${esc(tr('الإجمالي'))}</td><td class="num" id="jtd">0.00</td><td class="num" id="jtc">0.00</td>${co ? '<td></td>' : ''}${bo ? '<td></td>' : ''}<td></td><td></td></tr><tr><td>الفرق</td><td colspan="${co ? 3 : 2}" class="num" id="jd">0.00</td><td></td><td></td></tr></tfoot></table></div><button type="button" class="btn sm" id="ja" style="margin-top:8px">+ سطر</button>`, {
       wide: true, ok: 'ترحيل', onOk: async f => {
-        const lines = $$('#jl tr', d).map(tr => ({ a: $('[data-a]', tr).value, d: +$('[data-d]', tr).value || 0, c: +$('[data-c]', tr).value || 0, cc: $('[data-cc]', tr) ? $('[data-cc]', tr).value || null : null, m: $('[data-m]', tr).value.trim() || null, dims: typeof dimRead === 'function' ? dimRead(tr) : undefined })).filter(l => l.a && (l.d || l.c));
+        const lines = $$('#jl tr', d).map(tr => ({ a: $('[data-a]', tr).value, d: +$('[data-d]', tr).value || 0, c: +$('[data-c]', tr).value || 0, cc: $('[data-cc]', tr) ? $('[data-cc]', tr).value || null : null, br: jlBrRead(tr), m: $('[data-m]', tr).value.trim() || null, dims: typeof dimRead === 'function' ? dimRead(tr) : undefined })).filter(l => l.a && (l.d || l.c));
         if (lines.some(l => l.d && l.c)) throw new Error('السطر الواحد إما مدين أو دائن');
         const dd = r2(lines.reduce((a, l) => a + l.d, 0)), cc = r2(lines.reduce((a, l) => a + l.c, 0));
         if (lines.length < 2 || dd !== cc) throw new Error('القيد غير متوازن');
@@ -7946,20 +7948,24 @@ VIEWS['#/reports'] = async (page, arg, q) => {
   // accountant without «financial statements» opening the trial balance got the aging report)
   const denied = q.get('r') && q.get('r') !== r;
   const from = q.get('from') || today().slice(0, 4) + '-01-01', to = q.get('to') || today();
-  const acc = await accounts();
+  const [acc, brs, bsc] = await Promise.all([accounts(), branchesList(), brScope()]);
   const ranged = ['is', 'cf', 'vat', 'ledger'].includes(r);
+  // 0272: the statements by branch: a member who sees every branch picks one (or the company-level lines); a limited one sees only his
+  const NIL = '00000000-0000-0000-0000-000000000000', brPick = ['tb', 'is', 'bs'].includes(r) && !bsc.limited && brs.length > 0, brq = brPick && q.get('br') || null;
+  const brSel = brPick ? `<select name="br" style="width:auto" aria-label="${esc(tr('الفرع'))}"><option value="">${esc(tr('كل الفروع'))}</option>${brs.map(b => opt(b.id, b.code + ' · ' + brName(b), brq)).join('')}${opt(NIL, tr('بلا فرع'), brq)}</select>` : '';
   page.innerHTML = `<div class="head"><div><h1>التقارير</h1></div></div>${denied ? `<div class="note bad">${esc(tr('لا تملك صلاحية هذا التقرير. يمنحها مالك المنشأة أو المدير المالي.'))}</div>` : ''}<div class="seg" style="margin-bottom:14px">${tabs.map(t => `<a href="#/reports?r=${t[0]}" class="${t[0] === r ? 'on' : ''}">${t[1]}</a>`).join('')}</div>
     <form id="rf" class="row card" style="padding:12px">${r === 'ledger' ? `<select name="code" style="width:auto">${acc.filter(a => !a.is_header).map(a => opt(a.code, a.code + ' · ' + a.name, q.get('code') || '1120')).join('')}</select>` : ''}
-      ${ranged ? `<label style="margin:0">من</label><input type="date" name="from" value="${from}" style="width:auto">` : ''}<label style="margin:0">${ranged ? 'إلى' : 'حتى تاريخ'}</label><input type="date" name="to" value="${to}" style="width:auto"><button class="btn">عرض</button><button type="button" class="btn" id="rxls">Excel</button><button type="button" class="btn" id="rprint">طباعة</button></form><div id="rb">جاري التحميل…</div>`;
+      ${ranged ? `<label style="margin:0">من</label><input type="date" name="from" value="${from}" style="width:auto">` : ''}<label style="margin:0">${ranged ? 'إلى' : 'حتى تاريخ'}</label><input type="date" name="to" value="${to}" style="width:auto">${brSel}<button class="btn">عرض</button><button type="button" class="btn" id="rxls">Excel</button><button type="button" class="btn" id="rprint">طباعة</button></form><div id="rb">جاري التحميل…</div>`;
   $('#rxls', page).onclick = () => tablesXlsx($('#rb', page), tabs.find(t => t[0] === r)[1] + ' ' + to);
-  $('#rprint', page).onclick = () => printBlock($('#rb', page), tabs.find(t => t[0] === r)[1] + (ranged ? ' من ' + from + ' إلى ' + to : ' حتى ' + to) + (r === 'ledger' ? ' · ' + ($('select[name=code] option:checked', page) || {}).textContent : ''));
-  $('#rf', page).onsubmit = e => { e.preventDefault(); const f = formData(e.target); location.hash = '#/reports?' + qs(Object.assign({ r }, f)); };
+  $('#rprint', page).onclick = () => printBlock($('#rb', page), tabs.find(t => t[0] === r)[1] + (ranged ? ' من ' + from + ' إلى ' + to : ' حتى ' + to) + (r === 'ledger' ? ' · ' + ($('select[name=code] option:checked', page) || {}).textContent : '') + (brq ? ' · ' + (brq === NIL ? tr('بلا فرع') : brName(brs.find(b => b.id === brq))) : ''));
+  $('#rf', page).onsubmit = e => { e.preventDefault(); const f = formData(e.target); if (!f.br) delete f.br; location.hash = '#/reports?' + qs(Object.assign({ r }, f)); };
   const rb = $('#rb', page);
-  if (r === 'tb') { const rows = await db.rpc('trial_balance', { p_company: S.cid, p_as_of: to }); const sd = rows.reduce((a, x) => a + n0(x.debit), 0), sc = rows.reduce((a, x) => a + n0(x.credit), 0);
+  if (bsc.limited) rb.insertAdjacentHTML('beforebegin', `<div class="note small">${esc(tr('تظهر أرقام فروعك فقط'))}</div>`);
+  if (r === 'tb') { const rows = await db.rpc('trial_balance', { p_company: S.cid, p_as_of: to, p_branch: brq }); const sd = rows.reduce((a, x) => a + n0(x.debit), 0), sc = rows.reduce((a, x) => a + n0(x.credit), 0);
     rb.innerHTML = tbl([{ t: 'الرمز', h: x => `<span class="num">${esc(x.code)}</span>` }, { t: 'الحساب', k: 'name' }, { t: 'مدين', r: 1, h: x => n0(x.debit) ? money(x.debit) : '' }, { t: 'دائن', r: 1, h: x => n0(x.credit) ? money(x.credit) : '' }], rows, { empty: 'لا توجد حركات', foot: `<td colspan="2">الإجمالي ${Math.abs(sd - sc) < 0.01 ? '<span class="badge ok">متوازن</span>' : '<span class="badge bad">غير متوازن</span>'}</td><td class="r num">${money(sd)}</td><td class="r num">${money(sc)}</td>` }); }
-  if (r === 'is') { const ord = { revenue: 0, cogs: 1, expense: 2, net_profit: 9 }, rows = (await db.rpc('income_statement', { p_company: S.cid, p_from: from, p_to: to })).map((x, i) => [x, i]).sort((a, b) => ((ord[a[0].section] ?? 5) - (ord[b[0].section] ?? 5)) || a[1] - b[1]).map(x => x[0]); const sec = { revenue: 'الإيرادات', cogs: 'تكلفة المبيعات', expense: 'المصروفات', net_profit: '' };
+  if (r === 'is') { const ord = { revenue: 0, cogs: 1, expense: 2, net_profit: 9 }, rows = (await db.rpc('income_statement', { p_company: S.cid, p_from: from, p_to: to, p_branch: brq })).map((x, i) => [x, i]).sort((a, b) => ((ord[a[0].section] ?? 5) - (ord[b[0].section] ?? 5)) || a[1] - b[1]).map(x => x[0]); const sec = { revenue: 'الإيرادات', cogs: 'تكلفة المبيعات', expense: 'المصروفات', net_profit: '' };
     rb.innerHTML = tbl([{ t: 'القسم', h: x => esc(sec[x.section]) }, { t: 'الحساب', h: x => x.section === 'net_profit' ? '<b>' + esc(x.name) + '</b>' : esc(x.name) }, { t: 'المبلغ', r: 1, h: x => x.section === 'net_profit' ? `<b class="${n0(x.amount) < 0 ? 'bad' : 'ok'}">${money(x.amount)}</b>` : money(x.amount) }], rows, { empty: 'لا توجد حركات' }); }
-  if (r === 'bs') { const rows = await db.rpc('balance_sheet', { p_company: S.cid, p_as_of: to }); const sec = { asset: 'الأصول', liab: 'الخصوم', equity: 'حقوق الملكية' }; const tot = k => rows.filter(x => x.section === k).reduce((a, x) => a + n0(x.amount), 0);
+  if (r === 'bs') { const rows = await db.rpc('balance_sheet', { p_company: S.cid, p_as_of: to, p_branch: brq }); const sec = { asset: 'الأصول', liab: 'الخصوم', equity: 'حقوق الملكية' }; const tot = k => rows.filter(x => x.section === k).reduce((a, x) => a + n0(x.amount), 0);
     rb.innerHTML = tbl([{ t: 'القسم', h: x => esc(sec[x.section]) }, { t: 'الحساب', h: x => esc((x.code ? x.code + ' · ' : '') + x.name) }, { t: 'المبلغ', r: 1, h: x => money(x.amount) }], rows, { empty: 'لا توجد أرصدة' }) + `<p>الأصول <b class="num">${money(tot('asset'))}</b> · الخصوم وحقوق الملكية <b class="num">${money(tot('liab') + tot('equity'))}</b> ${Math.abs(tot('asset') - tot('liab') - tot('equity')) < 0.01 ? '<span class="badge ok">متوازن</span>' : '<span class="badge bad">غير متوازن</span>'}</p>`; }
   if (r === 'cf') { const rows = await db.rpc('cash_flow', { p_company: S.cid, p_from: from, p_to: to }); const sec = { '1operating': 'الأنشطة التشغيلية', '2investing': 'الأنشطة الاستثمارية', '3financing': 'الأنشطة التمويلية' };
     const g = k => rows.filter(x => x.section === k), tot = k => g(k).reduce((a, x) => a + n0(x.amount), 0), op = rows.find(x => x.section === '0open'), cl = rows.find(x => x.section === '9close');
@@ -9074,7 +9080,7 @@ VIEWS['#/currencies'] = async page => {
 };
 
 /* ----- opening balances from Excel ----- */
-const OB_COLS = ['النوع', 'الرمز أو الاسم', 'مدين', 'دائن', 'المبلغ', 'تاريخ الاستحقاق', 'المرجع', 'الكمية', 'تكلفة الوحدة', 'تاريخ الصلاحية'];
+const OB_COLS = ['النوع', 'الرمز أو الاسم', 'مدين', 'دائن', 'المبلغ', 'تاريخ الاستحقاق', 'المرجع', 'الكمية', 'تكلفة الوحدة', 'تاريخ الصلاحية', 'رمز الفرع'];   // the branch (0272): optional, accounts, customers and suppliers
 const OB_T = { 'حساب': 'acc', 'account': 'acc', 'عميل': 'cust', 'customer': 'cust', 'مورد': 'supp', 'supplier': 'supp', 'صنف': 'item', 'item': 'item' };
 VIEWS['#/opening'] = async page => {
   if (!has('owner', 'admin', 'finance')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
@@ -9090,8 +9096,8 @@ VIEWS['#/opening'] = async page => {
     try { await db.rpc('opening_undo', { p_company: S.cid }); toast('تم'); route(); } catch (e) { toast(e.message); } };
   if (!$('#obt', page)) return;
   $('#obt', page).onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(templateXlsx([OB_COLS.map(c => tr(c)),
-      [tr('حساب'), '1120', '50000', '', '', '', '', '', '', ''], [tr('حساب'), '3100', '', '100000', '', '', '', '', '', ''],
-      [tr('عميل'), tr('مؤسسة مثال'), '', '', '12000', '2026-01-31', 'INV-88', '', '', ''], [tr('مورد'), tr('مورد مثال'), '', '', '4000', '', '', '', '', ''], [tr('صنف'), 'P-001', '', '', '', '', '', '20', '150', '']]));
+      [tr('حساب'), '1120', '50000', '', '', '', '', '', '', '', ''], [tr('حساب'), '3100', '', '100000', '', '', '', '', '', '', ''],
+      [tr('عميل'), tr('مؤسسة مثال'), '', '', '12000', '2026-01-31', 'INV-88', '', '', '', ''], [tr('مورد'), tr('مورد مثال'), '', '', '4000', '', '', '', '', '', ''], [tr('صنف'), 'P-001', '', '', '', '', '', '20', '150', '', '']]));
     a.download = 'waad-opening-balances.xlsx'; document.body.appendChild(a); a.click(); a.remove(); };
   // the review before posting (from the file or the manual entry): totals and the balance check
   const preview = rows => {
@@ -9138,8 +9144,8 @@ VIEWS['#/opening'] = async page => {
       const rows = [], bad = [], num = v => v === '' || v == null ? 0 : +String(v).replace(/,/g, '');
       raw.slice(1).forEach((r, i) => { const c = k => String(r[k] == null ? '' : r[k]).trim(); if (!c(0) && !c(1)) return;
         const t = OB_T[c(0).toLowerCase()] || OB_T[c(0)]; if (!t) { bad.push((i + 2) + ': ' + tr('نوع غير معروف') + ' «' + c(0) + '»'); return; }
-        if (t === 'acc') rows.push({ t, a: c(1), d: num(c(2)), c: num(c(3)) });
-        else if (t === 'cust' || t === 'supp') rows.push({ t, name: c(1), amount: num(c(4)), due: c(5) || null, ref: c(6) || null });
+        if (t === 'acc') rows.push(Object.assign({ t, a: c(1), d: num(c(2)), c: num(c(3)) }, c(10) ? { branch: c(10) } : {}));
+        else if (t === 'cust' || t === 'supp') rows.push(Object.assign({ t, name: c(1), amount: num(c(4)), due: c(5) || null, ref: c(6) || null }, c(10) ? { branch: c(10) } : {}));
         else rows.push({ t, code: c(1), qty: num(c(7)), cost: num(c(8)), expiry: c(9) || null });
         const l = rows[rows.length - 1]; if (Object.values(l).some(x => typeof x === 'number' && isNaN(x))) { rows.pop(); bad.push((i + 2) + ': ' + tr('رقم غير صحيح')); } });
       if (bad.length) throw new Error(bad.slice(0, 8).join(' · '));
@@ -14026,6 +14032,13 @@ async function partyFile(page, p) {
 const brName = b => b ? ((LANG === 'en' && b.name_en) || b.name) : '';
 async function branchesList(force) { if (force || !cache.branches) cache.branches = await db.get('branches', { company_id: 'eq.' + S.cid, order: 'is_main.desc,code' }).catch(() => []);
   const n = cache.branches.filter(b => b.active).length; if (S.nBranches !== n) { S.nBranches = n; if (typeof drawNav === 'function' && $('#nav')) drawNav(); } return cache.branches; }
+// journal lines carry a branch (0272): the member's scope {limited, branches} and the branches a manual line may name (his own when limited)
+async function brScope() { if (!cache.brScope) cache.brScope = (await db.rpc('my_branch_scope', { p_company: S.cid }).catch(() => null)) || { limited: false, branches: [] }; return cache.brScope; }
+async function jlBranches() { const [all, sc] = await Promise.all([branchesList(), brScope()]), act = all.filter(b => b.active);
+  return { list: sc.limited ? act.filter(b => (sc.branches || []).includes(b.id)) : act, limited: !!sc.limited }; }
+// a line's branch picker: «بلا فرع» = company level, offered only to members who see every branch
+const jlBrSel = (jb, v) => jb.list.length ? `<select data-br style="min-width:120px" aria-label="${esc(tr('الفرع'))}">${jb.limited ? '' : `<option value="">${esc(tr('بلا فرع'))}</option>`}${jb.list.map(b => opt(b.id, b.code + ' · ' + brName(b), v)).join('')}</select>` : '';
+const jlBrRead = el => { const x = el && el.querySelector('[data-br]'); return x ? (x.value || null) : undefined; };
 VIEWS['#/branches'] = async page => {
   if (!has('owner', 'admin', 'hr', 'finance')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لإدارة المنشأة.'))}</div>`; return; }
   const [rows, em, ccs, whs, mem] = await Promise.all([branchesList(true), employeesMap(), db.get('cost_centers', { company_id: 'eq.' + S.cid, select: 'id,code' }).catch(() => []),
@@ -21082,25 +21095,27 @@ async function journalDrafts(box, acc) {
   $('#jdx', box).onclick = () => jdImport(acc);
   bindRows(box, rows, j => jdView(j, acc));
 }
-function jdForm(j, acc) {
+async function jdForm(j, acc) {
+  const jb = await jlBranches(), bo = jb.list.length > 0;   // a branch per line (0272)
   const ls = j ? j.lines : [{}, {}], row = (l, i) => `<tr><td><select data-l="a" style="min-width:200px" aria-label="${esc(tr('الحساب'))} ${i + 1}"><option value="">—</option>${accOpts(acc, null, l.a)}</select></td>
-    <td><input data-l="d" type="number" min="0" step="0.01" value="${l.d || ''}" style="width:110px"></td><td><input data-l="c" type="number" min="0" step="0.01" value="${l.c || ''}" style="width:110px"></td>${typeof dimCells === 'function' ? dimCells(l) : ''}</tr>`;
+    <td><input data-l="d" type="number" min="0" step="0.01" value="${l.d || ''}" style="width:110px"></td><td><input data-l="c" type="number" min="0" step="0.01" value="${l.c || ''}" style="width:110px"></td>${bo ? `<td>${jlBrSel(jb, l.br)}</td>` : ''}${typeof dimCells === 'function' ? dimCells(l) : ''}</tr>`;
   const d = modal(j ? tr('تعديل مسودة القيد') : tr('مسودة قيد'), `<div class="fg">${field('التاريخ', `<input type="date" name="d" value="${esc(j ? j.date : today())}">`)}${field('البيان', inp('m', j && j.memo, 'maxlength="200" required'))}
       ${field('عكس تلقائي في تاريخ (اختياري)', `<input type="date" name="r" value="${esc(j && j.reverse_on || '')}">`)}${field('يتكرر', `<select name="rc">${opt('', tr('لا'), j && j.recur_months)}${[1, 3, 6, 12].map(m => opt(m, tr('كل') + ' ' + m + ' ' + tr('شهر'), j && j.recur_months)).join('')}</select>`)}
-      <div class="wide"><div class="tw"><table class="lines"><thead><tr><th>${esc(tr('الحساب'))}</th><th>${esc(tr('مدين'))}</th><th>${esc(tr('دائن'))}</th>${typeof dimHeads === 'function' ? dimHeads() : ''}</tr></thead><tbody id="jdl">${ls.map(row).join('')}</tbody>
+      <div class="wide"><div class="tw"><table class="lines"><thead><tr><th>${esc(tr('الحساب'))}</th><th>${esc(tr('مدين'))}</th><th>${esc(tr('دائن'))}</th>${bo ? `<th>${esc(tr('الفرع'))}</th>` : ''}${typeof dimHeads === 'function' ? dimHeads() : ''}</tr></thead><tbody id="jdl">${ls.map(row).join('')}</tbody>
         <tfoot><tr><td>${esc(tr('الفرق'))}</td><td colspan="2" id="jdf" class="num"></td></tr></tfoot></table></div><button type="button" class="btn sm" id="jda" style="margin-top:6px">+ ${esc(tr('سطر'))}</button></div></div>
       <div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn pri" id="jds">${esc(tr('إرسال للاعتماد'))}</button></div>`, { ok: 'حفظ كمسودة', wide: true, onOk: f => save(f, false) });
-  const lines = () => $$('#jdl tr', d).map(tr => ({ a: $('[data-l=a]', tr).value, d: +$('[data-l=d]', tr).value || 0, c: +$('[data-l=c]', tr).value || 0, dims: typeof dimRead === 'function' ? dimRead(tr) : undefined })).filter(l => l.a && (l.d || l.c));
+  const lines = () => $$('#jdl tr', d).map(tr => ({ a: $('[data-l=a]', tr).value, d: +$('[data-l=d]', tr).value || 0, c: +$('[data-l=c]', tr).value || 0, br: jlBrRead(tr), dims: typeof dimRead === 'function' ? dimRead(tr) : undefined })).filter(l => l.a && (l.d || l.c));
   const foot = () => { const ls2 = lines(), dd = r2(ls2.reduce((a, l) => a + l.d, 0)), cc = r2(ls2.reduce((a, l) => a + l.c, 0)); $('#jdf', d).innerHTML = `${money(dd)} / ${money(cc)} · ${dd === cc && dd > 0 ? `<span class="ok">${esc(tr('متوازن'))}</span>` : `<span class="bad">${money(r2(dd - cc))}</span>`}`; };
   const save = async (f, submit) => { await db.rpc('jd_save', { p_company: S.cid, p_id: j ? j.id : null, p_doc: { date: f.d, memo: f.m, reverse_on: f.r || null, recur: f.rc || null, lines: lines() }, p_submit: submit }); toast(submit ? tr('أُرسل للاعتماد') : tr('حُفظت المسودة')); route(); };
   $('#jda', d).onclick = () => { $('#jdl', d).insertAdjacentHTML('beforeend', row({}, $$('#jdl tr', d).length)); };
   $('#jdl', d).addEventListener('input', foot); $('#jdl', d).addEventListener('change', foot); foot();
   $('#jds', d).onclick = () => busy($('#jds', d), async () => { try { await save(formData($('#mform', d)), true); d.close(); } catch (e) { showErr($('#merr', d), e); } });
 }
-function jdView(j, acc) {
+async function jdView(j, acc) {
   const am = {}; acc.forEach(a => am[a.code] = a.name);
+  const brs = await branchesList(), bm = {}; brs.forEach(b => bm[b.id] = b);
   const mine = j.created_by === S.session.user.id;
-  const d = modal(j.memo, `<p>${fdate(j.date)} <span class="badge ${JD_ST[j.status][1]}">${esc(tr(JD_ST[j.status][0]))}</span></p>${tbl([{ t: 'الحساب', h: l => esc(l.a + ' · ' + (am[l.a] || '')) }, { t: 'مدين', r: 1, h: l => n0(l.d) ? money(l.d) : '' }, { t: 'دائن', r: 1, h: l => n0(l.c) ? money(l.c) : '' }], j.lines)}
+  const d = modal(j.memo, `<p>${fdate(j.date)} <span class="badge ${JD_ST[j.status][1]}">${esc(tr(JD_ST[j.status][0]))}</span></p>${tbl([{ t: 'الحساب', h: l => esc(l.a + ' · ' + (am[l.a] || '')) }, { t: 'مدين', r: 1, h: l => n0(l.d) ? money(l.d) : '' }, { t: 'دائن', r: 1, h: l => n0(l.c) ? money(l.c) : '' }].concat(brs.length ? [{ t: 'الفرع', h: l => l.br && bm[l.br] ? esc(bm[l.br].code + ' · ' + brName(bm[l.br])) : `<span class="muted">${esc(tr('بلا فرع'))}</span>` }] : []), j.lines)}
     ${j.status === 'pending' && can('jepost') && (!mine || has('owner')) ? field('ملاحظة (إلزامية عند الرفض)', '<textarea name="rn" rows="2"></textarea>') + `<div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn pri" id="jdok">${esc(tr('اعتماد وترحيل'))}</button><button type="button" class="btn danger" id="jdno">${esc(tr('رفض'))}</button></div>` : ''}
     ${j.status === 'pending' && mine && !has('owner') ? `<p class="muted small">${esc(tr('ينتظر اعتماد شخص آخر لديه صلاحية ترحيل القيود.'))}</p>` : ''}
     <div class="row" style="gap:6px;margin-top:8px">${['draft', 'rejected', 'pending'].includes(j.status) ? `<button type="button" class="btn" id="jded">${esc(tr('تعديل'))}</button>` : ''}<button type="button" class="btn danger sm" id="jddel">${esc(tr(j.status === 'recurring' ? 'إيقاف التكرار' : 'حذف'))}</button></div>`);
@@ -21114,14 +21129,18 @@ function jdView(j, acc) {
 function jdImport(acc) {
   const d = modal(tr('استيراد قيود من Excel'), `<ol class="small" style="padding-inline-start:18px;margin-top:0"><li>${esc(tr('نزّل القالب واملأ سطرا لكل طرف قيد: التاريخ، رقم مرجعي يجمع أسطر القيد الواحد، رمز الحساب، مدين، دائن، البيان.'))}</li>
       <li>${esc(tr('ارفع الملف: يصير كل قيد مسودة بانتظار الاعتماد.'))}</li></ol><div class="row"><button type="button" class="btn" id="jtp">${esc(tr('تنزيل القالب'))}</button><label class="btn pri" style="margin:0;color:var(--prim-ink)">${esc(tr('اختيار الملف'))}<input type="file" id="jif" accept=".xlsx,.csv" hidden></label></div><div id="jip"></div>`, { wide: true });
-  $('#jtp', d).onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(templateXlsx([[tr('التاريخ'), tr('المرجع'), tr('رمز الحساب'), tr('مدين'), tr('دائن'), tr('البيان')], [today(), 'J1', '5300', '1000', '', tr('إيجار')], [today(), 'J1', '1120', '', '1000', tr('إيجار')]])); a.download = 'waad-journal-import.xlsx'; a.click(); };
+  $('#jtp', d).onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(templateXlsx([[tr('التاريخ'), tr('المرجع'), tr('رمز الحساب'), tr('مدين'), tr('دائن'), tr('البيان'), tr('رمز الفرع')], [today(), 'J1', '5300', '1000', '', tr('إيجار'), ''], [today(), 'J1', '1120', '', '1000', tr('إيجار'), '']])); a.download = 'waad-journal-import.xlsx'; a.click(); };
   $('#jif', d).onchange = async ev => { const file = ev.target.files[0]; if (!file) return; const box = $('#jip', d);
     try { const { body } = await readSheetFile(file), codes = new Set(acc.filter(a => !a.is_header).map(a => a.code)), g = {};
+      // the 7th column, a branch code (0272): a member limited to branches names one of his on every line
+      const jb = await jlBranches(), bc = {}; jb.list.forEach(b => bc[String(b.code).toUpperCase()] = b.id);
+      const brOf = v => { const k = String(v == null ? '' : v).trim().toUpperCase(); return k ? (bc[k] || false) : (jb.limited ? false : undefined); };
       const dt = v => { if (typeof v === 'number') return new Date(Date.UTC(1899, 11, 30) + v * 864e5).toISOString().slice(0, 10); const m = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(v || '')); return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : null; };
       const bad = [];
       body.forEach(({ r, no }) => { const day = dt(r[0]), ref = String(r[1] || '').trim(), a = String(r[2] == null ? '' : r[2]).trim().replace(/\.0+$/, ''), dd = +r[3] || 0, cc = +r[4] || 0;
-        if (!day || !ref || !codes.has(a) || (!dd && !cc)) { bad.push(no); return; }
-        const k = ref + '|' + day; (g[k] = g[k] || { date: day, memo: String(r[5] || ref).trim() || ref, lines: [] }).lines.push({ a, d: dd, c: cc }); });
+        const br = brOf(r[6]);
+        if (!day || !ref || !codes.has(a) || (!dd && !cc) || br === false) { bad.push(no); return; }
+        const k = ref + '|' + day; (g[k] = g[k] || { date: day, memo: String(r[5] || ref).trim() || ref, lines: [] }).lines.push(Object.assign({ a, d: dd, c: cc }, br ? { br } : {})); });
       const docs = Object.values(g), unb = docs.filter(x => r2(x.lines.reduce((a, l) => a + l.d, 0)) !== r2(x.lines.reduce((a, l) => a + l.c, 0)));
       box.innerHTML = `<div class="note" style="margin-top:10px">${esc(tr('قيود'))}: <b class="num">${docs.length}</b>${bad.length ? ` · ${esc(tr('أسطر فيها خطأ'))}: <span class="num">${bad.slice(0, 15).join('، ')}</span>` : ''}${unb.length ? ` · <span class="bad">${esc(tr('قيود غير متوازنة'))}: ${unb.length}</span>` : ''}</div>
         ${docs.length && !unb.length && !bad.length ? `<button type="button" class="btn pri" id="jigo">${esc(tr('إنشاء المسودات وإرسالها للاعتماد'))}</button>` : ''}`;
