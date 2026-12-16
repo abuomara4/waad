@@ -82,7 +82,7 @@ VIEWS['#/currencies'] = async page => {
 };
 
 /* ----- opening balances from Excel ----- */
-const OB_COLS = ['النوع', 'الرمز أو الاسم', 'مدين', 'دائن', 'المبلغ', 'تاريخ الاستحقاق', 'المرجع', 'الكمية', 'تكلفة الوحدة', 'تاريخ الصلاحية'];
+const OB_COLS = ['النوع', 'الرمز أو الاسم', 'مدين', 'دائن', 'المبلغ', 'تاريخ الاستحقاق', 'المرجع', 'الكمية', 'تكلفة الوحدة', 'تاريخ الصلاحية', 'رمز الفرع'];   // the branch (0272): optional, accounts, customers and suppliers
 const OB_T = { 'حساب': 'acc', 'account': 'acc', 'عميل': 'cust', 'customer': 'cust', 'مورد': 'supp', 'supplier': 'supp', 'صنف': 'item', 'item': 'item' };
 VIEWS['#/opening'] = async page => {
   if (!has('owner', 'admin', 'finance')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
@@ -98,8 +98,8 @@ VIEWS['#/opening'] = async page => {
     try { await db.rpc('opening_undo', { p_company: S.cid }); toast('تم'); route(); } catch (e) { toast(e.message); } };
   if (!$('#obt', page)) return;
   $('#obt', page).onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(templateXlsx([OB_COLS.map(c => tr(c)),
-      [tr('حساب'), '1120', '50000', '', '', '', '', '', '', ''], [tr('حساب'), '3100', '', '100000', '', '', '', '', '', ''],
-      [tr('عميل'), tr('مؤسسة مثال'), '', '', '12000', '2026-01-31', 'INV-88', '', '', ''], [tr('مورد'), tr('مورد مثال'), '', '', '4000', '', '', '', '', ''], [tr('صنف'), 'P-001', '', '', '', '', '', '20', '150', '']]));
+      [tr('حساب'), '1120', '50000', '', '', '', '', '', '', '', ''], [tr('حساب'), '3100', '', '100000', '', '', '', '', '', '', ''],
+      [tr('عميل'), tr('مؤسسة مثال'), '', '', '12000', '2026-01-31', 'INV-88', '', '', '', ''], [tr('مورد'), tr('مورد مثال'), '', '', '4000', '', '', '', '', '', ''], [tr('صنف'), 'P-001', '', '', '', '', '', '20', '150', '', '']]));
     a.download = 'waad-opening-balances.xlsx'; document.body.appendChild(a); a.click(); a.remove(); };
   // the review before posting (from the file or the manual entry): totals and the balance check
   const preview = rows => {
@@ -146,8 +146,8 @@ VIEWS['#/opening'] = async page => {
       const rows = [], bad = [], num = v => v === '' || v == null ? 0 : +String(v).replace(/,/g, '');
       raw.slice(1).forEach((r, i) => { const c = k => String(r[k] == null ? '' : r[k]).trim(); if (!c(0) && !c(1)) return;
         const t = OB_T[c(0).toLowerCase()] || OB_T[c(0)]; if (!t) { bad.push((i + 2) + ': ' + tr('نوع غير معروف') + ' «' + c(0) + '»'); return; }
-        if (t === 'acc') rows.push({ t, a: c(1), d: num(c(2)), c: num(c(3)) });
-        else if (t === 'cust' || t === 'supp') rows.push({ t, name: c(1), amount: num(c(4)), due: c(5) || null, ref: c(6) || null });
+        if (t === 'acc') rows.push(Object.assign({ t, a: c(1), d: num(c(2)), c: num(c(3)) }, c(10) ? { branch: c(10) } : {}));
+        else if (t === 'cust' || t === 'supp') rows.push(Object.assign({ t, name: c(1), amount: num(c(4)), due: c(5) || null, ref: c(6) || null }, c(10) ? { branch: c(10) } : {}));
         else rows.push({ t, code: c(1), qty: num(c(7)), cost: num(c(8)), expiry: c(9) || null });
         const l = rows[rows.length - 1]; if (Object.values(l).some(x => typeof x === 'number' && isNaN(x))) { rows.pop(); bad.push((i + 2) + ': ' + tr('رقم غير صحيح')); } });
       if (bad.length) throw new Error(bad.slice(0, 8).join(' · '));

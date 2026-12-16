@@ -64,3 +64,4 @@ Load test with 5,000 employees and 170,000 attendance rows (scratch script, loca
   0259 webhook URL rules + `webhook_send.py` (public IPs only, no redirects), card payment check limits (`card_pay_check`), translation budget
   (`tr_budget_take` / `tr_caps`, platform 90% of `tr_monthly_chars`, company 10%), `msg_tr` tied to its company and deleted with its message.
   Frontend: `escN`/`nameSafe` (learned names never override UI words), `csvSafe`, `authFromLink` asks before switching accounts, `ZIP_LIM`.
+- Journal lines by branch (0272): the books follow branch limits too — `jl_rows` in every report, restrictive set policies on journal_lines / journal_entries / journal_line_dims / journal_drafts, company-wide runs and the bank refused to limited members (`need_all_branches`), manual lines only on the member's branches. Details in finance.md.

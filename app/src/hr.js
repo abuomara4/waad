@@ -917,7 +917,7 @@ VIEWS['#/eos'] = async page => {
             ${field('إلى حساب الصرف (دائن)', `<select name="cr">${cash.map(a => opt(a.code, a.code + ' · ' + a.name, '1120')).join('')}</select>`, 'wide')}</div>
             <p class="muted small">${esc(tr('يُنشأ قيد يومية مرحّل باسم الموظف. اختر الحسابين حسب سياسة منشأتك المحاسبية.'))}</p>`, {
             ok: 'ترحيل', onOk: async f => { if (!(+f.amt > 0)) throw new Error('أدخل مبلغا أكبر من صفر');
-              await db.rpc('post_manual_journal', { p_company: S.cid, p_date: f.d, p_memo: tr('مخالصة نهائية') + ' · ' + e.full_name + ' (' + e.emp_no + ')', p_lines: [{ a: f.dr, d: +f.amt, c: 0 }, { a: f.cr, d: 0, c: +f.amt }] });
+              await db.rpc('post_manual_journal', { p_company: S.cid, p_date: f.d, p_memo: tr('مخالصة نهائية') + ' · ' + e.full_name + ' (' + e.emp_no + ')', p_lines: [{ a: f.dr, d: +f.amt, c: 0, br: e.branch_id || null }, { a: f.cr, d: 0, c: +f.amt, br: e.branch_id || null }] });   // the employee's branch (0272)
               toast(tr('رُحّل قيد المخالصة')); } }); };
         return;
       }

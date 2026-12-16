@@ -3,6 +3,13 @@
 const brName = b => b ? ((LANG === 'en' && b.name_en) || b.name) : '';
 async function branchesList(force) { if (force || !cache.branches) cache.branches = await db.get('branches', { company_id: 'eq.' + S.cid, order: 'is_main.desc,code' }).catch(() => []);
   const n = cache.branches.filter(b => b.active).length; if (S.nBranches !== n) { S.nBranches = n; if (typeof drawNav === 'function' && $('#nav')) drawNav(); } return cache.branches; }
+// journal lines carry a branch (0272): the member's scope {limited, branches} and the branches a manual line may name (his own when limited)
+async function brScope() { if (!cache.brScope) cache.brScope = (await db.rpc('my_branch_scope', { p_company: S.cid }).catch(() => null)) || { limited: false, branches: [] }; return cache.brScope; }
+async function jlBranches() { const [all, sc] = await Promise.all([branchesList(), brScope()]), act = all.filter(b => b.active);
+  return { list: sc.limited ? act.filter(b => (sc.branches || []).includes(b.id)) : act, limited: !!sc.limited }; }
+// a line's branch picker: «بلا فرع» = company level, offered only to members who see every branch
+const jlBrSel = (jb, v) => jb.list.length ? `<select data-br style="min-width:120px" aria-label="${esc(tr('الفرع'))}">${jb.limited ? '' : `<option value="">${esc(tr('بلا فرع'))}</option>`}${jb.list.map(b => opt(b.id, b.code + ' · ' + brName(b), v)).join('')}</select>` : '';
+const jlBrRead = el => { const x = el && el.querySelector('[data-br]'); return x ? (x.value || null) : undefined; };
 VIEWS['#/branches'] = async page => {
   if (!has('owner', 'admin', 'hr', 'finance')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لإدارة المنشأة.'))}</div>`; return; }
   const [rows, em, ccs, whs, mem] = await Promise.all([branchesList(true), employeesMap(), db.get('cost_centers', { company_id: 'eq.' + S.cid, select: 'id,code' }).catch(() => []),

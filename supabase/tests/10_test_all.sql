@@ -8895,6 +8895,210 @@ reset role;
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 
+-- ================= 0272: THE BRANCH ON JOURNAL LINES =================
+reset role;
+insert into auth.users(id, email) values
+ ('00000000-0000-0000-0272-000000000001','owner272@test'), ('00000000-0000-0000-0272-000000000002','acc272@test'), ('00000000-0000-0000-0272-000000000003','fin272@test');
+\set u272o '00000000-0000-0000-0272-000000000001'
+\set u272a '00000000-0000-0000-0272-000000000002'
+\set u272f '00000000-0000-0000-0272-000000000003'
+select set_config('request.jwt.claim.sub', :'u272o', false); set role authenticated;
+select public.create_company('منشأة اختبار 0272', '300000000272003', '1010272000') as c272 \gset
+select public.branch_save(:'c272', '{"code":"B1","name":"الفرع الأول","is_main":true}') as b1 \gset
+select public.branch_save(:'c272', '{"code":"B2","name":"الفرع الثاني"}') as b2 \gset
+select warehouse_id as w1 from public.branches where id = :'b1' \gset
+select warehouse_id as w2 from public.branches where id = :'b2' \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic, housing, transport, branch_id)
+ values (:'c272','1','موظف الفرع الأول',true,'m','2020-01-01',10000,2500,500,:'b1') returning id as e272a \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic, housing, transport, branch_id)
+ values (:'c272','2','موظف الفرع الثاني',false,'m','2021-01-01',6000,1500,400,:'b2') returning id as e272b \gset
+insert into public.members(company_id, user_id, role, branches) values (:'c272', :'u272a', 'accountant', array[:'b2']::uuid[]), (:'c272', :'u272f', 'finance', null);
+reset role;
+insert into public.member_perms(company_id, user_id, perm) select :'c272', :'u272a', p from unnest(array['je','jepost','ledger','reports','sales','purch','vat']) p;
+set role authenticated;
+insert into public.parties(company_id, kind, name) values (:'c272','customer','عميل الفرع الأول') returning id as k1 \gset
+insert into public.parties(company_id, kind, name) values (:'c272','customer','عميل الفرع الثاني') returning id as k2 \gset
+insert into public.parties(company_id, kind, name) values (:'c272','supplier','مورد الفرع الثاني') returning id as s272 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c272','SV','خدمة','service','ساعة',100) returning id as sv272 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c272','ST','صنف مخزني','stock','حبة',80) returning id as st272 \gset
+-- company-level capital (no branch), stock in each branch's warehouse
+select public.post_manual_journal(:'c272', current_date - 20, 'رأس المال', '[{"a":"1120","d":100000},{"a":"3100","c":100000}]') as j272cap \gset
+select public.stock_adjust(:'c272', :'st272', current_date - 20, 10, 50, 'رصيد', :'w1');
+select public.stock_adjust(:'c272', :'st272', current_date - 20, 4, 50, 'رصيد', :'w2');
+-- documents: the owner's default branch decides the document's branch
+select public.member_branch_set(:'c272', :'u272o', :'b1');
+select public.post_sales_invoice(:'c272', jsonb_build_object('party', :'k1', 'date', current_date - 10, 'lines', jsonb_build_array(jsonb_build_object('item', :'sv272', 'qty', 10, 'price', 100)))) as v272a \gset
+select public.member_branch_set(:'c272', :'u272o', :'b2');
+select public.post_sales_invoice(:'c272', jsonb_build_object('party', :'k2', 'date', current_date - 9, 'lines', jsonb_build_array(jsonb_build_object('item', :'sv272', 'qty', 20, 'price', 100)))) as v272b \gset
+select public.post_purchase_bill(:'c272', jsonb_build_object('party', :'s272', 'ref', 'B2-1', 'date', current_date - 8, 'lines', jsonb_build_array(jsonb_build_object('account', '5300', 'qty', 1, 'price', 500)))) as bl272 \gset
+select public.member_branch_set(:'c272', :'u272o', :'b1');
+select public.record_payment(:'c272', jsonb_build_object('direction', 'in', 'party', :'k2', 'invoice', :'v272b', 'amount', 1000, 'date', current_date - 5, 'account', '1120')) as rc272 \gset
+select public.member_branch_set(:'c272', :'u272o', :'b2');
+select public.pos_shift_open(:'c272', 0) as sh272 \gset
+select public.pos_sale(:'c272', :'sh272', jsonb_build_object('party', :'k2', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv272', 'qty', 1, 'price', 100))), 115, 0) \g /dev/null
+select public.member_branch_set(:'c272', :'u272o', null);
+select public.payroll_prepare(:'c272', extract(year from current_date)::int, extract(month from current_date)::int, current_date) as r272 \gset
+select public.payroll_sign(:'r272'); select public.payroll_sign(:'r272');
+select public.payroll_approve(:'r272') as r272je \gset
+select public.payroll_mark_paid(:'r272') as r272pay \gset
+reset role;
+select t.ok((select bool_and(l.branch_id is null) from public.journal_lines l where l.entry_id = :'j272cap') and (select branch_ids = '{}' from public.journal_entries where id = :'j272cap'),
+  'journal branch (0272): a manual entry with no branch is company level');
+select t.ok((select bool_and(l.branch_id = :'b1') from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.source = 'sales' and e.source_id = :'v272a')
+  and (select bool_and(l.branch_id = :'b2') from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.source = 'sales' and e.source_id = :'v272b')
+  and (select branch_ids = array[:'b2']::uuid[] from public.journal_entries where source = 'sales' and source_id = :'v272b'),
+  'journal branch (0272): a sales invoice''s lines (revenue, VAT, receivable, cost of sales) carry the invoice''s branch');
+select t.ok((select bool_and(l.branch_id = :'b2') from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.source = 'purchase' and e.source_id = :'bl272'),
+  'journal branch (0272): a purchase bill''s lines carry the bill''s branch');
+select t.ok((select branch_id = :'b2' from public.payments where id = :'rc272') and (select bool_and(l.branch_id = :'b2') from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.source_id = :'rc272'),
+  'journal branch (0272): a receipt against a branch-2 invoice is branch 2, whoever records it');
+select t.ok((select count(*) = 2 and bool_and(l.branch_id = case when l.debit > 0 then :'b1'::uuid else :'b1'::uuid end) from public.journal_lines l join public.journal_entries e on e.id = l.entry_id
+              where e.source = 'stock' and e.source_id in (select m.source_id from public.stock_moves m where m.warehouse_id = :'w1'))
+  and (select bool_and(l.branch_id = :'b2') from public.journal_lines l join public.journal_entries e on e.id = l.entry_id
+              where e.source = 'stock' and e.source_id in (select m.source_id from public.stock_moves m where m.warehouse_id = :'w2')),
+  'journal branch (0272): a stock adjustment follows its warehouse''s branch');
+select t.ok((select bool_and(l.branch_id = :'b2') from public.journal_lines l join public.journal_entries e on e.id = l.entry_id join public.sales_invoices s on s.id = e.source_id
+              where e.source = 'sales' and s.pos_shift_id = :'sh272') and exists(select 1 from public.sales_invoices where pos_shift_id = :'sh272'),
+  'journal branch (0272): a till sale is posted in the till''s branch');
+-- payroll: one line per branch, each branch's part balanced, the totals per account those of the run
+select t.ok((select count(distinct branch_id) = 2 from public.journal_lines where entry_id = :'r272je')
+  and not exists(select 1 from public.journal_lines where entry_id = :'r272je' group by branch_id having sum(debit) <> sum(credit)),
+  'journal branch (0272): the payroll entry is split by each employee''s branch and each branch''s part balances');
+select t.ok((select sum(debit) from public.journal_lines where entry_id = :'r272je' and account_code = '5200') = (select sum(gross + arrears + overtime + bonus - absence - att_absence - late_deduction - sick_deduction - damages) from public.payroll_lines where run_id = :'r272')
+  and (select sum(credit) from public.journal_lines where entry_id = :'r272je' and account_code = '2300') = (select sum(net) from public.payroll_lines where run_id = :'r272')
+  and (select sum(credit) from public.journal_lines where entry_id = :'r272je' and account_code = '2400') = (select sum(gosi + employer_gosi) from public.payroll_lines where run_id = :'r272')
+  and (select sum(credit) from public.journal_lines where entry_id = :'r272je' and account_code = '2300' and branch_id = :'b2') = (select net from public.payroll_lines where run_id = :'r272' and employee_id = :'e272b'),
+  'journal branch (0272): per account the payroll entry adds up to the run; branch 2 holds its employee''s net pay');
+select t.ok((select count(*) = 4 and sum(debit) = sum(credit) from public.journal_lines where entry_id = :'r272pay')
+  and (select sum(credit) from public.journal_lines where entry_id = :'r272pay' and account_code = '1120' and branch_id = :'b1') = (select net from public.payroll_lines where run_id = :'r272' and employee_id = :'e272a'),
+  'journal branch (0272): the salary payment is split by branch too');
+-- manual entries by a member limited to branch 2
+select set_config('request.jwt.claim.sub', :'u272a', false); set role authenticated;
+select t.ok((public.my_branch_scope(:'c272')->>'limited')::boolean and public.my_branch_scope(:'c272')->'branches' = jsonb_build_array(:'b2'), 'journal branch (0272): the screens know the member is limited to branch 2');
+select public.post_manual_journal(:'c272', current_date - 2, 'مصروف الفرع الثاني', jsonb_build_array(jsonb_build_object('a', '5300', 'd', 50, 'br', :'b2'), jsonb_build_object('a', '1110', 'c', 50, 'br', :'b2'))) as j272m \gset
+select t.err($$select public.post_manual_journal('$$ || :'c272' || $$', current_date, 'فرع آخر', '[{"a":"5300","d":10,"br":"$$ || :'b1' || $$"},{"a":"1110","c":10,"br":"$$ || :'b1' || $$"}]')$$,
+  'فروعك', 'journal branch (0272): a member limited to branch 2 cannot post a manual line to branch 1');
+select t.err($$select public.post_manual_journal('$$ || :'c272' || $$', current_date, 'بلا فرع', '[{"a":"5300","d":10,"br":"$$ || :'b2' || $$"},{"a":"1110","c":10}]')$$,
+  'فروعك', 'journal branch (0272): a limited member must give every manual line a branch');
+select t.err($$select public.jd_save('$$ || :'c272' || $$', null, '{"date":"2026-01-01","memo":"مسودة","lines":[{"a":"5300","d":10,"br":"$$ || :'b1' || $$"},{"a":"1110","c":10,"br":"$$ || :'b1' || $$"}]}', false)$$,
+  'فروعك', 'journal branch (0272): nor save a journal draft on another branch');
+-- every figure built from the books shows branch 2 only
+select count(*) as n272a from public.journal_lines where company_id = :'c272' \gset
+select t.ok(:'n272a'::int > 0 and not exists(select 1 from public.journal_lines where company_id = :'c272' and branch_id is distinct from :'b2'), 'journal branch (0272): the limited accountant reads only branch-2 lines');
+select t.ok(not exists(select 1 from public.journal_entries where id = :'j272cap') and exists(select 1 from public.journal_entries where source = 'purchase' and source_id = :'bl272')
+  and not exists(select 1 from public.journal_entries where company_id = :'c272' and not (branch_ids && array[:'b2']::uuid[])), 'journal branch (0272): he sees the entries that have a branch-2 line, not the company-level ones');
+select sum(debit) as tb2 from public.trial_balance(:'c272', current_date) \gset
+select (select amount from public.income_statement(:'c272', current_date - 30, current_date) where section = 'net_profit') as is2 \gset
+select (select sum(amount) from public.income_statement(:'c272', current_date - 30, current_date) where section = 'revenue') as rev2 \gset
+select (select sum(amount) filter (where section = 'asset') from public.balance_sheet(:'c272', current_date)) as bs2 \gset
+select (public.dash_metric(:'c272', 'cash', current_date - 30, current_date)->>'value')::numeric as cash2 \gset
+select (public.dash_metric(:'c272', 'receivables', current_date - 30, current_date)->>'value')::numeric as ar2 \gset
+select coalesce(sum(net), 0) as ag2, count(*) as ag2n from public.aging(:'c272', 'sales', current_date) \gset
+select output_vat as vo2 from public.vat_summary(:'c272', current_date - 30, current_date) \gset
+select t.ok((select count(*) = 1 and bool_and(branch_id = :'b2') from public.branch_summary(:'c272', current_date - 30, current_date)), 'journal branch (0272): results by branch show him branch 2 only');
+select t.err($$select * from public.trial_balance('$$ || :'c272' || $$', current_date, '$$ || :'b1' || $$')$$, 'الفروع المسموحة', 'journal branch (0272): he cannot ask for branch 1');
+select t.err($$select public.zakat_inputs('$$ || :'c272' || $$', current_date - 30, current_date)$$, 'كل الفروع', 'journal branch (0272): company-wide figures (zakat) need a member who sees every branch');
+select t.err($$select * from public.bank_suggest('$$ || :'c272' || $$', '1120')$$, 'كل الفروع', 'journal branch (0272): so does matching the bank statement');
+reset role;
+-- the same figures from branch 2's lines, read directly
+select t.ok(:'n272a'::int = (select count(*) from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where l.company_id = :'c272' and l.branch_id = :'b2'
+  and e.source not in ('payroll','payroll_pay','advance','expense')), 'journal branch (0272): ... every one of them (payroll entries stay behind the payroll permission)');
+select t.eq(:'tb2', (select sum(greatest(s, 0)) from (select sum(l.debit - l.credit) s from public.journal_lines l join public.journal_entries e on e.id = l.entry_id
+   where l.company_id = :'c272' and l.branch_id = :'b2' and e.date <= current_date group by l.account_code) x), 'journal branch (0272): his trial balance = the branch-2 lines');
+select t.eq(:'rev2', 2100, 'journal branch (0272): his revenue = the branch-2 invoice (2,000) and till sale (100), not branch 1''s 1,000');
+select t.eq(:'is2', (select sum(l.credit - l.debit) from public.journal_lines l join public.journal_entries e on e.id = l.entry_id join public.accounts a on a.company_id = l.company_id and a.code = l.account_code
+   where l.company_id = :'c272' and l.branch_id = :'b2' and a.type in ('rev','exp') and e.date between current_date - 30 and current_date),
+  'journal branch (0272): his net profit = branch 2''s revenue less its costs (bill, expense)');
+select t.eq(:'cash2', (select sum(debit - credit) from public.journal_lines where company_id = :'c272' and branch_id = :'b2' and account_code in ('1110','1120')), 'journal branch (0272): the dashboard cash is branch 2''s, not the company capital');
+select t.eq(:'ar2', 1300, 'journal branch (0272): the dashboard receivables are branch 2''s invoice less its receipt');
+select t.ok(:'ag2n'::int = 1 and :'ag2'::numeric = 1300, 'journal branch (0272): receivables ageing lists branch 2''s customer only');
+select t.eq(:'vo2', (select sum(vat) from public.sales_invoices where company_id = :'c272' and branch_id = :'b2' and status = 'posted'), 'journal branch (0272): the VAT summary counts branch 2''s invoices only');
+select t.eq(:'bs2', (select sum(l.debit - l.credit) from public.journal_lines l join public.journal_entries e on e.id = l.entry_id join public.accounts a on a.company_id = l.company_id and a.code = l.account_code
+   where l.company_id = :'c272' and l.branch_id = :'b2' and a.type = 'asset' and e.date <= current_date), 'journal branch (0272): his balance sheet holds branch 2''s assets only, not the company-level capital');
+-- the owner sees everything and can look at one branch
+select set_config('request.jwt.claim.sub', :'u272o', false); set role authenticated;
+select count(*) as n272o from public.journal_lines where company_id = :'c272' \gset
+reset role;
+select t.ok(:'n272o'::int = (select count(*) from public.journal_lines where company_id = :'c272'), 'journal branch (0272): the owner reads every line');
+set role authenticated;
+select t.ok(not exists(
+    select 1 from public.trial_balance(:'c272', current_date) a
+     full join (select x.code, sum(x.debit - x.credit) v from (select * from public.trial_balance(:'c272', current_date, :'b1') union all select * from public.trial_balance(:'c272', current_date, :'b2')
+                union all select * from public.trial_balance(:'c272', current_date, '00000000-0000-0000-0000-000000000000')) x group by x.code) b on b.code = a.code
+     where coalesce(a.debit - a.credit, 0) <> coalesce(b.v, 0)),
+  'journal branch (0272): branch 1 + branch 2 + company level = the whole trial balance, account by account');
+select t.eq((select sum(amount) from public.income_statement(:'c272', current_date - 30, current_date, :'b1') where section = 'revenue'), 1000, 'journal branch (0272): the owner filters the profit and loss by branch 1');
+select t.ok((select sum(amount) from public.income_statement(:'c272', current_date - 30, current_date) where section = 'net_profit')
+  = (select coalesce(sum(amount), 0) from public.income_statement(:'c272', current_date - 30, current_date, :'b1') where section = 'net_profit')
+  + (select coalesce(sum(amount), 0) from public.income_statement(:'c272', current_date - 30, current_date, :'b2') where section = 'net_profit')
+  + (select coalesce(sum(amount), 0) from public.income_statement(:'c272', current_date - 30, current_date, '00000000-0000-0000-0000-000000000000') where section = 'net_profit'),
+  'journal branch (0272): the branches'' profits add up to the company''s');
+select t.ok((select count(*) = 3 from public.branch_summary(:'c272', current_date - 30, current_date)) and (select revenue = 2100 from public.branch_summary(:'c272', current_date - 30, current_date) where branch_id = :'b2'),
+  'journal branch (0272): results by branch: revenue from each line''s branch');
+select t.ok((select count(*) = 2 from public.aging(:'c272', 'sales', current_date)), 'journal branch (0272): the owner''s ageing lists both branches');
+reset role;
+-- the year-close lines close each branch into its own retained earnings
+select t.ok((select sum((x->>'c')::numeric) filter (where x->>'a' = '3200' and x->>'br' = :'b2') - coalesce(sum((x->>'d')::numeric) filter (where x->>'a' = '3200' and x->>'br' = :'b2'), 0)
+             from jsonb_array_elements(public.closing_je_lines(:'c272', current_date - 30, current_date)) x) = :'is2'::numeric,
+  'journal branch (0272): a year close puts branch 2''s profit in branch 2''s retained earnings');
+-- back-fill: lines posted before 0272 (no branch, payroll in one line per account) are attributed again
+select sum(debit) as pd0, sum(credit) as pc0, count(*) as pn0 from public.journal_lines where entry_id = :'r272je' \gset
+alter table public.journal_lines disable trigger jl_immutable;
+alter table public.journal_entries disable trigger je_immutable;
+update public.journal_lines l set branch_id = null from public.journal_entries e where e.id = l.entry_id and e.company_id = :'c272' and e.source in ('sales','purchase','receipt');
+create temp table jl272 as select entry_id, company_id, account_code, sum(debit) d, sum(credit) c, cost_center_id from public.journal_lines where entry_id = :'r272je' group by 1, 2, 3, 6;
+delete from public.journal_lines where entry_id = :'r272je';
+insert into public.journal_lines(entry_id, company_id, account_code, debit, credit, cost_center_id) select entry_id, company_id, account_code, d, 0, cost_center_id from jl272 where d > 0
+  union all select entry_id, company_id, account_code, 0, c, cost_center_id from jl272 where c > 0;
+update public.journal_entries set branch_ids = '{}' where company_id = :'c272';
+alter table public.journal_lines enable trigger jl_immutable;
+alter table public.journal_entries enable trigger je_immutable;
+select t.ok(public.journal_branch_backfill() is not null, 'journal branch (0272): the back-fill runs again on existing books');
+select t.ok((select bool_and(l.branch_id = :'b2') from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.source = 'sales' and e.source_id = :'v272b')
+  and (select bool_and(l.branch_id = :'b2') from public.journal_lines l where l.entry_id = (select id from public.journal_entries where source_id = :'rc272'))
+  and (select branch_ids = array[:'b2']::uuid[] from public.journal_entries where source = 'purchase' and source_id = :'bl272'),
+  'journal branch (0272): back-fill: documents'' lines take their documents'' branches');
+select t.ok((select count(distinct branch_id) = 2 and sum(debit) = :'pd0'::numeric and sum(credit) = :'pc0'::numeric and count(*) = :'pn0'::int from public.journal_lines where entry_id = :'r272je'),
+  'journal branch (0272): back-fill: an old payroll entry is split by branch with the same totals');
+select t.ok(not exists(select 1 from public.journal_lines where entry_id = :'j272cap' and branch_id is not null), 'journal branch (0272): back-fill: lines with nothing to attribute stay company level');
+select t.err($$update public.journal_lines set branch_id = null where entry_id = '$$ || :'r272je' || $$'$$, 'append-only', 'journal branch (0272): the lines are append-only again after the back-fill');
+-- expected credit losses: each branch's receivables against its own allowance; the limited accountant previews his branch only
+select set_config('request.jwt.claim.sub', :'u272o', false); set role authenticated;
+select public.ecl_preview(:'c272', current_date, '{"nd":10,"a1":10,"a2":10,"a3":10,"a4":10}') as ecl272 \gset
+select public.ecl_post(:'c272', current_date, '{"nd":10,"a1":10,"a2":10,"a3":10,"a4":10}') as ecl272r \gset
+select (public.sales_forecast(:'c272', 3)->>'this_month')::numeric + (select coalesce(sum((h->>'sales')::numeric), 0) from jsonb_array_elements(public.sales_forecast(:'c272', 3)->'history') h) as sf272o \gset
+reset role;
+select t.ok((select sum(l.credit) from public.journal_lines l join public.ecl_runs r on r.entry_id = l.entry_id where r.id = :'ecl272r' and l.account_code = '1290') = (:'ecl272'::jsonb->>'required')::numeric
+  and (select sum(l.credit) from public.journal_lines l join public.ecl_runs r on r.entry_id = l.entry_id where r.id = :'ecl272r' and l.account_code = '1290' and l.branch_id = :'b2') = 130
+  and (select sum(l.credit) from public.journal_lines l join public.ecl_runs r on r.entry_id = l.entry_id where r.id = :'ecl272r' and l.account_code = '1290' and l.branch_id = :'b1') = 115,
+  'journal branch (0272): the credit-loss allowance is booked per branch (10% of 1,150 in branch 1, of 1,300 in branch 2)');
+select set_config('request.jwt.claim.sub', :'u272a', false); set role authenticated;
+select t.ok((public.ecl_preview(:'c272', current_date, '{"nd":10,"a1":10,"a2":10,"a3":10,"a4":10}')->>'before')::numeric = 130
+  and (select sum((v)::numeric) from jsonb_each_text(public.ecl_preview(:'c272', current_date, '{"nd":10,"a1":10,"a2":10,"a3":10,"a4":10}')->'buckets') x(k, v)) = 1300,
+  'journal branch (0272): the limited accountant''s credit-loss preview holds branch 2''s receivables and allowance only');
+select t.err($$select public.ecl_post('$$ || :'c272' || $$', current_date - 1)$$, 'كل الفروع', 'journal branch (0272): posting credit losses for the company needs every branch');
+select t.ok((public.sales_forecast(:'c272', 3)->>'this_month')::numeric + (select coalesce(sum((h->>'sales')::numeric), 0) from jsonb_array_elements(public.sales_forecast(:'c272', 3)->'history') h) = 2100
+  and :'sf272o'::numeric = 3100, 'journal branch (0272): the sales forecast of the limited member counts his branch''s sales only');
+reset role;
+-- the leave provision: each branch's staff in that branch's books
+select set_config('request.jwt.claim.sub', :'u272o', false); set role authenticated;
+select (public.leave_provision_preview(:'c272', current_date)->>'adjust')::numeric as lp272 \gset
+select public.leave_provision_post(:'c272', current_date) as lp272e \gset
+reset role;
+select t.ok((select sum(credit) from public.journal_lines where entry_id = :'lp272e' and account_code = '2510') = :'lp272'::numeric and :'lp272'::numeric > 0
+  and (select count(distinct branch_id) = 2 and bool_and(branch_id is not null) from public.journal_lines where entry_id = :'lp272e'),
+  'journal branch (0272): the leave provision is posted per employee branch, the same total');
+-- reversing a voided invoice copies the branch
+select set_config('request.jwt.claim.sub', :'u272o', false); set role authenticated;
+select public.void_sales_invoice(:'v272a', 'خطأ');
+reset role;
+select t.ok((select bool_and(l.branch_id = :'b1') from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.source = 'reversal' and e.source_id = :'v272a'),
+  'journal branch (0272): a reversal keeps the branch of the lines it reverses');
+select t.ok(not exists(select 1 from pg_policies where schemaname = 'public' and tablename in ('journal_lines','journal_entries','journal_line_dims','journal_drafts')
+  and (coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '(branch_ok|emp_branch_ok|branch_scope|has_role|fin_can)\('), 'journal branch (0272): the journal policies compare with sets, no function per row');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

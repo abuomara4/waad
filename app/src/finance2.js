@@ -97,25 +97,27 @@ async function journalDrafts(box, acc) {
   $('#jdx', box).onclick = () => jdImport(acc);
   bindRows(box, rows, j => jdView(j, acc));
 }
-function jdForm(j, acc) {
+async function jdForm(j, acc) {
+  const jb = await jlBranches(), bo = jb.list.length > 0;   // a branch per line (0272)
   const ls = j ? j.lines : [{}, {}], row = (l, i) => `<tr><td><select data-l="a" style="min-width:200px" aria-label="${esc(tr('الحساب'))} ${i + 1}"><option value="">—</option>${accOpts(acc, null, l.a)}</select></td>
-    <td><input data-l="d" type="number" min="0" step="0.01" value="${l.d || ''}" style="width:110px"></td><td><input data-l="c" type="number" min="0" step="0.01" value="${l.c || ''}" style="width:110px"></td>${typeof dimCells === 'function' ? dimCells(l) : ''}</tr>`;
+    <td><input data-l="d" type="number" min="0" step="0.01" value="${l.d || ''}" style="width:110px"></td><td><input data-l="c" type="number" min="0" step="0.01" value="${l.c || ''}" style="width:110px"></td>${bo ? `<td>${jlBrSel(jb, l.br)}</td>` : ''}${typeof dimCells === 'function' ? dimCells(l) : ''}</tr>`;
   const d = modal(j ? tr('تعديل مسودة القيد') : tr('مسودة قيد'), `<div class="fg">${field('التاريخ', `<input type="date" name="d" value="${esc(j ? j.date : today())}">`)}${field('البيان', inp('m', j && j.memo, 'maxlength="200" required'))}
       ${field('عكس تلقائي في تاريخ (اختياري)', `<input type="date" name="r" value="${esc(j && j.reverse_on || '')}">`)}${field('يتكرر', `<select name="rc">${opt('', tr('لا'), j && j.recur_months)}${[1, 3, 6, 12].map(m => opt(m, tr('كل') + ' ' + m + ' ' + tr('شهر'), j && j.recur_months)).join('')}</select>`)}
-      <div class="wide"><div class="tw"><table class="lines"><thead><tr><th>${esc(tr('الحساب'))}</th><th>${esc(tr('مدين'))}</th><th>${esc(tr('دائن'))}</th>${typeof dimHeads === 'function' ? dimHeads() : ''}</tr></thead><tbody id="jdl">${ls.map(row).join('')}</tbody>
+      <div class="wide"><div class="tw"><table class="lines"><thead><tr><th>${esc(tr('الحساب'))}</th><th>${esc(tr('مدين'))}</th><th>${esc(tr('دائن'))}</th>${bo ? `<th>${esc(tr('الفرع'))}</th>` : ''}${typeof dimHeads === 'function' ? dimHeads() : ''}</tr></thead><tbody id="jdl">${ls.map(row).join('')}</tbody>
         <tfoot><tr><td>${esc(tr('الفرق'))}</td><td colspan="2" id="jdf" class="num"></td></tr></tfoot></table></div><button type="button" class="btn sm" id="jda" style="margin-top:6px">+ ${esc(tr('سطر'))}</button></div></div>
       <div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn pri" id="jds">${esc(tr('إرسال للاعتماد'))}</button></div>`, { ok: 'حفظ كمسودة', wide: true, onOk: f => save(f, false) });
-  const lines = () => $$('#jdl tr', d).map(tr => ({ a: $('[data-l=a]', tr).value, d: +$('[data-l=d]', tr).value || 0, c: +$('[data-l=c]', tr).value || 0, dims: typeof dimRead === 'function' ? dimRead(tr) : undefined })).filter(l => l.a && (l.d || l.c));
+  const lines = () => $$('#jdl tr', d).map(tr => ({ a: $('[data-l=a]', tr).value, d: +$('[data-l=d]', tr).value || 0, c: +$('[data-l=c]', tr).value || 0, br: jlBrRead(tr), dims: typeof dimRead === 'function' ? dimRead(tr) : undefined })).filter(l => l.a && (l.d || l.c));
   const foot = () => { const ls2 = lines(), dd = r2(ls2.reduce((a, l) => a + l.d, 0)), cc = r2(ls2.reduce((a, l) => a + l.c, 0)); $('#jdf', d).innerHTML = `${money(dd)} / ${money(cc)} · ${dd === cc && dd > 0 ? `<span class="ok">${esc(tr('متوازن'))}</span>` : `<span class="bad">${money(r2(dd - cc))}</span>`}`; };
   const save = async (f, submit) => { await db.rpc('jd_save', { p_company: S.cid, p_id: j ? j.id : null, p_doc: { date: f.d, memo: f.m, reverse_on: f.r || null, recur: f.rc || null, lines: lines() }, p_submit: submit }); toast(submit ? tr('أُرسل للاعتماد') : tr('حُفظت المسودة')); route(); };
   $('#jda', d).onclick = () => { $('#jdl', d).insertAdjacentHTML('beforeend', row({}, $$('#jdl tr', d).length)); };
   $('#jdl', d).addEventListener('input', foot); $('#jdl', d).addEventListener('change', foot); foot();
   $('#jds', d).onclick = () => busy($('#jds', d), async () => { try { await save(formData($('#mform', d)), true); d.close(); } catch (e) { showErr($('#merr', d), e); } });
 }
-function jdView(j, acc) {
+async function jdView(j, acc) {
   const am = {}; acc.forEach(a => am[a.code] = a.name);
+  const brs = await branchesList(), bm = {}; brs.forEach(b => bm[b.id] = b);
   const mine = j.created_by === S.session.user.id;
-  const d = modal(j.memo, `<p>${fdate(j.date)} <span class="badge ${JD_ST[j.status][1]}">${esc(tr(JD_ST[j.status][0]))}</span></p>${tbl([{ t: 'الحساب', h: l => esc(l.a + ' · ' + (am[l.a] || '')) }, { t: 'مدين', r: 1, h: l => n0(l.d) ? money(l.d) : '' }, { t: 'دائن', r: 1, h: l => n0(l.c) ? money(l.c) : '' }], j.lines)}
+  const d = modal(j.memo, `<p>${fdate(j.date)} <span class="badge ${JD_ST[j.status][1]}">${esc(tr(JD_ST[j.status][0]))}</span></p>${tbl([{ t: 'الحساب', h: l => esc(l.a + ' · ' + (am[l.a] || '')) }, { t: 'مدين', r: 1, h: l => n0(l.d) ? money(l.d) : '' }, { t: 'دائن', r: 1, h: l => n0(l.c) ? money(l.c) : '' }].concat(brs.length ? [{ t: 'الفرع', h: l => l.br && bm[l.br] ? esc(bm[l.br].code + ' · ' + brName(bm[l.br])) : `<span class="muted">${esc(tr('بلا فرع'))}</span>` }] : []), j.lines)}
     ${j.status === 'pending' && can('jepost') && (!mine || has('owner')) ? field('ملاحظة (إلزامية عند الرفض)', '<textarea name="rn" rows="2"></textarea>') + `<div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn pri" id="jdok">${esc(tr('اعتماد وترحيل'))}</button><button type="button" class="btn danger" id="jdno">${esc(tr('رفض'))}</button></div>` : ''}
     ${j.status === 'pending' && mine && !has('owner') ? `<p class="muted small">${esc(tr('ينتظر اعتماد شخص آخر لديه صلاحية ترحيل القيود.'))}</p>` : ''}
     <div class="row" style="gap:6px;margin-top:8px">${['draft', 'rejected', 'pending'].includes(j.status) ? `<button type="button" class="btn" id="jded">${esc(tr('تعديل'))}</button>` : ''}<button type="button" class="btn danger sm" id="jddel">${esc(tr(j.status === 'recurring' ? 'إيقاف التكرار' : 'حذف'))}</button></div>`);
@@ -129,14 +131,18 @@ function jdView(j, acc) {
 function jdImport(acc) {
   const d = modal(tr('استيراد قيود من Excel'), `<ol class="small" style="padding-inline-start:18px;margin-top:0"><li>${esc(tr('نزّل القالب واملأ سطرا لكل طرف قيد: التاريخ، رقم مرجعي يجمع أسطر القيد الواحد، رمز الحساب، مدين، دائن، البيان.'))}</li>
       <li>${esc(tr('ارفع الملف: يصير كل قيد مسودة بانتظار الاعتماد.'))}</li></ol><div class="row"><button type="button" class="btn" id="jtp">${esc(tr('تنزيل القالب'))}</button><label class="btn pri" style="margin:0;color:var(--prim-ink)">${esc(tr('اختيار الملف'))}<input type="file" id="jif" accept=".xlsx,.csv" hidden></label></div><div id="jip"></div>`, { wide: true });
-  $('#jtp', d).onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(templateXlsx([[tr('التاريخ'), tr('المرجع'), tr('رمز الحساب'), tr('مدين'), tr('دائن'), tr('البيان')], [today(), 'J1', '5300', '1000', '', tr('إيجار')], [today(), 'J1', '1120', '', '1000', tr('إيجار')]])); a.download = 'waad-journal-import.xlsx'; a.click(); };
+  $('#jtp', d).onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(templateXlsx([[tr('التاريخ'), tr('المرجع'), tr('رمز الحساب'), tr('مدين'), tr('دائن'), tr('البيان'), tr('رمز الفرع')], [today(), 'J1', '5300', '1000', '', tr('إيجار'), ''], [today(), 'J1', '1120', '', '1000', tr('إيجار'), '']])); a.download = 'waad-journal-import.xlsx'; a.click(); };
   $('#jif', d).onchange = async ev => { const file = ev.target.files[0]; if (!file) return; const box = $('#jip', d);
     try { const { body } = await readSheetFile(file), codes = new Set(acc.filter(a => !a.is_header).map(a => a.code)), g = {};
+      // the 7th column, a branch code (0272): a member limited to branches names one of his on every line
+      const jb = await jlBranches(), bc = {}; jb.list.forEach(b => bc[String(b.code).toUpperCase()] = b.id);
+      const brOf = v => { const k = String(v == null ? '' : v).trim().toUpperCase(); return k ? (bc[k] || false) : (jb.limited ? false : undefined); };
       const dt = v => { if (typeof v === 'number') return new Date(Date.UTC(1899, 11, 30) + v * 864e5).toISOString().slice(0, 10); const m = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(v || '')); return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : null; };
       const bad = [];
       body.forEach(({ r, no }) => { const day = dt(r[0]), ref = String(r[1] || '').trim(), a = String(r[2] == null ? '' : r[2]).trim().replace(/\.0+$/, ''), dd = +r[3] || 0, cc = +r[4] || 0;
-        if (!day || !ref || !codes.has(a) || (!dd && !cc)) { bad.push(no); return; }
-        const k = ref + '|' + day; (g[k] = g[k] || { date: day, memo: String(r[5] || ref).trim() || ref, lines: [] }).lines.push({ a, d: dd, c: cc }); });
+        const br = brOf(r[6]);
+        if (!day || !ref || !codes.has(a) || (!dd && !cc) || br === false) { bad.push(no); return; }
+        const k = ref + '|' + day; (g[k] = g[k] || { date: day, memo: String(r[5] || ref).trim() || ref, lines: [] }).lines.push(Object.assign({ a, d: dd, c: cc }, br ? { br } : {})); });
       const docs = Object.values(g), unb = docs.filter(x => r2(x.lines.reduce((a, l) => a + l.d, 0)) !== r2(x.lines.reduce((a, l) => a + l.c, 0)));
       box.innerHTML = `<div class="note" style="margin-top:10px">${esc(tr('قيود'))}: <b class="num">${docs.length}</b>${bad.length ? ` · ${esc(tr('أسطر فيها خطأ'))}: <span class="num">${bad.slice(0, 15).join('، ')}</span>` : ''}${unb.length ? ` · <span class="bad">${esc(tr('قيود غير متوازنة'))}: ${unb.length}</span>` : ''}</div>
         ${docs.length && !unb.length && !bad.length ? `<button type="button" class="btn pri" id="jigo">${esc(tr('إنشاء المسودات وإرسالها للاعتماد'))}</button>` : ''}`;

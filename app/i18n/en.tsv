@@ -1657,6 +1657,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اختر كلمة مرور جديدة لحسابك	choose a new password for your account
 اختر كلمة مرور خاصة بك لا يعرفها غيرك	Choose your own password that nobody else knows
 اختر لكل بند الصنف أو حساب المصروف	Choose an item or expense account for each line
+اختر لكل سطر فرعا من فروعك	Choose one of your branches for every line
 اختر لكل عميل منشأة بحجمه ونشاطه	for each prospect pick a company of their size and activity
 اختر لكل مدير التقارير التي تصله والأقسام التي تظهر فيها	Choose for each manager the reports he receives and the sections they show
 اختر ما تسمح به	choose what you allow
@@ -3871,6 +3872,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الفرع	Branch
 الفرع الجديد	New branch
 الفرع الرئيسي	Main branch
+الفرع خارج الفروع المسموحة لك	This branch is outside the branches you are allowed to see
 الفرع غير المربوط تُرسل فواتيره عبر وحدة المنشأة	A branch that is not linked sends its invoices through the company's unit
 الفرع غير مربوط	The branch is not linked
 الفرع غير موجود	Branch not found
@@ -5990,6 +5992,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تظلم من الجزاء	Grievance against the penalty
 تظلمات بانتظار البت	Grievances awaiting decision
 تظلمات من جزاءات بانتظار البت خلال	penalty grievances awaiting a decision within
+تظهر أرقام فروعك فقط	Only your branches' figures are shown
 تظهر الرسائل كما كُتبت حتى بداية الشهر القادم أو ترقية الخطة في	messages show as written until next month or a plan upgrade in
 تظهر النتائج بعد	Results show after
 تظهر بالتكلفة مضافا إليها حصة المجموعة من أرباحها ومطروحا منها الأرباح الموزعة المستلمة	is shown at cost plus the group's share of its profit less dividends received
@@ -12464,6 +12467,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 هذه الصفحة للموارد البشرية ومن ينوب عنها	This page is for HR and its deputy
 هذه الصفحة للموظفين المرتبطين بملف موظف	This page is for users linked to an employee record
 هذه الصفحة لمالك المنشأة ومدير النظام	This page is for the company owner and administrators
+هذه العملية على مستوى المنشأة كلها وتحتاج مستخدما يرى كل الفروع	This is a company-wide operation and needs a user who sees every branch
 هذه الفاتورة مقدّمة من قبل في المنشأة	This invoice was already submitted in the company
 هذه الفاتورة مقدّمة من قبل في المنشأة. تأكد أنها ليست مكررة.	This invoice was already submitted in the company. Make sure it is not a duplicate.
 هذه الميزة في باقة	This feature is in the
