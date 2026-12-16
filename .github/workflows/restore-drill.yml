@@ -12,7 +12,7 @@ jobs:
     environment: production
     services:
       pg:
-        image: postgres:17
+        image: public.ecr.aws/docker/library/postgres:17   # official image via the AWS mirror: Docker Hub refused GitHub runners (toomanyrequests, 2026-12-16)
         env: { POSTGRES_PASSWORD: drill }
         ports: ['5432:5432']
         options: --health-cmd pg_isready --health-interval 5s --health-retries 30
