@@ -11,7 +11,7 @@ SB = re.search(r"url: '([^']+)', key: '([^']+)'", core)   # CFG in core.js
 # «I am not a robot» on the law-firm application (Cloudflare Turnstile, 0273). The SITE key is public: paste it here (from the Cloudflare
 # dashboard → Turnstile → the widget). Empty = the form works as before (direct, confirmed by e-mail). The SECRET key never goes in the
 # repo: it is the Supabase Edge Functions secret TURNSTILE_SECRET. Setup and the switch-on step: docs/map/platform.md.
-TURNSTILE_SITE_KEY = ''
+TURNSTILE_SITE_KEY = '0x4AAAAAAGy395cwFgF_LB3B'   # public site key (Cloudflare Turnstile widget «Waad law-firm applications», 2026-12-16)
 assert re.fullmatch(r'(0x[0-9A-Za-z_-]{10,90}|[0-9]x[0-9A-Za-z_-]{10,90})?', TURNSTILE_SITE_KEY), 'TURNSTILE_SITE_KEY looks wrong'
 # CSP (layout.html __CSP_SCRIPT__ / __CSP_FRAME__): only the partners page lets Turnstile's script and frame in; every other page keeps
 # frame-src 'none'. Its form posts to the Edge Function «lawfirm» on Waad's Supabase, already in connect-src.

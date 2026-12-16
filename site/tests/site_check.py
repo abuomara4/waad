@@ -86,10 +86,11 @@ with sync_playwright() as pw:
         pg.click('#lfnext'); pg.fill('#lfap [name=contact]', 'محام الاختبار'); pg.select_option('#lfap [name=role]', 'owner'); pg.fill('#lfap [name=plic]', 'AL-123')
         pg.fill('#lfap [name=phone]', '0551234567'); pg.fill('#lfap [name=email]', 'firm@example.com'); pg.click('#lfnext')
         for c in ('c1', 'c2', 'c3', 'c4'): pg.check('#lfap [name=%s]' % c)
-    part = open(os.path.join(SITE, 'partners.html'), encoding='utf-8').read()
+    part_real = open(os.path.join(SITE, 'partners.html'), encoding='utf-8').read()
+    part = re.sub(r"var TSK='[^']*'", "var TSK=''", part_real)   # the page as it behaves with no site key (whatever key is configured)
     sb = re.search(r"fetch\('(https://[^/']+)/rest/v1/rpc/law_firm_apply'", part).group(1)
-    ok("var TSK=''" in part and 'frame-src https://challenges.cloudflare.com;' in part and "frame-src 'none';" in open(os.path.join(SITE, 'index.html'), encoding='utf-8').read(),
-       'partners (0273): no site key yet; only the partners page lets Cloudflare Turnstile in (script and frame)')
+    ok(re.search(r"var TSK='(0x[0-9A-Za-z_-]{10,90})?'", part_real) and 'frame-src https://challenges.cloudflare.com;' in part and "frame-src 'none';" in open(os.path.join(SITE, 'index.html'), encoding='utf-8').read(),
+       'partners (0273): the site key is empty or a real public key; only the partners page lets Cloudflare Turnstile in (script and frame)')
     sent = []
     def lf_route(r):
         if r.request.method == 'OPTIONS': return r.fulfill(status=204, headers={'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS'})
