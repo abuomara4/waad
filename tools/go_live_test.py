@@ -131,7 +131,6 @@ try:
     shutil.rmtree(T, ignore_errors=True)
 
     # ---------- 4. the data inside the Kingdom (the later release): one switch ----------
-    if not os.path.exists(os.path.join(REPO, 'site', 'pages', 'about.html')): os.environ['WAAD_TEST_NO_ABOUT'] = '1'   # CI: the owner's draft is not committed
     problems, _, T = go_live.dry_run(args(data_in_ksa=True, ksa_provider_ar='مزود تجريبي', ksa_provider_en='Test Provider', ksa_region_ar='الرياض', ksa_region_en='Riyadh',
                                           ksa_provider_url='https://provider.example/security', supabase_url='https://db.provider.example', supabase_key='sb_publishable_TESTKEY123'),
                                      datetime.date(2027, 3, 5)); temps.append(T)
@@ -153,15 +152,15 @@ try:
        'data_in_ksa: the website\'s five languages show their own translation')
     xl = __import__('zipfile').ZipFile(os.path.join(T, 'site', 'files', 'waad-security-questionnaire.xlsx'))
     ok('Test Provider' in xl.read('xl/worksheets/sheet2.xml').decode() and 'طوكيو' not in ''.join(xl.read(n).decode() for n in xl.namelist() if n.endswith('.xml')), 'data_in_ksa: the procurement Excel pack follows')
-    has_about = os.path.exists(os.path.join(REPO, 'site', 'pages', 'about.html'))
-    ok(not has_about or ('السيادة والأمان' in read(T, 'site/about.html') and 'href="about.html"' in read(T, 'site/index.html')), 'data_in_ksa: «من وراء وعد» (vision, mission, «السيادة والأمان») is published and linked from the footer')
+    ok('مستضافة محليا داخل المملكة وفق' in read(T, 'site/about.html') and 'قبل الإطلاق التجاري' not in read(T, 'site/about.html') and 'href="about.html"' in read(T, 'site/index.html'), 'data_in_ksa: «من وراء وعد» (vision, mission, «السيادة والأمان») is published and linked from the footer')
     r = subprocess.run([sys.executable, 'app/i18n/extract.py'], cwd=T, capture_output=True, text=True)
     ok(r.stderr.strip().endswith(' 0 missing'), 'data_in_ksa: i18n extract %s' % r.stderr.strip())
     shutil.rmtree(T, ignore_errors=True)
-    # today: the brand lines and the about page stay off
-    idx = read(REPO, 'site/index.html')
-    ok(not os.path.exists(os.path.join(REPO, 'site', 'about.html')) and 'href="about.html"' not in idx and 'السيادة والأمان' not in idx and 'محليا' not in read(REPO, 'site/trust.html'),
-       'today (data_in_ksa off): no «من وراء وعد» page or link, no «السيادة والأمان» or «أمان البيانات محليا»')
+    # today (published 2026-12-17): the about page is up, its «السيادة والأمان» value worded as a pre-launch commitment; other pages say nothing local
+    idx, ab = read(REPO, 'site/index.html'), read(REPO, 'site/about.html')
+    ok('href="about.html"' in idx and 'تُستضاف بياناتك المالية والتنظيمية محليا داخل المملكة قبل الإطلاق التجاري' in ab and 'مستضافة محليا داخل المملكة وفق' not in ab
+       and 'img/founder.webp' in ab and 'محليا' not in read(REPO, 'site/trust.html'),
+       'today (data_in_ksa off): «من وراء وعد» is published with the photo, its hosting value says «before the commercial launch»; trust says nothing local')
 finally:
     for t in temps: shutil.rmtree(t, ignore_errors=True)
 ok(before == tree_hash(), 'the real tree is unchanged after all the dry runs')
