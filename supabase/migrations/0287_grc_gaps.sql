@@ -116,7 +116,7 @@ begin
   if not (public.has_role(p_company, array['owner','admin']) or p_company in (select public.grc_cos('cases'))) then raise exception 'غير مصرح' using errcode = '42501'; end if;
   insert into public.grc_settings(company_id) values (p_company) on conflict do nothing;
   select wb_token into t from public.grc_settings where company_id = p_company;
-  if t is null or coalesce(p_new_link, false) then t := encode(gen_random_bytes(16), 'hex'); end if;
+  if t is null or coalesce(p_new_link, false) then t := replace(gen_random_uuid()::text, '-', ''); end if;
   update public.grc_settings set wb_enabled = coalesce(p_on, false), wb_token = t, updated_at = now() where company_id = p_company;
   return t;
 end $$;
@@ -216,7 +216,7 @@ begin
   perform pg_advisory_xact_lock(hashtext('wb_submit:' || s.company_id::text));
   if (select count(*) from public.wb_cases where company_id = s.company_id and created_on = public.riyadh_today()) >= 30 then
     raise exception 'استقبال البلاغات متوقف مؤقتا لكثرتها اليوم، حاول غدا'; end if;
-  k := encode(gen_random_bytes(16), 'hex');
+  k := replace(gen_random_uuid()::text, '-', '');
   n := public.next_doc_no(s.company_id, 'WB');
   insert into public.wb_cases(company_id, no, key_hash, category, subject, body, occurred, place, people, reporter_type, anonymous, contact_name, contact, due_ack, due_resolve)
   values (s.company_id, n, encode(sha256(convert_to(k, 'UTF8')), 'hex'), cat, btrim(p->>'subject'), btrim(p->>'body'),

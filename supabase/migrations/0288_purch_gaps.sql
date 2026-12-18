@@ -570,7 +570,7 @@ grant execute on function public.supplier_class_set(uuid, jsonb) to authenticate
    ===================================================================================================================== */
 create table if not exists public.supplier_reg_links (
   company_id uuid primary key references public.companies(id) on delete cascade,
-  token text not null unique default encode(gen_random_bytes(32), 'hex'),
+  token text not null unique default (replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')),
   active boolean not null default true,
   created_at timestamptz not null default now()
 );
@@ -579,7 +579,7 @@ revoke all on public.supplier_reg_links from public, anon, authenticated;   -- t
 create table if not exists public.supplier_portals (
   party_id uuid primary key references public.parties(id) on delete cascade,
   company_id uuid not null references public.companies(id) on delete cascade,
-  token text not null unique default encode(gen_random_bytes(32), 'hex'),
+  token text not null unique default (replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')),
   created_at timestamptz not null default now(), seen_at timestamptz
 );
 create index if not exists supplier_portals_co on public.supplier_portals(company_id);
@@ -609,7 +609,7 @@ declare t text;
 begin
   if not public.fin_can(p_company, 'purch') then raise exception 'غير مصرح' using errcode = '42501'; end if;
   insert into public.supplier_reg_links(company_id) values (p_company) on conflict (company_id) do nothing;
-  if p_new then update public.supplier_reg_links set token = encode(gen_random_bytes(32), 'hex'), created_at = now() where company_id = p_company; end if;
+  if p_new then update public.supplier_reg_links set token = (replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')), created_at = now() where company_id = p_company; end if;
   update public.supplier_reg_links set active = coalesce(p_active, true) where company_id = p_company returning token into t;
   return t;
 end $$;
@@ -714,7 +714,7 @@ begin
   select * into p from public.parties where id = p_party and kind = 'supplier';
   if not found or not public.fin_can(p.company_id, 'purch') then raise exception 'غير مصرح' using errcode = '42501'; end if;
   insert into public.supplier_portals(party_id, company_id) values (p.id, p.company_id) on conflict (party_id) do nothing;
-  if p_new then update public.supplier_portals set token = encode(gen_random_bytes(32), 'hex'), created_at = now() where party_id = p.id; end if;
+  if p_new then update public.supplier_portals set token = (replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')), created_at = now() where party_id = p.id; end if;
   select token into t from public.supplier_portals where party_id = p.id;
   if p_mail then
     if p.email is null then raise exception 'أضف بريد المورد أولا'; end if;
