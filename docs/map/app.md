@@ -188,6 +188,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/supscore` | extras8.js |
 | `#/surveys` | engage.js |
 | `#/tables` | restaurant.js |
+| `#/tax` | tax.js |
 | `#/terms` | legal.js |
 | `#/tickets` | extras3.js |
 | `#/tools` | tools.js |
@@ -292,6 +293,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **spend.js**: journalExport
 - **support.js**: supportOk
 - **talent.js**: addDays, arDigits, candFiles, candidateForm, cellDate, hireForm, importDialog, importRow, mapHeaders, myTrainingHtml, natCode, natName, natOpts, normHead, opening, openingForm, pickKey, profileCell, profileShow, ratingTxt, readCsv, readXlsx, reviewCycle, reviewForm, reviewView, rvBadge, soft, stBadge, templateXlsx, training, trainingForm, unzipEntries, zipText
+- **tax.js**: taxCash, taxDocHook, taxDocs, taxFormData, taxFormHook, taxNum, taxPeriod, taxZakatRes
 - **welcome.js**: W, welcomeCard, welcomeKind, welcomePlay, welcomeReplayKind, wvC, wvCo, wvCoLogo, wvEmpScenes, wvFirst, wvGuideTopics, wvIn, wvInit, wvKey, wvList, wvLogo, wvOwnerScenes, wvSfx, wvT, wvVisits
 - **whatif.js**: WI
 - **words.js**: AW

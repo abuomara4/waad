@@ -4,7 +4,7 @@
 import { assert, assertEquals, assertThrows } from 'jsr:@std/assert@1.0.13';
 import { secp256k1 } from 'npm:@noble/curves@1.4.0/secp256k1';
 import { sha256 } from 'npm:@noble/hashes@1.4.0/sha256';
-import { certInfo, hashedXml, invoiceHash, PIH0, signInvoice, totals, unb64, type ZDoc, ZDocError } from './zatca.ts';
+import { certInfo, hashedXml, invoiceHash, PIH0, signInvoice, totals, typeName, unb64, type ZDoc, ZDocError } from './zatca.ts';
 
 // a certificate issued by ZATCA's developer sandbox (test only, public data)
 const CERT = 'MIICFDCCAbqgAwIBAgIGAaHMlub6MAoGCCqGSM49BAMCMBUxEzARBgNVBAMMCmVJbnZvaWNpbmcwHhcNMjYxMTExMjE0OTU5WhcNMzExMTExMjEwMDAwWjBfMQswCQYDVQQGEwJTQTETMBEGA1UECwwKMzEyMzQ1Njc4OTETMBEGA1UECgwKMzEyMzQ1Njc4OTEmMCQGA1UEAwwdVFNULTg4NjQzMTE0NS0zMTIzNDU2Nzg5MDAwMDMwVjAQBgcqhkjOPQIBBgUrgQQACgNCAATBiww0LlOcA+xAqPwhpPDs43T8me+Ot7O5DlFbAkR1tVgUFFONU5Ax4uB1RFxzSgUDmxtETEVOremX6Q2KjM5Ao4GuMIGrMAwGA1UdEwEB/wQCMAAwgZoGA1UdEQSBkjCBj6SBjDCBiTE7MDkGA1UEBAwyMS1UU1R8Mi1UU1R8My1lZDIyZjFkOC1lNmEyLTExMTgtOWI1OC1kOWE4ZjExZTQ0NWYxHzAdBgoJkiaJk/IsZAEBDA8zMTIzNDU2Nzg5MDAwMDMxDTALBgNVBAwMBDExMTExDDAKBgNVBBoMA1RTVDEMMAoGA1UEDwwDVFNUMAoGCCqGSM49BAMCA0gAMEUCIQCYsJEQuPmmOtepFfzH3of+ksczAatk84XNqg1esVy5ogIgDbd0U96z/3c5ZIXd17LmFthpNE7SwAneWh2QcsXmPKs=';
@@ -115,4 +115,61 @@ Deno.test('documents posted since 0268 never trip the category check: category V
     assertEquals(d.subs[0].tax, want, 'case ' + k);
     for (let i = 0; i < n; i++) assert(Math.abs(vs[i] - amts[i] * 0.15) < 0.0100001, 'line within a halala');
   }
+});
+
+// ---- 0283: prepayment invoices, special invoice flags, export buyers, out-of-scope lines, certificate expiry
+Deno.test('0283: without the new fields the document is byte-identical (the hash vectors above still hold)', () => {
+  assertEquals(invoiceHash({ ...simp, flags: null, prepaid: null }), invoiceHash(simp));
+  assertEquals(invoiceHash({ ...std, flags: '', prepaid: [] }), invoiceHash(std));
+  assertEquals(invoiceHash({ ...std, buyer: { ...buyer, country: 'SA' } }), invoiceHash(std));
+});
+
+Deno.test('0283: a prepayment (advance) invoice is type 386', () => {
+  const x = hashedXml({ ...std, kind: 'prepay', lines: [{ name: 'دفعة مقدمة', qty: 1, price: 1000, rate: 15 }] });
+  assert(x.includes('<cbc:InvoiceTypeCode name="0100000">386</cbc:InvoiceTypeCode>'));
+  assert(x.includes('<cbc:PrepaidAmount currencyID="SAR">0.00</cbc:PrepaidAmount><cbc:PayableAmount currencyID="SAR">1150.00</cbc:PayableAmount>'));
+});
+
+Deno.test('0283: the final invoice deducts the advance: a prepayment line referring to the 386 invoice, PrepaidAmount and PayableAmount', () => {
+  const pre = [{ no: 'INV-0005', uuid: 'a6a0f4c2-1111-4d6b-9e0a-2f6c3b1c0d55', issueDate: '2026-11-01', issueTime: '09:00:00', amount: 1000, vat: 150, rate: 15 }];
+  const fin: ZDoc = { ...std, lines: [{ name: 'توريد', qty: 1, price: 3000, rate: 15 }], prepaid: pre };
+  const x = hashedXml(fin);
+  assert(x.includes('<cbc:InvoiceTypeCode name="0100000">388</cbc:InvoiceTypeCode>'));
+  assert(x.includes('<cac:InvoiceLine><cbc:ID>2</cbc:ID><cbc:InvoicedQuantity unitCode="PCE">0.000000</cbc:InvoicedQuantity><cbc:LineExtensionAmount currencyID="SAR">0.00</cbc:LineExtensionAmount>'
+    + '<cac:DocumentReference><cbc:ID>INV-0005</cbc:ID><cbc:UUID>a6a0f4c2-1111-4d6b-9e0a-2f6c3b1c0d55</cbc:UUID><cbc:IssueDate>2026-11-01</cbc:IssueDate><cbc:IssueTime>09:00:00</cbc:IssueTime><cbc:DocumentTypeCode>386</cbc:DocumentTypeCode></cac:DocumentReference>'));
+  assert(x.includes('<cac:TaxSubtotal><cbc:TaxableAmount currencyID="SAR">1000.00</cbc:TaxableAmount><cbc:TaxAmount currencyID="SAR">150.00</cbc:TaxAmount>'));
+  // full supply 3000 + 450 VAT; 1150 already paid as the advance → 2300 payable
+  assert(x.includes('<cbc:TaxInclusiveAmount currencyID="SAR">3450.00</cbc:TaxInclusiveAmount><cbc:AllowanceTotalAmount currencyID="SAR">0.00</cbc:AllowanceTotalAmount><cbc:PrepaidAmount currencyID="SAR">1150.00</cbc:PrepaidAmount><cbc:PayableAmount currencyID="SAR">2300.00</cbc:PayableAmount>'));
+  // the document totals are unchanged by the prepayment line (its quantity and amount are zero)
+  assertEquals([totals(fin).net, totals(fin).vat], [3000, 450]);
+  assert(invoiceHash(fin) !== invoiceHash({ ...fin, prepaid: null }));
+  // the QR carries the invoice total and its VAT; the advance cannot exceed the invoice
+  const k = secp256k1.utils.randomPrivateKey(), q = tlv(signInvoice(fin, { certB64: CERT, keyPem: keyPem(k), signingTime: '2026-11-11T14:40:41' }).qr);
+  assertEquals([txt(q[4]), txt(q[5])], ['3450.00', '450.00']);
+  assertThrows(() => hashedXml({ ...fin, prepaid: [{ ...pre[0], amount: 4000, vat: 600 }] }), ZDocError, 'أكبر');
+  // a credit note never carries prepayment lines
+  assert(!hashedXml({ ...fin, kind: 'credit', refNo: 'INV-0001', reason: 'x' }).includes('386'));
+});
+
+Deno.test('0283: special invoice flags in the InvoiceTypeCode name (third party, nominal, export, summary, self-billed)', () => {
+  assertEquals([typeName('standard'), typeName('simplified'), typeName('standard', 'E'), typeName('simplified', 'S'), typeName('standard', 'PNSB'), typeName('standard', 'BE'.replace('E', ''))],
+    ['0100000', '0200000', '0100100', '0200010', '0111011', '0100001']);
+  assertThrows(() => typeName('simplified', 'E'), ZDocError, 'التصدير');
+  assertThrows(() => typeName('standard', 'EB'), ZDocError, 'الذاتية');
+  assertThrows(() => typeName('standard', 'X'), ZDocError);
+  const x = hashedXml({ ...std, flags: 'E', buyer: { name: 'Gulf Trading LLC', city: 'Dubai', country: 'AE' },
+    lines: [{ name: 'تصدير', qty: 1, price: 500, rate: 0, exemptCode: 'VATEX-SA-32', exemptReason: 'Export of goods' }] });
+  assert(x.includes('<cbc:InvoiceTypeCode name="0100100">388</cbc:InvoiceTypeCode>'));
+  assert(x.includes('<cbc:CityName>Dubai</cbc:CityName><cac:Country><cbc:IdentificationCode>AE</cbc:IdentificationCode></cac:Country>'));
+  assert(x.includes('<cbc:IdentificationCode>SA</cbc:IdentificationCode>'), 'the seller stays in SA');
+});
+
+Deno.test('0283: an out-of-scope line (VATEX-SA-OOS) is category O', () => {
+  const x = hashedXml({ ...simp, lines: [{ name: 'تعويض', qty: 1, price: 100, rate: 0, exemptCode: 'VATEX-SA-OOS', exemptReason: 'Out of scope' }] });
+  assert(x.includes('<cbc:ID schemeAgencyID="6" schemeID="UN/ECE 5305">O</cbc:ID>') && x.includes('<cbc:TaxExemptionReasonCode>VATEX-SA-OOS</cbc:TaxExemptionReasonCode>'));
+});
+
+Deno.test('0283: the certificate validity is read (the CSID expiry for the renewal alert)', () => {
+  const c = certInfo(CERT);
+  assertEquals([c.notBefore, c.notAfter], ['2026-11-11T21:49:59Z', '2031-11-11T21:00:00Z']);
 });

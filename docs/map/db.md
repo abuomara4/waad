@@ -139,6 +139,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0265_review_low.sql**: assistant_miss_hits
 - **0267_round2_hr.sql**: hijri_months, payroll_carry_waivers
 - **0270_round2_platform.sql**: export_file_grants, law_firm_apply_hits
+- **0283_tax_gaps.sql**: customs_vat, excise_items, excise_runs, prepay_applications, rett_records, tax_assessments, tp_transactions, vat_adjustments, vat_apport_runs, vat_bad_debts, vat_returns, zakat_returns
 
 ## Functions
 
@@ -250,7 +251,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0135_approval_delegation.sql**: can_act, delegated_pending, delegation_end, delegation_people, delegation_set, requests_route_rule, workflow_f_set
 - **0136_branches.sql**: member_branch_set
 - **0138_branch_access.sql**: annual_leave_balance, branch_ok, branch_scope, can_see_payline, comp_balance, gosi_report, member_branches_set, probation_effective_end, probation_ends
-- **0139_zatca_branch_units.sql**: zatca_can_send, zatca_claim, zatca_docs_guard, zatca_enqueue, zatca_prev_hash, zatca_unit_creds, zatca_unit_off, zatca_unit_onboard_failed, zatca_unit_onboard_info, zatca_unit_onboarded, zatca_waiting
+- **0139_zatca_branch_units.sql**: zatca_can_send, zatca_claim, zatca_prev_hash, zatca_unit_creds, zatca_unit_off, zatca_unit_onboard_failed, zatca_unit_onboard_info, zatca_unit_onboarded, zatca_waiting
 - **0140_company_groups.sql**: companies_group_guard, group_company_create, group_company_remove, group_create, group_rename, my_companies, my_group, platform_companies
 - **0141_group_reports.sql**: group_account_names, group_can
 - **0142_group_eliminations.sql**: group_accounts, group_ic_recon, group_link_parties, group_sisters, parties_group_guard
@@ -265,7 +266,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0152_approval_reminders.sql**: approval_reminders_due, approval_reminders_mark, reminder_days, request_kind_ar, waited_days
 - **0153_priority_one.sql**: day_shift, dunning_note, list_price, overdue_customers, parties_price_list_guard, payroll_ot_fill, payroll_ot_requests, price_list_delete, price_list_save, probation_can, probation_decide, probation_due, probation_review_save, request_files_can, swap_answer, swap_ask, swap_can_decide, swap_cancel, swap_colleagues, swap_decide, swaps_list
 - **0154_hr_batch_two.sql**: candidate_score_save, directory_me_set, exit_interview_me, exit_interview_submit, exit_results, grievance_handler, grievance_reply, grievance_status, grievance_submit, job_openings_jd_guard, staff_directory
-- **0155_finance_batch_two.sql**: deferred_create, deferred_run, deferred_stop, ensure_fin3_accounts, landed_post, quote_convert, quote_link_get, quote_respond, quote_view, wht_month, wht_pay, wht_rate
+- **0155_finance_batch_two.sql**: deferred_create, deferred_run, deferred_stop, ensure_fin3_accounts, landed_post, quote_convert, quote_link_get, quote_respond, quote_view, wht_month, wht_rate
 - **0156_enterprise_finance.sql**: alloc_rule_save, report_schedule_sent, report_schedules_due, webhook_emit, webhook_events, webhook_list, webhook_mark, webhook_toggle, webhook_trg, webhooks_due
 - **0157_enterprise_people.sql**: competency_save, employee_competencies_set, employee_jd_set, jd_competencies_set, kudos_send, kudos_wall, loyalty_apply, loyalty_balance, loyalty_set, loyalty_void_trg, pay_equity, portal_ticket_open, portal_tickets, succession_save, ticket_note, ticket_save, warranty_end, warranty_lookup
 - **0159_welcome_message.sql**: wel_lines, welcome_emp_set, welcome_set
@@ -366,7 +367,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0262_review_finance.sql**: party_credit_terms_guard, pos_sale_gift, pos_sale_pts
 - **0263_review_ops.sql**: claim_approve, claim_calc, project_equipment_post, sm_before
 - **0264_review_platform.sql**: assistant_mask, pr_reps, rep_360, rep_list, rep_net_sales
-- **0265_review_low.sql**: block_truncate, claim_figures, zatca_doc_data
+- **0265_review_low.sql**: block_truncate, claim_figures
 - **0266_review_low_law.sql**: eos_fraction
 - **0267_round2_hr.sql**: annual_entitlement, annual_leave_accrued, annual_leave_raw, att_approve_ot, att_day_locked, att_month, att_ot_to_comp, att_set, cal_add_years, contract_calendar_set, eos_calc, eos_for_employee, members_guard, not_own_pay, ot_preapproved_apply, payroll_carry_due, payroll_carry_waive, payroll_child_guard, payroll_line_recalc, payroll_recalc_emp, payroll_set_line, service_years, sick_undeducted, unpaid_leave_excluded, wage_month
 - **0268_round2_finance.sql**: appr_act, appr_acts_for, pos_appr_complete, pos_appr_status, pos_appr_submit, pos_sale, pos_sale_held, pos_sale_offline, post_sales_invoice, vat_alloc, zatca_unit_prev_hash
@@ -377,3 +378,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0273_lawfirm_captcha.sql**: law_firm_apply, law_firm_apply_do, law_firm_apply_verified, platform_lawfirm_captcha
 - **0274_settings_update_where.sql**: platform_lawfirm_captcha_set, platform_tr_limit_set
 - **0275_sales_return_approval.sql**: appr_call_sql, appr_cn_steps, appr_doc_of, appr_gate, appr_submit, cn_rep_post, cn_request, dep_month_open, post_credit_note
+- **0283_tax_gaps.sql**: bill_tax_set, customs_vat_delete, customs_vat_save, ensure_tax_accounts, excise_item_set, excise_post, excise_return, group_vat_return, group_vat_set, income_tax_post, party_wht_set, party_zatca_flags_set, post_sales_invoice_tax, prepay_apply, prepay_apply_core, prepay_invoice_post, prepay_item, prepay_open, rett_delete, rett_pay, rett_save, tax_alerts, tax_assess_post, tax_assess_save, tax_can, tax_settings, tax_settings_set, tp_delete, tp_disclosure, tp_save, vat_adj_delete, vat_adj_save, vat_apport, vat_apport_core, vat_apport_post, vat_apport_year, vat_apport_year_post, vat_bd_check, vat_bd_delete, vat_bd_post, vat_filed, vat_gl_recon, vat_open_check, vat_pcat, vat_return, vat_return_core, vat_return_docs, vat_return_file, vat_return_rows, vat_return_unfile, vat_scat, wht_annual, wht_pay, zakat_mixed_calc, zakat_return_save, zakat_return_status, zakat_sched_apply, zatca_cert_expiry, zatca_certs, zatca_doc_data, zatca_docs_guard, zatca_enqueue

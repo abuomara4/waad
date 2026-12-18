@@ -1059,6 +1059,7 @@ function navItems() {
     if (can('coa') || can('sales') || can('purch')) it.push({ h: '#/currencies', t: 'العملات' });
     if (can('je')) it.push({ h: '#/bankmatch', t: 'مطابقة كشف البنك' }, { h: '#/prepaid', t: 'المصروفات المقدمة' }, { h: '#/deferred', t: 'الإيرادات المؤجلة' }, { h: '#/leaveprov', t: 'مخصص الإجازات' }, { h: '#/contractrev', t: 'إيرادات العقود حسب الإنجاز' }, { h: '#/ecl', t: 'مخصص خسائر الائتمان' }, { h: '#/invwd', t: 'هبوط قيمة المخزون' });
     if (can('purch') || can('je')) it.push({ h: '#/wht', t: 'ضريبة الاستقطاع' });
+    if (can('vat') || can('reports') || can('purch')) it.push({ h: '#/tax', t: 'مركز الضرائب' });   // 0283
     if (can('je')) it.push({ h: '#/fxreval', t: 'إعادة تقييم العملات' }, { h: '#/allocation', t: 'توزيع المصروفات' }, { h: '#/leases', t: 'عقود الإيجار (IFRS 16)' }, { h: '#/dims', t: 'الأبعاد التحليلية' });
     if (can('reports')) it.push({ h: '#/ratios', t: 'النسب المالية' });
     if (can('reports')) it.push({ h: '#/monthclose', t: 'إقفال الشهر' });
@@ -1222,7 +1223,7 @@ const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveri
   ['الموظفون والمستندات', ['#/employees', '#/docs', '#/org']],
   ['الوافدون والتوطين', ['#/nitaqat', '#/expats', '#/housing', '#/travel']],
   ['الأصول والإيجارات', ['#/assets', '#/leases']], ['الموازنات', ['#/budgets', '#/scenarios']], ['العملات', ['#/currencies', '#/fxreval']],
-  ['التسويات الدورية', ['#/prepaid', '#/deferred', '#/leaveprov', '#/contractrev', '#/ecl', '#/invwd']], ['الشيكات والعهد', ['#/cheques', '#/petty']], ['الضرائب والزكاة', ['#/wht', '#/zakat']],
+  ['التسويات الدورية', ['#/prepaid', '#/deferred', '#/leaveprov', '#/contractrev', '#/ecl', '#/invwd']], ['الشيكات والعهد', ['#/cheques', '#/petty']], ['الضرائب والزكاة', ['#/tax', '#/wht', '#/zakat']],
   ['خدمة العملاء', ['#/tickets', '#/webchat', '#/fieldjobs']], ['الأسعار والعروض', ['#/pricelists', '#/promos', '#/giftcards']],
   ['التخزين والتجهيز', ['#/bins', '#/picking']], ['التصنيع', ['#/mfg', '#/workcenters']]];
 let NAV_TABS = {};   // route → [[route, title], …] of its cycle, as the menu built it for this person
@@ -1298,6 +1299,7 @@ async function loadNotifs() {
     (md || []).forEach(r => add(tr(r.status === 'approved' ? 'اعتُمد طلبك، أصدر المستند من «طلباتي»' : 'رُفض طلبك، افتحه لترى السبب') + ' — ' + tr(AP_TYPES[r.doc_type] || r.doc_type) + ' ' + r.no, '#/docappr?t=mine', { at: r.decided_at, hot: r.status === 'approved' ? 1 : 0, ok: r.status === 'approved' })); }
   if ((has('owner', 'admin', 'finance') || (has('accountant') && can('reports'))) && modOn('finance')) (await safe(db.rpc('filing_calendar', { p_company: S.cid })) || [])   // 0211: filings due within 10 days
     .filter(d => !d.open && d.days <= 10).forEach(d => add(tr({ vat: 'إقرار ضريبة القيمة المضافة', zakat: 'إقرار الزكاة', wht: 'توريد ضريبة الاستقطاع' }[d.kind]) + ' ' + tr('آخر موعده') + ' ' + d.due, '#/mybooks', { hot: 1 }));
+  if (can('vat') || can('reports')) (await safe(db.rpc('tax_alerts', { p_company: S.cid })) || []).forEach(a => add(tr({ csid: 'شهادة الربط مع فاتورة تنتهي', assess: 'آخر موعد للاعتراض على ربط', whtcert: 'شهادة إقامة ضريبية لمورد تنتهي', zakatcert: 'الشهادة الزكوية تنتهي' }[a.kind] || a.kind) + ' ' + a.due, '#/tax', { hot: a.days <= 7 ? 1 : 0 }));   // 0283
   if (has('owner')) { const xr = await safe(db.get('export_requests', { company_id: 'eq.' + S.cid, status: 'eq.pending', select: 'id' }));   // 0210
     if (xr && xr.length) add(tr('فريق وعد يطلب موافقتك على تصدير بيانات المنشأة'), '#/settings?exp=1', { hot: 1 }); }
   if (typeof notesForMe === 'function') (await safe(notesForMe()) || []).forEach(n => add(tr('أشار إليك زميل في ملاحظة'), (NOTE_LINK[n.entity] || '#/home') + n.ref_id, { at: n.created_at, tail: '— ' + String(n.body).slice(0, 60) }));

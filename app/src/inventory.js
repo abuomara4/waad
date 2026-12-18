@@ -8,7 +8,8 @@ const VATEX = [['VATEX-SA-32', 'تصدير سلع', 'Export of goods'], ['VATEX-
   ['VATEX-SA-EDU', 'التعليم الخاص للمواطنين', 'Private education to citizen'], ['VATEX-SA-HEA', 'الرعاية الصحية الخاصة للمواطنين', 'Private healthcare to citizen'],
   ['VATEX-SA-MLTRY', 'توريد السلع العسكرية المؤهلة', 'Supply of qualified military goods'],
   ['VATEX-SA-29', 'خدمات مالية (معفاة)', 'Financial services mentioned in Article 29 of the VAT Regulations'], ['VATEX-SA-29-7', 'تأمين على الحياة (معفى)', 'Life insurance services mentioned in Article 29 of the VAT Regulations'],
-  ['VATEX-SA-30', 'توريد عقار (معفى)', 'Real estate transactions mentioned in Article 30 of the VAT Regulations']];
+  ['VATEX-SA-30', 'توريد عقار (معفى)', 'Real estate transactions mentioned in Article 30 of the VAT Regulations'],
+  ['VATEX-SA-OOS', 'خارج نطاق الضريبة', 'Not subject to VAT']];   // 0283: category O, left out of the VAT return
 /* ===== inventory: items, warehouses, transfers, stock counts, expiry, reorder ===== */
 async function whList(force) { if (force || !cache.wh) cache.wh = await db.get('warehouses', Object.assign(C(), { order: 'is_default.desc,code' })); return cache.wh; }
 const whName = w => w ? ((LANG === 'en' && w.name_en) || w.name) : '—';

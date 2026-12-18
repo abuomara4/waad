@@ -205,6 +205,7 @@ try{{if(JSON.parse(localStorage.getItem('waad.lang'))==='en'){{var wx=JSON.parse
 {r('report.js')}
 {r('finance2.js')}
 {r('finance3.js')}
+{r('tax.js')}
 {r('bio.js')}
 applyLang();
 boot();

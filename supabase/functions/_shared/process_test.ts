@@ -153,3 +153,12 @@ Deno.test('sending: a document that can never be built (posted VAT 1 riyal off) 
   assertEquals(docs[2].pih, docs[0].hash, 'the next document chains to the last one built');
   assertEquals(await processCompany('c', rpc, {}), [], 'nothing is retried');
 });
+
+Deno.test('0283: toZDoc passes the invoice flags and the advances deducted (numbers from the database text)', () => {
+  const d = toZDoc({ kind: 'invoice', type: 'standard', no: 'I-9', uuid: crypto.randomUUID(), issueDate: '2026-12-18', issueTime: '10:00:00', icv: 3, seller, flags: 'S',
+    buyer: { name: 'B', country: 'AE' }, lines: [{ name: 'x', qty: '1', price: '3000.00', rate: '15.00' }],
+    prepaid: [{ no: 'INV-1', uuid: 'u', issueDate: '2026-12-01', issueTime: '09:00:00', amount: '1000.00', vat: '150.00', rate: '15.00' }] }, PIH0);
+  if (d.flags !== 'S' || !d.prepaid || d.prepaid[0].amount !== 1000 || d.prepaid[0].vat !== 150 || d.prepaid[0].rate !== 15 || d.buyer?.country !== 'AE') throw new Error('not passed');
+  const n = toZDoc({ kind: 'prepay', type: 'simplified', no: 'I-2', uuid: crypto.randomUUID(), issueDate: '2026-12-18', issueTime: '10:00:00', icv: 4, seller, lines: [], prepaid: [] }, PIH0);
+  if (n.prepaid !== null || n.flags !== null || n.kind !== 'prepay') throw new Error('empty fields');
+});

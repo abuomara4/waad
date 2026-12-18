@@ -247,6 +247,7 @@ async function docForm(page, key) {
     <div class="dtot" role="group" aria-label="${esc(tr('الإجماليات'))}"><div><span>الإجمالي قبل الضريبة</span><b class="num" id="ts">0.00</b></div><div><span>ضريبة القيمة المضافة</span><b class="num" id="tv">0.00</b></div><div class="dtt"><span>الإجمالي</span><b class="num" id="tt">0.00</b></div><div id="tsr" hidden><span>${esc(tr('المعادل بالريال'))}</span><b class="num" id="tsar"></b></div></div>
     <div class="row" style="margin-top:10px"><button type="button" class="btn sm" id="al">+ بند</button><input id="dbc" dir="ltr" autocomplete="off" placeholder="${esc(tr('امسح الباركود أو اكتب رمز الصنف ثم اضغط إدخال'))}" style="max-width:260px" aria-label="${esc(tr('باركود'))}"><span class="small muted" id="dbm"></span></div><div id="derr"></div>
     <div class="row" style="margin-top:14px"><button class="btn pri" id="ds">ترحيل الفاتورة</button><a class="btn" href="#/${key}">إلغاء</a></div></form>`;
+  if (key === 'sales' && typeof taxFormHook === 'function') taxFormHook(page);   // 0283: advances to deduct, invoice flags
   const itemOpts = items.filter(i => i.active !== false).map(i => opt('i:' + i.id, i.code + ' · ' + i.name)).join('');
   const accOpts = key === 'purchases' ? `<optgroup label="حسابات المصروفات">${expAcc.map(a => opt('a:' + a.code, a.code + ' · ' + a.name)).join('')}</optgroup>` : '';
   const draw = () => {
@@ -303,7 +304,7 @@ async function docForm(page, key) {
     if (!ls.length) return showErr($('#derr', page), 'أضف بندا واحدا على الأقل');
     if (ls.some(l => !(l.qty > 0) || !(l.price >= 0))) return showErr($('#derr', page), 'تحقق من الكميات والأسعار');
     const doc = { party: f.party, date: f.date, due: f.due || f.date, note: blank(f.note), warehouse: blank(f.warehouse), cost_center: blank(f.cost_center), currency: blank(f.currency), fx_rate: f.currency ? +f.fx_rate : null, lines: ls }; if (key === 'purchases') doc.ref = blank(f.ref);
-    try { await busy($('#ds', page), async () => { const id = await db.rpc(D.rpc, { p_company: S.cid, p_doc: doc }); toast('رُحّلت الفاتورة'); location.hash = `#/${key}/${id}`; }); } catch (er) { showErr($('#derr', page), er); }
+    try { await busy($('#ds', page), async () => { const tx = key === 'sales' && typeof taxFormData === 'function' ? taxFormData(page) : null; const id = await db.rpc(tx ? 'post_sales_invoice_tax' : D.rpc, tx ? { p_company: S.cid, p_doc: doc, p_tax: tx } : { p_company: S.cid, p_doc: doc }); toast('رُحّلت الفاتورة'); location.hash = `#/${key}/${id}`; }); } catch (er) { showErr($('#derr', page), er); }
   };
 }
 
@@ -344,6 +345,7 @@ async function docView(page, key, id) {
   page.querySelectorAll('[data-cnp]').forEach(bt => bt.onclick = async e => { e.stopPropagation(); const cn = cns.find(c => c.id === bt.dataset.cnp), cl = await db.get('credit_note_lines', { note_id: 'eq.' + cn.id, order: 'id' }); const w = document.createElement('div'); w.innerHTML = invoiceSheet({ key, doc, lines: cl, party, im, am, cn }); printWith(w.firstElementChild, '@page{size:A4 portrait;margin:12mm}'); });
   if ($('#zrs', page)) $('#zrs', page).onclick = () => { zatcaKick(); toast(tr('جاري الإرسال إلى زاتكا…')); setTimeout(route, 6000); };
   if ($('#dn', page)) $('#dn', page).onclick = () => debitNoteForm(doc, items);
+  if (typeof taxDocHook === 'function') taxDocHook(page, key, doc, lines, !!zm[id]);   // 0283: tax treatment, advances, bad-debt relief
   if ($('#pay', page)) $('#pay', page).onclick = () => doc.currency ? fxPaymentForm({ key, doc, rem }) : paymentForm({ dir: D.payDir, party: doc.party_id, doc: id, amount: rem });
   if ($('#chq', page)) $('#chq', page).onclick = () => chequeForm({ dir: D.payDir, party: doc.party_id, doc: id, amount: rem });
   if ($('#vd', page)) $('#vd', page).onclick = () => modal('إلغاء الفاتورة', field('سبب الإلغاء', '<textarea name="r" rows="2" required></textarea>') + '<p class="muted small">يُعكس القيد وحركة المخزون، وتبقى الفاتورة ظاهرة بحالة ملغاة.</p>', { ok: 'إلغاء الفاتورة', onOk: async f => { await db.rpc(D.void, { p_id: id, p_reason: f.r }); toast('أُلغيت الفاتورة'); route(); } });
@@ -553,7 +555,8 @@ VIEWS['#/reports'] = async (page, arg, q) => {
       <p class="muted small">${esc(tr('الطريقة المباشرة: كل حركة على حسابات النقد والبنوك (1100) مصنفة حسب الحساب المقابل.'))}</p>`; }
   if (r === 'vat') { const [v] = await db.rpc('vat_summary', { p_company: S.cid, p_from: from, p_to: to }); const row = (t, a, bx) => `<tr${bx ? ` data-vb="${bx}" style="cursor:pointer" title="${esc(tr('عرض المستندات'))}"` : ''}><td>${t}${bx ? ' <span class="small muted">›</span>' : ''}</td><td class="r num">${money(a)}</td></tr>`;
     rb.innerHTML = `<div class="tw"><table><tbody>${row('المبيعات الخاضعة للنسبة الأساسية (صافي المرتجعات)', v.sales_taxable, 'sales')}${row('المبيعات الصفرية', v.sales_zero, 'sales_zero')}${row('ضريبة المخرجات', v.output_vat, 'sales')}${row('المشتريات الخاضعة للنسبة الأساسية', v.purchases_taxable, 'purch')}${row('المشتريات الصفرية', v.purchases_zero, 'purch_zero')}${row('ضريبة المدخلات', v.input_vat, 'purch')}</tbody><tfoot><tr><td>صافي الضريبة ${n0(v.net_vat) >= 0 ? 'المستحقة' : 'القابلة للاسترداد'}</td><td class="r num">${money(Math.abs(v.net_vat))}</td></tr></tfoot></table></div><p class="muted small">ملخص استرشادي لتعبئة الإقرار في بوابة هيئة الزكاة والضريبة والجمارك. اضغط أي رقم لعرض فواتيره.</p>`;
-    $$('[data-vb]', rb).forEach(t => t.onclick = () => vatDocs(from, to, t.dataset.vb)); }
+    $$('[data-vb]', rb).forEach(t => t.onclick = () => vatDocs(from, to, t.dataset.vb));
+    if (typeof VR_ROWS !== 'undefined' && can('vat')) rb.insertAdjacentHTML('afterbegin', `<div class="note small"><a href="#/tax?t=vat&from=${from}&to=${to}">${esc(tr('الإقرار ببنود الهيئة كاملة في مركز الضرائب'))}</a></div>`); }   // 0283
   if (r === 'ar' || r === 'ap') { const rows = await db.rpc('aging', { p_company: S.cid, p_kind: r === 'ar' ? 'sales' : 'purchase', p_as_of: to });
     rb.innerHTML = tbl([{ t: r === 'ar' ? 'العميل' : 'المورد', k: 'party' }, { t: 'غير مستحق', r: 1, h: x => money(x.not_due) }, { t: '1–30', r: 1, h: x => money(x.d1_30) }, { t: '31–60', r: 1, h: x => money(x.d31_60) }, { t: '61–90', r: 1, h: x => money(x.d61_90) }, { t: '+90', r: 1, h: x => money(x.d90_plus) }, { t: 'دفعات غير مخصصة', r: 1, h: x => money(x.unallocated) }, { t: 'الصافي', r: 1, h: x => '<b>' + money(x.net) + '</b>' }], rows, { empty: 'لا توجد أرصدة مفتوحة' }); }
   if (r === 'ledger') { const code = q.get('code') || '1120'; const rows = await db.rpc('account_ledger', { p_company: S.cid, p_code: code, p_from: from, p_to: to });

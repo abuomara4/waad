@@ -9306,6 +9306,238 @@ select t.ok(not public.dep_month_open(:'cid', current_date), 'depreciation note 
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 
+
+-- ===== department gaps: tax and zakat (0283) =====
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+-- ================= TAX AND ZAKAT GAPS (0283) =================
+insert into auth.users(id, email) values ('00000000-0000-0000-0283-000000000001', 'tax283owner@test'), ('00000000-0000-0000-0283-000000000002', 'tax283fin@test'),
+  ('00000000-0000-0000-0283-000000000003', 'tax283sales@test'), ('00000000-0000-0000-0283-000000000009', 'tax283out@test');
+\set u283o '00000000-0000-0000-0283-000000000001'
+\set u283f '00000000-0000-0000-0283-000000000002'
+\set u283s '00000000-0000-0000-0283-000000000003'
+\set u283x '00000000-0000-0000-0283-000000000009'
+select set_config('request.jwt.claim.sub', :'u283o', false); set role authenticated;
+select public.create_company('منشأة اختبار الضرائب 0283', '300000000283003', '1010283000') as c283 \gset
+reset role;
+insert into public.members(company_id, user_id, role) values (:'c283', :'u283f', 'finance'), (:'c283', :'u283s', 'accountant');
+insert into public.member_perms(company_id, user_id, perm) values (:'c283', :'u283s', 'sales');
+select set_config('request.jwt.claim.sub', :'u283x', false); set role authenticated;
+select public.create_company('منشأة دخيلة 0283', '300000000283103', '1010283100') as c283x \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u283o', false); set role authenticated;
+select (current_date - 30) as f283, (current_date - 1) as t283, (current_date - 3) as d283 \gset
+select public.post_manual_journal(:'c283', current_date - 60, 'رأس المال 0283', '[{"a":"1120","d":500000},{"a":"3100","c":500000}]') \g /dev/null
+insert into public.parties(company_id, kind, name, vat_no) values (:'c283', 'customer', 'عميل الضرائب', '310000000283003') returning id as k283 \gset
+insert into public.parties(company_id, kind, name, country) values (:'c283', 'customer', 'Gulf Buyer LLC', 'AE') returning id as kx283 \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'c283', 'supplier', 'مورد محلي 0283', '310000000283103') returning id as s283 \gset
+insert into public.parties(company_id, kind, name, country) values (:'c283', 'supplier', 'Foreign Services Inc', 'US') returning id as sx283 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, vat_rate) values (:'c283', 'T-STD', 'خدمة خاضعة', 'service', 'خدمة', 500, 15) returning id as i283std \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, vat_rate, vat_exempt_code, vat_exempt_reason) values
+  (:'c283', 'T-EXP', 'تصدير', 'service', 'خدمة', 500, 0, 'VATEX-SA-33', 'Export of services') returning id as i283exp \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, vat_rate, vat_exempt_code, vat_exempt_reason) values
+  (:'c283', 'T-EXM', 'إيجار سكني', 'service', 'شهر', 300, 0, 'VATEX-SA-30', 'Real estate transactions mentioned in Article 30 of the VAT Regulations') returning id as i283exm \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, vat_rate, vat_exempt_code, vat_exempt_reason) values
+  (:'c283', 'T-EDU', 'تعليم خاص لمواطن', 'service', 'فصل', 200, 0, 'VATEX-SA-EDU', 'Private education to citizen') returning id as i283edu \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, vat_rate, vat_exempt_code, vat_exempt_reason) values
+  (:'c283', 'T-OOS', 'تعويض خارج النطاق', 'service', 'مرة', 100, 0, 'VATEX-SA-OOS', 'Out of scope') returning id as i283oos \gset
+-- sales: standard 2 × 500, export 500, exempt 300, citizens 200, out of scope 100
+select public.post_sales_invoice(:'c283', jsonb_build_object('party', :'k283', 'date', :'d283', 'lines', jsonb_build_array(jsonb_build_object('item', :'i283std', 'qty', 2, 'price', 500, 'vat', 15)))) as v283a \gset
+select public.post_sales_invoice(:'c283', jsonb_build_object('party', :'kx283', 'date', :'d283', 'lines', jsonb_build_array(jsonb_build_object('item', :'i283exp', 'qty', 1, 'price', 500, 'vat', 0)))) \g /dev/null
+select public.post_sales_invoice(:'c283', jsonb_build_object('party', :'k283', 'date', :'d283', 'lines', jsonb_build_array(jsonb_build_object('item', :'i283exm', 'qty', 1, 'price', 300, 'vat', 0),
+  jsonb_build_object('item', :'i283edu', 'qty', 1, 'price', 200, 'vat', 0), jsonb_build_object('item', :'i283oos', 'qty', 1, 'price', 100, 'vat', 0)))) \g /dev/null
+select public.post_credit_note_cc(:'c283', jsonb_build_object('kind', 'sales', 'doc', :'v283a', 'date', :'d283', 'reason', 'إرجاع خدمة', 'lines', jsonb_build_array(jsonb_build_object('line', (select id from public.sales_invoice_lines where invoice_id = :'v283a'), 'qty', 1)))) \g /dev/null
+-- purchases: domestic standard 2000, domestic zero 100, an imported service (reverse charge) 1000, imported goods 5000 (VAT at customs)
+select public.post_purchase_bill_wh(:'c283', jsonb_build_object('party', :'s283', 'date', :'d283', 'lines', jsonb_build_array(jsonb_build_object('account','5500','qty',1,'price',2000,'vat',15), jsonb_build_object('account','5500','qty',1,'price',100,'vat',0)))) as b283a \gset
+select public.post_purchase_bill_wh(:'c283', jsonb_build_object('party', :'sx283', 'date', :'d283', 'ref', 'US-77', 'lines', jsonb_build_array(jsonb_build_object('account','5500','qty',1,'price',1000,'vat',0)))) as b283rc \gset
+select public.post_purchase_bill_wh(:'c283', jsonb_build_object('party', :'sx283', 'date', :'d283', 'ref', 'US-78', 'lines', jsonb_build_array(jsonb_build_object('account','5500','qty',1,'price',5000,'vat',0)))) as b283imp \gset
+select t.ok((public.vat_return(:'c283', :'f283', :'t283')->'rows'->7->>'box') = 'p_rc', 'tax (0283): the return has ZATCA''s rows in the form''s order');
+select public.bill_tax_set(:'c283', :'b283rc', '{"treat":"rc"}') \g /dev/null
+select t.ok((select vat_treat = 'rc' and rc_vat = 150 and rc_entry is not null from public.purchase_bills where id = :'b283rc')
+  and (select sum(l.debit) from public.journal_lines l where l.entry_id = (select rc_entry from public.purchase_bills where id = :'b283rc') and l.account_code = '1400') = 150
+  and (select sum(l.credit) from public.journal_lines l where l.entry_id = (select rc_entry from public.purchase_bills where id = :'b283rc') and l.account_code = '2200') = 150,
+  'tax (0283): reverse charge on an imported service accounts output and input VAT at 15% (Dr 1400 / Cr 2200, 150)');
+select t.err($$select public.bill_tax_set('$$ || :'c283' || $$', '$$ || :'b283a' || $$', '{"treat":"rc"}')$$, 'لا يجتمع', 'tax (0283): a bill on which the supplier charged VAT cannot be reverse-charged');
+select public.customs_vat_save(:'c283', jsonb_build_object('decl_no', 'CD-2026-0001', 'date', :'d283', 'bill', :'b283imp', 'value', 5750, 'duty', 250, 'vat', 862.5, 'account', '2100')) as cv283 \gset
+select t.ok((select vat_treat = 'import' from public.purchase_bills where id = :'b283imp') and (select vat = 862.5 and entry_id is not null and no like 'CV-%' from public.customs_vat where id = :'cv283'),
+  'tax (0283): import VAT paid at customs is recorded by declaration number, input VAT 862.50, and the goods bill becomes «import»');
+select t.err($$select public.customs_vat_save('$$ || :'c283' || $$', '{"decl_no":"cd-2026-0001","value":1,"vat":1,"account":"2100"}')$$, 'مسجل مسبقا', 'tax (0283): a customs declaration is recorded once');
+select public.vat_return(:'c283', :'f283', :'t283') as r283 \gset
+select t.ok((select bool_and(case e->>'box'
+      when 's_std' then (e->>'amount')::numeric = 1000 and (e->>'adj')::numeric = -500 and (e->>'vat')::numeric = 75
+      when 's_export' then (e->>'amount')::numeric = 500 and (e->>'vat')::numeric = 0
+      when 's_exempt' then (e->>'amount')::numeric = 300
+      when 's_citizen' then (e->>'amount')::numeric = 200
+      when 's_zero' then (e->>'amount')::numeric = 0
+      when 'p_std' then (e->>'amount')::numeric = 2000 and (e->>'vat')::numeric = 300
+      when 'p_zero' then (e->>'amount')::numeric = 100
+      when 'p_rc' then (e->>'amount')::numeric = 1000 and (e->>'vat')::numeric = 150
+      when 'p_import' then (e->>'amount')::numeric = 5750 and (e->>'vat')::numeric = 862.5
+      else true end) from jsonb_array_elements(:'r283'::jsonb->'rows') e)
+  and (:'r283'::jsonb->>'oos_sales')::numeric = 100 and (:'r283'::jsonb->>'rc_output')::numeric = 150 and (:'r283'::jsonb->>'due')::numeric = -1087.5
+  and :'r283'::jsonb->'warnings' ? 'citizen',
+  'tax (0283): the return splits standard (net of the credit note in «adjustment»), exports, exempt, citizens, zero; purchases standard, zero, reverse charge, customs; out of scope left out');
+select t.ok((select count(*) = 1 and min(no) = 'CD-2026-0001' from public.vat_return_docs(:'c283', :'f283', :'t283', 'p_import'))
+  and (select count(*) = 2 from public.vat_return_docs(:'c283', :'f283', :'t283', 's_std')), 'tax (0283): each row opens its documents (customs declaration, invoice and its credit note)');
+-- corrections of earlier periods: over 5,000 riyals of VAT the return warns (voluntary disclosure)
+select public.vat_adj_save(:'c283', jsonb_build_object('kind', 'correction', 'date', :'d283', 'vat', 6000, 'orig_from', current_date - 120, 'orig_to', current_date - 91, 'reason', 'فاتورة لم تُدرج في إقرار سابق')) as adj283 \gset
+select t.ok((public.vat_return(:'c283', :'f283', :'t283')->>'corr')::numeric = 6000 and public.vat_return(:'c283', :'f283', :'t283')->'warnings' ? 'corr_limit',
+  'tax (0283): a correction of an earlier period goes to its own row, and above 5,000 riyals the return warns');
+select public.vat_adj_delete(:'c283', :'adj283');
+-- advance payments with a tax invoice, deducted from the final invoice
+select public.prepay_invoice_post(:'c283', jsonb_build_object('party', :'k283', 'date', :'d283', 'amount', 1000, 'account', '1120')) as pp283 \gset
+select t.ok((select doc_type = 'prepay' and subtotal = 1000 and vat = 150 and total = 1150 from public.sales_invoices where id = :'pp283')
+  and (select sum(l.credit) from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.source = 'sales' and e.source_id = :'pp283' and l.account_code = '2175') = 1000
+  and (select sum(amount) from public.payments where invoice_id = :'pp283') = 1150, 'tax (0283): an advance gets a tax invoice (1000 + 150 VAT; Cr 2175 advances, Cr 2200 VAT) and is received at once');
+select public.post_sales_invoice_tax(:'c283', jsonb_build_object('party', :'k283', 'date', :'d283', 'lines', jsonb_build_array(jsonb_build_object('item', :'i283std', 'qty', 6, 'price', 500, 'vat', 15))),
+  jsonb_build_object('flags', 'S', 'prepays', jsonb_build_array(jsonb_build_object('id', :'pp283', 'amount', 1150)))) as fi283 \gset
+select t.ok((select sum(amount) from public.payments where invoice_id = :'fi283') = 1150 and (select zatca_flags = 'S' from public.sales_invoices where id = :'fi283')
+  and (select net = 1000 and vat = 150 from public.prepay_applications where invoice_id = :'fi283')
+  and (select sum(l.debit) from public.journal_lines l join public.journal_entries e on e.id = l.entry_id join public.prepay_applications a on a.payment_id = e.source_id where a.invoice_id = :'fi283' and l.account_code in ('2175','2200')) = 1150,
+  'tax (0283): the final invoice (3000 + 450) deducts the advance: 1150 off its balance, Dr 2175 1000 + 2200 150');
+select t.ok((select (e->>'amount')::numeric = 5000 and (e->>'adj')::numeric = -1500 and (e->>'vat')::numeric = 525 from jsonb_array_elements(public.vat_return(:'c283', :'f283', :'t283')->'rows') e where e->>'box' = 's_std'),
+  'tax (0283): the advance''s VAT is declared once: prepayment and final invoice in «amount», the deduction in «adjustment» (standard rated 5000 − 1500, VAT 525)');
+select t.err($$select public.prepay_apply('$$ || :'c283' || $$', '$$ || :'v283a' || $$', '$$ || :'pp283' || $$', 1)$$, 'المتبقي', 'tax (0283): an advance cannot be deducted twice');
+select t.ok(public.prepay_open(:'c283', :'k283') = '[]'::jsonb, 'tax (0283): a fully used advance no longer appears among the customer''s open advances');
+-- bad-debt VAT relief: only on a written-off invoice of the minimum age
+select public.post_sales_invoice(:'c283', jsonb_build_object('party', :'k283', 'date', current_date - 400, 'lines', jsonb_build_array(jsonb_build_object('item', :'i283std', 'qty', 1, 'price', 1000, 'vat', 15)))) as old283 \gset
+select t.ok(not (public.vat_bd_check(:'c283', :'old283')->>'ok')::boolean and public.vat_bd_check(:'c283', :'old283')->'why'->>0 like 'لم يُشطب%', 'tax (0283): no VAT relief before the debt is written off in the books');
+select public.bad_debt_writeoff(:'c283', :'old283', 'العميل متعثر منذ سنة') \g /dev/null
+select t.ok((public.vat_bd_check(:'c283', :'old283')->>'relief')::numeric = 150, 'tax (0283): once written off the relief is the invoice''s VAT (150)');
+select public.vat_bd_post(:'c283', :'old283', :'t283', 'تسوية دين معدوم') as bd283 \gset
+select t.ok((select vat = 150 and base = 1000 from public.vat_bad_debts where id = :'bd283')
+  and (select (e->>'adj')::numeric = -2500 and (e->>'vat')::numeric = 375 from jsonb_array_elements(public.vat_return(:'c283', :'f283', :'t283')->'rows') e where e->>'box' = 's_std'),
+  'tax (0283): the relief (Dr 2200 / Cr 5961) reduces the standard-rated row by 1000 and 150 VAT');
+select t.err($$select public.vat_bd_post('$$ || :'c283' || $$', '$$ || :'old283' || $$', current_date, 'x')$$, 'مسبقا', 'tax (0283): one relief per invoice');
+select t.ok(not (public.vat_bd_check(:'c283', :'v283a')->>'ok')::boolean, 'tax (0283): a recent invoice that was not written off gets no relief');
+-- the VAT accounts agree with the return
+select t.ok((select (x->>'diff_out')::numeric = 0 and (x->>'diff_in')::numeric = 0 and (x->>'gl_in')::numeric = 1312.5 from (select public.vat_gl_recon(:'c283', :'f283', :'t283') x) q),
+  'tax (0283): the reconciliation finds accounts 2200 and 1400 equal to the return (no unexplained difference)');
+-- apportionment for a company with exempt supplies
+select public.tax_settings_set(:'c283', '{"vat_apport": true}');
+reset role;
+update public.purchase_bill_lines set input_use = 'c' where bill_id = :'b283a' and vat > 0;
+select set_config('request.jwt.claim.sub', :'u283o', false); set role authenticated;
+select public.vat_apport(:'c283', :'f283', :'t283') as ap283 \gset
+select t.ok((:'ap283'::jsonb->>'exempt')::numeric = 300 and (:'ap283'::jsonb->>'common_vat')::numeric = 300
+  and (:'ap283'::jsonb->>'nonrec')::numeric = round(300 * (1 - (:'ap283'::jsonb->>'pct')::numeric / 100), 2) and (:'ap283'::jsonb->>'pct')::numeric < 100,
+  'tax (0283): common input VAT is deductible by the ratio of taxable to all supplies (exempt rent 300 lowers it)');
+select public.vat_apport_post(:'c283', :'f283', :'t283') \g /dev/null
+select t.ok((select (x->>'diff_in')::numeric = 0 from (select public.vat_gl_recon(:'c283', :'f283', :'t283') x) q)
+  and (select (e->>'vat')::numeric = 300 - (:'ap283'::jsonb->>'nonrec')::numeric from jsonb_array_elements(public.vat_return(:'c283', :'f283', :'t283')->'rows') e where e->>'box' = 'p_std'),
+  'tax (0283): the non-deductible part is posted (Dr 5968 / Cr 1400) and taken off standard purchases; books and return still agree');
+select t.err($$select public.vat_apport_post('$$ || :'c283' || $$', '$$ || :'f283' || $$', '$$ || :'t283' || $$')$$, 'مسبقا', 'tax (0283): a period''s apportionment is posted once');
+select public.tax_settings_set(:'c283', '{"vat_apport": false}');
+-- filing locks the period
+select public.vat_return_file(:'c283', :'f283', :'t283', 'ZATCA-REF-1', 0) as vr283 \gset
+select t.err($$select public.customs_vat_save('$$ || :'c283' || $$', jsonb_build_object('decl_no', 'CD-LATE', 'date', '$$ || :'d283' || $$', 'value', 10, 'vat', 1.5, 'account', '2100'))$$, 'مقدَّم',
+  'tax (0283): once the return is filed, a document of its period cannot change it (record it in a later period)');
+select t.ok((public.vat_return(:'c283', :'f283', :'t283')->'filed'->>'ref') = 'ZATCA-REF-1', 'tax (0283): the filed return keeps its submitted figures and reference');
+reset role;
+select set_config('request.jwt.claim.sub', :'u283f', false); set role authenticated;
+select t.err($$select public.vat_return_unfile('$$ || :'c283' || $$', '$$ || :'vr283' || $$', 'خطأ في الإقرار')$$, '42501|للمالك', 'tax (0283): only the owner or the system admin reopens a filed return');
+reset role;
+select set_config('request.jwt.claim.sub', :'u283o', false); set role authenticated;
+select public.vat_return_unfile(:'c283', :'vr283', 'خطأ في رقم المرجع');
+-- e-invoicing: prepayment type, export customer, invoice flags and the advances in the XML data
+reset role;
+insert into public.zatca_settings(company_id, enabled, env, icv) values (:'c283', true, 'simulation', 0);
+select set_config('request.jwt.claim.sub', :'u283o', false); set role authenticated;
+select public.party_zatca_flags_set(:'c283', :'kx283', 'e');
+select public.post_sales_invoice(:'c283', jsonb_build_object('party', :'kx283', 'date', current_date, 'lines', jsonb_build_array(jsonb_build_object('item', :'i283exp', 'qty', 1, 'price', 700, 'vat', 0)))) as ex283 \gset
+select public.prepay_invoice_post(:'c283', jsonb_build_object('party', :'k283', 'amount', 400)) as pp283b \gset
+select public.post_sales_invoice_tax(:'c283', jsonb_build_object('party', :'k283', 'lines', jsonb_build_array(jsonb_build_object('item', :'i283std', 'qty', 2, 'price', 500, 'vat', 15))),
+  jsonb_build_object('prepays', jsonb_build_array(jsonb_build_object('id', :'pp283b', 'amount', 460)))) as fi283b \gset
+reset role;
+select t.ok((select inv_type = 'standard' and kind = 'invoice' from public.zatca_docs where doc_id = :'ex283') and public.zatca_doc_data(:'ex283')->>'flags' = 'E'
+  and public.zatca_doc_data(:'ex283')->'buyer'->>'country' = 'AE', 'tax (0283): an export customer''s invoice is a tax invoice flagged E, with the buyer''s country');
+select t.ok((select kind = 'prepay' from public.zatca_docs where doc_id = :'pp283b') and public.zatca_doc_data(:'pp283b')->>'kind' = 'prepay',
+  'tax (0283): a prepayment invoice joins the chain as type 386');
+select t.ok((public.zatca_doc_data(:'fi283b')->'prepaid'->0->>'amount')::numeric = 400 and (public.zatca_doc_data(:'fi283b')->'prepaid'->0->>'vat')::numeric = 60
+  and public.zatca_doc_data(:'fi283b')->'prepaid'->0->>'no' = (select no from public.sales_invoices where id = :'pp283b'),
+  'tax (0283): the final invoice''s XML data carries the advance deducted (number, 400 + 60)');
+select set_config('request.jwt.claim.sub', :'u283o', false); set role authenticated;
+select t.err($$select public.prepay_apply('$$ || :'c283' || $$', '$$ || :'fi283b' || $$', '$$ || :'pp283b' || $$', 1)$$, 'سلسلة', 'tax (0283): an invoice already in the ZATCA chain cannot take an advance afterwards');
+select t.err($$select public.party_zatca_flags_set('$$ || :'c283' || $$', '$$ || :'kx283' || $$', 'EB')$$, 'الذاتية', 'tax (0283): self-billing and export do not go together');
+select t.ok(public.zatca_cert_expiry('MIICFDCCAbqgAwIBAgIGAaHMlub6MAoGCCqGSM49BAMCMBUxEzARBgNVBAMMCmVJbnZvaWNpbmcwHhcNMjYxMTExMjE0OTU5WhcNMzExMTExMjEwMDAwWjBfMQswCQYDVQQGEwJTQTETMBEGA1UECwwKMzEyMzQ1Njc4OTETMBEGA1UECgwKMzEyMzQ1Njc4OTEmMCQGA1UEAwwdVFNULTg4NjQzMTE0NS0zMTIzNDU2Nzg5MDAwMDMwVjAQBgcqhkjOPQIBBgUrgQQACgNCAATBiww0LlOcA+xAqPwhpPDs43T8me+Ot7O5DlFbAkR1tVgUFFONU5Ax4uB1RFxzSgUDmxtETEVOremX6Q2KjM5Ao4GuMIGrMAwGA1UdEwEB/wQCMAAwgZoGA1UdEQSBkjCBj6SBjDCBiTE7MDkGA1UEBAwyMS1UU1R8Mi1UU1R8My1lZDIyZjFkOC1lNmEyLTExMTgtOWI1OC1kOWE4ZjExZTQ0NWYxHzAdBgoJkiaJk/IsZAEBDA8zMTIzNDU2Nzg5MDAwMDMxDTALBgNVBAwMBDExMTExDDAKBgNVBBoMA1RTVDEMMAoGA1UEDwwDVFNUMAoGCCqGSM49BAMCA0gAMEUCIQCYsJEQuPmmOtepFfzH3of+ksczAatk84XNqg1esVy5ogIgDbd0U96z/3c5ZIXd17LmFthpNE7SwAneWh2QcsXmPKs=')
+  = '2031-11-11 21:00:00+00'::timestamptz, 'tax (0283): the Fatoora certificate''s expiry is read from the certificate (notAfter)');
+reset role;
+update public.zatca_settings set csid_cert = 'MIICFDCCAbqgAwIBAgIGAaHMlub6MAoGCCqGSM49BAMCMBUxEzARBgNVBAMMCmVJbnZvaWNpbmcwHhcNMjYxMTExMjE0OTU5WhcNMzExMTExMjEwMDAwWjBfMQswCQYDVQQGEwJTQTETMBEGA1UECwwKMzEyMzQ1Njc4OTETMBEGA1UECgwKMzEyMzQ1Njc4OTEmMCQGA1UEAwwdVFNULTg4NjQzMTE0NS0zMTIzNDU2Nzg5MDAwMDMwVjAQBgcqhkjOPQIBBgUrgQQACgNCAATBiww0LlOcA+xAqPwhpPDs43T8me+Ot7O5DlFbAkR1tVgUFFONU5Ax4uB1RFxzSgUDmxtETEVOremX6Q2KjM5Ao4GuMIGrMAwGA1UdEwEB/wQCMAAwgZoGA1UdEQSBkjCBj6SBjDCBiTE7MDkGA1UEBAwyMS1UU1R8Mi1UU1R8My1lZDIyZjFkOC1lNmEyLTExMTgtOWI1OC1kOWE4ZjExZTQ0NWYxHzAdBgoJkiaJk/IsZAEBDA8zMTIzNDU2Nzg5MDAwMDMxDTALBgNVBAwMBDExMTExDDAKBgNVBBoMA1RTVDEMMAoGA1UEDwwDVFNUMAoGCCqGSM49BAMCA0gAMEUCIQCYsJEQuPmmOtepFfzH3of+ksczAatk84XNqg1esVy5ogIgDbd0U96z/3c5ZIXd17LmFthpNE7SwAneWh2QcsXmPKs=' where company_id = :'c283';
+select set_config('request.jwt.claim.sub', :'u283o', false); set role authenticated;
+select t.ok((public.zatca_certs(:'c283')->0->>'days')::int > 365, 'tax (0283): the certificates list shows the days left before renewal');
+-- withholding tax: a treaty rate needs a valid tax residency certificate
+select t.err($$select public.party_wht_set('$$ || :'c283' || $$', '$$ || :'sx283' || $$', '{"rate":5,"country":"US"}')$$, 'شهادة', 'tax (0283): a treaty rate needs the residency certificate number and expiry');
+select public.party_wht_set(:'c283', :'sx283', jsonb_build_object('rate', 5, 'country', 'us', 'cert_no', 'TRC-2026-1', 'cert_expiry', current_date + 20));
+select public.wht_pay(:'c283', jsonb_build_object('bill', :'b283rc', 'type', 'royalty', 'gross', 1000, 'account', '1120', 'date', current_date)) as w283 \gset
+select t.ok((select rate = 5 and tax = 50 and treaty from public.wht_records where id = :'w283'), 'tax (0283): with a valid certificate the treaty rate (5%) replaces the royalty rate (15%)');
+select t.ok((select (x->>'tax')::numeric = 50 and x->>'treaty_country' = 'US' from jsonb_array_elements(public.wht_annual(:'c283', extract(year from current_date)::int)) x where (x->>'party_id')::uuid = :'sx283'),
+  'tax (0283): the annual withholding statement lists the beneficiary with the tax withheld');
+select t.ok(public.tax_alerts(:'c283') @> '[{"kind":"whtcert"}]', 'tax (0283): a residency certificate expiring within 30 days is flagged');
+-- assessments and objections
+select public.tax_assess_save(:'c283', jsonb_build_object('tax', 'vat', 'period_label', 'الربع الأول', 'notice_date', current_date - 50, 'amount', 1200, 'penalties', 300)) as ta283 \gset
+select t.ok((select deadline = current_date + 10 and status = 'received' and no like 'TA-%' from public.tax_assessments where id = :'ta283') and public.tax_alerts(:'c283') @> '[{"kind":"assess"}]',
+  'tax (0283): an assessment notice gets its objection deadline (60 days by default) and is flagged two weeks before');
+select t.err($$select public.tax_assess_post('$$ || :'c283' || $$', '$$ || :'ta283' || $$', current_date)$$, 'قبوله', 'tax (0283): an assessment is posted only once accepted or final');
+select public.tax_assess_save(:'c283', jsonb_build_object('id', :'ta283', 'tax', 'vat', 'period_label', 'الربع الأول', 'notice_date', current_date - 50, 'amount', 1200, 'penalties', 300, 'status', 'accepted')) \g /dev/null
+select public.tax_assess_post(:'c283', :'ta283', current_date) \g /dev/null
+select t.ok((select sum(l.credit) from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.source = 'tax' and e.source_id = :'ta283' and l.account_code = '2200') = 1500,
+  'tax (0283): an accepted VAT assessment posts the difference and the penalties as expenses against VAT payable (1500)');
+select t.err($$select public.tax_assess_save('$$ || :'c283' || $$', jsonb_build_object('id', '$$ || :'ta283' || $$', 'tax', 'vat', 'period_label', 'x1', 'notice_date', current_date, 'amount', 1))$$, 'رُحّل', 'tax (0283): a posted assessment''s amounts do not change');
+-- real estate transaction tax
+select public.rett_save(:'c283', jsonb_build_object('property', 'أرض المستودع — حي السلي', 'value', 1000000, 'buyer', 'مشتر', 'deed_no', '410123')) as rt283 \gset
+select t.ok((select tax = 50000 and rate = 5 from public.rett_records where id = :'rt283')
+  and (select sum(l.credit) from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.source_id = :'rt283' and l.account_code = '2357') = 50000,
+  'tax (0283): the sale of property bears the real estate transaction tax (5% by default) instead of VAT');
+select public.rett_save(:'c283', jsonb_build_object('property', 'هبة عقار', 'value', 10, 'exempt_reason', 'إعفاء نظامي موثق')) as rt283e \gset
+select t.ok((select tax = 0 and exempt_reason is not null and entry_id is null from public.rett_records where id = :'rt283e'), 'tax (0283): an exempt disposal records its reason and no tax');
+select public.rett_delete(:'c283', :'rt283');
+-- excise tax: off by default
+select t.err($$select public.excise_post('$$ || :'c283' || $$', '$$ || :'f283' || $$', '$$ || :'t283' || $$')$$, 'غير مفعلة', 'tax (0283): excise tax is off unless the company turns it on');
+select public.tax_settings_set(:'c283', '{"excise_on": true}');
+select public.excise_item_set(:'c283', :'i283std', '{"category":"energy","rate":100,"ref_price":10}');
+select t.ok((public.excise_return(:'c283', :'f283', :'t283')->>'total')::numeric = (select sum(l.qty) - coalesce((select sum(cl.qty) from public.credit_note_lines cl join public.credit_notes n on n.id = cl.note_id where cl.item_id = :'i283std' and n.date between :'f283' and :'t283'), 0)
+    from public.sales_invoice_lines l join public.sales_invoices i on i.id = l.invoice_id where l.item_id = :'i283std' and i.status = 'posted' and i.date between :'f283' and :'t283') * 10,
+  'tax (0283): the excise return = quantities released (sold − returned) × reference price × rate');
+-- zakat: mixed ownership, schedules
+select t.ok(public.zakat_mixed_calc('{"zakat":1000,"saudi_pct":60,"profit_tax":10000,"tax_rate":20,"temp_diff":1000,"deferred_prior":50}') @> '{"zakat":600,"tax_base":4000,"income_tax":800,"deferred_close":80,"deferred_move":30}',
+  'tax (0283): a mixed company pays zakat on the Saudi share (60%) and income tax on the foreign share (40% × 10000 × 20%), with deferred tax');
+select t.ok(public.zakat_sched_apply('{"provisions":[{"additions":200,"used":50}],"dep":[{"book":300,"zakat":200}],"investments":[{"amount":500,"deduct":true},{"amount":70,"deduct":false}]}', '{"profit_book":1000,"deducted":100}')
+  @> '{"profit_adj":1250,"deducted":600}', 'tax (0283): the zakat schedules adjust the profit (provisions, depreciation difference) and the deducted investments');
+select public.tax_settings_set(:'c283', '{"saudi_share_pct": 75}');
+select public.zakat_return_save(:'c283', jsonb_build_object('year_end', current_date - 1, 'from', current_date - 365, 'inputs', '{"equity":100000,"profit_book":20000,"days":354}'::jsonb,
+  'schedules', '{"provisions":[{"name":"مكافأة نهاية الخدمة","additions":5000,"used":1000}]}'::jsonb)) as zr283 \gset
+select t.ok((:'zr283'::jsonb->'inputs'->>'profit_adj')::numeric = 24000 and (:'zr283'::jsonb->'mixed'->>'zakat')::numeric = round((:'zr283'::jsonb->'result'->>'zakat')::numeric * 0.75, 2)
+  and (:'zr283'::jsonb->'mixed'->>'income_tax')::numeric = 1200, 'tax (0283): the zakat return keeps its schedules and splits zakat and income tax by ownership');
+select public.zakat_return_status(:'c283', (:'zr283'::jsonb->>'id')::uuid, jsonb_build_object('status', 'filed', 'filed_ref', 'ZK-1', 'cert_no', 'CERT-283', 'cert_expiry', current_date + 15));
+select t.err($$select public.zakat_return_save('$$ || :'c283' || $$', jsonb_build_object('year_end', current_date - 1, 'from', current_date - 365, 'inputs', '{}'::jsonb))$$, 'مقدَّم', 'tax (0283): a filed zakat return keeps its figures');
+select t.ok(public.tax_alerts(:'c283') @> '[{"kind":"zakatcert"}]', 'tax (0283): the zakat certificate expiry is flagged');
+-- transfer pricing
+reset role;
+update public.parties set related_party = true, related_relation = 'شركة شقيقة' where id = :'sx283';
+select set_config('request.jwt.claim.sub', :'u283o', false); set role authenticated;
+select t.err($$select public.tp_save('$$ || :'c283' || $$', jsonb_build_object('year', 2026, 'party', '$$ || :'s283' || $$', 'kind', 'loan', 'amount', 1))$$, 'ذا علاقة', 'tax (0283): controlled transactions are with related parties only');
+select public.tp_save(:'c283', jsonb_build_object('year', extract(year from current_date)::int, 'party', :'sx283', 'kind', 'loan', 'amount', 7000000, 'method', 'CUP')) \g /dev/null
+select t.ok((select (x->>'disclosure_required')::boolean and not (x->>'files_required')::boolean and (x->>'total')::numeric >= 7000000 from (select public.tp_disclosure(:'c283', extract(year from current_date)::int) x) q),
+  'tax (0283): controlled transactions over the disclosure threshold need the disclosure form (not yet the master/local files)');
+reset role;
+-- permissions
+select set_config('request.jwt.claim.sub', :'u283s', false); set role authenticated;
+select t.err($$select public.vat_return('$$ || :'c283' || $$', current_date - 30, current_date)$$, '42501|غير مصرح', 'tax (0283): a sales member without the «VAT» permission cannot open the return');
+select t.ok(public.tax_alerts(:'c283') = '[]'::jsonb, 'tax (0283): ... nor sees the tax alerts');
+reset role;
+select set_config('request.jwt.claim.sub', :'u283x', false); set role authenticated;
+select t.err($$select public.vat_return('$$ || :'c283' || $$', current_date - 30, current_date)$$, '42501|غير مصرح', 'tax (0283): an outsider cannot read another company''s return');
+select t.err($$select public.bill_tax_set('$$ || :'c283' || $$', '$$ || :'b283a' || $$', '{"treat":"domestic"}')$$, '42501|غير مصرح', 'tax (0283): ... nor change a bill''s tax treatment');
+select t.err($$select public.prepay_invoice_post('$$ || :'c283' || $$', jsonb_build_object('party', '$$ || :'k283' || $$', 'amount', 10))$$, '42501|غير مصرح', 'tax (0283): ... nor issue an advance invoice');
+select t.err($$select public.group_vat_return(gen_random_uuid(), current_date - 30, current_date)$$, '42501|غير مصرح', 'tax (0283): ... nor read a group''s VAT return');
+select t.ok((select count(*) from public.customs_vat where company_id = :'c283') = 0 and (select count(*) from public.vat_returns where company_id = :'c283') = 0, 'tax (0283): an outsider reads none of the tax registers');
+select t.err($$select public.prepay_item('$$ || :'c283' || $$')$$, 'permission denied', 'tax (0283): internal helpers are closed');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+reset role;
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');
