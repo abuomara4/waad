@@ -93,10 +93,13 @@ if [ "${REHEARSE:-}" = 1 ] && [ $fail = 0 ]; then
     ub=$($T -c "select count(*) from (select entry_id from public.journal_lines group by entry_id having sum(debit) <> sum(credit)) x")
     [ "$ub" = 0 ] && say "PASS the books still balance after the new migrations" || bad "the new migrations unbalance journal entries"
     after=$(cnt)
-    lost=$(python3 - "$before" "$after" <<'PY'
+    # a migration that renames a table says so in a comment «-- drill-rename: old_name new_name»; its rows are counted under the new name
+    renames=$(cat supabase/migrations/*.sql | sed -nE 's/^-- drill-rename: ([a-z0-9_]+) ([a-z0-9_]+).*/\1=\2/p' | paste -sd, -)
+    lost=$(python3 - "$before" "$after" "$renames" <<'PY'
 import sys
 b = dict(x.split('=') for x in sys.argv[1].split(',') if x); a = dict(x.split('=') for x in sys.argv[2].split(',') if x)
-print(' '.join(t for t, n in b.items() if int(a.get(t, 0)) < int(n)))
+rn = dict(x.split('=') for x in sys.argv[3].split(',') if x)
+print(' '.join(t for t, n in b.items() if int(a.get(t, a.get(rn.get(t, ''), 0))) < int(n)))
 PY
 )
     [ -z "$lost" ] && say "PASS no table lost rows ($applied new migrations)" || bad "the new migrations delete rows from: $lost"

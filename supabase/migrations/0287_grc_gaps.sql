@@ -1476,6 +1476,7 @@ create table if not exists public.policy_versions (
 );
 create index if not exists policy_versions_co on public.policy_versions(company_id);
 
+-- drill-rename: policy_acks policy_ack_log
 -- the acknowledgements table keeps every version's acknowledgement (never deleted by an edit)
 do $$ begin
   if to_regclass('public.policy_ack_log') is null then
