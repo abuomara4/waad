@@ -233,49 +233,7 @@ async function kudosHome(page) {
   page.appendChild(box);
 }
 
-/* ----- 26. service tickets and warranty ----- */
-const TK_K = { support: 'دعم', repair: 'إصلاح', maintenance: 'صيانة', complaint: 'شكوى', question: 'استفسار' }, TK_P = { low: ['منخفضة', ''], normal: ['عادية', ''], high: ['عالية', 'wait'], urgent: ['عاجلة', 'bad'] };
-const TK_S = { new: ['جديدة', 'wait'], open: ['قيد العمل', 'info'], waiting: ['بانتظار العميل', ''], resolved: ['حُلّت', 'ok'], closed: ['مغلقة', ''] };
-const tkBadge = s => `<span class="badge ${TK_S[s][1]}">${esc(tr(TK_S[s][0]))}</span>`;
-VIEWS['#/tickets'] = async (page, arg, q) => {
-  const [rows, parties, em, items] = await Promise.all([db.get('service_tickets', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 500 }), db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', select: 'id,name' }).catch(() => []),
-    employeesMap(true).catch(() => ({})), db.get('items', { company_id: 'eq.' + S.cid, select: 'id,code,name,warranty_months', order: 'code' }).catch(() => [])]);
-  const pm = {}; parties.forEach(p => pm[p.id] = p.name); const im = {}; items.forEach(i => im[i.id] = i); const st = (q && q.get('s')) || 'active';
-  const ls = rows.filter(t => st === 'all' || (st === 'active' ? !['resolved', 'closed'].includes(t.status) : t.status === st));
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('تذاكر الدعم والصيانة'))}</h1><div class="muted">${esc(tr('طلبات العملاء: دعم، إصلاح، صيانة، شكوى. تُفتح هنا أو من بوابة العميل، ويظهر إن كان المنتج في الضمان.'))}</div></div><button class="btn pri" id="tkn">+ ${esc(tr('تذكرة'))}</button></div>
-    <div class="tabs" style="max-width:520px">${[['active', 'المفتوحة'], ['resolved', 'حُلّت'], ['all', 'الكل']].map(([k, t]) => `<button type="button" class="${st === k ? 'on' : ''}" onclick="location.hash='#/tickets?s=${k}'">${esc(tr(t))}</button>`).join('')}</div>
-    ${tbl([{ t: 'الرقم', h: t => `<span class="num">${esc(t.no)}</span>${typeof tkSrcBadge === 'function' ? tkSrcBadge(t) : ''}${typeof tkLate === 'function' && tkLate(t) ? ` <span class="badge bad">${esc(tr('متأخرة'))}</span>` : ''}` }, { t: 'الموضوع', h: t => esc(t.subject) + `<div class="small muted">${esc(tr(TK_K[t.kind]))}${t.item_id ? ' · ' + esc((im[t.item_id] || {}).name || '') : ''}</div>` },
-      { t: 'العميل', h: t => `<span data-nt>${esc(pm[t.party_id] || t.contact || '—')}</span>` }, { t: 'الضمان', h: t => t.warranty_until ? (t.warranty_until >= today() ? `<span class="badge ok">${esc(tr('في الضمان'))}</span>` : `<span class="badge">${esc(tr('انتهى'))} ${fdate(t.warranty_until)}</span>`) : '—' },
-      { t: 'الأولوية', h: t => `<span class="badge ${TK_P[t.priority][1]}">${esc(tr(TK_P[t.priority][0]))}</span>` }, { t: 'المسؤول', h: t => `<span data-nt>${esc((em[t.assigned_to] || {}).full_name || '—')}</span>` },
-      { t: 'الحالة', h: t => tkBadge(t.status) }], ls, { empty: 'لا توجد تذاكر', onRow: true })}`;
-  if (typeof tkExtras === 'function') tkExtras(page, rows);
-  const emps = Object.values(em).filter(e => !e.end_date);
-  $('#tkn', page).onclick = () => { const d = modal(tr('تذكرة جديدة'), `<div class="fg">${field('العميل', `<select name="p" id="tkp"><option value="">—</option>${parties.filter(p => p.name !== 'عميل نقدي').map(p => opt(p.id, p.name)).join('')}</select>`)}${field('جهة التواصل', inp('c', ''))}
-      ${field('النوع', `<select name="k">${Object.entries(TK_K).map(([k, t]) => opt(k, tr(t))).join('')}</select>`)}${field('الأولوية', `<select name="pr">${Object.entries(TK_P).map(([k, [t]]) => opt(k, tr(t), 'normal')).join('')}</select>`)}
-      ${field('الموضوع', inp('s', '', 'required maxlength="200"'), 'wide')}${field('التفاصيل', '<textarea name="d" rows="3"></textarea>', 'wide')}
-      ${field('الصنف', `<select name="i"><option value="">—</option>${items.map(i => opt(i.id, i.code + ' · ' + i.name + (i.warranty_months ? ` (${tr('ضمان')} ${i.warranty_months} ${tr('شهرا')})` : ''))).join('')}</select>`)}${field('الفاتورة', '<select name="inv" id="tki"><option value="">—</option></select>')}
-      ${field('الرقم التسلسلي', inp('sn', '', 'dir="ltr"'))}${field('المسؤول', `<select name="a"><option value="">—</option>${emps.map(e => opt(e.id, e.full_name)).join('')}</select>`)}</div>`,
-    { onOk: async f => { await db.rpc('ticket_save', { p_company: S.cid, p_id: null, p_doc: { party: f.p || null, contact: f.c, kind: f.k, priority: f.pr, subject: f.s, description: f.d, item: f.i || null, invoice: f.inv || null, serial: f.sn, assigned: f.a || null } }); toast(tr('تم الحفظ')); route(); } });
-    $('#tkp', d).onchange = async e => { const inv = e.target.value ? await db.get('sales_invoices', { company_id: 'eq.' + S.cid, party_id: 'eq.' + e.target.value, status: 'eq.posted', order: 'date.desc', limit: 50, select: 'id,no,date' }).catch(() => []) : [];
-      $('#tki', d).innerHTML = '<option value="">—</option>' + inv.map(i => opt(i.id, i.no + ' · ' + i.date)).join(''); }; };
-  bindRows(page, ls, async t => { const notes = await db.get('ticket_notes', { ticket_id: 'eq.' + t.id, order: 'created_at' }).catch(() => []);
-    modal(t.no + ' · ' + t.subject, `<p class="small muted">${esc(tr(TK_K[t.kind]))} · ${esc(pm[t.party_id] || t.contact || '')} · ${fdate(String(t.created_at).slice(0, 10))}${t.serial ? ' · <span class="num">' + esc(t.serial) + '</span>' : ''}</p>${t.description ? `<p style="white-space:pre-wrap">${esc(t.description)}</p>` : ''}${t.from_email && typeof tkMailto === 'function' ? `<p><a class="btn sm" href="${esc(tkMailto(t))}">📧 ${esc(tr('الرد بالبريد'))}</a> <span class="small muted">${esc(tr('يبقى رقم التذكرة في العنوان ليعود رد العميل إليها'))}</span></p>` : ''}
-      ${notes.map(n => `<div class="card" style="padding:8px 10px;margin:6px 0;${n.side === 'internal' ? 'background:var(--line)' : ''}"><div class="small muted">${esc(tr(n.side === 'internal' ? 'ملاحظة داخلية' : n.side === 'customer' ? 'العميل' : 'رد للعميل'))} · ${fdate(String(n.created_at).slice(0, 10))}</div><div style="white-space:pre-wrap" data-xm="ticket:${n.id}"${n.by_user === S.session.user.id ? ' data-mine' : ''}>${esc(n.body)}</div></div>`).join('')}
-      <div class="fg">${field('ردّ أو ملاحظة', '<textarea name="n" rows="2"></textarea>', 'wide')}<label class="row small" style="gap:6px"><input type="checkbox" name="int" style="width:auto"> ${esc(tr('ملاحظة داخلية (لا يراها العميل)'))}</label>
-        ${field('الحالة', `<select name="st">${Object.entries(TK_S).map(([k, [x]]) => opt(k, tr(x), t.status)).join('')}</select>`)}${field('المسؤول', `<select name="a"><option value="">—</option>${emps.map(e => opt(e.id, e.full_name, t.assigned_to || '')).join('')}</select>`)}
-        ${field('الحل', inp('res', t.resolution || ''), 'wide')}</div>`,
-      { wide: true, onOk: async f => { if ((f.n || '').trim()) await db.rpc('ticket_note', { p_id: t.id, p_body: f.n, p_internal: !!f.int });
-        await db.rpc('ticket_save', { p_company: S.cid, p_id: t.id, p_doc: { status: f.st, assigned: f.a || '', resolution: f.res || '' } }); toast(tr('تم الحفظ')); route(); } }); });
-};
-// the customer's portal: their tickets and a form to open one
-async function portalTicketsBox(box, token) {
-  const ts = await db.rpc('portal_tickets', { p_token: token }).catch(() => null); if (ts == null) return;
-  const el = document.createElement('div'); el.className = 'card';
-  el.innerHTML = `<h2>${esc(tr('طلبات الدعم'))}</h2>${ts.length ? ts.map(t => `<div style="margin:8px 0"><b class="num">${esc(t.no)}</b> ${esc(t.subject)} ${tkBadge(t.status)}${t.resolution ? `<div class="small">${esc(tr('الحل'))}: ${esc(t.resolution)}</div>` : ''}${t.notes.map(n => `<div class="small muted">↳ ${esc(n.body)}</div>`).join('')}</div>`).join('') : ''}
-    <form id="ptf" class="fg" novalidate>${field('الموضوع', inp('s', '', 'maxlength="200"'), 'wide')}${field('التفاصيل', '<textarea name="b" rows="3" maxlength="5000"></textarea>', 'wide')}</form><div id="pterr"></div><button class="btn" id="pts">${esc(tr('فتح طلب دعم'))}</button>`;
-  box.insertBefore(el, box.lastElementChild);
-  $('#pts', el).onclick = async () => { const f = formData($('#ptf', el)); try { const no = await db.rpc('portal_ticket_open', { p_token: token, p_subject: f.s, p_body: f.b }); toast(tr('أُرسل الطلب') + ' ' + no); el.remove(); portalTicketsBox(box, token); } catch (e) { showErr($('#pterr', el), e); } };
-}
+/* ----- 26. service tickets and warranty: moved to cs.js (0290) ----- */
 
 /* ----- 27. loyalty points ----- */
 async function loyaltyCard(el) {

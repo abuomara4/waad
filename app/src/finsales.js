@@ -92,13 +92,16 @@ async function csatPublicView(token) {
   const box = $('.portal');
   if (!o) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2></div>`; return; }
   box.innerHTML = `<div class="phead"><div>${o.logo ? `<img src="${esc(o.logo)}" alt="" style="max-height:48px">` : ''}<h1>${esc(o.company)}</h1>${o.ref ? `<div class="small muted" data-nt>${esc(o.ref)}</div>` : ''}</div><button class="btn sm" id="plg">${LANG === 'en' ? 'العربية' : 'English'}</button></div>
-    <div class="card" style="text-align:center">${o.answered ? `<h2>${esc(tr('شكرا، وصلنا تقييمك'))}</h2>` : o.expired ? `<h2>${esc(tr('انتهت صلاحية الرابط'))}</h2>` : `<h2>${esc(tr('ما مدى رضاك عن خدمتنا؟'))}</h2>
+    <div class="card" style="text-align:center">${o.answered ? `<h2>${esc(tr('شكرا، وصلنا تقييمك'))}</h2>${o.nps && !o.nps_done && !o.expired ? `<p>${esc(tr('ما احتمال أن توصي بنا لصديق أو زميل؟'))}</p>
+      <div class="row" id="csn" style="justify-content:center;gap:4px;flex-wrap:wrap" role="group" aria-label="${esc(tr('من 0 إلى 10'))}">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(k => `<button type="button" class="btn sm" data-n="${k}">${k}</button>`).join('')}</div>
+      <div class="small muted">0 ${esc(tr('مستبعد تماما'))} · 10 ${esc(tr('بالتأكيد'))}</div>` : ''}` : o.expired ? `<h2>${esc(tr('انتهت صلاحية الرابط'))}</h2>` : `<h2>${esc(tr('ما مدى رضاك عن خدمتنا؟'))}</h2>
       <div class="row" id="csr" style="justify-content:center;gap:6px;margin:14px 0" role="radiogroup" aria-label="${esc(tr('التقييم'))}">${[1, 2, 3, 4, 5].map(k => `<button type="button" class="btn" data-s="${k}" role="radio" aria-checked="false" aria-label="${k}" style="font-size:24px;color:#C9B27B">☆</button>`).join('')}</div>
       ${field('تعليقك (اختياري)', '<textarea id="csm" rows="3" maxlength="1000"></textarea>')}<button class="btn pri" id="css" style="margin-top:10px" disabled>${esc(tr('إرسال التقييم'))}</button>`}</div>
     <p class="small muted" style="text-align:center">${esc(tr('نظام وعد'))}</p>`;
   $('#plg').onclick = () => { setLang(LANG === 'en' ? 'ar' : 'en'); csatPublicView(token); };
   let sc = 0; $$('[data-s]', box).forEach(b => b.onclick = () => { sc = +b.dataset.s; $$('[data-s]', box).forEach(x => { const on = +x.dataset.s <= sc; x.textContent = on ? '★' : '☆'; x.setAttribute('aria-checked', String(+x.dataset.s === sc)); }); $('#css').disabled = false; });
   if ($('#css')) $('#css').onclick = () => busy($('#css'), async () => { try { await db.rpc('csat_answer', { p_token: token, p_score: sc, p_comment: $('#csm').value || null }); csatPublicView(token); } catch (e) { toast(e.message); } });
+  $$('[data-n]', box).forEach(b => b.onclick = () => busy(b, async () => { try { await db.rpc('csat_nps', { p_token: token, p_nps: +b.dataset.n }); $('#csn').outerHTML = `<p>${esc(tr('شكرا لرأيك'))}</p>`; } catch (e) { toast(e.message); } }));   // 0290 NPS
 }
 
 /* ----- 11. subscription billing ----- */

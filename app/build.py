@@ -184,9 +184,12 @@ try{{if(JSON.parse(localStorage.getItem('waad.lang'))==='en'){{var wx=JSON.parse
 {r('extras6.js')}
 {r('extras7.js')}
 {r('it.js')}
+{r('cs.js')}
 {r('it_more.js')}
 {r('legalx.js')}
 {r('lawfirm.js')}
+{r('legaldiff.js')}
+{r('legal2.js')}
 {r('gov.js')}
 {r('grc.js')}
 {r('approvals.js')}

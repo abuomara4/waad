@@ -1151,6 +1151,14 @@ def purges():
     a = psql("select public.assistant_misses_purge()"); b = psql("select public.law_firm_apply_expire()")
     print('purge: %s old questions, %s unconfirmed applications' % (a or '0', b or '0'))
 
+def cs_sweep():
+    # 0290: customer tickets — escalation rules and automatic closing, every company (counts only in the public log)
+    try:
+        r = json.loads(psql("select public.cs_sweep()") or '{}')
+        print('customer service: %s companies, %s escalated, %s closed' % (r.get('companies', 0), r.get('escalated', 0), r.get('closed', 0)))
+    except Exception as e:
+        print('customer service sweep failed: %s' % type(e).__name__)
+
 def approval_reminders():
     # requests waiting at an approver's step longer than the company's deadline (3 days by default): one e-mail per approver and company
     rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from public.approval_reminders_due() limit 500) x"))
@@ -1169,4 +1177,4 @@ def approval_reminders():
 
 team()
 if not TEST:
-    purges(); link_mails(); remind(); support_team(); support_replies(); welcome(); nurture(); reports(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); push_notices(); approval_reminders(); webhooks(); report_schedules(); retention()
+    purges(); link_mails(); remind(); support_team(); support_replies(); welcome(); nurture(); reports(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); push_notices(); cs_sweep(); approval_reminders(); webhooks(); report_schedules(); retention()

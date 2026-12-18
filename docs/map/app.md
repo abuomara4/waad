@@ -40,6 +40,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/committee` | purchx.js |
 | `#/companydocs` | archive.js |
 | `#/competencies` | extras3.js |
+| `#/complaints` | cs.js |
 | `#/compliance` | compliance.js |
 | `#/consignment` | ops.js |
 | `#/contractrev` | extras8.js |
@@ -49,6 +50,9 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/crm` | modules.js |
 | `#/crmlost` | modules.js |
 | `#/csat` | finsales.js |
+| `#/cscontracts` | cs.js |
+| `#/csdash` | cs.js |
+| `#/cssetup` | cs.js |
 | `#/currencies` | financemore.js |
 | `#/customer` | finance.js |
 | `#/customfields` | custom.js |
@@ -101,6 +105,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/itemsup` | purchx.js |
 | `#/jobdesc` | extras2.js |
 | `#/journal` | finance.js |
+| `#/kb` | cs.js |
 | `#/kiosks` | extras4.js |
 | `#/kitchen` | restaurant.js |
 | `#/kudos` | extras3.js |
@@ -187,6 +192,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/retention` | office.js |
 | `#/reviews` | talent.js |
 | `#/rfq` | modules.js |
+| `#/rma` | cs.js |
 | `#/rooms` | office.js |
 | `#/roster` | hrplus.js |
 | `#/rts` | purchx.js |
@@ -213,7 +219,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/tables` | restaurant.js |
 | `#/tax` | tax.js |
 | `#/terms` | legal.js |
-| `#/tickets` | extras3.js |
+| `#/tickets` | cs.js |
 | `#/tools` | tools.js |
 | `#/training` | talent.js |
 | `#/trainplan` | modules.js |
@@ -248,6 +254,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **contracting.js**: cpmCard, dlg, prjRetDue, projectDocsTab, projectHandoverTab, projectSiteTab, projectSubsTab
 - **core.js**: CAM_OK, IN_APP, accessNote, adminEmail, api, api0, appReady, applyLang, applyTheme, arCount, arMsg, attEditor, authFetch, authFromLink, authMsg, authPending, authPendingTake, authSplash, authView, b64u, badge, bindRows, blank, blobB64, boot, brand, busy, camify, can, canAct, changePasswordView, chunkPrefetchList, companyCodeBox, companyReset, confirmBox, csOpts, csvSafe, curSign, curTheme, cycleTabs, daysAr, deptCan, docLabel, drawAnn, drawBell, drawNav, drawSubBar, employeesMap, emptyPick, enF, endedView, errWords, esc, escN, fdate, field, fileBytes, fileMove, fileMoveNew, firstOfMonth, fnCall, foreignError, formData, has, hrAny, hrCan, idleOut, idleOver, idleTouch, inp, installApp, isFin, isHR, isStandalone, langBtn, langPick, learnName, learnNames, legalOpen, listSearch, loadBar, loadContext, loadNotifs, markWide, mfaChallengeView, mfaRequiredView, mfaSetup, mfaVerify, modOn, modal, money, moneyN, msgTr, myLangSave, n0, nameSafe, navCan, navIcon, navItems, navMerge, needChunk, noCaret, noEmpNote, noVatNote, onboardView, openAttachment, opt, payPrep, pendingForMe, pendingView, permMod, plainEmp, preloadNames, premiumNote, printBlock, printHead, printWith, profileErr, profileFields, profileRow, pushEnable, pushNative, pushNativeEnable, pushOk, pwInput, qs, r2, readAttachment, refLabel, refreshCounts, refreshSession, rememberBox, rememberSet, reportError, route, routeModule, sVat, seenKey, selOpts, setLang, setSession, shell, showErr, snSplit, ssoButtons, ssoDraw, ssoSettings, staffEmail, startTab, subLive, tbl, tblBar, tblDraw, tblRow, teamOnly, teamRows, tierNote, tierOn, toast, today, toggleTheme, totpFactors, tr, trRun, trTo, trWalk, trialEnd, vatReg, viewOnlyPage, waadInvoicePrint, withTeam, xE, xT, xlDir, xlGet, xlS, zatcaKick
 - **cpm.js**: CPM
+- **cs.js**: catName, catOpts, csBase, csCustom, csData, csDeny, csDur, csFields, csFieldsHtml, csHelpUrl, csHelpView, csLate, csMe, csNewTicket, csNm, csNotifs, csProblems, csSla, csTicketPage, csTime, hcToken, portalTicketsBox, pplOpts, rmaForm, tkBadge
 - **custom.js**: cfCollect, cfDefs, cfFields, cfLabel, cfLoad, cfView
 - **cvats.js**: cvAnalyse, cvAnalyseAll, cvOcrCanvas, cvPdfLib, cvReqs, cvReqsDialog, cvResultHtml, cvShortlist, cvShow, cvSkill, cvText, mailInboxBind, mailInboxHtml, mailboxDialog, mbStatusHtml
 - **cvmatch.js**: CVM
@@ -257,7 +264,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **export_lib.js**: anSave, crc32, expB64, expPick, expSafe, exportZip, tablesXlsx, xlsxBook, zipStore
 - **extras.js**: bulkApprove, dunDialog, dunText, listPriceFor, plApply, swapBadge, swapShift, swapsBox
 - **extras2.js**: grvBadge, grvThread, jdPrint, quoteLinkDialog, quotePublicView, quoteToken, rateSel, scoreCompare, scorecardDialog, stars, whtDialog
-- **extras3.js**: kudosHome, loyaltyCard, portalTicketsBox, posLoyalty, reportEdit, reportRun, tkBadge, webhooksCard
+- **extras3.js**: kudosHome, loyaltyCard, posLoyalty, reportEdit, reportRun, webhooksCard
 - **extras4.js**: agreedPrice, kNet, kioskLinkDialog, kioskToken, kioskView, kqFlush, kqKey, ppToken, projectPortalBtn, projectPortalView
 - **extras5.js**: chatNotifs, dashForm, dpRange, rfAnswers, rfButton, rfForm, rfLabel, siteBase, supportMailDialog, tkExtras, tkLate, tkMailto, tkSrcBadge, webchatSetup, x5Tick, x5Time, x5Whs
 - **extras6.js**: fjBadge, fjFinish, fjMap, fjMove, fjNet, fjView, fjqFlush, fjqGet
@@ -286,6 +293,8 @@ Screen routes → file. Search a name here, then open only that file.
 - **it_more.js**: itAccessTab, itAssetForm, itAssetView, itCard, itChangesTab, itCol, itCsv, itDate, itDev, itEdit, itFilesBox, itFld, itHistory, itImport, itLocal, itNotifs, itReceivePo, itSoftwareTab, itTeamTab, itVals
 - **lawfirm.js**: firmAuthView, firmEmail, firmInbox, firmMakeAccount, firmPortal, firmProfile, firmTeam, lawCallAccept, lawCallCheck, lawCallClean, lawCallHang, lawCallStart, lawCallState, lawCallUi, lawCallWatch, lawChat, lawFmtSize, lawGathered, lawItem, lawMedia, lawPeer, lawRingStart, lawRingStop, lawTime, lfSetupToken, lfSetupView
 - **legal.js**: legalHash, legalHtml, legalView
+- **legal2.js**: agNegotiation, conflictBind, conflictBtn, entityEvents, entityPeople, legalCaseExtras, legalCaseFormExtra, legalCaseRow, legalExec, legalFiles, legalLaborFile, legalNotifs, legalPeople, legalPoaExtras, lgDate, lgFieldsParse, lgFieldsText, lgLate, lgPartiesGet, lgPeopleSel, lgPlus, lgRender, lgSel, lgTxt, matterTasks, matterTime, myLegalExtras, poaUsesBox
+- **legaldiff.js**: LegalDiff
 - **legalx.js**: agClm, csignPublicView, csignToken, dtl, lcBadge, legalRequestForm, legalRequestView, legalTeam, lfPublicView, lfToken, lrBadge
 - **letters.js**: gregOf, hijriOf, imgToLogo, invoiceSheet, letterHtml, periodTxt, printSheet, servicePeriod
 - **marketing.js**: campaignForm, campaignView, mktBadge, roiCls

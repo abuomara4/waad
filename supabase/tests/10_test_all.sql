@@ -2196,7 +2196,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -11004,6 +11004,642 @@ reset role;
 select t.ok('it_files' = any(public.file_tables()) and pg_get_functiondef('public.company_files_bytes(uuid)'::regprocedure) like '%public.it_files%', 'IT 0289: IT attachments count in the file store and its allowance');
 select set_config('request.jwt.claim.sub', '', false);
 reset role;
+
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+-- ================= 0290: CUSTOMER SERVICE — SLA, ESCALATION, TEAMS, KNOWLEDGE BASE, MACROS, RMA, CONTRACTS, DASHBOARD =================
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users(id, email) values
+ ('00000000-0000-0000-0290-000000000001','owner284@test'), ('00000000-0000-0000-0290-000000000002','agenta284@test'), ('00000000-0000-0000-0290-000000000003','agentb284@test'),
+ ('00000000-0000-0000-0290-000000000004','lead284@test'), ('00000000-0000-0000-0290-000000000005','plain284@test'), ('00000000-0000-0000-0290-000000000006','sales284@test');
+\set u284o '00000000-0000-0000-0290-000000000001'
+\set u284a '00000000-0000-0000-0290-000000000002'
+\set u284b '00000000-0000-0000-0290-000000000003'
+\set u284l '00000000-0000-0000-0290-000000000004'
+\set u284p '00000000-0000-0000-0290-000000000005'
+\set u284s '00000000-0000-0000-0290-000000000006'
+select set_config('request.jwt.claim.sub', :'u284o', false); set role authenticated;
+select public.create_company('منشأة خدمة العملاء 0290', '300000000290003', '1010290000') as c284 \gset
+reset role;
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic) values (:'c284', 'CS1', 'وكيل أ', true, 'm', current_date - 100, 5000) returning id as e284a \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic) values (:'c284', 'CS2', 'وكيل ب', true, 'm', current_date - 100, 5000) returning id as e284b \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic) values (:'c284', 'CS3', 'قائد الفريق', true, 'm', current_date - 100, 7000) returning id as e284l \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic) values (:'c284', 'CS4', 'موظف عادي', true, 'm', current_date - 100, 4000) returning id as e284p \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c284', :'u284a', 'employee', :'e284a'), (:'c284', :'u284b', 'employee', :'e284b'),
+  (:'c284', :'u284l', 'employee', :'e284l'), (:'c284', :'u284p', 'employee', :'e284p'), (:'c284', :'u284s', 'accountant', null);
+insert into public.member_perms(company_id, user_id, perm) select :'c284', :'u284s', p from unnest(array['sales','items']) p;
+insert into public.parties(company_id, kind, name, city) values (:'c284', 'customer', 'عميل العقد', 'الرياض') returning id as p284a \gset
+insert into public.parties(company_id, kind, name, city) values (:'c284', 'customer', 'عميل عادي', 'جدة') returning id as p284b \gset
+insert into public.parties(company_id, kind, name) values (:'c284', 'supplier', 'مورد الأجهزة') returning id as s284 \gset
+insert into public.parties(company_id, kind, name) values (:'c284', 'customer', 'English customer') returning id as p284c \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, category, warranty_months) values (:'c284', 'TV1', 'شاشة 55', 'stock', 'حبة', 2000, 'شاشات', 12) returning id as i284 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c284', 'PRT', 'لوحة تغذية', 'stock', 'حبة', 300) returning id as i284p \gset
+select set_config('request.jwt.claim.sub', :'u284o', false); set role authenticated;
+select public.stock_adjust(:'c284', :'i284', current_date - 20, 5, 1200, 'رصيد');
+select public.stock_adjust(:'c284', :'i284p', current_date - 20, 10, 100, 'رصيد');
+reset role;
+
+-- who may work customer service
+select set_config('request.jwt.claim.sub', :'u284a', false); set role authenticated;
+select t.ok(public.cs_me(:'c284') is null, 'customer service (0290): an employee outside any support team is not an agent');
+select t.err($$select public.ticket_save('$$ || :'c284' || $$', null, '{"subject":"تجربة دخيل"}')$$, 'غير مصرح', 'customer service (0290): ... and cannot open a ticket');
+select t.err($$select public.cs_settings_set('$$ || :'c284' || $$', '{}')$$, 'غير مصرح', 'customer service (0290): ... nor change the settings');
+reset role;
+select set_config('request.jwt.claim.sub', '99999999-9999-9999-9999-999999999999', false); set role authenticated;
+select t.err($$select public.cs_team_save('$$ || :'c284' || $$', null, '{"name":"فريق دخيل"}')$$, '42501|غير مصرح', 'customer service (0290): an outsider cannot make a team');
+select t.ok(public.cs_alerts(:'c284') is null, 'customer service (0290): an outsider gets no alerts');
+reset role;
+
+-- setup by the owner: categories with fields, a root cause, two teams, SLA policies
+select set_config('request.jwt.claim.sub', :'u284o', false); set role authenticated;
+select public.cs_category_save(:'c284', null, '{"name":"أجهزة"}') as k284 \gset
+select t.err($$select public.cs_category_save('$$ || :'c284' || $$', null, '{"name":"شاشات","parent":"$$ || :'k284' || $$","fields":[{"key":"Model No","label":"الموديل"}]}')$$, 'رمز الحقل', 'customer service (0290): a category field key is checked');
+select public.cs_category_save(:'c284', null, jsonb_build_object('name', 'شاشات', 'parent', :'k284', 'kind', 'repair', 'priority', 'high',
+  'fields', '[{"key":"model","label":"الموديل","type":"select","options":["A","B"],"required":true},{"key":"bought","label":"تاريخ الشراء","type":"date"}]'::jsonb)) as k284s \gset
+select t.err($$select public.cs_category_save('$$ || :'c284' || $$', null, '{"name":"مستوى ثالث","parent":"$$ || :'k284s' || $$"}')$$, 'مستويان', 'customer service (0290): categories have two levels only');
+select public.cs_root_cause_save(:'c284', null, 'عيب مصنعي', 'Manufacturing defect', true) as rc284 \gset
+select public.cs_team_save(:'c284', null, jsonb_build_object('name', 'الدعم العربي', 'lead', :'e284l', 'mode', 'round_robin',
+  'members', jsonb_build_array(jsonb_build_object('emp', :'e284a'), jsonb_build_object('emp', :'e284b')))) as tm284a \gset
+select public.cs_team_save(:'c284', null, jsonb_build_object('name', 'English support', 'lead', :'e284l', 'mode', 'load', 'languages', '["en"]'::jsonb,
+  'members', jsonb_build_array(jsonb_build_object('emp', :'e284l', 'skills', '["en"]'::jsonb)))) as tm284b \gset
+select public.cs_sla_save(:'c284', null, '{"name":"عادية","priority":"normal","response_hours":4,"resolve_hours":24}') as sla284n \gset
+select public.cs_sla_save(:'c284', null, '{"name":"عاجلة","priority":"urgent","response_hours":1,"resolve_hours":8}') as sla284u \gset
+select public.cs_sla_save(:'c284', null, jsonb_build_object('name', 'عميل مميز', 'party', :'p284a', 'response_hours', 2, 'resolve_hours', 12)) as sla284p \gset
+select t.err($$select public.cs_sla_save('$$ || :'c284' || $$', null, '{"name":"خطأ","response_hours":10,"resolve_hours":5}')$$, 'أقل من هدف الرد', 'customer service (0290): a resolution target is not shorter than the response target');
+reset role;
+
+-- routing, assignment and targets on every new ticket
+select set_config('request.jwt.claim.sub', :'u284s', false); set role authenticated;
+select public.ticket_save(:'c284', null, jsonb_build_object('party', :'p284b', 'subject', 'لا يعمل الجهاز', 'priority', 'normal')) as tk284a \gset
+select public.ticket_save(:'c284', null, jsonb_build_object('party', :'p284b', 'subject', 'استفسار عن الضمان', 'priority', 'normal')) as tk284b \gset
+select public.ticket_save(:'c284', null, jsonb_build_object('party', :'p284c', 'subject', 'Screen flickers', 'language', 'en')) as tk284c \gset
+select public.ticket_save(:'c284', null, jsonb_build_object('party', :'p284a', 'subject', 'طلب عميل مميز')) as tk284d \gset
+reset role;
+select t.ok((select team_id = :'tm284a'::uuid and assigned_to is not null from public.service_tickets where id = :'tk284a') and (select team_id = :'tm284a'::uuid from public.service_tickets where id = :'tk284b')
+  and (select assigned_to from public.service_tickets where id = :'tk284a') <> (select assigned_to from public.service_tickets where id = :'tk284b'),
+  'customer service (0290): two Arabic tickets go to the Arabic team, one to each member (round robin)');
+select t.ok((select team_id = :'tm284b'::uuid and assigned_to = :'e284l'::uuid from public.service_tickets where id = :'tk284c'), 'customer service (0290): an English ticket goes to the English team (routing by language)');
+select t.ok((select sla_policy_id = :'sla284n'::uuid and response_due = created_at + interval '4 hours' and resolve_due = created_at + interval '24 hours' from public.service_tickets where id = :'tk284a'),
+  'customer service (0290): a normal ticket takes the normal policy: reply within 4 h, resolve within 24 h');
+select t.ok((select sla_policy_id = :'sla284p'::uuid and response_due = created_at + interval '2 hours' from public.service_tickets where id = :'tk284d'), 'customer service (0290): the customer''s own policy wins over the priority policy');
+select t.ok((select region = 'الرياض' from public.service_tickets where id = :'tk284d') and exists(select 1 from public.cs_ticket_events where ticket_id = :'tk284a' and kind = 'assigned'),
+  'customer service (0290): the region comes from the customer''s city; the assignment is in the ticket''s history');
+-- category fields and defaults
+select set_config('request.jwt.claim.sub', :'u284s', false); set role authenticated;
+select t.err($$select public.ticket_save('$$ || :'c284' || $$', null, '{"subject":"شاشة مكسورة","category":"$$ || :'k284s' || $$"}')$$, 'الموديل', 'customer service (0290): a required category field is asked for');
+select t.err($$select public.ticket_save('$$ || :'c284' || $$', null, '{"subject":"شاشة مكسورة","category":"$$ || :'k284s' || $$","custom":{"model":"Z"}}')$$, 'من القائمة', 'customer service (0290): a list field takes one of its options');
+select public.ticket_save(:'c284', null, jsonb_build_object('party', :'p284b', 'subject', 'شاشة مكسورة', 'category', :'k284s', 'custom', '{"model":"A","extra":"x"}'::jsonb, 'item', :'i284')) as tk284e \gset
+reset role;
+select t.ok((select kind = 'repair' and priority = 'high' and custom = '{"model":"A"}'::jsonb from public.service_tickets where id = :'tk284e'),
+  'customer service (0290): the sub-category sets kind and priority; only its fields are kept');
+
+-- an agent sees and works his team's tickets, not others
+select set_config('request.jwt.claim.sub', :'u284a', false); set role authenticated;
+select t.ok((public.cs_me(:'c284')->>'agent')::boolean and not (public.cs_me(:'c284')->>'admin')::boolean, 'customer service (0290): a team member is an agent, not a manager');
+select t.ok((select count(*) from public.service_tickets where id in (:'tk284a', :'tk284b')) = 2 and (select count(*) from public.service_tickets where id = :'tk284c') = 0,
+  'customer service (0290): an agent sees every ticket of his team (also his colleague''s) and not another team''s');
+select public.ticket_note(:'tk284a', 'نعمل على طلبك', false);
+select public.ticket_save(:'c284', :'tk284a', '{"status":"waiting"}');
+select t.err($$select public.ticket_note('$$ || :'tk284c' || $$', 'دخيل', false)$$, 'غير مصرح', 'customer service (0290): an agent cannot answer another team''s ticket');
+select t.ok(public.cs_ticket_parties(:'c284') @> jsonb_build_array(jsonb_build_object('name', 'عميل عادي')) and not public.cs_ticket_parties(:'c284') @> jsonb_build_array(jsonb_build_object('name', 'English customer')),
+  'customer service (0290): an agent sees the customers of his own tickets only');
+reset role;
+select set_config('request.jwt.claim.sub', :'u284p', false); set role authenticated;
+select t.ok((select count(*) from public.service_tickets where company_id = :'c284') = 0, 'customer service (0290): a plain employee sees no tickets');
+reset role;
+select t.ok((select first_reply_at is not null and status = 'waiting' and paused_at is not null from public.service_tickets where id = :'tk284a'), 'customer service (0290): the clock stops while the ticket waits for the customer');
+-- two hours of waiting move the resolution target by two hours
+update public.service_tickets set paused_at = paused_at - interval '2 hours' where id = :'tk284a';
+select resolve_due as rd284 from public.service_tickets where id = :'tk284a' \gset
+select set_config('request.jwt.claim.sub', :'u284a', false); set role authenticated;
+select public.ticket_save(:'c284', :'tk284a', '{"status":"open"}');
+reset role;
+select t.ok((select paused_at is null and paused_secs between 7199 and 7210 and resolve_due between :'rd284'::timestamptz + interval '7199 seconds' and :'rd284'::timestamptz + interval '7210 seconds' from public.service_tickets where id = :'tk284a'),
+  'customer service (0290): back from waiting, the resolution target moves by the paused time');
+
+-- working hours: Sunday–Thursday 08:00–17:00 and the company's public holidays
+select set_config('request.jwt.claim.sub', :'u284o', false); set role authenticated;
+select public.cs_settings_set(:'c284', '{"use_hours":true,"day_start":"08:00","day_end":"17:00","work_days":[0,1,2,3,4],"reopen_days":7,"auto_close_waiting_days":7,"auto_close_resolved_days":3,"nps_on":true,"reg_due_days":{"moc":15}}');
+select t.err($$select public.cs_settings_set('$$ || :'c284' || $$', '{"work_days":[]}')$$, 'يوم عمل', 'customer service (0290): at least one working day');
+reset role;
+select t.ok(public.cs_add_work(:'c284', '2026-12-17 16:00+03', 10) = '2026-12-20 17:00+03'::timestamptz, 'customer service (0290): 10 working hours from Thursday 16:00 end Sunday 17:00 (the weekend skipped)');
+select t.ok(public.cs_work_secs(:'c284', '2026-12-17 16:00+03', '2026-12-20 10:00+03') = 10800, 'customer service (0290): Thursday 16:00 → Sunday 10:00 is 3 working hours');
+insert into public.holidays(company_id, day, name) values (:'c284', '2026-12-20', 'إجازة اختبار');
+select t.ok(public.cs_add_work(:'c284', '2026-12-17 16:00+03', 10) = '2026-12-21 17:00+03'::timestamptz, 'customer service (0290): a public holiday of the company is skipped too');
+select t.ok(public.cs_render('مرحبا {customer}، تذكرتك {ticket}', '{"customer":"سارة","ticket":"TK-0001"}') = 'مرحبا سارة، تذكرتك TK-0001', 'customer service (0290): a reply template fills its variables');
+select t.ok(public.cs_norm('الشاشة') = 'الشاشه' and public.cs_norm('أحمد') = 'احمد', 'customer service (0290): Arabic search folds ة/ه and أ/ا');
+
+-- escalation: an hour before the resolution target → the team lead is told and the priority rises; once per ticket
+select set_config('request.jwt.claim.sub', :'u284o', false); set role authenticated;
+select public.cs_esc_save(:'c284', null, jsonb_build_object('name', 'قبل خرق الحل بساعة', 'metric', 'resolve', 'offset_min', -60, 'notify', 'lead', 'raise', true)) as er284 \gset
+select t.err($$select public.cs_esc_save('$$ || :'c284' || $$', null, '{"name":"بلا إجراء","notify":"none"}')$$, 'إجراء', 'customer service (0290): an escalation rule needs an action');
+reset role;
+update public.service_tickets set resolve_due = now() + interval '30 minutes' where id = :'tk284b';
+select set_config('request.jwt.claim.sub', :'u284b', false); set role authenticated;
+select t.ok((public.cs_run(:'c284')->>'escalated')::int = 1, 'customer service (0290): one ticket is half an hour from its target: escalated');
+select t.ok((public.cs_run(:'c284')->>'escalated')::int = 0, 'customer service (0290): a rule fires once per ticket');
+reset role;
+select t.ok((select priority = 'high' and escalation_level = 1 from public.service_tickets where id = :'tk284b')
+  and exists(select 1 from public.cs_ticket_events where ticket_id = :'tk284b' and kind = 'escalated' and target_emp = :'e284l'::uuid and rule_id = :'er284'::uuid),
+  'customer service (0290): the escalated ticket is high priority and its lead is named');
+select set_config('request.jwt.claim.sub', :'u284l', false); set role authenticated;
+select t.ok((public.cs_alerts(:'c284')->>'escalated')::int = 1, 'customer service (0290): the lead''s bell shows the escalated ticket');
+reset role;
+
+-- canned replies
+select set_config('request.jwt.claim.sub', :'u284o', false); set role authenticated;
+select public.cs_macro_save(:'c284', null, '{"name":"طلب معلومات","body":"عزيزنا {customer}، نحتاج رقم الفاتورة لتذكرتك {ticket}.","status":"waiting"}') as m284 \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u284b', false); set role authenticated;
+select public.cs_macro_apply(:'tk284b', :'m284', null);
+reset role;
+select t.ok((select status = 'waiting' from public.service_tickets where id = :'tk284b')
+  and exists(select 1 from public.ticket_notes n join public.service_tickets t on t.id = n.ticket_id where n.ticket_id = :'tk284b' and n.side = 'staff' and n.body = 'عزيزنا عميل عادي، نحتاج رقم الفاتورة لتذكرتك ' || t.no || '.'),
+  'customer service (0290): a macro sends the filled reply and sets the status together');
+
+-- merge, parent / child, problems
+select set_config('request.jwt.claim.sub', :'u284s', false); set role authenticated;
+select public.ticket_save(:'c284', null, jsonb_build_object('party', :'p284b', 'subject', 'لا يعمل الجهاز (مكرر)')) as tk284f \gset
+select public.ticket_note(:'tk284f', 'رسالة على المكررة', false);
+select public.cs_ticket_merge(:'tk284f', :'tk284a');
+select t.err($$select public.cs_ticket_merge('$$ || :'tk284d' || $$', '$$ || :'tk284a' || $$')$$, 'عملاء مختلفين', 'customer service (0290): tickets of different customers are not merged');
+reset role;
+select t.ok((select merged_into = :'tk284a'::uuid and status = 'closed' from public.service_tickets where id = :'tk284f')
+  and exists(select 1 from public.ticket_notes where ticket_id = :'tk284a' and body = 'رسالة على المكررة') and not exists(select 1 from public.ticket_notes where ticket_id = :'tk284f'),
+  'customer service (0290): a duplicate merges into the main ticket with its messages and is closed');
+select set_config('request.jwt.claim.sub', :'u284s', false); set role authenticated;
+select public.ticket_save(:'c284', null, jsonb_build_object('party', :'p284b', 'subject', 'انقطاع الخدمة الرئيسي')) as tk284g \gset
+select public.ticket_save(:'c284', null, jsonb_build_object('party', :'p284b', 'subject', 'انقطاع الخدمة فرعي')) as tk284h \gset
+select public.cs_ticket_link(:'tk284h', :'tk284g');
+select t.err($$select public.cs_ticket_link('$$ || :'tk284g' || $$', '$$ || :'tk284h' || $$')$$, 'مستوى واحد|تذاكر فرعية', 'customer service (0290): one level of parent / child');
+select public.ticket_save(:'c284', :'tk284g', '{"status":"resolved","resolution":"أُعيد تشغيل الخادم"}');
+reset role;
+select t.ok((select status = 'resolved' and resolution like 'حُلّت مع التذكرة%' from public.service_tickets where id = :'tk284h'), 'customer service (0290): resolving the parent resolves its children');
+select set_config('request.jwt.claim.sub', :'u284a', false); set role authenticated;
+select public.cs_problem_save(:'c284', null, jsonb_build_object('title', 'شاشات الدفعة 7 تومض', 'root_cause', :'rc284', 'status', 'known_error', 'workaround', 'خفض السطوع')) as pr284 \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u284s', false); set role authenticated;
+select public.cs_ticket_problem(:'tk284e', :'pr284');
+select public.cs_ticket_problem(:'tk284c', :'pr284');
+select t.ok(public.cs_problem_resolve(:'pr284', 'تحديث البرنامج الثابت', true) = 2, 'customer service (0290): resolving a problem resolves its two open tickets');
+reset role;
+select t.ok((select bool_and(status = 'resolved' and root_cause_id = :'rc284'::uuid) from public.service_tickets where problem_id = :'pr284') and (select no like 'CPR-%' from public.cs_problems where id = :'pr284'),
+  'customer service (0290): ... with the problem''s root cause');
+
+-- the CSAT link is made on resolution and shown in the customer's portal; NPS on the same link
+select t.ok((select count(*) = 1 and bool_and(auto) from public.csat_requests where ref_kind = 'ticket' and ref_id = :'tk284e'), 'customer service (0290): a resolved ticket gets its rating link automatically, once');
+select set_config('request.jwt.claim.sub', :'u284o', false); set role authenticated;
+select public.portal_link_get(:'p284b') as pt284 \gset
+reset role;
+set role anon;
+select t.ok(exists(select 1 from jsonb_array_elements(public.portal_tickets(:'pt284')) x where x->>'csat' ~ '^[0-9a-f]{64}$' and (x->>'reply')::boolean), 'customer service (0290): the portal shows the rating link and allows a reply');
+reset role;
+select token as cst284 from public.csat_requests where ref_id = :'tk284e' \gset
+set role anon;
+select t.ok((public.csat_view(:'cst284')->>'nps')::boolean, 'customer service (0290): the rating page asks the 0–10 question when NPS is on');
+select public.csat_answer(:'cst284', 2, 'تأخر الرد');
+select public.csat_nps(:'cst284', 3);
+select t.err($$select public.csat_nps('$$ || :'cst284' || $$', 9)$$, 'وصلنا', 'customer service (0290): NPS is answered once');
+reset role;
+select set_config('request.jwt.claim.sub', :'u284s', false); set role authenticated;
+select t.ok((public.cs_alerts(:'c284')->>'poor_csat')::int = 1, 'customer service (0290): a poor rating waits for follow-up');
+select public.cs_csat_followup((select id from public.csat_requests where token = :'cst284'), 'اتصلنا بالعميل واعتذرنا');
+select t.ok((public.cs_alerts(:'c284')->>'poor_csat')::int = 0, 'customer service (0290): ... until someone records the follow-up');
+reset role;
+-- the customer answers on a resolved ticket: it reopens; after the reopen days it cannot
+select (select no from public.service_tickets where id = :'tk284e') as no284e, (select no from public.service_tickets where id = :'tk284h') as no284h \gset
+set role anon;
+select public.cs_portal_reply(:'pt284', :'no284e', 'ما زالت المشكلة موجودة');
+reset role;
+select t.ok((select status = 'open' and reopen_count = 1 and resolved_at is null from public.service_tickets where id = :'tk284e') and exists(select 1 from public.cs_ticket_events where ticket_id = :'tk284e' and kind = 'reopened'),
+  'customer service (0290): a customer reply on a resolved ticket reopens it and counts it');
+update public.service_tickets set status = 'closed', resolution = 'تم', resolved_at = now() - interval '10 days' where id = :'tk284h';
+set role anon;
+select t.err($$select public.cs_portal_reply('$$ || :'pt284' || $$', '$$ || :'no284h' || $$', 'عودة')$$, 'افتح طلبا جديدا', 'customer service (0290): after the reopen days the customer opens a new request');
+reset role;
+-- auto-close after 7 days waiting for the customer
+update public.service_tickets set paused_at = now() - interval '8 days' where id = :'tk284b';
+select set_config('request.jwt.claim.sub', :'u284b', false); set role authenticated;
+select t.ok((public.cs_run(:'c284')->>'closed')::int >= 1, 'customer service (0290): the run closes tickets waiting too long');
+reset role;
+select t.ok((select status = 'closed' and auto_closed from public.service_tickets where id = :'tk284b'), 'customer service (0290): ... marked as closed automatically');
+-- a complaint needs its root cause before closing
+select set_config('request.jwt.claim.sub', :'u284s', false); set role authenticated;
+select public.ticket_save(:'c284', null, jsonb_build_object('party', :'p284b', 'subject', 'شكوى من التأخير', 'kind', 'complaint')) as tk284i \gset
+select t.err($$select public.ticket_save('$$ || :'c284' || $$', '$$ || :'tk284i' || $$', '{"status":"resolved","resolution":"اعتذار"}')$$, 'السبب الجذري', 'customer service (0290): a complaint is closed with its root cause');
+select public.ticket_save(:'c284', :'tk284i', jsonb_build_object('status', 'resolved', 'resolution', 'اعتذار', 'root_cause', :'rc284'));
+reset role;
+
+-- knowledge base: internal and public articles, search with Arabic folding, the public help page, portal suggestions
+select set_config('request.jwt.claim.sub', :'u284s', false); set role authenticated;
+select public.cs_kb_save(:'c284', null, '{"title":"إعادة ضبط الشاشة","body":"اضغط زر التشغيل عشر ثوان ثم أعد التوصيل.","audience":"public","status":"published","tags":["وميض"]}') as kb284a \gset
+select public.cs_kb_save(:'c284', null, '{"title":"سياسة استبدال الشاشات","body":"للموظفين: الاستبدال خلال الضمان بعد الفحص.","audience":"internal","status":"published"}') as kb284b \gset
+select t.ok((select count(*) from jsonb_array_elements(public.cs_kb_search(:'c284', 'الشاش')) x where x->>'id' in (:'kb284a', :'kb284b')) = 2
+  and public.cs_kb_search(:'c284', 'الشاشه ضبط')->0->>'id' = :'kb284a', 'customer service (0290): staff search finds internal and public articles (ة/ه folded, best match first)');
+select public.cs_kb_link(:'tk284a', :'kb284a', true);
+select t.err($$select public.cs_kb_save('$$ || :'c284' || $$', null, '{"title":"قصير","body":"x"}')$$, 'check|body', 'customer service (0290): an article needs a body');
+select public.cs_help_set(:'c284', false, 'مركز المساعدة', false) as hk284 \gset
+reset role;
+select t.ok(exists(select 1 from public.cs_ticket_articles where ticket_id = :'tk284a' and article_id = :'kb284a'), 'customer service (0290): an article is linked to the ticket');
+set role anon;
+select t.ok(public.cs_help_view(:'hk284', null) is null, 'customer service (0290): the help page is closed until the company opens it');
+reset role;
+select set_config('request.jwt.claim.sub', :'u284s', false); set role authenticated;
+select t.ok(public.cs_help_set(:'c284', true, 'مركز المساعدة', false) = :'hk284', 'customer service (0290): opening the help page keeps its address');
+reset role;
+set role anon;
+select t.ok(jsonb_array_length(public.cs_help_view(:'hk284', null)->'articles') = 1 and public.cs_help_view(:'hk284', 'وميض')->'articles'->0->>'id' = :'kb284a'
+  and public.cs_help_article(:'hk284', :'kb284b') is null, 'customer service (0290): the public page shows public articles only (search by keyword too)');
+select t.ok(public.cs_help_article(:'hk284', :'kb284a')->>'title' = 'إعادة ضبط الشاشة', 'customer service (0290): a visitor reads a public article');
+select public.cs_help_vote(:'hk284', :'kb284a', true);
+select t.ok(public.cs_portal_suggest(:'pt284', 'الشاشة فيها وميض')->0->>'id' = :'kb284a' and jsonb_array_length(public.cs_portal_suggest(:'pt284', 'سياسة استبدال')) = 0,
+  'customer service (0290): the portal suggests public articles before a ticket is opened, never internal ones');
+select t.ok(public.cs_help_view(repeat('0', 32), null) is null and public.cs_portal_suggest(repeat('0', 64), 'شاشة') is null, 'customer service (0290): a wrong key or link shows nothing');
+reset role;
+select t.ok((select views = 1 and helpful_yes = 1 from public.cs_kb_articles where id = :'kb284a'), 'customer service (0290): views and «helpful» votes are counted');
+
+-- service contracts and entitlements
+select set_config('request.jwt.claim.sub', :'u284s', false); set role authenticated;
+select public.cs_sla_save(:'c284', null, '{"name":"عقد ذهبي","response_hours":0.5,"resolve_hours":4}') as sla284g \gset
+select public.cs_contract_save(:'c284', null, jsonb_build_object('party', :'p284a', 'name', 'عقد صيانة سنوي', 'starts', current_date - 10, 'ends', current_date + 355, 'sla', :'sla284g',
+  'tickets', 2, 'hours', 5, 'visits', 1)) as ct284 \gset
+select public.ticket_save(:'c284', null, jsonb_build_object('party', :'p284a', 'subject', 'صيانة دورية')) as tk284j \gset
+reset role;
+select t.ok((select contract_id = :'ct284'::uuid and sla_policy_id = :'sla284g'::uuid from public.service_tickets where id = :'tk284j'), 'customer service (0290): a customer''s ticket takes his live contract and its SLA (over his own policy)');
+select set_config('request.jwt.claim.sub', :'u284s', false); set role authenticated;
+select public.cs_ticket_time(:'tk284j', 1.5, 'فحص');
+select public.ticket_save(:'c284', :'tk284j', '{"status":"resolved","resolution":"تمت الصيانة"}');
+select t.ok((public.cs_contract_left(:'ct284')->'tickets'->>'left')::numeric = 1 and (public.cs_contract_left(:'ct284')->'hours'->>'left')::numeric = 3.5,
+  'customer service (0290): the contract shows 1 ticket and 3.5 hours left');
+select public.ticket_save(:'c284', :'tk284j', '{"status":"open"}');
+select public.ticket_save(:'c284', :'tk284j', '{"status":"resolved"}');
+select t.ok((public.cs_contract_left(:'ct284')->'tickets'->>'used')::numeric = 1, 'customer service (0290): a reopened ticket is not counted twice');
+select public.field_job_save(:'c284', null, jsonb_build_object('title', 'زيارة صيانة', 'party', :'p284a', 'ticket', :'tk284d', 'assigned', :'e284a')) as fj284 \gset
+reset role;
+update public.service_tickets set contract_id = :'ct284' where id = :'tk284d';
+select set_config('request.jwt.claim.sub', :'u284s', false); set role authenticated;
+select public.field_job_move(:'fj284', 'done', '{"report":"تم الإصلاح","photo":"data:image/png;base64,iVBORw0KGgo="}');
+select t.ok((public.cs_contract_left(:'ct284')->'visits'->>'left')::numeric = 0, 'customer service (0290): a field visit on the ticket uses the contract''s visit');
+reset role;
+
+-- RMA: receive, repair with a warranty part (out of stock at cost), a billable part + labour on a repair invoice, a replacement, the supplier claim
+select set_config('request.jwt.claim.sub', :'u284s', false); set role authenticated;
+select public.cs_rma_save(:'c284', null, jsonb_build_object('ticket', :'tk284e', 'serial', 'SN-55-1', 'fault', 'لا تعمل الإضاءة', 'in_warranty', true)) as rma284 \gset
+select t.err($$select public.cs_rma_part('$$ || :'rma284' || $$', '{"item":"$$ || :'i284p' || $$","qty":1}')$$, 'بعد استلام', 'customer service (0290): parts only after the unit is received');
+select t.err($$select public.cs_rma_move('$$ || :'rma284' || $$', 'returned', null)$$, 'لا يمكن نقل', 'customer service (0290): an RMA follows its steps');
+select public.cs_rma_move(:'rma284', 'received', 'وصل الجهاز');
+reset role;
+select (select coalesce(sum(qty), 0) from public.stock_moves where item_id = :'i284p') as q284 \gset
+select set_config('request.jwt.claim.sub', :'u284s', false); set role authenticated;
+select public.cs_rma_part(:'rma284', jsonb_build_object('item', :'i284p', 'qty', 1));
+select t.err($$select public.cs_rma_part('$$ || :'rma284' || $$', '{"item":"$$ || :'i284p' || $$","qty":50}')$$, 'أكبر من الرصيد', 'customer service (0290): a part cannot exceed the stock');
+reset role;
+select t.ok((select coalesce(sum(qty), 0) from public.stock_moves where item_id = :'i284p') = :'q284'::numeric - 1
+  and (select sum(l.debit) from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.company_id = :'c284' and l.account_code = '5130') = 100
+  and (select status = 'in_repair' from public.cs_rma where id = :'rma284'),
+  'customer service (0290): a warranty part leaves stock at average cost: Dr 5130 warranty cost 100 / Cr 1300; the RMA is in repair');
+select set_config('request.jwt.claim.sub', :'u284s', false); set role authenticated;
+select public.cs_rma_part(:'rma284', jsonb_build_object('item', :'i284p', 'qty', 1, 'billable', true, 'price', 300));
+select public.cs_rma_save(:'c284', :'rma284', '{"labor":"150","diagnosis":"تلف لوحة التغذية"}');
+select public.cs_rma_invoice(:'rma284') as inv284 \gset
+select t.err($$select public.cs_rma_invoice('$$ || :'rma284' || $$')$$, 'من قبل', 'customer service (0290): an RMA is invoiced once');
+select public.cs_rma_move(:'rma284', 'repaired', 'استُبدلت لوحة التغذية');
+select public.cs_rma_move(:'rma284', 'returned', null);
+select public.cs_rma_vendor(:'rma284', jsonb_build_object('supplier', :'s284', 'status', 'sent', 'ref', 'WC-77', 'amount', 100));
+reset role;
+select t.ok((select subtotal = 450 and party_id = :'p284b'::uuid from public.sales_invoices where id = :'inv284') and (select invoice_id = :'inv284'::uuid and status = 'returned' and vendor_claim = 'sent' and supplier_id = :'s284'::uuid from public.cs_rma where id = :'rma284')
+  and (select coalesce(sum(qty), 0) from public.stock_moves where item_id = :'i284p') = :'q284'::numeric - 2,
+  'customer service (0290): the repair invoice = billable part 300 + labour 150 (the part leaves stock through the invoice); the supplier claim is tracked');
+select set_config('request.jwt.claim.sub', :'u284s', false); set role authenticated;
+select public.cs_rma_save(:'c284', null, jsonb_build_object('party', :'p284b', 'item', :'i284', 'kind', 'replace', 'fault', 'وصلت مكسورة')) as rma284b \gset
+select public.cs_rma_move(:'rma284b', 'received', null);
+select t.err($$select public.cs_rma_move('$$ || :'rma284b' || $$', 'replaced', null)$$, 'البديلة', 'customer service (0290): «replaced» needs the replacement out of stock first');
+select public.cs_rma_replace(:'rma284b', '{}');
+reset role;
+select t.ok((select status = 'replaced' and replacement_item_id = :'i284'::uuid and replacement_ref is not null from public.cs_rma where id = :'rma284b')
+  and (select coalesce(sum(qty), 0) from public.stock_moves where item_id = :'i284') = 4 and (select no like 'RMA-%' from public.cs_rma where id = :'rma284b'),
+  'customer service (0290): a replacement unit leaves stock (5 → 4)');
+select set_config('request.jwt.claim.sub', :'u284p', false); set role authenticated;
+select t.err($$select public.cs_rma_save('$$ || :'c284' || $$', null, '{"fault":"دخيل"}')$$, 'غير مصرح', 'customer service (0290): a plain employee cannot open an RMA');
+select t.ok((select count(*) from public.cs_rma where company_id = :'c284') = 0, 'customer service (0290): ... nor read them');
+reset role;
+
+-- complaints received through an authority: the company's own response period fills the due date
+select set_config('request.jwt.claim.sub', :'u284s', false); set role authenticated;
+select public.cs_reg_save(:'c284', null, jsonb_build_object('authority', 'moc', 'ref', 'BL-1', 'party', :'p284b', 'received', current_date - 2, 'summary', 'شكوى عبر منصة وزارة التجارة', 'ticket', :'tk284i')) as rg284 \gset
+select t.ok((select due_on = current_date + 13 and no like 'RC-%' from public.cs_reg_complaints where id = :'rg284'), 'customer service (0290): an authority complaint takes the company''s 15-day period from its receipt');
+select t.err($$select public.cs_reg_save('$$ || :'c284' || $$', '$$ || :'rg284' || $$', '{"authority":"moc","summary":"شكوى","status":"responded"}')$$, 'الرد المرسل', 'customer service (0290): a response is written before it is marked responded');
+select t.ok((public.cs_alerts(:'c284')->>'reg_due')::int = 0, 'customer service (0290): not due within 3 days: no alert yet');
+reset role;
+select set_config('request.jwt.claim.sub', :'u284a', false); set role authenticated;
+select t.ok((select count(*) from public.cs_reg_complaints) = 0, 'customer service (0290): the authority complaints are for managers only');
+select t.err($$select public.cs_dashboard('$$ || :'c284' || $$', current_date - 30, current_date)$$, 'غير مصرح', 'customer service (0290): the dashboard is for managers');
+reset role;
+
+-- the dashboard
+select set_config('request.jwt.claim.sub', :'u284s', false); set role authenticated;
+select public.cs_dashboard(:'c284', current_date - 30, current_date) as db284 \gset
+select t.ok((:'db284'::jsonb->>'created')::int = (select count(*) from public.service_tickets where company_id = :'c284' and merged_into is null)
+  and (:'db284'::jsonb->>'resolved')::int >= 4 and jsonb_array_length(:'db284'::jsonb->'agents') >= 2 and (:'db284'::jsonb->'nps'->>'detractors')::int = 1
+  and :'db284'::jsonb->'items'->0->>'code' = 'TV1' and :'db284'::jsonb->'root_causes'->0->>'name' = 'عيب مصنعي' and jsonb_array_length(:'db284'::jsonb->'trend') = 31,
+  'customer service (0290): the dashboard counts volume, resolution, agents, NPS, most reported items, root causes and the daily trend');
+select t.err($$select public.cs_dashboard('$$ || :'c284' || $$', current_date, current_date - 1)$$, 'فترة', 'customer service (0290): the dashboard needs a valid period');
+reset role;
+-- the job runs for every company and prints counts only
+select t.ok(public.cs_sweep() ? 'companies', 'customer service (0290): the notify job''s sweep returns counts');
+select t.ok(not has_function_privilege('authenticated', 'public.cs_sweep()', 'execute') and not has_function_privilege('authenticated', 'public.cs_add_work(uuid, timestamptz, numeric)', 'execute')
+  and not has_function_privilege('anon', 'public.cs_run(uuid)', 'execute'), 'customer service (0290): internal helpers are not callable from outside');
+select t.ok(not exists(select 1 from pg_policies where schemaname = 'public' and (tablename like 'cs\_%' or tablename in ('service_tickets','ticket_notes')) and policyname <> 'cs_branch'
+  and (coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~ '(has_role|fin_can|cs_agent|cs_can_ticket|my_employee)\('), 'customer service (0290): the policies compare with sets, no function per row');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+-- ================= 0291: legal affairs gaps (documents, matters, calendar, entities, IP, hold, conflicts, templates, versions,
+-- notices, spend, execution, labour file, POA use) — its own company and users =================
+insert into auth.users(id, email) values
+ ('00000000-0000-0000-0291-000000000001','owner280legal@test'), ('00000000-0000-0000-0291-000000000002','counsel280legal@test'),
+ ('00000000-0000-0000-0291-000000000003','staff280legal@test'), ('00000000-0000-0000-0291-000000000004','hr280legal@test'),
+ ('00000000-0000-0000-0291-000000000009','out280legal@test');
+\set ulo '00000000-0000-0000-0291-000000000001'
+\set ulc '00000000-0000-0000-0291-000000000002'
+\set uls '00000000-0000-0000-0291-000000000003'
+\set ulh '00000000-0000-0000-0291-000000000004'
+\set ulx '00000000-0000-0000-0291-000000000009'
+select set_config('request.jwt.claim.sub', :'ulo', false); set role authenticated;
+select public.create_company('منشأة اختبار الشؤون القانونية 0291') as clg \gset
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport)
+ values (:'clg','1','مالك المنشأة','1000000001',true,'m','2015-01-01',20000,5000,1000) returning id as elo \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic, housing, transport)
+ values (:'clg','2','المستشار القانوني',true,'m','2019-01-01',15000,3750,800) returning id as elc \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic, housing, transport)
+ values (:'clg','3','موظفة المشتريات',true,'f','2021-01-01',7000,1750,500) returning id as els \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic, housing, transport)
+ values (:'clg','4','مديرة الموارد',true,'f','2018-01-01',12000,3000,700) returning id as elh \gset
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, end_date, end_reason, basic, housing, transport)
+ values (:'clg','5','سعد المدعي','1088888888',true,'m','2020-03-01', current_date - 40, 'resign', 6000,1500,400) returning id as elx \gset
+update public.members set employee_id = :'elo' where company_id = :'clg' and user_id = :'ulo';
+insert into public.members(company_id, user_id, role, employee_id) values
+ (:'clg', :'ulc', 'employee', :'elc'), (:'clg', :'uls', 'employee', :'els'), (:'clg', :'ulh', 'hr', :'elh');
+select public.legal_team_set(:'clg', :'ulc', true);
+insert into public.parties(company_id, kind, name, cr_no) values (:'clg', 'customer', 'شركة الأفق للتجارة', '1010101010') returning id as plg \gset
+insert into public.parties(company_id, kind, name) values (:'clg', 'supplier', 'مؤسسة المورد الأمين') returning id as plg2 \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'ulx', false); set role authenticated;
+select public.create_company('منشأة دخيلة 0291') as clx \gset
+reset role;
+
+-- 1. documents of a case and of a legal request
+select set_config('request.jwt.claim.sub', :'ulc', false); set role authenticated;
+insert into public.legal_cases(company_id, title, kind, our_role, opponent, claim_amount, employee_id, lawyer)
+ values (:'clg', 'مطالبة سعد المدعي بأجور', 'labor', 'defendant', 'سعد المدعي', 30000, :'elx', 'مكتب العدل للمحاماة') returning id as lcs \gset
+insert into public.legal_files(company_id, parent_kind, parent_id, doc_type, title, file_name, mime, data)
+ values (:'clg', 'case', :'lcs', 'pleading', 'لائحة الدعوى', 'claim.pdf', 'application/pdf', 'JVBERi0xLjQK') returning id as lf1 \gset
+insert into public.legal_files(company_id, parent_kind, parent_id, doc_type, title, file_name, mime, data)
+ values (:'clg', 'case', :'lcs', 'pleading', 'لائحة الدعوى', 'claim-v2.pdf', 'application/pdf', 'JVBERi0xLjUK') returning id as lf2 \gset
+select t.ok((select version = 2 and author is not null and size = 9 from public.legal_files where id = :'lf2'), 'legal files (0291): a case keeps its documents in the file store, a second copy of the same title is version 2');
+select t.err($$insert into public.legal_files(company_id, parent_kind, parent_id, title, file_name, data) values ('$$ || :'clg' || $$', 'case', gen_random_uuid(), 'مستند', 'a.pdf', 'JVBERi0xLjQK')$$,
+  'ليس في منشأتك', 'legal files (0291): a document must belong to a record of the company');
+reset role;
+select t.ok('legal_files' = any(public.file_tables()) and public.file_max_bytes('legal_files') = 15728640
+  and exists(select 1 from pg_trigger where tgrelid = 'public.legal_files'::regclass and tgname in ('aa_file_size','files_quota','zz_file_path_guard','file_trash') having count(*) = 4),
+  'legal files (0291): the file store knows the table (15 MB, size, allowance, path guard, trash)');
+select set_config('request.jwt.claim.sub', :'uls', false); set role authenticated;
+select public.legal_request_open(:'clg', 'consultation', 'استشارة عن عقد توريد', 'مرفق العقد', null) as lrq \gset
+insert into public.legal_files(company_id, parent_kind, parent_id, title, file_name, mime, data) values (:'clg', 'request', :'lrq', 'عقد التوريد', 'supply.pdf', 'application/pdf', 'JVBERi0xLjQK') returning id as lf3 \gset
+select t.ok((select count(*) = 1 from public.legal_files) and (select count(*) = 0 from public.legal_cases), 'legal files (0291): the requester attaches to his own request and sees only that file, never the case documents');
+select t.err($$insert into public.legal_files(company_id, parent_kind, parent_id, title, file_name, data) values ('$$ || :'clg' || $$', 'case', '$$ || :'lcs' || $$', 'دس', 'a.pdf', 'JVBERi0xLjQK')$$,
+  'row-level|42501', 'legal files (0291): an employee cannot add files to a case');
+reset role;
+select set_config('request.jwt.claim.sub', :'ulx', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.legal_files), 'legal files (0291): an outsider sees no legal documents');
+select t.err($$insert into public.legal_files(company_id, parent_kind, parent_id, title, file_name, data) values ('$$ || :'clg' || $$', 'request', '$$ || :'lrq' || $$', 'دس', 'a.pdf', 'JVBERi0xLjQK')$$,
+  'row-level|42501', 'legal files (0291): an outsider cannot attach to another company''s request');
+reset role;
+
+-- 2. matters with tasks, hours and costs
+select set_config('request.jwt.claim.sub', :'ulc', false); set role authenticated;
+insert into public.legal_matters(company_id, title, kind, counterparty, budget, owner_user) values (:'clg', 'تأسيس فرع في جدة', 'incorporation', 'وزارة التجارة', 20000, :'ulc') returning id as lmt \gset
+insert into public.legal_matter_tasks(matter_id, company_id, title, assignee_user, due_on) values (:'lmt', :'clg', 'إعداد عقد التأسيس', :'ulc', current_date - 1) returning id as ltk \gset
+insert into public.legal_time(company_id, matter_id, kind, hours, description) values (:'clg', :'lmt', 'internal', 3.5, 'مراجعة المسودة');
+insert into public.legal_time(company_id, matter_id, kind, firm, amount, invoice_no) values (:'clg', :'lmt', 'external', 'مكتب العدل للمحاماة', 8000, 'INV-9');
+select t.ok((select no like 'MAT-%' from public.legal_matters where id = :'lmt') and (public.legal_alerts(:'clg')->>'tasks_late')::int = 1,
+  'matters (0291): a matter gets MAT-NNNN, a late task shows in the legal alerts');
+select t.err($$insert into public.legal_time(company_id, matter_id, case_id, hours) values ('$$ || :'clg' || $$', '$$ || :'lmt' || $$', '$$ || :'lcs' || $$', 1)$$, 'check', 'matters (0291): time goes to a matter or a case, not both');
+update public.legal_matter_tasks set status = 'done' where id = :'ltk';
+select t.ok((select done_on = public.riyadh_today() from public.legal_matter_tasks where id = :'ltk'), 'matters (0291): a task done records its day');
+reset role;
+select set_config('request.jwt.claim.sub', :'uls', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.legal_matters) and (select count(*) = 0 from public.legal_time), 'matters (0291): an employee outside the legal team sees no matters or hours');
+reset role;
+
+-- 3. the compliance calendar: staged reminders, proof of completion, the next period
+select set_config('request.jwt.claim.sub', :'ulc', false); set role authenticated;
+insert into public.legal_obligations(company_id, title, category, authority, due_on, every_months, remind_days, owner_name)
+ values (:'clg', 'تجديد رخصة البلدية', 'municipal', 'الأمانة', current_date + 5, 12, '{1,30,7}', 'المستشار القانوني') returning id as lob \gset
+select t.ok((select remind_days = '{30,7,1}' from public.legal_obligations where id = :'lob')
+  and exists(select 1 from jsonb_array_elements(public.legal_alerts(:'clg')->'obligations') x where x->>'id' = :'lob' and (x->>'stage')::int = 7),
+  'calendar (0291): an obligation 5 days away is inside its 7-day reminder');
+select t.err($$update public.legal_obligations set status = 'done' where id = '$$ || :'lob' || $$'$$, 'زر', 'calendar (0291): an obligation is closed only with its proof');
+select t.err($$select public.legal_obligation_done('$$ || :'lob' || $$', '')$$, 'دليل', 'calendar (0291): done needs a proof file or a reference');
+select public.legal_obligation_done(:'lob', 'إيصال السداد 7781') as lob2 \gset
+select t.ok((select status = 'done' and done_by_name is not null from public.legal_obligations where id = :'lob')
+  and (select due_on = (current_date + 5 + interval '12 months')::date and status = 'open' from public.legal_obligations where id = :'lob2'),
+  'calendar (0291): done with its reference, the next year''s obligation is created');
+select t.err($$update public.legal_obligations set title = 'تعديل' where id = '$$ || :'lob' || $$'$$, 'مغلق', 'calendar (0291): a closed obligation is not edited');
+insert into public.legal_hearings(case_id, company_id, at, place) values (:'lcs', :'clg', now() + interval '2 days', 'المحكمة العمالية');
+select t.ok((select count(*) filter (where x->>'kind' = 'hearing') = 1 and count(*) filter (where x->>'kind' = 'obligation') = 1
+  from jsonb_array_elements(public.legal_calendar(:'clg', current_date, current_date + 400)) x), 'calendar (0291): one calendar shows hearings and obligations together');
+reset role;
+select set_config('request.jwt.claim.sub', :'ulx', false); set role authenticated;
+select t.err($$select public.legal_calendar('$$ || :'clg' || $$', current_date, current_date + 30)$$, '42501|القانونية', 'calendar (0291): an outsider cannot read the calendar');
+reset role;
+
+-- 4. entities register
+select set_config('request.jwt.claim.sub', :'ulc', false); set role authenticated;
+insert into public.legal_entities(company_id, is_self, name, legal_form, cr_no, capital, paid_capital, cr_expires_on) values (:'clg', true, 'منشأة اختبار الشؤون القانونية', 'llc', '1010999999', 500000, 500000, current_date + 20) returning id as len \gset
+insert into public.legal_entity_people(entity_id, company_id, role, name, id_no, share_pct) values (:'len', :'clg', 'partner', 'فهد الشريك', '1077777777', 60), (:'len', :'clg', 'partner', 'نورة الشريكة', null, 40);
+insert into public.legal_entity_people(entity_id, company_id, role, name, authority, limit_amount) values (:'len', :'clg', 'signatory', 'مالك المنشأة', 'توقيع العقود', 1000000);
+select t.err($$insert into public.legal_entity_people(entity_id, company_id, role, name, share_pct) values ('$$ || :'len' || $$', '$$ || :'clg' || $$', 'partner', 'شريك ثالث', 10)$$,
+  '100', 'entities (0291): partners'' shares cannot pass 100%');
+select t.err($$insert into public.legal_entities(company_id, is_self, name) values ('$$ || :'clg' || $$', true, 'نسخة ثانية')$$, 'duplicate|unique', 'entities (0291): one record of the company itself');
+insert into public.legal_entity_events(entity_id, company_id, kind, on_date, title) values (:'len', :'clg', 'capital_change', current_date - 100, 'زيادة رأس المال');
+select t.ok(exists(select 1 from jsonb_array_elements(public.legal_calendar(:'clg', current_date, current_date + 30)) x where x->>'kind' = 'entity'),
+  'entities (0291): the commercial registration''s expiry joins the calendar');
+
+-- 5. intellectual property
+insert into public.legal_ip(company_id, kind, title, reg_no, classes, expires_on, remind_days, status) values (:'clg', 'trademark', 'علامة وعد', '1442001234', '9, 42', current_date + 60, 90, 'registered') returning id as lip \gset
+select t.ok(exists(select 1 from jsonb_array_elements(public.legal_alerts(:'clg')->'ip_renewals') x where x->>'id' = :'lip'), 'IP (0291): a trademark inside its renewal reminder is in the alerts');
+
+-- 7. conflict of interest
+reset role; update public.parties set related_party = true where id = :'plg';
+select set_config('request.jwt.claim.sub', :'ulc', false); set role authenticated;
+select public.legal_conflict_check(:'clg', 'مؤسسة الافق للتجاره', null, :'lcs') as cfa \gset
+select t.ok(exists(select 1 from jsonb_array_elements(:'cfa'::jsonb) x where x->>'src' = 'party' and x->>'detail' = 'related')
+  and (select conflict_hits >= 1 and conflict_checked_at is not null from public.legal_cases where id = :'lcs'),
+  'conflicts (0291): another spelling of a related customer is found and the check is stamped on the case');
+select t.ok(exists(select 1 from jsonb_array_elements(public.legal_conflict_check(:'clg', 'فهد الشريك')) x where x->>'src' = 'entity_person')
+  and exists(select 1 from jsonb_array_elements(public.legal_conflict_check(:'clg', 'شخص ما', '1088888888')) x where x->>'src' = 'employee')
+  and jsonb_array_length(public.legal_conflict_check(:'clg', 'جهة لا علاقة لها أبدا')) = 0,
+  'conflicts (0291): a partner of the company and a former employee (by ID) are found; an unrelated name is clean');
+reset role;
+select set_config('request.jwt.claim.sub', :'uls', false); set role authenticated;
+select t.err($$select public.legal_conflict_check('$$ || :'clg' || $$', 'الأفق')$$, '42501|القانونية', 'conflicts (0291): only the legal team runs the check');
+reset role;
+
+-- 6. legal hold
+select set_config('request.jwt.claim.sub', :'ulc', false); set role authenticated;
+select public.legal_hold_issue(:'clg', jsonb_build_object('title', 'حفظ سجلات نزاع سعد المدعي', 'employees', jsonb_build_array(:'elx'), 'parties', jsonb_build_array(:'plg2'),
+  'case', :'lcs', 'custodians', jsonb_build_array(:'els'), 'note', 'لا تحذف أي بريد أو مستند عن المورد')) as lhd \gset
+select t.ok((select no like 'HOLD-%' and status = 'active' from public.legal_holds where id = :'lhd') and (public.legal_alerts(:'clg')->>'holds_unack')::int = 1,
+  'legal hold (0291): issued with its number, the custodian''s notice waits for acknowledgement');
+select t.err($$delete from public.legal_files where id = '$$ || :'lf1' || $$'$$, 'حجز قانوني', 'legal hold (0291): a document of the held case cannot be deleted');
+select t.err($$insert into public.legal_holds(company_id, no, title) values ('$$ || :'clg' || $$', 'X', 'حجز مباشر')$$, 'permission|42501|row-level', 'legal hold (0291): a hold is issued only through its function');
+reset role;
+select set_config('request.jwt.claim.sub', :'ulo', false); set role authenticated;
+select t.err($$delete from public.employees where id = '$$ || :'elx' || $$'$$, 'حجز قانوني', 'legal hold (0291): the held employee cannot be deleted, even by the owner');
+reset role;
+select t.err($$delete from public.parties where id = '$$ || :'plg2' || $$'$$, 'حجز قانوني', 'legal hold (0291): the held supplier cannot be deleted, not even from the database console');
+select t.ok((public.retention_apply(:'clg', true)->>'held')::boolean, 'legal hold (0291): the automatic retention run pauses while the hold is active');
+select set_config('request.jwt.claim.sub', :'uls', false); set role authenticated;
+select id as lhn from public.legal_hold_notices where employee_id = :'els' \gset
+select t.ok((select count(*) = 1 from public.legal_hold_notices) and (select count(*) = 0 from public.legal_holds), 'legal hold (0291): the custodian reads his notice, not the hold''s reasons');
+select public.legal_hold_ack(:'lhn');
+reset role;
+select set_config('request.jwt.claim.sub', :'ulh', false); set role authenticated;
+select t.err($$select public.legal_hold_ack('$$ || :'lhn' || $$')$$, '42501|مصرح', 'legal hold (0291): only the custodian acknowledges his notice');
+reset role;
+select set_config('request.jwt.claim.sub', :'ulc', false); set role authenticated;
+select t.ok((public.legal_alerts(:'clg')->>'holds_unack')::int = 0, 'legal hold (0291): acknowledged');
+select t.err($$select public.legal_hold_release('$$ || :'lhd' || $$', '')$$, 'سبب', 'legal hold (0291): release needs its reason');
+select public.legal_hold_release(:'lhd', 'انتهى النزاع بحكم نهائي');
+reset role;
+delete from public.parties where id = :'plg2';
+select t.ok((select count(*) = 0 from public.parties where id = :'plg2') and not (coalesce((public.retention_apply(:'clg', false)->>'held')::boolean, false)),
+  'legal hold (0291): released, the supplier can be deleted and retention runs again');
+reset role;
+
+-- 8. self-service templates
+select set_config('request.jwt.claim.sub', :'ulc', false); set role authenticated;
+insert into public.legal_templates(company_id, title, kind, body, fields, locked)
+ values (:'clg', 'اتفاقية عدم إفشاء', 'nda', 'تتعهد {{party}} بعدم إفشاء المعلومات السرية لمدة {{years}} سنوات من تاريخ {{date}}.',
+         '[{"k":"party","l":"اسم الطرف","req":true},{"k":"years","l":"المدة بالسنوات","req":true,"type":"number"},{"k":"date","l":"التاريخ","type":"date"}]', true) returning id as ltp \gset
+insert into public.legal_templates(company_id, title, kind, body, fields, locked)
+ values (:'clg', 'خطاب تفويض', 'authorization', 'نفوض السيد {{name}} بمراجعة {{agency}} نيابة عن المنشأة.', '[{"k":"name","l":"اسم المفوَّض","req":true},{"k":"agency","l":"الجهة","req":true}]', false) returning id as ltp2 \gset
+select t.err($$insert into public.legal_templates(company_id, title, body, fields) values ('$$ || :'clg' || $$', 'قالب خطأ', 'نص القالب الطويل بما يكفي هنا', '[{"k":"Bad Key","l":"x"}]')$$,
+  'حقل غير صالح', 'templates (0291): field keys are checked');
+select t.err($$update public.legal_templates set status = 'approved' where id = '$$ || :'ltp' || $$'$$, 'اعتماد', 'templates (0291): approved only through the approve button');
+reset role;
+select set_config('request.jwt.claim.sub', :'uls', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.legal_templates), 'templates (0291): a draft template is not offered to staff');
+reset role;
+select set_config('request.jwt.claim.sub', :'ulc', false); set role authenticated;
+select public.legal_template_approve(:'ltp'); select public.legal_template_approve(:'ltp2');
+reset role;
+select set_config('request.jwt.claim.sub', :'uls', false); set role authenticated;
+select public.legal_doc_generate(:'ltp', '{"party":"شركة المورد","years":"3","date":"2026-12-18"}') as ld1 \gset
+select t.ok((select status = 'ready' and not changed and body like '%شركة المورد%3 سنوات%2026-12-18%' and no like 'LD-%' from public.legal_docs where id = (:'ld1'::jsonb->>'id')::uuid),
+  'templates (0291): staff fill the fields of an approved template and get the document ready, no legal request');
+select t.err($$select public.legal_doc_generate('$$ || :'ltp' || $$', '{"years":"3"}')$$, 'اسم الطرف', 'templates (0291): a required field must be filled');
+select t.err($$select public.legal_doc_generate('$$ || :'ltp' || $$', '{"party":"س","years":"ثلاث"}')$$, 'رقم', 'templates (0291): a number field takes a number');
+select t.err($$select public.legal_doc_generate('$$ || :'ltp' || $$', '{"party":"س","years":"3"}', 'نص آخر تماما')$$, 'مقفل', 'templates (0291): a locked template''s text cannot be changed');
+select public.legal_doc_generate(:'ltp2', '{"name":"خالد","agency":"البلدية"}', 'نفوض السيد خالد بمراجعة البلدية وتوقيع المحضر نيابة عن المنشأة.') as ld2 \gset
+select t.ok((select status = 'review' and changed and legal_request_id is not null from public.legal_docs where id = (:'ld2'::jsonb->>'id')::uuid)
+  and (select count(*) = 2 from public.legal_requests where requester = :'uls'), 'templates (0291): a changed text goes to legal review as a legal request');
+reset role;
+select set_config('request.jwt.claim.sub', :'ulc', false); set role authenticated;
+select public.legal_doc_decide((:'ld2'::jsonb->>'id')::uuid, true, 'لا مانع');
+select t.ok((select status = 'approved' from public.legal_docs where id = (:'ld2'::jsonb->>'id')::uuid)
+  and (select l.status = 'answered' from public.legal_requests l join public.legal_docs d on d.legal_request_id = l.id where d.id = (:'ld2'::jsonb->>'id')::uuid),
+  'templates (0291): the legal team approves the changed document and the request is answered');
+update public.legal_templates set body = body || ' ويسري من تاريخه.' where id = :'ltp';
+select t.ok((select status = 'draft' and version = 2 from public.legal_templates where id = :'ltp'), 'templates (0291): editing an approved template makes a new draft version');
+reset role;
+
+-- 9. contract versions, comments, deviation from the library
+select set_config('request.jwt.claim.sub', :'ulo', false); set role authenticated;
+insert into public.agreements(company_id, direction, party_id, title, start_date, value) values (:'clg', 'sale', :'plg', 'عقد صيانة سنوي', current_date, 50000) returning id as lag \gset
+insert into public.contract_clauses(company_id, title, category, body) values (:'clg', 'السرية', 'confidentiality', 'يلتزم الطرفان بسرية المعلومات طوال مدة العقد.') returning id as lcl \gset
+select public.clause_approve(:'lcl');
+select public.agreement_clauses_set(:'lag', array[:'lcl']::uuid[]) \g /dev/null
+select public.agreement_version_save(:'lag', 'ours') as lv1 \gset
+update public.agreement_clauses set body = 'يلتزم الطرفان بسرية المعلومات طوال مدة العقد وبعده بسنتين.' where agreement_id = :'lag';
+select public.agreement_version_save(:'lag', 'theirs', 'نص الطرف الآخر المعدّل للعقد', 'ردهم الأول') as lv2 \gset
+select public.agreement_comment_add(:'lag', (:'lv2'::jsonb->>'id')::uuid, 'theirs', 'البند 1', 'نطلب تقليص مدة السرية') as lcm \gset
+select t.ok((:'lv1'::jsonb->>'version')::int = 1 and (:'lv2'::jsonb->>'version')::int = 2
+  and (select body like '%عقد صيانة سنوي%السرية%' and length(hash) = 64 from public.agreement_versions where id = (:'lv1'::jsonb->>'id')::uuid)
+  and (select count(*) = 1 from public.agreement_comments where agreement_id = :'lag'),
+  'contract versions (0291): our text is kept as version 1, their redline as version 2, with their comment');
+select t.ok((select x->>'state' = 'changed' from jsonb_array_elements(public.agreement_deviation(:'lag')) x limit 1), 'contract versions (0291): a clause edited away from the library text is flagged as a deviation');
+reset role;
+select set_config('request.jwt.claim.sub', :'uls', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.agreement_versions), 'contract versions (0291): staff without sales see no contract versions');
+select t.err($$select public.agreement_version_save('$$ || :'lag' || $$', 'ours')$$, '42501|مصرح', 'contract versions (0291): nor save one');
+reset role;
+
+-- 10. notices register
+select set_config('request.jwt.claim.sub', :'ulc', false); set role authenticated;
+insert into public.legal_notices(company_id, direction, subject, party_id, case_id, employee_id, notice_date, method, proof_ref, response_due)
+ values (:'clg', 'in', 'إنذار بالمطالبة بالأجور', null, :'lcs', :'elx', current_date - 2, 'najiz', 'إشعار ناجز 5512', current_date + 3) returning id as lnt \gset
+select t.ok((select no like 'LN-%' from public.legal_notices where id = :'lnt') and exists(select 1 from jsonb_array_elements(public.legal_alerts(:'clg')->'notices_due') x where x->>'id' = :'lnt'),
+  'notices (0291): an incoming notice with the response date the user set is in the alerts');
+select t.err($$insert into public.legal_notices(company_id, subject, notice_date, party_id) values ('$$ || :'clg' || $$', 'إنذار خطأ', current_date, gen_random_uuid())$$, 'ليس في منشأتك|foreign key', 'notices (0291): links stay inside the company');
+
+-- 14. powers of attorney in use
+insert into public.legal_poas(company_id, agent, scope, expires_on) values (:'clg', 'محامي المنشأة', 'الترافع', current_date + 100) returning id as lpo \gset
+insert into public.legal_poas(company_id, agent, scope, status) values (:'clg', 'وكيل سابق', 'الترافع', 'revoked') returning id as lpo2 \gset
+insert into public.legal_poa_uses(company_id, poa_id, case_id) values (:'clg', :'lpo', :'lcs');
+select t.err($$insert into public.legal_poa_uses(company_id, poa_id, case_id) values ('$$ || :'clg' || $$', '$$ || :'lpo2' || $$', '$$ || :'lcs' || $$')$$, 'ملغاة', 'POA use (0291): a revoked power of attorney cannot be used');
+update public.legal_poas set status = 'revoked' where id = :'lpo';
+select t.ok(exists(select 1 from jsonb_array_elements(public.legal_alerts(:'clg')->'poa_bad_use') x where x->>'case' = :'lcs'), 'POA use (0291): an open case relying on a revoked power of attorney is flagged');
+
+-- 13. the labour defence file: the legal team sees the case and disciplinary record; wages and end of service stay with HR
+update public.legal_cases set amicable_ref = 'ود-123', amicable_filed_on = current_date - 30, amicable_result = 'referred' where id = :'lcs';
+select t.ok((select (f->'employee'->>'name') = 'سعد المدعي' and not (f->>'hr')::boolean and f->'eos' = 'null'::jsonb and f->'case'->>'amicable_result' = 'referred'
+  and jsonb_array_length(f->'notices') = 1 from (select public.legal_labor_file(:'lcs') f) x), 'labour case (0291): the counsel''s defence file has the amicable settlement and notices, no wages');
+reset role;
+select set_config('request.jwt.claim.sub', :'ulo', false); set role authenticated;
+select t.ok((select (f->>'hr')::boolean and (f->'eos'->>'total')::numeric > 0 from (select public.legal_labor_file(:'lcs') f) x), 'labour case (0291): the owner''s file adds the end-of-service figures');
+reset role;
+
+-- 12. execution and collection, 11. spend report
+select set_config('request.jwt.claim.sub', :'ulc', false); set role authenticated;
+insert into public.legal_cases(company_id, title, kind, our_role, opponent, claim_amount, party_id, status) values (:'clg', 'مطالبة شركة الأفق بالمستحقات', 'commercial', 'plaintiff', 'شركة الأفق للتجارة', 12000, :'plg', 'execution') returning id as lc2 \gset
+insert into public.legal_case_fees(case_id, company_id, amount, description) values (:'lc2', :'clg', 4000, 'أتعاب التنفيذ');
+insert into public.legal_executions(company_id, case_id, exec_no, amount_due) values (:'clg', :'lc2', '4401234', 10000) returning id as lex \gset
+select public.legal_collection_add(:'lex', '{"amount":4000,"ref":"إيداع 1"}') as lco \gset
+select t.ok((select status = 'partially_collected' and no like 'EXE-%' from public.legal_executions where id = :'lex'), 'execution (0291): a partial collection marks the request partially collected');
+select t.err($$select public.legal_collection_add('$$ || :'lex' || $$', '{"amount":7000}')$$, 'المتبقي', 'execution (0291): collections cannot pass the amount due');
+select t.err($$select public.legal_collection_add('$$ || :'lex' || $$', '{"amount":1000,"post":true}')$$, '42501|مصرح|صلاحية', 'execution (0291): posting a receipt needs the sales permission');
+reset role;
+select set_config('request.jwt.claim.sub', :'ulo', false); set role authenticated;
+select public.legal_collection_add(:'lex', '{"amount":6000,"post":true,"ref":"إيداع 2"}') as lco2 \gset
+select t.ok((select status = 'collected' from public.legal_executions where id = :'lex')
+  and (select p.direction = 'in' and p.amount = 6000 and p.party_id = :'plg' from public.payments p join public.legal_collections c on c.payment_id = p.id where c.id = :'lco2'),
+  'execution (0291): the owner posts the rest as a customer receipt; the request is collected');
+update public.legal_cases set status = 'closed', result = 'won', filed_on = current_date - 90 where id = :'lc2';
+select t.ok((select (r->>'spend_total')::numeric = 12000 and (r->>'collected')::numeric = 10000 and (r->'results'->>'won')::int = 1 and (r->>'claims_against')::numeric = 30000
+  and (r->>'avg_days')::int = 90 and (r->>'hours')::numeric = 3.5 from (select public.legal_report(:'clg', null) r) x),
+  'legal report (0291): spend (case fees and matter costs), collections, results, exposure and average duration');
+reset role;
+select set_config('request.jwt.claim.sub', :'ulx', false); set role authenticated;
+select t.err($$select public.legal_report('$$ || :'clg' || $$')$$, '42501|القانونية', 'legal report (0291): an outsider cannot read it');
+select t.ok((select count(*) = 0 from public.legal_matters) and (select count(*) = 0 from public.legal_notices) and (select count(*) = 0 from public.legal_entities)
+  and (select count(*) = 0 from public.legal_ip) and (select count(*) = 0 from public.legal_obligations) and (select count(*) = 0 from public.legal_executions)
+  and (select count(*) = 0 from public.legal_docs) and (select count(*) = 0 from public.legal_hold_notices), 'legal (0291): an outsider sees none of the new legal registers');
+reset role;
+-- a plan without the legal department closes the new registers too (0242)
+update public.company_subscriptions set status = 'active', plan_id = (select id from public.platform_plans where tier = 'numow' and not legacy and active limit 1) where company_id = :'clg';
+select set_config('request.jwt.claim.sub', :'ulc', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.legal_matters) and (select count(*) = 0 from public.legal_templates), 'legal (0291): on a plan below «ريادة» the new registers close with the department');
+reset role;
+update public.company_subscriptions set status = 'trial', plan_id = null where company_id = :'clg';
+reset role;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
