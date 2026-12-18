@@ -2052,7 +2052,8 @@ with sync_playwright() as pw:
     # 0225: IT — an employee asks for help, the IT team answers and records a device and an access
     e.reload(); e.wait_for_selector('#nav'); ok('#/myit' in e.inner_html('#nav'), 'IT: every employee has «الدعم الفني» in the menu')
     go(e, '#/myit'); e.wait_for_selector('#itnew'); e.click('#itnew'); e.wait_for_selector('#dlg[open] input[name=subject]')
-    e.fill('#dlg input[name=subject]', 'الطابعة لا تطبع'); e.select_option('#dlg select[name=cat]', 'printer'); e.select_option('#dlg select[name=pri]', 'high'); e.click('#mok'); e.wait_for_timeout(800)
+    e.fill('#dlg input[name=subject]', 'الطابعة لا تطبع'); e.select_option('#dlg select[name=cat]', 'printer'); e.select_option('#dlg select[name=imp]', 'medium'); e.select_option('#dlg select[name=urg]', 'high');   # 0289: the priority comes from impact × urgency
+    e.click('#mok'); e.wait_for_timeout(800)
     ok(sql("select count(*) from it_tickets where subject = 'الطابعة لا تطبع' and priority = 'high' and no like 'IT-%'") == '1' and 'الطابعة لا تطبع' in e.inner_text('#page'), 'IT: the employee raises a ticket and sees it with its number')
     go(o, '#/home'); o.reload()
     try: o.wait_for_selector('#nav', timeout=20000)
@@ -2062,6 +2063,8 @@ with sync_playwright() as pw:
     o.select_option('#dlg #its', 'resolved'); o.fill('#dlg #itr', 'تم تغيير الحبر'); o.fill('#dlg #itn', 'جرّب الآن'); o.click('#mok'); o.wait_for_timeout(800)
     ok(sql("select status || '|' || resolution from it_tickets where subject = 'الطابعة لا تطبع'") == 'resolved|تم تغيير الحبر' and sql("select count(*) from it_ticket_notes") == '1', 'IT: the team resolves the ticket with a note')
     go(o, '#/it?t=assets'); o.wait_for_selector('#itan'); o.click('#itan'); o.wait_for_selector('#dlg[open] input[name=tag]'); o.fill('#dlg input[name=tag]', 'LT-100')
+    o.click('#mok'); o.wait_for_timeout(800)   # 0289: the device is recorded first, then handed over from its page (custody + the employee's signature)
+    go(o, '#/home'); go(o, '#/it?t=assets'); o.wait_for_selector('#itbody tbody tr'); o.locator('#itbody tbody tr', has_text='LT-100').first.click(); o.wait_for_selector('#dlg[open] [data-aa=assign]'); o.click('#dlg [data-aa=assign]')
     o.locator('#dlg select[name=emp] option', has_text='محمد العتيبي').first.wait_for(state='attached'); o.select_option('#dlg select[name=emp]', label=o.locator('#dlg select[name=emp] option', has_text='محمد العتيبي').first.inner_text()); o.click('#mok'); o.wait_for_timeout(800)
     ok(sql("select status from it_assets where tag = 'LT-100'") == 'assigned', 'IT: a device given to an employee is marked as with him')
     go(e, '#/home'); go(e, '#/myit'); e.wait_for_selector('#page h1'); e.wait_for_timeout(500); ok('LT-100' in e.inner_text('#page'), 'IT: the employee sees the device in his name')
@@ -2129,12 +2132,14 @@ with sync_playwright() as pw:
     o.click('#mx'); go(o, '#/docappr?t=stats'); o.wait_for_selector('#apbody h2'); ok('المعتمدون' in o.inner_text('#apbody'), 'approvals 2: the approval speed report opens')
     # 0232: IT catalog — the employee requests a laptop, his manager approves, IT gets the ticket with its steps
     go(o, '#/it?t=catalog'); o.wait_for_selector('#itcn'); o.click('#itcn'); o.wait_for_selector('#dlg[open] input[name=name]')
-    o.fill('#dlg input[name=name]', 'حاسب محمول للموظف'); o.select_option('#dlg select[name=ap]', 'manager'); o.fill('#dlg textarea[name=tasks]', 'تجهيز الجهاز\nتسليم الجهاز'); modal_ok(o); o.wait_for_timeout(500)
+    o.fill('#dlg input[name=name]', 'حاسب محمول للموظف'); o.select_option('#dlg select[name=ch0]', 'manager');   # 0289: the approval chain
+    o.fill('#dlg textarea[name=tasks]', 'تجهيز الجهاز\nتسليم الجهاز'); modal_ok(o); o.wait_for_timeout(500)
     go(e, '#/home'); go(e, '#/myit'); e.wait_for_selector('[data-itcat]'); e.click('[data-itcat]'); e.wait_for_selector('#dlg[open] textarea[name=body]'); e.fill('#dlg textarea[name=body]', 'جهازي قديم'); modal_ok(e); e.wait_for_timeout(600)
     ok(sql("select status from it_tickets where subject = 'حاسب محمول للموظف'") == 'pending_approval', 'IT 2: a catalog request waits for the manager')
     go(m, '#/home'); go(m, '#/myit'); m.wait_for_selector('[data-itok]'); m.click('[data-itok]'); m.wait_for_timeout(800)
     ok(sql("select status from it_tickets where subject = 'حاسب محمول للموظف'") == 'open' and sql("select count(*) from it_ticket_tasks k join it_tickets t on t.id = k.ticket_id where t.subject = 'حاسب محمول للموظف'") == '2', 'IT 2: the manager approves and IT gets the ticket with its steps')
-    go(o, '#/it?t=changes'); o.wait_for_selector('#ichn'); o.click('#ichn'); o.wait_for_selector('#dlg[open] input[name=title]')
+    go(o, '#/it?t=changes'); o.wait_for_selector('#itbody [data-add]'); o.locator('#itbody [data-add]').first.click();   # 0289: the change register (it_more.js)
+    o.wait_for_selector('#dlg[open] input[name=title]')
     o.fill('#dlg input[name=title]', 'ترقية خادم البريد'); o.fill('#dlg textarea[name=plan]', 'ترقية ليلية'); o.fill('#dlg textarea[name=rb]', 'العودة للنسخة السابقة'); modal_ok(o); o.wait_for_timeout(600)
     ok(sql("select status from it_changes where title = 'ترقية خادم البريد'") == 'submitted', 'IT 2: a change request is sent for approval')
     # 0233: clause library — a clause is written and approved by the legal team

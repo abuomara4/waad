@@ -2,6 +2,8 @@
 READ-ONLY like the recruitment mailbox: EXAMINE + BODY.PEEK, nothing is marked as read, moved, deleted or sent. A message whose subject
 carries a ticket number (TK-0001) from the same sender becomes a customer note on that ticket, any other message a new ticket
 (support_mail_add). Every message looked at is remembered (support_mail_seen). The Actions log is public: counts only.
+0289: the IT department's own mailbox (it_mailboxes) is read the same way: a staff member's e-mail becomes an IT ticket, a reply naming
+IT-0001 a note on it (it_mail_add / it_mail_skip / it_mail_seen / it_mailboxes_due / it_mailbox_result).
 Tests: python3 .github/scripts/support_mail_test.py"""
 import email, html, imaplib, json, os, re, socket, ssl, sys
 from datetime import datetime
@@ -36,16 +38,16 @@ def plain(msg):
         out.append(line.rstrip())
     return re.sub(r'\n{3,}', '\n\n', '\n'.join(out)).strip()[:5000]
 
-def import_message(company, key, raw):
+def import_message(company, key, raw, pre='support'):
     msg = email.message_from_bytes(raw)
     name, addr = parseaddr(RM.text_of(msg.get('From')))
     if re.search(r'(?i)^(mailer-daemon|postmaster|no-?reply)', addr or '') or (msg.get('Auto-Submitted', 'no').lower() != 'no'):
-        psql("select public.support_mail_skip(%s, %s)" % (RM.lit(company), RM.lit(key))); return 'skipped'   # bounces and auto-replies never open tickets
-    q = "select public.support_mail_add(%s, %s, %s, %s, %s, %s);" % (RM.lit(company), RM.lit(key), RM.lit(name), RM.lit(addr), RM.lit(RM.text_of(msg.get('Subject'))), RM.lit(plain(msg)))
+        psql("select public.%s_mail_skip(%s, %s)" % (pre, RM.lit(company), RM.lit(key))); return 'skipped'   # bounces and auto-replies never open tickets
+    q = "select public." + pre + "_mail_add(%s, %s, %s, %s, %s, %s);" % (RM.lit(company), RM.lit(key), RM.lit(name), RM.lit(addr), RM.lit(RM.text_of(msg.get('Subject'))), RM.lit(plain(msg)))
     return psql(None, q)
 
-def check(box, imap=None):
-    seen = set(json.loads(psql("select coalesce(json_agg(k), '[]') from public.support_mail_seen where company_id = %s" % RM.lit(box['company_id']))))
+def check(box, imap=None, pre='support'):
+    seen = set(json.loads(psql("select coalesce(json_agg(k), '[]') from public.%s_mail_seen where company_id = %s" % (pre, RM.lit(box['company_id'])))))
     taken = 0
     try:
         M = imap or imaplib.IMAP4_SSL(box['host'], box['port'], ssl_context=ssl.create_default_context(), timeout=40)
@@ -61,11 +63,11 @@ def check(box, imap=None):
             size = int((re.search(rb'RFC822\.SIZE (\d+)', b''.join(x[0] if isinstance(x, tuple) else x for x in h)) or [0, b'0'])[1])
             if mid in seen: continue
             if size > MAX_MSG:
-                psql("select public.support_mail_skip(%s, %s)" % (RM.lit(box['company_id']), RM.lit(mid))); continue
+                psql("select public.%s_mail_skip(%s, %s)" % (pre, RM.lit(box['company_id']), RM.lit(mid))); continue
             if done >= PER_RUN: break
             typ, d = M.uid('fetch', uid, '(BODY.PEEK[])')
             raw = b''.join(x[1] for x in d if isinstance(x, tuple))
-            taken += import_message(box['company_id'], mid, raw) in ('new', 'note')
+            taken += import_message(box['company_id'], mid, raw, pre) in ('new', 'note')
             done += 1
         try: M.logout()
         except Exception: pass
@@ -74,17 +76,21 @@ def check(box, imap=None):
     except (socket.error, ssl.SSLError, OSError): return 'connect', taken
     except Exception: return 'error', taken
 
-def main():
-    try: boxes = json.loads(psql("select coalesce(json_agg(x), '[]') from public.support_mailboxes_due() x"))
-    except RM.DbError: print('support mail: not available yet (database not updated)'); return
+def run(pre, label):
+    try: boxes = json.loads(psql("select coalesce(json_agg(x), '[]') from public.%s_mailboxes_due() x" % pre))
+    except RM.DbError: print('%s: not available yet (database not updated)' % label); return
     tot, bad = 0, 0
     for box in boxes:
         try:
-            status, n = check(box)
-            psql("select public.support_mailbox_result(%s, %s, %d)" % (RM.lit(box['company_id']), RM.lit(status), n))
+            status, n = check(box, None, pre)
+            psql("select public.%s_mailbox_result(%s, %s, %d)" % (pre, RM.lit(box['company_id']), RM.lit(status), n))
         except RM.DbError: status, n = 'error', 0
         tot += n; bad += status != 'ok'
-    print('support mail: %d mailboxes, %d messages taken, %d not reachable' % (len(boxes), tot, bad))   # counts only (public log)
+    print('%s: %d mailboxes, %d messages taken, %d not reachable' % (label, len(boxes), tot, bad))   # counts only (public log)
+
+def main():
+    run('support', 'support mail')
+    run('it', 'IT mail')   # 0289
 
 if __name__ == '__main__':
     if not re.sub(r'\s', '', os.environ.get('DB', '')).startswith(('postgres://', 'postgresql://')): print('support mail: no database'); sys.exit(0)

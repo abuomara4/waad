@@ -282,7 +282,8 @@ Screen routes → file. Search a name here, then open only that file.
 - **hr3.js**: bindTripOpts, crsCan, crsTake, hrPayView, rvDetail, rvManager, srvBadge, tripOptsBox
 - **hrplus.js**: addDaysU, barChart, bulkRaiseDialog, bullet, donut, kfmt, leaveStatementCard, pendingPolicies, policyForm, weekStart
 - **inventory.js**: countView, invSheet, itemImport, itemUnits, stockLevels, trForm, trView, whField, whList, whMap, whName
-- **it.js**: itPriBadge, itStBadge, itTeam, itTicketForm, itTicketView
+- **it.js**: itCatalogOrder, itDT, itKbList, itKbOpen, itPriBadge, itSel, itSla, itStBadge, itStars, itTeam, itTicketForm, itTicketView
+- **it_more.js**: itAccessTab, itAssetForm, itAssetView, itCard, itChangesTab, itCol, itCsv, itDate, itDev, itEdit, itFilesBox, itFld, itHistory, itImport, itLocal, itNotifs, itReceivePo, itSoftwareTab, itTeamTab, itVals
 - **lawfirm.js**: firmAuthView, firmEmail, firmInbox, firmMakeAccount, firmPortal, firmProfile, firmTeam, lawCallAccept, lawCallCheck, lawCallClean, lawCallHang, lawCallStart, lawCallState, lawCallUi, lawCallWatch, lawChat, lawFmtSize, lawGathered, lawItem, lawMedia, lawPeer, lawRingStart, lawRingStop, lawTime, lfSetupToken, lfSetupView
 - **legal.js**: legalHash, legalHtml, legalView
 - **legalx.js**: agClm, csignPublicView, csignToken, dtl, lcBadge, legalRequestForm, legalRequestView, legalTeam, lfPublicView, lfToken, lrBadge

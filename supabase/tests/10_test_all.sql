@@ -10635,6 +10635,376 @@ reset role;
 
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
+-- ================= 0289: A COMPLETE IT DEPARTMENT =================
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users(id, email) values
+ ('00000000-0000-0000-0289-000000000001','owner277@test'), ('00000000-0000-0000-0289-000000000002','tech277@test'), ('00000000-0000-0000-0289-000000000003','mgr277@test'),
+ ('00000000-0000-0000-0289-000000000004','emp277@test'), ('00000000-0000-0000-0289-000000000005','other277@test'), ('00000000-0000-0000-0289-000000000006','tech2277@test');
+\set u277o '00000000-0000-0000-0289-000000000001'
+\set u277t '00000000-0000-0000-0289-000000000002'
+\set u277m '00000000-0000-0000-0289-000000000003'
+\set u277e '00000000-0000-0000-0289-000000000004'
+\set u277x '00000000-0000-0000-0289-000000000005'
+\set u277s '00000000-0000-0000-0289-000000000006'
+select set_config('request.jwt.claim.sub', :'u277o', false); set role authenticated;
+select public.create_company('منشأة اختبار التقنية 0289', '300000000289003', '1010289000') as c277 \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, email) values (:'c277', 'M1', 'مدير القسم', '2020-01-01', 9000, 'mgr277@test') returning id as e277m \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, manager_id, email) values (:'c277', 'E1', 'موظف التقنية', '2021-01-01', 6000, :'e277m', 'emp-file277@test') returning id as e277e \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) values (:'c277', 'T1', 'فني الدعم', '2021-01-01', 7000) returning id as e277t \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c277', :'u277t', 'employee', :'e277t'), (:'c277', :'u277m', 'employee', :'e277m'),
+  (:'c277', :'u277e', 'employee', :'e277e'), (:'c277', :'u277s', 'employee', null);
+select public.it_team_set(:'c277', :'u277t', true);
+select public.it_team_set(:'c277', :'u277s', true);
+select t.ok(public.it_priority(null, 'high', 'high') = 'urgent' and public.it_priority(null, 'low', 'low') = 'low' and public.it_priority(null, 'medium', 'high') = 'high'
+  and public.it_priority('{"low":{"low":"normal"}}', 'low', 'low') = 'normal', 'IT 0289: priority = impact × urgency (the usual matrix, or the company''s own)');
+insert into public.it_groups(company_id, name, lead_user, method, categories) values (:'c277', 'الدعم الأول', :'u277o', 'round_robin', array['hardware','software']) returning id as g277 \gset
+insert into public.it_group_members(group_id, user_id, company_id) values (:'g277', :'u277t', :'c277'), (:'g277', :'u277s', :'c277');
+reset role;
+
+-- service desk: the requester says who is affected and how much work stops; the matrix sets the priority; groups take turns
+select set_config('request.jwt.claim.sub', :'u277e', false); set role authenticated;
+select public.it_ticket_new(:'c277', 'hardware', 'high', 'high', 'الخادم لا يعمل', 'لا أحد يستطيع الدخول') as k277a \gset
+select public.it_ticket_new(:'c277', 'software', 'low', 'low', 'تحديث برنامج', null) as k277b \gset
+select t.ok((select priority = 'urgent' and response_due_at is not null and response_due_at < due_at and group_id = :'g277' and assignee is not null and source = 'portal' from public.it_tickets where id = :'k277a'),
+  'IT 0289: high impact × high urgency = urgent, with a first-response target before the resolution target, routed to the group');
+select t.ok((select priority = 'low' from public.it_tickets where id = :'k277b') and (select count(distinct assignee) = 2 from public.it_tickets where id in (:'k277a', :'k277b')),
+  'IT 0289: low × low = low; round robin gives the next ticket to the other member');
+select t.err($$select public.it_ticket_new('$$ || :'c277' || $$', 'hardware', 'x', 'high', 'موضوع', null)$$, 'المتأثر', 'IT 0289: impact and urgency must be chosen');
+select t.err($$select public.it_ticket_triage('$$ || :'k277b' || $$', 'high', 'high')$$, 'غير مصرح', 'IT 0289: only the IT team re-triages');
+reset role;
+select set_config('request.jwt.claim.sub', :'u277t', false); set role authenticated;
+select public.it_ticket_note(:'k277a', 'نعمل عليه الآن');
+select t.ok((select first_response_at is not null from public.it_tickets where id = :'k277a'), 'IT 0289: the IT team''s first note is the first response');
+select public.it_ticket_triage(:'k277b', 'medium', 'high');
+select t.ok((select priority = 'high' from public.it_tickets where id = :'k277b'), 'IT 0289: re-triage recomputes the priority');
+select due_at as d277 from public.it_tickets where id = :'k277b' \gset
+select public.it_ticket_update(:'k277b', 'waiting');
+reset role;
+update public.it_tickets set paused_at = now() - interval '2 hours' where id = :'k277b';
+select set_config('request.jwt.claim.sub', :'u277t', false); set role authenticated;
+select public.it_ticket_update(:'k277b', 'in_progress');
+select t.ok((select paused_secs >= 7100 and due_at >= :'d277'::timestamptz + interval '119 minutes' and paused_at is null from public.it_tickets where id = :'k277b'),
+  'IT 0289: the clock stops while waiting for the requester (target moved by the waiting time)');
+select t.err($$select public.it_ticket_update('$$ || :'k277a' || $$', 'resolved')$$, 'الحل', 'IT 0289: a ticket is resolved with its solution written');
+select public.it_ticket_update(:'k277a', 'resolved', null, 'أعيد تشغيل الخادم');
+reset role;
+select set_config('request.jwt.claim.sub', :'u277e', false); set role authenticated;
+select t.err($$select public.it_ticket_update('$$ || :'k277a' || $$', 'open')$$, 'إعادة فتح', 'IT 0289: the requester reopens only with a reason');
+select public.it_ticket_reopen(:'k277a', 'عاد العطل بعد ساعة');
+select t.ok((select status = 'open' and reopened = 1 and resolved_at is null from public.it_tickets where id = :'k277a'), 'IT 0289: reopened within the company''s days, counted');
+reset role;
+select set_config('request.jwt.claim.sub', :'u277t', false); set role authenticated;
+select public.it_ticket_update(:'k277a', 'resolved', null, 'استبدال وحدة التغذية');
+reset role;
+select set_config('request.jwt.claim.sub', :'u277e', false); set role authenticated;
+select t.err($$select public.it_ticket_rate('$$ || :'k277a' || $$', 2, '')$$, 'لم يعجبك', 'IT 0289: a low rating says why');
+select public.it_ticket_rate(:'k277a', 5, 'ممتاز');
+select t.ok((select csat = 5 and status = 'closed' from public.it_tickets where id = :'k277a'), 'IT 0289: the requester rates the solution and so closes it');
+select t.err($$select public.it_ticket_rate('$$ || :'k277a' || $$', 4)$$, 'من قبل', 'IT 0289: one rating per ticket');
+-- attachments: the requester on his own ticket; nobody else
+insert into public.it_files(company_id, ref_id, file_name, mime, data) values (:'c277', :'k277b', 'screen.png', 'image/png', 'iVBORw0KGgo=') returning id as f277 \gset
+select t.ok((select ref_kind = 'ticket' and company_id = :'c277' from public.it_files where id = :'f277'), 'IT 0289: the requester attaches a screenshot to his ticket');
+select t.err($$insert into public.it_files(company_id, ref_id, file_name, mime, data) values ('$$ || :'c277' || $$', gen_random_uuid(), 'x.png', 'image/png', 'iVBORw0KGgo=')$$, 'غير مصرح|row-level', 'IT 0289: no file without a record of one''s own');
+reset role;
+select set_config('request.jwt.claim.sub', :'u277m', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.it_files) and (select count(*) = 0 from public.it_tickets where requester <> :'u277m'), 'IT 0289: another employee sees neither the ticket nor its file');
+reset role;
+
+-- escalation at 75 % to the group lead, then past the target
+update public.it_tickets set created_at = now() - interval '100 hours', due_at = now() + interval '10 hours' where id = :'k277b';
+select set_config('request.jwt.claim.sub', :'u277t', false); set role authenticated;
+select t.ok((public.it_housekeep(:'c277')->>'escalated')::int >= 1, 'IT 0289: housekeeping escalates a ticket past 75 % of its time');
+reset role;
+select t.ok((select level = 1 and to_user = :'u277o' from public.it_escalations where ticket_id = :'k277b'), 'IT 0289: the escalation goes to the group''s lead');
+update public.it_tickets set due_at = now() - interval '1 hour' where id = :'k277b';
+select public.it_jobs_run() as j277 \gset
+select t.ok((:'j277'::jsonb->>'escalated')::int >= 1 and (select esc_level = 2 from public.it_tickets where id = :'k277b'), 'IT 0289: the 10-minute job escalates again past the target');
+select set_config('request.jwt.claim.sub', :'u277o', false); set role authenticated;
+select t.ok((public.it_my_alerts(:'c277')->>'escalations')::int >= 2, 'IT 0289: the lead''s bell shows the escalations');
+-- on call: an urgent ticket outside working hours goes to the person on call, who is paged
+insert into public.it_settings(company_id, day_start, day_end, work_days) values (:'c277', '00:00', '00:01', '{0,1,2,3,4,5,6}');
+insert into public.it_oncall(company_id, user_id, starts_at, ends_at) values (:'c277', :'u277s', now() - interval '1 hour', now() + interval '1 day');
+reset role;
+select set_config('request.jwt.claim.sub', :'u277e', false); set role authenticated;
+select public.it_ticket_new(:'c277', 'network', 'high', 'high', 'انقطاع الشبكة ليلا', null) as k277c \gset
+reset role;
+select t.ok((select assignee = :'u277s' and oncall_user = :'u277s' from public.it_tickets where id = :'k277c') and (select count(*) = 1 from public.it_pages where ticket_id = :'k277c' and user_id = :'u277s'),
+  'IT 0289: outside working hours an urgent ticket goes to the person on call, who is paged');
+select set_config('request.jwt.claim.sub', :'u277s', false); set role authenticated;
+select public.it_page_ack((select id from public.it_pages where ticket_id = :'k277c'));
+select t.ok((select acked_at is not null from public.it_pages where ticket_id = :'k277c'), 'IT 0289: the person on call acknowledges the page');
+reset role;
+
+-- knowledge base: self-service before a ticket, articles from solved tickets
+select set_config('request.jwt.claim.sub', :'u277t', false); set role authenticated;
+insert into public.it_kb(company_id, title, body, status, tags) values (:'c277', 'إعادة ضبط كلمة مرور البريد', 'افتح صفحة البريد ثم اختر نسيت كلمة المرور واتبع الخطوات.', 'published', array['بريد']) returning id as kb277 \gset
+insert into public.it_kb(company_id, title, body) values (:'c277', 'مسودة داخلية عن البريد', 'لم تنشر بعد') returning id as kb277d \gset
+select public.it_kb_from(:'k277a', null) as kb277f \gset
+select t.ok((select status = 'draft' and ticket_id = :'k277a' and body like '%استبدال وحدة التغذية%' and no like 'KB-%' from public.it_kb where id = :'kb277f'), 'IT 0289: a solved ticket becomes a draft article');
+reset role;
+select set_config('request.jwt.claim.sub', :'u277e', false); set role authenticated;
+select t.ok((select jsonb_array_length(x) = 1 and x->0->>'id' = :'kb277' from (select public.it_kb_search(:'c277', 'نسيت كلمة مرور البريد') x) z), 'IT 0289: an employee finds the published article (drafts stay hidden)');
+select t.ok((select count(*) = 1 from public.it_kb), 'IT 0289: employees read only published articles');
+select public.it_kb_feedback(:'kb277', 'solved');
+select public.it_kb_feedback(:'kb277', 'solved');
+select t.ok((select solved = 1 from public.it_kb where id = :'kb277'), 'IT 0289: «this solved my problem» is counted once per person (a ticket avoided)');
+reset role;
+
+-- e-mail to ticket: staff address → a ticket; a reply naming the ticket → a note; strangers skipped
+select set_config('request.jwt.claim.sub', :'u277t', false); set role authenticated;
+select public.it_mailbox_set(:'c277', 'it@company277.test', 'imap.company277.test', '', 'app-pass-277');
+reset role;
+select public.it_mail_add(:'c277', '<m1@x>', 'موظف', 'EMP-FILE277@test', 'الطابعة لا تطبع', 'منذ الصباح') as ml277 \gset
+select t.ok(:'ml277' = 'new'
+  and (select source = 'email' and requester = :'u277e' and employee_id = :'e277e' from public.it_tickets where company_id = :'c277' and subject = 'الطابعة لا تطبع'),
+  'IT 0289: an e-mail from a staff member (address on his file) opens his ticket');
+select no as n277m from public.it_tickets where company_id = :'c277' and subject = 'الطابعة لا تطبع' \gset
+select t.ok(public.it_mail_add(:'c277', '<m2@x>', 'موظف', 'emp277@test', 'Re: [' || :'n277m' || '] الطابعة', 'ما زالت لا تطبع') = 'note'
+  and public.it_mail_add(:'c277', '<m2@x>', 'موظف', 'emp277@test', 'x', 'y') = 'seen' and public.it_mail_add(:'c277', '<m3@x>', 'غريب', 'spam@else.test', 'عرض', 'اشتر') = 'seen',
+  'IT 0289: a reply with the ticket number is a note; a message is taken once; unknown senders are skipped');
+select t.ok((select count(*) = 1 from public.it_mailboxes_due() where company_id = :'c277'), 'IT 0289: the mail job sees the IT mailbox');
+
+-- catalog: a form, an approval chain (manager, then the system owner), access recorded on completion, temporary access ends by itself
+select set_config('request.jwt.claim.sub', :'u277o', false); set role authenticated;
+insert into public.it_systems(company_id, name, owner_emp, levels, privileged) values (:'c277', 'النظام المالي', :'e277t', array['قراءة','مدير'], array['مدير']) returning id as s277 \gset
+insert into public.it_catalog(company_id, name, category, chain, system_id, level, access_days, fields)
+values (:'c277', 'صلاحية النظام المالي', 'access', array['manager','system_owner'], :'s277', 'قراءة', 30,
+        '[{"key":"why","label":"السبب","type":"text","required":true},{"key":"level","label":"المستوى","type":"select","options":["قراءة","مدير"]}]') returning id as cat277 \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u277e', false); set role authenticated;
+select t.err($$select public.it_catalog_order('$$ || :'cat277' || $$', null, '{}')$$, 'أكمل الحقل', 'IT 0289: a required field of the request form');
+select t.err($$select public.it_catalog_order('$$ || :'cat277' || $$', null, '{"why":"عمل","level":"أخرى"}')$$, 'اختر من قائمة', 'IT 0289: a choice must be one of the list');
+select public.it_catalog_order(:'cat277', null, '{"why":"مراجعة الفواتير","level":"مدير"}') as r277 \gset
+select t.ok((select status = 'pending_approval' and approver_user = :'u277m' and approval_step = 1 and form->>'level' = 'مدير' from public.it_tickets where id = :'r277'), 'IT 0289: the first step goes to the manager');
+reset role;
+select set_config('request.jwt.claim.sub', :'u277m', false); set role authenticated;
+select public.it_request_decide(:'r277', true);
+reset role;
+select t.ok((select status = 'pending_approval' and approver_user = :'u277t' and approval_step = 2 from public.it_tickets where id = :'r277'), 'IT 0289: then to the system owner');
+select set_config('request.jwt.claim.sub', :'u277t', false); set role authenticated;
+select public.it_request_decide(:'r277', true);
+select t.ok((select status = 'open' from public.it_tickets where id = :'r277'), 'IT 0289: after the last step the request opens for IT');
+select public.it_ticket_update(:'r277', 'resolved', null, 'مُنحت الصلاحية');
+select t.ok((select privileged and level = 'مدير' and expires_on = public.riyadh_today() + 30 and system = 'النظام المالي' from public.it_access where ticket_id = :'r277'),
+  'IT 0289: done → the access is recorded (privileged level, ends after the catalog''s 30 days)');
+reset role;
+update public.it_access set granted_on = public.riyadh_today() - 40, expires_on = public.riyadh_today() - 1 where ticket_id = :'r277';
+select public.it_jobs_run();
+select t.ok((select revoked_on is not null and revoke_reason like '%مؤقت%' from public.it_access where ticket_id = :'r277'), 'IT 0289: temporary access ends by itself');
+
+-- major incident: one notice to every employee, «I am affected too», resolving answers every linked ticket, a review before closing
+select set_config('request.jwt.claim.sub', :'u277t', false); set role authenticated;
+insert into public.it_cis(company_id, name, kind, show_on_status, criticality) values (:'c277', 'البريد الإلكتروني', 'service', true, 'critical') returning id as ci277a \gset
+insert into public.it_cis(company_id, name, kind) values (:'c277', 'خادم البريد', 'server') returning id as ci277b \gset
+insert into public.it_cis(company_id, name, kind) values (:'c277', 'وحدة التخزين', 'storage') returning id as ci277c \gset
+insert into public.it_ci_rels(company_id, from_ci, to_ci, kind) values (:'c277', :'ci277a', :'ci277b', 'runs_on'), (:'c277', :'ci277b', :'ci277c', 'depends_on');
+select t.ok((select jsonb_array_length(x) = 2 and x->0->>'name' = 'خادم البريد' and x->1->>'name' = 'البريد الإلكتروني' from (select public.it_ci_impact(:'ci277c') x) z),
+  'IT 0289: the impact map: if the storage stops, the mail server and the mail service stop');
+select public.it_major_declare(:'c277', 'تعطل البريد', :'ci277a', 'sev1', 'البريد متوقف، نعمل على إعادته', array[:'k277c']::uuid[]) as mi277 \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u277m', false); set role authenticated;
+select t.ok((select x->'services'->0->>'status' = 'outage' and x->'incidents'->0->>'notice' like 'البريد متوقف%' from (select public.it_status(:'c277') x) z), 'IT 0289: every employee sees the status page and the notice');
+select public.it_major_affected(:'mi277') as k277d \gset
+select t.ok(public.it_major_affected(:'mi277') = :'k277d'::uuid, 'IT 0289: «I am affected too» makes one ticket per person under the incident');
+reset role;
+select set_config('request.jwt.claim.sub', :'u277t', false); set role authenticated;
+select t.err($$select public.it_major_update('$$ || :'mi277' || $$', 'closed', 'انتهى')$$, 'السبب الجذري', 'IT 0289: a major incident closes only with its root cause and review');
+select public.it_major_update(:'mi277', 'resolved', 'عاد البريد للعمل');
+select t.ok((select count(*) = 2 from public.it_tickets where major_id = :'mi277' and status = 'resolved' and resolution like 'حُلّ ضمن الحادث%')
+  and (select svc_status = 'operational' from public.it_cis where id = :'ci277a'), 'IT 0289: resolving the incident answers every linked ticket and the service is back');
+select public.it_major_review(:'mi277', 'امتلاء وحدة التخزين', 'لم تكن هناك مراقبة للمساحة', 'إضافة تنبيه عند 80٪');
+select public.it_major_update(:'mi277', 'closed', 'أُغلق بعد المراجعة');
+select t.ok((select status = 'closed' and closed_at is not null from public.it_majors where id = :'mi277'), 'IT 0289: closed after the review');
+
+-- changes: the affected items, conflicts, freeze windows, the advisory board, the review after
+insert into public.it_changes(company_id, title, kind, risk, plan, rollback, starts_at, ends_at) values (:'c277', 'توسعة التخزين', 'normal', 'high', 'إضافة أقراص', 'إزالتها', now() + interval '2 days', now() + interval '2 days 2 hours') returning id as ch277a \gset
+insert into public.it_changes(company_id, title, kind, risk, plan, rollback, starts_at, ends_at) values (:'c277', 'تحديث خادم البريد', 'normal', 'medium', 'تحديث', 'رجوع', now() + interval '2 days 1 hour', now() + interval '2 days 3 hours') returning id as ch277b \gset
+insert into public.it_change_cis(change_id, ci_id, company_id) values (:'ch277a', :'ci277c', :'c277'), (:'ch277b', :'ci277b', :'c277');
+reset role;
+select set_config('request.jwt.claim.sub', :'u277o', false); set role authenticated;
+update public.it_settings set cab_high = 2 where company_id = :'c277';
+insert into public.it_freezes(company_id, title, starts_at, ends_at) values (:'c277', 'إقفال نهاية السنة', now() + interval '10 days', now() + interval '12 days');
+reset role;
+select set_config('request.jwt.claim.sub', :'u277t', false); set role authenticated;
+select public.it_change_step(:'ch277b', 'submit');
+select t.ok((select jsonb_array_length(x->'conflicts') = 1 and x->'conflicts'->0->>'title' = 'تحديث خادم البريد' and jsonb_array_length(x->'impact') = 2 from (select public.it_change_check(:'ch277a') x) z),
+  'IT 0289: a change sees what depends on its item and another change on the same chain at the same time');
+insert into public.it_changes(company_id, title, kind, plan, rollback, starts_at) values (:'c277', 'تغيير في فترة التجميد', 'normal', 'خطة', 'رجوع', now() + interval '11 days') returning id as ch277c \gset
+select t.err($$select public.it_change_step('$$ || :'ch277c' || $$', 'submit')$$, 'تجميد', 'IT 0289: a normal change cannot be submitted into a freeze window');
+update public.it_changes set kind = 'emergency' where id = :'ch277c';
+select public.it_change_step(:'ch277c', 'submit');
+select t.ok((select status = 'submitted' from public.it_changes where id = :'ch277c'), 'IT 0289: an emergency change may be submitted in a freeze');
+select public.it_change_step(:'ch277a', 'submit');
+reset role;
+select set_config('request.jwt.claim.sub', :'u277s', false); set role authenticated;
+select public.it_change_step(:'ch277a', 'approve');
+select t.ok((select status = 'submitted' and cab_needed = 2 and approver_name like '%(1/2)' from public.it_changes where id = :'ch277a'), 'IT 0289: a high-risk change waits for the board''s second approval');
+select t.err($$select public.it_change_step('$$ || :'ch277a' || $$', 'approve')$$, 'من قبل', 'IT 0289: one decision per board member');
+reset role;
+select set_config('request.jwt.claim.sub', :'u277o', false); set role authenticated;
+select public.it_change_step(:'ch277a', 'approve');
+select t.ok((select status = 'approved' from public.it_changes where id = :'ch277a'), 'IT 0289: two approvals including the owner approve a high-risk change');
+select t.err($$select public.it_change_pir('$$ || :'ch277a' || $$', true, 'تم')$$, 'بعد التنفيذ', 'IT 0289: the review comes after the change is carried out');
+select public.it_change_step(:'ch277a', 'done', 'تم');
+select public.it_change_pir(:'ch277a', true, 'زادت المساحة دون انقطاع');
+select t.ok((select pir_ok and pir_at is not null from public.it_changes where id = :'ch277a'), 'IT 0289: post-implementation review recorded');
+reset role;
+
+-- devices: hand-over with custody and a signature, no direct edits of the holder, return, HR clearance, disposal with a wipe certificate, fixed asset
+select set_config('request.jwt.claim.sub', :'u277t', false); set role authenticated;
+select public.it_assets_receive(:'c277', null, '[{"tag":"LT-277","kind":"laptop","brand":"Dell","model":"7440","serial":"SN277","cost":4600},{"tag":"PH-277","kind":"phone","cost":2000}]') = 2 as ok \gset
+select t.ok(:'ok'::boolean and (select count(*) = 2 from public.it_asset_events e join public.it_assets a on a.id = e.asset_id where a.company_id = :'c277' and e.kind = 'received'), 'IT 0289: devices received with their event');
+select id as a277 from public.it_assets where company_id = :'c277' and tag = 'LT-277' \gset
+select id as a277p from public.it_assets where company_id = :'c277' and tag = 'PH-277' \gset
+select public.it_asset_assign(:'a277', :'e277e', 'جهاز العمل') as h277 \gset
+reset role;
+select t.ok((select a.status = 'assigned' and c.status = 'held' and c.employee_id = :'e277e' and c.serial = 'SN277' and c.value = 4600 from public.it_assets a join public.custody_items c on c.id = a.custody_id where a.id = :'a277')
+  and (select kind = 'custody' and status = 'pending' and employee_id = :'e277e' from public.signature_requests where ref_id = :'a277'),
+  'IT 0289: hand-over = the employee''s custody (seen at clearance) + a signature request in «توقيعاتي»');
+select set_config('request.jwt.claim.sub', :'u277t', false); set role authenticated;
+select t.err($$update public.it_assets set employee_id = null where id = '$$ || :'a277' || $$'$$, 'تسليم', 'IT 0289: the holder changes only through hand-over and return');
+select t.err($$select public.it_asset_dispose('$$ || :'a277' || $$', 'recycled', 'W-1')$$, 'استرجع', 'IT 0289: a device someone holds cannot be disposed of');
+select public.it_asset_return(:'a277', false, 'سليم');
+reset role;
+select t.ok((select a.status = 'in_stock' and a.employee_id is null from public.it_assets a where a.id = :'a277') and (select status = 'returned' from public.custody_items where id = (:'h277'::jsonb->>'custody')::uuid),
+  'IT 0289: the return closes the custody');
+select set_config('request.jwt.claim.sub', :'u277t', false); set role authenticated;
+select public.it_asset_assign(:'a277p', :'e277e', null, false);
+reset role;
+select set_config('request.jwt.claim.sub', :'u277o', false); set role authenticated;
+select custody_id as cu277 from public.it_assets where id = :'a277p' \gset
+select public.custody_return(:'cu277', public.riyadh_today(), false, null);
+select t.ok((select status = 'in_stock' and employee_id is null from public.it_assets where id = :'a277p'), 'IT 0289: HR''s clearance returning the custody brings the device back to IT stock');
+select public.it_asset_capitalize(:'a277', 36) as fa277 \gset
+select t.ok((select code = 'IT-LT-277' and cost = 4600 and life_months = 36 from public.fixed_assets where id = :'fa277') and (select fixed_asset_id = :'fa277' from public.it_assets where id = :'a277'),
+  'IT 0289: finance puts the device in the fixed-asset register (one device, two faces)');
+reset role;
+select set_config('request.jwt.claim.sub', :'u277t', false); set role authenticated;
+select t.err($$select public.it_asset_capitalize('$$ || :'a277p' || $$', 36)$$, 'صلاحية|مصرح', 'IT 0289: the IT team alone cannot create fixed assets');
+select public.it_asset_event(:'a277', 'maintenance', 350, 'تغيير البطارية');
+select t.err($$select public.it_asset_dispose('$$ || :'a277' || $$', 'recycled', '')$$, 'شهادة مسح', 'IT 0289: a device that stores data needs the wipe certificate');
+select public.it_asset_dispose(:'a277', 'recycled', 'WIPE-277') as dp277 \gset
+select t.ok((:'dp277'::jsonb->>'fixed_asset_to_dispose') = 'IT-LT-277' and (select status = 'disposed' and wipe_ref = 'WIPE-277' from public.it_assets where id = :'a277'),
+  'IT 0289: disposed with the certificate; finance is told which fixed asset to dispose of');
+select t.ok((select jsonb_array_length(public.it_asset_history(:'a277')) >= 5), 'IT 0289: the device''s whole life is listed');
+-- periodic count by barcode
+insert into public.it_audits(company_id, title) values (:'c277', 'جرد الربع الرابع') returning id as au277 \gset
+select public.it_audit_scan(:'au277', 'ph-277') as sc277a \gset
+select public.it_audit_scan(:'au277', 'PH-277') as sc277b \gset
+select t.ok((:'sc277a'::jsonb->>'tag') = 'PH-277' and not (:'sc277a'::jsonb->>'again')::boolean and (:'sc277b'::jsonb->>'again')::boolean and (public.it_audit_scan(:'au277', 'XX')->>'found')::boolean = false,
+  'IT 0289: a scan finds the device, a second scan is not counted twice, an unknown code is reported');
+select t.ok(jsonb_array_length(public.it_audit_close(:'au277')) = 0, 'IT 0289: closing the count lists devices not found');
+
+-- licences: installs from the customer's tool, idle seats, unlicensed software
+insert into public.it_software(company_id, name, seats, license_type, cost, billing, reclaim_days) values (:'c277', 'Office', 2, 'user', 1200, 'yearly', 30) returning id as sw277 \gset
+insert into public.it_software_users(software_id, employee_id, company_id, since, last_used_on) values (:'sw277', :'e277e', :'c277', public.riyadh_today() - 100, null), (:'sw277', :'e277m', :'c277', public.riyadh_today() - 100, public.riyadh_today() - 2);
+select t.ok((select (x->>'imported')::int = 2 and (x->>'unlicensed')::int = 1 and (x->>'unmatched_devices')::int = 1
+   from (select public.it_installs_import(:'c277', '[{"tag":"PH-277","name":"Office Pro","version":"16"},{"tag":"PH-277","name":"Tool X"},{"tag":"NOPE","name":"Office"}]') x) z),
+  'IT 0289: installs imported and matched to devices and licences');
+select t.ok((select (s->>'used')::int = 2 and jsonb_array_length(s->'idle') = 1 and s->'idle'->0->>'name' = 'موظف التقنية' and (s->>'seat_cost')::numeric = 600
+   from (select x->'software'->0 s, x from (select public.it_sam_report(:'c277') x) a) z) and (select jsonb_array_length(public.it_sam_report(:'c277')->'unlicensed') = 1),
+  'IT 0289: licence position: seats used, an idle seat to reclaim, its cost, unlicensed installs');
+select t.ok(public.it_sam_reclaim(:'sw277', array[:'e277e']::uuid[]) = 1, 'IT 0289: an idle seat is reclaimed');
+-- endpoints from the customer's MDM export
+select public.it_endpoints_import(:'c277', '[{"tag":"PH-277","os":"iOS","encrypted":"yes","av":"no","patched_on":"2020-01-01"}]') as ep277 \gset
+select t.ok((:'ep277'::jsonb->>'updated')::int = 1
+  and (select x->0->'issues' ?& array['antivirus','patch'] and not x->0->'issues' ? 'encryption' from (select public.it_endpoint_report(:'c277') x) z),
+  'IT 0289: endpoint compliance: encryption, antivirus, patches imported and checked');
+-- certificates
+insert into public.it_certs(company_id, kind, name, expires_on) values (:'c277', 'ssl', 'www.company277.test', public.riyadh_today() + 10);
+select t.ok((select jsonb_array_length(a->'certs') = 1 from (select public.it_alerts(:'c277') a) z), 'IT 0289: a certificate ending within 30 days is an alert');
+reset role;
+
+-- access governance: Waad's own users, segregation of duties, a review campaign decided by managers
+select set_config('request.jwt.claim.sub', :'u277o', false); set role authenticated;
+select public.it_waad_system(:'c277') as w277 \gset
+insert into public.it_access(company_id, employee_id, system_id, level) values (:'c277', :'e277e', :'s277', 'مدير') returning id as ac277 \gset
+insert into public.it_sod_rules(company_id, title, a_system, a_level, b_system, b_level) values (:'c277', 'لا يجمع إدارة النظام المالي ودور الموظف في وعد', :'s277', 'مدير', :'w277', 'employee');
+select t.ok((select jsonb_array_length(x) = 1 and x->0->>'name' = 'موظف التقنية' from (select public.it_sod_conflicts(:'c277') x) z), 'IT 0289: a segregation-of-duties conflict across an outside system and Waad');
+select t.ok((select jsonb_array_length(x) = 5 from (select public.it_waad_access(:'c277') x) z), 'IT 0289: Waad''s own users appear in the access register');
+select public.it_review_start(:'c277', 'مراجعة الربع', public.riyadh_today() + 14) as rv277 \gset
+select id as ri277 from public.it_review_items where access_id = :'ac277' \gset
+select id as ri277w from public.it_review_items where source = 'waad' and member_user = :'u277e' \gset
+select t.ok((select count(*) = 1 from public.it_review_items where review_id = (:'rv277'::jsonb->>'id')::uuid and source = 'it' and reviewer_user = :'u277m')
+  and (select count(*) = 4 from public.it_review_items where review_id = (:'rv277'::jsonb->>'id')::uuid and source = 'waad'), 'IT 0289: a campaign sends each access to the person''s manager, Waad users included');
+reset role;
+select set_config('request.jwt.claim.sub', :'u277e', false); set role authenticated;
+select t.err($$select public.it_review_decide('$$ || :'ri277' || $$', true)$$, 'غير مصرح', 'IT 0289: the employee cannot review his own access');
+reset role;
+select set_config('request.jwt.claim.sub', :'u277m', false); set role authenticated;
+select t.ok((public.it_my_alerts(:'c277')->>'reviews')::int >= 1, 'IT 0289: the manager''s bell shows the review waiting');
+select t.err($$select public.it_review_decide('$$ || :'ri277' || $$', false)$$, 'سبب', 'IT 0289: removing access needs a reason');
+select public.it_review_decide(:'ri277', false, 'لم يعد يحتاجها');
+select public.it_review_decide(:'ri277w', false, 'انتقل لقسم آخر');
+reset role;
+select t.ok((select revoked_on is not null and revoke_reason like 'مراجعة ARC-%' from public.it_access where id = :'ac277')
+  and (select t2.category = 'access' and t2.subject like 'سحب صلاحية في وعد%' from public.it_review_items i join public.it_tickets t2 on t2.id = i.ticket_id where i.source = 'waad' and i.member_user = :'u277e')
+  and (select role = 'employee' from public.members where company_id = :'c277' and user_id = :'u277e'),
+  'IT 0289: removal closes the outside access; for Waad it asks the owner by a ticket (Waad users are never changed from here)');
+
+-- security incidents: any employee reports, only IT sees the register, the steps in order, lessons before closing
+select set_config('request.jwt.claim.sub', :'u277e', false); set role authenticated;
+select public.it_sec_report(:'c277', 'phishing', 'رسالة تطلب كلمة المرور', 'وصلت من عنوان غريب') as sec277 \gset
+select t.ok(:'sec277' like 'SEC-%' and (select count(*) = 0 from public.it_sec_incidents) and (select jsonb_array_length(public.it_sec_mine(:'c277')) = 1),
+  'IT 0289: an employee reports a security incident and follows only his own report');
+reset role;
+select set_config('request.jwt.claim.sub', :'u277t', false); set role authenticated;
+select id as si277 from public.it_sec_incidents where company_id = :'c277' and no = :'sec277' \gset
+update public.it_sec_incidents set status = 'closed', lessons = 'تدريب الموظفين' where id = :'si277';
+select t.ok((select status = 'reported' from public.it_sec_incidents where id = :'si277'), 'IT 0289: the steps are not skipped by editing the record');
+select t.err($$select public.it_sec_step('$$ || :'si277' || $$', 'closed')$$, 'الاحتواء', 'IT 0289: no closing before containment');
+select public.it_sec_step(:'si277', 'contained', 'حُظر المرسل');
+select public.it_sec_step(:'si277', 'closed');
+select t.ok((select status = 'closed' and contained_at is not null and closed_at is not null from public.it_sec_incidents where id = :'si277') and (select count(*) = 2 from public.it_sec_events where incident_id = :'si277'),
+  'IT 0289: contained then closed with lessons learned, each step on the timeline');
+-- vulnerabilities from a scan report
+select public.it_vulns_import(:'c277', 'Scanner', '[{"ref":"CVE-1","title":"OpenSSL","cvss":"9.8","tag":"PH-277"},{"ref":"CVE-2","title":"Weak TLS","severity":"منخفضة","host":"10.0.0.5"}]') as vi277 \gset
+select t.ok((:'vi277'::jsonb->>'new')::int = 2
+  and (select severity = 'critical' and asset_id = :'a277p' and due_on = found_on + 15 from public.it_vulns where company_id = :'c277' and ref = 'CVE-1')
+  and (select (x->>'seen_again')::int = 1 from (select public.it_vulns_import(:'c277', 'Scanner', '[{"ref":"CVE-1","title":"OpenSSL","tag":"PH-277"}]') x) z),
+  'IT 0289: scan import: severity from CVSS or the Arabic word, the device matched, the deadline from the company''s days, a repeat finding not doubled');
+select t.err($$update public.it_vulns set status = 'accepted', accept_reason = 'لا يوجد تحديث', accept_until = current_date + 30 where company_id = '$$ || :'c277' || $$' and ref = 'CVE-2'$$, 'للمالك', 'IT 0289: only the owner or admin accepts a risk');
+-- controls register (the text is the company's own)
+insert into public.it_frameworks(company_id, code, name, version, source_note) values (:'c277', 'ECC', 'الضوابط الأساسية للأمن السيبراني', 'ECC-2:2024', 'nca.gov.sa') returning id as fw277 \gset
+select t.ok((public.it_controls_import(:'fw277', '[{"code":"1-1-1","domain":"الحوكمة","title":"ضابط أ"},{"code":"1-1-2","domain":"الحوكمة"},{"code":"2-1-1","domain":"التعزيز"}]')->>'new')::int = 3, 'IT 0289: controls imported from the company''s list');
+update public.it_controls set status = 'implemented' where framework_id = :'fw277' and code = '1-1-1';
+update public.it_controls set status = 'partial', plan_due = public.riyadh_today() - 1 where framework_id = :'fw277' and code = '1-1-2';
+update public.it_controls set status = 'not_applicable' where framework_id = :'fw277' and code = '2-1-1';
+select t.ok((select (f->>'score')::numeric = 75 and (f->>'applicable')::int = 2 and (f->>'plans_late')::int = 1 from (select public.it_compliance(:'c277')->0 f) z), 'IT 0289: compliance = implemented + ½ partial over the applicable controls');
+-- backup register and a restore test
+insert into public.it_backups(company_id, name, frequency, rto_hours, rpo_hours) values (:'c277', 'قاعدة بيانات المحاسبة', 'daily', 4, 24) returning id as bk277 \gset
+select t.err($$select public.it_backup_test('$$ || :'bk277' || $$', current_date, 'fail', 6)$$, 'لم ينجح', 'IT 0289: a failed restore test says what failed');
+select public.it_backup_test(:'bk277', public.riyadh_today(), 'pass', 6);
+select t.ok((select last_test_result = 'pass' and last_restore_hours = 6 from public.it_backups where id = :'bk277') and (select jsonb_array_length(public.it_alerts(:'c277')->'backups') = 1),
+  'IT 0289: a restore that took longer than the RTO stays an alert');
+-- vendors and the budget
+reset role;
+select set_config('request.jwt.claim.sub', :'u277o', false); set role authenticated;
+insert into public.parties(company_id, kind, name) values (:'c277', 'supplier', 'مورد التقنية') returning id as p277 \gset
+insert into public.it_vendors(company_id, party_id, name, category) values (:'c277', :'p277', 'مورد التقنية', 'services') returning id as v277 \gset
+insert into public.it_vendor_reviews(vendor_id, company_id, period, quality, delivery, support) values (:'v277', :'c277', '2026-Q4', 5, 4, 3);
+insert into public.it_budgets(company_id, year, category, amount) values (:'c277', extract(year from public.riyadh_today())::int, 'software', 10000);
+select t.ok((select (x->0->>'rating')::numeric = 4 and x->0->>'party' = 'مورد التقنية' from (select public.it_vendor_overview(:'c277') x) z), 'IT 0289: an IT vendor linked to the supplier with its rating');
+select t.ok((select (x->'budget'->>'software')::numeric = 10000 and (x->'plan'->>'software')::numeric = 1200 and (x->'plan'->>'hardware')::numeric = 6600 from (select public.it_spend(:'c277', extract(year from public.riyadh_today())::int) x) z),
+  'IT 0289: budget vs plan (subscriptions, devices bought this year)');
+-- dashboard and history (audit log)
+select t.ok((select (x->>'tickets')::int >= 5 and (x->>'csat')::numeric = 5 and (x->>'reopen_rate') is not null and jsonb_typeof(x->'technicians') = 'array' and (x->>'kb_solved')::int = 1
+   from (select public.it_dashboard(:'c277', public.riyadh_today() - 30, public.riyadh_today()) x) z), 'IT 0289: the dashboard: volume, rating, reopen rate, technicians, tickets avoided');
+select t.ok((select jsonb_array_length(x) >= 2 and x->0->>'action' = 'update' from (select public.it_history(:'c277', 'it_access', :'ac277') x) z), 'IT 0289: who changed an access and when (audit log)');
+reset role;
+-- outsiders
+select set_config('request.jwt.claim.sub', :'u277x', false); set role authenticated;
+select t.err($$select public.it_dashboard('$$ || :'c277' || $$', current_date - 30, current_date)$$, 'غير مصرح', 'IT 0289: an outsider cannot open the dashboard');
+select t.err($$select public.it_kb_search('$$ || :'c277' || $$', 'البريد')$$, 'غير مصرح', 'IT 0289: an outsider cannot search the knowledge base');
+select t.err($$select public.it_status('$$ || :'c277' || $$')$$, 'غير مصرح', 'IT 0289: an outsider cannot read the status page');
+select t.ok((select count(*) = 0 from public.it_cis) and (select count(*) = 0 from public.it_sec_incidents) and (select count(*) = 0 from public.it_files) and (select count(*) = 0 from public.it_kb)
+  and (select count(*) = 0 from public.it_review_items) and (select count(*) = 0 from public.it_vulns), 'IT 0289: an outsider sees none of the new registers');
+reset role;
+select t.ok('it_files' = any(public.file_tables()) and pg_get_functiondef('public.company_files_bytes(uuid)'::regprocedure) like '%public.it_files%', 'IT 0289: IT attachments count in the file store and its allowance');
+select set_config('request.jwt.claim.sub', '', false);
+reset role;
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

@@ -50,8 +50,8 @@ class FakeIMAP:
 sqls = []
 def fake_psql(q, inp=None):
     s = q if q is not None else inp; sqls.append(s)
-    if 'support_mail_seen where' in s: return '["<s1@mail>"]' if 'SEEN' in os.environ else '[]'
-    if 'support_mail_add' in s: return 'note' if 'TK-0003' in s else 'new'
+    if '_mail_seen where' in s: return '["<s1@mail>"]' if 'SEEN' in os.environ else '[]'
+    if '_mail_add(' in s: return 'note' if 'TK-0003' in s else 'new'
     return ''
 SM.psql = fake_psql
 box = {'company_id': '00000000-0000-0000-0000-000000000001', 'host': 'imap.example.com', 'port': 993, 'username': 'support@company.com', 'secret': 'app-pass', 'since': '2026-11-24'}
@@ -67,6 +67,12 @@ SM.check(box, FakeIMAP(msgs))
 ok(not any("'<s1@mail>'" in s for s in sqls if 'support_mail_add' in s), 'check: a message taken before is not fetched again')
 del os.environ['SEEN']
 ok(SM.check(box, FakeIMAP(msgs, password='other'))[0] == 'auth', 'check: a wrong app password is reported as «auth»')
+
+# 0289: the IT mailbox goes through the same reader into the IT functions only
+sqls.clear()
+st, n = SM.check(box, FakeIMAP(msgs), 'it')
+ok(st == 'ok' and len([s for s in sqls if 'public.it_mail_add(' in s]) == 2 and len([s for s in sqls if 'public.it_mail_skip(' in s]) == 2
+   and not any('support_mail' in s for s in sqls) and any('public.it_mail_seen' in s for s in sqls), 'IT mailbox: messages go to it_mail_add / it_mail_skip, never to customer service')
 
 print('%d passed, %d failed' % (passed, failed))
 if __name__ == '__main__': sys.exit(1 if failed else 0)
