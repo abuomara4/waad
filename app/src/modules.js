@@ -165,7 +165,7 @@ VIEWS['#/rfq'] = async (page, arg) => {
   const rows = await db.get('rfqs', Object.assign(C(), { order: 'date.desc,no.desc', limit: 300 }));
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('طلبات عروض الأسعار'))}</h1><div class="muted">${esc(tr('اطلب عروضا من أكثر من مورد، قارنها، ورسِّ الأفضل بأمر شراء.'))}</div></div><a class="btn pri" href="#/rfq/new">${esc(tr('طلب عروض جديد'))}</a></div>
     ${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'التاريخ', h: r => fdate(r.date) }, { t: 'العنوان', k: 'title' }, { t: 'آخر موعد للرد', h: r => fdate(r.reply_by) },
-      { t: 'الحالة', h: r => `<span class="badge ${RFQ_ST[r.status][1]}">${esc(tr(RFQ_ST[r.status][0]))}</span>` }], rows, { empty: 'لا توجد طلبات', onRow: true })}`;
+      { t: 'الحالة', h: r => `<span class="badge ${RFQ_ST[r.status][1]}">${esc(tr(RFQ_ST[r.status][0]))}</span>` + (r.mode === 'tender' ? ` <span class="badge info">${esc(tr('مناقصة'))}</span>` : '') }], rows, { empty: 'لا توجد طلبات', onRow: true })}`;
   bindRows(page, rows, r => location.hash = '#/rfq/' + r.id);
 };
 async function rfqForm(page) {
@@ -228,6 +228,7 @@ async function rfqView(page, id) {
     if (!await confirmBox(tr('ترسية'), tr('ينشأ أمر شراء للمورد') + ' ' + ((L.pm[q.party_id] || {}).name || '') + ' ' + tr('بمبلغ') + ' ' + money(q.total) + '. ' + tr('متابعة؟'), 'ترسية')) return;
     try { const po = await db.rpc('rfq_award', { p_quote: q.id }); toast(tr('أُنشئ أمر الشراء')); location.hash = '#/porders/' + po; } catch (e) { toast(e.message); } });
   on('#rcn', () => modal(tr('إلغاء الطلب'), field('السبب', inp('reason', '', 'required')), { ok: 'إلغاء الطلب', onOk: async f => { await db.rpc('rfq_cancel', { p_rfq: id, p_reason: f.reason }); route(); } }));
+  if (typeof tenderBox === 'function') tenderBox(page, r, rl, qs, L).catch(e => toast(e.message));   // 0288: tenders, split award, minutes
   on('#rpr', () => { const w = document.createElement('div');
     w.innerHTML = invSheet(['طلب عرض سعر', 'Request for Quotation'], [[['الرقم', 'No.'], r.no], [['التاريخ', 'Date'], fdate(r.date)], [['آخر موعد للرد', 'Reply by'], fdate(r.reply_by)], [['الموضوع', 'Subject'], r.title]],
       [['البند', 'Item'], ['الكمية', 'Qty'], ['سعر الوحدة', 'Unit price'], ['الإجمالي', 'Total']], rl.map(l => [name(l), qtyTxt(l.qty), '', '']), [['اسم المورد وختمه', 'Supplier name & stamp'], ['التاريخ', 'Date']], r.note);

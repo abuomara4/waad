@@ -187,6 +187,7 @@ try{{if(JSON.parse(localStorage.getItem('waad.lang'))==='en'){{var wx=JSON.parse
 {r('legalx.js')}
 {r('lawfirm.js')}
 {r('gov.js')}
+{r('grc.js')}
 {r('approvals.js')}
 {r('pay.js')}
 {r('extras8.js')}
@@ -205,7 +206,9 @@ try{{if(JSON.parse(localStorage.getItem('waad.lang'))==='en'){{var wx=JSON.parse
 {r('report.js')}
 {r('finance2.js')}
 {r('finance3.js')}
+{r('fingaps.js')}
 {r('tax.js')}
+{r('purchx.js')}
 {r('bio.js')}
 applyLang();
 boot();

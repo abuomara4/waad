@@ -16,12 +16,26 @@ const poBillCap = (L, l) => r2((poStock(L, l) ? n0(l.received) : n0(l.qty)) - n0
 VIEWS['#/purchreq'] = async page => {
   if (!can('purch')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const rows = await db.rpc('purchase_requests', { p_company: S.cid });
-  const nm = r => (LANG === 'en' && r.employee_en) || r.employee;
-  page.innerHTML = `<div class="head"><div><h1>طلبات الشراء المعتمدة</h1><div class="muted small">يرفعها الموظف من «طلباتي» وتمر على مديره ثم المالية ثم المدير العام، ثم يصدر منها أمر الشراء هنا</div></div><a class="btn" href="#/porders/new">أمر شراء مباشر</a></div>
-    ${tbl([{ t: 'التاريخ', h: r => fdate(r.created_at) }, { t: 'الموظف', h: r => esc(nm(r)) + (r.dept ? `<div class="small muted">${esc(r.dept)}</div>` : '') },
-      { t: 'البنود', h: r => (r.lines || []).map(l => `<div class="small">${esc(l.desc)} × <span class="num">${+l.qty}</span></div>`).join('') }, { t: 'مطلوب بتاريخ', h: r => fdate(r.needed_by) },
-      { t: 'التقديري', r: 1, h: r => money(r.amount) }, { t: 'أمر الشراء', h: r => r.po_id ? `<a href="#/porders/${r.po_id}" class="num">${esc(r.po_no)}</a>` : `<a class="btn sm pri" href="#/porders/new?req=${r.id}">إنشاء أمر شراء</a>` }],
+  const nm = r => (LANG === 'en' && r.employee_en) || r.employee, free = r => !r.po_id && !r.rfq_id;
+  page.innerHTML = `<div class="head"><div><h1>طلبات الشراء المعتمدة</h1><div class="muted small">يرفعها الموظف من «طلباتي» وتمر على مديره ثم المالية ثم المدير العام، ثم يصدر منها أمر الشراء هنا</div></div>
+      <div class="row"><button class="btn" id="prcons" disabled>${esc(tr('تجميع المحدد في طلب عروض أسعار واحد'))}</button><a class="btn" href="#/porders/new">أمر شراء مباشر</a></div></div>
+    ${tbl([{ t: '', h: r => free(r) && !r.catalog ? `<input type="checkbox" data-prc="${r.id}" style="width:auto" aria-label="${esc(tr('تحديد'))}">` : '' }, { t: 'التاريخ', h: r => fdate(r.created_at) }, { t: 'الموظف', h: r => esc(nm(r)) + (r.dept ? `<div class="small muted">${esc(r.dept)}</div>` : '') },
+      { t: 'البنود', h: r => (r.catalog ? `<span class="badge info">${esc(tr('من الكتالوج'))}</span>` : '') + (r.lines || []).map(l => `<div class="small">${esc(l.desc)} × <span class="num">${+l.qty}</span></div>`).join('') }, { t: 'مطلوب بتاريخ', h: r => fdate(r.needed_by) },
+      { t: 'التقديري', r: 1, h: r => money(r.amount) }, { t: 'أمر الشراء', h: r => (r.pos || []).length ? r.pos.map(p => `<a href="#/porders/${p.id}" class="num">${esc(p.no)}</a>`).join(' ') : r.rfq_id ? `<a href="#/rfq/${r.rfq_id}" class="num">${esc(r.rfq_no)}</a>`
+        : r.catalog ? `<button class="btn sm pri" data-ctp="${r.id}">${esc(tr('إصدار أوامر الكتالوج'))}</button>` : `<a class="btn sm pri" href="#/porders/new?req=${r.id}">إنشاء أمر شراء</a>` }],
       rows, { empty: 'لا توجد طلبات شراء معتمدة' })}`;
+  const picked = () => $$('[data-prc]', page).filter(c => c.checked).map(c => rows.find(r => r.id === c.dataset.prc));
+  page.addEventListener('change', e => { if (e.target.matches('[data-prc]')) $('#prcons', page).disabled = picked().length < 2; });
+  $$('[data-ctp]', page).forEach(b => b.onclick = () => busy(b, async () => { try { const ids = await db.rpc('catalog_po', { p_request: b.dataset.ctp }); toast(tr('أُنشئت أوامر الشراء')); location.hash = '#/porders/' + ids[0]; } catch (e) { toast(e.message); } }));
+  // 0288: requests of several departments for the same things go out in one RFQ (a better price for the larger quantity)
+  $('#prcons', page).onclick = async () => { const rs = picked(), L = await poLookups(), ls = []; rs.forEach(r => (r.lines || []).forEach(l => ls.push({ desc: l.desc, qty: +l.qty, from: nm(r) })));
+    const opts = L.items.filter(i => i.active !== false).map(i => opt('i:' + i.id, i.code + ' · ' + i.name)).join('') + `<optgroup label="${esc(tr('حسابات المصروفات'))}">${L.expAcc.map(a => opt('a:' + a.code, a.code + ' · ' + a.name)).join('')}</optgroup>`;
+    const d = modal(tr('تجميع الطلبات في طلب عروض أسعار'), `<p class="small">${esc(tr('اختر لكل بند الصنف أو حساب المصروف؛ البنود المتشابهة تُجمع كمياتها في بند واحد.'))}</p>
+      <div class="fg">${field('العنوان', inp('title', tr('طلب مجمّع') + ' ' + today(), 'required'), 'wide')}${field('آخر موعد للرد', `<input type="date" name="reply_by" value="${addDays(today(), 7)}">`)}</div>
+      <div class="tw"><table class="lines"><thead><tr><th>${esc(tr('البند المطلوب'))}</th><th>${esc(tr('الكمية'))}</th><th>${esc(tr('صنف أو حساب مصروف'))}</th></tr></thead><tbody>${ls.map((l, i) => `<tr><td>${esc(l.desc)}<div class="small muted">${esc(l.from)}</div></td><td class="num">${qtyTxt(l.qty)}</td><td><select name="w_${i}" aria-label="${esc(tr('صنف أو حساب مصروف'))}"><option value="">—</option>${opts}</select></td></tr>`).join('')}</tbody></table></div>`, {
+      wide: true, ok: 'إنشاء طلب العروض', onOk: async f => { if (ls.some((l, i) => !f['w_' + i])) throw new Error(tr('اختر لكل بند الصنف أو حساب المصروف'));
+        const lines = ls.map((l, i) => { const w = f['w_' + i]; return w.startsWith('i:') ? { item: w.slice(2), qty: l.qty } : { account: w.slice(2), qty: l.qty, desc: l.desc }; });
+        const id = await db.rpc('rfq_from_requests', { p_company: S.cid, p_doc: { title: f.title, reply_by: blank(f.reply_by), requests: rs.map(r => r.id), lines } }); location.hash = '#/rfq/' + id; } }); };
 };
 
 /* ----- purchase orders ----- */
@@ -94,7 +108,7 @@ async function poForm(page, id, reqId, q) {
     const ls = lines.filter(l => l.what).map(l => { const o = { qty: +(l.qty == null ? 1 : l.qty), price: +l.price, vat: +(l.vat == null ? 15 : l.vat), desc: blank((l.desc || '').trim()) }; if (l.what.startsWith('i:')) o.item = l.what.slice(2); else o.account = l.what.slice(2); return o; });
     if (!ls.length) return showErr($('#perr', page), 'أضف بندا واحدا على الأقل');
     if (ls.some(l => !(l.qty > 0) || !(l.price >= 0) || isNaN(l.price))) return showErr($('#perr', page), 'تحقق من الكميات والأسعار');
-    const d = { party: f.party, date: f.date, expected: blank(f.expected), note: blank(f.note), terms: blank(f.terms), warehouse: blank(f.warehouse), cost_center: blank(f.cost_center), milestone: blank(f.milestone), lines: ls }; if (id) d.id = id; if (reqId) d.request = reqId;
+    const d = { party: f.party, date: f.date, expected: blank(f.expected), note: blank(f.note), terms: blank(f.terms), warehouse: blank(f.warehouse), cost_center: blank(f.cost_center), milestone: blank(f.milestone), lines: ls }; if (id) d.id = id; if (reqId) d.request = reqId; if (q && /^[0-9a-f-]{36}$/.test(q.get('pa') || '')) d.agreement = q.get('pa');   // 0288: a release order from a framework agreement
     try { await busy($('#ps', page), async () => { const nid = await db.rpc('po_save_wh', { p_company: S.cid, p_doc: d }); toast('تم الحفظ'); location.hash = '#/porders/' + nid; }); } catch (er) { showErr($('#perr', page), er); }
   };
 }
@@ -137,6 +151,7 @@ async function poView(page, id) {
   }).catch(() => {});
   if (grns.length) bindRows($('#tgr', page), grns, n => location.hash = '#/receipts/' + n.id);
   if (bills.length) bindRows($('#tbl', page), bills, v => location.hash = '#/purchases/' + v.id);
+  if (typeof poExtra === 'function') poExtra(page, doc, lines, L).catch(() => {});   // 0288: change orders, versions, supplier confirmation, approval steps, returns
   const on = (s, fn) => { const b = $(s, page); if (b) b.onclick = fn; };
   on('#pprint', () => { const w = document.createElement('div'); w.innerHTML = poSheet({ kind: 'po', doc, lines, party, L }); printWith(w.firstElementChild, '@page{size:A4 portrait;margin:12mm}'); });
   on('#ped', () => location.hash = '#/porders/' + id + '/edit');

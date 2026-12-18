@@ -272,7 +272,7 @@ async function fnCall(name, body) {
 }
 // attachments (0198): a file is saved in its row as before, then the «files» function moves it to Storage (best effort: if that
 // fails it stays in the database and keeps working; the notify job moves it later). Reads take the row's copy or a one-minute link.
-const FILE_TBL = new Set(['law_firm_files', 'gov_docs', 'agreement_files', 'archive_docs', 'candidate_files', 'company_document_files', 'contract_files', 'custody_files', 'document_files',
+const FILE_TBL = new Set(['supplier_files', 'law_firm_files', 'gov_docs', 'agreement_files', 'archive_docs', 'candidate_files', 'company_document_files', 'contract_files', 'custody_files', 'document_files',
   'project_docs', 'purchase_bill_files', 'request_attachments', 'supplier_inbox_files', 'travel_files', 'vehicle_files', 'mail_applications']);
 function fileMove(table, id) { if (!DEMO && S.session) fnCall('files', { action: 'move', table, id }).catch(() => {}); }
 // files saved by a database function (request and travel attachments): move the ones this user can see that still wait
@@ -771,6 +771,7 @@ async function loadContext(pre) {
     const [dg, itq, lgq, gvq, rs, bm] = await Promise.all([me1 ? q('dept_delegations', { select: 'perm,granted_at,granted_by_name' }) : [], me1 ? q('it_team') : [], me1 ? q('legal_team') : [], me1 ? q('gov_team') : [],
       S.emp ? db.get('gov_resolutions', { owner_emp: 'eq.' + S.emp, status: 'in.(open,in_progress)', select: 'id' }).catch(() => []) : [], me1 ? q('gov_members', { select: 'id' }) : []]);
     dg.forEach(x => { S.perms.add(x.perm); S.deleg.push(x); });
+    S.grc = new Set(me1 ? (await q('grc_team', { select: 'area' })).map(x => x.area) : []);   // 0287: audit / risk / compliance / case-handling teams
     S.itTeam = !!itq.length; S.legalTeam = !!lgq.length; S.govTeam = !!gvq.length; S.myRes = rs.length; S.boardMember = bm.length > 0;   // 0234: board portal
   }
   S.myEmp = me[0] || null;
@@ -888,7 +889,8 @@ async function boot() {
   if (typeof careersToken === 'function' && careersToken()) return careersView(careersToken());
   if (typeof quoteToken === 'function' && quoteToken()) return quotePublicView(quoteToken());   // a customer answers a quotation: no sign-in
   if (typeof csatToken === 'function' && csatToken()) return csatPublicView(csatToken());   // a customer rates the service: no sign-in
-  if (typeof gpToken === 'function' && gpToken()) return gpPublicView(gpToken());   // 0237: an external board member's private link
+  if (typeof gpToken === 'function' && gpToken()) return gpPublicView(gpToken());
+  if (typeof speakupToken === 'function' && speakupToken()) return speakupView(speakupToken());   // 0287: the anonymous reporting channel   // 0237: an external board member's private link
   if (typeof csignToken === 'function' && csignToken()) return csignPublicView(csignToken());   // 0237: the other party signs a contract
   if (typeof lfToken === 'function' && lfToken()) return lfPublicView(lfToken());   // 0239: a partner law firm answers a company's request
   if (typeof lfSetupToken === 'function' && lfSetupToken()) return lfSetupView(lfSetupToken());   // 0240: a firm's manager makes the first account
@@ -896,6 +898,8 @@ async function boot() {
   if (typeof kioskToken === 'function' && kioskToken()) return kioskView(kioskToken());   // the attendance kiosk on a tablet: no sign-in
   if (typeof ppToken === 'function' && ppToken()) return projectPortalView(ppToken());   // a customer follows his project: no sign-in
   if (typeof rfqToken === 'function' && rfqToken()) return rfqPublicView(rfqToken());   // a supplier answers a request for quotation: no sign-in
+  if (typeof supRegToken === 'function' && supRegToken()) return supRegView(supRegToken());   // 0288: a supplier registers: no sign-in
+  if (typeof supPortalToken === 'function' && supPortalToken()) return supPortalView(supPortalToken());   // 0288: a supplier's private portal
   if (typeof coToken === 'function' && coToken()) return coPublicView(coToken());   // a customer approves a change order: no sign-in   // the company's public careers page: no sign-in
   if (!S.session) return legalHash() ? legalOpen(legalHash()) : authView(startTab());
   if (!navigator.onLine && typeof offlineView === 'function' && offCtx()) return offlineView();   // no connection: the offline start screen (0166)
@@ -958,9 +962,9 @@ const MODULES = { hr: 'الموارد البشرية', finance: 'المالية 
 const MOD_ROUTES = {
   hr: ['safety', 'hrdash', 'compliance', 'onboarding', 'announcements', 'surveys', 'workforce', 'employees', 'grades', 'insurance', 'trainplan', 'docs', 'att', 'attendance', 'roster', 'policies', 'leavecal', 'penalties', 'payroll', 'payslips', 'eos', 'nitaqat', 'travel', 'workflows', 'clearance', 'probation', 'grievances', 'exitresults', 'jobdesc', 'competencies', 'succession', 'payequity', 'salaryreview', 'ninebox', 'careerpaths', 'courses', 'mycourses', 'otbudget', 'expats', 'reviews', 'recruit', 'training', 'hrreports', 'org', 'letter', 'path', 'profile', 'requests'],
   sales: ['commissions', 'giftcards', 'customer', 'quotes', 'orders', 'deliveries', 'sales', 'crm', 'crmlost', 'marketing', 'pos', 'recurring', 'agreements', 'dunning', 'pricelists', 'tickets', 'subscriptions', 'bookings', 'csat', 'forecast', 'mydeliveries'],
-  purch: ['supscore', 'purchreq', 'porders', 'receipts', 'purchases', 'rfq', 'supinbox', 'landed', 'payrun'],
+  purch: ['supscore', 'purchreq', 'porders', 'receipts', 'purchases', 'rfq', 'supinbox', 'landed', 'payrun', 'supqual', 'expedite', 'rts', 'itemsup', 'pplan', 'spendx', 'purchmatrix', 'catalog', 'committee'],
   stock: ['labels', 'items', 'warehouses', 'transfers', 'counts', 'expiry', 'reorder', 'serials', 'mfg', 'demand', 'consignment', 'quality', 'maintenance'],
-  finance: ['contractrev', 'ecl', 'invwd', 'expensepolicy', 'payments', 'journal', 'reports', 'coa', 'bankrec', 'cheques', 'petty', 'mypetty', 'currencies', 'opening', 'assets', 'costcenters', 'budgets', 'periods', 'bankmatch', 'prepaid', 'monthclose', 'facilities', 'zakat', 'spend', 'deferred', 'wht', 'fxreval', 'allocation', 'ratios', 'leaveprov', 'scenarios'],
+  finance: ['contractrev', 'ecl', 'invwd', 'expensepolicy', 'payments', 'journal', 'reports', 'coa', 'bankrec', 'cheques', 'petty', 'mypetty', 'currencies', 'opening', 'assets', 'costcenters', 'budgets', 'periods', 'bankmatch', 'prepaid', 'monthclose', 'facilities', 'zakat', 'spend', 'deferred', 'wht', 'fxreval', 'allocation', 'ratios', 'leaveprov', 'scenarios', 'fs', 'eosprov', 'assetops', 'closetasks', 'subledger', 'books', 'auditpack', 'budgetctl', 'treasury', 'fxacct', 'bankrules', 'netting', 'vendorrec'],
   proj: ['projects', 'mytime', 'resources'] };
 const VIEW_ONLY = { employees: 'hr_emp', docs: 'hr_emp', att: 'hr_att', leavecal: 'hr_att', payroll: 'hr_pay', penalties: 'hr_disc', reviews: 'hr_disc' };
 function viewOnlyPage(path) { const r = String(path || '').split('/')[1]; if ((r === 'payroll' && hrCan('hr_pay_prep')) || (r === 'att' && hrCan('hr_att_edit'))) return false; return !!VIEW_ONLY[r] && !isHR() && !has('owner', 'admin', 'finance') && hrCan(VIEW_ONLY[r]); }
@@ -1004,9 +1008,11 @@ function navItems() {
   if (S.emp) { g('خدماتي'); if (S.company && S.company.att_enabled && !(S.myEmp && S.myEmp.att_exempt)) it.push({ h: '#/attendance', t: 'حضوري' });
     it.push({ h: '#/emp', t: 'ملفي' }, { h: '#/requests', t: 'طلباتي' }, { h: '#/directory', t: 'دليل الموظفين' }, ...(has('owner', 'admin', 'hr', 'finance') ? [] : [{ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'زواري' }]), { h: '#/kudos', t: 'الشكر والتقدير' }, { h: '#/grievance', t: 'بلاغ سري' }, ...(S.myEmp && S.myEmp.end_date ? [{ h: '#/exit', t: 'مقابلة نهاية الخدمة' }] : []), { h: '#/sign', t: 'توقيعاتي', pill: NAVC.sign }, { h: '#/payslips', t: 'قسائم الراتب' }, ...(S.myTime ? [{ h: '#/mytime', t: 'ساعات عملي', pill: NAVC.time }] : []), ...(S.drv ? [{ h: '#/mydeliveries', t: 'توصيلاتي' }] : []), { h: '#/reviews', t: 'تقييم الأداء' }, ...(isHR() ? [] : [{ h: '#/okrs', t: 'أهدافي (OKRs)' }]), { h: '#/mycourses', t: 'دوراتي' }, { h: '#/careerpaths', t: 'مساري الوظيفي' }, { h: '#/surveys', t: 'الاستبيانات' }, { h: '#/profile', t: 'بياناتي ومستنداتي' });
     if (S.hasPetty) it.push({ h: '#/mypetty', t: 'عهدتي النقدية' });
+    if (modOn('purch') && !can('purch')) { it.push({ h: '#/catalog', t: 'كتالوج الشراء' }); if (S.tenderN) it.push({ h: '#/committee', t: 'لجان المناقصات', pill: S.tenderN }); }   // 0288
     if (tierOn('numow')) it.push({ h: '#/myit', t: 'الدعم الفني' }); if (tierOn('riyada')) it.push({ h: '#/mylegal', t: 'طلباتي القانونية' }); if (tierOn('enterprise')) it.push({ h: '#/doa', t: 'جدول الصلاحيات' });
     if (S.myRes) it.push({ h: '#/myres', t: 'القرارات المكلّف بها', pill: S.myRes });
     if (S.boardMember) it.push({ h: '#/board', t: 'بوابة المجلس' });
+    it.push({ h: '#/mygrc', t: 'مهامي في الحوكمة والالتزام' });   // 0287: findings I own, gifts, disclosures, draft approvals
     if (!isHR()) it.push({ h: '#/policies', t: 'السياسات واللوائح' });
     const ov = (S.company && S.company.org_visibility) || 'all';
     // an employee sees only self and own team on the chart: with nobody under them it would show just them
@@ -1062,6 +1068,18 @@ function navItems() {
     if (can('vat') || can('reports') || can('purch')) it.push({ h: '#/tax', t: 'مركز الضرائب' });   // 0283
     if (can('je')) it.push({ h: '#/fxreval', t: 'إعادة تقييم العملات' }, { h: '#/allocation', t: 'توزيع المصروفات' }, { h: '#/leases', t: 'عقود الإيجار (IFRS 16)' }, { h: '#/dims', t: 'الأبعاد التحليلية' });
     if (can('reports')) it.push({ h: '#/ratios', t: 'النسب المالية' });
+    // 0286: the finance gaps (statements, provisions, assets, budgets, close, treasury, netting, controls, auditor pack)
+    if (can('reports') || can('coa')) it.push({ h: '#/fs', t: 'القوائم المالية' });
+    if (can('je') || has('owner', 'admin', 'finance')) it.push({ h: '#/eosprov', t: 'مخصص مكافأة نهاية الخدمة' });
+    if (can('je') || can('reports')) it.push({ h: '#/assetops', t: 'عمليات الأصول' }, { h: '#/closetasks', t: 'مهام الإقفال والتسويات' });
+    if (can('reports')) it.push({ h: '#/subledger', t: 'تسوية الأستاذ المساعد' }, { h: '#/books', t: 'الدفاتر الزكوية والضريبية' }, { h: '#/auditpack', t: 'حزمة المدقق الخارجي' });
+    if (can('reports') || can('coa')) it.push({ h: '#/budgetctl', t: 'رقابة الموازنة' });
+    if (can('reports') || can('je')) it.push({ h: '#/treasury', t: 'الخزينة والسيولة' });
+    if (can('je')) it.push({ h: '#/fxacct', t: 'إعادة تقييم الحسابات بالعملات' });
+    if (can('jepost')) it.push({ h: '#/bankrules', t: 'قواعد المطابقة البنكية' });
+    if (can('sales') || can('purch')) it.push({ h: '#/netting', t: 'المقاصة وخصم السداد المبكر' });
+    if (can('purch')) it.push({ h: '#/vendorrec', t: 'مطابقة كشف المورد' });
+    if (has('owner', 'admin')) it.push({ h: '#/sod', t: 'تعارض الصلاحيات' });
     if (can('reports')) it.push({ h: '#/monthclose', t: 'إقفال الشهر' });
     if (can('je') || can('reports')) it.push({ h: '#/facilities', t: 'القروض وخطابات الضمان' });
     if (can('reports')) it.push({ h: '#/zakat', t: 'الزكاة التقديرية' });
@@ -1093,10 +1111,11 @@ function navItems() {
   }
   if (isFin() && (navCan('purch') || navCan('stock'))) {
     g('المشتريات');
-    if (can('purch')) it.push({ h: '#/purchreq', t: 'طلبات الشراء' }, { h: '#/rfq', t: 'طلبات عروض الأسعار' }, { h: '#/pagreements', t: 'اتفاقيات الشراء الإطارية' });
-    it.push({ h: '#/porders', t: 'أوامر الشراء' }, { h: '#/receipts', t: 'استلام البضاعة' });
+    if (can('purch')) it.push({ h: '#/purchreq', t: 'طلبات الشراء' }, { h: '#/rfq', t: 'طلبات عروض الأسعار والمناقصات' }, { h: '#/pagreements', t: 'اتفاقيات الشراء الإطارية' }, { h: '#/pplan', t: 'خطة المشتريات السنوية' });
+    it.push({ h: '#/porders', t: 'أوامر الشراء' }, { h: '#/receipts', t: 'استلام البضاعة' }, { h: '#/expedite', t: 'متابعة التوريد' }, { h: '#/rts', t: 'المرتجعات للموردين' }, { h: '#/itemsup', t: 'مهل التوريد وإعادة الطلب' });
     if (has('owner', 'admin', 'finance')) it.push({ h: '#/purchappr', t: 'اعتماد المشتريات', pill: NAVC.pappr });
-    if (can('purch')) it.push({ h: '#/supscore', t: 'تقييم الموردين' });
+    if (can('purch')) it.push({ h: '#/supscore', t: 'تقييم الموردين' }, { h: '#/supqual', t: 'تأهيل الموردين' }, { h: '#/committee', t: 'لجان المناقصات' });
+    if (can('purch') || has('owner', 'admin', 'finance')) it.push({ h: '#/spendx', t: 'تحليل الإنفاق والوفر' }, { h: '#/purchmatrix', t: 'مصفوفة اعتماد المشتريات' });
     if (can('purch')) it.push({ h: '#/supinbox', t: 'فواتير الموردين الواردة' }, { h: '#/purchases', t: 'فواتير المشتريات' }, { h: '#/payrun', t: 'دفعة سداد جماعية' }, { h: '#/landed', t: 'التكاليف المحمّلة' }, { h: '#/parties/supplier', t: 'الموردون' });
     fm('purch');
   }
@@ -1111,9 +1130,10 @@ function navItems() {
   if (navCan('proj') || S.myPM) { g('المشاريع'); it.push({ h: '#/projects', t: 'المشاريع وجداول الوقت' }); fm('proj'); if (!S.myPM || navCan('proj')) it.push({ h: '#/resources', t: 'إشغال الفريق' }); }
   if (has('owner', 'admin', 'finance', 'accountant', 'hr', 'sales', 'purch', 'storekeeper', 'manager') || can('sales')) { g('مسارات الاعتماد'); it.push({ h: '#/docappr', t: 'مسارات الاعتماد', pill: NAVC.appr }); }   // 0228
   if ((has('owner', 'admin') || S.govTeam) && tierOn('enterprise')) { g('الحوكمة'); it.push({ h: '#/gov', t: 'الحوكمة ومجلس الإدارة' }); }
+  if (typeof grcAny === 'function' && grcAny()) { g('المخاطر والالتزام'); it.push({ h: '#/grc', t: 'الحوكمة والمخاطر والالتزام' }, { h: '#/audit', t: 'التدقيق الداخلي والمخاطر' }); }   // 0287: the GRC teams
   if (has('owner', 'admin') || S.legalTeam) { g('الشؤون القانونية'); it.push(tierOn('riyada') ? { h: '#/legal', t: 'الشؤون القانونية' } : { h: '#/legal?t=firms', t: 'مكاتب المحاماة الشريكة' }); }   // the partner firms: every plan
   if ((has('owner', 'admin') || S.itTeam) && tierOn('numow')) { g('تقنية المعلومات'); it.push({ h: '#/it', t: 'تقنية المعلومات' }); if (!S.emp) it.push({ h: '#/myit', t: 'الدعم الفني' }); }
-  if (has('owner', 'admin', 'hr', 'finance')) { g('الإعدادات'); it.push({ h: '#/delegate', t: 'تفويض صلاحيات القسم' }); if (has('owner', 'admin')) it.push({ h: '#/audit', t: 'التدقيق الداخلي والمخاطر' }); if (typeof FORM_DEPTS !== 'undefined' && FORM_DEPTS.gov && has('owner', 'admin', 'hr')) it.push({ h: '#/forms?d=gov', t: 'نماذج الحوكمة والامتثال' }); it.push({ h: '#/migrate', t: 'الانتقال إلى وعد' }, { h: '#/branches', t: 'الفروع' }, { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); it.push({ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }, { h: '#/offline', t: 'العمل دون اتصال' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
+  if (has('owner', 'admin', 'hr', 'finance')) { g('الإعدادات'); it.push({ h: '#/delegate', t: 'تفويض صلاحيات القسم' }); if (typeof FORM_DEPTS !== 'undefined' && FORM_DEPTS.gov && has('owner', 'admin', 'hr')) it.push({ h: '#/forms?d=gov', t: 'نماذج الحوكمة والامتثال' }); it.push({ h: '#/migrate', t: 'الانتقال إلى وعد' }, { h: '#/branches', t: 'الفروع' }, { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); it.push({ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }, { h: '#/offline', t: 'العمل دون اتصال' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
   return it;
 }
 // the company switcher: a group's companies under the group's name (0140), the others after them
@@ -1208,22 +1228,22 @@ const NI = { chat: 'M4 5h16v11H9l-5 4z', calc: 'M6 3h12v18H6zM9 7h6M9 11h.01M12 
   cart: 'M3 4h2l2 12h11l2-8H6M9 20h.01M18 20h.01', box: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',
   gear: 'M4 6h9M17 6h3M15 4v4M4 12h3M11 12h9M9 10v4M4 18h11M19 18h1M17 16v4', star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', grad: 'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5',
   search: 'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM21 21l-5-5', truck: 'M2 6h11v10H2zM13 9h4l4 4v3h-8M6 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01', swap: 'M4 8h14l-3-3M20 16H6l3 3' };
-const NAV_IC = { home: 'home', it: 'gear', myit: 'help', legal: 'shield', mylegal: 'chat', gov: 'org', doa: 'book', myres: 'check', docappr: 'check', board: 'org', accesslog: 'lock', agreements: 'pen', allocation: 'swap', archive: 'archive', bankmatch: 'check', bins: 'box', bookings: 'cal', branches: 'building', calendar: 'cal', careerpaths: 'flow', changes: 'clock', chat: 'chat', companydocs: 'archive', competencies: 'star', consignment: 'truck', courses: 'grad', crmlost: 'chart', csat: 'heart', customer: 'user', customfields: 'gear', dailypay: 'money', dash: 'chart', deferred: 'clock', delegate: 'key', demand: 'chart', dims: 'org', directory: 'users', dunning: 'money', emp: 'user', exit: 'user', exitresults: 'chart', expats: 'plane', facilities: 'building', fieldjobs: 'tool', forecast: 'chart', fxreval: 'swap', grievance: 'chat', grievances: 'chat', guide: 'help', help: 'help', housing: 'home', kiosks: 'clock', kitchen: 'food', kudos: 'heart', landed: 'truck', leases: 'building', leaveadv: 'money', leaveprov: 'money', letter: 'pen', maintenance: 'tool', marketing: 'chat', mfg: 'tool', migrate: 'swap', monthclose: 'lock', mybooks: 'book', mycourses: 'grad', mydash: 'chart', mydeliveries: 'truck', myjobs: 'tool', myreports: 'chart', mytime: 'clock', ninebox: 'chart', offline: 'gear', okrs: 'star', order: 'cart', otbudget: 'money', pagreements: 'pen', payequity: 'chart', payrun: 'money', picking: 'box', pos: 'cart', predict: 'chart', prepaid: 'money', pricelists: 'money', privacy: 'lock', probation: 'check', projects: 'flow', promos: 'star', purchappr: 'check', quality: 'check', ratios: 'chart', recurring: 'swap', rentals: 'key', rep: 'user', report: 'chart', reps: 'users', resources: 'users', restsetup: 'food', retention: 'archive', rooms: 'building', salaryreview: 'money', scenarios: 'chart', shoporders: 'cart', sign: 'pen', spend: 'money', statement: 'book', subscriptions: 'swap', succession: 'org', supinbox: 'archive', support: 'help', tables: 'food', tickets: 'chat', tools: 'calc', variants: 'box', visitors: 'user', webchat: 'chat', welcome: 'home', wht: 'money', workcenters: 'tool', zakat: 'money', contractrev: 'chart', ecl: 'shield', invwd: 'box', commissions: 'money', supscore: 'star', labels: 'box', giftcards: 'money', safety: 'shield', audit: 'shield', analytics: 'chart', attendance: 'clock', att: 'clock', requests: 'doc', payslips: 'money', reviews: 'star', profile: 'user', policies: 'book', org: 'org', approvals: 'check', clearance: 'shield',
+const NAV_IC = { home: 'home', supqual: 'shield', expedite: 'truck', rts: 'swap', itemsup: 'clock', pplan: 'cal', spendx: 'chart', purchmatrix: 'check', catalog: 'cart', committee: 'users', fs: 'chart', eosprov: 'money', assetops: 'box', closetasks: 'check', subledger: 'check', books: 'book', auditpack: 'shield', budgetctl: 'chart', treasury: 'money', fxacct: 'swap', bankrules: 'gear', netting: 'swap', vendorrec: 'check', sod: 'shield', it: 'gear', myit: 'help', legal: 'shield', mylegal: 'chat', gov: 'org', doa: 'book', myres: 'check', docappr: 'check', board: 'org', accesslog: 'lock', agreements: 'pen', allocation: 'swap', archive: 'archive', bankmatch: 'check', bins: 'box', bookings: 'cal', branches: 'building', calendar: 'cal', careerpaths: 'flow', changes: 'clock', chat: 'chat', companydocs: 'archive', competencies: 'star', consignment: 'truck', courses: 'grad', crmlost: 'chart', csat: 'heart', customer: 'user', customfields: 'gear', dailypay: 'money', dash: 'chart', deferred: 'clock', delegate: 'key', demand: 'chart', dims: 'org', directory: 'users', dunning: 'money', emp: 'user', exit: 'user', exitresults: 'chart', expats: 'plane', facilities: 'building', fieldjobs: 'tool', forecast: 'chart', fxreval: 'swap', grievance: 'chat', grievances: 'chat', guide: 'help', help: 'help', housing: 'home', kiosks: 'clock', kitchen: 'food', kudos: 'heart', landed: 'truck', leases: 'building', leaveadv: 'money', leaveprov: 'money', letter: 'pen', maintenance: 'tool', marketing: 'chat', mfg: 'tool', migrate: 'swap', monthclose: 'lock', mybooks: 'book', mycourses: 'grad', mydash: 'chart', mydeliveries: 'truck', myjobs: 'tool', myreports: 'chart', mytime: 'clock', ninebox: 'chart', offline: 'gear', okrs: 'star', order: 'cart', otbudget: 'money', pagreements: 'pen', payequity: 'chart', payrun: 'money', picking: 'box', pos: 'cart', predict: 'chart', prepaid: 'money', pricelists: 'money', privacy: 'lock', probation: 'check', projects: 'flow', promos: 'star', purchappr: 'check', quality: 'check', ratios: 'chart', recurring: 'swap', rentals: 'key', rep: 'user', report: 'chart', reps: 'users', resources: 'users', restsetup: 'food', retention: 'archive', rooms: 'building', salaryreview: 'money', scenarios: 'chart', shoporders: 'cart', sign: 'pen', spend: 'money', statement: 'book', subscriptions: 'swap', succession: 'org', supinbox: 'archive', support: 'help', tables: 'food', tickets: 'chat', tools: 'calc', variants: 'box', visitors: 'user', webchat: 'chat', welcome: 'home', wht: 'money', workcenters: 'tool', zakat: 'money', contractrev: 'chart', ecl: 'shield', invwd: 'box', commissions: 'money', supscore: 'star', labels: 'box', giftcards: 'money', safety: 'shield', audit: 'shield', analytics: 'chart', attendance: 'clock', att: 'clock', requests: 'doc', payslips: 'money', reviews: 'star', profile: 'user', policies: 'book', org: 'org', approvals: 'check', clearance: 'shield',
   hrdash: 'chart', compliance: 'shield', permissions: 'shield', onboarding: 'users', announcements: 'doc', surveys: 'chart', workforce: 'users', expensepolicy: 'money', employees: 'users', docs: 'doc', roster: 'cal', leavecal: 'cal', penalties: 'shield', payroll: 'money', eos: 'money', nitaqat: 'chart', travel: 'plane', workflows: 'flow', recruit: 'search', training: 'grad',
   hrreports: 'chart', forms: 'doc', crm: 'users', rfq: 'doc', serials: 'check', grades: 'chart', insurance: 'shield', trainplan: 'cal', platform: 'gear', sales: 'cart', quotes: 'doc', orders: 'cart', deliveries: 'truck', purchreq: 'doc', porders: 'box', receipts: 'truck', warehouses: 'box', transfers: 'swap', counts: 'check', expiry: 'cal', reorder: 'cart', parties: 'users', purchases: 'box', payments: 'swap', items: 'box', journal: 'book', reports: 'chart', coa: 'book', bankrec: 'check', cheques: 'doc', petty: 'money', mypetty: 'money', currencies: 'swap', opening: 'book', assets: 'box', costcenters: 'org', budgets: 'chart', periods: 'shield', users: 'users', settings: 'gear' };
 const navIcon = h => `<svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="${NI[NAV_IC[h.split('/')[1]]] || NI.doc}"/></svg>`;
 // related screens share one menu entry and show tabs to each other inside the page (a cycle)
 const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveries', '#/sales']], ['دورة الشراء', ['#/purchreq', '#/rfq', '#/porders', '#/receipts', '#/purchases']],
-  ['الحضور والورديات', ['#/att', '#/roster', '#/leavecal']], ['الرواتب ونهاية الخدمة', ['#/payroll', '#/leaveadv', '#/dailypay', '#/eos']], ['البنك', ['#/bankrec', '#/bankmatch']],
-  ['الإقفال', ['#/monthclose', '#/periods']], ['التوظيف والتدريب', ['#/recruit', '#/training', '#/trainplan']],
+  ['الحضور والورديات', ['#/att', '#/roster', '#/leavecal']], ['الرواتب ونهاية الخدمة', ['#/payroll', '#/leaveadv', '#/dailypay', '#/eos']], ['البنك', ['#/bankrec', '#/bankmatch', '#/bankrules']],
+  ['الإقفال', ['#/monthclose', '#/closetasks', '#/subledger', '#/periods']], ['التوظيف والتدريب', ['#/recruit', '#/training', '#/trainplan']],
   // 2026-12-04 (owner's go-ahead): fewer menu links, nothing removed — each group opens its screens as tabs
   ['التقارير', ['#/mydash', '#/myreports', '#/report', '#/analytics']],
   ['إدارة المواهب', ['#/competencies', '#/succession', '#/ninebox', '#/careerpaths', '#/jobdesc', '#/payequity', '#/salaryreview']],
   ['التواصل مع الموظفين', ['#/announcements', '#/surveys', '#/grievances', '#/exitresults']],
   ['الموظفون والمستندات', ['#/employees', '#/docs', '#/org']],
   ['الوافدون والتوطين', ['#/nitaqat', '#/expats', '#/housing', '#/travel']],
-  ['الأصول والإيجارات', ['#/assets', '#/leases']], ['الموازنات', ['#/budgets', '#/scenarios']], ['العملات', ['#/currencies', '#/fxreval']],
-  ['التسويات الدورية', ['#/prepaid', '#/deferred', '#/leaveprov', '#/contractrev', '#/ecl', '#/invwd']], ['الشيكات والعهد', ['#/cheques', '#/petty']], ['الضرائب والزكاة', ['#/tax', '#/wht', '#/zakat']],
+  ['الأصول والإيجارات', ['#/assets', '#/assetops', '#/leases']], ['الموازنات', ['#/budgets', '#/budgetctl', '#/scenarios']], ['العملات', ['#/currencies', '#/fxreval', '#/fxacct']],
+  ['التسويات الدورية', ['#/prepaid', '#/deferred', '#/leaveprov', '#/eosprov', '#/contractrev', '#/ecl', '#/invwd']], ['الشيكات والعهد', ['#/cheques', '#/petty']], ['الذمم والمقاصة', ['#/netting', '#/vendorrec']], ['الخزينة', ['#/treasury', '#/facilities']], ['الرقابة والتدقيق', ['#/sod', '#/auditpack']], ['الضرائب والزكاة', ['#/tax', '#/wht', '#/zakat', '#/books']],
   ['خدمة العملاء', ['#/tickets', '#/webchat', '#/fieldjobs']], ['الأسعار والعروض', ['#/pricelists', '#/promos', '#/giftcards']],
   ['التخزين والتجهيز', ['#/bins', '#/picking']], ['التصنيع', ['#/mfg', '#/workcenters']]];
 let NAV_TABS = {};   // route → [[route, title], …] of its cycle, as the menu built it for this person
@@ -1327,6 +1347,8 @@ async function loadNotifs() {
   if (can('sales')) { const so = await safe(db.get('shop_orders', { company_id: 'eq.' + S.cid, status: 'eq.new', select: 'id' })); if (so && so.length) add(so.length + ' ' + tr('طلبات جديدة من المتجر الإلكتروني'), '#/shoporders', { hot: 1 }); }
   if (typeof prNotifs === 'function') await prNotifs(add, safe);   // forecasts (0167)
   if (typeof pwNotifs === 'function') await pwNotifs(add, safe);
+  if (typeof purchNotifs === 'function') await purchNotifs(add, safe);
+  if (typeof grcNotifs === 'function') await grcNotifs(add, safe);   // 0287: governance, risk, compliance, audit   // 0288: purchasing
   if (has('owner', 'admin') || S.itTeam) { const it = await safe(db.get('it_tickets', { company_id: 'eq.' + S.cid, status: 'in.(open,in_progress,waiting)', select: 'id' })); if (it && it.length) add(it.length + ' ' + tr('طلبات دعم فني مفتوحة'), '#/it', { hot: 1 }); }   // 0225
   if (can('sales') || can('purch') || S.legalTeam) { const ob = await safe(db.rpc('obligations_due', { p_company: S.cid })); if (ob && ob.length) add(ob.length + ' ' + tr('التزامات عقود مستحقة خلال أسبوعين'), S.legalTeam || has('owner', 'admin') ? '#/legal?t=contracts' : '#/agreements', { hot: ob.some(o => o.late) }); }   // 0233
   { const iw = await safe(db.get('it_tickets', { approver_user: 'eq.' + S.session.user.id, status: 'eq.pending_approval', select: 'id' })); if (iw && iw.length) add(iw.length + ' ' + tr('طلبات خدمة تقنية بانتظار موافقتك'), '#/myit', { hot: 1 }); }   // 0232

@@ -59,7 +59,7 @@ VIEWS['#/parties'] = async (page, kind) => {
       <h3 class="wide" style="margin:8px 0 0">${esc(tr('الدفع'))}</h3>${field('مدة السداد (يوم)', inp('terms_days', p && p.terms_days, 'type="number" min="0" max="365" step="1"'))}
       ${cust ? field('حد الائتمان (ريال)', inp('credit_limit', p && p.credit_limit, 'type="number" min="0" step="0.01" placeholder="' + esc(tr('بدون حد')) + '"')) : ''}
       ${cust && PLISTS.length ? field('قائمة الأسعار', `<select name="price_list_id"><option value="">${esc(tr('الافتراضية'))}</option>${PLISTS.map(l => opt(l.id, l.name, (p && p.price_list_id) || '')).join('')}</select>`) : ''}
-      ${field('الآيبان', inp('iban', p && p.iban, 'dir="ltr" maxlength="34" id="piban"') + '<div class="small muted" id="pibk"></div>')}
+      ${!cust && p && typeof supIbanField === 'function' ? supIbanField(p) : field('الآيبان', inp('iban', p && p.iban, 'dir="ltr" maxlength="34" id="piban"') + '<div class="small muted" id="pibk"></div>')}
       ${cust ? field('مندوب المبيعات المسؤول', `<select name="sales_rep_id"><option value="">—</option>${reps.map(e => opt(e.id, e.emp_no + ' · ' + e.full_name, p && p.sales_rep_id)).join('')}</select>`) : ''}
       ${sis.length ? field('شركة شقيقة في المجموعة', `<select name="group_company_id"><option value="">${esc(tr('لا، طرف خارجي'))}</option>${sis.map(x => opt(x.id, x.name, p && p.group_company_id)).join('')}</select>`, 'wide') : ''}
       ${typeof cfFields === 'function' ? cfFields('party', p && p.custom) : ''}${field('ملاحظات', inp('note', p && p.note), 'wide')}${p ? field('الحالة', `<label class="row" style="gap:6px"><input type="checkbox" name="active" ${p.active !== false ? 'checked' : ''}> ${esc(tr('نشط، يظهر في الفواتير والأوامر الجديدة'))}</label>`, 'wide') : ''}</div>`, {
@@ -82,7 +82,7 @@ VIEWS['#/parties'] = async (page, kind) => {
       }
     });
     $('#ploc', d).onchange = e => { $('#pcw', d).hidden = e.target.value === 'SA'; };
-    const ib = () => { $('#pibk', d).textContent = ibanBank($('#piban', d).value); }; $('#piban', d).oninput = ib; ib();
+    const ib = () => { $('#pibk', d).textContent = ibanBank($('#piban', d).value); }; if ($('#piban', d)) { $('#piban', d).oninput = ib; ib(); }   // 0288: a supplier's IBAN changes by request
   };
   $('#np', page).onclick = () => form(null); bindRows(page, rows, form);
   $('#pim', page).onclick = () => partyImport(kind, T);
@@ -105,6 +105,7 @@ VIEWS['#/statement'] = async (page, id, q) => {
     ${tbl([{ t: 'التاريخ', h: r => fdate(r.d) }, { t: 'البيان', h: r => esc(tr(ST_KIND[r.kind] || r.kind)) }, { t: 'الرقم', h: r => r.no ? (link(r) ? `<a href="${link(r)}" class="num">${esc(r.no)}</a>` : `<span class="num">${esc(r.no)}</span>`) : '' },
       { t: 'المرجع', h: r => esc(r.ref || '') }, { t: 'مدين', r: 1, h: r => n0(r.debit) ? money(r.debit) : '' }, { t: 'دائن', r: 1, h: r => n0(r.credit) ? money(r.credit) : '' }, { t: 'الرصيد', r: 1, h: r => '<b>' + money(r.balance) + '</b>' }], rows, { empty: 'لا توجد حركات' })}</div>`;
   notesBox(page, 'party', id); if (typeof partyFile === 'function') partyFile(page, p).catch(() => {});
+  if (typeof supFile === 'function') supFile(page, p).catch(() => {});   // 0288: the supplier's qualification, documents, bank account history
   if ($('#stportal', page)) $('#stportal', page).onclick = () => portalLinkDialog(p).catch(er => toast(er.message));
   $('#stf', page).onsubmit = e => { e.preventDefault(); const f = formData(e.target); location.hash = `#/statement/${id}?from=${f.from}&to=${f.to}`; };
   $('#stp', page).onclick = () => { const w = document.createElement('div');

@@ -2196,7 +2196,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -9538,6 +9538,1103 @@ reset role;
 select set_config('request.jwt.claim.sub', '', false);
 reset role;
 
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+-- ================= FINANCE GAPS (0286) =================
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users(id, email, email_confirmed_at) values
+ ('00000000-0000-0000-0286-000000000001','owner276@test', now()), ('00000000-0000-0000-0286-000000000002','fin276@test', now()),
+ ('00000000-0000-0000-0286-000000000003','acc276@test', now()), ('00000000-0000-0000-0286-000000000004','aud276@test.sa', now()),
+ ('00000000-0000-0000-0286-000000000005','br276@test', now());
+\set u276o '00000000-0000-0000-0286-000000000001'
+\set u276f '00000000-0000-0000-0286-000000000002'
+\set u276a '00000000-0000-0000-0286-000000000003'
+\set u276x '00000000-0000-0000-0286-000000000004'
+\set u276b '00000000-0000-0000-0286-000000000005'
+select set_config('request.jwt.claim.sub', :'u276o', false); set role authenticated;
+select public.create_company('منشأة اختبار 0286', '300000000286003', '1010286000') as c276 \gset
+select public.branch_save(:'c276', '{"code":"B1","name":"الفرع الأول","is_main":true}') as b276a \gset
+select public.branch_save(:'c276', '{"code":"B2","name":"الفرع الثاني"}') as b276b \gset
+insert into public.members(company_id, user_id, role, branches) values (:'c276', :'u276f', 'finance', null), (:'c276', :'u276a', 'accountant', null),
+  (:'c276', :'u276b', 'accountant', array[:'b276b']::uuid[]);
+select cost_center_id as cc276a from public.branches where id = :'b276a' \gset
+select cost_center_id as cc276b from public.branches where id = :'b276b' \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'c276','customer','شركة المقاصة', '311111111100003') returning id as k276 \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'c276','supplier','شركة المقاصة (مورد)', '311111111100003') returning id as s276 \gset
+insert into public.parties(company_id, kind, name) values (:'c276','supplier','مورد الأصول') returning id as s276b \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c276','SV','خدمة','service','ساعة',100) returning id as sv276 \gset
+-- opening capital in the bank
+reset role;
+select public.post_journal(:'c276', current_date - 400, 'رأس المال', 'manual', null, jsonb_build_array(jsonb_build_object('a','1120','d',500000,'br',:'b276a'), jsonb_build_object('a','3100','c',500000,'br',:'b276a'))) \g /dev/null
+reset role;
+
+-- 1. chart of accounts: deeper codes, inactive accounts, control accounts
+select set_config('request.jwt.claim.sub', :'u276f', false); set role authenticated;
+select public.account_add2(:'c276', '{"code":"550010","name":"مصروفات ضيافة","parent":"5000"}');
+select t.ok(exists(select 1 from public.accounts where company_id = :'c276' and code = '550010' and type = 'exp'), 'chart (0286): a six-digit sub-account under its class');
+select t.err($$select public.account_add2('$$ || :'c276' || $$', '{"code":"650010","name":"خطأ","parent":"5000"}')$$, 'يبدأ بالرقم', 'chart (0286): a code keeps its class digit');
+select t.err($$select public.account_add2('$$ || :'c276' || $$', '{"code":"12345678901","name":"طويل","parent":"5000"}')$$, '4 إلى 10', 'chart (0286): at most ten digits');
+select public.post_manual_journal(:'c276', current_date - 300, 'ضيافة', jsonb_build_array(jsonb_build_object('a','550010','d',100,'br',:'b276a'), jsonb_build_object('a','1120','c',100,'br',:'b276a'))) \g /dev/null
+select t.err($$select public.account_meta_set('$$ || :'c276' || $$', '550010', '{"inactive":true}')$$, 'ليس صفرا', 'chart (0286): an account with a balance cannot be stopped');
+select public.account_add2(:'c276', '{"code":"550020","name":"حساب قديم","parent":"5000"}');
+select public.account_meta_set(:'c276', '550020', '{"inactive":true}');
+select t.err($$select public.post_manual_journal('$$ || :'c276' || $$', current_date, 'قيد', '[{"a":"550020","d":5},{"a":"1120","c":5}]')$$, 'موقوف', 'chart (0286): an inactive account takes no entry');
+select public.post_manual_journal(:'c276', current_date - 299, 'تسوية يدوية للعملاء', jsonb_build_array(jsonb_build_object('a','1200','d',50,'br',:'b276a'), jsonb_build_object('a','4900','c',50,'br',:'b276a'))) as je276m \gset
+select public.control_accounts_protect(:'c276', true);
+select t.err($$select public.post_manual_journal('$$ || :'c276' || $$', current_date, 'قيد', '[{"a":"1200","d":5},{"a":"4900","c":5}]')$$, 'حساب رقابة', 'control accounts (0286): customers 1200 take no manual entry once protected');
+select t.ok(public.reverse_journal(:'je276m', current_date - 298) is not null, 'control accounts (0286): a reversal of an earlier entry still passes');
+select t.err($$select public.account_meta_set('$$ || :'c276' || $$', '550010', '{"currency":"USD"}')$$, 'الأصول والخصوم', 'chart (0286): a currency only on asset and liability accounts');
+reset role;
+select set_config('request.jwt.claim.sub', :'u276a', false); set role authenticated;
+select t.err($$select public.account_meta_set('$$ || :'c276' || $$', '1120', '{"control":true}')$$, '42501|صلاحية', 'chart (0286): an accountant without «chart of accounts» cannot change the flags');
+reset role;
+
+-- 2-4. statements, mapping, indirect cash flow, lead schedules
+select set_config('request.jwt.claim.sub', :'u276o', false); set role authenticated;
+select public.post_sales_invoice(:'c276', jsonb_build_object('party', :'k276', 'date', current_date - 200, 'lines', jsonb_build_array(jsonb_build_object('item', :'sv276', 'qty', 100, 'price', 100, 'vat', 15)))) as v276 \gset
+select public.post_purchase_bill(:'c276', jsonb_build_object('party', :'s276', 'ref', 'S276-1', 'date', current_date - 190, 'lines', jsonb_build_array(jsonb_build_object('account','5300','qty',1,'price',4000)))) as pb276 \gset
+select public.record_payment(:'c276', jsonb_build_object('direction','in','party',:'k276','amount',5000,'date',current_date - 150,'account','1120','invoice',:'v276')) \g /dev/null
+select public.fin_statements(:'c276', (current_date - 365)::date, current_date) as fs276 \gset
+select t.ok((:'fs276'::jsonb->>'balanced')::boolean, 'statements (0286): the classified balance sheet balances');
+select t.ok((select (x->>'cur')::numeric = 6500 from jsonb_array_elements(:'fs276'::jsonb->'lines') x where x->>'code' = 'AR')
+  and (select (x->>'cur')::numeric = 10000 from jsonb_array_elements(:'fs276'::jsonb->'lines') x where x->>'code' = 'REVENUE')
+  and (select (x->>'cur')::numeric = -4100 from jsonb_array_elements(:'fs276'::jsonb->'lines') x where x->>'code' = 'ADMIN'),
+  'statements (0286): receivables 11,500 − 5,000 = 6,500; revenue 10,000; rent and hospitality −4,100 as an expense line');
+select t.ok((select (x->>'prev')::numeric = 0 from jsonb_array_elements(:'fs276'::jsonb->'lines') x where x->>'code' = 'REVENUE')
+  and (:'fs276'::jsonb->'socie'->'RETAINED'->>'close')::numeric - (:'fs276'::jsonb->'socie'->'RETAINED'->>'open')::numeric = (:'fs276'::jsonb->>'profit')::numeric
+  and (:'fs276'::jsonb->'socie'->'CAPITAL'->>'close')::numeric = 500000,
+  'statements (0286): the comparative year, and the changes in equity: retained earnings move by the profit, capital 500,000');
+select public.fs_line_save(:'c276', '{"code":"HOSP","name":"مصروفات الضيافة","section":"opex","sort":332}');
+select public.account_meta_set(:'c276', '550010', '{"fs_line":"HOSP"}');
+select t.ok((select (x->>'cur')::numeric = -100 from jsonb_array_elements(public.fin_statements(:'c276', (current_date - 365)::date, current_date)->'lines') x where x->>'code' = 'HOSP'),
+  'statement lines (0286): an account mapped to a new line moves there');
+select t.err($$select public.account_meta_set('$$ || :'c276' || $$', '1120', '{"fs_line":"HOSP"}')$$, 'لا تناسب', 'statement lines (0286): a balance-sheet account cannot go to an income line');
+select t.err($$select public.fs_line_delete('$$ || :'c276' || $$', 'AR')$$, 'أساسي', 'statement lines (0286): a default line cannot be deleted');
+select public.cash_flow_indirect(:'c276', (current_date - 365)::date, current_date) as cf276 \gset
+select t.ok(round((:'cf276'::jsonb->>'cash_open')::numeric + (:'cf276'::jsonb->>'profit')::numeric + (:'cf276'::jsonb->>'noncash')::numeric
+    + coalesce((select sum((x->>'amount')::numeric) from jsonb_array_elements(:'cf276'::jsonb->'provisions') x), 0) + coalesce((select sum((x->>'amount')::numeric) from jsonb_array_elements(:'cf276'::jsonb->'wc') x), 0)
+    + coalesce((select sum((x->>'amount')::numeric) from jsonb_array_elements(:'cf276'::jsonb->'investing') x), 0) + coalesce((select sum((x->>'amount')::numeric) from jsonb_array_elements(:'cf276'::jsonb->'financing') x), 0), 2)
+  = round((:'cf276'::jsonb->>'cash_close')::numeric, 2), 'indirect cash flow (0286): profit + adjustments + working capital + investing + financing = the change in cash');
+select t.ok(jsonb_array_length(public.lead_schedule(:'c276', (current_date - 365)::date, current_date)) >= 5, 'lead schedules (0286): opening, movements and closing per account and line');
+reset role;
+select set_config('request.jwt.claim.sub', :'u276b', false); set role authenticated;
+select t.err($$select public.cash_flow_indirect('$$ || :'c276' || $$', current_date - 30, current_date)$$, 'كل الفروع|42501', 'indirect cash flow (0286): company-wide, not for a member limited to a branch');
+reset role;
+
+-- 5. end-of-service provision (IAS 19) with the HR engine's award
+select set_config('request.jwt.claim.sub', :'u276o', false); set role authenticated;
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport, branch_id, birth_date)
+ values (:'c276','7601','موظف المكافأة',true,'m','محاسب', (current_date - interval '6 years')::date, 8000, 2000, 0, :'b276a', '1980-01-01') returning id as e276 \gset
+select public.eos_provision_preview(:'c276', current_date) as eos276 \gset
+select t.ok((:'eos276'::jsonb->>'required')::numeric = (select award from public.eos_calc(10000, (current_date - interval '6 years')::date, current_date, 'employer', 0, 'g'))
+  and (:'eos276'::jsonb->>'required')::numeric > 34000, 'end of service (0286): the obligation is the HR engine''s award (half a month × 5 years + a month for the 6th, on 10,000)');
+select public.eos_provision_post(:'c276', current_date) \g /dev/null
+select t.ok((select -sum(l.debit - l.credit) from public.journal_lines l where l.company_id = :'c276' and l.account_code = '2500') = (:'eos276'::jsonb->>'required')::numeric
+  and (select sum(l.debit) from public.journal_lines l where l.company_id = :'c276' and l.account_code = '5216') = (:'eos276'::jsonb->>'required')::numeric
+  and (select branch_id = :'b276a' from public.journal_lines l where l.company_id = :'c276' and l.account_code = '2500' limit 1), 'end of service (0286): 2500 brought to the obligation against 5216, on the employee''s branch');
+select t.err($$select public.eos_provision_post('$$ || :'c276' || $$', current_date)$$, 'مطابق', 'end of service (0286): nothing to post when it already matches');
+select public.fin_settings_save(:'c276', '{"eos_basis":"puc","eos_discount_pct":5,"eos_growth_pct":3,"eos_turnover_pct":10}');
+select public.eos_provision_preview(:'c276', current_date) as eos276p \gset
+select t.ok((:'eos276p'::jsonb->>'pnl')::numeric + (:'eos276p'::jsonb->>'oci')::numeric = (:'eos276p'::jsonb->>'adjust')::numeric and (:'eos276p'::jsonb->>'interest_cost')::numeric > 0,
+  'end of service (0286): projected unit credit splits the change into service + interest cost and remeasurement');
+select public.eos_provision_post(:'c276', current_date) \g /dev/null
+select t.ok((select -sum(l.debit - l.credit) from public.journal_lines l where l.company_id = :'c276' and l.account_code = '2500') = (:'eos276p'::jsonb->>'required')::numeric
+  and exists(select 1 from public.journal_lines where company_id = :'c276' and account_code = '3410'), 'end of service (0286): the remeasurement goes to other comprehensive income (3410)');
+select public.fin_settings_save(:'c276', '{"eos_basis":"statutory"}');
+reset role;
+select set_config('request.jwt.claim.sub', :'u276b', false); set role authenticated;
+select t.ok(jsonb_array_length(public.eos_provision_preview(:'c276', current_date)->'rows') = 0, 'end of service (0286): a member limited to branch 2 sees only that branch''s employees');
+reset role;
+
+-- 6. sub-ledger reconciliation
+select set_config('request.jwt.claim.sub', :'u276o', false); set role authenticated;
+select public.subledger_recon(:'c276', current_date) as sl276 \gset
+select t.ok((select (x->>'diff')::numeric = 0 and (x->>'gl')::numeric = 6500 from jsonb_array_elements(:'sl276'::jsonb->'rows') x where x->>'k' = 'ar')
+  and (select (x->>'diff')::numeric = 0 from jsonb_array_elements(:'sl276'::jsonb->'rows') x where x->>'k' = 'ap')
+  and (:'sl276'::jsonb->'protected'->>'1200')::boolean, 'sub-ledger (0286): customers and suppliers agree with 1200 / 2100 (the reversed manual entry nets out)');
+reset role;
+
+-- 7. fixed assets: categories, methods, first month, additions, impairment, revaluation, partial disposal, transfer, counts, CWIP
+select set_config('request.jwt.claim.sub', :'u276f', false); set role authenticated;
+select public.fin_settings_save(:'c276', '{"dep_first":"half"}');
+select public.asset_category_save(:'c276', '{"name":"آلات المصنع","life_months":60,"method":"db","db_factor":2}') as cat276 \gset
+select public.asset_save(:'c276', jsonb_build_object('name', 'آلة تعبئة', 'acquire_date', (date_trunc('month', current_date) - interval '4 months')::date + 14, 'cost', 60000, 'life_months', 60, 'pay_account', '1120')) as fa276 \gset
+select public.asset_details(:'fa276', null, :'cc276a', 'SN-1', 'المصنع') \g /dev/null
+select public.asset_set_method(:'fa276', jsonb_build_object('category', :'cat276'));
+select public.depreciation_run(:'c276', (date_trunc('month', current_date) - interval '4 months')::date) \g /dev/null
+select t.ok((select amount = 1000 from public.asset_depreciation where asset_id = :'fa276'), 'depreciation (0286): declining balance 2 ÷ 60 months on 60,000 = 2,000, half in the month of acquisition = 1,000');
+select public.depreciation_run(:'c276', (date_trunc('month', current_date) - interval '3 months')::date) \g /dev/null
+select t.ok((select amount = 1966.67 from public.asset_depreciation where asset_id = :'fa276' order by period desc limit 1), 'depreciation (0286): then 2 ÷ 60 of the carrying amount 59,000 = 1,966.67');
+select public.asset_addition(:'fa276', current_date, 6000, '1120', 12, 'تطوير الآلة') \g /dev/null
+select t.ok((select cost = 66000 and life_months = 72 from public.fixed_assets where id = :'fa276'), 'assets (0286): an addition raises the cost and may extend the life');
+select public.asset_impair(:'fa276', current_date, 5000, 'القيمة القابلة للاسترداد أقل') \g /dev/null
+select t.ok((select (x->>'imp')::numeric = 5000 and (x->>'nbv')::numeric = 66000 - 1000 - 1966.67 - 5000 from jsonb_array_elements(public.asset_register(:'c276')) x where x->>'id' = :'fa276') and (select sum(debit) = 5000 from public.journal_lines where company_id = :'c276' and account_code = '5967'),
+  'impairment (0286): Dr 5967 / Cr 1795, the carrying amount net of it');
+select public.asset_impair(:'fa276', current_date, -2000, 'تحسن السوق') \g /dev/null
+select t.err($$select public.asset_impair('$$ || :'fa276' || $$', current_date, -4000, 'رد الهبوط')$$, 'أكبر من الهبوط', 'impairment (0286): a reversal is limited to what was impaired');
+select t.err($$select public.asset_revalue('$$ || :'fa276' || $$', current_date, 70000, 'مقيم معتمد')$$, 'غير مفعّل', 'revaluation (0286): only under the revaluation model (owner''s choice)');
+reset role;
+select set_config('request.jwt.claim.sub', :'u276o', false); set role authenticated;
+select public.fin_settings_save(:'c276', '{"asset_model":"revaluation"}');
+select public.asset_revalue(:'fa276', current_date, 70000, 'تقرير مقيم معتمد') \g /dev/null
+select t.ok((select cost = 70000 and impaired = 0 and reval_surplus > 0 from public.fixed_assets where id = :'fa276') and (select (x->>'nbv')::numeric = 70000 from jsonb_array_elements(public.asset_register(:'c276')) x where x->>'id' = :'fa276')
+  and (select sum(credit) - sum(debit) = (select reval_surplus from public.fixed_assets where id = :'fa276') from public.journal_lines where company_id = :'c276' and account_code = '3400'),
+  'revaluation (0286): accumulated depreciation eliminated, carrying amount = fair value, the remaining impairment reversed to profit and the rest to the surplus (3400)');
+select public.asset_change_life(:'fa276', 50, 'خطة التشغيل الجديدة');
+select t.ok((select life_months = 52 from public.fixed_assets where id = :'fa276'), 'assets (0286): a new remaining life applies from now (2 months used + 50 left)');
+select public.asset_partial_dispose(:'fa276', current_date, 10, 8000, '1120') as pd276 \gset
+select t.ok((select cost = 63000 from public.fixed_assets where id = :'fa276') and (:'pd276'::jsonb->>'gain')::numeric = 1000, 'partial disposal (0286): 10 % of 70,000 sold for 8,000 → gain 1,000, cost 63,000 left');
+select public.asset_transfer(:'fa276', current_date, jsonb_build_object('cc', :'cc276b', 'location', 'مستودع الفرع الثاني', 'reason', 'إعادة توزيع'));
+select t.ok((select count(*) = 1 from public.asset_events where asset_id = :'fa276' and kind = 'transfer')
+  and (select sum(debit - credit) from public.journal_lines l join public.fixed_assets f on f.id = :'fa276' where l.company_id = :'c276' and l.account_code = f.asset_account and l.branch_id = :'b276b') = 63000,
+  'asset transfer (0286): logged, and the cost moved to branch 2 in the books');
+select public.asset_count_open(:'c276', '{"title":"جرد نهاية السنة"}') as cnt276 \gset
+select t.ok((public.asset_count_scan(:'cnt276', 'https://x/#/a/' || (select code from public.fixed_assets where id = :'fa276'), 'good', 'المستودع')->>'found')::boolean
+  and not (public.asset_count_scan(:'cnt276', 'ZZ-404')->>'found')::boolean, 'asset count (0286): a label scanned from its link is found; an unknown label is kept');
+select public.asset_count_result(:'cnt276', true) as cntr276 \gset
+select t.ok((select x->>'state' = 'moved' from jsonb_array_elements(:'cntr276'::jsonb->'rows') x where x->>'id' = :'fa276')
+  and (select status = 'closed' and unknown = array['ZZ-404'] from public.asset_counts where id = :'cnt276'), 'asset count (0286): found elsewhere than recorded; the count closes');
+-- construction in progress, then capitalised; an asset from a bill line
+select public.cwip_save(:'c276', jsonb_build_object('name', 'مبنى المستودع', 'cc', :'cc276a', 'budget', 100000)) as cw276 \gset
+select public.cwip_add_cost(:'cw276', jsonb_build_object('date', current_date - 5, 'amount', 30000, 'account', '1120', 'memo', 'أعمال إنشائية')) \g /dev/null
+select public.post_purchase_bill(:'c276', jsonb_build_object('party', :'s276b', 'ref', 'S276-CW', 'date', current_date - 4, 'lines', jsonb_build_array(jsonb_build_object('account','5500','qty',1,'price',20000), jsonb_build_object('account','5500','qty',1,'price',9000)))) as pb276c \gset
+select min(id) as pbl276 from public.purchase_bill_lines where bill_id = :'pb276c' \gset
+select max(id) as pbl276b from public.purchase_bill_lines where bill_id = :'pb276c' \gset
+select public.cwip_add_cost(:'cw276', jsonb_build_object('bill_line', :'pbl276')) \g /dev/null
+select t.ok((select (x->>'spent')::numeric = 50000 and (x->>'budget')::numeric = 100000 from jsonb_array_elements(public.cwip_list(:'c276')) x where x->>'id' = :'cw276'),
+  'construction in progress (0286): costs from the bank and from a bill line against a capital budget');
+select public.cwip_capitalise(:'cw276', current_date, jsonb_build_object('life_months', 240)) as fa276c \gset
+select t.ok((select cost = 50000 from public.fixed_assets where id = :'fa276c') and (select sum(debit - credit) = 0 from public.journal_lines where company_id = :'c276' and account_code = '1780'),
+  'construction in progress (0286): capitalised into one asset of 50,000; 1780 back to zero');
+select public.asset_from_bill_line(:'c276', :'pbl276b', '{"name":"حاسب","life_months":36}') as fa276b \gset
+select t.ok((select cost = 9000 and bill_line = :'pbl276b' from public.fixed_assets where id = :'fa276b')
+  and (select sum(credit) = 9000 from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.source_id = :'fa276b' and l.account_code = '5500'), 'assets (0286): a bill line booked to expenses becomes an asset (reclassified once)');
+select t.err($$select public.asset_from_bill_line('$$ || :'c276' || $$', $$ || :'pbl276b' || $$, '{}')$$, 'مسبقا', 'assets (0286): a bill line becomes one asset only');
+-- right-of-use impairment: later months depreciate what is left; ending the lease reads the net carrying amount
+select public.lease_save(:'c276', jsonb_build_object('name', 'إيجار مكتب', 'start', (date_trunc('month', current_date) - interval '3 months')::date, 'months', 12, 'payment', 1000, 'every', 1, 'advance', true, 'rate', 0)) as ls276 \gset
+select public.lease_start(:'ls276') \g /dev/null
+select public.lease_run(:'c276', current_date) \g /dev/null
+select public.lease_impair(:'ls276', current_date, 1000, 'انخفاض الحاجة للمكتب') \g /dev/null
+select t.ok((select (x->>'carrying')::numeric = (select rou0 from public.leases where id = :'ls276') - 1000 - (select sum(amount) from public.lease_postings where lease_id = :'ls276' and kind = 'month')
+  from jsonb_array_elements(public.lease_balances(:'c276')) x where x->>'id' = :'ls276'), 'right-of-use impairment (0286): Dr 5967 / Cr 1759, the carrying amount net of it');
+select public.lease_end(:'ls276', current_date) \g /dev/null
+select t.ok((select sum(debit - credit) = 0 from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.source_id = :'ls276' and l.account_code in ('1750','1759')),
+  'right-of-use impairment (0286): ending the lease clears the asset, its depreciation and impairment');
+reset role;
+
+-- 8. budgets: fiscal year, commitments, revisions
+select set_config('request.jwt.claim.sub', :'u276o', false); set role authenticated;
+select public.books_settings_set(:'c276', 'quarterly', 6);
+reset role;
+select t.ok((select fy_from = make_date(extract(year from current_date)::int - case when extract(month from current_date) <= 6 then 1 else 0 end, 7, 1) from public.fy_bounds(:'c276', current_date)),
+  'budget (0286): the fiscal year ending in June starts on 1 July');
+select public.budget_save(:'c276', extract(year from current_date)::int, null, jsonb_build_array(jsonb_build_object('a', '5500', 'm', jsonb_build_array(1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000)))) \g /dev/null
+select public.budget_save(:'c276', extract(year from current_date)::int - 1, null, jsonb_build_array(jsonb_build_object('a', '5500', 'm', jsonb_build_array(500,500,500,500,500,500,500,500,500,500,500,500)))) \g /dev/null
+select public.budget_save(:'c276', extract(year from current_date)::int + 1, null, jsonb_build_array(jsonb_build_object('a', '5500', 'm', jsonb_build_array(2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,2000)))) \g /dev/null
+select t.ok((public.budget_position(:'c276', null, '5500', 0, current_date)->>'budget')::numeric =
+   case when extract(month from current_date) <= 6 then 6 * 500 + 6 * 1000 else 6 * 1000 + 6 * 2000 end, 'budget (0286): the check sums the twelve months of the fiscal year, across two calendar years');
+set role authenticated;
+select public.po_save(:'c276', jsonb_build_object('party', :'s276b', 'lines', jsonb_build_array(jsonb_build_object('account', '5500', 'qty', 1, 'price', 700)))) as po276 \gset
+reset role;
+select t.ok((public.budget_position(:'c276', null, '5500', 0, current_date)->>'committed')::numeric = 700 and not (public.budget_position(:'c276', null, '5500', 0, current_date)->>'encumbrance')::boolean,
+  'budget (0286): an open purchase order is reported as committed');
+set role authenticated;
+select public.fin_settings_save(:'c276', '{"budget_encumbrance":true}');
+reset role;
+select t.ok((public.budget_position(:'c276', null, '5500', 100, current_date)->>'after')::numeric = (public.budget_position(:'c276', null, '5500', 0, current_date)->>'actual')::numeric + 800,
+  'budget (0286): with commitments on, the open order counts as consumed');
+set role authenticated;
+select public.fin_settings_save(:'c276', '{"budget_encumbrance":false}');
+reset role;
+select set_config('request.jwt.claim.sub', :'u276f', false); set role authenticated;
+select public.budget_revise(:'c276', jsonb_build_object('year', extract(year from current_date)::int, 'month', 1, 'kind', 'transfer', 'from_account', '5500', 'to_account', '5300', 'amount', 400, 'reason', 'إعادة توزيع')) as rv276 \gset
+select t.err($$select public.budget_revision_decide('$$ || :'rv276' || $$', true)$$, 'بنفسك', 'budget revisions (0286): the requester does not approve his own transfer');
+reset role;
+select set_config('request.jwt.claim.sub', :'u276o', false); set role authenticated;
+select public.budget_revision_decide(:'rv276', true);
+select t.ok((select months[1] = 600 from public.budgets where company_id = :'c276' and year = extract(year from current_date)::int and account_code = '5500')
+  and (select months[1] = 400 from public.budgets where company_id = :'c276' and year = extract(year from current_date)::int and account_code = '5300'), 'budget revisions (0286): approved, 400 moved from 5500 to 5300 in January');
+select t.ok(jsonb_array_length(public.budget_by_branch(:'c276', extract(year from current_date)::int)) = 2, 'budget (0286): budget and actual per branch');
+reset role;
+
+-- 9. module close, close tasks, account reconciliations, attachments
+select set_config('request.jwt.claim.sub', :'u276f', false); set role authenticated;
+select public.module_lock_set(:'c276', 'sales', current_date - 30);
+select t.err($$select public.post_sales_invoice('$$ || :'c276' || $$', jsonb_build_object('party', '$$ || :'k276' || $$', 'date', current_date - 40, 'lines', '[{"item":"$$ || :'sv276' || $$","qty":1,"price":100,"vat":15}]'::jsonb))$$,
+  'مقفلة', 'module close (0286): no sales document inside the closed sales period');
+select t.ok(public.post_manual_journal(:'c276', current_date - 40, 'تسوية بعد إقفال المبيعات', '[{"a":"5500","d":10},{"a":"1120","c":10}]') is not null, 'module close (0286): the ledger still takes adjustments');
+select t.err($$select public.module_lock_set('$$ || :'c276' || $$', 'sales', null, 'خطأ')$$, 'للمالك', 'module close (0286): reopening is the owner''s');
+select public.close_task_save(:'c276', jsonb_build_object('title', 'مطابقة العهد', 'owner', :'u276a', 'due_day', 3)) as ct276 \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u276a', false); set role authenticated;
+select public.close_task_mark(:'ct276', current_date - 31, 'done', 'تمت المطابقة');
+select t.err($$select public.close_task_mark('$$ || :'ct276' || $$', current_date - 31, 'review')$$, 'للمدير', 'close tasks (0286): the task owner does not review');
+reset role;
+select set_config('request.jwt.claim.sub', :'u276f', false); set role authenticated;
+select public.close_task_mark(:'ct276', current_date - 31, 'review');
+select t.ok((select reviewed_by = :'u276f' and done_by = :'u276a' from public.close_task_marks where task_id = :'ct276'), 'close tasks (0286): done by its owner, reviewed by the finance manager');
+select public.acct_recon_prepare(:'c276', current_date - 40, '1120', 0, 'رصيد كشف البنك مختلف بسبب شيكات معلقة') as ar276 \gset
+select t.err($$select public.acct_recon_review('$$ || :'ar276' || $$')$$, 'بنفسك', 'account reconciliation (0286): the preparer does not review');
+select t.err($$select public.acct_recon_prepare('$$ || :'c276' || $$', current_date - 40, '1120', 0, '')$$, 'اشرح', 'account reconciliation (0286): a difference needs an explanation');
+reset role;
+select set_config('request.jwt.claim.sub', :'u276o', false); set role authenticated;
+select public.acct_recon_review(:'ar276');
+select id as je276any from public.journal_entries where company_id = :'c276' limit 1 \gset
+insert into public.archive_docs(company_id, section, title, file_name, mime, size, data, doc_kind, doc_id) values (:'c276', 'finance', 'مستند القيد', 'a.pdf', 'application/pdf', 3, 'QUJD', 'journal', :'je276any');
+select t.ok(exists(select 1 from public.archive_docs where company_id = :'c276' and doc_kind = 'journal' and doc_id = :'je276any'), 'attachments (0286): a supporting file on a journal entry');
+select t.err($$insert into public.archive_docs(company_id, section, title, file_name, mime, size, data, doc_kind, doc_id) values ('$$ || :'c276' || $$', 'finance', 'دخيل', 'a.pdf', 'application/pdf', 3, 'QUJD', 'journal', (select id from public.journal_entries where company_id <> '$$ || :'c276' || $$' limit 1))$$,
+  '42501|لا يخص', 'attachments (0286): never linked to another company''s entry');
+reset role;
+
+-- 10. foreign-currency accounts, treasury, bank rules
+select set_config('request.jwt.claim.sub', :'u276f', false); set role authenticated;
+select public.account_add2(:'c276', '{"code":"1125","name":"بنك بالدولار","parent":"1100","currency":"USD"}');
+select public.post_manual_journal(:'c276', current_date - 20, 'تحويل إلى حساب الدولار', '[{"a":"1125","d":3750},{"a":"1120","c":3750}]') \g /dev/null
+select t.ok((select (x->>'diff')::numeric = 50 from jsonb_array_elements(public.fx_acct_preview(:'c276', current_date, '[{"a":"1125","fx":1000,"rate":3.8}]')) x), 'FX accounts (0286): 1,000 USD at 3.80 = 3,800 against 3,750 booked → +50');
+select public.fx_acct_post(:'c276', current_date, '[{"a":"1125","fx":1000,"rate":3.8}]') \g /dev/null
+select t.ok((select sum(credit) = 50 from public.journal_lines where company_id = :'c276' and account_code = '4950') and (select sum(debit - credit) = 3800 from public.journal_lines where company_id = :'c276' and account_code = '1125'),
+  'FX accounts (0286): the bank in dollars revalued, the gain in 4950');
+select public.dep_place(:'c276', jsonb_build_object('bank_account', '1120', 'principal', 100000, 'rate_pct', 5, 'day_basis', 365, 'start_date', current_date - 73, 'maturity', current_date + 100)) as td276 \gset
+select t.ok(public.dep_accrue(:'c276', current_date) = 1000, 'deposits (0286): 100,000 at 5 % for 73 days ÷ 365 = 1,000 accrued');
+select public.dep_mature(:'td276', current_date, 101100) \g /dev/null
+select t.ok((select sum(credit) - sum(debit) = 1100 from public.journal_lines where company_id = :'c276' and account_code = '4810') and (select sum(debit - credit) = 0 from public.journal_lines where company_id = :'c276' and account_code in ('1160','1165')),
+  'deposits (0286): broken early with 1,100 profit: 1160 and 1165 closed, income 1,100');
+select public.lc_open(:'c276', jsonb_build_object('bank_account', '1120', 'party', :'s276b', 'amount', 50000, 'margin', 10000, 'fees', 250, 'expiry', current_date + 90)) as lc276 \gset
+select t.ok((public.liquidity_position(:'c276', current_date)->>'lc_margins')::numeric = 10000, 'letters of credit (0286): the margin held in 1815 shows in the liquidity position');
+select public.lc_close(:'lc276', current_date, true) \g /dev/null
+select t.ok((select sum(debit - credit) = 0 from public.journal_lines where company_id = :'c276' and account_code = '1815') and (select status = 'cancelled' from public.letters_of_credit where id = :'lc276'),
+  'letters of credit (0286): cancelled, the margin back in the bank');
+select public.bank_lines_import(:'c276', '1120', jsonb_build_array(jsonb_build_object('day', current_date - 2, 'amount', -35, 'desc', 'رسوم خدمة شهرية'), jsonb_build_object('day', current_date - 2, 'amount', 900, 'desc', 'تحويل وارد'))) \g /dev/null
+select public.bank_rule_save(:'c276', '{"contains":"رسوم","direction":"out","target":"5800","memo":"عمولات بنكية"}') \g /dev/null
+select t.err($$select public.bank_rule_save('$$ || :'c276' || $$', '{"contains":"تحويل","target":"1200"}')$$, 'رقابة', 'bank rules (0286): never into a control account');
+select t.ok((public.bank_rules_apply(:'c276', '1120', false)->>'n')::int = 1, 'bank rules (0286): the preview finds the fee line');
+select public.bank_rules_apply(:'c276', '1120', true) \g /dev/null
+select t.ok((select count(*) = 1 from public.journal_lines where company_id = :'c276' and account_code = '5800' and debit = 35)
+  and (select count(*) = 1 from public.bank_lines where company_id = :'c276' and status = 'open'), 'bank rules (0286): «رسوم» posted to 5800 automatically; the transfer waits for a person');
+reset role;
+
+-- 11. netting, early-payment discount, supplier statement
+select set_config('request.jwt.claim.sub', :'u276f', false); set role authenticated;
+select t.ok(jsonb_array_length(public.netting_pairs(:'c276')) = 1, 'netting (0286): the customer and supplier with the same VAT number are offered');
+select public.party_netting(:'c276', :'k276', :'s276', 3000, current_date, 'اتفاق مقاصة 2026/1') \g /dev/null
+reset role;
+select t.ok(public.paid_on(:'v276') = 8000 and public.paid_on(:'pb276') = 3000 and (select sum(debit) from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.company_id = :'c276' and e.source = 'netting' and l.account_code = '2100') = 3000,
+  'netting (0286): 3,000 settles the invoice and the bill; Dr 2100 / Cr 1200');
+set role authenticated;
+select t.err($$select public.party_netting('$$ || :'c276' || $$', '$$ || :'k276' || $$', '$$ || :'s276b' || $$', 10, current_date, 'خطأ')$$, 'رقم ضريبي', 'netting (0286): only for one entity (same VAT or CR number)');
+select public.party_terms_set(:'s276b', 2, 10);
+select public.post_purchase_bill(:'c276', jsonb_build_object('party', :'s276b', 'ref', 'S276-D', 'date', current_date - 3, 'lines', jsonb_build_array(jsonb_build_object('account','5500','qty',1,'price',1000)))) as pb276d \gset
+select t.ok((public.early_disc_info(:'c276', :'pb276d', current_date)->>'discount')::numeric = 23, 'early discount (0286): 2 % of 1,150 within 10 days = 23');
+select public.pay_with_discount(:'c276', :'pb276d', current_date, '1120') \g /dev/null
+reset role;
+select t.ok(public.paid_on(:'pb276d') = 1150 and (select sum(credit) = 23 from public.journal_lines where company_id = :'c276' and account_code = '4960'), 'early discount (0286): 1,127 paid, the bill closed, 23 discount received');
+set role authenticated;
+select public.vendor_stmt_create(:'c276', :'s276', current_date, 1600, jsonb_build_array(jsonb_build_object('date', current_date - 190, 'ref', 's276-1', 'credit', 4600),
+  jsonb_build_object('date', current_date - 10, 'ref', 'S276-9', 'credit', 500), jsonb_build_object('date', current_date, 'ref', 'net', 'debit', 3000))) as vs276 \gset
+select public.vendor_stmt_result(:'vs276') as vsr276 \gset
+select t.ok((select string_agg(x->>'status', ',' order by x->>'date') from jsonb_array_elements(:'vsr276'::jsonb->'lines') x) is not null
+  and (select count(*) = 1 from jsonb_array_elements(:'vsr276'::jsonb->'lines') x where x->>'status' = 'matched' and x->>'match_kind' = 'bill')
+  and (select count(*) = 1 from jsonb_array_elements(:'vsr276'::jsonb->'lines') x where x->>'status' = 'missing_ours'),
+  'supplier statement (0286): his invoice matched by its number; one he has that we have not booked is flagged');
+reset role;
+
+-- 12. segregation of duties, parallel books, auditor pack
+select set_config('request.jwt.claim.sub', :'u276o', false); set role authenticated;
+select public.sod_conflicts(:'c276') as sod276 \gset
+select t.ok(exists(select 1 from jsonb_array_elements(:'sod276'::jsonb->'rows') x where x->>'user' = :'u276f' and x->>'rule' = 'je_post')
+  and jsonb_array_length(:'sod276'::jsonb->'full') = 1, 'segregation of duties (0286): the finance manager prepares and posts entries (listed); the owner holds everything (listed apart)');
+select public.sod_accept(:'c276', :'u276f', 'je_post', 'منشأة صغيرة: يراجع المالك القيود شهريا');
+select t.ok((select x->>'accepted' is not null from jsonb_array_elements(public.sod_conflicts(:'c276')->'rows') x where x->>'user' = :'u276f' and x->>'rule' = 'je_post'), 'segregation of duties (0286): an accepted risk keeps its mitigation');
+reset role;
+select set_config('request.jwt.claim.sub', :'u276f', false); set role authenticated;
+select t.err($$select public.sod_conflicts('$$ || :'c276' || $$')$$, '42501|مصرح', 'segregation of duties (0286): for the owner and admins only');
+select public.book_adj_save(:'c276', jsonb_build_object('book', 'zakat', 'year_end', current_date, 'label', 'مخصص مكافأة نهاية الخدمة', 'amount', 5000, 'kind', 'temporary')) \g /dev/null
+select t.ok((public.book_view(:'c276', 'zakat', current_date)->>'adjusted_profit')::numeric = (public.book_view(:'c276', 'zakat', current_date)->>'book_profit')::numeric + 5000,
+  'parallel books (0286): the zakat book = the ledger profit + its register of differences');
+select public.audit_req_save(:'c276', '{"title":"كشوف البنوك لنهاية السنة"}') as rq276 \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u276o', false); set role authenticated;
+insert into public.audit_access(company_id, email, auditor, from_date, to_date, expires_on) values (:'c276', 'aud276@test.sa', 'مكتب تدقيق 276', current_date - 365, current_date, current_date + 30) returning id as acc276 \gset
+insert into public.archive_docs(company_id, section, title, file_name, mime, size, data, doc_kind, doc_id) values (:'c276', 'finance', 'كشف البنك', 'b.pdf', 'application/pdf', 3, 'QUJD', 'audit_req', :'rq276');
+select public.audit_req_save(:'c276', jsonb_build_object('id', :'rq276', 'status', 'ready'));
+reset role;
+select set_config('request.jwt.claim.sub', :'u276x', false); select set_config('request.jwt.claims', '{"email":"aud276@test.sa"}', false); set role authenticated;
+select t.ok((select jsonb_array_length(x->'files') = 1 and x->>'status' = 'ready' from jsonb_array_elements(public.auditor_requests(:'acc276')) x where x->>'id' = :'rq276')
+  and (select count(*) = 1 from public.archive_docs where doc_kind = 'audit_req'), 'auditor pack (0286): the auditor sees his requests and the files attached to them (and no other file)');
+select public.auditor_req_note(:'acc276', :'rq276', true, 'مستلم');
+select public.auditor_req_add(:'acc276', 'عقود الإيجار', null, current_date + 7) \g /dev/null
+select public.auditor_propose(:'acc276', current_date - 1, 'استحقاق أتعاب التدقيق', '[{"a":"5500","d":2000},{"a":"2300","c":2000}]') as adj276 \gset
+select t.err($$select public.auditor_propose('$$ || :'acc276' || $$', current_date, 'غير متوازن', '[{"a":"5500","d":2000},{"a":"2300","c":1000}]')$$, 'غير متوازن', 'auditor pack (0286): a proposed entry must balance');
+select t.ok(jsonb_array_length(public.auditor_lead(:'acc276')->'rows') > 3, 'auditor pack (0286): lead schedules for the audit period');
+select t.ok((select count(*) = 0 from public.journal_entries where company_id = :'c276'), 'auditor pack (0286): still no direct access to the books');
+reset role;
+select set_config('request.jwt.claims', '', false);
+select t.ok((select status = 'accepted' from public.audit_requests where id = :'rq276') and (select count(*) = 2 from public.audit_requests where company_id = :'c276'), 'auditor pack (0286): the auditor accepted one request and raised another');
+select set_config('request.jwt.claim.sub', :'u276o', false); set role authenticated;
+select public.audit_adj_decide(:'adj276', true) as adj276je \gset
+select t.ok((select source = 'manual' from public.journal_entries where id = :'adj276je') and (select status = 'accepted' from public.audit_adjustments where id = :'adj276'), 'auditor pack (0286): the company accepts the proposed entry and it is posted');
+select t.ok(jsonb_array_length(public.confirm_balances(:'c276', current_date, 'customer')) >= 1, 'confirmations (0286): customers with a balance for the confirmation letters');
+reset role;
+
+-- outsiders and the group mapping
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.err($$select public.fin_statements('$$ || :'c276' || $$', current_date - 30, current_date)$$, '42501|صلاحية', 'statements (0286): an outsider cannot read them');
+select t.err($$select public.eos_provision_post('$$ || :'c276' || $$', current_date)$$, '42501|مصرح', 'end of service (0286): an outsider cannot post');
+select t.err($$select public.group_map_set(gen_random_uuid(), '[]')$$, '42501|المجموعة', 'group chart mapping (0286): only the group''s owner');
+select t.ok((select count(*) = 0 from public.fs_lines) and (select count(*) = 0 from public.asset_events) and (select count(*) = 0 from public.audit_requests), 'finance gaps (0286): an outsider reads none of the new tables');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+-- ================= 0287: GOVERNANCE, RISK, COMPLIANCE AND INTERNAL AUDIT =================
+-- the leak probe of 20_pentest.sql (same definition; 20 replaces it)
+create or replace function t.leak_tables(p_company uuid, p_skip text[] default '{}') returns text
+language plpgsql security invoker as $$
+declare r record; c bigint; bad text := '';
+begin
+  for r in select cl.relname from pg_class cl join pg_attribute a on a.attrelid = cl.oid
+             where cl.relnamespace = 'public'::regnamespace and cl.relkind = 'r'
+               and a.attname = 'company_id' and not a.attisdropped and cl.relname <> all(p_skip) order by cl.relname loop
+    begin execute format('select count(*) from public.%I where company_id = %L', r.relname, p_company) into c;
+    exception when others then c := 0; end;   -- no privilege / blocked = not a leak
+    if c > 0 then bad := bad || r.relname || '(' || c || ') '; end if;
+  end loop;
+  return bad;
+end $$;
+grant execute on function t.leak_tables(uuid, text[]) to authenticated, anon;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users(id, email) values
+ ('00000000-0000-0000-0287-000000000001','owner278@test'), ('00000000-0000-0000-0287-000000000002','admin278@test'), ('00000000-0000-0000-0287-000000000003','audit278@test'),
+ ('00000000-0000-0000-0287-000000000004','cases278@test'), ('00000000-0000-0000-0287-000000000005','comp278@test'), ('00000000-0000-0000-0287-000000000006','emp278@test'),
+ ('00000000-0000-0000-0287-000000000007','out278@test'), ('00000000-0000-0000-0287-000000000008','hr278@test'), ('00000000-0000-0000-0287-000000000009','audit2278@test'),
+ ('00000000-0000-0000-0287-000000000010','cases2278@test'), ('00000000-0000-0000-0287-000000000011','board278@test');
+\set u278o '00000000-0000-0000-0287-000000000001'
+\set u278a '00000000-0000-0000-0287-000000000002'
+\set u278au '00000000-0000-0000-0287-000000000003'
+\set u278ch '00000000-0000-0000-0287-000000000004'
+\set u278co '00000000-0000-0000-0287-000000000005'
+\set u278e '00000000-0000-0000-0287-000000000006'
+\set u278x '00000000-0000-0000-0287-000000000007'
+\set u278h '00000000-0000-0000-0287-000000000008'
+\set u278au2 '00000000-0000-0000-0287-000000000009'
+\set u278ch2 '00000000-0000-0000-0287-000000000010'
+\set u278b '00000000-0000-0000-0287-000000000011'
+select set_config('request.jwt.claim.sub', :'u278o', false); set role authenticated;
+select public.create_company('منشأة اختبار الحوكمة 0287', '300000000287003', '1010287000') as c278 \gset
+reset role;
+insert into public.departments(company_id, name) values (:'c278', 'المالية 278') returning id as d278f \gset
+insert into public.departments(company_id, name) values (:'c278', 'المبيعات 278') returning id as d278s \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic, housing, transport, department_id) values
+ (:'c278', '1', 'موظف الحوكمة الأول', true, 'm', '2020-01-01', 8000, 2000, 500, :'d278f') returning id as e278 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic, housing, transport, department_id) values
+ (:'c278', '2', 'موظف المبيعات الثاني', false, 'm', '2021-01-01', 6000, 1500, 400, :'d278s') returning id as e278b \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, end_date, basic, housing, transport) values
+ (:'c278', '3', 'موظف غادر المنشأة', true, 'f', '2019-01-01', current_date - 30, 7000, 1500, 400);
+insert into public.members(company_id, user_id, role, employee_id) values (:'c278', :'u278a', 'admin', null), (:'c278', :'u278au', 'employee', null), (:'c278', :'u278ch', 'employee', null),
+  (:'c278', :'u278co', 'employee', null), (:'c278', :'u278e', 'employee', :'e278'), (:'c278', :'u278h', 'hr', null), (:'c278', :'u278au2', 'employee', null),
+  (:'c278', :'u278ch2', 'employee', null), (:'c278', :'u278b', 'employee', :'e278b');
+
+-- 1. teams: the owner names the auditors and the case handlers; the admin cannot
+select set_config('request.jwt.claim.sub', :'u278a', false); set role authenticated;
+select t.err($$select public.grc_team_set('$$ || :'c278' || $$', '$$ || :'u278au' || $$', 'audit', true)$$, '42501|غير مصرح', 'grc (0287): the admin cannot name the internal auditors (independence)');
+select public.grc_team_set(:'c278', :'u278co', 'compliance', true);
+reset role;
+select set_config('request.jwt.claim.sub', :'u278o', false); set role authenticated;
+select t.ok((select count(*) from public.grc_cos('audit') x where x = :'c278') = 1, 'grc (0287): with no audit team the owner is the auditor');
+insert into public.audit_engagements(company_id, title, area) values (:'c278', 'تدقيق المشتريات 278', 'المشتريات') returning id as eng278 \gset
+select public.grc_team_set(:'c278', :'u278au', 'audit', true);
+select public.grc_team_set(:'c278', :'u278au2', 'audit', true);
+select public.grc_team_set(:'c278', :'u278ch', 'cases', true);
+select public.grc_team_set(:'c278', :'u278ch2', 'cases', true);
+select t.ok((select count(*) from public.audit_engagements where id = :'eng278') = 1, 'grc (0287): the owner still reads the audit work');
+select t.ok((select count(*) from public.grc_cos('audit') x where x = :'c278') = 0, 'grc (0287): once an audit team exists the owner no longer writes audit records');
+update public.audit_engagements set title = 'تعديل من الإدارة' where id = :'eng278';
+select t.ok((select title from public.audit_engagements where id = :'eng278') = 'تدقيق المشتريات 278', 'grc (0287): the administration cannot change an engagement of the independent audit team');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278a', false); set role authenticated;
+select t.err($$insert into public.audit_engagements(company_id, title) values ('$$ || :'c278' || $$', 'مهمة من المدير')$$, 'row-level|policy', 'grc (0287): the admin cannot add audit engagements when an audit team exists');
+reset role;
+
+-- 2. whistleblowing: anonymous report through the public link, follow-up by key, handlers only
+select set_config('request.jwt.claim.sub', :'u278o', false); set role authenticated;
+select t.err($$select public.wb_inbox('$$ || :'c278' || $$')$$, '42501|غير مصرح', 'whistleblowing (0287): once handlers are named the owner does not see the reports');
+select public.wb_enable(:'c278', true) as wbt278 \gset
+select public.grc_settings_set(:'c278', '{"wb_ack_days": 5, "wb_resolve_days": 60}');
+reset role;
+select set_config('request.jwt.claim.sub', '', false); set role anon;
+select t.ok((public.wb_channel(:'wbt278'))->>'company' = 'منشأة اختبار الحوكمة 0287', 'whistleblowing (0287): the public link names the company');
+select public.wb_submit(:'wbt278', '{"category":"fraud","subject":"تلاعب في عروض الأسعار","body":"مسؤول المشتريات يطلب عمولة من الموردين مقابل الترسية","anonymous":true,"contact_name":"اسم لا يُحفظ","reporter_type":"employee"}') as wb278 \gset
+select (:'wb278'::jsonb)->>'key' as wbk278, (:'wb278'::jsonb)->>'no' as wbn278 \gset
+select t.ok(:'wbk278' ~ '^[0-9a-f]{32}$' and :'wbn278' like 'WB-%', 'whistleblowing (0287): the reporter gets a case number and a secret key');
+select t.ok((public.wb_follow(:'wbk278'))->>'status' = 'new', 'whistleblowing (0287): the reporter follows the case with the key, without an account');
+select t.err($$select public.wb_follow('00000000000000000000000000000000')$$, 'لا يوجد بلاغ', 'whistleblowing (0287): a wrong key finds nothing');
+select t.err($$select * from public.wb_cases$$, 'permission|denied', 'whistleblowing (0287): the anonymous caller reads no table');
+select t.err($$select public.wb_submit('$$ || repeat('a', 32) || $$', '{}')$$, 'غير مفعلة|غير صحيح', 'whistleblowing (0287): a disabled or unknown link refuses');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select t.ok((select contact_name is null and contact is null and anonymous and key_hash <> :'wbk278' from public.wb_cases where no = :'wbn278' and company_id = :'c278'),
+  'whistleblowing (0287): an anonymous report keeps no name or contact, and only the hash of the key');
+select t.ok(not exists(select 1 from public.audit_log where entity in ('wb_cases','wb_messages')) and not exists(select 1 from information_schema.columns where table_name = 'wb_cases' and column_name in ('created_by','created_at','ip')),
+  'whistleblowing (0287): no audit-log row, no author, no time of day is kept for a report');
+select id as wbc278 from public.wb_cases where no = :'wbn278' and company_id = :'c278' \gset
+select set_config('request.jwt.claim.sub', :'u278ch', false); set role authenticated;
+select t.ok(jsonb_array_length(public.wb_inbox(:'c278')) = 1, 'whistleblowing (0287): the named handler sees the report');
+select t.ok((public.wb_case(:'wbc278')) ? 'body' and not ((public.wb_case(:'wbc278')) ? 'key_hash'), 'whistleblowing (0287): the handler reads the case but never the key');
+select public.wb_answer(:'wbc278', 'استلمنا بلاغك وبدأنا التحقق، هل لديك مستندات؟');
+select t.err($$select public.wb_update('$$ || :'wbc278' || $$', 'closed', null, null)$$, 'نتيجة', 'whistleblowing (0287): a case is closed only with its outcome');
+select public.wb_exclude(:'wbc278', :'u278ch2');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278ch2', false); set role authenticated;
+select t.ok(jsonb_array_length(public.wb_inbox(:'c278')) = 0, 'whistleblowing (0287): a handler set aside (concerned by the report) no longer sees it');
+select t.err($$select public.wb_case('$$ || :'wbc278' || $$')$$, '42501|غير مصرح', 'whistleblowing (0287): ... nor opens it');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278ch', false); set role authenticated;
+select t.err($$select public.wb_exclude('$$ || :'wbc278' || $$')$$, 'لا يبقى', 'whistleblowing (0287): the last handler cannot step aside');
+reset role;
+select set_config('request.jwt.claim.sub', '', false); set role anon;
+select t.ok((public.wb_follow(:'wbk278'))->>'status' = 'acknowledged' and jsonb_array_length((public.wb_follow(:'wbk278'))->'messages') = 1, 'whistleblowing (0287): the reporter reads the handler''s answer');
+select public.wb_reply(:'wbk278', 'نعم لدي صورة من الرسائل، وأخشى أن أُنقل من قسمي', true);
+reset role;
+select set_config('request.jwt.claim.sub', :'u278ch', false); set role authenticated;
+select public.wb_update(:'wbc278', 'substantiated', 'high', 'ثبتت المخالفة وأحيلت للجنة المراجعة مع حماية المبلّغ من أي إجراء انتقامي');
+reset role;
+select t.ok((select retaliation and status = 'substantiated' and closed_on is not null from public.wb_cases where id = :'wbc278'), 'whistleblowing (0287): retaliation concern flagged, case closed with outcome');
+select set_config('request.jwt.claim.sub', :'u278o', false); set role authenticated;
+select t.ok((public.wb_stats(:'c278'))->>'total' = '1' and (public.wb_stats(:'c278'))->>'retaliation' = '1' and not ((public.wb_stats(:'c278'))::text ~ 'تلاعب'),
+  'whistleblowing (0287): the owner / audit committee get counts only, no text');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278x', false); set role authenticated;
+select t.err($$select public.wb_stats('$$ || :'c278' || $$')$$, '42501|غير مصرح', 'whistleblowing (0287): an outsider gets nothing');
+select t.err($$select public.wb_case('$$ || :'wbc278' || $$')$$, '42501|غير مصرح', 'whistleblowing (0287): an outsider cannot open a case');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278e', false); set role authenticated;
+select t.err($$select public.wb_inbox('$$ || :'c278' || $$')$$, '42501|غير مصرح', 'whistleblowing (0287): an employee cannot read the reports');
+reset role;
+
+-- 3. policies: every version kept, acknowledgements per version never deleted
+select set_config('request.jwt.claim.sub', :'u278h', false); set role authenticated;
+select public.policy_save(:'c278', null, 'مدونة السلوك 278', 'Code of conduct', 'نص مدونة السلوك الأول للمنشأة', null, true) as pol278 \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u278e', false); set role authenticated;
+select public.policy_ack(:'pol278') \g /dev/null
+select t.ok((select count(*) from public.policy_acks where policy_id = :'pol278') = 1, 'policies (0287): the employee acknowledges version 1');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278h', false); set role authenticated;
+select public.policy_save(:'c278', :'pol278', 'مدونة السلوك 278', 'Code of conduct', 'نص مدونة السلوك بعد التعديل الثاني', null, true) \g /dev/null
+select t.ok((select count(*) from public.policy_acks where policy_id = :'pol278') = 0, 'policies (0287): the new version needs a new acknowledgement');
+select t.ok((select count(*) from public.policy_ack_log where policy_id = :'pol278' and version = 1) = 1, 'policies (0287): editing the text never deletes the acknowledgement of version 1');
+select t.ok((select count(*) from public.policy_versions where policy_id = :'pol278') = 2 and (select body from public.policy_versions where policy_id = :'pol278' and version = 1) = 'نص مدونة السلوك الأول للمنشأة',
+  'policies (0287): both versions are kept with their text');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278e', false); set role authenticated;
+select public.policy_ack(:'pol278') \g /dev/null
+reset role;
+select set_config('request.jwt.claim.sub', :'u278h', false); set role authenticated;
+select t.ok((select jsonb_agg(x->>'version' order by x->>'version') from jsonb_array_elements((public.policy_history(:'pol278'))->'acks') x) = '["1", "2"]'::jsonb,
+  'policies (0287): the history shows which version the employee acknowledged, each time');
+-- targeting, yearly acknowledgement and the quiz
+select public.policy_save(:'c278', null, 'سياسة الصلاحيات المالية 278', null, 'لا يعتمد الموظف مستندا أعده بنفسه', null, true) as pol278b \gset
+select public.policy_settings_set(:'pol278b', array[:'d278s']::uuid[], true, '[{"q":"هل تعتمد مستندا أعددته؟","options":["نعم","لا"],"answer":1}]');
+select t.ok((select quiz::text !~ 'answer' from public.policies where id = :'pol278b'), 'policies (0287): employees see the questions, never the answers');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278e', false); set role authenticated;
+select t.err($$select public.policy_ack('$$ || :'pol278b' || $$', '[1]')$$, 'لا تخص', 'policies (0287): a policy targeted to another department is not acknowledged');
+select t.ok((select count(*) from public.policy_quiz_keys) = 0, 'policies (0287): the answer key is hidden from employees');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278b', false); set role authenticated;
+select t.err($$select public.policy_ack('$$ || :'pol278b' || $$', '[0]')$$, 'لم تجتز', 'policies (0287): a wrong answer fails the comprehension quiz');
+select t.ok((public.policy_ack(:'pol278b', '[1]'))->>'score' = '100', 'policies (0287): the right answer acknowledges with the score');
+reset role;
+update public.policy_ack_log set ack_year = ack_year - 1 where policy_id = :'pol278b';
+select t.ok((select count(*) from public.policy_acks where policy_id = :'pol278b') = 0, 'policies (0287): a yearly policy needs this year''s acknowledgement');
+-- drafts with two approvers
+select set_config('request.jwt.claim.sub', :'u278co', false); set role authenticated;
+select public.policy_draft_save(:'c278', null, :'pol278', 'مدونة السلوك 278', 'Code of conduct', 'نص مدونة السلوك الثالث بعد المراجعة', null, 'تحديث الهدايا') as dr278 \gset
+select public.policy_draft_submit(:'dr278', array[:'u278o', :'u278a']::uuid[]);
+select t.err($$select public.policy_draft_publish('$$ || :'dr278' || $$')$$, 'بعد اعتماد', 'policies (0287): a draft is not published before every approver approves');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278o', false); set role authenticated;
+select t.ok(public.policy_draft_vote(:'dr278', true) = 'in_review', 'policies (0287): one of two approvals keeps the draft in review');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278a', false); set role authenticated;
+select t.ok(public.policy_draft_vote(:'dr278', true) = 'approved', 'policies (0287): the second approval approves it');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278co', false); set role authenticated;
+select public.policy_draft_publish(:'dr278') \g /dev/null
+select t.ok((select version = 3 and approved_by_name is not null from public.policies where id = :'pol278') and (select count(*) from public.policy_ack_log where policy_id = :'pol278') = 2,
+  'policies (0287): publishing makes version 3 with its approvers, older acknowledgements stay');
+select public.policy_exception_request(:'pol278', :'e278b', null, 'مندوب مبيعات يحتاج قبول ضيافة عشاء عمل', current_date, current_date + 30) as px278 \gset
+select t.err($$select public.policy_exception_decide('$$ || :'px278' || $$', true, null)$$, 'طلبك', 'policies (0287): nobody decides his own exception request');
+reset role;
+
+-- 4. risks: residual score, appetite, history, KRIs
+select set_config('request.jwt.claim.sub', :'u278a', false); set role authenticated;
+insert into public.risks(company_id, title, category, likelihood, impact, res_likelihood, res_impact, control_eff) values (:'c278', 'تأخر تحصيل الذمم 278', 'financial', 5, 4, 4, 4, 'weak') returning id as rk278 \gset
+insert into public.risk_appetite(company_id, category, max_score, statement, approved_by_name, approved_on) values (:'c278', 'financial', 12, 'لا نقبل مخاطر مالية متبقية فوق 12', 'مزور', current_date) returning id as ap278 \gset
+select t.ok((select approved_on is null and approved_by_name is null from public.risk_appetite where id = :'ap278'), 'risks (0287): an appetite cannot be entered as already approved');
+select t.ok((select count(*) from public.risk_over_appetite(:'c278') where risk_id = :'rk278') = 1, 'risks (0287): a residual score (16) above the appetite (12) is escalated');
+update public.risks set res_likelihood = 3, res_impact = 3 where id = :'rk278';
+select t.ok((select count(*) from public.risk_over_appetite(:'c278')) = 0 and (select count(*) from public.risk_assessments where risk_id = :'rk278') = 2,
+  'risks (0287): within appetite after the new assessment; the history keeps both assessments');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278o', false); set role authenticated;
+select public.risk_appetite_approve(:'ap278');
+select t.ok((select approved_on = public.riyadh_today() from public.risk_appetite where id = :'ap278'), 'risks (0287): the owner approves the appetite');
+insert into public.grc_kris(company_id, risk_id, name, metric, direction, warn, limit_val) values (:'c278', :'rk278', 'نسبة السعودة 278', 'saudization', 'below', 60, 55) returning id as kri278 \gset
+insert into public.grc_kris(company_id, name, metric, warn, limit_val) values (:'c278', 'دوران الموظفين 278', 'turnover', 30, 40) returning id as kri278t \gset
+update public.risks set review_on = current_date + 60 where id = :'rk278';
+select public.kri_refresh(:'c278') \g /dev/null
+select t.ok((select last_value = 50 and last_level = 'breach' from public.grc_kris where id = :'kri278') and (select review_on = public.riyadh_today() from public.risks where id = :'rk278'),
+  'risks (0287): KRI from live data (1 of 2 staff Saudi = 50%) breaches and brings the risk''s review to today');
+select t.ok((select last_value = 50 from public.grc_kris where id = :'kri278t'), 'risks (0287): turnover = 1 leaver in 12 months / 2 staff = 50%');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278e', false); set role authenticated;
+select t.ok((select count(*) from public.risks where company_id = :'c278') = 0 and (select count(*) from public.grc_kris where company_id = :'c278') = 0, 'risks (0287): an employee reads no risk or KRI');
+select t.err($$select public.kri_refresh('$$ || :'c278' || $$')$$, '42501|غير مصرح', 'risks (0287): an employee cannot run the KRIs');
+reset role;
+
+-- 5. controls and tests (RACM)
+select set_config('request.jwt.claim.sub', :'u278co', false); set role authenticated;
+insert into public.grc_obligations(company_id, title, source, article, frequency) values (:'c278', 'حفظ سجلات العاملين', 'نظام العمل', 'المادة 52', 'annual') returning id as ob278 \gset
+select t.err($$insert into public.grc_obligations(company_id, title, source) values ('$$ || :'c278' || $$', 'متطلب بلا مصدر', '')$$, 'check|source', 'compliance (0287): an obligation needs its official source');
+insert into public.grc_obligation_checks(company_id, obligation_id, status, evidence) values (:'c278', :'ob278', 'partial', 'ملفات 3 موظفين ناقصة');
+select t.ok((select status = 'partial' and next_due = (public.riyadh_today() + interval '1 year')::date and code like 'OB-%' from public.grc_obligations where id = :'ob278'),
+  'compliance (0287): a check sets the status and the next due date by frequency');
+select t.err($$update public.grc_obligation_checks set status = 'compliant' where obligation_id = '$$ || :'ob278' || $$'$$, 'permission|denied', 'compliance (0287): a recorded check is not rewritten');
+insert into public.grc_controls(company_id, title, process, kind, frequency, key_control) values (:'c278', 'مطابقة البنك شهريا', 'النقدية', 'detective', 'monthly', true) returning id as ct278 \gset
+insert into public.grc_links(company_id, control_id, obligation_id) values (:'c278', :'ct278', :'ob278');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278au', false); set role authenticated;
+insert into public.grc_links(company_id, control_id, risk_id) values (:'c278', :'ct278', :'rk278');
+insert into public.grc_control_tests(company_id, control_id, kind, sample_size, exceptions, result) values (:'c278', :'ct278', 'operating', 12, 2, 'partial');
+select t.ok((select operating = 'partial' and last_tested = public.riyadh_today() and next_test is not null from public.grc_controls where id = :'ct278'), 'controls (0287): a test sets the operating effectiveness and the next test');
+select t.err($$insert into public.grc_control_tests(company_id, control_id, sample_size, exceptions, result) values ('$$ || :'c278' || $$', '$$ || :'ct278' || $$', 2, 5, 'effective')$$, 'check', 'controls (0287): exceptions cannot exceed the sample');
+reset role;
+
+-- 6. audit: plan, working papers, findings follow-up, lock after report
+select set_config('request.jwt.claim.sub', :'u278au', false); set role authenticated;
+insert into public.audit_universe(company_id, name, risk_rating) values (:'c278', 'دورة المشتريات', 'high') returning id as un278 \gset
+insert into public.audit_plans(company_id, year, status, approved_by_name) values (:'c278', extract(year from current_date)::int, 'approved', 'أنا') returning id as pl278 \gset
+select t.ok((select status = 'draft' and approved_by_name is null from public.audit_plans where id = :'pl278'), 'audit (0287): a plan cannot be entered as approved');
+insert into public.audit_plan_items(company_id, plan_id, universe_id, title, quarter, planned_hours) values (:'c278', :'pl278', :'un278', 'تدقيق المشتريات', 1, 80) returning id as pi278 \gset
+select t.err($$select public.audit_plan_approve('$$ || :'pl278' || $$')$$, '42501|يعتمد', 'audit (0287): the auditors do not approve their own plan');
+update public.audit_engagements set plan_item_id = :'pi278', status = 'fieldwork' where id = :'eng278';
+insert into public.audit_steps(company_id, engagement_id, seq, procedure, conclusion) values (:'c278', :'eng278', 1, 'مطابقة أوامر الشراء مع جدول الصلاحيات', 'exception') returning id as st278 \gset
+select public.audit_step_sign(:'st278', 'prepare');
+select t.err($$select public.audit_step_sign('$$ || :'st278' || $$', 'review')$$, 'غير من أعد', 'audit (0287): the preparer cannot review his own working paper');
+insert into public.audit_findings(company_id, engagement_id, title, rating, recommendation, owner_user, due) values (:'c278', :'eng278', 'أوامر شراء فوق الصلاحية', 'high', 'تطبيق جدول الصلاحيات آليا', :'u278e', current_date + 30) returning id as f278 \gset
+insert into public.audit_doc_requests(company_id, engagement_id, to_user, text, due) values (:'c278', :'eng278', :'u278e', 'أرسل أوامر الشراء للربع الأول', current_date + 7) returning id as dq278 \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u278au2', false); set role authenticated;
+select public.audit_step_sign(:'st278', 'review', 'مراجعة');
+select t.ok((select reviewed_at is not null from public.audit_steps where id = :'st278'), 'audit (0287): another auditor reviews the working paper');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278o', false); set role authenticated;
+select public.audit_plan_approve(:'pl278', 'لجنة المراجعة');
+select t.ok((select status = 'approved' from public.audit_plans where id = :'pl278'), 'audit (0287): the owner (audit committee) approves the annual plan');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278e', false); set role authenticated;
+select t.ok(jsonb_array_length((public.my_findings(:'c278'))->'findings') = 1 and jsonb_array_length((public.my_findings(:'c278'))->'requests') = 1, 'audit (0287): the finding''s owner sees his finding and the document request');
+select t.ok(((public.grc_bell(:'c278'))->>'findings')::int = 1 and ((public.grc_bell(:'c278'))->>'doc_requests')::int = 1, 'audit (0287): ... and the bell tells him');
+select t.ok((select count(*) from public.audit_findings) = 1, 'audit (0287): he reads only his own finding');
+update public.audit_findings set status = 'closed' where id = :'f278';
+select t.ok((select status from public.audit_findings where id = :'f278') = 'open', 'audit (0287): the owner cannot close the finding himself');
+select t.err($$select public.finding_respond('$$ || :'f278' || $$', 'خطة', null, null, true)$$, 'دليل', 'audit (0287): asking for closure needs evidence');
+select public.finding_respond(:'f278', 'ربط أوامر الشراء بمسارات الاعتماد', 'نوافق', 'تقرير مسارات الاعتماد بعد التفعيل', true);
+select public.finding_extend(:'f278', current_date + 60, 'انتظار تحديث النظام');
+select public.doc_request_reply(:'dq278', 'أرفقت الملف', 'po.pdf', 'application/pdf', 'JVBERi0xLjQgdGVzdA==');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278au', false); set role authenticated;
+select public.finding_extend_decide(:'f278', true);
+select t.ok((select due = current_date + 60 and orig_due = current_date + 30 and status = 'verifying' from public.audit_findings where id = :'f278'), 'audit (0287): the extension is approved and the original date kept');
+select t.ok((select count(*) from public.audit_evidence where engagement_id = :'eng278') = 1, 'audit (0287): the document provided becomes evidence of the engagement');
+update public.audit_engagements set status = 'reported' where id = :'eng278';
+select t.err($$update public.audit_findings set recommendation = 'توصية بعد الإصدار' where id = '$$ || :'f278' || $$'$$, 'صدر تقرير', 'audit (0287): an issued report''s finding is not rewritten');
+select t.err($$update public.audit_findings set rating = 'low' where id = '$$ || :'f278' || $$'$$, 'صدر تقرير', 'audit (0287): ... even by the auditors');
+select public.finding_verify(:'f278', true, 'تحقق من التفعيل');
+select t.ok((select status = 'closed' and closed_on is not null and verified_by_name is not null from public.audit_findings where id = :'f278'), 'audit (0287): the auditor verifies and closes');
+select t.ok((select report_on = public.riyadh_today() from public.audit_engagements where id = :'eng278'), 'audit (0287): the report date is recorded');
+reset role;
+
+-- 7. continuous monitoring and samples
+select set_config('request.jwt.claim.sub', :'u278o', false); set role authenticated;
+insert into public.parties(company_id, kind, name) values (:'c278', 'customer', 'عميل الحوكمة 278') returning id as k278 \gset
+insert into public.parties(company_id, kind, name) values (:'c278', 'supplier', 'مورد الحوكمة 278') returning id as s278 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c278', 'G278', 'خدمة', 'service', 'خدمة', 1000) returning id as it278 \gset
+select public.post_sales_invoice(:'c278', jsonb_build_object('party', :'k278', 'date', current_date - 3, 'lines', jsonb_build_array(jsonb_build_object('item', :'it278', 'qty', 1, 'price', 1000, 'vat', 15)))) as si278 \gset
+reset role;
+set session_replication_role = replica; update public.sales_invoices set status = 'void' where id = :'si278'; set session_replication_role = origin;
+select set_config('request.jwt.claim.sub', :'u278au', false); set role authenticated;
+select t.ok(public.ccm_scan(:'c278') >= 1, 'monitoring (0287): the scan collects exceptions');
+select t.ok((select count(*) from public.grc_exceptions where company_id = :'c278' and rule = 'void_sales') = 1, 'monitoring (0287): a void invoice is collected as an exception');
+select t.ok(public.ccm_scan(:'c278') = 0, 'monitoring (0287): a second scan adds nothing twice');
+select id as x278 from public.grc_exceptions where company_id = :'c278' and rule = 'void_sales' \gset
+select public.ccm_review(:'x278', 'justified', 'إلغاء بطلب العميل موثق');
+insert into public.audit_engagements(company_id, title) values (:'c278', 'تدقيق المبيعات 278') returning id as eng278b \gset
+reset role;
+set session_replication_role = replica; update public.sales_invoices set status = 'posted' where id = :'si278'; set session_replication_role = origin;
+select set_config('request.jwt.claim.sub', :'u278au', false); set role authenticated;
+select t.ok(public.audit_sample_draw(:'eng278b', 'sales_invoices', current_date - 30, current_date, 5) = 1 and public.audit_sample_draw(:'eng278b', 'sales_invoices', current_date - 30, current_date, 5) = 0,
+  'audit (0287): a random sample is drawn from Waad''s invoices, never twice the same');
+reset role;
+
+-- 8. PDPL, gifts, conflicts, vendors, BCM
+select set_config('request.jwt.claim.sub', :'u278o', false); set role authenticated;
+select public.grc_settings_set(:'c278', '{"dsr_days": 20, "breach_hours": 48, "gift_limit": 200}');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278co', false); set role authenticated;
+insert into public.pdpl_requests(company_id, subject_name, kind, received_on) values (:'c278', 'صاحب بيانات', 'access', current_date - 25) returning id as dsr278 \gset
+select t.ok((select due_on = current_date - 5 and no like 'DSR-%' from public.pdpl_requests where id = :'dsr278'), 'privacy (0287): the request''s due date follows the company''s setting');
+insert into public.pdpl_breaches(company_id, description, discovered_at) values (:'c278', 'إرسال كشف رواتب لبريد خاطئ', now() - interval '50 hours') returning id as br278 \gset
+select t.ok((select notify_by < now() from public.pdpl_breaches where id = :'br278') and ((public.grc_bell(:'c278'))->>'breach_notify')::int = 1, 'privacy (0287): the notification window (setting) is tracked and alerted');
+select t.err($$select public.grc_settings_set('$$ || :'c278' || $$', '{"dsr_days": 10}')$$, '42501|غير مصرح', 'privacy (0287): only the owner/admin change the settings');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278e', false); set role authenticated;
+select public.gift_declare(:'c278', '{"direction":"received","counterparty":"مورد الحوكمة","description":"قلم","value":150}') as g278a \gset
+select public.gift_declare(:'c278', '{"direction":"received","counterparty":"مورد الحوكمة","description":"ساعة","value":900}') as g278b \gset
+select t.ok((select count(*) from public.grc_gifts where needs_approval) = 1 and (select count(*) from public.grc_gifts) = 2, 'ethics (0287): a gift above the limit needs approval; the employee sees his own');
+select t.ok((select count(*) from public.pdpl_requests) = 0, 'privacy (0287): an employee reads no data-subject request');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278co', false); set role authenticated;
+select public.grc_sensitive_set(:'c278', :'e278', true, 'يعتمد المشتريات');
+select id as gg278 from public.grc_gifts where no = :'g278b' \gset
+select public.gift_decide(:'gg278', 'returned', 'تُعاد الهدية للمورد');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278e', false); set role authenticated;
+select t.ok(((public.grc_bell(:'c278'))->>'coi_due')::int = 1, 'ethics (0287): an employee in a sensitive position is asked for his yearly disclosure');
+select public.coi_declare(:'c278', false, null, null);
+select t.ok(((public.grc_bell(:'c278'))->>'coi_due')::int = 0, 'ethics (0287): ... until he discloses');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278a', false); set role authenticated;
+insert into public.vendor_risk(company_id, party_id, tier, data_access) values (:'c278', :'s278', 'critical', true) returning id as vr278 \gset
+insert into public.vendor_assessments(company_id, vendor_id, score, result) values (:'c278', :'vr278', 72, 'conditional');
+select t.ok((select status = 'conditional' and score = 72 and next_review = (public.riyadh_today() + interval '12 months')::date from public.vendor_risk where id = :'vr278'), 'vendors (0287): the assessment sets the status, score and next review');
+select t.err($$insert into public.vendor_risk(company_id, party_id) values ('$$ || :'c278' || $$', '$$ || :'k278' || $$')$$, 'مورد', 'vendors (0287): only suppliers');
+insert into public.bcm_plans(company_id, title, strategy) values (:'c278', 'خطة استمرارية المالية', 'العمل من الفرع الثاني') returning id as bp278 \gset
+update public.bcm_plans set strategy = 'العمل عن بعد' where id = :'bp278';
+select t.ok((select version from public.bcm_plans where id = :'bp278') = 2, 'continuity (0287): a changed plan rises a version');
+select t.ok((public.grc_dashboard(:'c278'))->'findings'->>'open' = '0' and (public.grc_dashboard(:'c278'))->'whistle'->>'total' = '1', 'dashboard (0287): one report for the audit committee');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278x', false); set role authenticated;
+select t.err($$select public.grc_dashboard('$$ || :'c278' || $$')$$, '42501|غير مصرح', 'dashboard (0287): an outsider gets nothing');
+select t.ok(t.leak_tables(:'c278') = '', 'grc (0287): an outsider reads no row of the company', t.leak_tables(:'c278'));
+reset role;
+select set_config('request.jwt.claim.sub', :'u278e', false); set role authenticated;
+select t.ok(t.leak_tables(:'c278') !~ '(^| )(risks|risk_[a-z_]+|audit_engagements|audit_plans|audit_plan_items|audit_universe|audit_steps|audit_evidence|audit_samples|grc_obligations|grc_obligation_checks|grc_reg_changes|grc_controls|grc_links|grc_control_tests|grc_kris|grc_kri_values|grc_exceptions|pdpl_[a-z_]+|bcm_[a-z_]+|vendor_[a-z_]+|policy_versions|policy_quiz_keys|policy_drafts|wb_[a-z_]+)\(',
+  'grc (0287): an employee reads none of the GRC registers', t.leak_tables(:'c278'));
+reset role;
+
+-- 9. board minutes: circulate, approve, sign, lock
+select set_config('request.jwt.claim.sub', :'u278o', false); set role authenticated;
+insert into public.gov_bodies(company_id, name, kind) values (:'c278', 'مجلس الإدارة 278', 'board') returning id as gb278 \gset
+insert into public.gov_members(company_id, body_id, name, role, user_id) values (:'c278', :'gb278', 'عضو المجلس', 'member', :'u278b') returning id as gm278 \gset
+insert into public.gov_meetings(company_id, body_id, at, status, minutes) values (:'c278', :'gb278', now() - interval '2 days', 'held', 'محضر الاجتماع الأول للمجلس') returning id as mt278 \gset
+select public.gov_minutes_circulate(:'mt278');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278b', false); set role authenticated;
+select t.ok(((public.grc_bell(:'c278'))->>'minutes')::int = 1, 'minutes (0287): the member is told a draft waits for him');
+select public.gov_minutes_act(:'mt278', 'comment', 'تصحيح اسم الحاضر');
+select public.gov_minutes_act(:'mt278', 'sign');
+select t.ok(((public.grc_bell(:'c278'))->>'minutes')::int = 0, 'minutes (0287): signed (with approval) the alert goes');
+reset role;
+select set_config('request.jwt.claim.sub', :'u278o', false); set role authenticated;
+select t.ok((select bool_and((m->>'approved')::boolean and m->>'signed' is not null) from jsonb_array_elements((public.gov_minutes_state(:'mt278'))->'members') m), 'minutes (0287): the secretariat sees each member''s approval and signature');
+select public.gov_minutes_finalize(:'mt278');
+select t.err($$update public.gov_meetings set minutes = 'نص آخر' where id = '$$ || :'mt278' || $$'$$, 'اعتُمد المحضر', 'minutes (0287): approved minutes are locked');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+-- ================= PURCHASING GAPS (0288) =================
+insert into auth.users(id, email) values ('00000000-0000-0000-0288-000000000001', 'own279@test'), ('00000000-0000-0000-0288-000000000002', 'fin279@test'),
+  ('00000000-0000-0000-0288-000000000003', 'buy279@test'), ('00000000-0000-0000-0288-000000000004', 'buy279b@test'), ('00000000-0000-0000-0288-000000000005', 'head279@test');
+\set u279o '00000000-0000-0000-0288-000000000001'
+\set u279f '00000000-0000-0000-0288-000000000002'
+\set u279b '00000000-0000-0000-0288-000000000003'
+\set u279c '00000000-0000-0000-0288-000000000004'
+\set u279h '00000000-0000-0000-0288-000000000005'
+select set_config('request.jwt.claim.sub', :'u279o', false); set role authenticated;
+select public.create_company('منشأة مشتريات 0288', '300000000288003', '1010288000') as c279 \gset
+reset role;
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport)
+  values (:'c279', '279', 'مدير تقنية المعلومات', true, 'm', 'مدير', '2020-01-01', 10000, 2500, 500) returning id as e279h \gset
+insert into public.departments(company_id, name, head_id) values (:'c279', 'تقنية المعلومات 279', :'e279h') returning id as d279 \gset
+update public.employees set department_id = :'d279' where id = :'e279h';
+insert into public.members(company_id, user_id, role) values (:'c279', :'u279f', 'finance'), (:'c279', :'u279b', 'accountant'), (:'c279', :'u279c', 'accountant');
+insert into public.members(company_id, user_id, role, employee_id) values (:'c279', :'u279h', 'employee', :'e279h');
+insert into public.member_perms(company_id, user_id, perm) select :'c279', u, p from unnest(array['purch','stock','items']) p, unnest(array[:'u279b', :'u279c']::uuid[]) u;
+update public.companies set purchase_requesters = 'all' where id = :'c279';
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+insert into public.parties(company_id, kind, name, email, phone, iban) values (:'c279', 'supplier', 'مورد الحسابات 279', 'sup279@test.sa', '0500000288', 'SA0380000000608010167519') returning id as s279a \gset
+insert into public.parties(company_id, kind, name, email) values (:'c279', 'supplier', 'مورد ثان 279', 'sup279b@test.sa') returning id as s279b \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, purchase_price) values (:'c279', 'LAP', 'حاسب محمول', 'stock', 'حبة', 5000, 3000) returning id as i279 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, purchase_price) values (:'c279', 'PAP', 'ورق تصوير', 'stock', 'كرتون', 120, 50) returning id as i279p \gset
+reset role;
+
+-- settings: buyers set the operational ones; the controls are the managers'
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+select public.purch_settings_set(:'c279', '{"pa_alert_pct": 75, "expedite_days": 5}');
+select t.ok((select pa_alert_pct = 75 and expedite_days = 5 from public.purch_settings where company_id = :'c279'), 'purchasing (0288): a buyer sets the alert settings');
+select t.err($$select public.purch_settings_set('$$ || :'c279' || $$', '{"iban_hold_days": 3}')$$, '42501|للمالك', 'purchasing (0288): ... but not the payment hold after an IBAN change');
+reset role;
+
+-- 1. IBAN change control
+select t.ok(public.iban_valid('SA0380000000608010167519') and not public.iban_valid('SA0380000000608010167518') and not public.iban_valid('SA03800000006080101675'),
+  'IBAN (0288): the mod-97 check accepts a real Saudi IBAN and refuses one wrong digit or a short one');
+select t.ok((select count(*) = 1 from public.party_iban_changes where party_id = :'s279a' and status = 'initial' and new_iban = 'SA0380000000608010167519'), 'IBAN (0288): a new supplier''s first account goes in the history');
+select count(*) as mo279 from public.mail_outbox where company_id = :'c279' and kind = 'supiban' \gset
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+update public.parties set iban = 'SA4420000001234567891234', email = 'fraud@evil.test' where id = :'s279a';
+reset role;
+select t.ok((select iban = 'SA0380000000608010167519' and email = 'fraud@evil.test' from public.parties where id = :'s279a')
+  and (select count(*) = 1 from public.party_iban_changes where party_id = :'s279a' and status = 'pending' and new_iban = 'SA4420000001234567891234' and requested_by = :'u279b' and notified_to = 'sup279@test.sa'),
+  'IBAN (0288): editing a supplier''s IBAN keeps the old account and opens a pending change (the other fields save)');
+select t.ok((select count(*) = :'mo279'::int + 1 from public.mail_outbox where company_id = :'c279' and kind = 'supiban' and to_email = 'sup279@test.sa' and payload->>'stage' = 'requested' and payload->>'new' like 'SA44%1234'),
+  'IBAN (0288): the supplier is told at the address on record before the edit, with the new account masked');
+select id as ic279 from public.party_iban_changes where party_id = :'s279a' and status = 'pending' \gset
+select t.err($$insert into public.payments(company_id, no, direction, party_id, date, amount, account_code) values ('$$ || :'c279' || $$', 'PV-T279', 'out', '$$ || :'s279a' || $$', current_date, 100, '1120')$$,
+  'بانتظار الاعتماد', 'IBAN (0288): no payment goes out to the supplier while the change waits');
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+select t.err($$select public.iban_change_request('$$ || :'s279a' || $$', 'SA0380000000608010167518', 'خطاب البنك')$$, 'غير صحيح', 'IBAN (0288): a mistyped IBAN is refused');
+select t.err($$select public.iban_change_decide('$$ || :'ic279' || $$', true)$$, '42501|مصرح', 'IBAN (0288): a buyer cannot approve a bank account change');
+select t.ok((select count(*) = 1 from public.party_iban_changes where id = :'ic279'), 'IBAN (0288): the buyer sees the change history');
+reset role;
+-- finance asks a new change (replacing the buyer's): it cannot approve its own request
+select set_config('request.jwt.claim.sub', :'u279f', false); set role authenticated;
+select public.iban_change_request(:'s279a', 'SA4615000000608010167001', 'خطاب البنك بتاريخ اليوم', 'البلاد') as ic279b \gset
+select t.ok((select status = 'cancelled' from public.party_iban_changes where id = :'ic279'), 'IBAN (0288): a new request replaces the pending one');
+select t.err($$select public.iban_change_decide('$$ || :'ic279b' || $$', true)$$, 'بنفسك', 'IBAN (0288): the one who asked cannot approve (a second person approves)');
+reset role;
+select set_config('request.jwt.claim.sub', :'u279o', false); set role authenticated;
+select t.err($$select public.iban_change_decide('$$ || :'ic279b' || $$', false)$$, 'سبب الرفض', 'IBAN (0288): a rejection needs a reason');
+select public.iban_change_decide(:'ic279b', true, 'تحققنا هاتفيا من المورد');
+reset role;
+select t.ok((select iban = 'SA4615000000608010167001' and bank_name = 'البلاد' from public.parties where id = :'s279a')
+  and (select status = 'approved' and decided_by = :'u279o' from public.party_iban_changes where id = :'ic279b')
+  and exists(select 1 from public.mail_outbox where ref_id = :'ic279b' and payload->>'stage' = 'approved' and to_email = 'fraud@evil.test'),
+  'IBAN (0288): the owner approves: the account changes, the history records who and when, the supplier is told');
+select t.ok(public.party_pay_hold(:'s279a') is null, 'IBAN (0288): once approved (no hold days) the supplier can be paid');
+select set_config('request.jwt.claim.sub', :'u279f', false); set role authenticated;
+select public.purch_settings_set(:'c279', '{"iban_hold_days": 2}');
+reset role;
+select t.err($$insert into public.payments(company_id, no, direction, party_id, date, amount, account_code) values ('$$ || :'c279' || $$', 'PV-T279B', 'out', '$$ || :'s279a' || $$', current_date, 100, '1120')$$,
+  'مؤخرا', 'IBAN (0288): with hold days a payment waits after an approved change');
+select set_config('request.jwt.claim.sub', :'u279f', false); set role authenticated;
+select public.purch_settings_set(:'c279', '{"iban_hold_days": 0}');
+reset role;
+select t.err($$delete from public.party_iban_changes where id = '$$ || :'ic279b' || $$'$$, 'لا يُحذف', 'IBAN (0288): the history cannot be deleted');
+select t.err($$update public.party_iban_changes set new_iban = 'SA0380000000608010167519' where id = '$$ || :'ic279b' || $$'$$, 'لا يُعدَّل', 'IBAN (0288): ... nor rewritten');
+select set_config('request.jwt.claim.sub', '99999999-9999-9999-9999-999999999999', false); set role authenticated;
+select t.ok((select count(*) from public.party_iban_changes where company_id = :'c279') = 0, 'IBAN (0288): an outsider sees no change');
+select t.err($$select public.iban_change_request('$$ || :'s279a' || $$', 'SA0380000000608010167519', 'دخيل')$$, '42501|مصرح', 'IBAN (0288): an outsider cannot request a change');
+reset role;
+
+-- 2. supplier status and block list
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+select t.err($$update public.parties set sup_status = 'blocked' where id = '$$ || :'s279b' || $$'$$, 'تأهيل الموردين', 'supplier status (0288): the status changes only through the qualification screen');
+select t.err($$select public.supplier_status_set('$$ || :'s279b' || $$', 'blocked')$$, 'سبب', 'supplier status (0288): a block needs a reason');
+select public.supplier_status_set(:'s279b', 'blocked', 'غش في التوريد');
+select t.err($$select public.po_save_wh('$$ || :'c279' || $$', '{"party":"$$ || :'s279b' || $$","lines":[{"item":"$$ || :'i279p' || $$","qty":1,"price":50}]}')$$, 'محظور', 'supplier status (0288): a blocked supplier gets no purchase order');
+select public.rfq_save(:'c279', jsonb_build_object('title', 'توريد ورق', 'lines', jsonb_build_array(jsonb_build_object('item', :'i279p', 'qty', 10)))) as rq279x \gset
+select t.err($$select public.rfq_invite('$$ || :'rq279x' || $$', '$$ || :'s279b' || $$')$$, 'محظور|اختر المورد', 'supplier status (0288): ... and no RFQ link');
+select t.err($$select public.supplier_status_set('$$ || :'s279b' || $$', 'approved')$$, '42501|للمالك', 'supplier status (0288): a buyer cannot lift a block');
+reset role;
+select set_config('request.jwt.claim.sub', :'u279o', false); set role authenticated;
+select public.supplier_status_set(:'s279b', 'approved', 'تمت التسوية');
+reset role;
+select t.ok((select sup_status = 'approved' from public.parties where id = :'s279b') and (select count(*) = 2 from public.supplier_status_log where party_id = :'s279b'),
+  'supplier status (0288): the owner lifts it; every change is logged');
+select set_config('request.jwt.claim.sub', :'u279o', false); set role authenticated;
+select public.purch_settings_set(:'c279', '{"qual_required": true}');
+insert into public.parties(company_id, kind, name) values (:'c279', 'supplier', 'مورد جديد غير مؤهل') returning id as s279n \gset
+select t.ok((select sup_status = 'pending' from public.parties where id = :'s279n'), 'qualification (0288): with qualification on, a new supplier starts pending');
+select t.err($$select public.po_save_wh('$$ || :'c279' || $$', '{"party":"$$ || :'s279n' || $$","lines":[{"item":"$$ || :'i279p' || $$","qty":1,"price":50}]}')$$, 'لم يُؤهَّل', 'qualification (0288): ... and gets no order until qualified');
+select public.purch_settings_set(:'c279', '{"qual_required": false, "reg_docs": ["cr","iban"]}');
+reset role;
+
+-- 3. registration link and review
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+select public.supplier_reg_link(:'c279') as rg279 \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+select t.err($$select * from public.supplier_reg_links$$, 'permission denied', 'registration (0288): staff cannot read the link table');
+reset role;
+set role anon;
+select t.ok((public.supplier_reg_view(:'rg279')->>'company') = 'منشأة مشتريات 0288' and public.supplier_reg_view(:'rg279')->'docs' ? 'cr', 'registration (0288): the public link shows the company and the documents it asks for');
+select t.err($$select public.supplier_reg_submit('$$ || :'rg279' || $$', '{"name":"مؤسسة التوريد","cr_no":"1010999999","phone":"0501234567","email":"new@sup.sa","iban":"SA0380000000608010167519","files":[]}')$$,
+  'المستندات المطلوبة', 'registration (0288): the required documents must be attached');
+select public.supplier_reg_submit(:'rg279', '{"name":"مؤسسة التوريد","cr_no":"1010999999","phone":"0501234567","email":"new@sup.sa","iban":"SA0380000000608010167519","size_class":"small","lc_pct":40,
+  "files":[{"kind":"cr","no":"1010999999","expiry":"2099-01-01","name":"cr.pdf","mime":"application/pdf","data":"JVBERi0xLjQK"},{"kind":"iban","name":"iban.pdf","mime":"application/pdf","data":"JVBERi0xLjQK"}]}') as rn279 \gset
+select t.err($$select public.supplier_reg_view('$$ || repeat('a', 64) || $$')$$, 'غير صالح', 'registration (0288): a wrong link shows nothing');
+reset role;
+select id as ap279 from public.supplier_applications where company_id = :'c279' and no = :'rn279' \gset
+select t.ok((select count(*) = 2 from public.supplier_files where application_id = :'ap279') and :'rn279' like 'SREG-%', 'registration (0288): the application and its documents wait for review');
+select set_config('request.jwt.claim.sub', '99999999-9999-9999-9999-999999999999', false); set role authenticated;
+select t.err($$select public.supplier_app_decide('$$ || :'ap279' || $$', 'approved')$$, '42501|مصرح', 'registration (0288): an outsider cannot approve an application');
+reset role;
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+select t.err($$select public.supplier_app_decide('$$ || :'ap279' || $$', 'rejected')$$, 'سبب', 'registration (0288): a rejection needs a reason');
+select public.supplier_app_decide(:'ap279', 'approved', 'مستوفٍ', '{"cr":true,"iban":true}', 85) as sp279 \gset
+reset role;
+select t.ok((select kind = 'supplier' and sup_status = 'approved' and iban = 'SA0380000000608010167519' and size_class = 'small' and local_content_pct = 40 from public.parties where id = :'sp279')
+  and (select count(*) = 2 from public.supplier_files where party_id = :'sp279') and exists(select 1 from public.party_iban_changes where party_id = :'sp279' and source = 'registration')
+  and exists(select 1 from public.mail_outbox where kind = 'supapp' and to_email = 'new@sup.sa'),
+  'registration (0288): approval makes a qualified supplier with its documents and bank account history, and tells the applicant');
+
+-- 4. the supplier's private portal
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+select public.supplier_portal_link(:'sp279') as sl279 \gset
+select public.po_save_wh(:'c279', jsonb_build_object('party', :'sp279', 'expected', current_date + 10, 'lines', jsonb_build_array(jsonb_build_object('item', :'i279p', 'qty', 20, 'price', 48)))) as po279s \gset
+select id as pl279s from public.purchase_order_lines where order_id = :'po279s' \gset
+reset role;
+set role anon;
+select t.ok(jsonb_array_length(public.supplier_portal_view(:'sl279')->'orders') = 1 and (public.supplier_portal_view(:'sl279')->'supplier'->>'iban') like 'SA03%7519',
+  'supplier portal (0288): the supplier sees its open orders and its masked account');
+select public.supplier_portal_act(:'sl279', 'confirm', jsonb_build_object('order', :'po279s', 'ref', 'SO-77', 'lines', jsonb_build_array(jsonb_build_object('line', :'pl279s', 'promised', current_date + 7))));
+select t.err($$select public.supplier_portal_act('$$ || :'sl279' || $$', 'iban', '{"iban":"SA4420000001234567891234","reason":"تغيير البنك"}')$$, 'أرفق', 'supplier portal (0288): an IBAN change needs the bank''s certificate');
+select public.supplier_portal_act(:'sl279', 'iban', '{"iban":"SA4420000001234567891234","reason":"تغيير البنك","bank":"الراجحي","file":{"name":"cert.pdf","mime":"application/pdf","data":"JVBERi0xLjQK"}}');
+reset role;
+select t.ok((select sup_confirmed_at is not null and sup_confirm_ref = 'SO-77' and sup_confirm_src = 'portal' from public.purchase_orders where id = :'po279s')
+  and (select promised_date = current_date + 7 from public.purchase_order_lines where id = :'pl279s'),
+  'supplier portal (0288): the supplier confirms the order with a promised date per line');
+select t.ok((select status = 'pending' and source = 'portal' and file_id is not null from public.party_iban_changes where party_id = :'sp279' and status = 'pending')
+  and (select iban = 'SA0380000000608010167519' from public.parties where id = :'sp279'), 'supplier portal (0288): its IBAN change waits for the company''s approval');
+
+-- 5. expediting
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+select t.ok(jsonb_array_length(public.po_expedite(:'c279', 10)) = 1 and not (public.po_expedite(:'c279', 10)->0->>'late')::boolean and (public.po_expedite(:'c279', 10)->0->>'promised')::boolean,
+  'expediting (0288): a confirmed line due within the window is listed with its promised date');
+select t.ok(jsonb_array_length(public.po_expedite(:'c279', 2)) = 0, 'expediting (0288): ... and not beyond the window');
+reset role;
+
+-- 6. tender: sealed prices, committee, split award, minutes
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+select public.rfq_save(:'c279', jsonb_build_object('title', 'مناقصة حواسيب وورق', 'reply_by', current_date + 5, 'lines', jsonb_build_array(jsonb_build_object('item', :'i279', 'qty', 4), jsonb_build_object('item', :'i279p', 'qty', 10)))) as td279 \gset
+select t.err($$select public.tender_setup('$$ || :'td279' || $$', '{"criteria":[{"name":"الجودة","weight":50},{"name":"الخبرة","weight":40}],"committee":[{"user":"$$ || :'u279h' || $$","role":"chair"}]}')$$,
+  'مجموع أوزان', 'tender (0288): criteria weights must total 100');
+select public.tender_setup(:'td279', jsonb_build_object('tech_weight', 70, 'tech_pass', 60, 'criteria', jsonb_build_array(jsonb_build_object('name', 'الجودة', 'weight', 60), jsonb_build_object('name', 'الخبرة', 'weight', 40)),
+  'committee', jsonb_build_array(jsonb_build_object('user', :'u279h', 'role', 'chair'), jsonb_build_object('user', :'u279c'))));
+select public.rfq_invite(:'td279', :'s279a') as tk279a \gset
+select public.rfq_invite(:'td279', :'sp279') as tk279b \gset
+select public.rfq_invite(:'td279', :'s279b') as tk279c \gset
+select id as tl279a from public.rfq_lines where rfq_id = :'td279' and item_id = :'i279' \gset
+select id as tl279b from public.rfq_lines where rfq_id = :'td279' and item_id = :'i279p' \gset
+reset role;
+set role anon;
+select public.rfq_portal_answer(:'tk279a', jsonb_build_object('delivery_days', 10, 'prices', jsonb_build_array(jsonb_build_object('line', :'tl279a', 'price', 3000), jsonb_build_object('line', :'tl279b', 'price', 60))));
+select public.rfq_portal_answer(:'tk279b', jsonb_build_object('delivery_days', 5, 'prices', jsonb_build_array(jsonb_build_object('line', :'tl279a', 'price', 3200), jsonb_build_object('line', :'tl279b', 'price', 45))));
+select public.rfq_portal_answer(:'tk279c', jsonb_build_object('delivery_days', 3, 'prices', jsonb_build_array(jsonb_build_object('line', :'tl279a', 'price', 2000), jsonb_build_object('line', :'tl279b', 'price', 30))));
+select public.rfq_portal_tech(:'tk279a', '{"proposal":"ضمان ثلاث سنوات","files":[{"name":"tech.pdf","mime":"application/pdf","data":"JVBERi0xLjQK"}]}');
+select t.ok((select (x->>'price')::numeric from jsonb_array_elements(public.rfq_portal_view(:'tk279a')->'lines') x where x->>'id' = :'tl279a') = 3000 and (public.rfq_portal_view(:'tk279a')->'quote'->>'total')::numeric > 0 and (public.rfq_portal_view(:'tk279a')->'quote'->>'files')::int = 1,
+  'tender (0288): the supplier still sees its own sealed prices and its technical file');
+reset role;
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.rfq_quote_lines ql join public.rfq_quotes q on q.id = ql.quote_id where q.rfq_id = :'td279')
+  and (select bool_and(total = 0 and sealed) from public.rfq_quotes where rfq_id = :'td279'), 'tender (0288): purchasing cannot see any price before the financial opening');
+select t.err($$select * from public.rfq_sealed$$, 'permission denied', 'tender (0288): the sealed envelope table is closed to everyone');
+select t.err($$select public.rfq_award((select id from public.rfq_quotes where rfq_id = '$$ || :'td279' || $$' limit 1))$$, 'الترسية ومحضرها', 'tender (0288): a tender is not awarded by the one-quote award');
+select t.err($$select public.tender_open_fin('$$ || :'td279' || $$')$$, 'أغلق التقييم', 'tender (0288): no financial opening before the technical evaluation');
+select public.tender_close(:'td279');
+reset role;
+set role anon;
+select t.err($$select public.rfq_portal_answer('$$ || :'tk279a' || $$', '{"prices":[]}')$$, 'انتهى|أُغلق', 'tender (0288): after the closing no offer changes');
+reset role;
+select id as tq279a from public.rfq_quotes where rfq_id = :'td279' and party_id = :'s279a' \gset
+select id as tq279b from public.rfq_quotes where rfq_id = :'td279' and party_id = :'sp279' \gset
+select id as tq279c from public.rfq_quotes where rfq_id = :'td279' and party_id = :'s279b' \gset
+select id as tc279q from public.rfq_criteria where rfq_id = :'td279' and name = 'الجودة' \gset
+select id as tc279x from public.rfq_criteria where rfq_id = :'td279' and name = 'الخبرة' \gset
+select set_config('request.jwt.claim.sub', :'u279f', false); set role authenticated;
+select t.err($$select public.tender_score('$$ || :'tq279a' || $$', '[]')$$, '42501|مصرح', 'tender (0288): only committee members score');
+reset role;
+select set_config('request.jwt.claim.sub', :'u279h', false); set role authenticated;
+select t.ok((public.tender_sheet(:'td279')->>'my_role') = 'chair' and jsonb_array_length(public.tender_sheet(:'td279')->'quotes') = 3 and (public.tender_sheet(:'td279')->'quotes'->0->>'total') is null,
+  'tender (0288): the chair (an ordinary employee) sees the offers without prices');
+select public.tender_score(q, jsonb_build_array(jsonb_build_object('criterion', :'tc279q', 'score', case when q = :'tq279c'::uuid then 30 else 90 end),
+  jsonb_build_object('criterion', :'tc279x', 'score', case when q = :'tq279c'::uuid then 40 else 80 end))) from unnest(array[:'tq279a', :'tq279b', :'tq279c']::uuid[]) q;
+select t.err($$select public.tender_close_tech('$$ || :'td279' || $$')$$, 'لم يكمل', 'tender (0288): the technical stage closes only when every member scored every offer');
+reset role;
+select set_config('request.jwt.claim.sub', :'u279c', false); set role authenticated;
+select public.tender_score(q, jsonb_build_array(jsonb_build_object('criterion', :'tc279q', 'score', case when q = :'tq279c'::uuid then 40 else 70 end),
+  jsonb_build_object('criterion', :'tc279x', 'score', case when q = :'tq279c'::uuid then 40 else 70 end))) from unnest(array[:'tq279a', :'tq279b', :'tq279c']::uuid[]) q;
+reset role;
+select set_config('request.jwt.claim.sub', :'u279h', false); set role authenticated;
+select public.tender_close_tech(:'td279') \g /dev/null
+reset role;
+-- members: chair 0.6×90+0.4×80 = 86, member 70 → 78; the cheap bidder: (0.6×30+0.4×40=34, 40) → 37, below the pass mark
+select t.ok((select tech_score = 78 and tech_ok from public.rfq_quotes where rfq_id = :'td279' and party_id = :'s279a') and (select tech_score = 37 and not tech_ok from public.rfq_quotes where rfq_id = :'td279' and party_id = :'s279b'),
+  'tender (0288): technical score = the members'' weighted average; the cheapest bidder fails the technical pass mark');
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+select public.tender_open_fin(:'td279') \g /dev/null
+-- totals: A 4×3000+10×60 = 12,600 + VAT = 14,490; B 4×3200+10×45 = 13,250 + VAT = 15,237.50
+select t.ok((select total = 14490 and fin_score = 100 and final_score = 84.6 from public.rfq_quotes where rfq_id = :'td279' and party_id = :'s279a')
+  and (select total = 15237.5 and fin_score = 95.09 from public.rfq_quotes where rfq_id = :'td279' and party_id = :'sp279')
+  and (select total = 0 and sealed from public.rfq_quotes where rfq_id = :'td279' and party_id = :'s279b'),
+  'tender (0288): the financial opening reveals only the passing offers and scores them (lowest ÷ total); the failed envelope stays sealed');
+select t.err($$select public.rfq_award_split('$$ || :'td279' || $$', jsonb_build_array(jsonb_build_object('line','$$ || :'tl279a' || $$','quote',(select id from public.rfq_quotes where rfq_id = '$$ || :'td279' || $$' and party_id = '$$ || :'s279b' || $$'))), 'مبرر')$$,
+  'لم يجتز', 'tender (0288): an offer that failed the technical stage cannot be awarded');
+select public.rfq_award_split(:'td279', jsonb_build_array(jsonb_build_object('line', :'tl279a', 'quote', (select id from public.rfq_quotes where rfq_id = :'td279' and party_id = :'s279a')),
+  jsonb_build_object('line', :'tl279b', 'quote', (select id from public.rfq_quotes where rfq_id = :'td279' and party_id = :'sp279'))), 'الأعلى تقييما للحواسيب والأرخص للورق') as aw279 \gset
+reset role;
+select t.ok(jsonb_array_length(:'aw279'::jsonb) = 2 and (select status = 'awarded' and t_stage = 'done' from public.rfqs where id = :'td279')
+  and (select count(*) = 2 from public.rfq_awards where rfq_id = :'td279' and po_id is not null)
+  and (select total = 13800 from public.purchase_orders where id = (select po_id from public.rfq_awards where rfq_id = :'td279' and line_id = :'tl279a'))
+  and (select jsonb_array_length(body->'awards') = 2 and note like 'الأعلى%' from public.rfq_minutes where rfq_id = :'td279'),
+  'tender (0288): a split award makes one purchase order per supplier and the award minutes');
+
+-- 7. framework agreement: price, quantity and value enforced; alerts
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+insert into public.purchase_agreements(company_id, party_id, title, start_date, end_date, max_value) values (:'c279', :'s279b', 'اتفاقية الورق السنوية', current_date - 1, current_date + 20, 900) returning id as pa279 \gset
+insert into public.purchase_agreement_lines(agreement_id, company_id, item_id, price, qty) values (:'pa279', :'c279', :'i279p', 50, 16);
+select t.err($$select public.po_save_wh('$$ || :'c279' || $$', '{"party":"$$ || :'s279b' || $$","lines":[{"item":"$$ || :'i279p' || $$","qty":2,"price":55}]}')$$, 'أعلى من سعر الاتفاقية', 'agreement (0288): an order above the agreed price is refused');
+select t.err($$select public.po_save_wh('$$ || :'c279' || $$', '{"party":"$$ || :'s279b' || $$","lines":[{"item":"$$ || :'i279p' || $$","qty":17,"price":50}]}')$$, 'الكمية المتفق', 'agreement (0288): ... and above the agreed quantity');
+select public.po_save_wh(:'c279', jsonb_build_object('party', :'s279b', 'agreement', :'pa279', 'lines', jsonb_build_array(jsonb_build_object('item', :'i279p', 'qty', 14, 'price', 50)))) as po279a \gset
+select t.ok((select agreement_id = :'pa279' from public.purchase_orders where id = :'po279a'), 'agreement (0288): a release order keeps its agreement');
+select t.err($$select public.po_save_wh('$$ || :'c279' || $$', '{"party":"$$ || :'s279b' || $$","lines":[{"item":"$$ || :'i279p' || $$","qty":3,"price":50}]}')$$, 'المتبقي 2', 'agreement (0288): the next order sees what is left');
+select t.ok(public.pa_alerts(:'c279') @> jsonb_build_array(jsonb_build_object('no', (select no from public.purchase_agreements where id = :'pa279'))), 'agreement (0288): 88% used (above the 75% alert) → the bell');
+select t.ok((select (x->>'value')::numeric = 700 from jsonb_array_elements(public.pa_status(:'c279')) x where x->>'agreement' = :'pa279'), 'agreement (0288): its status shows the value ordered');
+
+-- 8. change orders with versions and re-approval
+reset role;
+select set_config('request.jwt.claim.sub', :'u279o', false); set role authenticated;
+select public.purchase_limits_set(:'c279', 1000, null, 0);
+reset role;
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+select public.po_save_wh(:'c279', jsonb_build_object('party', :'s279a', 'lines', jsonb_build_array(jsonb_build_object('item', :'i279', 'qty', 1, 'price', 3000)))) as po279c \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u279f', false); set role authenticated;
+select public.purchase_decide('po', :'po279c', true);
+reset role;
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+select id as pl279c from public.purchase_order_lines where order_id = :'po279c' \gset
+select public.grn_post(:'po279c', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('line', :'pl279c', 'qty', 1)))) \g /dev/null
+select t.err($$select public.po_change('$$ || :'po279c' || $$', '{"reason":"x"}')$$, 'سبب', 'change order (0288): a change needs its reason');
+select t.err($$select public.po_change('$$ || :'po279c' || $$', '{"reason":"تخفيض","lines":[{"id":$$ || :'pl279c' || $$,"qty":0}]}')$$, 'بدأ استلامه', 'change order (0288): a received line is not removed');
+select public.po_change(:'po279c', jsonb_build_object('reason', 'زيادة الكمية بطلب القسم', 'lines', jsonb_build_array(jsonb_build_object('id', :'pl279c', 'qty', 2)))) as rv279 \gset
+reset role;
+select t.ok(:'rv279'::int = 1 and (select revision = 1 and total = 6900 and appr = 'pending' from public.purchase_orders where id = :'po279c')
+  and (select total_before = 3450 and total_after = 6900 and (snapshot->'lines'->0->>'qty')::numeric = 1 from public.po_versions where order_id = :'po279c' and revision = 0),
+  'change order (0288): after receipt a change keeps version 0, raises the revision and goes back for approval');
+
+-- 9. approval matrix: category + department head
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+insert into public.spend_categories(company_id, name, unspsc) values (:'c279', 'تقنية المعلومات', '43') returning id as cat279 \gset
+update public.items set spend_cat_id = :'cat279' where id = :'i279';
+reset role;
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+select t.err($$select public.purch_appr_rule_save('$$ || :'c279' || $$', '{"spend_cat":"$$ || :'cat279' || $$","approver":"user","user":"$$ || :'u279h' || $$"}')$$, '42501|مصرح', 'approval matrix (0288): buyers do not write the rules');
+reset role;
+select set_config('request.jwt.claim.sub', :'u279f', false); set role authenticated;
+select public.purch_appr_rule_save(:'c279', jsonb_build_object('spend_cat', :'cat279', 'approver', 'user', 'user', :'u279h', 'label', 'مدير التقنية')) \g /dev/null
+reset role;
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+select public.po_save_wh(:'c279', jsonb_build_object('party', :'s279a', 'lines', jsonb_build_array(jsonb_build_object('item', :'i279', 'qty', 1, 'price', 400)))) as po279m \gset
+reset role;
+select t.ok((select appr = 'pending' and spend_cat_id = :'cat279' from public.purchase_orders where id = :'po279m') and (select count(*) = 1 and bool_and(approver_user = :'u279h') from public.po_appr_steps where order_id = :'po279m'),
+  'approval matrix (0288): an IT order under the amount limit still waits for the IT head (its category comes from the item)');
+select set_config('request.jwt.claim.sub', :'u279f', false); set role authenticated;
+select t.err($$select public.purchase_decide('po', '$$ || :'po279m' || $$', true)$$, 'لغيرك', 'approval matrix (0288): finance cannot take the IT head''s step');
+reset role;
+select set_config('request.jwt.claim.sub', :'u279h', false); set role authenticated;
+select t.ok(public.purchase_approvals(:'c279') @> jsonb_build_array(jsonb_build_object('id', :'po279m', 'step', 'مدير التقنية')) and (public.purch_alerts(:'c279')->>'steps')::int = 1,
+  'approval matrix (0288): the head (an employee) sees it in his approvals and bell');
+select public.purchase_decide('po', :'po279m', true);
+reset role;
+select t.ok((select appr = 'approved' and appr_by = :'u279h' from public.purchase_orders where id = :'po279m'), 'approval matrix (0288): his approval completes it');
+
+-- 10. catalogue: an employee orders at agreement prices, the approved request becomes an order without an RFQ
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+select public.catalog_set(:'i279p', true);
+reset role;
+select set_config('request.jwt.claim.sub', :'u279h', false); set role authenticated;
+select t.ok((public.catalog_items(:'c279')->0->>'price')::numeric = 50 and (public.catalog_items(:'c279')->0->>'party')::uuid = :'s279b', 'catalogue (0288): the employee sees the item at the agreement price');
+select public.submit_request(:'c279', 'purchase', null, null, null, null, jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('item', :'i279p', 'qty', 2, 'price', 1))), 'ورق للقسم') \g /dev/null
+reset role;
+select id as rq279c from public.requests where company_id = :'c279' and kind = 'purchase' order by created_at desc limit 1 \gset
+select t.ok((select (payload->>'catalog')::boolean and amount = 100 and (payload->'lines'->0->>'party')::uuid = :'s279b' from public.requests where id = :'rq279c'),
+  'catalogue (0288): the request takes the agreed price and supplier, whatever the browser sent');
+update public.requests set status = 'approved', decided_at = now() where id = :'rq279c';
+select t.ok((select count(*) = 1 and bool_and(party_id = :'s279b' and total = 115 and agreement_id = :'pa279') from public.purchase_orders where request_id = :'rq279c'),
+  'catalogue (0288): once approved it becomes a purchase order to the agreement''s supplier (no RFQ)');
+
+-- 11. consolidated RFQ from several requests
+select set_config('request.jwt.claim.sub', :'u279h', false); set role authenticated;
+select public.submit_request(:'c279', 'purchase', null, null, null, null, '{"lines":[{"desc":"شاشات","qty":2,"price":800}]}', null) \g /dev/null
+select public.submit_request(:'c279', 'purchase', null, null, null, null, '{"lines":[{"desc":"شاشات","qty":3,"price":800}]}', null) \g /dev/null
+reset role;
+update public.requests set status = 'approved', decided_at = now() where company_id = :'c279' and kind = 'purchase' and status <> 'approved';
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+select public.rfq_from_requests(:'c279', jsonb_build_object('title', 'شاشات الأقسام', 'requests', (select jsonb_agg(r.id) from public.purchase_requests(:'c279') r where not r.catalog and r.po_id is null),
+  'lines', jsonb_build_array(jsonb_build_object('item', :'i279', 'qty', 2), jsonb_build_object('item', :'i279', 'qty', 3)))) as rq279 \gset
+select t.ok((select count(*) = 1 and sum(qty) = 5 from public.rfq_lines where rfq_id = :'rq279') and (select count(*) = 2 from public.rfq_requests where rfq_id = :'rq279')
+  and (select count(*) = 2 from public.purchase_requests(:'c279') where rfq_id = :'rq279'), 'consolidation (0288): two departments'' requests become one RFQ line of 5');
+reset role;
+
+-- 12. lead time, MOQ, pack, EOQ
+select t.ok(public.eoq(1200, 100, 6) = 200 and public.order_round(37, 50, 24) = 72 and public.order_round(10, null, 4) = 12, 'EOQ (0288): √(2×1200×100÷6) = 200; 37 rounded up to MOQ 50 in packs of 24 = 72');
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+insert into public.item_suppliers(company_id, item_id, party_id, lead_days, moq, pack_qty, price, preferred) values (:'c279', :'i279p', :'s279b', 10, 50, 24, 50, true);
+update public.items set reorder_level = 10 where id = :'i279p';
+reset role;
+select set_config('request.jwt.claim.sub', :'u279o', false); set role authenticated;
+select public.stock_adjust(:'c279', :'i279p', current_date - 30, 100, 50, 'رصيد', null, null, false);
+select public.stock_adjust(:'c279', :'i279p', current_date - 10, -90, 50, 'صرف', null, null, false);
+reset role;
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+select t.ok((select (x->>'daily')::numeric = 1 and (x->>'lead')::int = 10 and (x->>'rop')::numeric = 20 and (x->>'qty')::numeric = 72 and x->>'supplier' = :'s279b' and (x->>'on_hand')::numeric = 10
+              and (x->>'order_by')::date = current_date + floor((x->>'on_hand')::numeric + (x->>'on_order')::numeric - 20)::int from jsonb_array_elements(public.reorder_plan(:'c279')) x where x->>'item' = :'i279p'),
+  'reorder plan (0288): 90 used in 90 days → 1/day × 10 days lead + 10 safety = reorder point 20; order rounded to MOQ 50 in packs of 24 = 72');
+reset role;
+
+-- 13. return to supplier
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+select public.po_save_wh(:'c279', jsonb_build_object('party', :'s279a', 'lines', jsonb_build_array(jsonb_build_object('item', :'i279p', 'qty', 2, 'price', 50)))) as po279r \gset
+reset role;
+select id as pl279r from public.purchase_order_lines where order_id = :'po279r' \gset
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+select public.grn_post(:'po279r', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('line', :'pl279r', 'qty', 2)))) as gr279 \gset
+select t.err($$select public.rts_save('$$ || :'c279' || $$', '{"order":"$$ || :'po279r' || $$","reason":"تالف","lines":[{"line":$$ || :'pl279r' || $$,"qty":3}]}')$$, 'أكبر من المستلم', 'RTS (0288): never more than received');
+select public.rts_save(:'c279', jsonb_build_object('order', :'po279r', 'receipt', :'gr279', 'reason', 'رفض الجودة', 'outcome', 'replace', 'lines', jsonb_build_array(jsonb_build_object('line', :'pl279r', 'qty', 2)))) as rt279 \gset
+reset role;
+select (public.stock_state(:'i279p')).qty as q279 \gset
+set role authenticated;
+select t.err($$select public.rts_ship('$$ || :'rt279' || $$')$$, 'موافقة المورد', 'RTS (0288): it ships only with the supplier''s RMA number');
+select public.rts_ship(:'rt279', 'RMA-55') \g /dev/null
+reset role;
+select t.ok((public.stock_state(:'i279p')).qty = :'q279'::numeric - 2 and (select received = 0 from public.purchase_order_lines where id = :'pl279r')
+  and (select status = 'shipped' and rma_no = 'RMA-55' and value = 100 from public.supplier_returns where id = :'rt279')
+  and (select sum(l.debit) = 100 from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.source = 'purchase_return' and e.source_id = :'rt279' and l.account_code = '2150'),
+  'RTS (0288): shipping takes the goods out of stock at order price against GRNI and reopens the line for the replacement');
+
+-- 14. plan, risk, spend analysis
+select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
+select public.purch_plan_save(:'c279', jsonb_build_object('year', extract(year from current_date)::int, 'title', 'خطة الشراء', 'lines', jsonb_build_array(jsonb_build_object('item', :'i279', 'qty', 10, 'price', 3000, 'quarter', 2)))) as pp279 \gset
+select t.err($$select public.purch_plan_decide('$$ || :'pp279' || $$', true)$$, '42501|مصرح', 'plan (0288): buyers prepare the plan, managers approve it');
+select t.ok((select (x->>'planned')::numeric = 30000 and x->>'account' = '1300' from jsonb_array_elements(public.purch_plan_vs(:'pp279')) x), 'plan (0288): the plan against the budget by account');
+select t.ok(jsonb_array_length(public.supplier_risk(:'c279')) >= 3 and (select (x->>'iban_pending')::boolean from jsonb_array_elements(public.supplier_risk(:'c279')) x where x->>'party' = :'sp279'),
+  'risk (0288): every supplier has a risk line; a pending bank change counts');
+select t.ok((public.spend_analysis(:'c279', current_date - 30, current_date)->>'total') is not null, 'spend analysis (0288): runs for purchasing');
+reset role;
+select set_config('request.jwt.claim.sub', :'u279f', false); set role authenticated;
+select public.purch_plan_decide(:'pp279', true) \g /dev/null
+reset role;
+select t.ok((select status = 'approved' from public.purch_plans where id = :'pp279'), 'plan (0288): finance approves it');
+select set_config('request.jwt.claim.sub', '99999999-9999-9999-9999-999999999999', false); set role authenticated;
+select t.err($$select public.spend_analysis('$$ || :'c279' || $$', current_date - 30, current_date)$$, '42501|مصرح', 'spend analysis (0288): an outsider is refused');
+select t.err($$select public.supplier_risk('$$ || :'c279' || $$')$$, '42501|مصرح', 'risk (0288): ... and for the risk list');
+select t.ok(public.purch_alerts(:'c279') = '{}'::jsonb and (select count(*) from public.supplier_files where company_id = :'c279') = 0, 'purchasing (0288): an outsider gets no alerts and no supplier files');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+reset role;
+
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

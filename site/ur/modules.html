@@ -78,8 +78,8 @@ a{color:inherit}
 header{position:sticky;top:0;z-index:20;background:rgba(19,27,46,.92);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid rgba(255,255,255,.08)}
 .bar{display:flex;align-items:center;gap:16px;height:68px}
 .brand img{height:38px;width:auto;display:block}
-nav.links{display:flex;gap:22px;margin-inline-start:12px}
-nav.links a{color:#cbd5e1;text-decoration:none;font-size:15px;font-weight:500}
+nav.links{display:flex;align-items:center;gap:26px;margin-inline-start:28px}
+nav.links a{color:#cbd5e1;text-decoration:none;font-size:15px;font-weight:500;white-space:nowrap;padding:6px 0;transition:color .15s}
 nav.links a:hover{color:#fff}
 .sp{flex:1}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:8px;padding:11px 20px;font-weight:600;font-size:15px;text-decoration:none;border:1px solid transparent;cursor:pointer;font-family:inherit;white-space:nowrap;transition:transform .15s,background .15s}
@@ -304,12 +304,11 @@ video{-webkit-touch-callout:none}
     <a class="brand" href="./" aria-label="وعد"><img src="../img/logo-d.webp" alt="وعد Waad" width="280" height="115"></a>
     <nav class="links" id="nl">
       <a href="modules.html" data-page="modules"><span class="ar">الأقسام</span><span class="en" lang="ur">شعبے</span></a>
-      <a href="trust.html" data-page="trust"><span class="ar">التوافق والأمان</span><span class="en" lang="ur">مطابقت اور سیکیورٹی</span></a>
-      <a href="enterprise.html" data-page="enterprise"><span class="ar">للشركات الكبرى</span><span class="en" lang="ur">بڑی کمپنیوں کے لیے</span></a>
       <a href="pricing.html" data-page="pricing"><span class="ar">الأسعار</span><span class="en" lang="ur">قیمتیں</span></a>
+      <a href="enterprise.html" data-page="enterprise"><span class="ar">الشركات الكبرى</span><span class="en" lang="ur">Enterprise</span></a>
+      <a href="trust.html" data-page="trust"><span class="ar">الأمان</span><span class="en" lang="ur">Security</span></a>
       <a href="../en/knowledge.html" data-page="knowledge"><span class="ar">المعرفة</span><span class="en" lang="ur">معلومات</span></a>
-      <a href="partners.html" data-page="partners"><span class="ar">لمكاتب المحاماة</span><span class="en" lang="ur">قانونی فرموں کے لیے</span></a>
-      <a href="contact.html#faq" data-page="contact"><span class="ar">الأسئلة الشائعة</span><span class="en" lang="ur">عام سوالات</span></a>
+      <a href="partners.html" data-page="partners"><span class="ar">للمحامين</span><span class="en" lang="ur">For lawyers</span></a>
       <a href="contact.html#contact" data-page="contact"><span class="ar">تواصل معنا</span><span class="en" lang="ur">ہم سے رابطہ کریں</span></a>
       <a class="btn gold mlogin" href="../app/"><span class="ar">دخول النظام</span><span class="en" lang="ur">سسٹم میں لاگ ان</span></a>
     </nav>
@@ -369,7 +368,7 @@ f.querySelectorAll('[data-gi]').forEach(function(x){x.setAttribute('aria-pressed
         <a href="pricing.html"><span class="ar">الأسعار</span><span class="en" lang="ur">قیمتیں</span></a><a href="one-system.html"><span class="ar">نظام واحد بدل ثلاثة</span><span class="en" lang="ur">تین کے بجائے ایک سسٹم</span></a><a href="enterprise.html"><span class="ar">للشركات الكبرى</span><span class="en" lang="ur">بڑی کمپنیوں کے لیے</span></a><a href="../en/industries.html"><span class="ar">حسب القطاع</span><span class="en" lang="ur">شعبے کے لحاظ سے</span></a><a href="../en/updates.html"><span class="ar">ما الجديد</span><span class="en" lang="ur">نیا کیا ہے</span></a>
       </div>
       <div class="fcol"><h2><span class="ar">الموارد</span><span class="en" lang="ur">وسائل</span></h2>
-        <a href="../en/knowledge.html"><span class="ar">المعرفة</span><span class="en" lang="ur">معلومات</span></a><a href="../en/blog.html"><span class="ar">المدونة</span><span class="en" lang="ur">بلاگ</span></a><a href="tools.html"><span class="ar">أدوات مجانية</span><span class="en" lang="ur">مفت ٹولز</span></a><a href="guide.html"><span class="ar">دليل الاستخدام</span><span class="en" lang="ur">استعمال کی گائیڈ</span></a><a href="status.html"><span class="ar">حالة الخدمات</span><span class="en" lang="ur">خدمات کی حالت</span></a>
+        <a href="../en/knowledge.html"><span class="ar">المعرفة</span><span class="en" lang="ur">معلومات</span></a><a href="contact.html#faq"><span class="ar">الأسئلة الشائعة</span><span class="en" lang="ur">عام سوالات</span></a><a href="../en/blog.html"><span class="ar">المدونة</span><span class="en" lang="ur">بلاگ</span></a><a href="tools.html"><span class="ar">أدوات مجانية</span><span class="en" lang="ur">مفت ٹولز</span></a><a href="guide.html"><span class="ar">دليل الاستخدام</span><span class="en" lang="ur">استعمال کی گائیڈ</span></a><a href="status.html"><span class="ar">حالة الخدمات</span><span class="en" lang="ur">خدمات کی حالت</span></a>
       </div>
       <div class="fcol"><h2><span class="ar">وعد</span><span class="en" lang="ur">Waad</span></h2>
         <a href="../en/about.html"><span class="ar">من وراء وعد</span><span class="en" lang="ur">Who is behind Waad</span></a><a href="contact.html#contact"><span class="ar">تواصل معنا</span><span class="en" lang="ur">ہم سے رابطہ کریں</span></a><a href="partners.html"><span class="ar">مكاتب المحاماة الشريكة</span><span class="en" lang="ur">شراکت دار قانونی فرمیں</span></a><a href="../app/#/privacy"><span class="ar">سياسة الخصوصية</span><span class="en" lang="ur">رازداری کی پالیسی</span></a><a href="../app/#/terms"><span class="ar">الشروط والأحكام</span><span class="en" lang="ur">شرائط و ضوابط</span></a>

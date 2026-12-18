@@ -1109,6 +1109,31 @@ def link_mails():
                 '%s «%s». تجد الرد كاملا في وعد: الشؤون القانونية ← مكاتب المحاماة الشريكة.' % (dec, p.get('subject', ''))],
                 facts=[('المكتب', p.get('firm', ''))], btn=(url, 'افتح الطلب في وعد'),
                 en=('The law firm answered your request', ['«%s» answered your request «%s». Open Waad: Legal affairs, Partner law firms.' % (p.get('firm', ''), p.get('subject', ''))]))
+        elif r['kind'] == 'supiban':   # 0288: a supplier's bank account change, told to the address on record (fraud control)
+            st = p.get('stage') or 'requested'
+            head = {'requested': 'طلب تغيير حسابكم البنكي لدى «%s»', 'approved': 'اعتُمد تغيير حسابكم البنكي لدى «%s»', 'rejected': 'رُفض طلب تغيير حسابكم البنكي لدى «%s»'}[st] % p.get('company', '')
+            subject = head
+            body, html = letter(head, ['السلام عليكم «%s»،' % p.get('supplier', ''),
+                {'requested': 'سُجّل طلب لتغيير الحساب البنكي الذي تُحوَّل إليه دفعاتكم. لا يُعتمد إلا بعد مراجعة شخص ثانٍ، ولا تُصرف دفعات خلال ذلك.',
+                 'approved': 'اعتُمد الحساب البنكي الجديد، وتُحوَّل إليه دفعاتكم من الآن.',
+                 'rejected': 'لم يُعتمد الحساب الجديد، وتبقى دفعاتكم على الحساب السابق.'}[st]],
+                facts=[('الحساب السابق', p.get('old') or '—'), ('الحساب الجديد', p.get('new') or '—')],
+                after=['إن لم تطلبوا هذا التغيير فتواصلوا مع «%s» فورا من رقم تعرفونه، لا من هذه الرسالة.' % p.get('company', '')],
+                en=('Bank account change for your payments', ['A change of the bank account «%s» pays you into was %s (old %s, new %s). If you did not ask for it, contact the company at once by a number you already know.' % (
+                    p.get('company', ''), {'requested': 'requested and waits for a second approval', 'approved': 'approved', 'rejected': 'rejected'}[st], p.get('old') or '-', p.get('new') or '-')]))
+        elif r['kind'] == 'supapp':   # 0288: the result of a supplier's registration
+            ok_ = p.get('decision') == 'approved'
+            subject = ('اعتُمد تسجيلكم موردا لدى «%s»' if ok_ else 'نتيجة طلب تسجيلكم موردا لدى «%s»') % p.get('company', '')
+            body, html = letter(subject, ['السلام عليكم «%s»،' % p.get('name', ''),
+                'اعتُمد طلب تسجيلكم رقم %s، وأصبحتم ضمن موردي المنشأة.' % p.get('no', '') if ok_ else 'لم يُعتمد طلب تسجيلكم رقم %s.%s' % (p.get('no', ''), (' السبب: ' + p['note']) if p.get('note') else '')],
+                en=('Your supplier registration', ['Your registration %s with «%s» was %s.' % (p.get('no', ''), p.get('company', ''), 'approved' if ok_ else 'not approved')]))
+        elif r['kind'] == 'supportal':   # 0288: a supplier's private portal link
+            url = APP + '#/sup/' + p['token']
+            subject = 'رابط بوابة الموردين الخاصة بكم لدى «%s»' % p.get('company', '')
+            body, html = letter('بوابة الموردين', ['السلام عليكم «%s»،' % p.get('name', ''),
+                'هذا رابطكم الخاص لدى «%s»: مستنداتكم وتواريخ انتهائها، وتأكيد أوامر الشراء ومواعيد التوريد، وطلب تغيير الحساب البنكي.' % p.get('company', '')],
+                btn=(url, 'افتح البوابة'), after=['الرابط خاص بكم، لا تشاركوه.'],
+                en=('Your supplier portal', ['Your private link at «%s»: documents, purchase order confirmations and delivery dates, bank account change requests. Do not share it.' % p.get('company', '')]))
         else:
             url = APP + '#/gp/' + p['token']
             subject = 'بوابة المجلس: %s' % p.get('company', '')

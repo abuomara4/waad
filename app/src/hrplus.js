@@ -154,41 +154,52 @@ async function bulkRaiseDialog() {
 }
 
 /* ----- policies ----- */
+// 0287: every published version is kept with who acknowledged it; targeting by department, yearly acknowledgement, a short quiz,
+// drafts approved by several approvers, and exceptions (helpers in grc.js)
 VIEWS['#/policies'] = async page => {
-  const hr = isHR();
+  const hr = polWriter();
   const [pols, acks, em] = await Promise.all([db.get('policies', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }), db.get('policy_acks', { company_id: 'eq.' + S.cid }), hr ? employeesMap(true) : Promise.resolve({})]);
   const act = Object.values(em).filter(e => !e.end_date || e.end_date >= today());
   const mine = new Set(acks.filter(a => a.employee_id === S.emp).map(a => a.policy_id));
   const T = p => (LANG === 'en' && p.title_en) || p.title, B = p => (LANG === 'en' && p.body_en) || p.body;
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('السياسات واللوائح'))}</h1><div class="muted">${esc(tr('يقر كل موظف بالاطلاع على السياسات المعتمدة'))}</div></div>${hr ? `<button class="btn pri" id="pnew">${esc(tr('سياسة جديدة'))}</button>` : ''}</div>
-    ${tbl([{ t: 'السياسة', h: p => esc(T(p)) + (p.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`) }, { t: 'التاريخ', h: p => fdate(String(p.created_at).slice(0, 10)) },
-      ...(S.emp ? [{ t: 'إقراري', h: p => mine.has(p.id) ? `<span class="badge ok">${esc(tr('أقررت'))}</span>` : `<span class="badge wait">${esc(tr('بانتظار إقرارك'))}</span>` }] : []),
-      ...(hr ? [{ t: 'أقر', r: 1, h: p => { const n = acks.filter(a => a.policy_id === p.id).length; return `<b class="num ${n < act.length ? 'bad' : ''}">${n}</b> / <span class="num">${act.length}</span>`; } }] : [])],
-      pols.filter(p => hr || p.active), { empty: 'لا توجد سياسات', onRow: true })}`;
-  bindRows(page, pols.filter(p => hr || p.active), p => {
-    const who = hr ? act.filter(e => !acks.some(a => a.policy_id === p.id && a.employee_id === e.id)) : [];
-    const d = modal(T(p), `<div style="white-space:pre-wrap;line-height:1.8">${esc(B(p))}</div>
-      ${S.emp && p.active && !mine.has(p.id) ? `<div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="pack">${esc(tr('أقر بأنني اطلعت على هذه السياسة'))}</button></div>` : ''}
-      ${hr ? `<h3 style="margin-top:14px;font-size:15px">${esc(tr('لم يقر بعد'))} (<span class="num">${who.length}</span>)</h3><p class="small">${who.map(e => esc(e.full_name)).join('، ') || esc(tr('الكل أقر'))}</p>
-        <div class="row"><button type="button" class="btn sm" id="pedit">${esc(tr('تعديل'))}</button></div>` : ''}`, { wide: true });
-    if ($('#pack', d)) $('#pack', d).onclick = async () => { try { await db.rpc('policy_ack', { p_policy: p.id }); d.close(); toast(tr('شكرا، سُجّل إقرارك')); route(); } catch (er) { toast(er.message); } };
+  const tgt = p => act.filter(e => !(p.target_depts && p.target_depts.length) || p.target_depts.includes(e.department_id));
+  const shown = pols.filter(p => hr || (p.active && polForMe(p)));
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('السياسات واللوائح'))}</h1><div class="muted">${esc(tr('يقر كل موظف بالاطلاع على السياسات المعتمدة'))}</div></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">${hr ? `<button class="btn" id="pdr">${esc(tr('مسودات السياسات'))}</button><button class="btn" id="pex">${esc(tr('الاستثناءات من السياسات'))}</button><button class="btn pri" id="pnew">${esc(tr('سياسة جديدة'))}</button>` : ''}</div></div>
+    ${tbl([{ t: 'السياسة', h: p => esc(T(p)) + (p.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`) + `<div class="small muted">${esc(tr('الإصدار'))} <span class="num">${p.version || 1}</span>${p.ack_yearly ? ' · ' + esc(tr('إقرار سنوي')) : ''}${p.quiz ? ' · ' + esc(tr('باختبار فهم')) : ''}</div>` }, { t: 'التاريخ', h: p => fdate(String(p.created_at).slice(0, 10)) },
+      ...(S.emp ? [{ t: 'إقراري', h: p => !polForMe(p) ? '—' : mine.has(p.id) ? `<span class="badge ok">${esc(tr('أقررت'))}</span>` : `<span class="badge wait">${esc(tr('بانتظار إقرارك'))}</span>` }] : []),
+      ...(hr ? [{ t: 'أقر', r: 1, h: p => { const n = acks.filter(a => a.policy_id === p.id && tgt(p).some(e => e.id === a.employee_id)).length, all = tgt(p).length; return `<b class="num ${n < all ? 'bad' : ''}">${n}</b> / <span class="num">${all}</span>`; } }] : [])],
+      shown, { empty: 'لا توجد سياسات', onRow: true })}`;
+  bindRows(page, shown, p => {
+    const who = hr ? tgt(p).filter(e => !acks.some(a => a.policy_id === p.id && a.employee_id === e.id)) : [];
+    const d = modal(T(p), `<p class="small muted">${esc(tr('الإصدار'))} <span class="num">${p.version || 1}</span>${p.approved_by_name ? ' · ' + esc(tr('اعتمدها')) + ' ' + esc(p.approved_by_name) : ''}</p><div style="white-space:pre-wrap;line-height:1.8">${esc(B(p))}</div>
+      ${S.emp && p.active && polForMe(p) && !mine.has(p.id) ? `<div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="pack">${esc(tr(p.quiz ? 'اختبار الفهم ثم الإقرار' : 'أقر بأنني اطلعت على هذه السياسة'))}</button></div>` : ''}
+      <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">${p.active ? `<button type="button" class="btn sm" id="pxr">${esc(tr('طلب استثناء'))}</button>` : ''}
+        ${hr ? `<button type="button" class="btn sm" id="pedit">${esc(tr('تعديل'))}</button><button type="button" class="btn sm" id="phis">${esc(tr('سجل الإصدارات'))}</button><button type="button" class="btn sm" id="pset">${esc(tr('الاستهداف والاختبار'))}</button>` : ''}</div>
+      ${hr ? `<h3 style="margin-top:14px;font-size:15px">${esc(tr('لم يقر بعد'))} (<span class="num">${who.length}</span>)</h3><p class="small">${who.map(e => esc(e.full_name)).join('، ') || esc(tr('الكل أقر'))}</p>` : ''}`, { wide: true });
+    if ($('#pack', d)) $('#pack', d).onclick = async () => { try { d.close(); await policyAckDo(p, () => { toast(tr('شكرا، سُجّل إقرارك')); route(); }); } catch (er) { toast(er.message); } };
+    if ($('#pxr', d)) $('#pxr', d).onclick = () => { d.close(); policyExceptionForm(pols.filter(x => x.active), p.id); };
     if ($('#pedit', d)) $('#pedit', d).onclick = () => { d.close(); policyForm(p); };
+    if ($('#phis', d)) $('#phis', d).onclick = () => { d.close(); policyHistoryDlg(p); };
+    if ($('#pset', d)) $('#pset', d).onclick = () => { d.close(); policySettingsDlg(p); };
   });
   if ($('#pnew', page)) $('#pnew', page).onclick = () => policyForm(null);
+  if ($('#pdr', page)) $('#pdr', page).onclick = () => policyDraftsDlg(pols);
+  if ($('#pex', page)) $('#pex', page).onclick = () => policyExceptionsDlg(pols);
 };
 function policyForm(p) {
   const v = p || { active: true };
   modal(p ? tr('تعديل سياسة') : tr('سياسة جديدة'), `<div class="fg">${field('العنوان', inp('title', v.title, 'required'))}${enF('title_en', v.title_en)}
     ${field('النص', `<textarea name="body" rows="8">${esc(v.body || '')}</textarea>`, 'wide')}${field('النص بالإنجليزية (اختياري)', `<textarea name="body_en" rows="4" dir="ltr">${esc(v.body_en || '')}</textarea>`, 'wide')}
     ${field('الحالة', `<select name="active">${opt('true', tr('معتمدة، يطلب إقرار الموظفين'), String(v.active))}${opt('false', tr('موقوفة'), String(v.active))}</select>`)}</div>
-    ${p ? `<p class="muted small">${esc(tr('إذا تغيّر النص يُطلب إقرار جديد من كل الموظفين.'))}</p>` : ''}`, { wide: true,
+    ${p ? `<p class="muted small">${esc(tr('إذا تغيّر النص صدر إصدار جديد ويُطلب إقرار جديد من الموظفين، وتبقى الإقرارات السابقة محفوظة مع إصدارها. للتعديل باعتماد عدة أشخاص استخدم «مسودات السياسات».'))}</p>` : ''}`, { wide: true,
     onOk: async f => { await db.rpc('policy_save', { p_company: S.cid, p_id: p ? p.id : null, p_title: f.title, p_title_en: blank(f.title_en), p_body: f.body, p_body_en: blank(f.body_en), p_active: f.active === 'true' }); toast('تم الحفظ'); route(); } });
 }
-// employees: policies waiting for acknowledgement, shown on the home page
+// employees: policies waiting for acknowledgement (the current version, this year's for a yearly one, only those that target him), on the home page
 async function pendingPolicies() {
   if (!S.emp) return [];
-  const [pols, acks] = await Promise.all([db.get('policies', { company_id: 'eq.' + S.cid, active: 'is.true', select: 'id,title,title_en' }).catch(() => []), db.get('policy_acks', { employee_id: 'eq.' + S.emp, select: 'policy_id' }).catch(() => [])]);
-  const done = new Set(acks.map(a => a.policy_id)); return pols.filter(p => !done.has(p.id));
+  const [pols, acks] = await Promise.all([db.get('policies', { company_id: 'eq.' + S.cid, active: 'is.true', select: 'id,title,title_en,target_depts' }).catch(() => []), db.get('policy_acks', { employee_id: 'eq.' + S.emp, select: 'policy_id' }).catch(() => [])]);
+  const done = new Set(acks.map(a => a.policy_id)); return pols.filter(p => !done.has(p.id) && polForMe(p));
 }
 
 /* ----- annual leave statement (Art. 109) ----- */

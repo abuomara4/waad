@@ -133,6 +133,7 @@ async function rfqPublicView(token) {
         ${o.open ? `<button class="btn pri" id="rqs">${esc(tr(o.answered_at ? 'تحديث العرض' : 'إرسال العرض'))}</button>` : `<div class="note">${esc(tr('انتهى موعد الرد على هذا الطلب'))}</div>`}</form></div>
     <p class="small muted" style="text-align:center">${esc(tr('هذه الصفحة خاصة بكم؛ لا تشاركوا رابطها.'))} · ${esc(tr('نظام وعد'))}</p>`;
   $('#plg').onclick = () => { setLang(LANG === 'en' ? 'ar' : 'en'); rfqPublicView(token); };
+  if (o.tender && typeof rfqTenderPortal === 'function') rfqTenderPortal(token, o);   // 0288: a tender's technical proposal
   const total = () => { const f = formData($('#rqf')); let s = 0, v = 0; o.lines.forEach(l => { const a = r2(+l.qty * n0(f['p_' + l.id])); s += a; v += r2(a * n0(f['v_' + l.id]) / 100); });
     $('#rqt').innerHTML = `${esc(tr('قبل الضريبة'))} ${money(r2(s))} · ${esc(tr('الضريبة'))} ${money(r2(v))} · <b>${esc(tr('الإجمالي'))} ${money(r2(s + v))}</b>`; };
   $('#rqf').addEventListener('input', total); total();
@@ -144,13 +145,14 @@ async function rfqPublicView(token) {
 
 /* ---------- purchase approvals by amount ---------- */
 VIEWS['#/purchappr'] = async page => {
-  if (!has('owner', 'admin', 'finance')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
-  const rows = await db.rpc('purchase_approvals', { p_company: S.cid }), c = S.company || {};
+  const rows = await db.rpc('purchase_approvals', { p_company: S.cid }), c = S.company || {};   // 0288: also a department head's or budget owner's matrix steps
+  if (!has('owner', 'admin', 'finance') && !rows.length) { page.innerHTML = `<div class="note">${esc(tr('لا شيء بانتظار اعتمادك'))}</div>`; return; }
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('اعتماد المشتريات'))}</h1><div class="muted">${esc(tr('أوامر الشراء وفواتير الموردين التي تتجاوز الحد تنتظر اعتماد المالك أو الإدارة أو المالية قبل الاستلام أو الدفع.'))}</div></div>
       ${has('owner', 'admin') ? `<button class="btn" id="plm">${esc(tr('حدود الاعتماد'))}</button>` : ''}</div>
     <p class="muted small">${esc(tr('أوامر الشراء فوق'))}: <b>${c.po_approve_above == null ? esc(tr('بدون اعتماد')) : money(c.po_approve_above)}</b> · ${esc(tr('فواتير الموردين فوق'))}: <b>${c.bill_approve_above == null ? esc(tr('بدون اعتماد')) : money(c.bill_approve_above)}</b>${c.po_split_days ? ` · ${esc(tr('تجميع أوامر المورد خلال'))}: <b>${c.po_split_days} ${esc(tr('يوم'))}</b>` : c.po_split_set ? ` · ${esc(tr('تجميع أوامر المورد'))}: <b>${esc(tr('بلا تجميع'))}</b>` : ''}</p>
     ${c.po_approve_above != null && !c.po_split_set ? `<div class="note">${esc(tr('لم تختر بعد تجميع أوامر المورد الواحد: بدونه يمكن تجزئة الشراء إلى أوامر تحت حد الاعتماد. اختر مدة بالأيام أو «بلا تجميع» من «حدود الاعتماد».'))}</div>` : ''}
-    <div class="card">${tbl([{ t: 'المستند', h: x => esc(tr(x.kind === 'po' ? 'أمر شراء' : 'فاتورة مورد')) + ` <span class="num">${esc(x.no)}</span>` }, { t: 'التاريخ', h: x => fdate(x.date) }, { t: 'المورد', k: 'party' },
+    <div class="card">${tbl([{ t: 'المستند', h: x => esc(tr(x.kind === 'po' ? 'أمر شراء' : 'فاتورة مورد')) + (x.kind === 'po' ? ` <a href="#/porders/${x.id}" class="num">${esc(x.no)}</a>` : ` <span class="num">${esc(x.no)}</span>`)
+      + (x.step ? `<div class="small muted">${esc(x.step)}${x.steps > 1 ? ' · ' + x.at + '/' + x.steps : ''}${x.cat ? ' · ' + esc(x.cat) : ''}</div>` : '') }, { t: 'التاريخ', h: x => fdate(x.date) }, { t: 'المورد', k: 'party' },
       { t: 'الإجمالي', r: 1, h: x => money(x.total) }, { t: '', h: x => x.mine && !has('owner') ? `<span class="muted small">${esc(tr('أنشأته أنت'))}</span>` : `<button class="btn sm pri" data-ok="${x.id}" data-k="${x.kind}">${esc(tr('اعتماد'))}</button> <button class="btn sm danger" data-no="${x.id}" data-k="${x.kind}">${esc(tr('رفض'))}</button>` }],
       rows, { empty: 'لا شيء بانتظار الاعتماد' })}</div>`;
   $$('[data-ok]', page).forEach(b => b.onclick = () => busy(b, async () => { try { await db.rpc('purchase_decide', { p_kind: b.dataset.k, p_id: b.dataset.ok, p_ok: true }); toast(tr('تم الاعتماد')); route(); } catch (e) { toast(e.message); } }));

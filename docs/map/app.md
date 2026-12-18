@@ -11,25 +11,33 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/announcements` | engage.js |
 | `#/approvals` | hr.js |
 | `#/archive` | recarchive.js |
+| `#/assetops` | fingaps.js |
 | `#/assets` | financeplus.js |
 | `#/att` | attendance.js |
 | `#/attendance` | attendance.js |
 | `#/audit` | extras7.js |
+| `#/auditpack` | fingaps.js |
 | `#/bankmatch` | finance2.js |
 | `#/bankrec` | financeplus.js |
+| `#/bankrules` | fingaps.js |
 | `#/bins` | extras5.js |
 | `#/board` | gov.js |
 | `#/bookings` | finsales.js |
+| `#/books` | fingaps.js |
 | `#/branches` | branches.js |
+| `#/budgetctl` | fingaps.js |
 | `#/budgets` | financeplus.js |
 | `#/calendar` | calendar.js |
 | `#/careerpaths` | hr3.js |
+| `#/catalog` | purchx.js |
 | `#/changes` | office.js |
 | `#/chat` | extras5.js |
 | `#/cheques` | financemore.js |
 | `#/clearance` | docs.js |
+| `#/closetasks` | fingaps.js |
 | `#/coa` | finance.js |
 | `#/commissions` | extras8.js |
+| `#/committee` | purchx.js |
 | `#/companydocs` | archive.js |
 | `#/competencies` | extras3.js |
 | `#/compliance` | compliance.js |
@@ -60,19 +68,24 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/emp` | hr.js |
 | `#/employees` | hr.js |
 | `#/eos` | hr.js |
+| `#/eosprov` | fingaps.js |
 | `#/exit` | extras2.js |
 | `#/exitresults` | extras2.js |
 | `#/expats` | expats.js |
+| `#/expedite` | purchx.js |
 | `#/expensepolicy` | engage.js |
 | `#/expiry` | inventory.js |
 | `#/facilities` | finance3.js |
 | `#/fieldjobs` | extras6.js |
 | `#/forecast` | finsales.js |
 | `#/forms` | forms.js |
+| `#/fs` | fingaps.js |
+| `#/fxacct` | fingaps.js |
 | `#/fxreval` | extras3.js |
 | `#/giftcards` | extras7.js |
 | `#/gov` | gov.js |
 | `#/grades` | modules.js |
+| `#/grc` | grc.js |
 | `#/grievance` | extras2.js |
 | `#/grievances` | extras2.js |
 | `#/guide` | guide.js |
@@ -85,6 +98,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/invwd` | extras8.js |
 | `#/it` | it.js |
 | `#/items` | inventory.js |
+| `#/itemsup` | purchx.js |
 | `#/jobdesc` | extras2.js |
 | `#/journal` | finance.js |
 | `#/kiosks` | extras4.js |
@@ -107,6 +121,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/mycourses` | hr3.js |
 | `#/mydash` | extras5.js |
 | `#/mydeliveries` | finsales.js |
+| `#/mygrc` | grc.js |
 | `#/myit` | it.js |
 | `#/myjobs` | extras6.js |
 | `#/mylegal` | legalx.js |
@@ -114,6 +129,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/myreports` | extras3.js |
 | `#/myres` | gov.js |
 | `#/mytime` | projects.js |
+| `#/netting` | fingaps.js |
 | `#/ninebox` | hr3.js |
 | `#/nitaqat` | hr.js |
 | `#/offline` | offline.js |
@@ -139,6 +155,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/policies` | hrplus.js |
 | `#/porders` | purchase.js |
 | `#/pos` | pos.js |
+| `#/pplan` | purchx.js |
 | `#/predict` | predict.js |
 | `#/prepaid` | finance2.js |
 | `#/pricelists` | extras.js |
@@ -149,6 +166,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/promos` | salesplus.js |
 | `#/purchappr` | salesplus.js |
 | `#/purchases` | finance.js |
+| `#/purchmatrix` | purchx.js |
 | `#/purchreq` | purchase.js |
 | `#/quality` | ops.js |
 | `#/quotes` | sales.js |
@@ -171,6 +189,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/rfq` | modules.js |
 | `#/rooms` | office.js |
 | `#/roster` | hrplus.js |
+| `#/rts` | purchx.js |
 | `#/safety` | extras7.js |
 | `#/salaryreview` | hr3.js |
 | `#/sales` | finance.js |
@@ -179,12 +198,16 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/settings` | hr.js |
 | `#/shoporders` | extras6.js |
 | `#/sign` | sign.js |
+| `#/sod` | fingaps.js |
 | `#/spend` | spend.js |
+| `#/spendx` | purchx.js |
 | `#/statement` | finance.js |
+| `#/subledger` | fingaps.js |
 | `#/subscriptions` | finsales.js |
 | `#/succession` | extras3.js |
 | `#/supinbox` | spend.js |
 | `#/support` | support.js |
+| `#/supqual` | purchx.js |
 | `#/supscore` | extras8.js |
 | `#/surveys` | engage.js |
 | `#/tables` | restaurant.js |
@@ -196,8 +219,10 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/trainplan` | modules.js |
 | `#/transfers` | inventory.js |
 | `#/travel` | flow.js |
+| `#/treasury` | fingaps.js |
 | `#/users` | hr.js |
 | `#/variants` | salesplus.js |
+| `#/vendorrec` | fingaps.js |
 | `#/visitors` | office.js |
 | `#/warehouses` | inventory.js |
 | `#/webchat` | extras5.js |
@@ -244,10 +269,12 @@ Screen routes → file. Search a name here, then open only that file.
 - **finance4.js**: dimCells, dimHeads, dimName, dimRead, dimsLoad, dimsOn, leaseRemeasure
 - **financemore.js**: chequeForm, chqBadge, currencies, finNotifs, fxPaymentForm, pEmp, pettyClaimForm, pettyLines
 - **financeplus.js**: ccField, ccList, ccName, reconView
+- **fingaps.js**: acctAdd, acctMeta, assetActions, assetCountView, auditorExtra, billLinePick, fgCash, fgDeny, fgNum, fgSeg, fgYearAgo, finFiles, fsGroupMap, fsName, fsXbrl, leadTable, vendorRecView
 - **finsales.js**: bindDnDelivery, bookPublicView, bookToken, bookUrl, chequeLayoutForm, chequePrintBtn, chequeSheet, chqLayout, csStars, csatPublicView, csatToken, csatUrl, dnDeliveryBox, proofForm
 - **flow.js**: badgeT, bindTravelFiles, fdt, journeyHtml, openTravelFile, slaLate, tfBtns, travelBox, ttCls, ttSt, waitAt, waitTxt
 - **forms.js**: customFields, dbAsTpl, fT, formCanDept, formCanWrite, formEdit, formFill, formFillText, formModOn, formOut, formPrint, formPrintGrid, formVals, lastRequest, leaveName, libAsTpl, openDocs, plusDays
 - **gov.js**: atLocal, doaTable, govDocLink, govEvalForm, govFile, govMemberLink, govSave, govTeam, gpFile, gpPublicView, gpToken, grBadge
+- **grc.js**: RISK_ALL, bdg, boardMinutesCard, effB, govCalendarTab, govMinutesTab, gpMinutes, grcAny, grcBtn, grcCard, grcCaseDlg, grcEvidenceGet, grcFile, grcForm, grcIn, grcIs, grcNotifs, grcVal, lab, polForMe, polWriter, policyAckDo, policyDraftsDlg, policyExceptionForm, policyExceptionsDlg, policyHistoryDlg, policySettingsDlg, speakupToken, speakupView, uName
 - **guide.js**: guideImg, guideLink, guidePrint, guideSections, guideWelcome, quizCard, quizDone, quizForm, quizResults
 - **help.js**: helpModal, setupSteps
 - **help_lib.js**: hT, helpFor
@@ -279,6 +306,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **projects.js**: bindTsPending, empHourEst, evmBox, prjBadge, prjFlags, prjOffice, prjPct, prjPeople, progBar, projectForm, projectView, taskBadge, timeWeek, tsPendingTable
 - **projects2.js**: bindMsPick, coPublicView, coQty, coToken, projNotifs, projectChangesTab, projectClaimsTab, projectRisksTab, riskCls
 - **purchase.js**: grnView, poBadge, poBillCap, poForm, poLineName, poLookups, poSheet, poStock, poView
+- **purchx.js**: committeeSheet, copyBtn, ibanMask, linkUrl, poChangeDialog, poExtra, pplanView, purchNotifs, pxPortalHead, pxTabs, rfqTenderPortal, rtsForm, rtsOpen, sqAppOpen, sqApps, sqDocs, sqIban, sqRisk, supBadge, supFile, supFileUp, supIbanField, supIbanOk, supIbanRequest, supPortalDialog, supPortalToken, supPortalView, supRegLinkDialog, supRegToken, supRegView, supStatusDialog, tenderAward, tenderBox, tenderMinutesPrint, tenderSetup
 - **qr.js**: QR, zatcaQr, zatcaTime
 - **qrread.js**: QRREAD
 - **recarchive.js**: archAuto, archDl, archManual, archName, archOpen, archTabs, archYear
