@@ -150,7 +150,9 @@ with sync_playwright() as pw:
     e.click('#nr'); e.select_option('#rk', 'leave'); e.select_option('#dlg select[name=sub]', 'annual')
     e.fill('#dlg input[name=from]', '2026-12-21'); e.fill('#dlg input[name=to]', '2026-12-21'); e.click('#mok'); e.wait_for_selector('#merr .err')
     ok('تتداخل' in e.inner_text('#merr'), 'overlapping leave rejected by DB rule'); e.click('#mx')
-    e.click('#nr'); e.select_option('#rk', 'advance'); e.fill('#dlg input[name=amount]', '3000'); e.fill('#dlg input[name=inst]', '3'); modal_ok(e); e.wait_for_timeout(400)
+    e.click('#nr'); e.select_option('#rk', 'advance'); e.fill('#dlg input[name=amount]', '3000'); e.fill('#dlg input[name=inst]', '3'); modal_ok(e)
+    try: e.wait_for_function("document.querySelectorAll('#page tbody tr').length == 2", timeout=8000)
+    except Exception: pass
     ok(e.locator('#page tbody tr').count() == 2, 'advance request submitted')
     e.click('#nr'); e.select_option('#rk', 'leave'); e.select_option('#dlg select[name=sub]', 'marriage')
     ok(e.locator('#dlg input[name=event]').is_visible() and 'م113' in e.inner_text('#evh'), 'marriage leave asks for the event date (Art. 113)')
