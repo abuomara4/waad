@@ -631,7 +631,7 @@ VIEWS['#/family'] = async page => {
       ${field('انتهاء الجواز', hxDate('passport_expiry', v.passport_expiry))}${field('رقم تأشيرة الخروج والعودة', inp('visa_no', v.visa_no || '', 'maxlength="20" dir="ltr"'))}${field('انتهاء التأشيرة', hxDate('visa_expiry', v.visa_expiry))}
       ${field('المقابل المالي السنوي', hxNum('yearly_fee', v.yearly_fee, 'min="0"'))}${field('يتحمله', `<select name="fee_by">${opt('none', tr('لا يوجد'), v.fee_by)}${opt('company', tr('المنشأة'), v.fee_by)}${opt('employee', tr('الموظف'), v.fee_by)}</select>`)}
       ${d ? `<label class="row small" style="gap:6px"><input type="checkbox" name="active"${v.active ? ' checked' : ''}> ${esc(tr('نشط'))}</label>` : ''}${field('ملاحظة', inp('note', v.note || '', 'maxlength="500"'), 'wide')}
-      <p class="muted small wide">${esc(tr('قيمة المقابل المالي للمرافقين يدخلها الموظف من إيصال السداد الرسمي؛ وعد لا يحددها.'))}</p></div>
+      <p class="muted small wide">${esc(tr('قيمة المقابل المالي للمرافقين تُدخل من إيصال السداد الرسمي (للتحقق في أبشر أو مقيم). المنشور رسميا: 100 ريال شهريا عن كل مرافق من يوليو 2017، و200 ريال من يوليو 2018'))} (<a href="https://www.spa.gov.sa/w440627" target="_blank" rel="noopener">${esc(tr('واس'))}</a>)${esc(tr('؛ أما 400 ريال الحالية فلم ترد في صفحة رسمية.'))}</p></div>
       ${d ? `<div class="row" style="gap:8px">${!d.insurance_member_id && pols.length && d.relation !== 'other' ? `<button type="button" class="btn sm" id="fmi">${esc(tr('إضافة للتأمين الطبي'))}</button>` : ''}<button type="button" class="btn sm" id="fmd">${esc(tr('حذف'))}</button></div>` : ''}`,
     { onOk: async f => { await db.rpc('dependent_save', { p_company: S.cid, p_id: d ? d.id : null, p: Object.assign({}, f, { employee_id: d ? d.employee_id : f.e, active: d ? !!f.active : true }) }); cache.emps = null; route(); } });
     if (d) { $('#fmd', m).onclick = async () => { if (!await confirmBox(tr('حذف التابع'), d.name, tr('حذف'))) return; try { await db.rpc('dependent_delete', { p_id: d.id }); cache.emps = null; route(); } catch (e) { toast(e.message); } };
@@ -644,19 +644,22 @@ VIEWS['#/family'] = async page => {
 /* ======================= recruiting from abroad ======================= */
 const HX_STG = { visa: 'طلب التأشيرة', agency: 'التعاقد مع الوكالة', medical: 'الفحص الطبي', stamping: 'التفييز', travel: 'حجز السفر', arrived: 'وصل', iqama: 'إصدار الإقامة', done: 'اكتمل', cancelled: 'أُلغي' };
 const HX_DT = { visa_requested: 'طلب التأشيرة', visa_issued: 'صدور التأشيرة', agency_signed: 'التعاقد مع الوكالة', medical_done: 'الفحص الطبي', stamped: 'التفييز', travel_booked: 'حجز السفر', arrived: 'الوصول', iqama_issued: 'صدور الإقامة', work_permit: 'رخصة العمل', insurance: 'التأمين الطبي' };
+// work visa valid 24 months from issue (HRSD service «إلغاء التأشيرات», 0299)
+const HX_VISA_DAYS = 730, HX_VISA_SRC = 'https://www.hrsd.gov.sa/ar/ministry-services/services/%D8%A7%D9%84%D8%BA%D8%A7%D8%A1-%D8%A7%D9%84%D8%AA%D8%A3%D8%B4%D9%8A%D8%B1%D8%A7%D8%AA';
 const HX_CO = { visa: 'التأشيرة', agency: 'الوكالة', medical: 'الفحص الطبي', stamping: 'التفييز', ticket: 'التذكرة', iqama: 'الإقامة', work_permit: 'رخصة العمل', insurance: 'التأمين', other: 'أخرى' };
 VIEWS['#/recruitabroad'] = async page => {
   if (!(isHR() || hrCan('hr_recruit'))) return hxNo(page);
   const [rows, cands] = await Promise.all([hxGet('expat_recruits', { order: 'created_at.desc' }), hxGet('candidates', { stage: 'not.in.(rejected)', is_saudi: 'eq.false', select: 'id,full_name', limit: 300 })]);
   const dl = (S.company || {}).recruit_deadlines || {}, cost = r => Object.values(r.costs || {}).reduce((s, v) => s + n0(v), 0);
   const late = r => { const d = r.dates || {}, add = (x, n) => x && n ? new Date(new Date(x).getTime() + n * 864e5).toISOString().slice(0, 10) : null;
-    const due = !d.iqama_issued ? add(d.arrived, dl.iqama_days) : !d.medical_done ? add(d.visa_issued, dl.medical_days) : null; return due; };
+    const ds = [!d.arrived && add(d.visa_issued, dl.visa_days || HX_VISA_DAYS), !d.medical_done && add(d.visa_issued, dl.medical_days), !d.iqama_issued && add(d.arrived, dl.iqama_days)];
+    return ds.filter(Boolean).sort()[0] || null; };
   page.innerHTML = hxHead('الاستقدام من الخارج', 'مراحل الاستقدام وتواريخها وتكلفة كل مرحلة، من طلب التأشيرة حتى إصدار الإقامة ورخصة العمل. وعد يجهّز ويتابع فقط؛ الإجراءات نفسها في منصاتها الرسمية.',
       (isHR() ? hxBtn('rad', 'المهل') : '') + hxBtn('ran', 'استقدام جديد', 'pri')) +
     hxKpi([['قيد الاستقدام', rows.filter(r => !['done', 'cancelled'].includes(r.stage)).length], ['التكلفة الإجمالية', rows.filter(r => r.stage !== 'cancelled').reduce((s, r) => s + cost(r), 0), 1]]) +
     `<div class="card" id="rat">${tbl([{ t: 'العامل', h: r => esc(r.full_name) + `<div class="muted small">${esc([r.profession, r.nationality].filter(Boolean).join(' · '))}</div>` }, { t: 'المرحلة', h: r => esc(tr(HX_STG[r.stage] || r.stage)) },
       { t: 'الاستحقاق التالي', h: r => { const d = late(r); return d ? `<span class="num ${d < today() ? 'bad' : ''}">${fdate(d)}</span>` : '—'; } }, { t: 'التكلفة', r: 1, h: r => money(cost(r)) }, { t: 'الوكالة', h: r => esc(r.agency || '') }], rows, { onRow: true, empty: 'لا توجد طلبات استقدام' })}</div>
-    ${!dl.iqama_days && !dl.medical_days ? `<p class="muted small">${esc(tr('مهل الإقامة والفحص الطبي لم تُحدَّد: أدخلها من «المهل» بعد التحقق منها في منصة مقيم أو قوى (للتحقق).'))}</p>` : ''}`;
+    ${!dl.iqama_days && !dl.medical_days ? `<p class="muted small">${esc(tr('مهل الإقامة والفحص الطبي لم تُحدَّد: أدخلها من «المهل» بعد التحقق منها في منصة مقيم أو أبشر (للتحقق؛ 90 يوما للإقامة وردت في الأخبار فقط، لا في صفحة رسمية).'))}</p>` : ''}`;
   const box = r => { const v = r || { stage: 'visa', dates: {}, costs: {} }; modal(r ? r.full_name : tr('استقدام جديد'), `<div class="fg">${field('الاسم', inp('full_name', v.full_name || '', 'required maxlength="150"'))}${field('المرشح', hxPick(cands.map(c => ({ id: c.id, name: c.full_name })), v.candidate_id, 'candidate_id'))}
       ${field('الجنسية', inp('nationality', v.nationality || '', 'maxlength="60"'))}${field('المهنة', inp('profession', v.profession || '', 'maxlength="100"'))}${field('رقم الجواز', inp('passport_no', v.passport_no || '', 'maxlength="20" dir="ltr"'))}${field('رقم التأشيرة', inp('visa_no', v.visa_no || '', 'maxlength="30" dir="ltr"'))}
       ${field('الوكالة', inp('agency', v.agency || '', 'maxlength="150"'))}${field('التواصل مع الوكالة', inp('agency_contact', v.agency_contact || '', 'maxlength="150"'))}${field('المرحلة', `<select name="stage">${Object.entries(HX_STG).map(([k, t]) => opt(k, tr(t), v.stage)).join('')}</select>`)}</div>
@@ -668,7 +671,9 @@ VIEWS['#/recruitabroad'] = async page => {
   hxOn(page, 'ran', () => box(null));
   bindRows($('#rat', page), rows, box);
   hxOn(page, 'rad', () => modal(tr('المهل'), `<div class="fg">${field('إصدار الإقامة بعد الوصول (أيام)', inp('iqama_days', dl.iqama_days || '', 'type="number" min="1" max="365"'))}${field('الفحص الطبي بعد صدور التأشيرة (أيام)', inp('medical_days', dl.medical_days || '', 'type="number" min="1" max="365"'))}
-      ${field('صلاحية التأشيرة (أيام)', inp('visa_days', dl.visa_days || '', 'type="number" min="1" max="999"'))}<p class="muted small wide">${esc(tr('أرقام منشأتك بعد التحقق منها في منصة مقيم أو قوى (للتحقق)؛ وعد لا يضع مهلة افتراضية.'))}</p></div>`,
+      ${field('صلاحية التأشيرة (أيام)', inp('visa_days', dl.visa_days || '', 'type="number" min="1" max="999" placeholder="' + HX_VISA_DAYS + '"'))}
+      <p class="muted small wide">${esc(tr('صلاحية تأشيرة العمل 24 شهرا من تاريخ الإصدار (730 يوما)'))} · <a href="${HX_VISA_SRC}" target="_blank" rel="noopener">${esc(tr('وزارة الموارد البشرية: إلغاء التأشيرات'))}</a></p>
+      <p class="muted small wide">${esc(tr('مهلتا الإقامة والفحص الطبي أرقام منشأتك بعد التحقق منها في منصة مقيم أو أبشر (للتحقق): لا توجد صفحة رسمية بهما، ومهلة 90 يوما لإصدار الإقامة وردت في الأخبار فقط.'))}</p></div>`,
     { onOk: async f => { await db.rpc('recruit_deadlines_set', { p_company: S.cid, p: f }); S.company.recruit_deadlines = { iqama_days: blank(f.iqama_days) && +f.iqama_days, medical_days: blank(f.medical_days) && +f.medical_days, visa_days: blank(f.visa_days) && +f.visa_days }; route(); } }));
 };
 
@@ -695,18 +700,22 @@ VIEWS['#/nitaqatplus'] = async page => {
   if (!isHR()) return hxNo(page);
   const [x, plans, em] = await Promise.all([db.rpc('nitaqat_series', { p_company: S.cid }), hxGet('nitaqat_plans', { order: 'created_at.desc' }), employeesMap()]);
   const r = x.rules || {}, cur = x.current || {}, sr = x.series || [], mx = Math.max(1, ...sr.map(w => +w.pct || 0));
-  page.innerHTML = hxHead('نطاقات: المتوسط والخطة', 'وعد لا يضع أوزان قوى: تُدخل المنشأة من منصة قوى وزن كل فئة خاصة واحتسابها في الإجمالي وحدود الأجر وعدد الأسابيع المحسوب عليها المتوسط، وتظهر النسبة الحالية والمتوسط ومحاكاة خطة توطين على 12 شهرا. للتحقق من القواعد الحالية في منصة قوى.',
+  const of = x.official || HRC.nitOfficial(today()), nx = x.next || null;
+  const src = p => `${esc(tr('القرار الوزاري'))} <a href="${esc(p.url)}" target="_blank" rel="noopener" class="num">${esc(p.ref)}</a>`;
+  page.innerHTML = hxHead('نطاقات: المتوسط والخطة', 'الأوزان الرسمية السارية تُطبَّق تلقائيا بحسب التاريخ (القرار 61706، ثم القرار 88444 من 25 أبريل 2027 و25 أبريل 2028)، والمتوسط على 26 أسبوعا (القرار 1407). ما تُدخله المنشأة من منصة قوى يحل محل الرقم الرسمي، وتظهر النسبة الحالية والمتوسط ومحاكاة خطة توطين على 12 شهرا.',
       hxBtn('nqr', 'قواعد منشأتي من قوى') + hxBtn('nqc', 'فئة موظف') + hxBtn('nqp', 'خطة جديدة', 'pri')) +
-    `<div class="note small">${esc(tr('القواعد المستخدمة'))}: ${r.checked_on ? esc(tr('تحققت منها المنشأة في')) + ' <span class="num">' + fdate(r.checked_on) + '</span>' + (r.source ? ' · ' + esc(r.source) : '') : esc(tr('لم تُدخل بعد: التقدير الحالي (أجر 4,000 فأكثر = 1، و3,000 فأكثر = نصف) للتحقق'))}</div>` +
+    `<div class="note small">${esc(tr('القاعدة الرسمية السارية'))}: ${esc(tr('أجر'))} <span class="num">${money(of.full)}</span> ${esc(tr('فأكثر = 1، ومن'))} <span class="num">${money(of.half)}</span> ${esc(tr('إلى أقل منه = نصف'))} · ${src(of)} · ${esc(tr('المتوسط'))}: ${esc(tr('القرار الوزاري'))} <a href="https://www.hrsd.gov.sa/sites/default/files/2023-02/1407.pdf" target="_blank" rel="noopener" class="num">1407</a>
+      ${nx ? `<br>${esc(tr('من'))} <span class="num">${fdate(nx.from)}</span>: <span class="num">${money(nx.full)}</span> ${esc(tr('فأكثر = 1، ومن'))} <span class="num">${money(nx.half)}</span> ${esc(tr('إلى أقل منه = نصف'))}، ${esc(tr('وذو الإعاقة = 4 والعمل المرن = 1 بأجر'))} <span class="num">${money(nx.w_min.disabled)}</span> ${esc(tr('فأكثر'))} · ${src(nx)}` : ''}
+      ${r.checked_on ? `<br>${esc(tr('أرقام منشأتك'))}: ${esc(tr('تحققت منها المنشأة في'))} <span class="num">${fdate(r.checked_on)}</span>${r.source ? ' · ' + esc(r.source) : ''}` : ''}</div>` +
     hxKpi([['النسبة الحالية', (cur.pct || 0) + '%'], ['السعوديون الموزونون / الإجمالي', `${cur.saudi_w || 0} / ${cur.total || 0}`], ['المتوسط على ' + x.weeks + ' أسبوعا', (x.avg_pct || 0) + '%']]) +
     `<div class="card"><h2>${esc(tr('الأسابيع'))}</h2><div class="row" style="align-items:flex-end;gap:2px;height:120px;overflow-x:auto" role="img" aria-label="${esc(tr('نسبة التوطين لكل أسبوع'))}">${sr.map(w => `<div title="${esc(w.week + ' · ' + w.pct + '%' + (w.approx ? ' · ' + tr('تقريبي') : ''))}" style="flex:1;min-width:6px;height:${Math.round((+w.pct || 0) / mx * 100)}%;background:${w.approx ? 'var(--line3)' : 'var(--gold,#C9B27B)'};border-radius:2px 2px 0 0"></div>`).join('')}</div>
       ${x.approx ? `<p class="muted small">${esc(tr('الأسابيع الرمادية أُعيد بناؤها من تواريخ المباشرة والانتهاء بأجور اليوم (تقريبية)؛ تُحفظ كل أسبوع من الآن.'))}</p>` : ''}</div>
     <div class="card"><h2>${esc(tr('خطط التوطين'))}</h2><div id="nqt">${tbl([{ t: 'الخطة', h: p => esc(p.title) }, { t: 'النسبة بعد 12 شهرا', r: 1, h: p => `<span class="num">${(HRC.nitSim(cur, p.months, r.half_w)[11] || {}).pct}%</span>` }], plans, { onRow: true, empty: 'لا توجد خطط' })}</div></div>`;
-  hxOn(page, 'nqr', () => modal(tr('قواعد منشأتي من قوى'), `<p class="muted small">${esc(tr('انسخ الأرقام من تفاصيل نطاقك في منصة قوى. الحقل الفارغ يعني التقدير الحالي لوعد.'))}</p>
-      <div class="fg">${field('حد الأجر للاحتساب الكامل', hxNum('full', r.full, 'min="0"'))}${field('حد الأجر لنصف الاحتساب', hxNum('half', r.half, 'min="0"'))}${field('وزن النصف', hxNum('half_w', r.half_w, 'min="0" max="1"'))}
-      ${field('عدد الأسابيع في المتوسط', inp('weeks', r.weeks || '', 'type="number" min="1" max="52"'))}</div>
+  hxOn(page, 'nqr', () => modal(tr('قواعد منشأتي من قوى'), `<p class="muted small">${esc(tr('الحقل الفارغ = الرقم الرسمي الساري بحسب التاريخ (يظهر باهتا). اكتب رقما فقط إذا اختلف ما تعرضه منصة قوى لمنشأتك.'))}</p>
+      <div class="fg">${field('حد الأجر للاحتساب الكامل', hxNum('full', r.full, 'min="0" placeholder="' + of.full + '"'))}${field('حد الأجر لنصف الاحتساب', hxNum('half', r.half, 'min="0" placeholder="' + of.half + '"'))}${field('وزن النصف', hxNum('half_w', r.half_w, 'min="0" max="1" placeholder="' + of.half_w + '"'))}
+      ${field('عدد الأسابيع في المتوسط', inp('weeks', r.weeks || '', 'type="number" min="1" max="52" placeholder="26"'))}</div>
       <div class="tw"><table><thead><tr><th>${esc(tr('الفئة'))}</th><th>${esc(tr('الوزن في السعوديين'))}</th><th>${esc(tr('الاحتساب في الإجمالي'))}</th></tr></thead><tbody>${Object.entries(HX_NCAT).map(([k, t]) => `<tr><td>${esc(tr(t))}</td>
-        <td><input name="w_${k}" type="number" step="0.001" min="0" max="5" style="width:90px" value="${esc((r.w || {})[k] == null ? '' : r.w[k])}"></td><td><input name="t_${k}" type="number" step="0.001" min="0" max="5" style="width:90px" value="${esc((r.t || {})[k] == null ? '' : r.t[k])}"></td></tr>`).join('')}</tbody></table></div>
+        <td><input name="w_${k}" type="number" step="0.001" min="0" max="5" style="width:90px" value="${esc((r.w || {})[k] == null ? '' : r.w[k])}" placeholder="${esc((of.w || {})[k] == null ? '' : of.w[k])}">${(of.w_min || {})[k] ? ` <span class="muted small">${esc(tr('بأجر'))} <span class="num">${money(of.w_min[k])}</span> ${esc(tr('فأكثر'))}</span>` : ''}</td><td><input name="t_${k}" type="number" step="0.001" min="0" max="5" style="width:90px" value="${esc((r.t || {})[k] == null ? '' : r.t[k])}"></td></tr>`).join('')}</tbody></table></div>
       <div class="fg">${field('المصدر', inp('source', r.source || '', 'maxlength="300"'), 'wide')}${field('تاريخ التحقق', hxDate('checked_on', r.checked_on || today()))}</div>`,
     { wide: true, onOk: async f => { const w = {}, t = {}; Object.keys(HX_NCAT).forEach(k => { w[k] = f['w_' + k]; t[k] = f['t_' + k]; });
       await db.rpc('nitaqat_rules_set', { p_company: S.cid, p: { w, t, full: f.full, half: f.half, half_w: f.half_w, weeks: f.weeks, source: f.source, checked_on: f.checked_on } }); route(); } }));
@@ -728,23 +737,43 @@ VIEWS['#/nitaqatplus'] = async page => {
 /* ======================= Saudization support programmes (Hadaf, Tamheer) ======================= */
 const HX_PRG = { hadaf_wage: 'دعم الأجور (هدف)', tamheer: 'تمهير', hadaf_training: 'دعم التدريب (هدف)', other: 'برنامج آخر' };
 const HX_SPS = { active: ['قائم', 'ok'], ended: ['انتهى', ''], stopped: ['توقف', 'bad'] };
+// HRDF employment support factors, +10% each (programme guide for establishments, Feb 2026; figures in hrcalc.js)
+const HX_HF = { female: 'موظفة', disabled: 'ذو إعاقة', sme: 'منشأة صغيرة أو متوسطة أو متناهية الصغر', sector: 'قطاع اقتصادي مستهدف', outside: 'خارج الرياض وجدة والدمام والخبر', occupation: 'مهنة مستهدفة' };
+const HX_HDF = 'https://www.hrdf.org.sa/en/programs/facilities/enable/employment-support/', HX_TMH = 'https://www.hrdf.org.sa/en/products-and-services/programs/establishments/training/graduate-development/',
+  HX_HDG = 'https://www.hrdf.org.sa/media/x4shbz33/program-guide-for-establishments-2026-en.pdf';
 VIEWS['#/hadaf'] = async page => {
   if (!(has('owner', 'admin', 'hr', 'finance') || hrCan('hr_pay'))) return hxNo(page);
   const [rows, em] = await Promise.all([db.rpc('support_overview', { p_company: S.cid }), employeesMap()]), hr = isHR();
-  page.innerHTML = hxHead('برامج دعم التوطين', 'الموظفون والمتدربون المدعومون: البرنامج ونسبة الدعم وسقفه ومدته وشروط الاستمرار، وتواريخ المطالبة والانتهاء، والمبالغ المطالب بها والمستلمة، والتكلفة الفعلية بعد الدعم. تُدخل الشروط من اتفاقية صندوق تنمية الموارد البشرية (للتحقق في موقع الصندوق)؛ وعد لا يحدد شروط أي برنامج.',
+  page.innerHTML = hxHead('برامج دعم التوطين', 'الموظفون والمتدربون المدعومون: البرنامج ونسبة الدعم وسقفه ومدته وشروط الاستمرار، وتواريخ المطالبة والانتهاء، والمبالغ المطالب بها والمستلمة، والتكلفة الفعلية بعد الدعم. الأرقام الافتراضية من دليل برامج صندوق تنمية الموارد البشرية (فبراير 2026)، وتُعدَّل لكل سجل بحسب اتفاقيتك.',
       hr ? hxBtn('hdn', 'تسجيل دعم', 'pri') : '') +
     hxKpi([['برامج قائمة', rows.filter(r => r.status === 'active').length], ['الدعم الشهري', rows.filter(r => r.status === 'active').reduce((s, r) => s + n0(r.monthly), 0), 1],
       ['مطالب به ولم يُستلم', rows.reduce((s, r) => s + n0(r.outstanding), 0), 1], ['ينتهي خلال 60 يوما', rows.filter(r => r.ending_soon).length]]) +
     `<div class="card" id="hdt">${tbl([{ t: 'المدعوم', h: r => esc(r.who || '') + `<div class="muted small">${esc(tr(HX_PRG[r.program] || r.program))}${r.ref_no ? ' · <span class="num">' + esc(r.ref_no) + '</span>' : ''}</div>` },
-      { t: 'المدة', h: r => `<span class="num">${fdate(r.start_on)} – ${fdate(r.end_on)}</span>` }, { t: 'الدعم الشهري', r: 1, h: r => r.monthly == null ? '—' : money(r.monthly) },
+      { t: 'المدة', h: r => `<span class="num">${fdate(r.start_on)} – ${fdate(r.end_on)}</span>` }, { t: 'الدعم الشهري', r: 1, h: r => (r.monthly == null ? '—' : money(r.monthly)) + (r.program === 'hadaf_wage' && r.wage != null && !HRC.hadafEligible(r.wage) ? ` <span class="badge wait" title="${esc(tr('الأجر المؤهل لدعم التوظيف من 4,000 إلى 15,000 ريال'))}">${esc(tr('خارج نطاق الأجر المؤهل'))}</span>` : '') },
       { t: 'التكلفة الفعلية', r: 1, h: r => r.net_cost == null ? '—' : money(r.net_cost) }, { t: 'المطالب / المستلم', r: 1, h: r => money(r.claimed) + ' / ' + money(r.received) }, { t: 'الحالة', h: r => hxB(HX_SPS, r.status) + (r.ending_soon ? ` <span class="badge wait">${esc(tr('ينتهي قريبا'))}</span>` : '') }],
-      rows, { onRow: true, empty: 'لا توجد برامج دعم مسجلة' })}</div>`;
-  const box = r => { const v = r || { program: 'hadaf_wage', status: 'active' }; modal(r ? r.who : tr('تسجيل دعم'), `<div class="fg">${field('الموظف', hxEmpSel(hxActive(em), v.employee_id, 'employee_id', false))}${field('أو اسم المتدرب', inp('trainee_name', v.trainee_name || '', 'maxlength="150"'))}
+      rows, { onRow: true, empty: 'لا توجد برامج دعم مسجلة' })}</div>
+    <p class="muted small">${esc(tr('المصادر'))}: <a href="${HX_HDF}" target="_blank" rel="noopener">${esc(tr('دعم التوظيف'))}</a> · <a href="${HX_TMH}" target="_blank" rel="noopener">${esc(tr('تمهير'))}</a> · <a href="${HX_HDG}" target="_blank" rel="noopener">${esc(tr('دليل برامج المنشآت 2026'))}</a></p>`;
+  const saudis = hxActive(em).filter(e => e.is_saudi).length, tmh = rows.filter(x => x.program === 'tamheer' && x.status === 'active').length;
+  const box = r => { const v = r || { program: 'hadaf_wage', status: 'active', support_pct: HRC.HADAF.base, monthly_cap: HRC.HADAF.cap }; const d = modal(r ? r.who : tr('تسجيل دعم'), `<div class="fg">${field('الموظف', hxEmpSel(hxActive(em), v.employee_id, 'employee_id', false))}${field('أو اسم المتدرب', inp('trainee_name', v.trainee_name || '', 'maxlength="150"'))}
       ${field('البرنامج', `<select name="program">${Object.entries(HX_PRG).map(([k, t]) => opt(k, tr(t), v.program)).join('')}</select>`)}${field('اسم البرنامج/الاتفاقية', inp('name', v.name || '', 'maxlength="150"'))}${field('الرقم المرجعي', inp('ref_no', v.ref_no || '', 'maxlength="60"'))}
       ${field('من', hxDate('start_on', v.start_on, 1))}${field('إلى', hxDate('end_on', v.end_on, 1))}${field('نسبة الدعم من الأجر %', hxNum('support_pct', v.support_pct, 'min="0" max="100"'))}${field('السقف الشهري', hxNum('monthly_cap', v.monthly_cap, 'min="0"'))}
       ${field('أو مبلغ شهري ثابت', hxNum('monthly_amount', v.monthly_amount, 'min="0"'))}${field('يوم المطالبة من الشهر', inp('claim_day', v.claim_day || '', 'type="number" min="1" max="28"'))}
-      ${field('شروط الاستمرار', '<textarea name="conditions" rows="2" maxlength="1000">' + esc(v.conditions || '') + '</textarea>', 'wide')}${field('الحالة', `<select name="status">${Object.entries(HX_SPS).map(([k, [t]]) => opt(k, tr(t), v.status)).join('')}</select>`)}${field('سبب التوقف', inp('stop_reason', v.stop_reason || '', 'maxlength="500"'))}</div>`,
-    { onOk: async f => { await db.rpc('support_save', { p_company: S.cid, p_id: r ? r.id : null, p: f }); route(); } }); };
+      ${field('شروط الاستمرار', '<textarea name="conditions" rows="2" maxlength="1000">' + esc(v.conditions || '') + '</textarea>', 'wide')}${field('الحالة', `<select name="status">${Object.entries(HX_SPS).map(([k, [t]]) => opt(k, tr(t), v.status)).join('')}</select>`)}${field('سبب التوقف', inp('stop_reason', v.stop_reason || '', 'maxlength="500"'))}</div>
+      <div data-prg="hadaf_wage"><p class="small"><b>${esc(tr('دعم التوظيف'))}</b>: ${esc(tr('30% من الأجر، وتزيد 10% لكل عامل مما يلي، بحد أعلى 50% من الأجر أو 3,000 ريال شهريا أيهما أقل، لمدة 24 شهرا، والأجر من 4,000 إلى 15,000 ريال.'))}</p>
+        <div class="row small" style="gap:10px;flex-wrap:wrap">${Object.entries(HX_HF).map(([k, t]) => `<label class="row" style="gap:4px"><input type="checkbox" data-hf="${k}"> ${esc(tr(t))}</label>`).join('')}</div></div>
+      <div data-prg="tamheer"><p class="small"><b>${esc(tr('تمهير'))}</b>: ${esc(tr('مكافأة 3,000 ريال شهريا يصرفها الصندوق، من 3 إلى 6 أشهر؛ المتدرب سعودي عمره 30 سنة فأقل وخبرته سنة فأقل؛ المنشأة في النطاق الأخضر المتوسط فأعلى، والمتدربون 10% من السعوديين فأقل. نسبة الحضور 75% للتحقق (لم ترد في صفحة الصندوق).'))}</p>
+        ${HRC.tamheerCheck({ trainees: tmh + (r ? 0 : 1), saudis }).includes('share') ? `<p class="small bad">${esc(tr('عدد متدربي تمهير يتجاوز 10% من الموظفين السعوديين'))} (<span class="num">${tmh + (r ? 0 : 1)} / ${saudis}</span>)</p>` : ''}</div>`,
+    { onOk: async f => { await db.rpc('support_save', { p_company: S.cid, p_id: r ? r.id : null, p: f }); route(); } });
+    const fm = $('#mform', d), el = n => fm.querySelector(`[name="${n}"]`);
+    const show = () => { const pg = el('program').value; d.querySelectorAll('[data-prg]').forEach(x => { x.hidden = x.dataset.prg !== pg; }); };
+    el('program').addEventListener('change', () => { const pg = el('program').value;
+      if (pg === 'tamheer') { if (!el('monthly_amount').value) el('monthly_amount').value = HRC.TAMHEER.stipend; if (+el('support_pct').value === HRC.HADAF.base) el('support_pct').value = ''; if (+el('monthly_cap').value === HRC.HADAF.cap) el('monthly_cap').value = ''; }
+      if (pg === 'hadaf_wage' && !el('monthly_amount').value) { if (!el('support_pct').value) el('support_pct').value = HRC.HADAF.base; if (!el('monthly_cap').value) el('monthly_cap').value = HRC.HADAF.cap; }
+      show(); });
+    d.querySelectorAll('[data-hf]').forEach(c => c.addEventListener('change', () => { const fl = {}; d.querySelectorAll('[data-hf]').forEach(x => { fl[x.dataset.hf] = x.checked; }); el('support_pct').value = HRC.hadafPct(fl); }));
+    el('start_on').addEventListener('change', () => { const pg = el('program').value, st = el('start_on').value;
+      if (st && !el('end_on').value && (pg === 'hadaf_wage' || pg === 'tamheer')) el('end_on').value = HRC.addMonths(st, pg === 'tamheer' ? HRC.TAMHEER.maxMonths : HRC.HADAF.months); });
+    show(); };
   hxOn(page, 'hdn', () => box(null));
   bindRows($('#hdt', page), rows, r => { const d = modal(r.who || '', `<div class="row" style="gap:8px">${hr ? `<button type="button" class="btn" id="hde">${esc(tr('تعديل'))}</button>` : ''}</div>
       <h3>${esc(tr('مطالبة شهرية'))}</h3><div class="fg">${field('الشهر', `<input type="month" name="m" value="${today().slice(0, 7)}" required>`)}${field('المطالب به', hxNum('claimed', r.monthly, 'min="0"'))}${field('تاريخ المطالبة', hxDate('claimed_on', today()))}

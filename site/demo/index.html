@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="e488500c8df2">
+<meta name="waad-build" content="9f0d784374dd">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -773,7 +773,7 @@ html[lang=zh] body,html[lang=zh] .a4,html[lang=zh] button,html[lang=zh] input,ht
 <script>
 const WAAD_SPLIT = true;
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-9ef8cbec09.js", "en": "chunks/en-72d67edf13.js", "tools": "chunks/tools-976af08099.js", "xl_ur": "chunks/xl_ur-2f0cd1f4c7.js", "xl_hi": "chunks/xl_hi-4fd9c2de45.js", "xl_tl": "chunks/xl_tl-4c4c879f9d.js", "xl_bn": "chunks/xl_bn-8f7c190b1a.js", "xl_zh": "chunks/xl_zh-9c4226f560.js", "akx_ur": "chunks/akx_ur-d3ad4b6269.js", "akx_hi": "chunks/akx_hi-b3dcde683f.js", "akx_tl": "chunks/akx_tl-5c7a49eb80.js", "akx_bn": "chunks/akx_bn-be5a87cf10.js", "akx_zh": "chunks/akx_zh-bc7c086de5.js", "v_fingaps": "chunks/v_fingaps-09f1d7b993.js", "v_report": "chunks/v_report-46a523f172.js", "v_office": "chunks/v_office-12cc6dcd05.js", "v_restaurant": "chunks/v_restaurant-bf8b90ae56.js", "v_payx": "chunks/v_payx-f9dcc78afb.js", "v_hrx": "chunks/v_hrx-d4f4cc3b3d.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-b4d11d2700.js", "en": "chunks/en-22b6f7b9c8.js", "tools": "chunks/tools-976af08099.js", "xl_ur": "chunks/xl_ur-3587bcf297.js", "xl_hi": "chunks/xl_hi-281abe5990.js", "xl_tl": "chunks/xl_tl-0d6b0fc929.js", "xl_bn": "chunks/xl_bn-df8cedd1a6.js", "xl_zh": "chunks/xl_zh-39332ca4be.js", "akx_ur": "chunks/akx_ur-d3ad4b6269.js", "akx_hi": "chunks/akx_hi-b3dcde683f.js", "akx_tl": "chunks/akx_tl-5c7a49eb80.js", "akx_bn": "chunks/akx_bn-be5a87cf10.js", "akx_zh": "chunks/akx_zh-bc7c086de5.js", "v_fingaps": "chunks/v_fingaps-09f1d7b993.js", "v_report": "chunks/v_report-46a523f172.js", "v_office": "chunks/v_office-12cc6dcd05.js", "v_restaurant": "chunks/v_restaurant-bf8b90ae56.js", "v_payx": "chunks/v_payx-f9dcc78afb.js", "v_hrx": "chunks/v_hrx-2170d5cc5f.js"};
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
@@ -3843,13 +3843,16 @@ async function exportCompany(json) {
 
 /* ===== Nitaqat (Saudization) estimate: weights by registered wage; band thresholds entered by HR from Qiwa ===== */
 const NIT_BANDS = [['plat', 'بلاتيني', 'ok'], ['high', 'أخضر مرتفع', 'ok'], ['mid', 'أخضر متوسط', 'ok'], ['low', 'أخضر منخفض', 'info']];
-const nitW = e => { if (!e.is_saudi) return 0; const w = n0(e.basic) + n0(e.housing); return w >= 4000 ? 1 : w >= 3000 ? 0.5 : 0; };
+// the official rule in force today (decisions 61706 / 88444, hrcalc.js) with the company's own figures where it entered them (0299)
+const nitRule = () => HRC.nitRuleOn(today(), (S.company && S.company.nit_rules) || {});
+const nitW = (e, r) => HRC.nitWeight(!!e.is_saudi, n0(e.basic) + n0(e.housing), e.nit_cat || null, r || nitRule());
 function nitBand(pct, th) { for (const [k, t, c] of NIT_BANDS) if (th[k] != null && pct >= th[k]) return [t, c, k]; return th.low != null ? ['أحمر', 'bad', 'red'] : ['—', '', '']; }
 const nitNeed = (W, T, thr) => { const f = thr / 100; if (T > 0 && W / T >= f) return 0; return Math.max(0, Math.ceil((f * T - W) / (1 - f) - 1e-9)); };
 VIEWS['#/nitaqat'] = async page => {
   if (!isHR()) { page.innerHTML = '<div class="note">هذه الصفحة للموارد البشرية.</div>'; return; }
   const em = await employeesMap(true), td = today(), act = Object.values(em).filter(e => (!e.end_date || e.end_date >= td) && (e.is_saudi || (S.company && S.company.nit_other_sponsor) || !['other', 'ajeer', 'family'].includes(e.sponsorship)));   // staff on another sponsor: by the company's choice (0169)
   const th = (S.company && S.company.nitaqat) || {};
+  const nr = nitRule(), nn = HRC.nitNext(today());
   const sa = act.filter(e => e.is_saudi), W = act.reduce((a, e) => a + nitW(e), 0), T = act.length, pct = T ? W / T * 100 : 0;
   const [bt, bc, bk] = nitBand(pct, th), under = sa.filter(e => nitW(e) < 1).sort((a, b) => (n0(b.basic) + n0(b.housing)) - (n0(a.basic) + n0(a.housing)));
   const order = ['low', 'mid', 'high', 'plat'], next = order.find(k => th[k] != null && pct < th[k]);
@@ -3860,19 +3863,20 @@ VIEWS['#/nitaqat'] = async page => {
       <div class="card kpi"><div class="muted small">${esc(tr('النطاق المتوقع'))}</div><div class="v"><span class="badge ${bc}" style="font-size:16px">${esc(tr(bt))}</span></div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('السعوديون المحتسبون'))}</div><div class="v num">${r2(W)} / ${sa.length}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('إجمالي العاملين'))}</div><div class="v num">${T}</div></div></div>
-    ${next ? `<div class="note">${esc(tr('للوصول إلى'))} <b>${esc(tr(nm[next]))}</b> (${th[next]}%): ${esc(tr('توظيف'))} <b class="num">${nitNeed(W, T, th[next])}</b> ${esc(tr('سعودي بأجر 4,000 فأكثر'))}${under.length ? ` · ${esc(tr('أو رفع أجور السعوديين المحتسبين جزئيا'))}` : ''}.</div>` : th.low == null ? `<div class="note">${esc(tr('أدخل نسب النطاقات من منصة قوى لمعرفة النطاق والمطلوب.'))}</div>` : ''}
+    ${next ? `<div class="note">${esc(tr('للوصول إلى'))} <b>${esc(tr(nm[next]))}</b> (${th[next]}%): ${esc(tr('توظيف'))} <b class="num">${nitNeed(W, T, th[next])}</b> ${esc(tr('سعودي بأجر'))} <span class="num">${money(nr.full)}</span> ${esc(tr('فأكثر'))}${under.length ? ` · ${esc(tr('أو رفع أجور السعوديين المحتسبين جزئيا'))}` : ''}.</div>` : th.low == null ? `<div class="note">${esc(tr('أدخل نسب النطاقات من منصة قوى لمعرفة النطاق والمطلوب.'))}</div>` : ''}
     <div class="card"><h2>${esc(tr('ماذا لو؟'))}</h2><div class="fg" id="nwf">
-      ${field('توظيف سعوديين (عدد)', '<input name="ns" type="number" min="0" value="0">')}${field('بأجر (أساسي + سكن)', '<input name="nw" type="number" min="0" value="4000">')}
+      ${field('توظيف سعوديين (عدد)', '<input name="ns" type="number" min="0" value="0">')}${field('بأجر (أساسي + سكن)', '<input name="nw" type="number" min="0" value="' + nr.full + '">')}
       ${field('توظيف غير سعوديين (عدد)', '<input name="nf" type="number" min="0" value="0">')}${field('خروج غير سعوديين (عدد)', '<input name="xf" type="number" min="0" value="0">')}</div>
       <p id="nwr" style="margin:8px 0 0"></p></div>
     <div class="card"><h2>${esc(tr('سعوديون لا يُحتسبون كاملا'))}</h2>
       ${tbl([{ t: 'الموظف', h: e => esc(e.full_name) + ` <span class="muted num small">${esc(e.emp_no)}</span>` }, { t: 'أساسي + سكن', r: 1, h: e => money(n0(e.basic) + n0(e.housing)) },
-        { t: 'يُحتسب', r: 1, h: e => String(nitW(e)) }, { t: 'للاحتساب كاملا', h: e => `${esc(tr('رفع الأجر'))} <b class="num">${money(4000 - n0(e.basic) - n0(e.housing))}</b>` }], under, { empty: 'كل السعوديين يُحتسبون كاملا' })}</div>
+        { t: 'يُحتسب', r: 1, h: e => String(nitW(e)) }, { t: 'للاحتساب كاملا', h: e => `${esc(tr('رفع الأجر'))} <b class="num">${money(nr.full - n0(e.basic) - n0(e.housing))}</b>` }], under, { empty: 'كل السعوديين يُحتسبون كاملا' })}</div>
     <div class="card"><h2>${esc(tr('نسب النطاقات لمنشأتك'))}</h2><p class="muted small">${esc(tr('تختلف النسب حسب النشاط وعدد العاملين، انسخها من منصة قوى (نطاقات ← تفاصيل النطاق).'))}</p>
       <form id="ntf" class="fg" novalidate>${order.map(k => field(nm[k] + ' %', `<input name="${k}" type="number" step="0.01" min="0" max="100" value="${th[k] ?? ''}">`)).join('')}<div class="wide"><button class="btn pri" id="nts">حفظ</button></div><div id="nterr" class="wide"></div></form></div>
-    <p class="muted small">${esc(tr('طريقة الاحتساب: السعودي بأجر 4,000 فأكثر = 1، من 3,000 إلى أقل من 4,000 = نصف، أقل من 3,000 = لا يُحتسب. الأجر = المسجل في التأمينات (أساسي + سكن). لا يشمل التقدير ذوي الإعاقة والطلاب والعمل الجزئي والمرن، ويُشترط توثيق العقد في قوى.'))}</p>`;
+    <p class="muted small">${esc(tr('طريقة الاحتساب: السعودي بأجر'))} <span class="num">${money(nr.full)}</span> ${esc(tr('فأكثر = 1، ومن'))} <span class="num">${money(nr.half)}</span> ${esc(tr('إلى أقل منه = نصف، وأقل من ذلك لا يُحتسب. الأجر = المسجل في التأمينات (أساسي + سكن)، ويُشترط توثيق العقد في قوى.'))}
+      ${esc(tr('المصدر: القرار الوزاري'))} <a href="${esc(nr.url)}" target="_blank" rel="noopener" class="num">${esc(nr.ref)}</a>${nn ? ` · ${esc(tr('من'))} <span class="num">${fdate(nn.from)}</span> ${esc(tr('يصبح الحد'))} <span class="num">${money(nn.full)}</span> ${esc(tr('للاحتساب الكامل (القرار'))} <span class="num">${esc(nn.ref)}</span>)` : ''}. ${esc(tr('الفئات الخاصة وأوزان منشأتك في «نطاقات: المتوسط والخطة».'))}</p>`;
   const f = $('#nwf', page), calc = () => { const v = n => Math.max(0, +f.querySelector(`[name=${n}]`).value || 0), ns = v('ns'), w = v('nw'), nf = v('nf'), xf = Math.min(v('xf'), T - sa.length);
-    const W2 = W + ns * (w >= 4000 ? 1 : w >= 3000 ? 0.5 : 0), T2 = T + ns + nf - xf, p2 = T2 ? W2 / T2 * 100 : 0, [b2, c2] = nitBand(p2, th);
+    const W2 = W + ns * HRC.nitWeight(true, w, null, nr), T2 = T + ns + nf - xf, p2 = T2 ? W2 / T2 * 100 : 0, [b2, c2] = nitBand(p2, th);
     $('#nwr', page).innerHTML = `${esc(tr('النسبة بعد التغيير'))}: <b class="num">${r2(p2)}%</b> · <span class="badge ${c2}">${esc(tr(b2))}</span>`; };
   $$('input', f).forEach(x => x.oninput = calc); calc();
   $('#nts', page).onclick = ev => { ev.preventDefault(); busy(ev.target, async () => { const v = formData($('#ntf', page));
@@ -25437,7 +25441,16 @@ async function purchNotifs(add, safe) {
             Each month: saudi += sh − sx + sw × (1 − halfW); total += sh + fh − sx − fx; pct = saudi ÷ total × 100 (2 decimals, 0 with no staff).
    bonus:   the annual bonus line as bonus_plan_calc (0297) computes it: base × target% × performance% × company% × (months ÷ 12 when prorated),
             0 below the minimum months or without an approved rating when the plan follows a review cycle; rounded to halalas.
-   band:    where a basic salary sits in its grade, as merit_apply (0297): ratio to the grade's midpoint below `low` → low, above `high` → high. */
+   band:    where a basic salary sits in its grade, as merit_apply (0297): ratio to the grade's midpoint below `low` → low, above `high` → high.
+   NIT_PHASES / nitRuleOn / nitWeight (0299, same as hr4_nit_official / hr4_nit_rule / hr4_nit_w): the official Nitaqat weight in force on a day.
+            Until 24 Apr 2027 decision 61706: wage (basic + housing) ≥ 4,000 = 1, 3,000 to < 4,000 = ½, part-time ½ (wage ≥ 3,000), flexible ⅓.
+            Decision 88444 (25 Oct 2026): from 25 Apr 2027 ≥ 5,000 = 1, 4,000 to < 5,000 = ½, part-time ½ (≥ 4,000), flexible 1 and disabled 4
+            (wage ≥ 5,000); from 25 Apr 2028 the same with 6,000 / 5,000. Below a category's wage floor the worker counts by the ordinary wage rule.
+            Average over 26 weeks (decision 1407). A figure the company entered (its `nit_rules`) wins over the official one.
+   hadafPct / hadafMonthly / hadafEligible: HRDF employment support (programme guide Feb 2026): 30% + 10% per factor (female, disabled, small or
+            medium company, targeted sector, outside Riyadh/Jeddah/Dammam/Khobar, targeted occupation), never above 50% of the wage nor 3,000 a month;
+            wage 4,000–15,000; 24 months.
+   tamheerCheck: the Tamheer conditions Waad can see (age ≤ 30, experience ≤ 1 year, 3–6 months, trainees ≤ 10% of Saudi staff). */
 const HRC = (() => {
   const r2 = v => Math.round((+v + Number.EPSILON) * 100) / 100;
   function nitSim(cur, months, halfW) {
@@ -25461,7 +25474,46 @@ const HRC = (() => {
     const ratio = +cur / ((+min + +max) / 2);
     return ratio < +low ? 'low' : ratio > +high ? 'high' : 'mid';
   }
-  return { nitSim, bonus, band, r2 };
+  const HRSD_NIT = 'https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/ministerial-decisions/778074';
+  const NIT_PHASES = [
+    { from: null, to: '2027-04-24', ref: '61706', full: 4000, half: 3000, half_w: 0.5, weeks: 26, w: { part_time: 0.5, flexible: 0.333 }, w_min: { part_time: 3000 }, url: HRSD_NIT },
+    { from: '2027-04-25', to: '2028-04-24', ref: '88444', full: 5000, half: 4000, half_w: 0.5, weeks: 26, w: { part_time: 0.5, flexible: 1, disabled: 4 }, w_min: { part_time: 4000, flexible: 5000, disabled: 5000 }, url: HRSD_NIT },
+    { from: '2028-04-25', to: null, ref: '88444', full: 6000, half: 5000, half_w: 0.5, weeks: 26, w: { part_time: 0.5, flexible: 1, disabled: 4 }, w_min: { part_time: 5000, flexible: 6000, disabled: 6000 }, url: HRSD_NIT }];
+  const nitOfficial = day => { const d = String(day || '').slice(0, 10); return NIT_PHASES.filter(p => !p.from || p.from <= d).pop() || NIT_PHASES[0]; };
+  const nitNext = day => { const d = String(day || '').slice(0, 10); return NIT_PHASES.find(p => p.from && p.from > d) || null; };
+  const has = v => v != null && v !== '';
+  function nitRuleOn(day, co) {
+    const o = nitOfficial(day), c = co || {};
+    return { full: has(c.full) ? +c.full : o.full, half: has(c.half) ? +c.half : o.half, half_w: has(c.half_w) ? +c.half_w : o.half_w, weeks: has(c.weeks) ? +c.weeks : o.weeks,
+      w: c.w || {}, t: c.t || {}, ow: o.w, w_min: o.w_min, ref: o.ref, from: o.from, url: o.url };
+  }
+  function nitWeight(saudi, wage, cat, r) {
+    const x = r || nitRuleOn(), wg = +wage || 0;
+    if (cat && has((x.w || {})[cat])) return +x.w[cat];
+    if (!saudi) return 0;
+    if (cat && has((x.ow || {})[cat]) && wg >= +((x.w_min || {})[cat] || 0)) return +x.ow[cat];
+    return wg >= x.full ? 1 : wg >= x.half ? x.half_w : 0;
+  }
+  const HADAF = { base: 30, step: 10, maxPct: 50, cap: 3000, minWage: 4000, maxWage: 15000, months: 24 };
+  const HADAF_F = ['female', 'disabled', 'sme', 'sector', 'outside', 'occupation'];
+  const hadafPct = f => Math.min(HADAF.maxPct, HADAF.base + HADAF.step * HADAF_F.filter(k => (f || {})[k]).length);
+  const hadafMonthly = (wage, pct, cap) => r2(Math.min((+wage || 0) * Math.min(+pct || 0, HADAF.maxPct) / 100, cap == null || cap === '' ? HADAF.cap : +cap));
+  const hadafEligible = wage => +wage >= HADAF.minWage && +wage <= HADAF.maxWage;
+  const TAMHEER = { stipend: 3000, minMonths: 3, maxMonths: 6, maxAge: 30, maxExp: 1, maxShare: 10 };
+  function tamheerCheck(p) {   // the conditions not met, as keys
+    const x = p || {}, out = [];
+    if (has(x.age) && +x.age > TAMHEER.maxAge) out.push('age');
+    if (has(x.expYears) && +x.expYears > TAMHEER.maxExp) out.push('experience');
+    if (has(x.months) && (+x.months < TAMHEER.minMonths || +x.months > TAMHEER.maxMonths)) out.push('months');
+    if (has(x.trainees) && has(x.saudis) && +x.trainees > +x.saudis * TAMHEER.maxShare / 100) out.push('share');
+    return out;
+  }
+  // the day before the same date n months later (a 24-month period from 2027-01-01 ends 2028-12-31)
+  function addMonths(day, n) {
+    const [y, m, d] = String(day).slice(0, 10).split('-').map(Number), t = new Date(Date.UTC(y, m - 1 + n, 1)), last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+    t.setUTCDate(Math.min(d, last)); t.setUTCDate(t.getUTCDate() - 1); return t.toISOString().slice(0, 10);
+  }
+  return { nitSim, bonus, band, r2, NIT_PHASES, nitOfficial, nitNext, nitRuleOn, nitWeight, HADAF, HADAF_F, hadafPct, hadafMonthly, hadafEligible, TAMHEER, tamheerCheck, addMonths };
 })();
 if (typeof module !== 'undefined') module.exports = HRC;
 
