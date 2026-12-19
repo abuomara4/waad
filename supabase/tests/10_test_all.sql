@@ -12915,6 +12915,48 @@ select public.support_overview(:'c297') as so299 \gset
 reset role;
 select t.ok((select (x->>'monthly')::numeric = 3000 from jsonb_array_elements(:'so299'::jsonb) x where x->>'id' = :'sp299a'), 'HRDF (0299): 30% of 10,500 is held at the 3,000 cap');
 
+-- ================= PAPER CONTRACTS (0300) =================
+\set u300 '00000000-0000-0000-0000-000000000300'
+insert into auth.users(id, email) values (:'u300', 'owner300@test') on conflict do nothing;
+select set_config('request.jwt.claim.sub', :'u300', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select public.create_company('منشأة العقد الورقي') as c300 \gset
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select public.platform_contract_save(null, :'c300', 'W-2026-001', 'subscription', current_date - 5, current_date - 300, null, 12, 'عقد أول') as k300a \gset
+reset role;
+select t.ok((select ends_on = (current_date - 300 + interval '12 months' - interval '1 day')::date from public.platform_contracts where id = :'k300a'), 'contracts (0300): an end worked out from the months');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select t.err($$select public.platform_contract_save(null, '$$ || :'c300' || $$', 'W-2026-001', 'subscription', null, current_date, null, null, null)$$, 'مسجل', 'contracts (0300): the same number twice is refused');
+select t.err($$select public.platform_contract_save(null, '$$ || :'c300' || $$', 'W-X', 'subscription', null, current_date, current_date - 1, null, null)$$, 'قبل بدايته', 'contracts (0300): an end before the start is refused');
+select public.platform_contract_save(null, :'c300', 'W-2026-002', 'subscription', current_date, current_date - 10, current_date + 20, null, null) as k300b \gset
+select public.platform_contract_file_add(:'k300b', 'signed.pdf', 'application/pdf', 'JVBERi0xLjQK') as f300 \gset
+select t.err($$select public.platform_contract_file_add('$$ || :'k300b' || $$', 'a.html', 'text/html', 'PGgxPg==')$$, 'PDF', 'contracts (0300): only a PDF or a picture is accepted as the scan');
+select t.ok((select count(*) = 1 from public.platform_contract_files where id = :'f300'), 'contracts (0300): a platform admin reads the scan row (the files function signs it)');
+select t.ok(jsonb_array_length(public.platform_contracts_of(:'c300')) = 2 and public.platform_contracts_of(:'c300')->0->>'contract_no' = 'W-2026-002'
+  and jsonb_array_length(public.platform_contracts_of(:'c300')->0->'files') = 1, 'contracts (0300): a renewal is a new row, the old one stays in the history');
+select t.ok((select contract_no = 'W-2026-002' and contracts = 2 and files = 1 from public.platform_contracts_current() where company_id = :'c300'), 'contracts (0300): the list shows the current contract');
+select public.platform_contract_save(:'k300a', :'c300', 'W-2026-001', 'subscription', current_date - 5, current_date - 300, current_date - 1, null, 'تصحيح');
+reset role;
+select t.ok((select ends_on = current_date - 1 and updated_by is not null from public.platform_contracts where id = :'k300a'), 'contracts (0300): a correction edits the row and records who');
+select t.ok(exists(select 1 from jsonb_array_elements(public.contract_alerts_due()) x where x->>'id' = :'k300b')
+  and not exists(select 1 from jsonb_array_elements(public.contract_alerts_due()) x where x->>'id' = :'k300a'), 'contracts (0300): the current contract ending within 30 days is due for the team alert');
+select public.contract_alert_sent(:'k300b');
+select t.ok(not exists(select 1 from jsonb_array_elements(public.contract_alerts_due()) x where x->>'id' = :'k300b'), 'contracts (0300): the team is alerted once per end date');
+select t.ok(not has_function_privilege('authenticated', 'public.contract_alerts_due()', 'execute') and not has_function_privilege('anon', 'public.contract_alert_sent(uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.platform_contracts_of(uuid)', 'execute') and not has_function_privilege('anon', 'public.my_contract(uuid)', 'execute')
+  and 'platform_contract_files' = any(public.file_tables()) and public.file_max_bytes('platform_contract_files') = 10485760
+  and pg_get_functiondef('public.company_files_bytes(uuid)'::regprocedure) not like '%platform_contract_files%', 'contracts (0300): alerts are server-only, the scans live in the private file store outside the company allowance');
+select set_config('request.jwt.claim.sub', :'u300', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select t.ok(public.my_contract(:'c300')->>'contract_no' = 'W-2026-002' and not (public.my_contract(:'c300') ? 'note'), 'contracts (0300): the owner sees his own contract number and dates only');
+select t.ok((select count(*) = 0 from public.platform_contract_files) and (select count(*) = 0 from public.platform_contract_files where company_id = :'c300'), 'contracts (0300): the company itself never reads the scans');
+select t.err($$select public.platform_contracts_of('$$ || :'c300' || $$')$$, '42501|غير مصرح', 'contracts (0300): a company user cannot list contracts');
+select t.err($$select public.platform_contract_save(null, '$$ || :'c300' || $$', 'X-1', 'subscription', null, current_date, null, null, null)$$, '42501|صلاحية|غير مصرح', 'contracts (0300): a company user cannot record a contract');
+select t.err($$select * from public.platform_contracts$$, 'permission denied', 'contracts (0300): the contracts table is closed to company users');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select t.ok(public.my_contract(:'c300') is null, 'contracts (0300): an outsider sees no contract');
+reset role;
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

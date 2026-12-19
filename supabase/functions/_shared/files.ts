@@ -12,6 +12,7 @@ export const FILE_TABLES: Record<string, number> = {
   supplier_files: 5 * 1048576,   // a supplier's qualification documents and tender proposals (0288)
   it_files: 5 * 1048576,   // IT ticket and register attachments (0289)
   legal_files: 15 * 1048576,   // documents of cases, legal requests, matters and the other legal registers (0291)
+  platform_contract_files: 10 * 1048576,   // the signed paper contracts, readable by the Waad team only (0300)
 };
 export const BUCKET = 'files';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

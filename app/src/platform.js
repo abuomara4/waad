@@ -19,6 +19,11 @@ async function quickAct(c, act, days, st) {
   else { await db.rpc('platform_quick', { p_company: c.company_id, p_action: act, p_days: days || null }); toast(tr('تم الحفظ')); }
   platformView();
 }
+// 0300: the companies whose current paper contract ends within 30 days (soonest first)
+const pcEnding = (pk, rows) => (pk || []).filter(k => k.ends_on && k.ends_on >= today() && k.ends_on <= dayAgo(-30))
+  .map(k => Object.assign({}, rows.find(c => c.company_id === k.company_id) || { company_id: k.company_id, name: '' }, { contract_no: k.contract_no, ends_on: k.ends_on }))
+  .sort((a, b) => a.ends_on < b.ends_on ? -1 : 1);
+const pcEndingNote = (pk, rows) => { const e = pcEnding(pk, rows); return e.length ? `<div class="note warn">${esc(tr('عقود تنتهي خلال 30 يوما'))}: <b class="num">${e.length}</b> · ${e.map(c => esc(c.name) + ' (<span class="num">' + esc(c.ends_on) + '</span>)').join('، ')}</div>` : ''; };
 // what the signed-in team member may do (0104); the server checks every action again
 const PPERMS = [['subs', 'قبول المنشآت والاشتراكات'], ['billing', 'الدفعات والباقات والأسعار'], ['site', 'نصوص الموقع والإعلانات'], ['support', 'الرد على طلبات الدعم'],
   ['settings', 'إعدادات اللوحة'], ['export', 'تصدير بيانات المنشآت بطلب المالك'], ['purge', 'حذف المنشآت نهائيا'], ['team', 'إدارة الفريق (إضافة وحذف وكلمات المرور)']];
@@ -145,7 +150,8 @@ document.addEventListener('click', e => { if (!e.target || e.target.id !== 'trli
   modal(tr('حد الترجمة الشهري'), `<p class="small muted">${esc(tr('عدد الأحرف المسموح شهريا في خطة Translator عندك في Azure. المجانية F0: 2,000,000.'))}</p>${field('الحد', inp('n', '', 'type="number" min="1000" step="1000" required'))}`,
     { onOk: async f => { await db.rpc('platform_tr_limit_set', { p_chars: +f.n }); toast(tr('تم الحفظ')); platformView(); } }); });
 PV.companies = async page => {
-  const [rows, st, tu] = await Promise.all([db.rpc('platform_companies'), db.rpc('platform_get_settings'), db.rpc('platform_tr_usage').catch(() => null)]);
+  const [rows, st, tu, pk] = await Promise.all([db.rpc('platform_companies'), db.rpc('platform_get_settings'), db.rpc('platform_tr_usage').catch(() => null), db.rpc('platform_contracts_current').catch(() => [])]);
+  const kOf = new Map(pk.map(k => [k.company_id, k]));   // 0300: the current paper contract of each company
   const live = rows.filter(c => subState(c)[1] !== 'bad'), q = (LS.get('waad.platq') || '').toLowerCase();
   const BUCKET = { all: ['الكل', () => true], pending: ['بانتظار القبول', c => c.status === 'pending'], trial: ['تجربة', c => c.status === 'trial' && subState(c)[1] !== 'bad'],
     active: ['مشتركة', c => c.status === 'active' && subState(c)[1] !== 'bad'], ended: ['منتهية', c => subState(c)[1] === 'bad' && c.status !== 'suspended'], suspended: ['موقوفة', c => c.status === 'suspended'] };
@@ -154,6 +160,7 @@ PV.companies = async page => {
   const shown = platAll ? found : found.slice(0, PCAP);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('المنشآت والاشتراكات'))}</h1><div class="muted">${esc(tr('بيانات الاشتراك فقط، لا تظهر هنا بيانات المنشآت نفسها.'))}</div></div></div>
     ${trUsageCard(tu)}
+    ${pcEndingNote(pk, rows)}
     ${rows.some(c => c.status === 'pending') ? `<div class="note">${esc(tr('طلبات تنتظر قبولك'))}: <b class="num">${rows.filter(c => c.status === 'pending').length}</b> · ${esc(tr('اضغط على المنشأة لقبولها كتجربة أو اشتراك.'))}</div>` : ''}
     <div class="grid" style="margin-bottom:14px">${pkpi('المنشآت', rows.length)}${pkpi('بانتظار القبول', rows.filter(c => c.status === 'pending').length)}${pkpi('مفعّلة', rows.filter(c => c.status === 'active').length)}
       ${pkpi('تجربة', rows.filter(c => c.status === 'trial' && subState(c)[1] !== 'bad').length)}${pkpi('مغلقة (موقوفة أو انتهت تجربتها)', rows.length - live.length)}
@@ -164,7 +171,7 @@ PV.companies = async page => {
     ${tbl([{ t: 'المنشأة', h: c => esc(c.name) + (c.group_name ? ` <span class="badge info" title="${esc(tr('مجموعة المنشآت'))}">${esc(c.group_name)}</span>` : '') + `<div class="small muted" dir="ltr">${esc(c.owner_email || '—')}${c.owner_phone ? ' · <span class="num">' + esc(c.owner_phone) + '</span>' : ''}</div>` }, { t: 'الباقة', h: c => esc(c.plan === 'trial' ? tr('تجربة') : c.plan) },
       { t: 'المدينة', h: c => esc(c.city || '—') + (c.size_band ? `<div class="small muted">${esc(tr(SIZE_B[c.size_band] || c.size_band))}</div>` : '') },
       { t: 'يستخدم', h: c => { const u = c.usage || {}; return `${esc(tr('الموظفون'))}: <span class="num">${u.employees || 0}${c.max_employees ? ' / ' + c.max_employees : ''}</span><div class="small muted">${(u.modules || []).map(m => esc(tr(MODULES[m] || m))).join('، ') || '—'}</div>`; } },
-      { t: 'الحالة', h: c => { const [t, k] = subState(c); return `<span class="badge ${k}">${esc(tr(t))}</span>`; } },
+      { t: 'الحالة', h: c => { const [t, k] = subState(c), ct = kOf.get(c.company_id); return `<span class="badge ${k}">${esc(tr(t))}</span>` + (ct ? `<div class="small muted">${esc(tr('العقد'))} <span class="num" dir="auto">${esc(ct.contract_no)}</span>${ct.ends_on ? ' · <span class="num">' + esc(ct.ends_on) + '</span>' : ''}</div>` : ` <span class="badge warn">${esc(tr('لا يوجد عقد مسجل'))}</span>`); } },
       { t: 'ينتهي', h: c => { const e = subEnd(c), n = daysLeft(e); return e ? `<span class="num">${esc(e)}</span>` + (n >= 0 ? `<div class="small muted">${esc(tr('باقي'))} <span class="num">${n}</span> ${esc(tr('يوم'))}</div>` : '') : '—'; } },
       { t: 'المستخدمون', r: 1, h: c => `<span class="num">${c.users}${c.max_users ? ' / ' + c.max_users : ''}</span>` },
       { t: 'آخر دخول', h: c => c.last_sign_in ? `<span class="num">${esc(String(c.last_sign_in).slice(0, 10))}</span>` : '—' },
@@ -209,19 +216,65 @@ function subForm(c) {
   bindCopy($('#dlg'));
 }
 
-// accept a company that is waiting: as a trial or a subscription, for a number of days
+// accept a company that is waiting: as a trial or a subscription, for a number of days; the paper contract (0300) can be recorded here
+// or later (approval works without it)
 function approveForm(c, st) {
   const d = modal(tr('قبول المنشأة') + ': ' + c.name, `<p class="muted small" style="margin-top:0" dir="ltr">${esc(c.owner_email || '')} · <span class="num">${esc(String(c.created_at).slice(0, 10))}</span></p>
     <div class="fg">${field('القبول كـ', `<select name="status">${opt('trial', tr('تجربة'), 'trial')}${opt('active', tr('اشتراك'), '')}</select>`)}
       ${field('المدة بالأيام (فارغ = بدون نهاية)', `<input name="days" type="number" min="1" max="3660" value="${esc(st && st.default_trial_days || 14)}">`)}</div>
+    <div class="card" style="margin-top:12px;padding:10px 12px"><b>${esc(tr('العقد الورقي'))}</b> <span class="small muted">${esc(tr('اختياري: تقدر تسجله الآن أو لاحقا من صفحة المنشأة'))}</span>
+      ${pcFields(null)}</div>
     <div class="card" style="margin-top:12px;padding:10px 12px"><b>${esc(tr('التواصل مع المالك'))}</b>
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${mailBtns(c.owner_email, 'وعد: ' + c.name)}</div></div>`, {
-    ok: 'قبول', onOk: async f => {
+    ok: 'قبول', wide: true, onOk: async f => {
+      if (f.contract_no) await pcSave(c, null, f, d);   // the contract first: if it is refused nothing is approved yet
       await db.rpc('platform_approve', { p_company: c.company_id, p_status: f.status, p_days: f.days ? +f.days : null });
       toast(tr('تم القبول')); platformView();
     } });
   bindCopy(d);
   d.querySelector('[name=status]').onchange = e => { d.querySelector('[name=days]').value = e.target.value === 'trial' ? (st && st.default_trial_days || 14) : 30; };
+  d.querySelector('[name=ends_on]').onchange = e => { const n = daysLeft(e.target.value); if (n > 0) d.querySelector('[name=days]').value = n + 1; };   // the subscription follows the contract
+}
+
+/* ---------- 0300 paper contracts: number, signing date, start and end (or months), the signed scan. A renewal is a new row. ---------- */
+const pcFields = k => `<div class="fg" style="margin-top:8px">${field('رقم العقد', inp('contract_no', k && k.contract_no, 'maxlength="60" dir="auto"'))}
+    ${field('نوع العقد', `<select name="ckind">${opt('subscription', tr('اشتراك'), k ? k.kind : 'subscription')}${opt('trial', tr('تجربة'), k && k.kind)}</select>`)}
+    ${field('تاريخ التوقيع', `<input type="date" name="signed_on" max="${today()}" value="${esc(k && k.signed_on || today())}">`)}
+    ${field('بداية العقد', `<input type="date" name="starts_on" value="${esc(k && k.starts_on || today())}">`)}
+    ${field('نهاية العقد', `<input type="date" name="ends_on" value="${esc(k && k.ends_on || '')}">`)}
+    ${field('أو المدة بالأشهر', '<input type="number" name="months" min="1" max="120" placeholder="12">')}
+    ${field('صورة العقد الموقّع (PDF أو صورة، حتى 10 ميجابايت)', '<input type="file" name="scan" accept="application/pdf,image/jpeg,image/png,image/webp">', 'wide')}
+    ${field('ملاحظة', inp('cnote', k && k.note, 'maxlength="500"'), 'wide')}</div>`;
+async function pcSave(c, k, f, d) {
+  const sc = d.querySelector('[name=scan]'), file = sc && sc.files[0];
+  if (file && file.size > 10 * 1048576) throw new Error(tr('الملف أكبر من 10 ميجابايت'));
+  const id = await db.rpc('platform_contract_save', { p_id: k ? k.id : null, p_company: c.company_id, p_no: f.contract_no, p_kind: f.ckind || 'subscription', p_signed: f.signed_on || null,
+    p_start: f.starts_on || null, p_end: f.ends_on || null, p_months: f.months ? +f.months : null, p_note: f.cnote || null });
+  if (file) { const fid = await db.rpc('platform_contract_file_add', { p_contract: id, p_name: file.name, p_mime: file.type, p_data: await blobB64(file) }); fileMove('platform_contract_files', fid); }
+  return id;
+}
+function contractForm(c, k, renew) {
+  const d = modal((k && !renew ? tr('تعديل العقد') : renew ? tr('تجديد العقد') : tr('تسجيل عقد')) + ': ' + c.name,
+    (renew ? `<p class="muted small" style="margin-top:0">${esc(tr('التجديد عقد جديد، ويبقى العقد السابق في السجل.'))}</p>` : '') + pcFields(renew ? null : k), {
+    wide: true, onOk: async f => { if (!f.contract_no) throw new Error(tr('اكتب رقم العقد')); await pcSave(c, renew ? null : k, f, d); toast(tr('تم الحفظ')); platformView(); } });
+}
+// the company page's card: every contract, newest first, with its scans
+async function contractsCard(box, c) {
+  const ks = await db.rpc('platform_contracts_of', { p_company: c.company_id }).catch(() => []);
+  const t0 = today(), cur = ks[0];
+  box.innerHTML = `<h2>${esc(tr('العقد الورقي'))} ${cur ? (cur.ends_on && cur.ends_on < t0 ? `<span class="badge bad">${esc(tr('انتهى العقد'))}</span>` : cur.ends_on && daysLeft(cur.ends_on) <= 30 ? `<span class="badge wait">${esc(tr('ينتهي خلال 30 يوما'))}</span>` : `<span class="badge ok">${esc(tr('ساري'))}</span>`) : `<span class="badge warn">${esc(tr('لا يوجد عقد مسجل'))}</span>`}</h2>
+    ${tbl([{ t: 'رقم العقد', h: k => `<b class="num" dir="auto">${esc(k.contract_no)}</b>` + (k.note ? `<div class="small muted" data-nt>${esc(k.note)}</div>` : '') },
+      { t: 'النوع', h: k => esc(tr(k.kind === 'trial' ? 'تجربة' : 'اشتراك')) },
+      { t: 'التوقيع', h: k => k.signed_on ? `<span class="num">${esc(k.signed_on)}</span>` : '—' },
+      { t: 'المدة', h: k => `<span class="num">${esc(k.starts_on)}</span> ← ${k.ends_on ? `<span class="num">${esc(k.ends_on)}</span>` : esc(tr('بدون نهاية'))}` },
+      { t: 'الصورة الموقّعة', h: k => k.files.length ? k.files.map(x => `<a href="#" data-pcf="${esc(x.id)}">${esc(x.file_name)}</a>`).join('<br>') : `<span class="small muted">${esc(tr('لم تُرفع'))}</span>` },
+      { t: '', h: k => pcan('subs') ? `<a href="#" data-pce="${esc(k.id)}">${esc(tr('تعديل'))}</a>` : '' }], ks, { empty: 'لا يوجد عقد مسجل' })}
+    ${pcan('subs') ? `<div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn sm pri" id="pcadd">${esc(tr(cur ? 'تجديد العقد (عقد جديد)' : 'تسجيل عقد'))}</button></div>` : ''}`;
+  if ($('#pcadd', box)) $('#pcadd', box).onclick = () => contractForm(c, cur, !!cur);
+  $$('[data-pce]', box).forEach(a => a.onclick = ev => { ev.preventDefault(); contractForm(c, ks.find(k => k.id === a.dataset.pce), false); });
+  $$('[data-pcf]', box).forEach(a => a.onclick = async ev => { ev.preventDefault();
+    try { const f = await fileBytes('platform_contract_files', a.dataset.pcf); const u = URL.createObjectURL(new Blob([f.u], { type: f.mime || 'application/octet-stream' }));
+      if (!window.open(u, '_blank', 'noopener')) anSave(new Blob([f.u], { type: f.mime }), f.name || 'contract'); setTimeout(() => URL.revokeObjectURL(u), 60000); } catch (e) { toast(e.message); } });
 }
 
 /* ---------- system numbers (from the same subscription metadata) ---------- */
@@ -628,14 +681,15 @@ async function deletionsLog() {
 
 /* ---------- home: what needs the team today ---------- */
 PV.home = async page => {
-  const [rows, st, visits, pays, tks, pq, opw] = await Promise.all([db.rpc('platform_companies'), db.rpc('platform_get_settings'),
+  const [rows, st, visits, pays, tks, pq, opw, pk] = await Promise.all([db.rpc('platform_companies'), db.rpc('platform_get_settings'),
     db.rpc('platform_site_stats', { p_days: 7 }).catch(() => []), db.rpc('platform_payments_list', { p_from: MONTH0(), p_to: today() }).catch(() => []), db.rpc('platform_tickets', { p_status: 'open' }).catch(() => []),
-    db.rpc('platform_purge_queue').catch(() => []), db.rpc('platform_owner_pw_requests').catch(() => [])]);   // 0218: owners who forgot their password (support permission)
+    db.rpc('platform_purge_queue').catch(() => []), db.rpc('platform_owner_pw_requests').catch(() => []), db.rpc('platform_contracts_current').catch(() => [])]);   // 0218, 0300: owners who forgot their password (support permission)
   const purgeDue = pq.filter(x => x.due).map(x => Object.assign({}, rows.find(c => c.company_id === x.company_id) || { company_id: x.company_id, name: x.name }, { ended_on: x.ended_on, purge_on: x.purge_on }));
   const t0 = today(), pending = rows.filter(c => c.status === 'pending');
   const trialEnd = rows.filter(c => c.status === 'trial' && c.trial_ends && c.trial_ends >= t0 && c.trial_ends <= dayAgo(-3));
   const subEnd7 = rows.filter(c => c.status === 'active' && c.sub_ends && c.sub_ends >= t0 && c.sub_ends <= dayAgo(-7));
   const ended = rows.filter(c => subState(c)[1] === 'bad' && c.status !== 'suspended');
+  const kEnd = pcEnding(pk, rows);   // 0300: paper contracts ending within 30 days
   const sum = (a, k) => a.reduce((x, r) => x + (+r[k] || 0), 0);
   const list = (title, sub, items, cols) => `<div class="card"><h2>${esc(tr(title))} <span class="badge${items.length ? ' info' : ''} num">${items.length}</span></h2>
     ${items.length ? (sub ? `<p class="muted small" style="margin-top:0">${esc(tr(sub))}</p>` : '') + tbl(cols, items, { onRow: true }) : `<p class="muted small" style="margin:0">${esc(tr('لا يوجد شيء'))}</p>`}</div>`;   // an empty list is one quiet line
@@ -655,9 +709,11 @@ PV.home = async page => {
           return `<span class="num">${esc(q.purge_on)}</span><div class="small ${n <= 7 ? 'bad' : 'muted'}">${n > 0 ? `<span class="num">${n}</span> ` + esc(tr('يوم متبقي')) : esc(tr('حان موعده'))}</div>`; } },
         { t: 'التواصل', h: c => `<div class="row" style="gap:4px;flex-wrap:wrap">${phoneBtns(c.owner_phone)}${c.owner_email ? `<a class="btn sm" href="${esc(gmailTo(c.owner_email, 'وعد: ' + c.name))}" target="_blank" rel="noopener">${esc(tr('إيميل'))}</a>` : ''}</div>` }, actCol])}
       ${purgeDue.length ? list('بانتظار قرار الحذف', 'مرّ 60 يوما على انتهائها دون تجديد، ونبّهنا المالك قبلها بالإيميل. لا يُحذف شيء إلا بقرارك: افتح المنشأة واحذفها أو مدّد المهلة.', purgeDue,
-        [nameCol, { t: 'انتهت', h: c => `<span class="num">${esc(c.ended_on)}</span>` }]) : ''}</div>`;
+        [nameCol, { t: 'انتهت', h: c => `<span class="num">${esc(c.ended_on)}</span>` }]) : ''}
+      ${list('عقود تنتهي خلال 30 يوما', 'جهّز عقد التجديد الورقي وتواصل مع العميل لتوقيعه.', kEnd, [nameCol, { t: 'رقم العقد', h: c => `<span class="num" dir="auto">${esc(c.contract_no)}</span>` },
+        { t: 'ينتهي', h: c => `<span class="num">${esc(c.ends_on)}</span><div class="small muted">${esc(tr('باقي'))} <span class="num">${daysLeft(c.ends_on)}</span> ${esc(tr('يوم'))}</div>` }])}</div>`;
   const all = [...pending, ...trialEnd, ...subEnd7, ...ended];
-  $$('.g2p .card', page).forEach((card, i) => bindRows(card, [pending, trialEnd, subEnd7, ended, purgeDue][i], c => { location.hash = '#/company/' + c.company_id; }));
+  $$('.g2p .card', page).forEach((card, i) => bindRows(card, [pending, trialEnd, subEnd7, ended, ...(purgeDue.length ? [purgeDue] : []), kEnd][i] || [], c => { location.hash = '#/company/' + c.company_id; }));
   bindQuick(page, all, st);
   bindOwnerPw(page, opw);
   $$('.g2p a.btn', page).forEach(a => a.addEventListener('click', ev => ev.stopPropagation()));   // contact links do not open the company
@@ -748,9 +804,11 @@ PV.company = async (page, id) => {
     ${canX ? `<div class="card" style="margin-top:14px"><h2>${esc(tr('تصدير بيانات المنشأة بطلب المالك'))}</h2>
       <p class="muted small" style="margin-top:0">${esc(tr('نسخة كاملة من بيانات المنشأة لتسلّمها لمالكها عند طلبه. يُسجَّل كل تصدير مع سببه، ويصل المالك إيميل فوري بأن بياناته صُدّرت.'))}</p>
       <button class="btn" id="pexp">${esc(tr('تصدير بيانات المنشأة…'))}</button></div>` : ''}
+    <div class="card" id="pcbox" style="margin-top:14px"></div>
     ${purgeCard(c, pq.find(x => x.company_id === id))}`;
   bindCopy(page); bindQuick(page, [c], st); bindPurge(page, Object.assign({ company_id: id }, c));
   if ($('#pexp', page)) $('#pexp', page).onclick = () => adminExport(Object.assign({ company_id: id }, c));
+  contractsCard($('#pcbox', page), Object.assign({ company_id: id }, c));
   if ($('#capp', page)) $('#capp', page).onclick = () => approveForm(c, st);
   if ($('#csub', page)) $('#csub', page).onclick = () => subForm(c);
   if ($('#cpay', page)) $('#cpay', page).onclick = () => platPayForm(c, plans);

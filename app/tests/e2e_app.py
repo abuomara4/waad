@@ -2783,6 +2783,7 @@ with sync_playwright() as pw:
     ok(pp.evaluate("document.documentElement.dataset.theme") == 'light', 'the admin site is light by default')
     ok('شركة وعد التجريبية' in pp.inner_text('#ppage') and 'gm@waad.test' in pp.inner_text('#ppage'), 'platform panel lists companies with the owner e-mail')
     ok('محمد العتيبي' not in pp.inner_text('#app'), 'platform panel shows no company records')
+    ok('لا يوجد عقد مسجل' in pp.inner_text('#ppage'), 'paper contracts (0300): a company without a recorded contract is marked in the list')
     # 0218: an owner without two-step verification forgot his password; the team calls him, then issues a temporary one
     sqlx("delete from staff_help_hits"); sqlx("delete from owner_password_requests")
     mc = b.new_context(bypass_csp=True, locale='ar-SA'); mc.add_init_script(INIT); mp = mc.new_page(); mp.goto(BASE + '/waad-app.html'); mp.click('[data-go=in]'); mp.wait_for_selector('#af input[name=email]')
@@ -2800,6 +2801,9 @@ with sync_playwright() as pw:
     go(o, '#/settings'); o.wait_for_timeout(600); ok('الموارد والمالية' in o.inner_text('#page'), 'owner sees the package in settings')
     pp.wait_for_selector('#csub'); pp.click('#csub'); pp.wait_for_selector('#dlg input[name=m_sales]'); pp.check('#dlg input[name=m_sales]'); modal_ok(pp); pp.wait_for_timeout(500)
     o.reload(); o.wait_for_selector('#nav'); ok(o.locator('#nav a[href="#/sales"], #nav a[href="#/quotes"]').count() == 1, 'reopened module is back with its data')
+    pp.wait_for_selector('#pcadd'); pp.click('#pcadd'); pp.wait_for_selector('#dlg input[name=contract_no]'); pp.fill('#dlg input[name=contract_no]', 'W-E2E-1'); pp.fill('#dlg input[name=months]', '12'); modal_ok(pp)
+    pp.wait_for_selector('#pcbox >> text=W-E2E-1'); ok(sql("select count(*) from platform_contracts where contract_no = 'W-E2E-1'") == '1', 'paper contracts (0300): the team records a company\'s paper contract from its page')
+    go(o, '#/settings'); o.reload(); o.wait_for_selector('#nav'); o.wait_for_selector('#mycontract >> text=W-E2E-1'); ok(True, 'paper contracts (0300): the owner sees his contract number in settings, read-only')
     # a company that ended 61 days ago waits for the admin's decision; deleting needs its exact name
     sqlx("insert into companies(name) values ('منشأة غادرت')")
     sqlx("update company_subscriptions set status = 'active', sub_ends = current_date - 20 where company_id = (select id from companies where name = 'منشأة غادرت')")

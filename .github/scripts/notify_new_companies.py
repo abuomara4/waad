@@ -368,6 +368,19 @@ def team_owner_pw():
         psql('update public.owner_password_requests set team_notified_at = now() where id in (%s)' % ','.join("'%s'" % r['id'] for r in rows))
         print('owner password: told the team about %d request(s)' % len(rows))
 
+def team_contracts():
+    """0300: a paper contract ends within 30 days → tell the Waad team once per end date (admin site home lists them too)."""
+    rows = json.loads(psql("select public.contract_alerts_due()") or '[]')
+    if not rows: return
+    title = 'وعد: ' + ar_n(len(rows), 'عقد ينتهي خلال 30 يوما', 'عقدان ينتهيان خلال 30 يوما', 'عقود تنتهي خلال 30 يوما', 'عقدا ينتهي خلال 30 يوما')
+    body = title + ' — جهّز عقود التجديد الورقية من لوحة الإدارة: ' + ADMIN + '#/home'   # WhatsApp: the count only
+    mtext, mhtml = letter(title.replace('وعد: ', ''), ['هذه العقود الورقية تنتهي خلال شهر. جهّز عقد التجديد وتواصل مع العميل لتوقيعه.'],
+                          box=('', ['%s — %s — %s' % (r['name'], r['contract_no'], r['ends_on']) for r in rows]), tone='warn', btn=(ADMIN + '#/home', 'افتح لوحة الإدارة'), team=True)
+    sent = [n for n, ok in (('email', mail(os.environ.get('NOTIFY_EMAIL_TO', '').strip() or USER, title, mtext, mhtml)), ('whatsapp-official', wa_cloud.send(body))) if ok]
+    if sent:
+        for r in rows: psql("select public.contract_alert_sent('%s')" % r['id'])
+        print('contracts: told the team about %d ending contract(s)' % len(rows))
+
 # ---------- 4. the team's reply → the customer who asked ----------
 def support_replies():
     rows = json.loads(psql("""select coalesce(json_agg(x), '[]') from (
@@ -1245,4 +1258,4 @@ def renewal_jobs():
 
 team()
 if not TEST:
-    purges(); link_mails(); remind(); support_team(); support_replies(); welcome(); nurture(); reports(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); push_notices(); cs_sweep(); renewal_jobs(); approval_reminders(); webhooks(); report_schedules(); retention()
+    purges(); link_mails(); remind(); support_team(); support_replies(); welcome(); nurture(); reports(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); team_contracts(); push_notices(); cs_sweep(); renewal_jobs(); approval_reminders(); webhooks(); report_schedules(); retention()

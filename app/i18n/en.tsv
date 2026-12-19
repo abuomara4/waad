@@ -940,6 +940,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أو البيع والإلغاء	Or sale and cancellation
 أو الصق الأسطر هنا	or paste the lines here
 أو القيمة العادلة للحصة المتبقية	or the fair value of the interest kept
+أو المدة بالأشهر	Or the length in months
 أو انسخ الرسالة	or copy the message
 أو انقلهم من نظامك السابق أو من	or move them from your previous system or from
 أو بتسويتها	or by settling it
@@ -2403,6 +2404,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ارفع الأولوية درجة	Raise the priority one step
 ارفع السيرة بصيغة	Upload the CV as
 ارفع العقد الساري فقط	upload the current contract only
+ارفع العقد الموقّع بصيغة	Upload the signed contract as
 ارفع الملف	Upload the file
 ارفع الملف وراجع المعاينة	Upload the file and review the preview
 ارفع الموظفين أولا ثم العملاء والموردين والأصناف	Upload the employees first, then customers, suppliers and items
@@ -3035,6 +3037,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اكتب بندا واحدا على الأقل	Enter at least one check
 اكتب بيان القيد	Write the entry description
 اكتب بيانات العقد الساري فقط	fill in the current contract only
+اكتب تاريخ بداية العقد	Enter the contract start date
 اكتب تفاصيل ما حدث	Describe what happened
 اكتب جوال المالك بالشكل	Write the owner mobile as
 اكتب حل الطلب أولا	Write the ticket resolution first
@@ -3048,6 +3051,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اكتب رقم التأشيرة	Enter the visa number
 اكتب رقم الجوال بالشكل	Write the mobile number as
 اكتب رقم الحجز أو التذكرة	Enter the booking or ticket number
+اكتب رقم العقد	Enter the contract number
 اكتب رقم اللوحة	Write the plate number
 اكتب رقم الهوية أو السجل التجاري	Write the ID or commercial registration number
 اكتب رقم جوال صحيحا	Enter a valid mobile number
@@ -3908,6 +3912,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التجاوز	Overrun
 التجديد	Renewal
 التجديد رقم	renewal no.
+التجديد عقد جديد	A renewal is a new contract
 التجديد في	Renews on
 التجديد وصحة العملاء	Renewals and customer health
 التجربة حتى	trial until
@@ -5126,6 +5131,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الصنف ليس في كتالوج الشراء أو لا توجد له اتفاقية سارية	The item is not in the purchase catalogue or has no valid agreement
 الصنف ليس من المنشأة	The item is not the company's
 الصنف موقوف	The item is inactive
+الصورة الموقّعة	Signed copy
 الصورة كبيرة	The photo is too large
 الصورة كبيرة جدا	The image is too large
 الصورة كبيرة جداً	The image is too large
@@ -5283,6 +5289,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 العقد الخاسر يُثبت باقي خسارته فورا	A loss-making contract books the rest of its loss now
 العقد المحدد المدة إذا استمر الطرفان بعد نهايته صار غير محدد المدة	A fixed-term contract becomes indefinite if both parties continue after its end
 العقد المستورد يحل محل العقد الساري	The imported contract replaces the current one
+العقد الورقي	Paper contract
 العقد غير ساري	Contract not in force
 العقد غير قائم	The lease is not active
 العقد غير قائم أو معفى	The contract does not exist or is exempt
@@ -7079,6 +7086,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 انتهى التأجيل	Postponement ended
 انتهى التحقيق في هذه المخالفة	The investigation of this case has ended
 انتهى التفويض	Delegation ended
+انتهى العقد	Contract ended
 انتهى تاريخ العرض	The offer date has expired
 انتهى حد الترجمة لهذا الشهر	This month's translation allowance is used up
 انتهى في	Ended on
@@ -7851,6 +7859,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تاريخ التواصل في المستقبل	The contact date is in the future
 تاريخ التوريد المتوقع بعد تاريخ الأمر	Expected delivery must be after the order date
 تاريخ التوقيع	Imposed on
+تاريخ التوقيع في المستقبل	The signing date is in the future
 تاريخ الجاهزية للاستخدام	Date available for use
 تاريخ الحاجة لا يكون قبل اليوم	Needed-by date cannot be before today
 تاريخ الحادثة	Date of the incident
@@ -8328,6 +8337,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تسجيل صرف التذكرة	Record ticket payment
 تسجيل صرف الرواتب	Record salary payment
 تسجيل صيانة وتكلفتها	Record maintenance and its cost
+تسجيل عقد	Record a contract
 تسجيل في الأصول الثابتة	Record in fixed assets
 تسجيل قبض	Record receipt
 تسجيل قرار العميل	Record the customer's decision
@@ -8761,6 +8771,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تقارير في اليوم	reports a day
 تقاريري المخصصة	My custom reports
 تقاسم تكاليف	Cost sharing
+تقدر تسجله الآن أو لاحقا من صفحة المنشأة	you can record it now or later from the company page
 تقدر تعتمد الطلب أو ترفضه بدلا من المدير المباشر	You can approve or reject the request in the direct manager's place
 تقدر تعتمد الطلب أو ترفضه بدلا من المدير المباشر، ويُسجَّل باسمك مع السبب في مسار الطلب.	You can approve or reject the request in the direct manager's place; it is logged under your name with the reason in the request's journey.
 تقدر تعدّله	you can edit it
@@ -9525,6 +9536,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 جهّز الأصناف أولا	Pick the items first
 جهّز المطعم بالطاولات والأصناف والمطبخ	Set up the restaurant with tables, items and the kitchen
 جهّز ضريبة القيمة المضافة المتوقعة لهذا الربع	Set aside this quarter's expected VAT
+جهّز عقد التجديد الورقي وتواصل مع العميل لتوقيعه	Prepare the paper renewal contract and contact the client to sign it
 جهّز مسير الشهر ثم راجع البنود قبل الاعتماد	Prepare the month's payroll, then review the lines before approval
 جهّز منشأتك	Set up your company
 جهّزه للترقية والإحلال	Prepare them for promotion and succession
@@ -10888,6 +10900,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 رقم الطوارئ	Emergency number
 رقم العضوية	Member no.
 رقم العقد	Contract no.
+رقم العقد مسجل لهذه المنشأة من قبل	This contract number is already recorded for this company
 رقم الفاتورة	Invoice number
 رقم الفاتورة أو التذكرة	invoice or ticket number
 رقم القرار	Resolution number
@@ -12015,6 +12028,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 صورة الانصراف	Check-out photo
 صورة التسليم	Delivery photo
 صورة الحضور	Check-in photo
+صورة العقد الموقّع	Scan of the signed contract
 صورة عند الحضور	Photo at check-in
 صومالي	Somali
 صوّتّ	Voted
@@ -12530,6 +12544,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 عقد أطول من	lease longer than
 عقد إيجار	Lease
 عقد الإيجار	Lease contract
+عقد الاشتراك الموقّع	Signed subscription contract
 عقد التأسيس أو تعديله	Articles or their amendment
 عقد الخدمة	Service contract
 عقد العمل	Employment contract
@@ -12559,6 +12574,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 عقود الخدمة	Service contracts
 عقود العمل	Employment contracts
 عقود بانتظار المراجعة القانونية	Contracts waiting for legal review
+عقود تنتهي خلال	Contracts ending within
 عقود تنتهي قريبا أو انتهت ولم تُجدد	contracts ending soon or ended without renewal
 عقود جديدة	New contracts
 عقود سارية	Active contracts
@@ -14653,6 +14669,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يوجد طلب مفتوح من المالك خلال آخر	There is no open request from the owner in the last
 لا يوجد طلب من المالك خلال آخر	There is no request from the owner in the last
 لا يوجد عرض فني مكتوب	No written technical proposal
+لا يوجد عقد مسجل	No contract recorded
 لا يوجد عقد مسجّل لهذا الموظف	No contract recorded for this employee
 لا يوجد عمال يومية في هذا الأسبوع	No daily workers this week
 لا يوجد عملاء بعد	No customers yet
@@ -15061,6 +15078,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لم تُدخل بعد	Not entered yet
 لم تُدخل عروض بعد	No offers yet
 لم تُربط وكالة	No power of attorney linked
+لم تُرفع	Not uploaded
 لم تُستخدم بعد	Not used yet
 لم تُستلم الكمية كاملة	Not fully received
 لم تُستلم بعد	Not received yet
@@ -15806,6 +15824,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مدة السداد وحد الائتمان أرقام فقط	Payment terms and credit limit must be numbers
 مدة الصلاحية من	Valid from
 مدة العقد	Contract duration
+مدة العقد من شهر إلى	The contract length is from one month to
 مدة المفتاح بين يوم وسنتين	The key lasts between one day and two years
 مدة المقابلة	Interview duration
 مدة الموعد	Appointment length
@@ -17513,6 +17532,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 نهاية العقد	Contract end
 نهاية العقد (للمحدد المدة)	Contract end (fixed term)
 نهاية العقد الجديد	New contract end
+نهاية العقد قبل بدايته	The contract ends before it starts
 نهاية العقد محدد المدة	Fixed-term contract end
 نهاية الفترة	end of the period
 نهاية الفترة قبل بدايتها	The period ends before it starts
@@ -17564,6 +17584,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 نوع الطلب	Request type
 نوع الطلب غير صحيح	Invalid request type
 نوع العقد	Contract type
+نوع العقد غير معروف	Unknown contract type
 نوع العقد مطلوب	The contract type is required
 نوع العلاقة	Relationship
 نوع الفاتورة في الفوترة الإلكترونية	Invoice type in e-invoicing
@@ -18448,6 +18469,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وفجوات الجدارات مع وصفه الوظيفي	competency gaps against the job description
 وفر الترسية	Award savings
 وفروق المبالغ	and amount differences
+وفريق وعد بيتواصل معك قريبا لتوقيع العقد وتفعيل حسابك	and the Waad team will contact you soon to sign the contract and activate your account
 وفريق وعد يراجع الطلب ويفعّل لك التجربة قريبا	and the Waad team will review it and start your trial soon
 وفريق وعد يراجع الطلب ويفعّل لك التجربة قريباً	and the Waad team will review it and start your trial soon
 وفق المعايير الدولية للتقارير المالية المعتمدة في المملكة	In accordance with IFRS as endorsed in the Kingdom
@@ -18717,6 +18739,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ويبقى اعتمادها في	and its approval remains in
 ويبقى الأستاذ العام مفتوحا لقيود التسوية حتى إقفال الفترة	and the general ledger stays open for adjusting entries until the period is closed
 ويبقى الحساب الحالي معتمدا حتى ذلك الحين	and the current account stays approved until then
+ويبقى العقد السابق في السجل	and the previous contract stays in the history
 ويبقى المبلغ في	and the amount stays in
 ويبقى تعديل السعر في المستند متاحا	and the price can still be changed in the document
 ويبقى سجل الحضور	and the attendance record stays

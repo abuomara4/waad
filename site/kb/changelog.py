@@ -3,6 +3,10 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('19 ديسمبر 2026', '19 December 2026', [
+  ('العقود الورقية (0300): المنشأة الجديدة تنتظر اعتماد فريق وعد، وتظهر لها رسالة بأن الفريق سيتواصل معها لتوقيع العقد وتفعيل الحساب؛ يسجّل الفريق عند القبول أو بعده رقم العقد وتاريخ توقيعه وبدايته ونهايته (أو مدته بالأشهر) مع صورة العقد الموقّع، والتجديد عقد جديد يبقى معه السابق في السجل؛ تنبيه للفريق قبل نهاية العقد بشهر، ويرى مالك المنشأة رقم عقده وتواريخه في صفحة الاشتراك.',
+   'Paper contracts (0300): a new company waits for the Waad team\'s approval and is told the team will contact it to sign the contract and activate the account; at approval or later the team records the contract number, signing date, start and end (or length in months) with the signed scan, and a renewal is a new contract with the previous one kept; the team is alerted a month before a contract ends, and the company owner sees the contract number and dates on the subscription page.'),
+ ]),
+ ('19 ديسمبر 2026', '19 December 2026', [
   ('أرقام رسمية بمصادرها (0299): نطاقات تطبق القاعدة السارية بحسب التاريخ (القرار 61706 حتى 24 أبريل 2027، ثم القرار 88444: 5,000 ثم 6,000 للاحتساب الكامل، وذو الإعاقة 4 والعمل المرن 1) مع رابط القرار؛ صلاحية تأشيرة العمل 24 شهرا افتراضيا؛ دعم التوظيف 30% وزيادة 10% لكل عامل بحد 50% من الأجر أو 3,000 ريال، وتمهير 3,000 ريال شهريا من 3 إلى 6 أشهر، من دليل صندوق تنمية الموارد البشرية. ما أدخلته المنشأة يبقى كما هو.',
    'Official figures with their sources (0299): Nitaqat applies the rule in force by date (decision 61706 until 24 April 2027, then decision 88444: 5,000 then 6,000 for a full count, disabled 4 and flexible work 1) with a link to the decision; work visa validity 24 months by default; employment support 30% plus 10% per factor up to 50% of the wage or SAR 3,000, and Tamheer SAR 3,000 a month for 3 to 6 months, from the HRDF guide. Figures a company entered stay as they are.'),
  ]),
