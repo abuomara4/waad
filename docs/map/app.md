@@ -330,7 +330,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **help.js**: helpModal, setupSteps
 - **help_lib.js**: hT, helpFor
 - **home.js**: atBadge, docAlertCount, docAlertCount0, hm, homeFigures, homeTasks, leaveBalance, ownerPwBanner, rToday
-- **hr.js**: INVITABLE, LEAVE_TYPES, accessDialog, apiCard, apprTabs, approvalsTrack, bankFile, bankGuess, bindSick, budgetBox, createStaffLogin, credentialsBox, delegDialog, departmentsDlg, employeeForm, exportCompany, gosiReport, ibanOk, inviteBox, jobOf, leaveLbl, lineDed, lineOther, moveBox, moveRequest, newRequest, nitBand, nitNeed, nitW, paySteps, payrollPrint, payrollRun, payslip, prRow, pwNotifs, requestDetail, resetStaffPassword, rolesOf, sickBox, sickText, staffPwBanner, tempPassword, waBtn, waPhone, waUrl, wpsFile, zatcaCard, zatcaUnits
+- **hr.js**: INVITABLE, LEAVE_TYPES, accessDialog, apiCard, apprTabs, approvalsTrack, bankFile, bankGuess, bindSick, budgetBox, createStaffLogin, credentialsBox, delegDialog, departmentsDlg, employeeForm, exportCompany, gosiReport, ibanOk, inviteBox, jobOf, leaveLbl, lineDed, lineOther, moveBox, moveRequest, newRequest, nitBand, nitNeed, nitRule, nitW, paySteps, payrollPrint, payrollRun, payslip, prRow, pwNotifs, requestDetail, resetStaffPassword, rolesOf, sickBox, sickText, staffPwBanner, tempPassword, waBtn, waPhone, waUrl, wpsFile, zatcaCard, zatcaUnits
 - **hr3.js**: bindTripOpts, crsCan, crsTake, hrPayView, rvDetail, rvManager, srvBadge, tripOptsBox
 - **hrcalc.js**: HRC
 - **hrpay.js**: hrlToken, hrlView, hrxIcs, hrxLink, hrxNav, payxNav

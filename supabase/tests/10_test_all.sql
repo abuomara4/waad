@@ -12880,6 +12880,41 @@ select set_config('request.jwt.claim.sub', '', false);
 reset role;
 reset role;
 
+-- ================= 0299: OFFICIAL FIGURES AS DEFAULTS (Nitaqat 61706 / 88444 by date, visa 24 months, HRDF support) =================
+select t.ok(public.hr4_nit_official('2027-04-24')->>'ref' = '61706' and (public.hr4_nit_official('2027-04-24')->>'full')::numeric = 4000, 'Nitaqat (0299): until 24 Apr 2027 decision 61706 (4,000)');
+select t.ok((public.hr4_nit_official('2027-04-25')->>'full')::numeric = 5000 and (public.hr4_nit_official('2027-04-25')->>'half')::numeric = 4000, 'Nitaqat (0299): from 25 Apr 2027 decision 88444 (5,000 / 4,000)');
+select t.ok((public.hr4_nit_official('2028-04-25')->>'full')::numeric = 6000 and (public.hr4_nit_official('2028-04-24')->>'full')::numeric = 5000, 'Nitaqat (0299): from 25 Apr 2028 6,000');
+select t.ok(public.hr4_nit_w(true, 3500, null, public.hr4_nit_rule('{}', '2026-12-19')) = 0.5 and public.hr4_nit_w(true, 4000, null, public.hr4_nit_rule('{}', '2026-12-19')) = 1
+  and public.hr4_nit_w(true, 4500, null, public.hr4_nit_rule('{}', '2027-06-01')) = 0.5 and public.hr4_nit_w(true, 3999, null, public.hr4_nit_rule('{}', '2027-06-01')) = 0,
+  'Nitaqat (0299): the wage rule follows the date');
+select t.ok(public.hr4_nit_w(true, 5000, 'disabled', public.hr4_nit_rule('{}', '2027-06-01')) = 4 and public.hr4_nit_w(true, 4500, 'disabled', public.hr4_nit_rule('{}', '2027-06-01')) = 0.5
+  and public.hr4_nit_w(false, 9000, 'disabled', public.hr4_nit_rule('{}', '2027-06-01')) = 0, 'Nitaqat (0299): disabled 4 from a wage of 5,000 (Saudis only), below it the ordinary rule');
+select t.ok(public.hr4_nit_w(true, 3000, 'flexible', public.hr4_nit_rule('{}', '2026-12-19')) = 0.333 and public.hr4_nit_w(true, 5000, 'flexible', public.hr4_nit_rule('{}', '2027-06-01')) = 1
+  and public.hr4_nit_w(true, 2500, 'part_time', public.hr4_nit_rule('{}', '2026-12-19')) = 0 and public.hr4_nit_w(true, 8000, 'part_time', public.hr4_nit_rule('{}', '2026-12-19')) = 0.5,
+  'Nitaqat (0299): flexible ⅓ then 1, part-time ½ above its wage floor');
+select t.ok(public.hr4_nit_w(true, 4200, null, public.hr4_nit_rule('{"full": 4000, "w": {"disabled": 2}}', '2027-06-01')) = 1
+  and public.hr4_nit_w(true, 3000, 'disabled', public.hr4_nit_rule('{"full": 4000, "w": {"disabled": 2}}', '2027-06-01')) = 2
+  and (public.hr4_nit_rule('{"weeks": 13}', '2026-12-19')->>'weeks')::int = 13 and (public.hr4_nit_rule('{}', '2026-12-19')->>'weeks')::int = 26,
+  'Nitaqat (0299): a figure the company entered wins; 26 weeks by default (decision 1407)');
+select t.ok(not has_function_privilege('authenticated', 'public.hr4_nit_rule(jsonb, date)', 'execute') and not has_function_privilege('authenticated', 'public.hr4_nit_official(date)', 'execute')
+  and not has_function_privilege('anon', 'public.hr4_nit_phases()', 'execute'), 'Nitaqat (0299): the rule helpers are internal');
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select public.nitaqat_series(:'c297') as ns299 \gset
+reset role;
+select t.ok(:'ns299'::jsonb->'official'->>'ref' = public.hr4_nit_official(public.riyadh_today())->>'ref' and jsonb_array_length(:'ns299'::jsonb->'phases') = 3
+  and (:'ns299'::jsonb->>'weeks')::int = 4 and :'ns299'::jsonb->'official'->>'url' like 'https://www.hrsd.gov.sa/%', 'Nitaqat (0299): the screen gets the official rule in force with its link, the company''s own weeks kept');
+select t.ok((select recruit_deadlines->>'visa_days' = '730' from public.companies where id = :'c297'), 'recruiting (0299): visa validity 24 months (730 days) by default');
+insert into public.support_programs(company_id, employee_id, program, start_on, end_on) values (:'c297', :'e281e', 'hadaf_wage', '2027-01-01', '2028-12-31') returning id as sp299a \gset
+insert into public.support_programs(company_id, trainee_name, program, start_on, end_on) values (:'c297', 'متدرب تمهير', 'tamheer', '2027-01-01', '2027-06-30') returning id as sp299b \gset
+insert into public.support_programs(company_id, employee_id, program, start_on, end_on, support_pct) values (:'c297', :'e281e', 'hadaf_wage', '2027-01-01', '2028-12-31', 40) returning id as sp299c \gset
+select t.ok((select support_pct = 30 and monthly_cap = 3000 from public.support_programs where id = :'sp299a'), 'HRDF (0299): a new employment support record starts at 30% up to 3,000');
+select t.ok((select monthly_amount = 3000 and support_pct is null from public.support_programs where id = :'sp299b'), 'HRDF (0299): Tamheer starts at 3,000 a month');
+select t.ok((select support_pct = 40 and monthly_cap = 3000 from public.support_programs where id = :'sp299c'), 'HRDF (0299): a share HR entered is kept');
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select public.support_overview(:'c297') as so299 \gset
+reset role;
+select t.ok((select (x->>'monthly')::numeric = 3000 from jsonb_array_elements(:'so299'::jsonb) x where x->>'id' = :'sp299a'), 'HRDF (0299): 30% of 10,500 is held at the 3,000 cap');
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

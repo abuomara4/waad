@@ -1146,13 +1146,16 @@ async function exportCompany(json) {
 
 /* ===== Nitaqat (Saudization) estimate: weights by registered wage; band thresholds entered by HR from Qiwa ===== */
 const NIT_BANDS = [['plat', 'بلاتيني', 'ok'], ['high', 'أخضر مرتفع', 'ok'], ['mid', 'أخضر متوسط', 'ok'], ['low', 'أخضر منخفض', 'info']];
-const nitW = e => { if (!e.is_saudi) return 0; const w = n0(e.basic) + n0(e.housing); return w >= 4000 ? 1 : w >= 3000 ? 0.5 : 0; };
+// the official rule in force today (decisions 61706 / 88444, hrcalc.js) with the company's own figures where it entered them (0299)
+const nitRule = () => HRC.nitRuleOn(today(), (S.company && S.company.nit_rules) || {});
+const nitW = (e, r) => HRC.nitWeight(!!e.is_saudi, n0(e.basic) + n0(e.housing), e.nit_cat || null, r || nitRule());
 function nitBand(pct, th) { for (const [k, t, c] of NIT_BANDS) if (th[k] != null && pct >= th[k]) return [t, c, k]; return th.low != null ? ['أحمر', 'bad', 'red'] : ['—', '', '']; }
 const nitNeed = (W, T, thr) => { const f = thr / 100; if (T > 0 && W / T >= f) return 0; return Math.max(0, Math.ceil((f * T - W) / (1 - f) - 1e-9)); };
 VIEWS['#/nitaqat'] = async page => {
   if (!isHR()) { page.innerHTML = '<div class="note">هذه الصفحة للموارد البشرية.</div>'; return; }
   const em = await employeesMap(true), td = today(), act = Object.values(em).filter(e => (!e.end_date || e.end_date >= td) && (e.is_saudi || (S.company && S.company.nit_other_sponsor) || !['other', 'ajeer', 'family'].includes(e.sponsorship)));   // staff on another sponsor: by the company's choice (0169)
   const th = (S.company && S.company.nitaqat) || {};
+  const nr = nitRule(), nn = HRC.nitNext(today());
   const sa = act.filter(e => e.is_saudi), W = act.reduce((a, e) => a + nitW(e), 0), T = act.length, pct = T ? W / T * 100 : 0;
   const [bt, bc, bk] = nitBand(pct, th), under = sa.filter(e => nitW(e) < 1).sort((a, b) => (n0(b.basic) + n0(b.housing)) - (n0(a.basic) + n0(a.housing)));
   const order = ['low', 'mid', 'high', 'plat'], next = order.find(k => th[k] != null && pct < th[k]);
@@ -1163,19 +1166,20 @@ VIEWS['#/nitaqat'] = async page => {
       <div class="card kpi"><div class="muted small">${esc(tr('النطاق المتوقع'))}</div><div class="v"><span class="badge ${bc}" style="font-size:16px">${esc(tr(bt))}</span></div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('السعوديون المحتسبون'))}</div><div class="v num">${r2(W)} / ${sa.length}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('إجمالي العاملين'))}</div><div class="v num">${T}</div></div></div>
-    ${next ? `<div class="note">${esc(tr('للوصول إلى'))} <b>${esc(tr(nm[next]))}</b> (${th[next]}%): ${esc(tr('توظيف'))} <b class="num">${nitNeed(W, T, th[next])}</b> ${esc(tr('سعودي بأجر 4,000 فأكثر'))}${under.length ? ` · ${esc(tr('أو رفع أجور السعوديين المحتسبين جزئيا'))}` : ''}.</div>` : th.low == null ? `<div class="note">${esc(tr('أدخل نسب النطاقات من منصة قوى لمعرفة النطاق والمطلوب.'))}</div>` : ''}
+    ${next ? `<div class="note">${esc(tr('للوصول إلى'))} <b>${esc(tr(nm[next]))}</b> (${th[next]}%): ${esc(tr('توظيف'))} <b class="num">${nitNeed(W, T, th[next])}</b> ${esc(tr('سعودي بأجر'))} <span class="num">${money(nr.full)}</span> ${esc(tr('فأكثر'))}${under.length ? ` · ${esc(tr('أو رفع أجور السعوديين المحتسبين جزئيا'))}` : ''}.</div>` : th.low == null ? `<div class="note">${esc(tr('أدخل نسب النطاقات من منصة قوى لمعرفة النطاق والمطلوب.'))}</div>` : ''}
     <div class="card"><h2>${esc(tr('ماذا لو؟'))}</h2><div class="fg" id="nwf">
-      ${field('توظيف سعوديين (عدد)', '<input name="ns" type="number" min="0" value="0">')}${field('بأجر (أساسي + سكن)', '<input name="nw" type="number" min="0" value="4000">')}
+      ${field('توظيف سعوديين (عدد)', '<input name="ns" type="number" min="0" value="0">')}${field('بأجر (أساسي + سكن)', '<input name="nw" type="number" min="0" value="' + nr.full + '">')}
       ${field('توظيف غير سعوديين (عدد)', '<input name="nf" type="number" min="0" value="0">')}${field('خروج غير سعوديين (عدد)', '<input name="xf" type="number" min="0" value="0">')}</div>
       <p id="nwr" style="margin:8px 0 0"></p></div>
     <div class="card"><h2>${esc(tr('سعوديون لا يُحتسبون كاملا'))}</h2>
       ${tbl([{ t: 'الموظف', h: e => esc(e.full_name) + ` <span class="muted num small">${esc(e.emp_no)}</span>` }, { t: 'أساسي + سكن', r: 1, h: e => money(n0(e.basic) + n0(e.housing)) },
-        { t: 'يُحتسب', r: 1, h: e => String(nitW(e)) }, { t: 'للاحتساب كاملا', h: e => `${esc(tr('رفع الأجر'))} <b class="num">${money(4000 - n0(e.basic) - n0(e.housing))}</b>` }], under, { empty: 'كل السعوديين يُحتسبون كاملا' })}</div>
+        { t: 'يُحتسب', r: 1, h: e => String(nitW(e)) }, { t: 'للاحتساب كاملا', h: e => `${esc(tr('رفع الأجر'))} <b class="num">${money(nr.full - n0(e.basic) - n0(e.housing))}</b>` }], under, { empty: 'كل السعوديين يُحتسبون كاملا' })}</div>
     <div class="card"><h2>${esc(tr('نسب النطاقات لمنشأتك'))}</h2><p class="muted small">${esc(tr('تختلف النسب حسب النشاط وعدد العاملين، انسخها من منصة قوى (نطاقات ← تفاصيل النطاق).'))}</p>
       <form id="ntf" class="fg" novalidate>${order.map(k => field(nm[k] + ' %', `<input name="${k}" type="number" step="0.01" min="0" max="100" value="${th[k] ?? ''}">`)).join('')}<div class="wide"><button class="btn pri" id="nts">حفظ</button></div><div id="nterr" class="wide"></div></form></div>
-    <p class="muted small">${esc(tr('طريقة الاحتساب: السعودي بأجر 4,000 فأكثر = 1، من 3,000 إلى أقل من 4,000 = نصف، أقل من 3,000 = لا يُحتسب. الأجر = المسجل في التأمينات (أساسي + سكن). لا يشمل التقدير ذوي الإعاقة والطلاب والعمل الجزئي والمرن، ويُشترط توثيق العقد في قوى.'))}</p>`;
+    <p class="muted small">${esc(tr('طريقة الاحتساب: السعودي بأجر'))} <span class="num">${money(nr.full)}</span> ${esc(tr('فأكثر = 1، ومن'))} <span class="num">${money(nr.half)}</span> ${esc(tr('إلى أقل منه = نصف، وأقل من ذلك لا يُحتسب. الأجر = المسجل في التأمينات (أساسي + سكن)، ويُشترط توثيق العقد في قوى.'))}
+      ${esc(tr('المصدر: القرار الوزاري'))} <a href="${esc(nr.url)}" target="_blank" rel="noopener" class="num">${esc(nr.ref)}</a>${nn ? ` · ${esc(tr('من'))} <span class="num">${fdate(nn.from)}</span> ${esc(tr('يصبح الحد'))} <span class="num">${money(nn.full)}</span> ${esc(tr('للاحتساب الكامل (القرار'))} <span class="num">${esc(nn.ref)}</span>)` : ''}. ${esc(tr('الفئات الخاصة وأوزان منشأتك في «نطاقات: المتوسط والخطة».'))}</p>`;
   const f = $('#nwf', page), calc = () => { const v = n => Math.max(0, +f.querySelector(`[name=${n}]`).value || 0), ns = v('ns'), w = v('nw'), nf = v('nf'), xf = Math.min(v('xf'), T - sa.length);
-    const W2 = W + ns * (w >= 4000 ? 1 : w >= 3000 ? 0.5 : 0), T2 = T + ns + nf - xf, p2 = T2 ? W2 / T2 * 100 : 0, [b2, c2] = nitBand(p2, th);
+    const W2 = W + ns * HRC.nitWeight(true, w, null, nr), T2 = T + ns + nf - xf, p2 = T2 ? W2 / T2 * 100 : 0, [b2, c2] = nitBand(p2, th);
     $('#nwr', page).innerHTML = `${esc(tr('النسبة بعد التغيير'))}: <b class="num">${r2(p2)}%</b> · <span class="badge ${c2}">${esc(tr(b2))}</span>`; };
   $$('input', f).forEach(x => x.oninput = calc); calc();
   $('#nts', page).onclick = ev => { ev.preventDefault(); busy(ev.target, async () => { const v = formData($('#ntf', page));

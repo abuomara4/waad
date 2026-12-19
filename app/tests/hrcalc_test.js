@@ -34,5 +34,33 @@ ok(H.band(11500, 8000, 12000, 0.9, 1.1) === 'high', '11,500 is 1.15: high');
 ok(H.band(9000, 8000, 12000, 0.9, 1.1) === 'mid', 'exactly 0.9 stays mid');
 ok(H.band(9000, null, null, 0.9, 1.1) === 'mid', 'no grade range: mid');
 
+// official Nitaqat rule by date (decisions 61706 and 88444)
+ok(H.nitOfficial('2027-04-24').full === 4000 && H.nitOfficial('2027-04-24').ref === '61706', 'until 24 Apr 2027: decision 61706, 4,000');
+ok(H.nitOfficial('2027-04-25').full === 5000 && H.nitOfficial('2027-04-25').half === 4000, 'from 25 Apr 2027: 5,000 / 4,000');
+ok(H.nitOfficial('2028-04-24').full === 5000 && H.nitOfficial('2028-04-25').full === 6000 && H.nitOfficial('2030-01-01').half === 5000, 'from 25 Apr 2028: 6,000 / 5,000');
+ok(H.nitNext('2026-12-19').from === '2027-04-25' && H.nitNext('2028-04-25') === null, 'the next phase is announced, none after the last');
+const r26 = H.nitRuleOn('2026-12-19'), r27 = H.nitRuleOn('2027-06-01'), r28 = H.nitRuleOn('2028-06-01');
+ok(H.nitWeight(true, 4000, null, r26) === 1 && H.nitWeight(true, 3500, null, r26) === 0.5 && H.nitWeight(true, 2999, null, r26) === 0, '2026: 4,000 = 1, 3,500 = ½, below 3,000 = 0');
+ok(H.nitWeight(true, 4500, null, r27) === 0.5 && H.nitWeight(true, 5000, null, r27) === 1 && H.nitWeight(true, 3999, null, r27) === 0, '2027: 4,500 = ½, 5,000 = 1, 3,999 = 0');
+ok(H.nitWeight(true, 5500, null, r28) === 0.5 && H.nitWeight(true, 6000, null, r28) === 1, '2028: 5,500 = ½, 6,000 = 1');
+ok(H.nitWeight(true, 5000, 'disabled', r27) === 4 && H.nitWeight(true, 4500, 'disabled', r27) === 0.5, 'disabled: 4 at 5,000, below it the ordinary rule');
+ok(H.nitWeight(true, 5000, 'disabled', r28) === 0.5 && H.nitWeight(true, 6000, 'disabled', r28) === 4, '2028: disabled 4 only from 6,000');
+ok(H.nitWeight(true, 5000, 'flexible', r27) === 1 && H.nitWeight(true, 3000, 'flexible', r26) === 0.333, 'flexible: 1 from 2027 at 5,000; ⅓ before');
+ok(H.nitWeight(true, 8000, 'part_time', r26) === 0.5 && H.nitWeight(true, 2500, 'part_time', r26) === 0 && H.nitWeight(true, 3500, 'part_time', r27) === 0, 'part-time ½ only above its wage floor');
+ok(H.nitWeight(false, 9000, 'disabled', r27) === 0, 'a non-Saudi never takes an official Saudi weight');
+const rc = H.nitRuleOn('2027-06-01', { full: 4000, w: { gcc: 1, disabled: 2 } });
+ok(H.nitWeight(true, 4200, null, rc) === 1 && H.nitWeight(false, 3000, 'gcc', rc) === 1 && H.nitWeight(true, 3000, 'disabled', rc) === 2, 'a figure the company entered wins over the official one');
+ok(r26.weeks === 26 && H.nitRuleOn('2026-12-19', { weeks: 13 }).weeks === 13, '26 weeks (decision 1407) unless the company entered another');
+
+// Hadaf employment support and Tamheer (HRDF guide, Feb 2026)
+ok(H.hadafPct({}) === 30 && H.hadafPct({ female: true }) === 40 && H.hadafPct({ female: true, sme: true }) === 50, '30% plus 10% per factor');
+ok(H.hadafPct({ female: true, disabled: true, sme: true, sector: true, outside: true, occupation: true }) === 50, 'never above 50% of the wage');
+ok(H.hadafMonthly(5000, 30) === 1500 && H.hadafMonthly(8000, 50) === 3000 && H.hadafMonthly(12000, 30) === 3000, 'min(3,000, share of the wage)');
+ok(H.hadafMonthly(5000, 90) === 2500, 'a share above 50% is held at 50%');
+ok(H.hadafEligible(4000) && H.hadafEligible(15000) && !H.hadafEligible(3999) && !H.hadafEligible(15001), 'eligible wage 4,000–15,000');
+ok(H.tamheerCheck({ age: 30, expYears: 1, months: 6, trainees: 1, saudis: 10 }).length === 0, 'Tamheer: all conditions met');
+ok(H.tamheerCheck({ age: 31, expYears: 2, months: 7, trainees: 2, saudis: 10 }).join() === 'age,experience,months,share', 'Tamheer: age, experience, months and the 10% share');
+ok(H.addMonths('2027-01-01', 24) === '2028-12-31' && H.addMonths('2026-03-15', 6) === '2026-09-14' && H.addMonths('2026-08-31', 6) === '2027-02-27', 'support periods end the day before');
+
 console.log(pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);
