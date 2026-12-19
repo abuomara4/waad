@@ -799,7 +799,7 @@ def zdg(dg):   # a figure left out of a manager's report (report_pick) reads as 
     return dg
 
 def day_mail(name, d, secs=None, link=''):
-    """the short morning report: yesterday's sales and money, today's attendance, approvals waiting, the top alerts. (text, html) or None when quiet"""
+    """the daily report, sent at 00:00 Riyadh (0296) for the day that just ended: its sales, money and attendance, approvals waiting, the top alerts. (text, html) or None when quiet"""
     ok = lambda s_: secs is None or 'exec' in secs or s_ in secs
     y, yp, mods = d['y'], d['y_prev'], d.get('modules') or []
     def vs(a, b):
@@ -807,22 +807,22 @@ def day_mail(name, d, secs=None, link=''):
     cards, ta, te, aa, ae, at_txt = [], [], [], [], [], []
     if ok('sales') and 'sales' in mods:
         v = vs(y['sales'], yp['sales']) or ('', '')
-        cards.append(('مبيعات أمس (%d فاتورة)%s' % (y['sales_n'], v[0].replace(' عن نفس اليوم الأسبوع الماضي', ' عن الأسبوع الماضي')), "Yesterday's sales (%d invoices)" % y['sales_n'], sar(y['sales']), False)); ta.append('مبيعات أمس: %s ريال%s' % (money(y['sales']), v[0])); te.append("Yesterday's sales: SAR %s%s" % (money(y['sales']), v[1]))
+        cards.append(('مبيعات اليوم (%d فاتورة)%s' % (y['sales_n'], v[0].replace(' عن نفس اليوم الأسبوع الماضي', ' عن الأسبوع الماضي')), "The day's sales (%d invoices)" % y['sales_n'], sar(y['sales']), False)); ta.append('مبيعات اليوم: %s ريال%s' % (money(y['sales']), v[0])); te.append("The day's sales: SAR %s%s" % (money(y['sales']), v[1]))
     if ok('fin') or ok('sales'):
-        cards.append(('المحصّل أمس', 'Collected yesterday', sar(y['collected']), False)); ta.append('المحصّل أمس: %s ريال' % money(y['collected'])); te.append('Collected yesterday: SAR %s' % money(y['collected']))
+        cards.append(('المحصّل في اليوم', 'Collected that day', sar(y['collected']), False)); ta.append('المحصّل في اليوم: %s ريال' % money(y['collected'])); te.append('Collected that day: SAR %s' % money(y['collected']))
     if ok('fin'):
-        cards.append(('المدفوع أمس', 'Paid out yesterday', sar(y['paid_out']), False)); cards.append(('رصيد الصندوق والبنك', 'Cash and bank', sar(y['cash']), _n(y['cash']) < 0))
-        ta.append('المدفوع أمس: %s ريال' % money(y['paid_out'])); te.append('Paid out yesterday: SAR %s' % money(y['paid_out']))
+        cards.append(('المدفوع في اليوم', 'Paid out that day', sar(y['paid_out']), False)); cards.append(('رصيد الصندوق والبنك', 'Cash and bank', sar(y['cash']), _n(y['cash']) < 0))
+        ta.append('المدفوع في اليوم: %s ريال' % money(y['paid_out'])); te.append('Paid out that day: SAR %s' % money(y['paid_out']))
         ta.append('رصيد الصندوق والبنك: %s ريال' % money(y['cash'])); te.append('Cash and bank: SAR %s' % money(y['cash']))
     team = []
     at = d.get('att')
     if ok('hr') and at:
         miss = at.get('missing_names') or []
-        line = 'حضر اليوم %d من %d حتى الآن، تأخر %d، في إجازة %d' % (at['present'], at['expected'], at['late'], at['on_leave'])
-        team.append(hesc(line)); ta.append(line); te.append('Present today so far: %d of %d, late %d, on leave %d' % (at['present'], at['expected'], at['late'], at['on_leave']))
+        line = 'حضر %d من %d، تأخر %d، في إجازة %d' % (at['present'], at['expected'], at['late'], at['on_leave'])
+        team.append(hesc(line)); ta.append(line); te.append('Present: %d of %d, late %d, on leave %d' % (at['present'], at['expected'], at['late'], at['on_leave']))
         if at['missing']:
-            l2 = 'لم يسجلوا حضورهم بعد: %d%s' % (at['missing'], (': ' + '، '.join(miss)) if miss else '')
-            team.append(hesc(l2)); ta.append(l2); te.append('Not checked in yet: %d' % at['missing'])
+            l2 = 'لم يسجلوا حضورا: %d%s' % (at['missing'], (': ' + '، '.join(miss)) if miss else '')
+            team.append(hesc(l2)); ta.append(l2); te.append('Did not check in: %d' % at['missing'])
     if (ok('hr') or ok('fin')) and d.get('pending'):
         kinds = '، '.join('%s %d' % (report_pdf.REQ.get(k, (k, k))[0], v) for k, v in (d.get('pending_by_kind') or {}).items())
         l3 = 'طلبات بانتظار الاعتماد: %d (%s)' % (d['pending'], kinds); aa.append(hesc(l3)); at_txt.append(l3); ae.append('Requests awaiting approval: %d' % d['pending'])
@@ -833,9 +833,9 @@ def day_mail(name, d, secs=None, link=''):
     if not (cards and (_n(y['sales']) or _n(y['collected']) or _n(y['paid_out']))) and not team and not aa:
         return None
     day_ar, day_en = span_ar(d['day'], d['day'])
-    html = html_mail('التقرير اليومي', 'Daily report', name, 'أمس ' + day_ar, 'Yesterday ' + day_en, cards, team, aa, team_t='فريقك اليوم', btn=(link, 'افتح التقرير التفاعلي'), stop='التقرير اليومي' if not secs else None)
-    text = '\n'.join(['السلام عليكم،', '', 'التقرير اليومي لمنشأة «%s»، أمس %s' % (name, day_ar), ''] + ['• ' + x for x in ta] + (['', 'يحتاج انتباهك:'] + ['• ' + x for x in at_txt] if at_txt else []) +
-                     ['', 'افتح التقرير التفاعلي: %s' % link, '', 'فريق وعد', '', '— — —', '', 'Daily report for «%s», yesterday %s' % (name, day_en)] + ['• ' + x for x in te] + ['• ' + x for x in ae] + ['', 'Interactive report: %s' % link])
+    html = html_mail('التقرير اليومي', 'Daily report', name, 'يوم ' + day_ar, 'Day ' + day_en, cards, team, aa, team_t='فريقك في ذلك اليوم', btn=(link, 'افتح التقرير التفاعلي'), stop='التقرير اليومي' if not secs else None)
+    text = '\n'.join(['السلام عليكم،', '', 'التقرير اليومي لمنشأة «%s»، يوم %s' % (name, day_ar), ''] + ['• ' + x for x in ta] + (['', 'يحتاج انتباهك:'] + ['• ' + x for x in at_txt] if at_txt else []) +
+                     ['', 'افتح التقرير التفاعلي: %s' % link, '', 'فريق وعد', '', '— — —', '', 'Daily report for «%s», %s' % (name, day_en)] + ['• ' + x for x in te] + ['• ' + x for x in ae] + ['', 'Interactive report: %s' % link])
     return text, html
 
 def digest_cover_html(name, dg, link='', secs=None):

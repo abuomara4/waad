@@ -267,7 +267,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **export_lib.js**: anSave, crc32, expB64, expPick, expSafe, exportZip, tablesXlsx, xlsxBook, zipStore
 - **extras.js**: bulkApprove, dunDialog, dunText, listPriceFor, plApply, swapBadge, swapShift, swapsBox
 - **extras2.js**: grvBadge, grvThread, jdPrint, quoteLinkDialog, quotePublicView, quoteToken, rateSel, scoreCompare, scorecardDialog, stars, whtDialog
-- **extras3.js**: kudosHome, loyaltyCard, posLoyalty, reportEdit, reportRun, webhooksCard
+- **extras3.js**: kudosHome, loyaltyCard, posLoyalty, rdHour, reportEdit, reportRun, webhooksCard
 - **extras4.js**: agreedPrice, kNet, kioskLinkDialog, kioskToken, kioskView, kqFlush, kqKey, ppToken, projectPortalBtn, projectPortalView
 - **extras5.js**: chatNotifs, dashForm, dpRange, rfAnswers, rfButton, rfForm, rfLabel, siteBase, supportMailDialog, tkExtras, tkLate, tkMailto, tkSrcBadge, webchatSetup, x5Tick, x5Time, x5Whs
 - **extras6.js**: fjBadge, fjFinish, fjMap, fjMove, fjNet, fjView, fjqFlush, fjqGet

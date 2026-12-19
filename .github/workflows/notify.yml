@@ -3,6 +3,7 @@
 # Secrets: SUPABASE_DB_URL (already set) + the channel secrets listed in .github/scripts/notify_new_companies.py.
 name: notify new requests
 on:
+  # periodic reports are due from 00:00 Riyadh = 21:00 UTC (0296 report_periods); the first run after that sends them, once per period
   schedule: [{ cron: '*/10 * * * *' }]
   workflow_dispatch:
     inputs:

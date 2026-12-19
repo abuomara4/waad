@@ -3,6 +3,10 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('19 ديسمبر 2026', '19 December 2026', [
+  ('مواعيد التقارير الدورية (0296): التقرير اليومي يصل الساعة 12 منتصف الليل بتوقيت الرياض عن اليوم المنتهي، والأسبوعي الساعة 12 منتصف الليل مع بداية الأحد عن الأسبوع من الأحد إلى السبت، والشهري أول الشهر، والربعي أول يناير وأبريل ويوليو وأكتوبر، والنصف سنوي أول يناير ويوليو، والسنوي أول يناير، كلها الساعة 12 منتصف الليل عن الفترة المنتهية ومرة واحدة لكل فترة؛ والتقارير التي يجدولها المستخدم بنفسه في «تقاريري المخصصة» تصل في الساعة التي يختارها',
+   'Periodic report times (0296): the daily report arrives at 12 midnight Riyadh time for the day that ended, the weekly at 12 midnight as Sunday begins for the Sunday-to-Saturday week, the monthly on the 1st, the quarterly on 1 January, April, July and October, the half-yearly on 1 January and July and the yearly on 1 January, all at 12 midnight for the period that ended and once per period; reports a user schedules in «My reports» arrive at the hour he chooses'),
+ ]),
+ ('19 ديسمبر 2026', '19 December 2026', [
   ('سرعة كل الشاشات: بداية النظام بطلب واحد بدل خمس جولات متتالية، والرئيسية تظهر أرقامها قبل أن يكتمل تنزيل باقي النظام (نحو ثانية بدل 2.6 على 4G، و3.4 ثانية بدل 10 على 4G ضعيفة)، وأرقامها تُحسب في قاعدة البيانات بدل تنزيل كل فاتورة، وشاشات الإعدادات والمستخدمين وتقارير الموارد البشرية وملفي والورديات والتذاكر والشكاوى والتدقيق والتغييرات تطلب بياناتها دفعة واحدة، وسجل التغييرات أسرع بكثير في المنشآت الكبيرة',
    'Every screen faster: the system starts with one request instead of five rounds one after the other, the home page shows its figures before the rest of the system has downloaded (about 1 s instead of 2.6 on 4G, 3.4 s instead of 10 on a weak 4G line), its figures are counted in the database instead of downloading every invoice, the settings, users, HR reports, my profile, shift roster, tickets, complaints, audit and changes screens ask for their data at once, and the changes log is much faster in large companies'),
  ]),

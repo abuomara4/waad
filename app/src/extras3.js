@@ -89,10 +89,11 @@ VIEWS['#/myreports'] = async (page, arg) => {
   if (arg) { const d = defs.find(x => x.id === arg); if (d) return reportRun(page, d); }
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('تقاريري المخصصة'))}</h1><div class="muted">${esc(tr('اختر البيانات والأعمدة والفلاتر واحفظ التقرير لتفتحه بضغطة. كل شخص يرى فيه ما تسمح به صلاحياته فقط.'))}</div></div><button class="btn pri" id="rbn">+ ${esc(tr('تقرير جديد'))}</button></div>
     ${tbl([{ t: 'التقرير', h: d => `<b data-nt>${esc(d.name)}</b>${d.shared ? ` <span class="badge info">${esc(tr('مشترك'))}</span>` : ''}` }, { t: 'البيانات', h: d => esc(tr(RB[d.dataset][0])) },
-      { t: 'الإرسال', h: d => d.schedule === 'none' ? '—' : esc(tr(d.schedule === 'weekly' ? 'أسبوعي (الأحد)' : 'شهري (يوم 1)')) }], defs, { empty: 'لا توجد تقارير محفوظة', onRow: true })}`;
+      { t: 'الإرسال', h: d => d.schedule === 'none' ? '—' : esc(tr(d.schedule === 'weekly' ? 'أسبوعي (الأحد)' : 'شهري (يوم 1)')) + ` <span dir="ltr">${rdHour(d.send_hour)}</span>` }], defs, { empty: 'لا توجد تقارير محفوظة', onRow: true })}`;
   $('#rbn', page).onclick = () => reportEdit(null);
   bindRows(page, defs, d => location.hash = '#/myreports/' + d.id);
 };
+const rdHour = h => String(h || 0).padStart(2, '0') + ':00';   // the hour a user's own scheduled report is sent (0296, Riyadh time)
 function reportEdit(d) {
   const v = d || { dataset: 'sales_invoices', fields: [], filters: {}, schedule: 'none' };
   const fieldsBox = ds => Object.entries(RB[ds][2]).map(([k, t]) => `<label class="row small" style="gap:4px"><input type="checkbox" data-rf="${k}" style="width:auto" ${!d || v.fields.includes(k) ? 'checked' : ''}> ${esc(tr(t))}</label>`).join('');
@@ -102,11 +103,12 @@ function reportEdit(d) {
       ${field('آخر كم يوما (بدل التاريخين)', inp('last', v.filters.last || '', 'type="number" min="1" max="3650"'))}${field('الحالة تساوي', inp('st', v.filters.status || '', 'maxlength="30" dir="ltr"'))}
       ${field('يحتوي النص', inp('q', v.filters.q || '', 'maxlength="60"'))}
       ${field('الإرسال بالإيميل', `<select name="sch">${opt('none', tr('بدون'))}${opt('weekly', tr('أسبوعي (الأحد)'))}${opt('monthly', tr('شهري (يوم 1)'))}</select>`)}
+      ${field('وقت الإرسال بتوقيت الرياض', `<select name="sh_h" dir="ltr">${Array.from({ length: 24 }, (_, h) => opt(h, rdHour(h), v.send_hour || 0)).join('')}</select>`)}
       <label class="row small" style="gap:6px"><input type="checkbox" name="sh" style="width:auto" ${v.shared ? 'checked' : ''}> ${esc(tr('مشترك مع زملائي (كلٌّ يرى بصلاحياته)'))}</label>
       <div class="wide"><label>${esc(tr('الأعمدة'))}</label><div class="row" id="rbf" style="flex-wrap:wrap;gap:10px">${fieldsBox(v.dataset)}</div></div></div>
       <p class="muted small">${esc(tr('الإيميل المجدول يحمل رابط التقرير فقط، وتُفتح البيانات بعد تسجيل الدخول.'))}</p>`,
     { wide: true, onOk: async f => { const fs = $$('[data-rf]:checked', m).map(x => x.dataset.rf); if (!fs.length) throw new Error(tr('اختر عمودا واحدا على الأقل'));
-      const row = { name: (f.n || '').trim(), dataset: f.ds, fields: fs, filters: { from: f.from || undefined, to: f.to || undefined, last: f.last ? +f.last : undefined, status: f.st || undefined, q: f.q || undefined }, schedule: f.sch, shared: !!f.sh };
+      const row = { name: (f.n || '').trim(), dataset: f.ds, fields: fs, filters: { from: f.from || undefined, to: f.to || undefined, last: f.last ? +f.last : undefined, status: f.st || undefined, q: f.q || undefined }, schedule: f.sch, send_hour: +f.sh_h || 0, shared: !!f.sh };
       if (row.name.length < 2) throw new Error(tr('اكتب اسم التقرير'));
       if (d) await db.upd('report_defs', { id: 'eq.' + d.id }, row); else { const [x] = await db.ins('report_defs', Object.assign(row, { company_id: S.cid })); location.hash = '#/myreports/' + x.id; return; }
       toast(tr('تم الحفظ')); route(); } });

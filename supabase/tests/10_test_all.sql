@@ -12018,6 +12018,44 @@ select t.err($$select * from public.field_changes('$$ || :'cid' || $$', current_
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 
+-- report delivery times (0296): which periods have just ended, on the Riyadh calendar, at 00:00 Riyadh = 21:00 UTC the day before
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+create or replace function pg_temp.rp(p timestamptz, k text) returns text language sql as $$
+  select from_date || '..' || to_date || ':' || due from public.report_periods(p) where kind = k $$;
+select t.ok(public.riyadh_week_start('2026-12-26') = '2026-12-20' and public.riyadh_week_start('2026-12-20') = '2026-12-20' and extract(dow from date '2026-12-20') = 0,
+  'report times: the week starts on Sunday');
+select t.ok(pg_temp.rp('2026-12-19 21:00Z', 'day') = '2026-12-19..2026-12-19:true' and pg_temp.rp('2026-12-19 20:59Z', 'day') = '2026-12-18..2026-12-18:true',
+  'report times: the daily report at 00:00 Riyadh covers the day that just ended (23:59 still the day before)');
+select t.ok(pg_temp.rp('2026-12-19 21:00Z', 'week') = '2026-12-13..2026-12-19:true' and pg_temp.rp('2026-12-19 20:59Z', 'week') = '2026-12-06..2026-12-12:false'
+  and pg_temp.rp('2026-12-20 21:30Z', 'week') = '2026-12-13..2026-12-19:true' and pg_temp.rp('2026-12-21 21:00Z', 'week') = '2026-12-13..2026-12-19:false',
+  'report times: weekly at 00:00 at the start of Sunday for Sunday–Saturday; a job down on Sunday catches up on Monday, not later');
+select t.ok(pg_temp.rp('2027-01-31 21:47Z', 'month') = '2027-01-01..2027-01-31:true' and pg_temp.rp('2027-01-31 20:59Z', 'month') = '2026-12-01..2026-12-31:false'
+  and pg_temp.rp('2027-04-30 21:00Z', 'month') = '2027-04-01..2027-04-30:true' and pg_temp.rp('2027-02-03 21:00Z', 'month') = '2027-01-01..2027-01-31:false',
+  'report times: monthly at 00:00 on the 1st (a run late at 21:47 UTC still reports the month that ended), catch-up to the 3rd');
+select t.ok(pg_temp.rp('2028-02-29 21:00Z', 'month') = '2028-02-01..2028-02-29:true' and pg_temp.rp('2028-02-28 21:00Z', 'day') = '2028-02-28..2028-02-28:true'
+  and pg_temp.rp('2028-02-28 21:00Z', 'month') = '2028-01-01..2028-01-31:false' and pg_temp.rp('2027-02-28 21:00Z', 'month') = '2027-02-01..2027-02-28:true',
+  'report times: leap years — February 2028 ends on the 29th, 2027 on the 28th');
+select t.ok(pg_temp.rp('2026-12-31 21:00Z', 'quarter') = '2026-10-01..2026-12-31:true' and pg_temp.rp('2026-12-31 21:00Z', 'half') = '2026-07-01..2026-12-31:true'
+  and pg_temp.rp('2026-12-31 21:00Z', 'year') = '2026-01-01..2026-12-31:true' and pg_temp.rp('2026-12-31 21:00Z', 'month') = '2026-12-01..2026-12-31:true'
+  and pg_temp.rp('2026-12-31 20:59Z', 'year') = '2025-01-01..2025-12-31:false',
+  'report times: on 1 January at 00:00 Riyadh the month, quarter, half and year that ended are all due');
+select t.ok(pg_temp.rp('2027-06-30 21:05Z', 'half') = '2027-01-01..2027-06-30:true' and pg_temp.rp('2027-06-30 21:05Z', 'quarter') = '2027-04-01..2027-06-30:true'
+  and pg_temp.rp('2027-06-30 21:05Z', 'year') = '2026-01-01..2026-12-31:false' and pg_temp.rp('2027-03-31 21:00Z', 'half') = '2026-07-01..2026-12-31:false'
+  and pg_temp.rp('2027-04-04 21:00Z', 'quarter') = '2027-01-01..2027-03-31:true' and pg_temp.rp('2027-04-05 21:00Z', 'quarter') = '2027-01-01..2027-03-31:false'
+  and pg_temp.rp('2027-09-30 21:00Z', 'quarter') = '2027-07-01..2027-09-30:true',
+  'report times: quarterly on 1 Apr/Jul/Oct, half-yearly on 1 Jul, catch-up 4 days');
+select t.ok((select string_agg(kind, ',' order by kind) from public.report_periods('2026-12-31 21:00Z') where due) = 'day,half,month,quarter,year' and (select string_agg(kind, ',') from public.report_periods('2027-03-16 21:00Z') where due) = 'day',
+  'report times: one run computes every frequency that just ended (1 Jan 2027, a Friday: all but the week; an ordinary Wednesday: only the daily)');
+-- the reports a user schedules himself keep his frequency and his hour (Riyadh)
+select t.ok(public.report_def_due('weekly', 0, null, '2026-12-19 21:00Z') and not public.report_def_due('weekly', 0, null, '2026-12-19 20:59Z')
+  and not public.report_def_due('weekly', 9, null, '2026-12-20 05:59Z') and public.report_def_due('weekly', 9, null, '2026-12-20 06:00Z')
+  and not public.report_def_due('weekly', 9, '2026-12-20', '2026-12-20 06:10Z') and public.report_def_due('weekly', 9, '2026-12-13', '2026-12-20 06:10Z'),
+  'my reports: a weekly report goes on Sunday from the hour its user chose, once a week');
+select t.ok(public.report_def_due('weekly', 23, null, '2026-12-20 21:30Z') and not public.report_def_due('weekly', 23, null, '2026-12-21 20:00Z')
+  and public.report_def_due('monthly', 0, '2027-01-31', '2027-01-31 21:47Z') and not public.report_def_due('monthly', 0, '2027-02-01', '2027-02-01 05:00Z')
+  and not public.report_def_due('monthly', 0, null, '2027-02-09 05:00Z') and not public.report_def_due('none', 0, null, '2026-12-19 21:00Z'),
+  'my reports: a late job still sends within a day of the chosen time; monthly on the 1st; never twice in a period');
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

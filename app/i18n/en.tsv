@@ -12696,6 +12696,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 كل الأقسام	All departments
 كل الأنواع	All types
 كل الأوقات	All times
+كل الأوقات بتوقيت الرياض	All times are Riyadh time
 كل الاستبيانات	All surveys
 كل البنوك	All banks
 كل الجنسيات	All nationalities
@@ -17049,6 +17050,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وقبل انتهائها بأيام	and days before they expire
 وقت إبلاغ أصحاب البيانات	Time data subjects were notified
 وقت إبلاغ الجهة المختصة	Time the authority was notified
+وقت الإرسال بتوقيت الرياض	Send time (Riyadh time)
 وقت الإعداد	Prepared at
 وقت الإغلاق	Closed at
 وقت الإلغاء	Cancelled at
@@ -17603,6 +17605,12 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يصل خلال دقائق	it arrives within minutes
 يصل رأيك لفريق وعد فقط	Your answer reaches only the Waad team
 يصل صاحب الاقتراح بريد وتنبيه	the person who suggested it gets an e-mail and an alert
+يصل عند منتصف الليل أول يناير عن السنة الماضية	Arrives at 12 midnight on 1 January, for the past year
+يصل عند منتصف الليل أول يناير وأبريل ويوليو وأكتوبر عن الربع السابق	Arrives at 12 midnight on 1 January, April, July and October, for the previous quarter
+يصل عند منتصف الليل أول يناير ويوليو عن النصف السابق	Arrives at 12 midnight on 1 January and 1 July, for the previous half-year
+يصل عند منتصف الليل أول يوم في الشهر عن الشهر السابق	Arrives at 12 midnight on the first day of the month, for the previous month
+يصل عند منتصف الليل مع بداية يوم الأحد عن الأسبوع المنتهي من الأحد إلى السبت	Arrives at 12 midnight as Sunday begins, for the week that ended (Sunday to Saturday)
+يصل كل ليلة عند منتصف الليل عن اليوم المنتهي بمبيعاته وتحصيله وحضوره والاعتمادات المنتظرة وأهم التنبيهات	Arrives every night at 12 midnight for the day that ended, with its sales, collections and attendance, approvals waiting and the top alerts
 يصل لكل الموظفين	reaches every employee
 يصل للمالك أول كل شهر بمبيعات الشهر الماضي ومشترياته ورواتبه والمتأخرات وما ينتظر الاعتماد	sent to the owner at the start of each month with last month's sales, purchases, payroll, overdue invoices and pending approvals
 يصل للمالك كل أحد بمبيعات الأسبوع والتحصيل والنقد والحضور والطلبات المعلقة	reaches the owner every Sunday with the week's sales, collections, cash, attendance and pending requests

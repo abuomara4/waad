@@ -1019,7 +1019,8 @@ with sync_playwright() as pw:
     e.select_option('#dlg select[name=to]', index=1); e.fill('#dlg textarea[name=m]', 'شكرا على دعمك في المشروع'); modal_ok(e); e.wait_for_timeout(600)
     go(o, '#/kudos'); o.wait_for_selector('#page .card'); ok('شكرا على دعمك في المشروع' in o.inner_text('#page'), 'recognition: a thank-you shows on the company wall')
     go(o, '#/ratios'); o.wait_for_selector('#raf'); ok('نسبة التداول' in o.inner_text('#page') and 'الأرقام المستخدمة' in o.inner_text('#page'), 'ratios: liquidity, profitability and leverage from the books')
-    go(o, '#/myreports'); o.wait_for_selector('#rbn'); o.click('#rbn'); o.wait_for_selector('#dlg input[name=n]'); o.fill('#dlg input[name=n]', 'مبيعات الشهر'); o.select_option('#dlg select[name=ds]', 'sales_invoices'); modal_ok(o); o.wait_for_timeout(900)
+    go(o, '#/myreports'); o.wait_for_selector('#rbn'); o.click('#rbn'); o.wait_for_selector('#dlg input[name=n]'); o.fill('#dlg input[name=n]', 'مبيعات الشهر'); o.select_option('#dlg select[name=ds]', 'sales_invoices'); o.select_option('#dlg select[name=sch]', 'weekly'); o.select_option('#dlg select[name=sh_h]', '9'); modal_ok(o); o.wait_for_timeout(900)
+    ok(sql("select schedule || ':' || send_hour from report_defs where name = 'مبيعات الشهر'") == 'weekly:9', 'custom reports: a scheduled report keeps the frequency and the hour its user chose (0296)')
     o.wait_for_selector('#rbx'); ok(o.locator('#rbt tbody tr').count() >= 1, 'custom reports: a saved report of sales invoices runs')
     with o.expect_download() as rbd: o.click('#rbx')
     ok(rbd.value.suggested_filename.endswith('.xlsx'), 'custom reports: exported to Excel')
@@ -2388,6 +2389,7 @@ with sync_playwright() as pw:
     # report distribution (0171): the daily report switch, a manager as recipient with his own reports and sections
     o.wait_for_selector('#rptbox [data-rk=day]'); o.check('#rptbox [data-rk=day]'); o.wait_for_timeout(900)
     ok(sql(f"select (reports->>'day')::text from companies where id='{o.evaluate('S.cid')}'") == 'true', 'reports: the owner switches on the daily morning report')
+    ok('يصل كل ليلة عند منتصف الليل' in o.inner_text('#rptbox') and 'كل الأوقات بتوقيت الرياض' in o.inner_text('#rptbox'), 'reports: each periodic report shows when it arrives (midnight, Riyadh time, 0296)')
     o.wait_for_selector('#rcpadd'); o.click('#rcpadd'); o.wait_for_selector('#dlg[open] #rcpu'); rcp_u = o.eval_on_selector('#rcpu', 'e => e.value'); o.click('#mok')
     o.wait_for_selector('#dlg[open] [data-rk2=day]'); o.check('#dlg [data-rk2=day]'); o.check('#dlg [data-rs2=sales]'); modal_ok(o); o.wait_for_timeout(900)
     ok(sql(f"select (active and 'day' = any(kinds) and 'sales' = any(sections))::text from report_recipients where user_id = '{rcp_u}'") == 'true'

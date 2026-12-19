@@ -1,11 +1,14 @@
 /* ===== periodic management reports (0170): which reports the owner receives, and any period on request ===== */
-const RPT_K = [['day', 'التقرير اليومي', 'كل صباح: مبيعات وتحصيل أمس، الحضور اليوم، الاعتمادات المنتظرة وأهم التنبيهات'], ['week', 'التقرير الأسبوعي', 'كل أحد عن الأسبوع الماضي'], ['month', 'التقرير الشهري', 'أول الشهر عن الشهر السابق'], ['quarter', 'التقرير الربعي', 'أول كل ربع عن الربع السابق'],
-  ['half', 'التقرير النصف سنوي', 'في يناير ويوليو'], ['year', 'التقرير السنوي', 'في يناير عن السنة الماضية']];
+const RPT_K = [['day', 'التقرير اليومي', 'يصل كل ليلة عند منتصف الليل عن اليوم المنتهي بمبيعاته وتحصيله وحضوره والاعتمادات المنتظرة وأهم التنبيهات'],
+  ['week', 'التقرير الأسبوعي', 'يصل عند منتصف الليل مع بداية يوم الأحد عن الأسبوع المنتهي من الأحد إلى السبت'], ['month', 'التقرير الشهري', 'يصل عند منتصف الليل أول يوم في الشهر عن الشهر السابق'],
+  ['quarter', 'التقرير الربعي', 'يصل عند منتصف الليل أول يناير وأبريل ويوليو وأكتوبر عن الربع السابق'],
+  ['half', 'التقرير النصف سنوي', 'يصل عند منتصف الليل أول يناير ويوليو عن النصف السابق'], ['year', 'التقرير السنوي', 'يصل عند منتصف الليل أول يناير عن السنة الماضية']];   // the times of 0296 report_periods
 const eom = (y, mo) => new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10);   // the last day of month mo (1–12), with no time-zone shift
 function reportsBox(box, co) {
   const on = Object.assign({ day: false, week: true, month: true, quarter: true, half: true, year: true }, (co && co.reports) || {}), owner = has('owner', 'admin');
   box.innerHTML = `<div style="border:1px solid var(--line);border-radius:12px;padding:12px 14px"><b>${esc(tr('تقارير الإدارة بالإيميل'))}</b>
     <div class="small muted" style="margin:2px 0 8px">${esc(tr('تصل لبريد المالك في ملفين PDF (عربي وإنجليزي) بلوحات تحليل لكل قسم ومقارنة بالفترة السابقة وبنفس الفترة من العام الماضي.'))}</div>
+    <div class="small muted" style="margin:0 0 6px">${esc(tr('كل الأوقات بتوقيت الرياض'))}</div>
     ${RPT_K.map(([k, t, h]) => `<label class="row small" style="gap:6px;margin:3px 0"><input type="checkbox" data-rk="${k}" style="width:auto" ${on[k] ? 'checked' : ''} ${owner ? '' : 'disabled'}> <b>${esc(tr(t))}</b> <span class="muted">— ${esc(tr(h))}</span></label>`).join('')}
     ${owner ? `<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="rptreq">${esc(tr('طلب تقرير لفترة الآن'))}</button>
       <a class="btn sm ghost" href="#/report">${esc(tr('افتح التقرير التفاعلي'))}</a></div>
