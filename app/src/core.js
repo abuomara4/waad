@@ -93,6 +93,11 @@ function needChunk(n) {
   return chunkWait[n] || (chunkWait[n] = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res;
     sc.onerror = () => { delete chunkWait[n]; sc.remove(); rej(new Error(tr('تعذّر تحميل جزء من النظام، تحقق من الاتصال وأعد تحميل الصفحة'))); }; document.head.appendChild(sc); }));
 }
+// a screen whose code is a part (build.py LAZY_VIEWS): its first visit loads the part, which puts the real screen in VIEWS
+function lazyView(part, key) {
+  const f = async (...a) => { await needChunk(part); if (VIEWS[key] === f) throw new Error(tr('تعذّر تحميل جزء من النظام، تحقق من الاتصال وأعد تحميل الصفحة')); return VIEWS[key](...a); };
+  return f;
+}
 // the service worker saw a newer build on the server (sw.js): a quiet bar offers to load it
 if (typeof WAAD_CHUNKS !== 'undefined' && 'serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev => {
   if (!ev.data || ev.data.t !== 'waad-update' || document.getElementById('updbar')) return;
@@ -105,10 +110,16 @@ function chunkPrefetchList() {
   if (typeof WAAD_CHUNKS === 'undefined') return [];
   const c = navigator.connection; if (c && (c.saveData || /(^|-)(2g|3g)$/.test(c.effectiveType || ''))) return [];
   const n = ['en', 'akb']; if (XL) n.push('xl_' + XL, 'akx_' + XL);
-  if (S.session && !plainEmp()) n.push('forms', 'tools');
+  if (S.session && !plainEmp()) n.push('forms', 'tools', ...Object.keys(WAAD_CHUNKS).filter(k => /^v_/.test(k)));   // and the screens loaded on first visit
   return n.filter(k => WAAD_CHUNKS[k]).map(k => WAAD_CHUNKS[k]);
 }
 if (typeof WAAD_CHUNKS !== 'undefined') window.addEventListener('load', () => setTimeout(() => chunkPrefetchList().forEach(u => fetch(u).catch(() => {})), 15000));
+// the page in two parts (build.py, mobile speed 2026-12-19): this file comes first and shows the sign-in screen while the rest of the
+// system (every other screen) is still arriving; waadReady() resolves once the rest has run. The admin site and older pages are one part.
+let waadReadyOk = typeof WAAD_SPLIT === 'undefined', waadReadyFn = null;
+const waadReadyP = new Promise(r => { waadReadyFn = r; });
+function waadReady() { return waadReadyOk ? Promise.resolve() : waadReadyP; }
+function waadReadyNow() { waadReadyOk = true; waadReadyFn(); }
 
 /* ===== minimal Supabase client (Auth + PostgREST) — no external dependency ===== */
 const S = { session: LS.get('waad.session'), cid: LS.get('waad.cid'), companies: [], role: null, emp: null, perms: new Set(), company: null, myEmp: null };
@@ -753,6 +764,7 @@ async function loadContext(pre) {
   if (S.session && S.session.user && S.session.user.email) LS.set('waad.authtab', /@staff\.waad\.app$/i.test(S.session.user.email) ? 'staff' : 'in');
   const fr = ['accountant', 'storekeeper', 'manager', 'employee'].filter(r => S.roles.has(r));   // jobs whose permissions HR sets (0111, 0112)
   // everything the start needs goes out in one round (each round trip to the server costs ~0.25 s from Riyadh)
+  const cfP = waadReady().then(() => typeof cfLoad === 'function' ? cfLoad() : null);
   const [[co], [sub], , fp, me, pf, team, grp, plan, , prj0, dlv0] = await Promise.all([db.get('companies', { id: 'eq.' + S.cid }), Promise.all([db.get('company_subscriptions', { company_id: 'eq.' + S.cid }), db.rpc('my_renewal', { p_company: S.cid }).catch(() => null)]).then(([r, rn]) => { S.renew = rn; return r; }).catch(() => []), preloadNames(),   // 0292: grace / read-only phase
     fr.length ? db.get('finance_permissions', { company_id: 'eq.' + S.cid, role: 'in.(' + fr.join(',') + ')', select: 'perm' }) : [],
     S.emp ? db.get('employees', { id: 'eq.' + S.emp }) : [], S.emp ? db.get('petty_funds', { employee_id: 'eq.' + S.emp, select: 'id', limit: 1 }).catch(() => []) : [],
@@ -761,7 +773,7 @@ async function loadContext(pre) {
     c.group_id ? db.rpc('my_group').catch(() => null) : null,
     // the plan (0172): reports by e-mail, the interactive report, forecasts, branches, groups and the API are in «ريادة»
     db.rpc('my_plan', { p_company: S.cid }).catch(() => null),
-    typeof cfLoad === 'function' ? cfLoad() : null,
+    null,   // custom fields: below (custom.js is in the rest of the page)
     S.emp ? db.rpc('my_time_projects', { p_company: S.cid }).catch(() => []) : [], S.emp ? db.rpc('my_deliveries', { p_company: S.cid }).catch(() => []) : []]);
   S.company = co; S.sub = sub || null; S.group = grp; LS.set('waad.idle', co && co.idle_minutes || null);
   S.plan = plan; S.premium = !S.plan || S.plan.premium !== false; S.open = (S.plan && S.plan.open) || null;   // 0242: which departments the plan opens   // null unless this account owns the group
@@ -783,12 +795,13 @@ async function loadContext(pre) {
   const modIn = m => !S.sub || (S.sub.modules || []).includes(m);
   const myPrj = modIn('proj') ? prj0 || [] : [], myDlv = modIn('sales') ? dlv0 || [] : [];
   S.drv = myDlv.length > 0;   // «توصيلاتي» for an employee who has deliveries (0163)
-  if (typeof offCtxSave === 'function') setTimeout(offCtxSave, 0);   // what the offline screen needs next time (0166)
+  waadReady().then(() => typeof offCtxSave === 'function' && setTimeout(offCtxSave, 0));   // what the offline screen needs next time (0166)
   S.myTime = myPrj.length > 0; S.myPM = myPrj.some(p => p.manager);   // «ساعات عملي» and the manager of a project (0123, 0125)
   S.zatcaOn = false;
   // linked = the company's unit or any branch's unit (0139)
   if (isFin()) Promise.all([db.get('zatca_settings', { company_id: 'eq.' + S.cid, select: 'enabled' }), db.get('zatca_units', { company_id: 'eq.' + S.cid, enabled: 'is.true', select: 'branch_id' }).catch(() => [])])
     .then(([r, u]) => { S.zatcaOn = !!(r[0] && r[0].enabled) || u.length > 0; if (S.zatcaOn) zatcaKick(); }).catch(() => {});
+  await cfP;
   return true;
 }
 // Google / Microsoft sign-in for owners and admins (e-mail accounts, not staff numbers; on the staff screen too, labelled «دخول الإدارة»).
@@ -876,6 +889,10 @@ function companyReset() {
   if (typeof MEMBER_NAMES !== 'undefined') MEMBER_NAMES = null;
   if (typeof AS_HRD !== 'undefined') AS_HRD = null;
 }
+function bootCalls() {
+  const p = Promise.all([db.rpc('mfa_state').catch(() => null), db.rpc('is_platform_admin').catch(() => false), db.rpc('my_companies').catch(e => { if (e.status === 401) throw e; return null; })]);
+  p.catch(() => {}); return p;   // awaited (and its error handled) in boot(); never an unhandled rejection meanwhile
+}
 async function boot() {
   // the English dictionary is a part loaded on demand (build.py): English screens wait for it, Arabic ones load it right behind
   // (speed 2026-12-14: an Arabic screen no longer loads it at start, 259 KB; it comes 15 s later, and a bilingual print asks for it itself)
@@ -889,6 +906,11 @@ async function boot() {
   const link = await authFromLink();
   if (link && link.error) return authView('in', link.error);
   if (link && link.type === 'recovery') return changePasswordView('recovery');
+  // before the rest of the page has arrived (build.py: two parts) only this file's work goes on: a signed-out visitor on a plain address
+  // gets the sign-in screen, a signed-in person's first calls go out (below). Token links, the privacy/terms pages, the law-firm sign-in,
+  // a device offline or locked by fingerprint, and every screen wait for the rest
+  const pre = S.session && !waadReadyOk ? bootCalls() : null;
+  if (!waadReadyOk && (/^#\/[a-z]+\/[0-9a-f]{32}/i.test(location.hash) || /^#\/(privacy|terms)\b/.test(location.hash) || LS.get('waad.authtab') === 'firm' || (S.session && (!navigator.onLine || LS.get('waad.bio'))))) await waadReady();
   if (typeof portalToken === 'function' && portalToken()) return portalView(portalToken());   // a customer's private link: no sign-in
   if (typeof careersToken === 'function' && careersToken()) return careersView(careersToken());
   if (typeof quoteToken === 'function' && quoteToken()) return quotePublicView(quoteToken());   // a customer answers a quotation: no sign-in
@@ -906,13 +928,20 @@ async function boot() {
   if (typeof supRegToken === 'function' && supRegToken()) return supRegView(supRegToken());   // 0288: a supplier registers: no sign-in
   if (typeof supPortalToken === 'function' && supPortalToken()) return supPortalView(supPortalToken());   // 0288: a supplier's private portal
   if (typeof coToken === 'function' && coToken()) return coPublicView(coToken());   // a customer approves a change order: no sign-in   // the company's public careers page: no sign-in
-  if (!S.session) return legalHash() ? legalOpen(legalHash()) : authView(startTab());
+  if (!S.session) return typeof legalHash === 'function' && legalHash() ? legalOpen(legalHash()) : authView(startTab());   // legal.js: the rest of the page (a privacy/terms address waited for it above)
   if (!navigator.onLine && typeof offlineView === 'function' && offCtx()) return offlineView();   // no connection: the offline start screen (0166)
   if (!ADMIN && typeof bioGate === 'function' && bioGate()) return;
   try {
     // startup calls that do not depend on each other go out together (each round trip to the server costs ~0.2 s)
-    const [mfa, plat, comps] = await Promise.all([db.rpc('mfa_state').catch(() => null), db.rpc('is_platform_admin').catch(() => false), db.rpc('my_companies').catch(e => { if (e.status === 401) throw e; return null; })]);
+    const [mfa, plat, comps] = await (pre || bootCalls());
     S.mfa = mfa; S.platform = plat;
+    // the usual case (a company, no sign-in step left) reads the company's context while the rest of the page arrives; everything
+    // else, and every screen, waits for it
+    let ctxP = null;
+    if (!waadReadyOk) {
+      if (!ADMIN && !(mfa && (mfa.enrolled ? mfa.aal !== 'aal2' : mfa.required)) && (comps || []).length && !(S.platform && /^#\/platform/.test(location.hash))) { ctxP = loadContext(comps); ctxP.catch(() => {}); }
+      await waadReady();
+    }
     myLangSave();
     if (mfa && mfa.enrolled && mfa.aal !== 'aal2') return mfaChallengeView();
     if (!ADMIN && mfa && mfa.required && !mfa.enrolled) return mfaRequiredView();
@@ -933,7 +962,7 @@ async function boot() {
     if (!(comps || []).length && await db.rpc('my_ended').catch(() => false)) return endedView();
     // an external auditor (0208) has no company of his own: his read-only portal instead of creating a company
     if (!(comps || []).length && typeof auditorPortal === 'function') { const au = await db.rpc('my_audit_access').catch(() => []); if (au && au.length) return auditorPortal(au); }
-    if (!(await loadContext(comps))) return onboardView();
+    if (!(await (ctxP || loadContext(comps)))) return onboardView();
     setTimeout(() => pushNativeEnable(true), 1500);   // the store apps keep their device token current
     if (S.mustChange) return changePasswordView(true);
     if (S.sub && S.sub.status === 'pending') return pendingView();
@@ -1425,6 +1454,7 @@ const premiumNote = (what = '') => `<div class="card" style="border:1px solid #C
 const legalOpen = async k => { if (XL) await needChunk('akx_' + XL).catch(() => {}); legalView(k); };   // signed out: the legal texts in the worker's language
 const AKX_ROUTES = new Set(['#/help', '#/welcome', '#/guide', '#/forms', '#/tools', '#/privacy', '#/terms', '#/legal', '#/mylegal']);
 async function route() {
+  if (!waadReadyOk) await waadReady();
   if (!S.session || !S.cid || !$('#page')) return;
   if (typeof asFab === 'function') asFab();   // «اسأل رشيد» corner button
   const [path, q] = (location.hash || '#/home').split('?');
@@ -1451,7 +1481,8 @@ async function route() {
   try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); msgTr(page); if (!arg && page.isConnected && typeof tourChip === 'function') tourChip(key, page); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home' && typeof guideWelcome === 'function') guideWelcome(page); if (key === '#/home' && typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }
   catch (e) { if (e.status === 401 && !S.session) { if (!$('#af')) authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); return; } /* a late answer from a page left behind never replaces a sign-in screen already shown */ if (page.isConnected) page.innerHTML = `<div class="err">${esc(errWords(e.message))}</div><p style="margin-top:10px"><button type="button" class="btn" onclick="history.length > 1 ? history.back() : (location.hash = '#/home')">${esc(tr('رجوع'))}</button> <a class="btn" href="#/home">${esc(tr('الرئيسية'))}</a></p>`; }
 }
-window.addEventListener('hashchange', () => /(^#|&)(access_token|error_code)=/.test(location.hash) ? boot() : !S.session && legalHash() ? legalOpen(legalHash()) : !S.session && $('#lback') ? authView() : ADMIN ? (S.platform && $('#ppage') ? platformView() : null) : S.platform && /^#\/platform/.test(location.hash) ? (location.href = ADMIN_URL) : S.platform && !$('#page') ? boot() : route());
+const onHash = () => /(^#|&)(access_token|error_code)=/.test(location.hash) ? boot() : !S.session && legalHash() ? legalOpen(legalHash()) : !S.session && $('#lback') ? authView() : ADMIN ? (S.platform && $('#ppage') ? platformView() : null) : S.platform && /^#\/platform/.test(location.hash) ? (location.href = ADMIN_URL) : S.platform && !$('#page') ? boot() : route();
+window.addEventListener('hashchange', () => waadReadyOk ? onHash() : waadReady().then(onHash));   // before the rest of the page has arrived: once it has
 window.addEventListener('hashchange', () => { if (!ADMIN && Date.now() - BELL_AT > 60000) drawBell(); });
 // moving to another screen closes a dialog left open on the one before (it belonged to that screen)
 window.addEventListener('hashchange', () => { const d = document.getElementById('dlg'); if (d && d.open && !d.dataset.keep) d.close(); });

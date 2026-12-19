@@ -1,0 +1,137 @@
+void 'v';   // not strict, as inside the page
+/* ===== office and system batch (0165): meeting rooms, visitor log, data retention, field-level change history ===== */
+
+/* ----- 19. meeting rooms ----- */
+VIEWS['#/rooms'] = async (page, arg, q) => {
+  const day = (q && q.get('d')) || today(), mgr = has('owner', 'admin', 'hr');
+  const [rooms, bks0, em] = await Promise.all([db.get('rooms', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('room_bookings', { company_id: 'eq.' + S.cid, status: 'eq.booked', starts_at: 'gte.' + day + 'T00:00:00', order: 'starts_at', limit: 300 }), employeesMap()]);
+  const bks = bks0.filter(b => String(b.starts_at).slice(0, 10) === day);
+  const live = rooms.filter(r => r.active), H0 = 7, H1 = 22, pct = t => { const d = new Date(t); return Math.max(0, Math.min(100, ((d.getHours() + d.getMinutes() / 60) - H0) / (H1 - H0) * 100)); };
+  const hm = t => String(t).slice(11, 16);
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('حجز القاعات'))}</h1><div class="muted">${esc(tr('قاعات الاجتماعات والتدريب: يحجز كل موظف وقتا فارغا، ولا يتداخل حجزان في نفس القاعة.'))}</div></div>
+      <div class="row" style="gap:6px"><form id="rmf" class="row" style="gap:6px"><input type="date" name="d" value="${day}" aria-label="${esc(tr('اليوم'))}"><button class="btn">${esc(tr('عرض'))}</button></form>${live.length ? `<button class="btn pri" id="rmb">+ ${esc(tr('حجز'))}</button>` : ''}${mgr ? `<button class="btn" id="rmn">+ ${esc(tr('قاعة'))}</button>` : ''}</div></div>
+    ${live.length ? `<div class="card"><div class="small muted row" style="justify-content:space-between;direction:ltr"><span class="num">${H0}:00</span><span class="num">12:00</span><span class="num">17:00</span><span class="num">${H1}:00</span></div>
+      ${live.map(r => `<div style="margin:10px 0"><div class="small"><b data-nt>${esc(r.name)}</b>${r.capacity ? ` <span class="muted">· ${r.capacity} ${esc(tr('شخص'))}</span>` : ''}${r.location ? ` <span class="muted" data-nt>· ${esc(r.location)}</span>` : ''}</div>
+        <div style="position:relative;height:30px;background:var(--line);border-radius:8px;direction:ltr;overflow:hidden">${bks.filter(b => b.room_id === r.id).map(b => `<div class="click" data-rk="${b.id}" title="${esc(b.title)} ${hm(b.starts_at)}–${hm(b.ends_at)}" style="position:absolute;top:0;bottom:0;left:${pct(b.starts_at)}%;width:${Math.max(1.5, pct(b.ends_at) - pct(b.starts_at))}%;background:var(--brand-blue,#217FE1);color:#fff;font-size:11px;padding:2px 4px;overflow:hidden;white-space:nowrap;border-radius:6px">${esc(hm(b.starts_at))} ${esc(b.title)}</div>`).join('')}</div></div>`).join('')}</div>
+      ${tbl([{ t: 'الوقت', h: b => `<span class="num">${hm(b.starts_at)}–${hm(b.ends_at)}</span>` }, { t: 'القاعة', h: b => esc((rooms.find(r => r.id === b.room_id) || {}).name || '') }, { t: 'الاجتماع', h: b => `<span data-nt>${esc(b.title)}</span>` }, { t: 'حجز باسم', h: b => esc((em[b.employee_id] || {}).full_name || '—') }], bks, { empty: 'لا توجد حجوزات في هذا اليوم' })}`
+      : `<div class="note">${esc(tr(mgr ? 'أضف قاعات المنشأة أولا.' : 'لم تُضف قاعات بعد.'))}</div>`}
+    ${mgr && rooms.length ? `<div class="card" id="rml"><h2>${esc(tr('القاعات'))}</h2>${tbl([{ t: 'القاعة', h: r => `<b data-nt>${esc(r.name)}</b>${r.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`}` }, { t: 'السعة', r: 1, h: r => r.capacity ? `<span class="num">${r.capacity}</span>` : '—' }, { t: 'المكان', h: r => esc(r.location || '') }, { t: 'التجهيزات', h: r => `<span class="small" data-nt>${esc(r.features || '')}</span>` }], rooms, { onRow: true })}</div>` : ''}`;
+  $('#rmf', page).onsubmit = ev => { ev.preventDefault(); location.hash = '#/rooms?d=' + formData(ev.target).d; };
+  const roomForm = r => modal(r ? tr('تعديل القاعة') : tr('قاعة جديدة'), `<div class="fg">${field('الاسم', inp('n', r && r.name, 'required maxlength="80"'))}${field('السعة', inp('c', r && r.capacity, 'type="number" min="1" max="500"'))}${field('المكان', inp('l', r && r.location, 'maxlength="120"'))}
+      ${field('التجهيزات', inp('f', r && r.features, 'maxlength="300" placeholder="' + esc(tr('شاشة، سبورة، اتصال مرئي')) + '"'), 'wide')}<label class="row small" style="gap:6px"><input type="checkbox" name="a" style="width:auto" ${!r || r.active ? 'checked' : ''}> ${esc(tr('مفعّلة'))}</label></div>`,
+    { onOk: async f => { await db.rpc('room_save', { p_company: S.cid, p_id: r ? r.id : null, p: { name: f.n, capacity: f.c, location: f.l, features: f.f, active: !!f.a } }); route(); } });
+  if ($('#rmn', page)) $('#rmn', page).onclick = () => roomForm(null);
+  if ($('#rml', page)) bindRows($('#rml', page), rooms, r => roomForm(r));
+  if ($('#rmb', page)) $('#rmb', page).onclick = () => modal(tr('حجز قاعة'), `<div class="fg">${field('القاعة', `<select name="r">${live.map(r => opt(r.id, r.name + (r.capacity ? ' (' + r.capacity + ')' : ''))).join('')}</select>`)}${field('عنوان الاجتماع', inp('t', '', 'required maxlength="120"'))}
+      ${field('اليوم', `<input type="date" name="d" value="${day < today() ? today() : day}" min="${today()}" required>`)}${field('من', `<input type="time" name="f" value="10:00" required>`)}${field('إلى', `<input type="time" name="to" value="11:00" required>`)}${field('عدد الحضور', inp('n', '', 'type="number" min="1" max="500"'))}</div>`,
+    { ok: 'حجز', onOk: async f => { await db.rpc('room_book', { p_room: f.r, p_title: f.t, p_from: f.d + 'T' + f.f, p_to: f.d + 'T' + f.to, p_attendees: f.n ? +f.n : null }); toast(tr('تم الحجز')); location.hash = '#/rooms?d=' + f.d; route(); } });
+  $$('[data-rk]', page).forEach(x => x.onclick = () => { const b = bks.find(y => y.id === x.dataset.rk);
+    modal(b.title, `<p class="num">${hm(b.starts_at)}–${hm(b.ends_at)}</p><p>${esc((em[b.employee_id] || {}).full_name || '')}${b.attendees ? ' · ' + b.attendees + ' ' + esc(tr('شخص')) : ''}</p>`, { ok: 'إلغاء الحجز', onOk: async () => { await db.rpc('room_cancel', { p_id: b.id }); toast(tr('أُلغي الحجز')); route(); } }); });
+};
+
+/* ----- 20. visitor log ----- */
+const VIS_S = { expected: ['متوقع', 'wait'], in: ['داخل المنشأة', 'ok'], out: ['غادر', ''], cancelled: ['ملغى', ''] };
+VIEWS['#/visitors'] = async (page, arg, q) => {
+  const desk = has('owner', 'admin', 'hr') || (typeof hrCan === 'function' && hrCan('hr_cdocs')), v = (q && q.get('v')) || 'today';
+  const from = v === 'all' ? addDays(today(), -90) : addDays(today(), -1);
+  const [rows, em] = await Promise.all([db.get('visitors', { company_id: 'eq.' + S.cid, created_at: 'gte.' + from, order: 'created_at.desc', limit: 300 }), employeesMap()]);
+  const pick = v === 'today' ? rows.filter(r => r.status === 'in' || (r.status === 'expected' && (!r.expected_at || String(r.expected_at).slice(0, 10) <= addDays(today(), 1)))) : rows;
+  const tm = t => t ? String(t).replace('T', ' ').slice(0, 16) : '';
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr(desk ? 'سجل الزوار' : 'زواري'))}</h1><div class="muted">${esc(tr('سجّل زائرك قبل وصوله ليجده الاستقبال، ويُسجَّل وقت دخوله وخروجه. من الهوية تُحفظ آخر 4 أرقام فقط.'))}</div></div>
+      <div class="row" style="gap:6px">${S.emp || desk ? `<button class="btn pri" id="vsn">+ ${esc(tr('زائر متوقع'))}</button>` : ''}${desk ? `<button class="btn" id="vsw">+ ${esc(tr('زائر حاضر الآن'))}</button>` : ''}</div></div>
+    <div class="seg" style="margin-bottom:12px">${[['today', 'اليوم'], ['all', 'آخر 90 يوما']].map(t => `<a href="#/visitors?v=${t[0]}" class="${t[0] === v ? 'on' : ''}">${esc(tr(t[1]))}</a>`).join('')}</div>
+    ${tbl([{ t: 'الزائر', h: r => `<b data-nt>${esc(r.name)}</b>${r.from_org ? `<div class="small muted" data-nt>${esc(r.from_org)}</div>` : ''}` }, { t: 'المضيف', h: r => esc((em[r.host_id] || {}).full_name || '—') }, { t: 'الغرض', h: r => `<span class="small" data-nt>${esc(r.purpose || '')}</span>` },
+      { t: 'الموعد', h: r => `<span class="num small">${esc(tm(r.expected_at))}</span>` }, { t: 'دخول / خروج', h: r => `<span class="num small">${esc(tm(r.checked_in_at && new Date(r.checked_in_at).toLocaleString('sv-SE')))}${r.checked_out_at ? ' ← ' + esc(tm(new Date(r.checked_out_at).toLocaleString('sv-SE'))) : ''}</span>` },
+      { t: 'الحالة', h: r => `<span class="badge ${VIS_S[r.status][1]}">${esc(tr(VIS_S[r.status][0]))}</span>${r.badge ? ` <span class="small num">#${esc(r.badge)}</span>` : ''}` },
+      { t: '', h: r => desk && r.status === 'expected' ? `<button class="btn sm pri" data-vi="${r.id}">${esc(tr('دخول'))}</button>` : desk && r.status === 'in' ? `<button class="btn sm" data-vo="${r.id}">${esc(tr('خروج'))}</button>` : r.status === 'expected' ? `<button class="btn sm" data-vx="${r.id}">${esc(tr('إلغاء'))}</button>` : '' }], pick, { empty: 'لا يوجد زوار' })}`;
+  const live = Object.values(em).filter(e => !e.end_date || e.end_date >= today());
+  const form = walk => modal(tr(walk ? 'زائر حاضر الآن' : 'زائر متوقع'), `<div class="fg">${field('اسم الزائر', inp('n', '', 'required maxlength="120"'))}${field('الجوال', inp('p', '', 'dir="ltr" inputmode="tel"'))}${field('الجهة', inp('o', '', 'maxlength="120"'))}
+      ${field('آخر 4 أرقام من الهوية', inp('i', '', 'dir="ltr" inputmode="numeric" maxlength="4" pattern="[0-9]{4}"'))}${field('الغرض', inp('u', '', 'maxlength="300"'), 'wide')}
+      ${desk ? field('المضيف', `<select name="h"><option value="">—</option>${live.map(e => opt(e.id, e.full_name, S.emp || '')).join('')}</select>`) : ''}${walk ? field('رقم البطاقة', inp('b', '', 'maxlength="20"')) : field('موعد الوصول', `<input type="datetime-local" name="e" value="${today()}T10:00">`)}</div>`,
+    { onOk: async f => { await db.rpc('visitor_register', { p_company: S.cid, p: { name: f.n, phone: f.p, org: f.o, id_last4: f.i, purpose: f.u, host: desk ? f.h || '' : '', expected: f.e || '', walk_in: walk, badge: f.b || '' } }); route(); } });
+  if ($('#vsn', page)) $('#vsn', page).onclick = () => form(false);
+  if ($('#vsw', page)) $('#vsw', page).onclick = () => form(true);
+  $$('[data-vi]', page).forEach(b => b.onclick = () => modal(tr('تسجيل الدخول'), field('رقم البطاقة', inp('b', '', 'maxlength="20"')), { ok: 'دخول', onOk: async f => { await db.rpc('visitor_move', { p_id: b.dataset.vi, p_to: 'in', p_badge: f.b || null }); route(); } }));
+  $$('[data-vo]', page).forEach(b => b.onclick = async () => { try { await db.rpc('visitor_move', { p_id: b.dataset.vo, p_to: 'out', p_badge: null }); route(); } catch (e) { toast(e.message); } });
+  $$('[data-vx]', page).forEach(b => b.onclick = async () => { try { await db.rpc('visitor_move', { p_id: b.dataset.vx, p_to: 'cancelled', p_badge: null }); route(); } catch (e) { toast(e.message); } });
+};
+
+/* ----- 22. data retention ----- */
+const RET_K = [['visitors', 'سجل الزوار'], ['room_bookings', 'حجوزات القاعات'], ['bookings', 'مواعيد العملاء'], ['csat', 'تقييمات رضا العملاء'], ['candidates', 'المتقدمون غير المقبولين'], ['candidates_idle', 'متقدمون في مرحلة مبكرة بعد إغلاق وظيفتهم'], ['mail_apps', 'سير بريد التوظيف غير الموزعة']];
+VIEWS['#/retention'] = async page => {
+  if (!has('owner', 'admin')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
+  const [[c], pv] = await Promise.all([db.get('companies', { id: 'eq.' + S.cid, select: 'retention' }), db.rpc('retention_preview', { p_company: S.cid })]);
+  const r = (c && c.retention) || {};
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('مدة حفظ البيانات'))}</h1><div class="muted">${esc(tr('حدد كم يوما تُحفظ البيانات الشخصية التشغيلية، وما يزيد عليها يُحذف تلقائيا كل يوم. نظام حماية البيانات الشخصية يطلب ألا تُحفظ البيانات الشخصية أكثر من الحاجة إليها.'))}</div></div></div>
+    <form class="card" id="rtf"><div class="tw"><table><thead><tr><th>${esc(tr('البيانات'))}</th><th>${esc(tr('مدة الحفظ (أيام)'))}</th><th class="r">${esc(tr('سيُحذف الآن'))}</th></tr></thead><tbody>
+      ${RET_K.map(([k, t]) => `<tr><td>${esc(tr(t))}</td><td><input type="number" name="${k}" min="30" max="3650" value="${r[k] || ''}" placeholder="${esc(tr('بدون حذف'))}" style="width:120px" aria-label="${esc(tr(t))}"></td><td class="r num">${pv[k] == null ? '—' : pv[k]}</td></tr>`).join('')}</tbody></table></div>
+      <div class="row" style="gap:6px;margin-top:10px"><button class="btn pri">${esc(tr('حفظ'))}</button><button type="button" class="btn danger" id="rtr">${esc(tr('الحذف الآن'))}</button></div></form>
+    <div class="note small">${esc(tr('لا تشمل هذه القواعد السجلات النظامية والمالية (الفواتير والقيود والرواتب وملفات الموظفين وسجل التدقيق)، فهذه تبقى كما هي. الحذف نهائي.'))}</div>`;
+  $('#rtf', page).onsubmit = ev => { ev.preventDefault(); const f = formData(ev.target); busy($('button', ev.target), async () => { try { await db.rpc('retention_set', { p_company: S.cid, p: f }); toast(tr('تم الحفظ')); route(); } catch (e) { toast(e.message); } }); };
+  $('#rtr', page).onclick = async () => { if (!(await confirmBox(tr('الحذف الآن'), tr('يُحذف نهائيا ما تجاوز مدة الحفظ المحفوظة. لا يمكن التراجع.'), tr('حذف')))) return;
+    try { const n = await db.rpc('retention_run', { p_company: S.cid }); toast(tr('حُذف') + ' ' + Object.values(n).reduce((a, x) => a + x, 0)); route(); } catch (e) { toast(e.message); } };
+};
+
+/* ----- 23. field-level change history (from the audit log) ----- */
+const CHG_E = { employees: 'الموظفون', parties: 'العملاء والموردون', items: 'الأصناف', accounts: 'دليل الحسابات', members: 'المستخدمون', companies: 'إعدادات المنشأة', payments: 'السندات', sales_invoices: 'فواتير المبيعات', purchase_bills: 'فواتير المشتريات',
+  requests: 'الطلبات', payroll_runs: 'مسيرات الرواتب', attendance: 'الحضور', shifts: 'الورديات', reviews: 'التقييمات', custody: 'العهد', rooms: 'القاعات' };
+// every other audited table, shown by its Arabic name in the log (the 2026-12-14 trial: «إضافة work_sites»); not offered in the filter
+const CHG_E2 = { agreements: 'الاتفاقيات', approval_delegations: 'تفويض الاعتماد', archive_docs: 'الأرشيف', bank_recons: 'التسويات البنكية', bills: 'فواتير المشتريات', branches: 'الفروع',
+  candidates: 'المرشحون', cheques: 'الشيكات', clearance: 'إخلاء الطرف', comp_credits: 'أرصدة التعويض', company_subscriptions: 'الاشتراك', contracts: 'العقود', cost_centers: 'مراكز التكلفة',
+  credit_notes: 'الإشعارات الدائنة', crm_leads: 'العملاء المحتملون', currencies: 'العملات', delivery_notes: 'إشعارات التسليم', documents: 'المستندات', employee_documents: 'مستندات الموظفين',
+  employee_allowances: 'بدلات الموظفين', exit_visas: 'تأشيرات الخروج والعودة', fiscal_closings: 'إقفال السنة المالية', fixed_assets: 'الأصول الثابتة', goods_receipts: 'استلام البضاعة',
+  invites: 'الدعوات', je: 'القيود اليومية', journal_entries: 'القيود اليومية', letters: 'الخطابات', marketing_campaigns: 'الحملات التسويقية', member_perms: 'صلاحيات المستخدمين',
+  opening_batches: 'الأرصدة الافتتاحية', penalties: 'الجزاءات', period_locks: 'إقفال الفترات', petty_claims: 'مطالبات العهدة النقدية', petty_funds: 'العهد النقدية', policies: 'السياسات',
+  purchase_orders: 'أوامر الشراء', rfqs: 'طلبات عروض الأسعار', roster: 'جدول المناوبات', sales: 'المبيعات', sales_orders: 'أوامر البيع', stock_counts: 'الجرد', stock_transfers: 'التحويلات المخزنية',
+  supplier_ratings: 'تقييم الموردين', trainings: 'التدريب', travel_tickets: 'تذاكر السفر', warehouses: 'المستودعات', work_sites: 'مواقع العمل', departments: 'الأقسام', holidays: 'العطل الرسمية',
+  projects: 'المشاريع', project_tasks: 'مهام المشاريع', project_costs: 'تكاليف المشاريع', project_claims: 'مستخلصات المشاريع', project_members: 'فريق المشروع', timesheets: 'ساعات العمل على المشاريع',
+  quotes: 'عروض الأسعار', vehicles: 'المركبات', tickets: 'تذاكر العملاء', loans: 'السلف' };
+// the fields people change most, in Arabic; any other shows as it is stored
+const CHG_F = { status: 'الحالة', name: 'الاسم', name_en: 'الاسم بالإنجليزية', full_name: 'الاسم الكامل', full_name_en: 'الاسم بالإنجليزية', no: 'الرقم', code: 'الرمز', date: 'التاريخ', due_date: 'تاريخ الاستحقاق',
+  note: 'ملاحظة', notes: 'ملاحظات', description: 'الوصف', title: 'العنوان', kind: 'النوع', type: 'النوع', sub: 'التفصيل', amount: 'المبلغ', total: 'الإجمالي', subtotal: 'المبلغ قبل الضريبة', vat: 'الضريبة',
+  discount: 'الخصم', paid: 'المدفوع', balance: 'الرصيد', qty: 'الكمية', price: 'السعر', unit: 'الوحدة', sale_price: 'سعر البيع', purchase_price: 'سعر الشراء', reorder_level: 'حد إعادة الطلب',
+  emp_no: 'الرقم الوظيفي', job_title: 'المسمى الوظيفي', department_id: 'القسم', branch_id: 'الفرع', manager_id: 'المدير المباشر', employee_id: 'الموظف', party_id: 'الطرف', supplier_id: 'المورد', customer_id: 'العميل',
+  item_id: 'الصنف', warehouse_id: 'المستودع', project_id: 'المشروع', shift_id: 'الوردية', work_site_id: 'موقع العمل', account_code: 'الحساب', cost_center_id: 'مركز التكلفة',
+  basic: 'الراتب الأساسي', housing: 'بدل السكن', transport: 'بدل النقل', other_allowances: 'بدلات أخرى', iban: 'رقم الآيبان', bank: 'البنك', hire_date: 'تاريخ المباشرة', end_date: 'تاريخ الانتهاء',
+  start_date: 'تاريخ البداية', from_date: 'من تاريخ', to_date: 'إلى تاريخ', days: 'الأيام', hours: 'الساعات', is_saudi: 'سعودي', gender: 'الجنس', nationality: 'الجنسية', national_id: 'رقم الهوية',
+  phone: 'الجوال', mobile: 'الجوال', email: 'البريد', city: 'المدينة', address: 'العنوان', vat_no: 'الرقم الضريبي', cr_no: 'السجل التجاري', credit_limit: 'حد الائتمان', terms_days: 'مدة السداد',
+  role: 'الدور', roles: 'الأدوار', perms: 'الصلاحيات', step: 'مرحلة الاعتماد', route: 'مسار الاعتماد', reason: 'السبب', payload: 'تفاصيل الطلب', decided_by: 'صاحب القرار', decided_at: 'وقت القرار',
+  approved_by: 'اعتمده', approved_at: 'وقت الاعتماد', prepared_by: 'أعدّه', prepared_at: 'وقت الإعداد', prepared_name: 'اسم من أعدّه', reviewed_by: 'راجعه', reviewed_at: 'وقت المراجعة',
+  posted_by: 'رحّله', posted_at: 'وقت الترحيل', created_by: 'أنشأه', updated_by: 'عدّله', paid_at: 'وقت الدفع', closed_at: 'وقت الإغلاق', cancelled_at: 'وقت الإلغاء',
+  year: 'السنة', month: 'الشهر', check_in: 'الحضور', check_out: 'الانصراف', late_min: 'دقائق التأخير', early_min: 'دقائق الخروج المبكر', worked_min: 'دقائق العمل', extra_min: 'الدقائق الإضافية',
+  ot_min: 'الإضافي المعتمد', permit_min: 'دقائق الاستئذان', start_time: 'وقت البداية', end_time: 'وقت النهاية', grace_min: 'مهلة التأخير', break_min: 'الاستراحة', work_days: 'أيام العمل',
+  is_default: 'افتراضية', lat: 'خط العرض', lng: 'خط الطول', radius_m: 'نطاق الموقع (م)', progress: 'نسبة الإنجاز', assignee_id: 'المسؤول', priority: 'الأولوية', due: 'الموعد',
+  att_enabled: 'تفعيل الحضور', att_start: 'بداية الحضور', modules: 'الأقسام المفعّلة', plan: 'الباقة', logo: 'الشعار', contract_type: 'نوع العقد', renewal_no: 'رقم التجديد',
+  doc_type: 'نوع المستند', doc_no: 'رقم المستند', expiry_date: 'تاريخ الانتهاء', issue_date: 'تاريخ الإصدار', score: 'الدرجة', rating: 'التقييم', direction: 'النوع', method: 'طريقة الدفع' };
+// stored values people read in words (status-like fields and yes/no)
+const CHG_V = { pending: 'بانتظار الاعتماد', approved: 'معتمد', rejected: 'مرفوض', draft: 'مسودة', posted: 'مرحّل', paid: 'مدفوع', unpaid: 'غير مدفوع', partial: 'مدفوع جزئيا',
+  cancelled: 'ملغى', canceled: 'ملغى', void: 'ملغى', active: 'نشط', inactive: 'موقوف', closed: 'مغلق', open: 'مفتوح', done: 'منجز', new: 'جديد', in_progress: 'قيد التنفيذ', issued: 'صادر',
+  sent: 'مرسل', returned: 'مرتجع', expired: 'منتهي', received: 'مستلم', delivered: 'مسلّم', prepared: 'مُعدّ', reviewed: 'تمت مراجعته', withdrawn: 'مسحوب', true: 'نعم', false: 'لا' };
+const CHG_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CHG_A = { insert: ['إضافة', 'ok'], update: ['تعديل', 'wait'], delete: ['حذف', 'bad'] };
+VIEWS['#/changes'] = async (page, arg, q) => {
+  if (!has('owner', 'admin')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
+  const from = (q && q.get('from')) || addDays(today(), -7), to = (q && q.get('to')) || today(), en = (q && q.get('e')) || '', id = (q && q.get('id')) || '';
+  const rows = await db.rpc('field_changes', { p_company: S.cid, p_from: from, p_to: to, p_entity: en || null, p_entity_id: id || null });
+  // ids become the person's name (an employee, or the user who signed), times become «2026-12-14 08:35», states and yes/no become words
+  const ids = new Set(); rows.forEach(r => [r.old_value, r.new_value].forEach(v => { const x = String(v || '').replace(/^"|"$/g, ''); if (CHG_UUID.test(x)) ids.add(x); }));
+  const who = {};
+  if (ids.size) { const [em, ms] = await Promise.all([employeesMap(true).catch(() => ({})), db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id' }).catch(() => [])]);
+    const nm = e => (e ? ((LANG === 'en' && e.full_name_en) || e.full_name) : '');
+    Object.keys(em).forEach(k => { if (ids.has(k)) who[k] = nm(em[k]); }); ms.forEach(m => { if (ids.has(m.user_id) && em[m.employee_id]) who[m.user_id] = nm(em[m.employee_id]); }); }
+  const show = (v, f) => { if (v == null) return '<span class="muted">—</span>';
+    const x = String(v).replace(/^"|"$/g, '');
+    if (CHG_UUID.test(x)) return who[x] ? `<span class="small" data-nt>${esc(who[x])}</span>` : `<span class="muted small">${esc(tr('سجل مرتبط'))}</span>`;
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(x)) return `<span class="num small">${esc(new Date(x).toLocaleString('sv-SE').slice(0, 16))}</span>`;
+    if (CHG_V[x] && (x === 'true' || x === 'false' || /(status|state)$/.test(f || ''))) return `<span class="small">${esc(tr(CHG_V[x]))}</span>`;
+    return `<span class="small" dir="auto" data-nt>${esc(x.slice(0, 120))}</span>`; };
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('سجل تغييرات الحقول'))}</h1><div class="muted">${esc(tr('كل حقل تغيّر في السجلات المهمة: القيمة السابقة والجديدة، ومن غيّرها ومتى. يراه المالك ومدير النظام فقط.'))}</div></div>
+      <form id="chf" class="row" style="gap:6px;flex-wrap:wrap"><input type="date" name="from" value="${from}" aria-label="${esc(tr('من'))}"><input type="date" name="to" value="${to}" aria-label="${esc(tr('إلى'))}">
+        <select name="e" aria-label="${esc(tr('السجل'))}"><option value="">${esc(tr('كل السجلات'))}</option>${Object.entries(CHG_E).map(([k, t]) => opt(k, tr(t), en)).join('')}</select><button class="btn">${esc(tr('عرض'))}</button><button type="button" class="btn" id="chx">${esc(tr('Excel'))}</button></form></div>
+    <div class="card" id="cht">${tbl([{ t: 'الوقت', h: r => `<span class="num small">${esc(new Date(r.at).toLocaleString('sv-SE').slice(0, 16))}</span>` }, { t: 'بواسطة', h: r => `<span data-nt>${esc(r.actor)}</span>` },
+      { t: 'السجل', h: r => `<span class="badge ${CHG_A[r.action] ? CHG_A[r.action][1] : ''}">${esc(tr((CHG_A[r.action] || [r.action])[0]))}</span> ${CHG_E[r.entity] || CHG_E2[r.entity] ? esc(tr(CHG_E[r.entity] || CHG_E2[r.entity])) : `<span class="muted small" dir="ltr">${esc(r.entity)}</span>`} <span class="small" data-nt>${esc(r.label || '')}</span>` },
+      { t: 'الحقل', h: r => r.field ? (CHG_F[r.field] ? `<span class="small">${esc(tr(CHG_F[r.field]))}</span>` : `<span class="num small muted" dir="ltr">${esc(r.field)}</span>`) : '' }, { t: 'قبل', h: r => r.field ? show(r.old_value, r.field) : '' }, { t: 'بعد', h: r => r.field ? show(r.new_value, r.field) : '' }], rows, { empty: 'لا توجد تغييرات في هذه الفترة' })}</div>
+    ${rows.length >= 1000 ? `<p class="muted small">${esc(tr('يُعرض آخر 1000 تغيير؛ ضيّق الفترة لرؤية المزيد.'))}</p>` : ''}`;
+  $('#chf', page).onsubmit = ev => { ev.preventDefault(); const f = formData(ev.target); location.hash = `#/changes?from=${f.from}&to=${f.to}&e=${f.e}`; };
+  $('#chx', page).onclick = () => tablesXlsx($('#cht', page), tr('سجل تغييرات الحقول'));
+};

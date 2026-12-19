@@ -64,6 +64,36 @@ for _name, _src in [('forms', "'use strict';\n" + _fl[_cut:]), ('akb', r('assist
     _h = hashlib.sha256(_src.encode()).hexdigest()[:10]
     open(os.path.join(CH, '%s-%s.js' % (_name, _h)), 'w', encoding='utf-8').write(_src)
     CHUNKS[_name] = 'chunks/%s-%s.js' % (_name, _h)
+# screens loaded on their first visit (mobile speed 2026-12-19): a file listed here becomes the part v_<name>, and the page keeps a
+# stand-in for each of its screens (core.js lazyView). Only a file that is nothing but screens qualifies, and the build checks it:
+# no name it declares is used by any other file (core, the page, the other parts), its top level holds only declarations and
+# VIEWS['#/…'] = …, and nothing else assigns VIEWS. A file that fails stays in the page; fix the reference or leave it out.
+LAZY_VIEWS = ['fingaps.js', 'report.js', 'office.js', 'restaurant.js']
+_page_files = re.findall(r"\{r\('([\w]+\.js)'\)\}", open(__file__, encoding='utf-8').read().split("html = f\'\'\'", 1)[1].split("waadReadyNow();", 1)[0])
+_declre = re.compile(r'^(?:const|let|var|class|(?:async )?function\*?) ([A-Za-z_$][\w$]*)', re.M)
+_others = {f: r(f) for f in _page_files + ['support_lib.js', 'renewal_admin.js', 'assistant_kb.js']}   # the admin site's own files too
+_others['forms_lib.js'] = _fl
+LAZY_STUB = {}
+for _f in LAZY_VIEWS:
+    if _f not in _page_files: raise SystemExit('build.py LAZY_VIEWS: %s is not in the page' % _f)
+    _src = _others[_f]; _nm = 'v_' + _f[:-3]
+    _names = set(_declre.findall(_src))
+    _words = set(re.findall(r'[A-Za-z_$][\w$]*', ''.join(v for k, v in _others.items() if k != _f) + TOOLS_JS))
+    if _names & _words: raise SystemExit('build.py LAZY_VIEWS: %s declares names used elsewhere: %s' % (_f, ', '.join(sorted(_names & _words))))
+    _keys = re.findall(r"^VIEWS\['(#/[\w-]+)'\] = ", _src, re.M)
+    if not _keys or len(re.findall(r'VIEWS\[[^\]]*\]\s*=(?!=)', _src)) != len(_keys): raise SystemExit('build.py LAZY_VIEWS: %s assigns VIEWS other than at its top level' % _f)
+    _depth = 0
+    for _ln in _src.split('\n'):   # top-level lines (outside any template text) must be declarations, screens, comments or 'use strict'
+        if _depth == 0 and _ln and _ln[0] not in ' \t}/)]*' and not re.match(r"(const|let|var|class|async function|function)\b|VIEWS\[|'use strict';", _ln):
+            raise SystemExit('build.py LAZY_VIEWS: %s runs code at its top level: %s' % (_f, _ln[:80]))
+        _depth = (_depth + len(re.findall(r'(?<!\\)`', _ln))) % 2
+    _part = "void 'v';   // not strict, as inside the page\n" + _src
+    _h = hashlib.sha256(_part.encode()).hexdigest()[:10]
+    open(os.path.join(CH, '%s-%s.js' % (_nm, _h)), 'w', encoding='utf-8').write(_part)
+    CHUNKS[_nm] = 'chunks/%s-%s.js' % (_nm, _h)
+    LAZY_STUB[_f] = '\n'.join("VIEWS['%s'] = lazyView('%s', '%s');" % (k, _nm, k) for k in _keys) + '\n'
+_r0 = r
+r = lambda f: LAZY_STUB.get(f) or _r0(f)   # inside the page: the stand-ins in place of the file
 CHUNKS_JS = 'const WAAD_CHUNKS = ' + json.dumps(CHUNKS) + ';'
 # the CSP allows Waad's own Supabase project only (security review round 2: *.supabase.co let an injected script send data to any
 # project); the project is config/site.json supabase_url (core.js CFG.url gets the same value). The dev server and the browser tests are same-origin ('self').
@@ -99,7 +129,8 @@ try{{if(JSON.parse(localStorage.getItem('waad.lang'))==='en'){{var wx=JSON.parse
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <title>وعد — الموارد البشرية والمالية</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Noto+Kufi+Arabic:wght@700&family=Plus+Jakarta+Sans:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<!-- the fonts never hold the first screen back (mobile speed 2026-12-19): the page paints in the system font and takes them when they arrive -->
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Noto+Kufi+Arabic:wght@700&family=Plus+Jakarta+Sans:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 {r('style.css')}
 </style>
@@ -110,9 +141,15 @@ try{{if(JSON.parse(localStorage.getItem('waad.lang'))==='en'){{var wx=JSON.parse
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <dialog id="dlg"></dialog>
 <script>
+const WAAD_SPLIT = true;
 {EN_LAZY}
 {CHUNKS_JS}
 {r('core.js')}
+applyLang();
+boot();
+</script>
+<script>
+var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further down never turns this part strict
 {r('export_lib.js')}
 {r('hr.js')}
 {r('talent.js')}
@@ -217,8 +254,7 @@ try{{if(JSON.parse(localStorage.getItem('waad.lang'))==='en'){{var wx=JSON.parse
 {r('tax.js')}
 {r('purchx.js')}
 {r('bio.js')}
-applyLang();
-boot();
+waadReadyNow();
 </script>
 <script>if('serviceWorker'in navigator&&location.pathname.indexOf('waad-app.html')<0){{window.addEventListener('load',function(){{navigator.serviceWorker.register('sw.js').catch(function(){{}});}});}}</script>
 </body>
@@ -228,11 +264,11 @@ boot();
 html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="waad-build" content="%s">' % hashlib.sha256(html.encode()).hexdigest()[:12], 1)
 open(os.path.join(D, 'waad-app.html'), 'w', encoding='utf-8').write(html)
 # the public demo (site/demo/ by CI): the same page on recorded sample data — no database address, no service worker, a banner
-demo = html.replace('<script>\n' + EN_LAZY, '<script>window.WAAD_CONFIG = { url: \'https://demo.invalid\', key: \'demo\', demo: \'demo-data.json\' };</script>\n<script>\n' + EN_LAZY, 1)
+demo = html.replace('<script>\nconst WAAD_SPLIT', '<script>window.WAAD_CONFIG = { url: \'https://demo.invalid\', key: \'demo\', demo: \'demo-data.json\' };</script>\n<script>\nconst WAAD_SPLIT', 1)
 demo = re.sub(r"<script>if\('serviceWorker'.*?</script>\n", '', demo, flags=re.S)
-demo = demo.replace('applyLang();\nboot();', 'demoStart();', 1).replace('<title>وعد — الموارد البشرية والمالية</title>', '<title>وعد — نسخة تجريبية</title>', 1)
+demo = demo.replace('applyLang();\nboot();\n</script>', '</script>', 1).replace('waadReadyNow();\n</script>', 'waadReadyNow();\ndemoStart();\n</script>', 1).replace('<title>وعد — الموارد البشرية والمالية</title>', '<title>وعد — نسخة تجريبية</title>', 1)
 demo = re.sub(r'<link rel="manifest"[^>]*>\n?', '', demo)
-assert 'demoStart();' in demo and "demo: 'demo-data.json'" in demo and 'serviceWorker.register' not in demo
+assert '\napplyLang();\nboot();\n</script>' not in demo and 'waadReadyNow();\ndemoStart();' in demo and "demo: 'demo-data.json'" in demo and 'serviceWorker.register' not in demo
 open(os.path.join(D, 'waad-demo.html'), 'w', encoding='utf-8').write(demo)
 print('built', len(html), 'bytes')
 
@@ -245,8 +281,9 @@ def no_duplicate_names(src, label):
         (dup if m.group(1) in seen else seen).add(m.group(1))
     if dup: raise SystemExit('%s: names declared twice: %s' % (label, ', '.join(sorted(dup))))
 no_duplicate_names(html + ''.join(open(os.path.join(CH, os.path.basename(v)), encoding='utf-8').read() for v in CHUNKS.values()), 'app')
-start, end = html.index('<script>\n' + EN_LAZY), html.index('applyLang();\nboot();')
-admin = html[:start] + '<script>\nconst ADMIN_SITE = true;\n' + EN_JS + ' const EN_OK = true;\n' + r('core.js') + '\n' + r('export_lib.js') + '\n' + r('qr.js') + '\n' + r('legal.js') + '\n' + r('support_lib.js') + '\n' + r('platform.js') + '\n' + r('renewal_admin.js') + '\n' + html[end:]
+# (the admin site is one part: no WAAD_SPLIT, so core.js waadReady() is already resolved)
+start, end = html.index('<script>\nconst WAAD_SPLIT'), html.index('waadReadyNow();\n</script>') + len('waadReadyNow();\n')
+admin = html[:start] + '<script>\nconst ADMIN_SITE = true;\n' + EN_JS + ' const EN_OK = true;\n' + r('core.js') + '\n' + r('export_lib.js') + '\n' + r('qr.js') + '\n' + r('legal.js') + '\n' + r('support_lib.js') + '\n' + r('platform.js') + '\n' + r('renewal_admin.js') + '\napplyLang();\nboot();\n' + html[end:]
 admin = re.sub(r'<link rel="manifest"[^>]*>\n?|<link rel="apple-touch-icon"[^>]*>\n?|<meta name="(apple-mobile-web-app-capable|apple-mobile-web-app-title|mobile-web-app-capable)"[^>]*>\n?', '', admin)
 admin = re.sub(r"<script>if\('serviceWorker'.*?</script>\n", '', admin, flags=re.S)
 admin = admin.replace('<title>وعد — الموارد البشرية والمالية</title>', '<title>وعد — لوحة الإدارة</title>')
