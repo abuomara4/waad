@@ -120,6 +120,8 @@ let waadReadyOk = typeof WAAD_SPLIT === 'undefined', waadReadyFn = null;
 const waadReadyP = new Promise(r => { waadReadyFn = r; });
 function waadReady() { return waadReadyOk ? Promise.resolve() : waadReadyP; }
 function waadReadyNow() { waadReadyOk = true; waadReadyFn(); }
+// run now when the rest of the page is here (the order of things stays as it was), else as soon as it lands
+const afterRest = f => waadReadyOk ? f() : waadReady().then(f);
 
 /* ===== minimal Supabase client (Auth + PostgREST) — no external dependency ===== */
 const S = { session: LS.get('waad.session'), cid: LS.get('waad.cid'), companies: [], role: null, emp: null, perms: new Set(), company: null, myEmp: null };
@@ -208,7 +210,7 @@ const db = {
   ins: (t, rows) => api('/rest/v1/' + t, { method: 'POST', body: rows, headers: { Prefer: 'return=representation' } }).then(r => { if (FILE_TBL.has(t)) (Array.isArray(r) ? r : [r]).forEach(x => x && x.id && fileMove(t, x.id)); return r; }),
   upd: (t, q, patch) => api('/rest/v1/' + t + '?' + qs(q), { method: 'PATCH', body: patch, headers: { Prefer: 'return=representation' } }),
   del: (t, q) => api('/rest/v1/' + t + '?' + qs(q), { method: 'DELETE', headers: { Prefer: 'return=representation' } }),
-  rpc: (fn, args = {}) => api('/rest/v1/rpc/' + fn, { method: 'POST', body: args }).then(r => { if ((Array.isArray(args.p_files) && args.p_files.length) || (args.p_payload && Array.isArray(args.p_payload.files) && args.p_payload.files.length)) fileMoveNew(); if (S.zatcaOn && /^post_(sales_invoice|credit_note|debit_note)|invoice_from|to_invoice/.test(fn)) zatcaKick(); return r; }).catch(e => apprCatch(e, fn, args)),
+  rpc: (fn, args = {}) => api('/rest/v1/rpc/' + fn, { method: 'POST', body: args }).then(r => { if ((Array.isArray(args.p_files) && args.p_files.length) || (args.p_payload && Array.isArray(args.p_payload.files) && args.p_payload.files.length)) fileMoveNew(); if (S.zatcaOn && /^post_(sales_invoice|credit_note|debit_note)|invoice_from|to_invoice/.test(fn)) zatcaKick(); return r; }).catch(e => typeof apprCatch === 'function' ? apprCatch(e, fn, args) : Promise.reject(e)),   // approvals.js is in the rest of the page: before it lands the error stays as it is (a 401 is still a 401)
 };
 // ZATCA Phase 2: a company linked to Fatoora sends its sales documents from the server (function «zatca», chain order).
 // The app only asks it to start: right after a sales invoice / credit / debit note is posted, and when a finance user opens it.
@@ -755,41 +757,57 @@ function companyCodeBox(first) {
 }
 
 /* ===== boot & context ===== */
-async function loadContext(pre) {
-  S.companies = pre || await db.rpc('my_companies');
-  if (!S.companies.length) return false;
-  let c = S.companies.find(x => x.company_id === S.cid) || S.companies[0];
-  S.cid = c.company_id; LS.set('waad.cid', S.cid); companyReset(); S.role = c.role; S.roles = new Set(c.roles && c.roles.length ? c.roles : [c.role]); S.emp = c.employee_id; S.mustChange = !!c.must_change_password; if (c.code) { LS.set('waad.ccode', c.code); LS.set('waad.cname', c.name); }
-  // next time the sign-in page opens on the right tab: employee for an account signed in with company code + employee number, management for e-mail or Google sign-in
-  if (S.session && S.session.user && S.session.user.email) LS.set('waad.authtab', /@staff\.waad\.app$/i.test(S.session.user.email) ? 'staff' : 'in');
-  const fr = ['accountant', 'storekeeper', 'manager', 'employee'].filter(r => S.roles.has(r));   // jobs whose permissions HR sets (0111, 0112)
-  // everything the start needs goes out in one round (each round trip to the server costs ~0.25 s from Riyadh)
-  const cfP = waadReady().then(() => typeof cfLoad === 'function' ? cfLoad() : null);
-  const [[co], [sub], , fp, me, pf, team, grp, plan, , prj0, dlv0] = await Promise.all([db.get('companies', { id: 'eq.' + S.cid }), Promise.all([db.get('company_subscriptions', { company_id: 'eq.' + S.cid }), db.rpc('my_renewal', { p_company: S.cid }).catch(() => null)]).then(([r, rn]) => { S.renew = rn; return r; }).catch(() => []), preloadNames(),   // 0292: grace / read-only phase
-    fr.length ? db.get('finance_permissions', { company_id: 'eq.' + S.cid, role: 'in.(' + fr.join(',') + ')', select: 'perm' }) : [],
-    S.emp ? db.get('employees', { id: 'eq.' + S.emp }) : [], S.emp ? db.get('petty_funds', { employee_id: 'eq.' + S.emp, select: 'id', limit: 1 }).catch(() => []) : [],
-    S.emp ? db.rpc('my_team', { p_company: S.cid }).then(r => (r || []).filter(e => !e.end_date).slice(0, 1)).catch(() => []) : [],
+// everything the start needs, asked for in ONE round (each round trip to the server costs ~0.2 s from Riyadh, ~0.6 s on a slow line;
+// speed review 2026-12-19: the start used five rounds one after the other). On a start the database answers the same reads in one
+// request (app_start, 0295, see bootCalls); this is the same thing as separate requests: switching company, a failed app_start, the demo.
+function ctxFetch(c) {
+  const cid = c.company_id, emp = c.employee_id, me1 = S.session && S.session.user && S.session.user.id;
+  const roles = new Set(c.roles && c.roles.length ? c.roles : [c.role]);
+  const fr = ['accountant', 'storekeeper', 'manager', 'employee'].filter(r => roles.has(r));   // jobs whose permissions HR sets (0111, 0112)
+  const q = (t, extra) => me1 ? db.get(t, Object.assign({ company_id: 'eq.' + cid, user_id: 'eq.' + me1, select: 'user_id' }, extra || {})).catch(() => []) : Promise.resolve([]);
+  const all = Promise.all([db.get('companies', { id: 'eq.' + cid }),
+    db.get('company_subscriptions', { company_id: 'eq.' + cid }).catch(() => []), db.rpc('my_renewal', { p_company: cid }).catch(() => null),   // 0292: grace / read-only phase
+    fr.length ? db.get('finance_permissions', { company_id: 'eq.' + cid, role: 'in.(' + fr.join(',') + ')', select: 'perm' }) : [],
+    emp ? db.get('employees', { id: 'eq.' + emp }) : [], emp ? db.get('petty_funds', { employee_id: 'eq.' + emp, select: 'id', limit: 1 }).catch(() => []) : [],
+    emp ? db.rpc('my_team', { p_company: cid }).then(r => (r || []).filter(e => !e.end_date).slice(0, 1)).catch(() => []) : [],
     // the group this account owns (0140/0141): adds «المجموعة» under the dashboard once known
     c.group_id ? db.rpc('my_group').catch(() => null) : null,
     // the plan (0172): reports by e-mail, the interactive report, forecasts, branches, groups and the API are in «ريادة»
-    db.rpc('my_plan', { p_company: S.cid }).catch(() => null),
-    null,   // custom fields: below (custom.js is in the rest of the page)
-    S.emp ? db.rpc('my_time_projects', { p_company: S.cid }).catch(() => []) : [], S.emp ? db.rpc('my_deliveries', { p_company: S.cid }).catch(() => []) : []]);
+    db.rpc('my_plan', { p_company: cid }).catch(() => null),
+    db.get('custom_fields', { company_id: 'eq.' + cid, order: 'sort,created_at' }).catch(() => []),   // custom.js cfDefs
+    emp ? db.rpc('my_time_projects', { p_company: cid }).catch(() => []) : [], emp ? db.rpc('my_deliveries', { p_company: cid }).catch(() => []) : [],
+    // the user's extra rights (0214 delegations, 0225 IT, 0226 legal, 0227 governance teams, 0287 GRC teams, resolutions assigned to him, 0290 support teams)
+    q('dept_delegations', { select: 'perm,granted_at,granted_by_name' }), q('it_team'), q('legal_team'), q('gov_team'),
+    emp ? db.get('gov_resolutions', { owner_emp: 'eq.' + emp, status: 'in.(open,in_progress)', select: 'id' }).catch(() => []) : [], q('gov_members', { select: 'id' }),
+    emp ? db.get('cs_team_members', { employee_id: 'eq.' + emp, active: 'is.true', select: 'team_id' }).catch(() => []) : [], q('grc_team', { select: 'area' }),
+    // ZATCA on (read by everyone who may post invoices; empty for the others under RLS) and the menu preferences (fit.js fitLoad, 0293)
+    db.get('zatca_settings', { company_id: 'eq.' + cid, select: 'enabled' }).catch(() => []), db.get('zatca_units', { company_id: 'eq.' + cid, enabled: 'is.true', select: 'branch_id' }).catch(() => []),
+    ADMIN || DEMO ? null : db.get('nav_prefs', { company_id: 'eq.' + cid }).catch(() => []), ADMIN || DEMO ? null : db.rpc('solo_info', { p_company: cid }).catch(() => null)]);
+  all.catch(() => {}); return all;   // awaited (and its error handled) in loadContext()
+}
+let ctxSpec = null;   // {c, p}: the context app_start sent with my_companies (bootCalls); loadContext uses it for that same entry
+const ctxSame = (a, b) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
+async function loadContext(pre) {
+  S.companies = pre || await db.rpc('my_companies');
+  if (!S.companies.length) { ctxSpec = null; return false; }
+  let c = S.companies.find(x => x.company_id === S.cid) || S.companies[0];
+  const spec = ctxSpec; ctxSpec = null;
+  const raw = await (spec && ctxSame(spec.c, c) ? spec.p : ctxFetch(c));
+  S.cid = c.company_id; LS.set('waad.cid', S.cid); companyReset(); S.role = c.role; S.roles = new Set(c.roles && c.roles.length ? c.roles : [c.role]); S.emp = c.employee_id; S.mustChange = !!c.must_change_password; if (c.code) { LS.set('waad.ccode', c.code); LS.set('waad.cname', c.name); }
+  // next time the sign-in page opens on the right tab: employee for an account signed in with company code + employee number, management for e-mail or Google sign-in
+  if (S.session && S.session.user && S.session.user.email) LS.set('waad.authtab', /@staff\.waad\.app$/i.test(S.session.user.email) ? 'staff' : 'in');
+  const [[co], [sub], rn, fp, me, pf, team, grp, plan, cf, prj0, dlv0, dg, itq, lgq, gvq, rs, bm, csq, grc, zs, zu, navp, solo] = raw;
+  S.renew = rn; S.cf = cf || [];
   S.company = co; S.sub = sub || null; S.group = grp; LS.set('waad.idle', co && co.idle_minutes || null);
   S.plan = plan; S.premium = !S.plan || S.plan.premium !== false; S.open = (S.plan && S.plan.open) || null;   // 0242: which departments the plan opens   // null unless this account owns the group
   S.perms = new Set(); S.deleg = []; S.itTeam = false; S.csTeam = false; S.legalTeam = false; S.govTeam = false; S.myRes = 0;
   (c.perms || []).forEach(p => S.perms.add(p));
   if (!(c.perms || []).length) fp.forEach(p => S.perms.add(p.perm));   // personal permissions, when set, replace the role's defaults
-  {   // the user's extra rights, read together (0214 delegations, 0225 IT, 0226 legal, 0227 governance teams, resolutions assigned to him)
-    const me1 = S.session && S.session.user.id, q = (t, extra) => db.get(t, Object.assign({ company_id: 'eq.' + S.cid, user_id: 'eq.' + me1, select: 'user_id' }, extra || {})).catch(() => []);
-    const [dg, itq, lgq, gvq, rs, bm, csq] = await Promise.all([me1 ? q('dept_delegations', { select: 'perm,granted_at,granted_by_name' }) : [], me1 ? q('it_team') : [], me1 ? q('legal_team') : [], me1 ? q('gov_team') : [],
-      S.emp ? db.get('gov_resolutions', { owner_emp: 'eq.' + S.emp, status: 'in.(open,in_progress)', select: 'id' }).catch(() => []) : [], me1 ? q('gov_members', { select: 'id' }) : [],
-      S.emp ? db.get('cs_team_members', { employee_id: 'eq.' + S.emp, active: 'is.true', select: 'team_id' }).catch(() => []) : []]);   // 0290 support teams
-    dg.forEach(x => { S.perms.add(x.perm); S.deleg.push(x); });
-    S.grc = new Set(me1 ? (await q('grc_team', { select: 'area' })).map(x => x.area) : []);   // 0287: audit / risk / compliance / case-handling teams
-    S.itTeam = !!itq.length; S.legalTeam = !!lgq.length; S.govTeam = !!gvq.length; S.myRes = rs.length; S.boardMember = bm.length > 0;   // 0234: board portal
-    S.csTeam = csq.length > 0;
-  }
+  dg.forEach(x => { S.perms.add(x.perm); S.deleg.push(x); });
+  S.grc = new Set(grc.map(x => x.area));   // 0287: audit / risk / compliance / case-handling teams
+  S.itTeam = !!itq.length; S.legalTeam = !!lgq.length; S.govTeam = !!gvq.length; S.myRes = rs.length; S.boardMember = bm.length > 0;   // 0234: board portal
+  S.csTeam = csq.length > 0;
+  S.fitPre = navp ? { cid: S.cid, rows: navp, solo } : null;   // fit.js fitLoad takes it instead of asking again
   S.myEmp = me[0] || null;
   S.hasPetty = pf.length > 0; S.hasTeam = team.length > 0;
   const modIn = m => !S.sub || (S.sub.modules || []).includes(m);
@@ -797,11 +815,9 @@ async function loadContext(pre) {
   S.drv = myDlv.length > 0;   // «توصيلاتي» for an employee who has deliveries (0163)
   waadReady().then(() => typeof offCtxSave === 'function' && setTimeout(offCtxSave, 0));   // what the offline screen needs next time (0166)
   S.myTime = myPrj.length > 0; S.myPM = myPrj.some(p => p.manager);   // «ساعات عملي» and the manager of a project (0123, 0125)
-  S.zatcaOn = false;
   // linked = the company's unit or any branch's unit (0139)
-  if (isFin()) Promise.all([db.get('zatca_settings', { company_id: 'eq.' + S.cid, select: 'enabled' }), db.get('zatca_units', { company_id: 'eq.' + S.cid, enabled: 'is.true', select: 'branch_id' }).catch(() => [])])
-    .then(([r, u]) => { S.zatcaOn = !!(r[0] && r[0].enabled) || u.length > 0; if (S.zatcaOn) zatcaKick(); }).catch(() => {});
-  await cfP;
+  S.zatcaOn = isFin() && (!!(zs[0] && zs[0].enabled) || zu.length > 0);
+  if (S.zatcaOn) zatcaKick();
   return true;
 }
 // Google / Microsoft sign-in for owners and admins (e-mail accounts, not staff numbers; on the staff screen too, labelled «دخول الإدارة»).
@@ -889,8 +905,16 @@ function companyReset() {
   if (typeof MEMBER_NAMES !== 'undefined') MEMBER_NAMES = null;
   if (typeof AS_HRD !== 'undefined') AS_HRD = null;
 }
+// the start in one request (0295 app_start): two-step state, platform admin, the companies and the chosen company's context. If it
+// fails (an older database, the demo's recorded answers, a network error) the three separate requests of before answer instead.
 function bootCalls() {
-  const p = Promise.all([db.rpc('mfa_state').catch(() => null), db.rpc('is_platform_admin').catch(() => false), db.rpc('my_companies').catch(e => { if (e.status === 401) throw e; return null; })]);
+  ctxSpec = null;
+  const sep = () => Promise.all([db.rpc('mfa_state').catch(() => null), db.rpc('is_platform_admin').catch(() => false), db.rpc('my_companies').catch(e => { if (e.status === 401) throw e; return null; })]);
+  const p = (ADMIN || DEMO ? Promise.reject(new Error('sep')) : db.rpc('app_start', { p_company: S.cid || null })).then(r => {
+    if (!r || !Array.isArray(r.comps)) throw new Error('app_start');
+    if (r.c && Array.isArray(r.ctx) && r.ctx.length === 24) ctxSpec = { c: r.c, p: Promise.resolve(r.ctx) };
+    return [r.mfa || null, !!r.plat, r.comps];
+  }).catch(e => { if (e && e.status === 401) throw e; ctxSpec = null; return sep(); });
   p.catch(() => {}); return p;   // awaited (and its error handled) in boot(); never an unhandled rejection meanwhile
 }
 async function boot() {
@@ -940,7 +964,8 @@ async function boot() {
     let ctxP = null;
     if (!waadReadyOk) {
       if (!ADMIN && !(mfa && (mfa.enrolled ? mfa.aal !== 'aal2' : mfa.required)) && (comps || []).length && !(S.platform && /^#\/platform/.test(location.hash))) { ctxP = loadContext(comps); ctxP.catch(() => {}); }
-      await waadReady();
+      // the home page is in the first part (home.js): in the usual case it opens without waiting for the rest (speed review 2026-12-19)
+      if (!ctxP || !homeHash()) await waadReady();
     }
     myLangSave();
     if (mfa && mfa.enrolled && mfa.aal !== 'aal2') return mfaChallengeView();
@@ -966,12 +991,15 @@ async function boot() {
     setTimeout(() => pushNativeEnable(true), 1500);   // the store apps keep their device token current
     if (S.mustChange) return changePasswordView(true);
     if (S.sub && S.sub.status === 'pending') return pendingView();
-    if (/[?&]waadpay=/.test(location.search)) setTimeout(() => cardReturn().catch(() => {}), 600);   // 0230: back from Moyasar
+    if (/[?&]waadpay=/.test(location.search)) setTimeout(() => waadReady().then(() => cardReturn()).catch(() => {}), 600);   // 0230: back from Moyasar
   } catch (e) {
     if (e.status === 401) { setSession(null); return authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); }
     $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card"><div class="err">${esc(e.message)}</div><button class="btn" onclick="boot()">إعادة المحاولة</button></div></div></div>`; return;
   }
   shell(); route();
+  // the home page opened before the rest of the page: the menu (activity order, renewal links), the subscription strip and Rasheed's
+  // button draw again once it has landed
+  if (!waadReadyOk) waadReady().then(() => { if (!$('#nav')) return; drawNav(); drawSubBar(); });
 }
 
 /* ===== packages: which modules this company's subscription opens (the database enforces the same rule) ===== */
@@ -1024,7 +1052,7 @@ function pendingView() {
     ${S.companies.length > 1 ? `<p class="small" style="margin:12px 0 0">${esc(tr('منشآتك الأخرى'))}: ${S.companies.filter(c => c.company_id !== S.cid).map(c => `<button type="button" class="btn sm" data-pco="${c.company_id}">${esc(c.name)}</button>`).join(' ')}</p>` : ''}</div>
     <p class="muted small" style="text-align:center">${langBtn('linkbtn')}</p></div></div>`;
   $('#pchk').onclick = () => boot();
-  document.querySelectorAll('[data-pco]').forEach(b => b.onclick = () => switchCompany(b.dataset.pco, '#/home'));
+  document.querySelectorAll('[data-pco]').forEach(b => b.onclick = () => afterRest(() => switchCompany(b.dataset.pco, '#/home')));
   $('#lo').onclick = async () => { await authApi.signOut(); authView(); };
   $('#lg').onclick = () => langPick();
 }
@@ -1055,9 +1083,9 @@ function navItems() {
     if (!(isHR() || has('finance')) && (!plainEmp() || S.hasTeam) && (ov === 'all' || (ov === 'managers' && has('manager')))) it.push({ h: '#/org', t: 'الهيكل التنظيمي' }); }
   if ((!['accountant', 'storekeeper'].includes(S.role) || S.emp) && (!plainEmp() || S.hasTeam || NAVC.approvals)) it.push({ h: '#/approvals', t: 'الاعتمادات', pill: NAVC.approvals });
   if (!plainEmp() || S.hasTeam) it.push({ h: '#/myreports', t: 'تقاريري المخصصة' });
-  const fm = d => { if (typeof FORM_DEPTS !== 'undefined' && modOn(d) && formCanDept(d)) it.push({ h: '#/forms?d=' + d, t: 'النماذج' }); };   // each section's own forms
+  const fm = d => { if (typeof FORM_DEPTS !== 'undefined' && typeof formCanDept === 'function' && modOn(d) && formCanDept(d)) it.push({ h: '#/forms?d=' + d, t: 'النماذج' }); };   // each section's own forms
   if (has('manager') && !(isHR() || has('finance'))) it.push({ h: '#/clearance', t: 'إخلاء الطرف' });
-  { const ds = dashKeys().map(k => [k, DASH_T[k]]);   // each manager sees the dashboard of their own section; the owner sees them all
+  { const ds = typeof dashKeys === 'function' ? dashKeys().map(k => [k, DASH_T[k]]) : [];   // (analytics.js: the menu draws again when the rest of the page lands)   // each manager sees the dashboard of their own section; the owner sees them all
     if (ds.length) { g('لوحة التحكم'); ds.forEach(([k, t]) => it.push({ h: '#/dash/' + k, t })); if (isHR() || isFin() || has('manager')) it.push({ h: '#/analytics', t: 'التحليلات' }); it.push({ h: '#/report', t: 'التقرير التفاعلي' }); if (typeof PR_TABS !== 'undefined' && PR_TABS.some(t => t[2]())) it.push({ h: '#/predict', t: 'التحليلات التنبؤية' }); }
     else if (isHR() || isFin() || has('manager')) it.push({ h: '#/analytics', t: 'التحليلات' }); }
   if (isHR() || has('finance')) {
@@ -1227,9 +1255,9 @@ function shell() {
     document.addEventListener('click', ev => { if (!$('#umenu') || ev.target.closest('.umw')) return; close(); });
     document.addEventListener('keydown', ev => { if (ev.key === 'Escape') close(); });
   }
-  if ($('#gsb')) $('#gsb').onclick = () => searchOpen();
+  if ($('#gsb')) $('#gsb').onclick = () => afterRest(() => searchOpen());   // search.js: the rest of the page (a tap before it lands waits for it)
   $('#lo').onclick = async () => { await authApi.signOut(); authView(); };
-  if (multi) $('#cs').onchange = e => switchCompany(e.target.value, '#/home');
+  if (multi) $('#cs').onchange = e => afterRest(() => switchCompany(e.target.value, '#/home'));
   refreshCounts(); drawAnn(); drawSubBar();
 }
 // Arabic day counts: يوم واحد / يومان / 3–10 أيام / 11+ يوما
@@ -1251,7 +1279,7 @@ function drawSubBar() {
   const act = trial ? tr('اشترك الآن') : tr('جدّد الاشتراك');
   box.innerHTML = `<div class="subbar ${n < 0 ? 'bad' : n <= 3 ? 'warn' : ''}" role="status"><span>${msg}</span>
     ${trial || n <= 60 ? `<button type="button" class="btn sm${n <= 3 ? ' pri' : ''}" id="subpay">${esc(act)}</button>` : ''}</div>`;
-  const sp = $('#subpay', box); if (sp) sp.onclick = () => cardPayOpen();   // 0230: card payment when Waad switched it on, else the contact page
+  const sp = $('#subpay', box); if (sp) sp.onclick = () => afterRest(() => cardPayOpen());   // 0230: card payment when Waad switched it on, else the contact page
 }
 // announcements from Waad (admin site → «الإعلانات»): shown above every screen until the user closes them
 async function drawAnn() {
@@ -1332,12 +1360,18 @@ function drawNav() {
     box.hidden = !open; b.setAttribute('aria-expanded', open); LS.set('waad.navopen', open ? [g] : []); });
   $$('a', $('#nav')).forEach(a => a.addEventListener('click', () => $('#side') && $('#side').classList.remove('open')));
 }
-async function refreshCounts() { try { NAVC.approvals = (await pendingForMe()).length; if (isHR()) { NAVC.docs = await docAlertCount(); NAVC.pen = (await db.get('penalties', { company_id: 'eq.' + S.cid, status: 'eq.open', select: 'id' }).catch(() => [])).length; } drawNav(); } catch (e) {} drawBell(); }
+async function refreshCounts() { await waadReady();   // on the first start the home page counts its own; the menu's wait for the rest of the page
+  // the home page that opened before the rest of the page counted the approvals and documents a moment ago (home.js NAVC.fresh, once)
+  const fresh = NAVC.fresh && Date.now() - NAVC.fresh < 30000; NAVC.fresh = 0;
+  try { const [p, d, pen] = await Promise.all([fresh ? null : pendingForMe(), isHR() && !fresh ? docAlertCount() : null,   // one round
+      isHR() ? db.get('penalties', { company_id: 'eq.' + S.cid, status: 'eq.open', select: 'id' }).catch(() => []) : null]);
+    if (p) NAVC.approvals = p.length; if (d != null) NAVC.docs = d; if (pen) NAVC.pen = pen.length; drawNav(); } catch (e) {} drawBell(); }
 
 /* ===== notifications bell: built from what already needs attention — nothing extra is stored ===== */
 const seenKey = () => 'waad.seen.' + ((S.session && S.session.user) || {}).id + '.' + S.cid;
 let NOTIFS = [], BELL_AT = 0;
 async function loadNotifs() {
+  await waadReady();   // the departments' notices (finNotifs, csNotifs…) live in the rest of the page
   const out = [], td = today(), add = (t, h, o = {}) => out.push(Object.assign({ t, h }, o));
   const safe = p => p.catch(() => null);
   const [mine, myReqs, alerts, prob, myDocs, pens, myPens] = await Promise.all([
@@ -1412,10 +1446,12 @@ async function loadNotifs() {
   if (myReqs) { const since = Date.now() - 30 * 864e5; myReqs.filter(r => r.decided_at && new Date(r.decided_at) > since).forEach(r => add((r.status === 'approved' ? 'اعتُمد ' : 'رُفض ') + 'طلبك: ' + (KIND[r.kind] || r.kind), '#/requests', { at: r.decided_at, ok: r.status === 'approved' })); }
   return out;
 }
+let bellP = null;
 async function drawBell(open) {
   if (!$('#bell')) return;
   if (open && $('#bpanel')) $('#bpanel').innerHTML = '<div class="muted small" style="padding:12px">جاري التحميل…</div>';
-  try { NOTIFS = await loadNotifs(); BELL_AT = Date.now(); } catch (e) { NOTIFS = []; }
+  // one load at a time: a screen change while the bell is still loading shares it (speed review: two full loads ran side by side)
+  try { NOTIFS = await (bellP || (bellP = loadNotifs().finally(() => { bellP = null; }))); BELL_AT = Date.now(); } catch (e) { NOTIFS = []; }
   const seen = new Date(LS.get(seenKey()) || 0), isNew = x => !!x.at && new Date(x.at) > seen, n = NOTIFS.filter(x => x.hot || isNew(x)).length;
   for (const c of [$('#bcnt'), $('#bcnt2')]) if (c) { c.hidden = !n; c.textContent = n > 9 ? '9+' : n; }
   const p = $('#bpanel'); if (!p) return;
@@ -1424,8 +1460,9 @@ async function drawBell(open) {
 }
 // tables wider than the screen: a shadow on the hidden side and a one-line hint (mostly phones)
 function markWide(root = document) {
-  $$('.tw', root).forEach(t => {
-    const wide = t.scrollWidth > t.clientWidth + 4; t.classList.toggle('xs', wide);
+  const ts = $$('.tw', root), ws = ts.map(t => t.scrollWidth > t.clientWidth + 4);   // every width read first: one layout, not one per table (a long page has dozens)
+  ts.forEach((t, i) => {
+    const wide = ws[i]; t.classList.toggle('xs', wide);
     const h = t.previousElementSibling && t.previousElementSibling.classList.contains('xsh') ? t.previousElementSibling : null;
     if (wide && !h) t.insertAdjacentHTML('beforebegin', `<div class="xsh">${esc(tr('↔ اسحب الجدول جانبا لعرض باقي الأعمدة'))}</div>`);
     if (!wide && h) h.remove();
@@ -1453,10 +1490,11 @@ const premiumNote = (what = '') => `<div class="card" style="border:1px solid #C
 // screens whose texts come whole from the worker's-language part akx_ (help, guide, forms, calculators, legal texts, the welcome)
 const legalOpen = async k => { if (XL) await needChunk('akx_' + XL).catch(() => {}); legalView(k); };   // signed out: the legal texts in the worker's language
 const AKX_ROUTES = new Set(['#/help', '#/welcome', '#/guide', '#/forms', '#/tools', '#/privacy', '#/terms', '#/legal', '#/mylegal']);
+const homeHash = () => /^(#\/?|#\/home)?$/.test((location.hash || '').split('?')[0]);
 async function route() {
-  if (!waadReadyOk) await waadReady();
+  if (!waadReadyOk && !homeHash()) await waadReady();   // every screen but the home page (home.js, first part) waits for the rest of the page
   if (!S.session || !S.cid || !$('#page')) return;
-  if (typeof asFab === 'function') asFab();   // «اسأل رشيد» corner button
+  afterRest(() => { if (typeof asFab === 'function' && $('#page')) asFab(); });   // «اسأل رشيد» corner button (assistant.js, the rest of the page)
   const [path, q] = (location.hash || '#/home').split('?');
   if (path !== '#/support') S.prevRoute = path;   // a support request says which screen it came from
   const parts = path.split('/'); // ['#', 'sales', 'id']
@@ -1478,7 +1516,7 @@ async function route() {
   if (!modOn(routeModule(path))) { page.innerHTML = `<div class="note">${esc(tr('هذا القسم غير مشمول في باقة منشأتك.'))} ${IN_APP ? '' : has('owner') ? esc(tr('لتفعيله تواصل مع إدارة وعد.')) : esc(tr('راجع مالك المنشأة.'))}</div>`; return; }
   appReady();
   if (XL && AKX_ROUTES.has(key)) await needChunk('akx_' + XL).catch(() => {});
-  try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); msgTr(page); if (!arg && page.isConnected && typeof tourChip === 'function') tourChip(key, page); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home' && typeof guideWelcome === 'function') guideWelcome(page); if (key === '#/home' && typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }
+  try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); msgTr(page); if (!arg) afterRest(() => page.isConnected && typeof tourChip === 'function' && tourChip(key, page)); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home') afterRest(() => { if (!page.isConnected) return; if (typeof guideWelcome === 'function') guideWelcome(page); if (typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }); }
   catch (e) { if (e.status === 401 && !S.session) { if (!$('#af')) authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); return; } /* a late answer from a page left behind never replaces a sign-in screen already shown */ if (page.isConnected) page.innerHTML = `<div class="err">${esc(errWords(e.message))}</div><p style="margin-top:10px"><button type="button" class="btn" onclick="history.length > 1 ? history.back() : (location.hash = '#/home')">${esc(tr('رجوع'))}</button> <a class="btn" href="#/home">${esc(tr('الرئيسية'))}</a></p>`; }
 }
 const onHash = () => /(^#|&)(access_token|error_code)=/.test(location.hash) ? boot() : !S.session && legalHash() ? legalOpen(legalHash()) : !S.session && $('#lback') ? authView() : ADMIN ? (S.platform && $('#ppage') ? platformView() : null) : S.platform && /^#\/platform/.test(location.hash) ? (location.href = ADMIN_URL) : S.platform && !$('#page') ? boot() : route();
@@ -1495,7 +1533,10 @@ async function teamRows() { return teamOnly() ? await db.rpc('my_team', { p_comp
 async function withTeam(rows, ids) { if (!teamOnly()) return rows; const have = new Set(rows.map(r => r.id)), t = await teamRows();
   return rows.concat(t.filter(r => !have.has(r.id) && (!ids || ids.includes(r.id)))); }
 async function employeesMap(force) { if (force || !cache.emps) { cache.emps = await withTeam(await db.get('employees', { company_id: 'eq.' + S.cid, order: 'emp_no' })); } const m = {}; cache.emps.forEach(e => m[e.id] = e); return m; }
-async function pendingForMe() {
+// the requests waiting for me: the home page, the menu counts and the bell ask at the same moment on a start; one question serves them all
+let pendingP = null;
+function pendingForMe() { if (pendingP) return pendingP; pendingP = pendingForMe0(); pendingP.finally(() => { pendingP = null; }).catch(() => {}); return pendingP; }
+async function pendingForMe0() {
   // two round trips instead of five (the server is far away: each wait is ~0.6 s)
   const [reqs, del] = await Promise.all([db.get('requests', { company_id: 'eq.' + S.cid, status: 'eq.pending', order: 'created_at' }),
     db.rpc('delegated_pending', { p_company: S.cid }).catch(() => [])]);   // requests that reach me through a delegation (0135)

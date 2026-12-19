@@ -112,11 +112,14 @@ const CHG_A = { insert: ['إضافة', 'ok'], update: ['تعديل', 'wait'], de
 VIEWS['#/changes'] = async (page, arg, q) => {
   if (!has('owner', 'admin')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const from = (q && q.get('from')) || addDays(today(), -7), to = (q && q.get('to')) || today(), en = (q && q.get('e')) || '', id = (q && q.get('id')) || '';
-  const rows = await db.rpc('field_changes', { p_company: S.cid, p_from: from, p_to: to, p_entity: en || null, p_entity_id: id || null });
+  // the names for the ids go out with the changes (one round; only the name columns, not every employee's whole record)
+  const [rows, em, ms] = await Promise.all([db.rpc('field_changes', { p_company: S.cid, p_from: from, p_to: to, p_entity: en || null, p_entity_id: id || null }),
+    db.get('employees', { company_id: 'eq.' + S.cid, select: 'id,full_name,full_name_en' }).then(r => { const m = {}; r.forEach(e => m[e.id] = e); return m; }).catch(() => ({})),
+    db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id' }).catch(() => [])]);
   // ids become the person's name (an employee, or the user who signed), times become «2026-12-14 08:35», states and yes/no become words
   const ids = new Set(); rows.forEach(r => [r.old_value, r.new_value].forEach(v => { const x = String(v || '').replace(/^"|"$/g, ''); if (CHG_UUID.test(x)) ids.add(x); }));
   const who = {};
-  if (ids.size) { const [em, ms] = await Promise.all([employeesMap(true).catch(() => ({})), db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id' }).catch(() => [])]);
+  if (ids.size) {
     const nm = e => (e ? ((LANG === 'en' && e.full_name_en) || e.full_name) : '');
     Object.keys(em).forEach(k => { if (ids.has(k)) who[k] = nm(em[k]); }); ms.forEach(m => { if (ids.has(m.user_id) && em[m.employee_id]) who[m.user_id] = nm(em[m.employee_id]); }); }
   const show = (v, f) => { if (v == null) return '<span class="muted">—</span>';

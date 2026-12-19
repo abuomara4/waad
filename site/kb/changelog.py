@@ -3,6 +3,10 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('19 ديسمبر 2026', '19 December 2026', [
+  ('سرعة كل الشاشات: بداية النظام بطلب واحد بدل خمس جولات متتالية، والرئيسية تظهر أرقامها قبل أن يكتمل تنزيل باقي النظام (نحو ثانية بدل 2.6 على 4G، و3.4 ثانية بدل 10 على 4G ضعيفة)، وأرقامها تُحسب في قاعدة البيانات بدل تنزيل كل فاتورة، وشاشات الإعدادات والمستخدمين وتقارير الموارد البشرية وملفي والورديات والتذاكر والشكاوى والتدقيق والتغييرات تطلب بياناتها دفعة واحدة، وسجل التغييرات أسرع بكثير في المنشآت الكبيرة',
+   'Every screen faster: the system starts with one request instead of five rounds one after the other, the home page shows its figures before the rest of the system has downloaded (about 1 s instead of 2.6 on 4G, 3.4 s instead of 10 on a weak 4G line), its figures are counted in the database instead of downloading every invoice, the settings, users, HR reports, my profile, shift roster, tickets, complaints, audit and changes screens ask for their data at once, and the changes log is much faster in large companies'),
+ ]),
+ ('19 ديسمبر 2026', '19 December 2026', [
   ('سرعة الفتح على الجوال: شاشة الدخول تظهر قبل أن يكتمل تنزيل باقي النظام (نحو 0.6 ثانية بدل 2.3 على جوال متوسط بشبكة 4G، و1.5 بدل 8 ثوان على شبكة 4G ضعيفة)، وتبدأ طلبات المنشأة الأولى أثناء التنزيل فتظهر الرئيسية أسرع (2.9 ثانية بدل 3.8، و10.6 بدل 13.2 على الشبكة الضعيفة)، والخطوط لا تؤخر أول شاشة، وأربع مجموعات شاشات (القوائم المالية وأدوات المالية، والتقرير التفاعلي، والقاعات والزوار وسجل التغييرات، ووضع المطعم) تُحمَّل عند أول فتح لها',
    'Faster opening on phones: the sign-in screen shows before the rest of the system has downloaded (about 0.6 s instead of 2.3 on a mid-range phone on 4G, 1.5 s instead of 8 on a weak 4G line), the company\'s first requests start during the download so the dashboard appears sooner (2.9 s instead of 3.8; 10.6 instead of 13.2 on the weak line), fonts no longer hold back the first screen, and four groups of screens (financial statements and finance tools, the interactive report, rooms, visitors and change history, restaurant mode) load on their first visit'),
  ]),

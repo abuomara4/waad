@@ -3,9 +3,6 @@ const spanMin = (a, b) => { if (!a || !b) return 0; const m = t => +t.slice(0, 2
 // lateness after an approved permit (استئذان) — the covered minutes are shown beside it
 const lateCell = r => mins(r.late_min) + (n0(r.permit_min) ? ` <span class="small ok">(استئذان ${mins(r.permit_min)})</span>` : '');
 /* ===== attendance: check-in/out from the phone, HR board, monthly sheet, settings ===== */
-const AT_ST = { present: ['حاضر', 'ok'], late: ['متأخر', 'wait'], open: ['داخل الدوام', 'info'], nocheckout: ['بدون انصراف', 'bad'], absent: ['غائب', 'bad'],
-  leave: ['إجازة', 'info'], holiday: ['عطلة رسمية', ''], off: ['راحة', ''], pending: ['لم يسجّل بعد', 'wait'], na: ['—', ''] };
-const atBadge = s => `<span class="badge ${(AT_ST[s] || ['', ''])[1]}">${esc((AT_ST[s] || [s])[0])}</span>`;
 // ready-made shifts: working time within Art. 98 (8 hours, 6 in Ramadan), a break whenever work exceeds 5 hours (Art. 101), at most 12 hours at work
 const SHIFT_GROUPS = [
   { k: 'p8', t: 'حضور 8 ساعات شاملة نصف ساعة راحة', pre: ['وردية', 'Shift'], work: 450, brk: 30 },
@@ -32,8 +29,6 @@ async function shiftPick(v) { if (!String(v || '').startsWith('lib:')) return v;
   const [cur] = await db.get('shifts', { company_id: 'eq.' + S.cid, name: 'eq.' + x.name, select: 'id' }); return cur ? cur.id : (await db.ins('shifts', shiftRow(x)))[0].id; }
 let shiftAgain = false;
 const DOW = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-const rToday = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);          // Riyadh (UTC+3, no DST)
-const hm = ts => ts ? new Date(ts).toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit' }) : '—';
 const mins = m => { m = n0(m); if (!m) return '—'; const h = Math.floor(m / 60); return (h ? h + ' س ' : '') + (m % 60 ? (m % 60) + ' د' : ''); };
 const monthEnd = ym => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
 const dayName = d => DOW[new Date(d + 'T12:00:00Z').getUTCDay()];

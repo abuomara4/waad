@@ -87,9 +87,10 @@ const weekStart = d => { const x = new Date(d + 'T12:00:00Z'); return addDaysU(d
 VIEWS['#/roster'] = async (page, arg, q) => {
   if (!isHR()) { page.innerHTML = '<div class="note">هذه الصفحة للموارد البشرية.</div>'; return; }
   const p = new URLSearchParams(location.hash.split('?')[1] || ''), ws = weekStart(p.get('w') || today()), dep = p.get('d') || '', we = addDaysU(ws, 6);
-  const [shifts, deps, em] = await Promise.all([db.get('shifts', { company_id: 'eq.' + S.cid, order: 'start_time' }), db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' }), employeesMap(true)]);
+  // one round: the week's roster only (it used to read every future day, after the employees)
+  const [shifts, deps, em, ros] = await Promise.all([db.get('shifts', { company_id: 'eq.' + S.cid, order: 'start_time' }), db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' }), employeesMap(true),
+    db.get('shift_roster', { company_id: 'eq.' + S.cid, and: '(day.gte.' + ws + ',day.lte.' + we + ')' })]);
   const emps = Object.values(em).filter(e => (!e.end_date || e.end_date >= ws) && e.hire_date <= we && !e.att_exempt && (!dep || e.department_id === dep)).sort((a, b) => String(a.emp_no).localeCompare(String(b.emp_no)));
-  const ros = emps.length ? (await db.get('shift_roster', { company_id: 'eq.' + S.cid, day: 'gte.' + ws })).filter(r => r.day <= we) : [];
   const rm = {}; ros.forEach(r => rm[r.employee_id + r.day] = r);
   const sm = {}; shifts.forEach(s => sm[s.id] = s); const dm = {}; deps.forEach(x => dm[x.id] = x);
   const def = shifts.find(s => s.is_default), base = e => e.shift_id && sm[e.shift_id] || (e.department_id && dm[e.department_id] && sm[dm[e.department_id].shift_id]) || def;
@@ -109,7 +110,7 @@ VIEWS['#/roster'] = async (page, arg, q) => {
     <p class="muted small">${esc(tr('الخلايا الملونة من الجدول، والرمادية من وردية الموظف أو قسمه أو الافتراضية. اضغط على أي يوم لتغييره.'))}</p>`;
   $('#rdep', page).onchange = ev => location.hash = '#/roster?w=' + ws + (ev.target.value ? '&d=' + ev.target.value : '');
   const shOpts = sel => `<option value="">${esc(tr('راحة'))}</option>${shiftOpts(shifts, sel)}`;
-  $$('[data-rc]', page).forEach(c => c.onclick = () => { const [eid, d] = c.dataset.rc.split('|'), r = rm[eid + d];
+  page.addEventListener('click', ev => { const c = ev.target.closest('[data-rc]'); if (!c || !page.contains(c)) return; const [eid, d] = c.dataset.rc.split('|'), r = rm[eid + d];   // one listener for the whole week (500 people = 3,500 cells)
     const dl = modal(em[eid].full_name + ' · ' + fdate(d), `${field('الوردية', `<select name="sh">${shOpts(r ? r.shift_id || '' : (base(em[eid]) || {}).id)}</select>`)}${r ? `<button type="button" class="btn sm" id="rcl">${esc(tr('إلغاء التعديل والرجوع للوردية المعتادة'))}</button>` : ''}`, {
       onOk: async f => { await db.rpc('roster_assign', { p_company: S.cid, p_emps: [eid], p_from: d, p_to: d, p_shifts: [await shiftPick(blank(f.sh))], p_every: 1 }); route(); } });
     if ($('#rcl', dl)) $('#rcl', dl).onclick = async () => { try { await db.rpc('roster_clear', { p_company: S.cid, p_emps: [eid], p_from: d, p_to: d }); dl.close(); route(); } catch (er) { toast(er.message); } }; });

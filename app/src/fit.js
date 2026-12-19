@@ -37,8 +37,8 @@ function fitLoad(force) {
   if (!S.cid || ADMIN || DEMO) return Promise.resolve();
   if (!force && FIT.cid === S.cid) return FIT.loading || Promise.resolve();
   FIT.cid = S.cid; FIT.co = { pins: [], hides: [] }; FIT.me = null; FIT.solo = null;
-  const cid = S.cid;
-  FIT.loading = Promise.all([db.get('nav_prefs', { company_id: 'eq.' + cid }).catch(() => []), db.rpc('solo_info', { p_company: cid }).catch(() => null)]).then(([rows, solo]) => {
+  const cid = S.cid, pre = !force && S.fitPre && S.fitPre.cid === cid ? S.fitPre : null; S.fitPre = null;   // core.js loadContext read them in its round
+  FIT.loading = (pre ? Promise.resolve([pre.rows, pre.solo]) : Promise.all([db.get('nav_prefs', { company_id: 'eq.' + cid }).catch(() => []), db.rpc('solo_info', { p_company: cid }).catch(() => null)])).then(([rows, solo]) => {
     if (S.cid !== cid) return;
     const me = S.session && S.session.user && S.session.user.id;
     (rows || []).forEach(r => { if (!r.user_id) FIT.co = { pins: r.pins || [], hides: r.hides || [] }; else if (r.user_id === me) FIT.me = r; });

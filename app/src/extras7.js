@@ -202,9 +202,9 @@ const FIND_RT = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة
 const riskLevel = s => s >= 15 ? ['حرج', 'bad'] : s >= 10 ? ['عالٍ', 'bad'] : s >= 5 ? ['متوسط', 'wait'] : ['منخفض', 'ok'];
 VIEWS['#/audit'] = async page => {
   if (!grcAny()) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
-  GRC_US = await memberNames();
-  const [risks, engs, finds] = await Promise.all([db.get('risks', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }), db.get('audit_engagements', { company_id: 'eq.' + S.cid, order: 'planned_on.desc.nullslast' }),
-    db.get('audit_findings', { company_id: 'eq.' + S.cid, order: 'due.asc.nullslast' })]);
+  const [us, risks, engs, finds] = await Promise.all([memberNames(), db.get('risks', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }), db.get('audit_engagements', { company_id: 'eq.' + S.cid, order: 'planned_on.desc.nullslast' }),
+    db.get('audit_findings', { company_id: 'eq.' + S.cid, order: 'due.asc.nullslast' })]);   // one round (speed review 2026-12-19)
+  GRC_US = us;
   const now = today(), sc = r => r.likelihood * r.impact, open = risks.filter(r => r.status === 'open').sort((a, b) => sc(b) - sc(a));
   const openF = finds.filter(f => f.status !== 'closed'), late = openF.filter(f => f.due && f.due < now);
   // 5×5 heat map: impact across, likelihood down (5 at the top)

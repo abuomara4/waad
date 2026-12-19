@@ -1,82 +1,4 @@
 'use strict';
-/* ===== home ===== */
-// the home page's suggestions (setup, two-step verification, link to an employee record, install the app): one notice shows
-// as it is; two or more become one «مهام مقترحة» card so the figures below are not pushed off a phone screen
-const homeTasks = list => { const t = list.filter(Boolean); if (t.length < 2) return t.join('');
-  // the most important task shows; the others wait behind «مهام أخرى» so the page's numbers stay near the top (review 2026-12-09)
-  const rows = t.map(x => x.replace(/^<div class="note"/, '<div class="trow"'));
-  return `<div class="card tasks"><h2 style="font-size:1rem;margin:0 0 4px">${esc(tr('مهام مقترحة'))}</h2>${rows[0]}<details class="tmore"><summary>${esc(tr('مهام أخرى'))} <span class="num">(${rows.length - 1})</span></summary>${rows.slice(1).join('')}</details></div>`; };
-VIEWS['#/home'] = async page => {
-  const cards = [];
-  const hr = isHR(), attOn = S.emp && S.company.att_enabled && !(S.myEmp && S.myEmp.att_exempt);
-  // the deemed resignations (Article 79 bis) run alongside, and say so when one applies
-  if (hr) db.rpc('apply_deemed_resignations', { p_company: S.cid }).then(n => { if (n) toast(n + ' استقالة اعتُبرت مقبولة لمضي 30 يوما دون رد (م79 مكرر)'); }).catch(() => {});
-  // every card's figure is asked for at once (each wait to the server is ~0.6 s; one after the other they took ~10 s)
-  const [pend, mine, attRows, bal, emps, docN, inv, bills, ss, pp] = await Promise.all([
-    pendingForMe().catch(() => []),
-    S.emp ? db.get('requests', { employee_id: 'eq.' + S.emp, status: 'eq.pending', select: 'id' }) : null,
-    attOn ? db.rpc('att_sheet', { p_company: S.cid, p_from: rToday(), p_to: rToday(), p_emp: S.emp }).catch(() => []) : null,
-    S.emp ? leaveBalance() : null,
-    hr ? db.get('employees', { company_id: 'eq.' + S.cid, end_date: 'is.null', select: 'id' }) : null,
-    hr ? docAlertCount() : null,
-    can('sales') ? db.get('sales_invoices', { company_id: 'eq.' + S.cid, status: 'eq.posted', select: 'total' }) : null,
-    can('purch') ? db.get('purchase_bills', { company_id: 'eq.' + S.cid, status: 'eq.posted', select: 'total' }) : null,
-    has('owner', 'admin') && !LS.get('waad.setupdone') ? setupSteps().catch(() => []) : [],
-    pendingPolicies().catch(() => [])]);
-  NAVC.approvals = pend.length; drawNav();
-  if ((!['accountant', 'storekeeper'].includes(S.role) || S.emp) && (!plainEmp() || S.hasTeam || pend.length)) cards.push(`<a class="card kpi" href="#/approvals"><div class="muted small">بانتظار اعتمادك</div><div class="v num">${pend.length}</div></a>`);
-  if (S.emp) {
-    cards.push(`<a class="card kpi" href="#/requests"><div class="muted small">طلباتي قيد المعالجة</div><div class="v num">${mine.length}</div></a>`);
-    if (attOn) { const [t] = attRows || [];
-      cards.push(`<a class="card kpi" href="#/attendance"><div class="muted small">حضور اليوم</div><div class="v">${t ? atBadge(t.status) : '—'} ${t && t.check_in ? '<span class="small">حضور <b class="num">' + hm(t.check_in) + '</b>' + (t.check_out ? ' · انصراف <b class="num">' + hm(t.check_out) + '</b>' : '') + '</span>' : ''}</div></a>`); }
-    cards.push(`<a class="card kpi" href="#/requests"><div class="muted small">رصيد الإجازة السنوية</div><div class="v num">${bal.left} <span class="small muted">يوما متراكما (${bal.ent} يوما/سنة)</span></div></a>`);
-  }
-  if (hr) { cards.push(`<a class="card kpi" href="#/employees"><div class="muted small">الموظفون على رأس العمل</div><div class="v num">${emps.length}</div></a>`);
-    NAVC.docs = docN; drawNav(); cards.push(`<a class="card kpi" href="#/docs"><div class="muted small">مستندات وعقود منتهية أو تنتهي خلال 30 يوما</div><div class="v num ${NAVC.docs ? 'bad' : ''}">${NAVC.docs}</div></a>`); }
-  if (inv) { cards.push(`<a class="card kpi" href="#/sales"><div class="muted small">إجمالي المبيعات المرحّلة</div><div class="v num">${money(inv.reduce((a, x) => a + n0(x.total), 0))}</div></a>`); }
-  if (bills) { const b = bills; cards.push(`<a class="card kpi" href="#/purchases"><div class="muted small">إجمالي المشتريات المرحّلة</div><div class="v num">${money(b.reduce((a, x) => a + n0(x.total), 0))}</div></a>`); }
-  // first-use guide: a dismissible banner that walks a new owner back to the setup steps
-  // on a phone, suggest installing the app once (until installed or dismissed)
-  const inst = !IN_APP && !isStandalone() && innerWidth < 760 && !LS.get('waad.instx') ? `<div class="note" id="instg" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${esc(tr('ثبّت وعد على جوالك ليفتح مثل التطبيق، مجانا وبدون متجر.'))}</span><span style="white-space:nowrap"><button class="btn sm pri" id="instb">${esc(tr('ثبّت'))}</button> <button class="btn sm" id="instx" aria-label="${esc(tr('إخفاء'))}">×</button></span></div>` : '';
-  const sd = ss.filter(x => x.ok).length;
-  const setup = ss.length && sd < ss.length
-    ? `<div class="note" id="setupg" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${esc(tr('ابدأ هنا: جهّز منشأتك'))} · ${esc(tr('تم'))} <b class="num">${sd}</b> ${esc(tr('من'))} <b class="num">${ss.length}</b></span><span style="white-space:nowrap"><a class="btn sm pri" href="#/welcome">${esc(tr('أكمل'))}</a> <button class="btn sm" id="setupx" aria-label="${esc(tr('إخفاء'))}">×</button></span></div>` : '';
-  const nudge = !S.emp && !['accountant', 'storekeeper'].includes(S.role) ? `<div class="note">حسابك غير مربوط بسجل موظف، لذلك لا تظهر لك خدمات الإجازات والطلبات. ${isHR() ? '<a href="#/welcome">اربطه الآن</a>' : 'اطلب من الموارد البشرية ربطه.'}</div>` : '';
-  const polNote = pp.length ? `<a class="note" href="#/policies" style="display:block">${esc(tr('سياسات بانتظار إقرارك'))}: <b class="num">${pp.length}</b> · ${pp.map(p => esc((LANG === 'en' && p.title_en) || p.title)).join('، ')}</a>` : '';
-  // owners and finance hold the keys to payroll and money: nudge them to turn on two-step verification
-  const mfaNote = has('owner', 'admin', 'finance') && S.mfa && !S.mfa.enrolled ? `<div class="note">${esc(tr('احمِ حسابك: فعّل التحقق بخطوتين حتى لا تكفي كلمة المرور وحدها للدخول.'))} <button class="btn sm" id="mfan">${esc(tr('تفعيل الآن'))}</button></div>` : '';
-  page.innerHTML = `<div class="head"><div><h1>أهلا${S.myEmp ? '، ' + esc(S.myEmp.full_name.split(' ')[0]) : ''}</h1><div class="muted">${esc(S.company.name)}</div></div>${isHR() || has('finance') ? `<a class="btn" href="#/hrdash">${esc(tr('لوحة الموارد البشرية'))}</a>` : ''}</div>${homeTasks([setup, mfaNote, nudge, inst])}${polNote}<div class="grid">${cards.join('')}</div>`;
-  if (typeof annHome === 'function') annHome(page).catch(() => {});
-  if (typeof kudosHome === 'function') kudosHome(page).catch(() => {});
-  if (S.myEmp && S.myEmp.end_date) db.rpc('exit_interview_me', { p_company: S.cid }).then(x => { if (x && x.due && page.isConnected) { const h = $('.head', page); if (h) h.insertAdjacentHTML('afterend', `<a class="note" href="#/exit" style="display:block">${esc(tr('شاركنا رأيك قبل مغادرتك: مقابلة نهاية الخدمة (دقيقتان)'))}</a>`); } }).catch(() => {});
-  if (typeof branchesList === 'function') branchesList().catch(() => {});   // shows «الفروع» under the dashboard once branches exist
-  if (typeof ownerDash === 'function') ownerDash(page).catch(() => {});   // each manager's own section dashboard
-  if (typeof fitHome === 'function') fitHome(page).catch(() => {});   // 0293: the shortcuts of the company's activity
-  if ($('#instb', page)) $('#instb', page).onclick = installApp;
-  if ($('#instx', page)) $('#instx', page).onclick = () => { LS.set('waad.instx', 1); $('#instg', page).remove(); };
-  if ($('#setupx', page)) $('#setupx', page).onclick = () => { LS.set('waad.setupdone', 1); const g = $('#setupg', page); if (g) g.remove(); };
-  if ($('#mfan', page)) $('#mfan', page).onclick = mfaSetup;
-  if (has('admin', 'hr', 'finance') && !has('owner')) ownerPwBanner(page).catch(() => {});
-};
-// 0217: the owner (with two-step verification) asked for a new password; HR / finance / admin issue a temporary one, useless without his phone
-async function ownerPwBanner(page) {
-  const rows = await db.get('owner_password_requests', { company_id: 'eq.' + S.cid, status: 'eq.open', order: 'created_at.desc', limit: 1 }); if (!rows.length || !page.isConnected || $('#opwreq', page)) return;
-  const h = $('.head', page); if (!h) return;
-  h.insertAdjacentHTML('afterend', `<div class="note warn" id="opwreq"><b>${esc(tr('المالك يطلب إعادة كلمة المرور'))}</b><p class="small" style="margin:4px 0">${esc(tr('أصدر له كلمة مرور مؤقتة وأرسلها له. لا تفتح حسابه إلا مع التحقق بخطوتين من جواله، ويصله بريد بأنك أصدرتها.'))}</p>
-    <div class="row" style="gap:6px"><button class="btn sm pri" id="opwr">${esc(tr('إصدار كلمة مؤقتة للمالك'))}</button><button class="btn sm" id="opwd">${esc(tr('تجاهل'))}</button></div><p class="small muted" style="margin:8px 0 0">${esc(tr('تأكد أن الطلب من المالك نفسه قبل تسليمه كلمة المرور.'))}</p></div>`);
-  $('#opwd', page).onclick = async () => { try { await db.rpc('owner_password_dismiss', { p_id: rows[0].id }); route(); } catch (e) { toast(e.message); } };
-  $('#opwr', page).onclick = () => modal(tr('إصدار كلمة مؤقتة للمالك'), `<p>${esc(tr('تتوقف كلمة مرور المالك الحالية وتظهر لك كلمة مؤقتة يغيّرها عند الدخول.'))}</p>`, {
-    ok: 'إصدار', onOk: async () => { const pw = tempPassword(); const mail = await db.rpc('owner_password_reset', { p_company: S.cid, p_password: pw }); route();
-      setTimeout(() => credentialsBox({ full_name: tr('المالك'), phone: S.company.owner_phone || '', emp_no: '' }, pw, false, mail), 60); } });
-}
-// Art. 109: annual leave accrues daily — 21 days a year, 30 after five continuous years
-async function leaveBalance() {
-  if (!S.myEmp) return { ent: 0, used: 0, left: 0 };
-  const [b] = await db.rpc('annual_leave_balance', { p_emp: S.emp });
-  const yrs = await db.rpc('service_years', { p_start: S.myEmp.hire_date, p_end: today(), p_cal: (S.company || {}).contract_calendar || 'g' }).catch(() => 0);   // 0267: calendar years (Art. 10)
-  return { ent: n0(yrs) >= 5 ? 30 : 21, used: n0(b && b.taken), left: Math.floor(n0(b && b.balance)) };
-}
-
 /* ===== first-run checklist for a new owner ===== */
 /* ===== my requests ===== */
 const LEAVE_TYPES = async () => cache.lt || (cache.lt = await db.get('leave_types', { order: 'code' }));
@@ -403,8 +325,15 @@ function payslip(l, e) {
 /* ===== profile ===== */
 VIEWS['#/profile'] = async page => {
   const e = S.myEmp; if (!e) { page.innerHTML = noEmpNote(); return; }
-  const [em, als, mm] = await Promise.all([employeesMap().catch(() => ({})), db.get('employee_allowances', { employee_id: 'eq.' + e.id }).catch(() => []),
-    e.manager_id ? db.rpc('my_manager', { p_company: S.cid }).catch(() => null) : null]);
+  // the cards below the details (documents, letters, training, penalties, custody) are asked for now, alongside the details
+  const restP = Promise.all([myDocsHtml(), myLettersHtml(), lettersOf(S.emp), myTrainingHtml(), myPenaltiesHtml(), db.get('custody_items', { employee_id: 'eq.' + S.emp, order: 'issued_on.desc' }).catch(() => [])]);
+  restP.catch(() => {});
+  // one round: the manager's name alone (not the whole staff list) and the insurance cover with the rest (speed review 2026-12-19)
+  const [mg0, als, mm, ins] = await Promise.all([e.manager_id && !cache.emps ? db.get('employees', { id: 'eq.' + e.manager_id, select: 'id,full_name' }).catch(() => []) : [],
+    db.get('employee_allowances', { employee_id: 'eq.' + e.id }).catch(() => []),
+    e.manager_id ? db.rpc('my_manager', { p_company: S.cid }).catch(() => null) : null,
+    db.get('insurance_members', { employee_id: 'eq.' + e.id, status: 'eq.active', order: 'created_at' }).catch(() => [])]);
+  const em = {}; (cache.emps || mg0).forEach(x => em[x.id] = x);
   const myAl = als.filter(a => allowActive(a));
   const mgr = e.manager_id && em[e.manager_id] ? em[e.manager_id].full_name : mm && mm.name ? mm.name + (mm.title ? ' · ' + mm.title : '') : '—';
   const mail = (S.session.user || {}).email || '', staffLogin = /@staff\.waad\.app$/i.test(mail);
@@ -417,11 +346,12 @@ VIEWS['#/profile'] = async page => {
     ${e.education ? r('المؤهل الدراسي', esc(profileShow('education', e.education) + (e.specialization ? ' · ' + e.specialization : ''))) : ''}
     ${r('جهة اتصال الطوارئ', e.emergency_name ? esc(e.emergency_name + (e.emergency_relation ? ' (' + e.emergency_relation + ')' : '')) + ` <span class="num">${esc(e.emergency_phone || '')}</span>` : '—')}
     ${r('العنوان الوطني', esc([e.short_address, e.national_address].filter(Boolean).join(' · ') || '—'))}</tbody></table></div>
-    <div class="row" style="margin-top:12px"><button class="btn pri" id="upd">طلب تعديل بياناتي</button><span class="muted small">التعديل يمر على الموارد البشرية، ويُطبَّق تلقائيا بعد اعتماده.</span></div></div>`;
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="upd">طلب تعديل بياناتي</button><span class="muted small">التعديل يمر على الموارد البشرية، ويُطبَّق تلقائيا بعد اعتماده.</span></div></div><div id="mylv"></div>`;
+  leaveStatementCard($('#mylv', page), e).catch(() => {});   // the leave statement at once, not after the cards below
   // documents, letters and training load in parallel and never hold up the buttons above
-  (async () => { const [dh, lh, myl, th, ph, cu] = await Promise.all([myDocsHtml(), myLettersHtml(), lettersOf(S.emp), myTrainingHtml(), myPenaltiesHtml(), db.get('custody_items', { employee_id: 'eq.' + S.emp, order: 'issued_on.desc' }).catch(() => [])]);
+  (async () => { const [dh, lh, myl, th, ph, cu] = await restP;
     const cuh = cu.length ? `<div class="card"><h2>${esc(tr('عهدي'))}</h2>${tbl([{ t: 'العهدة', h: x => esc((LANG === 'en' && x.name_en) || x.name) + (x.serial ? ` <span class="num muted small">${esc(x.serial)}</span>` : '') }, { t: 'التسليم', h: x => fdate(x.issued_on) }, { t: 'الحالة', h: x => `<span class="badge ${CUST_ST[x.status][1]}">${esc(tr(CUST_ST[x.status][0]))}</span>` }], cu)}</div>` : '';
-    if (!page.isConnected) return; page.insertAdjacentHTML('beforeend', '<div id="mylv"></div>' + dh + cuh + lh + ph + th); bindMyPenalties(page); leaveStatementCard($('#mylv', page), e).catch(() => {});
+    if (!page.isConnected) return; $('#mylv', page).insertAdjacentHTML('afterend', dh + cuh + lh + ph + th); bindMyPenalties(page);
     if ($('#mylt', page)) bindRows($('#mylt', page), myl, l => location.hash = '#/letter/' + l.id); })().catch(() => {});
   $('#upd', page).onclick = () => modal('طلب تعديل بيانات', `<p class="muted small">غيّر ما تريد تعديله فقط.</p><div class="fg">${field('الجوال', inp('phone', e.phone, 'dir="ltr" placeholder="05XXXXXXXX"'))}${field('البريد الشخصي', inp('email', e.email, 'dir="ltr" type="email"'))}${field('الآيبان', inp('iban', e.iban, 'dir="ltr" placeholder="SA…" maxlength="24"'), 'wide')}
     ${field('الحالة الاجتماعية', `<select name="marital_status"><option value="">—</option>${Object.entries(MARITAL).map(([k, t]) => opt(k, t, e.marital_status)).join('')}</select>`)}${field('عدد المرافقين', inp('dependents', e.dependents, 'type="number" min="0" max="30"'))}
@@ -437,7 +367,6 @@ VIEWS['#/profile'] = async page => {
     }
   });
   // my medical insurance cover (me and my dependants)
-  const ins = await db.get('insurance_members', { employee_id: 'eq.' + e.id, status: 'eq.active', order: 'created_at' }).catch(() => []);
   if (ins.length) { const pols = await db.get('insurance_policies', { id: 'in.(' + [...new Set(ins.map(m => m.policy_id))].join(',') + ')' }).catch(() => []), pm = {}; pols.forEach(x => pm[x.id] = x);
     const c = document.createElement('div'); c.className = 'card';
     c.innerHTML = `<h2>${esc(tr('التأمين الطبي'))}</h2>${tbl([{ t: 'المؤمَّن عليه', h: m => m.relation === 'self' ? esc(tr('الموظف نفسه')) : esc(m.name) + ` <span class="small muted">(${esc(tr(REL[m.relation]))})</span>` },
@@ -963,17 +892,20 @@ function accessDialog(m, who, myPerms) {
 }
 VIEWS['#/users'] = async page => {
   if (!has('owner', 'admin', 'hr')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالك والموارد البشرية.'))}</div>`; return; }
-  const [mem, inv, em] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, order: 'created_at' }), db.get('invites', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }), employeesMap()]);
+  // one round (speed review 2026-12-19: activity, permissions and branches came one after the other after it)
+  const [mem, inv, em, act0, mpr, br0] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, order: 'created_at' }), db.get('invites', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }), employeesMap(),
+    db.rpc('members_activity', { p_company: S.cid }).catch(() => []), isHR() ? db.get('member_perms', { company_id: 'eq.' + S.cid }).catch(() => []) : [],
+    typeof branchesList === 'function' ? branchesList() : []]);
   const mail = {}; inv.forEach(i => { if (i.accepted_by) mail[i.accepted_by] = i.email; }); mail[S.session.user.id] = S.session.user.email;
-  const act = {}; (await db.rpc('members_activity', { p_company: S.cid }).catch(() => [])).forEach(x => { act[x.user_id] = x; if (x.email && !/@staff\.|@admin\.waad\.app$/.test(x.email)) mail[x.user_id] = x.email; });
+  const act = {}; act0.forEach(x => { act[x.user_id] = x; if (x.email && !/@staff\.|@admin\.waad\.app$/.test(x.email)) mail[x.user_id] = x.email; });
   const ended = m => m.employee_id && em[m.employee_id] && em[m.employee_id].end_date && em[m.employee_id].end_date < today();
   const stOf = m => ended(m) ? `<span class="badge">${esc(tr('انتهت خدمته'))}</span>` : m.must_change_password ? `<span class="badge wait">${esc(tr('لم يغيّر كلمة المرور المؤقتة'))}</span>`
     : act[m.user_id] && act[m.user_id].last_sign_in_at ? `<span class="badge ok">${esc(tr('نشط'))}</span>` : `<span class="badge wait">${esc(tr('لم يدخل بعد'))}</span>`;
   const pending = inv.filter(i => !i.accepted_at);
   const admin = has('owner', 'admin');
-  const mpr = isHR() ? await db.get('member_perms', { company_id: 'eq.' + S.cid }).catch(() => []) : [], mp = {}; mpr.forEach(x => (mp[x.user_id] = mp[x.user_id] || []).push(x.perm));
+  const mp = {}; mpr.forEach(x => (mp[x.user_id] = mp[x.user_id] || []).push(x.perm));
   const canAcc = m => isHR() && m.user_id !== S.session.user.id && m.role !== 'owner' && (has('owner', 'admin') || !rolesOf(m).some(r => r === 'hr' || r === 'admin'));
-  const brs = typeof branchesList === 'function' ? (await branchesList()).filter(b => b.active) : [];
+  const brs = br0.filter(b => b.active);
   page.innerHTML = `<div class="head"><div><h1>المستخدمون والدعوات</h1><div class="muted small">${esc('المالك يملك كل الصلاحيات، ويعيّن الموارد البشرية. الموارد البشرية تحدد صلاحيات كل موظف من زر «الصلاحيات».')}</div></div><button class="btn pri" id="ni">دعوة مستخدم</button></div>
     <h2>الدعوات المعلّقة</h2>${tbl([{ t: 'البريد', h: i => `<span class="num">${esc(i.email)}</span>` }, { t: 'الدور', h: i => esc(ROLES[i.role]) }, { t: 'سجل الموظف', h: i => esc(i.employee_id && em[i.employee_id] ? em[i.employee_id].full_name : '—') }, { t: 'رمز الدعوة', h: i => `<span class="code">${esc(i.code)}</span>` }, { t: '', h: i => `<button class="btn sm danger" data-rv="${i.id}">سحب</button>` }], pending, { empty: 'لا توجد دعوات معلّقة', onRow: true })}
     <div style="height:18px"></div><h2>المستخدمون</h2>${tbl([{ t: 'البريد / الدخول', h: m => mail[m.user_id] ? `<span class="num">${esc(mail[m.user_id])}</span>` : m.employee_id && em[m.employee_id] ? `<span class="muted small">${esc('بالرقم الوظيفي')}</span> <span class="num">${esc(em[m.employee_id].emp_no)}</span>` : '—' },
@@ -1119,9 +1051,9 @@ async function zatcaUnits(el, z, missing) {
 }
 VIEWS['#/settings'] = async page => {
   const co = S.company; const admin = has('owner', 'admin');
-  const fp = can('settings') ? await db.get('finance_permissions', { company_id: 'eq.' + S.cid }) : [];
-  const seeded = admin ? (await db.get('demo_seeds', { company_id: 'eq.' + S.cid }).catch(() => [])).length > 0 : false;
-  const hasEmps = admin ? (await db.get('employees', { company_id: 'eq.' + S.cid, select: 'id', limit: 1 }).catch(() => [])).length > 0 : true;
+  const [fp, sd0, he0] = await Promise.all([can('settings') ? db.get('finance_permissions', { company_id: 'eq.' + S.cid }) : [],   // one round (speed review 2026-12-19)
+    admin ? db.get('demo_seeds', { company_id: 'eq.' + S.cid, select: 'company_id' }).catch(() => []) : [], admin ? db.get('employees', { company_id: 'eq.' + S.cid, select: 'id', limit: 1 }).catch(() => []) : [1]]);
+  const seeded = admin && sd0.length > 0, hasEmps = !admin || he0.length > 0;
   const on = (r, p) => fp.some(x => x.role === r && x.perm === p);
   page.innerHTML = `<div class="head"><div><h1>إعدادات المنشأة</h1></div></div>
    ${admin ? `<div class="card"><h2>بيانات المنشأة</h2><p>رمز المنشأة لدخول الموظفين: <span class="code">${esc(co.code || '')}</span> <button type="button" class="btn sm" id="ccb">إرسال الرمز لبريدي / مشاركته</button></p><form id="cf" class="fg" novalidate>${field('الاسم', inp('name', co.name))}${field('الاسم بالإنجليزية', inp('name_en', co.name_en, 'dir="ltr"'))}${field('الرقم الضريبي', inp('vat_no', co.vat_no, 'dir="ltr" inputmode="numeric" maxlength="15"'))}${field('السجل التجاري', inp('cr_no', co.cr_no, 'dir="ltr" inputmode="numeric" maxlength="10"'))}${profileFields(co, false)}

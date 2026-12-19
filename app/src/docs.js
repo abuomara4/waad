@@ -9,7 +9,6 @@ const docName = d => d.doc_type === 'other' ? (d.title || DOC_T.other) : DOC_T[d
 // Art. 75: notice for an indefinite contract — 30 days from the worker, 60 from the employer (30 both ways if not paid monthly)
 const noticeTxt = c => c.contract_type === 'fixed' ? 'ينتهي بانتهاء مدته، ويُستحق التعويض عن المدة الباقية إذا أُنهي قبلها بلا سبب مشروع (م77)'
   : c.monthly_paid ? 'مهلة الإشعار: 30 يوما إذا أنهاه الموظف، و60 يوما إذا أنهته المنشأة (م75)' : 'مهلة الإشعار: 30 يوما من أي طرف (م75)';
-async function docAlertCount() { try { return (await db.rpc('doc_alerts', { p_company: S.cid, p_within: 30 })).filter(a => a.level === 'expired' || a.level === 'd30').length; } catch (e) { return 0; } }
 const docWaMsg = (a, e) => 'السلام عليكم ' + String(e.full_name || '').split(' ')[0] + '،\n' + (a.days_left < 0 ? 'انتهت ' : 'تنتهي ') + DOC_T[a.label] + (a.ref_no ? ' رقم ' + a.ref_no : '') + ' بتاريخ ' + a.due + '.\nنأمل تجهيز متطلبات التجديد والتواصل مع الموارد البشرية.\n' + S.company.name;
 // #9/#10 attachments widget: list, open, upload and delete files for one parent row (document or contract)
 // files chosen in a «new» form go up right after the record is saved (same limits as the attachments box)

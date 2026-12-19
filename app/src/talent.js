@@ -298,15 +298,16 @@ VIEWS['#/hrreports'] = async page => {
   if (!isHR() && !has('finance')) { page.innerHTML = '<div class="note">هذه الصفحة للموارد البشرية.</div>'; return; }
   accessNote('report', { ref: 'hrreports', label: 'تقارير الموارد البشرية' });
   const y = today().slice(0, 4), yAgo = addDays(today(), -365), in60 = addDays(today(), 60);
-  const [em, deps, reqs, lt, att, trs, cycles, revs] = await Promise.all([employeesMap(true), db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' }),
+  // one round (speed review 2026-12-19: the document alerts, probation ends and custody came one after the other after it)
+  const [em, deps, reqs, lt, att, trs, cycles, revs, docAl, pe0, custody] = await Promise.all([employeesMap(true), db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' }),
     db.get('requests', { company_id: 'eq.' + S.cid, kind: 'eq.leave', status: 'eq.approved', from_date: 'gte.' + y + '-01-01', select: 'sub,days,employee_id' }), LEAVE_TYPES(),
     isHR() ? db.get('training_attendees', { company_id: 'eq.' + S.cid }) : [], isHR() ? db.get('trainings', { company_id: 'eq.' + S.cid }) : [],
-    isHR() ? db.get('review_cycles', { company_id: 'eq.' + S.cid, order: 'period_end.desc' }) : [], isHR() ? db.get('reviews', { company_id: 'eq.' + S.cid, status: 'eq.approved' }) : []]);
+    isHR() ? db.get('review_cycles', { company_id: 'eq.' + S.cid, order: 'period_end.desc' }) : [], isHR() ? db.get('reviews', { company_id: 'eq.' + S.cid, status: 'eq.approved' }) : [],
+    isHR() ? db.rpc('doc_alerts', { p_company: S.cid, p_within: 60 }).catch(() => []) : [], db.rpc('probation_ends', { p_company: S.cid }).catch(() => []),
+    // #23 custody currently held by employees, for the HR report
+    isHR() ? db.get('custody_items', { company_id: 'eq.' + S.cid, status: 'eq.held', order: 'issued_on.desc' }).catch(() => []) : []]);
   const all = Object.values(em), act = all.filter(e => !e.end_date || e.end_date >= today());
-  const docAl = isHR() ? await db.rpc('doc_alerts', { p_company: S.cid, p_within: 60 }).catch(() => []) : [];
-  const pend = {}; (await db.rpc('probation_ends', { p_company: S.cid }).catch(() => [])).forEach(p => pend[p.employee_id] = p.effective_end);
-  // #23 custody currently held by employees, for the HR report
-  const custody = isHR() ? await db.get('custody_items', { company_id: 'eq.' + S.cid, status: 'eq.held', order: 'issued_on.desc' }).catch(() => []) : [];
+  const pend = {}; pe0.forEach(p => pend[p.employee_id] = p.effective_end);
   const custTotal = custody.reduce((a, c) => a + n0(c.value), 0);
   const gross = e => n0(e.basic) + n0(e.housing) + n0(e.transport);
   const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 + '%' : '—';

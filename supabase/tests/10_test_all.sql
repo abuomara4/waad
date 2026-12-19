@@ -11997,6 +11997,27 @@ select t.err($$select public.owner_company_create('منشأة الحادية ع�
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 
+-- speed (0295): the start in one request, the home figures in the database, the changes log cut before naming
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.app_start(:'cid') as st295 \gset
+select t.ok((:'st295'::jsonb->'comps') @> jsonb_build_array(jsonb_build_object('company_id', :'cid')) and :'st295'::jsonb->'c'->>'company_id' = :'cid',
+  'speed (0295): app_start returns the companies and opens the one asked for');
+select t.ok(:'st295'::jsonb->'ctx' = 'null'::jsonb or (jsonb_array_length(:'st295'::jsonb->'ctx') = 24 and :'st295'::jsonb->'ctx'->0->0->>'id' = :'cid'),
+  'speed (0295): app_start sends the 24 context reads of core.js ctxFetch, the company first');
+select t.ok((select f.emps = (select count(*) from public.employees e where e.company_id = :'cid' and e.end_date is null)
+   and f.sales = (select coalesce(sum(total), 0) from public.sales_invoices where company_id = :'cid' and status = 'posted') from public.home_figures(:'cid') f),
+  'speed (0295): the home figures equal the rows the owner can read');
+select t.ok((select count(*) <= 1000 from public.field_changes(:'cid', current_date - 30, current_date, null, null)), 'speed (0295): the changes log still answers, at most 1,000 rows');
+select set_config('request.jwt.claim.sub', :'u_emp', false);
+select t.ok((select f.emps = (select count(*) from public.employees e where e.company_id = :'cid' and e.end_date is null) from public.home_figures(:'cid') f),
+  'speed (0295): an employee''s home figures count only the rows the employee can read');
+select set_config('request.jwt.claim.sub', :'u_other', false);
+select t.ok(public.app_start(:'cid') is null, 'speed (0295): app_start answers nothing about a company the user does not belong to');
+select t.err($$select * from public.home_figures('$$ || :'cid' || $$')$$, '42501|مصرح', 'speed (0295): an outsider cannot read the home figures');
+select t.err($$select * from public.field_changes('$$ || :'cid' || $$', current_date - 30, current_date, null, null)$$, '42501|مصرح', 'speed (0295): an outsider cannot read the changes log');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

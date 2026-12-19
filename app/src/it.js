@@ -214,8 +214,9 @@ const IT_SECTIONS = [['desk', 'مكتب الخدمة', [['tickets', 'طلبات 
 VIEWS['#/it'] = async (page, arg, q) => {
   if (!itTeam()) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لفريق تقنية المعلومات. لطلب دعم فني افتح «الدعم الفني».'))} <a href="#/myit">${esc(tr('الدعم الفني'))}</a></div>`; return; }
   const tab = (q && q.get && q.get('t')) || 'tickets', sec = (IT_SECTIONS.find(s => s[2].some(x => x[0] === tab)) || IT_SECTIONS[0]);
+  const emP = employeesMap(); emP.catch(() => {});   // the staff list alongside the housekeeping (the alerts must follow it)
   await db.rpc('it_housekeep', { p_company: S.cid }).catch(() => {});
-  const [al, em] = await Promise.all([db.rpc('it_alerts', { p_company: S.cid }), employeesMap()]);
+  const [al, em] = await Promise.all([db.rpc('it_alerts', { p_company: S.cid }), emP]);
   const en = id => (em[id] || {}).full_name || '—', act = Object.values(em).filter(e => !e.end_date);
   const empSel = (n, v, req) => `<select name="${n}" ${req ? 'required' : ''}><option value="">—</option>${act.map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', v)).join('')}</select>`;
   const L = (a, f) => (a || []).map(f);

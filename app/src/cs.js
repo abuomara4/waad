@@ -56,10 +56,11 @@ const catName = (cats, id) => { const c = cats.find(x => x.id === id); if (!c) r
 const catOpts = (cats, v) => cats.filter(c => !c.parent_id && c.active).map(c => opt(c.id, LANG === 'en' && c.name_en || c.name, v) + cats.filter(s => s.parent_id === c.id && s.active).map(s => opt(s.id, '— ' + (LANG === 'en' && s.name_en || s.name), v)).join('')).join('');
 const pplOpts = (ppl, v) => ppl.map(e => opt(e.id, LANG === 'en' && e.name_en || e.name, v)).join('');
 async function csBase() {
-  const me = await csMe(); if (!me) return null;
-  const [ppl, teams, cats, ps] = await Promise.all([db.rpc('cs_people', { p_company: S.cid }).catch(() => []), db.get('cs_teams', { company_id: 'eq.' + S.cid, order: 'sort,name' }).catch(() => []),
+  // the team's lists go out with «who am I» (speed review 2026-12-19: they waited for it); only the customers depend on it
+  const meP = csMe(), [me, ppl, teams, cats, ps] = await Promise.all([meP, db.rpc('cs_people', { p_company: S.cid }).catch(() => []), db.get('cs_teams', { company_id: 'eq.' + S.cid, order: 'sort,name' }).catch(() => []),
     db.get('cs_categories', { company_id: 'eq.' + S.cid, order: 'sort,name' }).catch(() => []),
-    me.admin ? db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', select: 'id,name,phone,email', order: 'name' }).catch(() => []) : db.rpc('cs_ticket_parties', { p_company: S.cid }).catch(() => [])]);
+    meP.then(me => !me ? [] : me.admin ? db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', select: 'id,name,phone,email', order: 'name' }).catch(() => []) : db.rpc('cs_ticket_parties', { p_company: S.cid }).catch(() => []))]);
+  if (!me) return null;
   const pm = {}; (ps || []).forEach(p => pm[p.id] = p); const em = {}; (ppl || []).forEach(e => em[e.id] = e); const tmm = {}; teams.forEach(t => tmm[t.id] = t);
   return { me, ppl: ppl || [], em, teams, tmm, cats, ps: ps || [], pm };
 }
@@ -67,11 +68,13 @@ async function csBase() {
 /* ---------- the tickets ---------- */
 VIEWS['#/tickets'] = async (page, arg, q) => {
   if (arg) return csTicketPage(page, arg);
-  const b = await csBase(); if (!b) return csDeny(page);
-  await db.rpc('cs_run', { p_company: S.cid }).catch(() => null);   // due escalations and auto-closing for this company
   const st = (q && q.get('s')) || 'active', tf = (q && q.get('tm')) || '';
+  // due escalations and auto-closing for this company first, then the list; alongside the team's lists (one round fewer)
+  const [b, rows] = await Promise.all([csBase(), db.rpc('cs_run', { p_company: S.cid }).catch(() => null)
+    .then(() => st === 'problems' ? [] : db.get('service_tickets', Object.assign({ company_id: 'eq.' + S.cid, merged_into: 'is.null', order: 'created_at.desc', limit: 1000 }, tf ? { team_id: 'eq.' + tf } : {})).catch(e => ({ err: e })))]);
+  if (!b) return csDeny(page);
   if (st === 'problems') return csProblems(page, b);
-  const rows = await db.get('service_tickets', Object.assign({ company_id: 'eq.' + S.cid, merged_into: 'is.null', order: 'created_at.desc', limit: 1000 }, tf ? { team_id: 'eq.' + tf } : {}));
+  if (rows.err) throw rows.err;
   const ls = rows.filter(t => st === 'all' || (st === 'active' ? !['resolved', 'closed'].includes(t.status) : st === 'mine' ? t.assigned_to && t.assigned_to === b.me.emp && !['resolved', 'closed'].includes(t.status)
     : st === 'late' ? csLate(t) : st === 'resolved' ? ['resolved', 'closed'].includes(t.status) : t.status === st));
   const TABS = [['active', 'المفتوحة'], ['mine', 'المسندة إليّ'], ['late', 'المتأخرة'], ['waiting', 'بانتظار العميل'], ['resolved', 'حُلّت'], ['all', 'الكل'], ['problems', 'المشكلات']];
@@ -320,10 +323,11 @@ async function rmaForm({ ticket, b }) {
     { onOk: async f => { const id = await db.rpc('cs_rma_save', { p_company: S.cid, p_id: null, p_doc: Object.assign(f, { ticket: ticket ? ticket.id : null }) }); location.hash = '#/rma?id=' + id; } });
 }
 VIEWS['#/rma'] = async (page, arg, q) => {
-  const b = await csBase(); if (!b) return csDeny(page);
   const f = (q && q.get('f')) || 'open';
-  const [rows, items, whs] = await Promise.all([db.get('cs_rma', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 1000 }), db.get('items', { company_id: 'eq.' + S.cid, select: 'id,code,name,type,track_serial,sale_price', order: 'code' }).catch(() => []),
+  const [b, rows, items, whs] = await Promise.all([csBase(), db.get('cs_rma', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 1000 }).catch(e => Object.assign([], { err: e })), db.get('items', { company_id: 'eq.' + S.cid, select: 'id,code,name,type,track_serial,sale_price', order: 'code' }).catch(() => []),
     db.get('warehouses', { company_id: 'eq.' + S.cid, active: 'is.true', select: 'id,name', order: 'name' }).catch(() => [])]);
+  if (!b) return csDeny(page);
+  if (rows.err) throw rows.err;
   const im = {}; items.forEach(i => im[i.id] = i);
   const ls = rows.filter(r => f === 'all' || (f === 'open' ? !['closed', 'rejected', 'returned'].includes(r.status) : r.vendor_claim !== 'none' && !['credited', 'rejected'].includes(r.vendor_claim)));
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الإرجاع والإصلاح'))}</h1><div class="muted">${esc(tr('استلام الجهاز المعيب وتتبعه حتى إعادته، وقطع الغيار من المخزون، والوحدة البديلة، ومطالبة المورد بالضمان.'))}</div></div><button class="btn pri" id="rmn">+ ${esc(tr('أمر إرجاع'))}</button></div>
@@ -397,8 +401,9 @@ VIEWS['#/cscontracts'] = async page => {
 
 /* ---------- complaints received through an authority ---------- */
 VIEWS['#/complaints'] = async (page, arg, q) => {
-  const b = await csBase(); if (!b || !b.me.admin) return csDeny(page);
-  const [rows, cst] = await Promise.all([db.get('cs_reg_complaints', { company_id: 'eq.' + S.cid, order: 'received_on.desc' }), db.get('cs_settings', { company_id: 'eq.' + S.cid }).catch(() => [])]);
+  const [b, rows, cst, tks] = await Promise.all([csBase(), db.get('cs_reg_complaints', { company_id: 'eq.' + S.cid, order: 'received_on.desc' }).catch(() => []), db.get('cs_settings', { company_id: 'eq.' + S.cid }).catch(() => []),
+    db.get('service_tickets', { company_id: 'eq.' + S.cid, kind: 'eq.complaint', select: 'id,no,subject', order: 'created_at.desc', limit: 300 }).catch(() => [])]);   // one round
+  if (!b || !b.me.admin) return csDeny(page);
   const rd = (cst[0] || {}).reg_due_days || {};
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الشكاوى عبر الجهات'))}</h1><div class="muted">${esc(tr('شكاوى العملاء التي تصل عبر جهة رسمية: رقمها لدى الجهة، ومهلة الرد، والرد، والنتيجة.'))}</div></div><button class="btn pri" id="rgn">+ ${esc(tr('شكوى'))}</button></div>
     <div class="note small">${esc(tr('لا يحدد وعد مهلا نظامية للرد: اكتب المهلة كما وردت من الجهة، أو ضع مهلة منشأتك لكل جهة في إعدادات خدمة العملاء بعد التحقق منها لدى الجهة المختصة.'))}</div>
@@ -406,7 +411,6 @@ VIEWS['#/complaints'] = async (page, arg, q) => {
       { t: 'العميل', h: r => `<span data-nt>${esc((b.pm[r.party_id] || {}).name || r.complainant || '—')}</span>` }, { t: 'الاستلام', h: r => fdate(r.received_on) },
       { t: 'آخر موعد للرد', h: r => r.due_on ? `<span class="${r.status === 'open' && r.due_on <= today() ? 'bad' : ''}">${fdate(r.due_on)}</span>` : '—' },
       { t: 'النتيجة', h: r => esc(tr(REG_O[r.outcome])) }, { t: 'الحالة', h: r => `<span class="badge ${REG_S[r.status][1]}">${esc(tr(REG_S[r.status][0]))}</span>` }], rows, { empty: 'لا توجد شكاوى', onRow: true, cards: true })}`;
-  const tks = await db.get('service_tickets', { company_id: 'eq.' + S.cid, kind: 'eq.complaint', select: 'id,no,subject', order: 'created_at.desc', limit: 300 }).catch(() => []);
   const form = r => modal(r ? r.no : tr('شكوى جديدة'), `<div class="fg">${field('الجهة', `<select name="authority">${Object.entries(REG_A).map(([k, x]) => opt(k, tr(x) + (rd[k] ? ` (${rd[k]} ${tr('يوما')})` : ''), r ? r.authority : 'moc')).join('')}</select>`)}
       ${field('اسم الجهة (إن كانت أخرى)', inp('authority_name', r && r.authority_name, 'maxlength="120"'))}${field('رقم الشكوى لدى الجهة', inp('ref', r && r.authority_ref, 'maxlength="100"'))}
       ${field('العميل', `<select name="party"><option value="">—</option>${b.ps.map(p => opt(p.id, p.name, r && r.party_id)).join('')}</select>`)}${field('اسم الشاكي', inp('complainant', r && r.complainant, 'maxlength="150"'))}

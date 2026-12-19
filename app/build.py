@@ -145,6 +145,7 @@ const WAAD_SPLIT = true;
 {EN_LAZY}
 {CHUNKS_JS}
 {r('core.js')}
+{r('home.js')}
 applyLang();
 boot();
 </script>
