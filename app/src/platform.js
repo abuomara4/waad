@@ -681,9 +681,9 @@ async function deletionsLog() {
 
 /* ---------- home: what needs the team today ---------- */
 PV.home = async page => {
-  const [rows, st, visits, pays, tks, pq, opw, pk] = await Promise.all([db.rpc('platform_companies'), db.rpc('platform_get_settings'),
+  const [rows, st, visits, pays, tks, pq, opw, pk, ka] = await Promise.all([db.rpc('platform_companies'), db.rpc('platform_get_settings'),
     db.rpc('platform_site_stats', { p_days: 7 }).catch(() => []), db.rpc('platform_payments_list', { p_from: MONTH0(), p_to: today() }).catch(() => []), db.rpc('platform_tickets', { p_status: 'open' }).catch(() => []),
-    db.rpc('platform_purge_queue').catch(() => []), db.rpc('platform_owner_pw_requests').catch(() => []), db.rpc('platform_contracts_current').catch(() => [])]);   // 0218, 0300: owners who forgot their password (support permission)
+    db.rpc('platform_purge_queue').catch(() => []), db.rpc('platform_owner_pw_requests').catch(() => []), db.rpc('platform_contracts_current').catch(() => []), db.rpc('platform_contracts_archived').catch(() => [])]);   // 0218, 0300, 0301: owners who forgot their password (support permission)
   const purgeDue = pq.filter(x => x.due).map(x => Object.assign({}, rows.find(c => c.company_id === x.company_id) || { company_id: x.company_id, name: x.name }, { ended_on: x.ended_on, purge_on: x.purge_on }));
   const t0 = today(), pending = rows.filter(c => c.status === 'pending');
   const trialEnd = rows.filter(c => c.status === 'trial' && c.trial_ends && c.trial_ends >= t0 && c.trial_ends <= dayAgo(-3));
@@ -711,11 +711,18 @@ PV.home = async page => {
       ${purgeDue.length ? list('بانتظار قرار الحذف', 'مرّ 60 يوما على انتهائها دون تجديد، ونبّهنا المالك قبلها بالإيميل. لا يُحذف شيء إلا بقرارك: افتح المنشأة واحذفها أو مدّد المهلة.', purgeDue,
         [nameCol, { t: 'انتهت', h: c => `<span class="num">${esc(c.ended_on)}</span>` }]) : ''}
       ${list('عقود تنتهي خلال 30 يوما', 'جهّز عقد التجديد الورقي وتواصل مع العميل لتوقيعه.', kEnd, [nameCol, { t: 'رقم العقد', h: c => `<span class="num" dir="auto">${esc(c.contract_no)}</span>` },
-        { t: 'ينتهي', h: c => `<span class="num">${esc(c.ends_on)}</span><div class="small muted">${esc(tr('باقي'))} <span class="num">${daysLeft(c.ends_on)}</span> ${esc(tr('يوم'))}</div>` }])}</div>`;
+        { t: 'ينتهي', h: c => `<span class="num">${esc(c.ends_on)}</span><div class="small muted">${esc(tr('باقي'))} <span class="num">${daysLeft(c.ends_on)}</span> ${esc(tr('يوم'))}</div>` }])}
+      ${ka.length ? `<div class="card"><h2>${esc(tr('عقود منشآت محذوفة'))} <span class="badge num">${ka.length}</span></h2><p class="muted small">${esc(tr('تبقى العقود الموقّعة وصورها بعد حذف المنشأة نهائيا، للاطلاع فقط.'))}</p>
+        ${tbl([{ t: 'المنشأة', h: k => `<b data-nt>${esc(k.name || '—')}</b>` }, { t: 'رقم العقد', h: k => `<span class="num" dir="auto">${esc(k.contract_no)}</span>` },
+          { t: 'المدة', h: k => `<span class="num">${esc(k.starts_on)}</span> ← ${k.ends_on ? `<span class="num">${esc(k.ends_on)}</span>` : esc(tr('بدون نهاية'))}` },
+          { t: 'الصورة الموقّعة', h: k => k.files.length ? k.files.map(x => `<a href="#" data-pcf="${esc(x.id)}">${esc(x.file_name)}</a>`).join('<br>') : '—' }], ka)}</div>` : ''}</div>`;
   const all = [...pending, ...trialEnd, ...subEnd7, ...ended];
   $$('.g2p .card', page).forEach((card, i) => bindRows(card, [pending, trialEnd, subEnd7, ended, ...(purgeDue.length ? [purgeDue] : []), kEnd][i] || [], c => { location.hash = '#/company/' + c.company_id; }));
   bindQuick(page, all, st);
   bindOwnerPw(page, opw);
+  $$('[data-pcf]', page).forEach(a => a.onclick = async ev => { ev.preventDefault(); ev.stopPropagation();   // 0301: scans of deleted companies' contracts
+    try { const f = await fileBytes('platform_contract_files', a.dataset.pcf); const u = URL.createObjectURL(new Blob([f.u], { type: f.mime || 'application/octet-stream' }));
+      if (!window.open(u, '_blank', 'noopener')) anSave(new Blob([f.u], { type: f.mime }), f.name || 'contract'); setTimeout(() => URL.revokeObjectURL(u), 60000); } catch (e) { toast(e.message); } });
   $$('.g2p a.btn', page).forEach(a => a.addEventListener('click', ev => ev.stopPropagation()));   // contact links do not open the company
 };
 

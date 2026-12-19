@@ -12956,6 +12956,19 @@ reset role;
 select set_config('request.jwt.claim.sub', :'u_fin', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
 select t.ok(public.my_contract(:'c300') is null, 'contracts (0300): an outsider sees no contract');
 reset role;
+-- 0301: a company deleted for good keeps its paper contracts and scans (a legal record), with its name, listed read-only
+select set_config('waad.purge', 'on', false);
+delete from public.companies where id = :'c300';
+select set_config('waad.purge', '', false);
+select t.ok((select count(*) = 2 and bool_and(company_name = 'منشأة العقد الورقي') from public.platform_contracts where company_id = :'c300')
+  and (select count(*) = 1 from public.platform_contract_files where company_id = :'c300'), 'contracts (0301): deleting the company keeps its contracts, scans and name');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select t.ok((select count(*) = 2 from jsonb_array_elements(public.platform_contracts_archived()) x where x->>'company_id' = :'c300' and x->>'name' = 'منشأة العقد الورقي'),
+  'contracts (0301): the admin site lists the contracts of deleted companies');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select t.err($$select public.platform_contracts_archived()$$, '42501|غير مصرح', 'contracts (0301): a company user cannot list archived contracts');
+reset role;
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

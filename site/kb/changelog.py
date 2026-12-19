@@ -2,6 +2,10 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('20 ديسمبر 2026', '20 December 2026', [
+  ('العقود الورقية تبقى بعد حذف المنشأة (0301): العقد الموقّع وصورته سجل قانوني، فيبقيان محفوظين باسم المنشأة إذا حُذفت نهائيا، ويظهران في موقع الإدارة تحت «عقود منشآت محذوفة» للاطلاع فقط.',
+   'Paper contracts outlive the company (0301): a signed contract and its scan are a legal record, so they stay, under the company\'s name, when the company is deleted for good, listed read-only in the admin site under «Contracts of deleted companies».'),
+ ]),
  ('19 ديسمبر 2026', '19 December 2026', [
   ('العقود الورقية (0300): المنشأة الجديدة تنتظر اعتماد فريق وعد، وتظهر لها رسالة بأن الفريق سيتواصل معها لتوقيع العقد وتفعيل الحساب؛ يسجّل الفريق عند القبول أو بعده رقم العقد وتاريخ توقيعه وبدايته ونهايته (أو مدته بالأشهر) مع صورة العقد الموقّع، والتجديد عقد جديد يبقى معه السابق في السجل؛ تنبيه للفريق قبل نهاية العقد بشهر، ويرى مالك المنشأة رقم عقده وتواريخه في صفحة الاشتراك.',
    'Paper contracts (0300): a new company waits for the Waad team\'s approval and is told the team will contact it to sign the contract and activate the account; at approval or later the team records the contract number, signing date, start and end (or length in months) with the signed scan, and a renewal is a new contract with the previous one kept; the team is alerted a month before a contract ends, and the company owner sees the contract number and dates on the subscription page.'),

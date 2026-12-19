@@ -7964,6 +7964,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تبرع	Donation
 تبقى أسعاركم مختومة حتى ينتهي التقييم الفني	Your prices stay sealed until the technical evaluation ends
 تبقى الإقرارات السابقة محفوظة مع إصدارها	Earlier acknowledgements stay kept with their version
+تبقى العقود الموقّعة وصورها بعد حذف المنشأة نهائيا	Signed contracts and their scans stay after a company is deleted for good
 تبقى المنشأة كما هي ببياناتها واشتراكها	The company stays as it is, with its data and subscription
 تبقى ملتزما بالعمل خلال هذه المدة	You remain bound to work during this period
 تبقى ملتزماً بالعمل خلال هذه المدة	You remain bound to work during this period
@@ -12585,6 +12586,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 عقود مع العملاء	Customer contracts
 عقود مع الموردين	Supplier contracts
 عقود مقاولي الباطن	Subcontracts
+عقود منشآت محذوفة	Contracts of deleted companies
 عكس	Reverse
 عكس آلي	Automatic reversal
 عكس إعادة تقييم العملات	Currency revaluation reversed
@@ -14954,6 +14956,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 للاستماع وفهم وضعه	To listen and understand their situation
 للاطلاع على الفواتير وكشف الحساب	Your invoices and statement
 للاطلاع عليه وقبوله أو رفضه	To view, accept or reject it
+للاطلاع فقط	view only
 للاطلاع والاعتماد	To review and approve
 للبوابة والتصويت	for the portal and voting
 للتأكيد اكتب اسم المنشأة كما هو	To confirm, type the company name exactly
