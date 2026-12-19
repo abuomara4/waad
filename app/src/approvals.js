@@ -41,7 +41,8 @@ VIEWS['#/docappr'] = async (page, arg, q) => {
     modal(r.no, apView(r, mem, acts) + (actions || ''), { wide: true, ok: null });
     const d = $('#dlg');
     const ok = $('#apok', d), no = $('#apno', d), ex = $('#apex', d), cn = $('#apcn', d);
-    if (ok) ok.onclick = async () => { try { const s = await db.rpc('appr_act', { p_id: r.id, p_ok: true, p_note: blank($('#apnote', d).value.trim()) }); toast(tr(s === 'approved' ? 'اكتمل الاعتماد' : 'اعتمدت، وانتقل للخطوة التالية')); d.close(); route(); } catch (e) { toast(e.message); } };
+    // 0293: the sole owner approves every step at once (appr_act_solo)
+    if (ok) ok.onclick = async () => { try { const nt = blank($('#apnote', d).value.trim()), s = typeof soloOne === 'function' && soloOne() ? await db.rpc('appr_act_solo', { p_id: r.id, p_note: nt }) : await db.rpc('appr_act', { p_id: r.id, p_ok: true, p_note: nt }); toast(tr(s === 'approved' ? 'اكتمل الاعتماد' : 'اعتمدت، وانتقل للخطوة التالية')); d.close(); route(); } catch (e) { toast(e.message); } };
     if (no) no.onclick = async () => { try { await db.rpc('appr_act', { p_id: r.id, p_ok: false, p_note: $('#apnote', d).value.trim() }); toast(tr('رُفض الطلب')); d.close(); route(); } catch (e) { toast(e.message); } };
     if (ex) ex.onclick = async () => { try { await db.rpc('appr_execute', { p_id: r.id }); toast(tr('صدر المستند')); d.close(); route(); } catch (e) { toast(e.message); } };
     if (cn) cn.onclick = async () => { try { await db.rpc('appr_cancel', { p_id: r.id }); toast(tr('أُلغي الطلب')); d.close(); route(); } catch (e) { toast(e.message); } }; };

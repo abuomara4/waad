@@ -234,7 +234,7 @@ const countCard = (title, list) => `<div class="card"><h2>${esc(tr(title))}</h2>
 /* each company's use in counts and dates only (0183): who may leave, who needs a call */
 // reference companies (0209): the owners who agreed to a call, a story or their name on the site; counts only
 PV.references = async page => {
-  const rows = await db.rpc('platform_references'), IND = { trade: 'تجارة', contracting: 'مقاولات', services: 'خدمات', food: 'مطاعم وأغذية', industry: 'صناعة', health: 'صحة', education: 'تعليم وتدريب', tech: 'تقنية', other: 'أخرى' };
+  const rows = await db.rpc('platform_references'), IND = { realestate: 'عقار', transport: 'نقل وخدمات لوجستية', hospitality: 'ضيافة وسياحة', nonprofit: 'قطاع غير ربحي', trade: 'تجارة', contracting: 'مقاولات', services: 'خدمات', food: 'مطاعم وأغذية', industry: 'صناعة', health: 'صحة', education: 'تعليم وتدريب', tech: 'تقنية', other: 'أخرى' };
   const yes = (b, t) => b ? `<span class="badge ok">${esc(tr(t))}</span>` : '';
   page.innerHTML = `<h1>${esc(tr('المنشآت المرجعية'))}</h1><p class="muted small">${esc(tr('مالكون وافقوا من إعدادات منشآتهم على اتصال من عميل محتمل أو قصة أو ذكر الاسم. اختر لكل عميل منشأة بحجمه ونشاطه. الأعداد فقط، دون أي بيانات من المنشأة.'))}</p>
     <div class="card">${tbl([{ t: 'المنشأة', h: r => `<a href="#/company/${r.id}">${esc(r.name)}</a><div class="small muted">${esc([IND[r.industry] ? tr(IND[r.industry]) : '', r.city || '', r.size ? r.size + ' ' + tr('موظف') : ''].filter(Boolean).join(' · '))}</div>` },

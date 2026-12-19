@@ -728,3 +728,8 @@ html[lang=en] .tl .ar,html.xl .tl .ar,html:not([lang=en]):not(.xl) .tl .en{displ
 /* Chinese: named CJK families before the system fallback, which Chromium's PDF printing on a Mac did not draw (the payslip lost its labels) */
 html[lang=zh] body,html[lang=zh] .a4,html[lang=zh] button,html[lang=zh] input,html[lang=zh] select,html[lang=zh] textarea,:lang(zh){font-family:WaadSAR,"Inter","Hiragino Sans GB","PingFang SC","Heiti SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC","Source Han Sans SC","WenQuanYi Micro Hei","IBM Plex Sans Arabic",system-ui,Tahoma,Arial,sans-serif}
 #hb{min-width:34px}
+/* 0293 guided tours (tours.js): the highlighted element and the step card */
+.tourhl{position:fixed;z-index:9998;border-radius:10px;box-shadow:0 0 0 9999px rgba(15,23,42,.45);outline:2px solid var(--acc,#0f766e);pointer-events:none;transition:all .15s}
+.tourpop{position:fixed;z-index:9999;max-width:360px;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+@media (max-width:759px){.tourpop{max-width:none}}
+@media (prefers-reduced-motion:reduce){.tourhl{transition:none}}

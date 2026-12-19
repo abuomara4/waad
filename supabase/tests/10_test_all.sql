@@ -3,7 +3,7 @@
 \set QUIET 1
 set client_min_messages = notice;
 -- most tests create a company and use it at once: approval of new companies (0068) is tested on its own below
-update public.platform_settings set require_approval = false, require_admin_mfa = false;   -- (0071 is tested on its own below)
+update public.platform_settings set require_approval = false, require_admin_mfa = false, grace_days = 0, after_grace = 'closed';   -- (0071 is tested on its own below; 0292: grace and read-only too)
 
 -- ---------- test helpers ----------
 create schema t;
@@ -11638,6 +11638,362 @@ select t.ok((select count(*) = 0 from public.legal_matters) and (select count(*)
 reset role;
 update public.company_subscriptions set status = 'trial', plan_id = null where company_id = :'clg';
 reset role;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+-- ================= 0292: renewal — reminders, grace and read-only, year in review, health score, feedback, ideas, team calls =================
+update public.platform_settings set grace_days = 14, after_grace = 'readonly';   -- the tests above run with no grace period (the earlier rule)
+insert into auth.users(id, email) values
+ ('00000000-0000-0000-0292-000000000001','owner292@test'), ('00000000-0000-0000-0292-000000000002','admin292@test'),
+ ('00000000-0000-0000-0292-000000000003','emp292@test'), ('00000000-0000-0000-0292-000000000009','out292@test');
+\set uro '00000000-0000-0000-0292-000000000001'
+\set ura '00000000-0000-0000-0292-000000000002'
+\set ure '00000000-0000-0000-0292-000000000003'
+\set urx '00000000-0000-0000-0292-000000000009'
+select set_config('request.jwt.claim.sub', :'uro', false); set role authenticated;
+select public.create_company('منشأة اختبار التجديد 0292') as crn \gset
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, hire_date, basic, housing, transport, iban)
+ values (:'crn','1','مالك منشأة التجديد','1000000292',true,'m','2015-01-01',20000,5000,1000,'SA0380000000608010167519') returning id as ero \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic, housing, transport)
+ values (:'crn','2','موظف منشأة التجديد',true,'m','2020-01-01',6000,1500,400) returning id as ere \gset
+update public.members set employee_id = :'ero' where company_id = :'crn' and user_id = :'uro';
+insert into public.members(company_id, user_id, role) values (:'crn', :'ura', 'admin');
+insert into public.members(company_id, user_id, role, employee_id) values (:'crn', :'ure', 'employee', :'ere');
+reset role;
+select set_config('request.jwt.claim.sub', :'urx', false); set role authenticated;
+select public.create_company('منشأة دخيلة 0292') as crx \gset
+reset role;
+update public.company_subscriptions set status = 'active', trial_ends = null, sub_ends = public.riyadh_today() + 30 where company_id = :'crn';
+
+-- pure functions
+select t.ok(public.renew_stage(29, '{60,30,14,7,1}') = 30 and public.renew_stage(60, '{60,30,14,7,1}') = 60 and public.renew_stage(0, '{60,30,14,7,1}') = 1
+  and public.renew_stage(61, '{60,30,14,7,1}') is null and public.renew_stage(-1, '{60,30,14,7,1}') is null, 'renewal (0292): the reminder stage is the smallest reminder day not below the days left');
+select t.eq(public.value_hours('{"payslips":10,"requests":3,"other":5,"plan":"x"}', '{"payslips":6,"requests":8}'), 1.4, 'renewal (0292): hours saved = Σ count × minutes ÷ 60, only items with a factor');
+select t.ok(public.health_score(10, 5, 3, 5, 5, 2, 2, true, 0) = 100 and public.health_score(10, 0, null, 5, 0, 1, 0, false, 3) = 0
+  and public.health_score(4, 1, 10, 4, 2, 1, 1, true, 1) = 64, 'renewal (0292): the health score weights activity 40, adoption 30, habits 20, start and support 10');
+
+-- R1: reminders for a yearly subscription (no payment row = set by the team = yearly)
+select set_config('request.jwt.claim.sub', :'uro', false); set role authenticated;
+select t.ok((select r->>'phase' = 'live' and (r->>'days')::int = 30 and (r->>'yearly')::boolean and (r->>'stage')::int = 30 and (r->>'value_due')::boolean
+  from (select public.my_renewal(:'crn') r) x), 'renewal (0292): 30 days before a yearly end the owner gets the 30-day stage and the year in review');
+reset role;
+select set_config('request.jwt.claim.sub', :'ure', false); set role authenticated;
+select t.ok((select r->>'phase' = 'live' and not (r ? 'days') and not (r ? 'stage') from (select public.my_renewal(:'crn') r) x), 'renewal (0292): an employee learns only the phase, not the reminders');
+reset role;
+select set_config('request.jwt.claim.sub', :'urx', false); set role authenticated;
+select t.err($$select public.my_renewal('$$ || :'crn' || $$')$$, '42501|مصرح', 'renewal (0292): an outsider cannot read another company''s renewal');
+reset role;
+insert into public.platform_payments(company_id, amount, paid_on, days) values (:'crn', 999, public.riyadh_today(), 30);
+select t.ok(not public.sub_yearly(:'crn'), 'renewal (0292): a monthly payment makes it a monthly subscription (no yearly reminders)');
+insert into public.platform_payments(company_id, amount, paid_on, days) values (:'crn', 9990, public.riyadh_today(), 365);
+select t.ok(public.sub_yearly(:'crn'), 'renewal (0292): the latest payment covering a year makes it yearly again');
+select t.ok(exists(select 1 from jsonb_array_elements(public.renew_notices_due()) x where x->>'company_id' = :'crn' and x->>'kind' = 'renew' and (x->>'stage')::int = 30)
+  and exists(select 1 from jsonb_array_elements(public.renew_notices_due()) x where x->>'company_id' = :'crn' and x->>'kind' = 'value' and (x->'facts') ? 'payslips'),
+  'renewal (0292): the e-mail job finds the 30-day reminder and the year in review with its counts');
+select public.renew_notice_sent(:'crn', public.riyadh_today() + 30, 'renew', 30);
+select t.ok(not exists(select 1 from jsonb_array_elements(public.renew_notices_due()) x where x->>'company_id' = :'crn' and x->>'kind' = 'renew'), 'renewal (0292): each reminder is sent once');
+select t.ok(not exists(select 1 from jsonb_array_elements(public.renew_notices_due()) x where x->>'company_id' = :'crx'), 'renewal (0292): a trial gets no yearly reminder');
+
+-- R7: the annual review call is due 60 days before a yearly end
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select t.ok((select (r->>'review_due')::boolean and (r->>'score')::int between 0 and 100 and r->'setup'->>'employees' = 'true'
+  from jsonb_array_elements(public.platform_health()) r where r->>'id' = :'crn'), 'health (0292): the admin site lists the company with its score and the review call due');
+select public.platform_touch_add(:'crn', 'review', 'مراجعة سنوية: يستخدم الرواتب ولم يبدأ المخزون', 'تدريب على المخزون', public.riyadh_today() + 7) \g /dev/null
+select t.ok((select not (r->>'review_due')::boolean from jsonb_array_elements(public.platform_health()) r where r->>'id' = :'crn')
+  and jsonb_array_length(public.platform_touches_of(:'crn')) = 1, 'health (0292): a recorded review call clears it');
+select t.ok(not exists(select 1 from jsonb_array_elements(public.platform_health()) r where r ? 'employees_list' or r ? 'email' or r ? 'phone'), 'health (0292): counts and dates only, no company records');
+reset role;
+select set_config('request.jwt.claim.sub', :'uro', false); set role authenticated;
+select t.err($$select public.platform_health()$$, '42501|مصرح', 'health (0292): a company owner cannot open the health list');
+select t.err($$select public.platform_touch_add('$$ || :'crn' || $$', 'review')$$, '42501|صلاحية|مصرح', 'health (0292): nor record a call');
+reset role;
+
+-- R9: onboarding follow-up — 14 days in without a first payroll
+update public.companies set created_at = now() - interval '40 days' where id = :'crn';
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select t.ok((select (r->>'onboarding_due')::boolean and r->'setup'->>'iban' = 'true' and r->'setup'->>'payroll' = 'false' from jsonb_array_elements(public.platform_health()) r where r->>'id' = :'crn'),
+  'onboarding (0292): employees and IBANs but no approved payroll after 14 days: the team is asked to call');
+select public.platform_touch_add(:'crn', 'onboarding', 'اتصلنا وشرحنا أول مسير') \g /dev/null
+select t.ok((select not (r->>'onboarding_due')::boolean from jsonb_array_elements(public.platform_health()) r where r->>'id' = :'crn'), 'onboarding (0292): a recorded call clears the follow-up');
+reset role;
+
+-- R4: a weekly snapshot, and a drop of 20 points shows
+select t.ok((public.health_snapshot()->>'inserted')::int >= 1 and (public.health_snapshot()->>'inserted')::int = 0, 'health (0292): one snapshot per company and week');
+update public.platform_health_snap set week = week - 7, score = 100 where company_id = :'crn';
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select t.ok((select (r->>'drop')::boolean and (r->>'prev_score')::int = 100 from jsonb_array_elements(public.platform_health()) r where r->>'id' = :'crn'), 'health (0292): a fall of 20 points or more since last week is flagged');
+reset role;
+
+-- R6: the subscriber's opinion (every 90 days, after the first 30)
+select set_config('request.jwt.claim.sub', :'uro', false); set role authenticated;
+select t.ok((public.my_renewal(:'crn')->>'feedback_due')::boolean, 'feedback (0292): after 30 days the owner is asked how Waad is doing');
+select public.waad_feedback_send(:'crn', 'pulse', 9, '{}', 'الرواتب ممتازة');
+select t.ok(not (public.my_renewal(:'crn')->>'feedback_due')::boolean, 'feedback (0292): once answered it waits 90 days');
+reset role;
+select set_config('request.jwt.claim.sub', :'ure', false); set role authenticated;
+select t.err($$select public.waad_feedback_send('$$ || :'crn' || $$', 'pulse', 2)$$, '42501|مصرح', 'feedback (0292): only the owner and admins answer for the company');
+reset role;
+
+-- R3: the year in review
+select set_config('request.jwt.claim.sub', :'ura', false); set role authenticated;
+select t.ok((select (r->>'employees')::int = 2 and (r->>'hours')::numeric >= 0 and r->'factors' ? 'payslips' from (select public.year_review(:'crn') r) x), 'year in review (0292): an admin reads the year''s counts and the estimate with its factors');
+select t.err($$select public.renewal_factors_set('$$ || :'crn' || $$', '{"payslips":10}')$$, '42501|مصرح', 'year in review (0292): only the owner changes the minutes per item');
+reset role;
+select set_config('request.jwt.claim.sub', :'uro', false); set role authenticated;
+select t.ok((public.renewal_factors_set(:'crn', '{"payslips":10}')->>'payslips')::numeric = 10 and (public.year_review(:'crn')->'factors'->>'requests')::numeric = 8,
+  'year in review (0292): the owner''s minutes replace Waad''s default for that item only');
+select t.err($$select public.renewal_factors_set('$$ || :'crn' || $$', '{"fines":1000}')$$, 'invalid factor', 'year in review (0292): no new kind of figure can be added');
+reset role;
+select set_config('request.jwt.claim.sub', :'ure', false); set role authenticated;
+select t.err($$select public.year_review('$$ || :'crn' || $$')$$, '42501|مصرح', 'year in review (0292): an employee cannot read it');
+reset role;
+
+-- R2: grace period with full access, then read-only
+update public.company_subscriptions set sub_ends = public.riyadh_today() - 3 where company_id = :'crn';
+select set_config('request.jwt.claim.sub', :'uro', false); set role authenticated;
+select t.ok(public.my_renewal(:'crn')->>'phase' = 'grace' and (public.my_renewal(:'crn')->>'grace_until')::date = public.riyadh_today() + 11
+  and (public.my_renewal(:'crn')->>'churn_ask')::boolean, 'grace (0292): three days after the end the company is in its 14-day grace period, and the owner is asked why');
+insert into public.job_grades(company_id, code, name, min_basic, max_basic) values (:'crn', 'G1', 'درجة فترة السماح', 1, 2);
+select t.ok((select count(*) = 1 from public.job_grades where company_id = :'crn'), 'grace (0292): full access during the grace period (writes still work)');
+select public.waad_feedback_send(:'crn', 'churn', null, '{price,not_used}', 'السعر مرتفع لحجمنا');
+select t.ok(not (public.my_renewal(:'crn')->>'churn_ask')::boolean, 'grace (0292): «why not renew» is asked once per end date');
+reset role;
+select t.ok(exists(select 1 from jsonb_array_elements(public.renew_notices_due()) x where x->>'company_id' = :'crn' and x->>'kind' = 'grace'), 'grace (0292): the owner is e-mailed when the grace period starts');
+update public.company_subscriptions set sub_ends = public.riyadh_today() - 20 where company_id = :'crn';
+select t.ok(public.module_on(:'crn', 'hr') and public.co_readonly(:'crn') and (select public.sub_phase(s) = 'readonly' from public.company_subscriptions s where company_id = :'crn'),
+  'read-only (0292/0294): after the grace period the company is read-only and its modules stay open for reading');
+-- a payroll issued before the end (written by the server: no signed-in user)
+select set_config('request.jwt.claim.sub', '', false);
+insert into public.payroll_runs(company_id, year, month) values (:'crn', 2026, 11) returning id as rrun \gset
+insert into public.payroll_lines(run_id, employee_id, basic, housing, transport, gross, net) values (:'rrun', :'ere', 6000, 1500, 400, 7900, 7900);
+update public.payroll_runs set status = 'approved', approved_at = now() where id = :'rrun';
+select t.ok((select count(*) = 1 from public.payroll_lines where run_id = :'rrun'), 'read-only (0294): server jobs (no signed-in user) still write');
+select set_config('request.jwt.claim.sub', :'uro', false); set role authenticated;
+select t.ok((select count(*) = 1 from public.job_grades where company_id = :'crn') and (select count(*) = 2 from public.employees where company_id = :'crn')
+  and (select count(*) = 1 from public.payroll_lines where run_id = :'rrun'), 'read-only (0294): the owner still views the records, in a read-write request too');
+select t.ok(public.subledger_recon(:'crn', public.riyadh_today()) is not null and (public.year_review(:'crn')->>'employees')::int = 2,
+  'read-only (0294): reports read through VOLATILE functions (POST) still answer');
+select t.ok(:'crn' in (select public.ro_cos()), 'read-only (0294): ro_cos lists the company for its members');
+select t.err($$insert into public.job_grades(company_id, code, name, min_basic, max_basic) values ('$$ || :'crn' || $$', 'G2', 'درجة بعد السماح', 1, 2)$$, 'القراءة فقط', 'read-only (0294): a new record is refused with a clear message');
+select t.err($$update public.job_grades set name = 'تعديل' where company_id = '$$ || :'crn' || $$'$$, 'القراءة فقط', 'read-only (0294): an edit is refused');
+select t.err($$delete from public.job_grades where company_id = '$$ || :'crn' || $$'$$, 'القراءة فقط', 'read-only (0294): a deletion is refused');
+select t.err($$update public.companies set name = 'اسم جديد' where id = '$$ || :'crn' || $$'$$, 'القراءة فقط', 'read-only (0294): the company settings are not saved');
+select t.ok(public.my_renewal(:'crn')->>'phase' = 'readonly', 'read-only (0292): the app is told so (banner, no save)');
+select public.waad_feedback_send(:'crn', 'pulse', 6, '{}', 'نحتاج وقتا للتجديد');
+select public.support_open(:'crn', 'question', 'التجديد', 'كيف أجدد الاشتراك؟', '#/home') as rsup \gset
+reset role;
+select t.ok(:'rsup' is not null and (select count(*) = 1 from public.waad_feedback where company_id = :'crn' and comment = 'نحتاج وقتا للتجديد'),
+  'read-only (0294): the owner can still answer Waad and open a support request');
+select set_config('request.jwt.claim.sub', :'ure', false); set role authenticated;
+select t.ok((select count(*) = 1 from public.payroll_lines where run_id = :'rrun' and employee_id = :'ere') and (select count(*) = 1 from public.payroll_runs where id = :'rrun')
+  and (select count(*) = 1 from public.employees where id = :'ere'), 'read-only (0294): the employee still sees his payslip and his own file');
+select t.err($$select public.submit_request('$$ || :'crn' || $$', 'leave', 'annual', public.riyadh_today() + 10, public.riyadh_today() + 12, null, '{}', null)$$, 'القراءة فقط',
+  'read-only (0294): a write through a function (a leave request) is refused too');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+create function pg_temp.ro_anon_write(c uuid) returns void language sql security definer as $f$
+  insert into public.job_grades(company_id, code, name, min_basic, max_basic) values (c, 'GA', 'درجة من نموذج عام', 1, 2) $f$;
+set role anon;
+select t.err($$select pg_temp.ro_anon_write('$$ || :'crn' || $$')$$, 'القراءة فقط', 'read-only (0294): an anonymous public form (kiosk, portal, careers, API key) cannot write to a read-only company either');
+reset role;
+select t.ok(public.ro_exempt() @> array['staff_password_requests','owner_password_requests'], 'read-only (0294): password help stays open so employees can still sign in to read their payslips');
+select t.ok(not exists(select 1 from information_schema.columns c join information_schema.tables x using (table_schema, table_name)
+   where c.table_schema = 'public' and c.column_name = 'company_id' and x.table_type = 'BASE TABLE' and c.table_name <> all(public.ro_exempt())
+     and not exists(select 1 from pg_trigger g where g.tgrelid = format('public.%I', c.table_name)::regclass and g.tgname = 'a0_ro_guard'))
+  and exists(select 1 from pg_trigger g where g.tgrelid = 'public.companies'::regclass and g.tgname = 'a0_ro_guard'),
+  'read-only (0294): every company table carries the write guard or is on the short list of what a read-only company still writes');
+select t.ok(exists(select 1 from jsonb_array_elements(public.renew_notices_due()) x where x->>'company_id' = :'crn' and x->>'kind' = 'readonly'), 'read-only (0292): the owner is e-mailed when read-only starts');
+update public.platform_settings set after_grace = 'closed';
+select t.ok(not public.module_on(:'crn', 'hr'), 'read-only (0292): «closed» after grace (platform setting) closes reads too');
+update public.platform_settings set after_grace = 'readonly';
+update public.company_subscriptions set status = 'suspended' where company_id = :'crn';
+select t.ok(not public.module_on(:'crn', 'hr') and not public.co_readonly(:'crn'), 'read-only (0292): a platform admin''s suspension closes everything');
+update public.company_subscriptions set status = 'active', sub_ends = public.riyadh_today() + 200 where company_id = :'crn';
+select set_config('request.jwt.claim.sub', :'uro', false); set role authenticated;
+insert into public.job_grades(company_id, code, name, min_basic, max_basic) values (:'crn', 'G3', 'درجة بعد التجديد', 1, 2);
+select t.ok((select count(*) = 2 from public.job_grades where company_id = :'crn'), 'read-only (0294): once renewed, saving works again');
+reset role;
+update public.company_subscriptions set status = 'trial', sub_ends = null, trial_ends = public.riyadh_today() - 30, payroll_proven_on = public.riyadh_today() - 40 where company_id = :'crn';
+select t.ok((select public.sub_phase(s) = 'readonly' from public.company_subscriptions s where company_id = :'crn'), 'read-only (0292): an ended trial lands softly too (grace, then read-only), never a sudden lock');
+update public.company_subscriptions set status = 'active', trial_ends = null, sub_ends = public.riyadh_today() + 200 where company_id = :'crn';
+
+-- R10: suggestions with one vote per company
+select set_config('request.jwt.claim.sub', :'uro', false); set role authenticated;
+select public.waad_idea_add(:'crn', 'ربط مع منصة إيجار', 'نحتاج تجهيز ملف العقود لمنصة إيجار، رقم سجلنا 1010') as idea \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'urx', false); set role authenticated;
+select t.ok(not exists(select 1 from jsonb_array_elements(public.waad_ideas_list(:'crx')) x where x->>'id' = :'idea'), 'ideas (0292): another company does not see an idea the team has not published');
+select t.err($$select public.waad_idea_vote('$$ || :'crx' || $$', '$$ || :'idea' || $$', true)$$, '42501|مصرح', 'ideas (0292): nor vote on it');
+reset role;
+select set_config('request.jwt.claim.sub', :'uro', false); set role authenticated;
+select t.err($$select public.platform_idea_set('$$ || :'idea' || $$', 'done', true)$$, '42501|صلاحية|مصرح', 'ideas (0292): a subscriber cannot change an idea''s status');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select public.platform_idea_set(:'idea', 'done', true, 'تجهيز ملف عقود الإيجار', 'نفّذناه في إصدار ديسمبر');
+reset role;
+select set_config('request.jwt.claim.sub', :'urx', false); set role authenticated;
+select t.ok((select x->>'title' = 'تجهيز ملف عقود الإيجار' and x->'body' = 'null'::jsonb and not (x->>'mine')::boolean from jsonb_array_elements(public.waad_ideas_list(:'crx')) x where x->>'id' = :'idea'),
+  'ideas (0292): once published, others see the team''s wording, never the proposer''s text');
+select public.waad_idea_vote(:'crx', :'idea', true);
+select t.ok((select (x->>'votes')::int = 2 and (x->>'voted')::boolean from jsonb_array_elements(public.waad_ideas_list(:'crx')) x where x->>'id' = :'idea'), 'ideas (0292): one vote per company');
+select public.waad_idea_vote(:'crx', :'idea', false);
+select t.ok((select (x->>'votes')::int = 1 from jsonb_array_elements(public.waad_ideas_list(:'crx')) x where x->>'id' = :'idea'), 'ideas (0292): a vote can be taken back');
+reset role;
+select t.ok((select count(*) = 2 from public.waad_idea_votes where idea_id = :'idea'), 'ideas (0292): a vote taken back is kept, switched off');
+select set_config('request.jwt.claim.sub', :'uro', false); set role authenticated;
+select t.ok((public.my_renewal(:'crn')->>'ideas_done')::int = 1, 'ideas (0292): the proposer''s bell says it was built');
+reset role;
+select t.ok(exists(select 1 from jsonb_array_elements(public.idea_done_due()) x where x->>'id' = :'idea' and x->>'email' = 'owner292@test'), 'ideas (0292): and the proposer is e-mailed once');
+select public.idea_done_mark(:'idea');
+select t.ok(not exists(select 1 from jsonb_array_elements(public.idea_done_due()) x where x->>'id' = :'idea'), 'ideas (0292): marked as sent');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select t.ok((select count(*) >= 2 from jsonb_array_elements(public.platform_feedback()) f where f->>'company_id' = :'crn') and jsonb_array_length(public.platform_ideas()) >= 1,
+  'feedback (0292): the Waad team reads the answers and the ideas');
+-- settings
+select t.ok((select (r->>'grace_days')::int = 10 and r->'renew_days' = '[90,30,7]'::jsonb from (select public.platform_renewal_settings_set('{"grace_days":10,"renew_days":[30,90,7]}') r) x), 'renewal settings (0292): the platform owner changes the grace period and the reminder days');
+select public.platform_renewal_settings_set('{"grace_days":14,"renew_days":[60,30,14,7,1]}') \g /dev/null
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b7', false); set role authenticated;
+select t.err($$select public.platform_renewal_settings_set('{"grace_days":60}')$$, '42501|صلاحية', 'renewal settings (0292): a team member without the settings permission cannot');
+reset role;
+set role anon;
+select t.err($$select public.my_renewal('$$ || :'crn' || $$')$$, 'permission denied', 'renewal (0292): anonymous visitors cannot call it');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+-- ================= 0293: FIT — ACTIVITY DEFAULTS, MENU PREFERENCES, ONE-STEP APPROVAL FOR A SOLE OWNER, TRAINING COPY =================
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users(id, email) values
+ ('00000000-0000-0000-0293-000000000001','owner293@test'), ('00000000-0000-0000-0293-000000000002','hr293@test'),
+ ('00000000-0000-0000-0293-000000000003','emp293@test'), ('00000000-0000-0000-0293-000000000004','solo293@test');
+\set u293o '00000000-0000-0000-0293-000000000001'
+\set u293h '00000000-0000-0000-0293-000000000002'
+\set u293e '00000000-0000-0000-0293-000000000003'
+\set u293s '00000000-0000-0000-0293-000000000004'
+select set_config('request.jwt.claim.sub', :'u293o', false); set role authenticated;
+select public.create_company('مطعم الملاءمة 0293', '300000000293003', '1010293000') as c293 \gset
+reset role;
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic, iban) values (:'c293', 'F1', 'موظفة الموارد', true, 'f', current_date - 400, 8000, 'SA0380000000608010167519') returning id as e293h \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic, iban) values (:'c293', 'F2', 'موظف عادي', true, 'm', current_date - 400, 5000, 'SA0380000000608010167519') returning id as e293e \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c293', :'u293h', 'hr', :'e293h'), (:'c293', :'u293e', 'employee', :'e293e');
+insert into public.parties(company_id, kind, name, phone) values (:'c293', 'customer', 'عميل خاص', '0500000293');
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c293', 'BRG', 'برجر', 'service', 'حبة', 25), (:'c293', 'JCE', 'عصير', 'service', 'كوب', 8);
+insert into public.policies(company_id, title, body) values (:'c293', 'لائحة الدوام', 'نص لائحة الدوام');
+update public.accounts set name = 'الصندوق الرئيسي للمطعم' where company_id = :'c293' and code = '1110';
+-- F4: the activity
+select set_config('request.jwt.claim.sub', :'u293o', false); set role authenticated;
+update public.companies set industry = 'food' where id = :'c293';
+select t.ok((select pos_mode = 'restaurant' and fit_applied_at is not null from public.companies where id = :'c293'), 'fit (0293): a restaurant starts with the restaurant point of sale when its activity is first chosen');
+update public.companies set pos_mode = 'retail' where id = :'c293';
+update public.companies set industry = 'hospitality' where id = :'c293';
+select t.ok((select pos_mode = 'retail' from public.companies where id = :'c293'), 'fit (0293): the activity defaults apply once; the owner''s own choice stays');
+update public.companies set industry = 'food' where id = :'c293';
+select t.err($$update public.companies set industry = 'mining' where id = '$$ || :'c293' || $$'$$, 'industry_check', 'fit (0293): only the listed activities');
+-- F3: menu preferences
+select public.nav_company_set(:'c293', array['#/pos', '#/tables', 'javascript:alert(1)'], array['#/home', '#/eos', '#/pos', '#/forms?d=hr']);
+select t.ok((select pins = array['#/pos','#/tables'] and hides = array['#/eos','#/forms?d=hr'] from public.nav_prefs where company_id = :'c293' and user_id is null),
+  'fit (0293): the owner pins and hides menu pages for the company; bad addresses are dropped, the home page and pinned pages are never hidden');
+select public.nav_pref_set(:'c293', true, array['#/items']);
+select public.nav_pref_set(:'c293', false, null);
+select t.ok((select full_menu = false and pins = array['#/items'] from public.nav_prefs where company_id = :'c293' and user_id = :'u293o'), 'fit (0293): each person''s «show every page» choice is kept in the account');
+reset role;
+select set_config('request.jwt.claim.sub', :'u293e', false); set role authenticated;
+select t.err($$select public.nav_company_set('$$ || :'c293' || $$', '{}', array['#/requests'])$$, '42501|للمالك', 'fit (0293): an employee cannot change the company menu');
+select public.nav_pref_set(:'c293', true, null);
+select t.ok((select count(*) = 2 from public.nav_prefs) and not exists(select 1 from public.nav_prefs where user_id = :'u293o'), 'fit (0293): an employee reads the company menu and his own choice, never another person''s');
+select t.ok((select solo is false from (select (public.solo_info(:'c293')->>'solo')::boolean solo) x), 'fit (0293): a company with an HR user is not run by its owner alone');
+reset role;
+select set_config('request.jwt.claim.sub', '99999999-9999-9999-9999-999999999999', false); set role authenticated;
+select t.err($$select public.nav_pref_set('$$ || :'c293' || $$', true, null)$$, '42501|مصرح', 'fit (0293): an outsider cannot save menu choices');
+select t.ok((select count(*) = 0 from public.nav_prefs), 'fit (0293): an outsider reads no menu choices');
+select t.err($$select public.solo_info('$$ || :'c293' || $$')$$, '42501|مصرح', 'fit (0293): an outsider cannot read the approval mode');
+select t.err($$select public.sandbox_create('$$ || :'c293' || $$')$$, '42501|لصاحب', 'fit (0293): an outsider cannot copy a company');
+reset role;
+select set_config('request.jwt.claim.sub', :'u293h', false); set role authenticated;
+select t.err($$select public.sandbox_create('$$ || :'c293' || $$')$$, '42501|لصاحب', 'fit (0293): HR cannot make a training copy');
+select t.err($$select public.solo_mode_set('$$ || :'c293' || $$', 'each')$$, '42501|لصاحب', 'fit (0293): only the owner sets the approval mode');
+reset role;
+
+-- F12: a company run by its owner alone
+select set_config('request.jwt.claim.sub', :'u293s', false); set role authenticated;
+select public.create_company('منشأة المالك الوحيد 0293', '300000000293013', '1010293010') as c293s \gset
+reset role;
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic, iban) values (:'c293s', 'S1', 'عامل أول', true, 'm', current_date - 400, 6000, 'SA0380000000608010167519');
+select set_config('request.jwt.claim.sub', :'u293s', false); set role authenticated;
+select t.ok((select (i->>'solo')::boolean and i->>'mode' = 'one' and (i->>'owner')::boolean from (select public.solo_info(:'c293s') i) x), 'fit (0293): a company with no other manager is run by its owner alone; one-step approval is the default');
+select public.payroll_prepare(:'c293s', extract(year from current_date)::int, extract(month from current_date)::int, current_date) as run293 \gset
+select public.solo_mode_set(:'c293s', 'each');
+select t.err($$select public.payroll_solo_approve('$$ || :'run293' || $$')$$, 'متوقف', 'fit (0293): with «each step» chosen the owner signs every step');
+select public.solo_mode_set(:'c293s', 'one');
+select t.ok(public.payroll_solo_approve(:'run293') is not null, 'fit (0293): the sole owner approves the payroll in one step');
+select t.ok((select status = 'approved' and hr_ok_at is not null and fin_ok_at is not null and approved_at is not null from public.payroll_runs where id = :'run293'),
+  'fit (0293): ... the run keeps the HR, finance and final sign-offs');
+select t.ok((select steps = array['hr','finance','final'] and note like 'اعتماد بخطوة واحدة%' from public.solo_approvals where ref_id = :'run293'), 'fit (0293): ... with an audit note of every skipped step');
+-- a document approval with two steps
+insert into public.appr_rules(company_id, doc_type, min_amount, steps) values (:'c293s', 'journal', 1000, '[{"roles":["finance"]},{"role":"owner"}]');
+select (public.appr_submit(:'c293s', 'post_manual_journal', jsonb_build_object('p_date', current_date, 'p_memo', 'قيد كبير للمالك', 'p_lines', '[{"a":"1120","d":5000},{"a":"3100","c":5000}]'::jsonb)))->>'id' as ap293 \gset
+select t.ok(public.appr_act_solo(:'ap293', 'مطابق') = 'approved', 'fit (0293): the sole owner approves a two-step document in one step');
+select t.ok((select count(*) = 2 from public.appr_actions where request_id = :'ap293' and ok) and exists(select 1 from public.solo_approvals where ref_id = :'ap293' and kind = 'document'),
+  'fit (0293): ... every step is recorded, with the audit note');
+reset role;
+select set_config('request.jwt.claim.sub', :'u293o', false); set role authenticated;
+select public.payroll_prepare(:'c293', extract(year from current_date)::int, extract(month from current_date)::int, current_date) as run293b \gset
+select t.err($$select public.payroll_solo_approve('$$ || :'run293b' || $$')$$, 'مسؤولون آخرون', 'fit (0293): with an HR user each signs his own step');
+reset role;
+
+-- Z3: training copy
+select set_config('request.jwt.claim.sub', :'u293o', false); set role authenticated;
+select public.sandbox_create(:'c293') as sb293 \gset
+select (:'sb293'::jsonb->>'id') as c293x \gset
+select t.ok((select sandbox_of = :'c293' and name like '%نسخة تدريبية' and vat_no is null and cr_no is null and pos_mode = 'restaurant' and industry = 'food' from public.companies where id = :'c293x'),
+  'fit (0293): the training copy is marked, keeps the settings, never the tax or registration numbers');
+select t.ok((select count(*) = 2 from public.items where company_id = :'c293x') and (select count(*) = 1 from public.policies where company_id = :'c293x')
+  and (select name = 'الصندوق الرئيسي للمطعم' from public.accounts where company_id = :'c293x' and code = '1110'),
+  'fit (0293): ... with the items, policies and chart of accounts');
+select t.ok((select count(*) = 0 from public.employees where company_id = :'c293x') and (select count(*) = 0 from public.parties where company_id = :'c293x')
+  and (select count(*) = 0 from public.payroll_runs where company_id = :'c293x') and (select count(*) = 1 from public.members where company_id = :'c293x'),
+  'fit (0293): ... and no employees, payroll, customers or other members');
+select t.ok((select s.status = d.status and s.modules = d.modules and d.note = 'نسخة تدريبية' and d.welcomed_at is not null from public.company_subscriptions s, public.company_subscriptions d
+  where s.company_id = :'c293' and d.company_id = :'c293x'), 'fit (0293): ... it follows the source company''s subscription and is not welcomed or billed on its own');
+select t.err($$select public.sandbox_create('$$ || :'c293' || $$')$$, 'نسخة تدريبية', 'fit (0293): one training copy per company');
+select t.err($$select public.sandbox_create('$$ || :'c293x' || $$')$$, 'نسخة تدريبية', 'fit (0293): no copy of a copy');
+select t.err($$update public.companies set sandbox_of = null where id = '$$ || :'c293x' || $$'$$, '42501|نسخة', 'fit (0293): a training copy cannot be turned into a real company');
+select t.err($$update public.companies set sandbox_of = '$$ || :'c293x' || $$' where id = '$$ || :'c293' || $$'$$, '42501|نسخة', 'fit (0293): ... nor a real company into a copy');
+reset role;
+select t.err($$insert into public.members(company_id, user_id, role) values ('$$ || :'c293x' || $$', '$$ || :'u293h' || $$', 'hr')$$, '42501|وحده', 'fit (0293): nobody else can be added to a training copy');
+update public.company_subscriptions set sub_ends = current_date + 200, status = 'active' where company_id = :'c293';
+select t.ok((select status = 'active' and sub_ends = current_date + 200 and reminded_end = current_date + 200 from public.company_subscriptions where company_id = :'c293x'),
+  'fit (0293): a renewal of the source company carries over to its training copy');
+-- a training copy is never billed (0294): no platform payment, no card payment, no reminder, no health row
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select t.err($$select public.platform_add_payment('$$ || :'c293x' || $$', 299, current_date, 'transfer', null, 30, null)$$, 'لا تُفوتر', 'fit (0294): the Waad team cannot record a payment for a training copy');
+select t.ok(not exists(select 1 from jsonb_array_elements(public.platform_health()) r where r->>'id' = :'c293x'), 'fit (0294): a training copy is not scored in the health list');
+reset role;
+update public.platform_settings set card_pay_on = true, moyasar_pk = 'pk_test_abcdefghij1234';
+select id as p293 from public.platform_plans where active and coalesce(tier, '') <> 'enterprise' and price > 0 order by price limit 1 \gset
+select set_config('request.jwt.claim.sub', :'u293o', false); set role authenticated;
+select t.err($$select public.card_pay_start('$$ || :'c293x' || $$', '$$ || :'p293' || $$', false)$$, 'لا تُفوتر', 'fit (0294): the owner cannot pay by card for a training copy');
+reset role;
+update public.platform_settings set card_pay_on = false, moyasar_pk = null;
+select set_config('request.jwt.claim.sub', '', false);
+select t.err($$insert into public.platform_payments(company_id, amount, paid_on, days) values ('$$ || :'c293x' || $$', 299, current_date, 30)$$, 'لا تُفوتر', 'fit (0294): nor can the server record one');
+select t.ok(not exists(select 1 from jsonb_array_elements(public.renew_notices_due()) x where x->>'company_id' = :'c293x'), 'fit (0294): a training copy gets no renewal e-mail of its own');
+select set_config('request.jwt.claim.sub', :'u293h', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.companies where id = :'c293x'), 'fit (0293): HR of the source company does not see the training copy');
+reset role;
+-- the copy counts in the 10 companies of the account (0244)
+insert into public.companies(name) select 'منشأة عد ' || g from generate_series(1, 8) g;
+insert into public.members(company_id, user_id, role) select id, :'u293o', 'owner' from public.companies where name like 'منشأة عد %';
+select set_config('request.jwt.claim.sub', :'u293s', false); set role authenticated;
+select public.sandbox_create(:'c293s') as sb293s \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u293o', false); set role authenticated;
+select t.err($$select public.owner_company_create('منشأة الحادية عشرة', null, null, true)$$, '10', 'fit (0293): the training copy counts in the 10 companies of an account');
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 

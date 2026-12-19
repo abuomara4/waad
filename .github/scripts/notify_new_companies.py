@@ -84,6 +84,7 @@ def remind():
              (select u.email from public.members m join auth.users u on u.id = m.user_id where m.company_id = c.id and m.role = 'owner' limit 1) as email
         from public.company_subscriptions s join public.companies c on c.id = s.company_id
        where s.status in ('trial','active')
+         and not (s.status = 'active' and public.sub_yearly(s.company_id))   -- 0292: yearly = renew_notices()
          and (case when s.status = 'trial' then public.trial_live_until(s.trial_ends, s.payroll_proven_on) else s.sub_ends end) between (now() at time zone 'Asia/Riyadh')::date and (now() at time zone 'Asia/Riyadh')::date + 3
          and s.reminded_end is distinct from (case when s.status = 'trial' then public.trial_live_until(s.trial_ends, s.payroll_proven_on) else s.sub_ends end)
        limit 50) x"""))
@@ -1175,6 +1176,73 @@ def approval_reminders():
             n += 1
     print('approval reminders: %d e-mails of %d due' % (n, len(rows)))
 
+# ---------- 0292. renewal: yearly reminders (R1), the year in review (R3), grace / read-only (R2), ideas built (R10), usage drops (R4) ----------
+RN_ITEMS = [('payslips', 'قسيمة راتب صدرت'), ('payroll_runs', 'مسير رواتب معتمد'), ('requests', 'طلب بُتّ فيه إلكترونيا'), ('attendance', 'يوم حضور سُجّل'),
+            ('invoices', 'فاتورة مبيعات'), ('einvoices', 'فاتورة أُبلغت لهيئة الزكاة')]
+def renew_notices():
+    rows = json.loads(psql("select public.renew_notices_due()") or '[]')
+    if not rows:
+        print('renewal notices: none due'); return
+    phone, cmail = contact(); n = 0
+    for r in rows:
+        k, name, ends = r['kind'], r['name'], r['ends']
+        trial, what = r['status'] == 'trial', ('تجربتك المجانية' if r['status'] == 'trial' else 'اشتراككم')
+        if k == 'renew':
+            subject = 'اشتراك «%s» في وعد ينتهي بعد %s' % (name, ar_n(int(r['days']), 'يوم', 'يومين', 'أيام', 'يوما')) if r['days'] else 'اشتراك «%s» في وعد ينتهي اليوم' % name
+            body, html = letter(subject, ['السلام عليكم ورحمة الله،', 'ينتهي الاشتراك السنوي لمنشأة «%s» في وعد بتاريخ %s.' % (name, ends)],
+                box=('إذا لم يُجدَّد قبل هذا التاريخ', ['تبدأ فترة سماح بكامل الصلاحيات، ثم يصبح النظام للقراءة فقط حتى التجديد.',
+                     'يتوقف إعداد المسير وملفات حماية الأجور وإبلاغ الفواتير لهيئة الزكاة حتى التجديد.', 'بياناتكم محفوظة كما هي، ولا يُحذف شيء.']),
+                facts=[('المنشأة', name), ('تاريخ الانتهاء', ends)], tone='warn', btn=(APP + '#/yearreview', 'حصاد السنة والتجديد'), btn2=('https://wa.me/966%s' % phone[1:], 'راسلنا واتساب'),
+                en=('Your Waad subscription ends on %s' % ends, ['The yearly subscription for «%s» ends on %s. If it is not renewed, a grace period with full access starts, then the system becomes read-only until renewal. Your data stays as it is.' % (name, ends)], 'Open Waad'))
+        elif k == 'value':
+            f = r.get('facts') or {}
+            lines = ['%s: %s' % (t, f.get(key)) for key, t in RN_ITEMS if (f.get(key) or 0) > 0]
+            subject = 'حصاد سنة «%s» في وعد' % name
+            body, html = letter(subject, ['السلام عليكم ورحمة الله،', 'هذه أرقام سنتكم في وعد من سجلات منشأتكم، وفي النظام تفاصيلها ووقت تقديري وفّره وعد مع طريقة حسابه.'],
+                box=('في آخر 12 شهرا', lines or ['افتحوا «حصاد السنة» في النظام لتروا التفاصيل.']), tone='info', facts=[('تاريخ التجديد', ends)],
+                btn=(APP + '#/yearreview', 'افتح حصاد السنة'),
+                en=('Your year on Waad', ['Your year in numbers from your own records is ready in Waad, with an estimate of the time saved and how it is calculated.'], 'Open the year in review'))
+        elif k == 'grace':
+            subject = 'انتهت %s في وعد: فترة سماح حتى %s' % (what, r['grace_until'])
+            body, html = letter(subject, ['السلام عليكم ورحمة الله،', 'انتهت %s لمنشأة «%s» بتاريخ %s.' % (what, name, ends)],
+                box=('لا شيء توقف الآن', ['يستمر العمل بكامل الصلاحيات حتى %s.' % r['grace_until'],
+                     'بعدها يصبح النظام للقراءة فقط: العرض والتصدير والطباعة متاحة، والحفظ متوقف حتى التجديد.' if r.get('after_grace') != 'closed' else 'بعدها تتوقف الأقسام حتى التجديد.',
+                     'بياناتكم محفوظة كاملة.']), tone='warn', facts=[('المنشأة', name), ('نهاية فترة السماح', r['grace_until'])],
+                btn=(APP, 'ادخل إلى وعد'), btn2=('https://wa.me/966%s' % phone[1:], 'راسلنا واتساب'),
+                en=('Grace period until %s' % r['grace_until'], ['The %s for «%s» ended on %s. Everything keeps working until %s, then the system becomes read-only until renewal. Your data is kept.' % ('trial' if trial else 'subscription', name, ends, r['grace_until'])], 'Open Waad'))
+        else:
+            subject = '«%s» في وعد أصبحت للقراءة فقط' % name
+            body, html = letter(subject, ['السلام عليكم ورحمة الله،', 'انتهت فترة السماح لمنشأة «%s». بياناتكم محفوظة كاملة، ويستطيع الجميع العرض والتصدير والطباعة، ويرى الموظفون قسائمهم ومستنداتهم.' % name,
+                     'الحفظ متوقف حتى التجديد.'], tone='danger', btn=(APP, 'ادخل إلى وعد'), btn2=('https://wa.me/966%s' % phone[1:], 'جدّد الاشتراك'),
+                en=('Your company is read-only', ['The grace period for «%s» is over. Your data is kept; everyone can still view, export and print, and saving resumes once you renew.' % name], 'Open Waad'))
+        if mail(r['email'], subject, body, html):
+            psql("select public.renew_notice_sent('%s', '%s', '%s', %d)" % (r['company_id'], ends, k, int(r['stage']))); n += 1
+    print('renewal notices: sent %d of %d' % (n, len(rows)))
+
+def idea_done_mails():
+    rows = json.loads(psql("select public.idea_done_due()") or '[]'); n = 0
+    for r in rows:
+        subject = 'نفّذنا اقتراحكم في وعد'
+        body, html = letter(subject, ['السلام عليكم ورحمة الله،', 'شكرا لاقتراحكم «%s». يسعدنا إبلاغكم بأنه أصبح في وعد.' % r['title']] + ([r['reply']] if r.get('reply') else []),
+            tone='info', btn=(APP + '#/ideas', 'اقتراحات وعد'), en=('Your suggestion is in Waad', ['Thank you for suggesting «%s». It is now part of Waad.' % r['title']], 'Open'))
+        if mail(r['email'], subject, body, html):
+            psql("select public.idea_done_mark('%s')" % r['id']); n += 1
+    print('ideas built: e-mailed %d of %d' % (n, len(rows)))
+
+def health_watch():
+    r = json.loads(psql("select public.health_snapshot()") or '{}')
+    print('health snapshot: %s new, %s dropped' % (r.get('inserted', 0), r.get('dropped', 0)))
+    if r.get('inserted') and r.get('dropped'):   # first run of the week: tell the team how many fell by 20 points (the count only)
+        title = 'وعد: %s' % ar_n(int(r['dropped']), 'منشأة هبط استعمالها', 'منشأتان هبط استعمالهما', 'منشآت هبط استعمالها', 'منشأة هبط استعمالها')
+        mtext, mhtml = letter(title.replace('وعد: ', ''), ['هبطت درجة صحة هذه المنشآت 20 نقطة أو أكثر عن الأسبوع الماضي. التفاصيل في لوحة الإدارة ← التجديد وصحة العملاء.'], tone='warn',
+                              btn=(ADMIN + '#/renewals', 'افتح لوحة الإدارة'), team=True)
+        mail(os.environ.get('NOTIFY_EMAIL_TO', '').strip() or USER, title, mtext, mhtml)
+
+def renewal_jobs():
+    for f in (renew_notices, idea_done_mails, health_watch):
+        try: f()
+        except Exception as e: print('%s failed: %s' % (f.__name__, type(e).__name__))
+
 team()
 if not TEST:
-    purges(); link_mails(); remind(); support_team(); support_replies(); welcome(); nurture(); reports(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); push_notices(); cs_sweep(); approval_reminders(); webhooks(); report_schedules(); retention()
+    purges(); link_mails(); remind(); support_team(); support_replies(); welcome(); nurture(); reports(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); push_notices(); cs_sweep(); renewal_jobs(); approval_reminders(); webhooks(); report_schedules(); retention()

@@ -171,7 +171,9 @@ async function api0(path, { method = 'GET', body, headers = {}, retry = true } =
     if (/jwt|expired|token/i.test(t)) { await refreshSession(); return api0(path, { method, body, headers, retry: false }); }
   }
   const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) { j = txt; }
-  if (!r.ok) throw new ApiError(arMsg((j && (j.message || j.msg || j.error_description)) || r.statusText), r.status, j && j.code);
+  if (!r.ok) { const m0 = (j && (j.message || j.msg || j.error_description)) || r.statusText;   // 0292: a write refused in read-only says why
+    if (method !== 'GET' && typeof subRO === 'function' && subRO() && /row-level|permission denied|42501/i.test(m0 + ' ' + (j && j.code))) throw new ApiError(tr('المنشأة في وضع القراءة فقط بعد انتهاء الاشتراك: تستطيع العرض والتصدير والطباعة، وجدّد للعودة إلى الحفظ'), r.status, j && j.code);
+    throw new ApiError(arMsg(m0), r.status, j && j.code); }
   return j;
 }
 const qs = o => Object.entries(o).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
@@ -751,7 +753,7 @@ async function loadContext(pre) {
   if (S.session && S.session.user && S.session.user.email) LS.set('waad.authtab', /@staff\.waad\.app$/i.test(S.session.user.email) ? 'staff' : 'in');
   const fr = ['accountant', 'storekeeper', 'manager', 'employee'].filter(r => S.roles.has(r));   // jobs whose permissions HR sets (0111, 0112)
   // everything the start needs goes out in one round (each round trip to the server costs ~0.25 s from Riyadh)
-  const [[co], [sub], , fp, me, pf, team, grp, plan, , prj0, dlv0] = await Promise.all([db.get('companies', { id: 'eq.' + S.cid }), db.get('company_subscriptions', { company_id: 'eq.' + S.cid }).catch(() => []), preloadNames(),
+  const [[co], [sub], , fp, me, pf, team, grp, plan, , prj0, dlv0] = await Promise.all([db.get('companies', { id: 'eq.' + S.cid }), Promise.all([db.get('company_subscriptions', { company_id: 'eq.' + S.cid }), db.rpc('my_renewal', { p_company: S.cid }).catch(() => null)]).then(([r, rn]) => { S.renew = rn; return r; }).catch(() => []), preloadNames(),   // 0292: grace / read-only phase
     fr.length ? db.get('finance_permissions', { company_id: 'eq.' + S.cid, role: 'in.(' + fr.join(',') + ')', select: 'perm' }) : [],
     S.emp ? db.get('employees', { id: 'eq.' + S.emp }) : [], S.emp ? db.get('petty_funds', { employee_id: 'eq.' + S.emp, select: 'id', limit: 1 }).catch(() => []) : [],
     S.emp ? db.rpc('my_team', { p_company: S.cid }).then(r => (r || []).filter(e => !e.end_date).slice(0, 1)).catch(() => []) : [],
@@ -946,7 +948,7 @@ async function boot() {
 /* ===== packages: which modules this company's subscription opens (the database enforces the same rule) ===== */
 // about the company, asked at sign-up and editable in settings (seen by the Waad team)
 const SIZE_B = { '1-10': 'من 1 إلى 10 موظفين', '11-50': 'من 11 إلى 50 موظفا', '51-200': 'من 51 إلى 200 موظف', '200+': 'أكثر من 200 موظف' };   // words, so the range never reads backwards in Arabic
-const INDUSTRY = { trade: 'تجارة', contracting: 'مقاولات', services: 'خدمات', food: 'مطاعم وأغذية', industry: 'صناعة', health: 'صحة', education: 'تعليم وتدريب', tech: 'تقنية', other: 'أخرى' };
+const INDUSTRY = { trade: 'تجارة', contracting: 'مقاولات', services: 'خدمات', food: 'مطاعم وأغذية', industry: 'صناعة', health: 'صحة', education: 'تعليم وتدريب', tech: 'تقنية', realestate: 'عقار', transport: 'نقل وخدمات لوجستية', hospitality: 'ضيافة وسياحة', nonprofit: 'قطاع غير ربحي', other: 'أخرى' };   // 0293: four more
 const HEARD = { whatsapp: 'واتساب', google: 'قوقل', friend: 'صديق أو معارف', x: 'إكس (تويتر)', linkedin: 'لينكدإن', instagram: 'إنستقرام', snapchat: 'سناب شات', tiktok: 'تيك توك', event: 'معرض أو فعالية', other: 'أخرى' };
 const SA_CITIES = ['الرياض', 'جدة', 'مكة المكرمة', 'المدينة المنورة', 'الدمام', 'الخبر', 'الظهران', 'الأحساء', 'القطيف', 'الجبيل', 'الطائف', 'تبوك', 'بريدة', 'عنيزة', 'حائل', 'أبها', 'خميس مشيط', 'جازان', 'نجران', 'الباحة', 'سكاكا', 'عرعر', 'ينبع', 'حفر الباطن'];
 const selOpts = (map, v, blankTxt) => (blankTxt ? `<option value="">${esc(tr(blankTxt))}</option>` : '') + Object.entries(map).map(([k, t]) => opt(k, tr(t), v)).join('');
@@ -980,6 +982,7 @@ function routeModule(h) {
 // 0212 «ادفع بعد أول مسير صحيح»: until the first payroll run is approved the trial carries on, at most 21 days past its end (same rule as trial_live_until)
 const trialEnd = s => !s || !s.trial_ends ? null : s.payroll_proven_on ? s.trial_ends : new Date(new Date(s.trial_ends + 'T12:00:00Z').getTime() + 21 * 864e5).toISOString().slice(0, 10);
 const subLive = () => { const s = S.sub; if (!s) return true;
+  if (S.renew && S.renew.phase) return ['live', 'grace'].includes(S.renew.phase);   // 0292: the grace period keeps everything open
   if (s.status === 'active') return !s.sub_ends || s.sub_ends >= today();
   if (s.status === 'trial') return !s.trial_ends || trialEnd(s) >= today();
   return false; };   // pending (waiting for Waad's approval) and suspended: closed
@@ -996,7 +999,8 @@ function pendingView() {
   $('#lo').onclick = async () => { await authApi.signOut(); authView(); };
   $('#lg').onclick = () => langPick();
 }
-const modOn = m => !m || !S.sub || (subLive() && (S.sub.modules || []).includes(m));
+const subRO = () => !!(S.renew && S.renew.phase === 'readonly');   // 0292: after the grace period: view, export and print, no saving
+const modOn = m => !m || !S.sub || ((subLive() || subRO()) && (S.sub.modules || []).includes(m));
 
 /* ===== shell & navigation ===== */
 const VIEWS = {};       // '#/path' -> async (root, arg) => void
@@ -1138,6 +1142,7 @@ function navItems() {
   if (has('owner', 'admin') || S.legalTeam) { g('الشؤون القانونية'); it.push(tierOn('riyada') ? { h: '#/legal', t: 'الشؤون القانونية' } : { h: '#/legal?t=firms', t: 'مكاتب المحاماة الشريكة' }); }   // the partner firms: every plan
   if ((has('owner', 'admin') || S.itTeam) && tierOn('numow')) { g('تقنية المعلومات'); it.push({ h: '#/it', t: 'تقنية المعلومات' }); if (!S.emp) it.push({ h: '#/myit', t: 'الدعم الفني' }); }
   if (has('owner', 'admin', 'hr', 'finance')) { g('الإعدادات'); it.push({ h: '#/delegate', t: 'تفويض صلاحيات القسم' }); if (typeof FORM_DEPTS !== 'undefined' && FORM_DEPTS.gov && has('owner', 'admin', 'hr')) it.push({ h: '#/forms?d=gov', t: 'نماذج الحوكمة والامتثال' }); it.push({ h: '#/migrate', t: 'الانتقال إلى وعد' }, { h: '#/branches', t: 'الفروع' }, { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); it.push({ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }, { h: '#/offline', t: 'العمل دون اتصال' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
+  if (typeof renewNav === 'function') renewNav(it);   // 0292: «حصاد السنة» and «اقترح ميزة»
   return it;
 }
 // the company switcher: a group's companies under the group's name (0140), the others after them
@@ -1203,7 +1208,9 @@ const daysAr = n => n === 0 ? 'اليوم آخر يوم' : n === 1 ? 'متبقي
 // the owner sees how long the trial or the subscription has left, counting down every day
 function drawSubBar() {
   const box = $('#subbar'), s = S.sub; if (!box) return;
+  if (S.company && S.company.sandbox_of && typeof sandboxBar === 'function') return sandboxBar(box);   // 0293: a training copy is never billed: its own strip instead
   if (IN_APP || DEMO) { box.innerHTML = ''; return; }   // the public demo has its own «start your free trial» strip
+  if (typeof renewBar === 'function' && renewBar(box)) return;   // 0292: grace period and read-only, for everyone
   if (!s || !has('owner', 'admin') || !['trial', 'active'].includes(s.status)) { box.innerHTML = ''; return; }
   const end = s.status === 'trial' ? trialEnd(s) : s.sub_ends; if (!end) { box.innerHTML = ''; return; }
   const n = Math.round((new Date(end + 'T12:00:00Z') - new Date(today() + 'T12:00:00Z')) / 864e5), trial = s.status === 'trial';
@@ -1214,7 +1221,7 @@ function drawSubBar() {
     : `${esc(what)}: <b>${esc(tr(daysAr(n)))}</b> · ${esc(tr('تنتهي'))} <span class="num">${esc(end)}</span>`;
   const act = trial ? tr('اشترك الآن') : tr('جدّد الاشتراك');
   box.innerHTML = `<div class="subbar ${n < 0 ? 'bad' : n <= 3 ? 'warn' : ''}" role="status"><span>${msg}</span>
-    ${trial || n <= 30 ? `<button type="button" class="btn sm${n <= 3 ? ' pri' : ''}" id="subpay">${esc(act)}</button>` : ''}</div>`;
+    ${trial || n <= 60 ? `<button type="button" class="btn sm${n <= 3 ? ' pri' : ''}" id="subpay">${esc(act)}</button>` : ''}</div>`;
   const sp = $('#subpay', box); if (sp) sp.onclick = () => cardPayOpen();   // 0230: card payment when Waad switched it on, else the contact page
 }
 // announcements from Waad (admin site → «الإعلانات»): shown above every screen until the user closes them
@@ -1278,16 +1285,18 @@ function drawNav() {
   const cur = location.hash.split('?')[0] || '#/home', opened = LS.get('waad.navopen');
   const isOn = i => cur === i.h || (cur.startsWith(i.h + '/') && i.h !== '#/home') || (i.cyc || []).some(h => cur === h || cur.startsWith(h + '/'));
   const all = navMerge(navItems().filter(i => i.g || (modOn(routeModule(i.h)) && (S.premium || !PREMIUM_ROUTES.includes(i.h)))));
-  const links = all.filter(i => !i.g).length, full = LS.get('waad.navfull') === true, simple = links > 25 && !full;
-  const keep = i => i.g || !simple || NAV_SIMPLE.has(i.h) || i.h.startsWith('#/forms') || (i.cyc || []).some(h => NAV_SIMPLE.has(h)) || isOn(i);
-  const groups = [{ g: null, items: [] }]; all.filter(keep).forEach(i => i.g ? groups.push({ g: i.g, items: [] }) : groups[groups.length - 1].items.push(i));
+  // 0293: the focused menu follows the activity, the size and the owner's pins (fit.js navFocus); the choice is kept in the account (navFull)
+  const links = all.filter(i => !i.g).length, full = typeof navFull === 'function' ? navFull() : LS.get('waad.navfull') === true, simple = links > 25 && !full;
+  const keep = i => i.g || !simple || (typeof navFocus === 'function' ? navFocus(i) : NAV_SIMPLE.has(i.h) || i.h.startsWith('#/forms') || (i.cyc || []).some(h => NAV_SIMPLE.has(h))) || isOn(i);
+  const shown = all.filter(keep), groups = [{ g: null, items: [] }]; (simple && typeof fitOrder === 'function' ? fitOrder(shown) : shown).forEach(i => i.g ? groups.push({ g: i.g, items: [] }) : groups[groups.length - 1].items.push(i));
   // only the section of the open screen is unfolded (and the one the person opened last); the others stay folded
   const multi = groups.filter(x => x.g && x.items.length).length > 1;
   $('#nav').innerHTML = groups.filter(x => x.items.length).map(x => { const open = !x.g || !multi || x.items.some(isOn) || (opened || [])[0] === x.g;
     return `${x.g ? `<button type="button" class="grp" data-grp="${esc(x.g)}" aria-expanded="${open}">${esc(x.g)}<span class="chev">▾</span></button>` : ''}<div class="nitems" ${open ? '' : 'hidden'}>${x.items.map(i =>
       `<a href="${i.h}" class="${isOn(i) ? 'on' : ''}">${navIcon(i.h)}<span class="nt">${esc(i.t)}</span>${i.pill ? `<span class="pill">${i.pill}</span>` : ''}</a>`).join('')}</div>`; }).join('')
-    + (links > 25 ? `<button type="button" class="navmode" id="navmode">${esc(tr(simple ? 'عرض كل الصفحات' : 'القائمة المبسطة'))}</button>` : '');
-  if ($('#navmode')) $('#navmode').onclick = () => { LS.set('waad.navfull', simple ? true : false); drawNav(); };
+    + (links > 25 ? `<button type="button" class="navmode" id="navmode">${esc(tr(simple ? 'عرض كل الصفحات' : 'القائمة المبسطة'))}</button>` : '')
+    + (typeof navFocus === 'function' && !IN_APP ? `<a class="small" href="#/fit" style="display:block;padding:2px 10px">${esc(tr('تخصيص القائمة'))}</a>` : '');
+  if ($('#navmode')) $('#navmode').onclick = () => { if (typeof navFullSave === 'function') navFullSave(simple); else LS.set('waad.navfull', simple ? true : false); drawNav(); };
   // opening a section folds the others (the section of the open screen stays open)
   $$('[data-grp]', $('#nav')).forEach(b => b.onclick = () => { const g = b.dataset.grp, box = b.nextElementSibling, open = box.hidden;
     if (open) $$('[data-grp]', $('#nav')).forEach(o => { if (o !== b && !o.nextElementSibling.querySelector('a.on')) { o.nextElementSibling.hidden = true; o.setAttribute('aria-expanded', 'false'); } });
@@ -1348,7 +1357,8 @@ async function loadNotifs() {
   if (typeof agNotifs === 'function') await agNotifs(add, safe);
   if (typeof legalNotifs === 'function') await legalNotifs(add, safe);   // 0291: legal obligations, notices, holds, documents in review
   if (typeof chatNotifs === 'function') await chatNotifs(add, safe);   // internal chat + website visitors (0188)
-  if (typeof csNotifs === 'function') await csNotifs(add, safe);   // 0290: escalated / late customer tickets, poor ratings, authority complaints
+  if (typeof csNotifs === 'function') await csNotifs(add, safe);
+  if (typeof renewNotifs === 'function') await renewNotifs(add, safe);   // 0292: renewal reminders, grace / read-only, the year in review, ideas built   // 0290: escalated / late customer tickets, poor ratings, authority complaints
   if (S.emp) { const fj = await safe(db.get('field_jobs', { assigned_to: 'eq.' + S.emp, status: 'in.(scheduled,on_way,started)', select: 'id' })); NAVC.fj = (fj || []).length; if (NAVC.fj) add(NAVC.fj + ' ' + tr('مهام ميدانية مسندة إليك'), '#/myjobs', { hot: 1 }); }
   if (can('sales')) { const so = await safe(db.get('shop_orders', { company_id: 'eq.' + S.cid, status: 'eq.new', select: 'id' })); if (so && so.length) add(so.length + ' ' + tr('طلبات جديدة من المتجر الإلكتروني'), '#/shoporders', { hot: 1 }); }
   if (typeof prNotifs === 'function') await prNotifs(add, safe);   // forecasts (0167)
@@ -1438,7 +1448,7 @@ async function route() {
   if (!modOn(routeModule(path))) { page.innerHTML = `<div class="note">${esc(tr('هذا القسم غير مشمول في باقة منشأتك.'))} ${IN_APP ? '' : has('owner') ? esc(tr('لتفعيله تواصل مع إدارة وعد.')) : esc(tr('راجع مالك المنشأة.'))}</div>`; return; }
   appReady();
   if (XL && AKX_ROUTES.has(key)) await needChunk('akx_' + XL).catch(() => {});
-  try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); msgTr(page); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home' && typeof guideWelcome === 'function') guideWelcome(page); if (key === '#/home' && typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }
+  try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); msgTr(page); if (!arg && page.isConnected && typeof tourChip === 'function') tourChip(key, page); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home' && typeof guideWelcome === 'function') guideWelcome(page); if (key === '#/home' && typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }
   catch (e) { if (e.status === 401 && !S.session) { if (!$('#af')) authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); return; } /* a late answer from a page left behind never replaces a sign-in screen already shown */ if (page.isConnected) page.innerHTML = `<div class="err">${esc(errWords(e.message))}</div><p style="margin-top:10px"><button type="button" class="btn" onclick="history.length > 1 ? history.back() : (location.hash = '#/home')">${esc(tr('رجوع'))}</button> <a class="btn" href="#/home">${esc(tr('الرئيسية'))}</a></p>`; }
 }
 window.addEventListener('hashchange', () => /(^#|&)(access_token|error_code)=/.test(location.hash) ? boot() : !S.session && legalHash() ? legalOpen(legalHash()) : !S.session && $('#lback') ? authView() : ADMIN ? (S.platform && $('#ppage') ? platformView() : null) : S.platform && /^#\/platform/.test(location.hash) ? (location.href = ADMIN_URL) : S.platform && !$('#page') ? boot() : route());

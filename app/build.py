@@ -190,9 +190,12 @@ try{{if(JSON.parse(localStorage.getItem('waad.lang'))==='en'){{var wx=JSON.parse
 {r('lawfirm.js')}
 {r('legaldiff.js')}
 {r('legal2.js')}
+{r('renewal.js')}
 {r('gov.js')}
 {r('grc.js')}
 {r('approvals.js')}
+{r('fit.js')}
+{r('tours.js')}
 {r('pay.js')}
 {r('extras8.js')}
 {r('finance4.js')}
@@ -243,7 +246,7 @@ def no_duplicate_names(src, label):
     if dup: raise SystemExit('%s: names declared twice: %s' % (label, ', '.join(sorted(dup))))
 no_duplicate_names(html + ''.join(open(os.path.join(CH, os.path.basename(v)), encoding='utf-8').read() for v in CHUNKS.values()), 'app')
 start, end = html.index('<script>\n' + EN_LAZY), html.index('applyLang();\nboot();')
-admin = html[:start] + '<script>\nconst ADMIN_SITE = true;\n' + EN_JS + ' const EN_OK = true;\n' + r('core.js') + '\n' + r('export_lib.js') + '\n' + r('qr.js') + '\n' + r('legal.js') + '\n' + r('support_lib.js') + '\n' + r('platform.js') + '\n' + html[end:]
+admin = html[:start] + '<script>\nconst ADMIN_SITE = true;\n' + EN_JS + ' const EN_OK = true;\n' + r('core.js') + '\n' + r('export_lib.js') + '\n' + r('qr.js') + '\n' + r('legal.js') + '\n' + r('support_lib.js') + '\n' + r('platform.js') + '\n' + r('renewal_admin.js') + '\n' + html[end:]
 admin = re.sub(r'<link rel="manifest"[^>]*>\n?|<link rel="apple-touch-icon"[^>]*>\n?|<meta name="(apple-mobile-web-app-capable|apple-mobile-web-app-title|mobile-web-app-capable)"[^>]*>\n?', '', admin)
 admin = re.sub(r"<script>if\('serviceWorker'.*?</script>\n", '', admin, flags=re.S)
 admin = admin.replace('<title>وعد — الموارد البشرية والمالية</title>', '<title>وعد — لوحة الإدارة</title>')

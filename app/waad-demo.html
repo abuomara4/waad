@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="1ccdc3836832">
+<meta name="waad-build" content="ddacdd7f2167">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -755,6 +755,11 @@ html[lang=en] .tl .ar,html.xl .tl .ar,html:not([lang=en]):not(.xl) .tl .en{displ
 /* Chinese: named CJK families before the system fallback, which Chromium's PDF printing on a Mac did not draw (the payslip lost its labels) */
 html[lang=zh] body,html[lang=zh] .a4,html[lang=zh] button,html[lang=zh] input,html[lang=zh] select,html[lang=zh] textarea,:lang(zh){font-family:WaadSAR,"Inter","Hiragino Sans GB","PingFang SC","Heiti SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC","Source Han Sans SC","WenQuanYi Micro Hei","IBM Plex Sans Arabic",system-ui,Tahoma,Arial,sans-serif}
 #hb{min-width:34px}
+/* 0293 guided tours (tours.js): the highlighted element and the step card */
+.tourhl{position:fixed;z-index:9998;border-radius:10px;box-shadow:0 0 0 9999px rgba(15,23,42,.45);outline:2px solid var(--acc,#0f766e);pointer-events:none;transition:all .15s}
+.tourpop{position:fixed;z-index:9999;max-width:360px;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+@media (max-width:759px){.tourpop{max-width:none}}
+@media (prefers-reduced-motion:reduce){.tourhl{transition:none}}
 
 </style>
 </head>
@@ -766,7 +771,7 @@ html[lang=zh] body,html[lang=zh] .a4,html[lang=zh] button,html[lang=zh] input,ht
 <script>window.WAAD_CONFIG = { url: 'https://demo.invalid', key: 'demo', demo: 'demo-data.json' };</script>
 <script>
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-c4c3fa7e6b.js", "en": "chunks/en-10fde4cc7e.js", "tools": "chunks/tools-976af08099.js", "xl_ur": "chunks/xl_ur-61c0478a39.js", "xl_hi": "chunks/xl_hi-ab5a44c2e4.js", "xl_tl": "chunks/xl_tl-571769ca07.js", "xl_bn": "chunks/xl_bn-9eef7cfef4.js", "xl_zh": "chunks/xl_zh-9d6fbb753a.js", "akx_ur": "chunks/akx_ur-d3ad4b6269.js", "akx_hi": "chunks/akx_hi-b3dcde683f.js", "akx_tl": "chunks/akx_tl-5c7a49eb80.js", "akx_bn": "chunks/akx_bn-be5a87cf10.js", "akx_zh": "chunks/akx_zh-bc7c086de5.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-9ef8cbec09.js", "en": "chunks/en-f90868b5ed.js", "tools": "chunks/tools-976af08099.js", "xl_ur": "chunks/xl_ur-ee1cf7f72a.js", "xl_hi": "chunks/xl_hi-eb42d1b2db.js", "xl_tl": "chunks/xl_tl-6fdc80990d.js", "xl_bn": "chunks/xl_bn-0a0a1971b3.js", "xl_zh": "chunks/xl_zh-889f0a221b.js", "akx_ur": "chunks/akx_ur-d3ad4b6269.js", "akx_hi": "chunks/akx_hi-b3dcde683f.js", "akx_tl": "chunks/akx_tl-5c7a49eb80.js", "akx_bn": "chunks/akx_bn-be5a87cf10.js", "akx_zh": "chunks/akx_zh-bc7c086de5.js"};
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
@@ -940,7 +945,9 @@ async function api0(path, { method = 'GET', body, headers = {}, retry = true } =
     if (/jwt|expired|token/i.test(t)) { await refreshSession(); return api0(path, { method, body, headers, retry: false }); }
   }
   const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) { j = txt; }
-  if (!r.ok) throw new ApiError(arMsg((j && (j.message || j.msg || j.error_description)) || r.statusText), r.status, j && j.code);
+  if (!r.ok) { const m0 = (j && (j.message || j.msg || j.error_description)) || r.statusText;   // 0292: a write refused in read-only says why
+    if (method !== 'GET' && typeof subRO === 'function' && subRO() && /row-level|permission denied|42501/i.test(m0 + ' ' + (j && j.code))) throw new ApiError(tr('المنشأة في وضع القراءة فقط بعد انتهاء الاشتراك: تستطيع العرض والتصدير والطباعة، وجدّد للعودة إلى الحفظ'), r.status, j && j.code);
+    throw new ApiError(arMsg(m0), r.status, j && j.code); }
   return j;
 }
 const qs = o => Object.entries(o).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
@@ -1520,7 +1527,7 @@ async function loadContext(pre) {
   if (S.session && S.session.user && S.session.user.email) LS.set('waad.authtab', /@staff\.waad\.app$/i.test(S.session.user.email) ? 'staff' : 'in');
   const fr = ['accountant', 'storekeeper', 'manager', 'employee'].filter(r => S.roles.has(r));   // jobs whose permissions HR sets (0111, 0112)
   // everything the start needs goes out in one round (each round trip to the server costs ~0.25 s from Riyadh)
-  const [[co], [sub], , fp, me, pf, team, grp, plan, , prj0, dlv0] = await Promise.all([db.get('companies', { id: 'eq.' + S.cid }), db.get('company_subscriptions', { company_id: 'eq.' + S.cid }).catch(() => []), preloadNames(),
+  const [[co], [sub], , fp, me, pf, team, grp, plan, , prj0, dlv0] = await Promise.all([db.get('companies', { id: 'eq.' + S.cid }), Promise.all([db.get('company_subscriptions', { company_id: 'eq.' + S.cid }), db.rpc('my_renewal', { p_company: S.cid }).catch(() => null)]).then(([r, rn]) => { S.renew = rn; return r; }).catch(() => []), preloadNames(),   // 0292: grace / read-only phase
     fr.length ? db.get('finance_permissions', { company_id: 'eq.' + S.cid, role: 'in.(' + fr.join(',') + ')', select: 'perm' }) : [],
     S.emp ? db.get('employees', { id: 'eq.' + S.emp }) : [], S.emp ? db.get('petty_funds', { employee_id: 'eq.' + S.emp, select: 'id', limit: 1 }).catch(() => []) : [],
     S.emp ? db.rpc('my_team', { p_company: S.cid }).then(r => (r || []).filter(e => !e.end_date).slice(0, 1)).catch(() => []) : [],
@@ -1715,7 +1722,7 @@ async function boot() {
 /* ===== packages: which modules this company's subscription opens (the database enforces the same rule) ===== */
 // about the company, asked at sign-up and editable in settings (seen by the Waad team)
 const SIZE_B = { '1-10': 'من 1 إلى 10 موظفين', '11-50': 'من 11 إلى 50 موظفا', '51-200': 'من 51 إلى 200 موظف', '200+': 'أكثر من 200 موظف' };   // words, so the range never reads backwards in Arabic
-const INDUSTRY = { trade: 'تجارة', contracting: 'مقاولات', services: 'خدمات', food: 'مطاعم وأغذية', industry: 'صناعة', health: 'صحة', education: 'تعليم وتدريب', tech: 'تقنية', other: 'أخرى' };
+const INDUSTRY = { trade: 'تجارة', contracting: 'مقاولات', services: 'خدمات', food: 'مطاعم وأغذية', industry: 'صناعة', health: 'صحة', education: 'تعليم وتدريب', tech: 'تقنية', realestate: 'عقار', transport: 'نقل وخدمات لوجستية', hospitality: 'ضيافة وسياحة', nonprofit: 'قطاع غير ربحي', other: 'أخرى' };   // 0293: four more
 const HEARD = { whatsapp: 'واتساب', google: 'قوقل', friend: 'صديق أو معارف', x: 'إكس (تويتر)', linkedin: 'لينكدإن', instagram: 'إنستقرام', snapchat: 'سناب شات', tiktok: 'تيك توك', event: 'معرض أو فعالية', other: 'أخرى' };
 const SA_CITIES = ['الرياض', 'جدة', 'مكة المكرمة', 'المدينة المنورة', 'الدمام', 'الخبر', 'الظهران', 'الأحساء', 'القطيف', 'الجبيل', 'الطائف', 'تبوك', 'بريدة', 'عنيزة', 'حائل', 'أبها', 'خميس مشيط', 'جازان', 'نجران', 'الباحة', 'سكاكا', 'عرعر', 'ينبع', 'حفر الباطن'];
 const selOpts = (map, v, blankTxt) => (blankTxt ? `<option value="">${esc(tr(blankTxt))}</option>` : '') + Object.entries(map).map(([k, t]) => opt(k, tr(t), v)).join('');
@@ -1749,6 +1756,7 @@ function routeModule(h) {
 // 0212 «ادفع بعد أول مسير صحيح»: until the first payroll run is approved the trial carries on, at most 21 days past its end (same rule as trial_live_until)
 const trialEnd = s => !s || !s.trial_ends ? null : s.payroll_proven_on ? s.trial_ends : new Date(new Date(s.trial_ends + 'T12:00:00Z').getTime() + 21 * 864e5).toISOString().slice(0, 10);
 const subLive = () => { const s = S.sub; if (!s) return true;
+  if (S.renew && S.renew.phase) return ['live', 'grace'].includes(S.renew.phase);   // 0292: the grace period keeps everything open
   if (s.status === 'active') return !s.sub_ends || s.sub_ends >= today();
   if (s.status === 'trial') return !s.trial_ends || trialEnd(s) >= today();
   return false; };   // pending (waiting for Waad's approval) and suspended: closed
@@ -1765,7 +1773,8 @@ function pendingView() {
   $('#lo').onclick = async () => { await authApi.signOut(); authView(); };
   $('#lg').onclick = () => langPick();
 }
-const modOn = m => !m || !S.sub || (subLive() && (S.sub.modules || []).includes(m));
+const subRO = () => !!(S.renew && S.renew.phase === 'readonly');   // 0292: after the grace period: view, export and print, no saving
+const modOn = m => !m || !S.sub || ((subLive() || subRO()) && (S.sub.modules || []).includes(m));
 
 /* ===== shell & navigation ===== */
 const VIEWS = {};       // '#/path' -> async (root, arg) => void
@@ -1907,6 +1916,7 @@ function navItems() {
   if (has('owner', 'admin') || S.legalTeam) { g('الشؤون القانونية'); it.push(tierOn('riyada') ? { h: '#/legal', t: 'الشؤون القانونية' } : { h: '#/legal?t=firms', t: 'مكاتب المحاماة الشريكة' }); }   // the partner firms: every plan
   if ((has('owner', 'admin') || S.itTeam) && tierOn('numow')) { g('تقنية المعلومات'); it.push({ h: '#/it', t: 'تقنية المعلومات' }); if (!S.emp) it.push({ h: '#/myit', t: 'الدعم الفني' }); }
   if (has('owner', 'admin', 'hr', 'finance')) { g('الإعدادات'); it.push({ h: '#/delegate', t: 'تفويض صلاحيات القسم' }); if (typeof FORM_DEPTS !== 'undefined' && FORM_DEPTS.gov && has('owner', 'admin', 'hr')) it.push({ h: '#/forms?d=gov', t: 'نماذج الحوكمة والامتثال' }); it.push({ h: '#/migrate', t: 'الانتقال إلى وعد' }, { h: '#/branches', t: 'الفروع' }, { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); it.push({ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }, { h: '#/offline', t: 'العمل دون اتصال' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
+  if (typeof renewNav === 'function') renewNav(it);   // 0292: «حصاد السنة» and «اقترح ميزة»
   return it;
 }
 // the company switcher: a group's companies under the group's name (0140), the others after them
@@ -1972,7 +1982,9 @@ const daysAr = n => n === 0 ? 'اليوم آخر يوم' : n === 1 ? 'متبقي
 // the owner sees how long the trial or the subscription has left, counting down every day
 function drawSubBar() {
   const box = $('#subbar'), s = S.sub; if (!box) return;
+  if (S.company && S.company.sandbox_of && typeof sandboxBar === 'function') return sandboxBar(box);   // 0293: a training copy is never billed: its own strip instead
   if (IN_APP || DEMO) { box.innerHTML = ''; return; }   // the public demo has its own «start your free trial» strip
+  if (typeof renewBar === 'function' && renewBar(box)) return;   // 0292: grace period and read-only, for everyone
   if (!s || !has('owner', 'admin') || !['trial', 'active'].includes(s.status)) { box.innerHTML = ''; return; }
   const end = s.status === 'trial' ? trialEnd(s) : s.sub_ends; if (!end) { box.innerHTML = ''; return; }
   const n = Math.round((new Date(end + 'T12:00:00Z') - new Date(today() + 'T12:00:00Z')) / 864e5), trial = s.status === 'trial';
@@ -1983,7 +1995,7 @@ function drawSubBar() {
     : `${esc(what)}: <b>${esc(tr(daysAr(n)))}</b> · ${esc(tr('تنتهي'))} <span class="num">${esc(end)}</span>`;
   const act = trial ? tr('اشترك الآن') : tr('جدّد الاشتراك');
   box.innerHTML = `<div class="subbar ${n < 0 ? 'bad' : n <= 3 ? 'warn' : ''}" role="status"><span>${msg}</span>
-    ${trial || n <= 30 ? `<button type="button" class="btn sm${n <= 3 ? ' pri' : ''}" id="subpay">${esc(act)}</button>` : ''}</div>`;
+    ${trial || n <= 60 ? `<button type="button" class="btn sm${n <= 3 ? ' pri' : ''}" id="subpay">${esc(act)}</button>` : ''}</div>`;
   const sp = $('#subpay', box); if (sp) sp.onclick = () => cardPayOpen();   // 0230: card payment when Waad switched it on, else the contact page
 }
 // announcements from Waad (admin site → «الإعلانات»): shown above every screen until the user closes them
@@ -2047,16 +2059,18 @@ function drawNav() {
   const cur = location.hash.split('?')[0] || '#/home', opened = LS.get('waad.navopen');
   const isOn = i => cur === i.h || (cur.startsWith(i.h + '/') && i.h !== '#/home') || (i.cyc || []).some(h => cur === h || cur.startsWith(h + '/'));
   const all = navMerge(navItems().filter(i => i.g || (modOn(routeModule(i.h)) && (S.premium || !PREMIUM_ROUTES.includes(i.h)))));
-  const links = all.filter(i => !i.g).length, full = LS.get('waad.navfull') === true, simple = links > 25 && !full;
-  const keep = i => i.g || !simple || NAV_SIMPLE.has(i.h) || i.h.startsWith('#/forms') || (i.cyc || []).some(h => NAV_SIMPLE.has(h)) || isOn(i);
-  const groups = [{ g: null, items: [] }]; all.filter(keep).forEach(i => i.g ? groups.push({ g: i.g, items: [] }) : groups[groups.length - 1].items.push(i));
+  // 0293: the focused menu follows the activity, the size and the owner's pins (fit.js navFocus); the choice is kept in the account (navFull)
+  const links = all.filter(i => !i.g).length, full = typeof navFull === 'function' ? navFull() : LS.get('waad.navfull') === true, simple = links > 25 && !full;
+  const keep = i => i.g || !simple || (typeof navFocus === 'function' ? navFocus(i) : NAV_SIMPLE.has(i.h) || i.h.startsWith('#/forms') || (i.cyc || []).some(h => NAV_SIMPLE.has(h))) || isOn(i);
+  const shown = all.filter(keep), groups = [{ g: null, items: [] }]; (simple && typeof fitOrder === 'function' ? fitOrder(shown) : shown).forEach(i => i.g ? groups.push({ g: i.g, items: [] }) : groups[groups.length - 1].items.push(i));
   // only the section of the open screen is unfolded (and the one the person opened last); the others stay folded
   const multi = groups.filter(x => x.g && x.items.length).length > 1;
   $('#nav').innerHTML = groups.filter(x => x.items.length).map(x => { const open = !x.g || !multi || x.items.some(isOn) || (opened || [])[0] === x.g;
     return `${x.g ? `<button type="button" class="grp" data-grp="${esc(x.g)}" aria-expanded="${open}">${esc(x.g)}<span class="chev">▾</span></button>` : ''}<div class="nitems" ${open ? '' : 'hidden'}>${x.items.map(i =>
       `<a href="${i.h}" class="${isOn(i) ? 'on' : ''}">${navIcon(i.h)}<span class="nt">${esc(i.t)}</span>${i.pill ? `<span class="pill">${i.pill}</span>` : ''}</a>`).join('')}</div>`; }).join('')
-    + (links > 25 ? `<button type="button" class="navmode" id="navmode">${esc(tr(simple ? 'عرض كل الصفحات' : 'القائمة المبسطة'))}</button>` : '');
-  if ($('#navmode')) $('#navmode').onclick = () => { LS.set('waad.navfull', simple ? true : false); drawNav(); };
+    + (links > 25 ? `<button type="button" class="navmode" id="navmode">${esc(tr(simple ? 'عرض كل الصفحات' : 'القائمة المبسطة'))}</button>` : '')
+    + (typeof navFocus === 'function' && !IN_APP ? `<a class="small" href="#/fit" style="display:block;padding:2px 10px">${esc(tr('تخصيص القائمة'))}</a>` : '');
+  if ($('#navmode')) $('#navmode').onclick = () => { if (typeof navFullSave === 'function') navFullSave(simple); else LS.set('waad.navfull', simple ? true : false); drawNav(); };
   // opening a section folds the others (the section of the open screen stays open)
   $$('[data-grp]', $('#nav')).forEach(b => b.onclick = () => { const g = b.dataset.grp, box = b.nextElementSibling, open = box.hidden;
     if (open) $$('[data-grp]', $('#nav')).forEach(o => { if (o !== b && !o.nextElementSibling.querySelector('a.on')) { o.nextElementSibling.hidden = true; o.setAttribute('aria-expanded', 'false'); } });
@@ -2117,7 +2131,8 @@ async function loadNotifs() {
   if (typeof agNotifs === 'function') await agNotifs(add, safe);
   if (typeof legalNotifs === 'function') await legalNotifs(add, safe);   // 0291: legal obligations, notices, holds, documents in review
   if (typeof chatNotifs === 'function') await chatNotifs(add, safe);   // internal chat + website visitors (0188)
-  if (typeof csNotifs === 'function') await csNotifs(add, safe);   // 0290: escalated / late customer tickets, poor ratings, authority complaints
+  if (typeof csNotifs === 'function') await csNotifs(add, safe);
+  if (typeof renewNotifs === 'function') await renewNotifs(add, safe);   // 0292: renewal reminders, grace / read-only, the year in review, ideas built   // 0290: escalated / late customer tickets, poor ratings, authority complaints
   if (S.emp) { const fj = await safe(db.get('field_jobs', { assigned_to: 'eq.' + S.emp, status: 'in.(scheduled,on_way,started)', select: 'id' })); NAVC.fj = (fj || []).length; if (NAVC.fj) add(NAVC.fj + ' ' + tr('مهام ميدانية مسندة إليك'), '#/myjobs', { hot: 1 }); }
   if (can('sales')) { const so = await safe(db.get('shop_orders', { company_id: 'eq.' + S.cid, status: 'eq.new', select: 'id' })); if (so && so.length) add(so.length + ' ' + tr('طلبات جديدة من المتجر الإلكتروني'), '#/shoporders', { hot: 1 }); }
   if (typeof prNotifs === 'function') await prNotifs(add, safe);   // forecasts (0167)
@@ -2207,7 +2222,7 @@ async function route() {
   if (!modOn(routeModule(path))) { page.innerHTML = `<div class="note">${esc(tr('هذا القسم غير مشمول في باقة منشأتك.'))} ${IN_APP ? '' : has('owner') ? esc(tr('لتفعيله تواصل مع إدارة وعد.')) : esc(tr('راجع مالك المنشأة.'))}</div>`; return; }
   appReady();
   if (XL && AKX_ROUTES.has(key)) await needChunk('akx_' + XL).catch(() => {});
-  try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); msgTr(page); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home' && typeof guideWelcome === 'function') guideWelcome(page); if (key === '#/home' && typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }
+  try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); msgTr(page); if (!arg && page.isConnected && typeof tourChip === 'function') tourChip(key, page); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home' && typeof guideWelcome === 'function') guideWelcome(page); if (key === '#/home' && typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }
   catch (e) { if (e.status === 401 && !S.session) { if (!$('#af')) authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); return; } /* a late answer from a page left behind never replaces a sign-in screen already shown */ if (page.isConnected) page.innerHTML = `<div class="err">${esc(errWords(e.message))}</div><p style="margin-top:10px"><button type="button" class="btn" onclick="history.length > 1 ? history.back() : (location.hash = '#/home')">${esc(tr('رجوع'))}</button> <a class="btn" href="#/home">${esc(tr('الرئيسية'))}</a></p>`; }
 }
 window.addEventListener('hashchange', () => /(^#|&)(access_token|error_code)=/.test(location.hash) ? boot() : !S.session && legalHash() ? legalOpen(legalHash()) : !S.session && $('#lback') ? authView() : ADMIN ? (S.platform && $('#ppage') ? platformView() : null) : S.platform && /^#\/platform/.test(location.hash) ? (location.href = ADMIN_URL) : S.platform && !$('#page') ? boot() : route());
@@ -2542,6 +2557,7 @@ VIEWS['#/home'] = async page => {
   if (S.myEmp && S.myEmp.end_date) db.rpc('exit_interview_me', { p_company: S.cid }).then(x => { if (x && x.due && page.isConnected) { const h = $('.head', page); if (h) h.insertAdjacentHTML('afterend', `<a class="note" href="#/exit" style="display:block">${esc(tr('شاركنا رأيك قبل مغادرتك: مقابلة نهاية الخدمة (دقيقتان)'))}</a>`); } }).catch(() => {});
   if (typeof branchesList === 'function') branchesList().catch(() => {});   // shows «الفروع» under the dashboard once branches exist
   if (typeof ownerDash === 'function') ownerDash(page).catch(() => {});   // each manager's own section dashboard
+  if (typeof fitHome === 'function') fitHome(page).catch(() => {});   // 0293: the shortcuts of the company's activity
   if ($('#instb', page)) $('#instb', page).onclick = installApp;
   if ($('#instx', page)) $('#instx', page).onclick = () => { LS.set('waad.instx', 1); $('#instg', page).remove(); };
   if ($('#setupx', page)) $('#setupx', page).onclick = () => { LS.set('waad.setupdone', 1); const g = $('#setupg', page); if (g) g.remove(); };
@@ -3261,6 +3277,7 @@ async function payrollRun(page, id) {
   if ($('#ap', page)) $('#ap', page).onclick = async () => { if (!await confirmBox('اعتماد المسير', 'بعد الاعتماد يُرحّل قيد الاستحقاق ولا يمكن تعديل المسير.', 'اعتماد')) return; try { await db.rpc('payroll_approve', { p_run: id }); toast('اعتُمد المسير'); route(); } catch (e) { toast(e.message); } };
   if ($('#pd', page)) $('#pd', page).onclick = () => modal('تسجيل صرف الرواتب', field('من حساب', `<select name="acc">${opt('1120', 'البنك')}${opt('1110', 'الصندوق')}</select>`), { ok: 'تسجيل', onOk: async f => { await db.rpc('payroll_mark_paid', { p_run: id, p_account: f.acc }); toast('سُجل الصرف'); route(); } });
   if ($('#wps', page)) $('#wps', page).onclick = () => wpsFile(run, lines, em);
+  if (typeof soloPayBtn === 'function') soloPayBtn(page, run);   // 0293: the sole owner approves in one step
   if ($('#bkf', page)) $('#bkf', page).onclick = () => bankFile(run, lines, em);
   $('#gos', page).onclick = () => gosiReport(run, em).catch(er => toast(er.message));
 }
@@ -3626,7 +3643,7 @@ VIEWS['#/settings'] = async page => {
      <div id="lgerr"></div><p class="muted small">يظهر أعلى الخطابات المطبوعة. يفضّل PNG بخلفية شفافة؛ نصغّر الصورة تلقائيا.</p></div>` : ''}
    ${admin && S.sub ? `<div class="card"><h2>${esc(tr('الاشتراك'))}</h2><p>${esc(tr('الباقة'))}: <b>${esc(S.sub.plan === 'trial' ? tr('تجريبية') : S.sub.plan)}</b> · <span class="badge ${subState(S.sub)[1]}">${esc(tr(subState(S.sub)[0]))}</span>${S.sub.status === 'trial' && S.sub.trial_ends ? ` · ${esc(tr('تنتهي التجربة'))} <span class="num">${esc(S.sub.trial_ends)}</span>` : ''}${S.sub.status === 'active' && S.sub.sub_ends ? ` · ${esc(tr('ينتهي الاشتراك'))} <span class="num">${esc(S.sub.sub_ends)}</span>` : ''}${S.sub.max_users ? ` · ${esc(tr('الحد الأعلى للمستخدمين'))} <span class="num">${S.sub.max_users}</span>` : ''}${S.sub.max_employees ? ` · ${esc(tr('الحد الأعلى للموظفين'))} <span class="num">${S.sub.max_employees}</span>` : ''}</p>
      <p>${Object.entries(MODULES).map(([k, t]) => `<span class="badge ${modOn(k) ? 'ok' : ''}">${esc(tr(t))}${modOn(k) ? '' : ' · ' + esc(tr('غير مفعّل'))}</span>`).join(' ')}</p>${IN_APP ? '' : `<p class="muted small">${esc(tr('لتغيير الباقة أو فتح قسم تواصل مع إدارة وعد.'))}</p><button type="button" class="btn sm pri" id="cardpay">${esc(tr('ادفع اشتراكك بالبطاقة'))}</button>`}</div>` : ''}
-   ${has('owner') && !IN_APP ? '<div class="card" id="ownc"></div><div class="card" id="grpc"></div>' : ''}
+   ${has('owner', 'admin') && !IN_APP ? '<div class="card" id="fitc"></div>' : ''}${has('owner') && !IN_APP ? '<div class="card" id="ownc"></div><div class="card" id="grpc"></div>' : ''}
    ${admin && !IN_APP ? '<div class="card" id="refc"></div>' : ''}
    ${has('owner') ? '<div class="card" id="myexp" hidden></div>' : ''}${admin ? '<div class="card" id="mystore"></div>' : ''}${has('owner') && !IN_APP ? '<div class="card" id="myref"></div>' : ''}${admin && !IN_APP ? '<div class="card" id="winvs"></div>' : ''}
    ${admin && (modOn('finance') || modOn('sales')) ? '<div class="card" id="zcard"></div>' : ''}
@@ -3650,6 +3667,7 @@ VIEWS['#/settings'] = async page => {
   if ($('#rptbox', page) && typeof reportsBox === 'function') { if (S.premium) reportsBox($('#rptbox', page), co); else $('#rptbox', page).innerHTML = premiumNote('تقارير الإدارة بالإيميل (من اليومي إلى السنوي) وإرسالها للمديرين متاحة في باقة «ريادة».'); }   // periodic reports (0170)
   if ($('#zcard', page)) zatcaCard($('#zcard', page));
   if ($('#ownc', page)) ownedCard($('#ownc', page)).catch(() => {});
+  if ($('#fitc', page) && typeof fitCard === 'function') fitCard($('#fitc', page)).catch(() => {});   // 0293: menu, one-step approval, training copy
   if ($('#grpc', page)) { if (S.premium) groupCard($('#grpc', page)).catch(() => {}); else $('#grpc', page).remove(); }
   if ($('#apic', page)) { if (S.premium) apiCard($('#apic', page)).catch(() => {}); else $('#apic', page).innerHTML = premiumNote('الربط البرمجي (API) والإشعارات الآلية (Webhooks) متاحة في باقة «ريادة».'); }
   if ($('#whc', page) && typeof webhooksCard === 'function') { if (S.premium) webhooksCard($('#whc', page)).catch(() => $('#whc', page).remove()); else $('#whc', page).remove(); }
@@ -9650,7 +9668,7 @@ const countCard = (title, list) => `<div class="card"><h2>${esc(tr(title))}</h2>
 /* each company's use in counts and dates only (0183): who may leave, who needs a call */
 // reference companies (0209): the owners who agreed to a call, a story or their name on the site; counts only
 PV.references = async page => {
-  const rows = await db.rpc('platform_references'), IND = { trade: 'تجارة', contracting: 'مقاولات', services: 'خدمات', food: 'مطاعم وأغذية', industry: 'صناعة', health: 'صحة', education: 'تعليم وتدريب', tech: 'تقنية', other: 'أخرى' };
+  const rows = await db.rpc('platform_references'), IND = { realestate: 'عقار', transport: 'نقل وخدمات لوجستية', hospitality: 'ضيافة وسياحة', nonprofit: 'قطاع غير ربحي', trade: 'تجارة', contracting: 'مقاولات', services: 'خدمات', food: 'مطاعم وأغذية', industry: 'صناعة', health: 'صحة', education: 'تعليم وتدريب', tech: 'تقنية', other: 'أخرى' };
   const yes = (b, t) => b ? `<span class="badge ok">${esc(tr(t))}</span>` : '';
   page.innerHTML = `<h1>${esc(tr('المنشآت المرجعية'))}</h1><p class="muted small">${esc(tr('مالكون وافقوا من إعدادات منشآتهم على اتصال من عميل محتمل أو قصة أو ذكر الاسم. اختر لكل عميل منشأة بحجمه ونشاطه. الأعداد فقط، دون أي بيانات من المنشأة.'))}</p>
     <div class="card">${tbl([{ t: 'المنشأة', h: r => `<a href="#/company/${r.id}">${esc(r.name)}</a><div class="small muted">${esc([IND[r.industry] ? tr(IND[r.industry]) : '', r.city || '', r.size ? r.size + ' ' + tr('موظف') : ''].filter(Boolean).join(' · '))}</div>` },
@@ -11928,17 +11946,20 @@ function helpModal() {
   const f = helpFor(location.hash), body = f ? `<ol style="padding-inline-start:20px;margin:0">${f[1].s.map(x => `<li style="margin-bottom:6px">${esc(hT(x))}</li>`).join('')}</ol>`
     : `<p class="muted">${esc(tr('لا يوجد شرح لهذه الصفحة بعد.'))}</p>`;
   const d = modal(f ? hT(f[1].t) : tr('مركز المساعدة'), `<div data-nt>${body}</div>
-    <p class="small" style="margin-top:12px"><a href="#/help" id="hall">${esc(tr('كل الشروحات'))}</a> · <a href="#/guide" id="hgd">${esc(tr('دليل الاستخدام'))}</a>${has('owner', 'admin', 'hr', 'finance', 'accountant') ? ` · <a href="#/support" id="hsup">${esc(tr('ما لقيت جوابك؟ راسل الدعم الفني'))}</a>` : ''}</p>`, { ok: 'تم' });
+    <p class="small" style="margin-top:12px"><a href="#/help" id="hall">${esc(tr('كل الشروحات'))}</a> · <a href="#/guide" id="hgd">${esc(tr('دليل الاستخدام'))}</a>${typeof tourLink === 'function' ? tourLink() : ''}${has('owner', 'admin', 'hr', 'finance', 'accountant') ? ` · <a href="#/support" id="hsup">${esc(tr('ما لقيت جوابك؟ راسل الدعم الفني'))}</a>` : ''}</p>`, { ok: 'تم' });
   ['#hall', '#hgd', '#hsup'].forEach(s => { const a = d.querySelector(s); if (a) a.addEventListener('click', () => d.close()); });
+  if (typeof bindTours === 'function') bindTours(d);
 }
 VIEWS['#/help'] = async page => {
   const list = Object.entries(HELP);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('مركز المساعدة'))}</h1><div class="muted">${esc(tr('شرح مختصر لكل صفحة. وفي أي صفحة اضغط «؟» أعلى الشاشة ليظهر شرحها.'))}</div></div></div>
+    ${typeof toursList === 'function' ? `<div class="card" id="htours"><h2>${esc(tr('الجولات التعريفية'))}</h2>${toursList()}</div>` : ''}
     <input id="hq" type="search" aria-label="${esc(tr('بحث في الشروحات'))}" placeholder="${esc(tr('ابحث، مثل: الرواتب، فاتورة، زاتكا'))}" style="max-width:420px;margin-bottom:12px">
     <div id="hl" data-nt>${list.map(([k, v]) => `<details class="card hitem" data-k="${esc(k)}" style="margin-bottom:8px"><summary style="cursor:pointer"><b>${esc(hT(v.t))}</b></summary>
       <ol style="padding-inline-start:20px;margin:8px 0 0">${v.s.map(x => `<li style="margin-bottom:6px">${esc(hT(x))}</li>`).join('')}</ol>
       <a class="small" href="${esc(k)}">${esc(xT('افتح الصفحة', 'Open the page'))}</a></details>`).join('')}</div>
     ${has('owner', 'admin', 'hr', 'finance', 'accountant') ? `<p class="small muted">${esc(tr('ما لقيت جوابك؟'))} <a href="#/support">${esc(tr('راسل الدعم الفني'))}</a></p>` : ''}`;
+  if (typeof bindTours === 'function') bindTours(page);
   $('#hq', page).oninput = e => { const q = e.target.value.trim().toLowerCase();
     $$('.hitem', page).forEach(x => { const hit = !q || x.textContent.toLowerCase().includes(q); x.style.display = hit ? '' : 'none'; if (q && hit) x.open = true; }); };
 };
@@ -11949,7 +11970,7 @@ async function setupSteps() {
   const [noIban, emps, mem, runs, inv, zs] = await Promise.all([modOn('hr') ? db.get('employees', { company_id: 'eq.' + S.cid, end_date: 'is.null', or: '(iban.is.null,iban.eq.)', select: 'id' }).catch(() => []).then(r => r.length) : 0, modOn('hr') ? cnt('employees') : 0, cnt('members', { select: 'user_id' }), modOn('hr') ? cnt('payroll_runs') : 0,
     modOn('sales') ? cnt('sales_invoices') : 0, modOn('sales') && co.vat_no ? db.get('zatca_settings', { company_id: 'eq.' + S.cid, select: 'enabled' }).catch(() => []) : []]);
   const z = zs[0];
-  return [
+  const base = [
     { k: 'co', t: 'أكمل بيانات المنشأة', d: 'السجل التجاري والعنوان الوطني (والرقم الضريبي إن كنت مسجّلا)، تظهر في الفواتير والخطابات.', ok: !!(co.cr_no && co.city && co.street), h: '#/settings' },
     { k: 'logo', t: 'ارفع شعار المنشأة', d: 'يظهر أعلى الفواتير والخطابات والنماذج المطبوعة.', ok: !!co.logo, h: '#/settings' },
     ...(modOn('hr') ? [{ k: 'me', t: 'أضف نفسك كموظف', d: 'ليظهر لك نظام الطلبات وقسائم الراتب، ويُعرف أنك المدير العام في مسارات الاعتماد.', ok: !!S.emp, btn: 'me' },
@@ -11960,6 +11981,7 @@ async function setupSteps() {
     ...(modOn('hr') ? [{ k: 'pay', t: 'جهّز أول مسير رواتب', d: 'يُحسب الراتب والتأمينات، ويعتمده الموارد البشرية ثم المالية ثم المدير العام، ويُخرج ملف حماية الأجور.', ok: runs > 0, h: '#/payroll' }] : []),
     ...(modOn('sales') ? [{ k: 'inv', t: 'أصدر أول فاتورة', d: 'فاتورة ضريبية أو مبسطة فيها رمز QR، وتُرحّل في الحسابات تلقائيا.', ok: inv > 0, h: '#/sales' }] : []),
     ...(modOn('sales') && co.vat_no ? [{ k: 'zatca', t: 'اربط منشأتك بـ «فاتورة» (زاتكا)', d: 'لترسل فواتيرك لزاتكا تلقائيا كما تشترط المرحلة الثانية.', ok: !!(z && z.enabled), h: '#/settings' }] : [])];
+  return base.concat(typeof fitSteps === 'function' ? await fitSteps().catch(() => []) : []);   // 0293: the steps of the company's activity
 }
 VIEWS['#/welcome'] = async page => {
   const st = await setupSteps(), done = st.filter(s => s.ok).length;
@@ -20695,6 +20717,130 @@ async function legalNotifs(add, safe) {
 }
 
 'use strict';
+/* ===== 0292 Renewal: what makes a subscriber renew (founder review 2026-12-19, section 1).
+   R1 reminders in the bell before a yearly end (S.renew from my_renewal, read with the subscription in loadContext);
+   R2 the grace period and read-only banner (renewBar, called by drawSubBar; core.js modOn/subRO keep the menus in read-only);
+   R3 «حصاد السنة» (#/yearreview): the company's own counts and an hours-saved ESTIMATE with its method;
+   R6 a short opinion of Waad every 90 days and «why not renew» after the end (dialogs opened from the bell, home screen only);
+   R10 «اقترح ميزة» (#/ideas): suggestions to Waad, one vote per company. The admin side is renewal_admin.js. ===== */
+const RN_MODS = { hr: 'الموارد البشرية', finance: 'المالية', sales: 'المبيعات', purch: 'المشتريات', stock: 'المخزون', proj: 'المشاريع' };
+// what each count says, and the department it belongs to (a department with nothing counted is «not used yet»)
+const RN_ITEMS = [['payroll_runs', 'مسيرات رواتب معتمدة', 'hr'], ['payslips', 'قسائم رواتب صدرت', 'hr'], ['wps_files', 'ملفات بنك وحماية أجور نُزّلت', 'hr'],
+  ['leaves', 'إجازات اعتُمدت إلكترونيا', 'hr'], ['requests', 'طلبات بُتّ فيها إلكترونيا', 'hr'], ['attendance', 'أيام حضور سُجّلت', 'hr'],
+  ['self_users', 'موظفون دخلوا بأنفسهم', 'hr'], ['docs_tracked', 'مستندات تابعناها حتى انتهائها', 'hr'], ['joined', 'موظفون انضموا', 'hr'],
+  ['invoices', 'فواتير مبيعات', 'sales'], ['einvoices', 'فواتير أُبلغت لهيئة الزكاة', 'sales'], ['bills', 'فواتير مشتريات', 'purch'], ['journals', 'قيود محاسبية', 'finance']];
+const RN_FACT = { payslips: 'قسيمة راتب', wps_files: 'ملف بنك', requests: 'طلب', attendance: 'يوم حضور', invoices: 'فاتورة مبيعات', einvoices: 'فاتورة إلكترونية', bills: 'فاتورة مشتريات', journals: 'قيد محاسبي' };
+const RN_WHY = { price: 'السعر', not_used: 'لم نستخدمه بما يكفي', missing: 'تنقصه ميزة نحتاجها', hard: 'صعب الاستخدام', support: 'الدعم', moved: 'انتقلنا إلى نظام آخر', closed: 'أوقفنا النشاط', other: 'سبب آخر' };
+const RN_IDEA = { new: ['جديد', 'info'], planned: ['في الخطة', 'wait'], doing: ['قيد التنفيذ', 'wait'], done: ['نُفّذ', 'ok'], declined: ['ليس الآن', ''] };
+const rnPlus = (d, n) => new Date(new Date(d + 'T12:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
+
+function renewNav(it) {
+  if (has('owner', 'admin')) it.push({ h: '#/yearreview', t: 'حصاد السنة' });
+  if (has('owner', 'admin', 'hr', 'finance')) it.push({ h: '#/ideas', t: 'اقترح ميزة' });
+}
+// R2: the strip above every screen once the subscription or trial has ended (true = drawn, drawSubBar stops)
+function renewBar(box) {
+  const r = S.renew; if (!r || !['grace', 'readonly', 'closed'].includes(r.phase)) return false;
+  const own = has('owner', 'admin'), trial = S.sub && S.sub.status === 'trial';
+  const msg = r.phase === 'grace'
+    ? (own ? `${esc(tr(trial ? 'انتهت تجربتك المجانية' : 'انتهى اشتراكك'))} · ${esc(tr('فترة سماح بكامل الصلاحيات حتى'))} <span class="num">${esc(r.grace_until)}</span> · ${esc(tr(r.after_grace === 'closed' ? 'ثم تتوقف الأقسام وتبقى بياناتك محفوظة' : 'ثم يصبح النظام للقراءة فقط وتبقى بياناتك محفوظة'))}`
+      : esc(tr('اشتراك المنشأة في فترة سماح، والعمل مستمر كالمعتاد')))
+    : r.phase === 'readonly' ? esc(tr('المنشأة في وضع القراءة فقط: العرض والتصدير والطباعة متاحة، والحفظ متوقف حتى التجديد'))
+    : esc(tr('انتهى الاشتراك وتوقفت الأقسام، وبياناتك محفوظة كاملة'));
+  box.innerHTML = `<div class="subbar bad" role="status"><span>${msg}</span>
+    ${own && !IN_APP ? `<button type="button" class="btn sm pri" id="subpay">${esc(tr(trial ? 'اشترك الآن' : 'جدّد الاشتراك'))}</button>` : ''}
+    ${own ? `<a class="btn sm" href="#/yearreview">${esc(tr('حصاد السنة'))}</a>` : !own && r.phase !== 'grace' ? `<span class="small">${esc(tr('تواصل مع مالك المنشأة'))}</span>` : ''}</div>`;
+  const sp = $('#subpay', box); if (sp) sp.onclick = () => cardPayOpen();
+  return true;
+}
+// R1 / R2 / R3 / R10 in the bell, for the owner and admins; R6 opens its question once per visit, on the home screen
+async function renewNotifs(add) {
+  const r = S.renew; if (!r || !has('owner', 'admin') || DEMO || (S.company && S.company.sandbox_of)) return;   // a training copy is reminded through its company
+  if (r.phase === 'grace') add(tr('انتهى الاشتراك وأنت في فترة السماح حتى') + ' ' + r.grace_until, '#/yearreview', { hot: 1 });
+  else if (r.phase === 'readonly') add(tr('المنشأة في وضع القراءة فقط حتى التجديد'), '#/yearreview', { hot: 1 });
+  else if (r.stage != null && r.days >= 0) add(tr('اشتراكك السنوي') + ': ' + tr(daysAr(r.days)) + ' · ' + tr('راجع حصاد سنتك وجدّد'), '#/yearreview', { hot: r.days <= 14 ? 1 : 0 });
+  else if (r.value_due) add(tr('حصاد سنتك في وعد جاهز'), '#/yearreview');
+  if (r.ideas_done) add(tr('نُفّذ اقتراحك، شكرا لك'), '#/ideas', { ok: true });
+  if (!renewNotifs.asked && (r.feedback_due || r.churn_ask) && !IN_APP) {
+    renewNotifs.asked = true;
+    setTimeout(() => { const h = (location.hash || '#/home').split('?')[0], d = $('#dlg'); if (!['#/home', '#/', ''].includes(h) || (d && d.open)) return; r.churn_ask ? rnChurnAsk() : rnPulseAsk(); }, 3000);
+  }
+}
+// R6: one question (0–10) and what to improve; closing without an answer asks again in two weeks
+function rnPulseAsk() {
+  let sent = false;
+  const d = modal(tr('رأيك في وعد'), `<p>${esc(tr('ما مدى احتمال أن توصي بوعد لمنشأة أخرى؟'))} <span class="muted small">(${esc(tr('0 مستبعد جدا، 10 أكيد'))})</span></p>
+    <div class="row" style="gap:4px;flex-wrap:wrap;direction:ltr;justify-content:center">${[...Array(11).keys()].map(n => `<label class="btn sm" style="min-width:34px"><input type="radio" name="score" value="${n}" style="display:none"> <span class="num">${n}</span></label>`).join('')}</div>
+    ${field('ما الذي نحسّنه لك؟', `<textarea name="comment" rows="3" maxlength="1000"></textarea>`)}<p class="muted small">${esc(tr('يصل رأيك لفريق وعد فقط، ولا يراه أحد في منشأتك.'))}</p>`,
+    { ok: tr('إرسال'), onOk: async f => { if (f.score === undefined || f.score === '') throw new Error(tr('اختر رقما من 0 إلى 10'));
+      await db.rpc('waad_feedback_send', { p_company: S.cid, p_kind: 'pulse', p_score: +f.score, p_comment: f.comment || null }); sent = true; S.renew.feedback_due = false; toast(tr('شكرا لك، وصل رأيك')); } });
+  $$('input[name=score]', d).forEach(x => x.onchange = () => $$('input[name=score]', d).forEach(y => y.parentElement.classList.toggle('pri', y.checked)));
+  d.addEventListener('close', () => { if (!sent) db.rpc('waad_feedback_send', { p_company: S.cid, p_kind: 'skip' }).catch(() => {}); }, { once: true });
+}
+// R6: after the end, why the company did not renew (the answer reaches only the Waad team)
+function rnChurnAsk() {
+  let sent = false;
+  const d = modal(tr('ساعدنا نفهم'), `<p>${esc(tr('لاحظنا أن الاشتراك لم يُجدَّد. بياناتك محفوظة كاملة. ما السبب؟'))}</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px">${Object.entries(RN_WHY).map(([k, t]) => `<label class="row small" style="gap:6px"><input type="checkbox" name="why" value="${k}"> ${esc(tr(t))}</label>`).join('')}</div>
+    ${field('أخبرنا أكثر إن أحببت', `<textarea name="comment" rows="3" maxlength="1000"></textarea>`)}`,
+    { ok: tr('إرسال'), onOk: async () => { const why = $$('input[name=why]:checked', d).map(x => x.value);
+      if (!why.length) throw new Error(tr('اختر سببا واحدا على الأقل'));
+      await db.rpc('waad_feedback_send', { p_company: S.cid, p_kind: 'churn', p_reasons: why, p_comment: $('textarea[name=comment]', d).value || null }); sent = true; S.renew.churn_ask = false; toast(tr('شكرا لك، وصل رأيك')); } });
+  d.addEventListener('close', () => { if (!sent) db.rpc('waad_feedback_send', { p_company: S.cid, p_kind: 'skip' }).catch(() => {}); }, { once: true });
+}
+
+/* ----- R3: «حصاد السنة» ----- */
+VIEWS['#/yearreview'] = async (page, arg, q) => {
+  if (!has('owner', 'admin')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لمالك المنشأة والمدير'))}</div>`; return; }
+  const to = (q && q.get('to')) || today(), from = (q && q.get('from')) || rnPlus(to, -365);
+  const r = await db.rpc('year_review', { p_company: S.cid, p_from: from, p_to: to });
+  const fx = r.factors || {}, rn = S.renew || {}, mods = r.modules || [];
+  const shown = RN_ITEMS.filter(([k, , m]) => mods.includes(m) && n0(r[k]) > 0);
+  const unused = mods.filter(m => RN_MODS[m] && !RN_ITEMS.some(([k, , mm]) => mm === m && n0(r[k]) > 0) && !(m === 'stock' || m === 'proj'));
+  const facts = Object.keys(fx).filter(k => RN_FACT[k]);
+  const renewBtn = !IN_APP && !(S.company && S.company.sandbox_of) && (rn.phase && rn.phase !== 'live' || (rn.days != null && rn.days <= 60));
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('حصاد السنة'))}</h1><div class="muted">${esc(tr('ما أنجزته منشأتك في وعد، من بياناتها فقط'))}</div></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn" id="yrp">${esc(tr('طباعة'))}</button>${renewBtn ? `<button type="button" class="btn pri" id="yrpay">${esc(tr(S.sub && S.sub.status === 'trial' ? 'اشترك الآن' : 'جدّد الاشتراك'))}</button>` : ''}</div></div>
+    <form class="row card" id="yrf" style="gap:8px;flex-wrap:wrap;align-items:end">${field('من', `<input type="date" name="from" value="${esc(from)}">`)}${field('إلى', `<input type="date" name="to" value="${esc(to)}">`)}<button class="btn">${esc(tr('عرض'))}</button></form>
+    <div id="yrbody"><h2>${esc(r.company || '')} · <span class="num">${esc(from)}</span> — <span class="num">${esc(to)}</span></h2>
+    <div class="card" style="border-inline-start:4px solid var(--acc,#0b6)"><div class="muted small">${esc(tr('وقت تقديري وفّره وعد'))} <span class="badge wait">${esc(tr('تقدير'))}</span></div>
+      <div class="v num" style="font-size:30px;font-weight:700">${esc(Number(r.hours || 0).toLocaleString('en-US'))} ${esc(tr('ساعة'))}</div>
+      <p class="small muted">${esc(tr('طريقة الحساب: عدد كل عملية × دقائق تقديرية للعملية الواحدة ÷ 60. الدقائق افتراضية من وعد ويغيّرها المالك، وليست قياسا لوقت منشأتك.'))}</p>
+      <div class="tw"><table><thead><tr><th>${esc(tr('العملية'))}</th><th class="r">${esc(tr('العدد'))}</th><th class="r">${esc(tr('دقائق للعملية'))}</th><th class="r">${esc(tr('الساعات'))}</th></tr></thead><tbody>
+      ${facts.map(k => `<tr><td>${esc(tr(RN_FACT[k]))}</td><td class="r num">${n0(r[k]).toLocaleString('en-US')}</td><td class="r">${has('owner') ? `<input type="number" min="0" max="240" step="0.5" data-fx="${k}" value="${esc(fx[k])}" style="width:80px">` : `<span class="num">${esc(fx[k])}</span>`}</td><td class="r num">${(Math.round(n0(r[k]) * n0(fx[k]) / 6) / 10).toLocaleString('en-US')}</td></tr>`).join('')}</tbody></table></div>
+      ${has('owner') ? `<button type="button" class="btn sm" id="yrfx">${esc(tr('احفظ الدقائق'))}</button>` : ''}</div>
+    ${shown.length ? `<div class="grid" style="margin-top:12px">${shown.map(([k, t]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num">${n0(r[k]).toLocaleString('en-US')}</div></div>`).join('')}
+      <div class="card kpi"><div class="muted small">${esc(tr('الموظفون اليوم'))}</div><div class="v num">${n0(r.employees).toLocaleString('en-US')}</div></div></div>`
+      : `<div class="empty">${esc(tr('لا توجد عمليات مسجلة في هذه الفترة بعد'))}</div>`}
+    ${unused.length ? `<div class="note warn" style="margin-top:12px"><b>${esc(tr('في باقتك ولم تستعمله بعد'))}:</b> ${unused.map(m => esc(tr(RN_MODS[m]))).join('، ')} · <a href="#/guide">${esc(tr('دليل الاستخدام'))}</a> · <a href="#/support">${esc(tr('اطلب جلسة تعريف'))}</a></div>` : ''}
+    <p class="muted small">${esc(tr('الأرقام من سجلات منشأتك فقط. لا نذكر مبالغ مخالفات أو رسوم تجنبتها لأن ذلك يحتاج مصدرا رسميا لكل حالة.'))}</p></div>`;
+  $('#yrf', page).onsubmit = ev => { ev.preventDefault(); const f = formData(ev.target); location.hash = '#/yearreview?from=' + (f.from || from) + '&to=' + (f.to || to); };
+  $('#yrp', page).onclick = () => printBlock($('#yrbody', page), tr('حصاد السنة'));
+  if ($('#yrpay', page)) $('#yrpay', page).onclick = () => cardPayOpen();
+  if ($('#yrfx', page)) $('#yrfx', page).onclick = ev => busy(ev.target, async () => { const v = {};
+    $$('[data-fx]', page).forEach(x => { if (x.value !== '') v[x.dataset.fx] = +x.value; });
+    try { await db.rpc('renewal_factors_set', { p_company: S.cid, p_factors: v }); toast(tr('تم الحفظ')); route(); } catch (e) { toast(e.message); } });
+};
+
+/* ----- R10: «اقترح ميزة» ----- */
+VIEWS['#/ideas'] = async page => {
+  if (!has('owner', 'admin', 'hr', 'finance')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لمالك المنشأة والمدير'))}</div>`; return; }
+  const rows = await db.rpc('waad_ideas_list', { p_company: S.cid });
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('اقترح ميزة'))}</h1><div class="muted">${esc(tr('اقتراحك يصل لفريق وعد، وصوّت لما تحتاجه منشأتك. نُبلغك عند التنفيذ.'))}</div></div>
+      <button type="button" class="btn pri" id="idnew">${esc(tr('اقتراح جديد'))}</button></div>
+    <div class="card">${tbl([{ t: 'الاقتراح', h: x => `<b>${esc(x.title)}</b>${x.mine ? ` <span class="badge info">${esc(tr('اقتراح منشأتك'))}</span>` : ''}${x.body ? `<div class="small muted" data-nt>${esc(x.body)}</div>` : ''}${x.reply ? `<div class="small">${esc(tr('رد فريق وعد'))}: <span data-nt>${esc(x.reply)}</span></div>` : ''}` },
+      { t: 'الحالة', h: x => `<span class="badge ${(RN_IDEA[x.status] || [])[1] || ''}">${esc(tr((RN_IDEA[x.status] || [x.status])[0]))}</span>` },
+      { t: 'الأصوات', r: 1, h: x => `<span class="num">${x.votes}</span>` },
+      { t: '', h: x => ['done', 'declined'].includes(x.status) ? '' : `<button type="button" class="btn sm${x.voted ? ' pri' : ''}" data-vote="${esc(x.id)}" data-on="${x.voted ? '0' : '1'}">${esc(tr(x.voted ? 'صوّتّ ✓' : 'أؤيد'))}</button>` }],
+      rows, { empty: 'لا توجد اقتراحات بعد، كن أول من يقترح' })}</div>
+    <p class="muted small">${esc(tr('يظهر للمنشآت الأخرى ما ينشره فريق وعد فقط، بصياغته ودون تفاصيل منشأتك.'))}</p>`;
+  $('#idnew', page).onclick = () => modal(tr('اقتراح جديد'), field('العنوان', inp('title', '', 'required maxlength="120" minlength="5"')) + field('التفاصيل', `<textarea name="body" rows="4" maxlength="2000"></textarea>`),
+    { ok: tr('إرسال'), onOk: async f => { if (String(f.title || '').trim().length < 5) throw new Error(tr('اكتب عنوانا أوضح'));
+      await db.rpc('waad_idea_add', { p_company: S.cid, p_title: f.title, p_body: f.body || null }); toast(tr('شكرا لك، وصل اقتراحك')); route(); } });
+  $$('[data-vote]', page).forEach(b => b.onclick = () => busy(b, async () => { try { await db.rpc('waad_idea_vote', { p_company: S.cid, p_idea: b.dataset.vote, p_on: b.dataset.on === '1' }); route(); } catch (e) { toast(e.message); } }));
+};
+
+'use strict';
 // a meeting's time (stored as an instant) in the viewer's own clock, for the form and the lists; saved back with new Date(local)
 // (security review WAD-41: the stored UTC clock was shown as local, so an unchanged save moved the meeting 3 hours earlier)
 const atLocal = d => { const t = new Date(d); return isNaN(t) ? '' : new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
@@ -21902,7 +22048,8 @@ VIEWS['#/docappr'] = async (page, arg, q) => {
     modal(r.no, apView(r, mem, acts) + (actions || ''), { wide: true, ok: null });
     const d = $('#dlg');
     const ok = $('#apok', d), no = $('#apno', d), ex = $('#apex', d), cn = $('#apcn', d);
-    if (ok) ok.onclick = async () => { try { const s = await db.rpc('appr_act', { p_id: r.id, p_ok: true, p_note: blank($('#apnote', d).value.trim()) }); toast(tr(s === 'approved' ? 'اكتمل الاعتماد' : 'اعتمدت، وانتقل للخطوة التالية')); d.close(); route(); } catch (e) { toast(e.message); } };
+    // 0293: the sole owner approves every step at once (appr_act_solo)
+    if (ok) ok.onclick = async () => { try { const nt = blank($('#apnote', d).value.trim()), s = typeof soloOne === 'function' && soloOne() ? await db.rpc('appr_act_solo', { p_id: r.id, p_note: nt }) : await db.rpc('appr_act', { p_id: r.id, p_ok: true, p_note: nt }); toast(tr(s === 'approved' ? 'اكتمل الاعتماد' : 'اعتمدت، وانتقل للخطوة التالية')); d.close(); route(); } catch (e) { toast(e.message); } };
     if (no) no.onclick = async () => { try { await db.rpc('appr_act', { p_id: r.id, p_ok: false, p_note: $('#apnote', d).value.trim() }); toast(tr('رُفض الطلب')); d.close(); route(); } catch (e) { toast(e.message); } };
     if (ex) ex.onclick = async () => { try { await db.rpc('appr_execute', { p_id: r.id }); toast(tr('صدر المستند')); d.close(); route(); } catch (e) { toast(e.message); } };
     if (cn) cn.onclick = async () => { try { await db.rpc('appr_cancel', { p_id: r.id }); toast(tr('أُلغي الطلب')); d.close(); route(); } catch (e) { toast(e.message); } }; };
@@ -21971,6 +22118,317 @@ VIEWS['#/docappr'] = async (page, arg, q) => {
         { t: 'المبلغ', r: 1, h: r => money(r.amount) }, { t: 'الخطوة', h: r => `<span class="num">${r.step}</span> ${esc(r.label || '')}` }, { t: 'منذ (أيام)', r: 1, h: r => `<span class="${r.days > 2 ? 'bad' : ''}">${r.days}</span>` }], x.waiting, { empty: 'لا شيء بانتظار الاعتماد' })}</div>`;
   }
 };
+
+'use strict';
+/* Fit of what exists (0293, renewal-and-fit review 2026-12-19):
+   F3/F4 the focused menu follows the company's activity and size, the owner/admin pins or hides pages for everyone, each person's
+         «show every page» choice is kept in the account; the home page shows the activity's shortcuts and «ابدأ هنا» its steps.
+         Nothing is removed or locked: the plan (modOn / TIER_ROUTES), the departments and the permissions (navItems, navCan) decide
+         first, these preferences only order and fold what is already allowed. «عرض كل الصفحات» is always one tap away.
+   F12   a company run by its owner alone approves a payroll or a document in one step (payroll_solo_approve, appr_act_solo).
+   Z3    a training copy of the company (sandbox_create): settings, chart, items, policies; never employees or personal data. */
+
+// the pages an activity uses most (only those the plan and the person's permissions already open are ever shown)
+const FIT_SECTOR = {
+  food: ['#/pos', '#/tables', '#/kitchen', '#/restsetup', '#/items', '#/promos', '#/roster', '#/att', '#/payroll', '#/purchases'],
+  hospitality: ['#/pos', '#/tables', '#/kitchen', '#/restsetup', '#/bookings', '#/rooms', '#/items', '#/roster', '#/att', '#/payroll'],
+  trade: ['#/pos', '#/sales', '#/quotes', '#/items', '#/parties/customer', '#/parties/supplier', '#/purchases', '#/reorder', '#/warehouses', '#/payments'],
+  contracting: ['#/projects', '#/porders', '#/purchases', '#/assets', '#/housing', '#/expats', '#/nitaqat', '#/att', '#/payroll', '#/safety'],
+  services: ['#/quotes', '#/sales', '#/parties/customer', '#/projects', '#/tickets', '#/crm', '#/payments', '#/agreements'],
+  industry: ['#/mfg', '#/workcenters', '#/items', '#/warehouses', '#/porders', '#/quality', '#/safety', '#/roster', '#/att', '#/payroll'],
+  health: ['#/bookings', '#/roster', '#/att', '#/docs', '#/insurance', '#/items', '#/expiry', '#/sales', '#/tickets'],
+  education: ['#/courses', '#/training', '#/bookings', '#/sales', '#/subscriptions', '#/att', '#/payroll'],
+  tech: ['#/projects', '#/tickets', '#/subscriptions', '#/crm', '#/quotes', '#/sales', '#/recruit', '#/it'],
+  realestate: ['#/rentals', '#/leases', '#/sales', '#/payments', '#/parties/customer', '#/maintenance', '#/agreements'],
+  transport: ['#/deliveries', '#/fieldjobs', '#/companydocs', '#/maintenance', '#/assets', '#/expats', '#/roster', '#/att'],
+  nonprofit: ['#/budgets', '#/payments', '#/reports', '#/projects', '#/policies', '#/announcements'],
+  other: []
+};
+// a larger company sees its control screens in the focused menu too
+const FIT_SIZE = {
+  '51-200': ['#/hrdash', '#/workflows', '#/reviews', '#/hrreports', '#/docappr', '#/branches'],
+  '200+': ['#/hrdash', '#/workflows', '#/reviews', '#/hrreports', '#/docappr', '#/branches', '#/gov', '#/doa', '#/grc', '#/sod', '#/report', '#/permissions']
+};
+const FIT = { cid: null, at: 0, co: { pins: [], hides: [] }, me: null, solo: null, loading: null };
+const fitSector = () => FIT_SECTOR[(S.company || {}).industry] || [];
+const fitSize = () => FIT_SIZE[(S.company || {}).size_band] || [];
+
+// the menu preferences and the approval mode, read once per company (the menu redraws when they arrive)
+function fitLoad(force) {
+  if (!S.cid || ADMIN || DEMO) return Promise.resolve();
+  if (!force && FIT.cid === S.cid) return FIT.loading || Promise.resolve();
+  FIT.cid = S.cid; FIT.co = { pins: [], hides: [] }; FIT.me = null; FIT.solo = null;
+  const cid = S.cid;
+  FIT.loading = Promise.all([db.get('nav_prefs', { company_id: 'eq.' + cid }).catch(() => []), db.rpc('solo_info', { p_company: cid }).catch(() => null)]).then(([rows, solo]) => {
+    if (S.cid !== cid) return;
+    const me = S.session && S.session.user && S.session.user.id;
+    (rows || []).forEach(r => { if (!r.user_id) FIT.co = { pins: r.pins || [], hides: r.hides || [] }; else if (r.user_id === me) FIT.me = r; });
+    FIT.solo = solo; FIT.loading = null; FIT.at = Date.now();
+    if ($('#nav')) drawNav();
+  });
+  return FIT.loading;
+}
+// «show every page»: the account's choice when saved, else the device's (the older setting)
+function navFull() { fitLoad(); return FIT.me && FIT.me.full_menu != null ? FIT.me.full_menu : LS.get('waad.navfull') === true; }
+function navFullSave(full) {
+  LS.set('waad.navfull', full);
+  FIT.me = Object.assign(FIT.me || { pins: [] }, { full_menu: full });
+  db.rpc('nav_pref_set', { p_company: S.cid, p_full: full, p_pins: null }).catch(() => {});
+}
+const fitPins = () => [...(FIT.co.pins || []), ...((FIT.me && FIT.me.pins) || [])];
+// a menu entry kept in the focused menu: the everyday screens, the activity's and size's, the pinned ones; never a page the owner hid
+function navFocus(i) {
+  const hs = [i.h, ...(i.cyc || [])], pins = fitPins(), want = new Set([...fitSector(), ...fitSize(), ...pins]);
+  if (hs.some(h => pins.includes(h))) return true;
+  if (hs.every(h => (FIT.co.hides || []).includes(h))) return false;
+  return hs.some(h => NAV_SIMPLE.has(h) || want.has(h)) || i.h.startsWith('#/forms');
+}
+// the focused menu puts the activity's pages (and the pinned ones) in a first section «الأهم لنشاطك»
+function fitOrder(items) {
+  const top = new Set([...fitSector(), ...fitPins()]); if (!top.size) return items;
+  const hit = i => !i.g && i.h !== '#/home' && [i.h, ...(i.cyc || [])].some(h => top.has(h));
+  const picked = items.filter(hit); if (picked.length < 2) return items;
+  const rest = items.filter(i => !hit(i)), k = rest.findIndex(i => i.g);
+  const at = k < 0 ? rest.length : k;
+  return [...rest.slice(0, at), { g: tr('الأهم لنشاطك') }, ...picked, ...rest.slice(at)];
+}
+// every page this person may open (the same filters as the menu), for the settings page and the tours
+function fitAllowed() {
+  return navItems().filter(i => !i.g && modOn(routeModule(i.h)) && (S.premium || !PREMIUM_ROUTES.includes(i.h))
+    && !(TIER_ROUTES[i.h] && !tierOn(TIER_ROUTES[i.h])));
+}
+
+/* ---------- F4: the home page shortcuts and the activity's setup steps ---------- */
+async function fitHome(page) {
+  if (!has('owner', 'admin', 'hr', 'finance', 'manager', 'accountant', 'storekeeper')) return;
+  const ok = new Map(fitAllowed().map(i => [i.h, i.t])), list = fitSector().filter(h => ok.has(h)).slice(0, 6);
+  if (!list.length || !page.isConnected || $('#fith', page)) return;
+  const h = $('.head', page); if (!h) return;
+  h.insertAdjacentHTML('afterend', `<div class="card" id="fith"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+    <h2 style="margin:0">${esc(tr('الأهم لنشاطك'))}</h2><a class="small" href="#/fit">${esc(tr('تخصيص القائمة'))}</a></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${list.map(r => `<a class="btn sm" href="${esc(r)}">${navIcon(r)} ${esc(tr(ok.get(r)))}</a>`).join('')}</div></div>`);
+}
+async function fitSteps() {
+  const ind = (S.company || {}).industry, cnt = async (t, q) => (await db.get(t, Object.assign({ company_id: 'eq.' + S.cid, select: 'id', limit: 3 }, q || {})).catch(() => [])).length;
+  const out = [];
+  if (['food', 'hospitality'].includes(ind) && modOn('sales') && can('sales')) out.push({ k: 'rest', t: 'جهّز المطعم بالطاولات والأصناف والمطبخ', d: 'نقطة البيع بنمط المطعم مفعّلة لنشاطك ويمكنك تغييرها من إعداد المطعم', ok: (await cnt('items')) >= 3, h: '#/restsetup' });
+  if (ind === 'trade' && modOn('stock') && can('items')) out.push({ k: 'items', t: 'أضف أصنافك وأسعارها', d: 'أو استوردها من ملف إكسل ثم ابدأ البيع من نقطة البيع', ok: (await cnt('items')) >= 3, h: '#/items' });
+  if (['contracting', 'services', 'tech', 'nonprofit'].includes(ind) && modOn('proj') && can('proj')) out.push({ k: 'proj', t: 'أضف أول مشروع', d: 'تتابع فيه التكاليف والساعات والمستخلصات', ok: (await cnt('projects')) > 0, h: '#/projects' });
+  if (['services', 'tech', 'realestate', 'health', 'education'].includes(ind) && modOn('sales') && can('sales')) out.push({ k: 'cust', t: 'أضف عملاءك', d: 'لتصدر لهم عروض الأسعار والفواتير والعقود', ok: (await cnt('parties', { kind: 'eq.customer' })) > 0, h: '#/parties/customer' });
+  if (ind === 'transport' && has('owner', 'admin', 'hr')) out.push({ k: 'cdocs', t: 'سجّل المركبات ووثائقها', d: 'لتصلك التنبيهات قبل انتهاء الاستمارات والتأمين', ok: (await cnt('vehicles')) > 0, h: '#/companydocs' });
+  return out;
+}
+
+/* ---------- F12: one-step approval for the sole owner ---------- */
+const soloOne = () => !!(FIT.solo && FIT.solo.solo && FIT.solo.mode === 'one' && has('owner'));
+function soloPayBtn(page, run) {
+  if (!run || run.status !== 'draft' || !soloOne()) return;
+  const anchor = $('#ap', page) || $('#sg', page); if (!anchor || $('#solop', page)) return;
+  anchor.insertAdjacentHTML('beforebegin', `<button type="button" class="btn pri" id="solop">${esc(tr('اعتماد المسير بخطوة واحدة'))}</button>`);
+  $('#solop', page).onclick = async () => {
+    if (!await confirmBox('اعتماد المسير بخطوة واحدة', 'أنت المسؤول الوحيد في المنشأة فيُسجَّل اعتمادك عن الموارد البشرية والمالية والإدارة معا مع ملاحظة في السجل ثم يُرحّل قيد الاستحقاق', 'اعتماد')) return;
+    busy($('#solop', page), async () => { try { await db.rpc('payroll_solo_approve', { p_run: run.id }); toast(tr('تم الاعتماد')); route(); } catch (e) { toast(e.message); } });
+  };
+}
+
+/* ---------- the settings page: menu, approval mode, training copy ---------- */
+async function fitCard(el) {
+  el.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">${esc(tr('ملاءمة وعد لمنشأتك'))}</h2>
+    <a class="btn sm pri" href="#/fit">${esc(tr('فتح'))}</a></div>
+    <p class="muted small">${esc(tr('القائمة حسب نشاطك وحجمك والاعتماد بخطوة واحدة للمالك والنسخة التدريبية'))}</p>`;
+}
+VIEWS['#/fit'] = async page => {
+  await fitLoad();
+  const own = has('owner'), adm = has('owner', 'admin'), co = S.company || {};
+  const items = navMerge(fitAllowed()), sec = new Set(fitSector()), size = new Set(fitSize());
+  const cpin = new Set(FIT.co.pins || []), chide = new Set(FIT.co.hides || []), mine = new Set((FIT.me && FIT.me.pins) || []);
+  const cur = i => cpin.has(i.h) ? 'pin' : chide.has(i.h) ? 'hide' : '';
+  const auto = i => [i.h, ...(i.cyc || [])].some(h => NAV_SIMPLE.has(h) || sec.has(h) || size.has(h));
+  const [boxes, solo] = own ? await Promise.all([db.get('companies', { sandbox_of: 'eq.' + S.cid, select: 'id,name' }).catch(() => []), Promise.resolve(FIT.solo)]) : [[], FIT.solo];
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('ملاءمة وعد لمنشأتك'))}</h1>
+      <div class="muted">${esc(tr('النشاط'))}: <b>${esc(tr(INDUSTRY[co.industry] || '—'))}</b> · ${esc(tr('عدد الموظفين'))}: <b>${esc(tr(SIZE_B[co.size_band] || '—'))}</b>${adm ? ` · <a href="#/settings">${esc(tr('تغيير'))}</a>` : ''}</div></div></div>
+    <div class="card"><h2>${esc(tr('القائمة المختصرة'))}</h2>
+      <p class="muted small">${esc(tr('القائمة المختصرة تعرض الصفحات اليومية وصفحات نشاطك وما تثبّته وزر عرض كل الصفحات يعرض الباقي دائما'))}</p>
+      <label class="row small" style="gap:6px"><input type="checkbox" id="fitfull" style="width:auto" ${navFull() ? 'checked' : ''}> ${esc(tr('اعرض لي كل الصفحات دائما'))}</label>
+      ${tbl([{ t: 'الصفحة', h: i => `${esc(tr(i.t))}${[i.h, ...(i.cyc || [])].some(h => sec.has(h)) ? ` <span class="badge info">${esc(tr('لنشاطك'))}</span>` : ''}` },
+        { t: 'في قائمتي', h: i => `<input type="checkbox" data-mp="${esc(i.h)}" style="width:auto" aria-label="${esc(tr('تثبيت في قائمتي'))}" ${mine.has(i.h) ? 'checked' : ''}>` },
+        ...(adm ? [{ t: 'للمنشأة كلها', h: i => `<select data-cp="${esc(i.h)}" style="max-width:190px" aria-label="${esc(tr('للمنشأة كلها'))}">${opt('', tr(auto(i) ? 'تظهر تلقائيا' : 'مطوية تلقائيا'), cur(i))}${opt('pin', tr('تظهر دائما'), cur(i))}${i.h === '#/home' ? '' : opt('hide', tr('مخفية من القائمة المختصرة'), cur(i))}</select>` }] : [])],
+        items.filter(i => !i.g), { page: false, search: false })}
+      <p><button type="button" class="btn pri" id="fitsave">${esc(tr('حفظ القائمة'))}</button></p></div>
+    ${own ? `<div class="card"><h2>${esc(tr('الاعتماد حين تكون المسؤول الوحيد'))}</h2>
+      <p class="muted small">${esc(tr('إذا لم يكن في المنشأة مسؤول غيرك يعتمد المسير والمستندات بخطوة واحدة بدل المرور بمراحل الموارد البشرية والمالية والمدير العام ويُكتب في السجل أن الاعتماد بخطوة واحدة'))}</p>
+      <p class="small">${esc(tr(solo && solo.solo ? 'أنت المسؤول الوحيد في المنشأة الآن' : 'في المنشأة مسؤولون آخرون فيعتمد كل منهم مرحلته'))}</p>
+      <label class="row small" style="gap:6px"><input type="radio" name="solom" value="one" style="width:auto" ${!solo || solo.mode !== 'each' ? 'checked' : ''}> ${esc(tr('اعتماد بخطوة واحدة'))}</label>
+      <label class="row small" style="gap:6px"><input type="radio" name="solom" value="each" style="width:auto" ${solo && solo.mode === 'each' ? 'checked' : ''}> ${esc(tr('أعتمد كل مرحلة بنفسي'))}</label></div>` : ''}
+    ${own && !co.sandbox_of && !IN_APP ? `<div class="card"><h2>${esc(tr('النسخة التدريبية'))}</h2>
+      <p class="muted small">${esc(tr('منشأة منفصلة لك وحدك تُنسخ فيها إعدادات منشأتك ودليل الحسابات والأصناف والسياسات دون الموظفين والرواتب والعملاء لتتدرب وتجرب الإعدادات بأمان'))}</p>
+      <p class="muted small">${esc(tr('لا تُحتسب في الاشتراك وتتبع باقة منشأتك ومدتها وتُحسب من حد العشر منشآت لكل حساب'))}</p>
+      ${boxes.length ? boxes.map(b => `<p><b data-nt>${esc(b.name)}</b> <button type="button" class="btn sm" data-sbo="${esc(b.id)}">${esc(tr('فتح'))}</button></p>`).join('')
+        : `<button type="button" class="btn" id="sbnew">${esc(tr('إنشاء نسخة تدريبية'))}</button>`}</div>` : ''}
+    <div class="card"><h2>${esc(tr('الجولات التعريفية'))}</h2>${typeof toursList === 'function' ? toursList() : ''}</div>`;
+  $('#fitsave', page).onclick = () => busy($('#fitsave', page), async () => {
+    try {
+      const mp = $$('[data-mp]', page).filter(x => x.checked).map(x => x.dataset.mp);
+      await db.rpc('nav_pref_set', { p_company: S.cid, p_full: $('#fitfull', page).checked, p_pins: mp });
+      LS.set('waad.navfull', $('#fitfull', page).checked);
+      if (adm) await db.rpc('nav_company_set', { p_company: S.cid, p_pins: $$('[data-cp]', page).filter(x => x.value === 'pin').map(x => x.dataset.cp),
+        p_hides: $$('[data-cp]', page).filter(x => x.value === 'hide').map(x => x.dataset.cp) });
+      await fitLoad(true); toast(tr('تم الحفظ'));
+    } catch (e) { toast(e.message); }
+  });
+  $$('[name=solom]', page).forEach(r => r.onchange = async () => { try { await db.rpc('solo_mode_set', { p_company: S.cid, p_mode: r.value }); await fitLoad(true); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } });
+  $$('[data-sbo]', page).forEach(b => b.onclick = () => switchCompany(b.dataset.sbo, '#/home'));
+  if ($('#sbnew', page)) $('#sbnew', page).onclick = async () => {
+    if (!await confirmBox('إنشاء نسخة تدريبية', 'تُنشأ منشأة منفصلة لك وحدك بإعدادات منشأتك دون أي بيانات شخصية وتنتقل إليها من قائمة المنشآت أعلى الشاشة', 'إنشاء')) return;
+    busy($('#sbnew', page), async () => { try { const r = await db.rpc('sandbox_create', { p_src: S.cid }); toast(tr('أُنشئت النسخة التدريبية')); route(); return r; } catch (e) { toast(e.message); } });
+  };
+  bindTours(page);
+};
+// shown above every screen of a training copy (drawSubBar in core.js)
+function sandboxBar(box) {
+  box.innerHTML = `<div class="subbar warn" role="status"><span><b>${esc(tr('نسخة تدريبية'))}</b> · ${esc(tr('للتدريب وتجربة الإعدادات فقط ولا تُحتسب في الاشتراك'))}</span>
+    <button type="button" class="btn sm" id="sbback">${esc(tr('العودة إلى المنشأة الأصلية'))}</button></div>`;
+  $('#sbback', box).onclick = () => switchCompany(S.company.sandbox_of, '#/home');
+}
+
+'use strict';
+/* Guided tours (Z1, renewal-and-fit review 2026-12-19, instead of the per-feature videos the owner postponed): one short tour per main
+   area, step by step on the real screen, Arabic and English (and the workers' languages through tr). No outside library.
+   A new screen offers its tour once («جولة سريعة» in its title bar); every tour restarts from the help window and the help centre.
+   Each text is one sentence with no inner punctuation, so it translates as one piece. A step whose element is not on the screen
+   (a narrow phone, a button this person does not have) is shown in the middle of the screen instead. */
+const TOURS = {
+  '#/home': { t: 'جولة في وعد', s: [
+    ['#nav, #mb', 'القائمة فيها صفحات منشأتك مرتبة حسب الإدارات وتظهر لك الأهم لنشاطك أولا'],
+    ['#navmode', 'من هنا تعرض كل الصفحات أو تعود إلى القائمة المختصرة'],
+    ['#gsb', 'البحث يفتح أي صفحة أو سجل بسرعة'],
+    ['#hb', 'رشيد مساعد وعد يشرح الصفحة التي أنت فيها ويجيب عن أسئلتك'],
+    ['#um', 'من قائمة حسابك ترى التنبيهات وتغيّر اللغة وتفعّل التحقق بخطوتين']] },
+  '#/employees': { t: 'جولة في الموظفين', s: [
+    ['.head h1', 'هنا سجلات الموظفين ورواتبهم ومستنداتهم'],
+    ['.head .btn.pri', 'أضف موظفا جديدا أو انقل موظفيك من ملف إكسل'],
+    ['.tw, table', 'اضغط اسم الموظف لفتح ملفه الكامل وإنشاء دخول له']] },
+  '#/payroll': { t: 'جولة في مسير الرواتب', s: [
+    ['.head h1', 'مسير الرواتب يحسب الرواتب والتأمينات والخصومات كل شهر'],
+    ['.head .btn.pri, .head .btn', 'جهّز مسير الشهر ثم راجع البنود قبل الاعتماد'],
+    ['.tw, table', 'بعد الاعتماد يُرحّل القيد ويخرج ملف حماية الأجور وملف البنك']] },
+  '#/att': { t: 'جولة في الحضور', s: [
+    ['.head h1', 'الحضور والانصراف لكل موظف يوما بيوم'],
+    ['.ctabs, .tabs', 'بدّل بين الحضور والورديات وتقويم الإجازات من هنا'],
+    ['.tw, table', 'صحّح يوم الموظف أو اعتمد ساعاته الإضافية من سجله']] },
+  '#/requests': { t: 'جولة في طلباتي', s: [
+    ['.head h1', 'هنا طلباتك من إجازات وسلف وخطابات'],
+    ['.head .btn.pri, .head .btn', 'اضغط طلب جديد واختر نوعه'],
+    ['.tw, table, .card', 'تتابع حالة كل طلب حتى يُعتمد']] },
+  '#/approvals': { t: 'جولة في الاعتمادات', s: [
+    ['.head h1', 'هنا الطلبات التي تنتظر قرارك'],
+    ['.tw, table, .card', 'افتح الطلب واعتمده أو ارفضه مع ذكر السبب']] },
+  '#/sales': { t: 'جولة في المبيعات', s: [
+    ['.head h1', 'فواتير المبيعات الضريبية والمبسطة'],
+    ['.head .btn.pri', 'أنشئ فاتورة جديدة وتُرحّل في الحسابات تلقائيا'],
+    ['.tw, table', 'من الفاتورة تطبعها أو ترسلها أو تصدر إشعارا دائنا']] },
+  '#/purchases': { t: 'جولة في المشتريات', s: [
+    ['.head h1', 'فواتير المشتريات من الموردين'],
+    ['.head .btn.pri', 'سجّل فاتورة المورد وتُحسب الضريبة والمخزون تلقائيا'],
+    ['.tw, table', 'تابع المستحق لكل مورد وسدّده من سندات الصرف']] },
+  '#/items': { t: 'جولة في الأصناف', s: [
+    ['.head h1', 'الأصناف والخدمات وأسعارها'],
+    ['.head .btn.pri', 'أضف صنفا أو استورد قائمة أصنافك'],
+    ['.tw, table', 'الكمية والتكلفة تتحدث مع كل بيع وشراء']] },
+  '#/journal': { t: 'جولة في القيود', s: [
+    ['.head h1', 'القيود اليومية لكل الحركات المالية'],
+    ['.head .btn.pri', 'أغلب القيود تُرحّل تلقائيا وأضف قيدا يدويا عند الحاجة فقط'],
+    ['.tw, table', 'افتح القيد لترى مصدره أو تعكسه']] },
+  '#/reports': { t: 'جولة في التقارير', s: [
+    ['.head h1', 'التقارير المالية من ميزان المراجعة إلى قائمة الدخل'],
+    ['.tabs, .ctabs, .card', 'اختر التقرير والفترة ثم صدّره إلى إكسل أو بي دي إف']] },
+  '#/projects': { t: 'جولة في المشاريع', s: [
+    ['.head h1', 'المشاريع وتكاليفها وإيراداتها'],
+    ['.head .btn.pri', 'أنشئ مشروعا وحدد ميزانيته ومديره'],
+    ['.tw, table', 'افتح المشروع لتتابع المهام والساعات والمستخلصات']] },
+  '#/tickets': { t: 'جولة في خدمة العملاء', s: [
+    ['.head h1', 'تذاكر خدمة العملاء من كل القنوات'],
+    ['.head .btn.pri', 'افتح تذكرة جديدة لعميل'],
+    ['.tw, table', 'كل تذكرة لها موعد رد متفق عليه يظهر قربه في القائمة']] },
+  '#/legal': { t: 'جولة في الشؤون القانونية', s: [
+    ['.head h1', 'الشؤون القانونية من قضايا وعقود ووكالات'],
+    ['.tabs, .ctabs', 'كل تبويب سجل مستقل مع تنبيهات المواعيد']] },
+  '#/settings': { t: 'جولة في الإعدادات', s: [
+    ['.head h1', 'إعدادات المنشأة وبياناتها الرسمية'],
+    ['.card', 'أكمل السجل التجاري والعنوان الوطني والشعار لتظهر في الفواتير والخطابات'],
+    ['#fitc', 'من هنا تخصص القائمة لنشاطك وتنشئ نسخة تدريبية']] }
+};
+let TOUR = null, TOUR_NEXT = null;
+const tourSeen = () => LS.get('waad.tours') || {};
+// the tours this person can take: its screen is in his menu (the plan, departments and permissions already decided)
+function toursMine() {
+  const ok = new Set(typeof fitAllowed === 'function' ? fitAllowed().map(i => i.h) : []);
+  return Object.keys(TOURS).filter(k => k === '#/home' || ok.has(k));
+}
+const tourVis = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[hidden]'); };
+function tourEl(sel) { for (const s of sel.split(',')) { const el = [...document.querySelectorAll(s.trim())].find(tourVis); if (el) return el; } return null; }
+function tourEnd() {
+  if (!TOUR) return; const k = TOUR.key, back = TOUR.back;
+  ['#tourhl', '#tourpop'].forEach(s => { const x = $(s); if (x) x.remove(); });
+  window.removeEventListener('resize', tourPlace); window.removeEventListener('scroll', tourPlace, true); document.removeEventListener('keydown', tourKey, true);
+  TOUR = null; LS.set('waad.tours', Object.assign(tourSeen(), { [k]: 1 }));
+  if (back && back.isConnected) back.focus();
+}
+function tourKey(ev) { if (!TOUR) return; if (ev.key === 'Escape') { ev.preventDefault(); tourEnd(); } }
+function tourPlace() {
+  if (!TOUR) return; const hl = $('#tourhl'), pop = $('#tourpop'), el = TOUR.el; if (!hl || !pop) return;
+  const narrow = innerWidth < 760;
+  if (el && tourVis(el)) { const r = el.getBoundingClientRect(), p = 6;
+    Object.assign(hl.style, { display: 'block', top: (r.top - p) + 'px', left: (r.left - p) + 'px', width: (r.width + 2 * p) + 'px', height: (r.height + 2 * p) + 'px' });
+    if (narrow) Object.assign(pop.style, { top: 'auto', bottom: '12px', left: '12px', right: '12px', transform: 'none' });
+    else { const below = r.bottom + 12 + pop.offsetHeight < innerHeight, w = pop.offsetWidth;
+      const left = Math.min(Math.max(12, (document.dir === 'rtl' ? r.right - w : r.left)), innerWidth - w - 12);
+      Object.assign(pop.style, { top: (below ? r.bottom + 12 : Math.max(12, r.top - pop.offsetHeight - 12)) + 'px', bottom: 'auto', left: left + 'px', right: 'auto', transform: 'none' }); }
+  } else { hl.style.display = 'none';
+    Object.assign(pop.style, narrow ? { top: 'auto', bottom: '12px', left: '12px', right: '12px', transform: 'none' } : { top: '50%', bottom: 'auto', left: '50%', right: 'auto', transform: 'translate(-50%,-50%)' }); }
+}
+function tourShow(i) {
+  const t = TOURS[TOUR.key], n = t.s.length; TOUR.i = i; const [sel, txt] = t.s[i];
+  TOUR.el = tourEl(sel); if (TOUR.el && TOUR.el.scrollIntoView) TOUR.el.scrollIntoView({ block: 'nearest' });
+  const pop = $('#tourpop');
+  pop.innerHTML = `<div class="small muted"><span class="num">${i + 1}</span> / <span class="num">${n}</span> · ${esc(tr(t.t))}</div>
+    <p id="tourtx" style="margin:8px 0 12px">${esc(tr(txt))}</p>
+    <div class="row" style="gap:8px;justify-content:space-between;flex-wrap:wrap"><button type="button" class="btn sm" id="tourx">${esc(tr('إنهاء الجولة'))}</button>
+      <span class="row" style="gap:8px">${i ? `<button type="button" class="btn sm" id="tourp">${esc(tr('السابق'))}</button>` : ''}
+      <button type="button" class="btn sm pri" id="tourn">${esc(tr(i + 1 < n ? 'التالي' : 'تم'))}</button></span></div>`;
+  $('#tourx', pop).onclick = tourEnd;
+  if ($('#tourp', pop)) $('#tourp', pop).onclick = () => tourShow(i - 1);
+  $('#tourn', pop).onclick = () => i + 1 < n ? tourShow(i + 1) : tourEnd();
+  tourPlace(); $('#tourn', pop).focus();
+}
+function tourStart(key) {
+  if (!TOURS[key]) return; tourEnd();
+  TOUR = { key, i: 0, el: null, back: document.activeElement };
+  document.body.insertAdjacentHTML('beforeend', `<div id="tourhl" class="tourhl" aria-hidden="true"></div>
+    <div id="tourpop" class="tourpop card" role="dialog" aria-modal="false" aria-live="polite" aria-labelledby="tourtx"></div>`);
+  window.addEventListener('resize', tourPlace); window.addEventListener('scroll', tourPlace, true); document.addEventListener('keydown', tourKey, true);
+  tourShow(0);
+}
+// after each screen draws (route in core.js): a tour asked for from the help, else the offer once per screen
+function tourChip(key, page) {
+  if (TOUR) tourEnd();
+  if (TOUR_NEXT === key) { TOUR_NEXT = null; setTimeout(() => tourStart(key), 300); return; }
+  if (!TOURS[key] || tourSeen()[key] || DEMO || !page || $('.tourchip', page)) return;
+  const h = $('.head', page); if (!h) return;
+  h.insertAdjacentHTML('beforeend', `<span class="tourchip row" style="gap:4px"><button type="button" class="btn sm" data-tour="${esc(key)}">${esc(tr('جولة سريعة'))}</button>
+    <button type="button" class="btn sm" data-tourx aria-label="${esc(tr('إخفاء'))}">×</button></span>`);
+  $('[data-tour]', h).onclick = () => tourStart(key);
+  $('[data-tourx]', h).onclick = () => { LS.set('waad.tours', Object.assign(tourSeen(), { [key]: 1 })); $('.tourchip', h).remove(); };
+}
+// from the help window and the help centre: open the screen, then its tour
+function tourGo(key) { const cur = (location.hash || '#/home').split('?')[0]; if (cur === key) return tourStart(key); TOUR_NEXT = key; location.hash = key; }
+function tourLink() { const k = (location.hash || '#/home').split('?')[0]; return TOURS[k] ? ` · <a href="#" data-tourgo="${esc(k)}">${esc(tr('ابدأ جولة هذه الصفحة'))}</a>` : ''; }
+function toursList() {
+  const ks = toursMine();
+  return `<p class="muted small">${esc(tr('جولة قصيرة خطوة بخطوة على الشاشة نفسها لكل قسم رئيسي'))}</p><div class="row" style="gap:8px;flex-wrap:wrap">${ks.map(k =>
+    `<button type="button" class="btn sm" data-tourgo="${esc(k)}">${esc(tr(TOURS[k].t))}</button>`).join('')}</div>`;
+}
+function bindTours(root) { $$('[data-tourgo]', root).forEach(a => a.onclick = ev => { ev.preventDefault(); const d = $('#dlg'); if (d && d.open) d.close(); tourGo(a.dataset.tourgo); }); }
 
 'use strict';
 /* ===== Paying the Waad subscription by card through Moyasar (0230). The owner/admin picks a plan; Moyasar's form (a fixed copy served
