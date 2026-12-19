@@ -939,6 +939,7 @@ async function boot() {
   if (typeof careersToken === 'function' && careersToken()) return careersView(careersToken());
   if (typeof quoteToken === 'function' && quoteToken()) return quotePublicView(quoteToken());   // a customer answers a quotation: no sign-in
   if (typeof csatToken === 'function' && csatToken()) return csatPublicView(csatToken());   // a customer rates the service: no sign-in
+  if (typeof hrlToken === 'function' && hrlToken()) return hrlView(hrlToken());   // 0297: a candidate's offer, test, interview booking or consent: no sign-in
   if (typeof hcToken === 'function' && hcToken()) return csHelpView(hcToken());   // 0290: the company's public help page: no sign-in
   if (typeof gpToken === 'function' && gpToken()) return gpPublicView(gpToken());
   if (typeof speakupToken === 'function' && speakupToken()) return speakupView(speakupToken());   // 0287: the anonymous reporting channel   // 0237: an external board member's private link
@@ -1072,6 +1073,7 @@ function navItems() {
   if (S.emp) { g('خدماتي'); if (S.company && S.company.att_enabled && !(S.myEmp && S.myEmp.att_exempt)) it.push({ h: '#/attendance', t: 'حضوري' });
     it.push({ h: '#/emp', t: 'ملفي' }, { h: '#/requests', t: 'طلباتي' }, { h: '#/directory', t: 'دليل الموظفين' }, ...(has('owner', 'admin', 'hr', 'finance') ? [] : [{ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'زواري' }]), { h: '#/kudos', t: 'الشكر والتقدير' }, { h: '#/grievance', t: 'بلاغ سري' }, ...(S.myEmp && S.myEmp.end_date ? [{ h: '#/exit', t: 'مقابلة نهاية الخدمة' }] : []), { h: '#/sign', t: 'توقيعاتي', pill: NAVC.sign }, { h: '#/payslips', t: 'قسائم الراتب' }, ...(S.myTime ? [{ h: '#/mytime', t: 'ساعات عملي', pill: NAVC.time }] : []), ...(S.drv ? [{ h: '#/mydeliveries', t: 'توصيلاتي' }] : []), { h: '#/reviews', t: 'تقييم الأداء' }, ...(isHR() ? [] : [{ h: '#/okrs', t: 'أهدافي (OKRs)' }]), { h: '#/mycourses', t: 'دوراتي' }, { h: '#/careerpaths', t: 'مساري الوظيفي' }, { h: '#/surveys', t: 'الاستبيانات' }, { h: '#/profile', t: 'بياناتي ومستنداتي' });
     if (S.hasPetty) it.push({ h: '#/mypetty', t: 'عهدتي النقدية' });
+    if (typeof hrxNav === 'function') { hrxNav(it, 'emp'); payxNav(it, 'emp'); }
     if (modOn('purch') && !can('purch')) { it.push({ h: '#/catalog', t: 'كتالوج الشراء' }); if (S.tenderN) it.push({ h: '#/committee', t: 'لجان المناقصات', pill: S.tenderN }); }   // 0288
     if (tierOn('numow')) it.push({ h: '#/myit', t: 'الدعم الفني' }); if (tierOn('riyada')) it.push({ h: '#/mylegal', t: 'طلباتي القانونية' }); if (tierOn('enterprise')) it.push({ h: '#/doa', t: 'جدول الصلاحيات' });
     if (S.myRes) it.push({ h: '#/myres', t: 'القرارات المكلّف بها', pill: S.myRes });
@@ -1112,6 +1114,7 @@ function navItems() {
     if (isHR()) it.push({ h: '#/grievances', t: 'البلاغات السرية' }, { h: '#/exitresults', t: 'مقابلات نهاية الخدمة' }, { h: '#/jobdesc', t: 'مكتبة الوصف الوظيفي' });
     if (isHR()) it.push({ h: '#/recruit', t: 'التوظيف' }, { h: '#/training', t: 'التدريب' }, { h: '#/trainplan', t: 'خطة التدريب السنوية' }, { h: '#/grades', t: 'الدرجات الوظيفية' }, { h: '#/insurance', t: 'التأمين الطبي' });
     if (isHR()) { it.push({ h: '#/hrreports', t: 'تقارير الموارد البشرية' }); fm('hr'); }
+    if (typeof hrxNav === 'function') { hrxNav(it, 'hr'); payxNav(it, 'hr'); }   // 0297/0298: the HR and payroll gaps
   }
   if (isFin()) {
     g('المالية');
@@ -1158,8 +1161,9 @@ function navItems() {
     add('hr_pay', { h: '#/payroll', t: 'مسير الرواتب' }, { h: '#/leaveadv', t: 'أجر الإجازة المدفوع مقدما' }, { h: '#/dailypay', t: 'أجور عمال اليومية' }); add('hr_disc', { h: '#/penalties', t: 'المخالفات والجزاءات' }, { h: '#/reviews', t: 'تقييم الأداء' });
     add('hr_recruit', { h: '#/recruit', t: 'التوظيف' }, { h: '#/workforce', t: 'خطة القوى العاملة' }); add('hr_train', { h: '#/training', t: 'التدريب' }, { h: '#/trainplan', t: 'خطة التدريب السنوية' });
     add('hr_ann', { h: '#/announcements', t: 'الإعلانات الداخلية' }, { h: '#/surveys', t: 'الاستبيانات' }); add('hr_cdocs', { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' });
+    if (typeof hrxNav === 'function') { hrxNav(it, 'del'); payxNav(it, 'del'); }
   }
-  if (has('manager') && !isHR()) { g('فريقي'); [{ h: '#/att', t: 'حضور الفريق' }, { h: '#/leavecal', t: 'تقويم الإجازات' }, { h: '#/probation', t: 'تقييم فترة التجربة' }, { h: '#/competencies', t: 'جدارات فريقي' }, { h: '#/salaryreview', t: 'مراجعة رواتب فريقي' }, { h: '#/ninebox', t: 'مصفوفة مواهب فريقي' }].concat(has('finance') ? [] : [{ h: '#/workforce', t: 'خطة القوى العاملة' }, { h: '#/delegate', t: 'تفويض صلاحيات القسم' }]).forEach(x => { if (!it.some(y => y.h === x.h)) it.push(x); }); }
+  if (has('manager') && !isHR()) { g('فريقي'); [{ h: '#/att', t: 'حضور الفريق' }, { h: '#/leavecal', t: 'تقويم الإجازات' }, { h: '#/probation', t: 'تقييم فترة التجربة' }, { h: '#/competencies', t: 'جدارات فريقي' }, { h: '#/salaryreview', t: 'مراجعة رواتب فريقي' }, { h: '#/ninebox', t: 'مصفوفة مواهب فريقي' }].concat(has('finance') ? [] : [{ h: '#/workforce', t: 'خطة القوى العاملة' }, { h: '#/delegate', t: 'تفويض صلاحيات القسم' }]).forEach(x => { if (!it.some(y => y.h === x.h)) it.push(x); });  if (typeof hrxNav === 'function') hrxNav(it, 'mgr'); }
   if (isFin() && (navCan('sales') || navCan('stock') || navCan('mkt'))) {
     g('المبيعات');
     if (can('sales') || can('mkt')) it.push({ h: '#/crm', t: 'الفرص والعملاء المحتملون' }, { h: '#/marketing', t: 'التسويق والحملات' });

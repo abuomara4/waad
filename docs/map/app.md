@@ -4,6 +4,8 @@ Screen routes → file. Search a name here, then open only that file.
 
 | route | file |
 |---|---|
+| `#/abroad` | payx.js |
+| `#/absence` | payx.js |
 | `#/accesslog` | permissions.js |
 | `#/agreements` | agreements.js |
 | `#/allocation` | extras3.js |
@@ -14,9 +16,11 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/assetops` | fingaps.js |
 | `#/assets` | financeplus.js |
 | `#/att` | attendance.js |
+| `#/attdevices` | payx.js |
 | `#/attendance` | attendance.js |
 | `#/audit` | extras7.js |
 | `#/auditpack` | fingaps.js |
+| `#/autoroster` | payx.js |
 | `#/bankmatch` | finance2.js |
 | `#/bankrec` | financeplus.js |
 | `#/bankrules` | fingaps.js |
@@ -28,6 +32,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/budgetctl` | fingaps.js |
 | `#/budgets` | financeplus.js |
 | `#/calendar` | calendar.js |
+| `#/candhub` | hrx.js |
 | `#/careerpaths` | hr3.js |
 | `#/catalog` | purchx.js |
 | `#/changes` | office.js |
@@ -45,6 +50,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/consignment` | ops.js |
 | `#/contractrev` | extras8.js |
 | `#/costcenters` | financeplus.js |
+| `#/costsplit` | payx.js |
 | `#/counts` | inventory.js |
 | `#/courses` | hr3.js |
 | `#/crm` | modules.js |
@@ -72,6 +78,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/emp` | hr.js |
 | `#/employees` | hr.js |
 | `#/eos` | hr.js |
+| `#/eosliab` | payx.js |
 | `#/eosprov` | fingaps.js |
 | `#/exit` | extras2.js |
 | `#/exitresults` | extras2.js |
@@ -80,32 +87,43 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/expensepolicy` | engage.js |
 | `#/expiry` | inventory.js |
 | `#/facilities` | finance3.js |
+| `#/family` | hrx.js |
 | `#/fieldjobs` | extras6.js |
 | `#/fit` | fit.js |
+| `#/flexshifts` | payx.js |
 | `#/forecast` | finsales.js |
+| `#/formeremps` | hrx.js |
 | `#/forms` | forms.js |
 | `#/fs` | fingaps.js |
 | `#/fxacct` | fingaps.js |
 | `#/fxreval` | extras3.js |
 | `#/giftcards` | extras7.js |
+| `#/gosirecon` | payx.js |
 | `#/gov` | gov.js |
 | `#/grades` | modules.js |
 | `#/grc` | grc.js |
 | `#/grievance` | extras2.js |
 | `#/grievances` | extras2.js |
+| `#/grouptransfer` | hrx.js |
 | `#/guide` | guide.js |
+| `#/hadaf` | hrx.js |
 | `#/help` | help.js |
 | `#/home` | home.js |
 | `#/housing` | contracting.js |
+| `#/housingadv` | payx.js |
+| `#/hranalytics` | hrx.js |
 | `#/hrdash` | hrplus.js |
 | `#/hrreports` | talent.js |
 | `#/ideas` | renewal.js |
+| `#/idp` | hrx.js |
 | `#/insurance` | modules.js |
+| `#/interviews` | hrx.js |
 | `#/invwd` | extras8.js |
 | `#/it` | it.js |
 | `#/items` | inventory.js |
 | `#/itemsup` | purchx.js |
 | `#/jobdesc` | extras2.js |
+| `#/jobhistory` | hrx.js |
 | `#/journal` | finance.js |
 | `#/kb` | cs.js |
 | `#/kiosks` | extras4.js |
@@ -116,11 +134,15 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/leases` | finance4.js |
 | `#/leaveadv` | paylaw.js |
 | `#/leavecal` | attendance.js |
+| `#/leaveplan` | payx.js |
+| `#/leavepol` | payx.js |
 | `#/leaveprov` | hr3.js |
 | `#/legal` | legalx.js |
 | `#/letter` | docs.js |
+| `#/licenses` | hrx.js |
 | `#/maintenance` | ops.js |
 | `#/marketing` | marketing.js |
+| `#/merit` | hrx.js |
 | `#/mfg` | inventory.js |
 | `#/migrate` | migrate.js |
 | `#/monthclose` | finance2.js |
@@ -131,17 +153,24 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/mygrc` | grc.js |
 | `#/myit` | it.js |
 | `#/myjobs` | extras6.js |
+| `#/myleave` | payx.js |
 | `#/mylegal` | legalx.js |
+| `#/myperf` | hrx.js |
 | `#/mypetty` | financemore.js |
 | `#/myreports` | extras3.js |
 | `#/myres` | gov.js |
+| `#/mytasks` | hrx.js |
 | `#/mytime` | projects.js |
 | `#/netting` | fingaps.js |
 | `#/ninebox` | hr3.js |
 | `#/nitaqat` | hr.js |
+| `#/nitaqatplus` | hrx.js |
+| `#/offcycle` | payx.js |
+| `#/offers` | hrx.js |
 | `#/offline` | offline.js |
 | `#/okrs` | okr.js |
 | `#/onboarding` | onboarding.js |
+| `#/onboardplus` | hrx.js |
 | `#/opening` | financemore.js |
 | `#/order` | restaurant.js |
 | `#/orders` | sales.js |
@@ -149,20 +178,26 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/otbudget` | hr3.js |
 | `#/pagreements` | extras4.js |
 | `#/parties` | finance.js |
+| `#/paybudget` | payx.js |
 | `#/payequity` | extras3.js |
 | `#/payments` | finance.js |
 | `#/payroll` | hr.js |
 | `#/payrun` | extras2.js |
 | `#/payslips` | hr.js |
+| `#/payvar` | payx.js |
 | `#/penalties` | penalties.js |
+| `#/perfsetup` | hrx.js |
 | `#/periods` | financeplus.js |
 | `#/permissions` | permissions.js |
 | `#/petty` | financemore.js |
 | `#/picking` | extras5.js |
+| `#/pip` | hrx.js |
 | `#/policies` | hrplus.js |
 | `#/porders` | purchase.js |
 | `#/pos` | pos.js |
+| `#/positions` | hrx.js |
 | `#/pplan` | purchx.js |
+| `#/preboard` | hrx.js |
 | `#/predict` | predict.js |
 | `#/prepaid` | finance2.js |
 | `#/pricelists` | extras.js |
@@ -171,6 +206,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/profile` | hr.js |
 | `#/projects` | projects.js |
 | `#/promos` | salesplus.js |
+| `#/pulse` | hrx.js |
 | `#/purchappr` | salesplus.js |
 | `#/purchases` | finance.js |
 | `#/purchmatrix` | purchx.js |
@@ -180,6 +216,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/ratios` | extras3.js |
 | `#/receipts` | purchase.js |
 | `#/recruit` | talent.js |
+| `#/recruitabroad` | hrx.js |
 | `#/recurring` | portal.js |
 | `#/rentals` | extras6.js |
 | `#/reorder` | inventory.js |
@@ -192,6 +229,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/resources` | projects2.js |
 | `#/restsetup` | restaurant.js |
 | `#/retention` | office.js |
+| `#/retro` | payx.js |
 | `#/reviews` | talent.js |
 | `#/rfq` | modules.js |
 | `#/rma` | cs.js |
@@ -219,8 +257,10 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/supscore` | extras8.js |
 | `#/surveys` | engage.js |
 | `#/tables` | restaurant.js |
+| `#/talentpool` | hrx.js |
 | `#/tax` | tax.js |
 | `#/terms` | legal.js |
+| `#/ticketprov` | payx.js |
 | `#/tickets` | cs.js |
 | `#/tools` | tools.js |
 | `#/training` | talent.js |
@@ -292,7 +332,10 @@ Screen routes → file. Search a name here, then open only that file.
 - **home.js**: atBadge, docAlertCount, docAlertCount0, hm, homeFigures, homeTasks, leaveBalance, ownerPwBanner, rToday
 - **hr.js**: INVITABLE, LEAVE_TYPES, accessDialog, apiCard, apprTabs, approvalsTrack, bankFile, bankGuess, bindSick, budgetBox, createStaffLogin, credentialsBox, delegDialog, departmentsDlg, employeeForm, exportCompany, gosiReport, ibanOk, inviteBox, jobOf, leaveLbl, lineDed, lineOther, moveBox, moveRequest, newRequest, nitBand, nitNeed, nitW, paySteps, payrollPrint, payrollRun, payslip, prRow, pwNotifs, requestDetail, resetStaffPassword, rolesOf, sickBox, sickText, staffPwBanner, tempPassword, waBtn, waPhone, waUrl, wpsFile, zatcaCard, zatcaUnits
 - **hr3.js**: bindTripOpts, crsCan, crsTake, hrPayView, rvDetail, rvManager, srvBadge, tripOptsBox
+- **hrcalc.js**: HRC
+- **hrpay.js**: hrlToken, hrlView, hrxIcs, hrxLink, hrxNav, payxNav
 - **hrplus.js**: addDaysU, barChart, bulkRaiseDialog, bullet, donut, kfmt, leaveStatementCard, pendingPolicies, policyForm, weekStart
+- **hrx.js**: hxActBox, hxActive, hxB, hxBonus, hxBtn, hxCal, hxDate, hxDepts, hxDo, hxEmp, hxEmpSel, hxGet, hxHead, hxKpi, hxNo, hxNum, hxOfferBox, hxOn, hxPick, hxPipBox, hxPlanBox, hxSelf, hxShare, hxTabs, hxYear
 - **inventory.js**: countView, invSheet, itemImport, itemUnits, stockLevels, trForm, trView, whField, whList, whMap, whName
 - **it.js**: itCatalogOrder, itDT, itKbList, itKbOpen, itPriBadge, itSel, itSla, itStBadge, itStars, itTeam, itTicketForm, itTicketView
 - **it_more.js**: itAccessTab, itAssetForm, itAssetView, itCard, itChangesTab, itCol, itCsv, itDate, itDev, itEdit, itFilesBox, itFld, itHistory, itImport, itLocal, itNotifs, itReceivePo, itSoftwareTab, itTeamTab, itVals
@@ -312,6 +355,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **org.js**: orgInitials
 - **pay.js**: cardPayOpen, cardReturn, mpfLoad
 - **paylaw.js**: dailyWeek, dayAdd, hrCanPay, payFin, payStaff, weekSunday
+- **payx.js**: PXF, PXR, lvBadge, ocAsLine, ocRun, pxBridge, pxBtn, pxDepts, pxDl, pxEmp, pxHead, pxKpi, pxNo, pxYM
 - **penalties.js**: VTYPES, bindMyPenalties, isDismiss, myPenaltiesHtml, penBadge, penDetail, penLabel, penNew
 - **periodic.js**: eom, recipientsBox, reportsBox, rptSecFor
 - **platform.js**: MONTH0, adminAuthView, adminExport, adminExportFiles, adminExportJsonFiles, adminMfaView, annForm, annState, approveForm, bindCopy, bindOwnerPw, bindPurge, bindQuick, cannedList, capBind, capNote, countBy, countCard, credsBox, dayAgo, daysLeft, deletionsLog, exportsLog, gmailTo, localPhone, mailBtns, modChecks, money0, notAdminView, opwCard, pStorage, pTempPw, pbars, pcan, pct, phoneBtns, pickMods, pkpi, planForm, platPayForm, platformView, printReceipt, purgeCard, quickAct, quickBtns, siteDefaults, subEnd, subForm, subState, tempPw, ticketForm, trUsageCard, waTo

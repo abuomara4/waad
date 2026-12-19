@@ -2196,7 +2196,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -12056,6 +12056,830 @@ select t.ok(public.report_def_due('weekly', 23, null, '2026-12-20 21:30Z') and n
   and public.report_def_due('monthly', 0, '2027-01-31', '2027-01-31 21:47Z') and not public.report_def_due('monthly', 0, '2027-02-01', '2027-02-01 05:00Z')
   and not public.report_def_due('monthly', 0, null, '2027-02-09 05:00Z') and not public.report_def_due('none', 0, null, '2026-12-19 21:00Z'),
   'my reports: a late job still sends within a day of the chosen time; monthly on the 1st; never twice in a period');
+-- ================= 0297: HR DEPARTMENT GAPS (positions, job history, review form, calibration, merit and bonus, PIP, development,
+-- offers, talent pool, checks and tests, interview booking, onboarding, family, recruiting abroad, Nitaqat, support programmes,
+-- licences, group transfer, analytics, pulse surveys) =================
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users(id, email) values
+ ('00000000-0000-0000-0297-000000000001','owner281@test'), ('00000000-0000-0000-0297-000000000002','hr281@test'), ('00000000-0000-0000-0297-000000000003','fin281@test'),
+ ('00000000-0000-0000-0297-000000000004','mgr281@test'), ('00000000-0000-0000-0297-000000000005','emp281@test'), ('00000000-0000-0000-0297-000000000006','x281@test'),
+ ('00000000-0000-0000-0297-000000000007','new281@test'), ('00000000-0000-0000-0297-000000000008','out281@test');
+\set u297o '00000000-0000-0000-0297-000000000001'
+\set u297h '00000000-0000-0000-0297-000000000002'
+\set u297f '00000000-0000-0000-0297-000000000003'
+\set u297m '00000000-0000-0000-0297-000000000004'
+\set u297e '00000000-0000-0000-0297-000000000005'
+\set u297x '00000000-0000-0000-0297-000000000006'
+\set u297n '00000000-0000-0000-0297-000000000007'
+\set u297z '00000000-0000-0000-0297-000000000008'
+select set_config('request.jwt.claim.sub', :'u297o', false); set role authenticated;
+select public.create_company('منشأة اختبار 0297', '300000000297003', '1010297000') as c297 \gset
+select id as d281 from public.departments where company_id = :'c297' order by name limit 1 \gset
+select id as d281b from public.departments where company_id = :'c297' and id <> :'d281' order by name limit 1 \gset
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, job_title, department_id, hire_date, basic, housing, transport)
+ values (:'c297','1','مديرة الموارد 281','1029700001',true,'f','مديرة الموارد البشرية',:'d281','2019-01-01',15000,3750,800) returning id as e281h \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, department_id, hire_date, basic, housing, transport)
+ values (:'c297','2','مدير القسم 281',true,'m','مدير',:'d281','2019-01-01',12000,3000,800) returning id as e281m \gset
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, gender, job_title, department_id, manager_id, hire_date, basic, housing, transport)
+ values (:'c297','3','موظف الاختبار 281','1029700003',true,'m','محاسب',:'d281',:'e281m','2020-03-01',8000,2000,500) returning id as e281e \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, department_id, manager_id, hire_date, basic, housing, transport)
+ values (:'c297','4','موظف التقنية 281',false,'m','فني تقنية',:'d281b',:'e281m','2021-01-01',6000,1500,500) returning id as e281x \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, department_id, manager_id, hire_date, basic, housing, transport)
+ values (:'c297','5','موظفة جديدة 281',true,'f','محاسبة',:'d281',:'e281m',current_date + 5,7000,1750,500) returning id as e281n \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c297', :'u297h', 'hr', :'e281h'), (:'c297', :'u297f', 'finance', null),
+  (:'c297', :'u297m', 'manager', :'e281m'), (:'c297', :'u297e', 'employee', :'e281e'), (:'c297', :'u297x', 'employee', :'e281x'), (:'c297', :'u297n', 'employee', :'e281n');
+reset role;
+
+-- 1. positions
+select t.ok((select count(*) = 5 and bool_and(kind = 'hire') from public.job_history where company_id = :'c297'), 'job history (0297): every new employee starts his timeline with a «hire» row');
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select public.position_save(:'c297', null, jsonb_build_object('title', 'محاسب أول', 'department_id', :'d281b', 'headcount', 2, 'budget_monthly', 12000)) as p281 \gset
+select public.position_save(:'c297', null, jsonb_build_object('title', 'مشرف', 'headcount', 1)) as p281s \gset
+select t.ok((select code ~ '^P-[0-9]{4}$' and status = 'active' from public.positions where id = :'p281'), 'positions (0297): HR adds a position with an automatic number');
+select t.ok((select (x->>'vacant')::int = 2 and (x->>'filled')::int = 0 from jsonb_array_elements(public.positions_report(:'c297')->'rows') x where x->>'id' = :'p281'), 'positions (0297): a new position of two shows two vacancies');
+select public.position_assign(:'e281e', :'p281', current_date, true, 'تسكين') \g /dev/null
+reset role;
+select t.ok((select position_id = :'p281' and department_id = :'d281b' and job_title = 'محاسب أول' from public.employees where id = :'e281e'), 'positions (0297): assigning a position takes its department and title');
+select t.ok((select 'position_id' = any(changed) and 'department_id' = any(changed) and source = 'scheduled' and effective_on = current_date from public.job_history where employee_id = :'e281e' and kind = 'change' order by created_at desc limit 1),
+  'job history (0297): the assignment is recorded with its date and what changed');
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select t.ok((select (x->>'filled')::int = 1 and (x->>'vacant')::int = 1 and (x->>'cost')::numeric = 10500 from jsonb_array_elements(public.positions_report(:'c297')->'rows') x where x->>'id' = :'p281'),
+  'positions (0297): approved vs filled vs vacant, with the holders'' cost for HR');
+select public.position_assign(:'e281x', :'p281s', current_date, false) \g /dev/null
+select t.err($$select public.position_assign('$$ || :'e281m' || $$', '$$ || :'p281s' || $$', current_date, false)$$, 'مشغول بالكامل', 'positions (0297): a full position takes nobody else');
+-- 2. future-dated change
+select public.job_change_schedule(:'e281e', current_date + 10, '{"job_title":"رئيس الحسابات"}', 'ترقية مجدولة') as jc297 \gset
+reset role;
+select t.ok((select job_title = 'محاسب أول' from public.employees where id = :'e281e') and (select status = 'scheduled' from public.job_changes where id = :'jc297'),
+  'job history (0297): a change dated in the future waits');
+update public.job_changes set effective_on = current_date - 1 where id = :'jc297';
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select t.ok(public.job_changes_apply(:'c297') = 1, 'job history (0297): due changes are applied when HR opens the screens');
+reset role;
+select t.ok((select job_title = 'رئيس الحسابات' from public.employees where id = :'e281e')
+  and exists(select 1 from public.job_history where employee_id = :'e281e' and effective_on = current_date - 1 and reason = 'ترقية مجدولة' and changed = array['job_title']),
+  'job history (0297): the history row carries the change''s own effective date and reason');
+select set_config('request.jwt.claim.sub', :'u297e', false); set role authenticated;
+select t.ok((select count(*) >= 3 and bool_and(employee_id = :'e281e') from public.job_history where company_id = :'c297'), 'job history (0297): the employee reads his own timeline only');
+select t.err($$select public.position_save('$$ || :'c297' || $$', null, '{"title":"منصب"}')$$, '42501|مصرح', 'positions (0297): an employee cannot add positions');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297m', false); set role authenticated;
+select t.ok((select count(distinct employee_id) = 2 from public.job_history where company_id = :'c297' and employee_id in (:'e281e', :'e281x')), 'job history (0297): the direct manager reads his team''s history');
+reset role;
+
+-- 3. one review form: self-review, mid-year, competencies, weights
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select public.start_review_cycle(:'c297', 'تقييم 281', make_date(extract(year from current_date)::int, 1, 1), make_date(extract(year from current_date)::int, 12, 31)) as cy281 \gset
+select t.err($$select public.perf_cycle_setup('$$ || :'cy281' || $$', '{"self_review":true,"w_goals":70,"w_comp":20}')$$, '100', 'review form (0297): the weights add up to 100');
+select public.perf_cycle_setup(:'cy281', '{"self_review":true,"w_goals":70,"w_comp":30,"mid_year":null}');
+reset role;
+insert into public.competencies(company_id, name) values (:'c297', 'التواصل') returning id as k281 \gset
+select id as rv281 from public.reviews where cycle_id = :'cy281' and employee_id = :'e281e' \gset
+select set_config('request.jwt.claim.sub', :'u297m', false); set role authenticated;
+select public.review_mid_save(:'rv281', 'أداء جيد في النصف الأول، ركّز على الإقفال الشهري');
+select t.err($$select public.save_review('$$ || :'rv281' || $$', '[{"t":"إقفال الشهر","w":100,"s":4}]', null, null, null, true)$$, 'الذاتي', 'review form (0297): the manager cannot send before the employee''s self-review');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297x', false); set role authenticated;
+select t.err($$select public.self_review_get('$$ || :'rv281' || $$')$$, '42501|مصرح', 'review form (0297): a colleague cannot open someone''s self-review');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297e', false); set role authenticated;
+select t.ok((public.self_review_get(:'rv281')->>'mid_note') like 'أداء جيد%' and (public.self_review_get(:'rv281')->'weights'->>'comp')::int = 30, 'review form (0297): the employee sees the mid-year note and the weights, not the manager''s scores');
+select public.review_mid_ack(:'rv281', 'شكرا');
+select public.self_review_save(:'rv281', '[{"t":"إقفال الشهر","s":5,"c":"أنجزت"}]', 5, 'سنة جيدة', true);
+select t.err($$select public.self_review_save('$$ || :'rv281' || $$', '[]', 4, null, true)$$, 'لا يُعدّل', 'review form (0297): a sent self-review is locked');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297m', false); set role authenticated;
+select t.err($$select public.save_review('$$ || :'rv281' || $$', '[{"t":"إقفال الشهر","w":100,"s":4}]', null, null, null, true)$$, 'الجدارات', 'review form (0297): with a competency weight the competencies are rated first');
+select public.review_comp_save(:'rv281', jsonb_build_object(:'k281', 5));
+select public.save_review(:'rv281', '[{"t":"إقفال الشهر","w":100,"s":4}]', 'دقيق', null, null, true);
+reset role;
+select t.ok((select status = 'submitted' and goals_score = 4 and comp_score = 5 and overall = 4.3 and self_overall = 5 from public.reviews where id = :'rv281'),
+  'review form (0297): the result blends goals (70%) and competencies (30%): 0.7 × 4 + 0.3 × 5 = 4.30');
+select t.ok((select level = 5 from public.employee_competencies where employee_id = :'e281e' and competency_id = :'k281'), 'review form (0297): the competency matrix takes the review''s level');
+
+-- 4. calibration
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select public.decide_review(:'rv281', true, null);
+select public.cal_session_create(:'cy281', null, 'معايرة 281', null) as cs281 \gset
+select t.ok((public.cal_view(:'cs281')->'actual'->>'4')::int = 1 and (public.cal_view(:'cs281')->>'rated')::int = 1, 'calibration (0297): the session shows the actual spread of ratings');
+select t.err($$select public.cal_adjust('$$ || :'cs281' || $$', '$$ || :'rv281' || $$', 3.5, 'x')$$, 'سبب', 'calibration (0297): a change needs a written reason');
+select public.cal_adjust(:'cs281', :'rv281', 3.5, 'مقارنة بأقرانه في القسم');
+reset role;
+select t.ok((select calibrated = 3.5 and overall = 4.3 from public.reviews where id = :'rv281') and exists(select 1 from public.calibration_changes where review_id = :'rv281' and from_rating = 4.3 and to_rating = 3.5),
+  'calibration (0297): the calibrated rating is kept beside the manager''s, with a log of the change');
+select set_config('request.jwt.claim.sub', :'u297m', false); set role authenticated;
+select t.err($$select public.cal_view('$$ || :'cs281' || $$')$$, '42501|مصرح', 'calibration (0297): a manager does not open calibration sessions');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select public.cal_lock(:'cs281');
+select t.err($$select public.cal_adjust('$$ || :'cs281' || $$', '$$ || :'rv281' || $$', 4, 'إعادة نظر بعد الإقفال')$$, 'مقفلة', 'calibration (0297): a locked session changes no rating');
+
+-- 5. merit matrix and bonus
+select public.merit_matrix_set(:'c297', '[{"rating":4,"band":"mid","pct":5},{"rating":3,"band":"mid","pct":3}]', 0.9, 1.1);
+select public.review_create(:'c297', extract(year from current_date)::int + 1, 'مراجعة 281', 10, (current_date + 30)) as sr281 \gset
+select t.ok((public.merit_apply(:'sr281', :'cy281', false)->>'lines')::int = 1, 'merit (0297): the matrix fills the lines of employees with an approved review');
+reset role;
+select t.ok((select pct = 5 and new_basic = 8400 and reason like 'مصفوفة الزيادات%' from public.salary_review_lines where review_id = :'sr281' and employee_id = :'e281e'),
+  'merit (0297): calibrated rating 3.5 rounds to 4, salary without a grade sits mid-range: 5% → 8,400');
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select public.bonus_plan_save(:'c297', null, jsonb_build_object('year', extract(year from current_date)::int, 'title', 'مكافأة 281', 'target_pct', 10, 'cycle_id', :'cy281',
+  'rating_factors', jsonb_build_object('1', 0, '2', 50, '3', 100, '4', 120, '5', 150))) as bp281 \gset
+select t.ok(public.bonus_plan_calc(:'bp281') >= 4, 'bonus (0297): one line per employee in service');
+reset role;
+select t.ok((select amount = 11520 and perf_factor = 120 and months = 12 from public.bonus_lines where plan_id = :'bp281' and employee_id = :'e281e')
+  and (select amount = 0 from public.bonus_lines where plan_id = :'bp281' and employee_id = :'e281x'),
+  'bonus (0297): 8,000 × 12 × 10% × 120% (rating 4) = 11,520; no approved review → nothing until HR decides');
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select t.err($$select public.bonus_plan_approve('$$ || :'bp281' || $$')$$, '42501|مصرح', 'bonus (0297): HR prepares, the owner approves');
+select public.payroll_prepare(:'c297', extract(year from current_date)::int, extract(month from current_date)::int, current_date) as run281 \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u297o', false); set role authenticated;
+select public.bonus_plan_approve(:'bp281');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select (public.bonus_plan_pay(:'bp281', :'run281')->>'paid')::int as bp281paid \gset
+reset role;
+select t.ok(:'bp281paid'::int >= 1 and (select bonus = 11520 from public.payroll_lines where run_id = :'run281' and employee_id = :'e281e')
+  and (select paid_run = :'run281' from public.bonus_lines where plan_id = :'bp281' and employee_id = :'e281e'), 'bonus (0297): paying adds the amount to the payroll line''s bonus');
+
+-- 6. performance improvement plan
+select set_config('request.jwt.claim.sub', :'u297m', false); set role authenticated;
+select public.pip_save(:'c297', null, jsonb_build_object('employee_id', :'e281x', 'reason', 'تأخر متكرر في إنجاز البلاغات', 'goals', '[{"t":"إغلاق البلاغات خلال يومين"}]'::jsonb,
+  'start_on', current_date, 'end_on', current_date + 60)) as pip281 \gset
+select t.err($$select public.pip_close('$$ || :'pip281' || $$', 'completed', 'تم')$$, '42501|مصرح', 'PIP (0297): the manager drafts and follows up, HR closes');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297x', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.pip_plans where id = :'pip281'), 'PIP (0297): the employee does not see a draft');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select public.pip_start(:'pip281');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297x', false); set role authenticated;
+select public.pip_ack(:'pip281', 'اطلعت');
+select t.err($$select public.pip_save('$$ || :'c297' || $$', null, jsonb_build_object('employee_id', '$$ || :'e281e' || $$', 'reason', 'سبب الخطة', 'goals', '[{"t":"هدف"}]'::jsonb, 'start_on', current_date, 'end_on', current_date + 30))$$,
+  '42501|مصرح', 'PIP (0297): an employee cannot open a plan for a colleague');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297m', false); set role authenticated;
+select public.pip_checkin(:'pip281', 'on_track', 'تحسن واضح');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297x', false); set role authenticated;
+select t.err($$select public.pip_checkin('$$ || :'pip281' || $$', 'on_track', 'أنا بخير')$$, '42501|مصرح', 'PIP (0297): the employee cannot write his own follow-up (no NULL slips through the check)');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select public.pip_close(:'pip281', 'completed', 'أكمل الخطة بنجاح');
+reset role;
+select t.ok((select status = 'completed' and emp_ack_at is not null from public.pip_plans where id = :'pip281') and exists(select 1 from public.pip_checkins where pip_id = :'pip281' and by_name is not null),
+  'PIP (0297): goals, follow-up, the employee''s acknowledgement and the outcome are on one record');
+
+-- 7. development plan, training needs, training impact
+update public.employee_competencies set level = 1 where employee_id = :'e281e' and competency_id = :'k281';
+insert into public.courses(company_id, title) values (:'c297', 'دورة التواصل الفعال') returning id as crs281 \gset
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+insert into public.trainings(company_id, title, start_date, end_date, hours, cost) values (:'c297', 'ورشة التواصل', current_date - 20, current_date - 19, 8, 3000) returning id as tr281 \gset
+insert into public.training_attendees(training_id, employee_id, company_id, status) values (:'tr281', :'e281e', :'c297', 'completed'), (:'tr281', :'e281x', :'c297', 'completed');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297e', false); set role authenticated;
+select t.ok((public.idp_suggest(:'e281e')->'gaps'->0->'courses'->0->>'title') = 'دورة التواصل الفعال', 'development (0297): a competency at level 1 suggests the course named after it');
+select public.idp_save(:'c297', null, jsonb_build_object('employee_id', :'e281e', 'competency_id', :'k281', 'action', 'course', 'title', 'دورة التواصل الفعال', 'course_id', :'crs281')) as idp281 \gset
+select public.training_feedback(:'tr281', 5, 4, 'مفيدة');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297x', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.idp_items where id = :'idp281'), 'development (0297): a colleague does not read someone''s plan');
+select t.err($$select public.idp_save('$$ || :'c297' || $$', null, jsonb_build_object('employee_id', '$$ || :'e281e' || $$', 'action', 'course', 'title', 'شيء'))$$, '42501|مصرح', 'development (0297): nor writes it');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297m', false); set role authenticated;
+select public.training_impact_set(:'tr281', :'e281e', 4, 'تحسن في التقارير');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select public.training_scores_set(:'tr281', :'e281e', 50, 80);
+select t.ok((select (x->>'cost')::numeric = 1500 and (x->>'hours')::numeric = 8 from jsonb_array_elements(public.training_cost_report(:'c297', extract(year from current_date)::int)->'employees') x where x->>'employee_id' = :'e281e')
+  and (select (x->>'sat')::numeric = 5 and (x->>'gain')::numeric = 30 and (x->>'impact')::numeric = 4 from jsonb_array_elements(public.training_cost_report(:'c297', extract(year from current_date)::int)->'trainings') x where x->>'id' = :'tr281'),
+  'development (0297): training cost per person (3,000 ÷ 2), hours, satisfaction, test gain and impact');
+select t.ok((select (x->>'weak')::int = 1 and (x->>'planned')::int = 1 from jsonb_array_elements(public.tna_report(:'c297', extract(year from current_date)::int)) x where x->>'competency_id' = :'k281'),
+  'development (0297): the needs analysis counts the weak and what is planned for them');
+
+-- 8. offers
+insert into public.job_grades(company_id, code, name, min_basic, max_basic) values (:'c297', 'G5', 'الدرجة الخامسة', 6000, 9000) returning id as g281 \gset
+insert into public.job_openings(company_id, title, department_id, positions, position_id) values (:'c297', 'محاسب أول', :'d281b', 2, :'p281') returning id as op281 \gset
+insert into public.candidates(company_id, opening_id, full_name, phone, email, national_id, is_saudi) values (:'c297', :'op281', 'مرشح العرض 281', '0550000297', 'cand281@test', '1029700099', true) returning id as ca281 \gset
+select public.offer_save(:'c297', null, jsonb_build_object('candidate_id', :'ca281', 'position_id', :'p281', 'grade_id', :'g281', 'basic', 8000, 'housing', 2000, 'transport', 500,
+  'start_on', current_date + 30, 'probation_days', 90, 'contract_type', 'fixed', 'contract_months', 24, 'expires_on', current_date + 7)) as of281 \gset
+select t.ok((public.offer_submit(:'of281')->>'status') = 'approved', 'offers (0297): inside the grade, the limit and the position budget: approved by HR');
+select public.offer_send(:'of281') as tok281 \gset
+reset role;
+select t.ok(:'tok281' ~ '^[0-9a-f]{64}$' and (select stage = 'offer' from public.candidates where id = :'ca281') and not exists(select 1 from public.hr_links where token_hash = :'tok281'),
+  'offers (0297): the link is shown once; only its hash is kept');
+set role anon;
+select t.ok((public.hr_link_view(:'tok281')->'offer'->>'total')::numeric = 10500 and (public.hr_link_view(:'tok281')->>'company') = 'منشأة اختبار 0297', 'offers (0297): the candidate opens the offer without signing in');
+select t.ok(public.hr_link_view(repeat('a', 64)) is null, 'offers (0297): a wrong link shows nothing');
+select t.err($$select public.hr_link_act('$$ || :'tok281' || $$', 'accept', '{"name":"م"}')$$, 'اسمك', 'offers (0297): accepting needs the full name and agreement');
+select public.hr_link_act(:'tok281', 'accept', '{"name":"مرشح العرض 281","agree":true}');
+select t.err($$select public.hr_link_act('$$ || :'tok281' || $$', 'decline', '{}')$$, 'لم يعد متاحا', 'offers (0297): an answered offer cannot be answered again');
+select t.err($$select * from public.hr_links$$, 'permission denied', 'offers (0297): the links table is closed to visitors');
+reset role;
+select t.ok((select status = 'accepted' and signer_name = 'مرشح العرض 281' and responded_at is not null from public.job_offers where id = :'of281'), 'offers (0297): the acceptance is recorded with the typed name');
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select public.offer_hire(:'of281', '{"emp_no":"281"}') as he281 \gset
+reset role;
+select t.ok((select position_id = :'p281' and grade_id = :'g281' and basic = 8000 and probation_end = hire_date + 89 from public.employees where id = :'he281')
+  and (select employee_id = :'he281' from public.job_offers where id = :'of281'), 'offers (0297): the accepted offer becomes the employee with its position, grade, pay and probation');
+update public.companies set offer_limit = 10000 where id = :'c297';
+insert into public.candidates(company_id, opening_id, full_name, is_saudi) values (:'c297', :'op281', 'مرشح فوق الحد 281', true) returning id as cb281 \gset
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select public.offer_save(:'c297', null, jsonb_build_object('candidate_id', :'cb281', 'grade_id', :'g281', 'basic', 9500, 'housing', 2000, 'contract_type', 'indefinite', 'expires_on', current_date + 7)) as of281b \gset
+select t.ok((public.offer_submit(:'of281b')->'reasons') @> '["out_of_range","over_limit"]', 'offers (0297): above the grade and the company limit the offer needs approval');
+select t.err($$select public.offer_decide('$$ || :'of281b' || $$', true, null)$$, '42501|مصرح', 'offers (0297): HR does not approve its own exception');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297f', false); set role authenticated;
+select t.ok(public.offer_decide(:'of281b', true, null) = 'pending', 'offers (0297): finance approves first');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297o', false); set role authenticated;
+select t.ok(public.offer_decide(:'of281b', true, null) = 'approved', 'offers (0297): then the general manager (owner)');
+reset role;
+
+-- 9. talent pool, consent, former employees
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+insert into public.candidates(company_id, opening_id, full_name, is_saudi, stage) values (:'c297', :'op281', 'مرشحة المخزون 281', true, 'interview') returning id as cp281 \gset
+select public.pool_add(:'cp281', 12, array['Excel', 'محاسبة التكاليف']);
+insert into public.job_openings(company_id, title) values (:'c297', 'محاسب تكاليف') returning id as op281b \gset
+select t.err($$select public.pool_attach('$$ || :'cp281' || $$', '$$ || :'op281b' || $$')$$, 'لم يوافق', 'talent pool (0297): no new use of the data before the candidate agrees');
+select public.pool_consent_link(:'cp281') as ctok281 \gset
+reset role;
+set role anon;
+select public.hr_link_act(:'ctok281', 'accept', '{}');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select t.ok(jsonb_array_length(public.pool_search(:'c297', null, array['تكاليف'])) = 1 and jsonb_array_length(public.pool_search(:'c297', 'غير موجود', null)) = 0, 'talent pool (0297): search by skill');
+select public.pool_attach(:'cp281', :'op281b') as cp281b \gset
+reset role;
+select t.ok((select source = 'pool' and pool_from = :'cp281' and stage = 'screening' and opening_id = :'op281b' from public.candidates where id = :'cp281b'), 'talent pool (0297): a consenting candidate joins the new opening');
+update public.candidates set pool_until = current_date - 1 where id = :'cp281';
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select t.ok(public.pool_expired(:'c297') = 1 and public.pool_purge(:'c297') = 1, 'talent pool (0297): data past its agreed period is deleted');
+insert into public.employees(company_id, emp_no, full_name, national_id, is_saudi, hire_date, end_date, end_reason, basic) values (:'c297', '90', 'موظف سابق 281', '1029700090', true, '2018-01-01', '2024-06-30', 'resign', 5000) returning id as ex281 \gset
+select public.rehire_set(:'ex281', 'no', 'غياب متكرر', true);
+insert into public.candidates(company_id, opening_id, full_name, national_id, is_saudi) values (:'c297', :'op281b', 'موظف سابق 281', '1029700090', true) returning id as cx281 \gset
+select t.ok((public.candidate_former(:'cx281')->>'rehire') = 'no' and (public.candidate_former(:'cx281')->>'rehire_note') = 'غياب متكرر', 'rehire (0297): a former employee applying is flagged with his rehire eligibility');
+
+-- 10. checks and tests
+select public.cand_checks_default(:'cx281');
+select public.hire_checks_set(:'c297', true);
+select t.err($$select public.hire_candidate('$$ || :'cx281' || $$', '{"emp_no":"291","basic":5000}')$$, 'التحقق', 'checks (0297): with the rule on, open checks stop the hiring');
+select public.hire_checks_set(:'c297', false);
+reset role;
+insert into public.courses(company_id, title, pass_pct) values (:'c297', 'اختبار المحاسبة', 50) returning id as ct281 \gset
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select public.course_quiz_set(:'ct281', '[{"q":"ما ناتج 2+2؟","options":["3","4"],"answer":1},{"q":"المدين يساوي الدائن؟","options":["نعم","لا"],"answer":0}]');
+select public.cand_test_send(:'cx281', :'ct281', 3) as ttok281 \gset
+reset role;
+select id as q281 from public.course_questions where course_id = :'ct281' order by sort limit 1 \gset
+set role anon;
+select t.ok(jsonb_array_length(public.hr_link_view(:'ttok281')->'test'->'questions') = 2 and (public.hr_link_view(:'ttok281')->'test'->'questions'->0) ? 'options'
+  and not (public.hr_link_view(:'ttok281')::text ~ '"answer"'), 'tests (0297): the candidate sees the questions, never the answers');
+select (public.hr_link_act(:'ttok281', 'submit', jsonb_build_object('answers', jsonb_build_object(:'q281', 1)))->>'score') as tsc297 \gset
+reset role;
+select t.ok(:'tsc297'::int = 1 and (select score = 1 and total = 2 and passed from public.candidate_tests where course_id = :'ct281'), 'tests (0297): marked on the server: 1 of 2 at a 50% pass mark');
+
+-- 11. interview booking
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select public.slot_add(:'op281b', array[date_trunc('hour', now()) + interval '2 days', date_trunc('hour', now()) + interval '3 days']::timestamptz[], 45, 'onsite', 'المقر الرئيسي', null, array[:'e281m']::uuid[]);
+select t.err($$select public.slot_add('$$ || :'op281b' || $$', array[date_trunc('hour', now()) + interval '2 days 15 minutes']::timestamptz[], 30, 'phone', null, null, array['$$ || :'e281m' || $$']::uuid[])$$,
+  'موعد آخر', 'interviews (0297): an interviewer is not booked twice at the same time');
+select public.slot_link(:'cx281', 5) as stok281 \gset
+reset role;
+set role anon;
+select t.ok(jsonb_array_length(public.hr_link_view(:'stok281')->'slots') = 2, 'interviews (0297): the candidate sees the free times');
+select public.hr_link_act(:'stok281', 'book', jsonb_build_object('slot', (public.hr_link_view(:'stok281')->'slots'->1->>'id')));
+reset role;
+select t.ok((select interview_at = date_trunc('hour', now()) + interval '3 days' and interview_type = 'onsite' and interview_place = 'المقر الرئيسي' and stage = 'interview' from public.candidates where id = :'cx281'),
+  'interviews (0297): the booking fills the candidate''s interview');
+select set_config('request.jwt.claim.sub', :'u297m', false); set role authenticated;
+select t.ok(jsonb_array_length(public.my_interviews(:'c297')) = 1 and (public.my_interviews(:'c297')->0->>'candidate') = 'موظف سابق 281', 'interviews (0297): the interviewer sees his interview');
+reset role;
+
+-- 12. onboarding tasks and pre-boarding
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select public.onboard_owners_set(:'c297', jsonb_build_object('it', :'e281x'));
+select public.onboard_template_save(:'c297', null, '{"name":"تهيئة عامة","tasks":[{"t":"تجهيز الجهاز والبريد","role":"it","days":-2},{"t":"لقاء الترحيب","role":"manager","days":0},{"t":"رفع المستندات","role":"employee","days":-3},{"t":"فتح الملف","role":"hr","days":-5}]}');
+select t.ok(public.onboard_start(:'e281n', null) = 4, 'onboarding (0297): the template makes one task per party');
+reset role;
+select t.ok((select assignee_emp = :'e281x' and due_on = (select hire_date - 2 from public.employees where id = :'e281n') from public.onboard_tasks where employee_id = :'e281n' and role = 'it')
+  and (select assignee_emp = :'e281m' from public.onboard_tasks where employee_id = :'e281n' and role = 'manager'), 'onboarding (0297): IT, the manager and the new hire each get their task and date');
+select id as ot281m from public.onboard_tasks where employee_id = :'e281n' and role = 'manager' \gset
+select id as ot281i from public.onboard_tasks where employee_id = :'e281n' and role = 'it' \gset
+select set_config('request.jwt.claim.sub', :'u297x', false); set role authenticated;
+select t.ok(jsonb_array_length(public.my_onboard_tasks(:'c297')) = 1, 'onboarding (0297): IT sees its task');
+select t.ok(exists(select 1 from jsonb_array_elements(public.hr4_my_alerts(:'c297')) a where a->>'k' = 'onb'), 'onboarding (0297): and the bell tells it');
+select public.onboard_task_set(:'ot281i', 'done', 'سُلّم الجهاز');
+select t.err($$select public.onboard_task_set('$$ || :'ot281m' || $$', 'done', null)$$, '42501|مصرح', 'onboarding (0297): nobody marks another person''s task');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297n', false); set role authenticated;
+select t.ok((public.preboard_me(:'c297')->>'days_to_start')::int = 5 and (public.preboard_me(:'c297')->>'tasks')::int = 1, 'pre-boarding (0297): the new hire sees his start and his own tasks before day one');
+select public.preboard_set(:'c297', '{"iban":"SA0380000000608010167519","emergency_name":"أخي","emergency_phone":"0500000000","marital_status":"single"}');
+select t.err($$select public.preboard_set('$$ || :'c297' || $$', '{"iban":"SA1180000000608010167519"}')$$, 'الموارد البشرية', 'pre-boarding (0297): a bank account on file is changed only by HR');
+select public.preboard_doc_add(:'c297', 'national_id', null, '1029700005', current_date + 900, 'id.pdf', 'application/pdf', 'JVBERi0xLjQK');
+reset role;
+select t.ok((select iban = 'SA0380000000608010167519' and marital_status = 'single' from public.employees where id = :'e281n')
+  and exists(select 1 from public.employee_documents d join public.document_files f on f.document_id = d.id where d.employee_id = :'e281n'), 'pre-boarding (0297): details and a document copy reach the employee file');
+
+-- 13. family register
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select public.dependent_save(:'c297', null, jsonb_build_object('employee_id', :'e281x', 'name', 'زوجة الموظف', 'relation', 'spouse', 'id_no', '2029700001', 'id_expiry', current_date + 20, 'fee_by', 'company', 'yearly_fee', 4800)) as dp281 \gset
+select public.dependent_save(:'c297', null, jsonb_build_object('employee_id', :'e281x', 'name', 'ابن الموظف', 'relation', 'son', 'passport_expiry', current_date + 400)) \g /dev/null
+select t.ok(jsonb_array_length(public.dependents_alerts(:'c297', 60)) = 1 and (public.dependents_summary(:'c297')->>'fee_company')::numeric = 4800, 'family (0297): residence expiries and the fee the company pays');
+insert into public.insurance_policies(company_id, provider, policy_no, start_date, end_date) values (:'c297', 'شركة تأمين', 'P-281', current_date - 10, current_date + 355) returning id as ip281 \gset
+select public.dependent_insure(:'dp281', :'ip281', 'A');
+reset role;
+select t.ok((select dependents = 2 from public.employees where id = :'e281x') and exists(select 1 from public.insurance_members m join public.employee_dependents d on d.insurance_member_id = m.id where d.id = :'dp281' and m.relation = 'spouse'),
+  'family (0297): the dependants count follows the register and a member joins the medical policy');
+select set_config('request.jwt.claim.sub', :'u297x', false); set role authenticated;
+select t.ok((select count(*) = 2 from public.employee_dependents where company_id = :'c297'), 'family (0297): the employee reads his own family');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297e', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.employee_dependents where company_id = :'c297'), 'family (0297): and nobody else''s');
+reset role;
+
+-- 14. recruiting abroad
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select public.expat_rec_save(:'c297', null, '{"full_name":"عامل مستقدم","nationality":"IN","stage":"medical","dates":{"visa_issued":"2026-11-01"},"costs":{"visa":"2000","agency":"5000"}}') as xr281 \gset
+select t.err($$select public.expat_rec_save('$$ || :'c297' || $$', null, '{"full_name":"عامل","dates":{"moon":"2026-01-01"}}')$$, 'تاريخ غير صحيح', 'recruiting abroad (0297): only known stages are recorded');
+
+-- 15. Nitaqat
+select t.ok((public.nitaqat_series(:'c297')->'current'->>'total')::numeric >= 4 and (public.nitaqat_series(:'c297')->>'weeks')::int = 26, 'Nitaqat (0297): the current figure and the weeks averaged (26 until HR enters Qiwa''s number)');
+select public.nit_cat_set(:'e281x', 'gcc');
+select (public.nitaqat_series(:'c297')->'current'->>'saudi_w')::numeric as nw281a \gset
+select public.nitaqat_rules_set(:'c297', '{"w":{"gcc":1},"weeks":4,"source":"قوى — تفاصيل النطاق"}');
+select t.ok((public.nitaqat_series(:'c297')->'current'->>'saudi_w')::numeric = :'nw281a'::numeric + 1 and jsonb_array_length(public.nitaqat_series(:'c297')->'series') = 4,
+  'Nitaqat (0297): a category counts only with the weight the company entered, and the average covers the weeks it set');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297e', false); set role authenticated;
+select t.err($$select public.nit_cat_set('$$ || :'e281e' || $$', 'disabled')$$, '42501|مصرح', 'Nitaqat (0297): an employee cannot set his own category');
+reset role;
+
+-- 16. support programmes
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select public.support_save(:'c297', null, jsonb_build_object('employee_id', :'e281e', 'program', 'hadaf_wage', 'start_on', current_date - 95, 'end_on', current_date + 270, 'support_pct', 30, 'monthly_cap', 3000)) as sp281 \gset
+select public.support_claim_save(:'sp281', current_date - 60, '{"claimed":3000,"received":2000}');
+select t.ok((select (x->>'monthly')::numeric = 3000 and (x->>'outstanding')::numeric = 1000 and (x->>'net_cost')::numeric = 7500 from jsonb_array_elements(public.support_overview(:'c297')) x where x->>'id' = :'sp281'),
+  'support (0297): 30% of 10,500 is capped at 3,000; outstanding claim and the cost after support');
+
+-- 17. professional licences
+insert into public.job_descriptions(company_id, title) values (:'c297', 'ممرض') returning id as jd281 \gset
+select public.license_req_set(:'c297', :'jd281', null, 'الهيئة السعودية للتخصصات الصحية');
+reset role;
+update public.employees set jd_id = :'jd281' where id = :'e281e';
+insert into public.shifts(company_id, name, start_time, end_time) values (:'c297', 'صباحي 281', '08:00', '16:00') returning id as sh281 \gset
+select t.err($$insert into public.shift_roster(company_id, employee_id, day, shift_id) values ('$$ || :'c297' || $$', '$$ || :'e281e' || $$', current_date + 1, '$$ || :'sh281' || $$')$$,
+  'رخصة مهنية', 'licences (0297): no shift for a job that needs a licence the employee does not hold');
+insert into public.employee_documents(company_id, employee_id, doc_type, title, issuer, doc_no, expiry_date) values (:'c297', :'e281e', 'professional', 'تصنيف مهني', 'الهيئة السعودية للتخصصات الصحية', '281', current_date + 20);
+insert into public.shift_roster(company_id, employee_id, day, shift_id) values (:'c297', :'e281e', current_date + 1, :'sh281');
+select t.ok(exists(select 1 from public.shift_roster where employee_id = :'e281e'), 'licences (0297): with a valid licence the shift is assigned');
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select t.ok(jsonb_array_length(public.license_alerts(:'c297', 60)->'expiring') = 1 and jsonb_array_length(public.license_alerts(:'c297', 60)->'missing') = 0, 'licences (0297): the licence ending in 20 days is listed');
+reset role;
+
+-- 18. transfer inside the group
+select set_config('request.jwt.claim.sub', :'u297o', false); set role authenticated;
+select public.owner_company_create('شقيقة 281', '300000000297013', '1010297010', true) as c297b \gset
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+update public.platform_settings set require_approval = false;
+insert into public.company_groups(name, owner) values ('مجموعة 281', :'u297o') returning id as g281g \gset
+update public.companies set group_id = :'g281g' where id in (:'c297', :'c297b');
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select t.err($$select public.group_transfer('$$ || :'e281x' || $$', '$$ || :'c297b' || $$', current_date, 'carry', '1', null)$$, '42501|مصرح', 'transfer (0297): HR of one company cannot move staff into another it does not manage');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into public.custody_items(company_id, employee_id, name, issued_on, status) values (:'c297', :'e281x', 'حاسب محمول', current_date - 100, 'held') returning id as cu297 \gset
+select set_config('request.jwt.claim.sub', :'u297o', false); set role authenticated;
+select t.err($$select public.group_transfer('$$ || :'e281x' || $$', '$$ || :'c297b' || $$', current_date, 'carry', '1', null)$$, 'عهد', 'transfer (0297): custody is returned first');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+update public.custody_items set status = 'returned', returned_on = current_date where id = :'cu297';
+select set_config('request.jwt.claim.sub', :'u297o', false); set role authenticated;
+select public.group_transfer(:'e281x', :'c297b', current_date, 'carry', '1', 'نقل إلى الشقيقة') as nx281 \gset
+reset role;
+select t.ok((select hire_date = '2021-01-01' and company_id = :'c297b' and leave_open_date = current_date and leave_open_days >= 0 and dependents = 2 from public.employees where id = :'nx281')
+  and (select end_date = current_date - 1 and end_reason = 'transfer' from public.employees where id = :'e281x')
+  and exists(select 1 from public.employee_transfers where from_emp = :'e281x' and to_emp = :'nx281' and mode = 'carry'),
+  'transfer (0297): «carry» keeps the hire date and carries the leave balance, documents and family; the first record ends the day before');
+
+-- 19. analytics
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select t.ok((public.hr_analytics_plus(:'c297', extract(year from current_date)::int) ?& array['regretted', 'first_year_pct', 'time_to_hire', 'cost_per_hire', 'sources', 'bradford', 'span_avg', 'training_per_emp'])
+  and (public.hr_analytics_plus(:'c297', extract(year from current_date)::int)->>'managers')::int >= 1, 'analytics (0297): turnover, hiring, absence, training and span of control in one call');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297m', false); set role authenticated;
+select t.err($$select public.hr_analytics_plus('$$ || :'c297' || $$', 2026)$$, '42501|مصرح', 'analytics (0297): for HR, the owner and admin');
+reset role;
+
+-- 20. pulse surveys
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+insert into public.surveys(company_id, title, kind, questions, anonymous) values (:'c297', 'نبض 281', 'custom', '[{"t":"أنا راضٍ عن عملي","type":"scale"},{"t":"ما رأيك؟","type":"text"}]', true) returning id as sv281 \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u297e', false); set role authenticated; select public.survey_submit(:'sv281', '[4,"جيد"]'); reset role;
+select set_config('request.jwt.claim.sub', :'u297n', false); set role authenticated; select public.survey_submit(:'sv281', '[5,""]'); reset role;
+select set_config('request.jwt.claim.sub', :'u297m', false); set role authenticated; select public.survey_submit(:'sv281', '[3,""]'); reset role;
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated; select public.survey_submit(:'sv281', '[2,""]');
+select t.ok((public.survey_heatmap(:'sv281')->>'n')::int = 4 and exists(select 1 from jsonb_array_elements(public.survey_heatmap(:'sv281')->'groups') g where (g->>'n')::int = 3 and (g->'vals'->>'0')::numeric = 3.33)
+  and (public.survey_heatmap(:'sv281')->>'hidden')::boolean, 'pulse (0297): a department with 3 answers shows its average; the single answer elsewhere stays hidden');
+select t.err($$select * from public.survey_resp_depts$$, 'permission denied', 'pulse (0297): the department of each answer is never readable');
+select public.survey_repeat_set(:'sv281', 'monthly', current_date + 1);
+reset role;
+update public.surveys set next_on = current_date where id = :'sv281';
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select t.ok(public.survey_repeat_due(:'c297') = 1, 'pulse (0297): the next copy opens on its date');
+reset role;
+select t.ok((select status = 'closed' and repeat is null from public.surveys where id = :'sv281') and exists(select 1 from public.surveys where series_id = :'sv281' and id <> :'sv281' and status = 'open' and repeat = 'monthly' and next_on = current_date + interval '1 month'),
+  'pulse (0297): the old copy closes and the series carries on');
+update public.departments set head_id = :'e281m' where id = :'d281';
+select set_config('request.jwt.claim.sub', :'u297m', false); set role authenticated;
+select public.survey_action_save(:'c297', null, jsonb_build_object('survey_id', :'sv281', 'department_id', :'d281', 'title', 'لقاء شهري مع الفريق', 'owner_emp', :'e281m', 'due_on', current_date + 30)) \g /dev/null
+reset role;
+select set_config('request.jwt.claim.sub', :'u297e', false); set role authenticated;
+select t.err($$select public.survey_action_save('$$ || :'c297' || $$', null, jsonb_build_object('department_id', '$$ || :'d281' || $$', 'title', 'إجراء من موظف'))$$, '42501|مصرح', 'pulse (0297): action plans are for HR and the department head');
+reset role;
+
+-- the offer limit is the owner's setting
+select set_config('request.jwt.claim.sub', :'u297h', false); set role authenticated;
+select t.err($$select public.offer_limit_set('$$ || :'c297' || $$', 30000)$$, '42501|مصرح', 'offers (0297): HR cannot change the offer approval limit');
+reset role;
+select set_config('request.jwt.claim.sub', :'u297o', false); set role authenticated;
+select public.offer_limit_set(:'c297', 30000);
+select t.ok((select offer_limit = 30000 from public.companies where id = :'c297'), 'offers (0297): the owner sets the limit above which finance and the general manager approve');
+select public.offer_limit_set(:'c297', null);
+reset role;
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('hr4_link_new', 'att_device_save') and p.prosrc ~ 'gen_random_bytes'),
+  'links (0297/0298): tokens come from random UUIDs (no pgcrypto bytes)');
+select set_config('request.jwt.claim.sub', '', false);
+
+-- security of the whole part
+select set_config('request.jwt.claim.sub', :'u297z', false); set role authenticated;
+select t.ok(public.hr4_my_alerts(:'c297') = '[]'::jsonb and public.my_onboard_tasks(:'c297') = '[]'::jsonb, 'security (0297): an outsider''s bell is empty');
+select t.err($$select public.hr4_daily()$$, 'permission denied', 'security (0297): the daily run is not callable from the app');
+select t.err($$select public.hr4_link_new('$$ || :'c297' || $$', 'offer', gen_random_uuid(), gen_random_uuid(), now())$$, 'permission denied', 'security (0297): links are made only by their functions');
+reset role;
+select t.ok((select count(*) = 0 from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and not c.relrowsecurity
+  and c.relname in ('positions','job_history','job_changes','calibration_sessions','calibration_changes','merit_matrix','bonus_plans','bonus_lines','pip_plans','pip_checkins','idp_items',
+    'training_evals','job_offers','hr_links','candidate_checks','candidate_tests','interview_slots','onboard_templates','onboard_tasks','employee_dependents','expat_recruits','nitaqat_weeks',
+    'nitaqat_plans','support_programs','support_claims','employee_transfers','survey_resp_depts','survey_actions')), 'security (0297): every new table has row-level security');
+select public.hr4_daily() \g /dev/null
+select t.ok(true, 'daily run (0297): hr4_daily runs for every company');
+select set_config('request.jwt.claim.sub', '', false);
+reset role;
+reset role;
+
+-- ================= 0298: PAYROLL AND ATTENDANCE GAPS (off-cycle runs, retro pay, variance, leave policies, Art. 110 carry-over,
+-- leave plan, blackouts, Art. 80 absence counter, device push, flexible hours, roster suggestion, GOSI invoice, budget, cost split,
+-- housing advance, ticket provision, EOS liability / IAS 19, payroll outside the Kingdom) =================
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users(id, email) values
+ ('00000000-0000-0000-0298-000000000001','owner282pay@test'), ('00000000-0000-0000-0298-000000000002','hr282pay@test'),
+ ('00000000-0000-0000-0298-000000000003','fin282pay@test'), ('00000000-0000-0000-0298-000000000004','emp282pay@test'),
+ ('00000000-0000-0000-0298-000000000009','out282pay@test');
+\set u282o '00000000-0000-0000-0298-000000000001'
+\set u282h '00000000-0000-0000-0298-000000000002'
+\set u282f '00000000-0000-0000-0298-000000000003'
+\set u282e '00000000-0000-0000-0298-000000000004'
+\set u282x '00000000-0000-0000-0298-000000000009'
+select set_config('request.jwt.claim.sub', :'u282o', false); set role authenticated;
+select public.create_company('منشأة اختبار الرواتب 0298') as c282 \gset
+reset role;
+insert into public.departments(company_id, name) values (:'c282', 'العمليات pay282') returning id as d282 \gset
+insert into public.cost_centers(company_id, code, name) values (:'c282', 'CC1', 'مركز الرياض pay282') returning id as cc282a \gset
+insert into public.cost_centers(company_id, code, name) values (:'c282', 'CC2', 'مركز جدة pay282') returning id as cc282b \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic, housing, transport, department_id)
+ values (:'c282','1','مالك الرواتب',true,'m','2015-01-01',20000,5000,1000,:'d282') returning id as e282o \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic, housing, transport, department_id)
+ values (:'c282','2','موارد الرواتب',true,'f','2019-01-01',10000,2500,500,:'d282') returning id as e282h \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic, housing, transport, department_id, cost_center_id)
+ values (:'c282','3','موظف الرواتب',true,'m','2020-01-01',7000,1750,500,:'d282',:'cc282a') returning id as e282e \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic, housing, transport, department_id)
+ values (:'c282','4','عامل غير سعودي',false,'m','2021-03-01',4000,1000,400,:'d282') returning id as e282b \gset
+update public.members set employee_id = :'e282o' where company_id = :'c282' and user_id = :'u282o';
+insert into public.members(company_id, user_id, role, employee_id) values (:'c282', :'u282h', 'hr', :'e282h'), (:'c282', :'u282f', 'finance', null), (:'c282', :'u282e', 'employee', :'e282e');
+
+-- ---------- 2. retro pay: a raise dated inside an approved payroll is paid as arrears in the next one, with its GOSI ----------
+select set_config('request.jwt.claim.sub', :'u282h', false); set role authenticated;
+select public.payroll_prepare(:'c282', 2026, 10) as r282oct \gset
+select public.payroll_sign(:'r282oct');
+reset role;
+select set_config('request.jwt.claim.sub', :'u282f', false); set role authenticated;
+select public.payroll_sign(:'r282oct');
+reset role;
+select set_config('request.jwt.claim.sub', :'u282o', false); set role authenticated;
+select public.payroll_approve(:'r282oct');
+reset role;
+select set_config('request.jwt.claim.sub', :'u282h', false); set role authenticated;
+select t.ok(public.retro_scan(:'c282') = 0, 'retro (0298): nothing to pay while no raise was dated back');
+select public.salary_change(:'e282e', 8000, 2000, 500, '2026-10-01', 'علاوة بأثر رجعي');
+select t.ok(public.retro_scan(:'c282') = 1, 'retro (0298): the raise dated inside the approved October payroll is found');
+select id as ri282 from public.pay_retro_items where company_id = :'c282' and employee_id = :'e282e' \gset
+select t.ok((select amount = 1250 and d_basic = 1000 and d_housing = 250 and status = 'pending' from public.pay_retro_items where id = :'ri282'),
+  'retro (0298): the difference is 1,000 basic + 250 housing for October');
+select t.eq((select gosi from public.pay_retro_items where id = :'ri282'),
+  public.gosi_employee(true, 8000, 2000, public.gosi_is_new(null, '2020-01-01'), '2026-10-31') - public.gosi_employee(true, 7000, 1750, public.gosi_is_new(null, '2020-01-01'), '2026-10-31'),
+  'retro (0298): with the employee''s GOSI on the difference');
+select t.ok(public.retro_scan(:'c282') = 1 and (select count(*) = 1 from public.pay_retro_items where company_id = :'c282'), 'retro (0298): a second scan replaces the pending item, never doubles it');
+select public.retro_decide(array[(select id from public.pay_retro_items where company_id = :'c282')], true, 'معتمد');
+select public.payroll_prepare(:'c282', 2026, 11) as r282nov \gset
+select t.ok((select retro = 1250 and arrears >= 1250 from public.payroll_lines where run_id = :'r282nov' and employee_id = :'e282e'), 'retro (0298): the next payroll pays the 1,250 as arrears');
+select t.ok((select gosi > (select gosi from public.payroll_lines where run_id = :'r282oct' and employee_id = :'e282e') from public.payroll_lines where run_id = :'r282nov' and employee_id = :'e282e'),
+  'retro (0298): ... and deducts the GOSI difference with the month''s');
+select t.ok(public.retro_scan(:'c282') = 0, 'retro (0298): once approved the difference is not found again');
+select t.err($$select public.retro_decide(array['$$ || (select id from public.pay_retro_items where company_id = :'c282') || $$'::uuid], true)$$, 'سبق', 'retro (0298): decided once');
+reset role;
+select set_config('request.jwt.claim.sub', :'u282e', false); set role authenticated;
+select t.err($$select public.retro_scan('$$ || :'c282' || $$')$$, '42501|مصرح', 'retro (0298): an employee cannot scan');
+select t.ok((select count(*) = 0 from public.pay_retro_items), 'retro (0298): an employee reads no retro items');
+reset role;
+
+-- ---------- 3. variance against the previous payroll ----------
+select set_config('request.jwt.claim.sub', :'u282f', false); set role authenticated;
+select public.payroll_variance(:'r282nov') as v282 \gset
+select t.ok((:'v282'::jsonb->'prev'->>'month')::int = 10 and jsonb_array_length(:'v282'::jsonb->'rows') = 4, 'variance (0298): November against October, every employee');
+select t.ok((select r->'flags' ? 'arrears' and r->'flags' ? 'wage' and (r->'v'->'basic'->>0)::numeric = 8000 and (r->'v'->'basic'->>1)::numeric = 7000
+  from jsonb_array_elements(:'v282'::jsonb->'rows') r where r->>'emp' = :'e282e'), 'variance (0298): the raised employee is flagged (wage change, arrears) with both months');
+reset role;
+
+-- ---------- 1. off-cycle runs ----------
+select set_config('request.jwt.claim.sub', :'u282h', false); set role authenticated;
+select public.pay_oc_create(:'c282', 'bonus', 'مكافأة الأداء السنوية', 2026, 11, current_date) as oc282 \gset
+select t.ok(public.pay_oc_fill(:'oc282', array[:'e282e', :'e282b', :'e282h']::uuid[], 1000) = 2, 'off-cycle (0298): a bonus to several employees, never to the preparer himself');
+select t.ok((select count(*) = 2 and sum(net) = 2000 and sum(gosi) = 0 from public.pay_oc_lines where run_id = :'oc282'), 'off-cycle (0298): a bonus carries no GOSI (base = basic + housing)');
+select t.err($$select public.pay_oc_set_line('$$ || :'oc282' || $$', '$$ || :'e282h' || $$', 0, 0, 500, 0)$$, '42501|المالك', 'off-cycle (0298): HR cannot add their own line');
+select t.err($$select public.pay_oc_set_line('$$ || :'oc282' || $$', '$$ || :'e282e' || $$', 500, 0, 0, 0)$$, 'أساسيا', 'off-cycle (0298): a bonus run has no basic or housing');
+select t.ok((select count(*) = 1 from public.payroll_runs where company_id = :'c282' and year = 2026 and month = 11), 'off-cycle (0298): the regular November run stays the only one of the month');
+reset role;
+select set_config('request.jwt.claim.sub', :'u282f', false); set role authenticated;
+select t.err($$select public.pay_oc_approve('$$ || :'oc282' || $$')$$, 'الموارد البشرية', 'off-cycle (0298): finance approves only after HR signed');
+reset role;
+select set_config('request.jwt.claim.sub', :'u282h', false); set role authenticated;
+select public.pay_oc_sign(:'oc282');
+select t.err($$select public.pay_oc_approve('$$ || :'oc282' || $$')$$, '42501|مصرح', 'off-cycle (0298): HR cannot give the approval that posts');
+reset role;
+select set_config('request.jwt.claim.sub', :'u282f', false); set role authenticated;
+select public.pay_oc_approve(:'oc282') as oc282je \gset
+reset role;
+select t.ok((select sum(debit) filter (where account_code = '5200') = 2000 and sum(credit) filter (where account_code = '2300') = 2000 from public.journal_lines where entry_id = :'oc282je'),
+  'off-cycle (0298): the approval posts Dr salaries 2,000 / Cr salaries payable 2,000');
+select t.err($$select public.pay_oc_set_line('$$ || :'oc282' || $$', '$$ || :'e282e' || $$', 0, 0, 9, 0)$$, 'معتمد|42501', 'off-cycle (0298): an approved run never changes');
+select set_config('request.jwt.claim.sub', :'u282e', false); set role authenticated;
+select t.ok((select count(*) = 1 and bool_and(employee_id = :'e282e') from public.pay_oc_lines) and (select count(*) = 1 from public.pay_oc_runs), 'off-cycle (0298): the employee sees only his own approved line');
+reset role;
+select set_config('request.jwt.claim.sub', :'u282f', false); set role authenticated;
+select public.pay_oc_mark_paid(:'oc282', '1120') as oc282pj \gset
+reset role;
+select t.ok((select sum(debit) filter (where account_code = '2300') = 2000 and sum(credit) filter (where account_code = '1120') = 2000 from public.journal_lines where entry_id = :'oc282pj')
+  and (select status = 'paid' from public.pay_oc_runs where id = :'oc282'), 'off-cycle (0298): paying it clears salaries payable from the bank');
+-- a correction of the month's basic carries the GOSI difference on that month's wage
+select set_config('request.jwt.claim.sub', :'u282h', false); set role authenticated;
+select public.pay_oc_create(:'c282', 'correction', 'تصحيح أساسي نوفمبر', 2026, 11) as oc282c \gset
+select public.pay_oc_set_line(:'oc282c', :'e282e', 500, 0, 0, 0, 'فرق راتب');
+select t.ok((select gosi > 0 and net = 500 - gosi from public.pay_oc_lines where run_id = :'oc282c' and employee_id = :'e282e'), 'off-cycle (0298): a basic correction deducts the GOSI on it');
+select t.err($$select public.pay_oc_set_line('$$ || :'oc282c' || $$', '$$ || :'e282e' || $$', 0, 0, 100, 60)$$, 'نصف', 'off-cycle (0298): deductions within half of the amount (Art. 93)');
+select public.pay_oc_delete(:'oc282c');
+select t.ok(not exists(select 1 from public.pay_oc_runs where id = :'oc282c'), 'off-cycle (0298): a draft run can be deleted');
+-- a final settlement through a run: the award on the end-of-service provision (2500)
+select public.pay_oc_create(:'c282', 'settlement', 'مخالصة عامل', 2026, 12) as oc282s \gset
+select public.pay_oc_fill_settlement(:'oc282s', :'e282b', '2026-11-30', 'employer') as oc282sn \gset
+select t.ok((select parts->0->>'a' = '2500' and other = (select award + leave_pay from public.eos_for_employee(:'e282b', '2026-11-30', 'employer')) from public.pay_oc_lines where run_id = :'oc282s'),
+  'off-cycle (0298): a settlement pays the award (on 2500) and the leave pay from the end-of-service calculation');
+select public.pay_oc_sign(:'oc282s');
+reset role;
+select set_config('request.jwt.claim.sub', :'u282f', false); set role authenticated;
+select public.pay_oc_approve(:'oc282s') as oc282sje \gset
+reset role;
+select t.ok((select sum(debit) filter (where account_code = '2500') > 0 and sum(credit) filter (where account_code = '2300') = :'oc282sn'::numeric from public.journal_lines where entry_id = :'oc282sje'),
+  'off-cycle (0298): the settlement entry debits the provision, credits salaries payable');
+
+-- ---------- 12. cost split and 13. housing advance in the regular payroll entry ----------
+select set_config('request.jwt.claim.sub', :'u282f', false); set role authenticated;
+select t.err($$select public.cost_split_set('$$ || :'e282e' || $$', jsonb_build_array(jsonb_build_object('cc','$$ || :'cc282a' || $$','pct',60)))$$, '100', 'cost split (0298): the shares add up to 100%');
+select public.cost_split_set(:'e282e', jsonb_build_array(jsonb_build_object('cc', :'cc282a', 'pct', 60), jsonb_build_object('cc', :'cc282b', 'pct', 40)));
+reset role;
+select set_config('request.jwt.claim.sub', :'u282h', false); set role authenticated;
+select public.housing_adv_create(:'e282e', '2026-11-01', 3) as ha282 \gset
+select t.ok((select amount = 6000 and status = 'pending' from public.housing_advances where id = :'ha282'), 'housing advance (0298): three months of the 2,000 housing = 6,000');
+select t.err($$select public.housing_adv_create('$$ || :'e282e' || $$', '2026-12-01', 2)$$, 'تغطي', 'housing advance (0298): no second advance over the same months');
+select t.err($$select public.housing_adv_pay('$$ || :'ha282' || $$')$$, '42501|مصرح', 'housing advance (0298): HR does not pay it');
+reset role;
+select set_config('request.jwt.claim.sub', :'u282f', false); set role authenticated;
+select public.housing_adv_pay(:'ha282', '1120') as ha282je \gset
+reset role;
+select t.ok((select sum(debit) filter (where account_code = '1500') = 6000 from public.journal_lines where entry_id = :'ha282je'), 'housing advance (0298): paid as an advance to the employee (Dr 1500)');
+select t.ok((select housing_paid = housing and housing = 2000 from public.payroll_lines where run_id = :'r282nov' and employee_id = :'e282e'), 'housing advance (0298): the November draft takes back the month''s housing from the net');
+select set_config('request.jwt.claim.sub', :'u282h', false); set role authenticated;
+select public.payroll_sign(:'r282nov');
+reset role;
+select set_config('request.jwt.claim.sub', :'u282f', false); set role authenticated;
+select public.payroll_sign(:'r282nov');
+reset role;
+select set_config('request.jwt.claim.sub', :'u282o', false); set role authenticated;
+select public.payroll_approve(:'r282nov') as nov282je \gset
+reset role;
+select t.ok((select sum(debit) from public.journal_lines where entry_id = :'nov282je') = (select sum(credit) from public.journal_lines where entry_id = :'nov282je')
+  and (select sum(debit) from public.journal_lines where entry_id = :'nov282je' and account_code = '5200' and cost_center_id = :'cc282b') =
+      round((select gross + arrears + overtime + bonus - absence - att_absence - late_deduction - sick_deduction - damages from public.payroll_lines where run_id = :'r282nov' and employee_id = :'e282e') * 0.4, 2),
+  'cost split (0298): 40% of the employee''s salary cost goes to the second cost centre, the entry balances');
+select t.ok((select sum(credit) from public.journal_lines where entry_id = :'nov282je' and account_code = '1500') >= 2000
+  and (select status = 'approved' from public.payroll_runs where id = :'r282nov') and (select settled_run = :'r282nov' from public.pay_retro_items where company_id = :'c282'),
+  'housing advance (0298): the entry closes the take-back on 1500; the retro item is settled by the approved run');
+select set_config('request.jwt.claim.sub', :'u282f', false); set role authenticated;
+select t.ok((select x->>'left' from jsonb_array_elements(public.housing_adv_list(:'c282')) x where x->>'id' = :'ha282')::numeric = 4000, 'housing advance (0298): 4,000 left for the next two months');
+reset role;
+
+-- ---------- 4. leave policies above the law, company leave types ----------
+select (select x.accrued from public.annual_leave_raw((select e from public.employees e where id = :'e282e'), '2026-12-31') x) as acc282 \gset
+select set_config('request.jwt.claim.sub', :'u282h', false); set role authenticated;
+select t.err($$select public.leave_policy_save('$$ || :'c282' || $$', null, '{"name":"أقل من النظام","annual_days":20,"annual_days_5y":30}')$$, '21', 'leave policy (0298): never below 21 days (Art. 109)');
+select public.leave_policy_save(:'c282', null, jsonb_build_object('name', 'سياسة الشركة', 'annual_days', 30, 'annual_days_5y', 36, 'is_default', true, 'effective_from', '2026-01-01')) as lp282 \gset
+select t.ok((public.emp_annual_days(:'e282e')->>'days')::int = 36 and (public.emp_annual_days(:'e282e')->>'law')::int = 30, 'leave policy (0298): an employee past five years gets the policy''s 36 days (law 30)');
+reset role;
+select t.eq((select x.accrued from public.annual_leave_raw((select e from public.employees e where id = :'e282e'), '2026-12-31') x) - :'acc282'::numeric, round(365 * 6 / 365.0, 2),
+  'leave policy (0298): the balance gains the extra six days for 2026 only (from the policy''s start)');
+select set_config('request.jwt.claim.sub', :'u282h', false); set role authenticated;
+select public.leave_type_save(:'c282', null, '{"name_ar":"إجازة دراسية خاصة","paid":false,"yearly_days":2,"max_days":5}') as lt282 \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u282e', false); set role authenticated;
+select t.err($$select public.submit_request('$$ || :'c282' || $$', 'leave', '$$ || :'lt282' || $$', current_date + 40, current_date + 42)$$, 'رصيد', 'leave type (0298): a company type keeps its yearly days');
+select public.submit_request(:'c282', 'leave', :'lt282', current_date + 40, current_date + 41) as rq282c \gset
+reset role;
+select t.ok((select sub = 'unpaid' and payload->>'ctype' = :'lt282' from public.requests where id = :'rq282c'), 'leave type (0298): an unpaid company type is unpaid leave for the payroll');
+select set_config('request.jwt.claim.sub', :'u282x', false); set role authenticated;
+select t.ok(not exists(select 1 from public.leave_types where code = :'lt282'), 'leave type (0298): another company''s type is not visible');
+reset role;
+
+-- ---------- 5. blackouts and the department limit ----------
+select set_config('request.jwt.claim.sub', :'u282h', false); set role authenticated;
+select public.leave_blackout_save(:'c282', null, jsonb_build_object('from', current_date + 60, 'to', current_date + 70, 'reason', 'موسم الذروة', 'mode', 'block', 'dept', :'d282'));
+select public.leave_blackout_save(:'c282', null, jsonb_build_object('from', current_date + 80, 'to', current_date + 85, 'reason', 'جرد سنوي', 'mode', 'warn'));
+reset role;
+select set_config('request.jwt.claim.sub', :'u282e', false); set role authenticated;
+select t.err($$select public.submit_request('$$ || :'c282' || $$', 'leave', 'annual', current_date + 62, current_date + 63)$$, 'م109', 'blackout (0298): annual leave is refused in a blocked period, citing Art. 109');
+select public.submit_request(:'c282', 'leave', 'annual', current_date + 81, current_date + 82) as rq282w \gset
+reset role;
+select t.ok((select payload->'cal_warn'->>0 like 'فترة ذروة%' from public.requests where id = :'rq282w'), 'blackout (0298): a warning period lets it through with a warning for the approvers');
+select set_config('request.jwt.claim.sub', :'u282h', false); set role authenticated;
+select public.leave_absent_limit_set(:'c282', 25, true);
+reset role;
+select set_config('request.jwt.claim.sub', :'u282e', false); set role authenticated;
+select t.err($$select public.submit_request('$$ || :'c282' || $$', 'leave', 'annual', current_date + 81, current_date + 81)$$, 'تتداخل|حد الغائبين', 'department limit (0298): checked with the other leave');
+reset role;
+insert into public.requests(company_id, employee_id, kind, sub, from_date, to_date, days, status) values (:'c282', :'e282b', 'leave', 'annual', current_date + 100, current_date + 101, 2, 'approved');
+select set_config('request.jwt.claim.sub', :'u282e', false); set role authenticated;
+select t.err($$select public.submit_request('$$ || :'c282' || $$', 'leave', 'annual', current_date + 100, current_date + 100)$$, 'حد الغائبين', 'department limit (0298): 2 of 4 away together is over a 25% limit');
+reset role;
+select set_config('request.jwt.claim.sub', :'u282h', false); set role authenticated;
+select public.leave_absent_limit_set(:'c282', null, false);
+reset role;
+
+-- ---------- 5b. carry-over (Art. 110) and the annual plan (Art. 109/2) ----------
+select t.ok((select sum(accrued) from public.leave_year_buckets(:'e282b', '2026-12-18')) = (select x.accrued from public.annual_leave_raw((select e from public.employees e where id = :'e282b'), '2026-12-18') x),
+  'carry-over (0298): the leave years add up to the balance''s accrual');
+select set_config('request.jwt.claim.sub', :'u282h', false); set role authenticated;
+select t.ok((select x->'years'->0->>'status' from jsonb_array_elements(public.leave_carry_report(:'c282', '2026-12-18')) x where x->>'emp' = :'e282b') = 'beyond',
+  'carry-over (0298): a 2021–22 year never taken is past the end of the following year (Art. 110)');
+select t.err($$select public.leave_defer_set('$$ || :'e282b' || $$', '2025-03-01', 'employer', 5, '2027-06-01')$$, 'م110', 'carry-over (0298): a deferral never goes beyond the end of the following year');
+select public.leave_defer_set(:'e282b', '2025-03-01', 'employer', 5, '2026-12-31') as df282 \gset
+select t.ok((select x->'years' @> '[{"status":"needs_consent"}]' from jsonb_array_elements(public.leave_carry_report(:'c282', '2026-12-18')) x where x->>'emp' = :'e282b'),
+  'carry-over (0298): an employer deferral past 90 days needs the worker''s written consent');
+select t.err($$select public.leave_defer_consent('$$ || :'df282' || $$')$$, '42501|مصرح', 'carry-over (0298): only the worker consents');
+select t.err($$select public.leave_plan_set('$$ || :'e282e' || $$', current_date + 10, current_date + 15)$$, '30', 'leave plan (0298): notice of at least 30 days (Art. 109)');
+select public.leave_plan_set(:'e282e', current_date + 40, current_date + 41, false, 'خطة') as pl282 \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u282e', false); set role authenticated;
+select t.ok(jsonb_array_length(public.my_leave_overview(:'c282')->'plans') = 1, 'leave plan (0298): the employee sees his planned leave');
+select public.leave_plan_ack(:'pl282');
+reset role;
+select t.ok((select ack_at is not null from public.leave_plans where id = :'pl282'), 'leave plan (0298): the employee acknowledges the notice');
+
+-- ---------- 6. absence counter (Art. 80/7): it warns, it never dismisses ----------
+select set_config('request.jwt.claim.sub', :'u282h', false); set role authenticated;
+select public.absence_mark_set(:'e282b', (date '2026-11-01' + g)::date, 'absent', 'غياب') from generate_series(0, 20) g;
+select t.ok((public.absence_status(:'e282b', '2026-12-18')->>'total')::int = 21 and (public.absence_status(:'e282b', '2026-12-18')->>'level') = 'art80_no_warning',
+  'absence (0298): 21 days in a row: more than 15 consecutive, no written warning yet');
+select t.err($$select public.absence_warn_issue('$$ || :'e282e' || $$', 'total')$$, '20', 'absence (0298): no warning before 20 days');
+select public.absence_warn_issue(:'e282b', 'streak');
+select public.absence_warn_issue(:'e282b', 'total');
+select t.ok((public.absence_status(:'e282b', '2026-12-18')->>'level') = 'art80', 'absence (0298): with the warning recorded Art. 80 may apply');
+select t.ok((select end_date is null from public.employees where id = :'e282b'), 'absence (0298): Waad never ends the contract by itself');
+select public.absence_mark_set(:'e282b', '2026-11-05', 'excused', 'تقرير طبي');
+select t.ok((public.absence_status(:'e282b', '2026-12-18')->>'total')::int = 20, 'absence (0298): an excused day is not counted');
+reset role;
+select set_config('request.jwt.claim.sub', :'u282x', false); set role authenticated;
+select t.err($$select public.absence_report('$$ || :'c282' || $$')$$, '42501|مصرح', 'absence (0298): an outsider cannot read the counter');
+reset role;
+
+-- ---------- 7. device push ----------
+update public.companies set att_enabled = true, att_start = '2026-01-01' where id = :'c282';
+select set_config('request.jwt.claim.sub', :'u282h', false); set role authenticated;
+select public.att_device_save(:'c282', null, 'جهاز المدخل', 'ZK282PAY01', null) as dv282 \gset
+reset role;
+select set_config('request.jwt.claim.sub', '', false); set role anon;
+select t.err($$select public.att_device_push('ZK282PAY01', 'wrong', '[]'::jsonb)$$, '42501|رمز', 'device push (0298): a wrong token is refused');
+select public.att_device_push('ZK282PAY01', :'dv282'::jsonb->>'token', jsonb_build_array(
+  jsonb_build_object('pin', '3', 'at', to_char(current_date - 1, 'YYYY-MM-DD') || ' 08:01:00'), jsonb_build_object('pin', '3', 'at', to_char(current_date - 1, 'YYYY-MM-DD') || ' 16:05:00'),
+  jsonb_build_object('pin', '3', 'at', to_char(current_date - 1, 'YYYY-MM-DD') || ' 12:00:00'), jsonb_build_object('pin', '999', 'at', to_char(current_date - 1, 'YYYY-MM-DD') || ' 08:00:00'))) as dp282 \gset
+reset role;
+select t.ok((:'dp282'::jsonb->>'saved')::int = 3 and (:'dp282'::jsonb->>'unknown')::int = 1 and (:'dp282'::jsonb->>'days')::int = 1, 'device push (0298): three punches saved, an unknown number counted');
+select t.ok((select to_char(check_in at time zone 'Asia/Riyadh', 'HH24:MI') = '08:01' and to_char(check_out at time zone 'Asia/Riyadh', 'HH24:MI') = '16:05'
+  from public.attendance where employee_id = :'e282e' and day = current_date - 1), 'device push (0298): first punch = check-in, last = check-out');
+select set_config('request.jwt.claim.sub', :'u282x', false); set role authenticated;
+select t.ok(not exists(select 1 from public.att_devices where company_id = :'c282'), 'device push (0298): an outsider sees no devices');
+reset role;
+select t.ok(not has_column_privilege('authenticated', 'public.att_devices', 'token_hash', 'select'), 'device push (0298): nobody reads the token hash');
+
+-- ---------- 8. flexible hours and the weekly standard ----------
+insert into public.shifts(company_id, name, start_time, end_time, break_min, work_days) values (:'c282', 'مرنة pay282', '07:00', '16:00', 60, '{0,1,2,3,4}') returning id as sh282 \gset
+select t.err($$update public.shifts set end_time = '17:00' where id = '$$ || :'sh282' || $$'$$, 'م98', 'flexible hours (0298): a fixed 9-hour shift is still refused (Art. 98)');
+select set_config('request.jwt.claim.sub', :'u282h', false); set role authenticated;
+select t.err($$select public.shift_flex_set('$$ || :'sh282' || $$', true, 540, '10:00', '14:00', 'd')$$, '8 ساعات', 'flexible hours (0298): the required hours stay within 8 a day');
+select public.shift_flex_set(:'sh282', true, 480, '10:00', '14:00', 'd');
+reset role;
+update public.shifts set end_time = '17:00' where id = :'sh282';
+select t.ok((select flex and req_min = 480 and end_time = '17:00' from public.shifts where id = :'sh282'), 'flexible hours (0298): a flexible shift may have a 10-hour window (Art. 101: up to 12 at work)');
+select t.err($$insert into public.shifts(company_id, name, start_time, end_time, break_min, work_days, std) values ('$$ || :'c282' || $$', 'أسبوعية طويلة', '07:00', '17:00', 60, '{0,1,2,3,4,5}', 'w')$$,
+  '48', 'weekly standard (0298): six 9-hour days are more than 48 hours a week');
+insert into public.shifts(company_id, name, start_time, end_time, break_min, work_days, std) values (:'c282', 'أسبوع مضغوط pay282', '07:00', '17:00', 60, '{0,1,2,3}', 'w');
+select t.ok(true, 'weekly standard (0298): four 9-hour days (36 h) are allowed under the weekly standard');
+update public.employees set shift_id = :'sh282' where id = :'e282h';
+select set_config('request.jwt.claim.sub', :'u282o', false); set role authenticated;
+select public.att_set(:'c282', :'e282h', (current_date - extract(dow from current_date)::int - 7 + 1)::date, '10:30', '19:30', 'مرن');
+reset role;
+select t.ok((select late_min = 30 and early_min = 0 and extra_min = 0 from public.attendance where employee_id = :'e282h' and day = (current_date - extract(dow from current_date)::int - 7 + 1)::date),
+  'flexible hours (0298): late only after the core start (10:00); 8 hours worked after the break: no short day, no overtime');
+
+-- ---------- 9. roster suggestion ----------
+select set_config('request.jwt.claim.sub', :'u282h', false); set role authenticated;
+select public.roster_need_set(:'d282', :'sh282', array[0,1,2,3,4,5,6], 1);
+select public.roster_suggest(:'d282', current_date + 7, current_date + 13) as rs282 \gset
+select t.ok(jsonb_array_length(:'rs282'::jsonb->'rows') = 7 and jsonb_array_length(:'rs282'::jsonb->'gaps') = 0, 'roster (0298): one employee suggested for each of the seven days');
+select t.ok((select max(c) <= 6 from (select x->>'emp' e, count(*) c from jsonb_array_elements(:'rs282'::jsonb->'rows') x group by 1) z), 'roster (0298): nobody works seven days of a week (Art. 104)');
+select public.roster_apply(:'d282', current_date + 7, current_date + 13, :'rs282'::jsonb->'rows') as ra282 \gset
+select t.ok(:'ra282'::int = 21 and (select count(*) = 7 from public.shift_roster where company_id = :'c282' and not off and day between current_date + 7 and current_date + 13),
+  'roster (0298): applied: the suggested shifts, the other days off (the HR officer''s own roster untouched)');
+reset role;
+
+-- ---------- 10. GOSI invoice reconciliation ----------
+update public.employees set national_id = '1000000298' where id = :'e282e';
+update public.employees set national_id = '2000000298' where id = :'e282b';
+select set_config('request.jwt.claim.sub', :'u282f', false); set role authenticated;
+select public.gosi_recon(:'r282oct', jsonb_build_array(
+   jsonb_build_object('id', '1000000298', 'wage', (select base from public.gosi_report(:'r282oct') where employee_id = :'e282e'), 'amount', (select gosi + employer_gosi from public.payroll_lines where run_id = :'r282oct' and employee_id = :'e282e')),
+   jsonb_build_object('id', '2000000298', 'wage', 9000, 'amount', 100), jsonb_build_object('id', '1999999282', 'wage', 3000, 'amount', 300))) as gr282 \gset
+select t.ok((:'gr282'::jsonb->'summary'->>'ok')::int = 1 and (:'gr282'::jsonb->'summary'->>'wage_diff')::int = 1 and (:'gr282'::jsonb->'summary'->>'not_in_payroll')::int = 1
+  and (:'gr282'::jsonb->'summary'->>'not_in_invoice')::int = 2, 'GOSI invoice (0298): matched, wrong wage, in GOSI but not paid, paid but not in the invoice');
+reset role;
+
+-- ---------- 11. payroll budget ----------
+select set_config('request.jwt.claim.sub', :'u282f', false); set role authenticated;
+select public.pay_budget_set(:'c282', :'d282', '2026-10-01', 2, '{"headcount":4,"salaries":40000,"gosi":3000}');
+select t.ok((select (x->>'b_sal')::numeric = 40000 and (x->>'a_sal')::numeric > 0 and (x->>'a_head')::int = 4 from jsonb_array_elements(public.pay_budget_report(:'c282', 2026)) x
+  where x->>'dept' = :'d282' and x->>'month' = '2026-10-01'), 'payroll budget (0298): October budget against the approved payroll');
+reset role;
+
+-- ---------- 14. ticket provision ----------
+update public.employees set ticket_every = 12, ticket_persons = 1, ticket_amount = 2000 where id = :'e282b';
+select set_config('request.jwt.claim.sub', :'u282f', false); set role authenticated;
+select t.ok((public.ticket_prov_preview(:'c282', '2026-09-01')->>'total')::numeric = 11000, 'tickets (0298): five tickets earned and the half of the current one, at 2,000');
+select public.ticket_prov_post(:'c282', '2026-09-01') as tp282 \gset
+select t.err($$select public.ticket_prov_post('$$ || :'c282' || $$', '2026-09-01')$$, 'مطابق', 'tickets (0298): posted once, then up to date');
+reset role;
+select t.ok((select sum(credit) from public.journal_lines where entry_id = :'tp282' and account_code = '2520') = 11000, 'tickets (0298): Dr 5220 / Cr 2520');
+
+-- ---------- 15. EOS liability, IAS 19 ----------
+select t.eq((select dbo from public.ias19_dbo(10000, 4, 0.05, 0, 0, 1)), round(10000 / 2 * 5 * 4 / 5.0 / 1.05, 2), 'IAS 19 (0298): one year to retirement: the full award at 5 years, 4/5 attributed, discounted');
+select t.ok((select dbo from public.ias19_dbo(10000, 4, 0.05, 0.03, 0.10, 20)) > 0 and (select dbo from public.ias19_dbo(10000, 0, 0.05, 0, 0, 5)) = 0, 'IAS 19 (0298): no service, no obligation');
+select set_config('request.jwt.claim.sub', :'u282f', false); set role authenticated;
+select public.eos_liability(:'c282', '2026-12-18', '{"disc":5,"growth":3,"turnover":10,"ret_age":60,"horizon":10}') as el282 \gset
+select t.ok((:'el282'::jsonb->>'full')::numeric > (:'el282'::jsonb->>'resign')::numeric and (:'el282'::jsonb->>'dbo')::numeric > 0, 'EOS liability (0298): termination basis above resignation basis, an IAS 19 estimate');
+reset role;
+select set_config('request.jwt.claim.sub', :'u282e', false); set role authenticated;
+select t.err($$select public.eos_liability('$$ || :'c282' || $$', current_date)$$, '42501|مصرح', 'EOS liability (0298): not for employees');
+reset role;
+
+-- ---------- 16. payroll outside the Kingdom ----------
+select set_config('request.jwt.claim.sub', :'u282f', false); set role authenticated;
+select public.foreign_pay_save(:'c282', null, '{"month":"2026-11-01","country":"الإمارات","currency":"AED","fx":1.02,"person":"موظف دبي","gross":10000,"employer":500,"net":9500}');
+select t.err($$select public.foreign_pay_save('$$ || :'c282' || $$', null, '{"month":"2026-11-01","country":"السعودية","currency":"SAR","fx":1,"person":"خطأ","gross":1}')$$, 'خارج المملكة', 'foreign payroll (0298): riyal payroll belongs to the regular run');
+select public.foreign_pay_post(:'c282', '2026-11-01', '1120') as fp282 \gset
+reset role;
+select t.ok((select sum(debit) from public.journal_lines where entry_id = :'fp282' and account_code = '5200') = 10710, 'foreign payroll (0298): the month''s cost in riyals (10,500 AED × 1.02)');
+
+-- ---------- outsiders ----------
+select set_config('request.jwt.claim.sub', :'u282x', false); set role authenticated;
+select t.err($$select public.pay_oc_create('$$ || :'c282' || $$', 'bonus', 'هجوم', 2026, 1)$$, '42501|مصرح', 'off-cycle (0298): an outsider cannot create a run');
+select t.ok((select count(*) = 0 from public.pay_oc_runs) and (select count(*) = 0 from public.housing_advances) and (select count(*) = 0 from public.leave_policies where company_id = :'c282'),
+  'security (0298): an outsider reads no runs, advances or policies');
+select t.err($$select public.payroll_variance('$$ || :'r282nov' || $$')$$, '42501|مصرح', 'variance (0298): an outsider cannot read it');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+reset role;
+reset role;
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

@@ -1,11 +1,11 @@
 'use strict';
 /* ===== employee documents and contracts: expiry alerts (Labor Law Arts. 37, 55, 75) ===== */
-const DOC_T = { iqama: 'الإقامة', national_id: 'الهوية الوطنية', passport: 'جواز السفر', work_permit: 'رخصة العمل', health: 'الشهادة الصحية', driving: 'رخصة القيادة', other: 'مستند آخر', contract: 'عقد العمل', probation: 'نهاية فترة التجربة', service5: 'إكمال 5 سنوات خدمة' };
+const DOC_T = { iqama: 'الإقامة', national_id: 'الهوية الوطنية', passport: 'جواز السفر', work_permit: 'رخصة العمل', health: 'الشهادة الصحية', driving: 'رخصة القيادة', professional: 'رخصة مهنية', other: 'مستند آخر', contract: 'عقد العمل', probation: 'نهاية فترة التجربة', service5: 'إكمال 5 سنوات خدمة' };
 const DOC_LVL = { expired: ['منتهي', 'bad'], d30: ['خلال 30 يوما', 'bad'], d60: ['خلال 60 يوما', 'wait'], d90: ['خلال 90 يوما', 'info'], missing: ['غير مسجّل', 'wait'] };
 const CT_T = { fixed: 'محدد المدة', indefinite: 'غير محدد المدة' };
 const lvlBadge = l => `<span class="badge ${DOC_LVL[l][1]}">${esc(DOC_LVL[l][0])}</span>`;
 const daysTxt = n => n == null ? '—' : n < 0 ? 'منتهي منذ ' + (-n) + ' يوم' : n === 0 ? 'ينتهي اليوم' : 'باقي ' + n + ' يوم';
-const docName = d => d.doc_type === 'other' ? (d.title || DOC_T.other) : DOC_T[d.doc_type];
+const docName = d => d.doc_type === 'other' ? (d.title || DOC_T.other) : d.doc_type === 'professional' ? DOC_T.professional + (d.title || d.issuer ? ': ' + (d.title || d.issuer) : '') : DOC_T[d.doc_type];
 // Art. 75: notice for an indefinite contract — 30 days from the worker, 60 from the employer (30 both ways if not paid monthly)
 const noticeTxt = c => c.contract_type === 'fixed' ? 'ينتهي بانتهاء مدته، ويُستحق التعويض عن المدة الباقية إذا أُنهي قبلها بلا سبب مشروع (م77)'
   : c.monthly_paid ? 'مهلة الإشعار: 30 يوما إذا أنهاه الموظف، و60 يوما إذا أنهته المنشأة (م75)' : 'مهلة الإشعار: 30 يوما من أي طرف (م75)';
@@ -108,14 +108,14 @@ async function docsEmployee(page, id) {
   if (cur) fileBox($('#cfiles', page), 'contract_files', 'contract_id', cur.id).catch(() => {});
   const docForm = d => { const v = d || { doc_type: e.is_saudi ? 'national_id' : 'iqama', doc_no: (!d && e.national_id) ? e.national_id : '' };
     const m = modal(d ? 'تعديل مستند' : 'مستند جديد', `<div class="fg">${field('نوع المستند', `<select name="t">${Object.entries(DOC_T).filter(([k]) => k !== 'contract').map(([k, t]) => opt(k, t, v.doc_type)).join('')}</select>`)}
-      <div data-o>${field('اسم المستند', inp('title', v.title))}</div><div data-o>${enF('title_en', v.title_en)}</div>${field('رقم المستند', inp('no', v.doc_no, 'dir="ltr"'))}
+      <div data-o>${field('اسم المستند', inp('title', v.title))}</div><div data-o>${enF('title_en', v.title_en)}</div>${field('رقم المستند', inp('no', v.doc_no, 'dir="ltr"'))}<div data-p>${field('الجهة المانحة (هيئة التخصصات الصحية، المهندسين…)', inp('issuer', v.issuer || '', 'maxlength="150"'))}</div>
       ${field('تاريخ الإصدار', `<input type="date" name="is" value="${esc(v.issue_date || '')}">`)}${field('تاريخ الانتهاء', `<input type="date" name="ex" value="${esc(v.expiry_date || '')}">`)}
       ${field('ملاحظات', inp('notes', v.notes), 'wide')}${d ? '' : filePick()}${d ? '<div class="wide" id="dfiles" style="border-top:1px solid var(--line3);padding-top:10px"></div><div class="wide"><button type="button" class="btn sm danger" id="ddel">حذف المستند</button></div>' : ''}</div>
       <p class="muted small">التنبيه يظهر قبل الانتهاء بـ90 و60 و30 يوما. عند التجديد عدّل تاريخ الانتهاء أو أضف المستند الجديد.</p>`, {
       onOk: async f => { if (f.t === 'other' && (f.title || '').trim().length < 2) throw new Error('أدخل اسم المستند'); if (f.is && f.ex && f.ex < f.is) throw new Error('تاريخ الانتهاء قبل الإصدار');
-        const row = { doc_type: f.t, title: f.t === 'other' ? f.title.trim() : null, title_en: f.t === 'other' ? blank((f.title_en || '').trim()) : null, doc_no: blank(f.no), issue_date: blank(f.is), expiry_date: blank(f.ex), notes: blank(f.notes) };
+        const row = { doc_type: f.t, title: ['other', 'professional'].includes(f.t) ? blank((f.title || '').trim()) : null, title_en: ['other', 'professional'].includes(f.t) ? blank((f.title_en || '').trim()) : null, doc_no: blank(f.no), issuer: f.t === 'professional' ? blank((f.issuer || '').trim()) : null, issue_date: blank(f.is), expiry_date: blank(f.ex), notes: blank(f.notes) };
         if (d) await db.upd('employee_documents', { id: 'eq.' + d.id }, row); else { const [nd] = await db.ins('employee_documents', Object.assign(row, { company_id: S.cid, employee_id: id })); await attachFiles('document_files', 'document_id', nd.id, $('#mform').files.files); } toast('تم الحفظ'); route(); } });
-    const sync = () => $$('[data-o]', m).forEach(x => x.hidden = $('select[name=t]', m).value !== 'other'); $('select[name=t]', m).onchange = sync; sync();
+    const sync = () => { const t = $('select[name=t]', m).value; $$('[data-o]', m).forEach(x => x.hidden = !['other', 'professional'].includes(t)); $$('[data-p]', m).forEach(x => x.hidden = t !== 'professional'); }; $('select[name=t]', m).onchange = sync; sync();
     if (d) fileBox($('#dfiles', m), 'document_files', 'document_id', d.id).catch(() => {});
     if (d) $('#ddel', m).onclick = async () => { try { await db.del('employee_documents', { id: 'eq.' + d.id }); m.close(); route(); } catch (er) { showErr($('#merr', m), er); } }; };
   bindRows($('#dcard', page), docs, docForm);
