@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="f25a25becd67">
+<meta name="waad-build" content="b8b034f7340f">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -773,7 +773,7 @@ html[lang=zh] body,html[lang=zh] .a4,html[lang=zh] button,html[lang=zh] input,ht
 <script>
 const WAAD_SPLIT = true;
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-b4d11d2700.js", "en": "chunks/en-05b8c87540.js", "tools": "chunks/tools-976af08099.js", "xl_ur": "chunks/xl_ur-f96a814bb4.js", "xl_hi": "chunks/xl_hi-3bc9511a18.js", "xl_tl": "chunks/xl_tl-8c69fa9352.js", "xl_bn": "chunks/xl_bn-f9ba2cabb6.js", "xl_zh": "chunks/xl_zh-0b5a30a288.js", "akx_ur": "chunks/akx_ur-d3ad4b6269.js", "akx_hi": "chunks/akx_hi-b3dcde683f.js", "akx_tl": "chunks/akx_tl-5c7a49eb80.js", "akx_bn": "chunks/akx_bn-be5a87cf10.js", "akx_zh": "chunks/akx_zh-bc7c086de5.js", "v_fingaps": "chunks/v_fingaps-09f1d7b993.js", "v_report": "chunks/v_report-46a523f172.js", "v_office": "chunks/v_office-12cc6dcd05.js", "v_restaurant": "chunks/v_restaurant-bf8b90ae56.js", "v_payx": "chunks/v_payx-f9dcc78afb.js", "v_hrx": "chunks/v_hrx-2170d5cc5f.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-b4d11d2700.js", "en": "chunks/en-2166217a45.js", "tools": "chunks/tools-976af08099.js", "xl_ur": "chunks/xl_ur-e85d167bbe.js", "xl_hi": "chunks/xl_hi-368e39abf6.js", "xl_tl": "chunks/xl_tl-93a0005101.js", "xl_bn": "chunks/xl_bn-6a06155914.js", "xl_zh": "chunks/xl_zh-c735143e64.js", "akx_ur": "chunks/akx_ur-d3ad4b6269.js", "akx_hi": "chunks/akx_hi-b3dcde683f.js", "akx_tl": "chunks/akx_tl-5c7a49eb80.js", "akx_bn": "chunks/akx_bn-be5a87cf10.js", "akx_zh": "chunks/akx_zh-bc7c086de5.js", "v_fingaps": "chunks/v_fingaps-09f1d7b993.js", "v_report": "chunks/v_report-46a523f172.js", "v_office": "chunks/v_office-12cc6dcd05.js", "v_restaurant": "chunks/v_restaurant-bf8b90ae56.js", "v_payx": "chunks/v_payx-f9dcc78afb.js", "v_hrx": "chunks/v_hrx-2170d5cc5f.js"};
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
@@ -2263,10 +2263,14 @@ const TIER_ROUTES = { '#/it': 'numow', '#/myit': 'numow', '#/mylegal': 'riyada',
 const TIER_NAME = { numow: 'نمو', riyada: 'ريادة', enterprise: 'مؤسسات' };
 const tierNote = k => `<div class="card" style="border:1px solid #C9B27B"><h2>${esc(tr('هذه الإدارة في باقة') + ' «' + tr(TIER_NAME[k]) + '» ' + tr('وما فوقها'))}</h2>
   <p class="muted">${esc(tr('تقنية المعلومات من باقة «نمو»، والشؤون القانونية ومسارات الاعتماد المتقدمة من «ريادة»، والحوكمة ومجلس الإدارة ومجموعات الشركات في «مؤسسات». مكاتب المحاماة الشريكة متاحة في كل الباقات.'))}</p>
-  ${has('owner', 'admin') && !IN_APP ? `<p><a class="btn pri" href="${esc(SITE_URL)}pricing.html" target="_blank" rel="noopener">${esc(tr('قارن الباقات'))}</a></p>` : ''}</div>`;
+  ${salesAskBtn(tr('طلب تفعيل') + ': ' + tr('باقة') + ' «' + tr(TIER_NAME[k]) + '»', `<a class="btn" href="${esc(SITE_URL)}pricing.html" target="_blank" rel="noopener">${esc(tr('قارن الباقات'))}</a>`)}</div>`;
 const premiumNote = (what = '') => `<div class="card" style="border:1px solid #C9B27B"><h2>${esc(tr('هذه الميزة في باقة «ريادة»'))}</h2>
   <p class="muted">${esc(tr(what || 'تقارير الإدارة بالإيميل والتقرير التفاعلي والتحليلات التنبؤية والفروع والربط البرمجي متاحة في باقة «ريادة» و«مؤسسات».'))}</p>
-  ${has('owner', 'admin') && !IN_APP ? `<p><a class="btn pri" href="${esc(SITE_URL)}pricing.html" target="_blank" rel="noopener">${esc(tr('قارن الباقات'))}</a></p>` : ''}</div>`;
+  ${salesAskBtn(tr('طلب تفعيل') + ': ' + tr('باقة') + ' «' + tr('ريادة') + '»', `<a class="btn" href="${esc(SITE_URL)}pricing.html" target="_blank" rel="noopener">${esc(tr('قارن الباقات'))}</a>`)}</div>`;
+// 0302: «اطلب تفعيله» — owner/admin only, not inside the store app (IN_APP: no purchase paths there); opens a sales request in «الدعم الفني» (the owner signs paper contracts)
+const salesAskBtn = (subject, extra = '') => has('owner', 'admin') && !IN_APP ? `<p class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm pri" data-sask="${esc(subject)}">${esc(tr('اطلب تفعيله'))}</button>${extra}</p>` : '';
+const salesAsk = subject => { S.supAsk = { kind: 'sales', subject: String(subject || tr('طلب تغيير الباقة أو فتح قسم')).slice(0, 120) }; if (location.hash.split('?')[0] === '#/support') route(); else location.hash = '#/support'; };
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-sask]'); if (b) { e.preventDefault(); salesAsk(b.dataset.sask); } });
 // screens whose texts come whole from the worker's-language part akx_ (help, guide, forms, calculators, legal texts, the welcome)
 const legalOpen = async k => { if (XL) await needChunk('akx_' + XL).catch(() => {}); legalView(k); };   // signed out: the legal texts in the worker's language
 const AKX_ROUTES = new Set(['#/help', '#/welcome', '#/guide', '#/forms', '#/tools', '#/privacy', '#/terms', '#/legal', '#/mylegal']);
@@ -2293,7 +2297,7 @@ async function route() {
     // and anyone below the owner and admin without that department (the sweep: a sales user got «الأمر غير موجود» on a purchase order)
     if ((lim || (has('hr') && !has('owner', 'admin', 'finance', 'accountant', 'storekeeper') && !can(md)) || (!has('owner', 'admin') && ['sales', 'purch', 'stock', 'proj'].includes(md) && !can(md))) && ['finance', 'sales', 'purch', 'stock', 'proj'].includes(md) && !/^#\/my/.test(key) && ![...document.querySelectorAll('#nav a[href]')].some(x => x.getAttribute('href').split('?')[0] === key)) {
       page.innerHTML = `<div class="note">${esc(tr({ finance: 'هذه الصفحة للمالية والمحاسبة.', sales: 'هذه الصفحة لفريق المبيعات.', purch: 'هذه الصفحة لفريق المشتريات.', stock: 'هذه الصفحة لأمين المخزن.', proj: 'هذه الصفحة لإدارة المشاريع.' }[md]))}</div>`; return; } }
-  if (!modOn(routeModule(path))) { page.innerHTML = `<div class="note">${esc(tr('هذا القسم غير مشمول في باقة منشأتك.'))} ${IN_APP ? '' : has('owner') ? esc(tr('لتفعيله تواصل مع إدارة وعد.')) : esc(tr('راجع مالك المنشأة.'))}</div>`; return; }
+  if (!modOn(routeModule(path))) { page.innerHTML = `<div class="note">${esc(tr('هذا القسم غير مشمول في باقة منشأتك.'))} ${IN_APP ? '' : has('owner', 'admin') ? esc(tr('لتفعيله أرسل طلبا لإدارة وعد.')) : esc(tr('راجع مالك المنشأة.'))}${salesAskBtn(tr('طلب تفعيل') + ': ' + tr(MODULES[routeModule(path)] || ''))}</div>`; return; }
   appReady();
   if (XL && AKX_ROUTES.has(key)) await needChunk('akx_' + XL).catch(() => {});
   try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); msgTr(page); if (!arg) afterRest(() => page.isConnected && typeof tourChip === 'function' && tourChip(key, page)); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home') afterRest(() => { if (!page.isConnected) return; if (typeof guideWelcome === 'function') guideWelcome(page); if (typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }); }
@@ -3765,7 +3769,7 @@ VIEWS['#/settings'] = async page => {
      <label class="btn sm pri">${co.logo ? 'تغيير الشعار' : 'رفع الشعار'}<input type="file" id="lgf" accept="image/*" hidden></label>${co.logo ? '<button type="button" class="btn sm" id="lgd">إزالة الشعار</button>' : ''}</div>
      <div id="lgerr"></div><p class="muted small">يظهر أعلى الخطابات المطبوعة. يفضّل PNG بخلفية شفافة؛ نصغّر الصورة تلقائيا.</p></div>` : ''}
    ${admin && S.sub ? `<div class="card"><h2>${esc(tr('الاشتراك'))}</h2><p>${esc(tr('الباقة'))}: <b>${esc(S.sub.plan === 'trial' ? tr('تجريبية') : S.sub.plan)}</b> · <span class="badge ${subState(S.sub)[1]}">${esc(tr(subState(S.sub)[0]))}</span>${S.sub.status === 'trial' && S.sub.trial_ends ? ` · ${esc(tr('تنتهي التجربة'))} <span class="num">${esc(S.sub.trial_ends)}</span>` : ''}${S.sub.status === 'active' && S.sub.sub_ends ? ` · ${esc(tr('ينتهي الاشتراك'))} <span class="num">${esc(S.sub.sub_ends)}</span>` : ''}${S.sub.max_users ? ` · ${esc(tr('الحد الأعلى للمستخدمين'))} <span class="num">${S.sub.max_users}</span>` : ''}${S.sub.max_employees ? ` · ${esc(tr('الحد الأعلى للموظفين'))} <span class="num">${S.sub.max_employees}</span>` : ''}</p>
-     <p>${Object.entries(MODULES).map(([k, t]) => `<span class="badge ${modOn(k) ? 'ok' : ''}">${esc(tr(t))}${modOn(k) ? '' : ' · ' + esc(tr('غير مفعّل'))}</span>`).join(' ')}</p>${IN_APP ? '' : `<p class="muted small">${esc(tr('لتغيير الباقة أو فتح قسم تواصل مع إدارة وعد.'))}</p><button type="button" class="btn sm pri" id="cardpay">${esc(tr('ادفع اشتراكك بالبطاقة'))}</button>`}${has('owner') ? '<div id="mycontract"></div>' : ''}</div>` : ''}
+     <p>${Object.entries(MODULES).map(([k, t]) => `<span class="badge ${modOn(k) ? 'ok' : ''}">${esc(tr(t))}${modOn(k) ? '' : ' · ' + esc(tr('غير مفعّل')) + (IN_APP ? '' : ` · <a href="#" data-sask="${esc(tr('طلب تفعيل') + ': ' + tr(t))}">${esc(tr('اطلب تفعيله'))}</a>`)}</span>`).join(' ')}</p>${IN_APP ? '' : `<p class="muted small">${esc(tr('لتغيير الباقة أو فتح قسم تواصل مع إدارة وعد.'))}</p><div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" id="subask">${esc(tr('راسلنا'))}</button><button type="button" class="btn sm pri" id="cardpay">${esc(tr('ادفع اشتراكك بالبطاقة'))}</button></div>`}${has('owner') ? '<div id="mycontract"></div>' : ''}</div>` : ''}
    ${has('owner', 'admin') && !IN_APP ? '<div class="card" id="fitc"></div>' : ''}${has('owner') && !IN_APP ? '<div class="card" id="ownc"></div><div class="card" id="grpc"></div>' : ''}
    ${admin && !IN_APP ? '<div class="card" id="refc"></div>' : ''}
    ${has('owner') ? '<div class="card" id="myexp" hidden></div>' : ''}${admin ? '<div class="card" id="mystore"></div>' : ''}${has('owner') && !IN_APP ? '<div class="card" id="myref"></div>' : ''}${admin && !IN_APP ? '<div class="card" id="winvs"></div>' : ''}
@@ -3816,6 +3820,7 @@ VIEWS['#/settings'] = async page => {
   if ($('#myref', page) && typeof referenceCard === 'function') referenceCard($('#myref', page));
   if ($('#myexp', page) && typeof exportRequestsCard === 'function') exportRequestsCard($('#myexp', page)).then(() => { if (location.hash.includes('exp=1') && !$('#myexp', page).hidden) $('#myexp', page).scrollIntoView({ block: 'start' }); });
   if ($('#cardpay', page)) $('#cardpay', page).onclick = () => cardPayOpen();   // 0230
+  if ($('#subask', page)) $('#subask', page).onclick = () => salesAsk(tr('طلب تغيير الباقة أو فتح قسم'));   // 0302: the subscription card's «message us» = a sales request inside the system (never the marketing site)
   if ($('#winvs', page)) db.rpc('my_waad_invoices', { p_company: S.cid }).catch(() => []).then(inv => { const el = $('#winvs', page); if (!el) return; if (!inv.length) { el.remove(); return; }
     el.innerHTML = `<h2>${esc(tr('فواتير اشتراك وعد'))}</h2>` + tbl([{ t: 'رقم الفاتورة', h: x => `<span class="num">${esc(x.inv_no || '')}</span>` }, { t: 'التاريخ', h: x => `<span class="num">${esc(x.paid_on)}</span>` },
       { t: 'الباقة', h: x => esc(x.plan || '—') }, { t: 'المبلغ', r: 1, h: x => money(x.amount) }, { t: '', h: x => `<button class="btn sm" data-winv="${x.id}">${esc(tr('طباعة'))}</button>` }], inv);
@@ -10255,7 +10260,7 @@ PV.home = async page => {
   const endCol = { t: 'ينتهي', h: c => `<span class="num">${esc(subEnd(c) || '')}</span>` }, actCol = { t: '', h: c => `<div class="row" style="gap:4px">${quickBtns(c)}</div>` };
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الرئيسية'))}</h1><div class="muted">${esc(tr('ما يحتاج متابعتك اليوم، وأهم الأرقام.'))}</div></div></div>
     ${opwCard(opw)}
-    <div class="grid" style="margin-bottom:14px">${pkpi('بانتظار القبول', pending.length)}${pkpi('طلبات دعم مفتوحة', tks.length).replace('<div class="card kpi">', `<a class="card kpi" href="#/support" style="color:inherit;text-decoration:none${tks.length ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('منشآت مشتركة', rows.filter(c => c.status === 'active' && subState(c)[1] !== 'bad').length)}
+    <div class="grid" style="margin-bottom:14px">${pkpi('بانتظار القبول', pending.length)}${pkpi('طلبات دعم مفتوحة', tks.length).replace('<div class="card kpi">', `<a class="card kpi" href="#/support" style="color:inherit;text-decoration:none${tks.length ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('طلبات مبيعات مفتوحة', tks.filter(t => t.kind === 'sales').length).replace('<div class="card kpi">', `<a class="card kpi" href="#/support" data-tksales style="color:inherit;text-decoration:none${tks.some(t => t.kind === 'sales') ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('منشآت مشتركة', rows.filter(c => c.status === 'active' && subState(c)[1] !== 'bad').length)}
       ${pkpi('تجارب شغّالة', rows.filter(c => c.status === 'trial' && subState(c)[1] !== 'bad').length)}${pkpi('إيرادات هذا الشهر', money0(sum(pays, 'amount')))}
       ${pkpi('زيارات الموقع (7 أيام)', sum(visits, 'visits'))}${pkpi('ضغطات «جرّبه» (7 أيام)', sum(visits, 'cta'))}</div>
     <div class="g2p">
@@ -10281,7 +10286,8 @@ PV.home = async page => {
   $$('[data-pcf]', page).forEach(a => a.onclick = async ev => { ev.preventDefault(); ev.stopPropagation();   // 0301: scans of deleted companies' contracts
     try { const f = await fileBytes('platform_contract_files', a.dataset.pcf); const u = URL.createObjectURL(new Blob([f.u], { type: f.mime || 'application/octet-stream' }));
       if (!window.open(u, '_blank', 'noopener')) anSave(new Blob([f.u], { type: f.mime }), f.name || 'contract'); setTimeout(() => URL.revokeObjectURL(u), 60000); } catch (e) { toast(e.message); } });
-  $$('.g2p a.btn', page).forEach(a => a.addEventListener('click', ev => ev.stopPropagation()));   // contact links do not open the company
+  $$('.g2p a.btn', page).forEach(a => a.addEventListener('click', ev => ev.stopPropagation()));
+  { const a = $('[data-tksales]', page); if (a) a.onclick = () => { LS.set('waad.tkf', 'open'); LS.set('waad.tks', 'sales'); }; }   // 0302: the sales-requests card opens the support list filtered   // contact links do not open the company
 };
 
 /* ---------- 0218: an owner forgot his password. Call him on the phone registered for the company; only after confirming it is him,
@@ -10500,18 +10506,20 @@ function printReceipt(c, p, plan) {
 }
 
 /* ---------- support requests from customers ---------- */
-const TK_KIND = { question: 'سؤال', problem: 'مشكلة', suggestion: 'اقتراح' };
+const TK_KIND = { question: 'سؤال', problem: 'مشكلة', suggestion: 'اقتراح', sales: 'طلب مبيعات أو اشتراك' };   // sales (0302): change of plan or a new section → a paper contract
 const TK_ST = { open: ['بانتظار الرد', 'wait'], answered: ['تم الرد', 'ok'], closed: ['مغلق', ''] };
 PV.support = async page => {
   const fk = ['open', 'answered', 'closed', 'all'].includes(LS.get('waad.tkf')) ? LS.get('waad.tkf') : 'open';
-  const rows = await db.rpc('platform_tickets', { p_status: fk === 'all' ? null : fk });
+  const sk = LS.get('waad.tks') === 'sales', all = await db.rpc('platform_tickets', { p_status: fk === 'all' ? null : fk }), rows = sk ? all.filter(r => r.kind === 'sales') : all;   // the server lists sales requests first
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('طلبات الدعم'))}</h1><div class="muted">${esc(tr('أسئلة ومشاكل واقتراحات من مدراء المنشآت. ردّك يظهر لهم في النظام ويوصلهم على الإيميل.'))}</div></div></div>
-    <div class="ptabs pfil">${[['open', 'بانتظار الرد'], ['answered', 'تم الرد'], ['closed', 'مغلق'], ['all', 'الكل']].map(([k, t]) => `<a href="#" data-tf="${k}"${k === fk ? ' aria-current="page"' : ''}>${esc(tr(t))}</a>`).join('')}</div>
-    ${tbl([{ t: 'الطلب', h: r => `<b data-nt>${esc(r.subject)}</b><div class="small muted">${esc(tr(TK_KIND[r.kind]))}${r.route ? ' · <span dir="ltr">' + esc(r.route) + '</span>' : ''}</div>` },
+    <div class="ptabs pfil">${[['open', 'بانتظار الرد'], ['answered', 'تم الرد'], ['closed', 'مغلق'], ['all', 'الكل']].map(([k, t]) => `<a href="#" data-tf="${k}"${k === fk ? ' aria-current="page"' : ''}>${esc(tr(t))}</a>`).join('')}
+      <a href="#" data-tks${sk ? ' aria-current="page"' : ''}>${esc(tr('المبيعات فقط'))} <span class="num">${all.filter(r => r.kind === 'sales').length}</span></a></div>
+    ${tbl([{ t: 'الطلب', h: r => `${r.kind === 'sales' ? `<span class="badge wait">${esc(tr('مبيعات'))}</span> ` : ''}<b data-nt>${esc(r.subject)}</b><div class="small muted">${esc(tr(TK_KIND[r.kind] || r.kind))}${r.route ? ' · <span dir="ltr">' + esc(r.route) + '</span>' : ''}</div>` },
       { t: 'المنشأة', h: r => esc(r.company) + `<div class="small muted" dir="ltr">${esc(r.author || '')}</div>` },
       { t: 'الحالة', h: r => `<span class="badge ${TK_ST[r.status][1]}">${esc(tr(TK_ST[r.status][0]))}</span>` },
       { t: 'التاريخ', h: r => `<span class="num">${esc(String(r.created_at).slice(0, 16).replace('T', ' '))}</span>` }], rows, { empty: 'لا توجد طلبات هنا', onRow: true })}`;
-  $$('[data-tf]', page).forEach(a => a.onclick = e => { e.preventDefault(); LS.set('waad.tkf', a.dataset.tf); platformView(); });
+  $$('[data-tf]', page).forEach(a => a.onclick = e => { e.preventDefault(); LS.set('waad.tkf', a.dataset.tf); LS.set('waad.tks', ''); platformView(); });
+  $('[data-tks]', page).onclick = e => { e.preventDefault(); LS.set('waad.tks', sk ? '' : 'sales'); platformView(); };
   bindRows(page, rows, ticketForm);
 };
 function ticketForm(r) {
@@ -11598,15 +11606,15 @@ function bindMsPick(root, cur) {
 'use strict';
 /* «الدعم الفني»: the company's managers write to the Waad team and read the answers here
    (the team answers in the admin site → «طلبات الدعم»; the customer also gets the answer by e-mail). */
-const SUP_KIND = { question: 'سؤال', problem: 'مشكلة', suggestion: 'اقتراح' };
+const SUP_KIND = { question: 'سؤال', problem: 'مشكلة', suggestion: 'اقتراح', sales: 'طلب مبيعات أو اشتراك' };   // sales (0302): change of plan or a new section, owner/admin only
 const SUP_ST = { open: ['بانتظار الرد', 'wait'], answered: ['تم الرد', 'ok'], closed: ['مغلق', ''] };
 const supportOk = () => has('owner', 'admin', 'hr', 'finance', 'accountant');
 VIEWS['#/support'] = async page => {
   if (!supportOk()) { page.innerHTML = `<div class="note">${esc(tr('الدعم الفني لمدير المنشأة. راجع مالك المنشأة.'))}</div>`; return; }
-  const rows = await db.rpc('support_mine', { p_company: S.cid });
+  const rows = await db.rpc('support_mine', { p_company: S.cid }), ask = S.supAsk; S.supAsk = null;   // a sales request (salesAsk in core.js) or a prefilled subject
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الدعم الفني'))}</h1><div class="muted">${esc(tr('اكتب لنا سؤالك أو المشكلة التي واجهتك، ونرد عليك هنا وعلى إيميلك.'))}</div></div></div>
     <form class="card" id="supf" style="margin-bottom:14px"><div class="fg">
-      ${field('النوع', `<select name="kind">${Object.entries(SUP_KIND).map(([k, t]) => opt(k, tr(t), 'question')).join('')}</select>`)}
+      ${field('النوع', `<select name="kind">${Object.entries(SUP_KIND).filter(([k]) => k !== 'sales' || has('owner', 'admin')).map(([k, t]) => opt(k, tr(t), ask && ask.kind === 'sales' && has('owner', 'admin') ? 'sales' : 'question')).join('')}</select>`)}
       ${field('العنوان', '<input name="subject" maxlength="120" required>')}
       ${field('التفاصيل', `<textarea name="body" rows="4" maxlength="3000" required placeholder="${esc(tr('اشرح المشكلة وموضع حدوثها، وأرفق نص رسالة الخطأ إن وجدت.'))}"></textarea>`, 'wide')}</div>
       <div id="superr"></div><button class="btn pri" id="supb" style="margin-top:10px">${esc(tr('إرسال'))}</button></form>
@@ -11616,6 +11624,9 @@ VIEWS['#/support'] = async page => {
         <div class="supb" data-nt>${esc(r.body)}</div>
         ${r.reply ? `<div class="supr"><div class="small muted">${esc(tr('رد فريق وعد'))} · <span class="num">${esc(String(r.replied_at || '').slice(0, 10))}</span></div><div data-nt>${esc(r.reply)}</div></div>` : ''}</details>`).join('')
         : `<div class="empty">${esc(tr('لم ترسل أي طلبات دعم بعد.'))}</div>`}</div>`;
+  if (ask) { $('#supf [name=subject]', page).value = typeof ask === 'string' ? ask : ask.subject || ''; const ta = $('#supf [name=body]', page);
+    if (ask.kind === 'sales') ta.placeholder = tr('اكتب ما تحتاجه: الباقة أو القسم، وعدد المستخدمين والموظفين، ورقم جوال للتواصل. فريق وعد يتصل بك لتوقيع العقد.');
+    ta.focus(); }
   $('#supf', page).onsubmit = async e => { e.preventDefault(); const f = formData(e.target);
     if ((f.subject || '').length < 3 || (f.body || '').length < 3) return showErr($('#superr', page), tr('اكتب العنوان والتفاصيل'));
     try { await busy($('#supb', page), () => db.rpc('support_open', { p_company: S.cid, p_kind: f.kind, p_subject: f.subject, p_body: f.body, p_route: S.prevRoute || null }));
