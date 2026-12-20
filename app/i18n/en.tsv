@@ -2738,6 +2738,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اطلب الآن	Order now
 اطلب التبديل من جديد	ask for the swap again
 اطلب تعديل البصمة	ask for a punch correction
+اطلب تفعيله	Request it
 اطلب توقيع الموظف على الاستلام في	Ask the employee to sign for receipt in
 اطلب توقيع الموظف عند تسليم الأجهزة	Ask the employee to sign when devices are handed over
 اطلب جلسة تعريف	Ask for an introduction session
@@ -3120,6 +3121,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اكتب لنا سؤالك أو المشكلة اللي واجهتك	Write us your question or the problem you ran into
 اكتب ما الذي لم يعجبك	Tell us what you didn't like
 اكتب ما الذي لم ينجح	Write what didn't work
+اكتب ما تحتاجه	Write what you need
 اكتب ما تم	Write what was done
 اكتب ما تم بشأن البلاغ	Write what was done about the report
 اكتب ما تم مع العميل	Write what was done with the customer
@@ -3768,6 +3770,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الباقات والأسعار	Plans and prices
 الباقة	Plan
 الباقة + الإضافية	Plan + extra
+الباقة أو القسم	the plan or section
 الباقة غير متاحة للدفع بالبطاقة	This plan cannot be paid by card
 الباقة غير موجودة	Plan not found
 الباقي	Change
@@ -5903,6 +5906,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المبيعات حسب اليوم والساعة	Sales by day and hour
 المبيعات شهريا	Monthly sales
 المبيعات شهرياً	Monthly sales
+المبيعات فقط	Sales only
 المبيعات قبل الضريبة	Sales before VAT
 المبيعات له	Sales to them
 المبيعات مقابل الهدف	Sales against target
@@ -10625,6 +10629,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 راحة أسبوعية	Weekly rest
 راحة لا تقل عن نصف ساعة حتى لا يعمل أكثر من	a break of at least half an hour so no one works more than
 راسل الدعم الفني	contact support
+راسلنا	Message us
 راكد بقيمة	is slow-moving, worth
 ربح	Gain
 ربح أو خسارة ودخل شامل آخر	Profit or loss and other comprehensive income
@@ -12196,6 +12201,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 طلب العمل الإضافي قبل العمل أو خلال	An overtime request is made before the work or within
 طلب الكتالوج المعتمد يصبح أمر شراء تلقائيا	An approved catalogue request becomes a purchase order automatically
 طلب المالك	Owner's request
+طلب المبيعات لمالك المنشأة أو مديرها	A sales request is for the company owner or admin
 طلب المتجر	Store order
 طلب المرتجع لفواتير المبيعات فقط	A return request is for sales invoices only
 طلب الموظف	Employee request
@@ -12210,7 +12216,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 طلب تعديل بيانات	Data change request
 طلب تعديل بياناتي	Request a change to my data
 طلب تغيير	Change request
+طلب تغيير الباقة أو فتح قسم	Request a plan change or a new section
 طلب تغيير الحساب البنكي	Bank account change request
+طلب تفعيل	Activation request
 طلب تقرير لفترة	Request a report for a period
 طلب تقرير لفترة الآن	Request a report for a period now
 طلب تقييم	Request a review
@@ -12236,6 +12244,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 طلب قانوني	Legal request
 طلب لم يُقبل	Request not accepted
 طلب لمكتب محاماة	A request for a law firm
+طلب مبيعات أو اشتراك	Sales or subscription request
 طلب متأخر بانتظار اعتمادك	A late request awaits your approval
 طلب مجمّع	Combined request
 طلب مرتجع	Return request
@@ -12313,6 +12322,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 طلبات كثيرة من هذا الجهاز	Too many applications from this device
 طلبات كثيرة من هذا الجهاز اليوم	Too many applications from this device today
 طلبات لم تُعتمد	Requests not approved
+طلبات مبيعات مفتوحة	Open sales requests
 طلبات مرسلة	Requests sent
 طلبات مستندات من المدققين	Document requests from auditors
 طلبات معلقة	Pending requests
@@ -13132,6 +13142,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فريق تقنية المعلومات	IT team
 فريق جديد	New team
 فريق وعد	Waad team
+فريق وعد يتصل بك لتوقيع العقد	The Waad team will call you to sign the contract
 فريق وعد يطلب موافقتك على تصدير بيانات المنشأة	The Waad team asks your approval to export the company data
 فريقك	Your team
 فريقه	His team
@@ -14826,6 +14837,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لتعديل الأجر أو إضافة بدلات أخرى	To change the wage or add other allowances
 لتغيير الباقة أو فتح قسم تواصل مع إدارة وعد	To change the plan or open a module, contact Waad
 لتغيير حامل الجهاز أو حالته	To change the device holder or status
+لتفعيله أرسل طلبا لإدارة وعد	To switch it on, send a request to the Waad team
 لتفعيله تواصل مع إدارة وعد	To open it, contact Waad
 لتوريدات خاضعة	for taxable supplies
 لتوريدات معفاة	for exempt supplies
@@ -18306,6 +18318,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ورقة جرد	Stock count sheet
 ورقة عد لكل مستودع بالكمية في النظام	A count sheet per warehouse with the system quantity
 ورقة عمل	Working paper
+ورقم جوال للتواصل	and a mobile number to reach you
 وزارة التجارة	Ministry of Commerce
 وزارة التعليم	Ministry of Education
 وزارة الخارجية	Ministry of Foreign Affairs
@@ -18443,6 +18456,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وعد يُعد الأرقام	Waad prepares the figures
 وعد يُعد الأرقام والإقرارات	Waad prepares the figures and returns
 وعدد المسافرين	number of travellers
+وعدد المستخدمين والموظفين	the number of users and employees
 وعدّل السعر حسب عرض المورد	and adjust the price to the supplier's offer
 وعدّل ما يلزم	and adjust as needed
 وعدّلها كما تريد	edit them as you need

@@ -208,7 +208,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0069_admin_billing.sql**: platform_delete_note, platform_guard, platform_plans_list
 - **0070_company_profile.sql**: company_usage
 - **0071_admin_mfa_reminders.sql**: is_platform_admin, platform_needs_mfa
-- **0072_support_errors_welcome.sql**: platform_errors, platform_tickets, support_can, support_mine, support_open
+- **0072_support_errors_welcome.sql**: platform_errors, support_can, support_mine
 - **0073_contact_log.sql**: platform_add_note, platform_company
 - **0074_review_fixes.sql**: my_manager, stock_adjust
 - **0076_forms.sql**: forms_can
@@ -406,3 +406,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0299_official_figures.sql**: hr4_nit_official, hr4_nit_on, hr4_nit_phases, hr4_nit_rule, hr4_nit_w, hr5_support_defaults, nitaqat_series
 - **0300_paper_contracts.sql**: contract_alert_sent, contract_alerts_due, file_max_bytes, file_tables, my_contract, platform_contract_file_add, platform_contract_save, platform_contracts_current, platform_contracts_of
 - **0301_contracts_outlive_company.sql**: platform_contract_name, platform_contracts_archived
+- **0302_sales_requests.sql**: platform_tickets, sales_alert_sent, sales_alerts_due, support_open

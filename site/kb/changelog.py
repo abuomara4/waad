@@ -3,6 +3,8 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('20 ديسمبر 2026', '20 December 2026', [
+  ('طلبات المبيعات من داخل النظام (0302): تغيير الباقة أو فتح قسم يصل لفريق وعد كطلب «مبيعات أو اشتراك» من «الدعم الفني» بدل الموقع: زر «راسلنا» في بطاقة الاشتراك، و«اطلب تفعيله» عند أي قسم أو إدارة خارج باقتك (للمالك والمدير)، ويتصل بك الفريق لتوقيع العقد.',
+   'Sales requests inside the system (0302): changing the plan or opening a section reaches the Waad team as a «sales or subscription» request from Support, not via the website: «Message us» in the subscription card and «Request it» on any section outside your plan (owner and admin), and the team calls you to sign the contract.'),
   ('العقود الورقية تبقى بعد حذف المنشأة (0301): العقد الموقّع وصورته سجل قانوني، فيبقيان محفوظين باسم المنشأة إذا حُذفت نهائيا، ويظهران في موقع الإدارة تحت «عقود منشآت محذوفة» للاطلاع فقط.',
    'Paper contracts outlive the company (0301): a signed contract and its scan are a legal record, so they stay, under the company\'s name, when the company is deleted for good, listed read-only in the admin site under «Contracts of deleted companies».'),
  ]),

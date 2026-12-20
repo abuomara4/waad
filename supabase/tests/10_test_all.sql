@@ -12970,6 +12970,33 @@ select set_config('request.jwt.claim.sub', :'u_fin', false), set_config('request
 select t.err($$select public.platform_contracts_archived()$$, '42501|غير مصرح', 'contracts (0301): a company user cannot list archived contracts');
 reset role;
 
+-- ================= SALES REQUESTS INSIDE THE SYSTEM (0302) =================
+select set_config('request.jwt.claim.sub', :'u_owner', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select public.support_open(:'cid', 'sales', 'طلب تفعيل: المشتريات', 'نبي نفتح قسم المشتريات لعشرة مستخدمين', '#/settings') as s302 \gset
+select t.ok((select kind = 'sales' from public.support_mine(:'cid') where id = :'s302'), 'sales (0302): the owner sends a sales request from inside the system');
+select t.err($$select public.support_open('$$ || :'cid' || $$', 'discount', 'عنوان', 'تفاصيل', null)$$, 'غير معروف', 'sales (0302): an unknown request kind is refused');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select t.err($$select public.support_open('$$ || :'cid' || $$', 'sales', 'ترقية الباقة', 'نبي ريادة', null)$$, '42501|لمالك المنشأة', 'sales (0302): only the owner or admin sends a sales request');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select t.err($$select public.support_open('$$ || :'cid' || $$', 'sales', 'ترقية الباقة', 'نبي ريادة', null)$$, '42501|غير مصرح', 'sales (0302): an ordinary employee cannot send one');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select t.ok((select kind = 'sales' from public.platform_tickets('open') limit 1), 'sales (0302): the admin site lists open sales requests first');
+reset role;
+select t.ok(exists(select 1 from jsonb_array_elements(public.sales_alerts_due()) x where x->>'id' = :'s302' and x->>'subject' = 'طلب تفعيل: المشتريات')
+  and not exists(select 1 from jsonb_array_elements(public.sales_alerts_due()) x where (x->>'id')::uuid in (select id from public.support_tickets where kind <> 'sales')), 'sales (0302): a new sales request is due for the team alert, other requests are not');
+select public.sales_alert_sent(:'s302');
+select t.ok(not exists(select 1 from jsonb_array_elements(public.sales_alerts_due()) x where x->>'id' = :'s302'), 'sales (0302): the team is alerted once per request');
+select t.ok(not has_function_privilege('authenticated', 'public.sales_alerts_due()', 'execute') and not has_function_privilege('anon', 'public.sales_alerts_due()', 'execute')
+  and not has_function_privilege('authenticated', 'public.sales_alert_sent(uuid)', 'execute') and not has_function_privilege('anon', 'public.sales_alert_sent(uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.support_open(uuid, text, text, text, text)', 'execute') and not has_function_privilege('anon', 'public.platform_tickets(text)', 'execute'),
+  'sales (0302): the alerts are server-only, no anonymous access');
+set role anon;
+select t.err($$select public.support_open('$$ || :'cid' || $$', 'sales', 'ترقية', 'نبي ريادة', null)$$, 'permission denied', 'sales (0302): anon cannot send a sales request');
+reset role;
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

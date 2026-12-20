@@ -697,7 +697,7 @@ PV.home = async page => {
   const endCol = { t: 'ينتهي', h: c => `<span class="num">${esc(subEnd(c) || '')}</span>` }, actCol = { t: '', h: c => `<div class="row" style="gap:4px">${quickBtns(c)}</div>` };
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الرئيسية'))}</h1><div class="muted">${esc(tr('ما يحتاج متابعتك اليوم، وأهم الأرقام.'))}</div></div></div>
     ${opwCard(opw)}
-    <div class="grid" style="margin-bottom:14px">${pkpi('بانتظار القبول', pending.length)}${pkpi('طلبات دعم مفتوحة', tks.length).replace('<div class="card kpi">', `<a class="card kpi" href="#/support" style="color:inherit;text-decoration:none${tks.length ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('منشآت مشتركة', rows.filter(c => c.status === 'active' && subState(c)[1] !== 'bad').length)}
+    <div class="grid" style="margin-bottom:14px">${pkpi('بانتظار القبول', pending.length)}${pkpi('طلبات دعم مفتوحة', tks.length).replace('<div class="card kpi">', `<a class="card kpi" href="#/support" style="color:inherit;text-decoration:none${tks.length ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('طلبات مبيعات مفتوحة', tks.filter(t => t.kind === 'sales').length).replace('<div class="card kpi">', `<a class="card kpi" href="#/support" data-tksales style="color:inherit;text-decoration:none${tks.some(t => t.kind === 'sales') ? ';border-color:var(--accent)' : ''}">`).replace(/<\/div>$/, '</a>')}${pkpi('منشآت مشتركة', rows.filter(c => c.status === 'active' && subState(c)[1] !== 'bad').length)}
       ${pkpi('تجارب شغّالة', rows.filter(c => c.status === 'trial' && subState(c)[1] !== 'bad').length)}${pkpi('إيرادات هذا الشهر', money0(sum(pays, 'amount')))}
       ${pkpi('زيارات الموقع (7 أيام)', sum(visits, 'visits'))}${pkpi('ضغطات «جرّبه» (7 أيام)', sum(visits, 'cta'))}</div>
     <div class="g2p">
@@ -723,7 +723,8 @@ PV.home = async page => {
   $$('[data-pcf]', page).forEach(a => a.onclick = async ev => { ev.preventDefault(); ev.stopPropagation();   // 0301: scans of deleted companies' contracts
     try { const f = await fileBytes('platform_contract_files', a.dataset.pcf); const u = URL.createObjectURL(new Blob([f.u], { type: f.mime || 'application/octet-stream' }));
       if (!window.open(u, '_blank', 'noopener')) anSave(new Blob([f.u], { type: f.mime }), f.name || 'contract'); setTimeout(() => URL.revokeObjectURL(u), 60000); } catch (e) { toast(e.message); } });
-  $$('.g2p a.btn', page).forEach(a => a.addEventListener('click', ev => ev.stopPropagation()));   // contact links do not open the company
+  $$('.g2p a.btn', page).forEach(a => a.addEventListener('click', ev => ev.stopPropagation()));
+  { const a = $('[data-tksales]', page); if (a) a.onclick = () => { LS.set('waad.tkf', 'open'); LS.set('waad.tks', 'sales'); }; }   // 0302: the sales-requests card opens the support list filtered   // contact links do not open the company
 };
 
 /* ---------- 0218: an owner forgot his password. Call him on the phone registered for the company; only after confirming it is him,
@@ -942,18 +943,20 @@ function printReceipt(c, p, plan) {
 }
 
 /* ---------- support requests from customers ---------- */
-const TK_KIND = { question: 'سؤال', problem: 'مشكلة', suggestion: 'اقتراح' };
+const TK_KIND = { question: 'سؤال', problem: 'مشكلة', suggestion: 'اقتراح', sales: 'طلب مبيعات أو اشتراك' };   // sales (0302): change of plan or a new section → a paper contract
 const TK_ST = { open: ['بانتظار الرد', 'wait'], answered: ['تم الرد', 'ok'], closed: ['مغلق', ''] };
 PV.support = async page => {
   const fk = ['open', 'answered', 'closed', 'all'].includes(LS.get('waad.tkf')) ? LS.get('waad.tkf') : 'open';
-  const rows = await db.rpc('platform_tickets', { p_status: fk === 'all' ? null : fk });
+  const sk = LS.get('waad.tks') === 'sales', all = await db.rpc('platform_tickets', { p_status: fk === 'all' ? null : fk }), rows = sk ? all.filter(r => r.kind === 'sales') : all;   // the server lists sales requests first
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('طلبات الدعم'))}</h1><div class="muted">${esc(tr('أسئلة ومشاكل واقتراحات من مدراء المنشآت. ردّك يظهر لهم في النظام ويوصلهم على الإيميل.'))}</div></div></div>
-    <div class="ptabs pfil">${[['open', 'بانتظار الرد'], ['answered', 'تم الرد'], ['closed', 'مغلق'], ['all', 'الكل']].map(([k, t]) => `<a href="#" data-tf="${k}"${k === fk ? ' aria-current="page"' : ''}>${esc(tr(t))}</a>`).join('')}</div>
-    ${tbl([{ t: 'الطلب', h: r => `<b data-nt>${esc(r.subject)}</b><div class="small muted">${esc(tr(TK_KIND[r.kind]))}${r.route ? ' · <span dir="ltr">' + esc(r.route) + '</span>' : ''}</div>` },
+    <div class="ptabs pfil">${[['open', 'بانتظار الرد'], ['answered', 'تم الرد'], ['closed', 'مغلق'], ['all', 'الكل']].map(([k, t]) => `<a href="#" data-tf="${k}"${k === fk ? ' aria-current="page"' : ''}>${esc(tr(t))}</a>`).join('')}
+      <a href="#" data-tks${sk ? ' aria-current="page"' : ''}>${esc(tr('المبيعات فقط'))} <span class="num">${all.filter(r => r.kind === 'sales').length}</span></a></div>
+    ${tbl([{ t: 'الطلب', h: r => `${r.kind === 'sales' ? `<span class="badge wait">${esc(tr('مبيعات'))}</span> ` : ''}<b data-nt>${esc(r.subject)}</b><div class="small muted">${esc(tr(TK_KIND[r.kind] || r.kind))}${r.route ? ' · <span dir="ltr">' + esc(r.route) + '</span>' : ''}</div>` },
       { t: 'المنشأة', h: r => esc(r.company) + `<div class="small muted" dir="ltr">${esc(r.author || '')}</div>` },
       { t: 'الحالة', h: r => `<span class="badge ${TK_ST[r.status][1]}">${esc(tr(TK_ST[r.status][0]))}</span>` },
       { t: 'التاريخ', h: r => `<span class="num">${esc(String(r.created_at).slice(0, 16).replace('T', ' '))}</span>` }], rows, { empty: 'لا توجد طلبات هنا', onRow: true })}`;
-  $$('[data-tf]', page).forEach(a => a.onclick = e => { e.preventDefault(); LS.set('waad.tkf', a.dataset.tf); platformView(); });
+  $$('[data-tf]', page).forEach(a => a.onclick = e => { e.preventDefault(); LS.set('waad.tkf', a.dataset.tf); LS.set('waad.tks', ''); platformView(); });
+  $('[data-tks]', page).onclick = e => { e.preventDefault(); LS.set('waad.tks', sk ? '' : 'sales'); platformView(); };
   bindRows(page, rows, ticketForm);
 };
 function ticketForm(r) {

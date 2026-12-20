@@ -341,7 +341,7 @@ def support_team():
     rows = json.loads(psql("""select coalesce(json_agg(x), '[]') from (
       select t.id, c.name, t.kind, t.subject, left(t.body, 600) as body, (select u.email from auth.users u where u.id = t.user_id) as author
         from public.support_tickets t join public.companies c on c.id = t.company_id
-       where t.notified_at is null order by t.created_at limit 20) x"""))
+       where t.notified_at is null and t.kind <> 'sales' order by t.created_at limit 20) x"""))   # sales requests: team_sales() (0302)
     if not rows: return
     kinds = {'question': 'سؤال', 'problem': 'مشكلة', 'suggestion': 'اقتراح'}
     title = 'وعد: ' + ar_n(len(rows), 'طلب دعم جديد', 'طلبا دعم جديدان', 'طلبات دعم جديدة', 'طلب دعم جديدا')
@@ -380,6 +380,20 @@ def team_contracts():
     if sent:
         for r in rows: psql("select public.contract_alert_sent('%s')" % r['id'])
         print('contracts: told the team about %d ending contract(s)' % len(rows))
+
+def team_sales():
+    """0302: a company asked to change its plan or open a section (a sales request, paper contract) → tell the team once per request."""
+    rows = json.loads(psql("select public.sales_alerts_due()") or '[]')
+    if not rows: return
+    title = 'وعد: ' + ar_n(len(rows), 'طلب مبيعات جديد', 'طلبا مبيعات جديدان', 'طلبات مبيعات جديدة', 'طلب مبيعات جديدا')
+    body = title + ' — افتح لوحة الإدارة ← طلبات الدعم (المبيعات): ' + ADMIN + '#/support'   # WhatsApp: the count only, no company names or text
+    mtext, mhtml = letter(title.replace('وعد: ', ''), ['منشأة تطلب تغيير باقتها أو فتح قسم. تواصل معها لتجهيز العقد الورقي وتوقيعه، ثم عدّل الاشتراك من لوحة الإدارة.'],
+                          box=('', ['%s — %s (%s): %s' % (r['name'], r['subject'], r.get('author') or '—', (r.get('body') or '')[:300]) for r in rows]), tone='info',
+                          btn=(ADMIN + '#/support', 'افتح طلبات المبيعات'), team=True)
+    sent = [n for n, ok in (('email', mail(os.environ.get('NOTIFY_EMAIL_TO', '').strip() or USER, title, mtext, mhtml)), ('whatsapp-official', wa_cloud.send(body))) if ok]
+    if sent:
+        for r in rows: psql("select public.sales_alert_sent('%s')" % r['id'])
+        print('sales: told the team about %d request(s)' % len(rows))
 
 # ---------- 4. the team's reply → the customer who asked ----------
 def support_replies():
@@ -1258,4 +1272,4 @@ def renewal_jobs():
 
 team()
 if not TEST:
-    purges(); link_mails(); remind(); support_team(); support_replies(); welcome(); nurture(); reports(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); team_contracts(); push_notices(); cs_sweep(); renewal_jobs(); approval_reminders(); webhooks(); report_schedules(); retention()
+    purges(); link_mails(); remind(); support_team(); team_sales(); support_replies(); welcome(); nurture(); reports(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); team_contracts(); push_notices(); cs_sweep(); renewal_jobs(); approval_reminders(); webhooks(); report_schedules(); retention()
