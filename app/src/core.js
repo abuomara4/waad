@@ -1487,10 +1487,10 @@ const TIER_ROUTES = { '#/it': 'numow', '#/myit': 'numow', '#/mylegal': 'riyada',
 const TIER_NAME = { numow: 'نمو', riyada: 'ريادة', enterprise: 'مؤسسات' };
 const tierNote = k => `<div class="card" style="border:1px solid #C9B27B"><h2>${esc(tr('هذه الإدارة في باقة') + ' «' + tr(TIER_NAME[k]) + '» ' + tr('وما فوقها'))}</h2>
   <p class="muted">${esc(tr('تقنية المعلومات من باقة «نمو»، والشؤون القانونية ومسارات الاعتماد المتقدمة من «ريادة»، والحوكمة ومجلس الإدارة ومجموعات الشركات في «مؤسسات». مكاتب المحاماة الشريكة متاحة في كل الباقات.'))}</p>
-  ${salesAskBtn(tr('طلب تفعيل') + ': ' + tr('باقة') + ' «' + tr(TIER_NAME[k]) + '»', `<a class="btn" href="${esc(SITE_URL)}pricing.html" target="_blank" rel="noopener">${esc(tr('قارن الباقات'))}</a>`)}</div>`;
+  ${salesAskBtn(tr('طلب تفعيل') + ': ' + tr('باقة') + ' «' + tr(TIER_NAME[k]) + '»')}</div>`;
 const premiumNote = (what = '') => `<div class="card" style="border:1px solid #C9B27B"><h2>${esc(tr('هذه الميزة في باقة «ريادة»'))}</h2>
   <p class="muted">${esc(tr(what || 'تقارير الإدارة بالإيميل والتقرير التفاعلي والتحليلات التنبؤية والفروع والربط البرمجي متاحة في باقة «ريادة» و«مؤسسات».'))}</p>
-  ${salesAskBtn(tr('طلب تفعيل') + ': ' + tr('باقة') + ' «' + tr('ريادة') + '»', `<a class="btn" href="${esc(SITE_URL)}pricing.html" target="_blank" rel="noopener">${esc(tr('قارن الباقات'))}</a>`)}</div>`;
+  ${salesAskBtn(tr('طلب تفعيل') + ': ' + tr('باقة') + ' «' + tr('ريادة') + '»')}</div>`;
 // 0302: «اطلب تفعيله» — owner/admin only, not inside the store app (IN_APP: no purchase paths there); opens a sales request in «الدعم الفني» (the owner signs paper contracts)
 const salesAskBtn = (subject, extra = '') => has('owner', 'admin') && !IN_APP ? `<p class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm pri" data-sask="${esc(subject)}">${esc(tr('اطلب تفعيله'))}</button>${extra}</p>` : '';
 const salesAsk = subject => { S.supAsk = { kind: 'sales', subject: String(subject || tr('طلب تغيير الباقة أو فتح قسم')).slice(0, 120) }; if (location.hash.split('?')[0] === '#/support') route(); else location.hash = '#/support'; };
