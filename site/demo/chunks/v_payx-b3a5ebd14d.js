@@ -159,7 +159,8 @@ VIEWS['#/payvar'] = async (page, arg, q) => {
 /* ---------- end-of-service liability and the IAS 19 estimate ---------- */
 VIEWS['#/eosliab'] = async (page, arg, q) => {
   if (!has('owner', 'admin', 'hr', 'finance')) return pxNo(page);
-  const asOf = (q && q.get('d')) || today(), A = (() => { try { return JSON.parse(localStorage.getItem('waad.ias19.' + S.cid) || 'null'); } catch (e) { return null; } })();
+  const asOf = (q && q.get('d')) || today(), hist = await db.get('eos_assumptions', { company_id: 'eq.' + S.cid, order: 'at.desc', limit: 50 }).catch(() => []), pick = q && q.get('a'), off = pick === '0';
+  const cur = off ? null : hist.find(h => String(h.id) === pick) || hist.find(h => h.as_of <= asOf) || hist[0], A = cur ? cur.a : null;
   const x = await db.rpc('eos_liability', { p_company: S.cid, p_as_of: asOf, p_assume: A });
   page.innerHTML = pxHead('التزام نهاية الخدمة', 'مكافأة نهاية الخدمة المستحقة لكل الموظفين في تاريخ، على أساس انتهاء العقد من صاحب العمل (م84) وعلى أساس الاستقالة (م85)، مقابل رصيد مخصص نهاية الخدمة في الدفاتر.',
       `<form id="elf" class="row" style="gap:6px"><input type="date" name="d" value="${esc(asOf)}" aria-label="${esc(tr('التاريخ'))}"><button class="btn">${esc(tr('عرض'))}</button></form>${pxBtn('elx', 'تنزيل بيانات الموظفين للخبير الاكتواري')}`) +
@@ -168,16 +169,18 @@ VIEWS['#/eosliab'] = async (page, arg, q) => {
       <p class="muted small">${esc(tr('تقدير تقريبي بافتراضات منشأتك لمناقشته مع خبير اكتواري، وليس تقييما اكتواريا. لا يُرحّل قيدا: قيد الفرق يُسجل يدويا بعد اعتماد التقييم.'))}</p>
       <form id="iaf" class="fg">${field('معدل الخصم السنوي %', inp('disc', A ? A.disc : '', 'type="number" step="0.01" min="0" max="30" required'))}${field('نمو الرواتب السنوي %', inp('growth', A ? A.growth : '', 'type="number" step="0.01" min="0" max="30" required'))}
         ${field('معدل ترك العمل السنوي %', inp('turnover', A ? A.turnover : '', 'type="number" step="0.1" min="0" max="100" required'))}${field('سن التقاعد', inp('ret_age', A ? A.ret_age : '', 'type="number" min="40" max="80" required'))}
-        ${field('سنوات الخدمة المتبقية لمن لا يُعرف تاريخ ميلاده', inp('horizon', A ? A.horizon : '', 'type="number" min="1" max="50" required'))}<div class="wide"><button class="btn pri">${esc(tr('احسب التقدير'))}</button>${A ? ' ' + pxBtn('iac', 'إلغاء التقدير', 'sm') : ''}</div></form>
-      ${x.dbo != null ? pxKpi([['التزام المنافع المحددة (تقدير)', x.dbo, 1], ['تكلفة الخدمة الحالية للسنة', x.service_cost, 1], ['تكلفة الفائدة للسنة', x.interest, 1]]) : ''}</div>
+        ${field('سنوات الخدمة المتبقية لمن لا يُعرف تاريخ ميلاده', inp('horizon', A ? A.horizon : '', 'type="number" min="1" max="50" required'))}${field('ملاحظة أو مصدر الافتراضات', inp('note', cur ? cur.note || '' : '', 'maxlength="500"'), 'wide')}<div class="wide"><button class="btn pri">${esc(tr('حفظ الافتراضات واحتساب التقدير'))}</button>${A ? ' ' + pxBtn('iac', 'إلغاء التقدير', 'sm') : ''}</div></form>
+      ${x.dbo != null ? pxKpi([['التزام المنافع المحددة (تقدير)', x.dbo, 1], ['تكلفة الخدمة الحالية للسنة', x.service_cost, 1], ['تكلفة الفائدة للسنة', x.interest, 1]]) : ''}
+      ${hist.length ? `<h3>${esc(tr('سجل الافتراضات'))}</h3><div id="iah">${tbl([{ t: 'كما في', h: h => fdate(h.as_of) + (cur && cur.id === h.id ? ` <span class="badge ok">${esc(tr('المستخدمة'))}</span>` : '') }, { t: 'الخصم / النمو / الترك %', h: h => `<span class="num">${h.a.disc} / ${h.a.growth} / ${h.a.turnover}</span>` }, { t: 'أدخلها', h: h => `<span data-nt>${esc(h.by_name || '—')}</span> <span class="num small muted">${fdate(String(h.at).slice(0, 10))}</span>` }, { t: 'ملاحظة', h: h => `<span data-nt>${esc(h.note || '')}</span>` }], hist, { onRow: true, search: false })}</div>` : ''}</div>
     <div class="card" id="elt">${tbl([{ t: 'الموظف', h: r => pxEmp(r) + (r.dept ? `<div class="muted small">${esc(r.dept)}</div>` : '') }, { t: 'تاريخ المباشرة', h: r => fdate(r.hire) },
       { t: 'الأجر', r: 1, h: r => money(r.wage) }, { t: 'سنوات الخدمة', r: 1, h: r => `<span class="num">${(+r.years).toFixed(2)}</span>` },
       { t: 'على أساس الإنهاء', r: 1, h: r => money(r.full) }, { t: 'على أساس الاستقالة', r: 1, h: r => money(r.resign) }, ...(x.dbo != null ? [{ t: 'التقدير الاكتواري', r: 1, h: r => money(r.ias && r.ias.dbo) }] : [])], x.rows, { empty: 'لا يوجد موظفون' })}</div>
     <p class="muted small">${esc(tr('الأجر = آخر أجر شامل (الأساسي والسكن والنقل والبدلات). سنوات الخدمة بتقويم عقود العمل (م10) بعد استبعاد الإجازات بدون أجر التي تجاوزت 20 يوما (م116). لا يشمل بدل الإجازات (انظر مخصص الإجازات).'))}</p>`;
   $('#elf', page).onsubmit = ev => { ev.preventDefault(); location.hash = '#/eosliab?d=' + formData(ev.target).d; };
   if (has('owner', 'finance') || can('je')) $('#elt', page).insertAdjacentHTML('beforebegin', `<div class="note small">${esc(tr('القيد الشهري للمخصص (مدين المصروف، دائن 2500) من شاشة'))} <a href="#/eosprov">${esc(tr('مخصص نهاية الخدمة'))}</a></div>`);
-  $('#iaf', page).onsubmit = ev => { ev.preventDefault(); const f = formData(ev.target); localStorage.setItem('waad.ias19.' + S.cid, JSON.stringify({ disc: +f.disc, growth: +f.growth, turnover: +f.turnover, ret_age: +f.ret_age, horizon: +f.horizon })); route(); };
-  if ($('#iac', page)) $('#iac', page).onclick = () => { localStorage.removeItem('waad.ias19.' + S.cid); route(); };
+  $('#iaf', page).onsubmit = ev => { ev.preventDefault(); const f = formData(ev.target); db.rpc('eos_assume_save', { p_company: S.cid, p_as_of: asOf, p_a: { disc: +f.disc, growth: +f.growth, turnover: +f.turnover, ret_age: +f.ret_age, horizon: +f.horizon }, p_note: blank(f.note) }).then(id => { toast(tr('حُفظت الافتراضات')); const h = '#/eosliab?d=' + asOf + '&a=' + id; if (location.hash === h) route(); else location.hash = h; }).catch(e => toast(e.message)); };
+  if (hist.length) bindRows($('#iah', page), hist, h => location.hash = '#/eosliab?d=' + asOf + '&a=' + h.id);
+  if ($('#iac', page)) $('#iac', page).onclick = () => location.hash = '#/eosliab?d=' + asOf + '&a=0';
   $('#elx', page).onclick = async () => { accessNote('report', { ref: 'eos:' + asOf, label: tr('بيانات نهاية الخدمة') });
     const em = await employeesMap();
     pxDl([[tr('الرقم الوظيفي'), tr('الاسم'), tr('الجنس'), tr('الجنسية'), tr('تاريخ الميلاد'), tr('تاريخ المباشرة'), tr('القسم'), tr('الأجر الشامل'), tr('الأساسي'), tr('سنوات الخدمة'), tr('على أساس الإنهاء'), tr('على أساس الاستقالة')],
@@ -485,7 +488,9 @@ VIEWS['#/leavepol'] = async page => {
   const gm = Object.fromEntries(grades.map(g => [g.id, g.name])), cnt = id => Object.values(em).filter(e => !e.end_date && e.leave_policy_id === id).length;
   page.innerHTML = pxHead('سياسات الإجازات', 'النظام حد أدنى: 21 يوما في السنة، و30 يوما بعد خمس سنوات متصلة (م109). تستطيع المنشأة منح أكثر حسب الدرجة أو لموظفين محددين، وإضافة أنواع إجازات خاصة بها. يدخل الرصيد الإضافي في الطلب والرصيد والمخصص والمخالصة.',
       pxBtn('lpn', 'سياسة جديدة', 'pri') + pxBtn('ltn', 'نوع إجازة خاص بالمنشأة') + pxBtn('lpa', 'ربط موظفين بسياسة')) +
-    `<div class="card"><h2>${esc(tr('السياسات'))}</h2>${tbl([{ t: 'السياسة', h: p => esc(p.name) + (p.is_default ? ` <span class="badge ok">${esc(tr('الافتراضية'))}</span>` : '') },
+    `<div class="card"><h2>${esc(tr('احتساب أيام الإجازة السنوية'))}</h2><div class="row" style="gap:16px;flex-wrap:wrap">${[[false, 'بأيام التقويم (تُحسب أيام الراحة الأسبوعية)'], [true, 'بأيام العمل فقط (لا تُحسب أيام الراحة)']].map(([v, t]) => `<label class="row small" style="gap:6px"><input type="radio" name="awd" value="${v}" style="width:auto"${!!(S.company || {}).annual_workdays === v ? ' checked' : ''}> ${esc(tr(t))}</label>`).join('')}</div>
+      <p class="muted small">${esc(tr('العطل الرسمية لا تُحسب في الحالتين. أيام العمل أسخى للموظف، فتبقى 21 أو 30 يوما فوق حد النظام. يسري على الطلبات الجديدة، والطلبات السابقة تبقى كما احتُسبت.'))}</p></div>
+    <div class="card"><h2>${esc(tr('السياسات'))}</h2>${tbl([{ t: 'السياسة', h: p => esc(p.name) + (p.is_default ? ` <span class="badge ok">${esc(tr('الافتراضية'))}</span>` : '') },
       { t: 'قبل خمس سنوات', r: 1, h: p => `<span class="num">${p.annual_days}</span>` }, { t: 'بعد خمس سنوات', r: 1, h: p => `<span class="num">${p.annual_days_5y}</span>` },
       { t: 'الدرجات', h: p => esc((p.grade_ids || []).map(g => gm[g] || '').join('، ') || '—') }, { t: 'موظفون مربوطون', r: 1, h: p => `<span class="num">${cnt(p.id)}</span>` },
       { t: 'من تاريخ', h: p => fdate(p.effective_from) }], pols, { onRow: true, empty: 'لا توجد سياسات: الجميع على حد النظام' })}</div>
@@ -517,6 +522,7 @@ VIEWS['#/leavepol'] = async page => {
       <div class="wide" style="max-height:300px;overflow:auto">${Object.values(em).filter(e => !e.end_date).map(e => `<label class="row small" style="gap:6px"><input type="checkbox" name="e_${esc(e.id)}"> ${esc(e.emp_no + ' · ' + e.full_name)}</label>`).join('')}</div></div>`,
     { ok: 'ربط', onOk: async f => { const ids = Object.values(em).filter(e => f['e_' + e.id]).map(e => e.id); if (!ids.length) throw new Error(tr('اختر موظفا واحدا على الأقل'));
       const n = await db.rpc('leave_policy_assign', { p_company: S.cid, p_emps: ids, p_policy: blank(f.p) }); toast(tr('رُبط') + ' ' + n); cache.emps = null; route(); } });
+  $$('[name=awd]', page).forEach(r => r.onchange = async () => { const on = r.value === 'true'; try { await db.rpc('annual_workdays_set', { p_company: S.cid, p_on: on }); S.company.annual_workdays = on; toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } });
 };
 
 /* ---------- the annual leave plan (Art. 109/2), carry-over by leave year (Art. 110), blackout periods and the absent limit ---------- */
