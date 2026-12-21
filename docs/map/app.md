@@ -154,6 +154,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/migrate` | migrate.js |
 | `#/monthclose` | finance2.js |
 | `#/mybooks` | extras8.js |
+| `#/mybudget` | fingaps.js |
 | `#/mycourses` | hr3.js |
 | `#/mydash` | extras5.js |
 | `#/mydeliveries` | finsales.js |
@@ -330,9 +331,10 @@ Screen routes → file. Search a name here, then open only that file.
 - **finance2.js**: accOpts, allocateForm, bankAccs, jdForm, jdImport, jdView, journalDrafts
 - **finance3.js**: budgetWarn, vatDocs
 - **finance4.js**: dimCells, dimHeads, dimName, dimRead, dimsLoad, dimsOn, leaseRemeasure
-- **financemore.js**: chequeForm, chqBadge, currencies, finNotifs, fxPaymentForm, pEmp, pettyClaimForm, pettyLines
+- **financemore.js**: chequeForm, chqBadge, curHistory, currencies, finNotifs, fxPaymentForm, pEmp, pettyClaimForm, pettyLines
 - **financeplus.js**: ccField, ccList, ccName, reconView
-- **fingaps.js**: acctAdd, acctMeta, assetActions, assetCountView, auditorExtra, billLinePick, fgCash, fgDeny, fgNum, fgSeg, fgYearAgo, finFiles, fsGroupMap, fsName, fsXbrl, leadTable, vendorRecView
+- **fingap2.js**: acctAdd, acctMeta, ccRoll, ccTree, fyEnd, fyEndM, fyPrevEnd, fyStart, rpAging, rpLedger, rpTrial, zatcaHeld, zatcaHoldText, zatcaXmlSave
+- **fingaps.js**: assetActions, assetCountView, auditorExtra, bcCapex, bcSubs, billLinePick, bkTaxDep, bsBadge, fgCash, fgDeny, fgNum, fgSeg, fgYearAgo, finFiles, fsGroupMap, fsInterim, fsName, fsNote24, fsXbrl, leadTable, trLiq, vendorRecView
 - **finsales.js**: bindDnDelivery, bookPublicView, bookToken, bookUrl, chequeLayoutForm, chequePrintBtn, chequeSheet, chqLayout, csStars, csatPublicView, csatToken, csatUrl, dnDeliveryBox, proofForm
 - **fit.js**: fitAllowed, fitCard, fitHome, fitLoad, fitOrder, fitPins, fitSector, fitSize, fitSteps, navFocus, navFull, navFullSave, sandboxBar, soloOne, soloPayBtn
 - **flow.js**: badgeT, bindTravelFiles, fdt, journeyHtml, openTravelFile, routeDialog, routeEditor, routeEditorHtml, slaLate, tfBtns, travelBox, ttCls, ttSt, waitAt, waitTxt, wfVariants
@@ -399,7 +401,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **spend.js**: journalExport
 - **support.js**: supportOk
 - **talent.js**: addDays, arDigits, candFiles, candidateForm, cellDate, hireForm, importDialog, importEmployees, importRow, mapHeaders, moreCell, mySafetyTalks, myTrainingHtml, natCode, natName, natOpts, normHead, opening, openingForm, pickKey, profileCell, profileShow, ratingTxt, readCsv, readXlsx, reviewCycle, reviewForm, reviewView, rvBadge, soft, stBadge, templateXlsx, training, trainingForm, unzipEntries, zipText
-- **tax.js**: taxCash, taxDocHook, taxDocs, taxFormData, taxFormHook, taxNum, taxPeriod, taxZakatRes
+- **tax.js**: taxCash, taxDocHook, taxDocs, taxFormData, taxFormHook, taxNum, taxPeriod, taxZakatRes, vrBox
 - **tours.js**: bindTours, tourChip, tourEl, tourEnd, tourGo, tourKey, tourLink, tourPlace, tourSeen, tourShow, tourStart, tourVis, toursList, toursMine
 - **welcome.js**: W, welcomeCard, welcomeKind, welcomePlay, welcomeReplayKind, wvC, wvCo, wvCoLogo, wvEmpScenes, wvFirst, wvGuideTopics, wvIn, wvInit, wvKey, wvList, wvLogo, wvOwnerScenes, wvSfx, wvT, wvVisits
 - **whatif.js**: WI

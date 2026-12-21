@@ -149,8 +149,9 @@ async function orderOverAvailable(lines) {
     .filter(([, q, av]) => q > av + 1e-9); }
 
 /* ---------- the external auditor ---------- */
-const AUD_R = [['tb', 'ميزان المراجعة'], ['journal', 'دفتر اليومية'], ['sales', 'فواتير المبيعات'], ['purchases', 'فواتير المشتريات'], ['payments', 'سندات القبض والصرف'], ['assets', 'الأصول الثابتة']];
+const AUD_R = [['tb', 'ميزان المراجعة'], ['journal', 'دفتر اليومية'], ['sales', 'فواتير المبيعات'], ['purchases', 'فواتير المشتريات'], ['payments', 'سندات القبض والصرف'], ['assets', 'الأصول الثابتة'], ['changes', 'سجل تغييرات البيانات الرئيسية']];
 const AUD_COLS = {
+  changes: [['at', 'الوقت'], ['by', 'بواسطة'], ['action', 'الإجراء'], ['entity', 'السجل'], ['record', 'الاسم أو الرقم'], ['field', 'الحقل'], ['old', 'قبل'], ['new', 'بعد']],
   tb: [['code', 'الحساب'], ['name', 'اسم الحساب'], ['opening', 'رصيد أول المدة', 1], ['debit', 'مدين', 1], ['credit', 'دائن', 1], ['closing', 'رصيد آخر المدة', 1]],
   journal: [['no', 'رقم القيد'], ['date', 'التاريخ'], ['memo', 'البيان'], ['source', 'المصدر'], ['account', 'الحساب'], ['debit', 'مدين', 1], ['credit', 'دائن', 1]],
   sales: [['no', 'الفاتورة'], ['date', 'التاريخ'], ['customer', 'العميل'], ['subtotal', 'قبل الضريبة', 1], ['vat', 'الضريبة', 1], ['total', 'الإجمالي', 1], ['status', 'الحالة']],
@@ -188,7 +189,7 @@ async function auditorAccessCard(box) {
       { t: '', h: a => a.active && a.expires_on >= now ? `<button class="btn sm" data-axs="${a.id}">${esc(tr('إيقاف'))}</button>` : '' }], rows, { empty: 'لم تُمنح صلاحية لأي مدقق' })}`;
   const y = String(new Date().getFullYear() - 1);
   $('#axn', box).onclick = () => modal(tr('صلاحية اطلاع للمدقق الخارجي'), `<div class="fg">${field('المدقق أو المكتب', inp('aud', '', 'maxlength="120" required'))}${field('بريده الإلكتروني', inp('em', '', 'type="email" dir="ltr" required'))}
-      ${field('من تاريخ', `<input type="date" name="f" value="${y}-01-01" required>`)}${field('إلى تاريخ', `<input type="date" name="t" value="${y}-12-31" required>`)}${field('تنتهي الصلاحية في', `<input type="date" name="x" value="${CPM.addD(now, 60)}" min="${now}" required>`)}</div>`,
+      ${field('من تاريخ', `<input type="date" name="f" value="${fyStart(fyPrevEnd())}" required>`)}${field('إلى تاريخ', `<input type="date" name="t" value="${fyPrevEnd()}" required>`)}${field('تنتهي الصلاحية في', `<input type="date" name="x" value="${CPM.addD(now, 60)}" min="${now}" required>`)}</div>`,
     { onOk: async f => { if (f.t < f.f) throw new Error(tr('تاريخ النهاية قبل البداية'));
       await db.ins('audit_access', { company_id: S.cid, auditor: f.aud, email: f.em.trim().toLowerCase(), from_date: f.f, to_date: f.t, expires_on: f.x }); toast(tr('مُنحت الصلاحية')); auditorAccessCard(box); } });
   $$('[data-axs]', box).forEach(b => b.onclick = () => busy(b, async () => { await db.upd('audit_access', { id: 'eq.' + b.dataset.axs }, { active: false }); auditorAccessCard(box); }));

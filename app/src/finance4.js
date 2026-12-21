@@ -15,7 +15,7 @@ const dimRead = tr => { const o = {}; $$('[data-dim]', tr).forEach(s => { if (s.
 VIEWS['#/dims'] = async (page, arg, q) => {
   if (!can('je')) { page.innerHTML = `<p class="muted">${esc(tr('غير مصرح'))}</p>`; return; }
   await dimsLoad();
-  const slot = +((q && q.get('d')) || (S.dims[0] || {}).slot || 1), from = (q && q.get('from')) || today().slice(0, 4) + '-01-01', to = (q && q.get('to')) || today();
+  const slot = +((q && q.get('d')) || (S.dims[0] || {}).slot || 1), from = (q && q.get('from')) || fyStart(), to = (q && q.get('to')) || today();
   const cur = S.dims.find(d => d.slot === slot);
   const rep = cur ? await db.rpc('dim_report', { p_company: S.cid, p_slot: slot, p_from: from, p_to: to }).catch(() => []) : [];
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الأبعاد التحليلية'))}</h1><div class="muted">${esc(tr('حتى عشرة أبعاد خاصة بمنشأتك بجانب مركز التكلفة، مثل المنطقة أو القناة أو خط المنتج. تختار قيمها في سطور القيود اليدوية ومسوداتها، والقيد العكسي يحمل أبعاد أصله.'))}</div></div>

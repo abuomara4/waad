@@ -3174,6 +3174,83 @@ with sync_playwright() as pw:
     try: o.wait_for_function("document.querySelector('#app') && document.querySelector('#app').innerText.includes('انتهت صلاحية الرابط')", timeout=8000)
     except Exception: pass
     ok('انتهت صلاحية الرابط' in o.inner_text('#app'), 'an expired link shows a clear message instead of a blank page')
+    # ===== 0306: finance gaps, second round (its own company) =====
+    f6 = new_page(b); signup(f6, 'fin306@waad.test'); f6.wait_for_selector('#cf input[name=owner_phone]', timeout=20000)
+    f6.fill('#cf input[name=name]', 'منشأة المالية 0306'); f6.fill('#cf input[name=vat]', '300000000306003'); f6.fill('#cf input[name=owner_phone]', '0500000306'); f6.fill('#cf input[name=city]', 'الرياض'); f6.select_option('#cf select[name=size_band]', '11-50'); f6.select_option('#cf select[name=industry]', 'trade'); f6.check('#cf input[name=xfer]'); f6.click('#cb'); f6.wait_for_selector('#nav', timeout=20000)
+    c6 = sql("select id from public.companies where name = 'منشأة المالية 0306'")
+    sqlx("update public.companies set fy_end_month = 6 where id = '%s'" % c6)
+    sqlx("insert into public.parties(company_id, kind, name, vat_no) values ('%s','customer','عميل ضريبي 306','311111111306003')" % c6)
+    sqlx("insert into public.items(company_id, code, name, type, unit, sale_price) values ('%s','SV306','خدمة 306','service','ساعة',100)" % c6)
+    for i in range(1, 126):
+        sqlx("select public.post_journal('%s', '2025-07-01'::date + %d, 'قيد تجربة %d', 'manual', null, '[{\"a\":\"5300\",\"d\":%d},{\"a\":\"1120\",\"c\":%d}]')" % (c6, i % 60, i, i, i))
+    f6.reload(); f6.wait_for_selector('#nav', timeout=20000)
+    # journal: search and pages
+    go(f6, '#/journal'); f6.wait_for_selector('#jpg'); ok(f6.inner_text('#jn') == '125' and 'صفحة 1 من 2' in f6.inner_text('#jpg'), 'journal (0306): the full count and pages')
+    go(f6, '#/journal?min=77&max=77'); f6.wait_for_function("document.querySelector('#jn') && document.querySelector('#jn').textContent === '1'"); ok('قيد تجربة 77' in f6.inner_text('#page'), 'journal (0306): found by amount')
+    # chart: long codes and settings on the chart itself
+    go(f6, '#/coa'); f6.wait_for_selector('#na'); f6.click('#na'); f6.select_option('#dlg select[name=p]', '5000'); f6.fill('#dlg input[name=code]', '530010'); f6.fill('#dlg input[name=name]', 'إيجار المستودع'); modal_ok(f6)
+    f6.wait_for_selector('[data-am="530010"]'); f6.click('[data-am="530010"]'); f6.wait_for_selector('#dlg input[name=nm]'); f6.check('#dlg input[name=nm]'); modal_ok(f6)
+    f6.wait_for_function("[...document.querySelectorAll('#page tbody tr')].some(t => t.innerText.includes('530010') && t.innerText.includes('بلا قيد يدوي'))"); ok(True, 'chart (0306): a six-digit account added and set from the chart')
+    # trial balance, ledger, fiscal year
+    go(f6, '#/reports?r=tb&to=2025-12-31'); f6.wait_for_selector('#rb table'); ok(f6.input_value('#rf input[name=from]') == '2025-07-01' and f6.locator('#rb thead th').count() == 8 and '7,875.00' in f6.inner_text('#rb') and 'غير متوازن' not in f6.inner_text('#rb'), 'trial balance (0306): six columns from the start of the fiscal year')
+    go(f6, '#/reports?r=ledger&code=all&from=2025-07-01&to=2025-12-31'); f6.wait_for_selector('#rb table'); ok('ملخص الحسابات' in f6.inner_text('#rb') and '7,875.00' in f6.inner_text('#rb'), 'ledger (0306): every account with its summary')
+    go(f6, '#/periods'); f6.wait_for_selector('#yce'); ok(f6.input_value('#yce').endswith('-06-30'), 'year close (0306): proposes the end of the fiscal year')
+    go(f6, '#/zakat'); f6.wait_for_selector('#zt'); ok(f6.input_value('#zt').endswith('-06-30') and f6.input_value('#zf').endswith('-07-01'), 'zakat (0306): the fiscal year')
+    # ZATCA hold
+    sqlx("select public.zatca_onboarded('%s', 'sandbox', '1-Waad|2-1.0|3-e306', 'CERT', 'KEY', 'TOKEN', 'SECRET')" % c6)
+    uid6 = sql("select id from auth.users where email = 'fin306@waad.test'")
+    sqlx("select set_config('request.jwt.claim.sub', '%s', true), public.post_sales_invoice('%s', jsonb_build_object('party', (select id from public.parties where company_id = '%s' limit 1), 'date', public.riyadh_today(), 'due', public.riyadh_today(), 'lines', jsonb_build_array(jsonb_build_object('item', (select id from public.items where company_id = '%s' limit 1), 'qty', 1, 'price', 1000, 'vat', 15))))" % (uid6, c6, c6, c6))
+    v6 = sql("select id from public.sales_invoices where company_id = '%s'" % c6)
+    go(f6, '#/sales/' + v6); f6.wait_for_selector('#dprint'); ok(f6.is_disabled('#dsend') and 'مسودة' in f6.inner_text('#dprint') and f6.locator('[data-zheld]').count() == 1, 'e-invoice (0306): a tax invoice not cleared cannot be sent, only printed as a draft')
+    f6.evaluate("() => { window.print = () => { window._pt = document.querySelector('#printarea').innerText; window._pq = document.querySelectorAll('#printarea svg').length }; }"); f6.click('#dprint'); f6.wait_for_function('window._pt'); ok('غير معتمدة من زاتكا' in f6.evaluate('window._pt') and f6.evaluate('window._pq') == 0, 'e-invoice (0306): the draft says so and has no QR code')
+    sqlx("update public.zatca_docs set hash = 'h', pih = 'p' where doc_id = '%s'" % v6); sqlx("select public.zatca_result((select id from public.zatca_docs where doc_id = '%s'), 'rejected', '{}', null, null, 0, 'BR-KSA-1')" % v6)
+    go(f6, '#/home'); go(f6, '#/sales/' + v6); f6.wait_for_selector('#vd'); f6.click('#vd'); f6.fill('#dlg textarea[name=r]', 'رفضتها زاتكا'); f6.click('#mok'); f6.wait_for_selector('#df'); f6.wait_for_timeout(700)
+    ok(f6.input_value('#lb input[data-f=price]') == '1000' and 'بديلة عن' in f6.input_value('#df input[name=note]'), 'e-invoice (0306): a refused invoice is cancelled and a new one opens with its lines')
+    f6.click('#ds'); f6.wait_for_selector('#dprint'); v6b = f6.evaluate('location.hash').split('/')[-1]
+    sqlx("update public.zatca_docs set hash = 'h2', pih = 'h' where doc_id = '%s'" % v6b); sqlx("select public.zatca_result((select id from public.zatca_docs where doc_id = '%s'), 'cleared', '{}', '<Invoice/>', 'QRX', 0, null)" % v6b)
+    go(f6, '#/home'); go(f6, '#/sales/' + v6b); f6.wait_for_selector('#zxml')
+    with f6.expect_download() as dl6: f6.click('#zxml')
+    ok(f6.is_enabled('#dsend') and open(dl6.value.path()).read() == '<Invoice/>', 'e-invoice (0306): once cleared it is sent, and its XML downloads')
+    # aging in the company's buckets
+    go(f6, '#/reports?r=ar'); f6.wait_for_selector('#agb'); f6.fill('#agb', '45,120'); f6.click('#agbs'); f6.wait_for_function("document.querySelector('#rb thead') && document.querySelector('#rb thead').innerText.includes('46–120')"); ok('1,150.00' in f6.inner_text('#rb'), 'aging (0306): the company sets its own buckets')
+    # cost centres in levels, department budget
+    for cd, nm, par in [('SEC', 'قطاع أول', None), ('DEP', 'إدارة أولى', 'قطاع أول')]:
+        go(f6, '#/costcenters'); f6.wait_for_selector('#nc'); f6.click('#nc'); f6.fill('#dlg input[name=code]', cd); f6.fill('#dlg input[name=name]', nm)
+        if par: f6.select_option('#dlg select[name=parent]', label='SEC · ' + par)
+        f6.wait_for_function("document.querySelector('#dlg select[name=ou]').options.length > 1"); f6.select_option('#dlg select[name=ou]', index=1); modal_ok(f6); f6.wait_for_timeout(500)
+    ok('▾ قطاع أول' in f6.inner_text('#page'), 'cost centres (0306): a department under its sector')
+    go(f6, '#/budgetctl?t=sub'); f6.wait_for_selector('#brd'); f6.click('#brd'); f6.fill('#dlg input[name=y]', '2027'); modal_ok(f6); f6.wait_for_selector('a[href^="#/mybudget?id="]'); f6.locator('a[href^="#/mybudget?id="]').first.click()
+    f6.wait_for_selector('#mbg'); f6.fill('tr[data-a="5300"] [data-y]', '1000'); f6.click('#mbg'); f6.wait_for_selector('#mbo'); f6.click('#mbo'); f6.wait_for_selector('#dlg[open]'); f6.click('#mok') if f6.locator('#mok').count() else f6.locator('#dlg .pri').click()
+    f6.wait_for_function("document.querySelector('#page h1') && document.querySelector('#page h1').innerText.includes('معتمدة')"); ok(float(sql("select sum(v) s from public.budgets b, unnest(b.months) v where b.company_id = '%s'" % c6)) == 1000, 'department budgets (0306): submitted, approved and written into the budget')
+    go(f6, '#/budgetctl?t=cap'); f6.wait_for_selector('#cpn'); f6.click('#cpn'); f6.fill('#dlg input[name=a]', '50000'); modal_ok(f6); f6.wait_for_function("document.querySelector('#bcb').innerText.includes('50,000.00')"); ok(True, 'capital budget (0306): set and shown')
+    # currencies by day, one revaluation run
+    go(f6, '#/currencies'); f6.wait_for_selector('#ncu'); f6.click('#ncu'); f6.fill('#dlg input[name=code]', 'USD'); f6.fill('#dlg input[name=name]', 'دولار'); f6.fill('#dlg input[name=rate]', '3.75'); modal_ok(f6); f6.wait_for_selector('#cuf', state='attached')
+    rf6 = os.path.join(tempfile.mkdtemp(), 'rates.csv'); open(rf6, 'w', encoding='utf-8').write('العملة,التاريخ,السعر,المصدر\nUSD,2025-07-01,3.70,ملف\nUSD,2025-07-10,3.80,ملف\n')
+    f6.set_input_files('#cuf', rf6); f6.wait_for_function("document.querySelector('#cuh') && document.querySelector('#cuh').innerText.includes('3.8')"); ok(str(sql("select count(*) n from public.currency_rates where company_id = '%s'" % c6)) == '3', 'currencies (0306): the rates of many days from a file')
+    sqlx("insert into public.accounts(company_id, code, name, type, parent_code, is_header, currency) values ('%s','1125','بنك دولار','asset','1100',false,'USD')" % c6)
+    sqlx("select public.post_journal('%s', '2025-07-15', 'إيداع', 'manual', null, '[{\"a\":\"1125\",\"d\":3750},{\"a\":\"1120\",\"c\":3750}]')" % c6)
+    f6.reload(); f6.wait_for_selector('#nav', timeout=20000); go(f6, '#/fxacct'); f6.wait_for_selector('[data-fa="1125"]'); f6.fill('#fxd', '2025-07-31'); f6.wait_for_function("document.querySelector('[data-fx=USD]').value === '3.8'"); f6.fill('[data-fa="1125"]', '1000')
+    f6.click('#fxp'); f6.wait_for_function("!document.querySelector('#fxg').disabled"); f6.click('#fxg'); f6.wait_for_function("document.querySelector('#page').innerText.includes('فرق الحسابات')"); ok('50.00' in f6.inner_text('#page'), 'revaluation (0306): invoices and foreign accounts in one run, at the rate of the day')
+    # screens that only read
+    for h6, t6 in [('#/fs?t=int', 'القوائم المالية الأولية'), ('#/fs?t=notes', 'الأطراف ذات العلاقة'), ('#/books?b=tax', 'سجل الأصول الضريبي'), ('#/treasury', 'السيولة المتوقعة'), ('#/tax?t=tp', 'الملحق 7'), ('#/tax?t=set', 'م7'), ('#/changes', 'سجل تغييرات الحقول'), ('#/payrun', 'قالب ملف البنك'), ('#/assets', 'الطريقة')]:
+        go(f6, h6)
+        try: f6.wait_for_function("t => document.querySelector('#page').innerText.includes(t)", arg=t6 if t6 not in ('القوائم المالية الأولية', 'الطريقة') else ('الأولية الموجزة' if 'القوائم' in t6 else 'الأصول الثابتة'), timeout=12000); g6 = True
+        except Exception: g6 = False; print(h6, f6.inner_text('#page')[:300])
+        ok(g6 and f6.locator('#page .err').count() == 0, 'opens (0306): ' + h6)
+    go(f6, '#/books?b=tax'); f6.wait_for_selector('#tds'); f6.click('#tds'); f6.wait_for_function("document.querySelector('#bkt') && document.querySelector('#bkt').innerText.includes('المباني الثابتة')"); ok(f6.locator('[data-tgo]').count() == 5, 'tax book (0306): the five groups of Art. 17')
+    go(f6, '#/tax?t=vat'); f6.wait_for_selector('#vrc'); ok('16' in f6.inner_text('#vrb tfoot') and f6.inner_text('#vrb tbody tr:nth-child(2) .badge') == '1', 'VAT return (0306): each row carries its field number')
+    # the group's zakat return and the mapped statements
+    sqlx("insert into public.company_groups(name, owner) values ('مجموعة 306', '%s')" % uid6); g6 = sql("select id from public.company_groups where name = 'مجموعة 306'")
+    sqlx("insert into public.companies(name, vat_no) values ('تابعة 306', '300000000306103')"); d6 = sql("select id from public.companies where name = 'تابعة 306'")
+    sqlx("insert into public.members(company_id, user_id, role) values ('%s', '%s', 'owner')" % (d6, uid6)); sqlx("select public.seed_company('%s')" % d6)
+    sqlx("do $x$ begin perform set_config('waad.group', '1', true); update public.companies set group_id = '%s', fy_end_month = 6 where id in ('%s', '%s'); end $x$" % (g6, c6, d6))
+    f6.reload(); f6.wait_for_selector('#nav', timeout=20000); go(f6, '#/dash/group')
+    try:
+        f6.wait_for_selector('.gdv', timeout=15000); f6.select_option('.gdv', 'zakat'); f6.wait_for_selector('#gzs', timeout=15000); f6.click('#gzs'); f6.wait_for_selector('#gzf', timeout=15000); gz6 = True
+    except Exception: gz6 = False; print(f6.inner_text('#page')[:500])
+    ok(gz6 and sql("select status from public.group_zakat_returns where group_id = '%s'" % g6) == 'draft', 'group zakat (0306): one return for the wholly owned companies, calculated and saved')
+    if gz6: f6.select_option('.gdv', 'is'); f6.wait_for_function("/صافي الربح/.test((document.querySelector('#gbody') || {}).innerText || '')", timeout=15000); ok(True, 'group (0306): the consolidated income statement on the group chart opens')
+    ok(not f6.errors, 'finance second round (0306): no page errors ' + '; '.join(f6.errors)[:300]); f6.context.close()
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

@@ -3,23 +3,28 @@
 /* ----- 18. FX revaluation ----- */
 VIEWS['#/fxreval'] = async page => {
   if (!can('je')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
-  const [curs, done] = await Promise.all([db.get('currencies', { company_id: 'eq.' + S.cid, order: 'code' }), db.get('fx_revaluations', { company_id: 'eq.' + S.cid, order: 'date.desc', limit: 24 })]);
-  const me = new Date(); me.setDate(0); const lastMonthEnd = me.toISOString().slice(0, 10);
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('إعادة تقييم العملات الأجنبية'))}</h1><div class="muted">${esc(tr('الفواتير المفتوحة بعملة أجنبية تُقيَّم بسعر آخر الشهر؛ يُسجَّل الفرق غير المحقق ويُعكس في اليوم التالي، فيبقى الفرق الفعلي عند السداد.'))}</div></div></div>
+  const [curs, done, acc, runs] = await Promise.all([db.get('currencies', { company_id: 'eq.' + S.cid, order: 'code' }), db.get('fx_revaluations', { company_id: 'eq.' + S.cid, order: 'date.desc', limit: 24 }), accounts(), db.get('fx_runs', { company_id: 'eq.' + S.cid, order: 'date.desc', limit: 24 }).catch(() => [])]);
+  const me = new Date(); me.setDate(0); const lastMonthEnd = me.toISOString().slice(0, 10), fa = acc.filter(a => a.currency && !a.is_header && !a.inactive && !['1200', '2100'].includes(a.code));
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('إعادة تقييم العملات الأجنبية'))}</h1><div class="muted">${esc(tr('تشغيل واحد لكل تاريخ: الفواتير المفتوحة وحسابات البنوك والقروض بعملة أجنبية بالسعر نفسه. فرق الفواتير يُعكس في اليوم التالي ويبقى الفرق الفعلي عند السداد، وفرق الحسابات يبقى. أرصدة العملاء والموردين تُقيَّم من فواتيرها فقط، فلا يُقيَّم رصيد مرتين.'))}</div></div></div>
     ${curs.length ? `<div class="card"><div class="fg">${field('تاريخ التقييم', `<input type="date" id="fxd" value="${lastMonthEnd}" max="${today()}">`)}${curs.map(c => field(c.code + ' · ' + tr('سعر الصرف (ريال للوحدة)'), `<input type="number" step="0.000001" min="0" data-fx="${c.code}" value="${+c.rate}">`)).join('')}</div>
+      ${fa.length ? `<h2>${esc(tr('حسابات بعملة أجنبية'))}</h2><p class="small muted">${esc(tr('اكتب رصيد كل حساب بعملته من كشف البنك. الحساب المتروك فارغا لا يُقيَّم.'))}</p>${tbl([{ t: 'الحساب', h: a => `<span class="num">${esc(a.code)}</span> ${esc(a.name)}` }, { t: 'العملة', h: a => `<span class="num">${esc(a.currency)}</span>` }, { t: 'الرصيد بالعملة', h: a => `<input type="number" step="0.01" data-fa="${esc(a.code)}" style="max-width:160px" aria-label="${esc(tr('الرصيد بالعملة'))}">` }], fa, { page: false, search: false })}` : `<p class="small muted">${esc(tr('لا توجد حسابات بعملة أجنبية. حدد عملة الحساب من إعداداته في دليل الحسابات.'))}</p>`}
       <div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="fxp">${esc(tr('معاينة'))}</button><button class="btn pri" id="fxg" disabled>${esc(tr('ترحيل إعادة التقييم'))}</button></div><div id="fxv" style="margin-top:12px"></div></div>`
       : `<div class="note">${esc(tr('لا توجد عملات أجنبية. أضفها من «العملات» أولا.'))} <a href="#/currencies">${esc(tr('العملات'))}</a></div>`}
-    ${done.length ? `<div class="card"><h2>${esc(tr('عمليات سابقة'))}</h2>${tbl([{ t: 'التاريخ', h: x => fdate(x.date) }, { t: 'أرباح', r: 1, h: x => money(x.gain) }, { t: 'خسائر', r: 1, h: x => money(x.loss) }, { t: 'المستندات', r: 1, h: x => `<span class="num">${x.details.length}</span>` }], done, {})}</div>` : ''}`;
+    ${runs.length ? `<div class="card"><h2>${esc(tr('عمليات سابقة'))}</h2>${tbl([{ t: 'التاريخ', h: x => fdate(x.date) }, { t: 'فرق الفواتير', r: 1, h: x => money(x.doc_diff) }, { t: 'فرق الحسابات', r: 1, h: x => money(x.acct_diff) }], runs, {})}</div>`
+      : done.length ? `<div class="card"><h2>${esc(tr('عمليات سابقة'))}</h2>${tbl([{ t: 'التاريخ', h: x => fdate(x.date) }, { t: 'أرباح', r: 1, h: x => money(x.gain) }, { t: 'خسائر', r: 1, h: x => money(x.loss) }, { t: 'المستندات', r: 1, h: x => `<span class="num">${x.details.length}</span>` }], done, {})}</div>` : ''}`;
   if (!curs.length) return;
-  const rates = () => Object.fromEntries($$('[data-fx]', page).map(i => [i.dataset.fx, +i.value]));
-  $('#fxp', page).onclick = () => busy($('#fxp', page), async () => { try { const r = await db.rpc('fx_reval_preview', { p_company: S.cid, p_date: $('#fxd', page).value, p_rates: rates() });
+  const rates = () => Object.fromEntries($$('[data-fx]', page).map(i => [i.dataset.fx, +i.value])), day = () => $('#fxd', page).value;
+  const accs = () => $$('[data-fa]', page).filter(i => i.value !== '').map(i => ({ a: i.dataset.fa, fx: +i.value, rate: rates()[(fa.find(a => a.code === i.dataset.fa) || {}).currency] }));
+  const dayRates = async () => { const d = day(); for (const i of $$('[data-fx]', page)) { const r = await db.rpc('fx_rate_on', { p_company: S.cid, p_code: i.dataset.fx, p_day: d }).catch(() => null); if (r && day() === d) i.value = +r; } };
+  $('#fxd', page).onchange = () => { $('#fxg', page).disabled = true; $('#fxv', page).innerHTML = ''; dayRates(); }; dayRates();
+  $('#fxp', page).onclick = () => busy($('#fxp', page), async () => { try { const as = accs(), [r, x] = await Promise.all([db.rpc('fx_reval_preview', { p_company: S.cid, p_date: day(), p_rates: rates() }), as.length ? db.rpc('fx_acct_preview', { p_company: S.cid, p_date: day(), p_rows: as }) : []]);
     const g = r.filter(x => x.diff > 0).reduce((a, x) => a + n0(x.diff), 0), l = r.filter(x => x.diff < 0).reduce((a, x) => a - n0(x.diff), 0);
     $('#fxv', page).innerHTML = (r.length ? tbl([{ t: 'المستند', h: x => `${esc(tr(x.kind === 'sales' ? 'فاتورة مبيعات' : 'فاتورة مشتريات'))} <span class="num">${esc(x.no)}</span> <span class="small muted" data-nt>${esc(x.party)}</span>` },
       { t: 'المتبقي بالعملة', r: 1, h: x => `<span class="num">${moneyN(x.fx)} ${esc(x.currency)}</span>` }, { t: 'القيمة الحالية', r: 1, h: x => money(x.carrying) }, { t: 'بالسعر الجديد', r: 1, h: x => money(x.new) },
-      { t: 'الفرق', r: 1, h: x => `<b class="${x.diff >= 0 ? 'ok' : 'bad'}">${money(x.diff)}</b>` }], r, {}) : `<p class="muted">${esc(tr('لا توجد فروق صرف على المستندات المفتوحة'))}</p>`)
-      + (r.length ? `<p>${esc(tr('أرباح فروق صرف'))} <b class="ok">${money(g)}</b> · ${esc(tr('خسائر فروق صرف'))} <b class="bad">${money(l)}</b></p>` : '');
-    $('#fxg', page).disabled = !r.length; } catch (e) { toast(e.message); } });
-  $('#fxg', page).onclick = () => busy($('#fxg', page), async () => { try { await db.rpc('fx_revalue', { p_company: S.cid, p_date: $('#fxd', page).value, p_rates: rates() }); toast(tr('رُحّلت إعادة التقييم وعكسها')); route(); } catch (e) { toast(e.message); } });
+      { t: 'الفرق', r: 1, h: x => `<b class="${x.diff >= 0 ? 'ok' : 'bad'}">${money(x.diff)}</b>` }], r, {}) + `<p>${esc(tr('أرباح فروق صرف'))} <b class="ok">${money(g)}</b> · ${esc(tr('خسائر فروق صرف'))} <b class="bad">${money(l)}</b></p>` : `<p class="muted">${esc(tr('لا توجد فروق صرف على المستندات المفتوحة'))}</p>`)
+      + (x.length ? tbl([{ t: 'الحساب', h: r => `<span class="num">${esc(r.a)}</span> ${esc(r.name)}` }, { t: 'في الدفاتر', r: 1, h: r => money(r.gl) }, { t: 'بالسعر الجديد', r: 1, h: r => money(r.target) }, { t: 'الفرق', r: 1, h: r => money(r.diff) }], x, { page: false, search: false }) : '');
+    $('#fxg', page).disabled = !(r.length || x.some(y => Math.abs(n0(y.diff)) >= 0.01)); } catch (e) { toast(e.message); } });
+  $('#fxg', page).onclick = () => busy($('#fxg', page), async () => { try { await db.rpc('fx_run', { p_company: S.cid, p_date: day(), p_rates: rates(), p_rows: accs() }); toast(tr('رُحّلت إعادة التقييم وعكسها')); route(); } catch (e) { toast(e.message); } });
 };
 
 /* ----- 19. cost allocation ----- */
@@ -61,7 +66,7 @@ const RATIOS = [['current', 'نسبة التداول', 'الأصول المتد�
   ['inventory_turnover', 'معدل دوران المخزون', 'تكلفة المبيعات ÷ المخزون.', 'x'], ['dio', 'أيام بقاء المخزون', 'المخزون ÷ تكلفة المبيعات × أيام الفترة.', 'd']];
 VIEWS['#/ratios'] = async (page, arg, q) => {
   if (!can('reports')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
-  const from = (q && q.get('from')) || today().slice(0, 4) + '-01-01', to = (q && q.get('to')) || today();
+  const from = (q && q.get('from')) || fyStart(), to = (q && q.get('to')) || today();
   const r = await db.rpc('fin_ratios', { p_company: S.cid, p_from: from, p_to: to }), u = { x: '', '%': '%', d: ' ' + tr('يوما') };
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('النسب المالية'))}</h1><div class="muted">${esc(tr('السيولة والربحية والمديونية والنشاط من دفاترك. الأرصدة حتى نهاية الفترة، والإيرادات والمصروفات خلالها.'))}</div></div>
       <form id="raf" class="row" style="gap:6px"><input type="date" name="from" value="${from}" aria-label="${esc(tr('من'))}"><input type="date" name="to" value="${to}" aria-label="${esc(tr('إلى'))}"><button class="btn">${esc(tr('عرض'))}</button></form></div>

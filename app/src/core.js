@@ -324,7 +324,7 @@ let zatcaTimer = null;
 function zatcaKick() {
   clearTimeout(zatcaTimer);
   zatcaTimer = setTimeout(() => { if (DEMO || !S.session || !S.cid) return;   // the public demo saves nothing and has no server (speed review: a CSP error on every open)
-    fetch(CFG.url + '/functions/v1/zatca', { method: 'POST', headers: { apikey: CFG.key, Authorization: 'Bearer ' + S.session.access_token, 'Content-Type': 'application/json' },
+    fetch(CFG.url + '/functions/v1/zatca', { method: 'POST', keepalive: true, headers: { apikey: CFG.key, Authorization: 'Bearer ' + S.session.access_token, 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'process', company: S.cid }) }).catch(() => {}); }, 1500);
 }
 const authApi = {
@@ -855,6 +855,7 @@ async function loadContext(pre) {
   // linked = the company's unit or any branch's unit (0139)
   S.zatcaOn = isFin() && (!!(zs[0] && zs[0].enabled) || zu.length > 0);
   if (S.zatcaOn) zatcaKick();
+  if (!loadContext.zt) loadContext.zt = setInterval(() => { if (S.zatcaOn && S.session && navigator.onLine !== false) zatcaKick(); }, 10 * 60000);   // 0306: what waits goes again every 10 minutes while the system is open
   return true;
 }
 // Google / Microsoft sign-in for owners and admins (e-mail accounts, not staff numbers; on the staff screen too, labelled «دخول الإدارة»).
@@ -1065,7 +1066,7 @@ const MOD_ROUTES = {
   sales: ['commissions', 'giftcards', 'customer', 'quotes', 'orders', 'deliveries', 'sales', 'crm', 'crmlost', 'marketing', 'pos', 'recurring', 'agreements', 'dunning', 'pricelists', 'tickets', 'subscriptions', 'bookings', 'csat', 'forecast', 'mydeliveries', 'kb', 'rma', 'cscontracts', 'complaints', 'csdash', 'cssetup'],
   purch: ['supscore', 'purchreq', 'porders', 'receipts', 'purchases', 'rfq', 'supinbox', 'landed', 'payrun', 'supqual', 'expedite', 'rts', 'itemsup', 'pplan', 'spendx', 'purchmatrix', 'catalog', 'committee'],
   stock: ['labels', 'items', 'warehouses', 'transfers', 'counts', 'expiry', 'reorder', 'serials', 'mfg', 'demand', 'consignment', 'quality', 'maintenance'],
-  finance: ['contractrev', 'ecl', 'invwd', 'expensepolicy', 'payments', 'journal', 'reports', 'coa', 'bankrec', 'cheques', 'petty', 'mypetty', 'currencies', 'opening', 'assets', 'costcenters', 'budgets', 'periods', 'bankmatch', 'prepaid', 'monthclose', 'facilities', 'zakat', 'spend', 'deferred', 'wht', 'fxreval', 'allocation', 'ratios', 'leaveprov', 'scenarios', 'fs', 'eosprov', 'assetops', 'closetasks', 'subledger', 'books', 'auditpack', 'budgetctl', 'treasury', 'fxacct', 'bankrules', 'netting', 'vendorrec'],
+  finance: ['contractrev', 'ecl', 'invwd', 'expensepolicy', 'payments', 'journal', 'reports', 'coa', 'bankrec', 'cheques', 'petty', 'mypetty', 'currencies', 'opening', 'assets', 'costcenters', 'budgets', 'periods', 'bankmatch', 'prepaid', 'monthclose', 'facilities', 'zakat', 'spend', 'deferred', 'wht', 'fxreval', 'allocation', 'ratios', 'leaveprov', 'scenarios', 'fs', 'eosprov', 'assetops', 'closetasks', 'subledger', 'books', 'auditpack', 'budgetctl', 'treasury', 'fxacct', 'mybudget', 'bankrules', 'netting', 'vendorrec'],
   proj: ['projects', 'mytime', 'resources'] };
 const VIEW_ONLY = { employees: 'hr_emp', docs: 'hr_emp', att: 'hr_att', leavecal: 'hr_att', payroll: 'hr_pay', penalties: 'hr_disc', reviews: 'hr_disc' };
 function viewOnlyPage(path) { const r = String(path || '').split('/')[1]; if ((r === 'payroll' && hrCan('hr_pay_prep')) || (r === 'att' && hrCan('hr_att_edit'))) return false; return !!VIEW_ONLY[r] && !isHR() && !has('owner', 'admin', 'finance') && hrCan(VIEW_ONLY[r]); }
@@ -1182,7 +1183,6 @@ function navItems() {
     if (can('reports')) it.push({ h: '#/subledger', t: 'تسوية الأستاذ المساعد' }, { h: '#/books', t: 'الدفاتر الزكوية والضريبية' }, { h: '#/auditpack', t: 'حزمة المدقق الخارجي' });
     if (can('reports') || can('coa')) it.push({ h: '#/budgetctl', t: 'رقابة الموازنة' });
     if (can('reports') || can('je')) it.push({ h: '#/treasury', t: 'الخزينة والسيولة' });
-    if (can('je')) it.push({ h: '#/fxacct', t: 'إعادة تقييم الحسابات بالعملات' });
     if (can('jepost')) it.push({ h: '#/bankrules', t: 'قواعد المطابقة البنكية' });
     if (can('sales') || can('purch')) it.push({ h: '#/netting', t: 'المقاصة وخصم السداد المبكر' });
     if (can('purch')) it.push({ h: '#/vendorrec', t: 'مطابقة كشف المورد' });
@@ -1358,7 +1358,7 @@ const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveri
   ['التواصل مع الموظفين', ['#/announcements', '#/surveys', '#/grievances', '#/exitresults']],
   ['الموظفون والمستندات', ['#/employees', '#/docs', '#/org']],
   ['الوافدون والتوطين', ['#/nitaqat', '#/expats', '#/govfees', '#/housing', '#/travel']],
-  ['الأصول والإيجارات', ['#/assets', '#/assetops', '#/leases']], ['الموازنات', ['#/budgets', '#/budgetctl', '#/scenarios']], ['العملات', ['#/currencies', '#/fxreval', '#/fxacct']],
+  ['الأصول والإيجارات', ['#/assets', '#/assetops', '#/leases']], ['الموازنات', ['#/budgets', '#/budgetctl', '#/scenarios']], ['العملات', ['#/currencies', '#/fxreval']],
   ['التسويات الدورية', ['#/prepaid', '#/deferred', '#/leaveprov', '#/eosprov', '#/contractrev', '#/ecl', '#/invwd']], ['الشيكات والعهد', ['#/cheques', '#/petty']], ['الذمم والمقاصة', ['#/netting', '#/vendorrec']], ['الخزينة', ['#/treasury', '#/facilities']], ['الرقابة والتدقيق', ['#/sod', '#/auditpack']], ['الضرائب والزكاة', ['#/tax', '#/wht', '#/zakat', '#/books']],
   ['خدمة العملاء', ['#/tickets', '#/webchat', '#/fieldjobs', '#/kb', '#/rma', '#/cscontracts', '#/complaints', '#/csdash', '#/cssetup']], ['الأسعار والعروض', ['#/pricelists', '#/promos', '#/giftcards']],
   ['التخزين والتجهيز', ['#/bins', '#/picking']], ['التصنيع', ['#/mfg', '#/workcenters']]];
@@ -1443,6 +1443,10 @@ async function loadNotifs() {
     (md || []).forEach(r => add(tr(r.status === 'approved' ? 'اعتُمد طلبك، أصدر المستند من «طلباتي»' : 'رُفض طلبك، افتحه لترى السبب') + ' — ' + tr(AP_TYPES[r.doc_type] || r.doc_type) + ' ' + r.no, '#/docappr?t=mine', { at: r.decided_at, hot: r.status === 'approved' ? 1 : 0, ok: r.status === 'approved' })); }
   if ((has('owner', 'admin', 'finance') || (has('accountant') && can('reports'))) && modOn('finance')) (await safe(db.rpc('filing_calendar', { p_company: S.cid })) || [])   // 0211: filings due within 10 days
     .filter(d => !d.open && d.days <= 10).forEach(d => add(tr({ vat: 'إقرار ضريبة القيمة المضافة', zakat: 'إقرار الزكاة', wht: 'توريد ضريبة الاستقطاع' }[d.kind]) + ' ' + tr('آخر موعده') + ' ' + d.due, '#/mybooks', { hot: 1 }));
+  // 0306: my department's budget to submit, or submitted budgets waiting for finance
+  if (modOn('finance') && (S.emp || isFin())) { const bs = (await safe(db.rpc('budget_subs_list', { p_company: S.cid })) || []).filter(b => b.open);
+    bs.filter(b => b.mine && ['todo', 'returned'].includes(b.status)).forEach(b => add(tr(b.status === 'returned' ? 'أعادت المالية موازنتك للتعديل' : 'ارفع موازنة قسمك') + ': ' + b.cc_name + (b.due ? ' · ' + b.due : ''), '#/mybudget?id=' + b.id, { hot: 1 }));
+    const wb = has('owner', 'admin', 'finance') ? bs.filter(b => b.status === 'submitted').length : 0; if (wb) add(wb + ' ' + tr('موازنات أقسام بانتظار اعتمادك'), '#/budgetctl?t=sub', { hot: 1 }); }
   if (can('vat') || can('reports')) (await safe(db.rpc('tax_alerts', { p_company: S.cid })) || []).forEach(a => add(tr({ csid: 'شهادة الربط مع فاتورة تنتهي', assess: 'آخر موعد للاعتراض على ربط', whtcert: 'شهادة إقامة ضريبية لمورد تنتهي', zakatcert: 'الشهادة الزكوية تنتهي' }[a.kind] || a.kind) + ' ' + a.due, '#/tax', { hot: a.days <= 7 ? 1 : 0 }));   // 0283
   if (has('owner')) { const xr = await safe(db.get('export_requests', { company_id: 'eq.' + S.cid, status: 'eq.pending', select: 'id' }));   // 0210
     if (xr && xr.length) add(tr('فريق وعد يطلب موافقتك على تصدير بيانات المنشأة'), '#/settings?exp=1', { hot: 1 }); }

@@ -13,8 +13,9 @@ const ZK_RULE = { base: 'الوعاء = الإضافات − الحسميات', 
 VIEWS['#/zakat'] = async (page, arg, q) => {
   if (!can('reports')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالية.'))}</div>`; return; }
   // the last full year by default; a company whose books start this year opens on this year to date (the trial: an empty last year)
-  const cy = +today().slice(0, 4), past = (q.get('f') || q.get('t')) ? [] : await db.get('journal_entries', { company_id: 'eq.' + S.cid, date: 'lt.' + cy + '-01-01', select: 'id', limit: 1 }).catch(() => [1]);
-  const y = past.length || q.get('f') ? cy - 1 : cy, from = q.get('f') || `${y}-01-01`, to = q.get('t') || (y === cy ? today() : `${y}-12-31`);
+  // 0306: the company's own fiscal year (fy_end_month), not the calendar one
+  const past = (q.get('f') || q.get('t')) ? [] : await db.get('journal_entries', { company_id: 'eq.' + S.cid, date: 'lt.' + fyStart(), select: 'id', limit: 1 }).catch(() => [1]);
+  const to = q.get('t') || (past.length ? fyPrevEnd() : today()), from = q.get('f') || fyStart(to);
   const inp0 = await db.rpc('zakat_inputs', { p_company: S.cid, p_from: from, p_to: to });
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الزكاة التقديرية'))}</h1><div class="muted">${esc(tr('تقدير استرشادي لزكاة المنشأة من دفاترها وفق اللائحة التنفيذية لجباية الزكاة (1445هـ). عدّل أي رقم قبل الحساب؛ الإقرار الرسمي يُقدَّم في بوابة هيئة الزكاة والضريبة والجمارك.'))}</div></div>
       <div class="row" style="gap:6px"><input type="date" id="zf" value="${esc(from)}" aria-label="${esc(tr('بداية السنة المالية'))}" style="width:auto"><input type="date" id="zt" value="${esc(to)}" aria-label="${esc(tr('نهاية السنة المالية'))}" style="width:auto"></div></div>

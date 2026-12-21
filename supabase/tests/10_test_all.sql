@@ -9519,8 +9519,8 @@ update public.parties set related_party = true, related_relation = 'شركة ش�
 select set_config('request.jwt.claim.sub', :'u283o', false); set role authenticated;
 select t.err($$select public.tp_save('$$ || :'c283' || $$', jsonb_build_object('year', 2026, 'party', '$$ || :'s283' || $$', 'kind', 'loan', 'amount', 1))$$, 'ذا علاقة', 'tax (0283): controlled transactions are with related parties only');
 select public.tp_save(:'c283', jsonb_build_object('year', extract(year from current_date)::int, 'party', :'sx283', 'kind', 'loan', 'amount', 7000000, 'method', 'CUP')) \g /dev/null
-select t.ok((select (x->>'disclosure_required')::boolean and not (x->>'files_required')::boolean and (x->>'total')::numeric >= 7000000 from (select public.tp_disclosure(:'c283', extract(year from current_date)::int) x) q),
-  'tax (0283): controlled transactions over the disclosure threshold need the disclosure form (not yet the master/local files)');
+select t.ok((select (x->>'disclosure_required')::boolean and (x->>'files_required')::boolean and not (x->'rules'->>'zakat_only')::boolean and (x->>'total')::numeric >= 7000000 from (select public.tp_disclosure(:'c283', extract(year from current_date)::int) x) q),
+  'tax (0283, corrected by 0306): a mixed payer files the disclosure form, and above 6 million the master and local files too');
 reset role;
 -- permissions
 select set_config('request.jwt.claim.sub', :'u283s', false); set role authenticated;
@@ -13601,6 +13601,283 @@ select t.ok(not has_function_privilege('authenticated', 'public.hr5_push_due()',
 select t.ok((select count(*) >= 0 from public.hr5_push_due()), 'phone alerts (0305): dues and wages past their date');
 select set_config('request.jwt.claim.sub', :'u_owner', false);
 delete from public.holidays where company_id = :'cid' and day in ('2031-03-05', '2031-03-09');
+
+-- ===== 0306: finance gaps, second round =====
+reset role; select set_config('request.jwt.claim.sub', '', false);
+-- pure rules
+select t.ok(public.zatca_held('standard', 'pending', null) and public.zatca_held('standard', 'error', null) and public.zatca_held('standard', 'rejected', null) and not public.zatca_held('standard', 'cleared', null)
+  and not public.zatca_held('standard', 'warning', 'ملاحظة') and public.zatca_held('standard', 'warning', 'سبق إرسال المستند ولم تصل نسخته المعتمدة من زاتكا') and not public.zatca_held('simplified', 'pending', null), 'e-invoice (0306): a tax invoice is held until ZATCA clears it, a simplified one is not');
+select t.ok(public.tp_rules(100, 100, '2025-01-01') = '{"zakat_only":true,"disclosure_required":true,"limit":48000000,"files":"no"}'::jsonb and public.tp_rules(60000000, 100, '2025-01-01')->>'files' = 'optional' and public.tp_rules(60000000, 100, '2027-01-01')->>'files' = 'required'
+  and public.tp_rules(100000000, 100, '2025-01-01')->>'files' = 'required' and public.tp_rules(6000000, 75, '2025-01-01')->>'files' = 'no' and public.tp_rules(6000001, 75, '2025-01-01')->>'files' = 'required' and not (public.tp_rules(0, 100, '2025-01-01')->>'disclosure_required')::boolean,
+  'transfer pricing (0306): the disclosure form always, the files by payer and amount (guide, 3rd edition, annex 7)');
+select t.ok(public.tax_pool_year(0, 1000, 0, 0, 0, 25) = '{"base":500,"excess":0,"dep":125,"close":375}'::jsonb and (public.tax_pool_year(375, 0, 1000, 0, 0, 25)->>'dep')::numeric = 218.75
+  and (public.tax_pool_year(100, 0, 0, 1000, 0, 25)->>'excess')::numeric = 400 and (public.tax_pool_year(100, 0, 0, 1000, 0, 25)->>'dep')::numeric = 0, 'tax depreciation (0306): Art. 17, half of the additions this year and half next, proceeds above the pool are income');
+
+insert into auth.users(id, email) values ('00000000-0000-0000-0306-000000000001', 'o306@test'), ('00000000-0000-0000-0306-000000000002', 'f306@test'), ('00000000-0000-0000-0306-000000000003', 'm306@test'), ('00000000-0000-0000-0306-000000000004', 's306@test'), ('00000000-0000-0000-0306-000000000005', 'x306@test.sa');
+\set u306o '00000000-0000-0000-0306-000000000001'
+\set u306f '00000000-0000-0000-0306-000000000002'
+\set u306m '00000000-0000-0000-0306-000000000003'
+\set u306s '00000000-0000-0000-0306-000000000004'
+\set u306x '00000000-0000-0000-0306-000000000005'
+select set_config('request.jwt.claim.sub', :'u306o', false); set role authenticated;
+select public.create_company('منشأة اختبار 0306', '300000000306003', '1010306000') as c306 \gset
+reset role;
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, housing, transport) values (:'c306', 'F1', 'مدير القسم', '2024-01-01', 9000, 0, 0) returning id as e306 \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c306', :'u306f', 'finance', null), (:'c306', :'u306m', 'employee', :'e306'), (:'c306', :'u306s', 'accountant', null);
+insert into public.member_perms(company_id, user_id, perm) values (:'c306', :'u306s', 'sales');
+update public.companies set fy_end_month = 6 where id = :'c306';
+insert into public.parties(company_id, kind, name, vat_no) values (:'c306', 'customer', 'عميل ضريبي', '311111111106003') returning id as k306 \gset
+insert into public.parties(company_id, kind, name) values (:'c306', 'customer', 'عميل فرد') returning id as k306b \gset
+insert into public.parties(company_id, kind, name, iban) values (:'c306', 'supplier', 'مورد أجنبي', null) returning id as s306 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c306', 'SV', 'خدمة', 'service', 'ساعة', 100) returning id as i306 \gset
+
+-- cost centres in levels
+select set_config('request.jwt.claim.sub', :'u306f', false); set role authenticated;
+select public.cc_save(:'c306', '{"code":"OPS","name":"قطاع التشغيل"}') as cc306 \gset
+select public.cc_save(:'c306', jsonb_build_object('code', 'OPS1', 'name', 'إدارة أولى', 'parent', :'cc306')) as cc306a \gset
+select public.cc_save(:'c306', jsonb_build_object('code', 'OPS11', 'name', 'قسم أول', 'parent', :'cc306a')) as cc306b \gset
+select t.ok(cardinality(public.cc_sub(:'c306', :'cc306')) = 3 and cardinality(public.cc_sub(:'c306', :'cc306b')) = 1, 'cost centres (0306): sector, department, section');
+select t.err($$select public.cc_save('$$ || :'c306' || $$', jsonb_build_object('id', '$$ || :'cc306' || $$', 'code', 'OPS', 'name', 'قطاع التشغيل', 'parent', '$$ || :'cc306b' || $$'))$$, 'لا يتبع نفسه', 'cost centres (0306): no circle');
+select public.budget_save(:'c306', 2025, :'cc306b', '[{"a":"5300","m":[100,100,100,100,100,100,100,100,100,100,100,100]}]') \g /dev/null
+select public.budget_save(:'c306', 2025, :'cc306a', '[{"a":"5200","m":[10,10,10,10,10,10,10,10,10,10,10,10]}]') \g /dev/null
+reset role;
+select public.post_journal(:'c306', '2025-05-10', 'رأس المال', 'manual', null, '[{"a":"1120","d":100000},{"a":"3100","c":100000}]') \g /dev/null
+select public.post_journal(:'c306', '2025-07-05', 'إيراد خدمات يوليو', 'manual', null, jsonb_build_array(jsonb_build_object('a','1120','d',500), jsonb_build_object('a','4100','c',500,'cc',:'cc306a'))) \g /dev/null
+select public.post_journal(:'c306', '2025-08-01', 'إيجار 50% من المكتب', 'manual', null, jsonb_build_array(jsonb_build_object('a','5300','d',200,'cc',:'cc306b'), jsonb_build_object('a','1120','c',200))) \g /dev/null
+select set_config('request.jwt.claim.sub', :'u306f', false); set role authenticated;
+select t.ok((select budget = 1200 and actual = 200 from public.budget_report(:'c306', 2025, :'cc306', 12) where code = '5300') and (select budget = 120 from public.budget_report(:'c306', 2025, :'cc306', 12) where code = '5200'), 'cost centres (0306): a sector''s budget and actual add up the centres under it');
+select public.budget_save(:'c306', 2025, :'cc306', '[{"a":"5300","m":[1000,0,0,0,0,0,0,0,0,0,0,0]}]') \g /dev/null
+select t.ok((select budget = 1000 from public.budget_report(:'c306', 2025, :'cc306', 12) where code = '5300'), 'cost centres (0306): its own line wins, never counted twice');
+reset role;
+select t.ok((public.budget_position(:'c306', :'cc306b', '5300', 0, '2025-08-10')->>'actual')::numeric = 200, 'cost centres (0306): spend counted once against the centre''s own budget');
+select set_config('request.jwt.claim.sub', :'u306f', false); set role authenticated;
+
+-- six-column trial balance, levels, fiscal year
+select public.trial_balance_full(:'c306', '2025-07-01', '2025-12-31') as tb306 \gset
+select t.ok((select (x->>'odr')::numeric = 100000 and (x->>'dr')::numeric = 500 and (x->>'cr')::numeric = 200 and (x->>'cdr')::numeric = 100300 from jsonb_array_elements(:'tb306'::jsonb->'rows') x where x->>'code' = '1120')
+  and (select sum((x->>'odr')::numeric) = sum((x->>'ocr')::numeric) and sum((x->>'dr')::numeric) = sum((x->>'cr')::numeric) and sum((x->>'cdr')::numeric) = sum((x->>'ccr')::numeric) from jsonb_array_elements(:'tb306'::jsonb->'rows') x), 'trial balance (0306): opening, movement and closing, each side equal');
+select t.ok((select count(*) = count(*) filter (where (x->>'level')::int = 1) and bool_or(x->>'code' = '1000' and (x->>'cdr')::numeric = 100300) from jsonb_array_elements(public.trial_balance_full(:'c306', '2025-07-01', '2025-12-31', null, null, 1)->'rows') x), 'trial balance (0306): added up at the first level of the chart');
+select t.ok((select sum((x->>'dr')::numeric) = 200 and sum((x->>'cr')::numeric) = 500 from jsonb_array_elements(public.trial_balance_full(:'c306', '2025-07-01', '2025-12-31', null, :'cc306')->'rows') x), 'trial balance (0306): of a cost centre and what is under it');
+
+-- general ledger
+select public.general_ledger(:'c306', jsonb_build_object('from', '2025-07-01', 'to', '2025-12-31', 'codes', '["1120"]'::jsonb)) as gl306 \gset
+select t.ok((:'gl306'::jsonb->>'total')::int = 2 and (:'gl306'::jsonb->'accounts'->0->>'open')::numeric = 100000 and (:'gl306'::jsonb->'accounts'->0->>'close')::numeric = 100300 and (:'gl306'::jsonb->'rows'->1->>'balance')::numeric = 100300, 'ledger (0306): opening, running balance and closing of one account');
+select t.ok((public.general_ledger(:'c306', '{"from":"2025-01-01","to":"2025-12-31"}')->>'total')::int = 6 and (public.general_ledger(:'c306', '{"from":"2025-01-01","to":"2025-12-31"}', 4, 1)->'rows'->0->>'balance') is not null
+  and jsonb_array_length(public.general_ledger(:'c306', '{"from":"2025-01-01","to":"2025-12-31"}', 4, 1)->'rows') = 1, 'ledger (0306): every account, a page at a time with the balance carried');
+select t.ok((public.general_ledger(:'c306', jsonb_build_object('from', '2025-01-01', 'to', '2025-12-31', 'cc', :'cc306'))->>'total')::int = 2 and (select count(*) = (public.general_ledger(:'c306', '{"from":"2025-01-01","to":"2025-12-31","codes":["5000"]}')->>'total')::int from (values (1)) v), 'ledger (0306): by cost centre with its sections, and a header account opens what is under it');
+
+-- journal search
+select t.ok((public.journal_search(:'c306', '{"q":"50%"}')->>'total')::int = 1 and (public.journal_search(:'c306', '{"min":"500","max":"500"}')->>'total')::int = 1 and (public.journal_search(:'c306', '{"acc":"5000"}')->>'total')::int = 1
+  and (public.journal_search(:'c306', '{"from":"2025-07-01","to":"2025-07-31"}')->'rows'->0->>'amount')::numeric = 500 and (public.journal_search(:'c306', jsonb_build_object('cc', :'cc306'))->>'total')::int = 2, 'journal (0306): found by text, amount, account, date and centre');
+select t.ok((select (r->>'total')::int = 3 and jsonb_array_length(r->'rows') = 1 from (select public.journal_search(:'c306', '{}', 1, 1) r) z), 'journal (0306): pages with the full count');
+reset role; select set_config('request.jwt.claim.sub', :'u306x', false); set role authenticated;
+select t.err($$select public.journal_search('$$ || :'c306' || $$', '{}')$$, '42501|غير مصرح', 'journal (0306): closed to outsiders');
+select t.err($$select public.general_ledger('$$ || :'c306' || $$', '{"from":"2025-01-01","to":"2025-12-31"}')$$, '42501|غير مصرح', 'ledger (0306): closed to outsiders');
+reset role;
+
+-- e-invoices: held, refused, cancelled inside the books
+update public.zatca_settings set enabled = false where company_id = :'c306';
+select public.zatca_onboarded(:'c306', 'sandbox', '1-Waad|2-1.0|3-306', 'CERT', 'KEY', 'TOKEN', 'SECRET');
+select set_config('request.jwt.claim.sub', :'u306o', false); set role authenticated;
+select public.portal_link_get(:'k306') as pl306 \gset
+select public.post_sales_invoice(:'c306', jsonb_build_object('party', :'k306', 'date', public.riyadh_today(), 'due', public.riyadh_today(), 'lines', jsonb_build_array(jsonb_build_object('item', :'i306', 'qty', 1, 'price', 1000, 'vat', 15)))) as v306 \gset
+reset role;
+select t.ok((select inv_type = 'standard' and status = 'pending' from public.zatca_docs where doc_id = :'v306') and jsonb_array_length(public.portal_view(:'pl306')->'invoices') = 0, 'e-invoice (0306): an invoice not cleared yet is not on the customer''s link');
+select set_config('request.jwt.claim.sub', :'u306o', false); set role authenticated;
+select t.err($$select public.void_sales_invoice('$$ || :'v306' || $$', 'خطأ في البيانات')$$, 'لا تُلغى', 'e-invoice (0306): one waiting for ZATCA is not cancelled');
+reset role;
+update public.zatca_docs set hash = 'h', pih = 'p' where doc_id = :'v306';
+select public.zatca_result((select id from public.zatca_docs where doc_id = :'v306'), 'rejected', '{}', null, null, 0, 'BR-KSA-1');
+select t.ok(jsonb_array_length(public.portal_view(:'pl306')->'invoices') = 0, 'e-invoice (0306): nor is a refused one');
+select set_config('request.jwt.claim.sub', :'u306o', false); set role authenticated;
+select t.ok((select not (c->>'ok')::boolean from jsonb_array_elements(public.month_close_status(:'c306', public.riyadh_today())->'checks') c where c->>'k' = 'zatca'), 'e-invoice (0306): the refused invoice holds the month''s close');
+select public.void_sales_invoice(:'v306', 'رفضتها زاتكا');
+select t.ok((select status = 'void' from public.sales_invoices where id = :'v306') and (select status = 'rejected' and hash = 'h' from public.zatca_docs where doc_id = :'v306')
+  and (select coalesce(sum(debit - credit), 0) = 0 from public.journal_lines where company_id = :'c306' and account_code = '2200')
+  and (select (c->>'ok')::boolean from jsonb_array_elements(public.month_close_status(:'c306', public.riyadh_today())->'checks') c where c->>'k' = 'zatca'), 'e-invoice (0306): a refused tax invoice is reversed in the books, its chain line untouched, and the close goes on');
+select public.post_sales_invoice(:'c306', jsonb_build_object('party', :'k306', 'date', public.riyadh_today() - 200, 'due', public.riyadh_today() - 200, 'lines', jsonb_build_array(jsonb_build_object('item', :'i306', 'qty', 1, 'price', 1000, 'vat', 15)))) as v306b \gset
+select public.post_sales_invoice(:'c306', jsonb_build_object('party', :'k306b', 'date', public.riyadh_today() - 40, 'due', public.riyadh_today() - 40, 'lines', jsonb_build_array(jsonb_build_object('item', :'i306', 'qty', 2, 'price', 100, 'vat', 15)))) as v306c \gset
+reset role;
+update public.zatca_docs set hash = 'h2', pih = 'h' where doc_id = :'v306b';
+select public.zatca_result((select id from public.zatca_docs where doc_id = :'v306b'), 'cleared', '{}', '<Invoice/>', 'QR', 0, null);
+select t.ok(jsonb_array_length(public.portal_view(:'pl306')->'invoices') = 1, 'e-invoice (0306): cleared, it reaches the customer');
+select set_config('request.jwt.claim.sub', :'u306s', false); set role authenticated;
+select t.ok((select xml = '<Invoice/>' from public.zatca_docs where doc_id = :'v306b'), 'e-invoice (0306): the stamped XML can be downloaded');
+
+-- aging
+select public.aging_more(:'c306', 'sales', public.riyadh_today()) as ag306 \gset
+select t.ok(:'ag306'::jsonb->'buckets' = '[30,60,90,180,365]'::jsonb and (select (x->'amounts'->>4)::numeric = 1150 and (x->>'net')::numeric = 1150 from jsonb_array_elements(:'ag306'::jsonb->'rows') x where (x->>'id')::uuid = :'k306')
+  and (select (x->'amounts'->>1)::numeric = 230 from jsonb_array_elements(:'ag306'::jsonb->'rows') x where (x->>'id')::uuid = :'k306b'), 'aging (0306): 200 days late falls in 181–365, 40 days in 31–60');
+select t.ok((select sum((x->>'net')::numeric) from jsonb_array_elements(:'ag306'::jsonb->'rows') x) = (select sum(net) from public.aging(:'c306', 'sales', public.riyadh_today())) and jsonb_array_length(public.aging_more(:'c306', 'sales', public.riyadh_today(), 'rep')->'rows') = 1
+  and (public.aging_more(:'c306', 'sales', public.riyadh_today(), 'branch', '{45}')->'rows'->0->'amounts'->>0)::numeric = 230, 'aging (0306): the same total as the old report, by rep or branch, any buckets');
+select t.err($$select public.aging_buckets_set('$$ || :'c306' || $$', '{30,60}')$$, '42501|غير مصرح', 'aging (0306): the buckets are set by finance');
+reset role; select set_config('request.jwt.claim.sub', :'u306f', false); set role authenticated;
+select t.err($$select public.aging_buckets_set('$$ || :'c306' || $$', '{60,30}')$$, 'تصاعدية', 'aging (0306): buckets go up');
+select public.aging_buckets_set(:'c306', '{30,120}');
+select t.ok(public.aging_more(:'c306', 'sales', public.riyadh_today())->'buckets' = '[30,120]'::jsonb, 'aging (0306): the company''s own buckets');
+
+-- exchange rates by day
+select public.currency_save(:'c306', 'USD', 'دولار أمريكي', null, 3.75);
+select t.err($$select public.currency_rates_import('$$ || :'c306' || $$', '[{"code":"EUR","day":"2025-07-01","rate":4}]')$$, 'EUR', 'rates (0306): an unknown currency is named');
+select t.err($$select public.currency_rates_import('$$ || :'c306' || $$', '[{"code":"USD","day":"2025-07-01","rate":3.7},{"code":"USD","day":"2025-07-02","rate":0}]')$$, 'أكبر من صفر', 'rates (0306): all or nothing');
+select public.currency_rates_import(:'c306', '[{"code":"usd","day":"2025-07-01","rate":3.70,"source":"ملف"},{"code":"USD","day":"2025-07-10","rate":3.80}]') as ri306 \gset
+select t.ok(:ri306 = 2 and public.fx_rate_on(:'c306', 'USD', '2025-07-09') = 3.70 and public.fx_rate_on(:'c306', 'USD', '2025-07-10') = 3.80
+  and public.fx_rate_on(:'c306', 'USD', '2025-06-01') = 3.75 and (select rate = 3.75 from public.currencies where company_id = :'c306' and code = 'USD'), 'rates (0306): the rate of the day, else the last before it; today''s rate stays the current one');
+reset role;
+select t.ok((select rate = 3.70 from public.fx_convert(:'c306', '{"currency":"USD","date":"2025-07-03","lines":[]}')), 'rates (0306): an invoice without a rate takes its own day''s');
+set role authenticated;
+
+-- supplier batch with a foreign bill
+select public.post_purchase_bill_wh(:'c306', jsonb_build_object('party', :'s306', 'date', '2025-07-20', 'due', '2025-08-20', 'currency', 'USD', 'fx_rate', 3.75, 'lines', '[{"account":"5300","qty":1,"price":100,"vat":0}]'::jsonb)) as b306 \gset
+select t.ok((select total = 375 and fx_total = 100 from public.purchase_bills where id = :'b306'), 'batch (0306): a bill of 100 dollars');
+select t.err($$select public.payment_batch('$$ || :'c306' || $$', jsonb_build_object('account', '1120', 'date', '2025-08-20', 'items', jsonb_build_array(jsonb_build_object('bill', '$$ || :'b306' || $$', 'amount', 375))))$$, 'بالعملة', 'batch (0306): a foreign bill needs its amount and rate');
+
+-- one revaluation run: the open bill and a dollar account, never the control accounts
+select public.account_add2(:'c306', '{"code":"1125","name":"بنك دولار","parent":"1100","currency":"USD"}');
+reset role;
+select public.post_journal(:'c306', '2025-07-15', 'إيداع دولار', 'manual', null, '[{"a":"1125","d":3750},{"a":"1120","c":3750}]') \g /dev/null
+select set_config('request.jwt.claim.sub', :'u306f', false); set role authenticated;
+select t.err($$select public.fx_acct_preview('$$ || :'c306' || $$', '2025-07-31', '[{"a":"2100","fx":100,"rate":3.8}]')$$, 'من فواتيرها', 'revaluation (0306): payables are valued from their bills only');
+select public.fx_run(:'c306', '2025-07-31', '{"USD":3.80}', '[{"a":"1125","fx":1000}]') as fr306 \gset
+select t.ok((:'fr306'::jsonb->>'docs')::numeric = -5 and (:'fr306'::jsonb->>'accounts')::numeric = 50 and (select sum(debit - credit) = 3800 from public.journal_lines where company_id = :'c306' and account_code = '1125'), 'revaluation (0306): 5 lost on the bill, 50 gained on the account, in one run');
+select t.err($$select public.fx_run('$$ || :'c306' || $$', '2025-07-31', '{"USD":3.90}', '[]')$$, 'في هذا التاريخ', 'revaluation (0306): once a date');
+select public.payment_batch(:'c306', jsonb_build_object('account', '1120', 'date', '2025-08-20', 'items', jsonb_build_array(jsonb_build_object('bill', :'b306', 'fx_amount', 100, 'fx_rate', 3.82)))) as pb306 \gset
+reset role;
+select t.ok((select total = 382 and status = 'paid' from public.payment_batches where id = :'pb306') and public.paid_on(:'b306') = 375 and (select fx_amount = 100 and batch_id = :'pb306' from public.payments where bill_id = :'b306')
+  and (select sum(debit - credit) = 7 from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where l.company_id = :'c306' and l.account_code = '5950' and e.source = 'payment'), 'batch (0306): paid at the day''s rate, the 7 riyals of difference posted');
+set role authenticated;
+select public.file_tpl_set(:'c306', 'supbanks', '[{"headers":["Name","IBAN","Amount"],"map":["name","iban","amount"],"ext":"csv","bank":"1120"}]');
+select t.ok((select file_tpls->'supbanks'->0->>'bank' = '1120' from public.companies where id = :'c306'), 'batch (0306): the bank''s own layout is kept');
+
+-- liquidity by currency
+select public.liquidity_detail(:'c306', '2025-07-31') as lq306 \gset
+select t.ok((select (x->>'fx')::numeric = 1000 and (x->>'fx_exact')::boolean and (x->>'balance')::numeric = 3800 from jsonb_array_elements(:'lq306'::jsonb->'banks') x where x->>'code' = '1125'), 'liquidity (0306): a dollar account in dollars and riyals');
+
+-- depreciation of past months for one asset
+select public.asset_save(:'c306', '{"name":"جهاز أول","acquire_date":"2025-07-01","cost":1200,"salvage":0,"life_months":12}') as fa306 \gset
+select public.depreciation_run(:'c306', '2025-07-01') \g /dev/null
+select public.depreciation_run(:'c306', '2025-08-01') \g /dev/null
+select public.depreciation_run(:'c306', '2025-09-01') \g /dev/null
+select public.asset_save(:'c306', '{"name":"جهاز متأخر","acquire_date":"2025-08-01","cost":2400,"salvage":0,"life_months":24}') as fa306b \gset
+select t.ok((public.asset_dep_catchup(:'fa306b')->>'total')::numeric = 200 and not exists(select 1 from public.asset_depreciation where asset_id = :'fa306b'), 'depreciation (0306): the missing months are shown first, nothing posted');
+select public.asset_dep_catchup(:'fa306b', public.riyadh_today(), true) \g /dev/null
+select t.ok((select count(*) = 2 and sum(amount) = 200 and bool_and(catchup) from public.asset_depreciation where asset_id = :'fa306b') and (public.asset_dep_catchup(:'fa306b')->>'total')::numeric = 0
+  and (select e.date = public.riyadh_today() from public.journal_entries e where e.id = (select entry_id from public.asset_depreciation where asset_id = :'fa306b' limit 1)), 'depreciation (0306): two months in one entry dated today');
+select t.err($$select public.depreciation_undo('$$ || :'c306' || $$')$$, 'جهاز متأخر', 'depreciation (0306): the last run is not undone over a catch-up');
+select public.asset_dep_catchup_undo(:'fa306b');
+select t.ok(not exists(select 1 from public.asset_depreciation where asset_id = :'fa306b') and (select sum(debit - credit) = -300 from public.journal_lines where company_id = :'c306' and account_code = '1790'), 'depreciation (0306): the catch-up reversed, the runs untouched');
+
+-- tax depreciation and deferred tax
+select public.tax_groups_seed(:'c306');
+select public.asset_category_save(:'c306', '{"name":"أجهزة","life_months":12,"method":"sl","asset_account":"1700","accum_account":"1790","expense_account":"5700","tax_group":3}') as ac306 \gset
+select public.asset_set_method(:'fa306', jsonb_build_object('category', :'ac306'));
+select public.asset_set_method(:'fa306b', jsonb_build_object('category', :'ac306'));
+select public.tax_dep_calc(:'c306', '2026-06-30') as td306 \gset
+select t.ok((select (g->>'add')::numeric = 3600 and (g->>'base')::numeric = 1800 and (g->>'dep')::numeric = 450 and (g->>'close')::numeric = 1350 from jsonb_array_elements(:'td306'::jsonb->'groups') g where (g->>'grp')::int = 3)
+  and (:'td306'::jsonb->>'book_dep')::numeric = 300 and (:'td306'::jsonb->>'diff')::numeric = -150 and jsonb_array_length(:'td306'::jsonb->'assets') = 2 and :'td306'::jsonb->>'from' = '2025-07-01', 'tax depreciation (0306): the July–June year, half the additions at 25%, against the books');
+select public.tax_dep_to_book(:'c306', '2026-06-30') \g /dev/null
+select public.tax_dep_to_book(:'c306', '2026-06-30') \g /dev/null
+select t.ok((select count(*) = 1 and sum(amount) = -150 from public.book_adjustments where company_id = :'c306' and auto_key = 'dep'), 'tax depreciation (0306): one temporary difference a year');
+select public.tax_dep_open_set(:'c306', 3, '2025-06-30', 1000);
+select t.ok((select (g->>'open')::numeric = 1000 and (g->>'base')::numeric = 2800 and (g->>'dep')::numeric = 700 from jsonb_array_elements(public.tax_dep_calc(:'c306', '2026-06-30')->'groups') g where (g->>'grp')::int = 3), 'tax depreciation (0306): from the last return filed outside Waad');
+select public.tax_dep_open_set(:'c306', 3, null, null);
+select public.tax_settings_set(:'c306', '{"saudi_share_pct":60}');
+reset role;
+select public.post_journal(:'c306', '2026-01-31', 'مخصص', 'manual', null, '[{"a":"5300","d":1000},{"a":"2500","c":1000}]') \g /dev/null
+select set_config('request.jwt.claim.sub', :'u306f', false); set role authenticated;
+select public.deferred_tax_calc(:'c306', '2026-06-30') as dt306 \gset
+select t.ok((select (x->>'carrying')::numeric = 3300 and (x->>'base')::numeric = 3150 from jsonb_array_elements(:'dt306'::jsonb->'rows') x where x->>'key' = 'assets') and (select (x->>'diff')::numeric = -1000 from jsonb_array_elements(:'dt306'::jsonb->'rows') x where x->>'key' = 'p2500')
+  and (:'dt306'::jsonb->>'temp_diff')::numeric = -850 and (:'dt306'::jsonb->>'deferred_close')::numeric = -68, 'deferred tax (0306): carrying amounts against tax bases, 40% foreign share at 20%');
+
+-- related parties
+reset role;
+update public.parties set related_party = true, related_relation = 'شركة زميلة' where id = :'k306';
+select set_config('request.jwt.claim.sub', :'u306f', false); set role authenticated;
+select public.kmp_set(:'c306', array[:'e306']::uuid[]);
+select public.ias24_note(:'c306', '2025-07-01', public.riyadh_today()) as rp306 \gset
+select t.ok((:'rp306'::jsonb->'parties'->0->>'sales')::numeric = 1000 and (:'rp306'::jsonb->'parties'->0->>'due_from')::numeric = 1150 and (:'rp306'::jsonb->>'kmp_n')::int = 1, 'related parties (0306): the refused invoice is not counted, the open balance is');
+
+-- department budgets
+select t.err($$select public.budget_round_open('$$ || :'c306' || $$', '{"year":2027}')$$, 'حدد مسؤولا', 'department budgets (0306): someone must own a centre');
+select public.cc_owner_set(:'cc306b', :'u306m');
+select public.budget_round_open(:'c306', '{"year":2027,"title":"موازنة 2027"}') as br306 \gset
+select id as bs306 from public.budget_subs where round_id = :'br306' \gset
+select t.err($$select public.budget_sub_save('$$ || :'bs306' || $$', '[]', false)$$, '42501|غير مصرح', 'department budgets (0306): finance does not fill it in for the manager');
+reset role; select set_config('request.jwt.claim.sub', :'u306m', false); set role authenticated;
+select t.ok(jsonb_array_length(public.budget_subs_list(:'c306')) = 1 and (public.budget_sub_get(:'bs306')->>'mine')::boolean and (select count(*) = 0 from public.budget_subs) and (select count(*) = 0 from public.accounts where company_id = :'c306'), 'department budgets (0306): the manager sees his own request, not the books');
+select t.err($$select public.budget_sub_save('$$ || :'bs306' || $$', '[]', true)$$, 'بند واحد', 'department budgets (0306): an empty budget is not submitted');
+select public.budget_sub_save(:'bs306', '[{"a":"5300","m":[100,0,0,0,0,0,0,0,0,0,0,0]}]', true) \g /dev/null
+select t.err($$select public.budget_sub_decide('$$ || :'bs306' || $$', true)$$, '42501|غير مصرح', 'department budgets (0306): and does not approve it');
+reset role; select set_config('request.jwt.claim.sub', :'u306f', false); set role authenticated;
+select t.err($$select public.budget_sub_decide('$$ || :'bs306' || $$', false)$$, 'سبب', 'department budgets (0306): a return says why');
+select public.budget_sub_decide(:'bs306', false, 'أضف الصيانة');
+reset role; select set_config('request.jwt.claim.sub', :'u306m', false); set role authenticated;
+select public.budget_sub_save(:'bs306', '[{"a":"5300","m":[100,100,0,0,0,0,0,0,0,0,0,0]}]', true) \g /dev/null
+reset role; select set_config('request.jwt.claim.sub', :'u306f', false); set role authenticated;
+select public.budget_sub_decide(:'bs306', true);
+select t.ok((select status = 'approved' and version = 2 from public.budget_subs where id = :'bs306') and (select count(*) = 2 from public.budget_sub_versions where sub_id = :'bs306') and (select months[2] = 100 from public.budgets where company_id = :'c306' and year = 2027 and cost_center_id = :'cc306b'), 'department budgets (0306): version two approved and written into the budget');
+reset role;
+select t.err($$update public.budget_sub_versions set total_exp = 1$$, 'append-only', 'department budgets (0306): a submitted version never changes');
+
+-- capital budget
+select set_config('request.jwt.claim.sub', :'u306f', false); set role authenticated;
+select public.capex_budget_set(:'c306', public.riyadh_today(), null, 5000);
+select public.budget_block_set(:'c306', true);
+reset role;
+update public.employees set cost_center_id = :'cc306b' where id = :'e306';
+update public.companies set purchase_requesters = 'all' where id = :'c306';
+insert into public.requests(company_id, employee_id, kind, payload, status, from_date) values (:'c306', :'e306', 'purchase', '{"capex":"true","lines":[{"desc":"خادم","qty":1,"price":4000}]}', 'pending', public.riyadh_today()) returning id as rq306 \gset
+insert into public.requests(company_id, employee_id, kind, payload, status, from_date) values (:'c306', :'e306', 'purchase', '{"capex":"true","lines":[{"desc":"خادم ثان","qty":1,"price":4000}]}', 'pending', public.riyadh_today()) returning id as rq306b \gset
+select (public.capex_position(:'c306', null, 0, public.riyadh_today())->>'actual')::numeric as cx306 \gset
+select set_config('request.jwt.claim.sub', :'u306f', false); set role authenticated;
+select t.ok((select (b->>'capex')::boolean and (b->>'budget')::numeric = 5000 and (b->>'after')::numeric = 4000 + :cx306 from (select public.request_budget(:'rq306') b) z), 'capital budget (0306): the approver sees a capital request against the capital budget');
+select public.capex_budget_set(:'c306', public.riyadh_today(), null, 5000 + :cx306);
+reset role;
+update public.requests set status = 'approved' where id = :'rq306';
+select t.err($$update public.requests set status = 'approved' where id = '$$ || :'rq306b' || $$'$$, 'يتجاوز الموازنة', 'capital budget (0306): a second one over it is refused where the company blocks');
+select set_config('request.jwt.claim.sub', :'u306f', false); set role authenticated;
+select t.ok((select (x->'rows'->0->>'committed')::numeric = 4000 and jsonb_array_length(x->'requests') = 2 from (select public.capex_overview(:'c306') x) z), 'capital budget (0306): the approved request is committed until its order');
+
+-- change log
+select t.ok((select count(*) > 0 and bool_and(entity = any(array['accounts','parties','items','currencies','currency_rates','cost_centers','fixed_assets','asset_categories','budgets','capex_budgets','payments','payment_batches','period_locks','fiscal_closings','bank_recons','cheques','fs_lines','fin_settings','tax_dep_groups','tax_dep_open','group_coa_map','spend_categories','analytic_dims','analytic_values','bank_facilities','alloc_rules','price_lists','party_iban_changes','book_adjustments','appr_rules','sales_invoices','purchase_bills','credit_notes']))
+  from public.field_changes_page(:'c306', public.riyadh_today() - 1, public.riyadh_today() + 1, null, null)) and (select count(*) = 0 from public.field_changes_page(:'c306', public.riyadh_today() - 1, public.riyadh_today() + 1, 'employees', null)), 'change log (0306): the finance manager reads the finance records, not the employees''');
+reset role; select set_config('request.jwt.claim.sub', :'u306o', false); set role authenticated;
+select t.ok((select count(*) > 0 from public.field_changes_page(:'c306', public.riyadh_today() - 1, public.riyadh_today() + 1, 'employees', null)), 'change log (0306): the owner reads them all');
+reset role;
+insert into public.audit_access(company_id, email, auditor, from_date, to_date, expires_on) values (:'c306', 'x306@test.sa', 'مكتب 306', public.riyadh_today() - 300, public.riyadh_today(), public.riyadh_today() + 30) returning id as aa306 \gset
+update auth.users set email_confirmed_at = now() where id = :'u306x';
+select set_config('request.jwt.claim.sub', :'u306x', false); select set_config('request.jwt.claims', '{"email":"x306@test.sa"}', false); set role authenticated;
+select t.ok((select jsonb_array_length(x->'rows') > 0 and not exists(select 1 from jsonb_array_elements(x->'rows') r where r->>'entity' = 'employees') from (select public.auditor_read(:'aa306', 'changes') x) z), 'change log (0306): the outside auditor reads the changes of the finance records');
+reset role; select set_config('request.jwt.claims', '', false); select set_config('request.jwt.claim.sub', '', false);
+
+-- the group's chart inside the statements, and the consolidated zakat return
+insert into public.company_groups(name, owner) values ('مجموعة 0306', :'u306o') returning id as g306 \gset
+insert into public.companies(name, saudi_share_pct) values ('تابعة 0306', 100) returning id as c306b \gset
+insert into public.members(company_id, user_id, role) values (:'c306b', :'u306o', 'owner');
+select public.seed_company(:'c306b');
+select set_config('waad.group', '1', false);
+update public.companies set group_id = :'g306', saudi_share_pct = 100 where id in (:'c306', :'c306b');
+select set_config('waad.group', '', false);
+insert into public.accounts(company_id, code, name, type, parent_code, is_header) values (:'c306b', '4990', 'إيراد محلي', 'rev', '4000', false);
+select public.post_journal(:'c306b', '2025-09-01', 'إيراد التابعة', 'manual', null, '[{"a":"1120","d":70},{"a":"4990","c":70}]') \g /dev/null
+select set_config('request.jwt.claim.sub', :'u306o', false); set role authenticated;
+select t.err($$select public.group_map_set('$$ || :'g306' || $$', jsonb_build_array(jsonb_build_object('company', '$$ || :'c306b' || $$', 'code', '4990', 'group_code', '5300')))$$, 'نوعين مختلفين', 'group chart (0306): revenue is not mapped to an expense');
+select public.group_map_set(:'g306', jsonb_build_array(jsonb_build_object('company', :'c306b', 'code', '4990', 'group_code', '4100'))) \g /dev/null
+select t.ok((select amount = 570 and by_company->>(:'c306b') = '70.00' and section = 'revenue' from public.group_income_statement_m(:'g306', '2025-07-01', '2025-12-31') where code = '4100') and not exists(select 1 from public.group_income_statement_m(:'g306', '2025-07-01', '2025-12-31') where code = '4990')
+  and (select a.amount = b.amount from public.group_income_statement_m(:'g306', '2025-07-01', '2025-12-31') a, public.group_income_statement(:'g306', '2025-07-01', '2025-12-31') b where a.section = 'net_profit' and b.section = 'net_profit'), 'group chart (0306): the subsidiary''s account joins the group''s line, the profit does not change');
+select t.ok((select sum(case when section = 'asset' then amount else -amount end) = 0 from public.group_balance_sheet_m(:'g306', '2025-12-31')), 'group chart (0306): the mapped balance sheet balances');
+select t.err($$select public.group_zakat_save('$$ || :'g306' || $$', jsonb_build_object('year_end', '2026-06-30', 'from', '2025-07-01', 'companies', jsonb_build_array('$$ || :'c306' || $$')))$$, 'لشركتين', 'group zakat (0306): two companies at least');
+select public.group_zakat_save(:'g306', jsonb_build_object('year_end', '2026-06-30', 'from', '2025-07-01', 'companies', jsonb_build_array(:'c306', :'c306b'), 'adj', '{"equity":-100}'::jsonb)) as gz306 \gset
+select t.ok((:'gz306'::jsonb->'inputs'->>'equity')::numeric = (public.zakat_inputs(:'c306', '2025-07-01', '2026-06-30')->>'equity')::numeric + (public.zakat_inputs(:'c306b', '2025-07-01', '2026-06-30')->>'equity')::numeric - 100 and (:'gz306'::jsonb->'result'->>'zakat') is not null, 'group zakat (0306): one return from the companies'' own books and the accountant''s eliminations');
+insert into public.group_ownership(group_id, company_id, pct, acquired_on, cost, net_assets) values (:'g306', :'c306b', 80, '2025-07-01', 50, 0);
+select t.err($$select public.group_zakat_save('$$ || :'g306' || $$', jsonb_build_object('year_end', '2026-06-30', 'from', '2025-07-01', 'companies', jsonb_build_array('$$ || :'c306' || $$', '$$ || :'c306b' || $$')))$$, 'مستقلا', 'group zakat (0306): a partly owned company files on its own (Art. 16)');
+select public.group_zakat_file(:'g306', '2026-06-30', public.riyadh_today(), 'Z-1');
+select t.err($$select public.group_zakat_save('$$ || :'g306' || $$', '{"year_end":"2026-06-30","from":"2025-07-01","companies":[]}')$$, 'مقدَّم', 'group zakat (0306): filed, its figures are fixed');
+reset role; select set_config('request.jwt.claim.sub', :'u306f', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.group_zakat_returns), 'group zakat (0306): the group''s owner only');
+reset role; select set_config('request.jwt.claim.sub', '', false);
+select t.ok(not has_function_privilege('authenticated', 'public.capex_position(uuid,uuid,numeric,date,uuid,uuid)', 'execute') and not has_function_privilege('authenticated', 'public.group_remap(uuid,jsonb)', 'execute') and not has_function_privilege('authenticated', 'public.cc_budget(uuid,int,uuid)', 'execute')
+  and not has_table_privilege('authenticated', 'public.currency_rates', 'insert') and not has_table_privilege('authenticated', 'public.budget_subs', 'update'), 'grants (0306): internal helpers closed, tables written by their functions only');
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

@@ -47,7 +47,7 @@ VIEWS['#/supinbox'] = async page => {
 /* ---------- «لوحة الإنفاق»: where the money goes ---------- */
 VIEWS['#/spend'] = async (page, arg, q) => {
   if (!can('reports')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالية.'))}</div>`; return; }
-  const to = q.get('to') || today(), from = q.get('from') || (to.slice(0, 4) + '-01-01');
+  const to = q.get('to') || today(), from = q.get('from') || fyStart(to);
   const d = await db.rpc('spend_summary', { p_company: S.cid, p_from: from, p_to: to });
   const total = (d.months || []).reduce((a, m) => a + n0(m.v), 0);
   const bars = (rows, lab) => rows.length ? `<div class="hbars">${rows.map(x => `<div class="hb"><span class="small">${esc(lab(x))}</span><div class="hbt"><i style="width:${Math.max(2, Math.round(n0(x.v) / Math.max(...rows.map(y => n0(y.v)), 1) * 100))}%"></i></div><span class="num small">${money(x.v)}</span></div>`).join('')}</div>` : `<p class="muted small">${esc(tr('لا توجد بيانات في هذه الفترة'))}</p>`;
@@ -68,7 +68,7 @@ VIEWS['#/spend'] = async (page, arg, q) => {
 /* ---------- export journal entries for another accounting system (Excel or CSV, one row per line) ---------- */
 function journalExport() {
   const y = today().slice(0, 4);
-  modal(tr('تصدير القيود'), `<div class="fg">${field('من', `<input type="date" name="f" value="${y}-01-01">`)}${field('إلى', `<input type="date" name="t" value="${today()}">`)}
+  modal(tr('تصدير القيود'), `<div class="fg">${field('من', `<input type="date" name="f" value="${fyStart()}">`)}${field('إلى', `<input type="date" name="t" value="${today()}">`)}
     ${field('الصيغة', `<select name="x">${opt('xlsx', 'Excel')}${opt('csv', 'CSV (UTF-8)')}</select>`)}</div>
     <p class="muted small">${esc(tr('ملف بسطر لكل طرف قيد: التاريخ، رقم القيد، البيان، رمز الحساب واسمه، مدين، دائن، مركز التكلفة، المصدر. تستورده أنظمة المحاسبة الأخرى (مثل قيود وزوهو بوكس وأودو) بمطابقة الأعمدة مع دليل حساباتها عند الاستيراد.'))}</p>`, {
     ok: 'تنزيل', onOk: async f => {

@@ -86,7 +86,7 @@ async function imgToLogo(file) {
 
 /* bilingual tax invoice / purchase bill printout: Arabic and English side by side whatever the interface language
    (a tax invoice must be in Arabic; the English is alongside) */
-function invoiceSheet({ key, doc, lines, party, im, am, paid, cn, ref }) {
+function invoiceSheet({ key, doc, lines, party, im, am, paid, cn, ref, held }) {
   const c = S.company || {}, sale = key === 'sales', b2b = !!(party && party.vat_no), src = doc;
   if (cn) { doc = Object.assign({}, cn, { due_date: null, status: 'posted' }); paid = 0; }
   const enOf = s => { const t = trTo(s); return t !== s ? t : ''; };
@@ -95,11 +95,11 @@ function invoiceSheet({ key, doc, lines, party, im, am, paid, cn, ref }) {
   const dn = !cn && doc.doc_type === 'debit';
   const title = dn ? (b2b ? ['إشعار مدين للفاتورة الضريبية', 'Tax Invoice Debit Note'] : ['إشعار مدين للفاتورة الضريبية المبسطة', 'Simplified Tax Invoice Debit Note']) : cn ? (b2b ? ['إشعار دائن للفاتورة الضريبية', 'Tax Invoice Credit Note'] : ['إشعار دائن للفاتورة الضريبية المبسطة', 'Simplified Tax Invoice Credit Note'])
     : sale ? (!vatReg() ? ['فاتورة', 'Invoice'] : b2b ? ['فاتورة ضريبية', 'Tax Invoice'] : ['فاتورة ضريبية مبسطة', 'Simplified Tax Invoice']) : ['فاتورة مشتريات', 'Purchase Bill'];
-  const qr = sale ? zatcaQr(doc, 118) : '';
+  const qr = sale && !held ? zatcaQr(doc, 118) : '';   // 0306: a draft carries no QR code
   const nm = l => { if (l.item_id) { const it = im[l.item_id] || {}; return [it.name || '', it.name_en || enOf(it.name || '')]; } const a = am[l.account_code] || ''; return [l.account_code + ' · ' + a, l.account_code + ' · ' + enOf(a)]; };
   const vat = l => l.vat != null ? n0(l.vat) : Math.round(n0(l.amount) * n0(l.vat_rate)) / 100;   // the posted line VAT (0268: VAT is rounded per document)
   const row = (ar, en, v) => `<tr><td>${L(esc(ar), esc(en))}</td><td class="num r">${v}</td></tr>`;
-  return `<div class="iv" dir="rtl" data-nt>
+  return `<div class="iv${held ? ' iv-held' : ''}" dir="rtl" data-nt>${held ? `<div class="iv-draft">${L('مسودة غير معتمدة من زاتكا، لا تُسلَّم للعميل', 'DRAFT, not cleared by ZATCA. Not for the customer')}</div>` : ''}
     <div class="iv-head"><div class="ph-brand">${c.logo ? `<img class="ph-logo" src="${esc(c.logo)}" alt="">` : ''}<div><div class="ph-co">${esc(c.name || '')}</div>${c.name_en ? `<div class="iv-en" dir="ltr"><b>${esc(c.name_en)}</b></div>` : ''}
       <div class="ph-ids">${c.vat_no ? 'الرقم الضريبي <bdi dir="ltr">VAT No.</bdi> <span class="num">' + esc(c.vat_no) + '</span>' : ''}${c.cr_no ? ' · س.ت <bdi dir="ltr">C.R.</bdi> <span class="num">' + esc(c.cr_no) + '</span>' : ''}</div>${addrLine(c) || c.address ? `<div class="ph-ids">${esc(addrLine(c) || c.address)}</div>` : ''}</div></div>
       <div class="iv-title">${L(title[0], title[1])}</div></div>

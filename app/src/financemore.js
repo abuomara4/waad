@@ -72,14 +72,30 @@ VIEWS['#/cheques'] = async (page, arg, q) => {
 /* ----- currencies ----- */
 VIEWS['#/currencies'] = async page => {
   const rows = await currencies(true);
-  page.innerHTML = `<div class="head"><div><h1>العملات</h1><div class="muted small">العملة الأساسية الريال السعودي. أضف العملات التي تبيع أو تشتري بها، وحدّث سعر الصرف عند الحاجة، كل فاتورة تحفظ سعرها</div></div>${can('coa') ? '<button class="btn pri" id="ncu">عملة جديدة</button>' : ''}</div>
+  page.innerHTML = `<div class="head"><div><h1>العملات</h1><div class="muted small">العملة الأساسية الريال السعودي. أضف العملات التي تبيع أو تشتري بها، وحدّث سعر الصرف عند الحاجة، كل فاتورة تحفظ سعرها</div></div>${can('coa') ? `<div class="row">${rows.length ? `<button class="btn" id="cut">${esc(tr('قالب الأسعار'))}</button><label class="btn" style="margin:0">${esc(tr('استيراد الأسعار من ملف'))}<input type="file" id="cuf" accept=".xlsx,.csv" hidden></label>` : ''}<button class="btn pri" id="ncu">عملة جديدة</button></div>` : ''}</div>
     <div class="note small"><b class="num">SAR</b> · ${esc(tr('الريال السعودي'))}: ${esc(tr('العملة الأساسية، وسعرها 1 دائما. كل المبالغ في الدفاتر بالريال.'))}</div>
-    ${tbl([{ t: 'الرمز', h: c => `<span class="num">${esc(c.code)}</span>` }, { t: 'العملة', h: c => esc((LANG === 'en' && c.name_en) || c.name) }, { t: 'سعر الصرف (ريال)', r: 1, h: c => `<span class="num">${+c.rate}</span>` }, { t: 'آخر تحديث', h: c => fdate(c.updated_at) }], rows, { empty: 'لا توجد عملات، كل المعاملات بالريال', onRow: can('coa') })}`;
+    ${tbl([{ t: 'الرمز', h: c => `<span class="num">${esc(c.code)}</span>` }, { t: 'العملة', h: c => esc((LANG === 'en' && c.name_en) || c.name) }, { t: 'سعر الصرف (ريال)', r: 1, h: c => `<span class="num">${+c.rate}</span>` }, { t: 'آخر تحديث', h: c => fdate(c.updated_at) }], rows, { empty: 'لا توجد عملات، كل المعاملات بالريال', onRow: can('coa') })}
+    <div id="cuh"></div>`;
+  curHistory(page, rows);
   const form = c => modal(c ? tr('تحديث') + ' ' + c.code : 'عملة جديدة', `<div class="fg">${field('الرمز (ISO)', inp('code', c ? c.code : '', `dir="ltr" maxlength="3" placeholder="USD" ${c ? 'readonly' : ''} required`))}${field('الاسم', inp('name', c && c.name, 'required'))}${enF('name_en', c && c.name_en)}${field('سعر الصرف: كم ريالا للوحدة', inp('rate', c && +c.rate, 'type="number" step="0.000001" min="0.000001" required'))}</div>`, {
     onOk: async f => { await db.rpc('currency_save', { p_company: S.cid, p_code: f.code, p_name: f.name, p_name_en: blank(f.name_en), p_rate: +f.rate }); cache.cur = null; toast('تم الحفظ'); route(); } });
   if ($('#ncu', page)) $('#ncu', page).onclick = () => form(null);
   if (can('coa')) bindRows(page, rows, form);
 };
+
+// 0306: the rate of each day; a file of many days and currencies at once (columns: currency, date, rate, source)
+async function curHistory(page, curs) {
+  if ($('#cut', page)) $('#cut', page).onclick = () => anSave(templateXlsx([[tr('العملة'), tr('التاريخ'), tr('السعر'), tr('المصدر')], ...curs.map(c => [c.code, today(), +c.rate, ''])]), 'waad-rates.xlsx');
+  if ($('#cuf', page)) $('#cuf', page).onchange = async ev => { const file = ev.target.files[0]; if (!file) return; try {
+    const sf = await readSheetFile(file), hd = sf.hdr.map(x => String(x == null ? '' : x).trim().toLowerCase()), at = re => hd.findIndex(x => re.test(x)), ci = at(/عمل|curr|code|رمز/), di = at(/تاريخ|date|يوم|day/), ri = at(/سعر|rate|price/), si = at(/مصدر|source/);
+    if (ci < 0 || di < 0 || ri < 0) throw new Error(tr('الملف يحتاج أعمدة: العملة، التاريخ، السعر'));
+    const rows = sf.body.filter(x => String(x.r[ci] == null ? '' : x.r[ci]).trim()).map(({ r, no }) => { const day = impDate(r[di]).v, rate = +String(r[ri]).replace(/,/g, ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(day || '') || !(rate > 0)) throw new Error(tr('سطر غير صحيح') + ' ' + no); return { code: String(r[ci]).trim().toUpperCase(), day, rate, source: si < 0 ? file.name.slice(0, 120) : String(r[si] || '').slice(0, 120) }; });
+    const n = await db.rpc('currency_rates_import', { p_company: S.cid, p_rows: rows }); cache.cur = null; toast(tr('استُورد') + ' ' + n + ' ' + tr('سعر')); route();
+  } catch (e) { toast(e.message); } finally { ev.target.value = ''; } };
+  const h = await db.get('currency_rates', Object.assign(C(), { order: 'day.desc,code', limit: 500 })).catch(() => []), box = $('#cuh', page); if (!box) return;
+  box.innerHTML = `<div class="card" style="margin-top:14px"><h2>${esc(tr('أسعار الصرف حسب اليوم'))}</h2><p class="small muted">${esc(tr('الفاتورة وإعادة التقييم تأخذان سعر يومهما، وإن لم يوجد فآخر سعر قبله. وعد لا يجلب الأسعار من الإنترنت: أدخلها أو استوردها من ملف البنك المركزي أو بنكك.'))}</p>
+    ${tbl([{ t: 'التاريخ', h: r => fdate(r.day) }, { t: 'العملة', h: r => `<span class="num">${esc(r.code)}</span>` }, { t: 'سعر الصرف (ريال)', r: 1, h: r => `<span class="num">${+r.rate}</span>` }, { t: 'المصدر', h: r => esc(r.source || '') }], h, { empty: 'لا توجد أسعار' })}</div>`;
+}
 
 /* ----- opening balances from Excel ----- */
 const OB_COLS = ['النوع', 'الرمز أو الاسم', 'مدين', 'دائن', 'المبلغ', 'تاريخ الاستحقاق', 'المرجع', 'الكمية', 'تكلفة الوحدة', 'تاريخ الصلاحية', 'رمز الفرع'];   // the branch (0272): optional, accounts, customers and suppliers
@@ -104,7 +120,7 @@ VIEWS['#/opening'] = async page => {
   // the review before posting (from the file or the manual entry): totals and the balance check
   const preview = rows => {
     const dr = rows.reduce((a, r) => a + (r.t === 'acc' ? r.d : r.t === 'cust' ? r.amount : r.t === 'item' ? r.qty * r.cost : 0), 0), cr = rows.reduce((a, r) => a + (r.t === 'acc' ? r.c : r.t === 'supp' ? r.amount : 0), 0), diff = r2(dr - cr);
-    const lastYear = (+today().slice(0, 4) - 1) + '-12-31', p = $('#obp', page);
+    const lastYear = fyPrevEnd(), p = $('#obp', page);
     p.innerHTML = `<div class="card"><h2>${esc(tr('مراجعة قبل الترحيل'))}</h2>
       ${tbl([{ t: 'النوع', h: r => esc(tr({ acc: 'حساب', cust: 'عميل', supp: 'مورد', item: 'صنف' }[r.t])) }, { t: 'الرمز أو الاسم', h: r => esc(r.a || r.name || r.code) }, { t: 'مدين', r: 1, h: r => money(r.t === 'acc' ? r.d : r.t === 'cust' ? r.amount : r.t === 'item' ? r.qty * r.cost : 0) }, { t: 'دائن', r: 1, h: r => money(r.t === 'acc' ? r.c : r.t === 'supp' ? r.amount : 0) }], rows,
         { foot: `<td colspan="2">${esc(tr('الإجمالي'))} ${Math.abs(diff) < 0.005 ? `<span class="badge ok">${esc(tr('متوازن'))}</span>` : `<span class="badge bad">${esc(tr('الفرق'))} ${money(diff)}</span>`}</td><td class="r num">${money(dr)}</td><td class="r num">${money(cr)}</td>` })}

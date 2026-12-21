@@ -206,6 +206,9 @@ body.printing #printarea .pdoc.winv{display:flex;min-height:268mm}
 #printarea .iv{background:#fff;color:#111;font-size:10pt;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .iv .iv-en{font-size:.85em;color:#444}
 .iv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8mm;padding-inline-end:3mm;border-bottom:1.2pt solid #1f3b57;padding-bottom:4mm;margin-bottom:5mm}
+.iv-draft{border:2px solid #b3261e;color:#b3261e;text-align:center;font-weight:700;padding:6px;margin-bottom:10px;font-size:12pt}
+.iv-held{position:relative}
+.iv-held::after{content:"DRAFT مسودة";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64pt;font-weight:700;color:rgba(179,38,30,.13);transform:rotate(-28deg);pointer-events:none}
 .iv-title{text-align:center;font-size:15pt;font-weight:700;color:#1f3b57;max-width:46%}
 .iv table{width:100%;border-collapse:collapse;margin-bottom:5mm}
 .iv th,.iv td{border:.6pt solid #bbb;padding:1.6mm 2.4mm;text-align:start;white-space:normal;vertical-align:top}

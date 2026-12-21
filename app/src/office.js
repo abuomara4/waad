@@ -109,7 +109,7 @@ const CHG_V = { pending: 'بانتظار الاعتماد', approved: 'معتم�
 const CHG_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CHG_A = { insert: ['إضافة', 'ok'], update: ['تعديل', 'wait'], delete: ['حذف', 'bad'] };
 VIEWS['#/changes'] = async (page, arg, q) => {
-  if (!has('owner', 'admin')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
+  if (!has('owner', 'admin', 'finance')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }   // 0306: the finance manager reads the finance records only (the server decides)
   const from = (q && q.get('from')) || addDays(today(), -7), to = (q && q.get('to')) || today(), en = (q && q.get('e')) || '', id = (q && q.get('id')) || '';
   // 0303: read a page at a time, newest first, for any period up to a year (the auditor's «one record for a whole year»)
   const PG = 500, args = cur => ({ p_company: S.cid, p_from: from, p_to: to, p_entity: en || null, p_entity_id: id || null, p_before_at: cur ? cur.at : null, p_before_id: cur ? cur.id : null, p_limit: PG });
@@ -134,7 +134,7 @@ VIEWS['#/changes'] = async (page, arg, q) => {
     { t: 'السجل', h: r => `<span class="badge ${CHG_A[r.action] ? CHG_A[r.action][1] : ''}">${esc(tr((CHG_A[r.action] || [r.action])[0]))}</span> ${CHG_E[r.entity] || CHG_E2[r.entity] ? esc(entT(r)) : `<span class="muted small" dir="ltr">${esc(r.entity)}</span>`} <span class="small" data-nt>${esc(r.label || '')}</span>` },
     { t: 'الحقل', h: r => r.field ? (CHG_F[r.field] ? `<span class="small">${esc(tr(CHG_F[r.field]))}</span>` : `<span class="num small muted" dir="ltr">${esc(r.field)}</span>`) : '' }, { t: 'قبل', h: r => r.field ? show(r.old_value, r.field) : '' }, { t: 'بعد', h: r => r.field ? show(r.new_value, r.field) : '' },
     { t: 'عنوان IP', h: r => r.ip ? `<span class="num small" dir="ltr">${esc(r.ip)}</span>` : '' }];
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('سجل تغييرات الحقول'))}</h1><div class="muted">${esc(tr('كل حقل تغيّر في السجلات المهمة: القيمة السابقة والجديدة، ومن غيّرها ومتى ومن أي عنوان. يراه المالك ومدير النظام فقط. «مباشر» = تغيير من خادم وعد أو قاعدة البيانات دون شاشة.'))}</div></div>
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('سجل تغييرات الحقول'))}</h1><div class="muted">${esc(tr('كل حقل تغيّر في السجلات المهمة: القيمة السابقة والجديدة، ومن غيّرها ومتى ومن أي عنوان. يراه المالك ومدير النظام، ويرى المدير المالي سجلات المالية وحدها. «مباشر» = تغيير من خادم وعد أو قاعدة البيانات دون شاشة.'))}</div></div>
       <form id="chf" class="row" style="gap:6px;flex-wrap:wrap"><input type="date" name="from" value="${from}" aria-label="${esc(tr('من'))}"><input type="date" name="to" value="${to}" aria-label="${esc(tr('إلى'))}">
         <select name="e" aria-label="${esc(tr('السجل'))}"><option value="">${esc(tr('كل السجلات'))}</option>${Object.entries(CHG_E).map(([k, t]) => opt(k, tr(t), en)).join('')}</select><button class="btn">${esc(tr('عرض'))}</button><button type="button" class="btn" id="chx">${esc(tr('تصدير الفترة كاملة'))}</button></form></div>
     <div class="card" id="cht"></div><p class="row" style="gap:8px;align-items:center"><span class="small muted" id="chn"></span><button type="button" class="btn sm" id="chm">${esc(tr('عرض المزيد'))}</button></p>`;

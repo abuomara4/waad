@@ -238,9 +238,9 @@ async function posHistory() {
 }
 // the small receipt (80 mm): a simplified tax invoice with the QR; when linked to Fatoora, it waits a few seconds for the signed QR
 async function posReceipt(id, lines, pay) {
-  const [doc] = await db.get('sales_invoices', { id: 'eq.' + id }), c = S.company || {};
+  const [doc] = await db.get('sales_invoices', { id: 'eq.' + id }), c = S.company || {}; let held = null;   // 0306: not cleared yet = a draft slip
   if (S.zatcaOn) { await fnCall('zatca', { action: 'process', company: S.cid }).catch(() => null);
-    const [z] = await db.get('zatca_docs', { doc_id: 'eq.' + id, select: 'qr' }).catch(() => []); if (z && z.qr) doc._zqr = z.qr; }
+    const [z] = await db.get('zatca_docs', { doc_id: 'eq.' + id, select: 'qr,inv_type,status,last_error' }).catch(() => []); if (z && z.qr) doc._zqr = z.qr; if (zatcaHeld(z)) held = z; }
   const ln = (t, v, b) => `<div style="display:flex;justify-content:space-between${b ? ';font-weight:700;font-size:12pt' : ''}"><span>${t}</span><span class="num">${v}</span></div>`;
   const parts = [[pay.cash, 'نقدا Cash'], [pay.card, 'شبكة Card'], [pay.chq, 'شيك Cheque'], [pay.gift, 'بطاقة هدية Gift card']].filter(x => n0(x[0]) > 0), rest = r2(n0(doc.total) - n0(pay.cash) - n0(pay.card) - n0(pay.chq) - n0(pay.gift));
   const how = parts.length === 1 && rest <= 0 ? parts[0][1] : !parts.length ? 'آجل Credit' : '';
@@ -253,6 +253,6 @@ async function posReceipt(id, lines, pay) {
       ${pay.disc ? ln('الخصم Discount', money(pay.disc)) : ''}${ln('الإجمالي قبل الضريبة', money(doc.subtotal))}${ln('ضريبة القيمة المضافة', money(doc.vat))}${ln('الإجمالي Total', money(doc.total), 1)}
       ${how ? `<div>${how}</div>` : parts.map(x => ln(x[1], money(x[0]))).join('') + (rest > 0 ? ln('آجل Credit', money(rest)) : '')}
       ${pay.got && pay.got >= doc.total ? ln('المستلم Received', money(pay.got)) + ln('الباقي Change', money(r2(pay.got - doc.total))) : ''}</div>
-    <div style="text-align:center;margin-top:3mm">${zatcaQr(doc, 150)}</div><div style="text-align:center">شكرا لزيارتكم · Thank you</div>`;
+    <div style="text-align:center;margin-top:3mm">${held ? '<b>مسودة غير معتمدة من زاتكا<br>DRAFT, not cleared by ZATCA</b>' : zatcaQr(doc, 150)}</div><div style="text-align:center">شكرا لزيارتكم · Thank you</div>`;
   printWith(w, '@page{size:80mm auto;margin:4mm}.rcpt{font-family:WaadSAR,"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;font-size:9.5pt;color:#000;width:72mm}');
 }

@@ -71,6 +71,7 @@ function newRequest(lt) {
     <div data-k="event" class="wide">${field('تاريخ الواقعة (الزواج/الوفاة/الولادة)', `<input type="date" name="event" value="${today()}">`)}<p class="muted small" id="evh" style="margin:4px 0 0"></p></div>
     <div data-k="permit">${field('عدد الساعات (حتى 4)', `<input name="hours" type="number" step="0.5" min="0.5" max="4" value="1">`)}</div>
     <div data-k="permit" class="wide"><p class="muted small" style="margin:0">بعد اعتماده يغطي الاستئذان التأخير أو الخروج المبكر في يومه بقدر ساعاته، فلا يُخصم.</p></div>
+    <div data-k="purchase" class="wide"><label class="row small" style="gap:6px;margin:0 0 6px"><input type="checkbox" name="pcapex" style="width:auto"> ${esc(tr('شراء رأسمالي (أصل ثابت): يُفحص على الموازنة الرأسمالية'))}</label></div>
     <div data-k="purchase" class="wide"><div class="tw"><table class="lines"><thead><tr><th>${esc(tr('الصنف أو الخدمة المطلوبة'))}</th><th>${esc(tr('الكمية'))}</th><th>${esc(tr('السعر التقديري'))}</th></tr></thead><tbody id="prl">${[0, 1, 2].map(prRow).join('')}</tbody>
       <tfoot><tr><td colspan="2">${esc(tr('الإجمالي التقديري'))}</td><td class="num" id="prt">0.00</td></tr></tfoot></table></div><button type="button" class="btn sm" id="pra" style="margin-top:6px">+ ${esc(tr('بند'))}</button></div>
     <div data-k="purchase">${field('مطلوب بتاريخ', `<input type="date" name="pneed" min="${today()}">`)}</div>
@@ -126,7 +127,7 @@ function newRequest(lt) {
       if (k === 'punch') { if (!f.pin && !f.pout) throw new Error('اكتب وقت الحضور أو الانصراف'); Object.assign(a, { p_from: f.pday, p_payload: { in: f.pin || null, out: f.pout || null } }); }
       if (k === 'purchase') { const ls = $$('#prl tr').map(tr => ({ desc: $('[data-p=d]', tr).value.trim(), qty: +$('[data-p=q]', tr).value, price: +($('[data-p=p]', tr).value || 0) })).filter(l => l.desc);
         if (!ls.length) throw new Error('أضف بندا واحدا على الأقل'); if (ls.some(l => !(l.qty > 0))) throw new Error('الكمية أكبر من صفر');
-        Object.assign(a, { p_from: blank(f.pneed), p_payload: { lines: ls } }); }
+        Object.assign(a, { p_from: blank(f.pneed), p_payload: Object.assign({ lines: ls }, f.pcapex ? { capex: 'true' } : {}) }); }
       if (k === 'trip') { if (!(f.tdest || '').trim()) throw new Error(tr('اكتب وجهة الرحلة')); if (!(f.tpurp || '').trim()) throw new Error(tr('اكتب الغرض من الرحلة'));
         Object.assign(a, { p_from: f.trfrom, p_to: f.trto, p_payload: { dest: f.tdest.trim(), purpose: f.tpurp.trim(), abroad: !!f.tabroad, transport: f.ttrans } }); }
       if (k === 'overtime') { if (!(f.otwhy || '').trim()) throw new Error(tr('اكتب سبب العمل الإضافي')); Object.assign(a, { p_from: f.otday, p_payload: { hours: +f.othours, reason: f.otwhy.trim() } }); }
@@ -187,7 +188,7 @@ const prRow = i => `<tr><td><input data-p="d" maxlength="200" style="min-width:1
 async function budgetBox(r) {
   const b = await db.rpc('request_budget', { p_request: r.id }).catch(() => null); if (!b || !b.has) return '';
   const pct = Math.min(100, Math.round(n0(b.after) / n0(b.budget) * 100));
-  return `<div class="card" style="margin:10px 0;padding:10px 12px;border-inline-start:4px solid ${b.over ? 'var(--bad)' : 'var(--ok)'}"><b class="small">${esc(tr('الموازنة'))} <span class="num">${b.year}</span>${b.cc ? ' · ' + esc(b.cc) : ''}</b>
+  return `<div class="card" style="margin:10px 0;padding:10px 12px;border-inline-start:4px solid ${b.over ? 'var(--bad)' : 'var(--ok)'}"><b class="small">${esc(tr(b.capex ? 'الموازنة الرأسمالية' : 'الموازنة'))} <span class="num">${b.year}</span>${b.cc ? ' · ' + esc(b.cc) : ''}</b>
     <div class="small">${esc(tr('الموازنة'))} <span class="num">${money(b.budget)}</span> · ${esc(tr('المصروف حتى الآن'))} <span class="num">${money(b.actual)}</span> · ${esc(tr('بعد هذا الطلب'))} <b class="num">${money(b.after)}</b> (${pct}%)</div>
     <div style="height:8px;background:var(--line);border-radius:4px;margin-top:6px;overflow:hidden"><div style="width:${pct}%;height:100%;background:${b.over ? 'var(--bad)' : 'var(--brand-blue,#217FE1)'}"></div></div>
     ${b.over ? `<div class="small bad" style="margin-top:4px">${esc(tr('يتجاوز الموازنة'))}${b.block ? ' · ' + esc(tr('منشأتك تمنع الاعتماد النهائي لما يتجاوز الموازنة')) : ''}</div>` : ''}</div>`;
