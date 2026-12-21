@@ -6,7 +6,7 @@ const LG_ROLE = { plaintiff: 'مدعية', defendant: 'مدعى عليها', oth
 const LG_ST = { open: 'منظورة', judgment: 'صدر حكم', appeal: 'استئناف', execution: 'تنفيذ', settled: 'صلح أو تسوية', closed: 'منتهية' };
 const LR_KIND = { consultation: 'استشارة', contract_review: 'مراجعة عقد', notice: 'إنذار أو خطاب رسمي', dispute: 'خلاف أو مطالبة', other: 'أخرى' };
 const LR_ST = { open: 'جديد', in_progress: 'قيد الدراسة', answered: 'تم الرد', closed: 'مغلق' };
-const legalTeam = () => has('owner', 'admin') || !!S.legalTeam;
+const legalTeam = () => legalR();   // 0307: the legal team, and the owner to read
 const lrBadge = r => `<span class="badge ${r.status === 'answered' || r.status === 'closed' ? 'ok' : r.needed_by && r.needed_by < today() ? 'bad' : 'wait'}">${esc(tr(LR_ST[r.status]))}</span>`;
 const dtl = v => v ? String(v).slice(0, 16).replace('T', ' ') : '—';
 
@@ -46,7 +46,7 @@ VIEWS['#/legal'] = async (page, arg, q) => {
   if (!dept) { page.innerHTML = `<div class="head"><div><h1>${esc(tr('مكاتب المحاماة الشريكة'))}</h1><div class="muted">${esc(tr('القضايا والوكالات والعقود والطلبات القانونية في باقة «ريادة» وما فوقها.'))}</div></div></div><div id="lgbody"></div>`; }
   const [al, em] = dept ? await Promise.all([db.rpc('legal_alerts', { p_company: S.cid }), employeesMap()]) : [{ hearings: [], poa_expiring: [] }, {}];
   const TABS = [['cases', 'القضايا والجلسات'], ['matters', 'المسائل القانونية'], ['contracts', 'العقود'], ['clauses', 'مكتبة البنود'], ['templates', 'القوالب'], ['poas', 'الوكالات'], ['requests', 'الطلبات القانونية'],
-    ['notices', 'الإنذارات'], ['calendar', 'تقويم الامتثال'], ['entities', 'الكيانات'], ['ip', 'الملكية الفكرية'], ['holds', 'الحجز القانوني'], ['reports', 'التقارير'], ['firms', 'مكاتب المحاماة الشريكة'], ['team', 'الفريق القانوني']];   // 0291: legal2.js
+    ['notices', 'الإنذارات'], ['calendar', 'تقويم الامتثال'], ['entities', 'الكيانات'], ['shares', 'المساهمون'], ['archive', 'أرشيف العقود'], ['ip', 'الملكية الفكرية'], ['holds', 'الحجز القانوني'], ['reports', 'التقارير'], ['kpis', 'مؤشرات القانونية'], ['firms', 'مكاتب المحاماة الشريكة'], ['team', 'الفريق القانوني']];   // 0291: legal2.js
   const alerts = [].concat(al.hearings.map(h => `${esc(tr('جلسة'))} <span class="num">${esc(dtl(h.at))}</span>: <b>${esc(h.title)}</b> <span class="num">${esc(h.no)}</span>${h.place ? ' · ' + esc(h.place) : ''}`),
     al.poa_expiring.map(p => `${esc(tr('وكالة تنتهي'))} <span class="num">${esc(p.expires_on)}</span>: <b>${esc(p.agent)}</b>`),
     (al.obligations || []).map(o => `${esc(tr('التزام نظامي'))} <span class="num">${esc(o.due)}</span>: <b>${esc(o.title)}</b>${o.late ? ` <span class="badge bad">${esc(tr('متأخر'))}</span>` : ''}`),
@@ -59,11 +59,13 @@ VIEWS['#/legal'] = async (page, arg, q) => {
       .map(([t, v]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num">${v}</div></div>`).join('')}</div>
     ${alerts.length ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('خلال الأسبوعين القادمين'))}</h2>${alerts.map(a => `<div class="small" style="padding:4px 0">• ${a}</div>`).join('')}</div>` : ''}
     <nav class="tabs ctabs" style="margin-bottom:12px;flex-wrap:wrap">${TABS.map(([k, t]) => `<a href="#/legal?t=${k}" class="${k === tab ? 'on' : ''}">${esc(tr(t))}</a>`).join('')}</nav><div id="lgbody"></div>`;
+  if (dept) { roGate(page, legalW(), 'تطلع على سجلات الشؤون القانونية دون تعديل: يكتبها من عيّنتهم في الفريق القانوني.', 'legal_team_set'); const lb = document.createElement('div'); $('.head', page).after(lb); legalOrphans(lb); }
   const box = $('#lgbody', page);
 
   if (tab === 'cases') {
     const [cs, hs, fees] = await Promise.all([db.get('legal_cases', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }), db.get('legal_hearings', { company_id: 'eq.' + S.cid, order: 'at' }),
       db.get('legal_case_fees', { company_id: 'eq.' + S.cid, order: 'date' }).catch(() => [])]);
+    const us7 = await memberNames(), ppl7 = await legalPeople();
     const finOk = has('owner', 'admin', 'finance', 'accountant'), LIK = { probable: 'مرجحة (أكثر احتمالا من عدمه)', possible: 'ممكنة', remote: 'مستبعدة' };
     const next = c => hs.find(h => h.case_id === c.id && new Date(h.at) >= new Date(Date.now() - 864e5));
     const form = c => dlg(c ? c.no + ' · ' + c.title : tr('قضية جديدة'), `<div class="fg">${field('عنوان القضية', inp('title', c ? c.title : '', 'maxlength="200" required'), 'wide')}
@@ -71,9 +73,9 @@ VIEWS['#/legal'] = async (page, arg, q) => {
         ${field('الطرف الآخر', inp('opp', c ? c.opponent || '' : '', 'maxlength="200"'))}${field('الموظف (للقضايا العمالية)', `<select name="emp"><option value="">—</option>${Object.values(em).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', c ? c.employee_id : '')).join('')}</select>`)}
         ${field('المحكمة أو الجهة', inp('court', c ? c.court || '' : '', 'maxlength="200"'))}${field('رقم القضية', inp('cno', c ? c.case_no || '' : '', 'maxlength="80" dir="ltr"'))}
         ${field('تاريخ القيد', `<input type="date" name="filed" value="${esc(c ? c.filed_on || '' : '')}">`)}${field('مبلغ المطالبة', inp('claim', c ? c.claim_amount || '' : '', 'type="number" min="0" step="0.01"'))}
-        ${field('المحامي', inp('law', c ? c.lawyer || '' : '', 'maxlength="150"'))}${field('الأتعاب', inp('fees', c ? c.fees || '' : '', 'type="number" min="0" step="0.01"'))}
+        ${field('المحامي', inp('law', c ? c.lawyer || '' : '', 'maxlength="150"'))}${field('المحامي المسؤول (مستخدم يُذكَّر بالجلسات)', `<select name="lu"><option value="">—</option>${us7.map(u => opt(u.user_id, u.name, c ? c.lawyer_user || '' : '')).join('')}</select>`)}${field('الأتعاب', inp('fees', c ? c.fees || '' : '', 'type="number" min="0" step="0.01"'))}
         ${field('الحالة', `<select name="st">${Object.entries(LG_ST).map(([k, v]) => opt(k, tr(v), c ? c.status : 'open')).join('')}</select>`)}${field('المبلغ المحكوم به', inp('jud', c ? c.judgment_amount || '' : '', 'type="number" min="0" step="0.01"'))}
-        ${field('النتيجة', `<textarea name="out" rows="2" maxlength="2000">${esc(c ? c.outcome || '' : '')}</textarea>`, 'wide')}${field('ملاحظات', `<textarea name="notes" rows="3" maxlength="4000">${esc(c ? c.notes || '' : '')}</textarea>`, 'wide')}
+        ${field('النتيجة', `<textarea name="out" rows="2" maxlength="2000">${esc(c ? c.outcome || '' : '')}</textarea>`, 'wide')}${field('ملاحظات', `<textarea name="notes" rows="3" maxlength="4000">${esc(c ? c.notes || '' : '')}</textarea>`, 'wide')}${confBox(c)}
         ${c ? `<div class="wide"><h3>${esc(tr('الجلسات'))}</h3>${hs.filter(h => h.case_id === c.id).map(h => `<div class="small" style="border-bottom:1px solid var(--line);padding:6px 0"><b class="num">${esc(dtl(h.at))}</b> ${esc(h.place || '')}${h.attendee ? ' · ' + esc(h.attendee) : ''}${h.result ? `<div>${esc(tr('النتيجة'))}: ${esc(h.result)}</div>` : ''}</div>`).join('') || `<p class="muted small">${esc(tr('لا توجد جلسات'))}</p>`}
           <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><input type="datetime-local" name="hat" style="width:auto"><input name="hpl" placeholder="${esc(tr('المكان أو الدائرة'))}" maxlength="200" style="width:auto"><input name="hwho" placeholder="${esc(tr('من يحضر'))}" maxlength="150" style="width:auto"></div>
           <p class="muted small">${esc(tr('لإضافة جلسة اكتب موعدها ثم احفظ.'))}</p></div>
@@ -85,19 +87,19 @@ VIEWS['#/legal'] = async (page, arg, q) => {
           <div class="wide"><h3>${esc(tr('المخصص في الدفاتر (معيار المحاسبة الدولي 37)'))}</h3><p class="muted small" style="margin-top:0">${esc(tr('يُقيد المخصص فقط إذا كانت الخسارة مرجحة ويمكن تقديرها، والممكنة يُفصح عنها ولا تُقيد.'))} ${esc(tr('المخصص الحالي'))}: <b>${money(c.provision || 0)}</b></p>
             ${finOk ? `<div class="row" style="gap:6px;flex-wrap:wrap"><select id="lpl" style="width:auto">${Object.entries(LIK).map(([k, v]) => opt(k, tr(v), c.likelihood || 'possible')).join('')}</select><input id="lpa" type="number" min="0" step="0.01" value="${esc(c.provision || '')}" placeholder="${esc(tr('مبلغ الخسارة المقدر'))}" style="width:auto"><button type="button" class="btn sm" id="lpb">${esc(tr('قيد المخصص'))}</button></div>` : `<p class="small">${esc(tr('احتمال الخسارة'))}: ${esc(tr(LIK[c.likelihood] || '—'))}</p>`}</div>` : ''}${legalCaseFormExtra(c)}</div>`,
       async f => { const row = { title: f.title.trim(), kind: f.kind, our_role: f.role, opponent: blank(f.opp), employee_id: blank(f.emp), court: blank(f.court), case_no: blank(f.cno), filed_on: blank(f.filed), claim_amount: blank(f.claim),
-          lawyer: blank(f.law), fees: blank(f.fees), status: f.st, judgment_amount: blank(f.jud), outcome: blank(f.out), notes: blank(f.notes), closed_on: ['settled', 'closed'].includes(f.st) ? (c && c.closed_on) || today() : null, ...legalCaseRow(f) };
+          lawyer: blank(f.law), fees: blank(f.fees), status: f.st, judgment_amount: blank(f.jud), outcome: blank(f.out), notes: blank(f.notes), lawyer_user: blank(f.lu), confidential: !!f.conf, closed_on: ['settled', 'closed'].includes(f.st) ? (c && c.closed_on) || today() : null, ...legalCaseRow(f) };
         if (!c) { await db.ins('legal_cases', Object.assign(row, { company_id: S.cid })); return; }
         await db.upd('legal_cases', { id: 'eq.' + c.id }, row);
         if (f.hat) await db.ins('legal_hearings', { case_id: c.id, company_id: S.cid, at: new Date(f.hat).toISOString(), place: blank(f.hpl), attendee: blank(f.hwho) });
         if (+f.fa > 0) await db.ins('legal_case_fees', { case_id: c.id, company_id: S.cid, amount: +f.fa, description: blank(f.fd), invoice_no: blank(f.fi) });
         if ((+f.fb || null) !== (+c.fee_budget || null)) await db.upd('legal_cases', { id: 'eq.' + c.id }, { fee_budget: blank(f.fb) }); }, { wide: true });
     box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('القضايا'))} <span class="badge num">${cs.length}</span></h2><button class="btn pri" id="lgcn">${esc(tr('+ قضية'))}</button></div>
-      ${tbl([{ t: 'القضية', h: c => `<span class="num">${esc(c.no)}</span> <b>${esc(c.title)}</b><div class="small muted">${esc(tr(LG_KIND[c.kind]))} · ${esc(tr(LG_ROLE[c.our_role]))}${c.opponent ? ' · ' + esc(c.opponent) : ''}</div>` },
+      ${tbl([{ t: 'القضية', h: c => `<span class="num">${esc(c.no)}</span> <b>${esc(c.title)}</b>${confB(c)}<div class="small muted">${esc(tr(LG_KIND[c.kind]))} · ${esc(tr(LG_ROLE[c.our_role]))}${c.opponent ? ' · ' + esc(c.opponent) : ''}</div>` },
         { t: 'المحكمة', h: c => esc(c.court || '—') + (c.case_no ? `<div class="small muted num" dir="ltr">${esc(c.case_no)}</div>` : '') },
         { t: 'المطالبة', r: 1, h: c => c.claim_amount ? money(c.claim_amount) : '—' }, { t: 'الجلسة القادمة', h: c => { const h = next(c); return h ? `<span class="num">${esc(dtl(h.at))}</span>` : '—'; } },
         { t: 'الحالة', h: c => `<span class="badge ${['settled', 'closed'].includes(c.status) ? '' : 'wait'}">${esc(tr(LG_ST[c.status]))}</span>` }], cs, { onRow: true, empty: 'لا توجد قضايا مسجلة' })}</div>`;
     $('#lgcn', box).onclick = () => legalCaseExtras(form(null), null);
-    bindRows(box, cs, c => { const d = form(c); legalCaseExtras(d, c); setTimeout(() => { const b = $('#lpb'); if (b) b.onclick = () => busy(b, async () => { try {
+    bindRows(box, cs, c => { const d = form(c); legalCaseExtras(d, c); legalWall($('#lwall', d), 'case', c, ppl7); setTimeout(() => { const b = $('#lpb'); if (b) b.onclick = () => busy(b, async () => { try {
       const dl = await db.rpc('legal_provision_set', { p_case: c.id, p_likelihood: $('#lpl').value, p_amount: +$('#lpa').value || 0 });
       toast(+dl ? tr('قُيد فرق المخصص') + ': ' + money(dl) : tr('لا تغيير في المخصص')); $('#dlg').close(); route(); } catch (e) { toast(e.message); } }); }, 50); return d; });
   }
@@ -182,28 +184,29 @@ VIEWS['#/legal'] = async (page, arg, q) => {
 
   if (tab === 'team') {
     const [mem, team] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id,role' }), db.get('legal_team', { company_id: 'eq.' + S.cid })]);
-    const can = has('owner', 'admin');
-    box.innerHTML = `<div class="card"><h2>${esc(tr('الفريق القانوني'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('المالك ومدير النظام يرون كل شيء. أضف المستشار القانوني ومن يتابع القضايا.'))}</p>
+    const can = has('owner');
+    box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('الفريق القانوني'))}</h2><button type="button" class="btn sm" id="lglog">${esc(tr('سجل التغييرات'))}</button></div><p class="muted small" style="margin-top:0">${esc(tr('يعيّن المالك الفريق القانوني. من يوم التعيين يكتب الفريق وحده، ويطلع المالك دون تعديل، ولا يرى مدير النظام سجلات القانونية. الملف السري لا يراه إلا المسمّون فيه.'))}</p>
       ${tbl([{ t: 'المستخدم', h: m => esc(m.employee_id && em[m.employee_id] ? em[m.employee_id].full_name : m.user_id.slice(0, 8)) + ` <span class="badge">${esc(tr(ROLES[m.role] || m.role))}</span>` },
-        { t: 'في الفريق القانوني', h: m => ['owner', 'admin'].includes(m.role) ? `<span class="muted small">${esc(tr('دائما'))}</span>` : `<input type="checkbox" data-lgt="${m.user_id}" ${team.some(t => t.user_id === m.user_id) ? 'checked' : ''} ${can ? '' : 'disabled'} aria-label="${esc(tr('في الفريق القانوني'))}">` }], mem)}</div>`;
-    $$('[data-lgt]', box).forEach(c => c.onchange = async () => { try { await db.rpc('legal_team_set', { p_company: S.cid, p_user: c.dataset.lgt, p_on: c.checked }); toast(tr('تم الحفظ')); } catch (e) { c.checked = !c.checked; toast(e.message); } });
+        { t: 'في الفريق القانوني', h: m => `<input type="checkbox" data-lgt="${m.user_id}" ${team.some(t => t.user_id === m.user_id) ? 'checked' : ''} ${can ? '' : 'disabled'} aria-label="${esc(tr('في الفريق القانوني'))}">` }], mem)}</div>`;
+    $$('[data-lgt]', box).forEach(c => c.onchange = async () => { try { await db.rpc('legal_team_set', { p_company: S.cid, p_user: c.dataset.lgt, p_on: c.checked }); S.ta = await db.rpc('team_access', { p_company: S.cid }); toast(tr('تم الحفظ')); route(); } catch (e) { c.checked = !c.checked; toast(e.message); } });
+    $('#lglog', box).onclick = () => areaLog('legal');
   }
   if (dept && LEGAL_TABS2[tab]) await LEGAL_TABS2[tab](box, { em, al }, q);   // 0291: legal2.js
 };
 
 /* ---------- 0233: a contract's life — clauses from the library, legal review, signature, obligations, print ---------- */
-const AG_LC = { draft: 'صياغة', legal_review: 'مراجعة قانونية', approved: 'معتمد قانونيا', signed: 'موقّع' };
+const AG_LC = { draft: 'صياغة', legal_review: 'مراجعة قانونية', authority: 'عند صاحب الصلاحية', approved: 'معتمد، جاهز للتوقيع', signed: 'موقّع' };
 const CL_CAT = { general: 'عام', payment: 'الدفع', liability: 'المسؤولية والتعويض', confidentiality: 'السرية', termination: 'الإنهاء', disputes: 'حل النزاعات', delivery: 'التسليم', warranty: 'الضمان', other: 'أخرى' };
-const lcBadge = s => `<span class="badge ${s === 'signed' ? 'ok' : s === 'approved' ? 'ok' : s === 'legal_review' ? 'wait' : ''}">${esc(tr(AG_LC[s || 'draft']))}</span>`;
+const lcBadge = s => `<span class="badge ${s === 'signed' ? 'ok' : s === 'approved' ? 'ok' : s === 'legal_review' || s === 'authority' ? 'wait' : ''}">${esc(tr(AG_LC[s || 'draft']))}</span>`;
 async function agClm(a) {
   const sigs = await db.get('agreement_signatures', { agreement_id: 'eq.' + a.id, status: 'neq.cancelled', select: 'id,side,status,signer_name,signer_title,signer_id_no,signed_at,ip,text_hash,token,expires_at,signer_email,mailed_at', order: 'created_at' }).catch(() => []);
   const [lib, mine, obs, pr] = await Promise.all([db.get('contract_clauses', { company_id: 'eq.' + S.cid, status: 'eq.approved', order: 'category,title' }).catch(() => []),
     db.get('agreement_clauses', { agreement_id: 'eq.' + a.id, order: 'sort' }).catch(() => []), db.get('agreement_obligations', { agreement_id: 'eq.' + a.id, order: 'due' }).catch(() => []),
     a.party_id ? db.get('parties', { id: 'eq.' + a.party_id, select: 'name' }).catch(() => []) : []]);
-  const lc = a.lifecycle || 'draft', draft = lc === 'draft', legal = has('owner', 'admin') || !!S.legalTeam, editor = can(a.direction === 'sale' ? 'sales' : 'purch');
+  const lc = a.lifecycle || 'draft', draft = lc === 'draft', legal = legalW(), editor = can(a.direction === 'sale' ? 'sales' : 'purch');
   const mand = c => c.mandatory && (!c.applies_to || c.applies_to === a.kind), inC = id => mine.some(x => x.clause_id === id);
   const d = modal(tr('دورة العقد') + ' ' + (a.no || ''), `<p class="small" style="margin-top:0"><b>${esc(a.title)}</b> · ${lcBadge(lc)}${a.legal_note ? ` <span class="muted">· ${esc(tr('ملاحظات القانونية'))}: ${esc(a.legal_note)}</span>` : ''}${a.signed_on ? ` · ${esc(tr('وُقّع في'))} <span class="num">${esc(a.signed_on)}</span>` : ''}</p>
-    <div class="row" style="gap:4px;flex-wrap:wrap;margin-bottom:10px">${['draft', 'legal_review', 'approved', 'signed'].map((k, i) => `<span class="badge ${k === lc ? 'wait' : ['draft', 'legal_review', 'approved', 'signed'].indexOf(lc) > i ? 'ok' : ''}">${i + 1}. ${esc(tr(AG_LC[k]))}</span>`).join(' ← ')}</div>
+    <div class="row" style="gap:4px;flex-wrap:wrap;margin-bottom:10px">${['draft', 'legal_review', 'authority', 'approved', 'signed'].map((k, i) => `<span class="badge ${k === lc ? 'wait' : ['draft', 'legal_review', 'authority', 'approved', 'signed'].indexOf(lc) > i ? 'ok' : ''}">${i + 1}. ${esc(tr(AG_LC[k]))}</span>`).join(' ← ')}</div>
     <h3>${esc(tr('البنود'))}</h3>
     ${draft && editor ? (lib.length ? `<div class="small" style="columns:2;margin-bottom:6px">${lib.map(c => `<label style="display:block;break-inside:avoid"><input type="checkbox" data-cl="${c.id}" ${inC(c.id) || mand(c) ? 'checked' : ''} ${mand(c) ? 'disabled' : ''}> ${esc(c.title)} <span class="muted">(${esc(tr(CL_CAT[c.category]))}${mand(c) ? ' · ' + esc(tr('إلزامي')) : ''})</span></label>`).join('')}</div>
       <button type="button" class="btn sm" id="clsv">${esc(tr('حفظ البنود'))}</button>` : `<p class="muted small">${esc(tr('لا توجد بنود معتمدة في المكتبة بعد. تضيفها الشؤون القانونية من «مكتبة البنود».'))}</p>`) : ''}
@@ -213,7 +216,7 @@ async function agClm(a) {
       ${lc === 'legal_review' && legal ? `<button type="button" class="btn pri" data-lgd="1">${esc(tr('اعتماد قانوني'))}</button><button type="button" class="btn danger" data-lgd="0">${esc(tr('إعادة بملاحظات'))}</button>` : ''}
       ${lc === 'approved' && editor && !sigs.some(x => x.side === 'us' && x.status === 'signed') ? `<button type="button" class="btn pri" id="clsg">${esc(tr('توقيع المنشأة إلكترونيا'))}</button>` : ''}
       ${lc === 'approved' && editor && !sigs.some(x => x.side === 'them' && x.status === 'signed') ? `<button type="button" class="btn" id="clst">${esc(tr('رابط توقيع الطرف الآخر'))}</button>` : ''}
-      <button type="button" class="btn" id="clpr">${esc(tr('طباعة العقد'))}</button><button type="button" class="btn" id="clneg">${esc(tr('النسخ والتفاوض'))}</button></div>
+      ${lc === 'authority' ? `<a class="btn" href="#/docappr?t=log">${esc(tr('متابعة الاعتماد في مسارات الاعتماد'))}</a>` : ''}<button type="button" class="btn" id="clpr">${esc(tr('طباعة العقد'))}</button><button type="button" class="btn" id="clneg">${esc(tr('النسخ والتفاوض'))}</button></div>
     ${sigs.length ? `<h3>${esc(tr('التوقيع الإلكتروني'))}</h3>${sigs.map(x => `<div class="small" style="border-bottom:1px solid var(--line);padding:5px 0"><b>${esc(tr(x.side === 'us' ? 'عن المنشأة' : 'عن الطرف الآخر'))}</b>: ${esc(x.signer_name || '—')}${x.signer_title ? ' · ' + esc(x.signer_title) : ''}
       ${x.status === 'signed' ? ` <span class="badge ok">${esc(tr('وقّع'))}</span> <span class="num">${esc(String(x.signed_at).slice(0, 16).replace('T', ' '))}</span>${x.ip ? ` · IP <span class="num" dir="ltr">${esc(x.ip)}</span>` : ''}${x.signer_id_no ? ` · ${esc(tr('هوية أو سجل'))} <span class="num">${esc(x.signer_id_no)}</span>` : ''}`
         : ` <span class="badge wait">${esc(tr('بانتظار التوقيع'))}</span>${x.mailed_at ? ` <span class="small muted">${esc(tr('أُرسل بالبريد'))} <span class="num">${esc(String(x.mailed_at).slice(0, 16).replace('T', ' '))}</span></span>` : x.signer_email ? ` <span class="small muted">${esc(tr('بانتظار الإرسال بالبريد'))}</span>` : ''}${x.token ? ` <button type="button" class="btn sm" data-sgl="${x.token}">${esc(tr('الرابط'))}</button>` : ''}`}

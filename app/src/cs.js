@@ -167,7 +167,7 @@ async function csTicketPage(page, id) {
         <div>${esc(tr('الوقت المسجّل'))}: <b class="num">${n0(t.time_spent_h)}</b> ${esc(tr('ساعة'))}</div>
         ${t.warranty_until ? `<div>${esc(tr('الضمان'))}: ${t.warranty_until >= today() ? `<span class="badge ok">${esc(tr('في الضمان'))}</span>` : `<span class="badge">${esc(tr('انتهى'))} ${fdate(t.warranty_until)}</span>`}</div>` : ''}
         ${cl ? `<h3>${esc(tr('عقد الخدمة'))} <span class="num">${esc(cl.no)}</span></h3><div data-nt>${esc(cl.name)}</div>${cl.live ? '' : `<span class="badge bad">${esc(tr('العقد غير ساري'))}</span>`}${ent('tickets', 'التذاكر المتبقية')}${ent('hours', 'الساعات المتبقية')}${ent('visits', 'الزيارات المتبقية')}` : ''}</div>
-      <div class="card"><h3>${esc(tr('إجراءات'))}</h3><div class="row" style="gap:6px;flex-wrap:wrap">
+      <div id="tkcapa"></div><div class="card"><h3>${esc(tr('إجراءات'))}</h3><div class="row" style="gap:6px;flex-wrap:wrap">
         <button type="button" class="btn sm" id="tktime">⏱ ${esc(tr('تسجيل وقت'))}</button><button type="button" class="btn sm" id="tkmerge">${esc(tr('دمج في تذكرة'))}</button>
         <button type="button" class="btn sm" id="tklink">${esc(tr('تذكرة أم'))}</button><button type="button" class="btn sm" id="tkprob">${esc(tr('ربط بمشكلة'))}</button>
         <button type="button" class="btn sm" id="tkrma">${esc(tr('أمر إرجاع وإصلاح'))}</button>${b.me.admin ? `<a class="btn sm" href="#/fieldjobs">${esc(tr('زيارة ميدانية'))}</a><button type="button" class="btn sm" id="tkcsat">${esc(tr('رابط التقييم'))}</button>` : ''}</div>
@@ -177,6 +177,7 @@ async function csTicketPage(page, id) {
         ${rmas.map(r => `<p class="small"><a href="#/rma?id=${r.id}" class="num">${esc(r.no)}</a> <span class="badge ${RMA_S[r.status][1]}">${esc(tr(RMA_S[r.status][0]))}</span></p>`).join('')}</div>
     </div></div>`;
   const vars = { customer: (party || {}).name || t.contact || '', ticket: t.no, subject: t.subject, company: (S.company || {}).name || '', agent: ((b.em[b.me.emp] || {}).name) || '' };
+  if (typeof capaTicket === 'function') capaTicket($('#tkcapa', page), t);   // 0307
   if ($('#tkm', page)) $('#tkm', page).onchange = e => { const m = macs.find(x => x.id === e.target.value); if (!m) { $('#tkmh', page).textContent = ''; return; }
     $('#tkn2', page).value = Object.entries(vars).reduce((s, [k, v]) => s.split('{' + k + '}').join(v), m.body); $('#tkint', page).checked = m.internal;
     $('#tkmh', page).textContent = [m.set_status && tr('الحالة بعد الإرسال') + ': ' + tr(TK_S[m.set_status][0]), m.set_priority && tr('الأولوية') + ': ' + tr(TK_P[m.set_priority][0])].filter(Boolean).join(' · '); };

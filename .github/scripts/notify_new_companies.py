@@ -294,7 +294,7 @@ def push_notices():
         psql("insert into public.push_keys(id, public_key, private_pem) values (1, %s, %s) on conflict (id) do nothing" % (sqlq(pub), sqlq(v.private_pem().decode())))
         print('push: key pair created'); return
     vapid = Vapid01.from_pem(k['pem'].encode())
-    rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from (select * from public.push_due() union all select * from public.predict_push_due() union all select * from public.appr_push_due() union all select * from public.it_review_push_due() union all select * from public.hr5_push_due()) u limit 300) x"))
+    rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from (select * from public.push_due() union all select * from public.predict_push_due() union all select * from public.appr_push_due() union all select * from public.it_review_push_due() union all select * from public.hr5_push_due() union all select * from public.gov7_push_due()) u limit 300) x"))
     if not rows:
         print('push: none due'); return
     _, cmail = contact()

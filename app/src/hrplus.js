@@ -163,11 +163,11 @@ VIEWS['#/policies'] = async page => {
   const act = Object.values(em).filter(e => !e.end_date || e.end_date >= today());
   const mine = new Set(acks.filter(a => a.employee_id === S.emp).map(a => a.policy_id));
   const T = p => (LANG === 'en' && p.title_en) || p.title, B = p => (LANG === 'en' && p.body_en) || p.body;
-  const tgt = p => act.filter(e => !(p.target_depts && p.target_depts.length) || p.target_depts.includes(e.department_id));
+  const tgt = p => act.filter(e => !((p.target_depts || []).length + (p.target_emps || []).length) || (p.target_depts || []).includes(e.department_id) || (p.target_emps || []).includes(e.id));
   const shown = pols.filter(p => hr || (p.active && polForMe(p)));
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('السياسات واللوائح'))}</h1><div class="muted">${esc(tr('يقر كل موظف بالاطلاع على السياسات المعتمدة'))}</div></div>
       <div class="row" style="gap:6px;flex-wrap:wrap">${hr ? `<button class="btn" id="pdr">${esc(tr('مسودات السياسات'))}</button><button class="btn" id="pex">${esc(tr('الاستثناءات من السياسات'))}</button><button class="btn pri" id="pnew">${esc(tr('سياسة جديدة'))}</button>` : ''}</div></div>
-    ${tbl([{ t: 'السياسة', h: p => esc(T(p)) + (p.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`) + `<div class="small muted">${esc(tr('الإصدار'))} <span class="num">${p.version || 1}</span>${p.ack_yearly ? ' · ' + esc(tr('إقرار سنوي')) : ''}${p.quiz ? ' · ' + esc(tr('باختبار فهم')) : ''}</div>` }, { t: 'التاريخ', h: p => fdate(String(p.created_at).slice(0, 10)) },
+    ${tbl([{ t: 'السياسة', h: p => esc(T(p)) + (p.active ? '' : ` <span class="badge">${esc(tr(p.withdrawn_on ? 'مسحوب' : 'موقوفة'))}</span>`) + `<div class="small muted">${p.doc_type && p.doc_type !== 'policy' ? esc(tr(PD_T[p.doc_type])) + ' · ' : ''}${p.doc_code ? `<span class="num">${esc(p.doc_code)}</span> · ` : ''}${esc(tr('الإصدار'))} <span class="num">${p.version || 1}</span>${p.ack_yearly ? ' · ' + esc(tr('إقرار سنوي')) : ''}${p.quiz ? ' · ' + esc(tr('باختبار فهم')) : ''}</div>` }, { t: 'التاريخ', h: p => fdate(String(p.created_at).slice(0, 10)) },
       ...(S.emp ? [{ t: 'إقراري', h: p => !polForMe(p) ? '—' : mine.has(p.id) ? `<span class="badge ok">${esc(tr('أقررت'))}</span>` : `<span class="badge wait">${esc(tr('بانتظار إقرارك'))}</span>` }] : []),
       ...(hr ? [{ t: 'أقر', r: 1, h: p => { const n = acks.filter(a => a.policy_id === p.id && tgt(p).some(e => e.id === a.employee_id)).length, all = tgt(p).length; return `<b class="num ${n < all ? 'bad' : ''}">${n}</b> / <span class="num">${all}</span>`; } }] : [])],
       shown, { empty: 'لا توجد سياسات', onRow: true })}`;
@@ -176,12 +176,13 @@ VIEWS['#/policies'] = async page => {
     const d = modal(T(p), `<p class="small muted">${esc(tr('الإصدار'))} <span class="num">${p.version || 1}</span>${p.approved_by_name ? ' · ' + esc(tr('اعتمدها')) + ' ' + esc(p.approved_by_name) : ''}</p><div style="white-space:pre-wrap;line-height:1.8">${esc(B(p))}</div>
       ${S.emp && p.active && polForMe(p) && !mine.has(p.id) ? `<div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="pack">${esc(tr(p.quiz ? 'اختبار الفهم ثم الإقرار' : 'أقر بأنني اطلعت على هذه السياسة'))}</button></div>` : ''}
       <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">${p.active ? `<button type="button" class="btn sm" id="pxr">${esc(tr('طلب استثناء'))}</button>` : ''}
-        ${hr ? `<button type="button" class="btn sm" id="pedit">${esc(tr('تعديل'))}</button><button type="button" class="btn sm" id="phis">${esc(tr('سجل الإصدارات'))}</button><button type="button" class="btn sm" id="pset">${esc(tr('الاستهداف والاختبار'))}</button>` : ''}</div>
+        ${hr ? `<button type="button" class="btn sm" id="pedit">${esc(tr('تعديل'))}</button><button type="button" class="btn sm" id="phis">${esc(tr('سجل الإصدارات'))}</button><button type="button" class="btn sm" id="pset">${esc(tr('الاستهداف والاختبار'))}</button><button type="button" class="btn sm" id="pdoc">${esc(tr('ضبط المستند والتوزيع'))}</button>` : ''}</div>
       ${hr ? `<h3 style="margin-top:14px;font-size:15px">${esc(tr('لم يقر بعد'))} (<span class="num">${who.length}</span>)</h3><p class="small">${who.map(e => esc(e.full_name)).join('، ') || esc(tr('الكل أقر'))}</p>` : ''}`, { wide: true });
     if ($('#pack', d)) $('#pack', d).onclick = async () => { try { d.close(); await policyAckDo(p, () => { toast(tr('شكرا، سُجّل إقرارك')); route(); }); } catch (er) { toast(er.message); } };
     if ($('#pxr', d)) $('#pxr', d).onclick = () => { d.close(); policyExceptionForm(pols.filter(x => x.active), p.id); };
     if ($('#pedit', d)) $('#pedit', d).onclick = () => { d.close(); policyForm(p); };
     if ($('#phis', d)) $('#phis', d).onclick = () => { d.close(); policyHistoryDlg(p); };
+    if ($('#pdoc', d)) $('#pdoc', d).onclick = () => { d.close(); policyDocDlg(p); };
     if ($('#pset', d)) $('#pset', d).onclick = () => { d.close(); policySettingsDlg(p); };
   });
   if ($('#pnew', page)) $('#pnew', page).onclick = () => policyForm(null);

@@ -2196,7 +2196,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports', 'gov_portal_rsvp', 'gov_portal_note', 'gov_disc_public', 'vendor_q_view', 'vendor_q_submit', 'wb_attach')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -6829,6 +6829,7 @@ insert into public.legal_poas(company_id, agent, scope, expires_on) values (:'ci
 select t.ok((select (a->>'cases_open')::int = 1 and (a->>'exposure')::numeric = 45000 and jsonb_array_length(a->'hearings') = 1 and jsonb_array_length(a->'poa_expiring') = 1 from (select public.legal_alerts(:'cid') a) x),
   'legal alerts: open case and exposure, a hearing within two weeks, a power of attorney ending within 30 days');
 select public.legal_team_set(:'cid', :'u_fin', true);
+select public.legal_team_set(:'cid', :'u_owner', true);   -- 0307: once a team is named only it writes; here the owner works on the files too
 reset role;
 select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
 select public.legal_request_open(:'cid', 'contract_review', 'مراجعة عقد توريد', 'العقد مرفق', public.riyadh_today() + 5) as lr \gset
@@ -7234,7 +7235,7 @@ select t.err($$select public.gov_vote_cast('$$ || :'rr' || $$', 'for')$$, 'صا�
 reset role;
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
 select t.ok((select count(*) = 1 from public.gov_votes where resolution_id = :'rr') and (select count(*) = 1 from public.gov_disclosures where member_id = :'gmx'), 'digital: the external member''s vote and disclosure are recorded');
-select t.ok((select (x->>'answers')::int = 1 and (x->'questions'->0->>'avg')::numeric = 5 from (select public.gov_eval_results(:'gev') x) z), 'digital: the board evaluation averages each question');
+select t.ok((select (x->>'answers')::int = 1 and x->'questions' = '[]'::jsonb and x->'comments' = '[]'::jsonb from (select public.gov_eval_results(:'gev') x) z), 'digital: under three answers the evaluation shows no averages (0307: one member''s marks would show)');
 select public.gov_member_link(:'gmx', false);
 reset role;
 set role anon;
@@ -9985,7 +9986,14 @@ select t.ok(jsonb_array_length(public.wb_inbox(:'c278')) = 1, 'whistleblowing (0
 select t.ok((public.wb_case(:'wbc278')) ? 'body' and not ((public.wb_case(:'wbc278')) ? 'key_hash'), 'whistleblowing (0287): the handler reads the case but never the key');
 select public.wb_answer(:'wbc278', 'استلمنا بلاغك وبدأنا التحقق، هل لديك مستندات؟');
 select t.err($$select public.wb_update('$$ || :'wbc278' || $$', 'closed', null, null)$$, 'نتيجة', 'whistleblowing (0287): a case is closed only with its outcome');
-select public.wb_exclude(:'wbc278', :'u278ch2');
+select t.err($$select public.wb_exclude('$$ || :'wbc278' || $$', '$$ || :'u278ch2' || $$', 'قريب للمبلغ عنه')$$, 'معالج ثالث', 'whistleblowing (0307): one handler alone cannot set the other aside');
+reset role; insert into public.grc_team(company_id, user_id, area) values (:'c278', :'u278co', 'cases');
+select set_config('request.jwt.claim.sub', :'u278ch', false); set role authenticated;
+select t.ok(public.wb_exclude(:'wbc278', :'u278ch2', 'قريب للمبلغ عنه') = 'pending', 'whistleblowing (0307): setting a colleague aside waits for a second handler');
+select t.err($$select public.wb_exclude_decide((select (x->>'id')::uuid from jsonb_array_elements(public.wb_case('$$ || :'wbc278' || $$')->'exclusions') x), true)$$, 'معالج آخر', 'whistleblowing (0307): the one who asked does not approve it');
+reset role; select set_config('request.jwt.claim.sub', :'u278co', false); set role authenticated;
+select public.wb_exclude_decide((select (x->>'id')::uuid from jsonb_array_elements(public.wb_case(:'wbc278')->'exclusions') x), true);
+reset role; delete from public.grc_team where company_id = :'c278' and user_id = :'u278co' and area = 'cases';
 reset role;
 select set_config('request.jwt.claim.sub', :'u278ch2', false); set role authenticated;
 select t.ok(jsonb_array_length(public.wb_inbox(:'c278')) = 0, 'whistleblowing (0287): a handler set aside (concerned by the report) no longer sees it');
@@ -10151,7 +10159,8 @@ select set_config('request.jwt.claim.sub', :'u278au', false); set role authentic
 select public.finding_extend_decide(:'f278', true);
 select t.ok((select due = current_date + 60 and orig_due = current_date + 30 and status = 'verifying' from public.audit_findings where id = :'f278'), 'audit (0287): the extension is approved and the original date kept');
 select t.ok((select count(*) from public.audit_evidence where engagement_id = :'eng278') = 1, 'audit (0287): the document provided becomes evidence of the engagement');
-update public.audit_engagements set status = 'reported' where id = :'eng278';
+select t.err($$update public.audit_engagements set status = 'reported' where id = '$$ || :'eng278' || $$'$$, 'إصدار التقرير', 'audit (0307): a report is issued with its opinion and summary, not by a status');
+select public.audit_report_issue(:'eng278', 'needs_improvement', 'ضوابط الشراء تحتاج تحسينا في الاعتماد', array[:'u278e']::uuid[]);
 select t.err($$update public.audit_findings set recommendation = 'توصية بعد الإصدار' where id = '$$ || :'f278' || $$'$$, 'صدر تقرير', 'audit (0287): an issued report''s finding is not rewritten');
 select t.err($$update public.audit_findings set rating = 'low' where id = '$$ || :'f278' || $$'$$, 'صدر تقرير', 'audit (0287): ... even by the auditors');
 select public.finding_verify(:'f278', true, 'تحقق من التفعيل');
@@ -10237,7 +10246,8 @@ reset role;
 select set_config('request.jwt.claim.sub', :'u278b', false); set role authenticated;
 select t.ok(((public.grc_bell(:'c278'))->>'minutes')::int = 1, 'minutes (0287): the member is told a draft waits for him');
 select public.gov_minutes_act(:'mt278', 'comment', 'تصحيح اسم الحاضر');
-select public.gov_minutes_act(:'mt278', 'sign');
+select t.err($$select public.gov_minutes_act('$$ || :'mt278' || $$', 'sign')$$, 'اسمك الكامل', 'minutes (0307): signing takes the member''s name');
+select public.gov_minutes_act(:'mt278', 'sign', null, 'عضو المجلس الكامل');
 select t.ok(((public.grc_bell(:'c278'))->>'minutes')::int = 0, 'minutes (0287): signed (with approval) the alert goes');
 reset role;
 select set_config('request.jwt.claim.sub', :'u278o', false); set role authenticated;
@@ -11385,6 +11395,7 @@ update public.members set employee_id = :'elo' where company_id = :'clg' and use
 insert into public.members(company_id, user_id, role, employee_id) values
  (:'clg', :'ulc', 'employee', :'elc'), (:'clg', :'uls', 'employee', :'els'), (:'clg', :'ulh', 'hr', :'elh');
 select public.legal_team_set(:'clg', :'ulc', true);
+select public.legal_team_set(:'clg', :'ulo', true);   -- 0307: the owner works on the files too
 insert into public.parties(company_id, kind, name, cr_no) values (:'clg', 'customer', 'شركة الأفق للتجارة', '1010101010') returning id as plg \gset
 insert into public.parties(company_id, kind, name) values (:'clg', 'supplier', 'مؤسسة المورد الأمين') returning id as plg2 \gset
 reset role;
@@ -12002,8 +12013,8 @@ select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenti
 select public.app_start(:'cid') as st295 \gset
 select t.ok((:'st295'::jsonb->'comps') @> jsonb_build_array(jsonb_build_object('company_id', :'cid')) and :'st295'::jsonb->'c'->>'company_id' = :'cid',
   'speed (0295): app_start returns the companies and opens the one asked for');
-select t.ok(:'st295'::jsonb->'ctx' = 'null'::jsonb or (jsonb_array_length(:'st295'::jsonb->'ctx') = 24 and :'st295'::jsonb->'ctx'->0->0->>'id' = :'cid'),
-  'speed (0295): app_start sends the 24 context reads of core.js ctxFetch, the company first');
+select t.ok(:'st295'::jsonb->'ctx' = 'null'::jsonb or (jsonb_array_length(:'st295'::jsonb->'ctx') = 25 and :'st295'::jsonb->'ctx'->0->0->>'id' = :'cid'),
+  'speed (0295): app_start sends the 25 context reads of core.js ctxFetch, the company first');
 select t.ok((select f.emps = (select count(*) from public.employees e where e.company_id = :'cid' and e.end_date is null)
    and f.sales = (select coalesce(sum(total), 0) from public.sales_invoices where company_id = :'cid' and status = 'posted') from public.home_figures(:'cid') f),
   'speed (0295): the home figures equal the rows the owner can read');
@@ -13878,6 +13889,451 @@ select t.ok((select count(*) = 0 from public.group_zakat_returns), 'group zakat 
 reset role; select set_config('request.jwt.claim.sub', '', false);
 select t.ok(not has_function_privilege('authenticated', 'public.capex_position(uuid,uuid,numeric,date,uuid,uuid)', 'execute') and not has_function_privilege('authenticated', 'public.group_remap(uuid,jsonb)', 'execute') and not has_function_privilege('authenticated', 'public.cc_budget(uuid,int,uuid)', 'execute')
   and not has_table_privilege('authenticated', 'public.currency_rates', 'insert') and not has_table_privilege('authenticated', 'public.budget_subs', 'update'), 'grants (0306): internal helpers closed, tables written by their functions only');
+
+-- ===== 0307: governance, risk, audit and legal affairs =====
+reset role; select set_config('request.jwt.claim.sub', '', false); select set_config('request.jwt.claims', '', false);
+-- pure rules
+select t.ok((public.gov_vote_result(3,2,1,6,7,'cast',50,'for',false)->>'passed')::boolean and not (public.gov_vote_result(3,2,1,6,7,'present',50,'for',false)->>'passed')::boolean and not (public.gov_vote_result(3,3,0,6,6,'cast',50,'for',false)->>'passed')::boolean
+  and (public.gov_vote_result(3,3,0,6,6,'cast',50,'for',true)->>'passed')::boolean and not (public.gov_vote_result(3,3,0,6,6,'cast',50,'against',true)->>'passed')::boolean and not (public.gov_vote_result(0,0,4,4,4,'cast',50,null,false)->>'passed')::boolean
+  and not (public.gov_vote_result(2,1,0,3,3,'cast',66.67,null,false)->>'passed')::boolean, 'votes (0307): majority of the votes cast, of those present, a higher majority, the chair''s casting vote on a tie');
+select t.ok(public.audit_sample_size(100000, 95, 5, 0) = 59 and public.audit_sample_size(100000, 90, 5, 0) = 45 and public.audit_sample_size(100, 95, 5, 0) = 38 and public.audit_sample_size(10, 95, 5, 0) = 9 and public.audit_sample_size(10000000, 95, 5, 1) = 93 and public.audit_sample_size(10000000, 95, 6, 2) = 127, 'samples (0307): size from confidence, tolerable and expected error, corrected for a small population');
+select t.err('select public.audit_sample_size(100, 95, 2, 3)', 'المقبول أكبر', 'samples (0307): the tolerable error must exceed the expected one');
+insert into auth.users(id, email) select ('00000000-0000-0000-0307-0000000000' || lpad(g::text, 2, '0'))::uuid, 'g307-' || g || '@test' from generate_series(1, 14) g;
+\set o7 '00000000-0000-0000-0307-000000000001'
+\set a7 '00000000-0000-0000-0307-000000000002'
+\set s7 '00000000-0000-0000-0307-000000000003'
+\set c7 '00000000-0000-0000-0307-000000000004'
+\set m7 '00000000-0000-0000-0307-000000000005'
+\set i7 '00000000-0000-0000-0307-000000000006'
+\set l7 '00000000-0000-0000-0307-000000000007'
+\set k7 '00000000-0000-0000-0307-000000000008'
+\set e7 '00000000-0000-0000-0307-000000000009'
+\set x7 '00000000-0000-0000-0307-000000000010'
+\set h7 '00000000-0000-0000-0307-000000000011'
+\set u7 '00000000-0000-0000-0307-000000000012'
+\set f7 '00000000-0000-0000-0307-000000000013'
+\set v7 '00000000-0000-0000-0307-000000000014'
+select set_config('request.jwt.claim.sub', :'x7', false); set role authenticated; select public.create_company('منشأة دخيلة 0307') as cx7 \gset
+reset role; select set_config('request.jwt.claim.sub', :'o7', false); set role authenticated;
+select public.create_company('منشأة اختبار 0307', '300000000307003', '1010307000') as co7 \gset
+reset role;
+insert into public.departments(company_id, name) values (:'co7', 'إدارة 307') returning id as d7 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport, department_id) values (:'co7', 'E1', 'موظف عادي 307', 'محاسب', '2024-01-01', 6000, 0, 0, :'d7') returning id as em7 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport) values (:'co7', 'E2', 'المدير التنفيذي 307', 'الرئيس التنفيذي', '2020-01-01', 30000, 0, 0) returning id as ex7 \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'co7', :'a7', 'admin', null), (:'co7', :'s7', 'employee', null), (:'co7', :'c7', 'employee', null), (:'co7', :'m7', 'employee', null), (:'co7', :'i7', 'employee', null),
+  (:'co7', :'l7', 'employee', null), (:'co7', :'k7', 'employee', null), (:'co7', :'e7', 'employee', :'em7'), (:'co7', :'h7', 'employee', null), (:'co7', :'u7', 'employee', null), (:'co7', :'f7', 'finance', null), (:'co7', :'v7', 'employee', null);
+
+-- 1. who writes
+select set_config('request.jwt.claim.sub', :'a7', false); set role authenticated;
+select t.err($$select public.gov_team_set('$$ || :'co7' || $$', '$$ || :'a7' || $$', true)$$, 'المالك', 'teams (0307): the system admin cannot name himself board secretary');
+select t.err($$select public.legal_team_set('$$ || :'co7' || $$', '$$ || :'a7' || $$', true)$$, 'المالك', 'teams (0307): ... nor add himself to the legal team');
+select t.ok((public.team_access(:'co7')->>'gov_w')::boolean, 'teams (0307): until a secretary is named the owner and admin keep the board''s records');
+reset role; select set_config('request.jwt.claim.sub', :'o7', false); set role authenticated;
+select public.gov_team_set(:'co7', :'s7', true); select public.legal_team_set(:'co7', :'l7', true); select public.legal_team_set(:'co7', :'k7', true);
+select t.ok((x->>'gov_r')::boolean and not (x->>'gov_w')::boolean and (x->>'legal_r')::boolean and not (x->>'legal_w')::boolean, 'teams (0307): once named, the owner reads and no longer writes') from (select public.team_access(:'co7') x) z;
+select t.err($$insert into public.gov_bodies(company_id, name) values ('$$ || :'co7' || $$', 'مجلس من المالك')$$, 'row-level|policy', 'teams (0307): ... the owner adds no board record');
+reset role; select set_config('request.jwt.claim.sub', :'s7', false); set role authenticated;
+insert into public.gov_bodies(company_id, name, kind) values (:'co7', 'مجلس 307', 'board') returning id as b7 \gset
+insert into public.gov_bodies(company_id, name, kind) values (:'co7', 'لجنة المراجعة 307', 'committee') returning id as b7c \gset
+insert into public.gov_members(body_id, company_id, name, role, user_id) values (:'b7', :'co7', 'رئيس المجلس', 'chair', :'c7') returning id as mc7 \gset
+insert into public.gov_members(body_id, company_id, name, role, user_id) values (:'b7', :'co7', 'عضو أول', 'member', :'m7') returning id as mm7 \gset
+insert into public.gov_members(body_id, company_id, name, role, user_id) values (:'b7', :'co7', 'أمين السر', 'secretary', :'s7') returning id as ms7 \gset
+insert into public.gov_members(body_id, company_id, name, role) values (:'b7', :'co7', 'عضو خارجي', 'member') returning id as mx7 \gset
+insert into public.gov_members(body_id, company_id, name, role, user_id) values (:'b7c', :'co7', 'عضو مستقل 307', 'independent', :'i7') returning id as mi7 \gset
+insert into public.gov_meetings(body_id, company_id, at, status, place) values (:'b7', :'co7', now() - interval '2 days', 'held', 'المقر الرئيس') returning id as g7 \gset
+insert into public.gov_agenda_items(company_id, meeting_id, seq, title, discussion) values (:'co7', :'g7', 1, 'اعتماد القوائم', 'ناقش المجلس القوائم الأولية والملاحظات عليها') returning id as it7 \gset
+insert into public.gov_attendance(company_id, meeting_id, member_id, status) values (:'co7', :'g7', :'mc7', 'present'), (:'co7', :'g7', :'mm7', 'remote'), (:'co7', :'g7', :'mx7', 'absent');
+insert into public.gov_resolutions(meeting_id, company_id, text, agenda_id) values (:'g7', :'co7', 'اعتماد القوائم المالية الأولية', :'it7') returning id as r7 \gset
+insert into public.gov_docs(meeting_id, company_id, title, file_name, mime, data, agenda_id) values (:'g7', :'co7', 'القوائم', 'fs.pdf', 'application/pdf', encode(convert_to(repeat('x', 400), 'UTF8'), 'base64'), :'it7') returning id as dc7 \gset
+select t.err($$insert into public.gov_attendance(company_id, meeting_id, member_id, status) values ('$$ || :'co7' || $$', '$$ || :'g7' || $$', '$$ || :'mi7' || $$', 'present')$$, 'ليس في هذا المجلس', 'attendance (0307): only members of that body');
+
+-- 2. votes: reasons, result, lock
+select public.gov_vote_open(:'r7', now() + interval '1 day');
+select t.ok((select count(*) = 3 from public.gov_invites where resolution_id = :'r7'), 'votes (0307): opening a vote invites every voting member');
+select t.err($$update public.gov_resolutions set text = 'نص آخر بعد فتح التصويت' where id = '$$ || :'r7' || $$'$$, 'فُتح التصويت', 'votes (0307): the text put to the vote is not edited');
+reset role; select set_config('request.jwt.claim.sub', :'c7', false); set role authenticated; select public.gov_vote_cast(:'r7', 'for');
+reset role; select set_config('request.jwt.claim.sub', :'m7', false); set role authenticated;
+select t.err($$select public.gov_vote_cast('$$ || :'r7' || $$', 'against')$$, 'سبب', 'votes (0307): a vote against carries its reason');
+select public.gov_vote_cast(:'r7', 'abstain', 'لم تكتمل المراجعة الخارجية');
+reset role; select set_config('request.jwt.claim.sub', :'s7', false); set role authenticated;
+select public.gov_vote_close(:'r7') as vq7 \gset
+select t.ok((:'vq7'::jsonb->>'passed')::boolean and (select outcome = 'approved' and outcome_on is not null from public.gov_resolutions where id = :'r7'), 'votes (0307): closing gives the result by the body''s rule');
+select t.err($$update public.gov_resolutions set votes_for = 9 where id = '$$ || :'r7' || $$'$$, 'أعداده', 'votes (0307): the counts are locked after closing');
+select t.err($$update public.gov_resolutions set vote_status = null where id = '$$ || :'r7' || $$'$$, 'زره', 'votes (0307): the vote is not reopened from the table');
+select t.err($$delete from public.gov_resolutions where id = '$$ || :'r7' || $$'$$, 'لا يُحذف', 'votes (0307): a decision that was voted on is not deleted');
+insert into public.gov_resolutions(meeting_id, company_id, text, outcome, due) values (:'g7', :'co7', 'قرار مرفوض', 'rejected', current_date - 5), (:'g7', :'co7', 'قرار مؤجل', 'postponed', current_date - 5);
+select t.ok(jsonb_array_length(public.gov_alerts(:'co7')->'overdue') = 0, 'resolutions (0307): a rejected or postponed decision is not «late»');
+
+-- 3. minutes
+select t.err($$update public.gov_meetings set minutes_status = 'approved' where id = '$$ || :'g7' || $$'$$, 'خطوات اعتماده', 'minutes (0307): the state cannot be written from the table');
+update public.gov_meetings set minutes = 'انعقد الاجتماع واكتمل النصاب ونوقش البند الأول' where id = :'g7';
+select public.gov_minutes_circulate(:'g7');
+select t.err($$select public.gov_minutes_finalize('$$ || :'g7' || $$')$$, 'عضو واحد على الأقل', 'minutes (0307): no approval without a signature');
+reset role; select set_config('request.jwt.claim.sub', :'c7', false); set role authenticated;
+select t.ok(jsonb_array_length(public.my_minutes(:'co7')) = 1 and (public.my_minutes(:'co7')->0->'content'->'resolutions'->0->'views'->0->>'note') = 'لم تكتمل المراجعة الخارجية', 'minutes (0307): the member reads the exact text, the reservations in it');
+select public.gov_minutes_act(:'g7', 'sign', null, 'رئيس المجلس الكامل');
+reset role; select set_config('request.jwt.claim.sub', :'s7', false); set role authenticated;
+update public.gov_agenda_items set discussion = discussion || '.' where id = :'it7';
+select t.ok((select minutes_status = 'draft' from public.gov_meetings where id = :'g7'), 'minutes (0307): a change while they are shown sends them back to draft');
+select public.gov_minutes_circulate(:'g7');
+select t.ok(jsonb_array_length(public.gov_minutes_state(:'g7')->'missing') = 3, 'minutes (0307): a signature on the earlier text does not count for the new one (chair, member present, secretary; not the absent one)');
+reset role; select set_config('request.jwt.claim.sub', :'c7', false); set role authenticated; select public.gov_minutes_act(:'g7', 'sign', null, 'رئيس المجلس الكامل');
+reset role; select set_config('request.jwt.claim.sub', :'s7', false); set role authenticated; select public.gov_minutes_act(:'g7', 'sign', null, 'أمين السر الكامل');
+select t.err($$select public.gov_minutes_finalize('$$ || :'g7' || $$')$$, 'لم يوقّع عضو أول', 'minutes (0307): every member present signs, or the reason is written');
+select public.gov_minutes_finalize(:'g7', jsonb_build_object(:'mm7', 'مسافر، ووافق كتابيا')) as fz7 \gset
+select t.ok((select version = 1 and jsonb_array_length(signatures) = 2 and jsonb_array_length(missing) = 1 and signatures->0->>'name' = 'رئيس المجلس الكامل' and signatures->0->>'via' = 'account' and text_hash = :'fz7'::jsonb->>'hash' from public.gov_minutes_versions where meeting_id = :'g7'), 'minutes (0307): the approved version keeps names, times, how they signed and the hash');
+select t.err(q, 'وقُفل', 'minutes (0307): locked: ' || n) from (values
+  ('the text', $$update public.gov_meetings set minutes = 'نص آخر' where id = '$$ || :'g7' || $$'$$), ('the place', $$update public.gov_meetings set place = 'آخر' where id = '$$ || :'g7' || $$'$$),
+  ('attendance', $$update public.gov_attendance set status = 'present' where meeting_id = '$$ || :'g7' || $$'$$), ('an agenda item', $$delete from public.gov_agenda_items where meeting_id = '$$ || :'g7' || $$'$$),
+  ('a new resolution', $$insert into public.gov_resolutions(meeting_id, company_id, text) values ('$$ || :'g7' || $$', '$$ || :'co7' || $$', 'قرار يضاف لاحقا')$$), ('a document', $$delete from public.gov_docs where id = '$$ || :'dc7' || $$'$$)) v(n, q);
+select t.err($$update public.gov_meetings set minutes_status = 'draft' where id = '$$ || :'g7' || $$'$$, 'خطوات اعتماده', 'minutes (0307): approved minutes are not set back to draft');
+select t.err($$delete from public.gov_meetings where id = '$$ || :'g7' || $$'$$, 'لا يُحذف', 'minutes (0307): ... nor deleted with their meeting');
+select t.err($$delete from public.gov_members where id = '$$ || :'mc7' || $$'$$, 'بدل حذفه', 'minutes (0307): ... nor by deleting the member who signed');
+select t.err($$update public.gov_minutes_versions set content = '{}' where meeting_id = '$$ || :'g7' || $$'$$, 'permission denied', 'minutes (0307): nobody writes the approved versions');
+reset role;
+select t.err($$update public.gov_minutes_versions set content = '{}' where meeting_id = '$$ || :'g7' || $$'$$, 'لا يُعدّل', 'minutes (0307): ... not even the server''s own role');
+select t.err($$update public.gov_meetings set minutes = 'نص من الخادم' where id = '$$ || :'g7' || $$'$$, 'وقُفل', 'minutes (0307): ... which cannot change the approved meeting either');
+select set_config('request.jwt.claim.sub', :'s7', false); set role authenticated;
+update public.gov_resolutions set status = 'done', followup = 'رُفعت القوائم' where id = :'r7';
+select t.ok((select status = 'done' from public.gov_resolutions where id = :'r7'), 'minutes (0307): following up a decision goes on after approval');
+select t.err($$select public.gov_minutes_correct('$$ || :'g7' || $$', '')$$, 'سبب', 'minutes (0307): a correction needs its reason');
+select public.gov_minutes_correct(:'g7', 'خطأ في اسم الحاضر') as nv7 \gset
+select t.ok(:nv7 = 2 and (select minutes_status = 'draft' from public.gov_meetings where id = :'g7') and (select count(*) = 1 and bool_and(superseded_at is null) from public.gov_minutes_versions where meeting_id = :'g7'), 'minutes (0307): a correction opens version 2 and version 1 stays the approved one');
+update public.gov_meetings set minutes = 'انعقد الاجتماع واكتمل النصاب ونوقش البند الأول (مصحح)' where id = :'g7';
+select public.gov_minutes_circulate(:'g7'); select public.gov_minutes_act(:'g7', 'sign', null, 'أمين السر الكامل');
+select public.gov_minutes_finalize(:'g7', jsonb_build_object(:'mm7', 'مسافر ووافق', :'mc7', 'مسافر ووافق'));
+select t.ok((select n.prev_id = o.id and o.superseded_at is not null and n.reason = 'خطأ في اسم الحاضر' and o.content->>'minutes' not like '%مصحح%' from public.gov_minutes_versions n join public.gov_minutes_versions o on o.meeting_id = n.meeting_id and o.version = 1 where n.meeting_id = :'g7' and n.version = 2), 'minutes (0307): version 2 is linked to version 1, whose text is unchanged');
+
+-- the external member: his link signs and votes with a reason, and never shows a correction in progress
+select public.gov_member_link(:'mx7', true) as tk7 \gset
+insert into public.gov_meetings(body_id, company_id, at, status) values (:'b7', :'co7', now() + interval '3 days', 'planned') returning id as g7b \gset
+update public.gov_bodies set notice_days = 7 where id = :'b7';
+select t.ok((x->>'sent')::int = 4 and (x->>'short')::boolean, 'invitations (0307): sent to every member; the company''s own notice period is checked') from (select public.gov_invite_send(:'g7b') x) z;
+reset role; select set_config('request.jwt.claim.sub', '', false); set role anon;
+select public.gov_portal_rsvp(:'tk7', ((select m->'invite'->>'id' from jsonb_array_elements(public.gov_portal_view(:'tk7')->'meetings') m where m->>'id' = :'g7b'))::uuid, 'yes');
+select public.gov_portal_note(:'tk7', :'dc7', 'سؤال عن الإيضاح 5', true);
+select t.err($$select public.gov_portal_note('$$ || repeat('0', 64) || $$', '$$ || :'dc7' || $$', 'x')$$, 'رابط', 'board pack (0307): an unknown link comments on nothing');
+reset role; select set_config('request.jwt.claim.sub', :'c7', false); set role authenticated;
+select t.ok((select count(*) = 1 from public.gov_doc_notes) and (select count(*) = 2 from public.gov_minutes_versions) and (select count(*) = 1 from public.gov_agenda_items), 'board pack (0307): a shared comment reaches the other members');
+select public.gov_doc_note(:'dc7', 'ملاحظة خاصة بي');
+reset role; select set_config('request.jwt.claim.sub', :'s7', false); set role authenticated;
+select t.ok((select count(*) = 1 from public.gov_doc_notes) and (select rsvp = 'yes' from public.gov_invites where meeting_id = :'g7b' and member_id = :'mx7'), 'board pack (0307): a private comment stays with its writer, even from the secretariat');
+insert into public.gov_member_files(member_id, company_id, category, id_no, qualifications) values (:'mc7', :'co7', 'non_executive', '1000000307', 'ماجستير');
+reset role; select set_config('request.jwt.claim.sub', :'m7', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.gov_member_files), 'member file (0307): another member never sees it');
+select t.err($$select public.gov_member_record('$$ || :'mc7' || $$')$$, '42501|غير مصرح', 'member file (0307): ... nor through the function');
+reset role; select set_config('request.jwt.claim.sub', :'c7', false); set role authenticated;
+select t.ok(public.gov_member_record(:'mc7')->'file'->>'id_no' = '1000000307' and (public.gov_member_record(:'mc7')->'attendance'->>'attended')::int = 1, 'member file (0307): the member reads his own, with his attendance');
+
+-- 4. nobody outside the board reads board papers, by any door
+reset role; select set_config('request.jwt.claim.sub', :'a7', false); set role authenticated;
+select t.ok((select count(*) from public.gov_meetings) + (select count(*) from public.gov_docs) + (select count(*) from public.gov_minutes_versions) + (select count(*) from public.gov_votes) + (select count(*) from public.gov_agenda_items) + (select count(*) from public.gov_disclosures) = 0, 'board (0307): the system admin reads no board record once a secretary is named');
+select t.ok((select count(*) = 0 from public.audit_log where entity like 'gov\_%' and entity <> 'gov_team') and not exists(select 1 from public.field_changes_page(:'co7', current_date - 1, current_date + 1, null, null) f where f.entity like 'gov\_%' and f.entity <> 'gov_team')
+  and not exists(select 1 from public.field_changes(:'co7', current_date - 1, current_date + 1, null, null) f where f.entity like 'gov\_%' and f.entity <> 'gov_team'), 'board (0307): ... not even through the change log');
+select t.err($$select * from public.area_changes('$$ || :'co7' || $$', 'gov', current_date - 1, current_date + 1)$$, '42501|غير مصرح', 'board (0307): ... nor the board''s own log');
+select t.err($$select public.gov_minutes_version((select '$$ || :'g7' || $$'::uuid))$$, '42501|غير مصرح', 'board (0307): ... nor a version by its id');
+select t.err($$select public.gov_minutes_state('$$ || :'g7' || $$')$$, '42501|غير مصرح', 'board (0307): ... nor its state');
+reset role; select set_config('request.jwt.claim.sub', :'o7', false); set role authenticated;
+select t.ok((select count(*) = 2 from public.gov_minutes_versions) and exists(select 1 from public.area_changes(:'co7', 'gov', current_date - 1, current_date + 1) where entity = 'gov_meetings'), 'board (0307): the owner reads the board''s records and their change log');
+select t.ok(jsonb_array_length(public.company_export(:'co7')->'tables'->'gov_eval_answers') = 0 and (select not (x::text like '%' || :'tk7' || '%') from (select public.company_export(:'co7') x) z), 'export (0307): private links and individual evaluation answers stay out of the owner''s copy');
+reset role;
+select t.ok(not exists(select 1 from public.audit_log where company_id = :'co7' and (data::text like '%' || :'tk7' || '%' or entity in ('gov_eval_answers','gov_member_links'))), 'change log (0307): a member''s private link and evaluation answers are never written to it');
+select set_config('request.jwt.claim.sub', :'x7', false); set role authenticated;
+select t.ok((select count(*) from public.gov_minutes_versions) + (select count(*) from public.gov_invites) + (select count(*) from public.gov_doc_notes) + (select count(*) from public.gov_member_files) + (select count(*) from public.share_holders) = 0, 'board (0307): another company sees nothing');
+reset role; select set_config('request.jwt.claim.sub', :'e7', false); set role authenticated;
+select t.ok((select count(*) from public.gov_minutes_versions) + (select count(*) from public.gov_agenda_items) + (select count(*) from public.gov_invites) + (select count(*) from public.gov_attendance) = 0, 'board (0307): a plain employee sees nothing');
+
+-- 5. disclosures: the board and the executives, and the dated link for shareholders
+reset role; select set_config('request.jwt.claim.sub', :'s7', false); set role authenticated;
+select public.gov_exec_set(:'co7', :'ex7', true);
+select t.ok(exists(select 1 from jsonb_array_elements(public.gov_disc_register(:'co7', 2026)->'rows') r where r->>'grp' = 'exec' and r->>'name' = 'المدير التنفيذي 307') and exists(select 1 from jsonb_array_elements(public.gov_disc_register(:'co7', 2026)->'rows') r where r->>'grp' = 'board'), 'disclosures (0307): one register for the board and the executive management');
+select public.gov_disc_link(:'co7', 2026, 7, false) as dl7 \gset
+reset role; select set_config('request.jwt.claim.sub', '', false); set role anon;
+select t.ok(jsonb_array_length(public.gov_disc_public(:'dl7')->'rows') >= 4 and not (public.gov_disc_public(:'dl7')::text ~ 'id_no|token'), 'disclosures (0307): shareholders read it from a dated link, without an account');
+reset role; select set_config('request.jwt.claim.sub', :'s7', false); set role authenticated;
+select public.gov_disc_revoke((public.gov_disc_register(:'co7', 2026)->'links'->0->>'id')::uuid);
+reset role; select set_config('request.jwt.claim.sub', '', false); set role anon;
+select t.err($$select public.gov_disc_public('$$ || :'dl7' || $$')$$, 'الرابط', 'disclosures (0307): a revoked link opens nothing');
+reset role; select set_config('request.jwt.claim.sub', :'e7', false); set role authenticated;
+select t.err($$select public.gov_disc_register('$$ || :'co7' || $$', 2026)$$, '42501|غير مصرح', 'disclosures (0307): an employee cannot read the register');
+
+-- 6. shareholders
+reset role; select set_config('request.jwt.claim.sub', :'l7', false); set role authenticated;
+insert into public.share_holders(company_id, name) values (:'co7', 'المساهم الأول') returning id as h1 \gset
+insert into public.share_holders(company_id, name) values (:'co7', 'المساهم الثاني') returning id as h2 \gset
+insert into public.share_moves(company_id, kind, to_holder, shares, moved_on) values (:'co7', 'issue', :'h1', 7000, '2025-01-01'), (:'co7', 'issue', :'h2', 3000, '2025-01-01');
+insert into public.share_moves(company_id, kind, from_holder, to_holder, shares, moved_on) values (:'co7', 'transfer', :'h1', :'h2', 1000, '2025-06-01');
+select t.ok((r->'rows'->0->>'shares')::int = 6000 and (r->'rows'->0->>'pct')::numeric = 60 and (public.share_register(:'co7', '2025-02-01')->'rows'->0->>'shares')::int = 7000, 'shareholders (0307): balances come from the moves, today and at any date') from (select public.share_register(:'co7') r) z;
+select t.err($$insert into public.share_moves(company_id, kind, from_holder, to_holder, shares, moved_on) values ('$$ || :'co7' || $$', 'transfer', '$$ || :'h1' || $$', '$$ || :'h2' || $$', 6001, '2025-07-01')$$, 'رصيد', 'shareholders (0307): nobody transfers more than he holds');
+select t.err($$update public.share_moves set shares = 1$$, 'permission denied', 'shareholders (0307): a move is never edited');
+reset role; select t.err($$delete from public.share_moves where company_id = '$$ || :'co7' || $$'$$, 'عكسية', 'shareholders (0307): ... nor deleted, by anyone');
+select set_config('request.jwt.claim.sub', :'s7', false); set role authenticated;
+insert into public.gov_bodies(company_id, name, kind, quorum_pct, maj_base) values (:'co7', 'الجمعية العامة 307', 'assembly', 50, 'present') returning id as ba7 \gset
+insert into public.gov_meetings(body_id, company_id, at, status) values (:'ba7', :'co7', now() - interval '1 day', 'held') returning id as ga7 \gset
+insert into public.gov_share_att(company_id, meeting_id, holder_id, mode) values (:'co7', :'ga7', :'h1', 'present');
+select t.ok((x->>'pct')::numeric = 60 and (x->>'met')::boolean, 'assembly (0307): the capital represented against the company''s own quorum') from (select public.gov_share_quorum(:'ga7') x) z;
+insert into public.gov_share_att(company_id, meeting_id, holder_id, mode, proxy_name) values (:'co7', :'ga7', :'h2', 'proxy', 'وكيل');
+insert into public.gov_resolutions(meeting_id, company_id, text) values (:'ga7', :'co7', 'توزيع الأرباح') returning id as ra7 \gset
+select t.ok((x->>'passed')::boolean and (x->>'pct')::numeric = 60, 'assembly (0307): votes are counted by shares') from (select public.gov_share_vote(:'ra7', jsonb_build_object(:'h1', 'for', :'h2', 'against')) x) z;
+select t.ok((select votes_for = 6000 and votes_against = 4000 and outcome = 'approved' from public.gov_resolutions where id = :'ra7'), 'assembly (0307): the result is kept on the resolution');
+select t.err($$select public.gov_share_vote('$$ || :'ra7' || $$', '{}')$$, 'أُغلق', 'assembly (0307): the vote is recorded once');
+reset role; select set_config('request.jwt.claim.sub', :'e7', false); set role authenticated;
+select t.ok((select count(*) from public.share_holders) + (select count(*) from public.share_moves) + (select count(*) from public.gov_share_votes) = 0, 'shareholders (0307): an employee sees none');
+select t.err($$select public.share_register('$$ || :'co7' || $$')$$, '42501|غير مصرح', 'shareholders (0307): ... nor the register');
+
+-- 7. confidential legal files
+reset role; select set_config('request.jwt.claim.sub', :'l7', false); set role authenticated;
+insert into public.legal_matters(company_id, title, kind, employee_id, counterparty) values (:'co7', 'تحقيق سري في عهدة', 'investigation', :'em7', 'الموظف المعني') returning id as mt7 \gset
+insert into public.legal_cases(company_id, title, opponent, claim_amount, confidential, employee_id) values (:'co7', 'قضية سرية', 'خصم سري', 5000, true, :'em7') returning id as cs7 \gset
+insert into public.legal_cases(company_id, title, opponent, claim_amount) values (:'co7', 'قضية عادية', 'خصم عادي', 900) returning id as cs7b \gset
+insert into public.legal_hearings(case_id, company_id, at, place) values (:'cs7', :'co7', now() + interval '1 day', 'مكان سري'), (:'cs7b', :'co7', now() + interval '1 day', 'المحكمة التجارية');
+insert into public.legal_case_fees(case_id, company_id, amount) values (:'cs7', :'co7', 700);
+insert into public.legal_notices(company_id, subject, case_id, notice_date) values (:'co7', 'إنذار سري', :'cs7', current_date);
+insert into public.legal_time(company_id, matter_id, kind, hours, amount) values (:'co7', :'mt7', 'internal', 2, 100);
+insert into public.legal_files(company_id, parent_kind, parent_id, title, file_name, data) values (:'co7', 'case', :'cs7', 'مستند سري', 's.pdf', 'JVBERi0xLjQK') returning id as lf7 \gset
+select t.ok((select confidential from public.legal_matters where id = :'mt7') and (select count(*) = 1 from public.legal_access where ref_id = :'mt7' and user_id = :'l7'), 'legal wall (0307): an internal investigation starts confidential, open to whoever opened it');
+create temp table wall_who(u uuid, who text); grant select on wall_who to authenticated;
+insert into wall_who values (:'k7', 'a colleague in the legal team'), (:'o7', 'the owner');
+reset role; select set_config('request.jwt.claim.sub', :'k7', false); set role authenticated;
+select t.ok((select count(*) = 1 from public.legal_cases) and (select count(*) = 0 from public.legal_matters) and (select count(*) = 1 from public.legal_hearings) and (select count(*) = 0 from public.legal_case_fees) and (select count(*) = 0 from public.legal_notices) and (select count(*) = 0 from public.legal_time)
+  and (select count(*) = 0 from public.legal_files) and (select count(*) = 0 from public.legal_access), 'legal wall (0307): a colleague of the legal team sees nothing of it in any table');
+select t.ok(not (public.legal_alerts(:'co7')::text ~ 'سري') and not (public.legal_calendar(:'co7', current_date, current_date + 30)::text ~ 'سري') and (public.legal_report(:'co7', null)->>'claims_against')::numeric <= 900 and (public.legal_report(:'co7', null)->>'spend_total')::numeric = 0
+  and not (public.legal_conflict_check(:'co7', 'خصم سري')::text ~ 'سرية') and not (public.gov_legal_dates(:'co7', current_date, current_date + 30)::text ~ 'سري') and not (public.gov7_bell(:'co7')::text ~ 'سري') and (public.legal_kpis(:'co7', extract(year from current_date)::int)->>'spend')::numeric = 0,
+  'legal wall (0307): ... nor in the alerts, calendar, reports, indicators, conflict check or bell');
+select t.err($$select public.legal_labor_file('$$ || :'cs7' || $$')$$, '42501|القانونية', 'legal wall (0307): ... nor the labour file');
+select t.err($$select public.legal_access_set('case', '$$ || :'cs7' || $$', '$$ || :'k7' || $$', true)$$, '42501|غير مصرح', 'legal wall (0307): he cannot let himself in');
+select t.err($$insert into public.legal_hearings(case_id, company_id, at) values ('$$ || :'cs7' || $$', '$$ || :'co7' || $$', now())$$, 'row-level|policy', 'legal wall (0307): ... nor write under it');
+select t.err($$insert into public.legal_files(company_id, parent_kind, parent_id, title, file_name, data) values ('$$ || :'co7' || $$', 'case', '$$ || :'cs7' || $$', 'دخيل', 'x.pdf', 'JVBERi0xLjQK')$$, 'row-level|policy', 'legal wall (0307): ... nor file a document under it');
+select t.ok(not exists(select 1 from public.audit_log where entity like 'legal\_%' and data::text ~ 'سري') and exists(select 1 from public.area_changes(:'co7', 'legal', current_date - 1, current_date + 1) where label like 'CASE-%') and not exists(select 1 from public.area_changes(:'co7', 'legal', current_date - 1, current_date + 1) a where a.entity_id = :'cs7'), 'legal wall (0307): ... nor in the change log');
+reset role; select set_config('request.jwt.claim.sub', :'o7', false); set role authenticated;
+select t.ok((select count(*) = 1 from public.legal_cases) and (select count(*) = 0 from public.legal_matters) and (select count(*) = 0 from public.legal_files) and not exists(select 1 from public.audit_log where data::text ~ 'قضية سرية|تحقيق سري'), 'legal wall (0307): the owner reads the other cases, not this one');
+select t.ok((x->'withheld'->>'legal_cases')::int = 1 and (x->'withheld'->>'legal_files')::int = 1 and not (x::text ~ 'قضية سرية|تحقيق سري|مستند سري|خصم سري'), 'legal wall (0307): the owner''s export leaves it out and says how many records were held back') from (select public.company_export(:'co7') x) z;
+select t.err($$select public.legal_access_set('case', '$$ || :'cs7' || $$', '$$ || :'o7' || $$', true)$$, '42501|غير مصرح', 'legal wall (0307): the owner does not let himself in');
+select t.ok(jsonb_array_length(public.legal_orphans(:'co7')) = 0, 'legal wall (0307): nothing is orphaned while its people are here');
+reset role; select set_config('request.jwt.claim.sub', :'a7', false); set role authenticated;
+select t.ok((select count(*) from public.legal_cases) + (select count(*) from public.legal_matters) + (select count(*) from public.legal_requests) = 0 and not exists(select 1 from public.audit_log where entity like 'legal\_%' and entity <> 'legal_team'), 'legal (0307): the system admin reads no legal record once a team is named');
+reset role; select set_config('request.jwt.claim.sub', :'e7', false); set role authenticated;
+select t.ok((select count(*) from public.legal_cases) + (select count(*) from public.legal_matters) + (select count(*) from public.legal_notices) + (select count(*) from public.legal_access) = 0 and not (public.gov_legal_dates(:'co7', current_date, current_date + 30)::text ~ 'قضية'), 'legal wall (0307): the person concerned learns nothing');
+reset role; select set_config('request.jwt.claim.sub', :'l7', false); set role authenticated;
+select public.legal_access_set('case', :'cs7', :'k7', true);
+select t.err($$delete from public.legal_cases where id = '$$ || :'cs7b' || $$'$$, 'أغلقها', 'legal (0307): a case is closed, not deleted');
+reset role; select set_config('request.jwt.claim.sub', :'k7', false); set role authenticated;
+select t.ok((select count(*) = 2 from public.legal_cases) and (select count(*) = 1 from public.legal_files), 'legal wall (0307): someone on the file lets a colleague in');
+reset role;
+delete from public.members where company_id = :'co7' and user_id = :'l7';
+select set_config('request.jwt.claim.sub', :'o7', false); set role authenticated;
+select t.ok((x->0->>'id') = :'mt7' and not (x::text ~ 'سري') and jsonb_array_length(x) = 1, 'legal wall (0307): a file whose people all left shows the owner its number only') from (select public.legal_orphans(:'co7') x) z;
+select public.legal_access_set('matter', :'mt7', :'k7', true);
+select t.ok((select count(*) = 0 from public.legal_matters), 'legal wall (0307): ... he hands it to the legal team and still does not read it');
+reset role; insert into public.members(company_id, user_id, role) values (:'co7', :'l7', 'employee');
+
+-- 8. hearing reminders on the phone and in the calendar
+insert into public.push_subscriptions(user_id, endpoint, p256dh, auth) values (:'k7', 'https://x.test/k7', 'p', 'a'), (:'o7', 'https://x.test/o7', 'p', 'a'), (:'v7', 'https://x.test/v7', 'p', 'a');
+update public.legal_cases set lawyer_user = :'v7' where id = :'cs7b';
+select t.ok(exists(select 1 from public.gov7_push_due() p where p.user_id = :'v7' and p.key like 'hear:%' and p.body ~ 'المحكمة التجارية') and exists(select 1 from public.gov7_push_due() p where p.user_id = :'k7' and p.key like 'hear:%' and p.body !~ 'سري') and not exists(select 1 from public.gov7_push_due() p where p.user_id = :'o7' and p.key like 'hear:%'),
+  'hearings (0307): the lawyer named on the case is alerted on his phone; a confidential case shows neither title nor place, and only to its people');
+select set_config('request.jwt.claim.sub', :'v7', false); set role authenticated;
+select t.ok(exists(select 1 from jsonb_array_elements(public.gov_legal_dates(:'co7', current_date, current_date + 5)) d where d->>'k' = 'hear' and d->>'title' like '%قضية عادية%') and jsonb_array_length(public.gov7_bell(:'co7')->'hearings') = 1, 'hearings (0307): his hearing is in his calendar and bell');
+reset role; select set_config('request.jwt.claim.sub', :'o7', false); set role authenticated;
+
+-- 9. whistleblowing: the direct route
+select public.wb_enable(:'co7', true) as wt7 \gset
+select t.ok((public.wb_channel(:'wt7')->>'handled_by_owner')::boolean and (public.gov7_bell(:'co7')->>'no_handler')::boolean, 'whistleblowing (0307): with no handler the reporter and the owner are told the owner receives the reports');
+select t.err($$select public.grc_gov_set('$$ || :'co7' || $$', jsonb_build_object('wb_indep', '$$ || :'mm7' || $$'))$$, 'مستقلا', 'whistleblowing (0307): the direct route goes to an independent member only');
+select public.grc_gov_set(:'co7', jsonb_build_object('wb_indep', :'mi7')); select public.grc_team_set(:'co7', :'h7', 'cases', true);
+reset role; select set_config('request.jwt.claim.sub', '', false); set role anon;
+select public.wb_submit(:'wt7', '{"category":"fraud","subject":"بلاغ عن المدير التنفيذي","body":"تفاصيل كافية عن المخالفة","direct":true}') as w7 \gset
+select public.wb_submit(:'wt7', '{"category":"safety","subject":"بلاغ عادي للمعالجين","body":"تفاصيل كافية عن المخالفة"}') as w7b \gset
+select (:'w7'::jsonb)->>'key' as wk7 \gset
+select public.wb_attach(:'wk7', 'صورة.png', 'image/png', 'iVBORw0KGgoAAAANSUhEUgAA');
+select t.err($$select public.wb_attach('$$ || :'wk7' || $$', 'x.html', 'text/html', 'iVBORw0KGgoAAAANSUhEUgAA')$$, 'PDF أو صورة', 'whistleblowing (0307): a file is a PDF or a picture');
+select t.ok(jsonb_array_length(public.wb_follow(:'wk7')->'files') = 1, 'whistleblowing (0307): the reporter attaches a file with his key');
+reset role; select set_config('request.jwt.claim.sub', :'h7', false); set role authenticated;
+select t.ok(jsonb_array_length(public.wb_inbox(:'co7')) = 1 and not (public.wb_inbox(:'co7')::text ~ 'التنفيذي'), 'whistleblowing (0307): the handlers never see a report sent to the independent member');
+reset role; select id as wc7 from public.wb_cases where company_id = :'co7' and route = 'independent' \gset
+select id as wf7 from public.wb_files where case_id = :'wc7' \gset
+select set_config('request.jwt.claim.sub', :'h7', false); set role authenticated;
+select t.err($$select public.wb_case('$$ || :'wc7' || $$')$$, '42501|غير مصرح', 'whistleblowing (0307): ... nor open it'); select t.err($$select public.wb_file('$$ || :'wf7' || $$')$$, '42501|غير مصرح', 'whistleblowing (0307): ... nor its file');
+reset role; select set_config('request.jwt.claim.sub', :'o7', false); set role authenticated;
+select t.err($$select public.wb_case('$$ || :'wc7' || $$')$$, '42501|غير مصرح', 'whistleblowing (0307): the owner neither');
+select t.ok((x->'withheld'->>'wb_cases')::int = 2 and jsonb_array_length(x->'tables'->'wb_cases') = 0 and not (x::text ~ 'بلاغ عن المدير'), 'whistleblowing (0307): the owner''s export holds the reports back') from (select public.company_export(:'co7') x) z;
+reset role; select set_config('request.jwt.claim.sub', :'i7', false); set role authenticated;
+select t.ok(jsonb_array_length(public.wb_inbox(:'co7')) = 1 and public.wb_case(:'wc7')->>'subject' = 'بلاغ عن المدير التنفيذي' and public.wb_file(:'wf7')->>'mime' = 'image/png' and (public.grc_bell(:'co7')->>'wb_new')::int = 1, 'whistleblowing (0307): the independent member receives it, its file, and an alert');
+select public.wb_answer(:'wc7', 'وصل بلاغك');
+reset role; select t.ok(not exists(select 1 from public.audit_log where entity like 'wb\_%' or data::text ~ 'بلاغ عن المدير'), 'whistleblowing (0307): no trace of a report in the change log');
+
+-- 10. audit: listed company, evidence, samples, report, time, external findings
+select set_config('request.jwt.claim.sub', :'o7', false); set role authenticated;
+select public.grc_team_set(:'co7', :'u7', 'audit', true); select public.grc_gov_set(:'co7', jsonb_build_object('listed', true, 'audit_chief', :'u7'));
+reset role;
+insert into public.parties(company_id, kind, name) values (:'co7', 'customer', 'عميل العينات') returning id as pc7 \gset
+insert into public.sales_invoices(company_id, no, date, due_date, party_id, status, vat, subtotal, total) select :'co7', 'S7-' || g, current_date - 10, current_date, :'pc7', 'posted', 0, case when g = 1 then 90000 else 100 end, case when g = 1 then 90000 else 100 end from generate_series(1, 60) g;
+select set_config('request.jwt.claim.sub', :'u7', false); set role authenticated;
+insert into public.audit_plans(company_id, year) values (:'co7', extract(year from current_date)::int) returning id as pl7 \gset
+insert into public.audit_plan_items(company_id, plan_id, title, quarter) values (:'co7', :'pl7', 'تدقيق المبيعات', 1) returning id as pi7 \gset
+insert into public.audit_engagements(company_id, title, plan_item_id) values (:'co7', 'تدقيق المبيعات 307', :'pi7') returning id as en7 \gset
+select t.ok(public.audit_sample_draw(:'en7', 'sales_invoices', current_date - 30, current_date, 10, 0, null, 'random', 'بذرة-1') = 10, 'samples (0307): a random draw keeps its seed');
+select public.audit_sample_draw(:'en7', 'sales_invoices', current_date - 30, current_date, 10, 0, null, 'value', 'بذرة-2') as nd7 \gset
+select t.ok(:nd7 between 1 and 10 and exists(select 1 from public.audit_samples where engagement_id = :'en7' and ref_no = 'S7-1'), 'samples (0307): by value, the large invoice is always chosen');
+select t.ok((select bool_and((public.audit_sample_check(id)->>'match')::boolean) and count(*) = 2 from public.audit_sample_draws where engagement_id = :'en7'), 'samples (0307): the same seed draws the same items again');
+insert into public.audit_evidence(company_id, engagement_id, title, file_name, data) values (:'co7', :'en7', 'دليل', 'e.pdf', 'JVBERi0xLjQK') returning id as ev7 \gset
+insert into public.audit_steps(company_id, engagement_id, procedure) values (:'co7', :'en7', 'مطابقة الفواتير') returning id as sp7 \gset
+insert into public.audit_time(company_id, engagement_id, user_id, hours) values (:'co7', :'en7', :'u7', 6), (:'co7', :'en7', :'u7', 1.5);
+insert into public.audit_capacity(company_id, user_id, year, hours) values (:'co7', :'u7', extract(year from current_date)::int, 1600);
+select t.ok((select actual_hours = 7.5 from public.audit_engagements where id = :'en7') and (public.audit_hours(:'co7', extract(year from current_date)::int)->0->>'spent')::numeric = 7.5, 'audit hours (0307): the auditors'' time adds up on the engagement and against their capacity');
+insert into public.audit_findings(company_id, engagement_id, title, rating, due) values (:'co7', :'en7', 'خصم بلا اعتماد', 'high', current_date - 3) returning id as fd7 \gset
+select t.err($$select public.audit_report_issue('$$ || :'en7' || $$', 'weak', 'قصير')$$, 'الملخص', 'audit report (0307): needs an overall opinion and an executive summary');
+select public.audit_report_issue(:'en7', 'weak', 'ضوابط الخصم ضعيفة وتحتاج اعتمادا مسبقا', array[:'e7']::uuid[]) as rh7 \gset
+select t.err(q, 'صدر تقرير', 'audit (0307): after the report, kept as it was: ' || n) from (values ('evidence', $$delete from public.audit_evidence where id = '$$ || :'ev7' || $$'$$), ('a working paper', $$update public.audit_steps set result = 'آخر' where id = '$$ || :'sp7' || $$'$$),
+  ('a sample', $$delete from public.audit_samples where engagement_id = '$$ || :'en7' || $$'$$), ('the status', $$update public.audit_engagements set status = 'fieldwork' where id = '$$ || :'en7' || $$'$$), ('the opinion', $$update public.audit_engagements set opinion = 'satisfactory' where id = '$$ || :'en7' || $$'$$)) v(n, q);
+select t.err($$select public.audit_reopen('$$ || :'en7' || $$', 'خطأ')$$, 'سبب', 'audit (0307): reopening needs a written reason');
+select public.audit_reopen(:'en7', 'ظهرت مستندات جديدة تغير النتيجة');
+select public.audit_report_issue(:'en7', 'needs_improvement', 'بعد المستندات الجديدة تحسنت الضوابط جزئيا', array[:'e7']::uuid[]);
+select t.ok((select count(*) = 2 from public.audit_report_versions where engagement_id = :'en7') and (select jsonb_array_length(reopen_log) = 1 from public.audit_engagements where id = :'en7'), 'audit (0307): the first report is kept beside the new one, with who reopened and why');
+insert into public.audit_engagements(company_id, title, source, source_body, source_ref) values (:'co7', 'خطاب الإدارة 2025', 'external_auditor', 'مكتب المراجع', 'ML-25') returning id as en7x \gset
+insert into public.audit_findings(company_id, engagement_id, title, rating) values (:'co7', :'en7x', 'ملاحظة المراجع الخارجي', 'medium');
+select t.ok((select count(*) = 2 and count(*) filter (where x->>'source' = 'external_auditor' and x->>'body' = 'مكتب المراجع') = 1 from jsonb_array_elements(public.findings_register(:'co7')) x), 'findings (0307): internal and external findings in one register with their source');
+reset role; select set_config('request.jwt.claim.sub', :'o7', false); set role authenticated;
+select t.err($$select public.audit_plan_approve('$$ || :'pl7' || $$', 'المالك')$$, 'لجنة المراجعة', 'audit plan (0307): a company under the CMA rules approves it by the audit committee''s decision (Art. 74)');
+reset role; select set_config('request.jwt.claim.sub', :'s7', false); set role authenticated;
+insert into public.gov_resolutions(body_id, company_id, text, outcome) values (:'b7c', :'co7', 'اعتماد خطة التدقيق', 'approved') returning id as rp7 \gset
+select public.audit_plan_approve(:'pl7', 'لجنة المراجعة', :'rp7');
+reset role; select set_config('request.jwt.claim.sub', :'u7', false); set role authenticated;
+select t.ok((select status = 'approved' and resolution_id = :'rp7' from public.audit_plans where id = :'pl7'), 'audit plan (0307): approved with the decision linked');
+insert into public.audit_plan_items(company_id, plan_id, title) values (:'co7', :'pl7', 'بند أضيف بعد الاعتماد') returning id as pi7b \gset
+select t.ok((select status = 'submitted' from public.audit_plans where id = :'pl7'), 'audit plan (0307): changing an approved plan asks for a new approval');
+select public.audit_committee_save(:'co7', null, jsonb_build_object('year', extract(year from current_date)::int, 'quarter', extract(quarter from current_date)::int, 'body', :'b7c', 'sections', '{}'::jsonb)) as cr7 \gset
+select t.err($$select public.audit_committee_issue('$$ || :'cr7' || $$')$$, 'أكمل', 'committee report (0307): every section of Art. 75/c is written before it is issued');
+reset role; select set_config('request.jwt.claim.sub', :'i7', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.audit_reports), 'committee report (0307): a draft is not shown to the committee');
+reset role; select set_config('request.jwt.claim.sub', :'u7', false); set role authenticated;
+select public.audit_committee_save(:'co7', :'cr7', jsonb_build_object('body', :'b7c', 'sections', (select jsonb_object_agg(k, 'نص مكتوب كاف للقسم') from unnest(array['control','s1','s2','s3','s4','s5','s6']) k)));
+select public.audit_committee_issue(:'cr7');
+select t.err($$select public.audit_committee_save('$$ || :'co7' || $$', '$$ || :'cr7' || $$', '{}')$$, 'لا يُعدّل', 'committee report (0307): issued, it is fixed');
+select public.audit_committee_save(:'co7', null, jsonb_build_object('year', extract(year from current_date)::int, 'sections', '{"done":"أُنجزت المهام الرئيسة خلال السنة"}'::jsonb)) as cr7y \gset
+select t.err($$select public.audit_committee_issue('$$ || :'cr7y' || $$')$$, 'سبب كل بند', 'committee report (0307): the yearly report explains each planned item not done (Art. 75/b)');
+reset role; select set_config('request.jwt.claim.sub', :'i7', false); set role authenticated;
+select t.ok((select count(*) = 1 from public.audit_reports) and (select count(*) = 0 from public.audit_engagements), 'committee report (0307): the committee reads the issued report, not the auditors'' files');
+reset role; select set_config('request.jwt.claim.sub', :'e7', false); set role authenticated;
+select t.ok(jsonb_array_length(public.my_audit_reports(:'co7')) = 1 and (select count(*) from public.audit_engagements) + (select count(*) from public.audit_time) + (select count(*) from public.audit_sample_draws) + (select count(*) from public.audit_reports) = 0, 'audit report (0307): a person on the distribution list reads the report and nothing else');
+select t.err($$select public.findings_register('$$ || :'co7' || $$')$$, '42501|غير مصرح', 'findings (0307): an employee cannot read the register');
+
+-- 11. risks, KPIs, supplier questionnaire, obligations
+reset role; select set_config('request.jwt.claim.sub', :'o7', false); set role authenticated;
+insert into public.risks(company_id, title, likelihood, impact, causes, consequences, department_id) values (:'co7', 'توقف المورد الوحيد', 4, 4, 'مورد واحد', 'توقف الإنتاج', :'d7') returning id as rk7, no as rn7 \gset
+insert into public.risk_actions(company_id, risk_id, title, owner_user, due) values (:'co7', :'rk7', 'تأهيل مورد بديل', :'e7', current_date + 2), (:'co7', :'rk7', 'رفع المخزون الاحتياطي', :'e7', current_date - 2);
+select t.ok(:'rn7' like 'RK-%' and (select count(*) = 2 from public.risk_actions where risk_id = :'rk7'), 'risks (0307): a reference number, causes and consequences, several actions');
+insert into public.grc_kris(company_id, risk_id, name, metric, limit_val) values (:'co7', :'rk7', 'إجراءات متأخرة', 'risk_actions_late', 0);
+select t.ok((public.kri_refresh(:'co7')->>'breach')::int = 1, 'indicators (0307): computed from Waad''s records');
+insert into public.kpi_lib(company_id, name, metric, direction, target) values (:'co7', 'إجراءات المخاطر المتأخرة', 'risk_actions_late', 'below', 1) returning id as kp7 \gset
+insert into public.kpi_lib(company_id, name, metric, target, owner_user) values (:'co7', 'رضا العملاء', 'manual', 90, :'e7') returning id as kp7m \gset
+select public.kpi_refresh(:'co7') as nk7 \gset
+select t.ok(:nk7 = 1 and (select last_value = 1 from public.kpi_lib where id = :'kp7'), 'KPI library (0307): the company''s own target against a figure from Waad');
+reset role; insert into public.parties(company_id, kind, name) values (:'co7', 'supplier', 'مورد التقييم') returning id as pv7 \gset
+select set_config('request.jwt.claim.sub', :'o7', false); set role authenticated;
+insert into public.vendor_risk(company_id, party_id) values (:'co7', :'pv7') returning id as vr7 \gset
+select public.vendor_q_send(:'vr7', '["لدى المورد سياسة أمن معلومات","لديه خطة استمرارية","يلتزم بالسعودة"]', 14) as vt7 \gset
+reset role; select set_config('request.jwt.claim.sub', :'e7', false); set role authenticated;
+select t.ok(jsonb_array_length(public.my_risk_actions(:'co7')) = 2 and (select count(*) from public.risks) + (select count(*) from public.kpi_values) + (select count(*) from public.vendor_q) = 0 and (select count(*) = 1 from public.kpi_lib), 'risks (0307): the person sees his actions and his KPI, never the register');
+select public.risk_action_report((public.my_risk_actions(:'co7')->0->>'id')::uuid, 'done', 'تم');
+select t.err($$select public.risk_action_report('$$ || :'rk7' || $$', 'done', 'تم')$$, '42501|غير مصرح', 'risks (0307): ... and reports on his own only');
+select public.kpi_put(:'kp7m', 88);
+select t.err($$select public.kpi_put('$$ || :'kp7' || $$', 0)$$, '42501|غير مصرح', 'KPI library (0307): an owner of one KPI does not write another');
+reset role; select set_config('request.jwt.claim.sub', '', false); set role anon;
+select t.ok(jsonb_array_length(public.vendor_q_view(:'vt7')->'questions') = 3 and public.vendor_q_view(:'vt7')->>'supplier' = 'مورد التقييم', 'suppliers (0307): the supplier opens his questionnaire without an account');
+select t.err($$select public.vendor_q_submit('$$ || :'vt7' || $$', '[{"a":"yes"}]', 'مدير المورد', null)$$, 'كل الأسئلة', 'suppliers (0307): every question is answered');
+select public.vendor_q_submit(:'vt7', '[{"a":"yes","n":"سياسة معتمدة"},{"a":"no"},{"a":"na"}]', 'مدير المورد', 'المدير العام');
+select t.err($$select public.vendor_q_submit('$$ || :'vt7' || $$', '[{"a":"yes"},{"a":"yes"},{"a":"yes"}]', 'مدير المورد', null)$$, 'من قبل', 'suppliers (0307): answers are sent once');
+select t.err($$select public.vendor_q_view('$$ || repeat('a', 64) || $$')$$, 'الرابط', 'suppliers (0307): an unknown link opens nothing');
+reset role; select set_config('request.jwt.claim.sub', :'o7', false); set role authenticated;
+select public.vendor_q_decide((select id from public.vendor_q where vendor_id = :'vr7'), true, 'conditional', null);
+select t.ok((select score = 50 and result = 'conditional' from public.vendor_assessments where vendor_id = :'vr7') and (select status = 'conditional' from public.vendor_risk where id = :'vr7'), 'suppliers (0307): accepted answers become his assessment');
+select public.obligations_import(:'co7', '[{"code":"L-1","title":"توثيق عقود العمل","source":"نظام العمل","category":"labor"},{"title":"بلا مصدر"},{"title":"تصنيف خاطئ","source":"نظام","category":"xx"}]') as oi7 \gset
+select t.ok((:'oi7'::jsonb->>'added')::int = 1 and jsonb_array_length(:'oi7'::jsonb->'bad') = 2 and (select count(*) = 1 from public.grc_obligations where company_id = :'co7'), 'obligations (0307): imported from a file; a row without its official source is refused');
+select public.obligations_import(:'co7', '[{"code":"L-1","title":"توثيق عقود العمل كلها","source":"نظام العمل","category":"labor"}]') as oi7b \gset
+select t.ok((:'oi7b'::jsonb->>'updated')::int = 1 and (select count(*) = 1 from public.grc_obligations where company_id = :'co7'), 'obligations (0307): the same code is updated, not repeated');
+
+-- 12. quality
+select public.policy_save(:'co7', null, 'إجراء ضبط المستندات', null, 'خطوات إصدار المستند وتوزيعه وسحبه.', null, true) as qd7 \gset
+select public.policy_doc_set(:'qd7', jsonb_build_object('type', 'procedure', 'code', 'QP-01', 'emps', jsonb_build_array(:'em7')));
+select public.policy_copy_issue(:'qd7', 'مشرف الورشة', 'الورشة') as cp7 \gset
+select public.policy_save(:'co7', :'qd7', 'إجراء ضبط المستندات', null, 'خطوات إصدار المستند وتوزيعه وسحبه وإتلافه.', null, true) \g /dev/null
+select t.ok((select (x->>'copies_out')::int = 1 and (x->>'employees')::int = 1 and x->>'doc_type' = 'procedure' from jsonb_array_elements(public.policy_ack_stats(:'co7')) x where x->>'id' = :'qd7') and (public.gov7_bell(:'co7')->>'doc_copies')::int = 1, 'documents (0307): a controlled copy of an old version is called back; the distribution list counts');
+reset role; select set_config('request.jwt.claim.sub', :'v7', false); set role authenticated;
+select t.err($$select public.policy_ack('$$ || :'qd7' || $$')$$, 'مربوط|لا تخص', 'documents (0307): someone off the distribution list has nothing to acknowledge');
+reset role; select set_config('request.jwt.claim.sub', :'e7', false); set role authenticated; select public.policy_ack(:'qd7') \g /dev/null
+reset role; select set_config('request.jwt.claim.sub', :'o7', false); set role authenticated;
+select t.ok(public.policy_withdraw(:'qd7', 'استُبدل بإجراء جديد') = 1, 'documents (0307): withdrawing says how many paper copies are still out');
+insert into public.calib_devices(company_id, name, tolerance, every_months) values (:'co7', 'ميزان المستودع', 0.5, 6) returning id as cb7 \gset
+insert into public.calib_records(company_id, device_id, done_on, lab, cert_no, error, file_name, data) values (:'co7', :'cb7', '2026-06-01', 'مختبر معتمد', 'C-1', -0.3, 'c.pdf', 'JVBERi0xLjQK') returning id as cr7a \gset
+select t.ok((select result = 'pass' and tolerance = 0.5 and size > 0 from public.calib_records where id = :'cr7a') and (select status = 'active' and next_due = '2026-12-01' from public.calib_devices where id = :'cb7'), 'calibration (0307): within its limit → accepted, next date set');
+insert into public.calib_records(company_id, device_id, done_on, lab, error, result) values (:'co7', :'cb7', '2026-12-01', 'مختبر معتمد', 0.9, 'pass');
+select t.ok((select status = 'out' from public.calib_devices where id = :'cb7') and (select result = 'fail' from public.calib_records where device_id = :'cb7' and done_on = '2026-12-01'), 'calibration (0307): over the limit → refused whatever is typed, and the device goes out of use');
+select t.err($$update public.calib_records set error = 0 where id = '$$ || :'cr7a' || $$'$$, 'لا يُعدّل', 'calibration (0307): a certificate''s result is not rewritten');
+insert into public.capa(company_id, title, source, device_id, owner_emp, due) values (:'co7', 'ميزان خارج الحد', 'calibration', :'cb7', :'em7', current_date + 5) returning id as ca7 \gset
+select t.err($$update public.capa set status = 'closed' where id = '$$ || :'ca7' || $$'$$, 'السبب الجذري', 'corrective action (0307): needs its root cause and action');
+select t.err($$update public.capa set status = 'closed', root_cause = 'إجهاد الخلية', action = 'استبدال الخلية' where id = '$$ || :'ca7' || $$'$$, 'فاعلية', 'corrective action (0307): closes only after its effect is verified');
+reset role; insert into public.service_tickets(company_id, no, subject, kind) values (:'co7', 'T7-1', 'شكوى جودة المنتج', 'complaint') returning id as tk7c \gset
+select set_config('request.jwt.claim.sub', :'o7', false); set role authenticated;
+select public.capa_from_ticket(:'tk7c') as cn7 \gset
+select t.ok(:'cn7' like 'CA-%' and public.capa_from_ticket(:'tk7c') = :'cn7' and jsonb_array_length(public.capa_of_ticket(:'tk7c')) = 1, 'corrective action (0307): a customer''s complaint is linked to one corrective action');
+insert into public.quality_costs(company_id, kind, amount, note) values (:'co7', 'prevention', 500, 'تدريب');
+select t.ok((x->>'complaints')::int = 1 and (x->'cost'->'recorded'->>'prevention')::numeric = 500 and (x->>'capa_open')::int = 2 and (x->>'calib_out')::int = 1, 'quality (0307): rejection, complaints, actions and cost on one page') from (select public.quality_dashboard(:'co7', current_date - 30, current_date) x) z;
+reset role; select set_config('request.jwt.claim.sub', :'e7', false); set role authenticated;
+select t.ok((select count(*) = 1 from public.capa) and (select count(*) = 0 from public.calib_devices), 'corrective action (0307): the person sees the one given to him');
+select t.err($$select public.quality_dashboard('$$ || :'co7' || $$', current_date - 30, current_date)$$, '42501|غير مصرح', 'quality (0307): not an employee''s page');
+select t.err($$select public.capa_of_ticket('$$ || :'tk7c' || $$')$$, '42501|غير مصرح', 'corrective action (0307): ... nor a ticket he does not handle');
+reset role; select set_config('request.jwt.claim.sub', :'u7', false); set role authenticated;
+insert into public.audit_checklists(company_id, name, items) values (:'co7', 'تدقيق الجودة', '[{"ref":"1","q":"هل للمستندات إصدار معتمد؟"},{"ref":"2","q":"هل الأجهزة معايرة؟"}]') returning id as cl7 \gset
+insert into public.audit_engagements(company_id, title, source) values (:'co7', 'تدقيق الجودة 307', 'quality') returning id as en7q \gset
+select t.ok(public.audit_checklist_apply(:'en7q', :'cl7') = 2, 'quality audit (0307): a checklist becomes the engagement''s working papers');
+
+-- 13. contracts
+reset role; select set_config('request.jwt.claim.sub', :'o7', false); set role authenticated;
+reset role; select set_config('request.jwt.claim.sub', :'s7', false); set role authenticated;
+insert into public.doa_rules(company_id, area, action, limit_from, approver, doc_type, approver_role, agreement_kind) values (:'co7', 'العقود', 'توقيع عقد توريد', 50000, 'المدير المالي', 'agreement', 'finance', 'supply');
+reset role; select set_config('request.jwt.claim.sub', :'o7', false); set role authenticated;
+select public.doa_apply(:'co7') \g /dev/null
+insert into public.agreements(company_id, no, direction, party_id, kind, title, start_date, value) values (:'co7', 'AG7-1', 'purchase', :'pv7', 'supply', 'عقد توريد كبير', current_date, 80000) returning id as ag7 \gset
+insert into public.agreements(company_id, no, direction, party_id, kind, title, start_date, value) values (:'co7', 'AG7-2', 'purchase', :'pv7', 'service', 'عقد خدمة كبير', current_date, 80000) returning id as ag7b \gset
+select public.agreement_review(:'ag7') \g /dev/null
+select public.agreement_review(:'ag7b') \g /dev/null
+reset role; select set_config('request.jwt.claim.sub', :'k7', false); set role authenticated;
+select public.agreement_legal_decide(:'ag7', true, null); select public.agreement_legal_decide(:'ag7b', true, null);
+select t.ok((select lifecycle = 'authority' from public.agreements where id = :'ag7') and (select lifecycle = 'approved' from public.agreements where id = :'ag7b'), 'contracts (0307): after the legal team, a supply contract above the matrix''s limit waits for its authority; another kind does not');
+reset role; select set_config('request.jwt.claim.sub', :'o7', false); set role authenticated;
+select t.err($$select public.agreement_signed('$$ || :'ag7' || $$', current_date, 'أ', 'ب')$$, 'اعتماده', 'contracts (0307): no signature before the authority approves');
+select t.err($$update public.agreements set value = 10 where id = '$$ || :'ag7' || $$'$$, 'صاحب الصلاحية', 'contracts (0307): its terms do not change while it waits');
+reset role; select set_config('request.jwt.claim.sub', :'f7', false); set role authenticated;
+select id as aq7 from public.appr_requests where doc_id = :'ag7' \gset
+select t.ok(jsonb_array_length(public.appr_inbox(:'co7')) = 1, 'contracts (0307): it reaches the finance manager''s approvals');
+select public.appr_act(:'aq7', true) \g /dev/null
+reset role;
+select t.ok((select lifecycle = 'approved' from public.agreements where id = :'ag7') and (select status = 'done' from public.appr_requests where id = :'aq7'), 'contracts (0307): approved by the authority, it is ready to sign');
+select set_config('request.jwt.claim.sub', :'k7', false); set role authenticated;
+select public.agreement_archive_add(:'co7', jsonb_build_object('title', 'عقد إيجار قديم', 'party', :'pv7', 'signed', '2019-05-01', 'end', '2022-05-01', 'kind', 'lease')) as ar7 \gset
+insert into public.agreement_files(company_id, agreement_id, file_name, mime, data) values (:'co7', :'ar7', 'old.pdf', 'application/pdf', 'JVBERi0xLjQK') returning id as af7 \gset
+select public.agreement_file_text(:'af7', 'اتفق الطرفان على شرط التحكيم في مدينةالرياض');
+select t.ok((select count(*) = 1 and bool_and(hit ~ 'مدينةالرياض') from public.contract_search(:'co7', 'في مدينة الرياض')), 'contract archive (0307): found even where the reading of the scan joined two words');
+select t.ok((select count(*) = 1 and bool_and(archived and hit ~ 'التحكيم') from public.contract_search(:'co7', 'التحكيم')) and (select status = 'ended' and lifecycle = 'signed' from public.agreements where id = :'ar7'), 'contract archive (0307): an old paper contract is found by a word inside its scan');
+reset role; select set_config('request.jwt.claim.sub', :'e7', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.contract_search(:'co7', 'التحكيم')), 'contract archive (0307): the search shows nobody a contract he cannot open');
+
+-- 14. legal indicators
+reset role; select set_config('request.jwt.claim.sub', :'e7', false); set role authenticated; select public.legal_request_open(:'co7', 'consultation', 'سؤال قانوني', 'تفاصيل', null) as lq7 \gset
+reset role; update public.legal_requests set created_at = now() - interval '2 days' where id = :'lq7';
+select set_config('request.jwt.claim.sub', :'k7', false); set role authenticated;
+select public.legal_request_answer(:'lq7', 'answered', 'الرد');
+select public.legal_settings_set(:'co7', jsonb_build_object('reply_days', 3, 'budget_year', extract(year from current_date)::int, 'budget', 100000, 'hearing_days', '[7,3,1]'::jsonb));
+select t.ok((x->>'budget')::numeric = 100000 and (x->>'left')::numeric = 100000 - (x->>'spend')::numeric and (x->>'spend')::numeric = 800 and (x->>'first_reply_days')::numeric >= 0 and (x->>'on_time_pct')::numeric > 0, 'legal indicators (0307): response time, results and spending against the budget') from (select public.legal_kpis(:'co7', extract(year from current_date)::int) x) z;
+
+-- 15. closed doors
+reset role; select set_config('request.jwt.claim.sub', '', false);
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('gov_minutes_do','gov_minutes_content','gov_invite_put','gov_rsvp_do','gov_note_put','gov_disc_rows','share_balance','audit_pop','audit_pick','gov7_push_due','export_wall','wb_sees','wb_indep_cos','audit_row_ok','gov_minutes_signers','gov_minutes_missing') and has_function_privilege('authenticated', p.oid, 'execute')), 'grants (0307): internal helpers are closed');
+select t.ok(not has_table_privilege('authenticated', 'public.legal_cases_vis', 'select') and not has_table_privilege('service_role', 'public.legal_cases_vis', 'select') and not has_table_privilege('authenticated', 'public.wb_files', 'select') and not has_table_privilege('authenticated', 'public.gov_disc_links', 'select')
+  and not has_table_privilege('authenticated', 'public.audit_reports', 'update') and not has_table_privilege('authenticated', 'public.gov_invites', 'insert'), 'grants (0307): the inner views and the records written by functions are closed');
+select t.ok(public.file_tables() @> array['audit_evidence','calib_records'] and public.file_max_bytes('audit_evidence') = 15728640 and public.company_files_bytes(:'co7') > 0, 'files (0307): evidence and certificates join the private store and the company''s storage');
+drop table wall_who;
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

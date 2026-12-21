@@ -235,6 +235,9 @@ var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further
 {r('renewal.js')}
 {r('gov.js')}
 {r('grc.js')}
+{r('gov7.js')}
+{r('grc7.js')}
+{r('legal7.js')}
 {r('approvals.js')}
 {r('fit.js')}
 {r('tours.js')}

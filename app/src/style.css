@@ -738,3 +738,8 @@ html[lang=zh] body,html[lang=zh] .a4,html[lang=zh] button,html[lang=zh] input,ht
 @media (prefers-reduced-motion:reduce){.tourhl{transition:none}}
 
 .stab-off{display:none!important}
+
+/* 0307: the board's and legal records read without writing (a named team writes them) */
+.ro7 .btn.pri,.ro7 .btn.danger{display:none}
+.ro7 .note .btn{display:inline-flex}
+.note.bad{border-color:var(--bad,#c0392b)}

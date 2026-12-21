@@ -69,7 +69,7 @@ async function pdfPages(node) {
   if (n > 80) { host.remove(); throw new Error(tr('المستند طويل جدا لملف PDF، صدّره Excel أو اطبعه')); }
   const html = new XMLSerializer().serializeToString(pa); host.remove();
   const dir = document.documentElement.dir || 'rtl', lang = document.documentElement.lang || 'ar';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PDF_W}" height="${n * PDF_H}"><foreignObject x="0" y="0" width="100%" height="100%"><body xmlns="http://www.w3.org/1999/xhtml" class="printing" dir="${dir}" lang="${lang}" style="margin:0;background:#fff;color:#111"><style>${pdfCss().replace(/<\/style/gi, '')}</style>${html}</body></foreignObject></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PDF_W}" height="${n * PDF_H}"><foreignObject x="0" y="0" width="100%" height="100%"><body xmlns="http://www.w3.org/1999/xhtml" class="printing" dir="${dir}" lang="${lang}" style="margin:0;background:#fff;color:#111"><style><![CDATA[${pdfCss().replace(/<\/style/gi, '').replace(/]]>/g, '')}]]></style>${html}</body></foreignObject></svg>`;
   const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   await img.decode();
   const k = 2, out = [];

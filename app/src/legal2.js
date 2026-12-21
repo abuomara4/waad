@@ -43,7 +43,7 @@ const lgPlus = (d, n) => new Date(new Date(d + 'T12:00:00Z').getTime() + n * 864
 async function legalPeople() {
   const [mem, team, em] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id,role' }).catch(() => []),
     db.get('legal_team', { company_id: 'eq.' + S.cid }).catch(() => []), employeesMap().catch(() => ({}))]);
-  return mem.filter(m => ['owner', 'admin'].includes(m.role) || team.some(t => t.user_id === m.user_id))
+  return mem.filter(m => team.length ? team.some(t => t.user_id === m.user_id) : ['owner', 'admin'].includes(m.role))
     .map(m => ({ id: m.user_id, name: m.employee_id && em[m.employee_id] ? em[m.employee_id].full_name : m.user_id.slice(0, 8) }));
 }
 const lgPeopleSel = (n, ppl, v) => `<select name="${n}"><option value="">—</option>${ppl.map(p => opt(p.id, p.name, v || '')).join('')}</select>`;
@@ -199,17 +199,17 @@ LEGAL_TABS2.matters = async (box, { em }) => {
       ${field('الموظف المعني', `<select name="emp"><option value="">—</option>${Object.values(em).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', m ? m.employee_id : '')).join('')}</select>`)}
       ${field('المسؤول في الفريق', lgPeopleSel('own', ppl, m ? m.owner_user : ''))}${field('المحامي', inp('law', m ? m.lead_lawyer || '' : '', 'maxlength="150"'))}${field('مكتب المحاماة', inp('firm', m ? m.firm || '' : '', 'maxlength="150"'))}
       ${field('الميزانية', inp('bud', m ? m.budget || '' : '', 'type="number" min="0" step="0.01"'))}${field('تاريخ الفتح', lgDate('op', m ? m.opened_on : today()))}${field('التاريخ المستهدف', lgDate('tg', m ? m.target_on : ''))}
-      ${field('الوصف', lgTxt('desc', m ? m.description : '', 3, 4000), 'wide')}${field('النتيجة', lgTxt('out', m ? m.outcome : '', 2), 'wide')}${conflictBtn()}
+      ${field('الوصف', lgTxt('desc', m ? m.description : '', 3, 4000), 'wide')}${field('النتيجة', lgTxt('out', m ? m.outcome : '', 2), 'wide')}${conflictBtn()}${confBox(m)}
       ${m ? `<div class="wide" id="lmtasks"></div><div class="wide" id="lmtime"></div><div class="wide" id="lmpoa"></div><div class="wide" id="lmfiles"></div>` : ''}</div>`,
     async f => { const row = { title: f.title.trim(), kind: f.kind, status: f.st, priority: f.pri, counterparty: blank(f.cp), party_id: blank(f.party), employee_id: blank(f.emp), owner_user: blank(f.own),
-        lead_lawyer: blank(f.law), firm: blank(f.firm), budget: blank(f.bud), opened_on: f.op || today(), target_on: blank(f.tg), description: blank(f.desc), outcome: blank(f.out) };
+        lead_lawyer: blank(f.law), firm: blank(f.firm), budget: blank(f.bud), opened_on: f.op || today(), target_on: blank(f.tg), description: blank(f.desc), outcome: blank(f.out), confidential: !!f.conf };
       if (m) await db.upd('legal_matters', { id: 'eq.' + m.id }, row); else await db.ins('legal_matters', Object.assign(row, { company_id: S.cid })); }, { wide: true });
     conflictBind(d, '[name="cp"]', m && m.id);
-    if (m) { matterTasks($('#lmtasks', d), m, ppl); matterTime($('#lmtime', d), 'matter_id', m); poaUsesBox($('#lmpoa', d), 'matter_id', m.id); legalFiles($('#lmfiles', d), 'matter', m.id, { del: true }); }
+    if (m) { legalWall($('#lwall', d), 'matter', m, ppl); matterTasks($('#lmtasks', d), m, ppl); matterTime($('#lmtime', d), 'matter_id', m); poaUsesBox($('#lmpoa', d), 'matter_id', m.id); legalFiles($('#lmfiles', d), 'matter', m.id, { del: true }); }
     return d; };
   box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('المسائل القانونية غير القضائية'))} <span class="badge num">${ms.length}</span></h2><button class="btn pri" id="lmnew">${esc(tr('+ مسألة'))}</button></div>
     <p class="muted small" style="margin-top:0">${esc(tr('الصفقات والتأسيس والتراخيص والتحقيقات الداخلية: بمهامها ومسؤوليها وساعاتها وتكاليفها ومستنداتها.'))}</p>
-    ${tbl([{ t: 'المسألة', h: m => `<span class="num">${esc(m.no)}</span> <b>${esc(m.title)}</b><div class="small muted">${esc(tr(LM_KIND[m.kind]))}${m.counterparty ? ' · ' + esc(m.counterparty) : ''}</div>` },
+    ${tbl([{ t: 'المسألة', h: m => `<span class="num">${esc(m.no)}</span> <b>${esc(m.title)}</b>${confB(m)}<div class="small muted">${esc(tr(LM_KIND[m.kind]))}${m.counterparty ? ' · ' + esc(m.counterparty) : ''}</div>` },
       { t: 'الأولوية', h: m => `<span class="badge ${m.priority === 'high' ? 'bad' : ''}">${esc(tr(LPRI[m.priority]))}</span>` },
       { t: 'المستهدف', h: m => fdate(m.target_on) + lgLate(m.target_on, m.status === 'closed') }, { t: 'التكلفة', r: 1, h: m => money(spent(m)) + (m.budget ? `<div class="small muted">${esc(tr('من'))} ${money(m.budget)}</div>` : '') },
       { t: 'الحالة', h: m => `<span class="badge ${m.status === 'closed' ? '' : 'wait'}">${esc(tr(LM_ST[m.status]))}</span>` }], ms, { onRow: true, empty: 'لا توجد مسائل' })}</div>`;
@@ -565,7 +565,7 @@ async function legalNotifs(add, safe) {
   if (!S.cid || !tierOn('riyada')) return;
   if (S.emp) { const hn = await safe(db.get('legal_hold_notices', { employee_id: 'eq.' + S.emp, acknowledged_at: 'is.null', released_at: 'is.null', select: 'id' }));
     if (hn && hn.length) add(tr('إشعار حفظ قانوني بانتظار اطلاعك'), '#/mylegal', { hot: 1 }); }
-  if (!(has('owner', 'admin') || S.legalTeam)) return;
+  if (!legalR()) return;
   const al = await safe(db.rpc('legal_alerts', { p_company: S.cid })); if (!al) return;
   const ob = al.obligations || [], ip = al.ip_renewals || [], nt = al.notices_due || [], pb = al.poa_bad_use || [];
   if (ob.length) add(ob.length + ' ' + tr('التزامات نظامية حان تذكيرها'), '#/legal?t=calendar', { hot: ob.some(o => o.late) });

@@ -3,7 +3,7 @@
    (WAAD_APPR); apprCatch() then sends the same call for approval. #/docappr: my inbox, my requests (issue after approval),
    the log and the rules (owner/admin). ===== */
 const AP_TYPES = { sales_invoice: 'فاتورة مبيعات', sales_order: 'أمر بيع', quote: 'عرض سعر', credit_note: 'إشعار دائن', payment_out: 'سند صرف',
-  journal: 'قيد يومية يدوي', purchase_order: 'أمر شراء', purchase_bill: 'فاتورة مشتريات' };
+  journal: 'قيد يومية يدوي', purchase_order: 'أمر شراء', purchase_bill: 'فاتورة مشتريات', agreement: 'عقد' };
 const AP_ST = { pending: 'بانتظار الاعتماد', approved: 'معتمد، جاهز للإصدار', rejected: 'مرفوض', cancelled: 'ملغى', done: 'صدر المستند' };
 const AP_ROLES = ['owner', 'admin', 'finance', 'accountant', 'hr', 'sales', 'purch', 'storekeeper'];
 const AP_RN = r => ROLES[r] || { sales: 'مسؤول المبيعات', purch: 'مسؤول المشتريات' }[r] || r;   // the extra roles have no entry in ROLES
@@ -97,13 +97,14 @@ VIEWS['#/docappr'] = async (page, arg, q) => {
         ${brs.length && tierOn('riyada') ? field('الفرع', `<select name="br"><option value="">${esc(tr('كل الفروع'))}</option>${brs.map(b => opt(b.id, b.name, r ? r.branch_id : '')).join('')}</select>`) : ''}
         ${tierOn('riyada') && ccs.length ? field('مركز التكلفة', `<select name="cc"><option value="">${esc(tr('كل المراكز'))}</option>${ccs.map(c => opt(c.id, c.code + ' · ' + c.name, r ? r.cost_center_id : '')).join('')}</select>`) : ''}
         ${tierOn('riyada') ? field('قسم مقدم الطلب', `<select name="dp"><option value="">${esc(tr('كل الأقسام'))}</option>${dps.map(c => opt(c.id, c.name, r ? r.department_id : '')).join('')}</select>`) + field('العملة', inp('cur', r && r.currency || '', 'maxlength="3" dir="ltr" placeholder="' + esc(tr('كل العملات')) + '" style="text-transform:uppercase"')) : ''}
+        ${field('نوع العقد (إن كان المستند عقدا)', `<select name="ak"><option value="">${esc(tr('كل أنواع العقود'))}</option>${Object.keys(AG_KIND).map(k => opt(k, agT(AG_KIND[k]), r ? r.agreement_kind || '' : '')).join('')}</select>`)}
         ${tierOn('riyada') ? field('التصعيد إذا تأخر الاعتماد (ساعات)', inp('esc', r && r.escalate_hours || '', 'type="number" min="1" max="720" placeholder="' + esc(tr('بلا تصعيد')) + '"')) : ''}
         <div class="wide"><h3>${esc(tr('خطوات الاعتماد بالترتيب'))}</h3>${[0, 1, 2, 3, 4].map(i => stepRow(i, r && r.steps[i])).join('')}
           <p class="muted small">${esc(tr('لا يعتمد أحد طلبه بنفسه، ولا يعتمد الشخص خطوتين في الطلب نفسه. المالك يستطيع الاعتماد في أي خطوة. المعتمد في إجازة يغطيه من فوّضه في «تفويض الاعتماد». بعد ساعات التصعيد يستطيع مدير النظام الاعتماد.'))}</p></div>
         ${r ? field('الحالة', `<select name="act">${opt('true', tr('مفعلة'), String(r.active))}${opt('false', tr('موقوفة'), String(r.active))}</select>`) : ''}${field('ملاحظة', inp('note', r ? r.note || '' : '', 'maxlength="500"'), 'wide')}</div>`,
       async f => { const steps = readSteps($('#dlg'));
         if (!steps.length) throw new Error(tr('اختر خطوة واحدة على الأقل'));
-        const row = { doc_type: f.dt, min_amount: +f.min || 0, steps, note: blank(f.note), branch_id: blank(f.br), escalate_hours: blank(f.esc), cost_center_id: blank(f.cc), department_id: blank(f.dp), currency: blank((f.cur || '').trim().toUpperCase()) };
+        const row = { doc_type: f.dt, min_amount: +f.min || 0, steps, note: blank(f.note), branch_id: blank(f.br), escalate_hours: blank(f.esc), cost_center_id: blank(f.cc), department_id: blank(f.dp), currency: blank((f.cur || '').trim().toUpperCase()), agreement_kind: f.dt === 'agreement' ? blank(f.ak) : null };
         if (r) await db.upd('appr_rules', { id: 'eq.' + r.id }, Object.assign(row, { active: f.act === 'true' })); else await db.ins('appr_rules', Object.assign(row, { company_id: S.cid })); }, { wide: true });
       $$('#dlg [data-k]').forEach(s => s.onchange = () => { $('[data-g]', s.closest('.apst')).hidden = s.value !== 'group'; }); return d; };
     const desc = s => s.manager ? (s.manager === 1 ? tr('المدير المباشر') : tr('المدراء حتى المستوى') + ' ' + s.manager) : s.users && s.users.length > 1

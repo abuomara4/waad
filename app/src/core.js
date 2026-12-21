@@ -301,7 +301,7 @@ async function fnCall(name, body) {
 }
 // attachments (0198): a file is saved in its row as before, then the «files» function moves it to Storage (best effort: if that
 // fails it stays in the database and keeps working; the notify job moves it later). Reads take the row's copy or a one-minute link.
-const FILE_TBL = new Set(['legal_files', 'it_files', 'supplier_files', 'law_firm_files', 'gov_docs', 'agreement_files', 'archive_docs', 'candidate_files', 'company_document_files', 'contract_files', 'custody_files', 'document_files',
+const FILE_TBL = new Set(['audit_evidence', 'calib_records', 'legal_files', 'it_files', 'supplier_files', 'law_firm_files', 'gov_docs', 'agreement_files', 'archive_docs', 'candidate_files', 'company_document_files', 'contract_files', 'custody_files', 'document_files',
   'project_docs', 'purchase_bill_files', 'request_attachments', 'supplier_inbox_files', 'travel_files', 'vehicle_files', 'mail_applications']);
 function fileMove(table, id) { if (!DEMO && S.session) fnCall('files', { action: 'move', table, id }).catch(() => {}); }
 // files saved by a database function (request and travel attachments): move the ones this user can see that still wait
@@ -477,6 +477,7 @@ async function msgTr(root) {
     el.after(n); });
 }
 function modal(title, body, { ok = 'حفظ', onOk, wide } = {}) {
+  if (S.ro7) onOk = null;   // 0307: reading the board's or the legal team's records without writing them
   const d = $('#dlg');
   d.style.width = wide ? 'min(960px,calc(100vw - 32px))' : '';
   d.innerHTML = `<form method="dialog" id="mform" novalidate><div class="dh"><b>${esc(title)}</b><button type="button" class="x" aria-label="إغلاق" id="mx">×</button></div><div class="db">${body}<div id="merr"></div></div>${onOk ? `<div class="df"><button type="button" class="btn" id="mc">إلغاء</button><button class="btn pri" id="mok">${esc(ok)}</button></div>` : ''}</form>`;
@@ -819,11 +820,15 @@ function ctxFetch(c) {
     emp ? db.get('cs_team_members', { employee_id: 'eq.' + emp, active: 'is.true', select: 'team_id' }).catch(() => []) : [], q('grc_team', { select: 'area' }),
     // ZATCA on (read by everyone who may post invoices; empty for the others under RLS) and the menu preferences (fit.js fitLoad, 0293)
     db.get('zatca_settings', { company_id: 'eq.' + cid, select: 'enabled' }).catch(() => []), db.get('zatca_units', { company_id: 'eq.' + cid, enabled: 'is.true', select: 'branch_id' }).catch(() => []),
-    ADMIN || DEMO ? null : db.get('nav_prefs', { company_id: 'eq.' + cid }).catch(() => []), ADMIN || DEMO ? null : db.rpc('solo_info', { p_company: cid }).catch(() => null)]);
+    ADMIN || DEMO ? null : db.get('nav_prefs', { company_id: 'eq.' + cid }).catch(() => []), ADMIN || DEMO ? null : db.rpc('solo_info', { p_company: cid }).catch(() => null),
+    ADMIN || DEMO ? null : db.rpc('team_access', { p_company: cid }).catch(() => null)]);   // 0307: which board and legal records I write or read
   all.catch(() => {}); return all;   // awaited (and its error handled) in loadContext()
 }
 let ctxSpec = null;   // {c, p}: the context app_start sent with my_companies (bootCalls); loadContext uses it for that same entry
 const ctxSame = (a, b) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
+// 0307: who reads the board's and the legal team's records (the teams, and the owner to read); before the answer arrives, as it was
+const govR = () => S.ta ? !!S.ta.gov_r : has('owner', 'admin') || !!S.govTeam;
+const legalR = () => S.ta ? !!S.ta.legal_r : has('owner', 'admin') || !!S.legalTeam;
 async function loadContext(pre) {
   S.companies = pre || await db.rpc('my_companies');
   if (!S.companies.length) { ctxSpec = null; return false; }
@@ -833,7 +838,8 @@ async function loadContext(pre) {
   S.cid = c.company_id; LS.set('waad.cid', S.cid); companyReset(); S.role = c.role; S.roles = new Set(c.roles && c.roles.length ? c.roles : [c.role]); S.emp = c.employee_id; S.mustChange = !!c.must_change_password; if (c.code) { LS.set('waad.ccode', c.code); LS.set('waad.cname', c.name); }
   // next time the sign-in page opens on the right tab: employee for an account signed in with company code + employee number, management for e-mail or Google sign-in
   if (S.session && S.session.user && S.session.user.email) LS.set('waad.authtab', /@staff\.waad\.app$/i.test(S.session.user.email) ? 'staff' : 'in');
-  const [[co], [sub], rn, fp, me, pf, team, grp, plan, cf, prj0, dlv0, dg, itq, lgq, gvq, rs, bm, csq, grc, zs, zu, navp, solo] = raw;
+  const [[co], [sub], rn, fp, me, pf, team, grp, plan, cf, prj0, dlv0, dg, itq, lgq, gvq, rs, bm, csq, grc, zs, zu, navp, solo, ta] = raw;
+  S.ta = ta || null;
   S.renew = rn; S.cf = cf || [];
   S.company = co; S.sub = sub || null; S.group = grp; LS.set('waad.idle', co && co.idle_minutes || null);
   S.plan = plan; S.premium = !S.plan || S.plan.premium !== false; S.open = (S.plan && S.plan.open) || null;   // 0242: which departments the plan opens   // null unless this account owns the group
@@ -981,6 +987,8 @@ async function boot() {
   if (typeof hcToken === 'function' && hcToken()) return csHelpView(hcToken());   // 0290: the company's public help page: no sign-in
   if (typeof gpToken === 'function' && gpToken()) return gpPublicView(gpToken());
   if (typeof speakupToken === 'function' && speakupToken()) return speakupView(speakupToken());   // 0287: the anonymous reporting channel   // 0237: an external board member's private link
+  if (typeof discToken === 'function' && discToken()) return discPublicView(discToken());   // 0307: the register of disclosures, for shareholders
+  if (typeof vqToken === 'function' && vqToken()) return vqPublicView(vqToken());   // 0307: a supplier answers his questionnaire
   if (typeof csignToken === 'function' && csignToken()) return csignPublicView(csignToken());   // 0237: the other party signs a contract
   if (typeof lfToken === 'function' && lfToken()) return lfPublicView(lfToken());   // 0239: a partner law firm answers a company's request
   if (typeof lfSetupToken === 'function' && lfSetupToken()) return lfSetupView(lfSetupToken());   // 0240: a firm's manager makes the first account
@@ -1238,9 +1246,12 @@ function navItems() {
   }
   if (navCan('proj') || S.myPM) { g('المشاريع'); it.push({ h: '#/projects', t: 'المشاريع وجداول الوقت' }); fm('proj'); if (!S.myPM || navCan('proj')) it.push({ h: '#/resources', t: 'إشغال الفريق' }); }
   if (has('owner', 'admin', 'finance', 'accountant', 'hr', 'sales', 'purch', 'storekeeper', 'manager') || can('sales')) { g('مسارات الاعتماد'); it.push({ h: '#/docappr', t: 'مسارات الاعتماد', pill: NAVC.appr }); }   // 0228
-  if ((has('owner', 'admin') || S.govTeam) && tierOn('enterprise')) { g('الحوكمة'); it.push({ h: '#/gov', t: 'الحوكمة ومجلس الإدارة' }); }
-  if (typeof grcAny === 'function' && grcAny()) { g('المخاطر والالتزام'); it.push({ h: '#/grc', t: 'الحوكمة والمخاطر والالتزام' }, { h: '#/audit', t: 'التدقيق الداخلي والمخاطر' }); }   // 0287: the GRC teams
-  if (has('owner', 'admin') || S.legalTeam) { g('الشؤون القانونية'); it.push(tierOn('riyada') ? { h: '#/legal', t: 'الشؤون القانونية' } : { h: '#/legal?t=firms', t: 'مكاتب المحاماة الشريكة' }); }   // the partner firms: every plan
+  if (govR() && tierOn('enterprise')) { g('الحوكمة'); it.push({ h: '#/gov', t: 'الحوكمة ومجلس الإدارة' }); }
+  if (typeof grcAny === 'function' && grcAny()) { g('المخاطر والالتزام'); it.push({ h: '#/grc', t: 'الحوكمة والمخاطر والالتزام' }, { h: '#/audit', t: 'التدقيق الداخلي والمخاطر' }); }
+  if (S.ta && S.ta.direct && !(typeof grcAny === 'function' && grcAny())) { g('المخاطر والالتزام'); it.push({ h: '#/grc?t=cases', t: 'البلاغات' }); }   // 0307: the independent member
+  if (has('owner', 'admin')) { g('الإدارة العليا'); it.push({ h: '#/exec', t: 'ما ينتظر قراري' }, { h: '#/kpis', t: 'مكتبة المؤشرات' }); }
+  if (has('owner', 'admin') || can('stock') || (S.grc && S.grc.has('audit'))) it.push({ h: '#/quality7', t: 'نظام الجودة' });   // 0287: the GRC teams
+  if (legalR()) { g('الشؤون القانونية'); it.push(tierOn('riyada') ? { h: '#/legal', t: 'الشؤون القانونية' } : { h: '#/legal?t=firms', t: 'مكاتب المحاماة الشريكة' }); }   // the partner firms: every plan
   if ((has('owner', 'admin') || S.itTeam) && tierOn('numow')) { g('تقنية المعلومات'); it.push({ h: '#/it', t: 'تقنية المعلومات' }); if (!S.emp) it.push({ h: '#/myit', t: 'الدعم الفني' }); }
   if (has('owner', 'admin', 'hr', 'finance')) { g('الإعدادات'); it.push({ h: '#/delegate', t: 'تفويض صلاحيات القسم' }); if (typeof FORM_DEPTS !== 'undefined' && FORM_DEPTS.gov && has('owner', 'admin', 'hr')) it.push({ h: '#/forms?d=gov', t: 'نماذج الحوكمة والامتثال' }); it.push({ h: '#/migrate', t: 'الانتقال إلى وعد' }, { h: '#/branches', t: 'الفروع' }, { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); it.push({ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }, { h: '#/offline', t: 'العمل دون اتصال' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
   if (typeof renewNav === 'function') renewNav(it);   // 0292: «حصاد السنة» and «اقترح ميزة»
@@ -1482,13 +1493,14 @@ async function loadNotifs() {
   if (typeof phishNotifs === 'function') await phishNotifs(add, safe);
   if (typeof secNotifs === 'function') await secNotifs(add, safe);   // 0303: planned maintenance, sign-in outside the company's e-mail domains   // 0303: phishing drills reach everyone's bell
   if (typeof itNotifs === 'function') await itNotifs(add, safe);   // 0289: on-call pages, escalations, access reviews, major incidents
+  if (typeof gov7Notifs === 'function') await gov7Notifs(add, safe);   // 0307
   if (typeof grcNotifs === 'function') await grcNotifs(add, safe);   // 0287: governance, risk, compliance, audit   // 0288: purchasing
   if (has('owner', 'admin') || S.itTeam) { const it = await safe(db.get('it_tickets', { company_id: 'eq.' + S.cid, status: 'in.(open,in_progress,waiting)', select: 'id' })); if (it && it.length) add(it.length + ' ' + tr('طلبات دعم فني مفتوحة'), '#/it', { hot: 1 }); }   // 0225
-  if (can('sales') || can('purch') || S.legalTeam) { const ob = await safe(db.rpc('obligations_due', { p_company: S.cid })); if (ob && ob.length) add(ob.length + ' ' + tr('التزامات عقود مستحقة خلال أسبوعين'), S.legalTeam || has('owner', 'admin') ? '#/legal?t=contracts' : '#/agreements', { hot: ob.some(o => o.late) }); }   // 0233
+  if (can('sales') || can('purch') || legalR()) { const ob = await safe(db.rpc('obligations_due', { p_company: S.cid })); if (ob && ob.length) add(ob.length + ' ' + tr('التزامات عقود مستحقة خلال أسبوعين'), legalR() ? '#/legal?t=contracts' : '#/agreements', { hot: ob.some(o => o.late) }); }   // 0233
   { const iw = await safe(db.get('it_tickets', { approver_user: 'eq.' + S.session.user.id, status: 'eq.pending_approval', select: 'id' })); if (iw && iw.length) add(iw.length + ' ' + tr('طلبات خدمة تقنية بانتظار موافقتك'), '#/myit', { hot: 1 }); }   // 0232
-  if (has('owner', 'admin') || S.legalTeam) { const lr = await safe(db.get('legal_requests', { company_id: 'eq.' + S.cid, status: 'in.(open,in_progress)', select: 'id' })); if (lr && lr.length) add(lr.length + ' ' + tr('طلبات قانونية مفتوحة'), '#/legal?t=requests', { hot: 1 });
-    const hs = await safe(db.get('legal_hearings', { company_id: 'eq.' + S.cid, at: 'gte.' + new Date().toISOString(), select: 'id,at' })); (hs || []).filter(h => new Date(h.at) - Date.now() < 7 * 864e5).forEach(h => add(tr('جلسة قضائية') + ' ' + String(h.at).slice(0, 10), '#/legal', { hot: 1 })); }   // 0226
-  if (has('owner', 'admin') || S.govTeam) { const gr = await safe(db.get('gov_resolutions', { company_id: 'eq.' + S.cid, status: 'in.(open,in_progress)', due: 'lt.' + today(), select: 'id' })); if (gr && gr.length) add(gr.length + ' ' + tr('قرارات مجلس متأخرة عن موعدها'), '#/gov', { hot: 1 }); }
+  if (legalR()) { const lr = await safe(db.get('legal_requests', { company_id: 'eq.' + S.cid, status: 'in.(open,in_progress)', select: 'id' })); if (lr && lr.length) add(lr.length + ' ' + tr('طلبات قانونية مفتوحة'), '#/legal?t=requests', { hot: 1 });
+}   // 0226
+  if (govR()) { const gr = await safe(db.get('gov_resolutions', { company_id: 'eq.' + S.cid, status: 'in.(open,in_progress)', due: 'lt.' + today(), or: '(outcome.is.null,outcome.eq.approved)', select: 'id' })); if (gr && gr.length) add(gr.length + ' ' + tr('قرارات مجلس متأخرة عن موعدها'), '#/gov', { hot: 1 }); }
   if (S.myRes) add(S.myRes + ' ' + tr('قرارات مطلوب منك تنفيذها'), '#/myres');   // 0227
   if (S.boardMember) { const [ov, mv] = await Promise.all([safe(db.get('gov_resolutions', { vote_status: 'eq.open', vote_ends: 'gt.' + new Date().toISOString(), select: 'id' })), safe(db.get('gov_votes', { select: 'resolution_id' }))]);
     const n = (ov || []).filter(r => !(mv || []).some(v => v.resolution_id === r.id)).length; if (n) add(n + ' ' + tr('قرارات بانتظار تصويتك'), '#/board', { hot: 1 }); }   // 0234
@@ -1562,6 +1574,7 @@ async function route() {
   const parts = path.split('/'); // ['#', 'sales', 'id']
   let key = parts.slice(0, 2).join('/'), arg = parts.slice(2).join('/');
   if (!VIEWS[key]) { key = '#/home'; arg = ''; }
+  S.ro7 = false;
   $('#side') && $('#side').classList.remove('open');
   drawNav();
   // each navigation renders into its own container, so a slow earlier page can never overwrite a newer one

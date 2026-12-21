@@ -27,7 +27,8 @@ const CT_NAT = { manual: 'يدوي', automated: 'آلي', it_dependent: 'يدو�
 const EFF = { not_tested: 'لم يُختبر', effective: 'فعّال', partial: 'فعّال جزئيا', ineffective: 'غير فعّال' };
 const CEFF = { none: 'لا توجد ضوابط', weak: 'ضعيفة', adequate: 'كافية', strong: 'قوية' };
 const KRI_M = { turnover: 'معدل دوران الموظفين ٪', saudization: 'نسبة السعودة ٪', overdue_ar: 'الذمم المتأخرة (ريال)', top_customer: 'حصة أكبر عميل من المبيعات ٪',
-  it_overdue: 'طلبات الدعم الفني المتأخرة', findings_overdue: 'ملاحظات التدقيق المتأخرة', slow_stock: 'أصناف المخزون الراكد', manual: 'يُدخل يدويا' };
+  it_overdue: 'طلبات الدعم الفني المتأخرة', findings_overdue: 'ملاحظات التدقيق المتأخرة', slow_stock: 'أصناف المخزون الراكد', overdue_ap: 'مستحقات موردين متأخرة (ريال)', cash_months: 'شهور يغطيها النقد', net_margin: 'هامش صافي الربح ٪ (12 شهرا)', payroll_ratio: 'الرواتب من الإيرادات ٪ (12 شهرا)', sales_growth: 'نمو المبيعات ٪ (90 يوما مقابل السنة الماضية)', absence: 'نسبة الغياب ٪ (30 يوما)', docs_expired: 'مستندات منتهية', contracts_expiring: 'عقود تنتهي خلال 60 يوما',
+  tickets_open: 'تذاكر عملاء مفتوحة', qc_reject: 'نسبة المرفوض في الفحص ٪', safety_incidents: 'حوادث السلامة (سنة)', risk_actions_late: 'إجراءات مخاطر متأخرة', resolutions_late: 'قرارات مجلس متأخرة', capa_late: 'إجراءات تصحيحية متأخرة', legal_claims: 'مطالبات قضائية ضد المنشأة (ريال)', manual: 'يُدخل يدويا' };
 const KRI_LV = { ok: ['ضمن الحد', 'ok'], warn: ['إنذار', 'wait'], breach: ['تجاوز الحد', 'bad'] };
 const UNI_KIND = { unit: 'إدارة', process: 'عملية', system: 'نظام', project: 'مشروع', branch: 'فرع', other: 'أخرى' };
 const PLAN_ST = { draft: 'مسودة', submitted: 'مقدمة', approved: 'معتمدة' };
@@ -80,27 +81,27 @@ function grcForm(table, title, fields, r, more) {
 }
 const grcCard = (id, title, btn, body) => `<div class="card" id="${id}" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2>${esc(tr(title))}</h2>${btn || ''}</div>${body}</div>`;
 const grcBtn = (id, t, pri) => `<button type="button" class="btn sm ${pri ? 'pri' : ''}" id="${id}">${esc(tr(t))}</button>`;
-const grcFile = f => new Promise((ok, no) => { if (!f) { no(new Error(tr('اختر ملفا'))); return; } if (f.size > 5 * 1024 * 1024) { no(new Error(tr('الملف أكبر من 5 ميجابايت'))); return; }
+const grcFile = f => new Promise((ok, no) => { if (!f) { no(new Error(tr('اختر ملفا'))); return; } if (f.size > 15 * 1024 * 1024) { no(new Error(tr('الملف أكبر من 15 ميجابايت'))); return; }
   const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => no(new Error(tr('تعذّر قراءة الملف'))); r.readAsDataURL(f); });
 async function grcEvidenceGet(id) {
-  try { const [x] = await db.get('audit_evidence', { id: 'eq.' + id, select: 'data,file_name,mime' }); if (!x || !x.data) { toast(tr('لا يوجد ملف')); return; }
-    const bin = atob(x.data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: x.mime || 'application/octet-stream' })); a.download = x.file_name || 'file'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  try { const f = await fileBytes('audit_evidence', id); govSave(f.u, f.name, f.mime);
   } catch (e) { toast(e.message); }
 }
 
 VIEWS['#/grc'] = async (page, arg, q) => {
-  if (!grcAny()) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لفرق الحوكمة والمخاطر والالتزام والتدقيق الداخلي.'))} <a href="#/mygrc">${esc(tr('مهامي في الحوكمة والالتزام'))}</a></div>`; return; }
-  const tab = (q && q.get && q.get('t')) || 'dash';
+  const direct = !!(S.ta && S.ta.direct);   // 0307: the independent member receives reports directly
+  if (!grcAny() && !direct) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لفرق الحوكمة والمخاطر والالتزام والتدقيق الداخلي.'))} <a href="#/mygrc">${esc(tr('مهامي في الحوكمة والالتزام'))}</a></div>`; return; }
+  const tab = !grcAny() ? 'cases' : (q && q.get && q.get('t')) || 'dash';
   GRC_US = await memberNames();
   const owner = has('owner'), adm = has('owner', 'admin'), named = owner && !grcIs('cases') ? await db.get('grc_team', { company_id: 'eq.' + S.cid, area: 'eq.cases', select: 'user_id' }).catch(() => []) : [];
-  const canCases = grcIs('cases') || (owner && !named.length);   // the owner handles reports only while no handler is named
-  const TABS = [['dash', 'اللوحة وتقرير لجنة المراجعة'], ['risk', 'الشهية والمؤشرات'], ['controls', 'الضوابط واختبارها'], ['oblig', 'الالتزامات التنظيمية'], ['plan', 'خطة التدقيق السنوية'],
-    ['eng', 'ملف عمل التدقيق'], ['ccm', 'المراقبة المستمرة'], ['pdpl', 'حماية البيانات الشخصية'], ['bcm', 'استمرارية الأعمال'], ['vendors', 'مخاطر الموردين'], ['ethics', 'الهدايا وتعارض المصالح'],
+  const canCases = direct || grcIs('cases') || (owner && !named.length);   // the owner handles reports only while no handler is named
+  const TABS = !grcAny() ? [['cases', 'البلاغات']] : [['dash', 'اللوحة وتقرير لجنة المراجعة'], ['creport', 'تقارير لجنة المراجعة'], ['find', 'كل الملاحظات'], ['risk', 'الشهية والمؤشرات'], ['controls', 'الضوابط واختبارها'], ['oblig', 'الالتزامات التنظيمية'], ['plan', 'خطة التدقيق السنوية'],
+    ['eng', 'ملف عمل التدقيق'], ['lists', 'قوائم التدقيق'], ['hours', 'ساعات المدققين'], ['ccm', 'المراقبة المستمرة'], ['pdpl', 'حماية البيانات الشخصية'], ['bcm', 'استمرارية الأعمال'], ['vendors', 'مخاطر الموردين'], ['ethics', 'الهدايا وتعارض المصالح'],
     ...(canCases ? [['cases', 'البلاغات']] : []), ...(adm ? [['team', 'الفرق والإعدادات']] : [])];
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الحوكمة والمخاطر والالتزام'))}</h1><div class="muted">${esc(tr('سجل المخاطر وشهيتها، والضوابط، والالتزامات التنظيمية، والتدقيق الداخلي المستقل، وحماية البيانات، والبلاغات السرية.'))}</div></div>
-      <div class="row"><a class="btn" href="#/audit">${esc(tr('التدقيق الداخلي والمخاطر'))}</a><a class="btn" href="#/mygrc">${esc(tr('مهامي في الحوكمة والالتزام'))}</a></div></div>
+      <div class="row">${grcAny() ? `<button type="button" class="btn" id="grclog">${esc(tr('سجل التغييرات'))}</button>` : ''}<a class="btn" href="#/audit">${esc(tr('التدقيق الداخلي والمخاطر'))}</a><a class="btn" href="#/mygrc">${esc(tr('مهامي في الحوكمة والالتزام'))}</a></div></div>
     <nav class="tabs ctabs" style="margin-bottom:12px;flex-wrap:wrap">${TABS.map(([k, t]) => `<a href="#/grc?t=${k}" class="${k === tab ? 'on' : ''}">${esc(tr(t))}</a>`).join('')}</nav><div id="grcb"></div>`;
+  if ($('#grclog', page)) $('#grclog', page).onclick = () => areaLog('grc');
   const box = $('#grcb', page), fn = GRC_TABS[tab];
   if (!fn) return;
   try { await fn(box, q); } catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
@@ -155,7 +156,7 @@ const GRC_TABS = {
         { t: 'التقييمات', r: 1, h: r => String(ra.filter(a => a.risk_id === r.id).length) }], risks, { onRow: true, empty: 'لا توجد مخاطر مفتوحة' }) + `<p class="small muted">${esc(tr('تُضاف المخاطر وتُعدّل من شاشة «التدقيق الداخلي والمخاطر». كل تغيير في التقييم يُحفظ في سجل التقييمات لرؤية الاتجاه.'))}</p>`)
       + grcCard('grk', 'مؤشرات المخاطر الرئيسية', `<div class="row" style="gap:6px">${grcBtn('grkr', 'تحديث من بيانات وعد')}${grcBtn('grkn', '+ مؤشر', 1)}</div>`, tbl([{ t: 'المؤشر', h: x => esc(x.name) + `<div class="small muted">${lab(KRI_M, x.metric)}${x.risk_id ? ' · ' + esc((risks.find(r => r.id === x.risk_id) || {}).title || '') : ''}</div>` },
         { t: 'القيمة', r: 1, h: x => x.last_value == null ? '—' : `<b class="num">${x.last_value}</b>` }, { t: 'الإنذار', r: 1, h: x => x.warn == null ? '—' : String(x.warn) }, { t: 'الحد', r: 1, h: x => (x.direction === 'below' ? '≥ ' : '≤ ') + x.limit_val },
-        { t: 'الحالة', h: x => x.last_level ? bdg(...KRI_LV[x.last_level]) : '—' }, { t: '', h: x => x.metric === 'manual' ? `<button type="button" class="btn sm" data-krv="${x.id}">${esc(tr('تسجيل قيمة'))}</button>` : '' }],
+        { t: 'الحالة', h: x => x.last_level ? bdg(...KRI_LV[x.last_level]) : '—' }, { t: '', h: x => `<button type="button" class="btn sm" data-krh="${x.id}">${esc(tr('التاريخ'))}</button>` + (x.metric === 'manual' ? ` <button type="button" class="btn sm" data-krv="${x.id}">${esc(tr('تسجيل قيمة'))}</button>` : '') }],
         kris, { onRow: true, empty: 'لا توجد مؤشرات' }) + `<p class="small muted">${esc(tr('تُحسب المؤشرات من أرقام وعد الحية على مستوى المنشأة. تجاوز الحد يقدّم موعد مراجعة الخطر المرتبط إلى اليوم.'))}</p>`);
     const apForm = a => grcForm('risk_appetite', 'حد شهية', [['category', 'الفئة', 'sel', { m: RISK_ALL, def: 'all' }], ['max_score', 'أقصى درجة مقبولة (1–25)', 'num', { min: 1, mx: 25, req: 1 }], ['statement', 'بيان الشهية', 'area']], a);
     $('#gran', box).onclick = () => apForm(null);
@@ -173,6 +174,7 @@ const GRC_TABS = {
     $('#grkn', box).onclick = () => kriForm(null);
     bindRows($('#grk', box), kris, kriForm);
     $('#grkr', box).onclick = () => busy($('#grkr', box), async () => { try { const r = await db.rpc('kri_refresh', { p_company: S.cid }); toast(tr('تم التحديث') + (r && r.breach ? ' · ' + tr('تجاوز الحد') + ' ' + r.breach : '')); route(); } catch (e) { toast(e.message); } });
+    $$('[data-krh]', box).forEach(b => b.onclick = e => { e.stopPropagation(); kriHistory(kris.find(x => x.id === b.dataset.krh)); });
     $$('[data-krv]', box).forEach(b => b.onclick = e => { e.stopPropagation(); dlg(tr('تسجيل قيمة'), `<div class="fg">${field('القيمة', '<input type="number" step="any" name="v" required>')}</div>`, async f => { await db.rpc('kri_record', { p_kri: b.dataset.krv, p_value: +f.v }); }); });
   },
 
@@ -220,7 +222,7 @@ const GRC_TABS = {
       db.get('grc_reg_changes', { company_id: 'eq.' + S.cid, order: 'created_at.desc' })]);
     const now = today(), stB = s => bdg(OB_ST[s], s === 'compliant' ? 'ok' : s === 'non_compliant' ? 'bad' : s === 'partial' ? 'wait' : '');
     box.innerHTML = `<div class="note" style="margin-bottom:12px">${esc(tr('وعد لا يضع قائمة جاهزة بالمتطلبات: أضف كل متطلب من مصدره الرسمي مع رقم المادة ورابط النص المنشور، حتى يبقى السجل صحيحا وقابلا للتحقق.'))}</div>`
-      + grcCard('gob', 'سجل الالتزامات التنظيمية', grcBtn('gobn', '+ متطلب', 1), tbl([{ t: 'المتطلب', h: o => `<span class="num">${esc(o.code || '')}</span> ${esc(o.title)}${o.active ? '' : ' ' + bdg('موقوف')}<div class="small muted">${esc(o.source)}${o.article ? ' · ' + esc(o.article) : ''} · ${lab(OB_CAT, o.category)}</div>` },
+      + grcCard('gob', 'سجل الالتزامات التنظيمية', `<div class="row" style="gap:6px">${grcBtn('gobi', 'استيراد من Excel')}${grcBtn('gobt', 'أسماء أنظمة للبدء')}${grcBtn('gobn', '+ متطلب', 1)}</div>`, tbl([{ t: 'المتطلب', h: o => `<span class="num">${esc(o.code || '')}</span> ${esc(o.title)}${o.active ? '' : ' ' + bdg('موقوف')}<div class="small muted">${esc(o.source)}${o.article ? ' · ' + esc(o.article) : ''} · ${lab(OB_CAT, o.category)}</div>` },
         { t: 'المسؤول', h: o => esc(o.owner_user ? uName(o.owner_user) : o.owner_name || '—') }, { t: 'التكرار', h: o => lab(OB_FREQ, o.frequency) },
         { t: 'الاستحقاق', h: o => fdate(o.next_due) + (o.next_due && o.next_due <= now ? ' ' + bdg('حان', 'bad') : '') }, { t: 'الحالة', h: o => stB(o.status) }], obs, { onRow: true, empty: 'لا توجد متطلبات مسجلة' }))
       + grcCard('grc2', 'التغييرات التنظيمية', grcBtn('grcn', '+ تغيير', 1), tbl([{ t: 'التغيير', h: x => esc(x.title) + `<div class="small muted">${esc(x.source)}${x.effective_on ? ' · ' + esc(tr('يسري')) + ' <span class="num">' + esc(x.effective_on) + '</span>' : ''}</div>` },
@@ -229,7 +231,7 @@ const GRC_TABS = {
       ['article', 'المادة', 'text', { max: 100 }], ['regulator', 'الجهة المنظمة', 'text', { max: 150 }], ['category', 'المجال', 'sel', { m: OB_CAT, def: 'other' }], ['source_url', 'رابط النص الرسمي', 'url'],
       ['requirement', 'نص المتطلب أو ملخصه', 'area', { max: 4000 }], ['owner_user', 'المسؤول (مستخدم)', 'user'], ['owner_name', 'أو اسم المسؤول', 'text', { max: 150 }], ['frequency', 'التكرار', 'sel', { m: OB_FREQ, def: 'annual' }],
       ['next_due', 'الاستحقاق القادم', 'date'], ['evidence_required', 'الدليل المطلوب', 'area'], ['active', 'نشط', 'chk', { def: true }]], o);
-    $('#gobn', box).onclick = () => form(null);
+    $('#gobn', box).onclick = () => form(null); on7(box, '#gobi', obImport); on7(box, '#gobt', () => obTemplates(obs));
     bindRows($('#gob', box), obs, o => {
       const cs = chk.filter(c => c.obligation_id === o.id);
       const d = modal(o.title, `<p class="small">${esc(o.source)}${o.article ? ' · ' + esc(o.article) : ''}${o.source_url ? ` · <a href="${esc(o.source_url)}" target="_blank" rel="noopener">${esc(tr('النص الرسمي'))}</a>` : ''} · ${stB(o.status)}</p>
@@ -250,6 +252,7 @@ const GRC_TABS = {
   /* ---- audit universe and the annual risk-based plan ---- */
   async plan(box, q) {
     const y = +((q && q.get && q.get('y')) || new Date(today()).getFullYear());
+    const [st7, decs] = await Promise.all([db.get('grc_settings', { company_id: 'eq.' + S.cid, select: 'listed' }).catch(() => []), db.get('gov_resolutions', { company_id: 'eq.' + S.cid, outcome: 'eq.approved', select: 'id,no,text', order: 'created_at.desc', limit: 200 }).catch(() => [])]), listed = !!(st7[0] || {}).listed;
     const [uni, plans, engs] = await Promise.all([db.get('audit_universe', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('audit_plans', { company_id: 'eq.' + S.cid, order: 'year.desc' }),
       db.get('audit_engagements', { company_id: 'eq.' + S.cid, select: 'id,title,status,plan_item_id,actual_hours' })]);
     const pl = plans.find(p => p.year === y), items = pl ? await db.get('audit_plan_items', { plan_id: 'eq.' + pl.id, order: 'quarter.nullslast,title' }) : [];
@@ -281,8 +284,8 @@ const GRC_TABS = {
       { add: { plan_id: pl.id }, fix: r => { r.quarter = r.quarter ? +r.quarter : null; } });
     $('#gpin', box).onclick = () => iForm(null);
     bindRows($('#gpp', box), items, iForm);
-    if ($('#gpap', box)) $('#gpap', box).onclick = () => dlg(tr('اعتماد الخطة'), `<div class="fg">${field('الجهة المعتمدة', inp('body', has('owner') ? tr('المالك') : tr('لجنة المراجعة'), 'maxlength="200"'))}</div>`,
-      async f => { await db.rpc('audit_plan_approve', { p_plan: pl.id, p_body: f.body }); toast(tr('اعتُمدت الخطة')); }, { ok: tr('اعتماد') });
+    if ($('#gpap', box)) $('#gpap', box).onclick = () => dlg(tr('اعتماد الخطة'), `<div class="fg">${field('الجهة المعتمدة', inp('body', has('owner') && !listed ? tr('المالك') : tr('لجنة المراجعة'), 'maxlength="150"'))}${field('قرار اللجنة' + (listed ? ' *' : ''), `<select name="res"><option value="">—</option>${decs.map(r => opt(r.id, r.no + ' · ' + String(r.text).slice(0, 60))).join('')}</select>`)}</div>${listed ? `<p class="small muted">${esc(tr('المنشأة مدرجة: المادة 74 من لائحة حوكمة الشركات تجعل اعتماد الخطة للجنة المراجعة، فاختر قرارها المسجل.'))}</p>` : ''}`,
+      async f => { await db.rpc('audit_plan_approve', { p_plan: pl.id, p_body: f.body, p_resolution: blank(f.res) }); toast(tr('اعتُمدت الخطة')); }, { ok: tr('اعتماد') });
     $$('[data-gpst]', box).forEach(b => b.onclick = e => { e.stopPropagation(); busy(b, async () => { const i = items.find(x => x.id === b.dataset.gpst);
       try { const [e2] = await db.ins('audit_engagements', { company_id: S.cid, title: i.title, area: (uni.find(u => u.id === i.universe_id) || {}).name || null, auditor: i.auditor_name, plan_item_id: i.id, budget_hours: i.planned_hours });
         location.hash = '#/grc?t=eng&id=' + e2.id; } catch (er) { toast(er.message); } }); });
@@ -300,39 +303,37 @@ const GRC_TABS = {
     if (!a) { box.innerHTML = `<div class="err">${esc(tr('المهمة غير موجودة'))}</div>`; return; }
     const rep = ['reported', 'closed'].includes(a.status), me = S.session.user.id;
     box.innerHTML = `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><div><h2 style="margin:0">${esc(a.title)}</h2>
-        <div class="small muted">${esc(a.area || '')} · ${esc(a.auditor || '')} · ${bdg(AUD_ST[a.status], rep ? 'ok' : 'wait')}${a.report_on ? ' · ' + esc(tr('صدر التقرير')) + ' <span class="num">' + esc(a.report_on) + '</span>' : ''}
+        <div class="small muted">${esc(a.area || '')} · ${esc(a.auditor || '')} · ${bdg(AUD_ST[a.status], rep ? 'ok' : 'wait')}${a.source !== 'internal' ? ' · ' + bdg(F_SRC[a.source]) + ' ' + esc(a.source_body || '') + ' ' + esc(a.source_ref || '') : ''} ${auB(a.opinion)}${a.report_on ? ' · ' + esc(tr('صدر التقرير')) + ' <span class="num">' + esc(a.report_on) + '</span>' : ''}
           · ${esc(tr('الساعات'))} <span class="num">${a.actual_hours == null ? '—' : a.actual_hours} / ${a.budget_hours == null ? '—' : a.budget_hours}</span></div></div>
-        <div class="row" style="gap:6px;flex-wrap:wrap">${grcBtn('gehr', 'الساعات والحالة')}${rep ? '' : grcBtn('geis', 'إصدار التقرير', 1)}${grcBtn('gepr', 'طباعة التقرير')}<a class="btn sm" href="#/grc?t=eng">${esc(tr('كل المهام'))}</a></div></div>
+        <div class="row" style="gap:6px;flex-wrap:wrap">${grcBtn('gehr', 'الساعات والحالة')}${rep ? grcBtn('gero', 'إعادة فتح المهمة') : a.source === 'internal' || a.source === 'quality' ? grcBtn('geis', 'إصدار التقرير', 1) : ''}${grcBtn('gepr', 'طباعة التقرير')}<a class="btn sm" href="#/grc?t=eng">${esc(tr('كل المهام'))}</a></div></div>
         ${a.scope ? `<p class="small muted">${esc(a.scope)}</p>` : ''}</div>`
-      + grcCard('ges', 'أوراق العمل (برنامج التدقيق)', grcBtn('gesn', '+ خطوة', 1), tbl([{ t: '#', r: 1, h: s => esc(s.ref || String(s.seq)) }, { t: 'الإجراء', h: s => esc(s.procedure) + (s.result ? `<div class="small muted">${esc(s.result)}</div>` : '') },
+      + grcCard('ges', 'أوراق العمل (برنامج التدقيق)', rep ? '' : `<div class="row" style="gap:6px">${grcBtn('gecl', 'تطبيق قائمة')}${grcBtn('gesn', '+ خطوة', 1)}</div>`, tbl([{ t: '#', r: 1, h: s => esc(s.ref || String(s.seq)) }, { t: 'الإجراء', h: s => esc(s.procedure) + (s.result ? `<div class="small muted">${esc(s.result)}</div>` : '') },
         { t: 'الخلاصة', h: s => bdg(STEP_C[s.conclusion], s.conclusion === 'exception' ? 'bad' : s.conclusion === 'satisfactory' ? 'ok' : '') },
         { t: 'أعدّها', h: s => s.prepared_at ? esc(s.prepared_by_name || '') : `<button type="button" class="btn sm" data-gsp="${s.id}">${esc(tr('توقيع المُعِدّ'))}</button>` },
         { t: 'راجعها', h: s => s.reviewed_at ? esc(s.reviewed_by_name || '') : s.prepared_at && s.prepared_by !== me ? `<button type="button" class="btn sm" data-gsr="${s.id}">${esc(tr('توقيع المراجع'))}</button>` : '—' }], steps, { onRow: true, empty: 'لا توجد خطوات' }))
       + grcCard('gef', 'الملاحظات', rep ? '' : grcBtn('gefn', '+ ملاحظة', 1), tbl([{ t: 'الملاحظة', h: f => esc(f.title) + `<div class="small muted">${lab(LMH, f.rating)}</div>` }, { t: 'المسؤول', h: f => esc(f.owner_user ? uName(f.owner_user) : f.owner || '—') },
         { t: 'الموعد', h: f => fdate(f.due) + (f.ext_status === 'requested' ? ' ' + bdg('طلب تمديد', 'wait') : '') + (f.due && f.due < today() && f.status !== 'closed' ? ' ' + bdg('متأخر', 'bad') : '') },
         { t: 'الحالة', h: f => bdg(FND_ST[f.status], f.status === 'closed' ? 'ok' : f.status === 'verifying' ? 'wait' : '') }], fs, { onRow: true, empty: 'لا توجد ملاحظات' }))
-      + grcCard('gev', 'الأدلة والمرفقات', `<div class="row" style="gap:6px;flex-wrap:wrap"><input id="gevt" placeholder="${esc(tr('عنوان الدليل'))}" maxlength="200" style="width:auto"><input type="file" id="gevf" style="width:auto">${grcBtn('gevu', 'رفع')}</div>`,
+      + grcCard('get7', 'سجل وقت المدققين', '', '<div id="get7b"></div>')
+      + grcCard('gev', 'الأدلة والمرفقات', rep ? `<span class="small muted">${esc(tr('محفوظة بعد صدور التقرير'))}</span>` : `<div class="row" style="gap:6px;flex-wrap:wrap"><input id="gevt" placeholder="${esc(tr('عنوان الدليل'))}" maxlength="200" style="width:auto"><input type="file" id="gevf" style="width:auto">${grcBtn('gevu', 'رفع')}</div>`,
         ev.map(x => `<div class="small row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0"><a href="#" data-gevd="${x.id}">📎 ${esc(x.title)}</a><span class="muted">${esc(x.by_name || '')} <span class="num">${fdate(x.created_at)}</span></span></div>`).join('') || `<p class="muted small">${esc(tr('لا توجد أدلة'))}</p>`)
-      + grcCard('gem', 'العينات من بيانات وعد', grcBtn('gemn', 'سحب عينة عشوائية', 1), tbl([{ t: 'المصدر', h: s => lab(SMP_SRC, s.source) }, { t: 'الرقم', h: s => `<span class="num">${esc(s.ref_no || '')}</span>` }, { t: 'التاريخ', h: s => fdate(s.ref_date) },
-        { t: 'المبلغ', r: 1, h: s => money(s.amount) }, { t: 'النتيجة', h: s => `<select data-gms="${s.id}" style="width:auto">${opt('pending', tr('لم يُفحص'), s.result)}${opt('ok', tr('سليم'), s.result)}${opt('exception', tr('استثناء'), s.result)}</select>` }], smp, { empty: 'لم تُسحب عينات' }))
+      + grcCard('gem', 'العينات من بيانات وعد', rep ? '' : grcBtn('gemn', 'سحب عينة', 1), tbl([{ t: 'المصدر', h: s => lab(SMP_SRC, s.source) }, { t: 'الرقم', h: s => `<span class="num">${esc(s.ref_no || '')}</span>` }, { t: 'التاريخ', h: s => fdate(s.ref_date) },
+        { t: 'المبلغ', r: 1, h: s => money(s.amount) }, { t: 'النتيجة', h: s => `<select data-gms="${s.id}" style="width:auto" ${rep ? 'disabled' : ''}>${opt('pending', tr('لم يُفحص'), s.result)}${opt('ok', tr('سليم'), s.result)}${opt('exception', tr('استثناء'), s.result)}</select>` }], smp, { empty: 'لم تُسحب عينات' }) + '<div id="gemd"></div>')
       + grcCard('ger', 'طلبات المستندات من الإدارات', grcBtn('gern', '+ طلب', 1), tbl([{ t: 'الطلب', h: r => esc(r.text) + (r.reply ? `<div class="small muted">${esc(r.reply)}</div>` : '') }, { t: 'إلى', h: r => esc(r.to_name || uName(r.to_user)) },
         { t: 'الموعد', h: r => fdate(r.due) }, { t: 'الحالة', h: r => bdg({ open: 'مفتوح', provided: 'قُدّم', closed: 'مغلق' }[r.status], r.status === 'provided' ? 'wait' : r.status === 'closed' ? 'ok' : '') + (r.status === 'provided' ? ` <button type="button" class="btn sm" data-grc="${r.id}">${esc(tr('إغلاق'))}</button>` : '') }], rq, { empty: 'لا توجد طلبات' }));
     // engagement hours and status
-    $('#gehr', box).onclick = () => grcForm('audit_engagements', 'المهمة', [['budget_hours', 'الساعات المقدرة', 'num', { min: 0 }], ['actual_hours', 'الساعات الفعلية', 'num', { min: 0 }],
-      ['status', 'الحالة', 'sel', { m: AUD_ST, def: a.status }], ['conclusion', 'الخلاصة', 'area']], a);
-    if ($('#geis', box)) $('#geis', box).onclick = () => { if (!confirm(tr('بعد إصدار التقرير لا تُعدّل الملاحظات ولا توصياتها. متابعة؟'))) return;
-      busy($('#geis', box), async () => { try { await db.upd('audit_engagements', { id: 'eq.' + a.id }, { status: 'reported' }); toast(tr('صدر التقرير')); route(); } catch (e) { toast(e.message); } }); };
-    $('#gepr', box).onclick = () => { const n = document.createElement('div');
-      n.innerHTML = `<h2>${esc(a.title)}</h2><p>${esc(tr('المجال'))}: ${esc(a.area || '—')} · ${esc(tr('المدقق'))}: ${esc(a.auditor || '—')} · ${esc(tr('تاريخ التقرير'))}: ${fdate(a.report_on)}</p>${a.scope ? `<p><b>${esc(tr('النطاق'))}:</b> ${esc(a.scope)}</p>` : ''}
-        ${fs.map((f, k) => `<div style="border:1px solid #ccc;border-radius:6px;padding:8px;margin:8px 0"><b>${k + 1}. ${esc(f.title)}</b> · ${esc(tr('الأهمية'))}: ${lab(LMH, f.rating)}${f.detail ? `<p>${esc(f.detail)}</p>` : ''}
-          ${f.recommendation ? `<p><b>${esc(tr('التوصية'))}:</b> ${esc(f.recommendation)}</p>` : ''}${f.response ? `<p><b>${esc(tr('رد الإدارة'))}:</b> ${esc(f.response)}</p>` : ''}${f.action_plan ? `<p><b>${esc(tr('خطة العمل'))}:</b> ${esc(f.action_plan)}</p>` : ''}
-          <p class="small">${esc(tr('المسؤول'))}: ${esc(f.owner_user ? uName(f.owner_user) : f.owner || '—')} · ${esc(tr('الموعد'))}: ${fdate(f.due)} · ${esc(tr(FND_ST[f.status]))}</p></div>`).join('')}
-        ${a.conclusion ? `<p><b>${esc(tr('الخلاصة'))}:</b> ${esc(a.conclusion)}</p>` : ''}`; printBlock(n, tr('تقرير تدقيق داخلي')); };
+    $('#gehr', box).onclick = () => grcForm('audit_engagements', 'المهمة', [['budget_hours', 'الساعات المقدرة', 'num', { min: 0 }], ['status', 'الحالة', 'sel', { m: rep ? { reported: AUD_ST.reported, closed: AUD_ST.closed } : a.source === 'internal' ? { planned: AUD_ST.planned, fieldwork: AUD_ST.fieldwork } : { fieldwork: AUD_ST.fieldwork, closed: AUD_ST.closed }, def: a.status }], ['conclusion', 'الخلاصة', 'area']], a);
+    on7(box, '#geis', () => auditIssue(a));
+    $('#gepr', box).onclick = async () => { const [v] = await db.get('audit_report_versions', { engagement_id: 'eq.' + a.id, order: 'version.desc', limit: 1 }).catch(() => []), n = document.createElement('div');
+      n.innerHTML = rep && v ? auditReportHtml(v.content, { by: v.issued_by_name, at: v.issued_at, hash: v.text_hash, dist: (a.distribution || []).map(uName).filter(Boolean).join('، ') }) : auditReportHtml({ title: a.title, area: a.area, auditor: a.auditor, on: a.report_on, scope: a.scope, conclusion: a.conclusion, opinion: a.opinion, summary: a.exec_summary, findings: fs.map(f => Object.assign({}, f, { owner: f.owner_user ? uName(f.owner_user) : f.owner })) }, rep ? { by: a.approved_by_name, at: a.approved_at, hash: a.report_hash } : null);
+      exportMenu(n, a.title, tr('تقرير تدقيق داخلي')); };
     // working papers
     const sForm = s => grcForm('audit_steps', 'ورقة عمل', [['seq', 'الترتيب', 'num', { min: 1, def: steps.length + 1 }], ['ref', 'المرجع', 'text', { max: 30 }], ['procedure', 'إجراء الاختبار', 'area', { req: 1, max: 4000, rows: 3 }],
       ['result', 'ما وُجد', 'area', { max: 4000 }], ['conclusion', 'الخلاصة', 'sel', { m: STEP_C, def: 'pending' }]], s, { add: { engagement_id: a.id }, note: s && s.reviewed_at ? 'تعديل ورقة عمل مراجَعة يلغي توقيع المراجع.' : '' });
-    $('#gesn', box).onclick = () => sForm(null);
-    bindRows($('#ges', box), steps, sForm);
+    on7(box, '#gesn', () => sForm(null)); if (!rep) bindRows($('#ges', box), steps, sForm);
+    on7(box, '#gecl', async () => { const ls = await db.get('audit_checklists', { company_id: 'eq.' + S.cid, active: 'is.true', order: 'name' }); if (!ls.length) return toast(tr('أضف قائمة من «قوائم التدقيق» أولا')); dlg(tr('تطبيق قائمة'), `<div class="fg">${field('القائمة', `<select name="l">${ls.map(l => opt(l.id, l.name + ' (' + l.items.length + ')')).join('')}</select>`)}</div>`, async f => { await db.rpc('audit_checklist_apply', { p_eng: a.id, p_list: f.l }); }); });
+    on7(box, '#gero', () => dlg(tr('إعادة فتح المهمة'), `<div class="fg">${field('السبب', '<textarea name="r" rows="3" required></textarea>', 'wide')}</div>`, async f => { await db.rpc('audit_reopen', { p_eng: a.id, p_reason: f.r }); }));
+    auditTime($('#get7b', box), a); drawsCard($('#gemd', box), a);
     const sign = (sel, kind) => $$(sel, box).forEach(b => b.onclick = e => { e.stopPropagation(); busy(b, async () => { try { await db.rpc('audit_step_sign', { p_step: b.dataset.gsp || b.dataset.gsr, p_kind: kind, p_note: null }); route(); } catch (er) { toast(er.message); } }); });
     sign('[data-gsp]', 'prepare'); sign('[data-gsr]', 'review');
     // findings
@@ -358,14 +359,10 @@ const GRC_TABS = {
     });
     // evidence
     $$('[data-gevd]', box).forEach(x => x.onclick = e => { e.preventDefault(); grcEvidenceGet(x.dataset.gevd); });
-    $('#gevu', box).onclick = () => busy($('#gevu', box), async () => { try { const fl = $('#gevf', box).files[0], data = await grcFile(fl);
+    if ($('#gevu', box)) $('#gevu', box).onclick = () => busy($('#gevu', box), async () => { try { const fl = $('#gevf', box).files[0], data = await grcFile(fl);
       await db.ins('audit_evidence', { company_id: S.cid, engagement_id: a.id, title: $('#gevt', box).value.trim() || fl.name, file_name: fl.name, mime: fl.type || null, data }); toast(tr('رُفع المستند')); route(); } catch (e) { toast(e.message); } });
     // samples
-    $('#gemn', box).onclick = () => dlg(tr('سحب عينة عشوائية'), `<div class="fg">${field('المصدر', `<select name="src">${Object.entries(SMP_SRC).map(([k, v]) => opt(k, tr(v), 'purchase_bills')).join('')}</select>`)}
-        ${field('من', `<input type="date" name="from" required value="${today().slice(0, 4)}-01-01">`)}${field('إلى', `<input type="date" name="to" required value="${today()}">`)}${field('عدد العناصر', '<input type="number" name="n" min="1" max="200" value="25" required>')}
-        ${field('أقل مبلغ', '<input type="number" name="min" min="0" step="any" value="0">')}${field('ورقة العمل', `<select name="step"><option value="">—</option>${steps.map(s => opt(s.id, (s.ref || s.seq) + ' · ' + s.procedure.slice(0, 60), '')).join('')}</select>`)}</div>
-        <p class="small muted">${esc(tr('تُسحب العناصر عشوائيا من سجلات وعد في الفترة، من كل الفروع.'))}</p>`,
-      async f => { const n = await db.rpc('audit_sample_draw', { p_eng: a.id, p_source: f.src, p_from: f.from, p_to: f.to, p_n: +f.n, p_min: +f.min || 0, p_step: blank(f.step) }); toast(tr('سُحبت') + ' ' + n); }, { ok: tr('سحب') });
+    on7(box, '#gemn', () => sampleDlg(a, steps));
     $$('[data-gms]', box).forEach(s => s.onchange = async () => { try { await db.upd('audit_samples', { id: 'eq.' + s.dataset.gms }, { result: s.value }); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } });
     // document requests
     $('#gern', box).onclick = () => grcForm('audit_doc_requests', 'طلب مستند', [['to_user', 'إلى (مستخدم)', 'user', { req: 1 }], ['text', 'المطلوب', 'area', { req: 1 }], ['due', 'الموعد', 'date']], null,
@@ -458,6 +455,7 @@ const GRC_TABS = {
   async vendors(box) {
     const [vr, va, vc, ps] = await Promise.all([db.get('vendor_risk', { company_id: 'eq.' + S.cid, order: 'tier' }), db.get('vendor_assessments', { company_id: 'eq.' + S.cid, order: 'at.desc' }),
       db.get('vendor_certs', { company_id: 'eq.' + S.cid, order: 'expires_on.nullslast' }), db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.supplier', select: 'id,name', order: 'name' })]);
+    const qs = await db.get('vendor_q', { company_id: 'eq.' + S.cid, order: 'sent_at.desc' }).catch(() => []);
     const pn = id => (ps.find(p => p.id === id) || {}).name || '—', now = today(), soon = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
     box.innerHTML = grcCard('gvr', 'تقييم مخاطر الموردين', grcBtn('gvrn', '+ مورد', 1), tbl([{ t: 'المورد', h: v => esc(pn(v.party_id)) + `<div class="small muted">${esc(v.services || '')}${v.data_access ? ' · ' + esc(tr('يصل إلى بياناتنا')) : ''}</div>` },
         { t: 'التصنيف', h: v => bdg(V_TIER[v.tier], v.tier === 'critical' || v.tier === 'high' ? 'bad' : '') }, { t: 'الدرجة', r: 1, h: v => v.score == null ? '—' : String(v.score) },
@@ -472,8 +470,8 @@ const GRC_TABS = {
       const as = va.filter(a => a.vendor_id === v.id);
       const d = modal(pn(v.party_id), `<p class="small">${bdg(V_TIER[v.tier])} ${bdg(V_ST[v.status])} · ${esc(tr('العناية الواجبة'))}: ${esc(tr(v.dd_done ? 'مكتملة' : 'غير مكتملة'))}</p>
         ${tbl([{ t: 'التاريخ', h: a => fdate(a.at) }, { t: 'الدرجة', r: 1, h: a => String(a.score) }, { t: 'النتيجة', h: a => lab(V_RES, a.result) }, { t: 'بواسطة', h: a => esc(a.by_name || '') }, { t: 'ملاحظة', h: a => esc(a.note || '') }], as, { empty: 'لم يُقيّم' })}
-        <div class="row" style="gap:6px;margin-top:8px">${grcBtn('gvan', 'تقييم جديد', 1)}${grcBtn('gved', 'تعديل')}</div>`, { wide: true });
-      $('#gved', d).onclick = () => { d.close(); vForm(v); };
+        <div class="row" style="gap:6px;margin-top:8px">${qs.filter(x => x.vendor_id === v.id).map(x => `<button type="button" class="btn sm" data-vqo="${x.id}">${esc(tr('استبيان المورد'))} ${bdg(...VQ_ST[x.status])}</button>`).join('')}${grcBtn('gvqs', 'إرسال الاستبيان للمورد', 1)}${grcBtn('gvan', 'تقييم جديد')}${grcBtn('gved', 'تعديل')}</div>`, { wide: true });
+      $('#gved', d).onclick = () => { d.close(); vForm(v); }; on7(d, '#gvqs', () => { d.close(); vqSend(v); }); $$('[data-vqo]', d).forEach(b => b.onclick = () => { const x = qs.find(z => z.id === b.dataset.vqo); if (!x.answers) return toast(tr('لم يُجب المورد بعد')); d.close(); vqReview(x); });
       $('#gvan', d).onclick = () => { d.close();
         const dd = dlg(tr('استبيان تقييم المورد'), `<div class="fg">${V_Q.map((qq, i) => `<label class="row wide" style="gap:8px"><input type="checkbox" name="q${i}" style="width:auto"> ${esc(tr(qq))}</label>`).join('')}
             ${field('الدرجة', '<input type="number" name="score" min="0" max="100" value="0" required>')}${field('النتيجة', `<select name="res">${Object.entries(V_RES).map(([k, t]) => opt(k, tr(t), 'fail')).join('')}</select>`)}
@@ -517,16 +515,16 @@ const GRC_TABS = {
   async cases(box) {
     const [st, inbox, stats] = await Promise.all([db.get('grc_settings', { company_id: 'eq.' + S.cid }), db.rpc('wb_inbox', { p_company: S.cid }), db.rpc('wb_stats', { p_company: S.cid })]);
     const s = st[0] || {}, link = s.wb_token ? location.origin + location.pathname + '#/speakup/' + s.wb_token : '', now = today();
-    box.innerHTML = `<div class="note" style="margin-bottom:12px">${esc(tr('البلاغات لا يراها إلا معالجو البلاغات الذين يعيّنهم المالك. لا يُحفظ عنوان المبلّغ ولا وقت الإرسال (التاريخ فقط)، ولا يظهر البلاغ في سجل التغييرات.'))}</div>`
+    box.innerHTML = `<div class="note" style="margin-bottom:12px">${esc(tr('البلاغات لا يراها إلا معالجو البلاغات الذين يعيّنهم المالك. لا يُحفظ عنوان المبلّغ ولا وقت الإرسال (التاريخ فقط)، ولا يظهر البلاغ في سجل التغييرات.'))}</div>${S.ta && !S.ta.cases_named ? `<div class="note bad" style="margin-bottom:12px"><b>${esc(tr('عيّن معالجا مستقلا'))}</b>: ${esc(tr('لا يوجد معالج للبلاغات، فتصل إلى المالك. قد يكون المالك هو المبلَّغ عنه، ويرى المبلّغ في صفحة القناة أن المالك هو من يستلم.'))} ${has('owner') ? `<a href="#/grc?t=team">${esc(tr('الفرق والإعدادات'))}</a>` : ''}</div>` : ''}`
       + grcCard('gwc', 'قناة البلاغات', '', `<p class="small">${s.wb_enabled ? bdg('مفعلة', 'ok') : bdg('غير مفعلة', 'wait')} ${link && s.wb_enabled ? `<input readonly dir="ltr" value="${esc(link)}" style="width:100%;margin-top:6px" onclick="this.select()">` : ''}</p>
         <div class="row" style="gap:6px;flex-wrap:wrap">${grcBtn('gwe', s.wb_enabled ? 'إيقاف القناة' : 'تفعيل القناة', !s.wb_enabled)}${s.wb_enabled ? grcBtn('gwl', 'رابط جديد (يوقف القديم)') : ''}${grcBtn('gws', 'إعدادات القناة')}</div>
         <p class="small muted">${esc(tr('انشر الرابط للموظفين والموردين والعملاء. مدد الاستلام والمعالجة أهداف داخلية تحددها المنشأة، تحقق من أي مدة نظامية تخص نشاطك.'))}</p>`)
       + `<div class="grid" style="margin-bottom:14px">${[['بلاغات مفتوحة', stats.open], ['تأخر الاستلام', stats.ack_late], ['تأخرت المعالجة', stats.resolve_late], ['ادعاء انتقام', stats.retaliation]].map(([t, v]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num ${t !== 'بلاغات مفتوحة' && v ? 'bad' : ''}">${v || 0}</div></div>`).join('')}</div>`
-      + grcCard('gwi', 'البلاغات', '', tbl([{ t: 'الرقم', h: c => `<span class="num">${esc(c.no)}</span>` }, { t: 'البلاغ', h: c => esc(c.subject) + `<div class="small muted">${lab(WB_CAT, c.category)} · ${lab(WB_RT, c.reporter_type)}${c.anonymous ? ' · ' + esc(tr('دون اسم')) : ''}</div>` },
+      + grcCard('gwi', 'البلاغات', '', tbl([{ t: 'الرقم', h: c => `<span class="num">${esc(c.no)}</span>` }, { t: 'البلاغ', h: c => esc(c.subject) + `<div class="small muted">${lab(WB_CAT, c.category)} · ${lab(WB_RT, c.reporter_type)}${c.anonymous ? ' · ' + esc(tr('دون اسم')) : ''}${c.route === 'independent' ? ' · ' + bdg('إلى العضو المستقل مباشرة', 'wait') : ''}</div>` },
         { t: 'الاستلام', h: c => fdate(c.created_on) }, { t: 'المعالج', h: c => esc(c.handler || '—') },
         { t: 'الحالة', h: c => bdg(WB_ST[c.status], c.closed_on ? 'ok' : 'wait') + (c.waiting ? ' ' + bdg('رسالة من المبلّغ', 'bad') : '') + (c.retaliation ? ' ' + bdg('انتقام', 'bad') : '')
           + (!c.closed_on && (c.due_resolve < now || (!c.acked_on && c.due_ack < now)) ? ' ' + bdg('متأخر', 'bad') : '') }], inbox, { onRow: true, empty: 'لا توجد بلاغات' }));
-    $('#gwe', box).onclick = () => busy($('#gwe', box), async () => { try { await db.rpc('wb_enable', { p_company: S.cid, p_on: !s.wb_enabled, p_new_link: false }); route(); } catch (e) { toast(e.message); } });
+    $('#gwe', box).onclick = () => busy($('#gwe', box), async () => { if (!s.wb_enabled && S.ta && !S.ta.cases_named && !confirm(tr('لا يوجد معالج مستقل: ستصل البلاغات إلى المالك. تفعيل القناة الآن؟'))) return; try { await db.rpc('wb_enable', { p_company: S.cid, p_on: !s.wb_enabled, p_new_link: false }); route(); } catch (e) { toast(e.message); } });
     if ($('#gwl', box)) $('#gwl', box).onclick = () => { if (confirm(tr('سيتوقف الرابط الحالي. متابعة؟'))) busy($('#gwl', box), async () => { try { await db.rpc('wb_enable', { p_company: S.cid, p_on: true, p_new_link: true }); route(); } catch (e) { toast(e.message); } }); };
     $('#gws', box).onclick = () => dlg(tr('إعدادات القناة'), `<div class="fg">${field('نص ترحيبي للمبلّغ', `<textarea name="i" rows="3" maxlength="2000">${esc(s.wb_intro || '')}</textarea>`, 'wide')}
         ${field('هدف الاستلام (أيام)', `<input type="number" name="a" min="1" max="90" value="${s.wb_ack_days || 7}">`)}${field('هدف المعالجة (أيام)', `<input type="number" name="r" min="7" max="365" value="${s.wb_resolve_days || 90}">`)}</div>`,
@@ -545,6 +543,7 @@ const GRC_TABS = {
         ${field('مهلة الرد على طلبات أصحاب البيانات (يوم) — للتحقق', `<input type="number" name="dd" min="1" max="180" value="${esc(s.dsr_days || 30)}">`)}${field('مهلة إبلاغ الجهة المختصة عن التسرب (ساعة) — للتحقق', `<input type="number" name="bh" min="1" max="720" value="${esc(s.breach_hours || 72)}">`)}
         <p class="small muted wide">${esc(tr('المهلتان النظاميتان تُحددان من نظام حماية البيانات الشخصية ولائحته التنفيذية (سدايا). وعد لا يفترضهما؛ القيم الأولية للتحقق قبل الاعتماد.'))}</p>
         <div class="wide"><button type="submit" class="btn pri">${esc(tr('حفظ'))}</button></div></form>`);
+    if (owner) await gov7Settings(box, s, tm);   // 0307
     $$('[data-gta]', box).forEach(c => c.onchange = async () => { try { await db.rpc('grc_team_set', { p_company: S.cid, p_user: c.dataset.gtu, p_area: c.dataset.gta, p_on: c.checked }); toast(tr('تم الحفظ')); } catch (e) { c.checked = !c.checked; toast(e.message); } });
     $('#gtsf', box).onsubmit = async ev => { ev.preventDefault(); const f = formData($('#gtsf', box));
       try { await db.rpc('grc_settings_set', { p_company: S.cid, p: { gift_limit: f.gl, je_limit: +f.jl, dsr_days: +f.dd, breach_hours: +f.bh } }); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } };
@@ -559,6 +558,8 @@ async function grcCaseDlg(id) {
     ${c.anonymous ? `<p class="small">${bdg('دون اسم')}</p>` : `<p class="small"><b>${esc(tr('المبلّغ'))}:</b> ${esc(c.contact_name || '')} · <span dir="ltr">${esc(c.contact || '')}</span></p>`}
     <div class="card" style="white-space:pre-wrap">${esc(c.body)}</div>
     <p class="small">${c.occurred ? esc(tr('متى')) + ': ' + esc(c.occurred) + ' · ' : ''}${c.place ? esc(tr('أين')) + ': ' + esc(c.place) + ' · ' : ''}${c.people ? esc(tr('الأشخاص المعنيون')) + ': ' + esc(c.people) : ''}</p>
+    ${(c.files || []).map(f => `<button type="button" class="btn sm" data-wbf="${f.id}">📎 ${esc(f.name)}</button>`).join(' ')}
+    ${(c.exclusions || []).filter(x => x.status === 'pending').map(x => `<div class="note small">${esc(tr('طلب استبعاد معالج'))}: <b>${esc(x.name || '')}</b> · ${esc(x.reason)} (${esc(x.by || '')}) ${x.mine ? esc(tr('بانتظار موافقة معالج آخر')) : `<button type="button" class="btn sm pri" data-wxd="${x.id}" data-ok="1">${esc(tr('موافقة'))}</button> <button type="button" class="btn sm" data-wxd="${x.id}" data-ok="">${esc(tr('رفض'))}</button>`}</div>`).join('')}
     ${c.retaliation ? `<div class="note small">${esc(tr('ذكر المبلّغ أنه تعرض لانتقام بسبب بلاغه.'))}</div>` : ''}
     <h3 style="font-size:15px">${esc(tr('المحادثة مع المبلّغ'))}</h3>${(c.messages || []).map(m => `<div class="small" style="padding:6px 8px;margin:4px 0;border-radius:8px;background:${m.side === 'handler' ? 'var(--soft,#eef)' : 'var(--line,#eee)'}"><b>${esc(tr(m.side === 'handler' ? 'المعالج' : 'المبلّغ'))}</b> <span class="muted num">${esc(m.on)}</span><div style="white-space:pre-wrap">${esc(m.body)}</div></div>`).join('') || `<p class="muted small">${esc(tr('لا توجد رسائل'))}</p>`}
     <div class="row" style="gap:6px;margin-top:6px"><textarea id="gwa" rows="2" maxlength="4000" placeholder="${esc(tr('رد يراه المبلّغ برمزه السري'))}" style="flex:1"></textarea>${grcBtn('gwas', 'إرسال', 1)}</div>
@@ -568,15 +569,17 @@ async function grcCaseDlg(id) {
       ${field('الخطورة', `<select id="gwsv"><option value="">—</option>${Object.entries(LMH).map(([k, v]) => opt(k, tr(v), c.severity || '')).join('')}</select>`)}
       ${field('المعالج', `<select id="gwh"><option value="">—</option>${(c.handlers || []).map(h => opt(h.user_id, h.name || '', c.handler_user || '')).join('')}</select>`)}
       ${field('نتيجة المعالجة', `<textarea id="gwo" rows="2" maxlength="4000">${esc(c.outcome || '')}</textarea>`, 'wide')}</div>
-    <div class="row" style="gap:6px;flex-wrap:wrap">${grcBtn('gwup', 'حفظ القرار', 1)}${grcBtn('gwx', 'أتنحى عن هذا البلاغ (تعارض مصالح)')}
-      <select id="gwxo" style="width:auto"><option value="">${esc(tr('استبعاد معالج معني بالبلاغ'))}</option>${(c.handlers || []).filter(h => h.user_id !== me).map(h => opt(h.user_id, h.name || '', '')).join('')}</select></div>`, { wide: true });
+    <div class="row" style="gap:6px;flex-wrap:wrap">${grcBtn('gwup', 'حفظ القرار', 1)}${c.route === 'independent' ? '' : grcBtn('gwx', 'أتنحى عن هذا البلاغ (تعارض مصالح)')}
+      <select id="gwxo" ${c.route === 'independent' ? 'hidden' : ''} style="width:auto"><option value="">${esc(tr('استبعاد معالج معني بالبلاغ'))}</option>${(c.handlers || []).filter(h => h.user_id !== me).map(h => opt(h.user_id, h.name || '', '')).join('')}</select></div>`, { wide: true });
   const again = () => { d.close(); grcCaseDlg(id); }, act = (b, fn) => busy(b, async () => { try { await fn(); again(); } catch (e) { toast(e.message); } });
   $('#gwas', d).onclick = () => act($('#gwas', d), () => db.rpc('wb_answer', { p_id: id, p_body: $('#gwa', d).value }));
   $('#gwns', d).onclick = () => act($('#gwns', d), () => db.rpc('wb_note', { p_id: id, p_body: $('#gwn', d).value }));
   $('#gwup', d).onclick = () => act($('#gwup', d), async () => { const h = $('#gwh', d).value; if (h && h !== c.handler_user) await db.rpc('wb_assign', { p_id: id, p_user: h });
     await db.rpc('wb_update', { p_id: id, p_status: $('#gwst', d).value, p_severity: $('#gwsv', d).value || null, p_outcome: $('#gwo', d).value }); });
-  $('#gwx', d).onclick = () => { if (confirm(tr('لن ترى هذا البلاغ بعد التنحي. متابعة؟'))) busy($('#gwx', d), async () => { try { await db.rpc('wb_exclude', { p_id: id, p_user: null }); d.close(); route(); } catch (e) { toast(e.message); } }); };
-  $('#gwxo', d).onchange = e => { const u = e.target.value; if (u && confirm(tr('لن يرى هذا المعالج البلاغ. متابعة؟'))) act($('#gwx', d), () => db.rpc('wb_exclude', { p_id: id, p_user: u })); };
+  $$('[data-wbf]', d).forEach(b => b.onclick = () => busy(b, async () => { try { const f = await db.rpc('wb_file', { p_file: b.dataset.wbf }), bin = atob(f.data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); govSave(u, f.name, f.mime); } catch (e) { toast(e.message); } }));
+  $$('[data-wxd]', d).forEach(b => b.onclick = () => act(b, () => db.rpc('wb_exclude_decide', { p_id: b.dataset.wxd, p_ok: !!b.dataset.ok })));
+  if ($('#gwx', d)) $('#gwx', d).onclick = () => { if (confirm(tr('لن ترى هذا البلاغ بعد التنحي. متابعة؟'))) busy($('#gwx', d), async () => { try { await db.rpc('wb_exclude', { p_id: id, p_user: null }); d.close(); route(); } catch (e) { toast(e.message); } }); };
+  $('#gwxo', d).onchange = e => { const u = e.target.value; const r = u && prompt(tr('سبب الاستبعاد (يوافق عليه معالج ثالث)')); if (r) act($('#gwx', d), async () => { await db.rpc('wb_exclude', { p_id: id, p_user: u, p_reason: r }); toast(tr('بانتظار موافقة معالج آخر')); }); };
 }
 
 /* ---------- «مهامي في الحوكمة والالتزام»: findings, document requests, gifts, disclosure, draft approvals, exceptions ---------- */
@@ -604,6 +607,7 @@ VIEWS['#/mygrc'] = async page => {
     ${S.emp && (bell.coi_due || coi.length) ? grcCard('mgc', tr('إفصاح تعارض المصالح') + ' ' + y, grcBtn('mgcn', coi.length ? 'تحديث' : 'تقديم الإفصاح', !coi.length), coi.length ? `<p class="small">${coi[0].has_conflict ? bdg('أفصحت عن تعارض', 'wait') : bdg('لا تعارض', 'ok')} <span class="num small muted">${fdate(coi[0].signed_at)}</span></p>` : `<p class="small">${bdg('مطلوب منك هذه السنة لأن وظيفتك من المناصب الحساسة', 'bad')}</p>`) : ''}
     ${grcCard('mgx', 'طلبات الاستثناء من السياسات', grcBtn('mgxn', '+ طلب استثناء'), tbl([{ t: 'السياسة', h: x => esc((pols.find(p => p.id === x.policy_id) || {}).title || '') + (x.scope ? `<div class="small muted">${esc(x.scope)}</div>` : '') },
       { t: 'المدة', h: x => `<span class="num">${esc(x.valid_from)} – ${esc(x.valid_to)}</span>` }, { t: 'الحالة', h: x => bdg({ requested: 'بانتظار القرار', approved: 'موافق عليه', rejected: 'مرفوض' }[x.status], x.status === 'approved' ? 'ok' : x.status === 'rejected' ? 'bad' : 'wait') + (x.note ? `<div class="small muted">${esc(x.note)}</div>` : '') }], pex, { empty: 'لا توجد طلبات' }))}`;
+  await myGrc7(page);   // 0307
   const F = id => mf.findings.find(f => f.id === id);
   $$('[data-mfr]', page).forEach(b => b.onclick = () => { const f = F(b.dataset.mfr);
     dlg(f.title, `<div class="fg">${field('خطة العمل', `<textarea name="plan" rows="3" maxlength="4000">${esc(f.action_plan || '')}</textarea>`, 'wide')}${field('رد الإدارة', `<textarea name="resp" rows="2" maxlength="4000">${esc(f.response || '')}</textarea>`, 'wide')}
@@ -644,32 +648,44 @@ async function speakupView(token) {
   if (!ch) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2><p class="muted">${esc(err)}</p></div>`; return; }
   box.innerHTML = `<div class="phead"><div><h1>${esc((LANG === 'en' && ch.company_en) || ch.company)}</h1><div class="small muted">${esc(tr('قناة البلاغات السرية'))}</div></div><button class="btn sm" id="plg">${LANG === 'en' ? 'العربية' : 'English'}</button></div>
     <div class="card"><p class="small">${esc(tr('أبلغ عن أي مخالفة أو سلوك غير نظامي. لا تحتاج حسابا، ويمكنك عدم ذكر اسمك. لا يُحفظ عنوان جهازك ولا وقت الإرسال.'))}</p>
-      ${ch.intro ? `<p class="small" style="white-space:pre-wrap">${esc(ch.intro)}</p>` : ''}<p class="small muted">${esc(tr('تستلم المنشأة البلاغ خلال'))} <b class="num">${ch.ack_days}</b> ${esc(tr('أيام، وتهدف لمعالجته خلال'))} <b class="num">${ch.resolve_days}</b> ${esc(tr('يوما.'))}</p></div>
+      ${ch.intro ? `<p class="small" style="white-space:pre-wrap">${esc(ch.intro)}</p>` : ''}<p class="small muted">${esc(tr('تستلم المنشأة البلاغ خلال'))} <b class="num">${ch.ack_days}</b> ${esc(tr('أيام، وتهدف لمعالجته خلال'))} <b class="num">${ch.resolve_days}</b> ${esc(tr('يوما.'))}</p>${ch.handled_by_owner ? `<div class="note small">${esc(tr('يستلم البلاغات حاليا مالك المنشأة، لأنها لم تعيّن معالجا مستقلا بعد.'))}</div>` : ''}</div>
     <div class="card" id="suf"><h2>${esc(tr('بلاغ جديد'))}</h2><form id="sufm" class="fg">
       ${field('نوع المخالفة', `<select name="category" required><option value="">—</option>${Object.entries(WB_CAT).map(([k, v]) => opt(k, tr(v), '')).join('')}</select>`)}${field('صفتك', `<select name="reporter_type">${Object.entries(WB_RT).map(([k, v]) => opt(k, tr(v), 'unknown')).join('')}</select>`)}
       ${field('عنوان مختصر', inp('subject', '', 'maxlength="200" required'), 'wide')}${field('ماذا حدث؟', '<textarea name="body" rows="6" maxlength="8000" required></textarea>', 'wide')}
       ${field('متى؟', inp('occurred', '', 'maxlength="200"'))}${field('أين؟', inp('place', '', 'maxlength="200"'))}${field('الأشخاص المعنيون', '<textarea name="people" rows="2" maxlength="1000"></textarea>', 'wide')}
       <label class="row wide" style="gap:8px"><input type="checkbox" name="anonymous" style="width:auto" checked> ${esc(tr('أبلغ دون ذكر اسمي'))}</label>
       <div class="wide" id="suc" hidden><div class="fg">${field('اسمك', inp('contact_name', '', 'maxlength="150"'))}${field('وسيلة التواصل', inp('contact', '', 'maxlength="200"'))}</div></div>
+      ${ch.direct ? `<label class="row wide" style="gap:8px"><input type="checkbox" name="direct" style="width:auto"> ${esc(tr('أرسله مباشرة إلى العضو المستقل في المجلس أو لجنة المراجعة، ولا يراه معالجو البلاغات ولا الإدارة'))}</label>` : ''}
+      ${field('مرفقات (PDF أو صور، حتى 5 ملفات، 3 ميجابايت للملف)', '<input type="file" id="suff" multiple accept="application/pdf,image/jpeg,image/png,image/webp">', 'wide')}<p class="small muted wide" style="margin:0">${esc(tr('قد تحمل الملفات اسم من أنشأها أو مكان التصوير. الصور يُحذف منها ذلك قبل الإرسال، أما ملفات PDF فراجعها بنفسك.'))}</p>
       <div class="wide"><button type="submit" class="btn pri">${esc(tr('إرسال البلاغ'))}</button></div></form></div>
     <div class="card" id="suk"><h2>${esc(tr('متابعة بلاغ سابق'))}</h2><div class="row" style="gap:6px;flex-wrap:wrap"><input id="sukk" dir="ltr" autocomplete="off" placeholder="${esc(tr('الرمز السري'))}" style="flex:1;min-width:220px">${grcBtn('sukb', 'عرض', 1)}</div><div id="sukv"></div></div>
     <p class="small muted" style="text-align:center">${esc(tr('نظام وعد'))}</p>`;
   $('#plg').onclick = () => { setLang(LANG === 'en' ? 'ar' : 'en'); again(); };
   const fm = $('#sufm'); fm.anonymous.onchange = () => { $('#suc').hidden = fm.anonymous.checked; };
-  fm.onsubmit = async ev => { ev.preventDefault(); const b = fm.querySelector('button[type=submit]'), f = formData(fm);
-    await busy(b, async () => { try { const r = await db.rpc('wb_submit', { p_token: token, p: Object.assign(f, { anonymous: !!f.anonymous }) });
+  fm.onsubmit = async ev => { ev.preventDefault(); const b = fm.querySelector('button[type=submit]'), f = formData(fm), files = [...$('#suff').files].slice(0, 5);
+    await busy(b, async () => { try { const r = await db.rpc('wb_submit', { p_token: token, p: Object.assign(f, { anonymous: !!f.anonymous, direct: !!f.direct }) });
+      let bad = 0; for (const x of files) { try { const c = await wbClean(x); await db.rpc('wb_attach', { p_key: r.key, p_name: c.name, p_mime: c.mime, p_data: c.data }); } catch (e) { bad++; } }
       $('#suf').innerHTML = `<h2>${esc(tr('تم استلام بلاغك'))}</h2><p>${esc(tr('رقم البلاغ'))}: <b class="num">${esc(r.no)}</b></p>
         <p>${esc(tr('الرمز السري للمتابعة'))}:</p><p><code dir="ltr" style="font-size:18px;user-select:all">${esc(r.key)}</code></p>
-        <div class="note small">${esc(tr('احفظ الرمز الآن في مكان آمن: لا يُعرض مرة أخرى ولا يمكن استعادته، وهو الطريقة الوحيدة لمتابعة البلاغ والرد على أسئلة المعالجين.'))}</div>`;
+        ${bad ? `<div class="note bad small">${esc(tr('ملفات لم تُرفع'))}: <b class="num">${bad}</b>. ${esc(tr('أرفقها من «متابعة بلاغ سابق».'))}</div>` : ''}<div class="note small">${esc(tr('احفظ الرمز الآن في مكان آمن: لا يُعرض مرة أخرى ولا يمكن استعادته، وهو الطريقة الوحيدة لمتابعة البلاغ والرد على أسئلة المعالجين.'))}</div>`;
     } catch (e) { toast(e.message); } }); };
   const show = async () => { const k = $('#sukk').value.trim(), v = $('#sukv'); if (!k) return;
     let c; try { c = await db.rpc('wb_follow', { p_key: k }); } catch (e) { v.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
     v.innerHTML = `<p class="small"><b class="num">${esc(c.no)}</b> · ${esc(c.subject)} · ${bdg(WB_ST[c.status], c.closed_on ? 'ok' : 'wait')} · <span class="num">${esc(c.created_on)}</span></p>
       ${(c.messages || []).map(m => `<div class="small" style="padding:6px 8px;margin:4px 0;border-radius:8px;background:${m.side === 'handler' ? 'var(--soft,#eef)' : 'var(--line,#eee)'}"><b>${esc(tr(m.side === 'handler' ? 'المعالج' : 'أنت'))}</b> <span class="muted num">${esc(m.on)}</span><div style="white-space:pre-wrap">${esc(m.body)}</div></div>`).join('')}
       ${c.closed_on ? '' : `<textarea id="sukm" rows="3" maxlength="4000" placeholder="${esc(tr('رسالتك أو معلومات إضافية'))}" style="width:100%;margin-top:6px"></textarea>
-        <label class="row small" style="gap:8px"><input type="checkbox" id="sukr" style="width:auto"> ${esc(tr('تعرضت لانتقام بسبب بلاغي'))}</label>${grcBtn('suks', 'إرسال', 1)}`}`;
-    if ($('#suks')) $('#suks').onclick = () => busy($('#suks'), async () => { try { await db.rpc('wb_reply', { p_key: k, p_body: $('#sukm').value, p_retaliation: $('#sukr').checked }); show(); } catch (e) { toast(e.message); } }); };
+        <label class="row small" style="gap:8px"><input type="checkbox" id="sukr" style="width:auto"> ${esc(tr('تعرضت لانتقام بسبب بلاغي'))}</label><div class="row" style="gap:6px;flex-wrap:wrap"><input type="file" id="sukf" style="width:auto" accept="application/pdf,image/jpeg,image/png,image/webp" aria-label="${esc(tr('مرفق'))}">${grcBtn('suks', 'إرسال', 1)}</div>`}${(c.files || []).map(x => `<div class="small muted">📎 ${esc(x)}</div>`).join('')}`;
+    if ($('#suks')) $('#suks').onclick = () => busy($('#suks'), async () => { try { const fl = $('#sukf').files[0]; if (fl) { const x = await wbClean(fl); await db.rpc('wb_attach', { p_key: k, p_name: x.name, p_mime: x.mime, p_data: x.data }); } if (!fl || $('#sukm').value.trim()) await db.rpc('wb_reply', { p_key: k, p_body: $('#sukm').value, p_retaliation: $('#sukr').checked }); show(); } catch (e) { toast(e.message); } }); };
   $('#sukb').onclick = show; $('#sukk').onkeydown = e => { if (e.key === 'Enter') show(); };
+}
+
+// a reporter's file: a picture is drawn again (the camera's place, time and device stay behind) and takes a neutral name; a PDF is sent as it is
+async function wbClean(f) {
+  if (f.size > 12 * 1048576) throw new Error(tr('الملف كبير'));
+  if (/^image\//.test(f.type)) { const u = URL.createObjectURL(f); try { const im = new Image(); im.src = u; await im.decode(); const k = Math.min(1, 2000 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    return { name: tr('صورة') + '.jpg', mime: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.85).split(',')[1] }; } finally { URL.revokeObjectURL(u); } }
+  if (f.type !== 'application/pdf' || f.size > 3 * 1048576) throw new Error(tr('ملف PDF حتى 3 ميجابايت'));
+  return { name: tr('مستند') + '.pdf', mime: 'application/pdf', data: await blobB64(f) };
 }
 
 /* ---------- the bell ---------- */
@@ -688,7 +704,7 @@ async function grcNotifs(add, safe) {
 
 /* ---------- policies (hrplus.js #/policies): versions, targeting, yearly acknowledgement, quiz, drafts, exceptions ---------- */
 const polWriter = () => isHR() || grcIs('compliance');
-const polForMe = p => !(p.target_depts && p.target_depts.length) || !!(S.myEmp && p.target_depts.includes(S.myEmp.department_id));
+const polForMe = p => !((p.target_depts || []).length + (p.target_emps || []).length) || !!(S.myEmp && ((p.target_depts || []).includes(S.myEmp.department_id) || (p.target_emps || []).includes(S.myEmp.id)));
 async function policyAckDo(p, done) {
   if (!p.quiz || !p.quiz.length) { await db.rpc('policy_ack', { p_policy: p.id, p_answers: null }); done(); return; }
   dlg(tr('اختبار فهم السياسة'), `<div class="fg">${p.quiz.map((qq, i) => `<div class="wide"><b>${i + 1}. ${esc(qq.q)}</b>${qq.options.map((o, j) => `<label class="row small" style="gap:8px"><input type="radio" name="q${i}" value="${j}" style="width:auto" required> ${esc(o)}</label>`).join('')}</div>`).join('')}</div>`,
@@ -753,16 +769,8 @@ async function govMinutesTab(box, bodies) {
   const ms = await db.get('gov_meetings', { company_id: 'eq.' + S.cid, status: 'eq.held', order: 'at.desc', limit: 100 }), bn = id => (bodies.find(b => b.id === id) || {}).name || '—';
   box.innerHTML = grcCard('gmm', 'اعتماد المحاضر', '', tbl([{ t: 'الاجتماع', h: m => `<span class="num">${esc(m.no || '')}</span> <b>${esc(bn(m.body_id))}</b> <span class="num small">${esc(atLocal(m.at).replace('T', ' '))}</span>` },
     { t: 'المحضر', h: m => m.minutes ? bdg(...MIN_ST[m.minutes_status || 'draft']) + (m.minutes_round ? ` <span class="small muted">${esc(tr('الجولة'))} <span class="num">${m.minutes_round}</span></span>` : '') : bdg('لم يُكتب', 'bad') }], ms, { onRow: true, empty: 'لا توجد اجتماعات منعقدة' })
-    + `<p class="small muted">${esc(tr('يُعرض المحضر على الأعضاء فيعلّقون ويعتمدون ويوقّعون من بوابة المجلس أو رابطهم الخاص. تعديل النص أثناء العرض يعيده مسودة، وبعد الاعتماد النهائي يُقفل.'))}</p>`);
-  bindRows($('#gmm', box), ms, async m => {
-    let st = null; try { st = await db.rpc('gov_minutes_state', { p_meeting: m.id }); } catch (e) { toast(e.message); return; }
-    const d = modal(bn(m.body_id) + ' · ' + atLocal(m.at).replace('T', ' '), `<p>${bdg(...MIN_ST[st.status])}</p><div class="card small" style="white-space:pre-wrap">${esc(m.minutes || '')}</div>
-      ${tbl([{ t: 'العضو', h: x => esc(x.name) + ` <span class="small muted">${esc(tr(GM_ROLE[x.role] || x.role))}</span>` }, { t: 'الاعتماد', h: x => x.approved ? '✓' : '—' }, { t: 'التوقيع', h: x => x.signed ? `<span class="num small">${esc(String(x.signed).slice(0, 16).replace('T', ' '))}</span>` : '—' },
-        { t: 'الملاحظات', h: x => (x.comments || []).map(c => esc(c.note) + ` <span class="small muted num">(${c.round})</span>`).join('<br>') }], st.members || [], { empty: 'لا يوجد أعضاء' })}
-      <div class="row" style="gap:6px;margin-top:8px">${st.status !== 'approved' && m.minutes ? grcBtn('gmc', st.status === 'circulated' ? 'إعادة العرض (جولة جديدة)' : 'عرض على الأعضاء', 1) : ''}${st.status === 'circulated' ? grcBtn('gmf', 'الاعتماد النهائي وقفل المحضر') : ''}</div>`, { wide: true });
-    const go = (id, fn) => { const b = $('#' + id, d); if (b) b.onclick = () => busy(b, async () => { try { await db.rpc(fn, { p_meeting: m.id }); d.close(); route(); } catch (e) { toast(e.message); } }); };
-    go('gmc', 'gov_minutes_circulate'); go('gmf', 'gov_minutes_finalize');
-  });
+    + `<p class="small muted">${esc(tr('يُعرض المحضر على الأعضاء فيعلّقون ويعتمدون ويوقّعون من بوابة المجلس أو رابطهم الخاص. تعديل النص أو الحضور أو القرارات أثناء العرض يعيده مسودة، وبعد الاعتماد النهائي يُقفل، والتصحيح بإصدار جديد مرتبط به.'))}</p>`);
+  bindRows($('#gmm', box), ms, m => { location.hash = '#/gov?t=meeting&id=' + m.id; });   // 0307: the meeting's file
 }
 async function govCalendarTab(box, bodies) {
   const y = new Date(today()).getFullYear(), [cal, done, al] = await Promise.all([db.get('gov_calendar', { company_id: 'eq.' + S.cid, order: 'month,day.nullsfirst' }), db.get('gov_calendar_done', { company_id: 'eq.' + S.cid, year: 'eq.' + y }),
@@ -790,17 +798,18 @@ async function boardMinutesCard(el) {
   const ms = await db.rpc('my_minutes', { p_company: S.cid }).catch(() => []);
   if (!ms.length) return;
   el.innerHTML = grcCard('bmm', 'محاضر بانتظار اعتمادك وتوقيعك', '', ms.map(m => `<div style="border-bottom:1px solid var(--line);padding:8px 0"><b>${esc(m.body)}</b> · <span class="num">${esc(atLocal(m.at).replace('T', ' '))}</span> ${m.signed ? bdg('وقّعت', 'ok') : m.approved ? bdg('اعتمدت', 'ok') : ''}
-    <details class="small"><summary>${esc(tr('المحضر'))}</summary><div style="white-space:pre-wrap">${esc(m.minutes || '')}</div></details>
-    <div class="row" style="gap:6px;margin-top:6px">${m.approved ? '' : `<button type="button" class="btn sm" data-bma="${m.id}" data-a="approve">${esc(tr('اعتماد'))}</button>`}${m.signed ? '' : `<button type="button" class="btn sm pri" data-bma="${m.id}" data-a="sign">${esc(tr('اعتماد وتوقيع'))}</button>`}<button type="button" class="btn sm" data-bma="${m.id}" data-a="comment">${esc(tr('ملاحظة'))}</button></div></div>`).join(''));
-  $$('[data-bma]', el).forEach(b => b.onclick = () => { const a = b.dataset.a, run = n => busy(b, async () => { try { await db.rpc('gov_minutes_act', { p_meeting: b.dataset.bma, p_action: a, p_note: n }); toast(tr('تم الحفظ')); route(); } catch (e) { toast(e.message); } });
-    if (a === 'comment') { const n = prompt(tr('ملاحظتك على المحضر')); if (n) run(n); } else run(null); });
+    <div class="row" style="gap:6px;margin-top:6px">${m.signed ? '' : `<button type="button" class="btn sm pri" data-bma="${m.id}" data-a="sign">${esc(tr('قراءة وتوقيع'))}</button>`}<button type="button" class="btn sm" data-bma="${m.id}" data-a="comment">${esc(tr('ملاحظة'))}</button></div></div>`).join(''));
+  minutesBind(el, '[data-bma]', 'bma', ms, (id, a, n, nm, sg) => db.rpc('gov_minutes_act', { p_meeting: id, p_action: a, p_note: n, p_name: nm, p_sign: sg }), route);
+}
+function minutesBind(root, sel, key, ms, send, again) {
+  $$(sel, root).forEach(b => b.onclick = () => { const m = ms.find(x => x.id === b.dataset[key]);
+    if (b.dataset.a === 'sign') return minutesSign(m, async (a, n, nm, sg) => { await send(m.id, a, n, nm, sg); again(); });
+    modal(tr('ملاحظتك على المحضر'), `<div class="card small" style="max-height:40vh;overflow:auto">${minutesHtml(m.content)}</div><div class="fg">${field('ملاحظة', '<textarea name="n" rows="3" maxlength="4000" required></textarea>', 'wide')}</div>`, { ok: tr('إرسال'), wide: true, onOk: async f => { await send(m.id, 'comment', f.n, null, null); toast(tr('تم الحفظ')); again(); } }); });
 }
 // the external member's private link: the same actions
 function gpMinutes(token, o, box) {
   const ms = (o.meetings || []).filter(m => m.minutes_status === 'circulated'); if (!ms.length) return;
   box.insertAdjacentHTML('afterbegin', grcCard('gpmm', 'محاضر بانتظار اعتمادك وتوقيعك', '', ms.map(m => `<div style="border-bottom:1px solid var(--line);padding:8px 0"><span class="num">${esc(atLocal(m.at).replace('T', ' '))}</span> ${m.my_signed ? bdg('وقّعت', 'ok') : m.my_approved ? bdg('اعتمدت', 'ok') : ''}
-    <details class="small"><summary>${esc(tr('المحضر'))}</summary><div style="white-space:pre-wrap">${esc(m.minutes || '')}</div></details>
-    <div class="row" style="gap:6px;margin-top:6px">${m.my_signed ? '' : `<button type="button" class="btn sm pri" data-gpma="${m.id}" data-a="sign">${esc(tr('اعتماد وتوقيع'))}</button>`}<button type="button" class="btn sm" data-gpma="${m.id}" data-a="comment">${esc(tr('ملاحظة'))}</button></div></div>`).join('')));
-  $$('[data-gpma]', box).forEach(b => b.onclick = () => { const a = b.dataset.a, n = a === 'comment' ? prompt(tr('ملاحظتك على المحضر')) : null; if (a === 'comment' && !n) return;
-    busy(b, async () => { try { await db.rpc('gov_portal_minutes', { p_token: token, p_meeting: b.dataset.gpma, p_action: a, p_note: n }); toast(tr('تم الحفظ')); gpPublicView(token); } catch (e) { toast(e.message); } }); });
+    <div class="row" style="gap:6px;margin-top:6px">${m.my_signed ? '' : `<button type="button" class="btn sm pri" data-gpma="${m.id}" data-a="sign">${esc(tr('قراءة وتوقيع'))}</button>`}<button type="button" class="btn sm" data-gpma="${m.id}" data-a="comment">${esc(tr('ملاحظة'))}</button></div></div>`).join('')));
+  minutesBind(box, '[data-gpma]', 'gpma', ms.map(m => Object.assign({ me: o.member }, m)), (id, a, n, nm, sg) => db.rpc('gov_portal_minutes', { p_token: token, p_meeting: id, p_action: a, p_note: n, p_name: nm, p_sign: sg }), () => gpPublicView(token));
 }
