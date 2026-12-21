@@ -260,11 +260,19 @@ async function rfAnswers(r) {
 const DBM = { sales: ['المبيعات (قبل الضريبة)', 'money'], collections: ['المقبوضات', 'money'], purchases: ['المشتريات', 'money'], payments_out: ['المدفوعات', 'money'], expenses: ['المصروفات', 'money'],
   receivables: ['الذمم المدينة', 'money', 1], payables: ['الذمم الدائنة', 'money', 1], cash: ['النقد والبنوك', 'money', 1], overdue: ['فواتير متأخرة السداد', 'n', 1],
   headcount: ['عدد الموظفين', 'n', 1], new_hires: ['المعيّنون الجدد', 'n'], on_leave_today: ['في إجازة اليوم', 'n', 1], stock_value: ['قيمة المخزون', 'money', 1], low_stock: ['أصناف تحت حد الطلب', 'n', 1],
-  open_tickets: ['تذاكر مفتوحة', 'n', 1], sales_by_month: ['المبيعات شهريا', 'rows'], top_customers: ['أكبر العملاء', 'rows'], top_items: ['الأصناف الأكثر مبيعا', 'rows'], headcount_by_dept: ['الموظفون حسب الإدارة', 'rowsn', 1] };
+  open_tickets: ['تذاكر مفتوحة', 'n', 1], sales_by_month: ['المبيعات شهريا', 'rows'], top_customers: ['أكبر العملاء', 'rows'], top_items: ['الأصناف الأكثر مبيعا', 'rows'], headcount_by_dept: ['الموظفون حسب الإدارة', 'rowsn', 1],
+  // 0304: profit, payroll, net sales and Saudization (Nitaqat's weighted ratio)
+  net_sales: ['صافي المبيعات بعد المرتجعات', 'money'], profit: ['صافي الربح', 'money'], payroll: ['تكلفة الرواتب', 'money'], saudization: ['نسبة نطاقات الموزونة', 'pct', 1] };
+// the screen behind each measure (0304: a figure opens what it adds up)
+const DBL = (m, f, t) => { const q = 'from=' + f + '&to=' + t;
+  return ({ sales: '#/sales?' + q, net_sales: '#/sales?' + q, sales_by_month: '#/sales?' + q, purchases: '#/purchases?' + q, collections: '#/payments', payments_out: '#/payments',
+    expenses: '#/reports?r=is&' + q, profit: '#/reports?r=is&' + q, receivables: '#/reports?r=ar', payables: '#/reports?r=ap', cash: '#/reports?r=ledger&code=1120&' + q, overdue: '#/dunning',
+    headcount: '#/employees', new_hires: '#/employees', headcount_by_dept: '#/employees', on_leave_today: '#/leavecal', stock_value: '#/items', low_stock: '#/items', top_items: '#/items',
+    open_tickets: '#/tickets', top_customers: '#/parties/customer', payroll: '#/payroll', saudization: '#/nitaqat' })[m] || ''; };
 const DBP = { month: 'هذا الشهر', quarter: 'هذا الربع', year: 'هذه السنة', last30: 'آخر 30 يوما', last365: 'آخر 12 شهرا' };
 function dpRange(p) { const t = new Date(today()); const iso = d => d.toISOString().slice(0, 10);
   if (p === 'quarter') return [iso(new Date(Date.UTC(t.getUTCFullYear(), Math.floor(t.getUTCMonth() / 3) * 3, 1))), today()];
-  if (p === 'year') return [t.getUTCFullYear() + '-01-01', today()];
+  if (p === 'year') return [RPX.fyBounds(today(), n0((S.company || {}).fy_end_month) || 12)[0], today()];   // 0304: the fiscal year
   if (p === 'last30') return [iso(new Date(t - 29 * 864e5)), today()];
   if (p === 'last365') return [iso(new Date(t - 364 * 864e5)), today()];
   return [today().slice(0, 8) + '01', today()]; }
@@ -278,28 +286,46 @@ VIEWS['#/mydash'] = async (page, arg, q) => {
   if ($('#dbs', page)) $('#dbs', page).onchange = e => location.hash = '#/mydash?b=' + e.target.value;
   $('#dbn', page).onclick = () => dashForm(null); if ($('#dbe', page)) $('#dbe', page).onclick = () => dashForm(sel);
   if (!sel) { $('#dbw', page).innerHTML = `<div class="card"><p class="muted">${esc(tr('لا توجد لوحات بعد. أنشئ لوحتك الأولى.'))}</p></div>`; return; }
-  const ws = sel.widgets || [];
-  $('#dbw', page).innerHTML = ws.map((w, i) => `<div class="card kpi" data-dw="${i}"><div class="muted small">${esc(tr((DBM[w.m] || [w.m])[0]))}${DBM[w.m] && !DBM[w.m][2] ? ' · ' + esc(tr(DBP[w.p || 'month'])) : ''}</div><div class="v">…</div></div>`).join('') || `<div class="card"><p class="muted">${esc(tr('اللوحة فارغة'))}</p></div>`;
-  await Promise.all(ws.map(async (w, i) => { const box = $(`[data-dw="${i}"] .v`, page), [f, t] = dpRange(w.p || 'month');
-    try { const r = await db.rpc('dash_metric', { p_company: S.cid, p_metric: w.m, p_from: f, p_to: t }); const k = (DBM[w.m] || [])[1];
-      if (r == null) { box.closest('.card').remove(); return; }
+  const ws = sel.widgets || [], [brs, deps] = await Promise.all([db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,code,name' }).catch(() => []), db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => [])]);
+  const lab = w => [w.b && (brs.find(x => x.id === w.b) || {}).name, w.d && (deps.find(x => x.id === w.d) || {}).name].filter(Boolean).join(' · ');
+  $('#dbw', page).innerHTML = ws.map((w, i) => { const [f, t] = dpRange(w.p || 'month'), h = DBL(w.m, f, t);
+    return `<${h ? `a href="${esc(h)}"` : 'div'} class="card kpi" data-dw="${i}"><div class="muted small">${esc(tr((DBM[w.m] || [w.m])[0]))}${DBM[w.m] && !DBM[w.m][2] ? ' · ' + esc(tr(DBP[w.p || 'month'])) : ''}${lab(w) ? ' · <span data-nt>' + esc(lab(w)) + '</span>' : ''}${h ? ' <span class="muted">↗</span>' : ''}</div><div class="v">…</div><div class="dwx small"></div></${h ? 'a' : 'div'}>`; }).join('') || `<div class="card"><p class="muted">${esc(tr('اللوحة فارغة'))}</p></div>`;
+  const fmt = (k, v) => k === 'money' ? money(v) : k === 'pct' ? r2(n0(v)) + '%' : String(n0(v));
+  await Promise.all(ws.map(async (w, i) => { const card = $(`[data-dw="${i}"]`, page), box = $('.v', card), [f, t] = dpRange(w.p || 'month'), args = { p_company: S.cid, p_metric: w.m, p_branch: w.b || null, p_dept: w.d || null };
+    try { const r = await db.rpc('dash_metric', Object.assign({ p_from: f, p_to: t }, args)); const k = (DBM[w.m] || [])[1];
+      if (r == null) { card.hidden = true; return; }
       if (r.rows) { const mx = Math.max(1, ...r.rows.map(x => n0(x.value))); box.className = 'hbars'; box.style.fontSize = '';
-        box.innerHTML = r.rows.length ? r.rows.map(x => `<div class="hb"><span class="small">${esc(x.label)}</span><div class="hbt"><i style="width:${Math.max(2, Math.round(n0(x.value) / mx * 100))}%"></i></div><span class="num small">${k === 'rowsn' ? n0(x.value) : money(x.value)}</span></div>`).join('') : `<p class="muted small">${esc(tr('لا توجد بيانات في هذه الفترة'))}</p>`; }
-      else box.innerHTML = `<span class="num">${k === 'money' ? money(r.value) : n0(r.value)}</span>`;
+        box.innerHTML = r.rows.length ? r.rows.map(x => `<div class="hb"><span class="small">${esc(x.label)}</span><div class="hbt"><i style="width:${Math.max(2, Math.round(n0(x.value) / mx * 100))}%"></i></div><span class="num small">${k === 'rowsn' ? n0(x.value) : money(x.value)}</span></div>`).join('') : `<p class="muted small">${esc(tr('لا توجد بيانات في هذه الفترة'))}</p>`; return; }
+      box.innerHTML = `<span class="num">${fmt(k, r.value)}</span>`;
+      // 0304: against the period before or the same period last year, and against the target set for the measure
+      const x = $('.dwx', card), parts = [];
+      if (w.c && !(DBM[w.m] || [])[2]) { const [pf, pt] = RPX.prevRange(f, t, w.c), pr = await db.rpc('dash_metric', Object.assign({ p_from: pf, p_to: pt }, args)).catch(() => null), ch = pr ? RPX.chg(r.value, pr.value) : null;
+        parts.push(`<span class="${ch == null ? 'muted' : ch >= 0 ? 'ok' : 'bad'}">${ch == null ? '—' : (ch >= 0 ? '▲ ' : '▼ ') + Math.abs(ch) + '%'}</span> <span class="muted">${esc(tr(w.c === 'ly' ? 'العام الماضي' : 'السابقة'))}: <span class="num">${pr ? fmt(k, pr.value) : '—'}</span></span>`); }
+      if (w.g != null && w.g !== '') { const pc = n0(w.g) ? Math.round(n0(r.value) / n0(w.g) * 100) : null;
+        parts.push(`<span class="muted">${esc(tr('الهدف'))}: <span class="num">${fmt(k, w.g)}</span></span>${pc == null ? '' : ` · <span class="${pc >= 100 ? 'ok' : 'warn'}">${pc}%</span>`}`); }
+      x.innerHTML = parts.join('<br>');
     } catch (e) { box.textContent = '—'; } }));
 };
-function dashForm(b) {
+async function dashForm(b) {
   let ws = b ? JSON.parse(JSON.stringify(b.widgets || [])) : [{ m: 'sales', p: 'month' }];
+  const [brs, deps] = await Promise.all([db.get('branches', { company_id: 'eq.' + S.cid, order: 'code', select: 'id,code,name' }).catch(() => []), db.get('departments', { company_id: 'eq.' + S.cid, order: 'name', select: 'id,name' }).catch(() => [])]);
+  const HRM = ['headcount', 'new_hires', 'on_leave_today', 'headcount_by_dept', 'payroll', 'saudization'];
   const canShare = has('owner', 'admin', 'hr', 'finance');
   const d = modal(b ? b.name : tr('لوحة جديدة'), `<div class="fg">${field('اسم اللوحة', inp('name', b ? b.name : '', 'required maxlength="60"'))}${canShare ? `<label class="row small" style="gap:6px"><input type="checkbox" name="shared" style="width:auto" ${b && b.shared ? 'checked' : ''}> ${esc(tr('مشاركتها مع أعضاء المنشأة'))}</label>` : ''}</div>
-    <h3>${esc(tr('المقاييس'))}</h3><div id="dbl"></div><button type="button" class="btn sm" id="dba">+ ${esc(tr('مقياس'))}</button>${b ? ` <button type="button" class="btn sm danger" id="dbd">${esc(tr('حذف اللوحة'))}</button>` : ''}`,
+    <h3>${esc(tr('المقاييس'))}</h3><p class="muted small" style="margin:0 0 6px">${esc(tr('لكل مقياس: الفترة، والمقارنة، والهدف، والفرع، والقسم لمقاييس الموظفين. اضغط الرقم في اللوحة لفتح ما وراءه.'))}</p><div id="dbl"></div><button type="button" class="btn sm" id="dba">+ ${esc(tr('مقياس'))}</button>${b ? ` <button type="button" class="btn sm danger" id="dbd">${esc(tr('حذف اللوحة'))}</button>` : ''}`,
     { onOk: async f => { const row = { name: f.name.trim(), widgets: ws.filter(w => DBM[w.m]), shared: canShare && !!f.shared, updated_at: new Date().toISOString() };
       if (b) await db.upd('dash_boards', { id: 'eq.' + b.id }, row); else { const [n] = await db.ins('dash_boards', Object.assign(row, { company_id: S.cid })); location.hash = '#/mydash?b=' + n.id; return; }
       toast(tr('تم الحفظ')); route(); } });
   const draw = () => { $('#dbl', d).innerHTML = ws.map((w, i) => `<div class="row" style="gap:6px;margin:4px 0"><select data-wm="${i}" aria-label="${esc(tr('المقياس'))}">${Object.entries(DBM).map(([k, [t]]) => opt(k, tr(t), w.m)).join('')}</select>
-      ${DBM[w.m] && !DBM[w.m][2] ? `<select data-wp="${i}" aria-label="${esc(tr('الفترة'))}">${Object.entries(DBP).map(([k, t]) => opt(k, tr(t), w.p || 'month')).join('')}</select>` : ''}
+      ${DBM[w.m] && !DBM[w.m][2] ? `<select data-wp="${i}" aria-label="${esc(tr('الفترة'))}">${Object.entries(DBP).map(([k, t]) => opt(k, tr(t), w.p || 'month')).join('')}</select>
+        <select data-wc="${i}" aria-label="${esc(tr('المقارنة'))}">${opt('', tr('بلا مقارنة'), w.c || '')}${opt('prev', tr('مقارنة بالفترة السابقة'), w.c || '')}${opt('ly', tr('مقارنة بالعام الماضي'), w.c || '')}</select>` : ''}
+      ${DBM[w.m] && !/^rows/.test(DBM[w.m][1]) ? `<input data-wg="${i}" type="number" step="any" min="0" style="width:110px" placeholder="${esc(tr('الهدف'))}" aria-label="${esc(tr('الهدف'))}" value="${esc(w.g == null ? '' : String(w.g))}">` : ''}
+      ${brs.length ? `<select data-wb="${i}" aria-label="${esc(tr('الفرع'))}">${opt('', tr('كل الفروع'), w.b || '')}${brs.map(x => opt(x.id, x.code + ' · ' + x.name, w.b || '')).join('')}</select>` : ''}
+      ${deps.length && HRM.includes(w.m) ? `<select data-wd="${i}" aria-label="${esc(tr('القسم'))}">${opt('', tr('كل الأقسام'), w.d || '')}${deps.map(x => opt(x.id, x.name, w.d || '')).join('')}</select>` : ''}
       <button type="button" class="btn sm" data-wu="${i}" aria-label="${esc(tr('أعلى'))}">↑</button><button type="button" class="btn sm danger" data-wx="${i}" aria-label="${esc(tr('حذف'))}">×</button></div>`).join('');
     $$('[data-wm]', d).forEach(e => e.onchange = () => { ws[e.dataset.wm].m = e.value; draw(); }); $$('[data-wp]', d).forEach(e => e.onchange = () => ws[e.dataset.wp].p = e.value);
+    $$('[data-wc]', d).forEach(e => e.onchange = () => { ws[e.dataset.wc].c = e.value || undefined; }); $$('[data-wg]', d).forEach(e => e.oninput = () => { ws[e.dataset.wg].g = e.value === '' ? undefined : +e.value; });
+    $$('[data-wb]', d).forEach(e => e.onchange = () => { ws[e.dataset.wb].b = e.value || undefined; }); $$('[data-wd]', d).forEach(e => e.onchange = () => { ws[e.dataset.wd].d = e.value || undefined; });
     $$('[data-wu]', d).forEach(e => e.onclick = () => { const i = +e.dataset.wu; if (i) { [ws[i - 1], ws[i]] = [ws[i], ws[i - 1]]; draw(); } }); $$('[data-wx]', d).forEach(e => e.onclick = () => { ws.splice(+e.dataset.wx, 1); draw(); }); };
   $('#dba', d).onclick = () => { if (ws.length < 24) { ws.push({ m: 'collections', p: 'month' }); draw(); } };
   if ($('#dbd', d)) $('#dbd', d).onclick = async () => { await db.del('dash_boards', { id: 'eq.' + b.id }); d.close(); location.hash = '#/mydash'; };

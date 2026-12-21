@@ -1228,7 +1228,7 @@ async function apiCard(el) {
   const keys = await db.get('api_keys', { company_id: 'eq.' + S.cid, order: 'created_at.desc', select: 'id,name,prefix,scopes,expires_at,created_at,last_used_at,uses,revoked_at,can_write' }).catch(() => []);
   const live = k => !k.revoked_at && (!k.expires_at || k.expires_at > new Date().toISOString());
   el.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">${esc(tr('الربط البرمجي (API)'))}</h2>
-      <div class="row" style="gap:6px"><button type="button" class="btn sm" id="apd">${esc(tr('طريقة الربط'))}</button><button type="button" class="btn sm pri" id="apn">${esc(tr('+ مفتاح'))}</button></div></div>
+      <div class="row" style="gap:6px"><button type="button" class="btn sm" id="apd">${esc(tr('طريقة الربط'))}</button><button type="button" class="btn sm" id="appbi">${esc(tr('Power BI و Excel'))}</button><button type="button" class="btn sm pri" id="apn">${esc(tr('+ مفتاح'))}</button></div></div>
     <p class="muted small">${esc(tr('لربط نظام آخر (متجر إلكتروني، أداة تقارير، نظام محاسبة) بقراءة بيانات منشأتك. المفتاح للقراءة، ويضيف فقط إن سمحت له بالإضافة، ويرى ما تحدده من صلاحيات فقط، ولا تظهر فيه رواتب الموظفين أو هوياتهم أو حساباتهم البنكية.'))}</p>
     ${tbl([{ t: 'الاسم', h: k => `<b data-nt>${esc(k.name)}</b><div class="small muted num" dir="ltr">${esc(k.prefix)}…</div>` }, { t: 'الصلاحيات', h: k => k.scopes.map(s => `<span class="badge">${esc(tr((API_SCOPES[s] || s).split(' (')[0]))}</span>`).join(' ') },
       { t: 'آخر استخدام', h: k => k.last_used_at ? `<span class="num">${esc(String(k.last_used_at).slice(0, 16).replace('T', ' '))}</span> · <span class="num">${k.uses}</span>` : '—' },
@@ -1255,6 +1255,17 @@ async function apiCard(el) {
   -H 'apikey: ${esc(CFG.key)}' -H 'Content-Type: application/json' \\
   -d '{"p_key": "waad_…", "p_action": "sales_orders", "p_body": {"external_id": "ORDER-1001", "customer": "&lt;id&gt;", "lines": [{"item": "&lt;id&gt;", "qty": 2, "price": 50}]}}'</pre>
     <p class="small">${esc(tr('العمليات'))}: <span dir="ltr" class="num">customers, suppliers, items, leads, sales_orders</span>. ${esc(tr('تمر كل إضافة بفحوصات النظام نفسها وتُسجَّل باسم من أنشأ المفتاح. external_id يمنع التكرار عند إعادة المحاولة. لا تعديل ولا حذف عبر الربط.'))}</p>`, { ok: 'تم', wide: true });
+  // 0304: a ready Power Query for Power BI and Excel (Get Data → Blank Query → Advanced Editor): it reads every page of one resource with a read key
+  $('#appbi', el).onclick = () => { const res = API_RES.split(', ');
+    const d = modal(tr('Power BI و Excel'), `<p class="small">${esc(tr('أنشئ مفتاحا للقراءة فقط، ثم في Power BI أو Excel: «الحصول على البيانات» ← «استعلام فارغ» ← «المحرر المتقدم»، والصق الاستعلام وضع مفتاحك مكان waad_PASTE_YOUR_KEY. يقرأ كل الصفحات ويحدّث بضغطة «تحديث».'))}</p>
+      ${field('البيانات', `<select id="pbr">${res.map(x => opt(x, x)).join('')}</select>`)}
+      <pre id="pbq" dir="ltr" style="white-space:pre-wrap;font-size:12px;background:var(--bg2,#f4f4f5);padding:10px;border-radius:8px;max-height:300px;overflow:auto"></pre>
+      <div class="row" style="gap:6px"><button type="button" class="btn" id="pbc">${esc(tr('نسخ'))}</button><button type="button" class="btn" id="pbd">${esc(tr('تنزيل ملف .pq'))}</button></div>
+      <p class="small muted">${esc(tr('لا يوجد موصل معتمد من مايكروسوفت باسم وعد في قائمة Power BI؛ هذا الاستعلام يعمل بالطريقة الرسمية للربط بواجهة برمجية. المفتاح يرى ما حددته له من صلاحيات فقط.'))}</p>`, { ok: 'تم' });
+    const draw = () => { $('#pbq', d).textContent = RPX.pqScript(CFG.url.replace(/\/?$/, '/'), CFG.key, $('#pbr', d).value); };
+    $('#pbr', d).onchange = draw; draw();
+    $('#pbc', d).onclick = () => { navigator.clipboard && navigator.clipboard.writeText($('#pbq', d).textContent); toast(tr('نُسخ')); };
+    $('#pbd', d).onclick = () => anSave(new Blob([$('#pbq', d).textContent], { type: 'text/plain;charset=utf-8' }), 'waad-' + $('#pbr', d).value + '.pq'); };
   $$('[data-apw]', el).forEach(c => c.onchange = async () => { try { await db.rpc('api_key_write_set', { p_id: c.dataset.apw, p_on: c.checked }); toast(tr('تم الحفظ')); } catch (e) { c.checked = !c.checked; toast(e.message); } });
   $$('[data-apr]', el).forEach(b => b.onclick = () => modal(tr('إلغاء المفتاح'), `<p>${esc(tr('يتوقف النظام المرتبط بهذا المفتاح عن القراءة فورا.'))}</p>`, {
     ok: 'إلغاء المفتاح', onOk: async () => { await db.rpc('api_key_revoke', { p_id: b.dataset.apr }); toast(tr('أُلغي المفتاح')); apiCard(el); } }));

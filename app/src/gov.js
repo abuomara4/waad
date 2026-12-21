@@ -102,11 +102,15 @@ VIEWS['#/gov'] = async (page, arg, q) => {
   if (tab === 'minutes') return govMinutesTab(box, bodies);   // 0287
   if (tab === 'calendar') return govCalendarTab(box, bodies);   // 0287
   if (tab === 'bodies') {
-    const [mem, users] = await Promise.all([db.get('gov_members', { company_id: 'eq.' + S.cid, order: 'role' }), db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id' }).catch(() => [])]);
+    const [mem, users, brr] = await Promise.all([db.get('gov_members', { company_id: 'eq.' + S.cid, order: 'role' }), db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id' }).catch(() => []),
+      db.get('board_report_rules', { company_id: 'eq.' + S.cid, select: 'body_id,kinds' }).catch(() => [])]);
+    const brRules = {}; brr.forEach(x => brRules[x.body_id] = x.kinds || []);
     const uName = u => { const x = users.find(m => m.user_id === u); return x && x.employee_id && em[x.employee_id] ? em[x.employee_id].full_name : (u || '').slice(0, 8); };
     const form = b => dlg(b ? b.name : tr('مجلس أو لجنة'), `<div class="fg">${field('الاسم', inp('name', b ? b.name : '', 'maxlength="120" required'))}${field('النوع', `<select name="kind">${Object.entries(GB_KIND).map(([k, v]) => opt(k, tr(v), b ? b.kind : 'board')).join('')}</select>`)}
         ${field('بداية الدورة', `<input type="date" name="tf" value="${esc(b ? b.term_from || '' : '')}">`)}${field('نهاية الدورة', `<input type="date" name="tt" value="${esc(b ? b.term_to || '' : '')}">`)}
         ${field('المهام والصلاحيات', `<textarea name="mandate" rows="3" maxlength="2000">${esc(b ? b.mandate || '' : '')}</textarea>`, 'wide')}
+        ${b && has('owner', 'admin') ? `<div class="wide"><h3>${esc(tr('تقارير الإدارة الدورية التي تصله تلقائيا'))}</h3><div class="row" style="gap:6px 14px;flex-wrap:wrap">${BR_K.map(([k, t]) => `<label class="row small" style="gap:5px"><input type="checkbox" name="brk_${k}" style="width:auto" ${(brRules[b.id] || []).includes(k) ? 'checked' : ''}> ${esc(tr(t))}</label>`).join('')}</div>
+          <p class="muted small">${esc(tr('يصل التقرير الكامل كما أُرسل للمالك إلى بوابة المجلس عند إرساله، ويبقى محفوظا فيها.'))}</p></div>` : ''}
         ${b ? `<div class="wide"><h3>${esc(tr('الأعضاء'))}</h3>${mem.filter(x => x.body_id === b.id).map(x => `<div class="small row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0"><span><b>${esc(x.name)}</b> · ${esc(tr(GM_ROLE[x.role]))}${x.user_id ? ` <span class="badge ok">${esc(tr('يدخل البوابة'))}</span>` : x.portal_at ? ` <span class="badge ok">${esc(tr('رابط خاص فعّال'))}</span>` : ''}</span>
                 ${x.user_id ? '' : `<button type="button" class="btn sm" data-gml="${x.id}">${esc(tr(x.portal_at ? 'الرابط' : 'رابط خاص للعضو'))}</button>`}<button type="button" class="btn sm danger" data-gmd="${x.id}">${esc(tr('حذف'))}</button></div>`).join('') || `<p class="muted small">${esc(tr('لا يوجد أعضاء'))}</p>`}
           <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><input name="mn" placeholder="${esc(tr('اسم العضو'))}" maxlength="150" style="width:auto"><select name="mr" style="width:auto">${Object.entries(GM_ROLE).map(([k, v]) => opt(k, tr(v), 'member')).join('')}</select>${empSel('me', '')}<input name="mem" type="email" placeholder="${esc(tr('بريد العضو (لإرسال رابطه)'))}" maxlength="200" dir="ltr" style="width:auto"><select name="mu" style="width:auto"><option value="">${esc(tr('حساب في وعد (للبوابة والتصويت)'))}</option>${users.map(m => opt(m.user_id, uName(m.user_id), '')).join('')}</select></div>
@@ -114,6 +118,7 @@ VIEWS['#/gov'] = async (page, arg, q) => {
       async f => { const row = { name: f.name.trim(), kind: f.kind, term_from: blank(f.tf), term_to: blank(f.tt), mandate: blank(f.mandate) };
         if (!b) { await db.ins('gov_bodies', Object.assign(row, { company_id: S.cid })); return; }
         await db.upd('gov_bodies', { id: 'eq.' + b.id }, Object.assign(row, { active: f.act === 'true' }));
+        if (has('owner', 'admin')) await db.rpc('board_reports_set', { p_body: b.id, p_kinds: BR_K.map(x => x[0]).filter(k => f['brk_' + k]) });   // 0304
         const me = blank(f.me), nm = (f.mn || '').trim() || (me && em[me] ? em[me].full_name : '');
         if (nm) await db.ins('gov_members', { body_id: b.id, company_id: S.cid, name: nm, role: f.mr, employee_id: me, user_id: blank(f.mu), email: blank(f.mem) }); }, { wide: true });
     box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('المجالس واللجان'))}</h2><button class="btn pri" id="gbn">${esc(tr('+ مجلس أو لجنة'))}</button></div>
@@ -298,6 +303,9 @@ VIEWS['#/board'] = async page => {
       return `<div style="border-bottom:1px solid var(--line);padding:6px 0">${esc(bn(m.body_id))}: ${d ? `<span class="badge ok">${esc(tr('قُدّم'))}</span> <span class="small muted num">${esc(String(d.signed_at).slice(0, 10))}</span>` : `<span class="badge bad">${esc(tr('لم يُقدّم'))}</span>`}
         <button type="button" class="btn sm" data-dsc="${m.id}">${esc(tr(d ? 'تحديث' : 'تقديم الإفصاح'))}</button></div>`; }).join('') || `<p class="muted small">${esc(tr('لا يطلب منك إفصاح'))}</p>`}</div>`;
   boardMinutesCard($('#bmin', page));   // 0287
+  const brBox = document.createElement('div'); $('#bmin', page).after(brBox);   // 0304: the periodic reports the owner sends this body
+  const lists = await Promise.all(mine.map(m => db.rpc('board_reports', { p_body: m.body_id }).then(l => l.map(x => Object.assign(x, { body: m.body_id }))).catch(() => [])));
+  boardReportsCard(brBox, [].concat(...lists), id => { const x = [].concat(...lists).find(z => z.id === id); return db.rpc('board_reports', { p_body: x.body, p_id: id }); }, bn);
   $$('[data-vt]', page).forEach(b => b.onclick = () => busy(b, async () => { await db.rpc('gov_vote_cast', { p_res: b.dataset.vt, p_vote: b.dataset.v }); toast(tr('سُجّل صوتك')); route(); }));
   $$('[data-gdl]', page).forEach(b => b.onclick = () => govDocLink(b.dataset.gdl));
   $$('[data-evm]', page).forEach(b => b.onclick = () => { const e = evs.find(x => x.id === b.dataset.evm); govEvalForm(e, async (sc, c) => { await db.rpc('gov_eval_answer', { p_eval: e.id, p_scores: sc, p_comment: c }); route(); }); });
@@ -347,6 +355,8 @@ async function gpPublicView(token) {
     <p class="small muted" style="text-align:center">${esc(tr('رابطك خاص بك، لا تشاركه مع أحد.'))} · ${esc(tr('نظام وعد'))}</p>`;
   $('#plg').onclick = () => { setLang(LANG === 'en' ? 'ar' : 'en'); again(); };
   gpMinutes(token, o, box);   // 0287: minutes waiting for this member
+  const brBox = document.createElement('div'); box.querySelector('.phead').after(brBox);   // 0304: the periodic reports sent to this body
+  db.rpc('gov_portal_reports', { p_token: token }).then(l => boardReportsCard(brBox, l || [], id => db.rpc('gov_portal_reports', { p_token: token, p_id: id }))).catch(() => {});
   $$('[data-vt]', box).forEach(b => b.onclick = () => busy(b, async () => { try { await db.rpc('gov_portal_vote', { p_token: token, p_res: b.dataset.vt, p_vote: b.dataset.v }); toast(tr('سُجّل صوتك')); again(); } catch (e) { toast(e.message); } }));
   $$('[data-gd]', box).forEach(b => b.onclick = () => busy(b, () => gpFile(token, b.dataset.gd)));
   $$('[data-ev]', box).forEach(b => b.onclick = () => { const e = o.evaluations.find(x => x.id === b.dataset.ev);
@@ -355,4 +365,32 @@ async function gpPublicView(token) {
       <label class="row" style="gap:8px"><input type="radio" name="c" value="yes" style="width:auto"> ${esc(tr('توجد مصلحة أفصح عنها'))}</label>
       ${field('تفاصيل التعارض', `<textarea name="det" rows="3" maxlength="4000"></textarea>`, 'wide')}${field('الأطراف ذات العلاقة (شركات أو أقارب يتعاملون مع المنشأة)', `<textarea name="rel" rows="2" maxlength="4000"></textarea>`, 'wide')}</div>`,
     async () => { const F = $('#mform'); await db.rpc('gov_portal_disclose', { p_token: token, p_conflict: F.querySelector('input[name=c][value=yes]').checked, p_details: F.det.value, p_related: F.rel.value }); toast(tr('سُجّل الإفصاح')); again(); }, { ok: tr('توقيع وإرسال'), wide: true });
+}
+
+/* ----- 0304: the management reports a board receives (a copy of each periodic report as it was sent, report_snapshots) ----- */
+const BR_K = [['month', 'التقرير الشهري'], ['quarter', 'التقرير الربعي'], ['half', 'التقرير النصف سنوي'], ['year', 'التقرير السنوي']];
+function boardReportsCard(box, list, load, bodyName) {
+  if (!list.length) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('تقارير الإدارة الدورية'))}</h2>${list.map(x => `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0;gap:8px">
+      <span>${esc(tr((BR_K.find(k => k[0] === x.kind) || [, x.kind])[1]))} · <span class="num">${esc(x.from)} → ${esc(x.to)}</span>${bodyName && x.body ? ` <span class="small muted">${esc(bodyName(x.body))}</span>` : ''}</span>
+      <button type="button" class="btn sm" data-brv="${x.id}">${esc(tr('عرض وطباعة'))}</button></div>`).join('')}</div>`;
+  $$('[data-brv]', box).forEach(b => b.onclick = () => busy(b, async () => { const r = await load(b.dataset.brv); if (!r || !r.data) return toast(tr('غير متاح'));
+    const node = document.createElement('div'); node.innerHTML = boardReportHtml(r);
+    const d = modal(tr((BR_K.find(k => k[0] === r.kind) || [, ''])[1]) + ' · ' + r.from + ' → ' + r.to, node.innerHTML + `<div class="row" style="margin-top:10px"><button type="button" class="btn pri" id="brp">${esc(tr('طباعة أو حفظ PDF'))}</button></div>`, { wide: true });
+    $('#brp', d).onclick = () => printBlock(node, tr('تقرير الإدارة') + ' ' + r.from + ' → ' + r.to); }));
+}
+// the report's headline figures as one printable page (the same figures the owner's PDF carries; the board never reaches the books)
+function boardReportHtml(r) {
+  const d = r.data || {}, c = d.cur || {}, p = d.prev || {}, f = d.fin || {}, h = d.hr || {}, st = d.stock || {}, row = (l, v, pv) => `<tr><td>${esc(tr(l))}</td><td class="r num">${v}</td><td class="r num">${pv == null ? '' : pv}</td></tr>`;
+  const pr = n0(f.rev) - n0(f.exp), pp = n0(f.rev_prev) - n0(f.exp_prev);
+  const list = (t, a, k) => (a || []).length ? `<h3>${esc(tr(t))}</h3><table><tbody>${a.map(x => `<tr><td>${esc(x.name || '')}</td><td class="r num">${money(x[k || 'amount'])}</td></tr>`).join('')}</tbody></table>` : '';
+  return `<div class="tw"><table><thead><tr><th>${esc(tr('المؤشر'))}</th><th class="r">${esc(tr('الفترة'))}</th><th class="r">${esc(tr('الفترة السابقة'))}</th></tr></thead><tbody>
+    ${row('المبيعات', money(c.sales), money(p.sales))}${row('المحصّل', money(c.collected), money(p.collected))}${row('المدفوع', money(c.paid_out), money(p.paid_out))}
+    ${d.fin ? row('الإيرادات', money(f.rev), money(f.rev_prev)) + row('المصروفات', money(f.exp), money(f.exp_prev)) + row('صافي الربح', money(pr), money(pp)) : ''}
+    ${f.budget ? row('الإيرادات المخططة (الموازنة)', money(f.budget.rev)) + row('المصروفات المخططة (الموازنة)', money(f.budget.exp)) : ''}
+    ${row('رصيد الصندوق والبنك', money(c.cash))}${row('متأخر على العملاء', money(c.overdue))}${d.fin ? row('مستحق على العملاء', money(f.receivable)) : ''}
+    ${d.stock ? row('المشتريات', money(st.purchases), money(st.purchases_prev)) + row('قيمة المخزون', money(st.stock_value)) : ''}
+    ${d.hr ? row('الموظفون', esc(String(n0(h.staff)))) + row('نسبة نطاقات (الموزونة)', h.nit_pct == null ? '—' : esc(String(h.nit_pct)) + '%') : ''}</tbody></table></div>
+    ${list('أكبر العملاء', d.top_customers)}${list('المصروفات حسب البند', d.expenses)}
+    <p class="small muted">${esc(tr('نسخة التقرير كما أُرسل في'))} <span class="num">${esc(r.to)}</span>. ${esc(tr('الأرقام من دفاتر المنشأة في وعد.'))}</p>`;
 }

@@ -14,11 +14,17 @@ async function docAlertCount() { if (docAlertP) return docAlertP; docAlertP = do
 async function docAlertCount0() { try { return (await db.rpc('doc_alerts', { p_company: S.cid, p_within: 30 })).filter(a => a.level === 'expired' || a.level === 'd30').length; } catch (e) { return 0; } }
 /* ===== home ===== */
 // the public demo answers from recorded reads (demo.js), which hold the rows, not this function: it adds them up itself
-const homeFigures = hr => DEMO ? Promise.all([hr ? db.get('employees', { company_id: 'eq.' + S.cid, end_date: 'is.null', select: 'id' }) : [],
-    can('sales') ? db.get('sales_invoices', { company_id: 'eq.' + S.cid, status: 'eq.posted', select: 'total' }) : [],
-    can('purch') ? db.get('purchase_bills', { company_id: 'eq.' + S.cid, status: 'eq.posted', select: 'total' }) : []])
-    .then(([e, i, b]) => ({ emps: e.length, sales: i.reduce((a, x) => a + n0(x.total), 0), purch: b.reduce((a, x) => a + n0(x.total), 0) }))
-  : db.rpc('home_figures', { p_company: S.cid }).then(r => (Array.isArray(r) ? r[0] : r) || {});
+// 0304: sales and purchases of this month so far before VAT, against last month up to the same day (home_month); it showed every
+// posted invoice since the company started, VAT included
+const homeMonthDemo = () => { const addDays = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10), t = today(), a = t.slice(0, 8) + '01', pa0 = new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 2, 1)).toISOString().slice(0, 10), pb = addDays(pa0, Math.round((Date.parse(t) - Date.parse(a)) / 864e5));
+  const sum = (rows, f, g) => rows.filter(x => x.date >= f && x.date <= g).reduce((s_, x) => s_ + n0(x.subtotal), 0);
+  return Promise.all([can('sales') ? db.get('sales_invoices', { company_id: 'eq.' + S.cid, status: 'eq.posted', select: 'subtotal,date' }) : [], can('purch') ? db.get('purchase_bills', { company_id: 'eq.' + S.cid, status: 'eq.posted', select: 'subtotal,date' }) : []])
+    .then(([i, b]) => ({ sales: sum(i, a, t), sales_prev: sum(i, pa0, pb < a ? pb : addDays(a, -1)), purch: sum(b, a, t), purch_prev: sum(b, pa0, pb < a ? pb : addDays(a, -1)) })); };
+const homeFigures = hr => DEMO ? Promise.all([hr ? db.get('employees', { company_id: 'eq.' + S.cid, end_date: 'is.null', select: 'id' }) : [], can('sales') || can('purch') ? homeMonthDemo() : {}])
+    .then(([e, mth]) => Object.assign({ emps: e.length }, mth))
+  : Promise.all([db.rpc('home_figures', { p_company: S.cid }).then(r => (Array.isArray(r) ? r[0] : r) || {}),
+      can('sales') || can('purch') ? db.rpc('home_month', { p_company: S.cid }).then(r => (Array.isArray(r) ? r[0] : r) || {}).catch(() => ({})) : {}])
+    .then(([f, mth]) => Object.assign({}, f, mth));
 // the home page's suggestions (setup, two-step verification, link to an employee record, install the app): one notice shows
 // as it is; two or more become one «مهام مقترحة» card so the figures below are not pushed off a phone screen
 const homeTasks = list => { const t = list.filter(Boolean); if (t.length < 2) return t.join('');
@@ -54,8 +60,10 @@ VIEWS['#/home'] = async page => {
   }
   if (hr) { cards.push(`<a class="card kpi" href="#/employees"><div class="muted small">الموظفون على رأس العمل</div><div class="v num">${n0(fig.emps)}</div></a>`);
     NAVC.docs = docN; drawNav(); cards.push(`<a class="card kpi" href="#/docs"><div class="muted small">مستندات وعقود منتهية أو تنتهي خلال 30 يوما</div><div class="v num ${NAVC.docs ? 'bad' : ''}">${NAVC.docs}</div></a>`); }
-  if (can('sales')) { cards.push(`<a class="card kpi" href="#/sales"><div class="muted small">إجمالي المبيعات المرحّلة</div><div class="v num">${money(n0(fig.sales))}</div></a>`); }
-  if (can('purch')) { cards.push(`<a class="card kpi" href="#/purchases"><div class="muted small">إجمالي المشتريات المرحّلة</div><div class="v num">${money(n0(fig.purch))}</div></a>`); }
+  const vsLast = (c, p) => { const ch = p == null || n0(p) === 0 ? null : Math.round((n0(c) - n0(p)) / Math.abs(n0(p)) * 100); return ch == null ? '' : `<div class="small ${ch >= 0 ? 'ok' : 'bad'}">${ch >= 0 ? '▲' : '▼'} <span class="num">${Math.abs(ch)}%</span> <span class="muted">${esc(tr('عن نفس الفترة من الشهر الماضي'))}</span></div>`; };
+  const mq = '?from=' + today().slice(0, 8) + '01&to=' + today();
+  if (can('sales')) { cards.push(`<a class="card kpi" href="#/sales${mq}"><div class="muted small">${esc(tr('مبيعات هذا الشهر قبل الضريبة'))}</div><div class="v num">${money(n0(fig.sales))}</div>${vsLast(fig.sales, fig.sales_prev)}</a>`); }
+  if (can('purch')) { cards.push(`<a class="card kpi" href="#/purchases${mq}"><div class="muted small">${esc(tr('مشتريات هذا الشهر قبل الضريبة'))}</div><div class="v num">${money(n0(fig.purch))}</div>${vsLast(fig.purch, fig.purch_prev)}</a>`); }
   // first-use guide: a dismissible banner that walks a new owner back to the setup steps
   // on a phone, suggest installing the app once (until installed or dismissed)
   const inst = !IN_APP && !isStandalone() && innerWidth < 760 && !LS.get('waad.instx') ? `<div class="note" id="instg" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${esc(tr('ثبّت وعد على جوالك ليفتح مثل التطبيق، مجانا وبدون متجر.'))}</span><span style="white-space:nowrap"><button class="btn sm pri" id="instb">${esc(tr('ثبّت'))}</button> <button class="btn sm" id="instx" aria-label="${esc(tr('إخفاء'))}">×</button></span></div>` : '';

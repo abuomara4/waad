@@ -136,7 +136,7 @@ T = {  # (Arabic, English)
  'pipe': ('الفرص المفتوحة', 'Open pipeline'), 'topc': ('أكبر العملاء هذا الأسبوع', 'Top customers this week'), 'topi': ('الأصناف الأعلى مبيعا', 'Best-selling items'),
  'stages': ('الفرص حسب المرحلة', 'Opportunities by stage'), 'purch': ('المشتريات', 'Purchases'), 'stockv': ('قيمة المخزون', 'Stock value'), 'slow': ('راكد', 'Slow-moving'),
  'active': ('نشط', 'Moving'), 'runout': ('أصناف تنفد قريبا (أيام متبقية)', 'Items running out (days left)'), 'latepo': ('أوامر شراء متأخرة', 'Late purchase orders'),
- 'staff': ('الموظفون', 'Staff'), 'saudi': ('السعوديون', 'Saudis'), 'nonsaudi': ('غير السعوديين', 'Non-Saudis'), 'present': ('أيام الحضور', 'Days present'),
+ 'staff': ('الموظفون', 'Staff'), 'saudi': ('السعوديون', 'Saudis'), 'nitw': ('نسبة نطاقات (الموزونة)', 'Nitaqat weighted ratio'), 'nonsaudi': ('غير السعوديين', 'Non-Saudis'), 'present': ('أيام الحضور', 'Days present'),
  'latea': ('حضور متأخر', 'Late arrivals'), 'leave': ('في إجازة', 'On leave'), 'open': ('وظائف شاغرة', 'Open positions'), 'bydept': ('الموظفون حسب القسم', 'Staff by department'),
  'mix': ('التوطين', 'Saudization'), 'attend': ('الحضور والتأخير', 'Attendance and lateness'), 'projects': ('إنجاز المشاريع (الفعلي مقابل المخطط)', 'Project progress (actual vs planned)'),
  'hours': ('ساعات العمل', 'Hours logged'), 'actual': ('الفعلي', 'Actual'), 'planned': ('المخطط', 'Planned'), 'notes': ('ملاحظات', 'Notes'),
@@ -266,7 +266,7 @@ def report_html(name, dg, L, insights, logo='', sar_font='', today='', app_url='
         if c['present_days']: nts.append(A('الحضور المتأخر: %d%% من أيام الحضور', 'Late arrivals: %d%% of attendance') % round(100 * c['late'] / c['present_days']))
         if xx.get('candidates'): nts.append(A('مرشحون في التوظيف: %d لـ%d وظيفة شاغرة', 'Candidates: %d for %d open positions') % (xx['candidates'], x['openings']))
         if n(xp.get('renewals_12m')): nts.append(A('تجديد الإقامات ورخص العمل خلال 12 شهرا: %s', 'Iqama and permit renewals in 12 months: %s') % M(xp['renewals_12m']))
-        D.append(dict(title=t('hr'), kpis=[kpi(t('staff'), num(tot)), kpi(t('saudi'), '%d%%' % round(100 * sa / tot) if tot else '—'), kpi(t('present'), num(c['present_days']), c['present_days'], p['present_days'], True, S('present')),
+        D.append(dict(title=t('hr'), kpis=[kpi(t('staff'), num(tot)), kpi(t('nitw'), ('%s%%' % x['nit_pct']) if x.get('nit_pct') is not None else ('%d%%' % round(100 * sa / tot) if tot else '—')), kpi(t('present'), num(c['present_days']), c['present_days'], p['present_days'], True, S('present')),
                 kpi(t('latea'), num(c['late']), c['late'], p['late'], False, S('late'), RED), kpi(t('leave'), num(c['on_leave'])), kpi(t('open'), num(x['openings']))],
             tiles=tl, main=(t('bydept'), _dept_bars(dp, L) if dp else nodata()),
             side=card(t('mix'), '<div class="dn">%s%s</div>' % (donut(mixp, '%d%%' % round(100 * sa / tot) if tot else '—', t('saudi'), 120), legend(mixp)) if tot else nodata()),

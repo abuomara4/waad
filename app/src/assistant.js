@@ -204,8 +204,9 @@ async function asData(q, n) {
   // --- people figures ---
   if (hrQ(/(توطين|نطاقات|نسبه السعود|السعوديين|saudization|nitaqat)/) && !/(ماده|كيف|how)/.test(n)) {
     if (!hrd) return asNo();
-    const d = await asHRD(), p = d.active ? r2(d.saudi / d.active * 100) : 0;
-    return asCard({ text: aF("السعوديون {0} من {1} على رأس العمل، بنسبة {2}%. التقدير التفصيلي للنطاق في صفحة نطاقات.", "{0} of {1} employees are Saudi ({2}%). The band estimate is on the Nitaqat page.", d.saudi, d.active, p), go: '#/nitaqat', goLabel: aW('نطاقات والتوطين', 'Nitaqat') });
+    // 0304: Nitaqat's weighted ratio (wage and category weights, nit_now), as on the Nitaqat screen, not a raw share
+    const d = await asHRD(), nt = await db.rpc('nit_now', { p_company: S.cid }).catch(() => null), p = nt && nt.pct != null ? r2(nt.pct) : (d.active ? r2(d.saudi / d.active * 100) : 0);
+    return asCard({ text: aF("السعوديون {0} من {1} على رأس العمل، ونسبة نطاقات الموزونة {2}%. التقدير التفصيلي للنطاق في صفحة نطاقات.", "{0} of {1} employees are Saudi; the Nitaqat weighted ratio is {2}%. The band estimate is on the Nitaqat page.", d.saudi, d.active, p), go: '#/nitaqat', goLabel: aW('نطاقات والتوطين', 'Nitaqat') });
   }
   if (hrQ(/(تحت التجربه|فتره التجربه|في التجربه|probation)/) && /(كم|مين|من|who|how many)/.test(n) && !/(مده|ماده|كم يوم|how long)/.test(n)) {
     if (!hrd) return asNo();
@@ -260,20 +261,40 @@ async function asData(q, n) {
     const [v] = await db.rpc('vat_summary', { p_company: S.cid, p_from: qs, p_to: today() });
     return asCard({ text: aF("ضريبة القيمة المضافة من {0} حتى اليوم: المحصلة {1} ريال، والمدفوعة {2} ريال، والصافي {3} ريال.", "VAT from {0} to today: output {1} SAR, input {2} SAR, net {3} SAR.", qs, moneyN(n0(v && v.output_vat)), moneyN(n0(v && v.input_vat)), moneyN(n0(v && v.net_vat))), go: '#/reports?r=vat', goLabel: aW('إقرار الضريبة', 'VAT return') });
   }
-  if (/(مبيعات|المبيعات|بعنا|sales)/.test(n) && /(كم|اجمالي|الشهر|اليوم|total|how much|month|today)/.test(n) && !/(ضريب|vat|ماده)/.test(n)) {
-    if (!can('sales')) return asNo();
-    const t = today(), from = today_ ? t : t.slice(0, 8) + '01';
-    const rows = await db.get('sales_invoices', { company_id: 'eq.' + S.cid, status: 'eq.posted', date: 'gte.' + from, select: 'total', limit: 5000 });
-    const tot = rows.reduce((a, r) => a + n0(r.total), 0);
-    return asCard({ text: (today_ ? aF("مبيعات اليوم: {0} فاتورة بمجموع {1} ريال شامل الضريبة.", "Sales today: {0} invoices, {1} SAR including VAT.", rows.length, moneyN(tot)) : aF("مبيعات هذا الشهر: {0} فاتورة بمجموع {1} ريال شامل الضريبة.", "Sales this month: {0} invoices, {1} SAR including VAT.", rows.length, moneyN(tot))), go: '#/sales', goLabel: aW('فواتير المبيعات', 'Sales invoices') });
+  // 0304: management questions in the asker's own words: a period (today, this or last week / month / quarter / year on the fiscal year,
+  // a month by name, the last N days, two dates), «compared with» the period before or last year, one customer, supplier or branch by
+  // name. Sales and purchases before VAT, collections, expenses and net profit, each from the same tables and statements as the screens.
+  const mk = /(مبيعات|المبيعات|بعنا|sales)/.test(n) ? 'sales' : /(مشتريات|المشتريات|اشترينا|purchases?)/.test(n) ? 'purch' : /(تحصيل|التحصيل|حصلنا|المقبوضات|collections?|collected)/.test(n) ? 'coll'
+    : /(مصروفات|المصروفات|مصاريف|المصاريف|صرفنا|expenses?)/.test(n) ? 'exp' : /(صافي الربح|صافي ربح|الارباح|الربح|كم ربحنا|خسار|net profit|profit|loss)/.test(n) && !/(هامش|نسبه|حاسب|كيف|margin|how)/.test(n) ? 'profit' : null;
+  if (mk && (mk === 'profit' || /(كم|اجمالي|مجموع|قارن|مقارنه|مقابل|الشهر|اليوم|السنه|الربع|الاسبوع|total|how much|compare|vs|month|today|year|quarter|week)/.test(n)) && !/(ضريب|vat|ماده|كيف|how to)/.test(n)) {
+    if ((mk === 'sales' && !can('sales')) || (mk === 'purch' && !can('purch')) || (['coll', 'exp', 'profit'].includes(mk) && !asNav('#/reports'))) return asNo();
+    const fe = n0((S.company || {}).fy_end_month) || 12, td = today();
+    let P = RPX.askPeriod(n, td, fe);
+    if (!P.explicit && mk === 'profit') P = Object.assign({}, P, { from: RPX.fyBounds(td, fe)[0] });   // profit with no period: the year so far
+    const [brs, pts] = await Promise.all([db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,code,name,name_en' }).catch(() => []),
+      ['sales', 'coll', 'purch'].includes(mk) ? db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.' + (mk === 'purch' ? 'supplier' : 'customer'), select: 'id,name,name_en', limit: 5000 }).catch(() => []) : []]);
+    const br = RPX.findNamed(n, brs, AE.norm), pt = RPX.findNamed(n, pts, AE.norm), nm = x => x ? ((LANG === 'en' && x.name_en) || x.name) : '';
+    const sum = async (f, t) => {
+      if (mk === 'exp' || mk === 'profit') { const rows = await db.rpc('income_statement', { p_company: S.cid, p_from: f, p_to: t, p_branch: br ? br.id : null });
+        const rev = rows.filter(r => r.section === 'revenue').reduce((a, r) => a + n0(r.amount), 0), np = n0((rows.find(r => r.section === 'net_profit') || {}).amount);
+        return { v: mk === 'profit' ? np : r2(rev - np), n: null }; }
+      const q = { company_id: 'eq.' + S.cid, and: `(date.gte.${f},date.lte.${t})` };
+      if (pt) q.party_id = 'eq.' + pt.id; if (br) q.branch_id = 'eq.' + br.id;
+      if (mk === 'coll') { const rows = await db.get('payments', Object.assign(q, { direction: 'eq.in', select: 'amount' })); return { v: rows.reduce((a, r) => a + n0(r.amount), 0), n: rows.length }; }
+      const rows = await db.get(mk === 'sales' ? 'sales_invoices' : 'purchase_bills', Object.assign(q, { status: 'eq.posted', select: 'subtotal' }));
+      return { v: rows.reduce((a, r) => a + n0(r.subtotal), 0), n: rows.length };
+    };
+    const cur = await sum(P.from, P.to), what = { sales: ['المبيعات قبل الضريبة', 'Sales before VAT'], purch: ['المشتريات قبل الضريبة', 'Purchases before VAT'], coll: ['المحصّل من العملاء', 'Collected from customers'],
+      exp: ['المصروفات', 'Expenses'], profit: ['صافي الربح', 'Net profit'] }[mk];
+    const who = [pt && aF('للعميل أو المورد «{0}»', 'for «{0}»', nm(pt)), br && aF('في فرع «{0}»', 'at branch «{0}»', nm(br))].filter(Boolean).join(' ');
+    let text = aF('{0} {1} من {2} إلى {3}: {4} ريال{5}.', '{0} {1} from {2} to {3}: SAR {4}{5}.', aW(what[0], what[1]), who, P.from, P.to, moneyN(r2(cur.v)), cur.n != null ? aF(' في {0} مستند', ' in {0} documents', cur.n) : '');
+    if (P.cmp) { const [pf, ptt] = RPX.prevRange(P.from, P.to, P.cmp), prv = await sum(pf, ptt), ch = RPX.chg(cur.v, prv.v);
+      text += ' ' + aF('وفي {0} ({1} إلى {2}): {3} ريال، {4}.', 'In {0} ({1} to {2}): SAR {3}, {4}.', aW(P.cmp === 'ly' ? 'نفس الفترة من العام الماضي' : 'الفترة السابقة', P.cmp === 'ly' ? 'the same period last year' : 'the period before'), pf, ptt, moneyN(r2(prv.v)),
+        ch == null ? aW('لا مقارنة لأن السابقة صفر', 'no change figure as it was zero') : ch >= 0 ? aF('بزيادة {0}%', 'up {0}%', ch) : aF('بانخفاض {0}%', 'down {0}%', Math.abs(ch))); }
+    const go = mk === 'sales' ? '#/sales?from=' + P.from + '&to=' + P.to + (pt ? '&party=' + pt.id : '') : mk === 'purch' ? '#/purchases?from=' + P.from + '&to=' + P.to + (pt ? '&party=' + pt.id : '') : mk === 'coll' ? '#/payments' : '#/reports?r=is&from=' + P.from + '&to=' + P.to;
+    return asCard({ text, go, goLabel: aW('افتح المستندات', 'Open the documents') });
   }
   // --- the books (whoever may open the financial reports): net profit, cash and bank, owed to suppliers, owed by customers ---
-  if (/(صافي الربح|صافي ربح|الارباح|الربح|كم ربحنا|خسار|net profit|profit|loss)/.test(n) && !/(هامش|نسبه|حاسب|كيف|margin|how)/.test(n)) {
-    if (!asNav('#/reports')) return asNo();
-    const y = today().slice(0, 4) + '-01-01', rows = await db.rpc('income_statement', { p_company: S.cid, p_from: y, p_to: today() });
-    const sum = k => rows.filter(r => r.section === k).reduce((a, r) => a + n0(r.amount), 0), np = rows.find(r => r.section === 'net_profit');
-    return asCard({ text: aF('من بداية السنة حتى اليوم: الإيرادات {0} ريال، وصافي الربح {1} ريال.', 'From the start of the year to today: revenue SAR {0}, net profit SAR {1}.', moneyN(sum('revenue')), moneyN(np ? n0(np.amount) : 0)), go: '#/reports?r=is', goLabel: aW('قائمة الدخل', 'Income statement') });
-  }
   if (/(رصيد البنك|رصيد الصندوق|رصيدنا|النقد|السيوله|كم في البنك|كم عندنا فلوس|bank balance|cash balance|cash)/.test(n) && !/(تدفق|كيف|حاسب|flow|how)/.test(n)) {
     if (!asNav('#/reports')) return asNo();
     const tb = await db.rpc('trial_balance', { p_company: S.cid, p_as_of: today() }), bal = re => tb.filter(r => re.test(r.code)).reduce((a, r) => a + n0(r.debit) - n0(r.credit), 0);

@@ -17,7 +17,7 @@ function barChart(bars, series, { h = 160, fmt = v => String(v) } = {}) {
     <div class="row small" style="gap:12px">${series.map(s => `<span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${s.color}"></span> ${esc(tr(s.name))}</span>`).join('')}</div>`;
 }
 const hbars = (rows, fmt = v => String(v)) => { const max = Math.max(1, ...rows.map(r => n0(r.v)));
-  return rows.map(r => `<div class="row small" style="gap:8px;margin:4px 0;align-items:center"><span style="min-width:120px">${esc(r.label)}</span>
+  return rows.map(r => `<div class="row small" style="gap:8px;margin:4px 0;align-items:center"><span style="min-width:120px">${r.href ? `<a href="${esc(r.href)}">${esc(r.label)}</a>` : esc(r.label)}</span>
     <span style="flex:1;background:var(--soft);border-radius:4px;height:12px;position:relative"><span style="position:absolute;inset:0;inset-inline-end:auto;width:${(n0(r.v) / max * 100).toFixed(1)}%;background:var(--accent);border-radius:4px"></span></span>
     <b class="num" style="min-width:40px;text-align:end">${esc(fmt(r.v))}</b></div>`).join(''); };
 
@@ -55,7 +55,7 @@ function donut(rows, fmt = v => String(v)) {
 
 VIEWS['#/hrdash'] = async page => {
   if (!(isHR() || has('finance'))) { page.innerHTML = '<div class="note">هذه الصفحة للموارد البشرية والمالية.</div>'; return; }
-  const d = await db.rpc('hr_dashboard', { p_company: S.cid });
+  const [d, nit] = await Promise.all([db.rpc('hr_dashboard', { p_company: S.cid }), db.rpc('nit_now', { p_company: S.cid }).catch(() => null)]);   // 0304: Nitaqat's weighted ratio
   const nm = x => (LANG === 'en' && x.name_en) || x.name;
   const pend = Object.values(d.pending || {}).reduce((a, n) => a + n0(n), 0), t = d.today || {};
   const kpi = (label, v, href, cls = '') => `<a class="card kpi" ${href ? `href="${href}"` : ''}><div class="muted small">${esc(tr(label))}</div><div class="v num ${cls}">${v}</div></a>`;
@@ -64,7 +64,7 @@ VIEWS['#/hrdash'] = async page => {
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('لوحة الموارد البشرية'))}</h1><div class="muted">${esc(S.company.name)} · ${fdate(today())}</div></div>
       <div class="row"><button class="btn" id="dprn">${esc(tr('طباعة'))}</button></div></div>
     <div id="dsh"><div class="grid">
-      ${kpi('على رأس العمل', d.active, '#/employees')}${kpi('السعوديون', `${d.saudi} <span class="small muted">(${d.active ? r2(d.saudi / d.active * 100) : 0}%)</span>`, '#/nitaqat')}
+      ${kpi('على رأس العمل', d.active, '#/employees')}${kpi('نسبة نطاقات (الموزونة)', `${nit && nit.pct != null ? r2(nit.pct) + '%' : '—'} <span class="small muted">(${d.saudi} ${esc(tr('سعودي'))})</span>`, '#/nitaqat')}
       ${kpi('حاضرون اليوم', `${n0(t.present)} / ${n0(t.expected)}`, '#/att', n0(t.present) < n0(t.expected) ? 'bad' : '')}${kpi('متأخرون اليوم', n0(t.late), '#/att', t.late ? 'bad' : '')}
       ${kpi('في إجازة اليوم', n0(t.leave), '#/leavecal')}${kpi('طلبات بانتظار الاعتماد', pend, '#/approvals', pend ? 'bad' : '')}
       ${kpi('معدل الدوران (12 شهرا)', `${d.turnover}%`, null)}${kpi('تحت التجربة', d.probation, '#/docs')}

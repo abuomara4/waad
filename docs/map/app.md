@@ -288,7 +288,7 @@ Screen routes → file. Search a name here, then open only that file.
 ## Top-level functions by file
 
 - **agreements.js**: agBadge, agCan, agForm, agLeft, agNotifs, agPeriodAmount, agT, partyFile
-- **analytics.js**: anChg, anCsv, anCsvCell, anEnd, anFlat, anFmt, anISO, anModel, anNm, anPng, anPreset, anSectionHtml, anWord, dashBranches, dashGroup, dashKeys, dashSection, ownerDash
+- **analytics.js**: anChg, anCsv, anCsvCell, anEnd, anFlat, anFmt, anISO, anModel, anNm, anPng, anPreset, anQ, anSectionHtml, anTarget, anWord, dashBranches, dashGroup, dashKeys, dashSection, kpiTargetsDlg, ownerDash
 - **approvals.js**: AP_RN, apBadge, apMembers, apStep, apView, apprCatch
 - **archive.js**: coCan, coDocName, coExpiring, expBadge, expLeft, vehicleLog
 - **assistant.js**: aF, aT, aW, asAKP, asActs, asAnswer, asBridge, asCard, asCount, asDT, asData, asDo, asDocs, asFab, asHRD, asIndex, asIntent, asMiss, asMisses, asMsgHtml, asNav, asNo, asNums, asOtherCo, asQG, asQN, asScreen, asSearch, asSuggestions, assistantOpen
@@ -313,7 +313,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **extras2.js**: grvBadge, grvThread, jdPrint, quoteLinkDialog, quotePublicView, quoteToken, rateSel, scoreCompare, scorecardDialog, stars, whtDialog
 - **extras3.js**: kudosHome, loyaltyCard, posLoyalty, rdHour, reportEdit, reportRun, webhooksCard
 - **extras4.js**: agreedPrice, kNet, kioskLinkDialog, kioskToken, kioskView, kqFlush, kqKey, ppToken, projectPortalBtn, projectPortalView
-- **extras5.js**: chatNotifs, dashForm, dpRange, rfAnswers, rfButton, rfForm, rfLabel, siteBase, supportMailDialog, tkExtras, tkLate, tkMailto, tkSrcBadge, webchatSetup, x5Tick, x5Time, x5Whs
+- **extras5.js**: DBL, chatNotifs, dashForm, dpRange, rfAnswers, rfButton, rfForm, rfLabel, siteBase, supportMailDialog, tkExtras, tkLate, tkMailto, tkSrcBadge, webchatSetup, x5Tick, x5Time, x5Whs
 - **extras6.js**: fjBadge, fjFinish, fjMap, fjMove, fjNet, fjView, fjqFlush, fjqGet
 - **extras7.js**: barcodeSvg, code128Values, code128Widths, ean13Bits, eanCheck, giftCardPrint, isEan13, riskLevel
 - **extras8.js**: auditorAccessCard, auditorPortal, exportRequestsCard, lastMonthEnd, orderOverAvailable, pctTxt, referenceCard, stockReservedMap
@@ -328,12 +328,12 @@ Screen routes → file. Search a name here, then open only that file.
 - **fit.js**: fitAllowed, fitCard, fitHome, fitLoad, fitOrder, fitPins, fitSector, fitSize, fitSteps, navFocus, navFull, navFullSave, sandboxBar, soloOne, soloPayBtn
 - **flow.js**: badgeT, bindTravelFiles, fdt, journeyHtml, openTravelFile, routeDialog, routeEditor, routeEditorHtml, slaLate, tfBtns, travelBox, ttCls, ttSt, waitAt, waitTxt, wfVariants
 - **forms.js**: customFields, dbAsTpl, fT, formCanDept, formCanWrite, formEdit, formFill, formFillText, formModOn, formOut, formPrint, formPrintGrid, formVals, lastRequest, leaveName, libAsTpl, openDocs, plusDays
-- **gov.js**: atLocal, doaTable, govDocLink, govEvalForm, govFile, govMemberLink, govSave, govTeam, gpFile, gpPublicView, gpToken, grBadge
+- **gov.js**: atLocal, boardReportHtml, boardReportsCard, doaTable, govDocLink, govEvalForm, govFile, govMemberLink, govSave, govTeam, gpFile, gpPublicView, gpToken, grBadge
 - **grc.js**: RISK_ALL, bdg, boardMinutesCard, effB, govCalendarTab, govMinutesTab, gpMinutes, grcAny, grcBtn, grcCard, grcCaseDlg, grcEvidenceGet, grcFile, grcForm, grcIn, grcIs, grcNotifs, grcVal, lab, polForMe, polWriter, policyAckDo, policyDraftsDlg, policyExceptionForm, policyExceptionsDlg, policyHistoryDlg, policySettingsDlg, speakupToken, speakupView, uName
 - **guide.js**: guideImg, guideLink, guidePrint, guideSections, guideWelcome, quizCard, quizDone, quizForm, quizResults
 - **help.js**: helpModal, setupSteps
 - **help_lib.js**: hT, helpFor
-- **home.js**: atBadge, docAlertCount, docAlertCount0, hm, homeFigures, homeTasks, leaveBalance, ownerPwBanner, rToday
+- **home.js**: atBadge, docAlertCount, docAlertCount0, hm, homeFigures, homeMonthDemo, homeTasks, leaveBalance, ownerPwBanner, rToday
 - **hr.js**: INVITABLE, LEAVE_TYPES, accessDialog, apiCard, apprTabs, approvalsTrack, bankFile, bankGuess, bindSick, budgetBox, createStaffLogin, credentialsBox, delegDialog, departmentsDlg, employeeForm, exportCompany, gosiReport, ibanOk, inviteBox, jobOf, leaveLbl, lineDed, lineOther, moveBox, moveRequest, newRequest, nitBand, nitNeed, nitRule, nitW, paySteps, payrollPrint, payrollRun, payslip, prRow, pwNotifs, requestDetail, resetStaffPassword, rolesOf, sickBox, sickText, staffPwBanner, tempPassword, waBtn, waPhone, waUrl, wpsFile, zatcaCard, zatcaUnits
 - **hr3.js**: bindTripOpts, crsCan, crsTake, hrPayView, rvDetail, rvManager, srvBadge, tripOptsBox
 - **hrcalc.js**: HRC
@@ -380,6 +380,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **renewal_admin.js**: raLog, raMods, raScore, raSettings, raTemplate, raTouch
 - **report.js**: rpBars, rpChart, rpChg, rpEom, rpLabel, rpPeriod, rpSection, rpTable, rpTips
 - **restaurant.js**: minsAgo, restLinePrice, restMenu, restOn, restTick, restTotals
+- **rptpure.js**: RPX
 - **sales.js**: dnView, qtyTxt, salesSheet, soBadge, soExpired, soForm, soList, soLookups, soNet, soView
 - **salesplus.js**: promoFits, promoPct, rfqLinks, rfqPublicView, rfqToken, variantDialog
 - **search.js**: searchOpen, sendDocDialog

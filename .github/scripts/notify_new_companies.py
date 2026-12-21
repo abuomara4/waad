@@ -672,8 +672,9 @@ def digest_sections(dg):
         if xp.get('non_saudi'): notes.append(('غير السعوديين: %d، إقامات ورخص تنتهي خلال 30 يوما أو منتهية: %d، خارج المملكة الآن: %d' % (xp['non_saudi'], xp.get('iqama_30') or 0, xp.get('abroad') or 0),
                                              'Non-Saudis: %d, iqamas / work permits expiring within 30 days or expired: %d, abroad now: %d' % (xp['non_saudi'], xp.get('iqama_30') or 0, xp.get('abroad') or 0)))
         if _n(xp.get('renewals_12m')): notes.append(('تجديد الإقامات ورخص العمل خلال 12 شهرا: {m}%s' % xp['renewals_12m'], 'Iqama and work permit renewals in the next 12 months: {m}%s' % xp['renewals_12m']))
-        sp = round(100 * x['saudi'] / x['staff']) if x['staff'] else 0
-        S.append(('hr', [('الموظفون على رأس العمل', 'Staff in service', x['staff'], None, 'n', None), ('نسبة السعوديين', 'Saudi share', '%d%%' % sp, None, 't', None),
+        # 0304: Nitaqat's weighted ratio (owner_report nit_pct), the raw share only when it is missing
+        sp = x.get('nit_pct') if x.get('nit_pct') is not None else (round(100 * x['saudi'] / x['staff']) if x['staff'] else 0)
+        S.append(('hr', [('الموظفون على رأس العمل', 'Staff in service', x['staff'], None, 'n', None), ('نسبة نطاقات (الموزونة)', 'Nitaqat weighted ratio', '%s%%' % sp, None, 't', None),
             ('أيام حضور', 'Days present', c['present_days'], p['present_days'], 'n', True), ('حضور متأخر', 'Late arrivals', c['late'], p['late'], 'n', False),
             ('في إجازة', 'On leave', c['on_leave'], p['on_leave'], 'n', None), ('انضم / غادر', 'Joined / left', '%d / %d' % (c['joined'], c['left']), None, 't', None),
             ('وظائف شاغرة', 'Open positions', x['openings'], None, 'n', None), ('طلبات بانتظار الاعتماد', 'Requests awaiting approval', c['pending'], None, 'n', False)], notes))
@@ -811,6 +812,10 @@ def digest_mail_text(name, dg, link='', secs=None):   # the e-mail body that goe
     def fill(t, L): return re.sub(r'\{m\}(-?[\d.]+)', lambda m: ('%s ريال' if L == 0 else 'SAR %s') % money(m.group(1)), t)
     who = (['أرسل لك مالك المنشأة هذه الأقسام: ' + '، '.join(SEC_N[x][0] for x in secs if x in SEC_N), ''], ['The company owner sends you these sections: ' + ', '.join(SEC_N[x][1] for x in secs if x in SEC_N), '']) if secs else ([], [])
     kt = report_pdf.KT.get(dg.get('kind') or 'week', report_pdf.KT['week'])
+    fl = dg.get('filters') or {}   # 0304: a manager's report held to his branch / department says so
+    scope = ([('الفرع: ' + fl['branch_name']) if fl.get('branch_name') else '', ('القسم: ' + fl['dept_name']) if fl.get('dept_name') else ''],
+             [('Branch: ' + fl['branch_name']) if fl.get('branch_name') else '', ('Department: ' + fl['dept_name']) if fl.get('dept_name') else ''])
+    who = (who[0] + ([' · '.join(x for x in scope[0] if x), ''] if any(scope[0]) else []), who[1] + ([' · '.join(x for x in scope[1] if x), ''] if any(scope[1]) else []))
     ar = ['السلام عليكم،', '', 'مرفق %s لمنشأة «%s» عن الفترة %s، في ملفين بالعربية والإنجليزية، بلوحة تحليل لكل قسم.' % (kt[0], name, wa), ''] + who[0] + ['باختصار:'] + ['• ' + fill(x, 0) for x in digest_insights(dg, 0)] + \
          ['', 'افتح التقرير التفاعلي (اختر الفترة والفرع والقسم): %s' % (link or APP + '#/report'), 'لإيقاف التقارير أو اختيار ما يصلك: إعدادات المنشأة ← «تقارير الإدارة بالإيميل».' if not secs else 'لإيقافه: اطلب من مالك المنشأة.', '', 'فريق وعد']
     en = ['Hello,', '', 'Attached is the %s for «%s», %s, in two files (Arabic and English) with a dashboard per department.' % (kt[1], name, we), ''] + who[1] + ['In short:'] + ['• ' + fill(x, 1) for x in digest_insights(dg, 1)] + \
@@ -1074,14 +1079,15 @@ def reports():
                                                                                             'true' if ok else 'false', "'%s'" % rid if rid else 'null'))
         if not r.get('email'): mark(False); bad += 1; continue
         link = APP + '#/report' + ('' if r['kind'] == 'day' else '?k=%s&f=%s&t=%s' % (r['kind'], r['from_date'], r['to_date']))
+        # 0304: one call for every row: the owner's report, a manager's sections, his branch and his department (report_for)
+        q = "public.report_for('%s', '%s', '%s', '%s', %s, %s, %s)" % (r['company_id'], r['kind'], r['from_date'], r['to_date'],
+            "array[%s]::text[]" % ','.join(sqlq(x) for x in secs) if secs else 'null', "'%s'" % r['branch_id'] if r.get('branch_id') else 'null', "'%s'" % r['dept_id'] if r.get('dept_id') else 'null')
         if r['kind'] == 'day':
-            d = zdg(json.loads(psql("select public.day_report('%s', '%s')" % (r['company_id'], r['from_date']))))
+            d = zdg(json.loads(psql("select " + q)))
             res = day_mail(r['name'], d, secs, link)
             if res is None: mark(True); skip += 1; continue
             ok = mail(r['email'], 'وعد: التقرير اليومي · %s | %s' % (r['name'], r['from_date']), res[0], res[1])
             mark(ok); n += ok; bad += not ok; continue
-        q = "public.owner_report('%s', '%s', '%s', '%s')" % (r['company_id'], r['kind'], r['from_date'], r['to_date'])
-        if secs: q = "public.report_pick(%s, array[%s]::text[])" % (q, ','.join(sqlq(x) for x in secs))
         dg = zdg(json.loads(psql("select " + q)))
         if not r['request_id'] and not rid and weekly_body(r['name'], dg['cur']) is None: mark(True); skip += 1; continue   # a quiet period: no e-mail
         pdfs = digest_pdfs(r['name'], dg)

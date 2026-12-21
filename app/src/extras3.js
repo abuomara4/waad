@@ -84,6 +84,10 @@ const RB = {
   parties: ['العملاء والموردون', 'sales', { name: 'الاسم', kind: 'النوع', city: 'المدينة', phone: 'الهاتف', email: 'البريد', credit_limit: 'حد الائتمان', terms_days: 'مدة السداد' }, null],
   attendance: ['الحضور', 'hr', { day: 'اليوم', employee_id: 'الموظف', check_in: 'الحضور', check_out: 'الانصراف', late_min: 'دقائق التأخير', worked_min: 'دقائق العمل', ot_min: 'الإضافي المعتمد' }, 'day'] };
 const RB_MONEY = ['basic', 'housing', 'transport', 'subtotal', 'vat', 'total', 'amount', 'sale_price', 'purchase_price', 'credit_limit'];
+// 0304: the status filter as a list in words (it asked for the English code, e.g. «posted»), and the columns summed in totals and groups
+const RB_ST = { sales_invoices: [['draft', 'مسودة'], ['posted', 'مرحّلة'], ['void', 'ملغاة']], purchase_bills: [['draft', 'مسودة'], ['posted', 'مرحّلة'], ['void', 'ملغاة']],
+  requests: [['pending', 'بانتظار الاعتماد'], ['approved', 'معتمد'], ['rejected', 'مرفوض'], ['cancelled', 'ملغى']] };
+const RB_SUM = RB_MONEY.concat(['days', 'late_min', 'worked_min', 'ot_min', 'reorder_level']);
 VIEWS['#/myreports'] = async (page, arg) => {
   const defs = await db.get('report_defs', { company_id: 'eq.' + S.cid, order: 'name' }).catch(() => []);
   if (arg) { const d = defs.find(x => x.id === arg); if (d) return reportRun(page, d); }
@@ -96,27 +100,36 @@ VIEWS['#/myreports'] = async (page, arg) => {
 const rdHour = h => String(h || 0).padStart(2, '0') + ':00';   // the hour a user's own scheduled report is sent (0296, Riyadh time)
 function reportEdit(d) {
   const v = d || { dataset: 'sales_invoices', fields: [], filters: {}, schedule: 'none' };
+  const stBox = ds => RB_ST[ds] ? field('الحالة', `<select name="st"><option value="">${esc(tr('الكل'))}</option>${RB_ST[ds].map(([k, t]) => opt(k, tr(t), v.filters.status || '')).join('')}</select>`) : '';
+  const colOpts = (ds, cur, none) => `<option value="">${esc(tr(none))}</option>` + Object.entries(RB[ds][2]).map(([k, t]) => opt(k, tr(t), cur || '')).join('');
   const fieldsBox = ds => Object.entries(RB[ds][2]).map(([k, t]) => `<label class="row small" style="gap:4px"><input type="checkbox" data-rf="${k}" style="width:auto" ${!d || v.fields.includes(k) ? 'checked' : ''}> ${esc(tr(t))}</label>`).join('');
   const m = modal(d ? tr('تعديل التقرير') : tr('تقرير جديد'), `<div class="fg">${field('اسم التقرير', inp('n', v.name, 'required maxlength="120"'), 'wide')}
       ${field('البيانات', `<select name="ds" id="rbd">${Object.entries(RB).filter(([k, x]) => modOn(x[1])).map(([k, x]) => opt(k, tr(x[0]), v.dataset)).join('')}</select>`)}
       ${field('من تاريخ', `<input type="date" name="from" value="${esc(v.filters.from || '')}">`)}${field('إلى تاريخ', `<input type="date" name="to" value="${esc(v.filters.to || '')}">`)}
-      ${field('آخر كم يوما (بدل التاريخين)', inp('last', v.filters.last || '', 'type="number" min="1" max="3650"'))}${field('الحالة تساوي', inp('st', v.filters.status || '', 'maxlength="30" dir="ltr"'))}
+      ${field('آخر كم يوما (بدل التاريخين)', inp('last', v.filters.last || '', 'type="number" min="1" max="3650"'))}<div id="rbst">${stBox(v.dataset)}</div>
       ${field('يحتوي النص', inp('q', v.filters.q || '', 'maxlength="60"'))}
+      ${field('تجميع حسب', `<select name="grp" id="rbg">${colOpts(v.dataset, v.filters.group, 'بلا تجميع')}</select>`)}
+      ${field('ترتيب حسب', `<select name="srt" id="rbs">${colOpts(v.dataset, v.filters.sort, 'الترتيب الافتراضي')}</select>`)}
+      ${field('اتجاه الترتيب', `<select name="dir">${opt('asc', tr('تصاعدي'), v.filters.dir || 'asc')}${opt('desc', tr('تنازلي'), v.filters.dir || 'asc')}</select>`)}
+      <label class="row small" style="gap:6px"><input type="checkbox" name="tot" style="width:auto" ${v.filters.totals === false ? '' : 'checked'}> ${esc(tr('سطر المجاميع'))}</label>
       ${field('الإرسال بالإيميل', `<select name="sch">${opt('none', tr('بدون'))}${opt('weekly', tr('أسبوعي (الأحد)'))}${opt('monthly', tr('شهري (يوم 1)'))}</select>`)}
       ${field('وقت الإرسال بتوقيت الرياض', `<select name="sh_h" dir="ltr">${Array.from({ length: 24 }, (_, h) => opt(h, rdHour(h), v.send_hour || 0)).join('')}</select>`)}
       <label class="row small" style="gap:6px"><input type="checkbox" name="sh" style="width:auto" ${v.shared ? 'checked' : ''}> ${esc(tr('مشترك مع زملائي (كلٌّ يرى بصلاحياته)'))}</label>
       <div class="wide"><label>${esc(tr('الأعمدة'))}</label><div class="row" id="rbf" style="flex-wrap:wrap;gap:10px">${fieldsBox(v.dataset)}</div></div></div>
       <p class="muted small">${esc(tr('الإيميل المجدول يحمل رابط التقرير فقط، وتُفتح البيانات بعد تسجيل الدخول.'))}</p>`,
     { wide: true, onOk: async f => { const fs = $$('[data-rf]:checked', m).map(x => x.dataset.rf); if (!fs.length) throw new Error(tr('اختر عمودا واحدا على الأقل'));
-      const row = { name: (f.n || '').trim(), dataset: f.ds, fields: fs, filters: { from: f.from || undefined, to: f.to || undefined, last: f.last ? +f.last : undefined, status: f.st || undefined, q: f.q || undefined }, schedule: f.sch, send_hour: +f.sh_h || 0, shared: !!f.sh };
+      const row = { name: (f.n || '').trim(), dataset: f.ds, fields: fs, filters: { from: f.from || undefined, to: f.to || undefined, last: f.last ? +f.last : undefined, status: f.st || undefined, q: f.q || undefined,
+        group: f.grp || undefined, sort: f.srt || undefined, dir: f.dir === 'desc' ? 'desc' : undefined, totals: f.tot ? undefined : false }, schedule: f.sch, send_hour: +f.sh_h || 0, shared: !!f.sh };
       if (row.name.length < 2) throw new Error(tr('اكتب اسم التقرير'));
       if (d) await db.upd('report_defs', { id: 'eq.' + d.id }, row); else { const [x] = await db.ins('report_defs', Object.assign(row, { company_id: S.cid })); location.hash = '#/myreports/' + x.id; return; }
       toast(tr('تم الحفظ')); route(); } });
   $('select[name=sch]', m).value = v.schedule || 'none';
-  $('#rbd', m).onchange = e => { $('#rbf', m).innerHTML = fieldsBox(e.target.value); };
+  $('#rbd', m).onchange = e => { const ds = e.target.value; $('#rbf', m).innerHTML = fieldsBox(ds); $('#rbst', m).innerHTML = stBox(ds); $('#rbg', m).innerHTML = colOpts(ds, '', 'بلا تجميع'); $('#rbs', m).innerHTML = colOpts(ds, '', 'الترتيب الافتراضي'); };
 }
 async function reportRun(page, d) {
-  const ds = RB[d.dataset], f = d.filters || {}, dt = ds[3], q = { company_id: 'eq.' + S.cid, select: d.fields.concat(['id']).filter((x, i, a) => a.indexOf(x) === i).join(','), limit: 5000 };
+  // 0304: every row (no silent 5,000 cut: db.get reads on page by page); the grouping and sort columns are read even when not shown
+  const ds = RB[d.dataset], f = d.filters || {}, dt = ds[3], need = d.fields.concat(['id'], f.group && ds[2][f.group] ? [f.group] : [], f.sort && ds[2][f.sort] ? [f.sort] : []);
+  const q = { company_id: 'eq.' + S.cid, select: need.filter((x, i, a) => a.indexOf(x) === i).join(',') };
   // both date bounds and the status go to the server, whatever columns are shown (security review WAD-20: the end date was applied
   // to the rows after they came back, so it needed the date column, and rows past the 5,000 limit were cut before it)
   if (dt) { const from = f.last ? addDays(today(), -f.last) : f.from, to = f.last ? '' : f.to, c = [];
@@ -125,12 +138,21 @@ async function reportRun(page, d) {
   let rows = await db.get(d.dataset, q).catch(e => { toast(e.message); return []; });
   const [pm, em, dm] = await Promise.all([d.fields.includes('party_id') ? db.get('parties', { company_id: 'eq.' + S.cid, select: 'id,name' }).then(x => Object.fromEntries(x.map(p => [p.id, p.name]))).catch(() => ({})) : {},
     d.fields.includes('employee_id') ? employeesMap(true).catch(() => ({})) : {}, d.fields.includes('department_id') ? db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name' }).then(x => Object.fromEntries(x.map(p => [p.id, p.name]))).catch(() => ({})) : {}]);
-  const show = (k, v) => v == null ? '' : k === 'party_id' ? pm[v] || '' : k === 'employee_id' ? (em[v] || {}).full_name || '' : k === 'department_id' ? dm[v] || '' : k === 'kind' && KIND[v] ? tr(KIND[v]) : typeof v === 'boolean' ? tr(v ? 'نعم' : 'لا') : String(v);
+  const stl = (RB_ST[d.dataset] || []).reduce((o, [k, t]) => Object.assign(o, { [k]: t }), {});
+  const show = (k, v) => v == null ? '' : k === 'party_id' ? pm[v] || '' : k === 'employee_id' ? (em[v] || {}).full_name || '' : k === 'department_id' ? dm[v] || '' : k === 'kind' && KIND[v] ? tr(KIND[v]) : k === 'status' && stl[v] ? tr(stl[v]) : typeof v === 'boolean' ? tr(v ? 'نعم' : 'لا') : String(v);
   if (f.q) { const s = f.q.toLowerCase(); rows = rows.filter(r => d.fields.some(k => show(k, r[k]).toLowerCase().includes(s))); }
+  const sums = d.fields.filter(k => RB_SUM.includes(k)), total = n => n.length ? RPX.totals(n, sums) : null;
+  let cols = d.fields.map(k => ({ t: ds[2][k], r: RB_MONEY.includes(k) || RB_SUM.includes(k) ? 1 : 0, h: r => RB_MONEY.includes(k) && r[k] != null ? money(r[k]) : esc(show(k, r[k])) })), view = rows;
+  if (f.group && ds[2][f.group]) {   // one line per value of the grouping column: its count and the sums of the number columns
+    view = RPX.sortRows(RPX.groupRows(rows, f.group, sums, (k, v) => show(k, v)), f.sort && (f.sort === f.group ? '_key' : sums.includes(f.sort) ? f.sort : '_n') || '_key', f.dir);
+    cols = [{ t: ds[2][f.group], h: r => esc(r._key || '—') }, { t: 'العدد', r: 1, h: r => `<span class="num">${r._n}</span>` }].concat(sums.map(k => ({ t: ds[2][k], r: 1, h: r => RB_MONEY.includes(k) ? money(r[k]) : `<span class="num">${r2(r[k])}</span>` })));
+  } else if (f.sort && ds[2][f.sort]) view = RPX.sortRows(rows, f.sort, f.dir);
+  const tt = f.totals !== false ? total(rows) : null;
+  const totRow = tt && sums.length ? `<div class="tw"><table><tbody><tr style="font-weight:700"><td>${esc(tr('المجموع'))} · <span class="num">${rows.length}</span> ${esc(tr('سطر'))}</td>${sums.map(k => `<td class="r num">${esc(ds[2][k])}: ${RB_MONEY.includes(k) ? money(tt[k]) : r2(tt[k])}</td>`).join('')}</tr></tbody></table></div>` : '';
   page.innerHTML = `<div class="head"><div><a href="#/myreports" class="small back">${esc(tr('تقاريري المخصصة'))}</a><h1>${esc(d.name)}</h1><div class="muted">${esc(tr(ds[0]))} · <span class="num">${rows.length}</span> ${esc(tr('سطر'))}</div></div>
-      <div class="row" style="gap:6px"><button class="btn" id="rbx">${esc(tr('تنزيل Excel'))}</button><button class="btn" id="rbp">${esc(tr('طباعة'))}</button>${d.created_by === S.session.user.id ? `<button class="btn" id="rbe">${esc(tr('تعديل'))}</button><button class="btn danger" id="rbdl">${esc(tr('حذف'))}</button>` : ''}</div></div>
-    <div class="card" id="rbt">${tbl(d.fields.map(k => ({ t: ds[2][k], r: RB_MONEY.includes(k) ? 1 : 0, h: r => RB_MONEY.includes(k) && r[k] != null ? money(r[k]) : esc(show(k, r[k])) })), rows, { empty: 'لا توجد بيانات' })}</div>`;
-  $('#rbx', page).onclick = () => tablesXlsx($('#rbt', page), d.name);
+      <div class="row" style="gap:6px"><button class="btn" id="rbx">${esc(tr('تصدير (Excel وغيره)'))}</button><button class="btn" id="rbp">${esc(tr('طباعة'))}</button>${d.created_by === S.session.user.id ? `<button class="btn" id="rbe">${esc(tr('تعديل'))}</button><button class="btn danger" id="rbdl">${esc(tr('حذف'))}</button>` : ''}</div></div>
+    <div class="card" id="rbt">${tbl(cols, view, { empty: 'لا توجد بيانات' })}${totRow}</div>`;
+  $('#rbx', page).onclick = () => exportMenu($('#rbt', page), d.name, d.name);
   $('#rbp', page).onclick = () => { const n = document.createElement('div'); n.innerHTML = printHead(d.name) + $('#rbt', page).innerHTML; printWith(n, '@page{size:A4 landscape;margin:10mm}'); };
   if ($('#rbe', page)) $('#rbe', page).onclick = () => reportEdit(d);
   if ($('#rbdl', page)) $('#rbdl', page).onclick = async () => { if (!await confirmBox(tr('حذف التقرير'), d.name, tr('حذف'))) return; await db.del('report_defs', { id: 'eq.' + d.id }); location.hash = '#/myreports'; };

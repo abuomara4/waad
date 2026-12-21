@@ -2196,7 +2196,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -13289,6 +13289,115 @@ select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenti
 select t.ok((select (x->>'clicked')::int = 1 from jsonb_array_elements(public.phish_results(:'cid')) x where x->>'id' = :'ph'::jsonb->>'id'), 'IT (0303): the results count the click');
 reset role;
 update public.company_subscriptions set plan_id = nullif(:'plan0303', '')::uuid where company_id = :'cid';
+
+-- ================= 0304: reports and dashboards =================
+select set_config('request.jwt.claim.sub', '', false);   -- the report job runs with no signed-in user
+select coalesce(plan_id::text, '') as plan0304 from public.company_subscriptions where company_id = :'cid' \gset
+update public.company_subscriptions set plan_id = coalesce((select id from public.platform_plans where tier = 'enterprise' and not legacy limit 1), (select id from public.platform_plans where tier = 'riyada' and not legacy limit 1)) where company_id = :'cid';
+-- report periods on the fiscal year (pure)
+select t.ok((select count(*) = 2 from public.report_periods_fy('2026-12-31 21:05+00', 12) p where p.due and p.kind in ('quarter','year') and p.to_date = '2026-12-31'
+             and p.from_date = case p.kind when 'quarter' then '2026-10-01'::date else '2026-01-01'::date end), 'report periods (0304): a December year end keeps the calendar quarters and year');
+select t.ok((select array_agg(p.kind || ':' || p.from_date || ':' || p.to_date order by p.kind) from public.report_periods_fy('2026-06-30 21:05+00', 6) p where p.due and p.kind in ('quarter','half','year'))
+             = array['half:2026-01-01:2026-06-30', 'quarter:2026-04-01:2026-06-30', 'year:2025-07-01:2026-06-30'], 'report periods (0304): a June year end gets its yearly, half-yearly and quarterly reports on 1 July');
+select t.ok((select bool_and(not p.due or p.kind <> 'year') and bool_or(p.due and p.kind = 'half' and p.from_date = '2026-07-01' and p.to_date = '2026-12-31')
+               from public.report_periods_fy('2026-12-31 21:05+00', 6) p), 'report periods (0304): on 1 January a June year end gets the half-year, not a yearly report');
+select t.ok((select count(*) = 1 from public.report_periods_fy('2027-02-28 21:05+00', 2) p where p.due and p.kind = 'year' and p.from_date = '2026-03-01' and p.to_date = '2027-02-28'),
+  'report periods (0304): a February year end, the yearly report on 1 March');
+-- the daily report: holidays and days off
+insert into public.holidays(company_id, day, name) values (:'cid', '2031-05-14', 'يوم اختبار') on conflict do nothing;
+select t.ok(not public.report_workday(:'cid', '2031-05-14') and public.report_workday(:'cid', '2031-05-13'), 'daily report (0304): an official holiday with nothing on it is not a working day; the Tuesday before is');
+select t.ok((public.day_report(:'cid', '2031-05-14')->>'holiday') = 'يوم اختبار' and coalesce((public.day_report(:'cid', '2031-05-14')->'att'->>'expected')::int, 0) = 0,
+  'daily report (0304): on a holiday nobody is expected at work or counted missing');
+delete from public.holidays where company_id = :'cid' and day = '2031-05-14';
+-- the report the job sends: a department and a branch
+select id as dep304 from public.departments where company_id = :'cid' order by name limit 1 \gset
+select t.ok((public.report_for(:'cid', 'month', date_trunc('month', current_date - 40)::date, (date_trunc('month', current_date - 40) + interval '1 month - 1 day')::date, array['hr'], null, :'dep304')->'filters'->>'dept') = :'dep304'
+  and (public.report_for(:'cid', 'month', date_trunc('month', current_date - 40)::date, (date_trunc('month', current_date - 40) + interval '1 month - 1 day')::date, array['hr'], null, :'dep304')->'hr'->>'staff')::int
+      = (select count(*) from public.employees where company_id = :'cid' and department_id = :'dep304' and (end_date is null or end_date >= public.riyadh_today()))
+  and not (public.report_for(:'cid', 'month', date_trunc('month', current_date - 40)::date, (date_trunc('month', current_date - 40) + interval '1 month - 1 day')::date, array['hr'], null, :'dep304') ? 'fin'),
+  'periodic reports (0304): a department manager''s report counts only his department''s staff, and carries only his sections');
+select t.ok((public.report_for(:'cid', 'week', current_date - 7, current_date - 1, null, :'br1', null)->'filters'->>'branch') = :'br1'
+  and (public.report_for(:'cid', 'week', current_date - 7, current_date - 1, null, :'br1', null)->'hr'->>'staff')::int
+      = (select count(*) from public.employees where company_id = :'cid' and branch_id = :'br1' and (end_date is null or end_date >= public.riyadh_today())),
+  'periodic reports (0304): a branch manager''s report counts only his branch''s staff');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.report_for('$$ || :'cid' || $$', 'week', current_date - 7, current_date - 1, null, null, null)$$, 'permission denied', 'periodic reports (0304): report_for is for the report job only');
+select public.report_recipient_save(:'cid', :'u_fin', array['fin','sales'], array['day','month'], true, :'dep304', :'br1');
+select t.ok((select dept_id = :'dep304' and branch_id = :'br1' from public.report_recipients_list(:'cid') where user_id = :'u_fin'), 'recipients (0304): the owner names a manager''s department and branch');
+select public.report_recipient_save(:'cid', :'u_fin', array['fin','sales'], array['day','month'], true);
+reset role;
+select t.ok((select count(*) >= 0 from (select branch_id, dept_id from public.reports_due()) x), 'reports due (0304): every row carries the branch and department it is held to');
+-- a member limited to branches: his branch's interactive report and dashboards, not a refusal and not the company
+update public.members set branches = array[:'br1'::uuid], branch_strict = true where company_id = :'cid' and user_id = :'u_hr';
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((public.my_report(:'cid', 'month', date_trunc('month', current_date - 40)::date, (date_trunc('month', current_date - 40) + interval '1 month - 1 day')::date)->'filters'->>'branch') = :'br1',
+  'interactive report (0304): a branch manager opens his own branch''s report instead of a refusal');
+select t.err($$select public.my_report('$$ || :'cid' || $$', 'month', current_date - 40, current_date - 10, '$$ || :'br2' || $$', null)$$, 'خارج الفروع', 'interactive report (0304): another branch is refused');
+select t.ok((public.company_analytics(:'cid', current_date - 30, current_date)->'hr'->>'headcount')::int
+            = (select count(*) from public.employees where company_id = :'cid' and branch_id = :'br1' and hire_date <= current_date and (end_date is null or end_date >= current_date)),
+  'HR dashboard (0304): a member limited to a branch counts only that branch''s staff');
+select t.err($$select public.dash_metric('$$ || :'cid' || $$', 'headcount', null, null, '$$ || :'br2' || $$', null)$$, 'خارج الفروع', 'my dashboards (0304): a branch outside the member''s branches is refused');
+select public.report_request(:'cid', 'month', date_trunc('month', current_date - 40)::date, (date_trunc('month', current_date - 40) + interval '1 month - 1 day')::date) as rq304 \gset
+reset role;
+select t.ok((select sections = array['hr'] and branch_id = :'br1' and requested_by = :'u_hr' from public.report_requests where id = :'rq304'), 'report on request (0304): stored with the asker''s sections and branch');
+select t.ok((select r.email in (select u.email::text from auth.users u where u.id = :'u_hr' union all select e.email from public.members m join public.employees e on e.id = m.employee_id where m.company_id = :'cid' and m.user_id = :'u_hr')
+             and r.sections = array['hr'] and r.branch_id = :'br1' from public.reports_due() r where r.request_id = :'rq304'),
+  'report on request (0304): it reaches the one who asked, not the owner');
+select public.reports_mark(:'cid', 'month', current_date, :'rq304', true);
+update public.members set branches = null, branch_strict = false where company_id = :'cid' and user_id = :'u_hr';
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.report_request('$$ || :'cid' || $$', 'month', current_date - 40, current_date - 10)$$, '42501|مصرح', 'report on request (0304): an employee without report sections cannot ask');
+select t.err($$select public.nit_now('$$ || :'cid' || $$')$$, '42501|مصرح', 'Nitaqat ratio (0304): not for an ordinary employee');
+reset role;
+-- analytics: last year, budget, VAT due, «not due yet», margins, Nitaqat weighted
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.company_analytics(:'cid', '2026-01-01', '2026-11-30', 'ly') as an304 \gset
+select t.ok((:'an304'::jsonb->>'prev_from') = '2025-01-01' and (:'an304'::jsonb->>'prev_to') = '2025-11-30' and (:'an304'::jsonb->>'cmp') = 'ly', 'analytics (0304): compared with the same period last year');
+select t.ok((:'an304'::jsonb->'finance'->'ar_aging') ? 'cur' and (:'an304'::jsonb->'finance'->'ap_aging') ? 'cur', 'analytics (0304): receivables and payables «not due yet» in their own column');
+select t.ok((:'an304'::jsonb->'exec') ? 'vat_due' and (:'an304'::jsonb->'exec'->'vat_due') ? 'due' and (:'an304'::jsonb->'hr') ? 'nit_pct' and (:'an304'::jsonb->'sales') ? 'cost' and (:'an304'::jsonb->'sales') ? 'returns_prev',
+  'analytics (0304): VAT due with its date, the Nitaqat weighted ratio, cost of sales and last period''s returns');
+select t.ok(coalesce((select bool_and(x ? 'id' and x ? 'cost') from jsonb_array_elements(:'an304'::jsonb->'sales'->'customers') x), true), 'analytics (0304): each top customer carries its id (opens its invoices) and cost (gross margin)');
+select t.ok((public.nit_now(:'cid')->>'pct')::numeric between 0 and 100 and (public.dash_metric(:'cid', 'saudization', null, null)->>'value')::numeric = (public.nit_now(:'cid')->>'pct')::numeric,
+  'Nitaqat ratio (0304): the dashboards and Rasheed use the same weighted ratio');
+select t.ok((public.dash_metric(:'cid', 'headcount', null, null, null, :'dep304')->>'value')::int <= (public.dash_metric(:'cid', 'headcount', null, null)->>'value')::int
+  and public.dash_metric(:'cid', 'profit', current_date - 365, current_date) ? 'value' and public.dash_metric(:'cid', 'payroll', current_date - 365, current_date) ? 'value',
+  'my dashboards (0304): a department filter, and the profit and payroll measures');
+select t.ok((select h.sales >= 0 and h.m_from = date_trunc('month', public.riyadh_today())::date from public.home_month(:'cid') h), 'home (0304): this month''s sales before VAT');
+select public.kpi_targets_set(:'cid', '{"payroll_ratio": 35, "gross_margin": 25, "turnover": ""}');
+select t.ok((select kpi_targets = '{"payroll_ratio": 35, "gross_margin": 25}'::jsonb from public.companies where id = :'cid'), 'targets (0304): the company sets its own targets; an empty one is dropped');
+select t.err($$select public.kpi_targets_set('$$ || :'cid' || $$', '{"hack": 1}')$$, 'غير معروف', 'targets (0304): only known indicators');
+select public.pr_year_end(:'cid') as pye304 \gset
+select public.access_note(:'cid', 'export', null, 'x304', 'Excel');
+select t.ok(exists(select 1 from public.access_log where company_id = :'cid' and kind = 'export' and ref = 'x304'), 'access log (0304): exports are written (0303 sent them and they were refused)');
+reset role; select set_config('request.jwt.claim.sub', '', false);
+select t.ok((:'pye304'::jsonb->>'fy_from')::date = (public.fy_bounds(:'cid', public.riyadh_today())).fy_from
+  and (:'pye304'::jsonb->'vat'->>'due_by')::date = (select v.due from public.vat_period_of(public.riyadh_today(), (select vat_period = 'monthly' from public.companies where id = :'cid')) v), 'year end (0304): the fiscal year and the VAT return''s own due date');
+select t.ok((public.owner_report(:'cid', 'month', date_trunc('month', current_date - 40)::date, (date_trunc('month', current_date - 40) + interval '1 month - 1 day')::date)->'fin') ? 'rev_ly'
+  and (public.owner_report(:'cid', 'month', date_trunc('month', current_date - 40)::date, (date_trunc('month', current_date - 40) + interval '1 month - 1 day')::date)->'hr') ? 'nit_pct',
+  'interactive report (0304): revenue last year and the Nitaqat ratio');
+update public.companies set kpi_targets = '{}' where id = :'cid';
+-- a copy of each monthly report sent, and the board that receives it
+select set_config('request.jwt.claim.sub', '', false);
+select public.reports_mark(:'cid', 'month', date_trunc('month', current_date - 40)::date, null, true);
+select t.ok((select to_date = (date_trunc('month', current_date - 40) + interval '1 month - 1 day')::date and data ? 'cur' from public.report_snapshots where company_id = :'cid' and kind = 'month' and from_date = date_trunc('month', current_date - 40)::date),
+  'report copies (0304): the monthly report sent is kept as it was');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.board_reports_set(:'gb2', array['month']);
+select t.ok(jsonb_array_length(public.board_reports(:'gb2')) >= 1 and (public.board_reports(:'gb2', (select id from public.report_snapshots where company_id = :'cid' and kind = 'month' order by from_date desc limit 1))->'data') ? 'cur',
+  'board (0304): the board the owner names receives the monthly report');
+reset role;
+insert into public.gov_members(body_id, company_id, name, role) values (:'gb2', :'cid', 'عضو خارجي 0304', 'independent') returning id as gm304 \gset
+select public.gov_member_link(:'gm304', true) as gtok304 \gset
+set role anon;
+select t.ok(jsonb_array_length(public.gov_portal_reports(:'gtok304')) >= 1, 'board (0304): an outside member reads the reports through his private link');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.board_reports('$$ || :'gb2' || $$')$$, '42501|مصرح', 'board (0304): not for someone outside the board');
+select t.err($$select public.board_reports_set('$$ || :'gb2' || $$', array['year'])$$, '42501|مصرح', 'board (0304): only the owner chooses what a board receives');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false);
+select public.gov_member_link(:'gm304', false);
+update public.company_subscriptions set plan_id = nullif(:'plan0304', '')::uuid where company_id = :'cid';
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

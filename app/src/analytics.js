@@ -9,9 +9,11 @@ const anEnd = (y, m) => anISO(new Date(Date.UTC(y, m, 0)));   // last day of mon
 function anPreset(k) {
   const t = today(), y = +t.slice(0, 4), m = +t.slice(5, 7), q = Math.floor((m - 1) / 3) * 3 + 1, p2 = n => String(n).padStart(2, '0');
   if (k === 'lastm') { const ly = m === 1 ? y - 1 : y, lm = m === 1 ? 12 : m - 1; return [`${ly}-${p2(lm)}-01`, anEnd(ly, lm)]; }
-  if (k === 'q') return [`${y}-${p2(q)}-01`, anEnd(y, q + 2)];
-  if (k === 'y') return [`${y}-01-01`, `${y}-12-31`];
-  if (k === 'ly') return [`${y - 1}-01-01`, `${y - 1}-12-31`];
+  // 0304: the quarter and the year follow the company's fiscal year (fy_end_month), as the books do
+  const fe = n0((S.company || {}).fy_end_month) || 12;
+  if (k === 'q') return RPX.period('quarter', t, fe);
+  if (k === 'y') return RPX.fyBounds(t, fe);
+  if (k === 'ly') return RPX.fyBounds(addDays(RPX.fyBounds(t, fe)[0], -1), fe);
   if (k === 'l12') return [anISO(new Date(Date.UTC(y, m - 12, 1))), anEnd(y, m)];
   return [`${y}-${p2(m)}-01`, anEnd(y, m)];
 }
@@ -20,51 +22,77 @@ const anFmt = (v, f) => v == null || v === '' ? '—' : f === 'money' ? money(v)
 const anChg = (v, p) => p == null || n0(p) === 0 ? null : r2((n0(v) - n0(p)) / Math.abs(n0(p)) * 100);
 const anNm = x => (LANG === 'en' && x.name_en) || x.name;
 
+// the attention indicators' targets: the company's own (0304, «أهداف المؤشرات»), else the earlier defaults
+const AN_TG = [['payroll_ratio', 'تكلفة الرواتب من الإيرادات (حد أعلى %)', 40], ['top_customer', 'حصة أكبر عميل من المبيعات (حد أعلى %)', 30], ['turnover', 'معدل الدوران في الفترة (حد أعلى %)', 10],
+  ['margin', 'هامش صافي الربح (حد أدنى %)', null], ['gross_margin', 'هامش الربح الإجمالي (حد أدنى %)', null], ['dso', 'أيام التحصيل (حد أعلى)', null],
+  ['saudi', 'نسبة نطاقات الموزونة (حد أدنى %)', null], ['budget_var', 'تجاوز المصروفات للموازنة (حد أعلى %)', null], ['net_sales_growth', 'نمو صافي المبيعات (حد أدنى %)', null]];
+const anTarget = k => { const v = ((S.company || {}).kpi_targets || {})[k]; return v != null && v !== '' ? n0(v) : (AN_TG.find(x => x[0] === k) || [])[2]; };
+// the screen behind a figure (0304: every figure opens the documents or the report it adds up)
+const anQ = (d, o) => new URLSearchParams(Object.assign({ from: d.from, to: d.to }, o || {})).toString();
 // the model: sections → KPIs, notes, charts and tables (labels stay Arabic here and are translated when shown or exported)
 function anModel(d, lt) {
   const S_ = [], ltn = {}; (lt || []).forEach(l => ltn[l.code] = LANG === 'en' ? l.name_en : l.name_ar);
   const mon = m => m.slice(2);
-  const K = (l, v, f, p, inv, sp) => ({ l, v, f, p, inv, sp });
+  const K = (l, v, f, p, inv, sp, h, sub) => ({ l, v, f, p, inv, sp, h, sub });
+  const TG = anTarget, q = o => anQ(d, o);
   const col = (arr, k) => (arr || []).map(x => n0(x[k]));   // pluck a monthly series for a sparkline
   if (d.exec) { const x = d.exec, notes = [];
     if (x.revenue_prev > 0) notes.push(['الإيرادات مقارنة بالفترة السابقة', anChg(x.revenue, x.revenue_prev), 'pct', anChg(x.revenue, x.revenue_prev) >= 0]);
     if (x.margin != null) notes.push(['هامش صافي الربح', x.margin, 'pct', x.margin >= 0]);
-    if (x.payroll_ratio != null) notes.push(['تكلفة الرواتب من الإيرادات', x.payroll_ratio, 'pct', x.payroll_ratio <= 40, 40]);
-    if (x.ar > 0 && x.revenue > 0) notes.push(['أيام التحصيل التقريبية (DSO)', Math.round(x.ar / x.revenue * ((new Date(d.to) - new Date(d.from)) / 864e5 + 1)), 'num', null]);
-    S_.push({ k: 'exec', t: 'نظرة عامة', kpis: [K('الإيرادات', x.revenue, 'money', x.revenue_prev, 0, col(x.months, 'revenue')), K('المصروفات', x.expenses, 'money', x.expenses_prev, 1, col(x.months, 'expenses')), K('صافي الربح', x.profit, 'money', x.profit_prev, 0, col(x.months, 'profit')),
-      K('هامش الربح', x.margin, 'pct'), K('هامش الربح الإجمالي', x.gross_margin, 'pct'), K('تكلفة الرواتب', x.payroll, 'money', x.payroll_prev, 1), K('الرواتب من الإيرادات', x.payroll_ratio, 'pct'),
-      K('النقد في البنك والصندوق', x.cash, 'money', x.cash_prev), K('ذمم العملاء', x.ar, 'money'), K('ذمم الموردين', x.ap, 'money'), K('قيمة المخزون', x.inventory, 'money'),
-      K('عدد الموظفين', x.headcount, 'num'), K('الإيراد لكل موظف', x.rev_per_emp, 'money')], notes,
+    if (x.payroll_ratio != null) notes.push(['تكلفة الرواتب من الإيرادات', x.payroll_ratio, 'pct', x.payroll_ratio <= TG('payroll_ratio'), TG('payroll_ratio')]);
+    if (x.margin != null && TG('margin') != null) notes.push(['هامش صافي الربح مقابل الهدف', x.margin, 'pct', x.margin >= TG('margin'), TG('margin')]);
+    if (x.gross_margin != null && TG('gross_margin') != null) notes.push(['هامش الربح الإجمالي مقابل الهدف', x.gross_margin, 'pct', x.gross_margin >= TG('gross_margin'), TG('gross_margin')]);
+    if (x.ar > 0 && x.revenue > 0) { const dso = Math.round(x.ar / x.revenue * ((new Date(d.to) - new Date(d.from)) / 864e5 + 1)); notes.push(['أيام التحصيل التقريبية (DSO)', dso, 'num', TG('dso') == null ? null : dso <= TG('dso'), TG('dso')]); }
+    if (x.budget && n0(x.budget.exp) > 0) { const ov = r2((n0(x.expenses) - n0(x.budget.exp)) / n0(x.budget.exp) * 100); notes.push(['المصروفات مقابل الموازنة (الفرق %)', ov, 'pct', TG('budget_var') == null ? ov <= 0 : ov <= TG('budget_var'), TG('budget_var')]); }
+    const bu = x.budget, vd = x.vat_due, vc = x.vat_cur;
+    S_.push({ k: 'exec', t: 'نظرة عامة', kpis: [K('الإيرادات', x.revenue, 'money', x.revenue_prev, 0, col(x.months, 'revenue'), '#/reports?' + q({ r: 'is' })), K('المصروفات', x.expenses, 'money', x.expenses_prev, 1, col(x.months, 'expenses'), '#/reports?' + q({ r: 'is' })), K('صافي الربح', x.profit, 'money', x.profit_prev, 0, col(x.months, 'profit'), '#/reports?' + q({ r: 'is' })),
+      ...(bu ? [K('الإيرادات مقابل الموازنة', x.revenue, 'money', null, 0, null, '#/budgets?y=' + String(d.to).slice(0, 4) + '&to=' + +String(d.to).slice(5, 7), ['الموازنة', bu.rev]),
+        K('المصروفات مقابل الموازنة', x.expenses, 'money', null, 1, null, '#/budgets?y=' + String(d.to).slice(0, 4) + '&to=' + +String(d.to).slice(5, 7), ['الموازنة', bu.exp])] : []),
+      ...(vd ? [K('ضريبة القيمة المضافة المستحقة', vd.net, 'money', null, 1, null, '#/reports?' + new URLSearchParams({ r: 'vat', from: vd.from, to: vd.to }), ['آخر موعد', vd.due, 'date'])] : []),
+      ...(vc ? [K('ضريبة الفترة الحالية حتى اليوم', vc.net, 'money', null, 1, null, '#/reports?' + new URLSearchParams({ r: 'vat', from: vc.from, to: today() }), ['تستحق في', vc.due, 'date'])] : []),
+      K('هامش الربح', x.margin, 'pct', null, 0, null, '#/reports?' + q({ r: 'is' })), K('هامش الربح الإجمالي', x.gross_margin, 'pct', null, 0, null, '#/reports?' + q({ r: 'is' })), K('تكلفة الرواتب', x.payroll, 'money', x.payroll_prev, 1, null, '#/payroll'), K('الرواتب من الإيرادات', x.payroll_ratio, 'pct'),
+      K('النقد في البنك والصندوق', x.cash, 'money', x.cash_prev, 0, null, '#/reports?r=ledger&code=1120&' + q()), K('ذمم العملاء', x.ar, 'money', null, 0, null, '#/reports?r=ar&to=' + d.to), K('ذمم الموردين', x.ap, 'money', null, 0, null, '#/reports?r=ap&to=' + d.to), K('قيمة المخزون', x.inventory, 'money', null, 0, null, '#/items'),
+      K('عدد الموظفين', x.headcount, 'num', null, 0, null, '#/employees'), K('الإيراد لكل موظف', x.rev_per_emp, 'money')], notes,
       charts: [{ t: 'الإيرادات والمصروفات شهريا', bars: x.months.map(m => ({ label: mon(m.m), values: [m.revenue, m.expenses] })), series: ['الإيرادات', 'المصروفات'], f: 'money' }],
       tables: [{ t: 'الأداء الشهري', cols: [['الشهر'], ['الإيرادات', 'money'], ['المصروفات', 'money'], ['صافي الربح', 'money']], rows: x.months.map(m => [m.m, m.revenue, m.expenses, m.profit]) }] }); }
-  if (d.finance) { const x = d.finance, ag = a => [n0(a && a.d30), n0(a && a.d60), n0(a && a.d90), n0(a && a.over)];
-    S_.push({ k: 'finance', t: 'المالية', kpis: [K('ضريبة المخرجات', x.vat.output, 'money'), K('ضريبة المدخلات', x.vat.input, 'money'), K('صافي الضريبة المستحقة', n0(x.vat.output) - n0(x.vat.input), 'money'),
-      K('ذمم عملاء متأخرة أكثر من 90 يوما', ag(x.ar_aging)[3], 'money', null, 1), K('ذمم موردين متأخرة أكثر من 90 يوما', ag(x.ap_aging)[3], 'money', null, 1)],
+  if (d.finance) { const x = d.finance, ag = a => [n0(a && a.cur), n0(a && a.d30), n0(a && a.d60), n0(a && a.d90), n0(a && a.over)], vq = '#/reports?' + q({ r: 'vat' });
+    S_.push({ k: 'finance', t: 'المالية', kpis: [K('ضريبة المخرجات', x.vat.output, 'money', null, 0, null, vq), K('ضريبة المدخلات', x.vat.input, 'money', null, 0, null, vq), K('صافي الضريبة المستحقة', n0(x.vat.output) - n0(x.vat.input), 'money', null, 0, null, vq),
+      K('ذمم عملاء متأخرة أكثر من 90 يوما', ag(x.ar_aging)[4], 'money', null, 1, null, '#/reports?r=ar&to=' + d.to), K('ذمم موردين متأخرة أكثر من 90 يوما', ag(x.ap_aging)[4], 'money', null, 1, null, '#/reports?r=ap&to=' + d.to)],
       charts: [{ t: 'التدفق النقدي شهريا', bars: x.cash_flow.map(m => ({ label: mon(m.m), values: [m.in, m.out] })), series: ['داخل', 'خارج'], f: 'money' },
         { t: 'أكبر المصروفات', h: x.expense_accounts.slice(0, 10).map(a => ({ label: anNm(a), v: a.amount })), f: 'money' }],
-      tables: [{ t: 'المصروفات حسب الحساب', cols: [['الحساب'], ['الاسم'], ['المبلغ', 'money']], rows: x.expense_accounts.map(a => [a.code, anNm(a), a.amount]) },
-        { t: 'أعمار الذمم', cols: [['البيان'], ['حتى 30 يوما', 'money'], ['31–60', 'money'], ['61–90', 'money'], ['أكثر من 90', 'money']], rows: [[tr('ذمم العملاء'), ...ag(x.ar_aging)], [tr('ذمم الموردين'), ...ag(x.ap_aging)]] },
+      tables: [{ t: 'المصروفات حسب الحساب', cols: [['الحساب'], ['الاسم'], ['المبلغ', 'money']], rows: x.expense_accounts.map(a => [a.code, anNm(a), a.amount]), links: x.expense_accounts.map(a => '#/reports?' + q({ r: 'ledger', code: a.code })) },
+        { t: 'أعمار الذمم', cols: [['البيان'], ['لم تستحق بعد', 'money'], ['1–30 يوما', 'money'], ['31–60', 'money'], ['61–90', 'money'], ['أكثر من 90', 'money']], rows: [[tr('ذمم العملاء'), ...ag(x.ar_aging)], [tr('ذمم الموردين'), ...ag(x.ap_aging)]],
+          links: ['#/reports?r=ar&to=' + d.to, '#/reports?r=ap&to=' + d.to] },
         { t: 'التدفق النقدي', cols: [['الشهر'], ['داخل', 'money'], ['خارج', 'money'], ['الصافي', 'money']], rows: x.cash_flow.map(m => [m.m, m.in, m.out, n0(m.in) - n0(m.out)]) }] }); }
-  if (d.sales) { const x = d.sales;
-    S_.push({ k: 'sales', t: 'المبيعات', kpis: [K('المبيعات قبل الضريبة', x.total, 'money', x.total_prev, 0, col(x.months, 'total')), K('عدد الفواتير', x.count, 'num'), K('متوسط الفاتورة', x.count ? x.total / x.count : null, 'money'),
-      K('المرتجعات', x.returns, 'money', null, 1), K('المحصّل', x.collected, 'money')],
-      notes: x.total > 0 && x.customers.length ? [['حصة أكبر عميل من المبيعات', r2(x.customers[0].total / x.total * 100), 'pct', x.customers[0].total / x.total <= .3, 30]] : [],
+  if (d.sales) { const x = d.sales, sq = '#/sales?' + q(), net = n0(x.total) - n0(x.returns), netp = x.total_prev == null ? null : n0(x.total_prev) - n0(x.returns_prev), gm = RPX.margin(x.total, x.cost);
+    const sn = []; if (x.total > 0 && x.customers.length) sn.push(['حصة أكبر عميل من المبيعات', r2(x.customers[0].total / x.total * 100), 'pct', x.customers[0].total / x.total * 100 <= TG('top_customer'), TG('top_customer')]);
+    if (gm != null && TG('gross_margin') != null) sn.push(['هامش الربح الإجمالي للمبيعات', gm, 'pct', gm >= TG('gross_margin'), TG('gross_margin')]);
+    if (TG('net_sales_growth') != null && netp) { const gr = RPX.chg(net, netp); if (gr != null) sn.push(['نمو صافي المبيعات', gr, 'pct', gr >= TG('net_sales_growth'), TG('net_sales_growth')]); }
+    const mrow = r => [anNm(r), r.total, r.cost, n0(r.total) - n0(r.cost), RPX.margin(r.total, r.cost)];
+    S_.push({ k: 'sales', t: 'المبيعات', kpis: [K('المبيعات قبل الضريبة', x.total, 'money', x.total_prev, 0, col(x.months, 'total'), sq), K('صافي المبيعات بعد المرتجعات', net, 'money', netp, 0, null, sq),
+      K('هامش الربح الإجمالي', gm, 'pct', null, 0, null, '#/reports?' + q({ r: 'is' })), K('عدد الفواتير', x.count, 'num', null, 0, null, sq), K('متوسط الفاتورة', x.count ? x.total / x.count : null, 'money'),
+      K('المرتجعات', x.returns, 'money', null, 1, null, sq), K('المحصّل', x.collected, 'money', null, 0, null, '#/payments')],
+      notes: sn,
       charts: [{ t: 'المبيعات شهريا', bars: x.months.map(m => ({ label: mon(m.m), values: [m.total] })), series: ['المبيعات'], f: 'money' },
-        { t: 'أكبر العملاء', h: x.customers.map(c => ({ label: anNm(c), v: c.total })), f: 'money' }],
-      tables: [{ t: 'الأصناف الأكثر مبيعا', cols: [['الصنف'], ['الكمية', 'num'], ['المبلغ', 'money']], rows: x.items.map(i => [anNm(i), i.qty, i.total]) }] }); }
+        { t: 'أكبر العملاء', h: x.customers.map(c => ({ label: anNm(c), v: c.total, href: '#/sales?' + q({ party: c.id }) })), f: 'money' }],
+      tables: [{ t: 'الأصناف الأكثر مبيعا', cols: [['الصنف'], ['الكمية', 'num'], ['المبلغ', 'money']], rows: x.items.map(i => [anNm(i), i.qty, i.total]), links: x.items.map(i => '#/items') },
+        { t: 'هامش الربح حسب الصنف', cols: [['الصنف'], ['المبيعات', 'money'], ['التكلفة', 'money'], ['الربح الإجمالي', 'money'], ['الهامش', 'pct']], rows: x.items.map(mrow), links: x.items.map(i => '#/items') },
+        { t: 'هامش الربح حسب العميل', cols: [['العميل'], ['المبيعات', 'money'], ['التكلفة', 'money'], ['الربح الإجمالي', 'money'], ['الهامش', 'pct']], rows: x.customers.map(mrow), links: x.customers.map(c => '#/sales?' + q({ party: c.id })) },
+        { t: 'أقل الأصناف هامشا', cols: [['الصنف'], ['المبيعات', 'money'], ['التكلفة', 'money'], ['الربح الإجمالي', 'money'], ['الهامش', 'pct']], rows: (x.low_margin || []).map(mrow), links: (x.low_margin || []).map(i => '#/items') }] }); }
   if (d.supply) { const x = d.supply;
-    S_.push({ k: 'supply', t: 'المشتريات والمخزون', kpis: [K('المشتريات قبل الضريبة', x.purchases, 'money', x.purchases_prev, 1, col(x.months, 'total')), K('المدفوع للموردين', x.paid, 'money'), K('قيمة المخزون', x.stock_value, 'money'),
-      K('أصناف تحت حد الطلب', x.low_stock.length, 'num', null, 1), K('أصناف راكدة', x.slow.length, 'num', null, 1)],
+    S_.push({ k: 'supply', t: 'المشتريات والمخزون', kpis: [K('المشتريات قبل الضريبة', x.purchases, 'money', x.purchases_prev, 1, col(x.months, 'total'), '#/purchases?' + q()), K('المدفوع للموردين', x.paid, 'money', null, 0, null, '#/payments'), K('قيمة المخزون', x.stock_value, 'money', null, 0, null, '#/items'),
+      K('أصناف تحت حد الطلب', x.low_stock.length, 'num', null, 1, null, '#/demand'), K('أصناف راكدة', x.slow.length, 'num', null, 1, null, '#/predict/stock')],
       charts: [{ t: 'المشتريات شهريا', bars: x.months.map(m => ({ label: mon(m.m), values: [m.total] })), series: ['المشتريات'], f: 'money' },
-        { t: 'أكبر الموردين', h: x.suppliers.map(c => ({ label: anNm(c), v: c.total })), f: 'money' }],
+        { t: 'أكبر الموردين', h: x.suppliers.map(c => ({ label: anNm(c), v: c.total, href: '#/purchases?' + q({ party: c.id }) })), f: 'money' }],
       tables: [{ t: 'أصناف تحت حد الطلب', cols: [['الرمز'], ['الصنف'], ['الكمية', 'num'], ['حد الطلب', 'num']], rows: x.low_stock.map(i => [i.code, anNm(i), i.qty, i.reorder]) },
         { t: 'أصناف راكدة (بلا مبيعات في الفترة)', cols: [['الرمز'], ['الصنف'], ['الكمية', 'num'], ['القيمة', 'money']], rows: x.slow.map(i => [i.code, anNm(i), i.qty, i.value]) }] }); }
   if (d.hr) { const x = d.hr, p = x.payroll || {}, rs = Object.entries(x.leavers_by_reason || {}), lv = Object.entries(x.leave_days || {});
-    const notes = [['نسبة السعوديين', x.headcount ? r2(x.saudi / x.headcount * 100) : 0, 'pct', null], ['معدل الدوران في الفترة', x.turnover, 'pct', x.turnover <= 10, 10]];
+    // 0304: Nitaqat's weighted ratio (wage and category weights, as on the Nitaqat screen), not a raw count of Saudis
+    const notes = [['نسبة نطاقات (الموزونة)', x.nit_pct, 'pct', TG('saudi') == null ? null : n0(x.nit_pct) >= TG('saudi'), TG('saudi')], ['معدل الدوران في الفترة', x.turnover, 'pct', x.turnover <= TG('turnover'), TG('turnover')]];
     if (x.headcount && p.gross) notes.push(['متوسط تكلفة الموظف في الفترة', (n0(p.gross) + n0(p.employer_gosi)) / x.headcount, 'money', null]);
-    S_.push({ k: 'hr', t: 'الموارد البشرية', kpis: [K('عدد الموظفين', x.headcount, 'num', x.headcount_start), K('منضمون', x.joiners, 'num'), K('مغادرون', x.leavers, 'num', null, 1), K('معدل الدوران', x.turnover, 'pct', null, 1),
-      K('السعوديون', x.saudi, 'num'), K('النساء', x.female, 'num'), K('متوسط مدة الخدمة (سنة)', x.tenure, 'num'), K('أيام الغياب', x.absent_days, 'num', null, 1),
-      K('ساعات التأخير', x.late_hours, 'num', null, 1), K('ساعات العمل الإضافي', x.ot_hours, 'num'), K('إجمالي الرواتب', p.gross, 'money'), K('تأمينات المنشأة', p.employer_gosi, 'money'), K('الاستقطاعات', p.deductions, 'money')], notes,
+    S_.push({ k: 'hr', t: 'الموارد البشرية', kpis: [K('عدد الموظفين', x.headcount, 'num', x.headcount_start, 0, null, '#/employees'), K('منضمون', x.joiners, 'num', null, 0, null, '#/employees'), K('مغادرون', x.leavers, 'num', null, 1, null, '#/employees'), K('معدل الدوران', x.turnover, 'pct', null, 1),
+      K('نسبة نطاقات (الموزونة)', x.nit_pct, 'pct', null, 0, null, '#/nitaqat'), K('السعوديون (عدد)', x.saudi, 'num', null, 0, null, '#/nitaqat'), K('النساء', x.female, 'num'), K('متوسط مدة الخدمة (سنة)', x.tenure, 'num'), K('أيام الغياب', x.absent_days, 'num', null, 1),
+      K('ساعات التأخير', x.late_hours, 'num', null, 1, null, '#/att'), K('ساعات العمل الإضافي', x.ot_hours, 'num', null, 0, null, '#/att'), K('إجمالي الرواتب', p.gross, 'money', null, 0, null, '#/payroll'), K('تأمينات المنشأة', p.employer_gosi, 'money', null, 0, null, '#/payroll'), K('الاستقطاعات', p.deductions, 'money', null, 0, null, '#/payroll')], notes,
       charts: [{ t: 'أيام الإجازات حسب النوع', h: lv.map(([k, v]) => ({ label: ltn[k] || k, v })), f: 'num', donut: 1 }, { t: 'المغادرون حسب السبب', h: rs.map(([k, v]) => ({ label: tr(EOS_REASONS[k] || 'أخرى'), v })), f: 'num', donut: 1 }],
       tables: [{ t: 'الإجازات حسب النوع', cols: [['النوع'], ['الأيام', 'num']], rows: lv.map(([k, v]) => [ltn[k] || k, v]) },
         { t: 'المغادرون حسب السبب', cols: [['السبب'], ['العدد', 'num']], rows: rs.map(([k, v]) => [tr(EOS_REASONS[k] || 'أخرى'), v]) },
@@ -82,15 +110,18 @@ function anModel(d, lt) {
   return S_;
 }
 
-function anSectionHtml(s) {
+function anSectionHtml(s, cmpLbl) {
+  const pl = tr(cmpLbl || 'السابقة');
   const kpi = k => { const c = anChg(k.v, k.p), good = c == null ? null : (c >= 0) !== !!k.inv;
+    const sub = k.sub ? `<div class="small muted">${esc(tr(k.sub[0]))}: <span class="num">${esc(k.sub[2] === 'date' ? fdate(k.sub[1]) : anFmt(k.sub[1], k.f))}</span>${k.sub[2] !== 'date' && n0(k.sub[1]) ? ` · <span class="${(n0(k.v) >= n0(k.sub[1])) !== !!k.inv ? 'ok' : 'bad'}">${esc(r2((n0(k.v) - n0(k.sub[1])) / Math.abs(n0(k.sub[1])) * 100) + '%')}</span>` : ''}</div>` : '';
     // the trend line only when there is a trend (3+ periods with figures); «السابقة» only when the previous period had one
     const sp = (k.sp && k.sp.filter(v => n0(v) !== 0).length >= 3) ? `<div style="margin-top:6px">${sparkline(k.sp, good === false ? 'var(--bad)' : good ? 'var(--ok)' : 'var(--accent)')}</div>` : '';
-    return `<div class="card kpi"><div class="muted small">${esc(tr(k.l))}</div><div class="v num">${esc(anFmt(k.v, k.f))}</div>${k.p != null && n0(k.p) !== 0 ? `<div class="small ${good === false ? 'bad' : good ? 'ok' : 'muted'}">${c == null ? '' : (c >= 0 ? '▲ ' : '▼ ') + Math.abs(c) + '% '}<span class="muted">${esc(tr('السابقة'))}: <span class="num">${esc(anFmt(k.p, k.f))}</span></span></div>` : ''}${sp}</div>`; };
+    const tag = k.h ? `a href="${esc(k.h)}" title="${esc(tr('افتح ما وراء الرقم'))}"` : 'div';
+    return `<${tag} class="card kpi"><div class="muted small">${esc(tr(k.l))}${k.h ? ' <span class="muted">↗</span>' : ''}</div><div class="v num">${esc(anFmt(k.v, k.f))}</div>${k.p != null && n0(k.p) !== 0 ? `<div class="small ${good === false ? 'bad' : good ? 'ok' : 'muted'}">${c == null ? '' : (c >= 0 ? '▲ ' : '▼ ') + Math.abs(c) + '% '}<span class="muted">${esc(pl)}: <span class="num">${esc(anFmt(k.p, k.f))}</span></span></div>` : ''}${sub}${sp}</${k.h ? 'a' : 'div'}>`; };
   const chart = c => `<div class="card"><h2>${esc(tr(c.t))}</h2>${c.h ? (c.h.length ? (c.donut ? donut(c.h, v => anFmt(v, c.f)) : hbars(c.h, v => anFmt(v, c.f))) : `<p class="muted small">${esc(tr('لا توجد بيانات'))}</p>`)
     : c.bars.length ? barChart(c.bars.map(b => ({ label: b.label, values: b.values.map(v => Math.max(0, n0(v))) })), c.series.map((n, i) => ({ name: n, color: AN_C[i] })), { fmt: v => anFmt(v, c.f) }) : `<p class="muted small">${esc(tr('لا توجد بيانات'))}</p>`}</div>`;
   const table = t => `<div class="card"><h2>${esc(tr(t.t))}</h2>${t.rows.length ? `<div class="tw"><table><thead><tr>${t.cols.map(c => `<th${c[1] ? ' class="r"' : ''}>${esc(tr(c[0]))}</th>`).join('')}</tr></thead><tbody>
-      ${t.rows.map(r => `<tr>${r.map((v, i) => `<td${t.cols[i][1] ? ' class="r num"' : ''}>${esc(anFmt(v, t.cols[i][1]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="muted small">${esc(tr('لا توجد بيانات'))}</p>`}</div>`;
+      ${t.rows.map((r, ri) => `<tr>${r.map((v, i) => `<td${t.cols[i][1] ? ' class="r num"' : ''}>${i === 0 && t.links && t.links[ri] ? `<a href="${esc(t.links[ri])}">${esc(anFmt(v, t.cols[i][1]))}</a>` : esc(anFmt(v, t.cols[i][1]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="muted small">${esc(tr('لا توجد بيانات'))}</p>`}</div>`;
   const note = n => `<div style="margin:6px 0"><div class="row small" style="gap:8px"><span class="${n[3] === false ? 'bad' : n[3] ? 'ok' : 'muted'}">●</span><span style="flex:1">${esc(tr(n[0]))}</span><b class="num">${esc(anFmt(n[1], n[2]))}</b>${n[4] != null ? `<span class="muted" style="min-width:70px;text-align:end">${esc(tr('الهدف'))} <span class="num">${esc(anFmt(n[4], n[2]))}</span></span>` : ''}</div>${n[4] != null ? bullet(n[1], n[4], { fmt: v => anFmt(v, n[2]), good: n[3] }) : ''}</div>`;
   const notes = (s.notes || []).length ? `<div class="card"><h2>${esc(tr('مؤشرات تستحق الانتباه'))}</h2>${s.notes.map(note).join('')}</div>` : '';
   return `<section class="ansec" data-an="${s.k}"><h2 class="anh">${esc(tr(s.t))}</h2><div class="grid">${s.kpis.map(kpi).join('')}</div>${notes}
@@ -161,31 +192,35 @@ async function anPng(model, title, sub) {
 }
 
 VIEWS['#/analytics'] = async page => {
-  const p = new URLSearchParams(location.hash.split('?')[1] || ''), pre = p.get('p') || 'm';
+  const p = new URLSearchParams(location.hash.split('?')[1] || ''), pre = p.get('p') || 'm', cmp = p.get('c') === 'ly' ? 'ly' : 'prev';
   let [from, to] = pre === 'c' && p.get('f') && p.get('t') ? [p.get('f'), p.get('t')] : anPreset(pre);
-  const [d, lt] = await Promise.all([db.rpc('company_analytics', { p_company: S.cid, p_from: from, p_to: to }), LEAVE_TYPES().catch(() => [])]);
-  const model = anModel(d, lt), tab = model.some(s => s.k === p.get('tab')) ? p.get('tab') : (model[0] || {}).k;
-  const go = o => { const q = new URLSearchParams({ p: pre, ...(pre === 'c' ? { f: from, t: to } : {}), ...(tab ? { tab } : {}), ...o }); location.hash = '#/analytics?' + q; };
-  const title = tr('التحليلات') + ' · ' + S.company.name, sub = `${tr('الفترة')}: ${fdate(from)} – ${fdate(to)} · ${tr('مقارنة مع')} ${fdate(d.prev_from)} – ${fdate(d.prev_to)}`;
+  const [d, lt] = await Promise.all([db.rpc('company_analytics', { p_company: S.cid, p_from: from, p_to: to, p_cmp: cmp }), LEAVE_TYPES().catch(() => [])]);
+  const model = anModel(d, lt), tab = model.some(s => s.k === p.get('tab')) ? p.get('tab') : (model[0] || {}).k, cl = cmp === 'ly' ? 'العام الماضي' : 'السابقة';
+  const go = o => { const q = new URLSearchParams({ p: pre, ...(pre === 'c' ? { f: from, t: to } : {}), ...(tab ? { tab } : {}), ...(cmp === 'ly' ? { c: 'ly' } : {}), ...o }); location.hash = '#/analytics?' + q; };
+  const title = tr('التحليلات') + ' · ' + S.company.name, sub = `${tr('الفترة')}: ${fdate(from)} – ${fdate(to)} · ${tr(cmp === 'ly' ? 'مقارنة بنفس الفترة من العام الماضي' : 'مقارنة مع')} ${fdate(d.prev_from)} – ${fdate(d.prev_to)}`;
   const fn = ext => `waad-analytics-${from}_${to}.${ext}`;
   const P_ = [['m', 'هذا الشهر'], ['lastm', 'الشهر الماضي'], ['q', 'هذا الربع'], ['y', 'هذه السنة'], ['ly', 'السنة الماضية'], ['l12', 'آخر 12 شهرا'], ['c', 'فترة مخصصة']];
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('التحليلات'))}</h1><div class="muted small">${esc(sub)}</div></div>
       <div class="row"><select id="anp" style="width:auto">${P_.map(([k, l]) => opt(k, tr(l), pre)).join('')}</select>
+        <select id="ancm" style="width:auto" aria-label="${esc(tr('المقارنة مع'))}">${opt('prev', tr('مقارنة بالفترة السابقة'), cmp)}${opt('ly', tr('مقارنة بنفس الفترة من العام الماضي'), cmp)}</select>
+        ${has('owner', 'admin') ? `<button type="button" class="btn" id="antg">${esc(tr('أهداف المؤشرات'))}</button>` : ''}
         <span id="anc" class="row" ${pre === 'c' ? '' : 'hidden'}><input type="date" id="anf" value="${from}" style="width:auto"><input type="date" id="ant" value="${to}" style="width:auto"><button class="btn" id="ango">${esc(tr('عرض'))}</button></span></div></div>
     ${model.length ? `<div class="card row" style="gap:6px;flex-wrap:wrap"><b class="small">${esc(tr('تصدير'))}:</b>
         <button class="btn sm" data-ex="pdf">PDF</button><button class="btn sm" data-ex="xlsx">Excel</button><button class="btn sm" data-ex="csv">CSV</button><button class="btn sm" data-ex="doc">Word</button><button class="btn sm" data-ex="png">${esc(tr('صورة PNG'))}</button>
         <label class="small row" style="gap:4px;margin:0"><input type="checkbox" id="anall" checked style="width:auto">${esc(tr('كل الأقسام'))}</label></div>
       <div class="tabs" role="tablist" style="flex-wrap:wrap">${model.map(s => `<button class="tab ${s.k === tab ? 'on' : ''}" data-tab="${s.k}">${esc(tr(s.t))}</button>`).join('')}</div>
-      <div id="anbody">${model.map(s => anSectionHtml(s)).join('')}</div>`
+      <div id="anbody">${model.map(s => anSectionHtml(s, cl)).join('')}</div>`
     : `<div class="note">${esc(tr('لا توجد تحليلات متاحة لصلاحياتك.'))}</div>`}`;
   $$('[data-an]', page).forEach(x => x.hidden = x.dataset.an !== tab);
   $('#anp', page).onchange = ev => { if (ev.target.value === 'c') { $('#anc', page).hidden = false; return; } location.hash = '#/analytics?' + new URLSearchParams({ p: ev.target.value, ...(tab ? { tab } : {}) }); };
+  $('#ancm', page).onchange = ev => go({ c: ev.target.value });
+  if ($('#antg', page)) $('#antg', page).onclick = () => kpiTargetsDlg();
   $('#ango', page).onclick = () => { const f = $('#anf', page).value, t = $('#ant', page).value; if (!f || !t || t < f) return toast(tr('حدد الفترة')); go({ p: 'c', f, t }); };
   $$('[data-tab]', page).forEach(b => b.onclick = () => go({ tab: b.dataset.tab }));
   $$('[data-ex]', page).forEach(b => b.onclick = async () => {
     const sel = $('#anall', page).checked ? model : model.filter(s => s.k === tab), k = b.dataset.ex;
     try {
-      if (k === 'pdf') { toast(tr('تفتح نافذة الطباعة، اختر «حفظ بصيغة PDF»')); const box = document.createElement('div'); box.innerHTML = `<p class="muted small">${esc(sub)}</p>` + sel.map(anSectionHtml).join(''); return printBlock(box, title); }
+      if (k === 'pdf') { toast(tr('تفتح نافذة الطباعة، اختر «حفظ بصيغة PDF»')); const box = document.createElement('div'); box.innerHTML = `<p class="muted small">${esc(sub)}</p>` + sel.map(x => anSectionHtml(x, cl)).join(''); return printBlock(box, title); }
       if (k === 'xlsx') return anSave(xlsxBook(anFlat(sel)), fn('xlsx'));
       if (k === 'csv') return anSave(new Blob([anCsv(anFlat(sel))], { type: 'text/csv;charset=utf-8' }), fn('csv'));
       if (k === 'doc') return anSave(anWord(sel, title, sub), fn('doc'));
@@ -200,9 +235,9 @@ const DASH_P = [['m', 'هذا الشهر'], ['lastm', 'الشهر الماضي']
 async function dashSection(box, k, title) {
   if (k === 'branches') return dashBranches(box, title);
   if (k === 'group') return dashGroup(box, title);
-  const pre = LS.get('waad.odp') || 'y', [from, to] = anPreset(pre);
+  const pre = LS.get('waad.odp') || 'y', [from, to] = anPreset(pre), cmp = LS.get('waad.odc') === 'ly' ? 'ly' : 'prev';
   box.innerHTML = `<div class="muted small" style="margin:12px 0">${esc(tr('جاري التحميل'))}…</div>`;
-  const [d, lt] = await Promise.all([db.rpc('company_analytics', { p_company: S.cid, p_from: from, p_to: to }), LEAVE_TYPES().catch(() => [])]);
+  const [d, lt] = await Promise.all([db.rpc('company_analytics', { p_company: S.cid, p_from: from, p_to: to, p_cmp: cmp }), LEAVE_TYPES().catch(() => [])]);
   const all = anModel(d, lt), s = all.find(x => x.k === k), hrS = all.find(x => x.k === 'hr');
   // numbers two sections share: payroll and GOSI (HR and finance), medical insurance (HR and finance)
   let extra = null;
@@ -213,10 +248,12 @@ async function dashSection(box, k, title) {
       extra = extra ? Object.assign(extra, { kpis: extra.kpis.concat(kp) }) : { k: 'shared', t: 'التأمين الطبي', kpis: kp, notes: [], charts: [], tables: [] }; } }
   if (!box.isConnected) return;
   box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:${title ? '0' : '18px'} 0 6px">${title || `<h2 style="margin:0">${esc(tr(s ? s.t : 'نظرة عامة'))}</h2>`}
-      <div class="row" style="gap:6px"><select class="dashp" style="width:auto" aria-label="${esc(tr('الفترة'))}">${DASH_P.map(([x, l]) => opt(x, tr(l), pre)).join('')}</select><a class="btn sm" href="#/analytics?p=${pre}&tab=${k}">${esc(tr('التحليلات الكاملة والتصدير'))}</a></div></div>
+      <div class="row" style="gap:6px"><select class="dashp" style="width:auto" aria-label="${esc(tr('الفترة'))}">${DASH_P.map(([x, l]) => opt(x, tr(l), pre)).join('')}</select>
+        <select class="dashc" style="width:auto" aria-label="${esc(tr('المقارنة مع'))}">${opt('prev', tr('بالفترة السابقة'), cmp)}${opt('ly', tr('بنفس الفترة من العام الماضي'), cmp)}</select><a class="btn sm" href="#/analytics?p=${pre}&tab=${k}${cmp === 'ly' ? '&c=ly' : ''}">${esc(tr('التحليلات الكاملة والتصدير'))}</a></div></div>
     <div class="muted small" style="margin-bottom:6px">${fdate(from)} – ${fdate(to)}</div>
-    ${s ? anSectionHtml(Object.assign({}, s, { tables: [] })) : `<div class="note">${esc(tr('لا توجد تحليلات متاحة لصلاحياتك.'))}</div>`}${extra && extra.kpis.length ? anSectionHtml(extra) : ''}`;
+    ${s ? anSectionHtml(Object.assign({}, s, { tables: [] }), cmp === 'ly' ? 'العام الماضي' : 'السابقة') : `<div class="note">${esc(tr('لا توجد تحليلات متاحة لصلاحياتك.'))}</div>`}${extra && extra.kpis.length ? anSectionHtml(extra) : ''}`;
   $('.dashp', box).onchange = e => { LS.set('waad.odp', e.target.value); dashSection(box, k, title).catch(() => {}); };
+  $('.dashc', box).onchange = e => { LS.set('waad.odc', e.target.value); dashSection(box, k, title).catch(() => {}); };
   if (['exec', 'finance'].includes(k) && typeof depNote === 'function') { const dn = await depNote(to); if (dn && box.isConnected) { const dl = box.querySelector('.muted.small'); if (dl) dl.insertAdjacentHTML('afterend', dn); } }   // 0275
 }
 // which dashboards a person sees: the owner and admins all of them; otherwise the section they manage
@@ -472,4 +509,14 @@ async function dashGroup(box, title) {
   $('.dashp', box).onchange = e => { LS.set('waad.odp', e.target.value); dashGroup(box, title).catch(() => {}); };
   $('#gx', box).onclick = () => tablesXlsx($('#gbody', box), g.name + ' · ' + tr(vt) + ' ' + to);
   $('#gp', box).onclick = () => printBlock($('#gbody', box), g.name + ' · ' + tr(vt) + (v === 'bs' || v === 'tb' ? ' ' + tr('حتى') + ' ' + to : ' ' + from + ' – ' + to));
+}
+
+// «أهداف المؤشرات» (0304): the owner sets the company's own targets for the attention indicators; empty = no target (the defaults for
+// payroll 40%, largest customer 30% and turnover 10% apply only until the company sets its own)
+function kpiTargetsDlg() {
+  const cur = (S.company || {}).kpi_targets || {};
+  modal(tr('أهداف المؤشرات'), `<p class="muted small" style="margin-top:0">${esc(tr('ضع أهداف منشأتك: شركة خدمات أو مقاولات تختلف عن متجر. اترك الخانة فارغة لإلغاء الهدف.'))}</p>
+    <div class="fg">${AN_TG.map(([k, l, def]) => field(l, `<input type="number" name="${k}" min="0" max="1000" step="0.1" value="${esc(cur[k] != null ? String(cur[k]) : '')}" placeholder="${def == null ? '' : esc(tr('الافتراضي') + ' ' + def)}">`)).join('')}</div>`,
+    { ok: 'حفظ', onOk: async f => { const v = {}; AN_TG.forEach(([k]) => { if (f[k] !== '' && f[k] != null) v[k] = +f[k]; });
+      await db.rpc('kpi_targets_set', { p_company: S.cid, p: v }); S.company.kpi_targets = v; toast(tr('تم الحفظ')); route(); } });
 }

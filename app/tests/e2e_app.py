@@ -601,7 +601,7 @@ with sync_playwright() as pw:
 
     # ---------- HR reports ----------
     go(o, '#/hrreports'); o.wait_for_selector('text=حسب القسم'); t = o.inner_text('#page')
-    ok('المبيعات' in t and 'نسبة السعوديين' in t and 'انتهاء شهادة' in t, 'HR reports: departments, Saudization and certificate alerts')
+    ok('المبيعات' in t and 'نسبة نطاقات (الموزونة)' in t and 'انتهاء شهادة' in t, 'HR reports: departments, Nitaqat weighted ratio (0304) and certificate alerts')
 
     # ---------- attendance ----------
     for p_ in (o, e):
@@ -806,7 +806,7 @@ with sync_playwright() as pw:
         click(); p.wait_for_timeout(200)
         p.emulate_media(media='print')
         r = p.evaluate("""(()=>{const pa=document.getElementById('printarea'),lg=pa&&pa.querySelector('.ph-logo');
-          return [window.__pc, !!lg && lg.naturalWidth>0 && lg.getBoundingClientRect().height>0, getComputedStyle(document.getElementById('app')).display, (pa&&pa.innerText||'').slice(0,5000)]})()""")
+          return [window.__pc, !!lg && lg.naturalWidth>0 && lg.getBoundingClientRect().height>0, getComputedStyle(document.getElementById('app')).display, (pa&&pa.innerText||'').slice(0,40000)]})()""")
         if os.environ.get('SHOTS'): open(os.environ['SHOTS'] + '/print_' + name.replace(' ', '_') + '.pdf', 'wb').write(p.pdf(prefer_css_page_size=True, print_background=True))
         p.emulate_media(media='screen'); p.evaluate("window.print=window.__print;window.dispatchEvent(new Event('afterprint'))")
         ok(r[0] == 1 and r[1] and r[2] == 'none' and 'شركة وعد التجريبية' in r[3] and 'تاريخ الطباعة' in r[3], name + ' prints with the company logo and letterhead ' + str(r[:3]))
@@ -1022,8 +1022,17 @@ with sync_playwright() as pw:
     go(o, '#/myreports'); o.wait_for_selector('#rbn'); o.click('#rbn'); o.wait_for_selector('#dlg input[name=n]'); o.fill('#dlg input[name=n]', 'مبيعات الشهر'); o.select_option('#dlg select[name=ds]', 'sales_invoices'); o.select_option('#dlg select[name=sch]', 'weekly'); o.select_option('#dlg select[name=sh_h]', '9'); modal_ok(o); o.wait_for_timeout(900)
     ok(sql("select schedule || ':' || send_hour from report_defs where name = 'مبيعات الشهر'") == 'weekly:9', 'custom reports: a scheduled report keeps the frequency and the hour its user chose (0296)')
     o.wait_for_selector('#rbx'); ok(o.locator('#rbt tbody tr').count() >= 1, 'custom reports: a saved report of sales invoices runs')
-    with o.expect_download() as rbd: o.click('#rbx')
-    ok(rbd.value.suggested_filename.endswith('.xlsx'), 'custom reports: exported to Excel')
+    o.click('#rbx'); o.wait_for_selector('#dlg[open] [data-xf=xlsx]')
+    with o.expect_download() as rbd: o.click('#dlg [data-xf=xlsx]')
+    ok(rbd.value.suggested_filename.endswith('.xlsx'), 'custom reports: exported to Excel'); o.evaluate("document.getElementById('dlg').close()")
+    # 0304: grouping, totals and the status as a list in words
+    rbid = sql("select id from report_defs where name = 'مبيعات الشهر'")
+    sqlx(f"""update report_defs set filters = '{{"group":"party_id","sort":"total","dir":"desc","status":"posted"}}' where id = '{rbid}'""")
+    go(o, '#/myreports'); o.wait_for_selector('#rbn'); go(o, '#/myreports/' + rbid); o.wait_for_selector('#rbt')
+    ok('العدد' in o.inner_text('#rbt thead') and 'المجموع' in o.inner_text('#rbt'), 'custom reports (0304): grouped by customer with counts and a totals row')
+    o.click('#rbe'); o.wait_for_selector('#dlg[open] select[name=st]')
+    ok(o.input_value('#dlg select[name=st]') == 'posted' and 'مرحّلة' in o.inner_text('#dlg select[name=st]') and o.input_value('#dlg select[name=grp]') == 'party_id', 'custom reports (0304): the status is a list in words; grouping kept')
+    o.evaluate("document.getElementById('dlg').close()")
     go(o, '#/competencies'); o.wait_for_selector('#cmn'); o.click('#cmn'); o.wait_for_selector('#dlg input[name=n]'); o.fill('#dlg input[name=n]', 'خدمة العملاء'); modal_ok(o); o.wait_for_timeout(600)
     o.wait_for_selector('[data-cme]'); o.locator('[data-cme]').first.click(); o.wait_for_selector('#dlg [data-cmv]'); o.select_option('#dlg [data-cmv] >> nth=0', '4'); modal_ok(o); o.wait_for_timeout(600)
     ok(sql("select count(*) from employee_competencies where level = 4") == '1', 'competencies: HR rates an employee on the matrix')
@@ -1433,6 +1442,15 @@ with sync_playwright() as pw:
     o.uncheck('#anall'); fx2, _ = dlx('[data-ex=xlsx]'); ok(len(openpyxl.load_workbook(fx2).sheetnames) <= 4, 'export of the current tab only')
     o.check('#anall'); txt = print_check(o, lambda: o.click('[data-ex=pdf]'), 'analytics'); ok('المبيعات' in txt and 'الموارد البشرية' in txt and 'مقارنة الأقسام' in txt, 'PDF of all analytics sections')
     go(o, '#/analytics?p=c&f=2026-01-01&t=2026-03-31'); o.wait_for_timeout(800); ok('31' in o.inner_text('#page .head') and o.input_value('#anp') == 'c', 'custom period')
+    # 0304: the same period last year, figures that open their documents, «not due yet», gross margins, Nitaqat's weighted ratio, targets
+    go(o, '#/analytics?p=y&c=ly'); o.wait_for_selector('#anbody .kpi')
+    ok(o.input_value('#ancm') == 'ly' and 'العام الماضي' in o.inner_text('#page .head') and o.locator('[data-an=exec] a.card.kpi[href^="#/reports"]').count() >= 2, 'analytics (0304): compared with last year; the figures open the report behind them')
+    ok('لم تستحق بعد' in o.inner_text('[data-an=finance]') and 'هامش الربح حسب الصنف' in o.inner_text('[data-an=sales]') and 'نسبة نطاقات (الموزونة)' in o.inner_text('[data-an=hr]'),
+       'analytics (0304): receivables not yet due apart, gross margin by item, Nitaqat weighted ratio')
+    o.click('#antg'); o.wait_for_selector('#dlg[open] input[name=payroll_ratio]'); o.fill('#dlg input[name=payroll_ratio]', '35'); modal_ok(o); o.wait_for_timeout(900)
+    cid = o.evaluate('S.cid')
+    ok(sql(f"select kpi_targets->>'payroll_ratio' from companies where id='{cid}'") == '35', "analytics (0304): the owner sets the company's own indicator targets")
+    sqlx(f"update companies set kpi_targets = '{{}}' where id='{cid}'")
     go(e, '#/home'); go(e, '#/analytics'); e.wait_for_timeout(800)
     ok(e.locator('[data-an=exec]').count() == 0 and e.locator('[data-an=hr]').count() == 0, 'an employee sees no company analytics')
     # employee cannot reach finance even by URL
@@ -1881,7 +1899,7 @@ with sync_playwright() as pw:
     go(o, '#/reports?r=ar'); o.wait_for_timeout(900); ok('Al-Nakhla Est.' in o.inner_text('#page'), 'reports built by the database show English names too')
     go(o, '#/att/settings'); o.wait_for_timeout(900); ok('Morning shift' in o.inner_text('#page'), 'attendance settings show the shift English name')
     ok(any(c for c in o.inner_text('#page') if '\u0600' <= c <= '\u06ff'), 'names without an English version stay as typed')
-    go(o, '#/hrreports'); o.wait_for_timeout(500); ok('Saudization rate' in o.inner_text('#page'), 'HR reports in English')
+    go(o, '#/hrreports'); o.wait_for_timeout(500); ok('Nitaqat ratio' in o.inner_text('#page'), 'HR reports in English (0304: the Nitaqat weighted ratio)')
     # every screen fully in English: no Arabic left except data people typed (names, notes)
     ARX = re.compile(r'[؀-ۿ]+(?:[\s ]+[؀-ۿ]+)*')
     typed = set()
@@ -2417,6 +2435,9 @@ with sync_playwright() as pw:
     ok('k=month' in o.evaluate('location.hash') and o.locator('#rpbody [data-rt]').count() >= 5, 'interactive report: a chart column opens that period')
     o.select_option('#rpc', 'ly'); o.wait_for_selector('#rpbody [data-rt]'); o.wait_for_timeout(400)
     ok('c=ly' in o.evaluate('location.hash') and o.locator('#rpbody a.card.kpi[href]').count() >= 3, 'interactive report: compares with last year; each figure opens its screen')
+    o.click('#rpxl'); o.wait_for_selector('#dlg[open] [data-xf=xlsx]')
+    with o.expect_download() as rpx: o.click('#dlg [data-xf=xlsx]')
+    ok(rpx.value.suggested_filename.endswith('.xlsx'), 'interactive report (0304): exported to Excel, not only printed'); o.evaluate("document.getElementById('dlg').close()")
     o.click('#rpbody [data-rt=hr]'); o.wait_for_timeout(300)
     ok(o.locator('#rpsec .rpatt, #rpsec .card.ok').count() >= 1 and o.locator('#rpsec table').count() >= 1, 'interactive report: the HR tab has attention items and detail tables')
     go(o, '#/settings'); o.wait_for_selector('#zcard h2')
@@ -2460,6 +2481,8 @@ with sync_playwright() as pw:
     ok('28,000.00' in ask('كم نهاية خدمة موظف راتبه 8000 ريال وخدم 6 سنين'), 'assistant: six years of service are exactly six (5 × half a month + 1 × a month = 28,000; the trial got 28,044)')
     ok('المتأخرون اليوم' not in ask('مين العملاء المتأخرين في السداد؟'), 'assistant: overdue customers are not answered with late employees (departments trial)')
     ok('صافي الربح' in ask('كم صافي الربح هذه السنة؟') and 'البنك' in ask('كم رصيد البنك؟'), 'assistant: net profit and the bank balance from the books (departments trial)')
+    ok('نفس الفترة من العام الماضي' in ask('كم مبيعات الشهر الماضي مقارنة بنفس الشهر من السنة الماضية؟') and 'قبل الضريبة' in ask('كم المبيعات من 2026-01-01 الى 2026-03-31'),
+       'assistant (0304): a period in the question, and a comparison with last year')
     # a question in a worker's own language is matched to Rasheed's own question (the trial: about 1.5 of 25 understood)
     ok('السعوديون' in ask('What is our Saudization rate?') and 'على رأس العمل' in ask('कितने कर्मचारी हैं?') and 'المادة 109' in ask('年假有多少天？') and 'المتأخرون اليوم' in ask('Who is late today?'),
        'assistant: English, Hindi and Chinese questions are understood and answered')
