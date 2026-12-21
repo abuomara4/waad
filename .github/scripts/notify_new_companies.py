@@ -294,7 +294,7 @@ def push_notices():
         psql("insert into public.push_keys(id, public_key, private_pem) values (1, %s, %s) on conflict (id) do nothing" % (sqlq(pub), sqlq(v.private_pem().decode())))
         print('push: key pair created'); return
     vapid = Vapid01.from_pem(k['pem'].encode())
-    rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from (select * from public.push_due() union all select * from public.predict_push_due()) u limit 300) x"))
+    rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from (select * from public.push_due() union all select * from public.predict_push_due() union all select * from public.appr_push_due() union all select * from public.it_review_push_due()) u limit 300) x"))
     if not rows:
         print('push: none due'); return
     _, cmail = contact()
@@ -1270,6 +1270,14 @@ def renewal_jobs():
         try: f()
         except Exception as e: print('%s failed: %s' % (f.__name__, type(e).__name__))
 
+def housekeeping():
+    # 0303: sessions left idle beyond a company's limit end on the server; expired shared-document copies are cleared;
+    # scheduled access reviews start when due (idempotent: a company gets one per interval). Counts only (public logs).
+    for name, q in (('idle sessions ended', 'select public.idle_sessions_end()'), ('shared copies cleared', 'select public.doc_shares_sweep()'),
+                    ('access reviews started', 'select public.it_reviews_auto()')):
+        try: print('%s: %s' % (name, int(psql(q) or 0)))
+        except Exception as e: print('%s failed: %s' % (name, type(e).__name__))
+
 team()
 if not TEST:
-    purges(); link_mails(); remind(); support_team(); team_sales(); support_replies(); welcome(); nurture(); reports(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); team_contracts(); push_notices(); cs_sweep(); renewal_jobs(); approval_reminders(); webhooks(); report_schedules(); retention()
+    purges(); link_mails(); remind(); support_team(); team_sales(); support_replies(); welcome(); nurture(); reports(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); team_contracts(); housekeeping(); push_notices(); cs_sweep(); renewal_jobs(); approval_reminders(); webhooks(); report_schedules(); retention()

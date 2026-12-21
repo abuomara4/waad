@@ -1,4 +1,5 @@
 + أمر إنتاج	+ Production order
++ تمرين جديد	+ New drill
 + حقل	+ Field
 + سطر	+ Line
 + فئة	+ Category
@@ -22,6 +23,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 آخر أجر شامل	Last total wage
 آخر إرسال بالبريد	Last e-mailed
 آخر إصلاح	Last repair
+آخر إطلاق تلقائي	Last automatic launch
 آخر إهلاك	Last depreciation
 آخر اتصال	Last connection
 آخر اختبار	Last test
@@ -97,11 +99,13 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أبقه مفتوحا	keep it open
 أبكر بداية	Earliest start
 أبكر نهاية	Earliest finish
+أبلغ	Reported
 أبلغ الموظف صاحب العمل في	Employee told the employer on
 أبلغ دون ذكر اسمي	Report without giving my name
 أبلغ عن أي مخالفة أو سلوك غير نظامي	Report any violation or unlawful conduct
 أبلغ فورا ولا تحذف شيئا	Report it right away and do not delete anything
 أبلغنا عن أي كلمة غير واضحة	Tell us about any unclear word
+أبلغوا عنه	Reported it
 أبناء المواطنة	Children of a Saudi mother
 أبها	Abha
 أبيض	white
@@ -159,6 +163,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أجهزة غير ممتثلة	Non-compliant devices
 أجهزة مثبت عليها	Devices with it installed
 أجهزتي	My devices
+أجهزتي وجلساتي	My devices and sessions
 أجور إصلاح	Repair labour
 أجور إصلاح وصيانة	Repair and maintenance labour
 أجور الإصلاح على العميل	Repair labour charged to the customer
@@ -172,6 +177,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أحرف أو أكثر	characters or more
 أحرف على الأقل	characters minimum
 أحسنت	Well done
+أحسنت!	Well done!
 أحسنت، أجبت عن كل الأسئلة إجابة صحيحة.	Well done, you answered every question correctly.
 أحمر	Red
 أحيلت للمحكمة	Referred to court
@@ -211,6 +217,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أدخل التكاليف	Enter the costs
 أدخل التكلفة التقديرية	Enter the estimated cost
 أدخل التكلفة الشهرية	Enter the monthly cost
+أدخل التواريخ يدويا	Enter the dates manually
 أدخل الدفعة والمدة المتبقية والمعدل	Enter the payment, the months left and the rate
 أدخل الراتب الأساسي	Enter the basic salary
 أدخل الرقم الوظيفي	Enter the employee number
@@ -333,6 +340,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أرسل الطلب من صفحة الموقع بعد التحقق من أنك لست روبوتا	Send the application from the website page after the check that you are not a robot
 أرسل العرض المالي أولا ثم العرض الفني	Send the financial offer first, then the technical offer
 أرسل بالواتساب	Send on WhatsApp
+أرسل رابطا آمنا ينتهي بعد مدة	Send a secure link that expires after a set time
 أرسل رابطك لمنشأة تعرفها	Send your link to a company you know
 أرسل طلبك غدا أو تواصل معنا	send your application tomorrow or contact us
 أرسل له بيانات الدخول	Send them their sign-in details
@@ -535,6 +543,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أضف بنود العقد أولا	Add the contract items first
 أضف بنود العقد بكمياتها وأسعارها	Add the contract items with quantities and rates
 أضف بيانات تجريبية	Add sample data
+أضف تطبيقا جديدا الآن	Add a new app now
 أضف توقيع العميل أو صورة	Add the customer's signature or a photo
 أضف توقيع المستلم أو صورة التسليم	Add the receiver's signature or a delivery photo
 أضف حقلا واحدا على الأقل	Add at least one field
@@ -586,6 +595,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أضف موظفا جديدا أو انقل موظفيك من ملف إكسل	Add a new employee or bring your employees over from an Excel file
 أضف موقع العمل والوردية من	Add the work site and shift from
 أضف نتيجة رئيسية واحدة على الأقل	Add at least one key result
+أضف نطاقك أولا	Add your domain first
 أضف نظام وعد	Add the Waad system
 أضف نفسك كموظف	Add yourself as an employee
 أضف نموذج فحص أولا	Add an inspection template first
@@ -668,6 +678,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أعمار الذمم الدائنة	AP aging
 أعمار الذمم المدينة	AR aging
 أعمال	Business
+أعمال التقنية المرتبطة	Linked IT work
 أعمال الفترة	Work this period
 أعمال منفذة	Work done
 أعمال منفذة لم تُفوتر	work done, not yet billed
@@ -748,6 +759,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أقل رصيد في السيناريو المتشائم	Lowest balance in the pessimistic case
 أقل سعر للبند ولإجمالي العرض	lowest price per line and per offer total
 أقل سنوات خبرة	Minimum years of experience
+أقل طول	Minimum length
 أقل عدد أقساط لهذا المبلغ	Minimum installments for this amount
 أقل عدد نقاط للاستبدال	Minimum points to redeem
 أقل مؤهل	Minimum qualification
@@ -809,6 +821,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أكملها قبل الرفع	complete them before uploading
 أكيد	certainly
 أكّد الشروط أولا	Confirm the conditions first
+أكّد بيانات حسابك قبل إيقافه	Confirm your account details before it is suspended
 أكّد كل صلاحية يحتاجها الموظف لعمله	Confirm each access the employee needs for their work
 ألغاه الموظف	Cancelled by the employee
 ألغيت آخر	Cancelled in the last
@@ -895,6 +908,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أنشئه من شاشته المعتادة ليُرسل للاعتماد	create it from its usual screen to send it for approval
 أنظمة	systems
 أنهه وسجّل عقدا جديدا	end it and record a new one
+أنهِ أي جلسة لا تعرفها	End any session you do not recognise
 أنهِ الخدمة الآن من ملف الموظف	End the service now from the employee file
 أنهِ خدمته بدلا من ذلك	end his service instead
 أنواع إجازات المنشأة	Company leave types
@@ -914,6 +928,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أهلية إعادة التوظيف تُحدَّد عند انتهاء الخدمة	Rehire eligibility is set when the service ends
 أو	or
 أو أحدث	or later
+أو أخفِ هوية موظف سابق	Or anonymise a former employee
 أو أدخل المفتاح يدويا	or enter the key manually
 أو أدخل المفتاح يدوياً	or enter the key manually
 أو أرفق الدليل أولا	or attach the proof first
@@ -921,17 +936,21 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أو أصل منخفض القيمة	or a low-value asset
 أو أصناف يدويا	Or items by hand
 أو أن الفاتورة سُدّدت ولم يُسجَّل السداد	or the bill was paid and the payment was not recorded
+أو أنشئ ملف	Or create a file
 أو أنشئ منشأة جديدة	Or create a new company
 أو أي أداة لديكم	or any tool you use
+أو اتركه فارغا ليبقى حتى تسحبه	Or leave it empty to keep it until you withdraw it
 أو اختر الإبلاغ دون ذكر اسمك	or choose to report without your name
 أو اختر الشركة الشقيقة في بطاقة العميل أو المورد الموجود	or choose the sister company in an existing customer's or supplier's card
 أو اخترها مباشرة من قائمة الوردية في ملف الموظف والقسم وجدول الورديات	or choose one directly from the shift list in the employee file, department or roster
+أو اخرج من كل الأجهزة الأخرى دفعة واحدة	Or sign out of all other devices at once
 أو استوردها من ملف إكسل ثم ابدأ البيع من نقطة البيع	or import them from an Excel file, then start selling from the point of sale
 أو استوردهم من	or import them from
 أو اسم الطرف	Or the party's name
 أو اسم المالك	or the owner's name
 أو اسم المتدرب	or trainee name
 أو اسم المسؤول	Or the responsible person's name
+أو اطبعه	Or print it
 أو افتح المنشأة لتختار اشتراك ومدة	or open the company to choose a subscription and length
 أو اقترب من نافذة ثم أعد المحاولة	or move near a window and try again
 أو اكتب البيانات بنفسك	or type the details yourself
@@ -968,6 +987,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أو سنة معادة	or a repeated year
 أو سياساتكم الداخلية	or your internal policies
 أو شارك رابط المحادثة مباشرة	Or share the chat link directly
+أو صحح بياناته من ملفه	Or correct their data from their file
 أو صرف مخالصة نهائية خلال الشهر	or a final settlement paid during the month
 أو صور أو نص أو	or images, text or
 أو صورة	or an image
@@ -975,6 +995,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أو ضوابط البيانات أو الحوسبة السحابية أو	or data or cloud computing controls, or
 أو عند العداد	or at odometer
 أو غير سعوديين بلا إقامة أو رخصة عمل مسجلة	or non-Saudis with no iqama or work permit recorded
+أو غيّرها لتصبح قائمته الخاصة كاملة	Or change them to make it their own full list
 أو فروقات بأثر رجعي	or retroactive differences
 أو في مسير فروقات خارج الدورة	or in an off-cycle differences payroll
 أو قيدا متكررا شهريا	or a monthly recurring entry
@@ -1120,6 +1141,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أيام من تاريخ الولادة	days of the birth
 أيام من تقديمها	days of submitting it
 أيام من تقديمها فقط	days of submitting it
+أيام من موعدها	days before it is due
 أين	Where
 أين تذهب أموال المنشأة	Where the company's money goes
 أين وصلت	where it has reached
@@ -1180,6 +1202,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أُرفق مستند	Document attached
 أُزيل السبب	Cause removed
 أُزيل المستخدم	User removed
+أُزيل تطبيق المصادقة القديم	The old authenticator app was removed
 أُسقطت	Dropped
 أُسندت	Assigned
 أُشعر في	Notified on
@@ -1193,6 +1216,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أُضيف الصنف إلى ورقة الجرد	Item added to the count sheet
 أُضيف المتقدم مرشحا مع سيرته	The applicant was added as a candidate with the CV
 أُضيف المرشح للوظيفة	Candidate added to the job
+أُضيف رابط آمن ينتهي بعد	A secure link was added that expires after
 أُضيف شهر	Month added
 أُضيفت	Added
 أُضيفت البيانات التجريبية	Sample data added
@@ -1266,6 +1290,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أُنشئ حساب المحامي	The lawyer's account is ready
 أُنشئ حساب بهذا الاسم للتو من مكان آخر	An account with this name was just made elsewhere
 أُنشئ حساب بهذا الرقم للتو من مكان آخر	An account with this number was just created elsewhere
+أُنشئ حساب بهذا الرقم من مكان آخر	An account with this number was created from somewhere else
 أُنشئ منصب لهذا البند من قبل	A position was already created for this item
 أُنشئت	Created
 أُنشئت أو حُدّثت قواعد الاعتماد	Approval rules created or updated
@@ -1276,6 +1301,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أُنشئت النسخة التدريبية	The training copy was created
 أُنشئت مسودة مقالة في قاعدة المعرفة	Knowledge base article draft created
 أُنشئت مهام	Tasks created
+أُنهيت الجلسات	Sessions ended
+أُنهيت الجلسة	Session ended
 أُهلك	Depreciated
 أُهلك هذا الشهر	Depreciated this month
 أُودع في حساب	Deposited into
@@ -1286,7 +1313,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أُوقف الربط وحُذفت كلمة المرور	The link is off and the password deleted
 إأآ	إأآ
 إبقاء	Keep
+إبلاغ	Report
 إبلاغ التأمينات	GOSI report
+إبلاغ: رسالة مشبوهة	Report: suspicious message
 إتاوات	Royalties
 إتلاف	Deletion
 إتلاف أو تخلص	Destruction or disposal
@@ -1328,11 +1357,13 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إجازة وفاة الزوج	Husband's death leave
 إجازة وفاة قريب من الدرجة الأولى	Bereavement leave, first-degree relative
 إجازتي	My leave
+إجراء أمني	Security action
 إجراء الاختبار	Test procedure
 إجراء غير صحيح	Invalid action
 إجراء غير معروف	Unknown action
 إجراءات	Actions
 إجراءات الحماية	Security measures
+إجراءات جماعية	Bulk actions
 إجراءات مفتوحة	Open actions
 إجمالي	Total
 إجمالي الأجر الشهري	the gross monthly wage
@@ -1372,7 +1403,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إخراج من المخزون	Issue from stock
 إخفاء	Dismiss
 إخفاء الفريق	hide team
+إخفاء الهوية	Anonymise
 إخفاء كلمة المرور	Hide password
+إخفاء هوية موظف سابق	Anonymise a former employee
 إخلاء	Move out
 إخلاء الطرف	Clearance
 إخلاء الطرف غير مكتمل	Clearance is incomplete
@@ -1411,7 +1444,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إذا اقتضى تعديل ضريبة القيمة المضافة يصدر به إشعار دائن أو مدين وفق اللائحة التنفيذية لنظام ضريبة القيمة المضافة	If a VAT adjustment is required, a credit or debit note is issued under the Implementing Regulations of the VAT Law
 إذا اكتمل عدد الشواغر تُغلق الوظيفة تلقائيا	When all positions are filled, the opening closes automatically
 إذا اكتمل عدد الشواغر تُغلق الوظيفة تلقائياً	When all positions are filled, the opening closes automatically
+إذا انتظر الطلب عند مرحلة أكثر من هذه الأيام يستطيع من فوقها أن يقرر	If a request waits at a stage longer than this many days, the level above it can decide
 إذا انتهت العلاقة قبل استخدامها يُصرف للعامل أجرها	if employment ends before they are used, the worker is paid for them
+إذا انطبق أكثر من مسار يُطبّق الأدق	If more than one route applies, the most specific one is used
 إذا بدأ في اليوم التالي لنهاية العقد الحالي يُسجَّل تجديدا له	if it starts the day after the current one ends it is recorded as its renewal
 إذا بدأ في اليوم التالي لنهاية العقد الحالي يُسجَّل تجديداً له	if it starts the day after the current one ends it is recorded as its renewal
 إذا بلغ الأمر	If it reaches
@@ -1420,10 +1455,13 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إذا تغيّر النص صدر إصدار جديد ويُطلب إقرار جديد من الموظفين	If the text changes a new version is issued and staff are asked to acknowledge again
 إذا تغيّر النص يُطلب إقرار جديد من كل الموظفين	If the text changes, everyone must acknowledge again
 إذا توقف هذا العنصر يتأثر	If this configuration item stops, it affects
+إذا توقفت المهمة انتظر قليلا وأكمل الباقين	If the task stops, wait a little and finish the rest
 إذا تُرك الجهاز دون استخدام هذه المدة يخرج المستخدم تلقائيا ويدخل من جديد	If a device is left unused this long, the user is signed out and signs in again
 إذا تُركت فارغة يكون التذكير بعد	If left empty, the reminder comes after
 إذا حددت صلاحيات هنا فهي وحدها التي تُطبّق عليه	If you set permissions here, only these apply to him
 إذا حددت مدة أو باقة	If you set a length or a plan
+إذا حددت منشأتك مهلة خمول	If your company sets an inactivity timeout
+إذا حددت نطاق بريد منشأتك	If you set your company's e-mail domain
 إذا خُصم المبلغ فسيُثبت تلقائيا	If the amount was charged it will be recorded automatically
 إذا رُفض التظلم أو لم يُبت فيه خلال	If the grievance is rejected or not decided within
 إذا زاد عن	If above
@@ -1469,6 +1507,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إرسال الرمز لبريدي	Email the code to me
 إرسال الطلب	Send request
 إرسال العرض	Send the quote
+إرسال الكشف	Send statement
 إرسال بالبريد	Send by e-mail
 إرسال بالبريد من وعد	Send by email from Waad
 إرسال بضاعة	Send goods
@@ -1481,11 +1520,13 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إرسال للاعتماد	Send for approval
 إرسال للتالي	Send to next
 إرسال للصيانة	Send for repair
+إرسال للطرف الآخر	Send to the other party
 إرسال للعميل	Send to customer
 إرسال للعميل للاعتماد	Send to the customer for approval
 إرسال للمراجعة القانونية	Send for legal review
 إرسال للمطبخ	Send to kitchen
 إرسال للمعتمدين	Send to the approvers
+إرسال للمورد	Send to supplier
 إرسال لمديري	Send to my manager
 إرسال واتساب	Send on WhatsApp
 إرسال واتساب إلى	Send on WhatsApp to
@@ -1573,6 +1614,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إضافة تعليق	Add a comment
 إضافة تقييم	Add assessment
 إضافة جهاز	Add device
+إضافة رابط آمن	Add secure link
 إضافة رقم المستند	Add document number
 إضافة سؤال	Add a question
 إضافة طلب التنفيذ	Add the execution request
@@ -1694,6 +1736,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إعدادات المنشأة وبياناتها الرسمية	The company's settings and official details
 إعدادات المواعيد	Deadline settings
 إعدادات خدمة العملاء	Customer service settings
+إعدادات غير صحيحة	Invalid settings
 إعدادات للمنشأة	company settings
 إعدادات نقطة البيع	Point of sale settings
 إعفاء	Waive
@@ -1776,6 +1819,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إكمال	Completing
 إلا الجهاز الشخصي	except personal devices
 إلا في المخالصة النهائية حيث تُحسم الديون المستحقة بسبب العمل	except in the final settlement, where debts owed because of the work are deducted
+إلزام الإدارة بالتحقق بخطوتين ومهلة الخروج عند الخمول في	Require management to use two-step verification and an inactivity sign-out in
 إلزامي	Required
 إلزامي لكل من له صلاحيات غير الموظف	Compulsory for everyone with more than employee access
 إلزامية عند الإعادة	required when returning
@@ -1862,6 +1906,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إن ارتجع الشيك تعود المديونية	if the cheque bounces the debt comes back
 إن رضيت عن وعد	If you are happy with Waad
 إن سجّلت الحضور الآن تُحسب الوردية كلها تأخيرا	If you check in now, the whole shift counts as late
+إن فقدت الجوال تدخل بأحدها مرة واحدة ثم تضيف تطبيقا جديدا	If you lose your phone, sign in once with one of them, then add a new app
 إن كان العقد مجددا من قبل فاكتب	If the contract was renewed before, fill in
 إن كان العقد مجدداً من قبل فاكتب	If the contract was renewed before, fill in
 إن كان غير البريد	if not the e-mail
@@ -1916,8 +1961,11 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إنشاء حسابات الأنظمة حسب الوظيفة	Create system accounts for the job
 إنشاء خطة السنة	Create this year's plan
 إنشاء دخول	Create sign-in
+إنشاء دخول لعدة موظفين	Create sign-ins for several employees
 إنشاء دخول للموظف	Create employee sign-in
 إنشاء رابط جديد يوقف القديم	Creating a new link disables the old one
+إنشاء رموز جديدة	Create new codes
+إنشاء رموز جديدة يُلغي القديمة	Creating new codes cancels the old ones
 إنشاء طلب العروض	Create RFQ
 إنشاء فاتورة متكررة	Create a recurring invoice
 إنشاء كلمة مرور للتطبيق	Generate app password
@@ -1927,6 +1975,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إنفاق رأسمالي	Capital expenditure
 إنهاء	End
 إنهاء الجولة	End the tour
+إنهاء الحملة	End the drill
 إنهاء العقد	End the lease
 إنهاء العقد خلال فترة التجربة	End the contract during probation
 إنهاء المحادثة	End chat
@@ -2060,6 +2109,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اتركها فارغة لإلغائها	Leave empty to turn it off
 اتركها فارغة لعدم التحديد	leave empty for no limit
 اتركها فارغة للإبقاء على المحفوظة	Leave blank to keep the saved one
+اتركها كما هي ليبقى تابعا لوظيفته	Leave it as is to keep it following their job
 اتصال	Call
 اتصال بالهاتف	Phone call
 اتصال مرئي	video call
@@ -2117,6 +2167,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 احتُسبت الضريبة عكسيا	Tax reverse-charged
 احذف المستخدم بدلا منها	remove the user instead
 احذف المستخدم بدلاً منها	remove the user instead
+احذف دخول الموظف أولا إن وُجد	Delete the employee's sign-in first, if there is one
+احذف دخول الموظف من	Delete the employee's sign-in from
 احذف سند القبض أو الصرف أولا، أو أصدر إشعارا دائنا	delete the receipt or payment voucher first, or issue a credit note
 احذف ملفات لا تحتاجها أو تواصل مع وعد	Delete files you do not need or contact Waad
 احذفه وسجّله من جديد	delete it and log it again
@@ -2138,7 +2190,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 احفظ المستند	Save the document
 احفظ الملف بصيغة	save the file as
 احفظ رمز منشأتك	Save your company code
+احفظ ملف كلمات المرور في مكان آمن ثم احذفه بعد التوزيع	Keep the password file somewhere safe, then delete it after handing them out
 احفظ نوع الدفعة لهذا المورد	Remember the payment type for this supplier
+احفظ هذه الرموز العشرة الآن	Save these ten codes now
 احفظه الآن	Save it now
 احفظه بصيغة	save it as
 احفظه في النظام المرتبط	Save it in the connected system
@@ -2146,6 +2200,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 احفظه في مكان آمن ولا ترسله خارج المنشأة	keep it in a safe place and do not send it outside the company
 احفظه مباشرة	save it directly
 احفظه من جديد بصيغة	Save it again as
+احفظها في مكان آمن خارج الجوال	Keep them somewhere safe off your phone
 احمِ حسابك	Protect your account
 اختار منافسا	Chose a competitor
 اختبار	Test
@@ -2186,6 +2241,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اختر الدورة	Choose the cycle
 اختر الزميل	Choose the colleague
 اختر السبب الجذري للشكوى قبل إغلاقها	Choose the complaint's root cause before closing it
+اختر الشخص المحدد	Choose the named person
+اختر الشخص المعتمد من مستخدمي منشأتك	Choose the approver from your company's users
 اختر الصندوق أو البنك	Choose cash or bank
 اختر الصندوق أو البنك أو الرواتب المستحقة	Choose the cash box, the bank or accrued salaries
 اختر الصندوق أو البنك المستلم	Choose the receiving cash or bank account
@@ -2252,6 +2309,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اختر زميلا غيرك	Choose a colleague other than yourself
 اختر زميلا من المنشأة	Choose a colleague from the company
 اختر زميلا من منشأتك	Choose a colleague from your company
+اختر زميلا من منشأتك ينوب عنك في الاعتمادات	Choose a colleague in your company to approve on your behalf
 اختر سبب الصفر أو الإعفاء	Choose the zero-rate or exemption reason
 اختر سببا واحدا على الأقل	Choose at least one reason
 اختر سطر فاتورة المورد	Select supplier invoice line
@@ -2278,6 +2336,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اختر عمودا واحدا على الأقل	Choose at least one column
 اختر عميلا أو اكتب اسم الجهة	Choose a customer or type the organisation name
 اختر عميلاً أو اكتب اسم الجهة	Choose a customer or type the organisation name
+اختر غيرها	Choose another
 اختر فئة الإنفاق أو مركز التكلفة أو القسم	Choose a spend category, cost centre or department
 اختر فاتورة المورد ليصدر إشعار دائن	Choose the supplier invoice to issue a credit note
 اختر فاتورة شراء واحدة على الأقل	Choose at least one purchase bill
@@ -2365,12 +2424,14 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اخصم أجر الإجازة يدويا في المسير القادم	deduct the leave pay manually in the next payroll
 اخصم أجر الإجازة يدوياً في المسير القادم	deduct the leave pay manually in the next payroll
 ادخل بالبريد	sign in with e-mail
+ادخل برمز التحقق أولا	Sign in with the verification code first
 ادخل بوابة المكاتب برمز مكتبكم للرد	Sign in to the firms' portal with your firm code to reply
 ادخل بوابة فاتورة	Sign in to the Fatoora portal
 ادخل من	Sign in from
 ادخل من «دخول الإدارة» ببريدك	Sign in from «Management sign-in» with your e-mail
 ادعاء انتقام	Retaliation claims
 ادعهم من	invite them from
+ادعُ المسؤولين من ملف	Invite administrators from a file
 ادعُ منشأة	Invite a company
 ادعُ منشأة واحصل على شهر مجاني	Invite a company, get a free month
 ادفع اشتراكك بالبطاقة	Pay your subscription by card
@@ -2467,11 +2528,13 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 استخدم الاتصال بالهاتف أو الواتساب	Use a phone call or WhatsApp
 استخدم القالب	use the template
 استخدم بصمتك أو وجهك أو قفل جهازك	Use your fingerprint, face or device lock
+استخدم رمز استرداد	Use a recovery code
 استخدم سند القبض أو الصرف العادي	use the normal receipt or payment voucher
 استخدم كلمة المرور التي أعطتك إياها الموارد البشرية	use the password HR gave you
 استخدم كلمة المرور التي زودتك بها الموارد البشرية	use the password HR gave you
 استخدم كلمة مرور البريد أو كلمة مرور تطبيق إن كان المزود يوفرها	Use the mailbox password, or an app password if the provider offers one
 استخدم موقعي الحالي	Use my current location
+استخدمت كلمة المرور هذه من قبل	You have used this password before
 استخدمه	Use it
 استخدمها للعمل الإضافي الذي لم يُسجَّل في الحضور	Use this for overtime not recorded in attendance
 استدعاء مناوبة	On-call page
@@ -2589,6 +2652,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اسم البنك	Bank name
 اسم التابع	Dependant's name
 اسم التقرير	Report name
+اسم التمرين	Drill name
+اسم التمرين (لا يراه الموظفون)	Drill name (staff do not see it)
 اسم الجهاز	Device name
 اسم الجهاز في الشبكة	Hostname
 اسم الجهة	Organisation name
@@ -2755,6 +2820,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اطلب قبل	Order before
 اطلب مساحة إضافية	Ask for more space
 اطلب من العميل	Ask the customer
+اطلب من المالك تغيير بريدك	Ask the owner to change your e-mail
+اطلب من المرسل رابطا جديدا	Ask the sender for a new link
 اطلب من المرشح السيرة بصيغة	Ask the candidate for the CV as
 اطلب من الموارد البشرية إعادة تعيينها	ask HR to reset it
 اطلب من الموارد البشرية إعادة ربط الجهاز إذا غيّرت جوالك	ask HR to link your new phone if you changed it
@@ -2925,6 +2992,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 افتراضات المنشأة	Entity assumptions
 افتراضات غير صحيحة	Invalid assumptions
 افتراضي	default
+افتراضيا ترى الموارد البشرية والمالية كل الفروع	By default, HR and finance see all branches
 افتراضية	Default
 افتراضية لمن ليست له قائمة	Default for customers without a list
 افصل بفاصلة	separate with commas
@@ -2951,6 +3019,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اقرأ الدرس ثم أجب عن الاختبار	read the lesson, then answer the quiz
 اقرأني	Read me
 اكتب	Enter
+اكتب أحد رموز الاسترداد العشرة التي حفظتها عند تفعيل التحقق بخطوتين	Enter one of the ten recovery codes you saved when you turned on two-step verification
 اكتب أسباب التظلم	Write the grounds of the grievance
 اكتب اسم الإجازة	Enter the leave name
 اكتب اسم الباقة	Write the plan name
@@ -3029,6 +3098,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اكتب الموضوع والتفاصيل	Write the subject and details
 اكتب الميثاق أولا	Write the charter first
 اكتب النشاط	Enter the activity
+اكتب النطاق بالشكل	Enter the domain as
 اكتب الوصف	Write the description
 اكتب الوقائع والسؤال	Write the facts and the question
 اكتب الوقت الذي نسيت بصمته	Enter the time you forgot to punch
@@ -3090,6 +3160,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اكتب سبب السحب	Enter the reason for withdrawal
 اكتب سبب الشطب	Write the reason for the write-off
 اكتب سبب الطلب	Write the reason for the request
+اكتب سبب الطلب ومرجعه	Enter the reason for the request and its reference
 اكتب سبب العمل الإضافي	Write the reason for the overtime
 اكتب سبب العمل عن بعد	Write the reason for remote work
 اكتب سبب الهبوط والقيمة القابلة للاسترداد	Enter the reason for the impairment and the recoverable amount
@@ -3145,9 +3216,11 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اكتب نتيجة المراجعة	Enter the review result
 اكتب نتيجة المعالجة قبل الإغلاق	Write the outcome before closing
 اكتب نص الإعلان	Write the announcement text
+اكتب نص الرسالة	Enter the message text
 اكتب نص السياسة	Enter the policy text
 اكتب نص الشريط بالعربي	Write the bar text in Arabic
 اكتب نص الشريط بالعربية	Write the bar text in Arabic
+اكتب نطاق منشأتك	Enter your company's domain
 اكتب وجهة الرحلة	Enter the trip destination
 اكتب وش صار	Write what happened
 اكتب وصف البند	Describe the line
@@ -3365,6 +3438,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الأكل في مكان العمل أو غير المكان المعد له أو في غير أوقات الراحة	Eating at the workstation, outside the designated place or outside break times
 الأم	Mother
 الأمان	Security
+الأمان والدخول	Security and sign-in
 الأمر	Order
 الأمر غير موجود	Order not found
 الأمر ليس مفتوحا	The order is not open
@@ -3406,6 +3480,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الأيام غير صحيحة	The days are invalid
 الأيام من سجل الحضور	days come from attendance
 الإبلاغ	Notification
+الإبلاغ عن الرسالة المشبوهة دون فتح رابطها	Report the suspicious message without opening its link
 الإبلاغ عن حادث أمني	Report a security incident
 الإبلاغ قبل	Notify by
 الإبلاغ يتم من موقع التأمينات الاجتماعية وفي المدد التي يحددها نظامها ولوائحه	The report is made on GOSI's website within the periods its law and regulations set
@@ -3446,6 +3521,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الإجماليات	Totals
 الإحالات	Referrals
 الإحداثيات	Coordinates
+الإخفاء يستبدل الاسم بـ	Anonymising replaces the name with
 الإدارات المستهدفة	Targeted departments
 الإدارة	Administration
 الإدارة أو المسمى أو المدير أو الفرع أو الدرجة أو الأجر	the department, title, manager, branch, grade or pay
@@ -3486,6 +3562,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الإضافية	extra
 الإطار	Framework
 الإطار ليس في منشأتك	The framework is not in your company
+الإطلاق التلقائي للمراجعات	Automatic review launch
 الإعدادات	Settings
 الإعفاء للعقد قصير الأجل	The exemption is for a short-term lease
 الإعلان	Announcement
@@ -3624,6 +3701,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الاستخدام يهم المنشأة ذات التوريدات المعفاة فقط	Use matters only for businesses with exempt supplies
 الاستراحة	Break
 الاستشاري	the consultant
+الاستعجال	Urgency
 الاستقالة	resignation
 الاستقدام من الخارج	Recruitment from abroad
 الاستقطاع السنوي	Annual withholding
@@ -3861,6 +3939,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 البيانات التجريبية مضافة مسبقاً	Sample data has already been added
 البيانات الشخصية	Personal details
 البيانات المتأثرة	Data affected
+البيانات والتصدير	Data and export
 البيع الآجل لعميل مسجّل	A credit sale needs a registered customer
 البيع اليومي	Daily sales
 البيع بانتظار الاعتماد	The sale is waiting for approval
@@ -3898,6 +3977,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التاريخ	Date
 التاريخ المستهدف	Target date
 التاريخ الهجري	Hijri date
+التاريخ الهجري بجانب الميلادي في كل الشاشات والتقارير	Hijri date next to the Gregorian date on every screen and report
+التاريخ الهجري محسوب بتقويم أم القرى	The Hijri date is calculated with the Umm al-Qura calendar
 التاريخ بصيغة	Dates in the format
 التاريخ خارج فترة التدقيق	Date is outside the audit period
 التاريخ خارج نطاق التقويم الهجري المتاح	The date is outside the available Hijri calendar range
@@ -4061,6 +4142,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التصعيد	Escalation
 التصعيد إذا تأخر الاعتماد	Escalation if approval is late
 التصعيد عند مضي نسبة من الوقت	Escalate when a share of the time has passed
+التصعيد للمستوى الأعلى بعد	Escalate to the next level after
 التصميم	Design
 التصنيع	Manufacturing
 التصنيع لصلاحية المخزون أو المشتريات	Manufacturing is for stock or purchasing staff
@@ -4070,9 +4152,11 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التصنيف الرسمي في نطاقات من منصة قوى	The official Nitaqat rating comes from Qiwa
 التصنيف والمحتوى المحلي	Classification and local content
 التصنيف ونسبة المحتوى المحلي لتقارير الإنفاق المحلي الداخلية	Classification and local content percentage for internal local spend reports
+التصنيف يظهر أعلى المطبوعات وفي ملفات	The classification appears at the top of printouts and in files
 التصويت	Voting
 التصويت غير مفتوح	Voting is not open
 التصويت والقرارات بالتمرير	Voting and circular resolutions
+التطبيق	App
 التطور الوظيفي	Career growth
 التظلم	Grievance
 التظلم على جزاء صادر فقط	A grievance is only against an issued penalty
@@ -4118,10 +4202,13 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التغييرات لا تُحفظ	Changes are not saved
 التغييرات والأصول والأمن	Changes, assets and security
 التفاصيل	Details
+التفاصيل بالإنجليزية	Details in English
+التفاصيل بالعربية	Details in Arabic
 التفاصيل والتحقق	Details and verification
 التفصيل	Detail
 التفعيل	Activation
 التفويض	The delegation
+التفويض سنة على الأكثر	Delegation lasts one year at most
 التفويض لموظفي قسمك فقط	delegation is only for staff in your department
 التفييز	Visa issuance
 التقارير	Reports
@@ -4205,6 +4292,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التمديد حتى	Extension up to
 التمديد للتجربة أو الاشتراك فقط	Only a trial or a subscription can be extended
 التمديد يغيّر نهايتها في ملف الموظف	Extending moves its end in the employee file
+التمرين	Drill
+التمرين داخل وعد فقط	The drill stays inside Waad only
+التمرين داخل وعد فقط: لا يُرسل أي بريد ولا رسالة خارج النظام. يصل الإشعار إلى جرس الموظفين المختارين بنص يشبه الإشعارات المعتادة، ومن يفتحه يُسجَّل نقره ويرى درسا قصيرا، ومن يبلّغ عنه يُسجَّل تصرفه الصحيح. فريق التقنية لا يصله التمرين.	The drill stays inside Waad: no e-mail or message leaves the system. The notice reaches the chosen staff's bell looking like an ordinary notice; whoever opens it is recorded as a click and sees a short lesson, whoever reports it is recorded as doing the right thing. The IT team does not receive the drill.
 التمويل	Financing
 التميز	Excellence
 التنبيه	Alert
@@ -4230,6 +4320,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التواصل والبنك	Contact and bank
 التوافق مع بيئة العمل	Culture fit
 التوافق والأمان	Compliance & security
+التوثيق الكامل بصيغة	Full documentation in
 التوريد المتوقع	Expected delivery
 التوزيع	Allocation
 التوزيع الفعلي مقابل المستهدف	Actual vs target distribution
@@ -4435,6 +4526,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الحقل	Field
 الحقل الفارغ	An empty field
 الحقل الفارغ يعني التقدير الحالي لوعد	An empty field means Waad's current estimate
+الحقل مطلوب	This field is required
 الحقول	Fields
 الحقول المخصصة	Custom fields
 الحقول المعتمدة في نظام حماية الأجور	Wage Protection fields
@@ -4453,6 +4545,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الحوادث الكبرى	Major incidents
 الحوادث وإصابات العمل والإجراء التصحيحي لكل منها	Incidents and work injuries with the corrective action for each
 الحوادث والإصابات	Incidents and injuries
+الحوادث والصيانة	Incidents and maintenance
 الحوكمة	Governance
 الحوكمة والمخاطر والالتزام	Governance, risk and compliance
 الحوكمة ومجلس الإدارة	Governance and the board
@@ -4573,10 +4666,12 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الدرجة النهائية	Final score
 الدرجة الوظيفية	Job grade
 الدرجة غير موجودة	The grade does not exist
+الدرجة ليست في منشأتك	The grade is not in your company
 الدرجة من	Score out of
 الدرجة من متطلبات الوظيفة فقط	The score comes from the job's requirements only
 الدرجة نسبة الإجابات بنعم	The score is the share of yes answers
 الدرس	Lesson
+الدرس الذي يظهر بعد الفتح أو البلاغ	Lesson shown after opening or reporting
 الدروس المستفادة	Lessons learned
 الدعم	Support
 الدعم الشهري	Monthly support
@@ -4652,6 +4747,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الذمم والمطالبات	balances and claims
 الذمم والمقاصة	Receivables, payables and netting
 الذي ما زالت البضاعة عنده	that still holds the goods
+الذي يحدد شروطا أكثر	the one with more conditions
 الرؤية	Vision
 الرؤية بالإنجليزية	Vision in English
 الرئيس	Chair
@@ -4659,9 +4755,11 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الرئيسي	Main
 الرئيسية	Home
 الرابط	Link
+الرابط الآمن	Secure link
 الرابط خاص بالمرشح ويظهر مرة واحدة	The link is for the candidate only and is shown once
 الرابط صالح	The link is valid for
 الرابط غير صالح	The link is not valid
+الرابط غير صالح أو انتهت مدته	The link is invalid or has expired
 الرابط غير صحيح أو السجل غير موجود	The link is not valid or the record no longer exists
 الرابط غير موجود	The link does not exist
 الرابط يبدأ بـ	The link starts with
@@ -4703,6 +4801,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الربط مع فاتورة لمالك المنشأة أو مديرها	Linking to Fatoora is for the company owner or an admin
 الربط مع منصة فاتورة غير مفعّل	The link with the Fatoora platform is not enabled
 الربط والاعتراض عليه يُتابعان من	The assessment and its objection are tracked from
+الربط والفوترة الإلكترونية	Integrations and e-invoicing
 الربع	Quarter
 الربع الأول	First quarter
 الربع الثالث	Third quarter
@@ -4724,6 +4823,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الرد مطلوب قبل	Reply needed by
 الرد وخطة العمل	Reply and action plan
 الردود الجاهزة	Canned replies
+الرسائل والطباعة	Messages and printing
+الرسالة	Message
 الرسالة التي يذكر عنوانها مسمى وظيفة مفتوحة يُضاف صاحبها مرشحا لها	A message whose subject names an open job adds its sender as a candidate for it
 الرسالة لكل الموظفين	Message to all employees
 الرسالة من بريد موظف تفتح طلبا باسمه	An email from an employee's address opens a request in their name
@@ -4818,6 +4919,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الرمز السري للمتابعة	Secret key to follow up
 الرمز الموجود تُحدَّث بياناته من الخانات المعبأة فقط	An existing code is updated from the filled cells only
 الرمز غير صحيح أو انتهت صلاحيته	The code is wrong or has expired
+الرمز غير صحيح أو مستخدم من قبل	The code is wrong or has already been used
 الرمز مستخدم مسبقا	The code is already used
 الرمز مستخدم مسبقاً	The code is already used
 الرمز مطلوب	Code is required
@@ -4826,6 +4928,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الرمز والاسم مطلوبان	Code and name are required
 الرمز والاسم والوحدة والتصنيف والباركود وسعر البيع والشراء ونسبة الضريبة	Code, name, unit, category, barcode, sale and purchase price and VAT rate
 الرموز السرية للموظفين	Employees' PINs
+الرموز المتبقية	Codes left
 الروابط	Links
 الرواتب	payroll
 الرواتب الأساسية الحالية	Current basic salaries
@@ -4911,6 +5014,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 السبب غير موجود	Cause not found
 السبب والقيمة القابلة للاسترداد	Reason and recoverable amount
 السبب والوصف	Reason and description
+السبب ومرجع الطلب	Reason and request reference
 السبب ومصدر الطلب	Reason and source of the request
 السبت	Saturday
 السجائر الإلكترونية وسوائلها	E-cigarettes and their liquids
@@ -4918,6 +5022,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 السجل التجاري	Commercial registration
 السجل التجاري والرخص والشهادات وعقود الإيجار والتأمين	The commercial registration, licences, certificates, leases and insurance
 السجل التجاري والرخص والشهادات وعقود الإيجار والتأمين، وسيارات المنشأة, مع تنبيه قبل الانتهاء.	The commercial registration, licences, certificates, leases and insurance, and the company's vehicles, with an alert before expiry.
+السجل التجاري والرقم الضريبي في الترويسة	Commercial registration and VAT number in the header
 السجل التجاري والعنوان الوطني	The CR and national address
 السجل الفرعي	Sub-registration
 السجل المدني	Civil registry
@@ -5026,6 +5131,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الشحن	Freight
 الشحن والجمارك والتأمين على بضاعة مستوردة تُوزَّع على أصناف فواتير الشراء	Freight, customs and insurance on imported goods are spread over the items of the purchase bills
 الشخص أو المكتب	Person or firm
+الشخص المحدد	Named person
 الشخص المسؤول	Contact person
 الشدة	Severity
 الشراء وتسوية كميات المخزون	Purchasing and inventory quantity adjustments
@@ -5111,6 +5217,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الصلاحيات الخاصة تحل محل صلاحيات دوره في المالية والمخزون	Personal permissions replace the role's finance and inventory permissions
 الصلاحيات الخاصة لأي شخص تحل محل صلاحيات وظيفته	A person's own permissions replace their job's permissions
 الصلاحيات المفوّضة	Delegated permissions
+الصلاحيات المقبولة	Accepted permissions
 الصلاحيات وتقنية المعلومات	Access rights and IT
 الصلاحيات يحددها مالك المنصة	Permissions are set by the platform owner
 الصلاحية	Role
@@ -5231,6 +5338,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الطلبات المرتبطة	Linked tickets
 الطلبات المسندة لك للتوصيل	Orders assigned to you for delivery
 الطلبات وقسائم الراتب وملفه	requests, payslips and own profile
+الطول من	Length from
 الظهران	Dhahran
 العائد	Return
 العائد السنوي	Annual yield
@@ -5395,6 +5503,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 العنوان بالإنجليزي	Title in English
 العنوان بالإنجليزية	Title in English
 العنوان بالإنجليزية (اختياري)	Title in English (optional)
+العنوان بالعربية	Title in Arabic
 العهد	Custody
 العهد التي بحوزته	Custody items he holds
 العهد المسلّمة للموظف	Custody items held
@@ -5412,6 +5521,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 العودة إلى المنشأة الأصلية	Back to the original company
 العودة إلى منشأتي	Back to my company
 العودة المتوقعة	Expected return
+العودة للرئيسية	Back to home
+العيدان	The two Eids
 العينات من بيانات وعد	Samples from Waad's data
 العينة	Sample
 العُهد النقدية	Petty cash
@@ -5495,6 +5606,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الفترة تتداخل مع طلب عمل عن بعد سابق	The period overlaps an earlier remote-work request
 الفترة حتى	The period is up to
 الفترة حتى 3 سنوات	The period is up to 3 years
+الفترة سنة واحدة على الأكثر في كل مرة	One year at most each time
 الفترة شهرية إذا تجاوزت توريداتك الخاضعة للضريبة	The period is monthly if your taxable supplies exceeded
 الفترة طويلة	The period is too long
 الفترة غير المقفلة	unclosed period
@@ -5619,6 +5731,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 القاعة محجوزة في هذا الوقت	The room is booked at this time
 القاعدة	Rule
 القاعدة الرسمية السارية	Official rule in force
+القاعدة المانعة ترفض منح الصلاحية الثانية لمن يملك الأولى	A blocking rule refuses the second permission to anyone who has the first
 القاعدة النظامية لاعتماد القرار بالتمرير يحددها نظام المنشأة الأساسي	The company's articles of association set the rule for passing a circular resolution
 القاعدة غير موجودة	The rule does not exist
 القالب	Template
@@ -5654,9 +5767,11 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 القسط غير موجود	Instalment not found
 القسط مدفوع	The instalment is already paid
 القسم	Department
+القسم (فارغ = كل الموظفين)	Department (empty = all staff)
 القسم الجديد يُنشأ تلقائيا	a new department is created automatically
 القسم الجديد يُنشأ تلقائياً	a new department is created automatically
 القسم غير موجود	Department not found
+القسم ليس في منشأتك	The department is not in your company
 القسم يُكتب باسمه	Write the department by its name
 القضايا	Cases
 القضايا والجلسات	Cases and hearings
@@ -5930,6 +6045,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المتابعة كل	Follow up every
 المتابعة والإصدارات	Follow-up and releases
 المتاح	Available
+المتاح تطبيق المصادقة مع رموز الاسترداد	Available: authenticator app with recovery codes
 المتاح للإشعار	available for credit
 المتاح للتعزيز	available to top up
 المتبقي	Remaining
@@ -5954,6 +6070,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المتدربون	Trainees
 المتشائم	Pessimistic
 المتشائم والمتفائل	pessimistic and optimistic
+المتصفح لا يدعم تقويم أم القرى	This browser does not support the Umm al-Qura calendar
 المتطلب	Requirement
 المتطلب المتأثر	Requirement affected
 المتطلب ليس في منشأتك	The requirement is not in your company
@@ -5988,6 +6105,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المجموعة	Group
 المجموعة الضريبية	VAT group
 المجموعة ليست في منشأتك	The group is not in your company
+المجموعة والقائمة	Group and list
 المجهّز	Picked
 المحادثة	Conversation
 المحادثة التي تحتاج متابعة تتحول إلى تذكرة	A chat that needs follow-up becomes a ticket
@@ -6195,6 +6313,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المساحة الإضافية بمضاعفات	Extra space comes in steps of
 المسار	Route
 المسار الحرج	Critical path
+المسار بالترتيب	Route in order
 المسارات الوظيفية	Career paths
 المساعدة	Helpfulness
 المسافات لا تهم	spaces do not matter
@@ -6246,8 +6365,10 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المستند بالريال	The document is in riyals
 المستند جاهز	The document is ready
 المستند حتى	Documents up to
+المستند طويل جدا لملف	The document is too long for a file
 المستند غير موجود	Document not found
 المستند غير موجود أو ملغى	Document not found or void
+المستند فارغ	The document is empty
 المستند لا يخص هذا الطرف	The document does not belong to this party
 المستند لا يطابق نوع السند	The document does not match the voucher type
 المستند لا يطابق نوع الشيك	The document does not match the cheque type
@@ -6271,6 +6392,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المستهدف مطلوب ويختلف عن نقطة البداية	The target is required and must differ from the start
 المستهدفات بالساعات	Targets in hours
 المستهدفات من	Targets from
+المستهدفون	Targeted
 المستهلك	Used
 المستهلك والالتزامات	Consumed and commitments
 المستودع	Warehouse
@@ -6348,6 +6470,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المشروع غير موجود	Project not found
 المشروع غير موجود أو مغلق	The project does not exist or is closed
 المشروع فيه خطة	The project already has a plan
+المشروع ليس في منشأتك	The project is not in your company
 المشروعات تحت التنفيذ	Construction in progress
 المشطوب	Written off
 المشغول	Occupied
@@ -6841,6 +6964,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 النص أطول من أن يوضع في الرابط	The text is too long for a link
 النص الأصلي	Original text
 النص الذي سيوقّع عليه	The text to be signed
+النص الذي يُكتب تلقائيا عند إرسال مستند بالواتساب أو البريد	The text filled in automatically when a document is sent by WhatsApp or e-mail
 النص الرسمي	Official text
 النص المعدّل يصل إليكم للمراجعة	an edited text comes to you for review
 النص بالإنجليزي	Text in English
@@ -6890,6 +7014,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 النقل والبدلات والمستحقات السابقة والإضافي والمكافآت	transport, allowances, previous month's dues, overtime and bonuses
 النقل والشحن	Transport and shipping
 النماذج	Forms
+النماذج الإلكترونية	E-forms
 النماذج لمدراء المنشأة	Forms are for the company's managers
 النموذج	Form
 النموذج غير موجود	Template not found
@@ -7003,6 +7128,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الوكالة ملغاة أو منتهية ولا تُستخدم	The power of attorney is revoked or expired and cannot be used
 الوكالة منتهية في	The power of attorney expired on
 الوكيل	Agent
+الولاء	Loyalty
 الولادة	birth
 اليابان	Japan
 اليوم	Today
@@ -7095,6 +7221,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 انتهى حد الترجمة لهذا الشهر	This month's translation allowance is used up
 انتهى في	Ended on
 انتهى موعد الرد على هذا الطلب	The reply date for this request has passed
+انتهى هذا الإشعار	This notice has ended
 انتهى هذا الرابط أو أُلغي	This link has expired or was revoked
 انتهى هذا الرابط أو أُلغي. اطلب رابطا جديدا من المنشأة.	This link has expired or was revoked. Ask the company for a new link.
 انتهى ولم يُجدد	Ended, not renewed
@@ -7283,6 +7410,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بدأ إهلاك الأصل	Asset depreciation has started
 بدأ الاشتراك	Subscription started
 بدأ التقييم الفني	Technical evaluation started
+بدأ التمرين	Drill started
 بدأ العقد	The lease has started
 بدأ العقد من قبل	The lease has already started
 بدأت	Started
@@ -7300,6 +7428,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بداية الدورة	Term start
 بداية الساعات الأساسية	Core hours start
 بداية السجل	Start of the history
+بداية السطر	Line start
 بداية السنة	Start of year
 بداية السنة المالية	Financial year start
 بداية العقد	Contract start
@@ -7368,6 +7497,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بدون راتب	without salary
 بدون زيادة منذ سنتين	No raise for two years
 بدون سياسة	No policy
+بدون شعار	No logo
 بدون صلاحيات يرى اللوحة فقط	Without permissions they only view the panel
 بدون عنوان	no subject
 بدون فئة خاصة	No special category
@@ -7416,11 +7546,14 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بريد الدعم الفني	Support mailbox
 بريد العضو	Member e-mail
 بريد المنشأة أو الموارد البشرية	Company or HR e-mail
+بريد حسابك خارج نطاقات منشأتك	Your account e-mail is outside your company's domains
+بريد غير صحيح	Invalid e-mail
 بريد مايكروسوفت	Microsoft mail
 بريد مايكروسوفت لا يقبل كلمات مرور التطبيقات للقراءة	Microsoft mail does not accept app passwords for reading
 بريد مسجل	Registered mail
 بريد وواتساب	E-mail & WhatsApp
 بريدة	Buraydah
+بريدك ليس في هذه النطاقات	Your e-mail is not in these domains
 بريده	His e-mail
 بريده الإلكتروني	E-mail
 بريطاني	British
@@ -7493,6 +7626,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بعد المعايرة	After calibration
 بعد تحليلي	Analytic dimension
 بعد تحليلي غير صحيح	Invalid analytic dimension
+بعد تسجيل الطلب أعلاه	After the request above is recorded
 بعد تعديل راتب أو بدل بتاريخ سابق	after a salary or allowance is changed with a past date
 بعد تعيين فريق التدقيق لا يكتب سجلات التدقيق غيره	Once an audit team is named, only it writes audit records
 بعد تقديم الإقرار في بوابة الهيئة سجّله هنا	After filing the return on the ZATCA portal, record it here
@@ -7665,6 +7799,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بيانات البطاقة غير صحيحة	The card details are not valid
 بيانات التوزيع غير صحيحة	The distribution data is invalid
 بيانات الجدول لا تخص هذا القسم أو الفترة	The schedule data does not belong to this department or period
+بيانات الدخول	Sign-in details
 بيانات الرواتب الأساسية	Basic payroll data
 بيانات العقد غير صحيحة	Invalid lease terms
 بيانات الكفالة	Sponsorship details
@@ -7674,6 +7809,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بيانات الموظف المرسلة	Employee data sent
 بيانات تجريبية	Sample data
 بيانات دخول	Sign-in details for
+بيانات دخول الموظفين	Employee sign-in details
 بيانات دخولك لنظام وعد	Your Waad sign-in details
 بيانات شخصية	Personal data
 بيانات غير صحيحة	Invalid data
@@ -7726,6 +7862,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تأخر متوقع	Likely late
 تأخرت أول استجابة	First response overdue
 تأخرت المعالجة	Resolution late
+تأخرت مراجعة الصلاحيات	Access review overdue
 تأخروا عن العودة من السفر	Late returning from abroad
 تأخير	late
 تأسيس أو فرع	Incorporation or branch
@@ -7957,10 +8094,13 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تالفة	damaged
 تايلندي	Thai
 تبادل	Tabadul
+تبدأ	Starts
 تبدأ إجازة العدة من تاريخ الوفاة	Iddah leave starts on the date of death
 تبدأ الإجازة من تاريخ الواقعة أو بعده	The leave starts on or after the event date
 تبدأ المنشأة الجديدة فارغة باشتراكها الخاص	The new company starts empty with its own subscription
 تبدأ بعد انتهاء	Starts after
+تبدأ مراجعة جديدة لكل الصلاحيات تلقائيا عند حلول موعدها	A new review of all permissions starts automatically when it is due
+تبدأ مراجعة جديدة لكل الصلاحيات تلقائيا عند حلول موعدها، وتصل للمراجعين، ويُذكَّر المتأخر منهم بإشعار على جواله قبل الموعد بثلاثة أيام وكل يوم بعد تجاوزه.	A new review of all access starts by itself when due and reaches the reviewers; a late reviewer gets a phone notification three days before the due date and every day after it.
 تبدأ من تاريخ الوفاة ولا تقل عن	Starts on the date of death and is not less than
 تبديل الورديات	Shift swaps
 تبديل الورديات بانتظار اعتمادك	Shift swaps waiting for your approval
@@ -7989,6 +8129,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تتجاوز قيمة العقد	exceed the contract value
 تتحدث تلقائيا كل	Refreshes itself every
 تتضمن بيانات حساسة	Includes sensitive data
+تتطلب حرفا كبيرا وصغيرا ورقما ورمزا	Requires an upper-case letter, a lower-case letter, a number and a symbol
 تتغير بنود العقد بعده بأمر تغيير يوافق عليه العميل	after it, contract items change by a change order the customer approves
 تتغير شروط عقده بأمر تغيير	its contract terms change through a change order
 تتغير مع الكمية	moves with quantity
@@ -8091,6 +8232,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تحديث بيانات لدى جهة	Data update with an authority
 تحديث جماعي من	Bulk update from
 تحديث للموظفين	Update for employees
+تحديث مطلوب	Update required
+تحديث مطلوب: أكّد بيانات حسابك قبل إيقافه	Update required: confirm your account details before it is suspended
 تحديث من بيانات وعد	Refresh from Waad's data
 تحديث موجود	Update existing
 تحديثات متأخرة	Overdue updates
@@ -8132,6 +8275,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تحقق من الكمية والسعر	Check the quantity and price
 تحقق من بنود أمر التغيير	Check the change order items
 تحقق من شروطها ومن طريقة عرضها في نموذج الإقرار	Check its conditions and how it is reported in the return form
+تحقق من مدة الحفظ النظامية قبل الإخفاء	Check the legal retention period before anonymising
 تحقق منه في منصة صحة	verify it on the Seha platform
 تحقق منها في نظام حماية البيانات الشخصية ولائحته التنفيذية على موقع سدايا قبل الاعتماد عليها	verify them in the Personal Data Protection Law and its implementing regulation on SDAIA's website before relying on them
 تحقق هاتفيا من المورد على رقم معروف لديك قبل الاعتماد	Call the supplier on a number you already know before approving
@@ -8234,6 +8378,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تذكرة سفر	Travel ticket
 تذكير	Remind
 تذكير العميل	Customer reminder
+تذكير بالسداد	Payment reminder
 تذكير بفواتير مستحقة	Reminder of invoices due
 تذكير عبر واتساب	WhatsApp reminder
 تذكير: طلب متأخر بانتظار اعتمادك	Reminder: a late request is waiting for your approval
@@ -8422,6 +8567,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تصحيح أو تسوية في الإقرار	Correction or adjustment in the return
 تصحيح الحضور واعتماد الإضافي	Correct attendance and approve overtime
 تصحيح بعد الاعتماد	Post-approval correction
+تصحيح بياناته	Correct their data
 تصحيح خطأ في فترة سابقة	Correct an error in a prior period
 تصحيح فترة سابقة	Prior-period correction
 تصحيح يوم	Correct a day
@@ -8439,16 +8585,23 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تصدير الأقسام	Export departments
 تصدير البيانات بطلب المالك	Export data at the owner's request
 تصدير البيانات لمالك المنشأة فقط	Only the company owner can export the data
+تصدير الفترة كاملة	Export the whole period
 تصدير القيود	Export entries
 تصدير الموظفين	Export employees
+تصدير بيانات	Export data
 تصدير بيانات المنشآت بطلب المالك	Exporting company data at the owner's request
 تصدير بيانات المنشآت لمالك منصة وعد فقط	Exporting company data is for the Waad platform owner only
 تصدير بيانات المنشأة	Export company data
 تصدير بيانات المنشأة بطلب المالك	Export the company data at the owner's request
 تصدير بيانات المنشأة بموافقة المالك	Export the company data with the owner's approval
 تصدير بيانات المنشأة…	Export the company data…
+تصدير بيانات بطلب صاحبها	Export data at the data subject's request
+تصدير بيانات شخص	Export a person's data
 تصدير خدمات	Export of services
 تصدير سلع	Export of goods
+تصدير كل الصفوف	Export all rows
+تصدير كل بياناته	Export all their data
+تصدير وطباعة	Export and print
 تصرف عقاري	Real estate transaction
 تصريح	Permit
 تصريح الحج	Hajj permit
@@ -8464,6 +8617,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تصنيع	Manufacturing
 تصنيف	Category
 تصنيف الخطورة	Risk tier
+تصنيف المطبوعات والملفات	Classification of printouts and files
 تصويت إلكتروني	Electronic vote
 تصويت مفتوح	Open vote
 تصوير الفاتورة	Photograph the invoice
@@ -8503,6 +8657,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تظهر في التنبيهات قبل	Shown in alerts before
 تظهر في الفواتير والخطابات	they appear on invoices and letters
 تظهر في المطبوع	shown on the printout
+تظهر في صفحة الحالة العامة لآخر	Shown on the public status page for the last
 تظهر في صفحة الوظائف	shows on the careers page
 تظهر في صفحة الوظائف العامة ويمكن التقديم عليها	Shows on the public careers page and accepts applications
 تظهر قسيمتك كل شهر بعد اعتماد الرواتب	Your payslip appears each month once payroll is approved
@@ -8591,9 +8746,11 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تعديل قائمة الأسعار	Edit price list
 تعديل قاعدة	Edit rule
 تعديل قاعدة التوزيع	Edit allocation rule
+تعديل قالب	Edit template
 تعديل قالب البنك	Edit the bank template
 تعديل كمية أو سعر بند قائم	Change the quantity or rate of an existing item
 تعديل مركز تكلفة	Edit cost center
+تعديل مسار خاص	Edit custom route
 تعديل مستخدم	Edit user
 تعديل مستند	Edit document
 تعديل مستودع	Edit warehouse
@@ -8610,11 +8767,14 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تعديلات أخرى	Other adjustments
 تعديلات أخرى على الربح	Other adjustments to profit
 تعديلات المخصصات	Provision adjustments
+تعدّل نص الرسالة لكل نوع مستند ولغة من	You can edit the message text for each document type and language from
 تعذر إنجازها	Could not be done
+تعذر إنشاء	Could not create
 تعذر التأكد من الدفع الآن	The payment could not be confirmed right now
 تعذر التسليم	Delivery failed
 تعذر النسخ	Copy failed
 تعذر الوصول إلى الخادم	Could not reach the server
+تعذر تجهيز المستند	Could not prepare the document
 تعذر تحميل نموذج الدفع	The payment form could not be loaded
 تعذرت	Failed
 تعذرت قراءة الملف	The file could not be read
@@ -8718,6 +8878,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تغيير في التقدير يُطبق من الشهر القادم دون تعديل ما سبق	A change in estimate applied from next month without restating prior periods
 تغيير قياسي	standard change
 تغيير كلمة المرور	Change password
+تغيير من خادم وعد أو قاعدة البيانات دون شاشة	A change from Waad's server or the database without a screen
 تغييرات أخرى على نفس العناصر في نفس الوقت	Other changes to the same items at the same time
 تغييرات الحساب البنكي	Bank account changes
 تغييرات تنظيمية قيد الدراسة	Regulatory changes under study
@@ -8831,11 +8992,13 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تقنية	Technology
 تقنية المعلومات	IT
 تقنية المعلومات من باقة	IT starts in the plan
+تقويم أم القرى	Umm al-Qura calendar
 تقويم الإجازات	Leave calendar
 تقويم الامتثال	Compliance calendar
 تقويم الامتثال والمواعيد القانونية	Compliance and legal calendar
 تقويم التغييرات وفترات التجميد	Change calendar and freeze periods
 تقويم عقود العمل	Employment contracts' calendar
+تقييد الموارد البشرية والمالية بفروعهم	Limit HR and finance to their branches
 تقييم	Review of
 تقييم أداء منخفض	Low performance review
 تقييم الأثر	Impact assessment
@@ -8947,6 +9110,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تلقائي	automatic
 تلقائي حسب النسبة	Automatic by ratio
 تلقائي في نقطة البيع	Automatic at the POS
+تلقائي مع اعتماد الإجازة	Automatic when the leave is approved
 تم	Done
 تم إخلاء الطرف	Cleared
 تم إنشاء الحساب	Account created
@@ -9008,6 +9172,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تم حلها	Resolved
 تم ربط حسابك بسجلك	Your account is now linked to your record
 تم قبول العرض	the quotation is accepted
+تمارين التصيّد	Phishing drills
 تمارين حان موعدها	Exercises due
 تمت	Done
 تمت إضافة العضو	Member added
@@ -9030,6 +9195,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تمر على سلسلة الموافقات بالترتيب	Goes through the approval chain in order
 تمر كل إضافة بفحوصات النظام نفسها وتُسجَّل باسم من أنشأ المفتاح	Every addition goes through the system's own checks and is recorded under the key's maker
 تمرين	Exercise
+تمرين تصيّد جديد	New phishing drill
+تمرين جديد	New drill
 تمرين كامل	Full exercise
 تمرين نظري	Tabletop exercise
 تمزيق أو إتلاف إعلانات أو بلاغات إدارة المنشأة	Tearing or damaging management notices or announcements
@@ -9053,6 +9220,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تنتقل رسائل هذه التذكرة إلى التذكرة الرئيسية وتُغلق هذه وتشير إليها	This ticket's messages move to the main ticket; this one is closed and points to it
 تنتهي	Expiring:
 تنتهي التجربة	Trial ends
+تنتهي الجلسة المتروكة على الخادم أيضا	An abandoned session also ends on the server
 تنتهي الحماية	Protection ends
 تنتهي الشهادة في	Certificate expires on
 تنتهي الصلاحية في	Access ends on
@@ -9068,12 +9236,15 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تنتهي قريبا أو انتهت	Ending soon or ended
 تنحذف من السجل والإيرادات	It is removed from the record and revenue
 تنزيل	Download
+تنزيل الرموز والرسائل	Download codes and messages
 تنزيل القالب	Download template
 تنزيل القالب بأسماء الموظفين	Download template with employees
 تنزيل الملف	Download file
 تنزيل برنامج الربط	Download the connector
+تنزيل بيانات الدخول	Download sign-in details
 تنزيل بيانات الموظفين للخبير الاكتواري	Download employee data for the actuary
 تنزيل قائمة الموظفين للجهاز	Download the employee list for the device
+تنزيل ملف	Download file
 تنطبق القواعد على	Rules apply to
 تنطبق على الأصناف	Applies to items
 تنظيم القطاع	Sector regulation
@@ -9081,6 +9252,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تنفيذ	Complete
 تنفيذ أمر الإنتاج	Complete the production order
 تنفيذ الصيانة	Record maintenance
+تنفيذ طلبات أصحاب البيانات	Handle data subject requests
 تنقصه ميزة نحتاجها	It lacks a feature we need
 تنقفل كل الأقسام لين تعيد تفعيلها	All modules close until you reactivate it
 تنقلات	transport
@@ -9270,6 +9442,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تُطبَّق فقط إذا زاد المبلغ أو عدد أيام الإجازة عن الحد	applies only when the amount or the leave days exceed the limit
 تُطبّق الزيادات في تاريخ سريانها أو بعده	Raises are applied on or after their effective date
 تُطبّق المراجعة بعد اعتمادها	The review is applied after approval
+تُطبّق عند اختيار كلمة مرور جديدة أو تغييرها لكل مستخدمي منشأتك	Applies to all your company's users when choosing or changing a password
 تُعامل ثابتة	treated as fixed
 تُعبأ الحقول فقط	only the fields are filled
 تُعبّأ تلقائيا من النظام	Filled in from the system
@@ -9315,6 +9488,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تُنشر المسودة بعد اعتماد كل المعتمدين	The draft is published once every approver approves
 تُنص فترة التجربة صراحة في العقد	The probation period is stated explicitly in the contract
 تُنقل البيانات خارج المملكة	Data is transferred outside the Kingdom
+تُنهى كل جلسات حسابك ما عدا هذا الجهاز	All your account's sessions end except this device
 تُوسم بها بنود الإيرادات والمصروفات في الفواتير والقيود	used to tag revenue and expense lines in invoices and entries
 ثابتة	Fixed
 ثانوي	Secondary
@@ -9332,6 +9506,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ثم	then
 ثم أعد المحاولة	then try again
 ثم أغلقه لترى الأجهزة التي لم يُعثر عليها	then close it to see devices not found
+ثم أنشئ رموز الاسترداد	Then create the recovery codes
 ثم اجعله إلزاميا	then make it compulsory
 ثم اختبار تُصحَّح إجاباته على الخادم	then a quiz marked on the server
 ثم اختر الأصناف المعروضة من شاشة الأصناف	then choose the items to show from the items screen
@@ -9357,7 +9532,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ثم النقد المدفوع والمقبوض فعلا للأنشطة الاستثمارية والتمويلية حسب ربط الحسابات بالبنود	Then cash actually paid and received for investing and financing activities per account-to-line mapping
 ثم النوع	then the type
 ثم بالتناوب أو للأقل تذاكر مفتوحة	then round robin or the fewest open tickets
+ثم تابع نسبة من فتحها ومن أبلغ عنها في كل تمرين	Then track the share who opened it and who reported it in each drill
 ثم تتوقف الأقسام وتبقى بياناتك محفوظة	then the departments stop and your data stays saved
+ثم تضيف تطبيق مصادقة جديدا	Then you add a new authenticator app
 ثم تفتح لفريق التقنية بخطواتها	then it opens for the IT team with its steps
 ثم تكمله من هنا بنفس السلة	then you complete it here with the same cart
 ثم تُربط بفاتورة الشراء المرحّلة	then it is linked to the posted purchase bill
@@ -9420,7 +9597,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 جارية	In progress
 جارٍ	Active
 جارٍ احتساب المسير	Calculating the payroll
+جارٍ الإرسال	Sending…
 جارٍ الإرسال إلى زاتكا	Sending to ZATCA
+جارٍ الإنشاء	Creating…
 جارٍ التحميل	Loading
 جارٍ تجهيز القارئ أول مرة	Preparing the reader (first time)
 جارٍ قراءة الفاتورة	Reading the invoice
@@ -9601,6 +9780,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حادث وشيك دون إصابة	Near miss, nobody hurt
 حادث يمس بيانات شخصية لم يُبلّغ عنه	Personal data incident not yet reported
 حادثة	Incident
+حادثة أو صيانة	Incident or maintenance
 حادثة تسرب	Data breach
 حاسب محمول	Laptop
 حاسب محمول (لابتوب)	Laptop
@@ -9687,6 +9867,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حجم الملصق	Label size
 حجم الملف أكبر من	File is larger than
 حجم المنشأة	Company size
+حجم الورق	Paper size
 حجوزات القاعات	Room bookings
 حجوزات في نفس الوقت	Bookings at the same time
 حد	limit
@@ -9747,6 +9928,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حدد الحركات الظاهرة في الكشف حتى يتساوى الرصيدان	tick the lines that appear on the statement until both balances match
 حدد الشهر الأول	Choose the first month
 حدد الفترة	Set the period
+حدد القسم أو الفرع أو الدرجة	Select the department, branch or grade
 حدد بداية الإجازة ونهايتها	Set the leave start and end
 حدد بداية الساعات الأساسية ونهايتها معا	Set both the start and end of core hours
 حدد بداية الفترة ونهايتها	Set the period start and end
@@ -9764,6 +9946,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حدد تاريخ المخالفة وتاريخ اكتشافها	Enter the violation date and the discovery date
 حدد تاريخ النسخة القادمة	Set the date of the next edition
 حدد تاريخ انتهاء العرض	Set the offer expiry date
+حدد تاريخ انتهاء ليتوقف التفويض تلقائيا	Set an end date so the delegation stops automatically
 حدد تاريخ بداية البدل	Set the allowance start date
 حدد تاريخ سريان الزيادات	Set the raises' effective date
 حدد جاهزية المرشح	Set the successor's readiness
@@ -9778,6 +9961,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حدد عمود الهوية وعمود الأجر أو المبلغ	Choose the ID column and the wage or amount column
 حدد فترة التقييم بشكل صحيح	Set a valid review period
 حدد فرقا واحدا على الأقل	Select at least one difference
+حدد فروعه أولا من	Set their branches first from
 حدد قيمة التذكرة في ملف الموظف	Set the ticket value in the employee file
 حدد كم يوما تُحفظ البيانات الشخصية التشغيلية	Set how many days operational personal data is kept
 حدد لكل وظيفة ما تراه وما تعمله في كل قسم	Set what each job sees and does in each department
@@ -9785,6 +9969,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حدد مدة الاستثناء	Set the exception's period
 حدد مدة الدعم	Set the support period
 حدد مدة العقد بالأشهر	Set the contract period in months
+حدد مستندا واحدا على الأقل	Select at least one document
 حدد مندوب المبيعات في بطاقة العميل أو ضع هدفا لموظف	set the sales rep in a customer's card or give an employee a target
 حدد موعد إغلاق التصويت بعد الآن	Set the vote closing time after now
 حدد موعد المقابلة أولا	Set the interview time first
@@ -9866,6 +10051,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حذف نهائي	Delete permanently
 حذف هذا السيناريو	Delete this scenario
 حذف هذا المسار	Delete this path
+حذف والعودة للنص الافتراضي	Delete and go back to the default text
 حرج	Critical
 حرجة	Critical
 حرف	characters
@@ -10014,6 +10200,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حفظ الحالة	Save status
 حفظ الربط	Save mapping
 حفظ السند	Save voucher
+حفظ السياسة	Save policy
 حفظ الشيك	Save cheque
 حفظ الصلاحيات	Save permissions
 حفظ العرض الفني	Save the technical offer
@@ -10029,6 +10216,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حفظ الموازنة	Save budget
 حفظ الميزانية	Save budget
 حفظ النسخة	Save the version
+حفظ النطاقات	Save domains
 حفظ بصيغة	Save as
 حفظ تقييمي	Save my evaluation
 حفظ خطة المشروع كقالب	Save the plan as a template
@@ -10043,11 +10231,13 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حفظ وإرسال	Save and send
 حفظ والمتابعة	Save and continue
 حفظت رمز المنشأة	I have saved the company code
+حفظتها	I saved them
 حق	Right
 حق مؤلف	Copyright
 حق ملكية فكرية جديد	New intellectual property right
 حقق هدفه	Met its objective
 حقل	field
+حقل إلزامي	Required field
 حقل جديد	New field
 حقل غير صالح في القالب	Invalid field in the template
 حقل غير مستخدم في النص	Field not used in the text
@@ -10080,6 +10270,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حلّه مرة وتُحل تذاكره المفتوحة معه	resolve it once and its open tickets are resolved with it
 حلّها	Resolution
 حماية الأجور	Wage protection
+حماية البيانات	Data protection
 حماية البيانات الشخصية	Personal data protection
 حماية البيانات والقضايا والموردون	Data protection, cases and suppliers
 حماية حسابات الرقابة	Control account protection
@@ -10144,6 +10335,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حُللت سيرهم	analysed
 حُلّ ضمن الحادث	Resolved with the incident
 حُلّت	Resolved
+حُلّت في	Resolved on
 حُلّت مع التذكرة	Resolved with ticket
 حُلّت هذه المشكلة من قبل	This problem was already resolved
 حُمّلت	Charged
@@ -10151,6 +10343,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حُوّلت إلى إجازة بدون أجر	converted to unpaid leave
 خادم	server
 خادم افتراضي	Virtual server
+خادم وعد	Waad's server
 خارج	Out
 خارج الرياض وجدة والدمام والخبر	Outside Riyadh, Jeddah, Dammam and Khobar
 خارج المسار	Off track
@@ -10188,6 +10381,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 خدمة	Service
 خدمة أقل من سنة	Less than a year of service
 خدمة إضافية	extra service
+خدمة الدخول تحدّ عدد الحسابات الجديدة في الدقيقة	The sign-in service limits the number of new accounts per minute
 خدمة الصلاحية تُسجَّل عند إنجازها في سجل الصلاحيات	An access request is logged in the access log when fulfilled
 خدمة العملاء	Customer Service
 خدمة الموظف منتهية	The employee's service has ended
@@ -10201,6 +10395,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 خروج غير سعوديين	Non-Saudis leaving
 خروج مؤسف	Regrettable exit
 خروج مبكر	Left early
+خروج من كل الأجهزة الأخرى	Sign out of all other devices
 خروج وعودة	exit and re-entry
 خروج وعودة متعددة	Multiple exit/re-entry
 خروج وعودة مفردة	Single exit/re-entry
@@ -10367,7 +10562,10 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 دخول الإدارة بحساب	Management sign-in with
 دخول الموظف	Employee sign-in
 دخول الموظفين	Employee sign-in
+دخول الموظفين برقمهم الوظيفي والمالك غير متأثرين	Employees signing in with their employee number and the owner are not affected
 دخول بالبريد	sign in by email
+دخول برمز استرداد التحقق بخطوتين	Sign in with a two-step verification recovery code
+دخول جاهز	Sign-in ready
 دخول غير مصرح	Unauthorised access
 دخول منافسة	bid
 درجات الاختبار القبلي والبعدي	Pre-test and post-test scores
@@ -10385,8 +10583,10 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 دعم الأجور	Wage support
 دعم التدريب	Training support
 دعم التوظيف	Employment support
+دعوات من ملف	Invitations from a file
 دعوة	Invitation to
 دعوة المقابلة	Interview invitation
+دعوة جاهزة	Invitation ready
 دعوة للانضمام إلى	Invitation to join
 دعوة مستخدم	Invite user
 دعوة مقابلة	Interview invitation
@@ -10565,6 +10765,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 رابط الفيديو أو المادة	Video or material link
 رابط الكشك	Kiosk link
 رابط اللوحة	Admin link
+رابط المستند	Document link
 رابط المشروع للعميل	The project link for the customer
 رابط المقابلة	Interview link
 رابط الموافقة	Consent link
@@ -10676,6 +10877,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ربع سنوية	Quarterly
 ربعي	Quarterly
 ربما	Maybe
+رتّب المراحل كما تريد	Order the stages as you like
 رتّب تمويلا قصير الأجل أو أدخل سيولة قبل	arrange short-term funding or add cash before
 رتّب حسب المطابقة	Rank by match
 رجال	Men
@@ -10744,6 +10946,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 رسالة قصيرة تظهر أعلى النظام لكل المستخدمين في كل المنشآت	A short message shown at the top of the system to every user in every company
 رسالة للمكتب	Message to the firm
 رسالة مريبة	Suspicious message
+رسالة مشبوهة	Suspicious message
 رسالة من المبلّغ	Message from the reporter
 رسالة واحدة تصل لكل الموظفين في الصفحة الرئيسية وعلى أجهزتهم	One message that reaches every employee on the home page and on their devices
 رسالتك	Your message
@@ -10944,6 +11147,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 رقم ترخيص المكتب غير صحيح	Invalid firm licence number
 رقم تصريح الحج	Hajj permit number
 رقم جهاز مكرر	Duplicate device number
+رقم جوال	Mobile number
 رقم جوال الطوارئ غير صحيح	Invalid emergency phone number
 رقم حساب غير موجود	Account number not found
 رقم رخصة القيادة	driving licence number
@@ -10986,9 +11190,11 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 رقِّ خطة	Upgrade the
 ركيزة أساسية	Core player
 رمز	Code
+رمز استرداد	Recovery code
 رمز الأصل	Asset code
 رمز الأصل (فارغ = ترقيم تلقائي)	Asset code (empty = automatic numbering)
 رمز الأصل مستخدم	Asset code already used
+رمز الاسترداد	Recovery code
 رمز البطاقة غير صحيح	The card code is not valid
 رمز البنك	Bank code
 رمز التحقق	Verification code
@@ -11033,9 +11239,12 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 رمز منشأتك في نظام وعد	Your company code in Waad
 رمزك السري	Your PIN
 رمضان	Ramadan
+رموز استرداد التحقق بخطوتين	Two-step verification recovery codes
+رموز الاسترداد	Recovery codes
 رموز الفاتورة غير معروفة	Unknown invoice codes
 رموز غير معروفة	Unknown codes
 روابط الموردين	Supplier links
+روابط كثيرة في ساعة واحدة	Too many links in one hour
 روابط مفعّلة	active links
 رواتب	Payroll
 رواتب أو طلبات أو مستندات	payroll, requests or documents
@@ -11356,6 +11565,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 سجّل الدفعات المستحقة قبل تاريخ التغيير أولا	Record the payments due before the change date first
 سجّل الشركة شركة تابعة أولا	Record the company as a subsidiary first
 سجّل المركبات ووثائقها	Record the vehicles and their documents
+سجّل بهذا البريد ثم أدخل الرمز	Register with this e-mail, then enter the code
 سجّل بيع الاستثمار في دفاتر الأم كالمعتاد	Record the sale of the investment in the parent's books as usual
 سجّل تاريخ التسليم وفترة ضمان العيوب من	Record the handover date and the defects period from
 سجّل تاريخ نهاية الخدمة أولا	record the end-of-service date first
@@ -11423,11 +11633,13 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 سر تجاري	Trade secret
 سرعة الاعتماد	Approval speed
 سرعة التعلم	Speed of learning
+سري	Confidential
 سرية	Confidential
 سرير	beds
 سريلانكي	Sri Lankan
 سطر	line
 سطر أُرسل للمطبخ	A line sent to the kitchen
+سطر التذييل	Footer line
 سطر الفاتورة غير موجود	Invoice line not found
 سطر به أخطاء	row(s) have errors
 سطر غير موجود	Line not found
@@ -11544,6 +11756,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 سنتان على الأكثر	two years at most
 سنتصل بك على الرقم	We will call you on
 سنتواصل معكم	we will contact you
+سند	Voucher
 سند استلام	Receipt
 سند استلام بضاعة	Goods received note
 سند استلام معدات وقاية	Protective equipment receipt
@@ -11589,6 +11802,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 سياسة المنشأة	Company policy
 سياسة المنشأة وتُحمّل على الصنف المصنّع	is company policy and is charged to the manufactured item
 سياسة جديدة	New policy
+سياسة كلمة المرور	Password policy
 سياسة مستوى الخدمة	SLA policy
 سيتواصل معك فريق	You will hear from the team of
 سيتوقف الرابط الحالي	The current link will stop working
@@ -11746,6 +11960,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 شكرا لكم	Thank you
 شكراً	Thank you
 شكراً لزيارتكم	Thank you for your visit
+شكل المطبوعات	Print layout
 شكوى	Complaint
 شكوى جديدة	New complaint
 شهادات	Certificates
@@ -11920,6 +12135,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 صدّر سجل البصمات منه واستورده هنا	export the punch log from it and import it here
 صدّر فقط إذا طلب مالك المنشأة نفسه	Export only if the company owner himself asked
 صدّر فقط إذا طلب مالك المنشأة نفسه، وسلّم الملف له وحده.	Export only if the company owner himself asked, and hand the file to him alone.
+صدّر كل ما يخص الشخص في ملف واحد	Export everything about the person in one file
+صدّره	Export it
 صرف	Payment
 صرف أجور عمال اليومية	Payment of daily workers' wages
 صرف الآن	Pay now
@@ -11980,6 +12197,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 صلاحيات بانتظار مراجعتك	Access awaiting your review
 صلاحيات تحتاج مراجعة	Access due for review
 صلاحيات خاصة	Personal permissions
+صلاحيات ستُسحب	Permissions to be withdrawn
 صلاحيات كل الأقسام وكل شخص في صفحة مستقلة	Permissions for every department and person are on their own page
 صلاحيات كل الأقسام وكل شخص في صفحة مستقلة.	Permissions for every department and person are on their own page.
 صلاحيات كل شخص	Each person's permissions
@@ -11998,11 +12216,13 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 صلاحية تأشيرة العمل	A work visa is valid for
 صلاحية جديدة	New access
 صلاحية غير معروفة	Unknown role
+صلاحية غير مقبولة	Permission not accepted
 صلاحية مالية	finance permissions
 صلاحية مخصصة	custom permissions
 صلاحية مفتوحة لموظف انتهت خدمته	Open access of a leaver
 صلاحية مميزة	Privileged access
 صلاحيتان لا يجمعهما شخص واحد	Two access rights one person must not hold together
+صلاحيتان لا يجمعهما شخص واحد (مثل إنشاء أمر الشراء واعتماد الدفع). يظهر التعارض أدناه وعند اعتماد طلب صلاحية. القاعدة المانعة ترفض منح الصلاحية الثانية لمن يملك الأولى، في سجل الأنظمة وفي أدوار وعد وصلاحياته؛ والقاعدة غير المانعة تكشف التعارض فقط.	Two accesses one person must not hold together (e.g. creating a purchase order and approving the payment). Conflicts show below and when an access request is approved. A blocking rule refuses giving the second access to someone who holds the first, in the systems register and in Waad's roles and permissions; a non-blocking rule only reports the conflict.
 صلاحيتك في هذه الصفحة	Your access on this page
 صلة القرابة	Relationship
 صلة القرابة غير مشمولة في وثيقة التأمين	The relationship is not covered by the insurance policy
@@ -12045,6 +12265,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 صيانة	maintenance
 صيانة المكيفات الدورية	Periodic air-conditioner maintenance
 صيانة دورية	Scheduled service
+صيانة مجدولة	Scheduled maintenance
 صيغة	format
 صيغة الملف غير مدعومة للتحليل	This file format cannot be analysed
 صيغة غير مدعومة	Format not supported
@@ -12135,6 +12356,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 طاولات ومطبخ	tables and kitchen
 طاولة	Table
 طباعة	Print
+طباعة أو حفظ	Print or save
 طباعة إشعار التأجيل	Print deferral notice
 طباعة الإشعار	Print notice
 طباعة البطاقة	Print the card
@@ -12231,10 +12453,12 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 طلب توقيع المخالصة	Request settlement signature
 طلب جديد	New request
 طلب خدمة	Service request
+طلب دعم	Support request
 طلب دعم فني	IT request
 طلب دفعة واحدة	requests at once
 طلب سفري	Takeaway order
 طلب شراء	Purchase request
+طلب صاحب البيانات	Data subject request
 طلب صاحب بيانات	Data subject request
 طلب صرف الأجر مقدما	Order advance payment
 طلب عرض سعر	Request for quotation
@@ -12345,6 +12569,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 طلبه الموظف	Requested by the employee
 طوبقت	Matched
 طويل	is too long
+طويل جدا	Too long
 طي	collapse
 طي الفرع	Fold the branch
 طيران	Flight
@@ -12460,6 +12685,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 عدد الموظفين لكل درجة	employees per rating
 عدد الموظفين والحركة	Headcount and movement
 عدد كل عملية	the count of each operation
+عدد كلمات المرور السابقة الممنوع تكرارها	Number of previous passwords that cannot be reused
+عدد كلمات المرور السابقة من	Number of previous passwords from
 عدد لكل صنف ظاهر	Count for each item shown
 عدد متدربي تمهير يتجاوز	The number of Tamheer trainees exceeds
 عدد مرات الاستخدام	Number of uses
@@ -12608,6 +12835,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 عكس تلقائي في تاريخ	Reverse automatically on
 عكس مصروف سيارة محذوف	Reversal of a deleted vehicle cost
 علاج طبي	Medical treatment
+علامات الرسالة المشبوهة	Signs of a suspicious message
+علامات الرسالة المشبوهة: الاستعجال، وطلب بيانات الدخول، ورابط لا تعرف مصدره. لا تُدخل كلمة مرورك إلا في صفحة الدخول المعتادة، وأبلغ فريق التقنية عن أي رسالة مريبة.	Signs of a suspicious message: urgency, a request for sign-in details, and a link from an unknown source. Enter your password only on the usual sign-in page, and report any doubtful message to the IT team.
 علامات نوع الفاتورة في الفوترة الإلكترونية	E-invoicing invoice type flags
 علامة	Flag
 علامة تجارية	Trademark
@@ -12726,6 +12955,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 عند إصدار الفاتورة النهائية اختر الدفعة من	When issuing the final invoice, choose the payment from
 عند إضافة موظف جديد يُفتح طلب تجهيز بخطواته	When a new employee is added, a setup ticket opens with its steps
 عند اختيار	When you choose
+عند اعتماد الإجازة يبدأ التفويض تلقائيا لتواريخها	When the leave is approved, the delegation starts automatically for its dates
 عند الإضافة	When adding
 عند الإيقاف يكفي البريد وكلمة المرور للدخول إلى حسابك	When turned off, e-mail and password alone sign in to your account
 عند الاعتماد تُنشأ فاتورة المقاول على مركز تكلفة المشروع	On approval the contractor's bill is created on the project's cost centre
@@ -12741,6 +12971,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 عند التشغيل يغلق الإرسال المباشر ولا يصل إلا طلب اجتاز التحقق	When on, direct sending is closed and only applications that passed the check come in
 عند التفعيل يحصل موقعك على شيفرة قصيرة تضيف زر محادثة	Once switched on, your website gets a short code that adds a chat button
 عند التنفيذ يتحرك الموعد التالي تلقائيا	when done, the next date moves automatically
+عند الحاجة	When needed
 عند الحفظ يصل المكتب بريد برمز المكتب ورابط إعداد حساب مديره	On saving, the firm gets an e-mail with its code and the set-up link for its manager account
 عند الحفظ يُنقل المبلغ من حساب الإيراد إلى	On saving, the amount moves from the revenue account to
 عند السداد	On payment
@@ -12810,6 +13041,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 عوائد ودائع مستحقة	Accrued deposit returns
 عولجت	Remediated
 عولجت الملاحظة	The finding is fixed
+عيد الأضحى	Eid al-Adha
 عيد الفطر	Eid al-Fitr
 عُثر عليها	Found
 عُدّل الأجر	Wage changed
@@ -12862,6 +13094,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 غير مؤكد	Not confirmed
 غير مباشرة	Indirect
 غير متاح	Not available
+غير متاحة بعد	Not available yet
 غير متاحة بعد في هذه النسخة	is not available yet in this version
 غير متصل	Offline
 غير متوازن	Unbalanced
@@ -13020,6 +13253,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فتح الإقرار المقدَّم للمالك أو مدير النظام	Only the owner or system admin can reopen a filed return
 فتح الاستعلام في منصة صحة	Open the Seha inquiry
 فتح التصويت	Open voting
+فتح الرابط	Open the link
 فتح الرسالة	Open the message
 فتح الشخص لبياناته هو لا يُسجل	A person opening their own data is not logged
 فتح الصفحة لعملائك	Open the page to your customers
@@ -13027,6 +13261,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فتح المخاطر والمراجعة الداخلية	Open risks and internal audit
 فتح المسير	Open the payroll
 فتح المظاريف المالية	Open the financial envelopes
+فتح الملف لتصحيح البيانات بطلب صاحبها	Open the file to correct data at the data subject's request
 فتح الموقع	Open the website
 فتح النسخ المستحقة	Open due rounds
 فتح النظام	Open the system
@@ -13038,6 +13273,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فتح وردية	Open a shift
 فتح وظيفة شاغرة	Open a job opening
 فتحت رابط استعادة كلمة المرور	You opened a password recovery link
+فتحوا الرابط	Opened the link
 فتختفي من الفواتير والأوامر الجديدة وتبقى في السجلات القديمة	it disappears from new invoices and orders and stays in the old records
 فتدخل في المسير والعمل الإضافي والغياب ومكافأة نهاية الخدمة	so they count in payroll, overtime, absence and end-of-service
 فترات المنع وحد الغياب	Blackout periods and absence limit
@@ -13126,6 +13362,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فرق مُرحّل إلى	Difference posted to
 فرنسي	French
 فروع أو مشاريع أو أقسام	Branches, projects or departments
+فروعه	Their branches
 فروق المعاملات بين الشركات	Differences between the companies' transactions
 فروق المعاملات بين الشركات (تُراجع)	Differences between the companies' transactions (to review)
 فروق عملة	Currency differences
@@ -13137,6 +13374,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فريق	Team
 فريق التقنية	IT team
 فريق التقنية فقط	IT team only
+فريق التقنية لا يصله التمرين	The IT team does not receive the drill
 فريق المشروع	Project team
 فريق المكتب	Firm team
 فريق تقنية المعلومات	IT team
@@ -13148,14 +13386,17 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فريقه	His team
 فريقي	My team
 فريقي أو قسمي	My team or department
+فستفقد صلاحياتك	you will lose your permissions
 فسخ بدون مكافأة	Dismissal without award
 فشل	Failed
 فشل التنفيذ	Implementation failed
 فصل المهام	Segregation of duties
+فصلاحياتك الإدارية موقوفة	so your management permissions are suspended
 فصيلة الدم	blood type
 فعالية	Event
 فعالية اللجان وتقاريرها	Effectiveness of committees and their reports
 فعالية النقاش واتخاذ القرار	Effectiveness of discussion and decision-making
+فعدّل البداية إن لزم	so adjust the start if needed
 فعلي	Actual
 فعلي السنة الماضية	Last year's actual
 فعّال	Active
@@ -13163,9 +13404,11 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فعّالة	Active
 فعّل	turn on
 فعّل التحقق بخطوتين	Turn on two-step verification
+فعّل التحقق بخطوتين أولا من قائمة اسمك	Turn on two-step verification first from the menu under your name
 فعّل التحقق بخطوتين ثم أنشئ	turn on 2-step verification, then create an
 فعّل التحقق بخطوتين حتى لا تكفي كلمة المرور وحدها للدخول	turn on two-step verification so a password alone cannot sign in
 فعّل التحقق بخطوتين لحسابك أولا	Turn on two-step verification for your own account first
+فعّل التقييد لمن يعمل لفرع أو منطقة	Turn on the limit for anyone who works for a branch or region
 فعّل التوزيع النسبي في إعدادات الضرائب أولا	Enable apportionment in tax settings first
 فعّل تسجيل الحضور من إعدادات الحضور أولا	Turn on attendance from the attendance settings first
 فعّل خدمة الموقع في جوالك ثم أعد المحاولة	Turn on location on your phone and try again
@@ -13179,6 +13422,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فعّلها من إعدادات الجوال	turn them on in the phone settings
 فعّلها من إعدادات الموقع	turn them on in the site settings
 فقد السيطرة	Loss of control
+فقدت الجوال	I lost my phone
 فقط	only
 فقط المالك يحذف مالكا	Only an owner can remove an owner
 فقط المالك يحذف مالكاً	Only an owner can remove an owner
@@ -13201,6 +13445,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فلسطيني	Palestinian
 فللعامل الاعتراض أمام المحاكم العمالية خلال	the worker may object before the labour courts within
 فلن يستطيع الموظف الدخول حتى يُطفأ	so the employee cannot sign in until it is turned off
+فلن يعمل أي حساب إداري ببريد خارجه	no management account will work with an e-mail outside it
 فما تفتح إلا بعد تفعيل التحقق بخطوتين لحسابك	so it opens only after two-step verification is on for your account
 فندق	Hotel
 فني عمليات	Operations technician
@@ -13210,6 +13455,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فواتير	invoices
 فواتير أو أكثر	invoices or more
 فواتير أُبلغت لهيئة الزكاة	Invoices reported to ZATCA
+فواتير اشتراك	Subscription invoices
 فواتير اشتراك وعد	Waad subscription invoices
 فواتير الدفعات المقدمة	Prepayment invoices
 فواتير الشراء	Purchase bills
@@ -13249,6 +13495,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فوق حد الاعتماد للمنشأة	Above the company's approval limit
 فوق ميزانية المنصب	Above position budget
 فوّض أي موظف في قسمك بمتابعة عمل من أعمال القسم	Delegate any employee in your department to handle a department task
+فوّض الصلاحية أولا	Delegate the permission first
 في	in
 في Outlook افتح الإعدادات ← البريد ← إعادة التوجيه، وحوّل رسائل بريد التوظيف إلى بريد Gmail هذا (في Microsoft 365 يفعّل مسؤول تقنية المعلومات السماح بالتحويل).	In Outlook open Settings → Mail → Forwarding and forward the recruitment mailbox to this Gmail address (in Microsoft 365 the IT administrator allows forwarding).
 في أمانة المجلس	In the board secretariat
@@ -13284,6 +13531,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 في المخزن	In the store
 في المخزون	In stock
 في المرة	each time
+في المرة القادمة تحقق من الرسالة قبل فتح رابطها	Next time, check the message before opening its link
 في المستودع	in the warehouse
 في المستودع فعليا	Physically in the warehouse
 في المسير وليس في الفاتورة	In the payroll run but not in the invoice
@@ -13296,15 +13544,18 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 في الموارد البشرية	in HR
 في الموعد	On time
 في النظام	System qty
+في الوسط	Centre
 في باقتك ولم تستعمله بعد	In your plan and not used yet
 في باقته ولم يستعمله	In their plan and not used
 في تاريخها تُفتح نسخة جديدة بنفس الأسئلة لمدة	On that date a new round opens with the same questions for
+في جدول المستخدمين	in the users table
 في حدود الأصول المحسومة	within the deducted assets
 في حساب قوقل لهذا البريد	in this mailbox's Google account
 في دفاتر الشركة الشقيقة	in the sister company's books
 في دفاتر شركات المجموعة	in the group companies' books
 في دفاتره بعد	in its books yet
 في رمضان	In Ramadan
+في سجل الأنظمة وفي أدوار وعد وصلاحياته	in the systems register and in Waad's roles and permissions
 في سلسلة الفرع مستندات لم تصل زاتكا بعد	The branch chain still has documents that have not reached ZATCA
 في صفحة واحدة	on one page
 في طريقة الأجر من ملف الموظف	as the pay basis in the employee file
@@ -13329,6 +13580,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 في نطاق حكم المادة	within the scope of Article
 في نظام وعد	in Waad
 في نموذج الفاتورة	in the invoice form
+في هذا المتصفح	in this browser
 في هذه الدورة	in this cycle
 في يناير عن السنة الماضية	in January for the past year
 في يناير ويوليو	in January and July
@@ -13474,6 +13726,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 قبول وترحيل	Accept and post
 قد تجد الإجابة هنا	You may find the answer here
 قد تجد الحل هنا قبل إرسال الطلب	You may find the answer here before sending the request
+قد يختلف يوم عن إعلان الوزارة	A day may differ from the ministry's announcement
 قد يستغرق الربط دقيقة	Linking may take a minute
 قدّره واستفد من خبرته	Recognise them and use their experience
 قدّم استقالة	Resigned
@@ -13488,6 +13741,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 قراءة النص تقريبية	Reading text is approximate
 قراءة النص تقريبية: راجع الأرقام وعدّلها في النموذج قبل الإرسال.	Reading text is approximate: check the figures and correct them in the form before sending.
 قراءة دون تعديل	read only
+قراءة عبر الربط البرمجي	Read through the API
 قراءة فقط	Read only
 قراءة ملفات	Reading
 قرار	Resolution
@@ -13534,6 +13788,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 قسم المالية غير مفعّل	The finance module is not enabled
 قسم المنصب	Position department
 قسم غير صحيح	Invalid department
+قسم مقدم الطلب	Requester's department
 قسيمة راتب	Payslip
 قسّم المشروع إلى مراحل بأوزان مجموعها	split the project into milestones whose weights total
 قصة	Story
@@ -13554,6 +13809,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 قطع الغيار ذات الأرقام التسلسلية تُصرف وحدةً بديلة	Serial-tracked parts are issued as a replacement unit
 قطعة	Part
 قفازات	Gloves
+قفل الحساب بعد محاولات فاشلة تتولاه خدمة الدخول بحدود ثابتة	Locking an account after failed attempts is handled by the sign-in service with fixed limits
 قلّت مشترياته للنصف	Buying halved
 قلّل القيم	use fewer values
 قناة	Channel
@@ -13566,11 +13822,13 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 قوائم الأسعار	Price lists
 قوائم التجهيز والتغليف	Pick and pack lists
 قوائم المكوّنات	Bills of materials
+قوائم خاصة لا تشمل كل صلاحيات الوظيفة	Custom lists that do not include all the job's permissions
 قواعد الاعتماد	Approval rules
 قواعد المطابقة البنكية	Bank reconciliation rules
 قواعد فصل المهام	Segregation of duties rules
 قواعد منشأتي من قوى	My company's rules from Qiwa
 قوالب اعتمدتها الشؤون القانونية	Templates approved by legal affairs
+قوالب الرسائل للأطراف الخارجية	Message templates for outside parties
 قوالب المستندات للخدمة الذاتية	Self-service document templates
 قوبل	Interviewed
 قوقل	Google
@@ -13694,6 +13952,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 قُيد في الذمم	Posted to receivables
 قُيّم	Rated
 قِس بالمسطرة من الحافة اليسرى والعليا لشيك بنكك	Measure with a ruler from the left and top edges of your bank's cheque
+قِس وعي الموظفين برسالة مشبوهة تجريبية	Measure staff awareness with a test suspicious message
+قِس وعي الموظفين برسالة مشبوهة تجريبية، ثم تابع نسبة من فتحها ومن أبلغ عنها في كل تمرين.	Measure staff awareness with a test suspicious message, then follow how many opened it and how many reported it in each drill.
 كأرقام حسابات	as account figures
 كإعداد القيد وترحيله	Such as preparing and posting the entry
 كاتب عدل	Notary
@@ -13707,6 +13967,10 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 كاميرا	Camera
 كان	was
 كان الراتب والمزايا مناسبة	The salary and benefits were suitable
+كان هذا تمرين توعية	This was an awareness drill
+كان هذا تمرين توعية من إدارة التقنية	This was an awareness drill by the IT department
+كان هذا تمرين توعية من إدارة التقنية، وتصرفك هو الصحيح: الإبلاغ عن الرسالة المشبوهة دون فتح رابطها.	This was an awareness drill by the IT department, and you did the right thing: you reported the suspicious message without opening its link.
+كان هذا تمرين توعية من إدارة التقنية، ولم يحدث أي ضرر. في المرة القادمة تحقق من الرسالة قبل فتح رابطها، وأبلغ عنها إن بدت مريبة.	This was an awareness drill by the IT department, and no harm was done. Next time check the message before opening its link, and report it if it looks doubtful.
 كان يشتري كل	used to buy every
 كانت أيامي الأولى منظمة وواضحة	My first days were organised and clear
 كانت علاقتي بمديري المباشر جيدة	My relationship with my direct manager was good
@@ -13734,6 +13998,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 كل أحد عن الأسبوع الماضي	every Sunday for the past week
 كل أنواع العقود	All contract types
 كل إجابة من	Each answer from
+كل إجراء يُسجّل ولا يُحذف	Every action is logged and never deleted
 كل الأصناف	All items
 كل الأصول عدا الأصول الثابتة	all assets except fixed assets
 كل الأعضاء يرون المنشآت ويسجلون التواصل معها	All members see the companies and log contact with them
@@ -13754,10 +14019,12 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 كل السعوديين يُحتسبون كاملاً	All Saudis are counted in full
 كل السنوات	All years
 كل الشروحات	All guides
+كل الصفوف تدخل في الملف	All rows go into the file
 كل الصلاحيات	all permissions
 كل الطلبات	All requests
 كل العقود في دورة الاعتماد	All contracts in the approval cycle
 كل العملاء	All customers
+كل العملات	All currencies
 كل الفئات	All categories
 كل الفترة	all time
 كل الفرق	All teams
@@ -13765,6 +14032,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 كل القسم	the whole department
 كل المالية واعتماد المسير والقيود	all finance, approving payroll and journal entries
 كل المبالغ في الدفاتر بالريال	All amounts in the books are in riyals
+كل المراكز	All centres
 كل المستندات والعقود سارية	all documents and contracts are valid
 كل المصادر	All sources
 كل المصروفات	All expenses
@@ -13795,16 +14063,19 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 كل تغيير يُحفظ في سجل التدقيق	Every change is kept in the audit log
 كل تغيير يُسجَّل	Every change is logged
 كل تفويض أو سحب يُسجل أدناه	every grant or withdrawal is logged below
+كل جهاز دخل بحسابك ولم يخرج	Every device that signed in with your account and did not sign out
 كل جهة في سطر	one per line
 كل حالات الدخول	Any sign-in status
 كل حركات الكشف مطابقة	Every statement line is matched
 كل حركة على حسابات النقد والبنوك	every movement on cash and bank accounts
+كل حساب إداري ببريد خارج هذه النطاقات يفقد صلاحياته فورا حتى يُغيَّر بريده	Every management account with an e-mail outside these domains loses its permissions at once until its e-mail is changed
 كل حقل تغيّر في السجلات المهمة	Every field changed in the key records
 كل خطوة تحتاج دورا أو شخصا	Every step needs a role or a person
 كل دفعة تُسجَّل تأخذ رقما متسلسلا	every recorded payment gets a sequential number
 كل ربط من الهيئة بسنته ونوع الضريبة ومبلغه وغراماته وموعد الاعتراض	Each ZATCA assessment with its year, tax type, amount, penalties and objection deadline
 كل رسالة جديدة تصبح تذكرة	every new message becomes a ticket
 كل رقم هنا قرار تجاري لمالك المنصة وليس قاعدة نظامية	Every figure here is the platform owner's business decision, not a legal rule
+كل رمز يُستخدم مرة واحدة إذا فقدت جوالك	Each code works once if you lose your phone
 كل سؤال يحتاج سؤالا وجوابا بالعربي	Every question needs a question and an answer in Arabic
 كل سؤال يحتاج سؤالا وجوابا بالعربية	Each item needs a question and an answer in Arabic
 كل سؤال يحتاج سؤالاً وجواباً بالعربي	Every question needs a question and an answer in Arabic
@@ -13845,6 +14116,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 كل هدية تحتاج قرارا	every gift needs a decision
 كل وردية تستخدم وقت رمضان المحدد لها	Each shift uses its own Ramadan time
 كلمات أُضيفت	Words added
+كلمات المرور الشائعة جدا مرفوضة دائما	Very common passwords are always refused
 كلمات حُذفت	Words removed
 كلمات للبحث	Search keywords
 كلمات مرور التطبيقات	App passwords
@@ -13854,6 +14126,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 كلمة المرور الحالية	Current password
 كلمة المرور الحالية غير صحيحة	The current password is wrong
 كلمة المرور المؤقتة	Temporary password
+كلمة المرور تحتاج حرفا كبيرا وحرفا صغيرا ورقما ورمزا	The password needs an upper-case letter, a lower-case letter, a number and a symbol
+كلمة المرور سهلة التخمين	The password is easy to guess
 كلمة المرور لا يراها أحد	No one can see the password
 كلمة مؤقتة للمالك	Temporary password for the owner
 كلمة مرور التطبيق	App password
@@ -13869,6 +14143,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 كم ترشحنا لصديق للعمل	How likely are you to recommend us to a friend
 كم ريالا للوحدة	how many riyals per unit
 كم ريالاً للوحدة	how many riyals per unit
+كم موظفا الآن	How many employees now
 كم وحدة من عملة العرض تساوي وحدة واحدة من عملة الشركة	How many units of the presentation currency equal one unit of the company's currency
 كم يوما بين مشترياته عادة	how many days usually between purchases
 كم يوما يتأخر عادة بعد الاستحقاق	how many days they usually pay after the due date
@@ -13944,6 +14219,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا أوصي أبدا	would never recommend
 لا إجراء متاح لك	No action available to you
 لا الرقم الوارد في طلب التغيير	Not the number in the change request
+لا المعروض فقط	not only what is shown
 لا بد أن يبقى للمنشأة مالك واحد على الأقل	The company must keep at least one owner
 لا تبت في إفصاحك أنت	You do not decide on your own declaration
 لا تبت في طلبك أنت	You do not decide on your own request
@@ -13999,7 +14275,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا تقل عن	not less than
 لا تقل كمية البند	The quantity of item
 لا تقل مدتها عن	lasting no less than
+لا تقيّد حسابك بنفسك	Do not lock yourself out
 لا تكتب أرصدة العملاء	Do not enter the balances of customers
+لا تكرر المرحلة نفسها	Do not repeat the same stage
 لا تكفي	is not enough
 لا تكفي مكونات المنتج المجمّع	Not enough parts for the kit
 لا تملك صلاحية التقارير	You don't have permission for reports
@@ -14151,6 +14429,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا توجد تكاليف	No costs
 لا توجد تكاليف على المشروع	There are no costs on the project
 لا توجد تكاليف محمّلة	No landed costs
+لا توجد تمارين	No drills yet
 لا توجد تنبيهات	No alerts
 لا توجد تنبيهات تنبؤية الآن	No predictive alerts now
 لا توجد توصيلات مسندة لك	No deliveries assigned to you
@@ -14169,6 +14448,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا توجد حقول مخصصة بعد	No custom fields yet
 لا توجد حملات بعد	No campaigns yet
 لا توجد حوادث	No incidents
+لا توجد حوادث أو صيانة مسجلة	No incidents or maintenance recorded
 لا توجد حوادث كبرى	No major incidents
 لا توجد حوادث مسجلة	No incidents recorded
 لا توجد خدمات	No services
@@ -14361,6 +14641,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا توجد مرفقات	No attachments
 لا توجد مرفقات ظاهرة لك	No attachments visible to you
 لا توجد مسائل	No matters
+لا توجد مسارات خاصة	No custom routes
 لا توجد مسارات وظيفية	No career paths
 لا توجد مستحقات نهاية خدمة لهذا الموظف في هذا التاريخ	This employee has no end-of-service dues on this date
 لا توجد مستخلصات	No claims
@@ -14445,6 +14726,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا تُحصَّل الضريبة وتصدر فاتورة عادية	no VAT is charged and a plain invoice is issued
 لا تُحصَّل الضريبة وتصدر فاتورة عادية. عند التسجيل أضف الرقم الضريبي في إعدادات المنشأة.	no VAT is charged and a plain invoice is issued. Once registered, add the VAT number in the company settings.
 لا تُحفظ التغييرات	changes are not saved
+لا تُدخل كلمة مرورك إلا في صفحة الدخول المعتادة	Enter your password only on the usual sign-in page
 لا تُدفع	it cannot be paid
 لا تُدفع قبل اعتمادها	it cannot be paid before approval
 لا تُدمج في تذكرة مغلقة	Do not merge into a closed ticket
@@ -14462,6 +14744,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا تُلغى الفواتير بعد الربط	invoices cannot be voided after linking
 لا تُمسح	cannot be cleared
 لا تُمنح الإجازة بين	Leave is not granted between
+لا جديد للإضافة	Nothing new to add
 لا جديد يُرسل للمطبخ	Nothing new to send to the kitchen
 لا حاجة	Not needed
 لا حاجة هذه المرة	Not needed this time
@@ -14512,6 +14795,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا نذكر مبالغ مخالفات أو رسوم تجنبتها لأن ذلك يحتاج مصدرا رسميا لكل حالة	We do not state fines or fees avoided, since each case would need an official source
 لا نسبة نظامية	not a legal rate
 لا نسخ تفاوض بعده	no negotiation versions after that
+لا نطاق بريد عام	No public e-mail domain
 لا وثائق منتهية أو قريبة الانتهاء	No expired or soon-to-expire documents
 لا وعاء	No base
 لا يأخذ وعد أي مبلغ ولا يحفظ بيانات بطاقات	Waad takes no money and keeps no card details
@@ -14530,6 +14814,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يتغير نوع الطلب	The request type cannot change
 لا يتغير نوع المنشأة	The company type cannot change
 لا يجتمع	Does not meet
+لا يجمع شخص واحد بين صلاحيتين متعارضتين	No one person holds two conflicting permissions
 لا يجوز اتهام العامل بمخالفة مضى على كشفها أكثر من	A worker may not be charged with a violation discovered more than
 لا يجوز تشغيل من لم يتم	No one may be employed under the age of
 لا يجوز توقيع الجزاء بعد مضي	A penalty may not be imposed after
@@ -14542,6 +14827,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يخرج تلقائيا	Never sign out automatically
 لا يدخلون في المخصص	are not included in the provision
 لا يراجع الفاتورة من سجّلها	The person who recorded the invoice cannot review it
+لا يراه الموظفون	Employees do not see it
 لا يراها العميل	the customer does not see it
 لا يراها المبلّغ	The reporter does not see it
 لا يرسل وعد شيئا من بريدك	Waad sends nothing from your mailbox
@@ -14579,6 +14865,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يعيد ضبط المالك إلا المالك	Only the owner can reset the owner
 لا يقبل قيودا جديدة	Does not accept new entries
 لا يقبل هذه الطريقة	does not accept this method
+لا يكتفي بالكشف	does not stop at flagging
 لا يكفي المخزون من بعض المكوّنات	There is not enough stock of some components
 لا يكفي عدد الإجابات للعرض	Not enough responses to show
 لا يكون الموظف مديرا لنفسه	an employee cannot be their own manager
@@ -14596,6 +14883,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يمكن اعتماد إجازة مرضية نتيجة التحقق منها غير مطابقة	A sick leave whose check did not match cannot be approved
 لا يمكن الإلغاء	cannot be voided
 لا يمكن التراجع	This cannot be undone
+لا يمكن التراجع عن الإخفاء	Anonymising cannot be undone
 لا يمكن التراجع عن هذا الحذف	This deletion cannot be undone
 لا يمكن التراجع عن هذا الحذف. تأكد أن المالك نزّل نسخة من بياناته قبل الحذف.	This deletion cannot be undone. Make sure the owner downloaded a copy of their data before deleting.
 لا يمكن التصدير قبل موافقته	No export is possible before they approve
@@ -14639,6 +14927,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يوجد بدل سكن في ملف الموظف	No housing allowance in the employee's file
 لا يوجد بريد	No e-mail
 لا يوجد بريد إلكتروني للمالك	No owner e-mail
+لا يوجد بريد إلكتروني مسجّل	No e-mail address on record
 لا يوجد بريد إلكتروني مسجّل للعميل	No e-mail recorded for the customer
 لا يوجد بريد للمرشح	The candidate has no e-mail
 لا يوجد بريد لهذا المستخدم	This user has no e-mail
@@ -14666,6 +14955,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يوجد رقم ضريبي مسجّل	No VAT number registered
 لا يوجد رمز	No
 لا يوجد رمز QR، جارٍ قراءة نص الفاتورة…	No QR code: reading the invoice text…
+لا يوجد زر طباعة لهذا المستند	This document has no print button
 لا يوجد زوار	No visitors
 لا يوجد سجل	No history
 لا يوجد سجل إصلاحات كاف	Not enough repair history
@@ -14711,6 +15001,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يوجد مستحق على الموظف من مسير سابق	The employee owes nothing from an earlier payroll
 لا يوجد مستخدم مالية	no finance user
 لا يوجد مستخدم موارد بشرية	no HR user
+لا يوجد مستخدمون بدور الموارد البشرية أو المالية	No users with the HR or finance role
 لا يوجد مستلمون بعد	No recipients yet
 لا يوجد مسير سابق للمقارنة	No previous payroll run to compare
 لا يوجد مكان للمقابلة	No interview location
@@ -14762,9 +15053,11 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يُحفظ عنوان جهازك ولا وقت الإرسال	Your device's address and the time sent are not kept
 لا يُحوَّل إلا عرض مفتوح أو مقبول	Only an open or accepted quotation can be converted
 لا يُخصم مبلغ حقيقي	no real amount is charged
+لا يُخفى إلا موظف انتهت خدمته	Only an employee whose service has ended can be anonymised
 لا يُرحّل المخصص لتاريخ مستقبلي	The provision is not posted for a future date
 لا يُرحّل قيدا	Does not post an entry
 لا يُرد أكثر مما خُفّض للصنف	No more is reversed than was written down for the item
+لا يُرسل أي بريد ولا رسالة خارج النظام	No e-mail or message is sent outside the system
 لا يُستهلك في التصنيع هنا بعد	cannot be consumed in manufacturing here yet
 لا يُستورد شيء قبل أن تراجع المعاينة	nothing is imported before you review the preview
 لا يُسجل تنفيذ بتاريخ قادم	Work cannot be recorded on a future date
@@ -15024,6 +15317,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 للمالك والمالية فقط	Owner and finance only
 للمالك ومدير النظام	for the owner and the system admin
 للمالك ومدير النظام فقط	For the owner and the system admin only
+للمالك ومدير النظام والمالية	For the owner, system administrator and finance
+للمالك ومدير النظام والموارد البشرية	For the owner, system administrator and HR
 للمبيعات والمالية	are for sales and finance
 للمتابعة فقط	For follow-up only
 للمحدد المدة	for a fixed term
@@ -15043,6 +15338,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 للمشروع مستخلصات معتمدة	The project has approved claims
 للمشروع مستخلصات معتمدة فلا يُحذف	The project has approved claims, so it is not deleted
 للمفاتيح المسموح لها بالإضافة	for keys allowed to add
+للمنشآت الكبيرة	For large companies
 للمنشأة توريدات معفاة	The business has exempt supplies
 للمنشأة كلها	For the whole company
 للمنشأة كلها أو لموقع	For the whole company or one site
@@ -15107,6 +15403,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لم تُفوتر بعد	Not yet invoiced
 لم تُمنح صلاحية لأي مدقق	No auditor has access
 لم تُنجز	Not completed
+لم تُنشأ	Not created
+لم نجد بريدا إلكترونيا في العمود الأول	We found no e-mail address in the first column
 لم نجد بصمات في الملف	No punches found in the file
 لم نجد رمز	No clear
 لم نجد رمز QR واضحا. قرّب الكاميرا من الرمز وصوّره مرة ثانية، أو اكتب البيانات بنفسك (الصورة مرفقة).	No clear QR code found. Bring the camera closer to the code and take it again, or type the details yourself (the photo is attached).
@@ -15123,6 +15421,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لم يبدأ الإهلاك	Depreciation not started
 لم يتصل بعد	Not connected yet
 لم يتغير الأجر	The wage did not change
+لم يتم	Not done
 لم يتم إخلاء الطرف	Not cleared
 لم يتم الدفع	Payment not made
 لم يثبت	Not proven
@@ -15208,6 +15507,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لم يُقيّمه المدير بعد	The manager has not evaluated yet
 لم يُكتب	Not written
 لم يُكلَّف أحد	Nobody assigned
+لم يُنشأ	Not created
 لم يُنشأ حساب الدخول بعد	The sign-in account has not been created yet
 لم يُنشئ حسابا	no account made yet
 لم يُنفّذ	Not done
@@ -15226,6 +15526,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لن تظهر كلمة المرور مجددا	The password will not be shown again
 لن تظهر كلمة المرور مجدداً	The password will not be shown again
 لن تظهر مجددا	It will not be shown again
+لن تظهر مرة أخرى	It will not be shown again
 لن يرى هذا المعالج البلاغ	This handler will not see the report
 لن يستطيع دخول اللوحة بعد الحذف	They will not be able to sign in to the admin site after removal
 لن يظهر رمز	No
@@ -15267,6 +15568,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لوحدة جديدة لهذا الفرع	for a new unit for this branch
 لوظيفة	for the position of
 لوعد موثوق	a promise you can trust
+لون العنوان	Title colour
 لون المنتج	product colour
 لي	Me
 ليبي	Libyan
@@ -15355,6 +15657,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ما تحت حد الاعتماد في الإعدادات يُسجّل دون قرار	Anything below the approval limit in the settings is recorded without a decision
 ما تحتاجه أوامر التصنيع المقترحة	what the suggested production needs
 ما تحتاجه المنشأة خلال السنة بالربع ومركز التكلفة	What the company needs during the year, by quarter and cost center
+ما تحدده هنا وحده يُطبّق عليه بدل صلاحيات وظيفته	Only what you set here applies to them instead of their job's permissions
 ما تظهره الدفاتر آخر سنة	What the books show over the last year
 ما تغيّر	What changed
 ما تغيّر عن نص القالب	What changed from the template text
@@ -15519,6 +15822,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 متابعة نقل كفالة	Sponsorship transfer
 متابعة نقل كفالة جديدة	New sponsorship transfer
 متاح	Available
+متاح حتى	Available until
 متاح فقط قبل تسجيل أي عملية أخرى	Available only before any other transaction is recorded.
 متاحة	Free
 متاحة في باقة	are available in the
@@ -15731,6 +16035,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 محدود	Limited
 محدَّثة	Updated
 محسوبة	Calculated
+محسوبة بتقويم أم القرى	calculated with the Umm al-Qura calendar
 محصل بالكامل	Fully collected
 محصل جزئيا	Partly collected
 محصّل	Collected
@@ -15819,6 +16124,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مدة التجربة	Probation period
 مدة التجربة بالأيام	Trial length in days
 مدة التسجيل دون اتصال بين ساعة و	The offline punch window is between 1 hour and
+مدة التمرين	Drill duration
+مدة التمرين (يوم)	Drill length (days)
 مدة التنفيذ	Time to complete
 مدة التوريد	Delivery time
 مدة التوريد بالأيام من	Delivery days from
@@ -15827,9 +16134,12 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مدة الحفظ	Retention
 مدة الحفظ بين	Keep for between
 مدة الحفظ من شهر إلى	Retention period from one month to
+مدة الحملة من يوم إلى	Campaign duration from 1 day to
 مدة الخدمة	Length of service
 مدة الخدمة بالسنوات	Service in years
 مدة الخطة من	Plan duration from
+مدة الرابط	Link duration
+مدة الرابط من يوم إلى	Link duration from 1 day to
 مدة الراحة	Break
 مدة الراحة أطول من الوردية	The break is longer than the shift
 مدة الرحلة حتى	The trip may last up to
@@ -15840,6 +16150,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مدة الصلاحية من	Valid from
 مدة العقد	Contract duration
 مدة العقد من شهر إلى	The contract length is from one month to
+مدة المراجعة	Review period
+مدة المراجعة (يوم)	Review period (days)
 مدة المفتاح بين يوم وسنتين	The key lasts between one day and two years
 مدة المقابلة	Interview duration
 مدة الموعد	Appointment length
@@ -15868,6 +16180,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مدير الفرع	Branch manager
 مدير الفرع غير موجود	Branch manager not found
 مدير القسم	Department manager
+مدير المدير المباشر	Manager's manager
+مدير المدير لطلب عند المدير	Manager's manager for a request with the manager
 مدير المشروع	Project manager
 مدير المشروع غير موجود	Project manager not found
 مدير المكتب	Firm manager
@@ -15902,6 +16216,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مراجعة الرواتب	Salary review
 مراجعة الرواتب السنوية	Annual salary review
 مراجعة الصلاحيات	Access review
+مراجعة الصلاحيات الدورية	Periodic access review
 مراجعة الصلاحية المميزة كل	Review privileged access every
 مراجعة المسير قبل الاعتماد	Review the payroll run before approval
 مراجعة جديدة	New review
@@ -15909,6 +16224,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مراجعة رواتب فريقي	My team's salary review
 مراجعة سنوية	Annual review
 مراجعة صلاحيات	Access review
+مراجعة صلاحيات بانتظارك	Access review awaiting you
 مراجعة صلاحيات فريقك	Review your team's access
 مراجعة عقد	Contract review
 مراجعة فرق	Review a difference
@@ -15964,6 +16280,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مرحلة المدير العام	The general manager step
 مرحلة المرشح منتهية	The candidate's stage has ended
 مرحلة جديدة	New milestone
+مرحلة غير معروفة	Unknown stage
 مرحلة مشروع	Project milestone
 مرحلتك	Your step
 مرحّل	Posted
@@ -15993,6 +16310,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مركز التكلفة غير موجود	Cost center not found
 مركز التكلفة غير موجود أو موقوف	Cost center not found or inactive
 مركز التكلفة غير موجود في المنشأة	The cost center does not exist in the company
+مركز التكلفة ليس في منشأتك	The cost center is not in your company
 مركز التكلفة ليس من المنشأة	The cost centre is not the company's
 مركز التكلفة مكرر	Duplicate cost center
 مركز التكلفة يُكتب برمزه	Cost center is written by its code
@@ -16034,8 +16352,11 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مسار الاعتماد حسب الفرع	Approval routes by branch
 مسار التصنيع	Routing
 مسار الطلب	Request journey
+مسار خاص	Custom route
+مسار كل نوع طلب	Route for each request type
 مسار وظيفي	Career path
 مسارات الاعتماد	Approval routes
+مسارات خاصة لقسم أو فرع أو درجة	Custom routes for a department, branch or grade
 مساري	My path
 مساري الوظيفي	My career path
 مساعد وعد	Waad assistant
@@ -16098,7 +16419,10 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مستند بانتظار توقيعك	A document is waiting for your signature
 مستند جديد	New document
 مستند جديد للمنشأة	New company document
+مستند على الأكثر في المرة	documents at most each time
 مستند للأرشيف	Document to the archive
+مستند مالي بانتظار اعتمادك	Financial document awaiting your approval
+مستند مالي تجاوز مهلة الاعتماد	Financial document past the approval deadline
 مستند مطلوب	Required document
 مستند من الموظف	Document from the employee
 مستند موقّع إلكترونيا	Electronically signed document
@@ -16466,6 +16790,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مغلق	Closed
 مغلقة	Closed
 مفاتيح	keys
+مفاتيح الأمان	Security keys
 مفاتيح الربط لمالك المنشأة أو مديرها	API keys are for the company owner or an admin
 مفاتيح المكتب	Office keys
 مفاتيح فعّالة	active keys
@@ -16573,6 +16898,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مقياس	Measure
 مقياس التقدير والتوزيع المستهدف	Rating scale and target distribution
 مقياس غير معروف	Unknown measure
+مقيد بفروعه	Limited to their branches
 مقيّد بـ	Limited to
 مكاتب المحاماة	Law firms
 مكاتب المحاماة الشريكة	Partner law firms
@@ -16589,6 +16915,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مكالمة فيديو	Video call
 مكالمة فيديو واردة	Incoming video call
 مكالمة مرفوضة	Declined call
+مكان الشعار	Logo position
 مكان الصنف سجل مستقل لا يغيّر كمية المخزون ولا قيمته	where an item sits is a separate record that never changes the stock quantity or value
 مكان العمل	Work location
 مكان المباشرة	Start place
@@ -16710,6 +17037,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ملف حماية الأجور	WPS file
 ملف حماية الأجور جاهز للتنزيل من المسير	The wage protection file is ready to download from the payroll
 ملف عمل التدقيق	Audit engagement file
+ملف فيه الأعمدة	A file with the columns
 ملف كل مشروع ومراحله ومهامه وساعات فريقه وتكلفته وربحيته من الدفاتر	Each project's file, milestones, tasks, team hours, cost and profitability from the books
 ملف موظف	Employee file
 ملفات	files
@@ -16878,6 +17206,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 من منشأتك	from your company
 من منصة صحة	from the Seha platform
 من ميزان المراجعة في نظامك السابق	from the trial balance of your previous system
+من نافذة الطباعة	from the print window
 من نظام العمل	of the Labor Law
 من نظام ضريبة الدخل والمادة	of the Income Tax Law and Article
 من نظام ضريبة الدخل ولائحته	From the Income Tax Law and its Regulations
@@ -16906,6 +17235,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 من يملك الرابط يستطيع فتح الكشك	Anyone with the link can open the kiosk
 من ينضم يوم	Whoever joins on day
 من ينوب عن الموارد البشرية في الصلاحيات	HR deputy for permissions
+من ينوب عنك في الاعتمادات أثناء إجازتك	Who approves for you while you are on leave
 من يُعدّ المسير لا يعتمده	whoever prepares the payroll does not approve it
 مناقصات بانتظار تقييمك الفني	Tenders waiting for your technical evaluation
 مناقصة	Tender
@@ -16959,6 +17289,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 منشأة مرجعية	Reference company
 منشأة مستقلة أخرى	Another separate company
 منشأة منفصلة لك وحدك تُنسخ فيها إعدادات منشأتك ودليل الحسابات والأصناف والسياسات دون الموظفين والرواتب والعملاء لتتدرب وتجرب الإعدادات بأمان	A separate company just for you with a copy of your company's settings, chart of accounts, items and policies, without employees, payroll or customers, to train and try settings safely
+منشأتك	Your company
 منشأتك تحتوي بيانات تجريبية	Your company contains sample data
 منشأتك تطلب من كل من له صلاحيات إدارية تفعيل التحقق بخطوتين لحماية بياناتها	Your company asks everyone with management access to turn on two-step verification to protect its data
 منشأتك تمنع اعتماد ما يتجاوز الموازنة	Your company blocks approving anything over budget
@@ -17117,6 +17448,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 موظفون بزيادة	Employees with a raise
 موظفون بلا تأمين طبي أو وثيقة تقترب من نهايتها	Employees without medical insurance or with a policy ending soon
 موظفون بلا تغطية سارية	Employees without active cover
+موظفون بلا دخول	Employees without sign-in
 موظفون بلا عقد ساري	Employees without an active contract
 موظفون بلا منصب	Employees without a position
 موظفون جدد أو منتهية خدمتهم أو تغيّر أجرهم الخاضع للاشتراك	New or departed employees, or a changed contribution wage
@@ -17402,6 +17734,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 نشهد بأننا استقطعنا الضريبة المبينة أعلاه من المبالغ المدفوعة لكم خلال السنة	We certify that we withheld the tax shown above from amounts paid to you during the year
 نشهد بأننا استقطعنا الضريبة المبينة أعلاه من المبلغ المدفوع لكم	We certify that we withheld the tax shown above from the amount paid to you
 نص	Text
+نص الإشعار	Notice text
+نص الإشعار الذي يصل للموظف	Notice text the employee receives
 نص الإعلان	Announcement text
 نص الإنذار	Notice text
 نص البند	Clause text
@@ -17442,6 +17776,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 نطاق الوكالة	Scope of the power of attorney
 نطاق غير صحيح	Invalid area
 نطاقات	Nitaqat
+نطاقات بريد الإدارة	Management e-mail domains
+نطاقات على الأكثر	domains at most
 نطاقات والتوطين	Nitaqat & Saudization
 نطاقك	your-domain
 نظارة واقية	Safety glasses
@@ -17540,6 +17876,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 نهاية الدوام في رمضان	Ramadan end time
 نهاية الدورة	Term end
 نهاية الساعات الأساسية	End of core hours
+نهاية السطر	Line end
 نهاية السنة	Year end
 نهاية السنة المالية	Financial year end
 نهاية السنة المالية يجب أن تكون قبل اليوم	The fiscal year end must be before today
@@ -17695,6 +18032,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 هذا البند مقفل لا يُعدّل في العقد	This clause is locked and cannot be edited in the contract
 هذا التجديد الثالث	This is the third renewal
 هذا التقدير لا يغني عن مراجعة محاسب قانوني	This estimate does not replace a review by a certified accountant
+هذا الجهاز	This device
 هذا الحساب غير مرتبط بالمنشأة التي أدخلت رمزها	This account is not linked to the company whose code you entered
 هذا الحساب غير مفعّل في لوحة الإدارة	This account is not activated for the admin site
 هذا الحساب ليس من فريق وعد	This account is not on the Waad team
@@ -17788,6 +18126,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 هذه المنشأة نفسها	This company itself
 هذه الميزة في باقة	This feature is in the
 هذه ترجمة للتسهيل، والنص العربي هو المعتمد عند الاختلاف	This translation is for convenience; the Arabic text prevails in case of difference
+هذه صلاحيات وظيفته الحالية	These are their current job's permissions
+هذه صلاحيات وظيفته ولن تبقى له	These are their job's permissions and they will not keep them
+هذه قائمته الكاملة	This is their full list
 هذه نسخة تجريبية للعرض ببيانات وهمية	This is a demo with sample data
 هذه نسخة تدريبية أصلا	This is already a training copy
 هذي السنة	This year
@@ -17830,6 +18171,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وآخر دخول	and last sign-in
 وآخر شراء له	and last bought on
 وآخر ظهور	and last seen
+وأبلغ عنها إن بدت مريبة	and report it if it looks suspicious
+وأبلغ فريق التقنية عن أي رسالة مريبة	and report any suspicious message to the IT team
 وأتحمّل إبلاغهم بذلك	and I will inform them of this
 وأتعهد باستعمالها أثناء العمل والمحافظة عليها	and undertake to use it at work and look after it
 وأتعهد بالمحافظة عليه واستخدامه للعمل وفق سياسة استخدام الأجهزة	and I undertake to look after it and use it for work in line with the device use policy
@@ -17847,6 +18190,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وأرفق نص رسالة الخطأ إن وجدت	and include the error message if there is one
 وأرقام الخانات للتحقق في البوابة	and the box numbers to verify on the portal
 وأشر إلى زميل ليصله تنبيه	and mention a colleague to alert them
+وأضف	and add
 وأطول انقطاع متتال	and the longest consecutive absence
 وأعلم بحقي في التظلم خلال	and I know my right to appeal within
 وأعلم بحقي في التظلم خلال 30 يوما (م72).	and I know my right to appeal within 30 days (Art. 72).
@@ -17861,6 +18205,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وأكّد كل صلاحية كل	and confirm each access every
 وأنت تقدّم الإقرار في بوابة الهيئة	while you file the return on the ZATCA portal
 وأنت تقدّمها في بوابة هيئة الزكاة والضريبة والجمارك	and you file them on ZATCA's portal
+وأنشئ دخول الموظفين دفعة واحدة بدل موظف موظف	and create employee sign-ins in one go instead of one by one
 وأنه لا توجد لي أي مطالبات أخرى لدى المنشأة	and that I have no other claims on the company
 وأنهِها بتوقيع العميل أو صورة	and finish it with the customer's signature or a photo
 وأهم الأرقام	and the key figures
@@ -17900,6 +18245,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وإيقاف الربط يحذفها فورا	and disconnecting deletes it at once
 واتركها فارغة للكتابة باليد	leave empty to write by hand
 واتساب	WhatsApp
+واتساب والبريد لا يحملان مرفقا من المتصفح	WhatsApp and e-mail do not carry an attachment from the browser
 واجتماعاتها ومحاضرها	their meetings and minutes
 واحفظ الرمز السري الذي يظهر مرة واحدة	and save the secret code, which is shown only once
 واختبار هبوط قيمة الشهرة والاقتناء على مراحل وفقد السيطرة تُقيد يدويا	and goodwill impairment, step acquisitions and loss of control are booked by hand
@@ -17976,6 +18322,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 والتدقيق الداخلي المستقل	independent internal audit
 والتشفير	and encryption
 والتصعيد	and escalation
+والتصعيد عند التأخر	and escalation when late
 والتصنيف الرسمي في قوى	the official band is in Qiwa
 والتصويت	voting
 والتظلم كتابة خلال	and to file a written grievance within
@@ -18020,6 +18367,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 والشؤون القانونية ومسارات الاعتماد المتقدمة من	legal affairs and advanced approval routes from
 والشهرة وهبوط قيمتها	goodwill and its impairment
 والصور من منشأة تجريبية	the pictures come from a sample company
+والصيانة المجدولة تظهر في جرس كل مستخدم قبل	and scheduled maintenance shows in every user's bell before
 والضريبة على فاتورة البضاعة عند استخدامها	and the VAT is on the goods invoice when it is used
 والضوابط	controls
 والطلبات القانونية من الموظفين	and legal requests from employees
@@ -18037,6 +18385,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 والفرق شهرة	and the difference is goodwill
 والفرق في	and the difference goes to
 والفعلي	and actual
+والقاعدة غير المانعة تكشف التعارض فقط	and a non-blocking rule only flags the conflict
 والقرار لك	the decision is yours
 والقرار للمنشأة	and the decision is the company's
 والقرار للموارد البشرية بعد قراءة السيرة	and HR decides after reading the CV
@@ -18072,6 +18421,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 والمدة كلها لا تزيد على	and the whole period is no longer than
 والمدراء من	and managers from
 والمدير العام لا يعتمد طلبه بنفسه	and the general manager does not approve his own request
+والمدير العام لغيره	and the general manager for others
 والمدير المباشر برقمه الوظيفي	and the direct manager by employee number
 والمدير المباشر في باقة	and the line manager are in the plan
 والمدير المباشر يُكتب برقمه الوظيفي	and the direct manager is written as their employee number
@@ -18143,6 +18493,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وتبقى الساعات المسجلة عليها في المشروع بلا مهمة	its logged hours stay in the project without a task
 وتبقى الضريبة على كامل الفاتورة	and VAT stays on the whole invoice
 وتبقى الفاتورة ظاهرة بحالة ملغاة	and the invoice stays visible as void
+وتبقى المبالغ والتواريخ لتبقى الرواتب والحسابات صحيحة	Amounts and dates are kept so payroll and accounts stay correct
 وتبقى لدى المنشأة	and remain with the company
 وتبقى مظاريف غير المجتازين مختومة	and the envelopes of those who did not pass stay sealed
 وتبقى ملتزما بأداء عملك خلالها	and you remain bound to perform your work during it
@@ -18164,15 +18515,18 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وتصحيحات الفترات السابقة التي لم تُقيد	and corrections to prior periods that were not recorded
 وتصدر الفاتورة الضريبية المبسطة وتُرسل للهيئة عند عودة الاتصال	and the simplified tax invoice is issued and reported to ZATCA when the connection returns
 وتصدر الموارد البشرية القرار قبل نهايتها	and HR issues the decision before it ends
+وتصرفك هو الصحيح	and you did the right thing
 وتصل إلى فريق المشتريات للمراجعة	and reaches the purchasing team for review
 وتصل الحجوزات هنا	and bookings arrive here
 وتصل المحادثة إلى	and the chat arrives in
+وتصل للمراجعين	and reaches the reviewers
 وتصل نتيجتك لمالك المنشأة والموارد البشرية	your result goes to the company owner and HR
 وتصلح لتصدير واحد خلال	and it allows one export within
 وتضغط أنت	and you press
 وتظهر الخدمات المختارة للموظفين في صفحة حالة الأنظمة	and the selected services appear to employees on the system status page
 وتظهر النسبة الحالية والمتوسط ومحاكاة خطة توطين على	and it shows the current rate, the average and a Saudization plan simulation over
 وتظهر حقوق الأقلية بحصتها من حقوق ملكية التابعة ومن صافي الربح	and the non-controlling interest shows its share of the subsidiary's equity and net profit
+وتظهر لك رموز الاسترداد بعده مباشرة	and your recovery codes appear right after
 وتظهر للموارد البشرية بأنها سُجّلت دون اتصال	and HR sees that it was recorded offline
 وتظهر له المقالات أثناء كتابة موضوع طلبه	and articles appear while they type the request subject
 وتعتمدها الإدارة	management approves them
@@ -18295,6 +18649,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وذلك استنادا إلى المادة	pursuant to Article
 وذلك استناداً إلى المادة	pursuant to Article
 وذو الإعاقة	and a disabled employee
+ورابط لا تعرف مصدره	and a link whose source you do not know
 وراجع التوقع كل شهر	and review the forecast every month
 وراجع المعاينة ثم اضغط استيراد	review the preview, then press Import
 وربطهم بالتأمين الطبي	and link them to medical insurance
@@ -18357,6 +18712,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وسيلة التواصل	Contact details
 وسيُطلب منك تغييرها	and you will be asked to change it
 وسّع مسؤولياته تدريجيا	Widen their responsibilities step by step
+وشاركه من جوالك	and share it from your phone
 وشهادة لمن ينجح	and a certificate for those who pass
 وصافي أصول التابعة بالقيمة العادلة يوم الاقتناء	and the subsidiary's net assets at fair value on the acquisition date
 وصرف التذكرة لاحقا يُخفّض الالتزام التالي فيُرد الفرق	and paying the ticket later reduces the next liability, so the difference is reversed
@@ -18421,6 +18777,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وضوح استراتيجية المنشأة وأهدافها لدى المجلس	Clarity of the company's strategy and goals for the board
 وضوح العلاقة مع الإدارة التنفيذية	Clarity of the relationship with executive management
 وطابق كل عمود مع بيانات وعد	and map each column to Waad data
+وطلب بيانات الدخول	and request sign-in details
 وطلبات التأجيل التي تحتاج موافقتك	and deferral requests that need your approval
 وطلبات المستندات	and document requests
 وظائف شاغرة	Open positions
@@ -18541,6 +18898,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وقت مسجّل	Time logged
 وقد اكتُشفت بتاريخ	and discovered on
 وقد تجاوزت موعد سدادها	that are past their due date
+وقد يختلف يوما عن الإعلان الرسمي	and may differ by a day from the official announcement
 وقطع الغيار من المخزون	spare parts from stock
 وقع	Fell
 وقود	fuel
@@ -18632,6 +18990,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ولا يُحسم من الأجر للغرامات أكثر من أجر خمسة أيام في الشهر	and no more than five days' wage a month is deducted for fines
 ولا يُرسل تغيير عادي في فترة تجميد	and a normal change cannot be submitted during a freeze period
 ولا يُشغل	and can't be filled
+ولا يُضبط من هنا	and is not set here
 ولا يُعكس الهبوط بعد تسجيله	and an impairment is never reversed once recorded
 ولا يُغلق قبل كتابة السبب الجذري والمراجعة	and it cannot be closed before the root cause and review are written
 ولكل من الزكاة والضريبة سجل فروق لكل سنة مالية	and for each of zakat and tax a differences register per financial year
@@ -18640,11 +18999,14 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ولكم الحق في إبداء أسبابكم أو اعتراضكم كتابة	and you have the right to state your reasons or objection in writing
 وللأكثر استخدم مجموعة المنشآت	for more, use a group of companies
 وللوافدين إقامة ورخصة عمل	and expatriates have an iqama and work permit
+ولم يحدث أي ضرر	and no harm was done
 ولم يشترها هو بعد	that this customer has not bought yet
 ولمسح قيمة اكتب	to clear a value write
 ولمواعيد التحصيل	For collection dates
 ولموظفي قسمك أو من يتبعونك مباشرة	to staff in your department or your direct reports
 ولن تُحفظ بياناتك للفرص القادمة	and your data will not be kept for future opportunities
+ولو بقي المتصفح محفوظا على جهاز مفقود	even if the browser stays signed in on a lost device
+ولو دخل بحساب قوقل أو مايكروسوفت شخصي	even if they signed in with a personal Google or Microsoft account
 وليس	and is not
 وليس تقييما اكتواريا	and not an actuarial valuation
 وليس حكما	and not a verdict
@@ -18682,9 +19044,12 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ومحتجز الضمان جزء من قيمة الفاتورة تُحسب عليه الضريبة ولا تصدر فاتورة عند استرداده	and retention is part of the invoice value, taxed, with no invoice when it is repaid
 ومدة الاحتفاظ	and retention period
 ومدة التوظيف وتكلفته	and time to hire and its cost
+ومدير المدير لمن ليس لمديره مدير	and the manager's manager for anyone whose manager has no manager
 ومديونية كل عميل	what each customer owes
 ومراجعة منتصف العام	and a mid-year review
+ومرحلة مدير الموارد البشرية إن لم يُعيَّن	and the HR manager stage if none is assigned
 ومرحلة مدير الموارد البشرية تُتخطى إن لم يُعيَّن	and the HR-manager step is skipped if none is appointed
+ومسارات خاصة لقسم أو فرع أو درجة	and custom routes for a department, branch or grade
 ومستندات القسم بأي صيغة	and the department's documents in any format
 ومسجل في أداة إدارة الأجهزة	and enrolled in the device management tool
 ومشتريات العهد بضريبة تدخل المشتريات الخاضعة للنسبة الأساسية	and custody purchases with tax are included in purchases subject to the standard rate
@@ -18704,8 +19069,11 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ومن الزملاء الذين تختارهم	and from the colleagues you choose
 ومن توقف عن الشراء على غير عادته	and who stopped buying unusually
 ومن غيّرها ومتى	and who changed it and when
+ومن غيّرها ومتى ومن أي عنوان	and who changed it, when and from which address
 ومن هو خارج المملكة	who is abroad
+ومن يبلّغ عنه يُسجَّل تصرفه الصحيح	and anyone who reports it has the right action recorded
 ومن يجهز لخلافته ومتى	and who is getting ready to succeed, and when
+ومن يفتحه يُسجَّل نقره ويرى درسا قصيرا	and anyone who opens it has the click recorded and sees a short lesson
 ومنذ متى	and since when
 ومنشأتك تجعله إلزاميا للإدارة فلا يمكن إيقافه من هنا	and your company makes it compulsory for management, so it cannot be turned off here
 ومنه الدفعة المقدمة المستردة	including the recovered down payment
@@ -18742,6 +19110,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ونطاق الإشراف	and span of control
 ونظام التشغيل	and operating system
 ونقل الكفالة	sponsorship transfers
+وننبّهك قبل الحفظ إن سقطت صلاحية من وظيفته	and we warn you before saving if a permission of their job is dropped
 وهذا التوزيع ينقل قسط كل شهر إلى المصروف	and this schedule moves each month's share to the expense
 وهذا الخيار للتقدير الداخلي فقط	and this option is for the internal estimate only
 وهل كان الخروج مؤسفا للمنشأة	and whether the exit was a regrettable loss for the company
@@ -18807,6 +19176,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ويظهر ذلك في حساب نهاية الخدمة	and this shows in the end-of-service calculation
 ويظهر في الميزانية الموحدة سطرا مستقلا حتى يُصحّح	and it shows on its own line in the consolidated balance sheet until corrected
 ويظهر ما طُلب منها في أوامر الشراء وما بقي	showing what was ordered against them and what remains
+ويعتمد زميلك ما كان سيصلك	and your colleague approves what would have come to you
 ويعتمده المالك	approved by the owner
 ويعتمده الموارد البشرية ثم المالية ثم المدير العام	approved by HR, then finance, then the general manager
 ويعتمدها مدير المشروع	and the project manager approves them
@@ -18827,6 +19197,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ويليه	followed by
 ويمر بالاعتمادات المعتادة	and goes through the usual approvals
 ويمر على الموارد البشرية ثم الاعتماد حسب مسار المنشأة	and passes HR, then the approvals of the company's route
+ويمسح الهوية والجوال والبريد والآيبان والعنوان	and clears the ID, mobile, e-mail, IBAN and address
 ويمكن أن يغيّر الرد الجاهز الحالة والأولوية عند إرساله	A canned reply may also change the status and priority when sent
 ويمكن تعديلها قبل الاعتماد	and can be changed before approval
 ويمكن تعديلها هنا قبل الترحيل	and can be changed here before posting
@@ -18862,6 +19233,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ويُخرج ملف حماية الأجور	with the wage protection file
 ويُخصم الفرق في مسير الراتب بعد الاعتماد	and the difference is deducted in payroll after approval
 ويُخصم المخزون وتُقيد تكلفة المبيعات	stock is reduced and cost of sales is posted
+ويُذكَّر المتأخر منهم بإشعار على جواله قبل الموعد بثلاثة أيام وكل يوم بعد تجاوزه	and those running late get a reminder on their phone three days before the due date and every day after it passes
 ويُذكَّر المعتمد تلقائيا بإشعار على جواله وبالإيميل	and the approver is reminded automatically by a phone notification and e-mail
 ويُربط به التوظيف والإحلال	and recruitment and succession are linked to it
 ويُرد التخفيض إذا ارتفعت القيمة	The write-down is reversed if the value rises
@@ -19019,6 +19391,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يحق لك التظلم كتابة لدى إدارة الموارد البشرية خلال	You may file a written grievance with HR within
 يحق لك التظلم كتابةً لدى إدارة الموارد البشرية خلال	You may file a written grievance with HR within
 يحقق التوقعات	Meets expectations
+يحل المسار الخاص محل المسار العام لطلبات موظفي القسم أو الفرع أو الدرجة المحددة	A custom route replaces the general route for requests from employees of the selected department, branch or grade
 يحل محل	Replaces
 يحمي الأرقام بعد تقديم الإقرار أو القوائم	protects the figures after filing returns or statements
 يحمّل قيد المسير راتب الموظف وحصة المنشأة في التأمينات على أكثر من مركز تكلفة أو مشروع بنسب ثابتة	The payroll entry charges the employee's salary and the company's GOSI share to more than one cost center or project at fixed percentages
@@ -19040,9 +19413,11 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يدخل به موظفوك مع أرقامهم الوظيفية	your employees sign in with it and their employee numbers
 يدخل كل عضو اللوحة باسم مستخدم وكلمة مرور	Each member signs in to the admin site with a username and password
 يدخل كل عقد من نوعه	joins every contract of its kind
+يدخل كل موظف برمز المنشأة ورقمه الوظيفي وكلمة مؤقتة	Each employee signs in with the company code, their employee number and a temporary password
 يدخلون برمز المنشأة ورقمهم الوظيفي	they sign in with the company code and their employee number
 يدوي	Manual
 يدوي يعتمد على النظام	Manual, system-dependent
+يدويا فقط	Manually only
 يذهب الطلب للمجموعة التي تغطي نوعه	The ticket goes to the group that covers its type
 يذهب للصيانة	Goes to maintenance
 يراجع المالك القيود شهريا	The owner reviews entries monthly
@@ -19078,6 +19453,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يرى المالك الطلب في إعدادات المنشأة وتنبيهاته	The owner sees the request in the company settings and alerts
 يرى المدير المباشر فريقه والنسب فقط	The direct manager sees his team and the percentages only
 يرى كل الفروع	Sees every branch
+يرى موظفي فروعه ومستنداتها فقط	Sees only their branches' employees and documents
 يزيد بنفس النسبة	Raised by the same percentage
 يساوي المبلغ إن تُرك فارغا	equals the amount if left empty
 يساوي المبلغ إن تُرك فارغاً	equals the amount if left empty
@@ -19117,6 +19493,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يصل إلى	Goes to
 يصل إلى بيانات المنشأة أو أنظمتها	Has access to the company's data or systems
 يصل إلى بياناتنا	has access to our data
+يصل الإشعار إلى جرس الموظفين المختارين بنص يشبه الإشعارات المعتادة	The notification reaches the selected employees' bell with text that looks like the usual notifications
 يصل التقرير لبريد المالك خلال	The report reaches the owner's e-mail in about
 يصل الطلب للموظف في	The request reaches the employee in
 يصل الطلب هنا للمراجعة	The request arrives here for review
@@ -19212,6 +19589,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يعمل	Working
 يعمل ببطء	Running slowly
 يعمل على	Runs on
+يعمل كل رمز مرة واحدة	Each code works once
 يعني	meaning
 يعني أن الالتزامات قصيرة الأجل أكبر من الأصول المتداولة	means short-term obligations are larger than current assets
 يعني تأخرا أو تجاوزا للتكلفة	means behind schedule or over cost
@@ -19260,6 +19638,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يقيّمهم المدير المباشر	The direct manager evaluates them
 يكتب الفريق القانوني القالب ويعتمده	The legal team writes and approves the template
 يكتب الموظف رقمه ورمزه السري	The employee types their number and PIN
+يكشف فقط	Reports only
 يكفي	Lasts
 يكفي اعتماد أي واحد منهم	Any one of them is enough
 يكمله من أعدّه	whoever prepared it will finish it
@@ -19315,6 +19694,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يمنح صلاحية في نظام	Grants access in a system
 يمنحها مالك المنشأة أو المدير المالي	The company owner or the finance manager grants it
 يمنع التكرار عند إعادة المحاولة	prevents duplicates when a call is retried
+يمنع المنح	Blocks granting
+يمنع المنح (لا يكتفي بالكشف)	Blocks granting (not only reports)
 يمني	Yemeni
 يميل للأعلى	tends high
 يميل للأقل	tends low
@@ -19329,6 +19710,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ينتهي أو انتهى خلال 60 يوما	Expiring or expired within 60 days
 ينتهي الاشتراك	Subscription ends
 ينتهي الاشتراك أو التجربة خلال	the subscription or trial ends within
+ينتهي التفويض في	The delegation ends on
 ينتهي السجل	Registration expires
 ينتهي الضمان	Warranty ends
 ينتهي العرض في	The offer expires on
@@ -19363,6 +19745,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يوجد طلب تبديل مفتوح لهذا اليوم	There is already an open swap request for this day
 يوجد طلب توقيع قائم لهذا المستند	There is already an open signature request for this document
 يوجد طلب نقل أو ترقية لهذا الموظف قيد الاعتماد	This employee already has a transfer or promotion request awaiting approval
+يوجد قالب لهذا المستند وهذه اللغة	A template exists for this document and language
 يوجد مورد بهذا السجل التجاري	A supplier with this commercial registration number exists
 يوجد نوع إجازة بهذا الاسم	A leave type with this name already exists
 يوزع على	spread over
@@ -19488,6 +19871,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يُباع	sold
 يُبلَّغ المورد على بريده المسجّل قبل التغيير	The supplier is notified at their registered email before the change
 يُبنى الهيكل من	The chart is built from
+يُتخطى المدير المباشر لمن ليس له مدير	The direct manager is skipped for anyone without a manager
 يُترجم به رأس المال والأرباح المحتجزة	used to translate capital and retained earnings
 يُترك فارغا	Left blank
 يُترك فارغا لاستخدام المهام المقترحة	Leave empty to use the suggested tasks
@@ -19552,6 +19936,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يُرقّم عند الطباعة	numbered when printed
 يُستبعد في التوحيد استثمار في الشركات التابعة بتكلفة	Consolidation eliminates an investment in subsidiaries at a cost of
 يُستخدم آخر سعر حتى تاريخ التقرير	The latest rate up to the report date is used
+يُستخدم النص الافتراضي	The default text is used
 يُستخدم لمن ليست له درجة أو لدرجة بلا بدل	Used for employees without a grade or with a grade that has no per diem
 يُسترجع الترخيص بعد عدم الاستخدام	Licence reclaimed after non-use
 يُسترد المصروف فقط	Only a paid one can be returned

@@ -264,13 +264,15 @@ VIEWS['#/letter'] = async (page, id) => {
     const head = LS.get('waad.ltr.head') !== false;
     page.innerHTML = `<div class="head"><div><a href="${back}" class="small back">رجوع</a><h1>${esc(LTR_KIND[l.kind])} <span class="num muted">${esc(l.ref_no)}</span></h1>
         <div class="muted">${esc(((l.data || {}).employee || {}).full_name || '')} · صدر في ${fdate((l.data || {}).date)}</div></div>
-      <div class="row"><label class="row small" style="gap:6px"><input type="checkbox" id="lhd" ${head ? '' : 'checked'}> على ورق المنشأة الرسمي (بدون ترويسة)</label><button class="btn pri" id="lpr">طباعة A4</button></div></div>
+      <div class="row"><label class="row small" style="gap:6px"><input type="checkbox" id="lhd" ${head ? '' : 'checked'}> على ورق المنشأة الرسمي (بدون ترويسة)</label><button class="btn pri" id="lpr">طباعة A4</button>${isHR() && typeof sendDocDialog === 'function' ? `<button class="btn wa" id="lsend">${esc(tr('إرسال'))}</button>` : ''}</div></div>
       ${!(S.company || {}).logo && has('owner', 'admin') ? '<div class="note" style="margin-bottom:12px">لا يوجد شعار للمنشأة. <a href="#/settings">أضف الشعار من الإعدادات</a> ليظهر أعلى الخطاب.</div>' : ''}
       <div class="a4wrap">${letterHtml(l, { head })}</div>
       <p class="muted small">مقاس الورقة A4 210 × 297 ملم. في نافذة الطباعة اختر الحجم A4 والمقياس 100%.</p>`;
     fitA4();
     $('#lhd', page).onchange = ev => { LS.set('waad.ltr.head', !ev.target.checked); draw(); };
     $('#lpr', page).onclick = () => printSheet($('.a4', page));
+    if ($('#lsend', page)) $('#lsend', page).onclick = () => { const e = (l.data || {}).employee || {};   // 0303: to the employee or whoever the letter is addressed to
+      sendDocDialog({ kind: 'letter', title: tr(LTR_KIND[l.kind] || 'خطاب'), no: l.ref_no, party: { name: e.full_name || '', phone: e.phone || '', email: e.email || '' }, total: null, printBtn: $('#lpr', page) }); };
   };
   draw();
 };

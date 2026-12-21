@@ -54,6 +54,11 @@ VIEWS['#/permissions'] = async page => {
       <div class="tw"><table><thead><tr><th>${esc(tr('القسم'))}</th>${roles.map(r => `<th class="c small">${esc(tr(ROLES[r]))}</th>`).join('')}</tr></thead><tbody>
       ${ROLE_MAP.map(([d, m]) => `<tr><td>${esc(tr(d))}</td>${roles.map(r => `<td class="c small">${esc(m[r].length > 1 ? tr(m[r]) : m[r])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       <p class="muted small">${esc(tr('مسار اعتماد كل نوع طلب ومن يرفع طلبات الشراء يُحددان في «مسارات الاعتماد».'))} ${isHR() ? `<a href="#/workflows">${esc(tr('مسارات الاعتماد'))}</a>` : ''}</p></div>`;
+  // 0303: people whose own list leaves out some of their job's current permissions (the job changed after their list was set)
+  if (isHR()) db.rpc('people_perm_gaps', { p_company: S.cid }).then(g => { if (!g || !g.length) return; const n = document.createElement('div'); n.className = 'note warn';
+    n.innerHTML = `<b>${esc(tr('قوائم خاصة لا تشمل كل صلاحيات الوظيفة'))}</b>` + g.map(x => { const m = mem.find(y => y.user_id === x.user_id); return m ? `<div class="small">${esc(who(m))}: ${x.missing.map(p => esc(tr(FPERMS[p] || p))).join('، ')} ${canAcc(m) ? `<a href="#" data-pgap="${m.user_id}">${esc(tr('مراجعة'))}</a>` : ''}</div>` : ''; }).join('');
+    const h = $('.head', page); if (h) h.insertAdjacentElement('afterend', n);
+    $$('[data-pgap]', n).forEach(a => a.onclick = ev => { ev.preventDefault(); const m = mem.find(x => x.user_id === a.dataset.pgap); accessDialog(m, who(m), mp[m.user_id] || []); }); }).catch(() => {});
   $('#pdepsave', page) && ($('#pdepsave', page).onclick = async () => { const v = $('#pdep', page).value || null; try { await db.rpc('perm_deputy_set', { p_company: S.cid, p_user: v }); S.company.perm_deputy = v; toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } });
   $$('[data-pacc]', page).forEach(b => b.onclick = () => { const m = mem.find(x => x.user_id === b.dataset.pacc); accessDialog(m, who(m), mp[m.user_id] || []); });
   $$('input[data-p]', page).forEach(c => c.onchange = async () => { try { await db.rpc('set_finance_permission', { p_company: S.cid, p_role: c.dataset.r, p_perm: c.dataset.p, p_allowed: c.checked }); toast(tr('تم الحفظ')); } catch (e) { c.checked = !c.checked; toast(e.message); } });
@@ -64,7 +69,9 @@ VIEWS['#/permissions'] = async page => {
    A delegation adds to the person's permissions; the preparer never signs his own work (signing stays with the HR / finance roles). ===== */
 VIEWS['#/delegate'] = async page => {
   if (!has('owner', 'admin', 'hr', 'finance', 'manager')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لرؤساء الأقسام.'))}</div>`; return; }
-  const [d, log] = await Promise.all([db.rpc('delegate_list', { p_company: S.cid }), db.get('dept_delegation_log', { company_id: 'eq.' + S.cid, order: 'at.desc', limit: 50 }).catch(() => [])]);
+  const [d, log, dd] = await Promise.all([db.rpc('delegate_list', { p_company: S.cid }), db.get('dept_delegation_log', { company_id: 'eq.' + S.cid, order: 'at.desc', limit: 50 }).catch(() => []),
+    db.get('dept_delegations', { company_id: 'eq.' + S.cid, select: 'user_id,perm,until' }).catch(() => [])]);
+  const until = {}; (dd || []).forEach(x => { until[x.user_id + '|' + x.perm] = x.until || ''; });   // 0303: a delegation may end by itself
   const perms = (d && d.perms) || [], people = (d && d.people) || [];
   const nm = {}; people.forEach(p => (nm[p.user_id] = p.name));
   const lbl = p => tr(FPERMS[p] || p);
@@ -73,18 +80,22 @@ VIEWS['#/delegate'] = async page => {
     ${!perms.length ? `<div class="card"><p class="muted">${esc(tr('ليست لديك صلاحيات يمكن تفويضها.'))}</p></div>` : !people.length ? `<div class="card"><p class="muted">${esc(tr('لا يوجد موظفون في قسمك لديهم حساب في وعد. ادعهم من «المستخدمون والدعوات» أولا.'))}</p></div>` :
     `<div class="card"><h2>${esc(tr('الموظفون والصلاحيات المفوّضة'))}</h2>
       ${tbl([{ t: 'الموظف', h: p => `<b>${esc(p.name || '—')}</b>${p.emp_no ? ` <span class="small muted num">${esc(String(p.emp_no))}</span>` : ''}<div class="small muted">${esc([p.title, p.dept].filter(Boolean).join(' · '))}</div>` },
-        { t: 'الصلاحيات المفوّضة', h: p => perms.map(k => `<label class="small" style="display:block"><input type="checkbox" data-u="${p.user_id}" data-p="${k}" ${(p.perms || []).includes(k) ? 'checked' : ''}> ${esc(lbl(k))}</label>`).join('') }], people)}</div>`}
+        { t: 'الصلاحيات المفوّضة', h: p => perms.map(k => { const on = (p.perms || []).includes(k), u = until[p.user_id + '|' + k] || '';
+          return `<div class="row small" style="gap:6px;align-items:center;flex-wrap:wrap"><label><input type="checkbox" data-u="${p.user_id}" data-p="${k}" ${on ? 'checked' : ''}> ${esc(lbl(k))}</label>${on ? `<span class="muted">${esc(tr('حتى'))}</span><input type="date" data-du="${p.user_id}|${k}" value="${esc(u)}" min="${today()}" style="width:auto" aria-label="${esc(tr('ينتهي التفويض في'))}">${u && u < today() ? ` <span class="badge">${esc(tr('منتهٍ'))}</span>` : ''}` : ''}</div>`; }).join('') }], people)}
+      <p class="muted small">${esc(tr('حدد تاريخ انتهاء ليتوقف التفويض تلقائيا، أو اتركه فارغا ليبقى حتى تسحبه.'))}</p></div>`}
     <div class="card"><h2>${esc(tr('سجل التفويض'))}</h2>
       ${tbl([{ t: 'التاريخ', h: x => `<span class="num">${esc(String(x.at).slice(0, 16).replace('T', ' '))}</span>` }, { t: 'الموظف', h: x => esc(nm[x.user_id] || '—') },
         { t: 'الصلاحية', h: x => esc(lbl(x.perm)) }, { t: 'الإجراء', h: x => `<span class="badge ${x.action === 'grant' ? 'ok' : ''}">${esc(tr(x.action === 'grant' ? 'تفويض' : 'سحب'))}</span>` },
         { t: 'بواسطة', h: x => esc(x.by_name || '—') }], log || [], { empty: 'لا يوجد تفويض بعد' })}</div>`;
+  $$('input[data-du]', page).forEach(x => x.onchange = async () => { const [u, p] = x.dataset.du.split('|');
+    try { await db.rpc('dept_delegate_until', { p_company: S.cid, p_user: u, p_perm: p, p_until: x.value || null }); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } });
   $$('input[data-u]', page).forEach(c => c.onchange = async () => {
     try { await db.rpc('dept_delegate_set', { p_company: S.cid, p_user: c.dataset.u, p_perm: c.dataset.p, p_allowed: c.checked }); toast(tr('تم الحفظ')); route(); }
     catch (e) { c.checked = !c.checked; toast(e.message); } });
 };
 
 /* ===== «سجل الوصول» (0128): who opened sensitive data. The owner and admins read it; nobody can edit it ===== */
-const ACCESS_K = { employee: 'ملف موظف', payroll: 'مسير رواتب', payslip: 'قسيمة راتب', bank_file: 'ملف بنك أو حماية أجور', report: 'تقرير موارد بشرية', file: 'مرفق', export: 'تصدير بيانات المنشأة' };
+const ACCESS_K = { employee: 'ملف موظف', payroll: 'مسير رواتب', payslip: 'قسيمة راتب', bank_file: 'ملف بنك أو حماية أجور', report: 'تقرير موارد بشرية', file: 'مرفق', export: 'تصدير بيانات المنشأة', security: 'إجراء أمني', api: 'قراءة عبر الربط البرمجي' };
 VIEWS['#/accesslog'] = async (page, arg, q) => {
   if (!has('owner', 'admin')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لمالك المنشأة ومدير النظام.'))}</div>`; return; }
   const from = q.get('from') || addDays(today(), -30), to = q.get('to') || today(), k = q.get('k') || '';

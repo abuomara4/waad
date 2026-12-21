@@ -59,7 +59,9 @@ async function projectClaimsTab(body, p) {
         ${n0(c.retention) ? row('محتجز ضمان حسن التنفيذ', '−' + money(c.retention)) : ''}${row('المطلوب سداده الآن', money(c.payable), 1)}</tbody></table></div>
       <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">${c.status === 'draft' && can('sales') ? `<button type="button" class="btn pri" id="cap">${esc(tr('اعتماد وإصدار الفاتورة'))}</button><button type="button" class="btn" id="ced">${esc(tr('تعديل'))}</button><button type="button" class="btn danger" id="cdl">${esc(tr('حذف'))}</button>` : ''}
         ${c.invoice_id ? `<a class="btn" href="#/sales/${c.invoice_id}">${esc(tr('الفاتورة'))}</a>` : ''}${claimLive(c) && n0(c.retention) && !c.retention_released_on && can('sales') ? `<button type="button" class="btn" id="crr">${esc(tr('استُلم المحتجز'))}</button>` : ''}
-        <button type="button" class="btn" id="cpr">${esc(tr('طباعة المستخلص'))}</button></div>`, { wide: true });
+        <button type="button" class="btn" id="cpr">${esc(tr('طباعة المستخلص'))}</button>${p.party_id && c.status !== 'draft' ? `<button type="button" class="btn wa" id="csend">${esc(tr('إرسال للعميل'))}</button>` : ''}</div>`, { wide: true });
+    if ($('#csend', d)) $('#csend', d).onclick = async () => { try { const pt = (await db.get('parties', { id: 'eq.' + p.party_id, select: 'id,name,name_en,phone,email' }))[0]; if (!pt) return;   // 0303
+      sendDocDialog({ kind: 'progress', title: tr(CLAIM_KIND[c.kind]), no: c.no, party: pt, total: n0(c.payable), printBtn: $('#cpr', d) }); } catch (e) { toast(e.message); } };
     if ($('#cap', d)) $('#cap', d).onclick = () => busy($('#cap', d), async () => { try { const iid = await db.rpc('claim_approve', { p_id: c.id }); d.close(); toast(tr('اعتُمد المستخلص وصدرت فاتورته')); if (typeof zatcaKick === 'function') zatcaKick(); route(); } catch (e) { showErr($('#merr', d), e); } });
     if ($('#ced', d)) $('#ced', d).onclick = () => { d.close(); claimForm(c); };
     if ($('#cdl', d)) $('#cdl', d).onclick = async () => { try { await db.rpc('claim_delete', { p_id: c.id }); d.close(); route(); } catch (e) { showErr($('#merr', d), e); } };

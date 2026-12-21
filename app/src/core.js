@@ -205,8 +205,22 @@ const enF = (name, v, label = 'الاسم بالإنجليزية', cls = '') => 
 function learnNames(rows, pairs) {
   (Array.isArray(rows) ? rows : [rows]).forEach(r => r && pairs.forEach(([a, b]) => { if (r[b]) learnName(r[a], r[b]); }));
 }
+// The server returns at most DB_MAX rows per read (Supabase «max rows»): a read without its own limit that comes back exactly full is
+// read on, page by page, so no list, report or export is silently cut at 1,000 rows (review 2026-12-21). Functions (rpc) are
+// not re-called: one may write, and reading it again would repeat the write
+const DB_MAX = 1000, DB_PAGES = 300;
+async function dbAll(first, page) {
+  if (!Array.isArray(first) || first.length !== DB_MAX) return first;
+  const all = first.slice();
+  for (let i = 1; i < DB_PAGES; i++) { let r; try { r = await page(i * DB_MAX); } catch (e) { break; }
+    if (!Array.isArray(r) || !r.length || (r.length && JSON.stringify(r[0]) === JSON.stringify(first[0]))) break;
+    all.push(...r); if (r.length < DB_MAX) break; }
+  return all;
+}
 const db = {
-  get: (t, q = {}) => api('/rest/v1/' + t + '?' + qs(Object.assign({ select: '*' }, q))).then(r => { if (BILINGUAL[t]) learnNames(r, BILINGUAL[t]); return r; }),
+  get: (t, q = {}) => { const q1 = Object.assign({ select: '*' }, q), own = q.limit != null || q.offset != null;
+    return api('/rest/v1/' + t + '?' + qs(q1)).then(r => own ? r : dbAll(r, off => api('/rest/v1/' + t + '?' + qs(Object.assign({}, q1, { offset: off, limit: DB_MAX })))))
+      .then(r => { if (BILINGUAL[t]) learnNames(r, BILINGUAL[t]); return r; }); },
   ins: (t, rows) => api('/rest/v1/' + t, { method: 'POST', body: rows, headers: { Prefer: 'return=representation' } }).then(r => { if (FILE_TBL.has(t)) (Array.isArray(r) ? r : [r]).forEach(x => x && x.id && fileMove(t, x.id)); return r; }),
   upd: (t, q, patch) => api('/rest/v1/' + t + '?' + qs(q), { method: 'PATCH', body: patch, headers: { Prefer: 'return=representation' } }),
   del: (t, q) => api('/rest/v1/' + t + '?' + qs(q), { method: 'DELETE', headers: { Prefer: 'return=representation' } }),
@@ -349,9 +363,16 @@ const AR_PL = { 'يوم': ['يوم واحد', 'يومين', 'أيام', 'يوم�
 const arCount = (n, u) => { const f = AR_PL[u]; n = +n || 0; if (!f) return n + ' ' + tr(u);
   if (LANG === 'en') return n + ' ' + xT(u, n === 1 ? f[4] : f[5]);   // a worker's language: its word for the unit
   return n === 0 ? '0 ' + u : n === 1 ? f[0] : n === 2 ? f[1] : n >= 3 && n <= 10 ? n + ' ' + f[2] : n + ' ' + f[3]; };
-const fdate = d => d ? String(d).slice(0, 10) : '—';
+// the Hijri date (Umm al-Qura, the calendar the browser carries) beside the Gregorian one when the company chose it (0303 print settings)
+const HIJ = new Map();
+function hijriNum(d) { d = String(d || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return ''; if (HIJ.has(d)) return HIJ.get(d);
+  let v = ''; try { const p = {}; new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(d + 'T12:00:00Z')).forEach(x => p[x.type] = x.value);
+    v = p.year && p.month && p.day ? `${String(p.year).replace(/\D/g, '')}/${p.month}/${p.day}${LANG === 'en' ? ' AH' : 'هـ'}` : ''; } catch (e) { v = ''; }
+  HIJ.set(d, v); return v; }
+const hijriOn = () => !!(typeof S !== 'undefined' && S.company && S.company.print_prefs && S.company.print_prefs.hijri);
+const fdate = d => d ? (hijriOn() && /^\d{4}-\d{2}-\d{2}/.test(String(d)) ? String(d).slice(0, 10) + ' · ' + hijriNum(d) : String(d).slice(0, 10)) : '—';
 const ROLES = { owner: 'المالك / المدير العام', admin: 'مدير النظام', hr: 'الموارد البشرية', finance: 'المدير المالي', accountant: 'محاسب', storekeeper: 'أمين مستودع', manager: 'مدير قسم', employee: 'موظف' };
-const STEP = { m: 'المدير المباشر', b: 'مسؤول المشتريات', p: 'الموارد البشرية', h: 'مدير الموارد البشرية', f: 'المالية', g: 'المدير العام' };
+const STEP = { m: 'المدير المباشر', n: 'مدير المدير المباشر', u: 'شخص محدد', b: 'مسؤول المشتريات', p: 'الموارد البشرية', h: 'مدير الموارد البشرية', f: 'المالية', g: 'المدير العام' };
 const KIND = { leave: 'إجازة', permit: 'استئذان', cert: 'تعريف بالراتب', advance: 'سلفة', resign: 'استقالة', settle: 'مخالصة', expense: 'مطالبة مصروفات', update: 'تحديث بيانات', punch: 'نسيان بصمة', ticket: 'تذكرة سفر', visa: 'تأشيرة خروج وعودة', purchase: 'طلب شراء', trip: 'رحلة عمل (انتداب)', overtime: 'عمل إضافي', remote: 'عمل عن بعد', move: 'نقل أو ترقية', custom: 'طلب' };
 const STATUS = { pending: ['بانتظار', 'wait'], approved: ['معتمد', 'ok'], rejected: ['مرفوض', 'bad'], cancelled: ['ملغى', ''], draft: ['مسودة', 'wait'], paid: ['مصروف', 'ok'], posted: ['مرحّلة', 'ok'], void: ['ملغاة', 'bad'] };
 const badge = s => { const [t, c] = STATUS[s] || [s, '']; return `<span class="badge ${c}">${esc(t)}</span>`; };
@@ -400,7 +421,7 @@ function tbl(cols, rows, { empty = 'لا توجد بيانات', onRow, foot, ca
 const tblBar = id => { const t = TBLS.get(id), n = t.idx.length, k = Math.min(t.shown, n);
   return `<div class="tmbar row" data-tmb="${id}">${t.search ? `<input type="search" data-tmq="${id}" value="${esc(t.q || '')}" placeholder="${esc(tr('بحث في كل الصفوف'))}" aria-label="${esc(tr('بحث في كل الصفوف'))}" autocomplete="off">` : ''}
     <span class="small muted">${esc(tr('المعروض'))} <span class="num">${k.toLocaleString('en')}</span> ${esc(tr('من'))} <span class="num">${n.toLocaleString('en')}</span></span>
-    ${k < n ? `<button type="button" class="btn sm" data-tmore="${id}">${esc(tr('عرض المزيد'))}</button><button type="button" class="btn sm" data-tmall="${id}">${esc(tr('عرض الكل'))}</button>` : ''}</div>`; };
+    ${k < n ? `<button type="button" class="btn sm" data-tmore="${id}">${esc(tr('عرض المزيد'))}</button><button type="button" class="btn sm" data-tmall="${id}">${esc(tr('عرض الكل'))}</button>` : ''}${typeof exportMenu === 'function' ? `<button type="button" class="btn sm" data-tmx="${id}">${esc(tr('تصدير كل الصفوف'))}</button>` : ''}</div>`; };
 // draw the rows of a paged table again (more, all, or a search), then the row clicks bindRows gave it
 function tblDraw(id, from) {
   const t = TBLS.get(id), tw = document.querySelector(`.tw[data-tm="${id}"]`); if (!t || !tw) return;
@@ -486,13 +507,27 @@ const noVatNote = () => vatReg() ? '' : `<div class="note">${esc(tr('منشأت�
 const confirmBox = (title, msg, okText = 'تأكيد') => new Promise(res => { modal(title, `<p>${esc(msg)}</p>`, { ok: okText, onOk: async () => res(true) }); $('#dlg').addEventListener('close', () => res(false), { once: true }); });
 
 /* ===== printing: every printout carries the company letterhead (logo, name, CR, VAT) ===== */
+// the company's print settings (0303): accent colour, logo place, the CR/VAT line, a classification label and a footer line
+const printPrefs = () => (S.company && S.company.print_prefs) || {};
 function printHead(title) {
-  const c = S.company || {}, ids = [c.cr_no && 'السجل التجاري ' + c.cr_no, c.vat_no && 'الرقم الضريبي ' + c.vat_no].filter(Boolean).join(' · ');
-  return `<div class="ph"><div class="ph-brand">${c.logo ? `<img class="ph-logo" src="${esc(c.logo)}" alt="">` : ''}<div><div class="ph-co">${esc(c.name || '')}</div>${ids ? `<div class="ph-ids">${esc(ids)}</div>` : ''}${c.address ? `<div class="ph-ids">${esc(c.address)}</div>` : ''}</div></div>
-    <div class="ph-meta">${title ? `<div class="ph-t">${esc(title)}</div>` : ''}<div>تاريخ الطباعة: <span class="num">${esc(today())}</span></div></div></div>`;
+  const c = S.company || {}, pp = printPrefs(), ids = pp.ids === false ? '' : [c.cr_no && 'السجل التجاري ' + c.cr_no, c.vat_no && 'الرقم الضريبي ' + c.vat_no].filter(Boolean).join(' · ');
+  const col = /^#[0-9a-f]{6}$/i.test(pp.color || '') ? pp.color : '', lg = pp.logo || 'start';
+  const logo = c.logo && lg !== 'none' ? `<img class="ph-logo" src="${esc(c.logo)}" alt="">` : '';
+  return `${pp.label ? `<div class="plabel" style="text-align:center;font-weight:700;color:#b91c1c;letter-spacing:1px;margin-bottom:2mm">${esc(pp.label)}</div>` : ''}<div class="ph"${col ? ` style="border-bottom-color:${col}"` : ''}><div class="ph-brand"${lg === 'center' ? ' style="flex-direction:column;align-items:center;text-align:center;flex:1"' : lg === 'end' ? ' style="flex-direction:row-reverse"' : ''}>${logo}<div><div class="ph-co"${col ? ` style="color:${col}"` : ''}>${esc(c.name || '')}</div>${ids ? `<div class="ph-ids">${esc(ids)}</div>` : ''}${c.address ? `<div class="ph-ids">${esc(c.address)}</div>` : ''}</div></div>
+    <div class="ph-meta">${title ? `<div class="ph-t">${esc(title)}</div>` : ''}<div>تاريخ الطباعة: <span class="num">${esc(today())}</span>${pp.hijri ? ` <span class="num">(${esc(hijriNum(today()))})</span>` : ''}</div></div></div>`;
+}
+const printFoot = () => { const pp = printPrefs(); return pp.footer || pp.label ? `<div class="pfoot" style="margin-top:8mm;border-top:0.6pt solid #ccc;padding-top:2mm;font-size:8.5pt;color:#555;display:flex;justify-content:space-between;gap:6mm"><span>${esc(pp.footer || '')}</span><b style="color:#b91c1c">${esc(pp.label || '')}</b></div>` : ''; };
+// a table drawn in pages (tbl) copied for printing or a file: the copy gets every row (after its search), not only those drawn
+function expandPaged(orig, cp) {
+  const os = [...(orig.matches && orig.matches('[data-tm]') ? [orig] : []), ...orig.querySelectorAll('[data-tm]')], cs = [...(cp.matches && cp.matches('[data-tm]') ? [cp] : []), ...cp.querySelectorAll('[data-tm]')];
+  os.forEach((w, k) => { const t = TBLS.get(w.dataset.tm), c = cs[k], tb = c && c.querySelector('tbody'); if (!t || !tb) return; tb.innerHTML = t.idx.map(i => tblRow(t, i)).join(''); });
+  cp.querySelectorAll('.tmbar').forEach(x => x.remove());
 }
 // print only `node` (one prepared sheet, or a copy of part of the page): everything else is hidden for this job
+let PRINT_CAPTURE = null;   // docgen.js docCapture: take the prepared sheet instead of printing it (PDF file, private link)
 function printWith(node, pageCss) {
+  if (PRINT_CAPTURE) { const f = PRINT_CAPTURE; PRINT_CAPTURE = null; return f(node, pageCss); }
+  if (node && node.classList && node.classList.contains('pdoc') && !node.querySelector('.pfoot')) { const ft = printFoot(); if (ft) node.insertAdjacentHTML('beforeend', ft); }
   let pa = document.getElementById('printarea'); if (!pa) { pa = document.createElement('div'); pa.id = 'printarea'; document.body.appendChild(pa); }
   pa.replaceChildren(node);
   const st = document.createElement('style'); st.textContent = pageCss; document.head.appendChild(st);
@@ -503,8 +538,8 @@ function printWith(node, pageCss) {
 }
 function printBlock(node, title) {
   const doc = document.createElement('div'); doc.className = 'pdoc'; doc.innerHTML = printHead(title);
-  const cp = node.cloneNode(true); cp.removeAttribute('id'); cp.querySelectorAll('.btn,button,input[type=file],.wa').forEach(x => x.remove()); doc.appendChild(cp);
-  printWith(doc, '@page{size:A4 portrait;margin:12mm}');
+  const cp = node.cloneNode(true); cp.removeAttribute('id'); expandPaged(node, cp); cp.querySelectorAll('.btn,button,input[type=file],.wa,.tmbar').forEach(x => x.remove()); doc.appendChild(cp);
+  printWith(doc, '@page{size:' + (printPrefs().paper || 'A4') + ' portrait;margin:12mm}');
 }
 // «المزيد» on phones: a page's secondary buttons fold into one menu (desktop shows them inline)
 document.addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('.hmore-t'), open = document.querySelector('.hmore.open');
@@ -701,7 +736,9 @@ function changePasswordView(forced = true) {
     if (!forced) { if (!f.p0) return showErr('#perr', 'أدخل كلمة المرور الحالية');
       const ok = await fetch(CFG.url + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: S.session.user.email, password: f.p0 }) }).then(r => r.ok).catch(() => false);
       if (!ok) return showErr('#perr', 'كلمة المرور الحالية غير صحيحة'); }
-    try { await busy($('#pb'), async () => { await authApi.setPassword(f.p1); await db.rpc('password_changed'); toast('حُفظت كلمة المرور'); await boot(); }); } catch (er) { showErr('#perr', er); } };
+    // 0303: the company's password policy (length, complexity, no reuse) is checked before the change and the new one remembered after
+    try { await busy($('#pb'), async () => { if (!ADMIN && !DEMO) await db.rpc('pw_accept', { p_pw: f.p1 }).catch(er => { if (/42883|not find|does not exist/i.test(er.message + ' ' + (er.code || ''))) return; throw er; });
+      await authApi.setPassword(f.p1); await db.rpc('password_changed'); if (!ADMIN && !DEMO) db.rpc('pw_record', { p_pw: f.p1 }).catch(() => {}); toast('حُفظت كلمة المرور'); await boot(); }); } catch (er) { showErr('#perr', er); } };
 }
 
 /* ===== onboarding: create a company or join with an invite code ===== */
@@ -777,7 +814,7 @@ function ctxFetch(c) {
     db.get('custom_fields', { company_id: 'eq.' + cid, order: 'sort,created_at' }).catch(() => []),   // custom.js cfDefs
     emp ? db.rpc('my_time_projects', { p_company: cid }).catch(() => []) : [], emp ? db.rpc('my_deliveries', { p_company: cid }).catch(() => []) : [],
     // the user's extra rights (0214 delegations, 0225 IT, 0226 legal, 0227 governance teams, 0287 GRC teams, resolutions assigned to him, 0290 support teams)
-    q('dept_delegations', { select: 'perm,granted_at,granted_by_name' }), q('it_team'), q('legal_team'), q('gov_team'),
+    q('dept_delegations', { select: 'perm,granted_at,granted_by_name', or: '(until.is.null,until.gte.' + today() + ')' }), q('it_team'), q('legal_team'), q('gov_team'),
     emp ? db.get('gov_resolutions', { owner_emp: 'eq.' + emp, status: 'in.(open,in_progress)', select: 'id' }).catch(() => []) : [], q('gov_members', { select: 'id' }),
     emp ? db.get('cs_team_members', { employee_id: 'eq.' + emp, active: 'is.true', select: 'team_id' }).catch(() => []) : [], q('grc_team', { select: 'area' }),
     // ZATCA on (read by everyone who may post invoices; empty for the others under RLS) and the menu preferences (fit.js fitLoad, 0293)
@@ -934,7 +971,7 @@ async function boot() {
   // gets the sign-in screen, a signed-in person's first calls go out (below). Token links, the privacy/terms pages, the law-firm sign-in,
   // a device offline or locked by fingerprint, and every screen wait for the rest
   const pre = S.session && !waadReadyOk ? bootCalls() : null;
-  if (!waadReadyOk && (/^#\/[a-z]+\/[0-9a-f]{32}/i.test(location.hash) || /^#\/(privacy|terms)\b/.test(location.hash) || LS.get('waad.authtab') === 'firm' || (S.session && (!navigator.onLine || LS.get('waad.bio'))))) await waadReady();
+  if (!waadReadyOk && (/^#\/[a-z]+\/[0-9a-f]{32}/i.test(location.hash) || /^#\/s\//.test(location.hash) || /^#\/(privacy|terms)\b/.test(location.hash) || LS.get('waad.authtab') === 'firm' || (S.session && (!navigator.onLine || LS.get('waad.bio'))))) await waadReady();
   if (typeof portalToken === 'function' && portalToken()) return portalView(portalToken());   // a customer's private link: no sign-in
   if (typeof careersToken === 'function' && careersToken()) return careersView(careersToken());
   if (typeof quoteToken === 'function' && quoteToken()) return quotePublicView(quoteToken());   // a customer answers a quotation: no sign-in
@@ -952,6 +989,7 @@ async function boot() {
   if (typeof rfqToken === 'function' && rfqToken()) return rfqPublicView(rfqToken());   // a supplier answers a request for quotation: no sign-in
   if (typeof supRegToken === 'function' && supRegToken()) return supRegView(supRegToken());   // 0288: a supplier registers: no sign-in
   if (typeof supPortalToken === 'function' && supPortalToken()) return supPortalView(supPortalToken());   // 0288: a supplier's private portal
+  if (typeof docShareToken === 'function' && docShareToken()) return docShareView(docShareToken());   // 0303: a document sent as a private link: no sign-in
   if (typeof coToken === 'function' && coToken()) return coPublicView(coToken());   // a customer approves a change order: no sign-in   // the company's public careers page: no sign-in
   if (!S.session) return typeof legalHash === 'function' && legalHash() ? legalOpen(legalHash()) : authView(startTab());   // legal.js: the rest of the page (a privacy/terms address waited for it above)
   if (!navigator.onLine && typeof offlineView === 'function' && offCtx()) return offlineView();   // no connection: the offline start screen (0166)
@@ -1226,6 +1264,7 @@ function shell() {
           <button type="button" class="mi" id="lg" role="menuitem" data-nt lang="${LANG === 'en' ? 'ar' : 'en'}"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"/></svg><span>${LANG === 'en' ? 'العربية' : 'English'}</span></button><button type="button" class="mi" id="th" role="menuitem" data-theme-btn="menu"></button>
           <button type="button" class="mi" id="pw" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V8a4 4 0 1 1 8 0v3M5 11h14v10H5zM12 15v2"/></svg><span>تغيير كلمة المرور</span></button>
           <button type="button" class="mi" id="mfa" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"/></svg><span>التحقق بخطوتين</span></button>
+          <a class="mi" href="#/sessions" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"/></svg><span>${esc(tr('أجهزتي وجلساتي'))}</span></a>
           ${S.platform ? '<a class="mi" href="' + ADMIN_URL + '" id="plat" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4zM4 14h7v6H4zM15 14h5v6h-5z"/></svg><span>لوحة إدارة المنصة</span></a>' : ''}
           ${has('owner', 'admin', 'hr', 'finance', 'accountant') ? '<a class="mi" href="#/support" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0v4a2 2 0 0 1-2 2h-2v-6h4M4 13v4a2 2 0 0 0 2 2h2v-6H4"/></svg><span>الدعم الفني</span></a>' : ''}
           ${ADMIN || isStandalone() ? '' : '<button type="button" class="mi" id="inst" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v20H7zM11 18h2M12 6v7M9 10l3 3 3-3"/></svg><span>ثبّت وعد على جوالك</span></button>'}
@@ -1431,6 +1470,8 @@ async function loadNotifs() {
   if (typeof prNotifs === 'function') await prNotifs(add, safe);   // forecasts (0167)
   if (typeof pwNotifs === 'function') await pwNotifs(add, safe);
   if (typeof purchNotifs === 'function') await purchNotifs(add, safe);
+  if (typeof phishNotifs === 'function') await phishNotifs(add, safe);
+  if (typeof secNotifs === 'function') await secNotifs(add, safe);   // 0303: planned maintenance, sign-in outside the company's e-mail domains   // 0303: phishing drills reach everyone's bell
   if (typeof itNotifs === 'function') await itNotifs(add, safe);   // 0289: on-call pages, escalations, access reviews, major incidents
   if (typeof grcNotifs === 'function') await grcNotifs(add, safe);   // 0287: governance, risk, compliance, audit   // 0288: purchasing
   if (has('owner', 'admin') || S.itTeam) { const it = await safe(db.get('it_tickets', { company_id: 'eq.' + S.cid, status: 'in.(open,in_progress,waiting)', select: 'id' })); if (it && it.length) add(it.length + ' ' + tr('طلبات دعم فني مفتوحة'), '#/it', { hot: 1 }); }   // 0225
@@ -1546,8 +1587,9 @@ let pendingP = null;
 function pendingForMe() { if (pendingP) return pendingP; pendingP = pendingForMe0(); pendingP.finally(() => { pendingP = null; }).catch(() => {}); return pendingP; }
 async function pendingForMe0() {
   // two round trips instead of five (the server is far away: each wait is ~0.6 s)
-  const [reqs, del] = await Promise.all([db.get('requests', { company_id: 'eq.' + S.cid, status: 'eq.pending', order: 'created_at' }),
-    db.rpc('delegated_pending', { p_company: S.cid }).catch(() => [])]);   // requests that reach me through a delegation (0135)
+  const [reqs, del, srv] = await Promise.all([db.get('requests', { company_id: 'eq.' + S.cid, status: 'eq.pending', order: 'created_at' }),
+    db.rpc('delegated_pending', { p_company: S.cid }).catch(() => []),   // requests that reach me through a delegation (0135)
+    db.rpc('my_actionable_requests', { p_company: S.cid }).catch(() => [])]);   // 0303: the server's answer (manager's manager, a named person, escalation)
   if (!reqs.length) return [];
   const ids = [...new Set(reqs.map(r => r.employee_id))], own0 = has('owner', 'admin');
   const [emps, ms, buyers] = await Promise.all([db.get('employees', { id: 'in.(' + ids.join(',') + ')', select: 'id,manager_id,department_id,full_name,emp_no' }).then(r => withTeam(r, ids)),
@@ -1557,7 +1599,7 @@ async function pendingForMe0() {
   if (own0) { const hasR = rs => ms.some(m => rs.includes(m.role) || (m.extra_roles || []).some(x => rs.includes(x))), accs = new Set(ms.filter(m => m.role === 'accountant' || (m.extra_roles || []).includes('accountant')).map(m => m.user_id));
     cache.ownMem = { noFin: !hasR(['finance']), noHR: !hasR(['hr', 'admin']), noBuyer: !buyers.some(b => accs.has(b.user_id)), linked: new Set(ms.map(m => m.employee_id).filter(Boolean)) }; cache.noFin = cache.ownMem.noFin; }
   const em = {}; emps.forEach(e => em[e.id] = e);
-  const own = reqs.filter(r => canAct(r, em[r.employee_id])).map(r => Object.assign(r, { _emp: em[r.employee_id] })), seen = new Set(own.map(r => r.id));
+  const sv = new Set(srv || []), own = reqs.filter(r => canAct(r, em[r.employee_id]) || sv.has(r.id)).map(r => Object.assign(r, { _emp: em[r.employee_id] || { id: r.employee_id, full_name: '—', emp_no: '' } })), seen = new Set(own.map(r => r.id));
   return own.concat((del || []).filter(r => !seen.has(r.id)));
 }
 function canAct(r, e) {
@@ -1589,9 +1631,13 @@ function mfaChallengeView() {
   $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card"><h2>التحقق بخطوتين</h2>
     <p class="muted small">افتح تطبيق المصادقة في جوالك (Google Authenticator أو Microsoft Authenticator) واكتب الرمز الظاهر لحساب وعد.</p>
     <form id="mf" novalidate>${field('رمز التحقق', '<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" required style="letter-spacing:6px;font-size:20px;text-align:center">')}<div id="merr2"></div><div style="height:12px"></div><button class="btn pri full" id="mfb">تحقق</button></form></div>
-    <p class="muted small" style="text-align:center"><a href="#" id="mfo">تسجيل الخروج</a></p></div></div>`;
+    <p class="muted small" style="text-align:center"><a href="#" id="mfr">${esc(tr('فقدت الجوال؟ استخدم رمز استرداد'))}</a> · <a href="#" id="mfo">تسجيل الخروج</a></p></div></div>`;
   $('#mf').code.focus();
   $('#mfo').onclick = async e => { e.preventDefault(); await authApi.signOut(); authView(); };
+  // 0303: a one-time recovery code removes the lost authenticator; the person then adds a new one (and the company may require it)
+  $('#mfr').onclick = e => { e.preventDefault(); modal(tr('رمز استرداد'), `<p class="muted small" style="margin-top:0">${esc(tr('اكتب أحد رموز الاسترداد العشرة التي حفظتها عند تفعيل التحقق بخطوتين. يعمل كل رمز مرة واحدة، ثم تضيف تطبيق مصادقة جديدا.'))}</p>${field('رمز الاسترداد', inp('rc', '', 'dir="ltr" required autocomplete="off" placeholder="XXXXX-XXXXX" style="letter-spacing:2px;text-align:center"'))}`,
+    { ok: tr('تحقق'), onOk: async f => { const ok = await db.rpc('mfa_recovery_use', { p_code: f.rc }); if (!ok) throw new Error(tr('الرمز غير صحيح أو مستخدم من قبل'));
+      toast(tr('أُزيل تطبيق المصادقة القديم. أضف تطبيقا جديدا الآن')); await refreshSession().catch(() => {}); boot(); } }); };
   $('#mf').onsubmit = async e => { e.preventDefault(); const code = e.target.code.value.trim();
     try { await busy($('#mfb'), async () => { const [f] = (await totpFactors()).filter(x => x.status === 'verified'); if (!f) throw new Error('لا يوجد تطبيق مصادقة مربوط'); await mfaVerify(f.id, code); }); boot(); }
     catch (er) { showErr('#merr2', er); } };
@@ -1621,7 +1667,9 @@ async function mfaSetup(after) {
       <li>${esc(tr('امسح الرمز التالي من التطبيق، أو أدخل المفتاح يدويا.'))}</li><li>${esc(tr('اكتب الرمز المكوّن من 6 أرقام الذي يظهر في التطبيق.'))}</li></ol>
     <div style="text-align:center" data-nt>${QR.svg(t.uri || '', 180)}<div class="small num" dir="ltr" id="mfs" style="word-break:break-all;margin-top:6px">${esc(secret)}</div></div>
     <div class="fg">${field('رمز التحقق', '<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" required>')}</div>`, {
-    ok: 'تفعيل', onOk: async f => { await mfaVerify(en.id, (f.code || '').trim()); S.mfa = { enrolled: true, aal: 'aal2' }; toast(tr('فُعّل التحقق بخطوتين')); typeof after === 'function' ? after() : ADMIN ? boot() : route(); } });
+    ok: 'تفعيل', onOk: async f => { await mfaVerify(en.id, (f.code || '').trim()); S.mfa = { enrolled: true, aal: 'aal2' }; toast(tr('فُعّل التحقق بخطوتين'));
+      const go = () => typeof after === 'function' ? after() : ADMIN ? boot() : route();
+      if (!ADMIN && typeof recoveryCodesBox === 'function') setTimeout(() => recoveryCodesBox(go), 80); else go(); } });   // 0303: recovery codes right after
 }
 // report unexpected script errors (message and place only) so they can be fixed before anyone complains
 let ERR_N = 0;

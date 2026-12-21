@@ -1,0 +1,458 @@
+{
+ "openapi": "3.0.3",
+ "info": {
+  "title": "Waad API",
+  "version": "1.0.0",
+  "description": "Waad company data API. Two RPC endpoints on the Waad database service: api_get (read) and api_post (add records; only keys the company owner allowed to add). Keys (waad_…) are created by the company owner or system admin in Waad → company settings → «الربط البرمجي (API)»; only the key hash is stored, the key is shown once. Each key has scopes (hr, sales, purch, stock, finance), an expiry (≤ 730 days) and a limit of 1000 requests per hour. Every API read is recorded in the company's access log. Header `apikey` is the public (publishable) key of the service, not your company key; your company key goes in the body as `p_key`."
+ },
+ "servers": [
+  {
+   "url": "https://egfygyfmwqxshvwbevdd.supabase.co"
+  }
+ ],
+ "security": [
+  {
+   "publicKey": []
+  }
+ ],
+ "paths": {
+  "/rest/v1/rpc/api_get": {
+   "post": {
+    "summary": "Read a resource page",
+    "operationId": "api_get",
+    "description": "Returns up to p_limit rows (1–500, default 100) from p_offset. Resources and the scope each needs: employees (hr), departments (hr), customers (sales), suppliers (purch), items (stock), sales_invoices (sales), purchase_bills (purch), payments (finance), accounts (finance), trial_balance (finance). p_since returns only rows created after that time (employees, customers, suppliers, items, sales_invoices, purchase_bills, payments). Page with next_offset until it is null.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "p_key",
+         "p_resource"
+        ],
+        "properties": {
+         "p_key": {
+          "type": "string",
+          "description": "Company API key (waad_…)"
+         },
+         "p_resource": {
+          "type": "string",
+          "enum": [
+           "employees",
+           "departments",
+           "customers",
+           "suppliers",
+           "items",
+           "sales_invoices",
+           "purchase_bills",
+           "payments",
+           "accounts",
+           "trial_balance"
+          ]
+         },
+         "p_since": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "p_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 100
+         },
+         "p_offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+         }
+        }
+       },
+       "example": {
+        "p_key": "waad_…",
+        "p_resource": "customers",
+        "p_since": null,
+        "p_limit": 100,
+        "p_offset": 0
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "A page of rows",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Page"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error (PostgREST error object). Codes: 28000 invalid/expired/revoked key; 42501 key lacks the scope, key is read-only, subscription/section inactive, or the key maker is no longer owner/admin; 22023 unknown resource/action; 53400 more than 1000 requests per hour for this key. Messages are in Arabic.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/rest/v1/rpc/api_post": {
+   "post": {
+    "summary": "Add a record (write-enabled keys only)",
+    "operationId": "api_post",
+    "description": "Adds one record as the person who made the key (every rule of Waad applies). Actions and scope: customers (sales), suppliers (purch), items (stock), leads (sales), sales_orders (sales). Send external_id in the body to make the call idempotent: the same external_id for the same key and action returns the first result with \"repeated\": true.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "p_key",
+         "p_action",
+         "p_body"
+        ],
+        "properties": {
+         "p_key": {
+          "type": "string"
+         },
+         "p_action": {
+          "type": "string",
+          "enum": [
+           "customers",
+           "suppliers",
+           "items",
+           "leads",
+           "sales_orders"
+          ]
+         },
+         "p_body": {
+          "oneOf": [
+           {
+            "$ref": "#/components/schemas/Party"
+           },
+           {
+            "$ref": "#/components/schemas/Item"
+           },
+           {
+            "$ref": "#/components/schemas/Lead"
+           },
+           {
+            "$ref": "#/components/schemas/SalesOrder"
+           }
+          ]
+         }
+        }
+       },
+       "example": {
+        "p_key": "waad_…",
+        "p_action": "customers",
+        "p_body": {
+         "name": "شركة المثال",
+         "vat_no": "300000000000003",
+         "external_id": "shop-1001"
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Created",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "format": "uuid"
+          },
+          "no": {
+           "type": "string"
+          },
+          "total": {
+           "type": "number"
+          },
+          "repeated": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error (PostgREST error object). Codes: 28000 invalid/expired/revoked key; 42501 key lacks the scope, key is read-only, subscription/section inactive, or the key maker is no longer owner/admin; 22023 unknown resource/action; 53400 more than 1000 requests per hour for this key. Messages are in Arabic.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "publicKey": {
+    "type": "apiKey",
+    "in": "header",
+    "name": "apikey",
+    "description": "The service's public (publishable) key, shown in Waad's «طريقة الربط» dialog."
+   }
+  },
+  "schemas": {
+   "Page": {
+    "type": "object",
+    "properties": {
+     "resource": {
+      "type": "string"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "limit": {
+      "type": "integer"
+     },
+     "offset": {
+      "type": "integer"
+     },
+     "next_offset": {
+      "type": "integer",
+      "nullable": true
+     },
+     "data": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     }
+    }
+   },
+   "Error": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     },
+     "details": {
+      "type": "string",
+      "nullable": true
+     },
+     "hint": {
+      "type": "string",
+      "nullable": true
+     }
+    }
+   },
+   "Party": {
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "name_en": {
+      "type": "string"
+     },
+     "vat_no": {
+      "type": "string"
+     },
+     "cr_no": {
+      "type": "string"
+     },
+     "phone": {
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     },
+     "city": {
+      "type": "string"
+     },
+     "external_id": {
+      "type": "string"
+     }
+    }
+   },
+   "Item": {
+    "type": "object",
+    "required": [
+     "code",
+     "name"
+    ],
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "name_en": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "stock",
+       "service"
+      ]
+     },
+     "sale_price": {
+      "type": "number"
+     },
+     "barcode": {
+      "type": "string"
+     },
+     "external_id": {
+      "type": "string"
+     }
+    }
+   },
+   "Lead": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string"
+     },
+     "company": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "contact_name": {
+      "type": "string"
+     },
+     "phone": {
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "website",
+       "referral",
+       "call",
+       "social",
+       "exhibition",
+       "campaign",
+       "other"
+      ]
+     },
+     "value": {
+      "type": "number"
+     },
+     "note": {
+      "type": "string"
+     },
+     "external_id": {
+      "type": "string"
+     }
+    }
+   },
+   "SalesOrder": {
+    "type": "object",
+    "required": [
+     "customer",
+     "lines"
+    ],
+    "properties": {
+     "customer": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "date": {
+      "type": "string",
+      "format": "date"
+     },
+     "note": {
+      "type": "string"
+     },
+     "external_id": {
+      "type": "string"
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "item",
+        "qty",
+        "price"
+       ],
+       "properties": {
+        "item": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "qty": {
+         "type": "number"
+        },
+        "price": {
+         "type": "number"
+        },
+        "disc": {
+         "type": "number"
+        },
+        "vat": {
+         "type": "number"
+        }
+       }
+      }
+     }
+    }
+   },
+   "WebhookEvent": {
+    "type": "object",
+    "properties": {
+     "event": {
+      "type": "string",
+      "enum": [
+       "invoice.posted",
+       "bill.posted",
+       "payment.recorded",
+       "employee.created",
+       "request.approved"
+      ]
+     },
+     "company": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "data": {
+      "type": "object"
+     }
+    }
+   }
+  }
+ },
+ "x-webhooks": {
+  "description": "Signed webhooks (company settings → Webhooks). Chosen events are queued and POSTed as JSON by a job that runs about every 10 minutes (delivery is not instant). Only https URLs whose addresses are all public; redirects are not followed (a 3xx counts as a failed delivery). Headers: Content-Type: application/json, User-Agent: Waad-Webhooks/1, X-Waad-Event, X-Waad-Delivery (id), X-Waad-Timestamp (Unix seconds), X-Waad-Signature: sha256=<hex>. Verify: HMAC-SHA256 with the endpoint secret over the bytes `<timestamp>.` followed by the raw body; compare in constant time and reject old timestamps.",
+  "body": {
+   "$ref": "#/components/schemas/WebhookEvent"
+  }
+ }
+}

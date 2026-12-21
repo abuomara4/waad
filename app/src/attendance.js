@@ -220,7 +220,7 @@ async function attSettings(box) {
     <div class="card"><div class="row" style="justify-content:space-between"><h2>الورديات</h2><button class="btn sm" id="nsh">+ وردية</button></div>
       ${tbl([{ t: 'الوردية', h: s => esc(s.name) + (s.is_default ? ' <span class="badge info">الافتراضية</span>' : '') }, { t: 'الوقت', h: s => `<span class="num">${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)}</span>` }, { t: 'الراحة', h: s => s.break_min ? `<span class="num">${s.break_min}</span> ${esc(tr('د'))}` : '—' },
         { t: 'ساعات العمل', h: s => `<span class="num">${r2((spanMin(s.start_time, s.end_time) - n0(s.break_min)) / 60)}</span>` }, { t: 'في رمضان', h: s => s.ramadan_start ? `<span class="num">${s.ramadan_start.slice(0, 5)}–${s.ramadan_end.slice(0, 5)}</span>` : '<span class="muted small">' + esc(tr('حسب إعداد رمضان العام')) + '</span>' }, { t: 'السماح', h: s => s.grace_min + ' د' }, { t: 'أيام العمل', h: s => s.work_days.map(i => DOW[i]).join('، ') }], shifts, { empty: 'لا توجد ورديات', onRow: true })}</div>
-    <div class="card"><div class="row" style="justify-content:space-between"><h2>العطل الرسمية</h2><div class="row"><button class="btn sm" id="nat">+ اليوم الوطني ويوم التأسيس</button><button class="btn sm" id="nh">+ عطلة</button></div></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h2>العطل الرسمية</h2><div class="row"><button class="btn sm" id="nat">+ اليوم الوطني ويوم التأسيس</button><button class="btn sm" id="neid">${esc(tr('+ العيدان (تقويم أم القرى)'))}</button><button class="btn sm" id="nh">+ عطلة</button></div></div>
       ${tbl([{ t: 'التاريخ', h: h => `${esc(dayName(h.day))} <span class="num">${fdate(h.day)}</span>` }, { t: 'العطلة', k: 'name' }], hols, { empty: 'لا توجد عطل', onRow: true })}
       <p class="muted small">أضف عطلتي عيد الفطر وعيد الأضحى بتواريخهما كل سنة حسب إعلان وزارة الموارد البشرية.</p></div>
     <div class="card"><h2>${esc(tr('ورديات الأقسام'))}</h2><p class="muted small">${esc(tr('الوردية الفعلية للموظف: ورديته في ملفه، وإلا وردية قسمه، وإلا الوردية الافتراضية.'))}</p>
@@ -295,6 +295,15 @@ async function attSettings(box) {
     <p class="muted small">عيد الفطر 4 أيام تبدأ من اليوم التالي لـ29 رمضان، وعيد الأضحى 4 أيام تبدأ من يوم عرفة (م24 من اللائحة التنفيذية).</p>`, {
     onOk: async f => { if ((f.n || '').trim().length < 2) throw new Error('أدخل اسم العطلة'); const to = f.t || f.f; if (to < f.f) throw new Error('تاريخ النهاية قبل البداية');
       setTimeout(() => addHolidays(dayList(f.f, to).map(day => ({ day, name: f.n.trim(), name_en: blank((f.ne || '').trim()) }))).catch(e => toast(e.message)), 0); } });
+  // 0303: the two Eid holidays suggested from the Umm al-Qura calendar (art. 24: four days each), to check against the official announcement
+  $('#neid', box).onclick = () => { const y = +rToday().slice(0, 4), have = new Set(hols.map(h => h.day));
+    const list = [y, y + 1].flatMap(g => PP.eidStarts(g)).filter(e => e.start >= rToday() || PP.addDay(e.start, 3) >= rToday()).slice(0, 4);
+    if (!list.length) return toast(tr('المتصفح لا يدعم تقويم أم القرى، أدخل التواريخ يدويا'));
+    const nm = e => e.kind === 'fitr' ? ['عيد الفطر', 'Eid al-Fitr'] : ['عيد الأضحى', 'Eid al-Adha'];
+    modal(tr('العيدان'), `<p class="muted small" style="margin-top:0">${esc(tr('محسوبة بتقويم أم القرى: عيد الفطر 4 أيام تبدأ من اليوم التالي لـ29 رمضان، وعيد الأضحى 4 أيام تبدأ من يوم عرفة (م24 من اللائحة التنفيذية). قد يختلف يوم عن إعلان الوزارة، فعدّل البداية إن لزم.'))}</p>
+      <div class="fg">${list.map((e, i) => field(tr(nm(e)[0]) + ' ' + e.hijri_year + (LANG === 'en' ? ' AH' : 'هـ'), `<label class="row small" style="gap:6px"><input type="checkbox" name="on${i}" style="width:auto" ${have.has(e.start) ? '' : 'checked'}><input type="date" name="d${i}" value="${e.start}"></label>`)).join('')}</div>`,
+      { ok: tr('إضافة'), onOk: async f => { const rows = list.flatMap((e, i) => f['on' + i] && f['d' + i] ? [0, 1, 2, 3].map(k => ({ day: PP.addDay(f['d' + i], k), name: nm(e)[0], name_en: nm(e)[1] })) : []).filter(r => !have.has(r.day));
+        if (!rows.length) throw new Error(tr('لا جديد للإضافة')); setTimeout(() => addHolidays(rows).catch(e => toast(e.message)), 0); } }); };
   $('#nat', box).onclick = () => busy($('#nat', box), async () => { const y = rToday().slice(0, 4);
     await addHolidays([{ day: y + '-02-22', name: 'يوم التأسيس', name_en: 'Founding Day' }, { day: y + '-09-23', name: 'اليوم الوطني', name_en: 'National Day' }]); });
 }

@@ -190,6 +190,8 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/periods` | financeplus.js |
 | `#/permissions` | permissions.js |
 | `#/petty` | financemore.js |
+| `#/ph` | it_more.js |
+| `#/phish` | it_more.js |
 | `#/picking` | extras5.js |
 | `#/pip` | hrx.js |
 | `#/policies` | hrplus.js |
@@ -241,6 +243,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/sales` | finance.js |
 | `#/scenarios` | finsales.js |
 | `#/serials` | modules.js |
+| `#/sessions` | settings2.js |
 | `#/settings` | hr.js |
 | `#/shoporders` | extras6.js |
 | `#/sign` | sign.js |
@@ -295,13 +298,14 @@ Screen routes → file. Search a name here, then open only that file.
 - **branches.js**: brName, brScope, branchesList, groupCard, jlBrRead, jlBrSel, jlBranches, ownedCard, switchCompany
 - **calendar.js**: calEvents
 - **contracting.js**: cpmCard, dlg, prjRetDue, projectDocsTab, projectHandoverTab, projectSiteTab, projectSubsTab
-- **core.js**: CAM_OK, IN_APP, accessNote, adminEmail, afterRest, api, api0, appReady, applyLang, applyTheme, arCount, arMsg, attEditor, authFetch, authFromLink, authMsg, authPending, authPendingTake, authSplash, authView, b64u, badge, bindRows, blank, blobB64, boot, bootCalls, brand, busy, camify, can, canAct, changePasswordView, chunkPrefetchList, companyCodeBox, companyReset, confirmBox, csOpts, csvSafe, ctxFetch, ctxSame, curSign, curTheme, cycleTabs, daysAr, deptCan, docLabel, drawAnn, drawBell, drawNav, drawSubBar, employeesMap, emptyPick, enF, endedView, errWords, esc, escN, fdate, field, fileBytes, fileMove, fileMoveNew, firstOfMonth, fnCall, foreignError, formData, has, homeHash, hrAny, hrCan, idleOut, idleOver, idleTouch, inp, installApp, isFin, isHR, isStandalone, langBtn, langPick, lazyView, learnName, learnNames, legalOpen, listSearch, loadBar, loadContext, loadNotifs, markWide, mfaChallengeView, mfaRequiredView, mfaSetup, mfaVerify, modOn, modal, money, moneyN, msgTr, myLangSave, n0, nameSafe, navCan, navIcon, navItems, navMerge, needChunk, noCaret, noEmpNote, noVatNote, onHash, onboardView, openAttachment, opt, payPrep, pendingForMe, pendingForMe0, pendingView, permMod, plainEmp, preloadNames, premiumNote, printBlock, printHead, printWith, profileErr, profileFields, profileRow, pushEnable, pushNative, pushNativeEnable, pushOk, pwInput, qs, r2, readAttachment, refLabel, refreshCounts, refreshSession, rememberBox, rememberSet, reportError, route, routeModule, sVat, salesAsk, salesAskBtn, seenKey, selOpts, setLang, setSession, shell, showErr, snSplit, ssoButtons, ssoDraw, ssoSettings, staffEmail, startTab, subLive, subRO, tbl, tblBar, tblDraw, tblRow, teamOnly, teamRows, tierNote, tierOn, toast, today, toggleTheme, totpFactors, tr, trRun, trTo, trWalk, trialEnd, vatReg, viewOnlyPage, waadInvoicePrint, waadReady, waadReadyNow, withTeam, xE, xT, xlDir, xlGet, xlS, zatcaKick
+- **core.js**: CAM_OK, IN_APP, accessNote, adminEmail, afterRest, api, api0, appReady, applyLang, applyTheme, arCount, arMsg, attEditor, authFetch, authFromLink, authMsg, authPending, authPendingTake, authSplash, authView, b64u, badge, bindRows, blank, blobB64, boot, bootCalls, brand, busy, camify, can, canAct, changePasswordView, chunkPrefetchList, companyCodeBox, companyReset, confirmBox, csOpts, csvSafe, ctxFetch, ctxSame, curSign, curTheme, cycleTabs, daysAr, dbAll, deptCan, docLabel, drawAnn, drawBell, drawNav, drawSubBar, employeesMap, emptyPick, enF, endedView, errWords, esc, escN, expandPaged, fdate, field, fileBytes, fileMove, fileMoveNew, firstOfMonth, fnCall, foreignError, formData, has, hijriNum, hijriOn, homeHash, hrAny, hrCan, idleOut, idleOver, idleTouch, inp, installApp, isFin, isHR, isStandalone, langBtn, langPick, lazyView, learnName, learnNames, legalOpen, listSearch, loadBar, loadContext, loadNotifs, markWide, mfaChallengeView, mfaRequiredView, mfaSetup, mfaVerify, modOn, modal, money, moneyN, msgTr, myLangSave, n0, nameSafe, navCan, navIcon, navItems, navMerge, needChunk, noCaret, noEmpNote, noVatNote, onHash, onboardView, openAttachment, opt, payPrep, pendingForMe, pendingForMe0, pendingView, permMod, plainEmp, preloadNames, premiumNote, printBlock, printFoot, printHead, printPrefs, printWith, profileErr, profileFields, profileRow, pushEnable, pushNative, pushNativeEnable, pushOk, pwInput, qs, r2, readAttachment, refLabel, refreshCounts, refreshSession, rememberBox, rememberSet, reportError, route, routeModule, sVat, salesAsk, salesAskBtn, seenKey, selOpts, setLang, setSession, shell, showErr, snSplit, ssoButtons, ssoDraw, ssoSettings, staffEmail, startTab, subLive, subRO, tbl, tblBar, tblDraw, tblRow, teamOnly, teamRows, tierNote, tierOn, toast, today, toggleTheme, totpFactors, tr, trRun, trTo, trWalk, trialEnd, vatReg, viewOnlyPage, waadInvoicePrint, waadReady, waadReadyNow, withTeam, xE, xT, xlDir, xlGet, xlS, zatcaKick
 - **cpm.js**: CPM
 - **cs.js**: catName, catOpts, csBase, csCustom, csData, csDeny, csDur, csFields, csFieldsHtml, csHelpUrl, csHelpView, csLate, csMe, csNewTicket, csNm, csNotifs, csProblems, csSla, csTicketPage, csTime, hcToken, portalTicketsBox, pplOpts, rmaForm, tkBadge
-- **custom.js**: cfCollect, cfDefs, cfFields, cfLabel, cfLoad, cfView
+- **custom.js**: cfCollect, cfCols, cfDefs, cfFields, cfLabel, cfLoad, cfVal, cfView
 - **cvats.js**: cvAnalyse, cvAnalyseAll, cvOcrCanvas, cvPdfLib, cvReqs, cvReqsDialog, cvResultHtml, cvShortlist, cvShow, cvSkill, cvText, mailInboxBind, mailInboxHtml, mailboxDialog, mbStatusHtml
 - **cvmatch.js**: CVM
 - **demo.js**: demoApi, demoFilter, demoKey, demoStart
+- **docgen.js**: dgSanitize, dgTxt, docCapture, docShareCreate, docShareHtml, docShareToken, docShareUrl, docShareView, docSheet, docxBlob, exportMenu, msgTemplate, pdfBlob, pdfCss, pdfPages, pdfSave, printLabel, tableRows, tablesCsv
 - **docs.js**: activeEmps, attachFiles, bulkImport, clearanceCard, custodyCard, daysTxt, docName, docTypeOf, docWaMsg, docsEmployee, fileBox, filePick, fitA4, hijriToG, impDate, importContractsDialog, importDocsDialog, letterDialog, lettersOf, lettersSection, lvlBadge, mapHeadersBy, myDocsHtml, myLettersHtml, noticeTxt, payAndRequestsSection, readSheetFile, updateEmployeesDialog, yesNo
 - **engage.js**: annHome, annMailBatches, annMailUrl, annSend, annWaText, candidateMessage, candidateText, careersLinkDialog, careersToken, careersView, expenseInfo, feedbackAsk, feedbackBox, feedbackMine
 - **export_lib.js**: anSave, crc32, expB64, expPick, expSafe, exportZip, tablesXlsx, xlsxBook, zipStore
@@ -322,7 +326,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **fingaps.js**: acctAdd, acctMeta, assetActions, assetCountView, auditorExtra, billLinePick, fgCash, fgDeny, fgNum, fgSeg, fgYearAgo, finFiles, fsGroupMap, fsName, fsXbrl, leadTable, vendorRecView
 - **finsales.js**: bindDnDelivery, bookPublicView, bookToken, bookUrl, chequeLayoutForm, chequePrintBtn, chequeSheet, chqLayout, csStars, csatPublicView, csatToken, csatUrl, dnDeliveryBox, proofForm
 - **fit.js**: fitAllowed, fitCard, fitHome, fitLoad, fitOrder, fitPins, fitSector, fitSize, fitSteps, navFocus, navFull, navFullSave, sandboxBar, soloOne, soloPayBtn
-- **flow.js**: badgeT, bindTravelFiles, fdt, journeyHtml, openTravelFile, slaLate, tfBtns, travelBox, ttCls, ttSt, waitAt, waitTxt
+- **flow.js**: badgeT, bindTravelFiles, fdt, journeyHtml, openTravelFile, routeDialog, routeEditor, routeEditorHtml, slaLate, tfBtns, travelBox, ttCls, ttSt, waitAt, waitTxt, wfVariants
 - **forms.js**: customFields, dbAsTpl, fT, formCanDept, formCanWrite, formEdit, formFill, formFillText, formModOn, formOut, formPrint, formPrintGrid, formVals, lastRequest, leaveName, libAsTpl, openDocs, plusDays
 - **gov.js**: atLocal, doaTable, govDocLink, govEvalForm, govFile, govMemberLink, govSave, govTeam, gpFile, gpPublicView, gpToken, grBadge
 - **grc.js**: RISK_ALL, bdg, boardMinutesCard, effB, govCalendarTab, govMinutesTab, gpMinutes, grcAny, grcBtn, grcCard, grcCaseDlg, grcEvidenceGet, grcFile, grcForm, grcIn, grcIs, grcNotifs, grcVal, lab, polForMe, polWriter, policyAckDo, policyDraftsDlg, policyExceptionForm, policyExceptionsDlg, policyHistoryDlg, policySettingsDlg, speakupToken, speakupView, uName
@@ -338,7 +342,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **hrx.js**: hxActBox, hxActive, hxB, hxBonus, hxBtn, hxCal, hxDate, hxDepts, hxDo, hxEmp, hxEmpSel, hxGet, hxHead, hxKpi, hxNo, hxNum, hxOfferBox, hxOn, hxPick, hxPipBox, hxPlanBox, hxSelf, hxShare, hxTabs, hxYear
 - **inventory.js**: countView, invSheet, itemImport, itemUnits, stockLevels, trForm, trView, whField, whList, whMap, whName
 - **it.js**: itCatalogOrder, itDT, itKbList, itKbOpen, itPriBadge, itSel, itSla, itStBadge, itStars, itTeam, itTicketForm, itTicketView
-- **it_more.js**: itAccessTab, itAssetForm, itAssetView, itCard, itChangesTab, itCol, itCsv, itDate, itDev, itEdit, itFilesBox, itFld, itHistory, itImport, itLocal, itNotifs, itReceivePo, itSoftwareTab, itTeamTab, itVals
+- **it_more.js**: itAccessTab, itAssetForm, itAssetView, itCard, itChangesTab, itCol, itCsv, itDate, itDev, itEdit, itFilesBox, itFld, itHistory, itImport, itLocal, itNotifs, itReceivePo, itSoftwareTab, itTeamTab, itVals, phishNotifs
 - **lawfirm.js**: firmAuthView, firmEmail, firmInbox, firmMakeAccount, firmPortal, firmProfile, firmTeam, lawCallAccept, lawCallCheck, lawCallClean, lawCallHang, lawCallStart, lawCallState, lawCallUi, lawCallWatch, lawChat, lawFmtSize, lawGathered, lawItem, lawMedia, lawPeer, lawRingStart, lawRingStop, lawTime, lfSetupToken, lfSetupView
 - **legal.js**: legalHash, legalHtml, legalView
 - **legal2.js**: agNegotiation, conflictBind, conflictBtn, entityEvents, entityPeople, legalCaseExtras, legalCaseFormExtra, legalCaseRow, legalExec, legalFiles, legalLaborFile, legalNotifs, legalPeople, legalPoaExtras, lgDate, lgFieldsParse, lgFieldsText, lgLate, lgPartiesGet, lgPeopleSel, lgPlus, lgRender, lgSel, lgTxt, matterTasks, matterTime, myLegalExtras, poaUsesBox
@@ -359,6 +363,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **penalties.js**: VTYPES, bindMyPenalties, isDismiss, myPenaltiesHtml, penBadge, penDetail, penLabel, penNew
 - **periodic.js**: eom, recipientsBox, reportsBox, rptSecFor
 - **platform.js**: MONTH0, adminAuthView, adminExport, adminExportFiles, adminExportJsonFiles, adminMfaView, annForm, annState, approveForm, bindCopy, bindOwnerPw, bindPurge, bindQuick, cannedList, capBind, capNote, contractForm, contractsCard, countBy, countCard, credsBox, dayAgo, daysLeft, deletionsLog, exportsLog, gmailTo, localPhone, mailBtns, modChecks, money0, notAdminView, opwCard, pStorage, pTempPw, pbars, pcEnding, pcEndingNote, pcFields, pcSave, pcan, pct, phoneBtns, pickMods, pkpi, planForm, platPayForm, platformView, printReceipt, purgeCard, quickAct, quickBtns, siteDefaults, subEnd, subForm, subState, tempPw, ticketForm, trUsageCard, waTo
+- **platpure.js**: PP
 - **portal.js**: portalLinkDialog, portalToken, portalView
 - **pos.js**: posClose, posHeld, posHistory, posReceipt, posUid, posZ, vatByRate
 - **predict.js**: prAccuracy, prB, prBars, prCard, prDo, prFinance, prHR, prMod, prNotifs, prProjects, prSales, prScore, prSec, prStock
@@ -378,6 +383,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **sales.js**: dnView, qtyTxt, salesSheet, soBadge, soExpired, soForm, soList, soLookups, soNet, soView
 - **salesplus.js**: promoFits, promoPct, rfqLinks, rfqPublicView, rfqToken, variantDialog
 - **search.js**: searchOpen, sendDocDialog
+- **settings2.js**: branchStrict, bulkInvite, bulkLogins, dsrTool, msgCard, recoveryCodesBox, secCard, secNotifs, settingsTabs, uaShort
 - **sign.js**: bindSign, signAsk, signNow, signPad, signShow, signState
 - **spend.js**: journalExport
 - **support.js**: supportOk

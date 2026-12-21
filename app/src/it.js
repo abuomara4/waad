@@ -81,6 +81,8 @@ async function itTicketView(t) {
     db.get('it_problems', { company_id: 'eq.' + S.cid, status: 'neq.resolved', select: 'id,no,title' }).catch(() => []), db.get('it_groups', { company_id: 'eq.' + S.cid, active: 'is.true', order: 'name' }).catch(() => []),
     db.get('it_cis', { company_id: 'eq.' + S.cid, status: 'eq.active', order: 'name', select: 'id,name' }).catch(() => []),
     db.get('it_majors', { company_id: 'eq.' + S.cid, status: 'in.(investigating,identified,monitoring)', select: 'id,no,title' }).catch(() => [])]) : [[], {}, [], [], [], []];
+  // 0303: a ticket can belong to a project (IT projects run in the projects section)
+  const projs = team ? await db.get('projects', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => []) : [];
   const nm = m => (m.employee_id && em[m.employee_id] ? em[m.employee_id].full_name : m.user_id.slice(0, 8));
   const mine = t.requester === S.session.user.id, done = ['resolved', 'closed'].includes(t.status);
   const d = modal(t.no + ' · ' + t.subject, `<p class="small muted" style="margin-top:0">${esc(t.requester_name || '')} · ${esc(tr(IT_CAT[t.category]))} · ${itPriBadge(t.priority)} · ${itStBadge(t)}
@@ -101,7 +103,8 @@ async function itTicketView(t) {
       + field('مجموعة الدعم', `<select id="itg"><option value="">—</option>${groups.map(g => opt(g.id, g.name, t.group_id)).join('')}</select>`) + (cis.length ? field('الخدمة أو العنصر', `<select id="itci"><option value="">—</option>${cis.map(c => opt(c.id, c.name, t.ci_id)).join('')}</select>`) : '')
       + field('الحل', `<textarea id="itr" rows="2" maxlength="2000">${esc(t.resolution || '')}</textarea>`, 'wide')
       + (probs.length || t.problem_id ? field('مرتبط بمشكلة', `<select id="itp"><option value="">—</option>${probs.map(p => opt(p.id, p.no + ' · ' + p.title, t.problem_id)).join('')}</select>`) : '')
-      + (majors.length || t.major_id ? field('ضمن حادث كبير', `<select id="itmj"><option value="">—</option>${majors.map(p => opt(p.id, p.no + ' · ' + p.title, t.major_id)).join('')}</select>`) : '') : ''}</div>`, {
+      + (majors.length || t.major_id ? field('ضمن حادث كبير', `<select id="itmj"><option value="">—</option>${majors.map(p => opt(p.id, p.no + ' · ' + p.title, t.major_id)).join('')}</select>`) : '')
+      + (projs.length || t.project_id ? field('المشروع', `<select id="itpj"><option value="">—</option>${projs.map(p => opt(p.id, p.name, t.project_id)).join('')}</select>`) : '') : ''}</div>`, {
     ok: tr('حفظ'), wide: true, onOk: async (f, dd) => {
       const note = $('#itn', dd).value.trim(); if (note) await db.rpc('it_ticket_note', { p_id: t.id, p_body: note });
       if (team) {
@@ -110,6 +113,7 @@ async function itTicketView(t) {
         await db.rpc('it_ticket_update', { p_id: t.id, p_status: $('#its', dd).value, p_assignee: blank($('#ita', dd).value), p_resolution: blank($('#itr', dd).value.trim()) });
         if ($('#itp', dd) && ($('#itp', dd).value || null) !== (t.problem_id || null)) await db.rpc('it_ticket_problem', { p_ticket: t.id, p_problem: blank($('#itp', dd).value) });
         if ($('#itmj', dd) && ($('#itmj', dd).value || null) !== (t.major_id || null)) await db.rpc('it_major_link', { p_ticket: t.id, p_major: blank($('#itmj', dd).value) });
+        if ($('#itpj', dd) && ($('#itpj', dd).value || null) !== (t.project_id || null)) await db.rpc('it_project_link', { p_kind: 'ticket', p_id: t.id, p_project: blank($('#itpj', dd).value) });
       }
       route(); } });
   fileBox($('#itfb', d), 'it_files', 'ref_id', t.id).catch(() => {});
@@ -208,7 +212,7 @@ VIEWS['#/myit'] = async page => {
 // the sections of the IT page and their tabs (the registers added by 0289 are drawn by IT_MORE in it_more.js)
 const IT_SECTIONS = [['desk', 'مكتب الخدمة', [['tickets', 'طلبات الدعم'], ['majors', 'الحوادث الكبرى'], ['kb', 'قاعدة المعرفة'], ['catalog', 'كتالوج الخدمات'], ['groups', 'المجموعات والمناوبة'], ['mail', 'البريد الوارد'], ['sla', 'مستوى الخدمة'], ['dash', 'لوحة المؤشرات']]],
   ['assets', 'الأصول والتهيئة', [['assets', 'الأجهزة'], ['audits', 'جرد الأجهزة'], ['cmdb', 'عناصر التهيئة'], ['software', 'البرامج والتراخيص'], ['endpoints', 'امتثال الأجهزة'], ['certs', 'الشهادات والنطاقات']]],
-  ['sec', 'الأمن والحوكمة', [['access', 'صلاحيات الأنظمة'], ['reviews', 'مراجعات الصلاحيات'], ['systems', 'الأنظمة وفصل المهام'], ['secinc', 'الحوادث الأمنية'], ['vulns', 'الثغرات'], ['controls', 'سجل الضوابط'], ['backups', 'النسخ الاحتياطي والتعافي']]],
+  ['sec', 'الأمن والحوكمة', [['access', 'صلاحيات الأنظمة'], ['reviews', 'مراجعات الصلاحيات'], ['systems', 'الأنظمة وفصل المهام'], ['secinc', 'الحوادث الأمنية'], ['phish', 'تمارين التصيّد'], ['vulns', 'الثغرات'], ['controls', 'سجل الضوابط'], ['backups', 'النسخ الاحتياطي والتعافي']]],
   ['plan', 'التخطيط والتغيير', [['changes', 'التغييرات'], ['problems', 'المشكلات'], ['vendors', 'موردو التقنية'], ['budget', 'الميزانية والتكلفة']]],
   ['team', 'الفريق والإعدادات', [['team', 'الفريق والإعدادات']]]];
 VIEWS['#/it'] = async (page, arg, q) => {

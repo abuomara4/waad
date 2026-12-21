@@ -63,6 +63,7 @@ function newRequest(lt) {
     <div data-k="vz" class="wide"><p class="muted small" style="margin:0">${esc(tr('تصدرها الموارد البشرية بعد الاعتماد، ويُسجَّل رقمها وآخر موعد للعودة في طلبك.'))}</p></div>
     <div data-k="abroad" class="wide">${field('بلد الوجهة', inp('dest', '', 'id="rdest" maxlength="120"'))}<p class="muted small" style="margin:4px 0 0">${esc(tr('تُحسب من رصيد إجازتك السنوية مثل الإجازة الداخلية.'))}</p></div>
     <div data-k="sick" class="wide"><p class="small" id="skh" style="margin:0"></p></div>
+    ${S.emp && (!plainEmp() || S.hasTeam) ? `<div data-k="annual" class="wide">${field('من ينوب عنك في الاعتمادات أثناء إجازتك (اختياري)', `<select name="deleg" id="rqdel"><option value="">—</option></select>`)}<p class="muted small" style="margin:4px 0 0">${esc(tr('عند اعتماد الإجازة يبدأ التفويض تلقائيا لتواريخها، ويعتمد زميلك ما كان سيصلك.'))}</p></div>` : ''}
     <div data-k="annual" class="wide"><p class="muted small" style="margin:0">العطل الرسمية داخل الإجازة السنوية لا تُحسب من رصيدك، وتُمدَّد الإجازة بقدرها (م24 من اللائحة التنفيذية).</p></div>
     <div data-k="exam" class="wide">${field('حالة الدراسة (م115)', `<select name="exam_mode">${opt('approved', EXAM_MODE.approved)}${opt('repeat', EXAM_MODE.repeat)}</select>`)}<p class="muted small" style="margin:4px 0 0">أيام الاختبارات إجازة بأجر كامل بعدد أيام الاختبار الفعلية، عدا اختبارات السنة المعادة فبدون أجر. قدّم الطلب قبل 15 يوما على الأقل، ويسقط الأجر إذا ثبت عدم أداء الامتحان.</p></div>
     <div data-k="comp" class="wide"><p class="muted small" id="comph" style="margin:0"></p></div>
@@ -111,6 +112,7 @@ function newRequest(lt) {
         if (abroad) a.p_payload = Object.assign({}, a.p_payload, { abroad: true, dest: f.dest.trim() });
         if (fl.length) a.p_payload = Object.assign({}, a.p_payload, { files: await Promise.all(fl.slice(0, 5).map(readAttachment)) }); }
       if (k === 'leave' && f.sub === 'annual' && f.ladv) a.p_payload = Object.assign({}, a.p_payload, { adv: true });
+      if (k === 'leave' && f.deleg) a.p_payload = Object.assign({}, a.p_payload, { delegate_to: f.deleg });   // 0303: the delegation starts when the leave is approved
       if (k === 'leave') { if (f.wt) a.p_payload = Object.assign({}, a.p_payload, { ticket: { mode: f.tmode, persons: +f.tpers || 1 } }); if (f.wv) a.p_payload = Object.assign({}, a.p_payload, { visa: { type: f.vtype } }); }
       if (k === 'ticket') Object.assign(a, { p_from: blank(f.tfrom), p_payload: { mode: f.tmode, persons: +f.tpers || 1 } });
       if (k === 'visa') Object.assign(a, { p_from: f.tfrom, p_to: f.tto, p_payload: { visa_type: f.vtype } });
@@ -131,6 +133,7 @@ function newRequest(lt) {
     }
   });
   const D = $('#dlg'), gross = S.myEmp ? n0(S.myEmp.basic) + n0(S.myEmp.housing) + n0(S.myEmp.transport) : 0;
+  if ($('#rqdel', D)) db.rpc('delegation_people', { p_company: S.cid }).then(ps => { const me = S.session.user.id, sel = $('#rqdel', D); if (sel) sel.insertAdjacentHTML('beforeend', (ps || []).filter(p => p.user_id !== me).map(p => opt(p.user_id, p.name)).join('')); }).catch(() => {});
   // a photographed invoice fills the expense amount; what it said goes with the request for the approvers (0160)
   let rcpt = null; if (typeof receiptReader === 'function') receiptReader($('#rqr', D), z => { rcpt = z; if ($('#rk', D).value === 'expense' && z.total != null) D.querySelector('[name=amount]').value = z.total; });
   const sync = () => {
@@ -878,13 +881,24 @@ function accessDialog(m, who, myPerms) {
     <h3 style="margin:12px 0 6px;font-size:15px">${esc('الأدوار (يمكن اختيار أكثر من دور)')}</h3>
     <div class="acc-roles">${order.map(r => { const off = !can2.includes(r) && !cur.includes(r) || (!can2.includes(r) && cur.includes(r));
       return `<label class="acc-r${off ? ' off' : ''}"><input type="checkbox" name="r_${r}" ${cur.includes(r) ? 'checked' : ''} ${off ? 'disabled' : ''}><span><b>${esc(ROLES[r])}</b><br><span class="small muted">${esc(ROLE_DESC[r])}</span></span></label>`; }).join('')}</div>
-    <div id="aperms"><h3 style="margin:14px 0 6px;font-size:15px">${esc('صلاحيات المالية والمخزون لهذا الشخص')}</h3><p class="muted small" style="margin:0 0 6px">${esc('إذا حددت صلاحيات هنا فهي وحدها التي تُطبّق عليه، بدل صلاحيات دوره العامة في «إعدادات المنشأة».')}</p>
+    <div id="aperms"><h3 style="margin:14px 0 6px;font-size:15px">${esc('صلاحيات المالية والمخزون لهذا الشخص')}</h3><p class="muted small" style="margin:0 0 6px">${esc('هذه قائمته الكاملة: ما تحدده هنا وحده يُطبّق عليه بدل صلاحيات وظيفته، وننبّهك قبل الحفظ إن سقطت صلاحية من وظيفته.')}</p>
       <div class="acc-perms">${Object.entries(FPERMS).map(([p, t]) => `<label class="row small" style="gap:6px"><input type="checkbox" name="p_${p}" ${myPerms.includes(p) ? 'checked' : ''}> ${esc(t)}</label>`).join('')}</div></div>
     <p class="muted small">${esc('المالك له كل الصلاحيات دائما. صلاحيات الموارد البشرية ومدير النظام يمنحها المالك. كل تغيير يُحفظ في سجل التدقيق.')}</p>`, {
     wide: true, ok: 'حفظ الصلاحيات', onOk: async f => {
-      const roles = order.filter(r => f['r_' + r]), perms = Object.keys(FPERMS).filter(p => f['p_' + p]);
+      const roles = order.filter(r => f['r_' + r]); let perms = Object.keys(FPERMS).filter(p => f['p_' + p]);
       if (!roles.length) throw new Error('اختر صلاحية واحدة على الأقل');
+      // 0303: the list shown is the person's whole list. Same as the job's → nothing personal is kept (the job's later changes reach him);
+      // different → it replaces the job's list, and the job permissions left out are named before saving
+      const jobP = roleDef(roles), same = perms.length === jobP.size && perms.every(p => jobP.has(p)), lost = [...jobP].filter(p => !perms.includes(p));
+      if (same && !touched && !myPerms.length) perms = [];
+      else if (lost.length && !tpl && !await confirmBox(tr('صلاحيات ستُسحب'), tr('هذه صلاحيات وظيفته ولن تبقى له') + ': ' + lost.map(p => tr(FPERMS[p] || p)).join('، '), tr('حفظ'))) return;
       await db.rpc('set_member_access', { p_company: S.cid, p_user: m.user_id, p_roles: roles, p_perms: perms }); toast('حُفظت الصلاحيات'); route(); } });
+  // the job's permissions of the chosen roles (finance_permissions); a person without a personal list sees them ticked
+  let FP = [], touched = false, tpl = false; const roleDef = rs => new Set(FP.filter(x => rs.includes(x.role)).map(x => x.perm));
+  $$('input[name^=p_]', d).forEach(x => x.addEventListener('change', () => { touched = true; })); $('#atpl', d).addEventListener('change', () => { touched = true; tpl = true; });   // a quick template is a deliberate full list
+  db.get('finance_permissions', { company_id: 'eq.' + S.cid, select: 'role,perm' }).then(r => { FP = r || []; const f = $('#mform', d); if (!f || myPerms.length || touched) return;
+    const def = roleDef(order.filter(r => f['r_' + r] && f['r_' + r].checked)); Object.keys(FPERMS).forEach(p => { if (f['p_' + p]) f['p_' + p].checked = def.has(p); });
+    const n = $('#aperms p', d); if (n) n.textContent = tr('هذه صلاحيات وظيفته الحالية. اتركها كما هي ليبقى تابعا لوظيفته، أو غيّرها لتصبح قائمته الخاصة كاملة.'); }).catch(() => {});
   const sync = () => { const f = $('#mform', d); $('#aperms', d).hidden = ['admin', 'hr', 'finance'].some(r => f['r_' + r] && f['r_' + r].checked);   /* every other job can get personal permissions (0112) */ };
   $$('input[type=checkbox]', d).forEach(x => x.addEventListener('change', sync)); sync();
   $('#atpl', d).onchange = ev => { const t = ACCESS_TPL[ev.target.value]; if (!t) return; const f = $('#mform', d);
@@ -1235,6 +1249,7 @@ async function apiCard(el) {
   -H 'apikey: ${esc(CFG.key)}' -H 'Content-Type: application/json' \\
   -d '{"p_key": "waad_…", "p_resource": "customers", "p_since": null, "p_limit": 100, "p_offset": 0}'</pre>
     <p class="small">${esc(tr('الموارد'))}: <span dir="ltr" class="num">${esc(API_RES)}</span></p>
+    <p class="small">${esc(tr('التوثيق الكامل بصيغة OpenAPI'))}: <a href="${SITE_URL}api/openapi.json" target="_blank" rel="noopener" dir="ltr">openapi.json</a></p>
     <p class="small">${esc(tr('الرد: count و data و next_offset للصفحة التالية. p_since يعيد ما أُنشئ بعد تاريخ معيّن. الحد 500 سجل في الطلب و1000 طلب في الساعة لكل مفتاح.'))}</p>
     <h3>${esc(tr('الإضافة (للمفاتيح المسموح لها بالإضافة)'))}</h3><pre dir="ltr" style="white-space:pre-wrap;font-size:12px;background:var(--bg2,#f4f4f5);padding:10px;border-radius:8px">curl -X POST '${esc(CFG.url)}/rest/v1/rpc/api_post' \\
   -H 'apikey: ${esc(CFG.key)}' -H 'Content-Type: application/json' \\

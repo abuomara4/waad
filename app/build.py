@@ -152,6 +152,8 @@ boot();
 <script>
 var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further down never turns this part strict
 {r('export_lib.js')}
+{r('platpure.js')}
+{r('docgen.js')}
 {r('hr.js')}
 {r('talent.js')}
 {r('cvmatch.js')}
@@ -191,6 +193,7 @@ var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further
 {r('welcome.js')}
 {r('sign.js')}
 {r('search.js')}
+{r('settings2.js')}
 {r('assistant_engine.js')}
 {r('assistant.js')}
 {r('archive.js')}

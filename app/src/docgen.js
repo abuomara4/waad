@@ -1,0 +1,179 @@
+'use strict';
+/* ===== documents in every format (review 2026-12-21): every row of long tables, CSV, a real Word file (.docx), a PDF file made
+   in the browser (no outside service, nothing leaves the device), one PDF from several documents, the export menu, and the
+   private link / message template used when a document is sent to an outside party ===== */
+
+const dgTxt = (() => { const d = document.createElement('div'); return h => { d.innerHTML = String(h == null ? '' : h); return d.textContent.replace(/\s+/g, ' ').trim(); }; })();
+// the rows of one table as text: a long table drawn in pages (core.js tbl) gives every row (after its search), not only those drawn
+function tableRows(tb) {
+  const w = tb.closest && tb.closest('[data-tm]'), t = w && typeof TBLS !== 'undefined' && TBLS.get(w.dataset.tm);
+  const rowsOf = list => Array.from(list || []).map(r => Array.from(r.cells).map(c => (c.innerText || c.textContent || '').replace(/\s+/g, ' ').trim()));
+  if (!t) return rowsOf(tb.rows);
+  return [...rowsOf(tb.tHead && tb.tHead.rows), ...t.idx.map(i => t.cols.map(c => dgTxt(c.h ? c.h(t.rows[i]) : t.rows[i][c.k]))), ...rowsOf(tb.tFoot && tb.tFoot.rows)];
+}
+// the classification line chosen in the print settings (e.g. «سري»), shown on exports and printouts
+const printLabel = () => ((S.company && S.company.print_prefs) || {}).label || '';
+function tablesCsv(root, name) {
+  const tbs = Array.from(root.querySelectorAll('table')); if (!tbs.length) return toast(tr('لا توجد بيانات للتصدير'));
+  const cell = v => { const s = String(typeof csvSafe === 'function' ? csvSafe(v) : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const lab = printLabel(), out = (lab ? [[tr('التصنيف') + ': ' + lab]] : []).concat(...tbs.map((tb, i) => (i ? [[]] : []).concat(tableRows(tb))));
+  anSave(new Blob(['\ufeff' + out.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }), (name || 'waad') + '.csv');
+}
+
+/* ----- Word (.docx): headings, paragraphs and tables of a block, right-to-left in Arabic ----- */
+function docxBlob(node, title) {
+  const x = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  const rtl = LANG !== 'en', ar = s => /[\u0600-\u06FF]/.test(s);
+  const run = (t, o = {}) => `<w:r><w:rPr>${o.b ? '<w:b/><w:bCs/>' : ''}${o.sz ? `<w:sz w:val="${o.sz}"/><w:szCs w:val="${o.sz}"/>` : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}${ar(t) || rtl ? '<w:rtl/>' : ''}</w:rPr><w:t xml:space="preserve">${x(t)}</w:t></w:r>`;
+  const par = (t, o = {}) => `<w:p><w:pPr>${rtl ? '<w:bidi/>' : ''}${o.center ? '<w:jc w:val="center"/>' : ''}<w:spacing w:after="${o.after == null ? 80 : o.after}"/></w:pPr>${run(t, o)}</w:p>`;
+  const cellXml = (t, head) => `<w:tc><w:tcPr><w:tcBorders>${['top', 'bottom', 'start', 'end'].map(s => `<w:${s} w:val="single" w:sz="4" w:color="CBD5E1"/>`).join('')}</w:tcBorders>${head ? '<w:shd w:val="clear" w:fill="EEF2F7"/>' : ''}</w:tcPr><w:p><w:pPr>${rtl ? '<w:bidi/>' : ''}<w:spacing w:after="0"/></w:pPr>${run(t, { b: head, sz: 18 })}</w:p></w:tc>`;
+  const tblXml = rows => rows.length ? `<w:tbl><w:tblPr>${rtl ? '<w:bidiVisual/>' : ''}<w:tblW w:w="5000" w:type="pct"/><w:tblLayout w:type="autofit"/></w:tblPr>${rows.map((r, i) => `<w:tr>${r.map(c => cellXml(c, i === 0)).join('')}</w:tr>`).join('')}</w:tbl>${par('', { after: 120 })}` : '';
+  const BLOCK = /^(DIV|P|H1|H2|H3|H4|TABLE|UL|OL|LI|SECTION|ARTICLE|HEADER|FOOTER|FORM|DETAILS|BLOCKQUOTE|PRE)$/;
+  const out = [];
+  const walk = el => {
+    if (el.nodeType === 3) { const t = el.textContent.replace(/\s+/g, ' ').trim(); if (t) out.push(par(t)); return; }
+    if (el.nodeType !== 1 || el.hidden || /^(SCRIPT|STYLE|BUTTON|INPUT|SELECT|TEXTAREA|SVG|CANVAS|IMG)$/.test(el.tagName) || el.classList.contains('tmbar')) return;
+    if (el.tagName === 'TABLE') { out.push(tblXml(tableRows(el))); return; }
+    const hasBlock = Array.from(el.children).some(c => BLOCK.test(c.tagName));
+    if (!hasBlock) { const t = (el.textContent || '').replace(/\s+/g, ' ').trim(); if (!t) return;
+      const h = /^H[1-4]$/.test(el.tagName) || el.classList.contains('ph-co') || el.classList.contains('ph-t');
+      out.push(par((el.tagName === 'LI' ? '• ' : '') + t, h ? { b: true, sz: el.tagName === 'H1' ? 32 : 26, color: '1E3A8A' } : {})); return; }
+    Array.from(el.childNodes).forEach(walk);
+  };
+  const cp = node.cloneNode(true); typeof expandPaged === 'function' && expandPaged(node, cp);
+  const lab = printLabel();
+  if (lab) out.push(par(tr('التصنيف') + ': ' + lab, { b: true, color: 'B91C1C', center: true }));
+  if (title) out.push(par(title, { b: true, sz: 32, color: '1E3A8A' }));
+  walk(cp);
+  const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${out.join('')}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/>${rtl ? '<w:bidi/>' : ''}</w:sectPr></w:body></w:document>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="${rtl ? 'ar-SA' : 'en-US'}" w:bidi="ar-SA"/></w:rPr></w:rPrDefault></w:docDefaults></w:styles>`;
+  return zipStore([
+    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+    ['word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['word/document.xml', docXml], ['word/styles.xml', styles]], 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+}
+
+/* ----- PDF made in the browser: each document is drawn as A4 pages (the page's own styles, print rules included) and the
+   pages are written into one PDF file. Where the browser refuses to draw a page (some Safari versions), the print window opens. ----- */
+const PDF_W = 794, PDF_H = 1123;   // A4 at 96 dpi
+let PDF_CSS = null;
+const pdfCss = () => PDF_CSS || (PDF_CSS = Array.from(document.querySelectorAll('style')).map(s => s.textContent).join('\n').replace(/@media\s+print\s*\{/g, '@media all{'));
+async function pdfPages(node) {
+  const host = document.createElement('div'); host.setAttribute('aria-hidden', 'true');
+  host.style.cssText = `position:fixed;left:-20000px;top:0;width:${PDF_W}px;background:#fff`;
+  const pa = document.createElement('div'); pa.id = 'printarea'; pa.style.display = 'block';
+  const doc = node.cloneNode(true); pa.appendChild(doc); host.appendChild(pa); document.body.appendChild(host);
+  doc.style.padding = '45px'; doc.style.boxSizing = 'border-box'; doc.style.width = PDF_W + 'px';
+  const h = Math.max(PDF_H, Math.ceil(host.scrollHeight)); const n = Math.ceil(h / PDF_H);
+  if (n > 80) { host.remove(); throw new Error(tr('المستند طويل جدا لملف PDF، صدّره Excel أو اطبعه')); }
+  const html = new XMLSerializer().serializeToString(pa); host.remove();
+  const dir = document.documentElement.dir || 'rtl', lang = document.documentElement.lang || 'ar';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PDF_W}" height="${n * PDF_H}"><foreignObject x="0" y="0" width="100%" height="100%"><body xmlns="http://www.w3.org/1999/xhtml" class="printing" dir="${dir}" lang="${lang}" style="margin:0;background:#fff;color:#111"><style>${pdfCss().replace(/<\/style/gi, '')}</style>${html}</body></foreignObject></svg>`;
+  const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  await img.decode();
+  const k = 2, out = [];
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('canvas'); c.width = PDF_W * k; c.height = PDF_H * k; const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, i * PDF_H, PDF_W, PDF_H, 0, 0, c.width, c.height);
+    const b64 = c.toDataURL('image/jpeg', 0.86).split(',')[1];   // throws on a browser that marks the drawing unsafe
+    out.push({ w: c.width, h: c.height, data: Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)) });
+  }
+  return out;
+}
+// several documents → one PDF (each starts on a new page)
+async function pdfBlob(nodes, title) {
+  const all = []; for (const nd of [].concat(nodes)) all.push(...await pdfPages(nd));
+  return PP.pdfFromJpegs(all, title);
+}
+// a printable sheet like printBlock makes (letterhead + the block), for the PDF and Word files
+function docSheet(node, title) {
+  const d = document.createElement('div'); d.className = 'pdoc'; d.innerHTML = printHead(title);
+  const cp = node.cloneNode(true); cp.removeAttribute('id'); typeof expandPaged === 'function' && expandPaged(node, cp);
+  cp.querySelectorAll('.btn,button,input[type=file],.wa,.tmbar').forEach(x => x.remove()); d.appendChild(cp);
+  const ft = printFoot(); if (ft) d.insertAdjacentHTML('beforeend', ft);
+  return d;
+}
+async function pdfSave(nodes, name) {
+  try { const b = await pdfBlob(nodes, name); anSave(b, (name || 'waad') + '.pdf'); return b; }
+  catch (e) { if (/طويل جدا/.test(e.message)) { toast(e.message); return null; }
+    toast(tr('تعذر إنشاء PDF في هذا المتصفح، تفتح نافذة الطباعة: اختر «حفظ بصيغة PDF»'));
+    const n = [].concat(nodes); if (n.length === 1) printWith(n[0], '@page{size:A4 portrait;margin:12mm}'); return null; }
+}
+
+/* ----- the export menu: every format for a block of the page ----- */
+function exportMenu(root, name, title) {
+  name = String(name || 'waad').replace(/[\\/:*?"<>|]/g, ' ').trim() || 'waad';
+  const hasT = !!root.querySelector('table');
+  const d = modal(tr('تصدير وطباعة'), `<p class="muted small" style="margin-top:0">${esc(tr('كل الصفوف تدخل في الملف، لا المعروض فقط.'))}${printLabel() ? ' ' + esc(tr('التصنيف')) + ': <b>' + esc(printLabel()) + '</b>' : ''}</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap">${hasT ? `<button type="button" class="btn" data-xf="xlsx">Excel</button><button type="button" class="btn" data-xf="csv">CSV</button>` : ''}
+      <button type="button" class="btn" data-xf="docx">Word</button><button type="button" class="btn" data-xf="pdf">PDF</button><button type="button" class="btn pri" data-xf="print">${esc(tr('طباعة'))}</button></div>`, {});
+  $$('[data-xf]', d).forEach(b => b.onclick = async () => { const k = b.dataset.xf;
+    try { await busy(b, async () => {
+      if (k === 'xlsx') tablesXlsx(root, name);
+      else if (k === 'csv') tablesCsv(root, name);
+      else if (k === 'docx') anSave(docxBlob(docSheet(root, title || name), title || name), name + '.docx');
+      else if (k === 'pdf') await pdfSave(docSheet(root, title || name), name);
+      else { d.close(); printBlock(root, title || name); }
+      if (typeof accessNote === 'function' && k !== 'print') accessNote('export', { ref: name.slice(0, 100), label: k.toUpperCase() + ' · ' + name.slice(0, 80) }); }); }
+    catch (e) { toast(e.message); } });
+}
+// every long table (drawn in pages) gets the export button in its bar
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-tmx]'); if (!b) return;
+  const w = document.querySelector(`.tw[data-tm="${b.dataset.tmx}"]`); if (w) exportMenu(w, (document.querySelector('.head h1') || {}).textContent || 'waad'); });
+
+/* ----- a document captured from its own print button (no print window): for the PDF file and the private link ----- */
+function docCapture(printBtn) {
+  return new Promise((res, rej) => {
+    if (!printBtn) return rej(new Error(tr('لا يوجد زر طباعة لهذا المستند')));
+    let done = false; PRINT_CAPTURE = node => { done = true; res(node); };
+    try { printBtn.click(); } catch (e) { PRINT_CAPTURE = null; return rej(e); }
+    setTimeout(() => { if (!done) { PRINT_CAPTURE = null; rej(new Error(tr('تعذر تجهيز المستند، استخدم «حفظ PDF» من نافذة الطباعة'))); } }, 4000);
+  });
+}
+// the copy kept for a private link: the document's own HTML with the page styles it needs (no scripts; shown in a sandboxed frame)
+function docShareHtml(node) {
+  const cp = node.cloneNode(true); cp.querySelectorAll('script,button,input,select,textarea,.btn').forEach(x => x.remove());
+  cp.querySelectorAll('*').forEach(el => Array.from(el.attributes).forEach(a => { if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) el.removeAttribute(a.name); }));
+  return `<!DOCTYPE html><html lang="${esc(document.documentElement.lang || 'ar')}" dir="${esc(document.documentElement.dir || 'rtl')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${pdfCss().replace(/<\/style/gi, '')}body{background:#fff;margin:0;padding:16px}#printarea{display:block!important}</style></head><body class="printing"><div id="printarea">${cp.outerHTML}</div></body></html>`;
+}
+const docShareToken = () => (location.hash.match(/^#\/s\/([0-9a-f-]{36})$/i) || [])[1];
+const docShareUrl = token => location.origin + location.pathname + '#/s/' + token;
+async function docShareCreate(node, kind, title, days) {
+  const r = await db.rpc('doc_share_create', { p_company: S.cid, p_kind: kind || 'doc', p_title: title, p_html: docShareHtml(node), p_days: days || 7 });
+  return Object.assign(r, { url: docShareUrl(r.token) });
+}
+// the outside party's view of a private link (no sign-in needed)
+async function docShareView(token) {
+  const app = $('#app') || document.body;
+  app.innerHTML = `<div class="auth"><div class="card" style="max-width:980px;margin:16px auto"><div id="dsv" class="muted">${esc(tr('جارٍ التحميل…'))}</div></div></div>`;
+  let r = null; try { r = await db.rpc('doc_share_get', { p_token: token }); } catch (e) { r = null; }
+  const box = $('#dsv');
+  if (!r || !r.ok) { box.innerHTML = `<h2>${esc(tr('الرابط غير صالح أو انتهت مدته'))}</h2><p class="muted">${esc(tr('اطلب من المرسل رابطا جديدا.'))}</p>`; return; }
+  box.className = ''; box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b data-nt>${esc(r.title)}</b> <span class="small muted" data-nt>${esc(r.company || '')}</span></div>
+    <span class="small muted">${esc(tr('متاح حتى'))} <span class="num">${esc(String(r.expires_at).slice(0, 16).replace('T', ' '))}</span></span></div>
+    <iframe id="dsf" sandbox="" title="${esc(r.title)}" style="width:100%;height:78vh;border:1px solid #ddd;border-radius:8px;margin-top:10px;background:#fff"></iframe>
+    <p class="row" style="gap:8px;margin-top:10px"><button class="btn pri" id="dsp">${esc(tr('طباعة أو حفظ PDF'))}</button></p>`;
+  // shown in a frame that runs no scripts; printed from a cleaned copy (no scripts, frames, handlers or javascript: links)
+  const f = $('#dsf'); f.srcdoc = r.html;
+  $('#dsp').onclick = () => { const n = dgSanitize(r.html); if (n) printWith(n, '@page{size:A4 portrait;margin:12mm}'); };
+}
+// pure-ish (tested in the browser tests): the printable part of a stored copy, without anything that could run
+function dgSanitize(html) {
+  const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+  doc.querySelectorAll('script,iframe,frame,object,embed,link,meta,base,form,style,template').forEach(x => x.remove());
+  doc.querySelectorAll('*').forEach(el => Array.from(el.attributes).forEach(a => {
+    if (/^on/i.test(a.name) || /^\s*(javascript|vbscript|data:text\/html)/i.test(a.value) || a.name === 'srcdoc') el.removeAttribute(a.name); }));
+  const pa = doc.getElementById('printarea'), src = pa || doc.body; if (!src) return null;
+  const n = document.createElement('div'); n.className = 'pdoc'; Array.from(src.childNodes).forEach(c => n.appendChild(document.importNode(c, true)));
+  return n;
+}
+
+/* ----- message templates per document type and language: the company's words, filled with the document's facts ----- */
+const MSG_TYPES = { invoice: 'فاتورة', quote: 'عرض سعر', order: 'أمر بيع', po: 'أمر شراء', statement: 'كشف حساب', progress: 'مستخلص', letter: 'خطاب', receipt: 'سند', reminder: 'تذكير بالسداد', general: 'رسالة عامة' };
+let MSG_TPL = null;
+async function msgTemplate(type) {
+  if (!MSG_TPL || MSG_TPL.cid !== S.cid) MSG_TPL = { cid: S.cid, rows: await db.get('msg_templates', { company_id: 'eq.' + S.cid }).catch(() => []) };
+  const lang = LANG === 'en' ? 'en' : 'ar';
+  return MSG_TPL.rows.find(x => x.doc_type === type && x.lang === lang) || MSG_TPL.rows.find(x => x.doc_type === type) || null;
+}

@@ -151,6 +151,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0297_hr_gaps.sql**: bonus_lines, bonus_plans, calibration_changes, calibration_sessions, candidate_checks, candidate_tests, employee_dependents, employee_transfers, expat_recruits, hr_links, idp_items, interview_slots, job_changes, job_history, job_offers, merit_matrix, nitaqat_plans, nitaqat_weeks, onboard_tasks, onboard_templates, pip_checkins, pip_plans, positions, support_claims, support_programs, survey_actions, survey_resp_depts, training_evals
 - **0298_pay_gaps.sql**: absence_marks, absence_warnings, att_device_punches, att_devices, emp_cost_splits, foreign_payroll, gosi_recons, housing_adv_takes, housing_advances, leave_blackouts, leave_deferrals, leave_plans, leave_policies, pay_budgets, pay_oc_lines, pay_oc_runs, pay_retro_items, roster_needs
 - **0300_paper_contracts.sql**: platform_contract_files, platform_contracts
+- **0303_platform_it_gaps.sql**: doc_shares, dsr_actions, mfa_recovery_codes, mfa_recovery_tries, msg_templates, password_history, phish_campaigns, phish_targets, platform_status_notes, workflow_routes
 
 ## Functions
 
@@ -229,7 +230,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0097_company_docs_vehicles.sql**: co_file_guard, vehicle_guard
 - **0098_record_notes.sql**: member_names, note_can
 - **0099_portal_recurring.sql**: portal_link_get, portal_link_revoke, portal_view, recurring_issue
-- **0101_company_purge.sql**: audit_trigger, block_change, cn_guard, platform_deletions, platform_purge_queue, purge_notice_sent, purge_notices_due, purge_on, purging, sub_ended_on
+- **0101_company_purge.sql**: block_change, cn_guard, platform_deletions, platform_purge_queue, purge_notice_sent, purge_notices_due, purge_on, purging, sub_ended_on
 - **0102_admin_export.sql**: exports_log_guard, platform_exports_log
 - **0103_admin_powers.sql**: platform_is_super, platform_set_export, platform_super_guard
 - **0104_admin_perms.sql**: platform_add_admin, platform_add_payment, platform_admin_me, platform_approve, platform_can_export, platform_company_purge, platform_delete_announcement, platform_delete_payment, platform_has, platform_need, platform_purge_extend, platform_quick, platform_remove_admin, platform_reply_ticket, platform_reset_admin_password, platform_save_announcement, platform_set_perms, platform_set_settings, platform_set_site_content, platform_set_subscription, platform_team
@@ -259,9 +260,9 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0130_leave_seha_abroad.sql**: requests_leave_guard, sick_preview, sick_split, sick_verify
 - **0133_agreements.sql**: agreements_due, agreements_guard
 - **0134_weekly_report.sql**: weekly_report_due
-- **0135_approval_delegation.sql**: can_act, delegated_pending, delegation_end, delegation_people, delegation_set, requests_route_rule, workflow_f_set
+- **0135_approval_delegation.sql**: delegated_pending, delegation_end, delegation_people, delegation_set, requests_route_rule, workflow_f_set
 - **0136_branches.sql**: member_branch_set
-- **0138_branch_access.sql**: annual_leave_balance, branch_ok, branch_scope, can_see_payline, comp_balance, gosi_report, member_branches_set, probation_effective_end, probation_ends
+- **0138_branch_access.sql**: annual_leave_balance, branch_ok, can_see_payline, comp_balance, gosi_report, member_branches_set, probation_effective_end, probation_ends
 - **0139_zatca_branch_units.sql**: zatca_can_send, zatca_claim, zatca_prev_hash, zatca_unit_creds, zatca_unit_off, zatca_unit_onboard_failed, zatca_unit_onboard_info, zatca_unit_onboarded, zatca_waiting
 - **0140_company_groups.sql**: companies_group_guard, group_company_create, group_company_remove, group_create, group_rename, my_companies, my_group, platform_companies
 - **0141_group_reports.sql**: group_account_names, group_can
@@ -269,7 +270,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0143_sales_reps.sql**: sales_rep_guard, sales_target_set
 - **0144_pos_shifts.sql**: pos_shift_close, pos_shift_open, pos_shift_summary, sales_invoices_pos, sales_invoices_pos_lock
 - **0145_manufacturing.sql**: bom_delete, bom_save, mo_cancel, mo_save
-- **0146_api.sql**: api_get, api_key_create, api_key_revoke
+- **0146_api.sql**: api_key_create, api_key_revoke
 - **0147_users_access.sql**: access_log_meta, members_activity
 - **0148_customer_360.sql**: customer_360
 - **0149_employee_360.sql**: employee_360
@@ -318,7 +319,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0198_files_storage.sql**: file_move_batch, file_move_one, file_sweep_ok, file_trash_back, file_trash_take, files_waiting
 - **0199_lease_remeasure_group_upi.sql**: group_upi_at, group_upi_delete, group_upi_list, group_upi_margin, group_upi_set, lease_pay, lease_remeasure, lease_remeasure_preview, lease_schedule
 - **0200_group_asset_transfers.sql**: group_elims, group_fa_link, group_fa_list, group_fa_rows, group_fa_unlink
-- **0201_mfa_required.sql**: aal_ok, members_mfa, mfa_policy_set, mfa_required_me, mfa_state
+- **0201_mfa_required.sql**: members_mfa, mfa_policy_set, mfa_required_me, mfa_state
 - **0202_uptime_history.sql**: uptime_history, uptime_record
 - **0203_mfa_reset.sql**: member_mfa_reset
 - **0204_crm_lost_cat.sql**: crm_lead_lost_cat
@@ -331,7 +332,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0211_books_guide.sql**: books_settings_set, filing_calendar, filing_calendar_core, filing_reminder_sent, filing_reminders_due, vat_period_of
 - **0212_pay_after_payroll.sql**: payroll_proves_trial
 - **0213_trial_cap_21.sql**: trial_live_until
-- **0214_dept_delegation.sql**: delegable_perms, delegate_list, delegate_ok, fin_can, perm_direct
+- **0214_dept_delegation.sql**: delegable_perms, delegate_list, delegate_ok, perm_direct
 - **0215_gcc_gosi.sql**: gosi_emp_for, gosi_er_for
 - **0216_member_password_help.sql**: reset_staff_password
 - **0217_owner_password_help.sql**: owner_has_mfa, owner_password_dismiss, owner_password_reset
@@ -388,7 +389,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0272_journal_branch.sql**: account_ledger, aging, alloc_run, an_balance, an_pl, asset_branch, balance_sheet, bank_match, bank_quick_post, bank_suggest, books_checks, branch_guard, branch_summary, budget_report, cash_flow, cc_report, closing_je_lines, company_analytics, contract_rev_post, contract_rev_preview, dash_metric, dim_report, ecl_by_branch, ecl_post, ecl_preview, fin_ratios, fx_je_lines, fx_reval_preview, fx_revalue, income_statement, jd_check, jd_run_due, je_source_branch, jl_excl, jl_fix_rev, jl_replace, jl_rows, jl_scope, journal_branch_backfill, leave_provision_post, leave_provision_preview, my_branch_scope, need_all_branches, opening_post, opening_undo, owner_report, owner_report_d, owner_report_x, party_statement, payroll_approve, payroll_mark_paid, payroll_pay_je_lines, period_stats, post_journal, pr_accuracy, pr_cashflow, pr_expense_outliers, pr_profit_base, pr_year_end, project_eq_unpost, project_milestone_costs, project_pnl, recon_finish, recon_lines, recon_save, recon_totals, reverse_journal, reverse_source, sales_forecast, scenario_compare, scenario_create, scoped_branch_ids, spend_summary, trial_balance, vat_docs, vat_summary, vehicle_logs_guard, wage_week_approve, wage_week_je_lines, wage_week_mark_paid, wage_week_pay_je_lines, weekly_report, wht_remit, wht_remit_je_lines, year_close, year_reopen, zakat_inputs, zakat_post
 - **0273_lawfirm_captcha.sql**: law_firm_apply, law_firm_apply_do, law_firm_apply_verified, platform_lawfirm_captcha
 - **0274_settings_update_where.sql**: platform_lawfirm_captcha_set, platform_tr_limit_set
-- **0275_sales_return_approval.sql**: appr_call_sql, appr_cn_steps, appr_doc_of, appr_gate, appr_submit, cn_rep_post, cn_request, post_credit_note
+- **0275_sales_return_approval.sql**: appr_call_sql, appr_cn_steps, appr_doc_of, cn_rep_post, cn_request, post_credit_note
 - **0283_tax_gaps.sql**: bill_tax_set, customs_vat_delete, customs_vat_save, ensure_tax_accounts, excise_item_set, excise_post, excise_return, group_vat_return, group_vat_set, income_tax_post, party_wht_set, party_zatca_flags_set, post_sales_invoice_tax, prepay_apply, prepay_apply_core, prepay_invoice_post, prepay_item, prepay_open, rett_delete, rett_pay, rett_save, tax_alerts, tax_assess_post, tax_assess_save, tax_can, tax_settings, tax_settings_set, tp_delete, tp_disclosure, tp_save, vat_adj_delete, vat_adj_save, vat_apport, vat_apport_core, vat_apport_post, vat_apport_year, vat_apport_year_post, vat_bd_check, vat_bd_delete, vat_bd_post, vat_filed, vat_gl_recon, vat_open_check, vat_pcat, vat_return, vat_return_core, vat_return_docs, vat_return_file, vat_return_rows, vat_return_unfile, vat_scat, wht_annual, wht_pay, zakat_mixed_calc, zakat_return_save, zakat_return_status, zakat_sched_apply, zatca_cert_expiry, zatca_certs, zatca_doc_data, zatca_docs_guard, zatca_enqueue
 - **0286_fin_gaps.sql**: account_add2, account_meta_set, acct_recon_prepare, acct_recon_review, archive_doc_link_guard, asset_addition, asset_category_save, asset_change_life, asset_count_open, asset_count_result, asset_count_scan, asset_dispose, asset_dispose_part, asset_fig, asset_from_bill_line, asset_guard, asset_impair, asset_month_dep, asset_partial_dispose, asset_register, asset_revalue, asset_set_method, asset_transfer, asset_units_set, audit_acc, audit_adj_decide, audit_cos, audit_req_save, auditor_lead, auditor_proposals, auditor_propose, auditor_req_add, auditor_req_note, auditor_requests, bank_rule_delete, bank_rule_save, bank_rules_apply, book_adj_delete, book_adj_save, book_view, budget_by_branch, budget_committed, budget_control, budget_position, budget_revise, budget_revision_decide, cash_flow_indirect, close_task_mark, close_task_save, confirm_balances, control_accounts_protect, cwip_add_cost, cwip_capitalise, cwip_list, cwip_save, dep_accrue, dep_mature, dep_month_open, dep_place, depreciation_run, depreciation_undo, dim_budget_report, dim_budget_save, early_disc_info, ensure_fingap_accounts, eos_obligation_rows, eos_prov_calc, eos_provision_post, eos_provision_preview, fin_set, fin_settings_save, fin_statements, fs_accounts, fs_default_lines, fs_line_default, fs_line_delete, fs_line_save, fs_map, fs_seed, fx_acct_post, fx_acct_preview, fy_bounds, group_map_set, group_tb_mapped, is_cash_acc, je_module, je_module_guard, jl_account_guard, jl_signed, lc_close, lc_open, lead_rows, lead_schedule, lease_balances, lease_impair, lease_run, liquidity_position, module_lock_set, netting_pairs, party_netting, party_terms_set, pay_with_discount, ref_norm, sod_accept, sod_conflicts, sod_rules, subledger_recon, tax_group_set, vendor_stmt_create, vendor_stmt_result
 - **0287_grc_gaps.sql**: audit_child_guard, audit_engagement_guard, audit_finding_guard, audit_plan_approve, audit_plan_guard, audit_sample_draw, audit_step_sign, bcm_guard, ccm_review, ccm_scan, coi_declare, doc_request_reply, finding_aging, finding_evidence_add, finding_extend, finding_extend_decide, finding_respond, finding_verify, gift_decide, gift_declare, gov_calendar_guard, gov_charter_approve, gov_charter_guard, gov_extra_alerts, gov_minutes_act, gov_minutes_circulate, gov_minutes_do, gov_minutes_finalize, gov_minutes_guard, gov_minutes_state, gov_portal_minutes, gov_portal_view, grc_bell, grc_control_test_apply, grc_controls_guard, grc_cos, grc_dashboard, grc_kris_guard, grc_links_guard, grc_next, grc_obligation_check_apply, grc_obligations_guard, grc_reg_changes_guard, grc_sensitive_set, grc_settings_set, grc_team_set, kri_level, kri_metric, kri_record, kri_refresh, my_findings, my_minutes, pdpl_guard, pol_cos, policy_ack, policy_ack_fill, policy_ack_stats, policy_draft_publish, policy_draft_save, policy_draft_submit, policy_draft_vote, policy_exception_decide, policy_exception_request, policy_history, policy_save, policy_settings_set, policy_snapshot, risk_appetite_approve, risk_appetite_guard, risk_history, risk_over_appetite, vendor_guard, wb_answer, wb_assign, wb_by_key, wb_case, wb_channel, wb_channel_of, wb_enable, wb_exclude, wb_follow, wb_guard, wb_inbox, wb_note, wb_reply, wb_stats, wb_submit, wb_update
@@ -407,3 +408,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0300_paper_contracts.sql**: contract_alert_sent, contract_alerts_due, file_max_bytes, file_tables, my_contract, platform_contract_file_add, platform_contract_save, platform_contracts_current, platform_contracts_of
 - **0301_contracts_outlive_company.sql**: platform_contract_name, platform_contracts_archived
 - **0302_sales_requests.sql**: platform_tickets, sales_alert_sent, sales_alerts_due, support_open
+- **0303_platform_it_gaps.sql**: aal_ok, allowed_domains_set, api_get, appr_act_many, appr_doc_more, appr_gate, appr_push_due, appr_rule_for_x, appr_rules_guard2, appr_submit, audit_trigger, branch_scope, can_act, can_act_self, dept_delegate_until, doc_share_create, doc_share_get, doc_share_revoke, doc_shares_sweep, domain_block_me, domain_state, dsr_anonymize, dsr_export, dsr_log, field_changes_page, fin_can, idle_sessions_end, it_project_link, it_review_push_due, it_review_schedule_set, it_reviews_auto, it_sod_block, it_sod_violations, leave_delegate_check, leave_delegate_start, member_branch_strict_set, mfa_recovery_left, mfa_recovery_make, mfa_recovery_use, my_actionable_requests, my_dept, my_maintenance, my_session_end, my_sessions, people_perm_gaps, phish_act, phish_close, phish_mine, phish_results, phish_start, platform_status_note_save, platform_status_notes_list, print_prefs_set, project_it_items, pw_accept, pw_policy_me, pw_policy_set, pw_problem, pw_record, request_escalate_set, requests_route_variant, route_check, route_clean, status_notes, step_above, workflow_route_save, workflow_set2

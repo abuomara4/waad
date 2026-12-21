@@ -95,10 +95,15 @@ const expSafe = s => String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').
 async function exportZip(d, companyName, getFile) {
   const tables = d.tables || {}, files = [], done = new Set(), ar = LANG !== 'en';
   const cell = v => v == null ? '' : typeof v === 'number' ? v : typeof v === 'boolean' ? (v ? (ar ? 'نعم' : 'Yes') : (ar ? 'لا' : 'No')) : (typeof v === 'object' ? JSON.stringify(v) : String(v)).slice(0, 32000);
+  // the company's own fields (0100/0303) become columns of their own, named as the company named them
+  const CF_OF = { employees: 'employee', parties: 'party', items: 'item', projects: 'project', fixed_assets: 'asset' };
+  const cfDefsX = t => (tables.custom_fields || []).filter(c => c.entity === CF_OF[t]).sort((a, b) => (a.sort || 0) - (b.sort || 0));
   const sheet = t => { const rows = tables[t]; done.add(t); if (!rows || !rows.length) return null;
-    const all = [...new Set(rows.flatMap(r => Object.keys(r)))].filter(c => c !== 'company_id' && c !== 'data' && c !== 'path' && !(t === 'companies' && c === 'logo'));
+    const defs = CF_OF[t] ? cfDefsX(t) : [];
+    const all = [...new Set(rows.flatMap(r => Object.keys(r)))].filter(c => c !== 'company_id' && c !== 'data' && c !== 'path' && !(t === 'companies' && c === 'logo') && !(defs.length && c === 'custom'));
     const ids = all.filter(c => c === 'id' || /_id$/.test(c)), cols = [...all.filter(c => !ids.includes(c)), ...ids];
-    return { name: expPick(EXP_T[t] || [t, t]), rows: [cols.map(c => EXP_C[c] ? expPick(EXP_C[c]) : c), ...rows.map(r => cols.map(c => cell(r[c])))] }; };
+    return { name: expPick(EXP_T[t] || [t, t]), rows: [[...cols.map(c => EXP_C[c] ? expPick(EXP_C[c]) : c), ...defs.map(c => (!ar && c.label_en) || c.label)],
+      ...rows.map(r => [...cols.map(c => cell(r[c])), ...defs.map(c => cell(r.custom && r.custom[c.id] != null ? r.custom[c.id] : null))])] }; };
   const index = [];
   EXP_SECTIONS.forEach(([sn, list], i) => { const sh = list.map(sheet).filter(Boolean); if (!sh.length) return;
     const fname = String(i + 1).padStart(2, '0') + ' ' + expPick(sn) + '.xlsx'; index.push([fname, sh.map(s => s.name + ' (' + (s.rows.length - 1) + ')').join('، ')]);
@@ -125,5 +130,7 @@ async function exportZip(d, companyName, getFile) {
 
 // every table inside a box as one Excel sheet each (numbers stay numbers)
 function tablesXlsx(root, name) { const num = t => { const v = t.replace(/[,\s\u2066\u2069\u20C1\u00A0]/g, ''); return /^-?\d+(\.\d+)?$/.test(v) ? (t.includes('\u20C1') ? { sar: +v } : +v) : t; };
-  const sheets = Array.from(root.querySelectorAll('table')).map((tb, i) => ({ name: (name || 'Waad') + (i ? ' ' + (i + 1) : ''), rows: Array.from(tb.rows).map(r => Array.from(r.cells).map(c => num(c.innerText.trim()))) }));
+  const rowsOf = tb => typeof tableRows === 'function' ? tableRows(tb) : Array.from(tb.rows).map(r => Array.from(r.cells).map(c => c.innerText.trim()));   // docgen.js: every row of a long table
+  const lab = typeof printLabel === 'function' ? printLabel() : '';
+  const sheets = Array.from(root.querySelectorAll('table')).map((tb, i) => ({ name: (name || 'Waad') + (i ? ' ' + (i + 1) : ''), rows: [...(lab ? [[lab]] : []), ...rowsOf(tb).map(r => r.map(v => num(String(v))))] }));
   if (!sheets.length) return toast(tr('لا توجد بيانات للتصدير')); anSave(xlsxBook(sheets), (name || 'waad') + '.xlsx'); }

@@ -129,6 +129,7 @@ async function poView(page, id) {
   }
   if (can('purch') && doc.status !== 'cancelled' && lines.some(l => n0(l.received) > 0 || n0(l.billed) > 0)) btns.push('<button class="btn" id="prate">' + esc(tr('تقييم المورد')) + '</button>');
   btns.push('<button class="btn" id="pprint">طباعة</button>');
+  if (party && doc.status !== 'cancelled' && typeof sendDocDialog === 'function') btns.push('<button class="btn wa" id="psend">' + esc(tr('إرسال للمورد')) + '</button>');   // 0303
   page.innerHTML = `<div class="head"><div><a href="#/porders" class="small back">أوامر الشراء</a><h1>أمر شراء <span class="num">${esc(doc.no)}</span> ${poBadge(doc)}</h1>
       <div class="muted">${esc(party ? party.name : '')} · ${fdate(doc.date)}${doc.expected_date ? ' · التوريد المتوقع ' + fdate(doc.expected_date) : ''}${whTxt}${doc.request_id && can('purch') ? ' · <a href="#/purchreq">من طلب شراء معتمد</a>' : ''}</div></div>
       <div class="row">${btns.join('')}</div></div>
@@ -153,6 +154,7 @@ async function poView(page, id) {
   if (bills.length) bindRows($('#tbl', page), bills, v => location.hash = '#/purchases/' + v.id);
   if (typeof poExtra === 'function') poExtra(page, doc, lines, L).catch(() => {});   // 0288: change orders, versions, supplier confirmation, approval steps, returns
   const on = (s, fn) => { const b = $(s, page); if (b) b.onclick = fn; };
+  on('#psend', () => sendDocDialog({ kind: 'po', title: tr('أمر شراء'), no: doc.no, party, total: n0(doc.total), due: doc.expected_date, printBtn: $('#pprint', page) }));
   on('#pprint', () => { const w = document.createElement('div'); w.innerHTML = poSheet({ kind: 'po', doc, lines, party, L }); printWith(w.firstElementChild, '@page{size:A4 portrait;margin:12mm}'); });
   on('#ped', () => location.hash = '#/porders/' + id + '/edit');
   on('#pcn', () => modal(touched ? 'إغلاق باقي الأمر' : 'إلغاء الأمر', field('السبب', '<textarea name="r" rows="2" required></textarea>') + (touched ? '<p class="muted small">يبقى ما استُلم وفُوتر كما هو، ويُغلق الباقي.</p>' : ''), {

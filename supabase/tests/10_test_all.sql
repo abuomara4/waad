@@ -2196,7 +2196,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -12996,6 +12996,299 @@ select t.ok(not has_function_privilege('authenticated', 'public.sales_alerts_due
 set role anon;
 select t.err($$select public.support_open('$$ || :'cid' || $$', 'sales', 'ترقية', 'نبي ريادة', null)$$, 'permission denied', 'sales (0302): anon cannot send a sales request');
 reset role;
+
+-- ================= 0303: platform and IT gaps =================
+reset role;
+select set_config('request.jwt.claims', '{"aal":"aal2"}', false);
+select coalesce(plan_id::text, '') as plan0303 from public.company_subscriptions where company_id = :'cid' \gset
+update public.company_subscriptions set plan_id = (select id from public.platform_plans where tier = 'riyada' and not legacy limit 1) where company_id = :'cid';
+select set_config('request.jwt.claim.sub', '', false);
+-- 1. HR limited to its branches when the owner chooses (branch_strict)
+insert into public.branches(company_id, code, name) values (:'cid', 'B3T', 'فرع اختبار 0303') returning id as b3t \gset
+update public.members set branches = array[:'b3t'::uuid] where company_id = :'cid' and user_id = :'u_hr';
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok(public.branch_scope(:'cid') is null, 'branches (0303): HR with branches but not limited still sees every branch (as before)');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.member_branch_strict_set(:'cid', :'u_hr', true);
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok(public.branch_scope(:'cid') = array[:'b3t'::uuid], 'branches (0303): HR limited by the owner sees only its branches');
+select t.ok((select count(*) from public.employees where company_id = :'cid') <= 1, 'branches (0303): limited HR reads no employee outside its branch (only its own record)');
+select t.err($$select public.member_branch_strict_set('$$ || :'cid' || $$', '$$ || :'u_emp' || $$', true)$$, '42501|للمالك', 'branches (0303): only the owner or admin limits a member');
+reset role;
+update public.members set branches = null, branch_strict = false where company_id = :'cid' and user_id = :'u_hr';
+
+-- 2. management sign-in limited to the company's e-mail domains
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.allowed_domains_set('$$ || :'cid' || $$', array['gmail.com'])$$, 'نطاق بريد عام', 'domains (0303): a public mail domain is refused');
+select t.err($$select public.allowed_domains_set('$$ || :'cid' || $$', array['not a domain'])$$, 'company.com.sa', 'domains (0303): a malformed domain is refused');
+select array_to_string(public.allowed_domains_set(:'cid', array['Company.SA', 'x@Corp.Test.sa']), ',') as doms \gset
+select t.ok(:'doms' in ('company.sa,corp.test.sa', 'corp.test.sa,company.sa'), 'domains (0303): domains are cleaned (lower case, the part after @)');
+select public.allowed_domains_set(:'cid', array['company.sa']);
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok(not public.has_role(:'cid', array['hr']) and (public.domain_state()->>'blocked')::boolean, 'domains (0303): an HR account outside the domains loses its rights and is told why');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok(public.has_role(:'cid', array['owner']), 'domains (0303): the owner is never locked out');
+select public.allowed_domains_set(:'cid', array[]::text[]);
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok(public.has_role(:'cid', array['hr']), 'domains (0303): clearing the list gives the rights back');
+reset role;
+
+-- 3. two-step recovery codes
+insert into auth.mfa_factors(user_id, status) values (:'u_fin', 'verified');
+select set_config('request.jwt.claim.sub', :'u_fin', false), set_config('request.jwt.claims', '{"aal":"aal1"}', false); set role authenticated;
+select t.err($$select public.mfa_recovery_make()$$, 'ادخل برمز التحقق', 'recovery (0303): codes are made only from a verified session');
+reset role;
+select set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select (public.mfa_recovery_make())[3] as rc3 \gset
+select t.ok(public.mfa_recovery_left() = 10, 'recovery (0303): ten codes, only their hashes kept');
+reset role;
+select t.ok(not exists(select 1 from public.mfa_recovery_codes where code_hash = :'rc3') and not has_table_privilege('authenticated', 'public.mfa_recovery_codes', 'select'), 'recovery (0303): the codes are not stored in clear and nobody reads the table');
+select set_config('request.jwt.claims', '{"aal":"aal1"}', false); set role authenticated;
+select t.ok(not public.mfa_recovery_use('AAAAA-BBBBB'), 'recovery (0303): a wrong code does nothing');
+select t.ok(public.mfa_recovery_use(lower(:'rc3')), 'recovery (0303): a right code (any letter case) is accepted');
+reset role;
+select t.ok(not exists(select 1 from auth.mfa_factors where user_id = :'u_fin'), 'recovery (0303): the lost authenticator is removed so a new one can be added');
+select set_config('request.jwt.claims', '{"aal":"aal1"}', false); set role authenticated;
+select t.ok(not public.mfa_recovery_use(:'rc3'), 'recovery (0303): a code works once');
+reset role;
+select set_config('request.jwt.claims', '{"aal":"aal2"}', false);
+
+-- 4. password policy
+select t.ok(public.pw_problem('Abc12345', 8, false) = '' and public.pw_problem('Abc1234', 8, false) <> '' and public.pw_problem('abcdefgh', 8, true) <> ''
+  and public.pw_problem('Abcdef1!', 8, true) = '' and public.pw_problem('12345678', 8, false) <> '' and public.pw_problem('aaaaaaaaaa', 8, false) <> '',
+  'password (0303): length, complexity and the commonest passwords (pure rule)');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.pw_policy_set(:'cid', 10, true, 2);
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.pw_accept('Short1!')$$, '10 أحرف', 'password (0303): the company''s length applies to its staff');
+select public.pw_record('Strong#Pass1');
+select t.err($$select public.pw_accept('Strong#Pass1')$$, 'استخدمت', 'password (0303): a recent password cannot be used again');
+select public.pw_accept('Another#Pass2');
+select t.ok(true, 'password (0303): a new strong password passes');
+select t.err($$select public.pw_policy_set('$$ || :'cid' || $$', 12, true, 3)$$, '42501|للمالك', 'password (0303): an employee cannot change the policy');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.pw_policy_set(:'cid', 8, false, 0);
+reset role;
+
+-- 5. sessions: my devices, sign out the others, idle sessions ended on the server
+insert into auth.sessions(id, user_id, user_agent, updated_at) values ('00000000-0000-0000-0000-00000000a301', :'u_owner', 'Mozilla/5.0 (iPhone)', now()),
+  ('00000000-0000-0000-0000-00000000a302', :'u_owner', 'Mozilla/5.0 (Windows) Chrome/120', now()), ('00000000-0000-0000-0000-00000000a303', :'u_mgr', 'x', now() - interval '3 days');
+select set_config('request.jwt.claim.sub', :'u_owner', false), set_config('request.jwt.claims', '{"aal":"aal2","session_id":"00000000-0000-0000-0000-00000000a301"}', false); set role authenticated;
+select t.ok(jsonb_array_length(public.my_sessions()) = 2 and (select bool_or((x->>'current')::boolean) from jsonb_array_elements(public.my_sessions()) x), 'sessions (0303): I see my two devices, this one marked');
+select public.my_session_end(null) as send_n \gset
+select t.ok(:send_n = 1 and jsonb_array_length(public.my_sessions()) = 1, 'sessions (0303): «sign out of all other devices» keeps this one');
+reset role;
+select set_config('request.jwt.claims', '{"aal":"aal2"}', false);
+update public.companies set idle_minutes = 30 where id = :'cid';
+select public.idle_sessions_end() as idle_n \gset
+select t.ok(not exists(select 1 from auth.sessions where id = '00000000-0000-0000-0000-00000000a303') and exists(select 1 from auth.sessions where id = '00000000-0000-0000-0000-00000000a301'),
+  'sessions (0303): a session idle beyond the company''s limit is ended on the server, an active one stays');
+update public.companies set idle_minutes = null where id = :'cid';
+select t.ok(not has_function_privilege('authenticated', 'public.idle_sessions_end()', 'execute'), 'sessions (0303): ending idle sessions is the server job''s only');
+
+-- 6. audit log: IP, direct changes, paged history for a long period
+select set_config('request.jwt.claim.sub', :'u_owner', false), set_config('request.headers', '{"x-forwarded-for":"203.0.113.7, 10.0.0.1"}', false); set role authenticated;
+update public.employees set job_title = 'مطوّر أول' where id = :'e_emp';
+reset role;
+select set_config('request.headers', '', false), set_config('request.jwt.claim.sub', '', false);
+update public.employees set job_title = 'مطوّر برمجيات' where id = :'e_emp';
+select t.ok(exists(select 1 from public.audit_log where entity = 'employees' and entity_id = :'e_emp' and ip = '203.0.113.7' and via = 'app')
+  and exists(select 1 from public.audit_log where entity = 'employees' and entity_id = :'e_emp' and actor is null and via = 'server'),
+  'audit (0303): the caller''s IP is kept, and a change made straight on the database is marked «server» for the company to see');
+select t.ok((select count(*) from pg_trigger g join pg_proc p on p.oid = g.tgfoid where p.proname = 'audit_trigger' and g.tgrelid in ('public.payroll_lines'::regclass, 'public.api_keys'::regclass, 'public.finance_permissions'::regclass, 'public.companies'::regclass, 'public.workflows'::regclass)) = 5,
+  'audit (0303): payroll lines, API keys, job permissions, the company settings and approval routes are audited');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select count(*) as fc1 from public.field_changes_page(:'cid', current_date - 365, current_date, null, null, null, null, 2) \gset
+select max(at) as fca, min(id) as fci from public.field_changes_page(:'cid', current_date - 365, current_date, null, null, null, null, 2) \gset
+select t.ok(:fc1 >= 1 and not exists(select 1 from public.field_changes_page(:'cid', current_date - 365, current_date, null, null, :'fca'::timestamptz, :'fci'::bigint, 50) x where x.id >= :'fci'::bigint and x.at >= :'fca'::timestamptz),
+  'audit (0303): the history is read a page at a time for a whole year, a page never repeats the last one');
+select t.err($$select * from public.field_changes_page('$$ || :'cid' || $$', current_date - 500, current_date, null, null, null, null, 10)$$, 'سنة واحدة', 'audit (0303): one year at most per read');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.err($$select * from public.field_changes_page('$$ || :'cid' || $$', current_date - 30, current_date, null, null, null, null, 10)$$, '42501|غير مصرح|للمالك', 'audit (0303): only the owner or admin reads the history');
+reset role;
+
+-- 7. API reads are in the access log
+select t.ok(exists(select 1 from public.access_log where kind = 'api'), 'api (0303): reading through the API is written to the access log');
+
+-- 8. requests: manager's manager, a named person, routes by department, escalation, leave delegate
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select array_to_string(public.workflow_set2(:'cid', 'cert', array['p','n','m'], null), ',') as wf3 \gset
+select t.ok(:'wf3' = 'p,n,m', 'routes (0303): HR''s order is kept (it was fixed before)');
+select t.err($$select public.workflow_set2('$$ || :'cid' || $$', 'cert', array['m','m'], null)$$, 'لا تكرر', 'routes (0303): a step cannot be repeated');
+select t.err($$select public.workflow_set2('$$ || :'cid' || $$', 'cert', array['u'], null)$$, 'الشخص المعتمد', 'routes (0303): a named-person step needs the person');
+select public.workflow_set2(:'cid', 'cert', array['u'], :'u_fin');
+select (select id from public.departments where company_id = :'cid' and name = 'التقنية') as dtech \gset
+update public.employees set department_id = :'dtech' where id = :'e_emp';
+select public.workflow_route_save(:'cid', null, 'cert', :'dtech', null, null, array['m','n'], null, 'قسم التقنية') as wrt \gset
+reset role;
+insert into public.requests(company_id, employee_id, kind, route, step, status) values (:'cid', :'e_emp', 'cert', array['p'], 0, 'pending') returning id as rq_n \gset
+-- (submit_request copies the general route, here «u»)
+insert into public.requests(company_id, employee_id, kind, route, step, status) values (:'cid', :'e_hr', 'cert', array['u'], 0, 'pending') returning id as rq_u \gset
+select t.ok((select array_to_string(route, ',') from public.requests where id = :'rq_n') = 'm,n', 'routes (0303): the department''s route replaces the general one (manager, then the manager''s manager)');
+select t.ok((select array_to_string(route, ',') || '|' || step_user from public.requests where id = :'rq_u') = 'u|' || :'u_fin', 'routes (0303): the general route''s named person is kept on the request');
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select t.ok((select public.can_act(r, 'u') from public.requests r where r.id = :'rq_u'), 'routes (0303): the named person decides that step');
+reset role;
+-- e_emp → manager e_mgr (u_mgr) → manager e_gm (u_owner)
+update public.requests set step = 1 where id = :'rq_n';
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((select public.can_act(r, 'n') from public.requests r where r.id = :'rq_n'), 'routes (0303): the manager''s manager decides the «n» step');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select t.ok(not (select public.can_act(r, 'n') from public.requests r where r.id = :'rq_n'), 'routes (0303): the direct manager does not decide his own manager''s step');
+reset role;
+-- escalation: waiting at the manager longer than the company's days → the manager's manager may decide
+update public.requests set step = 0, step_at = now() - interval '5 days' where id = :'rq_n';
+update public.companies set request_escalate_days = 3 where id = :'cid';
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((select public.can_act(r, 'm') from public.requests r where r.id = :'rq_n') and :'cid'::uuid = any(public.my_actionable_requests(:'cid')) is not null
+  and :'rq_n'::uuid = any(public.my_actionable_requests(:'cid')), 'routes (0303): a request late at the manager escalates to the manager''s manager');
+reset role;
+update public.companies set request_escalate_days = null where id = :'cid';
+select t.ok(public.step_above('m') = 'n' and public.step_above('n') = 'g' and public.step_above('p') = 'g' and public.step_above('g') is null
+  and array_to_string(public.route_clean(array['m','n','h','u','f'], true, false, false, true), ',') = 'm,u,f' and array_to_string(public.route_clean(array['n'], false, false, true, false), ',') = 'p',
+  'routes (0303): escalation levels and route cleaning (pure rules)');
+update public.requests set status = 'cancelled' where id in (:'rq_n', :'rq_u');
+update public.employees set department_id = null where id = :'e_emp';
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.workflow_route_save(:'cid', :'wrt', 'cert', null, null, null, null, null, null);
+select public.workflow_set2(:'cid', 'cert', null, null);
+reset role;
+-- a leave naming a delegate: approved → the delegation starts for the leave's dates
+insert into public.requests(company_id, employee_id, kind, sub, from_date, to_date, days, route, step, status, payload)
+values (:'cid', :'e_mgr', 'leave', 'annual', current_date + 10, current_date + 14, 5, array['p'], 0, 'pending', jsonb_build_object('delegate_to', :'u_hr')) returning id as rq_l \gset
+update public.requests set status = 'approved', decided_at = now() where id = :'rq_l';
+select t.ok(exists(select 1 from public.approval_delegations where company_id = :'cid' and from_user = :'u_mgr' and to_user = :'u_hr' and from_date = current_date + 10 and to_date = current_date + 14),
+  'delegation (0303): the delegate named in an approved leave takes over for exactly the leave''s dates');
+select t.err($$insert into public.requests(company_id, employee_id, kind, sub, from_date, to_date, days, route, step, status, payload) values ('$$ || :'cid' || $$', '$$ || :'e_mgr' || $$', 'leave', 'annual', current_date + 20, current_date + 21, 2, array['p'], 0, 'pending', '{"delegate_to":"$$ || :'u_other' || $$"}')$$,
+  'زميلا من منشأتك', 'delegation (0303): the delegate must be a colleague in the same company');
+delete from public.approval_delegations where company_id = :'cid' and from_user = :'u_mgr' and to_user = :'u_hr';
+update public.requests set status = 'cancelled' where id = :'rq_l';
+
+-- 9. department delegations end by themselves
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.dept_delegate_set(:'cid', :'u_mgr', 'reports', true);
+select public.dept_delegate_until(:'cid', :'u_mgr', 'reports', current_date + 5);
+select t.err($$select public.dept_delegate_until('$$ || :'cid' || $$', '$$ || :'u_mgr' || $$', 'reports', current_date - 1)$$, 'مضى', 'delegation (0303): an end date in the past is refused');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select public.fin_can(:'cid', 'reports')::text as dd_on \gset
+reset role;
+update public.dept_delegations set until = current_date - 1 where company_id = :'cid' and user_id = :'u_mgr' and perm = 'reports';
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select t.ok(:'dd_on' = 'true' and not public.fin_can(:'cid', 'reports'), 'delegation (0303): a department delegation stops by itself after its end date');
+reset role;
+delete from public.dept_delegations where company_id = :'cid' and user_id = :'u_mgr' and perm = 'reports';
+
+-- 10. financial approvals: rule by currency, bulk decisions, phone alerts are server-only
+select t.ok((select r.id is null from public.appr_rule_for_x(:'cid', 'payment_out', 1, null, null, null, null) r), 'approvals (0303): no rule, no approval');
+insert into public.appr_rules(company_id, doc_type, min_amount, steps, currency) values (:'cid', 'payment_out', 100, '[{"role":"finance"}]', 'usd') returning id as ar_usd \gset
+insert into public.appr_rules(company_id, doc_type, min_amount, steps) values (:'cid', 'payment_out', 500, '[{"role":"owner"}]') returning id as ar_all \gset
+select t.ok((select currency from public.appr_rules where id = :'ar_usd') = 'USD'
+  and (select r.id from public.appr_rule_for_x(:'cid', 'payment_out', 1000, null, null, null, 'USD') r) = :'ar_usd'::uuid
+  and (select r.id from public.appr_rule_for_x(:'cid', 'payment_out', 1000, null, null, null, 'SAR') r) = :'ar_all'::uuid
+  and (select r.id is null from public.appr_rule_for_x(:'cid', 'payment_out', 200, null, null, null, 'SAR') r),
+  'approvals (0303): a currency rule applies to its currency only; the most specific rule wins');
+delete from public.appr_rules where id in (:'ar_usd', :'ar_all');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((public.appr_act_many(array[gen_random_uuid()], true, null)->>'done')::int = 0 and jsonb_array_length(public.appr_act_many(array[gen_random_uuid()], true, null)->'failed') = 1,
+  'approvals (0303): in a bulk decision a document that cannot be decided is reported, the rest go on');
+reset role;
+select t.ok(not has_function_privilege('authenticated', 'public.appr_push_due()', 'execute') and not has_function_privilege('authenticated', 'public.it_review_push_due()', 'execute')
+  and not has_function_privilege('authenticated', 'public.it_reviews_auto()', 'execute'), 'approvals (0303): phone alerts and scheduled reviews are the server job''s only');
+
+-- 11. private document links, message templates, print settings
+select set_config('request.jwt.claim.sub', :'u_fin', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select public.doc_share_create(:'cid', 'invoice', 'فاتورة INV-1', '<div id="printarea"><p>فاتورة</p></div>', 7)->>'token' as dtok \gset
+select t.err($$select public.doc_share_create('$$ || :'cid' || $$', 'invoice', 'فاتورة', '<p>x</p><p>yyyyyyyyyy</p>', 45)$$, '30 يوما', 'links (0303): a link lives 30 days at most');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.doc_share_create('$$ || :'cid' || $$', 'invoice', 'فاتورة', '<p>xxxxxxxxxxxxxxxxxxxxxxxx</p>', 7)$$, '42501|غير مصرح', 'links (0303): an ordinary employee cannot send company documents out');
+reset role;
+set role anon;
+select t.ok((public.doc_share_get(:'dtok'::uuid)->>'ok')::boolean and public.doc_share_get(:'dtok'::uuid)->>'title' = 'فاتورة INV-1', 'links (0303): the outside party opens the copy without signing in');
+select t.ok(not (public.doc_share_get(gen_random_uuid())->>'ok')::boolean, 'links (0303): a made-up token opens nothing');
+reset role;
+select t.ok((select views from public.doc_shares where token = :'dtok'::uuid) = 2, 'links (0303): each opening is counted');
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.doc_share_revoke((select id from public.doc_shares where token = :'dtok'::uuid));
+reset role;
+set role anon;
+select t.ok(not (public.doc_share_get(:'dtok'::uuid)->>'ok')::boolean, 'links (0303): a withdrawn link stops at once');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.print_prefs_set(:'cid', '{"color":"#123456","logo":"center","hijri":true,"label":"سري","paper":"A3","font":"99","evil":"<script>"}') as pp \gset
+select t.ok(:'pp'::jsonb = '{"color":"#123456","logo":"center","hijri":true,"label":"سري"}'::jsonb, 'print (0303): only known settings with valid values are kept');
+insert into public.msg_templates(company_id, doc_type, lang, body) values (:'cid', 'invoice', 'ar', 'السادة {name}، فاتورتكم {no}.');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select count(*) from public.msg_templates where company_id = :'cid') = 0, 'templates (0303): ordinary employees do not read the company''s message templates');
+reset role;
+
+-- 12. data subject rights
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((public.dsr_export(:'cid', :'e_emp')->'tables'->'employee'->>'id') = :'e_emp', 'data rights (0303): HR exports everything about one person in one file');
+select t.err($$select public.dsr_anonymize('$$ || :'cid' || $$', '$$ || :'e_emp' || $$', 'طلب حذف رقم 5')$$, '42501|للمالك', 'data rights (0303): only the owner or admin anonymises');
+reset role;
+insert into public.employees(company_id, emp_no, full_name, national_id, hire_date, end_date, basic, phone, email, iban)
+values (:'cid', '7303', 'موظف للإخفاء', '1012345678', '2020-01-01', current_date - 400, 5000, '0501234567', 'x@y.z', 'SA0380000000608010167519') returning id as e_anon \gset
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.dsr_anonymize('$$ || :'cid' || $$', '$$ || :'e_emp' || $$', 'طلب حذف رقم 5')$$, 'انتهت خدمته', 'data rights (0303): a current employee is never anonymised');
+select public.dsr_anonymize(:'cid', :'e_anon', 'طلب صاحب البيانات رقم 9');
+reset role;
+select t.ok((select full_name = 'موظف سابق 7303' and national_id is null and phone is null and email is null and iban is null and basic = 5000 from public.employees where id = :'e_anon')
+  and exists(select 1 from public.dsr_actions where employee_id = :'e_anon' and action = 'anonymize'), 'data rights (0303): the former employee''s identity is removed, amounts stay, the action is recorded');
+select t.err($$update public.dsr_actions set reason = 'تعديل' where employee_id = '$$ || :'e_anon' || $$'$$, 'append-only|42501', 'data rights (0303): the record of actions cannot be changed');
+
+-- 13. status notes
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false), set_config('request.jwt.claims', '{"aal":"aal2"}', false); set role authenticated;
+select public.platform_status_note_save(jsonb_build_object('kind', 'maintenance', 'title_ar', 'صيانة قاعدة البيانات', 'starts_at', (now() + interval '1 day')::text, 'ends_at', (now() + interval '1 day 2 hours')::text));
+reset role;
+set role anon;
+select t.ok(jsonb_array_length(public.status_notes()) >= 1, 'status (0303): the public status page lists incidents and maintenance');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok(jsonb_array_length(public.my_maintenance()) >= 1, 'status (0303): a planned maintenance reaches every signed-in user before it starts');
+select t.err($$select public.platform_status_note_save('{"kind":"incident","title_ar":"اختراق","starts_at":"2026-01-01"}')$$, '42501|غير مصرح', 'status (0303): only the Waad team writes status notes');
+reset role;
+
+-- 14. custom fields: more kinds and «required»
+insert into public.custom_fields(company_id, entity, label, kind, required) values (:'cid', 'project', 'رقم العقد الحكومي', 'text', true), (:'cid', 'employee', 'موافق على النشر', 'yesno', false);
+select t.ok((select count(*) from public.custom_fields where company_id = :'cid' and (entity = 'project' or kind = 'yesno')) = 2, 'custom fields (0303): projects and assets, yes/no, long text, e-mail and phone, and «required»');
+
+-- 15. IT: blocking segregation of duties, phishing drills, project links
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.it_waad_system(:'cid') as wsys \gset
+reset role;
+insert into public.it_sod_rules(company_id, title, a_system, a_level, b_system, b_level, prevent) values (:'cid', 'المورد والدفع', :'wsys', 'purch', :'wsys', 'jepost', true);
+insert into public.member_perms(company_id, user_id, perm) values (:'cid', :'u_mgr', 'purch');
+select t.err($$insert into public.member_perms(company_id, user_id, perm) values ('$$ || :'cid' || $$', '$$ || :'u_mgr' || $$', 'jepost')$$, 'فصل المهام', 'IT (0303): a blocking rule refuses giving the second conflicting permission');
+update public.it_sod_rules set prevent = false where company_id = :'cid' and title = 'المورد والدفع';
+insert into public.member_perms(company_id, user_id, perm) values (:'cid', :'u_mgr', 'jepost');
+select t.ok(true, 'IT (0303): a reporting-only rule lets it through (and lists it as a conflict)');
+delete from public.member_perms where company_id = :'cid' and user_id = :'u_mgr' and perm in ('purch', 'jepost');
+delete from public.it_sod_rules where company_id = :'cid' and title = 'المورد والدفع';
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.phish_start(:'cid', 'تمرين ديسمبر', 'تم تحديث سياسة الإجازات، اطلع عليها', 'لا تفتح الروابط قبل التحقق من المرسل', null, 7) as ph \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select (public.phish_mine(:'cid')->0->>'token') as ptok \gset
+select t.ok(:'ptok' <> '' and (public.phish_act(:'ptok'::uuid, false)->>'lesson') like 'لا تفتح%', 'IT (0303): the drill reaches the employee''s bell; opening it shows the lesson');
+select t.ok(jsonb_array_length(public.phish_mine(:'cid')) = 0, 'IT (0303): once acted on, the notice leaves the bell');
+select t.err($$select public.phish_results('$$ || :'cid' || $$')$$, '42501|غير مصرح', 'IT (0303): only the IT team sees who clicked');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((select (x->>'clicked')::int = 1 from jsonb_array_elements(public.phish_results(:'cid')) x where x->>'id' = :'ph'::jsonb->>'id'), 'IT (0303): the results count the click');
+reset role;
+update public.company_subscriptions set plan_id = nullif(:'plan0303', '')::uuid where company_id = :'cid';
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

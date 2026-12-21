@@ -6,7 +6,7 @@ const subState = c => c.status === 'trial' && c.trial_ends && c.trial_ends < tod
   : c.status === 'active' && c.sub_ends && c.sub_ends < today() ? ['انتهى الاشتراك', 'bad'] : SUB_ST[c.status] || [c.status, ''];
 const subEnd = c => c.status === 'trial' ? c.trial_ends : c.status === 'active' ? c.sub_ends : null;
 const daysLeft = d => d ? Math.round((new Date(d + 'T12:00:00Z') - new Date(today() + 'T12:00:00Z')) / 864e5) : null;
-const PTABS = [['home', 'الرئيسية'], ['companies', 'المنشآت'], ['activity', 'نشاط المنشآت'], ['references', 'المنشآت المرجعية'], ['support', 'طلبات الدعم'], ['lawfirms', 'مكاتب المحاماة'], ['billing', 'الإيرادات والباقات'], ['system', 'أرقام النظام'], ['errors', 'أخطاء النظام'], ['site', 'زوار الموقع'], ['content', 'محتوى الموقع'], ['news', 'الإعلانات'], ['team', 'فريق وعد']];
+const PTABS = [['home', 'الرئيسية'], ['companies', 'المنشآت'], ['activity', 'نشاط المنشآت'], ['references', 'المنشآت المرجعية'], ['support', 'طلبات الدعم'], ['lawfirms', 'مكاتب المحاماة'], ['billing', 'الإيرادات والباقات'], ['system', 'أرقام النظام'], ['errors', 'أخطاء النظام'], ['site', 'زوار الموقع'], ['content', 'محتوى الموقع'], ['news', 'الإعلانات'], ['status', 'الحوادث والصيانة'], ['team', 'فريق وعد']];
 const PV = {};   // tab id -> async (page, arg) => void   (#/company/<id> opens one company)
 const money0 = n => '\u2066\u20C1\u00A0' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '\u2069';   // with the riyal sign (core.js money)
 const MONTH0 = () => today().slice(0, 8) + '01';
@@ -540,6 +540,28 @@ function annForm(a) {
     } });
   if (a.id) $('#anndel', d).onclick = async () => { await db.rpc('platform_delete_announcement', { p_id: a.id }); d.close(); toast(tr('تم الحذف')); platformView(); };
 }
+
+/* ---------- 0303: incidents and maintenance windows for the public status page (and the bell of every signed-in user) ---------- */
+PV.status = async page => {
+  const rows = await db.rpc('platform_status_notes_list');
+  const st = n => n.kind === 'maintenance' ? (n.resolved_at || (n.ends_at && n.ends_at < new Date().toISOString()) ? ['انتهت', ''] : n.starts_at > new Date().toISOString() ? ['مجدولة', 'wait'] : ['جارية', 'bad'])
+    : n.resolved_at ? ['حُلّت', 'ok'] : ['مفتوحة', 'bad'];
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الحوادث والصيانة'))}</h1><div class="muted">${esc(tr('تظهر في صفحة الحالة العامة لآخر 90 يوما، والصيانة المجدولة تظهر في جرس كل مستخدم قبل 3 أيام من موعدها.'))}</div></div>
+      <button class="btn pri" id="stn">${esc(tr('+ حادثة أو صيانة'))}</button></div>
+    ${tbl([{ t: 'النوع', h: n => esc(tr(n.kind === 'incident' ? 'حادثة' : 'صيانة')) }, { t: 'العنوان', h: n => `<span data-nt>${esc(n.title_ar)}</span>` },
+      { t: 'من', h: n => `<span class="num">${esc(String(n.starts_at).slice(0, 16).replace('T', ' '))}</span>` }, { t: 'إلى', h: n => `<span class="num">${esc(String(n.ends_at || '').slice(0, 16).replace('T', ' '))}</span>` },
+      { t: 'الحالة', h: n => { const [t, k] = st(n); return `<span class="badge ${k}">${esc(tr(t))}</span>`; } }], rows, { empty: 'لا توجد حوادث أو صيانة مسجلة', onRow: true })}`;
+  const loc = v => v ? new Date(v).toLocaleString('sv-SE').slice(0, 16).replace(' ', 'T') : '';
+  const form = n => { n = n || { kind: 'maintenance' };
+    modal(tr(n.id ? 'تعديل' : 'حادثة أو صيانة'), `<div class="fg">${field('النوع', `<select name="kind">${opt('maintenance', tr('صيانة مجدولة'), n.kind)}${opt('incident', tr('حادثة'), n.kind)}</select>`)}
+      ${field('العنوان بالعربية', inp('title_ar', n.title_ar || '', 'required maxlength="200"'), 'wide')}${field('العنوان بالإنجليزية', inp('title_en', n.title_en || '', 'dir="ltr" maxlength="200"'), 'wide')}
+      ${field('التفاصيل بالعربية', `<textarea name="body_ar" rows="3" maxlength="2000">${esc(n.body_ar || '')}</textarea>`, 'wide')}${field('التفاصيل بالإنجليزية', `<textarea name="body_en" rows="3" maxlength="2000" dir="ltr">${esc(n.body_en || '')}</textarea>`, 'wide')}
+      ${field('تبدأ', `<input type="datetime-local" name="starts_at" value="${esc(loc(n.starts_at) || loc(new Date().toISOString()))}" required>`)}${field('تنتهي', `<input type="datetime-local" name="ends_at" value="${esc(loc(n.ends_at))}">`)}
+      ${field('حُلّت في', `<input type="datetime-local" name="resolved_at" value="${esc(loc(n.resolved_at))}">`)}</div>`, {
+      onOk: async f => { const iso = v => v ? new Date(v).toISOString() : ''; await db.rpc('platform_status_note_save', { p: { id: n.id || '', kind: f.kind, title_ar: f.title_ar, title_en: f.title_en, body_ar: f.body_ar, body_en: f.body_en,
+        starts_at: iso(f.starts_at), ends_at: iso(f.ends_at), resolved_at: iso(f.resolved_at) } }); toast(tr('تم الحفظ')); platformView(); } }); };
+  $('#stn', page).onclick = () => form(null); bindRows(page, rows, form);
+};
 
 /* ---------- the Waad team: who can open this site ---------- */
 const tempPw = () => { const c = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', v = crypto.getRandomValues(new Uint32Array(10)); return [...v].map(x => c[x % c.length]).join(''); };

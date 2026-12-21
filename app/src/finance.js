@@ -97,7 +97,7 @@ VIEWS['#/statement'] = async (page, id, q) => {
   const last = rows.length ? rows[rows.length - 1].balance : 0, dr = rows.slice(1).reduce((a, r) => a + n0(r.debit), 0), cr = rows.slice(1).reduce((a, r) => a + n0(r.credit), 0);
   const link = r => r.doc_id && ['invoice', 'opening'].includes(r.kind) && cust ? `#/sales/${r.doc_id}` : r.doc_id && ['bill', 'opening'].includes(r.kind) && !cust ? `#/purchases/${r.doc_id}` : '';
   page.innerHTML = `<div class="head"><div><a href="#/parties/${p.kind}" class="small back">${esc(tr(cust ? 'العملاء' : 'الموردون'))}</a><h1>${esc(tr('كشف حساب'))} · ${escN(p.name, p.name_en)}</h1>
-      <div class="muted">${esc(tr(cust ? 'الرصيد الموجب = مستحق لنا على العميل' : 'الرصيد الموجب = مستحق للمورد علينا'))}</div></div><div class="row">${cust && can('sales') ? `<button class="btn" id="stportal">${esc(tr('بوابة العميل'))}</button>` : ''}<button class="btn" id="stp">${esc(tr('طباعة / PDF'))}</button></div></div>
+      <div class="muted">${esc(tr(cust ? 'الرصيد الموجب = مستحق لنا على العميل' : 'الرصيد الموجب = مستحق للمورد علينا'))}</div></div><div class="row">${cust && can('sales') ? `<button class="btn" id="stportal">${esc(tr('بوابة العميل'))}</button>` : ''}<button class="btn" id="stp">${esc(tr('طباعة / PDF'))}</button><button type="button" class="btn wa" id="stsend">${esc(tr('إرسال الكشف'))}</button></div></div>
     <form id="stf" class="row" style="margin-bottom:12px">${field('من', `<input type="date" name="from" value="${from}">`)}${field('إلى', `<input type="date" name="to" value="${to}">`)}<button class="btn" style="align-self:end">${esc(tr('عرض'))}</button></form>
     <div id="stb"><div class="grid" style="margin-bottom:12px"><div class="card kpi"><div class="muted small">${esc(tr('مدين'))}</div><div class="v num">${money(dr)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('دائن'))}</div><div class="v num">${money(cr)}</div></div>
@@ -112,6 +112,7 @@ VIEWS['#/statement'] = async (page, id, q) => {
     w.innerHTML = `<p><b>${esc(tr(cust ? 'العميل' : 'المورد'))}:</b> ${escN(p.name, p.name_en)}${p.vat_no ? ' · ' + esc(tr('الرقم الضريبي')) + ' <span class="num">' + esc(p.vat_no) + '</span>' : ''}${addrLine(p) ? '<br>' + esc(addrLine(p)) : ''}<br>
       <b>${esc(tr('الفترة'))}:</b> <span class="num">${esc(from)} · ${esc(to)}</span></p>` + $('#stb', page).innerHTML;
     printBlock(w, tr('كشف حساب') + ' · ' + p.name); };
+  if ($('#stsend', page)) $('#stsend', page).onclick = () => sendDocDialog({ kind: 'statement', title: tr('كشف حساب'), no: from + ' – ' + to, party: p, total: null, printBtn: $('#stp', page) });   // 0303
 };
 function partyImport(kind, T) {
   const d = modal(tr('استيراد') + ' ' + tr(T[0]) + ' ' + tr('من Excel'), `<ol class="small" style="padding-inline-start:18px;margin-top:0"><li>${esc(tr('ارفع ملفك كما هو من أي نظام أو من القالب: يتعرف وعد على الأعمدة بأسمائها العربية والإنجليزية، وتقدر تعدّل المطابقة قبل الاستيراد.'))}</li>

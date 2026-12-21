@@ -408,6 +408,7 @@ const GRC_TABS = {
       ['received_on', 'تاريخ الاستلام', 'date', { def: today() }], ['identity_checked', 'تم التحقق من الهوية', 'chk'], ['status', 'الحالة', 'sel', { m: DSR_ST, def: 'open' }], ['detail', 'التفاصيل', 'area'], ['response', 'الرد', 'area', { max: 4000 }]], x,
       { note: 'تُحسب المهلة من تاريخ الاستلام وإعداد المنشأة.' });
     $('#gpqn', box).onclick = () => rqForm(null); bindRows($('#gpq', box), rq, rqForm);
+    if (typeof dsrTool === 'function') dsrTool(box).catch(() => {});   // 0303: carry out a request (export, correct, anonymise)
     const dt = v => v ? new Date(v).toISOString() : null;
     const brForm = x => grcForm('pdpl_breaches', 'حادثة تسرب', [['description', 'وصف الحادثة', 'area', { req: 1, max: 4000 }], ['data_categories', 'البيانات المتأثرة', 'area'], ['subjects_count', 'عدد أصحاب البيانات المتأثرين', 'num', { min: 0 }],
       ['risk_level', 'الخطورة', 'sel', { m: LMH, def: 'medium' }], ['authority_ref', 'رقم البلاغ لدى الجهة المختصة', 'text'], ['actions', 'الإجراءات المتخذة', 'area', { max: 4000 }], ['status', 'الحالة', 'sel', { m: BR_ST, def: 'open' }]], x,

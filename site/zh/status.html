@@ -338,6 +338,9 @@ video{-webkit-touch-callout:none}
     <div class="card" style="margin-top:16px"><h2 style="margin-top:0"><span class="ar">آخر 90 يوما</span><span class="en" lang="zh">最近90天</span></h2>
       <p class="muted"><span class="ar">من فحص فريق «وعد» الآلي كل 10 دقائق. كل عمود يوم: الأخضر عمل طوال اليوم، والأصفر توقف جزءا منه، والرمادي لا فحوص.</span><span class="en" lang="zh">来自«Waad»团队每10分钟一次的自动检测。每一栏代表一天：绿色表示全天正常，黄色表示部分时间中断，灰色表示无检测。</span></p>
       <div id="sthist"><span class="muted"><span class="ar">جاري التحميل…</span><span class="en" lang="zh">正在加载…</span></span></div></div>
+    <div class="card" style="margin-top:16px"><h2 style="margin-top:0"><span class="ar">الحوادث والصيانة</span><span class="en" lang="zh">Incidents and maintenance</span></h2>
+      <p class="muted"><span class="ar">ما يسجله فريق «وعد» من حوادث في آخر 90 يوما، ونوافذ الصيانة المخطط لها.</span><span class="en" lang="zh">Incidents the Waad team recorded in the last 90 days, and planned maintenance windows.</span></p>
+      <div id="stnotes"><span class="muted"><span class="ar">جاري التحميل…</span><span class="en" lang="zh">正在加载…</span></span></div></div>
     <p class="muted"><span class="ar">إن ظهرت خدمة متوقفة لديك فقط، فقد يكون السبب في اتصالك أو شبكة جهة عملك. للإبلاغ عن مشكلة: صفحة</span><span class="en" lang="zh">如果只有您看到某项服务中断，原因可能在于您的网络连接或单位网络。报告问题请前往</span> <a href="contact.html"><span class="ar">التواصل</span><span class="en" lang="zh">联系页面</span></a>.</p>
   </div>
 </section>
@@ -386,6 +389,21 @@ video{-webkit-touch-callout:none}
     document.getElementById('sthist').innerHTML = (rows && rows.length ? '' : '<p class="muted">' + L('يبدأ السجل من تاريخ تفعيل هذه الميزة.', 'The record starts from the day this feature was switched on.') + '</p>') + html
       + '<style>.uph{display:flex;gap:2px;height:28px;margin-top:4px}.uph i{flex:1;border-radius:2px;min-width:2px}</style>';
   }).catch(function () { document.getElementById('sthist').innerHTML = '<span class="muted">' + L('تعذّر تحميل السجل الآن.', 'The history could not be loaded now.') + '</span>'; });
+  // incidents and maintenance windows (0303): written by the Waad team on the admin site
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var when = function (t) { return t ? new Date(t).toLocaleString('en-GB', { timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : ''; };
+  fetch(DB + '/rest/v1/rpc/status_notes', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: '{}' }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+    rows = rows || [];
+    document.getElementById('stnotes').innerHTML = !rows.length ? '<p class="muted">' + L('لا حوادث مسجلة في آخر 90 يوما', 'No incidents recorded in the last 90 days') + '</p>' : rows.map(function (n) {
+      var mt = n.kind === 'maintenance', planned = mt && new Date(n.starts_at) > new Date();
+      var badge = n.resolved_at ? '<span class="badge ok">' + L(mt ? 'انتهت' : 'حُلّت', mt ? 'Completed' : 'Resolved') + '</span>'
+        : planned ? '<span class="badge">' + L('مخطط لها', 'Planned') + '</span>' : '<span class="badge bad">' + L(mt ? 'جارية' : 'قيد المعالجة', mt ? 'In progress' : 'Investigating') + '</span>';
+      return '<div style="border-top:1px solid #e3e5e8;padding:10px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>' + L(mt ? 'صيانة' : 'حادثة', mt ? 'Maintenance' : 'Incident') + ': '
+        + L(esc(n.title_ar), esc(n.title_en || n.title_ar)) + '</b>' + badge + '</div>'
+        + '<div class="muted" dir="ltr" style="text-align:start">' + esc(when(n.starts_at)) + (n.ends_at ? ' – ' + esc(when(n.ends_at)) : '') + (n.resolved_at ? ' · ✓ ' + esc(when(n.resolved_at)) : '') + ' (Riyadh)</div>'
+        + (n.body_ar || n.body_en ? '<p style="margin:6px 0 0;white-space:pre-wrap">' + L(esc(n.body_ar || n.body_en), esc(n.body_en || n.body_ar)) + '</p>' : '') + '</div>';
+    }).join('');
+  }).catch(function () { document.getElementById('stnotes').innerHTML = '<span class="muted">' + L('تعذّر تحميل السجل الآن.', 'The history could not be loaded now.') + '</span>'; });
 })();
 </script>
 </main>

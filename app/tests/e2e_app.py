@@ -1030,7 +1030,7 @@ with sync_playwright() as pw:
     go(o, '#/payequity'); o.wait_for_selector('#page table'); ok('فجوة الجنس' in o.inner_text('#page'), 'pay equity: the averages and gaps by grade or job')
     go(o, '#/tickets'); o.wait_for_selector('#tkn'); o.click('#tkn'); o.wait_for_selector('#dlg input[name=s]'); o.fill('#dlg input[name=s]', 'الجهاز لا يعمل'); o.select_option('#dlg select[name=k]', 'repair'); modal_ok(o); o.wait_for_timeout(600)
     ok(sql("select kind || ':' || status from service_tickets where subject = 'الجهاز لا يعمل'") == 'repair:new', 'tickets: a repair ticket is opened')
-    go(o, '#/settings'); o.wait_for_selector('#whn'); o.click('#whn'); o.wait_for_selector('#dlg input[name=u]'); o.fill('#dlg input[name=u]', 'https://hooks.example.com/w'); o.click('#mok'); o.wait_for_selector('#dlg[open] input[readonly]')
+    go(o, '#/settings'); o.wait_for_selector('[data-stab=int]'); o.click('[data-stab=int]'); o.wait_for_selector('#whn'); o.click('#whn'); o.wait_for_selector('#dlg input[name=u]'); o.fill('#dlg input[name=u]', 'https://hooks.example.com/w'); o.click('#mok'); o.wait_for_selector('#dlg[open] input[readonly]')
     ok(len(o.input_value('#dlg input[readonly]')) == 48 and sql("select count(*) from webhook_endpoints") == '1', 'webhooks: an endpoint is added and its secret shown once'); o.click('#mx')
     sqlx("insert into cost_centers(company_id, code, name, name_en) select %s, 'E2A', 'مركز أ', 'Centre A' union all select %s, 'E2B', 'مركز ب', 'Centre B'" % (CQ, CQ))
     go(o, '#/allocation'); o.wait_for_selector('#aln'); o.click('#aln'); o.wait_for_selector('#dlg input[name=n]'); o.fill('#dlg input[name=n]', 'توزيع الإيجار')
@@ -1367,9 +1367,9 @@ with sync_playwright() as pw:
 
     # ---------- approval routes, request journey, tickets and visas ----------
     go(o, '#/home'); go(o, '#/workflows'); o.wait_for_selector('[data-wk=leave]')
-    ok(o.locator('[data-wk]').count() >= 10 and 'مدير الموارد البشرية' in o.inner_text('#page thead'), 'approval routes page lists every request type and the HR-manager step')
+    ok(o.locator('[data-wk]').count() >= 10 and 'مدير الموارد البشرية' in o.inner_text('#page'), 'approval routes page lists every request type and the HR-manager step')
     o.fill('#wsla', '2'); o.click('#wslb'); o.wait_for_timeout(600); ok(sql("select request_sla_days from companies where name='شركة وعد التجريبية'") == '2', 'HR sets a deadline per step')
-    o.locator('[data-wk=visa] [data-st=m]').uncheck(); o.click('[data-wsave=visa]'); o.wait_for_timeout(600)
+    o.click('[data-wedit=visa]'); o.wait_for_selector('#dlg #rte li[data-st=m]'); o.click('#dlg #rte li[data-st=m] [data-rrm]'); modal_ok(o); o.wait_for_timeout(600)   # 0303: the route editor
     ok(sql("select array_to_string(route, ',') from workflows where kind='visa'") == 'p,h', 'HR changes the visa route from the page')
     o.click('[data-wreset=visa]'); o.wait_for_timeout(600); ok(sql("select count(*) from workflows where kind='visa'") == '0', 'route back to the default')
     eid5 = sql("select id from employees where emp_no='5000'")
@@ -1624,6 +1624,17 @@ with sync_playwright() as pw:
     go(o, '#/retention'); o.wait_for_selector('#rtf'); o.fill('#rtf input[name=visitors]', '365'); o.click('#rtf button.pri'); o.wait_for_timeout(600)
     ok(sql("select retention->>'visitors' from companies where id = '%s'" % co_id) == '365', 'data retention: the owner keeps visitor records for 365 days')
     go(o, '#/changes'); o.wait_for_selector('#cht'); ok(inmenu(o, '#/changes') and o.locator('#cht tbody tr').count() >= 1, 'field change history: changes from the audit log with old and new values')
+    # 0303: the change history is paged and exported for a whole period, with the IP column
+    ok(o.locator('#chx').count() == 1 and 'IP' in o.inner_text('#cht thead'), 'field change history (0303): IP column and «export the whole period»')
+    go(o, '#/sessions'); o.wait_for_selector('#sso'); ok(o.locator('#page table, #page .empty').count() >= 1, 'my devices and sessions (0303): the page opens with «sign out of all other devices»')
+    go(o, '#/settings'); o.wait_for_selector('[data-stab]'); o.click('[data-stab=sec]'); o.wait_for_selector('#secc #pwpf')
+    ok(o.locator('#logocard.stab-off').count() == 1 and o.is_visible('#secc #pwpf'), 'company settings (0303): tabs, the security tab shows the password policy')
+    o.click('[data-stab=docs]'); o.wait_for_selector('#msgc #ppf'); ok(o.is_visible('#msgc #ppf'), 'company settings (0303): the print and message templates tab')
+    go(o, '#/workflows'); o.wait_for_selector('[data-wedit]'); o.click('[data-wedit=leave]'); o.wait_for_selector('#dlg #rte li')
+    ok(o.locator('#dlg #rte li').count() >= 2 and o.locator('#dlg #rtadd option[value=n]').count() == 1, 'approval routes (0303): a route editor in any order with the manager\'s manager')
+    o.click('#mx') if o.locator('#mx').count() else o.keyboard.press('Escape')
+    ok(o.evaluate("(async () => { const d = document.createElement('div'); d.innerHTML = '<h2>تجربة</h2><table><tr><th>أ</th></tr><tr><td>1</td></tr></table>'; const b = docxBlob(d, 'test'); const u = new Uint8Array(await b.arrayBuffer()); return b.type.includes('wordprocessingml') && u[0] === 0x50 && u[1] === 0x4b; })()"),
+       'export (0303): a real Word file (.docx zip) is made in the browser')
     # offline mode (0166): HR switches offline punches on; a punch made without a connection waits on the device and is sent when it returns
     go(o, '#/offline'); o.wait_for_selector('#ofa'); o.check('#ofa'); o.wait_for_timeout(600)
     ok(sql("select att_offline::text from companies where id = '%s'" % co_id) == 'true' and inmenu(o, '#/offline'), 'offline: HR allows attendance punches without a connection')
@@ -3061,6 +3072,10 @@ with sync_playwright() as pw:
     um(o, '#mfa'); o.wait_for_selector('#mfs'); sec = o.inner_text('#mfs').strip(); ok(o.locator('#dlg svg.qr').count() == 1, 'setup shows a QR code and the manual key')
     o.fill('#dlg input[name=code]', '000000'); o.click('#mok'); o.wait_for_timeout(600); ok('الرمز غير صحيح' in o.inner_text('#merr'), 'a wrong authenticator code is refused')
     o.fill('#dlg input[name=code]', totp(sec)); modal_ok(o); o.wait_for_timeout(500)
+    # 0303: the ten recovery codes show right after, once
+    o.wait_for_selector('#dlg[open] #rcc'); rc = o.inner_text('#dlg pre').split()
+    ok(len(rc) == 10 and all(len(x) == 11 for x in rc) and sql("select count(*) from mfa_recovery_codes where used_at is null") == '10', 'recovery codes (0303): ten one-time codes shown once after turning it on, only hashes kept')
+    modal_ok(o); o.wait_for_timeout(600)
     ok(sql("select count(*) from auth.mfa_factors where status='verified'") == '1' and o.locator('#mfan').count() == 0, 'two-step verification turned on for the owner')
     um(o, '#lo'); o.wait_for_selector('#af')
     if o.locator('#af input[name=email]').count() == 0: o.click('[data-go=in]')  # the screen remembers the last method; owner last used e-mail

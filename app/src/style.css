@@ -733,3 +733,5 @@ html[lang=zh] body,html[lang=zh] .a4,html[lang=zh] button,html[lang=zh] input,ht
 .tourpop{position:fixed;z-index:9999;max-width:360px;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 @media (max-width:759px){.tourpop{max-width:none}}
 @media (prefers-reduced-motion:reduce){.tourhl{transition:none}}
+
+.stab-off{display:none!important}

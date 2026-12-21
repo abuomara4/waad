@@ -191,7 +191,7 @@ VIEWS['#/picking'] = async (page, arg, q) => {
 
 /* ----- 5. request forms built by HR (0190) ----- */
 const RF_T = { text: 'نص قصير', textarea: 'نص طويل', number: 'رقم', date: 'تاريخ', select: 'قائمة اختيار', yesno: 'نعم / لا' };
-const RF_STEPS = { m: 'المدير المباشر', b: 'مسؤول المشتريات', p: 'الموارد البشرية', h: 'مدير الموارد البشرية', f: 'المالية', g: 'المدير العام' };
+const RF_STEPS = { m: 'المدير المباشر', n: 'مدير المدير المباشر', u: 'شخص محدد', b: 'مسؤول المشتريات', p: 'الموارد البشرية', h: 'مدير الموارد البشرية', f: 'المالية', g: 'المدير العام' };
 const rfLabel = (f) => (LANG === 'en' && f.label_en) || f.label;
 VIEWS['#/reqforms'] = async page => {
   if (!has('owner', 'admin', 'hr')) { page.innerHTML = `<p class="muted">${esc(tr('غير مصرح'))}</p>`; return; }
@@ -206,17 +206,21 @@ function rfForm(r) {
   let fields = r ? JSON.parse(JSON.stringify(r.fields)) : [{ key: 'f1', label: '', type: 'text', required: true }];
   const d = modal(r ? r.name : tr('نموذج طلب'), `<div class="fg">${field('اسم الطلب', inp('name', r ? r.name : '', 'required maxlength="80"'))}${field('الاسم بالإنجليزية', inp('name_en', r ? r.name_en || '' : '', 'dir="ltr" maxlength="80"'))}
       ${field('وصف للموظف', inp('description', r ? r.description || '' : '', 'maxlength="500"'), 'wide')}
-      <div class="wide"><b class="small">${esc(tr('مسار الاعتماد بالترتيب'))}</b><div class="row" style="gap:10px;flex-wrap:wrap;margin-top:4px">${Object.entries(RF_STEPS).map(([k, t]) => `<label class="row small" style="gap:4px"><input type="checkbox" name="st_${k}" style="width:auto" ${r ? (r.route.includes(k) ? 'checked' : '') : ['m', 'p'].includes(k) ? 'checked' : ''}> ${esc(tr(t))}</label>`).join('')}</div></div>
+      <div class="wide"><b class="small">${esc(tr('مسار الاعتماد بالترتيب'))}</b><div id="rfrt"></div></div>
       ${r ? field('الحالة', `<select name="active">${opt('true', tr('متاح'), String(r.active))}${opt('false', tr('موقوف'), String(r.active))}</select>`) : ''}</div>
     <h3>${esc(tr('الحقول'))}</h3><div id="rff"></div><button type="button" class="btn sm" id="rfadd">+ ${esc(tr('حقل'))}</button>`,
     { wide: true, onOk: async f => {
-      const route = Object.keys(RF_STEPS).filter(k => f['st_' + k]); if (!route.length) throw new Error(tr('اختر خطوة اعتماد واحدة على الأقل'));
+      const g = rfGet(), route = g.route; if (!route.length) throw new Error(tr('اختر خطوة اعتماد واحدة على الأقل')); if (route.includes('u') && !g.user) throw new Error(tr('اختر الشخص المحدد'));   // 0303: any order, manager's manager, a named person
       const fl = fields.filter(x => (x.label || '').trim()).map((x, i) => Object.assign({ key: 'f' + (i + 1), label: x.label.trim(), type: x.type, required: !!x.required }, x.label_en ? { label_en: x.label_en } : {}, x.type === 'select' ? { options: String(x.opts || (x.options || []).join('، ')).split(/[،,\n]/).map(s => s.trim()).filter(Boolean) } : {}));
       if (!fl.length) throw new Error(tr('أضف حقلا واحدا على الأقل'));
-      const row = { name: f.name.trim(), name_en: f.name_en.trim() || null, description: f.description.trim() || null, fields: fl, route };
+      const row = { name: f.name.trim(), name_en: f.name_en.trim() || null, description: f.description.trim() || null, fields: fl, route, step_user: route.includes('u') ? g.user : null };
       if (r) await db.upd('request_forms', { id: 'eq.' + r.id }, Object.assign(row, { active: f.active === 'true' })); else await db.ins('request_forms', Object.assign(row, { company_id: S.cid }));
       toast(tr('تم الحفظ')); route_(); } });
   const route_ = () => route();
+  let rfGet = () => ({ route: r ? r.route : ['m', 'p'], user: r ? r.step_user : null });
+  db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id' }).then(async ms => { const em = await employeesMap();
+    const people = ms.map(m => ({ id: m.user_id, name: (em[m.employee_id] || {}).full_name || '—' })).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    if ($('#rfrt', d) && typeof routeEditor === 'function') rfGet = routeEditor($('#rfrt', d), r ? r.route : ['m', 'p'], r ? r.step_user : null, people); }).catch(() => {});
   const draw = () => {
     $('#rff', d).innerHTML = fields.map((x, i) => `<div class="fg card" style="padding:8px;margin:6px 0">${field('اسم الحقل', `<input data-rl="${i}" value="${esc(x.label || '')}" maxlength="80">`)}${field('بالإنجليزية', `<input data-re="${i}" value="${esc(x.label_en || '')}" dir="ltr" maxlength="80">`)}
       ${field('النوع', `<select data-rt="${i}">${Object.entries(RF_T).map(([k, t]) => opt(k, tr(t), x.type)).join('')}</select>`)}

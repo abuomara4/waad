@@ -276,6 +276,7 @@ async function itAccessTab(box, ctx) {
 async function itChangesTab(box, ctx) {
   const [ch, cis, links, fr] = await Promise.all([db.get('it_changes', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 300 }), db.get('it_cis', { company_id: 'eq.' + S.cid, status: 'eq.active', order: 'name', select: 'id,name' }).catch(() => []),
     db.get('it_change_cis', { company_id: 'eq.' + S.cid }).catch(() => []), db.get('it_freezes', { company_id: 'eq.' + S.cid, order: 'starts_at' }).catch(() => [])]);
+  const projs = await db.get('projects', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => []);   // 0303: a change belongs to a project
   const view = c => { const ed = !c || c.status === 'draft', mine = c ? links.filter(l => l.change_id === c.id).map(l => l.ci_id) : [];
     const d = dlg(c ? c.no + ' · ' + c.title : tr('طلب تغيير'), `<div class="fg">${field('التغيير', inp('title', c ? c.title : '', 'maxlength="200" required' + (ed ? '' : ' disabled')), 'wide')}
         ${field('النوع', `<select name="kind" ${ed ? '' : 'disabled'}>${Object.entries(IT_CHK).map(([k, v]) => opt(k, tr(v), c ? c.kind : 'normal')).join('')}</select>`)}
@@ -285,6 +286,7 @@ async function itChangesTab(box, ctx) {
         ${field('السبب', `<textarea name="reason" rows="2" maxlength="2000" ${ed ? '' : 'disabled'}>${esc(c ? c.reason || '' : '')}</textarea>`, 'wide')}
         ${field('خطة التنفيذ', `<textarea name="plan" rows="3" maxlength="4000" ${ed ? '' : 'disabled'}>${esc(c ? c.plan || '' : '')}</textarea>`, 'wide')}
         ${field('خطة التراجع', `<textarea name="rb" rows="2" maxlength="4000" ${ed ? '' : 'disabled'}>${esc(c ? c.rollback || '' : '')}</textarea>`, 'wide')}
+        ${projs.length || (c && c.project_id) ? field('المشروع', `<select id="chpj"><option value="">—</option>${projs.map(p => opt(p.id, p.name, c ? c.project_id : '')).join('')}</select>`) : ''}
         <div class="wide" id="chck"></div>
         ${c && !ed ? `<div class="wide small">${esc(tr('الحالة'))}: <b>${esc(tr(IT_CHS[c.status]))}</b>${c.approver_name ? ' · ' + esc(c.approver_name) : ''}${c.decision_note ? ' · ' + esc(c.decision_note) : ''}${c.result_note ? `<div>${esc(tr('النتيجة'))}: ${esc(c.result_note)}</div>` : ''}
             ${c.pir ? `<div>${esc(tr('مراجعة ما بعد التنفيذ'))}: <span class="badge ${c.pir_ok ? 'ok' : 'bad'}">${esc(tr(c.pir_ok ? 'حقق هدفه' : 'لم يحقق هدفه'))}</span> ${esc(c.pir)}</div>` : ''}</div>` + field('ملاحظة', `<textarea id="chn" rows="2" maxlength="2000"></textarea>`, 'wide')
@@ -298,7 +300,10 @@ async function itChangesTab(box, ctx) {
         const sel = $('select[name=cis]', $('#dlg')); const want = sel ? [...sel.selectedOptions].map(o => o.value) : [];
         for (const x of want.filter(x => !mine.includes(x))) await db.ins('it_change_cis', { change_id: id, ci_id: x, company_id: S.cid });
         for (const x of mine.filter(x => !want.includes(x))) await db.del('it_change_cis', { change_id: 'eq.' + id, ci_id: 'eq.' + x });
+        const pj = $('#chpj', $('#dlg')); if (id && pj && !c && pj.value) await db.rpc('it_project_link', { p_kind: 'change', p_id: id, p_project: pj.value });
         if (id) await db.rpc('it_change_step', { p_id: id, p_action: 'submit' }); }, { ok: ed ? tr('إرسال للاعتماد') : tr('إغلاق'), wide: true });
+    // an existing change's project is saved at once (also after it was submitted)
+    if (c && $('#chpj', d)) $('#chpj', d).onchange = async ev => { try { await db.rpc('it_project_link', { p_kind: 'change', p_id: c.id, p_project: blank(ev.target.value) }); c.project_id = blank(ev.target.value); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } };
     if (c) { fileBox($('#itfx', d), 'it_files', 'ref_id', c.id).catch(() => {});
       db.rpc('it_change_check', { p_id: c.id }).then(x => { const b = $('#chck', d); if (!b) return;
         b.innerHTML = [x.impact.length ? `<div class="note"><b>${esc(tr('يتأثر أيضا'))}:</b> ${x.impact.map(i => esc(i.name)).join('، ')}</div>` : '',
@@ -573,6 +578,15 @@ const IT_MORE = {
           { t: 'المراجع', h: i => esc(i.reviewer_name || '—') }, { t: 'القرار', h: i => i.decision ? `<span class="badge ${i.decision === 'keep' ? 'ok' : 'bad'}">${esc(tr(i.decision === 'keep' ? 'إبقاء' : 'سحب'))}</span> <span class="small muted">${esc(i.decided_by || '')}${i.note ? ' · ' + esc(i.note) : ''}</span>` : `<span class="badge wait">${esc(tr('بانتظار'))}</span>` }] });
       if ($('#itrc', c)) $('#itrc', c).onclick = async () => { const x = await db.rpc('it_review_close', { p_id: cur }); toast(tr('أُغلقت المراجعة') + ' · ' + tr('لم يُقرر') + ' ' + x.undecided); route(); };
       return; }
+    // 0303: campaigns launched by themselves every 3 / 6 / 12 months (the server's daily job), reviewers reminded on the phone
+    const [st] = await db.get('it_settings', { company_id: 'eq.' + S.cid, select: 'review_every_months,review_days,review_last_auto' }).catch(() => [null]);
+    const sc = document.createElement('div'); sc.className = 'card'; sc.style.marginBottom = '14px';
+    sc.innerHTML = `<h2>${esc(tr('الإطلاق التلقائي للمراجعات'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('تبدأ مراجعة جديدة لكل الصلاحيات تلقائيا عند حلول موعدها، وتصل للمراجعين، ويُذكَّر المتأخر منهم بإشعار على جواله قبل الموعد بثلاثة أيام وكل يوم بعد تجاوزه.'))}</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><select id="itrsm" style="width:auto" aria-label="${esc(tr('الإطلاق التلقائي للمراجعات'))}"><option value="">${esc(tr('يدويا فقط'))}</option>${[3, 6, 12].map(m => opt(m, tr('كل') + ' ' + m + ' ' + tr('أشهر'), st && st.review_every_months)).join('')}</select>
+        <label class="small row" style="gap:4px">${esc(tr('مدة المراجعة (يوم)'))} <input type="number" id="itrsd" min="3" max="60" style="width:80px" value="${(st && st.review_days) || 14}"></label>
+        <button class="btn sm pri" id="itrss">${esc(tr('حفظ'))}</button>${st && st.review_last_auto ? `<span class="small muted">${esc(tr('آخر إطلاق تلقائي'))}: <span class="num">${esc(st.review_last_auto)}</span></span>` : ''}</div>`;
+    box.appendChild(sc);
+    $('#itrss', sc).onclick = () => busy($('#itrss', sc), async () => { try { const m = $('#itrsm', sc).value; await db.rpc('it_review_schedule_set', { p_company: S.cid, p_months: m ? +m : null, p_days: +$('#itrsd', sc).value || 14 }); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } });
     itCard(box, { title: 'مراجعات الصلاحيات', rows: rs, add: '+ مراجعة جديدة', empty: 'لا توجد مراجعات',
       note: 'تذهب كل صلاحية قائمة (ومنها مستخدمو وعد أنفسهم) لمدير الموظف ليؤكدها أو يسحبها، ويُحفظ قراره. سحب صلاحية في وعد يفتح طلبا للمالك أو مدير النظام ليعدلها من صفحة المستخدمين.',
       onRow: r => { if (r) { location.hash = '#/it?t=reviews&r=' + r.id; return; }
@@ -602,14 +616,38 @@ const IT_MORE = {
     if ($('#itws', box)) $('#itws', box).onclick = async () => { await db.rpc('it_waad_system', { p_company: S.cid }); route(); };
     const lv = (sid, l) => esc((sm[sid] || {}).name || '') + (l ? ' · ' + esc(l) : ' · ' + esc(tr('أي مستوى')));
     itCard(box, { title: 'قواعد فصل المهام', rows: rules, add: '+ قاعدة', empty: 'لا توجد قواعد',
-      note: 'صلاحيتان لا يجمعهما شخص واحد (مثل إنشاء أمر الشراء واعتماد الدفع). يظهر التعارض أدناه وعند اعتماد طلب صلاحية.',
+      note: 'صلاحيتان لا يجمعهما شخص واحد (مثل إنشاء أمر الشراء واعتماد الدفع). يظهر التعارض أدناه وعند اعتماد طلب صلاحية. القاعدة المانعة ترفض منح الصلاحية الثانية لمن يملك الأولى، في سجل الأنظمة وفي أدوار وعد وصلاحياته؛ والقاعدة غير المانعة تكشف التعارض فقط.',
       onRow: r => { const so = sys.map(s => [s.id, s.name]); itEdit('it_sod_rules', 'قاعدة فصل المهام', [{ k: 'title', l: 'القاعدة', req: 1, w: 1 }, { k: 'a_system', l: 'النظام الأول', t: 'sel', o: so, req: 1 }, { k: 'a_level', l: 'المستوى (فارغ = أي مستوى)', max: 80 },
-        { k: 'b_system', l: 'النظام الثاني', t: 'sel', o: so, req: 1 }, { k: 'b_level', l: 'المستوى (فارغ = أي مستوى)', max: 80 }, { k: 'note', l: 'ملاحظة', max: 500, w: 1 }], r, ctx, { del: true }); },
-      cols: [{ t: 'القاعدة', h: r => esc(r.title) }, { t: 'لا يجتمع', h: r => lv(r.a_system, r.a_level) + ' <b>×</b> ' + lv(r.b_system, r.b_level) }] });
+        { k: 'b_system', l: 'النظام الثاني', t: 'sel', o: so, req: 1 }, { k: 'b_level', l: 'المستوى (فارغ = أي مستوى)', max: 80 }, { k: 'prevent', l: 'يمنع المنح (لا يكتفي بالكشف)', t: 'bool' }, { k: 'note', l: 'ملاحظة', max: 500, w: 1 }], r, ctx, { del: true }); },
+      cols: [{ t: 'القاعدة', h: r => esc(r.title) + ` <span class="badge ${r.prevent ? 'bad' : ''}">${esc(tr(r.prevent ? 'يمنع المنح' : 'يكشف فقط'))}</span>` }, { t: 'لا يجتمع', h: r => lv(r.a_system, r.a_level) + ' <b>×</b> ' + lv(r.b_system, r.b_level) }] });
     itCard(box, { title: 'التعارضات القائمة', rows: conf, empty: 'لا توجد تعارضات', cols: [{ t: 'الموظف', h: c => esc(c.name) }, { t: 'القاعدة', h: c => esc(c.rule) }, { t: 'يجمع', h: c => esc(c.a) + ' <b>+</b> ' + esc(c.b) }] });
     itCard(box, { title: 'مستخدمو وعد وصلاحياتهم', rows: wa, empty: 'لا يوجد', note: 'تُعدّل من صفحة المستخدمين (للمالك ومدير النظام)، وتدخل في مراجعات الصلاحيات تلقائيا.',
       cols: [{ t: 'المستخدم', h: m => esc(m.name) + (m.left ? ` <span class="badge bad">${esc(tr('انتهت خدمته'))}</span>` : '') }, { t: 'الدور', h: m => esc(tr(ROLES[m.role] || m.role)) + (m.extra_roles.length ? ' + ' + m.extra_roles.map(r => esc(tr(ROLES[r] || r))).join('، ') : '') },
         { t: 'الصلاحيات', h: m => m.perms.length ? `<span class="small">${m.perms.map(esc).join('، ')}</span>` : '—' }, { t: 'الفروع', h: m => m.branches ? `<span class="num">${m.branches.length}</span>` : esc(tr('كل الفروع')) }] });
+  },
+  // 0303: phishing drills inside Waad — a realistic notice in the staff's bell; opening it counts as a click, reporting it is the right answer
+  async phish(box, ctx) {
+    const [rs, deps] = await Promise.all([db.rpc('phish_results', { p_company: S.cid }).catch(() => []), db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => [])]);
+    const pct = (a, n) => n ? Math.round(a * 100 / n) + '%' : '—';
+    box.insertAdjacentHTML('beforeend', `<div class="note">${esc(tr('التمرين داخل وعد فقط: لا يُرسل أي بريد ولا رسالة خارج النظام. يصل الإشعار إلى جرس الموظفين المختارين بنص يشبه الإشعارات المعتادة، ومن يفتحه يُسجَّل نقره ويرى درسا قصيرا، ومن يبلّغ عنه يُسجَّل تصرفه الصحيح. فريق التقنية لا يصله التمرين.'))}</div>`);
+    const view = c => modal(c.no + ' · ' + c.title, `<p class="small muted" style="margin-top:0">${esc(tr('نص الإشعار'))}: «${esc(c.lure)}»</p>
+      <div class="grid" style="margin-bottom:10px">${[['المستهدفون', c.targets], ['فتحوا الرابط', c.clicked + ' (' + pct(c.clicked, c.targets) + ')'], ['أبلغوا عنه', c.reported + ' (' + pct(c.reported, c.targets) + ')']].map(([t, v]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num">${esc(String(v))}</div></div>`).join('')}</div>
+      ${tbl([{ t: 'الموظف', h: x => esc(x.name || '—') }, { t: 'فتح الرابط', h: x => x.clicked ? `<span class="badge bad">${esc(tr('نعم'))}</span> <span class="small num">${itDT(x.clicked)}</span>` : '—' },
+        { t: 'أبلغ', h: x => x.reported ? `<span class="badge ok">${esc(tr('نعم'))}</span> <span class="small num">${itDT(x.reported)}</span>` : '—' }], c.people || [], { empty: 'لا يوجد' })}
+      ${c.status === 'open' ? `<button type="button" class="btn" id="phcl">${esc(tr('إنهاء الحملة'))}</button>` : ''}`, { wide: true, ok: tr('إغلاق') });
+    itCard(box, { title: 'تمارين التصيّد', rows: rs, add: '+ تمرين جديد', empty: 'لا توجد تمارين',
+      note: 'قِس وعي الموظفين برسالة مشبوهة تجريبية، ثم تابع نسبة من فتحها ومن أبلغ عنها في كل تمرين.',
+      onRow: c => { if (c) { const d = view(c); if ($('#phcl', d)) $('#phcl', d).onclick = async () => { try { await db.rpc('phish_close', { p_id: c.id }); d.close(); route(); } catch (e) { toast(e.message); } }; return; }
+        dlg(tr('تمرين تصيّد جديد'), `<div class="fg">${field('اسم التمرين (لا يراه الموظفون)', inp('t', '', 'required maxlength="120"'), 'wide')}
+            ${field('نص الإشعار الذي يصل للموظف', inp('l', tr('تحديث مطلوب: أكّد بيانات حسابك قبل إيقافه'), 'required maxlength="200"'), 'wide')}
+            ${field('الدرس الذي يظهر بعد الفتح أو البلاغ', `<textarea name="s" rows="4" maxlength="2000">${esc(tr('علامات الرسالة المشبوهة: الاستعجال، وطلب بيانات الدخول، ورابط لا تعرف مصدره. لا تُدخل كلمة مرورك إلا في صفحة الدخول المعتادة، وأبلغ فريق التقنية عن أي رسالة مريبة.'))}</textarea>`, 'wide')}
+            ${field('القسم (فارغ = كل الموظفين)', `<select name="dp"><option value="">${esc(tr('كل الموظفين'))}</option>${deps.map(x => opt(x.id, x.name)).join('')}</select>`)}
+            ${field('مدة التمرين (يوم)', inp('n', '7', 'type="number" min="1" max="30" required'))}</div>`,
+          async f => { const x = await db.rpc('phish_start', { p_company: S.cid, p_title: f.t, p_lure: f.l, p_lesson: blank(f.s), p_dept: blank(f.dp), p_days: +f.n || 7 }); toast(tr('بدأ التمرين') + ' · ' + x.targets); }); },
+      cols: [{ t: 'الرقم', h: c => `<span class="num">${esc(c.no)}</span>` }, { t: 'التمرين', h: c => esc(c.title) + (c.dept ? `<div class="small muted">${esc(c.dept)}</div>` : '') },
+        { t: 'فتحوا الرابط', h: c => `<span class="num">${c.clicked} / ${c.targets}</span> <span class="badge ${c.clicked ? 'bad' : 'ok'}">${pct(c.clicked, c.targets)}</span>` },
+        { t: 'أبلغوا عنه', h: c => `<span class="num">${c.reported}</span> <span class="badge ok">${pct(c.reported, c.targets)}</span>` },
+        { t: 'الحالة', h: c => `<span class="badge ${c.status === 'open' ? 'wait' : ''}">${esc(tr(c.status === 'open' ? 'جارٍ' : 'منتهٍ'))}</span> <span class="small num">${fdate(c.closes_on)}</span>` }] });
   },
   // security incidents: report → triage → contain → eradicate → recover → close with lessons learned
   async secinc(box, ctx) {
@@ -749,3 +787,25 @@ async function itNotifs(add, safe) {
   if (x.reviews) add(x.reviews + ' ' + tr('صلاحيات بانتظار مراجعتك'), '#/myit', { hot: 1 });
   if (x.rate) add(x.rate + ' ' + tr('طلبات دعم حُلّت بانتظار تقييمك'), '#/myit');
 }
+
+/* ===== 0303: phishing drills as everyone sees them — the notice in the bell, and the page its link opens ===== */
+async function phishNotifs(add, safe) {
+  if (!S.cid) return;
+  const r = await safe(db.rpc('phish_mine', { p_company: S.cid })) || [];
+  r.forEach(x => add(x.lure, '#/ph/' + x.token, { at: x.at }));   // looks like any notice on purpose (not translated)
+}
+VIEWS['#/phish'] = async page => { location.hash = '#/it?t=phish'; };
+VIEWS['#/ph'] = async (page, arg) => {
+  const tok = String(arg || '').split('?')[0];
+  if (!/^[0-9a-f-]{36}$/i.test(tok)) { page.innerHTML = `<div class="note">${esc(tr('الرابط غير صالح'))}</div>`; return; }
+  const mine = await db.rpc('phish_mine', { p_company: S.cid }).catch(() => []), x = (mine || []).find(m => m.token === tok);
+  const done = (r) => { page.innerHTML = `<div class="card" style="max-width:640px;margin:20px auto">
+      ${r.reported ? `<h1>${esc(tr('أحسنت!'))}</h1><p>${esc(tr('كان هذا تمرين توعية من إدارة التقنية، وتصرفك هو الصحيح: الإبلاغ عن الرسالة المشبوهة دون فتح رابطها.'))}</p>`
+        : `<h1>${esc(tr('كان هذا تمرين توعية'))}</h1><p>${esc(tr('كان هذا تمرين توعية من إدارة التقنية، ولم يحدث أي ضرر. في المرة القادمة تحقق من الرسالة قبل فتح رابطها، وأبلغ عنها إن بدت مريبة.'))}</p>`}
+      ${r.lesson ? `<div class="note" style="white-space:pre-wrap">${esc(r.lesson)}</div>` : ''}<p><a class="btn" href="#/home">${esc(tr('العودة للرئيسية'))}</a></p></div>`; };
+  if (!x) { page.innerHTML = `<div class="note">${esc(tr('انتهى هذا الإشعار'))}</div>`; return; }   // already acted on, or the drill ended
+  page.innerHTML = `<div class="card" style="max-width:640px;margin:20px auto"><p style="font-size:17px" data-nt>${esc(x.lure)}</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" id="phgo">${esc(tr('فتح الرابط'))}</button><button class="btn" id="phrep">${esc(tr('إبلاغ: رسالة مشبوهة'))}</button></div></div>`;
+  const act = rep => async () => { try { done(await db.rpc('phish_act', { p_token: tok, p_report: rep })); } catch (e) { toast(e.message); } };
+  $('#phgo', page).onclick = act(false); $('#phrep', page).onclick = act(true);
+};

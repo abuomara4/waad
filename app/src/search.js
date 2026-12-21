@@ -31,17 +31,40 @@ function searchOpen() {
 }
 document.addEventListener('keydown', ev => { if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k' && S.session && S.cid && !ADMIN) { ev.preventDefault(); searchOpen(); } });
 
-/* ===== «إرسال للعميل»: a sales invoice or a quote by WhatsApp or e-mail, with its PDF saved from the print window ===== */
-function sendDocDialog({ title, no, party, total, rem, due, printBtn }) {
-  const co = (S.company || {}).name || '';
-  const msg = `${tr('السادة')} ${party.name}${tr('،')}\n${tr('تحية طيبة،')}\n${title} ${tr('رقم')} ${no} ${tr('بمبلغ')} ${money(total)}${rem != null && rem > 0.001 && rem !== total ? ` (${tr('المتبقي')} ${money(rem)} ${tr('ريال')})` : ''}${due ? `${tr('، تاريخ الاستحقاق')} ${due}` : ''}.\n${tr('مرفق نسخة PDF.')}\n${co}`;
-  const mail = party.email ? `mailto:${encodeURIComponent(party.email)}?subject=${encodeURIComponent(title + ' ' + no + ' · ' + co)}&body=${encodeURIComponent(msg)}` : '';
-  const d = modal(tr('إرسال للعميل') + ' · ' + no, `<ol class="small" style="padding-inline-start:20px;margin-top:0"><li>${esc(tr('احفظ المستند PDF من زر «حفظ PDF» (اختر «حفظ بصيغة PDF» في نافذة الطباعة).'))}</li><li>${esc(tr('افتح الواتساب أو البريد برسالة جاهزة، وأرفق ملف PDF.'))}</li></ol>
-    <textarea id="sdm" rows="6" data-nt>${esc(msg)}</textarea>
-    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn" id="sdp">${esc(tr('حفظ PDF'))}</button>
+/* ===== «إرسال للطرف الآخر»: a document (invoice, quote, order, purchase order, statement, progress bill, letter) by WhatsApp or
+   e-mail in the company's own template (0303 msg_templates), with a PDF file made on the device (shared from the phone's share
+   sheet where possible) or a private link that expires (0303 doc_shares). Nothing is sent automatically: the user presses send. ===== */
+async function sendDocDialog({ title, no, party, total, rem, due, printBtn, kind }) {
+  // a print button inside the dialog this one replaces: take its sheet first (the dialog's content is gone afterwards)
+  const pre = printBtn && printBtn.closest && printBtn.closest('#dlg') && typeof docCapture === 'function' ? await docCapture(printBtn).catch(() => null) : null;
+  const getNode = () => pre ? Promise.resolve(pre.cloneNode(true)) : docCapture(printBtn);
+  const co = (S.company || {}).name || '', type = kind || 'invoice', tpl = typeof msgTemplate === 'function' ? await msgTemplate(type).catch(() => null) : null;
+  const facts = { name: party.name || '', no: no || '', amount: total != null ? money(total) : '', remaining: rem != null && rem > 0.001 && rem !== total ? money(rem) : '', due: due || '', company: co, title: title || '', link: '' };
+  const deflt = `${tr('السادة')} ${party.name}${tr('،')}\n${tr('تحية طيبة،')}\n${title} ${tr('رقم')} ${no}${total != null ? ` ${tr('بمبلغ')} ${money(total)}` : ''}${facts.remaining ? ` (${tr('المتبقي')} ${facts.remaining} ${tr('ريال')})` : ''}${due ? `${tr('، تاريخ الاستحقاق')} ${due}` : ''}.\n{link}\n${co}`;
+  const body = () => msgFill(tpl ? tpl.body : deflt, facts), subj = () => tpl && tpl.subject ? msgFill(tpl.subject, facts) : title + ' ' + no + ' · ' + co;
+  const mail = () => party.email ? `mailto:${encodeURIComponent(party.email)}?subject=${encodeURIComponent(subj())}&body=${encodeURIComponent($('#sdm', d).value)}` : '';
+  const d = modal(tr('إرسال للطرف الآخر') + ' · ' + no, `<p class="small muted" style="margin-top:0">${esc(tr('واتساب والبريد لا يحملان مرفقا من المتصفح: أرسل رابطا آمنا ينتهي بعد مدة، أو أنشئ ملف PDF وشاركه من جوالك.'))}</p>
+    <textarea id="sdm" rows="7" data-nt>${esc(body())}</textarea>
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
+      <button type="button" class="btn" id="sdl">${esc(tr('إضافة رابط آمن'))}</button><select id="sdd" style="width:auto" aria-label="${esc(tr('مدة الرابط'))}">${[3, 7, 14, 30].map(n => opt(n, n + ' ' + tr('يوم'), 7)).join('')}</select>
+      <button type="button" class="btn" id="sdf">${esc(tr('ملف PDF'))}</button><button type="button" class="btn" id="sdp">${esc(tr('طباعة'))}</button></div>
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
       <a class="btn wa" id="sdw" target="_blank" rel="noopener" href="#">${esc(tr('واتساب'))}${party.phone ? '' : ' (' + esc(tr('اختر المحادثة')) + ')'}</a>
-      ${mail ? `<a class="btn" id="sdmail" href="${esc(mail)}">${esc(tr('البريد الإلكتروني'))}</a>` : `<span class="small muted">${esc(tr('لا يوجد بريد إلكتروني مسجّل للعميل'))}</span>`}</div>`, {});
-  const upd = () => { $('#sdw', d).href = waUrl(party.phone, $('#sdm', d).value); if ($('#sdmail', d)) $('#sdmail', d).href = mail.replace(/body=[^&]*$/, 'body=' + encodeURIComponent($('#sdm', d).value)); };
+      ${party.email ? `<a class="btn" id="sdmail" href="#">${esc(tr('البريد الإلكتروني'))}</a>` : `<span class="small muted">${esc(tr('لا يوجد بريد إلكتروني مسجّل'))}</span>`}</div>
+    ${tpl ? '' : `<p class="small muted">${esc(tr('تعدّل نص الرسالة لكل نوع مستند ولغة من «إعدادات المنشأة» ← «الرسائل والطباعة».'))}</p>`}`, {});
+  const upd = () => { $('#sdw', d).href = waUrl(party.phone, $('#sdm', d).value); if ($('#sdmail', d)) $('#sdmail', d).href = mail(); };
   $('#sdm', d).oninput = upd; upd();
-  $('#sdp', d).onclick = () => { d.close(); setTimeout(() => printBtn && printBtn.click(), 80); };
+  $('#sdp', d).onclick = () => { d.close(); setTimeout(() => pre ? printWith(pre.cloneNode(true), '@page{size:A4 portrait;margin:12mm}') : printBtn && printBtn.click(), 80); };
+  $('#sdl', d).onclick = ev => busy(ev.target, async () => { try {
+    const node = await getNode(), r = await docShareCreate(node, type, title + ' ' + no, +$('#sdd', d).value);
+    facts.link = tr('رابط المستند') + ': ' + r.url; const ta = $('#sdm', d);
+    const pre = ta.value.replace(/\n?.*https?:\/\/\S+#\/s\/[0-9a-f-]{36}.*$/m, '').trim(); ta.value = pre + '\n' + facts.link;
+    upd(); toast(tr('أُضيف رابط آمن ينتهي بعد') + ' ' + $('#sdd', d).value + ' ' + tr('يوم'));
+  } catch (e) { toast(e.message); } });
+  $('#sdf', d).onclick = ev => busy(ev.target, async () => { try {
+    const node = await getNode(), b = await pdfBlob(node, title + ' ' + no), fname = (title + ' ' + no).replace(/[\\/:*?"<>|]/g, ' ') + '.pdf';
+    const file = typeof File === 'function' ? new File([b], fname, { type: 'application/pdf' }) : null;
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], text: $('#sdm', d).value }).catch(() => {});
+    else anSave(b, fname);
+  } catch (e) { toast(e.message && /طويل/.test(e.message) ? e.message : tr('تعذر إنشاء PDF في هذا المتصفح، استخدم «طباعة» ثم «حفظ بصيغة PDF»')); } });
 }

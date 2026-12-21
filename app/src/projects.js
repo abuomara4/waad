@@ -68,11 +68,12 @@ async function projectForm(p) {
     ${field('تاريخ التسليم', inp('due_date', v.due_date, 'type="date"'))}
     ${p ? field('تاريخ الاستلام الفعلي (التسليم للعميل)', inp('handover_date', v.handover_date, 'type="date"')) + field('فترة ضمان العيوب بالأشهر', inp('defects_months', v.defects_months ?? '', 'type="number" min="0" max="120"'))
       : tpls.length ? field('خطة من قالب', `<select name="tpl"><option value="">${esc(tr('— بدون قالب —'))}</option>${tpls.map(t => opt(t.id, t.name)).join('')}</select>`) : ''}
-    ${field('ملاحظات', `<textarea name="note" rows="2">${esc(v.note || '')}</textarea>`, 'wide')}</div>
+    ${field('ملاحظات', `<textarea name="note" rows="2">${esc(v.note || '')}</textarea>`, 'wide')}${typeof cfFields === 'function' ? cfFields('project', v.custom) : ''}</div>
     <p class="muted small">${esc(tr('يُنشأ للمشروع مركز تكلفة برقمه تلقائيا؛ اختره في فواتير المبيعات والمشتريات وأوامر الشراء والعهد ليُحمَّل عليه.'))}</p>`, {
     wide: true, onOk: async f => {
       const row = { company_id: S.cid, name: f.name, party_id: blank(f.party_id), billing: f.billing, contract_value: blank(f.contract_value), cost_budget: blank(f.cost_budget),
         hourly_rate: blank(f.hourly_rate), manager_id: blank(f.manager_id), location: blank(f.location), retention_pct: +f.retention_pct || 0, retention_base: f.retention_base, advance_recovery_pct: +f.advance_recovery_pct || 0, status: f.status, start_date: blank(f.start_date), due_date: blank(f.due_date), note: blank(f.note) };
+      if (typeof cfCollect === 'function' && cfDefs('project').length) row.custom = cfCollect(f, 'project', p && p.custom);   // 0303
       if (p) Object.assign(row, { handover_date: blank(f.handover_date), defects_months: f.defects_months === '' || f.defects_months == null ? null : +f.defects_months });
       if (p) await db.upd('projects', { id: 'eq.' + p.id }, row); else { const [n] = await db.ins('projects', row); cache.cc = null; if (n && n.id) {
         if (f.tpl) { try { const k = await db.rpc('project_template_apply', { p_project: n.id, p_template: f.tpl }); toast(tr('أُضيفت خطة القالب') + ': ' + k); } catch (e) { toast(e.message); } } else toast(tr('تم الحفظ'));
@@ -109,6 +110,12 @@ async function projectView(page, id) {
   if ($('#pedit', page)) $('#pedit', page).onclick = () => projectForm(p);
   $('#pportal', page).onclick = () => projectPortalBtn(p).catch(e => toast(e.message));
   const body = $('#pbody', page);
+  // 0303: the IT changes and tickets linked to this project (shown only when there are some; errors stay silent)
+  db.rpc('project_it_items', { p_project: id }).then(x => { if (!x || !page.isConnected || (!(x.changes || []).length && !(x.tickets || []).length)) return;
+    const c = document.createElement('div'); c.className = 'card'; c.style.marginTop = '14px';
+    c.innerHTML = `<h2>${esc(tr('أعمال التقنية المرتبطة'))}</h2>${(x.changes || []).map(r => `<div class="small">${esc(tr('تغيير'))} <span class="num">${esc(r.no)}</span> · ${esc(r.title)} <span class="badge">${esc(tr(typeof IT_CHS !== 'undefined' && IT_CHS[r.status] || r.status))}</span></div>`).join('')}
+      ${(x.tickets || []).map(r => `<div class="small">${esc(tr('طلب دعم'))} <span class="num">${esc(r.no)}</span> · ${esc(r.subject)} <span class="badge">${esc(tr(typeof IT_ST !== 'undefined' && IT_ST[r.status] || r.status))}</span></div>`).join('')}`;
+    page.appendChild(c); }).catch(() => {});
 
   if (tab === 'over') {
     body.innerHTML = `<div class="grid" style="margin-bottom:14px">${kpi('قيمة العقد', money(r.contract))}${kpi('المفوتر', money(r.invoiced))}${kpi('المحصّل', money(r.collected))}

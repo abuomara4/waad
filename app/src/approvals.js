@@ -51,9 +51,21 @@ VIEWS['#/docappr'] = async (page, arg, q) => {
 
   if (tab === 'inbox') {
     const rows = await db.rpc('appr_inbox', { p_company: S.cid });
-    box.innerHTML = `<div class="card">${tbl(cols.concat([{ t: 'الخطوة', h: r => `<span class="num">${r.step} / ${r.steps}</span>${r.overdue ? ` <span class="badge bad">${esc(tr('متأخر'))}</span>` : ''}` }]), rows, { onRow: true, empty: 'لا شيء بانتظار اعتمادك' })}</div>`;
+    box.innerHTML = `<div class="card">${rows.length > 1 ? `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><label class="row small" style="gap:4px"><input type="checkbox" id="apall" style="width:auto"> ${esc(tr('تحديد الكل'))}</label><button type="button" class="btn sm pri" id="apmok">${esc(tr('اعتماد المحدد'))}</button><button type="button" class="btn sm danger" id="apmno">${esc(tr('رفض المحدد'))}</button><span class="small muted" id="apmn"></span></div>` : ''}${tbl([{ t: '', h: r => `<input type="checkbox" data-apsel="${esc(r.id)}" style="width:auto" aria-label="${esc(tr('تحديد'))} ${esc(r.no)}">` }].concat(cols).concat([{ t: 'الخطوة', h: r => `<span class="num">${r.step} / ${r.steps}</span>${r.overdue ? ` <span class="badge bad">${esc(tr('متأخر'))}</span>` : ''}` }]), rows, { onRow: true, empty: 'لا شيء بانتظار اعتمادك' })}</div>`;
     bindRows(box, rows, async x => { const [r] = await db.get('appr_requests', { id: 'eq.' + x.id });
       open(r, `<div class="fg">${field('ملاحظة (مطلوبة عند الرفض)', `<textarea id="apnote" rows="2" maxlength="1000"></textarea>`, 'wide')}</div><div class="row" style="gap:8px"><button type="button" class="btn pri" id="apok">${esc(tr('اعتماد'))}</button><button type="button" class="btn danger" id="apno">${esc(tr('رفض'))}</button></div>`); });
+    // 0303: several documents at once (each decided on its own; one refused does not stop the rest)
+    $$('[data-apsel]', box).forEach(c => c.addEventListener('click', ev => ev.stopPropagation()));
+    const sel = () => $$('[data-apsel]', box).filter(c => c.checked).map(c => c.dataset.apsel), cnt = () => { if ($('#apmn', box)) $('#apmn', box).textContent = sel().length ? tr('المحدد') + ': ' + sel().length : ''; };
+    $$('[data-apsel]', box).forEach(c => c.addEventListener('change', cnt));
+    if ($('#apall', box)) $('#apall', box).onchange = ev => { $$('[data-apsel]', box).forEach(c => c.checked = ev.target.checked); cnt(); };
+    const many = async (ok, note) => { const ids = sel(); if (!ids.length) return toast(tr('حدد مستندا واحدا على الأقل'));
+      const r = await db.rpc('appr_act_many', { p_ids: ids, p_ok: ok, p_note: note || null }); toast(tr(ok ? 'اعتُمد' : 'رُفض') + ': ' + r.done + (r.failed.length ? ' · ' + tr('لم يتم') + ': ' + r.failed.map(x => x.no + ' (' + x.error + ')').join('، ') : '')); route(); };
+    if ($('#apmok', box)) $('#apmok', box).onclick = ev => busy(ev.target, () => many(true).catch(e => toast(e.message)));
+    if ($('#apmno', box)) $('#apmno', box).onclick = () => { if (!sel().length) return toast(tr('حدد مستندا واحدا على الأقل'));
+      modal(tr('رفض المحدد'), field('سبب الرفض', inp('r', '', 'required minlength="3" maxlength="1000"')), { ok: tr('رفض'), onOk: async f => many(false, f.r) }); };
+    // a phone alert opens the document itself (#/docappr?appr=<id>)
+    const want = q && q.get && q.get('appr'); if (want) { const x = rows.find(y => y.id === want); if (x) { const tr0 = $(`[data-apsel="${want}"]`, box); if (tr0) tr0.closest('tr').click(); } }
   }
   if (tab === 'mine' || tab === 'log') {
     const rows = await db.get('appr_requests', Object.assign({ company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 300 }, tab === 'mine' ? { maker: 'eq.' + S.session.user.id } : {}));
@@ -62,7 +74,8 @@ VIEWS['#/docappr'] = async (page, arg, q) => {
       open(r, `<div class="row" style="gap:8px;margin-top:10px">${r.status === 'approved' && mine ? `<button type="button" class="btn pri" id="apex">${esc(tr('إصدار المستند'))}</button>` : ''}${['pending', 'approved'].includes(r.status) && mine ? `<button type="button" class="btn" id="apcn">${esc(tr('إلغاء الطلب'))}</button>` : ''}</div>`); });
   }
   if (tab === 'rules') {
-    const [rules, brs] = await Promise.all([db.get('appr_rules', { company_id: 'eq.' + S.cid, order: 'doc_type,min_amount' }), db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => [])]);
+    const [rules, brs, ccs, dps] = await Promise.all([db.get('appr_rules', { company_id: 'eq.' + S.cid, order: 'doc_type,min_amount' }), db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => []),
+      db.get('cost_centers', { company_id: 'eq.' + S.cid, select: 'id,code,name', order: 'code' }).catch(() => []), db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => [])]);
     const ppl = mem.filter(m => m.role !== 'employee');
     // one step: a role, one person, a group (any one / everyone) or the maker's managers
     const kindOf = s => !s ? '' : s.manager ? 'mgr:' + s.manager : (s.users && s.users.length > 1) || s.mode === 'all' ? 'group' : s.role || (s.roles && s.roles.length === 1 && !(s.users || []).length) ? 'role:' + (s.role || s.roles[0]) : (s.user || (s.users || [])[0]) ? 'user:' + (s.user || s.users[0]) : '';
@@ -82,20 +95,22 @@ VIEWS['#/docappr'] = async (page, arg, q) => {
         ${field('يحتاج اعتمادا إذا زاد المبلغ عن', inp('min', r ? r.min_amount : 0, 'type="number" min="0" step="0.01" required'))}
         ${!tierOn('riyada') ? `<p class="note small wide">${esc(tr('مسار الاعتماد حسب الفرع، والتصعيد، ومجموعات الأشخاص، والمدير المباشر في باقة «ريادة» وما فوقها.'))}</p>` : ''}
         ${brs.length && tierOn('riyada') ? field('الفرع', `<select name="br"><option value="">${esc(tr('كل الفروع'))}</option>${brs.map(b => opt(b.id, b.name, r ? r.branch_id : '')).join('')}</select>`) : ''}
+        ${tierOn('riyada') && ccs.length ? field('مركز التكلفة', `<select name="cc"><option value="">${esc(tr('كل المراكز'))}</option>${ccs.map(c => opt(c.id, c.code + ' · ' + c.name, r ? r.cost_center_id : '')).join('')}</select>`) : ''}
+        ${tierOn('riyada') ? field('قسم مقدم الطلب', `<select name="dp"><option value="">${esc(tr('كل الأقسام'))}</option>${dps.map(c => opt(c.id, c.name, r ? r.department_id : '')).join('')}</select>`) + field('العملة', inp('cur', r && r.currency || '', 'maxlength="3" dir="ltr" placeholder="' + esc(tr('كل العملات')) + '" style="text-transform:uppercase"')) : ''}
         ${tierOn('riyada') ? field('التصعيد إذا تأخر الاعتماد (ساعات)', inp('esc', r && r.escalate_hours || '', 'type="number" min="1" max="720" placeholder="' + esc(tr('بلا تصعيد')) + '"')) : ''}
         <div class="wide"><h3>${esc(tr('خطوات الاعتماد بالترتيب'))}</h3>${[0, 1, 2, 3, 4].map(i => stepRow(i, r && r.steps[i])).join('')}
           <p class="muted small">${esc(tr('لا يعتمد أحد طلبه بنفسه، ولا يعتمد الشخص خطوتين في الطلب نفسه. المالك يستطيع الاعتماد في أي خطوة. المعتمد في إجازة يغطيه من فوّضه في «تفويض الاعتماد». بعد ساعات التصعيد يستطيع مدير النظام الاعتماد.'))}</p></div>
         ${r ? field('الحالة', `<select name="act">${opt('true', tr('مفعلة'), String(r.active))}${opt('false', tr('موقوفة'), String(r.active))}</select>`) : ''}${field('ملاحظة', inp('note', r ? r.note || '' : '', 'maxlength="500"'), 'wide')}</div>`,
       async f => { const steps = readSteps($('#dlg'));
         if (!steps.length) throw new Error(tr('اختر خطوة واحدة على الأقل'));
-        const row = { doc_type: f.dt, min_amount: +f.min || 0, steps, note: blank(f.note), branch_id: blank(f.br), escalate_hours: blank(f.esc) };
+        const row = { doc_type: f.dt, min_amount: +f.min || 0, steps, note: blank(f.note), branch_id: blank(f.br), escalate_hours: blank(f.esc), cost_center_id: blank(f.cc), department_id: blank(f.dp), currency: blank((f.cur || '').trim().toUpperCase()) };
         if (r) await db.upd('appr_rules', { id: 'eq.' + r.id }, Object.assign(row, { active: f.act === 'true' })); else await db.ins('appr_rules', Object.assign(row, { company_id: S.cid })); }, { wide: true });
       $$('#dlg [data-k]').forEach(s => s.onchange = () => { $('[data-g]', s.closest('.apst')).hidden = s.value !== 'group'; }); return d; };
     const desc = s => s.manager ? (s.manager === 1 ? tr('المدير المباشر') : tr('المدراء حتى المستوى') + ' ' + s.manager) : s.users && s.users.length > 1
       ? s.users.map(u => (mem.find(m => m.user_id === u) || {}).name || '?').join(s.mode === 'all' ? ' + ' : ' / ') + ` (${tr(s.mode === 'all' ? 'الجميع' : 'أي واحد')})` : apStep(s.roles ? { role: s.roles[0], user: (s.users || [])[0] } : s, mem);
     box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('قواعد الاعتماد'))}</h2>${admin ? `<button class="btn pri" id="aprn">${esc(tr('+ قاعدة'))}</button>` : ''}</div>
       <p class="muted small" style="margin-top:0">${esc(tr('عند تجاوز المبلغ تُطبق قاعدة الفرع أولا ثم القاعدة ذات الحد الأعلى. لا تشمل مبيعات نقاط البيع والأرصدة الافتتاحية ودفعات الموردين المجمعة (لها اعتمادها). يمكن توليد القواعد من جدول الصلاحيات في «الحوكمة».'))}</p>
-      ${tbl([{ t: 'المستند', h: r => esc(tr(AP_TYPES[r.doc_type])) + (r.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`) + (r.branch_id ? `<div class="small muted">${esc((brs.find(b => b.id === r.branch_id) || {}).name || '')}</div>` : '') },
+      ${tbl([{ t: 'المستند', h: r => esc(tr(AP_TYPES[r.doc_type])) + (r.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`) + (r.branch_id ? `<div class="small muted">${esc((brs.find(b => b.id === r.branch_id) || {}).name || '')}</div>` : '') + [r.cost_center_id && tr('مركز التكلفة') + ': ' + ((ccs.find(c => c.id === r.cost_center_id) || {}).name || ''), r.department_id && tr('القسم') + ': ' + ((dps.find(c => c.id === r.department_id) || {}).name || ''), r.currency && tr('العملة') + ': ' + r.currency].filter(Boolean).map(x => `<div class="small muted">${esc(x)}</div>`).join('') },
         { t: 'إذا زاد عن', r: 1, h: r => money(r.min_amount) },
         { t: 'الخطوات', h: r => r.steps.map((s, i) => `<span class="num">${i + 1}.</span> ${esc(s.label ? s.label + ': ' : '')}${esc(desc(s))}`).join(' ← ') + (r.escalate_hours ? `<div class="small muted">${esc(tr('تصعيد بعد'))} <span class="num">${r.escalate_hours}</span> ${esc(tr('ساعة'))}</div>` : '') }],
         rules, { onRow: admin, empty: 'لا توجد قواعد اعتماد' })}</div>`;
