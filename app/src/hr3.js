@@ -65,7 +65,7 @@ const NB = { '3-3': ['نجم المستقبل', 'جهّزه للترقية وا�
   '3-1': ['محترف موثوق', 'قدّره واستفد من خبرته'], '2-1': ['مساهم ثابت', 'حافظ على أدائه'], '1-1': ['يحتاج مراجعة', 'خطة تحسين أداء واضحة'] };
 VIEWS['#/ninebox'] = async (page, arg, q) => {
   const hr = isHR() || has('owner', 'admin');
-  if (!hr && !has('manager') && !S.emp) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
+  if (!hr && !isMgr() && !S.emp) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const per = (q && q.get('y')) || today().slice(0, 4);
   const [rows, em] = await Promise.all([db.get('talent_grid', { company_id: 'eq.' + S.cid, period: 'eq.' + per }), employeesMap(true)]);
   const emps = Object.values(em).filter(e => (!e.end_date || e.end_date >= today()) && (hr || (e.manager_id === S.emp && e.id !== S.emp)));

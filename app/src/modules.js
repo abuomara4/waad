@@ -307,10 +307,10 @@ VIEWS['#/insurance'] = async page => {
       ${field('الموظف', `<select name="employee_id" ${m ? 'disabled' : ''}>${emps.map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', m && m.employee_id)).join('')}</select>`)}
       ${field('المؤمَّن عليه', `<select name="relation" id="irel" ${m ? 'disabled' : ''}>${Object.entries(REL).map(([k, t]) => opt(k, tr(t), m ? m.relation : 'self')).join('')}</select>`)}
       <div id="idep" class="wide fg" ${m && m.relation !== 'self' ? '' : 'hidden'}>${field('اسم التابع', inp('name', m && m.name))}${field('تاريخ الميلاد', `<input type="date" name="birth_date" value="${esc(m && m.birth_date || '')}">`)}${field('رقم الهوية/الإقامة', inp('id_no', m && m.id_no, 'dir="ltr" maxlength="10"'))}</div>
-      ${field('الفئة', inp('class', m ? m.class : 'B', 'maxlength="10"'))}${field('رقم العضوية', inp('member_no', m && m.member_no, 'dir="ltr"'))}${field('القسط السنوي', inp('premium', m && m.premium, 'type="number" min="0" step="0.01"'))}
+      ${field('الفئة', inp('class', m ? m.class : '', 'maxlength="10" placeholder="' + esc(tr('حسب درجته الوظيفية')) + '"'))}${field('رقم العضوية', inp('member_no', m && m.member_no, 'dir="ltr"'))}${field('القسط السنوي', inp('premium', m && m.premium, 'type="number" min="0" step="0.01"'))}
       ${field('بداية التغطية', `<input type="date" name="start" value="${esc(m ? m.start_date : today())}">`)}${m ? field('الحالة', `<select name="status">${opt('active', tr('سارية'), m.status)}${opt('removed', tr('إلغاء التغطية'), m.status)}</select>`) : ''}</div>`, {
     wide: true, onOk: async f => {
-      const row = { class: f.class || 'B', member_no: blank(f.member_no), premium: f.premium === '' ? null : +f.premium, start_date: f.start, name: blank(f.name), birth_date: blank(f.birth_date), id_no: blank(f.id_no) };
+      const row = { class: f.class || (m ? 'B' : null), member_no: blank(f.member_no), premium: f.premium === '' ? null : +f.premium, start_date: f.start, name: blank(f.name), birth_date: blank(f.birth_date), id_no: blank(f.id_no) };
       if (m) { row.status = f.status; await db.upd('insurance_members', { id: 'eq.' + m.id }, row); }
       else await db.ins('insurance_members', Object.assign(row, { company_id: S.cid, policy_id: f.policy_id, employee_id: f.employee_id, relation: f.relation }));
       toast(tr('تم الحفظ')); route(); } });
@@ -324,7 +324,7 @@ VIEWS['#/insurance'] = async page => {
 /* ================= HR: annual training plan ================= */
 const TP_ST = { planned: ['مخطط', 'wait'], in_progress: ['قيد التنفيذ', 'info'], done: ['منفّذ', 'ok'], cancelled: ['ملغى', 'bad'] };
 VIEWS['#/trainplan'] = async (page, arg, q) => {
-  if (!(isHR() || has('finance') || has('manager') || hrCan('hr_train'))) { page.innerHTML = '<div class="note">غير مصرح</div>'; return; }
+  if (!(isHR() || has('finance', 'manager') || hrCan('hr_train'))) { page.innerHTML = '<div class="note">غير مصرح</div>'; return; }
   const y = +(q && q.get('y')) || new Date().getFullYear();
   const [rows, [sm], deps, trs] = await Promise.all([db.get('training_plans', { company_id: 'eq.' + S.cid, year: 'eq.' + y, order: 'quarter,title' }), db.rpc('training_plan_summary', { p_company: S.cid, p_year: y }),
     db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('trainings', { company_id: 'eq.' + S.cid, order: 'start_date.desc', select: 'id,title,start_date,cost' })]);

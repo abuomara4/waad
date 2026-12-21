@@ -443,7 +443,7 @@ async function paymentForm({ dir, party, doc, amount }) {
 const SRC = { manual: 'يدوي', reversal: 'عكس', sales: 'مبيعات', purchase: 'مشتريات', receipt: 'قبض', payment: 'صرف', stock: 'مخزون', payroll: 'رواتب', payroll_pay: 'صرف رواتب', advance: 'سلفة', expense: 'مصروفات', opening: 'افتتاحي', sales_return: 'مرتجع مبيعات', purchase_return: 'مرتجع مشتريات', asset: 'أصول ثابتة', depreciation: 'إهلاك', trip: 'بدل انتداب', cheque: 'شيكات', closing: 'إقفال السنة', petty: 'عهدة نقدية', vehicle: 'سيارات', prepaid: 'مصروف مقدم', bank: 'كشف البنك', loan: 'قرض', guarantee: 'خطاب ضمان', zakat: 'زكاة',
   // every other source the books allow (0233 journal_entries_source_check): the trial found «landed» and «project» in English
   project: 'مشاريع', pos: 'نقاط البيع', production: 'تصنيع', landed: 'تكاليف محمّلة', deferred: 'إيراد مؤجل', wht: 'ضريبة استقطاع', fx: 'فروق عملة', allocation: 'توزيع تكاليف',
-  loyalty: 'برنامج الولاء', leave_prov: 'مخصص الإجازات', lease: 'عقود الإيجار', giftcard: 'بطاقات الهدايا', contract: 'العقود', ecl: 'مخصص خسائر ائتمانية', inv_wd: 'شطب مخزون', legal: 'الشؤون القانونية' };
+  loyalty: 'برنامج الولاء', leave_prov: 'مخصص الإجازات', gov_fee: 'رسوم حكومية للموظفين', lease: 'عقود الإيجار', giftcard: 'بطاقات الهدايا', contract: 'العقود', ecl: 'مخصص خسائر ائتمانية', inv_wd: 'شطب مخزون', legal: 'الشؤون القانونية' };
 VIEWS['#/journal'] = async (page, arg, q) => {
   const jf = q.get('from') || '', jt0 = q.get('to') || '', js = q.get('src') || '';   // filters: a date range and the source
   const jq = Object.assign(C(), { order: 'date.desc,created_at.desc', limit: 500 }); if (jf && jt0) jq.and = `(date.gte.${jf},date.lte.${jt0})`; else if (jf) jq.date = 'gte.' + jf; else if (jt0) jq.date = 'lte.' + jt0; if (js) jq.source = 'eq.' + js;

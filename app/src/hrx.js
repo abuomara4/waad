@@ -250,7 +250,7 @@ async function hxBonus(page, id) {
 const HX_PIP = { draft: ['مسودة', 'wait'], active: ['قائمة', 'info'], extended: ['ممددة', 'wait'], completed: ['أتمّها بنجاح', 'ok'], failed: ['لم تتحقق', 'bad'], cancelled: ['ملغاة', ''] };
 const HX_PROG = { on_track: ['على المسار', 'ok'], at_risk: ['معرّض للتأخر', 'wait'], off_track: ['خارج المسار', 'bad'] };
 VIEWS['#/pip'] = async (page, arg) => {
-  if (!(isHR() || hrCan('hr_disc') || has('manager'))) return hxNo(page);
+  if (!(isHR() || hrCan('hr_disc') || isMgr())) return hxNo(page);
   const [list, em] = await Promise.all([hxGet('pip_plans', { order: 'created_at.desc' }), employeesMap()]), hr = isHR() || hrCan('hr_disc');
   if (arg) {
     const p = list.find(x => x.id === arg); if (!p) { page.innerHTML = `<div class="err">${esc(tr('غير موجود'))}</div>`; return; }
@@ -292,7 +292,7 @@ function hxPipBox(p, em) {
 const HX_IDP = { planned: ['مخطط', 'info'], in_progress: ['جارٍ', 'wait'], done: ['منجز', 'ok'], cancelled: ['ملغى', ''] };
 const HX_ACT = { course: 'دورة إلكترونية', training: 'تدريب', project: 'مشروع أو مهمة', mentoring: 'توجيه وإرشاد', reading: 'قراءة', other: 'أخرى' };
 VIEWS['#/idp'] = async (page, arg, q) => {
-  if (!(isHR() || hrCan('hr_train') || has('manager'))) return hxNo(page);
+  if (!(isHR() || hrCan('hr_train') || isMgr())) return hxNo(page);
   const y = hxYear(q), t = (q && q.get('t')) || 'plans', base = '#/idp?y=' + y;
   const head = hxHead('خطط التطوير وأثر التدريب', 'خطة تطوير فردية من فجوات الجدارات والتقييم، وتحليل الاحتياج التدريبي على مستوى المنشأة، وأثر التدريب (رضا المتدرب، الاختبار القبلي والبعدي، الأثر على الأداء)، وتكلفة التدريب لكل موظف مقابل الميزانية.') +
     `<form id="iyf" class="row" style="gap:6px;margin-bottom:8px"><input type="number" name="y" value="${y}" min="2020" max="2100" style="width:90px" aria-label="${esc(tr('السنة'))}"><button class="btn">${esc(tr('عرض'))}</button></form>` +
@@ -328,7 +328,7 @@ VIEWS['#/idp'] = async (page, arg, q) => {
   }
   const [items, em, comps, courses, trs] = await Promise.all([hxGet('idp_items', { year: 'eq.' + y, order: 'created_at.desc' }), employeesMap(), hxGet('competencies', { select: 'id,name', order: 'name' }),
     hxGet('courses', { active: 'eq.true', select: 'id,title', order: 'title' }), hxGet('trainings', { select: 'id,title,start_date', order: 'start_date.desc', limit: 200 })]);
-  const cm = Object.fromEntries(comps.map(c => [c.id, c.name])), can0 = isHR() || hrCan('hr_train') || has('manager');
+  const cm = Object.fromEntries(comps.map(c => [c.id, c.name])), can0 = isHR() || hrCan('hr_train') || isMgr();
   page.innerHTML = head + `<div class="row" style="gap:8px;margin-bottom:8px">${can0 ? hxBtn('idn', 'بند تطوير جديد', 'pri') + hxBtn('ids', 'اقتراح من الفجوات') : ''}</div>
     <div class="card" id="idt">${tbl([{ t: 'الموظف', h: i => hxEmp(em[i.employee_id]) }, { t: 'الجدارة', h: i => esc(cm[i.competency_id] || '—') }, { t: 'الإجراء', h: i => esc(tr(HX_ACT[i.action] || i.action)) + ': ' + esc(i.title || '') },
       { t: 'الموعد', h: i => fdate(i.due_on) }, { t: 'الحالة', h: i => hxB(HX_IDP, i.status) }], items, { onRow: can0, empty: 'لا توجد خطط تطوير لهذه السنة' })}</div>`;
@@ -747,7 +747,9 @@ VIEWS['#/hadaf'] = async page => {
       hr ? hxBtn('hdn', 'تسجيل دعم', 'pri') : '') +
     hxKpi([['برامج قائمة', rows.filter(r => r.status === 'active').length], ['الدعم الشهري', rows.filter(r => r.status === 'active').reduce((s, r) => s + n0(r.monthly), 0), 1],
       ['مطالب به ولم يُستلم', rows.reduce((s, r) => s + n0(r.outstanding), 0), 1], ['ينتهي خلال 60 يوما', rows.filter(r => r.ending_soon).length]]) +
-    `<div class="card" id="hdt">${tbl([{ t: 'المدعوم', h: r => esc(r.who || '') + `<div class="muted small">${esc(tr(HX_PRG[r.program] || r.program))}${r.ref_no ? ' · <span class="num">' + esc(r.ref_no) + '</span>' : ''}</div>` },
+    `<div class="card"><h2>${esc(tr('حالة الأرقام الافتراضية'))}</h2><div class="row small" style="gap:8px;flex-wrap:wrap">${[['ok', 'دعم التوظيف: 30% وحد 3,000 ريال و24 شهرا (من صفحة الصندوق)'], ['ok', 'تمهير: مكافأة 3,000 ريال ومن 3 إلى 6 أشهر (من صفحة الصندوق)'], ['wait', 'تمهير: نسبة الحضور 75% (للتحقق)'], ['wait', 'أي برنامج أو اتفاقية أخرى: تدخلها من اتفاقيتك مع الصندوق (للتحقق)']].map(([c, t]) => `<span class="badge ${c}">${esc(tr(c === 'ok' ? 'من المصدر' : 'للتحقق'))}</span> <span>${esc(tr(t))}</span>`).join('')}</div>
+      <p class="muted small">${esc(tr('راجع شروط البرنامج في حسابك لدى الصندوق قبل كل مطالبة، فالشروط تتغير.'))}</p></div>
+    <div class="card" id="hdt">${tbl([{ t: 'المدعوم', h: r => esc(r.who || '') + `<div class="muted small">${esc(tr(HX_PRG[r.program] || r.program))}${r.ref_no ? ' · <span class="num">' + esc(r.ref_no) + '</span>' : ''}</div>` },
       { t: 'المدة', h: r => `<span class="num">${fdate(r.start_on)} – ${fdate(r.end_on)}</span>` }, { t: 'الدعم الشهري', r: 1, h: r => (r.monthly == null ? '—' : money(r.monthly)) + (r.program === 'hadaf_wage' && r.wage != null && !HRC.hadafEligible(r.wage) ? ` <span class="badge wait" title="${esc(tr('الأجر المؤهل لدعم التوظيف من 4,000 إلى 15,000 ريال'))}">${esc(tr('خارج نطاق الأجر المؤهل'))}</span>` : '') },
       { t: 'التكلفة الفعلية', r: 1, h: r => r.net_cost == null ? '—' : money(r.net_cost) }, { t: 'المطالب / المستلم', r: 1, h: r => money(r.claimed) + ' / ' + money(r.received) }, { t: 'الحالة', h: r => hxB(HX_SPS, r.status) + (r.ending_soon ? ` <span class="badge wait">${esc(tr('ينتهي قريبا'))}</span>` : '') }],
       rows, { onRow: true, empty: 'لا توجد برامج دعم مسجلة' })}</div>
@@ -820,7 +822,7 @@ VIEWS['#/hranalytics'] = async (page, arg, q) => {
 /* ======================= pulse surveys: recurrence, heat map by department, action plans ======================= */
 const HX_SA = { open: ['مفتوح', 'wait'], in_progress: ['جارٍ', 'info'], done: ['منجز', 'ok'] };
 VIEWS['#/pulse'] = async (page, arg) => {
-  const me = S.myEmp && S.myEmp.id, mgr = has('manager');
+  const me = S.myEmp && S.myEmp.id, mgr = isMgr();
   if (!(isHR() || hrCan('hr_ann') || mgr)) return hxNo(page);
   const can0 = isHR() || hrCan('hr_ann');
   const [svs, acts, ds, em] = await Promise.all([can0 ? hxGet('surveys', { order: 'created_at.desc', limit: 100, select: 'id,title,status,repeat,next_on,series_id,kind,anonymous' }) : [], hxGet('survey_actions', { order: 'created_at.desc' }), hxDepts(), employeesMap()]);

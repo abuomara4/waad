@@ -113,7 +113,7 @@ function bindClock(page) {
 
 /* ---------- HR / managers ---------- */
 VIEWS['#/att'] = async (page, arg) => {
-  if (!isHR() && !has('manager', 'finance') && !hrCan('hr_att')) { page.innerHTML = '<div class="note">هذه الصفحة للموارد البشرية.</div>'; return; }
+  if (!isHR() && !isMgr() && !has('finance') && !hrCan('hr_att')) { page.innerHTML = '<div class="note">هذه الصفحة للموارد البشرية.</div>'; return; }
   const [tab, sub] = String(arg || 'today').split('/');
   const tabs = [['today', 'اليوم'], ['month', 'الكشف الشهري']].concat(isHR() ? [['device', 'جهاز البصمة'], ['settings', 'الإعدادات']] : []);
   page.innerHTML = `<div class="head"><div><h1>الحضور والانصراف</h1><div class="muted">${attOn() ? 'مفعّل منذ <span class="num">' + fdate(S.company.att_start) + '</span>' : 'غير مفعّل'}</div></div></div>
@@ -197,6 +197,9 @@ function attEdit(r, em) {
 }
 
 /* ---------- settings: sites, shifts, holidays ---------- */
+// which branches a holiday applies to: none ticked = every branch (a branch abroad follows its own country's holidays)
+const holBranches = (brs, ids) => `<div class="wide" style="margin:8px 0"><b class="small">${esc(tr('الفروع التي تنطبق عليها العطلة (بلا اختيار = كل الفروع)'))}</b><div class="row" style="gap:10px;flex-wrap:wrap">${brs.map(b => `<label class="row small" style="gap:4px"><input type="checkbox" name="hb_${esc(b.id)}" style="width:auto"${(ids || []).includes(b.id) ? ' checked' : ''}> ${esc(brName(b))}</label>`).join('')}</div></div>`;
+const holPicked = (f, brs) => { const x = brs.filter(b => f['hb_' + b.id]).map(b => b.id); return x.length && x.length < brs.length ? x : null; };
 async function attSettings(box) {
   const [sites, shifts, hols] = await Promise.all([db.get('work_sites', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('shifts', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('holidays', { company_id: 'eq.' + S.cid, order: 'day.desc' })]);
   const c = S.company;
@@ -271,7 +274,9 @@ async function attSettings(box) {
   $('#ns', box).onclick = () => siteForm(null); bindRows(stbl, sites, siteForm);
   if (shiftAgain) { shiftAgain = false; shiftForm(null); }
   $('#nsh', box).onclick = () => shiftForm(null); bindRows(shtbl, shifts, shiftForm);
-  bindRows(htbl, hols, h => confirmBox('حذف العطلة', h.name + ' · ' + h.day, 'حذف').then(ok => ok && db.del('holidays', { company_id: 'eq.' + S.cid, day: 'eq.' + h.day }).then(route).catch(e => toast(e.message))));
+  const hbr = await branchesList().catch(() => []);
+  bindRows(htbl, hols, h => hbr.length > 1 ? modal(h.name + ' · ' + h.day, holBranches(hbr, h.branch_ids) + `<button type="button" class="btn sm danger" id="hdel">${esc(tr('حذف العطلة'))}</button>`,
+    { onOk: async f => { await db.upd('holidays', { company_id: 'eq.' + S.cid, day: 'eq.' + h.day }, { branch_ids: holPicked(f, hbr) }); route(); } }) && ($('#hdel').onclick = async () => { try { await db.del('holidays', { company_id: 'eq.' + S.cid, day: 'eq.' + h.day }); $('#dlg').close(); route(); } catch (e) { toast(e.message); } }) : confirmBox('حذف العطلة', h.name + ' · ' + h.day, 'حذف').then(ok => ok && db.del('holidays', { company_id: 'eq.' + S.cid, day: 'eq.' + h.day }).then(route).catch(e => toast(e.message))));
   const dayList = (from, to) => { const out = []; for (let d = new Date(from + 'T12:00:00Z'); d.toISOString().slice(0, 10) <= to && out.length < 15; d = new Date(d.getTime() + 864e5)) out.push(d.toISOString().slice(0, 10)); return out; };
   const nextDay = d => new Date(new Date(d + 'T12:00:00Z').getTime() + 864e5).toISOString().slice(0, 10);
   // Reg. Art. 24(1): a holiday on the weekly rest day is compensated with an equal day before or after the holiday
@@ -291,10 +296,10 @@ async function attSettings(box) {
         if (add.length) await db.ins('holidays', add); } });
     $('#dlg').addEventListener('close', () => route(), { once: true });
   };
-  $('#nh', box).onclick = () => modal('عطلة رسمية', `<div class="fg">${field('من', `<input type="date" name="f" value="${rToday()}">`)}${field('إلى', `<input type="date" name="t">`)}${field('الاسم', inp('n', '', 'placeholder="مثال: عيد الفطر"'))}${enF('ne', '', undefined)}</div>
+  $('#nh', box).onclick = () => modal('عطلة رسمية', `<div class="fg">${field('من', `<input type="date" name="f" value="${rToday()}">`)}${field('إلى', `<input type="date" name="t">`)}${field('الاسم', inp('n', '', 'placeholder="مثال: عيد الفطر"'))}${enF('ne', '', undefined)}</div>${hbr.length > 1 ? holBranches(hbr, null) : ''}
     <p class="muted small">عيد الفطر 4 أيام تبدأ من اليوم التالي لـ29 رمضان، وعيد الأضحى 4 أيام تبدأ من يوم عرفة (م24 من اللائحة التنفيذية).</p>`, {
     onOk: async f => { if ((f.n || '').trim().length < 2) throw new Error('أدخل اسم العطلة'); const to = f.t || f.f; if (to < f.f) throw new Error('تاريخ النهاية قبل البداية');
-      setTimeout(() => addHolidays(dayList(f.f, to).map(day => ({ day, name: f.n.trim(), name_en: blank((f.ne || '').trim()) }))).catch(e => toast(e.message)), 0); } });
+      setTimeout(() => addHolidays(dayList(f.f, to).map(day => ({ day, name: f.n.trim(), name_en: blank((f.ne || '').trim()), branch_ids: holPicked(f, hbr) }))).catch(e => toast(e.message)), 0); } });
   // 0303: the two Eid holidays suggested from the Umm al-Qura calendar (art. 24: four days each), to check against the official announcement
   $('#neid', box).onclick = () => { const y = +rToday().slice(0, 4), have = new Set(hols.map(h => h.day));
     const list = [y, y + 1].flatMap(g => PP.eidStarts(g)).filter(e => e.start >= rToday() || PP.addDay(e.start, 3) >= rToday()).slice(0, 4);
@@ -310,14 +315,17 @@ async function attSettings(box) {
 
 /* ===== team leave calendar: who is off when (HR: everyone, manager: own team) ===== */
 VIEWS['#/leavecal'] = async (page, arg, q) => {
-  if (!isHR() && !has('manager') && !hrCan('hr_att')) { page.innerHTML = '<div class="note">هذه الصفحة للموارد البشرية والمدراء.</div>'; return; }
+  if (!isHR() && !isMgr() && !hrCan('hr_att')) { page.innerHTML = '<div class="note">هذه الصفحة للموارد البشرية والمدراء.</div>'; return; }
   const m = /^\d{4}-\d{2}$/.test(q.get('m') || '') ? q.get('m') : today().slice(0, 7);
   const [y, mo] = m.split('-').map(Number), nd = new Date(y, mo, 0).getDate(), ms = m + '-01', me = m + '-' + String(nd).padStart(2, '0');
   const shiftM = (k) => { const d = new Date(y, mo - 1 + k, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
-  const [em, reqs, hols, shifts, lt] = await Promise.all([employeesMap(true), db.get('requests', { company_id: 'eq.' + S.cid, kind: 'eq.leave', status: 'in.(approved,pending)', from_date: 'lte.' + me, to_date: 'gte.' + ms }),
+  const wide = isHR() || hrCan('hr_att'), tree = wide ? null : await db.rpc('team_leave', { p_company: S.cid, p_from: ms, p_to: me });
+  const [em, reqs0, hols, shifts, lt] = await Promise.all([employeesMap(true), db.get('requests', { company_id: 'eq.' + S.cid, kind: 'eq.leave', status: 'in.(approved,pending)', from_date: 'lte.' + me, to_date: 'gte.' + ms }),
     db.get('holidays', { company_id: 'eq.' + S.cid, day: 'gte.' + ms }).catch(() => []), db.get('shifts', { company_id: 'eq.' + S.cid, is_default: 'eq.true' }).catch(() => []), LEAVE_TYPES()]);
   const ltn = {}; lt.forEach(l => ltn[l.code] = l.name_ar);
-  const team = Object.values(em).filter(e => (isHR() || e.manager_id === S.emp) && e.hire_date <= me && (!e.end_date || e.end_date >= ms));
+  const reqs = tree ? tree.flatMap(t => t.leaves) : reqs0; ltn.leave = tr('إجازة');
+  const lvls = tree ? Math.max(1, ...tree.map(t => t.lvl)) : 1, deep = lvls > 1 && q.get('lv') !== '1';
+  const team = (tree ? tree.filter(t => deep || t.lvl === 1) : Object.values(em)).filter(e => e.hire_date <= me && (!e.end_date || e.end_date >= ms));
   const wd = (shifts[0] || {}).work_days || [0, 1, 2, 3, 4];
   const hol = {}; hols.filter(h => h.day <= me).forEach(h => hol[h.day] = h.name);
   const days = Array.from({ length: nd }, (_, i) => { const d = m + '-' + String(i + 1).padStart(2, '0'); return { d, n: i + 1, dow: new Date(d + 'T12:00:00').getDay() }; });
@@ -328,11 +336,12 @@ VIEWS['#/leavecal'] = async (page, arg, q) => {
   // a big team (over 60; 5,000 employees drew 166,169 elements) sees by default only who has a leave this month; «كل الموظفين» and a department narrow it
   const all = q.has('all') ? q.get('all') === '1' : team.length <= 60, dep = q.get('dep') || '', deps = isHR() ? await db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => []) : [];
   const shown = team.filter(e => (all || byEmp[e.id]) && (!dep || e.department_id === dep)), LIM = 300, more = all && shown.length > LIM && q.get('n') !== 'all';
-  const qs = (o) => { const u = new URLSearchParams({ m }); const v = Object.assign({ all: all ? '1' : '0', dep }, o); Object.entries(v).forEach(([k, x]) => x && u.set(k, x)); return '#/leavecal?' + u; };
+  const qs = (o) => { const u = new URLSearchParams({ m }); const v = Object.assign({ all: all ? '1' : '0', dep, lv: q.get('lv') || '' }, o); Object.entries(v).forEach(([k, x]) => x && u.set(k, x)); return '#/leavecal?' + u; };
   const ab = d => { const r = cell(d.e, d.x.d); return r ? `<td class="lc ${r.status === 'approved' ? 'on' : 'pend'}" title="${esc((ltn[r.sub] || 'إجازة') + ' · ' + r.from_date + ' → ' + r.to_date + (r.status === 'pending' ? ' · بانتظار الاعتماد' : ''))}"></td>` : `<td class="lc${hol[d.x.d] ? ' hol' : !wd.includes(d.x.dow) ? ' off' : ''}"></td>`; };
   page.innerHTML = `<div class="head"><div><h1>تقويم الإجازات</h1><div class="muted">${isHR() ? 'كل الموظفين' : 'فريقك'} · الإجازات المعتمدة وتحت الاعتماد</div></div>
       <div class="row"><a class="btn sm" href="#/leavecal?m=${shiftM(-1)}">→ السابق</a><b class="num">${m}</b><a class="btn sm" href="#/leavecal?m=${shiftM(1)}">التالي ←</a></div></div>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><a class="btn sm${all ? '' : ' pri'}" href="${qs({ all: '0' })}">${esc(tr('من لديهم إجازة هذا الشهر'))}</a><a class="btn sm${all ? ' pri' : ''}" href="${qs({ all: '1' })}">${esc(tr('كل الموظفين'))}</a>
+      ${lvls > 1 ? `<a class="btn sm${deep ? ' pri' : ''}" href="${qs({ lv: '' })}">${esc(tr('كل المستويات تحتي'))}</a><a class="btn sm${deep ? '' : ' pri'}" href="${qs({ lv: '1' })}">${esc(tr('المرؤوسون المباشرون'))}</a>` : ''}
       ${deps.length ? `<select id="lcdep" style="width:auto" aria-label="${esc(tr('القسم'))}"><option value="">${esc(tr('كل الأقسام'))}</option>${deps.map(d => opt(d.id, d.name, dep)).join('')}</select>` : ''}
       <span class="small muted"><span class="num">${shown.length}</span> ${esc(tr('من'))} <span class="num">${team.length}</span></span></div>
     ${team.length && !shown.length ? `<div class="note">${esc(tr('لا أحد في إجازة خلال هذا الشهر.'))}</div>` : ''}

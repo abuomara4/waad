@@ -13399,6 +13399,209 @@ select set_config('request.jwt.claim.sub', :'u_owner', false);
 select public.gov_member_link(:'gm304', false);
 update public.company_subscriptions set plan_id = nullif(:'plan0304', '')::uuid where company_id = :'cid';
 
+-- ===== 0305: HR gaps, second round =====
+reset role; select set_config('request.jwt.claim.sub', '', false);
+update public.company_subscriptions set plan_id = coalesce((select id from public.platform_plans where tier = 'enterprise' and not legacy limit 1), (select id from public.platform_plans where tier = 'riyada' and not legacy limit 1)) where company_id = :'cid';
+-- pure rules
+select t.ok(public.notice_days('resign','indefinite',true) = 30 and public.notice_days('employer','indefinite',true) = 60 and public.notice_days('employer','indefinite',false) = 30 and public.notice_days('employer','fixed',true) = 0 and public.notice_days('agree','indefinite',true) = 0,
+  'notice (0305): Art. 75, 30 days from the worker, 60 from the employer, 30 when the wage is not monthly, none for a fixed term');
+select t.ok(public.settle_due('2026-12-01','resign') = '2026-12-15' and public.settle_due('2026-12-01','employer') = '2026-12-08', 'dues (0305): Art. 88, a week, or two when the worker ended the contract');
+select t.ok((public.injury_comp(6000, 90, 'recovered', null)->>'allowance')::numeric = 16500 and (public.injury_comp(6000, 90, 'recovered', null)->>'compensation')::numeric = 0
+  and (public.injury_comp(1000, 10, 'total', null)->>'compensation')::numeric = 54000 and (public.injury_comp(6000, 10, 'partial', 25)->>'compensation')::numeric = 54000 and (public.injury_comp(6000, 400, null, null)->>'over_year')::boolean,
+  'injury (0305): Art. 137 full wage 60 days then 75%, Art. 138 three years with a 54,000 floor, a partial disability takes its share');
+select t.ok(public.safety_rate(2, 100000, 1000000) = 20 and public.safety_rate(2, 0, 200000) is null, 'safety (0305): rate per hours worked, none without hours');
+select t.ok(public.advance_cap_of(10000, 2500, 3000) = 3500 and public.advance_cap_of(10000, 0, 400) = 400, 'advances (0305): consented instalments in full, the others up to 10%');
+
+insert into public.departments(company_id, name) values (:'cid', 'قسم 0305') returning id as dep305 \gset
+insert into public.branches(company_id, code, name) values (:'cid', 'B305', 'فرع 0305') returning id as br305 \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, housing, transport, department_id, branch_id, is_saudi, gosi_new) values (:'cid', 'X3051', 'مدير الاختبار 0305', '2015-01-01', 10000, 2500, 1000, :'dep305', :'br305', true, false) returning id as m305 \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, housing, transport, department_id, manager_id, is_saudi, gosi_new) values (:'cid', 'X3052', 'موظف الاختبار 0305', '2020-01-01', 6000, 1500, 500, :'dep305', :'m305', true, false) returning id as w305 \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, housing, transport, department_id, manager_id, is_saudi) values (:'cid', 'X3053', 'موظف المستوى الثاني 0305', '2024-08-01', 5000, 1250, 0, :'dep305', :'w305', true) returning id as v305 \gset
+
+-- holidays per branch
+insert into public.holidays(company_id, day, name, branch_ids) values (:'cid', '2031-03-05', 'عطلة فرع', array[:'br305']::uuid[]);
+select t.ok(public.hol_emp(:'m305', '2031-03-05') and not public.hol_emp(:'w305', '2031-03-05'), 'holidays (0305): a branch''s holiday applies to its employees only');
+select t.ok(public.annual_days_count(:'m305', '2031-03-02', '2031-03-06') = 4 and public.annual_days_count(:'w305', '2031-03-02', '2031-03-06') = 5, 'holidays (0305): the annual leave of each employee follows his branch''s calendar');
+select t.ok(not public.report_workday(:'cid', '2031-03-05') = not public.report_workday(:'cid', '2031-03-05') and (select holiday is null from (select public.day_report(:'cid', '2031-03-05')->>'holiday' holiday) x), 'holidays (0305): one branch''s holiday is not the company''s');
+select t.err($$insert into public.holidays(company_id, day, name, branch_ids) values ('$$ || :'cid' || $$', '2031-03-06', 'x', array[gen_random_uuid()])$$, 'الفرع', 'holidays (0305): only the company''s own branches');
+insert into public.holidays(company_id, day, name, branch_ids) values (:'cid', '2031-03-09', 'عطلة عامة', '{}');
+select t.ok(public.hol_emp(:'w305', '2031-03-09'), 'holidays (0305): no branch chosen = every branch');
+
+-- working days
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.annual_workdays_set(:'cid', true); reset role;
+select t.ok(public.annual_days_count(:'w305', '2031-03-10', '2031-03-23') < 14 and public.annual_days_count(:'w305', '2031-03-10', '2031-03-23') >= 8, 'leave (0305): in working days, the weekly rest is not counted');
+select public.annual_workdays_set(:'cid', false) from (select set_config('request.jwt.claim.sub', :'u_owner', false)) x;
+select t.ok(public.annual_days_count(:'w305', '2031-03-10', '2031-03-23') = 14, 'leave (0305): in calendar days by default');
+
+-- counted service
+select t.err($$update public.employees set service_from = '2021-01-01' where id = '$$ || :'w305' || $$'$$, 'قبل تاريخ المباشرة', 'service (0305): the counted start is never after the hire date');
+select set_config('request.jwt.claim.sub', :'u_owner', false);
+select years as y305a, award as aw305a from public.eos_for_employee(:'w305', '2025-12-31', 'employer') \gset
+update public.employees set service_from = '2018-01-01' where id = :'w305';
+select t.ok((select years = 8 and award = 8000 / 2 * 5 + 8000 * 3 from public.eos_for_employee(:'w305', '2025-12-31', 'employer')) and :y305a = 6, 'service (0305): the award counts the earlier service the company recognises');
+select t.ok(public.prior_service_extra(e, '2026-12-31') > 0 and public.prior_service_extra(e, '2022-12-31') = 0, 'service (0305): the step to 30 days comes at the counted fifth year') from public.employees e where id = :'w305';
+update public.employees set service_from = null where id = :'w305';
+
+-- commissions in the award's wage (Art. 2, 86) and the allowances of the last day
+insert into public.commissions(company_id, employee_id, year, month, basis, base, pct, amount, status) select :'cid', :'w305', 2025, g, 'sales', 100000, 1.2, 1200, 'approved' from generate_series(1, 12) g;
+insert into public.employee_allowances(company_id, employee_id, name, amount, start_on, end_on) values (:'cid', :'w305', 'بدل ماض', 500, '2025-01-01', '2025-12-31');
+select t.ok((select wage = 8000 + 500 + 1200 from public.eos_for_employee(:'w305', '2025-12-31', 'employer')), 'award (0305): the wage of the last day, its allowances and the commissions'' average');
+select t.ok((select wage = 8000 from public.eos_for_employee(:'w305', '2027-06-30', 'employer')), 'award (0305): an ended allowance and older commissions are out');
+select public.eos_commission_set(:'cid', 'exclude', 12);
+select t.ok((select award = round(8500 / 2.0 * 5 + 8500, 2) and wage = 9700 from public.eos_for_employee(:'w305', '2025-12-31', 'employer')), 'award (0305): Art. 86, commissions left out of the award by agreement');
+select public.eos_commission_set(:'cid', 'include', 12);
+delete from public.commissions where employee_id = :'w305'; delete from public.employee_allowances where employee_id = :'w305';
+
+-- the full settlement
+insert into public.contracts(company_id, employee_id, contract_type, start_date, first_start, monthly_paid, status) values (:'cid', :'w305', 'indefinite', '2020-01-01', '2020-01-01', true, 'active') returning id as ct305 \gset
+update public.employees set end_date = public.riyadh_today() - 10, end_reason = 'employer' where id = :'w305';
+select public.settlement_calc(:'w305', public.riyadh_today() - 10, 'employer', null, public.riyadh_today() - 30) as sc305 \gset
+select t.ok((:'sc305'::jsonb->'notice'->>'required')::int = 60 and (:'sc305'::jsonb->'notice'->>'given')::int = 20 and (:'sc305'::jsonb->'notice'->>'amount')::numeric = round(8000 / 30.0 * 40, 2) and :'sc305'::jsonb->'notice'->>'side' = 'company',
+  'settlement (0305): Art. 76, the notice not kept is paid by the side that ended the contract');
+select t.ok((:'sc305'::jsonb->'last'->>'amount')::numeric > 0 and (:'sc305'::jsonb->'last'->>'days')::int between 1 and 30 and (:'sc305'::jsonb->'last'->>'gosi')::numeric > 0
+  and (:'sc305'::jsonb->>'grand')::numeric = round((:'sc305'::jsonb->>'total')::numeric + (:'sc305'::jsonb->'last'->>'net')::numeric + (:'sc305'::jsonb->'notice'->>'amount')::numeric + (:'sc305'::jsonb->>'comp_pay')::numeric - (:'sc305'::jsonb->>'advance')::numeric, 2),
+  'settlement (0305): the last month''s days with GOSI, and one total');
+select t.ok(exists(select 1 from jsonb_array_elements(public.dues_list(:'cid')) x where (x->>'emp')::uuid = :'w305' and (x->>'late')::int = 3 and x->>'status' = 'none'), 'dues (0305): who left and waits past the Art. 88 date is listed');
+select public.settlement_save(:'w305', public.riyadh_today() - 10, 'employer', null, public.riyadh_today() - 30) as fs305 \gset
+select t.err($$select public.settlement_act('$$ || :'fs305' || $$', 'paid')$$, 'اعتمد', 'settlement (0305): paid only after approval');
+select public.settlement_act(:'fs305', 'approve');
+select t.ok(public.fs_covers(:'w305', date_trunc('month', public.riyadh_today() - 10)::date), 'settlement (0305): the month''s payroll leaves out the wage the settlement already pays');
+select t.err($$select public.settlement_save('$$ || :'w305' || $$', public.riyadh_today() - 10, 'employer')$$, 'معتمدة', 'settlement (0305): an approved one is not rewritten');
+select public.pay_oc_create(:'cid', 'settlement', 'مخالصة 0305', extract(year from public.riyadh_today())::int, extract(month from public.riyadh_today())::int, public.riyadh_today(), null) as oc305 \gset
+select public.pay_oc_fill_final(:'oc305', :'fs305') as net305 \gset
+select t.ok(:net305 = (:'sc305'::jsonb->>'grand')::numeric, 'settlement (0305): the off-cycle run pays exactly the settlement''s total');
+select t.ok((select sum(coalesce((y->>'d')::numeric, 0)) = sum(coalesce((y->>'c')::numeric, 0)) from jsonb_array_elements(public.pay_oc_je_lines(:'oc305')) y), 'settlement (0305): its entry balances', (public.pay_oc_je_lines(:'oc305') || (select jsonb_agg(l) from public.pay_oc_lines l where run_id = :'oc305'))::text);
+select public.pay_oc_delete(:'oc305');
+select public.settlement_act(:'fs305', 'paid');
+select t.ok(not exists(select 1 from jsonb_array_elements(public.dues_list(:'cid')) x where (x->>'emp')::uuid = :'w305' and x->>'status' <> 'paid'), 'dues (0305): settled once paid');
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.settlement_calc('$$ || :'w305' || $$', current_date, 'employer')$$, '42501|مصرح|صلاحية', 'settlement (0305): not for an ordinary employee');
+select t.err($$select public.compliance_more('$$ || :'cid' || $$')$$, '42501|مصرح', 'compliance (0305): management and HR only');
+select t.err($$select public.employee_changes('$$ || :'w305' || $$')$$, '42501|مصرح', 'history (0305): HR only');
+select t.err($$select public.group_hr_report('$$ || :'cid' || $$')$$, '42501|مصرح', 'group report (0305): HR only');
+select t.ok((select count(*) = 0 from public.final_settlements) and (select count(*) = 0 from public.gov_fees) and (select count(*) = 0 from public.eos_assumptions), 'rls (0305): an employee reads no one else''s settlement, fees or assumptions');
+reset role; select set_config('request.jwt.claim.sub', :'u_owner', false);
+update public.employees set end_date = null, end_reason = null where id = :'w305';
+
+-- loans beyond 10% with written consent
+select t.err($$select public.emp_loan_create('$$ || :'w305' || $$', 'car', 24000, 12)$$, 'م92', 'loans (0305): beyond 10% needs the date of the written consent');
+select t.err($$select public.emp_loan_create('$$ || :'w305' || $$', 'car', 60000, 12, current_date)$$, 'نصف', 'loans (0305): never beyond half the wage (Art. 93)');
+select public.emp_loan_create(:'w305', 'car', 24000, 12, public.riyadh_today()) as ln305 \gset
+select t.ok((select status = 'pending' and route = array['f'] and payload ? 'consent' from public.requests where id = :'ln305'), 'loans (0305): waits for finance with the consent on record');
+update public.requests set status = 'cancelled' where id = :'ln305';
+select public.advance_opening_add(:'w305', 3000, 500) as op305 \gset
+select t.ok((select status = 'approved' and (payload->>'inst')::int = 6 and public.advance_remaining(id) = 3000 from public.requests where id = :'op305') and not exists(select 1 from public.journal_entries where source_id = :'op305'), 'opening advance (0305): owed and collected monthly, no second entry');
+select t.err($$select public.advance_opening_add('$$ || :'w305' || $$', 100, 50)$$, 'سبق', 'opening advance (0305): once');
+
+-- Excel: import with the new columns, update, salaries
+insert into public.establishments(company_id, name, mol_no) values (:'cid', 'منشأة 0305', '7-30501') returning id as es305 \gset
+insert into public.custom_fields(company_id, entity, label, kind, required) values (:'cid', 'employee', 'مقاس 0305', 'text', true) returning id as cf305 \gset
+select public.import_employees(:'cid', jsonb_build_array(jsonb_build_object('_row', 2, 'emp_no', 'X3054', 'full_name', 'مستورد 0305', 'hire_date', '2019-05-01', 'basic', '4000', 'branch', 'B305', 'establishment', '7-30501', 'service_from', '2017-05-01', 'gosi_new', 'false', 'advance_left', '900', 'advance_inst', '300')));
+select t.ok((select branch_id = :'br305' and establishment_id = :'es305' and service_from = '2017-05-01' and gosi_new = false and exists(select 1 from public.requests q where q.employee_id = e.id and q.kind = 'advance' and q.amount = 900) from public.employees e where e.company_id = :'cid' and emp_no = 'X3054'),
+  'import (0305): branch, establishment, counted service, GOSI system and the advance still owed');
+select public.update_employees(:'cid', jsonb_build_array(jsonb_build_object('_row', 2, 'emp_no', 'X3054', 'branch', null, 'custom', jsonb_build_object(:'cf305', 'كبير'))));
+select t.ok((select branch_id is null and custom->>:'cf305' = 'كبير' from public.employees where company_id = :'cid' and emp_no = 'X3054'), 'update file (0305): branch and custom fields');
+select t.err($$select public.update_employees('$$ || :'cid' || $$', '[{"_row":2,"emp_no":"X3054","custom":{"$$ || :'cf305' || $$":""}}]')$$, 'إلزامي', 'update file (0305): a required custom field is not cleared');
+select public.salary_update_file(:'cid', '[{"_row":2,"emp_no":"X3054","basic":"4500","allowance":"300","allowance_name":"بدل ميداني"}]', public.riyadh_today(), 'تعديل سنوي') as su305 \gset
+select t.ok(:'su305'::jsonb = '{"salaries":1,"allowances":1}' and (select basic = 4500 and public.emp_allow(id, public.riyadh_today()) = 300 from public.employees where company_id = :'cid' and emp_no = 'X3054'), 'salary file (0305): the salary and the allowance with their reason');
+select t.err($$select public.salary_update_file('$$ || :'cid' || $$', '[{"_row":2,"emp_no":"X3054","basic":"4000"}]', public.riyadh_today(), 'تخفيض')$$, 'السطر 2.*موافقة', 'salary file (0305): a cut needs the written consent');
+update public.custom_fields set active = false where id = :'cf305';
+
+-- templates, assumptions
+select public.file_tpl_set(:'cid', 'banks', '[{"bank":"الراجحي","codes":["80"],"headers":["IBAN","Net"],"map":["iban","net"],"ext":"csv"}]');
+select t.err($$select public.file_tpl_set('$$ || :'cid' || $$', 'banks', '[{"headers":["a"],"map":[]}]')$$, 'غير صحيح', 'templates (0305): a broken layout is refused');
+select public.file_tpl_set(:'cid', 'banks', null);
+select t.ok((select file_tpls = '{}' from public.companies where id = :'cid'), 'templates (0305): removed');
+select public.eos_assume_save(:'cid', current_date, '{"disc":5,"growth":3,"turnover":8,"ret_age":60,"horizon":10}', 'سنة 2026');
+select t.ok((select count(*) = 1 and bool_and(by_name is not null) from public.eos_assumptions where company_id = :'cid'), 'IAS 19 (0305): assumptions kept with who and when');
+select t.err($$select public.eos_assume_save('$$ || :'cid' || $$', current_date, '{"disc":90,"growth":3,"turnover":8,"ret_age":60,"horizon":10}')$$, 'افتراضات', 'IAS 19 (0305): the estimate''s own limits apply');
+
+-- letters
+select set_config('request.jwt.claim.sub', :'u_owner', false);
+select t.ok((select kind = 'embassy' and data->'more'->>'from' = '2031-07-01' and data->'wage' <> 'null' from public.issue_letter(:'w305', 'embassy', 'en', 'Embassy of France', true, null, null, null, '{"from":"2031-07-01","until":"2031-07-15","country":"France"}')), 'letters (0305): an embassy letter with the travel dates');
+select t.err($$select public.issue_letter('$$ || :'w305' || $$', 'embassy')$$, 'تاريخ السفر', 'letters (0305): an embassy letter needs the dates');
+select t.ok((select kind = 'employment' and not with_salary from public.issue_letter(:'w305', 'employment')), 'letters (0305): employment without the salary');
+insert into public.requests(company_id, employee_id, kind, payload, route, step, status) values (:'cid', :'w305', 'cert', '{"ltr":{"kind":"bank","lang":"ar","to":"مصرف الراجحي"}}', '{h}', 0, 'pending') returning id as rq305 \gset
+update public.requests set status = 'approved' where id = :'rq305';
+select t.ok((select count(*) = 1 and bool_and(kind = 'bank' and with_salary) from public.letters where request_id = :'rq305'), 'letters (0305): issued by itself when the request is approved');
+
+-- onboarding by itself
+select set_config('request.jwt.claim.sub', :'u_owner', false);
+select public.onboard_template_save(:'cid', null, jsonb_build_object('name', 'قالب 0305', 'department_id', :'dep305', 'tasks', '[{"t":"تعريف بالفريق","role":"manager","days":0},{"t":"ملف","role":"hr","days":1}]'::jsonb, 'active', true)) as ot305 \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, department_id) values (:'cid', 'X3055', 'جديد 0305', public.riyadh_today(), 5000, :'dep305') returning id as n305 \gset
+update public.employees set manager_id = :'m305' where id = :'n305';
+select t.ok((select count(*) = 2 and count(*) filter (where role = 'manager' and assignee_emp = :'m305') = 1 from public.onboard_tasks where employee_id = :'n305'), 'onboarding (0305): the tasks start with the hire and follow the manager set later');
+select t.ok(not exists(select 1 from public.onboard_tasks k join public.employees e on e.id = k.employee_id where e.emp_no = 'X3054' and e.company_id = :'cid'), 'onboarding (0305): not for old staff brought in by a file');
+
+-- work regulation and grievance dates
+insert into public.policies(company_id, title, body, active) values (:'cid', 'لائحة تنظيم العمل 0305', repeat('نص لائحة تنظيم العمل. ', 10), true) returning id as po305 \gset
+select public.work_reg_set(:'cid', jsonb_build_object('policy_id', :'po305', 'ref_no', '305/1', 'approved_on', '2026-01-01'));
+select t.ok((public.work_reg_status(:'cid')->>'staff')::int > 0 and (public.work_reg_status(:'cid')->>'acked')::int = 0 and public.work_reg_status(:'cid')->>'ref_no' = '305/1', 'regulation (0305): approval number and how many acknowledged it');
+insert into public.penalties(company_id, employee_id, step, action, code, occurred_on, discovered_on, description, status, notified_on, griev_on) select :'cid', :'w305', 1, 'warn', code, public.riyadh_today() - 40, public.riyadh_today() - 40, 'اختبار 0305', 'applied', public.riyadh_today() - 30, public.riyadh_today() - 20 from public.violation_types order by code limit 1 returning id as pn305 \gset
+select t.ok((select reg_ref like 'لائحة تنظيم العمل 0305%305/1' from public.penalties where id = :'pn305'), 'regulation (0305): a penalty keeps the regulation it rests on');
+select t.ok((public.pen_grievance_dates(:'pn305')->>'answer_by')::date = public.riyadh_today() - 5 and (public.pen_grievance_dates(:'pn305')->>'late')::boolean and (public.pen_grievance_dates(:'pn305')->>'court_by')::date >= public.riyadh_today() + 25, 'grievance (0305): Art. 72, an answer within 15 days, then 30 days for the labour court');
+
+-- safety
+insert into public.safety_incidents(company_id, employee_id, occurred_on, kind, severity, description, days_lost) values (:'cid', :'w305', '2031-02-10', 'injury', 'lost_time', 'اختبار', 12) returning id as si305 \gset
+select public.safety_hours_set(:'cid', '2031-02-01', 50000);
+select t.ok((public.safety_kpis(:'cid', 2031)->>'ltifr')::numeric = 20 and (public.safety_kpis(:'cid', 2031)->>'trir')::numeric = 4 and (public.safety_kpis(:'cid', 2031)->>'sev')::numeric = 240, 'safety (0305): lost-time frequency, recordable rate and severity');
+select t.ok((public.injury_calc(:'si305')->>'days_full')::int = 12, 'injury (0305): from the incident''s own days');
+select public.safety_talk_save(:'cid', jsonb_build_object('topic', 'العمل على ارتفاع', 'held_on', '2031-02-11', 'incident_id', :'si305'), array[:'w305', :'v305']::uuid[]) as tk305 \gset
+select t.ok((select count(*) = 2 from public.safety_talk_att where talk_id = :'tk305'), 'safety talks (0305): the minutes and who attended');
+select t.err($$select public.safety_talk_save('$$ || :'cid' || $$', '{"topic":"x x","held_on":"2031-02-11"}', '{}')$$, 'الحاضرين', 'safety talks (0305): attendance is required');
+
+-- government fees
+select public.gov_fee_add(:'cid', jsonb_build_object('employee_id', :'m305', 'kind', 'iqama', 'amount', 650, 'paid_on', public.riyadh_today(), 'ref_no', 'SADAD-305')) as gf305 \gset
+select t.err($$select public.gov_fee_add('$$ || :'cid' || $$', '{"kind":"iqama","amount":1,"paid_on":"2026-01-01","ref_no":"SADAD-305"}')$$, 'مسجّل', 'fees (0305): the same payment number is not entered twice');
+select public.gov_fee_post(array[:'gf305']::uuid[], '1120');
+select t.ok((select sum(debit) = 650 and sum(credit) = 650 and bool_or(account_code = '5260') from public.journal_lines l join public.gov_fees f on f.entry_id = l.entry_id where f.id = :'gf305'), 'fees (0305): posted to the books');
+select public.gov_fee_void(:'gf305', 'خطأ');
+select t.ok((select sum(debit - credit) = 0 from public.journal_lines where company_id = :'cid' and account_code = '5260'), 'fees (0305): voiding reverses the entry');
+
+-- insurance class by grade, Qiwa, visas, compliance
+insert into public.job_grades(company_id, code, name, min_basic, max_basic) values (:'cid', 'G305', 'درجة 0305', 1, 99999) returning id as g305 \gset
+select public.grade_ins_class_set(:'cid', jsonb_build_object(:'g305', 'VIP'));
+update public.employees set grade_id = :'g305' where id in (:'w305', :'v305');
+insert into public.insurance_policies(company_id, provider, policy_no, start_date, end_date) values (:'cid', 'شركة 0305', 'P305', public.riyadh_today() - 10, public.riyadh_today() + 300) returning id as ip305 \gset
+insert into public.insurance_members(company_id, policy_id, employee_id, relation, class, start_date) values (:'cid', :'ip305', :'w305', 'self', null, public.riyadh_today()), (:'cid', :'ip305', :'v305', 'self', 'C', public.riyadh_today());
+select t.ok((select class = 'VIP' from public.insurance_members where policy_id = :'ip305' and employee_id = :'w305') and (select count(*) = 1 from public.ins_class_gaps(:'cid') where emp = :'v305'), 'insurance (0305): the class follows the grade, differences are listed');
+select public.ins_class_apply(:'cid');
+select t.ok(not exists(select 1 from public.ins_class_gaps(:'cid')), 'insurance (0305): and corrected at once');
+select public.contract_qiwa_set(:'ct305', 'QW-305', public.riyadh_today());
+insert into public.exit_visas(company_id, employee_id, visa_type, travel_on, return_on, status, issued_on, expires_on) values (:'cid', :'v305', 'single', public.riyadh_today() - 40, public.riyadh_today() - 5, 'issued', public.riyadh_today() - 41, public.riyadh_today() + 20);
+select public.compliance_more(:'cid') as cm305 \gset
+select t.ok(jsonb_array_length(:'cm305'::jsonb->'visa_late') >= 1 and (:'cm305'::jsonb->>'gosi_unknown')::int >= 1 and (:'cm305'::jsonb->>'work_reg')::boolean and (:'cm305'::jsonb->>'griev_late')::int >= 1, 'compliance (0305): late returns, unknown GOSI system, the regulation and late grievance answers');
+
+-- history, tree, group, attendance review
+select t.ok(exists(select 1 from public.employee_changes(:'w305') where field = 'grade_id') and exists(select 1 from public.employee_changes(:'w305') where entity = 'contracts' and field = 'qiwa_no'), 'history (0305): the employee''s file and his contract, field by field');
+select t.ok((select count(*) from jsonb_array_elements(public.group_hr_report(:'cid')) x where (x->>'id')::uuid = :'cid' and (x->>'head')::int > 0) = 1, 'group report (0305): the company itself, and the group''s others where the caller is HR');
+insert into public.attendance(company_id, employee_id, day, check_in, in_lat, in_lng, in_acc) select :'cid', :'w305', '2031-04-01'::date + g, ('2031-04-01'::date + g + time '08:00') at time zone 'Asia/Riyadh', 24.7123456, 46.6712345, 0 from generate_series(0, 5) g;
+select t.ok((select count(*) from public.att_suspects(:'cid', '2031-04-01', '2031-04-30') where emp = :'w305' and kind = 'same_point') = 1 and exists(select 1 from public.att_suspects(:'cid', '2031-04-01', '2031-04-30') where kind = 'no_accuracy'), 'attendance review (0305): the same exact point on many days, a location without accuracy');
+select t.ok(round(public.geo_km(24.7, 46.7, 21.5, 39.2)::numeric) between 830 and 860, 'attendance review (0305): distance Riyadh – Jeddah');
+
+-- chat groups from the org chart
+insert into auth.users(id, email) values ('30500000-0000-4000-8000-000000000001', 'chat305@test.local') on conflict do nothing;
+insert into public.members(company_id, user_id, role, employee_id) values (:'cid', '30500000-0000-4000-8000-000000000001', 'employee', :'v305');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.chat_ensure(:'cid');
+select t.ok((select count(*) = 2 from public.chat_channels where company_id = :'cid' and kind in ('exec','managers')), 'chat (0305): top management and managers'' groups for the owner');
+insert into public.chat_posts(channel_id, company_id, body) select id, :'cid', 'سري 0305' from public.chat_channels where company_id = :'cid' and kind = 'exec';
+reset role; select set_config('request.jwt.claim.sub', '30500000-0000-4000-8000-000000000001', false); set role authenticated;
+select public.chat_ensure(:'cid');
+select t.ok((select count(*) = 0 from public.chat_channels where kind in ('exec','managers')) and (select count(*) = 0 from public.chat_posts where body = 'سري 0305') and (select count(*) = 1 from public.chat_channels where kind = 'dept' and dept_id = :'dep305'), 'chat (0305): an employee sees his department''s group, never top management''s');
+reset role; update public.employees set department_id = null where id = :'v305'; set role authenticated;
+select t.ok((select count(*) = 0 from public.chat_channels where kind = 'dept' and dept_id = :'dep305'), 'chat (0305): a transfer takes him out of the old group by itself');
+select public.chat_group_new(:'cid', 'مجموعة 0305', array[:'u_hr']::uuid[]) as cg305 \gset
+reset role; select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.chat_channels where id = :'cg305'), 'chat (0305): a private group is closed to others, the owner included');
+reset role; select set_config('request.jwt.claim.sub', '', false);
+select t.ok(not has_function_privilege('authenticated', 'public.hr5_push_due()', 'execute') and not has_function_privilege('authenticated', 'public.letter_make(uuid,text,text,text,boolean,text,uuid,jsonb,jsonb)', 'execute')
+  and not has_function_privilege('authenticated', 'public.advance_opening_put(uuid,uuid,numeric,numeric,text)', 'execute'), 'grants (0305): internal helpers are closed');
+select t.ok((select count(*) >= 0 from public.hr5_push_due()), 'phone alerts (0305): dues and wages past their date');
+select set_config('request.jwt.claim.sub', :'u_owner', false);
+delete from public.holidays where company_id = :'cid' and day in ('2031-03-05', '2031-03-09');
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

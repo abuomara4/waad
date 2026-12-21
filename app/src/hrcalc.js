@@ -76,6 +76,17 @@ const HRC = (() => {
     const [y, m, d] = String(day).slice(0, 10).split('-').map(Number), t = new Date(Date.UTC(y, m - 1 + n, 1)), last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
     t.setUTCDate(Math.min(d, last)); t.setUTCDate(t.getUTCDate() - 1); return t.toISOString().slice(0, 10);
   }
-  return { nitSim, bonus, band, r2, NIT_PHASES, nitOfficial, nitNext, nitRuleOn, nitWeight, HADAF, HADAF_F, hadafPct, hadafMonthly, hadafEligible, TAMHEER, tamheerCheck, addMonths };
+  // salary files: which bank file each payroll line goes to. tpls = [{bank, codes: ['80', …]}]; codes = the staff banks (digits 5–6 of
+  // the IBAN) one file serves, empty = whatever no other file names. Lines no file takes come back with tpl null.
+  function bankSplit(rows, tpls) {
+    const T = tpls || [], own = b => T.findIndex(t => (t.codes || []).includes(b)), rest = T.findIndex(t => !(t.codes || []).length), out = new Map();
+    (rows || []).forEach(r => { const i = own(r.bank || ''), k = i >= 0 ? i : rest; if (!out.has(k)) out.set(k, []); out.get(k).push(r); });
+    return [...out.entries()].sort((a, b) => (a[0] < 0) - (b[0] < 0) || a[0] - b[0]).map(([k, xs]) => ({ tpl: k < 0 ? null : T[k], i: k, rows: xs, total: r2(xs.reduce((s, x) => s + (+x.net || 0), 0)) }));
+  }
+  // one group per establishment (Mudad number); staff without one come first under null
+  function estSplit(rows) { const m = new Map(); (rows || []).forEach(r => { const k = r.est || null; if (!m.has(k)) m.set(k, []); m.get(k).push(r); }); return [...m.entries()].sort((a, b) => (a[0] ? 1 : 0) - (b[0] ? 1 : 0)).map(([est, xs]) => ({ est, rows: xs })); }
+  // additions and removals of insured members between two days
+  const insMoves = (mem, from, to) => ({ add: (mem || []).filter(m => m.start_date >= from && m.start_date <= to && !(m.end_date && m.end_date < m.start_date)), del: (mem || []).filter(m => m.end_date && m.end_date >= from && m.end_date <= to && m.status !== 'active') });
+  return { bankSplit, estSplit, insMoves, nitSim, bonus, band, r2, NIT_PHASES, nitOfficial, nitNext, nitRuleOn, nitWeight, HADAF, HADAF_F, hadafPct, hadafMonthly, hadafEligible, TAMHEER, tamheerCheck, addMonths };
 })();
 if (typeof module !== 'undefined') module.exports = HRC;

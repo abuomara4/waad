@@ -417,7 +417,18 @@ const IMPORT_COLS = [
   ['iban', 'الآيبان', 'iban|iban number|bank account|ايبان|الحساب البنكي|رقم الحساب'],
   ['phone', 'الجوال', 'phone|mobile|mobile number|phone number|جوال|رقم الجوال|الهاتف'],
   ['email', 'البريد', 'email|e-mail|البريد الإلكتروني'],
-  ['nationality', 'بلد الجنسية', 'nationality country|country|الدولة|بلد الجنسية'], ...PROFILE_COLS];
+  ['nationality', 'بلد الجنسية', 'nationality country|country|الدولة|بلد الجنسية'], ...PROFILE_COLS,
+  ['branch', 'الفرع', 'branch|branch code|الفرع|رمز الفرع'], ['shift', 'الوردية', 'shift|الوردية|الدوام'], ['grade', 'الدرجة الوظيفية', 'grade|job grade|الدرجة|المرتبة'],
+  ['establishment', 'رقم المنشأة (مدد)', 'establishment|mol number|molsa|رقم المنشأة'], ['service_from', 'بداية الخدمة المحتسبة', 'service from|original hire date|بداية الخدمة'],
+  ['gosi_new', 'نظام التأمينات (سابق/جديد)', 'gosi system|gosi law|نظام التأمينات'], ['advance_left', 'المتبقي من سلفة سابقة', 'loan balance|advance balance|المتبقي من السلفة|رصيد السلفة'], ['advance_inst', 'القسط الشهري للسلفة', 'loan instalment|monthly instalment|قسط السلفة']];
+// the columns added in 0305: read the same way by the import and by the update file; [value, error]
+const MORE_COLS = ['branch', 'shift', 'grade', 'establishment', 'service_from', 'gosi_new'];
+function moreCell(k, v) {
+  v = arDigits(String(v == null ? '' : v).trim()); if (!v) return ['', null];
+  if (k === 'service_from') { const d = cellDate(v); return /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(new Date(d)) ? [d, null] : ['', 'بداية الخدمة المحتسبة تاريخ غير صحيح']; }
+  if (k === 'gosi_new') { const n = normHead(v); return /^(جديد|الجديد|النظام الجديد|new|true)$/.test(n) ? ['true', null] : /^(سابق|السابق|النظام السابق|قديم|القديم|old|previous|false)$/.test(n) ? ['false', null] : ['', 'نظام التأمينات: سابق أو جديد']; }
+  return [v, null];
+}
 const normHead = h => String(h || '').replace(/\(.*?\)|\*/g, '').replace(/[إأآ]/g, 'ا').replace(/\s+/g, ' ').trim().toLowerCase();
 const arDigits = s => String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 function mapHeaders(hdr) {
@@ -457,6 +468,10 @@ function importRow(raw, idx, rowNo) {
   for (const k of ['nationality', ...PROFILE_COLS.map(c => c[0])]) if (idx[k] != null) {
     const [v, er] = profileCell(k, raw[idx[k]]); if (er) errs.push(er); else r[k] = v; }
   if (r.nationality) r.is_saudi = String(r.nationality === 'SA');
+  for (const k of MORE_COLS) if (idx[k] != null) { const [v, er] = moreCell(k, raw[idx[k]]); if (er) errs.push(er); else if (v) r[k] = v; }
+  if (r.service_from && r.service_from > r.hire_date) errs.push('بداية الخدمة المحتسبة قبل تاريخ المباشرة أو يومه');
+  if (idx.advance_left != null && num('advance_left')) { r.advance_left = num('advance_left'); r.advance_inst = num('advance_inst');
+    if (!/^\d+(\.\d+)?$/.test(r.advance_left)) errs.push('المتبقي من السلفة رقم'); else if (+r.advance_left > 0 && !(+r.advance_inst > 0)) errs.push('أدخل القسط الشهري للسلفة'); }
   if (r.birth_date && r.hire_date && new Date(r.birth_date) > new Date(new Date(r.hire_date).setFullYear(new Date(r.hire_date).getFullYear() - 15))) errs.push('لا يجوز تشغيل من لم يتم 15 سنة، م162');
   if (r.leave_open_date && !r.leave_open_days) errs.push('أدخل رصيد الإجازة الافتتاحي');
   return { r, errs };
@@ -535,9 +550,21 @@ function templateXlsx(rows) {
     ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>'],
     ['xl/worksheets/sheet1.xml', sheet]]);
 }
+// a big file goes in parts of 500 (each part all or nothing); the managers are linked at the end, so a manager may be anywhere in the file.
+// If a part fails, the message says how many are in already: the same file again shows them as registered
+async function importEmployees(rows, tick) {
+  if (rows.length <= 500) return db.rpc('import_employees', { p_company: S.cid, p_rows: rows });
+  let n = 0;
+  try {
+    for (let i = 0; i < rows.length; i += 500) { n += await db.rpc('import_employees', { p_company: S.cid, p_rows: rows.slice(i, i + 500).map(r => Object.assign({}, r, { manager_emp_no: '' })) }); tick(n); }
+    const mg = rows.filter(r => r.manager_emp_no).map(r => ({ _row: r._row, emp_no: r.emp_no, manager_emp_no: r.manager_emp_no }));
+    for (let i = 0; i < mg.length; i += 500) await db.rpc('update_employees', { p_company: S.cid, p_rows: mg.slice(i, i + 500) });
+  } catch (e) { e.message = tr('استُورد قبل الخطأ') + ': ' + n + '. ' + errWords(e.message); throw e; }
+  return n;
+}
 function importDialog() {
   const d = modal('استيراد الموظفين من Excel', `<ol class="small" style="padding-inline-start:18px;margin-top:0"><li>ارفع ملفك كما هو من نظامك الحالي أو من القالب: يتعرف وعد على الأعمدة وتعدّل المطابقة قبل الاستيراد. الأعمدة المطلوبة: الرقم الوظيفي، الاسم الكامل، تاريخ المباشرة، الراتب الأساسي.</li>
-      <li>الأقسام غير الموجودة تُنشأ تلقائيا، والمدير المباشر يُكتب برقمه الوظيفي (من الملف أو من الموظفين الحاليين).</li><li>رصيد الإجازة الافتتاحي: رصيد الموظف من الإجازة السنوية كما في نهاية «تاريخ الرصيد الافتتاحي»، وما يُطلب بعده يُخصم منه. مركز التكلفة يُكتب برمزه، وموقع العمل باسمه.</li><li>ارفع الملف (xlsx أو CSV) وراجع المعاينة ثم اضغط استيراد. إذا كان في أي سطر خطأ لا يُستورد شيء.</li></ol>
+      <li>الأقسام غير الموجودة تُنشأ تلقائيا، والمدير المباشر يُكتب برقمه الوظيفي (من الملف أو من الموظفين الحاليين).</li><li>رصيد الإجازة الافتتاحي: رصيد الموظف من الإجازة السنوية كما في نهاية «تاريخ الرصيد الافتتاحي»، وما يُطلب بعده يُخصم منه. مركز التكلفة يُكتب برمزه، وموقع العمل باسمه.</li><li>للسلف القائمة من النظام السابق: اكتب المتبقي والقسط الشهري، فتُحسم من المسيرات دون قيد جديد لأن رصيدها ضمن الأرصدة الافتتاحية. ومن له خدمة سابقة تحتسبها المنشأة اكتب بدايتها في «بداية الخدمة المحتسبة». حتى 5000 موظف في الملف.</li><li>ارفع الملف (xlsx أو CSV) وراجع المعاينة ثم اضغط استيراد. إذا كان في أي سطر خطأ لا يُستورد شيء.</li></ol>
     <div class="row"><button type="button" class="btn" id="tpl">تنزيل القالب</button><label class="btn pri" style="margin:0;color:var(--prim-ink)">اختيار الملف<input type="file" id="imf" accept=".xlsx,.csv,text/csv" hidden></label></div>
     <div id="imp"></div>`, { wide: true });
   $('#tpl', d).onclick = () => { const a = document.createElement('a');
@@ -564,12 +591,21 @@ function importDialog() {
       box.innerHTML = `<div class="${bad.length ? 'err' : 'note'}">${esc(arCount(items.length, 'موظف'))} ${esc(tr('في الملف'))}${bad.length ? ` · ${bad.length} سطر به أخطاء، صحّحها في الملف ثم ارفعه مجددا` : '، جاهز للاستيراد'}</div>
         ${tbl([{ t: 'السطر', h: x => x.r._row }, { t: 'الرقم', h: x => esc(x.r.emp_no) }, { t: 'الاسم', h: x => esc(x.r.full_name) }, { t: 'القسم', h: x => esc(x.r.department || '—') }, { t: 'المباشرة', h: x => esc(x.r.hire_date) }, { t: 'الأساسي', r: 1, h: x => money(x.r.basic) }, { t: 'الملاحظات', h: x => x.errs.length ? `<span class="bad">${esc(x.errs.join('، '))}</span>` : '<span class="ok">✓</span>' }], bad.length ? bad.concat(items.filter(x => !x.errs.length)).slice(0, 200) : items.slice(0, 200))}
         ${bad.length ? '' : `<div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="go">${esc(tr('استيراد'))} ${esc(arCount(items.length, 'موظف'))}</button></div><div id="ier"></div>`}`;
-      if ($('#go', d)) $('#go', d).onclick = async () => { try { await busy($('#go', d), async () => { const n = await db.rpc('import_employees', { p_company: S.cid, p_rows: items.map(x => x.r) }); cache.emps = null; cache.deps = null; d.close(); toast('استُورد ' + n + ' موظف'); route(); }); } catch (er) { showErr($('#ier', d), er); } };
+      if ($('#go', d)) $('#go', d).onclick = async () => { try { await busy($('#go', d), async () => { const n = await importEmployees(items.map(x => x.r), k => { $('#go', d).textContent = tr('استيراد') + ' ' + k + ' / ' + items.length; }).finally(() => { cache.emps = null; }); cache.deps = null; d.close(); toast('استُورد ' + n + ' موظف'); route(); }); } catch (er) { showErr($('#ier', d), er); } };
     }
   }
 }
 
 /* ===== my training (employee) ===== */
+// the safety talks I attended (0305): I confirm them from my own account, in place of a paper signature
+async function mySafetyTalks(page) {
+  const at = await db.get('safety_talk_att', { employee_id: 'eq.' + S.emp }).catch(() => []); if (!at.length) return;
+  const ts = await db.get('safety_talks', { id: 'in.(' + at.map(a => a.talk_id).join(',') + ')', order: 'held_on.desc' }).catch(() => []), am = Object.fromEntries(at.map(a => [a.talk_id, a]));
+  if (!page.isConnected || !ts.length) return;
+  page.insertAdjacentHTML('beforeend', `<div class="card" id="mysf"><h2>${esc(tr('محاضر التوعية بالسلامة'))}</h2>${tbl([{ t: 'التاريخ', h: t => fdate(t.held_on) }, { t: 'الموضوع', h: t => `<span data-nt>${esc(t.topic)}</span>${t.points ? `<div class="small muted" style="white-space:pre-wrap" data-nt>${esc(t.points)}</div>` : ''}` },
+    { t: '', h: t => am[t.id].ack_at ? `<span class="badge ok">${esc(tr('أكد من التطبيق'))}</span>` : `<button type="button" class="btn sm pri" data-sfa="${esc(t.id)}">${esc(tr('حضرتها وفهمتها'))}</button>` }], ts, { search: false })}</div>`);
+  $$('[data-sfa]', page).forEach(b => b.onclick = () => busy(b, async () => { try { await db.rpc('safety_talk_ack', { p_talk: b.dataset.sfa }); toast(tr('تم')); route(); } catch (e) { toast(e.message); } }));
+}
 async function myTrainingHtml() {
   if (!S.emp) return '';
   const att = await db.get('training_attendees', { employee_id: 'eq.' + S.emp }).catch(() => []);

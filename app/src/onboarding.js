@@ -6,6 +6,7 @@ const ONB_MANUAL = [['gosi', 'التسجيل في التأمينات الاجت�
 VIEWS['#/onboarding'] = async page => {
   if (!isHR()) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالك والموارد البشرية.'))}</div>`; return; }
   const td = today(), since = new Date(Date.now() - 120 * 864e5 + 3 * 3600e3).toISOString().slice(0, 10), q = { company_id: 'eq.' + S.cid };
+  const tk = await db.get('onboard_tasks', Object.assign({ order: 'due_on,sort' }, q)).catch(() => []), tasksOf = id => tk.filter(t => t.employee_id === id);
   const [em, con, mem, docs, ins, pol, acks, marks] = await Promise.all([employeesMap(true),
     db.get('contracts', Object.assign({ status: 'eq.active', select: 'employee_id' }, q)).catch(() => []),
     db.get('members', Object.assign({ select: 'employee_id,role' }, q)).catch(() => []),
@@ -29,12 +30,15 @@ VIEWS['#/onboarding'] = async page => {
   const prog = e => { const s = steps(e); return [s.filter(x => x.ok).length, s.length, s.filter(x => !x.ok)]; };
   const name = e => (LANG === 'en' && e.full_name_en) || e.full_name;
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('التهيئة والترحيب'))}</h1><div class="muted">${esc(tr('قائمة مهام لكل موظف جديد خلال أول 120 يوما. بعضها يكتمل تلقائيا من بياناته، والباقي تعلّمه هنا.'))}</div></div>
-      <div class="row"><button class="btn pri" id="onbw">${esc(tr('رسالة الترحيب'))}</button><button class="btn" id="onbc">${esc(tr('بنود المنشأة الخاصة'))}</button></div></div>
+      <div class="row"><button class="btn pri" id="onbw">${esc(tr('رسالة الترحيب'))}</button><button class="btn" id="onbc">${esc(tr('بنود المنشأة الخاصة'))}</button><a class="btn" href="#/onboardplus">${esc(tr('قوالب المهام والمسؤولون'))}</a></div></div>
+    <label class="row small" style="gap:6px;margin-bottom:10px"><input type="checkbox" id="onba" style="width:auto"${(S.company || {}).onboard_auto === false ? '' : ' checked'}> ${esc(tr('بدء مهام التهيئة تلقائيا عند تعيين موظف، من القالب المناسب لوظيفته أو قسمه أو فرعه'))}</label>
     ${tbl([{ t: 'الموظف', h: e => `<b>${esc(name(e))}</b> <span class="small muted num">${esc(e.emp_no || '')}</span>` }, { t: 'المباشرة', h: e => fdate(e.hire_date) },
       { t: 'الإنجاز', h: e => { const [d, n] = prog(e), p = Math.round(d / n * 100); return `<div class="row" style="gap:8px;align-items:center"><div style="flex:1;min-width:80px;height:8px;background:var(--line);border-radius:4px"><div style="width:${p}%;height:8px;border-radius:4px;background:${p === 100 ? 'var(--ok,#1f9d55)' : '#d98e04'}"></div></div><span class="num small">${p}%</span></div>`; } },
+      { t: 'مهام الإدارات', h: e => { const x = tasksOf(e.id), o = x.filter(t => t.status === 'open'), l = o.filter(t => t.due_on < td).length; return x.length ? `<span class="num">${x.length - o.length}/${x.length}</span>${l ? ` <span class="badge bad">${l} ${esc(tr('متأخرة'))}</span>` : ''}` : '—'; } },
       { t: 'ينقصه', h: e => { const m = prog(e)[2]; return m.length ? `<span class="small">${m.slice(0, 3).map(x => esc(tr(x.t))).join('، ')}${m.length > 3 ? ' …' : ''}</span>` : `<span class="badge ok">${esc(tr('اكتملت'))}</span>`; } }],
       news, { empty: 'لا يوجد موظفون جدد خلال آخر 120 يوما', onRow: true })}`;
   bindRows(page, news, e => open(e));
+  $('#onba', page).onchange = async ev => { try { await db.rpc('onboard_auto_set', { p_company: S.cid, p_on: ev.target.checked }); S.company.onboard_auto = ev.target.checked; toast(tr('تم الحفظ')); } catch (e) { ev.target.checked = !ev.target.checked; toast(e.message); } };
   $('#onbw', page).onclick = () => welcomeSetup(news[0] || S.myEmp);
   $('#onbc', page).onclick = () => modal(tr('بنود المنشأة الخاصة'), `<p class="muted small" style="margin-top:0">${esc(tr('تظهر لكل موظف جديد مع البنود الأساسية. سطر لكل بند.'))}</p>
     <textarea name="items" rows="6" style="width:100%">${esc(custom.join('\n'))}</textarea>`, { onOk: async f => {
@@ -44,6 +48,7 @@ VIEWS['#/onboarding'] = async page => {
     const d = modal(tr('التهيئة والترحيب') + ' · ' + name(e), `<div style="display:grid;gap:8px">${s.map(x => x.manual
       ? `<label class="row" style="gap:8px"><input type="checkbox" data-onb="${esc(x.k)}"${x.ok ? ' checked' : ''}> ${esc(tr(x.t))}</label>`
       : `<div class="row" style="gap:8px"><span class="badge ${x.ok ? 'ok' : 'wait'}">${x.ok ? '✓' : '○'}</span> ${esc(tr(x.t))} ${x.ok ? '' : `<a class="small" href="${x.h}">${esc(tr('أكمله'))}</a>`}</div>`).join('')}</div>
+      ${tasksOf(e.id).length ? `<h3 style="margin:14px 0 6px">${esc(tr('مهام الإدارات'))}</h3>${tasksOf(e.id).map(t => `<div class="row small" style="gap:8px"><span class="badge ${t.status === 'open' ? (t.due_on < td ? 'bad' : 'wait') : 'ok'}">${t.status === 'open' ? '○' : '✓'}</span> <span data-nt>${esc(t.title)}</span> <span class="muted num">${fdate(t.due_on)}</span>${t.assignee_emp && em[t.assignee_emp] ? ` <span class="muted" data-nt>${esc(name(em[t.assignee_emp]))}</span>` : ''}</div>`).join('')}<a class="small" href="#/onboardplus/${e.id}">${esc(tr('إدارة المهام'))}</a>` : ''}
       <p class="muted small">${esc(tr('البنود بالعلامة تكتمل تلقائيا عند إدخال بياناتها في النظام.'))}</p>
       <h3 style="margin:14px 0 6px">${esc(tr('رسالة الترحيب للموظف'))}</h3>
       <div class="grid2">${field('الزميل المرافق', `<select name="buddy"><option value="">—</option>${Object.values(em).filter(x => x.id !== e.id && (!x.end_date || x.end_date >= td)).map(x => `<option value="${x.id}"${x.id === e.buddy_id ? ' selected' : ''}>${esc(name(x))}</option>`).join('')}</select>`)}

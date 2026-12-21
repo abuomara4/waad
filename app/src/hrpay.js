@@ -11,21 +11,22 @@ function hrxNav(it, who) {
     if (S.myEmp && S.myEmp.hire_date && S.myEmp.hire_date > today()) push({ h: '#/preboard', t: 'قبل المباشرة' }); return; }
   if (who === 'mgr') { push({ h: '#/pip', t: 'خطط تحسين الأداء' }, { h: '#/interviews', t: 'مقابلاتي' }); return; }
   if (who === 'del') {
-    if (p('hr_emp')) push({ h: '#/positions', t: 'المناصب والشواغر' }, { h: '#/family', t: 'سجل المرافقين والعائلة' }, { h: '#/licenses', t: 'الرخص المهنية' });
+    if (p('hr_emp')) push({ h: '#/safetykpi', t: 'مؤشرات السلامة والتوعية' }, { h: '#/govfees', t: 'الرسوم الحكومية' }, { h: '#/positions', t: 'المناصب والشواغر' }, { h: '#/family', t: 'سجل المرافقين والعائلة' }, { h: '#/licenses', t: 'الرخص المهنية' });
     if (p('hr_recruit')) push({ h: '#/candhub', t: 'ملفات المرشحين' }, { h: '#/offers', t: 'العروض الوظيفية' }, { h: '#/talentpool', t: 'مخزون المرشحين' }, { h: '#/interviews', t: 'مواعيد المقابلات' }, { h: '#/recruitabroad', t: 'الاستقدام من الخارج' });
     if (p('hr_train')) push({ h: '#/idp', t: 'خطط التطوير وأثر التدريب' });
     if (p('hr_ann')) push({ h: '#/pulse', t: 'استبيانات النبض وخطط العمل' });
     if (p('hr_pay')) push({ h: '#/hadaf', t: 'برامج دعم التوطين' });
     return;
   }
-  if (!isHR()) { if (has('finance')) push({ h: '#/positions', t: 'المناصب والشواغر' }, { h: '#/hadaf', t: 'برامج دعم التوطين' }); return; }
+  if (!isHR()) { if (has('finance')) push({ h: '#/govfees', t: 'الرسوم الحكومية' }, { h: '#/positions', t: 'المناصب والشواغر' }, { h: '#/hadaf', t: 'برامج دعم التوطين' }); return; }
   push({ h: '#/positions', t: 'المناصب والشواغر' }, { h: '#/jobhistory', t: 'السجل الوظيفي والتغييرات المجدولة' },
     { h: '#/perfsetup', t: 'نموذج التقييم والمعايرة' }, { h: '#/merit', t: 'الزيادات والمكافأة السنوية' }, { h: '#/pip', t: 'خطط تحسين الأداء' },
     { h: '#/idp', t: 'خطط التطوير وأثر التدريب' }, { h: '#/candhub', t: 'ملفات المرشحين' }, { h: '#/offers', t: 'العروض الوظيفية' }, { h: '#/talentpool', t: 'مخزون المرشحين' },
     { h: '#/interviews', t: 'مواعيد المقابلات' }, { h: '#/onboardplus', t: 'مهام التهيئة الموزعة' }, { h: '#/family', t: 'سجل المرافقين والعائلة' },
     { h: '#/recruitabroad', t: 'الاستقدام من الخارج' }, { h: '#/nitaqatplus', t: 'نطاقات: المتوسط والخطة' }, { h: '#/hadaf', t: 'برامج دعم التوطين' },
     { h: '#/licenses', t: 'الرخص المهنية' }, { h: '#/formeremps', t: 'الموظفون السابقون وإعادة التوظيف' }, { h: '#/hranalytics', t: 'تحليلات الموارد البشرية المتقدمة' },
-    { h: '#/pulse', t: 'استبيانات النبض وخطط العمل' });
+    { h: '#/pulse', t: 'استبيانات النبض وخطط العمل' }, { h: '#/workreg', t: 'لائحة تنظيم العمل' }, { h: '#/safetykpi', t: 'مؤشرات السلامة والتوعية' }, { h: '#/insfile', t: 'ملف التأمين والفئات' }, { h: '#/govfees', t: 'الرسوم الحكومية' });
+  if (S.companies && S.companies.some(c => c.company_id === S.cid && c.group_name)) push({ h: '#/grouphr', t: 'تقرير شركات المجموعة' });
   if (has('owner', 'admin') && S.companies && S.companies.some(c => c.company_id === S.cid && c.group_name)) push({ h: '#/grouptransfer', t: 'النقل بين شركات المجموعة' });
 }
 
@@ -34,10 +35,11 @@ function payxNav(it, who) {
   const pr = has('owner', 'admin', 'hr', 'finance') || hrCan('hr_pay');
   if (who === 'emp') { push({ h: '#/myleave', t: 'خطة إجازاتي' }); return; }
   if (pr || payPrep()) push({ h: '#/offcycle', t: 'مسيرات خارج الدورة' }, { h: '#/retro', t: 'الأثر الرجعي للرواتب' }, { h: '#/payvar', t: 'فروقات المسير' });
-  if (has('owner', 'admin', 'hr', 'finance')) push({ h: '#/eosliab', t: 'التزام نهاية الخدمة' });
+  if (has('owner', 'admin', 'hr', 'finance')) push({ h: '#/eosliab', t: 'التزام نهاية الخدمة' }, { h: '#/dues', t: 'مستحقات نهاية الخدمة' }, { h: '#/loans', t: 'السلف والقروض' }, { h: '#/estabs', t: 'منشآت مدد' });
   if (pr) push({ h: '#/paybudget', t: 'ميزانية الرواتب' }, { h: '#/gosirecon', t: 'مطابقة فاتورة التأمينات' }, { h: '#/housingadv', t: 'بدل السكن المقدم' });
   if (has('owner', 'admin', 'hr', 'finance')) push({ h: '#/costsplit', t: 'توزيع تكلفة الموظفين' }, { h: '#/abroad', t: 'رواتب خارج المملكة' });
   if (has('owner', 'admin', 'finance') || can('je')) push({ h: '#/ticketprov', t: 'مخصص تذاكر السفر' });
+  if (isHR() || hrCan('hr_att')) push({ h: '#/attreview', t: 'بصمات تحتاج مراجعة' });
   if (isHR()) push({ h: '#/autoroster', t: 'الجدولة التلقائية' }, { h: '#/flexshifts', t: 'الدوام المرن' }, { h: '#/attdevices', t: 'ربط أجهزة البصمة' },
     { h: '#/leavepol', t: 'سياسات الإجازات' }, { h: '#/leaveplan', t: 'خطة الإجازات والترحيل' }, { h: '#/absence', t: 'عداد الغياب (م80)' });
   else if (hrCan('hr_att')) push({ h: '#/leaveplan', t: 'خطة الإجازات والترحيل' }, { h: '#/absence', t: 'عداد الغياب (م80)' });

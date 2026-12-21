@@ -97,7 +97,7 @@ ARTICLES = [
         ('تحديث البيانات', 'Keeping it up to date',
          'يلزم تحديث التأمينات عند التعيين وانتهاء الخدمة وتغير الأجر الخاضع للاشتراك. يعرض وعد بعد كل مسير من يحتاج تحديثا، ويمكنك الحساب من حاسبة التأمينات المجانية.',
          'GOSI must be updated on joining, leaving and any change in the contribution wage. After each payroll Waad lists who needs updating; you can also use the free GOSI calculator.')],
-  refs='نظام التأمينات الاجتماعية؛ المؤسسة العامة للتأمينات الاجتماعية (gosi.gov.sa). تراجع النسب مع المؤسسة عند أي تغيير.'),
+  refs='نظام التأمينات الاجتماعية؛ المنصة التوعوية للتأمينات الاجتماعية: المشمولون بالنظام الجديد (awareness.gosi.gov.sa/journey3.html، روجعت في ديسمبر 2026): المعاشات ترتفع تدريجيا إلى 11% وساند 1.5% مناصفة والأخطار المهنية 2% على صاحب العمل. تراجع النسب مع المؤسسة عند أي تغيير.'),
  dict(slug='overtime', cat='pay', ar='حساب أجر العمل الإضافي', en='Overtime: how is it paid?',
   sar='المعادلة النظامية، والتعويض بإجازة بدل الأجر، والعمل في العطل.', sen='The statutory formula, paid leave instead of pay, and work on holidays.',
   body=[('المعادلة', 'The formula',

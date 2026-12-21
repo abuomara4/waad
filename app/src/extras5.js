@@ -90,13 +90,15 @@ async function chatNotifs(add, safe) {
 }
 VIEWS['#/chat'] = async (page, arg, q) => {
   let sel = q && q.get('c'), last = 0;
-  const [people, chans] = await Promise.all([db.rpc('chat_people', { p_company: S.cid }).catch(() => []), db.get('chat_channels', { company_id: 'eq.' + S.cid, order: 'last_at.desc' }).catch(() => [])]);
+  await db.rpc('chat_ensure', { p_company: S.cid }).catch(() => {});
+  const [ds, people, chans] = await Promise.all([db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name,name_en' }).catch(() => []), db.rpc('chat_people', { p_company: S.cid }).catch(() => []), db.get('chat_channels', { company_id: 'eq.' + S.cid, order: 'last_at.desc' }).catch(() => [])]);
   const me = S.session.user.id, pn = {}; people.forEach(p => pn[p.user_id] = p.name);
-  const title = c => c.kind === 'channel' ? '# ' + c.name : (pn[(c.members || []).find(u => u !== me)] || tr('زميل'));
+  const dn = Object.fromEntries(ds.map(d => [d.id, (LANG === 'en' && d.name_en) || d.name])), dirs = await db.rpc('staff_directory', { p_company: S.cid }).catch(() => []), en = Object.fromEntries((dirs || []).map(e => [e.id, e.name || e.full_name]));
+  const title = c => c.kind === 'exec' ? '🔒 ' + tr('الإدارة العليا') : c.kind === 'managers' ? '🔒 ' + tr('مديرو الأقسام') : c.kind === 'dept' ? tr('قسم') + ' ' + (dn[c.dept_id] || '') : c.kind === 'team' ? (c.lead_emp === S.emp ? tr('فريقي') : tr('فريق') + ' ' + (en[c.lead_emp] || tr('المدير'))) : c.kind === 'group' ? '🔒 ' + c.name : c.kind === 'channel' ? '# ' + c.name : (pn[(c.members || []).find(u => u !== me)] || tr('زميل'));
   if (!sel && chans.length) sel = chans[0].id;
   const canManage = c => c.kind === 'channel' && (c.created_by === me || has('owner', 'admin', 'hr'));
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('المحادثة الداخلية'))}</h1><div class="muted">${esc(tr('قنوات للمنشأة كلها ومحادثات خاصة بين شخصين. يراها أعضاء المنشأة فقط.'))}</div></div>
-      <div class="row" style="gap:6px"><button type="button" class="btn" id="chnew">+ ${esc(tr('قناة'))}</button><button type="button" class="btn pri" id="chdm">+ ${esc(tr('محادثة خاصة'))}</button></div></div>
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('المحادثة الداخلية'))}</h1><div class="muted">${esc(tr('قنوات للمنشأة كلها، ومجموعات للإدارة العليا ومديري الأقسام وكل قسم وفريق حسب الهيكل التنظيمي يدخلها أعضاؤها ويخرجون تلقائيا، ومجموعات ومحادثات خاصة.'))}</div></div>
+      <div class="row" style="gap:6px"><button type="button" class="btn" id="chnew">+ ${esc(tr('قناة'))}</button><button type="button" class="btn" id="chgr">+ ${esc(tr('مجموعة خاصة'))}</button>${has('owner', 'admin') ? `<button type="button" class="btn" id="chex">${esc(tr('أعضاء الإدارة العليا'))}</button>` : ''}<button type="button" class="btn pri" id="chdm">+ ${esc(tr('محادثة خاصة'))}</button></div></div>
     <div class="x5grid"><div class="card x5list" id="chl"></div><div class="card x5conv" id="chc"></div></div>`;
   const list = async () => { const u = await db.rpc('chat_unread', { p_company: S.cid }).catch(() => ({}));
     $('#chl', page).innerHTML = chans.length ? chans.map(c => `<a href="#/chat?c=${c.id}" data-ch="${c.id}" class="x5it ${c.id === sel ? 'on' : ''}"><b>${esc(title(c))}</b>${(u || {})[c.id] ? ` <span class="badge bad">${u[c.id]}</span>` : ''}</a>`).join('') : `<p class="muted">${esc(tr('ابدأ بقناة عامة أو محادثة خاصة'))}</p>`;
@@ -107,7 +109,7 @@ VIEWS['#/chat'] = async (page, arg, q) => {
     const posts = await db.get('chat_posts', { channel_id: 'eq.' + c.id, order: 'id.desc', limit: 200 }).catch(() => []); posts.reverse();
     const top = posts.length ? posts[posts.length - 1].id : 0; if (top === last && $('#chm', box)) return; last = top;
     const keep = $('#chf textarea', box) ? $('#chf textarea', box).value : '';
-    box.innerHTML = `<div class="row" style="justify-content:space-between"><b>${esc(title(c))}</b>${canManage(c) ? `<button type="button" class="btn sm danger" id="chdel">${esc(tr('حذف القناة'))}</button>` : ''}</div>
+    box.innerHTML = `<div class="row" style="justify-content:space-between"><b>${esc(title(c))}</b>${canManage(c) ? `<button type="button" class="btn sm danger" id="chdel">${esc(tr('حذف القناة'))}</button>` : ''}${c.kind === 'group' ? `<span class="row" style="gap:6px"><span class="small muted num">${(c.members || []).length}</span>${c.created_by === me ? `<button type="button" class="btn sm" id="chgs">${esc(tr('الأعضاء'))}</button>` : `<button type="button" class="btn sm" id="chlv">${esc(tr('مغادرة'))}</button>`}</span>` : ''}</div>
       <div class="x5msgs" id="chm">${posts.map(p => `<div class="x5m ${p.user_id === me ? 'me' : ''}">${p.user_id === me ? '' : `<div class="small"><b>${esc(pn[p.user_id] || '—')}</b></div>`}<div data-xm="chat:${p.id}"${p.user_id === me ? ' data-mine' : ''}>${esc(p.body)}</div><div class="small muted">${x5Time(p.at)}</div></div>`).join('') || `<p class="muted">${esc(tr('لا رسائل بعد'))}</p>`}</div>
       <form id="chf" class="row" style="gap:6px" novalidate><textarea name="b" rows="2" maxlength="4000" aria-label="${esc(tr('اكتب رسالة'))}" placeholder="${esc(tr('اكتب رسالة'))}" style="flex:1"></textarea><button class="btn pri">${esc(tr('إرسال'))}</button></form>`;
     const m = $('#chm', box); m.scrollTop = m.scrollHeight; const f = $('#chf', box), ta = $('textarea', f); ta.value = keep;
@@ -116,8 +118,16 @@ VIEWS['#/chat'] = async (page, arg, q) => {
     f.onsubmit = async e => { e.preventDefault(); const v = ta.value.trim(); if (!v) return;
       try { await db.ins('chat_posts', { channel_id: c.id, company_id: S.cid, body: v }); ta.value = ''; await conv(); $('#chf textarea', box).focus(); } catch (x) { toast(x.message); } };
     if (top) db.rpc('chat_read', { p_channel: c.id, p_last: top }).then(() => list()).catch(() => {});
+    if ($('#chgs', box)) $('#chgs', box).onclick = () => grpBox(c);
+    if ($('#chlv', box)) $('#chlv', box).onclick = async () => { try { await db.rpc('chat_leave', { p_channel: c.id }); location.hash = '#/chat'; route(); } catch (x) { toast(x.message); } };
     if ($('#chdel', box)) $('#chdel', box).onclick = () => modal(tr('حذف القناة'), `<p>${esc(tr('تُحذف القناة ورسائلها نهائيا.'))}</p>`, { ok: 'حذف', onOk: async () => { await db.del('chat_channels', { id: 'eq.' + c.id }); route(); } });
   };
+  const ticks = (rows, on) => `<div class="card" style="max-height:260px;overflow:auto;margin:0">${rows.map(([id, n]) => `<label class="row small" style="gap:6px"><input type="checkbox" data-cg="${esc(id)}" style="width:auto"${on.includes(id) ? ' checked' : ''}> <span data-nt>${esc(n)}</span></label>`).join('')}</div>`;
+  const grpBox = c => { const d = modal(tr(c ? 'أعضاء المجموعة' : 'مجموعة خاصة'), field('اسم المجموعة', inp('n', c ? c.name : '', 'required maxlength="60"')) + ticks(people.filter(p => p.user_id !== me).map(p => [p.user_id, p.name]), c ? c.members || [] : []), { onOk: async f => {
+    const ids = $$('[data-cg]:checked', d).map(x => x.dataset.cg); if (c) { await db.rpc('chat_group_set', { p_channel: c.id, p_name: f.n, p_users: ids }); route(); } else { const id = await db.rpc('chat_group_new', { p_company: S.cid, p_name: f.n, p_users: ids }); location.hash = '#/chat?c=' + id; } } }); };
+  $('#chgr', page).onclick = () => grpBox(null);
+  if ($('#chex', page)) $('#chex', page).onclick = async () => { const em = await employeesMap(), d = modal(tr('أعضاء الإدارة العليا'), `<p class="small muted" style="margin-top:0">${esc(tr('المالك ومدير النظام أعضاء دائما. اختر من ينضم إليهم، مثل الرئيس التنفيذي ونوابه.'))}</p>` + ticks(Object.values(em).filter(e => !e.end_date).map(e => [e.id, e.full_name + ' · ' + (e.job_title || e.emp_no)]), (S.company || {}).exec_members || []),
+    { onOk: async () => { const ids = $$('[data-cg]:checked', d).map(x => x.dataset.cg); await db.rpc('exec_members_set', { p_company: S.cid, p_emps: ids }); S.company.exec_members = ids; toast(tr('تم الحفظ')); route(); } }); };
   $('#chnew', page).onclick = () => modal(tr('قناة جديدة'), field('اسم القناة', inp('n', '', 'required maxlength="60"')), { onOk: async f => {
     const [r] = await db.ins('chat_channels', { company_id: S.cid, kind: 'channel', name: f.n.trim(), created_by: me }); location.hash = '#/chat?c=' + r.id; } });
   $('#chdm', page).onclick = () => modal(tr('محادثة خاصة'), field('الزميل', `<select name="u" required>${people.filter(p => p.user_id !== me).map(p => opt(p.user_id, p.name)).join('')}</select>`), { onOk: async f => {

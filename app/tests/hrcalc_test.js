@@ -62,5 +62,13 @@ ok(H.tamheerCheck({ age: 30, expYears: 1, months: 6, trainees: 1, saudis: 10 }).
 ok(H.tamheerCheck({ age: 31, expYears: 2, months: 7, trainees: 2, saudis: 10 }).join() === 'age,experience,months,share', 'Tamheer: age, experience, months and the 10% share');
 ok(H.addMonths('2027-01-01', 24) === '2028-12-31' && H.addMonths('2026-03-15', 6) === '2026-09-14' && H.addMonths('2026-08-31', 6) === '2027-02-27', 'support periods end the day before');
 
+// 0305: salary files per bank and per establishment, insurance moves
+{ const rows = [{ bank: '80', net: 100 }, { bank: '10', net: 50.5 }, { bank: '80', net: 1 }, { bank: '', net: 7 }], T = [{ bank: 'Rajhi', codes: ['80'] }, { bank: 'Any', codes: [] }];
+  const g = H.bankSplit(rows, T); ok(g.length === 2 && g[0].total === 101 && g[1].rows.length === 2 && g[1].total === 57.5, 'one file per bank, the rest in the open one');
+  const h = H.bankSplit(rows, [T[0]]); ok(h.length === 2 && h[1].tpl === null && h[1].rows.length === 2, 'lines no bank file takes are shown apart');
+  ok(H.bankSplit(rows, []).length === 1 && H.bankSplit([], T).length === 0, 'no templates, no lines');
+  const e = H.estSplit([{ est: 'b' }, { est: null }, { est: 'b' }]); ok(e.length === 2 && e[0].est === null && e[1].rows.length === 2, 'one group per establishment');
+  const m = H.insMoves([{ start_date: '2026-01-05', status: 'active' }, { start_date: '2025-01-01', end_date: '2026-01-10', status: 'removed' }, { start_date: '2025-01-01', status: 'active' }], '2026-01-01', '2026-01-31'); ok(m.add.length === 1 && m.del.length === 1, 'insurance: additions and removals of the period'); }
+
 console.log(pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

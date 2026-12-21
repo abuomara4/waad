@@ -107,7 +107,7 @@ with sync_playwright() as pw:
     ok(sql("select count(*) from accounts") == '34', 'chart of accounts seeded (incl. business travel 5230 and vehicles 5240)')
 
     def add_emp(no, name, basic, mgr=None, gender='m', hire='2023-03-01', nid=None):
-        go(o, '#/employees'); o.click('#ne')
+        go(o, '#/employees'); o.click('#ne'); o.wait_for_selector('#dlg[open] input[name=emp_no]')
         o.fill('#dlg input[name=emp_no]', no); o.fill('#dlg input[name=full_name]', name); o.fill('#dlg input[name=basic]', str(basic))
         o.fill('#dlg input[name=housing]', str(basic // 4)); o.fill('#dlg input[name=hire_date]', hire); o.select_option('#dlg select[name=gender]', gender)
         if nid: o.fill('#dlg input[name=national_id]', nid)
@@ -115,7 +115,7 @@ with sync_playwright() as pw:
         modal_ok(o)
     add_emp('5001', 'خالد الدوسري', 12000, mgr='عبدالله الراشد (1000)', hire='2020-02-01', nid='1000000001')
     add_emp('5000', 'محمد العتيبي', 8000, mgr='خالد الدوسري (5001)', nid='1000000002')
-    go(o, '#/employees'); o.click('#ne'); o.fill('#dlg input[name=emp_no]', '5000'); o.fill('#dlg input[name=full_name]', 'مكرر'); o.fill('#dlg input[name=basic]', '1'); o.click('#mok')
+    go(o, '#/employees'); o.click('#ne'); o.wait_for_selector('#dlg[open] select[name=gosi_new]'); o.select_option('#dlg select[name=gosi_new]', 'true'); o.fill('#dlg input[name=emp_no]', '5000'); o.fill('#dlg input[name=full_name]', 'مكرر'); o.fill('#dlg input[name=basic]', '1'); o.click('#mok')
     o.wait_for_selector('#merr .err'); ok('مستخدم مسبقا' in o.inner_text('#merr').replace('\u064b', ''), 'duplicate employee number shows Arabic error'); o.click('#mx')
     go(o, '#/employees'); ok(o.locator('tbody tr').count() == 3, 'employees list shows 3')
     o.click('#ne'); o.wait_for_selector('#dlg input[name=basic]'); o.locator('#dlg input[name=basic]').press_sequentially('١٢٥٠٠'); o.locator('#dlg input[name=full_name]').press_sequentially('أحمد ٣')
@@ -1889,7 +1889,7 @@ with sync_playwright() as pw:
     sqlx("update shifts set name_en='Morning shift' where company_id=(select id from companies where name='شركة وعد التجريبية')")
     go(o, '#/employees'); um(o, '#lg'); o.wait_for_selector('#dlg[open] [data-lg=en]'); o.click('#dlg [data-lg=en]'); o.wait_for_selector('#nav'); o.wait_for_timeout(600)
     ok(o.evaluate('document.documentElement.dir') == 'ltr' and 'Employees' in o.text_content('#nav') and 'الموظفون' not in o.text_content('#nav'), 'English switch: LTR layout and translated menu')
-    go(o, '#/employees'); o.click('#ne'); o.fill('#dlg input[name=emp_no]', '5000'); o.fill('#dlg input[name=full_name]', 'Test Person'); o.fill('#dlg input[name=basic]', '1'); o.click('#mok')
+    go(o, '#/employees'); o.click('#ne'); o.wait_for_selector('#dlg[open] select[name=gosi_new]'); o.select_option('#dlg select[name=gosi_new]', 'true'); o.fill('#dlg input[name=emp_no]', '5000'); o.fill('#dlg input[name=full_name]', 'Test Person'); o.fill('#dlg input[name=basic]', '1'); o.click('#mok')
     o.wait_for_selector('#merr .err'); ok('already used' in o.inner_text('#merr'), 'server error shown in English: ' + o.inner_text('#merr')); o.click('#mx')
     ok('Mohammed Alotaibi' in o.inner_text('#page') and 'محمد العتيبي' not in o.inner_text('#page') and 'Software Developer' in o.inner_text('#page'), 'English mode shows the stored English name and job title')
     ok('Waad Trial Co.' in o.inner_text('.top'), 'English mode shows the company English name')
@@ -2344,6 +2344,33 @@ with sync_playwright() as pw:
     ok(sql("select count(*)||'|'||sum(premium) from insurance_members") == '1|3200.00' and '3,200.00' in o.inner_text('#page'), 'policy and an insured employee added')
     go(o, '#/trainplan'); o.wait_for_selector('#ntp'); o.click('#ntp'); o.fill('#dlg input[name=title]', 'برنامج القيادة'); o.fill('#dlg input[name=budget]', '5000'); modal_ok(o); o.wait_for_timeout(400)
     ok('برنامج القيادة' in o.inner_text('#page') and '5,000.00' in o.inner_text('#page'), 'training plan programme with budget')
+
+    # ---------- 0305: HR gaps, second round ----------
+    o.set_viewport_size({'width': 1280, 'height': 900})
+    e305 = sql(f"select id from employees where company_id='{cid}' and end_date is null and emp_no <> '1000' and coalesce(pay_basis,'monthly')='monthly' and not exists(select 1 from members m where m.employee_id = employees.id) order by emp_no limit 1")
+    if e305:
+        go(o, '#/eos?e=' + e305); o.wait_for_selector('#er .tw'); t = o.inner_text('#er')
+        ok('أجر أيام الشهر الأخير' in t and 'الإجمالي' in t and o.locator('#ef input[name=nd]').count() == 1, 'settlement (0305): the last month\'s wage inside the settlement, and the date of the notice')
+        go(o, '#/emp/' + e305); o.wait_for_selector('#echb'); o.click('#echb'); o.wait_for_selector('#echl table'); ok(o.locator('#echl tbody tr').count() >= 1, 'employee file (0305): who changed what, inside the file')
+    go(o, '#/dues'); o.wait_for_selector('#pdf'); ok('مستحقات نهاية الخدمة' in o.inner_text('#page h1') and o.locator('.ctabs a[href="#/eos"]').count() == 1, 'dues (0305): end-of-service dues next to the settlement, one menu entry')
+    go(o, '#/estabs'); o.wait_for_selector('#esn'); o.click('#esn'); o.fill('#dlg input[name=name]', 'منشأة الرياض'); o.fill('#dlg input[name=mol_no]', '7-1234'); modal_ok(o); o.wait_for_selector('#est tbody tr')
+    ok('7-1234' in o.inner_text('#est'), 'establishments (0305): a second Mudad number'); o.evaluate("delete cache.estabs")
+    go(o, '#/govfees'); o.wait_for_selector('#gfn'); o.click('#gfn'); o.fill('#dlg input[name=amount]', '650'); o.fill('#dlg input[name=ref_no]', 'SD-1'); modal_ok(o); o.wait_for_selector('#gfp'); o.click('#gfp'); modal_ok(o); o.wait_for_selector('#gft .badge.ok')
+    ok(sql(f"select sum(debit)::int from journal_lines where company_id='{cid}' and account_code='5260'") in ('650', 650), 'government fees (0305): recorded, then posted by finance')
+    go(o, '#/workreg'); o.wait_for_selector('#wrs'); ok('م13' in o.inner_text('#page'), 'work regulation (0305): its page')
+    go(o, '#/safetykpi'); o.wait_for_selector('#skn'); o.click('#skn'); o.fill('#dlg input[name=topic]', 'العمل على ارتفاع'); o.locator('#dlg [data-sk]').first.check(); modal_ok(o); o.wait_for_selector('#skt tbody tr')
+    ok('العمل على ارتفاع' in o.inner_text('#skt') and 'LTIFR' in o.inner_text('#page'), 'safety (0305): a talk with its attendance, and the indicators')
+    go(o, '#/profile'); o.wait_for_selector('[data-sfa]'); o.click('[data-sfa]'); o.wait_for_selector('#mysf .badge.ok'); ok(sql("select count(*) from safety_talk_att where ack_at is not null") in ('1', 1), 'safety (0305): the person who attended confirms it from his own file')
+    go(o, '#/grouphr'); o.wait_for_selector('#ght tbody tr'); ok(o.locator('#ght tbody tr').count() >= 1, 'group report (0305): the companies side by side')
+    go(o, '#/attreview'); o.wait_for_selector('#arf'); go(o, '#/loans'); o.wait_for_selector('#lnn'); go(o, '#/insfile'); o.wait_for_selector('#iff'); ok(not [x for x in o.errors if 'hrgap2' in x], 'attendance review, loans and insurance file (0305) open')
+    go(o, '#/compliance'); o.wait_for_selector('.cmpl'); t = o.inner_text('.cmpl'); ok(all(x in t for x in ['توثيق العقود في قوى', 'التأخر عن العودة من السفر', 'الرخص المهنية', 'تجارب انتهت بلا قرار', 'السلامة المهنية', 'لائحة تنظيم العمل']), 'compliance (0305): the six missing cards')
+    go(o, '#/onboarding'); o.wait_for_selector('#onba'); ok(o.is_checked('#onba') and o.locator('.ctabs a[href="#/onboardplus"]').count() == 1, 'onboarding (0305): starts by itself, its tasks in the same place')
+    go(o, '#/eosliab'); o.wait_for_selector('#iaf')
+    for k, v in {'disc': '5', 'growth': '3', 'turnover': '8', 'ret_age': '60', 'horizon': '10', 'note': 'اختبار'}.items(): o.fill('#iaf input[name=%s]' % k, v)
+    o.click('#iaf button.pri'); o.wait_for_selector('#iah tbody tr'); ok('اختبار' in o.inner_text('#iah'), 'IAS 19 (0305): the assumptions are kept with their date and author')
+    go(o, '#/leavepol'); o.wait_for_selector('input[name=awd]'); o.check('input[name=awd][value=true]'); o.wait_for_timeout(500); ok(sql(f"select annual_workdays from companies where id='{cid}'") in (True, 'true', 't'), 'leave (0305): counted in working days'); o.check('input[name=awd][value=false]'); o.wait_for_timeout(400)
+    go(o, '#/chat'); o.wait_for_selector('#chl a'); t = o.inner_text('#chl'); ok('الإدارة العليا' in t and 'مديرو الأقسام' in t, 'chat (0305): top management and managers have their own groups')
+    go(o, '#/employees'); o.wait_for_selector('#ne'); more(o, '#slx'); o.wait_for_selector('#dlg[open] #sfd'); ok(o.locator('#sfr').count() == 1, 'salaries from Excel (0305): the date and the reason with the file'); o.evaluate("document.getElementById('dlg').close()")
 
     # ---------- every screen fits phones, tablets and desktops ----------
     # Every registered route at 5 widths: no sideways page scroll, and no element sticking out of the
