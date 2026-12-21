@@ -3,10 +3,11 @@
    user's own device), and the department's indicators against its budget. ===== */
 async function legalWall(el, kind, rec, ppl) {   // the people on a confidential case or matter
   if (!el || !rec || !rec.confidential) return;
-  const ac = await db.get('legal_access', { ref_id: 'eq.' + rec.id, order: 'added_at' }).catch(() => []), us = await memberNames(), nm = u => (us.find(x => x.user_id === u) || {}).name || tr('مستخدم سابق');
+  const ac = await db.get('legal_access', { ref_id: 'eq.' + rec.id, order: 'added_at' }).catch(() => []), us = await memberNames(), lg = await db.get('legal_access_log', { ref_id: 'eq.' + rec.id, order: 'id.desc' }).catch(() => []), nm = u => (us.find(x => x.user_id === u) || {}).name || tr('مستخدم سابق');
   el.innerHTML = `<h3>${esc(tr('المطلعون على هذا الملف السري'))}</h3>${ac.map(a => `<div class="row small" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0"><span>${esc(nm(a.user_id))}</span>${legalW() ? `<button type="button" class="btn sm danger" data-lax="${a.user_id}">${esc(tr('إزالة'))}</button>` : ''}</div>`).join('')}
     ${legalW() ? `<div class="row" style="gap:6px;margin-top:6px"><select id="lau" style="width:auto" aria-label="${esc(tr('شخص'))}"><option value="">${esc(tr('اختر شخصا'))}</option>${ppl.filter(p => !ac.some(a => a.user_id === p.id)).map(p => opt(p.id, p.name)).join('')}</select>${grcBtn('laa', 'إضافة')}</div>` : ''}
-    <p class="small muted">${esc(tr('لا يظهر الملف لغيرهم في أي شاشة أو تقرير أو تصدير أو سجل تغييرات، حتى المالك ومدير النظام.'))}</p>`;
+    <p class="small muted">${esc(tr('لا يظهر الملف لغيرهم في أي شاشة أو تقرير أو تصدير أو سجل تغييرات، حتى المالك ومدير النظام.'))}</p>
+    ${lg.length ? `<details id="laq"><summary class="small">${esc(tr('سجل الاطلاع: من أُضيف ومن أُزيل'))} (<span class="num">${lg.length}</span>)</summary>${tbl([{ t: 'الوقت', h: x => `<span class="num">${dt16(x.at)}</span>` }, { t: 'الشخص', h: x => esc(x.user_name || nm(x.user_id)) }, { t: 'الإجراء', h: x => x.action === 'add' ? bdg('أُضيف', 'ok') : bdg('أُزيل', 'bad') }, { t: 'من', h: x => esc(x.by_name || '—') }], lg)}</details>` : ''}`;
   const go = (u, on) => async () => { await db.rpc('legal_access_set', { p_kind: kind, p_id: rec.id, p_user: u, p_on: on }); if (!on && u === S.session.user.id) { $('#dlg').close(); route(); return; } legalWall(el, kind, rec, ppl); };
   on7(el, '#laa', () => { const u = $('#lau', el).value; if (u) try7($('#laa', el), go(u, true)); }); $$('[data-lax]', el).forEach(b => b.onclick = () => try7(b, go(b.dataset.lax, false)));
 }

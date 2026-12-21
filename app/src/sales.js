@@ -139,6 +139,7 @@ async function soView(page, kind, id) {
   const tbs = $$('table', page).slice(1);
   if (dns.length) bindRows(tbs[0].parentElement, dns, n => location.hash = '#/deliveries/' + n.id);
   if (invs.length) bindRows(tbs[dns.length ? 1 : 0].parentElement, invs, v => location.hash = '#/sales/' + v.id);
+  if (kind === 'order' && can('sales') && typeof docAddress === 'function') { const ad = document.createElement('div'); $('.head', page).after(ad); docAddress(ad, 'order', id, open || leftDel); }   // 0308
   const on = (s, fn) => { const b = $(s, page); if (b) b.onclick = fn; };
   if ($('#ssend', page)) $('#ssend', page).onclick = () => sendDocDialog({ kind: kind === 'quote' ? 'quote' : 'order', title: tr(kind === 'quote' ? 'عرض سعر' : 'أمر بيع'), no: doc.no, party, total: n0(doc.total), due: kind === 'quote' ? doc.valid_until : null, printBtn: $('#sprint', page) });
   on('#sprint', () => { const w = document.createElement('div'); w.innerHTML = salesSheet({ kind, doc, lines, party, im: L.im }); printWith(w.firstElementChild, '@page{size:A4 portrait;margin:12mm}'); });
@@ -178,8 +179,9 @@ async function dnView(page, id) {
       <div class="muted">${esc(party ? party.name : '')} · ${fdate(n.date)} · أمر البيع <a href="#/orders/${n.order_id}" class="num">${esc(o ? o.no : '')}</a></div></div>
       <div class="row">${n.status === 'posted' && (can('sales') || can('stock')) ? '<button class="btn danger" id="dvd">إلغاء الإشعار</button>' : ''}<button class="btn" id="dprint">طباعة</button></div></div>
     <div class="card">${tbl([{ t: 'الصنف', h: l => esc(((L.im[l.item_id] || {}).code || '') + ' · ' + ((L.im[l.item_id] || {}).name || '')) }, { t: 'الوحدة', h: l => esc((L.im[l.item_id] || {}).unit || '—') }, { t: 'الكمية المسلّمة', r: 1, h: l => qtyTxt(l.qty) }], lines)}
-      ${n.received_by ? `<p>المستلم: <b>${esc(n.received_by)}</b></p>` : ''}${n.note ? `<p class="muted small">${esc(n.note)}</p>` : ''}${n.void_reason ? `<p class="small">سبب الإلغاء: ${esc(n.void_reason)}</p>` : ''}</div>${dlv}`;
+      <div id="dadr"></div>${n.received_by ? `<p>المستلم: <b>${esc(n.received_by)}</b></p>` : ''}${n.note ? `<p class="muted small">${esc(n.note)}</p>` : ''}${n.void_reason ? `<p class="small">سبب الإلغاء: ${esc(n.void_reason)}</p>` : ''}</div>${dlv}`;
   if (typeof bindDnDelivery === 'function') bindDnDelivery(page, n);
+  if (typeof docAddress === 'function') docAddress($('#dadr', page), 'delivery', id, n.status === 'posted' && n.dstatus !== 'delivered' && (can('sales') || can('stock')));   // 0308
   $('#dprint', page).onclick = () => { const w = document.createElement('div'); w.innerHTML = salesSheet({ kind: 'dn', doc: n, lines, party, im: L.im, order: o }); printWith(w.firstElementChild, '@page{size:A4 portrait;margin:12mm}'); };
   if ($('#dvd', page)) $('#dvd', page).onclick = () => modal('إلغاء إشعار التسليم', field('السبب', '<textarea name="r" rows="2" required></textarea>') + '<p class="muted small">تعود الكميات إلى المتبقي للتسليم في أمر البيع.</p>', {
     ok: 'إلغاء الإشعار', onOk: async f => { await db.rpc('delivery_void', { p_id: id, p_reason: f.r }); toast('أُلغي الإشعار'); route(); } });
@@ -202,7 +204,7 @@ function salesSheet({ kind, doc, lines, party, im, order }) {
       <tr><td>${L('العميل', 'Customer')}</td><td>${two(party ? party.name : '', party ? (party.name_en || enOf(party.name)) : '')}</td>${kind === 'quote' ? `<td>${L('صالح حتى', 'Valid until')}</td><td class="num">${esc(fdate(doc.valid_until))}</td>` : dn ? `<td>${L('أمر البيع', 'Sales order')}</td><td class="num">${esc(order ? order.no : '')}</td>` : '<td></td><td></td>'}</tr>
       ${party && party.vat_no ? `<tr><td>${L('الرقم الضريبي للعميل', "Customer's VAT No.")}</td><td class="num" colspan="3">${esc(party.vat_no)}</td></tr>` : ''}
       ${party && addrLine(party) ? `<tr><td>${L('عنوان العميل', "Customer's address")}</td><td colspan="3">${esc(addrLine(party))}</td></tr>` : ''}
-      ${doc.status === 'void' || doc.status === 'cancelled' ? `<tr><td colspan="4"><b>${L('ملغى', 'VOID')}</b></td></tr>` : ''}</tbody></table>`;
+      ${doc.status === 'void' || doc.status === 'cancelled' ? `<tr><td colspan="4"><b>${L('ملغى', 'VOID')}</b></td></tr>` : ''}${dn && doc.address && doc.address.text ? `<tr><td>${L('عنوان التوصيل', 'Delivery address')}</td><td colspan="3">${esc([doc.address.label, doc.address.text, doc.address.contact, doc.address.phone].filter(Boolean).join(' · '))}</td></tr>` : ''}</tbody></table>`;
   let body;
   if (dn) body = `<table class="iv-lines"><thead><tr><th>${L('الصنف', 'Item')}</th><th>${L('الوحدة', 'Unit')}</th><th class="r">${L('الكمية المسلّمة', 'Qty delivered')}</th></tr></thead>
       <tbody>${lines.map(l => `<tr><td>${itm(l)}</td><td>${esc((im[l.item_id] || {}).unit || '')}</td><td class="num r">${qtyTxt(l.qty)}</td></tr>`).join('')}</tbody></table>

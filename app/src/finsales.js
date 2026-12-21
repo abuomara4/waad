@@ -238,7 +238,7 @@ VIEWS['#/mydeliveries'] = async page => {
   const rows = await db.rpc('my_deliveries', { p_company: S.cid });
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('توصيلاتي'))}</h1><div class="muted">${esc(tr('الطلبات المسندة لك للتوصيل. عند التسليم سجّل اسم المستلم وتوقيعه أو صورة.'))}</div></div></div>
     ${rows.length ? rows.map(r => `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><b><span class="num">${esc(r.no)}</span> · <span data-nt>${esc(r.customer)}</span></b><span class="badge ${DST[r.status][1]}">${esc(tr(DST[r.status][0]))}</span></div>
-      <div class="small muted">${r.address ? esc(r.address) + ' · ' : ''}${r.phone ? `<a href="tel:${esc(r.phone)}" class="num">${esc(r.phone)}</a>` : ''}</div>
+      <div class="small muted">${r.contact ? `<b>${esc(r.contact)}</b> · ` : ''}${r.address ? esc(r.address) + ' · ' : ''}${r.phone ? `<a href="tel:${esc(r.phone)}" class="num">${esc(r.phone)}</a>` : ''}${r.lat != null ? mapLink(r) : ''}${r.anote ? `<div>${esc(r.anote)}</div>` : ''}</div>
       <ul class="small" style="margin:6px 0">${r.lines.map(l => `<li><span data-nt>${esc(l.item)}</span> × <span class="num">${+l.qty}</span></li>`).join('')}</ul>
       ${r.status !== 'delivered' ? `<button class="btn pri" data-pf="${r.id}">${esc(tr('تسجيل التسليم'))}</button>` : ''}${r.fail ? `<div class="small bad">${esc(r.fail)}</div>` : ''}</div>`).join('') : `<div class="note">${esc(tr('لا توجد توصيلات مسندة لك'))}</div>`}`;
   $$('[data-pf]', page).forEach(b => b.onclick = () => proofForm(b.dataset.pf));

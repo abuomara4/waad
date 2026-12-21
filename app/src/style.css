@@ -743,3 +743,13 @@ html[lang=zh] body,html[lang=zh] .a4,html[lang=zh] button,html[lang=zh] input,ht
 .ro7 .btn.pri,.ro7 .btn.danger{display:none}
 .ro7 .note .btn{display:inline-flex}
 .note.bad{border-color:var(--bad,#c0392b)}
+/* 0308: supply chain — picking an item, the camera window, the production schedule */
+.ipick{position:relative}.ipick>input[type=text]{width:100%}
+.iplist{position:absolute;inset-inline:0;top:calc(100% + 2px);z-index:30;max-height:260px;overflow:auto;background:var(--surface);border:1px solid var(--line2);border-radius:10px;box-shadow:var(--sh2)}
+.iplist button{display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line3);padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer;min-height:44px}
+.iplist button:hover,.iplist button:focus{background:var(--soft2);outline:none}
+dialog.bcam video{width:100%;max-height:60vh;background:#000;display:block}dialog.bcam p{padding:10px 16px;margin:0}
+.mpgrid th,.mpgrid td{padding:6px 8px;white-space:nowrap}.mpgrid td:first-child,.mpgrid th:first-child{position:sticky;inset-inline-start:0;background:var(--surface);z-index:1}
+.mpc{min-width:44px;min-height:32px;border:1px solid var(--line2);border-radius:8px;background:var(--soft2);color:var(--ink);font:inherit;cursor:pointer}
+.mpc.full{border-color:var(--gold,#C9B27B)}.mpc.over{border-color:var(--bad);color:var(--bad);font-weight:700}
+.pgbar input[type=search]{flex:1 1 200px;min-width:0}

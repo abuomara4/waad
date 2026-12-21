@@ -3831,6 +3831,8 @@ select sum(vat) as pvat from public.vat_docs(:'cid', current_date - 400, current
 select input_vat as ivat from public.vat_summary(:'cid', current_date - 400, current_date) \gset
 select t.ok(:'pvat'::numeric = :'ivat'::numeric, 'VAT return drill-down: the documents behind input VAT add up to the return figure');
 -- budget: 5230 has a 1,200 yearly budget; blocking on
+-- (the budget above is the trip's year, ten days ahead: from 22 to 31 December that is next year, so this year gets its own)
+select public.budget_save(:'cid', extract(year from current_date)::int, null, '[{"a":"5230","m":[100,100,100,100,100,100,100,100,100,100,100,100]}]'::jsonb);
 select public.budget_block_set(:'cid', true);
 select t.err($$select public.po_save('$$ || :'cid' || $$', '{"party":"$$ || :'s1' || $$","lines":[{"account":"5230","qty":1,"price":5000}]}')$$, 'الموازنة', 'budgets: a purchase order over the budget is refused when blocking is on');
 select public.jd_save(:'cid', null, jsonb_build_object('date', current_date, 'memo', 'تذاكر سفر', 'lines', jsonb_build_array(jsonb_build_object('a', '5230', 'd', 5000), jsonb_build_object('a', '1120', 'c', 5000))), true) as jd3 \gset
@@ -14334,6 +14336,654 @@ select t.ok(not has_table_privilege('authenticated', 'public.legal_cases_vis', '
   and not has_table_privilege('authenticated', 'public.audit_reports', 'update') and not has_table_privilege('authenticated', 'public.gov_invites', 'insert'), 'grants (0307): the inner views and the records written by functions are closed');
 select t.ok(public.file_tables() @> array['audit_evidence','calib_records'] and public.file_max_bytes('audit_evidence') = 15728640 and public.company_files_bytes(:'co7') > 0, 'files (0307): evidence and certificates join the private store and the company''s storage');
 drop table wall_who;
+
+-- ===== 0308: supply chain =====
+reset role; select set_config('request.jwt.claim.sub', '', false); select set_config('request.jwt.claims', '', false);
+-- the stock and the books agree, whatever the way the item is costed: called after every step below
+create function t.stk(p_co uuid, p_name text) returns void language plpgsql security definer set search_path = public as $$
+declare gl numeric; sv numeric; bad text;
+begin
+  select coalesce(sum(debit - credit), 0) into gl from public.journal_lines where company_id = p_co and account_code = '1300';
+  select coalesce(sum(value), 0) into sv from public.stock_moves where company_id = p_co;
+  if gl <> sv then perform t.ok(false, p_name, 'account 1300 = ' || gl || ', stock = ' || sv); end if;
+  select string_agg(i.code || '/' || w.code || ' ' || x.q || ':' || x.v || ' layers ' || coalesce(l.q, 0) || ':' || coalesce(l.v, 0), '; ') into bad from (select item_id, warehouse_id, sum(qty) q, sum(value) v from public.stock_moves where company_id = p_co group by 1, 2) x join public.items i on i.id = x.item_id and i.cost_method = 'fifo' join public.warehouses w on w.id = x.warehouse_id
+    left join (select item_id, warehouse_id, sum(qty) q, sum(value) v from public.stock_layers where company_id = p_co group by 1, 2) l on l.item_id = x.item_id and l.warehouse_id = x.warehouse_id where x.q <> coalesce(l.q, 0) or (x.q > 0 and x.v <> coalesce(l.v, 0));
+  if bad is not null then perform t.ok(false, p_name, 'FIFO layers: ' || bad); end if;
+  select string_agg(i.code || '/' || w.code || ' stock ' || x.q || ' batches ' || coalesce(b.q, 0) || ' written ' || coalesce(m.q, 0), '; ') into bad from (select item_id, warehouse_id, sum(qty) q from public.stock_moves where company_id = p_co group by 1, 2) x join public.items i on i.id = x.item_id and i.track_expiry join public.warehouses w on w.id = x.warehouse_id
+    left join (select item_id, warehouse_id, sum(qty) q from public.stock_batches where company_id = p_co group by 1, 2) b on b.item_id = x.item_id and b.warehouse_id = x.warehouse_id left join (select item_id, warehouse_id, sum(qty) q from public.stock_batch_moves where company_id = p_co group by 1, 2) m on m.item_id = x.item_id and m.warehouse_id = x.warehouse_id
+    where x.q <> coalesce(b.q, 0) or x.q <> coalesce(m.q, 0);
+  if bad is not null then perform t.ok(false, p_name, 'batches: ' || bad); end if;
+  select string_agg(i.code || ' ' || x.q || ' × ' || i.std_cost || ' ≠ ' || x.v, '; ') into bad from (select item_id, sum(qty) q, sum(value) v from public.stock_moves where company_id = p_co group by 1) x join public.items i on i.id = x.item_id and i.cost_method = 'std' where x.v <> round(x.q * i.std_cost, 2);
+  if bad is not null then perform t.ok(false, p_name, 'standard cost: ' || bad); end if;
+  if exists(select 1 from public.stock_moves where company_id = p_co group by item_id, warehouse_id having sum(qty) < 0) then perform t.ok(false, p_name, 'a negative balance'); end if;
+  perform t.ok(true, p_name);
+end $$;
+create function t.gl(p_co uuid, p_acc text) returns numeric language sql security definer set search_path = public as $$ select coalesce(sum(debit - credit), 0) from public.journal_lines where company_id = p_co and account_code = p_acc $$;
+create function t.wq(p_item uuid, p_wh uuid) returns numeric language sql security definer set search_path = public as $$ select coalesce(sum(qty), 0) from public.stock_moves where item_id = p_item and warehouse_id = p_wh $$;
+create function t.sv(p_item uuid) returns numeric language sql security definer set search_path = public as $$ select coalesce(sum(value), 0) from public.stock_moves where item_id = p_item $$;
+grant execute on function t.sv(uuid), t.stk(uuid, text), t.gl(uuid, text), t.wq(uuid, uuid) to authenticated, anon;
+
+insert into auth.users(id, email) select ('00000000-0000-0000-0308-0000000000' || lpad(g::text, 2, '0'))::uuid, 's308-' || g || '@test' from generate_series(1, 12) g;
+\set o8 '00000000-0000-0000-0308-000000000001'
+\set f8 '00000000-0000-0000-0308-000000000003'
+\set s8 '00000000-0000-0000-0308-000000000004'
+\set p8 '00000000-0000-0000-0308-000000000005'
+\set e8 '00000000-0000-0000-0308-000000000006'
+\set b8 '00000000-0000-0000-0308-000000000007'
+\set x8 '00000000-0000-0000-0308-000000000008'
+\set r8 '00000000-0000-0000-0308-000000000009'
+\set s9 '00000000-0000-0000-0308-000000000010'
+\set l8 '00000000-0000-0000-0308-000000000011'
+\set k8 '00000000-0000-0000-0308-000000000012'
+select set_config('request.jwt.claim.sub', :'x8', false); set role authenticated; select public.create_company('منشأة دخيلة 0308') as cx8 \gset
+insert into public.parties(company_id, kind, name) values (:'cx8', 'supplier', 'مورد الدخيلة') returning id as sx8 \gset
+reset role; select set_config('request.jwt.claim.sub', :'o8', false); set role authenticated;
+select public.create_company('منشأة اختبار 0308', '300000000308003', '1010308000') as c8 \gset
+reset role;
+insert into public.branches(company_id, code, name) values (:'c8', 'BA8', 'فرع أ 308') returning id as ba8 \gset
+insert into public.branches(company_id, code, name) values (:'c8', 'BB8', 'فرع ب 308') returning id as bb8 \gset
+insert into public.departments(company_id, name) values (:'c8', 'إدارة المصنع') returning id as d8 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport, department_id) values (:'c8', 'E1', 'عامل المصنع 308', 'عامل', '2024-01-01', 4800, 0, 0, :'d8') returning id as em8 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport, department_id, can_request_purchase) values (:'c8', 'E2', 'رئيس القسم 308', 'مشرف', '2024-01-01', 9000, 0, 0, :'d8', true) returning id as er8 \gset
+update public.companies set purchase_requesters = 'selected' where id = :'c8';
+insert into public.members(company_id, user_id, role, employee_id) values (:'c8', :'f8', 'finance', null), (:'c8', :'s8', 'storekeeper', null), (:'c8', :'s9', 'storekeeper', null), (:'c8', :'p8', 'accountant', null), (:'c8', :'e8', 'employee', :'em8'), (:'c8', :'r8', 'employee', :'er8'), (:'c8', :'l8', 'employee', null), (:'c8', :'k8', 'employee', null);
+insert into public.members(company_id, user_id, role, branches) values (:'c8', :'b8', 'storekeeper', array[:'bb8']::uuid[]);
+select set_config('request.jwt.claim.sub', :'o8', false); set role authenticated;
+reset role;
+insert into public.currencies(company_id, code, name, rate) values (:'c8', 'USD', 'دولار', 3.75) on conflict (company_id, code) do update set rate = 3.75;
+insert into public.member_perms(company_id, user_id, perm) select :'c8', u::uuid, p from (values (:'p8','purch'), (:'s8','stock'), (:'s8','stockadj'), (:'s8','items'), (:'s9','stock'), (:'s9','stockadj'), (:'b8','stock'), (:'b8','stockadj')) v(u, p);
+insert into public.warehouses(company_id, code, name, is_default, branch_id) values (:'c8', 'W1', 'المستودع المركزي', true, :'ba8') returning id as w1 \gset
+insert into public.warehouses(company_id, code, name, branch_id) values (:'c8', 'W2', 'مستودع الفرع ب', :'bb8') returning id as w2 \gset
+insert into public.parties(company_id, kind, name, country) values (:'c8', 'supplier', 'مورد محلي 308', 'SA') returning id as sl8 \gset
+insert into public.parties(company_id, kind, name, country) values (:'c8', 'supplier', 'Overseas Supplier 308', 'CN') returning id as sf8 \gset
+insert into public.parties(company_id, kind, name, phone) values (:'c8', 'customer', 'موزع أول 308', '0500000001') returning id as cu1 \gset
+insert into public.parties(company_id, kind, name, phone) values (:'c8', 'customer', 'موزع ثان 308', '0500000002') returning id as cu2 \gset
+select set_config('request.jwt.claim.sub', :'o8', false); set role authenticated;
+insert into public.items(company_id, code, name, type, unit, sale_price, vat_rate) values (:'c8', 'AV', 'صنف متوسط', 'stock', 'حبة', 30, 15) returning id as iav \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c8', 'WH', 'صنف بتكلفة المستودع', 'stock', 'حبة', 30) returning id as iwh \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c8', 'FF', 'صنف وارد أولا', 'stock', 'حبة', 30) returning id as iff \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c8', 'SD', 'صنف بتكلفة معيارية', 'stock', 'حبة', 30) returning id as isd \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c8', 'SRV', 'نظافة شهرية', 'service', 'شهر', 0) returning id as isv \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, track_expiry) values (:'c8', 'FLR', 'دقيق', 'stock', 'كجم', 5, true) returning id as ifl \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, track_expiry) values (:'c8', 'OIL', 'زيت', 'stock', 'لتر', 9, true) returning id as iol \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, track_expiry, shelf_days) values (:'c8', 'BIS', 'بسكويت', 'stock', 'كرتون', 60, true, 180) returning id as ibs \gset
+
+reset role; select t.ok((select unit = 0.05 and amount = 48.75 and fxp = 0.0130 and fxa = 13.00 from public.po_line_fx('USD', 3.75, 1000, 0.013)) and (select unit = 1.24 and amount = 3.72 and fxa is null from public.po_line_fx(null, null, 3, 1.236)), 'foreign order (0308): one line in the currency and in riyals');
+select set_config('request.jwt.claim.sub', :'o8', false); set role authenticated;
+-- 1. the settings, and the cost of an item
+select t.ok((public.items_page(:'c8', 'صنف')->>'total')::int = 4 and (select bool_and(cost_method = 'avg') from public.items where company_id = :'c8'), 'costing (0308): new items keep the company-wide average until the company chooses otherwise');
+select t.err($$update public.items set cost_method = 'fifo' where id = '$$ || :'iff' || $$'$$, 'طريقة التكلفة', 'costing (0308): the method is not written from the item''s card');
+select t.err($$select public.supply_settings_set('$$ || :'c8' || $$', '{"price_tol_pct": 200}')$$, 'قيمة غير صحيحة', 'settings (0308): a tolerance above 100% is refused');
+select t.err($$select public.supply_settings_set('$$ || :'c8' || $$', '{"aging_buckets": [60, 30]}')$$, 'تصاعدية', 'settings (0308): age buckets go up');
+reset role; select set_config('request.jwt.claim.sub', :'s8', false); set role authenticated;
+select t.err($$select public.supply_settings_set('$$ || :'c8' || $$', '{"price_tol_pct": 5}')$$, '42501|للمالك', 'settings (0308): the storekeeper does not set the tolerance');
+select t.err($$select public.cost_method_set('$$ || :'c8' || $$', 'fifo', null, null, 'تجربة')$$, '42501|للمالك', 'costing (0308): nor the cost method');
+reset role; select set_config('request.jwt.claim.sub', :'o8', false); set role authenticated;
+-- every item: 10 at 10 in W1, 10 at 20 in W2
+select public.stock_adjust(:'c8', i, current_date - 40, 10, 10, 'رصيد أول', :'w1') from unnest(array[:'iav', :'iwh', :'iff', :'isd']::uuid[]) i;
+select public.stock_adjust(:'c8', i, current_date - 39, 10, 20, 'رصيد ثان', :'w2') from unnest(array[:'iav', :'iwh', :'iff', :'isd']::uuid[]) i;
+select t.stk(:'c8', 'costing (0308): stock = account 1300 after the opening quantities');
+select public.cost_method_set(:'c8', 'wh', array[:'iwh']::uuid[], null, 'تكلفة لكل مستودع') as m \gset
+select t.ok((select array_agg(v order by v) = array[150.00, 150.00] from (select sum(value) v from public.stock_moves where item_id = :'iwh' group by warehouse_id) z) and (:'m'::jsonb->>'revalued')::numeric = 0, 'costing (0308): per warehouse starts from today''s average in each, without an entry');
+select public.cost_method_set(:'c8', 'fifo', array[:'iff']::uuid[], null, 'الوارد أولا');
+select t.err($$select public.cost_method_set('$$ || :'c8' || $$', 'std', array['$$ || :'isd' || $$']::uuid[], null, 'معيارية')$$, 'حدد التكلفة المعيارية', 'costing (0308): a standard cost needs its figure');
+select public.cost_method_set(:'c8', 'std', array[:'isd']::uuid[], 16, 'معيارية') as m \gset
+select t.ok((:'m'::jsonb->>'revalued')::numeric = 20 and t.gl(:'c8', '5180') = -20, 'costing (0308): moving to a standard cost revalues what is on hand through 5180');
+select t.ok((select count(*) = 3 and bool_and(reason is not null) from public.stock_cost_changes where company_id = :'c8'), 'costing (0308): each change keeps who, why and the value before and after');
+select t.stk(:'c8', 'costing (0308): stock = account 1300 after changing the methods');
+-- receipts at new prices, then sales out of W1
+select public.stock_adjust(:'c8', i, current_date - 20, 10, 40, 'وارد أغلى', :'w1') from unnest(array[:'iav', :'iwh', :'iff', :'isd']::uuid[]) i;
+select t.ok(t.gl(:'c8', '5180') = -20 + 240, 'costing (0308): a receipt above the standard cost books the difference at once');
+select public.post_sales_invoice(:'c8', jsonb_build_object('party', :'cu1', 'warehouse', :'w1', 'lines', (select jsonb_agg(jsonb_build_object('item', i, 'qty', 12, 'price', 50)) from unnest(array[:'iav', :'iwh', :'iff', :'isd']::uuid[]) i))) as inv1 \gset
+-- average (100+200+400)/30 = 23.33 → 280; W1 average (150+400)/20 = 27.5 → 330; FIFO 10×15 + 2×40 = 230; standard 12×16 = 192
+select t.ok((select jsonb_object_agg(i.code, l.cost) = '{"AV":280.00,"WH":330.00,"FF":230.00,"SD":192.00}'::jsonb from public.sales_invoice_lines l join public.items i on i.id = l.item_id where l.invoice_id = :'inv1'), 'costing (0308): one sale, four methods, four costs',
+  (select jsonb_object_agg(i.code, l.cost)::text from public.sales_invoice_lines l join public.items i on i.id = l.item_id where l.invoice_id = :'inv1'));
+select t.stk(:'c8', 'costing (0308): stock = account 1300 after a sale');
+select public.stock_transfer(:'c8', jsonb_build_object('from', :'w1', 'to', :'w2', 'lines', (select jsonb_agg(jsonb_build_object('item', i, 'qty', 3)) from unnest(array[:'iav', :'iwh', :'iff', :'isd']::uuid[]) i)));
+select t.stk(:'c8', 'costing (0308): ... and a transfer'); 
+select t.ok((select sum(value) = 150 + 82.5 from public.stock_moves where item_id = :'iwh' and warehouse_id = :'w2'), 'costing (0308): the transferred quantity arrives at the cost of the warehouse it left');
+select id as l1 from public.sales_invoice_lines where invoice_id = :'inv1' and item_id = :'iff' \gset
+select public.post_credit_note(:'c8', jsonb_build_object('kind', 'sales', 'doc', :'inv1', 'reason', 'مرتجع تجربة', 'lines', jsonb_build_array(jsonb_build_object('line', :'l1'::bigint, 'qty', 5))));
+select t.stk(:'c8', 'costing (0308): ... and a return');
+select public.count_open(:'c8', :'w2') as cn \gset
+select public.count_save(:'cn', (select jsonb_agg(jsonb_build_object('id', l.id, 'counted', case i.code when 'AV' then 12 when 'WH' then 15 when 'FF' then 11 when 'SD' then 14 end)) from public.stock_count_lines l join public.items i on i.id = l.item_id where l.count_id = :'cn' and i.code in ('AV','WH','FF','SD')));
+select public.count_post(:'cn');
+select t.stk(:'c8', 'costing (0308): ... and a count with gains and losses');
+select public.post_sales_invoice(:'c8', jsonb_build_object('party', :'cu1', 'lines', (select jsonb_agg(jsonb_build_object('item', i, 'qty', 2, 'price', 50)) from unnest(array[:'iav', :'iwh', :'iff', :'isd']::uuid[]) i))) as inv2 \gset
+select public.void_sales_invoice(:'inv2', 'خطأ في الإدخال');
+select t.stk(:'c8', 'costing (0308): ... and a cancelled sale');
+select t.err($$select public.post_sales_invoice('$$ || :'c8' || $$', jsonb_build_object('party', '$$ || :'cu1' || $$', 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'iff' || $$', 'qty', 11, 'price', 50))))$$, 'المتوفرة', 'costing (0308): a warehouse still cannot go below zero');
+select public.cost_method_set(:'c8', 'avg', array[:'iff', :'iwh', :'isd']::uuid[], null, 'عودة إلى المتوسط'); select public.cost_method_set(:'c8', 'fifo', array[:'iff', :'isd']::uuid[], null, 'ثم الوارد أولا'); select public.cost_method_set(:'c8', 'wh', array[:'iwh']::uuid[], null, 'لكل مستودع');
+select t.stk(:'c8', 'costing (0308): back to the average and forth, still equal');
+select public.cost_method_set(:'c8', 'std', array[:'isd']::uuid[], 16, 'معيارية من جديد');
+select t.stk(:'c8', 'costing (0308): ... and from FIFO to standard');
+
+-- 2. purchase orders in foreign currency, receipts and bills at their own rates
+reset role; insert into public.currency_rates(company_id, code, day, rate) values (:'c8', 'USD', current_date - 10, 3.76), (:'c8', 'USD', current_date - 5, 3.80), (:'c8', 'USD', current_date - 1, 3.70), (:'c8', 'USD', current_date, 3.70) on conflict (company_id, code, day) do update set rate = excluded.rate;
+select set_config('request.jwt.claim.sub', :'p8', false); set role authenticated;
+select public.po_save_wh(:'c8', jsonb_build_object('party', :'sf8', 'date', current_date - 10, 'currency', 'USD', 'warehouse', :'w1', 'lines', jsonb_build_array(jsonb_build_object('item', :'iav', 'qty', 3000, 'price', 0.013, 'vat', 0), jsonb_build_object('item', :'iff', 'qty', 7, 'price', 11.1111, 'vat', 0)))) as pof \gset
+select t.ok((select currency = 'USD' and fx_rate = 3.76 and fx_total = 39.00 + 77.78 and total = 146.64 + 292.45 from public.purchase_orders where id = :'pof'), 'foreign order (0308): amounts in the currency at four decimals, rounded once in riyals', (select concat_ws(' ', fx_rate, fx_total, total) from public.purchase_orders where id = :'pof'));
+select t.err($$select public.po_save('$$ || :'c8' || $$', jsonb_build_object('party', '$$ || :'sf8' || $$', 'currency', 'XYZ', 'lines', '[{"account":"5500","qty":1,"price":1}]'::jsonb))$$, 'غير معرّفة', 'foreign order (0308): an unknown currency is refused');
+select public.po_change(:'pof', jsonb_build_object('reason', 'زيادة الكمية', 'lines', (select jsonb_agg(jsonb_build_object('id', id, 'qty', case when item_id = :'iff' then 9 else qty end)) from public.purchase_order_lines where order_id = :'pof')));
+select t.ok((select fx_total = 39.00 + 100.00 and total = 146.64 + 376.00 and revision = 1 from public.purchase_orders where id = :'pof'), 'foreign order (0308): a change order keeps the currency', (select concat_ws(' ', fx_total, total) from public.purchase_orders where id = :'pof'));
+select id as pl1 from public.purchase_order_lines where order_id = :'pof' and item_id = :'iav' \gset
+select id as pl2 from public.purchase_order_lines where order_id = :'pof' and item_id = :'iff' \gset
+reset role; select set_config('request.jwt.claim.sub', :'s8', false); set role authenticated;
+select public.grn_post(:'pof', jsonb_build_object('date', current_date - 4, 'lines', jsonb_build_array(jsonb_build_object('line', :'pl1'::bigint, 'qty', 1000), jsonb_build_object('line', :'pl2'::bigint, 'qty', 4)))) as gr1 \gset
+select t.ok((select fx_rate = 3.80 from public.goods_receipts where id = :'gr1') and (select array_agg(value order by value) = array[49.40, 168.87] from public.goods_receipt_lines where receipt_id = :'gr1'), 'foreign order (0308): a part received is booked at the rate of its day', (select string_agg(value::text, ',') from public.goods_receipt_lines where receipt_id = :'gr1'));
+select t.err($$select public.grn_post('$$ || :'pof' || $$', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('line', $$ || :'pl2' || $$, 'qty', 6))))$$, 'المتبقي للاستلام', 'foreign order (0308): more than ordered is not received');
+select public.grn_post(:'pof', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('line', :'pl1'::bigint, 'qty', 2000), jsonb_build_object('line', :'pl2'::bigint, 'qty', 5)))) as gr2 \gset
+select t.stk(:'c8', 'foreign order (0308): stock = account 1300 after two partial receipts');
+reset role; select set_config('request.jwt.claim.sub', :'p8', false); set role authenticated;
+select t.ok(t.gl(:'c8', '2150') = -(select sum(gl.value) from public.goods_receipt_lines gl where receipt_id in (:'gr1', :'gr2')), 'foreign order (0308): received-not-billed carries what the receipts booked');
+-- part of it billed first, then the rest: nothing may stay in 2150
+select public.po_bill(:'pof', jsonb_build_object('ref', 'F-1', 'date', current_date - 1, 'lines', jsonb_build_array(jsonb_build_object('line', :'pl2'::bigint, 'qty', 3)))) as bf1 \gset
+select t.stk(:'c8', 'foreign bill (0308): stock = account 1300 after billing a part');
+select public.po_bill(:'pof', jsonb_build_object('ref', 'F-2', 'date', current_date)) as bf2 \gset
+select t.ok(t.gl(:'c8', '2150') = 0 and (select status = 'closed' from public.purchase_orders where id = :'pof'), 'foreign bill (0308): the received-not-billed account is cleared to the halala', t.gl(:'c8', '2150')::text);
+select t.ok((select sum(fx_total) = 139.00 and bool_and(currency = 'USD' and fx_rate = 3.70 and not match_hold) from public.purchase_bills where id in (:'bf1', :'bf2')) and t.gl(:'c8', '4950') + t.gl(:'c8', '5950') = 139 * 3.70 - (select sum(value) from public.goods_receipt_lines where receipt_id in (:'gr1', :'gr2')),
+  'foreign bill (0308): the bills add up to the order in dollars, and the movement of the rate is an exchange difference', (select sum(fx_total)::text from public.purchase_bills where id in (:'bf1', :'bf2')) || ' ' || (t.gl(:'c8', '4950') + t.gl(:'c8', '5950'))::text);
+select t.stk(:'c8', 'foreign bill (0308): stock = account 1300 at the end');
+reset role; select set_config('request.jwt.claim.sub', :'o8', false); set role authenticated;
+select public.post_manual_journal(:'c8', current_date - 30, 'رأس مال', '[{"a":"1120","d":100000},{"a":"3100","c":100000}]'::jsonb) where exists(select 1 from public.accounts where company_id = :'c8' and code = '3100');
+select public.payment_batch(:'c8', jsonb_build_object('items', jsonb_build_array(jsonb_build_object('bill', :'bf1', 'fx_amount', 33.33, 'fx_rate', 3.75, 'amount', 125))));
+select t.ok((select sum(amount) from public.payments where bill_id = :'bf1') = (select total from public.purchase_bills where id = :'bf1'), 'foreign bill (0308): paid in a supplier batch at the day''s rate');
+
+-- 3. the supplier's bill as he wrote it
+reset role; select set_config('request.jwt.claim.sub', :'p8', false); set role authenticated;
+select public.po_save_wh(:'c8', jsonb_build_object('party', :'sl8', 'warehouse', :'w1', 'lines', jsonb_build_array(jsonb_build_object('item', :'iav', 'qty', 100, 'price', 10), jsonb_build_object('item', :'isd', 'qty', 10, 'price', 15)))) as po2 \gset
+select id as q1 from public.purchase_order_lines where order_id = :'po2' and item_id = :'iav' \gset
+select id as q2 from public.purchase_order_lines where order_id = :'po2' and item_id = :'isd' \gset
+select public.grn_post(:'po2', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('line', :'q1'::bigint, 'qty', 100), jsonb_build_object('line', :'q2'::bigint, 'qty', 10))));
+select t.stk(:'c8', 'bill (0308): stock = account 1300 after the receipt');
+select t.err($$select public.po_bill('$$ || :'po2' || $$', jsonb_build_object('ref', 'V-1', 'vat_total', 200, 'lines', jsonb_build_array(jsonb_build_object('line', $$ || :'q1' || $$, 'qty', 50))))$$, 'الفرق أكبر من المسموح', 'bill (0308): a VAT far from the calculated one is a wrong rate, not a rounding');
+select t.sv(:'iav') as v0 \gset
+select public.po_bill(:'po2', jsonb_build_object('ref', 'V-1', 'vat_total', 78.02, 'lines', jsonb_build_array(jsonb_build_object('line', :'q1'::bigint, 'qty', 50, 'price', 10.4)))) as bp1 \gset
+select t.ok((select subtotal = 520 and vat = 78.02 and total = 598.02 and match_hold and appr = 'pending' and match_note like '%10.4%' from public.purchase_bills where id = :'bp1'), 'bill (0308): his price and his VAT are booked as written, and above the order''s price a second person approves', (select concat_ws(' ', subtotal, vat, match_hold, appr, match_note) from public.purchase_bills where id = :'bp1'));
+select t.ok(t.sv(:'iav') = :'v0'::numeric + 20 and (select issue = 'price_diff' and variance = 20 from public.po_match(:'po2') where line_id = :'q1'::bigint), 'bill (0308): the difference joins the cost of what is on hand, and the match shows it');
+select t.stk(:'c8', 'bill (0308): stock = account 1300 after a price difference');
+select t.err($$select public.record_payment('$$ || :'c8' || $$', jsonb_build_object('direction', 'out', 'party', '$$ || :'sl8' || $$', 'bill', '$$ || :'bp1' || $$', 'amount', 100, 'account', '1120'))$$, 'بانتظار الاعتماد', 'bill (0308): not paid before it is approved');
+select t.err($$select public.purchase_decide('bill', '$$ || :'bp1' || $$', true)$$, '42501|مصرح', 'bill (0308): the buyer does not approve it');
+reset role; select set_config('request.jwt.claim.sub', :'f8', false); set role authenticated;
+select public.purchase_decide('bill', :'bp1', true);
+select t.ok((select appr = 'approved' from public.purchase_bills where id = :'bp1'), 'bill (0308): finance approves it');
+select public.supply_settings_set(:'c8', '{"price_tol_pct": 5, "price_var_to": "account"}');
+reset role; select set_config('request.jwt.claim.sub', :'p8', false); set role authenticated;
+select t.gl(:'c8', '5180') as g0 \gset
+select public.po_bill(:'po2', jsonb_build_object('ref', 'V-2', 'lines', jsonb_build_array(jsonb_build_object('line', :'q1'::bigint, 'qty', 50, 'price', 10.4), jsonb_build_object('line', :'q2'::bigint, 'qty', 10, 'price', 14)))) as bp2 \gset
+select t.ok((select not match_hold and appr is null from public.purchase_bills where id = :'bp2') and t.gl(:'c8', '5180') = :'g0'::numeric + 20 - 10 and t.gl(:'c8', '2150') = 0, 'bill (0308): inside the tolerance no approval, and the company may send differences to their own account', (t.gl(:'c8', '5180') - :'g0'::numeric)::text);
+select t.stk(:'c8', 'bill (0308): stock = account 1300 again');
+reset role; select set_config('request.jwt.claim.sub', :'o8', false); set role authenticated;
+select public.supply_settings_set(:'c8', '{"price_var_to": "stock"}');
+-- goods already sold: the difference goes to the cost of sales; cancelling the bill puts everything back
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c8', 'PV', 'صنف فرق السعر', 'stock', 'حبة', 30) returning id as ipv \gset
+select public.po_save_wh(:'c8', jsonb_build_object('party', :'sl8', 'warehouse', :'w1', 'lines', jsonb_build_array(jsonb_build_object('item', :'ipv', 'qty', 10, 'price', 10)))) as po3 \gset
+select id as q3 from public.purchase_order_lines where order_id = :'po3' \gset
+select public.grn_post(:'po3', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('line', :'q3'::bigint, 'qty', 10))));
+select public.post_sales_invoice(:'c8', jsonb_build_object('party', :'cu1', 'lines', jsonb_build_array(jsonb_build_object('item', :'ipv', 'qty', 6, 'price', 50)))) as inv3 \gset
+select t.gl(:'c8', '5100') as c0 \gset
+select public.po_bill(:'po3', jsonb_build_object('ref', 'V-3', 'lines', jsonb_build_array(jsonb_build_object('line', :'q3'::bigint, 'qty', 10, 'amount', 110)))) as bp3 \gset
+select t.ok(t.sv(:'ipv') = 44 and t.gl(:'c8', '5100') = :'c0'::numeric + 6, 'bill (0308): the part already sold takes its share of the difference in the cost of sales');
+select t.stk(:'c8', 'bill (0308): stock = account 1300 with a part sold');
+select public.void_purchase_bill(:'bp3', 'فاتورة خاطئة');
+select t.ok(t.sv(:'ipv') = 40 and t.gl(:'c8', '5100') = :'c0'::numeric and (select billed = 0 from public.purchase_order_lines where id = :'q3'::bigint), 'bill (0308): cancelling the bill takes the difference back');
+select t.stk(:'c8', 'bill (0308): stock = account 1300 after cancelling');
+select public.po_bill(:'po3', jsonb_build_object('ref', 'V-3B', 'lines', jsonb_build_array(jsonb_build_object('line', :'q3'::bigint, 'qty', 10)))) as bp3b \gset
+select t.ok((select sum(credit - debit) = 0 from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where l.company_id = :'c8' and l.account_code = '2150' and e.source_id in (:'bp3', :'bp3b')) is not null and t.gl(:'c8', '2150') = 0, 'bill (0308): billed again at the order''s price, nothing stays in 2150');
+
+-- 4. services by certificate
+reset role; select set_config('request.jwt.claim.sub', :'p8', false); set role authenticated;
+select public.po_save_wh(:'c8', jsonb_build_object('party', :'sl8', 'needs_cert', true, 'lines', jsonb_build_array(jsonb_build_object('item', :'isv', 'qty', 12, 'price', 3000), jsonb_build_object('account', '5500', 'desc', 'حراسة', 'qty', 12, 'price', 5000)))) as po4 \gset
+select id as q4 from public.purchase_order_lines where order_id = :'po4' and item_id is not null \gset
+select id as q5 from public.purchase_order_lines where order_id = :'po4' and item_id is null \gset
+select t.err($$select public.po_bill('$$ || :'po4' || $$', '{"ref":"S-0"}')$$, 'لا يوجد ما يُفوتر', 'certificate (0308): a service is not billed before its certificate');
+select t.err($$select public.cert_save('$$ || :'c8' || $$', jsonb_build_object('order', '$$ || :'po4' || $$', 'verifier', '$$ || :'p8' || $$', 'lines', '[]'::jsonb))$$, 'شخص غير من أعدّها', 'certificate (0308): the maker is not its verifier');
+select t.err($$select public.cert_save('$$ || :'c8' || $$', jsonb_build_object('order', '$$ || :'po4' || $$', 'lines', jsonb_build_array(jsonb_build_object('line', $$ || :'q4' || $$, 'qty', 1, 'deduct', 100))))$$, 'سبب الحسم', 'certificate (0308): a deduction carries its reason');
+select public.cert_save(:'c8', jsonb_build_object('order', :'po4', 'verifier', :'e8', 'from', current_date - 30, 'to', current_date, 'rating', 4, 'lines', jsonb_build_array(jsonb_build_object('line', :'q4'::bigint, 'qty', 1, 'deduct', 250.55, 'reason', 'غياب عاملين يومين'), jsonb_build_object('line', :'q5'::bigint, 'qty', 1)))) as ct1 \gset
+select t.ok((select total = 7749.45 and deductions = 250.55 and status = 'pending' from public.service_certs where id = :'ct1'), 'certificate (0308): what was done, less the deduction');
+select t.err($$select public.cert_decide('$$ || :'ct1' || $$', true, null)$$, '42501|مصرح', 'certificate (0308): the buyer does not approve it');
+reset role; select set_config('request.jwt.claim.sub', :'r8', false); set role authenticated;
+select t.ok(public.certs_list(:'c8') = '[]'::jsonb and (select count(*) = 0 from public.service_certs), 'certificate (0308): another employee sees none of them');
+select t.err($$select public.cert_decide('$$ || :'ct1' || $$', true, null)$$, '42501|مصرح', 'certificate (0308): nor decides');
+reset role; select set_config('request.jwt.claim.sub', :'e8', false); set role authenticated;
+select t.ok(jsonb_array_length(public.certs_list(:'c8')) = 1 and (public.supply_alerts(:'c8')->>'certs')::int = 1, 'certificate (0308): the person who saw the work finds it waiting');
+select public.cert_decide(:'ct1', true, 'العمل مطابق');
+reset role; select set_config('request.jwt.claim.sub', :'p8', false); set role authenticated;
+select t.err($$select public.po_bill('$$ || :'po4' || $$', jsonb_build_object('ref', 'S-1', 'lines', jsonb_build_array(jsonb_build_object('line', $$ || :'q4' || $$, 'qty', 2))))$$, 'شهادات الإنجاز', 'certificate (0308): not more than was certified');
+select public.po_bill(:'po4', '{"ref":"S-1"}') as bs1 \gset
+select t.ok((select subtotal = 7749.45 and not match_hold from public.purchase_bills where id = :'bs1'), 'certificate (0308): billed at the certified value');
+reset role; select set_config('request.jwt.claim.sub', :'f8', false); set role authenticated;
+select t.err($$select public.cert_void('$$ || :'ct1' || $$', 'خطأ')$$, 'فُوتر العمل', 'certificate (0308): once billed it is not cancelled');
+
+-- 5. purchase requests from the item list, classified and budgeted
+reset role; select set_config('request.jwt.claim.sub', :'r8', false); set role authenticated;
+select t.ok(jsonb_array_length(public.pr_items(:'c8', 'متوسط')) = 1 and not (public.pr_items(:'c8', 'متوسط')->0 ?| array['purchase_price','sale_price','qty','cost']) and (select count(*) = 0 from public.items), 'request (0308): the requester finds the item by name and sees no price or quantity');
+reset role; select set_config('request.jwt.claim.sub', :'e8', false); set role authenticated;
+select t.err($$select public.pr_items('$$ || :'c8' || $$', '')$$, '42501|مصرح', 'request (0308): an employee who may not request purchases sees no items');
+reset role; select set_config('request.jwt.claim.sub', :'r8', false); set role authenticated;
+select public.submit_request(:'c8', 'purchase', p_payload => jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('sku', :'iav', 'qty', 20, 'price', 11), jsonb_build_object('desc', 'قرطاسية متنوعة', 'qty', 1, 'price', 300)))) as x \gset
+select id as rq8 from public.requests where company_id = :'c8' and kind = 'purchase' \gset
+select t.ok((select payload->'lines'->0->>'sku' = :'iav' and payload->'lines'->0->>'desc' = 'صنف متوسط' and not payload->'lines'->1 ? 'sku' and not payload ? 'catalog' and amount = 520 from public.requests where id = :'rq8'), 'request (0308): a line keeps its item of the list; free text stays allowed');
+select t.err($$select public.pr_classify('$$ || :'rq8' || $$', '[{"i":1,"acct":"5500"}]')$$, '42501|مصرح', 'request (0308): the requester does not choose the account');
+reset role; select set_config('request.jwt.claim.sub', :'p8', false); set role authenticated;
+select t.err($$select public.pr_classify('$$ || :'rq8' || $$', '[{"i":1,"acct":"1120"}]')$$, 'حساب مصروف', 'request (0308): a bank account is not an expense account');
+select public.pr_classify(:'rq8', '[{"i":1,"acct":"5500"}]');
+select t.ok((select jsonb_agg(x->>'account' order by x->>'account') = '["1300","5500"]'::jsonb and bool_and((x->>'amount')::numeric = case x->>'account' when '1300' then 220 else 300 end) from jsonb_array_elements(public.pr_budget(:'rq8')) x), 'request (0308): the budget is read account by account, and stock is not an expense');
+reset role; update public.requests set status = 'approved' where id = :'rq8'; select set_config('request.jwt.claim.sub', :'p8', false); set role authenticated;
+select t.ok((select lines->0->>'sku' = :'iav' and lines->1->>'acct' = '5500' from public.purchase_requests(:'c8') where id = :'rq8'), 'request (0308): the buyer opens the order with its lines ready');
+select public.po_save_wh(:'c8', jsonb_build_object('party', :'sl8', 'request', :'rq8', 'lines', jsonb_build_array(jsonb_build_object('item', :'iav', 'qty', 20, 'price', 11)))) as po5 \gset
+select t.err($$select public.pr_classify('$$ || :'rq8' || $$', '[{"i":1,"acct":"5400"}]')$$, 'صدر أمر شراء', 'request (0308): not reclassified after its order');
+
+reset role; update public.companies set budget_block = true where id = :'c8';
+insert into public.budgets(company_id, year, account_code, months) select :'c8', y, '5400', array_fill(10::numeric, array[12]) from generate_series(extract(year from current_date)::int, extract(year from current_date)::int + 1) y;
+select set_config('request.jwt.claim.sub', :'r8', false); set role authenticated;
+select public.submit_request(:'c8', 'purchase', p_payload => jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('sku', :'iav', 'qty', 1000, 'price', 11), jsonb_build_object('desc', 'خدمة اتصالات', 'qty', 1, 'price', 300)))) as rq9 \gset
+reset role; select set_config('request.jwt.claim.sub', :'p8', false); set role authenticated;
+select public.pr_classify(:'rq9', '[{"i":1,"acct":"5400"}]');
+reset role;
+select t.err($$update public.requests set status = 'approved' where id = '$$ || :'rq9' || $$'$$, 'يتجاوز الموازنة', 'request (0308): a line over the budget of its own account stops the approval');
+update public.companies set budget_block = false where id = :'c8'; delete from public.budgets where company_id = :'c8';
+
+-- 6. transfers in two steps
+reset role; select set_config('request.jwt.claim.sub', :'s8', false); set role authenticated;
+select t.wq(:'iav', :'w1') as a1 \gset
+select t.wq(:'iav', :'w2') as a2 \gset
+select public.stock_transfer(:'c8', jsonb_build_object('from', :'w1', 'to', :'w2', 'two_step', true, 'expected', current_date + 1, 'carrier', 'شاحنة 308', 'lines', jsonb_build_array(jsonb_build_object('item', :'iav', 'qty', 10), jsonb_build_object('item', :'iwh', 'qty', 2), jsonb_build_object('item', :'iff', 'qty', 3), jsonb_build_object('item', :'isd', 'qty', 4)))) as tr1 \gset
+select id as wt from public.warehouses where company_id = :'c8' and is_transit \gset
+select t.ok(t.wq(:'iav', :'w1') = :'a1'::numeric - 10 and t.wq(:'iav', :'w2') = :'a2'::numeric and t.wq(:'iav', :'wt') = 10 and (select status = 'transit' from public.stock_transfers where id = :'tr1') and (select not active from public.warehouses where id = :'wt'), 'transfer (0308): shipped goods wait on the road, not yet in the other warehouse');
+select t.stk(:'c8', 'transfer (0308): stock = account 1300 while on the road');
+select id as pa1 from public.stock_transfer_parcels where transfer_id = :'tr1' and item_id = :'iav' \gset
+select t.err($$select public.transfer_receive('$$ || :'tr1' || $$', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('parcel', $$ || :'pa1' || $$, 'qty', 10))))$$, 'غير من شحنه', 'transfer (0308): who ships it does not receive it');
+reset role; select set_config('request.jwt.claim.sub', :'p8', false); set role authenticated;
+select t.err($$select public.transfer_receive('$$ || :'tr1' || $$', '{"lines":[]}')$$, '42501|مصرح', 'transfer (0308): a buyer does not receive stock');
+reset role; select set_config('request.jwt.claim.sub', :'x8', false); set role authenticated;
+select t.err($$select public.transfer_receive('$$ || :'tr1' || $$', '{"lines":[]}')$$, '42501|مصرح|غير مشمول', 'transfer (0308): nor another company');
+reset role; select set_config('request.jwt.claim.sub', :'b8', false); set role authenticated;
+select t.err($$select public.stock_transfer('$$ || :'c8' || $$', jsonb_build_object('from', '$$ || :'w1' || $$', 'to', '$$ || :'w2' || $$', 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'iav' || $$', 'qty', 1))))$$, 'المستودع غير موجود', 'transfer (0308): a branch storekeeper does not ship from another branch');
+select t.err($$select public.transfer_receive('$$ || :'tr1' || $$', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('parcel', $$ || :'pa1' || $$, 'qty', 10.5))))$$, 'المتبقي في الطريق', 'transfer (0308): not more than was shipped');
+select public.transfer_receive(:'tr1', jsonb_build_object('lines', (select jsonb_agg(jsonb_build_object('parcel', p.id, 'qty', case when p.item_id = :'iav' then 7 else p.qty end)) from public.stock_transfer_parcels p where p.transfer_id = :'tr1')));
+select t.ok(t.wq(:'iav', :'w2') = :'a2'::numeric + 7 and t.wq(:'iav', :'wt') = 3 and t.wq(:'iff', :'wt') = 0 and (select status = 'transit' and received_by_name = 's308-7@test' from public.stock_transfers where id = :'tr1'), 'transfer (0308): received with a difference, which stays on the road until someone settles it');
+select t.stk(:'c8', 'transfer (0308): stock = account 1300 after a partial receipt');
+reset role; select set_config('request.jwt.claim.sub', :'s9', false); set role authenticated;
+select t.gl(:'c8', '5600') as l0 \gset
+select t.err($$select public.transfer_settle('$$ || :'tr1' || $$', 'lost', '')$$, 'السبب', 'transfer (0308): a loss carries its reason');
+select public.transfer_settle(:'tr1', 'lost', 'تلف في الطريق');
+select t.ok(t.gl(:'c8', '5600') > :'l0'::numeric and t.wq(:'iav', :'wt') = 0 and (select status = 'received' from public.stock_transfers where id = :'tr1') and (select count(*) = 3 from public.stock_transfer_acts where transfer_id = :'tr1'), 'transfer (0308): the shortage leaves the stock as a loss, and every step keeps its name');
+select t.err($$select public.transfer_receive('$$ || :'tr1' || $$', '{"lines":[]}')$$, 'ليس في الطريق', 'transfer (0308): nothing is received twice');
+select t.stk(:'c8', 'transfer (0308): stock = account 1300 after the loss');
+select public.stock_transfer(:'c8', jsonb_build_object('from', :'w1', 'to', :'w2', 'two_step', true, 'lines', jsonb_build_array(jsonb_build_object('item', :'iff', 'qty', 2), jsonb_build_object('item', :'iwh', 'qty', 1)))) as tr2 \gset
+select public.transfer_settle(:'tr2', 'back', 'أُلغي الشحن');
+select t.stk(:'c8', 'transfer (0308): stock = account 1300 after goods came back');
+select t.err($$update public.warehouses set active = true where id = '$$ || :'wt' || $$'$$, 'permission denied|للتحويلات فقط', 'transfer (0308): the road is not a warehouse to work in');
+
+-- 7. blind counts
+reset role; select set_config('request.jwt.claim.sub', :'s8', false); set role authenticated;
+select public.count_open(:'c8', :'w2', 'جرد أعمى', true, array[:'e8']::uuid[]) as cb \gset
+select t.ok((select bool_and(system_qty is null) and count(*) > 3 from public.stock_count_lines where count_id = :'cb') and not has_table_privilege('authenticated', 'public.stock_count_snaps', 'select'), 'blind count (0308): the system quantity is not in what the screen can read');
+reset role; select set_config('request.jwt.claim.sub', :'r8', false); set role authenticated;
+select t.err($$select public.count_sheet('$$ || :'cb' || $$')$$, '42501|مصرح', 'blind count (0308): an employee not named does not open the sheet');
+reset role; select set_config('request.jwt.claim.sub', :'e8', false); set role authenticated;
+select t.ok(jsonb_array_length(public.my_counts(:'c8')) = 1 and jsonb_array_length(public.count_sheet(:'cb')->'lines') > 3 and public.count_sheet(:'cb')::text !~ 'system' and (select count(*) = 0 from public.stock_moves), 'blind count (0308): the named counter gets the items without quantities');
+select public.count_save(:'cb', (select jsonb_agg(jsonb_build_object('id', (l->>'id')::bigint, 'counted', case l->>'code' when 'AV' then 5 when 'FF' then 4 end)) from jsonb_array_elements(public.count_sheet(:'cb')->'lines') l where l->>'code' in ('AV','FF')));
+select t.err($$select public.count_post('$$ || :'cb' || $$')$$, '42501|مصرح', 'blind count (0308): the counter does not post');
+select public.count_submit(:'cb');
+select t.err($$select public.count_save('$$ || :'cb' || $$', '[]')$$, 'مرحّل', 'blind count (0308): nothing changes after the sheet is handed in');
+reset role; select set_config('request.jwt.claim.sub', :'s8', false); set role authenticated;
+select t.ok((select count(system_qty) > 3 from public.stock_count_lines where count_id = :'cb'), 'blind count (0308): the reviewer now sees the differences');
+select public.count_recount(:'cb', array(select l.id from public.stock_count_lines l where l.count_id = :'cb' and l.item_id = :'iff'));
+select t.ok((select bool_and(system_qty is null) from public.stock_count_lines where count_id = :'cb') and (select counted = 5 from public.stock_count_lines where count_id = :'cb' and item_id = :'iav'), 'blind count (0308): a recount hides them again and keeps the rest');
+select t.err($$select public.count_post('$$ || :'cb' || $$')$$, 'سلّم ورقة العد', 'blind count (0308): not posted while the sheet is open');
+select public.count_save(:'cb', (select jsonb_agg(jsonb_build_object('id', l.id, 'counted', 6)) from public.stock_count_lines l where l.count_id = :'cb' and l.item_id = :'iff')); select public.count_submit(:'cb');
+select t.err($$select public.count_post('$$ || :'cb' || $$')$$, 'غير من عدّه', 'blind count (0308): who counted part of it does not post it');
+reset role; select set_config('request.jwt.claim.sub', :'s9', false); set role authenticated;
+select public.count_post(:'cb');
+select t.ok(t.wq(:'iav', :'w2') = 5 and t.wq(:'iff', :'w2') = 6 and (select status = 'posted' and posted_by_name = 's308-10@test' from public.stock_counts where id = :'cb'), 'blind count (0308): a second person posts the differences');
+select t.stk(:'c8', 'blind count (0308): stock = account 1300');
+
+-- 8. batches from the supplier to the customer, through production
+reset role; insert into public.warehouses(company_id, code, name, branch_id) values (:'c8', 'W3', 'مستودع المصنع', :'ba8') returning id as w3 \gset
+select set_config('request.jwt.claim.sub', :'p8', false); set role authenticated;
+select public.po_save_wh(:'c8', jsonb_build_object('party', :'sl8', 'warehouse', :'w3', 'date', current_date - 60, 'lines', jsonb_build_array(jsonb_build_object('item', :'ifl', 'qty', 300, 'price', 2), jsonb_build_object('item', :'iol', 'qty', 100, 'price', 6)))) as po6 \gset
+select id as q6 from public.purchase_order_lines where order_id = :'po6' and item_id = :'ifl' \gset
+select id as q7 from public.purchase_order_lines where order_id = :'po6' and item_id = :'iol' \gset
+reset role; select set_config('request.jwt.claim.sub', :'s8', false); set role authenticated;
+select public.grn_post(:'po6', jsonb_build_object('date', current_date - 60, 'lines', jsonb_build_array(jsonb_build_object('line', :'q6'::bigint, 'qty', 40, 'batch', 'F-OLD', 'expiry', current_date - 1))));
+select public.grn_post(:'po6', jsonb_build_object('date', current_date - 50, 'lines', jsonb_build_array(jsonb_build_object('line', :'q6'::bigint, 'qty', 100, 'batch', 'F-A', 'expiry', current_date + 60), jsonb_build_object('line', :'q7'::bigint, 'qty', 50, 'batch', 'O-A', 'expiry', current_date + 90)))) as g6 \gset
+select public.grn_post(:'po6', jsonb_build_object('date', current_date - 45, 'lines', jsonb_build_array(jsonb_build_object('line', :'q6'::bigint, 'qty', 160, 'batch', 'F-B', 'expiry', current_date + 80), jsonb_build_object('line', :'q7'::bigint, 'qty', 50, 'batch', 'O-B', 'expiry', current_date + 100))));
+select t.stk(:'c8', 'batches (0308): stock, books and batches agree after the receipts');
+select public.bom_save(:'c8', :'ibs', jsonb_build_object('output_qty', 10, 'extra_cost', 5, 'lines', jsonb_build_array(jsonb_build_object('item', :'ifl', 'qty', 20), jsonb_build_object('item', :'iol', 'qty', 4)))) as bo8 \gset
+select t.ok(:'bo8' is not null, 'production (0308): components with an expiry are allowed in a bill of materials');
+select public.mo_save(:'c8', jsonb_build_object('item', :'ibs', 'qty', 60, 'warehouse', :'w3', 'date', current_date, 'planned', true)) as mo1 \gset
+select t.err($$select public.mo_complete('$$ || :'mo1' || $$')$$, 'ليس مفتوحا', 'production (0308): a planned order is not finished before it is confirmed');
+select t.err($$select public.mo_step('$$ || :'mo1' || $$', 'closed')$$, 'لا ينتقل', 'production (0308): nor closed');
+select public.mo_step(:'mo1', 'open');
+select t.ok((select available = 260 from public.mo_needs(:'mo1') where item_id = :'ifl'), 'production (0308): an expired batch is not counted as available');
+-- 120 flour: 100 of F-A then 20 of F-B; 24 oil of O-A
+select public.mo_complete(:'mo1', current_date) as mr1 \gset
+select t.ok((:'mr1'::jsonb->>'material')::numeric = 384 and (:'mr1'::jsonb->>'total')::numeric = 414 and (:'mr1'::jsonb->>'batch') = (select no from public.production_orders where id = :'mo1') and (:'mr1'::jsonb->>'expiry')::date = current_date + 180, 'production (0308): the finished batch takes the order''s number and the item''s shelf life', :'mr1');
+select t.ok((select jsonb_object_agg(batch, q) = '{"F-A":-100,"F-B":-20,"O-A":-24}'::jsonb from (select batch, sum(qty) q from public.stock_batch_moves where source_id = :'mo1' and qty < 0 group by 1) z), 'production (0308): components leave batch by batch, nearest expiry first, never an expired one');
+select t.stk(:'c8', 'production (0308): stock, books and batches agree');
+select public.mo_save(:'c8', jsonb_build_object('item', :'ibs', 'qty', 20, 'warehouse', :'w3', 'batch', 'BIS-77', 'expiry', current_date + 100)) as mo2 \gset
+select t.err($$select public.mo_complete('$$ || :'mo2' || $$', current_date, null, null, jsonb_build_object('$$ || :'ifl' || $$', '[{"batch":"F-OLD","expiry":"$$ || (current_date - 1)::text || $$","qty":40}]'::jsonb))$$, 'غير متوفرة أو منتهية', 'production (0308): an expired batch cannot be chosen by hand either');
+select t.err($$select public.mo_complete('$$ || :'mo2' || $$', current_date, null, null, jsonb_build_object('$$ || :'ifl' || $$', '[{"batch":"F-B","expiry":"$$ || (current_date + 80)::text || $$","qty":30}]'::jsonb))$$, 'يساوي المطلوب', 'production (0308): the chosen batches add up to the need');
+select public.mo_complete(:'mo2', current_date, null, null, jsonb_build_object(:'iol'::text, jsonb_build_array(jsonb_build_object('batch', 'O-B', 'expiry', current_date + 100, 'qty', 8))));
+select t.ok((select batch = 'BIS-77' and expiry = current_date + 100 and status = 'done' from public.production_orders where id = :'mo2') and (select sum(qty) = -8 from public.stock_batch_moves where source_id = :'mo2' and batch = 'O-B'), 'production (0308): the batch, the expiry and the chosen component batch are the user''s');
+reset role; select set_config('request.jwt.claim.sub', :'o8', false); set role authenticated;
+select public.post_sales_invoice_wh(:'c8', jsonb_build_object('party', :'cu1', 'warehouse', :'w3', 'lines', jsonb_build_array(jsonb_build_object('item', :'ibs', 'qty', 25, 'price', 60)))) as in1 \gset
+select public.post_sales_invoice_wh(:'c8', jsonb_build_object('party', :'cu2', 'warehouse', :'w3', 'lines', jsonb_build_array(jsonb_build_object('item', :'ibs', 'qty', 10, 'price', 60)))) as in2 \gset
+select id as l2 from public.sales_invoice_lines where invoice_id = :'in1' \gset
+select public.post_credit_note(:'c8', jsonb_build_object('kind', 'sales', 'doc', :'in1', 'reason', 'مرتجع جزئي', 'lines', jsonb_build_array(jsonb_build_object('line', :'l2'::bigint, 'qty', 5))));
+select t.stk(:'c8', 'batches (0308): what comes back returns to the batch it left with');
+-- BIS-77 (20) expires first: 20 of it + 5 of the order's batch went to the first customer, 5 came back to the later one
+select t.ok((select jsonb_object_agg(x->>'customer', (x->>'qty')::numeric) = '{"موزع أول 308":20}'::jsonb from jsonb_array_elements(public.batch_trace(:'c8', :'ibs', jsonb_build_array(jsonb_build_object('batch', 'BIS-77', 'expiry', current_date + 100)))->'sold') x), 'trace (0308): who bought a finished batch, less what he returned', public.batch_trace(:'c8', :'ibs', jsonb_build_array(jsonb_build_object('batch', 'BIS-77', 'expiry', current_date + 100)))->>'sold');
+select public.batch_trace(:'c8', :'ifl', jsonb_build_array(jsonb_build_object('batch', 'F-B', 'expiry', current_date + 80))) as tr \gset
+select t.ok(jsonb_array_length(:'tr'::jsonb->'used') = 2 and (select sum((x->>'qty')::numeric) = 30 from jsonb_array_elements(:'tr'::jsonb->'sold') x) and (select count(distinct x->>'customer') = 2 from jsonb_array_elements(:'tr'::jsonb->'sold') x)
+  and (select bool_or(x->>'party' = 'مورد محلي 308' and x->>'kind' = 'grn') from jsonb_array_elements(:'tr'::jsonb->'from') x), 'trace (0308): a raw material is followed from its supplier through two orders to both customers', :'tr');
+select t.ok((select array_agg(distinct x->>'batch' order by x->>'batch') @> array['F-A','F-B','O-A'] from jsonb_array_elements(public.batch_trace(:'c8', :'ibs', jsonb_build_array(jsonb_build_object('batch', (select batch from public.production_orders where id = :'mo1'), 'expiry', current_date + 180)))->'from') x), 'trace (0308): ... and back from the product to its components and their supplier');
+select id as bm8 from public.stock_batch_moves where source_id = :'in2' and qty < 0 limit 1 \gset
+select t.err($$select public.batch_reassign($$ || :'bm8' || $$, 'BIS-77', '$$ || (current_date + 100)::text || $$', 5, 'المجهّز أخذ غيرها')$$, 'المتوفر من الدفعة', 'trace (0308): the batch taken is corrected only to one that is there');
+select id as bn8, batch as bo9 from public.stock_batch_moves where source_id = :'in1' and qty = -20 and source = 'sale' \gset
+select batch as mb8 from public.production_orders where id = :'mo1' \gset
+select public.batch_reassign(:'bn8'::bigint, :'mb8', current_date + 180, 2, 'المجهّز أخذ من الدفعة الأخرى');
+select t.ok((select sum(qty) = -18 from public.stock_batch_moves where source_id = :'in1' and source = 'sale' and batch = 'BIS-77') and (select qty = 2 from public.stock_batches where item_id = :'ibs' and warehouse_id = :'w3' and batch = 'BIS-77') and (select count(*) = 1 from public.stock_batch_fixes where company_id = :'c8' and qty = 2 and by_name is not null), 'trace (0308): the batch that really left is corrected, with who and why');
+select t.stk(:'c8', 'trace (0308): ... and the batches still add up');
+select public.batch_reassign((select id from public.stock_batch_moves where source_id = :'in1' and source = 'sale' and qty = -2 and batch = :'mb8'), 'BIS-77', current_date + 100, 2, 'تراجع عن التصحيح');
+-- recall
+reset role; select set_config('request.jwt.claim.sub', :'b8', false); set role authenticated;
+select t.err($$select public.recall_open('$$ || :'c8' || $$', '$$ || :'ifl' || $$', '[{"batch":"F-B"}]', 'تلوث', null)$$, 'الفروع|42501', 'recall (0308): someone limited to a branch does not open one for the whole company');
+reset role; select set_config('request.jwt.claim.sub', :'p8', false); set role authenticated;
+select t.err($$select public.recall_open('$$ || :'c8' || $$', '$$ || :'ifl' || $$', '[{"batch":"F-B"}]', 'تلوث', null)$$, '42501|مصرح', 'recall (0308): nor a buyer');
+reset role; select set_config('request.jwt.claim.sub', :'s8', false); set role authenticated;
+select public.recall_open(:'c8', :'ifl', jsonb_build_array(jsonb_build_object('batch', 'F-B', 'expiry', current_date + 80)), 'اشتباه تلوث في المطحنة', 'نرجو إيقاف بيع المنتج') as rc8 \gset
+select t.ok((select qty_sold = 30 and qty_held = 100 + 50 and status = 'open' from public.stock_recalls where id = :'rc8'), 'recall (0308): the sold quantity is listed by customer and everything left is held', (select qty_sold || ' ' || qty_held from public.stock_recalls where id = :'rc8'));
+select t.ok((public.recall_view(:'rc8')->'lines'->0->>'phone') is null and (public.recall_view(:'rc8')->'lines'->0->>'customer') is not null, 'recall (0308): the storekeeper sees the customers, not their phones');
+select t.err($$select public.recall_close('$$ || :'rc8' || $$', 'انتهى الاستدعاء')$$, 'لم يُبلَّغ', 'recall (0308): not closed before every customer was told');
+reset role; select set_config('request.jwt.claim.sub', :'o8', false); set role authenticated;
+select t.ok((public.recall_view(:'rc8')->'lines'->0->>'phone') like '05%', 'recall (0308): sales sees the phone to call');
+select t.err($$select public.post_sales_invoice_wh('$$ || :'c8' || $$', jsonb_build_object('party', '$$ || :'cu1' || $$', 'warehouse', '$$ || :'w3' || $$', 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'ibs' || $$', 'qty', 1, 'price', 60))))$$, 'المحجوز للجودة', 'recall (0308): a held product is not sold');
+select t.err($$select public.stock_transfer('$$ || :'c8' || $$', jsonb_build_object('from', '$$ || :'w3' || $$', 'to', '$$ || :'w1' || $$', 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'ibs' || $$', 'qty', 1))))$$, 'المحجوز للجودة|المتوفر', 'recall (0308): nor moved to another warehouse');
+select public.recall_line_set(l.id, 'phone', case when l.batch = 'BIS-77' then l.qty else 0 end, 'اتصال') from public.stock_recall_lines l where l.recall_id = :'rc8';
+select t.err($$select public.recall_line_set((select id from public.stock_recall_lines where recall_id = '$$ || :'rc8' || $$' limit 1), null, 9999, null)$$, 'الكمية المستردة', 'recall (0308): not more back than was sold');
+select id as hd8 from public.stock_holds where recall_id = :'rc8' and item_id = :'ifl' \gset
+select t.err($$select public.stock_hold_decide('$$ || :'hd8' || $$', 'release', null, 'سليم')$$, 'استدعاء مفتوح', 'recall (0308): held goods are not released while it is open');
+select t.gl(:'c8', '5140') as s0 \gset
+select public.stock_hold_decide(:'hd8', 'scrap', 30, 'أُتلف بمحضر');
+select t.ok(t.gl(:'c8', '5140') = :'s0'::numeric + 60 and (select qty_left = 70 and status = 'open' from public.stock_holds where id = :'hd8'), 'hold (0308): scrap leaves the stock at its cost');
+select t.stk(:'c8', 'hold (0308): stock = account 1300 after scrapping');
+select public.recall_close(:'rc8', 'أُبلغ جميع العملاء واستُردت الكميات');
+select public.stock_hold_decide(id, 'release', null, 'ثبتت سلامة المنتج') from public.stock_holds where recall_id = :'rc8' and status = 'open';
+select t.ok((select bool_and(status = 'closed' and qty_left = 0) from public.stock_holds where recall_id = :'rc8') and (select status = 'closed' and summary is not null from public.stock_recalls where id = :'rc8'), 'recall (0308): closed with its result, and the rest released');
+
+-- 9. waiting for inspection, points inside the routing, corrective action
+update public.items set qc_hold = true where id = :'iol';
+select public.supply_settings_set(:'c8', '{"qc_auto_hold": true, "block_expired": true}');
+select public.qc_template_save(:'c8', null, 'فحص الخلط 308', '["القوام","اللون"]'::jsonb, true) as qt8 \gset
+reset role; select set_config('request.jwt.claim.sub', :'p8', false); set role authenticated;
+select public.po_save_wh(:'c8', jsonb_build_object('party', :'sl8', 'warehouse', :'w3', 'lines', jsonb_build_array(jsonb_build_object('item', :'iol', 'qty', 40, 'price', 6)))) as po7 \gset
+reset role; select set_config('request.jwt.claim.sub', :'s8', false); set role authenticated;
+select public.grn_post(:'po7', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('line', (select id from public.purchase_order_lines where order_id = :'po7'), 'qty', 40, 'batch', 'O-C', 'expiry', current_date + 30)))) as g7 \gset
+select t.ok((select qty = 40 and source = 'auto' and batch = 'O-C' from public.stock_holds where ref_id = :'g7'), 'inspection (0308): an item that waits for its inspection is held as it arrives');
+select public.qc_save(:'c8', jsonb_build_object('kind', 'receipt', 'ref', :'g7', 'item', :'iol', 'template', :'qt8', 'checked', 40, 'rejected', 5, 'results', '[{"check":"القوام","ok":true},{"check":"اللون","ok":false}]'::jsonb)) as qc8 \gset
+select t.ok((select qty_left = 5 and inspection_id = :'qc8' from public.stock_holds where ref_id = :'g7'), 'inspection (0308): what passed is released, what was refused stays');
+select id as hq8 from public.stock_holds where ref_id = :'g7' \gset
+select t.err($$select public.stock_hold_decide('$$ || :'hq8' || $$', 'release', null, 'لا بأس')$$, 'غير من فحصها', 'inspection (0308): who refused it does not release it alone');
+select t.err($$select public.capa_from_inspection('$$ || gen_random_uuid() || $$')$$, '42501|مصرح', 'corrective action (0308): an unknown inspection');
+select public.capa_from_inspection(:'qc8', :'em8', current_date + 7) as cp8 \gset
+select t.ok((select source = 'supplier' and status = 'open' and problem like '%اللون%' and inspection_id = :'qc8' from public.capa where company_id = :'c8' and no = :'cp8') and public.capa_from_inspection(:'qc8') = :'cp8', 'corrective action (0308): opened once from the refused inspection, with what failed');
+reset role; select set_config('request.jwt.claim.sub', :'s9', false); set role authenticated;
+select public.stock_hold_decide(:'hq8', 'return', null, 'يعاد للمورد');
+select t.stk(:'c8', 'inspection (0308): stock, books and batches agree');
+reset role; select set_config('request.jwt.claim.sub', :'s8', false); set role authenticated;
+insert into public.work_centers(company_id, code, name, hours_per_day, cost_per_hour) values (:'c8', 'MIX', 'الخلط', 8, 60) returning id as wc1 \gset
+insert into public.work_centers(company_id, code, name, hours_per_day, cost_per_hour) values (:'c8', 'OVN', 'الفرن', 10, 90) returning id as wc2 \gset
+insert into public.routing_steps(company_id, bom_id, seq, name, work_center_id, minutes, qc_template_id) values (:'c8', :'bo8', 1, 'خلط العجين', :'wc1', 30, :'qt8') returning id as st1 \gset
+insert into public.routing_steps(company_id, bom_id, seq, name, work_center_id, minutes) values (:'c8', :'bo8', 2, 'خبز', :'wc2', 60) returning id as st2 \gset
+select public.mo_save(:'c8', jsonb_build_object('item', :'ibs', 'qty', 20, 'warehouse', :'w3')) as mo3 \gset
+select t.err($$select public.mo_complete('$$ || :'mo3' || $$')$$, 'نقاط فحص لم تُجتز: خلط العجين', 'check point (0308): the order does not finish before its point inside the routing passes');
+select public.qc_save(:'c8', jsonb_build_object('kind', 'production', 'ref', :'mo3', 'step', :'st1', 'item', :'ibs', 'template', :'qt8', 'checked', 1, 'rejected', 0, 'results', '[{"check":"القوام","ok":true},{"check":"اللون","ok":true}]'::jsonb));
+select t.ok((select x->>'qc_status' = 'pass' from jsonb_array_elements(public.mo_ops(:'mo3')) x where x->>'step' = :'st1'), 'check point (0308): the point shows its result');
+-- time on the operations, really charged
+select public.bom_save(:'c8', :'ibs', jsonb_build_object('output_qty', 10, 'extra_cost', 5, 'cost_src', 'actual', 'lines', jsonb_build_array(jsonb_build_object('item', :'ifl', 'qty', 20), jsonb_build_object('item', :'iol', 'qty', 4))));
+select t.err($$select public.mo_complete('$$ || :'mo3' || $$')$$, 'سجّل الوقت', 'operations (0308): an item charged by its real time needs that time');
+select t.err($$select public.mo_op_log('$$ || :'mo3' || $$', '$$ || :'st1' || $$', 1441, null, '$$ || :'em8' || $$')$$, '1440', 'operations (0308): a day has 1440 minutes');
+select public.mo_op_log(:'mo3', :'st1', 90, 'وردية أولى', :'em8'); select public.mo_op_log(:'mo3', :'st2', 100, null, :'em8'); select public.mo_op_log(:'mo3', :'st2', 500, 'خطأ', :'em8');
+select public.mo_op_void((select max(id) from public.mo_op_logs where mo_id = :'mo3'), 'أُدخل بالخطأ');
+select t.ok((select status = 'in_progress' from public.production_orders where id = :'mo3') and not has_table_privilege('authenticated', 'public.mo_op_costs', 'select') and public.mo_ops(:'mo3')::text !~ 'rate', 'operations (0308): the first time entry starts the order, and no screen shows what an hour costs');
+select t.gl(:'c8', '5190') as k0 \gset
+select public.mo_complete(:'mo3') as mr3 \gset
+-- 90 min × 60 + 100 min × 90 = 90 + 150 = 240, and 5 × 2 batches of overhead
+select t.ok((:'mr3'::jsonb->>'routing')::numeric = 240 and (:'mr3'::jsonb->>'extra')::numeric = 250 and t.gl(:'c8', '5190') = :'k0'::numeric - 250, 'operations (0308): the real minutes enter the product''s cost and the books', :'mr3');
+select t.stk(:'c8', 'operations (0308): stock = account 1300');
+select t.err($$select public.mo_op_log('$$ || :'mo3' || $$', '$$ || :'st1' || $$', 10, null, '$$ || :'em8' || $$')$$, 'بعد إنهائه', 'operations (0308): no time after the cost was posted');
+select public.mo_step(:'mo3', 'closed');
+select t.ok((select status = 'closed' and closed_by_name is not null from public.production_orders where id = :'mo3'), 'production (0308): done, then closed by name');
+select t.err($$select public.mo_complete('$$ || :'mo3' || $$')$$, 'ليس مفتوحا', 'production (0308): an order is not produced twice');
+reset role; select set_config('request.jwt.claim.sub', :'o8', false); set role authenticated; select public.supply_settings_set(:'c8', '{"labor_basis": "wage"}');
+reset role; select set_config('request.jwt.claim.sub', :'s8', false); set role authenticated;
+select public.mo_save(:'c8', jsonb_build_object('item', :'ibs', 'qty', 10, 'warehouse', :'w3')) as mo4 \gset
+select t.err($$select public.mo_op_log('$$ || :'mo4' || $$', '$$ || :'st1' || $$', 60)$$, 'اختر الموظف', 'operations (0308): on real wages the employee is named');
+select public.mo_op_log(:'mo4', :'st1', 60, null, :'em8');
+reset role; select t.ok((select c.center_rate = 60 and c.labor_rate = public.emp_hour_cost(:'em8', current_date) and c.labor_rate >= 20 from public.mo_op_costs c join public.mo_op_logs l on l.id = c.log_id where l.mo_id = :'mo4'), 'operations (0308): the hour is the employee''s cost on the centre''s');
+select set_config('request.jwt.claim.sub', :'s8', false); set role authenticated;
+-- the schedule and the expected cost
+select public.mo_save(:'c8', jsonb_build_object('item', :'ibs', 'qty', 400, 'warehouse', :'w3', 'planned', true)) as mo5 \gset
+select public.wc_schedule(:'c8', 30) as sc \gset
+select t.ok((select round(sum((x->>'h')::numeric), 2) = 40 from jsonb_array_elements(:'sc'::jsonb->'ops') x where x->>'mo' = :'mo5' and x->>'center' = :'wc2') and (select max((x->>'h')::numeric) <= 10 from jsonb_array_elements(:'sc'::jsonb->'ops') x where x->>'center' = :'wc2')
+  and not exists(select 1 from jsonb_array_elements(:'sc'::jsonb->'load') x where extract(dow from (x->>'day')::date) in (5, 6)), 'schedule (0308): an order spreads over working days, no more than the centre''s hours a day', :'sc'::jsonb->>'load');
+select public.bom_cost(:'c8', :'ibs', 10) as bc \gset
+select t.ok((:'bc'::jsonb->>'routing')::numeric = 120 and (:'bc'::jsonb->>'extra')::numeric = 5 and (:'bc'::jsonb->>'total')::numeric = (:'bc'::jsonb->>'materials')::numeric + 125 and jsonb_array_length(:'bc'::jsonb->'lines') = 2, 'expected cost (0308): materials, overhead and operations before anything is made', :'bc');
+insert into public.items(company_id, code, name, type, unit) values (:'c8', 'BOX', 'صندوق تشكيلة', 'stock', 'صندوق') returning id as ibx \gset
+select public.bom_save(:'c8', :'ibx', jsonb_build_object('output_qty', 1, 'extra_cost', 2, 'lines', jsonb_build_array(jsonb_build_object('item', :'ibs', 'qty', 2), jsonb_build_object('item', :'iav', 'qty', 1))));
+select public.bom_cost(:'c8', :'ibx', 1) as bx \gset
+select t.ok(jsonb_array_length(:'bx'::jsonb->'lines'->0->'lines') = 2 and abs((:'bx'::jsonb->'lines'->0->>'total')::numeric - (:'bc'::jsonb->>'total')::numeric / 5) < 0.001, 'expected cost (0308): a component that is itself made is costed through its own bill of materials');
+
+-- 10. breakdowns and spare parts
+reset role; select set_config('request.jwt.claim.sub', :'e8', false); set role authenticated;
+select public.maint_order_save(:'c8', null, jsonb_build_object('center', :'wc2', 'title', 'الفرن لا يسخن', 'priority', 'stop', 'down_from', now() - interval '5 hours')) as mw1 \gset
+select t.ok((select kind = 'breakdown' and assignee_id is null and reported_by_name = 'عامل المصنع 308' from public.maint_orders where id = :'mw1') and (select count(*) = 1 from public.maint_orders), 'breakdown (0308): the worker reports the machine that stopped');
+select t.err($$select public.maint_order_step('$$ || :'mw1' || $$', 'done', '{"fix":"تم"}')$$, '42501|مصرح', 'breakdown (0308): and does not close it');
+reset role; select set_config('request.jwt.claim.sub', :'x8', false); set role authenticated;
+select t.err($$select public.maint_order_save('$$ || :'c8' || $$', null, '{"equipment":"x","title":"دخيل"}')$$, '42501|مصرح', 'breakdown (0308): an outsider reports nothing');
+reset role; select set_config('request.jwt.claim.sub', :'s8', false); set role authenticated;
+select t.gl(:'c8', '5245') as m0 \gset
+select t.wq(:'iav', :'w1') as a1 \gset
+select public.maint_part_issue(:'mw1', jsonb_build_object('item', :'iav', 'qty', 3, 'warehouse', :'w1')) as mp1 \gset
+select t.ok(t.wq(:'iav', :'w1') = :'a1'::numeric - 3 and t.gl(:'c8', '5245') > :'m0'::numeric and (select status = 'progress' and parts_cost = t.gl(:'c8', '5245') - :'m0'::numeric from public.maint_orders where id = :'mw1'), 'breakdown (0308): spare parts leave the stock into the maintenance account');
+select public.maint_part_return(:'mp1', 1);
+select t.err($$select public.maint_part_return('$$ || :'mp1' || $$', 3)$$, 'المتبقي من المصروف', 'breakdown (0308): not more back than was issued');
+select t.stk(:'c8', 'breakdown (0308): stock = account 1300 after the parts');
+select t.err($$select public.maint_order_step('$$ || :'mw1' || $$', 'done', '{"fix":"تغيير السخان"}')$$, 'سبب العطل', 'breakdown (0308): it closes with its cause');
+select public.maint_order_step(:'mw1', 'done', jsonb_build_object('fix', 'تغيير السخان', 'cause', 'احتراق السخان', 'down_to', now() - interval '1 hour', 'hours', 3, 'ext', 200));
+select t.ok((select (x->>'down_h')::numeric = 4 and (x->>'failures')::int = 1 and (x->>'mttr')::numeric = 4 and (x->>'ext')::numeric = 200 from jsonb_array_elements(public.maint_kpis(:'c8', current_date - 30, current_date)->'rows') x where x->>'target' = 'الفرن'), 'breakdown (0308): hours stopped and time to repair per machine');
+
+-- 10b. the rarer roads: returns to the supplier, cancelled receipts, landed costs, a hold on the road — the stock and the books agree after each
+reset role; select set_config('request.jwt.claim.sub', :'o8', false); set role authenticated;
+select public.supply_settings_set(:'c8', '{"block_expired": false}');
+insert into public.items(company_id, code, name, type, unit) values (:'c8', 'FX2', 'صنف مستورد', 'stock', 'حبة') returning id as if2 \gset
+insert into public.items(company_id, code, name, type, unit) values (:'c8', 'WX2', 'صنف مستورد للمستودعات', 'stock', 'حبة') returning id as iw2 \gset
+select public.cost_method_set(:'c8', 'fifo', array[:'if2']::uuid[], null, 'الوارد أولا'); select public.cost_method_set(:'c8', 'wh', array[:'iw2']::uuid[], null, 'لكل مستودع');
+select public.po_save_wh(:'c8', jsonb_build_object('party', :'sf8', 'date', current_date - 5, 'currency', 'USD', 'warehouse', :'w1', 'lines', jsonb_build_array(jsonb_build_object('item', :'if2', 'qty', 30, 'price', 3.3333, 'vat', 0), jsonb_build_object('item', :'iw2', 'qty', 30, 'price', 7.7777, 'vat', 0)))) as pr1 \gset
+select id as ra from public.purchase_order_lines where order_id = :'pr1' and item_id = :'if2' \gset
+select id as rb from public.purchase_order_lines where order_id = :'pr1' and item_id = :'iw2' \gset
+select public.grn_post(:'pr1', jsonb_build_object('date', current_date - 4, 'lines', jsonb_build_array(jsonb_build_object('line', :'ra'::bigint, 'qty', 10), jsonb_build_object('line', :'rb'::bigint, 'qty', 10)))) as ga \gset
+select public.grn_post(:'pr1', jsonb_build_object('date', current_date, 'lines', jsonb_build_array(jsonb_build_object('line', :'ra'::bigint, 'qty', 11), jsonb_build_object('line', :'rb'::bigint, 'qty', 11)))) as gb \gset
+select public.grn_void(:'ga', 'استلام خاطئ');
+select t.stk(:'c8', 'supplier side (0308): a cancelled foreign receipt leaves with the value it came with');
+select public.grn_post(:'pr1', jsonb_build_object('date', current_date, 'lines', jsonb_build_array(jsonb_build_object('line', :'ra'::bigint, 'qty', 19), jsonb_build_object('line', :'rb'::bigint, 'qty', 19)))) as gc \gset
+select public.rts_save(:'c8', jsonb_build_object('order', :'pr1', 'reason', 'تالف', 'outcome', 'replace', 'rma', 'RMA-1', 'lines', jsonb_build_array(jsonb_build_object('line', :'ra'::bigint, 'qty', 4), jsonb_build_object('line', :'rb'::bigint, 'qty', 4)))) as rt1 \gset
+select public.rts_ship(:'rt1');
+select t.stk(:'c8', 'supplier side (0308): goods sent back before their bill');
+select t.gl(:'c8', '2150') as h0 \gset
+select t.ok(:'h0'::numeric < 0, 'supplier side (0308): what is received and not billed waits in 2150');
+select public.po_bill(:'pr1', jsonb_build_object('ref', 'R-1', 'lines', jsonb_build_array(jsonb_build_object('line', :'ra'::bigint, 'qty', 7), jsonb_build_object('line', :'rb'::bigint, 'qty', 26)))) as br1 \gset
+select public.po_bill(:'pr1', jsonb_build_object('ref', 'R-2', 'lines', jsonb_build_array(jsonb_build_object('line', :'ra'::bigint, 'qty', 19)))) as br2 \gset
+select t.ok(t.gl(:'c8', '2150') = (select -coalesce(sum(gl.value), 0) from public.goods_receipt_lines gl join public.goods_receipts g on g.id = gl.receipt_id join public.purchase_order_lines ol on ol.id = gl.order_line where g.company_id = :'c8' and g.status = 'posted' and ol.billed = 0), 'supplier side (0308): after returns and two bills nothing of this order stays in 2150', t.gl(:'c8', '2150')::text);
+select t.stk(:'c8', 'supplier side (0308): ... and stock = account 1300');
+select public.landed_post(:'c8', jsonb_build_object('bills', jsonb_build_array(:'br1', :'br2'), 'costs', '[{"type":"freight","amount":100.01}]'::jsonb, 'method', 'value'));
+select t.stk(:'c8', 'supplier side (0308): landed costs on FIFO and per-warehouse items');
+select public.stock_transfer(:'c8', jsonb_build_object('from', :'w1', 'to', :'w2', 'lines', jsonb_build_array(jsonb_build_object('item', :'if2', 'qty', 7), jsonb_build_object('item', :'iw2', 'qty', 9))));
+select public.landed_post(:'c8', jsonb_build_object('bills', jsonb_build_array(:'br1'), 'costs', '[{"type":"customs","amount":33.33}]'::jsonb, 'method', 'qty'));
+select t.ok((select count(distinct warehouse_id) = 2 from public.stock_moves where item_id = :'iw2' and source = 'landed'), 'supplier side (0308): a cost that comes after a transfer follows the goods to both warehouses');
+select public.post_credit_note(:'c8', jsonb_build_object('kind', 'purchase', 'doc', :'br1', 'reason', 'مرتجع بعد الفاتورة', 'lines', (select jsonb_agg(jsonb_build_object('line', id, 'qty', 3)) from public.purchase_bill_lines where bill_id = :'br1')));
+select t.stk(:'c8', 'supplier side (0308): goods sent back after their bill');
+select public.stock_transfer(:'c8', jsonb_build_object('from', :'w3', 'to', :'w1', 'two_step', true, 'lines', jsonb_build_array(jsonb_build_object('item', :'ifl', 'qty', 12, 'batch', 'F-B', 'expiry', current_date + 80)))) as tq \gset
+select public.recall_open(:'c8', :'ifl', jsonb_build_array(jsonb_build_object('batch', 'F-B', 'expiry', current_date + 80)), 'استدعاء ثان', null) as rc9 \gset
+select t.ok((select sum(qty_left) = 12 from public.stock_holds where recall_id = :'rc9' and warehouse_id = :'wt'), 'recall (0308): what is on the road is held too');
+select public.transfer_receive(:'tq', jsonb_build_object('lines', (select jsonb_agg(jsonb_build_object('parcel', id, 'qty', 10)) from public.stock_transfer_parcels where transfer_id = :'tq')));
+select t.ok((select sum(qty_left) = 10 from public.stock_holds where recall_id = :'rc9' and warehouse_id = :'w1' and status = 'open') and (select sum(qty_left) = 2 from public.stock_holds where recall_id = :'rc9' and warehouse_id = :'wt'), 'recall (0308): it arrives, still on hold');
+select public.transfer_settle(:'tq', 'back', 'عودة الباقي');
+select t.ok((select sum(qty_left) from public.stock_holds where recall_id = :'rc9' and status = 'open') = (select sum(qty) from public.stock_batches where company_id = :'c8' and item_id = :'ifl' and batch = 'F-B') + (select coalesce(sum(sb.qty), 0) from public.stock_batches sb where sb.company_id = :'c8' and sb.item_id = :'ibs'), 'recall (0308): the hold follows the goods, not a unit more or less', (select sum(qty_left)::text from public.stock_holds where recall_id = :'rc9' and status = 'open'));
+select t.stk(:'c8', 'recall (0308): stock, books and batches agree after held goods travelled');
+select public.supplier_portal_link(:'sf8') as ptok \gset
+reset role; set role anon;
+select public.supplier_portal_view(:'ptok') as pv \gset
+select t.ok((select bool_and(x->>'currency' = 'USD') and count(*) = 1 from jsonb_array_elements(:'pv'::jsonb->'orders') x) and :'pv' !~ 'مورد محلي 308' and (:'pv'::jsonb->'orders'->0->>'total')::numeric = 333.33, 'supplier portal (0308): his own open order in its currency, nothing of another supplier', :'pv');
+
+-- 11. planning figures
+reset role;
+select t.ok(public.forecast_by(array[10,20,30]::numeric[], 'avg3') = 20 and public.forecast_by(array[10,20,30]::numeric[], 'linear', 1) = 40 and public.forecast_by(array[10,20,30]::numeric[], 'season') is null
+  and public.forecast_by((select array_agg(case when g % 12 = 3 then 100 else 10 end order by g)::numeric[] from generate_series(1, 26) g), 'season', 1) = 100, 'forecast (0308): averages, the trend, and the same month a year ago');
+select t.ok(public.forecast_pick((select array_agg(case when g % 12 in (1, 2, 3) then 100 else 10 end order by g)::numeric[] from generate_series(1, 27) g))->>'method' = 'season' and (public.forecast_pick(array[1,2,3,4,5,6,7,8]::numeric[])->>'error_pct')::numeric = 0 and public.forecast_pick(array[5,5]::numeric[])->>'method' = 'avg', 'forecast (0308): the method that was closest in the last three months is chosen by itself');
+select set_config('request.jwt.claim.sub', :'o8', false); set role authenticated;
+insert into public.items(company_id, code, name, type, unit, reorder_level) values (:'c8', 'DM', 'صنف الطلب', 'stock', 'حبة', 5) returning id as idm \gset
+insert into public.items(company_id, code, name, type, unit) values (:'c8', 'ID', 'صنف راكد', 'stock', 'حبة') returning id as iid \gset
+reset role; alter table public.stock_moves disable trigger user;
+insert into public.stock_moves(company_id, item_id, warehouse_id, date, qty, value, source) select :'c8', :'idm', :'w1', (date_trunc('month', current_date) - interval '7 months')::date, 1000, 10000, 'adjust';
+insert into public.stock_moves(company_id, item_id, warehouse_id, date, qty, value, source) select :'c8', :'idm', :'w1', (date_trunc('month', current_date) - make_interval(months => g) + interval '10 days')::date, -100, -1000, 'sale' from generate_series(1, 6) g;
+insert into public.stock_moves(company_id, item_id, warehouse_id, date, qty, value, source) values (:'c8', :'iid', :'w1', current_date - 400, 10, 500, 'adjust'), (:'c8', :'iid', :'w1', current_date - 100, 10, 700, 'adjust'), (:'c8', :'iid', :'w1', current_date - 20, -5, -300, 'adjust');
+alter table public.stock_moves enable trigger user;
+select set_config('request.jwt.claim.sub', :'o8', false); set role authenticated;
+select public.demand_forecast(:'c8', 12, 2) as df \gset
+select t.ok((select (x->>'next')::numeric = 100 and (x->>'error_pct')::numeric = 0 and (x->>'suggest')::numeric = 0 and (x->>'cover')::numeric = 4 from jsonb_array_elements(:'df'::jsonb->'rows') x where x->>'item' = :'idm'), 'forecast (0308): months before the first sale are not counted as zero demand', (select x::text from jsonb_array_elements(:'df'::jsonb->'rows') x where x->>'item' = :'idm'));
+select t.err($$select public.demand_plan_set('$$ || :'c8' || $$', '$$ || :'idm' || $$', current_date + 31, 300, '')$$, 'سبب', 'forecast (0308): the planner''s own figure carries its reason');
+select public.demand_plan_set(:'c8', :'idm', (date_trunc('month', current_date) + interval '1 month')::date, 300, 'موسم رمضان');
+select t.ok((select (x->>'next')::numeric = 300 and (x->>'calc')::numeric = 100 and (x->>'suggest')::numeric = 205 and x->>'reason' = 'موسم رمضان' from jsonb_array_elements(public.demand_forecast(:'c8', 12, 2)->'rows') x where x->>'item' = :'idm'), 'forecast (0308): ... and leads the suggestion, beside the calculated one');
+select t.ok((select x->>'abc' = 'A' and x->>'xyz' = 'Y' and (x->>'cv')::numeric = 100 from jsonb_array_elements(public.stock_classes(:'c8', 12)->'rows') x where x->>'item' = :'idm') and (select x->>'abc' = 'N' from jsonb_array_elements(public.stock_classes(:'c8', 12)->'rows') x where x->>'item' = :'iid'), 'classes (0308): by value of use and by how much it varies', (select x::text from jsonb_array_elements(public.stock_classes(:'c8', 12)->'rows') x where x->>'item' = :'idm'));
+select t.ok((select (x->>'qty')::numeric = 15 and x->'q' = '[0, 0, 0, 10, 0, 5]'::jsonb and (x->>'idle')::int = 20 from jsonb_array_elements(public.stock_aging(:'c8')->'rows') x where x->>'item' = :'iid'), 'ages (0308): what is left came with the latest receipts, in the company''s age groups', (select x::text from jsonb_array_elements(public.stock_aging(:'c8')->'rows') x where x->>'item' = :'iid'));
+select t.ok((select bool_and((x->>'unknown')::numeric = 0) and count(*) > 5 from jsonb_array_elements(public.stock_aging(:'c8')->'rows') x), 'ages (0308): every quantity on hand has an age');
+select public.stock_turnover(:'c8', (date_trunc('month', current_date) - interval '6 months')::date, (date_trunc('month', current_date) - interval '1 day')::date) as tn \gset
+-- opening 10,000, then 9,000 … 4,000 at the six month ends: average 7,000; used 6,000
+select t.ok((select (x->>'used')::numeric = 6000 and (x->>'avg_value')::numeric = 7000 and (x->>'turn')::numeric = round(6000 / 7000.0 * 365 / (:'tn'::jsonb->>'days')::int, 2) and (x->>'cover')::int = round(400 / (600.0 / (:'tn'::jsonb->>'days')::int)) from jsonb_array_elements(:'tn'::jsonb->'rows') x where x->>'item' = :'idm'), 'turnover (0308): the cost used over the average stock of the period', (select x::text from jsonb_array_elements(:'tn'::jsonb->'rows') x where x->>'item' = :'idm'));
+reset role; select set_config('request.jwt.claim.sub', :'b8', false); set role authenticated;
+select t.ok(not exists(select 1 from jsonb_array_elements(public.stock_aging(:'c8')->'rows') x where x->>'item' = :'idm') and not exists(select 1 from jsonb_array_elements(public.stock_turnover(:'c8', current_date - 200, current_date)->'rows') x where x->>'item' = :'idm') and (select coalesce(sum((x->>'on_hand')::numeric), 0) = 0 from jsonb_array_elements(public.stock_classes(:'c8')->'rows') x where x->>'item' = :'idm'), 'planning (0308): someone limited to a branch sees only its stock');
+select t.err($$select public.stock_aging('$$ || :'c8' || $$', null, '$$ || :'w1' || $$')$$, 'المستودع غير موجود', 'planning (0308): nor asks for another branch''s warehouse');
+select t.ok((select not (x->'_by' ? :'w1') from jsonb_array_elements(public.items_page(:'c8', 'DM')->'rows') x), 'items (0308): the list from the server shows him no other branch''s quantity');
+reset role; select set_config('request.jwt.claim.sub', :'p8', false); set role authenticated;
+select t.ok((select not (x ? '_by') and not (x ? '_val') from jsonb_array_elements(public.items_page(:'c8', 'DM')->'rows') x) and (public.items_page(:'c8', null, null, 5, 5)->>'off')::int = 5 and jsonb_array_length(public.items_page(:'c8', null, null, 5, 5)->'rows') = 5, 'items (0308): pages from the server; a buyer without «stock» gets no quantities');
+select t.ok((public.po_page(:'c8')->>'total')::int >= 7 and (public.po_page(:'c8', 'Overseas')->>'total')::int = 2 and (public.po_page(:'c8', 'Overseas')->'rows'->0->>'currency') = 'USD', 'orders (0308): searched on the server by number or supplier, with their currency');
+
+-- 12. addresses with coordinates
+reset role; select set_config('request.jwt.claim.sub', :'o8', false); set role authenticated;
+select t.err($$select public.party_address_save('$$ || :'cu1' || $$', '{"label":"الفرع","lat":"24.7"}')$$, 'معا', 'addresses (0308): latitude and longitude go together');
+select t.err($$select public.party_address_save('$$ || :'cu1' || $$', '{"label":"الفرع","lat":"124.7","lng":"46.6"}')$$, 'الإحداثيات غير صحيحة', 'addresses (0308): and stay on the map');
+select public.party_address_save(:'cu1', '{"label":"مستودع الشمال","city":"الرياض","district":"النرجس","street":"أنس بن مالك","bld_no":"7788","postal_code":"13327","add_no":"2233","short_address":"rnna7788","lat":"24.8412","lng":"46.6753","contact":"أمين المستودع","phone":"0555555555"}') as ad1 \gset
+select public.party_address_save(:'cu1', '{"label":"مستودع الجنوب","city":"الخرج"}') as ad2 \gset
+select t.ok((select is_default and short_address = 'RNNA7788' from public.party_addresses where id = :'ad1') and (select not is_default from public.party_addresses where id = :'ad2'), 'addresses (0308): several per customer, the first is the default');
+select public.party_address_save(:'cu2', '{"label":"مقر آخر"}') as ad3 \gset
+select public.sales_doc_save_wh(:'c8', jsonb_build_object('kind', 'order', 'party', :'cu1', 'warehouse', :'w1', 'lines', jsonb_build_array(jsonb_build_object('item', :'idm', 'qty', 10, 'price', 20)))) as so8 \gset
+select t.err($$select public.doc_address_set('order', '$$ || :'so8' || $$', '$$ || :'ad3' || $$')$$, 'ليس لهذا العميل', 'addresses (0308): another customer''s address is refused');
+select id as sl from public.sales_order_lines where order_id = :'so8' \gset
+select public.delivery_post(:'so8', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('line', :'sl'::bigint, 'qty', 4)))) as dn1 \gset
+select public.doc_address_set('order', :'so8', :'ad2');
+select public.delivery_post(:'so8', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('line', :'sl'::bigint, 'qty', 4)))) as dn2 \gset
+select public.party_address_save(:'cu1', jsonb_build_object('id', :'ad1', 'label', 'مستودع الشمال', 'city', 'جدة'));
+select t.ok((select address->>'text' = '7788 أنس بن مالك، النرجس، الرياض، 13327-2233، RNNA7788' and (address->>'lat')::numeric = 24.8412 from public.delivery_notes where id = :'dn1') and (select address->>'text' = 'الخرج' from public.delivery_notes where id = :'dn2'), 'addresses (0308): the note keeps the address of its day: the default, or the order''s own', (select address::text from public.delivery_notes where id = :'dn1'));
+select public.delivery_assign(:'dn1', :'em8');
+reset role; select set_config('request.jwt.claim.sub', :'e8', false); set role authenticated;
+select t.ok((select (x->>'lat')::numeric = 24.8412 and x->>'phone' = '0555555555' and x->>'contact' = 'أمين المستودع' from jsonb_array_elements(public.my_deliveries(:'c8')) x) and (select count(*) = 0 from public.party_addresses), 'addresses (0308): the driver gets the place and who receives, of his own deliveries only');
+reset role; select set_config('request.jwt.claim.sub', :'p8', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.party_addresses) , 'addresses (0308): a buyer does not read the customers'' addresses');
+
+-- 13. letters of credit with their order
+reset role; insert into public.accounts(company_id, code, name, type, parent_code, is_header) values (:'c8', '3100', 'رأس المال', 'equity', '3000', false) on conflict do nothing;
+select set_config('request.jwt.claim.sub', :'o8', false); set role authenticated;
+select public.po_save_wh(:'c8', jsonb_build_object('party', :'sf8', 'currency', 'USD', 'lines', jsonb_build_array(jsonb_build_object('item', :'iav', 'qty', 10, 'price', 100, 'vat', 0)))) as po9 \gset
+select public.lc_open(:'c8', jsonb_build_object('bank_account', '1120', 'party', :'sf8', 'currency', 'USD', 'amount', 1000, 'margin', 500, 'fees', 50, 'expiry', current_date + 60)) as lc8 \gset
+select t.err($$select public.lc_track_set('$$ || :'lc8' || $$', jsonb_build_object('order', '$$ || :'po2' || $$'))$$, 'لمورد آخر', 'letter of credit (0308): not linked to another supplier''s order');
+select public.lc_track_set(:'lc8', jsonb_build_object('order', :'po9', 'latest_ship', current_date + 20, 'bl_no', 'BL-9', 'incoterm', 'CIF Jeddah', 'docs', jsonb_build_array(jsonb_build_object('name', 'بوليصة الشحن'), jsonb_build_object('name', 'شهادة المنشأ', 'on', current_date))));
+select t.gl(:'c8', '1120') as b0 \gset
+select public.lc_amend(:'lc8', jsonb_build_object('amount', 1200, 'expiry', current_date + 90, 'fee', 25, 'margin_add', 100, 'reason', 'زيادة الكمية'));
+select t.ok(t.gl(:'c8', '1120') = :'b0'::numeric - 125 and (select amount = 1200 and fees = 75 and margin = 600 from public.letters_of_credit where id = :'lc8') and (select amount_before = 1000 and seq = 1 from public.lc_amendments where lc_id = :'lc8'), 'letter of credit (0308): an amendment keeps what was before it and books its fee');
+reset role; select set_config('request.jwt.claim.sub', :'p8', false); set role authenticated;
+select t.ok((select x->>'order_no' is not null and jsonb_array_length(x->'docs') = 2 and not (x ? 'margin') and not (x ? 'bank_account') from jsonb_array_elements(public.lc_list(:'c8', :'po9')) x) and (select count(*) = 0 from public.letters_of_credit), 'letter of credit (0308): the buyer follows the credit of his order, not the bank''s side of it');
+reset role; select set_config('request.jwt.claim.sub', :'e8', false); set role authenticated;
+select t.err($$select public.lc_list('$$ || :'c8' || $$')$$, '42501|مصرح', 'letter of credit (0308): an employee sees none');
+
+-- 14. who was let into a confidential legal file
+reset role; select set_config('request.jwt.claim.sub', :'o8', false); set role authenticated;
+select public.legal_team_set(:'c8', :'l8', true); select public.legal_team_set(:'c8', :'k8', true);
+reset role; select set_config('request.jwt.claim.sub', :'l8', false); set role authenticated;
+insert into public.legal_matters(company_id, title, confidential) values (:'c8', 'تحقيق سري 308', true) returning id as lm8 \gset
+select public.legal_access_set('matter', :'lm8', :'k8', true);
+select public.legal_access_set('matter', :'lm8', :'k8', false);
+select t.ok((select array_agg(action || ':' || (user_id = :'k8') order by id) = array['add:false','add:true','remove:true'] and bool_and(by_user = :'l8' and by_name is not null and user_name is not null and at is not null) from public.legal_access_log where ref_id = :'lm8'), 'legal wall (0308): who was let in, who was taken off, by whom and when', (select string_agg(action || ':' || user_name || ':' || coalesce(by_name, '-'), ', ' order by id) from public.legal_access_log where ref_id = :'lm8'));
+select t.err($$delete from public.legal_access_log where ref_id = '$$ || :'lm8' || $$'$$, 'permission denied', 'legal wall (0308): the trail is not erased');
+reset role; select t.err($$delete from public.legal_access_log where ref_id = '$$ || :'lm8' || $$'$$, 'لا يُعدَّل', 'legal wall (0308): ... not even past the screen''s rules');
+select set_config('request.jwt.claim.sub', :'k8', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.legal_access_log), 'legal wall (0308): the one taken off no longer reads it');
+reset role; select set_config('request.jwt.claim.sub', :'o8', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.legal_access_log) and not exists(select 1 from public.audit_log where company_id = :'c8' and (entity = 'legal_access_log' or entity = 'legal_access' or data::text like '%تحقيق سري 308%')), 'legal wall (0308): the owner reads neither the trail nor the title, there or in the change log');
+reset role; select t.ok((public.company_export_data(:'c8', false)->'tables'->'legal_access_log') = '[]'::jsonb, 'legal wall (0308): the company''s export does not carry it either') from (select set_config('request.jwt.claim.sub', :'o8', false)) z;
+
+-- 15. closed doors, for another company and for a plain employee
+select set_config('request.jwt.claim.sub', :'x8', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.stock_batch_moves) and (select count(*) = 0 from public.stock_holds) and (select count(*) = 0 from public.stock_recalls) and (select count(*) = 0 from public.stock_transfer_parcels) and (select count(*) = 0 from public.service_certs) and (select count(*) = 0 from public.maint_orders) and (select count(*) = 0 from public.maint_parts)
+  and (select count(*) = 0 from public.demand_plans) and (select count(*) = 0 from public.party_addresses) and (select count(*) = 0 from public.lc_amendments) and (select count(*) = 0 from public.stock_cost_changes) and (select count(*) = 0 from public.supply_settings where company_id = :'c8'), 'supply chain (0308): another company reads none of the new registers');
+select t.err(q, '42501|مصرح|غير موجود|غير مشمول', 'supply chain (0308): closed to another company: ' || n) from (values
+  ('trace', $$select public.batch_trace('$$ || :'c8' || $$', '$$ || :'ifl' || $$', '[{"batch":"F-A"}]')$$), ('batches', $$select public.batch_list('$$ || :'c8' || $$')$$), ('recall', $$select public.recall_view('$$ || :'rc8' || $$')$$), ('hold', $$select public.stock_hold_add('$$ || :'c8' || $$', '{}')$$),
+  ('forecast', $$select public.demand_forecast('$$ || :'c8' || $$')$$), ('classes', $$select public.stock_classes('$$ || :'c8' || $$')$$), ('ages', $$select public.stock_aging('$$ || :'c8' || $$')$$), ('turnover', $$select public.stock_turnover('$$ || :'c8' || $$', current_date - 30, current_date)$$),
+  ('items', $$select public.items_page('$$ || :'c8' || $$')$$), ('orders', $$select public.po_page('$$ || :'c8' || $$')$$), ('schedule', $$select public.wc_schedule('$$ || :'c8' || $$')$$), ('expected cost', $$select public.bom_cost('$$ || :'c8' || $$', '$$ || :'ibs' || $$')$$),
+  ('production', $$select public.mo_step('$$ || :'mo5' || $$', 'open')$$), ('certificates', $$select public.certs_list('$$ || :'c8' || $$')$$), ('credits', $$select public.lc_list('$$ || :'c8' || $$')$$), ('maintenance', $$select public.maint_kpis('$$ || :'c8' || $$', current_date - 30, current_date)$$),
+  ('alerts', $$select public.supply_alerts('$$ || :'c8' || $$')$$), ('addresses', $$select public.party_address_save('$$ || :'cu1' || $$', '{"label":"دخيل"}')$$), ('settle', $$select public.transfer_settle('$$ || :'tr1' || $$', 'back', 'دخيل')$$), ('counts', $$select public.count_sheet('$$ || :'cb' || $$')$$), ('cost', $$select public.cost_method_set('$$ || :'c8' || $$', 'fifo', null, null, 'دخيل')$$)) v(n, q);
+reset role; select set_config('request.jwt.claim.sub', :'e8', false); set role authenticated;
+select t.err(q, '42501|مصرح', 'supply chain (0308): closed to a plain employee: ' || n) from (values ('trace', $$select public.batch_trace('$$ || :'c8' || $$', '$$ || :'ifl' || $$', '[{"batch":"F-A"}]')$$), ('items', $$select public.items_page('$$ || :'c8' || $$')$$), ('orders', $$select public.po_page('$$ || :'c8' || $$')$$),
+  ('forecast', $$select public.demand_forecast('$$ || :'c8' || $$')$$), ('expected cost', $$select public.bom_cost('$$ || :'c8' || $$', '$$ || :'ibs' || $$')$$), ('production', $$select public.mo_save('$$ || :'c8' || $$', '{"qty":1}')$$), ('hold', $$select public.stock_hold_decide('$$ || :'hd8' || $$', 'release', null, 'x')$$), ('recall', $$select public.recall_view('$$ || :'rc8' || $$')$$)) v(n, q);
+-- a supplier's link shows his own orders in their own currency and nothing of anybody else
+reset role;
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('stock_cost_out','stock_value_add','item_cost_apply','hold_put','hold_take','hold_shift','qc_hold_apply','batch_trace_x','transfer_out','wh_transit','bom_cost_x','mo_routing_cost','po_line_grni','pr_budget_x','supply_cfg','supply_accounts','count_can','address_snap')
+  and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0308): the inner steps are closed');
+select t.ok(not exists(select 1 from unnest(array['stock_layers','stock_batch_moves','stock_holds','stock_recalls','stock_transfer_parcels','service_certs','maint_orders','maint_parts','mo_op_costs','stock_count_snaps','supply_settings','party_addresses','legal_access_log','demand_plans']) x where has_table_privilege('authenticated', 'public.' || x, 'insert') or has_table_privilege('authenticated', 'public.' || x, 'update') or has_table_privilege('authenticated', 'public.' || x, 'delete')), 'grants (0308): the new registers are written by their functions only');
+
+-- 16. two people at once: two real connections, the first still open when the second asks (0308)
+create extension if not exists dblink with schema t;
+create function t.two(p_name text, p_user1 text, p_sql1 text, p_user2 text, p_sql2 text, p_expect text) returns void language plpgsql set search_path = t, public as $$
+declare ci text := 'host=/tmp port=' || current_setting('port') || ' user=postgres dbname=' || current_database(); busy int; msg text; u text; i int := 0;
+begin
+  perform t.dblink_connect('c1', ci); perform t.dblink_connect('c2', ci);
+  perform t.dblink_exec('c1', 'begin'); perform t.dblink_exec('c2', 'begin');
+  perform * from t.dblink('c1', format('select set_config(''request.jwt.claim.sub'', %L, true)', p_user1)) x(a text); perform * from t.dblink('c2', format('select set_config(''request.jwt.claim.sub'', %L, true)', p_user2)) x(a text);
+  perform t.dblink_exec('c1', 'set local role authenticated'); perform t.dblink_exec('c2', 'set local role authenticated');
+  perform * from t.dblink('c1', p_sql1) x(a text);
+  perform t.dblink_send_query('c2', p_sql2);
+  perform pg_sleep(0.4); busy := t.dblink_is_busy('c2');
+  perform t.dblink_exec('c1', 'commit');
+  while t.dblink_is_busy('c2') = 1 and i < 100 loop perform pg_sleep(0.05); i := i + 1; end loop;
+  begin perform * from t.dblink_get_result('c2') x(a text); exception when others then msg := sqlerrm; end;
+  perform t.dblink_disconnect('c1'); perform t.dblink_disconnect('c2');
+  perform t.ok(busy = 1 and coalesce(msg, '') ~ p_expect, p_name, 'waited ' || busy || ', answer: ' || coalesce(msg, 'accepted'));
+end $$;
+insert into public.items(company_id, code, name, type, unit) values (:'c8', 'RACE', 'آخر كمية', 'stock', 'حبة') returning id as irc \gset
+select set_config('request.jwt.claim.sub', :'o8', false); set role authenticated;
+select public.stock_adjust(:'c8', :'irc', current_date, 10, 7, 'رصيد', :'w1');
+select public.po_save_wh(:'c8', jsonb_build_object('party', :'sl8', 'warehouse', :'w1', 'lines', jsonb_build_array(jsonb_build_object('item', :'irc', 'qty', 5, 'price', 8)))) as prc \gset
+select id as prl from public.purchase_order_lines where order_id = :'prc' \gset
+select public.bom_save(:'c8', :'irc', jsonb_build_object('output_qty', 1, 'lines', jsonb_build_array(jsonb_build_object('item', :'if2', 'qty', 1)))); select public.mo_save(:'c8', jsonb_build_object('item', :'irc', 'qty', 2, 'warehouse', :'w1')) as mrc \gset
+reset role;
+select t.two('two at once (0308): the last 10 units are sold once', :'o8', format('select public.post_sales_invoice(%L, %L)', :'c8', jsonb_build_object('party', :'cu1', 'lines', jsonb_build_array(jsonb_build_object('item', :'irc', 'qty', 10, 'price', 9)))),
+  :'f8', format('select public.post_sales_invoice(%L, %L)', :'c8', jsonb_build_object('party', :'cu2', 'lines', jsonb_build_array(jsonb_build_object('item', :'irc', 'qty', 10, 'price', 9)))), 'المتوفرة');
+select t.two('two at once (0308): an order is received once', :'s8', format('select public.grn_post(%L, %L)', :'prc', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('line', :'prl'::bigint, 'qty', 5)))),
+  :'s9', format('select public.grn_post(%L, %L)', :'prc', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('line', :'prl'::bigint, 'qty', 5)))), 'المتبقي للاستلام');
+select t.two('two at once (0308): a production order is finished once', :'s8', format('select public.mo_complete(%L)', :'mrc'), :'s9', format('select public.mo_complete(%L)', :'mrc'), 'ليس مفتوحا');
+select set_config('request.jwt.claim.sub', :'s8', false); set role authenticated;
+select public.stock_transfer(:'c8', jsonb_build_object('from', :'w1', 'to', :'w2', 'two_step', true, 'lines', jsonb_build_array(jsonb_build_object('item', :'irc', 'qty', 3)))) as trc \gset
+reset role;
+select t.two('two at once (0308): a transfer is received once', :'s9', format('select public.transfer_receive(%L, %L)', :'trc', (select jsonb_build_object('lines', jsonb_agg(jsonb_build_object('parcel', id, 'qty', qty))) from public.stock_transfer_parcels where transfer_id = :'trc')),
+  :'b8', format('select public.transfer_receive(%L, %L)', :'trc', (select jsonb_build_object('lines', jsonb_agg(jsonb_build_object('parcel', id, 'qty', qty))) from public.stock_transfer_parcels where transfer_id = :'trc')), 'ليس في الطريق');
+select t.two('two at once (0308): the last units leave once, a sale against a transfer', :'o8', format('select public.post_sales_invoice(%L, %L)', :'c8', jsonb_build_object('party', :'cu1', 'lines', jsonb_build_array(jsonb_build_object('item', :'irc', 'qty', 4, 'price', 9)))),
+  :'s9', format('select public.stock_transfer(%L, %L)', :'c8', jsonb_build_object('from', :'w1', 'to', :'w2', 'lines', jsonb_build_array(jsonb_build_object('item', :'irc', 'qty', 4)))), 'المتوفرة');
+select t.ok(t.wq(:'irc', :'w1') = 0 and t.wq(:'irc', :'w2') = 3 and t.sv(:'irc') = (select sum(value) from public.stock_moves where item_id = :'irc') and (select received = 5 from public.purchase_order_lines where id = :'prl'::bigint), 'two at once (0308): the quantities add up afterwards');
+drop extension dblink;
+drop function t.two(text, text, text, text, text, text);
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

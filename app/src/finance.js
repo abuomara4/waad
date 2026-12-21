@@ -82,6 +82,7 @@ VIEWS['#/parties'] = async (page, kind) => {
       }
     });
     $('#ploc', d).onchange = e => { $('#pcw', d).hidden = e.target.value === 'SA'; };
+    if (p && typeof partyAddresses === 'function') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.id = 'padr'; b.textContent = tr('العناوين والمواقع'); $('.db', d).insertBefore(b, $('#merr', d)); b.onclick = () => partyAddresses(p).catch(e => toast(e.message)); }   // 0308
     const ib = () => { $('#pibk', d).textContent = ibanBank($('#piban', d).value); }; if ($('#piban', d)) { $('#piban', d).oninput = ib; ib(); }   // 0288: a supplier's IBAN changes by request
   };
   $('#np', page).onclick = () => form(null); bindRows(page, rows, form);

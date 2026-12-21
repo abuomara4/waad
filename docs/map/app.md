@@ -30,6 +30,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/bookings` | finsales.js |
 | `#/books` | fingaps.js |
 | `#/branches` | branches.js |
+| `#/breakdowns` | supplyv.js |
 | `#/budgetctl` | fingaps.js |
 | `#/budgets` | financeplus.js |
 | `#/calendar` | calendar.js |
@@ -114,6 +115,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/guide` | guide.js |
 | `#/hadaf` | hrx.js |
 | `#/help` | help.js |
+| `#/holds` | supplyv.js |
 | `#/home` | home.js |
 | `#/housing` | contracting.js |
 | `#/housingadv` | payx.js |
@@ -153,10 +155,12 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/marketing` | marketing.js |
 | `#/merit` | hrx.js |
 | `#/mfg` | inventory.js |
+| `#/mfgplan` | supplyv.js |
 | `#/migrate` | migrate.js |
 | `#/monthclose` | finance2.js |
 | `#/mybooks` | extras8.js |
 | `#/mybudget` | fingaps.js |
+| `#/mycount` | inventory.js |
 | `#/mycourses` | hr3.js |
 | `#/mydash` | extras5.js |
 | `#/mydeliveries` | finsales.js |
@@ -255,6 +259,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/sales` | finance.js |
 | `#/scenarios` | finsales.js |
 | `#/serials` | modules.js |
+| `#/servcerts` | supplyv.js |
 | `#/sessions` | settings2.js |
 | `#/settings` | hr.js |
 | `#/shoporders` | extras6.js |
@@ -263,6 +268,8 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/spend` | spend.js |
 | `#/spendx` | purchx.js |
 | `#/statement` | finance.js |
+| `#/stockfig` | supplyv.js |
+| `#/stockset` | supplyv.js |
 | `#/subledger` | fingaps.js |
 | `#/subscriptions` | finsales.js |
 | `#/succession` | extras3.js |
@@ -278,6 +285,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/ticketprov` | payx.js |
 | `#/tickets` | cs.js |
 | `#/tools` | tools.js |
+| `#/trace` | supplyv.js |
 | `#/training` | talent.js |
 | `#/trainplan` | modules.js |
 | `#/transfers` | inventory.js |
@@ -307,6 +315,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **assistant.js**: aF, aT, aW, asAKP, asActs, asAnswer, asBridge, asCard, asCount, asDT, asData, asDo, asDocs, asFab, asHRD, asIndex, asIntent, asMiss, asMisses, asMsgHtml, asNav, asNo, asNums, asOtherCo, asQG, asQN, asScreen, asSearch, asSuggestions, assistantOpen
 - **assistant_engine.js**: AE
 - **attendance.js**: attDevice, attEdit, attMonth, attOn, attOpen, attSelfie, attSelfieNative, attSettings, attToday, bindClock, clockCard, dayName, holBranches, holPicked, lateCell, mins, monthEnd, shClock, shTime, shiftLibrary, shiftOpts, shiftPick, shiftRow, spanMin, teamOverlap
+- **barread.js**: barCam, barLine, barRead, br128, brCheck, brDigit, brDist, brEan, scanBind, scanBox, scanFind
 - **bio.js**: bioAsk, bioAvailable, bioBytes, bioEnable, bioGate, bioMenu, bioMine, bioNative, bioRand, bioText, bioUnlocked, bioVerify
 - **branches.js**: brName, brScope, branchesList, groupCard, jlBrRead, jlBrSel, jlBranches, ownedCard, switchCompany
 - **calendar.js**: calEvents
@@ -357,7 +366,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **hrpay.js**: hrlToken, hrlView, hrxIcs, hrxLink, hrxNav, payxNav
 - **hrplus.js**: addDaysU, barChart, bulkRaiseDialog, bullet, donut, kfmt, leaveStatementCard, pendingPolicies, policyForm, weekStart
 - **hrx.js**: hxActBox, hxActive, hxB, hxBonus, hxBtn, hxCal, hxDate, hxDepts, hxDo, hxEmp, hxEmpSel, hxGet, hxHead, hxKpi, hxNo, hxNum, hxOfferBox, hxOn, hxPick, hxPipBox, hxPlanBox, hxSelf, hxShare, hxTabs, hxYear
-- **inventory.js**: countView, invSheet, itemImport, itemUnits, stockLevels, trForm, trView, whField, whList, whMap, whName
+- **inventory.js**: blindCount, bomCost, countView, invSheet, itemImport, itemUnits, itemsAll, moOps, stockLevels, trForm, trView, whField, whList, whMap, whName
 - **it.js**: itCatalogOrder, itDT, itKbList, itKbOpen, itPriBadge, itSel, itSla, itStBadge, itStars, itTeam, itTicketForm, itTicketView
 - **it_more.js**: itAccessTab, itAssetForm, itAssetView, itCard, itChangesTab, itCol, itCsv, itDate, itDev, itEdit, itFilesBox, itFld, itHistory, itImport, itLocal, itNotifs, itReceivePo, itSoftwareTab, itTeamTab, itVals, phishNotifs
 - **lawfirm.js**: firmAuthView, firmEmail, firmInbox, firmMakeAccount, firmPortal, firmProfile, firmTeam, lawCallAccept, lawCallCheck, lawCallClean, lawCallHang, lawCallStart, lawCallState, lawCallUi, lawCallWatch, lawChat, lawFmtSize, lawGathered, lawItem, lawMedia, lawPeer, lawRingStart, lawRingStop, lawTime, lfSetupToken, lfSetupView
@@ -374,6 +383,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **offline.js**: netErr, offBadge, offClock, offCtx, offCtxSave, offFlush, offId, offKey, offLag, offPosSale, offPush, offQ, offSave, offUid, offlineView
 - **okr.js**: devImport, devParse, okrPct, okrPeriodName, okrPeriods
 - **onboarding.js**: welcomeSetup
+- **ops.js**: qcActs
 - **org.js**: orgInitials
 - **pay.js**: cardPayOpen, cardReturn, mpfLoad
 - **paylaw.js**: dailyWeek, dayAdd, hrCanPay, payFin, payStaff, weekSunday
@@ -387,7 +397,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **predict.js**: prAccuracy, prB, prBars, prCard, prDo, prFinance, prHR, prMod, prNotifs, prProjects, prSales, prScore, prSec, prStock
 - **projects.js**: bindTsPending, empHourEst, evmBox, prjBadge, prjFlags, prjOffice, prjPct, prjPeople, progBar, projectForm, projectView, taskBadge, timeWeek, tsPendingTable
 - **projects2.js**: bindMsPick, coPublicView, coQty, coToken, projNotifs, projectChangesTab, projectClaimsTab, projectRisksTab, riskCls
-- **purchase.js**: grnView, poBadge, poBillCap, poForm, poLineName, poLookups, poSheet, poStock, poView
+- **purchase.js**: certForm, grnView, poBadge, poBillCap, poForm, poLineName, poLookups, poSheet, poStock, poView, prClassify
 - **purchx.js**: committeeSheet, copyBtn, ibanMask, linkUrl, poChangeDialog, poExtra, pplanView, purchNotifs, pxPortalHead, pxTabs, rfqTenderPortal, rtsForm, rtsOpen, sqAppOpen, sqApps, sqDocs, sqIban, sqRisk, supBadge, supFile, supFileUp, supIbanField, supIbanOk, supIbanRequest, supPortalDialog, supPortalToken, supPortalView, supRegLinkDialog, supRegToken, supRegView, supStatusDialog, tenderAward, tenderBox, tenderMinutesPrint, tenderSetup
 - **qr.js**: QR, zatcaQr, zatcaTime
 - **qrread.js**: QRREAD
@@ -405,6 +415,8 @@ Screen routes → file. Search a name here, then open only that file.
 - **settings2.js**: branchStrict, bulkInvite, bulkLogins, dsrTool, msgCard, recoveryCodesBox, secCard, secNotifs, settingsTabs, uaShort
 - **sign.js**: bindSign, signAsk, signNow, signPad, signShow, signState
 - **spend.js**: journalExport
+- **supply8.js**: adrText, batchName, curAmt, curPx, docAddress, holdForm, ipSearch, ipSet, itemPick, latLng, lcTrack, mapLink, mapUrl, partyAddresses, pgBar, pgBind, stB, supSet, supplyNotifs
+- **supplyv.js**: recallFile, svCard, svDeny, svTabs, svX, svXBtn
 - **support.js**: supportOk
 - **talent.js**: addDays, arDigits, candFiles, candidateForm, cellDate, hireForm, importDialog, importEmployees, importRow, mapHeaders, moreCell, mySafetyTalks, myTrainingHtml, natCode, natName, natOpts, normHead, opening, openingForm, pickKey, profileCell, profileShow, ratingTxt, readCsv, readXlsx, reviewCycle, reviewForm, reviewView, rvBadge, soft, stBadge, templateXlsx, training, trainingForm, unzipEntries, zipText
 - **tax.js**: taxCash, taxDocHook, taxDocs, taxFormData, taxFormHook, taxNum, taxPeriod, taxZakatRes, vrBox

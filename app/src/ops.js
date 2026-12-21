@@ -1,19 +1,23 @@
 /* ===== operations batch (0164): stock demand forecast, consignment, preventive maintenance, quality inspection ===== */
 
 /* ----- 15. stock demand forecast ----- */
+const FC_M = { linear: 'خط اتجاه', avg3: 'متوسط 3 أشهر', avg: 'متوسط الفترة', season: 'الشهر نفسه من العام الماضي' };
 VIEWS['#/demand'] = async (page, arg, q) => {
   if (!(can('stock') || can('purch'))) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
-  const mo = +((q && q.get('m')) || 6), cv = +((q && q.get('c')) || 1);
-  const rows = await db.rpc('stock_demand', { p_company: S.cid, p_months: mo, p_cover: cv });
-  const spark = a => { const m = Math.max(1, ...a); return `<span style="display:inline-flex;gap:1px;align-items:flex-end;height:18px">${a.map(v => `<span style="width:4px;height:${Math.max(1, Math.round(v / m * 18))}px;background:var(--brand-blue,#217FE1)"></span>`).join('')}</span>`; };
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('توقع الطلب على المخزون'))}</h1><div class="muted">${esc(tr('الكميات المباعة شهريا لكل صنف، وخط اتجاه للشهر القادم، وكم شهرا يكفي الرصيد الحالي، والكمية المقترحة للطلب لتغطية المدة المختارة مع حد إعادة الطلب.'))}</div></div>
-      <form id="dmf" class="row" style="gap:6px">${field('أشهر التاريخ', `<select name="m">${[3, 6, 12].map(n => opt(n, n, mo)).join('')}</select>`)}${field('تغطية (أشهر)', `<select name="c">${[0.5, 1, 2, 3].map(n => opt(n, n, cv)).join('')}</select>`)}<button class="btn">${esc(tr('عرض'))}</button><button type="button" class="btn" id="dmx">${esc(tr('Excel'))}</button></form></div>
-    <div class="card" id="dmt">${tbl([{ t: 'الصنف', h: r => `<span class="num">${esc(r.code)}</span> <span data-nt>${esc(r.name)}</span>` }, { t: 'آخر الأشهر', h: r => spark(r.monthly) },
-      { t: 'متوسط الشهر', r: 1, h: r => `<span class="num">${+r.avg_month}</span>` }, { t: 'المتوقع للشهر القادم', r: 1, h: r => `<b class="num">${+r.next_month}</b>` }, { t: 'الرصيد', r: 1, h: r => `<span class="num">${+r.on_hand}</span>` },
-      { t: 'يكفي (أشهر)', r: 1, h: r => r.cover_months == null ? '—' : `<span class="num ${+r.cover_months < cv ? 'bad' : ''}">${+r.cover_months}</span>` }, { t: 'الكمية المقترحة', r: 1, h: r => +r.suggest ? `<b class="num">${+r.suggest}</b> <span class="small muted">${esc(r.unit || '')}</span>` : '—' }], rows, { empty: 'لا توجد أصناف مخزنية لها حركة' })}</div>
-    <p class="muted small">${esc(tr('التوقع تقدير من حركة البيع السابقة؛ راجعه مع المواسم والعروض. لأوامر الشراء من الاحتياج استخدم «تخطيط الاحتياجات».'))}</p>`;
-  $('#dmf', page).onsubmit = ev => { ev.preventDefault(); const f = formData(ev.target); location.hash = `#/demand?m=${f.m}&c=${f.c}`; };
+  const mo = +((q && q.get('m')) || 12), cv = +((q && q.get('c')) || 1), me = (q && q.get('k')) || '';
+  const r8 = await db.rpc('demand_forecast', { p_company: S.cid, p_months: mo, p_cover: cv, p_method: me || null }), rows = r8.rows;
+  const spark = a => { const m = Math.max(1, ...a); return `<span style="display:inline-flex;gap:1px;align-items:flex-end;height:18px" title="${a.map((v, i) => r8.months[i] + ': ' + v).join('\n')}">${a.map(v => `<span style="width:4px;height:${Math.max(1, Math.round(v / m * 18))}px;background:var(--brand-blue,#217FE1)"></span>`).join('')}</span>`; };
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('توقع الطلب على المخزون'))}</h1><div class="muted">${esc(tr('ما بيع وما استُهلك في الإنتاج شهريا لكل صنف، والمتوقع للشهر القادم بأقرب طريقة لحركة الصنف في آخر ثلاثة أشهر، والكمية المقترحة لتغطية المدة المختارة.'))}</div></div>
+      <form id="dmf" class="row" style="gap:6px;flex-wrap:wrap">${field('أشهر التاريخ', `<select name="m">${[3, 6, 12, 24, 36].map(n => opt(n, n, mo)).join('')}</select>`)}${field('تغطية (أشهر)', `<select name="c">${[0.5, 1, 2, 3].map(n => opt(n, n, cv)).join('')}</select>`)}${field('الطريقة', `<select name="k"><option value="">${esc(tr('الأدق لكل صنف'))}</option>${Object.entries(FC_M).map(([k, t]) => opt(k, tr(t), me)).join('')}</select>`)}<button class="btn">${esc(tr('عرض'))}</button><button type="button" class="btn" id="dmx">${esc(tr('Excel'))}</button></form></div>
+    <div class="card" id="dmt">${tbl([{ t: 'الصنف', h: r => `<span class="num">${esc(r.code)}</span> <span data-nt>${esc(r.name)}</span>` }, { t: 'آخر الأشهر', h: r => spark(r.v) },
+      { t: 'متوسط الشهر', r: 1, h: r => `<span class="num">${+r.avg}</span>` }, { t: 'المتوقع للشهر القادم', r: 1, h: r => `<b class="num">${+r.next}</b>${r.manual != null ? `<div class="small">${bdg('معدّل', 'info')} <span class="muted">${esc(tr('المحسوب'))} <span class="num">${+r.calc}</span> · ${esc(r.reason || '')}</span></div>` : `<div class="small muted">${esc(tr(FC_M[r.method]))}${r.error_pct != null ? ` · ${esc(tr('خطأ'))} <span class="num">${+r.error_pct}%</span>` : ''}</div>`}` },
+      { t: 'الرصيد', r: 1, h: r => `<span class="num">${+r.on_hand}</span>` }, { t: 'قادم', r: 1, h: r => n0(r.incoming) ? `<span class="num">${+r.incoming}</span>` : '—' }, { t: 'يكفي (أشهر)', r: 1, h: r => r.cover == null ? '—' : `<span class="num ${+r.cover < cv ? 'bad' : ''}">${+r.cover}</span>` }, { t: 'الكمية المقترحة', r: 1, h: r => +r.suggest ? `<b class="num">${+r.suggest}</b> <span class="small muted">${esc(r.unit || '')}</span>` : '—' },
+      { t: '', h: r => `<button type="button" class="btn sm" data-dmp="${r.item}">${esc(tr('تعديل التوقع'))}</button>` }], rows, { empty: 'لا توجد أصناف مخزنية لها حركة' })}</div>
+    <p class="muted small">${esc(tr('المقترح = المتوقع × مدة التغطية + حد إعادة الطلب − الرصيد − القادم. «خطأ» هو بعد التوقع عن الفعلي في آخر ثلاثة أشهر. التوقع من الحركة السابقة: عدّله للمواسم والعروض بقرار مكتوب.'))}</p>`;
+  $('#dmf', page).onsubmit = ev => { ev.preventDefault(); const f = formData(ev.target); location.hash = `#/demand?m=${f.m}&c=${f.c}${f.k ? '&k=' + f.k : ''}`; };
   $('#dmx', page).onclick = () => tablesXlsx($('#dmt', page), tr('توقع الطلب على المخزون'));
+  $('#dmt', page).addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-dmp]'); if (!b) return; const r = rows.find(x => x.item === b.dataset.dmp); modal(tr('تعديل التوقع') + ' · ' + r.name, `<p class="small muted">${esc(tr('المحسوب لشهر'))} <span class="num">${r8.next}</span>: <b class="num">${+r.calc}</b></p><div class="fg">${field('الكمية المتوقعة (فارغ = المحسوب)', inp('q', r.manual ?? '', 'type="number" min="0" step="0.001"'))}${field('السبب', inp('r', r.reason || '', 'maxlength="300"'), 'wide')}</div>`,
+    { onOk: async f => { await db.rpc('demand_plan_set', { p_company: S.cid, p_item: r.item, p_month: r8.next + '-01', p_qty: f.q === '' ? null : +f.q, p_reason: f.r }); toast(tr('تم الحفظ')); route(); } }); });
 };
 
 /* ----- 16. consignment ----- */
@@ -44,7 +48,7 @@ VIEWS['#/maintenance'] = async page => {
   const am = {}; assets.forEach(a => am[a.id] = a.code + ' · ' + a.name); const vm = {}; vehs.forEach(v => vm[v.id] = [v.plate, v.make, v.model].filter(Boolean).join(' '));
   const tgt = p => p.asset_id ? '🏷 ' + (am[p.asset_id] || tr('أصل')) : p.vehicle_id ? '🚗 ' + (vm[p.vehicle_id] || tr('سيارة')) : '⚙ ' + p.equipment, td = today(), soon = addDays(td, 7);
   const due = p => p.next_due < td ? `<span class="badge bad">${esc(tr('متأخرة'))}</span>` : p.next_due <= soon ? `<span class="badge wait">${esc(tr('خلال أسبوع'))}</span>` : '';
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الصيانة الوقائية'))}</h1><div class="muted">${esc(tr('خطة صيانة دورية لكل أصل أو سيارة أو معدّة، بقائمة فحص ومسؤول، وتنبيه قبل موعدها بأسبوع. عند التنفيذ يتحرك الموعد التالي تلقائيا.'))}</div></div>${mgr ? `<button class="btn pri" id="mpn">+ ${esc(tr('خطة صيانة'))}</button>` : ''}</div>
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الصيانة الوقائية'))}</h1><div class="muted">${esc(tr('خطة صيانة دورية لكل أصل أو سيارة أو معدّة، بقائمة فحص ومسؤول، وتنبيه قبل موعدها بأسبوع. عند التنفيذ يتحرك الموعد التالي تلقائيا.'))}</div></div><div class="row"><a class="btn" href="#/breakdowns">${esc(tr('الأعطال والإصلاح'))}</a>${mgr ? `<button class="btn pri" id="mpn">+ ${esc(tr('خطة صيانة'))}</button>` : ''}</div></div>
     <div class="card" id="mpt">${tbl([{ t: 'الخطة', h: p => `<b data-nt>${esc(p.title)}</b>${p.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`}<div class="small muted" data-nt>${esc(tgt(p))}</div>` }, { t: 'كل', h: p => `<span class="num">${p.every_days}</span> ${esc(tr('يوما'))}` },
       { t: 'الموعد التالي', h: p => `${fdate(p.next_due)} ${due(p)}` }, { t: 'المسؤول', h: p => esc((em[p.assignee_id] || {}).full_name || '—') }, { t: '', h: p => `<button class="btn sm pri" data-mpd="${p.id}">${esc(tr('تم التنفيذ'))}</button>` }], plans, { empty: 'لا توجد خطط صيانة', onRow: mgr })}</div>
     <div class="card"><h2>${esc(tr('سجل التنفيذ'))}</h2>${tbl([{ t: 'التاريخ', h: l => fdate(l.done_on) }, { t: 'الخطة', h: l => esc((plans.find(p => p.id === l.plan_id) || {}).title || '') }, { t: 'التكلفة', r: 1, h: l => money(l.cost) }, { t: 'ملاحظة', h: l => `<span class="small" data-nt>${esc(l.note || '')}</span>` }], logs, { empty: 'لا يوجد تنفيذ مسجل' })}</div>`;
@@ -70,6 +74,8 @@ VIEWS['#/maintenance'] = async page => {
 
 /* ----- 18. quality inspection ----- */
 const QC_K = { receipt: 'استلام مشتريات', production: 'أمر إنتاج', delivery: 'تسليم لعميل', other: 'أخرى' }, QC_S = { pass: ['مقبول', 'ok'], partial: ['مقبول جزئيا', 'wait'], fail: ['مرفوض', 'bad'] };
+// 0308: what follows a refused inspection: its quantity on hold, and a corrective action in the register of 0307
+function qcActs(x, im) { const d = $('#dlg'); if ($('#qhl', d)) $('#qhl', d).onclick = () => holdForm({ item: x.item_id, text: im[x.item_id], qty: +x.qty_rejected || '', reason: tr('مرفوض في الفحص') + ' ' + x.no, inspection: x.id }); if ($('#qcp', d)) $('#qcp', d).onclick = async () => { try { const n = await db.rpc('capa_from_inspection', { p_insp: x.id }); toast(tr('فُتح إجراء تصحيحي') + ' ' + n); $('#dlg').close(); location.hash = '#/quality7?t=capa'; } catch (e) { toast(e.message); } }; }
 VIEWS['#/quality'] = async page => {
   if (!(can('stock') || can('purch'))) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const from = addDays(today(), -180);
@@ -97,10 +103,12 @@ VIEWS['#/quality'] = async page => {
       <div id="qic" style="margin-top:8px"></div>${field('ملاحظة', inp('n', '', 'maxlength="1000"'))}`, { onOk: async f => {
         const tp = tpls.find(t => t.id === f.t), res = tp.checks.map((c, i) => ({ check: c, ok: $(`[data-qr="${i}"]`, d).checked }));
         const ref = f.k === 'receipt' ? f.g : f.k === 'production' ? f.mo : '', lbl = f.k === 'receipt' ? (grns.find(g => g.id === f.g) || {}).no : f.k === 'production' ? (mos.find(m => m.id === f.mo) || {}).no : f.l;
-        await db.rpc('qc_save', { p_company: S.cid, p: { kind: f.k, ref: ref || '', label: lbl || '', item: f.i || '', template: f.t, checked: f.ch || 0, rejected: f.rj || 0, results: res, note: f.n || '' } }); toast(tr('حُفظ الفحص')); route(); } });
+        const qid = await db.rpc('qc_save', { p_company: S.cid, p: { kind: f.k, ref: ref || '', label: lbl || '', item: f.i || '', template: f.t, checked: f.ch || 0, rejected: f.rj || 0, results: res, note: f.n || '' } }); toast(tr('حُفظ الفحص')); route();
+        // 0308: a refused quantity that is still in the warehouse is put on hold from here
+        if (+f.rj > 0 && f.i && can('stock') && f.k !== 'delivery' && !(await supSet()).qc_auto_hold && !(await db.get('stock_holds', { inspection_id: 'eq.' + qid, select: 'id' }).catch(() => [])).length) setTimeout(() => holdForm({ item: f.i, text: im[f.i], qty: +f.rj, reason: tr('مرفوض في الفحص'), inspection: qid }), 0); } });
     const sw = () => { const k = $('#qik', d).value; $$('[data-qk]', d).forEach(x => x.hidden = !(x.dataset.qk === k || (x.dataset.qk === 'other' && k === 'delivery'))); };
     const ck = () => { const tp = tpls.find(t => t.id === $('#qit2', d).value); $('#qic', d).innerHTML = `<div class="small muted">${esc(tr('علّم البنود المطابقة'))}</div>` + tp.checks.map((c, i) => `<label class="row small" style="gap:6px"><input type="checkbox" data-qr="${i}" style="width:auto" checked> <span data-nt>${esc(c)}</span></label>`).join(''); };
     $('#qik', d).onchange = sw; $('#qit2', d).onchange = ck; sw(); ck(); };
   bindRows($('#qit', page), ins, x => modal(x.no, `<p>${esc(tr(QC_K[x.ref_kind]))} <span class="num" data-nt>${esc(x.ref_label || '')}</span> · <span class="badge ${QC_S[x.status][1]}">${esc(tr(QC_S[x.status][0]))}</span></p>
-    <ul class="small">${x.results.map(r => `<li>${r.ok ? '✓' : '✗'} <span data-nt>${esc(r.check)}</span></li>`).join('')}</ul>${x.note ? `<p class="small" data-nt>${esc(x.note)}</p>` : ''}`, { ok: 'إغلاق' }));
+    <ul class="small">${x.results.map(r => `<li>${r.ok ? '✓' : '✗'} <span data-nt>${esc(r.check)}</span></li>`).join('')}</ul>${x.note ? `<p class="small" data-nt>${esc(x.note)}</p>` : ''}${x.status !== 'pass' ? `<div class="row" style="gap:6px;flex-wrap:wrap">${x.item_id && can('stock') ? `<button type="button" class="btn sm" id="qhl">${esc(tr('حجز الكمية المرفوضة'))}</button>` : ''}${has('owner', 'admin') || can('stock') ? `<button type="button" class="btn sm pri" id="qcp">${esc(tr('إجراء تصحيحي'))}</button>` : ''}<a class="btn sm" href="#/holds">${esc(tr('المحجوز للجودة'))}</a></div>` : ''}`, { ok: 'إغلاق' }) && qcActs(x, im));
 };

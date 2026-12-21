@@ -82,6 +82,7 @@ Load test with 5,000 employees and 170,000 attendance rows (scratch script, loca
 - Whistleblowing: `wb_cases.route='independent'` is seen only by the named independent member. Excluding a handler needs a third one. Pictures are redrawn on the reporter's device (no EXIF).
 - Audit: 'reported' only through `audit_report_issue`; after it, findings, papers, samples and evidence are frozen (`audit_keep`); `audit_reopen` with a reason. Listed company: the plan needs an audit committee resolution (CMA Corporate Governance Regulations, Art. 74); committee report sections from Art. 75.
 - Company settings, not legal facts: majority and quorum, notice period, reply and hearing days. Laws are offered by name only.
+- 0308: `legal_access_log` = who was added to or removed from a confidential file, by whom and when (trigger on `legal_access`, append-only). Read only by the people of that file; not in the audit log, not in the export.
 - Limits: the watermark is added on the device; a member can still fetch the original file through the API. An external member's link has no expiry or one-time code (owner's decision).
 
 ## IT department (0225, 0232, 0289, department review 2026-12-18)
