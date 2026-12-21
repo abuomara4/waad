@@ -112,29 +112,42 @@ const CHG_A = { insert: ['إضافة', 'ok'], update: ['تعديل', 'wait'], de
 VIEWS['#/changes'] = async (page, arg, q) => {
   if (!has('owner', 'admin')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const from = (q && q.get('from')) || addDays(today(), -7), to = (q && q.get('to')) || today(), en = (q && q.get('e')) || '', id = (q && q.get('id')) || '';
-  // the names for the ids go out with the changes (one round; only the name columns, not every employee's whole record)
-  const [rows, em, ms] = await Promise.all([db.rpc('field_changes', { p_company: S.cid, p_from: from, p_to: to, p_entity: en || null, p_entity_id: id || null }),
+  // 0303: read a page at a time, newest first, for any period up to a year (the auditor's «one record for a whole year»)
+  const PG = 500, args = cur => ({ p_company: S.cid, p_from: from, p_to: to, p_entity: en || null, p_entity_id: id || null, p_before_at: cur ? cur.at : null, p_before_id: cur ? cur.id : null, p_limit: PG });
+  const next = async cur => { const r = await db.rpc('field_changes_page', args(cur)); const last = r[r.length - 1]; return { rows: r, cur: r.length ? { at: last.at, id: last.id } : null, more: r.length >= PG }; };
+  const [first, em, ms] = await Promise.all([next(null),
     db.get('employees', { company_id: 'eq.' + S.cid, select: 'id,full_name,full_name_en' }).then(r => { const m = {}; r.forEach(e => m[e.id] = e); return m; }).catch(() => ({})),
     db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id' }).catch(() => [])]);
-  // ids become the person's name (an employee, or the user who signed), times become «2026-12-14 08:35», states and yes/no become words
-  const ids = new Set(); rows.forEach(r => [r.old_value, r.new_value].forEach(v => { const x = String(v || '').replace(/^"|"$/g, ''); if (CHG_UUID.test(x)) ids.add(x); }));
-  const who = {};
-  if (ids.size) {
-    const nm = e => (e ? ((LANG === 'en' && e.full_name_en) || e.full_name) : '');
-    Object.keys(em).forEach(k => { if (ids.has(k)) who[k] = nm(em[k]); }); ms.forEach(m => { if (ids.has(m.user_id) && em[m.employee_id]) who[m.user_id] = nm(em[m.employee_id]); }); }
+  let rows = first.rows, cur = first.cur, more = first.more;
+  const who = {}, nm = e => (e ? ((LANG === 'en' && e.full_name_en) || e.full_name) : '');
+  const learn = list => { const ids = new Set(); list.forEach(r => [r.old_value, r.new_value].forEach(v => { const x = String(v || '').replace(/^"|"$/g, ''); if (CHG_UUID.test(x) && !(x in who)) ids.add(x); }));
+    if (ids.size) { Object.keys(em).forEach(k => { if (ids.has(k)) who[k] = nm(em[k]); }); ms.forEach(m => { if (ids.has(m.user_id) && em[m.employee_id]) who[m.user_id] = nm(em[m.employee_id]); }); } };
+  learn(rows);
   const show = (v, f) => { if (v == null) return '<span class="muted">—</span>';
     const x = String(v).replace(/^"|"$/g, '');
     if (CHG_UUID.test(x)) return who[x] ? `<span class="small" data-nt>${esc(who[x])}</span>` : `<span class="muted small">${esc(tr('سجل مرتبط'))}</span>`;
     if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(x)) return `<span class="num small">${esc(new Date(x).toLocaleString('sv-SE').slice(0, 16))}</span>`;
     if (CHG_V[x] && (x === 'true' || x === 'false' || /(status|state)$/.test(f || ''))) return `<span class="small">${esc(tr(CHG_V[x]))}</span>`;
     return `<span class="small" dir="auto" data-nt>${esc(x.slice(0, 120))}</span>`; };
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('سجل تغييرات الحقول'))}</h1><div class="muted">${esc(tr('كل حقل تغيّر في السجلات المهمة: القيمة السابقة والجديدة، ومن غيّرها ومتى. يراه المالك ومدير النظام فقط.'))}</div></div>
+  const entT = r => CHG_E[r.entity] || CHG_E2[r.entity] ? tr(CHG_E[r.entity] || CHG_E2[r.entity]) : r.entity;
+  const cols = [{ t: 'الوقت', h: r => `<span class="num small">${esc(new Date(r.at).toLocaleString('sv-SE').slice(0, 16))}</span>` },
+    { t: 'بواسطة', h: r => `<span data-nt>${esc(r.actor)}</span>${r.via === 'server' ? ` <span class="badge wait small">${esc(tr('مباشر'))}</span>` : ''}` },
+    { t: 'السجل', h: r => `<span class="badge ${CHG_A[r.action] ? CHG_A[r.action][1] : ''}">${esc(tr((CHG_A[r.action] || [r.action])[0]))}</span> ${CHG_E[r.entity] || CHG_E2[r.entity] ? esc(entT(r)) : `<span class="muted small" dir="ltr">${esc(r.entity)}</span>`} <span class="small" data-nt>${esc(r.label || '')}</span>` },
+    { t: 'الحقل', h: r => r.field ? (CHG_F[r.field] ? `<span class="small">${esc(tr(CHG_F[r.field]))}</span>` : `<span class="num small muted" dir="ltr">${esc(r.field)}</span>`) : '' }, { t: 'قبل', h: r => r.field ? show(r.old_value, r.field) : '' }, { t: 'بعد', h: r => r.field ? show(r.new_value, r.field) : '' },
+    { t: 'عنوان IP', h: r => r.ip ? `<span class="num small" dir="ltr">${esc(r.ip)}</span>` : '' }];
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('سجل تغييرات الحقول'))}</h1><div class="muted">${esc(tr('كل حقل تغيّر في السجلات المهمة: القيمة السابقة والجديدة، ومن غيّرها ومتى ومن أي عنوان. يراه المالك ومدير النظام فقط. «مباشر» = تغيير من خادم وعد أو قاعدة البيانات دون شاشة.'))}</div></div>
       <form id="chf" class="row" style="gap:6px;flex-wrap:wrap"><input type="date" name="from" value="${from}" aria-label="${esc(tr('من'))}"><input type="date" name="to" value="${to}" aria-label="${esc(tr('إلى'))}">
-        <select name="e" aria-label="${esc(tr('السجل'))}"><option value="">${esc(tr('كل السجلات'))}</option>${Object.entries(CHG_E).map(([k, t]) => opt(k, tr(t), en)).join('')}</select><button class="btn">${esc(tr('عرض'))}</button><button type="button" class="btn" id="chx">${esc(tr('Excel'))}</button></form></div>
-    <div class="card" id="cht">${tbl([{ t: 'الوقت', h: r => `<span class="num small">${esc(new Date(r.at).toLocaleString('sv-SE').slice(0, 16))}</span>` }, { t: 'بواسطة', h: r => `<span data-nt>${esc(r.actor)}</span>` },
-      { t: 'السجل', h: r => `<span class="badge ${CHG_A[r.action] ? CHG_A[r.action][1] : ''}">${esc(tr((CHG_A[r.action] || [r.action])[0]))}</span> ${CHG_E[r.entity] || CHG_E2[r.entity] ? esc(tr(CHG_E[r.entity] || CHG_E2[r.entity])) : `<span class="muted small" dir="ltr">${esc(r.entity)}</span>`} <span class="small" data-nt>${esc(r.label || '')}</span>` },
-      { t: 'الحقل', h: r => r.field ? (CHG_F[r.field] ? `<span class="small">${esc(tr(CHG_F[r.field]))}</span>` : `<span class="num small muted" dir="ltr">${esc(r.field)}</span>`) : '' }, { t: 'قبل', h: r => r.field ? show(r.old_value, r.field) : '' }, { t: 'بعد', h: r => r.field ? show(r.new_value, r.field) : '' }], rows, { empty: 'لا توجد تغييرات في هذه الفترة' })}</div>
-    ${rows.length >= 1000 ? `<p class="muted small">${esc(tr('يُعرض آخر 1000 تغيير؛ ضيّق الفترة لرؤية المزيد.'))}</p>` : ''}`;
-  $('#chf', page).onsubmit = ev => { ev.preventDefault(); const f = formData(ev.target); location.hash = `#/changes?from=${f.from}&to=${f.to}&e=${f.e}`; };
-  $('#chx', page).onclick = () => tablesXlsx($('#cht', page), tr('سجل تغييرات الحقول'));
+        <select name="e" aria-label="${esc(tr('السجل'))}"><option value="">${esc(tr('كل السجلات'))}</option>${Object.entries(CHG_E).map(([k, t]) => opt(k, tr(t), en)).join('')}</select><button class="btn">${esc(tr('عرض'))}</button><button type="button" class="btn" id="chx">${esc(tr('تصدير الفترة كاملة'))}</button></form></div>
+    <div class="card" id="cht"></div><p class="row" style="gap:8px;align-items:center"><span class="small muted" id="chn"></span><button type="button" class="btn sm" id="chm">${esc(tr('عرض المزيد'))}</button></p>`;
+  const draw = () => { $('#cht', page).innerHTML = tbl(cols, rows, { empty: 'لا توجد تغييرات في هذه الفترة' }); $('#chn', page).textContent = tr('المعروض') + ' ' + rows.length.toLocaleString('en'); $('#chm', page).hidden = !more; };
+  draw();
+  $('#chm', page).onclick = ev => busy(ev.target, async () => { const r = await next(cur); learn(r.rows); rows = rows.concat(r.rows); cur = r.cur; more = r.more; draw(); });
+  $('#chf', page).onsubmit = ev => { ev.preventDefault(); const f = formData(ev.target); if (f.to < f.from) return toast(tr('تحقق من التواريخ')); location.hash = `#/changes?from=${f.from}&to=${f.to}&e=${f.e}`; };
+  // every change of the period, page after page, into one Excel file (and the access log notes the export)
+  $('#chx', page).onclick = ev => busy(ev.target, async () => { try {
+    let all = rows.slice(), c = cur, m = more; while (m && all.length < 400000) { const r = await next(c); learn(r.rows); all = all.concat(r.rows); c = r.cur; m = r.more; }
+    const txt = (r, k) => dgTxt(cols[k].h(r));
+    anSave(xlsxBook([{ name: tr('سجل تغييرات الحقول'), rows: [[...(printLabel() ? [printLabel()] : [])], [tr('الفترة'), from + ' – ' + to], cols.map(c2 => tr(c2.t)), ...all.map(r => cols.map((_, k) => txt(r, k)))] }]), 'waad-changes-' + from + '_' + to + '.xlsx');
+    if (typeof accessNote === 'function') accessNote('export', { ref: 'changes', label: tr('سجل تغييرات الحقول') + ' ' + from + ' – ' + to });
+  } catch (e) { toast(e.message); } });
 };
