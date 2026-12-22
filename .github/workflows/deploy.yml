@@ -63,7 +63,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == '1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 70
     # each gate's result, for the release record in the deploy job (security review WAD-17)
     outputs:
       db: ${{ steps.db.outcome }}
