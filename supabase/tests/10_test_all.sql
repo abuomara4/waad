@@ -11659,7 +11659,7 @@ select set_config('request.jwt.claim.sub', '', false);
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 -- ================= 0292: renewal — reminders, grace and read-only, year in review, health score, feedback, ideas, team calls =================
-update public.platform_settings set grace_days = 14, after_grace = 'readonly';   -- the tests above run with no grace period (the earlier rule)
+update public.platform_settings set grace_days = 15, after_grace = 'readonly';   -- the tests above run with no grace period (the earlier rule)
 insert into auth.users(id, email) values
  ('00000000-0000-0000-0292-000000000001','owner292@test'), ('00000000-0000-0000-0292-000000000002','admin292@test'),
  ('00000000-0000-0000-0292-000000000003','emp292@test'), ('00000000-0000-0000-0292-000000000009','out292@test');
@@ -11768,8 +11768,8 @@ reset role;
 -- R2: grace period with full access, then read-only
 update public.company_subscriptions set sub_ends = public.riyadh_today() - 3 where company_id = :'crn';
 select set_config('request.jwt.claim.sub', :'uro', false); set role authenticated;
-select t.ok(public.my_renewal(:'crn')->>'phase' = 'grace' and (public.my_renewal(:'crn')->>'grace_until')::date = public.riyadh_today() + 11
-  and (public.my_renewal(:'crn')->>'churn_ask')::boolean, 'grace (0292): three days after the end the company is in its 14-day grace period, and the owner is asked why');
+select t.ok(public.my_renewal(:'crn')->>'phase' = 'grace' and (public.my_renewal(:'crn')->>'grace_until')::date = public.riyadh_today() + 12
+  and (public.my_renewal(:'crn')->>'churn_ask')::boolean, 'grace (0292, 15 days since 0312): three days after the end the company is in its grace period, and the owner is asked why');
 insert into public.job_grades(company_id, code, name, min_basic, max_basic) values (:'crn', 'G1', 'درجة فترة السماح', 1, 2);
 select t.ok((select count(*) = 1 from public.job_grades where company_id = :'crn'), 'grace (0292): full access during the grace period (writes still work)');
 select public.waad_feedback_send(:'crn', 'churn', null, '{price,not_used}', 'السعر مرتفع لحجمنا');
@@ -11868,7 +11868,7 @@ select t.ok((select count(*) >= 2 from jsonb_array_elements(public.platform_feed
   'feedback (0292): the Waad team reads the answers and the ideas');
 -- settings
 select t.ok((select (r->>'grace_days')::int = 10 and r->'renew_days' = '[90,30,7]'::jsonb from (select public.platform_renewal_settings_set('{"grace_days":10,"renew_days":[30,90,7]}') r) x), 'renewal settings (0292): the platform owner changes the grace period and the reminder days');
-select public.platform_renewal_settings_set('{"grace_days":14,"renew_days":[60,30,14,7,1]}') \g /dev/null
+select public.platform_renewal_settings_set('{"grace_days":15,"renew_days":[60,30,14,7,1]}') \g /dev/null
 reset role;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b7', false); set role authenticated;
 select t.err($$select public.platform_renewal_settings_set('{"grace_days":60}')$$, '42501|صلاحية', 'renewal settings (0292): a team member without the settings permission cannot');

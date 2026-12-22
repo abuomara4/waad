@@ -3,6 +3,12 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('22 ديسمبر 2026', '22 December 2026', [
+  ('شروط الدفع والإلغاء (الإصدار 2027-01 من الشروط): كل اشتراك التزام لمدة 12 شهرا، وطريقة الدفع (مرة للسنة أو أقساط شهرية) تُكتب في الاتفاقية الموقعة؛'
+   ' عند تأخر السداد تذكير ثم مهلة 15 يوما، وبعدها يُعلَّق الاشتراك وتبقى البيانات محفوظة ويعود بسداد المتأخر؛'
+   ' لا استرداد عند الإلغاء بالاختيار ويبقى الاشتراك حتى نهاية المدة المدفوعة، ورد الأشهر المتبقية بالتناسب إذا كان الإلغاء بسبب إخلال جوهري من وعد',
+   'Payment and cancellation terms (terms version 2027-01): every subscription is a 12-month commitment, and the payment method (once a year or monthly instalments) is written in the signed agreement;'
+   ' a late payment gets a reminder, then 15 days of grace, after which the subscription is suspended with the data kept, and it reopens once the overdue amount is paid;'
+   ' no refund when a company cancels by its own choice, the subscription staying active to the end of the paid period, and the remaining months refunded pro rata when the cancellation is because of a material failure by Waad'),
   ('قوائم أخف (0311): الشاشات المكررة صارت صفحة واحدة بتبويبات (البنك، الزكاة والضرائب، الموازنات، الإقفال، التوظيف والتدريب والأداء، المسير والإجازات، إعادة الطلب، الموردين، اللوحات)؛'
    ' ونقطة البيع والمطعم والتصنيع وخدمة العملاء والشاشات الخاصة بنشاط معين لا تظهر إلا لمن يستخدمها؛'
    ' و«مهامي» تظهر عند وجود مهمة فقط؛ والعناوين القديمة تفتح مكانها الجديد؛'
