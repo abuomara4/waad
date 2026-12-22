@@ -31,19 +31,24 @@ VIEWS['#/salesset'] = async (page, arg, q) => {
         ${reps.length ? `<div class="small"><b>${esc(tr('مديرو المبيعات الذين يرون الكل'))}</b></div><div class="row" style="gap:10px;flex-wrap:wrap">${reps.map(m => `<label class="row small" style="gap:4px"><input type="checkbox" name="rm_${m.user_id}" style="width:auto" ${(s.rep_managers || []).includes(m.user_id) ? 'checked' : ''} ${mgr ? '' : 'disabled'}>${esc(em[m.employee_id].full_name)}</label>`).join('')}</div>` : ''}</div>
       <div class="card"><h2>${esc(tr('خصم السداد المبكر'))}</h2>${field('معالجته', `<select name="early_disc_vat" ${mgr ? '' : 'disabled'}>${opt('none', tr('خصم مسموح به دون إشعار (كما كان)'), s.early_disc_vat)}${opt('note', tr('إشعار دائن على الفاتورة يخفض الضريبة'), s.early_disc_vat)}</select>`)}
         <p class="small muted">${esc(tr('للتحقق: راجع المعالجة الضريبية مع محاسبك القانوني قبل اختيارها.'))}</p></div>
+      ${usesCard(['cs'])}
       <div class="card"><h2>${esc(tr('شركات المجموعة'))}</h2>${ck('ic_inbox', 'فواتير الشقيقة تصلنا للاعتماد', 'تظهر فاتورة الشركة الشقيقة في «الوارد من شركات المجموعة» وتصبح فاتورة مورد بضغطة بعد مراجعتها.', s.ic_inbox)}</div>
       ${mgr ? `<button class="btn pri" id="s9gs">${esc(tr('حفظ'))}</button>` : ''}</form>`;
+    usesBind(page);
     if (mgr) $('#s9g', page).onsubmit = e => { e.preventDefault(); const f = formData(e.target);
       save({ price_dec: +f.price_dec, credit_at: f.credit_at, credit_strict: f.credit_strict, credit_hold_days: f.credit_hold_days || null, rep_own: f.rep_own, rep_managers: reps.filter(m => f['rm_' + m.user_id]).map(m => m.user_id), early_disc_vat: f.early_disc_vat, ic_inbox: f.ic_inbox }, $('#s9gs', page)); };
     return;
   }
   if (t === 'till') {
     const sup = mgr || can('void'), A = [['return', 'المرتجع والاستبدال'], ['drawer', 'فتح الدرج دون بيع']];
-    page.innerHTML = head + `<div class="card"><h2>${esc(tr('ما يحتاج رمز مشرف'))}</h2><p class="small muted">${esc(tr('الكاشير الذي لا يملك صلاحية الإلغاء يحتاج الرمز للمرتجع دائما. إلغاء طلب أُرسل للمطبخ يحتاج المدير أو رمز المشرف.'))}</p>
+    // «زائدة» 2026-12-22: the switch and the kind of the till live here (they were in «إعداد المطعم»)
+    const pm = (S.company || {}).pos_mode || 'retail', own = has('owner', 'admin');
+    page.innerHTML = head + usesCard(['pos'], `${field('نوع نقطة البيع', `<select id="pmode" aria-label="${esc(tr('نوع نقطة البيع'))}" ${own ? '' : 'disabled'}>${opt('retail', tr('متجر (بيع مباشر)'), pm)}${opt('restaurant', tr('مطعم أو مقهى (طاولات ومطبخ)'), pm)}</select>`)}${pm === 'restaurant' ? `<p class="small"><a href="#/restsetup">${esc(tr('الطاولات والإضافات'))}</a></p>` : ''}`, 'pms') + `<div class="card"><h2>${esc(tr('ما يحتاج رمز مشرف'))}</h2><p class="small muted">${esc(tr('الكاشير الذي لا يملك صلاحية الإلغاء يحتاج الرمز للمرتجع دائما. إلغاء طلب أُرسل للمطبخ يحتاج المدير أو رمز المشرف.'))}</p>
       <form id="s9t">${A.map(([k, l]) => `<label class="row small" style="gap:6px;margin:4px 0"><input type="checkbox" name="${k}" style="width:auto" ${(s.sup_actions || []).includes(k) ? 'checked' : ''} ${mgr ? '' : 'disabled'}> ${esc(tr(l))}</label>`).join('')}${mgr ? `<button class="btn pri" id="s9ts">${esc(tr('حفظ'))}</button>` : ''}</form></div>
       ${sup ? `<div class="card"><h2>${esc(tr('رمز المشرف الخاص بي'))}</h2><p class="small muted">${esc(tr('من 4 إلى 8 أرقام، يُحفظ مشفرا ولا يراه أحد. خمس محاولات خاطئة خلال ربع ساعة توقف الكاشير.'))}</p>
         <div class="row" style="gap:8px"><input id="s9pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" aria-label="${esc(tr('رمز المشرف'))}" style="max-width:180px"><button type="button" class="btn" id="s9pins">${esc(tr('حفظ الرمز'))}</button></div></div>` : ''}
       ${mgr || can('void') ? `<div class="card"><h2>${esc(tr('سجل موافقات المشرف'))}</h2><div id="s9log"></div></div>` : ''}`;
+    usesBind(page, () => ({ pos_mode: $('#pmode', page).value }), 'pms');
     if (mgr) $('#s9t', page).onsubmit = e => { e.preventDefault(); const f = formData(e.target); save({ sup_actions: A.map(a => a[0]).filter(k => f[k]) }, $('#s9ts', page)); };
     if ($('#s9pins', page)) $('#s9pins', page).onclick = async e => { try { await busy(e.target, () => db.rpc('pos_sup_pin_set', { p_company: S.cid, p_pin: $('#s9pin', page).value })); $('#s9pin', page).value = ''; toast(tr('حُفظ الرمز')); } catch (er) { toast(er.message); } };
     if ($('#s9log', page)) { const [lg, us] = await Promise.all([db.get('pos_sup_log', { company_id: 'eq.' + S.cid, order: 'at.desc', limit: 200 }).catch(() => []), employeesMap().catch(() => ({}))]);
@@ -54,7 +59,8 @@ VIEWS['#/salesset'] = async (page, arg, q) => {
   }
   if (t === 'shop') {
     const tx = (k, l, rows) => field(l, `<textarea name="${k}" rows="${rows || 3}" maxlength="4000" ${mgr ? '' : 'disabled'}>${esc(s[k] || '')}</textarea>`, 'wide');
-    page.innerHTML = head + `<form id="s9s" class="card"><p class="small muted">${esc(tr('يعرض المتجر السجل التجاري والرقم الضريبي والعنوان الوطني ووسائل التواصل من ملف منشأتك، ونصوصك أدناه قبل الطلب. النصوص والمدد اختيار منشأتك وتراجعها نظاميا (للتحقق)؛ وعد لا يكتبها عنك.'))}</p>
+    // «زائدة» 2026-12-22: the shop's orders show in the menu once the shop is on; switching it on is here
+    page.innerHTML = head + `<div class="card row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><span>${esc(tr((S.company || {}).shop_key ? 'المتجر الإلكتروني مفعّل.' : 'المتجر الإلكتروني غير مفعّل، وطلباته لا تظهر في القائمة حتى تفعّله.'))}</span><a class="btn" href="#/shoporders">${esc(tr((S.company || {}).shop_key ? 'طلبات المتجر وإعداده' : 'تفعيل المتجر وإعداده'))}</a></div><form id="s9s" class="card"><p class="small muted">${esc(tr('يعرض المتجر السجل التجاري والرقم الضريبي والعنوان الوطني ووسائل التواصل من ملف منشأتك، ونصوصك أدناه قبل الطلب. النصوص والمدد اختيار منشأتك وتراجعها نظاميا (للتحقق)؛ وعد لا يكتبها عنك.'))}</p>
       <div class="fg">${field('جوال التواصل في المتجر', inp('shop_contact_phone', s.shop_contact_phone || '', `dir="ltr" maxlength="30" ${mgr ? '' : 'disabled'}`))}${field('بريد التواصل في المتجر', inp('shop_contact_email', s.shop_contact_email || '', `type="email" dir="ltr" ${mgr ? '' : 'disabled'}`))}
         ${field('مدة الإرجاع بالأيام من التسليم', inp('shop_return_days', s.shop_return_days || '', `type="number" min="1" max="90" ${mgr ? '' : 'disabled'}`))}${field('مدة التسليم المتعهد بها بالأيام', inp('shop_delivery_days', s.shop_delivery_days || '', `type="number" min="1" max="90" ${mgr ? '' : 'disabled'}`))}
         ${tx('shop_terms', 'الشروط والأحكام', 4)}${tx('shop_returns', 'سياسة الإرجاع والاستبدال')}${tx('shop_delivery', 'التوصيل وتكلفته')}${tx('shop_payment', 'طرق الدفع')}${tx('shop_warranty', 'الضمان')}</div>
