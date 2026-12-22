@@ -3,6 +3,10 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('22 ديسمبر 2026', '22 December 2026', [
+  ('قبول الشروط الجديدة وأقساط الاشتراك (0313، 0314): عند تغيّر الشروط تظهر للمالك والمدير نافذة بملخص ما تغيّر وزر «أوافق»، ولبقية المستخدمين تنبيه قصير، ويُسجَّل القبول بتاريخه؛'
+   ' ومن يدفع الاشتراك السنوي شهريا يرى جدول أقساطه الاثني عشر وموعد القسط القادم، ويصله تنبيه قبل الاستحقاق بسبعة أيام وفي يومه وعند التأخر',
+   'Accepting changed terms and subscription instalments (0313, 0314): when the terms change, the owner and admin see what changed with an «I agree» button, other users a short notice, and the acceptance is recorded with its date;'
+   ' a company paying its yearly subscription monthly sees its twelve instalments and the next due date, with a reminder seven days before, on the day and when late'),
   ('شروط الدفع والإلغاء (الإصدار 2027-01 من الشروط): كل اشتراك التزام لمدة 12 شهرا، وطريقة الدفع (مرة للسنة أو أقساط شهرية) تُكتب في الاتفاقية الموقعة؛'
    ' عند تأخر السداد تذكير ثم مهلة 15 يوما، وبعدها يُعلَّق الاشتراك وتبقى البيانات محفوظة ويعود بسداد المتأخر؛'
    ' لا استرداد عند الإلغاء بالاختيار ويبقى الاشتراك حتى نهاية المدة المدفوعة، ورد الأشهر المتبقية بالتناسب إذا كان الإلغاء بسبب إخلال جوهري من وعد',

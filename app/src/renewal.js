@@ -26,7 +26,7 @@ function renewBar(box) {
   const r = S.renew; if (!r || !['grace', 'readonly', 'closed'].includes(r.phase)) return false;
   const own = has('owner', 'admin'), trial = S.sub && S.sub.status === 'trial';
   const msg = r.phase === 'grace'
-    ? (own ? `${esc(tr(trial ? 'انتهت تجربتك المجانية' : 'انتهى اشتراكك'))} · ${esc(tr('فترة سماح بكامل الصلاحيات حتى'))} <span class="num">${esc(r.grace_until)}</span> · ${esc(tr(r.after_grace === 'closed' ? 'ثم تتوقف الأقسام وتبقى بياناتك محفوظة' : 'ثم يصبح النظام للقراءة فقط وتبقى بياناتك محفوظة'))}`
+    ? (own ? `${esc(tr(trial ? 'انتهت تجربتك المجانية' : S.sub && S.sub.bill_mode === 'instalments' ? 'قسط الاشتراك الشهري متأخر' : 'انتهى اشتراكك'))} · ${esc(tr('فترة سماح بكامل الصلاحيات حتى'))} <span class="num">${esc(r.grace_until)}</span> · ${esc(tr(r.after_grace === 'closed' ? 'ثم تتوقف الأقسام وتبقى بياناتك محفوظة' : 'ثم يصبح النظام للقراءة فقط وتبقى بياناتك محفوظة'))}`
       : esc(tr('اشتراك المنشأة في فترة سماح، والعمل مستمر كالمعتاد')))
     : r.phase === 'readonly' ? esc(tr('المنشأة في وضع القراءة فقط: العرض والتصدير والطباعة متاحة، والحفظ متوقف حتى التجديد'))
     : esc(tr('انتهى الاشتراك وتوقفت الأقسام، وبياناتك محفوظة كاملة'));
@@ -39,8 +39,13 @@ function renewBar(box) {
 // R1 / R2 / R3 / R10 in the bell, for the owner and admins; R6 opens its question once per visit, on the home screen
 async function renewNotifs(add) {
   const r = S.renew; if (!r || !has('owner', 'admin') || DEMO || (S.company && S.company.sandbox_of)) return;   // a training copy is reminded through its company
-  if (r.phase === 'grace') add(tr('انتهى الاشتراك وأنت في فترة السماح حتى') + ' ' + r.grace_until, '#/yearreview', { hot: 1 });
-  else if (r.phase === 'readonly') add(tr('المنشأة في وضع القراءة فقط حتى التجديد'), '#/yearreview', { hot: 1 });
+  // 0314: a yearly contract paid monthly: 7 days before an instalment, on its due date, and late (grace, with the days left)
+  const inst = S.sub && S.sub.bill_mode === 'instalments' ? await db.rpc('my_instalments', { p_company: S.cid }).catch(() => null) : null, nx = inst && inst.next;
+  if (nx && r.phase === 'grace' && nx.days < 0) add(tr('قسط الاشتراك متأخر') + ' ' + money(nx.amount) + ' · ' + tr('فترة السماح') + ': ' + tr(daysAr(Math.max(0, n0(inst.grace_days) + nx.days))) + ' · ' + tr('ثم يصبح النظام للقراءة فقط'), '#/settings', { hot: 1 });
+  else if (r.phase === 'grace') add(tr('انتهى الاشتراك وأنت في فترة السماح حتى') + ' ' + r.grace_until, '#/yearreview', { hot: 1 });
+  else if (r.phase === 'readonly') add(tr(nx ? 'المنشأة في وضع القراءة فقط حتى سداد القسط المتأخر' : 'المنشأة في وضع القراءة فقط حتى التجديد'), nx ? '#/settings' : '#/yearreview', { hot: 1 });
+  else if (nx && nx.days === 0) add(tr('قسط الاشتراك مستحق اليوم') + ': ' + money(nx.amount), '#/settings', { hot: 1 });
+  else if (nx && nx.days > 0 && nx.days <= 7) add(tr('قسط الاشتراك القادم') + ': ' + money(nx.amount) + ' · ' + tr('يستحق في') + ' ' + nx.due_on, '#/settings');
   else if (r.stage != null && r.days >= 0) add(tr('اشتراكك السنوي') + ': ' + tr(daysAr(r.days)) + ' · ' + tr('راجع حصاد سنتك وجدّد'), '#/yearreview', { hot: r.days <= 14 ? 1 : 0 });
   else if (r.value_due) add(tr('حصاد سنتك في وعد جاهز'), '#/yearreview');
   if (r.ideas_done) add(tr('نُفّذ اقتراحك، شكرا لك'), '#/ideas', { ok: true });
@@ -122,3 +127,20 @@ VIEWS['#/ideas'] = async page => {
       await db.rpc('waad_idea_add', { p_company: S.cid, p_title: f.title, p_body: f.body || null }); toast(tr('شكرا لك، وصل اقتراحك')); route(); } });
   $$('[data-vote]', page).forEach(b => b.onclick = () => busy(b, async () => { try { await db.rpc('waad_idea_vote', { p_company: S.cid, p_idea: b.dataset.vote, p_on: b.dataset.on === '1' }); route(); } catch (e) { toast(e.message); } }));
 };
+
+/* ----- 0314: the instalment schedule of a yearly contract paid monthly (owner and admins, in the settings' subscription area) ----- */
+const RN_INST = { paid: ['مدفوع', 'ok'], upcoming: ['قادم', ''], due: ['مستحق', 'info'], grace: ['فترة سماح', 'wait'], late: ['متأخر', 'bad'] };
+async function instCard(el) {
+  let d; try { d = await db.rpc('my_instalments', { p_company: S.cid }); } catch (e) { el.remove(); return; }
+  if (!el.isConnected) return;
+  if (!d || d.mode !== 'instalments' || !(d.rows || []).length) { el.remove(); return; }
+  const nx = d.next;
+  el.innerHTML = `<h2>${esc(tr('أقساط الاشتراك'))}</h2>
+    <p class="muted small" style="margin-top:0">${esc(tr('اشتراك سنوي يُدفع بأقساط شهرية حسب الاتفاقية الموقعة'))}: <span class="num">${esc(d.contract_start)}</span> ← <span class="num">${esc(d.contract_end)}</span>.
+      ${esc(tr('إذا تأخر قسط تبدأ فترة سماح'))} <span class="num">${d.grace_days}</span> ${esc(tr('يوما بكامل الصلاحيات، ثم يصبح النظام للقراءة فقط حتى السداد، وتبقى أقساط السنة المتبقية مستحقة.'))}</p>
+    ${nx ? `<p><b>${esc(tr('القسط القادم'))}</b>: ${money(nx.amount)} · <span class="num">${esc(nx.due_on)}</span> <span class="badge ${(RN_INST[nx.state] || [])[1] || ''}">${esc(tr((RN_INST[nx.state] || [nx.state])[0]))}</span></p>` : `<p class="ok">${esc(tr('دُفعت كل أقساط هذه السنة'))}</p>`}
+    ${tbl([{ t: 'القسط', h: x => `<span class="num">${x.n}</span>` }, { t: 'تاريخ الاستحقاق', h: x => `<span class="num">${esc(x.due_on)}</span>` }, { t: 'المبلغ', r: 1, h: x => money(x.amount) },
+      { t: 'تاريخ الدفع', h: x => x.paid_on ? `<span class="num">${esc(x.paid_on)}</span>` : '—' },
+      { t: 'الحالة', h: x => `<span class="badge ${(RN_INST[x.state] || [])[1] || ''}">${esc(tr((RN_INST[x.state] || [x.state])[0]))}</span>` }], d.rows, { search: false, page: false })}
+    <p class="small" style="margin-bottom:0">${esc(tr('المدفوع'))}: <b>${money(d.paid)}</b> · ${esc(tr('المتبقي من السنة'))}: <b>${money(d.remaining)}</b></p>`;
+}

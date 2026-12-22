@@ -1019,7 +1019,7 @@ async function boot() {
     myLangSave();
     if (mfa && mfa.enrolled && mfa.aal !== 'aal2') return mfaChallengeView();
     if (!ADMIN && mfa && mfa.required && !mfa.enrolled) return mfaRequiredView();
-    if (LS.get('waad.terms')) { db.rpc('accept_terms', { p_version: LS.get('waad.terms') }).catch(() => {}); LS.set('waad.terms', null); }
+    if (LS.get('waad.terms')) { S.termsJust = LS.get('waad.terms'); db.rpc('accept_terms', { p_version: LS.get('waad.terms') }).catch(() => {}); LS.set('waad.terms', null); }
     if (ADMIN) {
       if (!S.platform) return (await db.rpc('platform_needs_mfa').catch(() => false)) ? adminMfaView() : notAdminView();
       const me = await db.rpc('platform_admin_me').catch(() => null); S.pme = me || {};
@@ -1046,6 +1046,7 @@ async function boot() {
     $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card"><div class="err">${esc(e.message)}</div><button class="btn" onclick="boot()">إعادة المحاولة</button></div></div></div>`; return;
   }
   shell(); route();
+  waadReady().then(() => typeof termsGate === 'function' && termsGate()).catch(() => {});   // 0313: changed terms are accepted once after sign-in (legal.js)
   // the home page opened before the rest of the page: the menu (activity order, renewal links), the subscription strip and Rasheed's
   // button draw again once it has landed
   if (!waadReadyOk) waadReady().then(() => { if (!$('#nav')) return; drawNav(); drawSubBar(); });

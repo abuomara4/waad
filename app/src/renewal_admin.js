@@ -103,3 +103,38 @@ PV.voice = async page => {
       { ok: tr('حفظ'), onOk: async f => { if (f.shown && !String(f.public_title || '').trim()) throw new Error(tr('اكتب العنوان العام قبل النشر'));
         await db.rpc('platform_idea_set', { p_id: i.id, p_status: f.status, p_shown: !!f.shown, p_public_title: f.public_title || null, p_reply: f.reply || null }); toast(tr('تم الحفظ')); platformView(); } }); });
 };
+
+/* ---------- 0314: instalments of the yearly contract. A company paying monthly has a 12-line schedule; the company page shows it
+   and the home page lists the late instalments of every company (name, due date, amount, days late: no company record). ---------- */
+const RA_INST = { paid: ['مدفوع', 'ok'], upcoming: ['قادم', ''], due: ['مستحق', 'info'], grace: ['فترة سماح', 'wait'], late: ['متأخر', 'bad'] };
+const raInstBadge = x => `<span class="badge ${(RA_INST[x.state] || [])[1] || ''}">${esc(tr((RA_INST[x.state] || [x.state])[0]))}</span>`
+  + (x.days_late ? ` <span class="small muted"><span class="num">${x.days_late}</span> ${esc(tr('يوم تأخير'))}</span>` : '');
+async function instAdminCard(box, id) {
+  if (!box) return;
+  if (!pcan('billing')) { box.remove(); return; }
+  let d; try { d = await db.rpc('platform_instalments', { p_company: id }); } catch (e) { box.remove(); return; }
+  if (!d || d.mode !== 'instalments' || !(d.rows || []).length) { box.remove(); return; }
+  box.hidden = false;
+  box.innerHTML = `<h2>${esc(tr('الأقساط'))}</h2>
+    <p class="muted small" style="margin-top:0">${esc(tr('عقد سنوي يُدفع بأقساط شهرية'))}: <span class="num">${esc(d.contract_start)}</span> ← <span class="num">${esc(d.contract_end)}</span> · ${esc(tr('القسط'))} ${money0(d.monthly)}
+      · ${esc(tr('بعد تاريخ الاستحقاق فترة سماح'))} <span class="num">${d.grace_days}</span> ${esc(tr('يوما ثم قراءة فقط'))}</p>
+    ${tbl([{ t: 'القسط', h: x => `<span class="num">${x.n}</span>` }, { t: 'تاريخ الاستحقاق', h: x => `<span class="num">${esc(x.due_on)}</span>` }, { t: 'المبلغ', r: 1, h: x => money0(x.amount) },
+      { t: 'تاريخ الدفع', h: x => x.paid_on ? `<span class="num">${esc(x.paid_on)}</span>` : '—' }, { t: 'الحالة', h: raInstBadge }], d.rows, { search: false, page: false })}
+    <p class="small" style="margin-bottom:0">${esc(tr('المدفوع'))}: <b>${money0(d.paid)}</b> · ${esc(tr('المتبقي من السنة'))}: <b>${money0(d.remaining)}</b>${d.next ? ` · ${esc(tr('القسط القادم'))}: <span class="num">${esc(d.next.due_on)}</span>` : ''}</p>`;
+}
+// the home page: late instalments across companies, for the team members with the billing permission
+{ const base = PV.home;
+  PV.home = async page => {
+    await base(page);
+    if (!pcan('billing')) return;
+    const rows = await db.rpc('platform_instalments_late').catch(() => null), g = $('.g2p', page);
+    if (!rows || !g) return;
+    const el = document.createElement('div'); el.className = 'card'; el.id = 'plate';
+    el.innerHTML = `<h2>${esc(tr('أقساط متأخرة'))} <span class="badge${rows.length ? ' bad' : ''} num">${rows.length}</span></h2>
+      ${rows.length ? `<p class="muted small" style="margin-top:0">${esc(tr('اشتراكات سنوية بأقساط شهرية لم يُدفع قسطها. بعد فترة السماح تصبح المنشأة للقراءة فقط حتى السداد.'))}</p>`
+        + tbl([{ t: 'المنشأة', h: x => `<a href="#/company/${esc(x.company_id)}">${esc(x.name)}</a>` }, { t: 'تاريخ الاستحقاق', h: x => `<span class="num">${esc(x.due_on)}</span>` },
+          { t: 'المبلغ', r: 1, h: x => money0(x.amount) }, { t: 'الحالة', h: raInstBadge }], rows, { search: false })
+        : `<p class="muted small" style="margin:0">${esc(tr('لا يوجد شيء'))}</p>`}`;
+    g.appendChild(el);
+  };
+}

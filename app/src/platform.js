@@ -832,6 +832,7 @@ PV.company = async (page, id) => {
       ${tbl([{ t: 'التاريخ', h: p => `<span class="num">${esc(p.paid_on)}</span>` }, { t: 'المبلغ', r: 1, h: p => money0(p.amount) }, { t: 'الطريقة', h: p => esc(tr(PAY_M[p.method] || p.method)) },
         { t: 'المدة', h: p => p.days ? `<span class="num">${p.days}</span> ${esc(tr('يوم'))}` : '—' }, { t: 'ملاحظة', h: p => `<span data-nt>${esc(p.note || '')}</span>` },
         { t: '', h: p => `<a href="#" data-rc="${esc(p.id)}">${esc(tr('إيصال'))}</a> · <a href="#" data-dp="${esc(p.id)}">${esc(tr('حذف'))}</a>` }], d.payments, { empty: 'لا توجد دفعات' })}</div>
+    <div class="card" id="pinst" style="margin-bottom:14px" hidden></div>
     <div class="card"><h2>${esc(tr('سجل الاشتراك'))}</h2>
       ${tbl([{ t: 'التاريخ', h: h => `<span class="num">${esc(String(h.at).slice(0, 16).replace('T', ' '))}</span>` }, { t: 'الحالة بعد التغيير', h: h => esc(histTxt(h)) }], d.history, { empty: 'لا يوجد أي تغيير' })}</div>
     ${canX ? `<div class="card" style="margin-top:14px"><h2>${esc(tr('تصدير بيانات المنشأة بطلب المالك'))}</h2>
@@ -842,6 +843,7 @@ PV.company = async (page, id) => {
   bindCopy(page); bindQuick(page, [c], st); bindPurge(page, Object.assign({ company_id: id }, c));
   if ($('#pexp', page)) $('#pexp', page).onclick = () => adminExport(Object.assign({ company_id: id }, c));
   contractsCard($('#pcbox', page), Object.assign({ company_id: id }, c));
+  if (typeof instAdminCard === 'function') instAdminCard($('#pinst', page), id);   // 0314: the instalment schedule (renewal_admin.js)
   if ($('#capp', page)) $('#capp', page).onclick = () => approveForm(c, st);
   if ($('#csub', page)) $('#csub', page).onclick = () => subForm(c);
   if ($('#cpay', page)) $('#cpay', page).onclick = () => platPayForm(c, plans);
@@ -850,7 +852,7 @@ PV.company = async (page, id) => {
   $$('[data-dn]', page).forEach(a => a.onclick = async ev => { ev.preventDefault(); await db.rpc('platform_delete_note', { p_id: a.dataset.dn }); platformView(); });
   $$('[data-rc]', page).forEach(a => a.onclick = ev => { ev.preventDefault(); const p = d.payments.find(x => x.id === a.dataset.rc); if (p) printReceipt(c, p, plans.find(x => x.id === p.plan_id)); });
   $$('[data-dp]', page).forEach(a => a.onclick = async ev => { ev.preventDefault();
-    if (!(await confirmBox(tr('حذف الدفعة'), tr('تنحذف من السجل والإيرادات. مدة الاشتراك ما تتغير.'), tr('حذف')))) return;
+    if (!(await confirmBox(tr('حذف الدفعة'), tr('تنحذف من السجل والإيرادات. مدة الاشتراك ما تتغير، إلا إذا كانت قسطا شهريا فيرجع القسط غير مدفوع.'), tr('حذف')))) return;
     await db.rpc('platform_delete_payment', { p_id: a.dataset.dp }); platformView(); });
 };
 // record a payment; choosing a plan fills the amount and its period, and the subscription is extended by it
@@ -868,7 +870,7 @@ function platPayForm(c, plans) {
     <p class="muted small">${esc(tr('إذا حددت مدة أو باقة، يصبح الاشتراك «مفعّلا» وتُضاف المدة بعد تاريخ نهايته الحالي.'))}</p>`, {
     onOk: async f => {
       await db.rpc('platform_add_payment', { p_company: c.company_id, p_amount: +f.amount, p_paid_on: f.paid_on || null, p_method: f.method,
-        p_plan: f.plan || null, p_days: f.days ? +f.days : null, p_note: f.note || null });
+        p_plan: f.plan || null, p_days: f.days ? +f.days : null, p_note: f.note || null, p_bill: f.bill || null });   // 0314: 'm' = an instalment of the yearly contract
       toast(tr('تم تسجيل الدفعة')); platformView();
     } });
   // the price by employees (0172): plan price + employees above the included ones × the extra price; a year paid once = 10 months,

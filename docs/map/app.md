@@ -391,7 +391,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **it.js**: itCatalogOrder, itDT, itKbList, itKbOpen, itPriBadge, itSel, itSla, itStBadge, itStars, itTeam, itTicketForm, itTicketView
 - **it_more.js**: itAccessTab, itAssetForm, itAssetView, itCard, itChangesTab, itCol, itCsv, itDate, itDev, itEdit, itFilesBox, itFld, itHistory, itImport, itLocal, itNotifs, itReceivePo, itSoftwareTab, itTeamTab, itVals, phishNotifs, sodCard
 - **lawfirm.js**: firmAuthView, firmEmail, firmInbox, firmMakeAccount, firmPortal, firmProfile, firmTeam, lawCallAccept, lawCallCheck, lawCallClean, lawCallHang, lawCallStart, lawCallState, lawCallUi, lawCallWatch, lawChat, lawFmtSize, lawGathered, lawItem, lawMedia, lawPeer, lawRingStart, lawRingStop, lawTime, lfSetupToken, lfSetupView
-- **legal.js**: legalHash, legalHtml, legalView
+- **legal.js**: legalHash, legalHtml, legalView, termsDialog, termsGate, termsT
 - **legal2.js**: agNegotiation, conflictBind, conflictBtn, entityEvents, entityPeople, legalCaseExtras, legalCaseFormExtra, legalCaseRow, legalExec, legalFiles, legalLaborFile, legalNotifs, legalPeople, legalPoaExtras, lgDate, lgFieldsParse, lgFieldsText, lgLate, lgPartiesGet, lgPeopleSel, lgPlus, lgRender, lgSel, lgTxt, matterTasks, matterTime, myLegalExtras, poaUsesBox
 - **legal7.js**: confB, confBox, fileText7, legalOrphans, legalWall
 - **legaldiff.js**: LegalDiff
@@ -427,8 +427,8 @@ Screen routes → file. Search a name here, then open only that file.
 - **recarchive.js**: archAuto, archDl, archManual, archName, archOpen, archTabs, archYear
 - **receipt_text.js**: receiptCheck, receiptFromText
 - **receipts.js**: ocrRead, ocrText, ocrWorker, receiptInfo, receiptKey, receiptReader, receiptRow, receiptSummary
-- **renewal.js**: renewBar, renewNav, renewNotifs, rnChurnAsk, rnPlus, rnPulseAsk, supTabs
-- **renewal_admin.js**: raLog, raMods, raScore, raSettings, raTemplate, raTouch
+- **renewal.js**: instCard, renewBar, renewNav, renewNotifs, rnChurnAsk, rnPlus, rnPulseAsk, supTabs
+- **renewal_admin.js**: instAdminCard, raInstBadge, raLog, raMods, raScore, raSettings, raTemplate, raTouch
 - **report.js**: rpBars, rpChart, rpChg, rpEom, rpLabel, rpPeriod, rpSection, rpTable, rpTips
 - **restaurant.js**: minsAgo, restLinePrice, restMenu, restOn, restTick, restTotals
 - **rptpure.js**: RPX

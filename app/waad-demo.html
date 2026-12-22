@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="fafb2ae8e960">
+<meta name="waad-build" content="443c30d694b7">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -793,7 +793,7 @@ dialog.bcam video{width:100%;max-height:60vh;background:#000;display:block}dialo
 <script>
 const WAAD_SPLIT = true;
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-129765d214.js", "en": "chunks/en-9d74824d29.js", "tools": "chunks/tools-976af08099.js", "xl_ur": "chunks/xl_ur-b1cb3333e3.js", "xl_hi": "chunks/xl_hi-05872ab1f6.js", "xl_tl": "chunks/xl_tl-b514eee9b8.js", "xl_bn": "chunks/xl_bn-fe21123c30.js", "xl_zh": "chunks/xl_zh-5bea288e2a.js", "akx_ur": "chunks/akx_ur-d3ad4b6269.js", "akx_hi": "chunks/akx_hi-b3dcde683f.js", "akx_tl": "chunks/akx_tl-5c7a49eb80.js", "akx_bn": "chunks/akx_bn-be5a87cf10.js", "akx_zh": "chunks/akx_zh-bc7c086de5.js", "v_fingaps": "chunks/v_fingaps-0204903bd5.js", "v_report": "chunks/v_report-306cff5b60.js", "v_office": "chunks/v_office-8b1d8c4138.js", "v_restaurant": "chunks/v_restaurant-dc62616d15.js", "v_payx": "chunks/v_payx-b3a5ebd14d.js", "v_hrx": "chunks/v_hrx-b2f3a0fd90.js", "v_hrgap2": "chunks/v_hrgap2-4eb372fe0d.js", "v_supplyv": "chunks/v_supplyv-23759319f6.js", "v_salesv": "chunks/v_salesv-c15afc3238.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-129765d214.js", "en": "chunks/en-b41a9aae09.js", "tools": "chunks/tools-976af08099.js", "xl_ur": "chunks/xl_ur-3fc23a57b6.js", "xl_hi": "chunks/xl_hi-4d22e5cf50.js", "xl_tl": "chunks/xl_tl-7ff40a295a.js", "xl_bn": "chunks/xl_bn-6ffa116b1e.js", "xl_zh": "chunks/xl_zh-cfbc76161d.js", "akx_ur": "chunks/akx_ur-172931716e.js", "akx_hi": "chunks/akx_hi-3d2ab1e927.js", "akx_tl": "chunks/akx_tl-3a0ab07239.js", "akx_bn": "chunks/akx_bn-a28cfea940.js", "akx_zh": "chunks/akx_zh-aa70ae99cc.js", "v_fingaps": "chunks/v_fingaps-0204903bd5.js", "v_report": "chunks/v_report-306cff5b60.js", "v_office": "chunks/v_office-8b1d8c4138.js", "v_restaurant": "chunks/v_restaurant-dc62616d15.js", "v_payx": "chunks/v_payx-b3a5ebd14d.js", "v_hrx": "chunks/v_hrx-b2f3a0fd90.js", "v_hrgap2": "chunks/v_hrgap2-4eb372fe0d.js", "v_supplyv": "chunks/v_supplyv-23759319f6.js", "v_salesv": "chunks/v_salesv-c15afc3238.js"};
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
@@ -1815,7 +1815,7 @@ async function boot() {
     myLangSave();
     if (mfa && mfa.enrolled && mfa.aal !== 'aal2') return mfaChallengeView();
     if (!ADMIN && mfa && mfa.required && !mfa.enrolled) return mfaRequiredView();
-    if (LS.get('waad.terms')) { db.rpc('accept_terms', { p_version: LS.get('waad.terms') }).catch(() => {}); LS.set('waad.terms', null); }
+    if (LS.get('waad.terms')) { S.termsJust = LS.get('waad.terms'); db.rpc('accept_terms', { p_version: LS.get('waad.terms') }).catch(() => {}); LS.set('waad.terms', null); }
     if (ADMIN) {
       if (!S.platform) return (await db.rpc('platform_needs_mfa').catch(() => false)) ? adminMfaView() : notAdminView();
       const me = await db.rpc('platform_admin_me').catch(() => null); S.pme = me || {};
@@ -1842,6 +1842,7 @@ async function boot() {
     $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card"><div class="err">${esc(e.message)}</div><button class="btn" onclick="boot()">إعادة المحاولة</button></div></div></div>`; return;
   }
   shell(); route();
+  waadReady().then(() => typeof termsGate === 'function' && termsGate()).catch(() => {});   // 0313: changed terms are accepted once after sign-in (legal.js)
   // the home page opened before the rest of the page: the menu (activity order, renewal links), the subscription strip and Rasheed's
   // button draw again once it has landed
   if (!waadReadyOk) waadReady().then(() => { if (!$('#nav')) return; drawNav(); drawSubBar(); });
@@ -4376,7 +4377,7 @@ VIEWS['#/settings'] = async page => {
      <div id="lgerr"></div><p class="muted small">يظهر أعلى الخطابات المطبوعة. يفضّل PNG بخلفية شفافة؛ نصغّر الصورة تلقائيا.</p></div>` : ''}
    ${admin && S.sub ? `<div class="card"><h2>${esc(tr('الاشتراك'))}</h2><p>${esc(tr('الباقة'))}: <b>${esc(S.sub.plan === 'trial' ? tr('تجريبية') : S.sub.plan)}</b> · <span class="badge ${subState(S.sub)[1]}">${esc(tr(subState(S.sub)[0]))}</span>${S.sub.status === 'trial' && S.sub.trial_ends ? ` · ${esc(tr('تنتهي التجربة'))} <span class="num">${esc(S.sub.trial_ends)}</span>` : ''}${S.sub.status === 'active' && S.sub.sub_ends ? ` · ${esc(tr('ينتهي الاشتراك'))} <span class="num">${esc(S.sub.sub_ends)}</span>` : ''}${S.sub.max_users ? ` · ${esc(tr('الحد الأعلى للمستخدمين'))} <span class="num">${S.sub.max_users}</span>` : ''}${S.sub.max_employees ? ` · ${esc(tr('الحد الأعلى للموظفين'))} <span class="num">${S.sub.max_employees}</span>` : ''}</p>
      <p>${Object.entries(MODULES).map(([k, t]) => `<span class="badge ${modOn(k) ? 'ok' : ''}">${esc(tr(t))}${modOn(k) ? '' : ' · ' + esc(tr('غير مفعّل')) + (IN_APP ? '' : ` · <a href="#" data-sask="${esc(tr('طلب تفعيل') + ': ' + tr(t))}">${esc(tr('اطلب تفعيله'))}</a>`)}</span>`).join(' ')}</p>${IN_APP ? '' : `<p class="muted small">${esc(tr('لتغيير الباقة أو فتح قسم تواصل مع إدارة وعد.'))}</p><div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" id="subask">${esc(tr('راسلنا'))}</button><button type="button" class="btn sm pri" id="cardpay">${esc(tr('ادفع اشتراكك بالبطاقة'))}</button></div>`}${has('owner') ? '<div id="mycontract"></div>' : ''}</div>` : ''}
-   ${has('owner', 'admin') && !IN_APP ? '<div class="card" id="fitc"></div>' : ''}${has('owner') && !IN_APP ? '<div class="card" id="ownc"></div><div class="card" id="grpc"></div>' : ''}
+   ${admin && S.sub && S.sub.bill_mode === 'instalments' && !DEMO ? '<div class="card" id="instc"></div>' : ''}  ${has('owner', 'admin') && !IN_APP ? '<div class="card" id="fitc"></div>' : ''}${has('owner') && !IN_APP ? '<div class="card" id="ownc"></div><div class="card" id="grpc"></div>' : ''}
    ${admin && !IN_APP ? '<div class="card" id="refc"></div>' : ''}
    ${has('owner') ? '<div class="card" id="myexp" hidden></div>' : ''}${admin ? '<div class="card" id="mystore"></div>' : ''}${has('owner') && !IN_APP ? '<div class="card" id="myref"></div>' : ''}${admin && !IN_APP ? '<div class="card" id="winvs"></div>' : ''}
    ${admin && (modOn('finance') || modOn('sales')) ? '<div class="card" id="zcard"></div>' : ''}
@@ -4400,6 +4401,7 @@ VIEWS['#/settings'] = async page => {
   if ($('#rptbox', page) && typeof reportsBox === 'function') { if (S.premium) reportsBox($('#rptbox', page), co); else $('#rptbox', page).innerHTML = premiumNote('تقارير الإدارة بالإيميل (من اليومي إلى السنوي) وإرسالها للمديرين متاحة في باقة «ريادة».'); }   // periodic reports (0170)
   if ($('#mycontract', page) && !DEMO) db.rpc('my_contract', { p_company: S.cid }).then(k => { if (k) $('#mycontract', page).innerHTML = `<p class="small" style="margin:8px 0 0">${esc(tr('عقد الاشتراك الموقّع'))}: <b class="num" dir="ltr">${esc(k.contract_no)}</b>${k.signed_on ? ` · ${esc(tr('وُقّع في'))} <span class="num">${esc(k.signed_on)}</span>` : ''} · ${esc(tr('من'))} <span class="num">${esc(k.starts_on)}</span>${k.ends_on ? ` ${esc(tr('إلى'))} <span class="num">${esc(k.ends_on)}</span>` : ''}</p>`; }).catch(() => {});   // 0300: read-only, the owner only
   if ($('#zcard', page)) zatcaCard($('#zcard', page));
+  if ($('#instc', page) && typeof instCard === 'function') instCard($('#instc', page));   // 0314: instalments of the yearly contract
   if ($('#ownc', page)) ownedCard($('#ownc', page)).catch(() => {});
   if ($('#fitc', page) && typeof fitCard === 'function') fitCard($('#fitc', page)).catch(() => {});   // 0293: menu, one-step approval, training copy
   if ($('#grpc', page)) { if (S.premium) groupCard($('#grpc', page)).catch(() => {}); else $('#grpc', page).remove(); }
@@ -10644,6 +10646,63 @@ VIEWS['#/privacy'] = async page => { page.innerHTML = legalHtml('privacy'); };
 VIEWS['#/terms'] = async page => { page.innerHTML = legalHtml('terms'); };
 const legalHash = () => (/^#\/(privacy|terms)\b/.exec(location.hash || '') || [])[1];
 
+/* ===== re-acceptance of changed terms (0313) =====
+   After sign-in, a user who has not accepted the current TERMS_VERSION is asked once. The owner/admin (the contracting party) read a
+   short list of what changed and accept it; any other user acknowledges a one-line notice (privacy and terms share one version).
+   Recorded per user and version (accept_terms: 'full' or 'notice'). The only way past it is to accept or to sign out.
+   [Arabic, English] pairs as in LEGAL; the workers' languages come from AKX (legal texts, chunk akx_<lang>). */
+const TERMS_CHANGES = {
+  '2027-01': { h: ['الدفع والإلغاء', 'Payment and cancellation'], items: [
+    ['كل اشتراك التزام لمدة 12 شهرا.', 'Every subscription is a 12-month commitment.'],
+    ['طريقة الدفع، مرة واحدة للسنة أو أقساط شهرية، تُحدَّد في الاتفاقية التي توقّعها المنشأة.', 'The payment method, once for the year or monthly instalments, is set in the agreement the company signs.'],
+    ['إذا تأخر السداد نرسل تذكيرا، وللمنشأة مهلة 15 يوما، ثم يُعلَّق الاشتراك وتبقى أقساط السنة المتبقية مستحقة.', 'If a payment is late we send a reminder and the company has 15 days of grace; then the subscription is suspended and the remaining instalments of the year stay due.'],
+    ['إذا ألغت المنشأة الاشتراك باختيارها فلا يُسترد شيء مما دُفع.', 'If the company cancels by its own choice, nothing paid is refunded.'],
+    ['إذا كان الإلغاء بسبب إخلال جوهري من وعد يُرد ما يقابل الأشهر المتبقية بالتناسب.', 'If the cancellation is because of a material failure by Waad, the share of the remaining months is refunded pro rata.']] },
+};
+const TERMS_UI = {
+  tFull: ['تحديث الشروط والأحكام', 'Updated terms of use'],
+  tNote: ['تحديث الشروط والخصوصية', 'Terms and privacy updated'],
+  iFull: ['حدّثنا الشروط والأحكام وسياسة الخصوصية. اطّلع على أهم التغييرات، ثم وافق للمتابعة.', 'We have updated the terms of use and the privacy policy. Read the main changes, then accept to continue.'],
+  iNote: ['حدّثنا الشروط والأحكام وسياسة الخصوصية، ويمكنك قراءتهما كاملتين من الرابطين أدناه.', 'We have updated the terms of use and the privacy policy; you can read them in full from the links below.'],
+  main: ['أهم التغييرات', 'Main changes'], ver: ['الإصدار', 'Version'], back: ['رجوع', 'Back'],
+  yes: ['أوافق', 'I agree'], okay: ['حسنا', 'OK'], out: ['تسجيل الخروج', 'Sign out'],
+  err: ['تعذّر حفظ الموافقة، حاول مرة أخرى', 'Could not save your acceptance, try again'],
+};
+const termsT = k => xT(TERMS_UI[k][0], TERMS_UI[k][1]);
+async function termsGate() {
+  if ((CFG && CFG.termsGate === false) || !S.cid || typeof ADMIN_SITE !== 'undefined') return;
+  if (S.termsJust === TERMS_VERSION) return;   // accepted on the sign-up form a moment ago (core.js boot)
+  const full = has('owner', 'admin');
+  let st; try { st = await db.rpc('terms_status', { p_version: TERMS_VERSION }); } catch (e) { return; }   // offline or an old database: ask next time
+  if (st === 'full' || (st === 'notice' && !full)) return;
+  if (XL) await needChunk('akx_' + XL).catch(() => {});
+  termsDialog(full);
+}
+function termsDialog(full) {
+  const old = $('#termsdlg'); if (old) old.remove();
+  const d = document.createElement('dialog'); d.id = 'termsdlg'; d.setAttribute('data-nt', ''); d.dir = LANG === 'en' ? xlDir() : 'rtl';
+  const ch = TERMS_CHANGES[TERMS_VERSION], link = k => `<a href="#/${k}" data-tl="${k}">${esc(xT(LEGAL[k].ar.t, LEGAL[k].en.t))}</a>`;
+  const summary = `<p>${esc(termsT(full ? 'iFull' : 'iNote'))}</p>
+    ${full && ch ? `<p class="small muted">${esc(termsT('main'))} · ${esc(termsT('ver'))} <span class="num" dir="ltr">${esc(TERMS_VERSION)}</span></p>
+      <h3 style="margin:8px 0">${esc(xT(ch.h[0], ch.h[1]))}</h3><ul id="tchg">${ch.items.map(([a, e]) => `<li>${esc(xT(a, e))}</li>`).join('')}</ul>` : ''}
+    <p>${link('terms')} · ${link('privacy')}</p>`;
+  d.innerHTML = `<div class="dh"><b>${esc(termsT(full ? 'tFull' : 'tNote'))}</b></div><div class="db" id="tbody">${summary}</div><div id="terr" class="err" hidden></div>
+    <div class="df"><button type="button" class="btn" id="tout">${esc(termsT('out'))}</button><button type="button" class="btn pri" id="tyes">${esc(termsT(full ? 'yes' : 'okay'))}</button></div>`;
+  document.body.appendChild(d);
+  const body = $('#tbody', d);
+  const show = k => { body.innerHTML = `<p><a href="#" id="tback">${esc(termsT('back'))}</a></p>${legalHtml(k)}`; body.scrollTop = 0; };
+  // the full texts open inside the dialog (its own links too), so the page behind never moves
+  body.addEventListener('click', e => { const a = e.target.closest('a'); if (!a || !body.contains(a)) return;
+    const k = a.dataset.tl || (/^#\/(terms|privacy)$/.exec(a.getAttribute('href') || '') || [])[1];
+    if (a.id === 'tback') { e.preventDefault(); body.innerHTML = summary; } else if (k) { e.preventDefault(); show(k); } });
+  d.addEventListener('cancel', e => e.preventDefault());   // Escape does not skip it
+  $('#tout', d).onclick = async () => { d.remove(); await authApi.signOut(); authView(); };
+  $('#tyes', d).onclick = async ev => { const er = $('#terr', d); er.hidden = true;
+    try { await busy(ev.currentTarget, () => db.rpc('accept_terms', { p_version: TERMS_VERSION, p_full: full })); d.close(); d.remove(); }
+    catch (e) { er.textContent = termsT('err'); er.hidden = false; } };
+  d.showModal();
+}
+
 'use strict';
 /* The admin site (site/admin/, Waad's own team only): companies and subscriptions, system numbers, website visitors,
    website texts, and announcements to every company. Metadata only: no company records are ever read here. */
@@ -11478,6 +11537,7 @@ PV.company = async (page, id) => {
       ${tbl([{ t: 'التاريخ', h: p => `<span class="num">${esc(p.paid_on)}</span>` }, { t: 'المبلغ', r: 1, h: p => money0(p.amount) }, { t: 'الطريقة', h: p => esc(tr(PAY_M[p.method] || p.method)) },
         { t: 'المدة', h: p => p.days ? `<span class="num">${p.days}</span> ${esc(tr('يوم'))}` : '—' }, { t: 'ملاحظة', h: p => `<span data-nt>${esc(p.note || '')}</span>` },
         { t: '', h: p => `<a href="#" data-rc="${esc(p.id)}">${esc(tr('إيصال'))}</a> · <a href="#" data-dp="${esc(p.id)}">${esc(tr('حذف'))}</a>` }], d.payments, { empty: 'لا توجد دفعات' })}</div>
+    <div class="card" id="pinst" style="margin-bottom:14px" hidden></div>
     <div class="card"><h2>${esc(tr('سجل الاشتراك'))}</h2>
       ${tbl([{ t: 'التاريخ', h: h => `<span class="num">${esc(String(h.at).slice(0, 16).replace('T', ' '))}</span>` }, { t: 'الحالة بعد التغيير', h: h => esc(histTxt(h)) }], d.history, { empty: 'لا يوجد أي تغيير' })}</div>
     ${canX ? `<div class="card" style="margin-top:14px"><h2>${esc(tr('تصدير بيانات المنشأة بطلب المالك'))}</h2>
@@ -11488,6 +11548,7 @@ PV.company = async (page, id) => {
   bindCopy(page); bindQuick(page, [c], st); bindPurge(page, Object.assign({ company_id: id }, c));
   if ($('#pexp', page)) $('#pexp', page).onclick = () => adminExport(Object.assign({ company_id: id }, c));
   contractsCard($('#pcbox', page), Object.assign({ company_id: id }, c));
+  if (typeof instAdminCard === 'function') instAdminCard($('#pinst', page), id);   // 0314: the instalment schedule (renewal_admin.js)
   if ($('#capp', page)) $('#capp', page).onclick = () => approveForm(c, st);
   if ($('#csub', page)) $('#csub', page).onclick = () => subForm(c);
   if ($('#cpay', page)) $('#cpay', page).onclick = () => platPayForm(c, plans);
@@ -11496,7 +11557,7 @@ PV.company = async (page, id) => {
   $$('[data-dn]', page).forEach(a => a.onclick = async ev => { ev.preventDefault(); await db.rpc('platform_delete_note', { p_id: a.dataset.dn }); platformView(); });
   $$('[data-rc]', page).forEach(a => a.onclick = ev => { ev.preventDefault(); const p = d.payments.find(x => x.id === a.dataset.rc); if (p) printReceipt(c, p, plans.find(x => x.id === p.plan_id)); });
   $$('[data-dp]', page).forEach(a => a.onclick = async ev => { ev.preventDefault();
-    if (!(await confirmBox(tr('حذف الدفعة'), tr('تنحذف من السجل والإيرادات. مدة الاشتراك ما تتغير.'), tr('حذف')))) return;
+    if (!(await confirmBox(tr('حذف الدفعة'), tr('تنحذف من السجل والإيرادات. مدة الاشتراك ما تتغير، إلا إذا كانت قسطا شهريا فيرجع القسط غير مدفوع.'), tr('حذف')))) return;
     await db.rpc('platform_delete_payment', { p_id: a.dataset.dp }); platformView(); });
 };
 // record a payment; choosing a plan fills the amount and its period, and the subscription is extended by it
@@ -11514,7 +11575,7 @@ function platPayForm(c, plans) {
     <p class="muted small">${esc(tr('إذا حددت مدة أو باقة، يصبح الاشتراك «مفعّلا» وتُضاف المدة بعد تاريخ نهايته الحالي.'))}</p>`, {
     onOk: async f => {
       await db.rpc('platform_add_payment', { p_company: c.company_id, p_amount: +f.amount, p_paid_on: f.paid_on || null, p_method: f.method,
-        p_plan: f.plan || null, p_days: f.days ? +f.days : null, p_note: f.note || null });
+        p_plan: f.plan || null, p_days: f.days ? +f.days : null, p_note: f.note || null, p_bill: f.bill || null });   // 0314: 'm' = an instalment of the yearly contract
       toast(tr('تم تسجيل الدفعة')); platformView();
     } });
   // the price by employees (0172): plan price + employees above the included ones × the extra price; a year paid once = 10 months,
@@ -22799,7 +22860,7 @@ function renewBar(box) {
   const r = S.renew; if (!r || !['grace', 'readonly', 'closed'].includes(r.phase)) return false;
   const own = has('owner', 'admin'), trial = S.sub && S.sub.status === 'trial';
   const msg = r.phase === 'grace'
-    ? (own ? `${esc(tr(trial ? 'انتهت تجربتك المجانية' : 'انتهى اشتراكك'))} · ${esc(tr('فترة سماح بكامل الصلاحيات حتى'))} <span class="num">${esc(r.grace_until)}</span> · ${esc(tr(r.after_grace === 'closed' ? 'ثم تتوقف الأقسام وتبقى بياناتك محفوظة' : 'ثم يصبح النظام للقراءة فقط وتبقى بياناتك محفوظة'))}`
+    ? (own ? `${esc(tr(trial ? 'انتهت تجربتك المجانية' : S.sub && S.sub.bill_mode === 'instalments' ? 'قسط الاشتراك الشهري متأخر' : 'انتهى اشتراكك'))} · ${esc(tr('فترة سماح بكامل الصلاحيات حتى'))} <span class="num">${esc(r.grace_until)}</span> · ${esc(tr(r.after_grace === 'closed' ? 'ثم تتوقف الأقسام وتبقى بياناتك محفوظة' : 'ثم يصبح النظام للقراءة فقط وتبقى بياناتك محفوظة'))}`
       : esc(tr('اشتراك المنشأة في فترة سماح، والعمل مستمر كالمعتاد')))
     : r.phase === 'readonly' ? esc(tr('المنشأة في وضع القراءة فقط: العرض والتصدير والطباعة متاحة، والحفظ متوقف حتى التجديد'))
     : esc(tr('انتهى الاشتراك وتوقفت الأقسام، وبياناتك محفوظة كاملة'));
@@ -22812,8 +22873,13 @@ function renewBar(box) {
 // R1 / R2 / R3 / R10 in the bell, for the owner and admins; R6 opens its question once per visit, on the home screen
 async function renewNotifs(add) {
   const r = S.renew; if (!r || !has('owner', 'admin') || DEMO || (S.company && S.company.sandbox_of)) return;   // a training copy is reminded through its company
-  if (r.phase === 'grace') add(tr('انتهى الاشتراك وأنت في فترة السماح حتى') + ' ' + r.grace_until, '#/yearreview', { hot: 1 });
-  else if (r.phase === 'readonly') add(tr('المنشأة في وضع القراءة فقط حتى التجديد'), '#/yearreview', { hot: 1 });
+  // 0314: a yearly contract paid monthly: 7 days before an instalment, on its due date, and late (grace, with the days left)
+  const inst = S.sub && S.sub.bill_mode === 'instalments' ? await db.rpc('my_instalments', { p_company: S.cid }).catch(() => null) : null, nx = inst && inst.next;
+  if (nx && r.phase === 'grace' && nx.days < 0) add(tr('قسط الاشتراك متأخر') + ' ' + money(nx.amount) + ' · ' + tr('فترة السماح') + ': ' + tr(daysAr(Math.max(0, n0(inst.grace_days) + nx.days))) + ' · ' + tr('ثم يصبح النظام للقراءة فقط'), '#/settings', { hot: 1 });
+  else if (r.phase === 'grace') add(tr('انتهى الاشتراك وأنت في فترة السماح حتى') + ' ' + r.grace_until, '#/yearreview', { hot: 1 });
+  else if (r.phase === 'readonly') add(tr(nx ? 'المنشأة في وضع القراءة فقط حتى سداد القسط المتأخر' : 'المنشأة في وضع القراءة فقط حتى التجديد'), nx ? '#/settings' : '#/yearreview', { hot: 1 });
+  else if (nx && nx.days === 0) add(tr('قسط الاشتراك مستحق اليوم') + ': ' + money(nx.amount), '#/settings', { hot: 1 });
+  else if (nx && nx.days > 0 && nx.days <= 7) add(tr('قسط الاشتراك القادم') + ': ' + money(nx.amount) + ' · ' + tr('يستحق في') + ' ' + nx.due_on, '#/settings');
   else if (r.stage != null && r.days >= 0) add(tr('اشتراكك السنوي') + ': ' + tr(daysAr(r.days)) + ' · ' + tr('راجع حصاد سنتك وجدّد'), '#/yearreview', { hot: r.days <= 14 ? 1 : 0 });
   else if (r.value_due) add(tr('حصاد سنتك في وعد جاهز'), '#/yearreview');
   if (r.ideas_done) add(tr('نُفّذ اقتراحك، شكرا لك'), '#/ideas', { ok: true });
@@ -22895,6 +22961,23 @@ VIEWS['#/ideas'] = async page => {
       await db.rpc('waad_idea_add', { p_company: S.cid, p_title: f.title, p_body: f.body || null }); toast(tr('شكرا لك، وصل اقتراحك')); route(); } });
   $$('[data-vote]', page).forEach(b => b.onclick = () => busy(b, async () => { try { await db.rpc('waad_idea_vote', { p_company: S.cid, p_idea: b.dataset.vote, p_on: b.dataset.on === '1' }); route(); } catch (e) { toast(e.message); } }));
 };
+
+/* ----- 0314: the instalment schedule of a yearly contract paid monthly (owner and admins, in the settings' subscription area) ----- */
+const RN_INST = { paid: ['مدفوع', 'ok'], upcoming: ['قادم', ''], due: ['مستحق', 'info'], grace: ['فترة سماح', 'wait'], late: ['متأخر', 'bad'] };
+async function instCard(el) {
+  let d; try { d = await db.rpc('my_instalments', { p_company: S.cid }); } catch (e) { el.remove(); return; }
+  if (!el.isConnected) return;
+  if (!d || d.mode !== 'instalments' || !(d.rows || []).length) { el.remove(); return; }
+  const nx = d.next;
+  el.innerHTML = `<h2>${esc(tr('أقساط الاشتراك'))}</h2>
+    <p class="muted small" style="margin-top:0">${esc(tr('اشتراك سنوي يُدفع بأقساط شهرية حسب الاتفاقية الموقعة'))}: <span class="num">${esc(d.contract_start)}</span> ← <span class="num">${esc(d.contract_end)}</span>.
+      ${esc(tr('إذا تأخر قسط تبدأ فترة سماح'))} <span class="num">${d.grace_days}</span> ${esc(tr('يوما بكامل الصلاحيات، ثم يصبح النظام للقراءة فقط حتى السداد، وتبقى أقساط السنة المتبقية مستحقة.'))}</p>
+    ${nx ? `<p><b>${esc(tr('القسط القادم'))}</b>: ${money(nx.amount)} · <span class="num">${esc(nx.due_on)}</span> <span class="badge ${(RN_INST[nx.state] || [])[1] || ''}">${esc(tr((RN_INST[nx.state] || [nx.state])[0]))}</span></p>` : `<p class="ok">${esc(tr('دُفعت كل أقساط هذه السنة'))}</p>`}
+    ${tbl([{ t: 'القسط', h: x => `<span class="num">${x.n}</span>` }, { t: 'تاريخ الاستحقاق', h: x => `<span class="num">${esc(x.due_on)}</span>` }, { t: 'المبلغ', r: 1, h: x => money(x.amount) },
+      { t: 'تاريخ الدفع', h: x => x.paid_on ? `<span class="num">${esc(x.paid_on)}</span>` : '—' },
+      { t: 'الحالة', h: x => `<span class="badge ${(RN_INST[x.state] || [])[1] || ''}">${esc(tr((RN_INST[x.state] || [x.state])[0]))}</span>` }], d.rows, { search: false, page: false })}
+    <p class="small" style="margin-bottom:0">${esc(tr('المدفوع'))}: <b>${money(d.paid)}</b> · ${esc(tr('المتبقي من السنة'))}: <b>${money(d.remaining)}</b></p>`;
+}
 
 'use strict';
 // a meeting's time (stored as an instant) in the viewer's own clock, for the form and the lists; saved back with new Date(local)

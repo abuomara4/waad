@@ -823,6 +823,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أقررت	Acknowledged
 أقرّ بها	Acknowledged by
 أقساط	installments
+أقساط الاشتراك	Subscription instalments
 أقساط القروض	loan instalments
 أقساط تأمين أو إعادة تأمين	Insurance or reinsurance premiums
 أقساط خلال	Instalments within
@@ -830,6 +831,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أقساط على الأقل	installments at minimum
 أقساط قروض خلال	Loan instalments within
 أقساط قروض مستحقة أو قريبة	loan instalments due or coming up
+أقساط متأخرة	Late instalments
 أقساط متساوية	equal instalments
 أقسام أخرى مجتمعة	Other departments combined
 أقسام اللوحة	Admin sections
@@ -1671,6 +1673,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إذا بدأ في اليوم التالي لنهاية العقد الحالي يُسجَّل تجديدا له	if it starts the day after the current one ends it is recorded as its renewal
 إذا بدأ في اليوم التالي لنهاية العقد الحالي يُسجَّل تجديداً له	if it starts the day after the current one ends it is recorded as its renewal
 إذا بلغ الأمر	If it reaches
+إذا تأخر قسط تبدأ فترة سماح	If an instalment is late, a grace period of
 إذا تجاوز مجموع أوامر المورد نفسه غير المعتمدة خلال هذه الأيام الحد	if the total of the same supplier's unapproved orders within these days exceeds the limit
 إذا ترتب على ذلك تعطيل عمال آخرين	if it held up other workers
 إذا تغيّر النص صدر إصدار جديد ويُطلب إقرار جديد من الموظفين	If the text changes a new version is issued and staff are asked to acknowledge again
@@ -2083,6 +2086,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إكس	X
 إكسل أو	Excel or
 إكمال	Completing
+إلا إذا كانت قسطا شهريا فيرجع القسط غير مدفوع	unless it was a monthly instalment, which becomes unpaid again
 إلا الجهاز الشخصي	except personal devices
 إلا في المخالصة النهائية حيث تُحسم الديون المستحقة بسبب العمل	except in the final settlement, where debts owed because of the work are deducted
 إلزام الإدارة بالتحقق بخطوتين ومهلة الخروج عند الخمول في	Require management to use two-step verification and an inactivity sign-out in
@@ -3130,11 +3134,13 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اشتراك جديد	New subscription
 اشتراك سنوي	Annual subscription
 اشتراك سنوي موسّع	Extended annual subscription
+اشتراك سنوي يُدفع بأقساط شهرية حسب الاتفاقية الموقعة	A yearly subscription paid in monthly instalments, as set in the signed agreement
 اشتراك نظام وعد	Waad system subscription
 اشتراك وعد	Waad subscription
 اشتراكات التأمينات لعمال اليومية تُسجّل في منصة التأمينات وتُخصم هنا يدويا إن وُجدت	GOSI contributions of daily workers are registered on the GOSI platform and, if any, deducted here by hand
 اشتراكات العملاء	Customer subscriptions
 اشتراكات تنتهي خلال	Subscriptions ending within
+اشتراكات سنوية بأقساط شهرية لم يُدفع قسطها	Yearly subscriptions paid monthly with an unpaid instalment
 اشتراكات نشطة	Active subscriptions
 اشتراكات وغيرها	Contributions and other
 اشتراكك	Your subscription
@@ -6955,6 +6961,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المتبقي من السلفة	Advance left
 المتبقي من السلفة رقم	The advance left must be a number
 المتبقي من السلفة والقسط الشهري رقمان	The advance left and its monthly instalment must be numbers
+المتبقي من السنة	Remaining for the year
 المتبقي من المصروف	Left of what was issued
 المتبقي من سلفة سابقة	Left of an earlier advance
 المتبقي منها	Remaining
@@ -7744,6 +7751,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المنشأة في وضع القراءة فقط	The company is read-only
 المنشأة في وضع القراءة فقط بعد انتهاء الاشتراك	The company is read-only since the subscription ended
 المنشأة في وضع القراءة فقط حتى التجديد	The company is read-only until renewal
+المنشأة في وضع القراءة فقط حتى سداد القسط المتأخر	The company is read-only until the late instalment is paid
 المنشأة كلها	Whole company
 المنشأة كلها أو العملاء	Whole company or customers
 المنشأة لا تخص شركتك	The establishment does not belong to your company
@@ -8777,6 +8785,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بعد العد أكثر من المعدود	after the count than was counted
 بعد المراجعة يعتمده المدير العام أو المدير المالي	After review, the General Manager or Finance Manager approves it
 بعد المعايرة	After calibration
+بعد تاريخ الاستحقاق فترة سماح	after the due date, a grace period of
 بعد تحليلي	Analytic dimension
 بعد تحليلي غير صحيح	Invalid analytic dimension
 بعد تسجيل الطلب أعلاه	After the request above is recorded
@@ -8793,6 +8802,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بعد ساعات التصعيد يستطيع مدير النظام الاعتماد	After the escalation hours the system admin can approve
 بعد ضريبة الاستقطاع	after withholding tax
 بعد فترة السماح	After the grace period
+بعد فترة السماح تصبح المنشأة للقراءة فقط حتى السداد	After the grace period the company becomes read-only until payment
 بعد هبوط القيمة	after impairment
 بعد هذا	after this
 بعد هذا الطلب	After this request
@@ -11021,6 +11031,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ثم يراجع الفروقات ويرحّلها شخص آخر	then someone else reviews and posts the differences
 ثم يسترد مسير كل شهر بدل سكن ذلك الشهر من الصافي	then each month's payroll recovers that month's housing allowance from net pay
 ثم يسترده مسير كل شهر عن أيام الإجازة التي تقع فيه	then each month's payroll takes back the leave days that fall in it
+ثم يصبح النظام للقراءة فقط	then the system becomes read-only
+ثم يصبح النظام للقراءة فقط حتى السداد	then the system becomes read-only until payment
 ثم يصبح النظام للقراءة فقط وتبقى بياناتك محفوظة	then the system becomes read-only and your data stays saved
 ثم يصدر منها أمر الشراء هنا	then the purchase order is issued here
 ثم يعتمد مديرك أو الموارد البشرية	then your manager or HR approves
@@ -12335,6 +12347,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ديسمبر إذا لم تؤخذ إجازات	December if no leave is taken
 دُعي	Invited
 دُفع من	Paid from
+دُفعت كل أقساط هذه السنة	All instalments of this year are paid
 دُفعت من	Paid from
 دُمجت	Merged
 دُمجت في	merged into
@@ -14289,6 +14302,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 طريقة التوزيع غير معروفة	Unknown allocation method
 طريقة الحساب	Method
 طريقة الدفع	Payment method
+طريقة الدفع غير معروفة	Unknown billing mode
 طريقة الربط	How to connect
 طريقة الرد نقدا أو للبطاقة أو بلا رد	Refund in cash, to the card or none
 طريقة الفوترة	Billing method
@@ -14732,6 +14746,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 عقد خدمات	Services contract
 عقد خدمة جديد	New service contract
 عقد سنوي مثلا	a yearly contract, for example
+عقد سنوي يُدفع بأقساط شهرية	Yearly contract paid in monthly instalments
 عقد صيانة	maintenance contract
 عقد صيانة وتشغيل	Maintenance and operation contract
 عقد عمل ساري	An active employment contract
@@ -15288,6 +15303,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فترة التجربة كلها لا تزيد على	The whole probation is no longer than
 فترة التجربة لا تزيد على	Probation cannot exceed
 فترة الحضور والغياب والإضافي	Attendance, absence and overtime period
+فترة السماح	Grace period
 فترة السماح بالتأخير	Late grace period
 فترة السماح بعد الانتهاء	Grace period after the end
 فترة الضمان	Defects period
@@ -15894,6 +15910,10 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 قرّر التثبيت أو الإنهاء قبل نهايتها	decide on confirmation or termination before it ends
 قسائم الراتب	Payslips
 قسائم رواتب صدرت	Payslips issued
+قسط الاشتراك الشهري متأخر	Your monthly subscription instalment is late
+قسط الاشتراك القادم	Next subscription instalment
+قسط الاشتراك متأخر	Subscription instalment late
+قسط الاشتراك مستحق اليوم	Subscription instalment due today
 قسط السلفة	Advance instalment
 قسط السلفة لا يتجاوز	An advance installment cannot exceed
 قسط السلفة لا يزيد على	An advance's instalment may not exceed
@@ -18971,6 +18991,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مستبعدة	Remote
 مستبعدة باتفاق في العقد	Left out by agreement in the contract
 مستثنى	Exempt
+مستحق	Due
 مستحق على العملاء	Owed by customers
 مستحق للمورد علينا	owed by us to the supplier
 مستحق لنا على العميل	owed to us by the customer
@@ -21455,6 +21476,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وتابع خطط العمل التي يلتزم بها المدراء بعد النتائج	and track the action plans managers commit to after the results
 وتاريخ آخر تحديث	and last update date
 وتاريخ الاقتناء	the acquisition date
+وتبقى أقساط السنة المتبقية مستحقة	and the year's remaining instalments stay due
 وتبقى أنت من يعتمد	and you remain the one who approves
 وتبقى الإقرارات السابقة محفوظة مع إصدارها	and earlier acknowledgements stay kept with their version
 وتبقى الرواتب وفواتير الموردين والأقساط والضريبة كما هي	and payroll, supplier bills, instalments and VAT stay as they are
@@ -22610,6 +22632,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يساوي المطلوب	must equal the need
 يستبعد الإجازات المعتمدة والمعلقة	Excludes approved and pending leave
 يستحق الإنذار	Warning due
+يستحق في	due on
 يستحقون الإنذار	Due a warning
 يستخدم	Uses
 يستطيع فريق وعد تصدير نسخة كاملة من بيانات منشأتك مرة واحدة خلال	The Waad team can export a full copy of your company data once within
@@ -22987,6 +23010,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يوم العمل الإضافي	Overtime day
 يوم المطالبة من الشهر	Claim day of the month
 يوم بأجر جزئي	days with partial pay
+يوم تأخير	days late
 يوم حضور	Attendance day
 يوم صرف الرواتب من الشهر	Salary pay day of the month
 يوم عمل	working day
@@ -23015,10 +23039,12 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يوما بعد نهاية الخطة	days after the plan ends
 يوما بعد نهاية سنة الاستحقاق يحتاج موافقة العامل كتابة	days after the end of the entitlement year requires the worker's written consent
 يوما بـ	days at
+يوما بكامل الصلاحيات	days with full access starts
 يوما بمعدل الصرف الحالي	days at the current rate of use
 يوما تلقائيا	days automatically
 يوما تُعد مقبولة	days, it is deemed accepted
 يوما ثم بموافقة العامل كتابة وبحد نهاية السنة التالية	days, then with the worker's written consent and no later than the end of the following year
+يوما ثم قراءة فقط	days, then read-only
 يوما حسب المستند	days by document
 يوما حق للعامل الاعتراض أمام المحاكم العمالية	days, the worker may object before the labor courts
 يوما دون رد	days without a reply

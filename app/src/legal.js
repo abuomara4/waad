@@ -95,3 +95,60 @@ function legalView(kind) {
 VIEWS['#/privacy'] = async page => { page.innerHTML = legalHtml('privacy'); };
 VIEWS['#/terms'] = async page => { page.innerHTML = legalHtml('terms'); };
 const legalHash = () => (/^#\/(privacy|terms)\b/.exec(location.hash || '') || [])[1];
+
+/* ===== re-acceptance of changed terms (0313) =====
+   After sign-in, a user who has not accepted the current TERMS_VERSION is asked once. The owner/admin (the contracting party) read a
+   short list of what changed and accept it; any other user acknowledges a one-line notice (privacy and terms share one version).
+   Recorded per user and version (accept_terms: 'full' or 'notice'). The only way past it is to accept or to sign out.
+   [Arabic, English] pairs as in LEGAL; the workers' languages come from AKX (legal texts, chunk akx_<lang>). */
+const TERMS_CHANGES = {
+  '2027-01': { h: ['الدفع والإلغاء', 'Payment and cancellation'], items: [
+    ['كل اشتراك التزام لمدة 12 شهرا.', 'Every subscription is a 12-month commitment.'],
+    ['طريقة الدفع، مرة واحدة للسنة أو أقساط شهرية، تُحدَّد في الاتفاقية التي توقّعها المنشأة.', 'The payment method, once for the year or monthly instalments, is set in the agreement the company signs.'],
+    ['إذا تأخر السداد نرسل تذكيرا، وللمنشأة مهلة 15 يوما، ثم يُعلَّق الاشتراك وتبقى أقساط السنة المتبقية مستحقة.', 'If a payment is late we send a reminder and the company has 15 days of grace; then the subscription is suspended and the remaining instalments of the year stay due.'],
+    ['إذا ألغت المنشأة الاشتراك باختيارها فلا يُسترد شيء مما دُفع.', 'If the company cancels by its own choice, nothing paid is refunded.'],
+    ['إذا كان الإلغاء بسبب إخلال جوهري من وعد يُرد ما يقابل الأشهر المتبقية بالتناسب.', 'If the cancellation is because of a material failure by Waad, the share of the remaining months is refunded pro rata.']] },
+};
+const TERMS_UI = {
+  tFull: ['تحديث الشروط والأحكام', 'Updated terms of use'],
+  tNote: ['تحديث الشروط والخصوصية', 'Terms and privacy updated'],
+  iFull: ['حدّثنا الشروط والأحكام وسياسة الخصوصية. اطّلع على أهم التغييرات، ثم وافق للمتابعة.', 'We have updated the terms of use and the privacy policy. Read the main changes, then accept to continue.'],
+  iNote: ['حدّثنا الشروط والأحكام وسياسة الخصوصية، ويمكنك قراءتهما كاملتين من الرابطين أدناه.', 'We have updated the terms of use and the privacy policy; you can read them in full from the links below.'],
+  main: ['أهم التغييرات', 'Main changes'], ver: ['الإصدار', 'Version'], back: ['رجوع', 'Back'],
+  yes: ['أوافق', 'I agree'], okay: ['حسنا', 'OK'], out: ['تسجيل الخروج', 'Sign out'],
+  err: ['تعذّر حفظ الموافقة، حاول مرة أخرى', 'Could not save your acceptance, try again'],
+};
+const termsT = k => xT(TERMS_UI[k][0], TERMS_UI[k][1]);
+async function termsGate() {
+  if ((CFG && CFG.termsGate === false) || !S.cid || typeof ADMIN_SITE !== 'undefined') return;
+  if (S.termsJust === TERMS_VERSION) return;   // accepted on the sign-up form a moment ago (core.js boot)
+  const full = has('owner', 'admin');
+  let st; try { st = await db.rpc('terms_status', { p_version: TERMS_VERSION }); } catch (e) { return; }   // offline or an old database: ask next time
+  if (st === 'full' || (st === 'notice' && !full)) return;
+  if (XL) await needChunk('akx_' + XL).catch(() => {});
+  termsDialog(full);
+}
+function termsDialog(full) {
+  const old = $('#termsdlg'); if (old) old.remove();
+  const d = document.createElement('dialog'); d.id = 'termsdlg'; d.setAttribute('data-nt', ''); d.dir = LANG === 'en' ? xlDir() : 'rtl';
+  const ch = TERMS_CHANGES[TERMS_VERSION], link = k => `<a href="#/${k}" data-tl="${k}">${esc(xT(LEGAL[k].ar.t, LEGAL[k].en.t))}</a>`;
+  const summary = `<p>${esc(termsT(full ? 'iFull' : 'iNote'))}</p>
+    ${full && ch ? `<p class="small muted">${esc(termsT('main'))} · ${esc(termsT('ver'))} <span class="num" dir="ltr">${esc(TERMS_VERSION)}</span></p>
+      <h3 style="margin:8px 0">${esc(xT(ch.h[0], ch.h[1]))}</h3><ul id="tchg">${ch.items.map(([a, e]) => `<li>${esc(xT(a, e))}</li>`).join('')}</ul>` : ''}
+    <p>${link('terms')} · ${link('privacy')}</p>`;
+  d.innerHTML = `<div class="dh"><b>${esc(termsT(full ? 'tFull' : 'tNote'))}</b></div><div class="db" id="tbody">${summary}</div><div id="terr" class="err" hidden></div>
+    <div class="df"><button type="button" class="btn" id="tout">${esc(termsT('out'))}</button><button type="button" class="btn pri" id="tyes">${esc(termsT(full ? 'yes' : 'okay'))}</button></div>`;
+  document.body.appendChild(d);
+  const body = $('#tbody', d);
+  const show = k => { body.innerHTML = `<p><a href="#" id="tback">${esc(termsT('back'))}</a></p>${legalHtml(k)}`; body.scrollTop = 0; };
+  // the full texts open inside the dialog (its own links too), so the page behind never moves
+  body.addEventListener('click', e => { const a = e.target.closest('a'); if (!a || !body.contains(a)) return;
+    const k = a.dataset.tl || (/^#\/(terms|privacy)$/.exec(a.getAttribute('href') || '') || [])[1];
+    if (a.id === 'tback') { e.preventDefault(); body.innerHTML = summary; } else if (k) { e.preventDefault(); show(k); } });
+  d.addEventListener('cancel', e => e.preventDefault());   // Escape does not skip it
+  $('#tout', d).onclick = async () => { d.remove(); await authApi.signOut(); authView(); };
+  $('#tyes', d).onclick = async ev => { const er = $('#terr', d); er.hidden = true;
+    try { await busy(ev.currentTarget, () => db.rpc('accept_terms', { p_version: TERMS_VERSION, p_full: full })); d.close(); d.remove(); }
+    catch (e) { er.textContent = termsT('err'); er.hidden = false; } };
+  d.showModal();
+}

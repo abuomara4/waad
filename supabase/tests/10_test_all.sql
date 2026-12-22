@@ -2296,6 +2296,26 @@ select t.ok((select count(*) = 0 from public.candidate_files), 'employees cannot
 select public.accept_terms('2026-10');
 select t.ok((select count(*) = 1 from public.terms_acceptance where version = '2026-10'), 'user acceptance of terms and privacy recorded');
 select t.err($$select public.accept_terms('latest')$$, 'إصدار', 'terms version validated');
+-- 0313: re-acceptance after sign-in: full (owner/admin) or a notice (other users), for the caller only, never downgraded
+select public.accept_terms('2026-10', false);
+select t.ok(public.terms_status('2026-10') = 'full', 'terms: a notice never downgrades a full acceptance');
+select t.ok(public.terms_status('2099-01') is null, 'terms: a version not yet accepted has no status');
+select public.accept_terms('2099-01', false);
+select t.ok(public.terms_status('2099-01') = 'notice', 'terms: an employee''s acknowledgement is recorded as a notice');
+select public.accept_terms('2099-01');
+select t.ok(public.terms_status('2099-01') = 'full', 'terms: a full acceptance upgrades an earlier notice');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.ok(public.terms_status('2099-01') is null and (select count(*) = 0 from public.terms_acceptance where user_id = :'u_emp'), 'terms: another user cannot read someone else''s acceptance');
+select public.accept_terms('2099-01', false);
+select t.ok((select count(*) = 1 from public.terms_acceptance) and public.terms_status('2099-01') = 'notice', 'terms: acceptance is recorded for the caller only');
+select t.err($$insert into public.terms_acceptance(user_id, version) values ('$$ || :'u_emp' || $$', '2099-02')$$, 'permission denied|42501', 'terms: nobody writes an acceptance for another user');
+reset role;
+select t.ok((select kind = 'full' from public.terms_acceptance where user_id = :'u_emp' and version = '2099-01') and not exists(select 1 from public.terms_acceptance where version = '2099-02'), 'terms: the other user''s call left the first user''s record unchanged');
+set role anon;
+select t.err($$select public.accept_terms('2099-01')$$, 'permission denied|42501', 'terms: a signed-out caller cannot record an acceptance');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
 select public.log_client_error(:'cid', 'TypeError: x is undefined', 'app.js:10', '#/sales/' || gen_random_uuid(), 'test-agent');
 reset role;
 select t.ok((select route = '#/sales/:id' and company_id = :'cid' from public.client_errors order by id desc limit 1), 'client errors logged without record ids');
@@ -15818,6 +15838,99 @@ select t.ok(not exists(select 1 from unnest(array['sales_settings','credit_overr
   where has_table_privilege('authenticated', 'public.' || x, 'insert') or has_table_privilege('authenticated', 'public.' || x, 'update') or has_table_privilege('authenticated', 'public.' || x, 'delete') or has_table_privilege('anon', 'public.' || x, 'select')), 'grants (0310): the new records are written by their functions only');
 select t.stk(:'c0', 'stock and books (0310): equal at the end');
 drop function t.two5(text, text, text, text, text, text); drop extension dblink;
+
+
+-- ================= INSTALMENTS OF THE YEARLY SUBSCRIPTION (0314) =================
+select set_config('request.jwt.claims', '', false) \g /dev/null
+select t.ok(public.inst_state('2027-01-10', null, 15, '2027-01-02') = 'upcoming' and public.inst_state('2027-01-10', null, 15, '2027-01-03') = 'due'
+  and public.inst_state('2027-01-10', null, 15, '2027-01-10') = 'due' and public.inst_state('2027-01-10', null, 15, '2027-01-11') = 'grace'
+  and public.inst_state('2027-01-10', null, 15, '2027-01-25') = 'grace' and public.inst_state('2027-01-10', null, 15, '2027-01-26') = 'late'
+  and public.inst_state('2027-01-10', '2027-01-30', 15, '2027-03-01') = 'paid', 'instalments (0314): upcoming, due within 7 days, grace for 15 days after the due date, then late; paid stays paid');
+select t.ok(public.inst_due('2027-01-15', 1) = '2027-01-15' and public.inst_due('2027-01-15', 12) = '2027-12-15' and public.inst_due('2027-01-31', 2) = '2027-02-28',
+  'instalments (0314): due dates monthly from the contract start (a short month ends on its last day)');
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-0000000c3141', 'inst.owner@test.sa') on conflict do nothing;
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-0000000c3142', 'inst.team@admin.waad.app') on conflict do nothing;
+insert into public.platform_admins(user_id, username, perms) values ('00000000-0000-0000-0000-0000000c3142', 'instteam', array['support']) on conflict do nothing;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000c3141', false); set role authenticated;
+select public.create_company('منشأة الأقساط') as cins \gset
+reset role;
+insert into public.companies(name) values ('منشأة قسط فائت') returning id as cinl \gset
+insert into public.companies(name) values ('منشأة سنة مدفوعة') returning id as ciny \gset
+select public.riyadh_today() - 40 as ins_st, public.riyadh_today() - 50 as inl_st \gset
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select public.platform_add_payment(:'cins', 299, :'ins_st', 'transfer', :'plan1', 30, null, 'm');
+select public.platform_add_payment(:'cinl', 299, :'inl_st', 'transfer', :'plan1', 30, null, 'm');
+select public.platform_add_payment(:'ciny', 2990, public.riyadh_today(), 'transfer', :'plan1', 365, null, 'y');
+reset role;
+select t.ok((select count(*) = 12 and count(*) filter (where paid_on is not null) = 1 and bool_and(amount = 299) and min(due_on) = :'ins_st'::date
+     and max(due_on) = public.inst_due(:'ins_st', 12) and bool_and(paid_on is null or (n = 1 and payment_id is not null))
+   from public.sub_instalments where company_id = :'cins'),
+  'instalments (0314): the first monthly instalment creates the 12-line schedule from the contract start, the first line paid');
+select t.ok((select status = 'active' and bill_mode = 'instalments' and contract_start = :'ins_st'::date and contract_end = public.inst_due(:'ins_st', 13) - 1
+     and monthly_amount = 299 and plan = 'الأساسية' and sub_ends = public.inst_due(:'ins_st', 2) and public.sub_phase(s) = 'grace'
+   from public.company_subscriptions s where company_id = :'cins') and public.module_on(:'cins', 'hr'),
+  'instalments (0314): the subscription is paid through the next due date; the second instalment unpaid 10 days → grace with full access');
+select t.ok((select public.sub_phase(s) = 'readonly' and sub_ends = public.inst_due(:'inl_st', 2) from public.company_subscriptions s where company_id = :'cinl'),
+  'instalments (0314): an instalment missed for more than 15 days → read-only');
+select t.ok((select bill_mode = 'year' and sub_ends = current_date - 1 + 365 and contract_end = sub_ends from public.company_subscriptions where company_id = :'ciny')
+  and not exists(select 1 from public.sub_instalments where company_id = :'ciny') and (select bill_mode is null from public.company_subscriptions where company_id = :'cbill'),
+  'instalments (0314): a year paid once has no schedule; existing subscriptions keep the earlier behaviour');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select t.ok((select count(*) filter (where x->>'company_id' = :'cinl' and x->>'state' = 'late' and (x->>'days_late')::int > 15) = 1
+     and count(*) filter (where x->>'company_id' = :'cins' and x->>'state' = 'grace' and (x->>'n')::int = 2) = 1
+     and count(*) filter (where x->>'company_id' = :'ciny') = 0 and bool_and(x ?& array['name','due_on','amount','days_late']) and not bool_or(x ? 'employees')
+   from jsonb_array_elements(public.platform_instalments_late()) x),
+  'instalments (0314): the team''s list of late instalments: company name, due date, amount and days late only');
+select t.ok((select jsonb_array_length(d->'rows') = 12 and (d->>'paid')::numeric = 299 and (d->>'remaining')::numeric = 299 * 11 and d->'next'->>'n' = '2'
+   from (select public.platform_instalments(:'cins') d) x), 'instalments (0314): the company page shows the schedule with totals paid and remaining');
+select public.platform_add_payment(:'cins', 299, public.riyadh_today(), 'transfer', :'plan1', 30, null, 'm');
+select public.platform_add_payment(:'cinl', 299, public.riyadh_today(), 'transfer', null, null, null, 'm');
+reset role;
+select t.ok((select count(*) filter (where paid_on is not null) = 2 and bool_and((n <= 2) = (paid_on is not null)) from public.sub_instalments where company_id = :'cins')
+  and (select sub_ends = public.inst_due(:'ins_st', 3) and public.sub_phase(s) = 'live' from public.company_subscriptions s where company_id = :'cins'),
+  'instalments (0314): a later payment marks the oldest unpaid instalment and the subscription is live again');
+select t.ok((select public.sub_phase(s) = 'live' and sub_ends = public.inst_due(:'inl_st', 3) from public.company_subscriptions s where company_id = :'cinl')
+  and (select count(*) = 12 and count(*) filter (where paid_on is not null) = 2 from public.sub_instalments where company_id = :'cinl'),
+  'instalments (0314): paying the overdue instalment reopens a read-only company (same contract, no new schedule)');
+select (select payment_id from public.sub_instalments where company_id = :'cins' and n = 2) as ins_p2 \gset
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select public.platform_delete_payment(:'ins_p2');
+reset role;
+select t.ok((select paid_on is null and payment_id is null from public.sub_instalments where company_id = :'cins' and n = 2)
+  and (select sub_ends = public.inst_due(:'ins_st', 2) from public.company_subscriptions where company_id = :'cins'),
+  'instalments (0314): deleting a payment makes its instalment unpaid again');
+insert into public.card_payments(company_id, plan_id, yearly, employees, amount, days, created_by) values (:'cins', :'plan1', false, 1, 299, 30, '00000000-0000-0000-0000-0000000c3141') returning id as ins_card \gset
+select public.card_pay_confirm(:'ins_card', 'pay_inst_0314', 'paid', 29900, 'SAR');
+select t.ok((select paid_on is not null and payment_id is not null from public.sub_instalments where company_id = :'cins' and n = 2)
+  and (select sub_ends = public.inst_due(:'ins_st', 3) from public.company_subscriptions where company_id = :'cins'),
+  'instalments (0314): a monthly card payment pays the oldest instalment of the open contract');
+-- who sees it
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000c3141', false); set role authenticated;
+select t.ok((select jsonb_array_length(d->'rows') = 12 and d->>'mode' = 'instalments' and d->'next'->>'n' = '3' from (select public.my_instalments(:'cins') d) x),
+  'instalments (0314): the owner sees his company''s schedule and the next due date');
+select t.err($$select public.my_instalments('$$ || :'cid' || $$')$$, '42501|غير مصرح', 'instalments (0314): an owner cannot read another company''s schedule');
+select t.err($$select count(*) from public.sub_instalments$$, 'permission denied', 'instalments (0314): the table is reached only through the functions');
+select t.err($$select public.platform_instalments_late()$$, '42501|لوحة الإدارة', 'instalments (0314): a company owner cannot list late instalments');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.my_instalments('$$ || :'cins' || $$')$$, '42501|غير مصرح', 'instalments (0314): another company''s owner is refused');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.my_instalments('$$ || :'cid' || $$')$$, '42501|غير مصرح', 'instalments (0314): an employee of the company does not see the schedule (owner and admins only)');
+reset role;
+select set_config('request.jwt.claim.sub', '99999999-9999-9999-9999-999999999999', false); set role authenticated;
+select t.err($$select public.my_instalments('$$ || :'cins' || $$')$$, '42501|غير مصرح', 'instalments (0314): an outsider is refused');
+reset role; set role anon;
+select t.err($$select public.my_instalments('$$ || :'cins' || $$')$$, 'permission denied', 'instalments (0314): nothing for an anonymous visitor');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000c3142', false); set role authenticated;
+select t.err($$select public.platform_instalments('$$ || :'cins' || $$')$$, 'لوحة الإدارة', 'instalments (0314): a team member without the billing permission cannot read a schedule');
+select t.err($$select public.platform_instalments_late()$$, 'لوحة الإدارة', 'instalments (0314): nor the late list');
+select t.err($$select public.platform_add_payment('$$ || :'cins' || $$', 299, null, 'transfer', null, null, null, 'm')$$, 'لوحة الإدارة', 'instalments (0314): nor record an instalment');
+reset role;
+delete from public.platform_admins where user_id = '00000000-0000-0000-0000-0000000c3142';
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('inst_state','inst_due','inst_sync','inst_pay','inst_view','inst_card_paid')
+  and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0314): the inner steps are closed');
 
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy

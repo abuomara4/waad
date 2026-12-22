@@ -8,8 +8,9 @@ def ksa_today(): return (datetime.datetime.utcnow() + datetime.timedelta(hours=3
 
 BASE = 'http://127.0.0.1:54321'
 CHROME = os.environ.get('CHROME_PATH', '/opt/pw-browsers/chromium-1194/chrome-linux/chrome')
-INIT = "window.WAAD_CONFIG={url:'%s',key:'test-publishable-key'};if(localStorage.getItem('waad.navfull')===null)localStorage.setItem('waad.navfull','true')" % BASE   # the full menu unless a test asks for the simple one
+INIT = "window.WAAD_CONFIG={url:'%s',key:'test-publishable-key',termsGate:false};if(localStorage.getItem('waad.navfull')===null)localStorage.setItem('waad.navfull','true')" % BASE   # the full menu unless a test asks for the simple one
 PW = 'Passw0rd!x'
+INIT_TERMS = INIT.replace(',termsGate:false', '')   # the changed-terms dialog after sign-in (0313) is off in every other test
 results = []
 def ok(c, name):
     results.append((bool(c), name)); print(('PASS ' if c else 'FAIL ') + name, flush=True)
@@ -29,9 +30,9 @@ def sqlx(q):
     req = urllib.request.Request(BASE + '/mock/exec', data=json.dumps({'q': q}).encode(), headers={'Content-Type': 'application/json'})
     return json.loads(urllib.request.urlopen(req).read())['r']
 
-def new_page(b, mobile=False):
+def new_page(b, mobile=False, terms=False):
     ctx = b.new_context(bypass_csp=True, viewport={'width': 390, 'height': 844} if mobile else {'width': 1280, 'height': 900}, locale='ar-SA')
-    ctx.add_init_script(INIT)
+    ctx.add_init_script(INIT_TERMS if terms else INIT)
     ctx.route(re.compile(r'https://fonts\.(googleapis|gstatic)\.com/.*'), lambda r: r.abort())
     p = ctx.new_page(); p.errors = []
     p.on('pageerror', lambda e: p.errors.append(str(e)))
@@ -305,6 +306,16 @@ with sync_playwright() as pw:
     um(st, '#lo'); st.wait_for_selector('input[name=emp]'); ok(st.locator('input[name=code]').count() == 0, 'company code remembered — next time goes straight to number + password')
     st.fill('input[name=emp]', '5002'); st.fill('input[name=password]', temp); st.click('#ab'); st.wait_for_selector('#aerr .err'); ok(True, 'temporary password stops working after the change')
     st.fill('input[name=password]', 'MyOwnPass9'); st.click('#ab'); st.wait_for_selector('#nav a[href="#/requests"]', state='attached'); ok(True, 'employee signs in with number + own password')
+    # 0313: a user who has not accepted the current terms version gets a one-line notice (not the payment summary) and is not asked again
+    tn = new_page(b, mobile=True, terms=True); tn.wait_for_selector('input[name=code]'); tn.fill('input[name=code]', ccode.lower()); tn.click('#ab'); tn.wait_for_selector('input[name=emp]')
+    tn.fill('input[name=emp]', '5002'); tn.fill('input[name=password]', 'MyOwnPass9'); tn.click('#ab'); tn.wait_for_selector('#termsdlg[open]', timeout=15000)
+    ok(tn.locator('#termsdlg #tchg').count() == 0 and 'الخصوصية' in tn.inner_text('#termsdlg') and tn.inner_text('#tyes').strip() == 'حسنا', 'changed terms: an employee sees the short notice with the links and «حسنا»')
+    tn.keyboard.press('Escape'); tn.wait_for_timeout(300); ok(tn.locator('#termsdlg[open]').count() == 1, 'changed terms: Escape does not skip the notice')
+    tn.click('#termsdlg [data-tl=privacy]'); tn.wait_for_selector('#termsdlg .legal'); ok('سياسة الخصوصية' in tn.inner_text('#termsdlg .legal'), 'changed terms: the full privacy policy opens inside the dialog')
+    tn.click('#tback'); tn.click('#tyes'); tn.wait_for_selector('#termsdlg', state='detached')
+    ok(sql("select kind from terms_acceptance t join members mb on mb.user_id = t.user_id join employees e on e.id = mb.employee_id where e.emp_no = '5002' and t.version = '%s'" % tn.evaluate('TERMS_VERSION')) == 'notice', 'changed terms: the employee\'s acknowledgement is recorded as a notice')
+    tn.reload(); tn.wait_for_selector('#nav a[href="#/requests"]', state='attached'); tn.wait_for_timeout(1500); ok(tn.locator('#termsdlg').count() == 0, 'changed terms: the notice does not come back after it is acknowledged')
+    ok(not tn.errors, 'no JS errors in the changed-terms notice %s' % tn.errors[:2]); tn.context.close()
     st.wait_for_selector('#gwel'); ok('أهلا بك في وعد' in st.inner_text('#gwel'), 'guide: a new employee gets a welcome card on the home page')
     st.click('#gwx'); go(st, '#/home'); st.wait_for_timeout(500); ok(st.locator('#gwel').count() == 0, 'guide: once closed, the welcome card stays closed')
     go(st, '#/guide'); st.wait_for_selector('#gwv'); st.click('#gwv'); st.wait_for_selector('#wv .wv-play'); st.click('#wv .wv-play')
@@ -1979,6 +1990,18 @@ with sync_playwright() as pw:
     lp.check('#af input[name=agree]'); lp.click('#ab'); lp.wait_for_selector('#app .card'); lp.wait_for_timeout(1200)
     ok(sql("select count(*) from terms_acceptance t join auth.users u on u.id = t.user_id where u.email='terms@waad.test' and version='2027-01'") == '1', 'acceptance of terms version 2027-01 recorded for the new account')
     ok(not lp.errors, 'no JS errors on legal pages and sign-up %s' % lp.errors[:2]); lp.context.close()
+    # 0313: an owner who accepted an older version reads what changed and accepts the new one once
+    gmid = sql("select id from auth.users where email = 'gm@waad.test'"); tv = o.evaluate('TERMS_VERSION')
+    sqlx("delete from terms_acceptance where user_id = '%s'; insert into terms_acceptance(user_id, version) values ('%s', '2026-12')" % (gmid, gmid))
+    tp = new_page(b, terms=True); tp.click('[data-go=in]'); tp.fill('input[name=email]', 'gm@waad.test'); tp.fill('input[name=password]', PW); tp.click('#ab')
+    tp.wait_for_selector('#termsdlg[open]', timeout=15000)
+    ok('الدفع والإلغاء' in tp.inner_text('#termsdlg') and tp.locator('#termsdlg #tchg li').count() == 5 and '15' in tp.inner_text('#tchg') and tv in tp.inner_text('#termsdlg'), 'changed terms: the owner sees what changed in this version (payment and cancellation) with its number')
+    ok(tp.locator('#termsdlg [data-tl=terms]').count() == 1 and tp.locator('#termsdlg [data-tl=privacy]').count() == 1 and tp.locator('#tout').count() == 1, 'changed terms: links to the full terms and privacy, and sign out as the only other way')
+    tp.click('#termsdlg [data-tl=terms]'); tp.wait_for_selector('#termsdlg .legal'); ok('الدفع والإلغاء' in tp.inner_text('#termsdlg .legal') and location_hash(tp) != '#/terms', 'changed terms: the full terms open inside the dialog, the page behind stays')
+    tp.click('#tback'); tp.wait_for_selector('#tchg'); tp.click('#tyes'); tp.wait_for_selector('#termsdlg', state='detached')
+    ok(sql("select kind from terms_acceptance where user_id = '%s' and version = '%s'" % (gmid, tv)) == 'full', 'changed terms: the owner\'s acceptance is recorded in full with the version')
+    tp.reload(); tp.wait_for_selector('#nav'); tp.wait_for_timeout(1500); ok(tp.locator('#termsdlg').count() == 0, 'changed terms: accepted once, not asked again')
+    ok(not tp.errors, 'no JS errors in the changed-terms dialog %s' % tp.errors[:2]); tp.context.close()
 
 
     for name, p in [('owner', o), ('employee', e), ('manager', m), ('mobile', mb)]:
@@ -3064,12 +3087,17 @@ with sync_playwright() as pw:
     ok(pp.evaluate("document.getElementById('printarea').innerText.includes('إيصال استلام دفعة') && document.getElementById('printarea').innerText.includes('299') && document.getElementById('printarea').innerText.includes('ليس فاتورة ضريبية')"), 'company page: a payment receipt prints with the amount')
     pp.evaluate("window.print=window.__print;window.dispatchEvent(new Event('afterprint'))")
     ok('0511111111' in t and 'الرياض' in t and 'تجارة' in t and pp.locator('#ppage a[href^="https://wa.me/966511111111"]').count() == 1, 'company page: sign-up profile with a WhatsApp button')
-    ok(sql("(select plan || '|' || (sub_ends - current_date) from company_subscriptions s join companies c on c.id = s.company_id where c.name = 'منشأة تنتظر القبول')") == 'الأساسية|60',
-       'the payment extends the subscription by the plan period after its current end')
+    # 0314: a monthly instalment opens the 12-line schedule after the current end (day 31) and the subscription runs to the next due date
+    ok(sql("(select plan || '|' || bill_mode || '|' || (contract_start - current_date) || '|' || (sub_ends = (select due_on from sub_instalments i where i.company_id = s.company_id and i.contract_start = s.contract_start and n = 2))::text from company_subscriptions s join companies c on c.id = s.company_id where c.name = 'منشأة تنتظر القبول')") == 'الأساسية|instalments|31|true',
+       'the instalment payment starts the yearly contract after the current end and runs the subscription to the next due date')
+    pp.wait_for_selector('#pinst:not([hidden]) tbody tr')
+    ok('الأقساط' in pp.inner_text('#pinst') and pp.locator('#pinst tbody tr').count() == 12 and pp.locator('#pinst tbody tr', has_text='مدفوع').count() == 1,
+       'company page (0314): the «الأقساط» card shows the 12 instalments, the first one paid')
+    sub0 = int(sql("(select sub_ends - current_date from company_subscriptions s join companies c on c.id = s.company_id where c.name = 'منشأة تنتظر القبول')"))
     ok(sql("(select max_employees from company_subscriptions s join companies c on c.id = s.company_id where c.name = 'منشأة تنتظر القبول')") == '10' and ' / 10' in t,
        'a payment on a plan applies its employee limit, shown on the company page')
     pp.click('[data-q=extend][data-d="7"]'); pp.wait_for_timeout(700)
-    ok(sql("(select sub_ends - current_date from company_subscriptions s join companies c on c.id = s.company_id where c.name = 'منشأة تنتظر القبول')") == '67', 'quick action: +7 days')
+    ok(int(sql("(select sub_ends - current_date from company_subscriptions s join companies c on c.id = s.company_id where c.name = 'منشأة تنتظر القبول')")) == sub0 + 7, 'quick action: +7 days')
     # 0243: a law firm's application is verified step by step before the firm can be approved
     sqlx("insert into law_firm_applications(name, license_no, city, address, map_url, specialties, contact_name, email, phone, firm_type, lawyers_count, applicant_role, applicant_license, consents) values ('مكتب التحقق للمحاماة', '41/8888', 'الرياض', 'حي الملقا، طريق أنس بن مالك', 'https://maps.app.goo.gl/example', '{عمالي}', 'أحمد بن علي', 'v@example.com', '0551234567', 'individual', 3, 'owner', '12345', '{\"at\": \"2026-12-11\"}')")
     go(pp, '#/lawfirms'); pp.wait_for_selector('[data-lfv]'); pp.locator('[data-lfv]').first.click(); pp.wait_for_selector('#dlg[open] #lfok')
