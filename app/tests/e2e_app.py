@@ -3058,7 +3058,7 @@ with sync_playwright() as pw:
     go(pp, '#/companies'); pp.wait_for_selector('[data-f=active]'); pp.click('[data-f=all]'); pp.wait_for_timeout(500)
     pp.locator('#ppage tbody tr', has_text='منشأة تنتظر القبول').click(); pp.wait_for_selector('#cpay')
     pp.select_option('#nform select[name=channel]', 'whatsapp'); pp.fill('#nform textarea', 'اتصلت بالمالك'); pp.click('#nform button'); pp.wait_for_timeout(700)
-    pp.click('#cpay'); pp.wait_for_selector('#dlg select[name=plan]'); pp.select_option('#dlg select[name=plan]', sql("select id::text from platform_plans where name='الأساسية'")); pp.select_option('#dlg select[name=bill]', 'm'); pp.wait_for_timeout(200); modal_ok(pp)   # a monthly instalment of the yearly contract; pp.wait_for_timeout(700)
+    pp.click('#cpay'); pp.wait_for_selector('#dlg select[name=plan]'); pp.select_option('#dlg select[name=plan]', sql("select id::text from platform_plans where name='الأساسية'")); pp.select_option('#dlg select[name=bill]', 'm'); pp.wait_for_timeout(200); modal_ok(pp); pp.wait_for_timeout(700)   # a monthly instalment of the yearly contract
     t = pp.inner_text('#ppage'); ok('اتصلت بالمالك' in t and 'واتساب' in t and '299' in t and 'الأساسية' in t, 'company page: a contact (WhatsApp) and a payment on a plan are recorded')
     pp.evaluate("window.__print=window.print;window.print=()=>{};0"); pp.click('[data-rc]')
     ok(pp.evaluate("document.getElementById('printarea').innerText.includes('إيصال استلام دفعة') && document.getElementById('printarea').innerText.includes('299') && document.getElementById('printarea').innerText.includes('ليس فاتورة ضريبية')"), 'company page: a payment receipt prints with the amount')
