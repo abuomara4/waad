@@ -14,7 +14,9 @@ const coCan = () => has('owner', 'admin', 'hr', 'finance') || hrCan('hr_cdocs');
 VIEWS['#/companydocs'] = async (page, arg, q) => {
   if (!coCan()) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالك والإدارة والموارد البشرية والمالية.'))}</div>`; return; }
   const tab = q.get('t') === 'vehicles' ? 'vehicles' : 'docs';
-  const [docs, cars, em] = await Promise.all([db.get('company_documents', { company_id: 'eq.' + S.cid, order: 'expiry_date.asc.nullslast' }), db.get('vehicles', { company_id: 'eq.' + S.cid, order: 'plate' }), employeesMap().catch(() => ({}))]);
+  const [docs, cars, em, brs] = await Promise.all([db.get('company_documents', { company_id: 'eq.' + S.cid, order: 'expiry_date.asc.nullslast' }), db.get('vehicles', { company_id: 'eq.' + S.cid, order: 'plate' }), employeesMap().catch(() => ({})),
+    db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => [])]);
+  const bn = {}; brs.forEach(b => bn[b.id] = b.name);
   const carNext = v => [v.istimara_expiry, v.insurance_expiry, v.inspection_expiry, v.next_service_date].filter(Boolean).sort()[0] || null;
   const y0 = today().slice(0, 4) + '-01-01', logs = tab === 'vehicles' ? await db.get('vehicle_logs', { company_id: 'eq.' + S.cid, day: 'gte.' + y0, select: 'vehicle_id,kind,amount' }).catch(() => []) : [];
   const cost = {}; logs.forEach(l => { const c = cost[l.vehicle_id] = cost[l.vehicle_id] || { fuel: 0, other: 0 }; c[l.kind === 'fuel' ? 'fuel' : 'other'] += n0(l.amount); });
@@ -28,7 +30,8 @@ VIEWS['#/companydocs'] = async (page, arg, q) => {
   const box = $('#cdl', page);
   if (tab === 'docs') {
     box.innerHTML = tbl([{ t: 'المستند', h: d => `<b>${esc(coDocName(d))}</b>` }, { t: 'الرقم', h: d => `<span class="num">${esc(d.doc_no || '—')}</span>` },
-      { t: 'تاريخ الإصدار', h: d => fdate(d.issue_date) }, { t: 'الانتهاء', h: d => expBadge(d.expiry_date) }], docs, { empty: 'لم تُضف مستندات المنشأة بعد. ابدأ بالسجل التجاري.', onRow: true });
+      { t: 'تاريخ الإصدار', h: d => fdate(d.issue_date) }, { t: 'الانتهاء', h: d => expBadge(d.expiry_date) }, { t: 'الفرع', h: d => esc(d.branch_id ? bn[d.branch_id] || '' : tr('المنشأة كلها')) },
+      { t: 'مسؤول التجديد', h: d => esc(d.owner_emp && em[d.owner_emp] ? em[d.owner_emp].full_name : '—') }], docs, { empty: 'لم تُضف مستندات المنشأة بعد. ابدأ بالسجل التجاري.', onRow: true });
     bindRows(box, docs, d => docForm(d));
   } else {
     box.innerHTML = tbl([{ t: 'اللوحة', h: v => `<b class="num">${esc(v.plate)}</b>${v.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`}<div class="small muted">${esc([v.make, v.model, v.year, v.color].filter(Boolean).join(' · '))}</div>` },
@@ -44,10 +47,12 @@ VIEWS['#/companydocs'] = async (page, arg, q) => {
     const m = modal(d ? tr('تعديل مستند') : tr('مستند جديد للمنشأة'), `<div class="fg">${field('نوع المستند', `<select name="t">${Object.entries(CO_DOC_T).map(([k, t]) => opt(k, t[LANG === 'en' ? 1 : 0], v.doc_type)).join('')}</select>`)}
       ${field('الاسم أو الوصف', inp('title', v.title, 'maxlength="120"'))}${enF('title_en', v.title_en)}${field('رقم المستند', inp('no', v.doc_no, 'dir="ltr" maxlength="60"'))}
       ${field('تاريخ الإصدار', `<input type="date" name="is" value="${esc(v.issue_date || '')}">`)}${field('تاريخ الانتهاء', `<input type="date" name="ex" value="${esc(v.expiry_date || '')}">`)}
+      ${field('الفرع (رخصة البلدية والدفاع المدني لكل فرع)', `<select name="br"><option value="">${esc(tr('المنشأة كلها'))}</option>${brs.map(b => opt(b.id, b.name, v.branch_id)).join('')}</select>`)}
+      ${field('المسؤول عن التجديد', `<select name="own"><option value="">—</option>${Object.values(em).filter(e => !e.end_date || e.id === v.owner_emp).map(e => opt(e.id, e.full_name, v.owner_emp)).join('')}</select>`)}
       ${field('ملاحظات', inp('notes', v.notes, 'maxlength="500"'), 'wide')}${d ? '<div class="wide" id="cdf" style="border-top:1px solid var(--line3);padding-top:10px"></div><div class="wide"><button type="button" class="btn sm danger" id="cdd">' + esc(tr('حذف المستند')) + '</button></div>' : filePick()}</div>
       <p class="muted small">${esc(tr('يظهر التنبيه قبل الانتهاء بـ60 و30 يوما في الجرس والصفحة الرئيسية.'))}</p>`, {
       onOk: async f => { if (f.t === 'other' && (f.title || '').trim().length < 2) throw new Error('اكتب اسم المستند'); if (f.is && f.ex && f.ex < f.is) throw new Error('تاريخ الانتهاء قبل الإصدار');
-        const row = { doc_type: f.t, title: blank((f.title || '').trim()), title_en: blank((f.title_en || '').trim()), doc_no: blank(f.no), issue_date: blank(f.is), expiry_date: blank(f.ex), notes: blank(f.notes) };
+        const row = { doc_type: f.t, title: blank((f.title || '').trim()), title_en: blank((f.title_en || '').trim()), doc_no: blank(f.no), issue_date: blank(f.is), expiry_date: blank(f.ex), notes: blank(f.notes), branch_id: blank(f.br), owner_emp: blank(f.own) };
         if (d) await db.upd('company_documents', { id: 'eq.' + d.id }, row);
         else { const [n] = await db.ins('company_documents', Object.assign(row, { company_id: S.cid })); await attachFiles('company_document_files', 'company_document_id', n.id, $('#mform').files.files); }
         toast(tr('تم الحفظ')); route(); } });
@@ -74,7 +79,7 @@ VIEWS['#/companydocs'] = async (page, arg, q) => {
         else { const [n] = await db.ins('vehicles', Object.assign(row, { company_id: S.cid })); await attachFiles('vehicle_files', 'vehicle_id', n.id, $('#mform').files.files); }
         toast(tr('تم الحفظ')); route(); } });
     if (c) { fileBox($('#vf', m), 'vehicle_files', 'vehicle_id', c.id).catch(() => {});
-      $('#vf', m).insertAdjacentHTML('afterend', `<div class="wide" id="vlog" style="border-top:1px solid var(--line3);padding-top:10px"></div>`); vehicleLog($('#vlog', m), c, em);
+      $('#vf', m).insertAdjacentHTML('afterend', `<div class="wide" id="vho" style="border-top:1px solid var(--line3);padding-top:10px"></div><div class="wide" id="vlog" style="border-top:1px solid var(--line3);padding-top:10px"></div>`); vehicleLog($('#vlog', m), c, em); vehicleHand($('#vho', m), c, em);
       $('#vdel', m).onclick = async () => { if (!await confirmBox(tr('حذف السيارة'), tr('تُحذف السيارة ومرفقاتها.'), tr('حذف'))) return; try { await db.del('vehicles', { id: 'eq.' + c.id }); toast(tr('حُذف')); route(); } catch (er) { toast(er.message); } }; }
   }
 };
@@ -94,6 +99,20 @@ async function vehicleLog(box, c, em) {
         try { await db.ins('vehicle_logs', { company_id: S.cid, vehicle_id: c.id, kind: g('vk'), day: g('vd'), amount: +g('va') || 0, odometer: g('vo') === '' ? null : +g('vo'), liters: g('vlt') === '' ? null : +g('vlt'), driver_id: c.driver_id || null, note: blank(g('vn')), paid_from: g('vpf') });
           toast(tr('تم الحفظ')); draw(); } catch (e) { toast(e.message); } }; }; };
   await draw();
+}
+// 0309: the vehicle handed over as custody — odometer and condition, the driving licence checked, the holder acknowledges, returned with its reading
+async function vehicleHand(box, c, em) {
+  const hs = await db.get('vehicle_handovers', { vehicle_id: 'eq.' + c.id, order: 'out_at.desc', limit: 20 }).catch(() => []), open = hs.find(h => !h.in_at);
+  const tm = x => x ? String(x).slice(0, 16).replace('T', ' ') : '';
+  box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><label>${esc(tr('التسليم كعهدة'))}</label>${open ? `<button type="button" class="btn sm" id="vhin">${esc(tr('استلام السيارة'))}</button>` : `<button type="button" class="btn sm pri" id="vhout">${esc(tr('تسليم لموظف'))}</button>`}</div>
+    ${hs.length ? tbl([{ t: 'الموظف', h: h => esc((em[h.employee_id] || {}).full_name || '—') }, { t: 'التسليم', h: h => `<span class="num small">${esc(tm(h.out_at))}</span>${h.out_km != null ? ` <span class="num small">${h.out_km}</span>` : ''}` }, { t: 'الرخصة', h: h => `<span class="num small">${esc(h.licence_no || '')} · ${fdate(h.licence_expiry)}</span>` },
+      { t: 'إقرار الموظف', h: h => h.acked_at ? `<span class="badge ok">${esc(tr('أقر'))}</span>` : `<span class="badge wait">${esc(tr('بانتظار'))}</span>` }, { t: 'الاستلام', h: h => h.in_at ? `<span class="num small">${esc(tm(h.in_at))}</span>${h.in_km != null ? ` <span class="num small">${h.in_km}</span>` : ''}` : '' }, { t: 'ملاحظات', h: h => esc([h.out_note, h.in_note].filter(Boolean).join(' / ')) }], hs, { page: false, search: false }) : `<p class="muted small">${esc(tr('لم تُسلَّم بعد. يُشترط أن تكون رخصة قيادة الموظف سارية في مستنداته.'))}</p>`}`;
+  const f = (ttl, body, fn) => { const d = document.createElement('div'); d.className = 'fg'; d.style.marginTop = '8px'; d.innerHTML = body + `<div class="wide"><button type="button" class="btn pri sm" data-vhs>${esc(tr(ttl))}</button></div>`; box.appendChild(d);
+    $('[data-vhs]', d).onclick = async () => { const g = n => (d.querySelector('[name=' + n + ']') || {}).value; try { await fn(g); toast(tr('تم الحفظ')); vehicleHand(box, c, em); } catch (e) { toast(e.message); } }; };
+  if ($('#vhout', box)) $('#vhout', box).onclick = () => f('تسليم', `${field('الموظف', `<select name="ve">${Object.values(em).filter(e => !e.end_date).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')')).join('')}</select>`)}${field('العداد عند التسليم', inp('vk', c.odometer || '', 'type="number" min="0"'))}${field('حالة السيارة', inp('vn', '', 'maxlength="1000"'), 'wide')}`,
+    g => db.rpc('vehicle_out', { p_vehicle: c.id, p: { employee: g('ve'), km: g('vk'), note: g('vn') } }));
+  if ($('#vhin', box)) $('#vhin', box).onclick = () => f('استلام', `${field('العداد عند الاستلام', inp('vk', '', 'type="number" min="0"'))}${field('الحالة عند الاستلام', inp('vn', '', 'maxlength="1000"'), 'wide')}`,
+    g => db.rpc('vehicle_in', { p_handover: open.id, p: { km: g('vk'), note: g('vn') } }));
 }
 // for the bell: company papers and vehicle dates that end within 30 days (or already ended)
 async function coExpiring() {

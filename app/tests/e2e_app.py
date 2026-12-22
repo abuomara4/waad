@@ -3452,6 +3452,70 @@ with sync_playwright() as pw:
         for h8 in ['#/items', '#/porders', '#/porders/' + po8, '#/porders/new', '#/transfers/' + t8, '#/transfers/new', '#/trace', '#/trace?t=recall', '#/holds', '#/stockfig', '#/stockfig?t=age', '#/stockfig?t=class', '#/mfgplan', '#/breakdowns', '#/breakdowns?t=kpi', '#/servcerts', '#/stockset', '#/demand', '#/mfg?t=mo', '#/mfg?t=bom', '#/workcenters', '#/treasury']:
             go(g8, h8); g8.wait_for_timeout(500); g8.screenshot(path=os.path.join(os.environ['SHOTS8'], 'd_' + re.sub(r'\W+', '_', h8)[:40] + '.png'), full_page=True)
     for p8 in (g8, s8, e8): p8.context.close()
+    # ===== 0309: administrative services, internal communication, projects (own company, an employee and his manager) =====
+    def wf9(p, js): p.wait_for_function('() => { try { return (' + js + ') } catch (e) { return false } }')
+    g9 = new_page(b); signup(g9, 'own309@waad.test'); g9.wait_for_selector('#cf input[name=owner_phone]', timeout=20000)
+    g9.fill('#cf input[name=name]', 'منشأة الخدمات 0309'); g9.fill('#cf input[name=vat]', '300000000309003'); g9.fill('#cf input[name=owner_phone]', '0500000309'); g9.fill('#cf input[name=city]', 'الرياض'); g9.select_option('#cf select[name=size_band]', '11-50'); g9.select_option('#cf select[name=industry]', 'trade'); g9.check('#cf input[name=xfer]'); g9.click('#cb'); g9.wait_for_selector('#nav', timeout=20000)
+    c9 = sql("select id from public.companies where name = 'منشأة الخدمات 0309'")
+    e9 = new_page(b); signup(e9, 'emp309@waad.test'); e9.wait_for_selector('#cf input[name=owner_phone]', timeout=20000); m9 = new_page(b); signup(m9, 'mgr309@waad.test'); m9.wait_for_selector('#cf input[name=owner_phone]', timeout=20000)
+    ue9 = sql("select id from auth.users where email = 'emp309@waad.test'"); um9 = sql("select id from auth.users where email = 'mgr309@waad.test'")
+    sqlx("insert into public.departments(company_id, name) values ('%s','إدارة التشغيل 309')" % c9); d9 = sql("select id from public.departments where company_id = '%s' and name = 'إدارة التشغيل 309'" % c9)
+    sqlx("insert into public.employees(company_id, emp_no, full_name, hire_date, basic, housing, transport, department_id) values ('%s','M1','مدير التشغيل','2022-01-01',12000,0,0,'%s')" % (c9, d9)); mm9 = sql("select id from public.employees where company_id = '%s' and emp_no = 'M1'" % c9)
+    sqlx("insert into public.employees(company_id, emp_no, full_name, hire_date, basic, housing, transport, department_id, manager_id) values ('%s','E1','فني التشغيل','2023-01-01',6000,0,0,'%s','%s')" % (c9, d9, mm9)); me9 = sql("select id from public.employees where company_id = '%s' and emp_no = 'E1'" % c9)
+    sqlx("update public.departments set head_id = '%s' where id = '%s'" % (mm9, d9))
+    sqlx("insert into public.members(company_id, user_id, role, employee_id) values ('%s','%s','employee','%s'),('%s','%s','employee','%s')" % (c9, ue9, me9, c9, um9, mm9))
+    sqlx("insert into public.rooms(company_id, name, capacity) values ('%s','قاعة الاجتماعات 309',10)" % c9)
+    for p9 in (g9, e9, m9): p9.reload(); p9.wait_for_selector('#nav', timeout=20000)
+    ok(all(inmenu(g9, h) for h in ['#/corr', '#/circulars', '#/svcjobs', '#/secinc', '#/rooms', '#/visitors', '#/companydocs']) and inmenu(e9, '#/supplyreq') and inmenu(e9, '#/secinc'), 'admin services (0309): the group «الخدمات الإدارية» and the employee''s requests are in the menu')
+    # the chat keeps a deleted message
+    go(e9, '#/chat'); e9.wait_for_selector('#chdm'); ok(e9.locator('#chnew').count() == 0, 'chat (0309): a plain employee has no button for company-wide channels')
+    go(m9, '#/chat'); m9.wait_for_selector('#chnew'); m9.click('#chnew'); m9.fill('#dlg input[name=n]', 'التشغيل 309'); modal_ok(m9); m9.wait_for_selector('#chf textarea')
+    ch9 = sql("select id from public.chat_channels where company_id = '%s' and name = 'التشغيل 309'" % c9)
+    go(e9, '#/chat?c=' + ch9); e9.wait_for_selector('#chf textarea'); e9.fill('#chf textarea', 'رسالة ستحذف 309'); e9.click('#chf button.pri'); wf9(e9, "document.querySelector('#chm').innerText.includes('رسالة ستحذف 309')")
+    e9.locator('#chm [data-dl]').last.click(); e9.wait_for_selector('#dlg[open]'); modal_ok(e9); wf9(e9, "document.querySelector('#chm').innerText.includes('حُذفت هذه الرسالة')")
+    go(m9, '#/chat?c=' + ch9); wf9(m9, "document.querySelector('#chm') && document.querySelector('#chm').innerText.includes('حُذفت هذه الرسالة')")
+    ok('رسالة ستحذف 309' not in m9.inner_text('#chm') and int(sql("select count(*) from public.chat_post_versions where kind = 'delete' and body = 'رسالة ستحذف 309'")) == 1, 'chat (0309): the others see «حُذفت هذه الرسالة», the text is kept')
+    e9.click('#chup'); e9.wait_for_selector('#dlg [data-up="1"]'); e9.click('#dlg [data-up="1"]'); wf9(e9, "location.hash.startsWith('#/chat?c=') && !location.hash.endsWith('" + ch9 + "')")
+    ok(int(sql("select count(*) from public.chat_channels where company_id = '%s' and kind = 'dm' and members @> array['%s','%s']::uuid[]" % (c9, ue9, um9))) == 1, 'chat (0309): «رسالة للإدارة» opens the conversation with the manager')
+    # a circular with a required acknowledgement
+    go(g9, '#/announcements'); g9.wait_for_selector('#anncir'); g9.click('#anncir'); g9.fill('#dlg input[name=title]', 'تعميم الدوام 309'); g9.fill('#dlg textarea[name=body]', 'يبدأ الدوام الساعة الثامنة'); modal_ok(g9)
+    g9.wait_for_timeout(500); g9.keyboard.press('Escape')
+    ok(int(sql("select count(*) from public.company_announcements where company_id = '%s' and kind = 'circular' and no like 'CIR-%%' and requires_ack" % c9)) == 1, 'circulars (0309): published with a number and a required acknowledgement')
+    go(e9, '#/home'); e9.wait_for_selector('[data-annk]', timeout=8000); e9.click('[data-annk]'); e9.wait_for_timeout(700)
+    ok(int(sql("select count(*) from public.announcement_reads r join public.company_announcements a on a.id = r.announcement_id where a.company_id = '%s' and r.acked_at is not null" % c9)) == 1, 'circulars (0309): the employee acknowledges from the home page')
+    # the correspondence register
+    go(g9, '#/corr'); g9.wait_for_selector('#crin'); g9.click('#crin'); g9.fill('#dlg input[name=party]', 'وزارة التجارة'); g9.fill('#dlg input[name=subject]', 'طلب تحديث بيانات 309'); modal_ok(g9)
+    wf9(g9, "document.querySelector('#crl').innerText.includes('طلب تحديث بيانات 309')"); ok('IN-' in g9.inner_text('#crl'), 'correspondence (0309): an incoming item is registered with its number')
+    g9.click('#crout'); g9.fill('#dlg input[name=party]', 'وزارة التجارة'); g9.fill('#dlg input[name=subject]', 'رد 309'); g9.fill('#dlg textarea[name=body]', 'نفيدكم بأنه تم تحديث البيانات.'); modal_ok(g9)
+    wf9(g9, "document.querySelector('#crl').innerText.includes('رد 309')"); g9.locator('#crl tr', has_text='رد 309').first.click(); g9.wait_for_selector('#crsi'); g9.click('#crsi'); g9.wait_for_selector('#dlg input[name=n]'); g9.fill('#dlg input[name=n]', 'مالك المنشأة'); modal_ok(g9)
+    ok(int(sql("select count(*) from public.corr_items where company_id = '%s' and direction = 'out' and status = 'issued' and no like 'OUT-%%'" % c9)) == 1, 'correspondence (0309): the letter is signed and issued with the outgoing number')
+    # a repeated, private room booking
+    go(e9, '#/rooms'); e9.wait_for_selector('#rmb'); e9.click('#rmb'); e9.fill('#dlg input[name=t]', 'مراجعة سرية 309'); e9.fill('#dlg input[name=d]', str(ksa_today() + datetime.timedelta(days=2))); e9.select_option('#dlg select[name=ev]', 'week'); e9.fill('#dlg input[name=cnt]', '3'); e9.check('#dlg input[name=pv]'); modal_ok(e9)
+    ok(int(sql("select count(*) from public.room_bookings where company_id = '%s' and is_private and title = 'اجتماع خاص' and series_id is not null" % c9)) == 3, 'rooms (0309): three weekly dates, private')
+    # projects: the portfolio and the new tabs
+    sqlx("insert into public.parties(company_id, kind, name) values ('%s','customer','عميل 309')" % c9); cu9 = sql("select id from public.parties where company_id = '%s' and name = 'عميل 309'" % c9)
+    sqlx("insert into public.projects(company_id, no, name, party_id, billing, contract_value, cost_budget, department_id, start_date, due_date) values ('%s','P309','برج 309','%s','fixed',100000,60000,'%s',current_date - 30, current_date + 60)" % (c9, cu9, d9)); pj9 = sql("select id from public.projects where company_id = '%s' and name = 'برج 309'" % c9)
+    sqlx("insert into public.project_milestones(company_id, project_id, name, weight, bill_amount, start_date, end_date) values ('%s','%s','الهيكل',100,40000,current_date - 30,current_date + 60)" % (c9, pj9))
+    go(g9, '#/portfolio'); g9.wait_for_selector('#pfr'); ok('برج 309' in g9.inner_text('#pfr') and 'إدارة التشغيل 309' in g9.inner_text('#pfr'), 'projects (0309): the portfolio groups by department')
+    for t9 in ('budget', 'links', 'close', 'plan', 'gantt'):
+        go(g9, '#/projects/' + pj9 + '?t=' + t9); g9.wait_for_timeout(600); ok(g9.locator('#page .err').count() == 0 and g9.locator('#pbody').inner_text().strip() != '', 'projects (0309): the «%s» tab opens' % t9)
+    go(g9, '#/projects/' + pj9 + '?t=budget'); g9.wait_for_selector('#pbe'); g9.click('#pbe'); g9.fill('#dlg [data-bn="0"]', 'حديد'); g9.fill('#dlg [data-ba="0"]', '30000'); modal_ok(g9)
+    ok(float(sql("select cost_budget from public.projects where id = '%s'" % pj9)) == 30000, 'projects (0309): the budget lines become the cost budget')
+    ok(not g9.errors and not e9.errors and not m9.errors, 'admin and projects (0309): no page errors ' + '; '.join(g9.errors + e9.errors + m9.errors)[:600])
+    # every new screen fits a phone, in Arabic
+    hs9 = ['#/corr', '#/circulars', '#/svcjobs', '#/supplyreq', '#/secinc', '#/rooms', '#/visitors', '#/companydocs', '#/chat', '#/announcements', '#/portfolio', '#/lessons', '#/rdreport', '#/projects/' + pj9 + '?t=budget', '#/projects/' + pj9 + '?t=close', '#/projects/' + pj9 + '?t=links']
+    for p9, hs in ((g9, hs9), (e9, ['#/chat', '#/supplyreq', '#/secinc', '#/svcjobs', '#/circulars', '#/myvehicle', '#/rooms'])):
+        p9.set_viewport_size({'width': 390, 'height': 844}); bad9 = []
+        for h9 in hs:
+            go(p9, h9); p9.wait_for_timeout(500)
+            if not p9.evaluate("document.documentElement.scrollWidth <= innerWidth + 2") or p9.locator('#page .err').count(): bad9.append(h9)
+            if os.environ.get('SHOTS9'): p9.screenshot(path=os.path.join(os.environ['SHOTS9'], 'm_' + ('e_' if p9 is e9 else '') + re.sub(r'\W+', '_', h9)[:40] + '.png'), full_page=True)
+        ok(not bad9, 'admin and projects (0309): %d screens fit a phone %s' % (len(hs), bad9))
+        p9.set_viewport_size({'width': 1280, 'height': 900})
+    if os.environ.get('SHOTS9'):
+        for h9 in hs9:
+            go(g9, h9); g9.wait_for_timeout(600); g9.screenshot(path=os.path.join(os.environ['SHOTS9'], 'd_' + re.sub(r'\W+', '_', h9)[:40] + '.png'), full_page=True)
+    for p9 in (g9, e9, m9): p9.context.close()
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

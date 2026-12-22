@@ -172,14 +172,16 @@ async function projectHandoverTab(body, p) {
 }
 
 // the critical path under the timeline (tasks with a duration or dates; links from «تبدأ بعد انتهاء»)
-function cpmCard(tasks, p) {
+function cpmCard(tasks, p, off) {
+  const cal = (p.work_days || []).length ? { days: p.work_days, off: off || [] } : null;   // 0309: working days and the company's holidays
   const ts = tasks.filter(t => t.duration_days != null || (t.start_date && t.due_date)).map(t => ({ id: t.id, title: t.title,
-    dur: t.duration_days != null ? +t.duration_days : Math.round((new Date(t.due_date) - new Date(t.start_date)) / 864e5) + 1, deps: t.depends_on || [] }));
+    dur: t.duration_days != null ? +t.duration_days : Math.round((new Date(t.due_date) - new Date(t.start_date)) / 864e5) + 1, deps: t.depends_on || [], links: t.dep_links || {} }));
   if (ts.length < 2 || !ts.some(t => t.deps.length)) return `<div class="card"><h2>${esc(tr('المسار الحرج'))}</h2><p class="muted small">${esc(tr('أدخل مدة كل مهمة وما تبدأ بعده (من تعديل المهمة) ليُحسب المسار الحرج: سلسلة المهام التي يؤخر تأخر أي منها تسليم المشروع.'))}</p></div>`;
   let r; try { r = CPM.run(ts); } catch (e) { return `<div class="note">${esc(tr('هذا الربط يصنع دائرة بين المهام'))}</div>`; }
-  const start = p.start_date || today(), dt = CPM.dates(r, start, ts), byId = {}; ts.forEach(t => byId[t.id] = t);
-  return `<div class="card"><h2>${esc(tr('المسار الحرج'))} <span class="muted small num">${r.total} ${esc(tr('يوم'))} · ${esc(tr('ينتهي'))} ${fdate(CPM.addD(start, Math.max(r.total, 1) - 1))}</span></h2>
-    ${tbl([{ t: 'المهمة', h: k => (r.slack[k] === 0 ? '<b class="bad">' : '<span>') + esc(byId[k].title) + (r.slack[k] === 0 ? '</b>' : '</span>') }, { t: 'المدة', r: 1, h: k => `<span class="num">${byId[k].dur}</span>` },
+  const start = p.start_date || today(), dt = CPM.dates(r, start, ts, cal), byId = {}; ts.forEach(t => byId[t.id] = t);
+  const lk = k => Object.entries(byId[k].links).map(([d, l]) => byId[d] ? esc(byId[d].title) + ' ' + l.t + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : '') : '').filter(Boolean).join('، ');
+  return `<div class="card"><h2>${esc(tr('المسار الحرج'))} <span class="muted small num">${r.total} ${esc(tr(cal ? 'يوم عمل' : 'يوم'))} · ${esc(tr('ينتهي'))} ${fdate(CPM.finish(r, start, cal))}</span></h2>
+    ${tbl([{ t: 'المهمة', h: k => (r.slack[k] === 0 ? '<b class="bad">' : '<span>') + esc(byId[k].title) + (r.slack[k] === 0 ? '</b>' : '</span>') }, { t: 'المدة', r: 1, h: k => `<span class="num">${byId[k].dur}</span>` }, { t: 'الاعتماديات', h: k => `<span class="small num">${lk(k)}</span>` },
       { t: 'أبكر بداية', h: k => fdate(dt[k].start) }, { t: 'أبكر نهاية', h: k => fdate(dt[k].end) }, { t: 'أقصى تأخير مسموح (يوم)', r: 1, h: k => r.slack[k] === 0 ? `<span class="badge bad">${esc(tr('حرجة'))}</span>` : `<span class="num">${r.slack[k]}</span>` }], r.order)}
     <p class="muted small">${esc(tr('المهام الحرجة بالأحمر: أي تأخير فيها يؤخر نهاية المشروع بنفس المدة. المحسوب من بداية المشروع'))} ${fdate(start)}.</p></div>`;
 }

@@ -217,6 +217,8 @@ var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further
 {r('paylaw.js')}
 {r('salesplus.js')}
 {r('cpm.js')}
+{r('projpure.js')}
+{r('proj8.js')}
 {r('contracting.js')}
 {r('restaurant.js')}
 {r('calendar.js')}
@@ -253,6 +255,7 @@ var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further
 {r('finsales.js')}
 {r('ops.js')}
 {r('office.js')}
+{r('admin8.js')}
 {r('offline.js')}
 {r('whatif.js')}
 {r('predict.js')}

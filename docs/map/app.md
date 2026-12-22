@@ -39,7 +39,9 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/catalog` | purchx.js |
 | `#/changes` | office.js |
 | `#/chat` | extras5.js |
+| `#/chatreview` | extras5.js |
 | `#/cheques` | financemore.js |
+| `#/circulars` | admin8.js |
 | `#/clearance` | docs.js |
 | `#/closetasks` | fingaps.js |
 | `#/coa` | finance.js |
@@ -51,6 +53,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/compliance` | compliance.js |
 | `#/consignment` | ops.js |
 | `#/contractrev` | extras8.js |
+| `#/corr` | admin8.js |
 | `#/costcenters` | financeplus.js |
 | `#/costsplit` | payx.js |
 | `#/counts` | inventory.js |
@@ -148,6 +151,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/leavepol` | payx.js |
 | `#/leaveprov` | hr3.js |
 | `#/legal` | legalx.js |
+| `#/lessons` | proj8.js |
 | `#/letter` | docs.js |
 | `#/licenses` | hrx.js |
 | `#/loans` | hrgap2.js |
@@ -175,6 +179,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/myres` | gov.js |
 | `#/mytasks` | hrx.js |
 | `#/mytime` | projects.js |
+| `#/myvehicle` | admin8.js |
 | `#/netting` | fingaps.js |
 | `#/ninebox` | hr3.js |
 | `#/nitaqat` | hr.js |
@@ -210,6 +215,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/pip` | hrx.js |
 | `#/policies` | hrplus.js |
 | `#/porders` | purchase.js |
+| `#/portfolio` | proj8.js |
 | `#/pos` | pos.js |
 | `#/positions` | hrx.js |
 | `#/pplan` | purchx.js |
@@ -231,6 +237,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/quality7` | grc7.js |
 | `#/quotes` | sales.js |
 | `#/ratios` | extras3.js |
+| `#/rdreport` | proj8.js |
 | `#/receipts` | purchase.js |
 | `#/recruit` | talent.js |
 | `#/recruitabroad` | hrx.js |
@@ -258,6 +265,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/salaryreview` | hr3.js |
 | `#/sales` | finance.js |
 | `#/scenarios` | finsales.js |
+| `#/secinc` | admin8.js |
 | `#/serials` | modules.js |
 | `#/servcerts` | supplyv.js |
 | `#/sessions` | settings2.js |
@@ -274,10 +282,12 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/subscriptions` | finsales.js |
 | `#/succession` | extras3.js |
 | `#/supinbox` | spend.js |
+| `#/supplyreq` | admin8.js |
 | `#/support` | support.js |
 | `#/supqual` | purchx.js |
 | `#/supscore` | extras8.js |
 | `#/surveys` | engage.js |
+| `#/svcjobs` | admin8.js |
 | `#/tables` | restaurant.js |
 | `#/talentpool` | hrx.js |
 | `#/tax` | tax.js |
@@ -308,10 +318,11 @@ Screen routes → file. Search a name here, then open only that file.
 
 ## Top-level functions by file
 
+- **admin8.js**: admB, admDesk, admNav, admNavEmp, admNotifs, agSla, annShow, corrForm, corrOpen, corrPrint
 - **agreements.js**: agBadge, agCan, agForm, agLeft, agNotifs, agPeriodAmount, agT, partyFile
 - **analytics.js**: anChg, anCsv, anCsvCell, anEnd, anFlat, anFmt, anISO, anModel, anNm, anPng, anPreset, anQ, anSectionHtml, anTarget, anWord, dashBranches, dashGroup, dashKeys, dashSection, kpiTargetsDlg, ownerDash
 - **approvals.js**: AP_RN, apBadge, apMembers, apStep, apView, apprCatch
-- **archive.js**: coCan, coDocName, coExpiring, expBadge, expLeft, vehicleLog
+- **archive.js**: coCan, coDocName, coExpiring, expBadge, expLeft, vehicleHand, vehicleLog
 - **assistant.js**: aF, aT, aW, asAKP, asActs, asAnswer, asBridge, asCard, asCount, asDT, asData, asDo, asDocs, asFab, asHRD, asIndex, asIntent, asMiss, asMisses, asMsgHtml, asNav, asNo, asNums, asOtherCo, asQG, asQN, asScreen, asSearch, asSuggestions, assistantOpen
 - **assistant_engine.js**: AE
 - **attendance.js**: attDevice, attEdit, attMonth, attOn, attOpen, attSelfie, attSelfieNative, attSettings, attToday, bindClock, clockCard, dayName, holBranches, holPicked, lateCell, mins, monthEnd, shClock, shTime, shiftLibrary, shiftOpts, shiftPick, shiftRow, spanMin, teamOverlap
@@ -395,8 +406,10 @@ Screen routes → file. Search a name here, then open only that file.
 - **portal.js**: portalLinkDialog, portalToken, portalView
 - **pos.js**: posClose, posHeld, posHistory, posReceipt, posUid, posZ, vatByRate
 - **predict.js**: prAccuracy, prB, prBars, prCard, prDo, prFinance, prHR, prMod, prNotifs, prProjects, prSales, prScore, prSec, prStock
+- **proj8.js**: depEditor, depGet, msBillBind, msBillCol, prjBudgetTab, prjCloseTab, prjFormGet, prjFormX, prjLinksTab, prjTabX, prjTabsX, ragDot
 - **projects.js**: bindTsPending, empHourEst, evmBox, prjBadge, prjFlags, prjOffice, prjPct, prjPeople, progBar, projectForm, projectView, taskBadge, timeWeek, tsPendingTable
 - **projects2.js**: bindMsPick, coPublicView, coQty, coToken, projNotifs, projectChangesTab, projectClaimsTab, projectRisksTab, riskCls
+- **projpure.js**: PRG
 - **purchase.js**: certForm, grnView, poBadge, poBillCap, poForm, poLineName, poLookups, poSheet, poStock, poView, prClassify
 - **purchx.js**: committeeSheet, copyBtn, ibanMask, linkUrl, poChangeDialog, poExtra, pplanView, purchNotifs, pxPortalHead, pxTabs, rfqTenderPortal, rtsForm, rtsOpen, sqAppOpen, sqApps, sqDocs, sqIban, sqRisk, supBadge, supFile, supFileUp, supIbanField, supIbanOk, supIbanRequest, supPortalDialog, supPortalToken, supPortalView, supRegLinkDialog, supRegToken, supRegView, supStatusDialog, tenderAward, tenderBox, tenderMinutesPrint, tenderSetup
 - **qr.js**: QR, zatcaQr, zatcaTime

@@ -46,5 +46,29 @@ for (let n = 0; n < 300 && good; n++) {
 }
 ok(good, 'random networks: no negative slack, every link respected, a critical chain from day 0 to the end');
 
+
+// 0309: the four dependency types with lags (worked by hand)
+{ const r = CPM.run([{ id: 'A', dur: 5 }, { id: 'B', dur: 3, deps: ['A'], links: { A: { t: 'SS', lag: 2 } } }]);
+  ok(r.es.B === 2 && r.ef.B === 5 && r.total === 5 && r.slack.A === 0 && r.slack.B === 0, 'start-to-start + 2: B starts two days after A starts', r); }
+{ const r = CPM.run([{ id: 'A', dur: 4 }, { id: 'B', dur: 2, deps: ['A'], links: { A: { t: 'FF', lag: 1 } } }]);
+  ok(r.es.B === 3 && r.ef.B === 5 && r.lf.A === 4 && r.slack.A === 0, 'finish-to-finish + 1: B ends a day after A ends', r); }
+{ const r = CPM.run([{ id: 'A', dur: 3 }, { id: 'B', dur: 2, deps: ['A'], links: { A: { t: 'SF', lag: 4 } } }]);
+  ok(r.es.B === 2 && r.ef.B === 4 && r.total === 4 && r.lf.A === 3 && r.slack.B === 0, 'start-to-finish + 4: B ends four days after A starts', r); }
+{ const r = CPM.run([{ id: 'A', dur: 5 }, { id: 'B', dur: 3, deps: ['A'], links: { A: { t: 'FS', lag: -2 } } }]);
+  ok(r.es.B === 3 && r.total === 6, 'a lead (−2) overlaps the tasks', r); }
+{ const r = CPM.run([{ id: 'A', dur: 2 }, { id: 'B', dur: 3, deps: ['A'], links: { A: { t: 'SS', lag: -3 } } }]);
+  ok(r.es.B === 0 && r.total === 3 && r.slack.A === 1, 'no task starts before the project; the shorter one may slip', r); }
+{ const r = CPM.run([{ id: 'A', dur: 2 }, { id: 'B', dur: 1, deps: ['A'], links: { A: { t: 'XX', lag: 0 } } }]);
+  ok(r.es.B === 2, 'an unknown type counts as finish-to-start', r); }
+{ const r = CPM.run([{ id: 'A', dur: 4 }, { id: 'B', dur: 6 }, { id: 'C', dur: 2, deps: ['A', 'B'], links: { A: { t: 'FS', lag: 3 }, B: { t: 'SS', lag: 1 } } }]);
+  ok(r.es.C === 7 && r.total === 9 && JSON.stringify(r.critical.slice().sort()) === '["A","C"]' && r.slack.B === 3, 'mixed links: the binding one sets the start and the critical path', r); }
+// working days: Sunday to Thursday, 8 Dec a holiday; 6 Dec 2026 is a Sunday
+{ const cal = { days: [0, 1, 2, 3, 4], off: ['2026-12-08'] };
+  ok(CPM.workDay('2026-12-06', 0, cal) === '2026-12-06' && CPM.workDay('2026-12-06', 2, cal) === '2026-12-09' && CPM.workDay('2026-12-06', 4, cal) === '2026-12-13', 'working days skip the weekend and the holiday');
+  ok(CPM.workDay('2026-12-11', 0, cal) === '2026-12-13', 'a start on Friday moves to Sunday');
+  ok(CPM.workDay('2026-12-31', 1, cal) === '2027-01-03', 'working days cross the year (31 Dec is a Thursday)');
+  const T2 = [{ id: 'A', dur: 3 }, { id: 'B', dur: 2, deps: ['A'] }], r = CPM.run(T2), d2 = CPM.dates(r, '2026-12-06', T2, cal);
+  ok(d2.A.start === '2026-12-06' && d2.A.end === '2026-12-09' && d2.B.start === '2026-12-10' && d2.B.end === '2026-12-13' && CPM.finish(r, '2026-12-06', cal) === '2026-12-13', 'a plan in working days', d2);
+  ok(CPM.dates(r, '2026-12-06', T2).B.end === '2026-12-10', 'without a calendar the days stay calendar days'); }
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

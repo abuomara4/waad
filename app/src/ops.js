@@ -41,6 +41,14 @@ VIEWS['#/consignment'] = async page => {
 };
 
 /* ----- 17. preventive maintenance ----- */
+// 0309: ready inspection templates — Labor Law Art. 125 (fire prevention, escape exits usable at all times), Art. 142 (a first-aid cabinet),
+// Art. 122 (safety instructions posted in Arabic and a language the workers understand) per site/kb/labor_law.json. How often to inspect
+// is the company's choice (the law sets no interval); 30 days is only the starting value.
+const MT_SAFE = {
+  ext: { t: 'فحص طفايات الحريق', eq: 'طفايات الحريق', every: 30, cl: ['مؤشر الضغط في المنطقة الخضراء', 'مسمار الأمان والختم سليمان', 'الطفاية في مكانها وظاهرة وغير معاقة', 'لا تلف في الأسطوانة أو الخرطوم', 'بطاقة آخر صيانة معتمدة سارية'] },
+  exits: { t: 'فحص مخارج الطوارئ وإنارتها', eq: 'مخارج الطوارئ', every: 30, cl: ['المخارج ومسارات الإخلاء غير معاقة', 'أبواب الطوارئ تفتح بسهولة', 'لوحات الخروج مضاءة', 'إنارة الطوارئ تعمل', 'مخطط الإخلاء ونقطة التجمع معلقان'] },
+  firstaid: { t: 'فحص خزانة الإسعافات الأولية', eq: 'خزانة الإسعافات الأولية', every: 30, cl: ['المحتويات كاملة حسب القائمة', 'لا مواد منتهية الصلاحية', 'الخزانة نظيفة وفي مكان معروف', 'اسم المسعف ورقمه معلقان'] },
+  signs: { t: 'فحص لوحات تعليمات السلامة', eq: 'تعليمات السلامة', every: 90, cl: ['تعليمات السلامة معلقة في مكان ظاهر', 'بالعربية وبلغة يفهمها العمال', 'تعليمات منع الحريق معلقة'] } };
 VIEWS['#/maintenance'] = async page => {
   const mgr = has('owner', 'admin', 'finance') || can('stock') || can('je');
   const [plans, logs, assets, vehs, em] = await Promise.all([db.get('maint_plans', { company_id: 'eq.' + S.cid, order: 'next_due' }), db.get('maint_logs', { company_id: 'eq.' + S.cid, order: 'done_on.desc', limit: 100 }),
@@ -53,7 +61,7 @@ VIEWS['#/maintenance'] = async page => {
       { t: 'الموعد التالي', h: p => `${fdate(p.next_due)} ${due(p)}` }, { t: 'المسؤول', h: p => esc((em[p.assignee_id] || {}).full_name || '—') }, { t: '', h: p => `<button class="btn sm pri" data-mpd="${p.id}">${esc(tr('تم التنفيذ'))}</button>` }], plans, { empty: 'لا توجد خطط صيانة', onRow: mgr })}</div>
     <div class="card"><h2>${esc(tr('سجل التنفيذ'))}</h2>${tbl([{ t: 'التاريخ', h: l => fdate(l.done_on) }, { t: 'الخطة', h: l => esc((plans.find(p => p.id === l.plan_id) || {}).title || '') }, { t: 'التكلفة', r: 1, h: l => money(l.cost) }, { t: 'ملاحظة', h: l => `<span class="small" data-nt>${esc(l.note || '')}</span>` }], logs, { empty: 'لا يوجد تنفيذ مسجل' })}</div>`;
   const form = p => { const live = Object.values(em).filter(e => !e.end_date || e.end_date >= td), kind = !p ? 'equipment' : p.asset_id ? 'asset' : p.vehicle_id ? 'vehicle' : 'equipment';
-    const d = modal(p ? tr('تعديل خطة الصيانة') : tr('خطة صيانة جديدة'), `<div class="fg">${field('العنوان', inp('t', p && p.title, 'required maxlength="120" placeholder="' + esc(tr('صيانة المكيفات الدورية')) + '"'), 'wide')}
+    const d = modal(p ? tr('تعديل خطة الصيانة') : tr('خطة صيانة جديدة'), `<div class="fg">${p ? '' : field('قالب جاهز للسلامة', `<select id="mptp"><option value="">—</option>${Object.entries(MT_SAFE).map(([k, x]) => opt(k, tr(x.t))).join('')}</select>`, 'wide')}${field('العنوان', inp('t', p && p.title, 'required maxlength="120" placeholder="' + esc(tr('صيانة المكيفات الدورية')) + '"'), 'wide')}
       ${field('على', `<select name="k" id="mpk">${opt('equipment', tr('معدّة'), kind)}${assets.length ? opt('asset', tr('أصل ثابت'), kind) : ''}${vehs.length ? opt('vehicle', tr('سيارة'), kind) : ''}</select>`)}
       <div data-mk="equipment">${field('اسم المعدّة', inp('eq', p && p.equipment, 'maxlength="120"'))}</div><div data-mk="asset">${field('الأصل', `<select name="a">${assets.map(a => opt(a.id, am[a.id], p ? p.asset_id || '' : '')).join('')}</select>`)}</div>
       <div data-mk="vehicle">${field('السيارة', `<select name="v">${vehs.map(v => opt(v.id, vm[v.id], p ? p.vehicle_id || '' : '')).join('')}</select>`)}</div>
@@ -63,7 +71,9 @@ VIEWS['#/maintenance'] = async page => {
       <label class="row small" style="gap:6px"><input type="checkbox" name="ac" style="width:auto" ${!p || p.active ? 'checked' : ''}> ${esc(tr('مفعّلة'))}</label></div>`,
       { onOk: async f => { await db.rpc('maint_save', { p_company: S.cid, p_id: p ? p.id : null, p: { title: f.t, equipment: f.k === 'equipment' ? f.eq : '', asset: f.k === 'asset' ? f.a : '', vehicle: f.k === 'vehicle' ? f.v : '', every: +f.ev, next: f.nx, assignee: f.as || '',
         checklist: (f.cl || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 30), active: !!f.ac } }); route(); } });
-    const sw = () => $$('[data-mk]', d).forEach(x => x.hidden = x.dataset.mk !== $('#mpk', d).value); $('#mpk', d).onchange = sw; sw(); };
+    const sw = () => $$('[data-mk]', d).forEach(x => x.hidden = x.dataset.mk !== $('#mpk', d).value); $('#mpk', d).onchange = sw; sw();
+    if ($('#mptp', d)) $('#mptp', d).onchange = e => { const x = MT_SAFE[e.target.value]; if (!x) return; const F = $('#mform', d);   // 0309: fire-safety and first-aid inspections
+      F.t.value = tr(x.t); F.k.value = 'equipment'; sw(); F.eq.value = tr(x.eq); F.ev.value = x.every; F.cl.value = x.cl.map(c => tr(c)).join('\n'); }; };
   if ($('#mpn', page)) $('#mpn', page).onclick = () => form(null);
   if (mgr) bindRows($('#mpt', page), plans, p => form(p));
   $$('[data-mpd]', page).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const p = plans.find(x => x.id === b.dataset.mpd);

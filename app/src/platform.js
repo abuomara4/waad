@@ -221,18 +221,21 @@ function subForm(c) {
 function approveForm(c, st) {
   const d = modal(tr('قبول المنشأة') + ': ' + c.name, `<p class="muted small" style="margin-top:0" dir="ltr">${esc(c.owner_email || '')} · <span class="num">${esc(String(c.created_at).slice(0, 10))}</span></p>
     <div class="fg">${field('القبول كـ', `<select name="status">${opt('trial', tr('تجربة'), 'trial')}${opt('active', tr('اشتراك'), '')}</select>`)}
-      ${field('المدة بالأيام (فارغ = بدون نهاية)', `<input name="days" type="number" min="1" max="3660" value="${esc(st && st.default_trial_days || 14)}">`)}</div>
+      ${field('المدة بالأيام (فارغ = بدون نهاية)', `<input name="days" type="number" min="1" max="3660" value="${esc(st && st.default_trial_days || 14)}">`)}
+      <div id="apl">${field('الباقة (مطلوبة للاشتراك)', `<select name="plan"><option value="">—</option></select>`)}</div></div>
     <div class="card" style="margin-top:12px;padding:10px 12px"><b>${esc(tr('العقد الورقي'))}</b> <span class="small muted">${esc(tr('اختياري: تقدر تسجله الآن أو لاحقا من صفحة المنشأة'))}</span>
       ${pcFields(null)}</div>
     <div class="card" style="margin-top:12px;padding:10px 12px"><b>${esc(tr('التواصل مع المالك'))}</b>
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${mailBtns(c.owner_email, 'وعد: ' + c.name)}</div></div>`, {
     ok: 'قبول', wide: true, onOk: async f => {
       if (f.contract_no) await pcSave(c, null, f, d);   // the contract first: if it is refused nothing is approved yet
-      await db.rpc('platform_approve', { p_company: c.company_id, p_status: f.status, p_days: f.days ? +f.days : null });
+      if (f.status === 'active' && !f.plan) throw new Error(tr('اختر الباقة قبل قبول الاشتراك'));   // 0309: without one every department opened
+      await db.rpc('platform_approve', { p_company: c.company_id, p_status: f.status, p_days: f.days ? +f.days : null, p_plan: f.plan || null });
       toast(tr('تم القبول')); platformView();
     } });
   bindCopy(d);
   d.querySelector('[name=status]').onchange = e => { d.querySelector('[name=days]').value = e.target.value === 'trial' ? (st && st.default_trial_days || 14) : 30; };
+  db.rpc('platform_plans_list').then(pl => { const s = d.querySelector('[name=plan]'); if (s) s.innerHTML = `<option value="">—</option>` + (pl || []).filter(x => x.active !== false && !x.legacy).map(x => opt(x.id, x.name)).join(''); }).catch(() => {});
   d.querySelector('[name=ends_on]').onchange = e => { const n = daysLeft(e.target.value); if (n > 0) d.querySelector('[name=days]').value = n + 1; };   // the subscription follows the contract
 }
 

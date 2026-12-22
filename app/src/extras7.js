@@ -137,7 +137,7 @@ const SAFE_KIND = { injury: 'إصابة عمل', near_miss: 'حادث وشيك �
 const SAFE_SEV = { first_aid: 'إسعافات أولية', medical: 'علاج طبي', lost_time: 'انقطاع عن العمل', serious: 'إصابة جسيمة' };
 VIEWS['#/safety'] = async page => {
   if (!(isHR() || (typeof hrCan === 'function' && hrCan('hr_emp')))) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
-  const [inc, ppe, em] = await Promise.all([db.get('safety_incidents', { company_id: 'eq.' + S.cid, order: 'occurred_on.desc' }), db.get('ppe_issues', { company_id: 'eq.' + S.cid, order: 'issued_on.desc' }), employeesMap()]);
+  const [inc, ppe, em, pj9] = await Promise.all([db.get('safety_incidents', { company_id: 'eq.' + S.cid, order: 'occurred_on.desc' }), db.get('ppe_issues', { company_id: 'eq.' + S.cid, order: 'issued_on.desc' }), employeesMap(), db.rpc('proj_pick', { p_company: S.cid }).catch(() => [])]);
   const now = today(), y = now.slice(0, 4), en = id => (em[id] || {}).full_name || '';
   const hurt = inc.filter(i => i.kind === 'injury' || i.kind === 'illness'), lastHurt = hurt[0] && hurt[0].occurred_on;
   const free = lastHurt ? Math.round((new Date(now) - new Date(lastHurt)) / 864e5) : null;
@@ -162,7 +162,7 @@ VIEWS['#/safety'] = async page => {
       ${field('الشدة', `<select name="sev">${Object.entries(SAFE_SEV).map(([k, v]) => opt(k, tr(v), i ? i.severity : 'first_aid')).join('')}</select>`)}
       ${field('التاريخ', `<input name="on" type="date" max="${now}" value="${i ? i.occurred_on : now}" required>`)}${field('المكان', inp('place', i ? i.place || '' : '', 'maxlength="200"'))}
       ${field('الموظف المصاب', `<select name="emp"><option value="">${esc(tr('لا أحد'))}</option>${staff.concat(i && i.employee_id && !staff.find(e => e.id === i.employee_id) && em[i.employee_id] ? [em[i.employee_id]] : []).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', i ? i.employee_id : '')).join('')}</select>`)}
-      ${field('أيام العمل الضائعة', inp('days', i ? i.days_lost : 0, 'type="number" min="0"'))}
+      ${field('أيام العمل الضائعة', inp('days', i ? i.days_lost : 0, 'type="number" min="0"'))}${pj9.length ? field('المشروع (موقع العمل)', `<select name="pj"><option value="">—</option>${pj9.map(x => opt(x.id, x.no + ' · ' + x.name, i ? i.project_id || '' : '')).join('')}</select>`) : ''}
       ${field('ماذا حدث', `<textarea name="desc" maxlength="2000" required rows="3">${esc(i ? i.description : '')}</textarea>`, 'wide')}
       ${field('السبب', `<textarea name="cause" maxlength="1000" rows="2">${esc(i ? i.cause || '' : '')}</textarea>`, 'wide')}
       ${field('الإجراء التصحيحي', `<textarea name="act" maxlength="1000" rows="2">${esc(i ? i.action || '' : '')}</textarea>`, 'wide')}
@@ -176,6 +176,7 @@ VIEWS['#/safety'] = async page => {
     async f => { if ((f.desc || '').length < 3) throw new Error(tr('اكتب ماذا حدث'));
       const row = { kind: f.kind, severity: f.sev, occurred_on: f.on, place: blank(f.place), employee_id: f.emp || null, days_lost: Math.max(0, Math.floor(n0(f.days))), description: f.desc,
         cause: blank(f.cause), action: blank(f.act), action_owner: blank(f.own), action_due: blank(f.due), told_employer_on: blank(f.told), gosi_reported_on: blank(f.gosi) };
+      if (f.pj !== undefined) row.project_id = blank(f.pj);   // 0309: the project's site
       if (i && f.oc !== undefined) Object.assign(row, { treat_from: blank(f.tf), treat_to: blank(f.tt), treat_place: blank(f.tp), treat_cost: f.tc === '' ? null : +f.tc, outcome: blank(f.oc), disability_pct: f.dp === '' ? null : +f.dp, comp_by: blank(f.cb), comp_paid: f.cp === '' ? null : +f.cp, comp_paid_on: blank(f.co) });
       if (i) { row.status = f.st; row.closed_on = f.st === 'closed' ? (i.closed_on || now) : null; await db.upd('safety_incidents', { id: 'eq.' + i.id }, row); }
       else await db.ins('safety_incidents', Object.assign(row, { company_id: S.cid })); }, { wide: true });

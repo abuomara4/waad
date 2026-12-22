@@ -2601,9 +2601,11 @@ select public.platform_approve(:'cpend', 'trial', 7);
 reset role;
 select t.ok((select status = 'trial' and trial_ends = current_date + 7 from public.company_subscriptions where company_id = :'cpend') and public.module_on(:'cpend', 'hr'), 'approved as a 7-day trial: open until the last day');
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
-select public.platform_approve(:'cpend', 'active', 30);
+reset role; select id as pl_asas from public.platform_plans where tier = 'asas' and not legacy and active limit 1 \gset
+set role authenticated;
+select public.platform_approve(:'cpend', 'active', 30, :'pl_asas');   -- 0309: with its plan
 reset role;
-select t.ok((select status = 'active' and sub_ends = current_date + 30 and trial_ends is null and plan = 'اشتراك' from public.company_subscriptions where company_id = :'cpend'), 'approved as a 30-day subscription');
+select t.ok((select status = 'active' and sub_ends = current_date + 30 and trial_ends is null and plan = 'أساس' and plan_id is not null from public.company_subscriptions where company_id = :'cpend'), 'approved as a 30-day subscription (0309: with its plan)');
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
 select public.platform_set_subscription(:'cpend', 'اشتراك', array['hr'], 'active', null, null, null, current_date - 1);
 reset role;
@@ -14984,6 +14986,431 @@ select t.two('two at once (0308): the last units leave once, a sale against a tr
 select t.ok(t.wq(:'irc', :'w1') = 0 and t.wq(:'irc', :'w2') = 3 and t.sv(:'irc') = (select sum(value) from public.stock_moves where item_id = :'irc') and (select received = 5 from public.purchase_order_lines where id = :'prl'::bigint), 'two at once (0308): the quantities add up afterwards');
 drop extension dblink;
 drop function t.two(text, text, text, text, text, text);
+
+-- ===== 0309: administrative services, internal communication, projects =====
+reset role; select set_config('request.jwt.claim.sub', '', false); select set_config('request.jwt.claims', '', false);
+insert into auth.users(id, email) select ('00000000-0000-0000-0309-0000000000' || lpad(g::text, 2, '0'))::uuid, 's309-' || g || '@test' from generate_series(1, 16) g;
+\set o9 '00000000-0000-0000-0309-000000000001'
+\set a9 '00000000-0000-0000-0309-000000000002'
+\set h9 '00000000-0000-0000-0309-000000000003'
+\set e9 '00000000-0000-0000-0309-000000000004'
+\set r9 '00000000-0000-0000-0309-000000000005'
+\set g9 '00000000-0000-0000-0309-000000000006'
+\set k9 '00000000-0000-0000-0309-000000000007'
+\set d9 '00000000-0000-0000-0309-000000000008'
+\set s9 '00000000-0000-0000-0309-000000000009'
+\set p9 '00000000-0000-0000-0309-000000000010'
+\set x9 '00000000-0000-0000-0309-000000000011'
+\set l9 '00000000-0000-0000-0309-000000000012'
+\set pa9 '00000000-0000-0000-0000-0000000000a1'
+select set_config('request.jwt.claim.sub', :'x9', false); set role authenticated; select public.create_company('منشأة دخيلة 0309') as cx9 \gset
+reset role; select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+select public.create_company('منشأة اختبار 0309', '300000000309003', '1010309000') as c9 \gset
+reset role;
+insert into public.branches(company_id, code, name) values (:'c9', 'BA9', 'فرع الرياض 309') returning id as ba9 \gset
+insert into public.branches(company_id, code, name) values (:'c9', 'BB9', 'فرع جدة 309') returning id as bb9 \gset
+insert into public.departments(company_id, name) values (:'c9', 'إدارة التشغيل 309') returning id as da9 \gset
+insert into public.departments(company_id, name) values (:'c9', 'إدارة المبيعات 309') returning id as db9 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport, department_id, branch_id) values (:'c9', 'G1', 'المدير التنفيذي 309', 'رئيس تنفيذي', '2020-01-01', 30000, 0, 0, :'da9', :'ba9') returning id as eg9 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport, department_id, branch_id, manager_id) values (:'c9', 'R1', 'مدير التشغيل 309', 'مدير', '2021-01-01', 15000, 0, 0, :'da9', :'ba9', :'eg9') returning id as er9 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport, department_id, branch_id, manager_id) values (:'c9', 'E1', 'موظف التشغيل 309', 'فني', '2023-01-01', 6000, 0, 0, :'da9', :'ba9', :'er9') returning id as em9 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport, department_id, branch_id) values (:'c9', 'K1', 'موظف جدة 309', 'مندوب', '2023-01-01', 6000, 0, 0, :'db9', :'bb9') returning id as ek9 \gset
+update public.departments set head_id = :'er9' where id = :'da9';
+insert into public.members(company_id, user_id, role, employee_id) values (:'c9', :'a9', 'admin', null), (:'c9', :'h9', 'hr', null), (:'c9', :'e9', 'employee', :'em9'), (:'c9', :'r9', 'employee', :'er9'),
+  (:'c9', :'g9', 'employee', :'eg9'), (:'c9', :'k9', 'employee', :'ek9'), (:'c9', :'s9', 'storekeeper', null), (:'c9', :'p9', 'accountant', null), (:'c9', :'l9', 'employee', null);
+insert into public.members(company_id, user_id, role, branches) values (:'c9', :'d9', 'employee', array[:'ba9']::uuid[]);
+insert into public.member_perms(company_id, user_id, perm) select :'c9', u::uuid, p from (values (:'d9','hr_cdocs'), (:'s9','stock'), (:'s9','stockadj'), (:'s9','items'), (:'p9','proj'), (:'l9','sales')) v(u, p);
+insert into public.parties(company_id, kind, name) values (:'c9', 'customer', 'عميل المشاريع 309') returning id as cu9 \gset
+insert into public.parties(company_id, kind, name) values (:'c9', 'supplier', 'شركة النظافة 309') returning id as sp9 \gset
+
+-- 0. a paying subscription is approved with its plan
+update public.company_subscriptions set status = 'pending', plan_id = null where company_id = :'cx9';
+select id as pl_numow from public.platform_plans where tier = 'numow' and not legacy and active limit 1 \gset
+select set_config('request.jwt.claim.sub', :'pa9', false); set role authenticated;
+select t.err($$select public.platform_approve('$$ || :'cx9' || $$', 'active', 30)$$, 'اختر الباقة', 'plans (0309): no paying subscription without its plan (it opened every department)');
+select t.err($$select public.platform_approve('$$ || :'cx9' || $$', 'active', 30, null)$$, 'اختر الباقة', 'plans (0309): ... through either form');
+select public.platform_approve(:'cx9', 'active', 30, :'pl_numow');
+reset role;
+select t.ok((select status = 'active' and plan_id is not null and plan = 'نمو' from public.company_subscriptions where company_id = :'cx9') and public.tier_ok(:'cx9', 'numow') and not public.tier_ok(:'cx9', 'riyada'), 'plans (0309): ... and gets that plan''s departments only');
+update public.company_subscriptions set status = 'trial', plan_id = null where company_id = :'cx9';
+
+-- 1. the chat keeps its record
+select set_config('request.jwt.claim.sub', :'e9', false); set role authenticated;
+select t.err($$insert into public.chat_channels(company_id, kind, name, created_by) values ('$$ || :'c9' || $$', 'channel', 'قناة موظف', '$$ || :'e9' || $$')$$, 'row-level security', 'chat (0309): a plain employee does not open a company-wide channel');
+reset role; select set_config('request.jwt.claim.sub', :'r9', false); set role authenticated;
+insert into public.chat_channels(company_id, kind, name, created_by) values (:'c9', 'channel', 'التشغيل العام 309', :'r9') returning id as ch9 \gset
+reset role; select set_config('request.jwt.claim.sub', :'e9', false); set role authenticated;
+insert into public.chat_posts(channel_id, company_id, body, mentions) values (:'ch9', :'c9', 'النص الأصلي 309', array[:'r9', :'x9']::uuid[]) returning id as cp9 \gset
+select t.ok((select mentions = array[:'r9']::uuid[] from public.chat_posts where id = :'cp9'), 'chat (0309): only people of the company are mentioned, never oneself');
+select public.chat_post_edit(:'cp9', 'النص المعدل 309');
+select public.chat_post_delete(:'cp9');
+select t.err($$delete from public.chat_posts where id = $$ || :'cp9', 'permission denied', 'chat (0309): a message is not erased from the screen''s side');
+reset role;
+select t.err($$delete from public.chat_posts where id = $$ || :'cp9', 'لا تُحذف', 'chat (0309): ... nor past the screen''s rules');
+select t.err($$delete from public.chat_channels where id = '$$ || :'ch9' || $$'$$, 'لا تُحذف', 'chat (0309): a channel is not deleted with its messages');
+select set_config('request.jwt.claim.sub', :'r9', false); set role authenticated;
+select t.ok((select body = '' and deleted_at is not null and edited_at is not null from public.chat_posts where id = :'cp9'), 'chat (0309): the others see a deleted message, not its text');
+select t.err($$select * from public.chat_post_versions$$, 'permission denied', 'chat (0309): ... nor its versions');
+select t.ok(jsonb_array_length(public.chat_mentions(:'c9')) = 0, 'chat (0309): a deleted mention no longer calls');
+insert into public.chat_posts(channel_id, company_id, body, reply_to, mentions) values (:'ch9', :'c9', 'رد المدير 309', :'cp9', array[:'e9']::uuid[]) returning id as cp9b \gset
+reset role; select set_config('request.jwt.claim.sub', :'e9', false); set role authenticated;
+select t.ok((select (x->>'post')::bigint = :'cp9b' from jsonb_array_elements(public.chat_mentions(:'c9')) x limit 1), 'chat (0309): a mention reaches the bell');
+select t.ok((select count(*) = 1 from public.chat_since(:'ch9', :'cp9b'::bigint - 1, null)) and (select count(*) = 1 and min(id) = :'cp9'::bigint from public.chat_since(:'ch9', :'cp9b', now() - interval '1 hour')), 'chat (0309): the screen asks only for new and changed messages');
+select t.err($$select public.chat_post_edit($$ || :'cp9b' || $$, 'تعديل غيري')$$, 'كاتبها', 'chat (0309): one edits only one''s own message');
+-- a one-to-one stays between the two
+select public.chat_dm(:'c9', :'k9') as dm9 \gset
+insert into public.chat_posts(channel_id, company_id, body) values (:'dm9', :'c9', 'سر خاص 309') returning id as dp9 \gset
+select public.chat_post_edit(:'dp9', 'سر خاص معدل 309');
+reset role; select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.chat_posts where channel_id = :'dm9') and (select count(*) = 0 from public.chat_channels where id = :'dm9'), 'chat (0309): the owner does not read one-to-one chats');
+select t.err($$select public.chat_kept($$ || :'cp9' || $$, 'تحقيق رقم 15 بقرار المدير')$$, '42501|مصرح', 'chat (0309): the kept text is closed while the company has not turned the review on');
+select public.chat_review_set(:'c9', true, array[:'h9', :'x9']::uuid[]);
+select t.ok((select chat_reviewers = array[:'h9']::uuid[] from public.companies where id = :'c9'), 'chat (0309): reviewers are people of the company');
+select t.err($$select public.chat_kept($$ || :'cp9' || $$, 'لماذا')$$, 'سبب', 'chat (0309): a reading needs its reason');
+select t.ok((select x->'versions'->0->>'body' = 'النص الأصلي 309' and x->'versions'->1->>'body' = 'النص المعدل 309' and x->'versions'->1->>'kind' = 'delete' and x->>'now' = '' from (select public.chat_kept(:'cp9', 'تحقيق رقم 15 بقرار المدير') x) z),
+  'chat (0309): the owner reads the original and the edit of a deleted message');
+reset role;
+select t.ok((select count(*) = 1 from public.chat_review_log where post_id = :'cp9' and reason like 'تحقيق%' and by_name is not null), 'chat (0309): each reading is written down with its reason');
+set role authenticated;
+select t.err($$delete from public.chat_review_log$$, 'permission denied', 'chat (0309): the reading trail is not erased');
+reset role; select set_config('request.jwt.claim.sub', :'h9', false); set role authenticated;
+select t.ok((select jsonb_array_length(x->'versions') = 1 from (select public.chat_kept(:'dp9', 'شكوى رسمية رقم 22 للتحقيق') x) z), 'chat (0309): the person the owner named reads too');
+select t.ok(jsonb_array_length(public.chat_review_trail(:'c9')) = 2, 'chat (0309): ... and sees the trail of readings');
+reset role; select set_config('request.jwt.claim.sub', :'a9', false); set role authenticated;
+select t.err($$select public.chat_kept($$ || :'cp9' || $$, 'تحقيق رقم 15 بقرار المدير')$$, '42501|مصرح', 'chat (0309): an admin not named does not read kept texts');
+select t.err($$select public.chat_changed('$$ || :'c9' || $$')$$, '42501|مصرح', 'chat (0309): ... nor the list of changed messages');
+reset role; select set_config('request.jwt.claim.sub', :'pa9', false); set role authenticated;
+select t.err($$select public.chat_kept($$ || :'cp9' || $$, 'تحقيق رقم 15 بقرار المدير')$$, '42501|مصرح', 'chat (0309): the platform admin never reads them');
+reset role;
+select t.ok(not exists(select 1 from public.audit_log where company_id = :'c9' and (data::text like '%سر خاص%' or data::text like '%النص الأصلي 309%' or data::text like '%النص المعدل 309%')), 'chat (0309): the change log carries no chat text');
+select set_config('request.jwt.claim.sub', :'o9', false);
+select t.ok((select x->'tables'->'chat_post_versions' = '[]'::jsonb and x->'tables'->'chat_review_log' = '[]'::jsonb and not (x->'tables'->'chat_posts')::text like '%سر خاص%'
+    and not exists(select 1 from jsonb_array_elements(x->'tables'->'chat_channels') c where c->>'kind' <> 'channel') from (select public.company_export_data(:'c9', false) x) z),
+  'chat (0309): the company''s export holds the company-wide channels only');
+-- archived and announcement channels
+select set_config('request.jwt.claim.sub', :'r9', false); set role authenticated;
+select public.chat_channel_archive(:'ch9');
+reset role; select set_config('request.jwt.claim.sub', :'e9', false); set role authenticated;
+select t.err($$insert into public.chat_posts(channel_id, company_id, body) values ('$$ || :'ch9' || $$', '$$ || :'c9' || $$', 'بعد الأرشفة')$$, 'row-level security', 'chat (0309): an archived channel is read-only');
+select t.ok((select count(*) = 2 from public.chat_posts where channel_id = :'ch9'), 'chat (0309): ... and still readable');
+reset role; select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+insert into public.chat_channels(company_id, kind, name, created_by, post_by) values (:'c9', 'channel', 'رسائل الرئيس 309', :'o9', 'admins') returning id as chr9 \gset
+insert into public.chat_posts(channel_id, company_id, body) values (:'chr9', :'c9', 'كلمة الرئيس 309');
+reset role; select set_config('request.jwt.claim.sub', :'e9', false); set role authenticated;
+select t.err($$insert into public.chat_posts(channel_id, company_id, body) values ('$$ || :'chr9' || $$', '$$ || :'c9' || $$', 'رد موظف')$$, 'row-level security', 'chat (0309): an announcement channel takes posts from its makers only');
+select t.err($$insert into public.chat_posts(channel_id, company_id, body, reply_to) values ('$$ || :'dm9' || $$', '$$ || :'c9' || $$', 'رد في مكان آخر', $$ || :'cp9b' || $$)$$, 'نفس المحادثة', 'chat (0309): a reply stays in its conversation');
+-- up the line
+select t.ok((select jsonb_array_length(x->'up') = 2 and x->>'rule' = 'copy' from (select public.chat_up_people(:'c9') x) z), 'chat (0309): the employee sees his manager and the manager''s manager');
+select public.chat_up(:'c9', 1) as up1 \gset
+select t.ok((select kind = 'dm' and members @> array[:'e9', :'r9']::uuid[] from public.chat_channels where id = :'up1'), 'chat (0309): a message to the direct manager');
+select public.chat_up(:'c9', 2) as up2 \gset
+select t.ok((select kind = 'group' and members @> array[:'e9', :'r9', :'g9']::uuid[] from public.chat_channels where id = :'up2'), 'chat (0309): to the manager''s manager with the manager in copy');
+reset role; update public.companies set chat_skip_level = 'open' where id = :'c9'; select set_config('request.jwt.claim.sub', :'e9', false); set role authenticated;
+select public.chat_up(:'c9', 2) as up3 \gset
+select t.ok((select kind = 'dm' and members @> array[:'e9', :'g9']::uuid[] from public.chat_channels where id = :'up3'), 'chat (0309): ... or directly when the company allows it');
+reset role;
+
+-- 2. announcements and circulars
+select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+insert into public.company_announcements(company_id, title, body, branch_ids) values (:'c9', 'إعلان جدة 309', 'لفرع جدة', array[:'bb9']::uuid[]) returning id as an1 \gset
+insert into public.company_announcements(company_id, title, body, roles) values (:'c9', 'إعلان المستودعات 309', 'لأمناء المستودعات', array['storekeeper']) returning id as an2 \gset
+insert into public.company_announcements(company_id, title, body, dept_ids) values (:'c9', 'إعلان إدارتين 309', 'للتشغيل والمبيعات', array[:'da9', :'db9']::uuid[]) returning id as an3 \gset
+insert into public.company_announcements(company_id, kind, title, body) values (:'c9', 'circular', 'تعميم الدوام 309', 'يبدأ الدوام الساعة الثامنة') returning id as an4, no as an4no \gset
+select t.ok(:'an4no' ~ ('^CIR-' || to_char(public.riyadh_today(), 'YYYY') || '-0*1$') and (select requires_ack and effective_on is not null from public.company_announcements where id = :'an4'), 'circulars (0309): numbered by year, with an effective date and a required acknowledgement');
+update public.company_announcements set body = 'لفرع جدة — معدل' where id = :'an1';
+select t.err($$delete from public.company_announcements where id = '$$ || :'an1' || $$'$$, 'permission denied|لا يُحذف', 'announcements (0309): not deleted');
+reset role; select set_config('request.jwt.claim.sub', :'e9', false); set role authenticated;
+select t.ok((select array_agg(title order by title) from public.company_announcements where company_id = :'c9') = array['إعلان إدارتين 309', 'تعميم الدوام 309'], 'announcements (0309): an employee in Riyadh sees his department''s and the company''s, not Jeddah''s or the stores''');
+select t.err($$insert into public.announcement_reads(announcement_id, company_id, user_id, acked_at) values ('$$ || :'an4' || $$', '$$ || :'c9' || $$', '$$ || :'e9' || $$', now())$$, 'row-level security', 'announcements (0309): an acknowledgement is given through its button only');
+select t.err($$select public.ann_ack('$$ || :'an1' || $$', true)$$, '42501|مصرح', 'announcements (0309): not for an announcement meant for others');
+select public.ann_ack(:'an4', true);
+select t.err($$select public.ann_status('$$ || :'an4' || $$')$$, '42501|مصرح', 'announcements (0309): an employee does not see who read');
+reset role; select set_config('request.jwt.claim.sub', :'k9', false); set role authenticated;
+select t.ok((select count(*) = 3 from public.company_announcements where id in (:'an1', :'an3', :'an4')) and (select count(*) = 0 from public.company_announcements where id = :'an2'), 'announcements (0309): Jeddah sees Jeddah''s');
+reset role; select set_config('request.jwt.claim.sub', :'s9', false); set role authenticated;
+select t.ok((select count(*) = 1 from public.company_announcements where id = :'an2'), 'announcements (0309): a role sees what is meant for its role');
+reset role; select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+select t.ok((select (x->>'acked')::int = 1 and (x->>'audience')::int >= 6 from (select public.ann_status(:'an4') x) z) and (select (x->'versions'->0->>'body') = 'لفرع جدة' from (select public.ann_status(:'an1') x) z),
+  'announcements (0309): the publisher sees who acknowledged, and the earlier wording is kept');
+update public.company_announcements set archived_at = now() where id = :'an3';
+reset role; select t.ok((select count(*) = 1 from public.announcement_versions where announcement_id = :'an3' and what = 'archive'), 'announcements (0309): taking one down is recorded'); select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+select public.exec_members_set(:'c9', array[:'eg9']::uuid[]);
+reset role; select set_config('request.jwt.claim.sub', :'g9', false); set role authenticated;
+insert into public.company_announcements(company_id, title, body) values (:'c9', 'كلمة الرئيس التنفيذي 309', 'شكرا للجميع') returning id as an5 \gset
+reset role; select set_config('request.jwt.claim.sub', :'e9', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.company_announcements where id = :'an3') and (select count(*) = 1 from public.company_announcements where id = :'an5'), 'announcements (0309): top management publishes without HR rights; a taken-down one disappears');
+select t.err($$insert into public.company_announcements(company_id, title, body) values ('$$ || :'c9' || $$', 'إعلان موظف', 'نص')$$, 'row-level security', 'announcements (0309): a plain employee does not publish');
+reset role;
+
+-- 3. correspondence
+select set_config('request.jwt.claim.sub', :'d9', false); set role authenticated;
+select public.corr_save(:'c9', jsonb_build_object('direction', 'in', 'party', 'وزارة التجارة', 'subject', 'طلب تحديث بيانات', 'their_no', '4455', 'branch', :'ba9', 'assignee', :'r9', 'reply_due', current_date - 1)) as ci9 \gset
+select t.ok((select no ~ ('^IN-' || to_char(public.riyadh_today(), 'YYYY') || '-0*1$') and status = 'open' from public.corr_items where id = :'ci9') and (public.corr_page(:'c9', null, null, true)->>'late')::int = 1,
+  'correspondence (0309): an incoming item takes the year''s next number and shows late past its reply date');
+select public.corr_file_add(:'ci9', 'scan.jpg', 'image/jpeg', repeat('QUJD', 100));
+select public.corr_save(:'c9', jsonb_build_object('direction', 'out', 'party', 'وزارة التجارة', 'subject', 'رد على طلب التحديث', 'body', 'نفيدكم بأنه تم تحديث البيانات.', 'reply_to', :'ci9')) as co9 \gset
+select t.err($$select public.corr_issue('$$ || :'co9' || $$', 'موظف الاتصالات')$$, 'يوقّع', 'correspondence (0309): only the owner or the named signers sign');
+reset role; select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+select public.corr_issue(:'co9', 'مالك المنشأة 309') as co9no \gset
+select t.ok(:'co9no' ~ ('^OUT-' || to_char(public.riyadh_today(), 'YYYY') || '-0*1$') and (select status = 'issued' and signed_name = 'مالك المنشأة 309' and sign_hash is not null from public.corr_items where id = :'co9') and (select status = 'closed' from public.corr_items where id = :'ci9'),
+  'correspondence (0309): the letter is issued with the outgoing number and the signature, and closes what it answers');
+select t.err($$select public.corr_save('$$ || :'c9' || $$', jsonb_build_object('id', '$$ || :'co9' || $$', 'party', 'x x', 'subject', 'تغيير'))$$, 'لا يُعدّل', 'correspondence (0309): an issued letter is not changed');
+select public.corr_save(:'c9', jsonb_build_object('direction', 'in', 'party', 'محامي الشركة', 'subject', 'ملف سري', 'conf', 'secret', 'readers', jsonb_build_array(:'k9'))) as cs9 \gset
+reset role;
+select t.err($$delete from public.corr_items where id = '$$ || :'ci9' || $$'$$, 'لا تُحذف', 'correspondence (0309): never deleted');
+select set_config('request.jwt.claim.sub', :'d9', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.corr_items where id = :'cs9') and (select count(*) = 2 from public.corr_items where company_id = :'c9'), 'correspondence (0309): the desk does not read a secret item it was not given');
+reset role; select set_config('request.jwt.claim.sub', :'k9', false); set role authenticated;
+select t.ok((select array_agg(id) from public.corr_items) = array[:'cs9']::uuid[], 'correspondence (0309): a named reader reads that one only');
+reset role; select set_config('request.jwt.claim.sub', :'e9', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.corr_items) and (select count(*) = 0 from public.corr_files) and (public.corr_page(:'c9')->>'total')::int = 0, 'correspondence (0309): an employee reads none');
+reset role; select set_config('request.jwt.claim.sub', :'o9', false);
+select t.ok((select jsonb_array_length(x->'tables'->'corr_items') = 2 from (select public.company_export_data(:'c9', false) x) z), 'correspondence (0309): the export leaves confidential items out');
+select t.ok(public.company_files_bytes(:'c9') >= 300, 'correspondence (0309): scans count in the company''s storage');
+
+-- 4. documents per branch, rooms, visitors
+insert into public.company_documents(company_id, doc_type, title, expiry_date, branch_id, owner_emp) values (:'c9', 'municipal', 'رخصة بلدية جدة', current_date + 20, :'bb9', :'ek9') returning id as cd9 \gset
+select set_config('request.jwt.claim.sub', :'d9', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.company_documents where id = :'cd9'), 'documents (0309): a desk limited to Riyadh does not see Jeddah''s licence');
+reset role; select set_config('request.jwt.claim.sub', :'k9', false); set role authenticated;
+select t.ok((select x->>'title' = 'رخصة بلدية جدة' from jsonb_array_elements(public.cdoc_mine(:'c9')) x), 'documents (0309): the person responsible is told before it ends');
+reset role; select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+select public.room_save(:'c9', null, '{"name":"قاعة 309","capacity":"8"}') as rm9 \gset
+select public.room_opts_set(:'rm9', true, :'ba9');
+reset role; select set_config('request.jwt.claim.sub', :'e9', false); set role authenticated;
+select public.room_book_x(:'rm9', jsonb_build_object('title', 'مراجعة الاستحواذ 309', 'from', (current_date + 2) || 'T10:00', 'to', (current_date + 2) || 'T11:00', 'every', 'week', 'count', 3, 'private', true, 'people', jsonb_build_array(:'ek9'))) as bk9 \gset
+select t.ok((select :'bk9'::jsonb->>'status' = 'pending' and jsonb_array_length(:'bk9'::jsonb->'ids') = 3), 'rooms (0309): a weekly meeting books three dates, waiting for a room that needs approval');
+select t.err($$select public.room_book_x('$$ || :'rm9' || $$', jsonb_build_object('title', 'تداخل', 'from', '$$ || (current_date + 9) || $$T10:30', 'to', '$$ || (current_date + 9) || $$T11:30'))$$, 'محجوزة', 'rooms (0309): no overlap with a repeated booking');
+reset role; select set_config('request.jwt.claim.sub', :'r9', false); set role authenticated;
+select t.ok((select bool_and(title = 'اجتماع خاص') from public.room_bookings where room_id = :'rm9') and (select count(*) = 0 from public.room_booking_private), 'rooms (0309): a private meeting shows its time only');
+reset role; select set_config('request.jwt.claim.sub', :'k9', false); set role authenticated;
+select t.ok((select count(*) = 3 from public.room_booking_private where title = 'مراجعة الاستحواذ 309') and jsonb_array_length(public.my_meetings(:'c9', current_date, current_date + 30)) = 3, 'rooms (0309): the invited person sees the title and the meetings on his calendar');
+select t.err($$select public.room_decide('$$ || (:'bk9'::jsonb->'ids'->>0) || $$', true, null)$$, '42501|مصرح', 'rooms (0309): an employee does not approve rooms');
+reset role; select set_config('request.jwt.claim.sub', :'d9', false); set role authenticated;
+select t.ok(public.room_decide((:'bk9'::jsonb->'ids'->>0)::uuid, true, null) = 3, 'rooms (0309): the desk approves the whole series');
+reset role; select set_config('request.jwt.claim.sub', :'e9', false); set role authenticated;
+select t.ok(public.room_cancel_x((:'bk9'::jsonb->'ids'->>1)::uuid, true) = 2, 'rooms (0309): the booker cancels the rest of the series');
+reset role; select set_config('request.jwt.claim.sub', :'k9', false); set role authenticated;
+select public.push_subscribe('https://push.example/k309', 'k', 'a');
+select public.visitor_register(:'c9', '{"name":"زائر جدة 309","org":"مورد"}') as vk9 \gset
+reset role; select set_config('request.jwt.claim.sub', :'d9', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.visitors where id = :'vk9'), 'visitors (0309): a Riyadh desk does not see Jeddah''s visitors');
+select t.err($$select public.visitor_move('$$ || :'vk9' || $$', 'in', 'B1')$$, '42501|مصرح|الاستقبال', 'visitors (0309): ... nor checks them in');
+reset role; select set_config('request.jwt.claim.sub', :'h9', false); set role authenticated;
+select public.visitor_move(:'vk9', 'in', 'B7');
+select t.ok((select branch_id = :'bb9' from public.visitors where id = :'vk9') and (public.visitor_report(:'c9', current_date)->>'came')::int = 1 and (public.visitor_page(:'c9', current_date - 1, current_date)->>'total')::int = 1, 'visitors (0309): the branch is the host''s, the month''s report counts it');
+reset role; select set_config('request.jwt.claim.sub', :'k9', false); set role authenticated;
+select t.ok((select x->>'badge' = 'B7' from jsonb_array_elements(public.my_visitors_in(:'c9')) x), 'visitors (0309): the host is told his visitor arrived');
+reset role;
+select t.ok(exists(select 1 from public.push_due() where user_id = :'k9' and key = 'vis:' || :'vk9'), 'visitors (0309): ... on his phone too');
+delete from public.push_subscriptions where user_id = :'k9'; delete from public.push_sent where user_id = :'k9';
+
+-- 5. service contracts, stationery, security incidents, service requests, vehicles
+insert into public.agreements(company_id, no, direction, party_id, kind, title, start_date, value, status) values (:'c9', 'AG-309', 'purchase', :'sp9', 'service', 'عقد النظافة 309', current_date - 200, 60000, 'active') returning id as ag9 \gset
+select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+select t.ok((select count(*) = 1 from jsonb_array_elements(public.provider_reviews_due(:'c9')) x where x->>'id' = :'ag9'), 'contracts (0309): a provider never reviewed is due');
+select public.agreement_sla_set(:'ag9', '[{"metric":"زمن الاستجابة للبلاغ","target":"4 ساعات"},{"metric":"نظافة دورات المياه","target":"3 مرات يوميا"}]');
+select public.agreement_review_add(:'ag9', jsonb_build_object('from', current_date - 90, 'to', current_date - 1, 'scores', '{"quality":4,"time":3}'::jsonb,
+  'sla_met', (select jsonb_object_agg(id, sort = 1) from public.agreement_slas where agreement_id = :'ag9'), 'decision', 'warn'));
+select t.ok((select score = 3.5 and decision = 'warn' from public.agreement_reviews where agreement_id = :'ag9') and not exists(select 1 from jsonb_array_elements(public.provider_reviews_due(:'c9')) x where x->>'id' = :'ag9'), 'contracts (0309): the review keeps its marks and service levels');
+reset role; select set_config('request.jwt.claim.sub', :'l9', false); set role authenticated;
+select t.err($$select public.agreement_review_add('$$ || :'ag9' || $$', '{"from":"2026-01-01","to":"2026-02-01","scores":{"q":5}}')$$, '42501|مصرح', 'contracts (0309): sales does not review suppliers');
+reset role;
+insert into public.warehouses(company_id, code, name, is_default, branch_id) values (:'c9', 'W9', 'مستودع الإدارة', false, :'ba9');
+select id as w9 from public.warehouses where company_id = :'c9' and code = 'W9' \gset
+insert into public.items(company_id, code, name, type, unit, internal_use) values (:'c9', 'PAPER', 'ورق تصوير', 'stock', 'رزمة', true) returning id as ip9 \gset
+insert into public.items(company_id, code, name, type, unit) values (:'c9', 'STEEL', 'حديد', 'stock', 'طن') returning id as is9 \gset
+select set_config('request.jwt.claim.sub', :'s9', false); set role authenticated;
+select public.stock_adjust(:'c9', :'ip9', current_date, 50, 12, 'رصيد', :'w9');
+reset role; select set_config('request.jwt.claim.sub', :'e9', false); set role authenticated;
+select t.ok((select jsonb_array_length(x) = 1 and not (x->0 ? 'cost') from (select public.supply_catalog(:'c9') x) z), 'stationery (0309): the employee picks from the items offered, without their cost');
+select t.err($$select public.supply_req_submit('$$ || :'c9' || $$', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'is9' || $$', 'qty', 1))))$$, 'غير متاح', 'stationery (0309): only items offered for internal use');
+select public.supply_req_submit(:'c9', jsonb_build_object('note', 'لقسم التشغيل', 'lines', jsonb_build_array(jsonb_build_object('item', :'ip9', 'qty', 5)))) as sr9 \gset
+select t.err($$select public.supply_req_decide('$$ || :'sr9' || $$', true, '{}')$$, '42501|مصرح', 'stationery (0309): the requester does not issue');
+reset role; select set_config('request.jwt.claim.sub', :'k9', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.supply_reqs), 'stationery (0309): another employee does not see it');
+reset role; select set_config('request.jwt.claim.sub', :'s9', false); set role authenticated;
+select public.supply_req_decide(:'sr9', true, jsonb_build_object('warehouse', :'w9', 'lines', (select jsonb_agg(jsonb_build_object('line', id, 'qty', 4)) from public.supply_req_lines where req_id = :'sr9')));
+reset role;
+select t.stk(:'c9', 'stationery (0309): the stock and account 1300 agree after an internal issue');
+select t.ok(t.gl(:'c9', '5390') = 48 and t.wq(:'ip9', :'w9') = 46 and (select status = 'issued' and entry_id is not null from public.supply_reqs where id = :'sr9'), 'stationery (0309): 4 of 5 issued at cost to 5390');
+select set_config('request.jwt.claim.sub', :'k9', false); set role authenticated;
+select public.sec_report(:'c9', jsonb_build_object('kind', 'theft', 'at', now() - interval '2 hours', 'description', 'فقدان جهاز من المستودع', 'loss', 3500)) as si9 \gset
+select t.ok((select count(*) = 1 from public.sec_incidents where id = :'si9'), 'security (0309): the reporter follows his report');
+reset role; select set_config('request.jwt.claim.sub', :'d9', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.sec_incidents where id = :'si9'), 'security (0309): another branch''s desk does not see it');
+select t.err($$select public.sec_step('$$ || :'si9' || $$', '{"status":"closed","action":"x"}')$$, '42501|مصرح', 'security (0309): ... nor closes it');
+reset role; select set_config('request.jwt.claim.sub', :'h9', false); set role authenticated;
+select t.err($$select public.sec_step('$$ || :'si9' || $$', '{"status":"closed"}')$$, 'الإجراء', 'security (0309): closed with the action taken');
+select public.sec_step(:'si9', '{"status":"closed","action":"بلاغ للشرطة وتركيب كاميرا","police_no":"7788"}');
+reset role; select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+insert into public.request_forms(company_id, name, fields, route, fulfil_users, sla_hours) values (:'c9', 'صيانة مكتب 309', '[{"key":"what","label":"المطلوب","type":"text","required":true}]', array['p'], array[:'s9', :'x9']::uuid[], 4) returning id as rf9 \gset
+select t.ok((select fulfil_users = array[:'s9']::uuid[] from public.request_forms where id = :'rf9'), 'service requests (0309): the team is people of the company');
+reset role;
+insert into public.requests(company_id, employee_id, kind, payload) values (:'c9', :'em9', 'custom', jsonb_build_object('form', :'rf9', 'v', jsonb_build_object('what', 'تصليح المكيف'))) returning id as rq9 \gset
+update public.requests set status = 'approved' where id = :'rq9';
+select id as sj9 from public.svc_jobs where request_id = :'rq9' \gset
+select t.ok((select due_at between now() + interval '3 hours 59 minutes' and now() + interval '4 hours 1 minute' and status = 'open' from public.svc_jobs where id = :'sj9'), 'service requests (0309): an approved request goes to the team with its due time');
+select set_config('request.jwt.claim.sub', :'k9', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.svc_jobs) and jsonb_array_length(public.svc_queue(:'c9')) = 0, 'service requests (0309): another employee sees none');
+select t.err($$select public.svc_step('$$ || :'sj9' || $$', 'doing', null)$$, '42501|مصرح', 'service requests (0309): ... and does not take it');
+reset role; select set_config('request.jwt.claim.sub', :'s9', false); set role authenticated;
+select public.svc_step(:'sj9', 'doing', null);
+select t.err($$select public.svc_step('$$ || :'sj9' || $$', 'done', '')$$, 'ما تم', 'service requests (0309): closed with what was done');
+select public.svc_step(:'sj9', 'done', 'غُيّر مكثف المكيف');
+reset role; select set_config('request.jwt.claim.sub', :'e9', false); set role authenticated;
+select t.ok((select x->>'status' = 'done' and x->>'note' = 'غُيّر مكثف المكيف' and (x->>'mine')::boolean from jsonb_array_elements(public.svc_queue(:'c9')) x), 'service requests (0309): the requester sees it done, with the note');
+reset role;
+insert into public.vehicles(company_id, plate, make, odometer) values (:'c9', 'ABC 309', 'تويوتا', 10000) returning id as vh9 \gset
+select set_config('request.jwt.claim.sub', :'d9', false); set role authenticated;
+select t.err($$select public.vehicle_out('$$ || :'vh9' || $$', jsonb_build_object('employee', '$$ || :'em9' || $$', 'km', 10050))$$, 'لا توجد رخصة', 'vehicles (0309): no handover without a driving licence on file');
+reset role; select t.err($$update public.vehicles set driver_id = '$$ || :'em9' || $$' where id = '$$ || :'vh9' || $$'$$, 'رخصة قيادة سارية', 'vehicles (0309): ... nor a driver set directly on the vehicle'); select set_config('request.jwt.claim.sub', :'d9', false); set role authenticated;
+reset role; insert into public.employee_documents(company_id, employee_id, doc_type, title, doc_no, expiry_date) values (:'c9', :'em9', 'driving', 'رخصة قيادة', 'DL-1', current_date - 1) returning id as dl9 \gset
+select set_config('request.jwt.claim.sub', :'d9', false); set role authenticated;
+select t.err($$select public.vehicle_out('$$ || :'vh9' || $$', jsonb_build_object('employee', '$$ || :'em9' || $$', 'km', 10050))$$, 'منتهية', 'vehicles (0309): ... nor with an expired one');
+reset role; update public.employee_documents set expiry_date = current_date + 200 where id = :'dl9'; select set_config('request.jwt.claim.sub', :'d9', false); set role authenticated;
+select t.err($$select public.vehicle_out('$$ || :'vh9' || $$', jsonb_build_object('employee', '$$ || :'em9' || $$', 'km', 9000))$$, 'أقل من آخر قراءة', 'vehicles (0309): the odometer does not go back');
+select public.vehicle_out(:'vh9', jsonb_build_object('employee', :'em9', 'km', 10050, 'note', 'خدش في الباب الخلفي')) as vho9 \gset
+select t.err($$select public.vehicle_out('$$ || :'vh9' || $$', jsonb_build_object('employee', '$$ || :'ek9' || $$'))$$, 'مسلّمة', 'vehicles (0309): one holder at a time');
+reset role; select set_config('request.jwt.claim.sub', :'k9', false); set role authenticated;
+select t.err($$select public.vehicle_ack('$$ || :'vho9' || $$')$$, 'بانتظار إقرارك', 'vehicles (0309): only the holder acknowledges');
+reset role; select set_config('request.jwt.claim.sub', :'e9', false); set role authenticated;
+select public.vehicle_ack(:'vho9');
+select t.ok((select licence_no = 'DL-1' and acked_at is not null from public.vehicle_handovers where id = :'vho9') and (select driver_id = :'em9' and odometer = 10050 from public.vehicles where id = :'vh9') is null, 'vehicles (0309): the holder sees his record (and nothing of the fleet file)');
+reset role; select set_config('request.jwt.claim.sub', :'d9', false); set role authenticated;
+select public.vehicle_in(:'vho9', '{"km":"10400","note":"سليمة"}');
+select t.ok((select driver_id is null and odometer = 10400 from public.vehicles where id = :'vh9') and jsonb_array_length(public.fleet_alerts(:'c9')) = 0, 'vehicles (0309): returned, the odometer moves on');
+reset role;
+
+-- 6. projects
+select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+insert into public.projects(company_id, no, name, party_id, billing, contract_value, department_id, manager_id) values (:'c9', 'P-309', 'مبنى المكاتب 309', :'cu9', 'fixed', 100000, :'da9', :'er9') returning id as pj9, cost_center_id as pcc9 \gset
+select cost_center_id as pcc9 from public.projects where id = :'pj9' \gset
+insert into public.project_tasks(company_id, project_id, title, duration_days) values (:'c9', :'pj9', 'الحفر', 5) returning id as ta9 \gset
+select t.err($$insert into public.project_tasks(company_id, project_id, title, duration_days, depends_on, dep_links) values ('$$ || :'c9' || $$', '$$ || :'pj9' || $$', 'الصب', 3, array['$$ || :'ta9' || $$']::uuid[], '{"$$ || :'ta9' || $$":{"t":"XX"}}')$$, 'FS أو SS', 'projects (0309): a dependency type is one of the four');
+insert into public.project_tasks(company_id, project_id, title, duration_days, depends_on, dep_links) values (:'c9', :'pj9', 'الصب', 3, array[:'ta9']::uuid[], jsonb_build_object(:'ta9', jsonb_build_object('t', 'SS', 'lag', 2)));
+select t.ok(public.project_budget_set(:'pj9', '[{"type":"subcontract","name":"مقاول الحفر","amount":30000},{"type":"labor","name":"العمالة","amount":20000}]') = 50000, 'projects (0309): budget lines saved');
+select t.ok((select cost_budget = 50000 from public.projects where id = :'pj9'), 'projects (0309): the cost budget is the total of its lines');
+reset role;
+select public.post_journal(:'c9', current_date - 3, 'مستخلص مقاول الحفر', 'manual', null, jsonb_build_array(jsonb_build_object('a', '5400', 'd', 7000, 'cc', :'pcc9'), jsonb_build_object('a', '2100', 'c', 7000)));
+select public.post_journal(:'c9', current_date - 3, 'أجور', 'manual', null, jsonb_build_array(jsonb_build_object('a', '5200', 'd', 2500, 'cc', :'pcc9'), jsonb_build_object('a', '1110', 'c', 2500)));
+select set_config('request.jwt.claim.sub', :'p9', false); set role authenticated;
+select t.ok((select (x->>'actual')::numeric = 9500 and (select (y->>'actual')::numeric = 7000 and (y->>'budget')::numeric = 30000 from jsonb_array_elements(x->'types') y where y->>'type' = 'subcontract')
+    and (select (y->>'actual')::numeric = 2500 from jsonb_array_elements(x->'types') y where y->>'type' = 'labor') from (select public.project_budget_vs(:'pj9') x) z), 'projects (0309): budget against the books per cost type');
+reset role; select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+insert into public.project_milestones(company_id, project_id, name, weight, bill_amount) values (:'c9', :'pj9', 'الهيكل', 50, 40000) returning id as ms9 \gset
+select t.err($$insert into public.project_milestones(company_id, project_id, name, weight, bill_amount) values ('$$ || :'c9' || $$', '$$ || :'pj9' || $$', 'التشطيب', 50, 70000)$$, 'أكبر من قيمة العقد', 'milestone billing (0309): the milestones do not bill more than the contract');
+select t.err($$select public.ms_bill('$$ || :'ms9' || $$', current_date)$$, '100%', 'milestone billing (0309): billed once its completion is approved');
+update public.project_milestones set progress = 100 where id = :'ms9';
+select public.ms_bill(:'ms9', current_date) as mi9 \gset
+reset role;
+create function t.ccrev(p_co uuid, p_cc uuid) returns numeric language sql security definer set search_path = public as $$
+  select coalesce(sum(l.credit - l.debit), 0) from public.journal_lines l join public.accounts a on a.company_id = l.company_id and a.code = l.account_code and a.type = 'rev' where l.company_id = p_co and l.cost_center_id = p_cc $$;
+create function t.ccexp(p_co uuid, p_cc uuid) returns numeric language sql security definer set search_path = public as $$
+  select coalesce(sum(l.debit - l.credit), 0) from public.journal_lines l join public.accounts a on a.company_id = l.company_id and a.code = l.account_code and a.type = 'exp' where l.company_id = p_co and l.cost_center_id = p_cc $$;
+create function t.bal(p_co uuid) returns boolean language sql security definer set search_path = public as $$
+  select not exists(select 1 from public.journal_lines where company_id = p_co group by entry_id having sum(debit) <> sum(credit)) $$;
+grant execute on function t.ccrev(uuid, uuid), t.ccexp(uuid, uuid), t.bal(uuid) to authenticated;
+select t.ok(t.ccrev(:'c9', :'pcc9') = 40000 and (select subtotal = 40000 and vat = 6000 and cost_center_id = :'pcc9' from public.sales_invoices where id = :'mi9'), 'milestone billing (0309): the revenue on the project''s cost centre equals the invoice');
+select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+select t.ok((select invoiced = 40000 and revenue = 40000 from public.project_pnl(:'c9') where project_id = :'pj9'), 'milestone billing (0309): the project''s figures agree with the ledger');
+select t.err($$select public.ms_bill('$$ || :'ms9' || $$', current_date)$$, 'فُوترت', 'milestone billing (0309): billed once');
+select t.err($$update public.project_milestones set bill_amount = 1 where id = '$$ || :'ms9' || $$'$$, 'فُوترت المرحلة', 'milestone billing (0309): a billed amount does not change');
+select t.err($$update public.journal_lines set credit = credit + 1 where cost_center_id = '$$ || :'pcc9' || $$'$$, 'permission denied|row-level|لا يُعدّل|لا تعدل|مرحّل', 'milestone billing (0309): a posted entry is never edited');
+select public.void_sales_invoice(:'mi9', 'خطأ في الفوترة');
+reset role;
+select t.ok(t.ccrev(:'c9', :'pcc9') = 0 and t.bal(:'c9'), 'milestone billing (0309): a correction reverses the revenue, the books stay balanced');
+select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+select public.ms_bill(:'ms9', current_date) as mi9b \gset
+reset role;
+select t.ok(t.ccrev(:'c9', :'pcc9') = 40000 and :'mi9b' <> :'mi9', 'milestone billing (0309): billed again after the void');
+-- safety and intellectual property per project
+insert into public.safety_incidents(company_id, employee_id, occurred_on, place, kind, severity, description, project_id) values (:'c9', :'em9', current_date - 2, 'الطابق الثالث', 'injury', 'first_aid', 'سقوط أداة', :'pj9');
+select t.err($$insert into public.safety_incidents(company_id, occurred_on, kind, severity, description, project_id) values ('$$ || :'cx9' || $$', current_date, 'injury', 'first_aid', 'x', '$$ || :'pj9' || $$')$$, 'لا يخص', 'projects (0309): an incident is linked to a project of its own company');
+insert into public.legal_ip(company_id, kind, title, project_id) values (:'c9', 'patent', 'نظام تهوية 309', :'pj9');
+select set_config('request.jwt.claim.sub', :'p9', false); set role authenticated;
+select t.ok((select jsonb_array_length(x->'safety') = 1 and not (x->'safety'->0 ? 'employee_id') and not (x->'safety'->0 ? 'treat_cost') and jsonb_array_length(x->'ip') = 1 from (select public.project_links(:'pj9') x) z), 'projects (0309): the project sees its site''s incidents without the injured person, and its patents');
+-- closing
+select t.err($$select public.project_close('$$ || :'pj9' || $$', '{}')$$, 'درسا', 'closing (0309): a lesson learned first');
+select public.lesson_add(:'pj9', '{"area":"procurement","what":"تأخر توريد الحديد أسبوعين","lesson":"اطلب الحديد قبل الصب بشهر","tags":"حديد توريد"}');
+select t.err($$select public.project_close('$$ || :'pj9' || $$', '{"final_invoice":{"done":true}}')$$, 'قائمة الإغلاق', 'closing (0309): the whole checklist');
+select public.project_close(:'pj9', '{"final_invoice":{"done":true},"retention":{"done":true},"subcontracts":{"done":true},"custody":{"done":true},"documents":{"done":true},"handover":{"done":true,"note":"محضر استلام"}}');
+reset role;
+select t.ok((select status = 'done' and closed_at is not null from public.projects where id = :'pj9') and (select not active from public.cost_centers where id = :'pcc9'), 'closing (0309): the project is done and its cost centre inactive');
+select t.err($$select public.post_journal('$$ || :'c9' || $$', current_date, 'متأخر', 'manual', null, jsonb_build_array(jsonb_build_object('a', '5400', 'd', 10, 'cc', '$$ || :'pcc9' || $$'), jsonb_build_object('a', '2100', 'c', 10)))$$, 'مغلق', 'closing (0309): nothing new is posted on a closed project');
+select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+select public.void_sales_invoice(:'mi9b', 'تصحيح بعد الإغلاق');
+reset role;
+select t.ok(t.ccrev(:'c9', :'pcc9') = 0 and t.bal(:'c9'), 'closing (0309): a correction by reversal still goes through');
+select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+select t.err($$update public.projects set contract_value = 1 where id = '$$ || :'pj9' || $$'$$, 'مغلق', 'closing (0309): a closed project''s terms do not change');
+reset role; select set_config('request.jwt.claim.sub', :'p9', false); set role authenticated;
+select t.err($$select public.project_reopen('$$ || :'pj9' || $$', 'مطالبة ضمان من العميل')$$, '42501|مصرح', 'closing (0309): the owner or admin reopens');
+select t.ok((select x->0->>'lesson' = 'اطلب الحديد قبل الصب بشهر' from (select public.lessons_search(:'c9', 'حديد') x) z), 'lessons (0309): found by any project office later');
+reset role; select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+select public.project_reopen(:'pj9', 'مطالبة ضمان من العميل');
+reset role;
+select t.ok((select status = 'active' and closed_at is null and close_list ? 'reopened' from public.projects where id = :'pj9') and (select active from public.cost_centers where id = :'pcc9'), 'closing (0309): reopened with its reason, the cost centre open again');
+-- research and development
+select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+insert into public.projects(company_id, no, name, billing, rd, rd_dev_from) values (:'c9', 'RD-309', 'منصة التحليل 309', 'internal', true, current_date - 10) returning id as rd9 \gset
+select cost_center_id as rcc9 from public.projects where id = :'rd9' \gset
+reset role;
+select public.post_journal(:'c9', current_date - 20, 'بحث', 'manual', null, jsonb_build_array(jsonb_build_object('a', '5400', 'd', 1000, 'cc', :'rcc9'), jsonb_build_object('a', '2100', 'c', 1000)));
+select public.post_journal(:'c9', current_date - 5, 'تطوير', 'manual', null, jsonb_build_array(jsonb_build_object('a', '5400', 'd', 2500, 'cc', :'rcc9'), jsonb_build_object('a', '2100', 'c', 2500)));
+select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+select t.err($$select public.rd_capitalise('$$ || :'rd9' || $$', current_date)$$, 'غير مفعّلة', 'R&D (0309): moving costs to an asset is off until the company decides');
+select public.proj_settings_set(:'c9', '{"amber":5,"red":10,"rd_cap":true}');
+select public.rd_capitalise(:'rd9', current_date) as cap9 \gset
+reset role;
+select t.ok(t.gl(:'c9', '1780') = 2500 and t.ccexp(:'c9', :'rcc9') = 1000 and t.bal(:'c9'), 'R&D (0309): the development phase moves to the asset under development, the research stays an expense');
+select set_config('request.jwt.claim.sub', :'p9', false); set role authenticated;
+select t.ok((select (x->>'research')::numeric = 1000 and (x->>'development')::numeric = 2500 and (x->>'capitalised')::numeric = 2500 from jsonb_array_elements(public.rd_report(:'c9', current_date - 60, current_date)) x where x->>'name' = 'منصة التحليل 309'), 'R&D (0309): the report splits the phases from the books');
+reset role; select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+select t.err($$select public.rd_capitalise('$$ || :'rd9' || $$', current_date)$$, 'رُسملت', 'R&D (0309): a period is moved once');
+select t.err($$update public.projects set rd_dev_from = current_date - 15 where id = '$$ || :'rd9' || $$'$$, 'اعكس', 'R&D (0309): the phase date holds while capitalised');
+select public.rd_cap_reverse(:'cap9', 'قرار المراجع الخارجي');
+reset role;
+select t.ok(t.gl(:'c9', '1780') = 0 and t.ccexp(:'c9', :'rcc9') = 3500 and t.bal(:'c9') and (select reversed_by is not null from public.rd_caps where id = :'cap9')
+  and (select coalesce(sum(amount), 0) = 0 from public.cwip_costs where project_id = (select rd_cwip from public.projects where id = :'rd9')), 'R&D (0309): a correction is a reversing entry; the register nets to zero');
+select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+select public.rd_capitalise(:'rd9', current_date) as cap9b \gset
+reset role;
+select t.ok(t.gl(:'c9', '1780') = 2500 and t.ccexp(:'c9', :'rcc9') = 1000, 'R&D (0309): moved again after the reversal, without counting twice');
+
+-- 7. closed doors: another company, a plain employee, the platform admin
+select set_config('request.jwt.claim.sub', :'x9', false); set role authenticated;
+select t.err(q, 'permission denied', 'admin and projects (0309): kept texts are closed to the app: ' || q) from (values ('select * from public.chat_post_versions'), ('select * from public.chat_review_log'), ('select * from public.announcement_versions')) v(q);
+select t.ok((select count(*) = 0 from public.chat_posts where company_id = :'c9') and (select count(*) = 0 from public.company_announcements where company_id = :'c9')
+  and (select count(*) = 0 from public.corr_items) and (select count(*) = 0 from public.corr_files) and (select count(*) = 0 from public.room_booking_private) and (select count(*) = 0 from public.agreement_slas)
+  and (select count(*) = 0 from public.agreement_reviews) and (select count(*) = 0 from public.supply_reqs) and (select count(*) = 0 from public.sec_incidents) and (select count(*) = 0 from public.svc_jobs) and (select count(*) = 0 from public.vehicle_handovers)
+  and (select count(*) = 0 from public.project_budget_lines) and (select count(*) = 0 from public.project_lessons) and (select count(*) = 0 from public.rd_caps) and (select count(*) = 0 from public.visitors where company_id = :'c9'), 'admin and projects (0309): another company reads nothing');
+select t.err(q, '42501|مصرح|غير موجود', 'admin and projects (0309): closed to another company: ' || n) from (values
+  ('kept', $$select public.chat_kept($$ || :'cp9' || $$, 'تحقيق رقم 15 بقرار المدير')$$), ('trail', $$select public.chat_review_trail('$$ || :'c9' || $$')$$), ('review', $$select public.chat_review_set('$$ || :'c9' || $$', true, '{}')$$),
+  ('edit', $$select public.chat_post_edit($$ || :'cp9b' || $$, 'x')$$), ('delete', $$select public.chat_post_delete($$ || :'cp9b' || $$)$$), ('archive', $$select public.chat_channel_archive('$$ || :'chr9' || $$')$$),
+  ('up', $$select public.chat_up('$$ || :'c9' || $$', 1)$$), ('ann status', $$select public.ann_status('$$ || :'an4' || $$')$$), ('ack', $$select public.ann_ack('$$ || :'an4' || $$', true)$$),
+  ('corr', $$select public.corr_save('$$ || :'c9' || $$', '{"party":"xx","subject":"yy"}')$$), ('issue', $$select public.corr_issue('$$ || :'co9' || $$', 'دخيل دخيل')$$), ('file', $$select public.corr_file_add('$$ || :'ci9' || $$', 'a', 'b', 'QUJD')$$),
+  ('rooms', $$select public.room_book_x('$$ || :'rm9' || $$', '{"title":"xx"}')$$), ('decide', $$select public.room_decide('$$ || (:'bk9'::jsonb->'ids'->>0) || $$', true, null)$$), ('report', $$select public.visitor_report('$$ || :'c9' || $$', current_date)$$),
+  ('sla', $$select public.agreement_sla_set('$$ || :'ag9' || $$', '[]')$$), ('due', $$select public.provider_reviews_due('$$ || :'c9' || $$')$$), ('supply', $$select public.supply_req_submit('$$ || :'c9' || $$', '{"lines":[]}')$$),
+  ('issue supply', $$select public.supply_req_decide('$$ || :'sr9' || $$', false, '{"reason":"xxx"}')$$), ('security', $$select public.sec_report('$$ || :'c9' || $$', '{}')$$), ('svc', $$select public.svc_step('$$ || :'sj9' || $$', 'doing', null)$$),
+  ('vehicle', $$select public.vehicle_out('$$ || :'vh9' || $$', '{}')$$), ('fleet', $$select public.fleet_alerts('$$ || :'c9' || $$')$$), ('budget', $$select public.project_budget_vs('$$ || :'pj9' || $$')$$),
+  ('bill', $$select public.ms_bill('$$ || :'ms9' || $$', current_date)$$), ('links', $$select public.project_links('$$ || :'pj9' || $$')$$), ('close', $$select public.project_close('$$ || :'pj9' || $$', '{}')$$),
+  ('rd', $$select public.rd_report('$$ || :'c9' || $$', current_date - 30, current_date)$$), ('cap', $$select public.rd_capitalise('$$ || :'rd9' || $$', current_date)$$), ('lessons', $$select public.lesson_add('$$ || :'pj9' || $$', '{}')$$),
+  ('settings', $$select public.proj_settings_set('$$ || :'c9' || $$', '{}')$$), ('pick', $$select public.proj_pick('$$ || :'c9' || $$')$$)) v(n, q);
+reset role; select set_config('request.jwt.claim.sub', :'e9', false); set role authenticated;
+select t.err(q, '42501|مصرح', 'admin and projects (0309): closed to a plain employee: ' || n) from (values
+  ('trail', $$select public.chat_review_trail('$$ || :'c9' || $$')$$), ('ann status', $$select public.ann_status('$$ || :'an1' || $$')$$), ('corr', $$select public.corr_save('$$ || :'c9' || $$', '{"party":"xx","subject":"yy"}')$$),
+  ('report', $$select public.visitor_report('$$ || :'c9' || $$', current_date)$$), ('sla', $$select public.agreement_sla_set('$$ || :'ag9' || $$', '[]')$$), ('security', $$select public.sec_step('$$ || :'si9' || $$', '{}')$$),
+  ('fleet', $$select public.fleet_alerts('$$ || :'c9' || $$')$$), ('budget', $$select public.project_budget_vs('$$ || :'pj9' || $$')$$), ('links', $$select public.project_links('$$ || :'pj9' || $$')$$),
+  ('rd', $$select public.rd_report('$$ || :'c9' || $$', current_date - 30, current_date)$$), ('close', $$select public.project_close('$$ || :'pj9' || $$', '{}')$$), ('pick', $$select public.proj_pick('$$ || :'c9' || $$')$$)) v(n, q);
+select t.ok((select count(*) = 0 from public.project_lessons) and (select count(*) = 0 from public.project_budget_lines) and (select count(*) = 0 from public.rd_caps) and (select count(*) = 0 from public.agreement_reviews)
+  and (select count(*) = 3 from public.room_booking_private), 'admin and projects (0309): a plain employee reads none of the office''s records (only his own private meeting)');
+reset role;
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('chat_keep','chat_log_keep','chat_post_in','ann_guard','corr_keep','svc_job_make','projects_b8_guard','ms_bill_guard','closed_project_cc_guard','driver_licence','agreement_can','proj_cost_type')
+  and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0309): the inner steps are closed');
+select t.ok(not exists(select 1 from unnest(array['chat_post_versions','chat_review_log','announcement_versions','announcement_files','corr_items','corr_files','room_booking_private','agreement_slas','agreement_reviews','supply_reqs','supply_req_lines','sec_incidents','svc_jobs','vehicle_handovers','project_budget_lines','proj_cost_map','project_lessons','rd_caps']) x
+  where has_table_privilege('authenticated', 'public.' || x, 'insert') or has_table_privilege('authenticated', 'public.' || x, 'update') or has_table_privilege('authenticated', 'public.' || x, 'delete') or has_table_privilege('anon', 'public.' || x, 'select')), 'grants (0309): the new records are written by their functions only');
+drop function t.ccrev(uuid, uuid); drop function t.ccexp(uuid, uuid); drop function t.bal(uuid);
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

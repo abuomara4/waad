@@ -2,55 +2,77 @@
 /* ===== 0108: announcements, surveys, 360 feedback, careers page, expense policies, workforce plan ===== */
 
 /* ----- company announcements ----- */
-VIEWS['#/announcements'] = async page => {
-  if (!(isHR() || hrCan('hr_ann'))) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالك والموارد البشرية.'))}</div>`; return; }
-  const [rows, reads, deps, mem] = await Promise.all([db.get('company_announcements', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }),
-    db.get('announcement_reads', { company_id: 'eq.' + S.cid, select: 'announcement_id' }).catch(() => []), db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' }).catch(() => []),
-    db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id' }).catch(() => [])]);
-  const dn = {}; deps.forEach(d => dn[d.id] = d.name);
-  const rc = id => reads.filter(r => r.announcement_id === id).length;
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الإعلانات الداخلية'))}</h1><div class="muted">${esc(tr('رسالة واحدة تصل لكل الموظفين في الصفحة الرئيسية وعلى أجهزتهم، بدل مجموعات الواتساب.'))}</div></div>
-      <button class="btn pri" id="annn">${esc(tr('+ إعلان'))}</button></div>
-    ${tbl([{ t: 'الإعلان', h: a => `<b data-nt>${esc(a.title)}</b>${a.pinned ? ` <span class="badge info">${esc(tr('مثبّت'))}</span>` : ''}<div class="small muted" data-nt>${esc(a.body.slice(0, 90))}${a.body.length > 90 ? '…' : ''}</div>` },
-      { t: 'إلى', h: a => esc(a.department_id ? (dn[a.department_id] || '—') : tr('كل الموظفين')) }, { t: 'التاريخ', h: a => fdate(a.created_at) },
-      { t: 'اطّلع عليه', r: 1, h: a => `<span class="num">${rc(a.id)}</span> / <span class="num">${mem.length}</span>` },
-      { t: 'إرسال', h: a => `<button type="button" class="btn sm" data-ans="${esc(a.id)}">${esc(tr('بريد وواتساب'))}</button>` }], rows, { empty: 'لا توجد إعلانات بعد', onRow: true })}`;
-  bindRows(page, rows, a => form(a)); $('#annn', page).onclick = () => form(null);
+VIEWS['#/announcements'] = async (page, arg, q) => {
+  const exec = !!(S.company && (S.company.exec_members || []).includes(S.emp));   // 0309: top management publishes too
+  if (!(isHR() || hrCan('hr_ann') || exec)) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالك والموارد البشرية.'))}</div>`; return; }
+  const [rows, reads, deps, mem, brs] = await Promise.all([db.get('company_announcements', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }),
+    db.get('announcement_reads', { company_id: 'eq.' + S.cid, select: 'announcement_id,acked_at' }).catch(() => []), db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' }).catch(() => []),
+    db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id' }).catch(() => []), db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => [])]);
+  const dn = {}; deps.forEach(d => dn[d.id] = d.name); const bn = {}; brs.forEach(b => bn[b.id] = b.name);
+  const RL = { owner: 'المالك', admin: 'مدير النظام', hr: 'الموارد البشرية', finance: 'المالية', accountant: 'المحاسب', storekeeper: 'أمين المستودع', manager: 'مدير', employee: 'موظف' };
+  const rc = id => reads.filter(r => r.announcement_id === id).length, ac = id => reads.filter(r => r.announcement_id === id && r.acked_at).length;
+  const to = a => { const t = [...(a.department_id ? [dn[a.department_id]] : []), ...(a.dept_ids || []).map(d => dn[d]), ...(a.branch_ids || []).map(b => bn[b]), ...(a.roles || []).map(r => tr(RL[r] || r))].filter(Boolean); return t.length ? t.join('، ') : tr('كل الموظفين'); };
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الإعلانات الداخلية'))}</h1><div class="muted">${esc(tr('رسالة واحدة تصل لكل الموظفين في الصفحة الرئيسية وعلى أجهزتهم، بدل مجموعات الواتساب.'))} ${esc(tr('كل تعديل أو إيقاف يبقى في السجل.'))}</div></div>
+      <div class="row"><a class="btn" href="#/circulars">${esc(tr('أرشيف التعاميم'))}</a><button class="btn" id="anncir">${esc(tr('+ تعميم'))}</button><button class="btn pri" id="annn">${esc(tr('+ إعلان'))}</button></div></div>
+    ${tbl([{ t: 'الإعلان', h: a => `${a.no ? `<span class="num small">${esc(a.no)}</span> ` : ''}<b data-nt>${esc(a.title)}</b>${a.kind === 'circular' ? ` <span class="badge info">${esc(tr('تعميم'))}</span>` : ''}${a.pinned ? ` <span class="badge info">${esc(tr('مثبّت'))}</span>` : ''}${a.archived_at ? ` <span class="badge">${esc(tr('موقوف'))}</span>` : ''}${a.version > 1 ? ` <span class="badge">${esc(tr('معدّل'))}</span>` : ''}<div class="small muted" data-nt>${esc(a.body.slice(0, 90))}${a.body.length > 90 ? '…' : ''}</div>` },
+      { t: 'إلى', h: a => `<span class="small">${esc(to(a))}</span>` }, { t: 'التاريخ', h: a => fdate(a.created_at) },
+      { t: 'اطّلع عليه', r: 1, h: a => `<span class="num">${rc(a.id)}</span> / <span class="num">${mem.length}</span>${a.requires_ack ? `<div class="small muted">${esc(tr('أقر'))} <span class="num">${ac(a.id)}</span></div>` : ''}` },
+      { t: 'إرسال', h: a => a.archived_at ? '' : `<button type="button" class="btn sm" data-ans="${esc(a.id)}">${esc(tr('بريد وواتساب'))}</button> <button type="button" class="btn sm" data-ast="${esc(a.id)}">${esc(tr('من اطّلع'))}</button>` }], rows, { empty: 'لا توجد إعلانات بعد', onRow: true })}`;
+  bindRows(page, rows, a => form(a)); $('#annn', page).onclick = () => form(null); $('#anncir', page).onclick = () => form(null, 'circular');
+  if (q && q.get('new') === 'circular') setTimeout(() => form(null, 'circular'), 0);
   $$('[data-ans]', page).forEach(b => b.onclick = ev => { ev.stopPropagation(); annSend(rows.find(a => a.id === b.dataset.ans)); });
-  function form(a) {
-    const v = a || { pinned: false };
-    const m = modal(a ? tr('تعديل الإعلان') : tr('إعلان جديد'), `<div class="fg">${field('العنوان', inp('title', v.title, 'required maxlength="150"'), 'wide')}
-      ${field('نص الإعلان', `<textarea name="body" rows="5" maxlength="4000" required>${esc(v.body || '')}</textarea>`, 'wide')}
-      ${field('يصل إلى', `<select name="dep"><option value="">${esc(tr('كل الموظفين'))}</option>${deps.map(d => opt(d.id, d.name, v.department_id)).join('')}</select>`)}
-      ${field('يختفي بعد (اختياري)', `<input type="date" name="exp" value="${esc(v.expires_on || '')}">`)}
-      <label class="row wide" style="gap:8px"><input type="checkbox" name="pin"${v.pinned ? ' checked' : ''}> ${esc(tr('تثبيت أعلى الصفحة الرئيسية'))}</label></div>
-      ${a ? `<button type="button" class="btn sm danger" id="annd">${esc(tr('حذف الإعلان'))}</button>` : ''}`, {
-      ok: a ? 'حفظ' : 'نشر', onOk: async f => {
+  $$('[data-ast]', page).forEach(b => b.onclick = async ev => { ev.stopPropagation(); const s = await db.rpc('ann_status', { p_id: b.dataset.ast });
+    modal(tr('من اطّلع'), `<p class="small"><span class="num">${s.read}</span> / <span class="num">${s.audience}</span> ${esc(tr('اطّلع'))} · <span class="num">${s.acked}</span> ${esc(tr('أقر'))}</p>
+      <div id="anst">${tbl([{ t: 'الاسم', h: x => `<span data-nt>${esc(x.name)}</span>` }, { t: 'اطّلع', h: x => x.read_at ? `<span class="num">${esc(String(x.read_at).slice(0, 16).replace('T', ' '))}</span>` : `<span class="badge wait">${esc(tr('لم يطّلع'))}</span>` }, { t: 'أقر', h: x => x.acked_at ? `<span class="num">${esc(String(x.acked_at).slice(0, 16).replace('T', ' '))}</span>` : '' }], s.people)}</div>
+      ${(s.versions || []).length ? `<h3>${esc(tr('النصوص السابقة'))}</h3>` + s.versions.map(v => `<div class="card small"><b>${esc(tr(v.what === 'archive' ? 'عند الإيقاف' : 'الإصدار'))} <span class="num">${v.version}</span></b> · <span class="num">${esc(String(v.at).slice(0, 16).replace('T', ' '))}</span><div data-nt><b>${esc(v.title)}</b></div><div data-nt style="white-space:pre-wrap">${esc(v.body)}</div></div>`).join('') : ''}
+      <div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="anstx">${esc(tr('تصدير'))}</button></div>`, {});
+    $('#anstx').onclick = () => exportMenu($('#anst'), 'announcement-reads', tr('من اطّلع')); });
+  const ticks = (k, rowsX, on) => `<div class="card" style="max-height:120px;overflow:auto;margin:4px 0 0">${rowsX.map(([id, n]) => `<label class="row small" style="gap:6px"><input type="checkbox" data-${k}="${esc(id)}" style="width:auto"${(on || []).includes(id) ? ' checked' : ''}> <span data-nt>${esc(n)}</span></label>`).join('')}</div>`;
+  function form(a, kind) {
+    const v = a || { pinned: false, kind: kind || 'ann', requires_ack: kind === 'circular' }, cir = v.kind === 'circular';
+    const m = modal(a ? tr(cir ? 'تعديل التعميم' : 'تعديل الإعلان') : tr(cir ? 'تعميم جديد' : 'إعلان جديد'), `${a && a.archived_at ? `<div class="note">${esc(tr('موقوف: للاطلاع فقط'))}</div>` : ''}<div class="fg">${field('العنوان', inp('title', v.title, 'required maxlength="150"'), 'wide')}
+      ${field(cir ? 'نص التعميم' : 'نص الإعلان', `<textarea name="body" rows="5" maxlength="4000" required>${esc(v.body || '')}</textarea>`, 'wide')}
+      ${cir ? field('يسري من', `<input type="date" name="eff" value="${esc(v.effective_on || today())}">`) : field('يختفي بعد (اختياري)', `<input type="date" name="exp" value="${esc(v.expires_on || '')}">`)}
+      <div class="wide"><b class="small">${esc(tr('يصل إلى (اترك الكل فارغا = كل الموظفين؛ كل ما تختاره يجب أن ينطبق)'))}</b>
+        <div class="fg"><div><span class="small">${esc(tr('الإدارات'))}</span>${ticks('ad', deps.map(d => [d.id, d.name]), [...(v.dept_ids || []), ...(v.department_id ? [v.department_id] : [])])}</div>
+          <div><span class="small">${esc(tr('الفروع'))}</span>${ticks('ab', brs.map(b => [b.id, b.name]), v.branch_ids)}</div><div><span class="small">${esc(tr('الأدوار'))}</span>${ticks('ar', Object.entries(RL).map(([k, t]) => [k, tr(t)]), v.roles)}</div></div></div>
+      <label class="row wide" style="gap:8px"><input type="checkbox" name="ack"${v.requires_ack ? ' checked' : ''}${cir ? ' disabled' : ''}> ${esc(tr('يطلب من كل موظف الإقرار بالاطلاع'))}</label>
+      <label class="row wide" style="gap:8px"><input type="checkbox" name="pin"${v.pinned ? ' checked' : ''}> ${esc(tr('تثبيت أعلى الصفحة الرئيسية'))}</label>
+      <div class="wide"><label for="anf1">${esc(tr('مرفق (حتى 5 ميجابايت)'))}</label><input type="file" id="anf1"></div></div>
+      ${a && !a.archived_at ? `<button type="button" class="btn sm danger" id="annd">${esc(tr(cir ? 'إيقاف التعميم' : 'إيقاف الإعلان'))}</button>` : ''}`, {
+      ok: a ? 'حفظ' : 'نشر', onOk: async (f, d) => {
+        if (a && a.archived_at) return;
         if ((f.title || '').trim().length < 2 || !(f.body || '').trim()) throw new Error('اكتب العنوان والنص');
-        const row = { title: f.title.trim(), body: f.body.trim(), department_id: blank(f.dep), expires_on: blank(f.exp), pinned: !!f.pin };
+        const row = { title: f.title.trim(), body: f.body.trim(), department_id: null, dept_ids: $$('[data-ad]:checked', d).map(x => x.dataset.ad), branch_ids: $$('[data-ab]:checked', d).map(x => x.dataset.ab), roles: $$('[data-ar]:checked', d).map(x => x.dataset.ar),
+          expires_on: cir ? null : blank(f.exp), pinned: !!f.pin, requires_ack: cir || !!f.ack };
+        if (cir) row.effective_on = blank(f.eff);
         let made = null;
-        if (a) await db.upd('company_announcements', { id: 'eq.' + a.id }, row); else made = (await db.ins('company_announcements', Object.assign(row, { company_id: S.cid })))[0];
+        if (a) await db.upd('company_announcements', { id: 'eq.' + a.id }, row); else made = (await db.ins('company_announcements', Object.assign(row, { company_id: S.cid, kind: v.kind })))[0];
+        const fl = $('#anf1', d).files[0]; if (fl) { if (fl.size > 5 * 1048576) throw new Error(tr('حجم الملف أكبر من 5 ميجابايت')); await db.rpc('ann_file_add', { p_ann: (made || a).id, p_name: fl.name.slice(0, 150), p_mime: fl.type, p_data: await blobB64(fl) }); }
         toast(tr(a ? 'تم الحفظ' : 'نُشر الإعلان')); route(); if (made) setTimeout(() => annSend(made), 0); } });
-    if ($('#annd', m)) $('#annd', m).onclick = async () => { if (!await confirmBox(tr('حذف الإعلان'), tr('يختفي من عند كل الموظفين.'), tr('حذف'))) return; await db.del('company_announcements', { id: 'eq.' + a.id }); route(); };
+    if ($('#annd', m)) $('#annd', m).onclick = async () => { if (!await confirmBox(tr('إيقاف'), tr('يختفي من عند الموظفين، ويبقى نصه ومن اطّلع عليه في السجل.'), tr('إيقاف'))) return; await db.upd('company_announcements', { id: 'eq.' + a.id }, { archived_at: new Date().toISOString() }); route(); };
   }
 };
 // the home page: unread announcements and surveys waiting for my answer
 async function annHome(page) {
   const td = today();
   const [anns, reads, svs, took] = await Promise.all([db.get('company_announcements', { company_id: 'eq.' + S.cid, order: 'pinned.desc,created_at.desc', limit: 10 }).catch(() => []),
-    db.get('announcement_reads', { user_id: 'eq.' + S.session.user.id, select: 'announcement_id' }).catch(() => []),
+    db.get('announcement_reads', { user_id: 'eq.' + S.session.user.id, select: 'announcement_id,acked_at' }).catch(() => []),
     db.get('surveys', { company_id: 'eq.' + S.cid, status: 'eq.open', select: 'id,title,closes_on' }).catch(() => []),
     db.get('survey_takers', { user_id: 'eq.' + S.session.user.id, select: 'survey_id' }).catch(() => [])]);
-  const unread = anns.filter(a => (!a.expires_on || a.expires_on >= td) && (a.pinned || !reads.some(r => r.announcement_id === a.id)));
+  const unread = anns.filter(a => !a.archived_at && (!a.expires_on || a.expires_on >= td) && (a.pinned || !reads.some(r => r.announcement_id === a.id && (!a.requires_ack || r.acked_at))));
   const waiting = svs.filter(s => (!s.closes_on || s.closes_on >= td) && !took.some(t => t.survey_id === s.id));
   if (!unread.length && !waiting.length) return;
   const box = document.createElement('div');
   box.innerHTML = unread.map(a => `<div class="card annc" style="margin-bottom:12px;border-inline-start:4px solid var(--gold,#c9a227)"><div class="row" style="justify-content:space-between;gap:8px">
       <b data-nt>📢 ${esc(a.title)}</b><span class="small muted">${fdate(a.created_at)}</span></div><div data-nt style="white-space:pre-wrap;margin:6px 0">${esc(a.body)}</div>
-      ${reads.some(r => r.announcement_id === a.id) ? '' : `<button class="btn sm" data-annr="${a.id}">${esc(tr('تم الاطلاع'))}</button>`}</div>`).join('')
+      ${a.no ? `<div class="small muted"><span class="num">${esc(a.no)}</span>${a.effective_on ? ' · ' + esc(tr('يسري من')) + ' ' + fdate(a.effective_on) : ''}</div>` : ''}<a href="#" class="small" data-anv="${a.id}">${esc(tr('المرفقات والطباعة'))}</a>
+      ${a.requires_ack ? (reads.some(r => r.announcement_id === a.id && r.acked_at) ? '' : ` <button class="btn sm pri" data-annk="${a.id}">${esc(tr('أقر بالاطلاع'))}</button>`) : reads.some(r => r.announcement_id === a.id) ? '' : ` <button class="btn sm" data-annr="${a.id}">${esc(tr('تم الاطلاع'))}</button>`}</div>`).join('')
     + (waiting.length ? `<a class="note" href="#/surveys" style="display:block;margin-bottom:12px">📝 ${esc(tr('استبيان بانتظار رأيك'))}: <b>${esc(waiting[0].title)}</b>${waiting.length > 1 ? ' +' + (waiting.length - 1) : ''}</a>` : '');
   const head = $('.head', page); if (head) head.after(box); else page.prepend(box);
-  $$('[data-annr]', box).forEach(b => b.onclick = async () => { await db.ins('announcement_reads', { announcement_id: b.dataset.annr, company_id: S.cid }).catch(() => {}); b.closest('.annc').remove(); });
+  $$('[data-annr]', box).forEach(b => b.onclick = async () => { await db.rpc('ann_ack', { p_id: b.dataset.annr, p_ack: false }).catch(() => {}); b.closest('.annc').remove(); });
+  $$('[data-annk]', box).forEach(b => b.onclick = async () => { try { await db.rpc('ann_ack', { p_id: b.dataset.annk, p_ack: true }); toast(tr('تم الإقرار')); b.closest('.annc').remove(); } catch (e) { toast(e.message); } });
+  $$('[data-anv]', box).forEach(x => x.onclick = e => { e.preventDefault(); const a = anns.find(y => y.id === x.dataset.anv); if (a && typeof annShow === 'function') annShow(a); });
 }
 
 /* ----- surveys ----- */

@@ -344,7 +344,7 @@ async function entityEvents(el, e) {
 
 /* ---------- 5. intellectual property ---------- */
 LEGAL_TABS2.ip = async box => {
-  const [ips, ents] = await Promise.all([db.get('legal_ip', { company_id: 'eq.' + S.cid, order: 'expires_on.nullslast' }), db.get('legal_entities', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => [])]);
+  const [ips, ents, pj9] = await Promise.all([db.get('legal_ip', { company_id: 'eq.' + S.cid, order: 'expires_on.nullslast' }), db.get('legal_entities', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => []), db.rpc('proj_pick', { p_company: S.cid }).catch(() => [])]);
   const soon = i => i.expires_on && !['abandoned', 'rejected', 'expired'].includes(i.status) && i.expires_on <= lgPlus(today(), i.remind_days);
   const form = i => { const d = dlg(i ? i.title : tr('حق ملكية فكرية جديد'), `<div class="fg">${field('الاسم أو العلامة', inp('title', i ? i.title : '', 'maxlength="200" required'), 'wide')}
       ${field('النوع', lgSel('kind', LIP_KIND, i ? i.kind : 'trademark'))}${field('الحالة', lgSel('st', LIP_ST, i ? i.status : 'filed'))}
@@ -352,10 +352,11 @@ LEGAL_TABS2.ip = async box => {
       ${field('رقم الإيداع', inp('fno', i ? i.filing_no || '' : '', 'maxlength="60" dir="ltr"'))}${field('رقم التسجيل', inp('rno', i ? i.reg_no || '' : '', 'maxlength="60" dir="ltr"'))}${field('الفئات', inp('cls', i ? i.classes || '' : '', 'maxlength="200" dir="ltr"'))}
       ${field('الدولة', inp('ctry', i ? i.country : 'SA', 'maxlength="60"'))}${field('الجهة', inp('auth', i ? i.authority || '' : '', 'maxlength="150"'))}${field('الوكيل', inp('agent', i ? i.agent || '' : '', 'maxlength="150"'))}
       ${field('تاريخ الإيداع', lgDate('fd', i ? i.filed_on : ''))}${field('تاريخ التسجيل', lgDate('rd', i ? i.registered_on : ''))}${field('تاريخ انتهاء الحماية', lgDate('ex', i ? i.expires_on : ''))}
-      ${field('التذكير قبل (أيام)', inp('rem', i ? i.remind_days : 90, 'type="number" min="0" max="730"'))}${field('المعارضات', lgTxt('opp', i ? i.opposition : '', 2), 'wide')}${field('ملاحظات', lgTxt('notes', i ? i.notes : '', 2), 'wide')}
+      ${field('التذكير قبل (أيام)', inp('rem', i ? i.remind_days : 90, 'type="number" min="0" max="730"'))}${pj9.length ? field('المشروع أو البحث الذي نتج عنه', `<select name="pj"><option value="">—</option>${pj9.map(x => opt(x.id, x.no + ' · ' + x.name, i ? i.project_id || '' : '')).join('')}</select>`) : ''}${field('المعارضات', lgTxt('opp', i ? i.opposition : '', 2), 'wide')}${field('ملاحظات', lgTxt('notes', i ? i.notes : '', 2), 'wide')}
       ${i ? '<div class="wide" id="lipf"></div>' : ''}</div>`,
     async f => { const row = { title: f.title.trim(), kind: f.kind, status: f.st, entity_id: blank(f.ent), owner_name: blank(f.own), filing_no: blank(f.fno), reg_no: blank(f.rno), classes: blank(f.cls), country: f.ctry || 'SA',
         authority: blank(f.auth), agent: blank(f.agent), filed_on: blank(f.fd), registered_on: blank(f.rd), expires_on: blank(f.ex), remind_days: +f.rem || 0, opposition: blank(f.opp), notes: blank(f.notes) };
+      if (f.pj !== undefined) row.project_id = blank(f.pj);   // 0309
       if (i) await db.upd('legal_ip', { id: 'eq.' + i.id }, row); else await db.ins('legal_ip', Object.assign(row, { company_id: S.cid })); }, { wide: true });
     if (i) legalFiles($('#lipf', d), 'ip', i.id, { del: true }); return d; };
   box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('سجل الملكية الفكرية'))}</h2><button class="btn pri" id="lipn">${esc(tr('+ حق'))}</button></div>

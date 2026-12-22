@@ -30,7 +30,7 @@ VIEWS['#/projects'] = async (page, arg) => {
   const act = projs.filter(p => p.status === 'active'), sum = k => act.reduce((a, p) => a + n0((rm[p.id] || {})[k]), 0);
   const nm = e => e ? ((LANG === 'en' && e.full_name_en) || e.full_name) : '—';
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('المشاريع'))}</h1><div class="muted small">${esc(tr('ملف كل مشروع ومراحله ومهامه وساعات فريقه وتكلفته وربحيته من الدفاتر'))}</div></div>
-      <div class="row">${prjOffice() ? `<a class="btn" href="#/resources">${esc(tr('إشغال الفريق'))}</a>` : ''}<a class="btn" href="#/mytime">${esc(tr('ساعات عملي'))}</a>${prjOffice() ? `<button class="btn pri" id="nprj">${esc(tr('مشروع جديد'))}</button>` : ''}</div></div>
+      <div class="row"><a class="btn" href="#/portfolio">${esc(tr('محفظة المشاريع'))}</a>${prjOffice() ? `<a class="btn" href="#/resources">${esc(tr('إشغال الفريق'))}</a>` : ''}<a class="btn" href="#/mytime">${esc(tr('ساعات عملي'))}</a>${prjOffice() ? `<button class="btn pri" id="nprj">${esc(tr('مشروع جديد'))}</button>` : ''}</div></div>
     <div class="grid" style="margin-bottom:14px">
       <div class="card kpi"><div class="muted small">${esc(tr('مشاريع جارية'))}</div><div class="v num">${act.length} <span class="small muted">/ ${projs.length}</span></div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('قيمة العقود الجارية'))}</div><div class="v num">${money(sum('contract'))}</div></div>
@@ -47,8 +47,8 @@ VIEWS['#/projects'] = async (page, arg) => {
 };
 
 async function projectForm(p) {
-  const [parties, em, tpls] = await Promise.all([db.get('parties', Object.assign(C(), { kind: 'eq.customer', select: 'id,name' })).catch(() => []), employeesMap(true),
-    p ? [] : db.get('project_templates', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => [])]);
+  const [parties, em, tpls, deps] = await Promise.all([db.get('parties', Object.assign(C(), { kind: 'eq.customer', select: 'id,name' })).catch(() => []), employeesMap(true),
+    p ? [] : db.get('project_templates', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => []), db.get('departments', Object.assign(C(), { select: 'id,name,name_en', order: 'name' })).catch(() => [])]);
   const v = p || { billing: 'fixed', status: 'active' };
   const emps = Object.values(em).filter(e => !e.end_date || e.end_date >= today() || e.id === v.manager_id).sort((a, b) => String(a.emp_no).localeCompare(String(b.emp_no)));
   modal(p ? tr('تعديل المشروع') : tr('مشروع جديد'), `<div class="fg">
@@ -68,12 +68,13 @@ async function projectForm(p) {
     ${field('تاريخ التسليم', inp('due_date', v.due_date, 'type="date"'))}
     ${p ? field('تاريخ الاستلام الفعلي (التسليم للعميل)', inp('handover_date', v.handover_date, 'type="date"')) + field('فترة ضمان العيوب بالأشهر', inp('defects_months', v.defects_months ?? '', 'type="number" min="0" max="120"'))
       : tpls.length ? field('خطة من قالب', `<select name="tpl"><option value="">${esc(tr('— بدون قالب —'))}</option>${tpls.map(t => opt(t.id, t.name)).join('')}</select>`) : ''}
-    ${field('ملاحظات', `<textarea name="note" rows="2">${esc(v.note || '')}</textarea>`, 'wide')}${typeof cfFields === 'function' ? cfFields('project', v.custom) : ''}</div>
+    ${typeof prjFormX === 'function' ? prjFormX(v, deps) : ''}${field('ملاحظات', `<textarea name="note" rows="2">${esc(v.note || '')}</textarea>`, 'wide')}${typeof cfFields === 'function' ? cfFields('project', v.custom) : ''}</div>
     <p class="muted small">${esc(tr('يُنشأ للمشروع مركز تكلفة برقمه تلقائيا؛ اختره في فواتير المبيعات والمشتريات وأوامر الشراء والعهد ليُحمَّل عليه.'))}</p>`, {
-    wide: true, onOk: async f => {
+    wide: true, onOk: async (f, dlg) => {
       const row = { company_id: S.cid, name: f.name, party_id: blank(f.party_id), billing: f.billing, contract_value: blank(f.contract_value), cost_budget: blank(f.cost_budget),
         hourly_rate: blank(f.hourly_rate), manager_id: blank(f.manager_id), location: blank(f.location), retention_pct: +f.retention_pct || 0, retention_base: f.retention_base, advance_recovery_pct: +f.advance_recovery_pct || 0, status: f.status, start_date: blank(f.start_date), due_date: blank(f.due_date), note: blank(f.note) };
       if (typeof cfCollect === 'function' && cfDefs('project').length) row.custom = cfCollect(f, 'project', p && p.custom);   // 0303
+      if (typeof prjFormGet === 'function') Object.assign(row, prjFormGet(f, dlg));   // 0309
       if (p) Object.assign(row, { handover_date: blank(f.handover_date), defects_months: f.defects_months === '' || f.defects_months == null ? null : +f.defects_months });
       if (p) await db.upd('projects', { id: 'eq.' + p.id }, row); else { const [n] = await db.ins('projects', row); cache.cc = null; if (n && n.id) {
         if (f.tpl) { try { const k = await db.rpc('project_template_apply', { p_project: n.id, p_template: f.tpl }); toast(tr('أُضيفت خطة القالب') + ': ' + k); } catch (e) { toast(e.message); } } else toast(tr('تم الحفظ'));
@@ -99,7 +100,7 @@ async function projectView(page, id) {
   const msName = mid => (ms.find(m => m.id === mid) || {}).name || '';
   const liveEmps = Object.values(em).filter(e => !e.end_date || e.end_date >= today()).sort((a, b) => String(a.emp_no).localeCompare(String(b.emp_no)));
   const TABS = [['over', 'نظرة عامة'], ...(p.billing === 'claims' ? [['claims', 'البنود والمستخلصات']] : []), ['plan', 'المراحل والمهام'], ['gantt', 'الجدول الزمني'], ['hours', 'ساعات العمل'], ['team', 'الفريق'], ['changes', 'أوامر التغيير'], ['risks', 'المخاطر'],
-    ['subs', 'مقاولو الباطن'], ['site', 'الموقع اليومي'], ['pdocs', 'المستندات والاجتماعات'], ['handover', 'التسليم والعيوب']];
+    ['subs', 'مقاولو الباطن'], ['site', 'الموقع اليومي'], ['pdocs', 'المستندات والاجتماعات'], ['handover', 'التسليم والعيوب'], ...(typeof prjTabsX === 'function' ? prjTabsX(p) : [])];
   const kpi = (t, v, cls = '') => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num ${cls}">${v}</div></div>`;
   const cost = n0(r.cost) + n0(r.unposted_labor);
   page.innerHTML = `<div class="head"><div><a href="#/projects" class="small back">${esc(tr('المشاريع'))}</a><h1>${esc(p.name)} <span class="muted num small">${esc(p.no)}</span></h1>
@@ -140,6 +141,7 @@ async function projectView(page, id) {
     notesBox(page, 'project', id);
   }
 
+  if (['budget', 'links', 'close'].includes(tab) && typeof prjTabX === 'function') return prjTabX(tab, body, p);   // 0309
   if (tab === 'claims') return projectClaimsTab(body, p);
   if (tab === 'changes') return projectChangesTab(body, p);
   if (tab === 'risks') return projectRisksTab(body, p, em);
@@ -151,7 +153,7 @@ async function projectView(page, id) {
     const col = s => tasks.filter(t => t.status === s), msCost = await db.rpc('project_milestone_costs', { p_project: id }).catch(() => ({}));
     body.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('المراحل'))}</h2><button class="btn sm pri" id="nms">${esc(tr('مرحلة جديدة'))}</button></div>
         ${tbl([{ t: 'المرحلة', h: m => `<b>${esc(m.name)}</b>` }, { t: 'الوزن', r: 1, h: m => prjPct(m.weight) }, { t: 'من', h: m => fdate(m.start_date) }, { t: 'إلى', h: m => fdate(m.end_date) },
-          { t: 'الإنجاز', r: 1, h: m => { const ts2 = tasks.filter(t => t.milestone_id === m.id); return ts2.length ? `${prjPct(100 * ts2.filter(t => t.status === 'done').length / ts2.length)} <span class="small muted">(${ts2.filter(t => t.status === 'done').length}/${ts2.length})</span>` : prjPct(m.progress); } }, { t: 'التكلفة', r: 1, h: m => msCost[m.id] ? money(msCost[m.id]) : '' }],
+          { t: 'الإنجاز', r: 1, h: m => { const ts2 = tasks.filter(t => t.milestone_id === m.id); return ts2.length ? `${prjPct(100 * ts2.filter(t => t.status === 'done').length / ts2.length)} <span class="small muted">(${ts2.filter(t => t.status === 'done').length}/${ts2.length})</span>` : prjPct(m.progress); } }, { t: 'التكلفة', r: 1, h: m => msCost[m.id] ? money(msCost[m.id]) : '' }, ...(typeof msBillCol === 'function' ? msBillCol(p, ms) : [])],
           ms, { empty: 'لا توجد مراحل، قسّم المشروع إلى مراحل بأوزان مجموعها 100%', onRow: true })}</div>
       <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('المهام'))}</h2><button class="btn sm pri" id="ntask">${esc(tr('مهمة جديدة'))}</button></div>
         <div class="kanban" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">${Object.keys(TASK_STATUS).map(s => `<div class="kcol" data-col="${s}" style="background:var(--soft);border-radius:10px;padding:8px;min-height:120px">
@@ -162,22 +164,24 @@ async function projectView(page, id) {
               <button type="button" class="btn sm" data-tedit="${t.id}">${esc(tr('تعديل'))}</button></div></div>`).join('')}</div>`).join('')}</div></div>`;
     const msForm = m => { const d = modal(m ? tr('تعديل المرحلة') : tr('مرحلة جديدة'), `<div class="fg">${field('اسم المرحلة', inp('name', m && m.name, 'required maxlength="150"'), 'wide')}
         ${field('الوزن من المشروع %', inp('weight', m ? m.weight : '', 'type="number" min="0" max="100" step="0.01"'))}${field('نسبة الإنجاز % (إن لم تكن لها مهام)', inp('progress', m ? m.progress : 0, 'type="number" min="0" max="100"'))}
-        ${field('من', inp('start_date', m && m.start_date, 'type="date"'))}${field('إلى', inp('end_date', m && m.end_date, 'type="date"'))}</div>
+        ${field('من', inp('start_date', m && m.start_date, 'type="date"'))}${field('إلى', inp('end_date', m && m.end_date, 'type="date"'))}${p.billing === 'fixed' ? field('مبلغ الفوترة عند إنجاز المرحلة', inp('bill_amount', m && m.bill_amount != null ? m.bill_amount : '', 'type="number" min="0" step="0.01"')) : ''}</div>
         ${m ? `<button type="button" class="btn danger sm" id="msdel">${esc(tr('حذف المرحلة'))}</button>` : ''}`, {
       onOk: async f => { const row = { name: f.name, weight: +f.weight || 0, progress: +f.progress || 0, start_date: blank(f.start_date), end_date: blank(f.end_date) };
+        if (p.billing === 'fixed' && !(m && m.bill_invoice_id)) row.bill_amount = f.bill_amount === '' || f.bill_amount == null ? null : +f.bill_amount;   // 0309
         if (m) await db.upd('project_milestones', { id: 'eq.' + m.id }, row); else await db.ins('project_milestones', Object.assign(row, { company_id: S.cid, project_id: id, sort: ms.length })); toast(tr('تم الحفظ')); route(); } });
       if (m) $('#msdel', d).onclick = async () => { try { await db.del('project_milestones', { id: 'eq.' + m.id }); d.close(); route(); } catch (e) { showErr($('#merr', d), e); } }; };
     $('#nms', body).onclick = () => msForm(null);
+    if (typeof msBillBind === 'function') msBillBind(body);
     bindRows(body.querySelector('.card'), ms, m => msForm(m));
     const taskForm = t => { const d = modal(t ? tr('تعديل المهمة') : tr('مهمة جديدة'), `<div class="fg">${field('عنوان المهمة', inp('title', t ? t.title : '', 'required'), 'wide')}
       ${field('المرحلة', `<select name="milestone_id"><option value="">—</option>${ms.map(m => opt(m.id, m.name, t && t.milestone_id)).join('')}</select>`)}
       ${field('المكلّف', `<select name="assignee_id"><option value="">${esc(tr('— بلا تكليف —'))}</option>${liveEmps.map(e => opt(e.id, nm(e) + ' (' + e.emp_no + ')', t && t.assignee_id)).join('')}</select>`)}
       ${field('تاريخ البداية', inp('start_date', t ? t.start_date || '' : '', 'type="date"'))}${field('تاريخ التسليم', inp('due_date', t ? t.due_date || '' : '', 'type="date"'))}
       ${field('المدة بالأيام (للمسار الحرج)', inp('duration_days', t && t.duration_days != null ? t.duration_days : '', 'type="number" min="0" max="3650"'))}
-      ${field('تبدأ بعد انتهاء', `<select name="depends_on" multiple size="4">${tasks.filter(x => !t || x.id !== t.id).map(x => `<option value="${x.id}" ${t && (t.depends_on || []).includes(x.id) ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select>`, 'wide')}</div>
+      ${depEditor(tasks, t)}</div>
       ${t ? `<button type="button" class="btn danger sm" id="tdel">${esc(tr('حذف المهمة'))}</button>` : ''}`, {
       onOk: async (f, dd) => { const row = { title: f.title, milestone_id: blank(f.milestone_id), assignee_id: blank(f.assignee_id), start_date: blank(f.start_date), due_date: blank(f.due_date),
-          duration_days: f.duration_days === '' ? null : +f.duration_days, depends_on: [...dd.querySelector('[name=depends_on]').selectedOptions].map(o => o.value) };
+          duration_days: f.duration_days === '' ? null : +f.duration_days, ...depGet(dd) };
         if (t) await db.upd('project_tasks', { id: 'eq.' + t.id }, row); else await db.ins('project_tasks', Object.assign(row, { company_id: S.cid, project_id: id })); toast(tr('تم الحفظ')); route(); } });
       if (t) $('#tdel', d).onclick = async () => { if (!await confirmBox(tr('حذف المهمة'), tr('تُحذف المهمة، وتبقى الساعات المسجلة عليها في المشروع بلا مهمة.'), tr('حذف'))) return;
         try { await db.del('project_tasks', { id: 'eq.' + t.id }); toast(tr('حُذفت المهمة')); route(); } catch (er) { toast(er.message); } }; };
@@ -190,12 +194,12 @@ async function projectView(page, id) {
   }
 
   if (tab === 'gantt') {
-    const rows = [];
+    const rows = [], s0 = p.start_date || today(), off = (p.work_days || []).length ? await db.rpc('project_holidays', { p_project: p.id, p_from: s0, p_to: addDays(s0, 1460) }).catch(() => []) : null;   // 0309: working days
     ms.forEach(m => { rows.push({ k: 'm', name: m.name, s: m.start_date, e: m.end_date, done: null });
       tasks.filter(t => t.milestone_id === m.id).forEach(t => rows.push({ k: 't', name: t.title, s: t.start_date || t.due_date, e: t.due_date || t.start_date, done: t.status })); });
     tasks.filter(t => !t.milestone_id).forEach(t => rows.push({ k: 't', name: t.title, s: t.start_date || t.due_date, e: t.due_date || t.start_date, done: t.status }));
     const ds = [p.start_date, p.due_date, ...rows.flatMap(x => [x.s, x.e])].filter(Boolean).sort();
-    if (!ds.length) { body.innerHTML = `<div class="note">${esc(tr('أدخل تواريخ المراحل والمهام ليظهر الجدول الزمني.'))}</div>` + cpmCard(tasks, p); return; }
+    if (!ds.length) { body.innerHTML = `<div class="note">${esc(tr('أدخل تواريخ المراحل والمهام ليظهر الجدول الزمني.'))}</div>` + cpmCard(tasks, p, off); return; }
     const t0 = new Date(ds[0]).getTime(), t1 = new Date(ds[ds.length - 1]).getTime() + 864e5, span = Math.max(t1 - t0, 864e5);
     const pos = d => ((new Date(d).getTime() - t0) / span * 100);
     const now = Date.now(), nowP = now >= t0 && now <= t1 ? ((now - t0) / span * 100) : null;
@@ -205,7 +209,7 @@ async function projectView(page, id) {
       ${rows.map(x => `<div class="small" style="${x.k === 'm' ? 'font-weight:700' : 'padding-inline-start:12px'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(x.name)}">${esc(x.name)}</div>
         <div style="position:relative;height:${x.k === 'm' ? 14 : 10}px;background:var(--line3);border-radius:4px">${x.s && x.e ? `<div style="position:absolute;inset-inline-start:${pos(x.s)}%;width:${Math.max(pos(x.e) - pos(x.s) + 864e5 / span * 100, 0.8)}%;top:0;bottom:0;border-radius:4px;background:${x.k === 'm' ? 'var(--prim,#1B6CC9)' : x.done === 'done' ? 'var(--ok,#16a34a)' : x.done === 'doing' ? 'var(--gold,#C9B27B)' : 'var(--muted)'}"></div>` : ''}
           ${nowP != null ? `<div style="position:absolute;inset-inline-start:${nowP}%;top:-3px;bottom:-3px;width:2px;background:var(--bad)"></div>` : ''}</div>`).join('')}</div>
-      <p class="small muted" style="margin-top:10px">${esc(tr('الخط الأحمر = اليوم. المراحل بالأزرق، والمهام: الأخضر منجزة، والذهبي جارية، والرمادي لم تبدأ.'))}</p></div></div>` + cpmCard(tasks, p);
+      <p class="small muted" style="margin-top:10px">${esc(tr('الخط الأحمر = اليوم. المراحل بالأزرق، والمهام: الأخضر منجزة، والذهبي جارية، والرمادي لم تبدأ.'))}</p></div></div>` + cpmCard(tasks, p, off);
   }
 
   if (tab === 'hours') {
