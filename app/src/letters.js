@@ -99,7 +99,7 @@ function invoiceSheet({ key, doc, lines, party, im, am, paid, cn, ref, held }) {
   const nm = l => { if (l.item_id) { const it = im[l.item_id] || {}; return [it.name || '', it.name_en || enOf(it.name || '')]; } const a = am[l.account_code] || ''; return [l.account_code + ' · ' + a, l.account_code + ' · ' + enOf(a)]; };
   const vat = l => l.vat != null ? n0(l.vat) : Math.round(n0(l.amount) * n0(l.vat_rate)) / 100;   // the posted line VAT (0268: VAT is rounded per document)
   const row = (ar, en, v) => `<tr><td>${L(esc(ar), esc(en))}</td><td class="num r">${v}</td></tr>`;
-  return `<div class="iv${held ? ' iv-held' : ''}" dir="rtl" data-nt>${held ? `<div class="iv-draft">${L('مسودة غير معتمدة من زاتكا، لا تُسلَّم للعميل', 'DRAFT, not cleared by ZATCA. Not for the customer')}</div>` : ''}
+  const html = `<div class="iv${held ? ' iv-held' : ''}" dir="rtl" data-nt>${held ? `<div class="iv-draft">${L('مسودة غير معتمدة من زاتكا، لا تُسلَّم للعميل', 'DRAFT, not cleared by ZATCA. Not for the customer')}</div>` : ''}
     <div class="iv-head"><div class="ph-brand">${c.logo ? `<img class="ph-logo" src="${esc(c.logo)}" alt="">` : ''}<div><div class="ph-co">${esc(c.name || '')}</div>${c.name_en ? `<div class="iv-en" dir="ltr"><b>${esc(c.name_en)}</b></div>` : ''}
       <div class="ph-ids">${c.vat_no ? 'الرقم الضريبي <bdi dir="ltr">VAT No.</bdi> <span class="num">' + esc(c.vat_no) + '</span>' : ''}${c.cr_no ? ' · س.ت <bdi dir="ltr">C.R.</bdi> <span class="num">' + esc(c.cr_no) + '</span>' : ''}</div>${addrLine(c) || c.address ? `<div class="ph-ids">${esc(addrLine(c) || c.address)}</div>` : ''}</div></div>
       <div class="iv-title">${L(title[0], title[1])}</div></div>
@@ -113,7 +113,7 @@ function invoiceSheet({ key, doc, lines, party, im, am, paid, cn, ref, held }) {
       ${doc.supplier_ref ? `<tr><td>${L('رقم فاتورة المورد', "Supplier's ref.")}</td><td class="num" colspan="3">${esc(doc.supplier_ref)}</td></tr>` : ''}
       ${doc.status === 'void' ? `<tr><td colspan="4"><b>${L('ملغاة', 'VOID')}</b></td></tr>` : ''}</tbody></table>
     <table class="iv-lines"><thead><tr><th>${L('البند', 'Item')}</th><th class="r">${L('الكمية', 'Qty')}</th><th class="r">${L('سعر الوحدة', 'Unit price')}</th><th class="r">${L('المبلغ قبل الضريبة', 'Taxable amount')}</th><th class="r">${L('نسبة الضريبة', 'VAT rate')}</th><th class="r">${L('مبلغ الضريبة', 'VAT amount')}</th><th class="r">${L('الإجمالي شامل الضريبة', 'Total incl. VAT')}</th></tr></thead>
-      <tbody>${lines.map(l => { const [a, e] = nm(l); return `<tr><td>${two(a, e)}</td><td class="num r">${+l.qty}</td><td class="num r">${money(l.unit_price)}</td><td class="num r">${money(l.amount)}</td><td class="num r">${n0(l.vat_rate)}%</td><td class="num r">${money(vat(l))}</td><td class="num r">${money(n0(l.amount) + vat(l))}</td></tr>`; }).join('')}</tbody></table>
+      <tbody>${lines.map(l => { const [a, e] = nm(l); return `<tr><td>${two(a, e)}</td><td class="num r">${+l.qty}</td><td class="num r">${sale && typeof moneyP === 'function' ? moneyP(l.unit_price) : money(l.unit_price)}</td><td class="num r">${money(l.amount)}</td><td class="num r">${n0(l.vat_rate)}%</td><td class="num r">${money(vat(l))}</td><td class="num r">${money(n0(l.amount) + vat(l))}</td></tr>`; }).join('')}</tbody></table>
     <div class="iv-bot">${qr ? `<div class="iv-qr">${qr}<div class="small">${L('رمز الفاتورة الإلكترونية', 'E-invoice QR')}</div></div>` : ''}<table class="iv-tot"><tbody>${row('الإجمالي قبل الضريبة', 'Total excl. VAT', money(doc.subtotal))}${row('ضريبة القيمة المضافة', 'VAT', money(doc.vat))}
       <tr class="iv-grand"><td>${cn ? L('إجمالي الإشعار', 'Credit total') : L('الإجمالي المستحق', 'Total due')}</td><td class="num r">${money(doc.total)}</td></tr>
       ${doc.currency && !cn ? row('الإجمالي بالعملة', 'Total in currency', moneyN(doc.fx_total) + ' ' + esc(doc.currency)) + row('سعر الصرف', 'Exchange rate', String(+doc.fx_rate)) : ''}
@@ -121,4 +121,6 @@ function invoiceSheet({ key, doc, lines, party, im, am, paid, cn, ref, held }) {
     ${doc.note ? `<p class="small">${esc(doc.note)}</p>` : ''}
     ${sale && !cn && c.iban ? `<p class="small">${L('للتحويل: الآيبان <span class="num">' + esc(c.iban) + '</span>' + (ibanBank(c.iban) ? ' · ' + esc(ibanBank(c.iban)) : ''), 'Bank transfer: IBAN <span class="num">' + esc(c.iban) + '</span>')}</p>` : ''}
     <div class="iv-foot">${L('صدرت من نظام وعد · تاريخ الطباعة <span class="num">' + esc(today()) + '</span>', 'Issued by Waad · printed <span class="num">' + esc(today()) + '</span>')}</div></div>`;
+  // 0310: the company's template for its own sales invoices and notes (the tax title and Arabic are always kept on these)
+  return sale && typeof docTpl === 'function' ? docTpl(cn ? 'credit' : 'invoice', html) : html;
 }

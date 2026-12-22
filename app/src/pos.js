@@ -53,7 +53,7 @@ VIEWS['#/pos'] = async page => {
     const vat = vatByRate(vr); return { net: r2(net), vat, total: r2(net + vat), disc: r2(disc) }; };
   const okDisc = (d, it) => mgr || d <= (it ? extra(it) : 0) + lim + 0.0001;
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('نقطة البيع'))}</h1><div class="muted">${esc(tr('وردية'))} <span class="num">${esc(shift.no)}</span> · ${esc(tr('منذ'))} <span class="num">${esc(String(shift.opened_at).slice(11, 16))}</span></div></div>
-      <div class="row" style="gap:6px;flex-wrap:wrap">${headBtns}<button type="button" class="btn danger" id="pcl">${esc(tr('إغلاق الوردية'))}</button></div></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">${headBtns}${typeof posRetBtns === 'function' ? posRetBtns() : ''}<button type="button" class="btn danger" id="pcl">${esc(tr('إغلاق الوردية'))}</button></div></div>
     <div class="pos" style="display:grid;grid-template-columns:minmax(0,3fr) minmax(280px,2fr);gap:14px">
       <div><div class="row" style="gap:8px;margin-bottom:10px"><input id="psc" aria-label="${esc(tr('بحث عن صنف'))}" placeholder="${esc(tr('امسح الباركود أو اكتب اسم الصنف أو رمزه'))}" autocomplete="off" style="flex:1">
         ${'BarcodeDetector' in window ? `<button type="button" class="btn" id="pcam">${esc(tr('الكاميرا'))}</button>` : ''}</div><div class="small" id="pmsg" role="status"></div>
@@ -136,6 +136,7 @@ VIEWS['#/pos'] = async page => {
       setTimeout(loop, 250); };
     loop(); };
   $('#pcl', page).onclick = () => posClose(shift.id);
+  if (typeof posRetBind === 'function') posRetBind(page, shift);   // 0310: returns, exchanges and the drawer at the till
   $('#pok', page).onclick = async () => {
     if (!cart.length) return showErr($('#perr', page), new Error('السلة فارغة'));
     try { await busy($('#pok', page), async () => {
@@ -219,7 +220,7 @@ function posZ(s) {
   w.innerHTML = `<div style="text-align:center"><div style="font-weight:700;font-size:12pt">${esc(c.name || '')}</div><div style="font-weight:700;margin-top:2mm">تقرير إغلاق الوردية<br>Shift Z report</div>
       <div><span class="num">${esc(s.no)}</span> · ${esc(s.cashier || '')}</div><div class="num">${esc(String(s.opened_at || '').slice(0, 16).replace('T', ' '))} → ${esc(String(s.closed_at || '').slice(0, 16).replace('T', ' '))}</div></div>
     <div style="border-top:1px dashed #000;margin-top:2mm;padding-top:2mm">${ln('الفواتير Invoices', s.invoices)}${ln('المبيعات Sales', money(s.gross))}${ln('الخصومات Discounts', money(s.discounts))}
-      ${ln('شبكة Card', money(s.card))}${ln('شيكات Cheques', money(s.cheque))}${ln('آجل Credit', money(s.credit))}${ln('نقد البداية Float', money(s.opening_float))}${ln('نقدا Cash', money(s.cash))}</div>
+      ${ln('شبكة Card', money(s.card))}${ln('شيكات Cheques', money(s.cheque))}${ln('آجل Credit', money(s.credit))}${ln('نقد البداية Float', money(s.opening_float))}${ln('نقدا Cash', money(s.cash))}${n0(s.refunds) ? ln('المرتجعات المردودة Refunds', money(s.refunds)) : ''}</div>
     <div style="border-top:1px dashed #000;margin-top:2mm;padding-top:2mm;font-weight:700">${ln('المتوقع Expected', money(s.expected_cash))}${ln('المعدود Counted', money(s.counted_cash))}${ln('الفرق Difference', money(s.difference))}</div>
     ${s.note ? `<div style="margin-top:2mm">${esc(s.note)}</div>` : ''}<div style="margin-top:8mm">توقيع الكاشير ____________</div><div style="margin-top:6mm">توقيع المستلم ____________</div>`;
   printWith(w, '@page{size:80mm auto;margin:4mm}.rcpt{font-family:WaadSAR,"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;font-size:9.5pt;color:#000;width:72mm}');

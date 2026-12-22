@@ -26,10 +26,12 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/bankrec` | financeplus.js |
 | `#/bankrules` | fingaps.js |
 | `#/bins` | extras5.js |
+| `#/blankets` | salesv.js |
 | `#/board` | gov.js |
 | `#/bookings` | finsales.js |
 | `#/books` | fingaps.js |
 | `#/branches` | branches.js |
+| `#/branchsales` | salesv.js |
 | `#/breakdowns` | supplyv.js |
 | `#/budgetctl` | fingaps.js |
 | `#/budgets` | financeplus.js |
@@ -58,6 +60,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/costsplit` | payx.js |
 | `#/counts` | inventory.js |
 | `#/courses` | hr3.js |
+| `#/creditlog` | salesv.js |
 | `#/crm` | modules.js |
 | `#/crmlost` | modules.js |
 | `#/csat` | finsales.js |
@@ -65,6 +68,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/csdash` | cs.js |
 | `#/cssetup` | cs.js |
 | `#/currencies` | financemore.js |
+| `#/custassets` | salesv.js |
 | `#/customer` | finance.js |
 | `#/customfields` | custom.js |
 | `#/dailypay` | paylaw.js |
@@ -97,6 +101,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/facilities` | finance3.js |
 | `#/family` | hrx.js |
 | `#/fieldjobs` | extras6.js |
+| `#/fieldmap` | salesv.js |
 | `#/fit` | fit.js |
 | `#/flexshifts` | payx.js |
 | `#/forecast` | finsales.js |
@@ -125,6 +130,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/hranalytics` | hrx.js |
 | `#/hrdash` | hrplus.js |
 | `#/hrreports` | talent.js |
+| `#/icinbox` | salesv.js |
 | `#/ideas` | renewal.js |
 | `#/idp` | hrx.js |
 | `#/insfile` | hrgap2.js |
@@ -144,6 +150,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/kudos` | extras3.js |
 | `#/labels` | extras7.js |
 | `#/landed` | extras2.js |
+| `#/leadforms` | salesv.js |
 | `#/leases` | finance4.js |
 | `#/leaveadv` | paylaw.js |
 | `#/leavecal` | attendance.js |
@@ -156,6 +163,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/licenses` | hrx.js |
 | `#/loans` | hrgap2.js |
 | `#/maintenance` | ops.js |
+| `#/margins` | salesv.js |
 | `#/marketing` | marketing.js |
 | `#/merit` | hrx.js |
 | `#/mfg` | inventory.js |
@@ -264,6 +272,8 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/safetykpi` | hrgap2.js |
 | `#/salaryreview` | hr3.js |
 | `#/sales` | finance.js |
+| `#/salesgoals` | salesv.js |
+| `#/salesset` | salesv.js |
 | `#/scenarios` | finsales.js |
 | `#/secinc` | admin8.js |
 | `#/serials` | modules.js |
@@ -347,7 +357,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **extras3.js**: kudosHome, loyaltyCard, posLoyalty, rdHour, reportEdit, reportRun, webhooksCard
 - **extras4.js**: agreedPrice, kNet, kioskLinkDialog, kioskToken, kioskView, kqFlush, kqKey, ppToken, projectPortalBtn, projectPortalView
 - **extras5.js**: DBL, chatNotifs, dashForm, dpRange, rfAnswers, rfButton, rfForm, rfLabel, siteBase, supportMailDialog, tkExtras, tkLate, tkMailto, tkSrcBadge, webchatSetup, x5Tick, x5Time, x5Whs
-- **extras6.js**: fjBadge, fjFinish, fjMap, fjMove, fjNet, fjView, fjqFlush, fjqGet
+- **extras6.js**: fjBadge, fjFinish, fjMap, fjMove, fjNet, fjPlace, fjView, fjqFlush, fjqGet
 - **extras7.js**: barcodeSvg, code128Values, code128Widths, ean13Bits, eanCheck, giftCardPrint, isEan13, riskLevel
 - **extras8.js**: auditorAccessCard, auditorPortal, exportRequestsCard, lastMonthEnd, orderOverAvailable, pctTxt, referenceCard, stockReservedMap
 - **finance.js**: C, accounts, addrFields, addrLine, cashAccounts, debitNoteForm, depNote, docForm, docList, docView, ibanBank, paidMap, partyClean, partyImport, paymentForm, stockMap, zatcaBadge, zatcaBox
@@ -423,7 +433,10 @@ Screen routes → file. Search a name here, then open only that file.
 - **restaurant.js**: minsAgo, restLinePrice, restMenu, restOn, restTick, restTotals
 - **rptpure.js**: RPX
 - **sales.js**: dnView, qtyTxt, salesSheet, soBadge, soExpired, soForm, soList, soLookups, soNet, soView
+- **sales9.js**: creditApproveDlg, creditPanel, crmDupesDlg, crmImportDlg, docTpl, fxAmt, moneyP, pagedExport, posRetBind, posRetBtns, posReturnDlg, priceDec, priceStep, salesNotifs, salesSet, tablesOds
 - **salesplus.js**: promoFits, promoPct, rfqLinks, rfqPublicView, rfqToken, variantDialog
+- **salespure.js**: SLP
+- **salesv.js**: s9DateBar, s9DateBind, s9Dates, s9Deny, s9Kpi, s9Tabs, s9XBtn
 - **search.js**: searchOpen, sendDocDialog
 - **settings2.js**: branchStrict, bulkInvite, bulkLogins, dsrTool, msgCard, recoveryCodesBox, secCard, secNotifs, settingsTabs, uaShort
 - **sign.js**: bindSign, signAsk, signNow, signPad, signShow, signState

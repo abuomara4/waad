@@ -88,7 +88,9 @@ VIEWS['#/order'] = async (page, arg, q) => {
           const cash = f.pm === 'cash' ? tot : f.pm === 'card' ? 0 : n0(f.cash), card = f.pm === 'card' ? tot : f.pm === 'cash' ? 0 : n0(f.card);
           const iid = await db.rpc('pos_order_pay', { p_order: o.id, p_shift: shifts[0].id, p_cash: cash, p_card: card, p_extra: { disc, coupon: f.coupon || null } });
           toast(tr('تم البيع')); location.hash = '#/tables'; if (typeof zatcaKick === 'function') zatcaKick(); return iid; } }); };
-    if ($('#ocn', page)) $('#ocn', page).onclick = () => modal(tr('إلغاء الطلب'), field('سبب الإلغاء', inp('r', '', 'required')), { ok: 'إلغاء الطلب', onOk: async f => { await db.rpc('pos_order_cancel', { p_order: o.id, p_reason: f.r }); location.hash = '#/tables'; } });
+    if ($('#ocn', page)) $('#ocn', page).onclick = () => modal(tr('إلغاء الطلب'), field('سبب الإلغاء', inp('r', '', 'required')) + (has('owner', 'admin', 'finance') ? '' : field('رمز المشرف (لطلب أُرسل للمطبخ)', '<input name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8">')), { ok: 'إلغاء الطلب', onOk: async f => {
+      // 0310: food already sent to the kitchen: the cashier cancels with a supervisor's code
+      if (f.pin) { const x = await db.rpc('pos_order_cancel_sup', { p_order: o.id, p_reason: f.r, p_pin: f.pin }); if (x && x.error) throw new Error(x.error); } else await db.rpc('pos_order_cancel', { p_order: o.id, p_reason: f.r }); location.hash = '#/tables'; } });
   };
   draw();
 };

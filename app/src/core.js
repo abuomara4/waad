@@ -1071,8 +1071,8 @@ const profileRow = f => Object.assign({ owner_phone: (f.owner_phone || '').repla
 const MODULES = { hr: 'الموارد البشرية', finance: 'المالية والمحاسبة', sales: 'المبيعات', purch: 'المشتريات', stock: 'المخزون', proj: 'المشاريع' };
 const MOD_ROUTES = {
   hr: ['safety', 'hrdash', 'compliance', 'onboarding', 'announcements', 'surveys', 'workforce', 'employees', 'grades', 'insurance', 'trainplan', 'docs', 'att', 'attendance', 'roster', 'policies', 'leavecal', 'penalties', 'payroll', 'payslips', 'eos', 'nitaqat', 'travel', 'workflows', 'clearance', 'probation', 'grievances', 'exitresults', 'jobdesc', 'competencies', 'succession', 'payequity', 'salaryreview', 'ninebox', 'careerpaths', 'courses', 'mycourses', 'otbudget', 'expats', 'reviews', 'recruit', 'training', 'hrreports', 'org', 'letter', 'path', 'profile', 'requests'],
-  sales: ['commissions', 'giftcards', 'customer', 'quotes', 'orders', 'deliveries', 'sales', 'crm', 'crmlost', 'marketing', 'pos', 'recurring', 'agreements', 'dunning', 'pricelists', 'tickets', 'subscriptions', 'bookings', 'csat', 'forecast', 'mydeliveries', 'kb', 'rma', 'cscontracts', 'complaints', 'csdash', 'cssetup'],
-  purch: ['supscore', 'purchreq', 'porders', 'receipts', 'purchases', 'rfq', 'supinbox', 'landed', 'payrun', 'supqual', 'expedite', 'rts', 'itemsup', 'pplan', 'spendx', 'purchmatrix', 'catalog', 'committee'],
+  sales: ['salesgoals', 'blankets', 'leadforms', 'custassets', 'creditlog', 'salesset', 'branchsales', 'margins', 'fieldmap', 'commissions', 'giftcards', 'customer', 'quotes', 'orders', 'deliveries', 'sales', 'crm', 'crmlost', 'marketing', 'pos', 'recurring', 'agreements', 'dunning', 'pricelists', 'tickets', 'subscriptions', 'bookings', 'csat', 'forecast', 'mydeliveries', 'kb', 'rma', 'cscontracts', 'complaints', 'csdash', 'cssetup'],
+  purch: ['icinbox', 'supscore', 'purchreq', 'porders', 'receipts', 'purchases', 'rfq', 'supinbox', 'landed', 'payrun', 'supqual', 'expedite', 'rts', 'itemsup', 'pplan', 'spendx', 'purchmatrix', 'catalog', 'committee'],
   stock: ['labels', 'items', 'warehouses', 'transfers', 'counts', 'expiry', 'reorder', 'serials', 'mfg', 'demand', 'consignment', 'quality', 'maintenance', 'holds', 'trace', 'stockfig', 'mfgplan', 'mycount'],
   finance: ['contractrev', 'ecl', 'invwd', 'expensepolicy', 'payments', 'journal', 'reports', 'coa', 'bankrec', 'cheques', 'petty', 'mypetty', 'currencies', 'opening', 'assets', 'costcenters', 'budgets', 'periods', 'bankmatch', 'prepaid', 'monthclose', 'facilities', 'zakat', 'spend', 'deferred', 'wht', 'fxreval', 'allocation', 'ratios', 'leaveprov', 'scenarios', 'fs', 'eosprov', 'assetops', 'closetasks', 'subledger', 'books', 'auditpack', 'budgetctl', 'treasury', 'fxacct', 'mybudget', 'bankrules', 'netting', 'vendorrec'],
   proj: ['projects', 'mytime', 'resources'] };
@@ -1218,6 +1218,10 @@ function navItems() {
     g('المبيعات');
     if (can('sales') || can('mkt')) it.push({ h: '#/crm', t: 'الفرص والعملاء المحتملون' }, { h: '#/marketing', t: 'التسويق والحملات' });
     if (can('sales')) it.push({ h: '#/reps', t: 'أداء المندوبين' });
+    if (can('sales')) it.push({ h: '#/salesgoals', t: 'أهداف المبيعات بالصنف والفترة' }, { h: '#/blankets', t: 'اتفاقيات البيع الإطارية' }, { h: '#/leadforms', t: 'نماذج التقاط العملاء' }, { h: '#/custassets', t: 'أجهزة العملاء المركبة' });   // 0310
+    if (can('sales') || has('owner', 'admin', 'finance')) it.push({ h: '#/creditlog', t: 'سجل اعتمادات الائتمان' }, { h: '#/salesset', t: 'إعدادات المبيعات' });
+    if (has('owner', 'admin', 'finance') || can('dash')) it.push({ h: '#/branchsales', t: 'مقارنة الفروع' });
+    if (has('owner', 'admin', 'finance', 'accountant') || can('reports')) it.push({ h: '#/margins', t: 'هامش الربح' });
     if (can('sales') || has('owner', 'admin', 'finance')) it.push({ h: '#/commissions', t: 'عمولات المبيعات' });
     if (can('sales')) it.push({ h: '#/quotes', t: 'عروض الأسعار' });
     if (can('sales') || can('stock')) it.push({ h: '#/orders', t: 'أوامر البيع' }, { h: '#/deliveries', t: 'إشعارات التسليم' });
@@ -1233,6 +1237,7 @@ function navItems() {
     if (can('purch')) it.push({ h: '#/purchreq', t: 'طلبات الشراء' }, { h: '#/rfq', t: 'طلبات عروض الأسعار والمناقصات' }, { h: '#/pagreements', t: 'اتفاقيات الشراء الإطارية' }, { h: '#/pplan', t: 'خطة المشتريات السنوية' });
     it.push({ h: '#/porders', t: 'أوامر الشراء' }, { h: '#/receipts', t: 'استلام البضاعة' }, { h: '#/expedite', t: 'متابعة التوريد' }, { h: '#/rts', t: 'المرتجعات للموردين' }, { h: '#/itemsup', t: 'مهل التوريد وإعادة الطلب' });
     if (has('owner', 'admin', 'finance')) it.push({ h: '#/purchappr', t: 'اعتماد المشتريات', pill: NAVC.pappr });
+    if (can('purch') && (S.company || {}).group_id) it.push({ h: '#/icinbox', t: 'الوارد من شركات المجموعة' });   // 0310
     if (can('purch')) it.push({ h: '#/supscore', t: 'تقييم الموردين' }, { h: '#/supqual', t: 'تأهيل الموردين' }, { h: '#/committee', t: 'لجان المناقصات' });
     if (can('purch') || has('owner', 'admin', 'finance')) it.push({ h: '#/spendx', t: 'تحليل الإنفاق والوفر' }, { h: '#/purchmatrix', t: 'مصفوفة اعتماد المشتريات' });
     if (can('purch')) it.push({ h: '#/supinbox', t: 'فواتير الموردين الواردة' }, { h: '#/purchases', t: 'فواتير المشتريات' }, { h: '#/servcerts', t: 'شهادات إنجاز الخدمات' }, { h: '#/payrun', t: 'دفعة سداد جماعية' }, { h: '#/landed', t: 'التكاليف المحمّلة' }, { h: '#/parties/supplier', t: 'الموردون' });
@@ -1499,6 +1504,7 @@ async function loadNotifs() {
   if (typeof itNotifs === 'function') await itNotifs(add, safe);   // 0289: on-call pages, escalations, access reviews, major incidents
   if (typeof gov7Notifs === 'function') await gov7Notifs(add, safe);   // 0307
   if (typeof supplyNotifs === 'function') await supplyNotifs(add, safe);   // 0308
+  if (typeof salesNotifs === 'function') await salesNotifs(add, safe);   // 0310
   if (typeof grcNotifs === 'function') await grcNotifs(add, safe);   // 0287: governance, risk, compliance, audit   // 0288: purchasing
   if (has('owner', 'admin') || S.itTeam) { const it = await safe(db.get('it_tickets', { company_id: 'eq.' + S.cid, status: 'in.(open,in_progress,waiting)', select: 'id' })); if (it && it.length) add(it.length + ' ' + tr('طلبات دعم فني مفتوحة'), '#/it', { hot: 1 }); }   // 0225
   if (can('sales') || can('purch') || legalR()) { const ob = await safe(db.rpc('obligations_due', { p_company: S.cid })); if (ob && ob.length) add(ob.length + ' ' + tr('التزامات عقود مستحقة خلال أسبوعين'), legalR() ? '#/legal?t=contracts' : '#/agreements', { hot: ob.some(o => o.late) }); }   // 0233

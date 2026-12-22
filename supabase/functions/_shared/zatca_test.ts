@@ -173,3 +173,17 @@ Deno.test('0283: the certificate validity is read (the CSID expiry for the renew
   const c = certInfo(CERT);
   assertEquals([c.notBefore, c.notAfter], ['2026-11-11T21:49:59Z', '2031-11-11T21:00:00Z']);
 });
+
+// 0310: unit prices with up to four decimals (wholesale, fuel): the price is carried as posted, the amounts and VAT stay in halalas
+// and agree with what Waad posted (post_sales_invoice at four decimals: 1,000 × 2.1835 = 2,183.50, 3 × 2.1834 = 6.55, VAT at document level 328.51)
+Deno.test('four-decimal unit prices: the price kept, line amounts and VAT in halalas, as Waad posted them', () => {
+  const d: ZDoc = { ...std, lines: [{ name: 'وقود', qty: 1000, price: 2.1835, rate: 15, amount: 2183.5, vat: 327.53 }, { name: 'وقود', qty: 3, price: 2.1834, rate: 15, amount: 6.55, vat: 0.98 }] };
+  const t = totals(d);
+  assertEquals([t.lines[0].amount, t.lines[1].amount, t.net, t.vat, t.gross], [2183.5, 6.55, 2190.05, 328.51, 2518.56]);
+  const xml = hashedXml(d);
+  assert(xml.includes('<cbc:PriceAmount currencyID="SAR">2.1835</cbc:PriceAmount>') && xml.includes('<cbc:PriceAmount currencyID="SAR">2.1834</cbc:PriceAmount>'), 'price with four decimals');
+  assert(xml.includes('<cbc:LineExtensionAmount currencyID="SAR">2183.50</cbc:LineExtensionAmount>') && xml.includes('<cbc:LineExtensionAmount currencyID="SAR">6.55</cbc:LineExtensionAmount>'), 'amounts in halalas');
+  // computed without the stored figures: qty × price rounded once, the same answer
+  const t2 = totals({ ...d, lines: d.lines.map(l => ({ name: l.name, qty: l.qty, price: l.price, rate: l.rate })) });
+  assertEquals([t2.net, t2.lines[0].vat, t2.lines[1].vat], [2190.05, 327.53, 0.98]);
+});

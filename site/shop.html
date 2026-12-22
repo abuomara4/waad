@@ -46,7 +46,9 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:24px}
     : { add: 'أضف إلى السلة', out: 'غير متوفر حاليا', cart: 'السلة', empty: 'السلة فارغة.', name: 'اسمك', phone: 'الجوال', email: 'البريد (اختياري)', city: 'المدينة', addr: 'العنوان', note: 'ملاحظات',
       send: 'إرسال الطلب', total: 'الإجمالي التقديري (شامل الضريبة)', sent: 'أُرسل طلبك، ورقمه ', sent2: '. سيتواصل معك المتجر للاتفاق على الدفع والتوصيل.', none: 'المتجر غير متاح.', close: 'إغلاق', foot: 'متجر من وعد. لا دفع إلكتروني: يتواصل معك المتجر.', remove: 'حذف' };
   if (en) { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; }
-  var $ = function (s) { return document.querySelector(s); }, store = 'waad.shop.' + k, items = [], cart = {};
+  var $ = function (s) { return document.querySelector(s); }, store = 'waad.shop.' + k, items = [], cart = {}, info = {};
+  var L = en ? { cr: 'C.R.', vat: 'VAT No.', unified: 'Unified No.', tel: 'Phone', mail: 'E-mail', terms: 'Terms and conditions', returns: 'Returns and exchange', delivery: 'Delivery', payment: 'Payment', warranty: 'Warranty', rd: 'Returns within ', dd: 'Delivery within ', days: ' days', agree: 'I have read the terms and the return policy and accept them', before: 'Before you order' }
+    : { cr: 'السجل التجاري', vat: 'الرقم الضريبي', unified: 'الرقم الموحد', tel: 'الهاتف', mail: 'البريد', terms: 'الشروط والأحكام', returns: 'الإرجاع والاستبدال', delivery: 'التوصيل', payment: 'الدفع', warranty: 'الضمان', rd: 'الإرجاع خلال ', dd: 'التسليم خلال ', days: ' يوما', agree: 'اطلعت على الشروط وسياسة الإرجاع وأوافق عليها', before: 'قبل أن تطلب' };
   try { cart = JSON.parse(localStorage.getItem(store) || '{}') || {}; } catch (e) { cart = {}; }
   var save = function () { try { localStorage.setItem(store, JSON.stringify(cart)); } catch (e) {} draw(); };
   var money = function (v) { return '⁦⃁ ' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '⁩'; };
@@ -60,6 +62,14 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:24px}
     $('#cn').textContent = (en && s.company_en) || s.company; document.title = $('#cn').textContent;
     if (s.logo && /^data:image\/(png|jpeg|webp|gif);base64,/.test(s.logo)) { $('#lg').src = s.logo; $('#lg').hidden = false; }
     if (s.note) $('#nt').textContent = s.note;
+    // 0310: the company's legal details (from its own record) and its own terms, shown on every visit
+    info = s; var lg = s.legal || {}, tm = s.terms || {}, ft = $('#ft'); ft.textContent = '';
+    var ids = [[L.cr, lg.cr_no], [L.vat, lg.vat_no], [L.unified, lg.unified_no], [L.tel, lg.phone], [L.mail, lg.email]].filter(function (x) { return x[1]; });
+    if (s.company || ids.length) { var co = el('div'); co.append(el('b', '', (en && s.company_en) || s.company)); if (lg.address) co.append(el('div', '', lg.address));
+      co.append(el('div', '', ids.map(function (x) { return x[0] + ': ' + x[1]; }).join(' · '))); ft.append(co); }
+    [[L.terms, tm.terms], [L.returns, tm.returns], [L.delivery, tm.delivery], [L.payment, tm.payment], [L.warranty, tm.warranty]].forEach(function (x) { if (!x[1]) return;
+      var dt = el('details'); dt.style.cssText = 'text-align:start;max-width:760px;margin:6px auto'; dt.append(el('summary', '', x[0])); var pp = el('p', '', x[1]); pp.style.whiteSpace = 'pre-wrap'; dt.append(pp); ft.append(dt); });
+    var fo = el('div', '', T.foot); fo.style.marginTop = '10px'; ft.append(fo);
     items = s.items; Object.keys(cart).forEach(function (id) { if (!items.some(function (i) { return i.id === id; })) delete cart[id]; });
     var g = $('#grid');
     items.forEach(function (i) {
@@ -87,10 +97,15 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:24px}
       var f = el('form'); f.noValidate = true; f.style.cssText = 'display:flex;flex-direction:column;gap:8px';
       [['n', T.name, 'text', 'name'], ['p', T.phone, 'tel', 'tel'], ['e', T.email, 'email', 'email'], ['c', T.city, 'text', 'address-level2'], ['a', T.addr, 'text', 'street-address']].forEach(function (x) {
         var i = el('input'); i.name = x[0]; i.type = x[2]; i.placeholder = x[1]; i.autocomplete = x[3]; i.setAttribute('aria-label', x[1]); f.append(i); });
+      var tm = info.terms || {}, need = !!(tm.terms || tm.returns), lines = [];
+      if (tm.delivery_days) lines.push(L.dd + tm.delivery_days + L.days); if (tm.return_days) lines.push(L.rd + tm.return_days + L.days);
+      if (tm.delivery) lines.push(L.delivery + ': ' + tm.delivery); if (tm.payment) lines.push(L.payment + ': ' + tm.payment); if (tm.warranty) lines.push(L.warranty + ': ' + tm.warranty);
+      if (lines.length || need) { var bx = el('div'); bx.style.cssText = 'border:1px solid var(--line);border-radius:8px;padding:8px;font-size:13px'; bx.append(el('b', '', L.before)); lines.forEach(function (t) { var q2 = el('div', '', t); q2.style.whiteSpace = 'pre-wrap'; bx.append(q2); }); f.append(bx); }
+      var agree = null; if (need) { var lb = el('label', 'row'); agree = el('input'); agree.type = 'checkbox'; agree.style.width = 'auto'; lb.append(agree, el('span', '', L.agree)); f.append(lb); }
       var nt = el('textarea'); nt.name = 'o'; nt.rows = 2; nt.placeholder = T.note; nt.setAttribute('aria-label', T.note); var er = el('div', 'err'), sb = el('button', 'add', T.send); sb.type = 'submit'; f.append(nt, er, sb);
       f.onsubmit = function (ev) { ev.preventDefault(); sb.disabled = true; er.textContent = '';
         rpc('shop_order', { p_key: k, p_name: f.n.value, p_phone: f.p.value, p_email: f.e.value, p_city: f.c.value, p_address: f.a.value, p_note: nt.value,
-          p_lines: Object.keys(cart).map(function (id) { return { item: id, qty: cart[id] }; }) })
+          p_lines: Object.keys(cart).map(function (id) { return { item: id, qty: cart[id] }; }), p_terms_ok: !!(agree && agree.checked) })
           .then(function (no) { cart = {}; save(); d.innerHTML = ''; d.append(el('p', 'ok', T.sent + no + T.sent2)); var c = el('button', 'ghost', T.close); c.type = 'button'; c.onclick = function () { $('#dlg').close(); }; d.append(c); })
           .catch(function (x) { er.textContent = x.message; sb.disabled = false; }); };
       d.append(f);

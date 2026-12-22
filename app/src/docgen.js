@@ -106,12 +106,13 @@ function exportMenu(root, name, title) {
   name = String(name || 'waad').replace(/[\\/:*?"<>|]/g, ' ').trim() || 'waad';
   const hasT = !!root.querySelector('table');
   const d = modal(tr('تصدير وطباعة'), `<p class="muted small" style="margin-top:0">${esc(tr('كل الصفوف تدخل في الملف، لا المعروض فقط.'))}${printLabel() ? ' ' + esc(tr('التصنيف')) + ': <b>' + esc(printLabel()) + '</b>' : ''}</p>
-    <div class="row" style="gap:8px;flex-wrap:wrap">${hasT ? `<button type="button" class="btn" data-xf="xlsx">Excel</button><button type="button" class="btn" data-xf="csv">CSV</button>` : ''}
+    <div class="row" style="gap:8px;flex-wrap:wrap">${hasT ? `<button type="button" class="btn" data-xf="xlsx">Excel</button><button type="button" class="btn" data-xf="csv">CSV</button>${typeof tablesOds === 'function' ? '<button type="button" class="btn" data-xf="ods">ODS</button>' : ''}` : ''}
       <button type="button" class="btn" data-xf="docx">Word</button><button type="button" class="btn" data-xf="pdf">PDF</button><button type="button" class="btn pri" data-xf="print">${esc(tr('طباعة'))}</button></div>`, {});
   $$('[data-xf]', d).forEach(b => b.onclick = async () => { const k = b.dataset.xf;
     try { await busy(b, async () => {
       if (k === 'xlsx') tablesXlsx(root, name);
       else if (k === 'csv') tablesCsv(root, name);
+      else if (k === 'ods') tablesOds(root, name);
       else if (k === 'docx') anSave(docxBlob(docSheet(root, title || name), title || name), name + '.docx');
       else if (k === 'pdf') await pdfSave(docSheet(root, title || name), name);
       else { d.close(); printBlock(root, title || name); }

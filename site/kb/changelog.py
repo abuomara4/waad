@@ -3,6 +3,38 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('22 ديسمبر 2026', '22 December 2026', [
+  ('المبيعات وخدمة العملاء (0310): خطوط بيع بمراحل المنشأة، واستيراد العملاء المحتملين من Excel مع كشف المكرر بالجوال والبريد والاسم ودمجه دون حذف، وقوائم الفرص والعروض والأوامر والتذاكر بصفحات وبحث من الخادم بلا حد؛'
+   ' العرض والأمر بالعملة الأجنبية، وسعر الوحدة حتى أربع منازل (والمبالغ والضريبة بالهللة)، وفحص الائتمان عند الأمر وقبل التسليم باختيار المنشأة مع سجل لكل تجاوز (من اعتمده ولماذا)، وإيقاف العميل المتأخر؛'
+   ' اتفاقيات بيع إطارية وأوامر سحب لا تتجاوز المتبقي؛'
+   ' قوائم أسعار بتاريخ سريان وموسمية؛'
+   ' خصم السداد المبكر بإشعار دائن باختيار المنشأة (للتحقق)؛'
+   ' أهداف بالصنف والفئة والربع والسنة؛'
+   ' مرتجع واستبدال من شاشة الكاشير برمز مشرف وفتح الدرج المسجل؛'
+   ' مقارنة الفروع وساعات الذروة؛'
+   ' هامش الربح لكل فاتورة وعميل وصنف؛'
+   ' المتجر يعرض بيانات المنشأة النظامية وشروطها مع موعد التسليم ومدة الإرجاع؛'
+   ' نماذج التقاط عملاء لموقع المنشأة؛'
+   ' سجل أجهزة العملاء؛'
+   ' تسجيل وصول الفني بموقعه وخريطة اليوم ومساره؛'
+   ' قوالب طباعة للمستندات التجارية وتصدير ODS؛'
+   ' فاتورة الشركة الشقيقة تصبح فاتورة مورد بضغطة؛'
+   ' والمندوب يرى عملاءه فقط إن اختارت المنشأة',
+   "Sales and customer service (0310): pipelines with the company's own stages, leads imported from Excel with duplicates found by mobile, e-mail and name and merged without deleting, opportunity, quote, order and ticket lists paged and searched on the server with no ceiling;"
+   " quotes and orders in a foreign currency, unit prices up to four decimals (amounts and VAT in halalas), credit checked at the order and before delivery when the company chooses, with a log of every override (who approved and why) and a stop for overdue customers;"
+   " blanket sales agreements with release orders that never exceed what is left;"
+   " price lists with dates and seasons;"
+   " early-payment discount by credit note when the company chooses (to be verified);"
+   " targets per item, category, quarter and year;"
+   " returns and exchanges at the till with a supervisor code and a recorded drawer opening;"
+   " branch comparison with busy hours;"
+   " margins per invoice, customer and item;"
+   " the shop shows the company's legal details and terms with the delivery date and return period;"
+   " lead forms for the company's site;"
+   " installed devices per customer;"
+   " technician check-in with location and the day's map and route;"
+   " print templates for commercial documents and ODS export;"
+   " a sister company's invoice becomes a supplier bill in one click;"
+   " a salesperson can be limited to his own customers"),
   ('الخدمات الإدارية والمشاريع (0309): المحادثة الداخلية لا يُحذف منها شيء: الرسالة المحذوفة تظهر «حُذفت هذه الرسالة» ويبقى نصها، والتعديل يحفظ النص السابق، والقناة تُؤرشف بدل حذفها، ولا يطّلع على المحفوظ إلا المالك ومن يسميه عند تفعيل ذلك لتحقيق رسمي وبسبب مكتوب؛ قنوات إعلانات للقراءة فقط، والرد على رسالة والإشارة @ إلى زميل، و«رسالة للإدارة» لمديرك ومدير مديرك؛ القنوات العامة يفتحها المديرون والموارد البشرية؛ إعلانات لفروع وأدوار وعدة إدارات بمرفقات وإقرار بالاطلاع وسجل لكل تعديل، وتعاميم برقم وتاريخ سريان؛ سجل المراسلات الصادرة والواردة بأرقام سنوية ودرجة سرية ومسح ضوئي، وخطاب عام بترويسة المنشأة ورقم صادر وتوقيع داخل وعد (ليس توقيعا رقميا معتمدا)؛ مستندات المنشأة لكل فرع بمسؤول عن تجديدها؛ حجز متكرر للقاعات ودعوة الحضور لتقويمهم واجتماع خاص وقاعات تحتاج اعتمادا؛ الزوار لكل فرع وتنبيه المضيف بوصول زائره وتقرير شهري؛ مستوى الخدمة وتقييم مقدمي الخدمات؛ طلب قرطاسية يُصرف من المخزون؛ بلاغات الأمن؛ طلبات الخدمات الإدارية بفريق ومهلة؛ تسليم السيارة كعهدة برخصة سارية؛ قوالب فحص الطفايات ومخارج الطوارئ والإسعافات (م125 وم142). المشاريع: لوحة المحفظة بالألوان حسب الإدارة والعميل والمدير مع تقرير للطباعة، والموازنة حسب البند ونوع التكلفة، والفوترة بالمراحل، وقائمة الإغلاق والدروس المستفادة وإيقاف مركز التكلفة، وأنواع الاعتماديات مع فترات الانتظار وأيام العمل، والسلامة والملكية الفكرية لكل مشروع، ومشاريع البحث والتطوير بمرحلتيها. والاشتراك المدفوع يُقبل بباقته.',
    "Administrative services and projects (0309): team chat keeps everything: a deleted message shows «This message was deleted» and its text is kept, an edit keeps the earlier text, channels are archived instead of deleted, and only the owner and the people the owner names may read the kept text, when turned on, for an official investigation with a written reason; read-only announcement channels, replies, @mentions and «Message management» to your manager and your manager's manager; company-wide channels are opened by managers and HR; announcements to branches, roles and several departments with files, a required acknowledgement and every edit kept, and numbered circulars with an effective date; an incoming and outgoing correspondence register with yearly numbers, confidentiality and scans, and general letters on the letterhead with an outgoing number and a signature inside Waad (not a certified digital signature); company documents per branch with a person responsible for renewal; repeated room bookings, invited people on their calendar, private meetings and rooms that need approval; visitors per branch, the host told on arrival and a monthly report; service levels and reviews of service providers; stationery requests issued from stock; security incidents; administrative service requests with a team and a due time; vehicles handed over as custody with a valid licence; fire extinguisher, emergency exit and first-aid inspection templates (Arts. 125 and 142). Projects: a colour-coded portfolio by department, customer and manager with a printable report, budget by line and cost type, milestone billing, a closing checklist with lessons learned and the cost centre locked, dependency types with lags and working days, safety and intellectual property per project, and research and development projects with their two phases. A paying subscription is approved with its plan."),
   ('سلاسل الإمداد (0308): طريقة تكلفة المخزون لكل صنف (متوسط المنشأة كما كان، أو متوسط لكل مستودع، أو الوارد أولا، أو تكلفة معيارية) ومطابقتها للدفاتر؛ وتحويل على خطوتين يستلمه شخص غير من شحنه؛ وجرد أعمى يعدّه موظف ويرحّله آخر؛ والمسح بكاميرا الجوال (والآيفون) في الاستلام والتحويل والجرد وقطع الغيار؛ وتتبع الدفعة من المورد إلى المنتج إلى العميل واستدعاء المنتج بقائمة عملائه، وحجز الكمية للجودة، وإجراء تصحيحي من الفحص؛ وأوامر شراء بالعملة الأجنبية، وفاتورة المورد بسعرها وضريبتها كما كتبها مع هامش مسموح واعتماد ما فوقه، وشهادات إنجاز للخدمات، وطلب شراء من دليل الأصناف بموازنة كل حساب، ومتابعة الاعتماد المستندي مع أمره وشحنته؛ والتصنيع: مواد بتاريخ صلاحية ودفعة وصلاحية للمنتج، ونقاط فحص داخل المراحل، ووقت كل موظف بتكلفته، وجدول لمراكز العمل، والتكلفة المتوقعة بكل المستويات؛ وبلاغات الأعطال ووقت التوقف وقطع الغيار من المخزون؛ وتوقع الطلب بالأدق لكل صنف مع تعديل مكتوب السبب، والدوران والأعمار وتصنيف الأصناف؛ وعدة عناوين للعميل بموقعها على الخريطة تصل للسائق. وفي الشؤون القانونية: سجل بمن أُضيف إلى الملف السري ومن أُزيل، لا يراه إلا من يطلع على الملف.',

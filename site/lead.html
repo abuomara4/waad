@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<!-- what this page may load (security review WAD-88): its own inline code and styles, pictures and the riyal font as data:, and Waad's
+     database only. No frame-ancestors here: a company may show this page inside its own site (a meta tag cannot set it anyway). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src https://egfygyfmwqxshvwbevdd.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>طلب تواصل</title>
+<!-- A company's lead form (0310): lead.html?k=<32-hex key>. The visitor's request becomes an opportunity in the company's Waad with the
+     contact consent the company wrote. Talks to Waad only through the anon functions lead_form_view / lead_form_submit (5 per device an hour).
+     No cookies, no tracking. A company may show it inside its own site in a frame. -->
+<style>
+@font-face{font-family:WaadSAR;src:url(data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkp6aW4AAAEoAAAAYGNtYXBBc9/cAAABlAAAADxnbHlmBDP6KQAAAdgAAACUaGVhZDNQEdwAAACsAAAANmhoZWENUARgAAAA5AAAACRobXR4C9IAbgAAAYgAAAAMbG9jYQAAAEoAAAHQAAAACG1heHAABgArAAABCAAAACBuYW1lLCp8YAAAAmwAAABgcG9zdDmtspwAAALMAAAAMAABAAAAAQAAILOIBV8PPPUAAwgAAAAAAOcr46UAAAAA5yvjpQBuAAAFdAWaAAAAAwACAAAAAAAAAAEAAAds/gwAAAXiAG4AbgV0AAEAAAAAAAAAAAAAAAAAAAADAAEAAAADACkAAgAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwPxAZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAgAAAAAAAAAAPz8/PwAAACAgwQds/gwAAAdsAfQAAAAAAAAAAAAAAAAAAAAgAAAD6AAAAggAAAXiAG4AAAACAAAAAwAAABQAAwABAAAAFAAEACgAAAAGAAQAAQACACAgwf//AAAAICDB////4d9BAAEAAAAAAAAAAAAAAAAASgACAG4AAAV0BZoAIgAoAAABEQUGByUVBQYHJTY3NzY1NTcRJTY3BTUlNjcFEQYHEQcRBgEGByU2NwI0/q4kCQF//mYkCAGwNh1ODJcB5x8M/oUBUB8M/oVTRJdSARYlCAHnHwwFGv2nSE1XUsJZTFZbDSxzFBiqIP7LZ0xZUZpITFhQAiwuUv40IAK3MPs3TFVjTVgAAAAEADYAAQAAAAAAAQAHAAAAAQAAAAAAAgAHAAcAAwABBAkAAQAOAA4AAwABBAkAAgAOABxXYWFkU0FSUmVndWxhcgBXAGEAYQBkAFMAQQBSAFIAZQBnAHUAbABhAHIAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAwECB3VuaTIwQzE=) format('truetype');unicode-range:U+20C1;font-display:block}
+:root{--bg:#f6f7f9;--card:#fff;--ink:#142039;--mut:#5b6476;--line:#e3e6ec;--acc:#1B6CC9}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#121b2e;--ink:#e8ecf3;--mut:#9aa4b6;--line:#26324a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 WaadSAR,"IBM Plex Sans Arabic","Inter",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+header img{max-height:40px;max-width:110px}header h1{font-size:18px;margin:0;flex:1}
+#cartb{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+main{max-width:1100px;margin:0 auto;padding:16px}.note{color:var(--mut);margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.it{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.it b{font-size:16px}.it .d{color:var(--mut);font-size:13px;flex:1}.it .p{font-weight:700}.out{color:#c0392b;font-size:13px}
+.row{display:flex;gap:8px;align-items:center}input,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+button{font:inherit;cursor:pointer}.add{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:8px}.add:disabled{opacity:.5}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid #217FE1;outline-offset:1px}
+dialog{border:0;border-radius:12px;padding:0;width:min(520px,calc(100vw - 24px));background:var(--card);color:var(--ink)}dialog::backdrop{background:rgba(0,0,0,.4)}
+.dl{padding:16px;display:flex;flex-direction:column;gap:8px;max-height:85vh;overflow:auto;overscroll-behavior:contain}.ln{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:6px 0}
+.q{width:70px}.err{color:#c0392b;font-size:13px}.ok{color:#1e7d4f}.ghost{background:none;border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:inherit}
+footer{color:var(--mut);font-size:12px;text-align:center;padding:24px}
+</style>
+</head>
+<body>
+<header><img id="lg" alt="" hidden><h1 id="cn">…</h1></header>
+<main style="max-width:560px"><p class="note" id="nt"></p><form id="f" class="it" novalidate></form></main>
+<footer id="ft"></footer>
+<script>
+(function () {
+  var DB = 'https://egfygyfmwqxshvwbevdd.supabase.co', KEY = 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r';
+  var P = new URLSearchParams(location.search), k = (P.get('k') || '').toLowerCase(), en = P.get('lang') === 'en';
+  var T = en ? { name: 'Your name', phone: 'Mobile', email: 'E-mail', org: 'Company', city: 'City', message: 'Your request', send: 'Send', none: 'This form is not available.', thanks: 'Thank you. We will contact you soon.', req: ' *', foot: 'Form by Waad. Your details go only to this company.' }
+    : { name: 'الاسم', phone: 'الجوال', email: 'البريد', org: 'الجهة', city: 'المدينة', message: 'طلبك', send: 'إرسال', none: 'النموذج غير متاح.', thanks: 'شكرا لك، سنتواصل معك قريبا.', req: ' *', foot: 'نموذج من وعد. بياناتك تصل إلى هذه المنشأة فقط.' };
+  if (en) { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; }
+  var $ = function (s) { return document.querySelector(s); };
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function rpc(n, b) { return fetch(DB + '/rest/v1/rpc/' + n, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j && j.message) || 'Error'); return j; }); }); }
+  $('#ft').textContent = T.foot;
+  if (!/^[0-9a-f]{32}$/.test(k)) { $('#cn').textContent = T.none; return; }
+  rpc('lead_form_view', { p_key: k }).then(function (s) {
+    if (!s) { $('#cn').textContent = T.none; return; }
+    $('#cn').textContent = s.title || (en && s.company_en) || s.company; document.title = $('#cn').textContent;
+    if (s.logo && /^data:image\/(png|jpeg|webp|gif);base64,/.test(s.logo)) { $('#lg').src = s.logo; $('#lg').hidden = false; }
+    if (s.intro) $('#nt').textContent = s.intro;
+    var f = $('#f'), TY = { phone: 'tel', email: 'email' }, AC = { name: 'name', phone: 'tel', email: 'email', org: 'organization', city: 'address-level2' };
+    (s.fields || []).forEach(function (x) { var lab = T[x] + ((s.required || []).indexOf(x) >= 0 ? T.req : ''), i;
+      if (x === 'message') { i = el('textarea'); i.rows = 4; } else { i = el('input'); i.type = TY[x] || 'text'; i.autocomplete = AC[x] || 'off'; }
+      i.name = x; i.placeholder = lab; i.setAttribute('aria-label', lab); if (x === 'phone' || x === 'email') i.dir = 'ltr'; f.append(i); });
+    var cb = null; if (s.consent) { var lb = el('label', 'row'); cb = el('input'); cb.type = 'checkbox'; cb.style.width = 'auto'; lb.append(cb, el('span', '', s.consent)); f.append(lb); }
+    var er = el('div', 'err'), sb = el('button', 'add', T.send); sb.type = 'submit'; f.append(er, sb);
+    f.onsubmit = function (ev) { ev.preventDefault(); sb.disabled = true; er.textContent = ''; var b = {};
+      (s.fields || []).forEach(function (x) { b[x] = f[x].value; }); if (cb) b.consent = cb.checked;
+      rpc('lead_form_submit', { p_key: k, p: b }).then(function () { f.innerHTML = ''; f.append(el('p', 'ok', s.thanks || T.thanks)); })
+        .catch(function (x) { er.textContent = x.message; sb.disabled = false; }); };
+  }).catch(function () { $('#cn').textContent = T.none; });
+})();
+</script>
+</body>
+</html>

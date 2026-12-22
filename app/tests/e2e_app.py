@@ -1965,7 +1965,7 @@ with sync_playwright() as pw:
     go(o, '#/items'); o.click('#iim'); o.wait_for_selector('#itpl')
     xf = os.path.join(tempfile.mkdtemp(), 'items.csv'); open(xf, 'w', encoding='utf-8').write('رمز الصنف,اسم الصنف,النوع (مخزني / خدمة),سعر البيع,نسبة الضريبة (0 أو 15),الباركود\nSRV-9,صيانة سنوية,خدمة,500,0,SRV0009\n')
     o.set_input_files('#iimf', xf); o.wait_for_selector('#igo'); o.click('#igo'); o.wait_for_timeout(900)
-    ok(sql("select type||'|'||sale_price||'|'||vat_rate||'|'||barcode from items where code='SRV-9'") == 'service|500.00|0.00|SRV0009', 'items imported from Excel')
+    ok(sql("select type||'|'||round(sale_price, 2)||'|'||vat_rate||'|'||barcode from items where code='SRV-9'") == 'service|500.00|0.00|SRV0009', 'items imported from Excel')
     o.evaluate("reportError('TypeError: test failure', 'test.js:1:1')"); o.wait_for_timeout(500)
     ok(sql("select count(*) from client_errors where message like 'TypeError: test failure%'") == '1', 'unexpected script errors are reported to the error log')
     lp = new_page(b); lp.goto(BASE + '/waad-app.html#/privacy'); lp.wait_for_selector('.legal')
@@ -3516,6 +3516,72 @@ with sync_playwright() as pw:
         for h9 in hs9:
             go(g9, h9); g9.wait_for_timeout(600); g9.screenshot(path=os.path.join(os.environ['SHOTS9'], 'd_' + re.sub(r'\W+', '_', h9)[:40] + '.png'), full_page=True)
     for p9 in (g9, e9, m9): p9.context.close()
+    # ===== 0310: sales and customer service (own company, a salesperson who is also the cashier) =====
+    def wf10(p, js, t=10000): p.wait_for_function('() => { try { return (' + js + ') } catch (e) { return false } }', timeout=t)
+    g10 = new_page(b); signup(g10, 'own310@waad.test'); g10.wait_for_selector('#cf input[name=owner_phone]', timeout=20000)
+    g10.fill('#cf input[name=name]', 'منشأة المبيعات 0310'); g10.fill('#cf input[name=vat]', '300000000310003'); g10.fill('#cf input[name=owner_phone]', '0500000310'); g10.fill('#cf input[name=city]', 'الرياض'); g10.select_option('#cf select[name=size_band]', '11-50'); g10.select_option('#cf select[name=industry]', 'trade'); g10.check('#cf input[name=xfer]'); g10.click('#cb'); g10.wait_for_selector('#nav', timeout=20000)
+    c10 = sql("select id from public.companies where name = 'منشأة المبيعات 0310'"); u10 = sql("select user_id from public.members where company_id = '%s'" % c10)
+    k10 = new_page(b); signup(k10, 'rep310@waad.test'); k10.wait_for_selector('#cf input[name=owner_phone]', timeout=20000); uk10 = sql("select id from auth.users where email = 'rep310@waad.test'")
+    sqlx("insert into public.employees(company_id, emp_no, full_name, hire_date, basic, housing, transport) values ('%s','S1','مندوب وكاشير 310','2024-01-01',6000,0,0)" % c10); ek10 = sql("select id from public.employees where company_id = '%s' and emp_no = 'S1'" % c10)
+    sqlx("insert into public.members(company_id, user_id, role, employee_id) values ('%s','%s','employee','%s')" % (c10, uk10, ek10)); sqlx("insert into public.member_perms(company_id, user_id, perm) values ('%s','%s','sales')" % (c10, uk10))
+    sqlx("insert into public.warehouses(company_id, code, name, is_default) values ('%s','MAIN','المستودع الرئيسي',true) on conflict (company_id, code) do update set is_default = true" % c10)
+    sqlx("insert into public.currencies(company_id, code, name, rate) values ('%s','USD','دولار أمريكي',3.75) on conflict (company_id, code) do nothing" % c10)
+    sqlx("insert into public.parties(company_id, kind, name, phone, credit_limit, sales_rep_id) values ('%s','customer','عميل الحد 310','0501231001',500,'%s'),('%s','customer','عميل نقدي','0501231002',null,null)" % (c10, ek10, c10))
+    cu10 = sql("select id from public.parties where company_id = '%s' and name = 'عميل الحد 310'" % c10); cc10 = sql("select id from public.parties where company_id = '%s' and name = 'عميل نقدي'" % c10)
+    sqlx("insert into public.items(company_id, code, name, type, unit, sale_price, vat_rate, category) values ('%s','GD-310','جهاز 310','stock','حبة',100,15,'أجهزة')" % c10); it10 = sql("select id from public.items where company_id = '%s' and code = 'GD-310'" % c10)
+    def sqlu(uid, expr): return sql("select (%s)::text from (select set_config('request.jwt.claim.sub', '%s', true)) z" % (expr, uid))   # as that user
+    sqlu(u10, "public.stock_adjust('%s', '%s', current_date, 50, 40, 'رصيد', null)" % (c10, it10))
+    for p10 in (g10, k10): p10.reload(); p10.wait_for_selector('#nav', timeout=20000)
+    ok(all(inmenu(g10, h) for h in ['#/salesgoals', '#/blankets', '#/leadforms', '#/custassets', '#/creditlog', '#/salesset', '#/branchsales', '#/margins']) and inmenu(k10, '#/blankets') and not inmenu(k10, '#/margins'), 'sales (0310): the new screens are in the menu, margins only for management')
+    # settings: four decimals and the credit check at the order
+    go(g10, '#/salesset'); g10.wait_for_selector('#s9gs'); g10.select_option('#s9g select[name=price_dec]', '4'); g10.select_option('#s9g select[name=credit_at]', 'order'); g10.click('#s9gs'); g10.wait_for_timeout(700)
+    ok(sql("select price_dec || ' ' || credit_at from public.sales_settings where company_id = '%s'" % c10) == '4 order', 'settings (0310): saved for the company')
+    # an order over the limit: the panel warns, the save stops, the finance manager approves in writing, then it saves
+    go(k10, '#/orders/new'); k10.wait_for_selector('#sf'); k10.select_option('#sf select[name=party]', cu10); k10.select_option('#lb [data-f=item]', it10); k10.fill('#lb [data-f=qty]', '6'); k10.fill('#lb [data-f=price]', '100.1234')
+    wf10(k10, "document.querySelector('#scr').innerText.includes('يتجاوز حد الائتمان')"); ok(k10.get_attribute('#lb [data-f=price]', 'step') == '0.0001', 'price decimals (0310): the price field takes four decimals')
+    k10.click('#ss'); wf10(k10, "document.querySelector('#serr').innerText.includes('تجاوز حد الائتمان')"); ok(int(sql("select count(*) from public.sales_orders where company_id = '%s' and kind = 'order'" % c10)) == 0, 'credit (0310): the salesperson cannot save an order above the limit')
+    go(g10, '#/creditlog'); g10.wait_for_selector('#s9cn'); g10.click('#s9cn'); g10.select_option('#dlg select[name=p]', cu10); modal_ok(g10); g10.wait_for_selector('#dlg input[name=cap]'); g10.fill('#dlg input[name=cap]', '1000'); g10.fill('#dlg textarea[name=r]', 'عميل قديم ودفعة مقدمة الأسبوع القادم'); modal_ok(g10)
+    wf10(g10, "document.querySelector('#s9cl').innerText.includes('عميل قديم')"); k10.click('#ss'); wf10(k10, "/#\\/orders\\/[0-9a-f-]{36}$/.test(location.hash)")
+    o10 = k10.evaluate("location.hash.split('/')[2]"); ok(sql("select unit_price || ' ' || amount from public.sales_order_lines where order_id = '%s'" % o10) == '100.1234 600.74', 'credit and decimals (0310): approved in writing, the order saves at 100.1234 (6 = 600.74)')
+    ok(sql("select (credit_ok_id is not null)::text from public.sales_orders where id = '%s'" % o10) == 'true', 'credit (0310): the order carries the approval it used')
+    # the orders list: searched on the server
+    go(k10, '#/orders?q=' + 'الحد'); k10.wait_for_selector('.pgbar'); ok('عميل الحد 310' in k10.inner_text('#page'), 'orders (0310): searched and paged by the database')
+    # the till: a sale, then a return with the supervisor's code
+    sqlu(u10, "public.pos_sup_pin_set('%s', '5829')" % c10)
+    sh10 = sqlu(uk10, "public.pos_shift_open('%s', 300)" % c10)
+    inv10 = sqlu(uk10, "public.pos_sale('%s', '%s', '%s', 230, 0)" % (c10, sh10, json.dumps({'party': cc10, 'lines': [{'item': it10, 'qty': 2, 'price': 100, 'vat': 15}]})))
+    no10 = sql("select no from public.sales_invoices where id = '%s'" % inv10)
+    go(k10, '#/pos'); k10.wait_for_selector('#pret'); k10.click('#pret'); k10.wait_for_selector('#prn'); k10.fill('#prn', no10); k10.click('#prf'); k10.wait_for_selector('#prgo')
+    k10.locator('#prb input[type=number]').first.fill('1'); k10.fill('#prb input[name=r]', 'المقاس غير مناسب'); k10.fill('#prb input[name=pin]', '5829'); k10.click('#prgo'); k10.wait_for_selector('#dlg', state='hidden', timeout=8000)
+    ok(sql("select refund || ' ' || method || ' ' || (supervisor = '%s')::text from public.pos_returns where invoice_id = '%s'" % (u10, inv10)) == '115.00 cash true', 'till (0310): a return from the cashier screen, 115 back in cash, approved by the supervisor code')
+    # pipelines, import and duplicates
+    go(g10, '#/salesset?t=pipes'); g10.wait_for_selector('#s9pn'); g10.click('#s9pn'); g10.fill('#dlg input[name=name]', 'عقود الصيانة 310'); g10.check('#dlg input[name=is_default]'); modal_ok(g10)
+    wf10(g10, "document.querySelector('#page').innerText.includes('عقود الصيانة 310')"); go(g10, '#/crm'); g10.wait_for_selector('#crpl'); ok(g10.locator('.kcol').count() == 4, "pipelines (0310): the board shows the company's own stages")
+    csv10 = os.path.join(tempfile.mkdtemp(), 'leads.csv'); open(csv10, 'w', encoding='utf-8').write('اسم الجهة,الجوال,البريد\nمصنع الأمل,0551112222,a@amal.sa\nمصنع  الأمل,+966551112222,\nمتجر النور,0552223333,\n')
+    g10.click('#crimp'); g10.set_input_files('#cimf', csv10); g10.wait_for_selector('#cimg'); g10.click('#cimg'); wf10(g10, "document.querySelector('#cimr').innerText.includes('مكرر')")
+    ok(int(sql("select count(*) from public.crm_leads where company_id = '%s'" % c10)) == 2, 'leads (0310): imported from a file, the repeated phone found and left out')
+    # blanket agreement and a release
+    sqlu(u10, "public.blanket_save('%s', '%s')" % (c10, json.dumps({'party': cc10, 'from': str(ksa_today() - datetime.timedelta(days=1)), 'to': str(ksa_today() + datetime.timedelta(days=300)), 'lines': [{'item': it10, 'qty': 10, 'price': 90, 'vat': 15}]})))
+    bl10 = sql("select id from public.sales_blankets where company_id = '%s'" % c10)
+    go(k10, '#/blankets/' + bl10); k10.wait_for_selector('#s9br'); k10.click('#s9br'); k10.wait_for_selector('#dlg input[type=number]'); k10.locator('#dlg input[type=number]').first.fill('4'); modal_ok(k10); wf10(k10, "/#\\/orders\\/[0-9a-f-]{36}$/.test(location.hash)")
+    ok(sqlu(u10, "(select released || ' ' || left_qty from public.blanket_left('%s'))" % bl10).startswith('4'), 'blanket (0310): a release order at the agreed price, the quantity drawn down')
+    # print template preview and the ODS export button
+    go(g10, '#/salesset?t=tpl&k=quote'); g10.wait_for_selector('#s9pp .iv'); g10.select_option('#s9p select[name=lang]', 'en'); g10.click('#s9pv'); ok(g10.locator('#s9pp .iv[dir=ltr]').count() == 1, 'templates (0310): an English-only quote preview')
+    go(g10, '#/orders/' + o10); g10.wait_for_selector('#sxp'); g10.click('#sxp'); g10.wait_for_selector('#dlg [data-xf=ods]'); ok(True, 'export (0310): ODS beside Excel, CSV, Word, PDF'); g10.keyboard.press('Escape')
+    ok(not g10.errors and not k10.errors, 'sales (0310): no page errors ' + '; '.join(g10.errors + k10.errors)[:600])
+    hs10 = ['#/salesset', '#/salesset?t=till', '#/salesset?t=shop', '#/salesset?t=tpl', '#/salesset?t=pipes', '#/creditlog', '#/blankets', '#/blankets/' + bl10, '#/salesgoals', '#/branchsales', '#/margins', '#/margins?t=item', '#/leadforms', '#/custassets', '#/fieldmap', '#/orders', '#/quotes', '#/orders/' + o10, '#/orders/new', '#/crm', '#/tickets', '#/pos']
+    for p10, hs in ((g10, hs10), (k10, ['#/orders', '#/orders/new', '#/blankets', '#/crm', '#/tickets', '#/pos', '#/salesgoals', '#/custassets', '#/fieldmap'])):
+        p10.set_viewport_size({'width': 390, 'height': 844}); bad10 = []
+        for h10 in hs:
+            go(p10, h10); p10.wait_for_timeout(500)
+            if not p10.evaluate("document.documentElement.scrollWidth <= innerWidth + 2") or p10.locator('#page .err').count(): bad10.append(h10)
+            if os.environ.get('SHOTS10'): p10.screenshot(path=os.path.join(os.environ['SHOTS10'], 'm_' + ('k_' if p10 is k10 else '') + re.sub(r'\W+', '_', h10)[:40] + '.png'), full_page=True)
+        ok(not bad10, 'sales (0310): %d screens fit a phone %s' % (len(hs), bad10))
+        p10.set_viewport_size({'width': 1280, 'height': 900})
+    if os.environ.get('SHOTS10'):
+        for h10 in hs10:
+            go(g10, h10); g10.wait_for_timeout(600); g10.screenshot(path=os.path.join(os.environ['SHOTS10'], 'd_' + re.sub(r'\W+', '_', h10)[:40] + '.png'), full_page=True)
+    for p10 in (g10, k10): p10.context.close()
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

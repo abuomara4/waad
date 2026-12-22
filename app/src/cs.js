@@ -68,21 +68,26 @@ async function csBase() {
 /* ---------- the tickets ---------- */
 VIEWS['#/tickets'] = async (page, arg, q) => {
   if (arg) return csTicketPage(page, arg);
-  const st = (q && q.get('s')) || 'active', tf = (q && q.get('tm')) || '';
+  const st = (q && q.get('s')) || 'active', tf = (q && q.get('tm')) || '', cq = (q && q.get('q')) || '', co = +((q && q.get('o')) || 0);
   // due escalations and auto-closing for this company first, then the list; alongside the team's lists (one round fewer)
   const [b, rows] = await Promise.all([csBase(), db.rpc('cs_run', { p_company: S.cid }).catch(() => null)
-    .then(() => st === 'problems' ? [] : db.get('service_tickets', Object.assign({ company_id: 'eq.' + S.cid, merged_into: 'is.null', order: 'created_at.desc', limit: 1000 }, tf ? { team_id: 'eq.' + tf } : {})).catch(e => ({ err: e })))]);
+    // 0310: searched and paged by the database (no 1,000-ticket ceiling); the demo keeps the plain read
+    .then(() => st === 'problems' ? [] : db.rpc('tickets_page', { p_company: S.cid, p_tab: st, p_team: tf || null, p_q: cq || null, p_off: co, p_lim: 50 }).then(r => { if (!r || !r.rows) throw new Error('demo'); return r; })
+      .catch(() => db.get('service_tickets', Object.assign({ company_id: 'eq.' + S.cid, merged_into: 'is.null', order: 'created_at.desc' }, tf ? { team_id: 'eq.' + tf } : {})).catch(e => ({ err: e }))))]);
   if (!b) return csDeny(page);
   if (st === 'problems') return csProblems(page, b);
   if (rows.err) throw rows.err;
-  const ls = rows.filter(t => st === 'all' || (st === 'active' ? !['resolved', 'closed'].includes(t.status) : st === 'mine' ? t.assigned_to && t.assigned_to === b.me.emp && !['resolved', 'closed'].includes(t.status)
+  const paged = !Array.isArray(rows), all = paged ? rows.rows : rows;
+  const ls = paged ? all : all.filter(t => st === 'all' || (st === 'active' ? !['resolved', 'closed'].includes(t.status) : st === 'mine' ? t.assigned_to && t.assigned_to === b.me.emp && !['resolved', 'closed'].includes(t.status)
     : st === 'late' ? csLate(t) : st === 'resolved' ? ['resolved', 'closed'].includes(t.status) : t.status === st));
+  const pg = paged ? rows : { total: ls.length, off: 0, lim: ls.length || 1 };
   const TABS = [['active', 'المفتوحة'], ['mine', 'المسندة إليّ'], ['late', 'المتأخرة'], ['waiting', 'بانتظار العميل'], ['resolved', 'حُلّت'], ['all', 'الكل'], ['problems', 'المشكلات']];
-  const late = rows.filter(csLate).length;
+  const late = paged ? n0(rows.late) : all.filter(csLate).length;
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('تذاكر الدعم والصيانة'))}</h1><div class="muted">${esc(tr('طلبات العملاء من الموظفين والبوابة والبريد ودردشة الموقع، بأهداف رد وحل وتوزيع آلي على الفرق.'))}</div></div><button class="btn pri" id="tkn">+ ${esc(tr('تذكرة'))}</button></div>
     ${late ? `<div class="card" style="padding:8px 12px;margin:8px 0;border-color:var(--bad,#c0392b)"><a href="#/tickets?s=late">${late} ${esc(tr('تذاكر تجاوزت هدف الرد أو الحل'))}</a></div>` : ''}
     <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><nav class="tabs" style="flex-wrap:wrap">${TABS.map(([k, t]) => `<a href="#/tickets?s=${k}${tf ? '&tm=' + tf : ''}" class="${st === k ? 'on' : ''}">${esc(tr(t))}</a>`).join('')}</nav>
       ${b.teams.length ? `<select id="tktm" style="width:auto" aria-label="${esc(tr('الفريق'))}"><option value="">${esc(tr('كل الفرق'))}</option>${b.teams.map(t => opt(t.id, LANG === 'en' && t.name_en || t.name, tf)).join('')}</select>` : ''}</div>
+    <div style="margin-top:8px">${pgBar(pg, { q: cq, ph: 'بحث بالرقم أو الموضوع أو العميل أو الرقم التسلسلي' })}</div>
     ${tbl([{ t: 'الرقم', h: t => `<span class="num">${esc(t.no)}</span>${typeof tkSrcBadge === 'function' ? tkSrcBadge(t) : ''}${t.reopen_count ? ` <span class="badge wait">${esc(tr('أُعيد فتحها'))}</span>` : ''}${t.escalation_level ? ` <span class="badge bad">${esc(tr('مصعّدة'))}</span>` : ''}` },
       { t: 'الموضوع', h: t => `<span data-nt>${esc(t.subject)}</span><div class="small muted">${esc(tr(TK_K[t.kind]))}${t.category_id ? ' · ' + esc(catName(b.cats, t.category_id)) : ''}</div>` },
       { t: 'العميل', h: t => `<span data-nt>${esc((b.pm[t.party_id] || {}).name || t.contact || '—')}</span>` },
@@ -90,6 +95,7 @@ VIEWS['#/tickets'] = async (page, arg, q) => {
       { t: 'الأولوية', h: t => `<span class="badge ${TK_P[t.priority][1]}">${esc(tr(TK_P[t.priority][0]))}</span>` }, { t: 'مستوى الخدمة', h: csSla }, { t: 'الحالة', h: t => tkBadge(t.status) }], ls, { empty: 'لا توجد تذاكر', onRow: true, cards: true })}`;
   if (typeof tkExtras === 'function' && b.me.admin) tkExtras(page, []);   // the support mailbox and website chat buttons (extras5.js)
   if ($('#tktm', page)) $('#tktm', page).onchange = e => location.hash = '#/tickets?s=' + st + (e.target.value ? '&tm=' + e.target.value : '');
+  pgBind(page, '#/tickets', { s: st, tm: tf, q: cq, o: co });
   $('#tkn', page).onclick = () => csNewTicket(b);
   bindRows(page, ls, t => location.hash = '#/tickets/' + t.id);
 };

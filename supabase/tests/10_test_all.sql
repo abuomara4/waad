@@ -2196,7 +2196,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports', 'gov_portal_rsvp', 'gov_portal_note', 'gov_disc_public', 'vendor_q_view', 'vendor_q_submit', 'wb_attach')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports', 'gov_portal_rsvp', 'gov_portal_note', 'gov_disc_public', 'vendor_q_view', 'vendor_q_submit', 'wb_attach', 'lead_form_view', 'lead_form_submit')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -15411,6 +15411,414 @@ select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::
 select t.ok(not exists(select 1 from unnest(array['chat_post_versions','chat_review_log','announcement_versions','announcement_files','corr_items','corr_files','room_booking_private','agreement_slas','agreement_reviews','supply_reqs','supply_req_lines','sec_incidents','svc_jobs','vehicle_handovers','project_budget_lines','proj_cost_map','project_lessons','rd_caps']) x
   where has_table_privilege('authenticated', 'public.' || x, 'insert') or has_table_privilege('authenticated', 'public.' || x, 'update') or has_table_privilege('authenticated', 'public.' || x, 'delete') or has_table_privilege('anon', 'public.' || x, 'select')), 'grants (0309): the new records are written by their functions only');
 drop function t.ccrev(uuid, uuid); drop function t.ccexp(uuid, uuid); drop function t.bal(uuid);
+
+-- ===== 0310: sales and customer service =====
+reset role; select set_config('request.jwt.claim.sub', '', false); select set_config('request.jwt.claims', '', false);
+insert into auth.users(id, email) select ('00000000-0000-0000-0310-0000000000' || lpad(g::text, 2, '0'))::uuid, 's310-' || g || '@test' from generate_series(1, 12) g;
+\set o0 '00000000-0000-0000-0310-000000000001'
+\set f0 '00000000-0000-0000-0310-000000000002'
+\set s0 '00000000-0000-0000-0310-000000000003'
+\set s2 '00000000-0000-0000-0310-000000000004'
+\set k0 '00000000-0000-0000-0310-000000000005'
+\set e0 '00000000-0000-0000-0310-000000000006'
+\set x0 '00000000-0000-0000-0310-000000000007'
+\set b0 '00000000-0000-0000-0310-000000000008'
+\set p0 '00000000-0000-0000-0310-000000000009'
+\set k2 '00000000-0000-0000-0310-000000000010'
+select set_config('request.jwt.claim.sub', :'x0', false); set role authenticated; select public.create_company('منشأة دخيلة 0310') as cx0 \gset
+reset role; select set_config('request.jwt.claim.sub', :'o0', false); set role authenticated;
+select public.create_company('منشأة اختبار 0310', '300000000310003', '1010310000') as c0 \gset
+reset role;
+insert into public.zatca_settings(company_id, enabled) values (:'c0', true);
+insert into public.branches(company_id, code, name) values (:'c0', 'BA0', 'فرع أ 310') returning id as ba0 \gset
+insert into public.branches(company_id, code, name) values (:'c0', 'BB0', 'فرع ب 310') returning id as bb0 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport) values (:'c0', 'S1', 'مندوب أول 310', 'مندوب', '2024-01-01', 6000, 0, 0) returning id as em1 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport) values (:'c0', 'S2', 'مندوب ثان 310', 'مندوب', '2024-01-01', 6000, 0, 0) returning id as em2 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport) values (:'c0', 'K1', 'كاشير 310', 'كاشير', '2024-01-01', 5000, 0, 0) returning id as emk \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport) values (:'c0', 'E1', 'موظف 310', 'فني', '2024-01-01', 5000, 0, 0) returning id as eme \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c0', :'f0', 'finance', null), (:'c0', :'s0', 'employee', :'em1'), (:'c0', :'s2', 'employee', :'em2'), (:'c0', :'k0', 'employee', :'emk'), (:'c0', :'e0', 'employee', :'eme'), (:'c0', :'p0', 'employee', null);
+insert into public.members(company_id, user_id, role, branches) values (:'c0', :'b0', 'employee', array[:'bb0']::uuid[]);
+insert into public.member_perms(company_id, user_id, perm) select :'c0', u::uuid, p from (values (:'s0','sales'), (:'s2','sales'), (:'k0','sales'), (:'b0','sales'), (:'p0','purch')) v(u, p);
+insert into public.currencies(company_id, code, name, rate) values (:'c0', 'USD', 'دولار', 3.75) on conflict (company_id, code) do update set rate = 3.75;
+insert into public.warehouses(company_id, code, name, is_default, branch_id) values (:'c0', 'W1', 'مستودع 310', true, :'ba0') returning id as w0 \gset
+insert into public.parties(company_id, kind, name, phone, credit_limit, sales_rep_id) values (:'c0', 'customer', 'عميل الائتمان 310', '0501110001', 1000, :'em1') returning id as cu1 \gset
+insert into public.parties(company_id, kind, name, phone, email, sales_rep_id) values (:'c0', 'customer', 'عميل ثان 310', '0501110002', 'c2@test.sa', :'em2') returning id as cu2 \gset
+insert into public.parties(company_id, kind, name, terms_days, disc_pct, disc_days) values (:'c0', 'customer', 'عميل السداد المبكر', 30, 2, 10) returning id as cu3 \gset
+select set_config('request.jwt.claim.sub', :'o0', false); set role authenticated;
+insert into public.items(company_id, code, name, type, unit, sale_price, vat_rate, category) values (:'c0', 'GD', 'صنف بيع 310', 'stock', 'حبة', 100, 15, 'أجهزة') returning id as ig \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, vat_rate) values (:'c0', 'FL', 'وقود باللتر', 'stock', 'لتر', 2.1834, 15) returning id as ifl \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, vat_rate) values (:'c0', 'SV', 'خدمة 310', 'service', 'ساعة', 200, 15) returning id as isv \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, vat_rate, track_serial, warranty_months) values (:'c0', 'AC', 'مكيف 310', 'stock', 'حبة', 2000, 15, true, 24) returning id as iac \gset
+select public.stock_adjust(:'c0', :'ig', current_date, 100, 40, 'رصيد', :'w0') \g /dev/null
+select public.stock_adjust(:'c0', :'ifl', current_date, 5000, 1.5, 'رصيد', :'w0') \g /dev/null
+reset role;
+select t.ok((public.sales_cfg(:'c0')).price_dec = 2 and (public.sales_cfg(:'c0')).credit_at = 'invoice' and not (public.sales_cfg(:'c0')).rep_own, 'sales settings (0310): a company without a choice keeps the old behaviour');
+
+-- 1. unit price decimals
+select set_config('request.jwt.claim.sub', :'o0', false); set role authenticated;
+select public.post_sales_invoice(:'c0', jsonb_build_object('party', :'cu2', 'lines', jsonb_build_array(jsonb_build_object('item', :'ifl', 'qty', 1000, 'price', 2.1834, 'vat', 15)))) as pv2 \gset
+select t.ok((select unit_price = 2.18 and amount = 2180.00 and vat = 327.00 from public.sales_invoice_lines where invoice_id = :'pv2'), 'price decimals (0310): two decimals by default, as before');
+select public.sales_settings_set(:'c0', '{"price_dec":4}') \g /dev/null
+select public.post_sales_invoice(:'c0', jsonb_build_object('party', :'cu2', 'lines', jsonb_build_array(jsonb_build_object('item', :'ifl', 'qty', 1000, 'price', 2.18345, 'vat', 15), jsonb_build_object('item', :'ifl', 'qty', 3, 'price', 2.1834, 'vat', 15)))) as pv4 \gset
+reset role;
+select t.ok((select array_agg(unit_price order by id) = '{2.1835,2.1834}' and array_agg(amount order by id) = '{2183.50,6.55}' from public.sales_invoice_lines where invoice_id = :'pv4')
+  and (select subtotal = 2190.05 and vat = 328.51 and total = 2518.56 from public.sales_invoices where id = :'pv4'), 'price decimals (0310): four decimals on the price, amounts and VAT in halalas at document level');
+select t.ok((select (x->'lines'->0->>'price')::numeric = 2.1835 from public.zatca_doc_data(:'pv4') x), 'price decimals (0310): the e-invoice carries the four-decimal price');
+select t.stk(:'c0', 'stock and books (0310): equal after sales at four decimals');
+select set_config('request.jwt.claim.sub', :'o0', false); set role authenticated;
+select public.sales_settings_set(:'c0', '{"price_dec":2}') \g /dev/null
+
+-- 2. quotes and orders in a foreign currency
+select public.sales_doc_save(:'c0', jsonb_build_object('kind', 'quote', 'party', :'cu2', 'valid_until', current_date + 10, 'currency', 'USD', 'fx_rate', 3.75, 'lines', jsonb_build_array(jsonb_build_object('item', :'ig', 'qty', 2, 'price', 100, 'disc', 10, 'vat', 15)))) as qfx \gset
+reset role;
+select t.ok((select currency = 'USD' and fx_rate = 3.75 and subtotal = 675 and vat = 101.25 and total = 776.25 and fx_total = 207 from public.sales_orders where id = :'qfx')
+  and (select fx_price = 100 and unit_price = 375 and net_price = 337.5 from public.sales_order_lines where order_id = :'qfx'), 'foreign currency (0310): the quote keeps dollars, the books riyals (100 USD × 3.75, 10 % off)');
+select set_config('request.jwt.claim.sub', :'s2', false); set role authenticated;
+select public.quote_to_order(:'qfx') as ofx \gset
+select public.order_invoice(:'ofx', '{}') as ifx \gset
+reset role;
+select t.ok((select currency = 'USD' and fx_total = 207 from public.sales_orders where id = :'ofx') and (select currency = 'USD' and fx_rate = 3.75 and fx_total = 207 and total = 776.25 from public.sales_invoices where id = :'ifx'),
+  'foreign currency (0310): the order and its invoice keep the currency, the rate and the total abroad');
+
+-- 3. credit at the order and before delivery
+select set_config('request.jwt.claim.sub', :'s0', false); set role authenticated;
+select public.sales_doc_save_wh(:'c0', jsonb_build_object('kind', 'order', 'party', :'cu1', 'warehouse', :'w0', 'lines', jsonb_build_array(jsonb_build_object('item', :'ig', 'qty', 20, 'price', 100, 'vat', 15)))) as ocr0 \gset
+select t.ok(:'ocr0' is not null, 'credit (0310): checked at the invoice only by default, so an order above the limit is saved as before');
+reset role; update public.sales_orders set status = 'cancelled', reason = 'اختبار' where id = :'ocr0';
+select set_config('request.jwt.claim.sub', :'o0', false); set role authenticated;
+select public.sales_settings_set(:'c0', '{"credit_at":"order"}') \g /dev/null
+select set_config('request.jwt.claim.sub', :'s0', false); set role authenticated;
+select t.err(format('select public.sales_doc_save_wh(%L, %L)', :'c0', jsonb_build_object('kind', 'order', 'party', :'cu1', 'warehouse', :'w0', 'lines', jsonb_build_array(jsonb_build_object('item', :'ig', 'qty', 20, 'price', 100, 'vat', 15)))),
+  'تجاوز حد الائتمان', 'credit (0310): with the check at the order, an order above the limit stops');
+select t.err(format('select public.credit_approve(%L, %L, 3000, %L)', :'c0', :'cu1', 'عميل قديم منتظم'), '42501|يعتمد', 'credit (0310): a salesperson does not approve an override');
+select t.ok((public.credit_status(:'c0', :'cu1')->>'over')::boolean is false and (public.credit_status(:'c0', :'cu1')->>'exposure')::numeric = 0, 'credit (0310): the salesperson sees the exposure before he saves');
+select set_config('request.jwt.claim.sub', :'f0', false); set role authenticated;
+select t.err(format('select public.credit_approve(%L, %L, 3000, %L)', :'c0', :'cu1', 'x'), 'سبب', 'credit (0310): an override needs a written reason');
+select public.credit_approve(:'c0', :'cu1', 2400, 'عميل منتظم منذ سنوات، دفعة مقدمة الأسبوع القادم') as cov \gset
+select set_config('request.jwt.claim.sub', :'s0', false); set role authenticated;
+select public.sales_doc_save_wh(:'c0', jsonb_build_object('kind', 'order', 'party', :'cu1', 'warehouse', :'w0', 'lines', jsonb_build_array(jsonb_build_object('item', :'ig', 'qty', 20, 'price', 100, 'vat', 15)))) as ocr \gset
+reset role;
+select t.ok((select doc_id = :'ocr' and used_at is not null and approved_by = :'f0' and kind = 'approval' from public.credit_overrides where id = :'cov') and (select credit_ok_id = :'cov' from public.sales_orders where id = :'ocr'),
+  'credit (0310): the approval is used by the order and written with who approved it');
+select set_config('request.jwt.claim.sub', :'s0', false); set role authenticated;
+select t.err(format('select public.sales_doc_save_wh(%L, %L)', :'c0', jsonb_build_object('kind', 'order', 'party', :'cu1', 'warehouse', :'w0', 'lines', jsonb_build_array(jsonb_build_object('item', :'ig', 'qty', 1, 'price', 100, 'vat', 15)))),
+  'تجاوز حد الائتمان', 'credit (0310): an approval serves one order, not the next');
+select public.delivery_post(:'ocr', jsonb_build_object('lines', (select jsonb_agg(jsonb_build_object('line', id, 'qty', 5)) from public.sales_order_lines where order_id = :'ocr'))) as dcr \gset
+select t.ok(:'dcr' is not null, 'credit (0310): the approved order is delivered');
+select public.order_invoice(:'ocr', jsonb_build_object('lines', (select jsonb_agg(jsonb_build_object('line', id, 'qty', 5)) from public.sales_order_lines where order_id = :'ocr'))) as icr \gset
+select t.ok(:'icr' is not null, 'credit (0310): the approved order''s invoice goes through for the salesperson too');
+reset role;
+insert into public.parties(company_id, kind, name, credit_limit) values (:'c0', 'customer', 'عميل الحد الصغير', 100) returning id as cu4 \gset
+select set_config('request.jwt.claim.sub', :'f0', false); set role authenticated;
+select public.sales_settings_set(:'c0', '{"credit_at":"invoice"}') \g /dev/null
+select public.post_sales_invoice(:'c0', jsonb_build_object('party', :'cu4', 'lines', jsonb_build_array(jsonb_build_object('item', :'isv', 'qty', 1, 'price', 200, 'vat', 15)))) as irl \gset
+reset role;
+select t.ok((select kind = 'role' and approved_by = :'f0' and doc_id = :'irl' and cap = 230 from public.credit_overrides where party_id = :'cu4'), 'credit (0310): the finance manager''s pass by role is now written down');
+select set_config('request.jwt.claim.sub', :'f0', false); set role authenticated;
+select public.sales_settings_set(:'c0', '{"credit_strict":true}') \g /dev/null
+select t.err(format('select public.post_sales_invoice(%L, %L)', :'c0', jsonb_build_object('party', :'cu4', 'lines', jsonb_build_array(jsonb_build_object('item', :'isv', 'qty', 1, 'price', 200, 'vat', 15)))), 'تجاوز حد الائتمان', 'credit (0310): strict, even the finance manager records an approval first');
+select public.credit_approve(:'c0', :'cu4', 500, 'زيادة مؤقتة لمشروع معتمد') \g /dev/null
+select t.ok(public.post_sales_invoice(:'c0', jsonb_build_object('party', :'cu4', 'lines', jsonb_build_array(jsonb_build_object('item', :'isv', 'qty', 1, 'price', 200, 'vat', 15)))) is not null, 'credit (0310): strict, with the approval it posts');
+select public.sales_settings_set(:'c0', '{"credit_strict":false, "credit_hold_days":30, "credit_at":"order"}') \g /dev/null
+reset role;
+update public.sales_invoices set date = current_date - 50, due_date = current_date - 40 where id = :'irl';
+select set_config('request.jwt.claim.sub', :'s0', false); set role authenticated;
+select t.err(format('select public.sales_doc_save(%L, %L)', :'c0', jsonb_build_object('kind', 'order', 'party', :'cu4', 'lines', jsonb_build_array(jsonb_build_object('item', :'isv', 'qty', 0.1, 'price', 10, 'vat', 15)))), 'متأخر في السداد', 'credit (0310): 40 days overdue against 30 stops new orders');
+select set_config('request.jwt.claim.sub', :'o0', false); set role authenticated;
+select public.sales_settings_set(:'c0', '{"credit_hold_days":null, "credit_at":"order"}') \g /dev/null
+reset role;
+-- two salespeople at once with one approval: one order takes it
+create extension if not exists dblink with schema t;
+create function t.two5(p_name text, p_user1 text, p_sql1 text, p_user2 text, p_sql2 text, p_expect text) returns void language plpgsql set search_path = t, public as $$
+declare ci text := 'host=' || split_part(current_setting('unix_socket_directories'), ',', 1) || ' port=' || current_setting('port') || ' user=postgres dbname=' || current_database(); busy int; msg text; i int := 0;
+begin
+  perform t.dblink_connect('c1', ci); perform t.dblink_connect('c2', ci);
+  perform t.dblink_exec('c1', 'begin'); perform t.dblink_exec('c2', 'begin');
+  perform * from t.dblink('c1', format('select set_config(''request.jwt.claim.sub'', %L, true)', p_user1)) x(a text); perform * from t.dblink('c2', format('select set_config(''request.jwt.claim.sub'', %L, true)', p_user2)) x(a text);
+  perform t.dblink_exec('c1', 'set local role authenticated'); perform t.dblink_exec('c2', 'set local role authenticated');
+  perform * from t.dblink('c1', p_sql1) x(a text);
+  perform t.dblink_send_query('c2', p_sql2);
+  perform pg_sleep(0.4); busy := t.dblink_is_busy('c2');
+  perform t.dblink_exec('c1', 'commit');
+  while t.dblink_is_busy('c2') = 1 and i < 100 loop perform pg_sleep(0.05); i := i + 1; end loop;
+  begin perform * from t.dblink_get_result('c2') x(a text); exception when others then msg := sqlerrm; end;
+  perform t.dblink_disconnect('c1'); perform t.dblink_disconnect('c2');
+  perform t.ok(busy = 1 and coalesce(msg, '') ~ p_expect, p_name, 'waited ' || busy || ', answer: ' || coalesce(msg, 'accepted'));
+end $$;
+insert into public.parties(company_id, kind, name, credit_limit, sales_rep_id) values (:'c0', 'customer', 'عميل السباق', 100, :'em1') returning id as cu5 \gset
+select set_config('request.jwt.claim.sub', :'f0', false); set role authenticated;
+select public.credit_approve(:'c0', :'cu5', 300, 'اعتماد لطلب واحد فقط') \g /dev/null
+reset role;
+select t.two5('two at once (0310): one credit approval is used by one order only', :'s0', format('select public.sales_doc_save(%L, %L)', :'c0', jsonb_build_object('kind', 'order', 'party', :'cu5', 'lines', jsonb_build_array(jsonb_build_object('item', :'isv', 'qty', 1, 'price', 200, 'vat', 15)))),
+  :'s2', format('select public.sales_doc_save(%L, %L)', :'c0', jsonb_build_object('kind', 'order', 'party', :'cu5', 'lines', jsonb_build_array(jsonb_build_object('item', :'isv', 'qty', 1, 'price', 50, 'vat', 15)))), 'تجاوز حد الائتمان');
+select set_config('request.jwt.claim.sub', :'o0', false); set role authenticated;
+select public.sales_settings_set(:'c0', '{"credit_at":"invoice"}') \g /dev/null
+
+-- 4. blanket orders
+select public.blanket_save(:'c0', jsonb_build_object('party', :'cu2', 'from', current_date - 1, 'to', current_date + 360, 'lines', jsonb_build_array(jsonb_build_object('item', :'ig', 'qty', 10, 'price', 90, 'vat', 15)))) as bo \gset
+select id as bol from public.sales_blanket_lines where blanket_id = :'bo' \gset
+select set_config('request.jwt.claim.sub', :'s2', false); set role authenticated;
+select public.blanket_release(:'bo', jsonb_build_object('warehouse', :'w0', 'lines', jsonb_build_array(jsonb_build_object('line', :'bol'::bigint, 'qty', 6)))) as bor \gset
+select t.ok((select unit_price = 90 and blanket_line = :'bol'::bigint and qty = 6 from public.sales_order_lines where order_id = :'bor') and (select blanket_id = :'bo' from public.sales_orders where id = :'bor')
+  and (select left_qty = 4 and released = 6 from public.blanket_left(:'bo')), 'blanket order (0310): a release takes the agreed price and the quantity is drawn down');
+select t.err(format('select public.blanket_release(%L, %L)', :'bo', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('line', :'bol'::bigint, 'qty', 5)))), 'المتبقي', 'blanket order (0310): never more than what is left');
+select t.err(format('select public.sales_doc_save(%L, %L)', :'c0', jsonb_build_object('id', :'bor', 'kind', 'order', 'party', :'cu2', 'lines', jsonb_build_array(jsonb_build_object('item', :'ig', 'qty', 9, 'price', 1)))), 'اتفاقية إطارية', 'blanket order (0310): a release is not edited (no price change around the agreement)');
+select public.order_cancel(:'bor', 'ألغاه العميل') \g /dev/null
+select t.ok((select left_qty = 10 from public.blanket_left(:'bo')), 'blanket order (0310): a cancelled release gives its quantity back');
+reset role;
+select t.two5('two at once (0310): the last of a blanket is released once', :'s0', format('select public.blanket_release(%L, %L)', :'bo', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('line', :'bol'::bigint, 'qty', 8)))),
+  :'s2', format('select public.blanket_release(%L, %L)', :'bo', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('line', :'bol'::bigint, 'qty', 8)))), 'المتبقي');
+
+-- 5. pipelines, import and duplicates, paging
+select set_config('request.jwt.claim.sub', :'o0', false); set role authenticated;
+select public.crm_pipeline_save(:'c0', '{"name":"عقود الصيانة","stages":[{"name":"زيارة","probability":15},{"name":"تقدير","probability":50},{"name":"توقيع","kind":"won"},{"name":"رفض","kind":"lost"}]}') as pl \gset
+select set_config('request.jwt.claim.sub', :'s0', false); set role authenticated;
+select t.err(format('select public.crm_pipeline_save(%L, %L)', :'c0', '{"name":"خط","stages":[{"name":"أ"}]}'), '42501|مصرح', 'pipelines (0310): a salesperson does not change the stages');
+insert into public.crm_leads(company_id, title, prospect, phone, pipeline_id) values (:'c0', 'صيانة مبنى الإدارة', 'شركة البناء', '+966 50 222 3333', :'pl') returning id as ld1 \gset
+select t.ok((select l.stage = 'contacted' and l.probability = 15 and s.name = 'زيارة' and l.phone_key = '502223333' from public.crm_leads l join public.crm_pipeline_stages s on s.id = l.stage_id where l.id = :'ld1'), 'pipelines (0310): a new lead starts in the pipeline''s first stage');
+update public.crm_leads set stage_id = (select id from public.crm_pipeline_stages where pipeline_id = :'pl' and name = 'تقدير') where id = :'ld1';
+select t.ok((select stage = 'proposal' and probability = 50 from public.crm_leads where id = :'ld1'), 'pipelines (0310): the company''s stage gives the probability and the summary stage');
+update public.crm_leads set stage = 'won' where id = :'ld1';
+select t.ok((select stage = 'won' and closed_at is not null and stage_id = (select id from public.crm_pipeline_stages where pipeline_id = :'pl' and kind = 'won') from public.crm_leads where id = :'ld1'), 'pipelines (0310): won from the button moves to the pipeline''s won stage');
+select public.crm_import(:'c0', jsonb_build_array(
+  jsonb_build_object('prospect', 'شركة البناء', 'phone', '0502223333'), jsonb_build_object('prospect', 'مصنع الخليج', 'phone', '00966 55 444 1111', 'email', 'A@Gulf.sa'),
+  jsonb_build_object('prospect', 'مصنع  الخليج', 'phone', '0554441111'), jsonb_build_object('prospect', 'عميل ثان 310'), jsonb_build_object('prospect', 'متجر جديد', 'email', 'new@shop.sa', 'value', '5000', 'source', 'exhibition'),
+  jsonb_build_object('prospect', 'سطر خاطئ', 'email', 'not-an-email')), 'skip') as imp \gset
+select t.ok((:'imp'::jsonb->>'added')::int = 3 and (:'imp'::jsonb->>'skipped')::int = 2 and jsonb_array_length(:'imp'::jsonb->'errors') = 1
+  and (select array_agg((d->>'row')::int order by (d->>'row')::int) = '{3,4}' from jsonb_array_elements(:'imp'::jsonb->'dups') d) and (:'imp'::jsonb->'dups') @> '[{"row":4,"why":"عميل حالي: عميل ثان 310"}]', 'import (0310): duplicates by phone in any format, e-mail, name, inside the file and against customers; bad rows reported');
+select t.ok(jsonb_array_length(public.crm_dupes(:'c0')) = 0, 'import (0310): nothing left duplicated after a «skip» import');
+select public.crm_import(:'c0', jsonb_build_array(jsonb_build_object('prospect', 'مصنع الخليج', 'phone', '0554441111')), 'add') \g /dev/null
+select t.ok(jsonb_array_length(public.crm_dupes(:'c0')) >= 1, 'import (0310): «add» keeps them and the duplicates list shows them');
+select public.crm_merge(min(id::text)::uuid, max(id::text)::uuid) from public.crm_leads where company_id = :'c0' and phone_key = '554441111' \g /dev/null
+select t.ok((select count(*) filter (where stage = 'lost' and lost_reason like 'مكررة%') = 1 and count(*) = 2 from public.crm_leads where company_id = :'c0' and phone_key = '554441111'), 'import (0310): merging closes the duplicate, it is never deleted');
+select t.ok((public.crm_page(:'c0', null, 'الخليج', null, 0, 1)->>'total')::int = 2 and jsonb_array_length(public.crm_page(:'c0', null, 'الخليج', null, 0, 1)->'rows') = 1
+  and (public.crm_page(:'c0', null, '+966554441111', null, 0, 50)->>'total')::int = 2 and (public.crm_page(:'c0', :'pl', null, null, 0, 50)->>'total')::int = 1, 'paging (0310): opportunities searched by the database, by name or any phone format, a page at a time');
+select t.ok(jsonb_array_length(public.crm_board(:'c0', :'pl')) = 4 and jsonb_array_length(public.crm_board(:'c0', null)) = 7, 'pipelines (0310): the board has the company''s columns, or the seven fixed ones');
+select t.ok((public.so_page(:'c0', 'order', 'عميل ثان', null, 0, 2)->>'total')::int >= 2 and (public.so_page(:'c0', 'quote', null, 'converted', 0, 50)->>'total')::int = 1, 'paging (0310): orders and quotes searched and filtered by the database');
+reset role;
+insert into public.service_tickets(company_id, no, party_id, subject, priority, status) select :'c0', 'TK-310-' || g, :'cu2', 'عطل رقم ' || g, 'normal', 'new' from generate_series(1, 3) g;
+select set_config('request.jwt.claim.sub', :'s0', false); set role authenticated;
+select t.ok((public.tickets_page(:'c0', 'active', null, 'عطل', 0, 2)->>'total')::int = 3 and jsonb_array_length(public.tickets_page(:'c0', 'active', null, 'عطل', 0, 2)->'rows') = 2
+  and (public.tickets_page(:'c0', 'active', null, 'عطل', 2, 2)->'rows'->0->>'subject') like 'عطل%', 'paging (0310): tickets past the first page');
+
+-- 6. price lists with dates
+reset role;
+insert into public.price_lists(company_id, name, discount_pct, seasonal, valid_from, valid_to) values (:'c0', 'عروض رمضان', 20, true, current_date - 1, current_date + 5) returning id as pls \gset
+insert into public.price_lists(company_id, name, discount_pct, seasonal, valid_from, valid_to, priority) values (:'c0', 'موسم منتهٍ', 50, true, current_date - 30, current_date - 2, 9) returning id as plo \gset
+select set_config('request.jwt.claim.sub', :'o0', false); set role authenticated;
+select t.ok(public.list_price(:'cu2', :'ig', 1) = 80, 'price lists (0310): a seasonal list in force applies to every customer; an expired one does not');
+reset role; update public.price_lists set valid_from = current_date + 1 where id = :'pls'; set role authenticated;
+select t.ok(public.list_price(:'cu2', :'ig', 1) = 100, 'price lists (0310): before its first day the item price applies');
+
+-- 7. early payment discount by a credit note
+select public.post_sales_invoice(:'c0', jsonb_build_object('party', :'cu3', 'lines', jsonb_build_array(jsonb_build_object('item', :'isv', 'qty', 5, 'price', 200, 'vat', 15)))) as iep \gset
+select public.sales_settings_set(:'c0', '{"early_disc_vat":"note"}') \g /dev/null
+select public.pay_with_discount(:'c0', :'iep', current_date, '1110') \g /dev/null
+reset role;
+select t.ok((select total = 23 and vat = 3 and subtotal = 20 from public.credit_notes where doc_id = :'iep') and abs(public.paid_on(:'iep') - 1150) < 0.001
+  and (select sum(amount) = 1127 from public.payments where invoice_id = :'iep'), 'early payment (0310): 2 % of 1,150 = a credit note of 23 (20 + VAT 3), 1,127 collected, the invoice settled');
+select t.ok(t.gl(:'c0', '5965') >= 20 and (select count(*) = 0 from public.payments where invoice_id = :'iep' and account_code = '5965'), 'early payment (0310): the discount is booked once, through the note');
+select t.ok((select (x->>'refNo') is not null and jsonb_array_length(x->'lines') = 1 from public.zatca_doc_data((select id from public.credit_notes where doc_id = :'iep')) x), 'early payment (0310): the note is an e-invoice credit note on its invoice');
+select t.ok(public.early_disc_split(100, '[{"rate":15,"gross":1150},{"rate":0,"gross":350}]') = '[{"net": 66.67, "vat": 10.00, "rate": 15, "share": 76.67}, {"net": 23.33, "vat": 0.00, "rate": 0, "share": 23.33}]'::jsonb,
+  'early payment (0310): a discount over two rates is shared by gross, the last rate takes the rounding');
+
+-- 8. targets per item, category and quarter
+select set_config('request.jwt.claim.sub', :'o0', false); set role authenticated;
+select public.sales_goal_set(:'c0', jsonb_build_object('employee', :'em1', 'period', 'quarter', 'dim', 'item', 'item', :'ig', 'measure', 'qty', 'target', 10)) \g /dev/null
+select public.sales_goal_set(:'c0', jsonb_build_object('employee', :'em1', 'period', 'year', 'dim', 'category', 'category', 'أجهزة', 'target', 1000)) \g /dev/null
+select t.ok((select (g->>'actual')::numeric = 5 and (g->>'pct')::numeric = 50 from jsonb_array_elements(public.sales_goals_progress(:'c0', 'quarter', current_date)) g where g->>'dim' = 'item')
+  and (select (g->>'actual')::numeric = 500 from jsonb_array_elements(public.sales_goals_progress(:'c0', 'year', current_date)) g where g->>'dim' = 'category'), 'targets (0310): per item by quantity in the quarter, per category by value in the year');
+select set_config('request.jwt.claim.sub', :'s0', false); set role authenticated;
+select t.err(format('select public.sales_goal_set(%L, %L)', :'c0', jsonb_build_object('employee', :'em1', 'period', 'month', 'target', 1)), 'لا تحدد هدفك', 'targets (0310): nobody sets his own target');
+select set_config('request.jwt.claim.sub', :'e0', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.sales_goals), 'targets (0310): a plain employee reads no one''s targets');
+
+-- 9. the till: return with a supervisor's code, refund in the shift, the drawer
+select set_config('request.jwt.claim.sub', :'k0', false); set role authenticated;
+select public.pos_shift_open(:'c0', 500) as sh0 \gset
+select public.pos_sale(:'c0', :'sh0', jsonb_build_object('party', :'cu2', 'lines', jsonb_build_array(jsonb_build_object('item', :'ig', 'qty', 2, 'price', 100, 'vat', 15))), 230, 0) as ps0 \gset
+select (public.pos_receipt_find(:'c0', (select no from public.sales_invoices where id = :'ps0'))->'lines'->0->>'line')::bigint as psl \gset
+select t.ok(public.pos_return(:'c0', :'sh0', :'ps0', jsonb_build_array(jsonb_build_object('line', :'psl', 'qty', 1)), 'cash', 'مقاس غير مناسب')->>'error' = 'رمز المشرف غير صحيح'
+  and (select count(*) = 0 from public.pos_returns where invoice_id = :'ps0'), 'till (0310): a cashier without the void right needs a supervisor''s code (nothing returned)');
+select t.err(format('select public.pos_sup_pin_set(%L, %L)', :'c0', '5829'), '42501|رمز المشرف', 'till (0310): a cashier cannot set a supervisor''s code');
+select set_config('request.jwt.claim.sub', :'f0', false); set role authenticated;
+select t.err(format('select public.pos_sup_pin_set(%L, %L)', :'c0', '1111'), 'أصعب', 'till (0310): an easy code is refused');
+select public.pos_sup_pin_set(:'c0', '5829') \g /dev/null
+reset role;
+select t.ok((select pin_hash <> '5829' and length(pin_hash) = 64 from public.pos_sup_pins where user_id = :'f0'), 'till (0310): the code is kept as a hash only');
+select set_config('request.jwt.claim.sub', :'k0', false); set role authenticated;
+select t.err($$select * from public.pos_sup_pins$$, 'permission denied', 'till (0310): the codes are not readable');
+select public.pos_return(:'c0', :'sh0', :'ps0', jsonb_build_array(jsonb_build_object('line', :'psl', 'qty', 1)), 'cash', 'مقاس غير مناسب', '5829') as pr0 \gset
+reset role;
+select t.ok((:'pr0'::jsonb->>'refund')::numeric = 115 and (select total = 115 and vat = 15 from public.credit_notes where id = (:'pr0'::jsonb->>'note')::uuid)
+  and (select supervisor = :'f0' and method = 'cash' from public.pos_returns where note_id = (:'pr0'::jsonb->>'note')::uuid), 'till (0310): one of two returned: a credit note of 115 with its VAT, 115 back in cash, the supervisor written');
+select t.ok((select (x->>'expected_cash')::numeric = 500 + 230 - 115 and (x->>'refunds_cash')::numeric = 115 from public.pos_shift_summary(:'sh0') x) and abs(public.paid_on(:'ps0') - 230) < 0.001,
+  'till (0310): the drawer expects the refund out, the invoice is settled');
+select t.stk(:'c0', 'stock and books (0310): equal after a till return');
+select t.ok((select count(*) = 1 from public.pos_sup_log where company_id = :'c0' and action = 'fail') and (select count(*) = 1 from public.pos_sup_log where company_id = :'c0' and action = 'return' and supervisor = :'f0'), 'till (0310): the wrong code and the approved return are both in the log');
+select set_config('request.jwt.claim.sub', :'k0', false); set role authenticated;
+select t.err(format('select public.pos_return(%L, %L, %L, %L, %L, %L, %L)', :'c0', :'sh0', :'ps0', jsonb_build_array(jsonb_build_object('line', :'psl', 'qty', 2)), 'cash', 'مرتجع زائد', '5829'), 'أكبر من المتاح', 'till (0310): no more back than was sold');
+select public.pos_drawer_open(:'c0', :'sh0', 'صرف فكة للعميل') \g /dev/null
+select set_config('request.jwt.claim.sub', :'o0', false); set role authenticated;
+select public.sales_settings_set(:'c0', '{"sup_actions":["drawer","return"]}') \g /dev/null
+select set_config('request.jwt.claim.sub', :'k0', false); set role authenticated;
+select t.ok(public.pos_drawer_open(:'c0', :'sh0', 'بدون رمز')->>'error' = 'رمز المشرف غير صحيح', 'till (0310): when the company asks, opening the drawer needs the code');
+select t.ok(public.pos_drawer_open(:'c0', :'sh0', 'استبدال ورقة نقدية', '5829')->>'id' is not null, 'till (0310): with the code the drawer opening is written down');
+reset role;
+-- five wrong codes stop the cashier for a quarter of an hour
+insert into public.pos_sup_log(company_id, action, cashier) select :'c0', 'fail', :'k0' from generate_series(1, 4);
+select set_config('request.jwt.claim.sub', :'k0', false); set role authenticated;
+select t.err(format('select public.pos_drawer_open(%L, %L, %L, %L)', :'c0', :'sh0', 'محاولة', '5829'), 'محاولات خاطئة كثيرة', 'till (0310): five wrong codes in 15 minutes stop the cashier, even with the right one');
+
+-- 10. branches compared, margins
+select set_config('request.jwt.claim.sub', :'o0', false); set role authenticated;
+select t.ok((select jsonb_array_length(x->'branches') >= 1 and jsonb_array_length(x->'hours') >= 1 from public.branch_sales_compare(:'c0', current_date - 7, current_date) x), 'branches (0310): sales, average invoice and the busy hours per branch');
+select t.ok((select (r->>'revenue')::numeric > 0 and (r->>'cost')::numeric > 0 and (r->>'margin')::numeric = (r->>'revenue')::numeric - (r->>'cost')::numeric from jsonb_array_elements(public.sales_margin(:'c0', current_date - 7, current_date, 'item')) r where r->>'key' = :'ig'),
+  'margins (0310): per item, revenue less cost (returns deducted)');
+select t.ok((select (r->>'revenue')::numeric = 100 from jsonb_array_elements(public.sales_margin(:'c0', current_date - 7, current_date, 'invoice')) r where r->>'key' = :'ps0'), 'margins (0310): per invoice, the till return taken off');
+
+-- 11. the shop: legal details, terms confirmed, delivery and return dates
+select public.sales_settings_set(:'c0', '{"shop_terms":"شروط المتجر كما تكتبها المنشأة","shop_returns":"سياسة الإرجاع","shop_return_days":7,"shop_delivery_days":15,"shop_contact_phone":"0112223333"}') \g /dev/null
+reset role; select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.30"}', false);
+update public.companies set shop_key = md5('shop310'), street = 'طريق الملك فهد', city = 'الرياض', bld_no = '1234' where id = :'c0';
+update public.items set shop = true where id = :'ig';
+set role anon;
+select t.ok((select x->'legal'->>'cr_no' = '1010310000' and x->'legal'->>'vat_no' = '300000000310003' and x->'legal'->>'phone' = '0112223333' and x->'legal'->>'address' like '1234 طريق الملك فهد%'
+  and (x->'terms'->>'return_days')::int = 7 and x->'terms'->>'returns' = 'سياسة الإرجاع' from public.shop_view(md5('shop310')) x), 'shop (0310): the company''s CR, VAT number, address, contact and its own terms on the shop');
+select t.err(format('select public.shop_order(%L, %L, %L, null, null, null, null, %L)', md5('shop310'), 'زائر', '0509998888', jsonb_build_array(jsonb_build_object('item', :'ig', 'qty', 1))), 'وافق عليها', 'shop (0310): the buyer confirms the terms before ordering');
+select public.shop_order(md5('shop310'), 'زائر', '0509998888', null, 'الرياض', 'حي العليا', null, jsonb_build_array(jsonb_build_object('item', :'ig', 'qty', 1)), true) as web0 \gset
+reset role;
+select set_config('request.headers', '', false);
+select t.ok((select terms_ok_at is not null and deliver_by = public.riyadh_today() + 15 from public.shop_orders where no = :'web0' and company_id = :'c0'), 'shop (0310): the order keeps the confirmation and the promised delivery date');
+select id as wo0 from public.shop_orders where no = :'web0' and company_id = :'c0' \gset
+select set_config('request.jwt.claim.sub', :'o0', false); set role authenticated;
+select public.shop_order_accept(:'wo0') \g /dev/null
+select public.shop_order_delivered(:'wo0') \g /dev/null
+reset role;
+select t.ok((select return_until = public.riyadh_today() + 7 from public.shop_orders where no = :'web0' and company_id = :'c0'), 'shop (0310): the return period runs from the delivery');
+
+-- 12. lead forms
+select public.lead_form_save(:'c0', jsonb_build_object('name', 'نموذج الموقع', 'title', 'اطلب عرض سعر', 'consent', 'أوافق على تواصل المنشأة معي بالعروض', 'pipeline', :'pl', 'owner', :'s0')) as lf \gset
+select key as lfk from public.lead_forms where id = :'lf' \gset
+reset role; select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.31"}', false); set role anon;
+select t.ok((select x->>'consent' is not null and x->'required' ? 'phone' from public.lead_form_view(:'lfk') x) and public.lead_form_view(md5('nothing')) is null, 'lead form (0310): the page shows the company''s form, nothing for a wrong key');
+select t.err(format('select public.lead_form_submit(%L, %L)', :'lfk', '{"name":"سعد","phone":"0507776666"}'), 'وافق', 'lead form (0310): the marketing consent the company asks for is required');
+select public.lead_form_submit(:'lfk', '{"name":"سعد","phone":"0507776666","org":"مؤسسة سعد","message":"أريد عرضا","consent":true}') as lfn \gset
+select public.lead_form_submit(:'lfk', '{"name":"سعد","phone":"+966507776666","message":"تذكير","consent":true}') as lfn2 \gset
+reset role; select set_config('request.headers', '', false);
+select t.ok(:'lfn' = :'lfn2' and (select consent_at is not null and source = 'website' and owner_id = :'s0' and pipeline_id = :'pl' and form_id = :'lf' from public.crm_leads where no = :'lfn' and company_id = :'c0')
+  and (select count(*) = 1 from public.crm_activities a join public.crm_leads l on l.id = a.lead_id where l.no = :'lfn' and l.company_id = :'c0'), 'lead form (0310): a lead with its consent; the same phone again adds a follow-up, not a second lead');
+insert into public.lead_form_hits(ip, form_id) select '203.0.113.32', :'lf' from generate_series(1, 5);
+select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.32"}', false); set role anon;
+select t.err(format('select public.lead_form_submit(%L, %L)', :'lfk', '{"name":"س","phone":"0501231234","consent":true}'), 'كثيرة', 'lead form (0310): five requests an hour from one device');
+reset role; select set_config('request.headers', '', false);
+
+-- 13. installed base and field visits
+reset role;
+insert into public.party_addresses(company_id, party_id, kind, label, city, lat, lng) values (:'c0', :'cu1', 'customer', 'الفرع الرئيس', 'الرياض', 24.7136, 46.6753) returning id as ad1 \gset
+select set_config('request.jwt.claim.sub', :'s0', false); set role authenticated;
+select public.cust_asset_save(:'c0', jsonb_build_object('party', :'cu1', 'address', :'ad1', 'item', :'iac', 'serial', 'AC-310-1', 'installed_on', '2026-01-10')) as as1 \gset
+select t.ok((select warranty_until = '2028-01-10' and name = 'مكيف 310' from public.customer_assets where id = :'as1'), 'installed base (0310): the item''s warranty months set the end of warranty');
+select t.err(format('select public.cust_asset_save(%L, %L)', :'c0', jsonb_build_object('party', :'cu2', 'item', :'iac', 'serial', 'AC-310-1')), 'مسجل لجهاز آخر', 'installed base (0310): one serial, one device');
+select t.err(format('select public.cust_asset_save(%L, %L)', :'c0', jsonb_build_object('party', :'cu2', 'address', :'ad1', 'name', 'جهاز')), 'ليس لهذا العميل', 'installed base (0310): another customer''s address is refused');
+reset role;
+insert into public.field_jobs(company_id, no, title, party_id, assigned_to, scheduled_at, status) values (:'c0', 'FJ-310', 'صيانة المكيف', :'cu1', :'eme', now(), 'scheduled') returning id as fj \gset
+select set_config('request.jwt.claim.sub', :'s0', false); set role authenticated;
+select public.field_job_place(:'fj', :'ad1', :'as1') \g /dev/null
+select set_config('request.jwt.claim.sub', :'e0', false); set role authenticated;
+select t.ok(public.field_job_checkin(:'fj', 24.7146, 46.6753) between 100 and 120, 'field visit (0310): the technician arrives, his distance from the customer''s site is kept (about 111 m)');
+select set_config('request.jwt.claim.sub', :'s2', false); set role authenticated;
+select t.ok((select x->>'serial' = 'AC-310-1' and (x->>'lat')::numeric = 24.7136 and x->>'tech' = 'موظف 310' from jsonb_array_elements(public.field_map(:'c0', public.riyadh_today())) x where x->>'id' = :'fj'), 'field visit (0310): the day''s map has each job with its place, device and technician');
+select set_config('request.jwt.claim.sub', :'p0', false); set role authenticated;
+select t.err(format('select public.field_job_checkin(%L, 24.7, 46.6)', :'fj'), '42501|مصرح', 'field visit (0310): only the job''s technician (or sales) checks in');
+
+-- 14. print templates
+select set_config('request.jwt.claim.sub', :'o0', false); set role authenticated;
+select t.err(format('select public.doc_tpl_set(%L, %L, %L)', :'c0', 'invoice', '{"lang":"en"}'), 'تبقى بالعربية', 'templates (0310): a tax invoice keeps Arabic');
+select public.doc_tpl_set(:'c0', 'quote', '{"lang":"en","cols":{"disc":false,"code":true},"show":{"sign":true,"bank":true},"header":"عرض خاص","color":"#123456","bad":1}')->>'lang' as tl \gset
+select t.ok(:'tl' = 'en'
+  and (select doc_tpl->'quote'->'cols'->>'disc' = 'false' and not (doc_tpl->'quote' ? 'bad') from public.sales_settings where company_id = :'c0'), 'templates (0310): a quote''s language, columns, blocks and header are kept, nothing else');
+
+-- 15. intercompany
+reset role;
+insert into public.company_groups(name, owner) values ('مجموعة 0310', :'o0') returning id as g0 \gset
+insert into public.companies(name) values ('شقيقة 0310') returning id as c0b \gset
+insert into public.members(company_id, user_id, role) values (:'c0b', :'o0', 'owner'), (:'c0b', :'p0', 'employee');
+insert into public.member_perms(company_id, user_id, perm) values (:'c0b', :'p0', 'purch');
+select public.seed_company(:'c0b');
+select set_config('waad.group', '1', false); update public.companies set group_id = :'g0' where id in (:'c0', :'c0b'); select set_config('waad.group', '', false);
+insert into public.parties(company_id, kind, name, group_company_id) values (:'c0', 'customer', 'الشقيقة عميلا', :'c0b') returning id as sisc \gset
+insert into public.parties(company_id, kind, name, group_company_id) values (:'c0b', 'supplier', 'منشأة الاختبار موردا', :'c0') returning id as siss \gset
+insert into public.items(company_id, code, name, type, unit) values (:'c0b', 'GD', 'الصنف نفسه لدى الشقيقة', 'stock', 'حبة') returning id as igb \gset
+select set_config('request.jwt.claim.sub', :'s0', false); set role authenticated;
+select public.post_sales_invoice(:'c0', jsonb_build_object('party', :'sisc', 'lines', jsonb_build_array(jsonb_build_object('item', :'ig', 'qty', 3, 'price', 100, 'vat', 15)))) as icv \gset
+reset role;
+select id as icd from public.ic_docs where src_invoice = :'icv' \gset
+select t.ok((select company_id = :'c0b' and status = 'pending' and total = 345 from public.ic_docs where id = :'icd'), 'intercompany (0310): an invoice to a sister waits in the sister''s inbox');
+select set_config('request.jwt.claim.sub', :'s0', false); set role authenticated;
+select t.err(format('select public.ic_bill_make(%L, %L)', :'icd', '{}'), '42501|مصرح', 'intercompany (0310): the seller does not make the buyer''s bill');
+select set_config('request.jwt.claim.sub', :'p0', false); set role authenticated;
+select t.ok((select x->'lines'->0->>'match' = :'igb' and x->'supplier'->>'id' = :'siss' from public.ic_view(:'icd') x), 'intercompany (0310): the buyer sees the invoice with its own item of the same code');
+select public.ic_bill_make(:'icd', '{}') as icb \gset
+reset role;
+select t.ok((select party_id = :'siss' and supplier_ref = (select no from public.sales_invoices where id = :'icv') and total = 345 and vat = 45 from public.purchase_bills where id = :'icb') and (select status = 'billed' from public.ic_docs where id = :'icd'),
+  'intercompany (0310): one click makes the sister''s supplier bill at the seller''s prices and VAT');
+select set_config('request.jwt.claim.sub', :'p0', false); set role authenticated;
+select t.err(format('select public.ic_bill_make(%L, %L)', :'icd', '{}'), 'قُرر', 'intercompany (0310): a bill is made once');
+
+-- 16. a salesperson limited to his own customers
+select set_config('request.jwt.claim.sub', :'o0', false); set role authenticated;
+select public.sales_settings_set(:'c0', jsonb_build_object('rep_own', true, 'rep_managers', jsonb_build_array(:'s2'))) \g /dev/null
+select set_config('request.jwt.claim.sub', :'s0', false); set role authenticated;
+select t.ok((select count(*) filter (where id = :'cu1') = 1 and count(*) filter (where id = :'cu2') = 0 from public.parties where company_id = :'c0' and kind = 'customer')
+  and (select count(*) = 0 from public.sales_orders where company_id = :'c0' and sales_rep_id is distinct from :'em1') and (select count(*) = 0 from public.sales_invoices where party_id = :'cu2'),
+  'own customers (0310): a limited salesperson sees his customers, orders and invoices only');
+insert into public.parties(company_id, kind, name) values (:'c0', 'customer', 'عميل أضافه المندوب') returning sales_rep_id = :'em1' as mine \gset
+select t.ok(:'mine', 'own customers (0310): a customer he adds is his');
+select set_config('request.jwt.claim.sub', :'s2', false); set role authenticated;
+select t.ok((select count(*) >= 4 from public.parties where company_id = :'c0' and kind = 'customer'), 'own customers (0310): a sales manager named by the owner sees every customer');
+select set_config('request.jwt.claim.sub', :'o0', false); set role authenticated;
+select public.sales_settings_set(:'c0', '{"rep_own":false}') \g /dev/null
+
+-- 17. closed doors: another company, a plain employee, another branch, outsiders
+select set_config('request.jwt.claim.sub', :'x0', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.credit_overrides) and (select count(*) = 0 from public.sales_blankets) and (select count(*) = 0 from public.crm_pipelines) and (select count(*) = 0 from public.sales_goals)
+  and (select count(*) = 0 from public.pos_returns) and (select count(*) = 0 from public.pos_sup_log) and (select count(*) = 0 from public.lead_forms) and (select count(*) = 0 from public.customer_assets)
+  and (select count(*) = 0 from public.ic_docs) and (select count(*) = 0 from public.sales_settings where company_id = :'c0'), 'sales (0310): another company reads nothing');
+select t.err(q, '42501|مصرح|غير موجود|للمالك|يعتمد', 'sales (0310): closed to another company: ' || n) from (values
+  ('settings', format('select public.sales_settings_set(%L, %L)', :'c0', '{}')), ('credit', format('select public.credit_status(%L, %L)', :'c0', :'cu1')), ('approve', format('select public.credit_approve(%L, %L, 1, %L)', :'c0', :'cu1', 'سبب طويل')),
+  ('blanket', format('select public.blanket_left(%L)', :'bo')), ('release', format('select public.blanket_release(%L, %L)', :'bo', '{"lines":[]}')), ('pipeline', format('select public.crm_pipeline_save(%L, %L)', :'c0', '{}')),
+  ('page', format('select public.crm_page(%L)', :'c0')), ('board', format('select public.crm_board(%L)', :'c0')), ('import', format('select public.crm_import(%L, %L)', :'c0', '[{"prospect":"xx"}]')),
+  ('dupes', format('select public.crm_dupes(%L)', :'c0')), ('orders', format('select public.so_page(%L, %L)', :'c0', 'order')), ('tickets', format('select public.tickets_page(%L)', :'c0')),
+  ('goals', format('select public.sales_goals_progress(%L, %L, current_date)', :'c0', 'month')), ('return', format('select public.pos_return(%L, %L, %L, %L, %L, %L)', :'c0', :'sh0', :'ps0', '[]', 'cash', 'سبب')),
+  ('receipt', format('select public.pos_receipt_find(%L, %L)', :'c0', 'INV')), ('branches', format('select public.branch_sales_compare(%L, current_date - 1, current_date)', :'c0')),
+  ('margin', format('select public.sales_margin(%L, current_date - 1, current_date, %L)', :'c0', 'item')), ('asset', format('select public.cust_asset_sync(%L, %L)', :'c0', :'cu1')),
+  ('map', format('select public.field_map(%L, current_date)', :'c0')), ('template', format('select public.doc_tpl_set(%L, %L, %L)', :'c0', 'quote', '{}')), ('ic', format('select public.ic_view(%L)', :'icd')),
+  ('form', format('select public.lead_form_save(%L, %L)', :'c0', '{"name":"xx"}')), ('delivered', format('select public.shop_order_delivered(%L)', :'wo0'))) v(n, q);
+select set_config('request.jwt.claim.sub', :'e0', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.credit_overrides) and (select count(*) = 0 from public.sales_blankets) and (select count(*) = 0 from public.pos_returns) and (select count(*) = 0 from public.customer_assets)
+  and (select count(*) = 0 from public.lead_forms) and (select count(*) = 0 from public.ic_docs), 'sales (0310): a plain employee reads none of it');
+select t.err(q, '42501|مصرح', 'sales (0310): closed to a plain employee: ' || n) from (values
+  ('credit', format('select public.credit_status(%L, %L)', :'c0', :'cu1')), ('margin', format('select public.sales_margin(%L, current_date - 1, current_date, %L)', :'c0', 'item')),
+  ('branches', format('select public.branch_sales_compare(%L, current_date - 1, current_date)', :'c0')), ('page', format('select public.so_page(%L, %L)', :'c0', 'order')), ('import', format('select public.crm_import(%L, %L)', :'c0', '[{"prospect":"xx"}]')),
+  ('pin', format('select public.pos_sup_pin_set(%L, %L)', :'c0', '5830'))) v(n, q);
+select set_config('request.jwt.claim.sub', :'k0', false); set role authenticated;
+select t.err(format('select public.sales_margin(%L, current_date - 1, current_date, %L)', :'c0', 'item'), '42501|مصرح', 'margins (0310): cost and margin are not for a cashier');
+select t.ok((select count(*) = 0 from public.pos_sup_log), 'till (0310): a cashier does not read the supervisors'' log');
+reset role;
+update public.sales_blankets set branch_id = :'ba0' where id = :'bo';
+select set_config('request.jwt.claim.sub', :'b0', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.sales_blankets where id = :'bo') and (select count(*) = 0 from public.sales_blanket_lines where blanket_id = :'bo'), 'blanket order (0310): another branch does not read it');
+reset role; set role anon;
+select t.err(format('select public.crm_page(%L)', :'c0'), 'permission denied', 'sales (0310): nothing for an anonymous visitor but the lead form and the shop');
+reset role;
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('credit_gate','early_disc_note','pos_sup_check','pos_is_sup','sales_cfg','price_dec','so_fill_lines','crm_lead_stage','ic_doc_trg','parties_rep_own')
+  and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0310): the inner steps are closed');
+select t.ok(not exists(select 1 from unnest(array['sales_settings','credit_overrides','sales_blankets','sales_blanket_lines','crm_pipelines','crm_pipeline_stages','sales_goals','pos_sup_pins','pos_sup_log','pos_returns','lead_forms','lead_form_hits','customer_assets','ic_docs']) x
+  where has_table_privilege('authenticated', 'public.' || x, 'insert') or has_table_privilege('authenticated', 'public.' || x, 'update') or has_table_privilege('authenticated', 'public.' || x, 'delete') or has_table_privilege('anon', 'public.' || x, 'select')), 'grants (0310): the new records are written by their functions only');
+select t.stk(:'c0', 'stock and books (0310): equal at the end');
+drop function t.two5(text, text, text, text, text, text); drop extension dblink;
+
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

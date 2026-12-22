@@ -9,46 +9,65 @@ const CRM_LOST = { price: 'السعر', competitor: 'اختار منافسا', b
   needs: 'لا يلبي المتطلبات', relationship: 'العلاقة أو الثقة', other: 'سبب آخر' };
 const CRM_ACT = { call: 'اتصال', meeting: 'اجتماع', email: 'بريد', whatsapp: 'واتساب', visit: 'زيارة', task: 'مهمة', note: 'ملاحظة' };
 const crmBadge = s => `<span class="badge ${s === 'won' ? 'ok' : s === 'lost' ? 'bad' : s === 'proposal' || s === 'negotiation' ? 'info' : 'wait'}">${esc(tr(CRM_STAGES[s] || s))}</span>`;
-VIEWS['#/crm'] = async (page, arg) => {
+VIEWS['#/crm'] = async (page, arg, q) => {
   if (!can('sales') && !can('mkt')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   if (arg) return crmView(page, arg);
-  const [leads, sum, parties, acts, campaigns] = await Promise.all([db.get('crm_leads', Object.assign(C(), { order: 'updated_at.desc', limit: 500 })), db.rpc('crm_summary', { p_company: S.cid }),
+  // 0310: the company's pipelines (or the seven fixed stages), the board and the list read by the database a page at a time
+  const pls = await db.get('crm_pipelines', Object.assign(C(), { active: 'eq.true', order: 'is_default.desc,name' })).catch(() => []);
+  const cur = { q: (q && q.get('q')) || '', f: (q && q.get('f')) || '', o: +((q && q.get('o')) || 0), p: (q && q.get('p')) || (LS.get('waad.crmp') || '') };
+  if (cur.p && !pls.some(x => x.id === cur.p)) cur.p = ''; if (!cur.p && !(q && q.has('p')) && pls.some(x => x.is_default)) cur.p = pls.find(x => x.is_default).id;
+  const view = LS.get('waad.crmv') || 'board';
+  const [sum, parties, acts, campaigns, board, pg] = await Promise.all([db.rpc('crm_summary', { p_company: S.cid }),
     db.get('parties', Object.assign(C(), { kind: 'eq.customer', select: 'id,name,contact_name,phone,email' })),
     db.get('crm_activities', Object.assign(C(), { done: 'eq.false', due_at: 'lte.' + new Date(Date.now() + 864e5).toISOString(), order: 'due_at', limit: 50 })),
-    db.get('marketing_campaigns', Object.assign(C(), { status: 'neq.cancelled', select: 'id,name', order: 'created_at.desc' })).catch(() => [])]);
-  const pm = {}; parties.forEach(p => pm[p.id] = p.name); const lm = {}; leads.forEach(l => lm[l.id] = l);
+    db.get('marketing_campaigns', Object.assign(C(), { status: 'neq.cancelled', select: 'id,name', order: 'created_at.desc' })).catch(() => []),
+    view === 'board' ? db.rpc('crm_board', { p_company: S.cid, p_pipeline: cur.p || null }).catch(() => null) : null,
+    view === 'board' ? null : db.rpc('crm_page', { p_company: S.cid, p_pipeline: cur.p || null, p_q: cur.q || null, p_stage: cur.f || null, p_off: cur.o, p_lim: 50 }).catch(() => null)]);
+  let cols = board, lp = pg;
+  if (view === 'board' && !cols) { const all = await db.get('crm_leads', Object.assign(C(), { order: 'updated_at.desc' })); cols = Object.keys(CRM_STAGES).map(k => { const ls = all.filter(l => l.stage === k && !l.pipeline_id); return { key: k, n: ls.length, value: ls.reduce((a, l) => a + n0(l.value), 0), rows: ls.slice(0, 60) }; }); }
+  if (view !== 'board' && !lp) { const all = await db.get('crm_leads', Object.assign(C(), { order: 'updated_at.desc' })); lp = { total: all.length, off: 0, lim: all.length || 1, rows: all }; }
+  const pm = {}; parties.forEach(p => pm[p.id] = p.name); const lm = {}; (cols ? cols.flatMap(c => c.rows) : lp.rows).forEach(l => lm[l.id] = l);
   const sm = {}; sum.forEach(x => sm[x.stage] = x);
   const open = sum.filter(x => !['won', 'lost'].includes(x.stage)), pipe = open.reduce((a, x) => a + n0(x.value), 0), weighted = open.reduce((a, x) => a + n0(x.weighted), 0);
   const won = sm.won || { n: 0, value: 0 }, lost = sm.lost || { n: 0 }, rate = won.n + lost.n ? Math.round(100 * won.n / (won.n + lost.n)) : null;
-  const view = LS.get('waad.crmv') || 'board', who = l => esc(l.party_id ? pm[l.party_id] || '' : l.prospect || '');
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الفرص والعملاء المحتملون'))}</h1></div><div class="row"><a class="btn" href="#/crmlost">${esc(tr('تحليل الصفقات الخاسرة'))}</a><button class="btn" id="crv">${esc(tr(view === 'board' ? 'عرض كقائمة' : 'عرض كمراحل'))}</button><button class="btn pri" id="nop">${esc(tr('فرصة جديدة'))}</button></div></div>
+  const who = l => esc(l.party || (l.party_id ? pm[l.party_id] || '' : l.prospect || ''));
+  const colName = c => c.name ? (LANG === 'en' && c.name_en) || c.name : tr(CRM_STAGES[c.key]);
+  const stName = l => l.stage_name ? (LANG === 'en' && l.stage_name_en) || l.stage_name : null;
+  const stFlags = [['', 'كل المراحل'], ['open', 'المفتوحة'], ['mine', 'فرصي المفتوحة'], ...(cur.p ? [] : Object.entries(CRM_STAGES))];
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الفرص والعملاء المحتملون'))}</h1></div><div class="row" style="flex-wrap:wrap">
+      ${pls.length ? `<select id="crpl" aria-label="${esc(tr('خط البيع'))}" style="width:auto"><option value="">${esc(tr('المراحل العامة'))}</option>${pls.map(p => opt(p.id, (LANG === 'en' && p.name_en) || p.name, cur.p)).join('')}</select>` : ''}
+      <a class="btn" href="#/crmlost">${esc(tr('تحليل الصفقات الخاسرة'))}</a><button class="btn" id="crimp">${esc(tr('استيراد من Excel'))}</button><button class="btn" id="crdup">${esc(tr('المكرر'))}</button>
+      ${has('owner', 'admin') || (can('sales') && can('settings')) ? `<a class="btn" href="#/salesset?t=pipes">${esc(tr('خطوط البيع ومراحلها'))}</a>` : ''}<button class="btn" id="crv">${esc(tr(view === 'board' ? 'عرض كقائمة' : 'عرض كمراحل'))}</button><button class="btn pri" id="nop">${esc(tr('فرصة جديدة'))}</button></div></div>
     <div class="grid" style="margin-bottom:14px">
       <div class="card kpi"><div class="muted small">${esc(tr('فرص مفتوحة'))}</div><div class="v num">${open.reduce((a, x) => a + x.n, 0)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('قيمة الفرص المفتوحة'))}</div><div class="v num">${money(pipe)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('المتوقع (حسب الاحتمال)'))}</div><div class="v num">${money(weighted)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('نسبة الكسب'))}</div><div class="v num">${rate == null ? '—' : rate + '%'}</div></div></div>
     ${acts.length ? `<div class="card"><h2>${esc(tr('متابعات مستحقة'))}</h2>${tbl([{ t: 'الموعد', h: a => `<span class="num ${new Date(a.due_at) < new Date() ? 'bad' : ''}">${esc(String(a.due_at).slice(0, 16).replace('T', ' '))}</span>` },
-      { t: 'النوع', h: a => esc(tr(CRM_ACT[a.kind])) }, { t: 'الفرصة', h: a => lm[a.lead_id] ? `<a href="#/crm/${a.lead_id}">${esc(lm[a.lead_id].title)}</a>` : '' }, { t: 'الملاحظة', k: 'note' }], acts)}</div>` : ''}
-    ${view === 'board' ? `<div class="kanban">${Object.keys(CRM_STAGES).map(s => { const ls = leads.filter(l => l.stage === s);
-        return `<div class="kcol" data-kst="${s}"><div class="khead">${esc(tr(CRM_STAGES[s]))} <span class="num">${ls.length}</span><div class="small muted num">${money(ls.reduce((a, l) => a + n0(l.value), 0))}</div></div>
-          ${ls.slice(0, 60).map(l => `<a class="kcard" href="#/crm/${l.id}" draggable="true" data-kid="${l.id}"><b>${esc(l.title)}</b><div class="small">${who(l)}</div><div class="small muted"><span class="num">${money(l.value)}</span>${l.expected_close ? ' · <span class="num">' + esc(l.expected_close) + '</span>' : ''}</div></a>`).join('')}</div>`; }).join('')}</div>`
-      : tbl([{ t: 'الرقم', h: l => `<span class="num">${esc(l.no)}</span>` }, { t: 'الفرصة', k: 'title' }, { t: 'العميل', h: who }, { t: 'المرحلة', h: l => crmBadge(l.stage) },
-        { t: 'القيمة', r: 1, h: l => money(l.value) }, { t: 'الاحتمال', r: 1, h: l => l.probability + '%' }, { t: 'الإغلاق المتوقع', h: l => fdate(l.expected_close) }, { t: 'المصدر', h: l => esc(tr(CRM_SRC[l.source])) }], leads, { empty: 'لا توجد فرص بعد', onRow: true })}`;
+      { t: 'النوع', h: a => esc(tr(CRM_ACT[a.kind])) }, { t: 'الفرصة', h: a => `<a href="#/crm/${a.lead_id}">${esc((lm[a.lead_id] || {}).title || tr('فتح'))}</a>` }, { t: 'الملاحظة', k: 'note' }], acts)}</div>` : ''}
+    ${view === 'board' ? `<div class="kanban">${cols.map(c => `<div class="kcol" data-kst="${c.key}" data-kind="${c.kind || (['won', 'lost'].includes(c.key) ? c.key : 'open')}"><div class="khead">${esc(colName(c))} <span class="num">${c.n}</span><div class="small muted num">${money(c.value)}</div></div>
+          ${c.rows.map(l => `<a class="kcard" href="#/crm/${l.id}" draggable="true" data-kid="${l.id}"><b>${esc(l.title)}</b><div class="small">${who(l)}</div><div class="small muted"><span class="num">${money(l.value)}</span>${l.expected_close ? ' · <span class="num">' + esc(l.expected_close) + '</span>' : ''}</div></a>`).join('')}
+          ${c.n > c.rows.length ? `<a class="small" href="#/crm?p=${cur.p}&f=${c.key}" data-more>${esc(tr('عرض الكل'))} (${c.n})</a>` : ''}</div>`).join('')}</div>`
+      : pgBar(lp, { q: cur.q, f: cur.f, ph: 'بحث بالرقم أو الاسم أو الجوال أو البريد', flags: stFlags }) + tbl([{ t: 'الرقم', h: l => `<span class="num">${esc(l.no)}</span>` }, { t: 'الفرصة', k: 'title' }, { t: 'العميل', h: who }, { t: 'المرحلة', h: l => stName(l) ? `<span class="badge ${l.stage === 'won' ? 'ok' : l.stage === 'lost' ? 'bad' : 'info'}">${esc(stName(l))}</span>` : crmBadge(l.stage) },
+        { t: 'القيمة', r: 1, h: l => money(l.value) }, { t: 'الاحتمال', r: 1, h: l => l.probability + '%' }, { t: 'الإغلاق المتوقع', h: l => fdate(l.expected_close) }, { t: 'المصدر', h: l => esc(tr(CRM_SRC[l.source])) }], lp.rows, { empty: cur.q || cur.f ? 'لا توجد نتائج بهذا البحث' : 'لا توجد فرص بعد', onRow: true })}`;
   $('#crv', page).onclick = () => { LS.set('waad.crmv', view === 'board' ? 'list' : 'board'); route(); };
+  if ($('#crpl', page)) $('#crpl', page).onchange = e => { LS.set('waad.crmp', e.target.value); location.hash = '#/crm?p=' + e.target.value; };
+  $('#crimp', page).onclick = () => crmImportDlg(pls); $('#crdup', page).onclick = () => crmDupesDlg().catch(e => toast(e.message));
+  $$('[data-more]', page).forEach(a => a.onclick = () => LS.set('waad.crmv', 'list'));
   $$('.kcard[data-kid]', page).forEach(c => c.addEventListener('dragstart', ev => { ev.dataTransfer.setData('text/plain', c.dataset.kid); c.classList.add('drag'); }));
   $$('.kcard[data-kid]', page).forEach(c => c.addEventListener('dragend', () => c.classList.remove('drag')));
   $$('.kcol[data-kst]', page).forEach(col => {
     col.addEventListener('dragover', ev => { ev.preventDefault(); col.classList.add('over'); });
     col.addEventListener('dragleave', () => col.classList.remove('over'));
     col.addEventListener('drop', async ev => { ev.preventDefault(); col.classList.remove('over'); const id = ev.dataTransfer.getData('text/plain'), st = col.dataset.kst, l = lm[id];
-      if (!l || l.stage === st) return;
-      if (['won', 'lost'].includes(st) || ['won', 'lost'].includes(l.stage)) { toast(tr('افتح الفرصة لإغلاقها أو إعادة فتحها')); return; }
-      try { await db.upd('crm_leads', { id: 'eq.' + id }, { stage: st }); toast(tr('نُقلت الفرصة إلى') + ' ' + tr(CRM_STAGES[st])); route(); } catch (er) { toast(er.message); } }); });
-  $('#nop', page).onclick = () => leadForm(null, parties, campaigns);
-  if (view !== 'board') bindRows(page, leads, l => location.hash = '#/crm/' + l.id);
+      if (!l || (cur.p ? l.stage_id === st : l.stage === st)) return;
+      if (col.dataset.kind !== 'open' || ['won', 'lost'].includes(l.stage)) { toast(tr('افتح الفرصة لإغلاقها أو إعادة فتحها')); return; }
+      try { await db.upd('crm_leads', { id: 'eq.' + id }, cur.p ? { stage_id: st } : { stage: st }); toast(tr('نُقلت الفرصة إلى') + ' ' + colName(cols.find(c => c.key === st))); route(); } catch (er) { toast(er.message); } }); });
+  $('#nop', page).onclick = () => leadForm(cur.p ? { stage: 'new', source: 'other', pipeline_id: cur.p } : null, parties, campaigns, pls);
+  if (view !== 'board') { pgBind(page, '#/crm', cur); bindRows(page, lp.rows, l => location.hash = '#/crm/' + l.id); }
 };
-async function leadForm(l, parties, campaigns = []) {
-  const v = l || { stage: 'new', source: 'other' };
+async function leadForm(l, parties, campaigns = [], pls = []) {
+  const v = l || { stage: 'new', source: 'other' }; if (l && !l.id) l = null;
   const [lms, lem] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id,role' }).catch(() => []), employeesMap().catch(() => ({}))]);
   const reps = lms.map(m => [m.user_id, m.employee_id && lem[m.employee_id] ? lem[m.employee_id].full_name : (m.user_id === S.session.user.id ? tr('أنا') : '')]).filter(x => x[1]);
   setTimeout(() => { const f = $('#mform'); if (!f || !f.party_id) return; f.party_id.onchange = () => { const p = parties.find(x => x.id === f.party_id.value); if (!p) return; [['contact_name', p.contact_name], ['phone', p.phone], ['email', p.email]].forEach(([k, val]) => { if (val && !f[k].value) f[k].value = val; }); }; }, 0);
@@ -57,14 +76,15 @@ async function leadForm(l, parties, campaigns = []) {
       ${field('الشخص المسؤول', inp('contact_name', v.contact_name))}${field('الجوال', inp('phone', v.phone, 'dir="ltr"'))}${field('البريد', inp('email', v.email, 'type="email" dir="ltr"'))}
       ${field('المصدر', `<select name="source">${Object.entries(CRM_SRC).map(([k, t]) => opt(k, tr(t), v.source)).join('')}</select>`)}
       ${campaigns.length ? field('الحملة التسويقية', `<select name="campaign_id"><option value="">${esc(tr('— بلا حملة —'))}</option>${campaigns.map(c => opt(c.id, c.name, v.campaign_id)).join('')}</select>`) : ''}
-      ${field('المرحلة', `<select name="stage">${Object.entries(CRM_STAGES).filter(([k]) => k !== 'lost').map(([k, t]) => opt(k, tr(t), v.stage)).join('')}</select>`)}
+      ${pls.length && !(l && l.id) ? field('خط البيع', `<select name="pipeline_id"><option value="">${esc(tr('المراحل العامة'))}</option>${pls.map(p => opt(p.id, p.name, v.pipeline_id)).join('')}</select>`) : ''}
+      ${v.pipeline_id ? '' : field('المرحلة', `<select name="stage">${Object.entries(CRM_STAGES).filter(([k]) => k !== 'lost').map(([k, t]) => opt(k, tr(t), v.stage)).join('')}</select>`)}
       ${field('القيمة المتوقعة (ريال)', inp('value', v.value, 'type="number" min="0" step="0.01"'))}${field('نسبة الاحتمال % (فارغ = حسب المرحلة)', inp('probability', l ? v.probability : '', 'type="number" min="0" max="100"'))}
       ${reps.length ? field('المندوب المسؤول', `<select name="owner_id">${reps.map(([id, n]) => opt(id, n, v.owner_id || S.session.user.id)).join('')}</select>`) : ''}${field('تاريخ الإغلاق المتوقع', `<input type="date" name="expected_close" value="${esc(v.expected_close || '')}">`)}
       ${field('ملاحظات', `<textarea name="note" rows="2">${esc(v.note || '')}</textarea>`, 'wide')}</div>`, {
     wide: true, onOk: async f => {
       if (!f.party_id && (f.prospect || '').trim().length < 2) throw new Error('اختر عميلا أو اكتب اسم الجهة');
       const row = { title: f.title.trim(), party_id: blank(f.party_id), prospect: blank(f.prospect), contact_name: blank(f.contact_name), phone: blank(f.phone), email: blank(f.email),
-        source: f.source, stage: f.stage, value: f.value === '' ? null : +f.value, expected_close: blank(f.expected_close), note: blank(f.note), ...(f.probability !== '' && f.probability != null ? { probability: Math.max(0, Math.min(100, +f.probability)) } : l ? {} : {}), ...(f.owner_id ? { owner_id: f.owner_id } : {}) };
+        source: f.source, ...(f.stage ? { stage: f.stage } : {}), ...(f.pipeline_id ? { pipeline_id: f.pipeline_id } : {}), value: f.value === '' ? null : +f.value, expected_close: blank(f.expected_close), note: blank(f.note), ...(f.probability !== '' && f.probability != null ? { probability: Math.max(0, Math.min(100, +f.probability)) } : l ? {} : {}), ...(f.owner_id ? { owner_id: f.owner_id } : {}) };
       if (f.campaign_id !== undefined) row.campaign_id = blank(f.campaign_id);   // only when the picker was shown
       if (l) { await db.upd('crm_leads', { id: 'eq.' + l.id }, row); toast(tr('تم الحفظ')); route(); }
       else { const [n] = await db.ins('crm_leads', Object.assign(row, { company_id: S.cid })); location.hash = '#/crm/' + n.id; }
@@ -76,10 +96,12 @@ async function crmView(page, id) {
   if (!l) throw new Error('الفرصة غير موجودة');
   const pm = {}; parties.forEach(p => pm[p.id] = p.name); const closed = ['won', 'lost'].includes(l.stage);
   const [q] = l.quote_id ? await db.get('sales_orders', { id: 'eq.' + l.quote_id, select: 'id,no,status,total' }) : [];
-  page.innerHTML = `<div class="head"><div><a href="#/crm" class="small back">${esc(tr('الفرص'))}</a><h1>${esc(l.title)} ${crmBadge(l.stage)}</h1>
+  // 0310: a lead in a pipeline moves through the company's own stages
+  const pst = l.pipeline_id ? await db.get('crm_pipeline_stages', { pipeline_id: 'eq.' + l.pipeline_id, active: 'eq.true', order: 'pos' }).catch(() => []) : [];
+  page.innerHTML = `<div class="head"><div><a href="#/crm" class="small back">${esc(tr('الفرص'))}</a><h1>${esc(l.title)} ${crmBadge(l.stage)}${pst.length ? ` <span class="badge info">${esc((pst.find(x => x.id === l.stage_id) || {}).name || '')}</span>` : ''}</h1>
       <div class="muted"><span class="num">${esc(l.no)}</span> · ${esc(l.party_id ? pm[l.party_id] || '' : l.prospect || '')} · ${esc(tr(CRM_SRC[l.source]))}${l.campaign_id && campaigns.find(c => c.id === l.campaign_id) ? ` · ${esc(tr('الحملة'))}: <a href="#/marketing/${l.campaign_id}">${esc(campaigns.find(c => c.id === l.campaign_id).name)}</a>` : ''}</div></div>
       <div class="row">${!closed ? `<button class="btn" id="ced">${esc(tr('تعديل'))}</button>${!l.quote_id ? `<button class="btn pri" id="cq">${esc(tr('تحويل إلى عرض سعر'))}</button>` : ''}<button class="btn" id="cwon">${esc(tr('كسبناها'))}</button><button class="btn danger" id="clost">${esc(tr('خسرناها'))}</button>` : `<button class="btn" id="creo">${esc(tr('إعادة فتح'))}</button>`}</div></div>
-    ${!closed ? `<div class="steps">${Object.entries(CRM_STAGES).filter(([k]) => !['won', 'lost'].includes(k)).map(([k, t]) => `<button type="button" class="btn sm ${k === l.stage ? 'pri' : ''}" data-st="${k}">${esc(tr(t))}</button>`).join('')}</div>` : ''}
+    ${!closed ? `<div class="steps">${pst.length ? pst.filter(x => x.kind === 'open').map(x => `<button type="button" class="btn sm ${x.id === l.stage_id ? 'pri' : ''}" data-sid="${x.id}">${esc((LANG === 'en' && x.name_en) || x.name)}</button>`).join('') : Object.entries(CRM_STAGES).filter(([k]) => !['won', 'lost'].includes(k)).map(([k, t]) => `<button type="button" class="btn sm ${k === l.stage ? 'pri' : ''}" data-st="${k}">${esc(tr(t))}</button>`).join('')}</div>` : ''}
     <div class="grid" style="margin:12px 0">
       <div class="card kpi"><div class="muted small">${esc(tr('القيمة المتوقعة'))}</div><div class="v num">${money(l.value)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('الاحتمال'))}</div><div class="v num">${l.probability}%</div></div>
@@ -95,8 +117,9 @@ async function crmView(page, id) {
   on('#ced', () => leadForm(l, parties, campaigns));
   notesBox(page, 'crm', id);
   $$('[data-st]', page).forEach(b => b.onclick = async () => { try { await db.upd('crm_leads', { id: 'eq.' + id }, { stage: b.dataset.st }); route(); } catch (e) { toast(e.message); } });
+  $$('[data-sid]', page).forEach(b => b.onclick = async () => { try { await db.upd('crm_leads', { id: 'eq.' + id }, { stage_id: b.dataset.sid }); route(); } catch (e) { toast(e.message); } });
   on('#cwon', async () => { await db.upd('crm_leads', { id: 'eq.' + id }, { stage: 'won' }); toast(tr('تم')); route(); });
-  on('#creo', async () => { await db.upd('crm_leads', { id: 'eq.' + id }, { stage: 'negotiation' }); route(); });
+  on('#creo', async () => { await db.upd('crm_leads', { id: 'eq.' + id }, pst.length ? { stage_id: (pst.filter(x => x.kind === 'open').pop() || {}).id } : { stage: 'negotiation' }); route(); });
   on('#clost', () => modal(tr('خسرنا الفرصة'), field('نوع السبب', `<select name="cat" required><option value="">—</option>${Object.entries(CRM_LOST).map(([k, t]) => opt(k, tr(t), '')).join('')}</select>`) + field('السبب بالتفصيل', inp('reason', '', 'required')), { ok: 'حفظ', onOk: async f => {
     if (!f.cat) throw new Error('اختر نوع السبب');
     if ((f.reason || '').length < 3) throw new Error('اكتب السبب'); await db.upd('crm_leads', { id: 'eq.' + id }, { stage: 'lost', lost_reason: f.reason, lost_cat: f.cat }); route(); } }));
