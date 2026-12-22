@@ -11,24 +11,6 @@ const fgCash = async () => (await accounts()).filter(a => a.parent_code === '110
 const fgDeny = page => { page.innerHTML = '<div class="err">غير مصرح</div>'; };
 const fgSeg = (tabs, cur, base) => `<div class="seg" style="margin-bottom:14px">${tabs.map(([k, t]) => `<a href="${base}?t=${k}" class="${k === cur ? 'on' : ''}">${esc(tr(t))}</a>`).join('')}</div>`;
 
-/* ---------- attachments on a books document (archive_docs linked by doc_kind / doc_id) ---------- */
-async function finFiles(box, kind, id, section = 'finance', canAdd = true) {
-  if (!box || !id) return;
-  const rows = await db.get('archive_docs', { company_id: 'eq.' + S.cid, doc_kind: 'eq.' + kind, doc_id: 'eq.' + id, select: 'id,file_name,size,created_at', order: 'created_at' }).catch(() => []);
-  box.innerHTML = `<div class="small"><b>${esc(tr('المرفقات'))}</b> ${rows.map(r => `<button type="button" class="btn sm" data-ff="${r.id}">📎 ${esc(r.file_name)}</button>`).join(' ') || `<span class="muted">${esc(tr('لا توجد مرفقات'))}</span>`}
-    ${canAdd ? `<label class="btn sm" style="margin:0">${esc(tr('+ إرفاق مستند'))}<input type="file" hidden accept="${typeof ARCH_ACCEPT === 'string' ? ARCH_ACCEPT : ''}"></label>` : ''}</div>`;
-  $$('[data-ff]', box).forEach(b => b.onclick = () => archOpen(b.dataset.ff));
-  const fi = $('input[type=file]', box);
-  if (fi) fi.onchange = async () => { const file = fi.files[0]; if (!file) return;
-    try { const ext = (file.name.split('.').pop() || '').toLowerCase(), mime = ARCH_MIME[ext]; if (!mime) throw new Error(tr('صيغة غير مدعومة') + ': ' + file.name);
-      let data, m = mime;
-      if (/^image\//.test(mime) && file.size > 5 * 1048576) { const a = await readAttachment(file); data = a.data; m = a.mime; }
-      else { if (file.size > 5 * 1048576) throw new Error(tr('حجم الملف أكبر من 5 ميجابايت')); data = await blobB64(file); }
-      await db.ins('archive_docs', { company_id: S.cid, section, title: file.name.slice(0, 150), file_name: file.name.slice(0, 200), mime: m, size: Math.round(data.length * 3 / 4), data, doc_kind: kind, doc_id: id });
-      toast(tr('أُرفق المستند')); finFiles(box, kind, id, section, canAdd);
-    } catch (e) { toast(e.message); } };
-}
-
 /* ---------- formal financial statements (IAS 1), mapping, indirect cash flow, notes, XBRL ---------- */
 const FS_SEC = { ca: 'الأصول المتداولة', nca: 'الأصول غير المتداولة', cl: 'الخصوم المتداولة', ncl: 'الخصوم غير المتداولة', eq: 'حقوق الملكية', rev: 'الإيرادات', cogs: 'تكلفة الإيرادات', opex: 'المصروفات التشغيلية', oth: 'إيرادات ومصروفات أخرى', fin: 'التمويل', tax: 'الزكاة والضريبة' };
 const fsName = l => (LANG === 'en' && l.name_en) || l.name;

@@ -43,7 +43,7 @@ VIEWS['#/parties'] = async (page, kind) => {
   const PLISTS = cust ? await db.get('price_lists', { company_id: 'eq.' + S.cid, active: 'eq.true', order: 'name', select: 'id,name' }).catch(() => []) : [];   // price lists (0153)
   const T = cust ? ['العملاء', 'عميل'] : ['الموردون', 'مورد'];
   page.innerHTML = `<div class="head"><div><h1>${T[0]}</h1></div><div class="row"><button class="btn" id="pim">استيراد من Excel</button><button class="btn pri" id="np">إضافة ${T[1]}</button></div></div>
-    ${tbl([{ t: 'الاسم', h: p => escN(p.name, p.name_en) + (p.group_company_id ? ` <span class="badge info">${esc(tr('شركة شقيقة'))}</span>` : '') + (p.active === false ? ` <span class="badge">${esc(tr('موقوف'))}</span>` : '') }, { t: 'الرقم الضريبي', h: p => `<span class="num">${esc(p.vat_no || '—')}</span>` }, { t: 'الجوال', h: p => `<span class="num">${esc(p.phone || '—')}</span>` },
+    ${tbl([{ t: 'الاسم', h: p => escN(p.name, p.name_en) + (p.group_company_id ? ` <span class="badge info">${esc(tr('شركة شقيقة'))}</span>` : '') + relPartyTag(p) + (p.active === false ? ` <span class="badge">${esc(tr('موقوف'))}</span>` : '') }, { t: 'الرقم الضريبي', h: p => `<span class="num">${esc(p.vat_no || '—')}</span>` }, { t: 'الجوال', h: p => `<span class="num">${esc(p.phone || '—')}</span>` },
       { t: 'المدينة', h: p => esc(p.city || '—') + (p.country && p.country !== 'SA' ? ` <span class="muted num">${esc(p.country)}</span>` : '') }, { t: 'مدة السداد', h: p => p.terms_days ? `<span class="num">${p.terms_days}</span> ${esc(tr('يوما'))}` : '—' },
       ...(cust ? [{ t: 'حد الائتمان', r: 1, h: p => p.credit_limit != null ? money(p.credit_limit) : '—' }] : [{ t: 'التقييم', h: p => { const x = scm[p.id]; return x && x.ratings ? `★ <span class="num">${x.overall}</span> <span class="small muted">(${x.ratings})</span>` : '—'; } },
         { t: 'الالتزام بالمواعيد', r: 1, h: p => { const x = scm[p.id]; return x && x.on_time_pct != null ? `<span class="num">${x.on_time_pct}%</span>` : '—'; } }]),
@@ -375,8 +375,32 @@ async function docView(page, key, id) {
   };
   if (key === 'purchases' && can('purch') && typeof fileBox === 'function') {   // the supplier's own invoice (PDF / photo), 0116
     page.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:14px"><h2>${esc(tr('فاتورة المورد الأصلية'))}</h2><div id="pbfb"></div></div>`);
-    fileBox($('#pbfb', page), 'purchase_bill_files', 'bill_id', id).catch(() => {});
+    fileBox($('#pbfb', page), 'purchase_bill_files', 'bill_id', id, true).catch(() => {});   // kept with the bill (0316)
   }
+  // 0316: supporting documents of the invoice (contract, delivery proof, correspondence), kept with it once posted
+  if (can(D.perm) || can('je')) {
+    page.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:14px"><h2>${esc(tr('مستندات مؤيدة'))}</h2><div id="dcff"></div><p class="muted small">${esc(tr('المرفقات تبقى مع المستند المرحّل ولا تُحذف'))}</p></div>`);
+    finFiles($('#dcff', page), key === 'sales' ? 'sales_inv' : 'purch_bill', id, key === 'sales' ? 'sales' : 'purch', can(D.perm)).catch(() => {});
+  }
+}
+
+/* ---------- attachments on a books document (archive_docs linked by doc_kind / doc_id, 0286; moved here from fingaps.js in 0316
+   so the journal, invoices and vouchers use it too). A posted journal entry, invoice or voucher keeps its files (0316). ---------- */
+async function finFiles(box, kind, id, section = 'finance', canAdd = true) {
+  if (!box || !id) return;
+  const rows = await db.get('archive_docs', { company_id: 'eq.' + S.cid, doc_kind: 'eq.' + kind, doc_id: 'eq.' + id, select: 'id,file_name,size,created_at', order: 'created_at' }).catch(() => []);
+  box.innerHTML = `<div class="small"><b>${esc(tr('المرفقات'))}</b> ${rows.map(r => `<button type="button" class="btn sm" data-ff="${r.id}">📎 ${esc(r.file_name)}</button>`).join(' ') || `<span class="muted">${esc(tr('لا توجد مرفقات'))}</span>`}
+    ${canAdd ? `<label class="btn sm" style="margin:0">${esc(tr('+ إرفاق مستند'))}<input type="file" hidden accept="${typeof ARCH_ACCEPT === 'string' ? ARCH_ACCEPT : ''}"></label>` : ''}</div>`;
+  $$('[data-ff]', box).forEach(b => b.onclick = () => archOpen(b.dataset.ff));
+  const fi = $('input[type=file]', box);
+  if (fi) fi.onchange = async () => { const file = fi.files[0]; if (!file) return;
+    try { const ext = (file.name.split('.').pop() || '').toLowerCase(), mime = ARCH_MIME[ext]; if (!mime) throw new Error(tr('صيغة غير مدعومة') + ': ' + file.name);
+      let data, m = mime;
+      if (/^image\//.test(mime) && file.size > 5 * 1048576) { const a = await readAttachment(file); data = a.data; m = a.mime; }
+      else { if (file.size > 5 * 1048576) throw new Error(tr('حجم الملف أكبر من 5 ميجابايت')); data = await blobB64(file); }
+      await db.ins('archive_docs', { company_id: S.cid, section, title: file.name.slice(0, 150), file_name: file.name.slice(0, 200), mime: m, size: Math.round(data.length * 3 / 4), data, doc_kind: kind, doc_id: id });
+      toast(tr('أُرفق المستند')); finFiles(box, kind, id, section, canAdd);
+    } catch (e) { toast(e.message); } };
 }
 
 /* ===== ZATCA Phase 2 on a sales document: status in the Fatoora chain, resend, debit note ===== */
@@ -418,7 +442,12 @@ VIEWS['#/payments'] = async page => {
   await Promise.all([...chunks(ids('invoice_id')).map(c => db.get('sales_invoices', { id: 'in.(' + c.join(',') + ')', select: 'id,no' }).catch(() => [])),
     ...chunks(ids('bill_id')).map(c => db.get('purchase_bills', { id: 'in.(' + c.join(',') + ')', select: 'id,no' }).catch(() => []))]).then(rs => rs.flat().forEach(r => nos[r.id] = r.no));
   page.innerHTML = `<div class="head"><div><h1>سندات القبض والصرف</h1></div><div class="row">${can('sales') ? '<button class="btn" id="pin">سند قبض</button>' : ''}${can('purch') ? '<button class="btn" id="pout">سند صرف</button>' : ''}${can('jepost') ? `<button class="btn" id="pexp">${esc(tr('صرف مصروف عام'))}</button>` : ''}</div></div>
-    ${tbl([{ t: 'الرقم', h: p => `<span class="num">${esc(p.no)}</span>` }, { t: 'النوع', h: p => p.direction === 'in' ? '<span class="badge ok">قبض</span>' : '<span class="badge info">صرف</span>' }, { t: 'التاريخ', h: p => fdate(p.date) }, { t: 'الطرف', h: p => esc(pm[p.party_id] || '') }, { t: 'الحساب', h: p => p.account_code === '1110' ? 'الصندوق' : p.account_code === '1120' ? 'البنك' : esc(p.account_code) }, { t: 'المبلغ', r: 1, h: p => money(p.amount) }, { t: 'مقابل', h: p => p.invoice_id ? `<a class="num" href="#/sales/${p.invoice_id}" data-st>${esc(nos[p.invoice_id] || tr('فاتورة'))}</a>` : p.bill_id ? `<a class="num" href="#/purchases/${p.bill_id}" data-st>${esc(nos[p.bill_id] || tr('فاتورة'))}</a>` : '<span class="muted">دفعة على الحساب</span>' }], pays, { empty: 'لا توجد سندات' })}`;
+    ${tbl([{ t: 'الرقم', h: p => `<span class="num">${esc(p.no)}</span>` }, { t: 'النوع', h: p => p.direction === 'in' ? '<span class="badge ok">قبض</span>' : '<span class="badge info">صرف</span>' }, { t: 'التاريخ', h: p => fdate(p.date) }, { t: 'الطرف', h: p => esc(pm[p.party_id] || '') }, { t: 'الحساب', h: p => p.account_code === '1110' ? 'الصندوق' : p.account_code === '1120' ? 'البنك' : esc(p.account_code) }, { t: 'المبلغ', r: 1, h: p => money(p.amount) }, { t: 'مقابل', h: p => p.invoice_id ? `<a class="num" href="#/sales/${p.invoice_id}" data-st>${esc(nos[p.invoice_id] || tr('فاتورة'))}</a>` : p.bill_id ? `<a class="num" href="#/purchases/${p.bill_id}" data-st>${esc(nos[p.bill_id] || tr('فاتورة'))}</a>` : '<span class="muted">دفعة على الحساب</span>' }], pays, { empty: 'لا توجد سندات', onRow: true })}`;
+  // 0316: a voucher opens with its supporting documents (bank transfer slip, receipt, cheque copy)
+  bindRows(page, pays, p => { const d = modal((p.direction === 'in' ? tr('سند قبض') : tr('سند صرف')) + ' ' + p.no, `<p>${esc(pm[p.party_id] || '')} · ${fdate(p.date)} · ${money(p.amount)}</p>${p.note ? `<p class="small muted">${esc(p.note)}</p>` : ''}<div id="pyf"></div>
+      <p class="muted small">${esc(tr('المرفقات تبقى مع المستند المرحّل ولا تُحذف'))}</p>`);
+    finFiles($('#pyf', d), 'payment', p.id, p.direction === 'in' ? 'sales' : 'purch', can(p.direction === 'in' ? 'sales' : 'purch')).catch(() => {}); });
+  $$('[data-st]', page).forEach(a => a.addEventListener('click', e => e.stopPropagation()));
   page.querySelector('.head .row').insertAdjacentHTML('beforeend', (can('sales') ? `<button class="btn" id="pain">${esc(tr('قبض على عدة فواتير'))}</button>` : '') + (can('purch') ? `<button class="btn" id="paout">${esc(tr('صرف على عدة فواتير'))}</button>` : ''));
   if ($('#pain', page)) $('#pain', page).onclick = () => allocateForm('in');
   if ($('#paout', page)) $('#paout', page).onclick = () => allocateForm('out');
@@ -478,7 +507,9 @@ VIEWS['#/journal'] = async (page, arg, q) => {
   bindRows(page, jes, async j => {
     const [ls, brs] = await Promise.all([db.get('journal_lines', { entry_id: 'eq.' + j.id, order: 'id' }), branchesList()]), bm = {}; brs.forEach(b => bm[b.id] = b);
     const d = modal('قيد ' + j.no, `<p>${esc(j.memo)} · ${fdate(j.date)}</p>${tbl([{ t: 'الحساب', h: l => esc(l.account_code + ' · ' + (am[l.account_code] || '')) + (l.memo ? `<div class="small muted">${esc(l.memo)}</div>` : '') }, { t: 'مدين', r: 1, h: l => n0(l.debit) ? money(l.debit) : '' }, { t: 'دائن', r: 1, h: l => n0(l.credit) ? money(l.credit) : '' }].concat(brs.length ? [{ t: 'الفرع', h: l => l.branch_id && bm[l.branch_id] ? esc(bm[l.branch_id].code + ' · ' + brName(bm[l.branch_id])) : `<span class="muted">${esc(tr('بلا فرع'))}</span>` }] : []), ls)}
+      <div id="jef" style="margin-top:10px"></div>
       ${j.source === 'manual' && !reversed.has(j.id) && can('jepost') ? '<button type="button" class="btn danger sm" id="rv" style="margin-top:12px">عكس القيد</button>' : ''}`);
+    if (can('je')) finFiles($('#jef', d), 'journal', j.id, 'finance', true).catch(() => {});   // 0316: supporting documents of the entry
     if ($('#rv', d)) $('#rv', d).onclick = async () => { try { await db.rpc('reverse_journal', { p_entry: j.id, p_date: today() }); d.close(); toast('عُكس القيد'); route(); } catch (e) { showErr($('#merr', d), e); } };
   });
   $('#jfl', page).onsubmit = e => { e.preventDefault(); const f = formData(e.target); location.hash = '#/journal?' + qs(Object.fromEntries(Object.entries(f).filter(([, v]) => v))); };
@@ -628,4 +659,12 @@ VIEWS['#/customer'] = async (page, id) => {
       <div class="card"><h2>${esc(tr('شيكات لم تُحصّل'))}</h2>${tbl([{ t: 'رقم الشيك', h: x => `<span class="num">${esc(x.no)}</span> <span class="small muted">${esc(x.bank || '')}</span>` }, { t: 'الاستحقاق', h: x => fdate(x.due_date) },
         { t: 'المبلغ', r: 1, h: x => money(x.amount) }], r.cheques, { empty: 'لا توجد' })}</div></div>`;
   if (typeof accessNote === 'function') accessNote('report', { ref: 'customer:' + p.id, label: 'ملف العميل' });
+  relPartyBadge($('.head h1', page), p.id);   // 0316
 };
+// 0316: «طرف ذو علاقة» on a customer or supplier marked in governance (#/gov?t=rpt), for whoever may see governance
+const relPartyTag = p => p && p.related_party && govR() ? ` <a class="badge wait" href="#/gov?t=rpt" data-st title="${esc(p.related_relation || '')}">${esc(tr('طرف ذو علاقة'))}</a>` : '';
+async function relPartyBadge(el, id) {
+  if (!el || !govR()) return;
+  const [r] = await db.get('parties', { id: 'eq.' + id, select: 'related_party,related_relation' }).catch(() => []);
+  if (r && r.related_party) el.insertAdjacentHTML('beforeend', relPartyTag(r));
+}

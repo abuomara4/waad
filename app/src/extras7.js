@@ -144,7 +144,7 @@ VIEWS['#/safety'] = async page => {
   const needGosi = i => (i.kind === 'injury' || i.kind === 'illness') && i.severity !== 'first_aid' && !i.gosi_reported_on;
   const staff = Object.values(em).filter(e => !e.end_date || e.end_date >= now).sort((a, b) => String(a.emp_no).localeCompare(String(b.emp_no)));
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('السلامة المهنية'))}</h1><div class="muted">${esc(tr('الحوادث وإصابات العمل والإجراء التصحيحي لكل منها، ومعدات الوقاية المسلّمة للموظفين.'))}</div></div>
-      <div class="row"><button class="btn" id="sfp">${esc(tr('+ تسليم معدات وقاية'))}</button><button class="btn pri" id="sfn">${esc(tr('+ حادث أو إصابة'))}</button></div></div>
+      <div class="row"><a class="btn" href="#/permits">${esc(tr('تصاريح العمل في الموقع'))}</a><button class="btn" id="sfp">${esc(tr('+ تسليم معدات وقاية'))}</button><button class="btn pri" id="sfn">${esc(tr('+ حادث أو إصابة'))}</button></div></div>
     <div class="grid" style="margin-bottom:14px">${[['أيام دون إصابة', free == null ? '—' : free], ['حوادث هذه السنة', inc.filter(i => i.occurred_on.startsWith(y)).length],
       ['أيام العمل الضائعة هذه السنة', inc.filter(i => i.occurred_on.startsWith(y)).reduce((a, i) => a + n0(i.days_lost), 0)], ['إجراءات مفتوحة', inc.filter(i => i.status === 'open').length]]
       .map(([t, v]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num">${v}</div></div>`).join('')}</div>

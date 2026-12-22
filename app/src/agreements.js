@@ -45,6 +45,17 @@ VIEWS['#/agreements'] = async (page, arg, q) => {
   const go = (k, v) => location.hash = link(k, v);
   $('#agd', page).onchange = e => go('d', e.target.value); $('#ags', page).onchange = e => go('s', e.target.value);
   $('#agq', page).onkeydown = e => { if (e.key === 'Enter') go('q', e.target.value.trim()); };
+  // 0309/0315: «تقييمات مستحقة» — active provider contracts with no review in the company's period (90 days by default); «قيّم» opens the review
+  if (dir !== 'sale' && typeof agSla === 'function') db.rpc('provider_reviews_due', { p_company: S.cid }).then(ds => {
+    if (!ds || !ds.length || !page.isConnected) return;
+    const c = document.createElement('div'); c.className = 'card'; c.id = 'agrd';
+    c.innerHTML = `<h2>${esc(tr('تقييمات مستحقة'))} <span class="badge wait num">${ds.length}</span></h2><p class="muted small" style="margin-top:0">${esc(tr('عقود الموردين السارية التي لم يُقيَّم مقدم الخدمة فيها خلال فترة التقييم.'))}</p>
+      ${tbl([{ t: 'العقد', h: x => `<b class="num">${esc(x.no || '')}</b> <span data-nt>${esc(x.title)}</span>` }, { t: 'المورد', h: x => `<span data-nt>${esc(x.party || '')}</span>` },
+        { t: 'آخر تقييم', h: x => x.last ? fdate(x.last) : `<span class="muted">${esc(tr('لم يُقيَّم'))}</span>` }, { t: 'الدرجة من 5', r: 1, h: x => x.score != null ? `<span class="num ${+x.score < 3 ? 'bad' : ''}">${(+x.score).toFixed(2)}</span>` : '—' },
+        { t: 'مستويات الخدمة', r: 1, h: x => `<span class="num">${+x.slas || 0}</span>` }, { t: '', h: x => `<button type="button" class="btn sm pri" data-agrv="${x.id}">${esc(tr('قيّم'))}</button>` }], ds)}`;
+    const g = $('.grid', page); if (g) g.insertAdjacentElement('afterend', c);
+    $$('[data-agrv]', c).forEach(b => b.onclick = () => { const a = rows.find(r => r.id === b.dataset.agrv); if (a) agSla(a); });
+  }).catch(() => {});
 };
 
 function agForm(a, parties, em) {

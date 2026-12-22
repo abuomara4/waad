@@ -216,6 +216,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/perfsetup` | hrx.js |
 | `#/periods` | financeplus.js |
 | `#/permissions` | permissions.js |
+| `#/permits` | sitework.js |
 | `#/petty` | financemore.js |
 | `#/ph` | it_more.js |
 | `#/phish` | it_more.js |
@@ -360,14 +361,14 @@ Screen routes → file. Search a name here, then open only that file.
 - **extras6.js**: fjBadge, fjFinish, fjMap, fjMove, fjNet, fjPlace, fjView, fjqFlush, fjqGet
 - **extras7.js**: auditRiskReg, barcodeSvg, code128Values, code128Widths, ean13Bits, eanCheck, giftCardPrint, isEan13, riskLevel
 - **extras8.js**: auditorAccessCard, auditorPortal, exportRequestsCard, lastMonthEnd, orderOverAvailable, pctTxt, referenceCard, stockReservedMap
-- **finance.js**: C, accounts, addrFields, addrLine, cashAccounts, debitNoteForm, depNote, docForm, docList, docView, ibanBank, paidMap, partyClean, partyImport, paymentForm, stockMap, zatcaBadge, zatcaBox
+- **finance.js**: C, accounts, addrFields, addrLine, cashAccounts, debitNoteForm, depNote, docForm, docList, docView, finFiles, ibanBank, paidMap, partyClean, partyImport, paymentForm, relPartyBadge, relPartyTag, stockMap, zatcaBadge, zatcaBox
 - **finance2.js**: accOpts, allocateForm, bankAccs, jdForm, jdImport, jdView, journalDrafts
 - **finance3.js**: budgetWarn, vatDocs, zakatEstView
 - **finance4.js**: dimCells, dimHeads, dimName, dimRead, dimsLoad, dimsOn, leaseRemeasure
 - **financemore.js**: chequeForm, chqBadge, curHistory, currencies, finNotifs, fxPaymentForm, pEmp, pettyClaimForm, pettyLines
 - **financeplus.js**: ccField, ccList, ccName, reconView
 - **fingap2.js**: acctAdd, acctMeta, ccRoll, ccTree, fyEnd, fyEndM, fyPrevEnd, fyStart, rpAging, rpLedger, rpTrial, zatcaHeld, zatcaHoldText, zatcaXmlSave
-- **fingaps.js**: assetActions, assetCountView, auditorExtra, bcCapex, bcSubs, billLinePick, bkTaxDep, bsBadge, fgCash, fgDeny, fgNum, fgSeg, fgYearAgo, finFiles, fsGroupMap, fsInterim, fsName, fsNote24, fsXbrl, leadTable, trLiq, vendorRecView
+- **fingaps.js**: assetActions, assetCountView, auditorExtra, bcCapex, bcSubs, billLinePick, bkTaxDep, bsBadge, fgCash, fgDeny, fgNum, fgSeg, fgYearAgo, fsGroupMap, fsInterim, fsName, fsNote24, fsXbrl, leadTable, trLiq, vendorRecView
 - **finsales.js**: bindDnDelivery, bookPublicView, bookToken, bookUrl, chequeLayoutForm, chequePrintBtn, chequeSheet, chqLayout, csStars, csatPublicView, csatToken, csatUrl, dnDeliveryBox, proofForm, salesFcView
 - **fit.js**: fitAllowed, fitCard, fitHome, fitLoad, fitOrder, fitPinned, fitPins, fitSector, fitSize, fitSteps, navFocus, navFull, navFullSave, sandboxBar, soloOne, soloPayBtn
 - **flow.js**: badgeT, bindTravelFiles, fdt, journeyHtml, openTravelFile, routeDialog, routeEditor, routeEditorHtml, slaLate, tfBtns, travelBox, ttCls, ttSt, waitAt, waitTxt, wfVariants
@@ -381,7 +382,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **help_lib.js**: hT, helpFor
 - **home.js**: atBadge, docAlertCount, docAlertCount0, hm, homeFigures, homeMonthDemo, homeTasks, leaveBalance, ownerPwBanner, rToday
 - **hr.js**: INVITABLE, LEAVE_TYPES, accessDialog, apiCard, apprTabs, approvalsTrack, bankFile, bankGuess, bindSick, budgetBox, createStaffLogin, credentialsBox, delegDialog, departmentsDlg, empChanges, employeeForm, estabs, exportCompany, fileTplBlob, fileTplBox, fileTplDownload, gosiReport, ibanOk, inviteBox, jobOf, leaveLbl, lineDed, lineOther, moveBox, moveRequest, newRequest, nidOk, nitBand, nitNeed, nitPct, nitPool, nitRule, nitTabs, nitW, payCell, paySteps, payrollPrint, payrollRun, payslip, prRow, pwNotifs, requestDetail, resetStaffPassword, rolesOf, sickBox, sickText, staffPwBanner, tempPassword, waBtn, waPhone, waUrl, wpsFile, zatcaCard, zatcaUnits
-- **hr3.js**: bindTripOpts, crsCan, crsTake, hrPayView, rvDetail, rvManager, srvBadge, tripOptsBox
+- **hr3.js**: bindTripOpts, crsCan, crsTake, gridNotifs, hrPayView, rvDetail, rvManager, srvBadge, tripOptsBox
 - **hrcalc.js**: HRC
 - **hrgap2.js**: h2Act, h2B, h2Btn, h2Checks, h2Date, h2Do, h2Emp, h2Get, h2Head, h2InfGuess, h2Kpi, h2No, h2On, h2Sel
 - **hrpay.js**: hrlToken, hrlView, hrxIcs, hrxLink, hrxNav, payxNav
@@ -440,6 +441,8 @@ Screen routes → file. Search a name here, then open only that file.
 - **search.js**: searchOpen, sendDocDialog
 - **settings2.js**: branchStrict, bulkInvite, bulkLogins, dsrTool, msgCard, recoveryCodesBox, secCard, secNotifs, settingsTabs, uaShort
 - **sign.js**: bindSign, signAsk, signNow, signPad, signShow, signState
+- **sitepure.js**: HSG, PTW
+- **sitework.js**: prjHousingTab, prjPermitsTab, ptwBadge, ptwCols, ptwForm, ptwLocal, ptwSafety, ptwT, ptwTypes, ptwView
 - **spend.js**: journalExport
 - **supply8.js**: adrText, batchName, curAmt, curPx, docAddress, holdForm, ipSearch, ipSet, itemPick, latLng, lcTrack, mapLink, mapUrl, partyAddresses, pgBar, pgBind, stB, supSet, supplyNotifs
 - **supplyv.js**: recallFile, svCard, svDeny, svTabs, svX, svXBtn

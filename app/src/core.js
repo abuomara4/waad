@@ -1536,7 +1536,8 @@ async function loadNotifs() {
   if (typeof projNotifs === 'function') await projNotifs(add, safe);
   if (typeof agNotifs === 'function') await agNotifs(add, safe);
   if (typeof legalNotifs === 'function') await legalNotifs(add, safe);   // 0291: legal obligations, notices, holds, documents in review
-  if (typeof chatNotifs === 'function') await chatNotifs(add, safe);   // internal chat + website visitors (0188)
+  if (typeof chatNotifs === 'function') await chatNotifs(add, safe);   // internal chat + website visitors (0188), @mentions (0315)
+  if (typeof gridNotifs === 'function') await gridNotifs(add, safe);   // 0315: 9-box proposals waiting for HR / HR's decision
   if (typeof admNotifs === 'function') await admNotifs(add, safe);   // 0309: visitor arrived, documents to renew, meetings, service requests, vehicles
   if (typeof csNotifs === 'function') await csNotifs(add, safe);
   if (typeof renewNotifs === 'function') await renewNotifs(add, safe);   // 0292: renewal reminders, grace / read-only, the year in review, ideas built   // 0290: escalated / late customer tickets, poor ratings, authority complaints

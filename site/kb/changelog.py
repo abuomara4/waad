@@ -3,6 +3,12 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('22 ديسمبر 2026', '22 December 2026', [
+  ('إكمال قدرات جزئية (0315–0317): التغييرات الوظيفية المجدولة تُطبَّق تلقائيا في يومها، وتقييم المدير في مصفوفة المواهب تعتمده الموارد البشرية، والإشارة @ في المحادثة تصل الجرس، وتصدير مصفوفة الصلاحيات إلى Excel، وقائمة تقييمات مقدمي الخدمات المستحقة؛'
+   ' ومرفقات على القيد اليومي وفواتير المبيعات والمشتريات والسندات؛ ولا تُسترد ضريبة المدخلات في أي فاتورة مشتريات دون رقم المورد الضريبي؛ وشارة الطرف ذي العلاقة في بطاقة العميل؛ وأمر البيع يحفظ العنوان كما كان؛'
+   ' وسكن العمال مربوط بالمشروع؛ وتصاريح العمل في الموقع باعتماد من غير طالبها',
+   'Partial capabilities completed (0315–0317): scheduled job changes apply on their day, a manager\'s talent-grid rating is approved by HR, chat @mentions reach the bell, the permissions matrix exports to Excel, service-provider reviews due are listed;'
+   ' attachments on journal entries, sales and purchase invoices and vouchers; no input VAT on any purchase invoice without the supplier\'s VAT number; a related-party badge on the customer card; a sales order keeps its address as it was;'
+   ' worker housing linked to projects; site work permits approved by someone other than the requester'),
   ('قبول الشروط الجديدة وأقساط الاشتراك (0313، 0314): عند تغيّر الشروط تظهر للمالك والمدير نافذة بملخص ما تغيّر وزر «أوافق»، ولبقية المستخدمين تنبيه قصير، ويُسجَّل القبول بتاريخه؛'
    ' ومن يدفع الاشتراك السنوي شهريا يرى جدول أقساطه الاثني عشر وموعد القسط القادم، ويصله تنبيه قبل الاستحقاق بسبعة أيام وفي يومه وعند التأخر',
    'Accepting changed terms and subscription instalments (0313, 0314): when the terms change, the owner and admin see what changed with an «I agree» button, other users a short notice, and the acceptance is recorded with its date;'

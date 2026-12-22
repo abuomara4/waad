@@ -3,6 +3,8 @@
    former employees, approved payrolls, void or past-year invoices, closed orders, finished projects, ended contracts, disposed assets —
    shows what was archived by hand (customers, suppliers and items set inactive) with «استرجاع», and keeps the department's archived
    documents in any common format. Everything filters by year and text and leaves as Excel, Word, CSV or PDF. */
+// files of posted books documents stay with them (0316 posted_doc_files_keep): no delete button
+const ARCH_KEEP = new Set(['journal', 'payment', 'sales_inv', 'purch_bill']);
 const ARCH_TABS = [
   { k: 'hr', t: 'الموارد البشرية', ok: () => isHR() || (typeof hrCan === 'function' && (hrCan('hr_emp') || hrCan('hr_cdocs'))) },
   { k: 'finance', t: 'المالية', ok: () => can('je') },
@@ -90,7 +92,7 @@ VIEWS['#/archive'] = async (page, arg, qs) => {
       <span style="flex:1"></span><button class="btn sm" data-ex="xlsx">Excel</button><button class="btn sm" data-ex="doc">Word</button><button class="btn sm" data-ex="csv">CSV</button><button class="btn sm" data-ex="pdf">PDF</button></div>
     <div id="arbody"><p class="muted">${esc(tr('جارٍ التحميل…'))}</p></div>`;
   const [auto, man, docs, emps, parties] = await Promise.all([archAuto(k), archManual(k),
-    db.get('archive_docs', { company_id: 'eq.' + S.cid, section: 'eq.' + k, order: 'created_at.desc', select: 'id,title,doc_date,ref,note,employee_id,party_id,file_name,mime,size,created_at' }).catch(() => []),
+    db.get('archive_docs', { company_id: 'eq.' + S.cid, section: 'eq.' + k, order: 'created_at.desc', select: 'id,title,doc_date,ref,note,employee_id,party_id,file_name,mime,size,created_at,doc_kind' }).catch(() => []),
     k === 'hr' ? employeesMap().catch(() => ({})) : {}, ['sales', 'purch'].includes(k) ? db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.' + (k === 'sales' ? 'customer' : 'supplier'), select: 'id,name,name_en', order: 'name' }).catch(() => []) : []]);
   const years = new Set(); auto.forEach(([, , rows, dt]) => rows.forEach(r => { const y = archYear(dt(r)); if (y) years.add(y); })); docs.forEach(d => years.add(archYear(d.doc_date || d.created_at)));
   $('#ary', page).insertAdjacentHTML('beforeend', [...years].filter(Boolean).sort().reverse().map(y => `<option class="num">${y}</option>`).join(''));
@@ -100,7 +102,8 @@ VIEWS['#/archive'] = async (page, arg, qs) => {
     const dcols = [{ t: 'المستند', h: d => `<a href="#" data-ao="${d.id}">${esc(d.title)}</a><div class="small muted" data-nt>${esc(d.file_name)} · ${Math.max(1, Math.round(d.size / 1024))} KB</div>` },
       { t: 'التاريخ', h: d => (d.doc_date ? fdate(d.doc_date) : '—') }, { t: 'المرجع', h: d => `<span class="num">${esc(d.ref || '—')}</span>` },
       { t: k === 'hr' ? 'الموظف' : ['sales', 'purch'].includes(k) ? 'الطرف' : 'ملاحظة', h: d => esc(who(d) || d.note || '—') }, { t: 'أُضيف', h: d => fdate(d.created_at) },
-      ...(boss ? [{ t: '', h: d => `<button class="btn sm danger" data-ad="${d.id}" aria-label="${esc(tr('حذف'))}">×</button>` }] : [])];
+      ...(boss ? [{ t: '', h: d => ARCH_KEEP.has(d.doc_kind) ? `<span class="small muted" title="${esc(tr('المرفقات تبقى مع المستند المرحّل ولا تُحذف'))}">🔒</span>`
+        : `<button class="btn sm danger" data-ad="${d.id}" aria-label="${esc(tr('حذف'))}">×</button>` }] : [])];
     $('#arbody', page).innerHTML = `<section class="arsec"><h2>${esc(tr('مستندات أرشيف') + ' ' + tr(tab.t))}</h2>${tbl(dcols, keep(docs, d => d.doc_date || d.created_at), { empty: 'لا توجد مستندات مؤرشفة بعد' })}</section>
       ${auto.map(([t, cols, rows, dt]) => `<section class="arsec"><h2>${esc(tr(t))} <span class="badge num">${keep(rows, dt).length}</span></h2>${tbl(cols, keep(rows, dt), { empty: 'لا يوجد' })}</section>`).join('')}
       ${man ? `<section class="arsec"><h2>${esc(tr(man.t))} <span class="badge num">${man.rows.length}</span></h2><p class="muted small">${esc(tr('تؤرشفها بإلغاء «نشط» في ملفها، فتختفي من الفواتير والأوامر الجديدة وتبقى في السجلات القديمة.'))}</p>

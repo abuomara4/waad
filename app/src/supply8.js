@@ -60,8 +60,10 @@ async function partyAddresses(party) {
 }
 // the address of an order or a delivery note: shown, and changed until it is delivered
 async function docAddress(el, kind, id, canEdit) {
-  if (!el) return; let r; try { r = await db.rpc('doc_addresses', { p_kind: kind, p_id: id }); } catch (e) { return; } if (!r.list.length) return;
-  const cur = r.list.find(a => a.id === r.current); el.innerHTML = `<div class="row small" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><b>${esc(tr('عنوان التوصيل'))}</b>${canEdit ? `<select data-dad aria-label="${esc(tr('عنوان التوصيل'))}" style="width:auto;max-width:100%"><option value="">${esc(tr(kind === 'order' ? 'الافتراضي للعميل' : 'عنوان بطاقة العميل'))}</option>${r.list.map(a => opt(a.id, a.label + ' · ' + a.text, r.current || '')).join('')}</select>` : cur ? `<span>${esc(cur.label)} · ${esc(cur.text)}</span>` : ''}${cur ? mapLink(cur) : ''}</div>`;
+  if (!el) return; let r; try { r = await db.rpc('doc_addresses', { p_kind: kind, p_id: id }); } catch (e) { return; } if (!r.list.length && !r.snap) return;
+  // 0316: the document keeps the address as it was (r.snap); a locked document shows that, not the customer's address today
+  const live = r.list.find(a => a.id === r.current), cur = r.snap || live, keep = r.snap && canEdit && r.snap.text !== ((live || r.list[0] || {}).text) ? `<span class="muted">${esc(tr('المحفوظ في المستند'))}: ${esc(r.snap.text || r.snap.label || '')}</span>` : '';
+  el.innerHTML = `<div class="row small" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><b>${esc(tr('عنوان التوصيل'))}</b>${canEdit ? `<select data-dad aria-label="${esc(tr('عنوان التوصيل'))}" style="width:auto;max-width:100%"><option value="">${esc(tr(kind === 'order' ? 'الافتراضي للعميل' : 'عنوان بطاقة العميل'))}</option>${r.list.map(a => opt(a.id, a.label + ' · ' + a.text, r.current || '')).join('')}</select>${keep}` : cur ? `<span>${esc(cur.label)} · ${esc(cur.text)}</span>` : ''}${cur ? mapLink(cur) : ''}</div>`;
   const s = $('[data-dad]', el); if (s) s.onchange = async () => { try { await db.rpc('doc_address_set', { p_kind: kind, p_id: id, p_address: s.value || null }); toast(tr('تم الحفظ')); docAddress(el, kind, id, canEdit); } catch (e) { toast(e.message); } };
 }
 

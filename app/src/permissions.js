@@ -37,7 +37,7 @@ VIEWS['#/permissions'] = async page => {
   const on = (r, p) => fp.some(x => x.role === r && x.perm === p);
   const roles = ['owner', 'admin', 'hr', 'finance', 'manager', 'accountant', 'storekeeper', 'employee'];
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الصلاحيات'))}</h1><div class="muted">${esc(tr('كل صلاحيات المنشأة في مكان واحد: من يرى ماذا في كل قسم، وصلاحيات كل شخص. كل تغيير يُحفظ في سجل التدقيق.'))}</div></div>
-      ${has('owner', 'admin', 'hr') ? `<a class="btn" href="#/users">${esc(tr('المستخدمون والدعوات'))}</a>` : ''}</div>
+      <div class="row" style="gap:6px"><button type="button" class="btn" id="pxl">${esc(tr('تصدير المصفوفة Excel'))}</button>${has('owner', 'admin', 'hr') ? `<a class="btn" href="#/users">${esc(tr('المستخدمون والدعوات'))}</a>` : ''}</div></div>
     ${isHR() ? `<div class="card"><h2>${esc(tr('صلاحيات كل شخص'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('اضغط «تعديل الصلاحيات» لتحدد أدوار الشخص (يمكن أكثر من دور) وصلاحياته الخاصة. الصلاحيات الخاصة تحل محل صلاحيات دوره في المالية والمخزون.'))}</p>
       ${tbl([{ t: 'المستخدم', h: m => `<b>${esc(m.employee_id && em[m.employee_id] ? em[m.employee_id].full_name : '')}</b> <span class="small muted num" dir="ltr">${esc(mail[m.user_id] || '')}</span>` },
         { t: 'الأدوار', h: m => rolesOf(m).map(r => `<span class="badge${r === 'owner' ? ' info' : ''}">${esc(tr(ROLES[r] || r))}</span>`).join(' ') },
@@ -62,6 +62,19 @@ VIEWS['#/permissions'] = async page => {
   $('#pdepsave', page) && ($('#pdepsave', page).onclick = async () => { const v = $('#pdep', page).value || null; try { await db.rpc('perm_deputy_set', { p_company: S.cid, p_user: v }); S.company.perm_deputy = v; toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } });
   $$('[data-pacc]', page).forEach(b => b.onclick = () => { const m = mem.find(x => x.user_id === b.dataset.pacc); accessDialog(m, who(m), mp[m.user_id] || []); });
   $$('input[data-p]', page).forEach(c => c.onchange = async () => { try { await db.rpc('set_finance_permission', { p_company: S.cid, p_role: c.dataset.r, p_perm: c.dataset.p, p_allowed: c.checked }); toast(tr('تم الحفظ')); } catch (e) { c.checked = !c.checked; toast(e.message); } });
+  // the whole matrix in one Excel book (0315): job permissions by department (as ticked now), each person's roles and own permissions, what each role sees
+  $('#pxl', page).onclick = () => {
+    const ticked = (r, p) => { const c = $(`input[data-r="${r}"][data-p="${p}"]`, page); return c ? c.checked : on(r, p); };
+    const lab = typeof printLabel === 'function' ? printLabel() : '', top = lab ? [[lab]] : [];
+    const sheets = [{ name: tr('صلاحيات الوظائف'), rows: [...top, [tr('الصلاحيات'), ...PERM_ROLES.map(r => tr(ROLES[r]))],
+      ...PERM_DEPTS.flatMap(([d, ps]) => [[tr(d)], ...ps.filter(p => FPERMS[p]).map(p => [tr(FPERMS[p]), ...PERM_ROLES.map(r => ticked(r, p) ? '✓' : '—')])])] }];
+    if (isHR()) sheets.push({ name: tr('صلاحيات كل شخص'), rows: [...top, [tr('المستخدم'), tr('البريد'), tr('الأدوار'), tr('صلاحيات خاصة')],
+      ...mem.map(m => [m.employee_id && em[m.employee_id] ? em[m.employee_id].full_name : '', mail[m.user_id] || '', rolesOf(m).map(r => tr(ROLES[r] || r)).join('، '),
+        (mp[m.user_id] || []).length ? mp[m.user_id].map(p => tr(FPERMS[p] || p)).join('، ') : tr('حسب الدور')])] });
+    sheets.push({ name: tr('ماذا يرى كل دور'), rows: [...top, [tr('القسم'), ...roles.map(r => tr(ROLES[r]))], ...ROLE_MAP.map(([d, m]) => [tr(d), ...roles.map(r => m[r].length > 1 ? tr(m[r]) : m[r])])] });
+    anSave(xlsxBook(sheets), tr('مصفوفة الصلاحيات') + '.xlsx');
+    if (typeof accessNote === 'function') accessNote('export', { ref: 'permissions', label: 'XLSX · ' + tr('مصفوفة الصلاحيات') });
+  };
 };
 
 /* ===== «تفويض صلاحيات القسم» (0214): a department head (HR, finance, a manager) hands a permission he holds to someone in his department

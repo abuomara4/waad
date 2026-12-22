@@ -141,7 +141,7 @@ async function projectView(page, id) {
     notesBox(page, 'project', id);
   }
 
-  if (['budget', 'links', 'close'].includes(tab) && typeof prjTabX === 'function') return prjTabX(tab, body, p);   // 0309
+  if (['budget', 'links', 'permits', 'housing', 'close'].includes(tab) && typeof prjTabX === 'function') return prjTabX(tab, body, p);   // 0309
   if (tab === 'claims') return projectClaimsTab(body, p);
   if (tab === 'changes') return projectChangesTab(body, p);
   if (tab === 'risks') return projectRisksTab(body, p, em);

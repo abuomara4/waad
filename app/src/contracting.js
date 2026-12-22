@@ -187,32 +187,48 @@ function cpmCard(tasks, p, off) {
 }
 
 /* ---------- workers' housing ---------- */
-VIEWS['#/housing'] = async page => {
+VIEWS['#/housing'] = async (page, arg, q) => {
   if (!(has('owner', 'admin', 'hr') || (typeof hrCan === 'function' && hrCan('hr_emp')))) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
-  const [units, asg, em] = await Promise.all([db.get('housing_units', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('housing_assignments', { company_id: 'eq.' + S.cid, order: 'from_date.desc' }), employeesMap()]);
+  const [units, asg, em, pjl] = await Promise.all([db.get('housing_units', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('housing_assignments', { company_id: 'eq.' + S.cid, order: 'from_date.desc' }), employeesMap(), db.rpc('proj_pick', { p_company: S.cid }).catch(() => [])]);
   const now = today(), live = a => a.from_date <= now && (!a.to_date || a.to_date >= now), occ = u => asg.filter(a => a.unit_id === u.id && live(a)).length;
   const housed = new Set(asg.filter(live).map(a => a.employee_id));
+  // 0317: the project each worker is housed for (the assignment's, else the unit's); filter and cost per project (HSG in sitepure.js)
+  const pjn = {}; pjl.forEach(p => pjn[p.id] = p.no + ' · ' + p.name);
+  const uOf = {}; units.forEach(u => uOf[u.id] = u); const pOf = a => a.project_id || (uOf[a.unit_id] || {}).project_id || null;
+  const pf = (q && q.get('p')) || '', inF = a => !pf || (pf === 'none' ? !pOf(a) : pOf(a) === pf);
+  const shown = pf ? units.filter(u => (pf !== 'none' && u.project_id === pf) || asg.some(a => a.unit_id === u.id && live(a) && inF(a))) : units;
+  const byPj = pjl.map(p => Object.assign({ p }, HSG.projectCost(units, asg, p.id, now))).filter(x => x.workers || x.units.length);
+  const pjSel = (nm, sel, extra = '') => `<select ${nm} ${extra}><option value="">${esc(tr('بلا مشروع'))}</option>${pjl.map(p => opt(p.id, p.no + ' · ' + p.name, sel || '')).join('')}</select>`;
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('سكن العمال'))}</h1><div class="muted">${esc(tr('الوحدات السكنية وعدد الأسرّة ومن يسكن أين، وعقود الإيجار وانتهاؤها.'))}</div></div><button class="btn pri" id="hun">${esc(tr('+ وحدة سكنية'))}</button></div>
     <div class="grid" style="margin-bottom:14px">${[['الوحدات', units.filter(u => u.active).length], ['الأسرّة', units.filter(u => u.active).reduce((a, u) => a + u.beds, 0)], ['المشغول', units.reduce((a, u) => a + occ(u), 0)],
       ['الإيجار الشهري', money(units.filter(u => u.active).reduce((a, u) => a + n0(u.rent_month), 0))]].map(([t, v]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num">${v}</div></div>`).join('')}</div>
-    <div class="card">${tbl([{ t: 'الوحدة', h: u => esc(u.name) + (u.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`) }, { t: 'الموقع', h: u => esc(u.location || '') }, { t: 'الإشغال', r: 1, h: u => `<span class="num ${occ(u) >= u.beds ? 'bad' : ''}">${occ(u)} / ${u.beds}</span>` },
-      { t: 'الإيجار الشهري', r: 1, h: u => money(u.rent_month) }, { t: 'نهاية العقد', h: u => fdate(u.contract_end) + (u.contract_end && u.contract_end <= CPM.addD(now, 60) ? ` <span class="badge wait">${esc(tr('قريبا'))}</span>` : '') }], units, { onRow: true, empty: 'لا توجد وحدات سكنية' })}</div>`;
+    ${pjl.length ? `<div class="row" style="gap:6px;margin-bottom:10px;flex-wrap:wrap"><select id="hpf" aria-label="${esc(tr('المشروع'))}" style="max-width:320px"><option value="">${esc(tr('كل المشاريع'))}</option>${opt('none', tr('بلا مشروع'), pf)}${pjl.map(p => opt(p.id, p.no + ' · ' + p.name, pf)).join('')}</select>
+      ${pf && pf !== 'none' ? `<span class="small">${esc(tr('عمال المشروع المسكَّنون'))}: <b class="num">${asg.filter(a => live(a) && inF(a)).length}</b> · ${esc(tr('تكلفة السكن الشهرية على المشروع'))}: <b class="num">${money(HSG.projectCost(units, asg, pf, now).cost)}</b></span>` : ''}</div>` : ''}
+    ${!pf && byPj.length ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('السكن حسب المشروع'))}</h2>${tbl([{ t: 'المشروع', h: x => `<a href="#/housing?p=${esc(x.p.id)}">${esc(x.p.no + ' · ' + x.p.name)}</a>` }, { t: 'العمال', r: 1, h: x => `<span class="num">${x.workers}</span>` },
+      { t: 'الوحدات', r: 1, h: x => `<span class="num">${x.units.length}</span>` }, { t: 'تكلفة السكن الشهرية', r: 1, h: x => money(x.cost) }], byPj, { page: false, search: false })}
+      <p class="small muted">${esc(tr('حصة المشروع = الإيجار ÷ الأسرّة × أسرّة عماله، والوحدة المخصصة للمشروع يتحمل إيجارها كاملا عدا أسرّة عمال المشاريع الأخرى.'))}</p></div>` : ''}
+    <div class="card">${tbl([{ t: 'الوحدة', h: u => esc(u.name) + (u.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`) + (u.project_id ? ` <span class="badge ok">${esc(pjn[u.project_id] || tr('مخصصة لمشروع'))}</span>` : '') }, { t: 'الموقع', h: u => esc(u.location || '') }, { t: 'الإشغال', r: 1, h: u => `<span class="num ${occ(u) >= u.beds ? 'bad' : ''}">${occ(u)} / ${u.beds}</span>` },
+      { t: 'الإيجار الشهري', r: 1, h: u => money(u.rent_month) }, { t: 'نهاية العقد', h: u => fdate(u.contract_end) + (u.contract_end && u.contract_end <= CPM.addD(now, 60) ? ` <span class="badge wait">${esc(tr('قريبا'))}</span>` : '') }], shown, { onRow: true, empty: 'لا توجد وحدات سكنية' })}</div>`;
+  if ($('#hpf', page)) $('#hpf', page).onchange = e => { location.hash = '#/housing' + (e.target.value ? '?p=' + encodeURIComponent(e.target.value) : ''); };
   const unitForm = u => dlg(u ? u.name : tr('وحدة سكنية'), `<div class="fg">${field('الاسم', inp('name', u ? u.name : '', 'required maxlength="100"'))}${field('الموقع', inp('loc', u ? u.location || '' : '', 'maxlength="200"'))}
       ${field('عدد الأسرّة', inp('beds', u ? u.beds : '', 'type="number" min="1" required'))}${field('الإيجار الشهري', inp('rent', u ? u.rent_month ?? '' : '', 'type="number" min="0" step="0.01"'))}
       ${field('المؤجر', inp('ll', u ? u.landlord || '' : '', 'maxlength="100"'))}${field('نهاية عقد الإيجار', inp('end', u ? u.contract_end || '' : '', 'type="date"'))}
+      ${pjl.length ? field('مخصصة لمشروع', pjSel('name="pj"', u && u.project_id)) : ''}
       ${u ? field('الحالة', `<select name="active">${opt('true', tr('مستخدمة'), String(u.active))}${opt('false', tr('موقوفة'), String(u.active))}</select>`) : ''}</div>`,
     async f => { const row = { name: f.name, location: blank(f.loc), beds: +f.beds, rent_month: f.rent === '' ? null : +f.rent, landlord: blank(f.ll), contract_end: blank(f.end) };
+      if (pjl.length) row.project_id = blank(f.pj);
       if (u) await db.upd('housing_units', { id: 'eq.' + u.id }, Object.assign(row, { active: f.active === 'true' })); else await db.ins('housing_units', Object.assign(row, { company_id: S.cid })); });
   $('#hun', page).onclick = () => unitForm(null);
-  bindRows(page, units, u => {
+  bindRows(page, shown, u => {
     const cur = asg.filter(a => a.unit_id === u.id && (live(a) || a.from_date > now));
     const free = Object.values(em).filter(e => (!e.end_date || e.end_date >= now) && !housed.has(e.id)).sort((a, b) => String(a.emp_no).localeCompare(String(b.emp_no)));
     const d = modal(u.name, `<p class="small">${esc(tr('الإشغال'))} <b class="num">${occ(u)} / ${u.beds}</b></p>
-      ${tbl([{ t: 'الموظف', h: a => esc((em[a.employee_id] || {}).full_name || '') }, { t: 'من', h: a => fdate(a.from_date) }, { t: 'إلى', h: a => fdate(a.to_date) }, { t: '', h: a => `<button type="button" class="btn sm" data-out="${a.id}">${esc(tr('إخلاء'))}</button>` }], cur, { empty: 'لا يسكنها أحد' })}
-      <div class="fg" style="margin-top:8px">${field('تسكين موظف', `<select id="hae"><option value="">—</option>${free.map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')')).join('')}</select>`)}${field('من تاريخ', `<input type="date" id="haf" value="${now}">`)}</div>
+      ${tbl([{ t: 'الموظف', h: a => esc((em[a.employee_id] || {}).full_name || '') }, ...(pjl.length ? [{ t: 'المشروع', h: a => pjSel(`data-hpj="${a.id}"`, a.project_id, `aria-label="${esc(tr('المشروع'))}"`) }] : []), { t: 'من', h: a => fdate(a.from_date) }, { t: 'إلى', h: a => fdate(a.to_date) }, { t: '', h: a => `<button type="button" class="btn sm" data-out="${a.id}">${esc(tr('إخلاء'))}</button>` }], cur, { empty: 'لا يسكنها أحد' })}
+      <div class="fg" style="margin-top:8px">${field('تسكين موظف', `<select id="hae"><option value="">—</option>${free.map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')')).join('')}</select>`)}${field('من تاريخ', `<input type="date" id="haf" value="${now}">`)}${pjl.length ? field('لمشروع', pjSel('id="hap"', u.project_id)) : ''}</div>
       <div class="row" style="gap:6px"><button type="button" class="btn pri" id="has">${esc(tr('تسكين'))}</button><button type="button" class="btn" id="hed">${esc(tr('تعديل الوحدة'))}</button></div>`, { wide: true });
     $('#has', d).onclick = () => busy($('#has', d), async () => { const e = $('#hae', d).value; if (!e) return toast(tr('اختر الموظف'));
-      try { await db.ins('housing_assignments', { company_id: S.cid, unit_id: u.id, employee_id: e, from_date: $('#haf', d).value || now }); d.close(); route(); } catch (er) { toast(er.message); } });
+      try { await db.ins('housing_assignments', { company_id: S.cid, unit_id: u.id, employee_id: e, from_date: $('#haf', d).value || now, project_id: $('#hap', d) ? blank($('#hap', d).value) : null }); d.close(); route(); } catch (er) { toast(er.message); } });
+    $$('[data-hpj]', d).forEach(x => x.onchange = () => db.upd('housing_assignments', { id: 'eq.' + x.dataset.hpj }, { project_id: blank(x.value) }).then(() => toast(tr('تم الحفظ'))).catch(er => toast(er.message)));
     $$('[data-out]', d).forEach(b => b.onclick = () => busy(b, async () => { try { await db.upd('housing_assignments', { id: 'eq.' + b.dataset.out }, { to_date: now }); d.close(); route(); } catch (er) { toast(er.message); } }));
     $('#hed', d).onclick = () => unitForm(u);
   });

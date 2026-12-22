@@ -85,11 +85,15 @@ async function webchatSetup() {
 async function chatNotifs(add, safe) {
   const u = await safe(db.rpc('chat_unread', { p_company: S.cid })); const n = u ? Object.values(u).reduce((a, b) => a + b, 0) : 0; NAVC.chat = n;
   if (n) add(n + ' ' + tr('رسائل غير مقروءة في المحادثة الداخلية'), '#/chat');
+  // 0315: who mentioned me and where; each unread mention links to its message
+  if (n) { const CH_KIND = { dm: 'محادثة خاصة', exec: 'الإدارة العليا', managers: 'مديرو الأقسام', dept: 'مجموعة القسم', team: 'مجموعة الفريق' };
+    ((await safe(db.rpc('chat_mentions', { p_company: S.cid }))) || []).forEach(m => add((m.by || tr('زميل')) + ' ' + tr('أشار إليك في') + ' ' + (m.name && !CH_KIND[m.kind] ? '«' + m.name + '»' : tr(CH_KIND[m.kind] || 'المحادثة الداخلية')),
+      '#/chat?c=' + m.channel + '&m=' + m.post, { at: m.at, hot: 1 })); }
   if (can('sales') && (S.company || {}).chat_key) { const w = await safe(db.get('visitor_chats', { company_id: 'eq.' + S.cid, status: 'eq.open', select: 'id,last_at,staff_seen_at' }));
     const nw = (w || []).filter(x => !x.staff_seen_at || x.staff_seen_at < x.last_at).length; if (nw) add(nw + ' ' + tr('محادثات زوار بانتظار الرد'), '#/webchat', { hot: 1 }); }
 }
 VIEWS['#/chat'] = async (page, arg, q) => {
-  let sel = q && q.get('c'), posts = [], last = 0, since = null, replyTo = null, ments = new Set(), seen = '';
+  let sel = q && q.get('c'), posts = [], last = 0, since = null, replyTo = null, ments = new Set(), seen = '', goTo = q ? +q.get('m') || 0 : 0;   // m: the message a mention in the bell points to (0315)
   await db.rpc('chat_ensure', { p_company: S.cid }).catch(() => {});
   const [ds, people, chans] = await Promise.all([db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name,name_en,head_id' }).catch(() => []), db.rpc('chat_people', { p_company: S.cid }).catch(() => []), db.get('chat_channels', { company_id: 'eq.' + S.cid, order: 'last_at.desc' }).catch(() => [])]);
   const me = S.session.user.id, pn = {}; people.forEach(p => pn[p.user_id] = p.name);
@@ -129,6 +133,7 @@ VIEWS['#/chat'] = async (page, arg, q) => {
       ${canPost(c) ? `<div id="chrp" class="small muted"></div><form id="chf" class="row" style="gap:6px" novalidate><button type="button" class="btn sm" id="chat" aria-label="${esc(tr('إشارة إلى زميل'))}">@</button><textarea name="b" rows="2" maxlength="4000" aria-label="${esc(tr('اكتب رسالة'))}" placeholder="${esc(tr('اكتب رسالة'))}" style="flex:1"></textarea><button class="btn pri">${esc(tr('إرسال'))}</button></form>`
         : `<p class="small muted">${esc(tr(c.archived_at ? 'القناة مؤرشفة: للقراءة فقط' : 'قناة إعلانات: للقراءة فقط'))}</p>`}`;
     const m = $('#chm', box); m.scrollTop = m.scrollHeight;
+    if (goTo) { const t = $(`[data-pid="${goTo}"]`, m); goTo = 0; if (t) { t.scrollIntoView({ block: 'center' }); t.style.outline = '2px solid var(--pri, #C9B27B)'; setTimeout(() => { t.style.outline = ''; }, 4000); } }
     msgTr(box);
     const drawReply = () => { const r = replyTo && posts.find(x => x.id === replyTo), el = $('#chrp', box); if (!el) return; el.innerHTML = r ? `↩ ${esc(pn[r.user_id] || '')}: ${esc(String(r.body).slice(0, 80))} <a href="#" id="chrpx">×</a>` : ''; if ($('#chrpx', box)) $('#chrpx', box).onclick = e => { e.preventDefault(); replyTo = null; drawReply(); }; };
     $$('[data-rp]', box).forEach(a => a.onclick = e => { e.preventDefault(); replyTo = +a.dataset.rp; drawReply(); const ta = $('#chf textarea', box); if (ta) ta.focus(); });

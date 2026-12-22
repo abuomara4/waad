@@ -1283,6 +1283,11 @@ def housekeeping():
                     ('access reviews started', 'select public.it_reviews_auto()')):
         try: print('%s: %s' % (name, int(psql(q) or 0)))
         except Exception as e: print('%s failed: %s' % (name, type(e).__name__))
+    # 0297/0315: the daily HR run — scheduled job changes on their day, recurring surveys, expired job offers (idempotent: each run
+    # takes only what is due, so the first run after 00:00 Riyadh does the day's work); 0289: IT escalations and ended temporary access
+    for name, q in (('hr daily', 'select public.hr4_daily()'), ('it jobs', 'select public.it_jobs_run()')):
+        try: print('%s: %s' % (name, ', '.join('%s %s' % (k, int(v or 0)) for k, v in sorted(json.loads(psql(q) or '{}').items()))))
+        except Exception as e: print('%s failed: %s' % (name, type(e).__name__))
 
 team()
 if not TEST:

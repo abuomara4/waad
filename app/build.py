@@ -220,6 +220,8 @@ var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further
 {r('projpure.js')}
 {r('proj8.js')}
 {r('contracting.js')}
+{r('sitepure.js')}
+{r('sitework.js')}
 {r('restaurant.js')}
 {r('calendar.js')}
 {r('demo.js')}

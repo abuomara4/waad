@@ -190,7 +190,7 @@ select t.err($$select public.post_manual_journal('$$ || :'cid' || $$', current_d
 insert into public.parties(company_id, kind, name, vat_no, city) values (:'cid','customer','مؤسسة النخبة التجارية','310000000000003','الرياض') returning id as c1 \gset
 insert into public.parties(company_id, kind, name, city) values (:'cid','customer','شركة الأفق للمقاولات','جدة') returning id as c2 \gset
 insert into public.parties(company_id, kind, name, vat_no, city) values (:'cid','supplier','مصنع الجودة للمواد','300000000000003','الدمام') returning id as s1 \gset
-insert into public.parties(company_id, kind, name) values (:'cid','supplier','شركة الإمداد السريع') returning id as s2 \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'cid','supplier','شركة الإمداد السريع', '300003160000013') returning id as s2 \gset
 select t.err($$insert into public.parties(company_id, kind, name, vat_no) values ('$$ || :'cid' || $$','customer','رقم ضريبي خطأ','123')$$, 'check', 'invalid VAT number rejected');
 insert into public.items(company_id, code, name, type, unit, sale_price, reorder_level) values (:'cid','P-001','طابعة ليزر','stock','حبة',1200,5) returning id as i1 \gset
 insert into public.items(company_id, code, name, type, unit, sale_price, reorder_level) values (:'cid','P-002','حبر طابعة','stock','علبة',150,20) returning id as i2 \gset
@@ -2443,8 +2443,8 @@ reset role;
 
 -- ================= RFQ & SUPPLIER RATING (0052) =================
 select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
-insert into public.parties(company_id, kind, name) values (:'cid', 'supplier', 'مورد العروض أ') returning id as sa \gset
-insert into public.parties(company_id, kind, name) values (:'cid', 'supplier', 'مورد العروض ب') returning id as sb \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'cid', 'supplier', 'مورد العروض أ', '310000000000023') returning id as sa \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'cid', 'supplier', 'مورد العروض ب', '310000000000033') returning id as sb \gset
 select public.rfq_save(:'cid', jsonb_build_object('title', 'توريد طابعات', 'reply_by', current_date + 7, 'lines', jsonb_build_array(jsonb_build_object('item', :'i1', 'qty', 4)))) as rfq1 \gset
 select id as rl1 from public.rfq_lines where rfq_id = :'rfq1' \gset
 select public.rfq_quote_save(:'rfq1', jsonb_build_object('party', :'sa', 'delivery_days', 5, 'prices', jsonb_build_array(jsonb_build_object('line', :'rl1', 'price', 900)))) as qa \gset
@@ -4258,7 +4258,7 @@ delete from public.owner_password_requests; delete from public.platform_admins w
 
 -- contracts and agreements (0133)
 reset role;
-insert into public.parties(company_id, kind, name) values (:'cid', 'customer', 'عميل العقود'), (:'cid', 'supplier', 'مورد العقود');
+insert into public.parties(company_id, kind, name, vat_no) values (:'cid', 'customer', 'عميل العقود', null), (:'cid', 'supplier', 'مورد العقود', '300000000004263');
 select id as ag_cust from public.parties where company_id = :'cid' and name = 'عميل العقود' \gset
 select id as ag_sup from public.parties where company_id = :'cid' and name = 'مورد العقود' \gset
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
@@ -5228,10 +5228,37 @@ select t.ok((select basic = round(:'emp_b0'::numeric * 1.04, 2) from public.empl
 select t.ok(exists(select 1 from public.salary_history where employee_id = :'e_emp' and reason like 'مراجعة الرواتب السنوية%'), 'salary review: the salary history keeps the reason');
 -- 9-box
 select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select public.grid_set(:'cid', :'e_emp', '2026', 2, 2, 'مسودة');
 select public.grid_set(:'cid', :'e_emp', '2026', 3, 2, 'نجم صاعد');
-select t.ok((select count(*) = 1 from public.talent_grid where employee_id = :'e_emp'), 'nine-box: the direct manager places his report');
+select t.ok((select count(*) = 0 from public.talent_grid where employee_id = :'e_emp'), 'nine-box (0315): the direct manager''s placement is not final');
+select t.ok((select count(*) = 1 and min(performance) = 3 and min(status) = 'pending' from public.talent_grid_props where employee_id = :'e_emp'),
+  'nine-box (0315): it is one proposal waiting for HR (a second save updates it) and the manager sees it');
+select id as gp1 from public.talent_grid_props where employee_id = :'e_emp' \gset
+select t.err($$select public.grid_decide('$$ || :'gp1' || $$', true, null, null, null)$$, '42501|مصرح', 'nine-box (0315): the manager cannot approve his own proposal');
 select t.err($$select public.grid_set('$$ || :'cid' || $$', '$$ || :'e_mgr' || $$', '2026', 3, 3, null)$$, '42501|مصرح', 'nine-box: a manager cannot place himself');
 reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.talent_grid_props), 'nine-box (0315): the employee does not see the proposal about him');
+select t.err($$select public.grid_decide('$$ || :'gp1' || $$', true, null, null, null)$$, '42501|مصرح', 'nine-box (0315): an employee cannot decide a proposal');
+select t.err($$insert into public.talent_grid_props(company_id, employee_id, period, performance, potential) values ('$$ || :'cid' || $$', '$$ || :'e_emp' || $$', '2026', 3, 3)$$, 'permission denied|row-level|42501', 'nine-box (0315): proposals are written only through grid_set');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((select count(*) = 1 from public.talent_grid_props where id = :'gp1'), 'nine-box (0315): HR sees the managers'' proposals');
+select t.ok(public.grid_decide(:'gp1', true, 3, 3, null) = 'adjusted', 'nine-box (0315): HR approves after adjusting');
+select t.err($$select public.grid_decide('$$ || :'gp1' || $$', false, null, null, null)$$, 'من قبل', 'nine-box (0315): a proposal is decided once');
+select t.err($$select public.grid_set('$$ || :'cid' || $$', '$$ || :'e_hr' || $$', '2026', 3, 3, null)$$, '42501|مصرح', 'nine-box (0315): HR does not place himself directly');
+reset role;
+select t.ok(not exists(select 1 from public.talent_grid where employee_id = :'e_hr' and period = '2026'), 'nine-box (0315): ... and no box about him is written');
+select t.ok((select performance = 3 and potential = 3 and note = 'نجم صاعد' from public.talent_grid where employee_id = :'e_emp' and period = '2026'), 'nine-box (0315): the approved (adjusted) box enters the grid');
+select t.ok((select status = 'adjusted' and final_pot = 3 and decided_by = :'u_hr' from public.talent_grid_props where id = :'gp1'), 'nine-box (0315): the decision and who made it are kept for the manager');
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select public.grid_set(:'cid', :'e_emp', '2027', 1, 1, null);
+reset role;
+select id as gp2 from public.talent_grid_props where employee_id = :'e_emp' and period = '2027' \gset
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok(public.grid_decide(:'gp2', false, null, null, 'نناقشها في جلسة المعايرة') = 'rejected', 'nine-box (0315): HR rejects with a reason');
+reset role;
+select t.ok(not exists(select 1 from public.talent_grid where employee_id = :'e_emp' and period = '2027'), 'nine-box (0315): a rejected proposal never enters the grid');
 select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
 select t.ok((select count(*) = 0 from public.talent_grid), 'nine-box: the employee does not see his own box');
 reset role;
@@ -8153,7 +8180,7 @@ reset role;
 insert into public.member_perms(company_id, user_id, perm) values (:'cid', :'u_emp', 'purch') on conflict do nothing;
 select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
 select public.purchase_limits_set(:'cid', 1000, null);
-insert into public.parties(company_id, kind, name) values (:'cid', 'supplier', 'مورد اختبار 0269') returning id as s269 \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'cid', 'supplier', 'مورد اختبار 0269', '300003160000023') returning id as s269 \gset
 reset role;
 select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
 select public.po_save(:'cid', jsonb_build_object('party', :'s269', 'lines', jsonb_build_array(jsonb_build_object('account', '5500', 'qty', 1, 'price', 2000)))) as epo \gset
@@ -8170,7 +8197,7 @@ select t.ok((select column_default is null from information_schema.columns where
   and (select column_default = 'false' from information_schema.columns where table_schema = 'public' and table_name = 'companies' and column_name = 'po_split_set'), 'split orders (0269): off until the company chooses (no default window, no choice recorded)');
 select public.purchase_limits_set(:'cid', 1000, null, 7);
 select t.ok((select po_split_set and po_split_days = 7 from public.companies where id = :'cid'), 'split orders (0269): the choice is recorded');
-insert into public.parties(company_id, kind, name) values (:'cid', 'supplier', 'مورد تجزئة 0269') returning id as s270 \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'cid', 'supplier', 'مورد تجزئة 0269', '300003160000033') returning id as s270 \gset
 reset role;
 select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
 select public.po_save(:'cid', jsonb_build_object('party', :'s270', 'date', current_date - 30, 'lines', jsonb_build_array(jsonb_build_object('account', '5500', 'qty', 1, 'price', 600)))) as spo1 \gset
@@ -9007,7 +9034,7 @@ insert into public.member_perms(company_id, user_id, perm) select :'c272', :'u27
 set role authenticated;
 insert into public.parties(company_id, kind, name) values (:'c272','customer','عميل الفرع الأول') returning id as k1 \gset
 insert into public.parties(company_id, kind, name) values (:'c272','customer','عميل الفرع الثاني') returning id as k2 \gset
-insert into public.parties(company_id, kind, name) values (:'c272','supplier','مورد الفرع الثاني') returning id as s272 \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'c272','supplier','مورد الفرع الثاني', '300003160000043') returning id as s272 \gset
 insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c272','SV','خدمة','service','ساعة',100) returning id as sv272 \gset
 insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c272','ST','صنف مخزني','stock','حبة',80) returning id as st272 \gset
 -- company-level capital (no branch), stock in each branch's warehouse
@@ -9587,7 +9614,7 @@ select cost_center_id as cc276a from public.branches where id = :'b276a' \gset
 select cost_center_id as cc276b from public.branches where id = :'b276b' \gset
 insert into public.parties(company_id, kind, name, vat_no) values (:'c276','customer','شركة المقاصة', '311111111100003') returning id as k276 \gset
 insert into public.parties(company_id, kind, name, vat_no) values (:'c276','supplier','شركة المقاصة (مورد)', '311111111100003') returning id as s276 \gset
-insert into public.parties(company_id, kind, name) values (:'c276','supplier','مورد الأصول') returning id as s276b \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'c276','supplier','مورد الأصول', '300003160000053') returning id as s276b \gset
 insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c276','SV','خدمة','service','ساعة',100) returning id as sv276 \gset
 -- opening capital in the bank
 reset role;
@@ -10195,7 +10222,7 @@ reset role;
 -- 7. continuous monitoring and samples
 select set_config('request.jwt.claim.sub', :'u278o', false); set role authenticated;
 insert into public.parties(company_id, kind, name) values (:'c278', 'customer', 'عميل الحوكمة 278') returning id as k278 \gset
-insert into public.parties(company_id, kind, name) values (:'c278', 'supplier', 'مورد الحوكمة 278') returning id as s278 \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'c278', 'supplier', 'مورد الحوكمة 278', '300003160000063') returning id as s278 \gset
 insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c278', 'G278', 'خدمة', 'service', 'خدمة', 1000) returning id as it278 \gset
 select public.post_sales_invoice(:'c278', jsonb_build_object('party', :'k278', 'date', current_date - 3, 'lines', jsonb_build_array(jsonb_build_object('item', :'it278', 'qty', 1, 'price', 1000, 'vat', 15)))) as si278 \gset
 reset role;
@@ -10305,8 +10332,8 @@ insert into public.members(company_id, user_id, role, employee_id) values (:'c27
 insert into public.member_perms(company_id, user_id, perm) select :'c279', u, p from unnest(array['purch','stock','items']) p, unnest(array[:'u279b', :'u279c']::uuid[]) u;
 update public.companies set purchase_requesters = 'all' where id = :'c279';
 select set_config('request.jwt.claim.sub', :'u279b', false); set role authenticated;
-insert into public.parties(company_id, kind, name, email, phone, iban) values (:'c279', 'supplier', 'مورد الحسابات 279', 'sup279@test.sa', '0500000288', 'SA0380000000608010167519') returning id as s279a \gset
-insert into public.parties(company_id, kind, name, email) values (:'c279', 'supplier', 'مورد ثان 279', 'sup279b@test.sa') returning id as s279b \gset
+insert into public.parties(company_id, kind, name, email, phone, iban, vat_no) values (:'c279', 'supplier', 'مورد الحسابات 279', 'sup279@test.sa', '0500000288', 'SA0380000000608010167519', '300003160000073') returning id as s279a \gset
+insert into public.parties(company_id, kind, name, email, vat_no) values (:'c279', 'supplier', 'مورد ثان 279', 'sup279b@test.sa', '300003160000083') returning id as s279b \gset
 insert into public.items(company_id, code, name, type, unit, sale_price, purchase_price) values (:'c279', 'LAP', 'حاسب محمول', 'stock', 'حبة', 5000, 3000) returning id as i279 \gset
 insert into public.items(company_id, code, name, type, unit, sale_price, purchase_price) values (:'c279', 'PAP', 'ورق تصوير', 'stock', 'كرتون', 120, 50) returning id as i279p \gset
 reset role;
@@ -10386,7 +10413,7 @@ select t.ok((select sup_status = 'approved' from public.parties where id = :'s27
   'supplier status (0288): the owner lifts it; every change is logged');
 select set_config('request.jwt.claim.sub', :'u279o', false); set role authenticated;
 select public.purch_settings_set(:'c279', '{"qual_required": true}');
-insert into public.parties(company_id, kind, name) values (:'c279', 'supplier', 'مورد جديد غير مؤهل') returning id as s279n \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'c279', 'supplier', 'مورد جديد غير مؤهل', '300003160000093') returning id as s279n \gset
 select t.ok((select sup_status = 'pending' from public.parties where id = :'s279n'), 'qualification (0288): with qualification on, a new supplier starts pending');
 select t.err($$select public.po_save_wh('$$ || :'c279' || $$', '{"party":"$$ || :'s279n' || $$","lines":[{"item":"$$ || :'i279p' || $$","qty":1,"price":50}]}')$$, 'لم يُؤهَّل', 'qualification (0288): ... and gets no order until qualified');
 select public.purch_settings_set(:'c279', '{"qual_required": false, "reg_docs": ["cr","iban"]}');
@@ -11015,7 +11042,7 @@ select t.ok((select last_test_result = 'pass' and last_restore_hours = 6 from pu
 -- vendors and the budget
 reset role;
 select set_config('request.jwt.claim.sub', :'u277o', false); set role authenticated;
-insert into public.parties(company_id, kind, name) values (:'c277', 'supplier', 'مورد التقنية') returning id as p277 \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'c277', 'supplier', 'مورد التقنية', '300003160000103') returning id as p277 \gset
 insert into public.it_vendors(company_id, party_id, name, category) values (:'c277', :'p277', 'مورد التقنية', 'services') returning id as v277 \gset
 insert into public.it_vendor_reviews(vendor_id, company_id, period, quality, delivery, support) values (:'v277', :'c277', '2026-Q4', 5, 4, 3);
 insert into public.it_budgets(company_id, year, category, amount) values (:'c277', extract(year from public.riyadh_today())::int, 'software', 10000);
@@ -11065,7 +11092,7 @@ insert into public.members(company_id, user_id, role, employee_id) values (:'c28
 insert into public.member_perms(company_id, user_id, perm) select :'c284', :'u284s', p from unnest(array['sales','items']) p;
 insert into public.parties(company_id, kind, name, city) values (:'c284', 'customer', 'عميل العقد', 'الرياض') returning id as p284a \gset
 insert into public.parties(company_id, kind, name, city) values (:'c284', 'customer', 'عميل عادي', 'جدة') returning id as p284b \gset
-insert into public.parties(company_id, kind, name) values (:'c284', 'supplier', 'مورد الأجهزة') returning id as s284 \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'c284', 'supplier', 'مورد الأجهزة', '300003160000113') returning id as s284 \gset
 insert into public.parties(company_id, kind, name) values (:'c284', 'customer', 'English customer') returning id as p284c \gset
 insert into public.items(company_id, code, name, type, unit, sale_price, category, warranty_months) values (:'c284', 'TV1', 'شاشة 55', 'stock', 'حبة', 2000, 'شاشات', 12) returning id as i284 \gset
 insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c284', 'PRT', 'لوحة تغذية', 'stock', 'حبة', 300) returning id as i284p \gset
@@ -11421,7 +11448,7 @@ insert into public.members(company_id, user_id, role, employee_id) values
 select public.legal_team_set(:'clg', :'ulc', true);
 select public.legal_team_set(:'clg', :'ulo', true);   -- 0307: the owner works on the files too
 insert into public.parties(company_id, kind, name, cr_no) values (:'clg', 'customer', 'شركة الأفق للتجارة', '1010101010') returning id as plg \gset
-insert into public.parties(company_id, kind, name) values (:'clg', 'supplier', 'مؤسسة المورد الأمين') returning id as plg2 \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'clg', 'supplier', 'مؤسسة المورد الأمين', '300003160000123') returning id as plg2 \gset
 reset role;
 select set_config('request.jwt.claim.sub', :'ulx', false); set role authenticated;
 select public.create_company('منشأة دخيلة 0291') as clx \gset
@@ -14253,7 +14280,7 @@ insert into public.kpi_lib(company_id, name, metric, direction, target) values (
 insert into public.kpi_lib(company_id, name, metric, target, owner_user) values (:'co7', 'رضا العملاء', 'manual', 90, :'e7') returning id as kp7m \gset
 select public.kpi_refresh(:'co7') as nk7 \gset
 select t.ok(:nk7 = 1 and (select last_value = 1 from public.kpi_lib where id = :'kp7'), 'KPI library (0307): the company''s own target against a figure from Waad');
-reset role; insert into public.parties(company_id, kind, name) values (:'co7', 'supplier', 'مورد التقييم') returning id as pv7 \gset
+reset role; insert into public.parties(company_id, kind, name, vat_no) values (:'co7', 'supplier', 'مورد التقييم', '300003160000133') returning id as pv7 \gset
 select set_config('request.jwt.claim.sub', :'o7', false); set role authenticated;
 insert into public.vendor_risk(company_id, party_id) values (:'co7', :'pv7') returning id as vr7 \gset
 select public.vendor_q_send(:'vr7', '["لدى المورد سياسة أمن معلومات","لديه خطة استمرارية","يلتزم بالسعودة"]', 14) as vt7 \gset
@@ -14398,7 +14425,7 @@ insert into auth.users(id, email) select ('00000000-0000-0000-0308-0000000000' |
 \set l8 '00000000-0000-0000-0308-000000000011'
 \set k8 '00000000-0000-0000-0308-000000000012'
 select set_config('request.jwt.claim.sub', :'x8', false); set role authenticated; select public.create_company('منشأة دخيلة 0308') as cx8 \gset
-insert into public.parties(company_id, kind, name) values (:'cx8', 'supplier', 'مورد الدخيلة') returning id as sx8 \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'cx8', 'supplier', 'مورد الدخيلة', '300003160000143') returning id as sx8 \gset
 reset role; select set_config('request.jwt.claim.sub', :'o8', false); set role authenticated;
 select public.create_company('منشأة اختبار 0308', '300000000308003', '1010308000') as c8 \gset
 reset role;
@@ -14416,7 +14443,7 @@ insert into public.currencies(company_id, code, name, rate) values (:'c8', 'USD'
 insert into public.member_perms(company_id, user_id, perm) select :'c8', u::uuid, p from (values (:'p8','purch'), (:'s8','stock'), (:'s8','stockadj'), (:'s8','items'), (:'s9','stock'), (:'s9','stockadj'), (:'b8','stock'), (:'b8','stockadj')) v(u, p);
 insert into public.warehouses(company_id, code, name, is_default, branch_id) values (:'c8', 'W1', 'المستودع المركزي', true, :'ba8') returning id as w1 \gset
 insert into public.warehouses(company_id, code, name, branch_id) values (:'c8', 'W2', 'مستودع الفرع ب', :'bb8') returning id as w2 \gset
-insert into public.parties(company_id, kind, name, country) values (:'c8', 'supplier', 'مورد محلي 308', 'SA') returning id as sl8 \gset
+insert into public.parties(company_id, kind, name, country, vat_no) values (:'c8', 'supplier', 'مورد محلي 308', 'SA', '300003160000153') returning id as sl8 \gset
 insert into public.parties(company_id, kind, name, country) values (:'c8', 'supplier', 'Overseas Supplier 308', 'CN') returning id as sf8 \gset
 insert into public.parties(company_id, kind, name, phone) values (:'c8', 'customer', 'موزع أول 308', '0500000001') returning id as cu1 \gset
 insert into public.parties(company_id, kind, name, phone) values (:'c8', 'customer', 'موزع ثان 308', '0500000002') returning id as cu2 \gset
@@ -14903,12 +14930,17 @@ select public.party_address_save(:'cu1', '{"label":"مستودع الجنوب","
 select t.ok((select is_default and short_address = 'RNNA7788' from public.party_addresses where id = :'ad1') and (select not is_default from public.party_addresses where id = :'ad2'), 'addresses (0308): several per customer, the first is the default');
 select public.party_address_save(:'cu2', '{"label":"مقر آخر"}') as ad3 \gset
 select public.sales_doc_save_wh(:'c8', jsonb_build_object('kind', 'order', 'party', :'cu1', 'warehouse', :'w1', 'lines', jsonb_build_array(jsonb_build_object('item', :'idm', 'qty', 10, 'price', 20)))) as so8 \gset
+select t.ok((select address->>'text' = '7788 أنس بن مالك، النرجس، الرياض، 13327-2233، RNNA7788' and address_id is null from public.sales_orders where id = :'so8'), 'addresses (0316): a new order keeps the customer''s default address as it is that day');
 select t.err($$select public.doc_address_set('order', '$$ || :'so8' || $$', '$$ || :'ad3' || $$')$$, 'ليس لهذا العميل', 'addresses (0308): another customer''s address is refused');
 select id as sl from public.sales_order_lines where order_id = :'so8' \gset
 select public.delivery_post(:'so8', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('line', :'sl'::bigint, 'qty', 4)))) as dn1 \gset
 select public.doc_address_set('order', :'so8', :'ad2');
 select public.delivery_post(:'so8', jsonb_build_object('lines', jsonb_build_array(jsonb_build_object('line', :'sl'::bigint, 'qty', 4)))) as dn2 \gset
 select public.party_address_save(:'cu1', jsonb_build_object('id', :'ad1', 'label', 'مستودع الشمال', 'city', 'جدة'));
+select t.ok((select address->>'text' = 'الخرج' from public.sales_orders where id = :'so8') and public.doc_addresses('order', :'so8')->'snap'->>'text' = 'الخرج', 'addresses (0316): the order keeps the address chosen for it');
+select public.party_address_save(:'cu1', jsonb_build_object('id', :'ad2', 'label', 'مستودع الجنوب', 'city', 'الدلم'));
+select t.ok((select address->>'text' = 'الخرج' from public.sales_orders where id = :'so8'), 'addresses (0316): editing the customer''s address later does not change an old order');
+select public.party_address_save(:'cu1', jsonb_build_object('id', :'ad2', 'label', 'مستودع الجنوب', 'city', 'الخرج'));
 select t.ok((select address->>'text' = '7788 أنس بن مالك، النرجس، الرياض، 13327-2233، RNNA7788' and (address->>'lat')::numeric = 24.8412 from public.delivery_notes where id = :'dn1') and (select address->>'text' = 'الخرج' from public.delivery_notes where id = :'dn2'), 'addresses (0308): the note keeps the address of its day: the default, or the order''s own', (select address::text from public.delivery_notes where id = :'dn1'));
 select public.delivery_assign(:'dn1', :'em8');
 reset role; select set_config('request.jwt.claim.sub', :'e8', false); set role authenticated;
@@ -15041,7 +15073,7 @@ insert into public.members(company_id, user_id, role, employee_id) values (:'c9'
 insert into public.members(company_id, user_id, role, branches) values (:'c9', :'d9', 'employee', array[:'ba9']::uuid[]);
 insert into public.member_perms(company_id, user_id, perm) select :'c9', u::uuid, p from (values (:'d9','hr_cdocs'), (:'s9','stock'), (:'s9','stockadj'), (:'s9','items'), (:'p9','proj'), (:'l9','sales')) v(u, p);
 insert into public.parties(company_id, kind, name) values (:'c9', 'customer', 'عميل المشاريع 309') returning id as cu9 \gset
-insert into public.parties(company_id, kind, name) values (:'c9', 'supplier', 'شركة النظافة 309') returning id as sp9 \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'c9', 'supplier', 'شركة النظافة 309', '300003160000163') returning id as sp9 \gset
 
 -- 0. a paying subscription is approved with its plan
 update public.company_subscriptions set status = 'pending', plan_id = null where company_id = :'cx9';
@@ -15075,6 +15107,7 @@ select t.ok(jsonb_array_length(public.chat_mentions(:'c9')) = 0, 'chat (0309): a
 insert into public.chat_posts(channel_id, company_id, body, reply_to, mentions) values (:'ch9', :'c9', 'رد المدير 309', :'cp9', array[:'e9']::uuid[]) returning id as cp9b \gset
 reset role; select set_config('request.jwt.claim.sub', :'e9', false); set role authenticated;
 select t.ok((select (x->>'post')::bigint = :'cp9b' from jsonb_array_elements(public.chat_mentions(:'c9')) x limit 1), 'chat (0309): a mention reaches the bell');
+select t.ok((select coalesce(x->>'by', '') <> '' and x->>'channel' = :'ch9' and x ? 'kind' from jsonb_array_elements(public.chat_mentions(:'c9')) x limit 1), 'chat (0315): the bell says who mentioned me and in which conversation');
 select t.ok((select count(*) = 1 from public.chat_since(:'ch9', :'cp9b'::bigint - 1, null)) and (select count(*) = 1 and min(id) = :'cp9'::bigint from public.chat_since(:'ch9', :'cp9b', now() - interval '1 hour')), 'chat (0309): the screen asks only for new and changed messages');
 select t.err($$select public.chat_post_edit($$ || :'cp9b' || $$, 'تعديل غيري')$$, 'كاتبها', 'chat (0309): one edits only one''s own message');
 -- a one-to-one stays between the two
@@ -15932,6 +15965,211 @@ delete from public.platform_admins where user_id = '00000000-0000-0000-0000-0000
 select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('inst_state','inst_due','inst_sync','inst_pay','inst_view','inst_card_paid')
   and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0314): the inner steps are closed');
 
+
+-- ===== 0317: workers' housing per project, site work permits =====
+reset role; select set_config('request.jwt.claim.sub', '', false); select set_config('request.jwt.claims', '', false);
+insert into auth.users(id, email) select ('00000000-0000-0000-0317-0000000000' || lpad(g::text, 2, '0'))::uuid, 's317-' || g || '@test' from generate_series(1, 6) g;
+\set q7o '00000000-0000-0000-0317-000000000001'
+\set q7h '00000000-0000-0000-0317-000000000002'
+\set q7m '00000000-0000-0000-0317-000000000003'
+\set q7w '00000000-0000-0000-0317-000000000004'
+\set q7x '00000000-0000-0000-0317-000000000005'
+\set q7b '00000000-0000-0000-0317-000000000006'
+select set_config('request.jwt.claim.sub', :'q7x', false); set role authenticated; select public.create_company('منشأة دخيلة 0317') as q7cx \gset
+reset role; select set_config('request.jwt.claim.sub', :'q7o', false); set role authenticated;
+select public.create_company('منشأة اختبار 0317', '300000000317003', '1010317000') as q7c \gset
+reset role;
+insert into public.branches(company_id, code, name) values (:'q7c', 'QA7', 'فرع الرياض 317') returning id as q7ba \gset
+insert into public.branches(company_id, code, name) values (:'q7c', 'QB7', 'فرع جدة 317') returning id as q7bb \gset
+insert into public.departments(company_id, name) values (:'q7c', 'إدارة المشاريع 317') returning id as q7d \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport, department_id, branch_id) values (:'q7c', 'M7', 'مدير المشروع 317', 'مهندس', '2021-01-01', 15000, 0, 0, :'q7d', :'q7ba') returning id as q7em \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport, department_id, branch_id) values (:'q7c', 'W1', 'عامل أول 317', 'عامل', '2023-01-01', 2000, 0, 0, :'q7d', :'q7ba') returning id as q7e1 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport, department_id, branch_id) values (:'q7c', 'W2', 'عامل ثان 317', 'عامل', '2023-01-01', 2000, 0, 0, :'q7d', :'q7bb') returning id as q7e2 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport, department_id, branch_id) values (:'q7c', 'W3', 'عامل ثالث 317', 'عامل', '2023-01-01', 2000, 0, 0, :'q7d', :'q7ba') returning id as q7e3 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport, department_id, branch_id) values (:'q7c', 'W4', 'عامل رابع 317', 'عامل', '2023-01-01', 2000, 0, 0, :'q7d', :'q7ba') returning id as q7e4 \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'q7c', :'q7h', 'hr', null), (:'q7c', :'q7m', 'employee', :'q7em'), (:'q7c', :'q7w', 'employee', :'q7e1');
+insert into public.members(company_id, user_id, role, branches, branch_strict) values (:'q7c', :'q7b', 'hr', array[:'q7bb']::uuid[], true);
+insert into public.parties(company_id, kind, name) values (:'q7c', 'customer', 'عميل المشاريع 317') returning id as q7cu \gset
+select set_config('request.jwt.claim.sub', :'q7o', false); set role authenticated;
+insert into public.projects(company_id, no, name, party_id, billing, contract_value, department_id, manager_id) values (:'q7c', 'P-317', 'برج الموقع 317', :'q7cu', 'fixed', 100000, :'q7d', :'q7em') returning id as q7p \gset
+insert into public.projects(company_id, no, name, party_id, billing, contract_value, department_id) values (:'q7c', 'Q-317', 'مستودع 317', :'q7cu', 'fixed', 50000, :'q7d') returning id as q7q \gset
+
+-- 1. housing per project: a shared unit (4 beds, 4,000) and a camp dedicated to P (2 beds, 3,000)
+reset role; select set_config('request.jwt.claim.sub', :'q7h', false); set role authenticated;
+insert into public.housing_units(company_id, name, beds, rent_month) values (:'q7c', 'سكن مشترك 317', 4, 4000) returning id as q7u1 \gset
+insert into public.housing_units(company_id, name, beds, rent_month, project_id) values (:'q7c', 'معسكر المشروع 317', 2, 3000, :'q7p') returning id as q7u2 \gset
+insert into public.housing_assignments(company_id, unit_id, employee_id, from_date, project_id) values (:'q7c', :'q7u1', :'q7e1', current_date - 10, :'q7p'), (:'q7c', :'q7u1', :'q7e2', current_date - 10, :'q7p'),
+  (:'q7c', :'q7u1', :'q7e3', current_date - 10, :'q7q'), (:'q7c', :'q7u2', :'q7e4', current_date - 10, null);
+select t.err($$insert into public.housing_assignments(company_id, unit_id, employee_id, from_date, to_date, project_id) values ('$$ || :'q7c' || $$', '$$ || :'q7u1' || $$', '$$ || :'q7em' || $$', current_date - 40, current_date - 30, gen_random_uuid())$$,
+  'لا يخص المنشأة', 'housing (0317): an assignment cannot point at another company''s project');
+select t.ok((select (x->>'workers')::int = 3 and (x->>'cost')::numeric = 5000
+   and (select (u->>'workers')::int = 2 and (u->>'cost')::numeric = 2000 from jsonb_array_elements(x->'units') u where u->>'id' = :'q7u1')
+   and (select (u->>'workers')::int = 1 and (u->>'cost')::numeric = 3000 and (u->>'dedicated')::boolean from jsonb_array_elements(x->'units') u where u->>'id' = :'q7u2')
+   from (select public.project_housing(:'q7p') x) z), 'housing (0317): the project''s workers per unit; shared rent per bed (2 of 4 beds = 2,000), its own camp in full (3,000)');
+select t.ok((select (x->>'workers')::int = 1 and (x->>'cost')::numeric = 1000 from (select public.project_housing(:'q7q') x) z),
+  'housing (0317): the other project bears its one bed in the shared unit and nothing of P''s camp');
+select t.ok((select (x->>'workers')::int = 0 from (select public.project_housing(:'q7p', current_date - 20) x) z), 'housing (0317): on a day before the assignments nobody is housed');
+reset role; select set_config('request.jwt.claim.sub', :'q7b', false); set role authenticated;
+select t.ok((select (x->>'workers')::int = 1 and (select (u->>'workers')::int = 1 from jsonb_array_elements(x->'units') u where u->>'id' = :'q7u1') from (select public.project_housing(:'q7p') x) z),
+  'housing (0317): HR limited to one branch counts only that branch''s workers');
+reset role; select set_config('request.jwt.claim.sub', :'q7m', false); set role authenticated;
+select t.ok((select (x->>'workers')::int = 3 and not (x::text ~ 'عامل') from (select public.project_housing(:'q7p') x) z), 'housing (0317): the project''s manager sees counts and cost, never names');
+select t.err($$select public.project_housing('$$ || :'q7q' || $$')$$, '42501|مصرح', 'housing (0317): a manager does not see another project''s housing');
+select t.ok((select count(*) = 0 from public.housing_assignments), 'housing (0317): the project manager still reads no housing records');
+reset role; select set_config('request.jwt.claim.sub', :'q7w', false); set role authenticated;
+select t.err($$select public.project_housing('$$ || :'q7p' || $$')$$, '42501|مصرح', 'housing (0317): closed to a plain employee');
+
+-- 2. site work permits
+reset role; select set_config('request.jwt.claim.sub', :'q7o', false); set role authenticated;
+select public.permit_type_save(:'q7c', '{"name":"أعمال ساخنة","checklist":["إزالة المواد القابلة للاشتعال","طفاية حريق في الموقع"," "]}') as q7t \gset
+select t.ok((select cardinality(checklist) = 2 from public.work_permit_types where id = :'q7t'), 'permits (0317): a company type with its precautions (blank lines dropped)');
+reset role; select set_config('request.jwt.claim.sub', :'q7m', false); set role authenticated;
+select public.permit_save(:'q7p', jsonb_build_object('type_id', :'q7t', 'area', 'الطابق الثاني', 'work', 'لحام', 'valid_from', now() - interval '1 hour', 'valid_to', now() + interval '8 hours')) as q7w1 \gset
+select t.ok((select status = 'draft' and no like 'PTW-%' and requested_by = :'q7em' and type_name = 'أعمال ساخنة' and jsonb_array_length(checklist) = 2 from public.work_permits where id = :'q7w1'),
+  'permits (0317): the project manager requests a permit; number, requester and the type''s checklist filled in');
+select t.err($$select public.permit_act('$$ || :'q7w1' || $$', 'approve')$$, 'طالب التصريح', 'permits (0317): the requester does not approve his own permit');
+select public.permit_save(:'q7p', jsonb_build_object('type_id', :'q7t', 'area', 'المدخل', 'requested_by', :'q7e1', 'valid_from', now(), 'valid_to', now() + interval '2 hours')) as q7w4 \gset
+select t.err($$select public.permit_act('$$ || :'q7w4' || $$', 'approve')$$, 'طالب التصريح', 'permits (0317): the manager who wrote a permit in a worker''s name does not approve it');
+select t.err($$select public.permit_act('$$ || :'q7w1' || $$', 'activate')$$, 'معتمد', 'permits (0317): no work starts on a draft');
+select t.err($$select public.permit_save('$$ || :'q7q' || $$', '{}')$$, '42501|مصرح', 'permits (0317): a manager cannot request on another project');
+reset role; select set_config('request.jwt.claim.sub', :'q7h', false); set role authenticated;
+select public.permit_save(:'q7p', jsonb_build_object('type_id', :'q7t', 'area', 'المستودع', 'valid_from', now(), 'valid_to', now() + interval '2 hours')) as q7w5 \gset
+select t.ok((select requested_by is null and created_by = :'q7h' from public.work_permits where id = :'q7w5'), 'permits (0317): an HR account with no employee record writes a permit');
+select t.err($$select public.permit_act('$$ || :'q7w5' || $$', 'approve')$$, 'طالب التصريح', 'permits (0317): ... and cannot approve its own permit');
+select public.permit_act(:'q7w1', 'approve') as q7st \gset
+select t.ok(:'q7st' = 'approved' and (select approved_at is not null and approved_name is not null from public.work_permits where id = :'q7w1'), 'permits (0317): the safety role (HR) approves');
+select t.err($$select public.permit_save('$$ || :'q7p' || $$', jsonb_build_object('id', '$$ || :'q7w1' || $$', 'type_id', '$$ || :'q7t' || $$', 'area', 'xx yy', 'valid_from', now(), 'valid_to', now() + interval '1 hour'))$$, 'مسودة', 'permits (0317): an approved permit is not edited');
+reset role; select set_config('request.jwt.claim.sub', :'q7m', false); set role authenticated;
+select t.err($$select public.permit_act('$$ || :'q7w1' || $$', 'activate')$$, 'الاحتياطات', 'permits (0317): work starts only with every precaution ticked');
+select public.permit_check(:'q7w1', 0, true); select public.permit_check(:'q7w1', 1, true);
+select t.err($$select public.permit_check('$$ || :'q7w1' || $$', 5, true)$$, 'غير موجود', 'permits (0317): no such precaution');
+select t.ok(public.permit_act(:'q7w1', 'activate') = 'active', 'permits (0317): the work starts once approved, in its period, with the precautions done');
+select t.err($$select public.permit_check('$$ || :'q7w1' || $$', 0, false)$$, 'بعد بدء العمل', 'permits (0317): precautions are fixed once work started');
+select public.permit_act(:'q7w1', 'close', 'انتهى اللحام') as q7st \gset
+select t.ok(:'q7st' = 'closed' and (select closed_at is not null from public.work_permits where id = :'q7w1'), 'permits (0317): closed');
+-- expired and rejected
+select public.permit_save(:'q7p', jsonb_build_object('type_id', :'q7t', 'area', 'الخزان', 'valid_from', now() - interval '3 hours', 'valid_to', now() + interval '1 hour')) as q7w2 \gset
+select public.permit_save(:'q7p', jsonb_build_object('type_id', :'q7t', 'area', 'السطح', 'valid_from', now(), 'valid_to', now() + interval '1 hour', 'checklist', jsonb_build_array('حزام أمان'))) as q7w3 \gset
+select t.ok((select jsonb_array_length(checklist) = 1 and checklist->0->>'item' = 'حزام أمان' from public.work_permits where id = :'q7w3'), 'permits (0317): the checklist can be the permit''s own');
+reset role; select set_config('request.jwt.claim.sub', :'q7h', false); set role authenticated;
+select public.permit_act(:'q7w2', 'approve');
+select t.err($$select public.permit_act('$$ || :'q7w3' || $$', 'reject')$$, 'سبب', 'permits (0317): a rejection needs a reason');
+select t.ok(public.permit_act(:'q7w3', 'reject', 'لا توجد نقاط تثبيت') = 'rejected', 'permits (0317): rejected with a reason');
+select t.err($$select public.permit_act('$$ || :'q7w3' || $$', 'approve')$$, 'حالة', 'permits (0317): a rejected permit stays rejected');
+reset role; update public.work_permits set valid_from = now() - interval '5 hours', valid_to = now() - interval '1 hour' where id = :'q7w2';
+select set_config('request.jwt.claim.sub', :'q7m', false); set role authenticated;
+select public.permit_check(:'q7w2', 0, true); select public.permit_check(:'q7w2', 1, true);
+select t.err($$select public.permit_act('$$ || :'q7w2' || $$', 'activate')$$, 'انتهت', 'permits (0317): an expired permit does not start work');
+select t.ok(public.permit_act(:'q7w2', 'close') = 'closed', 'permits (0317): an expired permit is closed');
+-- who reads
+select t.ok((select count(*) = 5 from public.work_permits) and (select count(*) = 1 from public.work_permit_types), 'permits (0317): the project manager reads his project''s permits and the types');
+reset role; select set_config('request.jwt.claim.sub', :'q7w', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.work_permits) and (select count(*) = 0 from public.work_permit_types), 'permits (0317): a plain employee reads none');
+select t.err($$select public.permit_save('$$ || :'q7p' || $$', '{}')$$, '42501|مصرح', 'permits (0317): a plain employee cannot request');
+reset role; select set_config('request.jwt.claim.sub', :'q7x', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.work_permits) and (select count(*) = 0 from public.work_permit_types where company_id = :'q7c'), 'permits (0317): another company reads nothing');
+select t.err(q, '42501|مصرح', 'permits (0317): closed to another company: ' || n) from (values
+  ('housing', $$select public.project_housing('$$ || :'q7p' || $$')$$), ('type', $$select public.permit_type_save('$$ || :'q7c' || $$', '{"name":"xxx"}')$$),
+  ('save', $$select public.permit_save('$$ || :'q7p' || $$', '{}')$$), ('check', $$select public.permit_check('$$ || :'q7w2' || $$', 0, true)$$),
+  ('act', $$select public.permit_act('$$ || :'q7w2' || $$', 'close')$$)) v(n, q);
+select t.err($$insert into public.work_permits(company_id, project_id, no, area, type_name, valid_from, valid_to) values ('$$ || :'q7cx' || $$', '$$ || :'q7p' || $$', 'X', 'xxx', 'x', now(), now() + interval '1 hour')$$, 'permission denied', 'permits (0317): written by their functions only');
+reset role;
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('ptw_safety','ptw_req_ok','ptw_who')
+  and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0317): the inner steps are closed');
+select t.ok((select count(*) = 2 from pg_trigger where tgname = 'a0_ro_guard' and tgrelid in ('public.work_permits'::regclass, 'public.work_permit_types'::regclass)), 'permits (0317): read-only guard on the new tables');
+
+-- ================= 0315: «جزئيا» group A (daily HR run, 9-box proposals, chat mentions in the bell) — outsiders and anonymous =================
+select set_config('request.jwt.claim.sub', '99999999-9999-9999-9999-999999999999', false); set role authenticated;
+select t.err($$select public.grid_set('$$ || :'cid' || $$', '$$ || :'e_emp' || $$', '2026', 1, 1, null)$$, '42501|مصرح', 'security (0315): an outsider cannot place or propose a 9-box');
+select t.err($$select public.grid_decide('$$ || :'gp1' || $$', true, null, null, null)$$, '42501|مصرح', 'security (0315): an outsider cannot decide a 9-box proposal');
+select t.ok((select count(*) = 0 from public.talent_grid_props), 'security (0315): an outsider reads no proposal');
+select t.ok(public.chat_mentions(:'cid') = '[]'::jsonb, 'security (0315): an outsider''s mentions are empty');
+select t.err($$select public.hr4_daily()$$, 'permission denied', 'security (0315): the daily HR run stays closed to the app');
+reset role; set role anon;
+select t.err($$select public.grid_decide('$$ || :'gp1' || $$', true, null, null, null)$$, 'permission denied', 'security (0315): nothing for an anonymous visitor');
+select t.err($$select count(*) from public.talent_grid_props$$, 'permission denied', 'security (0315): ... nor the proposals table');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select t.ok((public.hr4_daily() ? 'failed'), 'daily run (0315): hr4_daily reports applied and failed changes (the notify job prints counts only)');
+
+-- ================= 0316: attachments on books documents, input VAT needs the supplier's VAT number =================
+reset role;
+select id as si316 from public.sales_invoices where company_id = :'cid' and status = 'posted' order by created_at limit 1 \gset
+select id as pb316 from public.purchase_bills where company_id = :'cid' order by created_at limit 1 \gset
+select id as py316 from public.payments where company_id = :'cid' and direction = 'in' order by created_at limit 1 \gset
+select id as po316 from public.payments where company_id = :'cid' and direction = 'out' order by created_at limit 1 \gset
+select id as je316 from public.journal_entries where company_id = :'cid' order by created_at limit 1 \gset
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+insert into public.archive_docs(company_id, section, title, file_name, mime, size, data, doc_kind, doc_id) values (:'cid', 'sales', 'عقد البيع', 'a.pdf', 'application/pdf', 3, 'QUJD', 'sales_inv', :'si316') returning id as af316s \gset
+insert into public.archive_docs(company_id, section, title, file_name, mime, size, data, doc_kind, doc_id) values (:'cid', 'purch', 'محضر الاستلام', 'a.pdf', 'application/pdf', 3, 'QUJD', 'purch_bill', :'pb316') returning id as af316p \gset
+insert into public.archive_docs(company_id, section, title, file_name, mime, size, data, doc_kind, doc_id) values (:'cid', 'sales', 'إشعار التحويل', 'a.pdf', 'application/pdf', 3, 'QUJD', 'payment', :'py316') returning id as af316v \gset
+insert into public.archive_docs(company_id, section, title, file_name, mime, size, data, doc_kind, doc_id) values (:'cid', 'finance', 'مستند القيد', 'a.pdf', 'application/pdf', 3, 'QUJD', 'journal', :'je316') returning id as af316j \gset
+select t.ok((select count(*) = 4 from public.archive_docs where id in (:'af316s', :'af316p', :'af316v', :'af316j')), 'attachments (0316): a sales invoice, a supplier invoice, a voucher and a journal entry carry supporting files');
+select t.err($$insert into public.archive_docs(company_id, section, title, file_name, mime, size, data, doc_kind, doc_id) values ('$$ || :'cid' || $$', 'sales', 'خطأ', 'a.pdf', 'application/pdf', 3, 'QUJD', 'purch_bill', '$$ || :'pb316' || $$')$$, '42501|لا يخص', 'attachments (0316): a supplier invoice''s file goes with purchases or finance, not sales');
+select t.err($$insert into public.archive_docs(company_id, section, title, file_name, mime, size, data, doc_kind, doc_id) values ('$$ || :'cid' || $$', 'sales', 'دخيل', 'a.pdf', 'application/pdf', 3, 'QUJD', 'sales_inv', (select id from public.sales_invoices where company_id <> '$$ || :'cid' || $$' limit 1))$$, '42501|لا يخص', 'attachments (0316): never on another company''s invoice');
+select t.err($$insert into public.archive_docs(company_id, section, title, file_name, mime, size, data, doc_kind, doc_id) values ('$$ || :'cid' || $$', 'sales', 'خطأ', 'a.pdf', 'application/pdf', 3, 'QUJD', 'payment', '$$ || :'po316' || $$')$$, '42501|لا يخص', 'attachments (0316): a payment voucher''s file goes with purchases or finance, not sales');
+select t.err($$insert into public.archive_docs(company_id, section, title, file_name, mime, size, data, doc_kind, doc_id) values ('$$ || :'cid' || $$', 'purch', 'خطأ', 'a.pdf', 'application/pdf', 3, 'QUJD', 'payment', '$$ || :'py316' || $$')$$, '42501|لا يخص', 'attachments (0316): a receipt voucher''s file goes with sales or finance, not purchases');
+select t.err($$delete from public.archive_docs where id = '$$ || :'af316s' || $$'$$, 'لا تُحذف', 'attachments (0316): the owner cannot remove a posted invoice''s file');
+select t.err($$delete from public.archive_docs where id = '$$ || :'af316j' || $$'$$, 'لا تُحذف', 'attachments (0316): nor a journal entry''s');
+reset role;
+select t.err($$delete from public.archive_docs where id = '$$ || :'af316v' || $$'$$, 'لا تُحذف', 'attachments (0316): a voucher''s file stays even for a direct delete');
+insert into public.purchase_bill_files(company_id, bill_id, file_name, mime, size, data) values (:'cid', :'pb316', 'o.pdf', 'application/pdf', 3, 'QUJD') returning id as pbf316 \gset
+select t.err($$delete from public.purchase_bill_files where id = '$$ || :'pbf316' || $$'$$, 'لا تُحذف', 'attachments (0316): the supplier''s original invoice stays with the posted bill');
+select t.ok((select count(*) >= 4 from public.audit_log where entity = 'archive_docs' and entity_id in (:'af316s', :'af316p', :'af316v', :'af316j')), 'attachments (0316): each file added is in the audit trail');
+-- the files follow the document's branch and the voucher's direction: a sales member limited to branch A
+insert into public.branches(company_id, code, name) values (:'cid', 'A316', 'فرع 316 أ') returning id as b316a \gset
+insert into public.branches(company_id, code, name) values (:'cid', 'B316', 'فرع 316 ب') returning id as b316b \gset
+select coalesce(branch_id::text, '') as si316br from public.sales_invoices where id = :'si316' \gset
+select coalesce(branch_id::text, '') as py316br from public.payments where id = :'py316' \gset
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-00000000c316', 'sales0316@test.sa') on conflict do nothing;
+insert into public.members(company_id, user_id, role, branches) values (:'cid', '00000000-0000-0000-0000-00000000c316', 'accountant', array[:'b316a']::uuid[]);
+insert into public.member_perms(company_id, user_id, perm) values (:'cid', '00000000-0000-0000-0000-00000000c316', 'sales');
+set session_replication_role = replica;
+update public.sales_invoices set branch_id = :'b316b' where id = :'si316';
+update public.payments set branch_id = :'b316b' where id = :'py316';
+set session_replication_role = origin;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c316', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.archive_docs where id in (:'af316s', :'af316v')), 'attachments (0316): a member limited to branch A reads no file of a branch-B invoice or voucher');
+select t.err($$insert into public.archive_docs(company_id, section, title, file_name, mime, size, data, doc_kind, doc_id) values ('$$ || :'cid' || $$', 'sales', 'دخيل', 'a.pdf', 'application/pdf', 3, 'QUJD', 'sales_inv', '$$ || :'si316' || $$')$$, '42501|لا يخص|row-level', 'attachments (0316): ... nor adds one to it');
+select t.err($$insert into public.archive_docs(company_id, section, title, file_name, mime, size, data, doc_kind, doc_id) values ('$$ || :'cid' || $$', 'sales', 'دخيل', 'a.pdf', 'application/pdf', 3, 'QUJD', 'payment', '$$ || :'po316' || $$')$$, '42501|لا يخص|row-level', 'attachments (0316): a sales member cannot attach to a payment voucher');
+reset role;
+set session_replication_role = replica;
+update public.sales_invoices set branch_id = :'b316a' where id = :'si316';
+set session_replication_role = origin;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c316', false); set role authenticated;
+select t.ok((select count(*) = 1 from public.archive_docs where id = :'af316s'), 'attachments (0316): once the invoice is in his branch he reads its file');
+reset role;
+set session_replication_role = replica;
+update public.sales_invoices set branch_id = nullif(:'si316br', '')::uuid where id = :'si316';
+update public.payments set branch_id = nullif(:'py316br', '')::uuid where id = :'py316';
+set session_replication_role = origin;
+delete from public.member_perms where user_id = '00000000-0000-0000-0000-00000000c316';
+delete from public.members where user_id = '00000000-0000-0000-0000-00000000c316';
+insert into public.parties(company_id, kind, name) values (:'cid', 'supplier', 'مورد بلا رقم ضريبي 316') returning id as sn316 \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'cid', 'supplier', 'مورد مسجل 316', '300003160000173') returning id as sv316 \gset
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.post_purchase_bill_wh('$$ || :'cid' || $$', jsonb_build_object('party', '$$ || :'sn316' || $$', 'lines', jsonb_build_array(jsonb_build_object('account', '5300', 'qty', 1, 'price', 100, 'vat', 15))))$$, 'الرقم الضريبي للمورد', 'input VAT (0316): a purchase invoice with VAT needs the supplier''s VAT number');
+select t.err($$select public.post_purchase_bill('$$ || :'cid' || $$', jsonb_build_object('party', '$$ || :'sn316' || $$', 'lines', jsonb_build_array(jsonb_build_object('account', '5300', 'qty', 1, 'price', 100))))$$, 'الرقم الضريبي للمورد', 'input VAT (0316): the same on every path that books a purchase invoice');
+select t.ok((select prosrc like '%bill_vat_check(bid)%' from pg_proc where oid = 'public.po_bill(uuid, jsonb)'::regprocedure), 'input VAT (0316): a purchase order''s bill checks it too');
+select t.ok(public.post_purchase_bill_wh(:'cid', jsonb_build_object('party', :'sn316', 'lines', jsonb_build_array(jsonb_build_object('account', '5300', 'qty', 1, 'price', 100, 'vat', 0)))) is not null, 'input VAT (0316): without a VAT number the invoice is recorded with no VAT to recover');
+reset role;
+insert into public.parties(company_id, kind, name, country) values (:'cid', 'supplier', 'مورد خارجي 316', 'AE') returning id as sf316 \gset
+select t.ok(public.supplier_vat_ok(:'sf316') and not public.supplier_vat_ok(:'sn316'), 'input VAT (0316): a foreign supplier (AE) is exempt, a Saudi one without a number is not');
+set session_replication_role = replica;
+update public.parties set country = 'KSA' where id = :'sf316';
+select t.ok(not public.supplier_vat_ok(:'sf316'), 'input VAT (0316): country «KSA» counts as Saudi');
+update public.parties set country = 'السعودية' where id = :'sf316';
+select t.ok(not public.supplier_vat_ok(:'sf316'), 'input VAT (0316): country «السعودية» counts as Saudi');
+update public.parties set country = ' sa ' where id = :'sf316';
+select t.ok(not public.supplier_vat_ok(:'sf316'), 'input VAT (0316): « sa » counts as Saudi');
+update public.parties set country = 'AE' where id = :'sf316';
+set session_replication_role = origin;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.post_purchase_bill_wh(:'cid', jsonb_build_object('party', :'sv316', 'lines', jsonb_build_array(jsonb_build_object('account', '5300', 'qty', 1, 'price', 100, 'vat', 15)))) as pbv316 \gset
+select t.ok((select vat = 15 from public.purchase_bills where id = :'pbv316'), 'input VAT (0316): a registered supplier''s VAT is recovered');
+reset role;
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('supplier_vat_ok','bill_vat_check','posted_doc_files_keep','so_address_trg')
+  and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0316): the inner steps are closed');
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

@@ -85,10 +85,12 @@ function prjFormGet(f, d) {
   const wd = $$('[data-wd]:checked', d).map(x => +x.dataset.wd);
   return { department_id: blank(f.department_id), scope_rag: blank(f.scope_rag), scope_note: blank(f.scope_note), work_days: wd.length ? wd : null, rd: !!f.rd, rd_dev_from: blank(f.rd_dev_from) };
 }
-const prjTabsX = p => [['budget', 'الموازنة حسب البند'], ['links', 'السلامة والملكية الفكرية'], ['close', p.closed_at ? 'الإغلاق (مغلق)' : 'الإغلاق والدروس']];
+const prjTabsX = p => [['budget', 'الموازنة حسب البند'], ['links', 'السلامة والملكية الفكرية'], ['permits', 'تصاريح العمل في الموقع'], ['housing', 'سكن العمال'], ['close', p.closed_at ? 'الإغلاق (مغلق)' : 'الإغلاق والدروس']];
 async function prjTabX(tab, body, p) {
   if (tab === 'budget') return prjBudgetTab(body, p);
   if (tab === 'links') return prjLinksTab(body, p);
+  if (tab === 'permits') return prjPermitsTab(body, p);   // 0317 (sitework.js)
+  if (tab === 'housing') return prjHousingTab(body, p);
   if (tab === 'close') return prjCloseTab(body, p);
   return false;
 }

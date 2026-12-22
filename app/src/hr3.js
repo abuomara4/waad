@@ -63,13 +63,26 @@ async function rvManager(page) {
 const NB = { '3-3': ['نجم المستقبل', 'جهّزه للترقية والإحلال'], '2-3': ['إمكانات عالية', 'حدّد له تحديات أكبر'], '1-3': ['إمكانات غير مستغلة', 'افهم سبب ضعف الأداء ووجّهه'],
   '3-2': ['أداء عالٍ', 'وسّع مسؤولياته تدريجيا'], '2-2': ['ركيزة أساسية', 'حافظ عليه وطوّره'], '1-2': ['أداء غير ثابت', 'خطة تحسين ومتابعة'],
   '3-1': ['محترف موثوق', 'قدّره واستفد من خبرته'], '2-1': ['مساهم ثابت', 'حافظ على أدائه'], '1-1': ['يحتاج مراجعة', 'خطة تحسين أداء واضحة'] };
+const GP_ST = { approved: ['اعتمدتها الموارد البشرية', 'ok'], adjusted: ['عدّلتها الموارد البشرية', 'info'], rejected: ['رفضتها الموارد البشرية', 'bad'] };
+// 0315 bell: HR sees the managers' proposals waiting; a manager sees HR's decision on his proposals for two weeks
+async function gridNotifs(add, safe) {
+  if (isHR() || has('owner', 'admin')) { const w = await safe(db.get('talent_grid_props', { company_id: 'eq.' + S.cid, status: 'eq.pending', select: 'id,employee_id,period', order: 'period.desc' }));
+    const l = (w || []).filter(x => x.employee_id !== S.emp); if (l.length) add(l.length + ' ' + tr('اقتراحات مصفوفة المواهب بانتظار اعتمادك'), '#/ninebox?y=' + l[0].period, { hot: 1 }); return; }
+  if (!S.emp || !isMgr()) return;
+  const d = await safe(db.get('talent_grid_props', { company_id: 'eq.' + S.cid, proposed_by: 'eq.' + S.session.user.id, status: 'neq.pending', decided_at: 'gte.' + new Date(Date.now() - 14 * 864e5).toISOString(), select: 'status,period,decided_at' }));
+  (d || []).forEach(x => add(tr('مصفوفة المواهب') + ' ' + x.period + ': ' + tr((GP_ST[x.status] || ['تم البت'])[0]), '#/ninebox?y=' + x.period, { at: x.decided_at, ok: x.status !== 'rejected' }));
+}
 VIEWS['#/ninebox'] = async (page, arg, q) => {
   const hr = isHR() || has('owner', 'admin');
   if (!hr && !isMgr() && !S.emp) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const per = (q && q.get('y')) || today().slice(0, 4);
-  const [rows, em] = await Promise.all([db.get('talent_grid', { company_id: 'eq.' + S.cid, period: 'eq.' + per }), employeesMap(true)]);
+  const [rows, em, props] = await Promise.all([db.get('talent_grid', { company_id: 'eq.' + S.cid, period: 'eq.' + per }), employeesMap(true),
+    db.get('talent_grid_props', { company_id: 'eq.' + S.cid, period: 'eq.' + per, order: 'proposed_at.desc' }).catch(() => [])]);   // 0315: a manager's placement waits for HR
   const emps = Object.values(em).filter(e => (!e.end_date || e.end_date >= today()) && (hr || (e.manager_id === S.emp && e.id !== S.emp)));
   const at = {}; rows.forEach(r => at[r.employee_id] = r);
+  const pend = {}, last = {}; props.forEach(x => { if (x.status === 'pending') pend[x.employee_id] = x; else if (!last[x.employee_id]) last[x.employee_id] = x; });
+  const boxName = (p, o) => esc(tr(NB[p + '-' + o][0]));
+  const waitList = hr ? props.filter(x => x.status === 'pending' && x.employee_id !== S.emp) : [];
   const cell = (p, o) => { const k = p + '-' + o, ins = rows.filter(r => r.performance === p && r.potential === o);
     return `<div class="nbc nb${k}"><div class="small"><b>${esc(tr(NB[k][0]))}</b> <span class="num muted">(${ins.length})</span></div><div class="small muted">${esc(tr(NB[k][1]))}</div>
       <div style="margin-top:6px">${ins.map(r => `<span class="badge" data-nt>${esc((em[r.employee_id] || {}).full_name || '')}</span>`).join(' ')}</div></div>`; };
@@ -80,13 +93,31 @@ VIEWS['#/ninebox'] = async (page, arg, q) => {
       <form id="nbf" class="row" style="gap:6px"><input type="number" name="y" min="2020" max="2100" value="${esc(per)}" style="width:100px" aria-label="${esc(tr('السنة'))}"><button class="btn">${esc(tr('عرض'))}</button></form></div>
     <div class="card"><div class="nbg">${[3, 2, 1].map(o => `<div class="nbax">${esc(tr(['', 'إمكانات منخفضة', 'إمكانات متوسطة', 'إمكانات عالية'][o]))}</div>${[1, 2, 3].map(p => cell(p, o)).join('')}`).join('')}
       <div></div>${['أداء منخفض', 'أداء متوسط', 'أداء عالٍ'].map(t => `<div class="c small muted">${esc(tr(t))}</div>`).join('')}</div></div>
-    <div class="card"><h2>${esc(tr('الموظفون'))}</h2>${tbl([{ t: 'الموظف', h: e => `<span data-nt>${esc(e.full_name)}</span><div class="small muted">${esc(e.job_title || '')}</div>` },
-      { t: 'المربع', h: e => at[e.id] ? esc(tr(NB[at[e.id].performance + '-' + at[e.id].potential][0])) : '<span class="muted">—</span>' }, { t: 'ملاحظة', h: e => `<span class="small" data-nt>${esc((at[e.id] || {}).note || '')}</span>` }], emps, { onRow: true, empty: 'لا يوجد موظفون' })}</div>`;
+    ${waitList.length ? `<div class="card" id="nbw"><h2>${esc(tr('اقتراحات المديرين بانتظار اعتمادك'))} <span class="badge wait num">${waitList.length}</span></h2><p class="muted small" style="margin-top:0">${esc(tr('يقترح المدير المباشر مربع كل موظف في فريقه، ولا يدخل المصفوفة حتى تعتمده الموارد البشرية كما هو أو بعد تعديله.'))}</p>
+      ${tbl([{ t: 'الموظف', h: x => `<span data-nt>${esc((em[x.employee_id] || {}).full_name || '')}</span>` }, { t: 'المقترح', h: x => boxName(x.performance, x.potential) },
+        { t: 'الحالي', h: x => at[x.employee_id] ? boxName(at[x.employee_id].performance, at[x.employee_id].potential) : '<span class="muted">—</span>' },
+        { t: 'ملاحظة المدير', h: x => `<span class="small" data-nt>${esc(x.note || '')}</span>` },
+        { t: '', h: x => `<span class="row" style="gap:4px;flex-wrap:wrap"><button type="button" class="btn sm pri" data-gpa="${x.id}">${esc(tr('اعتماد'))}</button><button type="button" class="btn sm" data-gpe="${x.id}">${esc(tr('تعديل واعتماد'))}</button><button type="button" class="btn sm" data-gpr="${x.id}">${esc(tr('رفض'))}</button></span>` }], waitList)}</div>` : ''}
+    <div class="card" id="nbe"><h2>${esc(tr('الموظفون'))}</h2>${tbl([{ t: 'الموظف', h: e => `<span data-nt>${esc(e.full_name)}</span><div class="small muted">${esc(e.job_title || '')}</div>` },
+      { t: 'المربع', h: e => (at[e.id] ? boxName(at[e.id].performance, at[e.id].potential) : '<span class="muted">—</span>')
+          + (pend[e.id] ? `<div class="small"><span class="badge wait">${esc(tr('بانتظار اعتماد الموارد البشرية'))}</span> ${esc(tr('المقترح'))}: ${boxName(pend[e.id].performance, pend[e.id].potential)}</div>`
+            : !hr && last[e.id] && GP_ST[last[e.id].status] ? `<div class="small"><span class="badge ${GP_ST[last[e.id].status][1]}">${esc(tr(GP_ST[last[e.id].status][0]))}</span>${last[e.id].decision_note ? ` <span data-nt>${esc(last[e.id].decision_note)}</span>` : ''}</div>` : '') },
+      { t: 'ملاحظة', h: e => `<span class="small" data-nt>${esc((at[e.id] || {}).note || '')}</span>` }], emps, { onRow: true, empty: 'لا يوجد موظفون' })}</div>`;
   $('#nbf', page).onsubmit = ev => { ev.preventDefault(); location.hash = '#/ninebox?y=' + formData(ev.target).y; };
   const lv = (n, v) => `<select name="${n}">${[[1, 'منخفض'], [2, 'متوسط'], [3, 'عالٍ']].map(([k, t]) => opt(k, tr(t), v || 2)).join('')}</select>`;
-  bindRows(page, emps, e => { const r = at[e.id] || {};
-    modal(tr('تحديد المربع') + ' · ' + e.full_name, `<div class="fg">${field('الأداء', lv('p', r.performance))}${field('الإمكانات', lv('o', r.potential))}${field('ملاحظة', inp('n', r.note || '', 'maxlength="500"'), 'wide')}</div>`,
-      { onOk: async f => { await db.rpc('grid_set', { p_company: S.cid, p_emp: e.id, p_period: per, p_perf: +f.p, p_pot: +f.o, p_note: f.n || null }); route(); } }); });
+  // HR's decision on a manager's proposal: as proposed, adjusted, or rejected with a reason the manager sees
+  const gp = id => props.find(x => x.id === id), decide = async (x, ok, f) => { const st = await db.rpc('grid_decide', { p_id: x.id, p_ok: ok, p_perf: f && f.p ? +f.p : null, p_pot: f && f.o ? +f.o : null, p_note: (f && f.n) || null });
+    toast(tr(GP_ST[st] ? GP_ST[st][0] : 'تم الحفظ')); route(); };
+  $$('[data-gpa]', page).forEach(b => b.onclick = () => busy(b, async () => { try { await decide(gp(b.dataset.gpa), true); } catch (er) { toast(er.message); } }));
+  $$('[data-gpe]', page).forEach(b => b.onclick = () => { const x = gp(b.dataset.gpe);
+    modal(tr('تعديل واعتماد') + ' · ' + ((em[x.employee_id] || {}).full_name || ''), `<div class="fg">${field('الأداء', lv('p', x.performance))}${field('الإمكانات', lv('o', x.potential))}${field('ملاحظة', inp('n', x.note || '', 'maxlength="500"'), 'wide')}</div>`,
+      { onOk: f => decide(x, true, f) }); });
+  $$('[data-gpr]', page).forEach(b => b.onclick = () => { const x = gp(b.dataset.gpr);
+    modal(tr('رفض الاقتراح') + ' · ' + ((em[x.employee_id] || {}).full_name || ''), `<div class="fg">${field('السبب (يراه المدير)', inp('n', '', 'maxlength="500"'), 'wide')}</div>`, { ok: 'رفض', onOk: f => decide(x, false, f) }); });
+  bindRows($('#nbe', page), emps, e => { const r = pend[e.id] || at[e.id] || {};
+    modal(tr('تحديد المربع') + ' · ' + e.full_name, `<div class="fg">${field('الأداء', lv('p', r.performance))}${field('الإمكانات', lv('o', r.potential))}${field('ملاحظة', inp('n', r.note || '', 'maxlength="500"'), 'wide')}</div>
+      ${hr ? '' : `<p class="muted small">${esc(tr('يصل اقتراحك للموارد البشرية، ولا يدخل المصفوفة حتى تعتمده.'))}</p>`}`,
+      { onOk: async f => { await db.rpc('grid_set', { p_company: S.cid, p_emp: e.id, p_period: per, p_perf: +f.p, p_pot: +f.o, p_note: f.n || null }); if (!hr) toast(tr('أُرسل للموارد البشرية للاعتماد')); route(); } }); });
 };
 
 /* ----- 3. career paths ----- */

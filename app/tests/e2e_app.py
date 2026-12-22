@@ -249,7 +249,7 @@ with sync_playwright() as pw:
     t = o.inner_text('#er'); ok('م77' in t and 'م111' in t and 'م88' in t, 'EOS settlement from employee data incl. Art. 77 compensation and leave balance')
     # ---------- finance ----------
     go(o, '#/parties/customer'); o.click('#np'); o.fill('#dlg input[name=name]', 'مؤسسة النخبة'); o.fill('#dlg input[name=vat_no]', '311111111111113'); modal_ok(o)
-    go(o, '#/parties/supplier'); o.click('#np'); o.fill('#dlg input[name=name]', 'شركة التوريدات'); modal_ok(o)
+    go(o, '#/parties/supplier'); o.click('#np'); o.fill('#dlg input[name=name]', 'شركة التوريدات'); o.fill('#dlg input[name=vat_no]', '310000000000013'); modal_ok(o)   # 0316: input VAT needs the supplier's VAT number
     go(o, '#/items'); o.click('#ni'); o.fill('#dlg input[name=name]', 'طابعة ليزر'); o.fill('#dlg input[name=sale_price]', '250'); modal_ok(o)
     go(o, '#/purchases/new'); o.select_option('#lb tr:nth-child(1) select[data-f=what]', label='IT-001 · طابعة ليزر')
     o.fill('#lb tr:nth-child(1) input[data-f=qty]', '10'); o.fill('#lb tr:nth-child(1) input[data-f=price]', '100'); o.fill('#df input[name=ref]', 'S-77')
@@ -916,6 +916,8 @@ with sync_playwright() as pw:
     go(o, '#/porders/' + po1); o.wait_for_selector('text=المطابقة الثلاثية'); ok('مستلم ولم يُفوتر بعد' in o.inner_text('#page') or 'متطابق' in o.inner_text('#page'), 'PO page: three-way match per line (ordered / received / billed / prices)')
     bill1 = sql("select id from purchase_bills where supplier_ref = 'SUP-9001'")
     go(o, '#/purchases/' + bill1); o.wait_for_selector('#pbfb label'); ok('فاتورة المورد الأصلية' in o.inner_text('#page'), 'purchase bill: a place for the supplier\'s original invoice file')
+    o.wait_for_selector('#dcff label'); ok('مستندات مؤيدة' in o.inner_text('#page'), 'purchase bill (0316): supporting documents beside the supplier\'s invoice')
+    go(o, '#/payments'); o.wait_for_selector('#page tbody tr'); o.locator('#page tbody tr').first.click(); o.wait_for_selector('#dlg #pyf'); ok(o.locator('#dlg #pyf').count() == 1, 'vouchers (0316): a voucher opens with its supporting documents'); o.click('#mx'); o.wait_for_timeout(200)
     go(o, '#/supinbox'); o.wait_for_selector('#sinew'); o.click('#sinew'); o.wait_for_selector('#dlg select[name=p]')
     o.select_option('#dlg select[name=p]', index=1); o.fill('#dlg input[name=ref]', 'SUP-9002'); o.fill('#dlg input[name=a]', '230'); o.set_input_files('#sif', LOGO); modal_ok(o); o.wait_for_timeout(500)
     ok(sql("select status || ':' || (select count(*) from supplier_inbox_files f where f.inbox_id = i.id) from supplier_inbox i where supplier_ref = 'SUP-9002'") == 'new:1', 'supplier invoices: recorded with its file, waiting for finance')
@@ -1363,6 +1365,10 @@ with sync_playwright() as pw:
     ok(o.locator('[data-pacc]').count() >= 1 and 'ماذا يرى كل دور' in o.inner_text('#page'), 'permissions page: every user with an edit button, and what each role sees')
     o.locator('input[data-r=accountant][data-p=vat]').check(); o.wait_for_timeout(400)
     ok(sql("select count(*) from finance_permissions where role='accountant' and perm='vat'") == '1', 'permissions page: a role permission is toggled by department')
+    with o.expect_download() as dl_pm: o.click('#pxl')
+    pmp = os.path.join(tempfile.mkdtemp(), 'p.xlsx'); dl_pm.value.save_as(pmp); pmb = openpyxl.load_workbook(pmp)
+    pmr = [[c.value for c in r] for r in pmb.worksheets[0].iter_rows()]
+    ok(len(pmb.worksheets) == 3 and any('✓' in [str(v) for v in r] for r in pmr), 'permissions (0315): the matrix exports to Excel — job permissions (as ticked), each person, what each role sees')
     # HR-section permissions for other jobs, view only, and a deputy for HR (0112)
     ok(o.locator('input[data-r=hr]').count() == 0 and o.locator('input[data-r=employee][data-p=hr_emp]').count() == 1, 'permissions page: HR is fixed with everything; the HR section is grantable to other jobs')
     o.locator('input[data-r=employee][data-p=hr_emp]').check(); o.wait_for_timeout(400)
@@ -1592,6 +1598,14 @@ with sync_playwright() as pw:
     go(o, '#/ninebox'); o.wait_for_selector('.nbg'); o.locator('#page tbody tr', has_text='محمد العتيبي').click(); o.wait_for_selector('#dlg[open] select[name=p]')
     o.select_option('#dlg select[name=p]', '3'); o.select_option('#dlg select[name=o]', '3'); modal_ok(o); o.wait_for_selector('.nb3-3 .badge')
     ok('محمد العتيبي' in o.inner_text('.nb3-3'), 'nine-box: HR places an employee in «future star»')
+    # 0315: the direct manager's placement is a proposal; HR approves it
+    go(m, '#/ninebox'); m.wait_for_selector('.nbg'); m.locator('#nbe tbody tr', has_text='محمد العتيبي').click(); m.wait_for_selector('#dlg[open] select[name=p]')
+    m.select_option('#dlg select[name=p]', '2'); m.select_option('#dlg select[name=o]', '2'); modal_ok(m); m.wait_for_selector('#nbe .badge.wait')
+    ok(sql("select count(*) from talent_grid_props where status = 'pending'") == '1' and 'محمد العتيبي' in m.inner_text('.nb3-3') and 'بانتظار اعتماد الموارد البشرية' in m.inner_text('#nbe'),
+       'nine-box (0315): the manager\'s placement waits for HR («بانتظار اعتماد الموارد البشرية»), the grid keeps HR\'s box')
+    # o is still on #/ninebox: the same hash fires no hashchange, so leave first
+    go(o, '#/home'); go(o, '#/ninebox'); o.wait_for_selector('#nbw [data-gpa]'); o.click('#nbw [data-gpa]'); o.wait_for_selector('.nb2-2 .badge')
+    ok(sql("select status from talent_grid_props order by proposed_at desc limit 1") == 'approved' and 'محمد العتيبي' in o.inner_text('.nb2-2'), 'nine-box (0315): HR approves the manager\'s proposal and it enters the grid')
     go(o, '#/courses'); o.wait_for_selector('#crn'); o.click('#crn'); o.wait_for_selector('#dlg[open] input[name=t]'); o.fill('#dlg input[name=t]', 'السلامة في المستودع'); o.fill('#dlg textarea[name=s]', 'ارتدِ الخوذة دائما'); modal_ok(o)
     o.wait_for_selector('[data-crq]'); o.click('[data-crq]'); o.wait_for_selector('#dlg[open] [data-qq]'); o.fill('#dlg [data-qq]', 'ماذا ترتدي في المستودع؟'); o.fill('#dlg [data-qo="0"]', 'الخوذة'); o.fill('#dlg [data-qo="1"]', 'لا شيء')
     o.check('#dlg input[name=qa0][value="0"]'); modal_ok(o); o.click('[data-cra]'); o.wait_for_selector('#dlg[open] #crall'); o.check('#crall'); modal_ok(o); o.wait_for_timeout(500)
@@ -1703,6 +1717,14 @@ with sync_playwright() as pw:
     o.wait_for_selector('#dlg', state='hidden'); o.wait_for_timeout(600); o.locator('#page tbody tr', has_text='عقد صيانة المكيفات').click(); o.wait_for_selector('#dlg[open] #agr'); o.click('#agr'); o.wait_for_selector('#dlg[open]:has-text("تجديد العقد")'); o.click('#mok'); o.wait_for_timeout(1500)
     ok(sql("select ((end_date - start_date) >= 300 and start_date > current_date)::text from agreements where title = 'عقد صيانة المكيفات'") == 'true', 'contracts: renewal starts the day after the end for the same term')
     sqlx("update recurring_invoices set active = false where id in (select recurring_id from agreements where title = 'عقد صيانة المكيفات')"); sqlx("delete from agreements where title = 'عقد صيانة المكيفات'")
+    # 0309/0315: a supplier service contract never reviewed is listed under «تقييمات مستحقة»; «قيّم» opens the review
+    ag_s = sql("select id from parties where kind = 'supplier' order by created_at limit 1")
+    if ag_s:
+        sqlx("insert into agreements(company_id, direction, party_id, title, kind, status, start_date) select company_id, 'purchase', id, 'عقد نظافة المكتب', 'service', 'active', current_date - 120 from parties where id = '%s'" % ag_s)
+        go(o, '#/home'); go(o, '#/agreements'); o.wait_for_selector('#agrd [data-agrv]')   # o is still on #/agreements: leave first so the page redraws
+        ok('عقد نظافة المكتب' in o.inner_text('#agrd'), 'contracts (0315): a provider contract with no review is listed as due')
+        o.locator('#agrd tr', has_text='عقد نظافة المكتب').locator('[data-agrv]').click(); o.wait_for_selector('#dlg[open] #slrn'); ok(True, 'contracts (0315): «قيّم» opens the service levels and review')
+        o.keyboard.press('Escape'); sqlx("delete from agreements where title = 'عقد نظافة المكتب'")
     go(o, '#/parties/customer'); o.wait_for_selector('#page tbody tr'); ok(o.locator('.lsq').count() == (1 if o.locator('#page tbody tr').count() >= 8 else 0), 'long lists get a quick search box')
     # the owner's home dashboard, forms inside each section, finance right under HR in the menu
     go(o, '#/home'); o.wait_for_selector('#odash .ansec', timeout=20000)
@@ -2346,7 +2368,7 @@ with sync_playwright() as pw:
                 o.click('#mx')
             ok(not bad, 'phone: the finance and project forms fit the screen ' + str(bad))
     o.evaluate("localStorage.setItem('waad.lang', JSON.stringify('ar'))"); o.set_viewport_size({'width': 1280, 'height': 900}); o.reload(); o.wait_for_selector('#nav')
-    sqlx("insert into parties(company_id, kind, name) select id, 'supplier', 'مورد العروض الثاني' from companies where name='شركة وعد التجريبية'")
+    sqlx("insert into parties(company_id, kind, name, vat_no) select id, 'supplier', 'مورد العروض الثاني', '310000000023493' from companies where name='شركة وعد التجريبية'")
     go(o, '#/rfq/new'); o.wait_for_selector('#rf'); o.fill('#rf input[name=title]', 'توريد طابعات للفرع'); o.select_option('#lb tr:nth-child(1) select[data-f=what]', label='IT-001 · طابعة ليزر'); o.fill('#lb tr:nth-child(1) input[data-f=qty]', '3')
     o.click('#rs'); o.wait_for_selector('#nq'); ok('RFQ-' in o.inner_text('#page'), 'request for quotations saved')
     o.click('#nq'); o.select_option('#dlg select[name=party]', label='شركة التوريدات'); o.fill('#dlg input[name^=p_]', '95'); modal_ok(o); o.wait_for_timeout(500)
@@ -2670,6 +2692,19 @@ with sync_playwright() as pw:
     go(o, '#/housing'); o.wait_for_selector('#hun'); o.click('#hun'); o.wait_for_selector('#dlg[open] input[name=name]'); o.fill('#dlg input[name=name]', 'سكن الاختبار'); o.fill('#dlg input[name=beds]', '6'); modal_ok(o); o.wait_for_timeout(700)
     o.locator('#page tr[data-row]').first.click(); o.wait_for_selector('#dlg[open] #hae'); o.select_option('#hae', index=1); o.click('#has'); o.wait_for_timeout(900)
     ok(sql(f"select count(*) from housing_assignments a join housing_units u on u.id = a.unit_id where u.company_id='{cid}' and u.name='سكن الاختبار'") == '1', 'housing: an employee housed from the screen')
+    # 0317: housing per project and site work permits on the project page
+    sqlx(f"update housing_assignments set project_id = '{prj}' where unit_id in (select id from housing_units where company_id='{cid}' and name='سكن الاختبار')")
+    go(o, f'#/projects/{prj}?t=housing'); o.wait_for_function("() => document.querySelector('#pbody') && document.querySelector('#pbody').innerText.includes('سكن الاختبار')", timeout=10000)
+    ok(True, 'housing (0317): the project page shows where its workers are housed')
+    go(o, f'#/projects/{prj}?t=permits'); o.wait_for_selector('#ptwn'); o.click('#ptwt'); o.wait_for_selector('#dlg[open] #ptys'); o.click('#ptys'); o.wait_for_timeout(1500)
+    ok(sql(f"select count(*) from work_permit_types where company_id='{cid}'") == '4', 'permits (0317): the suggested types added in one step')
+    o.wait_for_selector('#ptwn'); o.click('#ptwn'); o.wait_for_selector('#dlg[open] input[name=area]'); o.fill('#dlg input[name=area]', 'الطابق الثاني'); modal_ok(o); o.wait_for_timeout(900)
+    ok(sql(f"select count(*) from work_permits where project_id='{prj}' and status='draft' and jsonb_array_length(checklist) = 4") == '1', 'permits (0317): a permit requested from the project page with its type\'s precautions')
+    o.locator('#pbody tr[data-row]').first.click(); o.wait_for_selector('#dlg[open] #ptwa'); r = o.evaluate(A11Y); ok(r == '', 'accessibility: the permit dialog\'s controls are named' + (' · ' + r if r else ''))
+    o.click('#ptwa'); o.wait_for_timeout(900)
+    ok(sql(f"select status from work_permits where project_id='{prj}'") == 'approved', 'permits (0317): approved by the owner from the permit')
+    for h in ['#/permits', '#/safety', '#/housing']:
+        go(o, h); o.wait_for_timeout(900); r = o.evaluate(A11Y); ok(r == '' and not o.locator('#page .err').count(), 'permits and housing (0317): screen opens, controls named · ' + h + (' · ' + r if r else ''))
     ok(len(o.errors) == nerr, 'all-in-one screens: no page errors · ' + '; '.join(o.errors[nerr:])[:300])
     # ---------- review gaps (0207): barcode labels, gift cards, workplace safety, internal audit ----------
     nerr = len(o.errors)
@@ -3289,7 +3324,7 @@ with sync_playwright() as pw:
     c7 = sql("select id from public.companies where name = 'منشأة الحوكمة 0307'"); u7 = sql("select user_id from public.members where company_id = '%s'" % c7)
     sqlx("insert into public.employees(company_id, emp_no, full_name, hire_date, basic, housing, transport) values ('%s','G1','مالك 307','2024-01-01',9000,0,0)" % c7)
     sqlx("update public.members set employee_id = (select id from public.employees where company_id = '%s' limit 1) where company_id = '%s'" % (c7, c7))
-    sqlx("insert into public.parties(company_id, kind, name) values ('%s','supplier','مورد 307')" % c7)
+    sqlx("insert into public.parties(company_id, kind, name, vat_no) values ('%s','supplier','مورد 307','310000000032923')" % c7)
     g7.reload(); g7.wait_for_selector('#nav', timeout=20000)
     sqlx("insert into public.gov_bodies(company_id, name, kind) values ('%s','مجلس 307','board')" % c7); b7 = sql("select id from public.gov_bodies where company_id = '%s'" % c7)
     sqlx("insert into public.gov_members(body_id, company_id, name, role, user_id) values ('%s','%s','رئيس 307','chair','%s')" % (b7, c7, u7)); sqlx("insert into public.gov_members(body_id, company_id, name, role) values ('%s','%s','عضو خارجي 307','member')" % (b7, c7))
@@ -3397,7 +3432,7 @@ with sync_playwright() as pw:
     sqlx("insert into public.warehouses(company_id, code, name, is_default) values ('%s','MAIN','المستودع الرئيسي',true) on conflict (company_id, code) do update set is_default = true" % c8); sqlx("insert into public.warehouses(company_id, code, name) values ('%s','B2','مستودع الفرع')" % c8)
     w8 = sql("select id from public.warehouses where company_id = '%s' and is_default" % c8); w9 = sql("select id from public.warehouses where company_id = '%s' and code = 'B2'" % c8)
     sqlx("insert into public.currencies(company_id, code, name, rate) values ('%s','USD','دولار أمريكي',3.75) on conflict (company_id, code) do nothing" % c8)
-    sqlx("insert into public.parties(company_id, kind, name, country) values ('%s','supplier','مورد الصين 308','CN'),('%s','supplier','مورد المواد 308','SA')" % (c8, c8)); sqlx("insert into public.parties(company_id, kind, name, phone, city) values ('%s','customer','موزع الشمال 308','0555000308','الرياض')" % c8)
+    sqlx("insert into public.parties(company_id, kind, name, country, vat_no) values ('%s','supplier','مورد الصين 308','CN',null),('%s','supplier','مورد المواد 308','SA','310000000034003')" % (c8, c8)); sqlx("insert into public.parties(company_id, kind, name, phone, city) values ('%s','customer','موزع الشمال 308','0555000308','الرياض')" % c8)
     sqlx("insert into public.items(company_id, code, name, type, unit, sale_price, barcode) values ('%s','GLS-1','كأس زجاج','stock','حبة',12,'6281000000014')" % c8); sqlx("insert into public.items(company_id, code, name, type, unit, track_expiry) values ('%s','FLR-1','دقيق','stock','كجم',true)" % c8)
     sqlx("insert into public.items(company_id, code, name, type, unit, sale_price, track_expiry, shelf_days) values ('%s','CKE-1','كعك','stock','كرتون',40,true,90)" % c8); sqlx("insert into public.items(company_id, code, name, type, unit) values ('%s','CLN-1','نظافة شهرية','service','شهر')" % c8)
     it8 = {k: sql("select id from public.items where company_id = '%s' and code = '%s'" % (c8, k)) for k in ('GLS-1', 'FLR-1', 'CKE-1', 'CLN-1')}

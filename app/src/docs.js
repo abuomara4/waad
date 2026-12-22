@@ -27,10 +27,12 @@ const CUSTODY_LIB = [['جهاز كمبيوتر مكتبي', 'Desktop computer'],
   ['لوحة مفاتيح وفأرة', 'Keyboard and mouse'], ['طابعة', 'Printer'], ['جوال', 'Mobile phone'], ['شريحة اتصال', 'SIM card'], ['جهاز إنترنت متنقل', 'Mobile internet router'],
   ['سماعة رأس', 'Headset'], ['كاميرا', 'Camera'], ['جهاز نقطة بيع', 'POS device'], ['سيارة', 'Car'], ['مفاتيح المكتب', 'Office keys'], ['بطاقة دخول', 'Access card'],
   ['زي العمل', 'Work uniform'], ['معدات السلامة', 'Safety equipment'], ['عدة وأدوات', 'Tools'], ['أثاث مكتبي', 'Office furniture']];
-async function fileBox(box, table, key, id) {
+// keep = the files stay with a posted document (0316): no delete button, a note instead
+async function fileBox(box, table, key, id, keep = false) {
   const draw = async () => {
     const fs = await db.get(table, Object.assign({ select: 'id,file_name,size', order: 'created_at' }, { [key]: 'eq.' + id })).catch(() => []);
-    box.innerHTML = `<label>${esc(tr('المرفقات'))}</label>` + (fs.length ? fs.map(x => `<div class="row" style="gap:8px;align-items:center"><a href="#" data-fo="${x.id}">${esc(x.file_name)}</a><span class="num muted small">${Math.ceil(x.size / 1024)} KB</span><button type="button" class="btn sm" data-fd="${x.id}" aria-label="${esc(tr('حذف المرفق'))}">×</button></div>`).join('') : `<div class="small muted">${esc(tr('لا توجد مرفقات'))}</div>`)
+    box.innerHTML = `<label>${esc(tr('المرفقات'))}</label>` + (fs.length ? fs.map(x => `<div class="row" style="gap:8px;align-items:center"><a href="#" data-fo="${x.id}">${esc(x.file_name)}</a><span class="num muted small">${Math.ceil(x.size / 1024)} KB</span>${keep ? '' : `<button type="button" class="btn sm" data-fd="${x.id}" aria-label="${esc(tr('حذف المرفق'))}">×</button>`}</div>`).join('') : `<div class="small muted">${esc(tr('لا توجد مرفقات'))}</div>`)
+      + (keep ? `<p class="muted small" style="margin:4px 0">${esc(tr('المرفقات تبقى مع المستند المرحّل ولا تُحذف'))}</p>` : '')
       + `<label class="btn sm" style="margin-top:6px">${esc(tr('إرفاق ملف'))}<input type="file" accept=".pdf,.doc,.docx,image/*" hidden></label> <span class="small muted">${esc(tr('PDF أو Word أو صورة، حتى 3 ميجابايت'))}</span><div class="fbe"></div>`;
     $$('[data-fo]', box).forEach(a => a.onclick = e => { e.preventDefault(); openAttachment(a.dataset.fo, table); });
     $$('[data-fd]', box).forEach(b => b.onclick = async () => { try { await db.del(table, { id: 'eq.' + b.dataset.fd }); draw(); } catch (er) { showErr($('.fbe', box), er); } });
