@@ -1339,8 +1339,11 @@ async function apiCard(el) {
 
 /* ===== ملف الموظف الشامل (#/emp/<id>, 0149): profile, pay, contract, attendance (30 days), leave balance, requests, penalties,
    reviews, custody and documents on one page — for HR, the employee himself and his manager (pay never to the manager) ===== */
-VIEWS['#/emp'] = async (page, id) => {
+VIEWS['#/emp'] = async (page, id, q) => {
   const r = await db.rpc('employee_360', { p_company: S.cid, p_emp: id || S.emp }), p = r.profile, c = r.can;
+  // «زائدة» 2026-12-22: the job history of this employee is a tab of his file for HR (was the screen #/jobhistory/<id>)
+  const jt = c.hr && isHR() && !c.self, jobs = jt && q && q.get && q.get('t') === 'jobs';
+  const etabs = jt ? `<nav class="tabs" style="max-width:420px;margin-bottom:12px"><a href="#/emp/${esc(p.id)}" class="${jobs ? '' : 'on'}">${esc(tr('الملف'))}</a><a href="#/emp/${esc(p.id)}?t=jobs" class="${jobs ? 'on' : ''}">${esc(tr('السجل الوظيفي'))}</a></nav>` : '';
   const kpi = (t, v, cls = '', s = '') => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num ${cls}">${v}</div>${s ? `<div class="muted small">${s}</div>` : ''}</div>`;
   const td = today(), soon = addDays(td, 60), docSt = d => !d.expiry ? '' : d.expiry < td ? `<span class="badge bad">${esc(tr('منتهي'))}</span>` : d.expiry <= soon ? `<span class="badge wait">${esc(tr('ينتهي قريبا'))}</span>` : '';
   const at = r.attendance || {}, pay = r.pay, gross = pay ? n0(pay.basic) + n0(pay.housing) + n0(pay.transport) + n0(pay.allowances) : 0;
@@ -1348,7 +1351,7 @@ VIEWS['#/emp'] = async (page, id) => {
       <div class="muted">${[(LANG === 'en' && p.job_en) || p.job, p.department, p.branch].filter(Boolean).map(esc).join(' · ')}</div>
       <div class="small" style="margin-top:4px">${esc(tr('المدير'))}: ${p.manager ? `<span data-nt>${esc(p.manager.name)}</span>` : '—'} · ${esc(tr('تاريخ المباشرة'))} ${fdate(p.hire_date)} (${+p.years >= 1 ? `<span class="num">${p.years}</span> ${esc(tr('سنة'))}` : esc(tr('أقل من سنة'))})${p.team ? ` · ${esc(tr('فريقه'))} <span class="num">${p.team}</span>` : ''}${p.phone ? ` · <span class="num" dir="ltr">${esc(p.phone)}</span>` : ''}</div></div>
       <div class="row" style="gap:6px;flex-wrap:wrap">${c.hr ? `<button class="btn pri" id="eedit">${esc(tr('تعديل البيانات'))}</button>` : ''}${!c.self && !p.end_date ? `<button class="btn" id="emove">${esc(tr('طلب نقل أو ترقية'))}</button>` : ''}${c.hr ? `<a class="btn" href="#/docs/${p.id}">${esc(tr('المستندات والعقود والخطابات'))}</a>` : ''}</div></div>
-    ${p.end_date ? '<div id="eclr" style="margin-bottom:14px"></div>' : ''}
+    ${etabs}${jobs ? '<div id="ejobs"></div>' : ''}${jobs ? '' : `${p.end_date ? '<div id="eclr" style="margin-bottom:14px"></div>' : ''}
     <div class="grid" style="margin-bottom:14px">${pay ? kpi('إجمالي الراتب الشهري', money(gross), '', `${esc(tr('الأساسي'))} ${money(pay.basic)}`) : ''}
       ${kpi('رصيد الإجازة السنوية', r.leave_balance == null ? '—' : String(+n0(r.leave_balance).toFixed(1)), '', esc(tr('يوم')))}
       ${kpi('الحضور آخر 30 يوما', String(at.days || 0), '', `${esc(tr('ساعات العمل'))} <span class="num">${at.worked_hours || 0}</span>`)}
@@ -1368,15 +1371,34 @@ VIEWS['#/emp'] = async (page, id) => {
         { t: 'ينتهي', h: x => x.expiry ? fdate(x.expiry) + ' ' + docSt(x) : '—' }], r.documents, { empty: 'لا توجد مستندات' })}</div>
       <div class="card"><h2>${esc(tr('تقييم الأداء'))}</h2>${tbl([{ t: 'الدورة', h: x => `<span data-nt>${esc(x.cycle || '—')}</span>` }, { t: 'التقييم', r: 1, h: x => x.overall != null ? `<b class="num">${x.overall}</b>` : '—' }, { t: 'الحالة', h: x => badge(x.status) }], r.reviews, { empty: 'لا توجد تقييمات' })}
         ${r.penalties ? `<h2 style="margin-top:14px">${esc(tr('الجزاءات'))}</h2>${tbl([{ t: 'التاريخ', h: x => fdate(x.occurred_on) }, { t: 'الإجراء', h: x => esc(typeof penLabel === 'function' ? penLabel(x.action) : x.action) },
-          { t: 'الغرامة', r: 1, h: x => n0(x.fine) ? money(x.fine) : '—' }, { t: 'الحالة', h: x => badge(x.status) }], r.penalties, { empty: 'لا توجد جزاءات' })}` : ''}</div></div>`;
+          { t: 'الغرامة', r: 1, h: x => n0(x.fine) ? money(x.fine) : '—' }, { t: 'الحالة', h: x => badge(x.status) }], r.penalties, { empty: 'لا توجد جزاءات' })}` : ''}</div></div>`}`;
+  if ($('#emove', page)) $('#emove', page).onclick = () => moveRequest(p);
+  if ($('#eedit', page)) $('#eedit', page).onclick = async () => { const e = (await employeesMap(true))[p.id]; if (e) employeeForm(e); };
+  if (jobs) return empJobs($('#ejobs', page), p.id);
   if (c.hr) { page.insertAdjacentHTML('beforeend', `<div class="card" id="echg"><div class="row" style="justify-content:space-between"><h2>${esc(tr('سجل التغييرات'))}</h2><button type="button" class="btn sm" id="echb">${esc(tr('عرض السجل'))}</button></div>
       <p class="muted small" style="margin:0">${esc(tr('من غيّر ماذا ومتى في ملف الموظف وعقوده ومستنداته وبدلاته وتأمينه. لا يُعدّل ولا يُحذف.'))}</p><div id="echl"></div></div>`);
     $('#echb', page).onclick = () => busy($('#echb', page), () => empChanges($('#echl', page), p.id).catch(er => toast(er.message))); }
-  if ($('#emove', page)) $('#emove', page).onclick = () => moveRequest(p);
-  if ($('#eedit', page)) $('#eedit', page).onclick = async () => { const e = (await employeesMap(true))[p.id]; if (e) employeeForm(e); };
   if ($('#eclr', page) && typeof clearanceCard === 'function') clearanceCard($('#eclr', page), { id: p.id, end_date: p.end_date, full_name: p.name }).catch(() => $('#eclr', page).remove());
   if (!c.self && typeof accessNote === 'function') accessNote('employee', { emp: p.id, label: 'ملف الموظف' });
 };
+// «زائدة» 2026-12-22: the job history (0297: job_history, scheduled job_changes) of one employee, a tab of his file. The company-wide list of
+// scheduled changes stays at #/jobhistory (a tab of «هيكل الوظائف»), where a change is scheduled («جدولة تغيير» opens it for this employee).
+const EJ_F = { department_id: 'القسم', job_title: 'المسمى', grade_id: 'الدرجة', manager_id: 'المدير المباشر', branch_id: 'الفرع', cost_center_id: 'مركز التكلفة', position_id: 'المنصب', jd_id: 'الوصف الوظيفي' };
+async function empJobs(box, id) {
+  const g = (t, o) => db.get(t, Object.assign({ company_id: 'eq.' + S.cid }, o)).catch(() => []);
+  const [hist, due, ds, grades, brs, ccs, pos, em] = await Promise.all([g('job_history', { employee_id: 'eq.' + id, order: 'effective_on.desc,created_at.desc' }),
+    g('job_changes', { employee_id: 'eq.' + id, status: 'eq.scheduled', order: 'effective_on' }), g('departments', { select: 'id,name' }), g('job_grades', { select: 'id,name' }),
+    g('branches', { select: 'id,name' }), g('cost_centers', { select: 'id,name' }), g('positions', { select: 'id,code,title' }), employeesMap()]);
+  const m = l => Object.fromEntries(l.map(x => [x.id, x.name])), nm = { department_id: m(ds), grade_id: m(grades), branch_id: m(brs), cost_center_id: m(ccs),
+    position_id: Object.fromEntries(pos.map(x => [x.id, x.code + ' · ' + x.title])), manager_id: Object.fromEntries(Object.values(em).map(e => [e.id, e.full_name])) };
+  const val = (k, v) => v == null || v === '' ? '—' : esc((nm[k] && nm[k][v]) || v);
+  const desc = n => Object.entries(n || {}).map(([k, v]) => esc(tr(EJ_F[k] || k)) + ': ' + val(k, v)).join(' · ');
+  box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('السجل الوظيفي والتغييرات المجدولة'))}</h2><a class="btn pri" id="ejnew" href="#/jobhistory?new=${esc(id)}">${esc(tr('جدولة تغيير'))}</a></div>
+      ${tbl([{ t: 'من تاريخ', h: h => fdate(h.effective_on) }, { t: 'النوع', h: h => esc(tr({ hire: 'التعيين', baseline: 'الوضع عند بدء السجل', change: 'تغيير' }[h.kind] || h.kind)) },
+        { t: 'ما تغيّر', h: h => (h.changed || []).map(k => esc(tr(EJ_F[k] || k)) + ': ' + val(k, h[k])).join(' · ') || `${val('department_id', h.department_id)} · ${esc(h.job_title || '')}` },
+        { t: 'السبب', h: h => esc(h.reason || '') }], hist, { empty: 'لا يوجد سجل' })}</div>
+    <div class="card"><h2>${esc(tr('تغييرات مجدولة'))}</h2>${tbl([{ t: 'تاريخ النفاذ', h: c => fdate(c.effective_on) }, { t: 'التغيير', h: c => desc(c.new) }, { t: 'السبب', h: c => esc(c.reason || '') }], due, { empty: 'لا توجد تغييرات مجدولة' })}</div>`;
+}
 // the change history of one employee (0305), 300 entries at a time
 const ECH_E = { employees: 'ملف الموظف', contracts: 'العقد', employee_documents: 'المستند', employee_allowances: 'البدل', insurance_members: 'التأمين الطبي' }, ECH_A = { insert: 'إضافة', update: 'تعديل', delete: 'حذف' };
 async function empChanges(box, id, rows = []) {

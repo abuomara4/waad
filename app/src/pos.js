@@ -12,7 +12,7 @@ function vatByRate(rows) {
   return Object.keys(by).reduce((v, r) => { const c = Math.round(by[r] * +r); return v + Math.sign(c) * Math.floor((Math.abs(c) + 50) / 100); }, 0) / 100;
 }
 const posUid = () => ((S.session || {}).user || {}).id;
-VIEWS['#/pos'] = async page => {
+VIEWS['#/pos'] = async (page, arg, q) => {
   if (!can('sales')) { page.innerHTML = `<div class="note">${esc(tr('نقطة البيع لمن لديه صلاحية المبيعات.'))}</div>`; return; }
   const [shifts, items, units, custs, promos] = await Promise.all([db.get('pos_shifts', { company_id: 'eq.' + S.cid, opened_by: 'eq.' + posUid(), status: 'eq.open', select: 'id,no,opened_at,opening_float' }).catch(() => []),
     db.get('items', { company_id: 'eq.' + S.cid, active: 'eq.true', order: 'name', select: 'id,code,name,name_en,barcode,sale_price,vat_rate,type,track_serial,unit,category' }),
@@ -20,12 +20,16 @@ VIEWS['#/pos'] = async page => {
     db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', order: 'name', select: 'id,name,vat_no' }),
     db.rpc('pos_promos_active', { p_company: S.cid }).catch(() => [])]);
   const shift = shifts[0], mgr = has('owner', 'admin', 'finance'), lim = n0((S.company || {}).pos_max_disc ?? 10);
-  const headBtns = `<button type="button" class="btn" id="phs">${esc(tr('سجل الورديات'))}</button>${has('owner', 'admin') ? `<button type="button" class="btn" id="pst">${esc(tr('إعدادات'))}</button>` : ''}`;
+  const headBtns = `<button type="button" class="btn" id="phs">${esc(tr('سجل الورديات'))}</button>${has('owner', 'admin', 'finance') ? `<button type="button" class="btn" id="pst">${esc(tr('إعدادات'))}</button>` : ''}`;
   const bindHead = () => {
+    setTimeout(() => { if (q && q.get && q.get('set') === '1' && $('#pst', page) && page.isConnected) $('#pst', page).click(); }, 0);   // #/offline lands here
     $('#phs', page).onclick = () => posHistory();
-    if ($('#pst', page)) $('#pst', page).onclick = () => modal(tr('إعدادات نقطة البيع'), `<div class="fg">${field('أعلى خصم يعطيه الكاشير %', inp('d', lim, 'type="number" min="0" max="100" step="0.5" required'))}</div>
-      <p class="muted small">${esc(tr('المالك ومدير النظام والمالية يتجاوزون الحد. الحد يُفحص في الخادم عند كل بيع.'))}</p>`, {
-      onOk: async f => { await db.upd('companies', { id: 'eq.' + S.cid }, { pos_max_disc: +f.d }); await loadContext(); toast(tr('تم الحفظ')); route(); } });
+    // «زائدة» 2026-12-22: the offline sale switch (was #/offline) sits in the POS settings with the cashier's discount limit
+    const own = has('owner', 'admin');
+    if ($('#pst', page)) $('#pst', page).onclick = () => { const d = modal(tr('إعدادات نقطة البيع'), `${own ? `<div class="fg">${field('أعلى خصم يعطيه الكاشير %', inp('d', lim, 'type="number" min="0" max="100" step="0.5" required'))}</div>
+      <p class="muted small">${esc(tr('المالك ومدير النظام والمالية يتجاوزون الحد. الحد يُفحص في الخادم عند كل بيع.'))}</p>` : ''}<div id="posoff"></div>`, own ? {
+      wide: true, onOk: async f => { await db.upd('companies', { id: 'eq.' + S.cid }, { pos_max_disc: +f.d }); await loadContext(); toast(tr('تم الحفظ')); route(); } } : { wide: true });
+      if (typeof offCard === 'function') offCard($('#posoff', d), 'pos').catch(e => toast(e.message)); };
   };
   if (!shift) {
     page.innerHTML = `<div class="head"><div><h1>${esc(tr('نقطة البيع'))}</h1><div class="muted">${esc(tr('ابدأ ورديتك بعدّ النقد الموجود في الصندوق.'))}</div></div><div class="row" style="gap:6px">${headBtns}</div></div>

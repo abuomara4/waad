@@ -3,6 +3,12 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('22 ديسمبر 2026', '22 December 2026', [
+  ('آخر ما تبقى من تنظيف القوائم (0318): السجل الوظيفي صار تبويبا في ملف الموظف، والتغييرات المجدولة تبويبا في «هيكل الوظائف»؛ ومفاتيح العمل دون اتصال صارت في إعدادات الحضور وإعدادات نقطة البيع؛'
+   ' وتواريخ السجل التجاري والرخص تُحفظ في «مستندات المنشأة» وحدها، وتقرؤها الكيانات والالتزامات النظامية وسجل المتطلبات بالربط بها، بتنبيه واحد لكل مستند؛'
+   ' ومسارات اعتماد أوامر الشراء وفواتير الموردين تظهر وتُعدّل في إعدادات اعتماد المشتريات؛ والعناوين القديمة تفتح مكانها الجديد',
+   'The last of the menu clean-up (0318): job history is a tab of the employee file and scheduled changes a tab of «Job structure»; the offline switches sit in the attendance settings and the point-of-sale settings;'
+   ' commercial registration and licence dates are kept only in «Company documents», and the entities, regulatory obligations and requirements register read them by linking to them, with one alert per document;'
+   ' purchase order and supplier bill approval paths are shown and edited in the purchasing approval settings; old addresses open the new place'),
   ('إكمال قدرات جزئية (0315–0317): التغييرات الوظيفية المجدولة تُطبَّق تلقائيا في يومها، وتقييم المدير في مصفوفة المواهب تعتمده الموارد البشرية، والإشارة @ في المحادثة تصل الجرس، وتصدير مصفوفة الصلاحيات إلى Excel، وقائمة تقييمات مقدمي الخدمات المستحقة؛'
    ' ومرفقات على القيد اليومي وفواتير المبيعات والمشتريات والسندات؛ ولا تُسترد ضريبة المدخلات في أي فاتورة مشتريات دون رقم المورد الضريبي؛ وشارة الطرف ذي العلاقة في بطاقة العميل؛ وأمر البيع يحفظ العنوان كما كان؛'
    ' وسكن العمال مربوط بالمشروع؛ وتصاريح العمل في الموقع باعتماد من غير طالبها',

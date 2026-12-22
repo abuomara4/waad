@@ -431,3 +431,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0315_partials_a.sql**: chat_mentions, grid_decide, grid_set, hr4_daily, it_jobs_run
 - **0316_partials_b.sql**: archive_doc_link_guard, bill_vat_check, doc_addresses, posted_doc_files_keep, so_address_trg, supplier_vat_ok
 - **0317_partials_c.sql**: permit_act, permit_check, permit_save, permit_type_save, project_housing, ptw_req_ok, ptw_safety, ptw_who
+- **0318_zaida_last.sql**: cdoc_brief, cdoc_sync_links, gob_cdoc_link, le_self_cr, lob_cdoc_link, z8_patch

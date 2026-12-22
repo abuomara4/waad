@@ -248,13 +248,16 @@ async function matterTime(el, col, rec) {
 /* ---------- 3. the compliance calendar ---------- */
 LEGAL_TABS2.calendar = async (box, ctx, q) => {
   const days = +((q && q.get && q.get('d')) || 90), from = lgPlus(today(), -7), to = lgPlus(today(), days);
-  const [ev, obs, ppl, ents] = await Promise.all([db.rpc('legal_calendar', { p_company: S.cid, p_from: from, p_to: to }), db.get('legal_obligations', { company_id: 'eq.' + S.cid, order: 'due_on', limit: 500 }),
-    legalPeople(), db.get('legal_entities', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => [])]);
+  const [ev, obs, ppl, ents, cds] = await Promise.all([db.rpc('legal_calendar', { p_company: S.cid, p_from: from, p_to: to }), db.get('legal_obligations', { company_id: 'eq.' + S.cid, order: 'due_on', limit: 500 }),
+    legalPeople(), db.get('legal_entities', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => []), db.rpc('cdoc_brief', { p_company: S.cid }).catch(() => [])]);
+  // 0318: an obligation linked to a company document (CR, licence) takes its date from it and is alerted once, as the document
+  const cdn = d => coDocName(d) + (d.expiry_date ? ' · ' + d.expiry_date : '');
   const open = obs.filter(o => o.status === 'open'), done = obs.filter(o => o.status !== 'open').reverse().slice(0, 30);
   const form = o => { const ro = o && o.status !== 'open'; const d = dlg(o ? o.title : tr('التزام نظامي جديد'), `<div class="fg">${field('الالتزام', inp('title', o ? o.title : '', 'maxlength="200" required' + (ro ? ' readonly' : '')), 'wide')}
       ${field('التصنيف', lgSel('cat', LOB_CAT, o ? o.category : 'license'))}${field('الجهة', inp('auth', o ? o.authority || '' : '', 'maxlength="150"'))}${field('الرقم المرجعي', inp('ref', o ? o.ref_no || '' : '', 'maxlength="80" dir="ltr"'))}
       ${field('الكيان', `<select name="ent"><option value="">—</option>${ents.map(e => opt(e.id, e.name, o ? o.entity_id : '')).join('')}</select>`)}
-      ${field('المسؤول', lgPeopleSel('own', ppl, o ? o.owner_user : ''))}${field('الموعد', `<input type="date" name="due" value="${esc(o ? o.due_on : '')}" required>`)}
+      ${field('مستند المنشأة المرتبط (السجل أو الرخصة)', `<select name="cdoc"><option value="">—</option>${cds.map(x => opt(x.id, cdn(x), o ? o.company_doc_id || '' : '')).join('')}</select>`, 'wide')}
+      ${field('المسؤول', lgPeopleSel('own', ppl, o ? o.owner_user : ''))}${field('الموعد', `<input type="date" name="due" value="${esc(o ? o.due_on : '')}">`)}
       ${field('التكرار', `<select name="rep"><option value="">${esc(tr('مرة واحدة'))}</option>${[1, 3, 6, 12, 24, 36, 60].map(n => opt(String(n), tr('كل') + ' ' + n + ' ' + tr('شهر'), o && o.every_months ? String(o.every_months) : '')).join('')}</select>`)}
       ${field('التذكير قبل (أيام)', inp('rem', o ? (o.remind_days || []).join(', ') : '30, 7, 1', 'dir="ltr" maxlength="40"'))}${field('ملاحظات', lgTxt('notes', o ? o.notes : '', 2, 1000), 'wide')}
       ${o && o.status !== 'open' ? `<div class="wide note ok small">${esc(tr(o.status === 'done' ? 'أُنجز' : 'لا حاجة'))} <span class="num">${esc(o.done_on || '')}</span> · ${esc(o.done_by_name || '')}${o.done_note ? ' · ' + esc(o.done_note) : ''}</div>` : ''}
@@ -263,7 +266,8 @@ LEGAL_TABS2.calendar = async (box, ctx, q) => {
     async f => { if (ro) return; const rem = String(f.rem || '').split(/[,،\s]+/).filter(Boolean).map(Number);
       if (rem.some(n => !Number.isInteger(n) || n < 0 || n > 365)) throw new Error(tr('أيام التذكير أرقام بين 0 و365'));
       const row = { title: f.title.trim(), category: f.cat, authority: blank(f.auth), ref_no: blank(f.ref), entity_id: blank(f.ent), owner_user: blank(f.own), owner_name: f.own ? (ppl.find(p => p.id === f.own) || {}).name : null,
-        due_on: f.due, every_months: blank(f.rep) ? +f.rep : null, remind_days: rem, notes: blank(f.notes) };
+        due_on: f.due || (cds.find(x => x.id === f.cdoc) || {}).expiry_date || null, every_months: blank(f.rep) ? +f.rep : null, remind_days: rem, notes: blank(f.notes), company_doc_id: blank(f.cdoc) };
+      if (!row.due_on) throw new Error(tr('حدد الموعد'));
       if (o) await db.upd('legal_obligations', { id: 'eq.' + o.id }, row); else await db.ins('legal_obligations', Object.assign(row, { company_id: S.cid })); }, { wide: true });
     if (o) { legalFiles($('#lobf', d), 'obligation', o.id, { proof: true, add: o.status === 'open' });
       const act = (fn, msg) => async () => { const n = prompt(tr(msg)); if (n === null) return; try { await db.rpc(fn, { p_id: o.id, p_note: n }); d.close(); toast(tr('تم الحفظ')); route(); } catch (e) { toast(e.message); } };
@@ -278,7 +282,7 @@ LEGAL_TABS2.calendar = async (box, ctx, q) => {
       || `<p class="muted">${esc(tr('لا مواعيد في هذه الفترة'))}</p>`}</div>
     <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2>${esc(tr('الالتزامات النظامية الدورية'))} <span class="badge num">${open.length}</span></h2><button class="btn pri" id="lobn">${esc(tr('+ التزام'))}</button></div>
       <p class="muted small" style="margin-top:0">${esc(tr('تجديد التراخيص والإيداعات والعلامات وتحديث البيانات لدى الجهات: بمسؤول وتكرار وتذكير متدرج، ويُغلق الالتزام بدليل الإنجاز.'))} ${esc(tr('السجل التجاري والرخص التي لها مستند تُسجَّل في «مستندات المنشأة» وتظهر في التقويم أعلاه تلقائيا، فلا تكررها هنا.'))} <a href="#/companydocs">${esc(tr('مستندات المنشأة'))}</a></p>
-      ${tbl([{ t: 'الالتزام', h: o => `<b>${esc(o.title)}</b><div class="small muted">${esc(tr(LOB_CAT[o.category]))}${o.authority ? ' · ' + esc(o.authority) : ''}</div>` }, { t: 'الموعد', h: o => fdate(o.due_on) + lgLate(o.due_on) },
+      ${tbl([{ t: 'الالتزام', h: o => `<b>${esc(o.title)}</b><div class="small muted">${esc(tr(LOB_CAT[o.category]))}${o.authority ? ' · ' + esc(o.authority) : ''}</div>` }, { t: 'الموعد', h: o => fdate(o.due_on) + (o.company_doc_id ? ` <a class="small" href="#/companydocs" onclick="event.stopPropagation()">${esc(tr('من مستندات المنشأة'))}</a>` : lgLate(o.due_on)) },
         { t: 'المسؤول', h: o => esc(o.owner_name || '—') }, { t: 'التكرار', h: o => o.every_months ? esc(tr('كل')) + ` <span class="num">${o.every_months}</span> ` + esc(tr('شهر')) : '—' }], open, { onRow: true, empty: 'لا توجد التزامات' })}
       ${done.length ? `<h3>${esc(tr('آخر ما أُنجز'))}</h3>${tbl([{ t: 'الالتزام', h: o => esc(o.title) }, { t: 'أُنجز في', h: o => fdate(o.done_on) }, { t: 'الدليل', h: o => esc(o.done_note || '—') }], done, { onRow: true, search: false })}` : ''}</div>`;
   $('#lobn', box).onclick = () => form(null); const cards = $$('.card', box); bindRows(cards[1], open, form); bindRows(cards[1], done, form);
@@ -289,8 +293,8 @@ LEGAL_TABS2.entities = async box => {
   // «زائدة» 2026-12-22: the company's own commercial register dates live in «مستندات المنشأة» (one record, one reminder); the entity of
   // the company itself shows them from there. Other entities (subsidiaries, sister companies) keep their own dates here.
   const [es, crd] = await Promise.all([db.get('legal_entities', { company_id: 'eq.' + S.cid, order: 'is_self.desc,name' }),
-    db.get('company_documents', { company_id: 'eq.' + S.cid, doc_type: 'eq.cr', branch_id: 'is.null', order: 'expiry_date.desc.nullslast', limit: 1, select: 'doc_no,issue_date,expiry_date' }).catch(() => [])]);
-  const cr0 = crd[0] || null;
+    db.rpc('cdoc_brief', { p_company: S.cid }).catch(() => [])]);
+  const cr0 = crd.filter(d => d.doc_type === 'cr' && !d.branch_id)[0] || null;   // cdoc_brief: by type, the latest expiry first
   const form = e => { const self = e ? e.is_self : !es.some(x => x.is_self); const c = S.company || {};
     const d = dlg(e ? e.name : tr('كيان جديد'), `<div class="fg">${field('اسم الكيان', inp('name', e ? e.name : self ? c.name || '' : '', 'maxlength="200" required'), 'wide')}
       <label class="row small" style="gap:6px"><input type="checkbox" name="self" style="width:auto" ${self ? 'checked' : ''}> ${esc(tr('هذه المنشأة نفسها'))}</label>
@@ -313,7 +317,7 @@ LEGAL_TABS2.entities = async box => {
     <p class="muted small" style="margin-top:0">${esc(tr('رأس المال والشركاء وحصصهم، والمديرون والمفوضون بالتوقيع وحدودهم، والمستفيد الحقيقي، وعقد التأسيس وتعديلاته. متطلبات سجل المستفيد الحقيقي تُراجع في نظام الشركات ولوائحه لدى وزارة التجارة.'))}</p>
     ${tbl([{ t: 'الكيان', h: e => `<b>${esc(e.name)}</b>${e.is_self ? ` <span class="badge ok">${esc(tr('المنشأة'))}</span>` : ''}<div class="small muted">${esc(tr(LE_FORM[e.legal_form]))}</div>` },
       { t: 'السجل التجاري', h: e => `<span class="num" dir="ltr">${esc(e.cr_no || '—')}</span>` }, { t: 'رأس المال', r: 1, h: e => e.capital ? money(e.capital) : '—' },
-      { t: 'ينتهي السجل', h: e => fdate(e.cr_expires_on) + lgLate(e.cr_expires_on) }, { t: 'الحالة', h: e => esc(tr(LE_ST[e.status])) }], es, { onRow: true, empty: 'لا توجد كيانات' })}</div>`;
+      { t: 'ينتهي السجل', h: e => e.is_self ? (cr0 ? fdate(cr0.expiry_date) + lgLate(cr0.expiry_date) : '—') + ` <a class="small" href="#/companydocs" onclick="event.stopPropagation()">${esc(tr('من مستندات المنشأة'))}</a>` : fdate(e.cr_expires_on) + lgLate(e.cr_expires_on) }, { t: 'الحالة', h: e => esc(tr(LE_ST[e.status])) }], es, { onRow: true, empty: 'لا توجد كيانات' })}</div>`;
   $('#lenew', box).onclick = () => form(null); bindRows(box, es, form);
 };
 async function entityPeople(el, e) {

@@ -332,7 +332,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **admin8.js**: admB, admDesk, admNav, admNavEmp, admNotifs, agSla, annShow, corrForm, corrOpen, corrPrint
 - **agreements.js**: agBadge, agCan, agForm, agLeft, agNotifs, agPeriodAmount, agT, partyFile
 - **analytics.js**: anChg, anCsv, anCsvCell, anEnd, anFlat, anFmt, anISO, anModel, anNm, anPng, anPreset, anQ, anRepSeg, anSectionHtml, anTarget, anView, anWord, dashBranches, dashGroup, dashKeys, dashSection, kpiTargetsDlg, ownerDash, yrNear
-- **approvals.js**: AP_RN, apBadge, apMembers, apStep, apView, apprCatch
+- **approvals.js**: AP_RN, apBadge, apMembers, apRules, apStep, apView, apprCatch
 - **archive.js**: coCan, coDocName, coExpiring, expBadge, expLeft, vehicleHand, vehicleLog
 - **assistant.js**: aF, aT, aW, asAKP, asActs, asAnswer, asBridge, asCard, asCount, asDT, asData, asDo, asDocs, asFab, asHRD, asIndex, asIntent, asMiss, asMisses, asMsgHtml, asNav, asNo, asNums, asOtherCo, asQG, asQN, asScreen, asSearch, asSuggestions, assistantOpen
 - **assistant_engine.js**: AE
@@ -381,7 +381,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **help.js**: helpModal, setupSteps
 - **help_lib.js**: hT, helpFor
 - **home.js**: atBadge, docAlertCount, docAlertCount0, hm, homeFigures, homeMonthDemo, homeTasks, leaveBalance, ownerPwBanner, rToday
-- **hr.js**: INVITABLE, LEAVE_TYPES, accessDialog, apiCard, apprTabs, approvalsTrack, bankFile, bankGuess, bindSick, budgetBox, createStaffLogin, credentialsBox, delegDialog, departmentsDlg, empChanges, employeeForm, estabs, exportCompany, fileTplBlob, fileTplBox, fileTplDownload, gosiReport, ibanOk, inviteBox, jobOf, leaveLbl, lineDed, lineOther, moveBox, moveRequest, newRequest, nidOk, nitBand, nitNeed, nitPct, nitPool, nitRule, nitTabs, nitW, payCell, paySteps, payrollPrint, payrollRun, payslip, prRow, pwNotifs, requestDetail, resetStaffPassword, rolesOf, sickBox, sickText, staffPwBanner, tempPassword, waBtn, waPhone, waUrl, wpsFile, zatcaCard, zatcaUnits
+- **hr.js**: INVITABLE, LEAVE_TYPES, accessDialog, apiCard, apprTabs, approvalsTrack, bankFile, bankGuess, bindSick, budgetBox, createStaffLogin, credentialsBox, delegDialog, departmentsDlg, empChanges, empJobs, employeeForm, estabs, exportCompany, fileTplBlob, fileTplBox, fileTplDownload, gosiReport, ibanOk, inviteBox, jobOf, leaveLbl, lineDed, lineOther, moveBox, moveRequest, newRequest, nidOk, nitBand, nitNeed, nitPct, nitPool, nitRule, nitTabs, nitW, payCell, paySteps, payrollPrint, payrollRun, payslip, prRow, pwNotifs, requestDetail, resetStaffPassword, rolesOf, sickBox, sickText, staffPwBanner, tempPassword, waBtn, waPhone, waUrl, wpsFile, zatcaCard, zatcaUnits
 - **hr3.js**: bindTripOpts, crsCan, crsTake, gridNotifs, hrPayView, rvDetail, rvManager, srvBadge, tripOptsBox
 - **hrcalc.js**: HRC
 - **hrgap2.js**: h2Act, h2B, h2Btn, h2Checks, h2Date, h2Do, h2Emp, h2Get, h2Head, h2InfGuess, h2Kpi, h2No, h2On, h2Sel
@@ -402,7 +402,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **migrate.js**: colGuess, colMapStep, colSig, readRawFile
 - **modules.js**: crmBadge, crmView, leadForm, rateSupplier, repKpi, repPct, repTargetDlg, rfqForm, rfqView
 - **notes.js**: memberNames, notesBox, notesForMe
-- **offline.js**: netErr, offBadge, offClock, offCtx, offCtxSave, offFlush, offId, offKey, offLag, offPosSale, offPush, offQ, offSave, offUid, offlineView
+- **offline.js**: netErr, offBadge, offCard, offClock, offCtx, offCtxSave, offFlush, offId, offKey, offLag, offMoved, offPosSale, offPush, offQ, offSave, offUid, offlineView
 - **okr.js**: devImport, devParse, okrPct, okrPeriodName, okrPeriods
 - **onboarding.js**: welcomeSetup
 - **ops.js**: qcActs

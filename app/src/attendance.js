@@ -205,6 +205,8 @@ async function attSettings(box) {
   const c = S.company;
   const deps = { list: await db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' }).catch(() => []), cnt: {} };
   Object.values(await employeesMap()).forEach(e => { if (e.department_id && (!e.end_date || e.end_date >= today())) deps.cnt[e.department_id] = (deps.cnt[e.department_id] || 0) + 1; });
+  // «زائدة» 2026-12-22: the offline punches switch (was #/offline) is drawn at the end of these settings (offline.js offCard)
+  if (typeof offCard === 'function') setTimeout(() => box.isConnected && !$('.offcard', box) && offCard(box, 'att').catch(() => {}), 0);
   box.innerHTML = `<div class="card"><h2>التفعيل</h2><form id="asf" class="fg" novalidate>
       ${field('تسجيل الحضور', `<select name="en">${opt('false', 'غير مفعّل', String(c.att_enabled))}${opt('true', 'مفعّل', String(c.att_enabled))}</select>`)}
       ${field('يبدأ احتساب الغياب من', `<input type="date" name="st" value="${esc(c.att_start || rToday())}">`)}

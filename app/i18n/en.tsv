@@ -5777,6 +5777,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 السبت	Saturday
 السجائر الإلكترونية وسوائلها	E-cigarettes and their liquids
 السجل	Log
+السجل أو الرخصة	registration or licence
 السجل التجاري	Commercial registration
 السجل التجاري والرخص التي لها مستند تُسجَّل في	The commercial register and licences that have a document are recorded in
 السجل التجاري والرخص والشهادات وعقود الإيجار والتأمين	The commercial registration, licences, certificates, leases and insurance
@@ -5786,6 +5787,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 السجل الفرعي	Sub-registration
 السجل المدني	Civil registry
 السجل المرتبط ليس في منشأتك	The linked record is not in your company
+السجل الوظيفي	Job history
 السجل الوظيفي والتغييرات المجدولة	Job history and scheduled changes
 السجل غير موجود	Record not found
 السجل في تاريخ	The register as of
@@ -11513,6 +11515,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حدد الفترة	Set the period
 حدد القسم أو الفرع أو الدرجة	Select the department, branch or grade
 حدد المسؤول من بطاقة مركز التكلفة	Set the manager on the cost center's card
+حدد الموعد	Set the due date
 حدد النصاب في بيانات الجمعية من نظام المنشأة الأساس	Set the quorum in the assembly details from the articles of association
 حدد بداية الإجازة ونهايتها	Set the leave start and end
 حدد بداية الساعات الأساسية ونهايتها معا	Set both the start and end of core hours
@@ -13367,6 +13370,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 سجل زاتكا لا يتغيّر	The ZATCA record cannot be changed
 سجل زاتكا لا يُحذف	The ZATCA record cannot be deleted
 سجل في الطلب و	records per call and
+سجل كل موظف في ملفه	Each employee's history is in his file
 سجل محذوف	Deleted record
 سجل مخاطر المنشأة بالاحتمال والأثر	The company's risk register by likelihood and impact
 سجل مخاطر المنشأة بالاحتمال والأثر وخريطتها	The company's risk register by likelihood and impact, with its map
@@ -16068,6 +16072,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 قوائم المكوّنات	Bills of materials
 قوائم خاصة لا تشمل كل صلاحيات الوظيفة	Custom lists that do not include all the job's permissions
 قوائم مالية أولية موجزة غير مراجعة	Condensed interim financial statements, unreviewed
+قواعد أوامر الشراء وفواتير المشتريات تظهر وتُعدّل أيضا في	Purchase order and purchase bill rules are also shown and edited in
 قواعد الاعتماد	Approval rules
 قواعد التصويت والنصاب	Voting and quorum rules
 قواعد المطابقة البنكية	Bank reconciliation rules
@@ -19160,6 +19165,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مستند إرجاع يخرج البضاعة المرفوضة من المخزون برقم موافقة المورد	A return document that removes the rejected goods from stock, with the supplier's approval number
 مستند اخر	other document
 مستند المنشأة	Company document
+مستند المنشأة المرتبط	Linked company document
 مستند المورد	Supplier document
 مستند بانتظار توقيعك	A document is waiting for your signature
 مستند جديد	New document
@@ -20083,6 +20089,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 من مركز تكلفة	From a cost centre
 من مساحة المخزن	Share of the store
 من مسارات الاعتماد	From approval paths
+من مستندات المنشأة	from company documents
 من مستودع	From warehouse
 من معلومات الحساب	From Account info
 من منشأتك	from your company

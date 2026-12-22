@@ -86,9 +86,9 @@ A GCC national working in the Kingdom is insured under the GCC extension of insu
 ## «زائدة» clean-up (owner's go-ahead 2026-12-22, group A): fewer links, nothing removed
 - Merged as tabs (core.js NAV_CYCLES): «ملفي» = #/emp + #/profile; «طلباتي» = #/requests + #/myleave («خطتي ورصيدي»); «تقييم الأداء» gets #/myperf;
   «الاعتمادات» = #/approvals + #/docappr (no «مسارات الاعتماد» group); «الصلاحيات والتفويض» = #/permissions + #/delegate; «التوظيف» = recruit, candhub, offers,
-  interviews, talentpool, recruitabroad, formeremps; «هيكل الوظائف» = positions, grades, jobdesc; «الموظفون والمستندات» gets #/jobhistory;
+  interviews, talentpool, recruitabroad, formeremps; «هيكل الوظائف» = positions, grades, jobdesc, jobhistory (0318: the company-wide scheduled changes; one employee's job history is the tab «السجل الوظيفي» of his file `#/emp/<id>?t=jobs`, hr.js `empJobs`; `#/jobhistory/<id>` lands there);
   «تخطيط تكلفة العمالة» = workforce, paybudget, otbudget; «تقارير الموارد البشرية» = hrreports + hranalytics; «الرواتب» gets offcycle, retro, payvar,
-  gosirecon, housingadv, costsplit, abroad; attendance split into «الحضور والانصراف» (att, attreview, kiosks, attdevices, offline), «الورديات»
+  gosirecon, housingadv, costsplit, abroad; attendance split into «الحضور والانصراف» (att, attreview, kiosks, attdevices; 0318: the offline switches are a card of `#/att/settings` and of the POS settings dialog, offline.js `offCard`; `#/offline` → `offMoved()` in core.js ROUTE_MOVED, the device queue stays there for anyone else), «الورديات»
   (roster, autoroster, flexshifts), «الإجازات» (leavecal, leavepol, leaveplan); «التواصل مع الموظفين» gets #/pulse (also «+ استبيان متكرر» in #/surveys).
 - Nitaqat: #/nitaqatplus is the tab «المتوسط على 26 أسبوعا والخطط» of #/nitaqat (#/nitaqat?t=plan; old address redirects, core.js ROUTE_MOVED);
   who counts is one rule `nitPool` / `nitPct` (hr.js) for the page, the compliance card and the talent dashboard.

@@ -1171,7 +1171,7 @@ function navItems() {
     if (isHR() || has('finance')) it.push({ h: '#/workforce', t: 'خطة القوى العاملة' });
     if (isHR()) it.push({ h: '#/employees', t: 'الموظفون' }, { h: '#/docs', t: 'المستندات والعقود', pill: NAVC.docs });
     if (isHR()) it.push({ h: '#/org', t: 'الهيكل التنظيمي' });
-    if (isHR()) it.push({ h: '#/att', t: 'الحضور والانصراف' }, { h: '#/kiosks', t: 'كشك الحضور' }, { h: '#/offline', t: 'العمل دون اتصال' });   // offline: a tab of attendance («زائدة»)
+    if (isHR()) it.push({ h: '#/att', t: 'الحضور والانصراف' }, { h: '#/kiosks', t: 'كشك الحضور' });   // offline: inside the attendance settings («زائدة», #/offline → #/att/settings)
     if (isHR()) it.push({ h: '#/roster', t: 'جدول الورديات' }, { h: '#/policies', t: 'السياسات واللوائح' });
     if (isHR()) it.push({ h: '#/leavecal', t: 'تقويم الإجازات' });
     if (isHR()) it.push({ h: '#/penalties', t: 'المخالفات والجزاءات', pill: NAVC.pen });
@@ -1287,7 +1287,7 @@ function navItems() {
   if (legalR() && tierOn('riyada')) { g('الشؤون القانونية'); it.push({ h: '#/legal', t: 'الشؤون القانونية' }); }   // the partner firms (every plan) sit in «الإعدادات» once Waad approved one (legal2.js S.lawFirmsN)
   if ((has('owner', 'admin') || S.itTeam) && tierOn('numow')) { g('تقنية المعلومات'); it.push({ h: '#/it', t: 'تقنية المعلومات' }); if (!S.emp) it.push({ h: '#/myit', t: 'الدعم الفني' }); }
   if (has('owner', 'admin', 'hr', 'finance')) { g('الإعدادات'); if (has('finance') && !isHR()) it.push({ h: '#/delegate', t: 'تفويض صلاحيات المالية' });   // «زائدة»: HR, the owner and admins find it beside «الصلاحيات», managers in «فريقي»
-    if (typeof FORM_DEPTS !== 'undefined' && FORM_DEPTS.gov && has('owner', 'admin', 'hr')) it.push({ h: '#/forms?d=gov', t: 'نماذج الحوكمة والامتثال' }); if (navNiche('#/migrate')) it.push({ h: '#/migrate', t: 'الانتقال إلى وعد' }); it.push({ h: '#/branches', t: 'الفروع' }); if (legalR() && !tierOn('riyada') && S.lawFirmsN) it.push({ h: '#/legal?t=firms', t: 'مكاتب المحاماة الشريكة' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); if (!isHR() && has('finance') && modOn('sales')) it.push({ h: '#/offline', t: 'البيع دون اتصال' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
+    if (typeof FORM_DEPTS !== 'undefined' && FORM_DEPTS.gov && has('owner', 'admin', 'hr')) it.push({ h: '#/forms?d=gov', t: 'نماذج الحوكمة والامتثال' }); if (navNiche('#/migrate')) it.push({ h: '#/migrate', t: 'الانتقال إلى وعد' }); it.push({ h: '#/branches', t: 'الفروع' }); if (legalR() && !tierOn('riyada') && S.lawFirmsN) it.push({ h: '#/legal?t=firms', t: 'مكاتب المحاماة الشريكة' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
   if (typeof admNav === 'function') admNav(it);   // 0309: «الخدمات الإدارية»
   if (typeof renewNav === 'function') renewNav(it);   // 0292: «حصاد السنة» and «اقترح ميزة»
   return it;
@@ -1394,7 +1394,7 @@ const navIcon = h => `<svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><pa
 // related screens share one menu entry and show tabs to each other inside the page (a cycle)
 const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveries', '#/sales']], ['دورة الشراء', ['#/purchreq', '#/rfq', '#/porders', '#/receipts', '#/purchases']],
   // «زائدة» 2026-12-22: attendance with its devices and the offline switches, the shifts with their tools, the leaves with their policies
-  ['الحضور والانصراف', ['#/att', '#/attreview', '#/kiosks', '#/attdevices', '#/offline']], ['الورديات', ['#/roster', '#/autoroster', '#/flexshifts']], ['الإجازات', ['#/leavecal', '#/leavepol', '#/leaveplan']],
+  ['الحضور والانصراف', ['#/att', '#/attreview', '#/kiosks', '#/attdevices']], ['الورديات', ['#/roster', '#/autoroster', '#/flexshifts']], ['الإجازات', ['#/leavecal', '#/leavepol', '#/leaveplan']],
   ['الرواتب', ['#/payroll', '#/offcycle', '#/retro', '#/payvar', '#/gosirecon', '#/housingadv', '#/costsplit', '#/leaveadv', '#/dailypay', '#/abroad', '#/loans', '#/estabs']], ['نهاية الخدمة', ['#/eos', '#/dues', '#/clearance', '#/eosliab']],
   // 0305: one subject, one entry: onboarding with its tasks, the review form with its set-up, the raise matrix inside the salary review
   ['التهيئة والتجربة', ['#/onboarding', '#/onboardplus', '#/probation']], ['تقييم الأداء', ['#/reviews', '#/myperf', '#/perfsetup', '#/pip', '#/okrs']], ['الزيادات والمكافآت', ['#/salaryreview', '#/merit']],
@@ -1407,11 +1407,11 @@ const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveri
   ['مراكز التكلفة والأبعاد', ['#/costcenters', '#/dims']],
   [m => m.every(i => /فريقي/.test(i.t)) ? 'مواهب فريقي' : 'إدارة المواهب', ['#/competencies', '#/succession', '#/ninebox', '#/careerpaths', '#/payequity']],
   ['التواصل مع الموظفين', ['#/announcements', '#/surveys', '#/pulse', '#/grievances', '#/exitresults']],
-  ['الموظفون والمستندات', ['#/employees', '#/docs', '#/org', '#/jobhistory']],
+  ['الموظفون والمستندات', ['#/employees', '#/docs', '#/org']],
   ['الوافدون والتوطين', ['#/nitaqat', '#/expats', '#/govfees', '#/housing', '#/travel']],
   // «زائدة» 2026-12-22 (group A): one entry per subject, its screens as tabs; nothing removed
   ['ملفي', ['#/emp', '#/profile']], ['طلباتي', ['#/requests', '#/myleave']], ['الاعتمادات', ['#/approvals', '#/docappr']], ['الصلاحيات والتفويض', ['#/permissions', '#/delegate']],
-  ['التوظيف', ['#/recruit', '#/candhub', '#/offers', '#/interviews', '#/talentpool', '#/recruitabroad', '#/formeremps']], ['هيكل الوظائف', ['#/positions', '#/grades', '#/jobdesc']],
+  ['التوظيف', ['#/recruit', '#/candhub', '#/offers', '#/interviews', '#/talentpool', '#/recruitabroad', '#/formeremps']], ['هيكل الوظائف', ['#/positions', '#/grades', '#/jobdesc', '#/jobhistory']],
   ['تخطيط تكلفة العمالة', ['#/workforce', '#/paybudget', '#/otbudget']], ['تقارير الموارد البشرية', ['#/hrreports', '#/hranalytics']],
   [m => m.some(i => i.h === '#/assets' || i.h === '#/assetops' || i.h === '#/leases') ? 'الأصول والإيجارات' : 'الصيانة', ['#/assets', '#/assetops', '#/leases', '#/maintenance', '#/breakdowns']], ['الموازنات', ['#/budgets', '#/budgetctl', '#/scenarios']], ['العملات', ['#/currencies', '#/fxreval']],
   ['التسويات الدورية', ['#/prepaid', '#/deferred', '#/leaveprov', '#/eosprov', '#/contractrev', '#/ecl', '#/invwd']], ['الشيكات والعهد', ['#/cheques', '#/petty']], ['الذمم والمقاصة', ['#/netting', '#/vendorrec']], ['الخزينة', ['#/treasury', '#/facilities']], ['الرقابة والتدقيق', ['#/sod', '#/auditpack']], ['الضرائب والزكاة', ['#/tax', '#/books']],
@@ -1633,12 +1633,13 @@ const RPT_LOG = { '#/report': 'التقرير التفاعلي', '#/analytics': 
   '#/predict': 'التوقعات', '#/fs': 'القوائم المالية', '#/books': 'الدفاتر', '#/budgets': 'الموازنات', '#/zakat': 'الزكاة', '#/myreports': 'تقاريري المخصصة', '#/hrdash': 'لوحة الموارد البشرية' };
 // «زائدة» clean-up (2026-12-22): a screen merged into another keeps its old address (bookmarks, notifications, guides) and lands on
 // the new page and tab. Each group adds its own lines here: old path → new hash (query of the old address is kept after the new one's)
-const ROUTE_MOVED = { '#/nitaqatplus': '#/nitaqat?t=plan' };
+// a value may be a function of the person (null = no move): #/offline lands in the attendance or the POS settings (offline.js offMoved)
+const ROUTE_MOVED = { '#/nitaqatplus': '#/nitaqat?t=plan', '#/offline': () => typeof offMoved === 'function' ? offMoved() : null };
 async function route() {
   if (!waadReadyOk && !homeHash()) await waadReady();   // every screen but the home page (home.js, first part) waits for the rest of the page
   if (!S.session || !S.cid || !$('#page')) return;
   afterRest(() => { if (typeof asFab === 'function' && $('#page')) asFab(); });   // «اسأل رشيد» corner button (assistant.js, the rest of the page)
-  { const [p0, q0] = (location.hash || '#/home').split('?'), mv = ROUTE_MOVED[p0];
+  { const [p0, q0] = (location.hash || '#/home').split('?'), mv0 = ROUTE_MOVED[p0], mv = typeof mv0 === 'function' ? mv0() : mv0;
     if (mv) { location.replace(mv + (q0 ? (mv.includes('?') ? '&' : '?') + q0 : '')); return; } }
   const [path, q] = (location.hash || '#/home').split('?');
   if (path !== '#/support') S.prevRoute = path;   // a support request says which screen it came from

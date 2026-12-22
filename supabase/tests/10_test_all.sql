@@ -10278,6 +10278,18 @@ update public.bcm_plans set strategy = 'العمل عن بعد' where id = :'bp2
 select t.ok((select version from public.bcm_plans where id = :'bp278') = 2, 'continuity (0287): a changed plan rises a version');
 select t.ok((public.grc_dashboard(:'c278'))->'findings'->>'open' = '0' and (public.grc_dashboard(:'c278'))->'whistle'->>'total' = '1', 'dashboard (0287): one report for the audit committee');
 reset role;
+-- 0318 («زائدة»): a compliance requirement linked to a company document takes the document's date and is counted once, as the document
+insert into public.company_documents(company_id, doc_type, expiry_date) values (:'c278', 'municipal', current_date + 3) returning id as cd318g \gset
+select set_config('request.jwt.claim.sub', :'u278a', false); set role authenticated;
+select ((public.grc_dashboard(:'c278'))->'compliance'->>'due')::int as due318 \gset
+reset role;
+insert into public.grc_obligations(company_id, title, source, frequency, next_due, company_doc_id) values (:'c278', 'تجديد رخصة البلدية', 'نظام البلديات', 'annual', current_date + 200, :'cd318g') returning id as gob318 \gset
+select t.ok((select next_due = current_date + 3 from public.grc_obligations where id = :'gob318'), 'one source (0318): a linked requirement takes the document''s expiry date');
+select set_config('request.jwt.claim.sub', :'u278a', false); set role authenticated;
+select t.ok(((public.grc_dashboard(:'c278'))->'compliance'->>'due')::int = :due318, 'one source (0318): the linked requirement is not alerted a second time');
+reset role;
+update public.company_documents set expiry_date = current_date + 400 where id = :'cd318g';
+select t.ok((select next_due = current_date + 400 from public.grc_obligations where id = :'gob318'), 'one source (0318): the document renewed, the requirement follows its new date');
 select set_config('request.jwt.claim.sub', :'u278x', false); set role authenticated;
 select t.err($$select public.grc_dashboard('$$ || :'c278' || $$')$$, '42501|غير مصرح', 'dashboard (0287): an outsider gets nothing');
 select t.ok(t.leak_tables(:'c278') = '', 'grc (0287): an outsider reads no row of the company', t.leak_tables(:'c278'));
@@ -11528,9 +11540,31 @@ insert into public.legal_entity_people(entity_id, company_id, role, name, author
 select t.err($$insert into public.legal_entity_people(entity_id, company_id, role, name, share_pct) values ('$$ || :'len' || $$', '$$ || :'clg' || $$', 'partner', 'شريك ثالث', 10)$$,
   '100', 'entities (0291): partners'' shares cannot pass 100%');
 select t.err($$insert into public.legal_entities(company_id, is_self, name) values ('$$ || :'clg' || $$', true, 'نسخة ثانية')$$, 'duplicate|unique', 'entities (0291): one record of the company itself');
+-- 0318 («زائدة»): the commercial register and licence dates live in «مستندات المنشأة» only; the other registers read and link to it
+update public.legal_entities set cr_expires_on = current_date + 99 where id = :'len';
+select t.ok((select cr_expires_on = current_date + 20 from public.legal_entities where id = :'len'), 'one source (0318): the company''s own entity no longer writes its CR dates');
+select t.ok((select jsonb_agg(x->>'doc_type') = '["cr"]' and bool_and(x->>'expiry_date' = (current_date + 20)::text) from jsonb_array_elements(public.cdoc_brief(:'clg')) x),
+  'one source (0318): the entity''s CR dates moved to the company documents, readable by the legal team');
+select (public.cdoc_brief(:'clg'))->0->>'id' as cd318 \gset
+select t.ok((select count(*) filter (where x->>'kind' = 'company_doc' and x->>'id' = :'cd318') = 1 and count(*) filter (where x->>'kind' = 'entity') = 0
+  from jsonb_array_elements(public.legal_calendar(:'clg', current_date, current_date + 400)) x), 'one source (0318): the calendar shows the CR once, as the company document');
+insert into public.legal_obligations(company_id, title, category, due_on, remind_days, company_doc_id) values (:'clg', 'تجديد السجل التجاري', 'registration', current_date + 2, '{30,7}', :'cd318') returning id as lob318 \gset
+select t.ok((select due_on = current_date + 20 from public.legal_obligations where id = :'lob318'), 'one source (0318): a linked obligation takes the document''s date');
+select t.ok(not exists(select 1 from jsonb_array_elements(public.legal_alerts(:'clg')->'obligations') x where x->>'id' = :'lob318')
+  and not exists(select 1 from jsonb_array_elements(public.legal_calendar(:'clg', current_date, current_date + 400)) x where x->>'id' = :'lob318'),
+  'one source (0318): one alert per document: the linked obligation is not alerted or listed again');
+reset role;
+update public.company_documents set expiry_date = current_date + 380 where id = :'cd318';
+select t.ok((select due_on = current_date + 380 from public.legal_obligations where id = :'lob318'), 'one source (0318): the document renewed, the linked obligation follows');
+select t.err($$insert into public.legal_obligations(company_id, title, due_on, company_doc_id) values ('$$ || :'clg' || $$', 'رابط منشأة أخرى', current_date, '$$ || :'cd318g' || $$')$$, '42501|مصرح',
+  'one source (0318): an obligation cannot link another company''s document');
+select set_config('request.jwt.claim.sub', :'ulx', false); set role authenticated;
+select t.err($$select public.cdoc_brief('$$ || :'clg' || $$')$$, '42501|مصرح', 'one source (0318): an outsider cannot list the company documents');
+reset role;
+select set_config('request.jwt.claim.sub', :'ulc', false); set role authenticated;
 insert into public.legal_entity_events(entity_id, company_id, kind, on_date, title) values (:'len', :'clg', 'capital_change', current_date - 100, 'زيادة رأس المال');
-select t.ok(exists(select 1 from jsonb_array_elements(public.legal_calendar(:'clg', current_date, current_date + 30)) x where x->>'kind' = 'entity'),
-  'entities (0291): the commercial registration''s expiry joins the calendar');
+select t.ok(exists(select 1 from jsonb_array_elements(public.legal_calendar(:'clg', current_date, current_date + 400)) x where x->>'kind' = 'company_doc' and x->>'doc_type' = 'cr'),
+  'entities (0291, 0318): the commercial registration''s expiry joins the calendar (as the company document)');
 
 -- 5. intellectual property
 insert into public.legal_ip(company_id, kind, title, reg_no, classes, expires_on, remind_days, status) values (:'clg', 'trademark', 'علامة وعد', '1442001234', '9, 42', current_date + 60, 90, 'registered') returning id as lip \gset

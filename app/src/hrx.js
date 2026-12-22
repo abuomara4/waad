@@ -74,7 +74,9 @@ VIEWS['#/positions'] = async page => {
 
 /* ======================= job history with effective dates ======================= */
 const HX_JH = { department_id: 'القسم', job_title: 'المسمى', grade_id: 'الدرجة', manager_id: 'المدير المباشر', branch_id: 'الفرع', cost_center_id: 'مركز التكلفة', position_id: 'المنصب', jd_id: 'الوصف الوظيفي' };
-VIEWS['#/jobhistory'] = async (page, arg) => {
+VIEWS['#/jobhistory'] = async (page, arg, q) => {
+  // «زائدة» 2026-12-22: one employee's history is a tab of his file; the old address #/jobhistory/<id> opens it there
+  if (arg) { location.replace('#/emp/' + arg + '?t=jobs'); return; }
   if (!isHR()) return hxNo(page);
   const [em, ds, grades, brs, ccs, pos, due] = await Promise.all([employeesMap(), hxDepts(), hxGet('job_grades', { select: 'id,name' }), hxGet('branches', { select: 'id,name' }),
     hxGet('cost_centers', { select: 'id,name' }), hxGet('positions', { select: 'id,code,title,status' }), hxGet('job_changes', { status: 'eq.scheduled', order: 'effective_on' })]);
@@ -82,28 +84,24 @@ VIEWS['#/jobhistory'] = async (page, arg) => {
     cost_center_id: Object.fromEntries(ccs.map(c => [c.id, c.name])), position_id: Object.fromEntries(pos.map(p => [p.id, p.code + ' · ' + p.title])), manager_id: Object.fromEntries(Object.values(em).map(e => [e.id, e.full_name])) };
   const val = (k, v) => v == null || v === '' ? '—' : esc((nm[k] && nm[k][v]) || v);
   const desc = n => Object.entries(n || {}).map(([k, v]) => esc(tr(HX_JH[k] || k)) + ': ' + val(k, v)).join(' · ');
-  const e = arg && em[arg];
   page.innerHTML = hxHead('السجل الوظيفي والتغييرات المجدولة', 'كل تغيير في القسم أو المسمى أو الدرجة أو المدير أو الفرع أو مركز التكلفة أو المنصب يُحفظ بتاريخ نفاذه، والتغيير المستقبلي يسري تلقائيا في تاريخه.',
       hxBtn('jhn', 'جدولة تغيير', 'pri') + (due.some(c => c.effective_on <= today()) ? hxBtn('jha', 'تطبيق المستحق الآن') : '')) +
-    `<div class="card"><div class="row" style="gap:8px">${field('الموظف', `<select id="jhe"><option value="">—</option>${Object.values(em).map(x => opt(x.id, x.emp_no + ' · ' + x.full_name, arg)).join('')}</select>`)}</div><div id="jhtl"></div></div>
+    `<div class="card"><div class="row" style="gap:8px">${field('الموظف', `<select id="jhe"><option value="">—</option>${Object.values(em).map(x => opt(x.id, x.emp_no + ' · ' + x.full_name, '')).join('')}</select>`)}</div><p class="muted small">${esc(tr('سجل كل موظف في ملفه، تبويب «السجل الوظيفي».'))}</p></div>
     <div class="card"><h2>${esc(tr('تغييرات مجدولة'))}</h2><div id="jhd">${tbl([{ t: 'الموظف', h: c => hxEmp(em[c.employee_id]) }, { t: 'تاريخ النفاذ', h: c => fdate(c.effective_on) }, { t: 'التغيير', h: c => desc(c.new) },
       { t: 'السبب', h: c => esc(c.reason || '') }], due, { onRow: true, empty: 'لا توجد تغييرات مجدولة' })}</div></div>`;
-  $('#jhe', page).onchange = ev => { location.hash = '#/jobhistory/' + ev.target.value; };
-  if (e) {
-    const hist = await hxGet('job_history', { employee_id: 'eq.' + e.id, order: 'effective_on.desc,created_at.desc' });
-    $('#jhtl', page).innerHTML = tbl([{ t: 'من تاريخ', h: h => fdate(h.effective_on) }, { t: 'النوع', h: h => esc(tr({ hire: 'التعيين', baseline: 'الوضع عند بدء السجل', change: 'تغيير' }[h.kind] || h.kind)) },
-      { t: 'ما تغيّر', h: h => (h.changed || []).map(k => esc(tr(HX_JH[k] || k)) + ': ' + val(k, h[k])).join(' · ') || `${val('department_id', h.department_id)} · ${esc(h.job_title || '')}` },
-      { t: 'السبب', h: h => esc(h.reason || '') }], hist, { empty: 'لا يوجد سجل' });
-  }
+  $('#jhe', page).onchange = ev => { if (ev.target.value) location.hash = '#/emp/' + ev.target.value + '?t=jobs'; };
   bindRows($('#jhd', page), due, c => modal(tr('إلغاء التغيير المجدول'), field('سبب الإلغاء', inp('n', '', 'maxlength="300" required'), 'wide'), { ok: 'إلغاء التغيير', onOk: async f => { await db.rpc('job_change_cancel', { p_id: c.id, p_note: f.n }); route(); } }));
   hxOn(page, 'jha', b => hxDo(b, () => db.rpc('job_changes_apply', { p_company: S.cid }).then(() => { cache.emps = null; }), 'طُبّقت التغييرات المستحقة'));
-  hxOn(page, 'jhn', () => modal(tr('جدولة تغيير'), `<div class="fg">${field('الموظف', hxEmpSel(hxActive(em), arg), 'wide')}${field('تاريخ النفاذ', hxDate('on', today(), 1))}
+  const nw = q && q.get && q.get('new');
+  const jhn = () => modal(tr('جدولة تغيير'), `<div class="fg">${field('الموظف', hxEmpSel(hxActive(em), nw || ''), 'wide')}${field('تاريخ النفاذ', hxDate('on', today(), 1))}
       ${field('القسم', hxPick(ds, '', 'department_id', 'بدون تغيير'))}${field('المسمى', inp('job_title', '', 'maxlength="120"'))}${field('الدرجة', hxPick(grades, '', 'grade_id', 'بدون تغيير'))}
       ${field('المدير المباشر', hxPick(Object.values(em).map(x => ({ id: x.id, name: x.full_name })), '', 'manager_id', 'بدون تغيير'))}${field('الفرع', hxPick(brs, '', 'branch_id', 'بدون تغيير'))}
       ${field('مركز التكلفة', hxPick(ccs, '', 'cost_center_id', 'بدون تغيير'))}${field('المنصب', hxPick(pos.filter(p => p.status === 'active').map(p => ({ id: p.id, name: p.code + ' · ' + p.title })), '', 'position_id', 'بدون تغيير'))}
       ${field('السبب', inp('reason', '', 'maxlength="500"'), 'wide')}<p class="muted small wide">${esc(tr('تاريخ اليوم أو قبله يُطبّق فورا، والتاريخ المستقبلي يسري تلقائيا في يومه. الراتب يتغير من «مراجعة الرواتب» أو ملف الموظف (سجل الرواتب).'))}</p></div>`,
     { onOk: async f => { const n = {}; Object.keys(HX_JH).forEach(k => { if (f[k]) n[k] = f[k]; }); if (!Object.keys(n).length) throw new Error(tr('حدد ما يتغير'));
-      await db.rpc('job_change_schedule', { p_emp: f.e, p_on: f.on, p_new: n, p_reason: f.reason || null }); cache.emps = null; location.hash = '#/jobhistory/' + f.e; route(); } }));
+      await db.rpc('job_change_schedule', { p_emp: f.e, p_on: f.on, p_new: n, p_reason: f.reason || null }); cache.emps = null; location.hash = '#/emp/' + f.e + '?t=jobs'; } });
+  hxOn(page, 'jhn', jhn);
+  if (nw) jhn();
 };
 
 /* ======================= one review form, rating scale and calibration ======================= */

@@ -226,19 +226,21 @@ const GRC_TABS = {
 
   /* ---- regulatory obligations and changes ---- */
   async oblig(box) {
-    const [obs, chk, rc] = await Promise.all([db.get('grc_obligations', { company_id: 'eq.' + S.cid, order: 'code' }), db.get('grc_obligation_checks', { company_id: 'eq.' + S.cid, order: 'checked_on.desc' }),
-      db.get('grc_reg_changes', { company_id: 'eq.' + S.cid, order: 'created_at.desc' })]);
+    const [obs, chk, rc, cds] = await Promise.all([db.get('grc_obligations', { company_id: 'eq.' + S.cid, order: 'code' }), db.get('grc_obligation_checks', { company_id: 'eq.' + S.cid, order: 'checked_on.desc' }),
+      db.get('grc_reg_changes', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }), db.rpc('cdoc_brief', { p_company: S.cid }).catch(() => [])]);
+    // 0318: a requirement linked to a company document takes its date from it and is alerted once, as the document
+    const cdm = Object.fromEntries(cds.map(d => [d.id, coDocName(d) + (d.expiry_date ? ' · ' + d.expiry_date : '')]));
     const now = today(), stB = s => bdg(OB_ST[s], s === 'compliant' ? 'ok' : s === 'non_compliant' ? 'bad' : s === 'partial' ? 'wait' : '');
     box.innerHTML = `<div class="note small" style="margin-bottom:8px">${esc(tr('تواريخ السجل التجاري والرخص التي لها مستند تُسجَّل مرة واحدة في «مستندات المنشأة»، ومنها تنبيه انتهائها، فلا تكررها هنا.'))} <a href="#/companydocs">${esc(tr('مستندات المنشأة'))}</a>${tierOn('riyada') && legalR() ? ` · <a href="#/legal?t=calendar">${esc(tr('تقويم الامتثال'))}</a>` : ''}</div><div class="note" style="margin-bottom:12px">${esc(tr('وعد لا يضع قائمة جاهزة بالمتطلبات: أضف كل متطلب من مصدره الرسمي مع رقم المادة ورابط النص المنشور، حتى يبقى السجل صحيحا وقابلا للتحقق.'))}</div>`
       + grcCard('gob', 'سجل الالتزامات التنظيمية', `<div class="row" style="gap:6px">${grcBtn('gobi', 'استيراد من Excel')}${grcBtn('gobt', 'أسماء أنظمة للبدء')}${grcBtn('gobn', '+ متطلب', 1)}</div>`, tbl([{ t: 'المتطلب', h: o => `<span class="num">${esc(o.code || '')}</span> ${esc(o.title)}${o.active ? '' : ' ' + bdg('موقوف')}<div class="small muted">${esc(o.source)}${o.article ? ' · ' + esc(o.article) : ''} · ${lab(OB_CAT, o.category)}</div>` },
         { t: 'المسؤول', h: o => esc(o.owner_user ? uName(o.owner_user) : o.owner_name || '—') }, { t: 'التكرار', h: o => lab(OB_FREQ, o.frequency) },
-        { t: 'الاستحقاق', h: o => fdate(o.next_due) + (o.next_due && o.next_due <= now ? ' ' + bdg('حان', 'bad') : '') }, { t: 'الحالة', h: o => stB(o.status) }], obs, { onRow: true, empty: 'لا توجد متطلبات مسجلة' }))
+        { t: 'الاستحقاق', h: o => fdate(o.next_due) + (o.company_doc_id ? ` <a class="small" href="#/companydocs" onclick="event.stopPropagation()">${esc(tr('من مستندات المنشأة'))}</a>` : o.next_due && o.next_due <= now ? ' ' + bdg('حان', 'bad') : '') }, { t: 'الحالة', h: o => stB(o.status) }], obs, { onRow: true, empty: 'لا توجد متطلبات مسجلة' }))
       + grcCard('grc2', 'التغييرات التنظيمية', grcBtn('grcn', '+ تغيير', 1), tbl([{ t: 'التغيير', h: x => esc(x.title) + `<div class="small muted">${esc(x.source)}${x.effective_on ? ' · ' + esc(tr('يسري')) + ' <span class="num">' + esc(x.effective_on) + '</span>' : ''}</div>` },
         { t: 'الأثر', h: x => bdg(LMH[x.impact], x.impact === 'high' ? 'bad' : x.impact === 'medium' ? 'wait' : '') }, { t: 'المسؤول', h: x => esc(x.owner_name || '—') }, { t: 'الحالة', h: x => lab(RC_ST, x.status) }], rc, { onRow: true, empty: 'لا توجد تغييرات مسجلة' }));
     const form = o => grcForm('grc_obligations', 'متطلب تنظيمي', [['code', 'الرمز (يُولّد إن تُرك فارغا)', 'text', { max: 30 }], ['title', 'المتطلب', 'text', { req: 1, wide: 1 }], ['source', 'النظام أو اللائحة (الاسم الرسمي)', 'text', { req: 1 }],
       ['article', 'المادة', 'text', { max: 100 }], ['regulator', 'الجهة المنظمة', 'text', { max: 150 }], ['category', 'المجال', 'sel', { m: OB_CAT, def: 'other' }], ['source_url', 'رابط النص الرسمي', 'url'],
       ['requirement', 'نص المتطلب أو ملخصه', 'area', { max: 4000 }], ['owner_user', 'المسؤول (مستخدم)', 'user'], ['owner_name', 'أو اسم المسؤول', 'text', { max: 150 }], ['frequency', 'التكرار', 'sel', { m: OB_FREQ, def: 'annual' }],
-      ['next_due', 'الاستحقاق القادم', 'date'], ['evidence_required', 'الدليل المطلوب', 'area'], ['active', 'نشط', 'chk', { def: true }]], o);
+      ['next_due', 'الاستحقاق القادم', 'date'], ['company_doc_id', 'مستند المنشأة المرتبط (السجل أو الرخصة)', 'opt', { m: cdm }], ['evidence_required', 'الدليل المطلوب', 'area'], ['active', 'نشط', 'chk', { def: true }]], o);
     $('#gobn', box).onclick = () => form(null); on7(box, '#gobi', obImport); on7(box, '#gobt', () => obTemplates(obs));
     bindRows($('#gob', box), obs, o => {
       const cs = chk.filter(c => c.obligation_id === o.id);

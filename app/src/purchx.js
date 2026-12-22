@@ -500,9 +500,9 @@ const PX_CATS = [['تقنية المعلومات', 'Information technology', '43
   ['المواد الخام', 'Raw materials', '', false], ['الأصول الرأسمالية', 'Capital assets', '', true]];
 VIEWS['#/purchmatrix'] = async (page, arg) => {
   if (!can('purch') && !has('owner', 'admin', 'finance')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
-  const tab = ['limits', 'rules', 'cats', 'owners', 'settings'].includes(arg) ? arg : 'limits', mgr = has('owner', 'admin', 'finance');
+  const tab = ['limits', 'rules', 'paths', 'cats', 'owners', 'settings'].includes(arg) ? arg : 'limits', mgr = has('owner', 'admin', 'finance');
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('مصفوفة اعتماد المشتريات والإعدادات'))}</h1><div class="muted">${esc(tr('اعتماد أوامر الشراء حسب فئة الإنفاق ومركز التكلفة والقسم والمبلغ، فوق حد الاعتماد بالمبلغ.'))}</div></div></div>
-    ${pxTabs('#/purchmatrix', [['limits', 'حدود الاعتماد بالمبلغ'], ['rules', 'قواعد الاعتماد'], ['cats', 'فئات الإنفاق'], ['owners', 'ملاك ميزانيات مراكز التكلفة'], ['settings', 'إعدادات المشتريات']], tab)}<div id="pmb"></div>`;
+    ${pxTabs('#/purchmatrix', [['limits', 'حدود الاعتماد بالمبلغ'], ['rules', 'قواعد الاعتماد'], ['paths', 'مسارات الاعتماد'], ['cats', 'فئات الإنفاق'], ['owners', 'ملاك ميزانيات مراكز التكلفة'], ['settings', 'إعدادات المشتريات']], tab)}<div id="pmb"></div>`;
   const box = $('#pmb', page);
   // «زائدة» 2026-12-22: one place for every purchase approval setting: the amount limits (were a dialog in «اعتماد المشتريات») come first here
   if (tab === 'limits') { const c = S.company || {}, own = has('owner', 'admin'), dis = own ? '' : 'disabled';
@@ -515,6 +515,9 @@ VIEWS['#/purchmatrix'] = async (page, arg) => {
     if (own) $('#plf', box).onsubmit = e => { e.preventDefault(); const f = formData(e.target); busy($('#plfs', box), async () => { try {
       await db.rpc('purchase_limits_set', { p_company: S.cid, p_po: f.po === '' ? null : +f.po, p_bill: f.bill === '' ? null : +f.bill, p_split_days: f.split === '' ? 0 : +f.split }); await loadContext(); toast(tr('تم الحفظ')); route(); } catch (er) { toast(er.message); } }); };
     return; }
+  // «زائدة» 2026-12-22: the steps of «مسارات الاعتماد» for purchase orders and supplier bills, the same rules (appr_rules) as #/docappr, shown and
+  // edited here so purchasing needs one settings page; #/docappr keeps the other departments' documents
+  if (tab === 'paths') return apRules(box, await apMembers().catch(() => []), ['purchase_order', 'purchase_bill'], has('owner', 'admin'));
   const [cats, ccs, deps, people, rules, cfg] = await Promise.all([db.get('spend_categories', Object.assign(C(), { order: 'name' })).catch(() => []), db.get('cost_centers', Object.assign(C(), { order: 'code' })).catch(() => []),
     db.get('departments', Object.assign(C(), { order: 'name', select: 'id,name' })).catch(() => []), can('purch') ? db.rpc('tender_people', { p_company: S.cid }).catch(() => []) : [],
     db.get('purch_appr_rules', Object.assign(C(), { order: 'min_amount' })).catch(() => []), db.get('purch_settings', C()).then(r => r[0] || {}).catch(() => ({}))]);

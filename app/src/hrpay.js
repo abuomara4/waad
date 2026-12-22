@@ -20,7 +20,8 @@ function hrxNav(it, who) {
     return;
   }
   if (!isHR()) { if (has('finance')) push({ h: '#/govfees', t: 'الرسوم الحكومية' }, { h: '#/positions', t: 'المناصب والشواغر' }, { h: '#/hadaf', t: 'برامج دعم التوطين' }); return; }
-  push({ h: '#/positions', t: 'المناصب والشواغر' }, { h: '#/jobhistory', t: 'السجل الوظيفي والتغييرات المجدولة' },
+  push({ h: '#/positions', t: 'المناصب والشواغر' }, { h: '#/jobhistory', t: 'تغييرات مجدولة' },   // «زائدة»: a tab of «هيكل الوظائف»; one employee's history is in his file
+   
     { h: '#/perfsetup', t: 'نموذج التقييم والمعايرة' }, { h: '#/merit', t: 'الزيادات والمكافأة السنوية' }, { h: '#/pip', t: 'خطط تحسين الأداء' },
     { h: '#/idp', t: 'خطط التطوير وأثر التدريب' }, { h: '#/candhub', t: 'ملفات المرشحين' }, { h: '#/offers', t: 'العروض الوظيفية' }, { h: '#/talentpool', t: 'مخزون المرشحين' },
     { h: '#/interviews', t: 'مواعيد المقابلات' }, { h: '#/onboardplus', t: 'مهام التهيئة الموزعة' }, { h: '#/family', t: 'سجل المرافقين والعائلة' },

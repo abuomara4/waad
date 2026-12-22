@@ -957,6 +957,12 @@ with sync_playwright() as pw:
     ok(mrow.count() == 1 and mrow.locator('[data-cancel]').count() == 0, 'transfer / promotion: the employee sees it but cannot cancel it')
     mrow.click(); e.wait_for_selector('#dlg[open]'); ok('أخصائي أول' in e.inner_text('#dlg') and 'أداء متميز' in e.inner_text('#dlg'), 'transfer / promotion: the detail shows current → new and the reason'); e.click('#mx')
     sqlx("update requests set status = 'cancelled' where id = '%s'" % mv_id)
+    # «زائدة» (2026-12-22): the job history is a tab of the employee file and its old address lands there; the company-wide scheduled changes are a tab of «هيكل الوظائف»
+    go(o, '#/jobhistory/' + mv_emp); o.wait_for_timeout(900); o.wait_for_selector('#ejobs .card')
+    ok(location_hash(o) == '#/emp/' + mv_emp + '?t=jobs' and o.locator('#ejnew').count() == 1, 'job history («زائدة»): a tab of the employee file, the old address lands there')
+    ok(o.locator('#nav a[href="#/jobhistory"]').count() == 0 and o.evaluate("(NAV_TABS['#/jobhistory'] || []).some(t => t[0] === '#/positions')"), 'job history («زائدة»): no menu link of its own, the scheduled changes are a tab of «هيكل الوظائف»')
+    o.click('#ejnew'); o.wait_for_selector('#dlg[open] select[name=e]')
+    ok(o.eval_on_selector('#dlg select[name=e]', 'x => x.value') == mv_emp, 'job history («زائدة»): «جدولة تغيير» from the file opens for this employee'); o.click('#mx')
     # ---------- receipts, bulk approval, overdue customers, price lists, probation (0153) ----------
     rcf = os.path.join(tempfile.gettempdir(), 'receipt.pdf'); open(rcf, 'wb').write(b'%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n')
     go(e, '#/home'); go(e, '#/requests'); e.wait_for_selector('#nr'); e.click('#nr'); e.select_option('#rk', 'expense'); e.fill('#dlg input[name=amount]', '85')
@@ -1681,8 +1687,11 @@ with sync_playwright() as pw:
     ok(o.evaluate("(async () => { const d = document.createElement('div'); d.innerHTML = '<h2>تجربة</h2><table><tr><th>أ</th></tr><tr><td>1</td></tr></table>'; const b = docxBlob(d, 'test'); const u = new Uint8Array(await b.arrayBuffer()); return b.type.includes('wordprocessingml') && u[0] === 0x50 && u[1] === 0x4b; })()"),
        'export (0303): a real Word file (.docx zip) is made in the browser')
     # offline mode (0166): HR switches offline punches on; a punch made without a connection waits on the device and is sent when it returns
-    go(o, '#/offline'); o.wait_for_selector('#ofa'); o.check('#ofa'); o.wait_for_timeout(600)
-    ok(sql("select att_offline::text from companies where id = '%s'" % co_id) == 'true' and inmenu(o, '#/offline'), 'offline: HR allows attendance punches without a connection')
+    # «زائدة» (2026-12-22): no screen of its own: the switch sits in the attendance settings and #/offline lands there
+    go(o, '#/offline'); o.wait_for_timeout(600); o.wait_for_selector('#ofa')
+    ok(location_hash(o) == '#/att/settings' and not inmenu(o, '#/offline'), 'offline («زائدة»): the old address opens the attendance settings, no menu entry of its own')
+    o.check('#ofa'); o.wait_for_timeout(600)
+    ok(sql("select att_offline::text from companies where id = '%s'" % co_id) == 'true', 'offline: HR allows attendance punches without a connection (attendance settings)')
     e.reload(); e.wait_for_selector('#nav'); e.context.set_offline(True)
     e.evaluate("offClock(null)"); n_q = e.evaluate("offQ().length")
     e.context.set_offline(False); e.evaluate("offFlush(true)"); e.wait_for_timeout(1500)
@@ -1981,6 +1990,8 @@ with sync_playwright() as pw:
     ok('السجل التجاري' in o.inner_text('#cdl') and 'متبقي' in o.inner_text('#cdl'), 'company documents: the commercial registration is recorded with a countdown to expiry')
     # fleet (0119): a vehicle with a service plan and a fuel / service log
     ok(o.locator('#nav a[href="#/companydocs?t=vehicles"]').count() == 0 and o.locator('#nav a[href="#/companydocs"]').count() == 1, 'fleet: in one place, «company documents and vehicles»')
+    ok(o.locator('#page .tabs button', has_text='السيارات').count() == 1, 'fleet («زائدة»): a tab «السيارات» on the company documents page')
+    ok(o.evaluate("(NAV_TABS['#/maintenance'] || []).some(t => t[0] === '#/assets') && (NAV_TABS['#/maintenance'] || []).some(t => t[0] === '#/breakdowns')"), 'maintenance («زائدة»): preventive maintenance and breakdowns sit with the assets')
     go(o, '#/companydocs?t=vehicles'); o.wait_for_selector('#cdnew'); o.click('#cdnew'); o.wait_for_selector('#dlg input[name=plate]')
     o.fill('#dlg input[name=plate]', 'ا ب ج 4455'); o.fill('#dlg input[name=odo]', '20000'); o.fill('#dlg input[name=sek]', '5000'); modal_ok(o); o.wait_for_timeout(500)
     o.locator('#cdl tbody tr', has_text='4455').click(); o.wait_for_selector('#vlnew'); o.click('#vlnew'); o.select_option('#dlg select[name=vk]', 'service'); o.fill('#dlg input[name=va]', '350'); o.fill('#dlg input[name=vo]', '21000'); o.click('#vlsave'); o.wait_for_timeout(600)
@@ -2210,6 +2221,13 @@ with sync_playwright() as pw:
     o.select_option('#dlg .apst[data-i="0"] [data-k]', 'group'); o.wait_for_timeout(200)
     ok(o.locator('#dlg .apst[data-i="0"] [data-g]').is_visible() and o.locator('#dlg .apst[data-i="0"] [data-k] option[value="mgr:1"]').count() == 1, 'approvals 2: a step can be a group of people or the requester\'s managers')
     o.click('#mx'); go(o, '#/docappr?t=stats'); o.wait_for_selector('#apbody h2'); ok('المعتمدون' in o.inner_text('#apbody'), 'approvals 2: the approval speed report opens')
+    # «زائدة» (2026-12-22): the purchase order / bill approval paths are the same rules, shown and edited in the purchasing approval settings too
+    n_po = int(sql("select count(*) from appr_rules where company_id = '%s' and doc_type in ('purchase_order','purchase_bill')" % co_id))
+    go(o, '#/purchmatrix/paths'); o.wait_for_selector('#pmb #aprn'); o.wait_for_timeout(300)
+    ok(o.locator('#pmb tbody tr').count() == n_po or (n_po == 0 and o.locator('#pmb tbody tr').count() <= 1), 'purchase approvals («زائدة»): the PO and bill approval paths are listed in the purchasing settings')
+    o.click('#pmb #aprn'); o.wait_for_selector('#dlg[open] select[name=dt]')
+    ok(sorted(o.eval_on_selector_all('#dlg select[name=dt] option', 'xs => xs.map(x => x.value)')) == ['purchase_bill', 'purchase_order'], 'purchase approvals («زائدة»): only purchase orders and bills are edited there')
+    o.click('#mx')
     # 0232: IT catalog — the employee requests a laptop, his manager approves, IT gets the ticket with its steps
     go(o, '#/it?t=catalog'); o.wait_for_selector('#itcn'); o.click('#itcn'); o.wait_for_selector('#dlg[open] input[name=name]')
     o.fill('#dlg input[name=name]', 'حاسب محمول للموظف'); o.select_option('#dlg select[name=ch0]', 'manager');   # 0289: the approval chain
