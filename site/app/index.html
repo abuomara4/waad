@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="327b0797d7d5">
+<meta name="waad-build" content="926a00bc4dd9">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -793,7 +793,7 @@ dialog.bcam video{width:100%;max-height:60vh;background:#000;display:block}dialo
 <script>
 const WAAD_SPLIT = true;
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-bdddd3e657.js", "en": "chunks/en-415542a490.js", "tools": "chunks/tools-976af08099.js", "xl_ur": "chunks/xl_ur-8724f5b1a6.js", "xl_hi": "chunks/xl_hi-ad0d918a7f.js", "xl_tl": "chunks/xl_tl-07eb28e7c5.js", "xl_bn": "chunks/xl_bn-1c6821c488.js", "xl_zh": "chunks/xl_zh-70866fca15.js", "akx_ur": "chunks/akx_ur-172931716e.js", "akx_hi": "chunks/akx_hi-3d2ab1e927.js", "akx_tl": "chunks/akx_tl-3a0ab07239.js", "akx_bn": "chunks/akx_bn-a28cfea940.js", "akx_zh": "chunks/akx_zh-aa70ae99cc.js", "v_fingaps": "chunks/v_fingaps-c50a1b9946.js", "v_report": "chunks/v_report-306cff5b60.js", "v_office": "chunks/v_office-8b1d8c4138.js", "v_restaurant": "chunks/v_restaurant-dc62616d15.js", "v_payx": "chunks/v_payx-b3a5ebd14d.js", "v_hrx": "chunks/v_hrx-b2f3a0fd90.js", "v_hrgap2": "chunks/v_hrgap2-4eb372fe0d.js", "v_supplyv": "chunks/v_supplyv-23759319f6.js", "v_salesv": "chunks/v_salesv-c15afc3238.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-5186b821f9.js", "en": "chunks/en-df7fb49dfa.js", "tools": "chunks/tools-976af08099.js", "xl_ur": "chunks/xl_ur-fdb782ec8b.js", "xl_hi": "chunks/xl_hi-574375545e.js", "xl_tl": "chunks/xl_tl-f31d58962f.js", "xl_bn": "chunks/xl_bn-07f1057f49.js", "xl_zh": "chunks/xl_zh-1f7d1440ee.js", "akx_ur": "chunks/akx_ur-172931716e.js", "akx_hi": "chunks/akx_hi-3d2ab1e927.js", "akx_tl": "chunks/akx_tl-3a0ab07239.js", "akx_bn": "chunks/akx_bn-a28cfea940.js", "akx_zh": "chunks/akx_zh-aa70ae99cc.js", "v_fingaps": "chunks/v_fingaps-c50a1b9946.js", "v_report": "chunks/v_report-306cff5b60.js", "v_office": "chunks/v_office-8b1d8c4138.js", "v_restaurant": "chunks/v_restaurant-dc62616d15.js", "v_payx": "chunks/v_payx-b3a5ebd14d.js", "v_hrx": "chunks/v_hrx-96edce0f0e.js", "v_hrgap2": "chunks/v_hrgap2-4eb372fe0d.js", "v_supplyv": "chunks/v_supplyv-23759319f6.js", "v_salesv": "chunks/v_salesv-c15afc3238.js"};
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
@@ -1967,7 +1967,7 @@ function navItems() {
     if (isHR() || has('finance')) it.push({ h: '#/workforce', t: 'خطة القوى العاملة' });
     if (isHR()) it.push({ h: '#/employees', t: 'الموظفون' }, { h: '#/docs', t: 'المستندات والعقود', pill: NAVC.docs });
     if (isHR()) it.push({ h: '#/org', t: 'الهيكل التنظيمي' });
-    if (isHR()) it.push({ h: '#/att', t: 'الحضور والانصراف' }, { h: '#/kiosks', t: 'كشك الحضور' }, { h: '#/offline', t: 'العمل دون اتصال' });   // offline: a tab of attendance («زائدة»)
+    if (isHR()) it.push({ h: '#/att', t: 'الحضور والانصراف' }, { h: '#/kiosks', t: 'كشك الحضور' });   // offline: inside the attendance settings («زائدة», #/offline → #/att/settings)
     if (isHR()) it.push({ h: '#/roster', t: 'جدول الورديات' }, { h: '#/policies', t: 'السياسات واللوائح' });
     if (isHR()) it.push({ h: '#/leavecal', t: 'تقويم الإجازات' });
     if (isHR()) it.push({ h: '#/penalties', t: 'المخالفات والجزاءات', pill: NAVC.pen });
@@ -2083,7 +2083,7 @@ function navItems() {
   if (legalR() && tierOn('riyada')) { g('الشؤون القانونية'); it.push({ h: '#/legal', t: 'الشؤون القانونية' }); }   // the partner firms (every plan) sit in «الإعدادات» once Waad approved one (legal2.js S.lawFirmsN)
   if ((has('owner', 'admin') || S.itTeam) && tierOn('numow')) { g('تقنية المعلومات'); it.push({ h: '#/it', t: 'تقنية المعلومات' }); if (!S.emp) it.push({ h: '#/myit', t: 'الدعم الفني' }); }
   if (has('owner', 'admin', 'hr', 'finance')) { g('الإعدادات'); if (has('finance') && !isHR()) it.push({ h: '#/delegate', t: 'تفويض صلاحيات المالية' });   // «زائدة»: HR, the owner and admins find it beside «الصلاحيات», managers in «فريقي»
-    if (typeof FORM_DEPTS !== 'undefined' && FORM_DEPTS.gov && has('owner', 'admin', 'hr')) it.push({ h: '#/forms?d=gov', t: 'نماذج الحوكمة والامتثال' }); if (navNiche('#/migrate')) it.push({ h: '#/migrate', t: 'الانتقال إلى وعد' }); it.push({ h: '#/branches', t: 'الفروع' }); if (legalR() && !tierOn('riyada') && S.lawFirmsN) it.push({ h: '#/legal?t=firms', t: 'مكاتب المحاماة الشريكة' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); if (!isHR() && has('finance') && modOn('sales')) it.push({ h: '#/offline', t: 'البيع دون اتصال' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
+    if (typeof FORM_DEPTS !== 'undefined' && FORM_DEPTS.gov && has('owner', 'admin', 'hr')) it.push({ h: '#/forms?d=gov', t: 'نماذج الحوكمة والامتثال' }); if (navNiche('#/migrate')) it.push({ h: '#/migrate', t: 'الانتقال إلى وعد' }); it.push({ h: '#/branches', t: 'الفروع' }); if (legalR() && !tierOn('riyada') && S.lawFirmsN) it.push({ h: '#/legal?t=firms', t: 'مكاتب المحاماة الشريكة' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
   if (typeof admNav === 'function') admNav(it);   // 0309: «الخدمات الإدارية»
   if (typeof renewNav === 'function') renewNav(it);   // 0292: «حصاد السنة» and «اقترح ميزة»
   return it;
@@ -2190,7 +2190,7 @@ const navIcon = h => `<svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><pa
 // related screens share one menu entry and show tabs to each other inside the page (a cycle)
 const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveries', '#/sales']], ['دورة الشراء', ['#/purchreq', '#/rfq', '#/porders', '#/receipts', '#/purchases']],
   // «زائدة» 2026-12-22: attendance with its devices and the offline switches, the shifts with their tools, the leaves with their policies
-  ['الحضور والانصراف', ['#/att', '#/attreview', '#/kiosks', '#/attdevices', '#/offline']], ['الورديات', ['#/roster', '#/autoroster', '#/flexshifts']], ['الإجازات', ['#/leavecal', '#/leavepol', '#/leaveplan']],
+  ['الحضور والانصراف', ['#/att', '#/attreview', '#/kiosks', '#/attdevices']], ['الورديات', ['#/roster', '#/autoroster', '#/flexshifts']], ['الإجازات', ['#/leavecal', '#/leavepol', '#/leaveplan']],
   ['الرواتب', ['#/payroll', '#/offcycle', '#/retro', '#/payvar', '#/gosirecon', '#/housingadv', '#/costsplit', '#/leaveadv', '#/dailypay', '#/abroad', '#/loans', '#/estabs']], ['نهاية الخدمة', ['#/eos', '#/dues', '#/clearance', '#/eosliab']],
   // 0305: one subject, one entry: onboarding with its tasks, the review form with its set-up, the raise matrix inside the salary review
   ['التهيئة والتجربة', ['#/onboarding', '#/onboardplus', '#/probation']], ['تقييم الأداء', ['#/reviews', '#/myperf', '#/perfsetup', '#/pip', '#/okrs']], ['الزيادات والمكافآت', ['#/salaryreview', '#/merit']],
@@ -2203,11 +2203,11 @@ const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveri
   ['مراكز التكلفة والأبعاد', ['#/costcenters', '#/dims']],
   [m => m.every(i => /فريقي/.test(i.t)) ? 'مواهب فريقي' : 'إدارة المواهب', ['#/competencies', '#/succession', '#/ninebox', '#/careerpaths', '#/payequity']],
   ['التواصل مع الموظفين', ['#/announcements', '#/surveys', '#/pulse', '#/grievances', '#/exitresults']],
-  ['الموظفون والمستندات', ['#/employees', '#/docs', '#/org', '#/jobhistory']],
+  ['الموظفون والمستندات', ['#/employees', '#/docs', '#/org']],
   ['الوافدون والتوطين', ['#/nitaqat', '#/expats', '#/govfees', '#/housing', '#/travel']],
   // «زائدة» 2026-12-22 (group A): one entry per subject, its screens as tabs; nothing removed
   ['ملفي', ['#/emp', '#/profile']], ['طلباتي', ['#/requests', '#/myleave']], ['الاعتمادات', ['#/approvals', '#/docappr']], ['الصلاحيات والتفويض', ['#/permissions', '#/delegate']],
-  ['التوظيف', ['#/recruit', '#/candhub', '#/offers', '#/interviews', '#/talentpool', '#/recruitabroad', '#/formeremps']], ['هيكل الوظائف', ['#/positions', '#/grades', '#/jobdesc']],
+  ['التوظيف', ['#/recruit', '#/candhub', '#/offers', '#/interviews', '#/talentpool', '#/recruitabroad', '#/formeremps']], ['هيكل الوظائف', ['#/positions', '#/grades', '#/jobdesc', '#/jobhistory']],
   ['تخطيط تكلفة العمالة', ['#/workforce', '#/paybudget', '#/otbudget']], ['تقارير الموارد البشرية', ['#/hrreports', '#/hranalytics']],
   [m => m.some(i => i.h === '#/assets' || i.h === '#/assetops' || i.h === '#/leases') ? 'الأصول والإيجارات' : 'الصيانة', ['#/assets', '#/assetops', '#/leases', '#/maintenance', '#/breakdowns']], ['الموازنات', ['#/budgets', '#/budgetctl', '#/scenarios']], ['العملات', ['#/currencies', '#/fxreval']],
   ['التسويات الدورية', ['#/prepaid', '#/deferred', '#/leaveprov', '#/eosprov', '#/contractrev', '#/ecl', '#/invwd']], ['الشيكات والعهد', ['#/cheques', '#/petty']], ['الذمم والمقاصة', ['#/netting', '#/vendorrec']], ['الخزينة', ['#/treasury', '#/facilities']], ['الرقابة والتدقيق', ['#/sod', '#/auditpack']], ['الضرائب والزكاة', ['#/tax', '#/books']],
@@ -2429,12 +2429,13 @@ const RPT_LOG = { '#/report': 'التقرير التفاعلي', '#/analytics': 
   '#/predict': 'التوقعات', '#/fs': 'القوائم المالية', '#/books': 'الدفاتر', '#/budgets': 'الموازنات', '#/zakat': 'الزكاة', '#/myreports': 'تقاريري المخصصة', '#/hrdash': 'لوحة الموارد البشرية' };
 // «زائدة» clean-up (2026-12-22): a screen merged into another keeps its old address (bookmarks, notifications, guides) and lands on
 // the new page and tab. Each group adds its own lines here: old path → new hash (query of the old address is kept after the new one's)
-const ROUTE_MOVED = { '#/nitaqatplus': '#/nitaqat?t=plan' };
+// a value may be a function of the person (null = no move): #/offline lands in the attendance or the POS settings (offline.js offMoved)
+const ROUTE_MOVED = { '#/nitaqatplus': '#/nitaqat?t=plan', '#/offline': () => typeof offMoved === 'function' ? offMoved() : null };
 async function route() {
   if (!waadReadyOk && !homeHash()) await waadReady();   // every screen but the home page (home.js, first part) waits for the rest of the page
   if (!S.session || !S.cid || !$('#page')) return;
   afterRest(() => { if (typeof asFab === 'function' && $('#page')) asFab(); });   // «اسأل رشيد» corner button (assistant.js, the rest of the page)
-  { const [p0, q0] = (location.hash || '#/home').split('?'), mv = ROUTE_MOVED[p0];
+  { const [p0, q0] = (location.hash || '#/home').split('?'), mv0 = ROUTE_MOVED[p0], mv = typeof mv0 === 'function' ? mv0() : mv0;
     if (mv) { location.replace(mv + (q0 ? (mv.includes('?') ? '&' : '?') + q0 : '')); return; } }
   const [path, q] = (location.hash || '#/home').split('?');
   if (path !== '#/support') S.prevRoute = path;   // a support request says which screen it came from
@@ -4579,8 +4580,11 @@ async function apiCard(el) {
 
 /* ===== ملف الموظف الشامل (#/emp/<id>, 0149): profile, pay, contract, attendance (30 days), leave balance, requests, penalties,
    reviews, custody and documents on one page — for HR, the employee himself and his manager (pay never to the manager) ===== */
-VIEWS['#/emp'] = async (page, id) => {
+VIEWS['#/emp'] = async (page, id, q) => {
   const r = await db.rpc('employee_360', { p_company: S.cid, p_emp: id || S.emp }), p = r.profile, c = r.can;
+  // «زائدة» 2026-12-22: the job history of this employee is a tab of his file for HR (was the screen #/jobhistory/<id>)
+  const jt = c.hr && isHR() && !c.self, jobs = jt && q && q.get && q.get('t') === 'jobs';
+  const etabs = jt ? `<nav class="tabs" style="max-width:420px;margin-bottom:12px"><a href="#/emp/${esc(p.id)}" class="${jobs ? '' : 'on'}">${esc(tr('الملف'))}</a><a href="#/emp/${esc(p.id)}?t=jobs" class="${jobs ? 'on' : ''}">${esc(tr('السجل الوظيفي'))}</a></nav>` : '';
   const kpi = (t, v, cls = '', s = '') => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num ${cls}">${v}</div>${s ? `<div class="muted small">${s}</div>` : ''}</div>`;
   const td = today(), soon = addDays(td, 60), docSt = d => !d.expiry ? '' : d.expiry < td ? `<span class="badge bad">${esc(tr('منتهي'))}</span>` : d.expiry <= soon ? `<span class="badge wait">${esc(tr('ينتهي قريبا'))}</span>` : '';
   const at = r.attendance || {}, pay = r.pay, gross = pay ? n0(pay.basic) + n0(pay.housing) + n0(pay.transport) + n0(pay.allowances) : 0;
@@ -4588,7 +4592,7 @@ VIEWS['#/emp'] = async (page, id) => {
       <div class="muted">${[(LANG === 'en' && p.job_en) || p.job, p.department, p.branch].filter(Boolean).map(esc).join(' · ')}</div>
       <div class="small" style="margin-top:4px">${esc(tr('المدير'))}: ${p.manager ? `<span data-nt>${esc(p.manager.name)}</span>` : '—'} · ${esc(tr('تاريخ المباشرة'))} ${fdate(p.hire_date)} (${+p.years >= 1 ? `<span class="num">${p.years}</span> ${esc(tr('سنة'))}` : esc(tr('أقل من سنة'))})${p.team ? ` · ${esc(tr('فريقه'))} <span class="num">${p.team}</span>` : ''}${p.phone ? ` · <span class="num" dir="ltr">${esc(p.phone)}</span>` : ''}</div></div>
       <div class="row" style="gap:6px;flex-wrap:wrap">${c.hr ? `<button class="btn pri" id="eedit">${esc(tr('تعديل البيانات'))}</button>` : ''}${!c.self && !p.end_date ? `<button class="btn" id="emove">${esc(tr('طلب نقل أو ترقية'))}</button>` : ''}${c.hr ? `<a class="btn" href="#/docs/${p.id}">${esc(tr('المستندات والعقود والخطابات'))}</a>` : ''}</div></div>
-    ${p.end_date ? '<div id="eclr" style="margin-bottom:14px"></div>' : ''}
+    ${etabs}${jobs ? '<div id="ejobs"></div>' : ''}${jobs ? '' : `${p.end_date ? '<div id="eclr" style="margin-bottom:14px"></div>' : ''}
     <div class="grid" style="margin-bottom:14px">${pay ? kpi('إجمالي الراتب الشهري', money(gross), '', `${esc(tr('الأساسي'))} ${money(pay.basic)}`) : ''}
       ${kpi('رصيد الإجازة السنوية', r.leave_balance == null ? '—' : String(+n0(r.leave_balance).toFixed(1)), '', esc(tr('يوم')))}
       ${kpi('الحضور آخر 30 يوما', String(at.days || 0), '', `${esc(tr('ساعات العمل'))} <span class="num">${at.worked_hours || 0}</span>`)}
@@ -4608,15 +4612,34 @@ VIEWS['#/emp'] = async (page, id) => {
         { t: 'ينتهي', h: x => x.expiry ? fdate(x.expiry) + ' ' + docSt(x) : '—' }], r.documents, { empty: 'لا توجد مستندات' })}</div>
       <div class="card"><h2>${esc(tr('تقييم الأداء'))}</h2>${tbl([{ t: 'الدورة', h: x => `<span data-nt>${esc(x.cycle || '—')}</span>` }, { t: 'التقييم', r: 1, h: x => x.overall != null ? `<b class="num">${x.overall}</b>` : '—' }, { t: 'الحالة', h: x => badge(x.status) }], r.reviews, { empty: 'لا توجد تقييمات' })}
         ${r.penalties ? `<h2 style="margin-top:14px">${esc(tr('الجزاءات'))}</h2>${tbl([{ t: 'التاريخ', h: x => fdate(x.occurred_on) }, { t: 'الإجراء', h: x => esc(typeof penLabel === 'function' ? penLabel(x.action) : x.action) },
-          { t: 'الغرامة', r: 1, h: x => n0(x.fine) ? money(x.fine) : '—' }, { t: 'الحالة', h: x => badge(x.status) }], r.penalties, { empty: 'لا توجد جزاءات' })}` : ''}</div></div>`;
+          { t: 'الغرامة', r: 1, h: x => n0(x.fine) ? money(x.fine) : '—' }, { t: 'الحالة', h: x => badge(x.status) }], r.penalties, { empty: 'لا توجد جزاءات' })}` : ''}</div></div>`}`;
+  if ($('#emove', page)) $('#emove', page).onclick = () => moveRequest(p);
+  if ($('#eedit', page)) $('#eedit', page).onclick = async () => { const e = (await employeesMap(true))[p.id]; if (e) employeeForm(e); };
+  if (jobs) return empJobs($('#ejobs', page), p.id);
   if (c.hr) { page.insertAdjacentHTML('beforeend', `<div class="card" id="echg"><div class="row" style="justify-content:space-between"><h2>${esc(tr('سجل التغييرات'))}</h2><button type="button" class="btn sm" id="echb">${esc(tr('عرض السجل'))}</button></div>
       <p class="muted small" style="margin:0">${esc(tr('من غيّر ماذا ومتى في ملف الموظف وعقوده ومستنداته وبدلاته وتأمينه. لا يُعدّل ولا يُحذف.'))}</p><div id="echl"></div></div>`);
     $('#echb', page).onclick = () => busy($('#echb', page), () => empChanges($('#echl', page), p.id).catch(er => toast(er.message))); }
-  if ($('#emove', page)) $('#emove', page).onclick = () => moveRequest(p);
-  if ($('#eedit', page)) $('#eedit', page).onclick = async () => { const e = (await employeesMap(true))[p.id]; if (e) employeeForm(e); };
   if ($('#eclr', page) && typeof clearanceCard === 'function') clearanceCard($('#eclr', page), { id: p.id, end_date: p.end_date, full_name: p.name }).catch(() => $('#eclr', page).remove());
   if (!c.self && typeof accessNote === 'function') accessNote('employee', { emp: p.id, label: 'ملف الموظف' });
 };
+// «زائدة» 2026-12-22: the job history (0297: job_history, scheduled job_changes) of one employee, a tab of his file. The company-wide list of
+// scheduled changes stays at #/jobhistory (a tab of «هيكل الوظائف»), where a change is scheduled («جدولة تغيير» opens it for this employee).
+const EJ_F = { department_id: 'القسم', job_title: 'المسمى', grade_id: 'الدرجة', manager_id: 'المدير المباشر', branch_id: 'الفرع', cost_center_id: 'مركز التكلفة', position_id: 'المنصب', jd_id: 'الوصف الوظيفي' };
+async function empJobs(box, id) {
+  const g = (t, o) => db.get(t, Object.assign({ company_id: 'eq.' + S.cid }, o)).catch(() => []);
+  const [hist, due, ds, grades, brs, ccs, pos, em] = await Promise.all([g('job_history', { employee_id: 'eq.' + id, order: 'effective_on.desc,created_at.desc' }),
+    g('job_changes', { employee_id: 'eq.' + id, status: 'eq.scheduled', order: 'effective_on' }), g('departments', { select: 'id,name' }), g('job_grades', { select: 'id,name' }),
+    g('branches', { select: 'id,name' }), g('cost_centers', { select: 'id,name' }), g('positions', { select: 'id,code,title' }), employeesMap()]);
+  const m = l => Object.fromEntries(l.map(x => [x.id, x.name])), nm = { department_id: m(ds), grade_id: m(grades), branch_id: m(brs), cost_center_id: m(ccs),
+    position_id: Object.fromEntries(pos.map(x => [x.id, x.code + ' · ' + x.title])), manager_id: Object.fromEntries(Object.values(em).map(e => [e.id, e.full_name])) };
+  const val = (k, v) => v == null || v === '' ? '—' : esc((nm[k] && nm[k][v]) || v);
+  const desc = n => Object.entries(n || {}).map(([k, v]) => esc(tr(EJ_F[k] || k)) + ': ' + val(k, v)).join(' · ');
+  box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('السجل الوظيفي والتغييرات المجدولة'))}</h2><a class="btn pri" id="ejnew" href="#/jobhistory?new=${esc(id)}">${esc(tr('جدولة تغيير'))}</a></div>
+      ${tbl([{ t: 'من تاريخ', h: h => fdate(h.effective_on) }, { t: 'النوع', h: h => esc(tr({ hire: 'التعيين', baseline: 'الوضع عند بدء السجل', change: 'تغيير' }[h.kind] || h.kind)) },
+        { t: 'ما تغيّر', h: h => (h.changed || []).map(k => esc(tr(EJ_F[k] || k)) + ': ' + val(k, h[k])).join(' · ') || `${val('department_id', h.department_id)} · ${esc(h.job_title || '')}` },
+        { t: 'السبب', h: h => esc(h.reason || '') }], hist, { empty: 'لا يوجد سجل' })}</div>
+    <div class="card"><h2>${esc(tr('تغييرات مجدولة'))}</h2>${tbl([{ t: 'تاريخ النفاذ', h: c => fdate(c.effective_on) }, { t: 'التغيير', h: c => desc(c.new) }, { t: 'السبب', h: c => esc(c.reason || '') }], due, { empty: 'لا توجد تغييرات مجدولة' })}</div>`;
+}
 // the change history of one employee (0305), 300 entries at a time
 const ECH_E = { employees: 'ملف الموظف', contracts: 'العقد', employee_documents: 'المستند', employee_allowances: 'البدل', insurance_members: 'التأمين الطبي' }, ECH_A = { insert: 'إضافة', update: 'تعديل', delete: 'حذف' };
 async function empChanges(box, id, rows = []) {
@@ -5900,6 +5923,8 @@ async function attSettings(box) {
   const c = S.company;
   const deps = { list: await db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' }).catch(() => []), cnt: {} };
   Object.values(await employeesMap()).forEach(e => { if (e.department_id && (!e.end_date || e.end_date >= today())) deps.cnt[e.department_id] = (deps.cnt[e.department_id] || 0) + 1; });
+  // «زائدة» 2026-12-22: the offline punches switch (was #/offline) is drawn at the end of these settings (offline.js offCard)
+  if (typeof offCard === 'function') setTimeout(() => box.isConnected && !$('.offcard', box) && offCard(box, 'att').catch(() => {}), 0);
   box.innerHTML = `<div class="card"><h2>التفعيل</h2><form id="asf" class="fg" novalidate>
       ${field('تسجيل الحضور', `<select name="en">${opt('false', 'غير مفعّل', String(c.att_enabled))}${opt('true', 'مفعّل', String(c.att_enabled))}</select>`)}
       ${field('يبدأ احتساب الغياب من', `<input type="date" name="st" value="${esc(c.att_start || rToday())}">`)}
@@ -13488,7 +13513,7 @@ function vatByRate(rows) {
   return Object.keys(by).reduce((v, r) => { const c = Math.round(by[r] * +r); return v + Math.sign(c) * Math.floor((Math.abs(c) + 50) / 100); }, 0) / 100;
 }
 const posUid = () => ((S.session || {}).user || {}).id;
-VIEWS['#/pos'] = async page => {
+VIEWS['#/pos'] = async (page, arg, q) => {
   if (!can('sales')) { page.innerHTML = `<div class="note">${esc(tr('نقطة البيع لمن لديه صلاحية المبيعات.'))}</div>`; return; }
   const [shifts, items, units, custs, promos] = await Promise.all([db.get('pos_shifts', { company_id: 'eq.' + S.cid, opened_by: 'eq.' + posUid(), status: 'eq.open', select: 'id,no,opened_at,opening_float' }).catch(() => []),
     db.get('items', { company_id: 'eq.' + S.cid, active: 'eq.true', order: 'name', select: 'id,code,name,name_en,barcode,sale_price,vat_rate,type,track_serial,unit,category' }),
@@ -13496,12 +13521,16 @@ VIEWS['#/pos'] = async page => {
     db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', order: 'name', select: 'id,name,vat_no' }),
     db.rpc('pos_promos_active', { p_company: S.cid }).catch(() => [])]);
   const shift = shifts[0], mgr = has('owner', 'admin', 'finance'), lim = n0((S.company || {}).pos_max_disc ?? 10);
-  const headBtns = `<button type="button" class="btn" id="phs">${esc(tr('سجل الورديات'))}</button>${has('owner', 'admin') ? `<button type="button" class="btn" id="pst">${esc(tr('إعدادات'))}</button>` : ''}`;
+  const headBtns = `<button type="button" class="btn" id="phs">${esc(tr('سجل الورديات'))}</button>${has('owner', 'admin', 'finance') ? `<button type="button" class="btn" id="pst">${esc(tr('إعدادات'))}</button>` : ''}`;
   const bindHead = () => {
+    setTimeout(() => { if (q && q.get && q.get('set') === '1' && $('#pst', page) && page.isConnected) $('#pst', page).click(); }, 0);   // #/offline lands here
     $('#phs', page).onclick = () => posHistory();
-    if ($('#pst', page)) $('#pst', page).onclick = () => modal(tr('إعدادات نقطة البيع'), `<div class="fg">${field('أعلى خصم يعطيه الكاشير %', inp('d', lim, 'type="number" min="0" max="100" step="0.5" required'))}</div>
-      <p class="muted small">${esc(tr('المالك ومدير النظام والمالية يتجاوزون الحد. الحد يُفحص في الخادم عند كل بيع.'))}</p>`, {
-      onOk: async f => { await db.upd('companies', { id: 'eq.' + S.cid }, { pos_max_disc: +f.d }); await loadContext(); toast(tr('تم الحفظ')); route(); } });
+    // «زائدة» 2026-12-22: the offline sale switch (was #/offline) sits in the POS settings with the cashier's discount limit
+    const own = has('owner', 'admin');
+    if ($('#pst', page)) $('#pst', page).onclick = () => { const d = modal(tr('إعدادات نقطة البيع'), `${own ? `<div class="fg">${field('أعلى خصم يعطيه الكاشير %', inp('d', lim, 'type="number" min="0" max="100" step="0.5" required'))}</div>
+      <p class="muted small">${esc(tr('المالك ومدير النظام والمالية يتجاوزون الحد. الحد يُفحص في الخادم عند كل بيع.'))}</p>` : ''}<div id="posoff"></div>`, own ? {
+      wide: true, onOk: async f => { await db.upd('companies', { id: 'eq.' + S.cid }, { pos_max_disc: +f.d }); await loadContext(); toast(tr('تم الحفظ')); route(); } } : { wide: true });
+      if (typeof offCard === 'function') offCard($('#posoff', d), 'pos').catch(e => toast(e.message)); };
   };
   if (!shift) {
     page.innerHTML = `<div class="head"><div><h1>${esc(tr('نقطة البيع'))}</h1><div class="muted">${esc(tr('ابدأ ورديتك بعدّ النقد الموجود في الصندوق.'))}</div></div><div class="row" style="gap:6px">${headBtns}</div></div>
@@ -22796,13 +22825,16 @@ async function matterTime(el, col, rec) {
 /* ---------- 3. the compliance calendar ---------- */
 LEGAL_TABS2.calendar = async (box, ctx, q) => {
   const days = +((q && q.get && q.get('d')) || 90), from = lgPlus(today(), -7), to = lgPlus(today(), days);
-  const [ev, obs, ppl, ents] = await Promise.all([db.rpc('legal_calendar', { p_company: S.cid, p_from: from, p_to: to }), db.get('legal_obligations', { company_id: 'eq.' + S.cid, order: 'due_on', limit: 500 }),
-    legalPeople(), db.get('legal_entities', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => [])]);
+  const [ev, obs, ppl, ents, cds] = await Promise.all([db.rpc('legal_calendar', { p_company: S.cid, p_from: from, p_to: to }), db.get('legal_obligations', { company_id: 'eq.' + S.cid, order: 'due_on', limit: 500 }),
+    legalPeople(), db.get('legal_entities', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => []), db.rpc('cdoc_brief', { p_company: S.cid }).catch(() => [])]);
+  // 0318: an obligation linked to a company document (CR, licence) takes its date from it and is alerted once, as the document
+  const cdn = d => coDocName(d) + (d.expiry_date ? ' · ' + d.expiry_date : '');
   const open = obs.filter(o => o.status === 'open'), done = obs.filter(o => o.status !== 'open').reverse().slice(0, 30);
   const form = o => { const ro = o && o.status !== 'open'; const d = dlg(o ? o.title : tr('التزام نظامي جديد'), `<div class="fg">${field('الالتزام', inp('title', o ? o.title : '', 'maxlength="200" required' + (ro ? ' readonly' : '')), 'wide')}
       ${field('التصنيف', lgSel('cat', LOB_CAT, o ? o.category : 'license'))}${field('الجهة', inp('auth', o ? o.authority || '' : '', 'maxlength="150"'))}${field('الرقم المرجعي', inp('ref', o ? o.ref_no || '' : '', 'maxlength="80" dir="ltr"'))}
       ${field('الكيان', `<select name="ent"><option value="">—</option>${ents.map(e => opt(e.id, e.name, o ? o.entity_id : '')).join('')}</select>`)}
-      ${field('المسؤول', lgPeopleSel('own', ppl, o ? o.owner_user : ''))}${field('الموعد', `<input type="date" name="due" value="${esc(o ? o.due_on : '')}" required>`)}
+      ${field('مستند المنشأة المرتبط (السجل أو الرخصة)', `<select name="cdoc"><option value="">—</option>${cds.map(x => opt(x.id, cdn(x), o ? o.company_doc_id || '' : '')).join('')}</select>`, 'wide')}
+      ${field('المسؤول', lgPeopleSel('own', ppl, o ? o.owner_user : ''))}${field('الموعد', `<input type="date" name="due" value="${esc(o ? o.due_on : '')}">`)}
       ${field('التكرار', `<select name="rep"><option value="">${esc(tr('مرة واحدة'))}</option>${[1, 3, 6, 12, 24, 36, 60].map(n => opt(String(n), tr('كل') + ' ' + n + ' ' + tr('شهر'), o && o.every_months ? String(o.every_months) : '')).join('')}</select>`)}
       ${field('التذكير قبل (أيام)', inp('rem', o ? (o.remind_days || []).join(', ') : '30, 7, 1', 'dir="ltr" maxlength="40"'))}${field('ملاحظات', lgTxt('notes', o ? o.notes : '', 2, 1000), 'wide')}
       ${o && o.status !== 'open' ? `<div class="wide note ok small">${esc(tr(o.status === 'done' ? 'أُنجز' : 'لا حاجة'))} <span class="num">${esc(o.done_on || '')}</span> · ${esc(o.done_by_name || '')}${o.done_note ? ' · ' + esc(o.done_note) : ''}</div>` : ''}
@@ -22811,7 +22843,8 @@ LEGAL_TABS2.calendar = async (box, ctx, q) => {
     async f => { if (ro) return; const rem = String(f.rem || '').split(/[,،\s]+/).filter(Boolean).map(Number);
       if (rem.some(n => !Number.isInteger(n) || n < 0 || n > 365)) throw new Error(tr('أيام التذكير أرقام بين 0 و365'));
       const row = { title: f.title.trim(), category: f.cat, authority: blank(f.auth), ref_no: blank(f.ref), entity_id: blank(f.ent), owner_user: blank(f.own), owner_name: f.own ? (ppl.find(p => p.id === f.own) || {}).name : null,
-        due_on: f.due, every_months: blank(f.rep) ? +f.rep : null, remind_days: rem, notes: blank(f.notes) };
+        due_on: f.due || (cds.find(x => x.id === f.cdoc) || {}).expiry_date || null, every_months: blank(f.rep) ? +f.rep : null, remind_days: rem, notes: blank(f.notes), company_doc_id: blank(f.cdoc) };
+      if (!row.due_on) throw new Error(tr('حدد الموعد'));
       if (o) await db.upd('legal_obligations', { id: 'eq.' + o.id }, row); else await db.ins('legal_obligations', Object.assign(row, { company_id: S.cid })); }, { wide: true });
     if (o) { legalFiles($('#lobf', d), 'obligation', o.id, { proof: true, add: o.status === 'open' });
       const act = (fn, msg) => async () => { const n = prompt(tr(msg)); if (n === null) return; try { await db.rpc(fn, { p_id: o.id, p_note: n }); d.close(); toast(tr('تم الحفظ')); route(); } catch (e) { toast(e.message); } };
@@ -22826,7 +22859,7 @@ LEGAL_TABS2.calendar = async (box, ctx, q) => {
       || `<p class="muted">${esc(tr('لا مواعيد في هذه الفترة'))}</p>`}</div>
     <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2>${esc(tr('الالتزامات النظامية الدورية'))} <span class="badge num">${open.length}</span></h2><button class="btn pri" id="lobn">${esc(tr('+ التزام'))}</button></div>
       <p class="muted small" style="margin-top:0">${esc(tr('تجديد التراخيص والإيداعات والعلامات وتحديث البيانات لدى الجهات: بمسؤول وتكرار وتذكير متدرج، ويُغلق الالتزام بدليل الإنجاز.'))} ${esc(tr('السجل التجاري والرخص التي لها مستند تُسجَّل في «مستندات المنشأة» وتظهر في التقويم أعلاه تلقائيا، فلا تكررها هنا.'))} <a href="#/companydocs">${esc(tr('مستندات المنشأة'))}</a></p>
-      ${tbl([{ t: 'الالتزام', h: o => `<b>${esc(o.title)}</b><div class="small muted">${esc(tr(LOB_CAT[o.category]))}${o.authority ? ' · ' + esc(o.authority) : ''}</div>` }, { t: 'الموعد', h: o => fdate(o.due_on) + lgLate(o.due_on) },
+      ${tbl([{ t: 'الالتزام', h: o => `<b>${esc(o.title)}</b><div class="small muted">${esc(tr(LOB_CAT[o.category]))}${o.authority ? ' · ' + esc(o.authority) : ''}</div>` }, { t: 'الموعد', h: o => fdate(o.due_on) + (o.company_doc_id ? ` <a class="small" href="#/companydocs" onclick="event.stopPropagation()">${esc(tr('من مستندات المنشأة'))}</a>` : lgLate(o.due_on)) },
         { t: 'المسؤول', h: o => esc(o.owner_name || '—') }, { t: 'التكرار', h: o => o.every_months ? esc(tr('كل')) + ` <span class="num">${o.every_months}</span> ` + esc(tr('شهر')) : '—' }], open, { onRow: true, empty: 'لا توجد التزامات' })}
       ${done.length ? `<h3>${esc(tr('آخر ما أُنجز'))}</h3>${tbl([{ t: 'الالتزام', h: o => esc(o.title) }, { t: 'أُنجز في', h: o => fdate(o.done_on) }, { t: 'الدليل', h: o => esc(o.done_note || '—') }], done, { onRow: true, search: false })}` : ''}</div>`;
   $('#lobn', box).onclick = () => form(null); const cards = $$('.card', box); bindRows(cards[1], open, form); bindRows(cards[1], done, form);
@@ -22837,8 +22870,8 @@ LEGAL_TABS2.entities = async box => {
   // «زائدة» 2026-12-22: the company's own commercial register dates live in «مستندات المنشأة» (one record, one reminder); the entity of
   // the company itself shows them from there. Other entities (subsidiaries, sister companies) keep their own dates here.
   const [es, crd] = await Promise.all([db.get('legal_entities', { company_id: 'eq.' + S.cid, order: 'is_self.desc,name' }),
-    db.get('company_documents', { company_id: 'eq.' + S.cid, doc_type: 'eq.cr', branch_id: 'is.null', order: 'expiry_date.desc.nullslast', limit: 1, select: 'doc_no,issue_date,expiry_date' }).catch(() => [])]);
-  const cr0 = crd[0] || null;
+    db.rpc('cdoc_brief', { p_company: S.cid }).catch(() => [])]);
+  const cr0 = crd.filter(d => d.doc_type === 'cr' && !d.branch_id)[0] || null;   // cdoc_brief: by type, the latest expiry first
   const form = e => { const self = e ? e.is_self : !es.some(x => x.is_self); const c = S.company || {};
     const d = dlg(e ? e.name : tr('كيان جديد'), `<div class="fg">${field('اسم الكيان', inp('name', e ? e.name : self ? c.name || '' : '', 'maxlength="200" required'), 'wide')}
       <label class="row small" style="gap:6px"><input type="checkbox" name="self" style="width:auto" ${self ? 'checked' : ''}> ${esc(tr('هذه المنشأة نفسها'))}</label>
@@ -22861,7 +22894,7 @@ LEGAL_TABS2.entities = async box => {
     <p class="muted small" style="margin-top:0">${esc(tr('رأس المال والشركاء وحصصهم، والمديرون والمفوضون بالتوقيع وحدودهم، والمستفيد الحقيقي، وعقد التأسيس وتعديلاته. متطلبات سجل المستفيد الحقيقي تُراجع في نظام الشركات ولوائحه لدى وزارة التجارة.'))}</p>
     ${tbl([{ t: 'الكيان', h: e => `<b>${esc(e.name)}</b>${e.is_self ? ` <span class="badge ok">${esc(tr('المنشأة'))}</span>` : ''}<div class="small muted">${esc(tr(LE_FORM[e.legal_form]))}</div>` },
       { t: 'السجل التجاري', h: e => `<span class="num" dir="ltr">${esc(e.cr_no || '—')}</span>` }, { t: 'رأس المال', r: 1, h: e => e.capital ? money(e.capital) : '—' },
-      { t: 'ينتهي السجل', h: e => fdate(e.cr_expires_on) + lgLate(e.cr_expires_on) }, { t: 'الحالة', h: e => esc(tr(LE_ST[e.status])) }], es, { onRow: true, empty: 'لا توجد كيانات' })}</div>`;
+      { t: 'ينتهي السجل', h: e => e.is_self ? (cr0 ? fdate(cr0.expiry_date) + lgLate(cr0.expiry_date) : '—') + ` <a class="small" href="#/companydocs" onclick="event.stopPropagation()">${esc(tr('من مستندات المنشأة'))}</a>` : fdate(e.cr_expires_on) + lgLate(e.cr_expires_on) }, { t: 'الحالة', h: e => esc(tr(LE_ST[e.status])) }], es, { onRow: true, empty: 'لا توجد كيانات' })}</div>`;
   $('#lenew', box).onclick = () => form(null); bindRows(box, es, form);
 };
 async function entityPeople(el, e) {
@@ -23922,19 +23955,21 @@ const GRC_TABS = {
 
   /* ---- regulatory obligations and changes ---- */
   async oblig(box) {
-    const [obs, chk, rc] = await Promise.all([db.get('grc_obligations', { company_id: 'eq.' + S.cid, order: 'code' }), db.get('grc_obligation_checks', { company_id: 'eq.' + S.cid, order: 'checked_on.desc' }),
-      db.get('grc_reg_changes', { company_id: 'eq.' + S.cid, order: 'created_at.desc' })]);
+    const [obs, chk, rc, cds] = await Promise.all([db.get('grc_obligations', { company_id: 'eq.' + S.cid, order: 'code' }), db.get('grc_obligation_checks', { company_id: 'eq.' + S.cid, order: 'checked_on.desc' }),
+      db.get('grc_reg_changes', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }), db.rpc('cdoc_brief', { p_company: S.cid }).catch(() => [])]);
+    // 0318: a requirement linked to a company document takes its date from it and is alerted once, as the document
+    const cdm = Object.fromEntries(cds.map(d => [d.id, coDocName(d) + (d.expiry_date ? ' · ' + d.expiry_date : '')]));
     const now = today(), stB = s => bdg(OB_ST[s], s === 'compliant' ? 'ok' : s === 'non_compliant' ? 'bad' : s === 'partial' ? 'wait' : '');
     box.innerHTML = `<div class="note small" style="margin-bottom:8px">${esc(tr('تواريخ السجل التجاري والرخص التي لها مستند تُسجَّل مرة واحدة في «مستندات المنشأة»، ومنها تنبيه انتهائها، فلا تكررها هنا.'))} <a href="#/companydocs">${esc(tr('مستندات المنشأة'))}</a>${tierOn('riyada') && legalR() ? ` · <a href="#/legal?t=calendar">${esc(tr('تقويم الامتثال'))}</a>` : ''}</div><div class="note" style="margin-bottom:12px">${esc(tr('وعد لا يضع قائمة جاهزة بالمتطلبات: أضف كل متطلب من مصدره الرسمي مع رقم المادة ورابط النص المنشور، حتى يبقى السجل صحيحا وقابلا للتحقق.'))}</div>`
       + grcCard('gob', 'سجل الالتزامات التنظيمية', `<div class="row" style="gap:6px">${grcBtn('gobi', 'استيراد من Excel')}${grcBtn('gobt', 'أسماء أنظمة للبدء')}${grcBtn('gobn', '+ متطلب', 1)}</div>`, tbl([{ t: 'المتطلب', h: o => `<span class="num">${esc(o.code || '')}</span> ${esc(o.title)}${o.active ? '' : ' ' + bdg('موقوف')}<div class="small muted">${esc(o.source)}${o.article ? ' · ' + esc(o.article) : ''} · ${lab(OB_CAT, o.category)}</div>` },
         { t: 'المسؤول', h: o => esc(o.owner_user ? uName(o.owner_user) : o.owner_name || '—') }, { t: 'التكرار', h: o => lab(OB_FREQ, o.frequency) },
-        { t: 'الاستحقاق', h: o => fdate(o.next_due) + (o.next_due && o.next_due <= now ? ' ' + bdg('حان', 'bad') : '') }, { t: 'الحالة', h: o => stB(o.status) }], obs, { onRow: true, empty: 'لا توجد متطلبات مسجلة' }))
+        { t: 'الاستحقاق', h: o => fdate(o.next_due) + (o.company_doc_id ? ` <a class="small" href="#/companydocs" onclick="event.stopPropagation()">${esc(tr('من مستندات المنشأة'))}</a>` : o.next_due && o.next_due <= now ? ' ' + bdg('حان', 'bad') : '') }, { t: 'الحالة', h: o => stB(o.status) }], obs, { onRow: true, empty: 'لا توجد متطلبات مسجلة' }))
       + grcCard('grc2', 'التغييرات التنظيمية', grcBtn('grcn', '+ تغيير', 1), tbl([{ t: 'التغيير', h: x => esc(x.title) + `<div class="small muted">${esc(x.source)}${x.effective_on ? ' · ' + esc(tr('يسري')) + ' <span class="num">' + esc(x.effective_on) + '</span>' : ''}</div>` },
         { t: 'الأثر', h: x => bdg(LMH[x.impact], x.impact === 'high' ? 'bad' : x.impact === 'medium' ? 'wait' : '') }, { t: 'المسؤول', h: x => esc(x.owner_name || '—') }, { t: 'الحالة', h: x => lab(RC_ST, x.status) }], rc, { onRow: true, empty: 'لا توجد تغييرات مسجلة' }));
     const form = o => grcForm('grc_obligations', 'متطلب تنظيمي', [['code', 'الرمز (يُولّد إن تُرك فارغا)', 'text', { max: 30 }], ['title', 'المتطلب', 'text', { req: 1, wide: 1 }], ['source', 'النظام أو اللائحة (الاسم الرسمي)', 'text', { req: 1 }],
       ['article', 'المادة', 'text', { max: 100 }], ['regulator', 'الجهة المنظمة', 'text', { max: 150 }], ['category', 'المجال', 'sel', { m: OB_CAT, def: 'other' }], ['source_url', 'رابط النص الرسمي', 'url'],
       ['requirement', 'نص المتطلب أو ملخصه', 'area', { max: 4000 }], ['owner_user', 'المسؤول (مستخدم)', 'user'], ['owner_name', 'أو اسم المسؤول', 'text', { max: 150 }], ['frequency', 'التكرار', 'sel', { m: OB_FREQ, def: 'annual' }],
-      ['next_due', 'الاستحقاق القادم', 'date'], ['evidence_required', 'الدليل المطلوب', 'area'], ['active', 'نشط', 'chk', { def: true }]], o);
+      ['next_due', 'الاستحقاق القادم', 'date'], ['company_doc_id', 'مستند المنشأة المرتبط (السجل أو الرخصة)', 'opt', { m: cdm }], ['evidence_required', 'الدليل المطلوب', 'area'], ['active', 'نشط', 'chk', { def: true }]], o);
     $('#gobn', box).onclick = () => form(null); on7(box, '#gobi', obImport); on7(box, '#gobt', () => obTemplates(obs));
     bindRows($('#gob', box), obs, o => {
       const cs = chk.filter(c => c.obligation_id === o.id);
@@ -25547,6 +25582,54 @@ function apView(r, mem, acts) {
   return `<p class="small muted" style="margin-top:0">${esc(tr(AP_TYPES[r.doc_type] || r.doc_type))} · <b class="num">${money(r.amount)}</b> · ${esc(tr('طلبه'))} ${esc(r.maker_name || '')} · ${apBadge(r)}</p>${r.title ? `<p>${esc(r.title)}</p>` : ''}<h3>${esc(tr('خطوات الاعتماد'))}</h3>${steps}`;
 }
 
+// the rules of «مسارات الاعتماد» (appr_rules). «زائدة» 2026-12-22: types = only these documents (the purchase order and bill rules are also shown and
+// edited in the purchasing approval settings #/purchmatrix?t=paths, same rows); only the owner and admins edit (appr_rules_write)
+async function apRules(box, mem, types, admin) {
+  const [rules0, brs, ccs, dps] = await Promise.all([db.get('appr_rules', { company_id: 'eq.' + S.cid, order: 'doc_type,min_amount' }), db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => []),
+    db.get('cost_centers', { company_id: 'eq.' + S.cid, select: 'id,code,name', order: 'code' }).catch(() => []), db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => [])]);
+  const rules = types ? rules0.filter(r => types.includes(r.doc_type)) : rules0, DT = Object.entries(AP_TYPES).filter(([k]) => !types || types.includes(k));
+  const ppl = mem.filter(m => m.role !== 'employee');
+  // one step: a role, one person, a group (any one / everyone) or the maker's managers
+  const kindOf = s => !s ? '' : s.manager ? 'mgr:' + s.manager : (s.users && s.users.length > 1) || s.mode === 'all' ? 'group' : s.role || (s.roles && s.roles.length === 1 && !(s.users || []).length) ? 'role:' + (s.role || s.roles[0]) : (s.user || (s.users || [])[0]) ? 'user:' + (s.user || s.users[0]) : '';
+  const stepRow = (i, s) => { const k = kindOf(s), us = s ? (s.users || (s.user ? [s.user] : [])) : [];
+    return `<div class="apst" data-i="${i}" style="border-bottom:1px solid var(--line);padding:6px 0"><div class="row" style="gap:6px;flex-wrap:wrap"><b class="num">${i + 1}.</b>
+      <select data-k style="width:auto"><option value="">—</option><optgroup label="${esc(tr('دور'))}">${AP_ROLES.map(r => opt('role:' + r, tr('كل من دوره') + ' ' + tr(AP_RN(r)), k)).join('')}</optgroup>
+        <optgroup label="${esc(tr('شخص'))}">${ppl.map(m => opt('user:' + m.user_id, m.name, k)).join('')}</optgroup>
+        ${tierOn('riyada') || k === 'group' || k.startsWith('mgr:') ? `<optgroup label="${esc(tr('أخرى'))}">${opt('group', tr('مجموعة أشخاص'), k)}${[1, 2, 3].map(n => opt('mgr:' + n, n === 1 ? tr('المدير المباشر لمقدم الطلب') : tr('مدراء مقدم الطلب حتى المستوى') + ' ' + n, k)).join('')}</optgroup>` : ''}</select>
+      <input data-l placeholder="${esc(tr('اسم الخطوة'))}" maxlength="60" value="${esc(s && s.label || '')}" style="width:auto"></div>
+      <div data-g class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap" ${k === 'group' ? '' : 'hidden'}><select data-u multiple size="4" style="width:auto;min-width:220px">${ppl.map(m => `<option value="${m.user_id}" ${us.includes(m.user_id) ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
+        <select data-m style="width:auto">${opt('any', tr('يكفي اعتماد أي واحد منهم'), s && s.mode || 'any')}${opt('all', tr('يعتمد الجميع'), s && s.mode || 'any')}</select></div></div>`; };
+  const readSteps = d => $$('.apst', d).map(x => { const k = $('[data-k]', x).value, l = $('[data-l]', x).value.trim(); if (!k) return null;
+    const o = k.startsWith('role:') ? { role: k.slice(5) } : k.startsWith('user:') ? { user: k.slice(5) } : k.startsWith('mgr:') ? { manager: +k.slice(4) }
+      : { users: [...$('[data-u]', x).selectedOptions].map(o => o.value), mode: $('[data-m]', x).value };
+    return Object.assign(o, l ? { label: l } : {}); }).filter(Boolean);
+  const form = r => { const d = dlg(r ? tr(AP_TYPES[r.doc_type]) : tr('قاعدة اعتماد'), `<div class="fg">${field('المستند', `<select name="dt">${DT.map(([k, v]) => opt(k, tr(v), r ? r.doc_type : DT[0][0])).join('')}</select>`)}
+      ${field('يحتاج اعتمادا إذا زاد المبلغ عن', inp('min', r ? r.min_amount : 0, 'type="number" min="0" step="0.01" required'))}
+      ${!tierOn('riyada') ? `<p class="note small wide">${esc(tr('مسار الاعتماد حسب الفرع، والتصعيد، ومجموعات الأشخاص، والمدير المباشر في باقة «ريادة» وما فوقها.'))}</p>` : ''}
+      ${brs.length && tierOn('riyada') ? field('الفرع', `<select name="br"><option value="">${esc(tr('كل الفروع'))}</option>${brs.map(b => opt(b.id, b.name, r ? r.branch_id : '')).join('')}</select>`) : ''}
+      ${tierOn('riyada') && ccs.length ? field('مركز التكلفة', `<select name="cc"><option value="">${esc(tr('كل المراكز'))}</option>${ccs.map(c => opt(c.id, c.code + ' · ' + c.name, r ? r.cost_center_id : '')).join('')}</select>`) : ''}
+      ${tierOn('riyada') ? field('قسم مقدم الطلب', `<select name="dp"><option value="">${esc(tr('كل الأقسام'))}</option>${dps.map(c => opt(c.id, c.name, r ? r.department_id : '')).join('')}</select>`) + field('العملة', inp('cur', r && r.currency || '', 'maxlength="3" dir="ltr" placeholder="' + esc(tr('كل العملات')) + '" style="text-transform:uppercase"')) : ''}
+      ${field('نوع العقد (إن كان المستند عقدا)', `<select name="ak"><option value="">${esc(tr('كل أنواع العقود'))}</option>${Object.keys(AG_KIND).map(k => opt(k, agT(AG_KIND[k]), r ? r.agreement_kind || '' : '')).join('')}</select>`)}
+      ${tierOn('riyada') ? field('التصعيد إذا تأخر الاعتماد (ساعات)', inp('esc', r && r.escalate_hours || '', 'type="number" min="1" max="720" placeholder="' + esc(tr('بلا تصعيد')) + '"')) : ''}
+      <div class="wide"><h3>${esc(tr('خطوات الاعتماد بالترتيب'))}</h3>${[0, 1, 2, 3, 4].map(i => stepRow(i, r && r.steps[i])).join('')}
+        <p class="muted small">${esc(tr('لا يعتمد أحد طلبه بنفسه، ولا يعتمد الشخص خطوتين في الطلب نفسه. المالك يستطيع الاعتماد في أي خطوة. المعتمد في إجازة يغطيه من فوّضه في «تفويض الاعتماد». بعد ساعات التصعيد يستطيع مدير النظام الاعتماد.'))}</p></div>
+      ${r ? field('الحالة', `<select name="act">${opt('true', tr('مفعلة'), String(r.active))}${opt('false', tr('موقوفة'), String(r.active))}</select>`) : ''}${field('ملاحظة', inp('note', r ? r.note || '' : '', 'maxlength="500"'), 'wide')}</div>`,
+    async f => { const steps = readSteps($('#dlg'));
+      if (!steps.length) throw new Error(tr('اختر خطوة واحدة على الأقل'));
+      const row = { doc_type: f.dt, min_amount: +f.min || 0, steps, note: blank(f.note), branch_id: blank(f.br), escalate_hours: blank(f.esc), cost_center_id: blank(f.cc), department_id: blank(f.dp), currency: blank((f.cur || '').trim().toUpperCase()), agreement_kind: f.dt === 'agreement' ? blank(f.ak) : null };
+      if (r) await db.upd('appr_rules', { id: 'eq.' + r.id }, Object.assign(row, { active: f.act === 'true' })); else await db.ins('appr_rules', Object.assign(row, { company_id: S.cid })); }, { wide: true });
+    $$('#dlg [data-k]').forEach(s => s.onchange = () => { $('[data-g]', s.closest('.apst')).hidden = s.value !== 'group'; }); return d; };
+  const desc = s => s.manager ? (s.manager === 1 ? tr('المدير المباشر') : tr('المدراء حتى المستوى') + ' ' + s.manager) : s.users && s.users.length > 1
+    ? s.users.map(u => (mem.find(m => m.user_id === u) || {}).name || '?').join(s.mode === 'all' ? ' + ' : ' / ') + ` (${tr(s.mode === 'all' ? 'الجميع' : 'أي واحد')})` : apStep(s.roles ? { role: s.roles[0], user: (s.users || [])[0] } : s, mem);
+  box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('قواعد الاعتماد'))}</h2>${admin ? `<button class="btn pri" id="aprn">${esc(tr('+ قاعدة'))}</button>` : ''}</div>
+    <p class="muted small" style="margin-top:0">${esc(tr('عند تجاوز المبلغ تُطبق قاعدة الفرع أولا ثم القاعدة ذات الحد الأعلى. لا تشمل مبيعات نقاط البيع والأرصدة الافتتاحية ودفعات الموردين المجمعة (لها اعتمادها). يمكن توليد القواعد من جدول الصلاحيات في «الحوكمة».'))}</p>
+    ${tbl([{ t: 'المستند', h: r => esc(tr(AP_TYPES[r.doc_type])) + (r.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`) + (r.branch_id ? `<div class="small muted">${esc((brs.find(b => b.id === r.branch_id) || {}).name || '')}</div>` : '') + [r.cost_center_id && tr('مركز التكلفة') + ': ' + ((ccs.find(c => c.id === r.cost_center_id) || {}).name || ''), r.department_id && tr('القسم') + ': ' + ((dps.find(c => c.id === r.department_id) || {}).name || ''), r.currency && tr('العملة') + ': ' + r.currency].filter(Boolean).map(x => `<div class="small muted">${esc(x)}</div>`).join('') },
+      { t: 'إذا زاد عن', r: 1, h: r => money(r.min_amount) },
+      { t: 'الخطوات', h: r => r.steps.map((s, i) => `<span class="num">${i + 1}.</span> ${esc(s.label ? s.label + ': ' : '')}${esc(desc(s))}`).join(' ← ') + (r.escalate_hours ? `<div class="small muted">${esc(tr('تصعيد بعد'))} <span class="num">${r.escalate_hours}</span> ${esc(tr('ساعة'))}</div>` : '') }],
+      rules, { onRow: admin, empty: 'لا توجد قواعد اعتماد' })}</div>`;
+  if (!types) $('.card', box).insertAdjacentHTML('beforeend', `<p class="small muted">${esc(tr('قواعد أوامر الشراء وفواتير المشتريات تظهر وتُعدّل أيضا في'))} <a href="#/purchmatrix/paths">${esc(tr('مصفوفة اعتماد المشتريات والإعدادات'))}</a></p>`);
+  if (admin) { $('#aprn', box).onclick = () => form(null); bindRows(box, rules, form); }
+}
 VIEWS['#/docappr'] = async (page, arg, q) => {
   // «زائدة» 2026-12-22: the rules tab is for the owner, admins and finance (the others only send and approve)
   const admin = has('owner', 'admin'), rulesOk = has('owner', 'admin', 'finance'), t0 = (q && q.get && q.get('t')) || 'inbox', tab = t0 === 'rules' && !rulesOk ? 'inbox' : t0;
@@ -25590,50 +25673,7 @@ VIEWS['#/docappr'] = async (page, arg, q) => {
     bindRows(box, rows, r => { const mine = r.maker === S.session.user.id || admin;
       open(r, `<div class="row" style="gap:8px;margin-top:10px">${r.status === 'approved' && mine ? `<button type="button" class="btn pri" id="apex">${esc(tr('إصدار المستند'))}</button>` : ''}${['pending', 'approved'].includes(r.status) && mine ? `<button type="button" class="btn" id="apcn">${esc(tr('إلغاء الطلب'))}</button>` : ''}</div>`); });
   }
-  if (tab === 'rules') {
-    const [rules, brs, ccs, dps] = await Promise.all([db.get('appr_rules', { company_id: 'eq.' + S.cid, order: 'doc_type,min_amount' }), db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => []),
-      db.get('cost_centers', { company_id: 'eq.' + S.cid, select: 'id,code,name', order: 'code' }).catch(() => []), db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => [])]);
-    const ppl = mem.filter(m => m.role !== 'employee');
-    // one step: a role, one person, a group (any one / everyone) or the maker's managers
-    const kindOf = s => !s ? '' : s.manager ? 'mgr:' + s.manager : (s.users && s.users.length > 1) || s.mode === 'all' ? 'group' : s.role || (s.roles && s.roles.length === 1 && !(s.users || []).length) ? 'role:' + (s.role || s.roles[0]) : (s.user || (s.users || [])[0]) ? 'user:' + (s.user || s.users[0]) : '';
-    const stepRow = (i, s) => { const k = kindOf(s), us = s ? (s.users || (s.user ? [s.user] : [])) : [];
-      return `<div class="apst" data-i="${i}" style="border-bottom:1px solid var(--line);padding:6px 0"><div class="row" style="gap:6px;flex-wrap:wrap"><b class="num">${i + 1}.</b>
-        <select data-k style="width:auto"><option value="">—</option><optgroup label="${esc(tr('دور'))}">${AP_ROLES.map(r => opt('role:' + r, tr('كل من دوره') + ' ' + tr(AP_RN(r)), k)).join('')}</optgroup>
-          <optgroup label="${esc(tr('شخص'))}">${ppl.map(m => opt('user:' + m.user_id, m.name, k)).join('')}</optgroup>
-          ${tierOn('riyada') || k === 'group' || k.startsWith('mgr:') ? `<optgroup label="${esc(tr('أخرى'))}">${opt('group', tr('مجموعة أشخاص'), k)}${[1, 2, 3].map(n => opt('mgr:' + n, n === 1 ? tr('المدير المباشر لمقدم الطلب') : tr('مدراء مقدم الطلب حتى المستوى') + ' ' + n, k)).join('')}</optgroup>` : ''}</select>
-        <input data-l placeholder="${esc(tr('اسم الخطوة'))}" maxlength="60" value="${esc(s && s.label || '')}" style="width:auto"></div>
-        <div data-g class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap" ${k === 'group' ? '' : 'hidden'}><select data-u multiple size="4" style="width:auto;min-width:220px">${ppl.map(m => `<option value="${m.user_id}" ${us.includes(m.user_id) ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
-          <select data-m style="width:auto">${opt('any', tr('يكفي اعتماد أي واحد منهم'), s && s.mode || 'any')}${opt('all', tr('يعتمد الجميع'), s && s.mode || 'any')}</select></div></div>`; };
-    const readSteps = d => $$('.apst', d).map(x => { const k = $('[data-k]', x).value, l = $('[data-l]', x).value.trim(); if (!k) return null;
-      const o = k.startsWith('role:') ? { role: k.slice(5) } : k.startsWith('user:') ? { user: k.slice(5) } : k.startsWith('mgr:') ? { manager: +k.slice(4) }
-        : { users: [...$('[data-u]', x).selectedOptions].map(o => o.value), mode: $('[data-m]', x).value };
-      return Object.assign(o, l ? { label: l } : {}); }).filter(Boolean);
-    const form = r => { const d = dlg(r ? tr(AP_TYPES[r.doc_type]) : tr('قاعدة اعتماد'), `<div class="fg">${field('المستند', `<select name="dt">${Object.entries(AP_TYPES).map(([k, v]) => opt(k, tr(v), r ? r.doc_type : 'payment_out')).join('')}</select>`)}
-        ${field('يحتاج اعتمادا إذا زاد المبلغ عن', inp('min', r ? r.min_amount : 0, 'type="number" min="0" step="0.01" required'))}
-        ${!tierOn('riyada') ? `<p class="note small wide">${esc(tr('مسار الاعتماد حسب الفرع، والتصعيد، ومجموعات الأشخاص، والمدير المباشر في باقة «ريادة» وما فوقها.'))}</p>` : ''}
-        ${brs.length && tierOn('riyada') ? field('الفرع', `<select name="br"><option value="">${esc(tr('كل الفروع'))}</option>${brs.map(b => opt(b.id, b.name, r ? r.branch_id : '')).join('')}</select>`) : ''}
-        ${tierOn('riyada') && ccs.length ? field('مركز التكلفة', `<select name="cc"><option value="">${esc(tr('كل المراكز'))}</option>${ccs.map(c => opt(c.id, c.code + ' · ' + c.name, r ? r.cost_center_id : '')).join('')}</select>`) : ''}
-        ${tierOn('riyada') ? field('قسم مقدم الطلب', `<select name="dp"><option value="">${esc(tr('كل الأقسام'))}</option>${dps.map(c => opt(c.id, c.name, r ? r.department_id : '')).join('')}</select>`) + field('العملة', inp('cur', r && r.currency || '', 'maxlength="3" dir="ltr" placeholder="' + esc(tr('كل العملات')) + '" style="text-transform:uppercase"')) : ''}
-        ${field('نوع العقد (إن كان المستند عقدا)', `<select name="ak"><option value="">${esc(tr('كل أنواع العقود'))}</option>${Object.keys(AG_KIND).map(k => opt(k, agT(AG_KIND[k]), r ? r.agreement_kind || '' : '')).join('')}</select>`)}
-        ${tierOn('riyada') ? field('التصعيد إذا تأخر الاعتماد (ساعات)', inp('esc', r && r.escalate_hours || '', 'type="number" min="1" max="720" placeholder="' + esc(tr('بلا تصعيد')) + '"')) : ''}
-        <div class="wide"><h3>${esc(tr('خطوات الاعتماد بالترتيب'))}</h3>${[0, 1, 2, 3, 4].map(i => stepRow(i, r && r.steps[i])).join('')}
-          <p class="muted small">${esc(tr('لا يعتمد أحد طلبه بنفسه، ولا يعتمد الشخص خطوتين في الطلب نفسه. المالك يستطيع الاعتماد في أي خطوة. المعتمد في إجازة يغطيه من فوّضه في «تفويض الاعتماد». بعد ساعات التصعيد يستطيع مدير النظام الاعتماد.'))}</p></div>
-        ${r ? field('الحالة', `<select name="act">${opt('true', tr('مفعلة'), String(r.active))}${opt('false', tr('موقوفة'), String(r.active))}</select>`) : ''}${field('ملاحظة', inp('note', r ? r.note || '' : '', 'maxlength="500"'), 'wide')}</div>`,
-      async f => { const steps = readSteps($('#dlg'));
-        if (!steps.length) throw new Error(tr('اختر خطوة واحدة على الأقل'));
-        const row = { doc_type: f.dt, min_amount: +f.min || 0, steps, note: blank(f.note), branch_id: blank(f.br), escalate_hours: blank(f.esc), cost_center_id: blank(f.cc), department_id: blank(f.dp), currency: blank((f.cur || '').trim().toUpperCase()), agreement_kind: f.dt === 'agreement' ? blank(f.ak) : null };
-        if (r) await db.upd('appr_rules', { id: 'eq.' + r.id }, Object.assign(row, { active: f.act === 'true' })); else await db.ins('appr_rules', Object.assign(row, { company_id: S.cid })); }, { wide: true });
-      $$('#dlg [data-k]').forEach(s => s.onchange = () => { $('[data-g]', s.closest('.apst')).hidden = s.value !== 'group'; }); return d; };
-    const desc = s => s.manager ? (s.manager === 1 ? tr('المدير المباشر') : tr('المدراء حتى المستوى') + ' ' + s.manager) : s.users && s.users.length > 1
-      ? s.users.map(u => (mem.find(m => m.user_id === u) || {}).name || '?').join(s.mode === 'all' ? ' + ' : ' / ') + ` (${tr(s.mode === 'all' ? 'الجميع' : 'أي واحد')})` : apStep(s.roles ? { role: s.roles[0], user: (s.users || [])[0] } : s, mem);
-    box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('قواعد الاعتماد'))}</h2>${admin ? `<button class="btn pri" id="aprn">${esc(tr('+ قاعدة'))}</button>` : ''}</div>
-      <p class="muted small" style="margin-top:0">${esc(tr('عند تجاوز المبلغ تُطبق قاعدة الفرع أولا ثم القاعدة ذات الحد الأعلى. لا تشمل مبيعات نقاط البيع والأرصدة الافتتاحية ودفعات الموردين المجمعة (لها اعتمادها). يمكن توليد القواعد من جدول الصلاحيات في «الحوكمة».'))}</p>
-      ${tbl([{ t: 'المستند', h: r => esc(tr(AP_TYPES[r.doc_type])) + (r.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`) + (r.branch_id ? `<div class="small muted">${esc((brs.find(b => b.id === r.branch_id) || {}).name || '')}</div>` : '') + [r.cost_center_id && tr('مركز التكلفة') + ': ' + ((ccs.find(c => c.id === r.cost_center_id) || {}).name || ''), r.department_id && tr('القسم') + ': ' + ((dps.find(c => c.id === r.department_id) || {}).name || ''), r.currency && tr('العملة') + ': ' + r.currency].filter(Boolean).map(x => `<div class="small muted">${esc(x)}</div>`).join('') },
-        { t: 'إذا زاد عن', r: 1, h: r => money(r.min_amount) },
-        { t: 'الخطوات', h: r => r.steps.map((s, i) => `<span class="num">${i + 1}.</span> ${esc(s.label ? s.label + ': ' : '')}${esc(desc(s))}`).join(' ← ') + (r.escalate_hours ? `<div class="small muted">${esc(tr('تصعيد بعد'))} <span class="num">${r.escalate_hours}</span> ${esc(tr('ساعة'))}</div>` : '') }],
-        rules, { onRow: admin, empty: 'لا توجد قواعد اعتماد' })}</div>`;
-    if (admin) { $('#aprn', box).onclick = () => form(null); bindRows(box, rules, form); }
-  }
+  if (tab === 'rules') await apRules(box, mem, null, admin);
   if (tab === 'stats') {
     const to = today(), from = addDays(to, -90), x = await db.rpc('appr_stats', { p_company: S.cid, p_from: from, p_to: to });
     box.innerHTML = `<div class="card"><h2>${esc(tr('آخر 90 يوما حسب المستند'))}</h2>${tbl([{ t: 'المستند', h: r => esc(tr(AP_TYPES[r.type] || r.type)) }, { t: 'الطلبات', r: 1, h: r => r.n },
@@ -27242,18 +27282,20 @@ const offLag = r => {
   const h = Math.max(...lag);
   return `<span class="num ${h > 2 ? 'bad' : ''}">${h < 1 ? Math.max(0, Math.round(h * 60)) + ' ' + esc(tr('دقيقة')) : h.toFixed(1) + ' ' + esc(tr('ساعة'))}</span>`;
 };
-// settings + what this device still holds + offline punches for HR
-VIEWS['#/offline'] = async page => {
-  const hrOk = has('owner', 'admin', 'hr'), finOk = has('owner', 'admin', 'finance'), c = S.company || {};
+// «زائدة» 2026-12-22: the offline switches live where each belongs: attendance in «الحضور والانصراف» › الإعدادات (HR), the till in the
+// POS settings (owner, admins, finance). offCard draws them with what this device still holds (and, for HR, the punches sent offline).
+// #/offline sends HR to the attendance settings and the till's managers to the POS settings; anyone else still sees this device's queue there.
+async function offCard(box, kind) {
+  const hrOk = kind === 'att' && has('owner', 'admin', 'hr'), finOk = kind === 'pos' && has('owner', 'admin', 'finance'), c = S.company || {};
   const punches = hrOk ? await db.get('attendance', { company_id: 'eq.' + S.cid, or: '(in_offline.is.true,out_offline.is.true)', order: 'day.desc', limit: 100 }).catch(() => []) : [];
   const em = punches.length ? await employeesMap() : {}, q = offQ(), errs = LS.get(offKey() + '.err') || [];
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('العمل دون اتصال'))}</h1><div class="muted">${esc(tr('عند انقطاع الإنترنت يستمر تسجيل الحضور والبيع في نقطة البيع، ويُحفظ على الجهاز ثم يُرسل تلقائيا عند عودة الاتصال، مع علامة «دون اتصال» للمراجعة.'))}</div></div></div>
-    ${hrOk || finOk ? `<div class="card"><h2>${esc(tr('الإعدادات'))}</h2>
+  const el = document.createElement('div'); el.className = 'offcard'; box.appendChild(el);
+  el.innerHTML = `${hrOk || finOk ? `<div class="card"><h2>${esc(tr('العمل دون اتصال'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('عند انقطاع الإنترنت يستمر تسجيل الحضور والبيع في نقطة البيع، ويُحفظ على الجهاز ثم يُرسل تلقائيا عند عودة الاتصال، مع علامة «دون اتصال» للمراجعة.'))}</p>
       ${hrOk ? `<label class="row" style="gap:8px"><input type="checkbox" id="ofa" style="width:auto" ${c.att_offline ? 'checked' : ''}> ${esc(tr('السماح بتسجيل الحضور دون اتصال'))}</label>
-        <label class="row" style="gap:8px;margin-top:6px">${esc(tr('يُقبل التسجيل دون اتصال إذا وصل خلال'))} <input type="number" id="ofh" min="1" max="48" style="width:5em" value="${esc(c.att_offline_hours || 48)}"> ${esc(tr('ساعة من وقته (من 1 إلى 48، والافتراضي 48)'))}</label>` : ''}
+        <label class="row" style="gap:8px;margin-top:6px">${esc(tr('يُقبل التسجيل دون اتصال إذا وصل خلال'))} <input type="number" id="ofh" min="1" max="48" style="width:5em" value="${esc(c.att_offline_hours || 48)}"> ${esc(tr('ساعة من وقته (من 1 إلى 48، والافتراضي 48)'))}</label>
+        <p class="small muted">${esc(tr('وقت البصمة دون اتصال هو وقت جهاز الموظف، لذلك تظهر للموارد البشرية بعلامة خاصة لمراجعتها.'))}</p>` : ''}
       ${finOk ? `<label class="row" style="gap:8px;margin-top:6px"><input type="checkbox" id="ofp" style="width:auto" ${c.pos_offline ? 'checked' : ''}> ${esc(tr('السماح بالبيع دون اتصال في نقطة البيع (نقدا أو شبكة، حتى 72 ساعة)'))}</label>
-        <p class="small muted">${esc(tr('البيع دون اتصال يطبع إيصالا مؤقتا، وتصدر الفاتورة الضريبية المبسطة وتُرسل للهيئة عند عودة الاتصال. راجع متطلبات هيئة الزكاة والضريبة والجمارك لنشاطك قبل تفعيله.'))}</p>` : ''}
-      <p class="small muted">${esc(tr('وقت البصمة دون اتصال هو وقت جهاز الموظف، لذلك تظهر للموارد البشرية بعلامة خاصة لمراجعتها.'))}</p></div>` : ''}
+        <p class="small muted">${esc(tr('البيع دون اتصال يطبع إيصالا مؤقتا، وتصدر الفاتورة الضريبية المبسطة وتُرسل للهيئة عند عودة الاتصال. راجع متطلبات هيئة الزكاة والضريبة والجمارك لنشاطك قبل تفعيله.'))}</p>` : ''}</div>` : ''}
     <div class="card"><h2>${esc(tr('على هذا الجهاز'))}</h2><p>${esc(tr('بانتظار الإرسال'))}: <b class="num">${q.length}</b> ${q.length ? `<button class="btn sm pri" id="ofs">${esc(tr('إرسال الآن'))}</button>` : ''}</p>
       ${errs.length ? `<h3>${esc(tr('رُفض من الخادم'))}</h3><ul class="small">${errs.map(x => `<li><span class="num">${esc(new Date(x.at).toLocaleString('sv-SE').slice(0, 16))}</span> · ${esc(tr(x.kind === 'clock' ? 'بصمة' : 'بيع'))}: <span class="bad">${esc(x.msg)}</span></li>`).join('')}</ul><button class="btn sm" id="ofe">${esc(tr('مسح القائمة'))}</button>` : ''}</div>
     ${hrOk ? `<div class="card"><h2>${esc(tr('بصمات سُجّلت دون اتصال'))}</h2>${tbl([{ t: 'اليوم', h: r => fdate(r.day) }, { t: 'الموظف', h: r => esc((em[r.employee_id] || {}).full_name || '') },
@@ -27262,11 +27304,17 @@ VIEWS['#/offline'] = async page => {
       { t: 'وصل بعد', h: r => offLag(r) }], punches, { empty: 'لا توجد بصمات دون اتصال' })}
       <p class="small muted">${esc(tr('«وصل بعد» هو الفرق بين وقت الجهاز ووقت وصول البصمة إلى الخادم؛ الفرق الكبير يستحق المراجعة.'))}</p></div>` : ''}`;
   const set = (a, p) => async ev => { try { await db.rpc('offline_set', { p_company: S.cid, p_att: a ? ev.target.checked : null, p_pos: p ? ev.target.checked : null }); if (a) S.company.att_offline = ev.target.checked; if (p) S.company.pos_offline = ev.target.checked; offCtxSave(); toast(tr('تم الحفظ')); } catch (e) { ev.target.checked = !ev.target.checked; toast(e.message); } };
-  if ($('#ofa', page)) $('#ofa', page).onchange = set(true, false);
-  if ($('#ofh', page)) $('#ofh', page).onchange = async ev => { const h = +ev.target.value; try { await db.rpc('att_offline_hours_set', { p_company: S.cid, p_hours: h }); S.company.att_offline_hours = h; toast(tr('تم الحفظ')); } catch (e) { ev.target.value = c.att_offline_hours || 48; toast(e.message); } };
-  if ($('#ofp', page)) $('#ofp', page).onchange = set(false, true);
-  if ($('#ofs', page)) $('#ofs', page).onclick = () => offFlush(true);
-  if ($('#ofe', page)) $('#ofe', page).onclick = () => { LS.set(offKey() + '.err', null); route(); };
+  if ($('#ofa', el)) $('#ofa', el).onchange = set(true, false);
+  if ($('#ofh', el)) $('#ofh', el).onchange = async ev => { const h = +ev.target.value; try { await db.rpc('att_offline_hours_set', { p_company: S.cid, p_hours: h }); S.company.att_offline_hours = h; toast(tr('تم الحفظ')); } catch (e) { ev.target.value = c.att_offline_hours || 48; toast(e.message); } };
+  if ($('#ofp', el)) $('#ofp', el).onchange = set(false, true);
+  if ($('#ofs', el)) $('#ofs', el).onclick = () => offFlush(true);
+  if ($('#ofe', el)) $('#ofe', el).onclick = () => { LS.set(offKey() + '.err', null); el.remove(); offCard(box, kind); };
+}
+// where #/offline lands now (core.js ROUTE_MOVED): null = the device queue below
+const offMoved = () => isHR() && modOn('hr') ? '#/att/settings' : has('owner', 'admin', 'finance') && can('sales') && modOn('sales') ? '#/pos?set=1' : null;
+VIEWS['#/offline'] = async page => {
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('العمل دون اتصال'))}</h1></div></div>`;
+  return offCard(page, '');
 };
 
 'use strict';
@@ -29196,9 +29244,9 @@ const PX_CATS = [['تقنية المعلومات', 'Information technology', '43
   ['المواد الخام', 'Raw materials', '', false], ['الأصول الرأسمالية', 'Capital assets', '', true]];
 VIEWS['#/purchmatrix'] = async (page, arg) => {
   if (!can('purch') && !has('owner', 'admin', 'finance')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
-  const tab = ['limits', 'rules', 'cats', 'owners', 'settings'].includes(arg) ? arg : 'limits', mgr = has('owner', 'admin', 'finance');
+  const tab = ['limits', 'rules', 'paths', 'cats', 'owners', 'settings'].includes(arg) ? arg : 'limits', mgr = has('owner', 'admin', 'finance');
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('مصفوفة اعتماد المشتريات والإعدادات'))}</h1><div class="muted">${esc(tr('اعتماد أوامر الشراء حسب فئة الإنفاق ومركز التكلفة والقسم والمبلغ، فوق حد الاعتماد بالمبلغ.'))}</div></div></div>
-    ${pxTabs('#/purchmatrix', [['limits', 'حدود الاعتماد بالمبلغ'], ['rules', 'قواعد الاعتماد'], ['cats', 'فئات الإنفاق'], ['owners', 'ملاك ميزانيات مراكز التكلفة'], ['settings', 'إعدادات المشتريات']], tab)}<div id="pmb"></div>`;
+    ${pxTabs('#/purchmatrix', [['limits', 'حدود الاعتماد بالمبلغ'], ['rules', 'قواعد الاعتماد'], ['paths', 'مسارات الاعتماد'], ['cats', 'فئات الإنفاق'], ['owners', 'ملاك ميزانيات مراكز التكلفة'], ['settings', 'إعدادات المشتريات']], tab)}<div id="pmb"></div>`;
   const box = $('#pmb', page);
   // «زائدة» 2026-12-22: one place for every purchase approval setting: the amount limits (were a dialog in «اعتماد المشتريات») come first here
   if (tab === 'limits') { const c = S.company || {}, own = has('owner', 'admin'), dis = own ? '' : 'disabled';
@@ -29211,6 +29259,9 @@ VIEWS['#/purchmatrix'] = async (page, arg) => {
     if (own) $('#plf', box).onsubmit = e => { e.preventDefault(); const f = formData(e.target); busy($('#plfs', box), async () => { try {
       await db.rpc('purchase_limits_set', { p_company: S.cid, p_po: f.po === '' ? null : +f.po, p_bill: f.bill === '' ? null : +f.bill, p_split_days: f.split === '' ? 0 : +f.split }); await loadContext(); toast(tr('تم الحفظ')); route(); } catch (er) { toast(er.message); } }); };
     return; }
+  // «زائدة» 2026-12-22: the steps of «مسارات الاعتماد» for purchase orders and supplier bills, the same rules (appr_rules) as #/docappr, shown and
+  // edited here so purchasing needs one settings page; #/docappr keeps the other departments' documents
+  if (tab === 'paths') return apRules(box, await apMembers().catch(() => []), ['purchase_order', 'purchase_bill'], has('owner', 'admin'));
   const [cats, ccs, deps, people, rules, cfg] = await Promise.all([db.get('spend_categories', Object.assign(C(), { order: 'name' })).catch(() => []), db.get('cost_centers', Object.assign(C(), { order: 'code' })).catch(() => []),
     db.get('departments', Object.assign(C(), { order: 'name', select: 'id,name' })).catch(() => []), can('purch') ? db.rpc('tender_people', { p_company: S.cid }).catch(() => []) : [],
     db.get('purch_appr_rules', Object.assign(C(), { order: 'min_amount' })).catch(() => []), db.get('purch_settings', C()).then(r => r[0] || {}).catch(() => ({}))]);
@@ -29527,7 +29578,8 @@ function hrxNav(it, who) {
     return;
   }
   if (!isHR()) { if (has('finance')) push({ h: '#/govfees', t: 'الرسوم الحكومية' }, { h: '#/positions', t: 'المناصب والشواغر' }, { h: '#/hadaf', t: 'برامج دعم التوطين' }); return; }
-  push({ h: '#/positions', t: 'المناصب والشواغر' }, { h: '#/jobhistory', t: 'السجل الوظيفي والتغييرات المجدولة' },
+  push({ h: '#/positions', t: 'المناصب والشواغر' }, { h: '#/jobhistory', t: 'تغييرات مجدولة' },   // «زائدة»: a tab of «هيكل الوظائف»; one employee's history is in his file
+   
     { h: '#/perfsetup', t: 'نموذج التقييم والمعايرة' }, { h: '#/merit', t: 'الزيادات والمكافأة السنوية' }, { h: '#/pip', t: 'خطط تحسين الأداء' },
     { h: '#/idp', t: 'خطط التطوير وأثر التدريب' }, { h: '#/candhub', t: 'ملفات المرشحين' }, { h: '#/offers', t: 'العروض الوظيفية' }, { h: '#/talentpool', t: 'مخزون المرشحين' },
     { h: '#/interviews', t: 'مواعيد المقابلات' }, { h: '#/onboardplus', t: 'مهام التهيئة الموزعة' }, { h: '#/family', t: 'سجل المرافقين والعائلة' },
