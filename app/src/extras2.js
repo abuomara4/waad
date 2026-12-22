@@ -288,11 +288,13 @@ function whtDialog(doc, party, rem, acc) {
   const sx = () => { if (!$('#wtt', d)) return; const r = WHT_R[$('#wtt', d).value], g = n0(d.querySelector('[name=g]').value), t = r2(g * r / 100); $('#wth', d).innerHTML = `${esc(tr('الضريبة'))} <b class="num">${r}%</b> = <b>${money(t)}</b> · ${esc(tr('يُدفع للمورد'))} <b>${money(r2(g - t))}</b>`; };
   d.addEventListener('input', sx); d.addEventListener('change', sx); sx();
 }
-VIEWS['#/wht'] = async (page, arg, q) => {
+// «زائدة» 2026-12-22: one place, the «ضريبة الاستقطاع» tab of «مركز الضرائب» (tax.js): this month view and the annual one; #/wht opens it
+VIEWS['#/wht'] = async (page, arg, q) => { location.replace('#/tax?t=wht' + (q && q.get('m') ? '&m=' + encodeURIComponent(q.get('m')) : '')); };
+async function whtMonthView(page, q) {
   if (!(can('purch') || can('je'))) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const mo = (q && q.get('m')) || today().slice(0, 7), [m, acc] = await Promise.all([db.rpc('wht_month', { p_company: S.cid, p_month: mo + '-01' }), accounts()]);
   const cash = acc.filter(a => a.parent_code === '1100' && !a.is_header), due = n0(m.tax) - n0(m.remitted);
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('ضريبة الاستقطاع'))}</h1><div class="muted">${esc(tr('ما حُجز من مدفوعات غير المقيمين في الشهر، وموعد سداده للهيئة.'))}</div></div>
+  page.innerHTML = `<div class="head"><div><h2 style="margin:0">${esc(tr('الشهري'))}</h2><div class="muted">${esc(tr('ما حُجز من مدفوعات غير المقيمين في الشهر، وموعد سداده للهيئة.'))}</div></div>
       <form id="whm" class="row" style="gap:6px"><input type="month" name="m" value="${mo}" aria-label="${esc(tr('الشهر'))}"><button class="btn">${esc(tr('عرض'))}</button></form></div>
     <div class="grid" style="margin-bottom:14px"><div class="card kpi"><div class="muted small">${esc(tr('الضريبة المحجوزة'))}</div><div class="v num">${money(m.tax)}</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('سُددت للهيئة'))}</div><div class="v num">${money(m.remitted)}</div></div>
@@ -302,7 +304,7 @@ VIEWS['#/wht'] = async (page, arg, q) => {
       { t: 'الفاتورة', h: x => `<span class="num">${esc(x.bill || '')}</span>` }, { t: 'المبلغ', r: 1, h: x => money(x.gross) }, { t: 'النسبة', r: 1, h: x => `<span class="num">${+x.rate}%</span>` }, { t: 'الضريبة', r: 1, h: x => `<b>${money(x.tax)}</b>` },
       { t: '', h: x => (x.remitted_at ? `<span class="badge ok">${esc(tr('سُددت'))}</span> ` : '') + `<button class="btn sm" data-wc="${x.id}">${esc(tr('شهادة'))}</button>` }], m.rows, { empty: 'لا توجد ضريبة استقطاع في هذا الشهر' })}
     <p class="muted small">${esc(tr('النسب'))}: ${Object.entries(WHT_T).map(([k, t]) => esc(tr(t)) + ' ' + WHT_R[k] + '%').join(' · ')}. ${esc(tr('المصدر'))}: ${esc(tr(WHT_SRC))}. ${esc(tr('اتفاقيات منع الازدواج الضريبي قد تخفض النسبة بطلب من الهيئة.'))}</p>`;
-  $('#whm', page).onsubmit = ev => { ev.preventDefault(); location.hash = '#/wht?m=' + formData(ev.target).m; };
+  $('#whm', page).onsubmit = ev => { ev.preventDefault(); location.hash = '#/tax?t=wht&m=' + formData(ev.target).m; };
   if ($('#wrg', page)) $('#wrg', page).onclick = () => busy($('#wrg', page), async () => { try { await db.rpc('wht_remit', { p_company: S.cid, p_month: mo + '-01', p_account: $('#wra', page).value, p_date: today() }); toast(tr('سُجّل السداد')); route(); } catch (e) { toast(e.message); } });
   $$('[data-wc]', page).forEach(b => b.onclick = () => { const x = m.rows.find(r => r.id === b.dataset.wc), n = document.createElement('div'); n.className = 'pdoc';
     n.innerHTML = printHead(tr('شهادة ضريبة الاستقطاع')) + `<table class="kv"><tbody><tr><td>${esc(tr('المستفيد'))}</td><td><b>${esc(x.party)}</b></td></tr><tr><td>${esc(tr('تاريخ الدفع'))}</td><td>${fdate(x.date)}</td></tr><tr><td>${esc(tr('نوع الدفعة'))}</td><td>${esc(tr(WHT_T[x.type]))}</td></tr>

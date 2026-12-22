@@ -39,7 +39,7 @@ VIEWS['#/items'] = async (page, arg, q) => {
   const shelf = {}; (iu || []).forEach(r => { shelf[r.item_id] = n0(r.qty); });
   const onShelf = i => n0((st[i.id] || {}).qty) - n0((rs[i.id] || {}).out) + n0(shelf[i.id]);
   const multi = Object.values(wm).filter(w => w.active).length > 1, low = new Set((ro || []).map(r => r.item_id));
-  page.innerHTML = `<div class="head"><div><h1>الأصناف والمخزون</h1></div><div class="row"><a class="btn" href="#/labels">${esc(tr('طباعة ملصقات'))}</a>${can('stockadj') ? '<button class="btn" id="adj">تسوية مخزون</button>' : ''}${can('items') ? '<button class="btn" id="iim">استيراد من Excel</button><button class="btn pri" id="ni">صنف جديد</button>' : ''}</div></div>
+  page.innerHTML = `<div class="head"><div><h1>الأصناف والمخزون</h1></div><div class="row"><a class="btn" href="#/labels">${esc(tr('طباعة ملصقات'))}</a>${can('items') ? `<a class="btn" href="#/variants" id="ivar">${esc(tr('إنشاء متغيرات'))}</a>` : ''}${can('stockadj') ? '<button class="btn" id="adj">تسوية مخزون</button>' : ''}${can('items') ? '<button class="btn" id="iim">استيراد من Excel</button><button class="btn pri" id="ni">صنف جديد</button>' : ''}</div></div>
     ${ro.length ? `<div class="note">${esc(tr('أصناف وصلت حد إعادة الطلب'))}: <b class="num">${ro.length}</b> · <a href="#/reorder">${esc(tr('إعادة الطلب'))}</a></div>` : ''}
     ${pgBar(pg, { q: cur.q, f: cur.f, ph: 'بحث بالرمز أو الاسم أو الباركود أو التصنيف', flags: can('stock') ? IT_FLAGS : IT_FLAGS.filter(x => ['', 'stock', 'service', 'inactive'].includes(x[0])) })}
     ${tbl([{ t: 'الرمز', k: 'code' }, { t: 'الصنف', h: i => escN(i.name, i.name_en) + (i.track_expiry ? ` <span class="badge">${esc(tr('صلاحية'))}</span>` : '') + (i.active === false ? ` <span class="badge">${esc(tr('موقوف'))}</span>` : '') + (i.category || i.barcode ? `<div class="small muted">${esc([i.category, i.barcode].filter(Boolean).join(' · '))}</div>` : '') }, { t: 'النوع', h: i => i.type === 'stock' ? 'مخزني' : 'خدمة' }, { t: 'سعر البيع', r: 1, h: i => money(i.sale_price) + (n0(i.vat_rate) === 0 ? ` <span class="small muted">${esc(tr('ضريبة 0%'))}</span>` : '') },
@@ -293,16 +293,30 @@ VIEWS['#/expiry'] = async (page, arg, q) => {
 };
 
 /* ----- reorder ----- */
-VIEWS['#/reorder'] = async page => {
-  const [rows, items, sup] = await Promise.all([db.rpc('reorder_list', { p_company: S.cid }), db.get('items', Object.assign(C(), { select: 'id,code,name,unit' })), can('purch') ? db.get('parties', Object.assign(C(), { kind: 'eq.supplier', order: 'name' })) : []]);
-  const im = {}, sm = {}; items.forEach(i => im[i.id] = i); sup.forEach(s => sm[s.id] = s);
-  page.innerHTML = `<div class="head"><div><h1>إعادة الطلب</h1><div class="muted small">أصناف رصيدها مع المطلوب في أوامر الشراء المفتوحة عند حد إعادة الطلب أو أقل</div></div></div>
-    ${rows.length && can('purch') ? `<div class="card row" style="align-items:flex-end">${field('المورد', `<select id="rsup">${sup.map(s => opt(s.id, s.name, (rows.find(r => r.last_supplier) || {}).last_supplier)).join('')}</select>`)}<button class="btn pri" id="rpo">إنشاء أمر شراء بالمحدد</button></div>` : ''}
-    <div class="tw"><table><thead><tr>${can('purch') ? '<th></th>' : ''}<th>الصنف</th><th class="r">الرصيد</th><th class="r">تحت الطلب</th><th class="r">حد إعادة الطلب</th><th class="r">الكمية المقترحة</th><th>آخر مورد</th><th class="r">آخر سعر</th></tr></thead><tbody>
-      ${rows.length ? rows.map(r => `<tr data-it="${r.item_id}">${can('purch') ? '<td><input type="checkbox" data-pick checked style="width:auto"></td>' : ''}<td>${esc((im[r.item_id] || {}).code + ' · ' + (im[r.item_id] || {}).name)}</td><td class="r num">${qtyTxt(r.on_hand)}</td><td class="r num">${qtyTxt(r.on_order)}</td><td class="r num">${qtyTxt(r.reorder_level)}</td>
-        <td class="r"><input data-q type="number" min="0" step="0.001" value="${+n0(r.suggested).toFixed(3)}" style="width:100px" ${can('purch') ? '' : 'disabled'}></td><td>${esc((sm[r.last_supplier] || {}).name || '—')}</td><td class="r num" data-p="${r.last_price == null ? '' : r.last_price}">${r.last_price == null ? '—' : money(r.last_price)}</td></tr>`).join('')
-        : `<tr><td colspan="8" class="muted">${esc(tr('لا توجد أصناف تحت حد إعادة الطلب'))}</td></tr>`}</tbody></table></div>
-    <p class="muted small">${esc(tr('حدد حد إعادة الطلب وكميته من بطاقة الصنف. الكمية المقترحة = كمية إعادة الطلب، أو ما يرفع الرصيد إلى ضعف الحد.'))}</p>`;
+// «زائدة» 2026-12-22: one reorder page, one suggested quantity that says how it was worked out (reorder_plan, 0288); the item's
+// suppliers and lead times and the demand forecast are its tabs (NAV_CYCLES «إعادة الطلب»); the old list (reorder_list) is no longer shown
+const RO_WHY = { eoq: 'الكمية الاقتصادية للطلب', rq: 'كمية إعادة الطلب في بطاقة الصنف', gap: 'ما يرفع الرصيد إلى نقطة إعادة الطلب' };
+function roWhy(x, rq) {
+  const c = [['eoq', n0(x.eoq)], ['rq', n0(rq)], ['gap', n0(x.rop) - n0(x.on_hand) - n0(x.on_order)]].sort((a, b) => b[1] - a[1])[0];
+  const base = n0(x.daily) > 0 && x.lead != null ? tr('نقطة إعادة الطلب = الاستهلاك اليومي × مهلة التوريد + حد الأمان') : tr('نقطة إعادة الطلب = حد إعادة الطلب');
+  return { k: c[0], t: tr(RO_WHY[c[0]]), base, round: x.moq || x.pack ? tr('مقرّبة للحد الأدنى للطلب والعبوة') : '' };
+}
+VIEWS['#/reorder'] = async (page, arg, q) => {
+  if (!can('stock') && !can('purch')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
+  const all = q && q.get && q.get('all') === '1';
+  const [plan, items, sup] = await Promise.all([db.rpc('reorder_plan', { p_company: S.cid }), db.get('items', Object.assign(C(), { type: 'eq.stock', select: 'id,reorder_qty' })), can('purch') ? db.get('parties', Object.assign(C(), { kind: 'eq.supplier', order: 'name' })) : []]);
+  const rq = {}, sm = {}; items.forEach(i => rq[i.id] = i.reorder_qty); sup.forEach(s => sm[s.id] = s);
+  const rows = (plan || []).filter(x => all || x.status !== 'ok'), st = { now: ['اطلب الآن', 'bad'], soon: ['خلال أسبوع', 'wait'], ok: ['كافٍ', 'ok'] };
+  const top = Object.entries(rows.reduce((a, x) => { if (x.supplier) a[x.supplier] = (a[x.supplier] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1])[0];
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('إعادة الطلب'))}</h1><div class="muted small">${esc(tr('ما يلزم طلبه الآن أو خلال أسبوع، بكمية مقترحة واحدة لكل صنف مع طريقة حسابها.'))}</div></div>
+      <a class="btn" href="${all ? '#/reorder' : '#/reorder?all=1'}">${esc(tr(all ? 'ما يلزم طلبه فقط' : 'كل الأصناف المتابَعة'))}</a></div>
+    ${rows.length && can('purch') ? `<div class="card row" style="align-items:flex-end">${field('المورد', `<select id="rsup">${sup.map(s => opt(s.id, s.name, top ? top[0] : '')).join('')}</select>`)}<button class="btn pri" id="rpo">${esc(tr('إنشاء أمر شراء بالمحدد'))}</button></div>` : ''}
+    <div class="tw"><table><thead><tr>${can('purch') ? '<th></th>' : ''}<th>${esc(tr('الصنف'))}</th><th class="r">${esc(tr('الرصيد'))}</th><th class="r">${esc(tr('تحت الطلب'))}</th><th class="r">${esc(tr('نقطة إعادة الطلب'))}</th><th>${esc(tr('اطلب قبل'))}</th><th class="r">${esc(tr('الكمية المقترحة'))}</th><th>${esc(tr('طريقة الحساب'))}</th><th>${esc(tr('المورد'))}</th><th class="r">${esc(tr('السعر'))}</th><th></th></tr></thead><tbody>
+      ${rows.length ? rows.map(x => { const w = roWhy(x, rq[x.item]); return `<tr data-it="${x.item}">${can('purch') ? `<td><input type="checkbox" data-pick ${x.status !== 'ok' ? 'checked' : ''} style="width:auto" aria-label="${esc(x.code)}"></td>` : ''}<td><span class="num">${esc(x.code)}</span> <span data-nt>${esc(x.name)}</span></td><td class="r num">${qtyTxt(x.on_hand)}</td><td class="r num">${qtyTxt(x.on_order)}</td><td class="r num">${qtyTxt(x.rop)}</td>
+        <td>${x.order_by ? `<span class="num">${fdate(x.order_by)}</span>` : '—'}</td><td class="r"><input data-q type="number" min="0" step="0.001" value="${+n0(x.qty).toFixed(3)}" style="width:100px" aria-label="${esc(tr('الكمية المقترحة'))}" ${can('purch') ? '' : 'disabled'}></td>
+        <td class="small">${esc(w.t)}<div class="muted">${esc(w.base)}${w.round ? ' · ' + esc(w.round) : ''}</div></td><td>${esc((sm[x.supplier] || {}).name || '—')}</td><td class="r num" data-p="${x.price == null ? '' : x.price}">${x.price == null ? '—' : money(x.price)}</td><td><span class="badge ${st[x.status][1]}">${esc(tr(st[x.status][0]))}</span></td></tr>`; }).join('')
+        : `<tr><td colspan="11" class="muted">${esc(tr('لا توجد أصناف تحتاج إعادة طلب'))}</td></tr>`}</tbody></table></div>
+    <p class="muted small">${esc(tr('الكمية المقترحة = الأكبر من: الكمية الاقتصادية، وكمية إعادة الطلب في بطاقة الصنف، وما يرفع الرصيد مع ما تحت الطلب إلى نقطة إعادة الطلب؛ ثم تُقرَّب للحد الأدنى للطلب والعبوة. الاستهلاك اليومي = متوسط الصرف خلال 90 يوما. الكمية الاقتصادية = √(2 × الطلب السنوي × تكلفة الطلبية ÷ تكلفة الاحتفاظ السنوية للوحدة)، وتكلفة الطلبية ونسبة الاحتفاظ من «اعتماد المشتريات › إعدادات المشتريات». حدد حد إعادة الطلب وكميته من بطاقة الصنف، والمورد المفضّل ومهلته من «موردو الأصناف».'))}</p>`;
   if ($('#rpo', page)) $('#rpo', page).onclick = () => {
     const pick = $$('tr[data-it]', page).filter(tr => $('[data-pick]', tr).checked).map(tr => [tr.dataset.it, +$('[data-q]', tr).value || 0, $('[data-p]', tr).dataset.p || ''].join(':')).filter(x => !/:0:/.test(x));
     if (!pick.length) return toast(tr('حدد صنفا واحدا على الأقل'));
@@ -334,7 +348,7 @@ VIEWS['#/mfg'] = async (page, arg, q) => {
     db.get('boms', { company_id: 'eq.' + S.cid }).catch(() => []), db.get('bom_lines', { company_id: 'eq.' + S.cid }).catch(() => [])]);
   const im = {}; items.forEach(i => im[i.id] = i); const iname = id => (im[id] || {}).name || '—';
   const head = `<div class="head"><div><h1>${esc(tr('التصنيع وخطة المواد'))}</h1><div class="muted">${esc(tr('ما يُصنَّع من ماذا، وأوامر الإنتاج، وما يلزم تصنيعه أو شراؤه.'))}</div></div>
-      <div class="row" style="gap:6px;flex-wrap:wrap"><a class="btn" href="#/mfgplan">${esc(tr('جدول الإنتاج'))}</a>${t === 'bom' ? `<button class="btn pri" id="mbn">${esc(tr('+ قائمة مكوّنات'))}</button>` : t === 'mo' ? `<button class="btn pri" id="mon">${esc(tr('+ أمر إنتاج'))}</button>` : ''}</div></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><a class="btn" href="#/mfgplan">${esc(tr('جدول الإنتاج'))}</a><a class="btn" href="#/maintenance">${esc(tr('صيانة الآلات'))}</a>${t === 'bom' ? `<button class="btn pri" id="mbn">${esc(tr('+ قائمة مكوّنات'))}</button>` : t === 'mo' ? `<button class="btn pri" id="mon">${esc(tr('+ أمر إنتاج'))}</button>` : ''}</div></div>
     <div class="tabs" role="tablist">${MFG_T.map(([k, l]) => `<a href="#/mfg?t=${k}" class="tab${k === t ? ' on' : ''}" role="tab" aria-selected="${k === t}">${esc(tr(l))}</a>`).join('')}</div>`;
   const stockOpts = (sel, skip) => items.filter(i => i.id !== skip && (i.active !== false || i.id === sel)).map(i => opt(i.id, (i.code ? i.code + ' · ' : '') + i.name, sel)).join('');
   const moForm = async (item, qty, o) => { const made = boms.map(b => b.item_id), wf = await whField();

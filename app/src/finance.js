@@ -82,11 +82,13 @@ VIEWS['#/parties'] = async (page, kind) => {
       }
     });
     $('#ploc', d).onchange = e => { $('#pcw', d).hidden = e.target.value === 'SA'; };
+    if (p && !cust && typeof supRecords === 'function') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.id = 'psf'; b.textContent = tr('سجلات المورد'); $('.db', d).insertBefore(b, $('#merr', d)); b.onclick = () => { d.close(); supRecords(p).catch(e => toast(e.message)); }; }   // «زائدة» 2026-12-22
     if (p && typeof partyAddresses === 'function') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.id = 'padr'; b.textContent = tr('العناوين والمواقع'); $('.db', d).insertBefore(b, $('#merr', d)); b.onclick = () => partyAddresses(p).catch(e => toast(e.message)); }   // 0308
     const ib = () => { $('#pibk', d).textContent = ibanBank($('#piban', d).value); }; if ($('#piban', d)) { $('#piban', d).oninput = ib; ib(); }   // 0288: a supplier's IBAN changes by request
   };
   $('#np', page).onclick = () => form(null); bindRows(page, rows, form);
   $('#pim', page).onclick = () => partyImport(kind, T);
+  if (!cust && typeof cycleTabs === 'function') cycleTabs(page, '#/parties/supplier');   // «زائدة» 2026-12-22: the suppliers' scorecard and qualification as tabs
 };
 /* ===== customer / supplier statement ===== */
 const ST_KIND = { opening_balance: 'رصيد أول المدة', opening: 'رصيد افتتاحي', invoice: 'فاتورة مبيعات', bill: 'فاتورة مشتريات', receipt: 'سند قبض', payment: 'سند صرف', credit_note: 'إشعار دائن', debit_note: 'إشعار مدين' };
@@ -538,8 +540,14 @@ async function depNote(to) {
   return on ? `<div class="note small" data-depnote style="margin:8px 0">${esc(tr('إهلاك هذا الشهر يُرحَّل عند إقفاله، فلا يظهر في أرقام الشهر الجاري بعد'))}</div>` : '';
 }
 VIEWS['#/reports'] = async (page, arg, q) => {
-  const tabs = [['tb', 'ميزان المراجعة', 'reports'], ['is', 'قائمة الدخل', 'reports'], ['bs', 'المركز المالي', 'reports'], ['cf', 'التدفقات النقدية', 'reports'], ['vat', 'إقرار الضريبة', 'vat'], ['ar', 'أعمار الذمم المدينة', 'sales'], ['ap', 'أعمار الذمم الدائنة', 'purch'], ['ledger', 'دفتر الأستاذ', 'ledger']].filter(t => can(t[2]));
-  if (!tabs.length) { page.innerHTML = '<div class="note">لا تملك صلاحية التقارير.</div>'; return; }
+  // «زائدة» 2026-12-22: the income statement and the balance sheet are the official ones in «القوائم المالية» (#/fs: comparison, fiscal year);
+  // here they stay only by branch, which #/fs does not do. The VAT summary is the full return in «مركز الضرائب». Old links are carried there.
+  const brs0 = await branchesList();
+  { const r0 = q.get('r'), x = new URLSearchParams(); ['from', 'to'].forEach(k => q.get(k) && x.set(k, q.get(k)));
+    if (r0 === 'vat' && can('vat')) { location.replace('#/tax?t=vat' + (x.toString() ? '&' + x : '')); return; }
+    if ((r0 === 'is' || r0 === 'bs') && !brs0.length && (can('reports') || can('coa'))) { location.replace('#/fs' + (x.toString() ? '?' + x : '')); return; } }
+  const tabs = [['tb', 'ميزان المراجعة', 'reports'], ...(brs0.length ? [['is', 'قائمة الدخل حسب الفرع', 'reports'], ['bs', 'المركز المالي حسب الفرع', 'reports']] : []), ['cf', 'التدفقات النقدية (الطريقة المباشرة)', 'reports'], ['ar', 'أعمار الذمم المدينة', 'sales'], ['ap', 'أعمار الذمم الدائنة', 'purch'], ['ledger', 'دفتر الأستاذ', 'ledger']].filter(t => can(t[2]));
+  if (!tabs.length) { page.innerHTML = can('vat') ? `<div class="note"><a href="#/tax?t=vat">${esc(tr('إقرار ضريبة القيمة المضافة في مركز الضرائب'))}</a></div>` : '<div class="note">لا تملك صلاحية التقارير.</div>'; return; }
   const r = tabs.some(t => t[0] === q.get('r')) ? q.get('r') : tabs[0][0];
   // a report asked for by address that this account may not open: said, not silently swapped for another one (the trial: an
   // accountant without «financial statements» opening the trial balance got the aging report)
@@ -550,7 +558,7 @@ VIEWS['#/reports'] = async (page, arg, q) => {
   // 0272: the statements by branch: a member who sees every branch picks one (or the company-level lines); a limited one sees only his
   const NIL = '00000000-0000-0000-0000-000000000000', brPick = ['tb', 'is', 'bs', 'ledger'].includes(r) && !bsc.limited && brs.length > 0, brq = brPick && q.get('br') || null;
   const brSel = brPick ? `<select name="br" style="width:auto" aria-label="${esc(tr('الفرع'))}"><option value="">${esc(tr('كل الفروع'))}</option>${brs.map(b => opt(b.id, b.code + ' · ' + brName(b), brq)).join('')}${opt(NIL, tr('بلا فرع'), brq)}</select>` : '';
-  page.innerHTML = `<div class="head"><div><h1>التقارير</h1></div></div>${denied ? `<div class="note bad">${esc(tr('لا تملك صلاحية هذا التقرير. يمنحها مالك المنشأة أو المدير المالي.'))}</div>` : ''}<div class="seg" style="margin-bottom:14px">${tabs.map(t => `<a href="#/reports?r=${t[0]}" class="${t[0] === r ? 'on' : ''}">${t[1]}</a>`).join('')}</div>
+  page.innerHTML = `<div class="head"><div><h1>التقارير</h1></div></div>${denied ? `<div class="note bad">${esc(tr('لا تملك صلاحية هذا التقرير. يمنحها مالك المنشأة أو المدير المالي.'))}</div>` : ''}<div class="seg" style="margin-bottom:14px;flex-wrap:wrap">${tabs.map(t => `<a href="#/reports?r=${t[0]}" class="${t[0] === r ? 'on' : ''}">${t[1]}</a>`).join('')}${can('reports') || can('coa') ? `<a href="#/fs">${esc(tr('القوائم المالية'))} ›</a>` : ''}${can('vat') ? `<a href="#/tax?t=vat">${esc(tr('إقرار الضريبة'))} ›</a>` : ''}</div>
     <form id="rf" class="row card" style="padding:12px">${r === 'ledger' ? `<select name="code" style="width:auto;max-width:260px" aria-label="${esc(tr('الحساب'))}"><option value="all"${q.get('code') === 'all' ? ' selected' : ''}>${esc(tr('كل الحسابات (أستاذ عام)'))}</option>${acc.map(a => opt(a.code, (a.is_header ? '▸ ' : '') + a.code + ' · ' + a.name, q.get('code') || '1120')).join('')}</select>` : ''}
       ${ccs.length ? `<select name="cc" style="width:auto" aria-label="${esc(tr('مركز التكلفة'))}"><option value="">${esc(tr('كل مراكز التكلفة'))}</option>${ccs.map(c => opt(c.id, '— '.repeat(c._d) + ccName(c), q.get('cc'))).join('')}</select>` : ''}
       ${dims.length ? `<select name="dv" style="width:auto;max-width:200px" aria-label="${esc(tr('البعد التحليلي'))}"><option value="">${esc(tr('كل الأبعاد'))}</option>${dims.map(d => `<optgroup label="${esc(d.name)}">${(d.values || []).map(v => opt(d.slot + ':' + v.id, v.code + ' · ' + v.name, q.get('dv'))).join('')}</optgroup>`).join('')}</select>` : ''}

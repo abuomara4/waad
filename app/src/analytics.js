@@ -191,16 +191,20 @@ async function anPng(model, title, sub) {
   return new Promise(res => cv.toBlob(res, 'image/png'));
 }
 
-VIEWS['#/analytics'] = async page => {
+// «زائدة» 2026-12-22: the analytics are a view of the interactive report (#/report?v=an); #/analytics still opens them there
+const AN_BASE = '#/report?v=an&';
+const anRepSeg = on => (isHR() || isFin() || has('manager')) ? `<div class="seg" style="margin-bottom:12px;flex-wrap:wrap"><a href="#/report" class="${on ? '' : 'on'}">${esc(tr('التقرير بالفترة'))}</a><a href="#/report?v=an" class="${on ? 'on' : ''}">${esc(tr('المؤشرات حسب القسم'))}</a></div>` : '';
+VIEWS['#/analytics'] = async () => { const x = location.hash.split('?')[1]; location.replace('#/report?v=an' + (x ? '&' + x : '')); };
+async function anView(page) {
   const p = new URLSearchParams(location.hash.split('?')[1] || ''), pre = p.get('p') || 'm', cmp = p.get('c') === 'ly' ? 'ly' : 'prev';
   let [from, to] = pre === 'c' && p.get('f') && p.get('t') ? [p.get('f'), p.get('t')] : anPreset(pre);
   const [d, lt] = await Promise.all([db.rpc('company_analytics', { p_company: S.cid, p_from: from, p_to: to, p_cmp: cmp }), LEAVE_TYPES().catch(() => [])]);
   const model = anModel(d, lt), tab = model.some(s => s.k === p.get('tab')) ? p.get('tab') : (model[0] || {}).k, cl = cmp === 'ly' ? 'العام الماضي' : 'السابقة';
-  const go = o => { const q = new URLSearchParams({ p: pre, ...(pre === 'c' ? { f: from, t: to } : {}), ...(tab ? { tab } : {}), ...(cmp === 'ly' ? { c: 'ly' } : {}), ...o }); location.hash = '#/analytics?' + q; };
+  const go = o => { const q = new URLSearchParams({ p: pre, ...(pre === 'c' ? { f: from, t: to } : {}), ...(tab ? { tab } : {}), ...(cmp === 'ly' ? { c: 'ly' } : {}), ...o }); location.hash = AN_BASE + q; };
   const title = tr('التحليلات') + ' · ' + S.company.name, sub = `${tr('الفترة')}: ${fdate(from)} – ${fdate(to)} · ${tr(cmp === 'ly' ? 'مقارنة بنفس الفترة من العام الماضي' : 'مقارنة مع')} ${fdate(d.prev_from)} – ${fdate(d.prev_to)}`;
   const fn = ext => `waad-analytics-${from}_${to}.${ext}`;
   const P_ = [['m', 'هذا الشهر'], ['lastm', 'الشهر الماضي'], ['q', 'هذا الربع'], ['y', 'هذه السنة'], ['ly', 'السنة الماضية'], ['l12', 'آخر 12 شهرا'], ['c', 'فترة مخصصة']];
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('التحليلات'))}</h1><div class="muted small">${esc(sub)}</div></div>
+  page.innerHTML = `${anRepSeg(1)}<div class="head"><div><h1>${esc(tr('التحليلات'))}</h1><div class="muted small">${esc(sub)}</div></div>
       <div class="row"><select id="anp" style="width:auto">${P_.map(([k, l]) => opt(k, tr(l), pre)).join('')}</select>
         <select id="ancm" style="width:auto" aria-label="${esc(tr('المقارنة مع'))}">${opt('prev', tr('مقارنة بالفترة السابقة'), cmp)}${opt('ly', tr('مقارنة بنفس الفترة من العام الماضي'), cmp)}</select>
         ${has('owner', 'admin') ? `<button type="button" class="btn" id="antg">${esc(tr('أهداف المؤشرات'))}</button>` : ''}
@@ -212,7 +216,7 @@ VIEWS['#/analytics'] = async page => {
       <div id="anbody">${model.map(s => anSectionHtml(s, cl)).join('')}</div>`
     : `<div class="note">${esc(tr('لا توجد تحليلات متاحة لصلاحياتك.'))}</div>`}`;
   $$('[data-an]', page).forEach(x => x.hidden = x.dataset.an !== tab);
-  $('#anp', page).onchange = ev => { if (ev.target.value === 'c') { $('#anc', page).hidden = false; return; } location.hash = '#/analytics?' + new URLSearchParams({ p: ev.target.value, ...(tab ? { tab } : {}) }); };
+  $('#anp', page).onchange = ev => { if (ev.target.value === 'c') { $('#anc', page).hidden = false; return; } location.hash = AN_BASE + new URLSearchParams({ p: ev.target.value, ...(tab ? { tab } : {}) }); };
   $('#ancm', page).onchange = ev => go({ c: ev.target.value });
   if ($('#antg', page)) $('#antg', page).onclick = () => kpiTargetsDlg();
   $('#ango', page).onclick = () => { const f = $('#anf', page).value, t = $('#ant', page).value; if (!f || !t || t < f) return toast(tr('حدد الفترة')); go({ p: 'c', f, t }); };
@@ -274,11 +278,17 @@ async function ownerDash(page) {
   let box = $('#odash', page); if (!box) { box = document.createElement('div'); box.id = 'odash'; const gr = $('.grid', page); (gr || $('.head', page)).after(box); }
   return dashSection(box, k);
 }
+// «زائدة» 2026-12-22: «حصاد السنة» helps near the renewal: in the menu in January, in the subscription's last month and after it ended (#/yearreview always opens)
+function yrNear() {
+  const end = S.sub && S.sub.status !== 'trial' ? S.sub.sub_ends : null, left = end ? Math.round((new Date(end + 'T12:00:00Z') - new Date(today() + 'T12:00:00Z')) / 864e5) : null;
+  return today().slice(5, 7) === '01' || (left != null && left <= 31) || !!(S.renew && ['grace', 'readonly'].includes(S.renew.phase));
+}
 const DASH_T = { exec: 'نظرة عامة', group: 'المجموعة', branches: 'الفروع', finance: 'المالية', sales: 'المبيعات', supply: 'المشتريات والمخزون', hr: 'الموارد البشرية', departments: 'الأقسام' };
 VIEWS['#/dash'] = async (page, arg) => {
   const ks = dashKeys(), k = ks.includes(arg) ? arg : ks[0];
   if (!k) { page.innerHTML = `<div class="note">${esc(tr('لا توجد تحليلات متاحة لصلاحياتك.'))}</div>`; return; }
   page.innerHTML = '<div id="dsec"></div>';
+  if (typeof cycleTabs === 'function') cycleTabs(page, '#/dash/' + k);   // one «لوحة التحكم» entry: the other dashboards, the report and the forecasts as tabs (route skips a screen with an argument)
   await dashSection($('#dsec', page), k, `<h1 style="margin:0">${esc(tr('لوحة التحكم'))} · ${esc(tr(DASH_T[k]))}</h1>`);
 };
 

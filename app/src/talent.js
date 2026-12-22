@@ -318,7 +318,7 @@ VIEWS['#/hrreports'] = async page => {
   const svc = act.length ? act.reduce((a, e) => a + (new Date(today()) - new Date(e.hire_date)) / 864e5 / 365, 0) / act.length : 0;
   const saudi = act.filter(e => e.is_saudi).length, women = act.filter(e => e.gender === 'f').length;
   // 0304: Nitaqat's weighted ratio, counted as on the Nitaqat screen (staff on another sponsor by the company's choice)
-  const nitAct = act.filter(e => e.is_saudi || (S.company && S.company.nit_other_sponsor) || !['other', 'ajeer', 'family'].includes(e.sponsorship));
+  const nitAct = nitPool(act);   // one rule with «نطاقات والتوطين» (hr.js)
   const dm = {}; deps.forEach(d => dm[d.id] = d.name);
   const groups = [...deps.map(d => ({ n: d.name, l: act.filter(e => e.department_id === d.id) })), { n: 'بدون قسم', l: act.filter(e => !e.department_id || !dm[e.department_id]) }].filter(g => g.l.length);
   const ltn = {}; lt.forEach(l => ltn[l.code] = l.name_ar);

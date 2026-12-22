@@ -215,6 +215,7 @@ const IT_SECTIONS = [['desk', 'مكتب الخدمة', [['tickets', 'طلبات 
   ['sec', 'الأمن والحوكمة', [['access', 'صلاحيات الأنظمة'], ['reviews', 'مراجعات الصلاحيات'], ['systems', 'الأنظمة وفصل المهام'], ['secinc', 'الحوادث الأمنية'], ['phish', 'تمارين التصيّد'], ['vulns', 'الثغرات'], ['controls', 'سجل الضوابط'], ['backups', 'النسخ الاحتياطي والتعافي']]],
   ['plan', 'التخطيط والتغيير', [['changes', 'التغييرات'], ['problems', 'المشكلات'], ['vendors', 'موردو التقنية'], ['budget', 'الميزانية والتكلفة']]],
   ['team', 'الفريق والإعدادات', [['team', 'الفريق والإعدادات']]]];
+const IT_ADV = ['cmdb', 'endpoints', 'vulns', 'controls'];   // the advanced registers (below)
 VIEWS['#/it'] = async (page, arg, q) => {
   if (!itTeam()) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لفريق تقنية المعلومات. لطلب دعم فني افتح «الدعم الفني».'))} <a href="#/myit">${esc(tr('الدعم الفني'))}</a></div>`; return; }
   const tab = (q && q.get && q.get('t')) || 'tickets', sec = (IT_SECTIONS.find(s => s[2].some(x => x[0] === tab)) || IT_SECTIONS[0]);
@@ -244,6 +245,12 @@ VIEWS['#/it'] = async (page, arg, q) => {
     ${alerts.length ? `<details class="card" style="margin-bottom:14px" ${tab === 'tickets' ? 'open' : ''}><summary><b>${esc(tr('ما يحتاج انتباهك'))}</b> <span class="badge num">${alerts.length}</span></summary>${alerts.map(a => `<div class="small" style="padding:4px 0">• ${a}</div>`).join('')}</details>` : ''}
     <nav class="tabs ctabs" style="margin-bottom:6px;flex-wrap:wrap" aria-label="${esc(tr('أقسام تقنية المعلومات'))}">${IT_SECTIONS.map(s => `<a href="#/it?t=${s[2][0][0]}" class="${s === sec ? 'on' : ''}">${esc(tr(s[1]))}</a>`).join('')}</nav>
     ${sec[2].length > 1 ? `<nav class="tabs ctabs" style="margin-bottom:12px;flex-wrap:wrap">${sec[2].map(([k, t]) => `<a href="#/it?t=${k}" class="${k === tab ? 'on' : ''}">${esc(tr(t))}</a>`).join('')}</nav>` : ''}<div id="itbody"></div>`;
+  // «زائدة» 2026-12-22: a small company's IT page without the heavy registers: CMDB, endpoint compliance, vulnerabilities and the controls
+  // register sit behind «متقدم», open by themselves from 200 employees, when they hold an alert, or when opened by address
+  { const adv = act.length >= 200 || LS.get('waad.itadv') === true || IT_ADV.includes(tab) || !!(al.vulns_late || al.controls_late || al.endpoints_bad);
+    if (!adv) $$('nav.ctabs a', page).forEach(a => { const k = new URLSearchParams(a.getAttribute('href').split('?')[1] || '').get('t'); if (IT_ADV.includes(k)) a.remove(); });
+    const nv = $$('nav.ctabs', page)[1]; if (nv && act.length < 200 && ['assets', 'sec'].includes(sec[0])) { nv.insertAdjacentHTML('beforeend', `<button type="button" class="btn sm ghost" id="itadv">${esc(tr(adv ? 'إخفاء الأقسام المتقدمة' : 'متقدم'))}</button>`);
+      $('#itadv', page).onclick = () => { LS.set('waad.itadv', !adv); const h = '#/it?t=' + (IT_ADV.includes(tab) ? sec[2][0][0] : tab); if (location.hash === h) route(); else location.hash = h; }; } }
   const box = $('#itbody', page), ctx = { al, em, en, act, empSel };
   if (typeof IT_MORE !== 'undefined' && IT_MORE[tab]) return IT_MORE[tab](box, ctx);
 

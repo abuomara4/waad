@@ -17,6 +17,10 @@ function agPeriodAmount(a) { const per = AG_BILL[a.billing] ? AG_BILL[a.billing]
 VIEWS['#/agreements'] = async (page, arg, q) => {
   if (!agCan()) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمبيعات والمشتريات والمالية.'))}</div>`; return; }
   const p = new URLSearchParams(location.hash.split('?')[1] || ''), dir = p.get('d') || '', st = p.get('s') || 'live', qq = (p.get('q') || '').trim();
+  // «زائدة» 2026-12-22: the service entitlements (tickets, hours, visits; was «عقود الخدمة» #/cscontracts) are a tab of the contract register
+  const entOk = can('sales') && typeof csContractsView === 'function' && modOn('sales');
+  const agTabs = t => entOk ? `<nav class="tabs" style="margin-bottom:12px;flex-wrap:wrap"><a href="#/agreements" class="${t === 'list' ? 'on' : ''}">${esc(tr('العقود'))}</a><a href="#/agreements?t=ent" class="${t === 'ent' ? 'on' : ''}">${esc(tr('استحقاقات الخدمة'))}</a></nav>` : '';
+  if (entOk && p.get('t') === 'ent') { page.innerHTML = agTabs('ent') + '<div id="agent"></div>'; return csContractsView($('#agent', page), p); }
   const [rows, parties, em] = await Promise.all([db.get('agreements', { company_id: 'eq.' + S.cid, order: 'end_date.asc.nullslast,created_at.desc' }),
     db.get('parties', { company_id: 'eq.' + S.cid, select: 'id,name,kind', order: 'name' }).catch(() => []), employeesMap().catch(() => ({}))]);
   const pm = {}; parties.forEach(x => pm[x.id] = x);
@@ -26,7 +30,7 @@ VIEWS['#/agreements'] = async (page, arg, q) => {
   const act = rows.filter(a => a.status === 'active'), sumV = l => l.reduce((t, a) => t + n0(a.value), 0);
   const link = (k, v) => { const n = new URLSearchParams({ d: dir, s: st, q: qq }); n.set(k, v); return '#/agreements?' + n.toString(); };
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('العقود والاتفاقيات'))}</h1><div class="muted">${esc(tr('عقود الخدمات والصيانة والإيجار والتوريد مع العملاء والموردين: المدة والقيمة والفوترة وتنبيه قبل الانتهاء.'))}</div></div>
-      <button class="btn pri" id="agn">${esc(tr('+ عقد'))}</button></div>
+      <button class="btn pri" id="agn">${esc(tr('+ عقد'))}</button></div>${agTabs('list')}
     <div class="grid">${[['عقود سارية', act.length], ['قيمة عقود البيع السارية', money(sumV(act.filter(a => a.direction === 'sale')))], ['قيمة عقود الشراء السارية', money(sumV(act.filter(a => a.direction === 'purchase')))], ['تنتهي قريبا أو انتهت', due.length]]
       .map(([t, v], i) => `<a class="card kpi" href="${i === 3 ? link('s', 'due') : '#/agreements'}"><div class="muted small">${esc(tr(t))}</div><div class="v num ${i === 3 && due.length ? 'bad' : ''}">${v}</div></a>`).join('')}</div>
     <div class="card"><div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><input id="agq" placeholder="${esc(tr('بحث برقم العقد أو العنوان أو الطرف'))}" value="${esc(qq)}" style="flex:1;min-width:180px">
@@ -60,7 +64,7 @@ function agForm(a, parties, em) {
       <label class="row small wide" style="gap:6px"><input type="checkbox" name="renew" style="width:auto"${v.auto_renew ? ' checked' : ''}> ${esc(tr('يتجدد تلقائيا ما لم يُشعر أحد الطرفين'))}</label>
       ${field('ملاحظات وشروط مهمة', `<textarea name="notes" rows="3" maxlength="2000">${esc(v.notes || '')}</textarea>`, 'wide')}
       ${a ? `<div class="wide" id="agf" style="border-top:1px solid var(--line3);padding-top:10px"></div>
-        <div class="wide row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm pri" id="agclm">${esc(tr('البنود والاعتماد والالتزامات'))}</button>${a.direction === 'purchase' ? `<button type="button" class="btn sm" id="agsla">${esc(tr('مستوى الخدمة وتقييم المورد'))}</button>` : ''}${a.end_date && a.status === 'active' ? `<button type="button" class="btn sm" id="agr">${esc(tr('تجديد لمدة مماثلة'))}</button>` : ''}${a.direction === 'sale' && can('sales') && !a.recurring_id && AG_BILL[a.billing][2] ? `<button type="button" class="btn sm" id="agi">${esc(tr('إنشاء فاتورة متكررة'))}</button>` : ''}${a.recurring_id ? `<a class="btn sm" href="#/recurring">${esc(tr('الفاتورة المتكررة'))}</a>` : ''}<button type="button" class="btn sm danger" id="agdel">${esc(tr('حذف العقد'))}</button></div>`
+        <div class="wide row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm pri" id="agclm">${esc(tr('البنود والاعتماد والالتزامات'))}</button>${a.direction === 'purchase' ? `<button type="button" class="btn sm" id="agsla">${esc(tr('مستوى الخدمة وتقييم المورد'))}</button>` : ''}${a.end_date && a.status === 'active' ? `<button type="button" class="btn sm" id="agr">${esc(tr('تجديد لمدة مماثلة'))}</button>` : ''}${a.direction === 'sale' && can('sales') && !a.recurring_id && AG_BILL[a.billing][2] ? `<button type="button" class="btn sm" id="agi">${esc(tr('إنشاء فاتورة متكررة'))}</button>` : ''}${a.recurring_id ? `<a class="btn sm" href="#/recurring">${esc(tr('الفاتورة المتكررة'))}</a>` : ''}${a.direction === 'sale' && can('sales') && typeof csContractsView === 'function' ? `<a class="btn sm" href="#/agreements?t=ent&ag=${a.id}">${esc(tr('استحقاقات الخدمة'))}</a>` : ''}<button type="button" class="btn sm danger" id="agdel">${esc(tr('حذف العقد'))}</button></div>`
         : filePick()}</div>`, {
     wide: true, onOk: async f => {
       const d = a ? a.direction : f.dir;

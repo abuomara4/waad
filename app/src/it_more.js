@@ -624,6 +624,7 @@ const IT_MORE = {
     itCard(box, { title: 'مستخدمو وعد وصلاحياتهم', rows: wa, empty: 'لا يوجد', note: 'تُعدّل من صفحة المستخدمين (للمالك ومدير النظام)، وتدخل في مراجعات الصلاحيات تلقائيا.',
       cols: [{ t: 'المستخدم', h: m => esc(m.name) + (m.left ? ` <span class="badge bad">${esc(tr('انتهت خدمته'))}</span>` : '') }, { t: 'الدور', h: m => esc(tr(ROLES[m.role] || m.role)) + (m.extra_roles.length ? ' + ' + m.extra_roles.map(r => esc(tr(ROLES[r] || r))).join('، ') : '') },
         { t: 'الصلاحيات', h: m => m.perms.length ? `<span class="small">${m.perms.map(esc).join('، ')}</span>` : '—' }, { t: 'الفروع', h: m => m.branches ? `<span class="num">${m.branches.length}</span>` : esc(tr('كل الفروع')) }] });
+    if (has('owner', 'admin')) { const sb = document.createElement('div'); sb.className = 'card'; sb.id = 'sod'; sb.style.marginTop = '14px'; box.appendChild(sb); await sodCard(sb, true); }   // «زائدة» 2026-12-22: was #/sod in finance
   },
   // 0303: phishing drills inside Waad — a realistic notice in the staff's bell; opening it counts as a click, reporting it is the right answer
   async phish(box, ctx) {
@@ -809,3 +810,15 @@ VIEWS['#/ph'] = async (page, arg) => {
   const act = rep => async () => { try { done(await db.rpc('phish_act', { p_token: tok, p_report: rep })); } catch (e) { toast(e.message); } };
   $('#phgo', page).onclick = act(false); $('#phrep', page).onclick = act(true);
 };
+
+/* «زائدة» 2026-12-22: the conflicts between Waad's own roles and permissions (sod_conflicts, owner and admin): in «الأنظمة وفصل المهام»
+   with IT on, else on #/sod (fingaps.js). Accepting a risk records the compensating control. */
+async function sodCard(box, inIt) {
+  const x = await db.rpc('sod_conflicts', { p_company: S.cid });
+  box.innerHTML = `${inIt ? `<h2>${esc(tr('تعارض الصلاحيات داخل وعد'))}</h2>` : ''}<div class="muted small">${esc(tr('من يجمع صلاحيتين يجب فصلهما، كإعداد القيد وترحيله، أو البيع والإلغاء. أزل إحدى الصلاحيتين من صفحة الصلاحيات، أو سجّل الضابط البديل إذا قبلت المخاطرة.'))}</div>
+    ${tbl([{ t: 'المستخدم', h: r => esc(r.name || r.email || '') + `<div class="small muted" dir="ltr">${esc(r.email || '')}</div>` }, { t: 'الدور', h: r => esc(tr(ROLES[r.role] || r.role)) }, { t: 'التعارض', h: r => esc(tr(r.label)) },
+      { t: 'الضابط البديل', h: r => r.accepted ? `<span class="badge ok">${esc(tr('مقبول'))}</span> <span class="small">${esc(r.accepted)}</span>` : `<button class="btn sm" data-sa="${r.user}:${r.rule}">${esc(tr('قبول المخاطرة'))}</button>` }], x.rows, { empty: 'لا توجد تعارضات' })}
+    <p class="small muted">${esc(tr('المالك والمدير العام يملكان كل الصلاحيات بطبيعة دورهما'))}: ${x.full.map(u => esc(u.email || '')).join('، ')}${inIt ? ` · <a href="#/permissions">${esc(tr('الصلاحيات'))}</a>` : ''}</p>`;
+  $$('[data-sa]', box).forEach(b => b.onclick = () => { const [u, r] = b.dataset.sa.split(':');
+    modal(tr('قبول المخاطرة'), field('الضابط البديل (مثلا: يراجع المالك القيود شهريا)', '<textarea name="n" rows="2" required></textarea>', 'wide'), { onOk: async f => { await db.rpc('sod_accept', { p_company: S.cid, p_user: u, p_rule: r, p_note: f.n }); route(); } }); });
+}

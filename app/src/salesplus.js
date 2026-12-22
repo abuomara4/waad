@@ -28,7 +28,7 @@ VIEWS['#/variants'] = async (page, arg) => {
     $('#vadd', page).onclick = () => variantDialog(t);
     return;
   }
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الأصناف بمتغيرات'))}</h1><div class="muted">${esc(tr('صنف واحد بمقاسات وألوان: كل تركيبة صنف مستقل برمزه وباركوده وسعره ومخزونه.'))}</div></div>
+  page.innerHTML = `<div class="head"><div><a href="#/items" class="small back">${esc(tr('الأصناف والمخزون'))}</a><h1>${esc(tr('الأصناف بمتغيرات'))}</h1><div class="muted">${esc(tr('صنف واحد بمقاسات وألوان: كل تركيبة صنف مستقل برمزه وباركوده وسعره ومخزونه.'))}</div></div>
       ${can('items') ? `<button class="btn pri" id="vnew">${esc(tr('+ صنف بمتغيرات'))}</button>` : ''}</div>
     <div class="card">${tbl([{ t: 'الرمز', h: t => `<span class="num">${esc(t.code)}</span>` }, { t: 'الصنف', k: 'name' }, { t: 'الخصائص', h: t => (t.attrs || []).map(a => esc(a.name) + ' (' + a.values.length + ')').join(' × ') },
       { t: 'المتغيرات', r: 1, h: t => `<span class="num">${items.filter(i => i.template_id === t.id).length}</span>` },
@@ -146,23 +146,25 @@ async function rfqPublicView(token) {
 /* ---------- purchase approvals by amount ---------- */
 VIEWS['#/purchappr'] = async page => {
   const rows = await db.rpc('purchase_approvals', { p_company: S.cid }), c = S.company || {}, mh = {}; (await db.get('purchase_bills', { company_id: 'eq.' + S.cid, appr: 'eq.pending', match_hold: 'is.true', select: 'id,match_note' }).catch(() => [])).forEach(b => mh[b.id] = b.match_note);   // 0308: why a bill waits   // 0288: also a department head's or budget owner's matrix steps
-  if (!has('owner', 'admin', 'finance') && !rows.length) { page.innerHTML = `<div class="note">${esc(tr('لا شيء بانتظار اعتمادك'))}</div>`; return; }
+  // «زائدة» 2026-12-22: one inbox: purchase orders and bills waiting in «مسارات الاعتماد» (0228) are decided here too
+  const ap = ((await db.rpc('appr_inbox', { p_company: S.cid }).catch(() => [])) || []).filter(x => ['purchase_order', 'purchase_bill'].includes(x.doc_type || x.type));
+  if (!has('owner', 'admin', 'finance') && !rows.length && !ap.length) { page.innerHTML = `<div class="note">${esc(tr('لا شيء بانتظار اعتمادك'))}</div>`; return; }
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('اعتماد المشتريات'))}</h1><div class="muted">${esc(tr('أوامر الشراء وفواتير الموردين التي تتجاوز الحد تنتظر اعتماد المالك أو الإدارة أو المالية قبل الاستلام أو الدفع.'))}</div></div>
-      ${has('owner', 'admin') ? `<button class="btn" id="plm">${esc(tr('حدود الاعتماد'))}</button>` : ''}</div>
+      ${can('purch') || has('owner', 'admin', 'finance') ? `<a class="btn" id="plm" href="#/purchmatrix">${esc(tr('حدود الاعتماد وقواعده'))}</a>` : ''}</div>
     <p class="muted small">${esc(tr('أوامر الشراء فوق'))}: <b>${c.po_approve_above == null ? esc(tr('بدون اعتماد')) : money(c.po_approve_above)}</b> · ${esc(tr('فواتير الموردين فوق'))}: <b>${c.bill_approve_above == null ? esc(tr('بدون اعتماد')) : money(c.bill_approve_above)}</b>${c.po_split_days ? ` · ${esc(tr('تجميع أوامر المورد خلال'))}: <b>${c.po_split_days} ${esc(tr('يوم'))}</b>` : c.po_split_set ? ` · ${esc(tr('تجميع أوامر المورد'))}: <b>${esc(tr('بلا تجميع'))}</b>` : ''}</p>
     ${c.po_approve_above != null && !c.po_split_set ? `<div class="note">${esc(tr('لم تختر بعد تجميع أوامر المورد الواحد: بدونه يمكن تجزئة الشراء إلى أوامر تحت حد الاعتماد. اختر مدة بالأيام أو «بلا تجميع» من «حدود الاعتماد».'))}</div>` : ''}
     <div class="card">${tbl([{ t: 'المستند', h: x => esc(tr(x.kind === 'po' ? 'أمر شراء' : 'فاتورة مورد')) + (x.kind === 'po' ? ` <a href="#/porders/${x.id}" class="num">${esc(x.no)}</a>` : ` <span class="num">${esc(x.no)}</span>`)
       + (x.step ? `<div class="small muted">${esc(x.step)}${x.steps > 1 ? ' · ' + x.at + '/' + x.steps : ''}${x.cat ? ' · ' + esc(x.cat) : ''}</div>` : '') + (mh[x.id] ? `<div class="small bad">${esc(mh[x.id])}</div>` : '') }, { t: 'التاريخ', h: x => fdate(x.date) }, { t: 'المورد', k: 'party' },
       { t: 'الإجمالي', r: 1, h: x => money(x.total) }, { t: '', h: x => x.mine && !has('owner') ? `<span class="muted small">${esc(tr('أنشأته أنت'))}</span>` : `<button class="btn sm pri" data-ok="${x.id}" data-k="${x.kind}">${esc(tr('اعتماد'))}</button> <button class="btn sm danger" data-no="${x.id}" data-k="${x.kind}">${esc(tr('رفض'))}</button>` }],
-      rows, { empty: 'لا شيء بانتظار الاعتماد' })}</div>`;
+      rows, { empty: 'لا شيء بانتظار الاعتماد' })}</div>
+    ${ap.length ? `<div class="card"><h2>${esc(tr('من مسارات الاعتماد'))}</h2>${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'المستند', h: r => esc(tr(r.doc_type === 'purchase_bill' ? 'فاتورة مشتريات' : 'أمر شراء')) + (r.title ? `<div class="small muted">${esc(r.title)}</div>` : '') },
+      { t: 'المبلغ', r: 1, h: r => money(r.amount) }, { t: 'طلبه', h: r => esc(r.maker_name || '') }, { t: '', h: r => `<button class="btn sm pri" data-aok="${r.id}">${esc(tr('اعتماد'))}</button> <button class="btn sm danger" data-ano="${r.id}">${esc(tr('رفض'))}</button> <a class="btn sm" href="#/docappr?appr=${r.id}">${esc(tr('التفاصيل'))}</a>` }], ap)}</div>` : ''}`;
+  $$('[data-aok]', page).forEach(b => b.onclick = () => busy(b, async () => { try { const s = typeof soloOne === 'function' && soloOne() ? await db.rpc('appr_act_solo', { p_id: b.dataset.aok, p_note: null }) : await db.rpc('appr_act', { p_id: b.dataset.aok, p_ok: true, p_note: null });
+    toast(tr(s === 'approved' ? 'اكتمل الاعتماد' : 'اعتمدت، وانتقل للخطوة التالية')); route(); } catch (e) { toast(e.message); } }));
+  $$('[data-ano]', page).forEach(b => b.onclick = () => modal(tr('رفض'), field('سبب الرفض', '<textarea name="n" rows="3" required></textarea>'),
+    { ok: 'رفض', onOk: async f => { await db.rpc('appr_act', { p_id: b.dataset.ano, p_ok: false, p_note: f.n || '' }); toast(tr('رُفض')); route(); } }));
   $$('[data-ok]', page).forEach(b => b.onclick = () => busy(b, async () => { try { await db.rpc('purchase_decide', { p_kind: b.dataset.k, p_id: b.dataset.ok, p_ok: true }); toast(tr('تم الاعتماد')); route(); } catch (e) { toast(e.message); } }));
   $$('[data-no]', page).forEach(b => b.onclick = () => modal(tr('رفض'), field('سبب الرفض', '<textarea name="n" rows="3" required></textarea>'),
     { ok: 'رفض', onOk: async f => { await db.rpc('purchase_decide', { p_kind: b.dataset.k, p_id: b.dataset.no, p_ok: false, p_note: f.n || '' }); toast(tr('رُفض')); route(); } }));
   $$('td [data-ok], td [data-no]', page).forEach(b => b.closest('tr') && (b.closest('tr').onclick = null));
-  if ($('#plm', page)) $('#plm', page).onclick = () => modal(tr('حدود الاعتماد'), `<div class="fg">${field('أمر الشراء يحتاج اعتمادا إذا تجاوز (فارغ = لا يحتاج)', inp('po', c.po_approve_above ?? '', 'type="number" min="0" step="0.01"'))}
-      ${field('فاتورة المورد تحتاج اعتمادا إذا تجاوزت (فارغ = لا تحتاج)', inp('bill', c.bill_approve_above ?? '', 'type="number" min="0" step="0.01"'))}
-      ${field('اجمع أوامر المورد الواحد خلال (أيام، فارغ = لا تجميع)', inp('split', c.po_split_days ?? '', 'type="number" min="1" max="31" step="1"'))}</div>
-    <p class="muted small">${esc(tr('مع التجميع: إذا تجاوز مجموع أوامر المورد نفسه غير المعتمدة خلال هذه الأيام الحد، احتاج الأمر الجديد اعتمادا، حتى لا يُجزّأ الشراء تحت الحد.'))}</p>
-    <p class="muted small">${esc(tr('الفاتورة الناتجة عن أمر شراء معتمد لا تحتاج اعتمادا جديدا ما دامت في حدود قيمته. لا يعتمد أحد مستندا أنشأه بنفسه إلا المالك.'))}</p>`,
-    { onOk: async f => { await db.rpc('purchase_limits_set', { p_company: S.cid, p_po: f.po === '' ? null : +f.po, p_bill: f.bill === '' ? null : +f.bill, p_split_days: f.split === '' ? 0 : +f.split }); await loadContext(); toast(tr('تم الحفظ')); route(); } });
 };

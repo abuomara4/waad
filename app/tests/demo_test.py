@@ -20,7 +20,7 @@ try:
         ctx.route('**/*', lambda r: r.continue_() if local(r.request.url) else r.abort())
         pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto('http://localhost:%d/' % PORT); pg.wait_for_selector('#nav', timeout=20000)
-        ok('نسخة تجريبية' in pg.inner_text('.demobar') and 'ابدأ تجربتك المجانية' in pg.inner_text('.demobar'), 'demo: opens signed in on the sample company, with the demo bar')
+        ok('نسخة تجريبية' in pg.inner_text('.demobar') and 'اطلب تجربة' in pg.inner_text('.demobar'), 'demo: opens signed in on the sample company, with the demo bar')
         for h, want in [('#/employees', 'tr[data-row]'), ('#/sales', 'tr[data-row]'), ('#/items', 'tr[data-row]'), ('#/payroll', 'tr[data-row]'), ('#/projects', 'tr[data-row]'), ('#/requests', 'tr[data-row]')]:
             pg.evaluate("h => location.hash = h", h);
             try: pg.wait_for_selector('#page ' + want, timeout=8000); shown = True

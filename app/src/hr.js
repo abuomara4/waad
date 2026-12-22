@@ -1170,7 +1170,8 @@ VIEWS['#/settings'] = async page => {
   if ($('#apic', page)) { if (S.premium) apiCard($('#apic', page)).catch(() => {}); else $('#apic', page).innerHTML = premiumNote('الربط البرمجي (API) والإشعارات الآلية (Webhooks) متاحة في باقة «ريادة».'); }
   if ($('#whc', page) && typeof webhooksCard === 'function') { if (S.premium) webhooksCard($('#whc', page)).catch(() => $('#whc', page).remove()); else $('#whc', page).remove(); }
   if ($('#lyc', page) && typeof loyaltyCard === 'function') loyaltyCard($('#lyc', page));
-  if ($('#refc', page)) db.rpc('my_referrals', { p_company: S.cid }).catch(() => null).then(r => { const el = $('#refc', page); if (!el) return; if (!r || !r.code) { el.remove(); return; }
+  // «زائدة» 2026-12-22: a company on a signed contract in force (0300) does not see the free-month referral offer
+  if ($('#refc', page)) Promise.all([db.rpc('my_referrals', { p_company: S.cid }).catch(() => null), DEMO ? null : db.rpc('my_contract', { p_company: S.cid }).catch(() => null)]).then(([r, k]) => { const el = $('#refc', page); if (!el) return; if (!r || !r.code || (k && (!k.ends_on || k.ends_on >= today()))) { el.remove(); return; }
     const link = SITE_URL + '?ref=' + r.code, msg = tr('أستخدم «وعد» لإدارة الموارد البشرية والمالية في منشأتي، جرّبه 14 يوما مجانا:') + ' ' + link;
     el.innerHTML = `<h2>${esc(tr('ادعُ منشأة واحصل على شهر مجاني'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('أرسل رابطك لمنشأة تعرفها. إذا سجّلت منه ثم اشتركت، يُضاف لاشتراكك شهر مجاني (30 يوما) عن كل منشأة.'))}</p>
       <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><input readonly value="${esc(link)}" dir="ltr" style="flex:1;min-width:220px" aria-label="${esc(tr('رابط الدعوة'))}"><button class="btn" id="refcp">${esc(tr('نسخ الرابط'))}</button><a class="btn pri" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">${esc(tr('أرسل بالواتساب'))}</a></div>
@@ -1224,16 +1225,23 @@ const nitRule = () => HRC.nitRuleOn(today(), (S.company && S.company.nit_rules) 
 const nitW = (e, r) => HRC.nitWeight(!!e.is_saudi, n0(e.basic) + n0(e.housing), e.nit_cat || null, r || nitRule());
 function nitBand(pct, th) { for (const [k, t, c] of NIT_BANDS) if (th[k] != null && pct >= th[k]) return [t, c, k]; return th.low != null ? ['أحمر', 'bad', 'red'] : ['—', '', '']; }
 const nitNeed = (W, T, thr) => { const f = thr / 100; if (T > 0 && W / T >= f) return 0; return Math.max(0, Math.ceil((f * T - W) / (1 - f) - 1e-9)); };
-VIEWS['#/nitaqat'] = async page => {
+// who counts in Nitaqat, one rule for this page, the compliance card and the talent dashboard («زائدة» 2026-12-22): staff in service,
+// and staff on another sponsor only by the company's choice (0169)
+const nitPool = (list, td) => list.filter(e => (!e.end_date || e.end_date >= (td || today())) && (e.is_saudi || (S.company && S.company.nit_other_sponsor) || !['other', 'ajeer', 'family'].includes(e.sponsorship)));
+const nitPct = list => { const p = nitPool(list); return p.length ? p.reduce((a, e) => a + nitW(e), 0) / p.length * 100 : 0; };
+// «نطاقات: المتوسط والخطة» (#/nitaqatplus, hrx.js) is the second tab of this page; its old address lands here (core.js ROUTE_MOVED)
+const nitTabs = cur => `<nav class="tabs" style="margin-bottom:12px;flex-wrap:wrap">${[['now', 'النسبة الحالية وماذا لو'], ['plan', 'المتوسط على 26 أسبوعا والخطط']].map(([k, t]) => `<a href="#/nitaqat${k === 'now' ? '' : '?t=' + k}" class="${k === cur ? 'on' : ''}"${k === cur ? ' aria-current="page"' : ''}>${esc(tr(t))}</a>`).join('')}</nav>`;
+VIEWS['#/nitaqat'] = async (page, arg, q) => {
   if (!isHR()) { page.innerHTML = '<div class="note">هذه الصفحة للموارد البشرية.</div>'; return; }
-  const em = await employeesMap(true), td = today(), act = Object.values(em).filter(e => (!e.end_date || e.end_date >= td) && (e.is_saudi || (S.company && S.company.nit_other_sponsor) || !['other', 'ajeer', 'family'].includes(e.sponsorship)));   // staff on another sponsor: by the company's choice (0169)
+  if (q && q.get && q.get('t') === 'plan') { await VIEWS['#/nitaqatplus'](page); if (page.isConnected) page.insertAdjacentHTML('afterbegin', nitTabs('plan')); return; }
+  const em = await employeesMap(true), td = today(), act = nitPool(Object.values(em), td);
   const th = (S.company && S.company.nitaqat) || {};
   const nr = nitRule(), nn = HRC.nitNext(today());
   const sa = act.filter(e => e.is_saudi), W = act.reduce((a, e) => a + nitW(e), 0), T = act.length, pct = T ? W / T * 100 : 0;
   const [bt, bc, bk] = nitBand(pct, th), under = sa.filter(e => nitW(e) < 1).sort((a, b) => (n0(b.basic) + n0(b.housing)) - (n0(a.basic) + n0(a.housing)));
   const order = ['low', 'mid', 'high', 'plat'], next = order.find(k => th[k] != null && pct < th[k]);
   const nm = { low: 'أخضر منخفض', mid: 'أخضر متوسط', high: 'أخضر مرتفع', plat: 'بلاتيني' };
-  page.innerHTML = `<div class="head"><div><h1>نطاقات والتوطين</h1><div class="muted">${esc(tr('تقدير داخلي من بيانات الموظفين، التصنيف الرسمي في منصة قوى'))}</div></div></div>
+  page.innerHTML = `${nitTabs('now')}<div class="head"><div><h1>نطاقات والتوطين</h1><div class="muted">${esc(tr('تقدير داخلي من بيانات الموظفين، التصنيف الرسمي في منصة قوى'))}</div></div></div>
     <div class="grid" style="margin-bottom:16px">
       <div class="card kpi"><div class="muted small">${esc(tr('نسبة التوطين المحتسبة'))}</div><div class="v num">${r2(pct)}%</div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('النطاق المتوقع'))}</div><div class="v"><span class="badge ${bc}" style="font-size:16px">${esc(tr(bt))}</span></div></div>

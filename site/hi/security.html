@@ -40,7 +40,7 @@
 /* Supabase e-mail links (password reset, confirmations) that land here are forwarded to the system untouched */
 (function(){var h=location.hash||'',q=location.search||'';if(/(access_token|refresh_token|error_code|type=recovery|type=signup)/.test(h+q)){location.replace('app/'+q+h);}})();
 /* the site used to be one page: send old #section links to their new page */
-(function(){var m={'#modules':'modules.html','#saudi':'trust.html#saudi','#security':'trust.html#security','#faq':'contact.html#faq','#contact':'contact.html#contact'};var p=location.pathname;if(/(\/|index\.html)$/.test(p)&&m[location.hash])location.replace(m[location.hash]);})();
+(function(){var m={'#modules':'modules.html','#saudi':'security.html#saudi','#security':'security.html','#faq':'contact.html#faq','#contact':'contact.html#contact'};var p=location.pathname;if(/(\/|index\.html)$/.test(p)&&m[location.hash])location.replace(m[location.hash]);})();
 /* remember the visitor's language and share it with the system (same storage key) */
 (function(){var d=document.documentElement,pl=d.getAttribute('data-pl'),alt=d.getAttribute('data-alt'),s=null;try{s=JSON.parse(localStorage.getItem('waad.lang'))}catch(e){}if(pl){if(alt&&/^(ar|en)$/.test(pl)&&(s==='ar'||s==='en')&&s!==pl){location.replace(alt+location.hash);return}d.lang=pl;d.dir=/^(ar|ur)$/.test(pl)?'rtl':'ltr';return}var l='ar';try{l=JSON.parse(localStorage.getItem('waad.lang'))||'ar'}catch(e){}if(!/^(ar|en)$/.test(l))l=(navigator.language||'').slice(0,2)==='en'?'en':'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';})();
 </script>
@@ -107,7 +107,8 @@ html:not([lang=en]) .hero h1{font-size:clamp(22px,8vw,46px)}
 .hero h1 .nw{white-space:nowrap}   /* the heading may wrap, but only before «في نظام واحد» — it never runs under the picture beside it */
 .lead{font-size:clamp(16px,2vw,19px);color:#cbd5e1;max-width:620px;margin:0 0 30px}
 .cta{display:flex;gap:12px;flex-wrap:wrap}
-.note7{margin:14px 0 0;color:rgba(255,255,255,.72);font-size:14px;font-weight:500;line-height:1.8}.note7 a{color:#fff;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:4px}.note7 a:hover{text-decoration-color:currentColor}@media(max-width:600px){.note7 .sep{display:none}.note7 a{display:block;margin-top:6px}}
+.rvnote{flex-basis:100%;margin:0;font-size:13px;opacity:.85}
+.note7{margin:14px 0 0;color:rgba(255,255,255,.72);font-size:14px;font-weight:500;line-height:1.8}.note7 a{color:#fff;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:4px}.note7 a:hover{text-decoration-color:currentColor}@media(max-width:600px){.note7 .sep{display:none}.note7 a,.note7 .nb{display:block;margin-top:6px}}
 .trust{display:flex;gap:22px;flex-wrap:wrap;margin-top:34px;color:#94a3b8;font-size:14px}
 .trust span{display:inline-flex;align-items:center;gap:7px}
 .trust svg{width:18px;height:18px;color:var(--gold2)}
@@ -306,9 +307,8 @@ video{-webkit-touch-callout:none}
       <a href="modules.html" data-page="modules"><span class="ar">الأقسام</span><span class="en" lang="hi">विभाग</span></a>
       <a href="pricing.html" data-page="pricing"><span class="ar">الأسعار</span><span class="en" lang="hi">दाम</span></a>
       <a href="enterprise.html" data-page="enterprise"><span class="ar">الشركات الكبرى</span><span class="en" lang="hi">Enterprise</span></a>
-      <a href="trust.html" data-page="trust"><span class="ar">الأمان</span><span class="en" lang="hi">Security</span></a>
+      <a href="security.html" data-page="security"><span class="ar">الأمان</span><span class="en" lang="hi">Security</span></a>
       <a href="../en/knowledge.html" data-page="knowledge"><span class="ar">المعرفة</span><span class="en" lang="hi">ज्ञान केंद्र</span></a>
-      <a href="partners.html" data-page="partners"><span class="ar">للمحامين</span><span class="en" lang="hi">For lawyers</span></a>
       <a href="contact.html#contact" data-page="contact"><span class="ar">تواصل معنا</span><span class="en" lang="hi">हमसे संपर्क करें</span></a>
       <a class="btn gold mlogin" href="../app/"><span class="ar">دخول النظام</span><span class="en" lang="hi">सिस्टम में लॉग-इन</span></a>
     </nav>
@@ -325,7 +325,7 @@ video{-webkit-touch-callout:none}
 <div class="phero"><div class="wrap"><h1><span class="ar">وثيقة الأمان وحماية البيانات</span><span class="en" lang="hi">सुरक्षा और डेटा संरक्षण दस्तावेज़</span></h1><p><span class="ar">كيف يحمي «وعد» بيانات منشأتك وموظفيها وعملائها، بما هو مطبق فعلا في النظام اليوم. الإصدار: ديسمبر 2026.</span><span class="en" lang="hi">«Waad» आपकी कंपनी, उसके कर्मचारियों और ग्राहकों के डेटा की रक्षा कैसे करता है, ठीक वैसा जैसा आज सिस्टम में वास्तव में लागू है। संस्करण: दिसंबर 2026।</span></p>
 <p><button type="button" class="btn gold" onclick="window.print()"><span class="ar">اطبع الوثيقة أو احفظها PDF</span><span class="en" lang="hi">दस्तावेज़ प्रिंट करें या PDF के रूप में सेव करें</span></button> <a class="btn" href="procurement.html"><span class="ar">حزمة المشتريات وتقنية المعلومات</span><span class="en" lang="hi">ख़रीद और IT पैक</span></a> <a class="btn" href="disclosure.html"><span class="ar">الإبلاغ عن ثغرة أمنية</span><span class="en" lang="hi">सुरक्षा कमज़ोरी की रिपोर्ट करें</span></a></p></div></div>
 
-<section>
+<section id="security">
   <div class="wrap secdoc">
     <h2><span class="ar">1. أين تُحفظ البيانات</span><span class="en" lang="hi">1. डेटा कहाँ रखा जाता है</span></h2>
     <p><span class="ar">تُحفظ البيانات حاليا لدى مزود البنية السحابية Supabase على خوادم في اليابان، أي خارج المملكة، ويوافق مالك المنشأة على ذلك صراحة عند إنشائها. نعمل على نقل التخزين إلى داخل المملكة، ونبلغ المشتركين قبل النقل.</span><span class="en" lang="hi">फ़िलहाल डेटा क्लाउड प्रदाता Supabase के पास जापान के सर्वरों पर रखा जाता है, यानी सऊदी अरब से बाहर, और कंपनी का मालिक कंपनी बनाते समय इस पर स्पष्ट सहमति देता है। हम स्टोरेज को सऊदी अरब के अंदर ले जाने पर काम कर रहे हैं, और ऐसा करने से पहले सब्सक्राइबरों को सूचित करेंगे।</span></p>
@@ -379,14 +379,25 @@ video{-webkit-touch-callout:none}
       <li><span class="ar">لا يتصل «وعد» بمنصات حكومية نيابة عنك: يجهز الملفات وترفعها أنت.</span><span class="en" lang="hi">«Waad» आपकी ओर से सरकारी प्लेटफ़ॉर्मों से नहीं जुड़ता: वह फ़ाइलें तैयार करता है और अपलोड आप करते हैं।</span></li>
     </ul>
 
-    <h2><span class="ar">9. حقوقك في بياناتك</span><span class="en" lang="hi">9. आपके डेटा पर आपके अधिकार</span></h2>
+    <h2 id="your-data"><span class="ar">9. حقوقك في بياناتك</span><span class="en" lang="hi">9. आपके डेटा पर आपके अधिकार</span></h2>
     <ul>
       <li><span class="ar">يصدّر مالك المنشأة نسخة كاملة من بياناتها (Excel وJSON مع المرفقات) في أي وقت من إعدادات المنشأة.</span><span class="en" lang="hi">कंपनी का मालिक कंपनी की सेटिंग्स से उसके डेटा की पूरी कॉपी (अटैचमेंट के साथ Excel और JSON) कभी भी एक्सपोर्ट करता है।</span></li>
       <li><span class="ar">لا تُحذف بيانات منشأة تلقائيا عند انتهاء الاشتراك: تبقى 60 يوما بعد الانتهاء، ويصل المالك تنبيه قبل 30 يوما و7 أيام، ولا يحذفها إلا فريق «وعد» بكتابة اسم المنشأة كاملا، مع سجل حذف دائم.</span><span class="en" lang="hi">सब्सक्रिप्शन ख़त्म होने पर कंपनी का डेटा अपने-आप नहीं मिटता: वह ख़त्म होने के बाद 60 दिन तक रहता है, मालिक को 30 दिन और 7 दिन पहले अलर्ट मिलता है, और उसे सिर्फ़ «Waad» टीम ही कंपनी का पूरा नाम टाइप करके मिटा सकती है, जिसका स्थायी डिलीशन लॉग रहता है।</span></li>
       <li><span class="ar">تضبط المنشأة مدد الاحتفاظ بسجلات الزوار والحجوزات والمرشحين المرفوضين، ولا تُمس السجلات النظامية والمالية.</span><span class="en" lang="hi">कंपनी तय करती है कि आगंतुकों, बुकिंग और अस्वीकृत उम्मीदवारों के रिकॉर्ड कितने समय तक रखे जाएँ; वैधानिक और वित्तीय रिकॉर्ड को छुआ नहीं जाता।</span></li>
     </ul>
 
-    <h2><span class="ar">10. للتواصل بشأن الأمان والإبلاغ عن ثغرة</span><span class="en" lang="hi">10. सुरक्षा के बारे में संपर्क और कमज़ोरी की रिपोर्ट</span></h2>
+    <h2 id="saudi"><span class="ar">10. الأنظمة السعودية</span><span class="en" lang="hi">10. सऊदी नियम</span></h2>
+    <p><span class="ar">القواعد التي تتعامل معها شهريا، محسوبة داخل النظام.</span><span class="en" lang="hi">वे नियम जिनसे आपका हर महीने वास्ता पड़ता है, सिस्टम के अंदर ही गणना में।</span></p>
+    <ul>
+      <li><b><span class="ar">نظام العمل</span><span class="en" lang="hi">श्रम क़ानून</span></b>: <span class="ar">يحسب الإجازات ومكافأة نهاية الخدمة وساعات العمل الإضافي وفق مواد نظام العمل، ويطبق لائحة المخالفات والجزاءات خطوة بخطوة، بما يشمل حق الموظف في التظلم.</span><span class="en" lang="hi">श्रम क़ानून के अनुच्छेदों के अनुसार छुट्टियों, सेवा-समाप्ति लाभ और ओवरटाइम के घंटों का हिसाब लगाता है, और उल्लंघन व दंड की नियमावली को क़दम-दर-क़दम लागू करता है, जिसमें कर्मचारी का शिकायत करने का अधिकार भी शामिल है।</span></li>
+      <li><b><span class="ar">نطاقات والتوطين</span><span class="en" lang="hi">Nitaqat और सऊदीकरण</span></b>: <span class="ar">يحسب نسبة التوطين ويقدر نطاق منشأتك، ويوضح لك عدد الموظفين السعوديين المطلوب توظيفهم للانتقال إلى النطاق الأعلى.</span><span class="en" lang="hi">आपकी सऊदीकरण दर निकालता है और आपकी कंपनी के Nitaqat बैंड का अनुमान लगाता है, और बताता है कि ऊपरी बैंड में जाने के लिए आपको कितने सऊदी कर्मचारी रखने होंगे।</span></li>
+      <li><b><span class="ar">ضريبة القيمة المضافة</span><span class="en" lang="hi">VAT (मूल्य वर्धित कर)</span></b>: <span class="ar">فواتير ضريبية تتضمن رمز QR والعنوان الوطني، مع ملخص لضريبة المدخلات والمخرجات يسهل إعداد الإقرار الضريبي. والنظام جاهز للربط مع منصة «فاتورة» (المرحلة الثانية) لتوقيع كل فاتورة وإشعار دائن أو مدين وإرسالها لهيئة الزكاة والضريبة والجمارك (زاتكا) تلقائيا مع ظهور حالة الاعتماد على الفاتورة.</span><span class="en" lang="hi">QR कोड और राष्ट्रीय पते वाले टैक्स इनवॉइस, साथ में इनपुट और आउटपुट टैक्स का सारांश जो टैक्स रिटर्न तैयार करना आसान बनाता है। और सिस्टम «Fatoora» प्लेटफ़ॉर्म (दूसरा चरण) से जुड़ने के लिए तैयार है, ताकि हर इनवॉइस और क्रेडिट या डेबिट नोट पर हस्ताक्षर होकर वह अपने-आप ज़कात, टैक्स और कस्टम्स प्राधिकरण (ZATCA) को भेजा जाए, और स्वीकृति की स्थिति इनवॉइस पर दिखे।</span></li>
+      <li><b><span class="ar">التأمينات الاجتماعية</span><span class="en" lang="hi">सामाजिक बीमा (GOSI)</span></b>: <span class="ar">يحسب حصة الموظف وحصة المنشأة من الأجر الخاضع للاشتراك، مع التمييز التلقائي بين المشتركين الجدد والقدامى.</span><span class="en" lang="hi">अंशदान योग्य वेतन पर कर्मचारी और कंपनी, दोनों के हिस्से का हिसाब लगाता है, और नए व पुराने सदस्यों में अपने-आप फ़र्क करता है।</span></li>
+      <li><b><span class="ar">حماية الأجور</span><span class="en" lang="hi">वेतन सुरक्षा</span></b>: <span class="ar">يعد ملف الرواتب جاهزا للرفع، ويتحقق مسبقا من أرقام الهويات وأرقام الآيبان (IBAN) وصافي راتب كل موظف لتفادي الملاحظات.</span><span class="en" lang="hi">वेतन फ़ाइल अपलोड के लिए तैयार करता है, और आपत्तियों से बचने के लिए पहले ही पहचान नंबर, IBAN नंबर और हर कर्मचारी का शुद्ध वेतन जाँच लेता है।</span></li>
+      <li><b><span class="ar">التأمين الطبي</span><span class="en" lang="hi">मेडिकल बीमा</span></b>: <span class="ar">أضف وثيقة التأمين والموظفين وتابعيهم، لينبهك النظام تلقائيا عن أي موظف دون تغطية تأمينية أو عند اقتراب انتهاء الوثائق.</span><span class="en" lang="hi">बीमा पॉलिसी, कर्मचारी और उनके आश्रित दर्ज करें; बिना बीमा कवर वाले किसी भी कर्मचारी के बारे में, और पॉलिसियों की समाप्ति क़रीब आने पर, सिस्टम आपको अपने-आप सचेत करेगा।</span></li>
+    </ul>
+
+    <h2><span class="ar">11. للتواصل بشأن الأمان والإبلاغ عن ثغرة</span><span class="en" lang="hi">11. सुरक्षा के बारे में संपर्क और कमज़ोरी की रिपोर्ट</span></h2>
     <p><span class="ar">لأي ملاحظة أمنية أو طلب يخص بياناتك تواصل معنا من</span><span class="en" lang="hi">किसी भी सुरक्षा संबंधी टिप्पणी या अपने डेटा से जुड़े अनुरोध के लिए हमसे यहाँ संपर्क करें:</span> <a href="contact.html#contact"><span class="ar">صفحة التواصل</span><span class="en" lang="hi">संपर्क पेज</span></a>.</p>
     <p><span class="ar">إن وجدت ثغرة أمنية فنشكرك على إبلاغنا بها مباشرة من صفحة التواصل قبل نشرها، مع خطوات تكرارها. ونطلب منك:</span><span class="en" lang="hi">अगर आपको कोई सुरक्षा कमज़ोरी मिले, तो उसे सार्वजनिक करने से पहले संपर्क पेज के ज़रिए सीधे हमें बताने के लिए धन्यवाद, साथ में उसे दोहराने के क़दम भी। हम आपसे अनुरोध करते हैं:</span></p>
     <ul>

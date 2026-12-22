@@ -206,19 +206,19 @@ const AUD_ST = { planned: 'مخطط', fieldwork: 'قيد التنفيذ', report
 const FIND_RT = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' };
 // a risk's level from likelihood × impact (1–25)
 const riskLevel = s => s >= 15 ? ['حرج', 'bad'] : s >= 10 ? ['عالٍ', 'bad'] : s >= 5 ? ['متوسط', 'wait'] : ['منخفض', 'ok'];
-VIEWS['#/audit'] = async page => {
-  if (!grcAny()) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
-  const [us, risks, engs, finds] = await Promise.all([memberNames(), db.get('risks', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }), db.get('audit_engagements', { company_id: 'eq.' + S.cid, order: 'planned_on.desc.nullslast' }),
-    db.get('audit_findings', { company_id: 'eq.' + S.cid, order: 'due.asc.nullslast' })]);   // one round (speed review 2026-12-19)
-  GRC_US = us;
+// «زائدة» 2026-12-22: #/audit is merged into «الحوكمة والمخاطر والالتزام» (#/grc): the risk register with its heat map and the external
+// auditor's access are its tab «سجل المخاطر» (grc.js GRC_TABS.reg); engagements and findings are its «ملف عمل التدقيق» and «كل الملاحظات».
+// The old finding form (closing a finding with no auditor check) is gone.
+VIEWS['#/audit'] = async () => { location.replace('#/grc?t=reg'); };
+async function auditRiskReg(box) {
+  const page = box, risks = await db.get('risks', { company_id: 'eq.' + S.cid, order: 'created_at.desc' });
   const now = today(), sc = r => r.likelihood * r.impact, open = risks.filter(r => r.status === 'open').sort((a, b) => sc(b) - sc(a));
-  const openF = finds.filter(f => f.status !== 'closed'), late = openF.filter(f => f.due && f.due < now);
   // 5×5 heat map: impact across, likelihood down (5 at the top)
   const cell = (l, i) => { const n = open.filter(r => r.likelihood === l && r.impact === i).length, s = l * i, c = s >= 15 ? '#c0392b' : s >= 10 ? '#e67e22' : s >= 5 ? '#d4a017' : '#27ae60';
     return `<td style="background:${c};color:#fff;text-align:center;width:40px;height:32px;opacity:${n ? 1 : .35}" class="num" title="${l} × ${i}">${n || ''}</td>`; };
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('التدقيق الداخلي والمخاطر'))}</h1><div class="muted">${esc(tr('سجل مخاطر المنشأة بالاحتمال والأثر، ومهام التدقيق الداخلي وملاحظاتها حتى تُغلق. لفرق الحوكمة والمخاطر والتدقيق.'))}</div></div>
-      <div class="row"><button class="btn" id="aun">${esc(tr('+ مهمة تدقيق'))}</button><button class="btn pri" id="rkn">${esc(tr('+ خطر'))}</button></div></div>
-    <div class="grid" style="margin-bottom:14px">${[['مخاطر مفتوحة', open.length], ['مخاطر حرجة وعالية', open.filter(r => sc(r) >= 10).length], ['ملاحظات تدقيق مفتوحة', openF.length], ['ملاحظات متأخرة', late.length]]
+  page.innerHTML = `<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px"><div class="muted">${esc(tr('سجل مخاطر المنشأة بالاحتمال والأثر وخريطتها. مهام التدقيق وملاحظاتها في «ملف عمل التدقيق» و«كل الملاحظات».'))}</div>
+      <div class="row"><button class="btn pri" id="rkn">${esc(tr('+ خطر'))}</button></div></div>
+    <div class="grid" style="margin-bottom:14px">${[['مخاطر مفتوحة', open.length], ['مخاطر حرجة وعالية', open.filter(r => sc(r) >= 10).length]]
       .map(([t, v]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num">${v}</div></div>`).join('')}</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start;margin-bottom:14px">
       <div class="card"><h2>${esc(tr('خريطة المخاطر'))}</h2><table style="border-collapse:separate;border-spacing:3px;margin-inline:auto" dir="ltr"><tbody>
@@ -230,13 +230,7 @@ VIEWS['#/audit'] = async page => {
         { t: 'المعالجة', h: r => esc(tr(RISK_TRT[r.treatment])) }, { t: 'المراجعة', h: r => fdate(r.review_on) + (r.status === 'open' && r.review_on && r.review_on < now ? ` <span class="badge wait">${esc(tr('حان'))}</span>` : '') },
         { t: 'الحالة', h: r => r.status === 'closed' ? `<span class="badge">${esc(tr('مغلق'))}</span>` : `<span class="badge ok">${esc(tr('مفتوح'))}</span>` }],
         open.concat(risks.filter(r => r.status !== 'open')), { onRow: true, empty: 'لا توجد مخاطر مسجلة' })}</div></div>
-    <div class="card" id="aut" style="margin-bottom:14px"><h2>${esc(tr('مهام التدقيق الداخلي'))}</h2>${tbl([{ t: 'المهمة', h: a => esc(a.title) + (a.area ? `<div class="small muted">${esc(a.area)}</div>` : '') },
-      { t: 'المدقق', h: a => esc(a.auditor || '') }, { t: 'الموعد', h: a => fdate(a.planned_on) }, { t: 'الملاحظات المفتوحة', r: 1, h: a => openF.filter(f => f.engagement_id === a.id).length },
-      { t: 'الحالة', h: a => `<span class="badge ${a.status === 'closed' ? '' : a.status === 'reported' ? 'ok' : 'wait'}">${esc(tr(AUD_ST[a.status]))}</span>` }], engs, { onRow: true, empty: 'لا توجد مهام تدقيق' })}</div>
-    <div class="card" id="auext" style="margin-bottom:14px"></div>
-    <div class="card"><h2>${esc(tr('الملاحظات المفتوحة'))}</h2>${tbl([{ t: 'الملاحظة', h: f => esc(f.title) + `<div class="small muted">${esc((engs.find(a => a.id === f.engagement_id) || {}).title || '')}</div>` },
-      { t: 'الأهمية', h: f => `<span class="badge ${f.rating === 'high' ? 'bad' : f.rating === 'medium' ? 'wait' : ''}">${esc(tr(FIND_RT[f.rating]))}</span>` }, { t: 'المسؤول', h: f => esc(f.owner || '') },
-      { t: 'الموعد', h: f => fdate(f.due) + (f.due && f.due < now ? ` <span class="badge bad">${esc(tr('متأخر'))}</span>` : '') }], openF, { empty: 'لا توجد ملاحظات مفتوحة' })}</div>`;
+    <div class="card" id="auext" style="margin-bottom:14px"></div>`;
   const lv = (n, v) => `<select name="${n}" required>${[1, 2, 3, 4, 5].map(x => opt(x, x + ' · ' + tr(['نادر', 'غير مرجح', 'ممكن', 'مرجح', 'شبه مؤكد'][x - 1]), v)).join('')}</select>`;
   const lvI = (n, v) => `<select name="${n}" required>${[1, 2, 3, 4, 5].map(x => opt(x, x + ' · ' + tr(['ضئيل', 'محدود', 'متوسط', 'كبير', 'جسيم'][x - 1]), v)).join('')}</select>`;
   const riskForm = r => { const d = dlg(r ? r.title : tr('خطر جديد'), `<div class="fg">${field('الخطر', inp('title', r ? r.title : '', 'maxlength="200" required'), 'wide')}
@@ -254,44 +248,7 @@ VIEWS['#/audit'] = async page => {
     async f => { const row = { title: f.title, category: f.cat, owner: blank(f.owner), likelihood: +f.lik, impact: +f.imp, description: blank(f.desc), controls: blank(f.ctl), treatment: f.trt, due: blank(f.due), action: blank(f.act), review_on: blank(f.rev),
         owner_user: blank(f.ou), res_likelihood: f.rl ? +f.rl : null, res_impact: f.ri ? +f.ri : null, control_eff: blank(f.ce), ...riskRow7(f) };
       if (r) await db.upd('risks', { id: 'eq.' + r.id }, Object.assign(row, { status: f.st })); else await db.ins('risks', Object.assign(row, { company_id: S.cid })); }, { wide: true }); riskExtras(d, r); return d; };   // 0307: causes, links and several actions
-  const engForm = a => dlg(a ? a.title : tr('مهمة تدقيق'), `<div class="fg">${field('المهمة', inp('title', a ? a.title : '', 'maxlength="200" required'), 'wide')}
-      ${field('المجال', `<input name="area" list="aual" maxlength="100" value="${esc(a ? a.area || '' : '')}"><datalist id="aual">${['المشتريات', 'المخزون', 'الرواتب', 'النقدية والبنوك', 'المبيعات والتحصيل', 'الأصول الثابتة', 'الصلاحيات وتقنية المعلومات'].map(x => `<option value="${esc(tr(x))}">`).join('')}</datalist>`)}
-      ${field('المدقق', inp('aud', a ? a.auditor || '' : '', 'maxlength="100"'))}${field('الموعد', `<input name="on" type="date" value="${a ? a.planned_on || '' : ''}">`)}
-      ${a ? field('الحالة', `<select name="st">${Object.entries(AUD_ST).filter(([k]) => ['reported', 'closed'].includes(a.status) ? ['reported', 'closed'].includes(k) : ['planned', 'fieldwork'].includes(k)).map(([k, v]) => opt(k, tr(v), a.status)).join('')}</select>`) : ''}
-      ${field('النطاق', `<textarea name="scope" rows="2" maxlength="2000">${esc(a ? a.scope || '' : '')}</textarea>`, 'wide')}
-      ${a ? field('الخلاصة', `<textarea name="concl" rows="2" maxlength="2000">${esc(a.conclusion || '')}</textarea>`, 'wide') : ''}</div>`,
-    async f => { const row = { title: f.title, area: blank(f.area), auditor: blank(f.aud), planned_on: blank(f.on), scope: blank(f.scope) };
-      if (a) await db.upd('audit_engagements', { id: 'eq.' + a.id }, Object.assign(row, { status: f.st, conclusion: blank(f.concl) })); else await db.ins('audit_engagements', Object.assign(row, { company_id: S.cid })); }, { wide: true });
-  const findForm = (a, x) => dlg(x ? x.title : tr('ملاحظة تدقيق'), `<div class="fg">${field('الملاحظة', inp('title', x ? x.title : '', 'maxlength="200" required'), 'wide')}
-      ${field('الأهمية', `<select name="rt">${Object.entries(FIND_RT).map(([k, v]) => opt(k, tr(v), x ? x.rating : 'medium')).join('')}</select>`)}
-      ${field('الخطر المرتبط', `<select name="risk"><option value="">—</option>${risks.map(r => opt(r.id, r.title, x ? x.risk_id : '')).join('')}</select>`)}
-      ${field('التفاصيل', `<textarea name="det" rows="2" maxlength="2000">${esc(x ? x.detail || '' : '')}</textarea>`, 'wide')}
-      ${field('التوصية', `<textarea name="rec" rows="2" maxlength="2000">${esc(x ? x.recommendation || '' : '')}</textarea>`, 'wide')}
-      ${field('المسؤول', inp('owner', x ? x.owner || '' : '', 'maxlength="100"'))}${field('المسؤول عن المعالجة (مستخدم يُنبَّه)', `<select name="ou"><option value="">—</option>${GRC_US.map(u => opt(u.user_id, u.name, x ? x.owner_user || '' : '')).join('')}</select>`)}${field('الموعد', `<input name="due" type="date" value="${x ? x.due || '' : ''}">`)}
-      ${field('رد الإدارة', `<textarea name="resp" rows="2" maxlength="2000">${esc(x ? x.response || '' : '')}</textarea>`, 'wide')}
-      ${x ? field('الحالة', `<select name="st">${Object.entries(FND_ST).map(([k, v]) => opt(k, tr(v), x.status)).join('')}</select>`) : ''}</div>`,
-    async f => { const row = { title: f.title, rating: f.rt, risk_id: f.risk || null, detail: blank(f.det), recommendation: blank(f.rec), owner: blank(f.owner), owner_user: blank(f.ou), due: blank(f.due), response: blank(f.resp) };
-      if (x) await db.upd('audit_findings', { id: 'eq.' + x.id }, Object.assign(row, { status: f.st, closed_on: f.st === 'closed' ? (x.closed_on || now) : null }));
-      else await db.ins('audit_findings', Object.assign(row, { company_id: S.cid, engagement_id: a.id })); }, { wide: true });
   if (typeof auditorAccessCard === 'function') auditorAccessCard($('#auext', page));
-  $('#rkn', page).onclick = () => riskForm(null);
-  $('#aun', page).onclick = () => engForm(null);
+  if ($('#rkn', page)) $('#rkn', page).onclick = () => riskForm(null);
   bindRows($('#rkt', page), open.concat(risks.filter(r => r.status !== 'open')), riskForm);
-  bindRows($('#aut', page), engs, a => {
-    const fs = finds.filter(f => f.engagement_id === a.id);
-    const d = modal(a.title, `<p class="small">${esc(tr(AUD_ST[a.status]))}${a.auditor ? ' · ' + esc(a.auditor) : ''}${a.planned_on ? ' · ' + fdate(a.planned_on) : ''}</p>${a.scope ? `<p class="small muted">${esc(a.scope)}</p>` : ''}
-      <div id="auf">${tbl([{ t: 'الملاحظة', h: f => esc(f.title) }, { t: 'الأهمية', h: f => esc(tr(FIND_RT[f.rating])) }, { t: 'المسؤول', h: f => esc(f.owner || '') }, { t: 'الموعد', h: f => fdate(f.due) },
-        { t: 'الحالة', h: f => esc(tr(FND_ST[f.status])) }], fs, { onRow: true, empty: 'لا توجد ملاحظات' })}</div>
-      <div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn pri" id="afn">${esc(tr('+ ملاحظة'))}</button><button type="button" class="btn" id="aed">${esc(tr('تعديل المهمة'))}</button><button type="button" class="btn" id="apr">${esc(tr('طباعة التقرير'))}</button><a class="btn" href="#/grc?t=eng&id=${a.id}">${esc(tr('ملف عمل التدقيق'))}</a></div>`, { wide: true });
-    bindRows($('#auf', d), fs, f => findForm(a, f));
-    $('#afn', d).onclick = () => findForm(a, null);
-    $('#aed', d).onclick = () => engForm(a);
-    $('#apr', d).onclick = () => { const n = document.createElement('div');
-      n.innerHTML = `<h2>${esc(a.title)}</h2><p>${esc(tr('المجال'))}: ${esc(a.area || '—')} · ${esc(tr('المدقق'))}: ${esc(a.auditor || '—')} · ${esc(tr('الموعد'))}: ${fdate(a.planned_on)}</p>${a.scope ? `<p><b>${esc(tr('النطاق'))}:</b> ${esc(a.scope)}</p>` : ''}
-        ${fs.map((f, k) => `<div style="border:1px solid #ccc;border-radius:6px;padding:8px;margin:8px 0"><b>${k + 1}. ${esc(f.title)}</b> · ${esc(tr('الأهمية'))}: ${esc(tr(FIND_RT[f.rating]))}
-          ${f.detail ? `<p>${esc(f.detail)}</p>` : ''}${f.recommendation ? `<p><b>${esc(tr('التوصية'))}:</b> ${esc(f.recommendation)}</p>` : ''}${f.response ? `<p><b>${esc(tr('رد الإدارة'))}:</b> ${esc(f.response)}</p>` : ''}
-          <p class="small">${esc(tr('المسؤول'))}: ${esc(f.owner || '—')} · ${esc(tr('الموعد'))}: ${fdate(f.due)}</p></div>`).join('')}
-        ${a.conclusion ? `<p><b>${esc(tr('الخلاصة'))}:</b> ${esc(a.conclusion)}</p>` : ''}`;
-      d.close(); printBlock(n, tr('تقرير تدقيق داخلي')); };
-  });
-};
+}

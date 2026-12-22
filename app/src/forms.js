@@ -27,11 +27,15 @@ VIEWS['#/forms'] = async (page, arg, q) => {
   const qd = q && q.get('d'), cur = depts.includes(qd) ? qd : depts.includes(LS.get('waad.formdept')) ? LS.get('waad.formdept') : depts[0];
   const [mine, log] = await Promise.all([db.get('form_templates', { company_id: 'eq.' + S.cid, order: 'created_at' }).catch(() => []),
     db.get('form_issues', { company_id: 'eq.' + S.cid, order: 'issued_at.desc', limit: 30 }).catch(() => [])]);
-  const list = [...FORM_LIB.filter(x => x.dept === cur).map(libAsTpl), ...mine.filter(r => r.dept === cur).map(dbAsTpl)];
+  // «زائدة» 2026-12-22: once the company keeps its personal-data register in «الحوكمة والمخاطر والالتزام» (pdpl_ropa), the paper register
+  // and requests forms would only repeat it: they step aside and a note points to the live records
+  const pdplLive = cur === 'gov' && (await db.get('pdpl_ropa', { company_id: 'eq.' + S.cid, select: 'id', limit: 1 }).catch(() => [])).length > 0;
+  const list = [...FORM_LIB.filter(x => x.dept === cur && !(pdplLive && ['pdpl_register', 'pdpl_requests'].includes(x.k))).map(libAsTpl), ...mine.filter(r => r.dept === cur).map(dbAsTpl)];
   const subjN = { employee: 'موظف', customer: 'عميل', supplier: 'مورد', party: 'عميل أو مورد', none: 'عام' };
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('النماذج'))} · ${esc(fT(...FORM_DEPTS[cur]))}</h1><div class="muted">${esc(tr('نماذج جاهزة تُعبّأ تلقائيا من بيانات الموظف أو العميل أو المورد، وتُطبع بترويسة منشأتك وبرقم مسلسل'))}</div></div>
       ${formCanWrite() ? `<button class="btn pri" id="fnew">${esc(tr('نموذج جديد'))}</button>` : ''}</div>
     <div class="ptabs pfil">${depts.map(d => `<a href="#" data-fd="${d}" data-nt${d === cur ? ' aria-current="page"' : ''}>${esc(fT(...FORM_DEPTS[d]))}</a>`).join('')}</div>
+    ${pdplLive ? `<div class="note small">${esc(tr('سجل معالجة البيانات الشخصية وطلبات أصحاب البيانات تُدار في سجلاتها الفعلية'))}: <a href="#/grc?t=pdpl">${esc(tr('حماية البيانات الشخصية'))}</a></div>` : ''}
     <div class="fgrid">${list.map((t, i) => `<button type="button" class="card fcard" data-fi="${i}"><b data-nt>${esc(fT(t.title_ar, t.title_en))}</b>
         <span class="small muted">${esc(tr(subjN[t.subject] || ''))}${t.lib ? (FORM_GRID[t.key] ? ' · ' + esc(tr('جدول بالعربية والإنجليزية')) : '') : ' · ' + esc(tr('نموذج منشأتك'))}</span></button>`).join('') || `<div class="empty">${esc(tr('لا توجد نماذج في هذا القسم.'))}</div>`}</div>
     <div class="card" style="margin-top:14px"><h2>${esc(tr('آخر النماذج المطبوعة'))}</h2>

@@ -858,7 +858,7 @@ function platPayForm(c, plans) {
   const act = plans.filter(p => p.active);
   const d = modal(tr('تسجيل دفعة') + ': ' + c.name, `<div class="fg">
       ${field('الباقة', `<select name="plan"><option value="">${esc(tr('بدون باقة'))}</option>${act.map(p => opt(p.id, p.name + ' · ' + money0(p.price), '')).join('')}</select>`)}
-      ${field('الدفع', `<select name="bill">${opt('m', tr('شهري'), 'm')}${opt('y', tr('سنوي (10 أشهر)'), 'm')}</select>`)}
+      ${field('الدفع', `<select name="bill">${opt('y', tr('مرة واحدة للسنة (10 أشهر)'), 'y')}${opt('m', tr('قسط شهري من الاشتراك السنوي'), 'y')}</select>`)}
       ${field('المبلغ (ريال)', '<input name="amount" type="number" min="0.01" step="0.01" required>')}
       <p class="small muted wide" id="pqx"></p>
       ${field('تاريخ الدفع', `<input name="paid_on" type="date" value="${today()}">`)}
@@ -871,7 +871,8 @@ function platPayForm(c, plans) {
         p_plan: f.plan || null, p_days: f.days ? +f.days : null, p_note: f.note || null });
       toast(tr('تم تسجيل الدفعة')); platformView();
     } });
-  // the price by employees (0172): plan price + employees above the included ones × the extra price; a year = 10 months
+  // the price by employees (0172): plan price + employees above the included ones × the extra price; a year paid once = 10 months,
+  // or one monthly instalment of the yearly subscription (owner's decision 2026-12-22: every subscription is yearly, paid once or monthly)
   const emps = +((c.usage || {}).employees || 0);
   const calc = () => { const p = act.find(x => x.id === d.querySelector('[name=plan]').value), y = d.querySelector('[name=bill]').value === 'y', box = d.querySelector('#pqx');
     if (!p) { box.textContent = ''; return; }

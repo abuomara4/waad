@@ -40,7 +40,7 @@
 /* Supabase e-mail links (password reset, confirmations) that land here are forwarded to the system untouched */
 (function(){var h=location.hash||'',q=location.search||'';if(/(access_token|refresh_token|error_code|type=recovery|type=signup)/.test(h+q)){location.replace('app/'+q+h);}})();
 /* the site used to be one page: send old #section links to their new page */
-(function(){var m={'#modules':'modules.html','#saudi':'trust.html#saudi','#security':'trust.html#security','#faq':'contact.html#faq','#contact':'contact.html#contact'};var p=location.pathname;if(/(\/|index\.html)$/.test(p)&&m[location.hash])location.replace(m[location.hash]);})();
+(function(){var m={'#modules':'modules.html','#saudi':'security.html#saudi','#security':'security.html','#faq':'contact.html#faq','#contact':'contact.html#contact'};var p=location.pathname;if(/(\/|index\.html)$/.test(p)&&m[location.hash])location.replace(m[location.hash]);})();
 /* remember the visitor's language and share it with the system (same storage key) */
 (function(){var d=document.documentElement,pl=d.getAttribute('data-pl'),alt=d.getAttribute('data-alt'),s=null;try{s=JSON.parse(localStorage.getItem('waad.lang'))}catch(e){}if(pl){if(alt&&/^(ar|en)$/.test(pl)&&(s==='ar'||s==='en')&&s!==pl){location.replace(alt+location.hash);return}d.lang=pl;d.dir=/^(ar|ur)$/.test(pl)?'rtl':'ltr';return}var l='ar';try{l=JSON.parse(localStorage.getItem('waad.lang'))||'ar'}catch(e){}if(!/^(ar|en)$/.test(l))l=(navigator.language||'').slice(0,2)==='en'?'en':'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';})();
 </script>
@@ -107,7 +107,8 @@ html:not([lang=en]) .hero h1{font-size:clamp(22px,8vw,46px)}
 .hero h1 .nw{white-space:nowrap}   /* the heading may wrap, but only before «في نظام واحد» — it never runs under the picture beside it */
 .lead{font-size:clamp(16px,2vw,19px);color:#cbd5e1;max-width:620px;margin:0 0 30px}
 .cta{display:flex;gap:12px;flex-wrap:wrap}
-.note7{margin:14px 0 0;color:rgba(255,255,255,.72);font-size:14px;font-weight:500;line-height:1.8}.note7 a{color:#fff;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:4px}.note7 a:hover{text-decoration-color:currentColor}@media(max-width:600px){.note7 .sep{display:none}.note7 a{display:block;margin-top:6px}}
+.rvnote{flex-basis:100%;margin:0;font-size:13px;opacity:.85}
+.note7{margin:14px 0 0;color:rgba(255,255,255,.72);font-size:14px;font-weight:500;line-height:1.8}.note7 a{color:#fff;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:4px}.note7 a:hover{text-decoration-color:currentColor}@media(max-width:600px){.note7 .sep{display:none}.note7 a,.note7 .nb{display:block;margin-top:6px}}
 .trust{display:flex;gap:22px;flex-wrap:wrap;margin-top:34px;color:#94a3b8;font-size:14px}
 .trust span{display:inline-flex;align-items:center;gap:7px}
 .trust svg{width:18px;height:18px;color:var(--gold2)}
@@ -306,9 +307,8 @@ video{-webkit-touch-callout:none}
       <a href="modules.html" data-page="modules"><span class="ar">الأقسام</span><span class="en" lang="tl">Mga module</span></a>
       <a href="pricing.html" data-page="pricing"><span class="ar">الأسعار</span><span class="en" lang="tl">Mga presyo</span></a>
       <a href="enterprise.html" data-page="enterprise"><span class="ar">الشركات الكبرى</span><span class="en" lang="tl">Enterprise</span></a>
-      <a href="trust.html" data-page="trust"><span class="ar">الأمان</span><span class="en" lang="tl">Security</span></a>
+      <a href="security.html" data-page="security"><span class="ar">الأمان</span><span class="en" lang="tl">Security</span></a>
       <a href="../en/knowledge.html" data-page="knowledge"><span class="ar">المعرفة</span><span class="en" lang="tl">Kaalaman</span></a>
-      <a href="partners.html" data-page="partners"><span class="ar">للمحامين</span><span class="en" lang="tl">For lawyers</span></a>
       <a href="contact.html#contact" data-page="contact"><span class="ar">تواصل معنا</span><span class="en" lang="tl">Makipag-ugnayan sa amin</span></a>
       <a class="btn gold mlogin" href="../app/"><span class="ar">دخول النظام</span><span class="en" lang="tl">Mag-sign in sa sistema</span></a>
     </nav>
@@ -325,7 +325,7 @@ video{-webkit-touch-callout:none}
 <div class="phero"><div class="wrap"><h1><span class="ar">وثيقة الأمان وحماية البيانات</span><span class="en" lang="tl">Security at data protection document</span></h1><p><span class="ar">كيف يحمي «وعد» بيانات منشأتك وموظفيها وعملائها، بما هو مطبق فعلا في النظام اليوم. الإصدار: ديسمبر 2026.</span><span class="en" lang="tl">Paano pinoprotektahan ng «Waad» ang data ng kumpanya mo, ng mga empleyado at ng mga customer nito, ayon sa talagang umiiral sa sistema ngayon. Bersyon: Disyembre 2026.</span></p>
 <p><button type="button" class="btn gold" onclick="window.print()"><span class="ar">اطبع الوثيقة أو احفظها PDF</span><span class="en" lang="tl">I-print ang dokumento o i-save bilang PDF</span></button> <a class="btn" href="procurement.html"><span class="ar">حزمة المشتريات وتقنية المعلومات</span><span class="en" lang="tl">Procurement at IT pack</span></a> <a class="btn" href="disclosure.html"><span class="ar">الإبلاغ عن ثغرة أمنية</span><span class="en" lang="tl">Mag-report ng security vulnerability</span></a></p></div></div>
 
-<section>
+<section id="security">
   <div class="wrap secdoc">
     <h2><span class="ar">1. أين تُحفظ البيانات</span><span class="en" lang="tl">1. Saan naka-store ang data</span></h2>
     <p><span class="ar">تُحفظ البيانات حاليا لدى مزود البنية السحابية Supabase على خوادم في اليابان، أي خارج المملكة، ويوافق مالك المنشأة على ذلك صراحة عند إنشائها. نعمل على نقل التخزين إلى داخل المملكة، ونبلغ المشتركين قبل النقل.</span><span class="en" lang="tl">Sa ngayon, naka-store ang data sa cloud provider na Supabase sa mga server sa Japan, ibig sabihin ay labas ng Kingdom, at tahasang sinasang-ayunan ito ng may-ari ng kumpanya kapag ginawa niya ito. Inililipat namin ang storage sa loob ng Kingdom, at sasabihan namin ang mga subscriber bago ang paglipat.</span></p>
@@ -379,14 +379,25 @@ video{-webkit-touch-callout:none}
       <li><span class="ar">لا يتصل «وعد» بمنصات حكومية نيابة عنك: يجهز الملفات وترفعها أنت.</span><span class="en" lang="tl">Hindi kumokonekta ang «Waad» sa mga government platform para sa iyo: inihahanda nito ang mga file at ikaw ang mag-a-upload.</span></li>
     </ul>
 
-    <h2><span class="ar">9. حقوقك في بياناتك</span><span class="en" lang="tl">9. Ang mga karapatan mo sa data mo</span></h2>
+    <h2 id="your-data"><span class="ar">9. حقوقك في بياناتك</span><span class="en" lang="tl">9. Ang mga karapatan mo sa data mo</span></h2>
     <ul>
       <li><span class="ar">يصدّر مالك المنشأة نسخة كاملة من بياناتها (Excel وJSON مع المرفقات) في أي وقت من إعدادات المنشأة.</span><span class="en" lang="tl">Nag-e-export ang may-ari ng kumpanya ng buong kopya ng data nito (Excel at JSON kasama ang mga attachment) anumang oras mula sa company settings.</span></li>
       <li><span class="ar">لا تُحذف بيانات منشأة تلقائيا عند انتهاء الاشتراك: تبقى 60 يوما بعد الانتهاء، ويصل المالك تنبيه قبل 30 يوما و7 أيام، ولا يحذفها إلا فريق «وعد» بكتابة اسم المنشأة كاملا، مع سجل حذف دائم.</span><span class="en" lang="tl">Hindi kusang binubura ang data ng kumpanya kapag natapos ang subscription: itinatago ito nang 60 araw matapos ang termino, inaabisuhan ang may-ari 30 araw at 7 araw bago nito, at ang team lang ng «Waad» ang makakabura nito sa pag-type ng buong pangalan ng kumpanya, na may permanenteng deletion log.</span></li>
       <li><span class="ar">تضبط المنشأة مدد الاحتفاظ بسجلات الزوار والحجوزات والمرشحين المرفوضين، ولا تُمس السجلات النظامية والمالية.</span><span class="en" lang="tl">Itinatakda ng kumpanya kung gaano katagal itatago ang record ng mga bisita, booking at na-reject na kandidato, at hindi ginagalaw ang mga statutory at financial record.</span></li>
     </ul>
 
-    <h2><span class="ar">10. للتواصل بشأن الأمان والإبلاغ عن ثغرة</span><span class="en" lang="tl">10. Pakikipag-ugnayan tungkol sa seguridad at pag-report ng vulnerability</span></h2>
+    <h2 id="saudi"><span class="ar">10. الأنظمة السعودية</span><span class="en" lang="tl">10. Mga patakaran ng Saudi</span></h2>
+    <p><span class="ar">القواعد التي تتعامل معها شهريا، محسوبة داخل النظام.</span><span class="en" lang="tl">Ang mga patakarang hinaharap mo buwan-buwan, kinakalkula sa loob ng sistema.</span></p>
+    <ul>
+      <li><b><span class="ar">نظام العمل</span><span class="en" lang="tl">Labor Law</span></b>: <span class="ar">يحسب الإجازات ومكافأة نهاية الخدمة وساعات العمل الإضافي وفق مواد نظام العمل، ويطبق لائحة المخالفات والجزاءات خطوة بخطوة، بما يشمل حق الموظف في التظلم.</span><span class="en" lang="tl">Kinakalkula ang leave, end-of-service benefit at overtime ayon sa mga artikulo ng batas, at sinusunod ang disciplinary regulation hakbang-hakbang, kasama ang karapatan ng empleyado na mag-apela.</span></li>
+      <li><b><span class="ar">نطاقات والتوطين</span><span class="en" lang="tl">Nitaqat at Saudization</span></b>: <span class="ar">يحسب نسبة التوطين ويقدر نطاق منشأتك، ويوضح لك عدد الموظفين السعوديين المطلوب توظيفهم للانتقال إلى النطاق الأعلى.</span><span class="en" lang="tl">Kinakalkula ang Saudization rate mo at tantiyang band, at sinasabi kung ilang Saudi ang kailangan mong i-hire para umakyat ng band.</span></li>
+      <li><b><span class="ar">ضريبة القيمة المضافة</span><span class="en" lang="tl">VAT</span></b>: <span class="ar">فواتير ضريبية تتضمن رمز QR والعنوان الوطني، مع ملخص لضريبة المدخلات والمخرجات يسهل إعداد الإقرار الضريبي. والنظام جاهز للربط مع منصة «فاتورة» (المرحلة الثانية) لتوقيع كل فاتورة وإشعار دائن أو مدين وإرسالها لهيئة الزكاة والضريبة والجمارك (زاتكا) تلقائيا مع ظهور حالة الاعتماد على الفاتورة.</span><span class="en" lang="tl">Tax invoice na may QR code at national address, at buod ng input/output VAT para sa iyong return. Handang i-link sa «Fatoora» platform (Phase 2): bawat invoice, credit at debit note ay kusang pinipirmahan at ipinapadala sa ZATCA, at makikita ang status nito sa invoice.</span></li>
+      <li><b><span class="ar">التأمينات الاجتماعية</span><span class="en" lang="tl">GOSI</span></b>: <span class="ar">يحسب حصة الموظف وحصة المنشأة من الأجر الخاضع للاشتراك، مع التمييز التلقائي بين المشتركين الجدد والقدامى.</span><span class="en" lang="tl">Kinakalkula ang share ng empleyado at ng employer sa contributory wage, at pinaghihiwalay ang bago at dating subscriber.</span></li>
+      <li><b><span class="ar">حماية الأجور</span><span class="en" lang="tl">Wage protection</span></b>: <span class="ar">يعد ملف الرواتب جاهزا للرفع، ويتحقق مسبقا من أرقام الهويات وأرقام الآيبان (IBAN) وصافي راتب كل موظف لتفادي الملاحظات.</span><span class="en" lang="tl">Inihahanda ang payroll file na handang i-upload, at sinusuri muna ang mga ID number, IBAN at net pay ng bawat empleyado para maiwasan ang mga puna.</span></li>
+      <li><b><span class="ar">التأمين الطبي</span><span class="en" lang="tl">Medical insurance</span></b>: <span class="ar">أضف وثيقة التأمين والموظفين وتابعيهم، لينبهك النظام تلقائيا عن أي موظف دون تغطية تأمينية أو عند اقتراب انتهاء الوثائق.</span><span class="en" lang="tl">Idagdag ang insurance policy, mga empleyado at kanilang dependent, at kusang aabisuhan ka ng sistema tungkol sa sinumang empleyadong walang insurance cover o kapag malapit nang mag-expire ang mga policy.</span></li>
+    </ul>
+
+    <h2><span class="ar">11. للتواصل بشأن الأمان والإبلاغ عن ثغرة</span><span class="en" lang="tl">11. Pakikipag-ugnayan tungkol sa seguridad at pag-report ng vulnerability</span></h2>
     <p><span class="ar">لأي ملاحظة أمنية أو طلب يخص بياناتك تواصل معنا من</span><span class="en" lang="tl">Para sa anumang alalahanin sa seguridad o request tungkol sa data mo, makipag-ugnayan sa amin mula sa</span> <a href="contact.html#contact"><span class="ar">صفحة التواصل</span><span class="en" lang="tl">contact page</span></a>.</p>
     <p><span class="ar">إن وجدت ثغرة أمنية فنشكرك على إبلاغنا بها مباشرة من صفحة التواصل قبل نشرها، مع خطوات تكرارها. ونطلب منك:</span><span class="en" lang="tl">Kung may nakita kang security vulnerability, salamat sa direktang pag-report nito sa amin mula sa contact page bago ito isapubliko, kasama ang mga hakbang para maulit ito. Hinihiling namin sa iyo na:</span></p>
     <ul>

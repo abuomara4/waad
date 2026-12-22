@@ -177,6 +177,9 @@ async function prSales(box) {
         return `<td class="c" title="${x ? esc(moneyN(x.sales)) + ' · ' + x.invoices : ''}" style="background:color-mix(in srgb,var(--brand-blue,#217FE1) ${Math.round(a * 85)}%,transparent);color:${a > .5 ? '#fff' : 'inherit'}"><span class="small num">${x ? x.invoices : ''}</span></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="muted">${esc(tr('لا توجد مبيعات من نقطة البيع'))}</p>`)}`;
   $('#prc', box).onchange = async e => { const v = e.target.value; if (!v) { $('#prs', box).innerHTML = ''; return; }
     const r = await db.rpc('pr_suggest', { p_company: S.cid, p_party: v }); $('#prs', box).innerHTML = tbl([{ t: 'الصنف', h: x => `<span class="num">${esc(x.code)}</span> <span data-nt>${esc(x.name)}</span>` }, { t: 'اشتراه عملاء مشابهون', r: 1, h: x => `<span class="num">${x.buyers}</span>` }], r, { empty: 'لا توجد اقتراحات لهذا العميل' }); };
+  // «زائدة» 2026-12-22: the sales forecast (trend + weighted pipeline, finsales.js) is part of this tab; #/forecast opens here
+  if (typeof salesFcView === 'function') { const fc = document.createElement('div'); box.prepend(fc);
+    await salesFcView(fc).catch(e => { fc.innerHTML = `<div class="err">${esc(e.message)}</div>`; }); $$('h1', fc).forEach(h => { const h2 = document.createElement('h2'); h2.innerHTML = h.innerHTML; h.replaceWith(h2); }); }
 }
 
 async function prStock(box) {

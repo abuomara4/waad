@@ -145,10 +145,10 @@ try:
     ok(all('سعودی عرب کے اندر' in chunks['xl_ur'] and 'ورژن 2027-03' in chunks['akx_ur'] and '5 مارچ 2027' in chunks['akx_ur'] for _ in [0])
        and all('2027' in chunks['akx_' + l] for l in ('hi', 'tl', 'bn', 'zh')) and 'inside the Kingdom of Saudi Arabia' in chunks['en'],
        'data_in_ksa: English and the five workers\' languages have the new texts (screens, privacy, terms)')
-    site_txt = {f: read(T, 'site/' + f) for f in ('contact.html', 'security.html', 'trust.html', 'procurement.html')}
+    site_txt = {f: read(T, 'site/' + f) for f in ('contact.html', 'security.html', 'procurement.html')}   # trust.html merged into security.html («زائدة» 2026-12-22)
     ok(not any(re.search('اليابان|طوكيو|Japan|Tokyo', t) for t in site_txt.values()) and 'Test Provider' in site_txt['procurement.html'] and 'داخل المملكة</b>' in site_txt['procurement.html'],
        'data_in_ksa: FAQ, security, trust and procurement pages say inside the Kingdom, nothing about Japan')
-    ok('سعودی عرب کے اندر سرورز' in read(T, 'site/ur/contact.html') and '沙特阿拉伯境内' in read(T, 'site/zh/trust.html') and 'Test Provider' in read(T, 'site/hi/security.html'),
+    ok('سعودی عرب کے اندر سرورز' in read(T, 'site/ur/contact.html') and '沙特阿拉伯境内' in read(T, 'site/zh/security.html') and 'Test Provider' in read(T, 'site/hi/security.html'),
        'data_in_ksa: the website\'s five languages show their own translation')
     xl = __import__('zipfile').ZipFile(os.path.join(T, 'site', 'files', 'waad-security-questionnaire.xlsx'))
     ok('Test Provider' in xl.read('xl/worksheets/sheet2.xml').decode() and 'طوكيو' not in ''.join(xl.read(n).decode() for n in xl.namelist() if n.endswith('.xml')), 'data_in_ksa: the procurement Excel pack follows')
@@ -159,8 +159,8 @@ try:
     # today (published 2026-12-17): the about page is up, its «السيادة والأمان» value worded as a pre-launch commitment; other pages say nothing local
     idx, ab = read(REPO, 'site/index.html'), read(REPO, 'site/about.html')
     ok('href="about.html"' in idx and 'تُستضاف بياناتك المالية والتنظيمية محليا داخل المملكة قبل الإطلاق التجاري' in ab and 'مستضافة محليا داخل المملكة وفق' not in ab
-       and 'img/founder.webp' in ab and 'محليا' not in read(REPO, 'site/trust.html'),
-       'today (data_in_ksa off): «من وراء وعد» is published with the photo, its hosting value says «before the commercial launch»; trust says nothing local')
+       and 'img/founder.webp' in ab and 'محليا' not in read(REPO, 'site/security.html'),
+       'today (data_in_ksa off): «من وراء وعد» is published with the photo, its hosting value says «before the commercial launch»; security says nothing local')
 finally:
     for t in temps: shutil.rmtree(t, ignore_errors=True)
 ok(before == tree_hash(), 'the real tree is unchanged after all the dry runs')

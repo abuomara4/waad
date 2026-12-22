@@ -16,10 +16,11 @@ const RN_WHY = { price: 'السعر', not_used: 'لم نستخدمه بما يك
 const RN_IDEA = { new: ['جديد', 'info'], planned: ['في الخطة', 'wait'], doing: ['قيد التنفيذ', 'wait'], done: ['نُفّذ', 'ok'], declined: ['ليس الآن', ''] };
 const rnPlus = (d, n) => new Date(new Date(d + 'T12:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
 
-function renewNav(it) {
-  if (has('owner', 'admin')) it.push({ h: '#/yearreview', t: 'حصاد السنة' });
-  if (has('owner', 'admin', 'hr', 'finance')) it.push({ h: '#/ideas', t: 'اقترح ميزة' });
-}
+// «زائدة» 2026-12-22: «حصاد السنة» sits with the dashboards (core.js navItems) and «اقترح ميزة» is a tab of «الدعم الفني» (supTabs);
+// neither is a settings link any more. Kept so core.js knows this part of the page has arrived.
+function renewNav(it) { return it; }
+// the tabs above «الدعم الفني» and «اقترح ميزة»
+const supTabs = cur => (has('owner', 'admin', 'hr', 'finance') && supportOk()) ? `<nav class="tabs ctabs" style="margin-bottom:12px;flex-wrap:wrap">${[['#/support', 'الدعم الفني'], ['#/ideas', 'اقترح ميزة']].map(([h, t]) => `<a href="${h}" class="${h === cur ? 'on' : ''}"${h === cur ? ' aria-current="page"' : ''}>${esc(tr(t))}</a>`).join('')}</nav>` : '';
 // R2: the strip above every screen once the subscription or trial has ended (true = drawn, drawSubBar stops)
 function renewBar(box) {
   const r = S.renew; if (!r || !['grace', 'readonly', 'closed'].includes(r.phase)) return false;
@@ -108,7 +109,7 @@ VIEWS['#/yearreview'] = async (page, arg, q) => {
 VIEWS['#/ideas'] = async page => {
   if (!has('owner', 'admin', 'hr', 'finance')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لمالك المنشأة والمدير'))}</div>`; return; }
   const rows = await db.rpc('waad_ideas_list', { p_company: S.cid });
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('اقترح ميزة'))}</h1><div class="muted">${esc(tr('اقتراحك يصل لفريق وعد، وصوّت لما تحتاجه منشأتك. نُبلغك عند التنفيذ.'))}</div></div>
+  page.innerHTML = `${supTabs('#/ideas')}<div class="head"><div><h1>${esc(tr('اقترح ميزة'))}</h1><div class="muted">${esc(tr('اقتراحك يصل لفريق وعد، وصوّت لما تحتاجه منشأتك. نُبلغك عند التنفيذ.'))}</div></div>
       <button type="button" class="btn pri" id="idnew">${esc(tr('اقتراح جديد'))}</button></div>
     <div class="card">${tbl([{ t: 'الاقتراح', h: x => `<b>${esc(x.title)}</b>${x.mine ? ` <span class="badge info">${esc(tr('اقتراح منشأتك'))}</span>` : ''}${x.body ? `<div class="small muted" data-nt>${esc(x.body)}</div>` : ''}${x.reply ? `<div class="small">${esc(tr('رد فريق وعد'))}: <span data-nt>${esc(x.reply)}</span></div>` : ''}` },
       { t: 'الحالة', h: x => `<span class="badge ${(RN_IDEA[x.status] || [])[1] || ''}">${esc(tr((RN_IDEA[x.status] || [x.status])[0]))}</span>` },

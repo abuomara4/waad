@@ -15,9 +15,12 @@ const TAX_SRC = 'الأرقام من مستندات وعد؛ ترتيب البن
 const TAX_AL = { csid: 'شهادة الربط مع فاتورة تنتهي', assess: 'آخر موعد للاعتراض على ربط', whtcert: 'شهادة إقامة ضريبية لمورد تنتهي', zakatcert: 'الشهادة الزكوية تنتهي' };
 const TAX_TABS = [['vat', 'إقرار القيمة المضافة', () => can('vat')], ['imp', 'الاستيراد والاحتساب العكسي', () => can('vat') || can('purch')], ['pre', 'الدفعات المقدمة', () => can('sales')],
   ['bd', 'الديون المعدومة', () => can('vat')], ['rec', 'مطابقة الحسابات', () => can('vat')], ['zk', 'الزكاة وضريبة الدخل', () => can('reports')],
-  ['wht', 'الاستقطاع السنوي', () => can('purch') || can('je')], ['tp', 'أسعار التحويل', () => can('reports') || can('vat')], ['as', 'الربوط والاعتراضات', () => can('vat') || can('reports')],
+  ['wht', 'ضريبة الاستقطاع', () => can('purch') || can('je')], ['tp', 'أسعار التحويل', () => can('reports') || can('vat')], ['as', 'الربوط والاعتراضات', () => can('vat') || can('reports')],
   ['rt', 'التصرفات العقارية', () => can('vat') || can('je')], ['ex', 'الضريبة الانتقائية', () => can('vat')], ['cs', 'الفوترة الإلكترونية', () => can('sales') || can('vat')],
   ['grp', 'المجموعة الضريبية', () => !!S.group && has('owner')], ['set', 'الإعدادات', () => has('owner', 'admin', 'finance')]];
+// the zakat path's steps (tax.js zk and fingaps.js #/books show it)
+const zkSteps = cur => `<nav class="seg" aria-label="${esc(tr('خطوات الزكاة'))}" style="margin-bottom:12px;flex-wrap:wrap">${[['est', '١. التقدير', '#/tax?t=zk&s=est'], ['book', '٢. فروق الدفتر الزكوي', '#/books?b=zakat'], ['ret', '٣. الجداول والإقرار والترحيل', '#/tax?t=zk']]
+  .map(([k, t, h]) => `<a href="${h}" class="${k === cur ? 'on' : ''}"${k === cur ? ' aria-current="step"' : ''}>${esc(tr(t))}</a>`).join('')}</nav>`;
 const taxNum = v => n0(v) ? money(v) : '<span class="muted">—</span>';
 // the last ended VAT period (quarterly by default, monthly by the company's setting 0211)
 function taxPeriod() {
@@ -170,7 +173,14 @@ const TAX_VIEWS = {
     bindPeriod();
   },
   /* ---------- zakat return and income tax ---------- */
-  async zk(box, { q, go }) {
+  // «زائدة» 2026-12-22: one zakat path: the estimate, the zakat book's differences, the return with its schedules, then posting
+  async zk(box, ctx) {
+    const st = ctx.q.get('s') === 'est' ? 'est' : 'ret';
+    box.innerHTML = `${zkSteps(st)}<div id="zkb"></div>`;
+    const sub = $('#zkb', box);
+    return st === 'est' ? zakatEstView(sub, ctx.q) : TAX_VIEWS.zkR(sub, ctx);
+  },
+  async zkR(box, { q, go }) {
     const fm = n0((S.company || {}).fy_end_month) || 12, cy = +today().slice(0, 4);
     const ye0 = (() => { let y = cy; const e = y => new Date(y, fm, 0); if (e(y) >= new Date(today())) y--; const d = e(y); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
     const ye = q.get('ye') || ye0, yf = (() => { const d = new Date(ye); d.setFullYear(d.getFullYear() - 1); d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10); })();
@@ -229,7 +239,14 @@ const TAX_VIEWS = {
     if ($('#zkp', box)) $('#zkp', box).onclick = () => printBlock($('#zkr', box), tr('الإقرار الزكوي') + ' ' + ye);
   },
   /* ---------- withholding tax: the year, treaties ---------- */
-  async wht(box, { q, go }) {
+  // «زائدة» 2026-12-22: withholding in one tab: the month (what was withheld and its remittance, extras2.js whtMonthView, was #/wht) and the year
+  async wht(box, ctx) {
+    const v = ctx.q.get('v') === 'y' || ctx.q.get('y') ? 'y' : 'm';
+    box.innerHTML = `<div class="seg" style="margin-bottom:12px"><a href="#/tax?t=wht" class="${v === 'm' ? 'on' : ''}">${esc(tr('الشهري'))}</a><a href="#/tax?t=wht&v=y" class="${v === 'y' ? 'on' : ''}">${esc(tr('السنوي والاتفاقيات'))}</a></div><div id="whtb"></div>`;
+    const sub = $('#whtb', box);
+    return v === 'm' ? whtMonthView(sub, ctx.q) : TAX_VIEWS.whtY(sub, ctx);
+  },
+  async whtY(box, { q, go }) {
     const y = +(q.get('y') || today().slice(0, 4)), [rows, sup] = await Promise.all([db.rpc('wht_annual', { p_company: S.cid, p_year: y }), db.get('parties', Object.assign(C(), { kind: 'eq.supplier', order: 'name', select: 'id,name,country,wht_treaty_rate,wht_treaty_country,wht_cert_no,wht_cert_expiry' }))]);
     const foreign = sup.filter(p => p.country && p.country !== 'SA' || p.wht_treaty_rate != null);
     box.innerHTML = `<form id="wy" class="row card" style="padding:12px;gap:8px"><label class="small">${esc(tr('السنة'))} <input type="number" name="y" value="${y}" min="2018" max="2100" style="width:110px"></label><button class="btn">${esc(tr('عرض'))}</button><button type="button" class="btn" id="wyx">Excel</button></form>

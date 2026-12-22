@@ -30,7 +30,8 @@
       <div class="card"><h3><span class="ar">مبني على النظام السعودي</span><span class="en">Built on Saudi rules</span></h3><p><span class="ar">مواد نظام العمل وفاتورة والزكاة وضريبة الاستقطاع ونطاقات، بالعربي أولا.</span><span class="en">The Labor Law articles, Fatoora e-invoicing, zakat, withholding tax and Nitaqat, Arabic first.</span></p></div>
       <div class="card"><h3><span class="ar">انتقال سهل</span><span class="en">An easy move</span></h3><p><span class="ar">ارفع ملفات Excel المصدّرة من أنظمتك كما هي، ويتعرف وعد على الأعمدة ويتذكر مطابقتك.</span><span class="en">Upload the Excel files exported from your systems as they are; Waad recognises the columns and remembers your matching.</span></p></div>
     </div>
-    <p style="text-align:center;margin-top:20px"><a class="btn gold" href="app/?start=signup"><span class="ar">ابدأ التجربة المجانية</span><span class="en">Start the free trial</span></a> <a class="btn line" href="demo/"><span class="ar">جرّب النسخة التجريبية</span><span class="en">Try the demo</span></a></p>
+    <p style="text-align:center;margin-top:20px"><a class="btn gold" href="app/?start=signup"><span class="ar">اطلب تجربة</span><span class="en">Request a trial</span></a> <a class="btn line" href="demo/"><span class="ar">جرّب النسخة التجريبية</span><span class="en">Try the demo</span></a></p>
+    <p class="rvnote" style="text-align:center"><span class="ar">نراجع طلبك ونتواصل خلال يوم عمل</span><span class="en">We review your request and contact you within one business day</span></p>
   </div>
 </section>
 <style>
@@ -52,14 +53,14 @@
     var n = Math.max(1, Math.round(+f.emp.value || 0)), need = f.n_proj.checked ? 2 : f.n_ops.checked ? 1 : 0;
     var now = ['hr', 'fin', 'ops', 'proj', 'oth'].reduce(function (a, k) { var box = f['n_' + k]; return a + ((!box || box.checked) ? Math.max(0, +f['c_' + k].value || 0) : 0); }, 0);
     var plan = P.filter(function (x) { return x.lv >= need && n <= x.max; })[0];
-    if (!plan) { out.innerHTML = L('لأكثر من 500 موظف: باقة «مؤسسات» تبدأ من 4,999 ريالا شهريا.', 'Over 500 employees: the «Enterprise» plan from 4,999 SAR a month.') + ' <a href="contact.html#contact">' + L('تواصل معنا', 'Contact us') + '</a>'; return; }
+    if (!plan) { out.innerHTML = L('لأكثر من 500 موظف: باقة «مؤسسات» تبدأ من 4,999 ريالا شهريا ضمن اشتراك سنوي.', 'Over 500 employees: the «Enterprise» plan from 4,999 SAR a month on a yearly subscription.') + ' <a href="contact.html#contact">' + L('تواصل معنا', 'Contact us') + '</a>'; return; }
     var m = plan.p + Math.max(0, n - plan.inc) * plan.ex, y = m * 10;   // a year paid up front = 10 months
-    var html = '<div>' + L('باقة وعد المناسبة', 'The Waad plan that fits') + ': <b>' + L(plan.k, plan.e) + '</b> · <span class="big">' + sar(m) + '</span> ' + L('شهريا', '/ month') + ' · ' + sar(y) + ' ' + L('للسنة المدفوعة مقدما', 'a year paid up front') + '</div>';
+    var html = '<div>' + L('باقة وعد المناسبة', 'The Waad plan that fits') + ': <b>' + L(plan.k, plan.e) + '</b> (' + L('اشتراك سنوي', 'yearly subscription') + ') · <span class="big">' + sar(y) + '</span> ' + L('مرة واحدة للسنة (وفّر شهرين)', 'once for the year (save 2 months)') + ' · ' + L('أو', 'or') + ' ' + sar(m) + ' ' + L('شهريا لمدة 12 شهرا', 'a month for 12 months') + '</div>';
     if (now > 0) {
       var d = now - m;
       html += '<div style="margin-top:8px">' + L('ما تدفعه اليوم', 'What you pay today') + ': <b>' + sar(now) + '</b> ' + L('شهريا', '/ month') + ' · <b>' + sar(now * 12) + '</b> ' + L('سنويا', 'a year') + '</div>';
       var save = now * 12 - y;   // a year of today's systems against a year of Waad paid up front
-      html += '<div style="margin-top:8px" class="big">' + (save >= 0 ? L('توفّر', 'You save') + ' ' + sar(save) + ' ' + L('في السنة بالدفع السنوي', 'a year when paying yearly')
+      html += '<div style="margin-top:8px" class="big">' + (save >= 0 ? L('توفّر', 'You save') + ' ' + sar(save) + ' ' + L('في السنة بالدفع مرة واحدة', 'a year when paying once')
         : L('سعر وعد أعلى بـ', 'Waad costs') + ' ' + sar(-save) + ' ' + L('في السنة، مقابل نظام واحد بلا نقل يدوي', 'more a year, for one system with no moving figures by hand')) + '</div>';
     } else html += '<div class="muted" style="margin-top:8px">' + L('أدخل ما تدفعه اليوم على كل نظام لترى الفرق.', 'Enter what you pay today for each system to see the difference.') + '</div>';
     out.innerHTML = html;

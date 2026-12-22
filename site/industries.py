@@ -100,8 +100,9 @@ SECTORS = [
 def cta():
     return ('<section><div class="wrap"><div class="band"><div><h2>' + T('جرب «وعد» لمدة 14 يوما مجانا', 'Try Waad free for 14 days') + '</h2><p>' +
             T('دون بطاقة دفع، ببيانات منشأتك الفعلية.', 'No payment card, with your real company data.') + '</p></div>'
-            '<div class="cta"><a class="btn gold" href="app/?start=signup">' + T('ابدأ التجربة المجانية', 'Start the free trial') + '</a>'
-            '<a class="btn ghost" href="pricing.html#which">' + T('أي باقة تناسبني؟', 'Which plan fits me?') + '</a></div></div></div></section>')
+            '<div class="cta"><a class="btn gold" href="app/?start=signup">' + T('اطلب تجربة', 'Request a trial') + '</a>'
+            '<a class="btn ghost" href="pricing.html#which">' + T('أي باقة تناسبني؟', 'Which plan fits me?') + '</a>'
+            '<p class="rvnote">' + T('نراجع طلبك ونتواصل خلال يوم عمل', 'We review your request and contact you within one business day') + '</p></div></div></div></section>')
 
 def lil(ar):   # «لـ» + «ال» = «لل»: للمقاولات
     return 'ل' + ar[1:] if ar.startswith('ال') else 'ل' + ar

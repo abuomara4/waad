@@ -13,10 +13,13 @@ const admB = (m, s) => { const x = m[s] || [s, '']; return `<span class="badge $
 
 // the menu group (core.js navItems calls it): the desk sees the office tools; every employee gets the requests he makes
 function admNavEmp(it) { if (!admDesk()) it.push({ h: '#/svcjobs', t: 'طلبات الخدمات الإدارية' }, { h: '#/secinc', t: 'بلاغ أمني' }, { h: '#/circulars', t: 'التعاميم' }); if (!can('stock')) it.push({ h: '#/supplyreq', t: 'طلب قرطاسية وضيافة' }); }
+// «زائدة» 2026-12-22: rooms, visitors, the company's papers and its fleet are office services, not settings: one group for everyone who runs them
 function admNav(it) {
-  if (!admDesk()) return;
-  it.push({ g: 'الخدمات الإدارية' }, { h: '#/corr', t: 'المراسلات الصادرة والواردة' }, { h: '#/circulars', t: 'التعاميم' }, { h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' },
-    { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' }, { h: '#/svcjobs', t: 'طلبات الخدمات الإدارية' }, { h: '#/secinc', t: 'بلاغات الأمن' });
+  // the fleet stays one place with the company's papers (0119, «مستندات المنشأة والسيارات»), now in this group instead of the settings
+  const docs = { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' };
+  if (!admDesk()) { if (has('finance')) it.push({ g: 'الخدمات الإدارية' }, docs, { h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }); return; }
+  it.push({ g: 'الخدمات الإدارية' }, { h: '#/corr', t: 'المراسلات الصادرة والواردة' }, { h: '#/svcjobs', t: 'طلبات الخدمات الإدارية' }, { h: '#/circulars', t: 'التعاميم' }, { h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' },
+    docs, { h: '#/secinc', t: 'بلاغات الأمن' });
   if (can('stock')) it.push({ h: '#/supplyreq', t: 'طلبات القرطاسية والضيافة' });
 }
 // the bell: my visitors arrived, documents I renew, meetings I am invited to, service requests waiting for my team, vehicles without a valid licence

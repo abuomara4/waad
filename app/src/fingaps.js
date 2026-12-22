@@ -586,15 +586,13 @@ async function vendorRecView(id, name) {
 }
 
 /* ---------- segregation of duties ---------- */
+// «زائدة» 2026-12-22: one segregation-of-duties list for the auditor: with IT on, #/sod opens «الأنظمة وفصل المهام» (it_more.js), which shows these
+// conflicts beside the systems' rules; without IT it stays here. The list is drawn by sodCard (it_more.js).
 VIEWS['#/sod'] = async page => {
   if (!has('owner', 'admin')) return fgDeny(page);
-  const x = await db.rpc('sod_conflicts', { p_company: S.cid });
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('تعارض الصلاحيات (فصل المهام)'))}</h1><div class="muted small">${esc(tr('من يجمع صلاحيتين يجب فصلهما، كإعداد القيد وترحيله، أو البيع والإلغاء. أزل إحدى الصلاحيتين من صفحة الصلاحيات، أو سجّل الضابط البديل إذا قبلت المخاطرة.'))}</div></div><a class="btn" href="#/permissions">${esc(tr('الصلاحيات'))}</a></div>
-    ${tbl([{ t: 'المستخدم', h: r => esc(r.name || r.email || '') + `<div class="small muted" dir="ltr">${esc(r.email || '')}</div>` }, { t: 'الدور', h: r => esc(tr(ROLE_AR && ROLE_AR[r.role] || r.role)) }, { t: 'التعارض', h: r => esc(tr(r.label)) },
-      { t: 'الضابط البديل', h: r => r.accepted ? `<span class="badge ok">${esc(tr('مقبول'))}</span> <span class="small">${esc(r.accepted)}</span>` : `<button class="btn sm" data-sa="${r.user}:${r.rule}">${esc(tr('قبول المخاطرة'))}</button>` }], x.rows, { empty: 'لا توجد تعارضات' })}
-    <p class="small muted">${esc(tr('المالك والمدير العام يملكان كل الصلاحيات بطبيعة دورهما'))}: ${x.full.map(u => esc(u.email || '')).join('، ')}</p>`;
-  $$('[data-sa]', page).forEach(b => b.onclick = () => { const [u, r] = b.dataset.sa.split(':');
-    modal(tr('قبول المخاطرة'), field('الضابط البديل (مثلا: يراجع المالك القيود شهريا)', '<textarea name="n" rows="2" required></textarea>', 'wide'), { onOk: async f => { await db.rpc('sod_accept', { p_company: S.cid, p_user: u, p_rule: r, p_note: f.n }); route(); } }); });
+  if (tierOn('numow') && itTeam()) { location.replace('#/it?t=systems'); return; }
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('تعارض الصلاحيات (فصل المهام)'))}</h1></div><a class="btn" href="#/permissions">${esc(tr('الصلاحيات'))}</a></div><div id="sodb"></div>`;
+  await sodCard($('#sodb', page));
 };
 
 /* ---------- zakat and tax books ---------- */
@@ -618,7 +616,7 @@ VIEWS['#/books'] = async (page, arg, q) => {
   if (!can('reports')) return fgDeny(page);
   const fy = (S.company || {}).fy_end_month || 12, y = +today().slice(0, 4), d0 = new Date(y, fy, 0), ye0 = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, '0')}-${String(d0.getDate()).padStart(2, '0')}`;
   const book = q.get('b') === 'tax' ? 'tax' : 'zakat', ye = q.get('y') || (ye0 > today() ? fgYearAgo(ye0) : ye0), x = await db.rpc('book_view', { p_company: S.cid, p_book: book, p_year_end: ye });
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الدفاتر الزكوية والضريبية'))}</h1><div class="muted small">${esc(tr('الدفتر المحاسبي هو الأساس، ولكل من الزكاة والضريبة سجل فروق لكل سنة مالية (دائمة أو مؤقتة) يعطي الربح المعدل. النسب والأحكام يقرها محاسبك من النظام واللائحة.'))}</div></div>
+  page.innerHTML = `${book === 'zakat' && typeof zkSteps === 'function' ? zkSteps('book') : ''}<div class="head"><div><h1>${esc(tr('الدفاتر الزكوية والضريبية'))}</h1><div class="muted small">${esc(tr('الدفتر المحاسبي هو الأساس، ولكل من الزكاة والضريبة سجل فروق لكل سنة مالية (دائمة أو مؤقتة) يعطي الربح المعدل. النسب والأحكام يقرها محاسبك من النظام واللائحة.'))}</div></div>
       <div class="row"><select id="bkb" style="width:auto">${opt('zakat', tr('دفتر الزكاة'), book)}${opt('tax', tr('دفتر ضريبة الدخل'), book)}</select><input type="date" id="bky" value="${ye}" style="width:auto"></div></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))"><div class="card"><div class="muted small">${esc(tr('الربح المحاسبي'))}</div><b class="num">${money(x.book_profit)}</b></div><div class="card"><div class="muted small">${esc(tr('الفروق'))}</div><b class="num">${money(x.adjustments)}</b></div>
       <div class="card"><div class="muted small">${esc(tr('الربح المعدل'))}</div><b class="num">${money(x.adjusted_profit)}</b></div><div class="card"><div class="muted small">${esc(tr('الإهلاك المحاسبي المحمل'))}</div><b class="num">${money(x.book_depreciation)}</b></div><div class="card"><div class="muted small">${esc(tr('المخصصات المحملة'))}</div><b class="num">${money(x.provisions)}</b></div></div>

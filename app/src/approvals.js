@@ -32,10 +32,11 @@ function apView(r, mem, acts) {
 }
 
 VIEWS['#/docappr'] = async (page, arg, q) => {
-  const admin = has('owner', 'admin'), tab = (q && q.get && q.get('t')) || 'inbox';
-  const TABS = [['inbox', 'بانتظار اعتمادي'], ['mine', 'طلباتي'], ['log', 'السجل'], ['rules', 'قواعد الاعتماد']].concat(has('owner', 'admin', 'finance') ? [['stats', 'سرعة الاعتماد']] : []);
+  // «زائدة» 2026-12-22: the rules tab is for the owner, admins and finance (the others only send and approve)
+  const admin = has('owner', 'admin'), rulesOk = has('owner', 'admin', 'finance'), t0 = (q && q.get && q.get('t')) || 'inbox', tab = t0 === 'rules' && !rulesOk ? 'inbox' : t0;
+  const TABS = [['inbox', 'بانتظار اعتمادي'], ['mine', 'طلباتي'], ['log', 'السجل']].concat(rulesOk ? [['rules', 'قواعد الاعتماد'], ['stats', 'سرعة الاعتماد']] : []);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('مسارات الاعتماد'))}</h1><div class="muted">${esc(tr('المستند الذي يتجاوز حد الاعتماد لا يصدر حتى يعتمده كل من في مساره، بالترتيب. يرسله النظام للاعتماد تلقائيا عند حفظه.'))}</div></div></div>
-    <nav class="tabs ctabs" style="margin-bottom:12px;flex-wrap:wrap">${TABS.map(([k, t]) => `<a href="#/docappr?t=${k}" class="${k === tab ? 'on' : ''}">${esc(tr(t))}</a>`).join('')}</nav><div id="apbody"></div>`;
+    <nav class="tabs" style="margin-bottom:12px;flex-wrap:wrap">${TABS.map(([k, t]) => `<a href="#/docappr?t=${k}" class="${k === tab ? 'on' : ''}">${esc(tr(t))}</a>`).join('')}</nav><div id="apbody"></div>`;
   const box = $('#apbody', page), mem = await apMembers();
   const open = async (r, actions) => { const acts = await db.get('appr_actions', { request_id: 'eq.' + r.id, order: 'at' }).catch(() => []);
     modal(r.no, apView(r, mem, acts) + (actions || ''), { wide: true, ok: null });

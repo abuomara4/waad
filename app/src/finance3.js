@@ -10,14 +10,17 @@ const ZK_F = [
   ['profit_book', 'صافي الربح الدفتري للسنة', 'من قائمة الدخل قبل الزكاة.'],
   ['profit_adj', 'صافي الربح المعدّل', 'الربح الدفتري بعد التعديلات الزكوية (مثل المخصصات غير المستخدمة)؛ الفرق بينهما يضاف للوعاء (م23/3).']];
 const ZK_RULE = { base: 'الوعاء = الإضافات − الحسميات', cap: 'طُبّق الحد الأعلى: حقوق الملكية + فرق الربح (م28/1)', min: 'الوعاء أقل من صافي الربح المعدّل: طُبّقت م27/2', none: 'لا وعاء: الوعاء سالب ولا يوجد ربح معدّل (م27/3)' };
-VIEWS['#/zakat'] = async (page, arg, q) => {
+// «زائدة» 2026-12-22: zakat in one path inside «مركز الضرائب» (tab «الزكاة وضريبة الدخل»): 1 the estimate (this view), 2 the zakat book's
+// differences (#/books), 3 the return with its schedules, 4 posting the provision. #/zakat opens step 1 there, its dates carried.
+VIEWS['#/zakat'] = async (page, arg, q) => { const x = new URLSearchParams({ t: 'zk', s: 'est' }); if (q.get('f')) x.set('zf', q.get('f')); if (q.get('t')) x.set('zt', q.get('t')); location.replace('#/tax?' + x); };
+async function zakatEstView(page, q) {
   if (!can('reports')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالية.'))}</div>`; return; }
   // the last full year by default; a company whose books start this year opens on this year to date (the trial: an empty last year)
   // 0306: the company's own fiscal year (fy_end_month), not the calendar one
-  const past = (q.get('f') || q.get('t')) ? [] : await db.get('journal_entries', { company_id: 'eq.' + S.cid, date: 'lt.' + fyStart(), select: 'id', limit: 1 }).catch(() => [1]);
-  const to = q.get('t') || (past.length ? fyPrevEnd() : today()), from = q.get('f') || fyStart(to);
+  const past = (q.get('zf') || q.get('zt')) ? [] : await db.get('journal_entries', { company_id: 'eq.' + S.cid, date: 'lt.' + fyStart(), select: 'id', limit: 1 }).catch(() => [1]);
+  const to = q.get('zt') || (past.length ? fyPrevEnd() : today()), from = q.get('zf') || fyStart(to);
   const inp0 = await db.rpc('zakat_inputs', { p_company: S.cid, p_from: from, p_to: to });
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الزكاة التقديرية'))}</h1><div class="muted">${esc(tr('تقدير استرشادي لزكاة المنشأة من دفاترها وفق اللائحة التنفيذية لجباية الزكاة (1445هـ). عدّل أي رقم قبل الحساب؛ الإقرار الرسمي يُقدَّم في بوابة هيئة الزكاة والضريبة والجمارك.'))}</div></div>
+  page.innerHTML = `<div class="head"><div><h2 style="margin:0">${esc(tr('الزكاة التقديرية'))}</h2><div class="muted">${esc(tr('تقدير استرشادي لزكاة المنشأة من دفاترها وفق اللائحة التنفيذية لجباية الزكاة (1445هـ). عدّل أي رقم قبل الحساب؛ الإقرار الرسمي يُقدَّم في بوابة هيئة الزكاة والضريبة والجمارك.'))}</div></div>
       <div class="row" style="gap:6px"><input type="date" id="zf" value="${esc(from)}" aria-label="${esc(tr('بداية السنة المالية'))}" style="width:auto"><input type="date" id="zt" value="${esc(to)}" aria-label="${esc(tr('نهاية السنة المالية'))}" style="width:auto"></div></div>
     <div class="card"><h2>${esc(tr('عناصر الوعاء'))}</h2><form id="zform" class="fg" novalidate>${ZK_F.map(([k, t, h]) => field(t, inp(k, inp0[k], 'type="number" step="0.01"') + `<div class="small muted">${esc(tr(h))}</div>`)).join('')}
       ${field('عدد أيام السنة المالية', inp('days', inp0.days, 'type="number" min="1" max="800"') + `<div class="small muted">${esc(tr('م15: النسبة 2.5% للسنة الهجرية؛ وإذا اختلفت السنة المالية تُحسب بالأيام الفعلية = (2.5% ÷ 354) × عدد الأيام.'))}</div>`)}</form>
@@ -25,7 +28,7 @@ VIEWS['#/zakat'] = async (page, arg, q) => {
     <div id="zres"></div>
     <p class="muted small">${esc(tr('المصدر: اللائحة التنفيذية لجباية الزكاة الصادرة عام 1445هـ (المواد 15، 23، 24، 26، 27، 28، 29). هذا التقدير لا يغني عن مراجعة محاسب قانوني، ولا يشمل الأنشطة التمويلية والتأمين والصناديق التي لها أحكام خاصة.'))}
       <a href="https://www.uqn.gov.sa/details?p=24722" target="_blank" rel="noopener">${esc(tr('نص اللائحة'))}</a></p>`;
-  const go = () => { location.hash = `#/zakat?f=${$('#zf', page).value}&t=${$('#zt', page).value}`; };
+  const go = () => { location.hash = `#/tax?t=zk&s=est&zf=${$('#zf', page).value}&zt=${$('#zt', page).value}`; };
   $('#zf', page).onchange = go; $('#zt', page).onchange = go;
   $('#zgo', page).onclick = () => busy($('#zgo', page), async () => {
     const f = formData($('#zform', page)), p = {}; ZK_F.forEach(([k]) => p[k] = +f[k] || 0); p.days = +f.days || 354;

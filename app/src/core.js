@@ -947,6 +947,7 @@ function companyReset() {
   if (CACHE_CID === S.cid) return; CACHE_CID = S.cid;
   Object.keys(cache).forEach(k => delete cache[k]);
   if (typeof MEMBER_NAMES !== 'undefined') MEMBER_NAMES = null;
+  S.finStaff = null; S.grcMine = 0;   // «زائدة» 2026-12-22: the company's own menu flags (financemore.js finNotifs, grc.js grcNotifs)
   if (typeof AS_HRD !== 'undefined') AS_HRD = null;
 }
 // the start in one request (0295 app_start): two-step state, platform admin, the companies and the chosen company's context. If it
@@ -1113,14 +1114,29 @@ const modOn = m => !m || !S.sub || ((subLive() || subRO()) && (S.sub.modules || 
 const VIEWS = {};       // '#/path' -> async (root, arg) => void
 let NAVC = { approvals: 0 };
 const plainEmp = () => !has('owner', 'admin', 'hr', 'finance', 'manager', 'accountant', 'storekeeper');
+// «زائدة» 2026-12-22: links that appear only with a task in them stay at the top of «خدماتي»
+const NAV_TASK = new Set(['#/mytasks', '#/mygrc', '#/myres', '#/board', '#/mycount', '#/servcerts', '#/committee', '#/preboard', '#/mypetty', '#/attendance']);
+// screens one activity needs (housing, day workers, pay abroad) and «الانتقال إلى وعد» after the first month: shown when the activity uses them,
+// when the owner pins them («تظهر دائما» in #/fit) or while open; the address always opens them. NAV_ALL: #/fit lists every page.
+let NAV_ALL = false;
+const NAV_NICHE = { '#/housing': ['contracting', 'industry', 'transport', 'food', 'hospitality'], '#/dailypay': ['contracting', 'industry', 'food', 'hospitality'], '#/abroad': [], '#/migrate': [] };
+const navNiche = h => NAV_ALL || (NAV_NICHE[h] || []).includes((S.company || {}).industry) || (typeof fitPinned === 'function' && fitPinned(h)) || location.hash.split('?')[0] === h
+  || (h === '#/migrate' && !(S.company && S.company.created_at && Date.now() - new Date(S.company.created_at) > 31 * 864e5));
+// «زائدة» 2026-12-22: parts of the system a company switches on or off (companies.uses_pos / uses_cs / uses_mfg, 0311); not chosen yet =
+// by the business activity chosen at sign-up (no activity, or «other», shows everything as before). Hidden is not removed: the pages still open.
+const USES_AUTO = { pos: ['trade', 'food', 'hospitality', 'health'], cs: ['services', 'tech', 'health', 'realestate', 'transport', 'industry', 'education'], mfg: ['industry'] };
+function usesOn(k) { const c = S.company || {}, v = c['uses_' + k]; if (v === true || v === false) return v; return !c.industry || c.industry === 'other' || (USES_AUTO[k] || []).includes(c.industry); }
 function navItems() {
-  const it = []; const g = t => it.push({ g: t });
-  it.push({ h: '#/home', t: 'الرئيسية' }, { h: '#/calendar', t: 'التقويم' }, { h: '#/chat', t: 'المحادثة الداخلية' + (NAVC.chat ? ' (' + NAVC.chat + ')' : '') }, { h: '#/mydash', t: 'لوحاتي' }); if (S.emp && NAVC.fj) it.push({ h: '#/myjobs', t: 'مهامي الميدانية' + ' (' + NAVC.fj + ')' });
+  const it = []; const g = t => it.push({ g: t }); let moreAt = -1, more = [];
+  it.push({ h: '#/home', t: 'الرئيسية' }, { h: '#/calendar', t: 'التقويم' }, { h: '#/chat', t: 'المحادثة الداخلية' + (NAVC.chat ? ' (' + NAVC.chat + ')' : '') }); if (!plainEmp() || S.hasTeam) it.push({ h: '#/mydash', t: 'لوحاتي' }); if (S.emp && NAVC.fj) it.push({ h: '#/myjobs', t: 'مهامي الميدانية' + ' (' + NAVC.fj + ')' });
   if (typeof GUIDE !== 'undefined') it.push({ h: '#/guide', t: 'دليل الاستخدام' });
   it.push({ h: '#/tools', t: 'الحاسبات' });
   if (typeof archTabs === 'function' && archTabs().length) it.push({ h: '#/archive', t: 'الأرشيف' });   // 0161: each department's finished records and documents
   if (S.emp) { g('خدماتي'); if (S.company && S.company.att_enabled && !(S.myEmp && S.myEmp.att_exempt)) it.push({ h: '#/attendance', t: 'حضوري' });
-    it.push({ h: '#/emp', t: 'ملفي' }, { h: '#/requests', t: 'طلباتي' }, { h: '#/directory', t: 'دليل الموظفين' }, ...(has('owner', 'admin', 'hr', 'finance') || (typeof admDesk === 'function' && admDesk()) ? [] : [{ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'زواري' }]), { h: '#/kudos', t: 'الشكر والتقدير' }, { h: '#/grievance', t: 'بلاغ سري' }, ...(S.myEmp && S.myEmp.end_date ? [{ h: '#/exit', t: 'مقابلة نهاية الخدمة' }] : []), { h: '#/sign', t: 'توقيعاتي', pill: NAVC.sign }, { h: '#/payslips', t: 'قسائم الراتب' }, ...(S.myTime ? [{ h: '#/mytime', t: 'ساعات عملي', pill: NAVC.time }] : []), ...(S.drv ? [{ h: '#/mydeliveries', t: 'توصيلاتي' }] : []), { h: '#/reviews', t: 'تقييم الأداء' }, ...(isHR() ? [] : [{ h: '#/okrs', t: 'أهدافي (OKRs)' }]), { h: '#/mycourses', t: 'دوراتي' }, { h: '#/careerpaths', t: 'مساري الوظيفي' }, { h: '#/surveys', t: 'الاستبيانات' }, { h: '#/profile', t: 'بياناتي ومستنداتي' });
+    // «زائدة» 2026-12-22: the everyday services stay in «خدماتي»; the rest folds under «المزيد من خدماتي» (anything with a task or a count stays on top)
+    it.push({ h: '#/emp', t: 'ملفي' }, { h: '#/requests', t: 'طلباتي' }, { h: '#/payslips', t: 'قسائم الراتب' }, { h: '#/sign', t: 'توقيعاتي', pill: NAVC.sign }, ...(S.myTime ? [{ h: '#/mytime', t: 'ساعات عملي', pill: NAVC.time }] : []), ...(S.drv ? [{ h: '#/mydeliveries', t: 'توصيلاتي' }] : []), { h: '#/reviews', t: 'تقييم الأداء' }, ...(S.myEmp && S.myEmp.end_date ? [{ h: '#/exit', t: 'مقابلة نهاية الخدمة' }] : []));
+    moreAt = it.length;
+    it.push({ h: '#/directory', t: 'دليل الموظفين' }, ...(has('owner', 'admin', 'hr', 'finance') || (typeof admDesk === 'function' && admDesk()) ? [] : [{ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'زواري' }]), { h: '#/kudos', t: 'الشكر والتقدير' }, { h: '#/grievance', t: 'بلاغ سري' }, ...(isHR() ? [] : [{ h: '#/okrs', t: 'أهدافي (OKRs)' }]), { h: '#/mycourses', t: 'دوراتي' }, { h: '#/careerpaths', t: 'مساري الوظيفي' }, { h: '#/surveys', t: 'الاستبيانات' }, { h: '#/profile', t: 'بياناتي ومستنداتي' });
     if (S.hasPetty) it.push({ h: '#/mypetty', t: 'عهدتي النقدية' });
     if (typeof hrxNav === 'function') { hrxNav(it, 'emp'); payxNav(it, 'emp'); }
     if (modOn('purch') && !can('purch')) { it.push({ h: '#/catalog', t: 'كتالوج الشراء' }); if (S.tenderN) it.push({ h: '#/committee', t: 'لجان المناقصات', pill: S.tenderN }); }   // 0288
@@ -1129,32 +1145,38 @@ function navItems() {
     if (S.myRes) it.push({ h: '#/myres', t: 'القرارات المكلّف بها', pill: S.myRes });
     if (S.boardMember) it.push({ h: '#/board', t: 'بوابة المجلس' });
     if (typeof admNavEmp === 'function') admNavEmp(it);   // 0309: service requests, stationery, security report, circulars
-    it.push({ h: '#/mygrc', t: 'مهامي في الحوكمة والالتزام' });   // 0287: findings I own, gifts, disclosures, draft approvals
+    if (S.grcMine) it.push({ h: '#/mygrc', t: 'مهامي في الحوكمة والالتزام', pill: S.grcMine });   // 0287: findings I own, gifts, disclosures, draft approvals; only with a task (grc.js grcNotifs)
     if (!isHR()) it.push({ h: '#/policies', t: 'السياسات واللوائح' });
     const ov = (S.company && S.company.org_visibility) || 'all';
     // an employee sees only self and own team on the chart: with nobody under them it would show just them
-    if (!(isHR() || has('finance')) && (!plainEmp() || S.hasTeam) && (ov === 'all' || (ov === 'managers' && has('manager')))) it.push({ h: '#/org', t: 'الهيكل التنظيمي' }); }
+    if (!(isHR() || has('finance')) && (!plainEmp() || S.hasTeam) && (ov === 'all' || (ov === 'managers' && has('manager')))) it.push({ h: '#/org', t: 'الهيكل التنظيمي' });
+    if (moreAt >= 0) { more = it.splice(moreAt); const top = more.filter(i => i.pill || NAV_TASK.has(i.h)); more = more.filter(i => !top.includes(i)); it.push(...top); } }
   if ((!['accountant', 'storekeeper'].includes(S.role) || S.emp) && (!plainEmp() || S.hasTeam || NAVC.approvals)) it.push({ h: '#/approvals', t: 'الاعتمادات', pill: NAVC.approvals });
+  // 0228 «مسارات الاعتماد» beside the requests' approvals: one entry «الاعتمادات» with both as tabs (NAV_CYCLES), no group of its own («زائدة» 2026-12-22)
+  if (has('owner', 'admin', 'finance', 'accountant', 'hr', 'sales', 'purch', 'storekeeper', 'manager') || can('sales')) it.push({ h: '#/docappr', t: 'مسارات الاعتماد', pill: NAVC.appr });
   if (!plainEmp() || S.hasTeam) it.push({ h: '#/myreports', t: 'تقاريري المخصصة' });
   const fm = d => { if (typeof FORM_DEPTS !== 'undefined' && typeof formCanDept === 'function' && modOn(d) && formCanDept(d)) it.push({ h: '#/forms?d=' + d, t: 'النماذج' }); };   // each section's own forms
   if (has('manager') && !(isHR() || has('finance'))) it.push({ h: '#/clearance', t: 'إخلاء الطرف' });
+  if (more.length) { g('المزيد من خدماتي'); it.push(...more); }
   { const ds = typeof dashKeys === 'function' ? dashKeys().map(k => [k, DASH_T[k]]) : [];   // (analytics.js: the menu draws again when the rest of the page lands)   // each manager sees the dashboard of their own section; the owner sees them all
-    if (ds.length) { g('لوحة التحكم'); ds.forEach(([k, t]) => it.push({ h: '#/dash/' + k, t })); if (isHR() || isFin() || has('manager')) it.push({ h: '#/analytics', t: 'التحليلات' }); it.push({ h: '#/report', t: 'التقرير التفاعلي' }); if (typeof PR_TABS !== 'undefined' && PR_TABS.some(t => t[2]())) it.push({ h: '#/predict', t: 'التحليلات التنبؤية' }); }
+    // one «لوحة التحكم» entry (NAV_CYCLES): the departments' dashboards, the interactive report (with the analytics inside it) and the forecasts as tabs
+    if (ds.length) { g('لوحة التحكم'); ds.forEach(([k, t]) => it.push({ h: '#/dash/' + k, t })); it.push({ h: '#/report', t: 'التقرير التفاعلي' }); if (typeof PR_TABS !== 'undefined' && PR_TABS.some(t => t[2]())) it.push({ h: '#/predict', t: 'التحليلات التنبؤية' });
+      if (has('owner', 'admin') && typeof renewNav === 'function' && (typeof yrNear !== 'function' || yrNear())) it.push({ h: '#/yearreview', t: 'حصاد السنة' }); }   // 0292, moved from the settings («زائدة»)
     else if (isHR() || isFin() || has('manager')) it.push({ h: '#/analytics', t: 'التحليلات' }); }
   if (isHR() || has('finance')) {
     g(isHR() ? 'الموارد البشرية' : 'الرواتب والمشترك مع الموارد البشرية');   // finance sees only what it shares with HR (0193)
-    if (isHR()) it.push({ h: '#/hrdash', t: 'لوحة الموارد البشرية' }, { h: '#/compliance', t: 'الامتثال' }, { h: '#/onboarding', t: 'التهيئة والترحيب' }, { h: '#/probation', t: 'تقييم فترة التجربة' }, { h: '#/announcements', t: 'الإعلانات الداخلية' }, { h: '#/permissions', t: 'الصلاحيات' }, { h: '#/okrs', t: 'الأهداف (OKRs)' }, { h: '#/reqforms', t: 'منشئ الطلبات' });
+    if (isHR()) it.push({ h: '#/hrdash', t: 'لوحة الموارد البشرية' }, { h: '#/compliance', t: 'الامتثال' }, { h: '#/onboarding', t: 'التهيئة والترحيب' }, { h: '#/probation', t: 'تقييم فترة التجربة' }, { h: '#/announcements', t: 'الإعلانات الداخلية' }, { h: '#/permissions', t: 'الصلاحيات' }, { h: '#/delegate', t: 'تفويض الصلاحيات' }, { h: '#/okrs', t: 'الأهداف (OKRs)' }, { h: '#/reqforms', t: 'منشئ الطلبات' });
     if (isHR() && !S.emp) it.push({ h: '#/surveys', t: 'الاستبيانات' });
     if (isHR() || has('finance')) it.push({ h: '#/workforce', t: 'خطة القوى العاملة' });
     if (isHR()) it.push({ h: '#/employees', t: 'الموظفون' }, { h: '#/docs', t: 'المستندات والعقود', pill: NAVC.docs });
     if (isHR()) it.push({ h: '#/org', t: 'الهيكل التنظيمي' });
-    if (isHR()) it.push({ h: '#/att', t: 'الحضور والانصراف' }, { h: '#/kiosks', t: 'كشك الحضور' });
+    if (isHR()) it.push({ h: '#/att', t: 'الحضور والانصراف' }, { h: '#/kiosks', t: 'كشك الحضور' }, { h: '#/offline', t: 'العمل دون اتصال' });   // offline: a tab of attendance («زائدة»)
     if (isHR()) it.push({ h: '#/roster', t: 'جدول الورديات' }, { h: '#/policies', t: 'السياسات واللوائح' });
     if (isHR()) it.push({ h: '#/leavecal', t: 'تقويم الإجازات' });
     if (isHR()) it.push({ h: '#/penalties', t: 'المخالفات والجزاءات', pill: NAVC.pen });
     it.push({ h: '#/payroll', t: 'مسير الرواتب' });
-    if (has('owner', 'admin', 'hr', 'finance')) it.push({ h: '#/leaveadv', t: 'أجر الإجازة المدفوع مقدما' }, { h: '#/dailypay', t: 'أجور عمال اليومية' });
-    if (isHR()) it.push({ h: '#/eos', t: 'مكافأة نهاية الخدمة' }, { h: '#/nitaqat', t: 'نطاقات والتوطين' }, { h: '#/expats', t: 'الموظفون غير السعوديين' }, { h: '#/housing', t: 'سكن العمال' }, { h: '#/safety', t: 'السلامة المهنية' });
+    if (has('owner', 'admin', 'hr', 'finance')) it.push({ h: '#/leaveadv', t: 'أجر الإجازة المدفوع مقدما' }, ...(navNiche('#/dailypay') ? [{ h: '#/dailypay', t: 'أجور عمال اليومية' }] : []));
+    if (isHR()) it.push({ h: '#/eos', t: 'مكافأة نهاية الخدمة' }, { h: '#/nitaqat', t: 'نطاقات والتوطين' }, { h: '#/expats', t: 'الموظفون غير السعوديين' }, ...(navNiche('#/housing') ? [{ h: '#/housing', t: 'سكن العمال' }] : []), { h: '#/safety', t: 'السلامة المهنية' });
     if (isHR() && !(can('sales') || has('owner', 'admin', 'finance'))) it.push({ h: '#/commissions', t: 'عمولات المبيعات' });
     it.push({ h: '#/travel', t: 'السفر: التذاكر والتأشيرات' });
     if (isHR()) it.push({ h: '#/workflows', t: 'مسارات الاعتماد' });
@@ -1169,21 +1191,21 @@ function navItems() {
   }
   if (isFin()) {
     g('المالية');
-    if (has('owner', 'admin', 'finance', 'accountant') && can('reports') && modOn('finance')) it.push({ h: '#/mybooks', t: 'محاسبك في وعد' });   // 0211: deadlines, month tasks, checks (the server asks for «reports»)
+    // «زائدة» 2026-12-22: «محاسبك في وعد» is for a company with nobody in finance; once a finance or accounting user exists the close screens are theirs
+    if (has('owner', 'admin') && !S.finStaff && can('reports') && modOn('finance')) it.push({ h: '#/mybooks', t: 'محاسبك في وعد' });   // 0211: deadlines, month tasks, checks (the server asks for «reports»)
     if (can('sales') || can('purch')) it.push({ h: '#/payments', t: 'سندات القبض والصرف' });
     if (can('je')) it.push({ h: '#/journal', t: 'القيود اليومية' });
     if (can('reports')) it.push({ h: '#/spend', t: 'لوحة الإنفاق' });
     if (can('reports') || can('vat') || can('ledger') || can('sales') || can('purch')) it.push({ h: '#/reports', t: 'التقارير' });
     if (can('coa') || can('ledger')) it.push({ h: '#/coa', t: 'دليل الحسابات' });
     if (can('je')) it.push({ h: '#/bankrec', t: 'التسوية البنكية' });
-    if (can('je') || can('reports')) it.push({ h: '#/assets', t: 'الأصول الثابتة' });
+    if (can('je') || can('reports')) it.push({ h: '#/assets', t: 'الأصول الثابتة' }, { h: '#/maintenance', t: 'الصيانة الوقائية' }, { h: '#/breakdowns', t: 'الأعطال والإصلاح' });   // «زائدة» 2026-12-22: maintenance sits with the assets (manufacturing links to it)
     if (can('coa') || can('reports')) it.push({ h: '#/costcenters', t: 'مراكز التكلفة' }, { h: '#/budgets', t: 'الموازنات' }, { h: '#/scenarios', t: 'سيناريوهات الموازنة' });
     if (can('sales') || can('purch')) it.push({ h: '#/cheques', t: 'الشيكات' });
     if (can('je')) it.push({ h: '#/petty', t: 'العُهد النقدية' });
     if (can('coa') || can('sales') || can('purch')) it.push({ h: '#/currencies', t: 'العملات' });
     if (can('je')) it.push({ h: '#/bankmatch', t: 'مطابقة كشف البنك' }, { h: '#/prepaid', t: 'المصروفات المقدمة' }, { h: '#/deferred', t: 'الإيرادات المؤجلة' }, { h: '#/leaveprov', t: 'مخصص الإجازات' }, { h: '#/contractrev', t: 'إيرادات العقود حسب الإنجاز' }, { h: '#/ecl', t: 'مخصص خسائر الائتمان' }, { h: '#/invwd', t: 'هبوط قيمة المخزون' });
-    if (can('purch') || can('je')) it.push({ h: '#/wht', t: 'ضريبة الاستقطاع' });
-    if (can('vat') || can('reports') || can('purch')) it.push({ h: '#/tax', t: 'مركز الضرائب' });   // 0283
+    if (can('vat') || can('reports') || can('purch') || can('je')) it.push({ h: '#/tax', t: 'مركز الضرائب' });   // 0283; withholding (#/wht) and zakat (#/zakat) are its tabs since 2026-12-22
     if (can('je')) it.push({ h: '#/fxreval', t: 'إعادة تقييم العملات' }, { h: '#/allocation', t: 'توزيع المصروفات' }, { h: '#/leases', t: 'عقود الإيجار (IFRS 16)' }, { h: '#/dims', t: 'الأبعاد التحليلية' });
     if (can('reports')) it.push({ h: '#/ratios', t: 'النسب المالية' });
     // 0286: the finance gaps (statements, provisions, assets, budgets, close, treasury, netting, controls, auditor pack)
@@ -1196,10 +1218,9 @@ function navItems() {
     if (can('jepost')) it.push({ h: '#/bankrules', t: 'قواعد المطابقة البنكية' });
     if (can('sales') || can('purch')) it.push({ h: '#/netting', t: 'المقاصة وخصم السداد المبكر' });
     if (can('purch')) it.push({ h: '#/vendorrec', t: 'مطابقة كشف المورد' });
-    if (has('owner', 'admin')) it.push({ h: '#/sod', t: 'تعارض الصلاحيات' });
+    if (has('owner', 'admin') && !(tierOn('numow') && typeof itTeam === 'function' && itTeam())) it.push({ h: '#/sod', t: 'تعارض الصلاحيات' });   // with IT on, inside «الأنظمة وفصل المهام»
     if (can('reports')) it.push({ h: '#/monthclose', t: 'إقفال الشهر' });
     if (can('je') || can('reports')) it.push({ h: '#/facilities', t: 'القروض وخطابات الضمان' });
-    if (can('reports')) it.push({ h: '#/zakat', t: 'الزكاة التقديرية' });
     if (has('owner', 'admin', 'finance')) it.push({ h: '#/periods', t: 'إقفال الفترات والسنة' }, { h: '#/opening', t: 'الأرصدة الافتتاحية' });
     if (has('finance') && !has('owner', 'admin')) it.push({ h: '#/purchappr', t: 'اعتماد المشتريات', pill: NAVC.pappr });   // finance approves purchases (shared), its purchasing menu is hidden (0193)
     fm('finance');
@@ -1208,12 +1229,12 @@ function navItems() {
   if (!isHR() && !has('finance') && (hrAny() || permDeputy)) {
     g('الموارد البشرية'); if (permDeputy) it.push({ h: '#/permissions', t: 'الصلاحيات' }); const add = (p, ...xs) => { if (S.perms.has(p)) xs.forEach(x => { if (!it.some(y => y.h === x.h)) it.push(x); }); };
     add('hr_emp', { h: '#/employees', t: 'الموظفون' }, { h: '#/docs', t: 'المستندات والعقود' }); add('hr_att', { h: '#/att', t: 'الحضور والانصراف' }, { h: '#/leavecal', t: 'تقويم الإجازات' });
-    add('hr_pay', { h: '#/payroll', t: 'مسير الرواتب' }, { h: '#/leaveadv', t: 'أجر الإجازة المدفوع مقدما' }, { h: '#/dailypay', t: 'أجور عمال اليومية' }); add('hr_disc', { h: '#/penalties', t: 'المخالفات والجزاءات' }, { h: '#/reviews', t: 'تقييم الأداء' });
+    add('hr_pay', { h: '#/payroll', t: 'مسير الرواتب' }, { h: '#/leaveadv', t: 'أجر الإجازة المدفوع مقدما' }, ...(navNiche('#/dailypay') ? [{ h: '#/dailypay', t: 'أجور عمال اليومية' }] : [])); add('hr_disc', { h: '#/penalties', t: 'المخالفات والجزاءات' }, { h: '#/reviews', t: 'تقييم الأداء' });
     add('hr_recruit', { h: '#/recruit', t: 'التوظيف' }, { h: '#/workforce', t: 'خطة القوى العاملة' }); add('hr_train', { h: '#/training', t: 'التدريب' }, { h: '#/trainplan', t: 'خطة التدريب السنوية' });
     add('hr_ann', { h: '#/announcements', t: 'الإعلانات الداخلية' }, { h: '#/surveys', t: 'الاستبيانات' }); add('hr_cdocs', { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' });
     if (typeof hrxNav === 'function') { hrxNav(it, 'del'); payxNav(it, 'del'); }
   }
-  if (isMgr() && !isHR()) { g('فريقي'); [{ h: '#/att', t: 'حضور الفريق' }, { h: '#/leavecal', t: 'تقويم الإجازات' }, { h: '#/reviews?v=team', t: 'تقييم أداء فريقي' }, { h: '#/okrs?v=team', t: 'أهداف فريقي' }, { h: '#/idp', t: 'خطط تطوير فريقي' }, { h: '#/probation', t: 'تقييم فترة التجربة' }, { h: '#/competencies', t: 'جدارات فريقي' }, { h: '#/salaryreview', t: 'مراجعة رواتب فريقي' }, { h: '#/ninebox', t: 'مصفوفة مواهب فريقي' }].concat(has('finance') ? [] : [{ h: '#/workforce', t: 'خطة القوى العاملة' }, { h: '#/delegate', t: 'تفويض صلاحيات القسم' }]).forEach(x => { if (!it.some(y => y.h === x.h)) it.push(x); });  if (typeof hrxNav === 'function') hrxNav(it, 'mgr'); }
+  if (isMgr() && !isHR()) { g('فريقي'); [{ h: '#/att', t: 'حضور الفريق' }, { h: '#/leavecal', t: 'تقويم الإجازات' }, { h: '#/reviews?v=team', t: 'تقييم أداء فريقي' }, { h: '#/okrs?v=team', t: 'أهداف فريقي' }, { h: '#/idp', t: 'خطط تطوير فريقي' }, { h: '#/probation', t: 'تقييم فترة التجربة' }, { h: '#/competencies', t: 'جدارات فريقي' }, { h: '#/salaryreview', t: 'مراجعة رواتب فريقي' }, { h: '#/ninebox', t: 'مصفوفة مواهب فريقي' }].concat(has('finance') ? [] : [{ h: '#/workforce', t: 'خطة القوى العاملة' }, { h: '#/delegate', t: 'تفويض صلاحيات فريقي' }]).forEach(x => { if (!it.some(y => y.h === x.h)) it.push(x); });  if (typeof hrxNav === 'function') hrxNav(it, 'mgr'); }
   if (isFin() && (navCan('sales') || navCan('stock') || navCan('mkt'))) {
     g('المبيعات');
     if (can('sales') || can('mkt')) it.push({ h: '#/crm', t: 'الفرص والعملاء المحتملون' }, { h: '#/marketing', t: 'التسويق والحملات' });
@@ -1225,42 +1246,47 @@ function navItems() {
     if (can('sales') || has('owner', 'admin', 'finance')) it.push({ h: '#/commissions', t: 'عمولات المبيعات' });
     if (can('sales')) it.push({ h: '#/quotes', t: 'عروض الأسعار' });
     if (can('sales') || can('stock')) it.push({ h: '#/orders', t: 'أوامر البيع' }, { h: '#/deliveries', t: 'إشعارات التسليم' });
-    if (can('sales') && (S.company || {}).pos_mode === 'restaurant') it.push({ h: '#/tables', t: 'الطاولات والطلبات' }, { h: '#/kitchen', t: 'شاشة المطبخ' });
-    if (has('owner', 'admin', 'finance')) it.push({ h: '#/promos', t: 'العروض والكوبونات' }, { h: '#/restsetup', t: 'إعداد المطعم' });
-    if (can('sales')) it.push({ h: '#/giftcards', t: 'بطاقات الهدايا' });
-    if (can('sales')) it.push({ h: '#/pos', t: 'نقطة البيع' }, { h: '#/sales', t: 'فواتير المبيعات' }, { h: '#/recurring', t: 'الفواتير المتكررة' }, { h: '#/agreements', t: 'العقود والاتفاقيات' }, { h: '#/dunning', t: 'تحصيل المتأخرات' }, { h: '#/pricelists', t: 'قوائم الأسعار' }, { h: '#/tickets', t: 'تذاكر الدعم والصيانة' }, { h: '#/webchat', t: 'محادثات الزوار' }, { h: '#/fieldjobs', t: 'الخدمة الميدانية' }, { h: '#/kb', t: 'قاعدة المعرفة' }, { h: '#/rma', t: 'الإرجاع والإصلاح' }, { h: '#/cscontracts', t: 'عقود الخدمة' }, { h: '#/complaints', t: 'الشكاوى عبر الجهات' }, { h: '#/csdash', t: 'لوحة خدمة العملاء' }, { h: '#/cssetup', t: 'إعدادات خدمة العملاء' }, { h: '#/shoporders', t: 'طلبات المتجر الإلكتروني' }, { h: '#/rentals', t: 'تأجير المعدات' }, { h: '#/subscriptions', t: 'الاشتراكات' }, { h: '#/bookings', t: 'حجز المواعيد' }, { h: '#/csat', t: 'رضا العملاء' }, { h: '#/forecast', t: 'توقعات المبيعات' }, { h: '#/parties/customer', t: 'العملاء' });
+    if (can('sales') && usesOn('pos') && (S.company || {}).pos_mode === 'restaurant') it.push({ h: '#/tables', t: 'الطاولات والطلبات' }, { h: '#/kitchen', t: 'شاشة المطبخ' });
+    // «زائدة» 2026-12-22: the till, its offers and gift cards only for a company that uses the POS; the restaurant set-up only for a restaurant
+    if (has('owner', 'admin', 'finance') && usesOn('pos')) it.push({ h: '#/promos', t: 'العروض والكوبونات' }, ...((S.company || {}).pos_mode === 'restaurant' ? [{ h: '#/restsetup', t: 'إعداد المطعم' }] : []));
+    if (can('sales') && usesOn('pos')) it.push({ h: '#/giftcards', t: 'بطاقات الهدايا' });
+    // «زائدة» 2026-12-22: customer service only when the company uses it (or the person is on its team); service contracts are a tab of «العقود والاتفاقيات»; the shop's orders once the shop is on
+    if (can('sales')) it.push(...(usesOn('pos') ? [{ h: '#/pos', t: 'نقطة البيع' }] : []), { h: '#/sales', t: 'فواتير المبيعات' }, { h: '#/recurring', t: 'الفواتير المتكررة' }, { h: '#/agreements', t: 'العقود والاتفاقيات' }, { h: '#/dunning', t: 'تحصيل المتأخرات' }, { h: '#/pricelists', t: 'قوائم الأسعار' }, { h: '#/webchat', t: 'محادثات الزوار' },
+      ...(usesOn('cs') || S.csTeam ? [{ h: '#/tickets', t: 'تذاكر الدعم والصيانة' }, { h: '#/fieldjobs', t: 'الخدمة الميدانية' }, { h: '#/kb', t: 'قاعدة المعرفة' }, { h: '#/rma', t: 'الإرجاع والإصلاح' }, { h: '#/complaints', t: 'الشكاوى عبر الجهات' }, { h: '#/csat', t: 'رضا العملاء' }, { h: '#/csdash', t: 'لوحة خدمة العملاء' }, { h: '#/cssetup', t: 'إعدادات خدمة العملاء' }] : []),
+      ...((S.company || {}).shop_key ? [{ h: '#/shoporders', t: 'طلبات المتجر الإلكتروني' }] : []), { h: '#/rentals', t: 'تأجير المعدات' }, { h: '#/subscriptions', t: 'الاشتراكات' }, { h: '#/bookings', t: 'حجز المواعيد' }, { h: '#/parties/customer', t: 'العملاء' });
     fm('sales');
   }
   if (S.csTeam && !can('sales') && modOn('sales')) { g('خدمة العملاء'); it.push({ h: '#/tickets', t: 'تذاكر الدعم والصيانة' }, { h: '#/kb', t: 'قاعدة المعرفة' }, { h: '#/rma', t: 'الإرجاع والإصلاح' }); }   // 0290: a support team member without «sales»
   if (isFin() && (navCan('purch') || navCan('stock'))) {
     g('المشتريات');
     if (can('purch')) it.push({ h: '#/purchreq', t: 'طلبات الشراء' }, { h: '#/rfq', t: 'طلبات عروض الأسعار والمناقصات' }, { h: '#/pagreements', t: 'اتفاقيات الشراء الإطارية' }, { h: '#/pplan', t: 'خطة المشتريات السنوية' });
-    it.push({ h: '#/porders', t: 'أوامر الشراء' }, { h: '#/receipts', t: 'استلام البضاعة' }, { h: '#/expedite', t: 'متابعة التوريد' }, { h: '#/rts', t: 'المرتجعات للموردين' }, { h: '#/itemsup', t: 'مهل التوريد وإعادة الطلب' });
+    it.push({ h: '#/porders', t: 'أوامر الشراء' }, { h: '#/receipts', t: 'استلام البضاعة' }, { h: '#/expedite', t: 'متابعة التوريد' }, { h: '#/rts', t: 'المرتجعات للموردين' }, { h: '#/itemsup', t: 'موردو الأصناف ومهل التوريد' });
     if (has('owner', 'admin', 'finance')) it.push({ h: '#/purchappr', t: 'اعتماد المشتريات', pill: NAVC.pappr });
     if (can('purch') && (S.company || {}).group_id) it.push({ h: '#/icinbox', t: 'الوارد من شركات المجموعة' });   // 0310
-    if (can('purch')) it.push({ h: '#/supscore', t: 'تقييم الموردين' }, { h: '#/supqual', t: 'تأهيل الموردين' }, { h: '#/committee', t: 'لجان المناقصات' });
+    if (can('purch')) it.push({ h: '#/committee', t: 'لجان المناقصات' });
     if (can('purch') || has('owner', 'admin', 'finance')) it.push({ h: '#/spendx', t: 'تحليل الإنفاق والوفر' }, { h: '#/purchmatrix', t: 'مصفوفة اعتماد المشتريات' });
     if (can('purch')) it.push({ h: '#/supinbox', t: 'فواتير الموردين الواردة' }, { h: '#/purchases', t: 'فواتير المشتريات' }, { h: '#/servcerts', t: 'شهادات إنجاز الخدمات' }, { h: '#/payrun', t: 'دفعة سداد جماعية' }, { h: '#/landed', t: 'التكاليف المحمّلة' }, { h: '#/parties/supplier', t: 'الموردون' });
+    if (can('purch')) it.push({ h: '#/supscore', t: 'تقييم الموردين' }, { h: '#/supqual', t: 'تأهيل الموردين' });   // «زائدة» 2026-12-22: tabs of «الموردون» (NAV_CYCLES)
     fm('purch');
   }
   if (isFin() && (navCan('stock') || navCan('items') || navCan('stockadj'))) {
     g('المخزون');
-    it.push({ h: '#/items', t: 'الأصناف والمخزون' }, { h: '#/variants', t: 'الأصناف بمتغيرات' }, { h: '#/warehouses', t: 'المستودعات' });
-    if (can('stock')) it.push({ h: '#/transfers', t: 'تحويلات المخزون' }, { h: '#/mfg', t: 'التصنيع وخطة المواد' }, { h: '#/mfgplan', t: 'جدول الإنتاج وحمل المراكز' }, { h: '#/bins', t: 'مواقع التخزين' }, { h: '#/picking', t: 'قوائم التجهيز والتغليف' }, { h: '#/workcenters', t: 'مراكز العمل ومسارات التصنيع' });
+    it.push({ h: '#/items', t: 'الأصناف والمخزون' }, { h: '#/warehouses', t: 'المستودعات' });   // «زائدة» 2026-12-22: variants open from a button on the items page
+    if (can('stock')) it.push({ h: '#/transfers', t: 'تحويلات المخزون' }, ...(usesOn('mfg') ? [{ h: '#/mfg', t: 'التصنيع وخطة المواد' }, { h: '#/mfgplan', t: 'جدول الإنتاج وحمل المراكز' }] : []), { h: '#/bins', t: 'مواقع التخزين' }, { h: '#/picking', t: 'قوائم التجهيز والتغليف' }, ...(usesOn('mfg') ? [{ h: '#/workcenters', t: 'مراكز العمل ومسارات التصنيع' }] : []));
     it.push({ h: '#/counts', t: 'الجرد' }, { h: '#/labels', t: 'ملصقات الباركود والأسعار' });
-    if (can('stock')) it.push({ h: '#/expiry', t: 'صلاحية الأصناف' }, { h: '#/reorder', t: 'إعادة الطلب' }, { h: '#/serials', t: 'الأرقام التسلسلية' }, { h: '#/demand', t: 'توقع الطلب على المخزون' }, { h: '#/consignment', t: 'بضاعة الأمانة لدى العملاء' }, { h: '#/quality', t: 'فحص الجودة' }, { h: '#/holds', t: 'المحجوز للجودة' }, { h: '#/trace', t: 'تتبع الدفعات والاستدعاء' }, { h: '#/stockfig', t: 'مؤشرات المخزون' }, { h: '#/maintenance', t: 'الصيانة الوقائية' }, { h: '#/breakdowns', t: 'الأعطال والإصلاح' }, { h: '#/stockset', t: 'إعدادات المخزون والمشتريات' });
+    if (can('stock')) it.push({ h: '#/expiry', t: 'صلاحية الأصناف' }, { h: '#/reorder', t: 'إعادة الطلب' }, { h: '#/serials', t: 'الأرقام التسلسلية' }, { h: '#/demand', t: 'توقع الطلب على المخزون' }, { h: '#/consignment', t: 'بضاعة الأمانة لدى العملاء' }, { h: '#/quality', t: 'فحص الجودة' }, { h: '#/holds', t: 'المحجوز للجودة' }, { h: '#/trace', t: 'تتبع الدفعات والاستدعاء' }, { h: '#/stockfig', t: 'مؤشرات المخزون' }, ...(can('je') || can('reports') ? [] : [{ h: '#/maintenance', t: 'الصيانة الوقائية' }, { h: '#/breakdowns', t: 'الأعطال والإصلاح' }]), { h: '#/stockset', t: 'إعدادات المخزون والمشتريات' });   // without the finance assets group they stay here
     fm('stock');
   }
   if (navCan('proj') || S.myPM) { g('المشاريع'); it.push({ h: '#/projects', t: 'المشاريع وجداول الوقت' }); fm('proj'); if (!S.myPM || navCan('proj')) it.push({ h: '#/resources', t: 'إشغال الفريق' }); }
-  if (has('owner', 'admin', 'finance', 'accountant', 'hr', 'sales', 'purch', 'storekeeper', 'manager') || can('sales')) { g('مسارات الاعتماد'); it.push({ h: '#/docappr', t: 'مسارات الاعتماد', pill: NAVC.appr }); }   // 0228
   if (govR() && tierOn('enterprise')) { g('الحوكمة'); it.push({ h: '#/gov', t: 'الحوكمة ومجلس الإدارة' }); }
-  if (typeof grcAny === 'function' && grcAny()) { g('المخاطر والالتزام'); it.push({ h: '#/grc', t: 'الحوكمة والمخاطر والالتزام' }, { h: '#/audit', t: 'التدقيق الداخلي والمخاطر' }); }
+  if (typeof grcAny === 'function' && grcAny()) { g('المخاطر والالتزام'); it.push({ h: '#/grc', t: 'الحوكمة والمخاطر والالتزام' }); }
   if (S.ta && S.ta.direct && !(typeof grcAny === 'function' && grcAny())) { g('المخاطر والالتزام'); it.push({ h: '#/grc?t=cases', t: 'البلاغات' }); }   // 0307: the independent member
   if (has('owner', 'admin')) { g('الإدارة العليا'); it.push({ h: '#/exec', t: 'ما ينتظر قراري' }, { h: '#/kpis', t: 'مكتبة المؤشرات' }); }
   if (has('owner', 'admin') || can('stock') || (S.grc && S.grc.has('audit'))) it.push({ h: '#/quality7', t: 'نظام الجودة' });   // 0287: the GRC teams
-  if (legalR()) { g('الشؤون القانونية'); it.push(tierOn('riyada') ? { h: '#/legal', t: 'الشؤون القانونية' } : { h: '#/legal?t=firms', t: 'مكاتب المحاماة الشريكة' }); }   // the partner firms: every plan
+  if (legalR() && tierOn('riyada')) { g('الشؤون القانونية'); it.push({ h: '#/legal', t: 'الشؤون القانونية' }); }   // the partner firms (every plan) sit in «الإعدادات» once Waad approved one (legal2.js S.lawFirmsN)
   if ((has('owner', 'admin') || S.itTeam) && tierOn('numow')) { g('تقنية المعلومات'); it.push({ h: '#/it', t: 'تقنية المعلومات' }); if (!S.emp) it.push({ h: '#/myit', t: 'الدعم الفني' }); }
-  if (has('owner', 'admin', 'hr', 'finance')) { g('الإعدادات'); it.push({ h: '#/delegate', t: 'تفويض صلاحيات القسم' }); if (typeof FORM_DEPTS !== 'undefined' && FORM_DEPTS.gov && has('owner', 'admin', 'hr')) it.push({ h: '#/forms?d=gov', t: 'نماذج الحوكمة والامتثال' }); it.push({ h: '#/migrate', t: 'الانتقال إلى وعد' }, { h: '#/branches', t: 'الفروع' }); if (!(typeof admDesk === 'function' && admDesk())) it.push({ h: '#/companydocs', t: 'مستندات المنشأة والسيارات' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); if (!(typeof admDesk === 'function' && admDesk())) it.push({ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }); it.push({ h: '#/offline', t: 'العمل دون اتصال' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
+  if (has('owner', 'admin', 'hr', 'finance')) { g('الإعدادات'); if (has('finance') && !isHR()) it.push({ h: '#/delegate', t: 'تفويض صلاحيات المالية' });   // «زائدة»: HR, the owner and admins find it beside «الصلاحيات», managers in «فريقي»
+    if (typeof FORM_DEPTS !== 'undefined' && FORM_DEPTS.gov && has('owner', 'admin', 'hr')) it.push({ h: '#/forms?d=gov', t: 'نماذج الحوكمة والامتثال' }); if (navNiche('#/migrate')) it.push({ h: '#/migrate', t: 'الانتقال إلى وعد' }); it.push({ h: '#/branches', t: 'الفروع' }); if (legalR() && !tierOn('riyada') && S.lawFirmsN) it.push({ h: '#/legal?t=firms', t: 'مكاتب المحاماة الشريكة' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); if (!isHR() && has('finance') && modOn('sales')) it.push({ h: '#/offline', t: 'البيع دون اتصال' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
   if (typeof admNav === 'function') admNav(it);   // 0309: «الخدمات الإدارية»
   if (typeof renewNav === 'function') renewNav(it);   // 0292: «حصاد السنة» and «اقترح ميزة»
   return it;
@@ -1366,30 +1392,49 @@ const NAV_IC = { servcerts: 'check', holds: 'lock', trace: 'search', stockfig: '
 const navIcon = h => `<svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="${NI[NAV_IC[h.split('/')[1]]] || NI.doc}"/></svg>`;
 // related screens share one menu entry and show tabs to each other inside the page (a cycle)
 const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveries', '#/sales']], ['دورة الشراء', ['#/purchreq', '#/rfq', '#/porders', '#/receipts', '#/purchases']],
-  ['الحضور والورديات', ['#/att', '#/roster', '#/leavecal', '#/attreview']], ['الرواتب', ['#/payroll', '#/leaveadv', '#/dailypay', '#/loans', '#/estabs']], ['نهاية الخدمة', ['#/eos', '#/dues', '#/clearance', '#/eosliab']],
+  // «زائدة» 2026-12-22: attendance with its devices and the offline switches, the shifts with their tools, the leaves with their policies
+  ['الحضور والانصراف', ['#/att', '#/attreview', '#/kiosks', '#/attdevices', '#/offline']], ['الورديات', ['#/roster', '#/autoroster', '#/flexshifts']], ['الإجازات', ['#/leavecal', '#/leavepol', '#/leaveplan']],
+  ['الرواتب', ['#/payroll', '#/offcycle', '#/retro', '#/payvar', '#/gosirecon', '#/housingadv', '#/costsplit', '#/leaveadv', '#/dailypay', '#/abroad', '#/loans', '#/estabs']], ['نهاية الخدمة', ['#/eos', '#/dues', '#/clearance', '#/eosliab']],
   // 0305: one subject, one entry: onboarding with its tasks, the review form with its set-up, the raise matrix inside the salary review
-  ['التهيئة والتجربة', ['#/onboarding', '#/onboardplus', '#/probation']], ['تقييم الأداء', ['#/reviews', '#/perfsetup', '#/pip', '#/okrs']], ['الزيادات والمكافآت', ['#/salaryreview', '#/merit']],
-  ['المخالفات ولائحة العمل', ['#/penalties', '#/workreg', '#/absence']], ['السلامة المهنية', ['#/safety', '#/safetykpi']], ['التأمين الطبي', ['#/insurance', '#/insfile']], ['لوحة الموارد البشرية والامتثال', ['#/hrdash', '#/compliance', '#/grouphr']], ['البنك', ['#/bankrec', '#/bankmatch', '#/bankrules']],
+  ['التهيئة والتجربة', ['#/onboarding', '#/onboardplus', '#/probation']], ['تقييم الأداء', ['#/reviews', '#/myperf', '#/perfsetup', '#/pip', '#/okrs']], ['الزيادات والمكافآت', ['#/salaryreview', '#/merit']],
+  ['المخالفات ولائحة العمل', ['#/penalties', '#/workreg', '#/absence']], ['السلامة المهنية', ['#/safety', '#/safetykpi']], ['التأمين الطبي', ['#/insurance', '#/insfile']], ['لوحة الموارد البشرية والامتثال', ['#/hrdash', '#/compliance', '#/grouphr']], ['مطابقة البنك', ['#/bankrec', '#/bankmatch', '#/bankrules']],
   ['الإقفال', ['#/monthclose', '#/closetasks', '#/subledger', '#/periods']], ['التدريب والتطوير', ['#/training', '#/trainplan', '#/idp', '#/courses', '#/hadaf']],
   // 2026-12-04 (owner's go-ahead): fewer menu links, nothing removed — each group opens its screens as tabs
-  ['التقارير', ['#/mydash', '#/myreports', '#/report', '#/analytics']],
-  ['إدارة المواهب', ['#/competencies', '#/succession', '#/ninebox', '#/careerpaths', '#/jobdesc', '#/payequity']],
-  ['التواصل مع الموظفين', ['#/announcements', '#/surveys', '#/grievances', '#/exitresults']],
-  ['الموظفون والمستندات', ['#/employees', '#/docs', '#/org']],
+  // «زائدة» 2026-12-22: my dashboards and my reports one entry; the departments' dashboards, the interactive report and the forecasts another
+  ['لوحاتي وتقاريري', ['#/mydash', '#/myreports']],
+  ['لوحة التحكم', ['#/dash/exec', '#/dash/group', '#/dash/branches', '#/dash/finance', '#/dash/sales', '#/dash/supply', '#/dash/hr', '#/dash/departments', '#/report', '#/predict']],
+  ['مراكز التكلفة والأبعاد', ['#/costcenters', '#/dims']],
+  [m => m.every(i => /فريقي/.test(i.t)) ? 'مواهب فريقي' : 'إدارة المواهب', ['#/competencies', '#/succession', '#/ninebox', '#/careerpaths', '#/payequity']],
+  ['التواصل مع الموظفين', ['#/announcements', '#/surveys', '#/pulse', '#/grievances', '#/exitresults']],
+  ['الموظفون والمستندات', ['#/employees', '#/docs', '#/org', '#/jobhistory']],
   ['الوافدون والتوطين', ['#/nitaqat', '#/expats', '#/govfees', '#/housing', '#/travel']],
-  ['الأصول والإيجارات', ['#/assets', '#/assetops', '#/leases']], ['الموازنات', ['#/budgets', '#/budgetctl', '#/scenarios']], ['العملات', ['#/currencies', '#/fxreval']],
-  ['التسويات الدورية', ['#/prepaid', '#/deferred', '#/leaveprov', '#/eosprov', '#/contractrev', '#/ecl', '#/invwd']], ['الشيكات والعهد', ['#/cheques', '#/petty']], ['الذمم والمقاصة', ['#/netting', '#/vendorrec']], ['الخزينة', ['#/treasury', '#/facilities']], ['الرقابة والتدقيق', ['#/sod', '#/auditpack']], ['الضرائب والزكاة', ['#/tax', '#/wht', '#/zakat', '#/books']],
-  ['خدمة العملاء', ['#/tickets', '#/webchat', '#/fieldjobs', '#/kb', '#/rma', '#/cscontracts', '#/complaints', '#/csdash', '#/cssetup']], ['الأسعار والعروض', ['#/pricelists', '#/promos', '#/giftcards']],
-  ['التخزين والتجهيز', ['#/bins', '#/picking']], ['التصنيع', ['#/mfg', '#/mfgplan', '#/workcenters']], ['الجودة والتتبع', ['#/quality', '#/holds', '#/trace']], ['الصيانة', ['#/maintenance', '#/breakdowns']], ['التخطيط والمؤشرات', ['#/demand', '#/stockfig']]];
+  // «زائدة» 2026-12-22 (group A): one entry per subject, its screens as tabs; nothing removed
+  ['ملفي', ['#/emp', '#/profile']], ['طلباتي', ['#/requests', '#/myleave']], ['الاعتمادات', ['#/approvals', '#/docappr']], ['الصلاحيات والتفويض', ['#/permissions', '#/delegate']],
+  ['التوظيف', ['#/recruit', '#/candhub', '#/offers', '#/interviews', '#/talentpool', '#/recruitabroad', '#/formeremps']], ['هيكل الوظائف', ['#/positions', '#/grades', '#/jobdesc']],
+  ['تخطيط تكلفة العمالة', ['#/workforce', '#/paybudget', '#/otbudget']], ['تقارير الموارد البشرية', ['#/hrreports', '#/hranalytics']],
+  [m => m.some(i => i.h === '#/assets' || i.h === '#/assetops' || i.h === '#/leases') ? 'الأصول والإيجارات' : 'الصيانة', ['#/assets', '#/assetops', '#/leases', '#/maintenance', '#/breakdowns']], ['الموازنات', ['#/budgets', '#/budgetctl', '#/scenarios']], ['العملات', ['#/currencies', '#/fxreval']],
+  ['التسويات الدورية', ['#/prepaid', '#/deferred', '#/leaveprov', '#/eosprov', '#/contractrev', '#/ecl', '#/invwd']], ['الشيكات والعهد', ['#/cheques', '#/petty']], ['الذمم والمقاصة', ['#/netting', '#/vendorrec']], ['الخزينة', ['#/treasury', '#/facilities']], ['الرقابة والتدقيق', ['#/sod', '#/auditpack']], ['الضرائب والزكاة', ['#/tax', '#/books']],
+  ['خدمة العملاء', ['#/tickets', '#/webchat', '#/fieldjobs', '#/kb', '#/rma', '#/complaints', '#/csat', '#/csdash', '#/cssetup']], ['الأسعار والعروض', ['#/pricelists', '#/promos', '#/giftcards']],
+  ['التخزين والتجهيز', ['#/bins', '#/picking']], ['التصنيع', ['#/mfg', '#/mfgplan', '#/workcenters']], ['الجودة والتتبع', ['#/quality', '#/holds', '#/trace']],
+  // «زائدة» 2026-12-22 (owner's list): one subject, one page with tabs; the old addresses still open
+  ['الاشتراكات والفواتير المتكررة', ['#/subscriptions', '#/recurring']], ['الفرص والتسويق', ['#/crm', '#/marketing']], ['المطعم', ['#/tables', '#/kitchen', '#/restsetup']],
+  ['إعادة الطلب', ['#/reorder', '#/itemsup', '#/demand']], ['اعتماد المشتريات', ['#/purchappr', '#/purchmatrix']], ['الموردون', ['#/parties/supplier', '#/supscore', '#/supqual']], ['الإنفاق', ['#/spend', '#/spendx']]];
 let NAV_TABS = {};   // route → [[route, title], …] of its cycle, as the menu built it for this person
 function navMerge(items) {
   NAV_TABS = {};
   NAV_CYCLES.forEach(([title, hs]) => {
-    const mem = items.filter(i => !i.g && hs.includes(i.h));
+    let mem = items.filter(i => !i.g && hs.includes(i.h));
+    if (mem.length < 2) return;
+    // «زائدة» 2026-12-22: the entry sits in the menu group holding most of the cycle's links (a tie keeps the first); a link from another group
+    // joins as a tab unless that group's copy of the same screen is already in (an employee's own #/breakdowns stays in «خدماتي»)
+    let gi = '', gOf = new Map(); items.forEach(i => { if (i.g) gi = i.g; else gOf.set(i, gi); });
+    const cnt = {}; mem.forEach(i => cnt[gOf.get(i)] = (cnt[gOf.get(i)] || 0) + 1);
+    const home = mem.reduce((b, i) => cnt[gOf.get(i)] > cnt[gOf.get(b)] ? i : b, mem[0]), hg = gOf.get(home), inG = mem.filter(i => gOf.get(i) === hg);
+    mem = [...inG, ...mem.filter(i => gOf.get(i) !== hg && !inG.some(j => j.h === i.h))].filter((i, n, a) => a.findIndex(j => j.h === i.h) === n);
     if (mem.length < 2) return;
     const tabs = mem.map(i => [i.h, i.t]); tabs.forEach(([h]) => NAV_TABS[h] = tabs);
     const k = items.indexOf(mem[0]);
-    items.splice(k, 1, { h: mem[0].h, t: title, cyc: tabs.map(x => x[0]), pill: mem.reduce((a, i) => a + (+i.pill || 0), 0) || '' });
+    items.splice(k, 1, { h: mem[0].h, t: typeof title === 'function' ? title(mem) : title, cyc: tabs.map(x => x[0]), pill: mem.reduce((a, i) => a + (+i.pill || 0), 0) || '' });
     mem.slice(1).forEach(m => items.splice(items.indexOf(m), 1));
   });
   return items;
@@ -1494,6 +1539,13 @@ async function loadNotifs() {
   if (typeof admNotifs === 'function') await admNotifs(add, safe);   // 0309: visitor arrived, documents to renew, meetings, service requests, vehicles
   if (typeof csNotifs === 'function') await csNotifs(add, safe);
   if (typeof renewNotifs === 'function') await renewNotifs(add, safe);   // 0292: renewal reminders, grace / read-only, the year in review, ideas built   // 0290: escalated / late customer tickets, poor ratings, authority complaints
+  // «زائدة» 2026-12-22: «مهامي في التهيئة» shows in the menu only with an open task assigned to me
+  if (S.emp) { const ob = await safe(db.rpc('my_onboard_tasks', { p_company: S.cid })), n = Array.isArray(ob) ? ob.length : 0;
+    if (n !== (NAVC.onb || 0)) { NAVC.onb = n; NAVC.redraw = 1; } if (n) add(n + ' ' + tr('مهام تهيئة مسندة إليك'), '#/mytasks', { hot: 1 });
+    // a completed training not rated yet: #/mytasks is where «قيّم التدريب الذي حضرته» lives (hrx.js), so the link stays while one waits
+    const me = S.myEmp && S.myEmp.id, ta = me ? await safe(db.get('training_attendees', { company_id: 'eq.' + S.cid, employee_id: 'eq.' + me, status: 'eq.completed', select: 'training_id' })) : null;
+    const te = ta && ta.length ? await safe(db.get('training_evals', { company_id: 'eq.' + S.cid, employee_id: 'eq.' + me, select: 'training_id,fb_at' })) : null, tdone = new Set((te || []).filter(v => v.fb_at).map(v => v.training_id));
+    const tn = (ta || []).filter(a => !tdone.has(a.training_id)).length; if (tn !== (NAVC.tev || 0)) { NAVC.tev = tn; NAVC.redraw = 1; } }
   if (S.emp) { const fj = await safe(db.get('field_jobs', { assigned_to: 'eq.' + S.emp, status: 'in.(scheduled,on_way,started)', select: 'id' })); NAVC.fj = (fj || []).length; if (NAVC.fj) add(NAVC.fj + ' ' + tr('مهام ميدانية مسندة إليك'), '#/myjobs', { hot: 1 }); }
   if (can('sales')) { const so = await safe(db.get('shop_orders', { company_id: 'eq.' + S.cid, status: 'eq.new', select: 'id' })); if (so && so.length) add(so.length + ' ' + tr('طلبات جديدة من المتجر الإلكتروني'), '#/shoporders', { hot: 1 }); }
   if (typeof prNotifs === 'function') await prNotifs(add, safe);   // forecasts (0167)
@@ -1529,6 +1581,7 @@ async function drawBell(open) {
   if (open && $('#bpanel')) $('#bpanel').innerHTML = '<div class="muted small" style="padding:12px">جاري التحميل…</div>';
   // one load at a time: a screen change while the bell is still loading shares it (speed review: two full loads ran side by side)
   try { NOTIFS = await (bellP || (bellP = loadNotifs().finally(() => { bellP = null; }))); BELL_AT = Date.now(); } catch (e) { NOTIFS = []; }
+  if (NAVC.redraw) { NAVC.redraw = 0; if ($('#nav')) drawNav(); }   // a count that adds or removes a menu link (NAVC.onb)
   const seen = new Date(LS.get(seenKey()) || 0), isNew = x => !!x.at && new Date(x.at) > seen, n = NOTIFS.filter(x => x.hot || isNew(x)).length;
   for (const c of [$('#bcnt'), $('#bcnt2')]) if (c) { c.hidden = !n; c.textContent = n > 9 ? '9+' : n; }
   const p = $('#bpanel'); if (!p) return;
@@ -1576,10 +1629,15 @@ const homeHash = () => /^(#\/?|#\/home)?$/.test((location.hash || '').split('?')
 // in «سجل الاطلاع»); a second opening within ten minutes is the same visit (access_add)
 const RPT_LOG = { '#/report': 'التقرير التفاعلي', '#/analytics': 'التحليلات', '#/dash': 'لوحة التحكم', '#/reports': 'التقارير المالية', '#/ratios': 'النسب المالية',
   '#/predict': 'التوقعات', '#/fs': 'القوائم المالية', '#/books': 'الدفاتر', '#/budgets': 'الموازنات', '#/zakat': 'الزكاة', '#/myreports': 'تقاريري المخصصة', '#/hrdash': 'لوحة الموارد البشرية' };
+// «زائدة» clean-up (2026-12-22): a screen merged into another keeps its old address (bookmarks, notifications, guides) and lands on
+// the new page and tab. Each group adds its own lines here: old path → new hash (query of the old address is kept after the new one's)
+const ROUTE_MOVED = { '#/nitaqatplus': '#/nitaqat?t=plan' };
 async function route() {
   if (!waadReadyOk && !homeHash()) await waadReady();   // every screen but the home page (home.js, first part) waits for the rest of the page
   if (!S.session || !S.cid || !$('#page')) return;
   afterRest(() => { if (typeof asFab === 'function' && $('#page')) asFab(); });   // «اسأل رشيد» corner button (assistant.js, the rest of the page)
+  { const [p0, q0] = (location.hash || '#/home').split('?'), mv = ROUTE_MOVED[p0];
+    if (mv) { location.replace(mv + (q0 ? (mv.includes('?') ? '&' : '?') + q0 : '')); return; } }
   const [path, q] = (location.hash || '#/home').split('?');
   if (path !== '#/support') S.prevRoute = path;   // a support request says which screen it came from
   const parts = path.split('/'); // ['#', 'sales', 'id']

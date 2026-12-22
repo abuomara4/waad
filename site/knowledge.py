@@ -44,7 +44,7 @@ NOTE_BIZ = '<p class="small kn-note">%s</p>' % bi('محتوى إرشادي عا�
                                                   'General guidance based on what the Zakat, Tax and Customs Authority publishes and on accepted accounting practice. The final reference is the official regulations; consult your accountant or tax adviser before any decision.')
 CTA = '<div class="kn-cta card">%s<a class="btn gold" href="app/?start=signup">%s</a></div>' % (
     bi('طبق هذا تلقائيا في منشأتك: وعد يحسب الإجازات والرواتب والمكافآت وينبهك قبل كل موعد', 'Apply this automatically: Waad calculates leave, payroll and awards and alerts you before every deadline', 'p'),
-    bi('جرب وعد مجانا 14 يوما', 'Try Waad free for 14 days'))
+    bi('اطلب تجربة وعد مجانا 14 يوما', 'Request a free 14-day trial of Waad'))
 SEARCH = '<input class="kn-search" type="search" placeholder="ابحث… / Search…" aria-label="search" data-kn-search>'
 SEARCH_JS = '''<script>(function(){var i=document.querySelector('[data-kn-search]');if(!i)return;i.addEventListener('input',function(){var q=i.value.trim().toLowerCase();document.querySelectorAll('[data-kn-item]').forEach(function(x){x.hidden=q&&x.textContent.toLowerCase().indexOf(q)<0;});document.querySelectorAll('[data-kn-group]').forEach(function(g){g.hidden=!g.querySelector('[data-kn-item]:not([hidden])');});});})();</script>'''
 

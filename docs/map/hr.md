@@ -82,3 +82,18 @@ A GCC national working in the Kingdom is insured under the GCC extension of insu
 - Safety: treatment / outcome / compensation on `safety_incidents`, `injury_comp` (Arts. 137, 138: an estimate; GOSI pays for the insured), `safety_kpis` (LTIFR, severity per 1,000,000 hours, TRIR per 200,000), `safety_hours`, `safety_talks`.
 - `gov_fees` (HR records, finance posts to 5260), `job_grades.ins_class`, `contracts.qiwa_on`, `compliance_more`, `group_hr_report`, `employee_changes`, `my_tree` / `team_leave` (types only for direct reports), `att_suspects` (signs to review, no face matching).
 - Chat: kinds exec, managers, dept, team, group; membership is worked out from the org chart in `my_chat_ids` (policies use it as a set).
+
+## «زائدة» clean-up (owner's go-ahead 2026-12-22, group A): fewer links, nothing removed
+- Merged as tabs (core.js NAV_CYCLES): «ملفي» = #/emp + #/profile; «طلباتي» = #/requests + #/myleave («خطتي ورصيدي»); «تقييم الأداء» gets #/myperf;
+  «الاعتمادات» = #/approvals + #/docappr (no «مسارات الاعتماد» group); «الصلاحيات والتفويض» = #/permissions + #/delegate; «التوظيف» = recruit, candhub, offers,
+  interviews, talentpool, recruitabroad, formeremps; «هيكل الوظائف» = positions, grades, jobdesc; «الموظفون والمستندات» gets #/jobhistory;
+  «تخطيط تكلفة العمالة» = workforce, paybudget, otbudget; «تقارير الموارد البشرية» = hrreports + hranalytics; «الرواتب» gets offcycle, retro, payvar,
+  gosirecon, housingadv, costsplit, abroad; attendance split into «الحضور والانصراف» (att, attreview, kiosks, attdevices, offline), «الورديات»
+  (roster, autoroster, flexshifts), «الإجازات» (leavecal, leavepol, leaveplan); «التواصل مع الموظفين» gets #/pulse (also «+ استبيان متكرر» in #/surveys).
+- Nitaqat: #/nitaqatplus is the tab «المتوسط على 26 أسبوعا والخطط» of #/nitaqat (#/nitaqat?t=plan; old address redirects, core.js ROUTE_MOVED);
+  who counts is one rule `nitPool` / `nitPct` (hr.js) for the page, the compliance card and the talent dashboard.
+- «خدماتي»: the everyday links on top, the rest in the folded group «المزيد من خدماتي» (a link with a task or a count stays on top, NAV_TASK).
+  #/mytasks shows only with an open onboarding task (NAVC.onb from loadNotifs). Calculators: an employee without a department role sees the HR ones only.
+- Activity screens (#/housing, #/dailypay, #/abroad) and #/migrate after the company's first month: in the menu only for the activity
+  (NAV_NICHE by `companies.industry`) or when the owner ticks them in #/fit «صفحات حسب النشاط» (a company pin); the address always opens them.
+- Delegation: HR/owner/admin beside «الصلاحيات», finance «تفويض صلاحيات المالية» in settings, managers «تفويض صلاحيات فريقي» in «فريقي».

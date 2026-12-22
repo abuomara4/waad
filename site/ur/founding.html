@@ -2,6 +2,7 @@
 <html lang="ur" dir="rtl" data-pl="ur" data-xl="ur" data-alt="https://abuomara4.github.io/waad/site/en/founding.html">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex">
 <!-- Content-Security-Policy (GitHub Pages sends no headers, so a meta tag, like the system's in app/build.py). Exactly what the pages load:
      scripts = the inline ones in this layout and the pages (calculators, status, partners, tour) + assistant-kb.js/assistant.js (self)
      + Cloudflare Web Analytics; styles = inline + Google Fonts CSS; fonts = Google Fonts + the riyal-sign font (data:); images = self +
@@ -40,7 +41,7 @@
 /* Supabase e-mail links (password reset, confirmations) that land here are forwarded to the system untouched */
 (function(){var h=location.hash||'',q=location.search||'';if(/(access_token|refresh_token|error_code|type=recovery|type=signup)/.test(h+q)){location.replace('app/'+q+h);}})();
 /* the site used to be one page: send old #section links to their new page */
-(function(){var m={'#modules':'modules.html','#saudi':'trust.html#saudi','#security':'trust.html#security','#faq':'contact.html#faq','#contact':'contact.html#contact'};var p=location.pathname;if(/(\/|index\.html)$/.test(p)&&m[location.hash])location.replace(m[location.hash]);})();
+(function(){var m={'#modules':'modules.html','#saudi':'security.html#saudi','#security':'security.html','#faq':'contact.html#faq','#contact':'contact.html#contact'};var p=location.pathname;if(/(\/|index\.html)$/.test(p)&&m[location.hash])location.replace(m[location.hash]);})();
 /* remember the visitor's language and share it with the system (same storage key) */
 (function(){var d=document.documentElement,pl=d.getAttribute('data-pl'),alt=d.getAttribute('data-alt'),s=null;try{s=JSON.parse(localStorage.getItem('waad.lang'))}catch(e){}if(pl){if(alt&&/^(ar|en)$/.test(pl)&&(s==='ar'||s==='en')&&s!==pl){location.replace(alt+location.hash);return}d.lang=pl;d.dir=/^(ar|ur)$/.test(pl)?'rtl':'ltr';return}var l='ar';try{l=JSON.parse(localStorage.getItem('waad.lang'))||'ar'}catch(e){}if(!/^(ar|en)$/.test(l))l=(navigator.language||'').slice(0,2)==='en'?'en':'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';})();
 </script>
@@ -107,7 +108,8 @@ html:not([lang=en]) .hero h1{font-size:clamp(22px,8vw,46px)}
 .hero h1 .nw{white-space:nowrap}   /* the heading may wrap, but only before «في نظام واحد» — it never runs under the picture beside it */
 .lead{font-size:clamp(16px,2vw,19px);color:#cbd5e1;max-width:620px;margin:0 0 30px}
 .cta{display:flex;gap:12px;flex-wrap:wrap}
-.note7{margin:14px 0 0;color:rgba(255,255,255,.72);font-size:14px;font-weight:500;line-height:1.8}.note7 a{color:#fff;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:4px}.note7 a:hover{text-decoration-color:currentColor}@media(max-width:600px){.note7 .sep{display:none}.note7 a{display:block;margin-top:6px}}
+.rvnote{flex-basis:100%;margin:0;font-size:13px;opacity:.85}
+.note7{margin:14px 0 0;color:rgba(255,255,255,.72);font-size:14px;font-weight:500;line-height:1.8}.note7 a{color:#fff;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:4px}.note7 a:hover{text-decoration-color:currentColor}@media(max-width:600px){.note7 .sep{display:none}.note7 a,.note7 .nb{display:block;margin-top:6px}}
 .trust{display:flex;gap:22px;flex-wrap:wrap;margin-top:34px;color:#94a3b8;font-size:14px}
 .trust span{display:inline-flex;align-items:center;gap:7px}
 .trust svg{width:18px;height:18px;color:var(--gold2)}
@@ -306,9 +308,8 @@ video{-webkit-touch-callout:none}
       <a href="modules.html" data-page="modules"><span class="ar">الأقسام</span><span class="en" lang="ur">شعبے</span></a>
       <a href="pricing.html" data-page="pricing"><span class="ar">الأسعار</span><span class="en" lang="ur">قیمتیں</span></a>
       <a href="enterprise.html" data-page="enterprise"><span class="ar">الشركات الكبرى</span><span class="en" lang="ur">Enterprise</span></a>
-      <a href="trust.html" data-page="trust"><span class="ar">الأمان</span><span class="en" lang="ur">Security</span></a>
+      <a href="security.html" data-page="security"><span class="ar">الأمان</span><span class="en" lang="ur">Security</span></a>
       <a href="../en/knowledge.html" data-page="knowledge"><span class="ar">المعرفة</span><span class="en" lang="ur">معلومات</span></a>
-      <a href="partners.html" data-page="partners"><span class="ar">للمحامين</span><span class="en" lang="ur">For lawyers</span></a>
       <a href="contact.html#contact" data-page="contact"><span class="ar">تواصل معنا</span><span class="en" lang="ur">ہم سے رابطہ کریں</span></a>
       <a class="btn gold mlogin" href="../app/"><span class="ar">دخول النظام</span><span class="en" lang="ur">سسٹم میں لاگ ان</span></a>
     </nav>
@@ -323,7 +324,7 @@ video{-webkit-touch-callout:none}
 <div class="pfoot" aria-hidden="true"><span class="ar">الرياض، المملكة العربية السعودية</span><span class="en" lang="ur">ریاض، سعودی عرب</span> | waad.erp@gmail.com | <span dir="ltr">+966 55 400 3226</span></div>
 <main id="top">
 <div class="phero"><div class="wrap"><h1><span class="ar">برنامج المنشآت المؤسِّسة</span><span class="en" lang="ur">بانی کمپنیوں کا پروگرام</span></h1><p><span class="ar">أول مسير رواتب صحيح خلال 7 أيام، وننقل بياناتك نحن. لأول 20 منشأة فقط.</span><span class="en" lang="ur">7 دن میں پہلا درست پے رول، اور آپ کا ڈیٹا ہم خود منتقل کریں گے۔ صرف پہلی 20 کمپنیوں کے لیے۔</span></p>
-  <p class="cta" style="margin-top:18px"><a class="btn gold" href="contact.html"><span class="ar">اطلب مقعدك</span><span class="en" lang="ur">اپنی جگہ محفوظ کریں</span></a> <a class="btn ghost" href="../app/?start=signup"><span class="ar">ابدأ التجربة المجانية</span><span class="en" lang="ur">مفت آزمائش شروع کریں</span></a></p></div></div>
+  <p class="cta" style="margin-top:18px"><a class="btn gold" href="contact.html"><span class="ar">اطلب مقعدك</span><span class="en" lang="ur">اپنی جگہ محفوظ کریں</span></a> <a class="btn ghost" href="../app/?start=signup"><span class="ar">اطلب تجربة</span><span class="en" lang="ur">ٹرائل کی درخواست کریں</span></a></p></div></div>
 
 <section>
   <div class="wrap">

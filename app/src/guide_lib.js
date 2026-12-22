@@ -155,7 +155,7 @@ const GUIDE = {
     { id: 'accesslog', go: '#/accesslog', t: ['سجل الوصول', 'Access log'], s: [
       ['من «الإعدادات» افتح «سجل الوصول» لتعرف من فتح ملفات الموظفين والرواتب والمرفقات ومتى.', 'Open «Access log» under Settings to see who opened employee files, payroll and attachments, and when.'],
       ['صفِّ بالفترة أو النوع أو الاسم، ونزّل النتيجة CSV عند الحاجة.', 'Filter by period, type or name, and download the result as CSV when needed.']] },
-    { id: 'zakatfac', go: '#/zakat', t: ['الزكاة والقروض وخطابات الضمان', 'Zakat, loans and guarantees'], s: [
+    { id: 'zakatfac', go: '#/tax?t=zk&s=est', t: ['الزكاة والقروض وخطابات الضمان', 'Zakat, loans and guarantees'], s: [
       ['«الزكاة التقديرية» تحسب تقديرا من دفاترك وفق اللائحة، ويمكنك تعديل أي رقم. الإقرار الرسمي يُقدَّم في بوابة الهيئة.', '«Zakat estimate» works out a guide figure from your books under the regulation, and any number can be changed. The official return is filed on the ZATCA portal.'],
       ['«القروض وخطابات الضمان» تعرض جدول الأقساط، وغطاء كل خطاب، وتنبهك قبل الاستحقاق والانتهاء.', '«Loans and guarantees» shows the instalment schedule and each guarantee\'s margin, and alerts you before due and expiry dates.']] },
     { id: 'access', img: 'mklogin', go: '#/employees', t: ['أعطِ موظفيك الدخول', 'Give your employees access'], s: [

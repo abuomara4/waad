@@ -53,6 +53,7 @@ function rpTable(title, cols, rows, href) {
 
 VIEWS['#/report'] = async page => {
   const q = new URLSearchParams(location.hash.split('?')[1] || ''), td = today();
+  if (q.get('v') === 'an' && (isHR() || isFin() || has('manager'))) return anView(page);   // «زائدة» 2026-12-22: the analytics live here (analytics.js)
   let kind = RP_KIND.some(k => k[0] === q.get('k')) ? q.get('k') : 'month', [from, to] = rpPeriod(kind === 'custom' ? 'month' : kind, td);
   if (/^\d{4}-\d{2}-\d{2}$/.test(q.get('f') || '') && /^\d{4}-\d{2}-\d{2}$/.test(q.get('t') || '')) { from = q.get('f'); to = q.get('t'); }
   const st = { kind, from, to, br: q.get('b') || '', dep: q.get('d') || '', cmp: q.get('c') === 'ly' ? 'ly' : 'prev', tab: q.get('s') || '' };
@@ -61,7 +62,7 @@ VIEWS['#/report'] = async page => {
   // 0304: a member limited to branches picks among his own (the report is of one of them, never the whole company)
   const bsc = typeof brScope === 'function' ? await brScope().catch(() => ({})) : {};
   if (bsc && bsc.limited && Array.isArray(bsc.branches)) { brs = brs.filter(b => bsc.branches.includes(b.id)); if (!st.br && brs[0]) st.br = brs[0].id; }
-  page.innerHTML = `<div class="ph2"><h1>${esc(tr('التقرير التفاعلي'))}</h1><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="rppdf">${esc(tr('طباعة / حفظ PDF'))}</button>
+  page.innerHTML = `${anRepSeg(0)}<div class="ph2"><h1>${esc(tr('التقرير التفاعلي'))}</h1><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="rppdf">${esc(tr('طباعة / حفظ PDF'))}</button>
       <button type="button" class="btn" id="rpxl">${esc(tr('Excel وصيغ أخرى'))}</button>
       <button type="button" class="btn" id="rpmail">${esc(tr('إرسال PDF لبريدي'))}</button></div></div>
     <div class="card rpctl"><div class="rpf">

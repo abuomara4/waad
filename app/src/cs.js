@@ -381,16 +381,23 @@ VIEWS['#/rma'] = async (page, arg, q) => {
 };
 
 /* ---------- service contracts ---------- */
-VIEWS['#/cscontracts'] = async page => {
+// «زائدة» 2026-12-22: one contract register: these entitlements are the «استحقاقات الخدمة» tab of «العقود والاتفاقيات» and the old
+// address lands there; an entitlement made from a contract takes its customer, title and dates (the contract is not typed twice)
+// the old address lands on that tab only when this person has it (sales); a customer-service admin without «sales» keeps the old screen here
+VIEWS['#/cscontracts'] = async (page, arg, q) => {
+  if (can('sales') && modOn('sales')) { const qs = q && q.toString ? q.toString() : ''; location.replace('#/agreements?t=ent' + (qs ? '&' + qs : '')); return; }
+  return csContractsView(page, q);
+};
+async function csContractsView(page, q) {
   const me = await csMe(); if (!me || !me.admin) return csDeny(page);
   const [cs, us, ps, sl, ags] = await Promise.all([db.get('cs_contracts', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }), db.get('cs_contract_usage', { company_id: 'eq.' + S.cid, select: 'contract_id,kind,qty' }).catch(() => []),
     db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', select: 'id,name', order: 'name' }), db.get('cs_sla_policies', { company_id: 'eq.' + S.cid, active: 'is.true', order: 'name' }).catch(() => []),
-    db.get('agreements', { company_id: 'eq.' + S.cid, select: 'id,no,title', order: 'created_at.desc', limit: 300 }).catch(() => [])]);
+    db.get('agreements', { company_id: 'eq.' + S.cid, direction: 'eq.sale', select: 'id,no,title,party_id,start_date,end_date', order: 'created_at.desc', limit: 300 }).catch(() => [])]);
   const pm = {}; ps.forEach(p => pm[p.id] = p.name);
   const used = (c, k) => us.filter(u => u.contract_id === c.id && u.kind === k).reduce((a, u) => a + n0(u.qty), 0);
   const bar = (c, k, total, label) => total == null ? '' : `<div class="small">${esc(tr(label))}: <span class="num ${used(c, k) >= total ? 'bad' : ''}">${r2(used(c, k))} / ${total}</span></div>`;
   const CST = { active: ['ساري', 'ok'], suspended: ['موقوف', 'wait'], cancelled: ['ملغى', 'bad'] };
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('عقود الخدمة'))}</h1><div class="muted">${esc(tr('عقود صيانة ودعم للعميل بعدد تذاكر أو ساعات أو زيارات ومستوى خدمة خاص، تُخصم منها كل تذكرة تُحل ووقت مسجّل وزيارة ميدانية.'))}</div></div><button class="btn pri" id="scn">+ ${esc(tr('عقد'))}</button></div>
+  page.innerHTML = `<div class="head"><div><h2 style="margin:0">${esc(tr('استحقاقات الخدمة'))}</h2><div class="muted">${esc(tr('ما يستحقه العميل في عقد الصيانة والدعم: عدد تذاكر أو ساعات أو زيارات ومستوى خدمة خاص، تُخصم منها كل تذكرة تُحل ووقت مسجّل وزيارة ميدانية. اختر العقد الأصلي فتُنقل بياناته.'))}</div></div><button class="btn pri" id="scn">+ ${esc(tr('استحقاقات'))}</button></div>
     ${tbl([{ t: 'الرقم', h: c => `<span class="num">${esc(c.no)}</span>` }, { t: 'العميل', h: c => `<span data-nt>${esc(pm[c.party_id] || '')}</span><div class="small muted" data-nt>${esc(c.name)}</div>` },
       { t: 'المدة', h: c => `<span class="num">${fdate(c.starts)} → ${c.ends ? fdate(c.ends) : '∞'}</span>` },
       { t: 'الاستهلاك', h: c => bar(c, 'ticket', c.tickets_total, 'التذاكر') + bar(c, 'hours', c.hours_total, 'الساعات') + bar(c, 'visit', c.visits_total, 'الزيارات') || '—' },
@@ -402,9 +409,13 @@ VIEWS['#/cscontracts'] = async page => {
       ${field('العقد الأصلي (العقود والاتفاقيات)', `<select name="agreement"><option value="">—</option>${ags.map(a => opt(a.id, a.no + ' · ' + a.title, c && c.agreement_id)).join('')}</select>`)}
       ${field('الحالة', `<select name="status">${Object.entries(CST).map(([k, [x]]) => opt(k, tr(x), c ? c.status : 'active')).join('')}</select>`)}${field('ملاحظات', `<textarea name="notes" rows="2" maxlength="2000">${esc(c && c.notes || '')}</textarea>`, 'wide')}</div>
       <p class="small muted">${esc(tr('اترك العدد فارغا إن لم يكن محدودا.'))}</p>`, { onOk: async f => { await db.rpc('cs_contract_save', { p_company: S.cid, p_id: c ? c.id : null, p_doc: f }); route(); } });
-  $('#scn', page).onclick = () => form(null);
+  const pull = (d, ag) => { const a = ags.find(x => x.id === ag), F = $('#mform', d); if (!a || !F) return;
+    if (a.party_id && F.party.querySelector(`option[value="${a.party_id}"]`)) F.party.value = a.party_id; if (!F.name.value) F.name.value = a.title || ''; if (a.start_date) F.starts.value = a.start_date; F.ends.value = a.end_date || ''; };
+  const newForm = ag => { const d = form(null) || $('#dlg'), sel = $('[name=agreement]', d); if (!sel) return; sel.onchange = () => pull(d, sel.value); if (ag) { sel.value = ag; pull(d, ag); } };
+  $('#scn', page).onclick = () => newForm(null);
   bindRows(page, cs, form);
-};
+  const want = q && q.get && q.get('ag'); if (want && ags.some(a => a.id === want)) newForm(want);
+}
 
 /* ---------- complaints received through an authority ---------- */
 VIEWS['#/complaints'] = async (page, arg, q) => {

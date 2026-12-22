@@ -1,6 +1,6 @@
 """Builds the public website from site/layout.html (shared head, header, footer, script) + site/pages/*.html (page bodies):
   site/index.html     home        site/modules.html   modules
-  site/trust.html     compliance + security             site/contact.html   FAQ + contact
+  site/security.html  security + Saudi rules (trust.html redirects here)   site/contact.html   FAQ + contact
   site/pricing.html   plans + prices        site/guide.html   points subscribers to the in-app guide
 The official Waad logos are inlined straight from the system's source so they stay identical."""
 import re, os, sys
@@ -36,10 +36,8 @@ PAGES = [  # page, output file, title, description
      'حلول دقيقة.. لوعد موثوق. نظام سعودي للمنشآت: الموظفون والرواتب وحماية الأجور والحسابات والفواتير الضريبية والمخزون والشؤون القانونية، بسبع لغات.'),
     ('modules', 'modules.html', 'أقسام وعد: الموارد البشرية والرواتب والمحاسبة والمخزون | وعد',
      'أقسام وعد بالتفصيل: الموارد البشرية والرواتب، المالية والمحاسبة، المبيعات والتسويق، المشتريات، المخزون، والمشاريع.'),
-    ('trust', 'trust.html', 'التوافق مع نظام العمل وزاتكا وحماية البيانات | وعد',
-     'كيف يحسب وعد نظام العمل ونطاقات وضريبة القيمة المضافة والتأمينات وحماية الأجور والتأمين الطبي، وكيف يحمي بيانات كل منشأة.'),
     ('pricing', 'pricing.html', 'باقات وعد وأسعارها: أساس ونمو وريادة ومؤسسات | وعد',
-     'باقات وعد الثلاث: أساس ونمو وريادة. اشتراك سنوي يُدفع مقدما بسعر 10 أشهر أو على أقساط شهرية، مع تجربة مجانية 14 يوما.'),
+     'باقات وعد الثلاث: أساس ونمو وريادة. اشتراك سنوي يُدفع مرة واحدة بسعر 10 أشهر أو شهريا على 12 شهرا، مع تجربة مجانية 14 يوما.'),
     ('one-system', 'one-system.html', 'نظام واحد بدل ثلاثة: احسب ما توفره مع وعد | وعد',
      'احسب ما تدفعه اليوم على أنظمة الموارد البشرية والمحاسبة والمخزون المنفصلة، وقارنه بسعر وعد لعدد موظفيك: نظام سعودي واحد بلا نقل يدوي.'),
     ('founding', 'founding.html', 'برنامج المنشآت المؤسِّسة | وعد',
@@ -49,7 +47,7 @@ PAGES = [  # page, output file, title, description
     ('guide', 'guide.html', 'دليل الاستخدام | وعد',
      'كيف يستخدم الموظف والمدير وإدارة المنشأة نظام وعد: الدخول، الحضور، طلب الإجازة، قسيمة الراتب، الاعتمادات، بخطوات قصيرة وصور توضيحية.'),
     ('security', 'security.html', 'وثيقة الأمان وحماية البيانات | وعد',
-     'كيف يحمي وعد بيانات منشأتك: مكان التخزين، عزل كل منشأة، الصلاحيات، الدخول، ما يراه فريق وعد، السجلات، النسخ الاحتياطي، وحقوقك في بياناتك.'),
+     'كيف يحمي وعد بيانات منشأتك: مكان التخزين، عزل كل منشأة، الصلاحيات، الدخول، ما يراه فريق وعد، السجلات، النسخ الاحتياطي، وحقوقك في بياناتك، والأنظمة السعودية التي يحسبها.'),
     ('procurement', 'procurement.html', 'حزمة المشتريات وتقنية المعلومات | وعد',
      'ما تطلبه لجنة المشتريات وتقنية المعلومات قبل اعتماد وعد: مركز البيانات ومزوّده، وإجابات استبيان الأمان، والوثائق المتاحة.'),
     ('disclosure', 'disclosure.html', 'الإبلاغ عن ثغرة أمنية | وعد',
@@ -66,6 +64,9 @@ PAGES = [  # page, output file, title, description
 # «من وراء وعد» (the owner's draft site/pages/about.html: vision, mission and values word for word, including «أمان البيانات محليا» and the
 # value «السيادة والأمان»), Arabic + English
 ABOUT = [('about', 'about.html', 'من وراء وعد | وعد', 'وعد نظام سعودي أسسه مختص في الموارد البشرية في الرياض، ليجمع الموارد البشرية والرواتب والحسابات والفوترة في نظام واحد.')]
+# pages built but kept out of the sitemap, llms.txt and search (noindex) and not linked from other pages: the founding-companies
+# programme waits for a start date (owner 2026-12-22)
+HIDDEN = {'founding.html'}
 PAGES += ABOUT   # published 2026-12-17 (owner); the «السيادة والأمان» value switches from the pre-launch wording to the present with data_in_ksa
 
 # «دليل الاستخدام» is for subscribers: it lives inside the system (#/guide, by role, after signing in). The website page only
@@ -129,7 +130,6 @@ EN_TITLES = {   # the main pages: what people search for in English
     'pricing.html': 'Waad pricing: Asas, Numow, Riyada and Enterprise plans',
     'enterprise.html': 'Waad for large companies: legal, governance and IT',
     'one-system.html': 'One system instead of three: what you save with Waad',
-    'trust.html': 'Saudi Labor Law, ZATCA and data protection | Waad',
     'contact.html': 'Waad FAQ and contact',
     'tools.html': 'Free Saudi HR and payroll calculators | Waad',
     'partners.html': 'Join Waad as a partner law firm',
@@ -221,10 +221,12 @@ for page, out, title, desc in PAGES:
                .replace('__TS_KEY__', TURNSTILE_SITE_KEY).replace('__CSP_SCRIPT__', ' ' + TS if page == 'partners' else '').replace('__CSP_FRAME__', TS if page == 'partners' else "'none'")
                .replace('__XL_ALTS__', xl_alts(out)).replace('__LANG_OPTS__', lang_opts(out, cur)))
     t = fill(layout, title, desc, url, en_url)
+    hide = lambda x: x.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">', 1) if out in HIDDEN else x
+    t = hide(t)
     assert not re.search(r'__[A-Z]+__', t), out   # every placeholder filled
     open(os.path.join(D, out), 'w', encoding='utf-8').write(abs_app(t))
     # the English version (SEO 2026-12-11): the same page in English under /en/, its own title and description, linked both ways
-    te = en_page(fill(layout, en_title(body, title, out), en_desc(body, desc), en_url, url, 'en').replace('<html lang="ar" dir="rtl" data-pl="ar"', '<html lang="en" dir="ltr" data-pl="en"'))
+    te = hide(en_page(fill(layout, en_title(body, title, out), en_desc(body, desc), en_url, url, 'en').replace('<html lang="ar" dir="rtl" data-pl="ar"', '<html lang="en" dir="ltr" data-pl="en"')))
     os.makedirs(os.path.join(D, 'en'), exist_ok=True)
     open(os.path.join(D, 'en', out), 'w', encoding='utf-8').write(abs_app(te))
     print('built site/%s + en/%s' % (out, out), len(t.encode()), 'bytes')
@@ -237,10 +239,25 @@ for page, out, title, desc in PAGES:
             # its own title and description: the translated heading and lead of the page
             h = re.search(r'<h1[^>]*>.*?<span class="en" lang="%s">(.*?)</span>' % code, tx, re.S)
             if h: tx = re.sub(r'<title>.*?</title>', lambda m: '<title>%s | Waad</title>' % _h.escape(_en_text(h.group(1))), tx, 1, re.S)
-            tx = xl_page(tx, code)
+            tx = hide(xl_page(tx, code))
             assert not re.search(r'__[A-Z_]+__', tx), (code, out)
             os.makedirs(os.path.join(D, code), exist_ok=True)
             open(os.path.join(D, code, out), 'w', encoding='utf-8').write(abs_app(tx))
+
+# «الأمان» (owner 2026-12-22): the short compliance-and-security page (trust.html) became the full security document; its «Saudi rules»
+# section moved there. The old address (and its en/ and five-language copies) redirects, keeping the #section; not in the sitemap.
+REDIRECTS = {'trust.html': 'security.html'}
+def redirect_page(old, new, prefix=''):
+    canon = BASE + prefix + new
+    return ('<!doctype html>\n<html lang="ar" dir="rtl">\n<head>\n<meta charset="utf-8">\n<meta name="robots" content="noindex">\n'
+            '<title>وثيقة الأمان وحماية البيانات | وعد · Waad</title>\n<link rel="canonical" href="%s">\n'
+            '<meta http-equiv="refresh" content="0; url=%s">\n<script>location.replace(%r + location.search + location.hash);</script>\n</head>\n'
+            '<body><h1><a href="%s">وثيقة الأمان وحماية البيانات · Security and data protection</a></h1></body>\n</html>\n') % (canon, new, new, new)
+for _old, _new in REDIRECTS.items():
+    for _dir in [''] + ['en'] + [c for c, _, _ in XL_LANGS]:
+        os.makedirs(os.path.join(D, _dir or '.'), exist_ok=True)
+        open(os.path.join(D, _dir, _old), 'w', encoding='utf-8').write(redirect_page(_old, _new, _dir + '/' if _dir else ''))
+print('built redirects', sorted(REDIRECTS))
 
 # search engines: one sitemap of the public pages (canonical GitHub Pages URLs). robots.txt only takes effect where
 # site/ is the domain root (Cloudflare Pages); on github.io the root belongs to another repo, so submit the sitemap
@@ -248,15 +265,15 @@ for page, out, title, desc in PAGES:
 import datetime as _dt
 sys.path.insert(0, os.path.join(D, 'kb')); import changelog as _cl
 LASTMOD = _dt.datetime.strptime(_cl.RELEASES[0][1], '%d %B %Y').date().isoformat()   # the latest release: fixed per release, same on every machine
-urls = ''.join('  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (BASE if out == 'index.html' else BASE + out, LASTMOD, BASE + 'en/' + ('' if out == 'index.html' else out), LASTMOD) for _, out, _, _ in PAGES)
-urls += ''.join('  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (lang_urls(out)[c], LASTMOD) for _, out, _, _ in PAGES if out in XL_PAGES for c, _, _ in XL_LANGS)   # the five more languages
+urls = ''.join('  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (BASE if out == 'index.html' else BASE + out, LASTMOD, BASE + 'en/' + ('' if out == 'index.html' else out), LASTMOD) for _, out, _, _ in PAGES if out not in HIDDEN)
+urls += ''.join('  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (lang_urls(out)[c], LASTMOD) for _, out, _, _ in PAGES if out in XL_PAGES and out not in HIDDEN for c, _, _ in XL_LANGS)   # the five more languages
 open(os.path.join(D, 'sitemap.xml'), 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + '</urlset>\n')
 open(os.path.join(D, 'robots.txt'), 'w', encoding='utf-8').write('User-agent: *\nDisallow: /app/\nDisallow: /admin/\nSitemap: %ssitemap.xml\n' % BASE)
 print('built site/sitemap.xml + site/robots.txt')
 
 # llms.txt (llmstxt.org): a plain summary of the site and its main pages for AI assistants and answer engines. Like robots.txt
 # it is read at the domain root (the own domain later); built from PAGES so it never drifts.
-_main = ['index.html', 'modules.html', 'enterprise.html', 'pricing.html', 'one-system.html', 'trust.html', 'security.html', 'procurement.html', 'partners.html', 'contact.html']
+_main = ['index.html', 'modules.html', 'enterprise.html', 'pricing.html', 'one-system.html', 'security.html', 'procurement.html', 'partners.html', 'contact.html']
 _by = {out: (t, d) for _, out, t, d in PAGES}
 _guides = [out for _, out, _, _ in PAGES if out.startswith('blog-')]
 llms = ['# وعد · Waad', '',

@@ -154,3 +154,18 @@ async function crmDupesDlg() {
     : `<div class="empty">${esc(tr('لا توجد فرص مكررة'))}</div>`, { ok: null, wide: true });
   $$('[data-mg]', d).forEach(b => b.onclick = async () => { const [i, j] = b.dataset.mg.split(':').map(Number); try { await busy(b, () => db.rpc('crm_merge', { p_keep: g[i].leads[0].id, p_dup: g[i].leads[j].id })); toast(tr('دُمجت')); d.close(); route(); } catch (e) { toast(e.message); } });
 }
+
+// «زائدة» 2026-12-22 (0311): the parts the company uses, so the menu hides the others (owner/admin; the pages still open by address)
+const USES_T = { pos: ['نستخدم نقطة البيع', 'الكاشير والعروض والكوبونات وبطاقات الهدايا وشاشات المطعم. دونها تختفي من القائمة ولا تُحذف بياناتها.'],
+  cs: ['نستخدم خدمة العملاء', 'التذاكر والخدمة الميدانية وقاعدة المعرفة والإرجاع والشكاوى ورضا العملاء. دونها تختفي من القائمة إلا لفريق الدعم.'],
+  mfg: ['نصنّع منتجاتنا', 'قوائم المكونات وأوامر الإنتاج وجدول الإنتاج ومراكز العمل. دونها تختفي من قائمة المخزون.'] };
+function usesCard(ks, extra, bid = 'usess') {
+  const own = has('owner', 'admin');
+  return `<div class="card" id="usesc"><h2>${esc(tr('ما تستخدمه منشأتك'))}</h2>${ks.map(k => `<label class="row" style="gap:8px;align-items:flex-start;margin:0 0 10px;flex-wrap:nowrap"><input type="checkbox" data-uses="${k}" style="width:auto;margin-top:5px" ${usesOn(k) ? 'checked' : ''} ${own ? '' : 'disabled'}><span><b>${esc(tr(USES_T[k][0]))}</b><br><span class="small muted">${esc(tr(USES_T[k][1]))}</span></span></label>`).join('')}
+    ${extra || ''}${own ? `<button type="button" class="btn" id="${bid}">${esc(tr('حفظ'))}</button>` : `<p class="small muted">${esc(tr('يغيّرها المالك أو الإدارة.'))}</p>`}</div>`;
+}
+function usesBind(page, more, bid = 'usess') {
+  const b = $('#' + bid, page); if (!b) return;
+  b.onclick = () => busy(b, async () => { try { const row = {}; $$('[data-uses]', page).forEach(c => row['uses_' + c.dataset.uses] = c.checked); Object.assign(row, more ? more() : {});
+    await db.upd('companies', { id: 'eq.' + S.cid }, row); await loadContext(); toast(tr('تم الحفظ')); route(); } catch (e) { toast(e.message); } });
+}

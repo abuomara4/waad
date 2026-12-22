@@ -8,6 +8,10 @@ VIEWS['#/tools'] = async page => {
     <div class="tl">${TOOLS_HTML}</div>`;
   window.WAAD_XT = (a, e) => (XL ? xT(a, e) : e);
   toolsMount();
+  // «زائدة» 2026-12-22: an employee without a department role sees the HR calculators only (end of service, net salary, leave…)
+  if (plainEmp() && !(S.perms && S.perms.size)) { page.querySelectorAll('.tl [data-dpick]:not([data-dpick="hr"]), .tl [data-tool]:not([data-dept="hr"])').forEach(b => b.remove());
+    const nv = page.querySelector('.tl .tdepts'); if (nv) nv.hidden = true;
+    const h = page.querySelector('.head .muted'); if (h) h.textContent = tr('حاسبات الموارد البشرية بنفس قواعد الحساب في وعد: نهاية الخدمة والراتب والإجازات وغيرها. لا يُحفظ شيء.'); }
   // a worker's language: each English half of an ar/en pair shows the translation of its Arabic half (also for parts the calculators redraw)
   if (XL) { const fix = () => { page.querySelectorAll('.tl .ar + .en').forEach(e => { const w = xlS(e.previousElementSibling.textContent.trim()); if (w && e.textContent !== w) { e.textContent = w; e.dir = xlDir(); } });
       // the choices of a list («Arabic · English» in the markup, the calculators keep the Arabic half in data-ar): the trial found them in English

@@ -277,7 +277,7 @@ LEGAL_TABS2.calendar = async (box, ctx, q) => {
         <span class="badge ${x.kind === 'obligation' ? 'wait' : ''}">${esc(tr(LCAL[x.kind] || x.kind))}</span><b>${esc(x.title || '')}</b>${x.sub ? `<span class="muted">${esc(x.sub)}</span>` : ''}${x.owner ? `<span class="muted">· ${esc(x.owner)}</span>` : ''}${x.late ? ` <span class="badge bad">${esc(tr('متأخر'))}</span>` : ''}</div>`).join('')}`).join('')
       || `<p class="muted">${esc(tr('لا مواعيد في هذه الفترة'))}</p>`}</div>
     <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2>${esc(tr('الالتزامات النظامية الدورية'))} <span class="badge num">${open.length}</span></h2><button class="btn pri" id="lobn">${esc(tr('+ التزام'))}</button></div>
-      <p class="muted small" style="margin-top:0">${esc(tr('تجديد التراخيص والإيداعات والعلامات وتحديث البيانات لدى الجهات: بمسؤول وتكرار وتذكير متدرج، ويُغلق الالتزام بدليل الإنجاز.'))}</p>
+      <p class="muted small" style="margin-top:0">${esc(tr('تجديد التراخيص والإيداعات والعلامات وتحديث البيانات لدى الجهات: بمسؤول وتكرار وتذكير متدرج، ويُغلق الالتزام بدليل الإنجاز.'))} ${esc(tr('السجل التجاري والرخص التي لها مستند تُسجَّل في «مستندات المنشأة» وتظهر في التقويم أعلاه تلقائيا، فلا تكررها هنا.'))} <a href="#/companydocs">${esc(tr('مستندات المنشأة'))}</a></p>
       ${tbl([{ t: 'الالتزام', h: o => `<b>${esc(o.title)}</b><div class="small muted">${esc(tr(LOB_CAT[o.category]))}${o.authority ? ' · ' + esc(o.authority) : ''}</div>` }, { t: 'الموعد', h: o => fdate(o.due_on) + lgLate(o.due_on) },
         { t: 'المسؤول', h: o => esc(o.owner_name || '—') }, { t: 'التكرار', h: o => o.every_months ? esc(tr('كل')) + ` <span class="num">${o.every_months}</span> ` + esc(tr('شهر')) : '—' }], open, { onRow: true, empty: 'لا توجد التزامات' })}
       ${done.length ? `<h3>${esc(tr('آخر ما أُنجز'))}</h3>${tbl([{ t: 'الالتزام', h: o => esc(o.title) }, { t: 'أُنجز في', h: o => fdate(o.done_on) }, { t: 'الدليل', h: o => esc(o.done_note || '—') }], done, { onRow: true, search: false })}` : ''}</div>`;
@@ -286,18 +286,24 @@ LEGAL_TABS2.calendar = async (box, ctx, q) => {
 
 /* ---------- 4. legal entities ---------- */
 LEGAL_TABS2.entities = async box => {
-  const es = await db.get('legal_entities', { company_id: 'eq.' + S.cid, order: 'is_self.desc,name' });
+  // «زائدة» 2026-12-22: the company's own commercial register dates live in «مستندات المنشأة» (one record, one reminder); the entity of
+  // the company itself shows them from there. Other entities (subsidiaries, sister companies) keep their own dates here.
+  const [es, crd] = await Promise.all([db.get('legal_entities', { company_id: 'eq.' + S.cid, order: 'is_self.desc,name' }),
+    db.get('company_documents', { company_id: 'eq.' + S.cid, doc_type: 'eq.cr', branch_id: 'is.null', order: 'expiry_date.desc.nullslast', limit: 1, select: 'doc_no,issue_date,expiry_date' }).catch(() => [])]);
+  const cr0 = crd[0] || null;
   const form = e => { const self = e ? e.is_self : !es.some(x => x.is_self); const c = S.company || {};
     const d = dlg(e ? e.name : tr('كيان جديد'), `<div class="fg">${field('اسم الكيان', inp('name', e ? e.name : self ? c.name || '' : '', 'maxlength="200" required'), 'wide')}
       <label class="row small" style="gap:6px"><input type="checkbox" name="self" style="width:auto" ${self ? 'checked' : ''}> ${esc(tr('هذه المنشأة نفسها'))}</label>
       ${field('الشكل النظامي', lgSel('form', LE_FORM, e ? e.legal_form : 'llc'))}${field('الحالة', lgSel('st', LE_ST, e ? e.status : 'active'))}
       ${field('السجل التجاري', inp('cr', e ? e.cr_no || '' : self ? c.cr_no || '' : '', 'maxlength="30" dir="ltr"'))}${field('الرقم الموحد', inp('un', e ? e.unified_no || '' : '', 'maxlength="30" dir="ltr"'))}
-      ${field('تاريخ إصدار السجل', lgDate('cri', e ? e.cr_issued_on : ''))}${field('تاريخ انتهاء السجل', lgDate('cre', e ? e.cr_expires_on : ''))}${field('تاريخ التأسيس', lgDate('inc', e ? e.incorporated_on : ''))}
+      ${self ? `<div class="wide small note">${esc(tr('تاريخا إصدار السجل التجاري للمنشأة وانتهائه في «مستندات المنشأة»، ومنها التنبيه'))}: ${cr0 ? `${fdate(cr0.issue_date)} → <b>${fdate(cr0.expiry_date)}</b>` : esc(tr('لم يُسجل بعد'))} · <a href="#/companydocs">${esc(tr('مستندات المنشأة'))}</a></div>`
+        : field('تاريخ إصدار السجل', lgDate('cri', e ? e.cr_issued_on : '')) + field('تاريخ انتهاء السجل', lgDate('cre', e ? e.cr_expires_on : ''))}${field('تاريخ التأسيس', lgDate('inc', e ? e.incorporated_on : ''))}
       ${field('رأس المال', inp('cap', e ? e.capital || '' : '', 'type="number" min="0" step="0.01"'))}${field('رأس المال المدفوع', inp('paid', e ? e.paid_capital || '' : '', 'type="number" min="0" step="0.01"'))}${field('عدد الحصص أو الأسهم', inp('sh', e ? e.shares_count || '' : '', 'type="number" min="1" step="1"'))}
       ${field('الدولة', inp('ctry', e ? e.country : 'SA', 'maxlength="60"'))}${field('العنوان المسجل', inp('addr', e ? e.address || '' : '', 'maxlength="300"'), 'wide')}${field('ملاحظات', lgTxt('notes', e ? e.notes : '', 2), 'wide')}
       ${e ? `<div class="wide" id="lepeople"></div><div class="wide" id="leev"></div>${e.is_self ? '<div class="wide" id="lebr"></div>' : ''}<div class="wide" id="lefiles"></div>` : ''}</div>`,
     async f => { const row = { name: f.name.trim(), is_self: !!f.self, legal_form: f.form, status: f.st, cr_no: blank(f.cr), unified_no: blank(f.un), cr_issued_on: blank(f.cri), cr_expires_on: blank(f.cre), incorporated_on: blank(f.inc),
         capital: blank(f.cap), paid_capital: blank(f.paid), shares_count: blank(f.sh), country: f.ctry || 'SA', address: blank(f.addr), notes: blank(f.notes) };
+      if (self) { delete row.cr_issued_on; delete row.cr_expires_on; }   // kept in «مستندات المنشأة»
       if (e) await db.upd('legal_entities', { id: 'eq.' + e.id }, row); else await db.ins('legal_entities', Object.assign(row, { company_id: S.cid })); }, { wide: true });
     if (e) { entityPeople($('#lepeople', d), e); entityEvents($('#leev', d), e); legalFiles($('#lefiles', d), 'entity', e.id, { del: true });
       if ($('#lebr', d)) db.get('branches', { company_id: 'eq.' + S.cid, select: 'code,name,city,cr_sub', order: 'code' }).then(bs => { $('#lebr', d).innerHTML = `<h3 style="margin-bottom:4px">${esc(tr('الفروع وسجلاتها'))}</h3>`
@@ -563,6 +569,8 @@ async function myLegalExtras(page) {
 
 /* ---------- the bell ---------- */
 async function legalNotifs(add, safe) {
+  // «زائدة» 2026-12-22: below «ريادة» the partner law firms' link (core.js, «الإعدادات») shows once Waad has approved at least one firm
+  if (S.cid && !tierOn('riyada') && legalR() && S.lawFirmsN == null) { const lf = await safe(db.rpc('law_firms_list')); S.lawFirmsN = (lf || []).length; if (S.lawFirmsN && typeof drawNav === 'function' && $('#nav')) drawNav(); }
   if (!S.cid || !tierOn('riyada')) return;
   if (S.emp) { const hn = await safe(db.get('legal_hold_notices', { employee_id: 'eq.' + S.emp, acknowledged_at: 'is.null', released_at: 'is.null', select: 'id' }));
     if (hn && hn.length) add(tr('إشعار حفظ قانوني بانتظار اطلاعك'), '#/mylegal', { hot: 1 }); }

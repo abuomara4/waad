@@ -145,7 +145,7 @@ async function supFile(page, p) {
   const im = {}; items.forEach(i => im[i.id] = i); const td = today();
   const card = document.createElement('div'); card.className = 'card';
   card.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><h2>${esc(tr('ملف المورد'))} ${supBadge(p.sup_status)}</h2>
-      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" id="sfcl">${esc(tr('التصنيف والمحتوى المحلي'))}</button><button class="btn sm" id="sfst">${esc(tr('الحالة'))}</button><button class="btn sm" id="sfpl">${esc(tr('رابط بوابة المورد'))}</button></div></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" id="sfrec">${esc(tr('التقييم والمخاطر والتقنية'))}</button><button class="btn sm" id="sfcl">${esc(tr('التصنيف والمحتوى المحلي'))}</button><button class="btn sm" id="sfst">${esc(tr('الحالة'))}</button><button class="btn sm" id="sfpl">${esc(tr('رابط بوابة المورد'))}</button></div></div>
     ${p.sup_status_reason ? `<p class="small">${esc(p.sup_status_reason)}</p>` : ''}
     <dl class="kv"><dt>${esc(tr('حجم المنشأة'))}</dt><dd>${esc(p.size_class ? tr(SUP_SIZE[p.size_class]) : '—')}</dd><dt>${esc(tr('محلي أو أجنبي'))}</dt><dd>${esc(tr(!p.country || p.country === 'SA' ? 'محلي' : 'أجنبي'))}</dd>
       <dt>${esc(tr('نسبة المحتوى المحلي'))}</dt><dd>${p.local_content_pct != null ? `<span class="num">${p.local_content_pct}%</span>` : '—'}${p.lc_cert_expiry ? ` <span class="small muted">${esc(tr('الشهادة حتى'))} ${fdate(p.lc_cert_expiry)}</span>` : ''}</dd>
@@ -161,6 +161,7 @@ async function supFile(page, p) {
     <h3>${esc(tr('سجل الحساب البنكي'))}</h3>${tbl([{ t: 'التاريخ', h: h => fdate(h.requested_at) }, { t: 'إلى', h: h => `<span class="num" dir="ltr">${esc(ibanMask(h.new_iban))}</span>` }, { t: 'المصدر', h: h => esc(tr(IBAN_SRC[h.source] || h.source)) },
       { t: 'الحالة', h: h => `<span class="badge ${(IBAN_ST[h.status] || [])[1]}">${esc(tr((IBAN_ST[h.status] || [h.status])[0]))}</span>` }], hist, { empty: 'لا يوجد سجل', search: false })}`;
   page.appendChild(card);
+  $('#sfrec', card).onclick = () => supRecords(p).catch(e => toast(e.message));   // «زائدة» 2026-12-22
   $$('[data-sf]', card).forEach(a => a.onclick = e => { e.preventDefault(); openAttachment(a.dataset.sf, 'supplier_files'); });
   $$('[data-sfd]', card).forEach(b => b.onclick = async () => { if (!await confirmBox(tr('حذف المستند'), tr('يُحذف المستند من ملف المورد. متابعة؟'), 'حذف')) return; await db.del('supplier_files', { id: 'eq.' + b.dataset.sfd }); route(); });
   $('#sfadd', card).onclick = () => { const d = modal(tr('مستند المورد'), `<div class="fg">${field('النوع', `<select name="kind">${Object.entries(SUP_DOCS).filter(([k]) => k !== 'tender').map(([k, v]) => opt(k, tr(v))).join('')}</select>`)}${field('الرقم', inp('no', '', 'maxlength="60"'))}
@@ -408,22 +409,13 @@ async function rtsOpen(r) {
 /* ---------- item suppliers, lead times and the reorder plan ---------- */
 VIEWS['#/itemsup'] = async (page, arg) => {
   if (!can('purch') && !can('stock')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
-  const tab = arg === 'list' ? 'list' : 'plan';
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('مهل التوريد وخطة إعادة الطلب'))}</h1><div class="muted">${esc(tr('لكل صنف مورده المفضّل ومهلة توريده وحده الأدنى للطلب وعبوته؛ ومنها نقطة إعادة الطلب وتاريخ الطلب والكمية الاقتصادية.'))}</div></div></div>
-    ${pxTabs('#/itemsup', [['plan', 'خطة إعادة الطلب'], ['list', 'موردو الأصناف']], tab)}<div id="isb"></div>`;
+  // «زائدة» 2026-12-22: the reorder plan (one suggested quantity with its method) is «إعادة الطلب» (#/reorder); this page keeps the item's suppliers
+  if (arg === 'plan') { location.replace('#/reorder'); return; }
+  const tab = 'list';
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('موردو الأصناف ومهل التوريد'))}</h1><div class="muted">${esc(tr('لكل صنف مورده المفضّل ومهلة توريده وحده الأدنى للطلب وعبوته؛ ومنها تحسب «إعادة الطلب» نقطة الطلب وتاريخه والكمية المقترحة.'))}</div></div><a class="btn" href="#/reorder">${esc(tr('إعادة الطلب'))}</a></div><div id="isb"></div>`;
   const box = $('#isb', page);
   const [items, sups] = await Promise.all([db.get('items', Object.assign(C(), { type: 'eq.stock', order: 'code', select: 'id,code,name,unit,active,purchase_price' })), db.get('parties', Object.assign(C(), { kind: 'eq.supplier', order: 'name', select: 'id,name,active' })).catch(() => [])]);
   const im = {}, pm = {}; items.forEach(i => im[i.id] = i); sups.forEach(p => pm[p.id] = p);
-  if (tab === 'plan') {
-    const rows = await db.rpc('reorder_plan', { p_company: S.cid }), st = { now: ['اطلب الآن', 'bad'], soon: ['خلال أسبوع', 'wait'], ok: ['كافٍ', 'ok'] };
-    box.innerHTML = `<p class="muted small">${esc(tr('الاستهلاك اليومي = متوسط الصرف خلال 90 يوما. نقطة إعادة الطلب = الاستهلاك اليومي × مهلة التوريد + حد إعادة الطلب (مخزون أمان). الكمية الاقتصادية = √(2 × الطلب السنوي × تكلفة الطلبية ÷ تكلفة الاحتفاظ السنوية للوحدة)، ثم تُقرَّب للحد الأدنى والعبوة. تكلفة الطلبية ونسبة الاحتفاظ من «مصفوفة الاعتماد والإعدادات».'))}</p>
-      ${tbl([{ t: 'الصنف', h: x => esc(x.code + ' · ' + x.name) }, { t: 'المتوفر', r: 1, h: x => qtyTxt(x.on_hand) }, { t: 'تحت الطلب', r: 1, h: x => qtyTxt(x.on_order) }, { t: 'يوميا', r: 1, h: x => qtyTxt(x.daily) },
-        { t: 'المورد', h: x => esc((pm[x.supplier] || {}).name || '—') }, { t: 'المهلة', r: 1, h: x => x.lead == null ? '—' : `<span class="num">${x.lead}</span>${x.lead_src === 'measured' ? ` <span class="small muted">${esc(tr('فعلي'))}</span>` : ''}` },
-        { t: 'نقطة إعادة الطلب', r: 1, h: x => qtyTxt(x.rop) }, { t: 'الكمية الاقتصادية', r: 1, h: x => x.eoq == null ? '—' : qtyTxt(x.eoq) }, { t: 'اطلب قبل', h: x => x.order_by ? `<span class="num">${fdate(x.order_by)}</span>` : '—' },
-        { t: 'الكمية المقترحة', r: 1, h: x => x.qty == null ? '—' : qtyTxt(x.qty) }, { t: '', h: x => `<span class="badge ${st[x.status][1]}">${esc(tr(st[x.status][0]))}</span>` + (x.status !== 'ok' && can('purch') && x.qty ? ` <a class="btn sm pri" href="#/porders/new?items=${x.item}:${x.qty}:${x.price ?? ''}${x.supplier ? '&sup=' + x.supplier : ''}">${esc(tr('أمر شراء'))}</a>` : '') }],
-        rows, { empty: 'لا توجد أصناف مخزنية لها حد إعادة طلب أو حركة صرف' })}`;
-    return;
-  }
   const rows = await db.get('item_suppliers', Object.assign(C(), { order: 'item_id' }));
   box.innerHTML = `${can('purch') ? `<div class="row" style="margin-bottom:10px"><button class="btn pri" id="isn">+ ${esc(tr('مورد لصنف'))}</button></div>` : ''}
     ${tbl([{ t: 'الصنف', h: x => esc(((im[x.item_id] || {}).code || '') + ' · ' + ((im[x.item_id] || {}).name || '')) + (x.preferred ? ` <span class="badge ok">${esc(tr('المفضّل'))}</span>` : '') }, { t: 'المورد', h: x => esc((pm[x.party_id] || {}).name || '') },
@@ -508,10 +500,21 @@ const PX_CATS = [['تقنية المعلومات', 'Information technology', '43
   ['المواد الخام', 'Raw materials', '', false], ['الأصول الرأسمالية', 'Capital assets', '', true]];
 VIEWS['#/purchmatrix'] = async (page, arg) => {
   if (!can('purch') && !has('owner', 'admin', 'finance')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
-  const tab = ['rules', 'cats', 'owners', 'settings'].includes(arg) ? arg : 'rules', mgr = has('owner', 'admin', 'finance');
+  const tab = ['limits', 'rules', 'cats', 'owners', 'settings'].includes(arg) ? arg : 'limits', mgr = has('owner', 'admin', 'finance');
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('مصفوفة اعتماد المشتريات والإعدادات'))}</h1><div class="muted">${esc(tr('اعتماد أوامر الشراء حسب فئة الإنفاق ومركز التكلفة والقسم والمبلغ، فوق حد الاعتماد بالمبلغ.'))}</div></div></div>
-    ${pxTabs('#/purchmatrix', [['rules', 'قواعد الاعتماد'], ['cats', 'فئات الإنفاق'], ['owners', 'ملاك ميزانيات مراكز التكلفة'], ['settings', 'إعدادات المشتريات']], tab)}<div id="pmb"></div>`;
+    ${pxTabs('#/purchmatrix', [['limits', 'حدود الاعتماد بالمبلغ'], ['rules', 'قواعد الاعتماد'], ['cats', 'فئات الإنفاق'], ['owners', 'ملاك ميزانيات مراكز التكلفة'], ['settings', 'إعدادات المشتريات']], tab)}<div id="pmb"></div>`;
   const box = $('#pmb', page);
+  // «زائدة» 2026-12-22: one place for every purchase approval setting: the amount limits (were a dialog in «اعتماد المشتريات») come first here
+  if (tab === 'limits') { const c = S.company || {}, own = has('owner', 'admin'), dis = own ? '' : 'disabled';
+    box.innerHTML = `<form id="plf" class="card"><div class="fg">${field('أمر الشراء يحتاج اعتمادا إذا تجاوز (فارغ = لا يحتاج)', inp('po', c.po_approve_above ?? '', `type="number" min="0" step="0.01" ${dis}`))}
+        ${field('فاتورة المورد تحتاج اعتمادا إذا تجاوزت (فارغ = لا تحتاج)', inp('bill', c.bill_approve_above ?? '', `type="number" min="0" step="0.01" ${dis}`))}
+        ${field('اجمع أوامر المورد الواحد خلال (أيام، فارغ = لا تجميع)', inp('split', c.po_split_days ?? '', `type="number" min="1" max="31" step="1" ${dis}`))}</div>
+      <p class="muted small">${esc(tr('مع التجميع: إذا تجاوز مجموع أوامر المورد نفسه غير المعتمدة خلال هذه الأيام الحد، احتاج الأمر الجديد اعتمادا، حتى لا يُجزّأ الشراء تحت الحد.'))}</p>
+      <p class="muted small">${esc(tr('الفاتورة الناتجة عن أمر شراء معتمد لا تحتاج اعتمادا جديدا ما دامت في حدود قيمته. لا يعتمد أحد مستندا أنشأه بنفسه إلا المالك. فوق الحد تنطبق «قواعد الاعتماد» بالفئة ومركز التكلفة والقسم، وكل ما ينتظر يظهر في صندوق واحد: «اعتماد المشتريات».'))}</p>
+      ${own ? `<button class="btn pri" id="plfs">${esc(tr('حفظ'))}</button>` : `<p class="small muted">${esc(tr('يغيّرها المالك أو الإدارة.'))}</p>`}</form>`;
+    if (own) $('#plf', box).onsubmit = e => { e.preventDefault(); const f = formData(e.target); busy($('#plfs', box), async () => { try {
+      await db.rpc('purchase_limits_set', { p_company: S.cid, p_po: f.po === '' ? null : +f.po, p_bill: f.bill === '' ? null : +f.bill, p_split_days: f.split === '' ? 0 : +f.split }); await loadContext(); toast(tr('تم الحفظ')); route(); } catch (er) { toast(er.message); } }); };
+    return; }
   const [cats, ccs, deps, people, rules, cfg] = await Promise.all([db.get('spend_categories', Object.assign(C(), { order: 'name' })).catch(() => []), db.get('cost_centers', Object.assign(C(), { order: 'code' })).catch(() => []),
     db.get('departments', Object.assign(C(), { order: 'name', select: 'id,name' })).catch(() => []), can('purch') ? db.rpc('tender_people', { p_company: S.cid }).catch(() => []) : [],
     db.get('purch_appr_rules', Object.assign(C(), { order: 'min_amount' })).catch(() => []), db.get('purch_settings', C()).then(r => r[0] || {}).catch(() => ({}))]);
@@ -686,4 +689,29 @@ async function purchNotifs(add, safe) {
   if (a.late) add(a.late + ' ' + tr('بنود توريد متأخرة عن موعدها'), '#/expedite', { hot: 1 });
   if (a.tender) add(a.tender + ' ' + tr('مناقصات بانتظار تقييمك الفني'), '#/committee', { hot: 1 });
   if (a.steps) { NAVC.pappr = a.steps; add(a.steps + ' ' + tr('مستندات شراء بانتظار اعتمادك'), '#/purchappr', { hot: 1 }); }
+}
+
+/* ---------- «زائدة» 2026-12-22: one supplier file ---------- */
+// The supplier's four records (qualification and status, the scorecard, the governance risk assessment, the IT vendor record) as tabs
+// on the supplier's card (and from its file on the statement page); each tab shows what is on file and opens its full screen. Nothing moves: the screens stay and keep their data.
+const SUPR_ST = { pending: ['بانتظار التأهيل', 'wait'], approved: ['معتمد', 'ok'], suspended: ['موقوف', 'wait'], blocked: ['محظور', 'bad'] };
+async function supRecords(p) {
+  const nil = () => null, yr = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10), pc = v => v == null ? '—' : `<span class="num">${v}%</span>`;
+  const [sc, files, vr, iv] = await Promise.all([can('purch') ? db.rpc('supplier_scores', { p_company: S.cid, p_from: yr, p_to: today() }).then(r => (r || []).find(x => x.party === p.id)).catch(nil) : null,
+    db.get('supplier_files', { party_id: 'eq.' + p.id, select: 'kind,doc_no,expiry', order: 'expiry.asc.nullslast' }).catch(() => []),
+    db.get('vendor_risk', { party_id: 'eq.' + p.id, select: 'tier,status,score,next_review' }).then(r => r[0]).catch(nil),
+    db.get('it_vendors', { party_id: 'eq.' + p.id, select: 'name,category,sla_response_hours,active' }).catch(() => [])]);
+  const st = SUPR_ST[p.sup_status || 'approved'] || SUPR_ST.approved, ended = files.filter(f => f.expiry && f.expiry <= today()).length;
+  const row = (l, v) => `<div class="row small" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0"><span class="muted">${esc(tr(l))}</span><b>${v}</b></div>`;
+  const T = [['qual', 'التأهيل والحالة', `${row('الحالة', `<span class="badge ${st[1]}">${esc(tr(st[0]))}</span>`)}${p.sup_status_reason ? row('السبب', esc(p.sup_status_reason)) : ''}${row('المستندات', `<span class="num">${files.length}</span>`)}
+      ${ended ? row('منتهية', `<span class="num bad">${ended}</span>`) : ''}<p><a class="btn sm" href="#/supqual">${esc(tr('تأهيل الموردين'))}</a></p>`],
+    ['score', 'التقييم', sc ? `${row('أوامر الشراء خلال سنة', `<span class="num">${sc.pos}</span>`)}${row('في الموعد', pc(sc.on_time))}${row('الجودة', pc(sc.quality))}${row('الدرجة', sc.score == null ? '—' : `<span class="num">${sc.score}</span>`)}<p><a class="btn sm" href="#/supscore">${esc(tr('تقييم الموردين'))}</a></p>`
+      : `<p class="muted small">${esc(tr('لا توجد أوامر شراء خلال سنة.'))}</p>`],
+    ['risk', 'المخاطر', vr ? `${row('الأهمية', esc(tr({ critical: 'حرج', high: 'عالٍ', medium: 'متوسط', low: 'منخفض' }[vr.tier] || vr.tier)))}${row('نتيجة التقييم', esc(tr({ pending: 'لم يُقيّم', approved: 'مقبول', conditional: 'مقبول بشروط', rejected: 'مرفوض' }[vr.status] || vr.status)))}${vr.score != null ? row('الدرجة', `<span class="num">${vr.score}</span>`) : ''}${vr.next_review ? row('المراجعة القادمة', `<span class="num">${fdate(vr.next_review)}</span>`) : ''}<p><a class="btn sm" href="#/grc">${esc(tr('الحوكمة والمخاطر'))}</a></p>`
+      : `<p class="muted small">${esc(tr('لا يوجد تقييم مخاطر لهذا المورد، أو ليس لك الاطلاع عليه.'))}</p>`],
+    ['it', 'التقنية', iv.length ? iv.map(v => row(v.name, esc(tr(v.active ? 'نشط' : 'موقوف')) + (v.sla_response_hours ? ` · <span class="num">${+v.sla_response_hours}</span> ${esc(tr('ساعة'))}` : ''))).join('') + `<p><a class="btn sm" href="#/it">${esc(tr('التقنية'))}</a></p>`
+      : `<p class="muted small">${esc(tr('ليس مسجلا موردا للتقنية، أو ليس لك الاطلاع عليه.'))}</p>`]];
+  const d = modal(tr('سجلات المورد') + ' · ' + p.name, `<nav class="tabs" style="margin-bottom:10px;flex-wrap:wrap">${T.map(([k, t], i) => `<a href="#" data-sft="${k}" class="${i ? '' : 'on'}">${esc(tr(t))}</a>`).join('')}</nav>${T.map(([k, , h], i) => `<div data-sfb="${k}" ${i ? 'hidden' : ''}>${h}</div>`).join('')}`, { ok: null, wide: true });
+  $$('[data-sft]', d).forEach(a => a.onclick = e => { e.preventDefault(); $$('[data-sft]', d).forEach(x => x.classList.toggle('on', x === a)); $$('[data-sfb]', d).forEach(x => x.hidden = x.dataset.sfb !== a.dataset.sft); });
+  $$('[data-sfb] a', d).forEach(a => a.addEventListener('click', () => d.close()));
 }

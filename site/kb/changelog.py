@@ -3,6 +3,14 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('22 ديسمبر 2026', '22 December 2026', [
+  ('قوائم أخف (0311): الشاشات المكررة صارت صفحة واحدة بتبويبات (البنك، الزكاة والضرائب، الموازنات، الإقفال، التوظيف والتدريب والأداء، المسير والإجازات، إعادة الطلب، الموردين، اللوحات)؛'
+   ' ونقطة البيع والمطعم والتصنيع وخدمة العملاء والشاشات الخاصة بنشاط معين لا تظهر إلا لمن يستخدمها؛'
+   ' و«مهامي» تظهر عند وجود مهمة فقط؛ والعناوين القديمة تفتح مكانها الجديد؛'
+   ' والاشتراك سنوي: ادفع مرة واحدة ووفّر شهرين، أو ادفع شهريا',
+   'Lighter menus (0311): duplicated screens are now one page with tabs (bank, zakat and taxes, budgets, closing, recruiting, training and performance, payroll and leave, reordering, suppliers, dashboards);'
+   ' point of sale, restaurant, manufacturing, customer service and activity-specific screens show only for companies that use them;'
+   ' «My tasks» links appear only when there is a task; old addresses open the new place;'
+   ' and subscriptions are yearly: pay once and save two months, or pay monthly'),
   ('المبيعات وخدمة العملاء (0310): خطوط بيع بمراحل المنشأة، واستيراد العملاء المحتملين من Excel مع كشف المكرر بالجوال والبريد والاسم ودمجه دون حذف، وقوائم الفرص والعروض والأوامر والتذاكر بصفحات وبحث من الخادم بلا حد؛'
    ' العرض والأمر بالعملة الأجنبية، وسعر الوحدة حتى أربع منازل (والمبالغ والضريبة بالهللة)، وفحص الائتمان عند الأمر وقبل التسليم باختيار المنشأة مع سجل لكل تجاوز (من اعتمده ولماذا)، وإيقاف العميل المتأخر؛'
    ' اتفاقيات بيع إطارية وأوامر سحب لا تتجاوز المتبقي؛'

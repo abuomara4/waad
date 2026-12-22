@@ -72,8 +72,11 @@ function fitOrder(items) {
   return [...rest.slice(0, at), { g: tr('الأهم لنشاطك') }, ...picked, ...rest.slice(at)];
 }
 // every page this person may open (the same filters as the menu), for the settings page and the tours
+// a page the owner/admin set to «تظهر دائما» for the whole company (core.js navNiche: the activity screens show then)
+function fitPinned(h) { try { return (FIT.co.pins || []).includes(h); } catch (e) { return false; } }
 function fitAllowed() {
-  return navItems().filter(i => !i.g && modOn(routeModule(i.h)) && (S.premium || !PREMIUM_ROUTES.includes(i.h))
+  NAV_ALL = true; let all; try { all = navItems(); } finally { NAV_ALL = false; }   // the activity screens too, so they can be pinned
+  return all.filter(i => !i.g && modOn(routeModule(i.h)) && (S.premium || !PREMIUM_ROUTES.includes(i.h))
     && !(TIER_ROUTES[i.h] && !tierOn(TIER_ROUTES[i.h])));
 }
 
@@ -119,6 +122,7 @@ async function fitCard(el) {
 VIEWS['#/fit'] = async page => {
   await fitLoad();
   const own = has('owner'), adm = has('owner', 'admin'), co = S.company || {};
+  const niche = fitAllowed().filter(i => !i.g && NAV_NICHE[i.h]);   // «زائدة» 2026-12-22: the activity screens, switched on here
   const items = navMerge(fitAllowed()), sec = new Set(fitSector()), size = new Set(fitSize());
   const cpin = new Set(FIT.co.pins || []), chide = new Set(FIT.co.hides || []), mine = new Set((FIT.me && FIT.me.pins) || []);
   const cur = i => cpin.has(i.h) ? 'pin' : chide.has(i.h) ? 'hide' : '';
@@ -128,11 +132,13 @@ VIEWS['#/fit'] = async page => {
       <div class="muted">${esc(tr('النشاط'))}: <b>${esc(tr(INDUSTRY[co.industry] || '—'))}</b> · ${esc(tr('عدد الموظفين'))}: <b>${esc(tr(SIZE_B[co.size_band] || '—'))}</b>${adm ? ` · <a href="#/settings">${esc(tr('تغيير'))}</a>` : ''}</div></div></div>
     <div class="card"><h2>${esc(tr('القائمة المختصرة'))}</h2>
       <p class="muted small">${esc(tr('القائمة المختصرة تعرض الصفحات اليومية وصفحات نشاطك وما تثبّته وزر عرض كل الصفحات يعرض الباقي دائما'))}</p>
+      <p class="muted small">${esc(tr('صفحات تخص نشاطا معينا (سكن العمال، أجور عمال اليومية، رواتب خارج المملكة، الانتقال إلى وعد بعد الشهر الأول) لا تظهر في القائمة إلا لنشاطها أو إذا اخترت لها «تظهر دائما»، ورابطها يعمل دائما'))}</p>
       <label class="row small" style="gap:6px"><input type="checkbox" id="fitfull" style="width:auto" ${navFull() ? 'checked' : ''}> ${esc(tr('اعرض لي كل الصفحات دائما'))}</label>
       ${tbl([{ t: 'الصفحة', h: i => `${esc(tr(i.t))}${[i.h, ...(i.cyc || [])].some(h => sec.has(h)) ? ` <span class="badge info">${esc(tr('لنشاطك'))}</span>` : ''}` },
         { t: 'في قائمتي', h: i => `<input type="checkbox" data-mp="${esc(i.h)}" style="width:auto" aria-label="${esc(tr('تثبيت في قائمتي'))}" ${mine.has(i.h) ? 'checked' : ''}>` },
         ...(adm ? [{ t: 'للمنشأة كلها', h: i => `<select data-cp="${esc(i.h)}" style="max-width:190px" aria-label="${esc(tr('للمنشأة كلها'))}">${opt('', tr(auto(i) ? 'تظهر تلقائيا' : 'مطوية تلقائيا'), cur(i))}${opt('pin', tr('تظهر دائما'), cur(i))}${i.h === '#/home' ? '' : opt('hide', tr('مخفية من القائمة المختصرة'), cur(i))}</select>` }] : [])],
         items.filter(i => !i.g), { page: false, search: false })}
+      ${adm && niche.length ? `<h3>${esc(tr('صفحات حسب النشاط'))}</h3>${niche.map(i => `<label class="row small" style="gap:6px"><input type="checkbox" data-nch="${esc(i.h)}" style="width:auto" ${cpin.has(i.h) ? 'checked' : ''}> ${esc(tr(i.t))}${(NAV_NICHE[i.h] || []).includes(co.industry) ? ` <span class="badge info">${esc(tr('لنشاطك'))}</span>` : ''}</label>`).join('')}` : ''}
       <p><button type="button" class="btn pri" id="fitsave">${esc(tr('حفظ القائمة'))}</button></p></div>
     ${own ? `<div class="card"><h2>${esc(tr('الاعتماد حين تكون المسؤول الوحيد'))}</h2>
       <p class="muted small">${esc(tr('إذا لم يكن في المنشأة مسؤول غيرك يعتمد المسير والمستندات بخطوة واحدة بدل المرور بمراحل الموارد البشرية والمالية والمدير العام ويُكتب في السجل أن الاعتماد بخطوة واحدة'))}</p>
@@ -150,7 +156,7 @@ VIEWS['#/fit'] = async page => {
       const mp = $$('[data-mp]', page).filter(x => x.checked).map(x => x.dataset.mp);
       await db.rpc('nav_pref_set', { p_company: S.cid, p_full: $('#fitfull', page).checked, p_pins: mp });
       LS.set('waad.navfull', $('#fitfull', page).checked);
-      if (adm) await db.rpc('nav_company_set', { p_company: S.cid, p_pins: $$('[data-cp]', page).filter(x => x.value === 'pin').map(x => x.dataset.cp),
+      if (adm) await db.rpc('nav_company_set', { p_company: S.cid, p_pins: [...new Set([...$$('[data-cp]', page).filter(x => x.value === 'pin').map(x => x.dataset.cp), ...$$('[data-nch]', page).filter(x => x.checked).map(x => x.dataset.nch)])],
         p_hides: $$('[data-cp]', page).filter(x => x.value === 'hide').map(x => x.dataset.cp) });
       await fitLoad(true); toast(tr('تم الحفظ'));
     } catch (e) { toast(e.message); }

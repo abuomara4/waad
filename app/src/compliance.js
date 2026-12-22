@@ -19,7 +19,7 @@ VIEWS['#/compliance'] = async page => {
   const missing = al.filter(a => a.kind === 'missing').length, contracts = al.filter(a => a.kind === 'contract').length, prob = al.filter(a => a.kind === 'probation').length;
   const noIban = act.filter(e => !e.iban).length, noId = act.filter(e => !e.national_id).length;
   // Nitaqat estimate (same rule as «نطاقات والتوطين»)
-  const th = (S.company && S.company.nitaqat) || {}, W = act.reduce((a, e) => a + nitW(e), 0), pct = act.length ? W / act.length * 100 : 0, [bt, bc] = nitBand(pct, th);
+  const th = (S.company && S.company.nitaqat) || {}, pct = nitPct(act), [bt, bc] = nitBand(pct, th);   // the same staff as «نطاقات والتوطين» (nitPool)
   // [state ok|warn|bad|info, title, number, sentence, link, button]
   const cards = [
     !last ? ['bad', 'حماية الأجور', '—', `${tr('لم يُجهَّز مسير رواتب')} ${pm}/${py}. ${tr('جهّزه واعتمده ثم نزّل ملف حماية الأجور لرفعه في مدد.')}`, '#/payroll', 'مسير الرواتب']

@@ -247,6 +247,9 @@ VIEWS['#/mypetty'] = async page => {
 /* ----- notifications for finance: cheques falling due, petty cash claims waiting ----- */
 async function finNotifs(add, safe) {
   if (!isFin()) return;
+  // «زائدة» 2026-12-22: «محاسبك في وعد» (core.js) is for a company with nobody in finance; it hides once a finance or accounting user exists
+  if (has('owner', 'admin') && S.finStaff == null) { const fs = await safe(db.get('members', { company_id: 'eq.' + S.cid, or: '(role.in.(finance,accountant),extra_roles.ov.{finance,accountant})', select: 'user_id', limit: 1 }));
+    S.finStaff = !!(fs && fs.length); if (S.finStaff && typeof drawNav === 'function' && $('#nav')) drawNav(); }
   const soon = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
   const [chq, pc] = await Promise.all([can('sales') || can('purch') ? safe(db.get('cheques', Object.assign(C(), { status: 'eq.open', due_date: 'lte.' + soon, select: 'id,due_date' }))) : null,
     can('je') ? safe(db.get('petty_claims', Object.assign(C(), { status: 'eq.pending', select: 'id' }))) : null]);

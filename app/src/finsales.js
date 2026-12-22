@@ -187,7 +187,9 @@ async function bookPublicView(token, day) {
 }
 
 /* ----- 13. sales forecast ----- */
-VIEWS['#/forecast'] = async page => {
+// «زائدة» 2026-12-22: one place: the sales tab of «التحليلات التنبؤية» (predict.js prSales) draws it; #/forecast opens that tab
+VIEWS['#/forecast'] = async () => { location.replace('#/predict/sales'); };
+async function salesFcView(page) {
   if (!can('sales')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const f = await db.rpc('sales_forecast', { p_company: S.cid, p_ahead: 6 }), all = f.history.map(h => +h.sales).concat(f.forecast.map(x => +x.trend + +x.pipeline)), mx = Math.max(1, ...all);
   const bar = (v, c) => `<div style="height:${Math.max(2, Math.round(v / mx * 140))}px;background:${c};border-radius:4px 4px 0 0"></div>`;

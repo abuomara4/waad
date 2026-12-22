@@ -34,10 +34,11 @@ VIEWS['#/myres'] = async page => {
 
 VIEWS['#/gov'] = async (page, arg, q) => {
   if (!govTeam()) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لأمانة المجلس.'))} <a href="#/doa">${esc(tr('جدول الصلاحيات'))}</a></div>`; return; }
-  const tab = (q && q.get && q.get('t')) || 'meetings';
+  // «زائدة» 2026-12-22: the «المخاطر والمراجعة» tab (two counts and a link the secretariat could not open) is gone; its old address opens the meetings
+  const tab = (q && q.get && q.get('t')) === 'risks' ? 'meetings' : (q && q.get && q.get('t')) || 'meetings';
   const [al, bodies, em] = await Promise.all([db.rpc('gov_alerts', { p_company: S.cid }), db.get('gov_bodies', { company_id: 'eq.' + S.cid, order: 'kind,name' }), employeesMap()]);
   const bn = id => (bodies.find(b => b.id === id) || {}).name || '—', act = Object.values(em).filter(e => !e.end_date);
-  const TABS = [['meetings', 'الاجتماعات والقرارات'], ['minutes', 'اعتماد المحاضر'], ['calendar', 'التقويم والمواثيق'], ['circular', 'التصويت والقرارات بالتمرير'], ['bodies', 'المجالس واللجان'], ['shares', 'المساهمون'], ['disclosures', 'الإفصاحات'], ['policies', 'السياسات'], ['evaluations', 'تقييم المجلس'], ['rpt', 'الأطراف ذات العلاقة'], ['risks', 'المخاطر والمراجعة'], ['doa', 'جدول الصلاحيات'], ['team', 'أمانة المجلس']];
+  const TABS = [['meetings', 'الاجتماعات والقرارات'], ['minutes', 'اعتماد المحاضر'], ['calendar', 'التقويم والمواثيق'], ['circular', 'التصويت والقرارات بالتمرير'], ['bodies', 'المجالس واللجان'], ['shares', 'المساهمون'], ['disclosures', 'الإفصاحات'], ['policies', 'السياسات'], ['evaluations', 'تقييم المجلس'], ['rpt', 'الأطراف ذات العلاقة'], ['doa', 'جدول الصلاحيات'], ['team', 'أمانة المجلس']];
   const alerts = [].concat(al.meetings.map(m => `${esc(tr('اجتماع'))} <b>${esc(m.body)}</b> <span class="num">${esc(atLocal(m.at).replace('T', ' '))}</span>${m.place ? ' · ' + esc(m.place) : ''}`),
     al.overdue.map(r => `${esc(tr('قرار متأخر'))} <span class="num">${esc(r.no)}</span>: ${esc(r.text)}${r.owner ? ' · ' + esc(r.owner) : ''} · <span class="num">${esc(r.due)}</span>`),
     al.terms_ending.map(b => `${esc(tr('تنتهي دورة'))} <b>${esc(b.name)}</b> <span class="num">${esc(b.term_to)}</span>`), al.minutes_missing ? [`${esc(tr('اجتماعات منعقدة بلا محضر'))}: <b class="num">${al.minutes_missing}</b>`] : [],
@@ -179,9 +180,8 @@ VIEWS['#/gov'] = async (page, arg, q) => {
   if (tab === 'policies') {   // 0234: policies with owner, version, review and acknowledgement rate
     const ps = await db.rpc('policy_ack_stats', { p_company: S.cid });
     const form = p => dlg(p.title, `<div class="fg">${field('مالك السياسة', inp('own', p.owner || '', 'maxlength="150"'))}${field('موعد المراجعة', `<input type="date" name="rev" value="${esc(p.review_due || '')}">`)}
-        <label class="row small" style="gap:6px"><input type="checkbox" name="ap" style="width:auto"> ${esc(tr('اعتماد هذا الإصدار'))} (<span class="num">${p.version}</span>)</label></div>
-        <p class="muted small">${esc(tr('يُعدّل نص السياسة من «السياسات» في الموارد البشرية. تغيير النص يرفع الإصدار ويطلب إقرار الموظفين من جديد.'))}</p>`,
-      async f => { await db.rpc('policy_meta_set', { p_policy: p.id, p_owner: f.own, p_review: blank(f.rev), p_approve: !!f.ap }); });
+        </div><p class="muted small">${esc(tr('يُعدّل نص السياسة ويُعتمد من «السياسات» (مسودة ثم اعتماد). تغيير النص يرفع الإصدار ويطلب إقرار الموظفين من جديد.'))}</p>`,
+      async f => { await db.rpc('policy_meta_set', { p_policy: p.id, p_owner: f.own, p_review: blank(f.rev), p_approve: false }); });   // «زائدة» 2026-12-22: no second approval path here
     box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('السياسات'))}</h2><a class="btn" href="#/policies">${esc(tr('تحرير السياسات'))}</a></div>
       ${tbl([{ t: 'السياسة', h: p => `<b>${esc(p.title)}</b>${p.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`}<div class="small muted">${esc(p.owner || '')}</div>` },
         { t: 'الإصدار', r: 1, h: p => p.version }, { t: 'معتمدة', h: p => p.approved_by ? `<span class="badge ok">${esc(p.approved_by)}</span>` : `<span class="badge wait">${esc(tr('غير معتمد'))}</span>` },
@@ -239,10 +239,7 @@ VIEWS['#/gov'] = async (page, arg, q) => {
       async f => { await db.rpc('gov_party_related', { p_party: f.p, p_on: !!f.on, p_relation: f.rel }); });
   }
 
-  if (tab === 'risks') {   // 0234: the existing risk register and internal audit, seen from governance
-    box.innerHTML = `<div class="grid">${[['مخاطر حان موعد مراجعتها', al.risks_review], ['ملاحظات مراجعة متأخرة', al.findings_overdue]].map(([t, v]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num ${v ? 'bad' : ''}">${v}</div></div>`).join('')}</div>
-      <div class="card" style="margin-top:14px"><p style="margin-top:0">${esc(tr('سجل المخاطر (الاحتمال × الأثر وخريطة المخاطر) والمراجعة الداخلية (المهام والملاحظات وردود الإدارة) في صفحة واحدة.'))}</p><a class="btn pri" href="#/audit">${esc(tr('فتح المخاطر والمراجعة الداخلية'))}</a></div>`;
-  }
+
 
   if (tab === 'doa') {
     const rows = await db.get('doa_rules', { company_id: 'eq.' + S.cid, order: 'sort,area,limit_from.nullsfirst' });

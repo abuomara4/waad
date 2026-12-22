@@ -2,7 +2,7 @@
    #/tables   — the floor: each table free or busy (order total, minutes open), takeaway orders; open → the order screen
    #/order/<id|new?t=table> — menu grid, add-ons dialog, «إرسال للمطبخ», pay through pos_order_pay on the cashier's open shift
    #/kitchen  — kitchen screen: tickets new → preparing → ready → served, refreshes itself every 10 seconds
-   #/restsetup — tables and add-on groups (owner/admin/finance), and the switch between retail and restaurant POS */
+   #/restsetup — tables and add-on groups (owner/admin/finance); the switch between retail and restaurant POS moved to «إعدادات المبيعات» (#/salesset?t=till, «زائدة» 2026-12-22) */
 const restOn = () => (S.company || {}).pos_mode === 'restaurant';
 const minsAgo = t => Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 60000));
 let restTimer = null;
@@ -116,14 +116,13 @@ VIEWS['#/restsetup'] = async page => {
   const [tables, groups, items] = await Promise.all([db.get('pos_tables', { company_id: 'eq.' + S.cid, order: 'sort,name' }), db.get('modifier_groups', { company_id: 'eq.' + S.cid, order: 'name' }),
     db.get('items', { company_id: 'eq.' + S.cid, active: 'eq.true', order: 'name', select: 'id,code,name,type' })]);
   page.innerHTML = `<div class="head"><div><a href="#/tables" class="small back">${esc(tr('الطاولات'))}</a><h1>${esc(tr('إعداد المطعم'))}</h1></div></div>
-    <div class="card"><h2>${esc(tr('نوع نقطة البيع'))}</h2><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><select id="pmode" aria-label="${esc(tr('نوع نقطة البيع'))}">${opt('retail', tr('متجر (بيع مباشر)'), (S.company || {}).pos_mode || 'retail')}${opt('restaurant', tr('مطعم أو مقهى (طاولات ومطبخ)'), (S.company || {}).pos_mode || 'retail')}</select><button class="btn" id="pms">${esc(tr('حفظ'))}</button></div></div>
+    <p class="small muted">${esc(tr('نوع نقطة البيع (متجر أو مطعم) في'))} <a href="#/salesset?t=till">${esc(tr('إعدادات المبيعات › نقطة البيع'))}</a>${restOn() ? '' : ' · ' + esc(tr('نقطة البيع الآن متجر، فلا تظهر الطاولات والمطبخ.'))}</p>
     <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('الطاولات'))}</h2><div class="row" style="gap:6px"><button class="btn" id="tbm">${esc(tr('+ عدة طاولات'))}</button><button class="btn pri" id="tbn">${esc(tr('+ طاولة'))}</button></div></div>
       ${tbl([{ t: 'الطاولة', k: 'name' }, { t: 'المنطقة', h: t => esc(t.area || '') }, { t: 'المقاعد', r: 1, h: t => `<span class="num">${t.seats}</span>` }, { t: 'الحالة', h: t => t.active ? '' : `<span class="badge">${esc(tr('موقوفة'))}</span>` }], tables, { onRow: true, empty: 'لا توجد طاولات' })}</div>
     <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('الإضافات والخيارات'))}</h2><button class="btn pri" id="mgn">${esc(tr('+ مجموعة إضافات'))}</button></div>
       ${tbl([{ t: 'المجموعة', h: g => esc(g.name) + (g.required ? ` <span class="badge">${esc(tr('إلزامي'))}</span>` : '') }, { t: 'الخيارات', h: g => (g.options || []).map(o => esc(o.name) + (n0(o.price) ? ' +' + money(o.price) : '')).join('، ') },
         { t: 'الأصناف', r: 1, h: g => `<span class="num">${(g.item_ids || []).length}</span>` }], groups, { onRow: true, empty: 'لا توجد إضافات' })}
       <p class="muted small">${esc(tr('مثال: «الحجم» إلزامي (صغير، وسط +3، كبير +5)، و«إضافات» حتى 3 (جبن +2، بدون بصل). الإضافة المرتبطة بصنف مخزني تُخرج من المخزون وتظهر سطرا في الفاتورة.'))}</p></div>`;
-  $('#pms', page).onclick = () => busy($('#pms', page), async () => { await db.upd('companies', { id: 'eq.' + S.cid }, { pos_mode: $('#pmode', page).value }); await loadContext(); toast(tr('تم الحفظ')); });
   const tForm = t => modal(t ? t.name : tr('طاولة'), `<div class="fg">${field('الاسم أو الرقم', inp('name', t ? t.name : '', 'required maxlength="30"'))}${field('المنطقة (داخلي، خارجي، عائلات…)', inp('area', t ? t.area || '' : '', 'maxlength="40"'))}
       ${field('المقاعد', inp('seats', t ? t.seats : 4, 'type="number" min="1" max="100"'))}${t ? field('الحالة', `<select name="active">${opt('true', tr('مستخدمة'), String(t.active))}${opt('false', tr('موقوفة'), String(t.active))}</select>`) : ''}</div>`,
     { onOk: async f => { const row = { name: f.name, area: blank(f.area), seats: +f.seats || 4 }; if (t) await db.upd('pos_tables', { id: 'eq.' + t.id }, Object.assign(row, { active: f.active === 'true' })); else await db.ins('pos_tables', Object.assign(row, { company_id: S.cid, sort: tables.length })); route(); } });
@@ -145,6 +144,6 @@ VIEWS['#/restsetup'] = async page => {
         if (g) await db.upd('modifier_groups', { id: 'eq.' + g.id }, Object.assign(row, { active: f.active === 'true' })); else await db.ins('modifier_groups', Object.assign(row, { company_id: S.cid })); route(); } }); };
   $('#mgn', page).onclick = () => gForm(null);
   const cards = $$('.card', page);
-  bindRows(cards[1], tables, t => tForm(t));
-  bindRows(cards[2], groups, g => gForm(g));
+  bindRows(cards[0], tables, t => tForm(t));
+  bindRows(cards[1], groups, g => gForm(g));
 };

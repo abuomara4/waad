@@ -16,6 +16,8 @@ def ok(c, name):
 def inmenu(p, h):   # a screen is in the menu: its own entry, or a tab of a merged cycle (NAV_TABS)
     return p.locator('#nav a[href="' + h + '"]').count() == 1 or p.evaluate('h => Object.keys(NAV_TABS).includes(h)', h)
 
+def location_hash(p): return p.evaluate('location.hash')
+
 def amt(t):   # an amount as shown, without the riyal sign and its isolate marks (app money())
     return t.replace('\u2066', '').replace('\u2069', '').replace('\u20c1', '').replace('\u00a0', '').strip()
 
@@ -268,9 +270,9 @@ with sync_playwright() as pw:
     go(o, '#/reports?r=tb'); o.wait_for_selector('#rb table'); ok('متوازن' in o.inner_text('#rb') and 'غير متوازن' not in o.inner_text('#rb'), 'trial balance balanced')
     with o.expect_download() as dl_tb: o.click('#rxls')
     ok(dl_tb.value.suggested_filename.endswith('.xlsx'), 'reports download as Excel')
-    go(o, '#/reports?r=vat'); o.wait_for_selector('#rb table'); txt = o.inner_text('#rb')
+    go(o, '#/tax?t=vat&from=%s-01-01&to=%s' % (ksa_today().year, ksa_today().isoformat())); o.wait_for_selector('#txb table'); txt = o.inner_text('#txb')
     ok('37.50' in txt and '450.00' in txt, 'VAT: output 37.50 (75−37.5) and input 450.00')
-    go(o, '#/reports?r=bs'); o.wait_for_selector('#rb table'); ok('غير متوازن' not in o.inner_text('#rb'), 'balance sheet balanced')
+    go(o, '#/reports?r=bs'); o.wait_for_selector('#fsb table'); ok('غير متوازن' not in o.inner_text('#fsb') and location_hash(o).startswith('#/fs'), 'balance sheet: the old tab opens the official statements')
     go(o, '#/reports?r=ar'); o.wait_for_selector('#rb'); ok('مؤسسة النخبة' in o.inner_text('#rb'), 'AR aging lists customer')
     go(o, '#/journal'); o.click('#nj'); o.select_option('#jl tr:nth-child(1) select', '5500'); o.fill('#jl tr:nth-child(1) [data-d]', '100')
     o.select_option('#jl tr:nth-child(2) select', '1110'); o.fill('#jl tr:nth-child(2) [data-c]', '90'); o.fill('#dlg input[name=memo]', 'مصروف نثري'); o.click('#mok')
@@ -1098,7 +1100,7 @@ with sync_playwright() as pw:
     o.click('#fnl'); o.wait_for_selector('#dlg input[name=beneficiary]'); o.fill('#dlg input[name=bank]', 'البنك الأهلي'); o.fill('#dlg input[name=beneficiary]', 'أمانة المنطقة')
     o.fill('#dlg input[name=amount]', '50000'); o.fill('#dlg input[name=expiry]', (ksa_today() + datetime.timedelta(days=20)).isoformat()); modal_ok(o); o.wait_for_timeout(600)
     ok('أمانة المنطقة' in o.inner_text('.note.warn'), 'guarantees: one expiring within 30 days shows an alert')
-    go(o, '#/reports?r=vat'); o.wait_for_selector('[data-vb]'); o.locator('[data-vb]').first.click(); o.wait_for_selector('#dlg table')
+    go(o, '#/tax?t=vat&from=%s-01-01&to=%s' % (ksa_today().year, ksa_today().isoformat())); o.wait_for_selector('#txb [data-vb]'); o.locator('#txb [data-vb]').first.click(); o.wait_for_selector('#dlg table')
     ok(o.locator('#dlg tbody tr').count() >= 1, 'VAT return: a figure opens the invoices behind it'); o.click('#mx')
 
     # ---------- inventory: warehouses, transfers, counts, expiry, reorder ----------
@@ -1364,7 +1366,7 @@ with sync_playwright() as pw:
     e.locator('input[data-r=manager][data-p=hr_att]').uncheck(); e.wait_for_timeout(400)
     o.select_option('#pdep', ''); o.click('#pdepsave'); o.wait_for_timeout(500); go(e, '#/home')
     # department delegation (0214): the payroll preparation goes to an employee; signing stays with HR
-    ok('#/delegate' in o.inner_html('#nav'), 'the delegation screen is in the menu')
+    ok(inmenu(o, '#/delegate'), 'the delegation screen is in the menu (a tab of «الصلاحيات والتفويض»)')
     go(o, '#/delegate'); o.wait_for_selector(f'input[data-u="{uemp}"][data-p=hr_pay_prep]')
     o.locator(f'input[data-u="{uemp}"][data-p=hr_pay_prep]').check(); o.wait_for_timeout(700)
     ok(sql(f"select count(*) from dept_delegations where user_id='{uemp}' and perm in ('hr_pay_prep','hr_pay')") == '2' and 'تفويض' in o.inner_text('#page'), 'the head delegates payroll preparation; it is logged')
@@ -1615,7 +1617,7 @@ with sync_playwright() as pw:
     cp.fill('#bkf input[name=n]', 'سعد المطيري'); cp.fill('#bkf input[name=p]', '0551234567'); cp.click('#bkb'); cp.wait_for_timeout(800)
     ok(sql("select count(*) from bookings where name = 'سعد المطيري'") == '1' and 'تم الحجز' in cp.inner_text('.portal'), 'booking: a customer books a free time from the public page')
     cp.close(); cpx.close()
-    go(o, '#/forecast'); o.wait_for_selector('#fct'); ok(o.locator('#fct tbody tr').count() == 6 and inmenu(o, '#/forecast'), 'sales forecast: trend plus weighted opportunities for the next 6 months')
+    go(o, '#/forecast'); o.wait_for_selector('#fct'); ok(o.locator('#fct tbody tr').count() == 6 and location_hash(o) == '#/predict/sales' and o.locator('#nav a[href="#/forecast"]').count() == 0, 'sales forecast: trend plus weighted opportunities for the next 6 months, inside the forecasts\' sales tab')
     dn_e = sql("select id from delivery_notes where status = 'posted' and company_id = '%s' order by created_at limit 1" % co_id)
     if dn_e:
         go(o, '#/deliveries/' + dn_e); o.wait_for_selector('#dndr'); o.select_option('#dndr', emp_m); o.click('#dnda'); o.wait_for_timeout(600)
@@ -1695,7 +1697,7 @@ with sync_playwright() as pw:
     go(o, '#/home'); o.wait_for_selector('#odash .ansec', timeout=20000)
     ok(o.locator('#odash .ansec').count() == 1 and o.locator('#odash .ansec table').count() == 0 and o.locator('#odash .kpi').count() >= 4, 'home: the owner sees the overview dashboard, without long tables')
     grp2 = o.eval_on_selector_all('#nav [data-grp]', "xs => xs.map(x => x.dataset.grp)")
-    ok('لوحة التحكم' in grp2 and all(o.locator('#nav a[href="#/dash/%s"]' % dk).count() == 1 for dk in ['exec', 'finance', 'sales', 'supply', 'hr']) and o.locator('#nav a[href="#/mydash"]').count() == 1 and 'التقارير' in o.inner_text('#nav a[href="#/mydash"]') and o.locator('#nav a[href="#/analytics"]').count() == 0, 'menu: «Dashboard» lists the sections under it, and the reports are one link')
+    ok('لوحة التحكم' in grp2 and o.locator('#nav a[href="#/dash/exec"]').count() == 1 and all(o.locator('#nav a[href="#/dash/%s"]' % dk).count() == 0 for dk in ['finance', 'sales', 'supply', 'hr']) and all(inmenu(o, '#/dash/' + dk) for dk in ['finance', 'sales', 'supply', 'hr']) and o.locator('#nav a[href="#/mydash"]').count() == 1 and 'لوحاتي وتقاريري' in o.inner_text('#nav a[href="#/mydash"]') and o.locator('#nav a[href="#/analytics"]').count() == 0, 'menu: one «Dashboard» entry with the sections as tabs, and my dashboards and reports one link')
     go(o, '#/dash/finance'); o.wait_for_selector('#dsec .ansec[data-an="finance"]'); ok(o.locator('#dsec svg').count() >= 1 and o.locator('#dsec .ansec table').count() == 0, 'dashboards: the finance section shows its numbers and charts')
     ok('إجمالي الرواتب' in o.inner_text('#dsec') and o.locator('#dsec .ansec[data-an="shared"]').count() == 1, 'dashboards: finance also shows the payroll and insurance numbers it shares with HR')
     nav_h = o.eval_on_selector_all('#nav a', "xs => xs.map(a => a.getAttribute('href'))")
@@ -1711,7 +1713,7 @@ with sync_playwright() as pw:
     o.select_option('#dlg select[name=branch_id]', label='DMM · فرع الدمام'); modal_ok(o); o.wait_for_timeout(500)
     ok(sql("select b.code from employees e join branches b on b.id = e.branch_id where e.full_name = 'محمد العتيبي'") == 'DMM', 'branches: an employee is placed in a branch')
     go(o, '#/users'); o.wait_for_selector('[data-mbr]'); ok(o.locator('[data-mbr]').count() >= 1 and o.locator('[data-mbrs]').count() >= 1, 'branches: each user has a default branch and allowed branches')
-    go(o, '#/dash/branches'); o.wait_for_selector('#dsec table'); ok('فرع الدمام' in o.inner_text('#dsec') and o.locator('#nav a[href="#/dash/branches"]').count() == 1, 'branches: the dashboard compares the branches side by side')
+    go(o, '#/dash/branches'); o.wait_for_selector('#dsec table'); ok('فرع الدمام' in o.inner_text('#dsec') and o.evaluate("(NAV_TABS['#/dash/branches'] || []).some(t => t[0] === '#/dash/branches')"), 'branches: the dashboard compares the branches side by side')
     go(o, '#/settings'); o.wait_for_selector('#zunits'); ok('فرع الدمام' in o.inner_text('#zunits') and o.locator('#zunits [data-zub]').count() >= 1, 'branches: each branch can be linked to Fatoora as its own e-invoicing unit')
     # group of companies (0140): the owner gathers a second legal entity under a group and moves between them
     cid0 = o.evaluate('S.cid'); o.wait_for_selector('#gcf'); o.fill('#gcf input[name=name]', 'مجموعة الاختبار'); o.click('#gcb'); o.wait_for_selector('#gnc')
@@ -1723,7 +1725,7 @@ with sync_playwright() as pw:
     o.select_option('#cs', cid0); o.wait_for_function("S.cid === '%s'" % cid0, timeout=15000); o.wait_for_timeout(500)
     go(o, '#/settings'); o.wait_for_selector('#grpc [data-grm]'); ok('شركة التجارة الشقيقة' in o.inner_text('#grpc'), 'groups: the owner sees the group\'s companies in the settings and switches back')
     o.wait_for_selector('#ownc #onc'); ok('شركة التجارة الشقيقة' in o.inner_text('#ownc') and o.locator('#ownc [data-oop]').count() >= 1, 'separate companies (0244): the owner sees «منشآتك المستقلة» with a button to add another and to open each')
-    o.wait_for_selector('#nav a[href="#/dash/group"]', state='attached', timeout=10000); go(o, '#/dash/group'); o.wait_for_selector('#gbody table')
+    o.wait_for_function("(NAV_TABS['#/dash/exec'] || []).some(t => t[0] === '#/dash/group')", timeout=10000); go(o, '#/dash/group'); o.wait_for_selector('#gbody table')
     ok('شركة التجارة الشقيقة' in o.inner_text('#gbody') and o.locator('#gbody tfoot').count() == 1, 'groups: the group dashboard shows each company side by side with the group total')
     o.select_option('.gdv', 'is'); o.wait_for_function("document.querySelector('.gdv') && document.querySelector('.gdv').value === 'is' && /صافي الربح/.test((document.querySelector('#gbody') || {}).innerText || '')", timeout=10000)
     ok(o.locator('#gbody th').filter(has_text='شركة التجارة الشقيقة').count() == 1, 'groups: the consolidated income statement has a column for each company and the group total')
@@ -2609,7 +2611,9 @@ with sync_playwright() as pw:
         go(o, f'#/projects/{prj}?t={t}'); o.wait_for_selector(sel, timeout=10000); ok(o.locator('#page .err').count() == 0, 'projects: the «' + t + '» tab opens')
     go(o, f'#/projects/{prj}?t=gantt'); o.wait_for_function("document.body.innerText.includes('المسار الحرج')", timeout=10000); ok(True, 'projects: the critical-path card shows under the timeline')
     # restaurant: switch the POS, add a table, an order sent to the kitchen and bumped
-    go(o, '#/restsetup'); o.wait_for_selector('#pmode'); o.select_option('#pmode', 'restaurant'); o.click('#pms'); o.wait_for_timeout(900)
+    # «زائدة» 2026-12-22: the kind of the till is set in «إعدادات المبيعات › نقطة البيع», the tables in «إعداد المطعم»
+    go(o, '#/salesset?t=till'); o.wait_for_selector('#pmode'); o.select_option('#pmode', 'restaurant'); o.click('#pms'); o.wait_for_timeout(900)
+    go(o, '#/restsetup'); o.wait_for_selector('#tbn')
     o.click('#tbn'); o.wait_for_selector('#dlg[open] input[name=name]'); o.fill('#dlg input[name=name]', 'A1'); modal_ok(o); o.wait_for_timeout(700)
     tb = sql(f"select id from pos_tables where company_id='{cid}' and name='A1'")
     ok(sql(f"select pos_mode from companies where id='{cid}'") == 'restaurant' and tb != '', 'restaurant: the POS becomes a restaurant and a table is added')
@@ -2646,7 +2650,7 @@ with sync_playwright() as pw:
     ok(len(o.errors) == nerr, 'all-in-one screens: no page errors · ' + '; '.join(o.errors[nerr:])[:300])
     # ---------- review gaps (0207): barcode labels, gift cards, workplace safety, internal audit ----------
     nerr = len(o.errors)
-    for h, txt in [('#/labels', 'ملصقات الباركود والأسعار'), ('#/giftcards', 'بطاقات الهدايا'), ('#/safety', 'السلامة المهنية'), ('#/audit', 'التدقيق الداخلي والمخاطر')]:
+    for h, txt in [('#/labels', 'ملصقات الباركود والأسعار'), ('#/giftcards', 'بطاقات الهدايا'), ('#/safety', 'السلامة المهنية')]:   # #/audit now opens the GRC register (#/grc?t=reg), «زائدة» 2026-12-22
         go(o, h)
         try: o.wait_for_function("(t) => document.querySelector('#page h1') && document.querySelector('#page h1').innerText.includes(t)", arg=txt, timeout=10000)
         except Exception: pass
@@ -2690,11 +2694,8 @@ with sync_playwright() as pw:
     go(o, '#/audit'); o.wait_for_selector('#rkn'); o.click('#rkn'); o.wait_for_selector('#dlg[open] input[name=title]')
     o.fill('#dlg input[name=title]', 'تعطل نظام نقاط البيع'); o.select_option('#dlg select[name=lik]', '4'); o.select_option('#dlg select[name=imp]', '5'); modal_ok(o); o.wait_for_timeout(900)
     ok(sql(f"select likelihood * impact from risks where company_id='{cid}' and title='تعطل نظام نقاط البيع'") == '20' and 'حرج' in o.inner_text('#rkt'), 'audit: a risk scored 20 is recorded and shown as critical')
-    o.click('#aun'); o.wait_for_selector('#dlg[open] input[name=title]'); o.fill('#dlg input[name=title]', 'تدقيق الصندوق'); modal_ok(o); o.wait_for_timeout(900)
-    o.locator('#aut tr[data-row]').first.click(); o.wait_for_selector('#dlg[open] #afn'); o.click('#afn'); o.wait_for_selector('#dlg[open] input[name=title]')
-    o.fill('#dlg input[name=title]', 'لا يُجرد الصندوق يوميا'); o.select_option('#dlg select[name=rt]', 'high'); modal_ok(o); o.wait_for_timeout(900)
-    ok(sql(f"select count(*) from audit_findings f join audit_engagements a on a.id = f.engagement_id where a.company_id='{cid}' and a.title='تدقيق الصندوق' and f.rating='high'") == '1', 'audit: a high finding added to an engagement from the screen')
-    for h, btn in [('#/giftcards', '#gcn'), ('#/safety', '#sfn'), ('#/safety', '#sfp'), ('#/audit', '#rkn'), ('#/audit', '#aun')]:
+    ok(location_hash(o) == '#/grc?t=reg' and o.locator('#aun').count() == 0, 'audit: #/audit opens the risk register inside «الحوكمة والمخاطر والالتزام», without the old finding form')
+    for h, btn in [('#/giftcards', '#gcn'), ('#/safety', '#sfn'), ('#/safety', '#sfp'), ('#/audit', '#rkn')]:
         go(o, h); o.wait_for_selector(btn); o.click(btn); o.wait_for_selector('#dlg[open]'); o.wait_for_timeout(300); r = o.evaluate(A11Y)
         ok(r == '', 'accessibility: the dialog\'s controls are named · ' + h + ' ' + btn + (' · ' + r if r else '')); o.evaluate("document.getElementById('dlg').close()")
     ok(len(o.errors) == nerr, 'review gaps: no page errors · ' + '; '.join(o.errors[nerr:])[:300])
@@ -2971,9 +2972,9 @@ with sync_playwright() as pw:
     ok('975.00' in sp.inner_text('#tgosi .tout') and '1,175.00' in sp.inner_text('#tgosi .tout'), 'website tools: GOSI 9.75% / 11.75% for a Saudi registered before July 2024')
     sp.goto('file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'site', 'pricing.html'))); sp.wait_for_selector('#pq .tout p')
     sp.fill('#pq input[name=n]', '40'); sp.check('#pq input[name=sell]'); sp.wait_for_timeout(100)
-    ok('«نمو»' in sp.inner_text('#pq .tout') and '1,299' in sp.inner_text('#pq .tout'), 'website pricing: 40 employees who sell → «نمو» 1,299 (50 included)')
+    ok('«نمو»' in sp.inner_text('#pq .tout') and '12,990' in sp.inner_text('#pq .tout'), 'website pricing: 40 employees who sell → «نمو» 12,990 a year paid once (= 10 × 1,299, 50 included)')
     sp.fill('#pq input[name=n]', '12'); sp.check('#pq input[name=stock]'); sp.wait_for_timeout(100)
-    ok('«ريادة»' in sp.inner_text('#pq .tout') and '2,499' in sp.inner_text('#pq .tout'), 'website pricing: projects or branches → «ريادة» 2,499')
+    ok('«ريادة»' in sp.inner_text('#pq .tout') and '24,990' in sp.inner_text('#pq .tout'), 'website pricing: projects or branches → «ريادة» 24,990 a year paid once (= 10 × 2,499)')
     sp.goto('file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'site', 'tools.html'))); sp.wait_for_selector('#teos .trow')
     sp.click('[data-tool=tnet]'); sp.fill('#tnet input[name=basic]', '8000'); sp.fill('#tnet input[name=housing]', '2000'); sp.fill('#tnet input[name=other]', '800'); sp.fill('#tnet input[name=first]', '2020-01-01'); sp.wait_for_timeout(200)
     ok('9,825.00' in sp.inner_text('#tnet .tout'), 'website tools: net salary = 10,800 gross minus 975 GOSI')
@@ -3022,7 +3023,10 @@ with sync_playwright() as pw:
     # new companies wait for approval: the owner sees a waiting screen until the admin accepts a 7-day trial
     sqlx("update platform_settings set require_approval = true")
     # «ادعُ منشأة» (0115): the owner's settings show the invitation link; this new company signs up from it
-    go(o, '#/settings'); o.wait_for_selector('#refc input'); refl = o.input_value('#refc input'); refc = sql("select ref_code from companies where name = 'شركة وعد التجريبية'")
+    # «زائدة» 2026-12-22: a company on a paper contract in force (W-E2E-1 above) does not see the free-month invitation; once it ends the card is back
+    go(o, '#/settings'); o.wait_for_selector('#mycontract >> text=W-E2E-1'); o.wait_for_timeout(1200); ok(o.locator('#refc input').count() == 0, 'settings: a company on a paper contract in force does not see the free-month invitation')
+    sqlx("update platform_contracts set starts_on = current_date - 400, ends_on = current_date - 35 where contract_no = 'W-E2E-1'")
+    o.reload(); o.wait_for_selector('#nav'); go(o, '#/settings'); o.wait_for_selector('#refc input'); refl = o.input_value('#refc input'); refc = sql("select ref_code from companies where name = 'شركة وعد التجريبية'")
     ok(refl.endswith('?ref=' + refc) and 'سجّلت من رابطك' in o.inner_text('#refc'), 'settings: the owner gets an invitation link with the company code and counts')
     ia = o.context.new_page(); ia.goto(BASE + '/waad-app.html?src=app#/settings'); ia.wait_for_selector('#cf input[name=unified_no]')
     ok(ia.inner_text('#subbar').strip() == '' and ia.locator('#refc').count() == 0 and ia.locator('#winvs').count() == 0 and 'لتغيير الباقة' not in ia.inner_text('#page'),
@@ -3054,7 +3058,7 @@ with sync_playwright() as pw:
     go(pp, '#/companies'); pp.wait_for_selector('[data-f=active]'); pp.click('[data-f=all]'); pp.wait_for_timeout(500)
     pp.locator('#ppage tbody tr', has_text='منشأة تنتظر القبول').click(); pp.wait_for_selector('#cpay')
     pp.select_option('#nform select[name=channel]', 'whatsapp'); pp.fill('#nform textarea', 'اتصلت بالمالك'); pp.click('#nform button'); pp.wait_for_timeout(700)
-    pp.click('#cpay'); pp.wait_for_selector('#dlg select[name=plan]'); pp.select_option('#dlg select[name=plan]', sql("select id::text from platform_plans where name='الأساسية'")); modal_ok(pp); pp.wait_for_timeout(700)
+    pp.click('#cpay'); pp.wait_for_selector('#dlg select[name=plan]'); pp.select_option('#dlg select[name=plan]', sql("select id::text from platform_plans where name='الأساسية'")); pp.select_option('#dlg select[name=bill]', 'm'); pp.wait_for_timeout(200); modal_ok(pp)   # a monthly instalment of the yearly contract; pp.wait_for_timeout(700)
     t = pp.inner_text('#ppage'); ok('اتصلت بالمالك' in t and 'واتساب' in t and '299' in t and 'الأساسية' in t, 'company page: a contact (WhatsApp) and a payment on a plan are recorded')
     pp.evaluate("window.__print=window.print;window.print=()=>{};0"); pp.click('[data-rc]')
     ok(pp.evaluate("document.getElementById('printarea').innerText.includes('إيصال استلام دفعة') && document.getElementById('printarea').innerText.includes('299') && document.getElementById('printarea').innerText.includes('ليس فاتورة ضريبية')"), 'company page: a payment receipt prints with the amount')
@@ -3358,7 +3362,7 @@ with sync_playwright() as pw:
     s8 = new_page(b); signup(s8, 'store308@waad.test'); s8.wait_for_selector('#cf input[name=owner_phone]', timeout=20000); e8 = new_page(b); signup(e8, 'emp308@waad.test'); e8.wait_for_selector('#cf input[name=owner_phone]', timeout=20000)
     us8 = sql("select id from auth.users where email = 'store308@waad.test'"); ue8 = sql("select id from auth.users where email = 'emp308@waad.test'")
     sqlx("insert into public.employees(company_id, emp_no, full_name, hire_date, basic, housing, transport, can_request_purchase) values ('%s','E1','عامل الفرن','2024-01-01',5000,0,0,true),('%s','E2','أمين المستودع','2024-01-01',6000,0,0,false)" % (c8, c8))
-    sqlx("update public.companies set purchase_requesters = 'selected' where id = '%s'" % c8)
+    sqlx("update public.companies set purchase_requesters = 'selected', uses_mfg = true where id = '%s'" % c8)   # a trading company that also manufactures («نصنّع منتجاتنا», 0311)
     em8 = sql("select id from public.employees where company_id = '%s' and emp_no = 'E1'" % c8); em9 = sql("select id from public.employees where company_id = '%s' and emp_no = 'E2'" % c8)
     sqlx("insert into public.members(company_id, user_id, role, employee_id) values ('%s','%s','storekeeper','%s'),('%s','%s','employee','%s')" % (c8, us8, em9, c8, ue8, em8))
     sqlx("insert into public.member_perms(company_id, user_id, perm) values ('%s','%s','stock'),('%s','%s','stockadj')" % (c8, us8, c8, us8))

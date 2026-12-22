@@ -7,7 +7,7 @@ const supportOk = () => has('owner', 'admin', 'hr', 'finance', 'accountant');
 VIEWS['#/support'] = async page => {
   if (!supportOk()) { page.innerHTML = `<div class="note">${esc(tr('الدعم الفني لمدير المنشأة. راجع مالك المنشأة.'))}</div>`; return; }
   const rows = await db.rpc('support_mine', { p_company: S.cid }), ask = S.supAsk; S.supAsk = null;   // a sales request (salesAsk in core.js) or a prefilled subject
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الدعم الفني'))}</h1><div class="muted">${esc(tr('اكتب لنا سؤالك أو المشكلة التي واجهتك، ونرد عليك هنا وعلى إيميلك.'))}</div></div></div>
+  page.innerHTML = `${typeof supTabs === 'function' ? supTabs('#/support') : ''}<div class="head"><div><h1>${esc(tr('الدعم الفني'))}</h1><div class="muted">${esc(tr('اكتب لنا سؤالك أو المشكلة التي واجهتك، ونرد عليك هنا وعلى إيميلك.'))}</div></div></div>
     <form class="card" id="supf" style="margin-bottom:14px"><div class="fg">
       ${field('النوع', `<select name="kind">${Object.entries(SUP_KIND).filter(([k]) => k !== 'sales' || has('owner', 'admin')).map(([k, t]) => opt(k, tr(t), ask && ask.kind === 'sales' && has('owner', 'admin') ? 'sales' : 'question')).join('')}</select>`)}
       ${field('العنوان', '<input name="subject" maxlength="120" required>')}
