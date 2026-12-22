@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="a5188f6432b9">
+<meta name="waad-build" content="b0c90eb5e712">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -793,7 +793,7 @@ dialog.bcam video{width:100%;max-height:60vh;background:#000;display:block}dialo
 <script>
 const WAAD_SPLIT = true;
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-c32c713454.js", "en": "chunks/en-fc28881ae7.js", "tools": "chunks/tools-976af08099.js", "xl_ur": "chunks/xl_ur-73c69ba4f3.js", "xl_hi": "chunks/xl_hi-b9a558dc68.js", "xl_tl": "chunks/xl_tl-45750b3c8f.js", "xl_bn": "chunks/xl_bn-38163b5932.js", "xl_zh": "chunks/xl_zh-bde00b50c3.js", "akx_ur": "chunks/akx_ur-d3ad4b6269.js", "akx_hi": "chunks/akx_hi-b3dcde683f.js", "akx_tl": "chunks/akx_tl-5c7a49eb80.js", "akx_bn": "chunks/akx_bn-be5a87cf10.js", "akx_zh": "chunks/akx_zh-bc7c086de5.js", "v_fingaps": "chunks/v_fingaps-51edc61f91.js", "v_report": "chunks/v_report-13ff00b0d5.js", "v_office": "chunks/v_office-35690e688f.js", "v_restaurant": "chunks/v_restaurant-bf8b90ae56.js", "v_payx": "chunks/v_payx-b3a5ebd14d.js", "v_hrx": "chunks/v_hrx-b2f3a0fd90.js", "v_hrgap2": "chunks/v_hrgap2-4eb372fe0d.js", "v_supplyv": "chunks/v_supplyv-c311c9764d.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-0feb2ee4a1.js", "en": "chunks/en-4dcaa4273b.js", "tools": "chunks/tools-976af08099.js", "xl_ur": "chunks/xl_ur-bf66ca5366.js", "xl_hi": "chunks/xl_hi-690b450b29.js", "xl_tl": "chunks/xl_tl-26091772f6.js", "xl_bn": "chunks/xl_bn-e80c4d339c.js", "xl_zh": "chunks/xl_zh-15904b0173.js", "akx_ur": "chunks/akx_ur-d3ad4b6269.js", "akx_hi": "chunks/akx_hi-b3dcde683f.js", "akx_tl": "chunks/akx_tl-5c7a49eb80.js", "akx_bn": "chunks/akx_bn-be5a87cf10.js", "akx_zh": "chunks/akx_zh-bc7c086de5.js", "v_fingaps": "chunks/v_fingaps-51edc61f91.js", "v_report": "chunks/v_report-13ff00b0d5.js", "v_office": "chunks/v_office-8b1d8c4138.js", "v_restaurant": "chunks/v_restaurant-bf8b90ae56.js", "v_payx": "chunks/v_payx-b3a5ebd14d.js", "v_hrx": "chunks/v_hrx-b2f3a0fd90.js", "v_hrgap2": "chunks/v_hrgap2-4eb372fe0d.js", "v_supplyv": "chunks/v_supplyv-c311c9764d.js"};
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
@@ -1916,7 +1916,7 @@ function navItems() {
   it.push({ h: '#/tools', t: 'الحاسبات' });
   if (typeof archTabs === 'function' && archTabs().length) it.push({ h: '#/archive', t: 'الأرشيف' });   // 0161: each department's finished records and documents
   if (S.emp) { g('خدماتي'); if (S.company && S.company.att_enabled && !(S.myEmp && S.myEmp.att_exempt)) it.push({ h: '#/attendance', t: 'حضوري' });
-    it.push({ h: '#/emp', t: 'ملفي' }, { h: '#/requests', t: 'طلباتي' }, { h: '#/directory', t: 'دليل الموظفين' }, ...(has('owner', 'admin', 'hr', 'finance') ? [] : [{ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'زواري' }]), { h: '#/kudos', t: 'الشكر والتقدير' }, { h: '#/grievance', t: 'بلاغ سري' }, ...(S.myEmp && S.myEmp.end_date ? [{ h: '#/exit', t: 'مقابلة نهاية الخدمة' }] : []), { h: '#/sign', t: 'توقيعاتي', pill: NAVC.sign }, { h: '#/payslips', t: 'قسائم الراتب' }, ...(S.myTime ? [{ h: '#/mytime', t: 'ساعات عملي', pill: NAVC.time }] : []), ...(S.drv ? [{ h: '#/mydeliveries', t: 'توصيلاتي' }] : []), { h: '#/reviews', t: 'تقييم الأداء' }, ...(isHR() ? [] : [{ h: '#/okrs', t: 'أهدافي (OKRs)' }]), { h: '#/mycourses', t: 'دوراتي' }, { h: '#/careerpaths', t: 'مساري الوظيفي' }, { h: '#/surveys', t: 'الاستبيانات' }, { h: '#/profile', t: 'بياناتي ومستنداتي' });
+    it.push({ h: '#/emp', t: 'ملفي' }, { h: '#/requests', t: 'طلباتي' }, { h: '#/directory', t: 'دليل الموظفين' }, ...(has('owner', 'admin', 'hr', 'finance') || (typeof admDesk === 'function' && admDesk()) ? [] : [{ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'زواري' }]), { h: '#/kudos', t: 'الشكر والتقدير' }, { h: '#/grievance', t: 'بلاغ سري' }, ...(S.myEmp && S.myEmp.end_date ? [{ h: '#/exit', t: 'مقابلة نهاية الخدمة' }] : []), { h: '#/sign', t: 'توقيعاتي', pill: NAVC.sign }, { h: '#/payslips', t: 'قسائم الراتب' }, ...(S.myTime ? [{ h: '#/mytime', t: 'ساعات عملي', pill: NAVC.time }] : []), ...(S.drv ? [{ h: '#/mydeliveries', t: 'توصيلاتي' }] : []), { h: '#/reviews', t: 'تقييم الأداء' }, ...(isHR() ? [] : [{ h: '#/okrs', t: 'أهدافي (OKRs)' }]), { h: '#/mycourses', t: 'دوراتي' }, { h: '#/careerpaths', t: 'مساري الوظيفي' }, { h: '#/surveys', t: 'الاستبيانات' }, { h: '#/profile', t: 'بياناتي ومستنداتي' });
     if (S.hasPetty) it.push({ h: '#/mypetty', t: 'عهدتي النقدية' });
     if (typeof hrxNav === 'function') { hrxNav(it, 'emp'); payxNav(it, 'emp'); }
     if (modOn('purch') && !can('purch')) { it.push({ h: '#/catalog', t: 'كتالوج الشراء' }); if (S.tenderN) it.push({ h: '#/committee', t: 'لجان المناقصات', pill: S.tenderN }); }   // 0288
@@ -1924,6 +1924,7 @@ function navItems() {
     if (tierOn('numow')) it.push({ h: '#/myit', t: 'الدعم الفني' }); if (tierOn('riyada')) it.push({ h: '#/mylegal', t: 'طلباتي القانونية' }); if (tierOn('enterprise')) it.push({ h: '#/doa', t: 'جدول الصلاحيات' });
     if (S.myRes) it.push({ h: '#/myres', t: 'القرارات المكلّف بها', pill: S.myRes });
     if (S.boardMember) it.push({ h: '#/board', t: 'بوابة المجلس' });
+    if (typeof admNavEmp === 'function') admNavEmp(it);   // 0309: service requests, stationery, security report, circulars
     it.push({ h: '#/mygrc', t: 'مهامي في الحوكمة والالتزام' });   // 0287: findings I own, gifts, disclosures, draft approvals
     if (!isHR()) it.push({ h: '#/policies', t: 'السياسات واللوائح' });
     const ov = (S.company && S.company.org_visibility) || 'all';
@@ -2050,7 +2051,8 @@ function navItems() {
   if (has('owner', 'admin') || can('stock') || (S.grc && S.grc.has('audit'))) it.push({ h: '#/quality7', t: 'نظام الجودة' });   // 0287: the GRC teams
   if (legalR()) { g('الشؤون القانونية'); it.push(tierOn('riyada') ? { h: '#/legal', t: 'الشؤون القانونية' } : { h: '#/legal?t=firms', t: 'مكاتب المحاماة الشريكة' }); }   // the partner firms: every plan
   if ((has('owner', 'admin') || S.itTeam) && tierOn('numow')) { g('تقنية المعلومات'); it.push({ h: '#/it', t: 'تقنية المعلومات' }); if (!S.emp) it.push({ h: '#/myit', t: 'الدعم الفني' }); }
-  if (has('owner', 'admin', 'hr', 'finance')) { g('الإعدادات'); it.push({ h: '#/delegate', t: 'تفويض صلاحيات القسم' }); if (typeof FORM_DEPTS !== 'undefined' && FORM_DEPTS.gov && has('owner', 'admin', 'hr')) it.push({ h: '#/forms?d=gov', t: 'نماذج الحوكمة والامتثال' }); it.push({ h: '#/migrate', t: 'الانتقال إلى وعد' }, { h: '#/branches', t: 'الفروع' }, { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); it.push({ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }, { h: '#/offline', t: 'العمل دون اتصال' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
+  if (has('owner', 'admin', 'hr', 'finance')) { g('الإعدادات'); it.push({ h: '#/delegate', t: 'تفويض صلاحيات القسم' }); if (typeof FORM_DEPTS !== 'undefined' && FORM_DEPTS.gov && has('owner', 'admin', 'hr')) it.push({ h: '#/forms?d=gov', t: 'نماذج الحوكمة والامتثال' }); it.push({ h: '#/migrate', t: 'الانتقال إلى وعد' }, { h: '#/branches', t: 'الفروع' }); if (!(typeof admDesk === 'function' && admDesk())) it.push({ h: '#/companydocs', t: 'مستندات المنشأة والسيارات' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); if (!(typeof admDesk === 'function' && admDesk())) it.push({ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }); it.push({ h: '#/offline', t: 'العمل دون اتصال' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
+  if (typeof admNav === 'function') admNav(it);   // 0309: «الخدمات الإدارية»
   if (typeof renewNav === 'function') renewNav(it);   // 0292: «حصاد السنة» and «اقترح ميزة»
   return it;
 }
@@ -2280,6 +2282,7 @@ async function loadNotifs() {
   if (typeof agNotifs === 'function') await agNotifs(add, safe);
   if (typeof legalNotifs === 'function') await legalNotifs(add, safe);   // 0291: legal obligations, notices, holds, documents in review
   if (typeof chatNotifs === 'function') await chatNotifs(add, safe);   // internal chat + website visitors (0188)
+  if (typeof admNotifs === 'function') await admNotifs(add, safe);   // 0309: visitor arrived, documents to renew, meetings, service requests, vehicles
   if (typeof csNotifs === 'function') await csNotifs(add, safe);
   if (typeof renewNotifs === 'function') await renewNotifs(add, safe);   // 0292: renewal reminders, grace / read-only, the year in review, ideas built   // 0290: escalated / late customer tickets, poor ratings, authority complaints
   if (S.emp) { const fj = await safe(db.get('field_jobs', { assigned_to: 'eq.' + S.emp, status: 'in.(scheduled,on_way,started)', select: 'id' })); NAVC.fj = (fj || []).length; if (NAVC.fj) add(NAVC.fj + ' ' + tr('مهام ميدانية مسندة إليك'), '#/myjobs', { hot: 1 }); }
@@ -10727,18 +10730,21 @@ function subForm(c) {
 function approveForm(c, st) {
   const d = modal(tr('قبول المنشأة') + ': ' + c.name, `<p class="muted small" style="margin-top:0" dir="ltr">${esc(c.owner_email || '')} · <span class="num">${esc(String(c.created_at).slice(0, 10))}</span></p>
     <div class="fg">${field('القبول كـ', `<select name="status">${opt('trial', tr('تجربة'), 'trial')}${opt('active', tr('اشتراك'), '')}</select>`)}
-      ${field('المدة بالأيام (فارغ = بدون نهاية)', `<input name="days" type="number" min="1" max="3660" value="${esc(st && st.default_trial_days || 14)}">`)}</div>
+      ${field('المدة بالأيام (فارغ = بدون نهاية)', `<input name="days" type="number" min="1" max="3660" value="${esc(st && st.default_trial_days || 14)}">`)}
+      <div id="apl">${field('الباقة (مطلوبة للاشتراك)', `<select name="plan"><option value="">—</option></select>`)}</div></div>
     <div class="card" style="margin-top:12px;padding:10px 12px"><b>${esc(tr('العقد الورقي'))}</b> <span class="small muted">${esc(tr('اختياري: تقدر تسجله الآن أو لاحقا من صفحة المنشأة'))}</span>
       ${pcFields(null)}</div>
     <div class="card" style="margin-top:12px;padding:10px 12px"><b>${esc(tr('التواصل مع المالك'))}</b>
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">${mailBtns(c.owner_email, 'وعد: ' + c.name)}</div></div>`, {
     ok: 'قبول', wide: true, onOk: async f => {
       if (f.contract_no) await pcSave(c, null, f, d);   // the contract first: if it is refused nothing is approved yet
-      await db.rpc('platform_approve', { p_company: c.company_id, p_status: f.status, p_days: f.days ? +f.days : null });
+      if (f.status === 'active' && !f.plan) throw new Error(tr('اختر الباقة قبل قبول الاشتراك'));   // 0309: without one every department opened
+      await db.rpc('platform_approve', { p_company: c.company_id, p_status: f.status, p_days: f.days ? +f.days : null, p_plan: f.plan || null });
       toast(tr('تم القبول')); platformView();
     } });
   bindCopy(d);
   d.querySelector('[name=status]').onchange = e => { d.querySelector('[name=days]').value = e.target.value === 'trial' ? (st && st.default_trial_days || 14) : 30; };
+  db.rpc('platform_plans_list').then(pl => { const s = d.querySelector('[name=plan]'); if (s) s.innerHTML = `<option value="">—</option>` + (pl || []).filter(x => x.active !== false && !x.legacy).map(x => opt(x.id, x.name)).join(''); }).catch(() => {});
   d.querySelector('[name=ends_on]').onchange = e => { const n = daysLeft(e.target.value); if (n > 0) d.querySelector('[name=days]').value = n + 1; };   // the subscription follows the contract
 }
 
@@ -12062,7 +12068,7 @@ VIEWS['#/projects'] = async (page, arg) => {
   const act = projs.filter(p => p.status === 'active'), sum = k => act.reduce((a, p) => a + n0((rm[p.id] || {})[k]), 0);
   const nm = e => e ? ((LANG === 'en' && e.full_name_en) || e.full_name) : '—';
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('المشاريع'))}</h1><div class="muted small">${esc(tr('ملف كل مشروع ومراحله ومهامه وساعات فريقه وتكلفته وربحيته من الدفاتر'))}</div></div>
-      <div class="row">${prjOffice() ? `<a class="btn" href="#/resources">${esc(tr('إشغال الفريق'))}</a>` : ''}<a class="btn" href="#/mytime">${esc(tr('ساعات عملي'))}</a>${prjOffice() ? `<button class="btn pri" id="nprj">${esc(tr('مشروع جديد'))}</button>` : ''}</div></div>
+      <div class="row"><a class="btn" href="#/portfolio">${esc(tr('محفظة المشاريع'))}</a>${prjOffice() ? `<a class="btn" href="#/resources">${esc(tr('إشغال الفريق'))}</a>` : ''}<a class="btn" href="#/mytime">${esc(tr('ساعات عملي'))}</a>${prjOffice() ? `<button class="btn pri" id="nprj">${esc(tr('مشروع جديد'))}</button>` : ''}</div></div>
     <div class="grid" style="margin-bottom:14px">
       <div class="card kpi"><div class="muted small">${esc(tr('مشاريع جارية'))}</div><div class="v num">${act.length} <span class="small muted">/ ${projs.length}</span></div></div>
       <div class="card kpi"><div class="muted small">${esc(tr('قيمة العقود الجارية'))}</div><div class="v num">${money(sum('contract'))}</div></div>
@@ -12079,8 +12085,8 @@ VIEWS['#/projects'] = async (page, arg) => {
 };
 
 async function projectForm(p) {
-  const [parties, em, tpls] = await Promise.all([db.get('parties', Object.assign(C(), { kind: 'eq.customer', select: 'id,name' })).catch(() => []), employeesMap(true),
-    p ? [] : db.get('project_templates', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => [])]);
+  const [parties, em, tpls, deps] = await Promise.all([db.get('parties', Object.assign(C(), { kind: 'eq.customer', select: 'id,name' })).catch(() => []), employeesMap(true),
+    p ? [] : db.get('project_templates', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => []), db.get('departments', Object.assign(C(), { select: 'id,name,name_en', order: 'name' })).catch(() => [])]);
   const v = p || { billing: 'fixed', status: 'active' };
   const emps = Object.values(em).filter(e => !e.end_date || e.end_date >= today() || e.id === v.manager_id).sort((a, b) => String(a.emp_no).localeCompare(String(b.emp_no)));
   modal(p ? tr('تعديل المشروع') : tr('مشروع جديد'), `<div class="fg">
@@ -12100,12 +12106,13 @@ async function projectForm(p) {
     ${field('تاريخ التسليم', inp('due_date', v.due_date, 'type="date"'))}
     ${p ? field('تاريخ الاستلام الفعلي (التسليم للعميل)', inp('handover_date', v.handover_date, 'type="date"')) + field('فترة ضمان العيوب بالأشهر', inp('defects_months', v.defects_months ?? '', 'type="number" min="0" max="120"'))
       : tpls.length ? field('خطة من قالب', `<select name="tpl"><option value="">${esc(tr('— بدون قالب —'))}</option>${tpls.map(t => opt(t.id, t.name)).join('')}</select>`) : ''}
-    ${field('ملاحظات', `<textarea name="note" rows="2">${esc(v.note || '')}</textarea>`, 'wide')}${typeof cfFields === 'function' ? cfFields('project', v.custom) : ''}</div>
+    ${typeof prjFormX === 'function' ? prjFormX(v, deps) : ''}${field('ملاحظات', `<textarea name="note" rows="2">${esc(v.note || '')}</textarea>`, 'wide')}${typeof cfFields === 'function' ? cfFields('project', v.custom) : ''}</div>
     <p class="muted small">${esc(tr('يُنشأ للمشروع مركز تكلفة برقمه تلقائيا؛ اختره في فواتير المبيعات والمشتريات وأوامر الشراء والعهد ليُحمَّل عليه.'))}</p>`, {
-    wide: true, onOk: async f => {
+    wide: true, onOk: async (f, dlg) => {
       const row = { company_id: S.cid, name: f.name, party_id: blank(f.party_id), billing: f.billing, contract_value: blank(f.contract_value), cost_budget: blank(f.cost_budget),
         hourly_rate: blank(f.hourly_rate), manager_id: blank(f.manager_id), location: blank(f.location), retention_pct: +f.retention_pct || 0, retention_base: f.retention_base, advance_recovery_pct: +f.advance_recovery_pct || 0, status: f.status, start_date: blank(f.start_date), due_date: blank(f.due_date), note: blank(f.note) };
       if (typeof cfCollect === 'function' && cfDefs('project').length) row.custom = cfCollect(f, 'project', p && p.custom);   // 0303
+      if (typeof prjFormGet === 'function') Object.assign(row, prjFormGet(f, dlg));   // 0309
       if (p) Object.assign(row, { handover_date: blank(f.handover_date), defects_months: f.defects_months === '' || f.defects_months == null ? null : +f.defects_months });
       if (p) await db.upd('projects', { id: 'eq.' + p.id }, row); else { const [n] = await db.ins('projects', row); cache.cc = null; if (n && n.id) {
         if (f.tpl) { try { const k = await db.rpc('project_template_apply', { p_project: n.id, p_template: f.tpl }); toast(tr('أُضيفت خطة القالب') + ': ' + k); } catch (e) { toast(e.message); } } else toast(tr('تم الحفظ'));
@@ -12131,7 +12138,7 @@ async function projectView(page, id) {
   const msName = mid => (ms.find(m => m.id === mid) || {}).name || '';
   const liveEmps = Object.values(em).filter(e => !e.end_date || e.end_date >= today()).sort((a, b) => String(a.emp_no).localeCompare(String(b.emp_no)));
   const TABS = [['over', 'نظرة عامة'], ...(p.billing === 'claims' ? [['claims', 'البنود والمستخلصات']] : []), ['plan', 'المراحل والمهام'], ['gantt', 'الجدول الزمني'], ['hours', 'ساعات العمل'], ['team', 'الفريق'], ['changes', 'أوامر التغيير'], ['risks', 'المخاطر'],
-    ['subs', 'مقاولو الباطن'], ['site', 'الموقع اليومي'], ['pdocs', 'المستندات والاجتماعات'], ['handover', 'التسليم والعيوب']];
+    ['subs', 'مقاولو الباطن'], ['site', 'الموقع اليومي'], ['pdocs', 'المستندات والاجتماعات'], ['handover', 'التسليم والعيوب'], ...(typeof prjTabsX === 'function' ? prjTabsX(p) : [])];
   const kpi = (t, v, cls = '') => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num ${cls}">${v}</div></div>`;
   const cost = n0(r.cost) + n0(r.unposted_labor);
   page.innerHTML = `<div class="head"><div><a href="#/projects" class="small back">${esc(tr('المشاريع'))}</a><h1>${esc(p.name)} <span class="muted num small">${esc(p.no)}</span></h1>
@@ -12172,6 +12179,7 @@ async function projectView(page, id) {
     notesBox(page, 'project', id);
   }
 
+  if (['budget', 'links', 'close'].includes(tab) && typeof prjTabX === 'function') return prjTabX(tab, body, p);   // 0309
   if (tab === 'claims') return projectClaimsTab(body, p);
   if (tab === 'changes') return projectChangesTab(body, p);
   if (tab === 'risks') return projectRisksTab(body, p, em);
@@ -12183,7 +12191,7 @@ async function projectView(page, id) {
     const col = s => tasks.filter(t => t.status === s), msCost = await db.rpc('project_milestone_costs', { p_project: id }).catch(() => ({}));
     body.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('المراحل'))}</h2><button class="btn sm pri" id="nms">${esc(tr('مرحلة جديدة'))}</button></div>
         ${tbl([{ t: 'المرحلة', h: m => `<b>${esc(m.name)}</b>` }, { t: 'الوزن', r: 1, h: m => prjPct(m.weight) }, { t: 'من', h: m => fdate(m.start_date) }, { t: 'إلى', h: m => fdate(m.end_date) },
-          { t: 'الإنجاز', r: 1, h: m => { const ts2 = tasks.filter(t => t.milestone_id === m.id); return ts2.length ? `${prjPct(100 * ts2.filter(t => t.status === 'done').length / ts2.length)} <span class="small muted">(${ts2.filter(t => t.status === 'done').length}/${ts2.length})</span>` : prjPct(m.progress); } }, { t: 'التكلفة', r: 1, h: m => msCost[m.id] ? money(msCost[m.id]) : '' }],
+          { t: 'الإنجاز', r: 1, h: m => { const ts2 = tasks.filter(t => t.milestone_id === m.id); return ts2.length ? `${prjPct(100 * ts2.filter(t => t.status === 'done').length / ts2.length)} <span class="small muted">(${ts2.filter(t => t.status === 'done').length}/${ts2.length})</span>` : prjPct(m.progress); } }, { t: 'التكلفة', r: 1, h: m => msCost[m.id] ? money(msCost[m.id]) : '' }, ...(typeof msBillCol === 'function' ? msBillCol(p, ms) : [])],
           ms, { empty: 'لا توجد مراحل، قسّم المشروع إلى مراحل بأوزان مجموعها 100%', onRow: true })}</div>
       <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('المهام'))}</h2><button class="btn sm pri" id="ntask">${esc(tr('مهمة جديدة'))}</button></div>
         <div class="kanban" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">${Object.keys(TASK_STATUS).map(s => `<div class="kcol" data-col="${s}" style="background:var(--soft);border-radius:10px;padding:8px;min-height:120px">
@@ -12194,22 +12202,24 @@ async function projectView(page, id) {
               <button type="button" class="btn sm" data-tedit="${t.id}">${esc(tr('تعديل'))}</button></div></div>`).join('')}</div>`).join('')}</div></div>`;
     const msForm = m => { const d = modal(m ? tr('تعديل المرحلة') : tr('مرحلة جديدة'), `<div class="fg">${field('اسم المرحلة', inp('name', m && m.name, 'required maxlength="150"'), 'wide')}
         ${field('الوزن من المشروع %', inp('weight', m ? m.weight : '', 'type="number" min="0" max="100" step="0.01"'))}${field('نسبة الإنجاز % (إن لم تكن لها مهام)', inp('progress', m ? m.progress : 0, 'type="number" min="0" max="100"'))}
-        ${field('من', inp('start_date', m && m.start_date, 'type="date"'))}${field('إلى', inp('end_date', m && m.end_date, 'type="date"'))}</div>
+        ${field('من', inp('start_date', m && m.start_date, 'type="date"'))}${field('إلى', inp('end_date', m && m.end_date, 'type="date"'))}${p.billing === 'fixed' ? field('مبلغ الفوترة عند إنجاز المرحلة', inp('bill_amount', m && m.bill_amount != null ? m.bill_amount : '', 'type="number" min="0" step="0.01"')) : ''}</div>
         ${m ? `<button type="button" class="btn danger sm" id="msdel">${esc(tr('حذف المرحلة'))}</button>` : ''}`, {
       onOk: async f => { const row = { name: f.name, weight: +f.weight || 0, progress: +f.progress || 0, start_date: blank(f.start_date), end_date: blank(f.end_date) };
+        if (p.billing === 'fixed' && !(m && m.bill_invoice_id)) row.bill_amount = f.bill_amount === '' || f.bill_amount == null ? null : +f.bill_amount;   // 0309
         if (m) await db.upd('project_milestones', { id: 'eq.' + m.id }, row); else await db.ins('project_milestones', Object.assign(row, { company_id: S.cid, project_id: id, sort: ms.length })); toast(tr('تم الحفظ')); route(); } });
       if (m) $('#msdel', d).onclick = async () => { try { await db.del('project_milestones', { id: 'eq.' + m.id }); d.close(); route(); } catch (e) { showErr($('#merr', d), e); } }; };
     $('#nms', body).onclick = () => msForm(null);
+    if (typeof msBillBind === 'function') msBillBind(body);
     bindRows(body.querySelector('.card'), ms, m => msForm(m));
     const taskForm = t => { const d = modal(t ? tr('تعديل المهمة') : tr('مهمة جديدة'), `<div class="fg">${field('عنوان المهمة', inp('title', t ? t.title : '', 'required'), 'wide')}
       ${field('المرحلة', `<select name="milestone_id"><option value="">—</option>${ms.map(m => opt(m.id, m.name, t && t.milestone_id)).join('')}</select>`)}
       ${field('المكلّف', `<select name="assignee_id"><option value="">${esc(tr('— بلا تكليف —'))}</option>${liveEmps.map(e => opt(e.id, nm(e) + ' (' + e.emp_no + ')', t && t.assignee_id)).join('')}</select>`)}
       ${field('تاريخ البداية', inp('start_date', t ? t.start_date || '' : '', 'type="date"'))}${field('تاريخ التسليم', inp('due_date', t ? t.due_date || '' : '', 'type="date"'))}
       ${field('المدة بالأيام (للمسار الحرج)', inp('duration_days', t && t.duration_days != null ? t.duration_days : '', 'type="number" min="0" max="3650"'))}
-      ${field('تبدأ بعد انتهاء', `<select name="depends_on" multiple size="4">${tasks.filter(x => !t || x.id !== t.id).map(x => `<option value="${x.id}" ${t && (t.depends_on || []).includes(x.id) ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select>`, 'wide')}</div>
+      ${depEditor(tasks, t)}</div>
       ${t ? `<button type="button" class="btn danger sm" id="tdel">${esc(tr('حذف المهمة'))}</button>` : ''}`, {
       onOk: async (f, dd) => { const row = { title: f.title, milestone_id: blank(f.milestone_id), assignee_id: blank(f.assignee_id), start_date: blank(f.start_date), due_date: blank(f.due_date),
-          duration_days: f.duration_days === '' ? null : +f.duration_days, depends_on: [...dd.querySelector('[name=depends_on]').selectedOptions].map(o => o.value) };
+          duration_days: f.duration_days === '' ? null : +f.duration_days, ...depGet(dd) };
         if (t) await db.upd('project_tasks', { id: 'eq.' + t.id }, row); else await db.ins('project_tasks', Object.assign(row, { company_id: S.cid, project_id: id })); toast(tr('تم الحفظ')); route(); } });
       if (t) $('#tdel', d).onclick = async () => { if (!await confirmBox(tr('حذف المهمة'), tr('تُحذف المهمة، وتبقى الساعات المسجلة عليها في المشروع بلا مهمة.'), tr('حذف'))) return;
         try { await db.del('project_tasks', { id: 'eq.' + t.id }); toast(tr('حُذفت المهمة')); route(); } catch (er) { toast(er.message); } }; };
@@ -12222,12 +12232,12 @@ async function projectView(page, id) {
   }
 
   if (tab === 'gantt') {
-    const rows = [];
+    const rows = [], s0 = p.start_date || today(), off = (p.work_days || []).length ? await db.rpc('project_holidays', { p_project: p.id, p_from: s0, p_to: addDays(s0, 1460) }).catch(() => []) : null;   // 0309: working days
     ms.forEach(m => { rows.push({ k: 'm', name: m.name, s: m.start_date, e: m.end_date, done: null });
       tasks.filter(t => t.milestone_id === m.id).forEach(t => rows.push({ k: 't', name: t.title, s: t.start_date || t.due_date, e: t.due_date || t.start_date, done: t.status })); });
     tasks.filter(t => !t.milestone_id).forEach(t => rows.push({ k: 't', name: t.title, s: t.start_date || t.due_date, e: t.due_date || t.start_date, done: t.status }));
     const ds = [p.start_date, p.due_date, ...rows.flatMap(x => [x.s, x.e])].filter(Boolean).sort();
-    if (!ds.length) { body.innerHTML = `<div class="note">${esc(tr('أدخل تواريخ المراحل والمهام ليظهر الجدول الزمني.'))}</div>` + cpmCard(tasks, p); return; }
+    if (!ds.length) { body.innerHTML = `<div class="note">${esc(tr('أدخل تواريخ المراحل والمهام ليظهر الجدول الزمني.'))}</div>` + cpmCard(tasks, p, off); return; }
     const t0 = new Date(ds[0]).getTime(), t1 = new Date(ds[ds.length - 1]).getTime() + 864e5, span = Math.max(t1 - t0, 864e5);
     const pos = d => ((new Date(d).getTime() - t0) / span * 100);
     const now = Date.now(), nowP = now >= t0 && now <= t1 ? ((now - t0) / span * 100) : null;
@@ -12237,7 +12247,7 @@ async function projectView(page, id) {
       ${rows.map(x => `<div class="small" style="${x.k === 'm' ? 'font-weight:700' : 'padding-inline-start:12px'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(x.name)}">${esc(x.name)}</div>
         <div style="position:relative;height:${x.k === 'm' ? 14 : 10}px;background:var(--line3);border-radius:4px">${x.s && x.e ? `<div style="position:absolute;inset-inline-start:${pos(x.s)}%;width:${Math.max(pos(x.e) - pos(x.s) + 864e5 / span * 100, 0.8)}%;top:0;bottom:0;border-radius:4px;background:${x.k === 'm' ? 'var(--prim,#1B6CC9)' : x.done === 'done' ? 'var(--ok,#16a34a)' : x.done === 'doing' ? 'var(--gold,#C9B27B)' : 'var(--muted)'}"></div>` : ''}
           ${nowP != null ? `<div style="position:absolute;inset-inline-start:${nowP}%;top:-3px;bottom:-3px;width:2px;background:var(--bad)"></div>` : ''}</div>`).join('')}</div>
-      <p class="small muted" style="margin-top:10px">${esc(tr('الخط الأحمر = اليوم. المراحل بالأزرق، والمهام: الأخضر منجزة، والذهبي جارية، والرمادي لم تبدأ.'))}</p></div></div>` + cpmCard(tasks, p);
+      <p class="small muted" style="margin-top:10px">${esc(tr('الخط الأحمر = اليوم. المراحل بالأزرق، والمهام: الأخضر منجزة، والذهبي جارية، والرمادي لم تبدأ.'))}</p></div></div>` + cpmCard(tasks, p, off);
   }
 
   if (tab === 'hours') {
@@ -15146,7 +15156,9 @@ const coCan = () => has('owner', 'admin', 'hr', 'finance') || hrCan('hr_cdocs');
 VIEWS['#/companydocs'] = async (page, arg, q) => {
   if (!coCan()) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالك والإدارة والموارد البشرية والمالية.'))}</div>`; return; }
   const tab = q.get('t') === 'vehicles' ? 'vehicles' : 'docs';
-  const [docs, cars, em] = await Promise.all([db.get('company_documents', { company_id: 'eq.' + S.cid, order: 'expiry_date.asc.nullslast' }), db.get('vehicles', { company_id: 'eq.' + S.cid, order: 'plate' }), employeesMap().catch(() => ({}))]);
+  const [docs, cars, em, brs] = await Promise.all([db.get('company_documents', { company_id: 'eq.' + S.cid, order: 'expiry_date.asc.nullslast' }), db.get('vehicles', { company_id: 'eq.' + S.cid, order: 'plate' }), employeesMap().catch(() => ({})),
+    db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => [])]);
+  const bn = {}; brs.forEach(b => bn[b.id] = b.name);
   const carNext = v => [v.istimara_expiry, v.insurance_expiry, v.inspection_expiry, v.next_service_date].filter(Boolean).sort()[0] || null;
   const y0 = today().slice(0, 4) + '-01-01', logs = tab === 'vehicles' ? await db.get('vehicle_logs', { company_id: 'eq.' + S.cid, day: 'gte.' + y0, select: 'vehicle_id,kind,amount' }).catch(() => []) : [];
   const cost = {}; logs.forEach(l => { const c = cost[l.vehicle_id] = cost[l.vehicle_id] || { fuel: 0, other: 0 }; c[l.kind === 'fuel' ? 'fuel' : 'other'] += n0(l.amount); });
@@ -15160,7 +15172,8 @@ VIEWS['#/companydocs'] = async (page, arg, q) => {
   const box = $('#cdl', page);
   if (tab === 'docs') {
     box.innerHTML = tbl([{ t: 'المستند', h: d => `<b>${esc(coDocName(d))}</b>` }, { t: 'الرقم', h: d => `<span class="num">${esc(d.doc_no || '—')}</span>` },
-      { t: 'تاريخ الإصدار', h: d => fdate(d.issue_date) }, { t: 'الانتهاء', h: d => expBadge(d.expiry_date) }], docs, { empty: 'لم تُضف مستندات المنشأة بعد. ابدأ بالسجل التجاري.', onRow: true });
+      { t: 'تاريخ الإصدار', h: d => fdate(d.issue_date) }, { t: 'الانتهاء', h: d => expBadge(d.expiry_date) }, { t: 'الفرع', h: d => esc(d.branch_id ? bn[d.branch_id] || '' : tr('المنشأة كلها')) },
+      { t: 'مسؤول التجديد', h: d => esc(d.owner_emp && em[d.owner_emp] ? em[d.owner_emp].full_name : '—') }], docs, { empty: 'لم تُضف مستندات المنشأة بعد. ابدأ بالسجل التجاري.', onRow: true });
     bindRows(box, docs, d => docForm(d));
   } else {
     box.innerHTML = tbl([{ t: 'اللوحة', h: v => `<b class="num">${esc(v.plate)}</b>${v.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`}<div class="small muted">${esc([v.make, v.model, v.year, v.color].filter(Boolean).join(' · '))}</div>` },
@@ -15176,10 +15189,12 @@ VIEWS['#/companydocs'] = async (page, arg, q) => {
     const m = modal(d ? tr('تعديل مستند') : tr('مستند جديد للمنشأة'), `<div class="fg">${field('نوع المستند', `<select name="t">${Object.entries(CO_DOC_T).map(([k, t]) => opt(k, t[LANG === 'en' ? 1 : 0], v.doc_type)).join('')}</select>`)}
       ${field('الاسم أو الوصف', inp('title', v.title, 'maxlength="120"'))}${enF('title_en', v.title_en)}${field('رقم المستند', inp('no', v.doc_no, 'dir="ltr" maxlength="60"'))}
       ${field('تاريخ الإصدار', `<input type="date" name="is" value="${esc(v.issue_date || '')}">`)}${field('تاريخ الانتهاء', `<input type="date" name="ex" value="${esc(v.expiry_date || '')}">`)}
+      ${field('الفرع (رخصة البلدية والدفاع المدني لكل فرع)', `<select name="br"><option value="">${esc(tr('المنشأة كلها'))}</option>${brs.map(b => opt(b.id, b.name, v.branch_id)).join('')}</select>`)}
+      ${field('المسؤول عن التجديد', `<select name="own"><option value="">—</option>${Object.values(em).filter(e => !e.end_date || e.id === v.owner_emp).map(e => opt(e.id, e.full_name, v.owner_emp)).join('')}</select>`)}
       ${field('ملاحظات', inp('notes', v.notes, 'maxlength="500"'), 'wide')}${d ? '<div class="wide" id="cdf" style="border-top:1px solid var(--line3);padding-top:10px"></div><div class="wide"><button type="button" class="btn sm danger" id="cdd">' + esc(tr('حذف المستند')) + '</button></div>' : filePick()}</div>
       <p class="muted small">${esc(tr('يظهر التنبيه قبل الانتهاء بـ60 و30 يوما في الجرس والصفحة الرئيسية.'))}</p>`, {
       onOk: async f => { if (f.t === 'other' && (f.title || '').trim().length < 2) throw new Error('اكتب اسم المستند'); if (f.is && f.ex && f.ex < f.is) throw new Error('تاريخ الانتهاء قبل الإصدار');
-        const row = { doc_type: f.t, title: blank((f.title || '').trim()), title_en: blank((f.title_en || '').trim()), doc_no: blank(f.no), issue_date: blank(f.is), expiry_date: blank(f.ex), notes: blank(f.notes) };
+        const row = { doc_type: f.t, title: blank((f.title || '').trim()), title_en: blank((f.title_en || '').trim()), doc_no: blank(f.no), issue_date: blank(f.is), expiry_date: blank(f.ex), notes: blank(f.notes), branch_id: blank(f.br), owner_emp: blank(f.own) };
         if (d) await db.upd('company_documents', { id: 'eq.' + d.id }, row);
         else { const [n] = await db.ins('company_documents', Object.assign(row, { company_id: S.cid })); await attachFiles('company_document_files', 'company_document_id', n.id, $('#mform').files.files); }
         toast(tr('تم الحفظ')); route(); } });
@@ -15206,7 +15221,7 @@ VIEWS['#/companydocs'] = async (page, arg, q) => {
         else { const [n] = await db.ins('vehicles', Object.assign(row, { company_id: S.cid })); await attachFiles('vehicle_files', 'vehicle_id', n.id, $('#mform').files.files); }
         toast(tr('تم الحفظ')); route(); } });
     if (c) { fileBox($('#vf', m), 'vehicle_files', 'vehicle_id', c.id).catch(() => {});
-      $('#vf', m).insertAdjacentHTML('afterend', `<div class="wide" id="vlog" style="border-top:1px solid var(--line3);padding-top:10px"></div>`); vehicleLog($('#vlog', m), c, em);
+      $('#vf', m).insertAdjacentHTML('afterend', `<div class="wide" id="vho" style="border-top:1px solid var(--line3);padding-top:10px"></div><div class="wide" id="vlog" style="border-top:1px solid var(--line3);padding-top:10px"></div>`); vehicleLog($('#vlog', m), c, em); vehicleHand($('#vho', m), c, em);
       $('#vdel', m).onclick = async () => { if (!await confirmBox(tr('حذف السيارة'), tr('تُحذف السيارة ومرفقاتها.'), tr('حذف'))) return; try { await db.del('vehicles', { id: 'eq.' + c.id }); toast(tr('حُذف')); route(); } catch (er) { toast(er.message); } }; }
   }
 };
@@ -15226,6 +15241,20 @@ async function vehicleLog(box, c, em) {
         try { await db.ins('vehicle_logs', { company_id: S.cid, vehicle_id: c.id, kind: g('vk'), day: g('vd'), amount: +g('va') || 0, odometer: g('vo') === '' ? null : +g('vo'), liters: g('vlt') === '' ? null : +g('vlt'), driver_id: c.driver_id || null, note: blank(g('vn')), paid_from: g('vpf') });
           toast(tr('تم الحفظ')); draw(); } catch (e) { toast(e.message); } }; }; };
   await draw();
+}
+// 0309: the vehicle handed over as custody — odometer and condition, the driving licence checked, the holder acknowledges, returned with its reading
+async function vehicleHand(box, c, em) {
+  const hs = await db.get('vehicle_handovers', { vehicle_id: 'eq.' + c.id, order: 'out_at.desc', limit: 20 }).catch(() => []), open = hs.find(h => !h.in_at);
+  const tm = x => x ? String(x).slice(0, 16).replace('T', ' ') : '';
+  box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><label>${esc(tr('التسليم كعهدة'))}</label>${open ? `<button type="button" class="btn sm" id="vhin">${esc(tr('استلام السيارة'))}</button>` : `<button type="button" class="btn sm pri" id="vhout">${esc(tr('تسليم لموظف'))}</button>`}</div>
+    ${hs.length ? tbl([{ t: 'الموظف', h: h => esc((em[h.employee_id] || {}).full_name || '—') }, { t: 'التسليم', h: h => `<span class="num small">${esc(tm(h.out_at))}</span>${h.out_km != null ? ` <span class="num small">${h.out_km}</span>` : ''}` }, { t: 'الرخصة', h: h => `<span class="num small">${esc(h.licence_no || '')} · ${fdate(h.licence_expiry)}</span>` },
+      { t: 'إقرار الموظف', h: h => h.acked_at ? `<span class="badge ok">${esc(tr('أقر'))}</span>` : `<span class="badge wait">${esc(tr('بانتظار'))}</span>` }, { t: 'الاستلام', h: h => h.in_at ? `<span class="num small">${esc(tm(h.in_at))}</span>${h.in_km != null ? ` <span class="num small">${h.in_km}</span>` : ''}` : '' }, { t: 'ملاحظات', h: h => esc([h.out_note, h.in_note].filter(Boolean).join(' / ')) }], hs, { page: false, search: false }) : `<p class="muted small">${esc(tr('لم تُسلَّم بعد. يُشترط أن تكون رخصة قيادة الموظف سارية في مستنداته.'))}</p>`}`;
+  const f = (ttl, body, fn) => { const d = document.createElement('div'); d.className = 'fg'; d.style.marginTop = '8px'; d.innerHTML = body + `<div class="wide"><button type="button" class="btn pri sm" data-vhs>${esc(tr(ttl))}</button></div>`; box.appendChild(d);
+    $('[data-vhs]', d).onclick = async () => { const g = n => (d.querySelector('[name=' + n + ']') || {}).value; try { await fn(g); toast(tr('تم الحفظ')); vehicleHand(box, c, em); } catch (e) { toast(e.message); } }; };
+  if ($('#vhout', box)) $('#vhout', box).onclick = () => f('تسليم', `${field('الموظف', `<select name="ve">${Object.values(em).filter(e => !e.end_date).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')')).join('')}</select>`)}${field('العداد عند التسليم', inp('vk', c.odometer || '', 'type="number" min="0"'))}${field('حالة السيارة', inp('vn', '', 'maxlength="1000"'), 'wide')}`,
+    g => db.rpc('vehicle_out', { p_vehicle: c.id, p: { employee: g('ve'), km: g('vk'), note: g('vn') } }));
+  if ($('#vhin', box)) $('#vhin', box).onclick = () => f('استلام', `${field('العداد عند الاستلام', inp('vk', '', 'type="number" min="0"'))}${field('الحالة عند الاستلام', inp('vn', '', 'maxlength="1000"'), 'wide')}`,
+    g => db.rpc('vehicle_in', { p_handover: open.id, p: { km: g('vk'), note: g('vn') } }));
 }
 // for the bell: company papers and vehicle dates that end within 30 days (or already ended)
 async function coExpiring() {
@@ -15568,7 +15597,7 @@ function agForm(a, parties, em) {
       <label class="row small wide" style="gap:6px"><input type="checkbox" name="renew" style="width:auto"${v.auto_renew ? ' checked' : ''}> ${esc(tr('يتجدد تلقائيا ما لم يُشعر أحد الطرفين'))}</label>
       ${field('ملاحظات وشروط مهمة', `<textarea name="notes" rows="3" maxlength="2000">${esc(v.notes || '')}</textarea>`, 'wide')}
       ${a ? `<div class="wide" id="agf" style="border-top:1px solid var(--line3);padding-top:10px"></div>
-        <div class="wide row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm pri" id="agclm">${esc(tr('البنود والاعتماد والالتزامات'))}</button>${a.end_date && a.status === 'active' ? `<button type="button" class="btn sm" id="agr">${esc(tr('تجديد لمدة مماثلة'))}</button>` : ''}${a.direction === 'sale' && can('sales') && !a.recurring_id && AG_BILL[a.billing][2] ? `<button type="button" class="btn sm" id="agi">${esc(tr('إنشاء فاتورة متكررة'))}</button>` : ''}${a.recurring_id ? `<a class="btn sm" href="#/recurring">${esc(tr('الفاتورة المتكررة'))}</a>` : ''}<button type="button" class="btn sm danger" id="agdel">${esc(tr('حذف العقد'))}</button></div>`
+        <div class="wide row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm pri" id="agclm">${esc(tr('البنود والاعتماد والالتزامات'))}</button>${a.direction === 'purchase' ? `<button type="button" class="btn sm" id="agsla">${esc(tr('مستوى الخدمة وتقييم المورد'))}</button>` : ''}${a.end_date && a.status === 'active' ? `<button type="button" class="btn sm" id="agr">${esc(tr('تجديد لمدة مماثلة'))}</button>` : ''}${a.direction === 'sale' && can('sales') && !a.recurring_id && AG_BILL[a.billing][2] ? `<button type="button" class="btn sm" id="agi">${esc(tr('إنشاء فاتورة متكررة'))}</button>` : ''}${a.recurring_id ? `<a class="btn sm" href="#/recurring">${esc(tr('الفاتورة المتكررة'))}</a>` : ''}<button type="button" class="btn sm danger" id="agdel">${esc(tr('حذف العقد'))}</button></div>`
         : filePick()}</div>`, {
     wide: true, onOk: async f => {
       const d = a ? a.direction : f.dir;
@@ -15581,6 +15610,7 @@ function agForm(a, parties, em) {
   if (!a) { const F = $('#mform', m); F.dir.onchange = () => { v.party_id = ''; F.party.innerHTML = partyOpts(F.dir.value); }; return; }
   fileBox($('#agf', m), 'agreement_files', 'agreement_id', a.id).catch(() => {});
   $('#agclm', m).onclick = () => { m.close(); agClm(a); };   // 0233
+  if ($('#agsla', m)) $('#agsla', m).onclick = () => { m.close(); agSla(a); };   // 0309
   if ($('#agr', m)) $('#agr', m).onclick = async () => { const days = Math.round((new Date(a.end_date + 'T12:00:00Z') - new Date(a.start_date + 'T12:00:00Z')) / 864e5) + 1, nf = addDaysU(a.end_date, 1), nt = addDaysU(a.end_date, days);
     if (!await confirmBox(tr('تجديد العقد'), tr('يبدأ من') + ' ' + nf + ' ' + tr('وينتهي في') + ' ' + nt, tr('تجديد'))) return;
     try { await db.upd('agreements', { id: 'eq.' + a.id }, { start_date: nf, end_date: nt, status: 'active' }); toast(tr('جُدد العقد')); route(); } catch (e) { toast(e.message); } };
@@ -15956,55 +15986,77 @@ function welcomeSetup(sample) {
 /* ===== 0108: announcements, surveys, 360 feedback, careers page, expense policies, workforce plan ===== */
 
 /* ----- company announcements ----- */
-VIEWS['#/announcements'] = async page => {
-  if (!(isHR() || hrCan('hr_ann'))) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالك والموارد البشرية.'))}</div>`; return; }
-  const [rows, reads, deps, mem] = await Promise.all([db.get('company_announcements', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }),
-    db.get('announcement_reads', { company_id: 'eq.' + S.cid, select: 'announcement_id' }).catch(() => []), db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' }).catch(() => []),
-    db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id' }).catch(() => [])]);
-  const dn = {}; deps.forEach(d => dn[d.id] = d.name);
-  const rc = id => reads.filter(r => r.announcement_id === id).length;
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الإعلانات الداخلية'))}</h1><div class="muted">${esc(tr('رسالة واحدة تصل لكل الموظفين في الصفحة الرئيسية وعلى أجهزتهم، بدل مجموعات الواتساب.'))}</div></div>
-      <button class="btn pri" id="annn">${esc(tr('+ إعلان'))}</button></div>
-    ${tbl([{ t: 'الإعلان', h: a => `<b data-nt>${esc(a.title)}</b>${a.pinned ? ` <span class="badge info">${esc(tr('مثبّت'))}</span>` : ''}<div class="small muted" data-nt>${esc(a.body.slice(0, 90))}${a.body.length > 90 ? '…' : ''}</div>` },
-      { t: 'إلى', h: a => esc(a.department_id ? (dn[a.department_id] || '—') : tr('كل الموظفين')) }, { t: 'التاريخ', h: a => fdate(a.created_at) },
-      { t: 'اطّلع عليه', r: 1, h: a => `<span class="num">${rc(a.id)}</span> / <span class="num">${mem.length}</span>` },
-      { t: 'إرسال', h: a => `<button type="button" class="btn sm" data-ans="${esc(a.id)}">${esc(tr('بريد وواتساب'))}</button>` }], rows, { empty: 'لا توجد إعلانات بعد', onRow: true })}`;
-  bindRows(page, rows, a => form(a)); $('#annn', page).onclick = () => form(null);
+VIEWS['#/announcements'] = async (page, arg, q) => {
+  const exec = !!(S.company && (S.company.exec_members || []).includes(S.emp));   // 0309: top management publishes too
+  if (!(isHR() || hrCan('hr_ann') || exec)) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالك والموارد البشرية.'))}</div>`; return; }
+  const [rows, reads, deps, mem, brs] = await Promise.all([db.get('company_announcements', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }),
+    db.get('announcement_reads', { company_id: 'eq.' + S.cid, select: 'announcement_id,acked_at' }).catch(() => []), db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' }).catch(() => []),
+    db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id' }).catch(() => []), db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => [])]);
+  const dn = {}; deps.forEach(d => dn[d.id] = d.name); const bn = {}; brs.forEach(b => bn[b.id] = b.name);
+  const RL = { owner: 'المالك', admin: 'مدير النظام', hr: 'الموارد البشرية', finance: 'المالية', accountant: 'المحاسب', storekeeper: 'أمين المستودع', manager: 'مدير', employee: 'موظف' };
+  const rc = id => reads.filter(r => r.announcement_id === id).length, ac = id => reads.filter(r => r.announcement_id === id && r.acked_at).length;
+  const to = a => { const t = [...(a.department_id ? [dn[a.department_id]] : []), ...(a.dept_ids || []).map(d => dn[d]), ...(a.branch_ids || []).map(b => bn[b]), ...(a.roles || []).map(r => tr(RL[r] || r))].filter(Boolean); return t.length ? t.join('، ') : tr('كل الموظفين'); };
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الإعلانات الداخلية'))}</h1><div class="muted">${esc(tr('رسالة واحدة تصل لكل الموظفين في الصفحة الرئيسية وعلى أجهزتهم، بدل مجموعات الواتساب.'))} ${esc(tr('كل تعديل أو إيقاف يبقى في السجل.'))}</div></div>
+      <div class="row"><a class="btn" href="#/circulars">${esc(tr('أرشيف التعاميم'))}</a><button class="btn" id="anncir">${esc(tr('+ تعميم'))}</button><button class="btn pri" id="annn">${esc(tr('+ إعلان'))}</button></div></div>
+    ${tbl([{ t: 'الإعلان', h: a => `${a.no ? `<span class="num small">${esc(a.no)}</span> ` : ''}<b data-nt>${esc(a.title)}</b>${a.kind === 'circular' ? ` <span class="badge info">${esc(tr('تعميم'))}</span>` : ''}${a.pinned ? ` <span class="badge info">${esc(tr('مثبّت'))}</span>` : ''}${a.archived_at ? ` <span class="badge">${esc(tr('موقوف'))}</span>` : ''}${a.version > 1 ? ` <span class="badge">${esc(tr('معدّل'))}</span>` : ''}<div class="small muted" data-nt>${esc(a.body.slice(0, 90))}${a.body.length > 90 ? '…' : ''}</div>` },
+      { t: 'إلى', h: a => `<span class="small">${esc(to(a))}</span>` }, { t: 'التاريخ', h: a => fdate(a.created_at) },
+      { t: 'اطّلع عليه', r: 1, h: a => `<span class="num">${rc(a.id)}</span> / <span class="num">${mem.length}</span>${a.requires_ack ? `<div class="small muted">${esc(tr('أقر'))} <span class="num">${ac(a.id)}</span></div>` : ''}` },
+      { t: 'إرسال', h: a => a.archived_at ? '' : `<button type="button" class="btn sm" data-ans="${esc(a.id)}">${esc(tr('بريد وواتساب'))}</button> <button type="button" class="btn sm" data-ast="${esc(a.id)}">${esc(tr('من اطّلع'))}</button>` }], rows, { empty: 'لا توجد إعلانات بعد', onRow: true })}`;
+  bindRows(page, rows, a => form(a)); $('#annn', page).onclick = () => form(null); $('#anncir', page).onclick = () => form(null, 'circular');
+  if (q && q.get('new') === 'circular') setTimeout(() => form(null, 'circular'), 0);
   $$('[data-ans]', page).forEach(b => b.onclick = ev => { ev.stopPropagation(); annSend(rows.find(a => a.id === b.dataset.ans)); });
-  function form(a) {
-    const v = a || { pinned: false };
-    const m = modal(a ? tr('تعديل الإعلان') : tr('إعلان جديد'), `<div class="fg">${field('العنوان', inp('title', v.title, 'required maxlength="150"'), 'wide')}
-      ${field('نص الإعلان', `<textarea name="body" rows="5" maxlength="4000" required>${esc(v.body || '')}</textarea>`, 'wide')}
-      ${field('يصل إلى', `<select name="dep"><option value="">${esc(tr('كل الموظفين'))}</option>${deps.map(d => opt(d.id, d.name, v.department_id)).join('')}</select>`)}
-      ${field('يختفي بعد (اختياري)', `<input type="date" name="exp" value="${esc(v.expires_on || '')}">`)}
-      <label class="row wide" style="gap:8px"><input type="checkbox" name="pin"${v.pinned ? ' checked' : ''}> ${esc(tr('تثبيت أعلى الصفحة الرئيسية'))}</label></div>
-      ${a ? `<button type="button" class="btn sm danger" id="annd">${esc(tr('حذف الإعلان'))}</button>` : ''}`, {
-      ok: a ? 'حفظ' : 'نشر', onOk: async f => {
+  $$('[data-ast]', page).forEach(b => b.onclick = async ev => { ev.stopPropagation(); const s = await db.rpc('ann_status', { p_id: b.dataset.ast });
+    modal(tr('من اطّلع'), `<p class="small"><span class="num">${s.read}</span> / <span class="num">${s.audience}</span> ${esc(tr('اطّلع'))} · <span class="num">${s.acked}</span> ${esc(tr('أقر'))}</p>
+      <div id="anst">${tbl([{ t: 'الاسم', h: x => `<span data-nt>${esc(x.name)}</span>` }, { t: 'اطّلع', h: x => x.read_at ? `<span class="num">${esc(String(x.read_at).slice(0, 16).replace('T', ' '))}</span>` : `<span class="badge wait">${esc(tr('لم يطّلع'))}</span>` }, { t: 'أقر', h: x => x.acked_at ? `<span class="num">${esc(String(x.acked_at).slice(0, 16).replace('T', ' '))}</span>` : '' }], s.people)}</div>
+      ${(s.versions || []).length ? `<h3>${esc(tr('النصوص السابقة'))}</h3>` + s.versions.map(v => `<div class="card small"><b>${esc(tr(v.what === 'archive' ? 'عند الإيقاف' : 'الإصدار'))} <span class="num">${v.version}</span></b> · <span class="num">${esc(String(v.at).slice(0, 16).replace('T', ' '))}</span><div data-nt><b>${esc(v.title)}</b></div><div data-nt style="white-space:pre-wrap">${esc(v.body)}</div></div>`).join('') : ''}
+      <div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="anstx">${esc(tr('تصدير'))}</button></div>`, {});
+    $('#anstx').onclick = () => exportMenu($('#anst'), 'announcement-reads', tr('من اطّلع')); });
+  const ticks = (k, rowsX, on) => `<div class="card" style="max-height:120px;overflow:auto;margin:4px 0 0">${rowsX.map(([id, n]) => `<label class="row small" style="gap:6px"><input type="checkbox" data-${k}="${esc(id)}" style="width:auto"${(on || []).includes(id) ? ' checked' : ''}> <span data-nt>${esc(n)}</span></label>`).join('')}</div>`;
+  function form(a, kind) {
+    const v = a || { pinned: false, kind: kind || 'ann', requires_ack: kind === 'circular' }, cir = v.kind === 'circular';
+    const m = modal(a ? tr(cir ? 'تعديل التعميم' : 'تعديل الإعلان') : tr(cir ? 'تعميم جديد' : 'إعلان جديد'), `${a && a.archived_at ? `<div class="note">${esc(tr('موقوف: للاطلاع فقط'))}</div>` : ''}<div class="fg">${field('العنوان', inp('title', v.title, 'required maxlength="150"'), 'wide')}
+      ${field(cir ? 'نص التعميم' : 'نص الإعلان', `<textarea name="body" rows="5" maxlength="4000" required>${esc(v.body || '')}</textarea>`, 'wide')}
+      ${cir ? field('يسري من', `<input type="date" name="eff" value="${esc(v.effective_on || today())}">`) : field('يختفي بعد (اختياري)', `<input type="date" name="exp" value="${esc(v.expires_on || '')}">`)}
+      <div class="wide"><b class="small">${esc(tr('يصل إلى (اترك الكل فارغا = كل الموظفين؛ كل ما تختاره يجب أن ينطبق)'))}</b>
+        <div class="fg"><div><span class="small">${esc(tr('الإدارات'))}</span>${ticks('ad', deps.map(d => [d.id, d.name]), [...(v.dept_ids || []), ...(v.department_id ? [v.department_id] : [])])}</div>
+          <div><span class="small">${esc(tr('الفروع'))}</span>${ticks('ab', brs.map(b => [b.id, b.name]), v.branch_ids)}</div><div><span class="small">${esc(tr('الأدوار'))}</span>${ticks('ar', Object.entries(RL).map(([k, t]) => [k, tr(t)]), v.roles)}</div></div></div>
+      <label class="row wide" style="gap:8px"><input type="checkbox" name="ack"${v.requires_ack ? ' checked' : ''}${cir ? ' disabled' : ''}> ${esc(tr('يطلب من كل موظف الإقرار بالاطلاع'))}</label>
+      <label class="row wide" style="gap:8px"><input type="checkbox" name="pin"${v.pinned ? ' checked' : ''}> ${esc(tr('تثبيت أعلى الصفحة الرئيسية'))}</label>
+      <div class="wide"><label for="anf1">${esc(tr('مرفق (حتى 5 ميجابايت)'))}</label><input type="file" id="anf1"></div></div>
+      ${a && !a.archived_at ? `<button type="button" class="btn sm danger" id="annd">${esc(tr(cir ? 'إيقاف التعميم' : 'إيقاف الإعلان'))}</button>` : ''}`, {
+      ok: a ? 'حفظ' : 'نشر', onOk: async (f, d) => {
+        if (a && a.archived_at) return;
         if ((f.title || '').trim().length < 2 || !(f.body || '').trim()) throw new Error('اكتب العنوان والنص');
-        const row = { title: f.title.trim(), body: f.body.trim(), department_id: blank(f.dep), expires_on: blank(f.exp), pinned: !!f.pin };
+        const row = { title: f.title.trim(), body: f.body.trim(), department_id: null, dept_ids: $$('[data-ad]:checked', d).map(x => x.dataset.ad), branch_ids: $$('[data-ab]:checked', d).map(x => x.dataset.ab), roles: $$('[data-ar]:checked', d).map(x => x.dataset.ar),
+          expires_on: cir ? null : blank(f.exp), pinned: !!f.pin, requires_ack: cir || !!f.ack };
+        if (cir) row.effective_on = blank(f.eff);
         let made = null;
-        if (a) await db.upd('company_announcements', { id: 'eq.' + a.id }, row); else made = (await db.ins('company_announcements', Object.assign(row, { company_id: S.cid })))[0];
+        if (a) await db.upd('company_announcements', { id: 'eq.' + a.id }, row); else made = (await db.ins('company_announcements', Object.assign(row, { company_id: S.cid, kind: v.kind })))[0];
+        const fl = $('#anf1', d).files[0]; if (fl) { if (fl.size > 5 * 1048576) throw new Error(tr('حجم الملف أكبر من 5 ميجابايت')); await db.rpc('ann_file_add', { p_ann: (made || a).id, p_name: fl.name.slice(0, 150), p_mime: fl.type, p_data: await blobB64(fl) }); }
         toast(tr(a ? 'تم الحفظ' : 'نُشر الإعلان')); route(); if (made) setTimeout(() => annSend(made), 0); } });
-    if ($('#annd', m)) $('#annd', m).onclick = async () => { if (!await confirmBox(tr('حذف الإعلان'), tr('يختفي من عند كل الموظفين.'), tr('حذف'))) return; await db.del('company_announcements', { id: 'eq.' + a.id }); route(); };
+    if ($('#annd', m)) $('#annd', m).onclick = async () => { if (!await confirmBox(tr('إيقاف'), tr('يختفي من عند الموظفين، ويبقى نصه ومن اطّلع عليه في السجل.'), tr('إيقاف'))) return; await db.upd('company_announcements', { id: 'eq.' + a.id }, { archived_at: new Date().toISOString() }); route(); };
   }
 };
 // the home page: unread announcements and surveys waiting for my answer
 async function annHome(page) {
   const td = today();
   const [anns, reads, svs, took] = await Promise.all([db.get('company_announcements', { company_id: 'eq.' + S.cid, order: 'pinned.desc,created_at.desc', limit: 10 }).catch(() => []),
-    db.get('announcement_reads', { user_id: 'eq.' + S.session.user.id, select: 'announcement_id' }).catch(() => []),
+    db.get('announcement_reads', { user_id: 'eq.' + S.session.user.id, select: 'announcement_id,acked_at' }).catch(() => []),
     db.get('surveys', { company_id: 'eq.' + S.cid, status: 'eq.open', select: 'id,title,closes_on' }).catch(() => []),
     db.get('survey_takers', { user_id: 'eq.' + S.session.user.id, select: 'survey_id' }).catch(() => [])]);
-  const unread = anns.filter(a => (!a.expires_on || a.expires_on >= td) && (a.pinned || !reads.some(r => r.announcement_id === a.id)));
+  const unread = anns.filter(a => !a.archived_at && (!a.expires_on || a.expires_on >= td) && (a.pinned || !reads.some(r => r.announcement_id === a.id && (!a.requires_ack || r.acked_at))));
   const waiting = svs.filter(s => (!s.closes_on || s.closes_on >= td) && !took.some(t => t.survey_id === s.id));
   if (!unread.length && !waiting.length) return;
   const box = document.createElement('div');
   box.innerHTML = unread.map(a => `<div class="card annc" style="margin-bottom:12px;border-inline-start:4px solid var(--gold,#c9a227)"><div class="row" style="justify-content:space-between;gap:8px">
       <b data-nt>📢 ${esc(a.title)}</b><span class="small muted">${fdate(a.created_at)}</span></div><div data-nt style="white-space:pre-wrap;margin:6px 0">${esc(a.body)}</div>
-      ${reads.some(r => r.announcement_id === a.id) ? '' : `<button class="btn sm" data-annr="${a.id}">${esc(tr('تم الاطلاع'))}</button>`}</div>`).join('')
+      ${a.no ? `<div class="small muted"><span class="num">${esc(a.no)}</span>${a.effective_on ? ' · ' + esc(tr('يسري من')) + ' ' + fdate(a.effective_on) : ''}</div>` : ''}<a href="#" class="small" data-anv="${a.id}">${esc(tr('المرفقات والطباعة'))}</a>
+      ${a.requires_ack ? (reads.some(r => r.announcement_id === a.id && r.acked_at) ? '' : ` <button class="btn sm pri" data-annk="${a.id}">${esc(tr('أقر بالاطلاع'))}</button>`) : reads.some(r => r.announcement_id === a.id) ? '' : ` <button class="btn sm" data-annr="${a.id}">${esc(tr('تم الاطلاع'))}</button>`}</div>`).join('')
     + (waiting.length ? `<a class="note" href="#/surveys" style="display:block;margin-bottom:12px">📝 ${esc(tr('استبيان بانتظار رأيك'))}: <b>${esc(waiting[0].title)}</b>${waiting.length > 1 ? ' +' + (waiting.length - 1) : ''}</a>` : '');
   const head = $('.head', page); if (head) head.after(box); else page.prepend(box);
-  $$('[data-annr]', box).forEach(b => b.onclick = async () => { await db.ins('announcement_reads', { announcement_id: b.dataset.annr, company_id: S.cid }).catch(() => {}); b.closest('.annc').remove(); });
+  $$('[data-annr]', box).forEach(b => b.onclick = async () => { await db.rpc('ann_ack', { p_id: b.dataset.annr, p_ack: false }).catch(() => {}); b.closest('.annc').remove(); });
+  $$('[data-annk]', box).forEach(b => b.onclick = async () => { try { await db.rpc('ann_ack', { p_id: b.dataset.annk, p_ack: true }); toast(tr('تم الإقرار')); b.closest('.annc').remove(); } catch (e) { toast(e.message); } });
+  $$('[data-anv]', box).forEach(x => x.onclick = e => { e.preventDefault(); const a = anns.find(y => y.id === x.dataset.anv); if (a && typeof annShow === 'function') annShow(a); });
 }
 
 /* ----- surveys ----- */
@@ -17889,13 +17941,20 @@ VIEWS['#/purchappr'] = async page => {
 };
 
 /* ===== critical path (CPM) for project tasks — pure, no screen code (tests: node app/tests/cpm_test.js) =====
-   tasks: [{ id, dur (days ≥ 0), deps: [ids of tasks that must finish first] }]
-   Forward pass: earliest start = latest earliest-finish of its predecessors (0 with none), earliest finish = start + duration.
-   Backward pass: latest finish = earliest latest-start of its successors (the project's end with none), latest start = finish − duration.
-   Slack = latest start − earliest start; the critical path is every task with no slack (a delay there delays the whole project). */
+   tasks: [{ id, dur (days ≥ 0), deps: [ids of tasks that must finish first], links?: { id: { t: 'FS'|'SS'|'FF'|'SF', lag: days } } }]
+   A link without a type is finish-to-start with no lag (the only kind before 0309). For a task S after P with lag L:
+     FS: S starts ≥ P finishes + L     SS: S starts ≥ P starts + L     FF: S finishes ≥ P finishes + L     SF: S finishes ≥ P starts + L
+   A negative lag is a lead (overlap). No task starts before day 0.
+   Forward pass: earliest start = the latest bound its predecessors set (0 with none), earliest finish = start + duration.
+   Backward pass: latest finish = the earliest bound its successors set (the project's end with none), latest start = finish − duration.
+   Slack = latest start − earliest start; the critical path is every task with no slack (a delay there delays the whole project).
+   Dates: calendar days by default; with a calendar { days: [working weekdays 0–6], off: ['yyyy-mm-dd' holidays] } the day numbers count
+   working days only (0309). ===== */
 const CPM = (() => {
+  const TYPES = ['FS', 'SS', 'FF', 'SF'];
+  const link = (t, d) => { const l = (t.links || {})[d] || {}; return { t: TYPES.includes(l.t) ? l.t : 'FS', lag: Math.round(+l.lag || 0) }; };
   function run(tasks) {
-    const by = new Map(tasks.map(t => [t.id, { id: t.id, dur: Math.max(0, +t.dur || 0), deps: (t.deps || []).filter(d => d !== t.id) }]));
+    const by = new Map(tasks.map(t => [t.id, { id: t.id, dur: Math.max(0, +t.dur || 0), deps: (t.deps || []).filter(d => d !== t.id), links: t.links || {} }]));
     for (const t of by.values()) t.deps = t.deps.filter(d => by.has(d));   // a link to a task outside the list is ignored
     const succ = new Map([...by.keys()].map(k => [k, []]));
     const indeg = new Map([...by.keys()].map(k => [k, 0]));
@@ -17904,22 +17963,236 @@ const CPM = (() => {
     while (q.length) { const k = q.shift(); order.push(k); for (const s of succ.get(k)) { indeg.set(s, indeg.get(s) - 1); if (indeg.get(s) === 0) q.push(s); } }
     if (order.length !== by.size) throw new Error('cycle');
     const es = {}, ef = {}, ls = {}, lf = {}, slack = {};
-    for (const k of order) { const t = by.get(k); es[k] = t.deps.length ? Math.max(...t.deps.map(d => ef[d])) : 0; ef[k] = es[k] + t.dur; }
+    // the earliest start task s may have because of predecessor p
+    const fwd = (s, p) => { const l = link(s, p.id); return l.t === 'FS' ? ef[p.id] + l.lag : l.t === 'SS' ? es[p.id] + l.lag : l.t === 'FF' ? ef[p.id] + l.lag - s.dur : es[p.id] + l.lag - s.dur; };
+    for (const k of order) { const t = by.get(k); es[k] = Math.max(0, ...t.deps.map(d => fwd(t, by.get(d)))); ef[k] = es[k] + t.dur; }
     const total = order.length ? Math.max(...order.map(k => ef[k])) : 0;
-    for (const k of [...order].reverse()) { const t = by.get(k), ss = succ.get(k); lf[k] = ss.length ? Math.min(...ss.map(s => ls[s])) : total; ls[k] = lf[k] - t.dur; slack[k] = ls[k] - es[k]; }
+    // the latest finish predecessor p may have because of successor s
+    const bwd = (p, s) => { const l = link(s, p.id); return l.t === 'FS' ? ls[s.id] - l.lag : l.t === 'SS' ? ls[s.id] - l.lag + p.dur : l.t === 'FF' ? lf[s.id] - l.lag : lf[s.id] - l.lag + p.dur; };
+    for (const k of [...order].reverse()) { const t = by.get(k), ss = succ.get(k); lf[k] = ss.length ? Math.min(total, ...ss.map(s => bwd(t, by.get(s)))) : total; ls[k] = lf[k] - t.dur; slack[k] = ls[k] - es[k]; }
     const critical = order.filter(k => slack[k] === 0);
     return { order, es, ef, ls, lf, slack, critical, total };
   }
-  // calendar dates from a start date (yyyy-mm-dd): a task with earliest start 0 and 3 days runs start … start + 2
   const addD = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-  function dates(res, start, tasks) {
+  // the n-th working day (0 = the first working day on or after start) of a calendar; without a calendar, start + n
+  function workDay(start, n, cal) {
+    if (!cal || !(cal.days || []).length) return addD(start, n);
+    const days = new Set(cal.days), off = new Set(cal.off || []), ok = d => days.has(new Date(d + 'T12:00:00Z').getUTCDay()) && !off.has(d);
+    let d = start, i = 0; while (!ok(d) && i++ < 400) d = addD(d, 1);
+    for (let k = 0; k < n; k++) { d = addD(d, 1); let g = 0; while (!ok(d) && g++ < 400) d = addD(d, 1); }
+    return d;
+  }
+  // calendar dates from a start date (yyyy-mm-dd): a task with earliest start 0 and 3 days runs start … start + 2
+  function dates(res, start, tasks, cal) {
     const out = {};
-    for (const t of tasks) { const dur = Math.max(0, +t.dur || 0); out[t.id] = { start: addD(start, res.es[t.id]), end: addD(start, res.es[t.id] + Math.max(dur, 1) - 1), late_start: addD(start, res.ls[t.id]) }; }
+    for (const t of tasks) { const dur = Math.max(0, +t.dur || 0); out[t.id] = { start: workDay(start, res.es[t.id], cal), end: workDay(start, res.es[t.id] + Math.max(dur, 1) - 1, cal), late_start: workDay(start, res.ls[t.id], cal) }; }
     return out;
   }
-  return { run, dates, addD };
+  // the project's last day
+  const finish = (res, start, cal) => workDay(start, Math.max(res.total, 1) - 1, cal);
+  return { run, dates, addD, workDay, finish, TYPES };
 })();
 if (typeof module !== 'undefined') module.exports = CPM;
+
+/* ===== 0309: the portfolio's colours — pure, no screen code (tests: node app/tests/projpure_test.js) =====
+   For each project: time, cost and scope as green / amber / red (or none when there is nothing to judge), and the worst of them.
+   Thresholds are the company's (percentage points, «proj_settings»: amber 5, red 10 by default):
+     time: planned % − actual % (a project past its due date and not finished is red; a finished one is green)
+     cost: (actual cost − budget × actual % ÷ 100) ÷ budget × 100, i.e. spending ahead of progress; over the whole budget is red
+     scope: the colour the project manager sets; change orders waiting for a decision make it at least amber. ===== */
+const PRG = (() => {
+  const RANK = { none: 0, green: 1, amber: 2, red: 3 };
+  const lvl = (v, a, r) => v >= r ? 'red' : v >= a ? 'amber' : 'green';
+  function rag(x, cfg, todayS) {
+    const a = +((cfg || {}).amber ?? 5), r = +((cfg || {}).red ?? 10), act = +(x.actual || 0), pl = x.planned == null ? null : +x.planned;
+    let time = 'none';
+    if (x.status === 'done' || act >= 100) time = 'green';
+    else if (x.due && todayS && x.due < todayS && x.status === 'active') time = 'red';
+    else if (pl != null) time = lvl(pl - act, a, r);
+    let cost = 'none'; const B = +(x.budget || 0), C = +(x.cost || 0);
+    if (B > 0) cost = C > B + 0.005 ? 'red' : lvl((C - B * Math.min(act, 100) / 100) / B * 100, a, r);
+    let scope = ['green', 'amber', 'red'].includes(x.scope) ? x.scope : 'none';
+    if ((+x.open_cos || 0) > 0 && RANK[scope] < RANK.amber) scope = 'amber';
+    const overall = [time, cost, scope].reduce((m, c) => RANK[c] > RANK[m] ? c : m, 'none');
+    return { time, cost, scope, overall };
+  }
+  // group rows by a key and count the colours of each group
+  function groups(rows, key) {
+    const out = {};
+    rows.forEach(x => { const k = x[key] || ''; const g = out[k] = out[k] || { n: 0, red: 0, amber: 0, green: 0, none: 0, contract: 0, cost: 0 }; g.n++; g[x.rag.overall]++; g.contract += +(x.contract || 0); g.cost += +(x.cost || 0); });
+    return out;
+  }
+  return { rag, groups, RANK };
+})();
+if (typeof module !== 'undefined') module.exports = PRG;
+
+'use strict';
+/* ===== 0309: projects — the portfolio in colours (time, cost, scope) grouped by department, customer or manager, with a printable
+   report; cost budget by line and cost type against the books; milestone billing; closing checklist and lessons learned; site safety
+   and intellectual property per project; research and development projects and their phases; dependency types and working days. ===== */
+
+const RAG_C = { green: ['#16a34a', 'أخضر'], amber: ['#d97706', 'أصفر'], red: ['#dc2626', 'أحمر'], none: ['#9ca3af', 'لا يُقاس'] };
+const ragDot = c => `<span title="${esc(tr(RAG_C[c][1]))}" aria-label="${esc(tr(RAG_C[c][1]))}" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${RAG_C[c][0]};vertical-align:middle"></span>`;
+const COST_T = { material: 'مواد', labor: 'عمالة', subcontract: 'مقاولو الباطن', equipment: 'معدات', overhead: 'مصاريف عامة', other: 'أخرى' };
+const CLOSE_L = [['final_invoice', 'أُصدرت الفاتورة أو المستخلص الختامي'], ['retention', 'سُوّيت المحتجزات (أُفرج عنها أو جُدولت)'], ['subcontracts', 'سُوّيت حسابات مقاولي الباطن والموردين'],
+  ['custody', 'سُوّيت العهد النقدية والعينية للفريق'], ['documents', 'أُرشفت المستندات والمخططات والمحاضر'], ['handover', 'وُقّع محضر الاستلام مع العميل']];
+const LES_A = { scope: 'النطاق', time: 'الوقت', cost: 'التكلفة', quality: 'الجودة', safety: 'السلامة', procurement: 'المشتريات', people: 'الفريق', customer: 'العميل', risk: 'المخاطر', other: 'أخرى' };
+
+/* ----- the portfolio ----- */
+VIEWS['#/portfolio'] = async (page, arg, q) => {
+  if (!prjOffice() && !S.myPM) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
+  const by = (q && q.get('g')) || 'department_id';
+  const [projs, pnl, em, deps, parties, cos, risks] = await Promise.all([db.get('projects', Object.assign(C(), { order: 'no' })), db.rpc('project_pnl', { p_company: S.cid }).catch(() => []), prjPeople(),
+    db.get('departments', Object.assign(C(), { select: 'id,name,name_en' })).catch(() => []), db.get('parties', Object.assign(C(), { kind: 'eq.customer', select: 'id,name' })).catch(() => []),
+    db.get('project_change_orders', Object.assign(C(), { status: 'in.(draft,sent)', select: 'project_id' })).catch(() => []), db.get('project_risks', Object.assign(C(), { status: 'eq.open', select: 'project_id,probability,impact' })).catch(() => [])]);
+  const cfg = (S.company || {}).proj_settings || {}, td = today(), rm = {}; pnl.forEach(r => rm[r.project_id] = r);
+  const dn = {}; deps.forEach(d => dn[d.id] = (LANG === 'en' && d.name_en) || d.name); const pn = {}; parties.forEach(x => pn[x.id] = x.name);
+  const nm = id => { const e = em[id]; return e ? ((LANG === 'en' && e.full_name_en) || e.full_name) : ''; };
+  const rows = projs.filter(p => p.status !== 'cancelled').map(p => { const r = rm[p.id] || {}, pg = r.progress || {}, cost = n0(r.cost) + n0(r.unposted_labor);
+    const x = { p, contract: n0(r.contract), cost, budget: n0(r.cost_budget), margin: r.margin, actual: n0(pg.actual), planned: pg.planned, open_cos: cos.filter(c => c.project_id === p.id).length,
+      risks: risks.filter(k => k.project_id === p.id && n0(k.probability) * n0(k.impact) >= 12).length, department_id: p.department_id, party_id: p.party_id, manager_id: p.manager_id };
+    x.rag = PRG.rag({ actual: x.actual, planned: x.planned, status: p.status, due: p.due_date, budget: x.budget, cost, scope: p.scope_rag, open_cos: x.open_cos }, cfg, td); return x; });
+  const gname = k => by === 'department_id' ? (dn[k] || tr('بلا إدارة')) : by === 'party_id' ? (pn[k] || tr('بلا عميل')) : by === 'manager_id' ? (nm(k) || tr('بلا مدير')) : '';
+  const cnt = c => rows.filter(x => x.rag.overall === c).length, G = PRG.groups(rows, by);
+  page.innerHTML = `<div class="head"><div><a href="#/projects" class="small back">${esc(tr('المشاريع'))}</a><h1>${esc(tr('محفظة المشاريع'))}</h1><div class="muted small">${esc(tr('لون كل مشروع في الوقت والتكلفة والنطاق، والأسوأ منها هو لونه العام. الحدود من إعدادات المشاريع.'))}</div></div>
+      <div class="row"><button class="btn" id="pfx">${esc(tr('تقرير المحفظة (Excel وPDF وWord)'))}</button>${prjOffice() ? `<button class="btn" id="pfs">${esc(tr('إعدادات المشاريع'))}</button>` : ''}<a class="btn" href="#/lessons">${esc(tr('الدروس المستفادة'))}</a><a class="btn" href="#/rdreport">${esc(tr('البحث والتطوير'))}</a></div></div>
+    <div class="grid" style="margin-bottom:12px">${['red', 'amber', 'green', 'none'].map(c => `<div class="card kpi"><div class="muted small">${ragDot(c)} ${esc(tr(RAG_C[c][1]))}</div><div class="v num">${cnt(c)}</div></div>`).join('')}</div>
+    <div class="seg" style="margin-bottom:10px">${[['department_id', 'حسب الإدارة'], ['party_id', 'حسب العميل'], ['manager_id', 'حسب مدير المشروع']].map(([k, t]) => `<a class="${by === k ? 'on' : ''}" href="#/portfolio?g=${k}">${esc(tr(t))}</a>`).join('')}</div>
+    <div id="pfr"><div class="card"><h2>${esc(tr('الملخص'))}</h2>${tbl([{ t: 'المجموعة', h: k => `<b>${esc(gname(k))}</b>` }, { t: 'المشاريع', r: 1, h: k => `<span class="num">${G[k].n}</span>` },
+      { t: 'الألوان', h: k => ['red', 'amber', 'green'].map(c => G[k][c] ? `${ragDot(c)} <span class="num">${G[k][c]}</span>` : '').join(' ') }, { t: 'قيمة العقود', r: 1, h: k => money(G[k].contract) }, { t: 'التكلفة الفعلية', r: 1, h: k => money(G[k].cost) }], Object.keys(G), { page: false, search: false })}</div>
+    <div class="card"><h2>${esc(tr('المشاريع'))}</h2>${tbl([{ t: 'المشروع', h: x => `<span class="num small">${esc(x.p.no)}</span> <b data-nt>${esc(x.p.name)}</b><div class="small muted">${esc(gname(x[by]))}</div>` },
+      { t: 'الوقت', h: x => ragDot(x.rag.time) }, { t: 'التكلفة', h: x => ragDot(x.rag.cost) }, { t: 'النطاق', h: x => ragDot(x.rag.scope) }, { t: 'العام', h: x => ragDot(x.rag.overall) + ' <span class="small">' + esc(tr(RAG_C[x.rag.overall][1])) + '</span>' },
+      { t: 'الإنجاز الفعلي / المخطط', h: x => `<span class="num">${Math.round(x.actual)}%${x.planned == null ? '' : ' / ' + Math.round(x.planned) + '%'}</span>` }, { t: 'العقد', r: 1, h: x => money(x.contract) }, { t: 'الموازنة', r: 1, h: x => money(x.budget) },
+      { t: 'التكلفة', r: 1, h: x => money(x.cost) }, { t: 'الهامش المتوقع', r: 1, h: x => x.margin == null ? '—' : `<span class="num ${n0(x.margin) < 0 ? 'bad' : ''}">${money(x.margin)}</span>` },
+      { t: 'مخاطر عالية', r: 1, h: x => `<span class="num ${x.risks ? 'bad' : ''}">${x.risks}</span>` }, { t: 'أوامر تغيير معلقة', r: 1, h: x => `<span class="num">${x.open_cos}</span>` }, { t: 'ملاحظة النطاق', h: x => `<span class="small" data-nt>${esc(x.p.scope_note || '')}</span>` }],
+      rows.sort((a, b) => PRG.RANK[b.rag.overall] - PRG.RANK[a.rag.overall]), { onRow: true, empty: 'لا توجد مشاريع' })}</div></div>`;
+  bindRows($('#pfr', page).children[1], rows, x => location.hash = '#/projects/' + x.p.id);
+  $('#pfx', page).onclick = () => exportMenu($('#pfr', page), 'portfolio-' + td, tr('تقرير محفظة المشاريع') + ' ' + td);
+  if ($('#pfs', page)) $('#pfs', page).onclick = () => modal(tr('إعدادات المشاريع'), `<div class="fg">${field('حد الأصفر (نقاط مئوية)', inp('amber', cfg.amber ?? 5, 'type="number" min="1" max="50" step="0.5"'))}${field('حد الأحمر (نقاط مئوية)', inp('red', cfg.red ?? 10, 'type="number" min="2" max="90" step="0.5"'))}</div>
+      ${has('owner', 'admin') ? `<label class="row small" style="gap:6px;margin-top:8px"><input type="checkbox" name="rd" style="width:auto"${cfg.rd_cap ? ' checked' : ''}> ${esc(tr('السماح برسملة تكاليف مرحلة التطوير في مشاريع البحث والتطوير'))}</label>
+      <p class="small muted">${esc(tr('للتحقق: متى تُرسمل تكاليف التطوير ومتى تبقى مصروفا قرار محاسبي تتخذه المنشأة مع مراجع حساباتها حسب المعيار المحاسبي المعتمد لديها؛ وعد لا يحدده.'))}</p>` : ''}`,
+    { onOk: async f => { await db.rpc('proj_settings_set', { p_company: S.cid, p: { amber: +f.amber, red: +f.red, rd_cap: !!f.rd } }); await loadContext(); toast(tr('تم الحفظ')); route(); } });
+};
+
+/* ----- lessons learned, searchable across projects ----- */
+VIEWS['#/lessons'] = async (page, arg, q) => {
+  const s = (q && q.get('q')) || '', a = (q && q.get('a')) || '';
+  const rows = await db.rpc('lessons_search', { p_company: S.cid, p_q: s || null, p_area: a || null });
+  page.innerHTML = `<div class="head"><div><a href="#/portfolio" class="small back">${esc(tr('محفظة المشاريع'))}</a><h1>${esc(tr('الدروس المستفادة'))}</h1><div class="muted small">${esc(tr('ما تعلمته المشاريع السابقة، يبحث فيه كل مدير مشروع قبل أن يبدأ.'))}</div></div></div>
+    <form id="lsq" class="row" style="gap:6px;margin-bottom:10px;flex-wrap:wrap"><input name="q" value="${esc(s)}" placeholder="${esc(tr('كلمة مثل: توريد، تأخر، عميل'))}" aria-label="${esc(tr('بحث'))}" style="max-width:300px"><select name="a" aria-label="${esc(tr('المجال'))}"><option value="">${esc(tr('كل المجالات'))}</option>${Object.entries(LES_A).map(([k, t]) => opt(k, tr(t), a)).join('')}</select><button class="btn">${esc(tr('بحث'))}</button></form>
+    <div class="card" id="lsl">${tbl([{ t: 'المشروع', h: x => `<span data-nt>${esc(x.project)}</span>` }, { t: 'المجال', h: x => esc(tr(LES_A[x.area] || x.area)) }, { t: 'ما حدث', h: x => `<span data-nt>${esc(x.what)}</span>` }, { t: 'الدرس', h: x => `<b data-nt>${esc(x.lesson)}</b>` }, { t: 'كلمات', h: x => `<span class="small" data-nt>${esc(x.tags || '')}</span>` }, { t: 'سجله', h: x => esc(x.by || '') }], rows, { empty: 'لا توجد دروس مسجلة' })}
+      <div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="lsx">${esc(tr('تصدير'))}</button></div></div>`;
+  $('#lsq', page).onsubmit = e => { e.preventDefault(); const f = formData(e.target); location.hash = '#/lessons?q=' + encodeURIComponent(f.q) + '&a=' + f.a; };
+  $('#lsx', page).onclick = () => exportMenu($('#lsl', page), 'lessons-learned', tr('الدروس المستفادة'));
+};
+
+/* ----- research and development spending ----- */
+VIEWS['#/rdreport'] = async (page, arg, q) => {
+  const y = +((q && q.get('y')) || today().slice(0, 4)), rows = await db.rpc('rd_report', { p_company: S.cid, p_from: y + '-01-01', p_to: y + '-12-31' });
+  const sum = k => rows.reduce((a, x) => a + n0(x[k]), 0);
+  page.innerHTML = `<div class="head"><div><a href="#/portfolio" class="small back">${esc(tr('محفظة المشاريع'))}</a><h1>${esc(tr('إنفاق البحث والتطوير'))} <span class="num">${y}</span></h1><div class="muted small">${esc(tr('مشاريع البحث والتطوير من الدفاتر: مرحلة البحث قبل تاريخ بدء التطوير، ومرحلة التطوير بعده، وما نُقل منها إلى أصل تحت التطوير.'))}</div></div>
+      <div class="row"><a class="btn" href="#/rdreport?y=${y - 1}">${y - 1}</a><a class="btn" href="#/rdreport?y=${y + 1}">${y + 1}</a></div></div>
+    <div class="grid" style="margin-bottom:12px">${[['البحث', sum('research')], ['التطوير', sum('development')], ['المرسمل', sum('capitalised')]].map(([t, v]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num">${money(v)}</div></div>`).join('')}</div>
+    <div class="card" id="rdl">${tbl([{ t: 'المشروع', h: x => `<span class="num small">${esc(x.no)}</span> <b data-nt>${esc(x.name)}</b>` }, { t: 'بداية التطوير', h: x => fdate(x.dev_from) }, { t: 'البحث', r: 1, h: x => money(x.research) }, { t: 'التطوير', r: 1, h: x => money(x.development) },
+      { t: 'المرسمل', r: 1, h: x => money(x.capitalised) }, { t: 'ساعات الفريق', r: 1, h: x => `<span class="num">${r2(x.hours)}</span>` }], rows, { onRow: true, empty: 'لا توجد مشاريع بحث وتطوير. صنّف المشروع «بحث وتطوير» من تعديله.' })}
+      <div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="rdx">${esc(tr('تصدير'))}</button></div></div>`;
+  $('#rdx', page).onclick = () => exportMenu($('#rdl', page), 'rnd-' + y, tr('إنفاق البحث والتطوير') + ' ' + y);
+  bindRows($('#rdl', page), rows, x => location.hash = '#/projects/' + x.id + '?t=budget');
+};
+
+/* ----- the project's extra fields and tabs (projects.js calls these) ----- */
+function prjFormX(v, deps) {
+  const wd = v.work_days || [], D = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  return `${field('الإدارة', `<select name="department_id"><option value="">—</option>${deps.map(d => opt(d.id, (LANG === 'en' && d.name_en) || d.name, v.department_id)).join('')}</select>`)}
+    ${field('لون النطاق (يحدده مدير المشروع)', `<select name="scope_rag"><option value="">—</option>${['green', 'amber', 'red'].map(c => opt(c, tr(RAG_C[c][1]), v.scope_rag)).join('')}</select>`)}
+    ${field('ملاحظة النطاق', inp('scope_note', v.scope_note, 'maxlength="500"'), 'wide')}
+    <div class="wide"><b class="small">${esc(tr('أيام العمل للجدول الزمني (فارغ = أيام تقويمية)'))}</b><div class="row small" style="gap:8px;flex-wrap:wrap">${D.map((t, i) => `<label class="row" style="gap:4px"><input type="checkbox" data-wd="${i}" style="width:auto"${wd.includes(i) ? ' checked' : ''}> ${esc(tr(t))}</label>`).join('')}</div></div>
+    <label class="row small" style="gap:6px"><input type="checkbox" name="rd" style="width:auto"${v.rd ? ' checked' : ''}> ${esc(tr('مشروع بحث وتطوير'))}</label>${field('بداية مرحلة التطوير (لمشاريع البحث والتطوير)', inp('rd_dev_from', v.rd_dev_from, 'type="date"'))}`;
+}
+function prjFormGet(f, d) {
+  const wd = $$('[data-wd]:checked', d).map(x => +x.dataset.wd);
+  return { department_id: blank(f.department_id), scope_rag: blank(f.scope_rag), scope_note: blank(f.scope_note), work_days: wd.length ? wd : null, rd: !!f.rd, rd_dev_from: blank(f.rd_dev_from) };
+}
+const prjTabsX = p => [['budget', 'الموازنة حسب البند'], ['links', 'السلامة والملكية الفكرية'], ['close', p.closed_at ? 'الإغلاق (مغلق)' : 'الإغلاق والدروس']];
+async function prjTabX(tab, body, p) {
+  if (tab === 'budget') return prjBudgetTab(body, p);
+  if (tab === 'links') return prjLinksTab(body, p);
+  if (tab === 'close') return prjCloseTab(body, p);
+  return false;
+}
+async function prjBudgetTab(body, p) {
+  const v = await db.rpc('project_budget_vs', { p_project: p.id });
+  const lines = v.lines.map(l => ({ type: l.type, name: l.name, amount: l.amount }));
+  body.innerHTML = `<div class="grid" style="margin-bottom:12px">${[['الموازنة حسب البنود', money(v.budget)], ['الفعلي من الدفاتر', money(v.actual)], ['المتبقي', money(n0(v.budget || v.cost_budget) - n0(v.actual))]].map(([t, x]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num">${x}</div></div>`).join('')}</div>
+    <div class="card" id="pbv"><h2>${esc(tr('الموازنة مقابل الفعلي حسب نوع التكلفة'))}</h2>${tbl([{ t: 'نوع التكلفة', h: x => `<b>${esc(tr(COST_T[x.type] || x.type))}</b>` }, { t: 'الموازنة', r: 1, h: x => money(x.budget) }, { t: 'الفعلي', r: 1, h: x => money(x.actual) },
+      { t: 'الفرق', r: 1, h: x => `<span class="num ${n0(x.actual) > n0(x.budget) ? 'bad' : ''}">${money(n0(x.budget) - n0(x.actual))}</span>` }, { t: 'الحسابات', h: x => `<span class="small num">${(x.accounts || []).map(a => esc(a.code)).join('، ')}</span>` }], v.types, { page: false, search: false, empty: 'لا توجد موازنة ولا تكاليف بعد' })}
+      ${n0(v.unposted_labor) ? `<p class="small muted">${esc(tr('يشمل الفعلي تكلفة ساعات معتمدة لم تُرحَّل'))}: <span class="num">${money(v.unposted_labor)}</span></p>` : ''}<div class="row" style="margin-top:6px"><button type="button" class="btn sm" id="pbx">${esc(tr('تصدير'))}</button></div></div>
+    <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('بنود الموازنة'))}</h2>${p.closed_at ? '' : `<button type="button" class="btn sm pri" id="pbe">${esc(tr('تعديل البنود'))}</button>`}</div>
+      ${tbl([{ t: 'البند', h: l => `<span data-nt>${esc(l.name)}</span>` }, { t: 'النوع', h: l => esc(tr(COST_T[l.type])) }, { t: 'المبلغ', r: 1, h: l => money(l.amount) }], lines, { page: false, search: false, empty: 'الموازنة رقم واحد. قسّمها إلى بنود لتقارن كل بند بالفعلي.' })}
+      <p class="small muted">${esc(tr('عند حفظ البنود تصبح موازنة تكلفة المشروع مجموعها. الفعلي يُقرأ من الدفاتر على مركز تكلفة المشروع: 5120 مواد، 5200 عمالة، 5400 مقاولو الباطن، 5250 معدات، وغيرها «أخرى» ما لم يُربط بنوع.'))}</p></div>
+    ${p.rd ? `<div class="card" id="prd"></div>` : ''}`;
+  $('#pbx', body).onclick = () => exportMenu($('#pbv', body), 'budget-' + p.no, tr('الموازنة مقابل الفعلي') + ' ' + p.no);
+  if ($('#pbe', body)) $('#pbe', body).onclick = () => { const rows = lines.length ? lines.slice() : [{ type: 'material', name: '', amount: '' }];
+    const d = modal(tr('بنود الموازنة'), `<div id="pbl"></div><button type="button" class="btn sm" id="pbadd">+ ${esc(tr('بند'))}</button>`, { wide: true, onOk: async () => {
+      await db.rpc('project_budget_set', { p_project: p.id, p_lines: rows.filter(r => String(r.name).trim() && r.amount !== '').map(r => ({ type: r.type, name: String(r.name).trim(), amount: +r.amount })) }); toast(tr('تم الحفظ')); route(); } });
+    const draw = () => { $('#pbl', d).innerHTML = rows.map((r, i) => `<div class="fg card" style="padding:6px;margin:4px 0">${field('البند', `<input data-bn="${i}" value="${esc(r.name)}" maxlength="150">`)}${field('النوع', `<select data-bt="${i}">${Object.entries(COST_T).map(([k, t]) => opt(k, tr(t), r.type)).join('')}</select>`)}${field('المبلغ', `<input type="number" min="0" step="0.01" data-ba="${i}" value="${esc(r.amount)}">`)}</div>`).join('');
+      $$('[data-bn]', d).forEach(x => x.oninput = () => rows[+x.dataset.bn].name = x.value); $$('[data-bt]', d).forEach(x => x.onchange = () => rows[+x.dataset.bt].type = x.value); $$('[data-ba]', d).forEach(x => x.oninput = () => rows[+x.dataset.ba].amount = x.value); };
+    draw(); $('#pbadd', d).onclick = () => { rows.push({ type: 'other', name: '', amount: '' }); draw(); }; };
+  if ($('#prd', body)) {
+    const y = today().slice(0, 4), rr = (await db.rpc('rd_report', { p_company: S.cid, p_from: '2000-01-01', p_to: today() }).catch(() => [])).find(x => x.id === p.id) || {}, caps = await db.get('rd_caps', { project_id: 'eq.' + p.id, order: 'through' }).catch(() => []);
+    const on = !!((S.company || {}).proj_settings || {}).rd_cap;
+    $('#prd', body).innerHTML = `<h2>${esc(tr('البحث والتطوير'))}</h2><p class="small">${esc(tr('مرحلة البحث حتى'))} ${p.rd_dev_from ? fdate(p.rd_dev_from) : '—'}: <b class="num">${money(rr.research)}</b> · ${esc(tr('مرحلة التطوير'))}: <b class="num">${money(rr.development)}</b> · ${esc(tr('المرسمل'))}: <b class="num">${money(rr.capitalised)}</b></p>
+      ${tbl([{ t: 'حتى', h: c => fdate(c.through) }, { t: 'المبلغ', r: 1, h: c => money(c.amount) }, { t: 'الحالة', h: c => c.reversed_by ? `<span class="badge">${esc(tr('معكوسة'))}</span>` : `<span class="badge ok">${esc(tr('مرحّلة'))}</span>` }, { t: '', h: c => !c.reversed_by && can('je') ? `<button type="button" class="btn sm" data-rcr="${c.id}">${esc(tr('عكس'))}</button>` : '' }], caps, { page: false, search: false, empty: 'لم تُرسمل تكاليف' })}
+      ${on && can('je') && p.rd_dev_from ? `<button type="button" class="btn sm pri" id="prdc">${esc(tr('نقل تكاليف التطوير إلى أصل تحت التطوير'))}</button>` : `<p class="small muted">${esc(tr('للتحقق: الرسملة قرار محاسبي يفعّله المالك من إعدادات المشاريع بعد مراجعته مع مراجع الحسابات.'))}</p>`}`;
+    if ($('#prdc', body)) $('#prdc', body).onclick = () => modal(tr('رسملة تكاليف التطوير'), field('حتى تاريخ', `<input type="date" name="t" value="${today()}" max="${today()}" required>`) + `<p class="small muted">${esc(tr('قيد: من ح/ مشروعات تحت التنفيذ (1780) إلى حسابات المصروف على مركز تكلفة المشروع، لما بعد بداية التطوير. يُصحَّح بقيد عكسي فقط.'))}</p>`,
+      { ok: 'ترحيل', onOk: async f => { await db.rpc('rd_capitalise', { p_project: p.id, p_through: f.t }); toast(tr('تم الترحيل')); route(); } });
+    $$('[data-rcr]', body).forEach(b => b.onclick = () => modal(tr('عكس الرسملة'), field('السبب', inp('r', '', 'required maxlength="200"'), 'wide'), { ok: 'عكس', onOk: async f => { await db.rpc('rd_cap_reverse', { p_id: b.dataset.rcr, p_reason: f.r }); toast(tr('تم العكس')); route(); } }));
+  }
+}
+async function prjLinksTab(body, p) {
+  const x = await db.rpc('project_links', { p_project: p.id });
+  const SK = { injury: 'إصابة', near_miss: 'حادث وشيك دون إصابة', illness: 'مرض مهني', damage: 'ضرر في الممتلكات' }, SV = { first_aid: 'إسعافات أولية', medical: 'علاج طبي', lost_time: 'انقطاع عن العمل', serious: 'إصابة جسيمة' };
+  body.innerHTML = `<div class="card"><h2>${esc(tr('حوادث السلامة في موقع المشروع'))}</h2>${tbl([{ t: 'التاريخ', h: s => fdate(s.date) }, { t: 'النوع', h: s => esc(tr(SK[s.kind] || s.kind || '')) }, { t: 'الخطورة', h: s => esc(tr(SV[s.severity] || s.severity || '')) }, { t: 'المكان', h: s => `<span data-nt>${esc(s.place || '')}</span>` },
+      { t: 'أيام ضائعة', r: 1, h: s => `<span class="num">${s.days_lost || 0}</span>` }, { t: 'الإجراء', h: s => `<span class="small" data-nt>${esc(s.action || '')}</span>` }, { t: 'الحالة', h: s => esc(tr(s.status === 'closed' ? 'مغلق' : 'مفتوح')) }], x.safety, { page: false, search: false, empty: 'لا توجد حوادث مرتبطة بالمشروع' })}
+      <p class="small muted">${esc(tr('تُسجَّل الحوادث في «السلامة المهنية» وتُربط بالمشروع هناك. لا يظهر هنا اسم المصاب ولا علاجه.'))}</p></div>
+    <div class="card"><h2>${esc(tr('الملكية الفكرية الناتجة عن المشروع'))}</h2>${tbl([{ t: 'النوع', h: i => esc(i.kind || '') }, { t: 'العنوان', h: i => `<span data-nt>${esc(i.title)}</span>` }, { t: 'رقم الطلب / التسجيل', h: i => `<span class="num">${esc(i.reg_no || i.filing_no || '')}</span>` }, { t: 'الحالة', h: i => esc(i.status || '') }, { t: 'الانتهاء', h: i => fdate(i.expires_on) }], x.ip, { page: false, search: false, empty: 'لا توجد براءات أو علامات مرتبطة' })}
+      <p class="small muted">${esc(tr('تُسجَّل في سجل الملكية الفكرية لدى الشؤون القانونية ويُختار المشروع فيها.'))}</p></div>`;
+}
+async function prjCloseTab(body, p) {
+  const [c, ls] = await Promise.all([db.rpc('project_close_check', { p_project: p.id }), db.get('project_lessons', { project_id: 'eq.' + p.id, order: 'created_at' }).catch(() => [])]);
+  const ticks = c.ticks || {}, chk = (n, t) => `<li>${n ? '⚠️' : '✅'} ${esc(tr(t))}${n ? ' <span class="num bad">' + n + '</span>' : ''}</li>`;
+  body.innerHTML = `${p.closed_at ? `<div class="note">${esc(tr('أُغلق المشروع في'))} ${fdate(String(p.closed_at).slice(0, 10))}${esc(tr('، ومركز تكلفته موقوف: لا يُقيَّد عليه جديد، والتصحيح بقيد عكسي.'))}</div>` : ''}
+    <div class="card"><h2>${esc(tr('ما تجيب عنه الدفاتر'))}</h2><ul class="small">${chk(c.pending_hours, 'ساعات بانتظار الاعتماد')}${chk(c.unposted_labor, 'ساعات معتمدة لم تُرحَّل تكلفتها')}${chk(c.open_mr, 'طلبات مواد مفتوحة')}${chk(c.open_cos, 'أوامر تغيير لم يُبت فيها')}
+      ${chk(c.unbilled_ms, 'مراحل بمبلغ فوترة لم تُفوتر')}${chk(c.open_snags, 'عيوب مفتوحة')}${chk(c.open_tasks, 'مهام غير منجزة')}</ul><p class="small muted">${esc(tr('الأربعة الأولى تمنع الإغلاق؛ الباقي للتنبيه.'))}</p></div>
+    <div class="card"><h2>${esc(tr('قائمة الإغلاق الإداري والمالي'))}</h2>${CLOSE_L.map(([k, t]) => `<label class="row small" style="gap:6px;margin:4px 0"><input type="checkbox" data-cl="${k}" style="width:auto"${ticks[k] && ticks[k].done ? ' checked' : ''}${p.closed_at ? ' disabled' : ''}> ${esc(tr(t))}${ticks[k] && ticks[k].note ? ` <span class="muted">· ${esc(ticks[k].note)}</span>` : ''}</label>`).join('')}
+      ${p.closed_at ? (has('owner', 'admin') ? `<button type="button" class="btn" id="pro">${esc(tr('إعادة فتح المشروع'))}</button>` : '') : prjOffice() && has('owner', 'admin') || can('proj') ? `<button type="button" class="btn pri" id="pcl">${esc(tr('إغلاق المشروع'))}</button>` : ''}</div>
+    <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(tr('الدروس المستفادة'))}</h2><button type="button" class="btn sm pri" id="pln">+ ${esc(tr('درس'))}</button></div>
+      ${tbl([{ t: 'المجال', h: l => esc(tr(LES_A[l.area])) }, { t: 'ما حدث', h: l => `<span data-nt>${esc(l.what)}</span>` }, { t: 'الدرس', h: l => `<b data-nt>${esc(l.lesson)}</b>` }, { t: 'سجله', h: l => esc(l.by_name || '') }], ls, { page: false, search: false, empty: 'سجّل ما تعلمه الفريق قبل الإغلاق' })}</div>`;
+  $('#pln', body).onclick = () => modal(tr('درس مستفاد'), `<div class="fg">${field('المجال', `<select name="area">${Object.entries(LES_A).map(([k, t]) => opt(k, tr(t))).join('')}</select>`)}${field('كلمات للبحث', inp('tags', '', 'maxlength="200"'))}
+      ${field('ما حدث', `<textarea name="what" rows="3" required maxlength="2000"></textarea>`, 'wide')}${field('الدرس والتوصية', `<textarea name="lesson" rows="3" required maxlength="2000"></textarea>`, 'wide')}</div>`,
+    { onOk: async f => { await db.rpc('lesson_add', { p_project: p.id, p: f }); toast(tr('تم الحفظ')); route(); } });
+  if ($('#pcl', body)) $('#pcl', body).onclick = () => { const t = {}; $$('[data-cl]', body).forEach(x => t[x.dataset.cl] = { done: x.checked });
+    modal(tr('إغلاق المشروع'), `<p>${esc(tr('يصبح المشروع «منتهٍ» ويُوقف مركز تكلفته، فلا يُقيَّد عليه جديد. يعيد فتحه المالك أو مدير النظام بسبب.'))}</p>`, { ok: 'إغلاق', onOk: async () => { await db.rpc('project_close', { p_project: p.id, p_ticks: t }); toast(tr('أُغلق المشروع')); route(); } }); };
+  if ($('#pro', body)) $('#pro', body).onclick = () => modal(tr('إعادة فتح المشروع'), field('السبب', inp('r', '', 'required maxlength="300"'), 'wide'), { ok: 'إعادة فتح', onOk: async f => { await db.rpc('project_reopen', { p_project: p.id, p_reason: f.r }); toast(tr('تم')); route(); } });
+}
+// milestone billing: the amount column and the button (plan tab)
+const msBillCol = (p, ms) => p.billing === 'fixed' ? [{ t: 'مبلغ الفوترة', r: 1, h: m => m.bill_amount != null ? money(m.bill_amount) + (m.bill_invoice_id ? ` <a class="badge ok" href="#/sales/${m.bill_invoice_id}">${esc(tr('فُوترت'))}</a>` : can('sales') && !p.closed_at && n0(m.bill_amount) > 0 ? ` <button type="button" class="btn sm" data-msb="${m.id}">${esc(tr('فوترة'))}</button>` : '') : '' }] : [];
+function msBillBind(body) {
+  $$('[data-msb]', body).forEach(b => b.onclick = ev => { ev.stopPropagation(); modal(tr('فوترة المرحلة'), field('تاريخ الفاتورة', `<input type="date" name="d" value="${today()}" max="${today()}">`) + `<p class="small muted">${esc(tr('تصدر فاتورة ضريبية بمبلغ المرحلة على مركز تكلفة المشروع بعد اعتماد إنجازها 100%. التصحيح بإلغاء الفاتورة أو إشعار دائن.'))}</p>`,
+    { ok: 'فوترة', onOk: async f => { await db.rpc('ms_bill', { p_milestone: b.dataset.msb, p_date: f.d }); toast(tr('صدرت الفاتورة')); route(); } }); });
+}
+// the dependency editor inside the task form: each predecessor with its type and lag
+const DEP_T = { FS: 'تنتهي ثم تبدأ', SS: 'تبدآن معا', FF: 'تنتهيان معا', SF: 'تبدأ ثم تنتهي' };
+function depEditor(tasks, t) {
+  const links = (t && t.dep_links) || {}, on = (t && t.depends_on) || [];
+  return `<div class="wide"><b class="small">${esc(tr('تعتمد على (النوع وفترة الانتظار بالأيام، والسالب تداخل)'))}</b><div class="card" style="max-height:200px;overflow:auto;margin:4px 0 0">${tasks.filter(x => !t || x.id !== t.id).map(x => `<div class="row small" style="gap:6px;flex-wrap:wrap;margin:3px 0"><label class="row" style="gap:4px;flex:1;min-width:140px"><input type="checkbox" data-dp="${x.id}" style="width:auto"${on.includes(x.id) ? ' checked' : ''}> <span data-nt>${esc(x.title)}</span></label>
+    <select data-dpt="${x.id}" aria-label="${esc(tr('نوع الاعتمادية'))}" style="width:auto">${Object.entries(DEP_T).map(([k, v]) => opt(k, tr(v) + ' (' + k + ')', (links[x.id] || {}).t || 'FS')).join('')}</select><input type="number" min="-999" max="999" data-dpl="${x.id}" value="${(links[x.id] || {}).lag || 0}" aria-label="${esc(tr('فترة الانتظار'))}" style="width:70px"></div>`).join('') || `<span class="muted">${esc(tr('لا مهام أخرى'))}</span>`}</div></div>`;
+}
+function depGet(d) {
+  const ids = $$('[data-dp]:checked', d).map(x => x.dataset.dp), links = {};
+  ids.forEach(id => { const ty = $(`[data-dpt="${id}"]`, d).value, lag = Math.round(+$(`[data-dpl="${id}"]`, d).value || 0); if (ty !== 'FS' || lag) links[id] = { t: ty, lag }; });
+  return { depends_on: ids, dep_links: links };
+}
 
 /* ===== contracting and site work (0181): project tabs + workers' housing =====
    subs     — subcontracts and their progress claims (approval = the subcontractor's bill on the project's cost centre)
@@ -18095,14 +18368,16 @@ async function projectHandoverTab(body, p) {
 }
 
 // the critical path under the timeline (tasks with a duration or dates; links from «تبدأ بعد انتهاء»)
-function cpmCard(tasks, p) {
+function cpmCard(tasks, p, off) {
+  const cal = (p.work_days || []).length ? { days: p.work_days, off: off || [] } : null;   // 0309: working days and the company's holidays
   const ts = tasks.filter(t => t.duration_days != null || (t.start_date && t.due_date)).map(t => ({ id: t.id, title: t.title,
-    dur: t.duration_days != null ? +t.duration_days : Math.round((new Date(t.due_date) - new Date(t.start_date)) / 864e5) + 1, deps: t.depends_on || [] }));
+    dur: t.duration_days != null ? +t.duration_days : Math.round((new Date(t.due_date) - new Date(t.start_date)) / 864e5) + 1, deps: t.depends_on || [], links: t.dep_links || {} }));
   if (ts.length < 2 || !ts.some(t => t.deps.length)) return `<div class="card"><h2>${esc(tr('المسار الحرج'))}</h2><p class="muted small">${esc(tr('أدخل مدة كل مهمة وما تبدأ بعده (من تعديل المهمة) ليُحسب المسار الحرج: سلسلة المهام التي يؤخر تأخر أي منها تسليم المشروع.'))}</p></div>`;
   let r; try { r = CPM.run(ts); } catch (e) { return `<div class="note">${esc(tr('هذا الربط يصنع دائرة بين المهام'))}</div>`; }
-  const start = p.start_date || today(), dt = CPM.dates(r, start, ts), byId = {}; ts.forEach(t => byId[t.id] = t);
-  return `<div class="card"><h2>${esc(tr('المسار الحرج'))} <span class="muted small num">${r.total} ${esc(tr('يوم'))} · ${esc(tr('ينتهي'))} ${fdate(CPM.addD(start, Math.max(r.total, 1) - 1))}</span></h2>
-    ${tbl([{ t: 'المهمة', h: k => (r.slack[k] === 0 ? '<b class="bad">' : '<span>') + esc(byId[k].title) + (r.slack[k] === 0 ? '</b>' : '</span>') }, { t: 'المدة', r: 1, h: k => `<span class="num">${byId[k].dur}</span>` },
+  const start = p.start_date || today(), dt = CPM.dates(r, start, ts, cal), byId = {}; ts.forEach(t => byId[t.id] = t);
+  const lk = k => Object.entries(byId[k].links).map(([d, l]) => byId[d] ? esc(byId[d].title) + ' ' + l.t + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : '') : '').filter(Boolean).join('، ');
+  return `<div class="card"><h2>${esc(tr('المسار الحرج'))} <span class="muted small num">${r.total} ${esc(tr(cal ? 'يوم عمل' : 'يوم'))} · ${esc(tr('ينتهي'))} ${fdate(CPM.finish(r, start, cal))}</span></h2>
+    ${tbl([{ t: 'المهمة', h: k => (r.slack[k] === 0 ? '<b class="bad">' : '<span>') + esc(byId[k].title) + (r.slack[k] === 0 ? '</b>' : '</span>') }, { t: 'المدة', r: 1, h: k => `<span class="num">${byId[k].dur}</span>` }, { t: 'الاعتماديات', h: k => `<span class="small num">${lk(k)}</span>` },
       { t: 'أبكر بداية', h: k => fdate(dt[k].start) }, { t: 'أبكر نهاية', h: k => fdate(dt[k].end) }, { t: 'أقصى تأخير مسموح (يوم)', r: 1, h: k => r.slack[k] === 0 ? `<span class="badge bad">${esc(tr('حرجة'))}</span>` : `<span class="num">${r.slack[k]}</span>` }], r.order)}
     <p class="muted small">${esc(tr('المهام الحرجة بالأحمر: أي تأخير فيها يؤخر نهاية المشروع بنفس المدة. المحسوب من بداية المشروع'))} ${fdate(start)}.</p></div>`;
 }
@@ -18170,7 +18445,9 @@ async function calEvents(ms, me) {
   const nm = id => ((em[id] || {}).full_name || '');
   hol.forEach(h => add('hol', h.day, h.name));
   lv.forEach(r => add('leave', r.from_date < ms ? ms : r.from_date, (r.employee_id === S.emp ? tr('إجازتي') : nm(r.employee_id)) + ' — ' + tr(r.sub === 'annual' ? 'سنوية' : r.sub === 'sick' ? 'مرضية' : 'إجازة'), '#/requests', r.to_date > me ? me : r.to_date));
-  rb.forEach(b => add('room', b.starts_at, String(b.starts_at).slice(11, 16) + ' ' + b.title, '#/rooms'));
+  const mm = await db.rpc('my_meetings', { p_company: S.cid, p_from: ms, p_to: me }).catch(() => []), mmi = new Set(mm.map(x => x.id));   // 0309: meetings I am invited to, with a private one's title
+  mm.forEach(b => add('room', b.starts_at, '👥 ' + String(b.starts_at).slice(11, 16) + ' ' + b.title + ' · ' + b.room, '#/rooms?d=' + String(b.starts_at).slice(0, 10)));
+  rb.filter(b => !mmi.has(b.id)).forEach(b => add('room', b.starts_at, String(b.starts_at).slice(11, 16) + ' ' + b.title, '#/rooms'));
   ap.forEach(b => add('appt', b.start_at, String(b.start_at).slice(11, 16) + ' ' + b.name, '#/bookings'));
   cd.forEach(c => add('intv', c.interview_at, tr('مقابلة') + ': ' + c.full_name, '#/recruit'));
   tk.forEach(t => add('task', t.due_date, t.title, '#/projects/' + t.project_id + '?t=plan'));
@@ -18534,38 +18811,64 @@ async function chatNotifs(add, safe) {
     const nw = (w || []).filter(x => !x.staff_seen_at || x.staff_seen_at < x.last_at).length; if (nw) add(nw + ' ' + tr('محادثات زوار بانتظار الرد'), '#/webchat', { hot: 1 }); }
 }
 VIEWS['#/chat'] = async (page, arg, q) => {
-  let sel = q && q.get('c'), last = 0;
+  let sel = q && q.get('c'), posts = [], last = 0, since = null, replyTo = null, ments = new Set(), seen = '';
   await db.rpc('chat_ensure', { p_company: S.cid }).catch(() => {});
-  const [ds, people, chans] = await Promise.all([db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name,name_en' }).catch(() => []), db.rpc('chat_people', { p_company: S.cid }).catch(() => []), db.get('chat_channels', { company_id: 'eq.' + S.cid, order: 'last_at.desc' }).catch(() => [])]);
+  const [ds, people, chans] = await Promise.all([db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name,name_en,head_id' }).catch(() => []), db.rpc('chat_people', { p_company: S.cid }).catch(() => []), db.get('chat_channels', { company_id: 'eq.' + S.cid, order: 'last_at.desc' }).catch(() => [])]);
   const me = S.session.user.id, pn = {}; people.forEach(p => pn[p.user_id] = p.name);
   const dn = Object.fromEntries(ds.map(d => [d.id, (LANG === 'en' && d.name_en) || d.name])), dirs = await db.rpc('staff_directory', { p_company: S.cid }).catch(() => []), en = Object.fromEntries((dirs || []).map(e => [e.id, e.name || e.full_name]));
-  const title = c => c.kind === 'exec' ? '🔒 ' + tr('الإدارة العليا') : c.kind === 'managers' ? '🔒 ' + tr('مديرو الأقسام') : c.kind === 'dept' ? tr('قسم') + ' ' + (dn[c.dept_id] || '') : c.kind === 'team' ? (c.lead_emp === S.emp ? tr('فريقي') : tr('فريق') + ' ' + (en[c.lead_emp] || tr('المدير'))) : c.kind === 'group' ? '🔒 ' + c.name : c.kind === 'channel' ? '# ' + c.name : (pn[(c.members || []).find(u => u !== me)] || tr('زميل'));
+  const title = c => c.kind === 'exec' ? '🔒 ' + tr('الإدارة العليا') : c.kind === 'managers' ? '🔒 ' + tr('مديرو الأقسام') : c.kind === 'dept' ? tr('قسم') + ' ' + (dn[c.dept_id] || '') : c.kind === 'team' ? (c.lead_emp === S.emp ? tr('فريقي') : tr('فريق') + ' ' + (en[c.lead_emp] || tr('المدير'))) : c.kind === 'group' ? '🔒 ' + c.name : c.kind === 'channel' ? (c.post_by === 'admins' ? '📢 ' : '# ') + c.name : (pn[(c.members || []).find(u => u !== me)] || tr('زميل'));
   if (!sel && chans.length) sel = chans[0].id;
-  const canManage = c => c.kind === 'channel' && (c.created_by === me || has('owner', 'admin', 'hr'));
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('المحادثة الداخلية'))}</h1><div class="muted">${esc(tr('قنوات للمنشأة كلها، ومجموعات للإدارة العليا ومديري الأقسام وكل قسم وفريق حسب الهيكل التنظيمي يدخلها أعضاؤها ويخرجون تلقائيا، ومجموعات ومحادثات خاصة.'))}</div></div>
-      <div class="row" style="gap:6px"><button type="button" class="btn" id="chnew">+ ${esc(tr('قناة'))}</button><button type="button" class="btn" id="chgr">+ ${esc(tr('مجموعة خاصة'))}</button>${has('owner', 'admin') ? `<button type="button" class="btn" id="chex">${esc(tr('أعضاء الإدارة العليا'))}</button>` : ''}<button type="button" class="btn pri" id="chdm">+ ${esc(tr('محادثة خاصة'))}</button></div></div>
+  const co = S.company || {}, mgr = has('owner', 'admin', 'hr') || (!!S.emp && ds.some(d => d.head_id === S.emp)) || ((co.exec_members || []).includes(S.emp)) || co.chat_channels_by === 'all';   // 0309: managers open company-wide channels
+  const canArch = c => (c.kind === 'channel' && (c.created_by === me || has('owner', 'admin', 'hr'))) || (c.kind === 'group' && c.created_by === me);
+  const canPost = c => !c.archived_at && (c.post_by !== 'admins' || c.created_by === me || has('owner', 'admin'));
+  const reviewer = !!co.chat_review_on && (has('owner') || (co.chat_reviewers || []).includes(me));
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('المحادثة الداخلية'))}</h1><div class="muted">${esc(tr('قنوات للمنشأة كلها، ومجموعات للإدارة العليا ومديري الأقسام وكل قسم وفريق حسب الهيكل التنظيمي يدخلها أعضاؤها ويخرجون تلقائيا، ومجموعات ومحادثات خاصة.'))} ${esc(tr('الرسالة المحذوفة أو المعدلة تبقى محفوظة في سجل المنشأة.'))}</div></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">${mgr ? `<button type="button" class="btn" id="chnew">+ ${esc(tr('قناة'))}</button>` : ''}<button type="button" class="btn" id="chgr">+ ${esc(tr('مجموعة خاصة'))}</button>${S.emp ? `<button type="button" class="btn" id="chup">${esc(tr('رسالة للإدارة'))}</button>` : ''}${has('owner', 'admin') ? `<button type="button" class="btn" id="chex">${esc(tr('أعضاء الإدارة العليا'))}</button>` : ''}${has('owner') ? `<button type="button" class="btn" id="chst">${esc(tr('إعدادات المحادثة'))}</button>` : ''}${reviewer ? `<a class="btn" href="#/chatreview">${esc(tr('الرسائل المحذوفة والمعدلة'))}</a>` : ''}<button type="button" class="btn pri" id="chdm">+ ${esc(tr('محادثة خاصة'))}</button></div></div>
     <div class="x5grid"><div class="card x5list" id="chl"></div><div class="card x5conv" id="chc"></div></div>`;
   const list = async () => { const u = await db.rpc('chat_unread', { p_company: S.cid }).catch(() => ({}));
-    $('#chl', page).innerHTML = chans.length ? chans.map(c => `<a href="#/chat?c=${c.id}" data-ch="${c.id}" class="x5it ${c.id === sel ? 'on' : ''}"><b>${esc(title(c))}</b>${(u || {})[c.id] ? ` <span class="badge bad">${u[c.id]}</span>` : ''}</a>`).join('') : `<p class="muted">${esc(tr('ابدأ بقناة عامة أو محادثة خاصة'))}</p>`;
-    $$('[data-ch]', page).forEach(a => a.onclick = e => { e.preventDefault(); sel = a.dataset.ch; last = 0; history.replaceState(null, '', '#/chat?c=' + sel); list(); conv(); }); };
+    $('#chl', page).innerHTML = chans.length ? chans.map(c => `<a href="#/chat?c=${c.id}" data-ch="${c.id}" class="x5it ${c.id === sel ? 'on' : ''}"><b>${esc(title(c))}</b>${c.archived_at ? ` <span class="badge">${esc(tr('مؤرشفة'))}</span>` : ''}${(u || {})[c.id] ? ` <span class="badge bad">${u[c.id]}</span>` : ''}</a>`).join('') : `<p class="muted">${esc(tr('ابدأ بقناة عامة أو محادثة خاصة'))}</p>`;
+    $$('[data-ch]', page).forEach(a => a.onclick = e => { e.preventDefault(); sel = a.dataset.ch; posts = []; last = 0; since = null; replyTo = null; ments = new Set(); seen = ''; history.replaceState(null, '', '#/chat?c=' + sel); list(); conv(); }); };
+  // the first look takes the last 200 messages, then only the new and changed ones (0309)
+  const fetchPosts = async c => {
+    if (!posts.length) { posts = await db.get('chat_posts', { channel_id: 'eq.' + c.id, order: 'id.desc', limit: 200 }).catch(() => []); posts.reverse(); }
+    else { const nw = await db.rpc('chat_since', { p_channel: c.id, p_after: last, p_since: since }).catch(() => []);
+      nw.forEach(p => { const i = posts.findIndex(x => x.id === p.id); if (i >= 0) { posts[i] = p; Object.keys(MSG_TR).forEach(k => { if (k.startsWith('chat:') && k.endsWith(':' + p.id)) delete MSG_TR[k]; }); } else posts.push(p); }); }
+    last = posts.length ? posts[posts.length - 1].id : 0; since = posts.reduce((m, p) => p.changed_at && (!m || p.changed_at > m) ? p.changed_at : m, since) || new Date(Date.now() - 1000).toISOString();
+  };
+  const msgHtml = p => { const mine = p.user_id === me, rp = p.reply_to && posts.find(x => x.id === p.reply_to);
+    return `<div class="x5m ${mine ? 'me' : ''}" data-pid="${p.id}">${mine ? '' : `<div class="small"><b>${esc(pn[p.user_id] || '—')}</b></div>`}${rp ? `<div class="small muted" style="border-inline-start:3px solid var(--line3);padding-inline-start:6px;margin-bottom:3px">↩ ${esc(pn[rp.user_id] || '')}: ${esc(rp.deleted_at ? tr('حُذفت هذه الرسالة') : String(rp.body).slice(0, 80))}</div>` : ''}
+      ${p.deleted_at ? `<div class="small" style="font-style:italic;opacity:.8">🚫 ${esc(tr('حُذفت هذه الرسالة'))}</div>` : `<div data-xm="chat:${p.id}"${mine ? ' data-mine' : ''}>${esc(p.body)}</div>`}
+      <div class="small muted">${x5Time(p.at)}${p.edited_at && !p.deleted_at ? ' · ' + esc(tr('معدّلة')) : ''}${(p.mentions || []).includes(me) ? ' · @' + esc(tr('أنت')) : ''}
+        ${p.deleted_at ? '' : `<a href="#" data-rp="${p.id}" aria-label="${esc(tr('رد'))}">↩</a>${mine ? ` <a href="#" data-ed="${p.id}" aria-label="${esc(tr('تعديل'))}">✎</a> <a href="#" data-dl="${p.id}" aria-label="${esc(tr('حذف'))}">🗑</a>` : ''}`}</div></div>`; };
   const conv = async () => {
     const c = chans.find(x => x.id === sel), box = $('#chc', page);
     if (!c) { box.innerHTML = `<p class="muted">${esc(tr('اختر محادثة'))}</p>`; return; }
-    const posts = await db.get('chat_posts', { channel_id: 'eq.' + c.id, order: 'id.desc', limit: 200 }).catch(() => []); posts.reverse();
-    const top = posts.length ? posts[posts.length - 1].id : 0; if (top === last && $('#chm', box)) return; last = top;
+    await fetchPosts(c);
+    const sig = posts.map(p => p.id + (p.changed_at || '')).join(','); if (sig === seen && $('#chm', box)) return; seen = sig;
     const keep = $('#chf textarea', box) ? $('#chf textarea', box).value : '';
-    box.innerHTML = `<div class="row" style="justify-content:space-between"><b>${esc(title(c))}</b>${canManage(c) ? `<button type="button" class="btn sm danger" id="chdel">${esc(tr('حذف القناة'))}</button>` : ''}${c.kind === 'group' ? `<span class="row" style="gap:6px"><span class="small muted num">${(c.members || []).length}</span>${c.created_by === me ? `<button type="button" class="btn sm" id="chgs">${esc(tr('الأعضاء'))}</button>` : `<button type="button" class="btn sm" id="chlv">${esc(tr('مغادرة'))}</button>`}</span>` : ''}</div>
-      <div class="x5msgs" id="chm">${posts.map(p => `<div class="x5m ${p.user_id === me ? 'me' : ''}">${p.user_id === me ? '' : `<div class="small"><b>${esc(pn[p.user_id] || '—')}</b></div>`}<div data-xm="chat:${p.id}"${p.user_id === me ? ' data-mine' : ''}>${esc(p.body)}</div><div class="small muted">${x5Time(p.at)}</div></div>`).join('') || `<p class="muted">${esc(tr('لا رسائل بعد'))}</p>`}</div>
-      <form id="chf" class="row" style="gap:6px" novalidate><textarea name="b" rows="2" maxlength="4000" aria-label="${esc(tr('اكتب رسالة'))}" placeholder="${esc(tr('اكتب رسالة'))}" style="flex:1"></textarea><button class="btn pri">${esc(tr('إرسال'))}</button></form>`;
-    const m = $('#chm', box); m.scrollTop = m.scrollHeight; const f = $('#chf', box), ta = $('textarea', f); ta.value = keep;
+    box.innerHTML = `<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b>${esc(title(c))}</b><span class="row" style="gap:6px">${c.kind === 'group' ? `<span class="small muted num">${(c.members || []).length}</span>${c.created_by === me && !c.archived_at ? `<button type="button" class="btn sm" id="chgs">${esc(tr('الأعضاء'))}</button>` : c.created_by !== me ? `<button type="button" class="btn sm" id="chlv">${esc(tr('مغادرة'))}</button>` : ''}` : ''}${canArch(c) && !c.archived_at ? `<button type="button" class="btn sm" id="charc">${esc(tr('أرشفة'))}</button>` : ''}</span></div>
+      <div class="x5msgs" id="chm">${posts.map(msgHtml).join('') || `<p class="muted">${esc(tr('لا رسائل بعد'))}</p>`}</div>
+      ${canPost(c) ? `<div id="chrp" class="small muted"></div><form id="chf" class="row" style="gap:6px" novalidate><button type="button" class="btn sm" id="chat" aria-label="${esc(tr('إشارة إلى زميل'))}">@</button><textarea name="b" rows="2" maxlength="4000" aria-label="${esc(tr('اكتب رسالة'))}" placeholder="${esc(tr('اكتب رسالة'))}" style="flex:1"></textarea><button class="btn pri">${esc(tr('إرسال'))}</button></form>`
+        : `<p class="small muted">${esc(tr(c.archived_at ? 'القناة مؤرشفة: للقراءة فقط' : 'قناة إعلانات: للقراءة فقط'))}</p>`}`;
+    const m = $('#chm', box); m.scrollTop = m.scrollHeight;
     msgTr(box);
-    ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } };
-    f.onsubmit = async e => { e.preventDefault(); const v = ta.value.trim(); if (!v) return;
-      try { await db.ins('chat_posts', { channel_id: c.id, company_id: S.cid, body: v }); ta.value = ''; await conv(); $('#chf textarea', box).focus(); } catch (x) { toast(x.message); } };
-    if (top) db.rpc('chat_read', { p_channel: c.id, p_last: top }).then(() => list()).catch(() => {});
+    const drawReply = () => { const r = replyTo && posts.find(x => x.id === replyTo), el = $('#chrp', box); if (!el) return; el.innerHTML = r ? `↩ ${esc(pn[r.user_id] || '')}: ${esc(String(r.body).slice(0, 80))} <a href="#" id="chrpx">×</a>` : ''; if ($('#chrpx', box)) $('#chrpx', box).onclick = e => { e.preventDefault(); replyTo = null; drawReply(); }; };
+    $$('[data-rp]', box).forEach(a => a.onclick = e => { e.preventDefault(); replyTo = +a.dataset.rp; drawReply(); const ta = $('#chf textarea', box); if (ta) ta.focus(); });
+    $$('[data-ed]', box).forEach(a => a.onclick = e => { e.preventDefault(); const p = posts.find(x => x.id === +a.dataset.ed);
+      modal(tr('تعديل الرسالة'), `<textarea name="b" rows="4" maxlength="4000" required>${esc(p.body)}</textarea><p class="small muted">${esc(tr('يبقى النص السابق محفوظا في سجل المنشأة.'))}</p>`, { onOk: async f => { await db.rpc('chat_post_edit', { p_post: p.id, p_body: f.b }); await conv(); } }); });
+    $$('[data-dl]', box).forEach(a => a.onclick = async e => { e.preventDefault(); if (!await confirmBox(tr('حذف الرسالة'), tr('تظهر للآخرين «حُذفت هذه الرسالة»، ويبقى نصها محفوظا في سجل المنشأة.'), tr('حذف'))) return;
+      try { await db.rpc('chat_post_delete', { p_post: +a.dataset.dl }); await conv(); } catch (x) { toast(x.message); } });
+    const f = $('#chf', box);
+    if (f) { const ta = $('textarea', f); ta.value = keep; drawReply();
+      ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } };
+      $('#chat', box).onclick = () => { const d = modal(tr('إشارة إلى زميل'), `<select name="u" aria-label="${esc(tr('الزميل'))}">${people.filter(p => p.user_id !== me).map(p => opt(p.user_id, p.name)).join('')}</select>`, { ok: 'إضافة', onOk: async x => { ments.add(x.u); ta.value = (ta.value ? ta.value.replace(/\s*$/, ' ') : '') + '@' + (pn[x.u] || '') + ' '; ta.focus(); } }); };
+      f.onsubmit = async e => { e.preventDefault(); const v = ta.value.trim(); if (!v) return;
+        const mt = [...ments].filter(u => v.includes('@' + (pn[u] || '\u0000')));
+        try { await db.ins('chat_posts', Object.assign({ channel_id: c.id, company_id: S.cid, body: v }, replyTo ? { reply_to: replyTo } : {}, mt.length ? { mentions: mt } : {})); ta.value = ''; replyTo = null; ments = new Set(); await conv(); $('#chf textarea', box) && $('#chf textarea', box).focus(); } catch (x) { toast(x.message); } }; }
+    if (last) db.rpc('chat_read', { p_channel: c.id, p_last: last }).then(() => list()).catch(() => {});
     if ($('#chgs', box)) $('#chgs', box).onclick = () => grpBox(c);
     if ($('#chlv', box)) $('#chlv', box).onclick = async () => { try { await db.rpc('chat_leave', { p_channel: c.id }); location.hash = '#/chat'; route(); } catch (x) { toast(x.message); } };
-    if ($('#chdel', box)) $('#chdel', box).onclick = () => modal(tr('حذف القناة'), `<p>${esc(tr('تُحذف القناة ورسائلها نهائيا.'))}</p>`, { ok: 'حذف', onOk: async () => { await db.del('chat_channels', { id: 'eq.' + c.id }); route(); } });
+    if ($('#charc', box)) $('#charc', box).onclick = () => modal(tr('أرشفة القناة'), `<p>${esc(tr('تصبح القناة للقراءة فقط وتبقى رسائلها محفوظة.'))}</p>`, { ok: 'أرشفة', onOk: async () => { await db.rpc('chat_channel_archive', { p_channel: c.id }); route(); } });
   };
   const ticks = (rows, on) => `<div class="card" style="max-height:260px;overflow:auto;margin:0">${rows.map(([id, n]) => `<label class="row small" style="gap:6px"><input type="checkbox" data-cg="${esc(id)}" style="width:auto"${on.includes(id) ? ' checked' : ''}> <span data-nt>${esc(n)}</span></label>`).join('')}</div>`;
   const grpBox = c => { const d = modal(tr(c ? 'أعضاء المجموعة' : 'مجموعة خاصة'), field('اسم المجموعة', inp('n', c ? c.name : '', 'required maxlength="60"')) + ticks(people.filter(p => p.user_id !== me).map(p => [p.user_id, p.name]), c ? c.members || [] : []), { onOk: async f => {
@@ -18573,12 +18876,37 @@ VIEWS['#/chat'] = async (page, arg, q) => {
   $('#chgr', page).onclick = () => grpBox(null);
   if ($('#chex', page)) $('#chex', page).onclick = async () => { const em = await employeesMap(), d = modal(tr('أعضاء الإدارة العليا'), `<p class="small muted" style="margin-top:0">${esc(tr('المالك ومدير النظام أعضاء دائما. اختر من ينضم إليهم، مثل الرئيس التنفيذي ونوابه.'))}</p>` + ticks(Object.values(em).filter(e => !e.end_date).map(e => [e.id, e.full_name + ' · ' + (e.job_title || e.emp_no)]), (S.company || {}).exec_members || []),
     { onOk: async () => { const ids = $$('[data-cg]:checked', d).map(x => x.dataset.cg); await db.rpc('exec_members_set', { p_company: S.cid, p_emps: ids }); S.company.exec_members = ids; toast(tr('تم الحفظ')); route(); } }); };
-  $('#chnew', page).onclick = () => modal(tr('قناة جديدة'), field('اسم القناة', inp('n', '', 'required maxlength="60"')), { onOk: async f => {
-    const [r] = await db.ins('chat_channels', { company_id: S.cid, kind: 'channel', name: f.n.trim(), created_by: me }); location.hash = '#/chat?c=' + r.id; } });
+  if ($('#chnew', page)) $('#chnew', page).onclick = () => modal(tr('قناة جديدة'), field('اسم القناة', inp('n', '', 'required maxlength="60"')) + `<label class="row small" style="gap:6px;margin-top:8px"><input type="checkbox" name="ro" style="width:auto"> ${esc(tr('قناة إعلانات: يكتب فيها منشئها والمالك ومدير النظام، ويقرأ الجميع'))}</label>`, { onOk: async f => {
+    const [r] = await db.ins('chat_channels', { company_id: S.cid, kind: 'channel', name: f.n.trim(), created_by: me, post_by: f.ro ? 'admins' : 'all' }); location.hash = '#/chat?c=' + r.id; } });
   $('#chdm', page).onclick = () => modal(tr('محادثة خاصة'), field('الزميل', `<select name="u" required>${people.filter(p => p.user_id !== me).map(p => opt(p.user_id, p.name)).join('')}</select>`), { onOk: async f => {
     const id = await db.rpc('chat_dm', { p_company: S.cid, p_user: f.u }); location.hash = '#/chat?c=' + id; } });
+  if ($('#chup', page)) $('#chup', page).onclick = async () => { const x = await db.rpc('chat_up_people', { p_company: S.cid });
+    const d = modal(tr('رسالة للإدارة'), `<p class="small muted" style="margin-top:0">${esc(tr(x.rule === 'open' ? 'تراسل مديرك أو مدير مديرك مباشرة.' : 'تراسل مديرك مباشرة، ورسالتك لمدير مديرك يكون مديرك فيها نسخة. للشكاوى الرسمية استخدم «بلاغ سري».'))}</p>
+      ${(x.up || []).map(u => `<div class="row" style="justify-content:space-between;margin:6px 0"><span><b data-nt>${esc((LANG === 'en' && u.name_en) || u.name)}</b> <span class="small muted">${esc(u.job || '')} · ${esc(tr(u.level === 1 ? 'مديري' : 'مدير مديري'))}</span></span>${u.can ? `<button type="button" class="btn sm pri" data-up="${u.level}">${esc(tr('مراسلة'))}</button>` : `<span class="small muted">${esc(tr('بلا حساب في وعد'))}</span>`}</div>`).join('') || `<p class="muted">${esc(tr('لا يوجد مدير مسجل لك في الهيكل'))}</p>`}`, {});
+    $$('[data-up]', d).forEach(b => b.onclick = async () => { try { const id = await db.rpc('chat_up', { p_company: S.cid, p_level: +b.dataset.up }); d.close(); location.hash = '#/chat?c=' + id; } catch (e) { toast(e.message); } }); };
+  if ($('#chst', page)) $('#chst', page).onclick = () => { const d = modal(tr('إعدادات المحادثة'), `<div class="fg">
+      ${field('من يفتح قنوات للمنشأة كلها', `<select name="by">${opt('managers', tr('المالك ومدير النظام والموارد البشرية والمديرون'), co.chat_channels_by)}${opt('all', tr('كل الموظفين'), co.chat_channels_by)}</select>`, 'wide')}
+      ${field('رسالة الموظف لمدير مديره', `<select name="sk">${opt('copy', tr('يكون المدير المباشر نسخة فيها'), co.chat_skip_level)}${opt('open', tr('مباشرة دون المدير'), co.chat_skip_level)}</select>`, 'wide')}</div>
+      <h3>${esc(tr('الاطلاع على الرسائل المحذوفة والمعدلة'))}</h3><p class="small muted">${esc(tr('نص الرسالة المحذوفة أو المعدلة يُحفظ دائما ولا يراه أحد. عند تفعيل هذا الخيار يطّلع عليه المالك ومن تسميهم هنا فقط، لتحقيق رسمي، ويُسجَّل كل اطلاع بسببه. فريق وعد لا يطّلع عليه أبدا.'))}</p>
+      <label class="row small" style="gap:6px"><input type="checkbox" name="on" style="width:auto"${co.chat_review_on ? ' checked' : ''}> ${esc(tr('تفعيل الاطلاع للتحقيق الرسمي'))}</label>${ticks(people.filter(p => p.user_id !== me).map(p => [p.user_id, p.name]), co.chat_reviewers || [])}`,
+    { onOk: async f => { await db.rpc('chat_review_set', { p_company: S.cid, p_on: !!f.on, p_users: $$('[data-cg]:checked', d).map(x => x.dataset.cg) });
+      await db.upd('companies', { id: 'eq.' + S.cid }, { chat_channels_by: f.by, chat_skip_level: f.sk }); await loadContext(); toast(tr('تم الحفظ')); route(); } }); };
   await list(); await conv();
   x5Tick(async () => { await conv(); }, 5000, '#/chat');
+};
+// the reviewers' page: changed and deleted messages (no text), the kept text after a written reason, and the trail of readings
+VIEWS['#/chatreview'] = async page => {
+  const [rows, trail, people] = await Promise.all([db.rpc('chat_changed', { p_company: S.cid }), db.rpc('chat_review_trail', { p_company: S.cid }), db.rpc('chat_people', { p_company: S.cid }).catch(() => [])]);
+  const pn = {}; people.forEach(p => pn[p.user_id] = p.name);
+  const KD = { channel: 'قناة', group: 'مجموعة', dm: 'محادثة خاصة', dept: 'قسم', team: 'فريق', exec: 'الإدارة العليا', managers: 'مديرو الأقسام' };
+  page.innerHTML = `<div class="head"><div><a href="#/chat" class="small back">${esc(tr('المحادثة الداخلية'))}</a><h1>${esc(tr('الرسائل المحذوفة والمعدلة'))}</h1><div class="muted small">${esc(tr('للتحقيق الرسمي فقط: لا يظهر النص إلا بعد كتابة السبب، ويُسجَّل كل اطلاع باسمك.'))}</div></div></div>
+    <div class="card" id="crv">${tbl([{ t: 'الوقت', h: r => `<span class="num">${esc(String(r.at).slice(0, 16).replace('T', ' '))}</span>` }, { t: 'الكاتب', h: r => esc(pn[r.by] || '—') }, { t: 'المكان', h: r => esc(tr(KD[r.kind] || r.kind)) + (r.name ? ' · <span data-nt>' + esc(r.name) + '</span>' : '') },
+      { t: 'ما حدث', h: r => r.deleted_at ? `<span class="badge bad">${esc(tr('حُذفت'))}</span>` : `<span class="badge wait">${esc(tr('عُدّلت'))}</span>` }], rows, { onRow: true, empty: 'لا توجد رسائل محذوفة أو معدلة' })}</div>
+    <div class="card"><h2>${esc(tr('سجل الاطلاع'))}</h2>${tbl([{ t: 'الوقت', h: r => `<span class="num">${esc(String(r.at).slice(0, 16).replace('T', ' '))}</span>` }, { t: 'من اطّلع', k: 'by' }, { t: 'السبب', k: 'reason' }], trail, { empty: 'لا يوجد' })}</div>`;
+  bindRows($('#crv', page), rows, r => modal(tr('سبب الاطلاع'), field('السبب (رقم التحقيق أو القرار)', inp('rs', '', 'required minlength="10" maxlength="500"'), 'wide'), { ok: 'اطلاع', onOk: async f => {
+    const x = await db.rpc('chat_kept', { p_post: r.post, p_reason: f.rs });
+    setTimeout(() => modal(tr('النصوص المحفوظة'), (x.versions || []).map(v => `<div class="card"><div class="small muted">${esc(tr(v.kind === 'delete' ? 'قبل الحذف' : 'قبل التعديل'))} · ${esc(pn[v.by] || '')} · <span class="num">${esc(String(v.at).slice(0, 16).replace('T', ' '))}</span></div><div data-nt style="white-space:pre-wrap">${esc(v.body)}</div></div>`).join('')
+      + (x.deleted_at ? '' : `<div class="card"><div class="small muted">${esc(tr('النص الحالي'))}</div><div data-nt style="white-space:pre-wrap">${esc(x.now)}</div></div>`), {}), 50); } }));
 };
 
 /* ----- 4. warehouse bins and pick / pack lists (0189) ----- */
@@ -18662,20 +18990,24 @@ function rfForm(r) {
   const d = modal(r ? r.name : tr('نموذج طلب'), `<div class="fg">${field('اسم الطلب', inp('name', r ? r.name : '', 'required maxlength="80"'))}${field('الاسم بالإنجليزية', inp('name_en', r ? r.name_en || '' : '', 'dir="ltr" maxlength="80"'))}
       ${field('وصف للموظف', inp('description', r ? r.description || '' : '', 'maxlength="500"'), 'wide')}
       <div class="wide"><b class="small">${esc(tr('مسار الاعتماد بالترتيب'))}</b><div id="rfrt"></div></div>
-      ${r ? field('الحالة', `<select name="active">${opt('true', tr('متاح'), String(r.active))}${opt('false', tr('موقوف'), String(r.active))}</select>`) : ''}</div>
+      ${r ? field('الحالة', `<select name="active">${opt('true', tr('متاح'), String(r.active))}${opt('false', tr('موقوف'), String(r.active))}</select>`) : ''}
+      ${field('مهلة التنفيذ بالساعات بعد الاعتماد', inp('sla', r && r.sla_hours != null ? r.sla_hours : '', 'type="number" min="1" max="2160"'))}
+      <div class="wide"><b class="small">${esc(tr('فريق التنفيذ (طلبات الخدمات الإدارية): يصله الطلب بعد اعتماده ويغلقه بما تم'))}</b><div id="rfteam" class="card" style="max-height:150px;overflow:auto;margin:4px 0 0"></div></div></div>
     <h3>${esc(tr('الحقول'))}</h3><div id="rff"></div><button type="button" class="btn sm" id="rfadd">+ ${esc(tr('حقل'))}</button>`,
     { wide: true, onOk: async f => {
       const g = rfGet(), route = g.route; if (!route.length) throw new Error(tr('اختر خطوة اعتماد واحدة على الأقل')); if (route.includes('u') && !g.user) throw new Error(tr('اختر الشخص المحدد'));   // 0303: any order, manager's manager, a named person
       const fl = fields.filter(x => (x.label || '').trim()).map((x, i) => Object.assign({ key: 'f' + (i + 1), label: x.label.trim(), type: x.type, required: !!x.required }, x.label_en ? { label_en: x.label_en } : {}, x.type === 'select' ? { options: String(x.opts || (x.options || []).join('، ')).split(/[،,\n]/).map(s => s.trim()).filter(Boolean) } : {}));
       if (!fl.length) throw new Error(tr('أضف حقلا واحدا على الأقل'));
-      const row = { name: f.name.trim(), name_en: f.name_en.trim() || null, description: f.description.trim() || null, fields: fl, route, step_user: route.includes('u') ? g.user : null };
+      const row = { name: f.name.trim(), name_en: f.name_en.trim() || null, description: f.description.trim() || null, fields: fl, route, step_user: route.includes('u') ? g.user : null,
+        fulfil_users: $$('[data-rft]:checked', d).map(x => x.dataset.rft), sla_hours: f.sla === '' || f.sla == null ? null : +f.sla };   // 0309
       if (r) await db.upd('request_forms', { id: 'eq.' + r.id }, Object.assign(row, { active: f.active === 'true' })); else await db.ins('request_forms', Object.assign(row, { company_id: S.cid }));
       toast(tr('تم الحفظ')); route_(); } });
   const route_ = () => route();
   let rfGet = () => ({ route: r ? r.route : ['m', 'p'], user: r ? r.step_user : null });
   db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id' }).then(async ms => { const em = await employeesMap();
     const people = ms.map(m => ({ id: m.user_id, name: (em[m.employee_id] || {}).full_name || '—' })).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-    if ($('#rfrt', d) && typeof routeEditor === 'function') rfGet = routeEditor($('#rfrt', d), r ? r.route : ['m', 'p'], r ? r.step_user : null, people); }).catch(() => {});
+    if ($('#rfrt', d) && typeof routeEditor === 'function') rfGet = routeEditor($('#rfrt', d), r ? r.route : ['m', 'p'], r ? r.step_user : null, people);
+    if ($('#rfteam', d)) $('#rfteam', d).innerHTML = people.map(p => `<label class="row small" style="gap:6px"><input type="checkbox" data-rft="${p.id}" style="width:auto"${r && (r.fulfil_users || []).includes(p.id) ? ' checked' : ''}> <span data-nt>${esc(p.name)}</span></label>`).join(''); }).catch(() => {});
   const draw = () => {
     $('#rff', d).innerHTML = fields.map((x, i) => `<div class="fg card" style="padding:8px;margin:6px 0">${field('اسم الحقل', `<input data-rl="${i}" value="${esc(x.label || '')}" maxlength="80">`)}${field('بالإنجليزية', `<input data-re="${i}" value="${esc(x.label_en || '')}" dir="ltr" maxlength="80">`)}
       ${field('النوع', `<select data-rt="${i}">${Object.entries(RF_T).map(([k, t]) => opt(k, tr(t), x.type)).join('')}</select>`)}
@@ -19096,7 +19428,7 @@ const SAFE_KIND = { injury: 'إصابة عمل', near_miss: 'حادث وشيك �
 const SAFE_SEV = { first_aid: 'إسعافات أولية', medical: 'علاج طبي', lost_time: 'انقطاع عن العمل', serious: 'إصابة جسيمة' };
 VIEWS['#/safety'] = async page => {
   if (!(isHR() || (typeof hrCan === 'function' && hrCan('hr_emp')))) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
-  const [inc, ppe, em] = await Promise.all([db.get('safety_incidents', { company_id: 'eq.' + S.cid, order: 'occurred_on.desc' }), db.get('ppe_issues', { company_id: 'eq.' + S.cid, order: 'issued_on.desc' }), employeesMap()]);
+  const [inc, ppe, em, pj9] = await Promise.all([db.get('safety_incidents', { company_id: 'eq.' + S.cid, order: 'occurred_on.desc' }), db.get('ppe_issues', { company_id: 'eq.' + S.cid, order: 'issued_on.desc' }), employeesMap(), db.rpc('proj_pick', { p_company: S.cid }).catch(() => [])]);
   const now = today(), y = now.slice(0, 4), en = id => (em[id] || {}).full_name || '';
   const hurt = inc.filter(i => i.kind === 'injury' || i.kind === 'illness'), lastHurt = hurt[0] && hurt[0].occurred_on;
   const free = lastHurt ? Math.round((new Date(now) - new Date(lastHurt)) / 864e5) : null;
@@ -19121,7 +19453,7 @@ VIEWS['#/safety'] = async page => {
       ${field('الشدة', `<select name="sev">${Object.entries(SAFE_SEV).map(([k, v]) => opt(k, tr(v), i ? i.severity : 'first_aid')).join('')}</select>`)}
       ${field('التاريخ', `<input name="on" type="date" max="${now}" value="${i ? i.occurred_on : now}" required>`)}${field('المكان', inp('place', i ? i.place || '' : '', 'maxlength="200"'))}
       ${field('الموظف المصاب', `<select name="emp"><option value="">${esc(tr('لا أحد'))}</option>${staff.concat(i && i.employee_id && !staff.find(e => e.id === i.employee_id) && em[i.employee_id] ? [em[i.employee_id]] : []).map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', i ? i.employee_id : '')).join('')}</select>`)}
-      ${field('أيام العمل الضائعة', inp('days', i ? i.days_lost : 0, 'type="number" min="0"'))}
+      ${field('أيام العمل الضائعة', inp('days', i ? i.days_lost : 0, 'type="number" min="0"'))}${pj9.length ? field('المشروع (موقع العمل)', `<select name="pj"><option value="">—</option>${pj9.map(x => opt(x.id, x.no + ' · ' + x.name, i ? i.project_id || '' : '')).join('')}</select>`) : ''}
       ${field('ماذا حدث', `<textarea name="desc" maxlength="2000" required rows="3">${esc(i ? i.description : '')}</textarea>`, 'wide')}
       ${field('السبب', `<textarea name="cause" maxlength="1000" rows="2">${esc(i ? i.cause || '' : '')}</textarea>`, 'wide')}
       ${field('الإجراء التصحيحي', `<textarea name="act" maxlength="1000" rows="2">${esc(i ? i.action || '' : '')}</textarea>`, 'wide')}
@@ -19135,6 +19467,7 @@ VIEWS['#/safety'] = async page => {
     async f => { if ((f.desc || '').length < 3) throw new Error(tr('اكتب ماذا حدث'));
       const row = { kind: f.kind, severity: f.sev, occurred_on: f.on, place: blank(f.place), employee_id: f.emp || null, days_lost: Math.max(0, Math.floor(n0(f.days))), description: f.desc,
         cause: blank(f.cause), action: blank(f.act), action_owner: blank(f.own), action_due: blank(f.due), told_employer_on: blank(f.told), gosi_reported_on: blank(f.gosi) };
+      if (f.pj !== undefined) row.project_id = blank(f.pj);   // 0309: the project's site
       if (i && f.oc !== undefined) Object.assign(row, { treat_from: blank(f.tf), treat_to: blank(f.tt), treat_place: blank(f.tp), treat_cost: f.tc === '' ? null : +f.tc, outcome: blank(f.oc), disability_pct: f.dp === '' ? null : +f.dp, comp_by: blank(f.cb), comp_paid: f.cp === '' ? null : +f.cp, comp_paid_on: blank(f.co) });
       if (i) { row.status = f.st; row.closed_on = f.st === 'closed' ? (i.closed_on || now) : null; await db.upd('safety_incidents', { id: 'eq.' + i.id }, row); }
       else await db.ins('safety_incidents', Object.assign(row, { company_id: S.cid })); }, { wide: true });
@@ -22011,7 +22344,7 @@ async function entityEvents(el, e) {
 
 /* ---------- 5. intellectual property ---------- */
 LEGAL_TABS2.ip = async box => {
-  const [ips, ents] = await Promise.all([db.get('legal_ip', { company_id: 'eq.' + S.cid, order: 'expires_on.nullslast' }), db.get('legal_entities', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => [])]);
+  const [ips, ents, pj9] = await Promise.all([db.get('legal_ip', { company_id: 'eq.' + S.cid, order: 'expires_on.nullslast' }), db.get('legal_entities', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => []), db.rpc('proj_pick', { p_company: S.cid }).catch(() => [])]);
   const soon = i => i.expires_on && !['abandoned', 'rejected', 'expired'].includes(i.status) && i.expires_on <= lgPlus(today(), i.remind_days);
   const form = i => { const d = dlg(i ? i.title : tr('حق ملكية فكرية جديد'), `<div class="fg">${field('الاسم أو العلامة', inp('title', i ? i.title : '', 'maxlength="200" required'), 'wide')}
       ${field('النوع', lgSel('kind', LIP_KIND, i ? i.kind : 'trademark'))}${field('الحالة', lgSel('st', LIP_ST, i ? i.status : 'filed'))}
@@ -22019,10 +22352,11 @@ LEGAL_TABS2.ip = async box => {
       ${field('رقم الإيداع', inp('fno', i ? i.filing_no || '' : '', 'maxlength="60" dir="ltr"'))}${field('رقم التسجيل', inp('rno', i ? i.reg_no || '' : '', 'maxlength="60" dir="ltr"'))}${field('الفئات', inp('cls', i ? i.classes || '' : '', 'maxlength="200" dir="ltr"'))}
       ${field('الدولة', inp('ctry', i ? i.country : 'SA', 'maxlength="60"'))}${field('الجهة', inp('auth', i ? i.authority || '' : '', 'maxlength="150"'))}${field('الوكيل', inp('agent', i ? i.agent || '' : '', 'maxlength="150"'))}
       ${field('تاريخ الإيداع', lgDate('fd', i ? i.filed_on : ''))}${field('تاريخ التسجيل', lgDate('rd', i ? i.registered_on : ''))}${field('تاريخ انتهاء الحماية', lgDate('ex', i ? i.expires_on : ''))}
-      ${field('التذكير قبل (أيام)', inp('rem', i ? i.remind_days : 90, 'type="number" min="0" max="730"'))}${field('المعارضات', lgTxt('opp', i ? i.opposition : '', 2), 'wide')}${field('ملاحظات', lgTxt('notes', i ? i.notes : '', 2), 'wide')}
+      ${field('التذكير قبل (أيام)', inp('rem', i ? i.remind_days : 90, 'type="number" min="0" max="730"'))}${pj9.length ? field('المشروع أو البحث الذي نتج عنه', `<select name="pj"><option value="">—</option>${pj9.map(x => opt(x.id, x.no + ' · ' + x.name, i ? i.project_id || '' : '')).join('')}</select>`) : ''}${field('المعارضات', lgTxt('opp', i ? i.opposition : '', 2), 'wide')}${field('ملاحظات', lgTxt('notes', i ? i.notes : '', 2), 'wide')}
       ${i ? '<div class="wide" id="lipf"></div>' : ''}</div>`,
     async f => { const row = { title: f.title.trim(), kind: f.kind, status: f.st, entity_id: blank(f.ent), owner_name: blank(f.own), filing_no: blank(f.fno), reg_no: blank(f.rno), classes: blank(f.cls), country: f.ctry || 'SA',
         authority: blank(f.auth), agent: blank(f.agent), filed_on: blank(f.fd), registered_on: blank(f.rd), expires_on: blank(f.ex), remind_days: +f.rem || 0, opposition: blank(f.opp), notes: blank(f.notes) };
+      if (f.pj !== undefined) row.project_id = blank(f.pj);   // 0309
       if (i) await db.upd('legal_ip', { id: 'eq.' + i.id }, row); else await db.ins('legal_ip', Object.assign(row, { company_id: S.cid })); }, { wide: true });
     if (i) legalFiles($('#lipf', d), 'ip', i.id, { del: true }); return d; };
   box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('سجل الملكية الفكرية'))}</h2><button class="btn pri" id="lipn">${esc(tr('+ حق'))}</button></div>
@@ -25677,6 +26011,14 @@ VIEWS['#/consignment'] = async page => {
 };
 
 /* ----- 17. preventive maintenance ----- */
+// 0309: ready inspection templates — Labor Law Art. 125 (fire prevention, escape exits usable at all times), Art. 142 (a first-aid cabinet),
+// Art. 122 (safety instructions posted in Arabic and a language the workers understand) per site/kb/labor_law.json. How often to inspect
+// is the company's choice (the law sets no interval); 30 days is only the starting value.
+const MT_SAFE = {
+  ext: { t: 'فحص طفايات الحريق', eq: 'طفايات الحريق', every: 30, cl: ['مؤشر الضغط في المنطقة الخضراء', 'مسمار الأمان والختم سليمان', 'الطفاية في مكانها وظاهرة وغير معاقة', 'لا تلف في الأسطوانة أو الخرطوم', 'بطاقة آخر صيانة معتمدة سارية'] },
+  exits: { t: 'فحص مخارج الطوارئ وإنارتها', eq: 'مخارج الطوارئ', every: 30, cl: ['المخارج ومسارات الإخلاء غير معاقة', 'أبواب الطوارئ تفتح بسهولة', 'لوحات الخروج مضاءة', 'إنارة الطوارئ تعمل', 'مخطط الإخلاء ونقطة التجمع معلقان'] },
+  firstaid: { t: 'فحص خزانة الإسعافات الأولية', eq: 'خزانة الإسعافات الأولية', every: 30, cl: ['المحتويات كاملة حسب القائمة', 'لا مواد منتهية الصلاحية', 'الخزانة نظيفة وفي مكان معروف', 'اسم المسعف ورقمه معلقان'] },
+  signs: { t: 'فحص لوحات تعليمات السلامة', eq: 'تعليمات السلامة', every: 90, cl: ['تعليمات السلامة معلقة في مكان ظاهر', 'بالعربية وبلغة يفهمها العمال', 'تعليمات منع الحريق معلقة'] } };
 VIEWS['#/maintenance'] = async page => {
   const mgr = has('owner', 'admin', 'finance') || can('stock') || can('je');
   const [plans, logs, assets, vehs, em] = await Promise.all([db.get('maint_plans', { company_id: 'eq.' + S.cid, order: 'next_due' }), db.get('maint_logs', { company_id: 'eq.' + S.cid, order: 'done_on.desc', limit: 100 }),
@@ -25689,7 +26031,7 @@ VIEWS['#/maintenance'] = async page => {
       { t: 'الموعد التالي', h: p => `${fdate(p.next_due)} ${due(p)}` }, { t: 'المسؤول', h: p => esc((em[p.assignee_id] || {}).full_name || '—') }, { t: '', h: p => `<button class="btn sm pri" data-mpd="${p.id}">${esc(tr('تم التنفيذ'))}</button>` }], plans, { empty: 'لا توجد خطط صيانة', onRow: mgr })}</div>
     <div class="card"><h2>${esc(tr('سجل التنفيذ'))}</h2>${tbl([{ t: 'التاريخ', h: l => fdate(l.done_on) }, { t: 'الخطة', h: l => esc((plans.find(p => p.id === l.plan_id) || {}).title || '') }, { t: 'التكلفة', r: 1, h: l => money(l.cost) }, { t: 'ملاحظة', h: l => `<span class="small" data-nt>${esc(l.note || '')}</span>` }], logs, { empty: 'لا يوجد تنفيذ مسجل' })}</div>`;
   const form = p => { const live = Object.values(em).filter(e => !e.end_date || e.end_date >= td), kind = !p ? 'equipment' : p.asset_id ? 'asset' : p.vehicle_id ? 'vehicle' : 'equipment';
-    const d = modal(p ? tr('تعديل خطة الصيانة') : tr('خطة صيانة جديدة'), `<div class="fg">${field('العنوان', inp('t', p && p.title, 'required maxlength="120" placeholder="' + esc(tr('صيانة المكيفات الدورية')) + '"'), 'wide')}
+    const d = modal(p ? tr('تعديل خطة الصيانة') : tr('خطة صيانة جديدة'), `<div class="fg">${p ? '' : field('قالب جاهز للسلامة', `<select id="mptp"><option value="">—</option>${Object.entries(MT_SAFE).map(([k, x]) => opt(k, tr(x.t))).join('')}</select>`, 'wide')}${field('العنوان', inp('t', p && p.title, 'required maxlength="120" placeholder="' + esc(tr('صيانة المكيفات الدورية')) + '"'), 'wide')}
       ${field('على', `<select name="k" id="mpk">${opt('equipment', tr('معدّة'), kind)}${assets.length ? opt('asset', tr('أصل ثابت'), kind) : ''}${vehs.length ? opt('vehicle', tr('سيارة'), kind) : ''}</select>`)}
       <div data-mk="equipment">${field('اسم المعدّة', inp('eq', p && p.equipment, 'maxlength="120"'))}</div><div data-mk="asset">${field('الأصل', `<select name="a">${assets.map(a => opt(a.id, am[a.id], p ? p.asset_id || '' : '')).join('')}</select>`)}</div>
       <div data-mk="vehicle">${field('السيارة', `<select name="v">${vehs.map(v => opt(v.id, vm[v.id], p ? p.vehicle_id || '' : '')).join('')}</select>`)}</div>
@@ -25699,7 +26041,9 @@ VIEWS['#/maintenance'] = async page => {
       <label class="row small" style="gap:6px"><input type="checkbox" name="ac" style="width:auto" ${!p || p.active ? 'checked' : ''}> ${esc(tr('مفعّلة'))}</label></div>`,
       { onOk: async f => { await db.rpc('maint_save', { p_company: S.cid, p_id: p ? p.id : null, p: { title: f.t, equipment: f.k === 'equipment' ? f.eq : '', asset: f.k === 'asset' ? f.a : '', vehicle: f.k === 'vehicle' ? f.v : '', every: +f.ev, next: f.nx, assignee: f.as || '',
         checklist: (f.cl || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 30), active: !!f.ac } }); route(); } });
-    const sw = () => $$('[data-mk]', d).forEach(x => x.hidden = x.dataset.mk !== $('#mpk', d).value); $('#mpk', d).onchange = sw; sw(); };
+    const sw = () => $$('[data-mk]', d).forEach(x => x.hidden = x.dataset.mk !== $('#mpk', d).value); $('#mpk', d).onchange = sw; sw();
+    if ($('#mptp', d)) $('#mptp', d).onchange = e => { const x = MT_SAFE[e.target.value]; if (!x) return; const F = $('#mform', d);   // 0309: fire-safety and first-aid inspections
+      F.t.value = tr(x.t); F.k.value = 'equipment'; sw(); F.eq.value = tr(x.eq); F.ev.value = x.every; F.cl.value = x.cl.map(c => tr(c)).join('\n'); }; };
   if ($('#mpn', page)) $('#mpn', page).onclick = () => form(null);
   if (mgr) bindRows($('#mpt', page), plans, p => form(p));
   $$('[data-mpd]', page).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const p = plans.find(x => x.id === b.dataset.mpd);
@@ -25753,6 +26097,233 @@ VIEWS['#/rooms'] = lazyView('v_office', '#/rooms');
 VIEWS['#/visitors'] = lazyView('v_office', '#/visitors');
 VIEWS['#/retention'] = lazyView('v_office', '#/retention');
 VIEWS['#/changes'] = lazyView('v_office', '#/changes');
+
+'use strict';
+/* ===== 0309: administrative services — the correspondence register and general letters, administrative service requests (a request
+   form with a team and a due time), stationery requests issued from stock, physical security incidents, circulars, and the menu group
+   «الخدمات الإدارية». Rooms, visitors, documents and vehicles stay in their own files with their additions. ===== */
+
+const admDesk = () => has('owner', 'admin', 'hr') || can('hr_cdocs');
+const CORR_CONF = { normal: 'عادي', confidential: 'سري', secret: 'سري جدا' };
+const CORR_ST = { draft: ['مسودة', 'wait'], open: ['مفتوحة', 'info'], issued: ['صادر', 'ok'], closed: ['منتهية', ''], void: ['ملغاة', 'bad'] };
+const SEC_K = { theft: 'سرقة', trespass: 'تعدٍّ أو دخول غير مصرح', damage: 'إتلاف', fire: 'حريق', lost: 'مفقودات', violence: 'مشاجرة أو عنف', other: 'أخرى' };
+const SEC_ST = { open: ['مفتوح', 'wait'], investigating: ['قيد التحقق', 'info'], closed: ['مغلق', 'ok'] };
+const SVJ_ST = { open: ['جديد', 'wait'], doing: ['قيد التنفيذ', 'info'], done: ['تم', 'ok'], cancelled: ['ملغى', 'bad'] };
+const admB = (m, s) => { const x = m[s] || [s, '']; return `<span class="badge ${x[1]}">${esc(tr(x[0]))}</span>`; };
+
+// the menu group (core.js navItems calls it): the desk sees the office tools; every employee gets the requests he makes
+function admNavEmp(it) { if (!admDesk()) it.push({ h: '#/svcjobs', t: 'طلبات الخدمات الإدارية' }, { h: '#/secinc', t: 'بلاغ أمني' }, { h: '#/circulars', t: 'التعاميم' }); if (!can('stock')) it.push({ h: '#/supplyreq', t: 'طلب قرطاسية وضيافة' }); }
+function admNav(it) {
+  if (!admDesk()) return;
+  it.push({ g: 'الخدمات الإدارية' }, { h: '#/corr', t: 'المراسلات الصادرة والواردة' }, { h: '#/circulars', t: 'التعاميم' }, { h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' },
+    { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' }, { h: '#/svcjobs', t: 'طلبات الخدمات الإدارية' }, { h: '#/secinc', t: 'بلاغات الأمن' });
+  if (can('stock')) it.push({ h: '#/supplyreq', t: 'طلبات القرطاسية والضيافة' });
+}
+// the bell: my visitors arrived, documents I renew, meetings I am invited to, service requests waiting for my team, vehicles without a valid licence
+async function admNotifs(add, safe) {
+  const [vi, cd, sq, fa] = await Promise.all([safe(db.rpc('my_visitors_in', { p_company: S.cid })), safe(db.rpc('cdoc_mine', { p_company: S.cid })),
+    safe(db.rpc('svc_queue', { p_company: S.cid })), admDesk() ? safe(db.rpc('fleet_alerts', { p_company: S.cid })) : null]);
+  (vi || []).forEach(v => add(tr('وصل زائرك') + ': ' + v.name + (v.org ? ' · ' + v.org : ''), '#/visitors', { hot: 1 }));
+  if ((cd || []).length) add((cd || []).length + ' ' + tr('مستندات للمنشأة أنت مسؤول عن تجديدها تنتهي خلال 60 يوما'), '#/companydocs');
+  const mine = (sq || []).filter(j => j.team && ['open', 'doing'].includes(j.status)); if (mine.length) add(mine.length + ' ' + tr('طلبات خدمات إدارية لفريقك'), '#/svcjobs', mine.some(j => j.late) ? { hot: 1 } : undefined);
+  if ((fa || []).length) add((fa || []).length + ' ' + tr('سيارات سائقها بلا رخصة سارية أو تنتهي رخصته خلال 30 يوما'), '#/companydocs?t=vehicles', { hot: 1 });
+  if (S.emp) { const h = await safe(db.get('vehicle_handovers', { employee_id: 'eq.' + S.emp, acked_at: 'is.null', in_at: 'is.null', select: 'id' })); if ((h || []).length) add(tr('سيارة سُلّمت لك بانتظار إقرارك'), '#/myvehicle', { hot: 1 }); }
+  const mt = await safe(db.rpc('my_meetings', { p_company: S.cid, p_from: today(), p_to: addDays(today(), 1) })); (mt || []).forEach(x => add(tr('اجتماع') + ': ' + x.title + ' · ' + String(x.starts_at).slice(11, 16) + ' · ' + x.room, '#/rooms?d=' + String(x.starts_at).slice(0, 10)));
+  if (admDesk()) { const p = await safe(db.get('room_bookings', { company_id: 'eq.' + S.cid, status: 'eq.pending', select: 'id', limit: 50 })); if ((p || []).length) add((p || []).length + ' ' + tr('حجوزات قاعات بانتظار الاعتماد'), '#/rooms'); }
+}
+
+/* ----- 1. the correspondence register ----- */
+VIEWS['#/corr'] = async (page, arg, q) => {
+  const dir = (q && q.get('d')) || '', late = q && q.get('late') === '1', s = (q && q.get('q')) || '', from = +((q && q.get('o')) || 0);
+  const [r, deps, brs, people] = await Promise.all([db.rpc('corr_page', { p_company: S.cid, p_q: s || null, p_dir: dir || null, p_late: late, p_from: from }),
+    db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name,name_en', order: 'name' }).catch(() => []), db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => []),
+    db.rpc('chat_people', { p_company: S.cid }).catch(() => [])]);
+  const pn = {}; people.forEach(p => pn[p.user_id] = p.name);
+  const go = o => '#/corr?' + new URLSearchParams(Object.assign({ d: dir, q: s }, late ? { late: '1' } : {}, o || {})).toString();
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('المراسلات الصادرة والواردة'))}</h1><div class="muted small">${esc(tr('سجل واحد بأرقام آلية لكل سنة: الوارد يُقيد ويُحال بمهلة رد، والخطاب الصادر يحمل رقم الصادر وتوقيع المفوض داخل وعد. لا يُحذف شيء: الإلغاء بسبب ويبقى الرقم.'))}</div></div>
+      <div class="row">${admDesk() ? `<button class="btn" id="crin">+ ${esc(tr('وارد'))}</button><button class="btn pri" id="crout">+ ${esc(tr('خطاب صادر'))}</button>` : ''}${has('owner') ? `<button class="btn" id="crsg">${esc(tr('المفوضون بالتوقيع'))}</button>` : ''}</div></div>
+    <div class="seg" style="margin-bottom:10px">${[['', 'الكل'], ['in', 'الوارد'], ['out', 'الصادر']].map(([k, t]) => `<a class="${dir === k && !late ? 'on' : ''}" href="${go({ d: k, late: '' })}">${esc(tr(t))}</a>`).join('')}<a class="${late ? 'on' : ''}" href="${go({ late: '1' })}">${esc(tr('متأخرة الرد'))} <span class="badge ${+r.late ? 'bad' : ''} num">${+r.late}</span></a></div>
+    <form id="crq" class="row" style="gap:6px;margin-bottom:10px"><input name="q" value="${esc(s)}" placeholder="${esc(tr('رقم أو جهة أو موضوع'))}" aria-label="${esc(tr('بحث'))}" style="max-width:320px"><button class="btn">${esc(tr('بحث'))}</button></form>
+    <div class="card" id="crl">${tbl([{ t: 'الرقم', h: x => `<span class="num">${esc(x.no || '—')}</span>` }, { t: 'التاريخ', h: x => fdate(x.date) }, { t: 'النوع', h: x => esc(tr(x.direction === 'in' ? 'وارد' : 'صادر')) },
+      { t: 'الجهة', h: x => `<span data-nt>${esc(x.party)}</span>` }, { t: 'الموضوع', h: x => `<span data-nt>${esc(x.subject)}</span>${x.conf !== 'normal' ? ` <span class="badge bad">${esc(tr(CORR_CONF[x.conf]))}</span>` : ''}` },
+      { t: 'المحال إليه', h: x => esc(pn[x.assignee] || '') }, { t: 'الرد قبل', h: x => x.reply_due ? `<span class="${x.status === 'open' && x.reply_due < today() ? 'bad' : ''}">${fdate(x.reply_due)}</span>` : '' }, { t: 'الحالة', h: x => admB(CORR_ST, x.status) }],
+      r.rows, { onRow: true, empty: 'لا توجد معاملات', page: false })}
+      <div class="row small muted" style="justify-content:space-between;margin-top:8px"><span class="num">${from + 1}–${from + r.rows.length} / ${r.total}</span><span class="row" style="gap:6px">${from > 0 ? `<a class="btn sm" href="${go({ o: Math.max(0, from - 100) })}">${esc(tr('السابق'))}</a>` : ''}${from + 100 < r.total ? `<a class="btn sm" href="${go({ o: from + 100 })}">${esc(tr('التالي'))}</a>` : ''}<button type="button" class="btn sm" id="crx">${esc(tr('تصدير'))}</button></span></div></div>`;
+  $('#crq', page).onsubmit = e => { e.preventDefault(); location.hash = go({ q: formData(e.target).q, o: 0 }); };
+  $('#crx', page).onclick = () => exportMenu($('#crl', page), 'corr-register', tr('سجل المراسلات'));
+  const picks = { deps, brs, people };
+  if ($('#crin', page)) $('#crin', page).onclick = () => corrForm(null, 'in', picks, r.rows);
+  if ($('#crout', page)) $('#crout', page).onclick = () => corrForm(null, 'out', picks, r.rows);
+  if ($('#crsg', page)) $('#crsg', page).onclick = () => { const d = modal(tr('المفوضون بالتوقيع'), `<p class="small muted" style="margin-top:0">${esc(tr('المالك يوقّع دائما. اختر من يوقّع الخطابات الصادرة باسم المنشأة.'))}</p><div class="card" style="max-height:280px;overflow:auto">${people.map(p => `<label class="row small" style="gap:6px"><input type="checkbox" data-sg="${p.user_id}" style="width:auto"${((S.company || {}).corr_signers || []).includes(p.user_id) ? ' checked' : ''}> <span data-nt>${esc(p.name)}</span></label>`).join('')}</div>`,
+    { onOk: async () => { const ids = $$('[data-sg]:checked', d).map(x => x.dataset.sg); await db.rpc('corr_signers_set', { p_company: S.cid, p_users: ids }); S.company.corr_signers = ids; toast(tr('تم الحفظ')); } }); };
+  bindRows($('#crl', page), r.rows, x => corrOpen(x.id, picks));
+};
+function corrForm(x, dir, { deps, brs, people }, near) {
+  const v = x || { direction: dir, conf: 'normal' }, out = v.direction === 'out';
+  const d = modal(out ? tr('خطاب صادر') : tr('معاملة واردة'), `<div class="fg">
+    ${field(out ? 'إلى (الجهة)' : 'من (الجهة)', inp('party', v.party, 'required maxlength="200"'), 'wide')}${field('الموضوع', inp('subject', v.subject, 'required maxlength="300"'), 'wide')}
+    ${out ? field('نص الخطاب', `<textarea name="body" rows="9" maxlength="20000" required>${esc(v.body || '')}</textarea>`, 'wide') + field('ردا على', `<select name="reply_to"><option value="">—</option>${(near || []).filter(n => n.direction === 'in' && n.status === 'open').map(n => opt(n.id, (n.no || '') + ' · ' + n.subject, v.reply_to)).join('')}</select>`)
+      : field('رقم خطابهم', inp('their_no', v.their_no, 'maxlength="60" dir="auto"')) + field('تاريخ خطابهم', inp('their_date', v.their_date, 'type="date"')) + field('تاريخ الورود', inp('date', v.date || today(), 'type="date"'))
+        + field('يحال إلى', `<select name="assignee"><option value="">—</option>${people.map(p => opt(p.user_id, p.name, v.assignee)).join('')}</select>`) + field('الرد مطلوب قبل', inp('reply_due', v.reply_due, 'type="date"'))}
+    ${field('الإدارة', `<select name="department"><option value="">—</option>${deps.map(p => opt(p.id, (LANG === 'en' && p.name_en) || p.name, v.department_id)).join('')}</select>`)}
+    ${field('الفرع', `<select name="branch"><option value="">${esc(tr('المنشأة كلها'))}</option>${brs.map(p => opt(p.id, p.name, v.branch_id)).join('')}</select>`)}
+    ${field('درجة السرية', `<select name="conf">${Object.entries(CORR_CONF).map(([k, t]) => opt(k, tr(t), v.conf)).join('')}</select>`)}
+    <div class="wide"><b class="small">${esc(tr('يطّلع على المعاملة السرية أيضا'))}</b><div class="card" style="max-height:150px;overflow:auto;margin:4px 0 0">${people.map(p => `<label class="row small" style="gap:6px"><input type="checkbox" data-rd="${p.user_id}" style="width:auto"${(v.readers || []).includes(p.user_id) ? ' checked' : ''}> <span data-nt>${esc(p.name)}</span></label>`).join('')}</div></div>
+    ${x ? '' : `<div class="wide"><label for="crf1">${esc(tr('المسح الضوئي أو صورة الخطاب (حتى 5 ميجابايت)'))}</label><input type="file" id="crf1" accept="image/*,application/pdf" capture="environment"></div>`}</div>`, {
+    wide: true, ok: out ? 'حفظ المسودة' : 'قيد', onOk: async (f, dd) => {
+      const p = Object.assign({ direction: v.direction, readers: $$('[data-rd]:checked', dd).map(c => c.dataset.rd) }, f); if (x) p.id = x.id;
+      const id = await db.rpc('corr_save', { p_company: S.cid, p });
+      const fl = $('#crf1', dd) && $('#crf1', dd).files[0]; if (fl) { if (fl.size > 5 * 1048576) throw new Error(tr('حجم الملف أكبر من 5 ميجابايت')); await db.rpc('corr_file_add', { p_item: id, p_name: fl.name.slice(0, 150), p_mime: fl.type, p_data: await blobB64(fl) }); }
+      toast(tr('تم الحفظ')); route(); } });
+  return d;
+}
+async function corrOpen(id, picks) {
+  const [[x], files] = await Promise.all([db.get('corr_items', { id: 'eq.' + id }), db.get('corr_files', { item_id: 'eq.' + id, select: 'id,file_name,size,created_at', order: 'created_at' })]);
+  if (!x) return;
+  const pn = {}; (picks.people || []).forEach(p => pn[p.user_id] = p.name);
+  const d = modal((x.no || tr('مسودة')) + ' · ' + x.subject, `<p class="small muted" style="margin-top:0">${esc(tr(x.direction === 'in' ? 'وارد من' : 'صادر إلى'))} <b data-nt>${esc(x.party)}</b> · ${fdate(x.date)} <span class="num">(${esc(hijriNum(x.date))})</span> · ${admB(CORR_ST, x.status)} ${x.conf !== 'normal' ? `<span class="badge bad">${esc(tr(CORR_CONF[x.conf]))}</span>` : ''}</p>
+    ${x.their_no ? `<p class="small">${esc(tr('رقم خطابهم'))}: <span class="num">${esc(x.their_no)}</span>${x.their_date ? ' · ' + fdate(x.their_date) : ''}</p>` : ''}${x.assignee ? `<p class="small">${esc(tr('المحال إليه'))}: ${esc(pn[x.assignee] || '')}${x.reply_due ? ' · ' + esc(tr('الرد قبل')) + ' ' + fdate(x.reply_due) : ''}</p>` : ''}
+    ${x.body ? `<div class="card" style="white-space:pre-wrap" data-nt>${esc(x.body)}</div>` : ''}${x.signed_name ? `<p class="small">${esc(tr('التوقيع'))}: <b data-nt>${esc(x.signed_name)}</b> · ${esc(new Date(x.signed_at).toLocaleString())} <span class="muted">${esc(tr('(توقيع داخل وعد، وليس توقيعا رقميا معتمدا)'))}</span></p>` : ''}
+    ${x.void_reason ? `<p class="small bad">${esc(tr('سبب الإلغاء'))}: ${esc(x.void_reason)}</p>` : ''}
+    <h3>${esc(tr('المرفقات'))}</h3>${files.length ? files.map(f => `<div class="small"><a href="#" data-cf="${f.id}">${esc(f.file_name)}</a> <span class="muted num">${Math.ceil(f.size / 1024)} KB</span></div>`).join('') : `<p class="small muted">${esc(tr('لا مرفقات'))}</p>`}
+    ${x.status !== 'void' && admDesk() ? `<div class="row" style="gap:6px;margin-top:6px"><input type="file" id="crf2" accept="image/*,application/pdf" capture="environment" aria-label="${esc(tr('إرفاق مسح ضوئي'))}"><button type="button" class="btn sm" id="crfa">${esc(tr('إرفاق'))}</button></div>` : ''}
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:12px">${x.direction === 'out' ? `<button type="button" class="btn" id="crpr">${esc(tr('طباعة الخطاب'))}</button>` : ''}
+      ${x.status === 'draft' ? `<button type="button" class="btn" id="cred">${esc(tr('تعديل'))}</button><button type="button" class="btn pri" id="crsi">${esc(tr('توقيع وإصدار'))}</button>` : ''}
+      ${x.status === 'open' ? `<button type="button" class="btn" id="cred">${esc(tr('تعديل'))}</button><button type="button" class="btn" id="crcl">${esc(tr('إنهاء المعاملة'))}</button>` : ''}
+      ${x.status !== 'void' && admDesk() ? `<button type="button" class="btn danger" id="crvo">${esc(tr('إلغاء'))}</button>` : ''}</div>`, { wide: true });
+  $$('[data-cf]', d).forEach(a => a.onclick = e => { e.preventDefault(); openAttachment(a.dataset.cf, 'corr_files'); });
+  const act = (sel, fn) => { const b = $(sel, d); if (b) b.onclick = () => fn().catch(e => toast(e.message)); };
+  act('#crfa', async () => { const fl = $('#crf2', d).files[0]; if (!fl) return; if (fl.size > 5 * 1048576) throw new Error(tr('حجم الملف أكبر من 5 ميجابايت')); await db.rpc('corr_file_add', { p_item: x.id, p_name: fl.name.slice(0, 150), p_mime: fl.type, p_data: await blobB64(fl) }); toast(tr('أُرفق')); corrOpen(x.id, picks); });
+  act('#cred', async () => { corrForm(x, x.direction, picks, []); });
+  act('#crcl', async () => { await db.rpc('corr_step', { p_id: x.id, p_to: 'closed', p_note: null }); d.close(); route(); });
+  act('#crvo', async () => { modal(tr('إلغاء المعاملة'), field('السبب', inp('n', '', 'required maxlength="300"'), 'wide'), { ok: 'إلغاء', onOk: async f => { await db.rpc('corr_step', { p_id: x.id, p_to: 'void', p_note: f.n }); route(); } }); });
+  act('#crsi', async () => { modal(tr('توقيع وإصدار'), `<p class="small">${esc(tr('يأخذ الخطاب رقم الصادر التالي وتاريخ اليوم، ولا يتغير بعدها.'))}</p>` + field('اسمك الكامل', inp('n', '', 'required maxlength="120"'), 'wide'),
+    { ok: 'إصدار', onOk: async f => { const no = await db.rpc('corr_issue', { p_id: x.id, p_name: f.n }); toast(tr('صدر برقم') + ' ' + no); route(); } }); });
+  act('#crpr', async () => corrPrint(x));
+}
+// the letter on the company's letterhead: number and both dates, the addressee, the text and the signature block
+function corrPrint(x) {
+  const doc = document.createElement('div'); doc.className = 'pdoc'; doc.setAttribute('data-nt', ''); doc.dir = 'rtl';
+  doc.innerHTML = printHead('') + `<div style="display:flex;justify-content:space-between;margin:6mm 0;font-size:10.5pt"><div>الرقم: <b class="num">${esc(x.no || 'مسودة')}</b></div><div>التاريخ: <span class="num">${esc(hijriOf(x.date))}</span> الموافق <span class="num">${esc(gregOf(x.date))}</span></div></div>
+    <p style="font-size:12pt"><b>السادة / ${esc(x.party)}</b> المحترمين</p><p>السلام عليكم ورحمة الله وبركاته، وبعد:</p><p><b>الموضوع: ${esc(x.subject)}</b></p>
+    <div style="white-space:pre-wrap;line-height:1.9;font-size:11.5pt;min-height:60mm">${esc(x.body || '')}</div>
+    <div style="margin-top:12mm;text-align:left;margin-inline-start:auto;width:70mm">${x.signed_name ? `<div><b>${esc(x.signed_name)}</b></div>${x.signed_title ? `<div>${esc(x.signed_title)}</div>` : ''}<div style="font-size:8.5pt;color:#555">وُقّع داخل وعد في <span class="num">${esc(String(x.signed_at || '').slice(0, 16).replace('T', ' '))}</span></div>` : '<div style="color:#b91c1c">مسودة غير موقعة</div>'}</div>`;
+  printWith(doc, '@page{size:' + (printPrefs().paper || 'A4') + ' portrait;margin:14mm}');
+}
+
+/* ----- 2. administrative service requests: the team's queue ----- */
+VIEWS['#/svcjobs'] = async (page, arg, q) => {
+  const all = q && q.get('all') === '1', rows = await db.rpc('svc_queue', { p_company: S.cid, p_all: all });
+  const mine = rows.filter(j => j.mine), team = rows.filter(j => j.team || (admDesk() && !j.mine));
+  const cols = [{ t: 'الطلب', h: j => `<b>${esc(j.title)}</b><div class="small muted">${esc(Object.values(j.answers || {}).join(' · ').slice(0, 140))}</div>` }, { t: 'صاحب الطلب', h: j => esc(j.who || '') },
+    { t: 'المهلة', h: j => j.due_at ? `<span class="${j.late ? 'bad' : ''} num">${esc(String(j.due_at).slice(0, 16).replace('T', ' '))}</span>` : '—' }, { t: 'المنفذ', h: j => esc(j.taken || '') }, { t: 'الحالة', h: j => admB(SVJ_ST, j.status) + (j.late ? ` <span class="badge bad">${esc(tr('متأخر'))}</span>` : '') }];
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('طلبات الخدمات الإدارية'))}</h1><div class="muted small">${esc(tr('صيانة المكتب والنظافة والضيافة ونقل الأثاث وبطاقات الدخول: يقدمها الموظف من «طلباتي»، وبعد اعتمادها تصل لفريق التنفيذ بمهلة، ويغلقها المنفذ بما تم.'))}</div></div>
+      <div class="row"><a class="btn pri" href="#/requests">${esc(tr('طلب جديد'))}</a>${has('owner', 'admin', 'hr') ? `<a class="btn" href="#/reqforms">${esc(tr('نماذج الطلبات وفرق التنفيذ'))}</a>` : ''}<a class="btn" href="#/svcjobs${all ? '' : '?all=1'}">${esc(tr(all ? 'المفتوحة وآخر 30 يوما' : 'كل الطلبات'))}</a></div></div>
+    ${team.length || admDesk() ? `<div class="card" id="svt"><h2>${esc(tr('لفريقي'))}</h2>${tbl(cols, team, { onRow: true, empty: 'لا توجد طلبات' })}</div>` : ''}
+    <div class="card" id="svm"><h2>${esc(tr('طلباتي'))}</h2>${tbl(cols.concat([{ t: 'ما تم', h: j => esc(j.note || '') }]), mine, { empty: 'لم تقدم طلب خدمة بعد' })}</div>`;
+  if ($('#svt', page)) bindRows($('#svt', page), team, j => { if (!['open', 'doing'].includes(j.status)) return;
+    const d = modal(j.title, `<p class="small">${Object.entries(j.answers || {}).map(([k, v]) => esc(v)).join('<br>')}</p><p class="small muted">${esc(j.who || '')} ${j.emp_no ? '· ' + esc(j.emp_no) : ''}</p>${field('ما تم', `<textarea name="n" rows="3" maxlength="1000"></textarea>`, 'wide')}`, { ok: 'تم التنفيذ', onOk: async f => { await db.rpc('svc_step', { p_id: j.id, p_to: 'done', p_note: f.n }); toast(tr('تم الحفظ')); route(); } });
+    if (j.status === 'open') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = tr('استلمته'); b.onclick = async () => { try { await db.rpc('svc_step', { p_id: j.id, p_to: 'doing', p_note: null }); d.close(); route(); } catch (e) { toast(e.message); } }; $('.df', d).prepend(b); } });
+};
+
+/* ----- 3. stationery and hospitality requests ----- */
+VIEWS['#/supplyreq'] = async page => {
+  const store = can('stock');
+  const [cat, reqs, lines, whs, em] = await Promise.all([db.rpc('supply_catalog', { p_company: S.cid }).catch(() => []), db.get('supply_reqs', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 300 }).catch(() => []),
+    db.get('supply_req_lines', { company_id: 'eq.' + S.cid, select: 'id,req_id,item_id,qty,issued,cost' }).catch(() => []), store ? db.get('warehouses', { company_id: 'eq.' + S.cid, active: 'eq.true', select: 'id,name,code' }).catch(() => []) : [], employeesMap().catch(() => ({}))]);
+  const nm = {}; cat.forEach(i => nm[i.id] = (LANG === 'en' && i.name_en) || i.name);
+  const ST = { submitted: ['بانتظار الصرف', 'wait'], issued: ['صُرف', 'ok'], rejected: ['مرفوض', 'bad'], cancelled: ['ملغى', ''] };
+  const ls = r => lines.filter(l => l.req_id === r.id).map(l => esc(nm[l.item_id] || '—') + ' × <span class="num">' + (+l.qty) + '</span>' + (r.status === 'issued' ? ' (' + (+l.issued) + ')' : '')).join('، ');
+  const mineR = reqs.filter(r => r.requester === S.session.user.id), wait = store ? reqs.filter(r => r.status === 'submitted') : [];
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr(store ? 'طلبات القرطاسية والضيافة' : 'طلب قرطاسية وضيافة'))}</h1><div class="muted small">${esc(tr('يختار الموظف من الأصناف المتاحة للطلب الداخلي، ويصرفها أمين المستودع بالتكلفة على حساب المستلزمات المكتبية والضيافة.'))}</div></div>
+      <div class="row">${cat.length ? `<button class="btn pri" id="srn">${esc(tr('طلب جديد'))}</button>` : ''}${store && can('items') ? `<button class="btn" id="sri">${esc(tr('الأصناف المتاحة للطلب'))}</button>` : ''}</div></div>
+    ${!cat.length ? `<div class="note">${esc(tr('لا توجد أصناف متاحة للطلب الداخلي بعد. يحددها أمين المستودع.'))}</div>` : ''}
+    ${store ? `<div class="card" id="srw"><h2>${esc(tr('بانتظار الصرف'))}</h2>${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'الموظف', h: r => esc((em[r.employee_id] || {}).full_name || '—') }, { t: 'الأصناف', h: ls }, { t: 'ملاحظة', k: 'note' }], wait, { onRow: true, empty: 'لا توجد طلبات' })}</div>` : ''}
+    <div class="card"><h2>${esc(tr('طلباتي'))}</h2>${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'التاريخ', h: r => fdate(String(r.created_at).slice(0, 10)) }, { t: 'الأصناف', h: ls }, { t: 'الحالة', h: r => admB(ST, r.status) + (r.reason ? ` <span class="small muted">${esc(r.reason)}</span>` : '') }], mineR, { empty: 'لا توجد طلبات' })}</div>`;
+  if ($('#srn', page)) $('#srn', page).onclick = () => { const d = modal(tr('طلب قرطاسية وضيافة'), `<div id="srl">${cat.map(i => `<div class="row small" style="gap:6px;margin:4px 0"><input type="number" min="0" step="1" value="0" data-sq="${i.id}" style="width:80px" aria-label="${esc(tr('الكمية'))}"> <span data-nt>${esc((LANG === 'en' && i.name_en) || i.name)}</span> <span class="muted">${esc(i.unit || '')}</span></div>`).join('')}</div>${field('ملاحظة', inp('note', '', 'maxlength="300"'), 'wide')}`,
+    { ok: 'إرسال', onOk: async f => { const l = $$('[data-sq]', d).filter(x => +x.value > 0).map(x => ({ item: x.dataset.sq, qty: +x.value })); if (!l.length) throw new Error(tr('اختر صنفا واحدا على الأقل')); await db.rpc('supply_req_submit', { p_company: S.cid, p: { note: f.note, lines: l } }); toast(tr('أُرسل الطلب')); route(); } }); };
+  if ($('#sri', page)) $('#sri', page).onclick = async () => { const its = await db.get('items', { company_id: 'eq.' + S.cid, type: 'eq.stock', select: 'id,code,name,internal_use', order: 'code' });
+    const d = modal(tr('الأصناف المتاحة للطلب'), `<div class="card" style="max-height:340px;overflow:auto">${its.map(i => `<label class="row small" style="gap:6px"><input type="checkbox" data-iu="${i.id}" style="width:auto"${i.internal_use ? ' checked' : ''}> <span class="num">${esc(i.code)}</span> <span data-nt>${esc(i.name)}</span></label>`).join('')}</div>`,
+      { onOk: async () => { for (const c of $$('[data-iu]', d)) { const i = its.find(x => x.id === c.dataset.iu); if (i && !!i.internal_use !== c.checked) await db.upd('items', { id: 'eq.' + i.id }, { internal_use: c.checked }); } toast(tr('تم الحفظ')); route(); } }); };
+  if ($('#srw', page)) bindRows($('#srw', page), wait, r => { const my = lines.filter(l => l.req_id === r.id);
+    const d = modal(r.no, `<div class="fg">${field('يُصرف من مستودع', `<select name="w">${whs.map(w => opt(w.id, w.code + ' · ' + w.name)).join('')}</select>`)}</div>${my.map(l => `<div class="row small" style="gap:6px;margin:4px 0"><input type="number" min="0" max="${+l.qty}" step="0.001" value="${+l.qty}" data-sl="${l.id}" style="width:90px" aria-label="${esc(tr('الكمية'))}"> <span data-nt>${esc(nm[l.item_id] || '—')}</span> <span class="muted">/ ${+l.qty}</span></div>`).join('')}
+      ${field('سبب الرفض (للرفض فقط)', inp('reason', '', 'maxlength="300"'), 'wide')}<p class="small muted">${esc(tr('قيد: من ح/ مستلزمات مكتبية وضيافة مصروفة (5390) إلى ح/ المخزون، بتكلفة الصنف.'))}</p>`,
+      { ok: 'صرف', onOk: async f => { await db.rpc('supply_req_decide', { p_id: r.id, p_issue: true, p: { warehouse: f.w, lines: $$('[data-sl]', d).map(x => ({ line: +x.dataset.sl, qty: +x.value })) } }); toast(tr('تم الصرف')); route(); } });
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn danger'; b.textContent = tr('رفض'); b.onclick = async () => { try { await db.rpc('supply_req_decide', { p_id: r.id, p_issue: false, p: { reason: $('[name=reason]', d).value } }); d.close(); route(); } catch (e) { showErr($('#merr', d), e); } }; $('.df', d).prepend(b); });
+};
+
+/* ----- 4. physical security incidents ----- */
+VIEWS['#/secinc'] = async page => {
+  const [rows, brs] = await Promise.all([db.get('sec_incidents', { company_id: 'eq.' + S.cid, order: 'occurred_at.desc', limit: 500 }), db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => [])]);
+  const bn = {}; brs.forEach(b => bn[b.id] = b.name);
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr(admDesk() ? 'بلاغات الأمن' : 'بلاغ أمني'))}</h1><div class="muted small">${esc(tr('سرقة أو تعدٍّ أو إتلاف أو حريق في مباني المنشأة: يبلّغ أي موظف، وتتابعه الخدمات الإدارية في فرعه حتى الإغلاق بالإجراء المتخذ.'))}</div></div>
+      <div class="row"><button class="btn pri" id="sin">${esc(tr('بلاغ جديد'))}</button>${admDesk() ? `<button class="btn" id="six">${esc(tr('تصدير'))}</button>` : ''}</div></div>
+    <div class="card" id="sil">${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'الوقت', h: r => `<span class="num">${esc(String(r.occurred_at).slice(0, 16).replace('T', ' '))}</span>` }, { t: 'النوع', h: r => esc(tr(SEC_K[r.kind] || r.kind)) },
+      { t: 'الفرع', h: r => esc(bn[r.branch_id] || '') }, { t: 'الوصف', h: r => `<span data-nt>${esc(String(r.description).slice(0, 120))}</span>` }, { t: 'الخسارة', r: 1, h: r => r.loss != null ? money(r.loss) : '' }, { t: 'الحالة', h: r => admB(SEC_ST, r.status) }], rows, { onRow: true, empty: 'لا توجد بلاغات' })}</div>`;
+  $('#sin', page).onclick = () => modal(tr('بلاغ أمني'), `<div class="fg">${field('النوع', `<select name="kind">${Object.entries(SEC_K).map(([k, t]) => opt(k, tr(t))).join('')}</select>`)}${field('وقت الحادث', `<input type="datetime-local" name="at" required value="${new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16)}">`)}
+      ${field('الفرع', `<select name="branch"><option value="">${esc(tr('فرعي'))}</option>${brs.map(b => opt(b.id, b.name)).join('')}</select>`)}${field('المكان', inp('place', '', 'maxlength="200"'))}
+      ${field('ماذا حدث', `<textarea name="description" rows="4" required maxlength="4000"></textarea>`, 'wide')}${field('الأشخاص المعنيون أو الشهود', inp('persons', '', 'maxlength="1000"'), 'wide')}
+      ${field('قيمة الخسارة التقديرية', inp('loss', '', 'type="number" min="0" step="0.01"'))}${field('رقم بلاغ الشرطة إن وجد', inp('police_no', '', 'maxlength="60" dir="auto"'))}</div>`,
+    { ok: 'إرسال', onOk: async f => { f.at = new Date(f.at).toISOString(); await db.rpc('sec_report', { p_company: S.cid, p: f }); toast(tr('أُرسل البلاغ')); route(); } });
+  if ($('#six', page)) $('#six', page).onclick = () => exportMenu($('#sil', page), 'security-incidents', tr('بلاغات الأمن'));
+  bindRows($('#sil', page), rows, r => { if (!admDesk() || r.status === 'closed') { modal(r.no, `<p data-nt style="white-space:pre-wrap">${esc(r.description)}</p>${r.action ? `<p class="small"><b>${esc(tr('الإجراء'))}:</b> ${esc(r.action)}</p>` : ''}`, {}); return; }
+    modal(r.no + ' · ' + tr(SEC_K[r.kind] || r.kind), `<p data-nt style="white-space:pre-wrap">${esc(r.description)}</p>${r.persons ? `<p class="small" data-nt>${esc(r.persons)}</p>` : ''}<div class="fg">${field('الحالة', `<select name="status">${Object.entries(SEC_ST).map(([k, [t]]) => opt(k, tr(t), r.status)).join('')}</select>`)}
+      ${field('رقم بلاغ الشرطة', inp('police_no', r.police_no || '', 'maxlength="60" dir="auto"'))}${field('قيمة الخسارة', inp('loss', r.loss ?? '', 'type="number" min="0" step="0.01"'))}${field('الإجراء المتخذ', `<textarea name="action" rows="3" maxlength="2000">${esc(r.action || '')}</textarea>`, 'wide')}</div>`,
+      { onOk: async f => { await db.rpc('sec_step', { p_id: r.id, p: f }); toast(tr('تم الحفظ')); route(); } }); });
+};
+
+/* ----- 5. circulars: the archive (kind = circular), searchable, with my acknowledgement ----- */
+VIEWS['#/circulars'] = async (page, arg, q) => {
+  const s = ((q && q.get('q')) || '').trim();
+  const [rows, reads] = await Promise.all([db.get('company_announcements', { company_id: 'eq.' + S.cid, kind: 'eq.circular', order: 'created_at.desc', limit: 1000 }), db.get('announcement_reads', { user_id: 'eq.' + S.session.user.id, select: 'announcement_id,acked_at' }).catch(() => [])]);
+  const rs = s ? rows.filter(r => (r.no + ' ' + r.title + ' ' + r.body).includes(s)) : rows, ack = id => (reads.find(x => x.announcement_id === id) || {}).acked_at;
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('التعاميم'))}</h1><div class="muted small">${esc(tr('كل تعميم برقم وتاريخ سريان وإقرار بالاطلاع، ويبقى في الأرشيف بنصوصه السابقة.'))}</div></div>${has('owner', 'admin', 'hr') || can('hr_ann') || (S.company && (S.company.exec_members || []).includes(S.emp)) ? `<a class="btn pri" href="#/announcements?new=circular">${esc(tr('تعميم جديد'))}</a>` : ''}</div>
+    <form id="ciq" class="row" style="gap:6px;margin-bottom:10px"><input name="q" value="${esc(s)}" placeholder="${esc(tr('رقم أو كلمة'))}" aria-label="${esc(tr('بحث'))}" style="max-width:300px"><button class="btn">${esc(tr('بحث'))}</button></form>
+    <div class="card" id="cil">${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no || '')}</span>` }, { t: 'التعميم', h: r => `<b data-nt>${esc(r.title)}</b>${r.archived_at ? ` <span class="badge">${esc(tr('موقوف'))}</span>` : ''}` }, { t: 'يسري من', h: r => fdate(r.effective_on) },
+      { t: 'إقراري', h: r => ack(r.id) ? `<span class="badge ok">${esc(tr('أقررت'))}</span>` : r.archived_at ? '' : `<button type="button" class="btn sm" data-ack="${r.id}">${esc(tr('أقر بالاطلاع'))}</button>` }], rs, { onRow: true, empty: 'لا توجد تعاميم' })}</div>`;
+  $('#ciq', page).onsubmit = e => { e.preventDefault(); location.hash = '#/circulars?q=' + encodeURIComponent(formData(e.target).q); };
+  $$('[data-ack]', page).forEach(b => b.onclick = async e => { e.stopPropagation(); try { await db.rpc('ann_ack', { p_id: b.dataset.ack, p_ack: true }); toast(tr('تم الإقرار')); route(); } catch (x) { toast(x.message); } });
+  bindRows($('#cil', page), rs, r => annShow(r));
+};
+async function annShow(a) {
+  const files = await db.get('announcement_files', { announcement_id: 'eq.' + a.id, select: 'id,file_name,size' }).catch(() => []);
+  const d = modal((a.no ? a.no + ' · ' : '') + a.title, `${a.effective_on ? `<p class="small muted" style="margin-top:0">${esc(tr('يسري من'))} ${fdate(a.effective_on)}${a.version > 1 ? ' · ' + esc(tr('الإصدار')) + ' <span class="num">' + a.version + '</span>' : ''}</p>` : ''}<div data-nt style="white-space:pre-wrap">${esc(a.body)}</div>
+    ${files.length ? `<h3>${esc(tr('المرفقات'))}</h3>` + files.map(f => `<div class="small"><a href="#" data-af="${f.id}">${esc(f.file_name)}</a></div>`).join('') : ''}<div class="row" style="margin-top:12px"><button type="button" class="btn" id="anp">${esc(tr('طباعة'))}</button></div>`, {});
+  $$('[data-af]', d).forEach(x => x.onclick = e => { e.preventDefault(); openAttachment(x.dataset.af, 'announcement_files'); });
+  $('#anp', d).onclick = () => { const n = document.createElement('div'); n.innerHTML = `<h2 data-nt>${esc((a.no ? a.no + ' — ' : '') + a.title)}</h2>${a.effective_on ? `<p>${esc(tr('يسري من'))} ${fdate(a.effective_on)}</p>` : ''}<div data-nt style="white-space:pre-wrap">${esc(a.body)}</div>`; printBlock(n, tr(a.kind === 'circular' ? 'تعميم' : 'إعلان')); };
+}
+
+/* ----- 6. service contracts: agreed service levels and periodic reviews of the provider (from the contract's screen) ----- */
+const AG_CRIT = { quality: 'جودة العمل', time: 'الالتزام بالمواعيد', staff: 'كفاءة العمالة وانضباطها', response: 'سرعة الاستجابة للبلاغات', safety: 'السلامة والنظافة' };
+const AG_DEC = { continue: 'الاستمرار', warn: 'إنذار المورد', penalty: 'تطبيق غرامة العقد', end: 'عدم التجديد أو الإنهاء' };
+async function agSla(a) {
+  const [slas, revs] = await Promise.all([db.get('agreement_slas', { agreement_id: 'eq.' + a.id, order: 'sort' }), db.get('agreement_reviews', { agreement_id: 'eq.' + a.id, order: 'period_to.desc' })]);
+  const d = modal(tr('مستوى الخدمة وتقييم المورد') + ' · ' + a.title, `<h3 style="margin-top:0">${esc(tr('مستويات الخدمة المتفق عليها'))}</h3><div id="sll"></div><button type="button" class="btn sm" id="slaadd">+ ${esc(tr('مستوى'))}</button> <button type="button" class="btn sm pri" id="slas">${esc(tr('حفظ المستويات'))}</button>
+    <h3>${esc(tr('التقييمات الدورية'))}</h3><div id="slr">${tbl([{ t: 'الفترة', h: r => fdate(r.period_from) + ' – ' + fdate(r.period_to) }, { t: 'الدرجة من 5', r: 1, h: r => `<span class="num ${r.score < 3 ? 'bad' : ''}">${(+r.score).toFixed(2)}</span>` }, { t: 'المستويات المحققة', h: r => { const v = Object.values(r.sla_met || {}); return v.length ? `<span class="num">${v.filter(Boolean).length}/${v.length}</span>` : '—'; } }, { t: 'القرار', h: r => esc(tr(AG_DEC[r.decision])) }, { t: 'المقيّم', h: r => esc(r.by_name || '') }], revs, { empty: 'لم يُقيَّم المورد بعد', page: false, search: false })}</div>
+    <div class="row" style="gap:6px;margin-top:6px"><button type="button" class="btn sm pri" id="slrn">${esc(tr('تقييم جديد'))}</button><button type="button" class="btn sm" id="slrx">${esc(tr('تصدير'))}</button></div>`, { wide: true });
+  const rows = slas.map(s => ({ id: s.id, metric: s.metric, target: s.target, penalty: s.penalty || '' }));
+  const draw = () => { $('#sll', d).innerHTML = rows.map((r, i) => `<div class="fg card" style="padding:6px;margin:4px 0">${field('المعيار', `<input data-sm="${i}" value="${esc(r.metric)}" maxlength="150">`)}${field('المستهدف', `<input data-st="${i}" value="${esc(r.target)}" maxlength="100">`)}${field('الغرامة في العقد', `<input data-sp="${i}" value="${esc(r.penalty)}" maxlength="300">`)}</div>`).join('') || `<p class="small muted">${esc(tr('مثل: زمن الاستجابة للبلاغ 4 ساعات، أو تنظيف دورات المياه 3 مرات يوميا.'))}</p>`;
+    $$('[data-sm]', d).forEach(x => x.oninput = () => rows[+x.dataset.sm].metric = x.value); $$('[data-st]', d).forEach(x => x.oninput = () => rows[+x.dataset.st].target = x.value); $$('[data-sp]', d).forEach(x => x.oninput = () => rows[+x.dataset.sp].penalty = x.value); };
+  draw();
+  $('#slaadd', d).onclick = () => { rows.push({ metric: '', target: '', penalty: '' }); draw(); };
+  $('#slas', d).onclick = async () => { try { await db.rpc('agreement_sla_set', { p_agreement: a.id, p_rows: rows.filter(r => r.metric.trim()) }); toast(tr('تم الحفظ')); agSla(a); } catch (e) { toast(e.message); } };
+  $('#slrx', d).onclick = () => exportMenu($('#slr', d), 'provider-reviews', tr('تقييم المورد') + ' · ' + a.title);
+  $('#slrn', d).onclick = () => { modal(tr('تقييم المورد'), `<div class="fg">${field('من', `<input type="date" name="from" required value="${addDays(today(), -90)}">`)}${field('إلى', `<input type="date" name="to" required value="${addDays(today(), -1)}" max="${addDays(today(), -1)}">`)}
+      ${Object.entries(AG_CRIT).map(([k, t]) => field(t, `<select name="c_${k}"><option value="">—</option>${[5, 4, 3, 2, 1].map(n => opt(String(n), String(n))).join('')}</select>`)).join('')}
+      ${slas.length ? `<div class="wide"><b class="small">${esc(tr('ما تحقق من مستويات الخدمة'))}</b>${slas.map(s => `<label class="row small" style="gap:6px"><input type="checkbox" data-sx="${s.id}" style="width:auto" checked> <span data-nt>${esc(s.metric)} · ${esc(s.target)}</span></label>`).join('')}</div>` : ''}
+      ${field('القرار', `<select name="decision">${Object.entries(AG_DEC).map(([k, t]) => opt(k, tr(t))).join('')}</select>`)}${field('ملاحظات', `<textarea name="notes" rows="2" maxlength="2000"></textarea>`, 'wide')}</div>`,
+    { onOk: async (f, dd) => { const sc = {}; Object.keys(AG_CRIT).forEach(k => { if (f['c_' + k]) sc[k] = +f['c_' + k]; }); const sm = {}; $$('[data-sx]', dd).forEach(x => sm[x.dataset.sx] = x.checked);
+      await db.rpc('agreement_review_add', { p_agreement: a.id, p: { from: f.from, to: f.to, scores: sc, sla_met: sm, decision: f.decision, notes: f.notes } }); toast(tr('تم الحفظ')); setTimeout(() => agSla(a), 30); } }); };
+}
+
+/* ----- 7. my vehicle: the handover record waiting for my acknowledgement ----- */
+VIEWS['#/myvehicle'] = async page => {
+  const hs = await db.get('vehicle_handovers', { employee_id: 'eq.' + S.emp, order: 'out_at.desc' }).catch(() => []);
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('السيارة المسلّمة لي'))}</h1><div class="muted small">${esc(tr('محضر تسليم السيارة كعهدة: راجع القراءة والحالة ثم أقر بالاستلام.'))}</div></div></div>
+    ${tbl([{ t: 'التسليم', h: h => `<span class="num">${esc(String(h.out_at).slice(0, 16).replace('T', ' '))}</span>` }, { t: 'العداد', r: 1, h: h => h.out_km != null ? `<span class="num">${h.out_km}</span>` : '—' }, { t: 'الحالة', h: h => esc(h.out_note || '') },
+      { t: '', h: h => h.in_at ? `<span class="badge">${esc(tr('أُعيدت'))}</span>` : h.acked_at ? `<span class="badge ok">${esc(tr('أقررت'))}</span>` : `<button type="button" class="btn sm pri" data-vak="${h.id}">${esc(tr('أقر بالاستلام'))}</button>` }], hs, { empty: 'لا توجد سيارة مسلّمة لك' })}`;
+  $$('[data-vak]', page).forEach(b => b.onclick = async () => { try { await db.rpc('vehicle_ack', { p_handover: b.dataset.vak }); toast(tr('تم الإقرار')); route(); } catch (e) { toast(e.message); } });
+};
 
 /* ===== offline mode (0166): attendance and the till keep working when the connection drops =====
    Punches and till sales made without a connection wait on this device (localStorage, per company and user) with the
