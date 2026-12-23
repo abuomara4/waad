@@ -17501,7 +17501,8 @@ select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::
   and pg_get_functiondef(p.oid) ~ '(not|or|and) \(?public\.(fin_can|has_role|wh_ok|branch_ok|is_member|sole_owner_ok|floor_can)\('), 'permissions (0325): no NULL-able permission test');
 reset role; select set_config('request.jwt.claim.sub', '', false);
 
--- ================= 0328 «غير موجودة» HR part C ==========-- 2. the safety officer's permission opens the safety screens alone
+-- ================= 0328 «غير موجودة» HR part C =================
+-- 2. the safety officer's permission opens the safety screens alone
 select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
 select t.err($$select public.safety_insp_due('$$ || :'cid' || $$')$$, '42501|مصرح', 'safety (0328): an employee without the safety permission reads no inspections');
 reset role;
@@ -19443,7 +19444,6 @@ select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::
     'legal_terms_save','legal_terms_act','legal_invoice_save','legal_invoice_decide','legal_kb_save','legal_kb_act','legal_kb_from_request','legal_kb_search')
   and pg_get_functiondef(p.oid) ~ '(not|or|and) \(?public\.(fin_can|has_role|proj_can|proj_mgr|is_member|module_on|sole_owner_ok)\('), 'permissions (0334): no NULL-able permission test');
 reset role; select set_config('request.jwt.claim.sub', '', false);
-=======
 -- 0324 (administrative services «غير موجودة», part A): the services team, visitors (invitation, acknowledgement, contractor permits),
 -- mail and parcels, the manager's assistants and appointments, meeting minutes with actions, executive directives, the office dashboard
 reset role;
