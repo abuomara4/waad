@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="88e9984cf246">
+<meta name="waad-build" content="00f3dd705845">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -1954,8 +1954,8 @@ function navItems() {
     if (typeof hrncNav === 'function') hrncNav(it, 'emp');   // 0328: messages with my manager
     if (typeof hrnbNav === 'function') hrnbNav(it, 'emp');   // 0322: course calendar, government requests, my housing, my incentives
     if (modOn('purch') && !can('purch')) { it.push({ h: '#/catalog', t: 'كتالوج الشراء' }); if (S.tenderN) it.push({ h: '#/committee', t: 'لجان المناقصات', pill: S.tenderN }); }   // 0288
-    if (modOn('stock') && !can('stock')) it.push({ h: '#/breakdowns', t: 'بلاغ عطل آلة' }); if (S.count8) it.push({ h: '#/mycount', t: 'جرد مطلوب مني', pill: S.count8 }); if (S.floor8 && !can('stock')) it.push({ h: '#/myfloor', t: 'أرضية المصنع' });   // 0325 if (S.cert8 && !can('purch')) it.push({ h: '#/servcerts', t: 'شهادات إنجاز الخدمات', pill: S.cert8 });   // 0308
-    if (tierOn('numow')) it.push({ h: '#/myit', t: 'الدعم الفني' }); if (tierOn('riyada')) it.push({ h: '#/mylegal', t: 'طلباتي القانونية' }); if (modOn('proj')) it.push({ h: '#/myideas', t: 'أفكاري ومقترحاتي' });   // 0334 if (tierOn('enterprise')) it.push({ h: '#/doa', t: 'جدول الصلاحيات' });
+    if (modOn('stock') && !can('stock')) it.push({ h: '#/breakdowns', t: 'بلاغ عطل آلة' }); if (S.count8) it.push({ h: '#/mycount', t: 'جرد مطلوب مني', pill: S.count8 }); if (S.floor8 && !can('stock')) it.push({ h: '#/myfloor', t: 'أرضية المصنع' });   /* 0325 */ if (S.cert8 && !can('purch')) it.push({ h: '#/servcerts', t: 'شهادات إنجاز الخدمات', pill: S.cert8 });   // 0308
+    if (tierOn('numow')) it.push({ h: '#/myit', t: 'الدعم الفني' }); if (tierOn('riyada')) it.push({ h: '#/mylegal', t: 'طلباتي القانونية' }); if (modOn('proj')) it.push({ h: '#/myideas', t: 'أفكاري ومقترحاتي' });   /* 0334 */ if (tierOn('enterprise')) it.push({ h: '#/doa', t: 'جدول الصلاحيات' });
     if (S.myRes || S.myInit) it.push({ h: '#/myres', t: 'القرارات المكلّف بها', pill: (S.myRes || 0) + (S.myInit || 0) });   // 0327: and my strategic initiatives
     if (S.boardMember) it.push({ h: '#/board', t: 'بوابة المجلس' });
     if (typeof admNavEmp === 'function') admNavEmp(it);   // 0309: service requests, stationery, security report, circulars

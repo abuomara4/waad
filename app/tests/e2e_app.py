@@ -2831,9 +2831,9 @@ with sync_playwright() as pw:
     ok(sql(f"select count(*) from custom_roles where company_id='{cid}' and perms @> array['purch','je']") == '1', 'custom roles (0332): a role made from the screen')
     go(o, '#/secaudit?t=privacy'); o.wait_for_selector('#pvm'); o.check('#pvm'); o.click('#pvs')
     for _w in range(30):   # the save is a round trip: wait for it, not a fixed time
-        if sql(f"select mask_sensitive from companies where id='{cid}'") == 't': break
+        if sql(f"select mask_sensitive from companies where id='{cid}'") == 'true': break
         o.wait_for_timeout(300)
-    ok(sql(f"select mask_sensitive from companies where id='{cid}'") == 't', 'privacy (0332): masking switched on from the screen' + ('' if sql(f"select mask_sensitive from companies where id='{cid}'") == 't' else ' · ' + o.inner_text('#page')[:300].replace('\n', ' | ')))
+    ok(sql(f"select mask_sensitive from companies where id='{cid}'") == 'true', 'privacy (0332): masking switched on from the screen' + ('' if sql(f"select mask_sensitive from companies where id='{cid}'") == 'true' else ' · ' + o.inner_text('#page')[:300].replace('\n', ' | ')))
     o.uncheck('#pvm'); o.click('#pvs'); o.wait_for_timeout(600)
     go(o, '#/notifprefs'); o.wait_for_selector('#nps'); o.uncheck('[data-np="chat"]'); o.click('#nps'); o.wait_for_timeout(800)
     ok(sql("select count(*) from notif_settings where 'chat' = any(muted_push)") == '1', 'notifications (0332): a phone category muted from the screen')
@@ -3826,7 +3826,7 @@ with sync_playwright() as pw:
     ok(int(sql("select count(*) from public.fleet_trips where company_id = '%s' and status = 'requested' and purpose = 'زيارة الأمانة 330'" % c30)) == 1, 'fleet (0330): the employee requests a ride from «خدماتي الإدارية»')
     go(g30, '#/fleet'); g30.wait_for_selector('[data-ok]'); g30.click('[data-ok]'); g30.wait_for_selector('[data-as]', timeout=8000); g30.click('[data-as]'); g30.wait_for_selector('#dlg select[name=v]'); modal_ok(g30)
     ok(int(sql("select count(*) from public.fleet_trips where company_id = '%s' and status = 'assigned' and driver_id = '%s'" % (c30, me30))) == 1, 'fleet (0330): approved and given a vehicle and a licensed driver')
-    go(e30, '#/myservices'); e30.wait_for_selector('[data-ts]'); e30.click('[data-ts]'); e30.fill('#dlg input[name=km]', '1010'); modal_ok(e30)
+    go(e30, '#/home'); go(e30, '#/myservices'); e30.wait_for_selector('[data-ts]'); e30.click('[data-ts]'); e30.fill('#dlg input[name=km]', '1010'); modal_ok(e30)   # via home: the same address again would not redraw the page
     e30.wait_for_selector('[data-te]'); e30.click('[data-te]'); e30.fill('#dlg input[name=km]', '1060'); modal_ok(e30)
     ok(sql("select status || ':' || (end_km - start_km) from public.fleet_trips where company_id = '%s' and purpose = 'زيارة الأمانة 330'" % c30) == 'done:50', 'fleet (0330): the driver logs the odometer at start and end')
     # buildings and a seat
@@ -3834,7 +3834,7 @@ with sync_playwright() as pw:
     g30.wait_for_selector('#fcp'); g30.click('#fcp'); g30.fill('#dlg input[name=name]', 'مكتب 101'); g30.fill('#dlg input[name=floor]', '1'); modal_ok(g30)
     g30.wait_for_selector('#fce'); g30.click('#fce'); g30.select_option('#dlg select[name=emp]', me30); g30.select_option('#dlg select[name=space]', index=1); modal_ok(g30)
     ok(int(sql("select count(*) from public.fac_seats s join public.fac_spaces x on x.id = s.space_id where x.company_id = '%s' and s.employee_id = '%s' and s.to_date is null" % (c30, me30))) == 1, 'buildings (0330): an office is added and the employee seated')
-    go(e30, '#/myservices'); wf30(e30, "document.querySelector('#page').innerText.includes('مكتب 101')"); ok(True, 'buildings (0330): the employee sees his seat')
+    go(e30, '#/home'); go(e30, '#/myservices'); wf30(e30, "document.querySelector('#page').innerText.includes('مكتب 101')"); ok(True, 'buildings (0330): the employee sees his seat')
     # the QR check of a printed letter, opened by anyone without signing in
     sqlx("insert into public.letters(company_id, employee_id, kind, ref_no, data) values ('%s','%s','salary','HR-330-E2E', jsonb_build_object('date', current_date::text, 'company', jsonb_build_object('name', 'منشأة الخدمات 0330'), 'employee', jsonb_build_object('full_name', 'سائق الخدمات 330', 'national_id', '1012345678'), 'wage', jsonb_build_object('gross', 6000)))" % (c30, me30))
     tk30 = sql("select verify_token from public.letters where ref_no = 'HR-330-E2E'")
