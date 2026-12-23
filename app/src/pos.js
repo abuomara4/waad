@@ -106,6 +106,7 @@ VIEWS['#/pos'] = async (page, arg, q) => {
         <p class="muted small">${esc(mgr ? tr('بلا حد لدورك.') : tr('أعلى خصم مسموح') + ' ' + lim + '%')}</p>`, {
         onOk: async f => { const d = n0(f.d); if (d < 0 || d > 100) throw new Error(tr('نسبة الخصم بين 0 و 100')); if (!okDisc(d, l.it)) throw new Error(tr('أعلى خصم مسموح') + ' ' + r2(extra(l.it) + lim) + '%'); l.disc = d; draw(); } }); });
     if ($('#ppx', page)) payBox();
+    if (typeof posxCast === 'function') posxCast(cart, t, priceOf);   // 0329: the customer display
   };
   $('#pgcb', page).onclick = () => busy($('#pgcb', page), async () => { const code = $('#pgc', page).value.trim().toUpperCase();
     if (!code) { gift = null; $('#pgcm', page).textContent = ''; return; }
@@ -121,7 +122,8 @@ VIEWS['#/pos'] = async (page, arg, q) => {
     } catch (e) { coupon = null; $('#pcpm', page).textContent = e.message; } });
   $('#pdall', page).oninput = e => { const d = n0(e.target.value); if (!okDisc(d)) { e.target.value = lim; return toast(tr('أعلى خصم مسموح') + ' ' + lim + '%'); } cart.forEach(l => l.disc = Math.max(extra(l.it), d)); draw(); };
   $('#ppm', page).onchange = payBox;
-  const showItems = q => { const list = (q ? sellable.filter(i => i.name.includes(q) || (i.code || '').includes(q)) : sellable).slice(0, 60);
+  const showItems = q => { if (!q && typeof posxGrid === 'function' && posxGrid(grid, sellable, it => add(it))) return;   // 0329: favourites and categories
+    const list = (q ? sellable.filter(i => i.name.includes(q) || (i.code || '').includes(q)) : sellable).slice(0, 60);
     grid.innerHTML = list.map(i => `<button type="button" class="card" data-i="${i.id}" style="text-align:start;padding:10px;cursor:pointer"><b>${esc(i.name)}</b><div class="small muted num">${money(i.sale_price)}</div></button>`).join('')
       || `<p class="muted">${esc(tr('لا توجد أصناف مطابقة.'))}</p>`;
     $$('[data-i]', grid).forEach(b => b.onclick = () => add(sellable.find(i => i.id === b.dataset.i))); };
@@ -191,10 +193,12 @@ VIEWS['#/pos'] = async (page, arg, q) => {
       if (res.loyalty && res.loyalty.earned) toast(tr('نقاط مكتسبة') + ': ' + res.loyalty.earned + ' · ' + tr('الرصيد') + ' ' + res.loyalty.balance);
       const got = m === 'cash' && $('#prc', page) ? n0($('#prc', page).value) : 0;
       const lines = cart.map(l => ({ ...l, price: priceOf(l) })); cart.length = 0; $('#pdall', page).value = ''; coupon = null; $('#pcp', page).value = ''; draw();
-      toast(tr('تم البيع')); await posReceipt(id, lines, { cash, card, chq, got, disc: t.disc, gift: gAmt });
+      toast(tr('تم البيع')); if (typeof posxCast === 'function') posxCast(null, null, null, { total: t.total, change: got >= t.total ? r2(got - t.total) : 0 });
+      await posReceipt(id, lines, { cash, card, chq, got, disc: t.disc, gift: gAmt });
     }); } catch (er) { showErr($('#perr', page), er); }
   };
   showItems(''); draw(); setTimeout(() => $('#psc', page).focus(), 50); posHeld(page);
+  if (typeof posxInit === 'function') posxInit(page, { shift, cart, sellable, add, draw }).catch(() => {});   // 0329: parked sales, quick buttons, customer display
   if (typeof posLoyalty === 'function') posLoyalty(page).catch(() => {});
 };
 // a sale waiting for approval on this device (0268): where it stands, under the pay button

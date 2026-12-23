@@ -11,7 +11,7 @@ const PERM_DEPTS = [
   ['المخزون', ['stock', 'stockadj', 'items']],
   ['المالية والمحاسبة', ['dash', 'je', 'jepost', 'ledger', 'reports', 'vat', 'coa', 'payroll', 'settings']],
   ['المشاريع', ['proj']],
-  ['الموارد البشرية', ['hr_emp', 'hr_att', 'hr_pay', 'hr_disc', 'hr_recruit', 'hr_train', 'hr_ann', 'hr_cdocs']]];
+  ['الموارد البشرية', ['hr_emp', 'hr_att', 'hr_pay', 'hr_disc', 'hr_recruit', 'hr_train', 'hr_ann', 'hr_cdocs', 'hr_safety']]];
 // what each role covers, per department (✓ all, ◐ by permission, — none)
 const PERM_ROLES = ['manager', 'accountant', 'storekeeper', 'employee'];   // the jobs whose permissions HR sets (0112)
 const ROLE_MAP = [

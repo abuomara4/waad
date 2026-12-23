@@ -89,6 +89,7 @@ VIEWS['#/home'] = async page => {
   afterRest(() => { if (!page.isConnected) return;
     if (typeof annHome === 'function') annHome(page).catch(() => {});
     if (typeof kudosHome === 'function') kudosHome(page).catch(() => {});
+    if (typeof hrncHome === 'function') hrncHome(page).catch(() => {});   // 0328: my payslip, requests, papers and messages in one card
     if (S.myEmp && S.myEmp.end_date) db.rpc('exit_interview_me', { p_company: S.cid }).then(x => { if (x && x.due && page.isConnected) { const h = $('.head', page); if (h) h.insertAdjacentHTML('afterend', `<a class="note" href="#/exit" style="display:block">${esc(tr('شاركنا رأيك قبل مغادرتك: مقابلة نهاية الخدمة (دقيقتان)'))}</a>`); } }).catch(() => {});
     if (typeof branchesList === 'function') branchesList().catch(() => {});   // shows «الفروع» under the dashboard once branches exist
     if (typeof ownerDash === 'function') ownerDash(page).catch(() => {});   // each manager's own section dashboard

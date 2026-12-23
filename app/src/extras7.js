@@ -136,8 +136,8 @@ VIEWS['#/giftcards'] = async page => {
 const SAFE_KIND = { injury: 'إصابة عمل', near_miss: 'حادث وشيك دون إصابة', illness: 'مرض مهني', damage: 'ضرر في الممتلكات' };
 const SAFE_SEV = { first_aid: 'إسعافات أولية', medical: 'علاج طبي', lost_time: 'انقطاع عن العمل', serious: 'إصابة جسيمة' };
 VIEWS['#/safety'] = async page => {
-  if (!(isHR() || (typeof hrCan === 'function' && hrCan('hr_emp')))) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
-  const [inc, ppe, em, pj9] = await Promise.all([db.get('safety_incidents', { company_id: 'eq.' + S.cid, order: 'occurred_on.desc' }), db.get('ppe_issues', { company_id: 'eq.' + S.cid, order: 'issued_on.desc' }), employeesMap(), db.rpc('proj_pick', { p_company: S.cid }).catch(() => [])]);
+  if (!(isHR() || (typeof hrCan === 'function' && (hrCan('hr_emp') || hrCan('hr_safety'))))) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
+  const [inc, ppe, em, pj9] = await Promise.all([db.get('safety_incidents', { company_id: 'eq.' + S.cid, order: 'occurred_on.desc' }), db.get('ppe_issues', { company_id: 'eq.' + S.cid, order: 'issued_on.desc' }), isHR() || hrCan('hr_emp') ? employeesMap() : safetyPeople(), db.rpc('proj_pick', { p_company: S.cid }).catch(() => [])]);
   const now = today(), y = now.slice(0, 4), en = id => (em[id] || {}).full_name || '';
   const hurt = inc.filter(i => i.kind === 'injury' || i.kind === 'illness'), lastHurt = hurt[0] && hurt[0].occurred_on;
   const free = lastHurt ? Math.round((new Date(now) - new Date(lastHurt)) / 864e5) : null;

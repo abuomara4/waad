@@ -106,6 +106,8 @@ async function soForm(page, kind, id, q) {
   $('#lb', page).addEventListener('click', e => { if (e.target.matches('[data-rm]')) { lines.splice(+e.target.closest('tr').dataset.i, 1); if (!lines.length) lines.push({}); draw(); } });
   $('#al', page).onclick = () => { lines.push({}); draw(); };
   draw(); if (kind === 'quote') creditPanel($('#scr', page), $('[name=party]', page).value, 0);
+  if (typeof rbHint === 'function' && $('[name=party]', page)) { const hb = document.createElement('div'); hb.className = 'wide'; $('[name=party]', page).closest('div').after(hb);   // 0329: volume tiers reached
+    const go = () => rbHint(hb, $('[name=party]', page).value).catch(() => {}); $('[name=party]', page).addEventListener('change', go); go(); }
   $('#sf', page).onsubmit = async e => {
     e.preventDefault(); const f = formData(e.target);
     const ls = lines.filter(l => l.item).map(l => ({ item: l.item, qty: +(l.qty == null ? 1 : l.qty), price: +l.price, disc: +(l.disc || 0), vat: +(l.vat == null ? sVat(15) : l.vat), desc: blank((l.desc || '').trim()) }));
