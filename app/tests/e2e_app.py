@@ -1951,7 +1951,7 @@ with sync_playwright() as pw:
     # every screen fully in English: no Arabic left except data people typed (names, notes)
     ARX = re.compile(r'[؀-ۿ]+(?:[\s ]+[؀-ۿ]+)*')
     typed = set()
-    for q in ["select string_agg(coalesce(full_name,'')||' '||coalesce(job_title,''),' ') from employees", "select string_agg(name||' '||coalesce(address,''),' ') from companies", "select string_agg(name,' ') from departments",
+    for q in ["select string_agg(coalesce(full_name,'')||' '||coalesce(job_title,''),' ') from employees", "select string_agg(name||' '||replace(coalesce(address,''),'،',' '),' ') from companies", "select string_agg(name,' ') from departments",
               "select string_agg(name,' ') from work_sites", "select string_agg(name,' ') from shifts", "select string_agg(name,' ') from holidays", "select string_agg(name,' ') from items", "select string_agg(name,' ') from parties", "select string_agg(reason,' ') from credit_notes",
               "select string_agg(coalesce(description,'')||' '||coalesce(inv_text,'')||' '||coalesce(emp_defense,'')||' '||coalesce(griev_text,'')||' '||coalesce(griev_note,'')||' '||coalesce(decision_note,''),' ') from penalties",
               "select string_agg(coalesce(note,''),' ') from requests", "select string_agg(coalesce(title,''),' ') from trainings", "select string_agg(coalesce(full_name,''),' ') from candidates", "select string_agg(coalesce(memo,''),' ') from journal_entries",
