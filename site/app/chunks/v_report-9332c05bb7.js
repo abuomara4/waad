@@ -46,8 +46,9 @@ function rpChart(ser, keys, step, { type = 'bar', fmt = money, h = 200 } = {}) {
     <div class="row small" style="gap:12px;flex-wrap:wrap">${keys.map(([, l, c]) => `<span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${c}"></span> ${esc(tr(l))}</span>`).join('')}</div>`;
 }
 const rpBars = (rows, fmt = money, href) => rows && rows.length ? hbars(rows.map(r => ({ label: r.label, v: r.v })), v => fmt(v).replace(/[⁦⁩]/g, '')) : `<p class="muted small">${esc(tr('لا توجد بيانات'))}</p>`;
+// 0333: its columns sort by a click on their title (rptnw.js, table[data-srt])
 function rpTable(title, cols, rows, href) {
-  return `<div class="card"><h2>${esc(tr(title))}</h2>${rows && rows.length ? `<div class="tw"><table><thead><tr>${cols.map(c => `<th${c[2] ? ' class="r"' : ''}>${esc(tr(c[0]))}</th>`).join('')}</tr></thead><tbody>
+  return `<div class="card"><h2>${esc(tr(title))}</h2>${rows && rows.length ? `<div class="tw"><table data-srt><thead><tr>${cols.map(c => `<th tabindex="0" aria-sort="none"${c[2] ? ' class="r"' : ''}>${esc(tr(c[0]))}</th>`).join('')}</tr></thead><tbody>
     ${rows.map(r => `<tr>${cols.map((c, i) => { const v = c[1](r); return `<td${c[2] ? ' class="r num"' : ''}>${i === 0 && href && href(r) ? `<a href="${href(r)}">${v}</a>` : v}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`
     : `<p class="muted small">${esc(tr('لا توجد بيانات'))}</p>`}</div>`;
 }
@@ -96,7 +97,7 @@ VIEWS['#/report'] = async page => {
   if (!shown.some(s => s[0] === st.tab)) st.tab = shown[0][0];
   const html = k => rpSection(k, r, st);
   $('#rpbody', page).innerHTML = `<div class="tabs" role="tablist" style="flex-wrap:wrap">${shown.map(([k, t]) => `<button type="button" role="tab" class="tab ${k === st.tab ? 'on' : ''}" aria-selected="${k === st.tab}" data-rt="${k}">${esc(tr(t))}</button>`).join('')}</div>
-    <div class="small muted" style="margin:-8px 0 10px">${esc(tr('الفترة'))} <span class="num">${esc(r.cur.from)} → ${esc(r.cur.to)}</span> · ${esc(tr(st.cmp === 'ly' ? 'مقارنة بنفس الفترة من العام الماضي' : 'مقارنة بالفترة السابقة'))} <span class="num">${esc(((st.cmp === 'ly' ? r.ly : r.prev) || {}).from || '—')} → ${esc(((st.cmp === 'ly' ? r.ly : r.prev) || {}).to || '—')}</span></div>
+    <div class="small muted" style="margin:-8px 0 10px">${esc(tr('الفترة'))} <span class="num">${esc(fdate(r.cur.from))} → ${esc(fdate(r.cur.to))}</span> · ${esc(tr(st.cmp === 'ly' ? 'مقارنة بنفس الفترة من العام الماضي' : 'مقارنة بالفترة السابقة'))} <span class="num">${esc(((st.cmp === 'ly' ? r.ly : r.prev) || {}).from || '—')} → ${esc(((st.cmp === 'ly' ? r.ly : r.prev) || {}).to || '—')}</span></div>
     <div id="rpsec">${html(st.tab)}</div>`;
   const bind = () => {
     $$('.rpch .rphit', page).forEach(h => { const open = () => { const stp = h.closest('.rpch').dataset.step; st.kind = stp; [st.from, st.to] = rpPeriod(stp, h.dataset.w); go(); };
@@ -107,7 +108,7 @@ VIEWS['#/report'] = async page => {
   bind(); rpTips($('#rpbody', page));
   if (typeof depNote === 'function' && ((r.sections || []).includes('fin') || (r.sections || []).includes('exec'))) { const dn = await depNote(st.to); if (dn && $('#rpsec', page)) $('#rpsec', page).insertAdjacentHTML('beforebegin', dn); }   // 0275
   $('#rppdf', page).onclick = () => { const box = document.createElement('div'); box.innerHTML = shown.map(([k, t]) => `<h2 style="margin:14px 0 6px">${esc(tr(t))}</h2>${rpSection(k, r, st)}`).join('<div style="break-after:page"></div>');
-    printBlock(box, tr('التقرير التفاعلي') + ' ' + r.cur.from + ' → ' + r.cur.to); };
+    printBlock(box, tr('التقرير التفاعلي') + ' ' + fdate(r.cur.from) + ' → ' + fdate(r.cur.to)); };
   // 0304: every format (Excel with one sheet per table, CSV, Word, PDF) from the whole report, every section
   $('#rpxl', page).onclick = () => { const box = document.createElement('div'); box.innerHTML = shown.map(([k, t]) => `<h2>${esc(tr(t))}</h2>${rpSection(k, r, st)}`).join('');
     box.querySelectorAll('svg').forEach(x => x.remove()); exportMenu(box, 'waad-report-' + r.cur.from + '_' + r.cur.to, tr('التقرير التفاعلي') + ' ' + r.cur.from + ' → ' + r.cur.to); };

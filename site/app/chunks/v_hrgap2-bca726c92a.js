@@ -124,8 +124,8 @@ VIEWS['#/workreg'] = async page => {
 /* ---------- safety: indicators and talks ---------- */
 const H2_TALK = { talk: 'محضر توعية', induction: 'تعريف بالسلامة للجدد', drill: 'تمرين إخلاء', ppe: 'استعمال معدات الوقاية' };
 VIEWS['#/safetykpi'] = async (page, arg, q) => {
-  if (!(isHR() || hrCan('hr_emp'))) return h2No(page);
-  const y = +((q && q.get('y')) || today().slice(0, 4)), [k, talks, att, em, inc, risks, brs] = await Promise.all([db.rpc('safety_kpis', { p_company: S.cid, p_year: y }), h2Get('safety_talks', { held_on: 'gte.' + y + '-01-01', and: `(held_on.lte.${y}-12-31)`, order: 'held_on.desc' }), h2Get('safety_talk_att').catch(() => []), employeesMap(true),
+  if (!(isHR() || hrCan('hr_emp') || hrCan('hr_safety'))) return h2No(page);
+  const y = +((q && q.get('y')) || today().slice(0, 4)), [k, talks, att, em, inc, risks, brs] = await Promise.all([db.rpc('safety_kpis', { p_company: S.cid, p_year: y }), h2Get('safety_talks', { held_on: 'gte.' + y + '-01-01', and: `(held_on.lte.${y}-12-31)`, order: 'held_on.desc' }), h2Get('safety_talk_att').catch(() => []), isHR() || hrCan('hr_emp') ? employeesMap(true) : safetyPeople(),   // 0328: the safety officer gets names only
     h2Get('safety_incidents', { order: 'occurred_on.desc', limit: 100, select: 'id,occurred_on,description' }), h2Get('risks', { select: 'id,title' }).catch(() => []), h2Get('branches', { select: 'id,name' }).catch(() => [])]);
   const rm = Object.fromEntries(risks.map(r => [r.id, r.title])), im = Object.fromEntries(inc.map(i => [i.id, i])), of = t => att.filter(a => a.talk_id === t.id), seen = new Set(talks.flatMap(t => of(t).map(a => a.employee_id))), staff = h2Act(em);
   page.innerHTML = h2Head('مؤشرات السلامة والتوعية', 'معدل تكرار الإصابات المضيِّعة للوقت وشدتها لكل مليون ساعة عمل، ومعدل الإصابات المسجلة لكل 200 ألف ساعة. الساعات من الحضور، ويمكن إدخالها لكل شهر إذا لم يكن الحضور في وعد.',
