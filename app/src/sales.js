@@ -167,6 +167,7 @@ async function soView(page, kind, id) {
   if (kind === 'order' && can('sales') && typeof docAddress === 'function') { const ad = document.createElement('div'); $('.head', page).after(ad); docAddress(ad, 'order', id, open || leftDel); }   // 0308
   if (kind === 'order' && typeof soSupplyNew === 'function') soSupplyNew(page, doc, lines, open).catch(() => {});   // 0321: Incoterms, purchases for this order, drop shipping
   if (kind === 'order' && typeof soMfgBox === 'function') soMfgBox(page, doc, lines, open).catch(() => {});   // 0325: production orders for this order
+  if (kind === 'order' && typeof soScmC === 'function') soScmC(page, doc).catch(() => {});   // 0331: the promised delivery date
   const on = (s, fn) => { const b = $(s, page); if (b) b.onclick = fn; };
   if ($('#ssend', page)) $('#ssend', page).onclick = () => sendDocDialog({ kind: kind === 'quote' ? 'quote' : 'order', title: tr(kind === 'quote' ? 'عرض سعر' : 'أمر بيع'), no: doc.no, party, total: n0(doc.total), due: kind === 'quote' ? doc.valid_until : null, printBtn: $('#sprint', page) });
   on('#sprint', () => { const w = document.createElement('div'); w.innerHTML = salesSheet({ kind, doc, lines, party, im: L.im }); printWith(w.firstElementChild, '@page{size:A4 portrait;margin:12mm}'); });
@@ -209,6 +210,7 @@ async function dnView(page, id) {
     <div class="card">${tbl([{ t: 'الصنف', h: l => esc(((L.im[l.item_id] || {}).code || '') + ' · ' + ((L.im[l.item_id] || {}).name || '')) }, { t: 'الوحدة', h: l => esc((L.im[l.item_id] || {}).unit || '—') }, { t: 'الكمية المسلّمة', r: 1, h: l => qtyTxt(l.qty) }], lines)}
       <div id="dadr"></div>${n.received_by ? `<p>المستلم: <b>${esc(n.received_by)}</b></p>` : ''}${n.note ? `<p class="muted small">${esc(n.note)}</p>` : ''}${n.void_reason ? `<p class="small">سبب الإلغاء: ${esc(n.void_reason)}</p>` : ''}</div>${dlv}`;
   if (typeof bindDnDelivery === 'function') bindDnDelivery(page, n);
+  if (typeof dnScmC === 'function') dnScmC(page, n);   // 0331: cash on delivery
   if (typeof docAddress === 'function') docAddress($('#dadr', page), 'delivery', id, n.status === 'posted' && n.dstatus !== 'delivered' && (can('sales') || can('stock')));   // 0308
   $('#dprint', page).onclick = () => { const w = document.createElement('div'); w.innerHTML = salesSheet({ kind: 'dn', doc: n, lines, party, im: L.im, order: o }); printWith(w.firstElementChild, '@page{size:A4 portrait;margin:12mm}'); };
   if ($('#dvd', page)) $('#dvd', page).onclick = () => modal('إلغاء إشعار التسليم', field('السبب', '<textarea name="r" rows="2" required></textarea>') + '<p class="muted small">تعود الكميات إلى المتبقي للتسليم في أمر البيع.</p>', {

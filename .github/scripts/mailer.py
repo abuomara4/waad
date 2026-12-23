@@ -47,7 +47,7 @@ def send(msg, s=None, smtp=None):
     if smtp is not None:   # the tests' stand-in
         smtp(s, msg); return True
     if s['port'] == 465:
-        with smtplib.SMTP_SSL(s['host'], 465, timeout=30) as c:
+        with smtplib.SMTP_SSL(s['host'], 465, timeout=30, context=ssl.create_default_context()) as c:   # the server's certificate is checked (a company's password goes to it)
             c.login(s['user'], s['password']); c.send_message(msg)
     else:
         with smtplib.SMTP(s['host'], s['port'], timeout=30) as c:

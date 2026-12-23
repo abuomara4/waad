@@ -12,7 +12,8 @@ function tableRows(tb) {
   return [...rowsOf(tb.tHead && tb.tHead.rows), ...t.idx.map(i => t.cols.map(c => dgTxt(c.h ? c.h(t.rows[i]) : t.rows[i][c.k]))), ...rowsOf(tb.tFoot && tb.tFoot.rows)];
 }
 // the classification line chosen in the print settings (e.g. «سري»), shown on exports and printouts
-const printLabel = () => ((S.company && S.company.print_prefs) || {}).label || '';
+let EXPORT_MARK = '';   // 0332: «صدّره: name — time» while a file is being made
+const printLabel = () => [((S.company && S.company.print_prefs) || {}).label || '', EXPORT_MARK].filter(Boolean).join(' · ');
 function tablesCsv(root, name) {
   const tbs = Array.from(root.querySelectorAll('table')); if (!tbs.length) return toast(tr('لا توجد بيانات للتصدير'));
   const cell = v => { const s = String(typeof csvSafe === 'function' ? csvSafe(v) : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
@@ -102,22 +103,25 @@ async function pdfSave(nodes, name) {
 }
 
 /* ----- the export menu: every format for a block of the page ----- */
-function exportMenu(root, name, title) {
+async function exportMenu(root, name, title) {
   name = String(name || 'waad').replace(/[\\/:*?"<>|]/g, ' ').trim() || 'waad';
+  if (typeof exportGate === 'function' && !await exportGate()) return;   // 0332: the company may keep exports to people with the right
   const hasT = !!root.querySelector('table');
   const d = modal(tr('تصدير وطباعة'), `<p class="muted small" style="margin-top:0">${esc(tr('كل الصفوف تدخل في الملف، لا المعروض فقط.'))}${printLabel() ? ' ' + esc(tr('التصنيف')) + ': <b>' + esc(printLabel()) + '</b>' : ''}</p>
     <div class="row" style="gap:8px;flex-wrap:wrap">${hasT ? `<button type="button" class="btn" data-xf="xlsx">Excel</button><button type="button" class="btn" data-xf="csv">CSV</button>${typeof tablesOds === 'function' ? '<button type="button" class="btn" data-xf="ods">ODS</button>' : ''}` : ''}
-      <button type="button" class="btn" data-xf="docx">Word</button><button type="button" class="btn" data-xf="pdf">PDF</button><button type="button" class="btn pri" data-xf="print">${esc(tr('طباعة'))}</button></div>`, {});
+      <button type="button" class="btn" data-xf="docx">Word</button>${typeof blockPptx === 'function' ? '<button type="button" class="btn" data-xf="pptx">PowerPoint</button>' : ''}<button type="button" class="btn" data-xf="pdf">PDF</button><button type="button" class="btn pri" data-xf="print">${esc(tr('طباعة'))}</button></div>`, {});
   $$('[data-xf]', d).forEach(b => b.onclick = async () => { const k = b.dataset.xf;
+    EXPORT_MARK = typeof exportMark === 'function' ? exportMark() : '';
     try { await busy(b, async () => {
       if (k === 'xlsx') tablesXlsx(root, name);
+      else if (k === 'pptx') blockPptx(root, name, title);
       else if (k === 'csv') tablesCsv(root, name);
       else if (k === 'ods') tablesOds(root, name);
       else if (k === 'docx') anSave(docxBlob(docSheet(root, title || name), title || name), name + '.docx');
       else if (k === 'pdf') await pdfSave(docSheet(root, title || name), name);
       else { d.close(); printBlock(root, title || name); }
-      if (typeof accessNote === 'function' && k !== 'print') accessNote('export', { ref: name.slice(0, 100), label: k.toUpperCase() + ' · ' + name.slice(0, 80) }); }); }
-    catch (e) { toast(e.message); } });
+      if (typeof accessNote === 'function') accessNote('export', { ref: name.slice(0, 100), label: k.toUpperCase() + ' · ' + name.slice(0, 80) }); }); }
+    catch (e) { toast(e.message); } finally { if (k !== 'print') EXPORT_MARK = ''; else window.addEventListener('afterprint', () => { EXPORT_MARK = ''; }, { once: true }); } });
 }
 // every long table (drawn in pages) gets the export button in its bar
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-tmx]'); if (!b) return;

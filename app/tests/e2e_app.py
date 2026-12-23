@@ -2460,6 +2460,19 @@ with sync_playwright() as pw:
     for h28 in ('#/myteam', '#/teamtoday', '#/teamdev', '#/teamroster', '#/teammsg'):
         go(o, h28); o.wait_for_selector('#page h1, #page .note, #page .err')
     ok(not [x for x in o.errors if 'hrnew_c' in x or 'hrnc' in x], 'HR part C (0328): the new screens open without errors')
+    # ---------- 0333 «غير موجودة» reports part A ----------
+    go(o, '#/empcost'); o.wait_for_selector('#ecf'); o.wait_for_selector('#ecb table[data-srt]')
+    ok('الرواتب والبدلات' in o.inner_text('#ecb'), 'employee cost (0333): the full cost per department and employee')
+    o.locator('#ecb table[data-srt]').last.locator('thead th').nth(1).click()
+    ok(o.locator('#ecb table[data-srt] thead th[aria-sort=ascending]').count() == 1, 'sorting (0333): a click on a column title orders the table')
+    go(o, '#/kpiboard'); o.wait_for_selector('#kbn'); o.click('#kbn'); o.wait_for_selector('#dlg[open] select[name=metric]')
+    o.fill('#dlg input[name=name]', 'مبيعات الشهر 333'); o.fill('#dlg input[name=target]', '50000'); modal_ok(o); o.wait_for_selector('#kbt table')
+    ok('مبيعات الشهر 333' in o.inner_text('#kbt'), 'targets (0333): the owner sets a target on a dashboard figure and sees it against the actual')
+    if o.evaluate('S.premium'):
+        go(o, '#/rptsent'); o.wait_for_selector('#rnoa'); o.click('#rnoa'); o.wait_for_selector('#dlg[open] input[name=email]')
+        o.fill('#dlg input[name=name]', 'عضو المجلس 333'); o.fill('#dlg input[name=email]', 'board333@example.com'); modal_ok(o)
+        o.wait_for_function("document.querySelector('#page').innerText.includes('board333@example.com')"); ok(True, 'outside recipients (0333): the owner adds a board member who has no account')
+    ok(not [x for x in o.errors if 'rptn' in x], 'reports part A (0333): the new screens open without errors')
 
     # ---------- every screen fits phones, tablets and desktops ----------
     # Every registered route at 5 widths: no sideways page scroll, and no element sticking out of the
@@ -2771,6 +2784,17 @@ with sync_playwright() as pw:
     go(o, '#/eps'); o.wait_for_selector('#epn'); o.click('#epn'); o.wait_for_selector('#dlg[open] input[name=shares]'); r = o.evaluate(A11Y); ok(r == '', 'accessibility: the share dialog\'s controls are named' + (' · ' + r if r else ''))
     o.fill('#dlg input[name=shares]', '1000000'); modal_ok(o); o.wait_for_timeout(800)
     ok(sql(f"select count(*) from share_events where company_id='{cid}' and kind='opening' and status='active'") == '1', 'EPS (0320): the opening share balance recorded from the screen')
+    # 0332: shared platform — custom roles, security and audit (every tab), notification settings: the screens open with named controls; a role, the privacy switch and a muted category saved from the screens
+    for h in ['#/roles', '#/notifprefs'] + ['#/secaudit?t=' + t for t in ['sessions', 'logins', 'ips', 'approvals', 'siem', 'trash', 'privacy', 'mail']]:
+        go(o, h); o.wait_for_timeout(900); r = o.evaluate(A11Y); ok(r == '' and not o.locator('#page .err').count(), 'platform (0332): screen opens, controls named · ' + h + (' · ' + r if r else ''))
+    go(o, '#/roles'); o.wait_for_selector('#crn'); o.click('#crn'); o.wait_for_selector('#dlg[open] input[name=name]')
+    o.fill('#dlg input[name=name]', 'محاسب ذمم دائنة'); o.check('#dlg input[name=p_purch]'); o.check('#dlg input[name=p_je]'); modal_ok(o); o.wait_for_timeout(800)
+    ok(sql(f"select count(*) from custom_roles where company_id='{cid}' and perms @> array['purch','je']") == '1', 'custom roles (0332): a role made from the screen')
+    go(o, '#/secaudit?t=privacy'); o.wait_for_selector('#pvm'); o.check('#pvm'); o.click('#pvs'); o.wait_for_timeout(800)
+    ok(sql(f"select mask_sensitive from companies where id='{cid}'") == 't', 'privacy (0332): masking switched on from the screen')
+    o.uncheck('#pvm'); o.click('#pvs'); o.wait_for_timeout(600)
+    go(o, '#/notifprefs'); o.wait_for_selector('#nps'); o.uncheck('[data-np="chat"]'); o.click('#nps'); o.wait_for_timeout(800)
+    ok(sql("select count(*) from notif_settings where 'chat' = any(muted_push)") == '1', 'notifications (0332): a phone category muted from the screen')
     go(o, '#/lessor'); o.wait_for_selector('#lsrn'); o.click('#lsrn'); o.wait_for_selector('#dlg[open] input[name=subject]'); r = o.evaluate(A11Y); ok(r == '', 'accessibility: the lessor contract dialog\'s controls are named' + (' · ' + r if r else ''))
     o.evaluate("document.getElementById('dlg').close()")
     ok(len(o.errors) == nerr, 'all-in-one screens: no page errors · ' + '; '.join(o.errors[nerr:])[:300])
@@ -3604,6 +3628,24 @@ with sync_playwright() as pw:
         go(g8, h25); g8.wait_for_timeout(500)
         if not g8.evaluate("document.documentElement.scrollWidth <= innerWidth + 2"): bad25.append(h25)
     g8.set_viewport_size({'width': 1280, 'height': 900}); ok(not bad25, 'supply chain (0325): the screens fit a phone %s' % bad25)
+    # ===== 0331: supply chain group C — the screens open (desktop and phone), the settings save, a subcontract order made from its screen =====
+    ok(all(inmenu(g8, h) for h in ['#/subcon', '#/mfgsched', '#/mfgcost', '#/batchcerts', '#/drivers', '#/scmkpi']), 'supply chain (0331): the new screens are in the menu')
+    hs31 = ['#/subcon', '#/mfgsched', '#/mfgcost', '#/mfgcost?t=var', '#/mfgcost?t=oh', '#/batchcerts', '#/drivers', '#/drivers?t=cod', '#/scmkpi', '#/scmkpi?t=otif', '#/scmkpi?t=fill', '#/scmkpi?t=acc', '#/scmkpi?t=cost']; bad31 = []
+    for h31 in hs31:
+        go(g8, h31); g8.wait_for_timeout(500); g8.wait_for_selector('#page h1', timeout=15000)
+        if g8.locator('#page .err').count(): bad31.append(h31)
+    ok(not bad31, 'supply chain (0331): the screens open %s' % bad31)
+    go(g8, '#/scmkpi'); g8.wait_for_selector('#scvset'); g8.click('#scvset'); g8.wait_for_selector('#dlg input[name=promise_days]'); g8.fill('#dlg input[name=promise_days]', '5'); modal_ok(g8); g8.wait_for_timeout(700)
+    ok(sql("select promise_days from public.scmc_settings where company_id = '%s'" % c8) == '5', 'settings (0331): the promise days are saved')
+    go(g8, '#/subcon'); g8.wait_for_selector('#scvn'); g8.click('#scvn'); g8.wait_for_selector('#dlg input[name=qty]')
+    g8.evaluate("(() => { const s = document.querySelector('#dlg select[name=item]'); const ids = %s; const o = [...s.options].find(x => ids.includes(x.value)); if (o) s.value = o.value; })()" % json.dumps(sql("select coalesce(json_agg(item_id), '[]') from public.boms where company_id = '%s'" % c8)))
+    g8.fill('#dlg input[name=qty]', '3'); g8.fill('#dlg input[name=price]', '7'); modal_ok(g8)
+    wf8(g8, "location.hash.startsWith('#/subcon/') && document.querySelector('#page').innerText.includes('SCO-')"); ok(g8.locator('#scvs').count() == 1, 'subcontract (0331): an order made from the screen is ready to send its materials')
+    g8.set_viewport_size({'width': 390, 'height': 844}); bad31 = []
+    for h31 in hs31:
+        go(g8, h31); g8.wait_for_timeout(500)
+        if not g8.evaluate("document.documentElement.scrollWidth <= innerWidth + 2"): bad31.append(h31)
+    g8.set_viewport_size({'width': 1280, 'height': 900}); ok(not bad31, 'supply chain (0331): the screens fit a phone %s' % bad31)
     ok(not g8.errors and not s8.errors and not e8.errors, 'supply chain (0308): no page errors ' + '; '.join(g8.errors + s8.errors + e8.errors)[:600])
     # a phone: the new screens fit
     for p8, hs in ((g8, ['#/items', '#/porders', '#/porders/' + po8, '#/porders/new', '#/transfers/' + t8, '#/transfers/new', '#/trace', '#/holds', '#/stockfig', '#/stockfig?t=age', '#/stockfig?t=class', '#/mfgplan', '#/breakdowns', '#/breakdowns?t=kpi', '#/servcerts', '#/stockset', '#/demand', '#/mfg?t=mo', '#/workcenters']), (e8, ['#/mycount', '#/breakdowns', '#/servcerts'])):

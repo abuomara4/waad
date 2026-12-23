@@ -242,6 +242,7 @@ async function requestDetail(r, { decide } = {}) {
   const body5 = body4 + (canOvr ? `<div class="card" style="margin:12px 0 0;padding:12px"><b>${esc(tr('تجاوز المدير المباشر'))}</b><p class="muted small" style="margin:4px 0 8px">${esc(tr('يمكنك اعتماد الطلب أو رفضه بدلا من المدير المباشر، ويُسجَّل باسمك مع السبب في مسار الطلب.'))}</p>
     <button type="button" class="btn sm" id="rovr">${esc(tr('تجاوز المدير المباشر'))}</button></div>` : '');
   const d = modal('تفاصيل الطلب', body5, decide ? { ok: 'اعتماد', onOk: async f => { await db.rpc('decide_request', { p_id: r.id, p_approve: true, p_note: blank(f.note) }); toast('تم الاعتماد'); route(); refreshCounts(); } } : {});
+  if (typeof reqAsksBind === 'function') reqAsksBind(d, r, decide);   // 0332: return for changes, ask a question, answer, resubmit
   $$('[data-att]', d).forEach(b => b.onclick = () => openAttachment(b.dataset.att));
   bindTravelFiles(d); bindSick(d, r);
   if (typeof bindTripOpts === 'function') bindTripOpts(d, r, () => requestDetail(r, { decide }));
@@ -548,6 +549,7 @@ async function employeeForm(e, { linkMe } = {}) {
     try { await db.rpc('att_device_reset', { p_emp: e.id }); b.parentElement.textContent = tr('أُلغي الربط: أول بصمة من الجوال الجديد تسجّله'); cache.emps = null; } catch (er) { toast(er.message); } };
   const ibf = $('#mform', dlg).iban, ibu = () => { const i = (ibf.value || '').replace(/\s/g, '').toUpperCase(), b = /^SA\d{4}/.test(i) && SA_BANKS[i.slice(4, 6)]; $('#ibk', dlg).textContent = b ? tr(b[1]) : ''; };
   ibf.addEventListener('input', ibu); ibu();
+  if (typeof sensForm === 'function') sensForm(dlg, e);   // 0332: ID, IBAN and pay masked when the company asks
   // probation end is computed from hire date + chosen duration (still editable by hand)
   const _hd = $('#mform', dlg).hire_date, _pd = $('#mform', dlg).prob_days, _pe = $('#mform', dlg).probation_end;
   const _recalc = () => { const d = +_pd.value; if (d && _hd.value) _pe.value = addDays(_hd.value, d); };
@@ -1288,7 +1290,7 @@ async function delegDialog() {
 }
 
 // «الربط البرمجي (API)» (0146): read-only keys for another system; the key is shown once, only its hash is kept
-const API_SCOPES = { hr: 'الموارد البشرية (الموظفون والأقسام)', sales: 'المبيعات (العملاء وفواتير المبيعات)', purch: 'المشتريات (الموردون وفواتير المشتريات)', stock: 'المخزون (الأصناف والرصيد)', finance: 'المالية (المدفوعات والحسابات وميزان المراجعة)' };
+const API_SCOPES = { hr: 'الموارد البشرية (الموظفون والأقسام)', sales: 'المبيعات (العملاء وفواتير المبيعات)', purch: 'المشتريات (الموردون وفواتير المشتريات)', stock: 'المخزون (الأصناف والرصيد)', finance: 'المالية (المدفوعات والحسابات وميزان المراجعة)' , audit: 'سجلات الأمن (audit) لنظام المراقبة SIEM'};
 const API_RES = 'employees, departments, customers, suppliers, items, sales_invoices, purchase_bills, payments, accounts, trial_balance';
 async function apiCard(el) {
   const keys = await db.get('api_keys', { company_id: 'eq.' + S.cid, order: 'created_at.desc', select: 'id,name,prefix,scopes,expires_at,created_at,last_used_at,uses,revoked_at,can_write' }).catch(() => []);

@@ -46,8 +46,9 @@ function rpChart(ser, keys, step, { type = 'bar', fmt = money, h = 200 } = {}) {
     <div class="row small" style="gap:12px;flex-wrap:wrap">${keys.map(([, l, c]) => `<span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${c}"></span> ${esc(tr(l))}</span>`).join('')}</div>`;
 }
 const rpBars = (rows, fmt = money, href) => rows && rows.length ? hbars(rows.map(r => ({ label: r.label, v: r.v })), v => fmt(v).replace(/[⁦⁩]/g, '')) : `<p class="muted small">${esc(tr('لا توجد بيانات'))}</p>`;
+// 0333: its columns sort by a click on their title (rptnw.js, table[data-srt])
 function rpTable(title, cols, rows, href) {
-  return `<div class="card"><h2>${esc(tr(title))}</h2>${rows && rows.length ? `<div class="tw"><table><thead><tr>${cols.map(c => `<th${c[2] ? ' class="r"' : ''}>${esc(tr(c[0]))}</th>`).join('')}</tr></thead><tbody>
+  return `<div class="card"><h2>${esc(tr(title))}</h2>${rows && rows.length ? `<div class="tw"><table data-srt><thead><tr>${cols.map(c => `<th tabindex="0" aria-sort="none"${c[2] ? ' class="r"' : ''}>${esc(tr(c[0]))}</th>`).join('')}</tr></thead><tbody>
     ${rows.map(r => `<tr>${cols.map((c, i) => { const v = c[1](r); return `<td${c[2] ? ' class="r num"' : ''}>${i === 0 && href && href(r) ? `<a href="${href(r)}">${v}</a>` : v}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`
     : `<p class="muted small">${esc(tr('لا توجد بيانات'))}</p>`}</div>`;
 }

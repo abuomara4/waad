@@ -753,3 +753,6 @@ dialog.bcam video{width:100%;max-height:60vh;background:#000;display:block}dialo
 .mpc{min-width:44px;min-height:32px;border:1px solid var(--line2);border-radius:8px;background:var(--soft2);color:var(--ink);font:inherit;cursor:pointer}
 .mpc.full{border-color:var(--gold,#C9B27B)}.mpc.over{border-color:var(--bad);color:var(--bad);font-weight:700}
 .pgbar input[type=search]{flex:1 1 200px;min-width:0}
+/* 0333: a sortable table (rptnw.js): the column titles are buttons that show the order */
+table[data-srt] thead th{cursor:pointer;user-select:none;white-space:nowrap}table[data-srt] thead th:hover{color:var(--accent)}
+table[data-srt] thead th[aria-sort=ascending]::after{content:" \25B2";font-size:.75em}table[data-srt] thead th[aria-sort=descending]::after{content:" \25BC";font-size:.75em}
