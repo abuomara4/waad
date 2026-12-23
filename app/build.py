@@ -68,7 +68,7 @@ for _name, _src in [('forms', "'use strict';\n" + _fl[_cut:]), ('akb', r('assist
 # stand-in for each of its screens (core.js lazyView). Only a file that is nothing but screens qualifies, and the build checks it:
 # no name it declares is used by any other file (core, the page, the other parts), its top level holds only declarations and
 # VIEWS['#/…'] = …, and nothing else assigns VIEWS. A file that fails stays in the page; fix the reference or leave it out.
-LAZY_VIEWS = ['fingaps.js', 'report.js', 'office.js', 'restaurant.js', 'payx.js', 'hrx.js', 'hrgap2.js', 'supplyv.js', 'salesv.js']
+LAZY_VIEWS = ['fingaps.js', 'report.js', 'office.js', 'restaurant.js', 'payx.js', 'hrx.js', 'hrgap2.js', 'hrnew_a.js', 'supplyv.js', 'salesv.js', 'supplynv.js']
 _page_files = re.findall(r"\{r\('([\w]+\.js)'\)\}", open(__file__, encoding='utf-8').read().split("html = f\'\'\'", 1)[1].split("waadReadyNow();", 1)[0])
 _declre = re.compile(r'^(?:const|let|var|class|(?:async )?function\*?) ([A-Za-z_$][\w$]*)', re.M)
 _others = {f: r(f) for f in _page_files + ['support_lib.js', 'renewal_admin.js', 'assistant_kb.js']}   # the admin site's own files too
@@ -243,6 +243,9 @@ var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further
 {r('barread.js')}
 {r('supply8.js')}
 {r('supplyv.js')}
+{r('supplypure.js')}
+{r('supplynw.js')}
+{r('supplynv.js')}
 {r('salespure.js')}
 {r('sales9.js')}
 {r('salesv.js')}
@@ -271,6 +274,8 @@ var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further
 {r('finance3.js')}
 {r('fingap2.js')}
 {r('fingaps.js')}
+{r('finnewpure.js')}
+{r('finnew.js')}
 {r('tax.js')}
 {r('purchx.js')}
 {r('hrcalc.js')}
@@ -278,6 +283,9 @@ var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further
 {r('payx.js')}
 {r('hrx.js')}
 {r('hrgap2.js')}
+{r('hrnapure.js')}
+{r('hrna.js')}
+{r('hrnew_a.js')}
 {r('bio.js')}
 waadReadyNow();
 </script>

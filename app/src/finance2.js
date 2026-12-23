@@ -12,9 +12,9 @@ VIEWS['#/bankmatch'] = async (page, arg, q) => {
   const rows = await db.rpc('bank_suggest', { p_company: S.cid, p_account: code });
   const sug = rows.filter(r => r.jl_id), rest = rows.filter(r => !r.jl_id);
   page.innerHTML = `<div class="head"><div><a href="#/bankrec" class="small back">${esc(tr('التسوية البنكية'))}</a><h1>${esc(tr('مطابقة كشف البنك'))}</h1>
-      <div class="muted">${esc(tr('ارفع كشف حساب البنك (Excel أو CSV)، ويقترح وعد القيد المطابق لكل حركة بنفس المبلغ خلال 5 أيام. الحركات غير المسجلة (مثل العمولات) تسجّل لها قيدا سريعا.'))}</div></div>
+      <div class="muted">${esc(tr('ارفع كشف حساب البنك (Excel أو CSV أو MT940 أو CAMT.053)، ويقترح وعد القيد المطابق لكل حركة بنفس المبلغ خلال 5 أيام. الحركات غير المسجلة (مثل العمولات) تسجّل لها قيدا سريعا.'))}</div></div>
       <div class="row" style="gap:6px"><select id="bma" style="width:auto">${banks.map(a => opt(a.code, a.code + ' · ' + a.name, code)).join('')}</select>
-        <label class="btn pri" style="margin:0;color:var(--prim-ink)">${esc(tr('رفع كشف البنك'))}<input type="file" id="bmf" accept=".xlsx,.csv" hidden></label></div></div>
+        <label class="btn pri" style="margin:0;color:var(--prim-ink)">${esc(tr('رفع كشف البنك'))}<input type="file" id="bmf" accept=".xlsx,.csv,.sta,.mt940,.940,.txt,.xml,.053" hidden></label></div></div>
     <div class="card"><h2>${esc(tr('مطابقات مقترحة'))} <span class="num">${sug.length}</span></h2>${sug.length ? tbl([{ t: '', h: r => `<input type="checkbox" data-bm="${r.line_id}" data-jl="${r.jl_id}" checked aria-label="${esc(tr('اعتماد'))}">` },
         { t: 'تاريخ البنك', h: r => fdate(r.day) }, { t: 'وصف البنك', h: r => esc(r.description || r.ref || '') }, { t: 'المبلغ', r: 1, h: r => `<span class="${n0(r.amount) < 0 ? 'bad' : ''}">${money(r.amount)}</span>` },
         { t: 'القيد في الدفاتر', h: r => `${fdate(r.jl_date)} · ${esc(r.jl_memo || '')}` }], sug) + `<button class="btn pri" id="bmok" style="margin-top:8px">${esc(tr('اعتماد المحدد'))}</button>` : `<p class="muted small">${esc(tr('لا توجد مطابقات مقترحة.'))}</p>`}</div>
@@ -27,7 +27,14 @@ VIEWS['#/bankmatch'] = async (page, arg, q) => {
     modal(tr('قيد سريع للحركة البنكية'), `<p>${fdate(r.day)} · ${esc(r.description || '')} · <b class="num">${money(r.amount)}</b></p><div class="fg">${field(n0(r.amount) < 0 ? 'حساب المصروف' : 'الحساب المقابل', `<select name="a">${accOpts(acc, a => a.code !== code && (n0(r.amount) < 0 ? a.type === 'exp' || a.type === 'liab' : true), n0(r.amount) < 0 ? '5900' : '')}</select>`)}${field('البيان', inp('m', r.description || '', 'maxlength="200"'))}</div>`,
       { ok: 'ترحيل', onOk: async f => { await db.rpc('bank_quick_post', { p_line: r.line_id, p_account: f.a, p_memo: f.m }); toast(tr('تم الترحيل')); route(); } }); });
   $('#bmf', page).onchange = async ev => { const file = ev.target.files[0]; if (!file) return;
-    try { const { hdr, body } = await readSheetFile(file), h = hdr.map(x => String(x || '').toLowerCase().trim());
+    try {
+      // 0320: the banks' own formats (SWIFT MT940, ISO 20022 CAMT.053) by their content; a spreadsheet goes to the column reader below
+      if (!/\.(xlsx|csv)$/i.test(file.name) && typeof BSF !== 'undefined') { const st = BSF.parse(await file.text());
+        if (!st.rows.length) throw new Error(tr('لا توجد حركات في الكشف'));
+        if (st.balanced === false && !confirm(tr('رصيد أول الكشف مع حركاته لا يساوي رصيد آخره. هل تستورده مع ذلك؟'))) return;
+        const res = await db.rpc('bank_lines_import', { p_company: S.cid, p_account: code, p_rows: st.rows });
+        toast(st.format + ' · ' + tr('أُضيفت') + ' ' + res.added + (res.duplicates ? ' · ' + tr('مكررة') + ' ' + res.duplicates : '')); route(); return; }
+      const { hdr, body } = await readSheetFile(file), h = hdr.map(x => String(x || '').toLowerCase().trim());
       const fi = re => h.findIndex(x => re.test(x));
       const cD = fi(/date|تاريخ/), cDesc = fi(/desc|details|narr|بيان|وصف|تفاصيل/), cRef = fi(/ref|مرجع/), cAmt = fi(/^amount$|^المبلغ$|مبلغ/), cDr = fi(/debit|withdraw|مدين|سحب|خصم/), cCr = fi(/credit|deposit|دائن|إيداع|ايداع/);
       if (cD < 0 || (cAmt < 0 && cDr < 0 && cCr < 0)) throw new Error(tr('لم نجد عمود التاريخ والمبلغ (أو مدين ودائن) في الكشف'));
@@ -39,7 +46,7 @@ VIEWS['#/bankmatch'] = async (page, arg, q) => {
         amount: cAmt >= 0 ? num(r[cAmt]) : num(r[cCr]) - num(r[cDr]) })).filter(x => x.day && x.amount);
       const res = await db.rpc('bank_lines_import', { p_company: S.cid, p_account: code, p_rows: rows });
       toast(tr('أُضيفت') + ' ' + res.added + (res.duplicates ? ' · ' + tr('مكررة') + ' ' + res.duplicates : '')); route();
-    } catch (e) { toast(e.message); } };
+    } catch (e) { toast(/^(unknown-format|not-mt940|not-camt)$/.test(e.message) ? tr('صيغة الملف غير معروفة: Excel أو CSV أو MT940 أو CAMT.053') : e.message); } };
 };
 
 /* ---------- one receipt / payment over several invoices (oldest first) ---------- */

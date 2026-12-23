@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="926a00bc4dd9">
+<meta name="waad-build" content="fb538fba146e">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -793,7 +793,7 @@ dialog.bcam video{width:100%;max-height:60vh;background:#000;display:block}dialo
 <script>
 const WAAD_SPLIT = true;
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-5186b821f9.js", "en": "chunks/en-df7fb49dfa.js", "tools": "chunks/tools-976af08099.js", "xl_ur": "chunks/xl_ur-fdb782ec8b.js", "xl_hi": "chunks/xl_hi-574375545e.js", "xl_tl": "chunks/xl_tl-f31d58962f.js", "xl_bn": "chunks/xl_bn-07f1057f49.js", "xl_zh": "chunks/xl_zh-1f7d1440ee.js", "akx_ur": "chunks/akx_ur-172931716e.js", "akx_hi": "chunks/akx_hi-3d2ab1e927.js", "akx_tl": "chunks/akx_tl-3a0ab07239.js", "akx_bn": "chunks/akx_bn-a28cfea940.js", "akx_zh": "chunks/akx_zh-aa70ae99cc.js", "v_fingaps": "chunks/v_fingaps-c50a1b9946.js", "v_report": "chunks/v_report-306cff5b60.js", "v_office": "chunks/v_office-8b1d8c4138.js", "v_restaurant": "chunks/v_restaurant-dc62616d15.js", "v_payx": "chunks/v_payx-b3a5ebd14d.js", "v_hrx": "chunks/v_hrx-96edce0f0e.js", "v_hrgap2": "chunks/v_hrgap2-4eb372fe0d.js", "v_supplyv": "chunks/v_supplyv-23759319f6.js", "v_salesv": "chunks/v_salesv-c15afc3238.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-656566a84e.js", "en": "chunks/en-e0641690c6.js", "tools": "chunks/tools-976af08099.js", "xl_ur": "chunks/xl_ur-6058db59b6.js", "xl_hi": "chunks/xl_hi-c0c4e4ce8b.js", "xl_tl": "chunks/xl_tl-205eec44ce.js", "xl_bn": "chunks/xl_bn-b13c8b9248.js", "xl_zh": "chunks/xl_zh-b8d739d2cc.js", "akx_ur": "chunks/akx_ur-172931716e.js", "akx_hi": "chunks/akx_hi-3d2ab1e927.js", "akx_tl": "chunks/akx_tl-3a0ab07239.js", "akx_bn": "chunks/akx_bn-a28cfea940.js", "akx_zh": "chunks/akx_zh-aa70ae99cc.js", "v_fingaps": "chunks/v_fingaps-c50a1b9946.js", "v_report": "chunks/v_report-306cff5b60.js", "v_office": "chunks/v_office-8b1d8c4138.js", "v_restaurant": "chunks/v_restaurant-dc62616d15.js", "v_payx": "chunks/v_payx-b3a5ebd14d.js", "v_hrx": "chunks/v_hrx-fea6471c90.js", "v_hrgap2": "chunks/v_hrgap2-90bee02f32.js", "v_hrnew_a": "chunks/v_hrnew_a-44738d59d5.js", "v_supplyv": "chunks/v_supplyv-23759319f6.js", "v_salesv": "chunks/v_salesv-c15afc3238.js", "v_supplynv": "chunks/v_supplynv-f39f06edf9.js"};
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
@@ -1602,10 +1602,10 @@ function ctxFetch(c) {
   const all = Promise.all([db.get('companies', { id: 'eq.' + cid }),
     db.get('company_subscriptions', { company_id: 'eq.' + cid }).catch(() => []), db.rpc('my_renewal', { p_company: cid }).catch(() => null),   // 0292: grace / read-only phase
     fr.length ? db.get('finance_permissions', { company_id: 'eq.' + cid, role: 'in.(' + fr.join(',') + ')', select: 'perm' }) : [],
-    emp ? db.get('employees', { id: 'eq.' + emp }) : [], emp ? db.get('petty_funds', { employee_id: 'eq.' + emp, select: 'id', limit: 1 }).catch(() => []) : [],
+    emp ? db.get('employees', { id: 'eq.' + emp }) : [], emp ? Promise.all([db.get('petty_funds', { employee_id: 'eq.' + emp, select: 'id', limit: 1 }).catch(() => []), db.get('corp_card_txns', { employee_id: 'eq.' + emp, select: 'status', limit: 300 }).catch(() => [])]).then(([a, b]) => { a.cards = b; return a; }) : [],
     emp ? db.rpc('my_team', { p_company: cid }).then(r => (r || []).filter(e => !e.end_date).slice(0, 1)).catch(() => []) : [],
     // the group this account owns (0140/0141): adds «المجموعة» under the dashboard once known
-    c.group_id ? db.rpc('my_group').catch(() => null) : null,
+    c.group_id ? db.rpc('my_group').then(g => g || db.rpc('my_group_read', { p_company: cid })).catch(() => null) : null,   // 0320: or the group this account reads as its accountant
     // the plan (0172): reports by e-mail, the interactive report, forecasts, branches, groups and the API are in «ريادة»
     db.rpc('my_plan', { p_company: cid }).catch(() => null),
     db.get('custom_fields', { company_id: 'eq.' + cid, order: 'sort,created_at' }).catch(() => []),   // custom.js cfDefs
@@ -1649,6 +1649,7 @@ async function loadContext(pre) {
   S.fitPre = navp ? { cid: S.cid, rows: navp, solo } : null;   // fit.js fitLoad takes it instead of asking again
   S.myEmp = me[0] || null;
   S.hasPetty = pf.length > 0; S.hasTeam = team.length > 0;
+  S.myCard = pf.cards && pf.cards.length ? pf.cards.filter(x => x.status === 'new').length || -1 : 0;   // 0320: «بطاقة الشركة» once a card line was given to me
   const modIn = m => !S.sub || (S.sub.modules || []).includes(m);
   const myPrj = modIn('proj') ? prj0 || [] : [], myDlv = modIn('sales') ? dlv0 || [] : [];
   S.drv = myDlv.length > 0;   // «توصيلاتي» for an employee who has deliveries (0163)
@@ -1870,9 +1871,9 @@ const MODULES = { hr: 'الموارد البشرية', finance: 'المالية 
 const MOD_ROUTES = {
   hr: ['safety', 'hrdash', 'compliance', 'onboarding', 'announcements', 'surveys', 'workforce', 'employees', 'grades', 'insurance', 'trainplan', 'docs', 'att', 'attendance', 'roster', 'policies', 'leavecal', 'penalties', 'payroll', 'payslips', 'eos', 'nitaqat', 'travel', 'workflows', 'clearance', 'probation', 'grievances', 'exitresults', 'jobdesc', 'competencies', 'succession', 'payequity', 'salaryreview', 'ninebox', 'careerpaths', 'courses', 'mycourses', 'otbudget', 'expats', 'reviews', 'recruit', 'training', 'hrreports', 'org', 'letter', 'path', 'profile', 'requests'],
   sales: ['salesgoals', 'blankets', 'leadforms', 'custassets', 'creditlog', 'salesset', 'branchsales', 'margins', 'fieldmap', 'commissions', 'giftcards', 'customer', 'quotes', 'orders', 'deliveries', 'sales', 'crm', 'crmlost', 'marketing', 'pos', 'recurring', 'agreements', 'dunning', 'pricelists', 'tickets', 'subscriptions', 'bookings', 'csat', 'forecast', 'mydeliveries', 'kb', 'rma', 'cscontracts', 'complaints', 'csdash', 'cssetup'],
-  purch: ['icinbox', 'supscore', 'purchreq', 'porders', 'receipts', 'purchases', 'rfq', 'supinbox', 'landed', 'payrun', 'supqual', 'expedite', 'rts', 'itemsup', 'pplan', 'spendx', 'purchmatrix', 'catalog', 'committee'],
-  stock: ['labels', 'items', 'warehouses', 'transfers', 'counts', 'expiry', 'reorder', 'serials', 'mfg', 'demand', 'consignment', 'quality', 'maintenance', 'holds', 'trace', 'stockfig', 'mfgplan', 'mycount'],
-  finance: ['contractrev', 'ecl', 'invwd', 'expensepolicy', 'payments', 'journal', 'reports', 'coa', 'bankrec', 'cheques', 'petty', 'mypetty', 'currencies', 'opening', 'assets', 'costcenters', 'budgets', 'periods', 'bankmatch', 'prepaid', 'monthclose', 'facilities', 'zakat', 'spend', 'deferred', 'wht', 'fxreval', 'allocation', 'ratios', 'leaveprov', 'scenarios', 'fs', 'eosprov', 'assetops', 'closetasks', 'subledger', 'books', 'auditpack', 'budgetctl', 'treasury', 'fxacct', 'mybudget', 'bankrules', 'netting', 'vendorrec'],
+  purch: ['sopurch', 'shipments', 'intransit', 'icinbox', 'supscore', 'purchreq', 'porders', 'receipts', 'purchases', 'rfq', 'supinbox', 'landed', 'payrun', 'supqual', 'expedite', 'rts', 'itemsup', 'pplan', 'spendx', 'purchmatrix', 'catalog', 'committee'],
+  stock: ['seasons', 'fcacc', 'safetystock', 'mps', 'sop', 'distplan', 'trreq', 'scmset', 'labels', 'items', 'warehouses', 'transfers', 'counts', 'expiry', 'reorder', 'serials', 'mfg', 'demand', 'consignment', 'quality', 'maintenance', 'holds', 'trace', 'stockfig', 'mfgplan', 'mycount'],
+  finance: ['cards', 'mycards', 'lessor', 'segments', 'eps', 'contractrev', 'ecl', 'invwd', 'expensepolicy', 'payments', 'journal', 'reports', 'coa', 'bankrec', 'cheques', 'petty', 'mypetty', 'currencies', 'opening', 'assets', 'costcenters', 'budgets', 'periods', 'bankmatch', 'prepaid', 'monthclose', 'facilities', 'zakat', 'spend', 'deferred', 'wht', 'fxreval', 'allocation', 'ratios', 'leaveprov', 'scenarios', 'fs', 'eosprov', 'assetops', 'closetasks', 'subledger', 'books', 'auditpack', 'budgetctl', 'treasury', 'fxacct', 'mybudget', 'bankrules', 'netting', 'vendorrec'],
   proj: ['projects', 'mytime', 'resources'] };
 const VIEW_ONLY = { employees: 'hr_emp', docs: 'hr_emp', att: 'hr_att', leavecal: 'hr_att', payroll: 'hr_pay', penalties: 'hr_disc', reviews: 'hr_disc' };
 function viewOnlyPage(path) { const r = String(path || '').split('/')[1]; if ((r === 'payroll' && hrCan('hr_pay_prep')) || (r === 'att' && hrCan('hr_att_edit'))) return false; return !!VIEW_ONLY[r] && !isHR() && !has('owner', 'admin', 'finance') && hrCan(VIEW_ONLY[r]); }
@@ -1935,7 +1936,9 @@ function navItems() {
     moreAt = it.length;
     it.push({ h: '#/directory', t: 'دليل الموظفين' }, ...(has('owner', 'admin', 'hr', 'finance') || (typeof admDesk === 'function' && admDesk()) ? [] : [{ h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'زواري' }]), { h: '#/kudos', t: 'الشكر والتقدير' }, { h: '#/grievance', t: 'بلاغ سري' }, ...(isHR() ? [] : [{ h: '#/okrs', t: 'أهدافي (OKRs)' }]), { h: '#/mycourses', t: 'دوراتي' }, { h: '#/careerpaths', t: 'مساري الوظيفي' }, { h: '#/surveys', t: 'الاستبيانات' }, { h: '#/profile', t: 'بياناتي ومستنداتي' });
     if (S.hasPetty) it.push({ h: '#/mypetty', t: 'عهدتي النقدية' });
+    if (typeof cardNavEmp === 'function') cardNavEmp(it);   // 0320
     if (typeof hrxNav === 'function') { hrxNav(it, 'emp'); payxNav(it, 'emp'); }
+    if (typeof hrnaNav === 'function') hrnaNav(it, 'emp');   // 0319: referrals
     if (modOn('purch') && !can('purch')) { it.push({ h: '#/catalog', t: 'كتالوج الشراء' }); if (S.tenderN) it.push({ h: '#/committee', t: 'لجان المناقصات', pill: S.tenderN }); }   // 0288
     if (modOn('stock') && !can('stock')) it.push({ h: '#/breakdowns', t: 'بلاغ عطل آلة' }); if (S.count8) it.push({ h: '#/mycount', t: 'جرد مطلوب مني', pill: S.count8 }); if (S.cert8 && !can('purch')) it.push({ h: '#/servcerts', t: 'شهادات إنجاز الخدمات', pill: S.cert8 });   // 0308
     if (tierOn('numow')) it.push({ h: '#/myit', t: 'الدعم الفني' }); if (tierOn('riyada')) it.push({ h: '#/mylegal', t: 'طلباتي القانونية' }); if (tierOn('enterprise')) it.push({ h: '#/doa', t: 'جدول الصلاحيات' });
@@ -1985,6 +1988,7 @@ function navItems() {
     if (isHR()) it.push({ h: '#/recruit', t: 'التوظيف' }, { h: '#/training', t: 'التدريب' }, { h: '#/trainplan', t: 'خطة التدريب السنوية' }, { h: '#/grades', t: 'الدرجات الوظيفية' }, { h: '#/insurance', t: 'التأمين الطبي' });
     if (isHR()) { it.push({ h: '#/hrreports', t: 'تقارير الموارد البشرية' }); fm('hr'); }
     if (typeof hrxNav === 'function') { hrxNav(it, 'hr'); payxNav(it, 'hr'); }   // 0297/0298: the HR and payroll gaps
+    if (typeof hrnaNav === 'function') hrnaNav(it, 'hr');   // 0319: «غير موجودة» HR part A
   }
   if (isFin()) {
     g('المالية');
@@ -2006,7 +2010,9 @@ function navItems() {
     if (can('je')) it.push({ h: '#/fxreval', t: 'إعادة تقييم العملات' }, { h: '#/allocation', t: 'توزيع المصروفات' }, { h: '#/leases', t: 'عقود الإيجار (IFRS 16)' }, { h: '#/dims', t: 'الأبعاد التحليلية' });
     if (can('reports')) it.push({ h: '#/ratios', t: 'النسب المالية' });
     // 0286: the finance gaps (statements, provisions, assets, budgets, close, treasury, netting, controls, auditor pack)
-    if (can('reports') || can('coa')) it.push({ h: '#/fs', t: 'القوائم المالية' });
+    if (can('reports') || can('coa')) it.push({ h: '#/fs', t: 'القوائم المالية' }, { h: '#/segments', t: 'التقارير القطاعية' }, { h: '#/eps', t: 'ربحية السهم' });   // 0320: IFRS 8, IAS 33
+    if (can('je')) it.push({ h: '#/cards', t: 'بطاقات الشركة الائتمانية' });   // 0320
+    if (can('sales') || can('je')) it.push({ h: '#/lessor', t: 'عقود التأجير (المؤجر)' });   // 0320
     if (can('je') || has('owner', 'admin', 'finance')) it.push({ h: '#/eosprov', t: 'مخصص مكافأة نهاية الخدمة' });
     if (can('je') || can('reports')) it.push({ h: '#/assetops', t: 'عمليات الأصول' }, { h: '#/closetasks', t: 'مهام الإقفال والتسويات' });
     if (can('reports')) it.push({ h: '#/subledger', t: 'تسوية الأستاذ المساعد' }, { h: '#/books', t: 'الدفاتر الزكوية والضريبية' }, { h: '#/auditpack', t: 'حزمة المدقق الخارجي' });
@@ -2030,6 +2036,7 @@ function navItems() {
     add('hr_recruit', { h: '#/recruit', t: 'التوظيف' }, { h: '#/workforce', t: 'خطة القوى العاملة' }); add('hr_train', { h: '#/training', t: 'التدريب' }, { h: '#/trainplan', t: 'خطة التدريب السنوية' });
     add('hr_ann', { h: '#/announcements', t: 'الإعلانات الداخلية' }, { h: '#/surveys', t: 'الاستبيانات' }); add('hr_cdocs', { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' });
     if (typeof hrxNav === 'function') { hrxNav(it, 'del'); payxNav(it, 'del'); }
+    if (typeof hrnaNav === 'function') hrnaNav(it, 'del');
   }
   if (isMgr() && !isHR()) { g('فريقي'); [{ h: '#/att', t: 'حضور الفريق' }, { h: '#/leavecal', t: 'تقويم الإجازات' }, { h: '#/reviews?v=team', t: 'تقييم أداء فريقي' }, { h: '#/okrs?v=team', t: 'أهداف فريقي' }, { h: '#/idp', t: 'خطط تطوير فريقي' }, { h: '#/probation', t: 'تقييم فترة التجربة' }, { h: '#/competencies', t: 'جدارات فريقي' }, { h: '#/salaryreview', t: 'مراجعة رواتب فريقي' }, { h: '#/ninebox', t: 'مصفوفة مواهب فريقي' }].concat(has('finance') ? [] : [{ h: '#/workforce', t: 'خطة القوى العاملة' }, { h: '#/delegate', t: 'تفويض صلاحيات فريقي' }]).forEach(x => { if (!it.some(y => y.h === x.h)) it.push(x); });  if (typeof hrxNav === 'function') hrxNav(it, 'mgr'); }
   if (isFin() && (navCan('sales') || navCan('stock') || navCan('mkt'))) {
@@ -2062,7 +2069,7 @@ function navItems() {
     if (can('purch') && (S.company || {}).group_id) it.push({ h: '#/icinbox', t: 'الوارد من شركات المجموعة' });   // 0310
     if (can('purch')) it.push({ h: '#/committee', t: 'لجان المناقصات' });
     if (can('purch') || has('owner', 'admin', 'finance')) it.push({ h: '#/spendx', t: 'تحليل الإنفاق والوفر' }, { h: '#/purchmatrix', t: 'مصفوفة اعتماد المشتريات' });
-    if (can('purch')) it.push({ h: '#/supinbox', t: 'فواتير الموردين الواردة' }, { h: '#/purchases', t: 'فواتير المشتريات' }, { h: '#/servcerts', t: 'شهادات إنجاز الخدمات' }, { h: '#/payrun', t: 'دفعة سداد جماعية' }, { h: '#/landed', t: 'التكاليف المحمّلة' }, { h: '#/parties/supplier', t: 'الموردون' });
+    if (can('purch')) it.push({ h: '#/supinbox', t: 'فواتير الموردين الواردة' }, { h: '#/purchases', t: 'فواتير المشتريات' }, { h: '#/servcerts', t: 'شهادات إنجاز الخدمات' }, { h: '#/payrun', t: 'دفعة سداد جماعية' }, { h: '#/landed', t: 'التكاليف المحمّلة' }, { h: '#/shipments', t: 'ملفات الشحن والتخليص' }, { h: '#/intransit', t: 'البضاعة في الطريق' }, { h: '#/sopurch', t: 'الشراء لأوامر البيع' }, { h: '#/parties/supplier', t: 'الموردون' });
     if (can('purch')) it.push({ h: '#/supscore', t: 'تقييم الموردين' }, { h: '#/supqual', t: 'تأهيل الموردين' });   // «زائدة» 2026-12-22: tabs of «الموردون» (NAV_CYCLES)
     fm('purch');
   }
@@ -2071,7 +2078,7 @@ function navItems() {
     it.push({ h: '#/items', t: 'الأصناف والمخزون' }, { h: '#/warehouses', t: 'المستودعات' });   // «زائدة» 2026-12-22: variants open from a button on the items page
     if (can('stock')) it.push({ h: '#/transfers', t: 'تحويلات المخزون' }, ...(usesOn('mfg') ? [{ h: '#/mfg', t: 'التصنيع وخطة المواد' }, { h: '#/mfgplan', t: 'جدول الإنتاج وحمل المراكز' }] : []), { h: '#/bins', t: 'مواقع التخزين' }, { h: '#/picking', t: 'قوائم التجهيز والتغليف' }, ...(usesOn('mfg') ? [{ h: '#/workcenters', t: 'مراكز العمل ومسارات التصنيع' }] : []));
     it.push({ h: '#/counts', t: 'الجرد' }, { h: '#/labels', t: 'ملصقات الباركود والأسعار' });
-    if (can('stock')) it.push({ h: '#/expiry', t: 'صلاحية الأصناف' }, { h: '#/reorder', t: 'إعادة الطلب' }, { h: '#/serials', t: 'الأرقام التسلسلية' }, { h: '#/demand', t: 'توقع الطلب على المخزون' }, { h: '#/consignment', t: 'بضاعة الأمانة لدى العملاء' }, { h: '#/quality', t: 'فحص الجودة' }, { h: '#/holds', t: 'المحجوز للجودة' }, { h: '#/trace', t: 'تتبع الدفعات والاستدعاء' }, { h: '#/stockfig', t: 'مؤشرات المخزون' }, ...(can('je') || can('reports') ? [] : [{ h: '#/maintenance', t: 'الصيانة الوقائية' }, { h: '#/breakdowns', t: 'الأعطال والإصلاح' }]), { h: '#/stockset', t: 'إعدادات المخزون والمشتريات' });   // without the finance assets group they stay here
+    if (can('stock')) it.push({ h: '#/expiry', t: 'صلاحية الأصناف' }, { h: '#/reorder', t: 'إعادة الطلب' }, { h: '#/serials', t: 'الأرقام التسلسلية' }, { h: '#/demand', t: 'توقع الطلب على المخزون' }, { h: '#/consignment', t: 'بضاعة الأمانة لدى العملاء' }, { h: '#/quality', t: 'فحص الجودة' }, { h: '#/holds', t: 'المحجوز للجودة' }, { h: '#/trace', t: 'تتبع الدفعات والاستدعاء' }, { h: '#/stockfig', t: 'مؤشرات المخزون' }, ...(can('je') || can('reports') ? [] : [{ h: '#/maintenance', t: 'الصيانة الوقائية' }, { h: '#/breakdowns', t: 'الأعطال والإصلاح' }]), { h: '#/stockset', t: 'إعدادات المخزون والمشتريات' }, { h: '#/scmset', t: 'إعدادات التخطيط والاعتمادات' }, { h: '#/trreq', t: 'طلبات التحويل' }, { h: '#/seasons', t: 'مواسم الطلب' }, { h: '#/fcacc', t: 'دقة توقع الطلب' }, { h: '#/safetystock', t: 'مخزون الأمان' }, { h: '#/distplan', t: 'تخطيط التوزيع' }, { h: '#/sop', t: 'تخطيط المبيعات والعمليات' }, ...(usesOn('mfg') ? [{ h: '#/mps', t: 'خطة الإنتاج الرئيسية' }] : []));   // without the finance assets group they stay here
     fm('stock');
   }
   if (navCan('proj') || S.myPM) { g('المشاريع'); it.push({ h: '#/projects', t: 'المشاريع وجداول الوقت' }); fm('proj'); if (!S.myPM || navCan('proj')) it.push({ h: '#/resources', t: 'إشغال الفريق' }); }
@@ -2183,18 +2190,18 @@ const NI = { chat: 'M4 5h16v11H9l-5 4z', calc: 'M6 3h12v18H6zM9 7h6M9 11h.01M12 
   cart: 'M3 4h2l2 12h11l2-8H6M9 20h.01M18 20h.01', box: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',
   gear: 'M4 6h9M17 6h3M15 4v4M4 12h3M11 12h9M9 10v4M4 18h11M19 18h1M17 16v4', star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', grad: 'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5',
   search: 'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM21 21l-5-5', truck: 'M2 6h11v10H2zM13 9h4l4 4v3h-8M6 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01', swap: 'M4 8h14l-3-3M20 16H6l3 3' };
-const NAV_IC = { servcerts: 'check', holds: 'lock', trace: 'search', stockfig: 'chart', mfgplan: 'cal', breakdowns: 'tool', stockset: 'gear', mycount: 'check', home: 'home', supqual: 'shield', expedite: 'truck', rts: 'swap', itemsup: 'clock', pplan: 'cal', spendx: 'chart', purchmatrix: 'check', catalog: 'cart', committee: 'users', fs: 'chart', eosprov: 'money', assetops: 'box', closetasks: 'check', subledger: 'check', books: 'book', auditpack: 'shield', budgetctl: 'chart', treasury: 'money', fxacct: 'swap', bankrules: 'gear', netting: 'swap', vendorrec: 'check', sod: 'shield', it: 'gear', myit: 'help', legal: 'shield', mylegal: 'chat', gov: 'org', doa: 'book', myres: 'check', docappr: 'check', board: 'org', accesslog: 'lock', agreements: 'pen', allocation: 'swap', archive: 'archive', bankmatch: 'check', bins: 'box', bookings: 'cal', branches: 'building', calendar: 'cal', careerpaths: 'flow', changes: 'clock', chat: 'chat', companydocs: 'archive', competencies: 'star', consignment: 'truck', courses: 'grad', crmlost: 'chart', csat: 'heart', customer: 'user', customfields: 'gear', dailypay: 'money', dash: 'chart', deferred: 'clock', delegate: 'key', demand: 'chart', dims: 'org', directory: 'users', dunning: 'money', emp: 'user', exit: 'user', exitresults: 'chart', expats: 'plane', facilities: 'building', fieldjobs: 'tool', forecast: 'chart', fxreval: 'swap', grievance: 'chat', grievances: 'chat', guide: 'help', help: 'help', housing: 'home', kiosks: 'clock', kitchen: 'food', kudos: 'heart', landed: 'truck', leases: 'building', leaveadv: 'money', leaveprov: 'money', letter: 'pen', maintenance: 'tool', marketing: 'chat', mfg: 'tool', migrate: 'swap', monthclose: 'lock', mybooks: 'book', mycourses: 'grad', mydash: 'chart', mydeliveries: 'truck', myjobs: 'tool', myreports: 'chart', mytime: 'clock', ninebox: 'chart', offline: 'gear', okrs: 'star', order: 'cart', otbudget: 'money', pagreements: 'pen', payequity: 'chart', payrun: 'money', picking: 'box', pos: 'cart', predict: 'chart', prepaid: 'money', pricelists: 'money', privacy: 'lock', probation: 'check', projects: 'flow', promos: 'star', purchappr: 'check', quality: 'check', ratios: 'chart', recurring: 'swap', rentals: 'key', rep: 'user', report: 'chart', reps: 'users', resources: 'users', restsetup: 'food', retention: 'archive', rooms: 'building', salaryreview: 'money', scenarios: 'chart', shoporders: 'cart', sign: 'pen', spend: 'money', statement: 'book', subscriptions: 'swap', succession: 'org', supinbox: 'archive', support: 'help', tables: 'food', tickets: 'chat', kb: 'book', rma: 'tool', cscontracts: 'pen', complaints: 'shield', csdash: 'chart', cssetup: 'gear', tools: 'calc', variants: 'box', visitors: 'user', webchat: 'chat', welcome: 'home', wht: 'money', workcenters: 'tool', zakat: 'money', contractrev: 'chart', ecl: 'shield', invwd: 'box', commissions: 'money', supscore: 'star', labels: 'box', giftcards: 'money', safety: 'shield', audit: 'shield', analytics: 'chart', attendance: 'clock', att: 'clock', requests: 'doc', payslips: 'money', reviews: 'star', profile: 'user', policies: 'book', org: 'org', approvals: 'check', clearance: 'shield',
+const NAV_IC = { seasons: 'cal', fcacc: 'chart', safetystock: 'shield', mps: 'cal', sop: 'users', distplan: 'truck', trreq: 'swap', scmset: 'gear', shipments: 'truck', intransit: 'truck', sopurch: 'cart', servcerts: 'check', holds: 'lock', trace: 'search', stockfig: 'chart', mfgplan: 'cal', breakdowns: 'tool', stockset: 'gear', mycount: 'check', home: 'home', supqual: 'shield', expedite: 'truck', rts: 'swap', itemsup: 'clock', pplan: 'cal', spendx: 'chart', purchmatrix: 'check', catalog: 'cart', committee: 'users', fs: 'chart', eosprov: 'money', assetops: 'box', closetasks: 'check', subledger: 'check', books: 'book', auditpack: 'shield', budgetctl: 'chart', treasury: 'money', fxacct: 'swap', bankrules: 'gear', netting: 'swap', vendorrec: 'check', sod: 'shield', it: 'gear', myit: 'help', legal: 'shield', mylegal: 'chat', gov: 'org', doa: 'book', myres: 'check', docappr: 'check', board: 'org', accesslog: 'lock', agreements: 'pen', allocation: 'swap', archive: 'archive', bankmatch: 'check', bins: 'box', bookings: 'cal', branches: 'building', calendar: 'cal', careerpaths: 'flow', changes: 'clock', chat: 'chat', companydocs: 'archive', competencies: 'star', consignment: 'truck', courses: 'grad', crmlost: 'chart', csat: 'heart', customer: 'user', customfields: 'gear', dailypay: 'money', dash: 'chart', deferred: 'clock', delegate: 'key', demand: 'chart', dims: 'org', directory: 'users', dunning: 'money', emp: 'user', exit: 'user', exitresults: 'chart', expats: 'plane', facilities: 'building', fieldjobs: 'tool', forecast: 'chart', fxreval: 'swap', grievance: 'chat', grievances: 'chat', guide: 'help', help: 'help', housing: 'home', kiosks: 'clock', kitchen: 'food', kudos: 'heart', landed: 'truck', leases: 'building', leaveadv: 'money', leaveprov: 'money', letter: 'pen', maintenance: 'tool', marketing: 'chat', mfg: 'tool', migrate: 'swap', monthclose: 'lock', mybooks: 'book', mycourses: 'grad', mydash: 'chart', mydeliveries: 'truck', myjobs: 'tool', myreports: 'chart', mytime: 'clock', ninebox: 'chart', offline: 'gear', okrs: 'star', order: 'cart', otbudget: 'money', pagreements: 'pen', payequity: 'chart', payrun: 'money', picking: 'box', pos: 'cart', predict: 'chart', prepaid: 'money', pricelists: 'money', privacy: 'lock', probation: 'check', projects: 'flow', promos: 'star', purchappr: 'check', quality: 'check', ratios: 'chart', recurring: 'swap', rentals: 'key', rep: 'user', report: 'chart', reps: 'users', resources: 'users', restsetup: 'food', retention: 'archive', rooms: 'building', salaryreview: 'money', scenarios: 'chart', shoporders: 'cart', sign: 'pen', spend: 'money', statement: 'book', subscriptions: 'swap', succession: 'org', supinbox: 'archive', support: 'help', tables: 'food', tickets: 'chat', kb: 'book', rma: 'tool', cscontracts: 'pen', complaints: 'shield', csdash: 'chart', cssetup: 'gear', tools: 'calc', variants: 'box', visitors: 'user', webchat: 'chat', welcome: 'home', wht: 'money', workcenters: 'tool', zakat: 'money', contractrev: 'chart', ecl: 'shield', invwd: 'box', commissions: 'money', supscore: 'star', labels: 'box', giftcards: 'money', safety: 'shield', audit: 'shield', analytics: 'chart', attendance: 'clock', att: 'clock', requests: 'doc', payslips: 'money', reviews: 'star', profile: 'user', policies: 'book', org: 'org', approvals: 'check', clearance: 'shield',
   hrdash: 'chart', compliance: 'shield', permissions: 'shield', onboarding: 'users', announcements: 'doc', surveys: 'chart', workforce: 'users', expensepolicy: 'money', employees: 'users', docs: 'doc', roster: 'cal', leavecal: 'cal', dues: 'clock', loans: 'money', estabs: 'building', govfees: 'money', workreg: 'book', safetykpi: 'chart', grouphr: 'org', attreview: 'search', insfile: 'doc', penalties: 'shield', payroll: 'money', eos: 'money', nitaqat: 'chart', travel: 'plane', workflows: 'flow', recruit: 'search', training: 'grad',
   hrreports: 'chart', forms: 'doc', crm: 'users', rfq: 'doc', serials: 'check', grades: 'chart', insurance: 'shield', trainplan: 'cal', platform: 'gear', sales: 'cart', quotes: 'doc', orders: 'cart', deliveries: 'truck', purchreq: 'doc', porders: 'box', receipts: 'truck', warehouses: 'box', transfers: 'swap', counts: 'check', expiry: 'cal', reorder: 'cart', parties: 'users', purchases: 'box', payments: 'swap', items: 'box', journal: 'book', reports: 'chart', coa: 'book', bankrec: 'check', cheques: 'doc', petty: 'money', mypetty: 'money', currencies: 'swap', opening: 'book', assets: 'box', costcenters: 'org', budgets: 'chart', periods: 'shield', users: 'users', settings: 'gear' };
 const navIcon = h => `<svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="${NI[NAV_IC[h.split('/')[1]]] || NI.doc}"/></svg>`;
 // related screens share one menu entry and show tabs to each other inside the page (a cycle)
 const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveries', '#/sales']], ['دورة الشراء', ['#/purchreq', '#/rfq', '#/porders', '#/receipts', '#/purchases']],
   // «زائدة» 2026-12-22: attendance with its devices and the offline switches, the shifts with their tools, the leaves with their policies
-  ['الحضور والانصراف', ['#/att', '#/attreview', '#/kiosks', '#/attdevices']], ['الورديات', ['#/roster', '#/autoroster', '#/flexshifts']], ['الإجازات', ['#/leavecal', '#/leavepol', '#/leaveplan']],
-  ['الرواتب', ['#/payroll', '#/offcycle', '#/retro', '#/payvar', '#/gosirecon', '#/housingadv', '#/costsplit', '#/leaveadv', '#/dailypay', '#/abroad', '#/loans', '#/estabs']], ['نهاية الخدمة', ['#/eos', '#/dues', '#/clearance', '#/eosliab']],
+  ['الحضور والانصراف', ['#/att', '#/attreport', '#/attreview', '#/kiosks', '#/attdevices']], ['الورديات', ['#/roster', '#/autoroster', '#/flexshifts']], ['الإجازات', ['#/leavecal', '#/leavebal', '#/leavepol', '#/leaveplan']],
+  ['الرواتب', ['#/payroll', '#/offcycle', '#/retro', '#/payvar', '#/gosirecon', '#/housingadv', '#/costsplit', '#/leaveadv', '#/dailypay', '#/abroad', '#/loans', '#/estabs', '#/inkind']], ['نهاية الخدمة', ['#/eos', '#/dues', '#/clearance', '#/eosliab']],
   // 0305: one subject, one entry: onboarding with its tasks, the review form with its set-up, the raise matrix inside the salary review
-  ['التهيئة والتجربة', ['#/onboarding', '#/onboardplus', '#/probation']], ['تقييم الأداء', ['#/reviews', '#/myperf', '#/perfsetup', '#/pip', '#/okrs']], ['الزيادات والمكافآت', ['#/salaryreview', '#/merit']],
-  ['المخالفات ولائحة العمل', ['#/penalties', '#/workreg', '#/absence']], ['السلامة المهنية', ['#/safety', '#/safetykpi']], ['التأمين الطبي', ['#/insurance', '#/insfile']], ['لوحة الموارد البشرية والامتثال', ['#/hrdash', '#/compliance', '#/grouphr']], ['مطابقة البنك', ['#/bankrec', '#/bankmatch', '#/bankrules']],
+  ['التهيئة والتجربة', ['#/onboarding', '#/onboardplus', '#/onbprogress', '#/probation']], ['تقييم الأداء', ['#/perfcycle', '#/reviews', '#/myperf', '#/perfsetup', '#/pip', '#/okrs']], ['الزيادات والمكافآت', ['#/salaryreview', '#/merit']],
+  ['المخالفات ولائحة العمل', ['#/penalties', '#/workreg', '#/absence']], ['السلامة المهنية', ['#/safety', '#/safetykpi']], ['التأمين الطبي', ['#/insurance', '#/insfile']], ['لوحة الموارد البشرية والامتثال', ['#/hrdash', '#/compliance', '#/wpsindex', '#/grouphr']], ['مطابقة البنك', ['#/bankrec', '#/bankmatch', '#/bankrules']],
   ['الإقفال', ['#/monthclose', '#/closetasks', '#/subledger', '#/periods']], ['التدريب والتطوير', ['#/training', '#/trainplan', '#/idp', '#/courses', '#/hadaf']],
   // 2026-12-04 (owner's go-ahead): fewer menu links, nothing removed — each group opens its screens as tabs
   // «زائدة» 2026-12-22: my dashboards and my reports one entry; the departments' dashboards, the interactive report and the forecasts another
@@ -2203,19 +2210,20 @@ const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveri
   ['مراكز التكلفة والأبعاد', ['#/costcenters', '#/dims']],
   [m => m.every(i => /فريقي/.test(i.t)) ? 'مواهب فريقي' : 'إدارة المواهب', ['#/competencies', '#/succession', '#/ninebox', '#/careerpaths', '#/payequity']],
   ['التواصل مع الموظفين', ['#/announcements', '#/surveys', '#/pulse', '#/grievances', '#/exitresults']],
-  ['الموظفون والمستندات', ['#/employees', '#/docs', '#/org']],
+  ['الموظفون والمستندات', ['#/employees', '#/docs', '#/org', '#/orgplan']],
   ['الوافدون والتوطين', ['#/nitaqat', '#/expats', '#/govfees', '#/housing', '#/travel']],
   // «زائدة» 2026-12-22 (group A): one entry per subject, its screens as tabs; nothing removed
   ['ملفي', ['#/emp', '#/profile']], ['طلباتي', ['#/requests', '#/myleave']], ['الاعتمادات', ['#/approvals', '#/docappr']], ['الصلاحيات والتفويض', ['#/permissions', '#/delegate']],
-  ['التوظيف', ['#/recruit', '#/candhub', '#/offers', '#/interviews', '#/talentpool', '#/recruitabroad', '#/formeremps']], ['هيكل الوظائف', ['#/positions', '#/grades', '#/jobdesc', '#/jobhistory']],
+  ['التوظيف', ['#/recruit', '#/candhub', '#/offers', '#/interviews', '#/talentpool', '#/referrals', '#/recruitabroad', '#/formeremps']], ['هيكل الوظائف', ['#/positions', '#/grades', '#/jobdesc', '#/jobhistory']],
   ['تخطيط تكلفة العمالة', ['#/workforce', '#/paybudget', '#/otbudget']], ['تقارير الموارد البشرية', ['#/hrreports', '#/hranalytics']],
-  [m => m.some(i => i.h === '#/assets' || i.h === '#/assetops' || i.h === '#/leases') ? 'الأصول والإيجارات' : 'الصيانة', ['#/assets', '#/assetops', '#/leases', '#/maintenance', '#/breakdowns']], ['الموازنات', ['#/budgets', '#/budgetctl', '#/scenarios']], ['العملات', ['#/currencies', '#/fxreval']],
-  ['التسويات الدورية', ['#/prepaid', '#/deferred', '#/leaveprov', '#/eosprov', '#/contractrev', '#/ecl', '#/invwd']], ['الشيكات والعهد', ['#/cheques', '#/petty']], ['الذمم والمقاصة', ['#/netting', '#/vendorrec']], ['الخزينة', ['#/treasury', '#/facilities']], ['الرقابة والتدقيق', ['#/sod', '#/auditpack']], ['الضرائب والزكاة', ['#/tax', '#/books']],
+  [m => m.some(i => i.h === '#/assets' || i.h === '#/assetops' || i.h === '#/leases' || i.h === '#/lessor') ? 'الأصول والإيجارات' : 'الصيانة', ['#/assets', '#/assetops', '#/leases', '#/lessor', '#/maintenance', '#/breakdowns']], ['الموازنات', ['#/budgets', '#/budgetctl', '#/scenarios']], ['العملات', ['#/currencies', '#/fxreval']],
+  ['التسويات الدورية', ['#/prepaid', '#/deferred', '#/leaveprov', '#/eosprov', '#/contractrev', '#/ecl', '#/invwd']], ['الشيكات والعهد', ['#/cheques', '#/petty', '#/cards']], ['القوائم المالية', ['#/fs', '#/segments', '#/eps']], ['الذمم والمقاصة', ['#/netting', '#/vendorrec']], ['الخزينة', ['#/treasury', '#/facilities']], ['الرقابة والتدقيق', ['#/sod', '#/auditpack']], ['الضرائب والزكاة', ['#/tax', '#/books']],
   ['خدمة العملاء', ['#/tickets', '#/webchat', '#/fieldjobs', '#/kb', '#/rma', '#/complaints', '#/csat', '#/csdash', '#/cssetup']], ['الأسعار والعروض', ['#/pricelists', '#/promos', '#/giftcards']],
-  ['التخزين والتجهيز', ['#/bins', '#/picking']], ['التصنيع', ['#/mfg', '#/mfgplan', '#/workcenters']], ['الجودة والتتبع', ['#/quality', '#/holds', '#/trace']],
+  ['التخزين والتجهيز', ['#/bins', '#/picking']], ['التصنيع', ['#/mfg', '#/mfgplan', '#/workcenters', '#/mps']], ['الجودة والتتبع', ['#/quality', '#/holds', '#/trace']],
   // «زائدة» 2026-12-22 (owner's list): one subject, one page with tabs; the old addresses still open
   ['الاشتراكات والفواتير المتكررة', ['#/subscriptions', '#/recurring']], ['الفرص والتسويق', ['#/crm', '#/marketing']], ['المطعم', ['#/tables', '#/kitchen', '#/restsetup']],
-  ['إعادة الطلب', ['#/reorder', '#/itemsup', '#/demand']], ['اعتماد المشتريات', ['#/purchappr', '#/purchmatrix']], ['الموردون', ['#/parties/supplier', '#/supscore', '#/supqual']], ['الإنفاق', ['#/spend', '#/spendx']]];
+  ['إعادة الطلب', ['#/reorder', '#/itemsup', '#/demand', '#/safetystock']], ['تخطيط الطلب والعمليات', ['#/seasons', '#/fcacc', '#/sop', '#/distplan']], ['التحويلات', ['#/transfers', '#/trreq']], ['الاستيراد والشحنات', ['#/shipments', '#/intransit']],
+  ['إعدادات المخزون والمشتريات', ['#/stockset', '#/scmset']], ['اعتماد المشتريات', ['#/purchappr', '#/purchmatrix']], ['الموردون', ['#/parties/supplier', '#/supscore', '#/supqual']], ['الإنفاق', ['#/spend', '#/spendx']]];
 let NAV_TABS = {};   // route → [[route, title], …] of its cycle, as the menu built it for this person
 function navMerge(items) {
   NAV_TABS = {};
@@ -3938,7 +3946,7 @@ async function payrollRun(page, id) {
     : step === 'fin' && has('owner', 'finance') ? `<button class="btn pri" id="sg">${esc(tr('اعتماد المالية'))}</button>`
     : step === 'gm' && has('owner') ? `<button class="btn pri" id="ap">${esc(tr('الاعتماد النهائي وترحيل القيد'))}</button>` : '';
   page.innerHTML = `<div class="head"><div><a href="#/payroll" class="small back">المسيرات</a><h1>مسير ${run.month}/${run.year} ${badge(run.status)}</h1><div class="muted">${esc(arCount(lines.length, 'موظف'))} · الصافي <b class="num">${money(sum('net'))}</b></div>${run.att_from ? `<div class="muted small">${esc(tr('فترة الحضور والغياب والإضافي'))}: <span class="num">${fdate(run.att_from)} – ${fdate(run.att_to)}</span></div>` : ''}</div>
-    <div class="row">${draft && payPrep() ? '<button class="btn" id="re">إعادة الاحتساب</button>' : ''}${draft && payPrep() && !(S.company || {}).att_enabled ? `<button class="btn" id="otf">${esc(tr('إضافة الإضافي المعتمد مسبقا'))}</button>` : ''}${signBtn}${draft && (run.hr_ok_at || run.fin_ok_at) && has('owner', 'admin', 'hr', 'finance') ? `<button class="btn" id="rt">${esc(tr('إرجاع للتعديل'))}</button>` : ''}${run.status === 'approved' && has('owner', 'finance') ? '<button class="btn pri" id="pd">تسجيل الصرف</button>' : ''}<button class="btn" id="prn">${esc(tr('طباعة المسير'))}</button><button class="btn" id="gos">تقرير التأمينات</button>${run.status !== 'draft' ? '<button class="btn" id="wps">ملف حماية الأجور</button>' : ''}${run.status !== 'draft' ? `<button class="btn" id="bkf">${esc(tr('ملف البنك'))}</button>` : ''}</div></div>
+    <div class="row">${draft && payPrep() ? '<button class="btn" id="re">إعادة الاحتساب</button>' : ''}${draft && payPrep() && !(S.company || {}).att_enabled ? `<button class="btn" id="otf">${esc(tr('إضافة الإضافي المعتمد مسبقا'))}</button>` : ''}${signBtn}${draft && (run.hr_ok_at || run.fin_ok_at) && has('owner', 'admin', 'hr', 'finance') ? `<button class="btn" id="rt">${esc(tr('إرجاع للتعديل'))}</button>` : ''}${run.status === 'approved' && has('owner', 'finance') ? '<button class="btn pri" id="pd">تسجيل الصرف</button>' : ''}<button class="btn" id="prn">${esc(tr('طباعة المسير'))}</button><button class="btn" id="gos">تقرير التأمينات</button>${run.status !== 'draft' ? '<button class="btn" id="wps">ملف حماية الأجور</button>' : ''}${run.status !== 'draft' ? `<button class="btn" id="bkf">${esc(tr('ملف البنك'))}</button>` : ''}${run.status !== 'draft' && (has('owner', 'admin', 'hr', 'finance') || hrCan('hr_pay')) ? `<a class="btn" href="#/payslipmail/${run.id}">${esc(tr('إرسال القسائم بالبريد'))}</a>` : ''}</div></div>
     ${paySteps(run)}${draft && run.return_note ? `<div class="note">${esc(tr('أُعيد المسير للتعديل'))}: ${esc(run.return_note)}</div>` : ''}
     ${tbl([{ t: 'الموظف', h: l => esc((em[l.employee_id] || {}).full_name || '') + (l.paid_days != null && l.paid_days < 30 ? ` <span class="badge" title="${esc(tr('جزء من الشهر'))}">${l.paid_days}/30</span>` : '') }, { t: 'الإجمالي', r: 1, h: l => money(l.gross) }, ...(hasArr ? [{ t: 'مستحقات الشهر السابق', r: 1, h: l => n0(l.arrears) ? money(l.arrears) + ` <span class="muted small num">(${l.arrears_days})</span>` : '—' }] : []), { t: 'إضافي', r: 1, h: l => money(l.overtime) }, { t: 'مكافأة', r: 1, h: l => money(l.bonus) },
       { t: 'التأمينات', r: 1, h: l => money(l.gosi) }, { t: 'بدون أجر', r: 1, h: l => money(l.absence) }, { t: 'غياب وتأخير', r: 1, h: l => money(n0(l.att_absence) + n0(l.late_deduction)) }, { t: 'مرضية', r: 1, h: l => money(l.sick_deduction) }, { t: 'غرامات وجزاءات', r: 1, h: l => money(n0(l.deductions) + n0(l.penalty_fine)) }, { t: 'تلفيات', r: 1, h: l => money(l.damages) }, { t: 'سلفة', r: 1, h: l => money(l.advance) }, ...(hasLv ? [{ t: 'أجر إجازة مقدم', r: 1, h: l => money(l.leave_paid) }] : []), ...(hasHa ? [{ t: 'سكن مقدم', r: 1, h: l => money(l.housing_paid) }] : []), ...(hasCy ? [{ t: 'مستحق من الشهر السابق', r: 1, h: l => money(l.carry_in) + (n0(l.carry_out) ? ` <span class="badge" title="${esc(tr('يُحسم في المسير التالي'))}">+${money(l.carry_out)}</span>` : '') }] : []), { t: 'الصافي', r: 1, h: l => '<b>' + money(l.net) + '</b>' }],
@@ -5821,6 +5829,7 @@ function bindClock(page) {
     catch (e) { pos = null; }
     try {
       const r = await db.rpc('clock', Object.assign(pos ? { p_company: S.cid, p_lat: +pos.coords.latitude.toFixed(6), p_lng: +pos.coords.longitude.toFixed(6), p_acc: Math.round(pos.coords.accuracy) } : { p_company: S.cid }, { p_device: attDevice() }, photo ? { p_photo: photo } : {}));
+      if (typeof attDevReport === 'function') attDevReport(pos, photo);   // 0319: the device's own signs (stale or round fix, face count)
       toast(r.action === 'in' ? 'سُجّل حضورك ' + hm(r.at) + (r.late_min ? '، تأخير ' + mins(r.late_min) : '') : 'سُجّل انصرافك ' + hm(r.at));
       route();
     } catch (e) { if (typeof netErr === 'function' && netErr(e) && await offClock(pos, photo)) return; showErr($('#clkerr', page), e); }
@@ -8049,13 +8058,14 @@ async function dashSection(box, k, title) {
 // which dashboards a person sees: the owner and admins all of them; otherwise the section they manage
 function dashKeys() {
   const br = S.nBranches > 0 ? ['branches'] : [];   // shown once the company has branches
-  const gr = S.group && has('owner', 'admin', 'finance') ? ['group'] : [];   // the group's owner (0141)
+  const gr = S.group && (S.group.reader || has('owner', 'admin', 'finance')) ? ['group'] : [];   // the group's owner (0141), or its accountant (0320)
   if (has('owner', 'admin')) return ['exec', ...gr, ...br, 'finance', 'sales', 'supply', 'hr', 'departments'];
   const k = [];
   if (has('hr')) k.push('hr');
   if (has('finance', 'accountant')) k.push(...gr, 'finance', ...br);   // each department its own dashboard (0193)
   if (navCan('sales')) k.push('sales');
   if (navCan('purch') || navCan('stock')) k.push('supply');
+  if (gr.length && !k.includes('group')) k.push('group');   // 0320: the group accountant in any role
   return k;
 }
 // the home page shows the dashboard of one's own section (the overview for the owner)
@@ -8242,6 +8252,7 @@ async function dashGroup(box, title) {
     <div class="muted small" style="margin-bottom:6px"><b data-nt>${esc(g.name)}</b> · ${v === 'bs' || v === 'tb' ? esc(tr('حتى تاريخ')) + ' ' + fdate(to) : fdate(from) + ' – ' + fdate(to)}</div>
     <div id="gbody">${body}</div>
     <p class="note small">${esc(tr('القوائم تجمع دفاتر شركات المجموعة حسب رمز الحساب، وتُستبعد المعاملات بين شركاتها (الإيراد مقابل التكلفة، والذمم المدينة مقابل الدائنة) دون أن تتغير دفاتر أي شركة. ويُستبعد الربح غير المحقق في بضاعة لم تُبع بعد خارج المجموعة من تبويبه. والأصول الثابتة المبيعة بين الشركات من تبويبها.'))}</p>`;
+  if (g.reader) { $$('#gbody button', box).forEach(b => b.remove()); $('#gbody', box).insertAdjacentHTML('afterbegin', `<p class="small muted">${esc(tr('أنت محاسب المجموعة: تقرأ تقاريرها ولا تغيّر إعداداتها.'))}</p>`); }   // 0320: read only
   if ($('#glk', box)) $('#glk', box).onclick = () => busy($('#glk', box), async () => { const n = await db.rpc('group_link_parties', { p_group: g.id }); toast(n ? tr('تم الربط') + ': ' + n : tr('الشركات مرتبطة بالفعل')); });
   if ($('#gun', box)) $('#gun', box).onclick = () => { const f0 = modal(tr('مخزون متبقٍ من شركة شقيقة'), `<div class="fg">${field('التاريخ (نهاية الفترة)', inp('d', to, 'type="date" required'))}
         ${field('البائع', `<select name="s">${cos.map(c => opt(c.id, c.name, '')).join('')}</select>`)}${field('المشتري (الذي ما زالت البضاعة عنده)', `<select name="b">${cos.map(c => opt(c.id, c.name, (cos[1] || {}).id)).join('')}</select>`)}
@@ -8880,7 +8891,7 @@ async function docView(page, key, id) {
       { foot: `<td colspan="4">الإجمالي قبل الضريبة / الضريبة / الإجمالي</td><td class="r num">${money(doc.subtotal)} / ${money(doc.vat)} / <b>${money(doc.total)}</b></td>` })}
     ${fxTxt}<p>المسدد والمرتجع: <b class="num">${money(paid)}</b> · ${rem < -0.001 ? 'رصيد دائن للطرف: <b class="num ok">' + money(-rem) + '</b>' : 'المتبقي: <b class="num">' + money(rem) + '</b>'} · الاستحقاق ${fdate(doc.due_date)}</p>${doc.note ? `<p class="muted">${esc(doc.note)}</p>` : ''}</div>
     ${pays.length ? '<h2>السندات</h2>' + tbl([{ t: 'الرقم', h: p => `<span class="num">${esc(p.no)}</span>` }, { t: 'التاريخ', h: p => fdate(p.date) }, { t: 'المبلغ', r: 1, h: p => money(p.amount) }], pays) : ''}
-    ${cns.length ? '<div style="height:12px"></div><h2>الإشعارات</h2>' + tbl([{ t: 'الرقم', h: c => `<span class="num">${esc(c.no)}</span>` }, { t: 'التاريخ', h: c => fdate(c.date) }, { t: 'السبب', k: 'reason' }, { t: 'المبلغ', r: 1, h: c => money(c.total) }, ...(Object.keys(zm).length ? [{ t: 'زاتكا', h: c => zm[c.id] ? zatcaBadge(zm[c.id].status) : '—' }] : []), ...(key === 'sales' ? [{ t: '', h: c => `<button class="btn sm" data-cnp="${c.id}">طباعة</button>` }] : [])], cns) : ''}`;
+    ${cns.length ? '<div style="height:12px"></div><h2>الإشعارات</h2>' + tbl([{ t: 'الرقم', h: c => `<span class="num">${esc(c.no)}</span>` }, { t: 'التاريخ', h: c => fdate(c.date) }, { t: 'السبب', k: 'reason' }, { t: 'المبلغ', r: 1, h: c => money(c.total) }, ...(Object.keys(zm).length ? [{ t: 'زاتكا', h: c => zm[c.id] ? zatcaBadge(zm[c.id].status) : '—' }] : []), ...(key === 'sales' ? [{ t: '', h: c => `<button class="btn sm" data-cnp="${c.id}">طباعة</button>${zm[c.id] && ['cleared', 'reported', 'warning'].includes(zm[c.id].status) ? ` <button class="btn sm" data-cnx="${c.id}">XML</button>` : ''}` }] : [])], cns) : ''}`;
   if (cnReqs.length) $('#dcard', page).insertAdjacentHTML('afterend', `<div class="card" style="margin-top:12px"><h2>${esc(tr('طلبات المرتجع'))}</h2>${tbl([{ t: 'الرقم', h: r => `<a href="#/docappr?t=${r.maker === S.session.user.id ? 'mine' : 'log'}" class="num">${esc(r.no)}</a>` }, { t: 'التاريخ', h: r => `<span class="num">${esc(String(r.created_at).slice(0, 10))}</span>` },
     { t: 'طلبه', h: r => esc(r.maker_name || '') }, { t: 'المبلغ', r: 1, h: r => money(r.amount) }, { t: 'الحالة', h: r => typeof apBadge === 'function' ? apBadge(r) : esc(r.status) }], cnReqs, {})}
     <p class="muted small">${esc(tr('بعد اعتماد الطلب يصدر الإشعار الدائن من «مسارات الاعتماد» ← «طلباتي».'))}</p></div>`);
@@ -8890,6 +8901,7 @@ async function docView(page, key, id) {
   if ($('#dprint', page)) $('#dprint', page).onclick = () => { const w = document.createElement('div'); w.innerHTML = invoiceSheet({ key, doc, lines, party, im, am, paid, ref, held }); printWith(w.firstElementChild, '@page{size:A4 portrait;margin:12mm}'); };
   page.querySelectorAll('[data-cnp]').forEach(bt => bt.onclick = async e => { e.stopPropagation(); const cn = cns.find(c => c.id === bt.dataset.cnp), cl = await db.get('credit_note_lines', { note_id: 'eq.' + cn.id, order: 'id' }); const w = document.createElement('div'); w.innerHTML = invoiceSheet({ key, doc, lines: cl, party, im, am, cn, held: zatcaHeld(zm[cn.id]) }); printWith(w.firstElementChild, '@page{size:A4 portrait;margin:12mm}'); });
   if ($('#zrs', page)) $('#zrs', page).onclick = () => { zatcaKick(); toast(tr('جاري الإرسال إلى زاتكا…')); setTimeout(route, 6000); };
+  page.querySelectorAll('[data-cnx]').forEach(bt => bt.onclick = e => { e.stopPropagation(); const cn = cns.find(c => c.id === bt.dataset.cnx); busy(bt, () => zatcaXmlSave(cn.id, cn.no).catch(er => toast(er.message))); });   // 0320: the credit note's cleared or reported XML
   if ($('#zxml', page)) $('#zxml', page).onclick = () => busy($('#zxml', page), () => zatcaXmlSave(id, doc.no).catch(e => toast(e.message)));
   if ($('#dn', page)) $('#dn', page).onclick = () => debitNoteForm(doc, items);
   if (typeof taxDocHook === 'function') taxDocHook(page, key, doc, lines, !!zm[id]);   // 0283: tax treatment, advances, bad-debt relief
@@ -9366,6 +9378,7 @@ async function soView(page, kind, id) {
   if (invs.length) bindRows(tbs[dns.length ? 1 : 0].parentElement, invs, v => location.hash = '#/sales/' + v.id);
   if (kind === 'order' && open && leftDel && can('sales')) { const cp = document.createElement('div'); $('.head', page).after(cp); creditPanel(cp, doc.party_id, 0); }   // 0310: before delivery
   if (kind === 'order' && can('sales') && typeof docAddress === 'function') { const ad = document.createElement('div'); $('.head', page).after(ad); docAddress(ad, 'order', id, open || leftDel); }   // 0308
+  if (kind === 'order' && typeof soSupplyNew === 'function') soSupplyNew(page, doc, lines, open).catch(() => {});   // 0321: Incoterms, purchases for this order, drop shipping
   const on = (s, fn) => { const b = $(s, page); if (b) b.onclick = fn; };
   if ($('#ssend', page)) $('#ssend', page).onclick = () => sendDocDialog({ kind: kind === 'quote' ? 'quote' : 'order', title: tr(kind === 'quote' ? 'عرض سعر' : 'أمر بيع'), no: doc.no, party, total: n0(doc.total), due: kind === 'quote' ? doc.valid_until : null, printBtn: $('#sprint', page) });
   on('#sprint', () => { const w = document.createElement('div'); w.innerHTML = salesSheet({ kind, doc, lines, party, im: L.im }); printWith(w.firstElementChild, '@page{size:A4 portrait;margin:12mm}'); });
@@ -9610,6 +9623,7 @@ async function poView(page, id) {
   if (grns.length) bindRows($('#tgr', page), grns, n => location.hash = '#/receipts/' + n.id);
   if (bills.length) bindRows($('#tbl', page), bills, v => location.hash = '#/purchases/' + v.id);
   if (typeof poExtra === 'function') poExtra(page, doc, lines, L).catch(() => {});   // 0288: change orders, versions, supplier confirmation, approval steps, returns
+  if (typeof poSupplyNew === 'function') poSupplyNew(page, doc, lines, L).catch(() => {});   // 0321: Incoterms, the sales order bought for, drop shipping
   const on = (s, fn) => { const b = $(s, page); if (b) b.onclick = fn; };
   on('#psend', () => sendDocDialog({ kind: 'po', title: tr('أمر شراء'), no: doc.no, party, total: doc.currency ? null : n0(doc.total), due: doc.expected_date, printBtn: $('#pprint', page) }));
   on('#pprint', () => { const w = document.createElement('div'); w.innerHTML = poSheet({ kind: 'po', doc, lines, party, L }); printWith(w.firstElementChild, '@page{size:A4 portrait;margin:12mm}'); });
@@ -9968,6 +9982,7 @@ async function countView(page, id) {
         ${rev ? `<td class="r num ${l.counted == null ? '' : n0(l.counted) < n0(l.system_qty) ? 'bad' : n0(l.counted) > n0(l.system_qty) ? 'ok' : ''}">${l.counted == null ? '—' : qtyTxt(n0(l.counted) - n0(l.system_qty))}</td><td>${adj8 && l.counted != null ? `<input type="checkbox" data-rc="${l.id}" style="width:auto" aria-label="${esc(tr('إعادة العد'))}">` : ''}</td>` : c.status === 'posted' ? `<td class="r num ${n0(l.diff) < 0 ? 'bad' : n0(l.diff) > 0 ? 'ok' : ''}">${l.diff == null ? '—' : qtyTxt(l.diff)}</td><td class="r num">${l.value == null ? '—' : money(l.value)}</td>`
           : `<td>${(im[l.item_id] || {}).track_expiry && draft ? `<input data-b placeholder="${esc(tr('الدفعة'))}" value="${esc(l.batch || '')}" style="width:110px"> <input data-x type="date" value="${l.expiry || ''}" style="width:150px">` : ''}</td>`}</tr>`).join('')}</tbody></table></div>
       <p class="muted small">${esc(tr('اترك المعدود فارغا للأصناف التي لم تُعد؛ لا تتغير. «في النظام» هو الرصيد لحظة فتح الجرد (أو لحظة إضافة الصنف إليه)، والفرق = المعدود ناقص هذا الرصيد؛ ما يُباع أو يُصرف أو يُستلم بعده يبقى كما هو، فلا حاجة لإيقاف المستودع.'))}</p></div>`;
+  if (typeof countApprBox === 'function' && ['draft', 'counted'].includes(c.status)) countApprBox(page, c).catch(() => {});   // 0321: differences above the company's limit
   const collect = () => $$('tr[data-l]', page).map(tr => ({ id: +tr.dataset.l, counted: $('[data-c]', tr).value, batch: $('[data-b]', tr) ? $('[data-b]', tr).value : null, expiry: $('[data-x]', tr) ? $('[data-x]', tr).value : null }));
   const on = (s, fn) => { const b = $(s, page); if (b) b.onclick = fn; };
   // scanning: each scan adds one piece (or a carton's worth when its unit barcode is scanned) to the counted quantity
@@ -16051,6 +16066,7 @@ async function groupCard(el) {
       { t: 'الاشتراك', h: c => `<span class="badge ${st(c)[1]}">${esc(tr(st(c)[0]))}</span>` },
       { t: '', h: c => c.id === S.cid ? '' : `${c.member ? `<button type="button" class="btn sm" data-gop="${c.id}">${esc(tr('فتح'))}</button> ` : ''}<button type="button" class="btn sm" data-grm="${c.id}">${esc(tr('إخراج من المجموعة'))}</button>` }], g.companies, {})}
     <p class="muted small">${esc(tr('القوائم الموحدة للمجموعة واستبعاد المعاملات بين شركاتها:'))} <a href="#/dash/group">${esc(tr('تقارير المجموعة'))}</a></p>`;
+  if (typeof grpReadersCard === 'function') grpReadersCard(el, g);   // 0320: the group accountant (read only)
   $('#grn', el).onclick = () => modal(tr('اسم المجموعة'), `<div class="fg">${field('الاسم', inp('name', g.name, 'required maxlength="120"'))}</div>`, {
     onOk: async f => { await db.rpc('group_rename', { p_group: g.id, p_name: f.name }); await loadContext(); shell(); route(); } });
   $$('[data-gop]', el).forEach(b => b.onclick = () => switchCompany(b.dataset.gop, '#/settings'));
@@ -24988,6 +25004,142 @@ VIEWS['#/stockfig'] = lazyView('v_supplyv', '#/stockfig');
 VIEWS['#/mfgplan'] = lazyView('v_supplyv', '#/mfgplan');
 VIEWS['#/breakdowns'] = lazyView('v_supplyv', '#/breakdowns');
 
+/* ===== 0321: supply planning figures — pure, no screen code (tests: node app/tests/supplypure_test.js) =====
+   safety() / rop(): safety stock = z × √(L × σd² ÷ 30.4 + (d ÷ 30.4)² × σL²), reorder level = d ÷ 30.4 × L + safety stock,
+     d and σd per month, L and σL in days — the same as ss_calc in 0321_supply_new_a.sql.
+   wape(): the weighted error Σ|actual − forecast| ÷ Σ actual and the bias Σ(forecast − actual) ÷ Σ actual, in %.
+   share(): the central warehouse's free stock shared over the branches' needs in proportion when it is short (rounded down).
+   seasons(): Ramadan, Eid al-Fitr (1–4 Shawwal) and Eid al-Adha (9–13 Dhu al-Hijjah) between two dates by the Umm al-Qura
+     calendar the browser knows (Intl); the sighting can move a day, so the planner checks and adjusts them.
+   INCOTERMS: the eleven rules of Incoterms 2020 (ICC); the default moment the goods become the company's is a company's
+     choice on each shipment (the rules set costs and risk, the contract sets ownership). */
+const SCM = (() => {
+  const Z = { 80: 0.8416, 85: 1.0364, 90: 1.2816, 95: 1.6449, 97.5: 1.96, 98: 2.0537, 99: 2.3263, 99.5: 2.5758, 99.9: 3.0902 };
+  const LEVELS = Object.keys(Z).map(Number).sort((a, b) => a - b);
+  const r6 = x => Math.round(x * 1e6) / 1e6;
+  const safety = (z, avgM, sdM, lead, leadSd) => Math.ceil(r6(z * Math.sqrt(Math.max(+lead || 0, 0) * Math.pow(+sdM || 0, 2) / 30.4 + Math.pow((+avgM || 0) / 30.4, 2) * Math.pow(+leadSd || 0, 2))));
+  const rop = (avgM, lead, ss) => Math.ceil(r6((+avgM || 0) / 30.4 * (+lead || 0) + (+ss || 0)));
+  const r1 = x => Math.round(x * 10) / 10;
+  function wape(rows) {
+    let a = 0, e = 0, b = 0;
+    rows.forEach(r => { a += +r.a || 0; e += Math.abs((+r.a || 0) - (+r.f || 0)); b += (+r.f || 0) - (+r.a || 0); });
+    return a > 0 ? { wape: r1(100 * e / a), bias: r1(100 * b / a) } : { wape: null, bias: null };
+  }
+  function share(needs, free) {
+    const tot = needs.reduce((s, n) => s + n, 0);
+    return tot <= free ? needs.slice() : needs.map(n => tot > 0 ? Math.floor(n * free / tot) : 0);
+  }
+  const INCOTERMS = [['EXW', 'تسليم أرض المصنع'], ['FCA', 'التسليم للناقل'], ['FAS', 'التسليم بجانب السفينة'], ['FOB', 'التسليم على ظهر السفينة'],
+    ['CFR', 'الكلفة والشحن'], ['CIF', 'الكلفة والتأمين والشحن'], ['CPT', 'أجرة النقل مدفوعة إلى'], ['CIP', 'أجرة النقل والتأمين مدفوعة إلى'],
+    ['DAP', 'التسليم في المكان'], ['DPU', 'التسليم في المكان بعد التفريغ'], ['DDP', 'التسليم مع دفع الرسوم']];
+  const ownAt = code => /^D/.test(code || '') ? 'delivery' : 'ship';
+  const iso = d => d.toISOString().slice(0, 10);
+  let FMT = null;
+  function hijri(d) {   // {y, m, d} of a UTC date, or null when the browser has no Umm al-Qura calendar
+    try { FMT = FMT || new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { timeZone: 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' });
+      if (!/umalqura/.test(FMT.resolvedOptions().calendar)) return null;
+      const p = {}; FMT.formatToParts(d).forEach(x => { p[x.type] = x.value; }); return { y: +p.year, m: +p.month, d: +p.day }; } catch (e) { return null; }
+  }
+  function seasons(fromIso, toIso) {
+    const out = [], a = new Date(fromIso + 'T12:00:00Z'), b = new Date(toIso + 'T12:00:00Z'), open = {};
+    const kindOf = h => h.m === 9 ? 'ramadan' : h.m === 10 && h.d <= 4 ? 'eid_fitr' : h.m === 12 && h.d >= 9 && h.d <= 13 ? 'eid_adha' : null;
+    const NAME = { ramadan: 'رمضان', eid_fitr: 'عيد الفطر', eid_adha: 'عيد الأضحى' };
+    for (let d = new Date(a), n = 0; d <= b && n < 4000; d.setUTCDate(d.getUTCDate() + 1), n++) {
+      const h = hijri(d); if (!h) return null;
+      const k = kindOf(h);
+      Object.keys(open).forEach(x => { if (x !== k) { out.push(open[x]); delete open[x]; } });
+      if (k) { if (open[k]) open[k].ends = iso(d); else open[k] = { kind: k, name: NAME[k] + ' ' + h.y, starts: iso(d), ends: iso(d) }; }
+    }
+    Object.keys(open).forEach(x => out.push(open[x]));
+    return out;
+  }
+  return { Z, LEVELS, safety, rop, wape, share, INCOTERMS, ownAt, hijri, seasons };
+})();
+if (typeof module !== 'undefined') module.exports = SCM;
+
+'use strict';
+/* ===== 0321: supply chain group A — the parts shown inside existing pages: Incoterms, purchasing for a sales order and drop
+   shipping on the purchase and sales orders, and the approval of count differences above the company's limit. The screens
+   themselves are in supplynv.js (loaded on their first visit); the figures in supplypure.js. ===== */
+const SN_INC = () => SCM.INCOTERMS.map(([c, t]) => [c, c + ' · ' + tr(t)]);
+const snIncTxt = (c, place) => c ? `<b class="num">${esc(c)}</b> ${esc(tr((SCM.INCOTERMS.find(x => x[0] === c) || [])[1] || ''))}${place ? ' · <span data-nt>' + esc(place) + '</span>' : ''}` : `<span class="muted">${esc(tr('غير محدد'))}</span>`;
+function snIncDlg(kind, id, cur, place) {
+  modal(tr('شرط التسليم الدولي (Incoterms 2020)'), `<div class="fg">${field('الشرط', `<select name="c"><option value="">—</option>${SN_INC().map(([c, t]) => opt(c, t, cur || '')).join('')}</select>`)}${field('المكان المسمى (ميناء أو مدينة)', inp('p', place || '', 'maxlength="120"'))}</div>
+    <p class="small muted">${esc(tr('الشرط يحدد من يتحمل تكلفة النقل والتأمين ومتى تنتقل المخاطر، حسب قواعد غرفة التجارة الدولية. انتقال الملكية يحدده عقدكم.'))}</p>`,
+    { onOk: async f => { await db.rpc('incoterm_set', { p_kind: kind, p_id: id, p_code: f.c || null, p_place: f.p || null }); toast(tr('تم الحفظ')); route(); } });
+}
+// the purchase order: its Incoterm, the sales order it was bought for, drop shipping and the supplier's delivery to the customer
+async function poSupplyNew(page, doc, lines, L) {
+  const links = await db.rpc('so_links', { p_kind: 'po', p_id: doc.id }).catch(() => []);
+  const open = doc.status === 'open', card = document.createElement('div'); card.className = 'card';
+  const left = lines.filter(l => l.so_line_id && n0(l.qty) > n0(l.received));
+  card.innerHTML = `<h2>${esc(tr('التسليم والارتباط بالمبيعات'))}</h2><dl class="kv"><dt>${esc(tr('شرط التسليم الدولي'))}</dt><dd>${snIncTxt(doc.incoterm, doc.incoterm_place)} ${can('purch') && doc.status !== 'cancelled' ? `<button type="button" class="btn sm" id="sninc">${esc(tr('تعديل'))}</button>` : ''}</dd>
+    ${doc.sales_order_id ? `<dt>${esc(tr('أمر البيع'))}</dt><dd><a href="#/orders/${doc.sales_order_id}" class="num">${esc((links[0] || {}).so_no || tr('فتح'))}</a> ${doc.dropship ? bdg('شحن مباشر للعميل', 'info') : bdg('شراء لأمر بيع')}</dd>` : ''}
+    ${doc.dropship && doc.ship_to ? `<dt>${esc(tr('يُسلَّم إلى'))}</dt><dd data-nt>${esc(doc.ship_to.text || doc.ship_to.label || '')}${doc.ship_to.phone ? ' · <span class="num">' + esc(doc.ship_to.phone) + '</span>' : ''}</dd>` : ''}</dl>
+    ${doc.dropship && open && left.length && can('purch') ? `<button type="button" class="btn pri" id="sndd">${esc(tr('تأكيد تسليم المورد للعميل'))}</button> <span class="small muted">${esc(tr('يسجَّل الاستلام والتسليم معا، وتخرج البضاعة من المخزون عند الفاتورة.'))}</span>` : ''}`;
+  page.appendChild(card);
+  const b = $('#sninc', card); if (b) b.onclick = () => snIncDlg('po', doc.id, doc.incoterm, doc.incoterm_place);
+  const d = $('#sndd', card); if (d) d.onclick = () => {
+    const m = modal(tr('تأكيد تسليم المورد للعميل'), `<div class="tw"><table><thead><tr><th>${esc(tr('البند'))}</th><th class="r">${esc(tr('المتبقي'))}</th><th class="r">${esc(tr('سُلّم للعميل'))}</th></tr></thead><tbody>
+      ${left.map(l => `<tr><td data-nt>${esc(typeof poLineName === 'function' ? poLineName(L, l) : l.description || '')}</td><td class="r num">${+l.qty - +l.received}</td><td class="r"><input type="number" min="0" max="${+l.qty - +l.received}" step="0.001" value="${+l.qty - +l.received}" data-ddq="${l.id}" style="width:90px" aria-label="${esc(tr('سُلّم للعميل'))}"></td></tr>`).join('')}</tbody></table></div>
+      <div class="fg">${field('تاريخ التسليم', `<input type="date" name="d" value="${today()}" max="${today()}">`)}${field('مستند المورد (رقم إشعار التسليم)', inp('sd', '', 'maxlength="60"'))}${field('استلمه لدى العميل', inp('rb', '', 'maxlength="120"'), 'wide')}</div>`,
+      { ok: 'تأكيد', onOk: async f => { const ls = left.map(l => ({ line: l.id, qty: +$(`[data-ddq="${l.id}"]`, m).value || 0 })).filter(x => x.qty > 0); if (!ls.length) throw new Error(tr('أدخل الكمية التي سلّمها المورد'));
+        await db.rpc('dropship_deliver', { p_po: doc.id, p_doc: { date: f.d, supplier_doc: f.sd, received_by: f.rb, lines: ls } }); toast(tr('سُجّل الاستلام والتسليم')); route(); } });
+  };
+}
+// the sales order: its Incoterm, what was bought for it, and «buy for this order» (normal or drop shipped)
+async function soSupplyNew(page, doc, lines, open) {
+  const links = await db.rpc('so_links', { p_kind: 'so', p_id: doc.id }).catch(() => []);
+  const card = document.createElement('div'); card.className = 'card';
+  card.innerHTML = `<h2>${esc(tr('التسليم والمشتريات المرتبطة'))}</h2><dl class="kv"><dt>${esc(tr('شرط التسليم الدولي'))}</dt><dd>${snIncTxt(doc.incoterm, doc.incoterm_place)} ${can('sales') && doc.status !== 'cancelled' ? `<button type="button" class="btn sm" id="sninc">${esc(tr('تعديل'))}</button>` : ''}</dd></dl>
+    ${links.length ? tbl([{ t: 'أمر الشراء', h: x => `<a class="num" href="#/porders/${x.po}">${esc(x.po_no)}</a> ${x.dropship ? bdg('شحن مباشر', 'info') : ''}` }, { t: 'الصنف', h: x => `<span data-nt>${esc(x.item)}</span>` }, { t: 'المورد', h: x => x.supplier ? `<span data-nt>${esc(x.supplier)}</span>` : '—' },
+      { t: 'المطلوب', r: 1, h: x => `<span class="num">${+x.qty}</span>` }, { t: 'المستلم', r: 1, h: x => `<span class="num">${+x.received}</span>` }], links, { search: false }) : ''}
+    ${open && can('purch') && lines.some(l => l.item_id && n0(l.qty) > n0(l.delivered)) ? `<button type="button" class="btn" id="snbuy">${esc(tr('شراء لهذا الأمر'))}</button>` : ''}`;
+  page.appendChild(card);
+  const b = $('#sninc', card); if (b) b.onclick = () => snIncDlg('so', doc.id, doc.incoterm, doc.incoterm_place);
+  const y = $('#snbuy', card); if (y) y.onclick = () => snBuyDlg(doc.id);
+}
+async function snBuyDlg(soId) {
+  const [rows, sups] = await Promise.all([db.rpc('so_buy_list', { p_company: S.cid }), db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.supplier', select: 'id,name', order: 'name' })]);
+  const mine = rows.filter(r => r.order === soId);
+  if (!mine.length) return toast(tr('كل بنود الأمر مغطاة بأوامر شراء مفتوحة'));
+  const d = modal(tr('شراء لأمر البيع'), `<div class="fg">${field('المورد', `<select name="s" required><option value="">—</option>${sups.map(p => opt(p.id, p.name, mine[0].supplier || '')).join('')}</select>`)}${field('التوريد المتوقع', '<input type="date" name="ex">')}
+      <label class="row small wide" style="gap:6px"><input type="checkbox" name="ds" style="width:auto"> ${esc(tr('شحن مباشر: يسلّم المورد البضاعة إلى عنوان العميل في أمر البيع'))}</label></div>
+    <div class="tw"><table><thead><tr><th>${esc(tr('الصنف'))}</th><th class="r">${esc(tr('غير مغطى'))}</th><th class="r">${esc(tr('المتوفر'))}</th><th class="r">${esc(tr('الكمية'))}</th><th class="r">${esc(tr('السعر'))}</th></tr></thead><tbody>
+    ${mine.map(r => { const need = +r.open - +r.pegged; return `<tr><td><span class="num">${esc(r.code)}</span> <span data-nt>${esc(r.name)}</span></td><td class="r num">${need}</td><td class="r num">${r.free == null ? '—' : +r.free}</td>
+      <td class="r"><input type="number" min="0" max="${need}" step="0.001" value="${r.free == null ? need : Math.max(need - +r.free, 0)}" data-bq="${r.line}" style="width:80px" aria-label="${esc(tr('الكمية'))}"></td><td class="r"><input type="number" min="0" step="0.01" value="${r.price == null ? '' : +r.price}" data-bp="${r.line}" style="width:90px" aria-label="${esc(tr('السعر'))}"></td></tr>`; }).join('')}</tbody></table></div>`, {
+    ok: 'إنشاء أمر الشراء', onOk: async f => { if (!f.s) throw new Error(tr('اختر المورد'));
+      const ls = mine.map(r => ({ line: r.line, qty: +$(`[data-bq="${r.line}"]`, d).value || 0, price: +$(`[data-bp="${r.line}"]`, d).value || 0 })).filter(x => x.qty > 0); if (!ls.length) throw new Error(tr('أدخل كمية لبند واحد على الأقل'));
+      const id = await db.rpc('so_purchase', { p_order: soId, p_doc: { supplier: f.s, dropship: !!f.ds, expected: f.ex || null, lines: ls } }); toast(tr('أُنشئ أمر الشراء')); location.hash = '#/porders/' + id; } });
+}
+// a count: its differences against the company's limits, and the approval by a manager who did not count
+async function countApprBox(page, c) {
+  if (!can('stockadj') && !has('owner', 'admin', 'finance')) return;
+  let v; try { v = await db.rpc('count_variance', { p_id: c.id }); } catch (e) { return; }
+  if (!v.needs && !v.appr_at) return;
+  const box = document.createElement('div'); box.className = 'card';
+  box.innerHTML = `<div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><b>${esc(tr('اعتماد فروقات الجرد'))}</b>
+    <span class="small">${esc(tr('قيمة الفروقات التقديرية'))}: <b>${money(v.total)}</b>${+v.limit_total ? ' · ' + esc(tr('الحد')) + ' ' + money(v.limit_total) : ''}${+v.limit_line ? ' · ' + esc(tr('حد الصنف')) + ' ' + money(v.limit_line) : ''}</span>
+    ${v.approved ? bdg('معتمدة', 'ok') + ` <span class="small muted">${esc(v.appr_by || '')} · ${fdate(v.appr_at)} · <span data-nt>${esc(v.appr_note || '')}</span></span>` : v.stale ? bdg('تغيّر العد بعد الاعتماد', 'bad') : bdg('تحتاج اعتمادا قبل الترحيل', 'wait')}
+    ${!v.approved && has('owner', 'admin', 'finance') ? `<button type="button" class="btn pri sm" id="snca">${esc(tr('اعتماد الفروقات'))}</button>` : ''}</div>`;
+  const h = $('.head', page); if (h) h.after(box); else page.prepend(box);
+  const b = $('#snca', box); if (b) b.onclick = () => modal(tr('اعتماد فروقات الجرد'), `${tbl([{ t: 'الصنف', h: l => `<span class="num">${esc(l.code)}</span> <span data-nt>${esc(l.name)}</span>` }, { t: 'الفرق', r: 1, h: l => `<span class="num ${+l.diff < 0 ? 'bad' : 'ok'}">${+l.diff}</span>` }, { t: 'القيمة', r: 1, h: l => money(l.value) }], v.lines, { search: false })}
+    ${field('سبب الفروقات وملاحظة الاعتماد', '<textarea name="n" rows="2" maxlength="500" required></textarea>', 'wide')}<p class="small muted">${esc(tr('يعتمد الفروقات شخص لم يفتح الجرد ولم يشارك في العد. أي تعديل على العد بعد الاعتماد يلغيه.'))}</p>`,
+    { ok: 'اعتماد', onOk: async f => { await db.rpc('count_approve', { p_id: c.id, p_note: f.n }); toast(tr('اعتُمدت الفروقات')); route(); } });
+}
+
+VIEWS['#/seasons'] = lazyView('v_supplynv', '#/seasons');
+VIEWS['#/fcacc'] = lazyView('v_supplynv', '#/fcacc');
+VIEWS['#/safetystock'] = lazyView('v_supplynv', '#/safetystock');
+VIEWS['#/mps'] = lazyView('v_supplynv', '#/mps');
+VIEWS['#/sop'] = lazyView('v_supplynv', '#/sop');
+VIEWS['#/distplan'] = lazyView('v_supplynv', '#/distplan');
+VIEWS['#/trreq'] = lazyView('v_supplynv', '#/trreq');
+VIEWS['#/sopurch'] = lazyView('v_supplynv', '#/sopurch');
+VIEWS['#/shipments'] = lazyView('v_supplynv', '#/shipments');
+VIEWS['#/intransit'] = lazyView('v_supplynv', '#/intransit');
+VIEWS['#/scmset'] = lazyView('v_supplynv', '#/scmset');
+
 /* ===== 0310: sales figures — pure, no screen code (tests: node app/tests/salespure_test.js) =====
    r2 / rnd: half away from zero on the decimal value, as Postgres round(numeric, n) posts it.
    line(): one quote / order line as so_fill_lines (0310) stores it: the price at the company's decimals (2, 3 or 4), in a foreign currency
@@ -27883,9 +28035,9 @@ VIEWS['#/bankmatch'] = async (page, arg, q) => {
   const rows = await db.rpc('bank_suggest', { p_company: S.cid, p_account: code });
   const sug = rows.filter(r => r.jl_id), rest = rows.filter(r => !r.jl_id);
   page.innerHTML = `<div class="head"><div><a href="#/bankrec" class="small back">${esc(tr('التسوية البنكية'))}</a><h1>${esc(tr('مطابقة كشف البنك'))}</h1>
-      <div class="muted">${esc(tr('ارفع كشف حساب البنك (Excel أو CSV)، ويقترح وعد القيد المطابق لكل حركة بنفس المبلغ خلال 5 أيام. الحركات غير المسجلة (مثل العمولات) تسجّل لها قيدا سريعا.'))}</div></div>
+      <div class="muted">${esc(tr('ارفع كشف حساب البنك (Excel أو CSV أو MT940 أو CAMT.053)، ويقترح وعد القيد المطابق لكل حركة بنفس المبلغ خلال 5 أيام. الحركات غير المسجلة (مثل العمولات) تسجّل لها قيدا سريعا.'))}</div></div>
       <div class="row" style="gap:6px"><select id="bma" style="width:auto">${banks.map(a => opt(a.code, a.code + ' · ' + a.name, code)).join('')}</select>
-        <label class="btn pri" style="margin:0;color:var(--prim-ink)">${esc(tr('رفع كشف البنك'))}<input type="file" id="bmf" accept=".xlsx,.csv" hidden></label></div></div>
+        <label class="btn pri" style="margin:0;color:var(--prim-ink)">${esc(tr('رفع كشف البنك'))}<input type="file" id="bmf" accept=".xlsx,.csv,.sta,.mt940,.940,.txt,.xml,.053" hidden></label></div></div>
     <div class="card"><h2>${esc(tr('مطابقات مقترحة'))} <span class="num">${sug.length}</span></h2>${sug.length ? tbl([{ t: '', h: r => `<input type="checkbox" data-bm="${r.line_id}" data-jl="${r.jl_id}" checked aria-label="${esc(tr('اعتماد'))}">` },
         { t: 'تاريخ البنك', h: r => fdate(r.day) }, { t: 'وصف البنك', h: r => esc(r.description || r.ref || '') }, { t: 'المبلغ', r: 1, h: r => `<span class="${n0(r.amount) < 0 ? 'bad' : ''}">${money(r.amount)}</span>` },
         { t: 'القيد في الدفاتر', h: r => `${fdate(r.jl_date)} · ${esc(r.jl_memo || '')}` }], sug) + `<button class="btn pri" id="bmok" style="margin-top:8px">${esc(tr('اعتماد المحدد'))}</button>` : `<p class="muted small">${esc(tr('لا توجد مطابقات مقترحة.'))}</p>`}</div>
@@ -27898,7 +28050,14 @@ VIEWS['#/bankmatch'] = async (page, arg, q) => {
     modal(tr('قيد سريع للحركة البنكية'), `<p>${fdate(r.day)} · ${esc(r.description || '')} · <b class="num">${money(r.amount)}</b></p><div class="fg">${field(n0(r.amount) < 0 ? 'حساب المصروف' : 'الحساب المقابل', `<select name="a">${accOpts(acc, a => a.code !== code && (n0(r.amount) < 0 ? a.type === 'exp' || a.type === 'liab' : true), n0(r.amount) < 0 ? '5900' : '')}</select>`)}${field('البيان', inp('m', r.description || '', 'maxlength="200"'))}</div>`,
       { ok: 'ترحيل', onOk: async f => { await db.rpc('bank_quick_post', { p_line: r.line_id, p_account: f.a, p_memo: f.m }); toast(tr('تم الترحيل')); route(); } }); });
   $('#bmf', page).onchange = async ev => { const file = ev.target.files[0]; if (!file) return;
-    try { const { hdr, body } = await readSheetFile(file), h = hdr.map(x => String(x || '').toLowerCase().trim());
+    try {
+      // 0320: the banks' own formats (SWIFT MT940, ISO 20022 CAMT.053) by their content; a spreadsheet goes to the column reader below
+      if (!/\.(xlsx|csv)$/i.test(file.name) && typeof BSF !== 'undefined') { const st = BSF.parse(await file.text());
+        if (!st.rows.length) throw new Error(tr('لا توجد حركات في الكشف'));
+        if (st.balanced === false && !confirm(tr('رصيد أول الكشف مع حركاته لا يساوي رصيد آخره. هل تستورده مع ذلك؟'))) return;
+        const res = await db.rpc('bank_lines_import', { p_company: S.cid, p_account: code, p_rows: st.rows });
+        toast(st.format + ' · ' + tr('أُضيفت') + ' ' + res.added + (res.duplicates ? ' · ' + tr('مكررة') + ' ' + res.duplicates : '')); route(); return; }
+      const { hdr, body } = await readSheetFile(file), h = hdr.map(x => String(x || '').toLowerCase().trim());
       const fi = re => h.findIndex(x => re.test(x));
       const cD = fi(/date|تاريخ/), cDesc = fi(/desc|details|narr|بيان|وصف|تفاصيل/), cRef = fi(/ref|مرجع/), cAmt = fi(/^amount$|^المبلغ$|مبلغ/), cDr = fi(/debit|withdraw|مدين|سحب|خصم/), cCr = fi(/credit|deposit|دائن|إيداع|ايداع/);
       if (cD < 0 || (cAmt < 0 && cDr < 0 && cCr < 0)) throw new Error(tr('لم نجد عمود التاريخ والمبلغ (أو مدين ودائن) في الكشف'));
@@ -27910,7 +28069,7 @@ VIEWS['#/bankmatch'] = async (page, arg, q) => {
         amount: cAmt >= 0 ? num(r[cAmt]) : num(r[cCr]) - num(r[cDr]) })).filter(x => x.day && x.amount);
       const res = await db.rpc('bank_lines_import', { p_company: S.cid, p_account: code, p_rows: rows });
       toast(tr('أُضيفت') + ' ' + res.added + (res.duplicates ? ' · ' + tr('مكررة') + ' ' + res.duplicates : '')); route();
-    } catch (e) { toast(e.message); } };
+    } catch (e) { toast(/^(unknown-format|not-mt940|not-camt)$/.test(e.message) ? tr('صيغة الملف غير معروفة: Excel أو CSV أو MT940 أو CAMT.053') : e.message); } };
 };
 
 /* ---------- one receipt / payment over several invoices (oldest first) ---------- */
@@ -28203,13 +28362,15 @@ async function zatcaXmlSave(docId, no) {
 async function acctMeta(a) {
   const m = await db.rpc('fs_map', { p_company: S.cid }).catch(() => ({ lines: [] }));
   const lines = m.lines.filter(l => l.stmt === (['rev', 'exp'].includes(a.type) ? 'is' : 'bs'));
-  modal(tr('إعدادات الحساب') + ' ' + a.code, `<p class="small muted">${esc(a.name)}</p><div class="fg">
+  modal(tr('إعدادات الحساب') + ' ' + a.code, `<div class="fg">${field('اسم الحساب', inp('an', a.name || '', 'required maxlength="120"'), 'wide')}${enF('an_en', a.name_en || '')}
       ${field('بند القوائم المالية', `<select name="fs"><option value="">${esc(tr('حسب رقم الحساب (افتراضي)'))}</option>${lines.map(l => opt(l.code, (LANG === 'en' && l.name_en) || l.name, a.fs_line)).join('')}</select>`, 'wide')}
       ${['asset', 'liab'].includes(a.type) ? field('عملة الحساب (فارغ = عملة الدفاتر)', inp('cur', a.currency || '', 'dir="ltr" maxlength="3" placeholder="USD"')) : ''}
       <label class="row"><input type="checkbox" name="control"${a.control ? ' checked' : ''}> ${esc(tr('حساب رقابة: لا يُقيد عليه يدويا، رصيده من مستنداته'))}</label>
       <label class="row"><input type="checkbox" name="nm"${a.no_manual ? ' checked' : ''}> ${esc(tr('ممنوع القيد اليدوي'))}</label>
       <label class="row"><input type="checkbox" name="inactive"${a.inactive ? ' checked' : ''}> ${esc(tr('موقوف (لا يقبل قيودا جديدة)'))}</label></div>`, {
     onOk: async f => { const meta = { control: !!f.control, no_manual: !!f.nm, inactive: !!f.inactive, fs_line: f.fs || null };
+      // 0320: the names can be corrected after the account was created (the code, type and parent stay)
+      if ((f.an || '').trim() !== (a.name || '') || (f.an_en || '').trim() !== (a.name_en || '')) await db.rpc('account_rename', { p_company: S.cid, p_code: a.code, p_name: (f.an || '').trim(), p_name_en: blank((f.an_en || '').trim()) });
       if (['asset', 'liab'].includes(a.type)) meta.currency = (f.cur || '').trim().toUpperCase() || null;
       await db.rpc('account_meta_set', { p_company: S.cid, p_code: a.code, p_meta: meta }); cache.acc = null; toast(tr('تم الحفظ')); route(); } });
 }
@@ -28290,6 +28451,344 @@ VIEWS['#/vendorrec'] = lazyView('v_fingaps', '#/vendorrec');
 VIEWS['#/sod'] = lazyView('v_fingaps', '#/sod');
 VIEWS['#/books'] = lazyView('v_fingaps', '#/books');
 VIEWS['#/auditpack'] = lazyView('v_fingaps', '#/auditpack');
+
+'use strict';
+/* ===== 0320: bank statements in the banks' own formats (pure, tested by app/tests/finnew_test.js) =====
+   SWIFT MT940 (customer statement: :25: account, :60F: opening, :61: each line, :86: its details, :62F: closing) and
+   ISO 20022 CAMT.053 (BkToCstmrStmt/Stmt: Acct, Bal OPBD/CLBD, each Ntry with Amt, CdtDbtInd, BookgDt, refs and remittance text).
+   Both give the rows bank_lines_import takes: {day, desc, ref, amount (+ money in, − money out), seq} and a check that
+   opening + lines = closing. */
+const BSF = {
+  num(s) { return +String(s || '').trim().replace(',', '.') || 0; },
+  // MT940 :61: value date YYMMDD, optional entry date MMDD, mark C / D / RC / RD, optional funds code, amount with a comma, the rest
+  mt940(text) {
+    const src = String(text || '').replace(/\r/g, ''), out = { format: 'MT940', account: '', currency: '', opening: null, closing: null, rows: [] };
+    if (!/:20:/.test(src) || !/:61:/.test(src)) throw new Error('not-mt940');
+    const tags = []; let cur = null;
+    src.split('\n').forEach(line => {
+      const m = /^:(\d{2}[A-Z]?):(.*)$/.exec(line);
+      if (m) { cur = { tag: m[1], val: m[2] }; tags.push(cur); }
+      else if (cur && line.trim() && !/^-\}?$/.test(line.trim())) cur.val += '\n' + line;
+    });
+    const bal = v => { const m = /^([CD])(\d{6})([A-Z]{3})([\d,]+)/.exec(v.trim()); if (!m) return null; out.currency = out.currency || m[3]; return (m[1] === 'D' ? -1 : 1) * BSF.num(m[4]); };
+    let last = null;
+    tags.forEach(t => {
+      if (t.tag === '25') out.account = t.val.trim();
+      else if (t.tag === '60F' || t.tag === '60M') { if (out.opening == null) out.opening = bal(t.val); }
+      else if (t.tag === '62F' || t.tag === '62M') out.closing = bal(t.val);
+      else if (t.tag === '61') {
+        const v = t.val.split('\n')[0], m = /^(\d{2})(\d{2})(\d{2})(\d{4})?(R?[CD])([A-Z])?([\d,]+)(.*)$/.exec(v.trim());
+        if (!m) return;
+        const yy = +m[1], day = `${yy < 80 ? 2000 + yy : 1900 + yy}-${m[2]}-${m[3]}`, sign = m[5] === 'C' || m[5] === 'RD' ? 1 : -1;
+        const rest = m[8] || '', rm = /^[A-Z]\w{3}(.*?)(?:\/\/(.*))?$/.exec(rest);
+        last = { day, amount: Math.round(sign * BSF.num(m[7]) * 100) / 100, ref: ((rm ? rm[1] : rest) || '').replace(/^NONREF$/, '').trim().slice(0, 80),
+          desc: ((rm && rm[2]) || '').trim(), seq: out.rows.length };
+        const extra = t.val.split('\n').slice(1).join(' ').trim(); if (extra) last.desc = (last.desc + ' ' + extra).trim();
+        out.rows.push(last);
+      } else if (t.tag === '86' && last) {
+        const d = t.val.replace(/\n/g, '').replace(/\?\d{2}/g, ' ').replace(/\s+/g, ' ').trim();
+        last.desc = (d + (last.desc ? ' · ' + last.desc : '')).slice(0, 300); last = null;
+      }
+    });
+    out.rows.forEach(r => { r.desc = (r.desc || '').slice(0, 300); });
+    return out;
+  },
+  // CAMT.053: namespace prefixes ignored; one or more statements, every entry booked (Sts BOOK or missing)
+  camt053(text) {
+    const src = String(text || ''), out = { format: 'CAMT.053', account: '', currency: '', opening: null, closing: null, rows: [] };
+    if (!/BkToCstmrStmt/.test(src)) throw new Error('not-camt');
+    const strip = s => s.replace(/<(\/?)[\w.-]+:/g, '<$1');
+    const x = strip(src), all = (s, t) => { const re = new RegExp(`<${t}(?:\\s[^>]*)?>([\\s\\S]*?)</${t}>`, 'g'), r = []; let m; while ((m = re.exec(s))) r.push(m[1]); return r; };
+    const one = (s, t) => all(s, t)[0];
+    const txt = s => s == null ? '' : s.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/\s+/g, ' ').trim();
+    const amtOf = s => { const m = /<Amt(?:\s+Ccy="([A-Z]{3})")?[^>]*>([\d.]+)<\/Amt>/.exec(s); if (m && m[1]) out.currency = out.currency || m[1]; return m ? +m[2] : 0; };
+    all(x, 'Stmt').forEach(st => {
+      const acct = one(st, 'Acct') || ''; out.account = out.account || txt(one(acct, 'IBAN') || one(acct, 'Id') || '');
+      all(st, 'Bal').forEach(b => { const cd = txt(one(b, 'Cd')), v = amtOf(b) * (txt(one(b, 'CdtDbtInd')) === 'DBIT' ? -1 : 1);
+        if (cd === 'OPBD' || cd === 'PRCD') { if (out.opening == null) out.opening = v; } else if (cd === 'CLBD') out.closing = v; });
+      all(st, 'Ntry').forEach(n => {
+        const sts = txt(one(n, 'Sts')); if (sts && !/BOOK/.test(sts)) return;
+        const amt = amtOf(n) * (txt(one(n, 'CdtDbtInd')) === 'DBIT' ? -1 : 1), bd = one(n, 'BookgDt') || one(n, 'ValDt') || '';
+        const dm = /(\d{4}-\d{2}-\d{2})/.exec(bd); if (!dm || !amt) return;
+        const refs = one(n, 'Refs') || '', ref = txt(one(n, 'AcctSvcrRef')) || txt(one(refs, 'EndToEndId')) || txt(one(n, 'NtryRef')) || '';
+        const desc = [txt(one(n, 'AddtlNtryInf')), all(n, 'Ustrd').map(txt).join(' '), txt(one(one(n, 'RltdPties') || '', 'Nm'))].filter(Boolean).join(' · ');
+        out.rows.push({ day: dm[1], amount: Math.round(amt * 100) / 100, ref: ref.replace(/^NOTPROVIDED$/, '').slice(0, 80), desc: desc.slice(0, 300), seq: out.rows.length });
+      });
+    });
+    return out;
+  },
+  // which format a file is in (by its content, not its name); null = a spreadsheet for the column reader
+  detect(text) { const s = String(text || '').slice(0, 4000); return /BkToCstmrStmt|camt\.053/.test(s) ? 'camt' : /:20:[\s\S]*:(25|60F|61):/.test(s) ? 'mt940' : null; },
+  parse(text) { const f = BSF.detect(text); if (!f) throw new Error('unknown-format'); const r = f === 'camt' ? BSF.camt053(text) : BSF.mt940(text);
+    const sum = r.rows.reduce((a, x) => a + x.amount, 0);
+    r.balanced = r.opening == null || r.closing == null ? null : Math.abs(r.opening + sum - r.closing) < 0.005; return r; }
+};
+
+'use strict';
+/* ===== 0320: finance capabilities from the «غير موجودة» list — company cards, leases for the lessor, operating segments (IFRS 8),
+   earnings per share (IAS 33), the group accountant (read only). Bank statement formats: finnewpure.js (BSF), used by finance2.js. ===== */
+
+/* ---------- company credit cards (finance) ---------- */
+const CC_ST = { new: ['بانتظار الموظف', 'wait'], explained: ['بانتظار المالية', 'info'], posted: ['مرحّلة', 'ok'], excluded: ['مستبعدة', ''] };
+const ccBadge = s => `<span class="badge ${(CC_ST[s] || ['', ''])[1]}">${esc(tr((CC_ST[s] || [s])[0]))}</span>`;
+// a card statement from Excel / CSV: date, merchant (or description), reference, amount — or debit and credit columns
+async function cardRowsFromFile(file) {
+  const { hdr, body } = await readSheetFile(file), h = hdr.map(x => String(x || '').toLowerCase().trim()), fi = re => h.findIndex(x => re.test(x));
+  const cD = fi(/date|تاريخ/), cM = fi(/merchant|desc|details|narr|التاجر|بيان|وصف|تفاصيل/), cR = fi(/ref|مرجع/), cA = fi(/^amount$|^المبلغ$|مبلغ/), cDr = fi(/debit|purchase|مدين|شراء|خصم/), cCr = fi(/credit|refund|دائن|استرداد/);
+  if (cD < 0 || (cA < 0 && cDr < 0 && cCr < 0)) throw new Error(tr('لم نجد عمود التاريخ والمبلغ (أو مدين ودائن) في الكشف'));
+  const num = v => +String(v == null ? '' : v).replace(/[^\d.\-]/g, '') || 0, dt = v => { const s = String(v || '').trim(); let m;
+    if ((m = /(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(s))) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+    if ((m = /(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/.exec(s))) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; return null; };
+  // on a card statement a purchase is a debit (+ owed to the bank), a refund or payment a credit (−)
+  return body.map(({ r }, i) => ({ day: dt(r[cD]), merchant: cM >= 0 ? String(r[cM] || '') : '', ref: cR >= 0 ? String(r[cR] || '') : '', seq: i,
+    amount: cA >= 0 ? num(r[cA]) : num(r[cDr]) - num(r[cCr]) })).filter(x => x.day && x.amount);
+}
+async function cardExplainForm(t, fin) {
+  const [acc, ccs] = await Promise.all([db.get('accounts', { company_id: 'eq.' + S.cid, type: 'eq.exp', is_header: 'eq.false', select: 'code,name,name_en,inactive', order: 'code' }).catch(() => []),
+    db.get('cost_centers', { company_id: 'eq.' + S.cid, select: 'id,code,name,name_en,active', order: 'code' }).catch(() => [])]);
+  const d = modal(tr('بيان حركة البطاقة'), `<p class="small">${fdate(t.day)} · <b data-nt>${esc(t.merchant || '')}</b> · <b class="num">${money(t.amount)}</b></p><div class="fg">
+      ${field('الغرض', inp('purpose', t.purpose || '', 'required maxlength="300"'), 'wide')}
+      <label class="row small wide" style="gap:6px"><input type="checkbox" name="personal" style="width:auto"${t.personal ? ' checked' : ''}> ${esc(tr('مشتريات شخصية: تُسترد مني'))}</label>
+      ${field('حساب المصروف', `<select name="account"><option value="">—</option>${acc.filter(a => !a.inactive).map(a => opt(a.code, a.code + ' · ' + ((LANG === 'en' && a.name_en) || a.name), t.exp_account)).join('')}</select>`)}
+      ${field('ضريبة القيمة المضافة في الفاتورة', inp('vat', t.vat || 0, 'type="number" min="0" step="0.01"'))}
+      ${field('الرقم الضريبي للبائع (من الفاتورة)', inp('vat_no', t.vat_no || '', 'dir="ltr" inputmode="numeric" maxlength="15"'))}
+      ${field('مركز التكلفة', `<select name="cc"><option value="">—</option>${ccs.filter(c => c.active !== false).map(c => opt(c.id, ccName(c), t.cost_center_id)).join('')}</select>`)}
+      ${field('صورة الفاتورة (صورة أو PDF)', '<input type="file" name="rf" accept="image/*,.pdf">', 'wide')}</div>
+      <p class="muted small">${esc(tr('ضريبة المدخلات لا تُخصم إلا بفاتورة فيها الرقم الضريبي للبائع.'))}</p>`, {
+    onOk: async f => {
+      await db.rpc('corp_card_explain', { p_txn: t.id, p: { purpose: f.purpose, personal: !!f.personal, account: f.account, vat: +f.vat || 0, vat_no: blank((f.vat_no || '').trim()), cc: blank(f.cc) } });
+      const fl = $('input[name=rf]', d).files[0]; if (fl) { const a = await readAttachment(fl); await db.rpc('corp_card_receipt_set', { p_txn: t.id, p: a }); }
+      toast(tr('تم الحفظ')); route(); } });
+}
+async function cardReceiptOpen(id) {
+  const [r] = await db.get('corp_card_receipts', { txn_id: 'eq.' + id }); if (!r) { toast(tr('لا توجد فاتورة مرفقة')); return; }
+  const b = await (await fetch('data:' + r.mime + ';base64,' + r.data)).blob(); window.open(URL.createObjectURL(b), '_blank');
+}
+VIEWS['#/cards'] = async page => {
+  if (!can('je')) { page.innerHTML = `<p class="muted">${esc(tr('غير مصرح'))}</p>`; return; }
+  const q = new URLSearchParams((location.hash.split('?')[1] || '')), st = q.get('s') || 'open', cf = q.get('c') || '';
+  const [cards, emps, txs, sets] = await Promise.all([db.rpc('corp_card_summary', { p_company: S.cid }).catch(() => db.get('corp_cards', { company_id: 'eq.' + S.cid, select: 'id,name,last4,holder_emp,card_limit,active', order: 'name' }).catch(() => [])), db.get('employees', { company_id: 'eq.' + S.cid, end_date: 'is.null', select: 'id,full_name,emp_no', order: 'full_name' }).catch(() => []),
+    db.get('corp_card_txns', Object.assign({ company_id: 'eq.' + S.cid, order: 'day.desc,created_at.desc', limit: 1000 }, st === 'open' ? { status: 'in.(new,explained)' } : st === 'all' ? {} : { status: 'eq.' + st }, cf ? { card_id: 'eq.' + cf } : {})),
+    db.get('corp_card_settlements', { company_id: 'eq.' + S.cid, order: 'date.desc', limit: 50 }).catch(() => [])]);
+  const em = {}; emps.forEach(e => em[e.id] = e.full_name); const cn = {}; cards.forEach(c => cn[c.id] = c.name + ' ••' + c.last4);
+  const owed = cards.reduce((a, c) => a + n0(c.posted) - n0(c.paid), 0);
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('بطاقات الشركة الائتمانية'))}</h1><div class="muted">${esc(tr('استورد كشف البطاقة، فتصل كل حركة لحامل البطاقة ليكتب غرضها ويرفق فاتورتها، ثم ترحّلها المالية وتسدد الكشف من البنك.'))}</div></div>
+      <div class="row" style="gap:6px"><button type="button" class="btn pri" id="ccn">+ ${esc(tr('بطاقة'))}</button></div></div>
+    <div class="g3"><div class="card kpi"><div class="muted small">${esc(tr('مستحق للبنك على البطاقات'))}</div><div class="v">${money(owed)}</div></div>
+      <div class="card kpi"><div class="muted small">${esc(tr('بانتظار الموظفين'))}</div><div class="v num">${cards.reduce((a, c) => a + n0(c.new), 0)}</div></div>
+      <div class="card kpi"><div class="muted small">${esc(tr('بانتظار المالية'))}</div><div class="v num">${cards.reduce((a, c) => a + n0(c.explained), 0)}</div></div></div>
+    <div class="card">${tbl([{ t: 'البطاقة', h: c => `<b data-nt>${esc(c.name)}</b> <span class="num">••${esc(c.last4)}</span>${c.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`}` },
+      { t: 'الحامل', h: c => `<span data-nt>${esc(c.holder_name || '—')}</span>` }, { t: 'الحد', r: 1, h: c => c.limit ? money(c.limit) : '—' }, { t: 'مرحّل', r: 1, h: c => money(c.posted) }, { t: 'مسدد', r: 1, h: c => money(c.paid) },
+      { t: 'المستحق', r: 1, h: c => `<b>${money(n0(c.posted) - n0(c.paid))}</b>` }, { t: 'آخر حركة', h: c => c.last_day ? fdate(c.last_day) : '—' },
+      { t: '', h: c => `<label class="btn sm" style="margin:0">${esc(tr('استيراد كشف'))}<input type="file" data-cci="${c.id}" accept=".xlsx,.csv" hidden></label> <button type="button" class="btn sm" data-ccp="${c.id}">${esc(tr('سداد'))}</button> <button type="button" class="btn sm" data-cce="${c.id}">${esc(tr('تعديل'))}</button>` }],
+      cards, { empty: 'لا توجد بطاقات' })}</div>
+    <div class="card"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">${esc(tr('الحركات'))}</h2>
+      <div class="row" style="gap:6px"><select id="ccs" style="width:auto" aria-label="${esc(tr('الحالة'))}">${[['open', 'المفتوحة'], ['new', 'بانتظار الموظف'], ['explained', 'بانتظار المالية'], ['posted', 'مرحّلة'], ['excluded', 'مستبعدة'], ['all', 'الكل']].map(([v, t]) => opt(v, tr(t), st)).join('')}</select>
+        <select id="ccf" style="width:auto" aria-label="${esc(tr('البطاقة'))}"><option value="">${esc(tr('كل البطاقات'))}</option>${cards.map(c => opt(c.id, c.name + ' ••' + c.last4, cf)).join('')}</select>
+        ${can('jepost') ? `<button type="button" class="btn pri sm" id="ccpost">${esc(tr('ترحيل المحدد'))}</button>` : ''}</div></div>
+      ${tbl([{ t: '', h: t => t.status === 'explained' && can('jepost') ? `<input type="checkbox" data-cck="${t.id}" ${t.explained_by === (S.session && S.session.user && S.session.user.id) ? '' : 'checked'} aria-label="${esc(tr('ترحيل'))}" style="width:auto">` : '' },
+        { t: 'التاريخ', h: t => fdate(t.day) }, { t: 'البطاقة', h: t => `<span data-nt>${esc(cn[t.card_id] || '')}</span>` }, { t: 'التاجر', h: t => `<span data-nt>${esc(t.merchant || '')}</span>` },
+        { t: 'المبلغ', r: 1, h: t => `<span class="${n0(t.amount) < 0 ? 'ok' : ''}">${money(t.amount)}</span>` }, { t: 'الموظف', h: t => `<span data-nt>${esc(em[t.employee_id] || '—')}</span>` },
+        { t: 'الغرض', h: t => t.personal ? `<span class="badge wait">${esc(tr('شخصية'))}</span> ` + esc(t.purpose || '') : esc(t.purpose || '') + (t.exp_account ? ` <span class="small muted num">${esc(t.exp_account)}</span>` : '') + (n0(t.vat) ? ` <span class="small muted">${esc(tr('ضريبة'))} ${money(t.vat)}</span>` : '') },
+        { t: 'الحالة', h: t => ccBadge(t.status) + (t.note ? `<div class="small muted">${esc(t.note)}</div>` : '') },
+        { t: '', h: t => ['new', 'explained'].includes(t.status) ? `<button type="button" class="btn sm" data-ccx="${t.id}">${esc(tr('بيان'))}</button> <button type="button" class="btn sm" data-cca="${t.id}">${esc(tr('إسناد'))}</button> <button type="button" class="btn sm" data-ccd="${t.id}">${esc(tr('استبعاد'))}</button> <button type="button" class="btn sm" data-ccr="${t.id}">${esc(tr('الفاتورة'))}</button>` : `<button type="button" class="btn sm" data-ccr="${t.id}">${esc(tr('الفاتورة'))}</button>` }],
+        txs, { empty: 'لا توجد حركات' })}</div>
+    ${sets.length ? `<div class="card"><h2>${esc(tr('سداد البطاقات'))}</h2>${tbl([{ t: 'التاريخ', h: s => fdate(s.date) }, { t: 'البطاقة', h: s => `<span data-nt>${esc(cn[s.card_id] || '')}</span>` }, { t: 'من حساب', h: s => `<span class="num">${esc(s.bank_account)}</span>` }, { t: 'المبلغ', r: 1, h: s => money(s.amount) }], sets)}</div>` : ''}`;
+  const go = () => { const p = new URLSearchParams(); p.set('s', $('#ccs', page).value); if ($('#ccf', page).value) p.set('c', $('#ccf', page).value); location.hash = '#/cards?' + p; };
+  $('#ccs', page).onchange = go; $('#ccf', page).onchange = go;
+  const cardForm = c => modal(c ? c.name : tr('بطاقة جديدة'), `<div class="fg">${field('اسم البطاقة', inp('name', c ? c.name : '', 'required maxlength="80" placeholder="' + esc(tr('بطاقة المشتريات')) + '"'))}
+      ${field('آخر 4 أرقام', inp('last4', c ? c.last4 : '', 'required dir="ltr" inputmode="numeric" maxlength="4" pattern="[0-9]{4}"'))}
+      ${field('حامل البطاقة', `<select name="holder"><option value="">—</option>${emps.map(e => opt(e.id, e.full_name + (e.emp_no ? ' · ' + e.emp_no : ''), c && c.holder)).join('')}</select>`)}
+      ${field('حد البطاقة (اختياري)', inp('limit', c && c.limit ? c.limit : '', 'type="number" min="1" step="0.01"'))}
+      ${c ? `<label class="row small wide" style="gap:6px"><input type="checkbox" name="active" style="width:auto"${c.active ? ' checked' : ''}> ${esc(tr('فعّالة'))}</label>` : ''}</div>
+      <p class="muted small">${esc(tr('لا يُحفظ رقم البطاقة كاملا: آخر 4 أرقام فقط.'))}</p>`, {
+    onOk: async f => { if (!/^\d{4}$/.test((f.last4 || '').trim())) throw new Error(tr('آخر 4 أرقام من البطاقة'));
+      await db.rpc('corp_card_save', { p_company: S.cid, p: { id: c ? c.id : null, name: f.name, last4: f.last4.trim(), holder: blank(f.holder), limit: blank(f.limit), active: c ? !!f.active : true } }); toast(tr('تم الحفظ')); route(); } });
+  $('#ccn', page).onclick = () => cardForm(null);
+  $$('[data-cce]', page).forEach(b => b.onclick = () => cardForm(cards.find(c => c.id === b.dataset.cce)));
+  $$('[data-cci]', page).forEach(inpEl => inpEl.onchange = async ev => { const file = ev.target.files[0]; if (!file) return;
+    try { const rows = await cardRowsFromFile(file), r = await db.rpc('corp_card_import', { p_card: inpEl.dataset.cci, p_rows: rows });
+      toast(tr('أُضيفت') + ' ' + r.added + (r.duplicates ? ' · ' + tr('مكررة') + ' ' + r.duplicates : '')); route(); } catch (e) { toast(e.message); } });
+  $$('[data-ccp]', page).forEach(b => b.onclick = async () => { const c = cards.find(x => x.id === b.dataset.ccp), banks = (await accounts()).filter(a => a.parent_code === '1100' && !a.is_header);
+    modal(tr('سداد البطاقة') + ' ' + c.name, `<div class="fg">${field('المبلغ', inp('amount', Math.max(0, r2(n0(c.posted) - n0(c.paid))) || '', 'type="number" min="0.01" step="0.01" required'))}${field('التاريخ', inp('date', today(), 'type="date" required'))}
+        ${field('من حساب', `<select name="bank">${banks.map(a => opt(a.code, a.code + ' · ' + ((LANG === 'en' && a.name_en) || a.name), '1120')).join('')}</select>`)}</div>`,
+      { ok: 'ترحيل', onOk: async f => { await db.rpc('corp_card_settle', { p_card: c.id, p: { amount: +f.amount, date: f.date, bank: f.bank } }); toast(tr('تم الترحيل')); route(); } }); });
+  $$('[data-ccx]', page).forEach(b => b.onclick = () => cardExplainForm(txs.find(t => t.id === b.dataset.ccx), true));
+  $$('[data-ccr]', page).forEach(b => b.onclick = () => cardReceiptOpen(b.dataset.ccr).catch(e => toast(e.message)));
+  $$('[data-cca]', page).forEach(b => b.onclick = () => { const t = txs.find(x => x.id === b.dataset.cca);
+    modal(tr('إسناد الحركة لموظف'), `<div class="fg">${field('الموظف', `<select name="e"><option value="">—</option>${emps.map(e => opt(e.id, e.full_name, t.employee_id)).join('')}</select>`)}</div>`,
+      { onOk: async f => { await db.rpc('corp_card_assign', { p_txn: t.id, p_emp: blank(f.e) }); toast(tr('تم الحفظ')); route(); } }); });
+  $$('[data-ccd]', page).forEach(b => b.onclick = () => modal(tr('استبعاد الحركة'), `<p class="muted small">${esc(tr('مثل سداد البطاقة نفسه أو حركة مكررة: لا تُرحّل.'))}</p><div class="fg">${field('السبب', inp('r', '', 'required maxlength="300"'), 'wide')}</div>`,
+    { ok: 'استبعاد', onOk: async f => { await db.rpc('corp_card_exclude', { p_txn: b.dataset.ccd, p_reason: f.r }); toast(tr('تم')); route(); } }));
+  if ($('#ccpost', page)) $('#ccpost', page).onclick = () => busy($('#ccpost', page), async () => { const ids = $$('[data-cck]:checked', page).map(c => c.dataset.cck);
+    if (!ids.length) { toast(tr('لا توجد حركات بانتظار المالية')); return; }
+    const n = await db.rpc('corp_card_post', { p_txns: ids }); toast(tr('رُحّلت') + ' ' + n); route(); });
+};
+// the employee: the lines of the company card given to him, to explain with the invoice
+VIEWS['#/mycards'] = async page => {
+  if (!S.emp) { page.innerHTML = noEmpNote(); return; }
+  const [txs, cards] = await Promise.all([db.get('corp_card_txns', { employee_id: 'eq.' + S.emp, order: 'day.desc', limit: 500 }), db.get('corp_cards', { company_id: 'eq.' + S.cid, select: 'id,name,last4' }).catch(() => [])]);
+  const cn = {}; cards.forEach(c => cn[c.id] = c.name + ' ••' + c.last4);
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('حركات بطاقة الشركة'))}</h1><div class="muted">${esc(tr('لكل حركة: اكتب غرضها وارفع صورة فاتورتها، أو حدّدها مشتريات شخصية تُسترد منك.'))}</div></div></div>
+    <div class="card">${tbl([{ t: 'التاريخ', h: t => fdate(t.day) }, { t: 'البطاقة', h: t => `<span data-nt>${esc(cn[t.card_id] || '••')}</span>` }, { t: 'التاجر', h: t => `<span data-nt>${esc(t.merchant || '')}</span>` },
+      { t: 'المبلغ', r: 1, h: t => money(t.amount) }, { t: 'الغرض', h: t => (t.personal ? `<span class="badge wait">${esc(tr('شخصية'))}</span> ` : '') + esc(t.purpose || '') }, { t: 'الحالة', h: t => ccBadge(t.status) },
+      { t: '', h: t => ['new', 'explained'].includes(t.status) ? `<button type="button" class="btn sm ${t.status === 'new' ? 'pri' : ''}" data-mcx="${t.id}">${esc(tr(t.status === 'new' ? 'بيان' : 'تعديل'))}</button>` : '' }], txs, { empty: 'لا توجد حركات' })}</div>`;
+  $$('[data-mcx]', page).forEach(b => b.onclick = () => cardExplainForm(txs.find(t => t.id === b.dataset.mcx), false));
+};
+function cardNavEmp(it) { if (S.myCard) it.push({ h: '#/mycards', t: 'بطاقة الشركة', pill: S.myCard > 0 ? S.myCard : null }); }
+
+/* ---------- leases for the lessor (IFRS 16 ¶81, ¶90, ¶97) ---------- */
+const LSR_ST = { draft: ['مسودة', 'wait'], active: ['ساري', 'ok'], ended: ['منتهٍ', ''], cancelled: ['ملغى', 'bad'] };
+VIEWS['#/lessor'] = async page => {
+  if (!(can('sales') || can('je'))) { page.innerHTML = `<p class="muted">${esc(tr('غير مصرح'))}</p>`; return; }
+  const [rows, parties, rep, brs] = await Promise.all([db.get('lessor_leases', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }),
+    db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', select: 'id,name', order: 'name' }).catch(() => []), db.rpc('lessor_report', { p_company: S.cid, p_as_of: today() }).catch(() => null), db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'code' }).catch(() => [])]);
+  const pm = {}; parties.forEach(p => pm[p.id] = p.name); const EV = { 1: 'شهريا', 3: 'كل ربع سنة', 6: 'كل نصف سنة', 12: 'سنويا' };
+  const mat = rep ? rep.maturity : [], yl = y => y >= 6 ? tr('بعد خمس سنوات') : tr('السنة') + ' ' + y;
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('عقود التأجير (المؤجر)'))}</h1><div class="muted">${esc(tr('عقارات أو معدات تؤجرها المنشأة: لكل عقد مستأجر وإيجار ودورية، ويُصدر وعد فاتورة الإيجار لكل فترة مستحقة، ويُسجل تأمين المستأجر ورده. عقد الإيجار التشغيلي يُثبت إيراده على مدى العقد (المعيار الدولي 16، الفقرة 81).'))}</div></div>
+      <div class="row" style="gap:6px"><button type="button" class="btn" id="lsrp">${esc(tr('طباعة'))}</button>${can('sales') ? `<button type="button" class="btn" id="lsrb">${esc(tr('إصدار فواتير الإيجار المستحقة'))}</button><button type="button" class="btn pri" id="lsrn">+ ${esc(tr('عقد تأجير'))}</button>` : ''}</div></div>
+    <div id="lsrr"><div class="g3"><div class="card kpi"><div class="muted small">${esc(tr('عقود سارية'))}</div><div class="v num">${rep ? rep.active : 0}</div></div>
+      <div class="card kpi"><div class="muted small">${esc(tr('إيراد التأجير آخر 12 شهرا'))}</div><div class="v">${money(rep ? rep.income : 0)}</div></div>
+      <div class="card kpi"><div class="muted small">${esc(tr('تأمينات المستأجرين المحتفظ بها'))}</div><div class="v">${money(rep ? rep.deposits_held : 0)}</div></div></div>
+    <div class="card"><h2>${esc(tr('الدفعات المتبقية حسب السنة (غير مخصومة)'))}</h2>${mat.length ? tbl([{ t: 'الفترة', h: m => esc(yl(+m.year)) }, { t: 'المبلغ قبل الضريبة', r: 1, h: m => money(m.amount) }], mat,
+      { foot: `<td><b>${esc(tr('الإجمالي'))}</b></td><td class="r"><b>${money(mat.reduce((a, m) => a + n0(m.amount), 0))}</b></td>`, search: false }) : `<p class="muted small">${esc(tr('لا دفعات متبقية'))}</p>`}
+      <p class="muted small">${esc(tr('إفصاح تحليل الاستحقاق للمؤجر: دفعات الإيجار غير المخصومة لكل سنة من السنوات الخمس القادمة ثم ما بعدها (المعيار الدولي 16، الفقرة 97).'))}</p></div>
+    <div class="card">${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'العقار أو المعدة', h: r => esc(r.subject) + `<div class="small muted" data-nt>${esc(pm[r.party_id] || '')}</div>` },
+      { t: 'من', h: r => fdate(r.start_date) }, { t: 'إلى', h: r => fdate(r.ended_on || r.end_date) }, { t: 'الإيجار', r: 1, h: r => money(r.rent) + `<div class="small muted">${esc(tr(EV[r.every]))}</div>` },
+      { t: 'التأمين', r: 1, h: r => n0(r.deposit) ? money(r.deposit) + `<div class="small muted">${esc(tr({ none: 'لم يُستلم', held: 'محتفظ به', returned: 'رُدّ' }[r.deposit_status]))}</div>` : '—' },
+      { t: 'الحالة', h: r => `<span class="badge ${LSR_ST[r.status][1]}">${esc(tr(LSR_ST[r.status][0]))}</span>` }], rows, { empty: 'لا توجد عقود', onRow: true })}</div></div>`;
+  $('#lsrp', page).onclick = () => printBlock($('#lsrr', page), tr('عقود التأجير (المؤجر)'));
+  const form = r => modal(r ? r.no : tr('عقد تأجير'), `<div class="fg">${field('العقار أو المعدة المؤجرة', inp('subject', r ? r.subject : '', 'required maxlength="200"'), 'wide')}
+      ${field('المستأجر (عميل)', `<select name="party" required><option value="">—</option>${parties.map(p => opt(p.id, p.name, r && r.party_id)).join('')}</select>`)}
+      ${field('من', inp('start', r ? r.start_date : today(), 'type="date" required'))}${field('إلى', inp('end', r ? r.end_date : '', 'type="date" required'))}
+      ${field('الإيجار لكل فترة (قبل الضريبة)', inp('rent', r ? r.rent : '', 'type="number" min="0.01" step="0.01" required'))}
+      ${field('الدورية', `<select name="every">${[1, 3, 6, 12].map(v => opt(v, tr(EV[v]), r ? r.every : 1)).join('')}</select>`)}
+      ${field('الفوترة', `<select name="advance">${opt('true', tr('مقدما (أول الفترة)'), String(r ? r.advance : true))}${opt('false', tr('مؤخرا (آخر الفترة)'), String(r ? r.advance : true))}</select>`)}
+      ${field('نسبة ضريبة القيمة المضافة %', inp('vat', r ? r.vat_rate : 15, 'type="number" min="0" max="100" step="0.01"'))}
+      ${field('تأمين مسترد', inp('deposit', r ? r.deposit : 0, 'type="number" min="0" step="0.01"'))}
+      ${brs.length ? field('الفرع', `<select name="branch"><option value="">${esc(tr('المنشأة كلها'))}</option>${brs.map(b => opt(b.id, b.name, r && r.branch_id)).join('')}</select>`) : ''}${field('ملاحظة', inp('note', r ? r.note || '' : '', 'maxlength="500"'), 'wide')}</div>
+      <p class="muted small">${esc(tr('نسبة الضريبة يحددها محاسب المنشأة حسب نوع العقار (السكني يختلف عن التجاري)، وتُطبق فقط إذا كانت المنشأة مسجلة في ضريبة القيمة المضافة.'))}</p>`, {
+    onOk: async f => { await db.rpc('lessor_lease_save', { p_company: S.cid, p: { id: r ? r.id : null, party: f.party, subject: f.subject, start: f.start, end: f.end, rent: +f.rent, every: +f.every, advance: f.advance === 'true', vat: +f.vat, deposit: +f.deposit || 0, note: f.note, ...(brs.length ? { branch: f.branch || '' } : {}) } });
+      toast(tr('تم الحفظ')); route(); } });
+  if ($('#lsrn', page)) $('#lsrn', page).onclick = () => form(null);
+  if ($('#lsrb', page)) $('#lsrb', page).onclick = () => busy($('#lsrb', page), async () => { const n = await db.rpc('lessor_bill_due', { p_company: S.cid, p_through: today() }); toast(n ? tr('صدرت فواتير') + ': ' + n : tr('لا توجد فترات مستحقة')); route(); });
+  bindRows(page, rows, async r => {
+    const [bills, deps, banks] = await Promise.all([db.get('lessor_lease_bills', { lease_id: 'eq.' + r.id, order: 'period_start' }), db.get('lessor_lease_deposits', { lease_id: 'eq.' + r.id, order: 'created_at' }),
+      accounts().then(a => a.filter(x => x.parent_code === '1100' && !x.is_header)).catch(() => [])]);
+    const d = modal(r.no + ' · ' + r.subject, `<p class="small"><span data-nt>${esc(pm[r.party_id] || '')}</span> · ${fdate(r.start_date)} – ${fdate(r.ended_on || r.end_date)} · ${money(r.rent)} ${esc(tr(EV[r.every]))} · ${esc(tr(r.advance ? 'مقدما' : 'مؤخرا'))}${r.end_reason ? ' · ' + esc(r.end_reason) : ''}</p>
+      <div class="row" style="gap:6px;flex-wrap:wrap">${r.status === 'draft' && can('sales') ? `<button type="button" class="btn sm pri" id="lsa">${esc(tr('تفعيل العقد'))}</button><button type="button" class="btn sm" id="lse">${esc(tr('تعديل'))}</button><button type="button" class="btn sm danger" id="lsc">${esc(tr('إلغاء'))}</button>` : ''}
+        ${r.status === 'active' && can('sales') ? `<button type="button" class="btn sm" id="lsend">${esc(tr('إنهاء العقد'))}</button>` : ''}
+        ${can('jepost') && n0(r.deposit) && r.deposit_status === 'none' ? `<button type="button" class="btn sm" id="lsdi">${esc(tr('استلام التأمين'))}</button>` : ''}${can('jepost') && r.deposit_status === 'held' ? `<button type="button" class="btn sm" id="lsdo">${esc(tr('رد التأمين'))}</button>` : ''}</div>
+      <h3>${esc(tr('الفواتير'))}</h3>${tbl([{ t: 'الفترة', h: b => fdate(b.period_start) + ' – ' + fdate(b.period_end) }, { t: 'المبلغ قبل الضريبة', r: 1, h: b => money(b.amount) + (n0(b.credited) ? `<div class="small muted">${esc(tr('أُعيد بإشعار دائن'))}: ${money(b.credited)}</div>` : '') }, { t: '', h: b => b.invoice_id ? `<a href="#/sales/${b.invoice_id}">${esc(tr('الفاتورة'))}</a>` : '' }], bills, { empty: 'لا توجد فواتير بعد', search: false })}
+      ${deps.length ? `<h3>${esc(tr('التأمين'))}</h3>${tbl([{ t: 'التاريخ', h: x => fdate(x.date) }, { t: 'العملية', h: x => esc(tr(x.kind === 'receive' ? 'استلام' : 'رد')) }, { t: 'المبلغ', r: 1, h: x => money(x.amount) }, { t: 'المحتجز', r: 1, h: x => n0(x.kept) ? money(x.kept) : '—' }], deps, { search: false })}` : ''}`, { wide: true });
+    const act = (st, ttl, extra) => modal(ttl, `<div class="fg">${extra || ''}${field('السبب', inp('r', '', st === 'active' ? 'maxlength="300"' : 'required maxlength="300"'), 'wide')}</div>`,
+      { onOk: async f => { await db.rpc('lessor_lease_status', { p_id: r.id, p_status: st, p_date: f.d || null, p_reason: f.r || null }); toast(tr('تم')); route(); } });
+    if ($('#lsa', d)) $('#lsa', d).onclick = async () => { await db.rpc('lessor_lease_status', { p_id: r.id, p_status: 'active', p_date: null, p_reason: null }).catch(e => toast(e.message)); route(); };
+    if ($('#lse', d)) $('#lse', d).onclick = () => form(r);
+    if ($('#lsc', d)) $('#lsc', d).onclick = () => act('cancelled', tr('إلغاء العقد'));
+    if ($('#lsend', d)) $('#lsend', d).onclick = () => act('ended', tr('إنهاء العقد'), field('تاريخ الإنهاء', inp('d', today(), 'type="date" required'))
+      + `<p class="muted small wide">${esc(tr('ما فُوتر مقدما بعد تاريخ الإنهاء يُعاد للمستأجر بإشعار دائن على فاتورته (الأيام غير المستخدمة)، ويحتاج ذلك صلاحية الإشعارات الدائنة.'))}</p>`);
+    const dep = kind => modal(tr(kind === 'receive' ? 'استلام التأمين' : 'رد التأمين') + ' · ' + money(r.deposit), `<div class="fg">${field('التاريخ', inp('date', today(), 'type="date" required'))}
+        ${field(kind === 'receive' ? 'إلى حساب' : 'من حساب', `<select name="account">${banks.map(a => opt(a.code, a.code + ' · ' + ((LANG === 'en' && a.name_en) || a.name), '1120')).join('')}</select>`)}
+        ${kind === 'return' ? field('المحتجز (تلفيات أو إيجار غير مدفوع)', inp('kept', 0, 'type="number" min="0" step="0.01"')) + field('سبب الاحتجاز', inp('reason', '', 'maxlength="200"'), 'wide') : ''}</div>`,
+      { ok: 'ترحيل', onOk: async f => { await db.rpc('lessor_deposit', { p_id: r.id, p: { kind, date: f.date, account: f.account, kept: +f.kept || 0, reason: f.reason || '' } }); toast(tr('تم الترحيل')); route(); } });
+    if ($('#lsdi', d)) $('#lsdi', d).onclick = () => dep('receive');
+    if ($('#lsdo', d)) $('#lsdo', d).onclick = () => dep('return');
+  });
+};
+
+/* ---------- operating segments (IFRS 8) ---------- */
+VIEWS['#/segments'] = async page => {
+  if (!(can('reports') || can('coa'))) { page.innerHTML = `<p class="muted">${esc(tr('غير مصرح'))}</p>`; return; }
+  const q = new URLSearchParams((location.hash.split('?')[1] || '')), to = q.get('to') || today(), from = q.get('from') || fyStart(to);
+  const [segs, brs, ccs, dims, vals, rep] = await Promise.all([db.get('fin_segments', { company_id: 'eq.' + S.cid, order: 'code' }),
+    db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,code,name', order: 'code' }).catch(() => []), db.get('cost_centers', { company_id: 'eq.' + S.cid, select: 'id,code,name,name_en', order: 'code' }).catch(() => []),
+    db.get('analytic_dims', { company_id: 'eq.' + S.cid, order: 'slot' }).catch(() => []), db.get('analytic_values', { company_id: 'eq.' + S.cid, order: 'slot,code' }).catch(() => []),
+    can('reports') ? db.rpc('segment_report', { p_company: S.cid, p_from: from, p_to: to }).catch(e => ({ err: e.message })) : null]);
+  const BAS = { branch: 'الفروع', cc: 'مراكز التكلفة', dim: 'بُعد تحليلي' };
+  const memName = (b, id) => { const x = b === 'branch' ? brs.find(v => v.id === id) : b === 'cc' ? ccs.find(v => v.id === id) : vals.find(v => v.id === id); return x ? x.code + ' · ' + x.name : '—'; };
+  const rows = rep && rep.rows ? rep.rows : [], tot = rep && rep.total ? rep.total : {}, nm = r => r.unallocated ? tr('غير موزع') : (LANG === 'en' && r.name_en) || r.name;
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('التقارير القطاعية (المعيار الدولي 8)'))}</h1><div class="muted">${esc(tr('القطاع جزء من المنشأة تراجع الإدارة نتائجه منفصلة. حدّد القطاعات على أساس واحد (الفروع أو مراكز التكلفة أو قيم بُعد تحليلي)، ويجمع وعد إيرادات كل قطاع ومصروفاته وأصوله والتزاماته من القيود، مع مطابقة المجموع لأرقام المنشأة.'))}</div></div>
+      <div class="row" style="gap:6px;align-items:end;flex-wrap:wrap">${field('من', `<input type="date" id="sgf" value="${esc(from)}">`)}${field('إلى', `<input type="date" id="sgt" value="${esc(to)}">`)}
+        <button type="button" class="btn" id="sgx">Excel</button><button type="button" class="btn" id="sgp">${esc(tr('طباعة'))}</button>${can('coa') ? `<button type="button" class="btn pri" id="sgn">+ ${esc(tr('قطاع'))}</button>` : ''}</div></div>
+    <div id="sgr">${rep && rep.err ? `<div class="note">${esc(rep.err)}</div>` : ''}${rep && !rep.err ? `<div class="card"><h2>${esc(tr('نتائج القطاعات'))} <span class="small muted">${fdate(from)} – ${fdate(to)}</span></h2>
+      ${tbl([{ t: 'القطاع', h: r => `<b data-nt>${esc(nm(r))}</b>${r.code ? ` <span class="small muted num">${esc(r.code)}</span>` : ''}` }, { t: 'الإيرادات', r: 1, h: r => money(r.revenue) }, { t: 'المصروفات', r: 1, h: r => money(r.expense) },
+        { t: 'الربح أو الخسارة', r: 1, h: r => `<b class="${n0(r.profit) < 0 ? 'bad' : ''}">${money(r.profit)}</b>` }, { t: 'الأصول', r: 1, h: r => money(r.assets) }, { t: 'الالتزامات', r: 1, h: r => money(r.liabilities) }], rows,
+        { foot: `<td><b>${esc(tr('إجمالي المنشأة'))}</b></td>${['revenue', 'expense', 'profit', 'assets', 'liabilities'].map(k => `<td class="r"><b>${money(tot[k])}</b></td>`).join('')}`, search: false })}
+      <p class="muted small">${esc(tr('«غير موزع» قيود بلا فرع أو مركز أو بُعد من قطاع، ومجموع الصفوف يساوي أرقام المنشأة (الفقرة 28). الأصول والالتزامات أرصدة حتى نهاية الفترة. الإيرادات بين القطاعات لا تُفصل.'))}</p></div>
+    <div class="card"><h2>${esc(tr('العملاء الرئيسيون (10% أو أكثر من الإيرادات)'))}</h2>${tbl([{ t: 'العميل', h: c => `<span data-nt>${esc(c.name)}</span>` }, { t: 'المبيعات قبل الضريبة', r: 1, h: c => money(c.revenue) }, { t: 'النسبة', r: 1, h: c => `<span class="num">${c.pct}%</span>` }],
+      rep.major_customers || [], { empty: 'لا يوجد عميل يبلغ 10% من الإيرادات', search: false })}<p class="muted small">${esc(tr('المعيار الدولي 8، الفقرة 34.'))}</p></div>` : ''}</div>
+    <div class="card"><h2>${esc(tr('القطاعات'))}</h2>${tbl([{ t: 'الرمز', h: s => `<span class="num">${esc(s.code)}</span>` }, { t: 'القطاع', h: s => `<span data-nt>${esc((LANG === 'en' && s.name_en) || s.name)}</span>` }, { t: 'الأساس', h: s => esc(tr(BAS[s.basis])) },
+      { t: 'يشمل', h: s => `<span class="small" data-nt>${s.members.map(m => esc(memName(s.basis, m))).join('، ')}</span>` }, { t: 'الحالة', h: s => `<span class="badge ${s.active ? 'ok' : ''}">${esc(tr(s.active ? 'فعّال' : 'موقوف'))}</span>` }], segs, { empty: 'لا توجد قطاعات بعد', onRow: can('coa') })}</div>`;
+  const go = () => { location.hash = '#/segments?from=' + $('#sgf', page).value + '&to=' + $('#sgt', page).value; };
+  $('#sgf', page).onchange = go; $('#sgt', page).onchange = go;
+  $('#sgp', page).onclick = () => printBlock($('#sgr', page), tr('التقارير القطاعية (المعيار الدولي 8)') + ' · ' + from + ' – ' + to);
+  $('#sgx', page).onclick = () => anSave(xlsxBook([{ name: tr('القطاعات'), rows: [[tr('التقارير القطاعية (المعيار الدولي 8)'), from + ' – ' + to], ['القطاع', 'الإيرادات', 'المصروفات', 'الربح أو الخسارة', 'الأصول', 'الالتزامات'].map(t => tr(t)),
+    ...rows.map(r => [nm(r), n0(r.revenue), n0(r.expense), n0(r.profit), n0(r.assets), n0(r.liabilities)]), [tr('إجمالي المنشأة'), n0(tot.revenue), n0(tot.expense), n0(tot.profit), n0(tot.assets), n0(tot.liabilities)]] }]), 'segments-' + to + '.xlsx');
+  const form = s => { const b0 = s ? s.basis : (segs.find(x => x.active) || {}).basis || 'branch';
+    const opts = b => b === 'branch' ? brs.map(x => [x.id, x.code + ' · ' + x.name]) : b === 'cc' ? ccs.map(x => [x.id, ccName(x)]) : vals.map(x => [x.id, ((dims.find(d0 => d0.slot === x.slot) || {}).name || '') + ' · ' + x.code + ' · ' + x.name]);
+    const d = modal(s ? s.name : tr('قطاع جديد'), `<div class="fg">${field('الرمز', inp('code', s ? s.code : '', 'required maxlength="20"'))}${field('الاسم', inp('name', s ? s.name : '', 'required maxlength="80"'))}${enF('name_en', s ? s.name_en || '' : '')}
+        ${field('الأساس', `<select name="basis" id="sgb">${Object.keys(BAS).map(k => opt(k, tr(BAS[k]), b0)).join('')}</select>`)}
+        ${field('يشمل', `<div id="sgm" class="small" style="max-height:220px;overflow:auto"></div>`, 'wide')}
+        ${s ? `<label class="row small wide" style="gap:6px"><input type="checkbox" name="active" style="width:auto"${s.active ? ' checked' : ''}> ${esc(tr('فعّال'))}</label>` : ''}</div>`, {
+      onOk: async f => { const ms = $$('[data-sgm]:checked', d).map(c => c.dataset.sgm);
+        await db.rpc('segment_save', { p_company: S.cid, p: { id: s ? s.id : null, code: f.code, name: f.name, name_en: f.name_en, basis: f.basis, members: ms, active: s ? !!f.active : true } }); toast(tr('تم الحفظ')); route(); } });
+    const fill = () => { const b = $('#sgb', d).value, os = opts(b); $('#sgm', d).innerHTML = os.length ? os.map(([id, t]) => `<label class="row" style="gap:6px"><input type="checkbox" data-sgm="${id}" style="width:auto"${s && s.basis === b && s.members.includes(id) ? ' checked' : ''}> <span data-nt>${esc(t)}</span></label>`).join('') : `<span class="muted">${esc(tr('لا يوجد شيء على هذا الأساس بعد'))}</span>`; };
+    $('#sgb', d).onchange = fill; fill(); };
+  if ($('#sgn', page)) $('#sgn', page).onclick = () => form(null);
+  if (can('coa')) bindRows($$('.card', page).slice(-1)[0], segs, s => form(s));
+};
+
+/* ---------- earnings per share (IAS 33) ---------- */
+VIEWS['#/eps'] = async page => {
+  if (!(can('reports') || can('coa'))) { page.innerHTML = `<p class="muted">${esc(tr('غير مصرح'))}</p>`; return; }
+  const q = new URLSearchParams((location.hash.split('?')[1] || '')), to = q.get('to') || fyPrevEnd(), from = q.get('from') || fyStart(to);
+  const pref = q.get('pref') || '', dsh = q.get('ds') || '', dpr = q.get('dp') || '';
+  const [evs, x] = await Promise.all([db.get('share_events', { company_id: 'eq.' + S.cid, status: 'eq.active', order: 'date,created_at' }),
+    can('reports') ? db.rpc('eps_calc', { p_company: S.cid, p_from: from, p_to: to, p: { pref: +pref || 0, dil_shares: +dsh || 0, dil_profit: +dpr || 0 } }).catch(e => ({ err: e.message })) : null]);
+  const K = { opening: 'رصيد افتتاحي', issue: 'إصدار أسهم', buyback: 'شراء أسهم خزينة', split: 'تجزئة أو أسهم منحة' }, f4 = v => v == null ? '—' : Number(v).toLocaleString(LANG === 'en' ? 'en' : 'ar-SA-u-nu-latn', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+  const nf = v => Number(v || 0).toLocaleString('en', { maximumFractionDigits: 4 });
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('ربحية السهم (معيار المحاسبة الدولي 33)'))}</h1><div class="muted">${esc(tr('ربحية السهم الأساسية = صافي الربح العائد لحملة الأسهم العادية ÷ المتوسط المرجح لعدد الأسهم العادية القائمة خلال الفترة. التجزئة وأسهم المنحة تُعدّل الفترات كلها كأنها كانت من البداية.'))}</div></div>
+      <div class="row" style="gap:6px"><button type="button" class="btn" id="epp">${esc(tr('طباعة'))}</button>${can('coa') ? `<button type="button" class="btn pri" id="epn">+ ${esc(tr('حركة أسهم'))}</button>` : ''}</div></div>
+    <div class="card"><div class="row" style="gap:8px;align-items:end;flex-wrap:wrap">${field('من', `<input type="date" id="epf" value="${esc(from)}">`)}${field('إلى', `<input type="date" id="ept" value="${esc(to)}">`)}
+      ${field('توزيعات الأسهم الممتازة للفترة', `<input type="number" id="eppr" min="0" step="0.01" value="${esc(pref)}" style="width:150px">`)}
+      ${field('الأسهم العادية المحتملة (مرجحة)', `<input type="number" id="epds" min="0" step="1" value="${esc(dsh)}" style="width:150px">`)}
+      ${field('أثرها على الربح', `<input type="number" id="epdp" step="0.01" value="${esc(dpr)}" style="width:130px">`)}<button type="button" class="btn" id="epgo">${esc(tr('احسب'))}</button></div>
+      <p class="muted small">${esc(tr('الأسهم المحتملة (خيارات، سندات قابلة للتحويل) وأثرها على الربح يحسبها المحاسب ويدخلها هنا. السهم المحتمل الذي يرفع ربحية السهم يُستبعد (الفقرة 41).'))}</p></div>
+    <div id="epr">${x && x.err ? `<div class="note">${esc(x.err)}</div>` : x ? `<div class="card"><h2>${esc(tr('ربحية السهم'))} <span class="small muted">${fdate(from)} – ${fdate(to)}</span></h2><div class="tw"><table><tbody>
+      <tr><td>${esc(tr('صافي ربح الفترة من الدفاتر'))}</td><td class="r">${money(x.profit)}</td></tr><tr><td>${esc(tr('ناقصا: توزيعات الأسهم الممتازة'))}</td><td class="r">${money(x.pref)}</td></tr>
+      <tr><td><b>${esc(tr('الربح العائد لحملة الأسهم العادية'))}</b></td><td class="r"><b>${money(x.earnings)}</b></td></tr>
+      <tr><td>${esc(tr('المتوسط المرجح لعدد الأسهم العادية'))}</td><td class="r num">${nf(x.wavg)}</td></tr><tr><td>${esc(tr('الأسهم القائمة في نهاية الفترة'))}</td><td class="r num">${nf(x.shares_end)}</td></tr>
+      <tr><td><b>${esc(tr('ربحية السهم الأساسية'))}</b></td><td class="r num"><b>${f4(x.basic)}</b></td></tr>
+      <tr><td><b>${esc(tr('ربحية السهم المخفضة'))}</b>${x.antidilutive ? ` <span class="badge">${esc(tr('الأسهم المحتملة مستبعدة لأنها ترفع الربحية'))}</span>` : ''}</td><td class="r num"><b>${f4(x.diluted)}</b></td></tr></tbody></table></div>
+      ${n0(x.wavg) ? '' : `<p class="note small">${esc(tr('سجّل الرصيد الافتتاحي للأسهم أولا.'))}</p>`}</div>` : ''}</div>
+    <div class="card"><h2>${esc(tr('سجل الأسهم العادية'))}</h2>${tbl([{ t: 'التاريخ', h: e => fdate(e.date) }, { t: 'الحركة', h: e => esc(tr(K[e.kind])) }, { t: 'العدد أو المعامل', r: 1, h: e => `<span class="num">${e.kind === 'split' ? '× ' + nf(e.shares) : nf(e.shares)}</span>` },
+      { t: 'ملاحظة', h: e => esc(e.note || '') }, { t: '', h: e => can('coa') ? `<button type="button" class="btn sm" data-epv="${e.id}">${esc(tr('إلغاء'))}</button>` : '' }], evs, { empty: 'لا توجد حركات', search: false })}</div>`;
+  const go = () => { const p = new URLSearchParams({ from: $('#epf', page).value, to: $('#ept', page).value }); if ($('#eppr', page).value) p.set('pref', $('#eppr', page).value);
+    if ($('#epds', page).value) p.set('ds', $('#epds', page).value); if ($('#epdp', page).value) p.set('dp', $('#epdp', page).value); location.hash = '#/eps?' + p; };
+  $('#epgo', page).onclick = go;
+  $('#epp', page).onclick = () => printBlock($('#epr', page), tr('ربحية السهم (معيار المحاسبة الدولي 33)'));
+  if ($('#epn', page)) $('#epn', page).onclick = () => modal(tr('حركة أسهم'), `<div class="fg">${field('التاريخ', inp('date', today(), 'type="date" required'))}
+      ${field('الحركة', `<select name="kind">${Object.keys(K).map(k => opt(k, tr(K[k]), evs.length ? 'issue' : 'opening')).join('')}</select>`)}
+      ${field('عدد الأسهم (أو معامل التجزئة: 2 = سهمان مقابل سهم، 1.1 = سهم منحة لكل عشرة)', inp('shares', '', 'type="number" min="0.000001" step="any" required'), 'wide')}${field('ملاحظة', inp('note', '', 'maxlength="300"'), 'wide')}</div>`,
+    { onOk: async f => { await db.rpc('share_event_save', { p_company: S.cid, p: { date: f.date, kind: f.kind, shares: +f.shares, note: f.note } }); toast(tr('تم الحفظ')); route(); } });
+  $$('[data-epv]', page).forEach(b => b.onclick = () => modal(tr('إلغاء الحركة'), `<p>${esc(tr('تُلغى الحركة وتبقى في السجل.'))}</p>`,
+    { ok: 'إلغاء', onOk: async () => { await db.rpc('share_event_void', { p_id: b.dataset.epv }); route(); } }));
+};
+
+/* ---------- the group accountant: the owner names who reads the group's reports (branches.js groupCard) ---------- */
+async function grpReadersCard(el, g) {
+  const box = document.createElement('div'); box.style.marginTop = '12px'; el.appendChild(box);
+  const draw = async () => { const rs = await db.rpc('group_readers_list', { p_group: g.id }).catch(() => []);
+    box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">${esc(tr('محاسبو المجموعة (قراءة فقط)'))}</h3><button type="button" class="btn sm" id="grdn">+ ${esc(tr('محاسب للمجموعة'))}</button></div>
+      <p class="muted small">${esc(tr('يقرأ القوائم الموحدة وتقارير المجموعة دون دور في كل شركة، ولا يغيّر شيئا في إعدادات المجموعة. يكون مستخدما في إحدى شركات المجموعة.'))}</p>
+      ${tbl([{ t: 'البريد', h: r => `<span dir="ltr" data-nt>${esc(r.email || '')}</span>` }, { t: 'منذ', h: r => fdate(String(r.added_at).slice(0, 10)) }, { t: 'الحالة', h: r => `<span class="badge ${r.active ? 'ok' : ''}">${esc(tr(r.active ? 'فعّال' : 'أُزيل'))}</span>` },
+        { t: '', h: r => r.active ? `<button type="button" class="btn sm" data-grdx="${r.user_id}">${esc(tr('إزالة'))}</button>` : '' }], rs, { empty: 'لا يوجد', search: false })}`;
+    $('#grdn', box).onclick = () => modal(tr('محاسب للمجموعة'), `<div class="fg">${field('بريد المستخدم', inp('e', '', 'type="email" dir="ltr" required'), 'wide')}</div>`,
+      { onOk: async f => { await db.rpc('group_reader_add', { p_group: g.id, p_email: f.e }); toast(tr('تم الحفظ')); draw(); } });
+    $$('[data-grdx]', box).forEach(b => b.onclick = () => busy(b, async () => { await db.rpc('group_reader_remove', { p_group: g.id, p_user: b.dataset.grdx }); draw(); })); };
+  await draw().catch(() => box.remove());
+}
 
 'use strict';
 /* ===== «مركز الضرائب» #/tax (0283, tax and zakat department review 2026-12-18): the VAT return by ZATCA's rows, imports and reverse
@@ -29724,6 +30223,127 @@ VIEWS['#/safetykpi'] = lazyView('v_hrgap2', '#/safetykpi');
 VIEWS['#/grouphr'] = lazyView('v_hrgap2', '#/grouphr');
 VIEWS['#/attreview'] = lazyView('v_hrgap2', '#/attreview');
 VIEWS['#/insfile'] = lazyView('v_hrgap2', '#/insfile');
+
+/* ===== 0319 «غير موجودة» HR part A — pure logic, no screen code (tests: node app/tests/hrna_test.js) =====
+   orgDiff:   compares two org structures (a dated copy or the structure in force `a`, a restructuring draft `b`) and the draft's vacancies:
+              headcount and monthly cost before/after (the cost of a row marked `out` leaves, vacancies add n × cost), people who change manager
+              or department, title or cost, who leave, who joined since the copy, per-department figures, and the managers' span and depth.
+   geoFlags:  in-device signs on a location fix at the punch (never proof, HR reviews them): a fix older than 2 minutes although a fresh one
+              was asked for, both coordinates with 4 decimals or fewer, an accuracy of 1 m or better, a speed over 300 km/h.
+   faceFlags: what a face count from the browser's own detector means: none or several faces. Unknown (no detector) = no sign.
+   attGroup:  the monthly attendance rows summed by branch, by department or by both. */
+const HNA = (() => {
+  const r2 = x => Math.round((+x || 0) * 100) / 100;
+  const live = rows => (rows || []).filter(r => !r.out);
+  const tree = rows => {
+    const by = new Map(rows.map(r => [r.id, r])), kids = new Map();
+    rows.forEach(r => { if (r.mgr && by.has(r.mgr)) kids.set(r.mgr, (kids.get(r.mgr) || 0) + 1); });
+    let depth = 0;
+    for (const r of rows) { let d = 1, cur = r, seen = new Set([r.id]);
+      while (cur.mgr && by.has(cur.mgr) && !seen.has(cur.mgr)) { seen.add(cur.mgr); cur = by.get(cur.mgr); d++; }
+      if (d > depth) depth = d; }
+    const n = kids.size, tot = [...kids.values()].reduce((a, b) => a + b, 0);
+    return { managers: n, span: n ? r2(tot / n) : 0, depth: rows.length ? depth : 0 };
+  };
+  function orgDiff(a, b, vac) {
+    const A = live(a), B = live(b), am = new Map(A.map(r => [r.id, r])), bm = new Map((b || []).map(r => [r.id, r]));
+    const V = (vac || []).map(v => ({ title: v.title, dept: v.dept || null, n: Math.max(0, parseInt(v.n == null ? 1 : v.n, 10) || 0), cost: +v.cost || 0 }));
+    const vn = V.reduce((s, v) => s + v.n, 0), vc = V.reduce((s, v) => s + v.n * v.cost, 0);
+    const moved = [], titles = [], costs = [], leaving = [], joined = [];
+    for (const r of A) { const x = bm.get(r.id);
+      if (!x || x.out) { leaving.push(r); continue; }
+      if ((x.mgr || null) !== (r.mgr || null) || (x.dept || null) !== (r.dept || null)) moved.push({ id: r.id, name: r.name, from: { mgr: r.mgr || null, dept: r.dept || null }, to: { mgr: x.mgr || null, dept: x.dept || null } });
+      if (String(x.title || '') !== String(r.title || '')) titles.push({ id: r.id, name: r.name, from: r.title || '', to: x.title || '' });
+      if (r2(x.cost) !== r2(r.cost)) costs.push({ id: r.id, name: r.name, from: r2(r.cost), to: r2(x.cost) }); }
+    for (const x of B) if (!am.has(x.id)) joined.push(x);
+    const dk = d => d || '';
+    const depts = new Map(); const dep = k => { if (!depts.has(k)) depts.set(k, { dept: k || null, n0: 0, n1: 0, c0: 0, c1: 0, vac: 0 }); return depts.get(k); };
+    A.forEach(r => { const d = dep(dk(r.dept)); d.n0++; d.c0 += +r.cost || 0; });
+    B.forEach(r => { const d = dep(dk(r.dept)); d.n1++; d.c1 += +r.cost || 0; });
+    V.forEach(v => { const d = dep(dk(v.dept)); d.n1 += v.n; d.c1 += v.n * v.cost; d.vac += v.n; });
+    const c0 = A.reduce((s, r) => s + (+r.cost || 0), 0), c1 = B.reduce((s, r) => s + (+r.cost || 0), 0) + vc;
+    return { before: { n: A.length, cost: r2(c0) }, after: { n: B.length + vn, cost: r2(c1) }, monthly: r2(c1 - c0), yearly: r2((c1 - c0) * 12),
+      moved, titles, costs, leaving, joined, vacancies: vn,
+      depts: [...depts.values()].map(d => Object.assign(d, { c0: r2(d.c0), c1: r2(d.c1) })).sort((x, y) => (y.n0 + y.n1) - (x.n0 + x.n1)),
+      shape: { before: tree(A), after: tree(B) } };
+  }
+  // a circle in the draft: the first employee whose chain of managers comes back to him (the server refuses the same)
+  function orgCircle(rows) {
+    const by = new Map(live(rows).map(r => [r.id, r]));
+    for (const r of by.values()) { let cur = r.mgr, n = 0; while (cur && n < 500) { if (cur === r.id) return r; const m = by.get(cur); cur = m ? m.mgr : null; n++; } }
+    return null;
+  }
+  function geoFlags(c, now) {
+    if (!c) return [];
+    const f = [], four = x => typeof x === 'number' && isFinite(x) && Math.abs(x * 1e4 - Math.round(x * 1e4)) < 1e-6;
+    if (c.ts && now && now - c.ts > 120000) f.push('stale_fix');
+    if (four(c.lat) && four(c.lng)) f.push('round_coords');
+    if (c.acc != null && +c.acc > 0 && +c.acc <= 1) f.push('perfect_acc');
+    if (c.speed != null && +c.speed > 83.4) f.push('speed');
+    return f;
+  }
+  const faceFlags = n => n == null ? [] : n === 0 ? ['no_face'] : n > 1 ? ['many_faces'] : [];
+  const NUMS = ['present', 'noout', 'absent', 'leave', 'late_min', 'early_min', 'ot_min', 'worked_min'];
+  function attGroup(rows, by) {
+    const m = new Map();
+    for (const r of rows || []) {
+      const k = by === 'branch' ? (r.branch || '') : by === 'dept' ? (r.dept || '') : (r.branch || '') + '\u0001' + (r.dept || '');
+      if (!m.has(k)) m.set(k, Object.assign({ branch: by === 'dept' ? null : r.branch || null, dept: by === 'branch' ? null : r.dept || null, staff: 0 }, Object.fromEntries(NUMS.map(n => [n, 0]))));
+      const g = m.get(k); g.staff++; NUMS.forEach(n => { g[n] += +r[n] || 0; });
+    }
+    return [...m.values()].map(g => Object.assign(g, { absence_rate: g.present + g.absent ? r2(g.absent * 100 / (g.present + g.absent)) : 0 }));
+  }
+  return { orgDiff, orgCircle, geoFlags, faceFlags, attGroup, r2 };
+})();
+if (typeof module !== 'undefined') module.exports = HNA;
+
+'use strict';
+/* ===== 0319 «غير موجودة» HR part A: the menu entries and the punch's in-device signs =====
+   The screens load on their first visit (hrnew_a.js: build.py LAZY_VIEWS); the figures are pure (hrnapure.js). */
+
+// the menu (core.js calls it in the HR group, the HR delegates' group, «خدماتي» and finance's shared group)
+function hrnaNav(it, who) {
+  const push = (...xs) => xs.forEach(x => { if (!it.some(y => y.h === x.h)) it.push(x); });
+  const p = k => !!(S.perms && S.perms.has(k));
+  if (who === 'emp') { if (S.emp && (((S.company || {}).referral_cfg) || {}).on) push({ h: '#/refer', t: 'رشّح معارفك' }); return; }
+  if (who === 'del') {
+    if (p('hr_att')) push({ h: '#/attreport', t: 'تقرير الحضور الشهري' }, { h: '#/leavebal', t: 'أرصدة الإجازات في تاريخ' });
+    if (p('hr_pay')) push({ h: '#/wpsindex', t: 'مؤشر حماية الأجور' }, { h: '#/inkind', t: 'السكن العيني والتأمينات' });
+    if (p('hr_recruit')) push({ h: '#/referrals', t: 'ترشيحات الموظفين' });
+    if (p('hr_emp')) push({ h: '#/onbprogress', t: 'تقدم التهيئة' });
+    if (p('hr_disc')) push({ h: '#/perfcycle', t: 'دورة الأداء خطوة بخطوة' });
+    return;
+  }
+  if (!isHR()) { if (has('finance')) push({ h: '#/wpsindex', t: 'مؤشر حماية الأجور' }, { h: '#/inkind', t: 'السكن العيني والتأمينات' }, { h: '#/leavebal', t: 'أرصدة الإجازات في تاريخ' }, { h: '#/attreport', t: 'تقرير الحضور الشهري' }); return; }
+  push({ h: '#/orgplan', t: 'نسخ الهيكل وإعادة الهيكلة' }, { h: '#/attreport', t: 'تقرير الحضور الشهري' }, { h: '#/leavebal', t: 'أرصدة الإجازات في تاريخ' },
+    { h: '#/wpsindex', t: 'مؤشر حماية الأجور' }, { h: '#/inkind', t: 'السكن العيني والتأمينات' }, { h: '#/referrals', t: 'ترشيحات الموظفين' },
+    { h: '#/onbprogress', t: 'تقدم التهيئة' }, { h: '#/perfcycle', t: 'دورة الأداء خطوة بخطوة' });
+}
+
+// what the device saw at the punch: the location fix and, with a selfie, the browser's own face detector (nothing leaves the device but the signs)
+async function attDevFlags(pos, photo) {
+  const c = pos && pos.coords ? { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy, speed: pos.coords.speed, ts: pos.timestamp } : null;
+  let f = HNA.geoFlags(c, Date.now());
+  if (photo && typeof window.FaceDetector === 'function') {
+    try { const img = new Image(); img.src = photo; await img.decode(); const faces = await new window.FaceDetector({ fastMode: true, maxDetectedFaces: 3 }).detect(img); f = f.concat(HNA.faceFlags(faces.length)); }
+    catch (e) { /* no detector on this device: no sign */ }
+  }
+  return f;
+}
+function attDevReport(pos, photo) {
+  attDevFlags(pos, photo).then(f => f.length ? db.rpc('att_flags_put', { p_company: S.cid, p_flags: f }) : null).catch(() => {});
+}
+
+VIEWS['#/orgplan'] = lazyView('v_hrnew_a', '#/orgplan');
+VIEWS['#/payslipmail'] = lazyView('v_hrnew_a', '#/payslipmail');
+VIEWS['#/inkind'] = lazyView('v_hrnew_a', '#/inkind');
+VIEWS['#/wpsindex'] = lazyView('v_hrnew_a', '#/wpsindex');
+VIEWS['#/attreport'] = lazyView('v_hrnew_a', '#/attreport');
+VIEWS['#/leavebal'] = lazyView('v_hrnew_a', '#/leavebal');
+VIEWS['#/refer'] = lazyView('v_hrnew_a', '#/refer');
+VIEWS['#/referrals'] = lazyView('v_hrnew_a', '#/referrals');
+VIEWS['#/onbprogress'] = lazyView('v_hrnew_a', '#/onbprogress');
+VIEWS['#/perfcycle'] = lazyView('v_hrnew_a', '#/perfcycle');
 
 'use strict';
 /* ===== fingerprint / face unlock on this device (WebAuthn platform authenticator). Waad never receives the fingerprint or the face.

@@ -263,13 +263,14 @@ async function dashSection(box, k, title) {
 // which dashboards a person sees: the owner and admins all of them; otherwise the section they manage
 function dashKeys() {
   const br = S.nBranches > 0 ? ['branches'] : [];   // shown once the company has branches
-  const gr = S.group && has('owner', 'admin', 'finance') ? ['group'] : [];   // the group's owner (0141)
+  const gr = S.group && (S.group.reader || has('owner', 'admin', 'finance')) ? ['group'] : [];   // the group's owner (0141), or its accountant (0320)
   if (has('owner', 'admin')) return ['exec', ...gr, ...br, 'finance', 'sales', 'supply', 'hr', 'departments'];
   const k = [];
   if (has('hr')) k.push('hr');
   if (has('finance', 'accountant')) k.push(...gr, 'finance', ...br);   // each department its own dashboard (0193)
   if (navCan('sales')) k.push('sales');
   if (navCan('purch') || navCan('stock')) k.push('supply');
+  if (gr.length && !k.includes('group')) k.push('group');   // 0320: the group accountant in any role
   return k;
 }
 // the home page shows the dashboard of one's own section (the overview for the owner)
@@ -456,6 +457,7 @@ async function dashGroup(box, title) {
     <div class="muted small" style="margin-bottom:6px"><b data-nt>${esc(g.name)}</b> · ${v === 'bs' || v === 'tb' ? esc(tr('حتى تاريخ')) + ' ' + fdate(to) : fdate(from) + ' – ' + fdate(to)}</div>
     <div id="gbody">${body}</div>
     <p class="note small">${esc(tr('القوائم تجمع دفاتر شركات المجموعة حسب رمز الحساب، وتُستبعد المعاملات بين شركاتها (الإيراد مقابل التكلفة، والذمم المدينة مقابل الدائنة) دون أن تتغير دفاتر أي شركة. ويُستبعد الربح غير المحقق في بضاعة لم تُبع بعد خارج المجموعة من تبويبه. والأصول الثابتة المبيعة بين الشركات من تبويبها.'))}</p>`;
+  if (g.reader) { $$('#gbody button', box).forEach(b => b.remove()); $('#gbody', box).insertAdjacentHTML('afterbegin', `<p class="small muted">${esc(tr('أنت محاسب المجموعة: تقرأ تقاريرها ولا تغيّر إعداداتها.'))}</p>`); }   // 0320: read only
   if ($('#glk', box)) $('#glk', box).onclick = () => busy($('#glk', box), async () => { const n = await db.rpc('group_link_parties', { p_group: g.id }); toast(n ? tr('تم الربط') + ': ' + n : tr('الشركات مرتبطة بالفعل')); });
   if ($('#gun', box)) $('#gun', box).onclick = () => { const f0 = modal(tr('مخزون متبقٍ من شركة شقيقة'), `<div class="fg">${field('التاريخ (نهاية الفترة)', inp('d', to, 'type="date" required'))}
         ${field('البائع', `<select name="s">${cos.map(c => opt(c.id, c.name, '')).join('')}</select>`)}${field('المشتري (الذي ما زالت البضاعة عنده)', `<select name="b">${cos.map(c => opt(c.id, c.name, (cos[1] || {}).id)).join('')}</select>`)}

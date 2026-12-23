@@ -23,13 +23,15 @@ async function zatcaXmlSave(docId, no) {
 async function acctMeta(a) {
   const m = await db.rpc('fs_map', { p_company: S.cid }).catch(() => ({ lines: [] }));
   const lines = m.lines.filter(l => l.stmt === (['rev', 'exp'].includes(a.type) ? 'is' : 'bs'));
-  modal(tr('إعدادات الحساب') + ' ' + a.code, `<p class="small muted">${esc(a.name)}</p><div class="fg">
+  modal(tr('إعدادات الحساب') + ' ' + a.code, `<div class="fg">${field('اسم الحساب', inp('an', a.name || '', 'required maxlength="120"'), 'wide')}${enF('an_en', a.name_en || '')}
       ${field('بند القوائم المالية', `<select name="fs"><option value="">${esc(tr('حسب رقم الحساب (افتراضي)'))}</option>${lines.map(l => opt(l.code, (LANG === 'en' && l.name_en) || l.name, a.fs_line)).join('')}</select>`, 'wide')}
       ${['asset', 'liab'].includes(a.type) ? field('عملة الحساب (فارغ = عملة الدفاتر)', inp('cur', a.currency || '', 'dir="ltr" maxlength="3" placeholder="USD"')) : ''}
       <label class="row"><input type="checkbox" name="control"${a.control ? ' checked' : ''}> ${esc(tr('حساب رقابة: لا يُقيد عليه يدويا، رصيده من مستنداته'))}</label>
       <label class="row"><input type="checkbox" name="nm"${a.no_manual ? ' checked' : ''}> ${esc(tr('ممنوع القيد اليدوي'))}</label>
       <label class="row"><input type="checkbox" name="inactive"${a.inactive ? ' checked' : ''}> ${esc(tr('موقوف (لا يقبل قيودا جديدة)'))}</label></div>`, {
     onOk: async f => { const meta = { control: !!f.control, no_manual: !!f.nm, inactive: !!f.inactive, fs_line: f.fs || null };
+      // 0320: the names can be corrected after the account was created (the code, type and parent stay)
+      if ((f.an || '').trim() !== (a.name || '') || (f.an_en || '').trim() !== (a.name_en || '')) await db.rpc('account_rename', { p_company: S.cid, p_code: a.code, p_name: (f.an || '').trim(), p_name_en: blank((f.an_en || '').trim()) });
       if (['asset', 'liab'].includes(a.type)) meta.currency = (f.cur || '').trim().toUpperCase() || null;
       await db.rpc('account_meta_set', { p_company: S.cid, p_code: a.code, p_meta: meta }); cache.acc = null; toast(tr('تم الحفظ')); route(); } });
 }

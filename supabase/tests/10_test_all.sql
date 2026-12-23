@@ -16205,6 +16205,680 @@ reset role;
 select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('supplier_vat_ok','bill_vat_check','posted_doc_files_keep','so_address_trg')
   and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0316): the inner steps are closed');
 
+-- 0320 (finance «غير موجودة», part A): rename an account, company cards, lessor leases, segments (IFRS 8), EPS (IAS 33), the group accountant
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.account_rename(:'cid', '5900', 'مصروفات متنوعة 320', 'Misc expenses 320');
+select t.ok((select name = 'مصروفات متنوعة 320' and name_en = 'Misc expenses 320' from public.accounts where company_id = :'cid' and code = '5900'), 'account rename (0320): the Arabic and English names change');
+select t.err($$select public.account_rename('$$ || :'cid' || $$', '5900', 'x', null)$$, 'اسم الحساب', 'account rename (0320): two characters at least');
+select t.err($$select public.account_rename('$$ || :'cid' || $$', '0000', 'حساب', null)$$, 'غير موجود', 'account rename (0320): an unknown code');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.account_rename('$$ || :'cid' || $$', '5900', 'دخيل', null)$$, '42501|غير مصرح', 'account rename (0320): only with «coa»');
+reset role;
+-- company cards: import, the employee explains, finance posts and pays the statement
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.corp_card_save(:'cid', jsonb_build_object('name', 'بطاقة المشتريات', 'last4', '4321', 'holder', :'e_emp')) as card320 \gset
+select t.ok((public.corp_card_import(:'card320', jsonb_build_array(jsonb_build_object('day', current_date - 3, 'merchant', 'مكتبة', 'amount', 115, 'seq', 1),
+  jsonb_build_object('day', current_date - 2, 'merchant', 'مطعم', 'amount', 50, 'seq', 2), jsonb_build_object('day', current_date - 1, 'merchant', 'سداد البطاقة', 'amount', -500, 'seq', 3)))->>'added')::int = 3,
+  'cards (0320): the statement''s lines come in, each to the card holder');
+select t.ok((public.corp_card_import(:'card320', jsonb_build_array(jsonb_build_object('day', current_date - 3, 'merchant', 'مكتبة', 'amount', 115, 'seq', 1)))->>'duplicates')::int = 1,
+  'cards (0320): a line imported twice is kept once');
+select t.ok((select count(*) = 1 from public.accounts where company_id = :'cid' and code in ('2185')) and (select count(*) = 1 from public.accounts where company_id = :'cid' and code = '1520'), 'cards (0320): the card and personal-purchase accounts exist');
+reset role;
+select id as tx320a from public.corp_card_txns where card_id = :'card320' and amount = 115 \gset
+select id as tx320b from public.corp_card_txns where card_id = :'card320' and amount = 50 \gset
+select id as tx320c from public.corp_card_txns where card_id = :'card320' and amount = -500 \gset
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select count(*) = 3 from public.corp_card_txns where card_id = :'card320'), 'cards (0320): the holder reads his lines');
+select t.err($$select public.corp_card_explain('$$ || :'tx320a' || $$', jsonb_build_object('purpose', 'أدوات مكتبية', 'account', '5900', 'vat', 15))$$, 'الرقم الضريبي', 'cards (0320): input VAT needs the seller''s VAT number');
+select t.err($$select public.corp_card_explain('$$ || :'tx320a' || $$', jsonb_build_object('purpose', 'أدوات مكتبية', 'account', '5900', 'vat', 16, 'vat_no', '300000000000003'))$$, 'أكبر', 'cards (0320): VAT above 15/115 of the amount is refused');
+select public.corp_card_explain(:'tx320a', jsonb_build_object('purpose', 'أدوات مكتبية', 'account', '5900', 'vat', 15, 'vat_no', '300000000000003'));
+select public.corp_card_explain(:'tx320b', jsonb_build_object('purpose', 'غداء شخصي', 'personal', true));
+select public.corp_card_receipt_set(:'tx320a', jsonb_build_object('name', 'r.png', 'mime', 'image/png', 'data', 'QUJD'));
+select t.err($$select public.corp_card_post(array['$$ || :'tx320a' || $$']::uuid[])$$, '42501|غير مصرح', 'cards (0320): the employee cannot post');
+select t.err($$select public.corp_card_exclude('$$ || :'tx320c' || $$', 'دفعة')$$, '42501|غير مصرح', 'cards (0320): the employee cannot exclude a line');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.corp_card_txns where card_id = :'card320') and (select count(*) = 0 from public.corp_card_receipts where txn_id = :'tx320a'), 'cards (0320): another employee reads neither the lines nor the receipt');
+select t.err($$select public.corp_card_explain('$$ || :'tx320b' || $$', jsonb_build_object('purpose', 'تغيير', 'personal', true))$$, '42501|غير مصرح', 'cards (0320): nobody else explains the holder''s line');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.corp_card_exclude(:'tx320c', 'سداد البطاقة من البنك');
+select t.ok(public.corp_card_post(array[:'tx320a', :'tx320b', :'tx320c']::uuid[]) = 2, 'cards (0320): the explained lines are posted, the excluded one is not');
+select t.ok((select sum(l.debit) filter (where l.account_code = '1400') = 15 and sum(l.debit) filter (where l.account_code = '5900') = 100 and sum(l.credit) filter (where l.account_code = '2185') = 115
+  from public.journal_lines l where l.entry_id = (select journal_id from public.corp_card_txns where id = :'tx320a')), 'cards (0320): expense net + input VAT / the card''s liability');
+select t.ok((select sum(l.debit) filter (where l.account_code = '1520') = 50 from public.journal_lines l where l.entry_id = (select journal_id from public.corp_card_txns where id = :'tx320b')), 'cards (0320): a personal purchase is owed by the employee');
+select t.err($$select public.corp_card_explain('$$ || :'tx320a' || $$', jsonb_build_object('purpose', 'تعديل', 'personal', true))$$, 'رُحّلت', 'cards (0320): a posted line is not changed');
+select public.corp_card_settle(:'card320', jsonb_build_object('amount', 165, 'bank', '1120', 'date', current_date));
+select t.ok((select (x->>'posted')::numeric = 165 and (x->>'paid')::numeric = 165 and (x->>'new')::int = 0 from jsonb_array_elements(public.corp_card_summary(:'cid')) x where x->>'id' = :'card320'),
+  'cards (0320): the summary shows posted 165 and paid 165');
+reset role;
+-- leases for the lessor: periods, rent invoices, the deposit, maturity
+select t.ok((select count(*) = 3 and sum(amount) = 2548.39 from public.lessor_periods('2026-01-15', '2026-03-31', 1, 1000)), 'lessor (0320): the last short period is charged by its days');
+select t.ok((select count(*) = 2 and min(amount) = 3000 from public.lessor_periods('2026-01-01', '2026-06-30', 3, 3000)), 'lessor (0320): quarterly periods');
+select id as cust320 from public.parties where company_id = :'cid' and kind = 'customer' order by created_at limit 1 \gset
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.lessor_lease_save(:'cid', jsonb_build_object('party', :'cust320', 'subject', 'محل رقم 5', 'start', current_date - 40, 'end', current_date + 400, 'rent', 1000, 'every', 1, 'vat', 15, 'deposit', 2000)) as ls320 \gset
+select t.ok(public.lessor_bill_due(:'cid', current_date) = 0, 'lessor (0320): a draft contract is not billed');
+select public.lessor_lease_status(:'ls320', 'active', null, null);
+select t.err($$select public.lessor_lease_save('$$ || :'cid' || $$', jsonb_build_object('id', '$$ || :'ls320' || $$', 'party', '$$ || :'cust320' || $$', 'subject', 'تعديل', 'start', current_date, 'end', current_date + 10, 'rent', 1))$$, 'لا يُعدّل', 'lessor (0320): an active contract is not edited');
+select public.lessor_bill_due(:'cid', current_date) as nb320 \gset
+select t.ok(:nb320 = 2 and public.lessor_bill_due(:'cid', current_date) = 0, 'lessor (0320): the periods due are invoiced once each');
+select t.ok((select count(*) = 2 and sum(i.total) = 2300 from public.lessor_lease_bills b join public.sales_invoices i on i.id = b.invoice_id where b.lease_id = :'ls320'), 'lessor (0320): each invoice is the rent plus VAT to the tenant');
+select public.lessor_deposit(:'ls320', jsonb_build_object('kind', 'receive', 'account', '1120'));
+select t.err($$select public.lessor_deposit('$$ || :'ls320' || $$', jsonb_build_object('kind', 'receive', 'account', '1120'))$$, 'من قبل', 'lessor (0320): the deposit is received once');
+select t.ok((public.lessor_report(:'cid', current_date)->>'deposits_held')::numeric = 2000 and (select sum((x->>'amount')::numeric) > 0 from jsonb_array_elements(public.lessor_report(:'cid', current_date)->'maturity') x),
+  'lessor (0320): the report shows the deposit held and the payments still to come (IFRS 16 ¶97)');
+select t.err($$select public.lessor_deposit('$$ || :'ls320' || $$', jsonb_build_object('kind', 'return', 'account', '1120', 'kept', 300))$$, 'السبب|سبب', 'lessor (0320): keeping part of the deposit needs the reason');
+select public.lessor_deposit(:'ls320', jsonb_build_object('kind', 'return', 'account', '1120', 'kept', 300, 'reason', 'إصلاح تلفيات'));
+select t.ok((select sum(l.credit) filter (where l.account_code = '4900') = 300 and sum(l.debit) filter (where l.account_code = '2195') = 2000 from public.journal_lines l
+  where l.entry_id = (select journal_id from public.lessor_lease_deposits where lease_id = :'ls320' and kind = 'return')), 'lessor (0320): the kept part is income, the rest goes back');
+select public.lessor_lease_status(:'ls320', 'ended', current_date, 'إخلاء مبكر');
+select t.ok((select count(*) = 0 from jsonb_array_elements(public.lessor_report(:'cid', current_date)->'maturity')), 'lessor (0320): an ended contract has nothing left to receive');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.lessor_leases where company_id = :'cid'), 'lessor (0320): an employee does not read the contracts');
+reset role;
+-- operating segments (IFRS 8)
+select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+insert into public.branches(company_id, code, name) values (:'cid', 'S320A', 'قطاع أ 320') returning id as sb320a \gset
+insert into public.branches(company_id, code, name) values (:'cid', 'S320B', 'قطاع ب 320') returning id as sb320b \gset
+select public.post_journal(:'cid', current_date, 'قطاعات 320', 'manual', null, jsonb_build_array(jsonb_build_object('a', '1120', 'd', 500, 'br', :'sb320a'), jsonb_build_object('a', '4900', 'c', 500, 'br', :'sb320a'),
+  jsonb_build_object('a', '5900', 'd', 200, 'br', :'sb320b'), jsonb_build_object('a', '1120', 'c', 200, 'br', :'sb320b'))) is not null;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.segment_save(:'cid', jsonb_build_object('code', 'A', 'name', 'التجزئة', 'basis', 'branch', 'members', jsonb_build_array(:'sb320a'))) as sg320a \gset
+select public.segment_save(:'cid', jsonb_build_object('code', 'B', 'name', 'الجملة', 'basis', 'branch', 'members', jsonb_build_array(:'sb320b'))) as sg320b \gset
+select t.err($$select public.segment_save('$$ || :'cid' || $$', jsonb_build_object('code', 'C', 'name', 'مكرر', 'basis', 'branch', 'members', jsonb_build_array('$$ || :'sb320a' || $$')))$$, 'قطاع آخر', 'segments (0320): a branch in one segment only');
+select t.err($$select public.segment_save('$$ || :'cid' || $$', jsonb_build_object('code', 'D', 'name', 'مركز', 'basis', 'cc', 'members', jsonb_build_array((select id from public.cost_centers where company_id = '$$ || :'cid' || $$' limit 1))))$$, 'أساس واحد|مركز', 'segments (0320): all segments on one basis');
+select public.segment_report(:'cid', current_date - 30, current_date) as sr320 \gset
+select t.ok((select (x->>'revenue')::numeric >= 500 from jsonb_array_elements((:'sr320')::jsonb->'rows') x where x->>'code' = 'A') and (select (x->>'expense')::numeric >= 200 from jsonb_array_elements((:'sr320')::jsonb->'rows') x where x->>'code' = 'B'),
+  'segments (0320): each segment gets its branch''s revenue and expenses');
+select t.ok((select round(sum((x->>'profit')::numeric), 2) from jsonb_array_elements((:'sr320')::jsonb->'rows') x) = round(((:'sr320')::jsonb->'total'->>'profit')::numeric, 2)
+  and (select round(sum((x->>'assets')::numeric), 2) from jsonb_array_elements((:'sr320')::jsonb->'rows') x) = round(((:'sr320')::jsonb->'total'->>'assets')::numeric, 2),
+  'segments (0320): the segments and «unallocated» add up to the company''s totals (IFRS 8 ¶28)');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.segment_report('$$ || :'cid' || $$', current_date - 30, current_date)$$, '42501|غير مصرح', 'segments (0320): only with «reports»');
+reset role;
+-- earnings per share (IAS 33): 1,000,000 shares, 500,000 issued half-way, then a 2-for-1 split: 2,500,000 weighted
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.share_event_save(:'cid', jsonb_build_object('date', current_date - 100, 'kind', 'opening', 'shares', 1000000));
+select public.share_event_save(:'cid', jsonb_build_object('date', current_date - 49, 'kind', 'issue', 'shares', 500000));
+select public.share_event_save(:'cid', jsonb_build_object('date', current_date, 'kind', 'split', 'shares', 2)) as sp320 \gset
+select t.err($$select public.share_event_save('$$ || :'cid' || $$', jsonb_build_object('date', current_date, 'kind', 'opening', 'shares', 5))$$, 'مسجل', 'EPS (0320): one opening balance of shares');
+select public.eps_calc(:'cid', current_date - 99, current_date, '{}'::jsonb) as eps320 \gset
+select t.ok(((:'eps320')::jsonb->>'wavg')::numeric = 2500000, 'EPS (0320): shares weighted by days, adjusted for the split (¶19, ¶64)');
+select t.ok(((:'eps320')::jsonb->>'basic')::numeric = round(((:'eps320')::jsonb->>'profit')::numeric / 2500000, 4), 'EPS (0320): basic = profit ÷ weighted shares (¶10)');
+select t.ok((select (x->>'antidilutive')::boolean and (x->>'diluted')::numeric = (x->>'basic')::numeric from (select public.eps_calc(:'cid', current_date - 99, current_date,
+  jsonb_build_object('dil_shares', 1, 'dil_profit', 100000000)) x) q), 'EPS (0320): an antidilutive potential share is left out (¶41)');
+select public.share_event_void(:'sp320');
+select t.ok((public.eps_calc(:'cid', current_date - 99, current_date, '{}'::jsonb)->>'wavg')::numeric = 1250000, 'EPS (0320): a voided split no longer counts');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.eps_calc('$$ || :'cid' || $$', current_date - 99, current_date, '{}'::jsonb)$$, '42501|غير مصرح', 'EPS (0320): only with «reports»');
+select t.ok((select count(*) = 0 from public.share_events where company_id = :'cid'), 'EPS (0320): an employee does not read the share register');
+reset role;
+-- the group accountant reads the consolidation only
+select email as em320 from auth.users where id = :'u_emp' \gset
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.group_reader_add(:'grp', :'em320');
+select t.err($$select public.group_reader_add('$$ || :'grp' || $$', 'nobody320@test.sa')$$, 'لا يوجد مستخدم', 'group accountant (0320): only a user of one of the group''s companies');
+select t.ok(jsonb_array_length(public.group_readers_list(:'grp')) = 1, 'group accountant (0320): the owner lists them');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok(exists(select 1 from public.group_income_statement(:'grp', current_date - 30, current_date)) and exists(select 1 from public.group_trial_balance(:'grp', current_date)), 'group accountant (0320): reads the consolidated statements');
+select t.ok((public.my_group_read(:'cid')->>'reader')::boolean, 'group accountant (0320): the app finds the group to read');
+select t.err($$select public.group_pres_set('$$ || :'grp' || $$', 'SAR')$$, '42501|لمالك', 'group accountant (0320): changes nothing in the group''s settings');
+select t.err($$select public.group_upi_set('$$ || :'grp' || $$', current_date, '$$ || :'cid' || $$', '$$ || :'cid' || $$', 1, 1)$$, '42501|لمالك', 'group accountant (0320): records no consolidation adjustment');
+select t.err($$select public.group_readers_list('$$ || :'grp' || $$')$$, '42501|لمالك', 'group accountant (0320): does not manage the readers');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.group_reader_remove(:'grp', :'u_emp');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select * from public.group_income_statement('$$ || :'grp' || $$', current_date - 30, current_date)$$, '42501|غير مصرح|فقط', 'group accountant (0320): removed, he reads nothing');
+select t.ok(public.my_group_read(:'cid') is null, 'group accountant (0320): removed, the app no longer shows the group');
+reset role;
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('ensure_card_accounts','ensure_lessor_accounts','lessor_periods','eps_wavg','group_reader_can','group_need_w')
+  and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0320): the inner steps are closed');
+
+-- ===== 0321: supply chain «غير موجودة» group A (seasons, accuracy, safety stock, MPS, S&OP, distribution, purchase to order, drop ship, shipments, transfer requests, count approval) =====
+reset role; select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users(id, email) select ('00000000-0000-0000-0321-0000000000' || lpad(g::text, 2, '0'))::uuid, 's321-' || g || '@test' from generate_series(1, 9) g;
+\set o21 '00000000-0000-0000-0321-000000000001'
+\set s21 '00000000-0000-0000-0321-000000000002'
+\set b21 '00000000-0000-0000-0321-000000000003'
+\set p21 '00000000-0000-0000-0321-000000000004'
+\set f21 '00000000-0000-0000-0321-000000000005'
+\set a21 '00000000-0000-0000-0321-000000000006'
+\set x21 '00000000-0000-0000-0321-000000000007'
+select set_config('request.jwt.claim.sub', :'x21', false); set role authenticated; select public.create_company('منشأة دخيلة 0321') as cx21 \gset
+reset role; select set_config('request.jwt.claim.sub', :'o21', false); set role authenticated;
+select public.create_company('منشأة اختبار 0321', '300000000321003', '1010321000') as c21 \gset
+reset role;
+insert into public.branches(company_id, code, name) values (:'c21', 'BA', 'فرع أ 321') returning id as ba21 \gset
+insert into public.branches(company_id, code, name) values (:'c21', 'BB', 'فرع ب 321') returning id as bb21 \gset
+insert into public.members(company_id, user_id, role) values (:'c21', :'s21', 'storekeeper'), (:'c21', :'p21', 'accountant'), (:'c21', :'f21', 'finance'), (:'c21', :'a21', 'accountant');
+insert into public.members(company_id, user_id, role, branches) values (:'c21', :'b21', 'storekeeper', array[:'bb21']::uuid[]);
+insert into public.member_perms(company_id, user_id, perm) select :'c21', u::uuid, p from (values (:'s21','stock'), (:'s21','stockadj'), (:'s21','items'), (:'b21','stock'), (:'p21','purch'), (:'a21','sales')) v(u, p);
+insert into public.warehouses(company_id, code, name, is_default, branch_id) values (:'c21', 'C1', 'المركزي 321', true, :'ba21') returning id as w21a \gset
+insert into public.warehouses(company_id, code, name, branch_id) values (:'c21', 'C2', 'فرع ب 321', :'bb21') returning id as w21b \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'c21', 'supplier', 'مورد 321', '300003160000163') returning id as sp21 \gset
+insert into public.parties(company_id, kind, name, phone) values (:'c21', 'customer', 'عميل 321', '0500000021') returning id as cu21 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, category) values (:'c21', 'DT', 'تمر', 'stock', 'كرتون', 50, 'أغذية') returning id as idt \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, category) values (:'c21', 'DB', 'تمر الفروع', 'stock', 'كرتون', 40, 'أغذية') returning id as idb \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, category) values (:'c21', 'GB', 'علبة هدايا', 'stock', 'حبة', 80, 'أغذية') returning id as igb \gset
+insert into public.boms(company_id, item_id, output_qty) values (:'c21', :'igb', 1) returning id as bom21 \gset
+insert into public.bom_lines(company_id, bom_id, item_id, qty) values (:'c21', :'bom21', :'idt', 2);
+-- history: 2 a day on normal days, 6 a day inside past «ramadan» windows; one window of 10 days next month
+select date_trunc('month', public.riyadh_today())::date as m021 \gset
+select (date_trunc('month', public.riyadh_today()) + interval '1 month')::date as m121 \gset
+insert into public.supply_seasons(company_id, kind, name, starts, ends) values
+  (:'c21', 'ramadan', 'رمضان أ', (:'m021'::date - interval '300 days')::date, (:'m021'::date - interval '271 days')::date),
+  (:'c21', 'ramadan', 'رمضان ب', (:'m021'::date - interval '120 days')::date, (:'m021'::date - interval '91 days')::date),
+  (:'c21', 'ramadan', 'رمضان قادم', :'m121'::date, (:'m121'::date + 9));
+insert into public.stock_moves(company_id, item_id, warehouse_id, date, qty, value, source, note) values (:'c21', :'idt', :'w21a', :'m021'::date - 400, 5000, 50000, 'adjust', 'رصيد أول'), (:'c21', :'idt', :'w21b', :'m021'::date - 400, 1000, 10000, 'adjust', 'رصيد أول'), (:'c21', :'idb', :'w21a', :'m021'::date - 400, 1000, 10000, 'adjust', 'رصيد أول'), (:'c21', :'idb', :'w21b', :'m021'::date - 400, 100, 1000, 'adjust', 'رصيد أول');
+insert into public.stock_moves(company_id, item_id, warehouse_id, date, qty, value, source, note)
+  select :'c21', :'idt', :'w21a', g::date, -case when exists(select 1 from public.supply_seasons s where s.company_id = :'c21' and g::date between s.starts and s.ends) then 6 else 2 end, 0, 'sale', 'بيع'
+    from generate_series(:'m021'::date - 365, :'m021'::date - 1, interval '1 day') g;
+insert into public.stock_moves(company_id, item_id, warehouse_id, date, qty, value, source, note) select :'c21', :'idb', :'w21b', g::date, -1, 0, 'sale', 'بيع فرع' from generate_series(public.riyadh_today() - 60, public.riyadh_today() - 1, interval '1 day') g;
+
+-- 0. settings: owner, admin or finance only
+select set_config('request.jwt.claim.sub', :'s21', false); set role authenticated;
+select t.err($$select public.scm_settings_set('$$ || :'c21' || $$', '{"count_appr_amt": 10}')$$, '42501|للمالك', 'settings (0321): the storekeeper does not set the approval limits');
+reset role; select set_config('request.jwt.claim.sub', :'x21', false); set role authenticated;
+select t.err($$select public.scm_settings_get('$$ || :'c21' || $$')$$, '42501|مصرح', 'settings (0321): an outsider reads nothing');
+select t.err($$select public.season_forecast('$$ || :'c21' || $$')$$, '42501|مصرح', 'seasons (0321): an outsider gets no forecast');
+select t.ok((select count(*) = 0 from public.supply_seasons where company_id = :'c21'), 'seasons (0321): an outsider reads no season');
+reset role; select set_config('request.jwt.claim.sub', :'o21', false); set role authenticated;
+select t.err($$select public.scm_settings_set('$$ || :'c21' || $$', '{"ss_a": 96}')$$, 'قيمة غير صحيحة', 'settings (0321): only the offered service levels');
+
+-- 1. seasons: the item's index from its history, next month = normal days × 2 + 10 season days × 6
+select public.season_forecast(:'c21', :'m121'::date, 24) as sf21 \gset
+select t.ok((select (r->'idx'->>'ramadan')::numeric = 3 and (r->>'base')::numeric = 2 from jsonb_array_elements(:'sf21'::jsonb->'rows') r where r->>'item' = :'idt'), 'seasons (0321): Ramadan days sell three times the normal days', :'sf21');
+select extract(day from (:'m121'::date + interval '1 month' - interval '1 day'))::int as nd21 \gset
+select t.ok((select (r->>'season')::numeric = 2 * (:nd21 - 10) + 60 and (r->>'flat')::numeric = 2 * :nd21 from jsonb_array_elements(:'sf21'::jsonb->'rows') r where r->>'item' = :'idt'), 'seasons (0321): next month counts its 10 Ramadan days at their index');
+select t.ok((:'sf21'::jsonb->'kinds'->'ramadan'->>'idx')::numeric between 2.5 and 3, 'seasons (0321): the whole company''s Ramadan index (the branch item sells on normal days only)', :'sf21'::jsonb->>'kinds');
+select t.ok(public.season_bulk(:'c21', jsonb_build_array(jsonb_build_object('kind', 'ramadan', 'name', 'رمضان', 'starts', :'m121'::date + 2, 'ends', :'m121'::date + 31), jsonb_build_object('kind', 'eid_fitr', 'name', 'عيد الفطر', 'starts', :'m121'::date + 32, 'ends', :'m121'::date + 35))) = 1,
+  'seasons (0321): the calendar''s windows are added once (one close to an existing Ramadan is skipped)');
+select t.err($$select public.season_save('$$ || :'c21' || $$', '{"kind":"custom","name":"طويل","starts":"2026-01-01","ends":"2026-12-31"}')$$, '120', 'seasons (0321): a season is at most 120 days');
+select public.season_apply(:'c21', :'m121'::date, jsonb_build_array(jsonb_build_object('item', :'idt', 'qty', 2 * (:nd21 - 10) + 60)), 'موسم رمضان');
+select t.ok((select qty = 2 * (:nd21 - 10) + 60 and reason = 'موسم رمضان' from public.demand_plans where item_id = :'idt' and month = :'m121'), 'seasons (0321): the season figure becomes the planner''s figure of the month');
+
+-- 2. accuracy: the figures are kept before the month; last month's kept figure against what went out
+select t.ok(public.forecast_freeze(:'c21') >= 2, 'accuracy (0321): this month and the next are kept');
+select t.ok((select manual and qty = 2 * (:nd21 - 10) + 60 from public.forecast_snaps where item_id = :'idt' and month = :'m121'), 'accuracy (0321): the planner''s figure is what is kept');
+reset role;
+select t.ok((public.supply_daily()->>'failed')::int = 0, 'accuracy (0321): the daily job runs (counts only)');
+select sum(-qty) as act21 from public.stock_moves where item_id = :'idt' and source = 'sale' and date >= :'m021'::date - interval '1 month' and date < :'m021' \gset
+insert into public.forecast_snaps(company_id, item_id, month, qty, calc, method, manual) values (:'c21', :'idt', (:'m021'::date - interval '1 month')::date, :act21 + 10, :act21 + 20, 'avg', true);
+select set_config('request.jwt.claim.sub', :'s21', false); set role authenticated;
+select public.forecast_accuracy(:'c21', 6) as fa21 \gset
+select t.ok((:'fa21'::jsonb->'total'->>'wape')::numeric = round(100.0 * 10 / :act21, 1) and (:'fa21'::jsonb->'total'->>'wape_calc')::numeric = round(100.0 * 20 / :act21, 1) and (:'fa21'::jsonb->'total'->>'bias')::numeric > 0,
+  'accuracy (0321): weighted error, bias, and the planner''s figure against the calculated one', :'fa21');
+reset role; select set_config('request.jwt.claim.sub', :'b21', false); set role authenticated;
+select t.err($$select public.forecast_accuracy('$$ || :'c21' || $$', 6)$$, 'الفروع|كل|branches|all', 'accuracy (0321): company-wide figures need all branches');
+
+-- 3. safety stock
+reset role;
+select t.ok(public.ss_calc(1.6449, 300, 60, 10, 0) = 57 and public.ss_calc(1.6449, 300, 60, 10, 3) = 75 and public.svc_z(97.5) = 1.96 and public.svc_z(96) is null, 'safety stock (0321): z × √(L·σd² + d²·σL²), worked by hand');
+insert into public.item_suppliers(company_id, item_id, party_id, lead_days, preferred) values (:'c21', :'idt', :'sp21', 10, true);
+select set_config('request.jwt.claim.sub', :'s21', false); set role authenticated;
+select public.safety_calc(:'c21', 12, '{"A": 95, "N": 95}') as sc21 \gset
+select t.ok((select (r->>'lead')::numeric = 10 and r->>'lead_src' = 'supplier' and (r->>'level')::numeric = 95 and (r->>'ss')::numeric = public_ss and (r->>'rop')::numeric >= (r->>'ss')::numeric
+   from jsonb_array_elements(:'sc21'::jsonb->'rows') r, lateral (select ceil(round(1.6449 * sqrt(10 * power((r->>'sd')::numeric, 2) / 30.4), 6)) public_ss) z where r->>'item' = :'idt'), 'safety stock (0321): the preferred supplier''s lead time at the class''s service level', :'sc21');
+select t.err($$select public.safety_apply('$$ || :'c21' || $$', '[{"item":"$$ || :'idt' || $$","safety":50,"reorder":40}]', 'اختبار')$$, 'لا يزيد', 'safety stock (0321): the safety stock is not above the reorder level');
+select public.safety_apply(:'c21', jsonb_build_array(jsonb_build_object('item', :'idt', 'safety', 20, 'reorder', 45, 'lead', 10, 'level', 95)), 'حساب مخزون الأمان');
+select t.ok((select safety_stock = 20 and reorder_level = 45 from public.items where id = :'idt') and exists(select 1 from public.reorder_changes where item_id = :'idt' and new_level = 45 and reason = 'حساب مخزون الأمان'), 'safety stock (0321): written to the item with the reason kept');
+
+-- 4. MPS: approved by someone else, released as planned production orders
+select public.mps_save(:'c21', jsonb_build_object('title', 'خطة رمضان', 'from', :'m121', 'months', 2, 'lines', jsonb_build_array(jsonb_build_object('item', :'igb', 'month', to_char(:'m121'::date, 'YYYY-MM'), 'qty', 30)))) as mps21 \gset
+select t.err($$select public.mps_save('$$ || :'c21' || $$', '{"title":"خطأ","from":"$$ || :'m121' || $$","months":1,"lines":[{"item":"$$ || :'idt' || $$","month":"$$ || :'m121' || $$","qty":5}]}')$$, 'المصنّعة', 'MPS (0321): only items with a bill of materials');
+select public.mps_act(:'mps21', 'submit');
+select t.err($$select public.mps_act('$$ || :'mps21' || $$', 'approve')$$, 'غير من أعدّها', 'MPS (0321): the one who prepared it does not approve it');
+reset role; select set_config('request.jwt.claim.sub', :'o21', false); set role authenticated;
+select public.mps_act(:'mps21', 'approve');
+select (public.mps_act(:'mps21', 'release')->>'orders')::int as mo21 \gset
+select t.ok(:mo21 = 1 and (select o.status = 'planned' and o.qty = 30 from public.mps_lines l join public.production_orders o on o.id = l.mo_id where l.plan_id = :'mps21'), 'MPS (0321): the approved plan becomes planned production orders that material planning counts');
+
+-- 5. S&OP: three signatures, then the owner or admin approves
+select public.sop_save(:'c21', jsonb_build_object('month', :'m121', 'decisions', 'زيادة الإنتاج قبل رمضان')) as sop21 \gset
+select t.ok((select (figures->'total'->>'production_qty')::numeric = 30 and (figures->'total'->>'demand_qty')::numeric > 0 from public.sop_cycles where id = :'sop21'), 'S&OP (0321): the month''s demand and the approved production plan in one version');
+reset role; select set_config('request.jwt.claim.sub', :'s21', false); set role authenticated;
+select t.err($$select public.sop_act('$$ || :'sop21' || $$', 'sales')$$, '42501|لمسؤول', 'S&OP (0321): the storekeeper does not sign for sales');
+select public.sop_act(:'sop21', 'ops');
+reset role; select set_config('request.jwt.claim.sub', :'a21', false); set role authenticated; select public.sop_act(:'sop21', 'sales');
+reset role; select set_config('request.jwt.claim.sub', :'o21', false); set role authenticated;
+select t.err($$select public.sop_act('$$ || :'sop21' || $$', 'approve')$$, 'توقيع', 'S&OP (0321): not approved before finance signs');
+reset role; select set_config('request.jwt.claim.sub', :'f21', false); set role authenticated; select public.sop_act(:'sop21', 'finance');
+select t.err($$select public.sop_act('$$ || :'sop21' || $$', 'approve')$$, '42501|المالك', 'S&OP (0321): finance signs but does not approve');
+reset role; select set_config('request.jwt.claim.sub', :'o21', false); set role authenticated; select public.sop_act(:'sop21', 'approve');
+select t.err($$select public.sop_save('$$ || :'c21' || $$', '{"id":"$$ || :'sop21' || $$","refresh":true}')$$, 'معتمدة', 'S&OP (0321): an approved version is not changed');
+
+-- 6. transfer requests: the branch asks, the sending side approves (never the requester), the transfer is made
+reset role; select set_config('request.jwt.claim.sub', :'b21', false); set role authenticated;
+select public.trq_save(:'c21', jsonb_build_object('from', :'w21a', 'to', :'w21b', 'lines', jsonb_build_array(jsonb_build_object('item', :'idt', 'qty', 40)))) as trq21 \gset
+select t.err($$select public.trq_decide('$$ || :'trq21' || $$', 'approve')$$, '42501|غير موجود', 'transfer request (0321): the branch cannot approve on the central warehouse');
+select t.err($$select public.trq_save('$$ || :'c21' || $$', '{"from":"$$ || :'w21b' || $$","to":"$$ || :'w21a' || $$","lines":[{"item":"$$ || :'idt' || $$","qty":1}]}')$$, '42501|المستقبِل', 'transfer request (0321): a branch asks only for its own warehouse');
+reset role; select set_config('request.jwt.claim.sub', :'s21', false); set role authenticated;
+select coalesce(sum(qty), 0) as before21 from public.stock_moves where item_id = :'idt' and warehouse_id = :'w21b' \gset
+select public.trq_decide(:'trq21', 'approve', jsonb_build_object('lines', (select jsonb_agg(jsonb_build_object('line', id, 'qty', 30)) from public.transfer_request_lines where request_id = :'trq21'))) as tr21 \gset
+select t.ok((select status = 'approved' and transfer_id = :'tr21' from public.transfer_requests where id = :'trq21') and (select sum(qty) from public.stock_moves where item_id = :'idt' and warehouse_id = :'w21b') = :before21 + 30, 'transfer request (0321): approved in part, the transfer is made at once');
+reset role; select set_config('request.jwt.claim.sub', :'o21', false); set role authenticated;
+select public.scm_settings_set(:'c21', '{"trq_required": true, "count_appr_amt": 10}');
+reset role; select set_config('request.jwt.claim.sub', :'s21', false); set role authenticated;
+select t.err($$select public.stock_transfer('$$ || :'c21' || $$', '{"from":"$$ || :'w21a' || $$","to":"$$ || :'w21b' || $$","lines":[{"item":"$$ || :'idt' || $$","qty":1}]}')$$, 'بطلب تحويل', 'transfer request (0321): when the company asks for it, no transfer without an approved request');
+reset role; select set_config('request.jwt.claim.sub', :'x21', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.transfer_requests where company_id = :'c21'), 'transfer request (0321): an outsider reads none');
+
+-- 7. distribution: the branch's need for its cover days, as transfer requests
+reset role; select set_config('request.jwt.claim.sub', :'s21', false); set role authenticated;
+select public.dist_plan(:'c21', :'w21a', 300, 60) as dp21 \gset
+select t.ok((select (r->>'per_day')::numeric = 1 and (r->>'need')::numeric = 300 - (r->>'on_hand')::numeric and (r->>'suggest')::numeric = (r->>'need')::numeric from jsonb_array_elements(:'dp21'::jsonb) r where r->>'item' = :'idb' and r->>'wh' = :'w21b'), 'distribution (0321): the branch''s daily demand × cover days less what it holds', :'dp21');
+select public.dist_make(:'c21', :'w21a', jsonb_build_array(jsonb_build_object('to', :'w21b', 'item', :'idb', 'qty', 25))) as dm21 \gset
+select t.ok(:dm21 = 1 and exists(select 1 from public.transfer_requests where company_id = :'c21' and source = 'plan' and status = 'submitted'), 'distribution (0321): the plan writes transfer requests for approval');
+
+-- 8. count differences above the limit wait for an approval by someone who did not count
+select public.count_open(:'c21', :'w21a', 'جرد 321') as cn21 \gset
+select public.count_save(:'cn21', (select jsonb_agg(jsonb_build_object('id', id, 'counted', system_qty - 3)) from public.stock_count_lines where count_id = :'cn21' and item_id = :'idt'));
+select t.err($$select public.count_post('$$ || :'cn21' || $$')$$, 'فوق الحد', 'count approval (0321): differences above the company''s limit are not posted without approval');
+select t.err($$select public.count_approve('$$ || :'cn21' || $$', 'عجز تلف')$$, '42501|يعتمد', 'count approval (0321): the storekeeper who opened the count does not approve it');
+reset role; select set_config('request.jwt.claim.sub', :'f21', false); set role authenticated;
+select public.count_approve(:'cn21', 'تلف عبوات معروف');
+reset role; select set_config('request.jwt.claim.sub', :'s21', false); set role authenticated;
+select public.count_save(:'cn21', (select jsonb_agg(jsonb_build_object('id', id, 'counted', system_qty - 4)) from public.stock_count_lines where count_id = :'cn21' and item_id = :'idt'));
+select t.ok((public.count_variance(:'cn21')->>'stale')::boolean, 'count approval (0321): a change after the approval voids it');
+select t.err($$select public.count_post('$$ || :'cn21' || $$')$$, 'فوق الحد', 'count approval (0321): ... and the count waits again');
+reset role; select set_config('request.jwt.claim.sub', :'f21', false); set role authenticated; select public.count_approve(:'cn21', 'تلف عبوات معروف');
+reset role; select set_config('request.jwt.claim.sub', :'s21', false); set role authenticated;
+select t.ok((public.count_post(:'cn21')->>'lines')::int = 1, 'count approval (0321): approved, the count posts');
+
+-- 9. buying for a sales order, drop shipping to the customer
+reset role; select set_config('request.jwt.claim.sub', :'o21', false); set role authenticated;
+select public.party_address_save(:'cu21', jsonb_build_object('label', 'المستودع الرئيسي', 'city', 'الرياض', 'street', 'طريق الملك فهد', 'is_default', true, 'active', true));
+select public.sales_doc_save_wh(:'c21', jsonb_build_object('kind', 'order', 'party', :'cu21', 'warehouse', :'w21a', 'lines', jsonb_build_array(jsonb_build_object('item', :'igb', 'qty', 10, 'price', 80)))) as so21 \gset
+select id as sol21 from public.sales_order_lines where order_id = :'so21' \gset
+select t.ok((select (x->>'open')::numeric = 10 and (x->>'pegged')::numeric = 0 from jsonb_array_elements(public.so_buy_list(:'c21')) x where (x->>'line')::bigint = :sol21), 'purchase to order (0321): the open sales line is listed to buy');
+select public.so_purchase(:'so21', jsonb_build_object('supplier', :'sp21', 'dropship', true, 'lines', jsonb_build_array(jsonb_build_object('line', :sol21, 'qty', 10, 'price', 40)))) as po21 \gset
+select t.ok((select dropship and sales_order_id = :'so21' and ship_to->>'text' like '%الرياض%' from public.purchase_orders where id = :'po21') and (select so_line_id = :sol21 from public.purchase_order_lines where order_id = :'po21'), 'drop ship (0321): the order is linked line by line and keeps the customer''s address');
+select t.err($$select public.so_purchase('$$ || :'so21' || $$', '{"supplier":"$$ || :'sp21' || $$","lines":[{"line":$$ || :sol21 || $$,"qty":1,"price":40}]}')$$, 'المتبقي للشراء', 'purchase to order (0321): a sales line is not bought twice');
+select id as pol21 from public.purchase_order_lines where order_id = :'po21' \gset
+select public.dropship_deliver(:'po21', jsonb_build_object('received_by', 'أمين مستودع العميل', 'supplier_doc', 'DN-321', 'lines', jsonb_build_array(jsonb_build_object('line', :pol21, 'qty', 10)))) as ds21 \gset
+select t.ok((select received = 10 from public.purchase_order_lines where id = :pol21) and (select delivered = 10 from public.sales_order_lines where id = :sol21) and (select dstatus = 'delivered' from public.delivery_notes where id = (:'ds21'::jsonb->>'delivery')::uuid),
+  'drop ship (0321): the supplier''s delivery is the receipt and the delivery at once');
+reset role;
+select t.ok(public.wh_qty(:'igb', :'w21a') = 10 and public.delivered_uninvoiced_wh(:'igb', :'w21a') = 10, 'drop ship (0321): the goods wait, reserved for the order, until the invoice takes them out');
+
+select set_config('request.jwt.claim.sub', :'o21', false); set role authenticated;
+-- 10. shipments: the file, its stages, goods in transit, the optional entry
+select public.po_save_wh(:'c21', jsonb_build_object('party', :'sp21', 'lines', jsonb_build_array(jsonb_build_object('item', :'idt', 'qty', 100, 'price', 12)))) as pi21 \gset
+select public.incoterm_set('po', :'pi21', 'CIF', 'ميناء جدة الإسلامي');
+select t.err($$select public.incoterm_set('po', '$$ || :'pi21' || $$', 'XYZ', null)$$, 'غير معروف', 'incoterms (0321): one of the eleven rules');
+select id as pil21 from public.purchase_order_lines where order_id = :'pi21' \gset
+select public.shipment_save(:'c21', jsonb_build_object('party', :'sp21', 'mode', 'sea', 'incoterm', 'CIF', 'bl_no', 'BL-321', 'containers', 'MSCU1234567', 'port_from', 'Shanghai', 'port_to', 'جدة', 'etd', public.riyadh_today() - 5, 'eta', public.riyadh_today() + 20,
+  'lines', jsonb_build_array(jsonb_build_object('line', :pil21, 'qty', 100)))) as sh21 \gset
+select t.ok((select count(*) = 7 from public.shipment_docs where shipment_id = :'sh21'), 'shipment (0321): the usual papers are listed at once');
+select t.ok((select count(*) = 0 from jsonb_array_elements(public.transit_goods(:'c21')) x where (x->>'ours')::boolean), 'shipment (0321): booked goods are not yet in transit');
+select public.shipment_step(:'sh21', 'shipped', public.riyadh_today() - 4);
+select t.ok((select (x->>'value')::numeric = 1200 from jsonb_array_elements(public.transit_goods(:'c21')) x where (x->>'ours')::boolean and x->>'shipment' = :'sh21'), 'shipment (0321): shipped on a CIF term, the goods are the company''s on the way');
+select t.err($$select public.shipment_step('$$ || :'sh21' || $$', 'booked', null)$$, 'تتقدم', 'shipment (0321): the stages go forward only');
+select t.err($$select public.shipment_step('$$ || :'sh21' || $$', 'delivered', null)$$, 'استلام', 'shipment (0321): not closed as delivered before the goods are received');
+select (public.transit_post(:'c21', public.riyadh_today() - 1)->>'value')::numeric as tv21 \gset
+select t.ok(:tv21 = 1200 and t.gl(:'c21', '1305') = 0 and exists(select 1 from public.journal_lines where company_id = :'c21' and account_code = '1305' and debit = 1200), 'shipment (0321): the month-end entry and its reversal the next day');
+select t.err($$select public.transit_post('$$ || :'c21' || $$', public.riyadh_today() - 1)$$, 'سُجّل', 'shipment (0321): one entry per date');
+insert into public.archive_docs(company_id, section, title, file_name, mime, size, data, doc_kind, doc_id) values (:'c21', 'purch', 'BL', 'bl.pdf', 'application/pdf', 3, 'QUJD', 'shipment', :'sh21');
+select t.ok(exists(select 1 from public.archive_docs where doc_kind = 'shipment' and doc_id = :'sh21'), 'shipment (0321): the papers are attached to the shipment');
+reset role; select set_config('request.jwt.claim.sub', :'a21', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.shipments where company_id = :'c21'), 'shipment (0321): sales reads no shipment file');
+reset role; select set_config('request.jwt.claim.sub', :'x21', false); set role authenticated;
+select t.err($$select public.shipment_view('$$ || :'sh21' || $$')$$, '42501|غير موجود', 'shipment (0321): an outsider opens nothing');
+reset role;
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('scm_cfg','scm_demand','scm_reader','fc_calc','fc_freeze_co','supply_daily','svc_z','ss_calc','trq_new','count_diff','count_hash','count_appr_check','pol_so_guard','po_so_guard','ship_stage_n')
+  and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0321): the inner steps are closed');
+
+-- ================= 0319 «غير موجودة» HR part A =================
+-- 1. org structure copies and restructuring drafts
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.org_plan_take(:'cid', 'نسخة 319') as op319s \gset
+select t.ok((select jsonb_array_length(rows) = (select count(*) from public.employees where company_id = :'cid' and hire_date <= public.riyadh_today() and (end_date is null or end_date >= public.riyadh_today()))
+  from public.org_plans where id = :'op319s'), 'org (0319): a dated copy holds every employee on the job');
+select public.org_plan_draft(:'cid', 'إعادة هيكلة 319', null) as op319d \gset
+select t.err($$select public.org_plan_save('$$ || :'op319d' || $$', (select jsonb_agg(case when x->>'id' = '$$ || :'e_gm' || $$' then x || jsonb_build_object('mgr', '$$ || :'e_emp' || $$') else x end) from public.org_plans p, jsonb_array_elements(p.rows) x where p.id = '$$ || :'op319d' || $$'), '[]', null)$$,
+  'دائري', 'org (0319): a draft that makes a circle of managers is refused');
+select t.err($$select public.org_plan_save('$$ || :'op319d' || $$', '[{"id":"00000000-0000-0000-0000-000000000319","name":"x"}]', '[]', null)$$, 'ليس من المنشأة', 'org (0319): a draft row must be an employee of the company');
+select public.org_plan_save(:'op319d', (select jsonb_agg(case when x->>'id' = :'e_emp' then x || jsonb_build_object('mgr', :'e_gm', 'title', 'مطور أول', 'cost', 12000) else x end) from public.org_plans p, jsonb_array_elements(p.rows) x where p.id = :'op319d'),
+  '[{"title":"محلل بيانات","n":2,"cost":9000}]', null);
+select t.ok((select x->>'mgr' = :'e_gm' from public.org_plans p, jsonb_array_elements(p.rows) x where p.id = :'op319d' and x->>'id' = :'e_emp'), 'org (0319): the draft keeps the move and the new title');
+select t.err($$select public.org_plan_apply('$$ || :'op319d' || $$')$$, '42501|مصرح', 'org (0319): HR cannot apply a restructuring, the owner does');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.org_plans), 'org (0319): an employee reads no copy of the structure');
+select t.err($$select public.org_plan_current('$$ || :'cid' || $$')$$, '42501|مصرح', 'org (0319): nor the structure with costs');
+reset role;
+select basic as b319 from public.employees where id = :'e_emp' \gset
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.org_plan_apply(:'op319d') as op319r \gset
+reset role;
+select t.ok((select manager_id = :'e_gm' and job_title = 'مطور أول' from public.employees where id = :'e_emp')
+  and (select status = 'applied' from public.org_plans where id = :'op319d')
+  and exists(select 1 from public.org_plans where company_id = :'cid' and kind = 'snapshot' and name like 'قبل تطبيق:%'), 'org (0319): applying moves the employee and keeps a copy of the structure before');
+select t.ok((select basic = :'b319' from public.employees where id = :'e_emp'), 'org (0319): applying never changes a salary');
+update public.employees set manager_id = :'e_mgr', job_title = 'مطوّر برمجيات' where id = :'e_emp';
+
+-- 2. payslips sent from the company's own mailbox
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((select jsonb_array_length(public.payslip_mail_list(:'run')->'rows') > 0), 'payslips (0319): HR lists the approved run''s payslips with e-mails');
+select t.ok(public.payslip_mail_mark(:'run', array[:'e_emp']::uuid[]) = 1, 'payslips (0319): the sent ones are logged');
+select t.ok((select (x->>'sent_at') is not null from jsonb_array_elements(public.payslip_mail_list(:'run')->'rows') x where x->>'emp' = :'e_emp'), 'payslips (0319): the list shows who was sent');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.payslip_mail_list('$$ || :'run' || $$')$$, '42501|مصرح', 'payslips (0319): an employee cannot list the payslips');
+reset role;
+
+-- 4. housing in kind in the GOSI base: off until the company enters the months it verified
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport, housing_in_kind)
+ values (:'cid', '3190', 'سكن عيني 319', true, 'm', 'فني', '2025-01-01', 6000, 0, 300, true) returning id as e319k \gset
+select t.ok(public.gosi_housing_for(e, 6000, 0) = 0, 'GOSI in kind (0319): without the company''s figure the base stays the cash housing') from public.employees e where e.id = :'e319k';
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.gosi_inkind_set(:'cid', 2);
+select t.err($$select public.gosi_inkind_set('$$ || :'cid' || $$', 13)$$, 'من 0 إلى 12', 'GOSI in kind (0319): months from 0 to 12');
+reset role;
+select t.ok(public.gosi_housing_for(e, 6000, 0) = 1000 and public.gosi_emp_for(e, 6000, 0, false, public.riyadh_today()) = public.gosi_employee(true, 6000, 1000, false, public.riyadh_today()),
+  'GOSI in kind (0319): basic × months ÷ 12 joins the base when the employee is housed in kind') from public.employees e where e.id = :'e319k';
+select t.ok(public.gosi_housing_for(e, 8000, 2000) = 2000, 'GOSI in kind (0319): an employee paid cash housing keeps it') from public.employees e where e.id = :'e_emp';
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.gosi_inkind_set('$$ || :'cid' || $$', 2)$$, '42501|مصرح', 'GOSI in kind (0319): an employee cannot set it');
+reset role;
+update public.companies set gosi_inkind_months = null where id = :'cid';
+
+-- 5. wage-protection index
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select t.ok((select jsonb_typeof(x->'rows') = 'array' and (x->>'due')::int >= 0 from (select public.wps_index(:'cid', 12) x) z), 'WPS index (0319): finance reads the months');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.wps_index('$$ || :'cid' || $$', 12)$$, '42501|مصرح', 'WPS index (0319): not an employee');
+reset role;
+
+-- 6. in-device signs at the punch
+delete from public.attendance where employee_id = :'e_emp' and day = public.riyadh_today();
+insert into public.attendance(company_id, employee_id, day, check_in) values (:'cid', :'e_emp', public.riyadh_today(), now());
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select public.att_flags_put(:'cid', array['no_face', 'stale_fix', 'junk']);
+reset role;
+select t.ok((select flags @> array['no_face','stale_fix'] and not ('junk' = any(flags)) and action = 'in' from public.att_device_flags where employee_id = :'e_emp' and day = public.riyadh_today()),
+  'attendance (0319): the device''s signs are kept with the punch, unknown ones dropped');
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok(exists(select 1 from public.att_suspects(:'cid', public.riyadh_today() - 1, public.riyadh_today()) where emp = :'e_emp' and kind = 'dev_no_face'), 'attendance (0319): HR sees them in the review list');
+reset role;
+-- earlier tests delegated the attendance permission to this employee; without it he reads nothing
+delete from public.dept_delegations where company_id = :'cid' and user_id = :'u_emp' and perm like 'hr_att%';
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.att_device_flags), 'attendance (0319): the employee does not read the signs');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.err($$select public.att_flags_put('$$ || :'cid' || $$', array['no_face'])$$, '42501|مصرح', 'attendance (0319): an outsider cannot add signs');
+reset role;
+
+-- 7 & 8. monthly attendance by branch/department, leave balances on a day
+select public.annual_leave_unused(:'e_emp', public.riyadh_today()) as lb319 \gset
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok(exists(select 1 from jsonb_array_elements(public.att_month_report(:'cid', public.riyadh_today())->'rows') x where x->>'emp' = :'e_emp' and (x->>'present')::int >= 1),
+  'attendance report (0319): one row per employee for the month with the days present');
+select t.ok((select (x->>'balance')::numeric = :'lb319'::numeric from jsonb_array_elements(public.leave_balances_at(:'cid', public.riyadh_today())) x where x->>'emp' = :'e_emp'),
+  'leave balances (0319): each balance on the day is the one the leave rules give');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.leave_balances_at('$$ || :'cid' || $$', current_date)$$, '42501|مصرح', 'leave balances (0319): not an employee');
+select t.err($$select public.att_month_report('$$ || :'cid' || $$', current_date)$$, '42501|مصرح', 'attendance report (0319): not an employee');
+reset role;
+
+-- 9. employee referrals
+insert into public.job_openings(company_id, title, status) values (:'cid', 'مهندس شبكات 319', 'open') returning id as jo319 \gset
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.referral_submit('$$ || :'cid' || $$', '$$ || :'jo319' || $$', '{"name":"سالم المرشح","phone":"0550000319"}')$$, 'غير مفعّل', 'referrals (0319): nothing before the company turns the programme on');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.referral_cfg_set(:'cid', '{"on":true,"bonus":1500,"wait_days":90}');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select jsonb_array_length(public.referral_openings(:'cid')->'openings') >= 1), 'referrals (0319): an employee sees the open jobs');
+select public.referral_submit(:'cid', :'jo319', '{"name":"سالم المرشح","phone":"055 000 0319","relation":"زميل سابق"}') as rf319 \gset
+select t.err($$select public.referral_submit('$$ || :'cid' || $$', '$$ || :'jo319' || $$', '{"name":"سالم مكرر","phone":"0550000319"}')$$, 'من قبل', 'referrals (0319): the same person twice for one job is refused');
+select t.ok((select count(*) = 1 from public.job_referrals where id = :'rf319'), 'referrals (0319): the employee reads his referral');
+reset role;
+select t.ok((select source = 'referral' and stage = 'applied' from public.candidates c join public.job_referrals r on r.candidate_id = c.id where r.id = :'rf319'), 'referrals (0319): the person joins the job''s candidates');
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.job_referrals where id = :'rf319'), 'referrals (0319): another employee does not read it');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.err($$select public.referral_submit('$$ || :'cid' || $$', '$$ || :'jo319' || $$', '{"name":"دخيل","phone":"0550000999"}')$$, '42501|مصرح', 'referrals (0319): an outsider cannot refer');
+reset role;
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport)
+ values (:'cid', '3191', 'سالم المرشح', true, 'm', 'مهندس شبكات', public.riyadh_today() - 100, 7000, 1750, 500) returning id as e319h \gset
+select set_config('waad.hiring', 'on', false);
+update public.candidates set stage = 'hired', employee_id = :'e319h' where id = (select candidate_id from public.job_referrals where id = :'rf319');
+select set_config('waad.hiring', '', false);
+select t.ok((select status = 'hired' and bonus_status = 'waiting' and bonus = 1500 and bonus_due_on = public.riyadh_today() - 10 from public.job_referrals where id = :'rf319'), 'referrals (0319): the hire starts the bonus''s waiting period from the start date');
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((select (x->>'due')::boolean from jsonb_array_elements(public.referral_list(:'cid')) x where x->>'id' = :'rf319'), 'referrals (0319): after the period, with the hire still on the job, the bonus is due');
+select public.referral_pay(:'rf319', 'مسير ديسمبر');
+select t.ok((select bonus_status = 'paid' and paid_ref = 'مسير ديسمبر' from public.job_referrals where id = :'rf319'), 'referrals (0319): HR records the payment');
+select t.err($$select public.referral_pay('$$ || :'rf319' || $$', null)$$, 'منتظرة', 'referrals (0319): a bonus is paid once');
+reset role;
+
+-- 10. onboarding linked to custody, logins and system access; progress by department
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport, department_id)
+ values (:'cid', '3192', 'موظف جديد 319', true, 'm', 'محاسب', public.riyadh_today(), 6000, 1500, 400, (select id from public.departments where company_id = :'cid' order by name limit 1)) returning id as e319n \gset
+delete from public.onboard_tasks where employee_id = :'e319n';
+insert into public.onboard_tasks(company_id, employee_id, title, role, due_on, link) values
+  (:'cid', :'e319n', 'تسليم جهاز العمل', 'it', public.riyadh_today(), 'custody'), (:'cid', :'e319n', 'صلاحية النظام المحاسبي', 'it', public.riyadh_today(), 'it_access'),
+  (:'cid', :'e319n', 'حساب الدخول إلى وعد', 'hr', public.riyadh_today(), 'account'), (:'cid', :'e319n', 'جولة تعريفية', 'buddy', public.riyadh_today() - 1, null);
+insert into public.custody_items(company_id, employee_id, name, issued_on) values (:'cid', :'e319n', 'حاسب محمول', public.riyadh_today());
+insert into public.it_access(company_id, employee_id, system) values (:'cid', :'e319n', 'النظام المحاسبي');
+select t.ok((select count(*) = 2 from public.onboard_tasks where employee_id = :'e319n' and link in ('custody','it_access') and status = 'done'), 'onboarding (0319): issuing custody and a system access closes their tasks');
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-00000000a319', 'new319@test.sa') on conflict do nothing;
+insert into public.members(company_id, user_id, role, employee_id) values (:'cid', '00000000-0000-0000-0000-00000000a319', 'employee', :'e319n');
+select t.ok((select status = 'done' from public.onboard_tasks where employee_id = :'e319n' and link = 'account'), 'onboarding (0319): creating his login closes the account task');
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((select (x->>'done')::int >= 3 and (x->>'late')::int >= 1 from jsonb_array_elements(public.onboard_progress(:'cid')->'depts') x
+  where x->>'dept' = (select name from public.departments where company_id = :'cid' order by name limit 1)), 'onboarding (0319): progress by department counts done and late tasks');
+select public.onboard_task_link_set((select id from public.onboard_tasks where employee_id = :'e319n' and title = 'جولة تعريفية'), 'custody');
+select t.ok((select status = 'done' from public.onboard_tasks where employee_id = :'e319n' and title = 'جولة تعريفية'), 'onboarding (0319): linking a task to custody already issued closes it');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.onboard_progress('$$ || :'cid' || $$')$$, '42501|مصرح', 'onboarding (0319): not an employee');
+reset role;
+insert into public.onboard_templates(company_id, name, tasks) values (:'cid', 'قالب 319', '[{"t":"تسليم الجهاز","role":"it","days":0,"link":"custody"},{"t":"مهمة","role":"hr","days":1,"link":"zzz"}]') returning id as ot319 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport)
+ values (:'cid', '3193', 'موظف قالب 319', true, 'm', 'فني', public.riyadh_today(), 5000, 1250, 400) returning id as e319t \gset
+delete from public.onboard_tasks where employee_id = :'e319t';
+select public.onboard_run(:'e319t', :'ot319');
+select t.ok((select count(*) filter (where link = 'custody') = 1 and count(*) filter (where link is null) = 1 from public.onboard_tasks where employee_id = :'e319t'), 'onboarding (0319): a template carries the link; an unknown one is dropped, never an error at hire');
+
+-- 11. the performance cycle as one sequence
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.start_review_cycle(:'cid', 'دورة 319', '2026-01-01', '2026-12-31') as rc319 \gset
+select t.ok((select (x->>'total')::int >= 3 and (x->>'self_done')::int = 0 and (x->>'approved')::int = 0 from (select public.perf_cycle_progress(:'rc319') x) z), 'performance (0319): the cycle''s steps are counted');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.perf_cycle_progress('$$ || :'rc319' || $$')$$, '42501|مصرح', 'performance (0319): not an employee');
+reset role;
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('org_ok','org_rows','gosi_housing_for','referral_cand_trg','onboard_link_done','onboard_link_trg','onboard_run')
+  and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0319): the inner steps are closed');
+
+-- review fixes of 0319–0321 (2026-12-23): four eyes, branch scope, the GOSI report on the in-kind base, a departed manager, lease end credits,
+-- the group readers' audit, NULL-safe permission tests
+reset role;
+-- four eyes: the owner alone may act on his own work only in a one-manager company
+insert into auth.users(id, email) values ('00000000-0000-0000-0319-00000000e4e1', 'solo4e@test.sa') on conflict do nothing;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0319-00000000e4e1', false); set role authenticated;
+select public.create_company('منشأة المالك الوحيد 319') as c4e \gset
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0319-00000000e4e1', false) \g /dev/null
+select t.ok(public.sole_owner_ok(:'c4e', array['owner','admin','finance']), 'four eyes (0319): an owner with no other manager is alone');
+select set_config('request.jwt.claim.sub', :'u_owner', false) \g /dev/null
+select t.ok(not public.sole_owner_ok(:'cid', array['owner','admin','finance']), 'four eyes (0319): an owner with a finance member is not alone');
+select set_config('request.jwt.claim.sub', :'u_fin', false) \g /dev/null
+select t.ok(not public.sole_owner_ok(:'cid', array['owner','admin','finance']), 'four eyes (0319): only the owner is ever excepted');
+reset role;
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('sole_owner_ok','group_readers_audit')
+  and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0319/0320): the four-eyes and group-audit helpers are closed');
+
+-- card lines: never posted by who explained them or whose card / line it is
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.corp_card_import(:'card320', jsonb_build_array(jsonb_build_object('day', current_date - 1, 'merchant', 'وقود 4e', 'amount', 230, 'seq', 41),
+  jsonb_build_object('day', current_date - 1, 'merchant', 'فندق 4e', 'amount', 115, 'seq', 42)));
+reset role;
+select id as tx4ea from public.corp_card_txns where card_id = :'card320' and merchant = 'وقود 4e' \gset
+select id as tx4eb from public.corp_card_txns where card_id = :'card320' and merchant = 'فندق 4e' \gset
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.corp_card_explain(:'tx4ea', jsonb_build_object('purpose', 'وقود سيارة الشركة', 'account', '5900'));
+select t.err($$select public.corp_card_post(array['$$ || :'tx4ea' || $$']::uuid[])$$, 'شخص ثان', 'cards (0320 fix): who explained a line does not post it');
+select public.corp_card_assign(:'tx4eb', :'e_fin');
+select public.corp_card_explain(:'tx4eb', jsonb_build_object('purpose', 'سكن رحلة عمل', 'account', '5900'));
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select t.ok(public.corp_card_post(array[:'tx4ea']::uuid[]) = 1, 'cards (0320 fix): a second person posts it');
+select t.err($$select public.corp_card_post(array['$$ || :'tx4eb' || $$']::uuid[])$$, 'شخص ثان', 'cards (0320 fix): nor is a line given to the poster himself posted by him');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.corp_card_exclude(:'tx4eb', 'اختبار الفصل بين المهام');
+reset role;
+
+-- a branch-limited finance member: company-level figures are refused, payroll and leases only of his branches
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select (public.wps_index(:'cid', 36)->>'lines')::int as wps4e_all \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.lessor_lease_save(:'cid', jsonb_build_object('party', :'cust320', 'subject', 'مستودع 4e', 'start', current_date - 40, 'end', current_date + 400, 'rent', 3000, 'every', 1, 'vat', 15, 'branch', :'sb320a')) as ls4e \gset
+reset role;
+update public.members set branches = array[:'sb320b'::uuid], branch_strict = true where company_id = :'cid' and user_id = :'u_fin';
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select t.err($$select public.segment_report('$$ || :'cid' || $$', current_date - 30, current_date)$$, 'كل الفروع', 'segments (0320 fix): company-wide, not for a member limited to a branch');
+select t.err($$select public.eps_calc('$$ || :'cid' || $$', current_date - 99, current_date, '{}'::jsonb)$$, 'كل الفروع', 'EPS (0320 fix): company-wide profit needs every branch');
+select t.err($$select public.lessor_report('$$ || :'cid' || $$', current_date)$$, 'كل الفروع', 'lessor (0320 fix): the lease report needs every branch');
+select t.err($$select public.corp_card_summary('$$ || :'cid' || $$')$$, 'كل الفروع', 'cards (0320 fix): the cards'' summary needs every branch');
+select t.ok((select count(*) = 0 from public.corp_card_txns where card_id = :'card320' and employee_id is distinct from :'e_fin'::uuid)
+  and (select count(*) = 1 from public.corp_card_txns where card_id = :'card320' and employee_id = :'e_fin'), 'cards (0320 fix): a branch-limited member reads only his own lines, none of another branch''s employee');
+select t.ok((select count(*) = 0 from public.lessor_leases where id = :'ls4e'), 'lessor (0320 fix): a lease of another branch is not read');
+select t.err($$select public.lessor_lease_status('$$ || :'ls4e' || $$', 'active', null, null)$$, 'غير موجود', 'lessor (0320 fix): nor changed');
+select t.err($$select public.lessor_lease_save('$$ || :'cid' || $$', jsonb_build_object('party', '$$ || :'cust320' || $$', 'subject', 'خارج الفرع', 'start', current_date, 'end', current_date + 30, 'rent', 10, 'branch', '$$ || :'sb320a' || $$'))$$,
+  'من فروعك', 'lessor (0320 fix): a lease is recorded only in the member''s branches');
+select t.ok((public.wps_index(:'cid', 36)->>'lines')::int < :wps4e_all and :wps4e_all > 0, 'WPS index (0319 fix): a branch-limited member counts only his branches'' payroll lines');
+reset role;
+update public.members set branches = null, branch_strict = false where company_id = :'cid' and user_id = :'u_fin';
+
+-- the lease's rent is invoiced under its branch; ending it inside billed periods credits the unused days
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.lessor_lease_status(:'ls4e', 'active', null, null);
+select public.lessor_bill_due(:'cid', current_date) as nb4e \gset
+select t.ok(:nb4e = 2 and (select bool_and(i.branch_id = :'sb320a') from public.lessor_lease_bills b join public.sales_invoices i on i.id = b.invoice_id where b.lease_id = :'ls4e'),
+  'lessor (0320 fix): each rent invoice is under the lease''s branch, not the caller''s');
+select public.lessor_lease_status(:'ls4e', 'ended', current_date - 20, 'إخلاء قبل الفترة الثانية');
+reset role;
+select t.ok((select count(*) = 2 from public.lessor_lease_bills where lease_id = :'ls4e' and credit_note_id is not null)
+  and (select credited = 3000 from public.lessor_lease_bills where lease_id = :'ls4e' and period_start > current_date - 20)
+  and (select credited > 0 and credited < 3000 and credited = round(3000 * round((period_end - (current_date - 20))::numeric / (period_end - period_start + 1), 3), 2)
+         from public.lessor_lease_bills where lease_id = :'ls4e' and period_start <= current_date - 20),
+  'lessor (0320 fix): ending a lease credits a period billed after the end in full and the unused days of the period it ends in');
+select t.ok((select bool_and(c.kind = 'sales' and c.doc_id = b.invoice_id and c.vat = round(c.subtotal * 0.15, 2)) from public.lessor_lease_bills b join public.credit_notes c on c.id = b.credit_note_id where b.lease_id = :'ls4e')
+  and (select bool_and(l.branch_id = :'sb320a') from public.lessor_lease_bills b join public.journal_entries e on e.source = 'sales_return' and e.source_id = b.credit_note_id
+         join public.journal_lines l on l.entry_id = e.id where b.lease_id = :'ls4e'),
+  'lessor (0320 fix): the credit notes are on the rent invoices with their VAT, in the lease''s branch');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((public.lessor_report(:'cid', current_date)->>'income')::numeric = (select sum(b.amount - b.credited) from public.lessor_lease_bills b where b.company_id = :'cid' and b.period_start > current_date - 365 and b.period_start <= current_date),
+  'lessor (0320 fix): lease income is net of what was credited back');
+reset role;
+
+-- the group readers: granting and removing them is in the change log of the group's companies
+select t.ok((select count(*) >= 2 and bool_or(action = 'insert') and bool_or(action = 'update') from public.audit_log where company_id = :'cid' and entity = 'group_readers' and entity_id = :'u_emp'),
+  'group accountant (0320 fix): adding and removing a reader is audited');
+
+-- restructuring: never applied by who drafted it, never to a manager who has left
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport)
+ values (:'cid', '3194', 'مدير مغادر 319', true, 'm', 'مدير', '2025-01-01', 9000, 2250, 500) returning id as e4em \gset
+insert into auth.users(id, email) values ('00000000-0000-0000-0319-00000000e4e2', 'admin4e@test.sa') on conflict do nothing;
+insert into public.members(company_id, user_id, role) values (:'cid', '00000000-0000-0000-0319-00000000e4e2', 'admin');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.org_plan_draft(:'cid', 'مسودة المالك 4e', null) as op4eo \gset
+select t.err($$select public.org_plan_apply('$$ || :'op4eo' || $$')$$, 'غير من أعدّها', 'org (0319 fix): who drafted a restructuring does not apply it when another admin can');
+reset role;
+delete from public.members where company_id = :'cid' and user_id = '00000000-0000-0000-0319-00000000e4e2';
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((public.org_plan_apply(:'op4eo')->>'changed')::int = 0, 'org (0319 fix): the owner as the only admin applies his own draft');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.org_plan_draft(:'cid', 'مسودة 4e', null) as op4e \gset
+select public.org_plan_save(:'op4e', (select jsonb_agg(case when x->>'id' = :'e_emp' then x || jsonb_build_object('mgr', :'e4em') else x end) from public.org_plans p, jsonb_array_elements(p.rows) x where p.id = :'op4e'), '[]', null);
+reset role;
+update public.employees set end_date = public.riyadh_today() - 1 where id = :'e4em';
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.org_plan_apply('$$ || :'op4e' || $$')$$, 'لم يعد على رأس العمل', 'org (0319 fix): a manager who left after the draft was saved is refused at apply');
+select t.ok((select status = 'open' from public.org_plans where id = :'op4e') and (select manager_id is distinct from :'e4em'::uuid from public.employees where id = :'e_emp'), 'org (0319 fix): nothing was changed');
+select public.org_plan_archive(:'op4e');
+reset role;
+
+-- GOSI report on the same base as the deduction for an employee housed in kind
+select l.run_id as gr4e, l.employee_id as ge4e from public.payroll_lines l join public.payroll_runs r on r.id = l.run_id join public.employees e on e.id = l.employee_id
+ where r.company_id = :'cid' and e.end_date is null and e.housing < e.basic order by r.year desc, r.month desc, e.emp_no limit 1 \gset
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select base as gb4e0 from public.gosi_report(:'gr4e') where employee_id = :'ge4e' \gset
+select public.gosi_inkind_set(:'cid', 12);
+select public.housing_inkind_set(:'cid', :'ge4e', true);
+reset role;
+select public.gosi_base(w.rate_basic, public.gosi_housing_for(e, w.rate_basic, w.rate_housing)) as gb4e1, coalesce(e.housing_in_kind_since < make_date(r.year, r.month, 1), false) as since4e
+  from public.employees e, public.payroll_runs r, public.wage_month(e.id, make_date(r.year, r.month, 1), (make_date(r.year, r.month, 1) + interval '1 month - 1 day')::date) w
+ where e.id = :'ge4e' and r.id = :'gr4e' \gset
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((select g.base > :gb4e0 and g.base = :gb4e1 and (g.prev_base is null or g.prev_base < g.base or :'since4e'::boolean) from public.gosi_report(:'gr4e') g where g.employee_id = :'ge4e'),
+  'GOSI report (0319 fix): the base follows the in-kind housing the deduction uses, and the month it starts shows as a change');
+reset role;
+select t.ok((select housing_in_kind and housing_in_kind_since = public.riyadh_today() from public.employees where id = :'ge4e'), 'GOSI in kind (0319 fix): the day it was switched on is kept');
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.housing_inkind_set(:'cid', :'ge4e', false);
+reset role;
+select t.ok((select not housing_in_kind and housing_in_kind_since is null from public.employees where id = :'ge4e'), 'GOSI in kind (0319 fix): switched off, the day is cleared');
+update public.companies set gosi_inkind_months = null where id = :'cid';
+
+-- 0321: S&OP signed by three different people and approved by a fourth (owner/admin)
+select date_trunc('month', public.riyadh_today())::date as m4e \gset
+select set_config('request.jwt.claim.sub', :'o21', false); set role authenticated;
+select public.sop_save(:'c21', jsonb_build_object('month', :'m4e')) as sop4e \gset
+select public.sop_act(:'sop4e', 'sales');
+select t.err($$select public.sop_act('$$ || :'sop4e' || $$', 'ops')$$, 'شخص مختلف', 'S&OP (0321 fix): one person signs one side only');
+reset role; select set_config('request.jwt.claim.sub', :'s21', false); set role authenticated; select public.sop_act(:'sop4e', 'ops');
+reset role; select set_config('request.jwt.claim.sub', :'f21', false); set role authenticated; select public.sop_act(:'sop4e', 'finance');
+reset role; select set_config('request.jwt.claim.sub', :'o21', false); set role authenticated;
+select t.err($$select public.sop_act('$$ || :'sop4e' || $$', 'approve')$$, 'غير من وقّعها', 'S&OP (0321 fix): who signed does not approve');
+reset role; select set_config('request.jwt.claim.sub', :'a21', false); set role authenticated; select public.sop_act(:'sop4e', 'sales');
+reset role; select set_config('request.jwt.claim.sub', :'o21', false); set role authenticated; select public.sop_act(:'sop4e', 'approve');
+select t.ok((select status = 'approved' from public.sop_cycles where id = :'sop4e'), 'S&OP (0321 fix): three signers and a fourth approver');
+reset role;
+-- 0321: company-wide planning needs every branch; the order links follow the documents' branches
+select set_config('request.jwt.claim.sub', :'b21', false); set role authenticated;
+select t.err($$select public.safety_calc('$$ || :'c21' || $$', 12, null)$$, 'كل الفروع', 'safety stock (0321 fix): company-wide, not for a member limited to a branch');
+select t.err($$select public.mps_suggest('$$ || :'c21' || $$', null, 3)$$, 'كل الفروع', 'MPS (0321 fix): the suggestion reads the whole company''s stock and sales');
+reset role;
+update public.sales_orders set branch_id = :'ba21' where id = :'so21';
+select set_config('request.jwt.claim.sub', :'b21', false); set role authenticated;
+select t.err($$select public.so_links('so', '$$ || :'so21' || $$')$$, '42501|مصرح', 'purchase to order (0321 fix): another branch''s order links are not read');
+reset role; select set_config('request.jwt.claim.sub', :'o21', false); set role authenticated;
+select t.ok(jsonb_array_length(public.so_links('so', :'so21')) = 1, 'purchase to order (0321 fix): the owner reads them');
+reset role;
+update public.sales_orders set branch_id = null where id = :'so21';
+-- 0321: every permission test is NULL-safe (CLAUDE.md, 0126)
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('scm_settings_set','scm_reader','mps_act','mps_view','sop_act','trq_decide','trq_cancel',
+    'so_buy_list','so_purchase','dropship_deliver','so_links','incoterm_set','shipment_save','shipment_step','shipment_doc_set','shipment_doc_add','transit_goods','transit_post','shipment_view')
+  and pg_get_functiondef(p.oid) ~ '(not|or|and) \(?public\.(fin_can|has_role|wh_ok|branch_ok|is_member)\('), 'permissions (0321 fix): no NULL-able permission test');
+-- 0320: the group-settings swap can run again
+do $$ declare f text; d text; begin
+  foreach f in array array['public.group_pres_set(uuid, text)'] loop
+    d := pg_get_functiondef(f::regprocedure);
+    continue when position('public.group_need(' in d) = 0 and position('public.group_need_w(' in d) > 0;
+    raise exception 'not swapped';
+  end loop; end $$;
+select t.ok(position('public.group_need_w(' in pg_get_functiondef('public.group_pres_set(uuid, text)'::regprocedure)) > 0, 'group accountant (0320 fix): the settings functions ask for the owner (re-run safe)');
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

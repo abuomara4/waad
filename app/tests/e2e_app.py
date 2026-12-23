@@ -2436,6 +2436,15 @@ with sync_playwright() as pw:
     go(o, '#/leavepol'); o.wait_for_selector('input[name=awd]'); o.check('input[name=awd][value=true]'); o.wait_for_timeout(500); ok(sql(f"select annual_workdays from companies where id='{cid}'") in (True, 'true', 't'), 'leave (0305): counted in working days'); o.check('input[name=awd][value=false]'); o.wait_for_timeout(400)
     go(o, '#/chat'); o.wait_for_selector('#chl a'); t = o.inner_text('#chl'); ok('الإدارة العليا' in t and 'مديرو الأقسام' in t, 'chat (0305): top management and managers have their own groups')
     go(o, '#/employees'); o.wait_for_selector('#ne'); more(o, '#slx'); o.wait_for_selector('#dlg[open] #sfd'); ok(o.locator('#sfr').count() == 1, 'salaries from Excel (0305): the date and the reason with the file'); o.evaluate("document.getElementById('dlg').close()")
+    # ---------- 0319 «غير موجودة» HR part A ----------
+    go(o, '#/orgplan'); o.wait_for_selector('#opd'); o.click('#opd'); modal_ok(o); o.wait_for_selector('#oprt')
+    ok('الأثر على الأقسام' in o.inner_text('#page') and o.locator('#opa').count() == 1, 'restructuring (0319): a draft opens with its effect on departments')
+    for h19, s19 in (('#/attreport', '#arpf'), ('#/leavebal', '#lbf'), ('#/wpsindex', '#wpf'), ('#/inkind', '#ikf'), ('#/referrals', '#rfs'), ('#/onbprogress', '#page h1'), ('#/perfcycle', '#pcw')):
+        go(o, h19); o.wait_for_selector(s19)
+    ok(not [x for x in o.errors if 'hrnew_a' in x or 'hrna' in x], 'HR part A (0319): the new screens open without errors')
+    r19 = sql(f"select id from payroll_runs where company_id='{cid}' and status <> 'draft' limit 1")
+    if r19:
+        go(o, '#/payslipmail/' + r19); o.wait_for_selector('#pslt'); ok(o.locator('#psz').count() == 1, 'payslips by mail (0319): the list with a ready message per employee')
 
     # ---------- every screen fits phones, tablets and desktops ----------
     # Every registered route at 5 widths: no sideways page scroll, and no element sticking out of the
@@ -2723,6 +2732,17 @@ with sync_playwright() as pw:
     ok(sql(f"select status from work_permits where project_id='{prj}'") == 'approved', 'permits (0317): approved by the owner from the permit')
     for h in ['#/permits', '#/safety', '#/housing']:
         go(o, h); o.wait_for_timeout(900); r = o.evaluate(A11Y); ok(r == '' and not o.locator('#page .err').count(), 'permits and housing (0317): screen opens, controls named · ' + h + (' · ' + r if r else ''))
+    # 0320: company cards, leases for the lessor, segments (IFRS 8) and EPS (IAS 33): the screens open with named controls; a card and the share register from the screen
+    for h in ['#/cards', '#/lessor', '#/segments', '#/eps']:
+        go(o, h); o.wait_for_timeout(900); r = o.evaluate(A11Y); ok(r == '' and not o.locator('#page .err').count(), 'finance (0320): screen opens, controls named · ' + h + (' · ' + r if r else ''))
+    go(o, '#/cards'); o.wait_for_selector('#ccn'); o.click('#ccn'); o.wait_for_selector('#dlg[open] input[name=last4]')
+    o.fill('#dlg input[name=name]', 'بطاقة الاختبار'); o.fill('#dlg input[name=last4]', '9876'); modal_ok(o); o.wait_for_timeout(800)
+    ok(sql(f"select count(*) from corp_cards where company_id='{cid}' and last4='9876'") == '1', 'cards (0320): a company card added from the screen')
+    go(o, '#/eps'); o.wait_for_selector('#epn'); o.click('#epn'); o.wait_for_selector('#dlg[open] input[name=shares]'); r = o.evaluate(A11Y); ok(r == '', 'accessibility: the share dialog\'s controls are named' + (' · ' + r if r else ''))
+    o.fill('#dlg input[name=shares]', '1000000'); modal_ok(o); o.wait_for_timeout(800)
+    ok(sql(f"select count(*) from share_events where company_id='{cid}' and kind='opening' and status='active'") == '1', 'EPS (0320): the opening share balance recorded from the screen')
+    go(o, '#/lessor'); o.wait_for_selector('#lsrn'); o.click('#lsrn'); o.wait_for_selector('#dlg[open] input[name=subject]'); r = o.evaluate(A11Y); ok(r == '', 'accessibility: the lessor contract dialog\'s controls are named' + (' · ' + r if r else ''))
+    o.evaluate("document.getElementById('dlg').close()")
     ok(len(o.errors) == nerr, 'all-in-one screens: no page errors · ' + '; '.join(o.errors[nerr:])[:300])
     # ---------- review gaps (0207): barcode labels, gift cards, workplace safety, internal audit ----------
     nerr = len(o.errors)
@@ -3523,6 +3543,22 @@ with sync_playwright() as pw:
     # the letter of credit of a foreign order
     sqlx("insert into public.letters_of_credit(company_id, no, bank_account, party_id, currency, amount, opened_on, expiry) select '%s', 'LC-0308', '1120', id, 'USD', 125.5, current_date, current_date + 60 from public.parties where company_id = '%s' and name = 'مورد الصين 308'" % (c8, c8)); go(g8, '#/treasury'); g8.wait_for_selector('[data-lct]'); g8.click('[data-lct]'); g8.wait_for_selector('#lcds'); g8.select_option('#dlg select[name=order]', po8); g8.fill('#dlg input[name=bl_no]', 'BL-77'); g8.fill('#dlg input[name=shipped_on]', str(ksa_today())); g8.locator('#dlg .lco').first.fill(str(ksa_today())); modal_ok(g8); wf8(g8, "document.querySelector('#page').innerText.includes('شُحنت')")
     go(g8, '#/porders/' + po8); wf8(g8, "document.querySelector('#page').innerText.includes('BL-77')"); ok('1 / 4' in g8.inner_text('#page'), 'letter of credit (0308): beside its order, with the shipment and the documents that arrived')
+    # ===== 0321: supply chain group A — the screens open (desktop and phone), the settings save, a shipment file opened from its screen =====
+    ok(all(inmenu(g8, h) for h in ['#/seasons', '#/fcacc', '#/safetystock', '#/sop', '#/distplan', '#/trreq', '#/shipments', '#/intransit', '#/sopurch', '#/scmset', '#/mps']), 'supply chain (0321): the new screens are in the menu')
+    hs21 = ['#/seasons', '#/fcacc', '#/safetystock', '#/mps', '#/mps/new', '#/sop', '#/distplan', '#/trreq', '#/sopurch', '#/shipments', '#/intransit', '#/scmset']; bad21 = []
+    for h21 in hs21:
+        go(g8, h21); g8.wait_for_timeout(500); g8.wait_for_selector('#page h1', timeout=15000)
+        if g8.locator('#page .err').count(): bad21.append(h21)
+    ok(not bad21, 'supply chain (0321): the screens open %s' % bad21)
+    go(g8, '#/scmset'); g8.wait_for_selector('#snvcf'); g8.fill('#snvcf input[name=count_appr_amt]', '250'); g8.click('#snvcf button.pri'); g8.wait_for_timeout(700)
+    ok(sql("select count_appr_amt from public.scm_settings where company_id = '%s'" % c8) == '250.00', 'settings (0321): the count approval limit is saved')
+    go(g8, '#/shipments'); g8.wait_for_selector('#snvhn'); g8.click('#snvhn'); g8.wait_for_selector('#dlg input[name=bl_no]'); g8.fill('#dlg input[name=bl_no]', 'BL-0321'); g8.select_option('#dlg select[name=incoterm]', 'FOB'); modal_ok(g8)
+    wf8(g8, "location.hash.startsWith('#/shipments/') && document.querySelector('#page').innerText.includes('BL-0321')"); ok(g8.locator('[data-snhd]').count() == 7, 'shipment (0321): a file opened from the screen lists the usual papers')
+    g8.set_viewport_size({'width': 390, 'height': 844}); bad21 = []
+    for h21 in hs21:
+        go(g8, h21); g8.wait_for_timeout(500)
+        if not g8.evaluate("document.documentElement.scrollWidth <= innerWidth + 2"): bad21.append(h21)
+    g8.set_viewport_size({'width': 1280, 'height': 900}); ok(not bad21, 'supply chain (0321): the screens fit a phone %s' % bad21)
     ok(not g8.errors and not s8.errors and not e8.errors, 'supply chain (0308): no page errors ' + '; '.join(g8.errors + s8.errors + e8.errors)[:600])
     # a phone: the new screens fit
     for p8, hs in ((g8, ['#/items', '#/porders', '#/porders/' + po8, '#/porders/new', '#/transfers/' + t8, '#/transfers/new', '#/trace', '#/holds', '#/stockfig', '#/stockfig?t=age', '#/stockfig?t=class', '#/mfgplan', '#/breakdowns', '#/breakdowns?t=kpi', '#/servcerts', '#/stockset', '#/demand', '#/mfg?t=mo', '#/workcenters']), (e8, ['#/mycount', '#/breakdowns', '#/servcerts'])):

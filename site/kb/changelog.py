@@ -2,6 +2,10 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('23 ديسمبر 2026', '23 December 2026', [
+  ('قدرات جديدة (0319–0321): نسخ الهيكل التنظيمي ومحاكاة إعادة الهيكلة، ومؤشر حماية الأجور، وتقرير الحضور الشهري، وبرنامج الترشيح، وبطاقات الشركة الائتمانية، وقراءة كشوف البنك MT940 وCAMT.053، وعقود المؤجر، والتقارير القطاعية، وربحية السهم، ومحاسب المجموعة للقراءة؛ وفي الإمداد: المواسم بتقويم أم القرى، ودقة التوقع، ومخزون الأمان، وخطة الإنتاج الرئيسية، وتخطيط المبيعات والعمليات، وطلبات التحويل، والشراء لأمر بيع والشحن المباشر، وملف الشحنة والتخليص، وشروط Incoterms؛ ولا يعتمد أحد عمله بنفسه',
+   'New capabilities (0319–0321): org-chart versions and restructuring drafts, a wage-protection index, the monthly attendance report, referrals, company credit cards, bank statements in MT940 and CAMT.053, lessor leases, segment reports, earnings per share, a read-only group accountant; in supply: seasons on the Umm al-Qura calendar, forecast accuracy, safety stock, a master production schedule, monthly sales and operations planning, transfer requests, buy-to-order and drop shipping, shipment files with clearance stages, Incoterms; and nobody approves their own work'),
+ ]),
  ('22 ديسمبر 2026', '22 December 2026', [
   ('آخر ما تبقى من تنظيف القوائم (0318): السجل الوظيفي صار تبويبا في ملف الموظف، والتغييرات المجدولة تبويبا في «هيكل الوظائف»؛ ومفاتيح العمل دون اتصال صارت في إعدادات الحضور وإعدادات نقطة البيع؛'
    ' وتواريخ السجل التجاري والرخص تُحفظ في «مستندات المنشأة» وحدها، وتقرؤها الكيانات والالتزامات النظامية وسجل المتطلبات بالربط بها، بتنبيه واحد لكل مستند؛'

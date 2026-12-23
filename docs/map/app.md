@@ -18,6 +18,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/att` | attendance.js |
 | `#/attdevices` | payx.js |
 | `#/attendance` | attendance.js |
+| `#/attreport` | hrnew_a.js |
 | `#/attreview` | hrgap2.js |
 | `#/audit` | extras7.js |
 | `#/auditpack` | fingaps.js |
@@ -37,6 +38,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/budgets` | financeplus.js |
 | `#/calendar` | calendar.js |
 | `#/candhub` | hrx.js |
+| `#/cards` | finnew.js |
 | `#/careerpaths` | hr3.js |
 | `#/catalog` | purchx.js |
 | `#/changes` | office.js |
@@ -79,6 +81,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/demand` | ops.js |
 | `#/dims` | finance4.js |
 | `#/directory` | extras2.js |
+| `#/distplan` | supplynv.js |
 | `#/doa` | gov.js |
 | `#/docappr` | approvals.js |
 | `#/docs` | docs.js |
@@ -90,6 +93,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/eos` | hr.js |
 | `#/eosliab` | payx.js |
 | `#/eosprov` | fingaps.js |
+| `#/eps` | finnew.js |
 | `#/estabs` | hrgap2.js |
 | `#/exec` | grc7.js |
 | `#/exit` | extras2.js |
@@ -100,6 +104,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/expiry` | inventory.js |
 | `#/facilities` | finance3.js |
 | `#/family` | hrx.js |
+| `#/fcacc` | supplynv.js |
 | `#/fieldjobs` | extras6.js |
 | `#/fieldmap` | salesv.js |
 | `#/fit` | fit.js |
@@ -133,9 +138,11 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/icinbox` | salesv.js |
 | `#/ideas` | renewal.js |
 | `#/idp` | hrx.js |
+| `#/inkind` | hrnew_a.js |
 | `#/insfile` | hrgap2.js |
 | `#/insurance` | modules.js |
 | `#/interviews` | hrx.js |
+| `#/intransit` | supplynv.js |
 | `#/invwd` | extras8.js |
 | `#/it` | it.js |
 | `#/items` | inventory.js |
@@ -153,12 +160,14 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/leadforms` | salesv.js |
 | `#/leases` | finance4.js |
 | `#/leaveadv` | paylaw.js |
+| `#/leavebal` | hrnew_a.js |
 | `#/leavecal` | attendance.js |
 | `#/leaveplan` | payx.js |
 | `#/leavepol` | payx.js |
 | `#/leaveprov` | hr3.js |
 | `#/legal` | legalx.js |
 | `#/lessons` | proj8.js |
+| `#/lessor` | finnew.js |
 | `#/letter` | docs.js |
 | `#/licenses` | hrx.js |
 | `#/loans` | hrgap2.js |
@@ -170,8 +179,10 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/mfgplan` | supplyv.js |
 | `#/migrate` | migrate.js |
 | `#/monthclose` | finance2.js |
+| `#/mps` | supplynv.js |
 | `#/mybooks` | extras8.js |
 | `#/mybudget` | fingaps.js |
+| `#/mycards` | finnew.js |
 | `#/mycount` | inventory.js |
 | `#/mycourses` | hr3.js |
 | `#/mydash` | extras5.js |
@@ -198,10 +209,12 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/okrs` | okr.js |
 | `#/onboarding` | onboarding.js |
 | `#/onboardplus` | hrx.js |
+| `#/onbprogress` | hrnew_a.js |
 | `#/opening` | financemore.js |
 | `#/order` | restaurant.js |
 | `#/orders` | sales.js |
 | `#/org` | org.js |
+| `#/orgplan` | hrnew_a.js |
 | `#/otbudget` | hr3.js |
 | `#/pagreements` | extras4.js |
 | `#/parties` | finance.js |
@@ -210,9 +223,11 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/payments` | finance.js |
 | `#/payroll` | hr.js |
 | `#/payrun` | extras2.js |
+| `#/payslipmail` | hrnew_a.js |
 | `#/payslips` | hr.js |
 | `#/payvar` | payx.js |
 | `#/penalties` | penalties.js |
+| `#/perfcycle` | hrnew_a.js |
 | `#/perfsetup` | hrx.js |
 | `#/periods` | financeplus.js |
 | `#/permissions` | permissions.js |
@@ -251,6 +266,8 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/recruit` | talent.js |
 | `#/recruitabroad` | hrx.js |
 | `#/recurring` | portal.js |
+| `#/refer` | hrnew_a.js |
+| `#/referrals` | hrnew_a.js |
 | `#/rentals` | extras6.js |
 | `#/reorder` | inventory.js |
 | `#/rep` | modules.js |
@@ -271,19 +288,26 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/rts` | purchx.js |
 | `#/safety` | extras7.js |
 | `#/safetykpi` | hrgap2.js |
+| `#/safetystock` | supplynv.js |
 | `#/salaryreview` | hr3.js |
 | `#/sales` | finance.js |
 | `#/salesgoals` | salesv.js |
 | `#/salesset` | salesv.js |
 | `#/scenarios` | finsales.js |
+| `#/scmset` | supplynv.js |
+| `#/seasons` | supplynv.js |
 | `#/secinc` | admin8.js |
+| `#/segments` | finnew.js |
 | `#/serials` | modules.js |
 | `#/servcerts` | supplyv.js |
 | `#/sessions` | settings2.js |
 | `#/settings` | hr.js |
+| `#/shipments` | supplynv.js |
 | `#/shoporders` | extras6.js |
 | `#/sign` | sign.js |
 | `#/sod` | fingaps.js |
+| `#/sop` | supplynv.js |
+| `#/sopurch` | supplynv.js |
 | `#/spend` | spend.js |
 | `#/spendx` | purchx.js |
 | `#/statement` | finance.js |
@@ -312,6 +336,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/transfers` | inventory.js |
 | `#/travel` | flow.js |
 | `#/treasury` | fingaps.js |
+| `#/trreq` | supplynv.js |
 | `#/users` | hr.js |
 | `#/variants` | salesplus.js |
 | `#/vendorrec` | fingaps.js |
@@ -324,6 +349,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/workflows` | flow.js |
 | `#/workforce` | engage.js |
 | `#/workreg` | hrgap2.js |
+| `#/wpsindex` | hrnew_a.js |
 | `#/yearreview` | renewal.js |
 | `#/zakat` | finance3.js |
 
@@ -369,6 +395,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **financeplus.js**: ccField, ccList, ccName, reconView
 - **fingap2.js**: acctAdd, acctMeta, ccRoll, ccTree, fyEnd, fyEndM, fyPrevEnd, fyStart, rpAging, rpLedger, rpTrial, zatcaHeld, zatcaHoldText, zatcaXmlSave
 - **fingaps.js**: assetActions, assetCountView, auditorExtra, bcCapex, bcSubs, billLinePick, bkTaxDep, bsBadge, fgCash, fgDeny, fgNum, fgSeg, fgYearAgo, fsGroupMap, fsInterim, fsName, fsNote24, fsXbrl, leadTable, trLiq, vendorRecView
+- **finnew.js**: cardExplainForm, cardNavEmp, cardReceiptOpen, cardRowsFromFile, ccBadge, grpReadersCard
 - **finsales.js**: bindDnDelivery, bookPublicView, bookToken, bookUrl, chequeLayoutForm, chequePrintBtn, chequeSheet, chqLayout, csStars, csatPublicView, csatToken, csatUrl, dnDeliveryBox, proofForm, salesFcView
 - **fit.js**: fitAllowed, fitCard, fitHome, fitLoad, fitOrder, fitPinned, fitPins, fitSector, fitSize, fitSteps, navFocus, navFull, navFullSave, sandboxBar, soloOne, soloPayBtn
 - **flow.js**: badgeT, bindTravelFiles, fdt, journeyHtml, openTravelFile, routeDialog, routeEditor, routeEditorHtml, slaLate, tfBtns, travelBox, ttCls, ttSt, waitAt, waitTxt, wfVariants
@@ -385,6 +412,9 @@ Screen routes → file. Search a name here, then open only that file.
 - **hr3.js**: bindTripOpts, crsCan, crsTake, gridNotifs, hrPayView, rvDetail, rvManager, srvBadge, tripOptsBox
 - **hrcalc.js**: HRC
 - **hrgap2.js**: h2Act, h2B, h2Btn, h2Checks, h2Date, h2Do, h2Emp, h2Get, h2Head, h2InfGuess, h2Kpi, h2No, h2On, h2Sel
+- **hrna.js**: attDevFlags, attDevReport, hrnaNav
+- **hrnapure.js**: HNA
+- **hrnew_a.js**: hnaB, hnaBar, hnaBtn, hnaExport, hnaGross, hnaHead, hnaKpi, hnaMins, hnaNo, hnaNum, hnaOn, hnaPct, hnaPlan, hnaSlip
 - **hrpay.js**: hrlToken, hrlView, hrxIcs, hrxLink, hrxNav, payxNav
 - **hrplus.js**: addDaysU, barChart, bulkRaiseDialog, bullet, donut, kfmt, leaveStatementCard, pendingPolicies, policyForm, weekStart
 - **hrx.js**: hxActBox, hxActive, hxB, hxBonus, hxBtn, hxCal, hxDate, hxDepts, hxDo, hxEmp, hxEmpSel, hxGet, hxHead, hxKpi, hxNo, hxNum, hxOfferBox, hxOn, hxPick, hxPipBox, hxPlanBox, hxSelf, hxShare, hxTabs, hxYear
@@ -445,6 +475,9 @@ Screen routes → file. Search a name here, then open only that file.
 - **sitework.js**: prjHousingTab, prjPermitsTab, ptwBadge, ptwCols, ptwForm, ptwLocal, ptwSafety, ptwT, ptwTypes, ptwView
 - **spend.js**: journalExport
 - **supply8.js**: adrText, batchName, curAmt, curPx, docAddress, holdForm, ipSearch, ipSet, itemPick, latLng, lcTrack, mapLink, mapUrl, partyAddresses, pgBar, pgBind, stB, supSet, supplyNotifs
+- **supplynv.js**: snvB, snvDeny, snvKpi, snvMon, snvMpsNew, snvMpsView, snvPct, snvShipForm, snvShipView, snvSopView, snvSups, snvTrqView, snvX, snvXBtn
+- **supplynw.js**: SN_INC, countApprBox, poSupplyNew, snBuyDlg, snIncDlg, snIncTxt, soSupplyNew
+- **supplypure.js**: SCM
 - **supplyv.js**: recallFile, svCard, svDeny, svTabs, svX, svXBtn
 - **support.js**: supportOk
 - **talent.js**: addDays, arDigits, candFiles, candidateForm, cellDate, hireForm, importDialog, importEmployees, importRow, mapHeaders, moreCell, mySafetyTalks, myTrainingHtml, natCode, natName, natOpts, normHead, opening, openingForm, pickKey, profileCell, profileShow, ratingTxt, readCsv, readXlsx, reviewCycle, reviewForm, reviewView, rvBadge, soft, stBadge, templateXlsx, training, trainingForm, unzipEntries, zipText

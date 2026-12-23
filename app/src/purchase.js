@@ -160,6 +160,7 @@ async function poView(page, id) {
   if (grns.length) bindRows($('#tgr', page), grns, n => location.hash = '#/receipts/' + n.id);
   if (bills.length) bindRows($('#tbl', page), bills, v => location.hash = '#/purchases/' + v.id);
   if (typeof poExtra === 'function') poExtra(page, doc, lines, L).catch(() => {});   // 0288: change orders, versions, supplier confirmation, approval steps, returns
+  if (typeof poSupplyNew === 'function') poSupplyNew(page, doc, lines, L).catch(() => {});   // 0321: Incoterms, the sales order bought for, drop shipping
   const on = (s, fn) => { const b = $(s, page); if (b) b.onclick = fn; };
   on('#psend', () => sendDocDialog({ kind: 'po', title: tr('أمر شراء'), no: doc.no, party, total: doc.currency ? null : n0(doc.total), due: doc.expected_date, printBtn: $('#pprint', page) }));
   on('#pprint', () => { const w = document.createElement('div'); w.innerHTML = poSheet({ kind: 'po', doc, lines, party, L }); printWith(w.firstElementChild, '@page{size:A4 portrait;margin:12mm}'); });

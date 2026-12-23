@@ -105,6 +105,7 @@ function bindClock(page) {
     catch (e) { pos = null; }
     try {
       const r = await db.rpc('clock', Object.assign(pos ? { p_company: S.cid, p_lat: +pos.coords.latitude.toFixed(6), p_lng: +pos.coords.longitude.toFixed(6), p_acc: Math.round(pos.coords.accuracy) } : { p_company: S.cid }, { p_device: attDevice() }, photo ? { p_photo: photo } : {}));
+      if (typeof attDevReport === 'function') attDevReport(pos, photo);   // 0319: the device's own signs (stale or round fix, face count)
       toast(r.action === 'in' ? 'سُجّل حضورك ' + hm(r.at) + (r.late_min ? '، تأخير ' + mins(r.late_min) : '') : 'سُجّل انصرافك ' + hm(r.at));
       route();
     } catch (e) { if (typeof netErr === 'function' && netErr(e) && await offClock(pos, photo)) return; showErr($('#clkerr', page), e); }
