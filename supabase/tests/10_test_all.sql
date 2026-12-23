@@ -16879,6 +16879,628 @@ do $$ declare f text; d text; begin
   end loop; end $$;
 select t.ok(position('public.group_need_w(' in pg_get_functiondef('public.group_pres_set(uuid, text)'::regprocedure)) > 0, 'group accountant (0320 fix): the settings functions ask for the owner (re-run safe)');
 
+-- ===== 0326: the project management office (programmes, requests and scoring, stage gates, status reports, charter, issues, baselines, plan import) =====
+reset role; select set_config('request.jwt.claim.sub', '', false); select set_config('request.jwt.claims', '', false);
+insert into auth.users(id, email) select ('00000000-0000-0000-0326-0000000000' || lpad(g::text, 2, '0'))::uuid, 's326-' || g || '@test' from generate_series(1, 8) g;
+\set o26 '00000000-0000-0000-0326-000000000001'
+\set a26 '00000000-0000-0000-0326-000000000002'
+\set p26 '00000000-0000-0000-0326-000000000003'
+\set m26 '00000000-0000-0000-0326-000000000004'
+\set e26 '00000000-0000-0000-0326-000000000005'
+\set x26 '00000000-0000-0000-0326-000000000006'
+\set q26 '00000000-0000-0000-0326-000000000007'
+select set_config('request.jwt.claim.sub', :'x26', false); set role authenticated; select public.create_company('منشأة دخيلة 0326') as cx26 \gset
+reset role; select set_config('request.jwt.claim.sub', :'o26', false); set role authenticated;
+select public.create_company('منشأة اختبار 0326', '300000000326003', '1010326000') as c26 \gset
+reset role;
+insert into public.departments(company_id, name) values (:'c26', 'إدارة التوسع 326') returning id as d26 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport, department_id) values (:'c26', 'M1', 'مدير المشروع 326', 'مدير مشروع', '2021-01-01', 12000, 0, 0, :'d26') returning id as em26 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport, department_id) values (:'c26', 'E1', 'مهندس 326', 'مهندس', '2022-01-01', 9000, 0, 0, :'d26') returning id as ee26 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport) values (:'c26', 'Q1', 'موظف آخر 326', 'فني', '2022-01-01', 5000, 0, 0) returning id as eq26 \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c26', :'a26', 'admin', null), (:'c26', :'p26', 'accountant', null), (:'c26', :'m26', 'employee', :'em26'), (:'c26', :'e26', 'employee', :'ee26'), (:'c26', :'q26', 'employee', :'eq26');
+insert into public.member_perms(company_id, user_id, perm) values (:'c26', :'p26', 'proj');
+-- settings: the office sets the report cadence; requiring requests and the top-management amount are the owner's
+select set_config('request.jwt.claim.sub', :'p26', false); set role authenticated;
+select t.err($$select public.pmo_settings_set('$$ || :'c26' || $$', '{"require_request":true}')$$, '42501|للمالك', 'PMO settings (0326): requiring requests is for the owner or the admin');
+select public.pmo_settings_set(:'c26', '{"psr":"monthly"}');
+reset role; select set_config('request.jwt.claim.sub', :'o26', false); set role authenticated;
+select public.pmo_settings_set(:'c26', '{"require_request":true,"exec_over":100000,"psr":"monthly"}');
+select t.ok((select pmo_settings->>'require_request' = 'true' and (pmo_settings->>'exec_over')::numeric = 100000 from public.companies where id = :'c26'), 'PMO settings (0326): saved by the owner');
+select t.err($$insert into public.projects(company_id, name) values ('$$ || :'c26' || $$', 'مشروع مباشر')$$, 'بطلب مشروع', 'project requests (0326): with the setting on, a project is not created directly');
+-- criteria and a request
+reset role; select set_config('request.jwt.claim.sub', :'p26', false); set role authenticated;
+select t.ok(public.pmo_criteria_set(:'c26', '[{"name":"التوافق مع الاستراتيجية","weight":60},{"name":"العائد المالي","weight":40}]') = 2, 'criteria (0326): the company''s weighted list');
+select id as cr1 from public.proj_criteria where company_id = :'c26' and sort = 1 \gset
+select id as cr2 from public.proj_criteria where company_id = :'c26' and sort = 2 \gset
+select public.program_save(:'c26', '{"name":"توسعة الفروع 326","budget":900000}') as pg26 \gset
+select t.ok((select no like 'PGM-%' from public.proj_programs where id = :'pg26'), 'programmes (0326): a programme with its number');
+reset role; select set_config('request.jwt.claim.sub', :'e26', false); set role authenticated;
+select public.prq_save(:'c26', jsonb_build_object('title', 'فرع الدمام', 'department_id', :'d26', 'program_id', :'pg26', 'est_cost', 250000)) as rq26 \gset
+select t.err($$select public.prq_submit('$$ || :'rq26' || $$')$$, 'الحاجة', 'project requests (0326): the need is written before submitting');
+select public.prq_save(:'c26', jsonb_build_object('id', :'rq26', 'title', 'فرع الدمام', 'department_id', :'d26', 'program_id', :'pg26', 'need', 'الطلب في المنطقة الشرقية يتجاوز طاقة فرع الخبر',
+  'est_cost', 250000, 'est_benefit', 120000, 'est_opex', 20000, 'years', 5, 'discount_pct', 8, 'risks', 'تأخر التراخيص'));
+select public.prq_submit(:'rq26');
+select t.ok((select status = 'submitted' and no like 'PRQ-%' from public.project_requests where id = :'rq26'), 'project requests (0326): any employee submits a request with its business case');
+select t.ok((select count(*) = 0 from public.proj_criteria) and (select count(*) = 0 from public.proj_programs), 'project requests (0326): the employee reads his request, not the office''s lists');
+select t.err($$select public.prq_score('$$ || :'rq26' || $$', '{}')$$, '42501|مصرح', 'project requests (0326): the requester does not score');
+select t.err($$select public.prq_save('$$ || :'c26' || $$', jsonb_build_object('id', '$$ || :'rq26' || $$', 'title', 'تعديل'))$$, 'مسودة', 'project requests (0326): a submitted request is not edited');
+reset role; select set_config('request.jwt.claim.sub', :'q26', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.project_requests), 'project requests (0326): another employee does not read it');
+reset role; select set_config('request.jwt.claim.sub', :'p26', false); set role authenticated;
+select t.ok(public.prq_score(:'rq26', jsonb_build_object(:'cr1', 5, :'cr2', 3)) = 84.0, 'scoring (0326): weighted score = Σ weight × score ÷ Σ weight × 5 (60×5 + 40×3 = 420 of 500)');
+select t.err($$select public.prq_score('$$ || :'rq26' || $$', jsonb_build_object('$$ || :'cr1' || $$', 7))$$, 'من 0 إلى 5', 'scoring (0326): scores 0 to 5');
+select t.ok(public.prq_decide(:'rq26', 'approve') = 'reviewed', 'project requests (0326): above the company''s amount the office''s approval is a recommendation');
+select t.err($$select public.prq_decide('$$ || :'rq26' || $$', 'approve')$$, '42501|المالك', 'project requests (0326): then the owner or the admin approves');
+select t.ok((select (x->0->>'id') = :'rq26' and (x->0->>'score')::numeric = 84 from (select public.prq_rank(:'c26') x) z), 'scoring (0326): the requests ranked by score');
+-- the office's own request: never scored or approved by itself
+select public.prq_save(:'c26', '{"title":"نظام أرشفة","need":"الأرشيف الورقي ممتلئ","est_cost":40000}') as rq26b \gset
+select public.prq_submit(:'rq26b');
+select t.err($$select public.prq_score('$$ || :'rq26b' || $$', '{}')$$, 'بنفسك', 'project requests (0326): nobody scores his own request');
+select t.err($$select public.prq_decide('$$ || :'rq26b' || $$', 'approve')$$, 'بنفسك', 'project requests (0326): nobody approves his own request');
+reset role; select set_config('request.jwt.claim.sub', :'a26', false); set role authenticated;
+select t.err($$select public.prq_decide('$$ || :'rq26b' || $$', 'reject')$$, 'السبب', 'project requests (0326): a rejection has its reason');
+select t.ok(public.prq_decide(:'rq26b', 'return', 'أضف تقدير التشغيل') = 'returned', 'project requests (0326): returned to complete it');
+select t.ok(public.prq_decide(:'rq26', 'approve') = 'approved', 'project requests (0326): the admin approves after the recommendation');
+reset role; select set_config('request.jwt.claim.sub', :'p26', false); set role authenticated;
+select t.err($$select public.prq_convert('$$ || :'rq26b' || $$', '{}')$$, 'معتمد', 'project requests (0326): only an approved request becomes a project');
+select public.prq_convert(:'rq26', jsonb_build_object('manager_id', :'em26')) as pj26 \gset
+select t.ok((select p.cost_center_id is not null and p.program_id = :'pg26' and p.department_id = :'d26' and p.cost_budget = 250000 and p.manager_id = :'em26' from public.projects p where p.id = :'pj26')
+  and (select status = 'converted' and project_id = :'pj26' from public.project_requests where id = :'rq26'), 'project requests (0326): the approved request opens the project and its cost centre, in its programme');
+select t.err($$select public.prq_convert('$$ || :'rq26' || $$', '{}')$$, 'معتمد', 'project requests (0326): converted once');
+-- stage gates
+insert into public.project_milestones(company_id, project_id, name, weight, sort) values (:'c26', :'pj26', 'التصميم', 30, 0) returning id as ms1 \gset
+insert into public.project_milestones(company_id, project_id, name, weight, sort) values (:'c26', :'pj26', 'التنفيذ', 70, 1) returning id as ms2 \gset
+insert into public.project_tasks(company_id, project_id, title, milestone_id, start_date, due_date) values (:'c26', :'pj26', 'صب الأساسات', :'ms2', current_date + 10, current_date + 20) returning id as tk2 \gset
+select t.err($$insert into public.project_milestones(company_id, project_id, name, gate) values ('$$ || :'c26' || $$', '$$ || :'pj26' || $$', 'بوابة مباشرة', true)$$, 'البوابات', 'gates (0326): a gate is not set by a direct write');
+reset role; select set_config('request.jwt.claim.sub', :'m26', false); set role authenticated;
+select public.ms_gate_set(:'ms1', true, '["اعتماد المخططات من العميل","رخصة البناء"]');
+select t.err($$update public.project_milestones set gate_status = 'approved' where id = '$$ || :'ms1' || $$'$$, 'البوابات', 'gates (0326): the project manager does not approve the gate by writing to it');
+select t.err($$update public.project_tasks set status = 'doing' where id = '$$ || :'tk2' || $$'$$, 'التصميم', 'gates (0326): the next stage''s work does not start before the gate');
+select t.err($$update public.project_milestones set progress = 10 where id = '$$ || :'ms2' || $$'$$, 'التصميم', 'gates (0326): nor its progress');
+select t.err($$select public.ms_gate_request('$$ || :'ms1' || $$')$$, 'قائمة التحقق', 'gates (0326): the checklist first');
+select public.ms_gate_tick(:'ms1', 0, true); select public.ms_gate_tick(:'ms1', 1, true);
+select t.err($$select public.ms_gate_request('$$ || :'ms1' || $$')$$, 'أعمال المرحلة', 'gates (0326): the stage''s work finished first');
+update public.project_milestones set progress = 100 where id = :'ms1';
+select public.ms_gate_request(:'ms1', 'اكتمل التصميم');
+select t.err($$select public.ms_gate_decide('$$ || :'ms1' || $$', true)$$, '42501|مكتب', 'gates (0326): the project manager does not approve his own gate');
+reset role; select set_config('request.jwt.claim.sub', :'p26', false); set role authenticated;
+select t.err($$select public.ms_gate_decide('$$ || :'ms1' || $$', false)$$, 'السبب', 'gates (0326): a refusal has its reason');
+select t.ok(public.ms_gate_decide(:'ms1', true, 'موافق') = 'approved', 'gates (0326): the project office approves the gate');
+update public.project_tasks set status = 'doing' where id = :'tk2';
+select t.ok((select status = 'doing' from public.project_tasks where id = :'tk2'), 'gates (0326): then the next stage starts');
+insert into public.project_milestones(company_id, project_id, name, weight, sort, progress) values (:'c26', :'pj26', 'التسليم', 0, 2, 100) returning id as ms3 \gset
+select public.ms_gate_set(:'ms3', true, '["محضر الاستلام"]'); select public.ms_gate_tick(:'ms3', 0, true); select public.ms_gate_request(:'ms3');
+select t.err($$select public.ms_gate_decide('$$ || :'ms3' || $$', true)$$, 'غير من طلبها', 'gates (0326): whoever asked for a gate does not approve it');
+select t.err($$select public.ms_gate_set('$$ || :'ms1' || $$', false, '[]')$$, 'معتمدة', 'gates (0326): an approved gate does not change');
+-- the issue log
+reset role; select set_config('request.jwt.claim.sub', :'m26', false); set role authenticated;
+select public.issue_save(:'pj26', jsonb_build_object('title', 'تأخر توريد الخرسانة', 'priority', 'high', 'category', 'supplier', 'owner_emp', :'ee26', 'due_date', current_date - 1)) as is26 \gset
+reset role; select set_config('request.jwt.claim.sub', :'e26', false); set role authenticated;
+select t.ok((select count(*) = 1 from public.project_issues where id = :'is26' and no like 'ISS-%'), 'issues (0326): the person responsible reads the issue given to him');
+select t.err($$select public.issue_step('$$ || :'is26' || $$', 'resolved')$$, 'الحل', 'issues (0326): resolved with its resolution');
+select public.issue_step(:'is26', 'resolved', 'تم التعاقد مع مورد بديل');
+select t.err($$select public.issue_step('$$ || :'is26' || $$', 'closed')$$, '42501|يغلق', 'issues (0326): he does not close it himself');
+reset role; select set_config('request.jwt.claim.sub', :'q26', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.project_issues), 'issues (0326): another employee does not read it');
+select t.err($$select public.issue_step('$$ || :'is26' || $$', 'open', 'xxxx')$$, '42501|مصرح', 'issues (0326): nor acts on it');
+reset role; select set_config('request.jwt.claim.sub', :'m26', false); set role authenticated;
+select public.issue_step(:'is26', 'closed');
+select t.ok((select status = 'closed' and resolution like 'تم التعاقد%' from public.project_issues where id = :'is26'), 'issues (0326): the project manager closes it');
+-- the status report
+select public.psr_save(:'pj26', jsonb_build_object('kind', 'monthly', 'period_from', date_trunc('month', current_date)::date, 'period_to', current_date, 'summary', 'التنفيذ بدأ', 'decisions_text', 'اعتماد مورد بديل')) as ps26 \gset
+select t.err($$select public.psr_submit('$$ || :'ps26' || $$')$$, 'اللون العام', 'status report (0326): the overall colour and the summary first');
+select public.psr_save(:'pj26', jsonb_build_object('id', :'ps26', 'kind', 'monthly', 'period_from', date_trunc('month', current_date)::date, 'period_to', current_date, 'overall', 'amber', 'summary', 'التنفيذ بدأ', 'decisions_text', 'اعتماد مورد بديل'));
+select public.psr_submit(:'ps26');
+select t.ok((select status = 'submitted' and snapshot ? 'progress' and (snapshot->>'cost_budget')::numeric = 250000 from public.project_status_reports where id = :'ps26'), 'status report (0326): submitted with the figures of that day frozen');
+select t.err($$select public.psr_save('$$ || :'pj26' || $$', jsonb_build_object('kind', 'monthly', 'period_from', date_trunc('month', current_date)::date, 'period_to', current_date))$$, 'لهذه الفترة', 'status report (0326): one report per period');
+select t.err($$select public.psr_review('$$ || :'ps26' || $$', true)$$, '42501|مكتب', 'status report (0326): the manager does not approve his report');
+reset role; select set_config('request.jwt.claim.sub', :'p26', false); set role authenticated;
+select public.psr_review(:'ps26', true, 'تابع المورد البديل');
+select t.ok((select status = 'approved' and reviewed_name is not null from public.project_status_reports where id = :'ps26'), 'status report (0326): approved by the office');
+select public.psr_save(:'pj26', jsonb_build_object('kind', 'weekly', 'period_from', current_date - 6, 'period_to', current_date, 'overall', 'green', 'summary', 'أسبوع')) as ps26b \gset
+select public.psr_submit(:'ps26b');
+select t.err($$select public.psr_review('$$ || :'ps26b' || $$', true)$$, 'غير من أعدّه', 'status report (0326): whoever wrote a report does not approve it');
+-- charter, stakeholders, communication plan
+reset role; select set_config('request.jwt.claim.sub', :'m26', false); set role authenticated;
+select t.err($$select public.charter_save('$$ || :'pj26' || $$', '{"body":{}}')$$, 'الغرض', 'charter (0326): its purpose is written');
+select public.charter_save(:'pj26', jsonb_build_object('sponsor_emp', :'ee26', 'body', jsonb_build_object('purpose', 'فرع جديد في الدمام', 'objectives', 'افتتاح خلال 12 شهرا', 'scope_out', 'التجهيزات التقنية')));
+select t.err($$select public.charter_approve('$$ || :'pj26' || $$')$$, '42501|مصرح|كتبه', 'charter (0326): the project manager does not approve the charter he wrote');
+reset role; select set_config('request.jwt.claim.sub', :'e26', false); set role authenticated;
+select public.charter_approve(:'pj26');
+select t.ok((select status = 'approved' and version = 1 from public.project_charters where project_id = :'pj26'), 'charter (0326): the sponsor named in it approves it');
+reset role; select set_config('request.jwt.claim.sub', :'m26', false); set role authenticated;
+select public.charter_save(:'pj26', jsonb_build_object('sponsor_emp', :'ee26', 'body', jsonb_build_object('purpose', 'فرع جديد في الدمام والخبر')));
+select t.ok((select status = 'draft' and version = 2 and jsonb_array_length(history) = 1 from public.project_charters where project_id = :'pj26'), 'charter (0326): a change is a new version, the approved one kept');
+select public.stakeholder_save(:'pj26', '{"name":"أمانة المنطقة الشرقية","org":"جهة حكومية","interest":3,"influence":5,"attitude":"neutral","strategy":"زيارات شهرية"}') as sh26 \gset
+select public.comm_plan_save(:'pj26', jsonb_build_object('what', 'تقرير الحالة', 'audience', 'الإدارة العليا', 'channel', 'report', 'frequency', 'monthly', 'owner_emp', :'em26'));
+select public.pmo_reg_off('stakeholder', :'sh26');
+select t.ok((select count(*) = 1 from public.project_stakeholders where project_id = :'pj26' and not active) and (select count(*) = 1 from public.project_comms where project_id = :'pj26'), 'charter (0326): stakeholders and the communication plan kept (a removed row is marked, not deleted)');
+-- baselines
+select public.baseline_save(:'pj26', 'خط الأساس التعاقدي') as bl26 \gset
+select t.err($$select public.baseline_save('$$ || :'pj26' || $$', 'ثان')$$, 'بانتظار', 'baselines (0326): one waiting at a time');
+select t.err($$select public.baseline_decide('$$ || :'bl26' || $$', true)$$, '42501|مكتب', 'baselines (0326): the manager does not approve it');
+reset role; select set_config('request.jwt.claim.sub', :'p26', false); set role authenticated;
+select public.baseline_decide(:'bl26', true);
+update public.project_tasks set due_date = due_date + 5 where id = :'tk2';
+insert into public.project_tasks(company_id, project_id, title) values (:'c26', :'pj26', 'مهمة إضافية');
+select t.ok((select (select (x->>'var_finish')::int from jsonb_array_elements(c->'tasks') x where x->>'id' = :'tk2') = 5
+    and (select count(*) from jsonb_array_elements(c->'tasks') x where x->>'change' = 'added') = 1 and (c->'project'->>'finish_var')::int = 5
+  from (select public.baseline_compare(:'pj26') c) z), 'baselines (0326): the current plan against the approved baseline (5 days late, one task added)');
+reset role; select set_config('request.jwt.claim.sub', :'m26', false); set role authenticated;
+select t.err($$select public.baseline_save('$$ || :'pj26' || $$', 'معدل')$$, 'سبب', 'baselines (0326): a new baseline needs its reason');
+-- plan import
+reset role;
+insert into public.projects(company_id, name, manager_id) values (:'c26', 'مشروع مستورد', :'em26') returning id as pj26b \gset
+select set_config('request.jwt.claim.sub', :'m26', false); set role authenticated;
+select t.ok((select (x->>'tasks')::int = 3 and (x->>'milestones')::int = 1 and (x->>'links')::int = 2 from (select public.project_schedule_import(:'pj26b', '{"milestones":[{"key":"W1","name":"الأعمال المدنية","start":"2027-01-03","end":"2027-02-10"}],
+   "tasks":[{"key":"1","title":"حفر","start":"2027-01-03","finish":"2027-01-10","days":8,"ms":"W1"},{"key":"2","title":"صب","start":"2027-01-12","finish":"2027-01-20","days":9,"ms":"W1","deps":[{"key":"1","t":"FS","lag":0}]},
+   {"key":"3","title":"ردم","start":"2027-01-14","finish":"2027-01-22","days":9,"deps":[{"key":"2","t":"SS","lag":2},{"key":"zz"}]}]}') x) z), 'plan import (0326): tasks, milestones and links from the file');
+select t.ok((select dep_links->(select id::text from public.project_tasks where project_id = :'pj26b' and title = 'صب')->>'t' = 'SS' from public.project_tasks where project_id = :'pj26b' and title = 'ردم'), 'plan import (0326): the link type and lag kept');
+select t.err($$select public.project_schedule_import('$$ || :'pj26b' || $$', '{"tasks":[{"key":"1","title":"x"}]}')$$, 'فيه خطة', 'plan import (0326): only into a project without a plan');
+-- closed to another company and to a plain employee
+reset role; select set_config('request.jwt.claim.sub', :'x26', false); set role authenticated;
+select t.err(q, '42501|مصرح|غير موجود|لا يوجد', 'PMO (0326): closed to another company: ' || n) from (values
+  ('settings', $$select public.pmo_settings_set('$$ || :'c26' || $$', '{}')$$), ('program', $$select public.program_save('$$ || :'c26' || $$', '{"name":"xx"}')$$),
+  ('assign', $$select public.project_program_set('$$ || :'pj26' || $$', null)$$), ('criteria', $$select public.pmo_criteria_set('$$ || :'c26' || $$', '[]')$$),
+  ('request', $$select public.prq_save('$$ || :'c26' || $$', '{"title":"xxxx"}')$$), ('submit', $$select public.prq_submit('$$ || :'rq26b' || $$')$$), ('score', $$select public.prq_score('$$ || :'rq26b' || $$', '{}')$$),
+  ('decide', $$select public.prq_decide('$$ || :'rq26b' || $$', 'approve')$$), ('convert', $$select public.prq_convert('$$ || :'rq26' || $$', '{}')$$), ('rank', $$select public.prq_rank('$$ || :'c26' || $$')$$),
+  ('gate', $$select public.ms_gate_set('$$ || :'ms2' || $$', true, '["x"]')$$), ('tick', $$select public.ms_gate_tick('$$ || :'ms3' || $$', 0, true)$$), ('gate req', $$select public.ms_gate_request('$$ || :'ms2' || $$')$$),
+  ('gate ok', $$select public.ms_gate_decide('$$ || :'ms3' || $$', true)$$), ('issue', $$select public.issue_save('$$ || :'pj26' || $$', '{"title":"xxxx"}')$$), ('step', $$select public.issue_step('$$ || :'is26' || $$', 'open', 'xxxx')$$),
+  ('psr', $$select public.psr_save('$$ || :'pj26' || $$', '{}')$$), ('psr submit', $$select public.psr_submit('$$ || :'ps26b' || $$')$$), ('psr review', $$select public.psr_review('$$ || :'ps26b' || $$', true)$$),
+  ('charter', $$select public.charter_save('$$ || :'pj26' || $$', '{}')$$), ('charter ok', $$select public.charter_approve('$$ || :'pj26' || $$')$$), ('stakeholder', $$select public.stakeholder_save('$$ || :'pj26' || $$', '{"name":"xx"}')$$),
+  ('comm', $$select public.comm_plan_save('$$ || :'pj26' || $$', '{}')$$), ('off', $$select public.pmo_reg_off('stakeholder', '$$ || :'sh26' || $$')$$), ('baseline', $$select public.baseline_save('$$ || :'pj26' || $$', 'xx', 'xxxx')$$),
+  ('baseline ok', $$select public.baseline_decide('$$ || :'bl26' || $$', true)$$), ('compare', $$select public.baseline_compare('$$ || :'pj26' || $$')$$), ('import', $$select public.project_schedule_import('$$ || :'pj26' || $$', '{}')$$)) v(n, q);
+select t.ok((select count(*) = 0 from public.project_requests) and (select count(*) = 0 from public.project_issues) and (select count(*) = 0 from public.project_baselines) and (select count(*) = 0 from public.project_charters)
+  and (select count(*) = 0 from public.project_status_reports) and (select count(*) = 0 from public.project_stakeholders) and (select count(*) = 0 from public.proj_programs), 'PMO (0326): another company reads none of the records');
+reset role; select set_config('request.jwt.claim.sub', :'q26', false); set role authenticated;
+select t.err(q, '42501|مصرح|لا يوجد', 'PMO (0326): closed to a plain employee: ' || n) from (values
+  ('settings', $$select public.pmo_settings_set('$$ || :'c26' || $$', '{}')$$), ('program', $$select public.program_save('$$ || :'c26' || $$', '{"name":"xx"}')$$), ('criteria', $$select public.pmo_criteria_set('$$ || :'c26' || $$', '[]')$$),
+  ('score', $$select public.prq_score('$$ || :'rq26b' || $$', '{}')$$), ('rank', $$select public.prq_rank('$$ || :'c26' || $$')$$), ('gate ok', $$select public.ms_gate_decide('$$ || :'ms3' || $$', true)$$),
+  ('issue', $$select public.issue_save('$$ || :'pj26' || $$', '{"title":"xxxx"}')$$), ('psr review', $$select public.psr_review('$$ || :'ps26b' || $$', true)$$), ('charter ok', $$select public.charter_approve('$$ || :'pj26' || $$')$$),
+  ('compare', $$select public.baseline_compare('$$ || :'pj26' || $$')$$), ('import', $$select public.project_schedule_import('$$ || :'pj26b' || $$', '{}')$$)) v(n, q);
+reset role;
+select t.ok(not exists(select 1 from unnest(array['proj_programs','proj_criteria','project_requests','project_issues','project_status_reports','project_charters','project_stakeholders','project_comms','project_baselines']) x
+  where has_table_privilege('authenticated', 'public.' || x, 'insert') or has_table_privilege('authenticated', 'public.' || x, 'update') or has_table_privilege('authenticated', 'public.' || x, 'delete') or has_table_privilege('anon', 'public.' || x, 'select')),
+  'grants (0326): the new records are written by their functions only');
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('prq_score_of','projects_prq_guard','ms_gate_block','ms_gate_guard','task_gate_guard','pmo_snap')
+  and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0326): the inner steps are closed');
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('pmo_settings_set','program_save','project_program_set','pmo_criteria_set','prq_save','prq_submit','prq_score','prq_decide','prq_convert','prq_rank',
+    'ms_gate_set','ms_gate_tick','ms_gate_request','ms_gate_decide','issue_save','issue_step','psr_save','psr_submit','psr_review','charter_save','charter_approve','stakeholder_save','comm_plan_save','pmo_reg_off','baseline_save','baseline_decide','baseline_compare','project_schedule_import','proj_cos')
+  and pg_get_functiondef(p.oid) ~ '(not|or|and) \(?public\.(fin_can|has_role|proj_can|proj_mgr|branch_ok|is_member|sole_owner_ok)\('), 'permissions (0326): no NULL-able permission test');
+update public.companies set pmo_settings = '{}' where id = :'c26';
+-- ===== 0327: governance «غير موجودة» (register + independence, attendance rate, invitation notices, remuneration + journal, assembly call,
+-- annual report, insiders + blackout, strategic plan approved by the board, initiatives with projects) =====
+reset role; select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users(id, email) select ('00000000-0000-0000-0327-0000000000' || lpad(g::text, 2, '0'))::uuid, 'g327-' || g || '@test' from generate_series(1, 6) g;
+\set o27 '00000000-0000-0000-0327-000000000001'
+\set g27 '00000000-0000-0000-0327-000000000002'
+\set f27 '00000000-0000-0000-0327-000000000003'
+\set a27 '00000000-0000-0000-0327-000000000004'
+\set e27 '00000000-0000-0000-0327-000000000005'
+\set x27 '00000000-0000-0000-0327-000000000006'
+select set_config('request.jwt.claim.sub', :'o27', false); set role authenticated;
+select public.create_company('منشأة حوكمة 0327', '300000000327003', '1010327000') as c27 \gset
+reset role;
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport)
+ values (:'c27', '3271', 'موظف مطلع 327', true, 'm', 'محلل', '2025-01-01', 8000, 2000, 500) returning id as ee27 \gset
+insert into public.members(company_id, user_id, role) values (:'c27', :'g27', 'hr'), (:'c27', :'f27', 'finance'), (:'c27', :'a27', 'admin');
+insert into public.members(company_id, user_id, role, employee_id) values (:'c27', :'e27', 'employee', :'ee27');
+insert into public.projects(company_id, no, name) values (:'c27', 'PR-327', 'مشروع التحول 327') returning id as pr27 \gset
+select set_config('request.jwt.claim.sub', :'o27', false); set role authenticated;
+select public.gov_team_set(:'c27', :'g27', true);
+reset role;
+
+-- the secretariat builds the board: chair (the secretary's own account), an independent member (an employee's account), the secretary
+select set_config('request.jwt.claim.sub', :'g27', false); set role authenticated;
+insert into public.gov_bodies(company_id, name, kind) values (:'c27', 'مجلس الإدارة 327', 'board') returning id as gb27 \gset
+insert into public.gov_bodies(company_id, name, kind) values (:'c27', 'لجنة المراجعة 327', 'committee') returning id as gc27 \gset
+insert into public.gov_bodies(company_id, name, kind) values (:'c27', 'الجمعية العامة 327', 'assembly') returning id as ga27 \gset
+insert into public.gov_members(body_id, company_id, name, role, user_id) values (:'gb27', :'c27', 'رئيس 327', 'chair', :'g27') returning id as gm1 \gset
+insert into public.gov_members(body_id, company_id, name, role, user_id) values (:'gb27', :'c27', 'مستقل 327', 'independent', :'e27') returning id as gm2 \gset
+insert into public.gov_members(body_id, company_id, name, role) values (:'gb27', :'c27', 'أمين السر 327', 'secretary') returning id as gm3 \gset
+insert into public.gov_member_files(member_id, company_id, category, phone) values (:'gm1', :'c27', 'independent', '0500000327'), (:'gm2', :'c27', 'independent', '0500000328');
+insert into public.gov_meetings(body_id, company_id, at, status) values (:'gb27', :'c27', now() - interval '40 days', 'held') returning id as mt1 \gset
+insert into public.gov_meetings(body_id, company_id, at, status) values (:'gb27', :'c27', now() - interval '10 days', 'held') returning id as mt2 \gset
+insert into public.gov_attendance(company_id, meeting_id, member_id, status) values (:'c27', :'mt1', :'gm1', 'present'), (:'c27', :'mt2', :'gm1', 'present'),
+  (:'c27', :'mt1', :'gm2', 'remote'), (:'c27', :'mt2', :'gm2', 'proxy'), (:'c27', :'mt1', :'gm3', 'present');
+insert into public.gov_resolutions(meeting_id, company_id, text, outcome) values (:'mt2', :'c27', 'اعتماد الخطة الاستراتيجية 327', 'approved') returning id as rs27 \gset
+
+-- independence: never by the member himself; a «yes» to any question = not independent, flagged when the file says independent
+select t.err($$select public.gov_indep_save('$$ || :'gm1' || $$', extract(year from now())::int, '[{"q":"هل يملك 5% أو أكثر؟","yes":false}]')$$, 'بنفسه', 'independence (0327): a member does not review himself');
+select t.ok((select (x->>'independent')::boolean and not (x->>'mismatch')::boolean from (select public.gov_indep_save(:'gm2', extract(year from now())::int, '[{"q":"هل عمل في المنشأة خلال السنتين الماضيتين؟","yes":false},{"q":"هل له قرابة بعضو آخر؟","yes":false}]') x) z),
+  'independence (0327): the yearly review is saved; all «no» = independent');
+select t.ok((select not (x->>'independent')::boolean and (x->>'mismatch')::boolean from (select public.gov_indep_save(:'gm2', extract(year from now())::int, '[{"q":"هل عمل في المنشأة خلال السنتين الماضيتين؟","yes":true}]') x) z)
+  and (select count(*) = 1 from public.gov_indep_reviews where member_id = :'gm2'), 'independence (0327): a «yes» makes him not independent, flagged against his file, one review a year');
+select t.ok((select (r->>'reviewed_this_year')::boolean and (r->'att'->>'meetings')::int >= 1 from jsonb_array_elements(public.gov_member_register(:'c27')->'rows') r where r->>'id' = :'gm2'),
+  'members register (0327): category, the last review and attendance in one row');
+-- attendance rate: present + remote over the held meetings; proxy counted apart
+select t.ok((select (r->>'rate')::numeric = 100 from jsonb_array_elements(public.gov_attendance_stats(:'c27', (now() - interval '60 days')::date, now()::date)->'rows') r where r->>'member_id' = :'gm1')
+  and (select (r->>'rate')::numeric = 50 and (r->>'rep_rate')::numeric = 100 and (r->>'proxy')::int = 1 from jsonb_array_elements(public.gov_attendance_stats(:'c27', (now() - interval '60 days')::date, now()::date)->'rows') r where r->>'member_id' = :'gm2'),
+  'attendance (0327): each member''s rate, by proxy shown apart');
+
+-- remuneration: 3,000 per counted meeting (remote counts, proxy does not; the secretary is not paid)
+select public.gov_remun_rule_set(:'gb27', '{"meeting_fee":3000,"annual_fee":0,"count_remote":true,"count_proxy":false,"basis":"قرار الجمعية 327"}');
+select public.gov_remun_prepare(:'c27', (now() - interval '60 days')::date, public.riyadh_today()) as rr27 \gset
+select t.ok((select total = 9000 and status = 'draft' and no like 'BRM-%' from public.gov_remun_runs where id = :'rr27') and (select count(*) = 2 from public.gov_remun_lines where run_id = :'rr27'),
+  'remuneration (0327): allowances from the attendance register (6,000 + 3,000), the secretary left out');
+select t.err($$select public.gov_remun_prepare('$$ || :'c27' || $$', (now() - interval '30 days')::date, public.riyadh_today())$$, 'يغطي', 'remuneration (0327): no two runs over the same days');
+select t.err($$select public.gov_remun_line_set((select id from public.gov_remun_lines where member_id = '$$ || :'gm2' || $$'), 500, '')$$, 'سبب', 'remuneration (0327): an adjustment needs its reason');
+select public.gov_remun_line_set((select id from public.gov_remun_lines where member_id = :'gm2'), 500, 'بدل سفر حسب قرار الجمعية');
+select t.ok((select total = 9500 from public.gov_remun_runs where id = :'rr27'), 'remuneration (0327): the adjustment moves the run''s total');
+select t.err($$select public.gov_remun_approve('$$ || :'rr27' || $$')$$, 'مالك', 'remuneration (0327): the secretariat does not approve the members'' pay');
+reset role;
+select set_config('request.jwt.claim.sub', :'a27', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.gov_remun_runs) and (select count(*) = 0 from public.gov_indep_reviews), 'remuneration (0327): the system admin reads no board pay or reviews');
+select t.err($$select public.gov_annual_report('$$ || :'c27' || $$', extract(year from now())::int)$$, '42501|مصرح', 'annual report (0327): not for the system admin');
+reset role;
+select set_config('request.jwt.claim.sub', :'f27', false); set role authenticated;
+select t.ok(jsonb_array_length(public.gov_remun_list(:'c27')) = 0, 'remuneration (0327): finance sees no draft');
+reset role;
+select set_config('request.jwt.claim.sub', :'o27', false); set role authenticated;
+select public.gov_remun_approve(:'rr27');
+reset role;
+select set_config('request.jwt.claim.sub', :'f27', false); set role authenticated;
+select t.ok(jsonb_array_length(public.gov_remun_list(:'c27')) = 1, 'remuneration (0327): finance sees the approved run to post it');
+select public.gov_remun_post(:'rr27', '{}') as je27 \gset
+select t.err($$select public.gov_remun_post('$$ || :'rr27' || $$', '{}')$$, 'اعتماده', 'remuneration (0327): posted once');
+reset role;
+select t.ok((select source = 'board' from public.journal_entries where id = :'je27') and (select sum(debit) = 9500 from public.journal_lines where entry_id = :'je27' and account_code = '5580')
+  and (select sum(credit) = 9500 from public.journal_lines where entry_id = :'je27' and account_code = '2340') and (select status = 'posted' from public.gov_remun_runs where id = :'rr27'),
+  'remuneration (0327): posted Dr 5580 / Cr 2340 by finance');
+
+-- invitations: the secretariat's list with each member's phone and whether he was told
+select set_config('request.jwt.claim.sub', :'g27', false); set role authenticated;
+insert into public.gov_meetings(body_id, company_id, at) values (:'gb27', :'c27', now() + interval '10 days') returning id as mt3 \gset
+select public.gov_invite_send(:'mt3') \g /dev/null
+select t.ok((select count(*) >= 2 and bool_or(x->>'phone' = '0500000328') from jsonb_array_elements(public.gov_invite_notices(:'mt3')) x), 'invitations (0327): each invited member with his phone');
+select public.gov_invite_notified((select array_agg(id) from public.gov_invites where meeting_id = :'mt3'), 'whatsapp') as nn27 \gset
+select t.ok(:nn27 >= 2
+  and (select bool_and(notified_via = 'whatsapp' and notified_at is not null) from public.gov_invites where meeting_id = :'mt3'), 'invitations (0327): the notice sent by the secretary is recorded');
+-- the call to a general assembly, holder by holder
+reset role;
+insert into public.share_holders(company_id, name, phone) values (:'c27', 'مساهم 327', '0500000329') returning id as sh27 \gset
+insert into public.share_moves(company_id, kind, to_holder, shares, moved_on) values (:'c27', 'issue', :'sh27', 1000, public.riyadh_today() - 100);
+select set_config('request.jwt.claim.sub', :'g27', false); set role authenticated;
+insert into public.gov_meetings(body_id, company_id, at) values (:'ga27', :'c27', now() + interval '25 days') returning id as mt4 \gset
+select t.ok((select (x->'rows'->0->>'shares')::int = 1000 from (select public.gov_share_notice_list(:'mt4') x) z), 'assembly (0327): the call lists each shareholder with his shares');
+select t.ok(public.gov_share_notice(:'mt4', array[:'sh27']::uuid[], 'registered') = 1, 'assembly (0327): the call sent to a shareholder is recorded');
+select t.err($$select public.gov_share_notice('$$ || :'mt3' || $$', array['$$ || :'sh27' || $$']::uuid[], 'print')$$, 'جمعية', 'assembly (0327): shareholders are called to an assembly only');
+
+-- insiders: the acknowledgement is the insider's own; he sees the blackout, not the list
+insert into public.gov_insiders(company_id, name, kind, employee_id, ack_at) values (:'c27', 'موظف مطلع 327', 'employee', :'ee27', now()) returning id as in27 \gset
+insert into public.gov_blackouts(company_id, title, from_on, to_on) values (:'c27', 'فترة حظر النتائج 327', public.riyadh_today() - 1, public.riyadh_today() + 5);
+select t.ok((select ack_at is null from public.gov_insiders where id = :'in27'), 'insiders (0327): the secretariat cannot mark an acknowledgement');
+reset role;
+select set_config('request.jwt.claim.sub', :'e27', false); set role authenticated;
+select t.ok((select jsonb_array_length(x->'entries') = 1 and (x->'blackouts'->0->>'now')::boolean from (select public.gov_insider_mine(:'c27') x) z) and (select count(*) = 0 from public.gov_insiders),
+  'insiders (0327): the insider sees his entry and the blackout, never the list');
+select public.gov_insider_ack(:'in27');
+select t.ok((select (x->>'blackout_now')::boolean and (x->>'insider_ack')::int = 0 from (select public.gov27_bell(:'c27') x) z), 'insiders (0327): acknowledged; the bell shows the blackout');
+reset role;
+select t.ok((select ack_at is not null from public.gov_insiders where id = :'in27'), 'insiders (0327): the acknowledgement is kept');
+select set_config('request.jwt.claim.sub', :'a27', false); set role authenticated;
+select t.err($$select public.gov_insider_ack('$$ || :'in27' || $$')$$, '42501|مصرح', 'insiders (0327): a member with no employee record does not acknowledge for someone else');
+reset role; select set_config('request.jwt.claim.sub', :'g27', false); set role authenticated;
+select t.err($$delete from public.gov_blackouts where company_id = '$$ || :'c27' || $$'$$, 'permission denied', 'insiders (0327): a blackout period is switched off, never deleted');
+update public.gov_insiders set member_id = :'gm2', employee_id = null where id = :'in27';
+select t.ok((select ack_at is null from public.gov_insiders where id = :'in27'), 'insiders (0327): another person on the entry has not acknowledged yet');
+select t.err($$select public.gov_indep_save('$$ || :'gm2' || $$', 2026, '[{"q":"هل يملك 5% من الأسهم؟"}]')$$, 'نعم أو لا', 'independence (0327): every question needs a yes or a no');
+reset role;
+
+-- the strategic plan: drafted, submitted, approved against the board's resolution by someone else
+select set_config('request.jwt.claim.sub', :'g27', false); set role authenticated;
+insert into public.strat_plans(company_id, title, period_from, period_to) values (:'c27', 'خطة 2027–2030', '2027-01-01', '2030-12-31') returning id as sp27 \gset
+insert into public.strat_pillars(company_id, plan_id, seq, title) values (:'c27', :'sp27', 1, 'النمو') returning id as pl27 \gset
+insert into public.strat_objectives(company_id, plan_id, pillar_id, seq, title, owner_emp) values (:'c27', :'sp27', :'pl27', 1, 'مضاعفة الإيرادات', :'ee27') returning id as ob27 \gset
+select t.err($$select public.strat_submit('$$ || :'sp27' || $$')$$, 'الرؤية', 'strategy (0327): the vision and mission come first');
+update public.strat_plans set vision = 'الريادة في القطاع', mission = 'خدمة العملاء بتميز' where id = :'sp27';
+select public.strat_submit(:'sp27');
+select t.err($$update public.strat_plans set vision = 'رؤية أخرى' where id = '$$ || :'sp27' || $$'$$, 'لا تُعدّل', 'strategy (0327): a submitted plan is not edited');
+select t.err($$insert into public.strat_pillars(company_id, plan_id, title) values ('$$ || :'c27' || $$', '$$ || :'sp27' || $$', 'محور متأخر')$$, 'لا تُعدّل', 'strategy (0327): nor its pillars');
+select t.err($$select public.strat_approve('$$ || :'sp27' || $$', '$$ || :'rs27' || $$')$$, 'بنفسك', 'strategy (0327): who submitted it does not approve it');
+insert into public.strat_initiatives(company_id, plan_id, objective_id, title, owner_emp, budget, start_on, end_on) values (:'c27', :'sp27', :'ob27', 'إطلاق المتجر الإلكتروني', :'ee27', 50000, public.riyadh_today() - 30, public.riyadh_today() - 1) returning id as ini27 \gset
+select public.strat_link_project(:'ini27', :'pr27', true);
+select t.err($$delete from public.strat_initiatives where id = '$$ || :'ini27' || $$'$$, '42501|permission|لا تُحذف', 'strategy (0327): an initiative is cancelled, never deleted');
+reset role;
+select set_config('request.jwt.claim.sub', :'o27', false); set role authenticated;
+select t.err($$select public.strat_approve('$$ || :'sp27' || $$', gen_random_uuid())$$, 'قرار مجلس', 'strategy (0327): approval needs the board''s resolution');
+select public.strat_approve(:'sp27', :'rs27');
+select t.ok((select status = 'approved' and resolution_id = :'rs27' from public.strat_plans where id = :'sp27'), 'strategy (0327): approved by the owner against the board resolution');
+select t.ok((select jsonb_array_length(x->'initiatives') = 1 and (x->'initiatives'->0->>'late')::boolean and jsonb_array_length(x->'initiatives'->0->'projects') = 1 from (select public.strat_view(:'sp27') x) z),
+  'initiatives (0327): with owner, budget, its project, and late when past its end');
+reset role;
+select set_config('request.jwt.claim.sub', :'e27', false); set role authenticated;
+select t.ok(jsonb_array_length(public.strat_my_initiatives(:'c27')) = 1 and (select count(*) = 0 from public.strat_plans), 'initiatives (0327): the owner employee sees his initiative, not the plan');
+select public.strat_init_progress(:'ini27', 40, 'أُطلقت النسخة التجريبية');
+select t.ok((select (x->>'progress')::int = 40 and x->>'status' = 'active' from jsonb_array_elements(public.strat_my_initiatives(:'c27')) x), 'initiatives (0327): his progress report');
+select t.err($$select public.strat_init_progress('$$ || :'ini27' || $$', 50, null, 'done')$$, '100', 'initiatives (0327): done means 100%');
+reset role;
+-- a change: a new version, approved again; the old one archived and the initiative follows its objective
+select set_config('request.jwt.claim.sub', :'o27', false); set role authenticated;
+select public.strat_revise(:'sp27') as sp27b \gset
+select t.ok((select status = 'draft' and version = 2 and prev_id = :'sp27' from public.strat_plans where id = :'sp27b') and (select count(*) = 1 from public.strat_objectives where plan_id = :'sp27b'), 'strategy (0327): a revision copies the plan into a new draft version');
+select public.strat_submit(:'sp27b');
+reset role;
+select set_config('request.jwt.claim.sub', :'g27', false); set role authenticated;
+select public.strat_approve(:'sp27b', :'rs27');
+select t.ok((select status = 'archived' from public.strat_plans where id = :'sp27') and (select plan_id = :'sp27b' and objective_id = (select id from public.strat_objectives where plan_id = :'sp27b') from public.strat_initiatives where id = :'ini27'),
+  'strategy (0327): the old version archived; the initiative moves to the new objective');
+reset role;
+
+-- the annual report compiled from the records
+select set_config('request.jwt.claim.sub', :'o27', false); set role authenticated;
+select t.ok((select (x->'remuneration'->>'total')::numeric = 9500 and (x->'independence'->>'reviewed')::int = 1 and jsonb_array_length(x->'bodies') >= 1
+    and (select (m->>'rate')::numeric = 100 from jsonb_array_elements(x->'bodies') b, jsonb_array_elements(b->'members') m where m->>'id' = :'gm1')
+  from (select public.gov_annual_report(:'c27', extract(year from (now() - interval '10 days'))::int) x) z) or extract(year from now()) <> extract(year from now() - interval '60 days'),
+  'annual report (0327): meetings, each member''s attendance, remuneration and reviews in one report');
+reset role;
+-- an outsider reaches nothing
+select set_config('request.jwt.claim.sub', :'x27', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.strat_plans) and (select count(*) = 0 from public.gov_insiders) and (select count(*) = 0 from public.gov_remun_lines) and (select count(*) = 0 from public.gov_share_notices), 'governance (0327): an outsider sees nothing');
+select t.err($$select public.gov_invite_notices('$$ || :'mt3' || $$')$$, '42501|مصرح', 'governance (0327): an outsider gets no contact list');
+select t.err($$select public.strat_init_progress('$$ || :'ini27' || $$', 90, null)$$, '42501|مصرح', 'governance (0327): an outsider cannot report progress');
+reset role;
+-- 0327: every permission test is NULL-safe (CLAUDE.md, 0126)
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('gov_indep_save','gov_attendance_stats','gov_member_register','gov_invite_notices','gov_invite_notified',
+    'gov_remun_rule_set','gov_remun_prepare','gov_remun_line_set','gov_remun_approve','gov_remun_post','gov_remun_cancel','gov_remun_list','gov_share_notice_list','gov_share_notice','gov_insider_mine','gov_insider_ack',
+    'strat_submit','strat_return','strat_approve','strat_revise','strat_view','strat_project_pick','strat_link_project','strat_my_initiatives','strat_init_progress','gov_annual_report','gov27_bell')
+  and pg_get_functiondef(p.oid) ~ '(not|or|and) \(?public\.(fin_can|has_role|wh_ok|branch_ok|is_member|sole_owner_ok|aal_ok)\('), 'permissions (0327): no NULL-able permission test');
+select set_config('request.jwt.claim.sub', :'a27', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.audit_log where entity like 'strat\_%' or entity like 'gov\_remun%'), 'governance (0327): the strategy''s and pay''s change log is not the system admin''s');
+reset role;
+select t.ok((select count(*) > 0 from public.audit_log where entity = 'strat_plans'), 'governance (0327): the strategy''s changes are logged');
+
+-- ===== 0325: supply chain «غير موجودة» group B (cycle counts, directed put-away, waves, bill versions, ECO, WIP, partial receipts, scrap, variance, shop floor) =====
+reset role; select set_config('request.jwt.claim.sub', '', false); select set_config('request.jwt.claims', '', false);
+insert into auth.users(id, email) select ('00000000-0000-0000-0325-0000000000' || lpad(g::text, 2, '0'))::uuid, 's325-' || g || '@test' from generate_series(1, 9) g;
+\set o25 '00000000-0000-0000-0325-000000000001'
+\set s25 '00000000-0000-0000-0325-000000000002'
+\set k25 '00000000-0000-0000-0325-000000000003'
+\set b25 '00000000-0000-0000-0325-000000000004'
+\set u25 '00000000-0000-0000-0325-000000000005'
+\set v25 '00000000-0000-0000-0325-000000000006'
+\set x25 '00000000-0000-0000-0325-000000000007'
+select set_config('request.jwt.claim.sub', :'x25', false); set role authenticated; select public.create_company('منشأة دخيلة 0325') as cx25 \gset
+reset role; select set_config('request.jwt.claim.sub', :'o25', false); set role authenticated;
+select public.create_company('منشأة اختبار 0325', '300000000325003', '1010325000') as c25 \gset
+reset role;
+insert into public.branches(company_id, code, name) values (:'c25', 'BA', 'فرع أ 325') returning id as ba25 \gset
+insert into public.branches(company_id, code, name) values (:'c25', 'BB', 'فرع ب 325') returning id as bb25 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport) values (:'c25', 'W1', 'عامل خط 325', 'عامل إنتاج', '2022-01-01', 4000, 0, 0) returning id as eu25 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport) values (:'c25', 'W2', 'عامل آخر 325', 'عامل إنتاج', '2022-01-01', 4000, 0, 0) returning id as ev25 \gset
+insert into public.members(company_id, user_id, role) values (:'c25', :'s25', 'storekeeper'), (:'c25', :'k25', 'storekeeper');
+insert into public.members(company_id, user_id, role, branches) values (:'c25', :'b25', 'storekeeper', array[:'bb25']::uuid[]);
+insert into public.members(company_id, user_id, role, employee_id) values (:'c25', :'u25', 'employee', :'eu25'), (:'c25', :'v25', 'employee', :'ev25');
+insert into public.member_perms(company_id, user_id, perm) select :'c25', u::uuid, p from (values (:'s25','stock'), (:'s25','stockadj'), (:'k25','stock'), (:'b25','stock')) v(u, p);
+insert into public.warehouses(company_id, code, name, is_default, branch_id) values (:'c25', 'RM', 'الخامات 325', true, :'ba25') returning id as w25r \gset
+insert into public.warehouses(company_id, code, name, branch_id) values (:'c25', 'FG', 'المنتج التام 325', :'ba25') returning id as w25f \gset
+insert into public.warehouses(company_id, code, name, branch_id) values (:'c25', 'BW', 'فرع ب 325', :'bb25') returning id as w25b \gset
+insert into public.parties(company_id, kind, name, phone) values (:'c25', 'customer', 'عميل 325', '0500000325') returning id as cu25 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c25', 'RM1', 'دقيق', 'stock', 'كغ', 3) returning id as i1 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c25', 'RM2', 'سكر', 'stock', 'كغ', 5) returning id as i2 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c25', 'RM3', 'سكر بديل', 'stock', 'كغ', 6) returning id as i3 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, category) values (:'c25', 'FG', 'كعك', 'stock', 'علبة', 30, 'منتجات') returning id as ifg \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c25', 'BY', 'نخالة', 'stock', 'كغ', 1) returning id as iby \gset
+insert into public.stock_moves(company_id, item_id, warehouse_id, date, qty, value, source, note) values
+  (:'c25', :'i1', :'w25r', current_date - 30, 1000, 2000, 'adjust', 'رصيد أول'), (:'c25', :'i2', :'w25r', current_date - 30, 500, 2000, 'adjust', 'رصيد أول'),
+  (:'c25', :'i3', :'w25r', current_date - 30, 300, 1500, 'adjust', 'رصيد أول'), (:'c25', :'i1', :'w25b', current_date - 30, 100, 200, 'adjust', 'رصيد أول');
+-- the opening moves have no entry: from here on the books and the stock move together
+select t.gl(:'c25', '1300') - (select sum(value) from public.stock_moves where company_id = :'c25') as base25 \gset
+
+-- 0. settings: owner, admin or finance only
+select set_config('request.jwt.claim.sub', :'s25', false); set role authenticated;
+select t.err($$select public.mfg_settings_set('$$ || :'c25' || $$', '{"eco_required": true}')$$, '42501|للمالك', 'settings (0325): the storekeeper does not set the manufacturing rules');
+reset role; select set_config('request.jwt.claim.sub', :'o25', false); set role authenticated;
+select public.mfg_settings_set(:'c25', jsonb_build_object('raw_wh', :'w25r', 'fg_wh', :'w25f', 'cc_a', 20));
+select t.err($$select public.mfg_settings_set('$$ || :'c25' || $$', '{"scrap_acct": "lost"}')$$, 'قيمة غير صحيحة', 'settings (0325): only the offered scrap methods');
+select t.ok((public.mfg_settings_get(:'c25')->>'cc_a')::int = 20 and public.mfg_settings_get(:'c25')->>'raw_wh' = :'w25r', 'settings (0325): the owner sets the warehouses and how often class A is counted');
+
+-- 1. bill versions: every save keeps the recipe it replaced, with its dates
+reset role; select set_config('request.jwt.claim.sub', :'s25', false); set role authenticated;
+select public.bom_save(:'c25', :'ifg', jsonb_build_object('output_qty', 1, 'extra_cost', 3, 'lines', jsonb_build_array(jsonb_build_object('item', :'i1', 'qty', 2.5), jsonb_build_object('item', :'i2', 'qty', 1)),
+  'outputs', jsonb_build_array(jsonb_build_object('item', :'iby', 'qty', 0.5, 'kind', 'by', 'value', 1)), 'subs', jsonb_build_array(jsonb_build_object('of', :'i2', 'item', :'i3', 'ratio', 1)))) as bom25 \gset
+select public.bom_save(:'c25', :'ifg', jsonb_build_object('output_qty', 1, 'extra_cost', 3, 'reason', 'دقيق أقل', 'lines', jsonb_build_array(jsonb_build_object('item', :'i1', 'qty', 2.2), jsonb_build_object('item', :'i2', 'qty', 1))));
+select t.ok((select count(*) = 2 and count(*) filter (where status = 'active' and ver = 2 and reason = 'دقيق أقل') = 1 and count(*) filter (where status = 'superseded' and valid_to is not null and (lines->0->>'qty')::numeric = 2.5) = 1
+  from public.bom_versions where item_id = :'ifg' and alt = ''), 'versions (0325): the second save keeps the first recipe as a superseded version');
+select t.ok((select jsonb_array_length(outputs) = 1 and jsonb_array_length(subs) = 1 from public.bom_versions where item_id = :'ifg' and alt = '' and status = 'active'), 'versions (0325): by-products and substitutes carry over when not given');
+select t.err($$select public.bom_save('$$ || :'c25' || $$', '$$ || :'ifg' || $$', '{"lines":[{"item":"$$ || :'i1' || $$","qty":1}],"outputs":[{"item":"$$ || :'i1' || $$","qty":1,"kind":"by"}]}')$$, 'مكوّناته', 'by-products (0325): a component is not also a by-product');
+select t.err($$select public.bom_save('$$ || :'c25' || $$', '$$ || :'ifg' || $$', '{"lines":[{"item":"$$ || :'i1' || $$","qty":1}],"outputs":[{"item":"$$ || :'iby' || $$","qty":1,"kind":"co","share":100}]}')$$, '100', 'co-products (0325): the main item keeps a share of the cost');
+select t.err($$select public.bom_save('$$ || :'c25' || $$', '$$ || :'ifg' || $$', '{"lines":[{"item":"$$ || :'i1' || $$","qty":1}],"subs":[{"of":"$$ || :'i2' || $$","item":"$$ || :'i3' || $$","ratio":1}]}')$$, 'لمكوّن موجود', 'substitutes (0325): only for a component of the bill');
+-- an alternative recipe
+select public.bom_alt_save(:'c25', :'ifg', 'b', jsonb_build_object('name', 'بدون سكر', 'output_qty', 1, 'lines', jsonb_build_array(jsonb_build_object('item', :'i1', 'qty', 3))));
+select t.ok((select alt = 'B' and status = 'active' and name = 'بدون سكر' from public.bom_versions where item_id = :'ifg' and alt <> ''), 'alternatives (0325): another recipe for the same item, with its code');
+
+-- 2. engineering changes: required by the company, approved by someone else, applied on their date
+reset role; select set_config('request.jwt.claim.sub', :'o25', false); set role authenticated;
+select public.mfg_settings_set(:'c25', '{"eco_required": true}');
+reset role; select set_config('request.jwt.claim.sub', :'k25', false); set role authenticated;
+select t.err($$select public.bom_save('$$ || :'c25' || $$', '$$ || :'ifg' || $$', '{"lines":[{"item":"$$ || :'i1' || $$","qty":2}]}')$$, 'تغيير هندسي', 'ECO (0325): with the setting on, a bill is not edited directly');
+select public.eco_save(:'c25', jsonb_build_object('item', :'ifg', 'title', 'تعديل وصفة الكعك', 'reason', 'توفير', 'proposed', jsonb_build_object('output_qty', 1, 'extra_cost', 3,
+  'lines', jsonb_build_array(jsonb_build_object('item', :'i1', 'qty', 2), jsonb_build_object('item', :'i2', 'qty', 1)), 'outputs', jsonb_build_array(jsonb_build_object('item', :'iby', 'qty', 0.5, 'kind', 'by', 'value', 1)),
+  'subs', jsonb_build_array(jsonb_build_object('of', :'i2', 'item', :'i3', 'ratio', 1))))) as eco1 \gset
+select public.eco_act(:'eco1', 'submit');
+select t.ok((select status = 'submitted' and (before->>'ver')::int = 2 from public.eng_changes where id = :'eco1'), 'ECO (0325): the bill before the change is kept for the reviewer');
+select t.err($$select public.eco_act('$$ || :'eco1' || $$', 'approve')$$, '42501|يعتمد', 'ECO (0325): a storekeeper without the adjustment permission does not approve');
+reset role; select set_config('request.jwt.claim.sub', :'x25', false); set role authenticated;
+select t.err($$select public.eco_act('$$ || :'eco1' || $$', 'approve')$$, '42501|مصرح', 'ECO (0325): an outsider does not approve');
+select t.ok((select count(*) = 0 from public.eng_changes where company_id = :'c25') and (select count(*) = 0 from public.bom_versions where company_id = :'c25'), 'ECO (0325): an outsider reads no change and no version');
+reset role; select set_config('request.jwt.claim.sub', :'s25', false); set role authenticated;
+select t.ok(public.eco_act(:'eco1', 'approve') = 'applied', 'ECO (0325): approved by another person, applied today');
+select t.ok((select ver = 3 and eco_id = :'eco1' from public.bom_versions where item_id = :'ifg' and alt = '' and status = 'active') and (select qty = 2 from public.bom_lines where bom_id = :'bom25' and item_id = :'i1'),
+  'ECO (0325): a new version, and the live bill follows');
+select public.eco_save(:'c25', jsonb_build_object('item', :'ifg', 'title', 'تغيير لاحق', 'effective', current_date + 5, 'proposed', jsonb_build_object('output_qty', 1, 'lines', jsonb_build_array(jsonb_build_object('item', :'i1', 'qty', 9))))) as eco2 \gset
+select public.eco_act(:'eco2', 'submit');
+select t.err($$select public.eco_act('$$ || :'eco2' || $$', 'approve')$$, '42501|صاحب الطلب', 'ECO (0325): the requester does not approve his own change');
+reset role; select set_config('request.jwt.claim.sub', :'o25', false); set role authenticated;
+select t.ok(public.eco_act(:'eco2', 'approve') = 'approved', 'ECO (0325): a change dated later waits for its date');
+select public.eco_act(:'eco2', 'cancel');
+select t.ok((select status = 'cancelled' from public.eng_changes where id = :'eco2') and (select ver = 3 from public.bom_versions where item_id = :'ifg' and alt = '' and status = 'active'), 'ECO (0325): cancelled before its date, the bill stays');
+select public.eco_save(:'c25', jsonb_build_object('item', :'ifg', 'title', 'تغيير مؤجل', 'effective', current_date + 1, 'proposed', jsonb_build_object('output_qty', 1, 'extra_cost', 3,
+  'lines', jsonb_build_array(jsonb_build_object('item', :'i1', 'qty', 2), jsonb_build_object('item', :'i2', 'qty', 1)), 'outputs', jsonb_build_array(jsonb_build_object('item', :'iby', 'qty', 0.5, 'kind', 'by', 'value', 1)),
+  'subs', jsonb_build_array(jsonb_build_object('of', :'i2', 'item', :'i3', 'ratio', 1))))) as eco3 \gset
+select public.eco_act(:'eco3', 'submit'); select public.eco_act(:'eco3', 'approve');
+reset role; update public.eng_changes set effective = current_date where id = :'eco3';
+select public.supply_daily() as sd25 \gset
+select t.ok((select status = 'applied' from public.eng_changes where id = :'eco3') and (select ver = 4 from public.bom_versions where item_id = :'ifg' and alt = '' and status = 'active'),
+  'ECO (0325): the daily job applies an approved change whose date has come', :'sd25' || (select status from public.eng_changes where id = :'eco3'));
+update public.mfg_settings set eco_required = false where company_id = :'c25';
+
+-- 3. a production order for a sales order line, materials from the raw-materials warehouse into the finished goods one
+select set_config('request.jwt.claim.sub', :'o25', false); set role authenticated;
+select public.sales_doc_save_wh(:'c25', jsonb_build_object('kind', 'order', 'party', :'cu25', 'warehouse', :'w25f', 'lines', jsonb_build_array(jsonb_build_object('item', :'ifg', 'qty', 10, 'price', 30)))) as so25 \gset
+select id as sol25 from public.sales_order_lines where order_id = :'so25' \gset
+select public.sales_doc_save_wh(:'c25', jsonb_build_object('kind', 'order', 'party', :'cu25', 'warehouse', :'w25f', 'lines', jsonb_build_array(jsonb_build_object('item', :'ifg', 'qty', 2, 'price', 30)))) as so25b \gset
+reset role; select set_config('request.jwt.claim.sub', :'s25', false); set role authenticated;
+select t.ok(public.so_make(:'so25', jsonb_build_array(jsonb_build_object('line', :sol25, 'qty', 10))) = 1, 'sales to production (0325): an order for the sales line');
+select id as mo25 from public.production_orders where so_line_id = :sol25 \gset
+select t.ok((select sales_order_id = :'so25' and src_wh_id = :'w25r' and warehouse_id = :'w25f' and unit_extra = 3 and jsonb_array_length(outputs) = 1 from public.production_orders where id = :'mo25'),
+  'separate warehouses (0325): the company defaults — materials from the raw store, the product into the finished goods store');
+select t.ok((select count(*) = 2 and sum(qty) filter (where item_id = :'i1') = 20 and sum(qty) filter (where item_id = :'i2') = 10 from public.mo_materials where mo_id = :'mo25'), 'versions (0325): the order keeps the bill in force when it was made');
+select t.ok((public.so_mfg_list(:'so25')->'lines'->0->>'covered')::numeric = 10, 'sales to production (0325): the sales order shows what production covers');
+select t.err($$select public.mo_complete('$$ || :'mo25' || $$')$$, 'تنفيذ الإنتاج', 'separate warehouses (0325): the one-step finish is refused, the order goes through execution');
+-- substitute: 4 kg of the sugar replaced by the approved substitute
+select id as ml25 from public.mo_materials where mo_id = :'mo25' and item_id = :'i2' \gset
+select t.err($$select public.mo_substitute('$$ || :'mo25' || $$', $$ || :ml25 || $$, '$$ || :'iby' || $$', 1)$$, 'بديلة معتمدة', 'substitutes (0325): only a substitute of the bill');
+select public.mo_substitute(:'mo25', :ml25, :'i3', 4);
+select t.ok((select qty = 6 from public.mo_materials where id = :ml25) and (select qty = 4 and sub_of = :ml25 from public.mo_materials where mo_id = :'mo25' and item_id = :'i3'), 'substitutes (0325): part of a component taken by its substitute');
+
+-- 4. issue before production, extra issue with a reason, return
+select t.ok((public.mo_issue(:'mo25', 'issue', jsonb_build_array(jsonb_build_object('item', :'i1', 'qty', 12)))->>'value')::numeric = 24, 'issues (0325): materials issued before production at their cost');
+select t.ok(t.gl(:'c25', '1310') = 24 and t.wq(:'i1', :'w25r') = 988, 'issues (0325): into work in progress (1310) out of the raw-materials store');
+select t.err($$select public.mo_issue('$$ || :'mo25' || $$', 'issue', '[{"item":"$$ || :'i1' || $$","qty":10}]')$$, 'صرفا إضافيا', 'issues (0325): above the plan only as an extra issue');
+select t.err($$select public.mo_issue('$$ || :'mo25' || $$', 'extra', '[{"item":"$$ || :'i1' || $$","qty":1}]')$$, 'السبب', 'issues (0325): an extra issue needs its reason');
+select public.mo_issue(:'mo25', 'extra', jsonb_build_array(jsonb_build_object('item', :'i1', 'qty', 1)), null, 'انسكاب أثناء الخلط');
+select public.mo_issue(:'mo25', 'return', jsonb_build_array(jsonb_build_object('item', :'i1', 'qty', 0.5)), null, 'زائد عن الحاجة');
+select t.ok(t.gl(:'c25', '1310') = 25 and t.wq(:'i1', :'w25r') = 987.5 and (select status = 'in_progress' from public.production_orders where id = :'mo25'), 'returns (0325): materials back to the store at their cost in the order');
+select t.err($$select public.mo_issue('$$ || :'mo25' || $$', 'return', '[{"item":"$$ || :'i2' || $$","qty":1}]', null, 'خطأ')$$, 'أكبر من المصروف', 'returns (0325): no more than what the order holds');
+
+-- 5. partial receipt: 5 good, 1 scrap (in the good units); the missing sugar is issued with it; the by-product at its value
+select t.err($$select public.mo_receive('$$ || :'mo25' || $$', '{"good":5,"scrap":1}')$$, 'سبب الهالك', 'scrap (0325): a reason for the scrap');
+select public.mo_receive(:'mo25', '{"good":5,"scrap":1,"reason":"احتراق"}') as r25a \gset
+select t.ok((:'r25a'::jsonb->>'material')::numeric = 50.4 and (:'r25a'::jsonb->>'extra')::numeric = 18 and (:'r25a'::jsonb->>'main')::numeric = 65.9 and (:'r25a'::jsonb->'outputs'->0->>'value')::numeric = 2.5,
+  'partial receipt (0325): materials for six made, the extra cost for six, the by-product off the cost', :'r25a');
+select t.ok(t.wq(:'ifg', :'w25f') = 5 and t.wq(:'iby', :'w25f') = 2.5 and t.wq(:'i2', :'w25r') = 496.4 and t.wq(:'i3', :'w25r') = 297.6, 'partial receipt (0325): product and by-product in, the missing materials issued with it');
+select t.ok(t.gl(:'c25', '1310') = 1 and (select qty_done = 5 and scrap_done = 1 and status = 'in_progress' from public.production_orders where id = :'mo25'), 'WIP (0325): what is left in the order stays in work in progress');
+select public.mo_receive(:'mo25', '{"good":4,"final":true}') as r25b \gset
+select t.ok((:'r25b'::jsonb->>'material')::numeric = 34.6 and (:'r25b'::jsonb->>'extra')::numeric = 12 and (select status = 'done' and qty_done = 9 and total_cost = 115 from public.production_orders where id = :'mo25'),
+  'final receipt (0325): everything left is consumed and the order is done', :'r25b');
+select t.ok(t.gl(:'c25', '1310') = 0 and t.gl(:'c25', '5190') = -30 and t.gl(:'c25', '1300') - (select sum(value) from public.stock_moves where company_id = :'c25') = :base25,
+  'books (0325): work in progress cleared, conversion absorbed, account 1300 = stock');
+select public.mo_variance(:'mo25') as va25 \gset
+select t.ok((select (r->>'std')::numeric = 20 and (r->>'actual')::numeric = 20.5 and (r->>'diff')::numeric = 0.5 from jsonb_array_elements(:'va25'::jsonb->'rows') r where r->>'item' = :'i1') and (:'va25'::jsonb->>'yield')::numeric = 90,
+  'variance (0325): actual use against the bill for what was made, and the yield', :'va25');
+select t.ok((select (r->>'var')::numeric = 1 from jsonb_array_elements(public.mfg_variance(:'c25', current_date - 1, current_date)) r where r->>'mo' = :'mo25'), 'variance (0325): the period report adds the variance in value');
+select t.ok(jsonb_array_length(public.mo_exec_view(:'mo25')->'receipts') = 2, 'execution (0325): the order shows its issues and receipts');
+
+-- 6. scrap to expense, the alternative bill
+reset role; update public.mfg_settings set scrap_acct = 'expense' where company_id = :'c25';
+select set_config('request.jwt.claim.sub', :'s25', false); set role authenticated;
+select public.mo_save(:'c25', jsonb_build_object('item', :'ifg', 'qty', 2, 'alt', 'B')) as mo25b \gset
+select public.mo_save(:'c25', jsonb_build_object('item', :'ifg', 'qty', 1, 'planned', true)) as mo25p \gset
+select t.err($$select public.mo_issue('$$ || :'mo25p' || $$', 'issue', '[{"item":"$$ || :'i1' || $$","qty":1}]')$$, 'أكّد', 'issues (0325): nothing is issued before the order is confirmed');
+select t.ok((select bom_alt = 'B' and unit_extra = 0 from public.production_orders where id = :'mo25b') and (select count(*) = 1 and sum(qty) = 6 from public.mo_materials where mo_id = :'mo25b'), 'alternatives (0325): the order takes the chosen recipe');
+select public.mo_receive(:'mo25b', '{"good":1,"scrap":1,"reason":"عيب في الشكل","final":true}');
+select t.ok(t.gl(:'c25', '5195') = 6 and t.gl(:'c25', '1310') = 0 and t.gl(:'c25', '1300') - (select sum(value) from public.stock_moves where company_id = :'c25') = :base25, 'scrap (0325): booked to production scrap (5195) when the company says so');
+
+-- 7. an order holding materials is not cancelled until they are returned
+select public.mo_save(:'c25', jsonb_build_object('item', :'ifg', 'qty', 1)) as mo25c \gset
+select public.mo_issue(:'mo25c', 'issue', jsonb_build_array(jsonb_build_object('item', :'i1', 'qty', 1)));
+select t.err($$select public.mo_cancel('$$ || :'mo25c' || $$')$$, 'أرجع المواد', 'cancel (0325): materials in the order go back first');
+select public.mo_issue(:'mo25c', 'return', jsonb_build_array(jsonb_build_object('item', :'i1', 'qty', 1)), null, 'إلغاء الأمر');
+select public.mo_cancel(:'mo25c');
+select t.ok((select status = 'cancelled' from public.production_orders where id = :'mo25c') and t.gl(:'c25', '1310') = 0, 'cancel (0325): after the return the order is cancelled');
+select t.ok((public.wip_report(:'c25')->>'ledger')::numeric = 0 and jsonb_array_length(public.wip_report(:'c25')->'rows') = 0, 'WIP (0325): the report agrees with the ledger');
+
+-- 8. branches and outsiders
+reset role; select set_config('request.jwt.claim.sub', :'b25', false); set role authenticated;
+select t.err($$select public.mo_exec_view('$$ || :'mo25' || $$')$$, '42501|مصرح', 'branches (0325): a branch-limited storekeeper does not open another branch''s order');
+select t.err($$select public.mo_issue('$$ || :'mo25b' || $$', 'issue', '[]')$$, '42501|مصرح', 'branches (0325): nor issues to it');
+select t.ok((select count(*) = 0 from public.mo_issues where company_id = :'c25') and public.wip_report(:'c25')->>'ledger' is null, 'branches (0325): no issue of another branch, and no company-wide ledger figure');
+select t.ok((select count(*) = 0 from public.production_orders where company_id = :'c25' and warehouse_id is distinct from :'w25b'), 'branches (0325): a branch-limited storekeeper reads no order of another branch''s warehouse');
+reset role;
+insert into public.members(company_id, user_id, role) values (:'c25', '00000000-0000-0000-0325-000000000008', 'manager');
+insert into public.member_perms(company_id, user_id, perm) values (:'c25', '00000000-0000-0000-0325-000000000008', 'purch') on conflict do nothing;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0325-000000000008', false); set role authenticated;
+select t.ok((select count(*) > 0 from public.production_orders where company_id = :'c25') and (select count(*) > 0 from public.mo_materials where company_id = :'c25'),
+  'branches (0325): a manager with the purchasing permission (no access to the warehouses table) still reads the production orders and their materials');
+reset role; select set_config('request.jwt.claim.sub', :'x25', false); set role authenticated;
+select t.err($$select public.wip_report('$$ || :'c25' || $$')$$, '42501|مصرح', 'WIP (0325): an outsider gets no report');
+select t.err($$select public.mo_receive('$$ || :'mo25b' || $$', '{"good":1}')$$, '42501|مصرح', 'receipts (0325): an outsider receives nothing');
+select t.err($$select public.cycle_count_due('$$ || :'c25' || $$', '$$ || :'w25r' || $$')$$, '42501|مصرح', 'cycle counts (0325): an outsider sees no list');
+select t.err($$select public.floor_board('$$ || :'c25' || $$')$$, '42501|مصرح', 'shop floor (0325): an outsider sees no board');
+select t.ok((select count(*) = 0 from public.mo_receipts where company_id = :'c25') and (select count(*) = 0 from public.floor_sessions where company_id = :'c25'), 'receipts (0325): an outsider reads none');
+
+-- 9. cycle counts by value class
+reset role; select set_config('request.jwt.claim.sub', :'s25', false); set role authenticated;
+select public.cycle_count_due(:'c25', :'w25r') as cc25 \gset
+select t.ok((select bool_and((r->>'due')::boolean) from jsonb_array_elements(:'cc25'::jsonb->'rows') r) and (:'cc25'::jsonb->'days'->>'A')::int = 20, 'cycle counts (0325): never counted = due, with the company''s days per class');
+select public.cycle_count_open(:'c25', :'w25r', array[:'i1']::uuid[]) as cc25c \gset
+select t.ok((select cycle from public.stock_counts where id = :'cc25c') and (select count(*) = 1 from public.stock_count_lines where count_id = :'cc25c'), 'cycle counts (0325): a count of the items due only');
+reset role; select set_config('request.jwt.claim.sub', :'o25', false); set role authenticated;
+select public.count_open(:'c25', :'w25b') as cc25d \gset
+select t.ok((select count(*) >= 5 from public.stock_count_lines where count_id = :'cc25d'), 'cycle counts (0325): a full count still takes every item');
+reset role; select set_config('request.jwt.claim.sub', :'k25', false); set role authenticated;
+select t.err($$select public.cycle_count_open('$$ || :'c25' || $$', '$$ || :'w25f' || $$', array['$$ || :'i1' || $$']::uuid[])$$, '42501|مصرح|صلاحية', 'cycle counts (0325): opening a count needs the adjustment permission');
+
+-- 10. directed put-away
+reset role; select set_config('request.jwt.claim.sub', :'s25', false); set role authenticated;
+insert into public.stock_bins(company_id, warehouse_id, code) values (:'c25', :'w25r', 'A-01'), (:'c25', :'w25r', 'A-02'), (:'c25', :'w25r', 'B-01');
+select id as bn1 from public.stock_bins where warehouse_id = :'w25r' and code = 'A-01' \gset
+select id as bn2 from public.stock_bins where warehouse_id = :'w25r' and code = 'A-02' \gset
+select public.bin_attr_set(:'bn1', '{"zone":"a","max_qty":50,"seq":1}'); select public.bin_attr_set(:'bn2', '{"zone":"A","seq":2}');
+select public.putaway_rule_save(:'c25', jsonb_build_object('warehouse', :'w25r', 'item', :'i1', 'zone', 'A', 'priority', 1));
+select public.putaway_suggest(:'c25', :'w25r') as pa25 \gset
+select t.ok((select r->'bins'->0->>'bin' = :'bn1' and (r->'bins'->0->>'qty')::numeric = 50 and r->'bins'->1->>'bin' = :'bn2' from jsonb_array_elements(:'pa25'::jsonb) r where r->>'item' = :'i1'),
+  'put-away (0325): by the item''s rule into its zone, the first bin up to its room', :'pa25');
+select t.err($$select public.putaway_do('$$ || :'c25' || $$', '$$ || :'w25r' || $$', '[{"item":"$$ || :'i1' || $$","bin":"$$ || :'bn1' || $$","qty":60}]')$$, 'سعة', 'put-away (0325): not above the bin''s room');
+select t.ok(public.putaway_do(:'c25', :'w25r', jsonb_build_array(jsonb_build_object('item', :'i1', 'bin', :'bn1', 'qty', 50))) = 1, 'put-away (0325): the storekeeper confirms the suggestion');
+reset role; select t.ok(public.bin_qty(:'bn1', :'i1') = 50, 'put-away (0325): the bin holds it'); select set_config('request.jwt.claim.sub', :'s25', false); set role authenticated;
+
+-- 11. wave picking
+select t.ok(jsonb_array_length(public.wave_candidates(:'c25', :'w25f')) = 2, 'waves (0325): open sales orders of the warehouse');
+select public.wave_create(:'c25', :'w25f', array[:'so25', :'so25b']::uuid[]) as wv25 \gset
+select t.ok((select count(*) = 2 from public.pick_lists where wave_id = :'wv25') and (select (s->>'qty')::numeric = 12 and jsonb_array_length(s->'split') = 2 from jsonb_array_elements(public.wave_sheet(:'wv25')->'stops') s),
+  'waves (0325): one stop per bin and item, split over the orders');
+select t.ok(public.wave_confirm(:'wv25', jsonb_build_array(jsonb_build_object('item', :'ifg', 'bin', null, 'picked', 11))) = 2, 'waves (0325): one confirmation for the walk');
+select t.ok((select count(*) = 2 from public.pick_lists where wave_id = :'wv25' and status = 'picked')
+  and (select picked = 1 from public.pick_lines l join public.pick_lists k on k.id = l.pick_id where k.wave_id = :'wv25' and k.order_id = :'so25b'), 'waves (0325): what was picked goes to the orders in turn');
+
+-- 12. shop floor
+reset role;
+insert into public.work_centers(company_id, code, name, cost_per_hour) values (:'c25', 'OV', 'الفرن 325', 60) returning id as wc25 \gset
+insert into public.routing_steps(company_id, bom_id, seq, name, work_center_id, minutes) values (:'c25', :'bom25', 1, 'خبز', :'wc25', 30) returning id as rs25 \gset
+select set_config('request.jwt.claim.sub', :'s25', false); set role authenticated;
+select public.wc_operators_set(:'wc25', array[:'eu25']::uuid[]);
+select public.mo_save(:'c25', jsonb_build_object('item', :'ifg', 'qty', 2)) as mo25d \gset
+reset role; select set_config('request.jwt.claim.sub', :'u25', false); set role authenticated;
+select t.ok((select jsonb_array_length(c->'orders') = 1 from jsonb_array_elements(public.floor_board(:'c25')->'centers') c), 'shop floor (0325): the worker sees the orders of his centre');
+select public.floor_start(:'mo25d', :'rs25') as fs25 \gset
+select t.err($$select public.floor_start('$$ || :'mo25d' || $$', '$$ || :'rs25' || $$')$$, 'جارٍ', 'shop floor (0325): one running job per worker');
+select public.floor_pause(:fs25); select public.floor_pause(:fs25, true);
+reset role; update public.floor_sessions set started_at = now() - interval '45 minutes' where id = :fs25;
+select set_config('request.jwt.claim.sub', :'u25', false); set role authenticated;
+select public.floor_stop(:fs25, 2, 0) as fx25 \gset
+reset role;
+select t.ok((:'fx25'::jsonb->>'minutes')::numeric between 44.9 and 45.1 and (select employee_id = :'eu25' and minutes between 44.9 and 45.1 from public.mo_op_logs where mo_id = :'mo25d'),
+  'shop floor (0325): stopping writes the worked minutes to the step''s log', :'fx25');
+reset role; select set_config('request.jwt.claim.sub', :'v25', false); set role authenticated;
+select t.ok(jsonb_array_length(public.floor_board(:'c25')->'centers') = 0, 'shop floor (0325): another employee sees no centre');
+select t.err($$select public.floor_start('$$ || :'mo25d' || $$', '$$ || :'rs25' || $$')$$, '42501|مصرح', 'shop floor (0325): nor starts a step there');
+select t.ok((select count(*) = 0 from public.production_orders where company_id = :'c25'), 'shop floor (0325): a worker reads no production order directly');
+
+-- 13. grants and rules
+reset role;
+select t.ok(not exists(select 1 from unnest(array['mfg_settings','putaway_rules','pick_waves','bom_versions','eng_changes','mo_materials','mo_issues','mo_issue_lines','mo_receipts','mo_receipt_lines','floor_sessions']) x
+  where has_table_privilege('authenticated', 'public.' || x, 'insert') or has_table_privilege('authenticated', 'public.' || x, 'update') or has_table_privilege('authenticated', 'public.' || x, 'delete') or has_table_privilege('anon', 'public.' || x, 'select')),
+  'grants (0325): the new records are written by their functions only');
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('mfg_cfg','mfg_accounts','bom_norm','bom_ver_add','bom_write','eco_apply','mfg_daily','mo_mat_build','mo_after_save','mo_wip','mo_take','mo_put_back','mo_issue_post','mo_op_add','floor_can')
+  and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0325): the inner steps are closed');
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('mfg_settings_get','mfg_settings_set','cycle_count_due','cycle_count_open','bin_attr_set','putaway_rule_save','putaway_suggest','putaway_do',
+    'wave_candidates','wave_create','wave_sheet','wave_confirm','wave_cancel','bom_save','bom_alt_save','bom_alt_off','eco_save','eco_act','mo_needs','mo_substitute','mo_issue','mo_receive','mo_exec_view','wip_report','mo_variance','mfg_variance',
+    'so_mfg_list','so_make','wc_operators_set','floor_board','floor_start','floor_pause','floor_stop','mfg_alerts','mo_after_save','mo_take','mo_put_back','floor_can')
+  and pg_get_functiondef(p.oid) ~ '(not|or|and) \(?public\.(fin_can|has_role|wh_ok|branch_ok|is_member|sole_owner_ok|floor_can)\('), 'permissions (0325): no NULL-able permission test');
+reset role; select set_config('request.jwt.claim.sub', '', false);
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

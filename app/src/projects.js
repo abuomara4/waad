@@ -100,7 +100,7 @@ async function projectView(page, id) {
   const msName = mid => (ms.find(m => m.id === mid) || {}).name || '';
   const liveEmps = Object.values(em).filter(e => !e.end_date || e.end_date >= today()).sort((a, b) => String(a.emp_no).localeCompare(String(b.emp_no)));
   const TABS = [['over', 'نظرة عامة'], ...(p.billing === 'claims' ? [['claims', 'البنود والمستخلصات']] : []), ['plan', 'المراحل والمهام'], ['gantt', 'الجدول الزمني'], ['hours', 'ساعات العمل'], ['team', 'الفريق'], ['changes', 'أوامر التغيير'], ['risks', 'المخاطر'],
-    ['subs', 'مقاولو الباطن'], ['site', 'الموقع اليومي'], ['pdocs', 'المستندات والاجتماعات'], ['handover', 'التسليم والعيوب'], ...(typeof prjTabsX === 'function' ? prjTabsX(p) : [])];
+    ['subs', 'مقاولو الباطن'], ['site', 'الموقع اليومي'], ['pdocs', 'المستندات والاجتماعات'], ['handover', 'التسليم والعيوب'], ...(typeof prjTabsX === 'function' ? prjTabsX(p) : []), ...(typeof prjTabsN === 'function' ? prjTabsN(p) : [])];
   const kpi = (t, v, cls = '') => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num ${cls}">${v}</div></div>`;
   const cost = n0(r.cost) + n0(r.unposted_labor);
   page.innerHTML = `<div class="head"><div><a href="#/projects" class="small back">${esc(tr('المشاريع'))}</a><h1>${esc(p.name)} <span class="muted num small">${esc(p.no)}</span></h1>
@@ -142,6 +142,7 @@ async function projectView(page, id) {
   }
 
   if (['budget', 'links', 'permits', 'housing', 'close'].includes(tab) && typeof prjTabX === 'function') return prjTabX(tab, body, p);   // 0309
+  if (['gates', 'status', 'charter', 'issues', 'baseline'].includes(tab) && typeof prjTabN === 'function') return prjTabN(tab, body, p);   // 0326 (pmo.js)
   if (tab === 'claims') return projectClaimsTab(body, p);
   if (tab === 'changes') return projectChangesTab(body, p);
   if (tab === 'risks') return projectRisksTab(body, p, em);

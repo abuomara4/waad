@@ -29,6 +29,8 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/bins` | extras5.js |
 | `#/blankets` | salesv.js |
 | `#/board` | gov.js |
+| `#/boardpay` | gov27.js |
+| `#/bomver` | mfgnv.js |
 | `#/bookings` | finsales.js |
 | `#/books` | fingaps.js |
 | `#/branches` | branches.js |
@@ -73,6 +75,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/custassets` | salesv.js |
 | `#/customer` | finance.js |
 | `#/customfields` | custom.js |
+| `#/cyclecount` | mfgnv.js |
 | `#/dailypay` | paylaw.js |
 | `#/dash` | analytics.js |
 | `#/deferred` | extras2.js |
@@ -176,7 +179,9 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/marketing` | marketing.js |
 | `#/merit` | hrx.js |
 | `#/mfg` | inventory.js |
+| `#/mfgexec` | mfgnv.js |
 | `#/mfgplan` | supplyv.js |
+| `#/mfgset` | mfgnv.js |
 | `#/migrate` | migrate.js |
 | `#/monthclose` | finance2.js |
 | `#/mps` | supplynv.js |
@@ -187,6 +192,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/mycourses` | hr3.js |
 | `#/mydash` | extras5.js |
 | `#/mydeliveries` | finsales.js |
+| `#/myfloor` | mfgnv.js |
 | `#/mygrc` | grc.js |
 | `#/myit` | it.js |
 | `#/myjobs` | extras6.js |
@@ -194,6 +200,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/mylegal` | legalx.js |
 | `#/myperf` | hrx.js |
 | `#/mypetty` | financemore.js |
+| `#/mypmo` | pmo.js |
 | `#/myreports` | extras3.js |
 | `#/myres` | gov.js |
 | `#/mytasks` | hrx.js |
@@ -237,6 +244,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/phish` | it_more.js |
 | `#/picking` | extras5.js |
 | `#/pip` | hrx.js |
+| `#/pmo` | pmo.js |
 | `#/policies` | hrplus.js |
 | `#/porders` | purchase.js |
 | `#/portfolio` | proj8.js |
@@ -251,12 +259,14 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/probation` | extras.js |
 | `#/profile` | hr.js |
 | `#/projects` | projects.js |
+| `#/projreq` | pmo.js |
 | `#/promos` | salesplus.js |
 | `#/pulse` | hrx.js |
 | `#/purchappr` | salesplus.js |
 | `#/purchases` | finance.js |
 | `#/purchmatrix` | purchx.js |
 | `#/purchreq` | purchase.js |
+| `#/putaway` | mfgnv.js |
 | `#/quality` | ops.js |
 | `#/quality7` | grc7.js |
 | `#/quotes` | sales.js |
@@ -313,6 +323,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/statement` | finance.js |
 | `#/stockfig` | supplyv.js |
 | `#/stockset` | supplyv.js |
+| `#/strategy` | gov27.js |
 | `#/subledger` | fingaps.js |
 | `#/subscriptions` | finsales.js |
 | `#/succession` | extras3.js |
@@ -342,9 +353,11 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/vendorrec` | fingaps.js |
 | `#/visitors` | office.js |
 | `#/warehouses` | inventory.js |
+| `#/waves` | mfgnv.js |
 | `#/webchat` | extras5.js |
 | `#/welcome` | help.js |
 | `#/wht` | extras2.js |
+| `#/wip` | mfgnv.js |
 | `#/workcenters` | extras6.js |
 | `#/workflows` | flow.js |
 | `#/workforce` | engage.js |
@@ -401,6 +414,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **flow.js**: badgeT, bindTravelFiles, fdt, journeyHtml, openTravelFile, routeDialog, routeEditor, routeEditorHtml, slaLate, tfBtns, travelBox, ttCls, ttSt, waitAt, waitTxt, wfVariants
 - **forms.js**: customFields, dbAsTpl, fT, formCanDept, formCanWrite, formEdit, formFill, formFillText, formModOn, formOut, formPrint, formPrintGrid, formVals, lastRequest, leaveName, libAsTpl, openDocs, plusDays
 - **gov.js**: atLocal, boardReportHtml, boardReportsCard, doaTable, govDocLink, govEvalForm, govFile, govMemberLink, govSave, govTeam, gpPublicView, gpToken, grBadge
+- **gov27.js**: g27pct, g27url, g27wa, gov27Annual, gov27Insiders, gov27Notifs, gov27Remun, gov27Tab, govIndepDlg, govNotifyBind, govNotifyDlg, govShareCall, myInitCard, on27, remunRunDlg, stratW
 - **gov7.js**: areaLog, boardInvites, cvJpeg, discPublicView, discTable, discToken, docPages, dt16, goutB, govDiscCard, govMeetingFile, govMemberFile, govVotesDlg, govW, gpBytes, legalW, linkShow, memberDocs, memberDocsBind, minutesFinal, minutesHtml, minutesSign, minutesVersion, packBuild, roGate, sharesTab, voteAsk, wmDraw, wmText
 - **grc.js**: RISK_ALL, bdg, boardMinutesCard, effB, govCalendarTab, govMinutesTab, gpMinutes, grcAC, grcAny, grcBtn, grcCard, grcCaseDlg, grcEvidenceGet, grcFile, grcForm, grcIn, grcIs, grcNotifs, grcVal, lab, minutesBind, polForMe, polWriter, policyAckDo, policyDraftsDlg, policyExceptionForm, policyExceptionsDlg, policyHistoryDlg, policySettingsDlg, speakupToken, speakupView, uName, wbClean
 - **grc7.js**: auB, auditIssue, auditReportHtml, auditTime, capaTicket, committeeReport, crFigures, drawsCard, gov7Notifs, gov7Settings, kriHistory, lineChart7, myGrc7, obImport, obTemplates, on7, policyDocDlg, riskExtras, riskRow7, sampleDlg, sampleSize7, try7, vqPublicView, vqReview, vqSend, vqToken
@@ -429,6 +443,8 @@ Screen routes → file. Search a name here, then open only that file.
 - **legalx.js**: agClm, csignPublicView, csignToken, dtl, lcBadge, legalRequestForm, legalRequestView, legalTeam, lfPublicView, lfToken, lrBadge
 - **letters.js**: gregOf, hijriOf, imgToLogo, invoiceSheet, letterHtml, periodTxt, printSheet, servicePeriod
 - **marketing.js**: campaignForm, campaignView, mktBadge, roiCls
+- **mfgnv.js**: mfxB, mfxBill, mfxBillRead, mfxDeny, mfxIssueDlg, mfxItems, mfxKpi, mfxLinkDlg, mfxMoView, mfxQ, mfxRecvDlg, mfxSince, mfxSubDlg, mfxWave, mfxWhSel
+- **mfgnw.js**: mfgNotifs, mfgPlain, soMfgBox
 - **migrate.js**: colGuess, colMapStep, colSig, readRawFile
 - **modules.js**: crmBadge, crmView, leadForm, rateSupplier, repKpi, repPct, repTargetDlg, rfqForm, rfqView
 - **notes.js**: memberNames, notesBox, notesForMe
@@ -444,6 +460,8 @@ Screen routes → file. Search a name here, then open only that file.
 - **periodic.js**: eom, recipientsBox, reportsBox, rptSecFor
 - **platform.js**: MONTH0, adminAuthView, adminExport, adminExportFiles, adminExportJsonFiles, adminMfaView, annForm, annState, approveForm, bindCopy, bindOwnerPw, bindPurge, bindQuick, cannedList, capBind, capNote, contractForm, contractsCard, countBy, countCard, credsBox, dayAgo, daysLeft, deletionsLog, exportsLog, gmailTo, localPhone, mailBtns, modChecks, money0, notAdminView, opwCard, pStorage, pTempPw, pbars, pcEnding, pcEndingNote, pcFields, pcSave, pcan, pct, phoneBtns, pickMods, pkpi, planForm, platPayForm, platformView, printReceipt, purgeCard, quickAct, quickBtns, siteDefaults, subEnd, subForm, subState, tempPw, ticketForm, trUsageCard, waTo
 - **platpure.js**: PP
+- **pmo.js**: pmoB, pmoName, pmoNavEmp, pmoNotifs, pmoProgram, pmoProgramForm, pmoPrograms, pmoRank, pmoRollRows, pmoSet, pmoSettings, pmoTabs, pmoTxt, pmoUid, prjBaselineTab, prjCharterTab, prjGatesTab, prjIssuesTab, prjStatusTab, prjTabN, prjTabsN, prqFeas, prqForm, prqList, prqOpen, psrForm, psrOpen, shQuad
+- **pmopure.js**: PMO
 - **portal.js**: portalLinkDialog, portalToken, portalView
 - **pos.js**: posClose, posHeld, posHistory, posReceipt, posUid, posZ, vatByRate
 - **predict.js**: prAccuracy, prB, prBars, prCard, prDo, prFinance, prHR, prMod, prNotifs, prProjects, prSales, prScore, prSec, prStock
@@ -468,6 +486,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **salesplus.js**: promoFits, promoPct, rfqLinks, rfqPublicView, rfqToken, variantDialog
 - **salespure.js**: SLP
 - **salesv.js**: s9DateBar, s9DateBind, s9Dates, s9Deny, s9Kpi, s9Tabs, s9XBtn
+- **schedx.js**: SCH
 - **search.js**: searchOpen, sendDocDialog
 - **settings2.js**: branchStrict, bulkInvite, bulkLogins, dsrTool, msgCard, recoveryCodesBox, secCard, secNotifs, settingsTabs, uaShort
 - **sign.js**: bindSign, signAsk, signNow, signPad, signShow, signState

@@ -2332,6 +2332,12 @@ with sync_playwright() as pw:
     go(o, '#/gov?t=evaluations'); o.wait_for_selector('#gevn'); o.click('#gevn'); o.wait_for_selector('#dlg[open] textarea[name=q]'); modal_ok(o); o.wait_for_timeout(600)
     ok(sql("select count(*) from gov_evaluations") != '0', 'digital: the secretariat opens an annual board evaluation')
     go(o, '#/gov?t=rpt'); o.wait_for_selector('#grpn'); ok('سجل التعاملات مع الأطراف ذات العلاقة' in o.inner_text('#gvbody'), 'digital: the related-party register opens')
+    # 0327: the members' register and attendance, remuneration, the annual report, insiders, the strategic plan
+    go(o, '#/gov?t=register'); o.wait_for_selector('#g27at'); ok('سجل أعضاء المجالس واللجان' in o.inner_text('#gvbody'), 'governance 0327: the members register and attendance rate open')
+    go(o, '#/gov?t=remun'); o.wait_for_selector('#g27n'); ok('مسيرات مكافآت الأعضاء' in o.inner_text('#gvbody'), 'governance 0327: remuneration and allowances open')
+    go(o, '#/gov?t=annual'); o.wait_for_selector('#g27yr h2'); ok('تقرير مجلس الإدارة' in o.inner_text('#g27yr'), 'governance 0327: the annual board report is compiled')
+    go(o, '#/gov?t=insiders'); o.wait_for_selector('#g27i'); ok('قائمة المطلعين' in o.inner_text('#gvbody'), 'governance 0327: insiders and blackout periods open')
+    go(o, '#/strategy'); o.wait_for_selector('#spb'); ok('الخطة الاستراتيجية' in o.inner_text('body'), 'governance 0327: the strategic plan page opens')
     # 0217: the owner (with two-step verification) asks; HR issues a temporary password that is useless without the owner's phone
     gmu = sql("select id from auth.users where email = 'gm@waad.test'"); sqlx("insert into auth.mfa_factors(user_id, factor_type, status) values ('" + gmu + "', 'totp', 'verified')"); sqlx("delete from staff_help_hits")   # the forgot-password tests above share one address
     mc = b.new_context(bypass_csp=True, locale='ar-SA'); mc.add_init_script(INIT); mp = mc.new_page(); mp.goto(BASE + '/waad-app.html'); mp.click('[data-go=in]'); mp.wait_for_selector('#af input[name=email]')
@@ -2732,6 +2738,18 @@ with sync_playwright() as pw:
     ok(sql(f"select status from work_permits where project_id='{prj}'") == 'approved', 'permits (0317): approved by the owner from the permit')
     for h in ['#/permits', '#/safety', '#/housing']:
         go(o, h); o.wait_for_timeout(900); r = o.evaluate(A11Y); ok(r == '' and not o.locator('#page .err').count(), 'permits and housing (0317): screen opens, controls named · ' + h + (' · ' + r if r else ''))
+    # 0326: the project management office — the screens and the project's new tabs open with named controls; criteria, a programme, a request and an issue from the screens
+    for h in ['#/pmo', '#/pmo?t=requests', '#/pmo?t=rank', '#/pmo?t=programs', '#/pmo?t=settings', '#/projreq', '#/mypmo'] + [f'#/projects/{prj}?t={t26}' for t26 in ('gates', 'status', 'charter', 'issues', 'baseline')]:
+        go(o, h); o.wait_for_timeout(900); r = o.evaluate(A11Y); ok(r == '' and not o.locator('#page .err').count(), 'PMO (0326): screen opens, controls named · ' + h + (' · ' + r if r else ''))
+    go(o, '#/pmo?t=settings'); o.wait_for_selector('#cra'); o.click('#cra'); o.fill('[data-cn="0"]', 'التوافق مع الاستراتيجية'); o.fill('[data-cw="0"]', '60'); o.click('#crs'); o.wait_for_timeout(900)
+    ok(sql(f"select count(*) from proj_criteria where company_id='{cid}' and active and weight = 60") == '1', 'PMO (0326): a weighted criterion saved from the settings')
+    go(o, '#/pmo?t=programs'); o.wait_for_selector('#pgn'); o.click('#pgn'); o.wait_for_selector('#dlg[open] input[name=name]'); o.fill('#dlg input[name=name]', 'برنامج توسعة الفروع'); modal_ok(o); o.wait_for_timeout(900)
+    ok(sql(f"select count(*) from proj_programs where company_id='{cid}' and name='برنامج توسعة الفروع' and no like 'PGM-%'") == '1', 'PMO (0326): a programme created from the screen')
+    go(o, '#/projreq'); o.wait_for_selector('#prqn'); o.click('#prqn'); o.wait_for_selector('#dlg[open] input[name=title]'); o.fill('#dlg input[name=title]', 'فرع الدمام'); o.fill('#dlg textarea[name=need]', 'الطلب في الشرقية'); o.fill('#dlg input[name=est_cost]', '250000')
+    o.fill('#dlg input[name=est_benefit]', '120000'); o.wait_for_timeout(200); ok('صافي القيمة الحالية' in o.inner_text('#dlg #prqf'), 'PMO (0326): the feasibility figures appear while the request is typed'); modal_ok(o); o.wait_for_timeout(900)
+    ok(sql(f"select count(*) from project_requests where company_id='{cid}' and title='فرع الدمام' and status='draft' and est_cost=250000") == '1', 'PMO (0326): a project request saved from the screen')
+    go(o, f'#/projects/{prj}?t=issues'); o.wait_for_selector('#isn'); o.click('#isn'); o.wait_for_selector('#dlg[open] input[name=title]'); o.fill('#dlg input[name=title]', 'تأخر توريد الخرسانة'); modal_ok(o); o.wait_for_timeout(900)
+    ok(sql(f"select count(*) from project_issues where project_id='{prj}' and title='تأخر توريد الخرسانة' and no like 'ISS-%'") == '1', 'PMO (0326): an issue logged from the project page')
     # 0320: company cards, leases for the lessor, segments (IFRS 8) and EPS (IAS 33): the screens open with named controls; a card and the share register from the screen
     for h in ['#/cards', '#/lessor', '#/segments', '#/eps']:
         go(o, h); o.wait_for_timeout(900); r = o.evaluate(A11Y); ok(r == '' and not o.locator('#page .err').count(), 'finance (0320): screen opens, controls named · ' + h + (' · ' + r if r else ''))
@@ -3559,6 +3577,21 @@ with sync_playwright() as pw:
         go(g8, h21); g8.wait_for_timeout(500)
         if not g8.evaluate("document.documentElement.scrollWidth <= innerWidth + 2"): bad21.append(h21)
     g8.set_viewport_size({'width': 1280, 'height': 900}); ok(not bad21, 'supply chain (0321): the screens fit a phone %s' % bad21)
+    # ===== 0325: supply chain group B — the screens open (desktop and phone), the settings save =====
+    ok(all(inmenu(g8, h) for h in ['#/mfgexec', '#/bomver', '#/wip', '#/putaway', '#/waves', '#/cyclecount', '#/mfgset']), 'supply chain (0325): the new screens are in the menu')
+    mo25 = sql("select id from public.production_orders where company_id = '%s' order by created_at desc limit 1" % c8)
+    hs25 = ['#/mfgexec', '#/bomver', '#/bomver?t=eco', '#/wip', '#/wip?t=var', '#/putaway', '#/putaway?t=rules', '#/putaway?t=bins', '#/waves', '#/cyclecount', '#/mfgset', '#/myfloor'] + (['#/mfgexec/' + mo25] if mo25 else []); bad25 = []
+    for h25 in hs25:
+        go(g8, h25); g8.wait_for_timeout(500); g8.wait_for_selector('#page h1', timeout=15000)
+        if g8.locator('#page .err').count(): bad25.append(h25)
+    ok(not bad25, 'supply chain (0325): the screens open %s' % bad25)
+    go(g8, '#/mfgset'); g8.wait_for_selector('#mfxs'); g8.fill('#mfxs input[name=cc_a]', '21'); g8.click('#mfxs button.pri'); g8.wait_for_timeout(700)
+    ok(sql("select cc_a from public.mfg_settings where company_id = '%s'" % c8) == '21', 'settings (0325): the days between counts of class A are saved')
+    g8.set_viewport_size({'width': 390, 'height': 844}); bad25 = []
+    for h25 in hs25:
+        go(g8, h25); g8.wait_for_timeout(500)
+        if not g8.evaluate("document.documentElement.scrollWidth <= innerWidth + 2"): bad25.append(h25)
+    g8.set_viewport_size({'width': 1280, 'height': 900}); ok(not bad25, 'supply chain (0325): the screens fit a phone %s' % bad25)
     ok(not g8.errors and not s8.errors and not e8.errors, 'supply chain (0308): no page errors ' + '; '.join(g8.errors + s8.errors + e8.errors)[:600])
     # a phone: the new screens fit
     for p8, hs in ((g8, ['#/items', '#/porders', '#/porders/' + po8, '#/porders/new', '#/transfers/' + t8, '#/transfers/new', '#/trace', '#/holds', '#/stockfig', '#/stockfig?t=age', '#/stockfig?t=class', '#/mfgplan', '#/breakdowns', '#/breakdowns?t=kpi', '#/servcerts', '#/stockset', '#/demand', '#/mfg?t=mo', '#/workcenters']), (e8, ['#/mycount', '#/breakdowns', '#/servcerts'])):

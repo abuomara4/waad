@@ -199,6 +199,7 @@ async function projNotifs(add, safe) {
   (r || []).forEach(x => add('رُفضت ساعات عمل لك، راجع السبب', '#/mytime', { at: x.reviewed_at }));
   if (a) { if (a.instalments.length) add(a.instalments.length + ' أقساط قروض مستحقة أو قريبة', '#/facilities', { hot: 1 });
     if (a.guarantees.length) add(a.guarantees.length + ' خطابات ضمان تنتهي خلال 30 يوما', '#/facilities', { hot: 1 }); }
+  if (typeof pmoNotifs === 'function') await pmoNotifs(add, safe);   // 0326
 }
 /* «المرحلة» appears once a project with milestones is chosen in the cost-center picker */
 function bindMsPick(root, cur) {
