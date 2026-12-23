@@ -502,7 +502,7 @@ VIEWS['#/purchmatrix'] = async (page, arg) => {
   if (!can('purch') && !has('owner', 'admin', 'finance')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const tab = ['limits', 'rules', 'paths', 'cats', 'owners', 'settings'].includes(arg) ? arg : 'limits', mgr = has('owner', 'admin', 'finance');
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('مصفوفة اعتماد المشتريات والإعدادات'))}</h1><div class="muted">${esc(tr('اعتماد أوامر الشراء حسب فئة الإنفاق ومركز التكلفة والقسم والمبلغ، فوق حد الاعتماد بالمبلغ.'))}</div></div></div>
-    ${pxTabs('#/purchmatrix', [['limits', 'حدود الاعتماد بالمبلغ'], ['rules', 'قواعد الاعتماد'], ['paths', 'مسارات الاعتماد'], ['cats', 'فئات الإنفاق'], ['owners', 'ملاك ميزانيات مراكز التكلفة'], ['settings', 'إعدادات المشتريات']], tab)}<div id="pmb"></div>`;
+    ${pxTabs('#/purchmatrix', [['limits', 'حدود الاعتماد بالمبلغ'], ['rules', 'قواعد الاعتماد'], ['paths', 'مسارات اعتماد المستندات'], ['cats', 'فئات الإنفاق'], ['owners', 'ملاك ميزانيات مراكز التكلفة'], ['settings', 'إعدادات المشتريات']], tab)}<div id="pmb"></div>`;
   const box = $('#pmb', page);
   // «زائدة» 2026-12-22: one place for every purchase approval setting: the amount limits (were a dialog in «اعتماد المشتريات») come first here
   if (tab === 'limits') { const c = S.company || {}, own = has('owner', 'admin'), dis = own ? '' : 'disabled';

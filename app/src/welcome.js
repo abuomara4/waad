@@ -51,7 +51,7 @@ function wvOwnerScenes() {
         <div class="wv-chips">${mods.map((m, i) => wvIn(`<span>${ML[m][0]}</span>${esc(W(ML[m][1], ML[m][2]))}`, 0.5 + i * 0.22, 'pop', '')).join('')}</div>` },
     { s: 6.2, sfx: [[0.5, 'click'], [0.95, 'click'], [1.4, 'click']], h: `${wvIn(`<h3 class="wv-h3">${esc(W('ابدأ في ثلاث خطوات', 'Start in three steps'))}</h3>`, 0.1)}${wvList(steps, 0.5)}` },
     { s: 4.4, sfx: [[0.5, 'pop']], h: `${wvIn(`<h3 class="wv-h3">${esc(W('معك في كل خطوة', 'With you at every step'))}</h3>`, 0.1)}
-        ${wvList([['📘', W('دليل الاستخدام', 'User guide'), W('خطوات قصيرة بالصور لكل دور', 'Short illustrated steps for every role')], ['💬', W('الدعم الفني', 'Support'), W('اكتب لنا من داخل النظام', 'Write to us from inside Waad')]], 0.5)}` },
+        ${wvList([['📘', W('دليل الاستخدام', 'User guide'), W('خطوات قصيرة بالصور لكل دور', 'Short illustrated steps for every role')], ['💬', W('دعم وعد', 'Waad support'), W('اكتب لنا من داخل النظام', 'Write to us from inside Waad')]], 0.5)}` },
     { s: 0, end: true, sfx: [[0.3, 'chime']], h: `${wvIn(wvLogo(), 0.1, 'pop')}${wvIn(`<h3 class="wv-h3">${esc(W('نتمنى لـ' + co + ' انطلاقة موفقة', 'Wishing ' + co + ' a great start'))}</h3>`, 0.5)}
         ${wvIn(`<div class="wv-btns"><a class="btn pri" href="#/welcome" data-wvgo>${esc(W('ابدأ التجهيز', 'Start the setup'))}</a><button type="button" class="btn" data-wvre>${esc(W('أعد المشاهدة', 'Watch again'))}</button></div>`, 1.0)}` },
   ];

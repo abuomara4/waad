@@ -315,6 +315,7 @@ VIEWS['#/hrreports'] = async page => {
   const leavers = all.filter(e => e.end_date && e.end_date >= yAgo && e.end_date < today()).length;
   const startHc = all.filter(e => e.hire_date < yAgo && (!e.end_date || e.end_date >= yAgo)).length;
   const avgHc = (startHc + act.length) / 2;
+  const ref = await hrRef(null, today());   // 0342: the one HR reference (headcount, turnover, Nitaqat ratio) every HR screen shows
   const svc = act.length ? act.reduce((a, e) => a + (new Date(today()) - new Date(e.hire_date)) / 864e5 / 365, 0) / act.length : 0;
   const saudi = act.filter(e => e.is_saudi).length, women = act.filter(e => e.gender === 'f').length;
   // 0304: Nitaqat's weighted ratio, counted as on the Nitaqat screen (staff on another sponsor by the company's choice)
@@ -333,9 +334,9 @@ VIEWS['#/hrreports'] = async page => {
   const kpi = (t, v, s = '') => `<div class="card kpi"><div class="muted small">${esc(t)}</div><div class="v num">${v}</div>${s ? `<div class="muted small">${s}</div>` : ''}</div>`;
   const tHrs = trs.filter(t => String(t.start_date).startsWith(y)).reduce((a, t) => a + n0(t.hours) * att.filter(x => x.training_id === t.id && x.status === 'completed').length, 0);
   page.innerHTML = `<div class="head"><div><h1>تقارير الموارد البشرية</h1><div class="muted">حتى ${today()}</div></div><div class="row"><button class="btn" id="xd">تصدير الأقسام CSV</button><button class="btn" id="xe">تصدير الموظفين CSV</button></div></div>
-    <div class="grid" style="margin-bottom:16px">${kpi('الموظفون على رأس العمل', act.length)}${kpi('نسبة نطاقات (الموزونة)', nitAct.length ? Math.round(nitAct.reduce((a, e) => a + nitW(e), 0) / nitAct.length * 1000) / 10 + '%' : '—', saudi + ' سعودي · ' + (act.length - saudi) + ' غير سعودي')}${kpi('نسبة النساء', pct(women, act.length))}
-      ${kpi('متوسط مدة الخدمة', svc.toFixed(1), 'سنة')}${kpi('التعيينات (12 شهرا)', hires)}${kpi('المغادرون (12 شهرا)', leavers)}${kpi('معدل الدوران', pct(leavers, avgHc), 'المغادرون ÷ متوسط العدد')}
-      ${kpi('الرواتب الشهرية', money(act.reduce((a, e) => a + gross(e), 0)), 'إجمالي الأساسي والبدلات')}${isHR() ? kpi('ساعات التدريب ' + y, tHrs) : ''}</div>
+    <div class="grid" style="margin-bottom:16px">${kpi('الموظفون على رأس العمل', ref ? ref.headcount : act.length)}${kpi('نسبة نطاقات (الموزونة)', ref ? (ref.nit_pct == null ? '—' : ref.nit_pct + '%') : nitAct.length ? Math.round(nitAct.reduce((a, e) => a + nitW(e), 0) / nitAct.length * 1000) / 10 + '%' : '—', (ref ? ref.saudi : saudi) + ' سعودي · ' + ((ref ? ref.headcount : act.length) - (ref ? ref.saudi : saudi)) + ' غير سعودي')}${kpi('نسبة النساء', pct(women, act.length))}
+      ${kpi('متوسط مدة الخدمة', svc.toFixed(1), 'سنة')}${kpi('التعيينات (12 شهرا)', ref ? ref.joiners : hires)}${kpi('المغادرون (12 شهرا)', ref ? ref.leavers : leavers)}${kpi('معدل الدوران', ref ? ref.turnover + '%' : pct(leavers, avgHc), 'المغادرون ÷ متوسط العدد')}
+      ${kpi('الرواتب الشهرية', money(act.reduce((a, e) => a + gross(e), 0)), 'إجمالي الأساسي والبدلات')}${isHR() ? kpi('ساعات التدريب ' + y, tHrs) : ''}</div>${hrRefNote(ref)}
     <div class="card"><h2>حسب القسم</h2>${tbl([{ t: 'القسم', k: 'n' }, { t: 'العدد', r: 1, h: g => g.l.length }, { t: 'سعودي', r: 1, h: g => g.l.filter(e => e.is_saudi).length }, { t: 'غير سعودي', r: 1, h: g => g.l.filter(e => !e.is_saudi).length }, { t: 'نسبة التوطين', r: 1, h: g => pct(g.l.filter(e => e.is_saudi).length, g.l.length) }, { t: 'الرواتب الشهرية', r: 1, h: g => money(g.l.reduce((a, e) => a + gross(e), 0)) }, { t: 'متوسط الراتب', r: 1, h: g => money(g.l.reduce((a, e) => a + gross(e), 0) / g.l.length) }], groups, { empty: 'لا يوجد موظفون' })}</div>
     <div class="card"><h2>الإجازات المعتمدة في ${y}</h2>${tbl([{ t: 'النوع', h: k => esc(ltn[k] || k) }, { t: 'الأيام', r: 1, h: k => leaveBy[k] }], Object.keys(leaveBy), { empty: 'لا توجد إجازات معتمدة هذه السنة' })}</div>
     <div class="card"><h2>تنبيهات خلال 60 يوما</h2>${tbl([{ t: 'التاريخ', h: a => fdate(a.d) }, { t: 'التنبيه', h: a => esc(a.t) }, { t: 'الموظف', h: a => esc(a.n) }], alerts, { empty: 'لا توجد تنبيهات' })}</div>

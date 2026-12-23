@@ -233,7 +233,7 @@ async function requestDetail(r, { decide } = {}) {
   const body2 = body + (remind.length ? `<div class="card" style="margin:12px 0 0;padding:12px"><b>تذكير عبر واتساب</b> <span class="muted small">بانتظار: ${esc(STEP[remind[0].step])}</span>
     <div class="row" style="margin-top:8px">${remind.map(w => waBtn(w.phone, tr(remMsg(w)), 'تذكير ' + w.full_name + (waPhone(w.phone) ? '' : ' (بدون جوال)'), 'btn sm wa')).join('')}</div></div>` : '');
   const certLs = r.kind === 'cert' && r.status === 'approved' && (r.employee_id === S.emp || isHR()) ? await db.get('letters', { request_id: 'eq.' + r.id }).catch(() => []) : null;
-  const body3 = body2 + (certLs ? `<div class="card" style="margin:12px 0 0;padding:12px"><b>الخطاب</b><div class="row" style="margin-top:8px">${certLs.map(l => `<a class="btn sm" href="#/letter/${l.id}" onclick="document.getElementById('dlg').close()"><span class="num">${esc(l.ref_no)}</span> · ${l.lang === 'en' ? 'إنجليزي' : 'عربي'}</a>`).join('')}${certLs.length < 2 ? '<button type="button" class="btn sm pri" id="mkltr">إصدار الخطاب وطباعته</button>' : ''}</div></div>` : '');
+  const body3 = body2 + (certLs ? `<div class="card" style="margin:12px 0 0;padding:12px"><b>الخطاب</b><div class="row" style="margin-top:8px">${certLs.map(l => `<a class="btn sm" href="#/letter/${l.id}" data-ia="dlgx"><span class="num">${esc(l.ref_no)}</span> · ${l.lang === 'en' ? 'إنجليزي' : 'عربي'}</a>`).join('')}${certLs.length < 2 ? '<button type="button" class="btn sm pri" id="mkltr">إصدار الخطاب وطباعته</button>' : ''}</div></div>` : '');
   const hrResign = isHR() && r.kind === 'resign' && r.status === 'pending' && !(r.payload && r.payload.defer_until) && (Date.now() - new Date(r.created_at)) < 30 * 864e5;
   const hrExam = isHR() && r.kind === 'leave' && r.sub === 'exam' && r.status === 'approved';
   const body4 = body3 + (hrResign || hrExam || (r.payload && r.payload.defer_until) ? `<div class="row" style="margin-top:12px">${hrResign ? '<button type="button" class="btn sm" id="rdefer">تأجيل قبول الاستقالة</button>' : ''}${r.payload && r.payload.defer_until ? '<button type="button" class="btn sm" id="rdprint">طباعة إشعار التأجيل</button>' : ''}${hrExam ? '<button type="button" class="btn sm danger" id="xmiss">لم يؤدِّ الامتحان</button>' : ''}</div>` : '');
@@ -284,7 +284,7 @@ VIEWS['#/approvals'] = async (page, arg, q) => {
   const mine = await pendingForMe(); NAVC.approvals = mine.length; drawNav();
   const lt = await LEAVE_TYPES(); const ltn = {}; lt.forEach(l => ltn[l.code] = l.name_ar);
   page.innerHTML = `<div class="head"><div><h1>الاعتمادات</h1><div class="muted">الطلبات التي تنتظر قرارك</div></div><div class="row" style="gap:6px">${mine.length > 1 ? `<span id="bulkw" class="row" style="gap:6px"><label class="row small" style="gap:4px"><input type="checkbox" id="bkall" style="width:auto"> ${esc(tr('تحديد الكل'))}</label><button class="btn pri" id="bulk" disabled>${esc(tr('اعتماد المحدد'))} (<span id="bkn" class="num">0</span>)</button></span>` : ''}<button class="btn" id="adlg">${esc(tr('تفويض الاعتمادات'))}</button></div></div>${boss ? apprTabs('mine') : ''}
-   ${tbl([...(mine.length > 1 ? [{ t: '', h: r => `<input type="checkbox" data-bk="${r.id}" style="width:auto" onclick="event.stopPropagation()" aria-label="${esc(tr('تحديد'))}">` }] : []), { t: 'الموظف', h: r => esc(r._emp ? r._emp.full_name : '') }, { t: 'النوع', h: r => esc(KIND[r.kind] + (r.sub ? ' · ' + leaveLbl(r, ltn) : '')) },
+   ${tbl([...(mine.length > 1 ? [{ t: '', h: r => `<input type="checkbox" data-bk="${r.id}" style="width:auto" data-stop aria-label="${esc(tr('تحديد'))}">` }] : []), { t: 'الموظف', h: r => esc(r._emp ? r._emp.full_name : '') }, { t: 'النوع', h: r => esc(KIND[r.kind] + (r.sub ? ' · ' + leaveLbl(r, ltn) : '')) },
      { t: 'الفترة/المبلغ', h: r => r.amount != null ? `<span class="num">${money(r.amount)}</span>` : r.from_date ? fdate(r.from_date) + ' → ' + fdate(r.to_date) : '—' },
      { t: 'مرحلتك', h: r => esc(STEP[r.route[r.step]]) + (r._deleg ? ` <span class="badge info">${esc(tr('بالتفويض'))}</span>` : '') }, { t: 'تاريخ الطلب', h: r => fdate(r.created_at) }, { t: 'مدة الانتظار', h: r => `<span class="${slaLate(r) ? 'bad' : 'muted'} small" title="${esc(waitAt(r.step_at))}">${esc(waitTxt(r.step_at))}<br><span class="num">${esc(waitAt(r.step_at))}</span>${slaLate(r) ? ' · ' + esc(tr('متأخر')) : ''}</span>` }], mine, { empty: 'لا شيء بانتظارك', onRow: true })}`;
   bindRows(page, mine, r => requestDetail(r, { decide: true }));
@@ -293,7 +293,7 @@ VIEWS['#/approvals'] = async (page, arg, q) => {
   if ($('#adlg', page)) $('#adlg', page).onclick = delegDialog;
 };
 
-const apprTabs = cur => `<div class="tabs" style="max-width:420px"><button type="button" class="${cur === 'mine' ? 'on' : ''}" onclick="location.hash='#/approvals'">${esc(tr('بانتظاري'))}</button><button type="button" class="${cur === 'all' ? 'on' : ''}" onclick="location.hash='#/approvals?t=all'">${esc(tr('متابعة كل الطلبات'))}</button></div>`;
+const apprTabs = cur => `<div class="tabs" style="max-width:420px"><button type="button" class="${cur === 'mine' ? 'on' : ''}" data-go="#/approvals">${esc(tr('بانتظاري'))}</button><button type="button" class="${cur === 'all' ? 'on' : ''}" data-go="#/approvals?t=all">${esc(tr('متابعة كل الطلبات'))}</button></div>`;
 // for the owner, admins and HR: every request still in progress, the step it is at, who has it now, and for how long
 async function approvalsTrack(page) {
   const [reqs, em, ms, lt] = await Promise.all([db.get('requests', { company_id: 'eq.' + S.cid, status: 'eq.pending', order: 'step_at' }), employeesMap(),
@@ -407,7 +407,7 @@ VIEWS['#/employees'] = async (page, arg, q) => {
   const pend = {}; probs.forEach(p => pend[p.employee_id] = p.effective_end);
   const showEnded = q.get('all') === '1';
   const rows = cache.emps.filter(e => showEnded || !e.end_date || e.end_date >= today());
-  const cols = [{ t: 'الرقم', k: 'emp_no' }, { t: 'الاسم', h: e => `${escN(e.full_name, e.full_name_en)} <a class="btn sm" href="#/emp/${e.id}" data-st onclick="event.stopPropagation()">${esc(tr('الملف'))}</a>` }, { t: 'المسمى', h: e => esc(e.job_title || e.job_title_en || '') }, { t: 'القسم', h: e => esc(dm[e.department_id] || '—') }, { t: 'المدير', h: e => esc(e.manager_id && em[e.manager_id] ? em[e.manager_id].full_name : '—') },
+  const cols = [{ t: 'الرقم', k: 'emp_no' }, { t: 'الاسم', h: e => `${escN(e.full_name, e.full_name_en)} <a class="btn sm" href="#/emp/${e.id}" data-st data-stop>${esc(tr('الملف'))}</a>` }, { t: 'المسمى', h: e => esc(e.job_title || e.job_title_en || '') }, { t: 'القسم', h: e => esc(dm[e.department_id] || '—') }, { t: 'المدير', h: e => esc(e.manager_id && em[e.manager_id] ? em[e.manager_id].full_name : '—') },
       { t: 'الإجمالي', r: 1, h: e => money(n0(e.basic) + n0(e.housing) + n0(e.transport) + n0(alSum[e.id])) },
       { t: 'الدخول', h: e => { const l = cache.logins[e.id]; return !l ? '<span class="badge">بدون حساب</span>' : l.by_number ? '<span class="badge info">بالرقم الوظيفي</span>' + (l.must_change_password ? ' <span class="badge wait" title="' + esc(tr('لم يغيّر كلمة المرور بعد')) + '">' + esc(tr('كلمة مرور مؤقتة')) + '</span>' : '') : '<span class="badge info">بالبريد</span>'; } }, { t: 'الحالة', h: e => e.end_date && e.end_date < today() ? '<span class="badge bad">منتهية</span>' : e.end_date ? '<span class="badge wait">آخر يوم ' + fdate(e.end_date) + '</span>' : (pend[e.id] || e.probation_end) && (pend[e.id] || e.probation_end) >= today() ? '<span class="badge info">تحت التجربة حتى ' + fdate(pend[e.id] || e.probation_end) + '</span>' : '<span class="badge ok">على رأس العمل</span>' }];
   // one search box over everything: employee number, name (ar/en), job title, department, manager, national id, mobile
@@ -509,7 +509,7 @@ async function employeeForm(e, { linkMe } = {}) {
     ${e ? sec('انتهاء الخدمة') + field('تاريخ انتهاء الخدمة', `<input type="date" name="end_date" value="${esc(v.end_date || '')}">`) + field('سبب الانتهاء', `<select name="end_reason"><option value="">—</option>${Object.entries(EOS_REASONS).map(([k, t]) => opt(k, tr(t), v.end_reason)).join('')}${v.end_reason && !EOS_REASONS[v.end_reason] ? opt(v.end_reason, v.end_reason, v.end_reason) : ''}</select>`) : ''}
     ${linkMe ? `<div class="wide note">سيُربط هذا السجل بحسابك.</div>` : ''}
     ${e && !linkMe ? (() => { const l = (cache.logins || {})[e.id]; return `<div class="wide card" style="margin:0;padding:12px"><b>حساب الدخول</b> <span class="muted small">${!l ? 'لا يملك حسابا بعد' : l.by_number ? 'يدخل بالرقم الوظيفي ' + esc(e.emp_no) : 'يدخل ببريده الإلكتروني'}</span>
-      <div class="row" style="margin-top:8px"><a class="btn sm" href="#/docs/${e.id}" onclick="document.getElementById('dlg').close()">المستندات والعقود والخطابات</a>${!S.emp && has('owner', 'admin') && !l ? '<button type="button" class="btn pri sm" id="linkself">هذا أنا، اربط هذا السجل بحسابي</button>' : ''}${!l ? '<button type="button" class="btn sm" id="mklogin">إنشاء دخول للموظف</button>' : l.by_number ? '<button type="button" class="btn sm" id="rspw">إعادة تعيين كلمة المرور</button>' : ''}${e.id !== S.emp ? `<button type="button" class="btn sm danger" id="edel" title="${esc(tr('لسجل أُضيف بالخطأ ولا توجد عليه أي حركات'))}">${esc(tr('حذف السجل'))}</button>` : ''}</div>${!S.emp && has('owner', 'admin') && !l ? `<p class="muted small" style="margin:6px 0 0">${esc('إن كان هذا سجلك أنت، اربطه بحسابك لتظهر لك خدمات الطلبات والإجازات وقسائم راتبك.')}</p>` : ''}</div>`; })() : ''}</div>`;
+      <div class="row" style="margin-top:8px"><a class="btn sm" href="#/docs/${e.id}" data-ia="dlgx">المستندات والعقود والخطابات</a>${!S.emp && has('owner', 'admin') && !l ? '<button type="button" class="btn pri sm" id="linkself">هذا أنا، اربط هذا السجل بحسابي</button>' : ''}${!l ? '<button type="button" class="btn sm" id="mklogin">إنشاء دخول للموظف</button>' : l.by_number ? '<button type="button" class="btn sm" id="rspw">إعادة تعيين كلمة المرور</button>' : ''}${e.id !== S.emp ? `<button type="button" class="btn sm danger" id="edel" title="${esc(tr('لسجل أُضيف بالخطأ ولا توجد عليه أي حركات'))}">${esc(tr('حذف السجل'))}</button>` : ''}</div>${!S.emp && has('owner', 'admin') && !l ? `<p class="muted small" style="margin:6px 0 0">${esc('إن كان هذا سجلك أنت، اربطه بحسابك لتظهر لك خدمات الطلبات والإجازات وقسائم راتبك.')}</p>` : ''}</div>`; })() : ''}</div>`;
   const dlg = modal(e ? 'تعديل بيانات موظف' : 'إضافة موظف', body, {
     wide: true, onOk: async f => {
       if (!f.emp_no) throw new Error('أدخل الرقم الوظيفي'); if (f.full_name.length < 3) throw new Error('أدخل الاسم الكامل');
@@ -826,7 +826,7 @@ async function wpsFile(run, lines, em) {
     ${bad.length ? `<div class="err">${esc(tr('يحتاج تصحيحا قبل الرفع'))}: <span class="num">${bad.length}</span></div><div class="tw" style="max-height:220px;overflow:auto"><table><tbody>${bad.map(x => `<tr><td>${esc(x.e.full_name || '')} <span class="muted num">${esc(x.e.emp_no || '')}</span></td><td class="small">${x.probs.map(esc).join('<br>')}</td></tr>`).join('')}</tbody></table></div>`
       : `<div class="note">${esc(tr('كل السطور سليمة: الهوية والآيبان ورقم التحقق ومطابقة الصافي.'))}</div>`}
     ${groups.map((g, k) => `${es.length ? `<p style="margin:12px 0 4px"><b data-nt>${esc(g.est ? esm[g.est].name + ' · ' + esm[g.est].mol_no : tr('بلا منشأة'))}</b> · <span class="num">${g.rows.length}</span> ${esc(tr('موظف'))} · <span class="num">${money(g.rows.reduce((a, x) => a + n0(x.l.net), 0))}</span></p>` : ''}<div class="row" style="margin-top:10px"><a class="btn pri"${k ? '' : ' id="wx"'} download="${nm(g)}.xlsx" href="${urls[k][0]}">${esc(tr('تنزيل Excel'))}</a><a class="btn" download="${nm(g)}.csv" href="${urls[k][1]}">${esc(tr('تنزيل CSV'))}</a></div>`).join('')}
-    <p class="muted small">${esc(tr(tpl ? 'الملف بترتيب قالب مدد الذي رفعته منشأتك.' : 'ترتيب الأعمدة في قالب مدد قد يختلف حسب البنك وإصدار المنصة؛ قارن مع القالب المنزّل من حسابك في مدد قبل الرفع.'))} <button type="button" class="btn sm" id="wpt">${esc(tr(tpl ? 'تعديل قالب مدد' : 'رفع قالب مدد'))}</button>${isHR() ? ` <a class="btn sm" href="#/estabs" onclick="document.getElementById('dlg').close()">${esc(tr('منشآت مدد'))}</a>` : ''}</p>`);
+    <p class="muted small">${esc(tr(tpl ? 'الملف بترتيب قالب مدد الذي رفعته منشأتك.' : 'ترتيب الأعمدة في قالب مدد قد يختلف حسب البنك وإصدار المنصة؛ قارن مع القالب المنزّل من حسابك في مدد قبل الرفع.'))} <button type="button" class="btn sm" id="wpt">${esc(tr(tpl ? 'تعديل قالب مدد' : 'رفع قالب مدد'))}</button>${isHR() ? ` <a class="btn sm" href="#/estabs" data-ia="dlgx">${esc(tr('منشآت مدد'))}</a>` : ''}</p>`);
   $('#wpt', d).onclick = () => { d.close(); fileTplBox({ title: 'قالب مدد', key: 'wps', tpl, fields: Object.assign({}, BANK_F, { mol_no: 'رقم المنشأة (مدد)' }), guess: h => /establish|منشأة|molsa|mol/i.test(h) ? 'mol_no' : bankGuess(h),
     need: m => m.includes('net') && m.includes('national_id') && m.includes('iban') || tr('طابق أعمدة الهوية والآيبان وصافي الراتب على الأقل'), done: () => wpsFile(run, lines, em) }); };
   return d;
@@ -922,10 +922,10 @@ VIEWS['#/eos'] = async (page, arg, q) => {
 };
 
 /* ===== users & invitations ===== */
-const INVITABLE = () => has('owner') ? ['employee', 'manager', 'hr', 'finance', 'accountant', 'storekeeper', 'admin'] : has('admin') ? ['employee', 'manager', 'hr', 'finance', 'accountant', 'storekeeper']
-  : has('hr') ? ['employee', 'manager', 'finance', 'accountant', 'storekeeper'] : has('finance') ? ['accountant', 'storekeeper'] : [];
+const INVITABLE = () => has('owner') ? ['employee', 'manager', 'hr', 'finance', 'accountant', 'storekeeper', 'itadmin', 'admin'] : has('admin') ? ['employee', 'manager', 'hr', 'finance', 'accountant', 'storekeeper', 'itadmin']
+  : has('hr') ? ['employee', 'manager', 'finance', 'accountant', 'storekeeper'] : has('finance') ? ['accountant', 'storekeeper'] : has('itadmin') ? ['employee', 'manager'] : [];   // 0340: the IT manager
 const ROLE_DESC = { employee: 'خدماته الذاتية: الطلبات وقسائم الراتب وملفه', manager: 'اعتماد طلبات فريقه ومتابعة حضورهم', hr: 'الموظفون والرواتب والحضور والمستندات وصلاحيات الموظفين',
-  finance: 'كل المالية واعتماد المسير والقيود', accountant: 'المالية حسب الصلاحيات المحددة له تحت', storekeeper: 'المخزون والأصناف حسب الصلاحيات المحددة له تحت', admin: 'كل شيء عدا ملكية المنشأة' };
+  finance: 'كل المالية واعتماد المسير والقيود', accountant: 'المالية حسب الصلاحيات المحددة له تحت', storekeeper: 'المخزون والأصناف حسب الصلاحيات المحددة له تحت', admin: 'كل شيء عدا ملكية المنشأة', itadmin: 'المستخدمون والدخول وتقنية المعلومات، دون الرواتب وبيانات الأقسام' };
 const ACCESS_TPL = { employee: [['employee'], []], manager: [['employee', 'manager'], []], accountant: [['employee', 'accountant'], ['dash', 'sales', 'purch', 'je', 'ledger', 'reports', 'vat']],
   storekeeper: [['employee', 'storekeeper'], ['stock', 'stockadj', 'items']], sales: [['employee', 'accountant'], ['sales', 'mkt', 'items']], purch: [['employee', 'accountant'], ['purch', 'items', 'stock']],
   marketing: [['employee', 'accountant'], ['mkt']], projects: [['employee', 'accountant'], ['proj']],
@@ -936,7 +936,7 @@ const rolesOf = m => [m.role, ...(m.extra_roles || [])];
 const jobOf = (m, perms) => { const r = rolesOf(m).slice().sort().join(','), p = perms.slice().sort().join(',');
   return ['sales', 'purch', 'marketing', 'projects', 'storekeeper'].find(k => ACCESS_TPL[k][0].slice().sort().join(',') === r && ACCESS_TPL[k][1].slice().sort().join(',') === p) || null; };
 function accessDialog(m, who, myPerms) {
-  const can2 = INVITABLE(), cur = rolesOf(m), order = ['employee', 'manager', 'hr', 'finance', 'accountant', 'storekeeper', 'admin'];
+  const can2 = INVITABLE(), cur = rolesOf(m), order = ['employee', 'manager', 'hr', 'finance', 'accountant', 'storekeeper', 'itadmin', 'admin'];
   const d = modal('صلاحيات ' + who, `<div class="row" style="gap:6px;align-items:center"><span class="small muted">${esc('قالب سريع')}:</span><select id="atpl" style="width:auto"><option value="">—</option>${Object.keys(ACCESS_TPL).filter(k => ACCESS_TPL[k][0].every(r => can2.includes(r) || cur.includes(r))).map(k => opt(k, ACCESS_TPL_NAME[k])).join('')}</select></div>
     <h3 style="margin:12px 0 6px;font-size:15px">${esc('الأدوار (يمكن اختيار أكثر من دور)')}</h3>
     <div class="acc-roles">${order.map(r => { const off = !can2.includes(r) && !cur.includes(r) || (!can2.includes(r) && cur.includes(r));
@@ -965,7 +965,7 @@ function accessDialog(m, who, myPerms) {
     order.forEach(r => { if (!f['r_' + r].disabled) f['r_' + r].checked = t[0].includes(r); }); Object.keys(FPERMS).forEach(p => f['p_' + p].checked = t[1].includes(p)); sync(); };
 }
 VIEWS['#/users'] = async page => {
-  if (!has('owner', 'admin', 'hr')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالك والموارد البشرية.'))}</div>`; return; }
+  if (!has('owner', 'admin', 'hr', 'itadmin')) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالك والموارد البشرية.'))}</div>`; return; }
   // one round (speed review 2026-12-19: activity, permissions and branches came one after the other after it)
   const [mem, inv, em, act0, mpr, br0] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, order: 'created_at' }), db.get('invites', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }), employeesMap(),
     db.rpc('members_activity', { p_company: S.cid }).catch(() => []), isHR() ? db.get('member_perms', { company_id: 'eq.' + S.cid }).catch(() => []) : [],
@@ -978,7 +978,8 @@ VIEWS['#/users'] = async page => {
   const pending = inv.filter(i => !i.accepted_at);
   const admin = has('owner', 'admin');
   const mp = {}; mpr.forEach(x => (mp[x.user_id] = mp[x.user_id] || []).push(x.perm));
-  const canAcc = m => isHR() && m.user_id !== S.session.user.id && m.role !== 'owner' && (has('owner', 'admin') || !rolesOf(m).some(r => r === 'hr' || r === 'admin'));
+  // 0340: HR never touches HR, admins or IT managers; the IT manager (without HR) only employees and department managers
+  const canAcc = m => (isHR() || has('itadmin')) && m.user_id !== S.session.user.id && m.role !== 'owner' && (has('owner', 'admin') || (isHR() ? !rolesOf(m).some(r => ['hr', 'admin', 'itadmin'].includes(r)) : rolesOf(m).every(r => ['employee', 'manager'].includes(r))));
   const brs = br0.filter(b => b.active);
   page.innerHTML = `<div class="head"><div><h1>المستخدمون والدعوات</h1><div class="muted small">${esc('المالك يملك كل الصلاحيات، ويعيّن الموارد البشرية. الموارد البشرية تحدد صلاحيات كل موظف من زر «الصلاحيات».')}</div></div><button class="btn pri" id="ni">دعوة مستخدم</button></div>
     <h2>الدعوات المعلّقة</h2>${tbl([{ t: 'البريد', h: i => `<span class="num">${esc(i.email)}</span>` }, { t: 'الدور', h: i => esc(ROLES[i.role]) }, { t: 'سجل الموظف', h: i => esc(i.employee_id && em[i.employee_id] ? em[i.employee_id].full_name : '—') }, { t: 'رمز الدعوة', h: i => `<span class="code">${esc(i.code)}</span>` }, { t: '', h: i => `<button class="btn sm danger" data-rv="${i.id}">سحب</button>` }], pending, { empty: 'لا توجد دعوات معلّقة', onRow: true })}
@@ -990,12 +991,12 @@ VIEWS['#/users'] = async page => {
         + `<div class="small" style="margin-top:4px"><a href="#" data-mbrs="${m.user_id}">${esc(['owner', 'admin', 'hr', 'finance'].includes(m.role) ? tr('يرى كل الفروع') : m.branches && m.branches.length ? tr('مقيّد بـ') + ' ' + m.branches.map(id => (brs.find(b => b.id === id) || {}).code || '?').join('، ') : tr('كل الفروع'))}</a></div>` }] : []),
       { t: '', h: m => (canAcc(m) ? `<button class="btn sm pri" data-acc="${m.user_id}">${esc('الصلاحيات')}</button> ` : '') + (admin && (m.role !== 'owner' || has('owner')) ? `<button class="btn sm" data-ed="${m.user_id}">تعديل</button>` : '') }], mem)}`;
   bindRows(page, pending, inviteBox);
-  if (admin) {   // 0201: two-step verification, compulsory for management when the owner says so
+  if (admin || has('itadmin')) {   // 0201: two-step verification, compulsory for management when the owner says so (0340: the IT manager too; switching it off is the owner's)
     const mf = {}; (await db.rpc('members_mfa', { p_company: S.cid }).catch(() => [])).forEach(x => mf[x.user_id] = x.mfa);
     const mgmt = mem.filter(m => m.user_id in mf), on = mgmt.filter(m => mf[m.user_id]).length, req = !!(S.company && S.company.mfa_required);
     page.insertAdjacentHTML('beforeend', `<div class="card" id="mfac" style="margin-top:18px"><h2>${esc(tr('التحقق بخطوتين للإدارة'))}</h2>
       <p class="small muted">${esc(tr('مع التحقق بخطوتين لا تكفي كلمة المرور وحدها: يُطلب رمز من تطبيق المصادقة في الجوال عند الدخول. عند جعله إلزاميا لا يرى أي مستخدم غير الموظف العادي شيئا حتى يفعّله، ويفتح له وعد خطوات التفعيل أول ما يدخل. الموظفون لا يتأثرون.'))}</p>
-      <label class="row small" style="gap:6px;margin:8px 0"><input type="checkbox" id="mfreq" style="width:auto"${req ? ' checked' : ''}> <b>${esc(tr('إلزامي لكل من له صلاحيات غير الموظف'))}</b></label>
+      <label class="row small" style="gap:6px;margin:8px 0"><input type="checkbox" id="mfreq" style="width:auto"${req ? ' checked' : ''}${req && !has('owner') ? ' disabled' : ''}> <b>${esc(tr('إلزامي لكل من له صلاحيات غير الموظف'))}</b></label>${req && !has('owner') ? `<p class="small muted">${esc(tr('إلغاء الإلزام للمالك فقط.'))}</p>` : ''}
       <p class="small">${esc(tr('فعّله'))} <b class="num">${on}</b> ${esc(tr('من'))} <b class="num">${mgmt.length}</b>${mgmt.length > on ? ': ' + esc(tr('لم يفعّله')) + ' ' + mgmt.filter(m => !mf[m.user_id]).map(m => esc(mail[m.user_id] || (m.employee_id && em[m.employee_id] ? em[m.employee_id].full_name : ROLES[m.role] || m.role))).join('، ') : ''}</p>
       ${on ? `<details class="small"><summary>${esc(tr('ضاع جوال أحدهم؟ إعادة ضبط التحقق بخطوتين'))}</summary><p class="muted">${esc(tr('يُحذف تطبيق المصادقة المربوط بحسابه، فيدخل بكلمة المرور ويفعّله من جديد على جواله الجديد. يُسجَّل ذلك في سجل الوصول.'))}</p>
         ${mgmt.filter(m => mf[m.user_id] && m.user_id !== S.session.user.id).map(m => `<div class="row" style="gap:8px;margin:4px 0"><span>${esc(mail[m.user_id] || (m.employee_id && em[m.employee_id] ? em[m.employee_id].full_name : ROLES[m.role] || m.role))}</span><button type="button" class="btn sm" data-mfr="${m.user_id}">${esc(tr('إعادة ضبط'))}</button></div>`).join('')}</details>` : ''}</div>`);
@@ -1013,13 +1014,13 @@ VIEWS['#/users'] = async page => {
       try { await db.rpc('idle_policy_set', { p_company: S.cid, p_minutes: v }); if (S.company) S.company.idle_minutes = v; LS.set('waad.idle', v); toast(tr(v ? 'تم: يخرج المستخدم تلقائيا بعد المدة' : 'أُلغي الخروج التلقائي')); }
       catch (er) { e.target.value = im; toast(er.message); } };
     // 0248: team chat in each reader's language (only the message text goes to Microsoft Translator); the company may turn it off
-    const ct = !(S.company && S.company.chat_translate === false);
+    if (admin) { const ct = !(S.company && S.company.chat_translate === false);
     page.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:18px"><h2>${esc(tr('ترجمة رسائل المحادثة'))}</h2>
       <p class="small muted">${esc(tr('تُعرض رسالة الزميل بلغة القارئ تلقائيا. يُرسل نص الرسالة فقط إلى خدمة الترجمة من Microsoft، ولا شيء غيره. أطفئها إن كانت سياستكم تمنع ذلك.'))}</p>
       <label class="row" style="gap:8px"><input type="checkbox" id="chtr" style="width:auto"${ct ? ' checked' : ''}> <span>${esc(tr('ترجمة رسائل المحادثة'))}</span></label></div>`);
     $('#chtr', page).onchange = async e => { const c = e.target;
       try { await db.rpc('chat_translate_set', { p_company: S.cid, p_on: c.checked }); if (S.company) S.company.chat_translate = c.checked; toast(tr(c.checked ? 'صارت ترجمة المحادثة مفعّلة' : 'أُطفئت ترجمة المحادثة')); }
-      catch (er) { c.checked = !c.checked; toast(er.message); } };
+      catch (er) { c.checked = !c.checked; toast(er.message); } }; }
   }
   $$('[data-rv]', page).forEach(b => b.addEventListener('click', ev => ev.stopPropagation()));
   $('#ni', page).onclick = () => {
@@ -1194,7 +1195,9 @@ VIEWS['#/settings'] = async page => {
       ${IN_APP ? '' : `<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/__WAAD_PHONE__?text=${msg}">${esc(tr('اطلب مساحة إضافية'))}</a> <span class="small muted">${esc(tr('كل 50 جيجابايت بـ 49 ريالا شهريا شامل الضريبة'))}</span>`}`; }).catch(() => { const el = $('#mystore', page); if (el) el.remove(); });
   if ($('#myref', page) && typeof referenceCard === 'function') referenceCard($('#myref', page));
   if ($('#myexp', page) && typeof exportRequestsCard === 'function') exportRequestsCard($('#myexp', page)).then(() => { if (location.hash.includes('exp=1') && !$('#myexp', page).hidden) $('#myexp', page).scrollIntoView({ block: 'start' }); });
-  if ($('#cardpay', page)) $('#cardpay', page).onclick = () => cardPayOpen();   // 0230
+  if ($('#cardpay', page)) { $('#cardpay', page).onclick = () => cardPayOpen();   // 0230
+    // 0340: a company with a paper contract in force renews by a new contract: no card button
+    if (!DEMO) db.rpc('card_plans', { p_company: S.cid }).then(x => { const b = $('#cardpay', page); if (b && x && x.contract) b.hidden = true; }).catch(() => {}); }
   if ($('#subask', page)) $('#subask', page).onclick = () => salesAsk(tr('طلب تغيير الباقة أو فتح قسم'));   // 0302: the subscription card's «message us» = a sales request inside the system (never the marketing site)
   if ($('#winvs', page)) db.rpc('my_waad_invoices', { p_company: S.cid }).catch(() => []).then(inv => { const el = $('#winvs', page); if (!el) return; if (!inv.length) { el.remove(); return; }
     el.innerHTML = `<h2>${esc(tr('فواتير اشتراك وعد'))}</h2>` + tbl([{ t: 'رقم الفاتورة', h: x => `<span class="num">${esc(x.inv_no || '')}</span>` }, { t: 'التاريخ', h: x => `<span class="num">${esc(x.paid_on)}</span>` },
@@ -1302,7 +1305,7 @@ async function apiCard(el) {
     ${tbl([{ t: 'الاسم', h: k => `<b data-nt>${esc(k.name)}</b><div class="small muted num" dir="ltr">${esc(k.prefix)}…</div>` }, { t: 'الصلاحيات', h: k => k.scopes.map(s => `<span class="badge">${esc(tr((API_SCOPES[s] || s).split(' (')[0]))}</span>`).join(' ') },
       { t: 'آخر استخدام', h: k => k.last_used_at ? `<span class="num">${esc(String(k.last_used_at).slice(0, 16).replace('T', ' '))}</span> · <span class="num">${k.uses}</span>` : '—' },
       { t: 'الحالة', h: k => k.revoked_at ? `<span class="badge">${esc(tr('ملغى'))}</span>` : !live(k) ? `<span class="badge bad">${esc(tr('منتهي'))}</span>` : `<span class="badge ok">${esc(tr('فعّال'))}</span>${k.expires_at ? ` <span class="small muted">${esc(tr('حتى'))} ${fdate(String(k.expires_at).slice(0, 10))}</span>` : ''}` },
-      { t: 'الكتابة', h: k => live(k) ? `<label class="row small" style="gap:4px"><input type="checkbox" data-apw="${k.id}" style="width:auto" ${k.can_write ? 'checked' : ''}> ${esc(tr('يسمح بالإضافة'))}</label>` : (k.can_write ? '✓' : '—') },
+      { t: 'الكتابة', h: k => live(k) ? `<label class="row small" style="gap:4px"><input type="checkbox" data-apw="${k.id}" style="width:auto" ${k.can_write ? 'checked' : ''}${!k.can_write && !has('owner') ? ` disabled title="${esc(tr('السماح لمفتاح بالكتابة في البيانات للمالك فقط'))}"` : ''}> ${esc(tr('يسمح بالإضافة'))}</label>` : (k.can_write ? '✓' : '—') },
       { t: '', h: k => live(k) ? `<button type="button" class="btn sm danger" data-apr="${k.id}">${esc(tr('إلغاء'))}</button>` : '' }], keys, { empty: 'لا توجد مفاتيح' })}`;
   $('#apn', el).onclick = () => modal(tr('مفتاح ربط جديد'), `<div class="fg">${field('اسم يدلّ على النظام المرتبط', inp('n', '', 'required maxlength="80" placeholder="' + esc(tr('مثال: المتجر الإلكتروني')) + '"'), 'wide')}
       <div class="wide">${Object.entries(API_SCOPES).map(([k, t]) => `<label class="row small" style="gap:6px;margin:4px 0"><input type="checkbox" name="s_${k}" style="width:auto"> ${esc(tr(t))}</label>`).join('')}</div>

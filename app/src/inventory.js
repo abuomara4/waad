@@ -17,7 +17,9 @@ const whName = w => w ? ((LANG === 'en' && w.name_en) || w.name) : '—';
 async function whField(sel, label) {
   const ws = (await whList()).filter(w => w.active);
   if (ws.length < 2) return '';
-  return field(label || 'المستودع', `<select name="warehouse">${ws.map(w => opt(w.id, whName(w) + (w.is_default ? ' ★' : ''), sel || (ws.find(x => x.is_default) || ws[0]).id)).join('')}</select>`);
+  // 0341: with «كل فرع يبيع من مستودعه» the form starts on the user's branch warehouse
+  const mine = !sel && (S.company || {}).branch_stock ? await db.rpc('my_wh', { p_company: S.cid }).catch(() => null) : null;
+  return field(label || 'المستودع', `<select name="warehouse">${ws.map(w => opt(w.id, whName(w) + (w.is_default ? ' ★' : ''), sel || (ws.find(x => x.id === mine) || ws.find(x => x.is_default) || ws[0]).id)).join('')}</select>`);
 }
 async function whMap() { const m = {}; (await whList()).forEach(w => m[w.id] = w); return m; }
 async function stockLevels() { const rows = can('stock') || can('sales') || can('purch') ? await db.rpc('stock_levels', { p_company: S.cid }) : []; const m = {};

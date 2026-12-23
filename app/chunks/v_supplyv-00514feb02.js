@@ -44,9 +44,10 @@ VIEWS['#/stockset'] = async page => {
 /* ---------- trace and recall ---------- */
 const TR_K = { grn: 'استلام من مورد', bill: 'فاتورة مورد', production: 'أمر إنتاج', adjust: 'تسوية', count: 'جرد' }, RC_CH = { phone: 'اتصال', whatsapp: 'واتساب', email: 'بريد', visit: 'زيارة', letter: 'خطاب' };
 VIEWS['#/trace'] = async (page, arg, q) => {
-  if (!(can('stock') || can('sales'))) return svDeny(page); const t = (q && q.get('t')) || (can('stock') ? 'batch' : 'recall'), tabs = [...(can('stock') ? [['batch', 'تتبع الدفعة']] : []), ['recall', 'استدعاء المنتجات']];
+  if (!(can('stock') || can('sales'))) return svDeny(page); const t = (q && q.get('t')) || (can('stock') ? 'batch' : 'recall'), tabs = [...(can('stock') ? [['batch', 'تتبع الدفعة'], ['sn', 'الرقم التسلسلي في الإنتاج']] : []), ['recall', 'استدعاء المنتجات']];
   if (arg) return recallFile(page, arg);
   const head = `<div class="head"><div><h1>${esc(tr('تتبع الدفعات والاستدعاء'))}</h1><div class="muted">${esc(tr('من المورد إلى المنتج إلى العميل، ومن العميل رجوعا إلى المورد.'))}</div></div>${t === 'batch' ? svXBtn() : ''}</div>${tabs.length > 1 ? svTabs('#/trace', tabs, t) : ''}`;
+  if (t === 'sn' && can('stock') && typeof snTraceTab === 'function') return snTraceTab(page, head, q);   // 0341
   if (t === 'recall') { const rs = await db.get('stock_recalls', { company_id: 'eq.' + S.cid, order: 'created_at.desc' }), its = rs.length ? await db.get('items', { id: 'in.(' + [...new Set(rs.map(r => r.item_id))].join(',') + ')', select: 'id,name' }).catch(() => []) : [], im = {}; its.forEach(i => im[i.id] = i.name);
     page.innerHTML = head + `<div class="card" id="rcl">${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'التاريخ', h: r => fdate(r.created_at) }, { t: 'الصنف', h: r => `${esc(im[r.item_id] || '')}<div class="small muted">${r.batches.map(b => esc(batchName(b))).join('، ')}</div>` }, { t: 'السبب', h: r => esc(r.reason) }, { t: 'بيع', r: 1, h: r => qtyTxt(r.qty_sold) }, { t: 'محجوز', r: 1, h: r => qtyTxt(r.qty_held) }, { t: 'الحالة', h: r => r.status === 'open' ? bdg('مفتوح', 'bad') : bdg('مغلق', 'ok') }], rs, { empty: 'لا توجد استدعاءات', onRow: true })}</div>
       <p class="small muted">${esc(tr('يُفتح الاستدعاء من «تتبع الدفعة» بعد اختيار الدفعة.'))}</p>`; bindRows($('#rcl', page), rs, r => location.hash = '#/trace/' + r.id); return; }

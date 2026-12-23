@@ -27,17 +27,19 @@ VIEWS['#/pos'] = async (page, arg, q) => {
     // «زائدة» 2026-12-22: the offline sale switch (was #/offline) sits in the POS settings with the cashier's discount limit
     const own = has('owner', 'admin');
     if ($('#pst', page)) $('#pst', page).onclick = () => { const d = modal(tr('إعدادات نقطة البيع'), `${own ? `<div class="fg">${field('أعلى خصم يعطيه الكاشير %', inp('d', lim, 'type="number" min="0" max="100" step="0.5" required'))}</div>
-      <p class="muted small">${esc(tr('المالك ومدير النظام والمالية يتجاوزون الحد. الحد يُفحص في الخادم عند كل بيع.'))}</p>` : ''}<div id="posoff"></div>`, own ? {
-      wide: true, onOk: async f => { await db.upd('companies', { id: 'eq.' + S.cid }, { pos_max_disc: +f.d }); await loadContext(); toast(tr('تم الحفظ')); route(); } } : { wide: true });
+      <p class="muted small">${esc(tr('المالك ومدير النظام والمالية يتجاوزون الحد. الحد يُفحص في الخادم عند كل بيع.'))}</p>
+      <label class="row" style="gap:8px"><input type="checkbox" name="bs" style="width:auto" ${(S.company || {}).branch_stock ? 'checked' : ''}> ${esc(tr('كل فرع يبيع من مستودعه'))}</label>
+      <p class="muted small">${esc(tr('عند التفعيل تبيع وردية الكاشير والمستندات بلا مستودع محدد من مستودع فرع البائع، لا من المستودع الافتراضي. انقل رصيد كل فرع إلى مستودعه قبل التفعيل. ويختار الكاشير مستودعا آخر من فروعه عند فتح الوردية.'))}</p>` : ''}<div id="posoff"></div>`, own ? {
+      wide: true, onOk: async f => { await db.upd('companies', { id: 'eq.' + S.cid }, { pos_max_disc: +f.d, branch_stock: !!f.bs }); await loadContext(); toast(tr('تم الحفظ')); route(); } } : { wide: true });
       if (typeof offCard === 'function') offCard($('#posoff', d), 'pos').catch(e => toast(e.message)); };
   };
   if (!shift) {
     page.innerHTML = `<div class="head"><div><h1>${esc(tr('نقطة البيع'))}</h1><div class="muted">${esc(tr('ابدأ ورديتك بعدّ النقد الموجود في الصندوق.'))}</div></div><div class="row" style="gap:6px">${headBtns}</div></div>
-      <div class="card" style="max-width:420px"><h2>${esc(tr('فتح وردية'))}</h2><form id="pof" class="fg">${field('النقد في الصندوق عند البدء', inp('f', '0', 'type="number" min="0" step="0.01" required inputmode="decimal"'), 'wide')}
+      <div class="card" style="max-width:420px"><h2>${esc(tr('فتح وردية'))}</h2><form id="pof" class="fg">${field('النقد في الصندوق عند البدء', inp('f', '0', 'type="number" min="0" step="0.01" required inputmode="decimal"'), 'wide')}${typeof posWhField === 'function' ? await posWhField().catch(() => '') : ''}
         <div class="wide"><div id="poe"></div><button class="btn pri" id="pob" style="min-height:44px">${esc(tr('فتح الوردية'))}</button></div></form></div>`;
     bindHead();
     $('#pof', page).onsubmit = async e => { e.preventDefault(); const f = formData(e.target);
-      try { await busy($('#pob', page), async () => { await db.rpc('pos_shift_open', { p_company: S.cid, p_float: +f.f || 0 }); route(); }); } catch (er) { showErr($('#poe', page), er); } };
+      try { await busy($('#pob', page), async () => { await db.rpc('pos_shift_open', Object.assign({ p_company: S.cid, p_float: +f.f || 0 }, f.wh ? { p_wh: f.wh } : {})); route(); }); } catch (er) { showErr($('#poe', page), er); } };
     return;
   }
   const sellable = items.filter(i => !i.track_serial && !/^PRJ-/.test(i.code || ''));   // project hours / claims items are invoiced from the project
@@ -72,6 +74,7 @@ VIEWS['#/pos'] = async (page, arg, q) => {
         <div id="perr"></div><button class="btn pri" id="pok" style="width:100%;margin-top:8px;min-height:48px">${esc(tr('إتمام البيع'))}</button></div></div>
     <div class="posbar" id="pbar"></div>`;
   bindHead();
+  if (typeof selFind === 'function') selFind($('#pcu', page), 'customer');   // 0341: a long customer list is searched
   // cash: what the customer handed over and the change; cheque: its number, bank and date; mix: cash, card and cheque amounts —
   // whatever is left stays on credit
   const chqF = () => `<div class="fg">${field('رقم الشيك', '<input id="pqn" maxlength="30" dir="ltr" inputmode="numeric">')}${field('البنك', '<input id="pqb" maxlength="60">')}${field('تاريخ الاستحقاق', `<input id="pqd" type="date" value="${today()}" min="${today()}">`)}</div>`;

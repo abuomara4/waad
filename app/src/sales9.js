@@ -119,7 +119,9 @@ async function salesNotifs(add, safe) {
   if (can('sales')) { const late = await safe(db.get('shop_orders', { company_id: 'eq.' + S.cid, status: 'eq.accepted', delivered_at: 'is.null', deliver_by: 'lt.' + today(), select: 'id' })) || [];
     if (late.length) add(late.length + ' ' + tr('طلبات متجر تجاوزت موعد التسليم'), '#/shoporders', { hot: 1 }); }
   if (can('purch')) { const ic = await safe(db.get('ic_docs', { company_id: 'eq.' + S.cid, status: 'eq.pending', select: 'id' })) || [];
-    if (ic.length) add(ic.length + ' ' + tr('فواتير واردة من شركات المجموعة'), '#/icinbox'); }
+    if (ic.length) add(ic.length + ' ' + tr('فواتير واردة من شركات المجموعة'), '#/icinbox');
+    const cn = await safe(db.get('ic_cn_docs', { company_id: 'eq.' + S.cid, status: 'eq.pending', select: 'id' })) || [];   // 0341
+    if (cn.length) add(cn.length + ' ' + tr('إشعارات دائنة واردة من شركات المجموعة'), '#/icinbox'); }
 }
 
 /* ---------- leads from Excel or CSV, with duplicates found by the database ---------- */

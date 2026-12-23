@@ -400,7 +400,7 @@ const IT_MORE = {
             if (live && (f.st !== m.status || (f.b || '').trim())) await db.rpc('it_major_update', { p_id: m.id, p_status: f.st, p_body: (f.b || '').trim() || tr(IT_MJS[f.st]) }); }, { wide: true });
         fileBox($('#itfx', d), 'it_files', 'ref_id', m.id).catch(() => {}); }); };
     itCard(box, { title: 'الحوادث الكبرى', rows: ms, add: '+ إعلان حادث كبير', onRow: view, empty: 'لا توجد حوادث كبرى',
-      note: 'عطل يمس كثيرين: يُعلن مرة فيظهر لكل موظف في «الدعم الفني» مع آخر تحديث، ويضغط المتأثر «أنا متأثر أيضا» بدل رفع طلب. عند حله تُغلق كل الطلبات المرتبطة بنفس الإجابة، ولا يُغلق قبل كتابة السبب الجذري والمراجعة.',
+      note: 'عطل يمس كثيرين: يُعلن مرة فيظهر لكل موظف في «طلب دعم تقني» مع آخر تحديث، ويضغط المتأثر «أنا متأثر أيضا» بدل رفع طلب. عند حله تُغلق كل الطلبات المرتبطة بنفس الإجابة، ولا يُغلق قبل كتابة السبب الجذري والمراجعة.',
       cols: [{ t: 'الرقم', h: m => `<span class="num">${esc(m.no)}</span>` }, { t: 'العطل', h: m => esc(m.title) + `<div class="small muted">${esc(m.notice || '')}</div>` },
         { t: 'الدرجة', h: m => `<span class="badge ${m.severity === 'sev1' ? 'bad' : 'wait'}">${esc(tr(IT_MSEV[m.severity]))}</span>` }, { t: 'الحالة', h: m => `<span class="badge ${['resolved', 'closed'].includes(m.status) ? 'ok' : 'bad'}">${esc(tr(IT_MJS[m.status]))}</span>` },
         { t: 'الطلبات', r: 1, h: m => tk.filter(t => t.major_id === m.id).length }, { t: 'البداية', h: m => itDT(m.started_at) }] });
@@ -410,7 +410,7 @@ const IT_MORE = {
     const [ks, pr] = await Promise.all([db.get('it_kb', { company_id: 'eq.' + S.cid, order: 'updated_at.desc' }), db.get('it_problems', { company_id: 'eq.' + S.cid, select: 'id,no,title' }).catch(() => [])]);
     const KS = { draft: 'مسودة', published: 'منشورة', retired: 'مؤرشفة' };
     itCard(box, { title: 'قاعدة المعرفة', rows: ks, add: '+ مقالة', empty: 'لا توجد مقالات',
-      note: 'يبحث فيها الموظف من «الدعم الفني» قبل رفع الطلب، وتظهر له المقالات أثناء كتابة موضوع طلبه. حوّل حل طلب أو خطأً معروفا إلى مقالة من نافذته.',
+      note: 'يبحث فيها الموظف من «طلب دعم تقني» قبل رفع الطلب، وتظهر له المقالات أثناء كتابة موضوع طلبه. حوّل حل طلب أو خطأً معروفا إلى مقالة من نافذته.',
       onRow: k => itEdit('it_kb', 'مقالة', [{ k: 'title', l: 'العنوان', req: 1, w: 1 }, { k: 'body', l: 'المحتوى', t: 'area', rows: 8, max: 20000, req: 1, w: 1 }, { k: 'category', l: 'الفئة', t: 'sel', blank: 1, o: Object.entries(IT_CAT) },
           { k: 'audience', l: 'لمن', t: 'sel', o: { all: 'كل الموظفين', team: 'فريق التقنية فقط' }, d: 'all' }, { k: 'status', l: 'الحالة', t: 'sel', o: KS, d: 'draft' }, { k: 'review_on', l: 'تُراجع في', t: 'date' },
           { k: 'problem_id', l: 'المشكلة', t: 'sel', blank: 1, o: pr.map(p => [p.id, p.no + ' · ' + p.title]) }, { k: 'tags', l: 'كلمات للبحث (افصل بفاصلة)', w: 1, max: 300 }],
@@ -440,7 +440,7 @@ const IT_MORE = {
       cols: [{ t: 'المجموعة', h: g => `<b>${esc(g.name)}</b>${g.active ? '' : ` <span class="badge">${esc(tr('موقوف'))}</span>`}<div class="small muted">${(g.categories || []).map(c => esc(tr(IT_CAT[c]))).join('، ')}</div>` },
         { t: 'التوزيع', h: g => esc(tr(IT_GM[g.method])) }, { t: 'القائد', h: g => g.lead_user ? esc(nm(g.lead_user)) : '—' }, { t: 'الأعضاء', h: g => gm.filter(x => x.group_id === g.id).map(x => esc(nm(x.user_id))).join('، ') || '—' }] });
     itCard(box, { title: 'جدول المناوبة', rows: oc, add: '+ مناوبة', empty: 'لا توجد مناوبات',
-      note: 'الطلب العاجل خارج الدوام يُسند للمناوب ويظهر له استدعاء في «الدعم الفني» وفي التنبيهات. إشعار الجوال الفوري ينتظر ربط واتساب الرسمي.',
+      note: 'الطلب العاجل خارج الدوام يُسند للمناوب ويظهر له استدعاء في «طلب دعم تقني» وفي التنبيهات. إشعار الجوال الفوري ينتظر ربط واتساب الرسمي.',
       onRow: o => dlg(o ? tr('مناوبة') : tr('مناوبة جديدة'), `<div class="fg">${field('المناوب', uSel('u', o && o.user_id, true))}${field('المجموعة', `<select name="g"><option value="">${esc(tr('كل الطلبات'))}</option>${gs.map(g => opt(g.id, g.name, o && o.group_id)).join('')}</select>`)}
           ${field('من', `<input type="datetime-local" name="s" required value="${esc(o ? itLocal(o.starts_at) : '')}">`)}${field('إلى', `<input type="datetime-local" name="e" required value="${esc(o ? itLocal(o.ends_at) : '')}">`)}${field('ملاحظة', inp('n', o ? o.note || '' : '', 'maxlength="300"'), 'wide')}</div>`,
         async f => { const row = { user_id: f.u, group_id: blank(f.g), starts_at: new Date(f.s).toISOString(), ends_at: new Date(f.e).toISOString(), note: blank(f.n) };
@@ -539,18 +539,25 @@ const IT_MORE = {
   },
   // endpoint compliance (from the customer's MDM / antivirus export, or entered on the device)
   async endpoints(box) {
-    const rows = await db.rpc('it_endpoint_report', { p_company: S.cid }), bad = rows.filter(r => r.issues.length);
-    const IS = { encryption: 'غير مشفر', antivirus: 'بلا مضاد فيروسات', patch: 'تحديثات متأخرة', mdm: 'غير مسجل في الإدارة' };
+    const [rows, fr] = await Promise.all([db.rpc('it_endpoint_report', { p_company: S.cid }), db.rpc('it_endpoint_freshness', { p_company: S.cid }).catch(() => null)]), bad = rows.filter(r => r.issues.length);
+    const IS = { encryption: 'غير مشفر', antivirus: 'بلا مضاد فيروسات', patch: 'تحديثات متأخرة', mdm: 'غير مسجل في الإدارة', stale: 'لم يظهر منذ مدة' };
+    // 0340: the data comes from the company's device-management tool by file; say how old it is, and warn when it is older than the company's limit
+    if (fr) { const fc = document.createElement('div'); fc.className = 'note' + (fr.late ? ' warn' : ''); fc.style.marginBottom = '12px';
+      fc.innerHTML = `${esc(tr('آخر استيراد من أداة إدارة الأجهزة'))}: <b class="num">${fr.at ? esc(String(fr.at).slice(0, 16).replace('T', ' ')) : esc(tr('لم يُستورد بعد'))}</b>${fr.rows != null ? ' · ' + esc(tr('أجهزة محدّثة')) + ' <span class="num">' + fr.rows + '</span>' : ''}
+        ${fr.late ? '<br><b>' + esc(tr('البيانات قديمة: صدّر تقرير الأجهزة من أداتكم (مثل Intune ← الأجهزة ← تصدير) واستورده هنا.')) + '</b>' : ''}
+        <div class="row small" style="gap:6px;margin-top:6px;align-items:center">${esc(tr('نبّهني إذا مضى على آخر استيراد أكثر من'))} <input type="number" id="itesd" min="1" max="90" value="${fr.stale_days}" style="width:70px"> ${esc(tr('يوم'))} <button type="button" class="btn sm" id="itess">${esc(tr('حفظ'))}</button></div>`;
+      box.appendChild(fc);
+      $('#itess', fc).onclick = () => busy($('#itess', fc), async () => { try { await db.rpc('it_ep_stale_set', { p_company: S.cid, p_days: +$('#itesd', fc).value }); toast(tr('تم الحفظ')); route(); } catch (e) { toast(e.message); } }); }
     const yn = v => v === true ? `<span class="ok">✓</span>` : v === false ? `<span class="bad">✗</span>` : '—';
     itCard(box, { title: 'امتثال الأجهزة', rows, empty: 'لا توجد أجهزة', note: tr('الممتثل: قرص مشفر، مضاد فيروسات يعمل، تحديث أمني حديث، ومسجل في أداة إدارة الأجهزة (إلا الجهاز الشخصي). غير الممتثلة الآن') + ': ' + bad.length,
       head: `<button class="btn" id="itepi">${esc(tr('استيراد من أداة إدارة الأجهزة'))}</button>`,
       cols: [{ t: 'الجهاز', h: r => `<b class="num">${esc(r.tag)}</b> ${esc(tr(IT_KIND[r.kind] || ''))}${r.byod ? ` <span class="badge">${esc(tr('شخصي'))}</span>` : ''}<div class="small muted">${esc(r.os || '')}${r.employee ? ' · ' + esc(r.employee) : ''}</div>` },
         { t: 'مشفر', h: r => yn(r.encrypted) }, { t: 'مضاد الفيروسات', h: r => yn(r.av) }, { t: 'إدارة الأجهزة', h: r => yn(r.mdm) }, { t: 'آخر تحديث', h: r => fdate(r.patched) }, { t: 'آخر ظهور', h: r => fdate(r.seen) },
         { t: 'الملاحظات', h: r => r.issues.length ? r.issues.map(i => `<span class="badge bad">${esc(tr(IS[i]))}</span>`).join(' ') : `<span class="badge ok">${esc(tr('ممتثل'))}</span>` }] });
-    $('#itepi', box).onclick = () => itImport('استيراد من أداة إدارة الأجهزة', 'تقرير CSV من Intune أو أي أداة لديكم: عمود للجهاز (الوسم أو الرقم التسلسلي أو اسم الجهاز)، ونظام التشغيل، والتشفير، ومضاد الفيروسات، وتاريخ آخر تحديث، وآخر ظهور.',
+    $('#itepi', box).onclick = () => itImport('استيراد من أداة إدارة الأجهزة', 'تقرير CSV من Intune أو أي أداة لديكم: عمود للجهاز (الوسم أو الرقم التسلسلي أو اسم الجهاز)، ونظام التشغيل، والتشفير، ومضاد الفيروسات، وتاريخ آخر تحديث، وآخر ظهور. ملف التصدير من Intune يُقرأ كما هو (Device name، Serial number، OS، OS version، Encrypted، Last check-in).',
       o => { const dv = itDev(o); if (!dv.tag && !dv.serial && !dv.hostname) return null; const r = Object.assign(dv, { os: itCol(o, ['os', 'operating system', 'operatingsystem', 'نظام التشغيل']), os_version: itCol(o, ['os version', 'osversion', 'version', 'الإصدار']),
           patched_on: itDate(itCol(o, ['last patch', 'lastpatch', 'patched on', 'patchedon', 'last update', 'lastupdate', 'آخر تحديث'])), last_seen: itDate(itCol(o, ['last seen', 'lastseen', 'last check in', 'lastcheckin', 'last sync', 'lastsync', 'آخر ظهور'])) });
-        const en = itCol(o, ['encrypted', 'encryption', 'bitlocker', 'filevault', 'التشفير']), av = itCol(o, ['av', 'antivirus', 'defender', 'مضاد الفيروسات']), md = itCol(o, ['mdm', 'managed', 'enrolled']);
+        const en = itCol(o, ['encrypted', 'encryption', 'bitlocker', 'filevault', 'التشفير']), av = itCol(o, ['av', 'antivirus', 'defender', 'mdatp', 'مضاد الفيروسات']), md = itCol(o, ['mdm', 'managed', 'enrolled']);
         if (en) r.encrypted = en; if (av) r.av = av; if (md) r.mdm = md; return r; }, rows => db.rpc('it_endpoints_import', { p_company: S.cid, p_rows: rows }));
   },
   // certificates, domains and DNS
@@ -667,7 +674,7 @@ const IT_MORE = {
         $$('[data-sst]', d).forEach(b => b.onclick = async () => { const k = b.dataset.sst; let ref = null; if (k === 'authority') { ref = prompt(tr('رقم البلاغ لدى الجهة (اختياري)')) || null; }
           try { await db.rpc('it_sec_step', { p_id: s.id, p_step: k, p_note: blank($('#secn', d).value.trim()), p_ref: ref }); d.close(); route(); } catch (e) { toast(e.message); } }); }); };
     itCard(box, { title: 'الحوادث الأمنية', rows: si, add: '+ حادث', onRow: view, empty: 'لا توجد حوادث',
-      note: 'يبلّغ أي موظف من «الدعم الفني»، ويراها فريق التقنية فقط. الخطوات بالترتيب: التقييم، الاحتواء، إزالة السبب، التعافي، ثم الإغلاق بالدروس المستفادة. مهلة إبلاغ الجهة المختصة عن تسرب البيانات الشخصية من الإعدادات بعد التحقق من المصدر الرسمي.',
+      note: 'يبلّغ أي موظف من «طلب دعم تقني»، ويراها فريق التقنية فقط. الخطوات بالترتيب: التقييم، الاحتواء، إزالة السبب، التعافي، ثم الإغلاق بالدروس المستفادة. مهلة إبلاغ الجهة المختصة عن تسرب البيانات الشخصية من الإعدادات بعد التحقق من المصدر الرسمي.',
       cols: [{ t: 'الرقم', h: s => `<span class="num">${esc(s.no)}</span>` }, { t: 'الحادث', h: s => esc(s.title) + `<div class="small muted">${esc(tr(IT_SECK[s.kind]))} · ${esc(s.reporter_name || '')}</div>` },
         { t: 'الخطورة', h: s => `<span class="badge ${['high', 'critical'].includes(s.severity) ? 'bad' : 'wait'}">${esc(tr(IT_SEV[s.severity]))}</span>${s.personal_data ? ` <span class="badge bad">${esc(tr('بيانات شخصية'))}</span>` : ''}` },
         { t: 'الحالة', h: s => `<span class="badge ${['closed', 'false_positive'].includes(s.status) ? 'ok' : 'wait'}">${esc(tr(IT_SECS[s.status]))}</span>` }, { t: 'الاكتشاف', h: s => itDT(s.detected_at) }] });
@@ -704,7 +711,7 @@ const IT_MORE = {
       box.innerHTML = `<a href="#/it?t=controls" class="small back">${esc(tr('سجل الضوابط'))}</a>`;
       if ((cp.domains || []).length) itCard(box, { title: tr('الامتثال حسب النطاق') + ' · ' + (cp.score == null ? '—' : cp.score + '%'), rows: cp.domains, cols: [{ t: 'النطاق', h: d => esc(d.domain) }, { t: 'الضوابط', r: 1, h: d => d.n }, { t: 'النسبة', r: 1, h: d => d.score == null ? '—' : `<b class="${d.score >= 80 ? 'ok' : d.score >= 50 ? '' : 'bad'}">${d.score}%</b>` }] });
       const c = itCard(box, { title: f.code + ' · ' + f.name, rows: cs, add: '+ ضابط', empty: 'لا توجد ضوابط بعد: أضفها أو استوردها',
-        head: `<button class="btn" id="itci">${esc(tr('استيراد الضوابط'))}</button>`,
+        head: `<button class="btn" id="itcT">${esc(tr('نموذج ملف الضوابط'))}</button> <button class="btn" id="itci">${esc(tr('استيراد الضوابط'))}</button>`,
         onRow: x => itEdit('it_controls', 'ضابط', [{ k: 'code', l: 'رقم الضابط', req: 1, max: 40, ltr: 1 }, { k: 'domain', l: 'النطاق الرئيسي', max: 200 }, { k: 'subdomain', l: 'النطاق الفرعي', max: 200 },
             { k: 'title', l: 'العنوان', max: 300, w: 1 }, { k: 'body', l: 'نص الضابط (كما في مصدره)', t: 'area', max: 4000, w: 1 }, { k: 'status', l: 'التقييم', t: 'sel', o: IT_CST, d: 'not_assessed' }, { k: 'owner_emp', l: 'المسؤول', t: 'emp' },
             { k: 'evidence', l: 'الأدلة', t: 'area', max: 2000, w: 1 }, { k: 'plan', l: 'خطة المعالجة', t: 'area', max: 2000, w: 1 }, { k: 'plan_due', l: 'موعد الخطة', t: 'date' }, { k: 'next_review', l: 'المراجعة القادمة', t: 'date' }],
@@ -712,6 +719,8 @@ const IT_MORE = {
         cols: [{ t: 'الضابط', h: x => `<b class="num">${esc(x.code)}</b> ${esc(x.title || '')}<div class="small muted">${esc([x.domain, x.subdomain].filter(Boolean).join(' · '))}</div>` },
           { t: 'التقييم', h: x => `<span class="badge ${x.status === 'implemented' ? 'ok' : x.status === 'partial' ? 'wait' : x.status === 'not_implemented' ? 'bad' : ''}">${esc(tr(IT_CST[x.status]))}</span>` },
           { t: 'المسؤول', h: x => x.owner_emp ? esc(ctx.en(x.owner_emp)) : '—' }, { t: 'الخطة', h: x => x.plan_due ? fdate(x.plan_due) + (x.plan_due < today() && ['partial', 'not_implemented'].includes(x.status) ? ` <span class="badge bad">${esc(tr('متأخرة'))}</span>` : '') : '—' }] });
+      // 0340: the empty file with the columns the import reads; the company fills it from the official edition it follows (Waad does not republish the controls)
+      $('#itcT', c).onclick = () => anSave(new Blob(['\ufeff' + ['رقم الضابط', 'النطاق الرئيسي', 'النطاق الفرعي', 'العنوان', 'النص'].join(',') + '\r\n'], { type: 'text/csv;charset=utf-8' }), 'controls-template.csv');
       $('#itci', c).onclick = () => itImport('استيراد الضوابط', 'ملف CSV بأعمدة: رقم الضابط، النطاق الرئيسي، النطاق الفرعي، العنوان، النص. انسخ الضوابط من الإصدار الرسمي الذي تلتزم به منشأتك (مثل الضوابط الأساسية للأمن السيبراني من موقع الهيئة الوطنية للأمن السيبراني).',
         o => { const code = itCol(o, ['code', 'control', 'control id', 'controlid', 'id', 'رقم الضابط', 'الرقم']); return code ? { code, domain: itCol(o, ['domain', 'النطاق الرئيسي', 'المكون الأساسي', 'النطاق']), subdomain: itCol(o, ['subdomain', 'sub domain', 'النطاق الفرعي', 'المكون الفرعي']),
           title: itCol(o, ['title', 'name', 'العنوان']), body: itCol(o, ['text', 'body', 'description', 'control text', 'controltext', 'النص', 'نص الضابط']) } : null; },
@@ -780,6 +789,8 @@ const IT_MORE = {
 // the bell (core.js calls it): pages for the person on call, escalations, reviews waiting, a solution to rate, major incidents
 async function itNotifs(add, safe) {
   if (typeof tierOn === 'function' && !tierOn('numow')) return;
+  // 0340: the device-compliance data is older than the company's limit (IT team only)
+  if (has('owner', 'admin', 'itadmin') || S.itTeam) { const f = await safe(db.rpc('it_endpoint_freshness', { p_company: S.cid })); if (f && f.late) add(tr('بيانات امتثال الأجهزة قديمة: استورد تقرير أداة إدارة الأجهزة'), '#/it?t=endpoints'); }
   const x = await safe(db.rpc('it_my_alerts', { p_company: S.cid }));
   if (!x || !x.pages) return;
   x.pages.forEach(p => add(tr('استدعاء مناوبة') + ': ' + p.no + ' · ' + p.subject, '#/myit', { hot: 1, at: p.at }));

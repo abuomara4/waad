@@ -1,13 +1,13 @@
 'use strict';
-/* «الدعم الفني»: the company's managers write to the Waad team and read the answers here
+/* «دعم وعد» (0340: was «الدعم الفني», confused with the company's own IT support «طلب دعم تقني»): the company's managers write to the Waad team and read the answers here
    (the team answers in the admin site → «طلبات الدعم»; the customer also gets the answer by e-mail). */
 const SUP_KIND = { question: 'سؤال', problem: 'مشكلة', suggestion: 'اقتراح', sales: 'طلب مبيعات أو اشتراك' };   // sales (0302): change of plan or a new section, owner/admin only
 const SUP_ST = { open: ['بانتظار الرد', 'wait'], answered: ['تم الرد', 'ok'], closed: ['مغلق', ''] };
 const supportOk = () => has('owner', 'admin', 'hr', 'finance', 'accountant');
 VIEWS['#/support'] = async page => {
-  if (!supportOk()) { page.innerHTML = `<div class="note">${esc(tr('الدعم الفني لمدير المنشأة. راجع مالك المنشأة.'))}</div>`; return; }
+  if (!supportOk()) { page.innerHTML = `<div class="note">${esc(tr('دعم وعد لمدير المنشأة. راجع مالك المنشأة.'))}</div>`; return; }
   const rows = await db.rpc('support_mine', { p_company: S.cid }), ask = S.supAsk; S.supAsk = null;   // a sales request (salesAsk in core.js) or a prefilled subject
-  page.innerHTML = `${typeof supTabs === 'function' ? supTabs('#/support') : ''}<div class="head"><div><h1>${esc(tr('الدعم الفني'))}</h1><div class="muted">${esc(tr('اكتب لنا سؤالك أو المشكلة التي واجهتك، ونرد عليك هنا وعلى إيميلك.'))}</div></div></div>
+  page.innerHTML = `${typeof supTabs === 'function' ? supTabs('#/support') : ''}<div class="head"><div><h1>${esc(tr('دعم وعد'))}</h1><div class="muted">${esc(tr('اكتب لنا سؤالك أو المشكلة التي واجهتك، ونرد عليك هنا وعلى إيميلك.'))}</div></div></div>
     <form class="card" id="supf" style="margin-bottom:14px"><div class="fg">
       ${field('النوع', `<select name="kind">${Object.entries(SUP_KIND).filter(([k]) => k !== 'sales' || has('owner', 'admin')).map(([k, t]) => opt(k, tr(t), ask && ask.kind === 'sales' && has('owner', 'admin') ? 'sales' : 'question')).join('')}</select>`)}
       ${field('العنوان', '<input name="subject" maxlength="120" required>')}

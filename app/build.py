@@ -53,7 +53,7 @@ if 'var WX' not in _tjs: raise SystemExit('site/pages/tools.html: the ar() helpe
 _tjs = _tjs.replace("(ar() ? a : e)", "(ar() ? a : WX(a, e))")
 _tjs = _tjs.replace("'Saving against supplier ' + x[1]", "WX('التوفير مقابل المورد', 'Saving against supplier') + ' ' + x[1]")   # a label joined to a supplier letter
 _tjs = re.sub(r"ar\(\) \? ('(?:[^'\\]|\\.)*') : ('(?:[^'\\]|\\.)*')", lambda m: "ar() ? %s : WX(%s, %s)" % (m.group(1), m.group(1), m.group(2)), _tjs)
-TOOLS_JS = 'var TOOLS_HTML = ' + json.dumps(_tm.group(1).strip(), ensure_ascii=False) + ';\nfunction toolsMount() {\n  window.WAAD_TOOLS_EMBED = true;\n' + _tjs + '\n}'
+TOOLS_JS = 'var TOOLS_HTML = ' + json.dumps(_tm.group(1).strip().replace(' onsubmit="return false"', ' data-nosub'), ensure_ascii=False) + ';\nfunction toolsMount() {\n  window.WAAD_TOOLS_EMBED = true;\n' + _tjs + '\n}'
 # workers' languages: one part per language (a worker downloads only theirs, ~1.3 MB instead of 5 MB): the screens (xl_ur…) and Rasheed, help and guide (akx_ur…)
 def _per_lang(src, var):
     _o = json.JSONDecoder().raw_decode(src[src.index('const %s = ' % var) + len('const %s = ' % var):])[0]
@@ -130,7 +130,8 @@ try{{if(JSON.parse(localStorage.getItem('waad.lang'))==='en'){{var wx=JSON.parse
 <title>وعد — الموارد البشرية والمالية</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- the fonts never hold the first screen back (mobile speed 2026-12-19): the page paints in the system font and takes them when they arrive -->
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Noto+Kufi+Arabic:wght@700&family=Plus+Jakarta+Sans:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Noto+Kufi+Arabic:wght@700&family=Plus+Jakarta+Sans:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet" media="print" id="gfont">
+<script>(function(){{var l=document.getElementById('gfont');function on(){{l.media='all'}}if(l.sheet)on();else l.addEventListener('load',on)}})();</script>
 <style>
 {r('style.css')}
 </style>
@@ -262,6 +263,8 @@ var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further
 {r('salesnpure.js')}
 {r('salesnw.js')}
 {r('salesnv.js')}
+{r('salesfixpure.js')}
+{r('salesfix.js')}
 {r('grc7.js')}
 {r('legal7.js')}
 {r('gov27.js')}
@@ -269,6 +272,7 @@ var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further
 {r('pl22.js')}
 {r('grc8.js')}
 {r('approvals.js')}
+{r('myappr.js')}
 {r('fit.js')}
 {r('tours.js')}
 {r('pay.js')}
@@ -320,6 +324,8 @@ var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further
 {r('bio.js')}
 {r('admrpure.js')}
 {r('admrpt.js')}
+{r('f6pure.js')}
+{r('f6.js')}
 waadReadyNow();
 </script>
 <script>if('serviceWorker'in navigator&&location.pathname.indexOf('waad-app.html')<0){{window.addEventListener('load',function(){{navigator.serviceWorker.register('sw.js').catch(function(){{}});}});}}</script>
@@ -328,14 +334,31 @@ waadReadyNow();
 '''
 # the build's own id: the service worker compares it to tell an open page that a newer version is ready
 html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="waad-build" content="%s">' % hashlib.sha256(html.encode()).hexdigest()[:12], 1)
-open(os.path.join(D, 'waad-app.html'), 'w', encoding='utf-8').write(html)
+# 0340 (session token in localStorage + 'unsafe-inline', pen-test finding): the CSP names each inline script of the page by its SHA-256,
+# so an injected <script> or onclick="…" does not run (browsers ignore 'unsafe-inline' once a hash is listed; it stays only for very old ones).
+# The page itself has no inline handler (core.js data-go / data-ia / data-stop / data-rmerr / data-nosub); the build refuses one.
+import base64
+_INLINE_ON = re.compile(r'<[a-zA-Z][^<>]*\son(?:click|change|input|load|error|submit|keydown|keyup|focus|blur|mouse\w+)\s*=', re.I)
+def no_inline_handlers(src, label):
+    bad = [m.group(0)[:60] for m in _INLINE_ON.finditer(src)]
+    if bad: raise SystemExit('%s: inline event handlers are blocked by the CSP, use data-go / data-ia / addEventListener: %s' % (label, bad[:3]))
+def csp_lock(doc, label):
+    no_inline_handlers(re.sub(r'<script>.*?</script>', '', doc, flags=re.S), label + ' (markup)')
+    for _f in _page_files + ['support_lib.js', 'renewal_admin.js', 'platform.js', 'export_lib.js', 'qr.js', 'legal.js']:
+        if os.path.exists(os.path.join(D, 'src', _f)): no_inline_handlers(_r0(_f), _f)
+    no_inline_handlers(TOOLS_JS, 'tools')
+    hs = ["'sha256-%s'" % base64.b64encode(hashlib.sha256(x.encode('utf-8')).digest()).decode() for x in re.findall(r'<script>(.*?)</script>', doc, flags=re.S)]
+    old = "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval';"
+    if doc.count(old) != 1 or not hs: raise SystemExit('%s: CSP script-src not found' % label)
+    return doc.replace(old, "script-src 'self' %s 'unsafe-inline' 'wasm-unsafe-eval';" % ' '.join(sorted(set(hs))), 1)
+open(os.path.join(D, 'waad-app.html'), 'w', encoding='utf-8').write(csp_lock(html, 'app'))
 # the public demo (site/demo/ by CI): the same page on recorded sample data — no database address, no service worker, a banner
 demo = html.replace('<script>\nconst WAAD_SPLIT', '<script>window.WAAD_CONFIG = { url: \'https://demo.invalid\', key: \'demo\', demo: \'demo-data.json\' };</script>\n<script>\nconst WAAD_SPLIT', 1)
 demo = re.sub(r"<script>if\('serviceWorker'.*?</script>\n", '', demo, flags=re.S)
 demo = demo.replace('applyLang();\nboot();\n</script>', '</script>', 1).replace('waadReadyNow();\n</script>', 'waadReadyNow();\ndemoStart();\n</script>', 1).replace('<title>وعد — الموارد البشرية والمالية</title>', '<title>وعد — نسخة تجريبية</title>', 1)
 demo = re.sub(r'<link rel="manifest"[^>]*>\n?', '', demo)
 assert '\napplyLang();\nboot();\n</script>' not in demo and 'waadReadyNow();\ndemoStart();' in demo and "demo: 'demo-data.json'" in demo and 'serviceWorker.register' not in demo
-open(os.path.join(D, 'waad-demo.html'), 'w', encoding='utf-8').write(demo)
+open(os.path.join(D, 'waad-demo.html'), 'w', encoding='utf-8').write(csp_lock(demo, 'demo'))
 print('built', len(html), 'bytes')
 
 # the admin site (site/admin/): the same page shell with only the sign-in, the shared helpers and the admin screens.
@@ -357,7 +380,7 @@ admin = admin.replace('<title>وعد — الموارد البشرية والم�
 admin = admin.replace("localStorage.getItem('waad.theme')", "localStorage.getItem('waad.atheme')").replace("t==='light'?'light':'dark'}catch(e){document.documentElement.dataset.theme='dark'}", "t==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}").replace('<meta name="theme-color" content="#131b29">', '<meta name="theme-color" content="#f5f7fb">')
 assert "waad.atheme" in admin and "dataset.theme='light'" in admin
 assert 'serviceWorker.register' not in admin and 'ADMIN_SITE' in admin and 'manifest' not in admin
-open(os.path.join(D, 'waad-admin.html'), 'w', encoding='utf-8').write(admin)
+open(os.path.join(D, 'waad-admin.html'), 'w', encoding='utf-8').write(csp_lock(admin, 'admin'))
 print('built admin', len(admin), 'bytes')
 
 # the generated code map for sessions (docs/map/app.md, db.md): rewritten only when something changed

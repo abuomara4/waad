@@ -78,7 +78,8 @@ VIEWS['#/fs'] = async (page, arg, q) => {
     }
     if (t === 'map') {
       const m = await db.rpc('fs_map', { p_company: S.cid }), lm = {}; m.lines.forEach(l => lm[l.code] = l);
-      b.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(tr('بنود القوائم'))}</h2>${can('coa') ? `<button class="btn sm" id="fsnl">${esc(tr('+ بند'))}</button>` : ''}</div>
+      b.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(tr('بنود القوائم'))}</h2>${can('coa') ? `<div class="row" style="gap:6px"><button class="btn sm" id="fsxs">${esc(tr('اقتراح عناصر تصنيف IFRS'))}</button><button class="btn sm" id="fsnl">${esc(tr('+ بند'))}</button></div>` : ''}</div>
+          <p class="small muted">${esc(tr('منصة قوائم مبنية على تصنيف المعايير الدولية (IFRS Taxonomy) حسب ملف المملكة لدى مؤسسة المعايير الدولية. الاقتراح يملأ البنود الأساسية الفارغة فقط بأسماء عناصر ifrs-full، ويبقى ما أدخلته كما هو؛ تحقق من نسخة التصنيف المعتمدة في المنصة قبل الرفع. البنود بلا عنصر واحد واضح تُترك لك.'))}</p>
           ${tbl([{ t: 'الرمز', h: l => `<span class="num">${esc(l.code)}</span>` }, { t: 'البند', h: l => esc(fsName(l)) }, { t: 'القسم', h: l => esc(tr(FS_SEC[l.section])) }, { t: 'التدفق النقدي', h: l => esc(tr({ cash: 'نقد', op: 'تشغيلي', inv: 'استثماري', fin: 'تمويلي', noncash: 'غير نقدي' }[l.cf])) }, { t: 'XBRL', h: l => `<span dir="ltr" class="small">${esc(l.xbrl || '')}</span>` }], m.lines, { onRow: can('coa') })}</div>
         <div class="card"><h2>${esc(tr('الحسابات وبنودها'))}</h2>${tbl([{ t: 'الحساب', h: a => `<span class="num">${esc(a.code)}</span> ${esc(a.name)}` }, { t: 'البند', h: a => esc(lm[a.line] ? fsName(lm[a.line]) : a.line) + (a.own ? '' : ` <span class="badge">${esc(tr('افتراضي'))}</span>`) }], m.accounts)}</div>`;
       const lineForm = l => modal(l ? tr('تعديل بند') : tr('بند جديد'), `<div class="fg">${field('الرمز (حروف إنجليزية كبيرة)', inp('code', l && l.code, 'dir="ltr" maxlength="24" required' + (l ? ' readonly' : '')))}${field('الاسم', inp('name', l && l.name, 'required'))}${enF('name_en', l && l.name_en)}
@@ -87,6 +88,7 @@ VIEWS['#/fs'] = async (page, arg, q) => {
           ${field('عنصر تصنيف XBRL (للتحقق من منصة قوائم)', inp('xbrl', l && l.xbrl, 'dir="ltr"'), 'wide')}<label class="row"><input type="checkbox" name="oci"${l && l.oci ? ' checked' : ''}> ${esc(tr('احتياطي دخل شامل آخر'))}</label></div>`, {
         onOk: async f => { await db.rpc('fs_line_save', { p_company: S.cid, p_doc: { code: f.code.trim().toUpperCase(), name: f.name, name_en: blank(f.name_en), section: f.section, sort: +f.sort || 0, cf: f.cf, oci: !!f.oci, xbrl: blank(f.xbrl) } }); toast(tr('تم الحفظ')); route(); } });
       if ($('#fsnl', b)) $('#fsnl', b).onclick = () => lineForm(null);
+      if ($('#fsxs', b)) $('#fsxs', b).onclick = e => busy(e.target, async () => { try { const n = await db.rpc('fs_xbrl_suggest', { p_company: S.cid }); toast(tr('عناصر مقترحة') + ': ' + n); route(); } catch (er) { toast(er.message); } });   // 0342
       if (can('coa')) bindRows($$('.card', b)[0], m.lines, lineForm);
       if (can('coa')) bindRows($$('.card', b)[1], m.accounts, async a => { const acc = (await accounts()).find(x => x.code === a.code); if (acc) acctMeta(acc); });
     }

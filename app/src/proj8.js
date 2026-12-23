@@ -11,18 +11,20 @@ const CLOSE_L = [['final_invoice', 'أُصدرت الفاتورة أو المس�
 const LES_A = { scope: 'النطاق', time: 'الوقت', cost: 'التكلفة', quality: 'الجودة', safety: 'السلامة', procurement: 'المشتريات', people: 'الفريق', customer: 'العميل', risk: 'المخاطر', other: 'أخرى' };
 
 /* ----- the portfolio ----- */
+const PF_ISP = { low: 'منخفضة', medium: 'متوسطة', high: 'عالية', critical: 'حرجة' }, PF_ISR = { low: 1, medium: 2, high: 3, critical: 4 };   // 0342: open issues in the portfolio report
 VIEWS['#/portfolio'] = async (page, arg, q) => {
   if (!prjOffice() && !S.myPM) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const by = (q && q.get('g')) || 'department_id';
-  const [projs, pnl, em, deps, parties, cos, risks] = await Promise.all([db.get('projects', Object.assign(C(), { order: 'no' })), db.rpc('project_pnl', { p_company: S.cid }).catch(() => []), prjPeople(),
+  const [projs, pnl, em, deps, parties, cos, risks, iss] = await Promise.all([db.get('projects', Object.assign(C(), { order: 'no' })), db.rpc('project_pnl', { p_company: S.cid }).catch(() => []), prjPeople(),
     db.get('departments', Object.assign(C(), { select: 'id,name,name_en' })).catch(() => []), db.get('parties', Object.assign(C(), { kind: 'eq.customer', select: 'id,name' })).catch(() => []),
-    db.get('project_change_orders', Object.assign(C(), { status: 'in.(draft,sent)', select: 'project_id' })).catch(() => []), db.get('project_risks', Object.assign(C(), { status: 'eq.open', select: 'project_id,probability,impact' })).catch(() => [])]);
+    db.get('project_change_orders', Object.assign(C(), { status: 'in.(draft,sent)', select: 'project_id' })).catch(() => []), db.get('project_risks', Object.assign(C(), { status: 'eq.open', select: 'project_id,probability,impact' })).catch(() => []),
+    db.get('project_issues', Object.assign(C(), { status: 'in.(open,doing)', select: 'id,project_id,no,title,priority,due_date,escalated,owner_emp,status', order: 'created_at' })).catch(() => [])]);   // 0342: the issue log in the report
   const cfg = (S.company || {}).proj_settings || {}, td = today(), rm = {}; pnl.forEach(r => rm[r.project_id] = r);
   const dn = {}; deps.forEach(d => dn[d.id] = (LANG === 'en' && d.name_en) || d.name); const pn = {}; parties.forEach(x => pn[x.id] = x.name);
   const nm = id => { const e = em[id]; return e ? ((LANG === 'en' && e.full_name_en) || e.full_name) : ''; };
   const rows = projs.filter(p => p.status !== 'cancelled').map(p => { const r = rm[p.id] || {}, pg = r.progress || {}, cost = n0(r.cost) + n0(r.unposted_labor);
     const x = { p, contract: n0(r.contract), cost, budget: n0(r.cost_budget), margin: r.margin, actual: n0(pg.actual), planned: pg.planned, open_cos: cos.filter(c => c.project_id === p.id).length,
-      risks: risks.filter(k => k.project_id === p.id && n0(k.probability) * n0(k.impact) >= 12).length, department_id: p.department_id, party_id: p.party_id, manager_id: p.manager_id };
+      risks: risks.filter(k => k.project_id === p.id && n0(k.probability) * n0(k.impact) >= 12).length, issues: iss.filter(k => k.project_id === p.id).length, department_id: p.department_id, party_id: p.party_id, manager_id: p.manager_id };
     x.rag = PRG.rag({ actual: x.actual, planned: x.planned, status: p.status, due: p.due_date, budget: x.budget, cost, scope: p.scope_rag, open_cos: x.open_cos }, cfg, td); return x; });
   const gname = k => by === 'department_id' ? (dn[k] || tr('بلا إدارة')) : by === 'party_id' ? (pn[k] || tr('بلا عميل')) : by === 'manager_id' ? (nm(k) || tr('بلا مدير')) : '';
   const cnt = c => rows.filter(x => x.rag.overall === c).length, G = PRG.groups(rows, by);
@@ -36,8 +38,12 @@ VIEWS['#/portfolio'] = async (page, arg, q) => {
       { t: 'الوقت', h: x => ragDot(x.rag.time) }, { t: 'التكلفة', h: x => ragDot(x.rag.cost) }, { t: 'النطاق', h: x => ragDot(x.rag.scope) }, { t: 'العام', h: x => ragDot(x.rag.overall) + ' <span class="small">' + esc(tr(RAG_C[x.rag.overall][1])) + '</span>' },
       { t: 'الإنجاز الفعلي / المخطط', h: x => `<span class="num">${Math.round(x.actual)}%${x.planned == null ? '' : ' / ' + Math.round(x.planned) + '%'}</span>` }, { t: 'العقد', r: 1, h: x => money(x.contract) }, { t: 'الموازنة', r: 1, h: x => money(x.budget) },
       { t: 'التكلفة', r: 1, h: x => money(x.cost) }, { t: 'الهامش المتوقع', r: 1, h: x => x.margin == null ? '—' : `<span class="num ${n0(x.margin) < 0 ? 'bad' : ''}">${money(x.margin)}</span>` },
-      { t: 'مخاطر عالية', r: 1, h: x => `<span class="num ${x.risks ? 'bad' : ''}">${x.risks}</span>` }, { t: 'أوامر تغيير معلقة', r: 1, h: x => `<span class="num">${x.open_cos}</span>` }, { t: 'ملاحظة النطاق', h: x => `<span class="small" data-nt>${esc(x.p.scope_note || '')}</span>` }],
-      rows.sort((a, b) => PRG.RANK[b.rag.overall] - PRG.RANK[a.rag.overall]), { onRow: true, empty: 'لا توجد مشاريع' })}</div></div>`;
+      { t: 'مخاطر عالية', r: 1, h: x => `<span class="num ${x.risks ? 'bad' : ''}">${x.risks}</span>` }, { t: 'أوامر تغيير معلقة', r: 1, h: x => `<span class="num">${x.open_cos}</span>` }, { t: 'قضايا مفتوحة', r: 1, h: x => `<span class="num ${x.issues ? 'bad' : ''}">${x.issues}</span>` }, { t: 'ملاحظة النطاق', h: x => `<span class="small" data-nt>${esc(x.p.scope_note || '')}</span>` }],
+      rows.sort((a, b) => PRG.RANK[b.rag.overall] - PRG.RANK[a.rag.overall]), { onRow: true, empty: 'لا توجد مشاريع' })}</div>
+    <div class="card" id="pfiss"><h2>${esc(tr('القضايا المفتوحة'))} <span class="num small muted">${iss.length}</span></h2>${tbl([{ t: 'المشروع', h: k => { const x = rows.find(r => r.p.id === k.project_id); return x ? `<span class="num small">${esc(x.p.no)}</span> <span data-nt>${esc(x.p.name)}</span>` : ''; } },
+      { t: 'القضية', h: k => `<span class="num small">${esc(k.no)}</span> <span data-nt>${esc(k.title)}</span>${k.escalated ? ` <span class="badge bad">${esc(tr('مصعّدة'))}</span>` : ''}` }, { t: 'الأولوية', h: k => esc(tr(PF_ISP[k.priority] || k.priority)) },
+      { t: 'المسؤول', h: k => esc(nm(k.owner_emp) || '—') }, { t: 'الاستحقاق', h: k => k.due_date ? `<span class="num ${k.due_date < td ? 'bad' : ''}">${fdate(k.due_date)}</span>` : '—' }],
+      iss.filter(k => rows.some(r => r.p.id === k.project_id)).sort((a, b) => (PF_ISR[b.priority] || 0) - (PF_ISR[a.priority] || 0) || String(a.due_date || '9').localeCompare(String(b.due_date || '9'))), { empty: 'لا توجد قضايا مفتوحة' })}</div></div>`;
   bindRows($('#pfr', page).children[1], rows, x => location.hash = '#/projects/' + x.p.id);
   $('#pfx', page).onclick = () => exportMenu($('#pfr', page), 'portfolio-' + td, tr('تقرير محفظة المشاريع') + ' ' + td);
   if ($('#pfs', page)) $('#pfs', page).onclick = () => modal(tr('إعدادات المشاريع'), `<div class="fg">${field('حد الأصفر (نقاط مئوية)', inp('amber', cfg.amber ?? 5, 'type="number" min="1" max="50" step="0.5"'))}${field('حد الأحمر (نقاط مئوية)', inp('red', cfg.red ?? 10, 'type="number" min="2" max="90" step="0.5"'))}</div>
@@ -121,6 +127,7 @@ async function prjBudgetTab(body, p) {
     if ($('#prdc', body)) $('#prdc', body).onclick = () => modal(tr('رسملة تكاليف التطوير'), field('حتى تاريخ', `<input type="date" name="t" value="${today()}" max="${today()}" required>`) + `<p class="small muted">${esc(tr('قيد: من ح/ مشروعات تحت التنفيذ (1780) إلى حسابات المصروف على مركز تكلفة المشروع، لما بعد بداية التطوير. يُصحَّح بقيد عكسي فقط.'))}</p>`,
       { ok: 'ترحيل', onOk: async f => { await db.rpc('rd_capitalise', { p_project: p.id, p_through: f.t }); toast(tr('تم الترحيل')); route(); } });
     $$('[data-rcr]', body).forEach(b => b.onclick = () => modal(tr('عكس الرسملة'), field('السبب', inp('r', '', 'required maxlength="200"'), 'wide'), { ok: 'عكس', onOk: async f => { await db.rpc('rd_cap_reverse', { p_id: b.dataset.rcr, p_reason: f.r }); toast(tr('تم العكس')); route(); } }));
+    await rdAssessCard($('#prd', body), p);   // 0342 (f6.js): IAS 38 ¶57 before any capitalisation
   }
 }
 async function prjLinksTab(body, p) {

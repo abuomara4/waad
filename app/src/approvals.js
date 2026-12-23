@@ -1,5 +1,5 @@
 'use strict';
-/* ===== «مسارات الاعتماد» (0228): one approval engine for financial documents. The server refuses a document above a rule's amount
+/* ===== «اعتماد المستندات المالية» (0228; 0340: was «مسارات الاعتماد», the same name as the requests' paths #/workflows): one approval engine for financial documents. The server refuses a document above a rule's amount
    (WAAD_APPR); apprCatch() then sends the same call for approval. #/docappr: my inbox, my requests (issue after approval),
    the log and the rules (owner/admin). ===== */
 const AP_TYPES = { sales_invoice: 'فاتورة مبيعات', sales_order: 'أمر بيع', quote: 'عرض سعر', credit_note: 'إشعار دائن', payment_out: 'سند صرف',
@@ -17,7 +17,7 @@ async function apprCatch(e, fn, args) {
   if (/^pos_sale_(pts|gift)$/.test(fn)) throw e;   // the till asks the cashier first and holds the sale (pos.js, 0268)
   const { p_company, ...rest } = args || {};
   const r = await db.rpc('appr_submit', { p_company: p_company || S.cid, p_rpc: fn, p_args: rest });
-  const msg = tr('يتجاوز هذا المستند حد الاعتماد، فأُرسل للاعتماد برقم') + ' ' + r.no + ' (' + tr(AP_TYPES[r.type] || r.type) + ' · ' + money(r.amount) + '). ' + tr('بعد اعتماده تصدره من «مسارات الاعتماد».');
+  const msg = tr('يتجاوز هذا المستند حد الاعتماد، فأُرسل للاعتماد برقم') + ' ' + r.no + ' (' + tr(AP_TYPES[r.type] || r.type) + ' · ' + money(r.amount) + '). ' + tr('بعد اعتماده تصدره من «اعتماد المستندات المالية».');
   toast(msg); throw new ApiError(msg, 409, 'WAAD_APPR');
 }
 
@@ -83,7 +83,7 @@ VIEWS['#/docappr'] = async (page, arg, q) => {
   // «زائدة» 2026-12-22: the rules tab is for the owner, admins and finance (the others only send and approve)
   const admin = has('owner', 'admin'), rulesOk = has('owner', 'admin', 'finance'), t0 = (q && q.get && q.get('t')) || 'inbox', tab = t0 === 'rules' && !rulesOk ? 'inbox' : t0;
   const TABS = [['inbox', 'بانتظار اعتمادي'], ['mine', 'طلباتي'], ['log', 'السجل']].concat(rulesOk ? [['rules', 'قواعد الاعتماد'], ['stats', 'سرعة الاعتماد']] : []);
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('مسارات الاعتماد'))}</h1><div class="muted">${esc(tr('المستند الذي يتجاوز حد الاعتماد لا يصدر حتى يعتمده كل من في مساره، بالترتيب. يرسله النظام للاعتماد تلقائيا عند حفظه.'))}</div></div></div>
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('اعتماد المستندات المالية'))}</h1><div class="muted">${esc(tr('المستند الذي يتجاوز حد الاعتماد لا يصدر حتى يعتمده كل من في مساره، بالترتيب. يرسله النظام للاعتماد تلقائيا عند حفظه.'))}</div></div></div>
     <nav class="tabs" style="margin-bottom:12px;flex-wrap:wrap">${TABS.map(([k, t]) => `<a href="#/docappr?t=${k}" class="${k === tab ? 'on' : ''}">${esc(tr(t))}</a>`).join('')}</nav><div id="apbody"></div>`;
   const box = $('#apbody', page), mem = await apMembers();
   const open = async (r, actions) => { const acts = await db.get('appr_actions', { request_id: 'eq.' + r.id, order: 'at' }).catch(() => []);

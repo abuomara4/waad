@@ -95,6 +95,7 @@ async function curHistory(page, curs) {
   const h = await db.get('currency_rates', Object.assign(C(), { order: 'day.desc,code', limit: 500 })).catch(() => []), box = $('#cuh', page); if (!box) return;
   box.innerHTML = `<div class="card" style="margin-top:14px"><h2>${esc(tr('أسعار الصرف حسب اليوم'))}</h2><p class="small muted">${esc(tr('الفاتورة وإعادة التقييم تأخذان سعر يومهما، وإن لم يوجد فآخر سعر قبله. وعد لا يجلب الأسعار من الإنترنت: أدخلها أو استوردها من ملف البنك المركزي أو بنكك.'))}</p>
     ${tbl([{ t: 'التاريخ', h: r => fdate(r.day) }, { t: 'العملة', h: r => `<span class="num">${esc(r.code)}</span>` }, { t: 'سعر الصرف (ريال)', r: 1, h: r => `<span class="num">${+r.rate}</span>` }, { t: 'المصدر', h: r => esc(r.source || '') }], h, { empty: 'لا توجد أسعار' })}</div>`;
+  fxStaleCard(box, curs, h);   // 0342 (f6.js): currencies without today's rate, entered together
 }
 
 /* ----- opening balances from Excel ----- */

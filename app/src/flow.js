@@ -64,7 +64,7 @@ VIEWS['#/workflows'] = async page => {
   const admin = has('owner', 'admin'), steps = ['m', 'b', 'p', 'h', 'f', 'g'];
   const people = mem.filter(m => m.user_id).map(m => ({ id: m.user_id, name: mn(m) })), pname = u => (people.find(p => p.id === u) || {}).name || '—';
   const routeTxt = (rt, u) => rt.map(x => esc(tr(STEP[x] || x)) + (x === 'u' ? ' (' + esc(pname(u)) + ')' : '')).join(' ← ');
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('مسارات الاعتماد'))}</h1><div class="muted small">${esc(tr('من يعتمد كل نوع طلب وبأي ترتيب، ومسارات خاصة لقسم أو فرع أو درجة، والتصعيد عند التأخر.'))}</div></div></div>
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('مسارات اعتماد الطلبات'))}</h1><div class="muted small">${esc(tr('من يعتمد كل نوع طلب وبأي ترتيب، ومسارات خاصة لقسم أو فرع أو درجة، والتصعيد عند التأخر.'))}</div></div></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))">
       <div class="card"><h2>${esc(tr('مدير الموارد البشرية'))}</h2><select id="whm" ${admin ? '' : 'disabled'}><option value="">${esc(tr('غير معيّن، تُتخطى مرحلته'))}</option>${hrUsers.map(m => opt(m.user_id, mn(m), S.company.hr_manager || '')).join('')}</select>
         <p class="muted small">${esc(tr('يعيّنه المالك أو مدير النظام. إذا كان الشخص نفسه في مرحلتين متتاليتين يعتمد مرة واحدة.'))}</p></div>

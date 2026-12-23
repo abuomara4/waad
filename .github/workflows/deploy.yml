@@ -104,7 +104,7 @@ jobs:
           # every inline script of the pages (the system page is two parts since 2026-12-19: core.js first, then the rest)
           python3 -c "import re;[open('/tmp/%s.%d.js'%(f,i),'w').write(x) for f in ['waad-app.html','waad-admin.html','waad-demo.html'] for i,x in enumerate(re.findall(r'<script>(.*?)</script>',open('app/'+f,encoding='utf-8').read(),flags=re.S))]"
           for f in /tmp/waad-*.html.*.js app/chunks/*.js; do node --check "$f" || exit 1; done
-          node app/tests/words_test.js && node app/tests/qrread_test.js && node app/tests/whatif_test.js && node app/tests/cvmatch_test.js && node app/tests/cpm_test.js && node app/tests/projpure_test.js && node app/tests/pl22pure_test.js && node app/tests/pmopure_test.js && node app/tests/sitework_test.js && node app/tests/salespure_test.js && node app/tests/salesnpure_test.js && node app/tests/salesb_test.js && node app/tests/supplypure_test.js && node app/tests/legaldiff_test.js && node app/tests/reports_test.js && node app/tests/fingap_test.js && node app/tests/gov7_test.js && node app/tests/barread_test.js && node app/tests/hrna_test.js && node app/tests/hrnb_test.js && node app/tests/rptn_test.js && node app/tests/finnew_test.js && node app/tests/admr_test.js && node app/tests/admin30pure_test.js && python3 .github/scripts/recruit_mail_test.py && python3 .github/scripts/support_mail_test.py && python3 .github/scripts/webhook_send_test.py && node app/tests/pptx_test.js && node app/tests/plata_test.js
+          node app/tests/words_test.js && node app/tests/qrread_test.js && node app/tests/whatif_test.js && node app/tests/cvmatch_test.js && node app/tests/cpm_test.js && node app/tests/projpure_test.js && node app/tests/pl22pure_test.js && node app/tests/f6pure_test.js && node app/tests/pmopure_test.js && node app/tests/sitework_test.js && node app/tests/salespure_test.js && node app/tests/salesnpure_test.js && node app/tests/salesb_test.js && node app/tests/salesfix_test.js && node app/tests/supplypure_test.js && node app/tests/legaldiff_test.js && node app/tests/reports_test.js && node app/tests/fingap_test.js && node app/tests/gov7_test.js && node app/tests/barread_test.js && node app/tests/hrna_test.js && node app/tests/hrnb_test.js && node app/tests/rptn_test.js && node app/tests/finnew_test.js && node app/tests/admr_test.js && node app/tests/admin30pure_test.js && python3 .github/scripts/recruit_mail_test.py && python3 .github/scripts/support_mail_test.py && python3 .github/scripts/webhook_send_test.py && python3 .github/scripts/backup_store_test.py && node app/tests/pptx_test.js && node app/tests/plata_test.js
           python3 tools/go_live_test.py   # config/site.json + the one-command move to the own domain, in temporary copies
       - name: Browser tests
         id: browser
@@ -176,6 +176,8 @@ jobs:
         env:
           GH_TOKEN: '${{ github.token }}'
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          BACKUP_REPO: ${{ secrets.BACKUP_REPO }}
+          BACKUP_REPO_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
           DB: ${{ secrets.SUPABASE_DB_URL }}
           TEST: postgresql://postgres:rehearse@localhost:5432/postgres
           PGBIN: /usr/lib/postgresql/17/bin/
@@ -184,9 +186,14 @@ jobs:
         run: |
           # a skip still releases (an optional secret), but it is a visible warning and a line in the release record (WAD-17)
           [ -n "$BACKUP_PASSPHRASE" ] || { echo "::warning::no BACKUP_PASSPHRASE: rehearsal skipped, migrations released untested on real data"; echo "result=skipped (no BACKUP_PASSPHRASE)" >> "$GITHUB_OUTPUT"; exit 0; }
+          # 0340: the newest copy from the owner's private repository when it is set, else the old workflow artifact
+          set +e; GH_TOKEN="$BACKUP_REPO_TOKEN" bash .github/scripts/backup_store.sh get bk; rc=$?; set -e
+          if [ $rc -eq 1 ]; then echo "::warning::no backup in the private repository yet: rehearsal skipped"; echo "result=skipped (no backup)" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ $rc -eq 3 ]; then
           id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow backup.yml -L 30 --json databaseId,createdAt,conclusion -q '[.[] | select(.conclusion == "success")] | sort_by(.createdAt) | last | .databaseId' || true)   # the newest successful one by date: «--status success» has returned old runs
           [ -n "$id" ] || { echo "::warning::no backup yet: rehearsal skipped, migrations released untested on real data"; echo "result=skipped (no backup)" >> "$GITHUB_OUTPUT"; exit 0; }
           gh run download "$id" -R "$GITHUB_REPOSITORY" -n waad-backup -D bk
+          fi
           sudo install -d /usr/share/postgresql-common/pgdg
           sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null

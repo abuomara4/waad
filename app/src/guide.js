@@ -15,7 +15,7 @@ VIEWS['#/guide'] = async page => {
   const secs = guideSections(), open = new Set(navItems().map(i => i.h).filter(Boolean).concat(['#/home', '#/help']));
   const card = it => `<details class="card gitem" data-g="${esc(it.id)}"><summary><b>${esc(hT(it.t))}</b></summary>
       <div class="gbody"><ol>${it.s.map(x => `<li>${esc(hT(x))}</li>`).join('')}</ol>
-        ${it.img ? `<img class="gshot" src="${esc(guideImg(it.img))}" alt="${esc(hT(it.t))}" loading="lazy" onerror="this.remove()">` : ''}</div>
+        ${it.img ? `<img class="gshot" src="${esc(guideImg(it.img))}" alt="${esc(hT(it.t))}" loading="lazy" data-rmerr>` : ''}</div>
       ${it.go && open.has(it.go) ? `<a class="small" href="${esc(it.go)}">${esc(xT('جرّبها الآن', 'Try it now'))}</a>` : ''}</details>`;
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('دليل الاستخدام'))}</h1><div class="muted">${esc(tr('خطوات قصيرة لما تستخدمه في وعد، والصور من منشأة تجريبية.'))}</div></div>
       <div class="row">${welcomeReplayKind() ? `<button class="btn" id="gwv">▶ ${esc(tr('رسالة الترحيب'))}</button>` : ''}${has('owner', 'admin', 'hr') ? `<button class="btn pri" id="gprint">${esc(tr('اطبع دليل الموظف'))}</button>` : ''}</div></div>

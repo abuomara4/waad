@@ -67,13 +67,15 @@ async function mfxIssueDlg(o, v, kind) {
   const left = m => Math.max(0, r2(n0(m.planned) - n0(m.issued)));
   const rows = kind === 'return' ? v.wip.filter(w => n0(w.qty) > 0).map(w => ({ item: w.item, name: w.name, unit: w.unit, max: w.qty, def: '' })) : kind === 'issue' ? v.materials.map(m => ({ item: m.item, name: m.name, unit: m.unit, max: left(m), def: left(m) || '' })) : [];
   if (kind === 'return' && !rows.length) return toast(tr('لا مواد في الأمر لإرجاعها'));
-  const line = (r, i) => `<div class="row" style="gap:8px;align-items:center;margin:4px 0" data-mfl="${r.item}"><span style="flex:2" data-nt>${esc(r.name)}</span><input type="number" min="0" step="0.001" ${r.max != null && kind === 'return' ? `max="${+r.max}"` : ''} value="${r.def}" style="width:110px" aria-label="${esc(tr('الكمية'))}"> <span class="small muted">${esc(r.unit || '')}${r.max != null ? ' · ' + esc(tr(kind === 'return' ? 'في الأمر' : 'المتبقي')) + ' ' + qtyTxt(r.max) : ''}</span></div>`;
+  const snSet = typeof mfxSnPrep === 'function' ? await mfxSnPrep(rows) : new Set();   // 0341: serial numbers of tracked materials
+  const line = (r, i) => `<div class="row" style="gap:8px;align-items:center;margin:4px 0;flex-wrap:wrap" data-mfl="${r.item}"><span style="flex:2" data-nt>${esc(r.name)}</span><input type="number" min="0" step="0.001" ${r.max != null && kind === 'return' ? `max="${+r.max}"` : ''} value="${r.def}" style="width:110px" aria-label="${esc(tr('الكمية'))}"> <span class="small muted">${esc(r.unit || '')}${r.max != null ? ' · ' + esc(tr(kind === 'return' ? 'في الأمر' : 'المتبقي')) + ' ' + qtyTxt(r.max) : ''}</span>${typeof mfxSnBox === 'function' ? mfxSnBox(r.item, snSet) : ''}</div>`;
   const d = modal(tr(MFX_IK[kind]) + ' · ' + o.no, `${kind === 'extra' ? `<div id="mfxel">${[0, 1].map(i => `<div class="row" style="gap:6px;align-items:end" data-mfx>${field(i ? '' : 'المادة', itemPick('xi' + i, { src: 'stock' }))}${field(i ? '' : 'الكمية', inp('xq' + i, '', 'type="number" min="0.001" step="0.001" style="width:110px"'))}</div>`).join('')}</div>` : rows.map(line).join('')}
     <div class="fg">${field('التاريخ', `<input type="date" name="d" value="${today()}" max="${today()}">`)}${kind !== 'issue' ? field('السبب', inp('reason', '', 'required maxlength="300"'), 'wide') : ''}</div>
     <p class="small muted">${esc(tr(kind === 'return' ? 'تعود المواد إلى مستودع الخامات بتكلفتها في الأمر.' : kind === 'extra' ? 'الصرف الإضافي فوق القائمة يظهر انحرافا في الاستهلاك.' : 'تُصرف المواد من مستودع الخامات إلى الإنتاج تحت التشغيل.'))}</p>`, {
     ok: MFX_IK[kind], onOk: async f => {
       const ls = kind === 'extra' ? $$('[data-mfx]', d).map((x, i) => ({ item: f['xi' + i], qty: +f['xq' + i] || 0 })) : $$('[data-mfl]', d).map(x => ({ item: x.dataset.mfl, qty: +$('input', x).value || 0 }));
-      const r = await db.rpc('mo_issue', { p_mo: o.id, p_kind: kind, p_lines: ls.filter(x => x.item && x.qty > 0), p_date: f.d, p_reason: f.reason || null }); toast(tr('تم') + ' · ' + money(Math.abs(n0(r.value)))); route(); } });
+      const sn = typeof mfxSnRead === 'function' ? mfxSnRead(d) : null, args = { p_mo: o.id, p_kind: kind, p_lines: ls.filter(x => x.item && x.qty > 0), p_date: f.d, p_reason: f.reason || null };
+      const r = await db.rpc(sn ? 'mo_issue_sn' : 'mo_issue', sn ? Object.assign(args, { p_serials: sn }) : args); toast(tr('تم') + ' · ' + money(Math.abs(n0(r.value)))); route(); } });
 }
 async function mfxRecvDlg(o, v, fin) {
   const it = v.item, fl = v.floor || {}, outs = v.outputs_items || [];

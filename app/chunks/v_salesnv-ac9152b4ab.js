@@ -40,7 +40,7 @@ VIEWS['#/priceappr'] = async (page, arg, q) => {
   const tabs = `<div class="tabs" role="tablist">${[['inbox', 'بانتظار الاعتماد'], ['rules', 'قواعد الخصم والهامش'], ['log', 'السجل']].map(([k, n]) => `<a role="tab" class="tab ${k === t ? 'on' : ''}" href="#/priceappr?t=${k}">${esc(tr(n))}</a>`).join('')}</div>`;
   const head = `<div class="head"><div><h1>${esc(tr('اعتماد الخصومات والأسعار'))}</h1><div class="muted">${esc(tr('الخصم فوق حد المنشأة، والبيع تحت التكلفة أو بهامش أقل من الحد: يعتمده المدير بدل رفض البيع، ولا يعتمد أحد خصمه بنفسه.'))}</div></div></div>${tabs}`;
   if (t === 'rules') {
-    const its = await db.get('items', { company_id: 'eq.' + S.cid, select: 'id,code,name,min_margin', order: 'code' }).catch(() => []);
+    const its = await db.get('items', { company_id: 'eq.' + S.cid, select: 'id,code,name,min_margin,min_price,sale_price', order: 'code' }).catch(() => db.get('items', { company_id: 'eq.' + S.cid, select: 'id,code,name,min_margin', order: 'code' })).catch(() => []);
     const [r] = await db.get('sales_price_rules', { company_id: 'eq.' + S.cid }).catch(() => []), v = r || { margin_act: 'warn', below_cost: 'off', approvers: ['owner', 'admin', 'finance'] };
     page.innerHTML = head + `<form class="card" id="s7vpr" novalidate><div class="fg">${field('أعلى خصم بلا اعتماد % (فارغ = بلا حد)', inp('disc_limit', v.disc_limit == null ? '' : +v.disc_limit, `type="number" min="0" max="100" step="0.01" ${mgr ? '' : 'disabled'}`))}
       ${field('البيع تحت التكلفة', `<select name="below_cost" ${mgr ? '' : 'disabled'}>${[['off', 'مسموح'], ['warn', 'تنبيه فقط'], ['approve', 'يحتاج اعتماد المدير']].map(([k, n]) => opt(k, tr(n), v.below_cost)).join('')}</select>`)}
@@ -54,6 +54,7 @@ VIEWS['#/priceappr'] = async (page, arg, q) => {
       ${mgr ? `<div class="row" style="gap:8px;margin-top:8px"><select id="s7vmi">${its.map(i => opt(i.id, i.code + ' · ' + i.name)).join('')}</select><input id="s7vmp" type="number" min="-100" max="100" step="0.1" style="width:90px" placeholder="%"><button type="button" class="btn" id="s7vms">${esc(tr('حفظ'))}</button></div>` : ''}</div>`;
     if (mgr) { $('#s7vms', page).onclick = e => busy(e.target, async () => { const v0 = $('#s7vmp', page).value; if (v0 === '') throw new Error(tr('أدخل النسبة')); await db.rpc('item_min_margin_set', { p_item: $('#s7vmi', page).value, p_pct: +v0 }); toast(tr('تم الحفظ')); route(); }).catch(er => toast(er.message));
       $$('[data-mmx]', page).forEach(b => b.onclick = async () => { await db.rpc('item_min_margin_set', { p_item: b.dataset.mmx, p_pct: null }); route(); }); }
+    if (typeof minPriceCard === 'function') minPriceCard(page, mgr, its, !!r);   // 0341: an item's minimum price; the till's limit when no rules are saved
     if (mgr) $('#s7vpr', page).onsubmit = async e => { e.preventDefault(); const f = formData(e.target);
       try { await db.rpc('price_rules_set', { p_company: S.cid, p: { disc_limit: f.disc_limit, below_cost: f.below_cost, min_margin: f.min_margin, margin_act: f.margin_act, approvers: ['owner', 'admin', 'finance'].filter(k => f['ap_' + k]) } }); toast(tr('تم الحفظ')); } catch (er) { showErr($('#s7vpe', page), er); } };
     return;

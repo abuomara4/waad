@@ -278,16 +278,15 @@ async function asData(q, n) {
       if (mk === 'exp' || mk === 'profit') { const rows = await db.rpc('income_statement', { p_company: S.cid, p_from: f, p_to: t, p_branch: br ? br.id : null });
         const rev = rows.filter(r => r.section === 'revenue').reduce((a, r) => a + n0(r.amount), 0), np = n0((rows.find(r => r.section === 'net_profit') || {}).amount);
         return { v: mk === 'profit' ? np : r2(rev - np), n: null }; }
-      const q = { company_id: 'eq.' + S.cid, and: `(date.gte.${f},date.lte.${t})` };
-      if (pt) q.party_id = 'eq.' + pt.id; if (br) q.branch_id = 'eq.' + br.id;
-      if (mk === 'coll') { const rows = await db.get('payments', Object.assign(q, { direction: 'eq.in', select: 'amount' })); return { v: rows.reduce((a, r) => a + n0(r.amount), 0), n: rows.length }; }
-      const rows = await db.get(mk === 'sales' ? 'sales_invoices' : 'purchase_bills', Object.assign(q, { status: 'eq.posted', select: 'subtotal' }));
-      return { v: rows.reduce((a, r) => a + n0(r.subtotal), 0), n: rows.length };
+      // 0342: summed in the database (every document, however many), before VAT, with the returns of the period as the dashboards net them
+      const x = await db.rpc('ask_money_sum', { p_company: S.cid, p_kind: mk, p_from: f, p_to: t, p_party: pt ? pt.id : null, p_branch: br ? br.id : null });
+      return { v: n0(x.v), n: x.n, ret: n0(x.returns), net: n0(x.net) };
     };
     const cur = await sum(P.from, P.to), what = { sales: ['المبيعات قبل الضريبة', 'Sales before VAT'], purch: ['المشتريات قبل الضريبة', 'Purchases before VAT'], coll: ['المحصّل من العملاء', 'Collected from customers'],
       exp: ['المصروفات', 'Expenses'], profit: ['صافي الربح', 'Net profit'] }[mk];
     const who = [pt && aF('للعميل أو المورد «{0}»', 'for «{0}»', nm(pt)), br && aF('في فرع «{0}»', 'at branch «{0}»', nm(br))].filter(Boolean).join(' ');
     let text = aF('{0} {1} من {2} إلى {3}: {4} ريال{5}.', '{0} {1} from {2} to {3}: SAR {4}{5}.', aW(what[0], what[1]), who, P.from, P.to, moneyN(r2(cur.v)), cur.n != null ? aF(' في {0} مستند', ' in {0} documents', cur.n) : '');
+    if (cur.ret) text += ' ' + aF('وبعد المرتجعات ({0} ريال) الصافي {1} ريال، وهو رقم لوحة التحكم.', 'After returns (SAR {0}) the net is SAR {1}, the dashboard figure.', moneyN(r2(cur.ret)), moneyN(r2(cur.net)));
     if (P.cmp) { const [pf, ptt] = RPX.prevRange(P.from, P.to, P.cmp), prv = await sum(pf, ptt), ch = RPX.chg(cur.v, prv.v);
       text += ' ' + aF('وفي {0} ({1} إلى {2}): {3} ريال، {4}.', 'In {0} ({1} to {2}): SAR {3}, {4}.', aW(P.cmp === 'ly' ? 'نفس الفترة من العام الماضي' : 'الفترة السابقة', P.cmp === 'ly' ? 'the same period last year' : 'the period before'), pf, ptt, moneyN(r2(prv.v)),
         ch == null ? aW('لا مقارنة لأن السابقة صفر', 'no change figure as it was zero') : ch >= 0 ? aF('بزيادة {0}%', 'up {0}%', ch) : aF('بانخفاض {0}%', 'down {0}%', Math.abs(ch))); }
@@ -445,7 +444,7 @@ function asOtherCo(q) {
 }
 async function asAnswer(q) {
   try { const oc = asOtherCo(q); if (oc) return oc; const qa = asBridge(q); if (qa) { const r = (await asIntent(qa)) || asSearch(qa); if (r) return r; }
-    return (await asIntent(q)) || asSearch(q) || asMiss(q) || asCard({ text: aW('ما عندي إجابة مؤكدة عن هذا السؤال، وما أجاوب إلا بما أعرفه من نظام وعد ونظام العمل وبيانات منشأتك المسموحة لك. جرب صياغة أخرى، أو اختر من الاقتراحات، أو راسل فريق الدعم.', 'I do not have a sure answer to this. I only answer from Waad, the Labor Law and the company data you may see. Try other words, pick a suggestion, or write to support.'), go: navItems().some(i => i.h === '#/support') ? '#/support' : '#/guide', goLabel: navItems().some(i => i.h === '#/support') ? aW('الدعم الفني', 'Support') : aW('دليل الاستخدام', 'User guide'), sugg: true }); }
+    return (await asIntent(q)) || asSearch(q) || asMiss(q) || asCard({ text: aW('ما عندي إجابة مؤكدة عن هذا السؤال، وما أجاوب إلا بما أعرفه من نظام وعد ونظام العمل وبيانات منشأتك المسموحة لك. جرب صياغة أخرى، أو اختر من الاقتراحات، أو راسل فريق الدعم.', 'I do not have a sure answer to this. I only answer from Waad, the Labor Law and the company data you may see. Try other words, pick a suggestion, or write to support.'), go: navItems().some(i => i.h === '#/support') ? '#/support' : '#/guide', goLabel: navItems().some(i => i.h === '#/support') ? aW('دعم وعد', 'Waad support') : aW('دليل الاستخدام', 'User guide'), sugg: true }); }
   catch (e) { return asCard({ text: aW('تعذر جلب البيانات الآن: ', 'Could not fetch the data now: ') + (e.message || e) }); }
 }
 

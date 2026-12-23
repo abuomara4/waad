@@ -55,7 +55,7 @@ async function soForm(page, kind, id, q) {
   const K = SK[kind];
   if (!can('sales')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const L = await soLookups();
-  if (!L.parties.length) { page.innerHTML = `<div class="head"><div><a href="javascript:history.back()" class="small back">${esc(tr('رجوع'))}</a><h1>${esc(tr('مستند جديد'))}</h1></div></div><div class="card empty-cta"><p>${esc(tr('لا يوجد عملاء بعد. أضف أول عميل ثم أنشئ المستند.'))}</p><a class="btn pri" href="#/parties/customer">${esc(tr('إضافة عميل'))}</a></div>`; return; }
+  if (!L.parties.length) { page.innerHTML = `<div class="head"><div><a href="#" data-ia="back" class="small back">${esc(tr('رجوع'))}</a><h1>${esc(tr('مستند جديد'))}</h1></div></div><div class="card empty-cta"><p>${esc(tr('لا يوجد عملاء بعد. أضف أول عميل ثم أنشئ المستند.'))}</p><a class="btn pri" href="#/parties/customer">${esc(tr('إضافة عميل'))}</a></div>`; return; }
   let doc = null, lines = [{}];
   if (id) {
     [[doc]] = await Promise.all([db.get('sales_orders', { id: 'eq.' + id })]);
@@ -111,6 +111,7 @@ async function soForm(page, kind, id, q) {
   draw(); if (kind === 'quote') creditPanel($('#scr', page), $('[name=party]', page).value, 0);
   if (typeof rbHint === 'function' && $('[name=party]', page)) { const hb = document.createElement('div'); hb.className = 'wide'; $('[name=party]', page).closest('div').after(hb);   // 0329: volume tiers reached
     const go = () => rbHint(hb, $('[name=party]', page).value).catch(() => {}); $('[name=party]', page).addEventListener('change', go); go(); }
+  if (typeof selFind === 'function') selFind($('#sf [name=party]', page), 'customer');   // 0341: a long customer list is searched
   $('#sf', page).onsubmit = async e => {
     e.preventDefault(); const f = formData(e.target);
     const ls = lines.filter(l => l.item).map(l => ({ item: l.item, qty: +(l.qty == null ? 1 : l.qty), price: +l.price, disc: +(l.disc || 0), vat: +(l.vat == null ? sVat(15) : l.vat), desc: blank((l.desc || '').trim()), section: l.section || null, opt: !!l.opt, alt: l.alt || null, picked: !!l.picked, config: l.config || null }));

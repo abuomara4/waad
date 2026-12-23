@@ -55,7 +55,9 @@ function donut(rows, fmt = v => String(v)) {
 
 VIEWS['#/hrdash'] = async page => {
   if (!(isHR() || has('finance'))) { page.innerHTML = '<div class="note">هذه الصفحة للموارد البشرية والمالية.</div>'; return; }
-  const [d, nit] = await Promise.all([db.rpc('hr_dashboard', { p_company: S.cid }), db.rpc('nit_now', { p_company: S.cid }).catch(() => null)]);   // 0304: Nitaqat's weighted ratio
+  const [d, nit0, ref] = await Promise.all([db.rpc('hr_dashboard', { p_company: S.cid }), db.rpc('nit_now', { p_company: S.cid }).catch(() => null), hrRef(null, today())]);   // 0304: Nitaqat's weighted ratio
+  // 0342: headcount, turnover and Saudization from the one HR reference every HR screen reads
+  const nit = ref ? { pct: ref.nit_pct } : nit0; if (ref) { d.active = ref.headcount; d.saudi = ref.saudi; d.turnover = ref.turnover; }
   const nm = x => (LANG === 'en' && x.name_en) || x.name;
   const pend = Object.values(d.pending || {}).reduce((a, n) => a + n0(n), 0), t = d.today || {};
   const kpi = (label, v, href, cls = '') => `<a class="card kpi" ${href ? `href="${href}"` : ''}><div class="muted small">${esc(tr(label))}</div><div class="v num ${cls}">${v}</div></a>`;
@@ -69,7 +71,7 @@ VIEWS['#/hrdash'] = async page => {
       ${kpi('في إجازة اليوم', n0(t.leave), '#/leavecal')}${kpi('طلبات بانتظار الاعتماد', pend, '#/approvals', pend ? 'bad' : '')}
       ${kpi('معدل الدوران (12 شهرا)', `${d.turnover}%`, null)}${kpi('تحت التجربة', d.probation, '#/docs')}
       ${d.docs30 != null ? kpi('مستندات وعقود تنتهي خلال 30 يوما', d.docs30, '#/docs', d.docs30 ? 'bad' : '') : ''}${kpi('إخلاء طرف غير مكتمل', d.clearance_open, '#/clearance', d.clearance_open ? 'bad' : '')}
-      ${kpi('إقرارات سياسات ناقصة', d.policies_unacked, '#/policies', d.policies_unacked ? 'bad' : '')}${last ? kpi('تكلفة آخر مسير', money(n0(last.gross) + n0(last.employer_gosi)), '#/payroll') : ''}</div>
+      ${kpi('إقرارات سياسات ناقصة', d.policies_unacked, '#/policies', d.policies_unacked ? 'bad' : '')}${last ? kpi('تكلفة آخر مسير', money(n0(last.gross) + n0(last.employer_gosi)), '#/payroll') : ''}</div>${hrRefNote(ref)}
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))">
       <div class="card"><h2>${esc(tr('عدد الموظفين والحركة، 12 شهرا'))}</h2>${barChart(d.months.map(m => ({ label: m.m.slice(5), values: [m.hc, m.joins, m.leaves] })), [{ name: 'العدد نهاية الشهر', color: '#217FE1' }, { name: 'منضمون', color: '#16a34a' }, { name: 'مغادرون', color: '#dc2626' }])}</div>
       <div class="card"><h2>${esc(tr('الموظفون حسب القسم'))}</h2>${hbars(d.by_dept.map(x => ({ label: x.name === '—' ? tr('بلا قسم') : nm(x), v: x.n })))}</div>

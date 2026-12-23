@@ -804,10 +804,12 @@ VIEWS['#/grouptransfer'] = async page => {
 VIEWS['#/hranalytics'] = async (page, arg, q) => {
   if (!isHR()) return hxNo(page);
   const y = hxYear(q), [x, ops] = await Promise.all([db.rpc('hr_analytics_plus', { p_company: S.cid, p_year: y }), hxGet('job_openings', { select: 'id,title,cost,status', order: 'created_at.desc', limit: 100 })]);
+  // 0342: the turnover of the year from the one HR reference (the same figure on every HR screen); the regretted share over the same average
+  const ref = await hrRef(y + '-01-01', String(y) + '-12-31' < today() ? y + '-12-31' : today()); if (ref) { x.turnover_pct = ref.turnover; if (n0(ref.avg_headcount) > 0) x.regretted_pct = Math.round(n0(x.regretted) / n0(ref.avg_headcount) * 1000) / 10; }
   page.innerHTML = hxHead('تحليلات الموارد البشرية المتقدمة', 'الدوران المؤسف وغير المؤسف، ودوران السنة الأولى، ومدة التوظيف وتكلفته، ومصادر التوظيف، ومعامل برادفورد للغياب، وساعات التدريب، ونطاق الإشراف.') +
     `<form id="hay" class="row" style="gap:6px;margin-bottom:8px"><input type="number" name="y" value="${y}" min="2020" max="2100" style="width:90px" aria-label="${esc(tr('السنة'))}"><button class="btn">${esc(tr('عرض'))}</button></form>` +
     hxKpi([['الدوران', (x.turnover_pct || 0) + '%'], ['الدوران المؤسف', (x.regretted_pct || 0) + '%'], ['دوران السنة الأولى', (x.first_year_pct || 0) + '%'], ['متوسط أيام التوظيف', x.time_to_hire == null ? '—' : x.time_to_hire],
-      ['تكلفة التعيين', x.cost_per_hire || 0, 1], ['ساعات التدريب للموظف', x.training_per_emp || 0], ['متوسط نطاق الإشراف', x.span_avg || 0], ['موظفون لكل مدير', x.staff_per_manager || 0]]) +
+      ['تكلفة التعيين', x.cost_per_hire || 0, 1], ['ساعات التدريب للموظف', x.training_per_emp || 0], ['متوسط نطاق الإشراف', x.span_avg || 0], ['موظفون لكل مدير', x.staff_per_manager || 0]]) + hrRefNote(ref) +
     `<div class="card"><h2>${esc(tr('ترك العمل'))}</h2><p class="small">${esc(tr('المغادرون'))} <b class="num">${x.leavers}</b> · ${esc(tr('مؤسف'))} <b class="num">${x.regretted}</b> · ${esc(tr('غير مؤسف'))} <b class="num">${x.non_regretted}</b> · ${esc(tr('غير مصنف'))} <b class="num">${x.unclassified}</b> — <a href="#/formeremps">${esc(tr('صنّف من «الموظفون السابقون»'))}</a></p></div>
     <div class="card"><h2>${esc(tr('مصادر التوظيف'))}</h2>${tbl([{ t: 'المصدر', h: s => esc(s.source || '—') }, { t: 'تقدّم', r: 1, h: s => `<span class="num">${s.applied}</span>` }, { t: 'قوبل', r: 1, h: s => `<span class="num">${s.interviewed}</span>` },
       { t: 'عُيّن', r: 1, h: s => `<span class="num">${s.hired}</span>` }, { t: 'نسبة التعيين', r: 1, h: s => `<span class="num">${s.rate}%</span>` }], x.sources || [], { page: false })}</div>
