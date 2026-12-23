@@ -164,6 +164,7 @@ async function soView(page, kind, id) {
   if (kind === 'order' && open && leftDel && can('sales')) { const cp = document.createElement('div'); $('.head', page).after(cp); creditPanel(cp, doc.party_id, 0); }   // 0310: before delivery
   if (kind === 'order' && can('sales') && typeof docAddress === 'function') { const ad = document.createElement('div'); $('.head', page).after(ad); docAddress(ad, 'order', id, open || leftDel); }   // 0308
   if (kind === 'order' && typeof soSupplyNew === 'function') soSupplyNew(page, doc, lines, open).catch(() => {});   // 0321: Incoterms, purchases for this order, drop shipping
+  if (kind === 'order' && typeof soMfgBox === 'function') soMfgBox(page, doc, lines, open).catch(() => {});   // 0325: production orders for this order
   const on = (s, fn) => { const b = $(s, page); if (b) b.onclick = fn; };
   if ($('#ssend', page)) $('#ssend', page).onclick = () => sendDocDialog({ kind: kind === 'quote' ? 'quote' : 'order', title: tr(kind === 'quote' ? 'عرض سعر' : 'أمر بيع'), no: doc.no, party, total: n0(doc.total), due: kind === 'quote' ? doc.valid_until : null, printBtn: $('#sprint', page) });
   on('#sprint', () => { const w = document.createElement('div'); w.innerHTML = salesSheet({ kind, doc, lines, party, im: L.im }); printWith(w.firstElementChild, '@page{size:A4 portrait;margin:12mm}'); });

@@ -27,7 +27,8 @@ VIEWS['#/doa'] = async page => {
 VIEWS['#/myres'] = async page => {
   const rs = S.emp ? await db.get('gov_resolutions', { owner_emp: 'eq.' + S.emp, order: 'due.nullslast' }).catch(() => []) : [];
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('القرارات المكلّف بها'))}</h1><div class="muted">${esc(tr('قرارات المجلس أو اللجان المطلوب منك تنفيذها، حدّث حالتها هنا.'))}</div></div></div>
-    <div class="card">${tbl([{ t: 'القرار', h: r => `<span class="num">${esc(r.no)}</span> ${esc(r.text)}` }, { t: 'الموعد', h: r => fdate(r.due) }, { t: 'الحالة', h: grBadge }], rs, { onRow: true, empty: 'لا توجد قرارات مكلّف بها' })}</div>`;
+    <div class="card">${tbl([{ t: 'القرار', h: r => `<span class="num">${esc(r.no)}</span> ${esc(r.text)}` }, { t: 'الموعد', h: r => fdate(r.due) }, { t: 'الحالة', h: grBadge }], rs, { onRow: true, empty: 'لا توجد قرارات مكلّف بها' })}</div><div id="myinit"></div>`;
+  myInitCard($('#myinit', page));   // 0327: strategic initiatives I own, and my insider notice
   bindRows(page, rs, r => dlg(r.no, `<p>${esc(r.text)}</p><div class="fg">${field('الحالة', `<select name="st">${['open', 'in_progress', 'done'].map(k => opt(k, tr(GR_ST[k]), r.status)).join('')}</select>`)}
     ${field('ما تم', `<textarea name="fu" rows="3" maxlength="4000">${esc(r.followup || '')}</textarea>`, 'wide')}</div>`, async f => { await db.rpc('gov_resolution_progress', { p_id: r.id, p_status: f.st, p_followup: f.fu }); }));
 };
@@ -38,7 +39,7 @@ VIEWS['#/gov'] = async (page, arg, q) => {
   const tab = (q && q.get && q.get('t')) === 'risks' ? 'meetings' : (q && q.get && q.get('t')) || 'meetings';
   const [al, bodies, em] = await Promise.all([db.rpc('gov_alerts', { p_company: S.cid }), db.get('gov_bodies', { company_id: 'eq.' + S.cid, order: 'kind,name' }), employeesMap()]);
   const bn = id => (bodies.find(b => b.id === id) || {}).name || '—', act = Object.values(em).filter(e => !e.end_date);
-  const TABS = [['meetings', 'الاجتماعات والقرارات'], ['minutes', 'اعتماد المحاضر'], ['calendar', 'التقويم والمواثيق'], ['circular', 'التصويت والقرارات بالتمرير'], ['bodies', 'المجالس واللجان'], ['shares', 'المساهمون'], ['disclosures', 'الإفصاحات'], ['policies', 'السياسات'], ['evaluations', 'تقييم المجلس'], ['rpt', 'الأطراف ذات العلاقة'], ['doa', 'جدول الصلاحيات'], ['team', 'أمانة المجلس']];
+  const TABS = [['meetings', 'الاجتماعات والقرارات'], ['minutes', 'اعتماد المحاضر'], ['calendar', 'التقويم والمواثيق'], ['circular', 'التصويت والقرارات بالتمرير'], ['bodies', 'المجالس واللجان'], ['register', 'سجل الأعضاء والحضور'], ['remun', 'المكافآت والبدلات'], ['annual', 'التقرير السنوي'], ['shares', 'المساهمون'], ['insiders', 'المطلعون وفترات الحظر'], ['disclosures', 'الإفصاحات'], ['policies', 'السياسات'], ['evaluations', 'تقييم المجلس'], ['rpt', 'الأطراف ذات العلاقة'], ['doa', 'جدول الصلاحيات'], ['team', 'أمانة المجلس']];
   const alerts = [].concat(al.meetings.map(m => `${esc(tr('اجتماع'))} <b>${esc(m.body)}</b> <span class="num">${esc(atLocal(m.at).replace('T', ' '))}</span>${m.place ? ' · ' + esc(m.place) : ''}`),
     al.overdue.map(r => `${esc(tr('قرار متأخر'))} <span class="num">${esc(r.no)}</span>: ${esc(r.text)}${r.owner ? ' · ' + esc(r.owner) : ''} · <span class="num">${esc(r.due)}</span>`),
     al.terms_ending.map(b => `${esc(tr('تنتهي دورة'))} <b>${esc(b.name)}</b> <span class="num">${esc(b.term_to)}</span>`), al.minutes_missing ? [`${esc(tr('اجتماعات منعقدة بلا محضر'))}: <b class="num">${al.minutes_missing}</b>`] : [],
@@ -54,6 +55,7 @@ VIEWS['#/gov'] = async (page, arg, q) => {
   const box = $('#gvbody', page);
   if (tab === 'meeting') return govMeetingFile(box, bodies, q);   // 0307
   if (tab === 'shares') return sharesTab(box, q);
+  if (['register', 'remun', 'annual', 'insiders'].includes(tab)) return gov27Tab(tab, box);   // 0327
   const empSel = (n, v) => `<select name="${n}"><option value="">—</option>${act.map(e => opt(e.id, e.full_name + ' (' + e.emp_no + ')', v)).join('')}</select>`;
 
   if (tab === 'meetings') {
@@ -158,8 +160,8 @@ VIEWS['#/gov'] = async (page, arg, q) => {
       ${tbl([{ t: 'القرار', h: r => `<span class="num">${esc(r.no)}</span> ${esc(r.text)}<div class="small muted">${esc(bn(r.body_id))}${r.circular ? ' · ' + esc(tr('بالتمرير')) : ''}</div>` },
         { t: 'التصويت', h: r => r.vote_status === 'open' ? `<span class="badge wait">${esc(tr('مفتوح حتى'))} <span class="num">${esc(String(r.vote_ends).slice(0, 16).replace('T', ' '))}</span></span>`
           : r.vote_status === 'closed' ? `<span class="num">${esc(tr('موافق'))} ${r.votes_for || 0} · ${esc(tr('معارض'))} ${r.votes_against || 0} · ${esc(tr('ممتنع'))} ${r.votes_abstain || 0}</span> ${goutB(r)}` : '—' },
-        { t: '', h: r => (r.vote_status === 'open' ? `<button type="button" class="btn sm" data-gvc="${r.id}">${esc(tr('إغلاق التصويت'))}</button> ` : '') + `<button type="button" class="btn sm" data-gvw="${r.id}">${esc(tr('الأصوات والأسباب'))}</button>` }], rs, { empty: 'لا توجد قرارات بالتمرير' })}</div>`;
-    $('#gcn', box).onclick = form;
+        { t: '', h: r => (r.vote_status === 'open' ? `<button type="button" class="btn sm" data-gvc="${r.id}">${esc(tr('إغلاق التصويت'))}</button> <button type="button" class="btn sm" data-gvn="${r.id}">${esc(tr('إشعار كل عضو'))}</button> ` : '') + `<button type="button" class="btn sm" data-gvw="${r.id}">${esc(tr('الأصوات والأسباب'))}</button>` }], rs, { empty: 'لا توجد قرارات بالتمرير' })}</div>`;
+    $('#gcn', box).onclick = form; govNotifyBind(box);   // 0327
     const gvm = await db.get('gov_members', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => []); $$('[data-gvw]', box).forEach(b => b.onclick = () => govVotesDlg(rs.find(r => r.id === b.dataset.gvw), gvm));
     $$('[data-gvc]', box).forEach(b => b.onclick = () => busy(b, async () => { const x = await db.rpc('gov_vote_close', { p_res: b.dataset.gvc });
       toast(tr('أُغلق التصويت') + ': ' + tr('موافق') + ' ' + x.for + ' · ' + tr('معارض') + ' ' + x.against + ' · ' + tr('ممتنع') + ' ' + x.abstain + ' · ' + tr('لم يصوت') + ' ' + x.not_voted + ' · ' + tr(GOUT[x.passed ? 'approved' : 'rejected'])); route(); }));
