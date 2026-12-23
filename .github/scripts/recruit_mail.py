@@ -3,8 +3,10 @@ READ-ONLY: the mailbox is opened with EXAMINE (no flags change) and messages are
 moved, deleted or sent. Only attachments that are CVs (PDF, Word, picture, up to 3 MB) are taken; each one goes to
 mail_application_add, which makes a candidate (subject names an open opening) or an inbox line for HR. Every message looked at is
 remembered (recruit_mail_seen) so it is fetched once. The Actions log is public: it prints counts only, never an address or a name.
+Microsoft 365 / Outlook (0337): no app passwords there, so the company links the mailbox with Microsoft sign-in (server function
+«msmail»); each run trades the kept refresh token for a short-lived one at Microsoft and signs in with XOAUTH2, same read-only reading.
 Tests: python3 .github/scripts/recruit_mail_test.py (a fake mail server, the real parsing)."""
-import base64, email, imaplib, json, os, re, socket, ssl, subprocess, sys
+import base64, email, imaplib, json, os, re, socket, ssl, subprocess, sys, urllib.error, urllib.parse, urllib.request
 from datetime import date, datetime, timedelta, timezone
 from email.header import decode_header, make_header
 from email.utils import parseaddr, parsedate_to_datetime
@@ -14,6 +16,9 @@ CV_MIME = {'pdf': 'application/pdf', 'doc': 'application/msword', 'docx': 'appli
 MAX_FILE = 3 * 1048576          # the same limit as a CV uploaded in the app
 MAX_MSG = 20 * 1048576          # a bigger message is skipped without being fetched
 PER_RUN = 40                    # messages per mailbox per run (the next run continues)
+
+MS_TOKEN = 'https://login.microsoftonline.com/organizations/oauth2/v2.0/token'
+MS_SCOPE = 'offline_access https://outlook.office.com/IMAP.AccessAsUser.All'
 
 class DbError(Exception): pass   # carries no command and no output: the database URL is in the command, and the log is public
 
@@ -68,13 +73,32 @@ def import_message(company, key, raw):
         res.append(psql(None, q))   # through stdin: a CV is too long for a command-line argument
     return res
 
-def check(box, imap=None):
+def xoauth2(user, token):   # the IMAP XOAUTH2 initial answer (RFC 7628 style, as Microsoft documents it)
+    return ('user=%s\x01auth=Bearer %s\x01\x01' % (user, token)).encode()
+
+def _post(url, data):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, data=data, headers={'Content-Type': 'application/x-www-form-urlencoded'}), timeout=30) as r: return json.loads(r.read().decode())
+    except urllib.error.HTTPError: return {}   # 400 invalid_grant: the link was revoked or expired; reported as «auth»
+
+def ms_access(box, post=None):
+    """a short-lived token from the kept refresh token; Microsoft answers with a new refresh token, kept for the next run"""
+    j = (post or _post)(MS_TOKEN, urllib.parse.urlencode({'client_id': box['client_id'], 'grant_type': 'refresh_token', 'refresh_token': box['refresh'], 'scope': MS_SCOPE}).encode())
+    if j.get('refresh_token') and j['refresh_token'] != box['refresh']:
+        psql(None, "select public.recruit_mailbox_ms_token(%s, %s);" % (lit(box['company_id']), lit(j['refresh_token'])))   # through stdin, never on a command line
+    return j.get('access_token')
+
+def check(box, imap=None, post=None):
     """one company's mailbox: returns (status, number of CVs taken)"""
     seen = set(json.loads(psql("select coalesce(json_agg(k), '[]') from public.recruit_mail_seen where company_id = %s" % lit(box['company_id']))))
     taken = 0
     try:
         M = imap or imaplib.IMAP4_SSL(box['host'], box['port'], ssl_context=ssl.create_default_context(), timeout=40)
-        M.login(box['username'], box['secret'])
+        if box.get('client_id'):   # Microsoft 365 (0337)
+            tok = ms_access(box, post)
+            if not tok: return 'auth', taken
+            M.authenticate('XOAUTH2', lambda _: xoauth2(box['username'], tok))
+        else: M.login(box['username'], box['secret'])
         M.select('INBOX', readonly=True)                       # EXAMINE: read-only
         since = datetime.strptime(box['since'], '%Y-%m-%d').strftime('%d-%b-%Y')
         typ, data = M.uid('search', None, 'SINCE', since)
@@ -106,6 +130,8 @@ def check(box, imap=None):
 def main():
     try: boxes = json.loads(psql("select coalesce(json_agg(x), '[]') from public.recruit_mailboxes_due() x"))
     except DbError: print('recruitment mail: not available yet (database not updated)'); return   # e.g. the minutes before migration 0178 is applied
+    try: boxes += json.loads(psql("select coalesce(json_agg(x), '[]') from public.recruit_mailboxes_ms_due() x"))   # 0337: Microsoft 365 mailboxes
+    except DbError: pass
     tot, bad = 0, 0
     for box in boxes:
         try:

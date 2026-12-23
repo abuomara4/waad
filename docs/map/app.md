@@ -20,6 +20,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/att` | attendance.js |
 | `#/attdevices` | payx.js |
 | `#/attendance` | attendance.js |
+| `#/attfaces` | hrnew_f1.js |
 | `#/attreport` | hrnew_a.js |
 | `#/attreview` | hrgap2.js |
 | `#/audit` | extras7.js |
@@ -168,6 +169,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/hrreports` | talent.js |
 | `#/hrstart` | hrnew_c.js |
 | `#/hse` | hrnew_b.js |
+| `#/iaudit` | grc.js |
 | `#/icinbox` | salesv.js |
 | `#/ideas` | renewal.js |
 | `#/idp` | hrx.js |
@@ -274,6 +276,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/parties` | finance.js |
 | `#/paybudget` | payx.js |
 | `#/payequity` | extras3.js |
+| `#/paygroups` | hrnew_f1.js |
 | `#/payments` | finance.js |
 | `#/payroll` | hr.js |
 | `#/payrun` | extras2.js |
@@ -420,6 +423,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/users` | hr.js |
 | `#/v` | admin30.js |
 | `#/variants` | salesplus.js |
+| `#/vehicles` | archive.js |
 | `#/vendorrec` | fingaps.js |
 | `#/visitors` | office.js |
 | `#/warehouses` | inventory.js |
@@ -465,6 +469,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **demo.js**: demoApi, demoFilter, demoKey, demoStart
 - **docgen.js**: dgSanitize, dgTxt, docCapture, docShareCreate, docShareHtml, docShareToken, docShareUrl, docShareView, docSheet, docxBlob, exportMenu, msgTemplate, pdfBlob, pdfCss, pdfPages, pdfSave, printLabel, tableRows, tablesCsv
 - **docs.js**: activeEmps, attachFiles, bulkImport, clearanceCard, custodyCard, daysTxt, docName, docTypeOf, docWaMsg, docsEmployee, fileBox, filePick, fitA4, hijriToG, impDate, importContractsDialog, importDocsDialog, letterDialog, lettersOf, lettersSection, lvlBadge, mapHeadersBy, myDocsHtml, myLettersHtml, noticeTxt, payAndRequestsSection, readSheetFile, salaryFileDialog, updateEmployeesDialog, yesNo
+- **dpa_text.js**: dpaPrint
 - **engage.js**: annHome, annMailBatches, annMailUrl, annSend, annWaText, candidateMessage, candidateText, careersLinkDialog, careersToken, careersView, expenseInfo, feedbackAsk, feedbackBox, feedbackMine
 - **export_lib.js**: anSave, crc32, expB64, expPick, expSafe, exportZip, tablesXlsx, xlsxBook, zipStore
 - **extras.js**: bulkApprove, dunDialog, dunText, listPriceFor, plApply, swapBadge, swapShift, swapsBox
@@ -491,9 +496,10 @@ Screen routes → file. Search a name here, then open only that file.
 - **gov.js**: atLocal, boardReportHtml, boardReportsCard, doaTable, govDocLink, govEvalForm, govFile, govMemberLink, govSave, govTeam, gpPublicView, gpToken, grBadge
 - **gov27.js**: g27pct, g27url, g27wa, gov27Annual, gov27Insiders, gov27Notifs, gov27Remun, gov27Tab, govIndepDlg, govNotifyBind, govNotifyDlg, govShareCall, myInitCard, on27, remunRunDlg, stratW
 - **gov7.js**: areaLog, boardInvites, cvJpeg, discPublicView, discTable, discToken, docPages, dt16, goutB, govDiscCard, govMeetingFile, govMemberFile, govVotesDlg, govW, gpBytes, legalW, linkShow, memberDocs, memberDocsBind, minutesFinal, minutesHtml, minutesSign, minutesVersion, packBuild, roGate, sharesTab, voteAsk, wmDraw, wmText
-- **grc.js**: RISK_ALL, bdg, boardMinutesCard, effB, govCalendarTab, govMinutesTab, gpMinutes, grcAC, grcAny, grcBtn, grcCard, grcCaseDlg, grcEvidenceGet, grcFile, grcForm, grcIn, grcIs, grcNotifs, grcVal, lab, minutesBind, polForMe, polWriter, policyAckDo, policyDraftsDlg, policyExceptionForm, policyExceptionsDlg, policyHistoryDlg, policySettingsDlg, speakupToken, speakupView, uName, wbClean
+- **grc.js**: RISK_ALL, bdg, boardMinutesCard, effB, govCalendarTab, govMinutesTab, gpMinutes, grcAC, grcAny, grcBtn, grcCard, grcCaseDlg, grcEvidenceGet, grcFile, grcForm, grcIn, grcIs, grcNotifs, grcVal, grcView, lab, minutesBind, polForMe, polWriter, policyAckDo, policyDraftsDlg, policyExceptionForm, policyExceptionsDlg, policyHistoryDlg, policySettingsDlg, speakupToken, speakupView, uName, wbClean
 - **grc7.js**: KPI_SRC, auB, auditIssue, auditReportHtml, auditTime, capaTicket, committeeReport, crFigures, drawsCard, gov7Notifs, gov7Settings, kriHistory, lineChart7, myGrc7, obImport, obTemplates, on7, policyDocDlg, riskExtras, riskRow7, sampleDlg, sampleSize7, try7, vqPublicView, vqReview, vqSend, vqToken
 - **grc8.js**: b64Save, bscMap, c23Notifs, dxUsage, myGrc8, qmsReviewTab, scoreB, stratHtml, stratReviews, vqFiles8, vqFilesReview8
+- **grc9.js**: gpOtpBar, gpOtpDlg, gpSessKey, gpTk, grc9Team, planRevise, pushTestBind, pushTestBtn, qTeamTab, wbxCard
 - **guide.js**: guideImg, guideLink, guidePrint, guideSections, guideWelcome, quizCard, quizDone, quizForm, quizResults
 - **help.js**: helpModal, setupSteps
 - **help_lib.js**: hT, helpFor
@@ -501,6 +507,8 @@ Screen routes → file. Search a name here, then open only that file.
 - **hr.js**: INVITABLE, LEAVE_TYPES, accessDialog, apiCard, apprTabs, approvalsTrack, bankFile, bankGuess, bindSick, budgetBox, createStaffLogin, credentialsBox, delegDialog, departmentsDlg, empChanges, empJobs, employeeForm, estabs, exportCompany, fileTplBlob, fileTplBox, fileTplDownload, gosiReport, ibanOk, inviteBox, jobOf, leaveLbl, lineDed, lineOther, moveBox, moveRequest, newRequest, nidOk, nitBand, nitNeed, nitPct, nitPool, nitRule, nitTabs, nitW, payCell, paySteps, payrollPrint, payrollRun, payslip, prRow, pwNotifs, requestDetail, resetStaffPassword, rolesOf, sickBox, sickText, staffPwBanner, tempPassword, waBtn, waPhone, waUrl, wpsFile, zatcaCard, zatcaUnits
 - **hr3.js**: bindTripOpts, crsCan, crsTake, gridNotifs, hrPayView, rvDetail, rvManager, srvBadge, tripOptsBox
 - **hrcalc.js**: HRC
+- **hrf1.js**: MS_BACK, hrf1Nav, hrf1Notifs, msMailCfg, msMailFinish, msMailStart, msRedirect
+- **hrf1pure.js**: HF1
 - **hrgap2.js**: h2Act, h2B, h2Btn, h2Checks, h2Date, h2Do, h2Emp, h2Get, h2Head, h2InfGuess, h2Kpi, h2No, h2On, h2Sel
 - **hrna.js**: attDevFlags, attDevReport, hrnaNav
 - **hrnapure.js**: HNA
@@ -510,9 +518,11 @@ Screen routes → file. Search a name here, then open only that file.
 - **hrnew_a.js**: hnaB, hnaBar, hnaBtn, hnaExport, hnaGross, hnaHead, hnaKpi, hnaMins, hnaNo, hnaNum, hnaOn, hnaPct, hnaPlan, hnaSlip
 - **hrnew_b.js**: gaDocs, gaDocsOf, gaLists, gaOpen, gaStepBox, gaTxn, hnbArea, hnbBdg, hnbBtn, hnbChecks, hnbChecksBind, hnbCourse, hnbCourseMe, hnbDate, hnbEmpSel, hnbEmps, hnbExport, hnbHead, hnbHse, hnbHseHead, hnbInsp, hnbKpi, hnbNm, hnbNo, hnbNum, hnbOn, hnbPicked, hnbSchedule, hnbSt, hnbVestTxt, hseBand
 - **hrnew_c.js**: hncAll, hncBtn, hncHead, hncInspForm, hncInspView, hncKpi, hncLists, hncLvl, hncNm, hncNo, hncOn, hncPrint, hncSafe, hncScope, hncShrink
+- **hrnew_f1.js**: hf1Can, hf1Head, hf1Kpi, hf1No
 - **hrpay.js**: hrlToken, hrlView, hrxIcs, hrxLink, hrxNav, payxNav
 - **hrplus.js**: addDaysU, barChart, bulkRaiseDialog, bullet, donut, kfmt, leaveStatementCard, pendingPolicies, policyForm, weekStart
 - **hrx.js**: hxActBox, hxActive, hxB, hxBonus, hxBtn, hxCal, hxDate, hxDepts, hxDo, hxEmp, hxEmpSel, hxGet, hxHead, hxKpi, hxNo, hxNum, hxOfferBox, hxOn, hxPick, hxPipBox, hxPlanBox, hxSelf, hxShare, hxTabs, hxYear
+- **ics.js**: ICS, icsSave
 - **inventory.js**: blindCount, bomCost, countView, invSheet, itemImport, itemUnits, itemsAll, moOps, roWhy, stockLevels, trForm, trView, whField, whList, whMap, whName
 - **it.js**: itCatalogOrder, itDT, itKbList, itKbOpen, itPriBadge, itSel, itSla, itStBadge, itStars, itTeam, itTicketForm, itTicketView
 - **it_more.js**: itAccessTab, itAssetForm, itAssetView, itCard, itChangesTab, itCol, itCsv, itDate, itDev, itEdit, itFilesBox, itFld, itHistory, itImport, itLocal, itNotifs, itReceivePo, itSoftwareTab, itTeamTab, itVals, phishNotifs, sodCard
@@ -544,6 +554,8 @@ Screen routes → file. Search a name here, then open only that file.
 - **pl22pure.js**: LGF, PLB, PLC
 - **plat_a.js**: blockPptx, exportGate, exportMark, notifFilter, notifPrefsLoad, platNotifs, privGet, reqAsksBind, saDate, saTs, sensForm
 - **plata_pure.js**: notifCatOf, sensMask, siemText
+- **platf3.js**: f3ApprFocus, f3Designer, f3JobsCard, f3LockCard, f3SlaCard, printHeadLayout, whLog
+- **platf3pure.js**: layoutClean, layoutMove, layoutMoveTo, layoutSides, whWait
 - **platform.js**: MONTH0, adminAuthView, adminExport, adminExportFiles, adminExportJsonFiles, adminMfaView, annForm, annState, approveForm, bindCopy, bindOwnerPw, bindPurge, bindQuick, cannedList, capBind, capNote, contractForm, contractsCard, countBy, countCard, credsBox, dayAgo, daysLeft, deletionsLog, exportsLog, gmailTo, localPhone, mailBtns, modChecks, money0, notAdminView, opwCard, pStorage, pTempPw, pbars, pcEnding, pcEndingNote, pcFields, pcSave, pcan, pct, phoneBtns, pickMods, pkpi, planForm, platPayForm, platformView, printReceipt, purgeCard, quickAct, quickBtns, siteDefaults, subEnd, subForm, subState, tempPw, ticketForm, trUsageCard, waTo
 - **platpure.js**: PP
 - **pmo.js**: pmoB, pmoName, pmoNavEmp, pmoNotifs, pmoProgram, pmoProgramForm, pmoPrograms, pmoRank, pmoRollRows, pmoSet, pmoSettings, pmoTabs, pmoTxt, pmoUid, prjBaselineTab, prjCharterTab, prjGatesTab, prjIssuesTab, prjStatusTab, prjTabN, prjTabsN, prqFeas, prqForm, prqList, prqOpen, psrForm, psrOpen, shQuad

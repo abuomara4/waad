@@ -87,7 +87,7 @@ jobs:
         with: { deno-version: v2.x }
       - name: ZATCA e-invoice tests (XML, hash, signature, QR)
         id: zatca
-        run: deno test --allow-read supabase/functions/_shared/ && deno check supabase/functions/zatca/index.ts supabase/functions/pay/index.ts supabase/functions/translate/index.ts supabase/functions/lawfirm/index.ts .github/scripts/zatca_retry.ts
+        run: deno test --allow-read supabase/functions/_shared/ && deno check supabase/functions/zatca/index.ts supabase/functions/pay/index.ts supabase/functions/translate/index.ts supabase/functions/lawfirm/index.ts supabase/functions/msmail/index.ts .github/scripts/zatca_retry.ts
       - name: Every Arabic text has an English translation
         id: i18n
         run: python3 app/i18n/extract.py 2> i18n.log; cat i18n.log; grep -q ' 0 missing' i18n.log
@@ -104,7 +104,7 @@ jobs:
           # every inline script of the pages (the system page is two parts since 2026-12-19: core.js first, then the rest)
           python3 -c "import re;[open('/tmp/%s.%d.js'%(f,i),'w').write(x) for f in ['waad-app.html','waad-admin.html','waad-demo.html'] for i,x in enumerate(re.findall(r'<script>(.*?)</script>',open('app/'+f,encoding='utf-8').read(),flags=re.S))]"
           for f in /tmp/waad-*.html.*.js app/chunks/*.js; do node --check "$f" || exit 1; done
-          node app/tests/words_test.js && node app/tests/qrread_test.js && node app/tests/whatif_test.js && node app/tests/cvmatch_test.js && node app/tests/cpm_test.js && node app/tests/projpure_test.js && node app/tests/pl22pure_test.js && node app/tests/pmopure_test.js && node app/tests/sitework_test.js && node app/tests/salespure_test.js && node app/tests/salesnpure_test.js && node app/tests/salesb_test.js && node app/tests/supplypure_test.js && node app/tests/legaldiff_test.js && node app/tests/reports_test.js && node app/tests/fingap_test.js && node app/tests/gov7_test.js && node app/tests/barread_test.js && node app/tests/hrna_test.js && node app/tests/hrnb_test.js && node app/tests/rptn_test.js && node app/tests/finnew_test.js && node app/tests/admr_test.js && node app/tests/admin30pure_test.js && python3 .github/scripts/recruit_mail_test.py && python3 .github/scripts/support_mail_test.py && python3 .github/scripts/webhook_send_test.py && node app/tests/pptx_test.js && node app/tests/plata_test.js
+          node app/tests/words_test.js && node app/tests/qrread_test.js && node app/tests/whatif_test.js && node app/tests/cvmatch_test.js && node app/tests/cpm_test.js && node app/tests/projpure_test.js && node app/tests/pl22pure_test.js && node app/tests/pmopure_test.js && node app/tests/sitework_test.js && node app/tests/salespure_test.js && node app/tests/salesnpure_test.js && node app/tests/salesb_test.js && node app/tests/supplypure_test.js && node app/tests/legaldiff_test.js && node app/tests/reports_test.js && node app/tests/fingap_test.js && node app/tests/gov7_test.js && node app/tests/barread_test.js && node app/tests/hrna_test.js && node app/tests/hrf1_test.js && node app/tests/hrnb_test.js && node app/tests/rptn_test.js && node app/tests/finnew_test.js && node app/tests/admr_test.js && node app/tests/admin30pure_test.js && python3 .github/scripts/recruit_mail_test.py && python3 .github/scripts/support_mail_test.py && python3 .github/scripts/webhook_send_test.py && node app/tests/pptx_test.js && node app/tests/plata_test.js && node app/tests/ics_test.js && node app/tests/platf3_test.js
           python3 tools/go_live_test.py   # config/site.json + the one-command move to the own domain, in temporary copies
       - name: Browser tests
         id: browser
@@ -252,7 +252,9 @@ jobs:
           # «lawfirm» (0273): the website's law-firm application behind Cloudflare Turnstile; visitors have no login, so no gateway JWT check:
           # it verifies the Turnstile token itself (secret TURNSTILE_SECRET, set by the owner in Supabase) and refuses everything without it
           for i in 1 2 3; do npx -y supabase@2.39.2 functions deploy lawfirm --project-ref "$REF" --use-api --no-verify-jwt && { okl=1; break; }; echo "retry $i"; sleep 15; done
-          for f in okz:zatca okf:files okp:pay okt:translate okl:lawfirm; do v=${f%%:*}; [ "${!v:-0}" = 1 ] || { echo "::error::server function ${f#*:} not deployed"; bad=1; }; done
+          # «msmail» (0337): links a company's Microsoft 365 recruitment mailbox through Microsoft sign-in; the gateway checks the login
+          for i in 1 2 3; do npx -y supabase@2.39.2 functions deploy msmail --project-ref "$REF" --use-api && { okm=1; break; }; echo "retry $i"; sleep 15; done
+          for f in okz:zatca okf:files okp:pay okt:translate okl:lawfirm okm:msmail; do v=${f%%:*}; [ "${!v:-0}" = 1 ] || { echo "::error::server function ${f#*:} not deployed"; bad=1; }; done
           [ -z "${bad:-}" ] || exit 1
           echo "result=passed" >> "$GITHUB_OUTPUT"
       # the app, admin and demo pages and their parts exactly as tested (not rebuilt), checked against the test job's fingerprint

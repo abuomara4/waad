@@ -41,6 +41,11 @@ VIEWS['#/reviews'] = async (page, arg) => {
   if (team.length) bindRows(tbls[i++], team, r => reviewForm(r, em, cyc[r.cycle_id]));
   if (S.emp) bindRows(tbls[i++], mine, r => reviewView(r, em, cyc[r.cycle_id], { ack: !r.ack_at }));
   if (hr) bindRows(tbls[i++], cycles, c => location.hash = '#/reviews/' + c.id);
+  // 0337: an upper manager reads the submitted and approved reviews of his whole tree (the reviewer is the direct manager)
+  const wider = !hr && S.emp ? revs.filter(r => r.reviewer_id !== S.emp && r.employee_id !== S.emp && r.status !== 'draft' && cyc[r.cycle_id]) : [];
+  if (wider.length) { const c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = `<h2 style="margin-top:0">${esc(tr('تقييمات الفرق تحت مشرفيك'))}</h2>${tbl([{ t: 'الموظف', h: r => nm(r.employee_id) }, { t: 'المقيّم', h: r => nm(r.reviewer_id) }, { t: 'الدورة', h: r => esc(cyc[r.cycle_id].name) }, { t: 'الحالة', h: r => rvBadge(r.status) }, { t: 'النتيجة', h: r => ratingTxt(r.overall) }], wider, { onRow: true })}<p class="muted small">${esc(tr('للاطلاع فقط: يقيّم المدير المباشر وتعتمد الموارد البشرية.'))}</p>`;
+    page.appendChild(c); bindRows(c, wider, r => reviewView(r, em, cyc[r.cycle_id], {})); }
   if ($('#nc', page)) $('#nc', page).onclick = () => { const y = new Date().getFullYear();
     modal('دورة تقييم جديدة', `<div class="fg">${field('اسم الدورة', inp('n', 'تقييم الأداء ' + y))}${enF('ne', 'Performance review ' + y)}${field('من', `<input type="date" name="s" value="${y}-01-01">`)}${field('إلى', `<input type="date" name="e" value="${y}-12-31">`)}</div><p class="muted small">يُنشأ تقييم لكل موظف على رأس العمل، ويكون المقيّم مديره المباشر. من ليس له مدير مباشر تقيّمه الموارد البشرية.</p>`, {
       ok: 'بدء الدورة', onOk: async f => { const id = await db.rpc('start_review_cycle', { p_company: S.cid, p_name: f.n, p_start: f.s, p_end: f.e }); if ((f.ne || '').trim()) await db.rpc('review_cycle_set_name_en', { p_id: id, p_name_en: f.ne }); location.hash = '#/reviews/' + id; } }); };

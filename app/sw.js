@@ -1,7 +1,7 @@
 // Waad service worker — makes the system installable and fast on repeat visits.
 // It ONLY ever touches same-origin static assets and the app shell. It never caches API
 // calls (Supabase is cross-origin in production; and we also skip /rest, /auth, /mock).
-const V = 'waad-v7';
+const V = 'waad-v8';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './icon-180.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 // the parts (chunks/<name>-<hash>.js) of builds no longer in use are deleted: a build's page names its own in WAAD_CHUNKS, so every
@@ -49,11 +49,15 @@ self.addEventListener('fetch', e => {
 // notifications sent by the notify job (0106): show them, and open the right page when tapped
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: 'وعد', body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'وعد', { body: d.body || '', tag: d.tag, icon: './icon-192.png', badge: './icon-192.png', dir: 'rtl', lang: 'ar', data: { url: d.url || '#/home' } }));
+  // 0339: a financial document waiting for approval gets an «اعتماد» button: it opens the document with the approve button ready
+  // (the decision itself is taken inside Waad, signed in, so two-step verification and the company's rules still apply)
+  const appr = /^#\/docappr\?appr=/.test(d.url || '');
+  e.waitUntil(self.registration.showNotification(d.title || 'وعد', { body: d.body || '', tag: d.tag, icon: './icon-192.png', badge: './icon-192.png', dir: 'rtl', lang: 'ar', data: { url: d.url || '#/home' },
+    actions: appr ? [{ action: 'ok', title: 'اعتماد' }, { action: 'open', title: 'عرض' }] : [] }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = new URL('./' + ((e.notification.data && e.notification.data.url) || ''), self.registration.scope).href;
+  const u0 = (e.notification.data && e.notification.data.url) || '', url = new URL('./' + u0 + (e.action === 'ok' && /^#\/docappr\?appr=/.test(u0) ? '&do=ok' : ''), self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
     for (const c of cs) if (c.url.startsWith(self.registration.scope)) { c.navigate(url).catch(() => {}); return c.focus(); }
     return self.clients.openWindow(url);

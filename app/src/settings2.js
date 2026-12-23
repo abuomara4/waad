@@ -40,7 +40,7 @@ function secCard(el) {
       ${field('عدد كلمات المرور السابقة الممنوع تكرارها', inp('hist', co.pw_history || 0, 'type="number" min="0" max="24"'))}
       <label class="row small wide" style="gap:6px"><input type="checkbox" name="cx" style="width:auto" ${co.pw_complex ? 'checked' : ''}> ${esc(tr('تتطلب حرفا كبيرا وصغيرا ورقما ورمزا'))}</label>
       <div class="wide"><button class="btn pri sm">${esc(tr('حفظ السياسة'))}</button></div></form>
-    <p class="muted small">${esc(tr('تُطبّق عند اختيار كلمة مرور جديدة أو تغييرها لكل مستخدمي منشأتك. كلمات المرور الشائعة جدا مرفوضة دائما. قفل الحساب بعد محاولات فاشلة تتولاه خدمة الدخول بحدود ثابتة، ولا يُضبط من هنا.'))}</p>
+    <p class="muted small">${esc(tr('تُطبّق عند اختيار كلمة مرور جديدة أو تغييرها لكل مستخدمي منشأتك. كلمات المرور المسربة والشائعة، وما يحتوي اسم البريد أو اسم المنشأة، مرفوضة دائما (قائمة داخل وعد، لا تُرسل كلمة المرور لأي جهة).'))}</p>
     <h3 style="margin:14px 0 6px">${esc(tr('نطاقات بريد الإدارة'))}</h3>
     <p class="muted small" style="margin-top:0">${esc(tr('إذا حددت نطاق بريد منشأتك (مثل company.com.sa) فلن يعمل أي حساب إداري ببريد خارجه، ولو دخل بحساب قوقل أو مايكروسوفت شخصي. دخول الموظفين برقمهم الوظيفي والمالك غير متأثرين.'))}</p>
     <div class="row" style="gap:8px;align-items:flex-start;flex-wrap:wrap"><textarea id="adom" rows="3" dir="ltr" style="flex:1;min-width:220px" placeholder="company.com.sa">${esc(ds)}</textarea><button type="button" class="btn sm" id="adoms">${esc(tr('حفظ النطاقات'))}</button></div>
@@ -72,7 +72,7 @@ async function msgCard(el) {
     ${tbl([{ t: 'المستند', h: r => esc(tr(MSG_TYPES[r.doc_type] || r.doc_type)) }, { t: 'اللغة', h: r => r.lang === 'en' ? 'English' : 'العربية' }, { t: 'النص', h: r => `<span class="small" data-nt>${esc(String(r.body).slice(0, 90))}</span>` }], rows, { empty: 'لا توجد قوالب: يُستخدم النص الافتراضي', onRow: true })}
     <button type="button" class="btn sm" id="mtn" style="margin-top:8px">${esc(tr('+ قالب'))}</button>`;
   $('#ppf', el).onsubmit = async ev => { ev.preventDefault(); const f = formData(ev.target);
-    try { const r = await db.rpc('print_prefs_set', { p_company: S.cid, p_prefs: { color: f.color, logo: f.logo, paper: f.paper, label: f.label, footer: f.footer, ids: !!f.ids, hijri: !!f.hijri, wm: !!f.wm } });
+    try { const r = await db.rpc('print_prefs_set', { p_company: S.cid, p_prefs: { color: f.color, logo: f.logo, paper: f.paper, label: f.label, footer: f.footer, ids: !!f.ids, hijri: !!f.hijri, wm: !!f.wm, layout: (S.company.print_prefs || {}).layout, align: (S.company.print_prefs || {}).align } });   // 0339: keep the letterhead designer's order
       S.company.print_prefs = r || {}; toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } };
   const form = r => { const v = r || { doc_type: 'invoice', lang: LANG === 'en' ? 'en' : 'ar', subject: '', body: '' };
     const d = modal(tr(r ? 'تعديل قالب' : 'قالب جديد'), `<div class="fg">${field('المستند', `<select name="dt" ${r ? 'disabled' : ''}>${Object.entries(MSG_TYPES).map(([k, t]) => opt(k, tr(t), v.doc_type)).join('')}</select>`)}

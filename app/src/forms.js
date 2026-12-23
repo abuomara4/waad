@@ -27,7 +27,7 @@ VIEWS['#/forms'] = async (page, arg, q) => {
   const qd = q && q.get('d'), cur = depts.includes(qd) ? qd : depts.includes(LS.get('waad.formdept')) ? LS.get('waad.formdept') : depts[0];
   const [mine, log] = await Promise.all([db.get('form_templates', { company_id: 'eq.' + S.cid, order: 'created_at' }).catch(() => []),
     db.get('form_issues', { company_id: 'eq.' + S.cid, order: 'issued_at.desc', limit: 30 }).catch(() => [])]);
-  // «زائدة» 2026-12-22: once the company keeps its personal-data register in «الحوكمة والمخاطر والالتزام» (pdpl_ropa), the paper register
+  // «زائدة» 2026-12-22: once the company keeps its personal-data register in «المخاطر والالتزام» (pdpl_ropa), the paper register
   // and requests forms would only repeat it: they step aside and a note points to the live records
   const pdplLive = cur === 'gov' && (await db.get('pdpl_ropa', { company_id: 'eq.' + S.cid, select: 'id', limit: 1 }).catch(() => [])).length > 0;
   const list = [...FORM_LIB.filter(x => x.dept === cur && !(pdplLive && ['pdpl_register', 'pdpl_requests'].includes(x.k))).map(libAsTpl), ...mine.filter(r => r.dept === cur).map(dbAsTpl)];

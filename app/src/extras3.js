@@ -184,10 +184,10 @@ async function reportRun(page, d) {
 const WH_EV = { 'invoice.posted': 'ترحيل فاتورة مبيعات', 'bill.posted': 'ترحيل فاتورة مشتريات', 'payment.recorded': 'تسجيل سند قبض أو صرف', 'employee.created': 'إضافة موظف', 'request.approved': 'اعتماد طلب موظف' };
 async function webhooksCard(el) {
   const ws = await db.rpc('webhook_list', { p_company: S.cid });
-  el.innerHTML = `<h2>${esc(tr('إشعارات الأنظمة الأخرى (Webhooks)'))}</h2><p class="muted small">${esc(tr('يرسل وعد إلى رابطك رسالة JSON عند كل حدث تختاره، خلال 10 دقائق من وقوعه، موقّعة بمفتاح سري لتتحقق أنها من وعد: الترويسة X-Waad-Signature = HMAC-SHA256 للطابع الزمني (X-Waad-Timestamp) ثم نقطة ثم نص الرسالة.'))}</p>
+  el.innerHTML = `<h2>${esc(tr('إشعارات الأنظمة الأخرى (Webhooks)'))}</h2><p class="muted small">${esc(tr('يرسل وعد إلى رابطك رسالة JSON عند كل حدث تختاره، خلال دقائق من وقوعه، موقّعة بمفتاح سري لتتحقق أنها من وعد: الترويسة X-Waad-Signature = HMAC-SHA256 للطابع الزمني (X-Waad-Timestamp) ثم نقطة ثم نص الرسالة. إذا لم يرد نظامك تُعاد المحاولة حتى 6 مرات بفواصل تزيد.'))}</p>
     ${ws.length ? tbl([{ t: 'الرابط', h: w => `<span dir="ltr" class="small">${esc(w.url)}</span>${w.note ? `<div class="small muted">${esc(w.note)}</div>` : ''}` }, { t: 'الأحداث', h: w => w.events.map(e => esc(tr(WH_EV[e] || e))).join('، ') },
       { t: 'آخر رد', h: w => w.last_status ? `<span class="badge ${w.last_status < 300 ? 'ok' : 'bad'} num">${w.last_status}</span> ${w.pending ? `<span class="small muted">${esc(tr('بالانتظار'))} <span class="num">${w.pending}</span></span>` : ''}` : (w.pending ? `<span class="small muted">${esc(tr('بالانتظار'))} <span class="num">${w.pending}</span></span>` : '—') },
-      { t: '', h: w => `<button class="btn sm" data-wht="${w.id}" data-on="${w.active ? 0 : 1}">${esc(tr(w.active ? 'إيقاف' : 'تشغيل'))}</button> <button class="btn sm danger" data-whd="${w.id}">×</button>` }], ws, {}) : ''}
+      { t: '', h: w => `<button type="button" class="btn sm" data-whl="${w.id}">${esc(tr('السجل'))}</button> <button class="btn sm" data-wht="${w.id}" data-on="${w.active ? 0 : 1}">${esc(tr(w.active ? 'إيقاف' : 'تشغيل'))}</button> <button class="btn sm danger" data-whd="${w.id}">×</button>` }], ws, {}) : ''}
     <button type="button" class="btn sm pri" id="whn">+ ${esc(tr('رابط جديد'))}</button>`;
   $('#whn', el).onclick = () => modal(tr('رابط إشعارات جديد'), `<div class="fg">${field('الرابط (https)', inp('u', '', 'dir="ltr" placeholder="https://"'), 'wide')}${field('ملاحظة', inp('n', ''), 'wide')}
       <div class="wide">${Object.entries(WH_EV).map(([k, t]) => `<label class="row small" style="gap:6px"><input type="checkbox" data-we="${k}" style="width:auto" checked> ${esc(tr(t))} <span class="muted num" dir="ltr">${k}</span></label>`).join('')}</div></div>
@@ -195,6 +195,7 @@ async function webhooksCard(el) {
     { onOk: async (f, dlg) => { const ev = $$('[data-we]:checked', dlg).map(x => x.dataset.we); const r = await db.rpc('webhook_save', { p_company: S.cid, p_url: (f.u || '').trim(), p_events: ev, p_note: f.n || '' });
       setTimeout(() => { modal(tr('المفتاح السري'), `<p class="small">${esc(tr('انسخه الآن: لن يظهر مرة أخرى. احفظه في النظام المستقبِل للتحقق من التوقيع.'))}</p><input readonly dir="ltr" value="${esc(r.secret)}" onclick="this.select()">`, {});
         $('#dlg').addEventListener('close', () => webhooksCard(el), { once: true }); }, 50); } });
+  $$('[data-whl]', el).forEach(b => b.onclick = () => typeof whLog === 'function' && whLog(ws.find(w => w.id === b.dataset.whl), () => webhooksCard(el)).catch(e => toast(e.message)));   // 0339: deliveries, resend, test
   $$('[data-wht]', el).forEach(b => b.onclick = async () => { await db.rpc('webhook_toggle', { p_id: b.dataset.wht, p_active: b.dataset.on === '1', p_delete: false }); webhooksCard(el); });
   $$('[data-whd]', el).forEach(b => b.onclick = async () => { if (!await confirmBox(tr('حذف الرابط'), tr('تتوقف الإشعارات إليه.'), tr('حذف'))) return; await db.rpc('webhook_toggle', { p_id: b.dataset.whd, p_active: false, p_delete: true }); webhooksCard(el); });
 }

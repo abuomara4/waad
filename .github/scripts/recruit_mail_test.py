@@ -80,5 +80,24 @@ ok(not any("'<a1@mail>'" in s for s in sqls if 'mail_application_add' in s), 'ch
 del os.environ['SEEN']
 ok(RM.check(box, FakeIMAP(msgs, password='other'))[0] == 'auth', 'check: a wrong app password is reported as «auth» (shown to HR), nothing taken')
 
+# ---- Microsoft 365 (0337): a refresh token for a short-lived one, XOAUTH2, the same read-only reading ----
+class FakeMS(FakeIMAP):
+    def __init__(self, raw, token='tok-1'):
+        super().__init__(raw); self.token, self.auth = token, None
+    def login(self, u, p): raise AssertionError('a password login to Microsoft')
+    def authenticate(self, mech, cb):
+        self.auth = (mech, cb(b''))
+        if mech != 'XOAUTH2' or self.auth[1] != RM.xoauth2('jobs@co.sa', self.token): raise RM.imaplib.IMAP4.error('AUTHENTICATE failed')
+ok(RM.xoauth2('a@b.sa', 'T') == b'user=a@b.sa\x01auth=Bearer T\x01\x01', 'microsoft: the XOAUTH2 answer has the user and the bearer token')
+posts = []
+def fake_post(url, data): posts.append((url, data.decode())); return {'access_token': 'tok-1', 'refresh_token': 'refresh-2'}
+msbox = {'company_id': '00000000-0000-0000-0000-000000000002', 'host': 'outlook.office365.com', 'port': 993, 'username': 'jobs@co.sa', 'client_id': 'cid-1', 'refresh': 'refresh-1', 'since': '2026-11-24'}
+sqls.clear(); ms = FakeMS(msgs)
+st, n = RM.check(msbox, ms, fake_post)
+ok(st == 'ok' and n == 3 and ms.auth[0] == 'XOAUTH2' and ms.readonly is True and all(c[0] in ('search', 'fetch') for c in ms.calls), 'microsoft: signed in with XOAUTH2 and read read-only like the others')
+ok(posts and posts[0][0] == RM.MS_TOKEN and 'grant_type=refresh_token' in posts[0][1] and 'refresh_token=refresh-1' in posts[0][1] and 'client_id=cid-1' in posts[0][1], 'microsoft: the kept refresh token is traded at Microsoft''s token address')
+ok(any('recruit_mailbox_ms_token' in s and "'refresh-2'" in s for s in sqls), 'microsoft: the new refresh token Microsoft returns is kept for the next run')
+ok(RM.check(msbox, FakeMS(msgs), lambda u, d: {})[0] == 'auth', 'microsoft: a revoked link is reported as «auth», nothing taken')
+
 print('%d passed, %d failed' % (passed, failed))
 if __name__ == '__main__': sys.exit(1 if failed else 0)

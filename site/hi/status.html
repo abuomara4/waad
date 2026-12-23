@@ -341,6 +341,7 @@ video{-webkit-touch-callout:none}
     <div class="card" style="margin-top:16px"><h2 style="margin-top:0"><span class="ar">الحوادث والصيانة</span><span class="en" lang="hi">Incidents and maintenance</span></h2>
       <p class="muted"><span class="ar">ما يسجله فريق «وعد» من حوادث في آخر 90 يوما، ونوافذ الصيانة المخطط لها.</span><span class="en" lang="hi">Incidents the Waad team recorded in the last 90 days, and planned maintenance windows.</span></p>
       <div id="stnotes"><span class="muted"><span class="ar">جاري التحميل…</span><span class="en" lang="hi">लोड हो रहा है…</span></span></div></div>
+    <div class="card" id="stsla" style="margin-top:16px" hidden></div>
     <p class="muted"><span class="ar">إن ظهرت خدمة متوقفة لديك فقط، فقد يكون السبب في اتصالك أو شبكة جهة عملك. للإبلاغ عن مشكلة: صفحة</span><span class="en" lang="hi">अगर कोई सेवा सिर्फ़ आपके लिए बंद दिखे, तो कारण आपका कनेक्शन या आपके कार्यस्थल का नेटवर्क हो सकता है। समस्या की रिपोर्ट के लिए यह पेज देखें:</span> <a href="contact.html"><span class="ar">التواصل</span><span class="en" lang="hi">संपर्क</span></a>.</p>
   </div>
 </section>
@@ -404,6 +405,18 @@ video{-webkit-touch-callout:none}
         + (n.body_ar || n.body_en ? '<p style="margin:6px 0 0;white-space:pre-wrap">' + L(esc(n.body_ar || n.body_en), esc(n.body_en || n.body_ar)) + '</p>' : '') + '</div>';
     }).join('');
   }).catch(function () { document.getElementById('stnotes').innerHTML = '<span class="muted">' + L('تعذّر تحميل السجل الآن.', 'The history could not be loaded now.') + '</span>'; });
+  // the service figures the Waad team announces (0339): shown only once published on the admin site
+  fetch(DB + '/rest/v1/rpc/status_sla', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: '{}' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (s) {
+    if (!s || typeof s !== 'object') return;
+    var rows = [['uptime', 'الإتاحة الشهرية المستهدفة', 'Monthly uptime target', '%'], ['reply_hours', 'أول رد على الدعم خلال', 'First support reply within', 'h'], ['rto_hours', 'أقصى مدة لاستعادة الخدمة', 'Maximum restore time (RTO)', 'h'],
+      ['rpo_hours', 'أقصى فقد للبيانات', 'Maximum data loss (RPO)', 'h'], ['notice_hours', 'إشعار الصيانة المجدولة قبل', 'Planned maintenance notice', 'h']].filter(function (x) { return s[x[0]] != null; });
+    if (!rows.length) return;
+    var el = document.getElementById('stsla');
+    el.innerHTML = '<h2 style="margin-top:0">' + L('التزامات الخدمة', 'Service commitments') + '</h2>' + rows.map(function (x) {
+      var v = Number(s[x[0]]); return '<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid #e3e5e8;padding:8px 0"><span>' + L(x[1], x[2]) + '</span><b dir="ltr">' + (x[3] === '%' ? v + '%' : v + ' ' + L('ساعة', v === 1 ? 'hour' : 'hours')) + '</b></div>';
+    }).join('');
+    el.hidden = false;
+  }).catch(function () {});
 })();
 </script>
 </main>

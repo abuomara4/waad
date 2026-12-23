@@ -75,9 +75,10 @@ Deno.serve(async req => {
     return reply({ url, inline, mime: row.mime, name: safeName(row.file_name) });
   }
 
-  // a board document opened from an external member's private link (0237): the link is checked by the database, not a login
+  // a board document opened from an external member's private link (0237): the link is checked by the database, not a login;
+  // 0338: the link may carry the session key of the member's one-time code (<64 hex>.<32 hex>), which gov_portal_doc_ok checks
   if (p.action === 'gov_url') {
-    if (!okId(p.id) || typeof p.token !== 'string' || !/^[0-9a-f]{64}$/.test(p.token)) return reply({ error: 'bad request' }, 400);
+    if (!okId(p.id) || typeof p.token !== 'string' || !/^[0-9a-f]{64}(\.[0-9a-f]{32})?$/.test(p.token)) return reply({ error: 'bad request' }, 400);
     const ok = await service('gov_portal_doc_ok', { p_token: p.token, p_doc: p.id }).catch(() => false);
     if (ok !== true) return reply({ error: 'المرفق غير موجود' }, 404);
     const g = await fetch(`${URL_}/rest/v1/gov_docs?id=eq.${p.id}&select=company_id,path,file_name,mime,data`, { headers: SV });

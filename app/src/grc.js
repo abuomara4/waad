@@ -94,28 +94,40 @@ const GRC_AC = { 'اللوحة وتقرير لجنة المراجعة': 'الل�
   'يعتمد الحدود المالك أو مجلس الإدارة عبر أمانة المجلس. الدرجة = الاحتمال × الأثر (1–25)، ويُقارن بها الخطر المتبقي.': 'يعتمد الحدود المالك. الدرجة = الاحتمال × الأثر (1–25)، ويُقارن بها الخطر المتبقي.',
   'يعتمد الخطة المالك أو لجنة المراجعة عبر أمانة المجلس، لا فريق التدقيق نفسه. تغيير الخطة بعد اعتمادها يُسجّل في سجل التغييرات.': 'يعتمد الخطة المالك، لا فريق التدقيق نفسه. تغيير الخطة بعد اعتمادها يُسجّل في سجل التغييرات.' };
 const grcAC = t => tierOn('enterprise') ? t : GRC_AC[t] || t;
-VIEWS['#/grc'] = async (page, arg, q) => {
+// 0338 (f2): one page each for «المخاطر والالتزام» (#/grc) and «التدقيق الداخلي» (#/iaudit), the board apart (#/gov); the risk register,
+// its appetite, residual risk and KRIs are one tab («سجل المخاطر وشهيتها»; old links t=reg and #/audit open it)
+const GRC_AUD = new Set(['plan', 'charter', 'eng', 'find', 'lists', 'hours', 'ccm', 'creport']), GRC_BOTH = new Set(['dash', 'team']);
+VIEWS['#/grc'] = (page, arg, q) => grcView(page, arg, q, 'risk');
+VIEWS['#/iaudit'] = (page, arg, q) => grcView(page, arg, q, 'audit');
+async function grcView(page, arg, q, sect) {
   const direct = !!(S.ta && S.ta.direct);   // 0307: the independent member receives reports directly
-  if (!grcAny() && !direct) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لفرق الحوكمة والمخاطر والالتزام والتدقيق الداخلي.'))} <a href="#/mygrc">${esc(tr('مهامي في الحوكمة والالتزام'))}</a></div>`; return; }
-  const tab = !grcAny() ? 'cases' : (q && q.get && q.get('t')) || 'dash';
+  if (!grcAny() && !direct) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لفرق المخاطر والالتزام والتدقيق الداخلي.'))} <a href="#/mygrc">${esc(tr('مهامي في الحوكمة والالتزام'))}</a></div>`; return; }
+  const t0 = q && q.get && q.get('t'); if (t0 && !GRC_BOTH.has(t0)) sect = GRC_AUD.has(t0) ? 'audit' : 'risk';
+  const tab = !grcAny() ? 'cases' : t0 === 'reg' ? 'risk' : t0 || (sect === 'audit' ? 'plan' : 'dash'), base = sect === 'audit' ? '#/iaudit' : '#/grc';
   GRC_US = await memberNames();
   const owner = has('owner'), adm = has('owner', 'admin'), named = owner && !grcIs('cases') ? await db.get('grc_team', { company_id: 'eq.' + S.cid, area: 'eq.cases', select: 'user_id' }).catch(() => []) : [];
   const canCases = direct || grcIs('cases') || (owner && !named.length);   // the owner handles reports only while no handler is named
-  const TABS = !grcAny() ? [['cases', 'البلاغات']] : [['dash', grcAC('اللوحة وتقرير لجنة المراجعة')], ['creport', grcAC('تقارير لجنة المراجعة')], ['find', 'كل الملاحظات'], ['reg', 'سجل المخاطر'], ['losses', 'الحوادث والخسائر'], ['risk', 'الشهية والمؤشرات'], ['controls', 'الضوابط واختبارها'], ['csa', 'التقييم الذاتي للضوابط'], ['oblig', 'الالتزامات التنظيمية'], ['plan', 'خطة التدقيق السنوية'], ['charter', 'ميثاق التدقيق والجودة'],
+  const TABS0 = !grcAny() ? [['cases', 'البلاغات']] : [['dash', grcAC('اللوحة وتقرير لجنة المراجعة')], ['creport', grcAC('تقارير لجنة المراجعة')], ['find', 'كل الملاحظات'], ['risk', 'سجل المخاطر وشهيتها'], ['losses', 'الحوادث والخسائر'], ['controls', 'الضوابط واختبارها'], ['csa', 'التقييم الذاتي للضوابط'], ['oblig', 'الالتزامات التنظيمية'], ['plan', 'خطة التدقيق السنوية'], ['charter', 'ميثاق التدقيق والجودة'],
     ['eng', 'ملف عمل التدقيق'], ['lists', 'قوائم التدقيق'], ['hours', 'ساعات المدققين'], ['ccm', 'المراقبة المستمرة'], ['pdpl', 'حماية البيانات الشخصية'], ['bcm', 'استمرارية الأعمال'], ['vendors', 'مخاطر الموردين'], ['ethics', 'الهدايا وتعارض المصالح'],
     ...(canCases ? [['cases', 'البلاغات']] : []), ...(adm ? [['team', 'الفرق والإعدادات']] : [])];
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الحوكمة والمخاطر والالتزام'))}</h1><div class="muted">${esc(tr('سجل المخاطر وشهيتها، والضوابط، والالتزامات التنظيمية، والتدقيق الداخلي المستقل، وحماية البيانات، والبلاغات السرية.'))}</div></div>
+  const TABS = !grcAny() ? TABS0 : TABS0.filter(([k]) => GRC_BOTH.has(k) || (sect === 'audit') === GRC_AUD.has(k));
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr(sect === 'audit' ? 'التدقيق الداخلي' : 'المخاطر والالتزام'))}</h1><div class="muted">${esc(tr(sect === 'audit' ? 'خطة التدقيق السنوية وميثاقه، وملفات المهام وأوراق العمل والعينات، والملاحظات ومتابعتها، والمراقبة المستمرة، وتقارير اللجنة.' : 'سجل المخاطر وشهيتها، والحوادث والخسائر، والضوابط، والالتزامات التنظيمية، وحماية البيانات، واستمرارية الأعمال، والموردون، والبلاغات السرية.'))}</div></div>
       <div class="row">${grcAny() ? `<button type="button" class="btn" id="grclog">${esc(tr('سجل التغييرات'))}</button>` : ''}<a class="btn" href="#/mygrc">${esc(tr('مهامي في الحوكمة والالتزام'))}</a></div></div>
-    <nav class="tabs ctabs" style="margin-bottom:12px;flex-wrap:wrap">${TABS.map(([k, t]) => `<a href="#/grc?t=${k}" class="${k === tab ? 'on' : ''}">${esc(tr(t))}</a>`).join('')}</nav><div id="grcb"></div>`;
+    <nav class="tabs ctabs" style="margin-bottom:12px;flex-wrap:wrap">${TABS.map(([k, t]) => `<a href="${base}?t=${k}" class="${k === tab ? 'on' : ''}">${esc(tr(t))}</a>`).join('')}</nav><div id="grcb"></div>`;
   if ($('#grclog', page)) $('#grclog', page).onclick = () => areaLog('grc');
   const box = $('#grcb', page), fn = GRC_TABS[tab];
   if (!fn) return;
   try { await fn(box, q); } catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
-};
+}
 
 const GRC_TABS = {
-  // «زائدة» 2026-12-22: the risk register with its heat map and the external auditor's access (extras7.js, was #/audit)
-  async reg(box) { return auditRiskReg(box); },
+  // «زائدة» 2026-12-22: the risk register with its heat map and the external auditor's access (extras7.js, was #/audit);
+  // 0338: one risk page — the register on top, then appetite, residual risk and KRIs (riskAp)
+  async reg(box, q) { return GRC_TABS.risk(box, q); },
+  async risk(box, q) {
+    box.innerHTML = '<div id="grreg"></div><div id="grap" style="margin-top:14px"></div>';
+    await auditRiskReg($('#grreg', box)); return GRC_TABS.riskAp($('#grap', box), q);
+  },
   /* ---- the dashboard and the audit committee's report ---- */
   async dash(box) {
     const d = await db.rpc('grc_dashboard', { p_company: S.cid }), w = d.whistle || {}, fi = d.findings || {}, c = d.compliance || {}, pv = d.privacy || {}, ag = fi.aging || {};
@@ -149,7 +161,7 @@ const GRC_TABS = {
   },
 
   /* ---- risk appetite, residual risk and KRIs ---- */
-  async risk(box) {
+  async riskAp(box) {
     const [ap, over, risks, kris, ra] = await Promise.all([db.get('risk_appetite', { company_id: 'eq.' + S.cid, order: 'category' }), db.rpc('risk_over_appetite', { p_company: S.cid }),
       db.get('risks', { company_id: 'eq.' + S.cid, status: 'eq.open', order: 'created_at.desc' }), db.get('grc_kris', { company_id: 'eq.' + S.cid, order: 'name' }),
       db.get('risk_assessments', { company_id: 'eq.' + S.cid, order: 'at.desc', limit: 500 })]);
@@ -161,7 +173,7 @@ const GRC_TABS = {
       + grcCard('grr', 'الخطر المتأصل والمتبقي', '', tbl([{ t: 'الخطر', h: r => esc(r.title) + `<div class="small muted">${lab(RISK_CAT, r.category)}${r.owner_user ? ' · ' + esc(uName(r.owner_user)) : r.owner ? ' · ' + esc(r.owner) : ''}</div>` },
         { t: 'المتأصل', r: 1, h: r => String(r.likelihood * r.impact) }, { t: 'فاعلية الضوابط', h: r => r.control_eff ? lab(CEFF, r.control_eff) : '—' },
         { t: 'المتبقي', r: 1, h: r => { const s = res(r); if (s == null) return '—'; const [t, c] = riskLevel(s); return `<span class="num">${s}</span> ${bdg(t, c)}`; } },
-        { t: 'التقييمات', r: 1, h: r => String(ra.filter(a => a.risk_id === r.id).length) }], risks, { onRow: true, empty: 'لا توجد مخاطر مفتوحة' }) + `<p class="small muted">${esc(tr('تُضاف المخاطر وتُعدّل من شاشة «التدقيق الداخلي والمخاطر». كل تغيير في التقييم يُحفظ في سجل التقييمات لرؤية الاتجاه.'))}</p>`)
+        { t: 'التقييمات', r: 1, h: r => String(ra.filter(a => a.risk_id === r.id).length) }], risks, { onRow: true, empty: 'لا توجد مخاطر مفتوحة' }) + `<p class="small muted">${esc(tr('تُضاف المخاطر وتُعدّل من سجل المخاطر أعلى هذه الصفحة. كل تغيير في التقييم يُحفظ في سجل التقييمات لرؤية الاتجاه.'))}</p>`)
       + grcCard('grk', 'مؤشرات المخاطر الرئيسية', `<div class="row" style="gap:6px">${grcBtn('grkr', 'تحديث من بيانات وعد')}${grcBtn('grkn', '+ مؤشر', 1)}</div>`, tbl([{ t: 'المؤشر', h: x => esc(x.name) + `<div class="small muted">${lab(KRI_M, x.metric)}${x.risk_id ? ' · ' + esc((risks.find(r => r.id === x.risk_id) || {}).title || '') : ''}</div>` },
         { t: 'القيمة', r: 1, h: x => x.last_value == null ? '—' : `<b class="num">${x.last_value}</b>` }, { t: 'الإنذار', r: 1, h: x => x.warn == null ? '—' : String(x.warn) }, { t: 'الحد', r: 1, h: x => (x.direction === 'below' ? '≥ ' : '≤ ') + x.limit_val },
         { t: 'الحالة', h: x => x.last_level ? bdg(...KRI_LV[x.last_level]) : '—' }, { t: '', h: x => `<button type="button" class="btn sm" data-krh="${x.id}">${esc(tr('التاريخ'))}</button>` + (x.metric === 'manual' ? ` <button type="button" class="btn sm" data-krv="${x.id}">${esc(tr('تسجيل قيمة'))}</button>` : '') }],
@@ -273,32 +285,32 @@ const GRC_TABS = {
         { t: 'آخر تدقيق', h: u => fdate(u.last_audited) }, { t: 'التدقيق القادم', h: u => { const d = due(u); return d ? fdate(d) + (d <= today() ? ' ' + bdg('حان', 'bad') : '') : bdg('لم يُدقق', 'wait'); } }],
         uni.filter(u => u.active), { onRow: true, empty: 'أضف الإدارات والعمليات والأنظمة التي يغطيها التدقيق' }))
       + grcCard('gpp', tr('خطة التدقيق') + ' ' + y, `<div class="row" style="gap:6px;flex-wrap:wrap"><select id="gpy" style="width:auto">${[y - 1, y, y + 1].concat(plans.map(p => p.year)).filter((v, i, a) => a.indexOf(v) === i).sort().map(v => opt(v, v, y)).join('')}</select>
-          ${pl ? grcBtn('gpin', '+ بند', 1) + (pl.status !== 'approved' && canApprove ? grcBtn('gpap', 'اعتماد الخطة') : '') + grcBtn('gped', 'تعديل') : grcBtn('gpnew', 'إنشاء خطة السنة', 1)}</div>`,
+          ${pl ? (pl.status === 'approved' ? grcBtn('gprv', 'تعديل الخطة المعتمدة') : grcBtn('gpin', '+ بند', 1) + (canApprove ? grcBtn('gpap', 'اعتماد الخطة') : '') + grcBtn('gped', 'تعديل')) : grcBtn('gpnew', 'إنشاء خطة السنة', 1)}${pl && (pl.revisions || []).length ? grcBtn('gprl', 'سجل تعديلات الخطة') : ''}</div>`,
         pl ? `<p class="small">${bdg(PLAN_ST[pl.status], pl.status === 'approved' ? 'ok' : 'wait')}${pl.approved_on ? ` ${esc(tr('اعتمدها'))} ${esc(pl.approved_by_name || '')}${pl.approved_body ? ' (' + esc(pl.approved_body) + ')' : ''} <span class="num">${esc(pl.approved_on)}</span>` : ''}
             · ${esc(tr('الساعات المتاحة'))} <b class="num">${pl.available_hours == null ? '—' : pl.available_hours}</b> · ${esc(tr('المخطط'))} <b class="num">${items.reduce((a, i) => a + n0(i.planned_hours), 0)}</b>
             · ${esc(tr('الفعلي'))} <b class="num">${items.reduce((a, i) => a + n0((eOf(i) || {}).actual_hours), 0)}</b></p>
           ${tbl([{ t: 'البند', h: i => esc(i.title) + (i.universe_id ? `<div class="small muted">${esc((uni.find(u => u.id === i.universe_id) || {}).name || '')}</div>` : '') }, { t: 'الربع', r: 1, h: i => i.quarter ? 'Q' + i.quarter : '—' },
             { t: 'الساعات', r: 1, h: i => i.planned_hours == null ? '—' : String(i.planned_hours) }, { t: 'المدقق', h: i => esc(i.auditor_name || '') },
-            { t: 'التنفيذ', h: i => { const e = eOf(i); return e ? `<a href="#/grc?t=eng&id=${e.id}">${esc(tr(AUD_ST[e.status]))}</a>` : `<button type="button" class="btn sm" data-gpst="${i.id}">${esc(tr('بدء المهمة'))}</button>`; } }], items, { onRow: true, empty: 'لا توجد بنود' })}
+            { t: 'التنفيذ', h: i => { const e = eOf(i); return e ? `<a href="#/iaudit?t=eng&id=${e.id}">${esc(tr(AUD_ST[e.status]))}</a>` : `<button type="button" class="btn sm" data-gpst="${i.id}">${esc(tr('بدء المهمة'))}</button>`; } }], items, { onRow: true, empty: 'لا توجد بنود' })}
           <p class="small muted">${esc(tr(grcAC('يعتمد الخطة المالك أو لجنة المراجعة عبر أمانة المجلس، لا فريق التدقيق نفسه. تغيير الخطة بعد اعتمادها يُسجّل في سجل التغييرات.')))}</p>` : `<p class="muted small">${esc(tr('لا توجد خطة لهذه السنة'))}</p>`);
     const uForm = u => grcForm('audit_universe', 'وحدة تدقيق', [['name', 'الاسم', 'text', { req: 1, max: 150 }], ['kind', 'النوع', 'sel', { m: UNI_KIND, def: 'process' }], ['owner_name', 'المسؤول', 'text', { max: 150 }],
       ['risk_rating', 'تقييم الخطر', 'sel', { m: LMH, def: 'medium' }], ['cycle_months', 'دورة التدقيق بالأشهر', 'num', { min: 1, mx: 60, def: 12 }], ['last_audited', 'آخر تدقيق', 'date'], ['notes', 'ملاحظات', 'area'], ['active', 'نشط', 'chk', { def: true }]], u);
     $('#gpun', box).onclick = () => uForm(null);
     bindRows($('#gpu', box), uni.filter(u => u.active), uForm);
-    $('#gpy', box).onchange = e => { location.hash = '#/grc?t=plan&y=' + e.target.value; };
+    $('#gpy', box).onchange = e => { location.hash = '#/iaudit?t=plan&y=' + e.target.value; };
     if ($('#gpnew', box)) $('#gpnew', box).onclick = () => grcForm('audit_plans', tr('خطة التدقيق') + ' ' + y, [['title', 'العنوان', 'text'], ['available_hours', 'الساعات المتاحة للفريق', 'num', { min: 0 }], ['notes', 'ملاحظات', 'area']], null, { add: { year: y } });
     if (!pl) return;
-    $('#gped', box).onclick = () => grcForm('audit_plans', tr('خطة التدقيق') + ' ' + y, [['title', 'العنوان', 'text'], ['available_hours', 'الساعات المتاحة للفريق', 'num', { min: 0 }], ['notes', 'ملاحظات', 'area']], pl);
+    planRevise(box, pl);   // 0338: an approved plan is locked; it opens with a written reason and is approved again (grc9.js)
+    if ($('#gped', box)) $('#gped', box).onclick = () => grcForm('audit_plans', tr('خطة التدقيق') + ' ' + y, [['title', 'العنوان', 'text'], ['available_hours', 'الساعات المتاحة للفريق', 'num', { min: 0 }], ['notes', 'ملاحظات', 'area']], pl);
     const iForm = i => grcForm('audit_plan_items', 'بند الخطة', [['title', 'المهمة', 'text', { req: 1, wide: 1 }], ['universe_id', 'من عالم التدقيق', 'opt', { m: Object.fromEntries(uni.map(u => [u.id, u.name])) }],
       ['quarter', 'الربع', 'opt', { m: { 1: 'الربع الأول', 2: 'الربع الثاني', 3: 'الربع الثالث', 4: 'الربع الرابع' } }], ['planned_hours', 'الساعات المخططة', 'num', { min: 0 }], ['auditor_name', 'المدقق', 'text', { max: 150 }]], i,
       { add: { plan_id: pl.id }, fix: r => { r.quarter = r.quarter ? +r.quarter : null; } });
-    $('#gpin', box).onclick = () => iForm(null);
-    bindRows($('#gpp', box), items, iForm);
+    if ($('#gpin', box)) { $('#gpin', box).onclick = () => iForm(null); bindRows($('#gpp', box), items, iForm); }
     if ($('#gpap', box)) $('#gpap', box).onclick = () => dlg(tr('اعتماد الخطة'), `<div class="fg">${field('الجهة المعتمدة', inp('body', (has('owner') && !listed) || !tierOn('enterprise') ? tr('المالك') : tr('لجنة المراجعة'), 'maxlength="150"'))}${field('قرار اللجنة' + (listed ? ' *' : ''), `<select name="res"><option value="">—</option>${decs.map(r => opt(r.id, r.no + ' · ' + String(r.text).slice(0, 60))).join('')}</select>`)}</div>${listed ? `<p class="small muted">${esc(tr('المنشأة مدرجة: المادة 74 من لائحة حوكمة الشركات تجعل اعتماد الخطة للجنة المراجعة، فاختر قرارها المسجل.'))}</p>` : ''}`,
       async f => { await db.rpc('audit_plan_approve', { p_plan: pl.id, p_body: f.body, p_resolution: blank(f.res) }); toast(tr('اعتُمدت الخطة')); }, { ok: tr('اعتماد') });
     $$('[data-gpst]', box).forEach(b => b.onclick = e => { e.stopPropagation(); busy(b, async () => { const i = items.find(x => x.id === b.dataset.gpst);
       try { const [e2] = await db.ins('audit_engagements', { company_id: S.cid, title: i.title, area: (uni.find(u => u.id === i.universe_id) || {}).name || null, auditor: i.auditor_name, plan_item_id: i.id, budget_hours: i.planned_hours });
-        location.hash = '#/grc?t=eng&id=' + e2.id; } catch (er) { toast(er.message); } }); });
+        location.hash = '#/iaudit?t=eng&id=' + e2.id; } catch (er) { toast(er.message); } }); });
   },
 
   /* ---- the engagement file: working papers, evidence, samples, document requests, findings ---- */
@@ -306,7 +318,7 @@ const GRC_TABS = {
     const id = q && q.get && q.get('id');
     if (!id) { const engs = await db.get('audit_engagements', { company_id: 'eq.' + S.cid, order: 'planned_on.desc.nullslast' });
       box.innerHTML = grcCard('gel', 'اختر مهمة التدقيق', '', tbl([{ t: 'المهمة', h: a => esc(a.title) + (a.area ? `<div class="small muted">${esc(a.area)}</div>` : '') }, { t: 'الموعد', h: a => fdate(a.planned_on) }, { t: 'الحالة', h: a => esc(tr(AUD_ST[a.status])) }], engs, { onRow: true, empty: 'لا توجد مهام تدقيق' }));
-      bindRows($('#gel', box), engs, a => { location.hash = '#/grc?t=eng&id=' + a.id; }); return; }
+      bindRows($('#gel', box), engs, a => { location.hash = '#/iaudit?t=eng&id=' + a.id; }); return; }
     const [[a], steps, ev, smp, rq, fs, risks] = await Promise.all([db.get('audit_engagements', { id: 'eq.' + id }), db.get('audit_steps', { engagement_id: 'eq.' + id, order: 'seq' }),
       db.get('audit_evidence', { engagement_id: 'eq.' + id, select: 'id,title,file_name,by_name,created_at,step_id,finding_id', order: 'created_at' }), db.get('audit_samples', { engagement_id: 'eq.' + id, order: 'ref_date' }),
       db.get('audit_doc_requests', { engagement_id: 'eq.' + id, order: 'created_at' }), db.get('audit_findings', { engagement_id: 'eq.' + id, order: 'created_at' }), db.get('risks', { company_id: 'eq.' + S.cid, select: 'id,title', order: 'title' })]);
@@ -315,7 +327,7 @@ const GRC_TABS = {
     box.innerHTML = `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><div><h2 style="margin:0">${esc(a.title)}</h2>
         <div class="small muted">${esc(a.area || '')} · ${esc(a.auditor || '')} · ${bdg(AUD_ST[a.status], rep ? 'ok' : 'wait')}${a.source !== 'internal' ? ' · ' + bdg(F_SRC[a.source]) + ' ' + esc(a.source_body || '') + ' ' + esc(a.source_ref || '') : ''} ${auB(a.opinion)}${a.report_on ? ' · ' + esc(tr('صدر التقرير')) + ' <span class="num">' + esc(a.report_on) + '</span>' : ''}
           · ${esc(tr('الساعات'))} <span class="num">${a.actual_hours == null ? '—' : a.actual_hours} / ${a.budget_hours == null ? '—' : a.budget_hours}</span></div></div>
-        <div class="row" style="gap:6px;flex-wrap:wrap">${grcBtn('gehr', 'الساعات والحالة')}${rep ? grcBtn('gero', 'إعادة فتح المهمة') : a.source === 'internal' || a.source === 'quality' ? grcBtn('geis', 'إصدار التقرير', 1) : ''}${grcBtn('gepr', 'طباعة التقرير')}<a class="btn sm" href="#/grc?t=eng">${esc(tr('كل المهام'))}</a></div></div>
+        <div class="row" style="gap:6px;flex-wrap:wrap">${grcBtn('gehr', 'الساعات والحالة')}${rep ? grcBtn('gero', 'إعادة فتح المهمة') : a.source === 'internal' || a.source === 'quality' ? grcBtn('geis', 'إصدار التقرير', 1) : ''}${grcBtn('gepr', 'طباعة التقرير')}<a class="btn sm" href="#/iaudit?t=eng">${esc(tr('كل المهام'))}</a></div></div>
         ${a.scope ? `<p class="small muted">${esc(a.scope)}</p>` : ''}</div>`
       + grcCard('ges', 'أوراق العمل (برنامج التدقيق)', rep ? '' : `<div class="row" style="gap:6px">${grcBtn('gecl', 'تطبيق قائمة')}${grcBtn('gesn', '+ خطوة', 1)}</div>`, tbl([{ t: '#', r: 1, h: s => esc(s.ref || String(s.seq)) }, { t: 'الإجراء', h: s => esc(s.procedure) + (s.result ? `<div class="small muted">${esc(s.result)}</div>` : '') },
         { t: 'الخلاصة', h: s => bdg(STEP_C[s.conclusion], s.conclusion === 'exception' ? 'bad' : s.conclusion === 'satisfactory' ? 'ok' : '') },
@@ -540,6 +552,7 @@ const GRC_TABS = {
         ${field('هدف الاستلام (أيام)', `<input type="number" name="a" min="1" max="90" value="${s.wb_ack_days || 7}">`)}${field('هدف المعالجة (أيام)', `<input type="number" name="r" min="7" max="365" value="${s.wb_resolve_days || 90}">`)}</div>`,
       async f => { await db.rpc('grc_settings_set', { p_company: S.cid, p: { wb_intro: f.i, wb_ack_days: +f.a, wb_resolve_days: +f.r } }); });
     bindRows($('#gwi', box), inbox, c => grcCaseDlg(c.id));
+    if (S.ta && S.ta.direct && !has('owner')) await wbxCard(box);   // 0338: the independent member decides handler exclusions
   },
 
   /* ---- the teams (independence) and the settings ---- */
@@ -554,6 +567,7 @@ const GRC_TABS = {
         <p class="small muted wide">${esc(tr('المهلتان النظاميتان تُحددان من نظام حماية البيانات الشخصية ولائحته التنفيذية (سدايا). وعد لا يفترضهما؛ القيم الأولية للتحقق قبل الاعتماد.'))}</p>
         <div class="wide"><button type="submit" class="btn pri">${esc(tr('حفظ'))}</button></div></form>`);
     if (owner) await gov7Settings(box, s, tm);   // 0307
+    await grc9Team(box, s);   // 0338: handler exclusions waiting for the owner, the board link's one-time code
     $$('[data-gta]', box).forEach(c => c.onchange = async () => { try { await db.rpc('grc_team_set', { p_company: S.cid, p_user: c.dataset.gtu, p_area: c.dataset.gta, p_on: c.checked }); toast(tr('تم الحفظ')); } catch (e) { c.checked = !c.checked; toast(e.message); } });
     $('#gtsf', box).onsubmit = async ev => { ev.preventDefault(); const f = formData($('#gtsf', box));
       try { await db.rpc('grc_settings_set', { p_company: S.cid, p: { gift_limit: f.gl, je_limit: +f.jl, dsr_days: +f.dd, breach_hours: +f.bh } }); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } };
@@ -569,7 +583,7 @@ async function grcCaseDlg(id) {
     <div class="card" style="white-space:pre-wrap">${esc(c.body)}</div>
     <p class="small">${c.occurred ? esc(tr('متى')) + ': ' + esc(c.occurred) + ' · ' : ''}${c.place ? esc(tr('أين')) + ': ' + esc(c.place) + ' · ' : ''}${c.people ? esc(tr('الأشخاص المعنيون')) + ': ' + esc(c.people) : ''}</p>
     ${(c.files || []).map(f => `<button type="button" class="btn sm" data-wbf="${f.id}">📎 ${esc(f.name)}</button>`).join(' ')}
-    ${(c.exclusions || []).filter(x => x.status === 'pending').map(x => `<div class="note small">${esc(tr('طلب استبعاد معالج'))}: <b>${esc(x.name || '')}</b> · ${esc(x.reason)} (${esc(x.by || '')}) ${x.mine ? esc(tr('بانتظار موافقة معالج آخر')) : `<button type="button" class="btn sm pri" data-wxd="${x.id}" data-ok="1">${esc(tr('موافقة'))}</button> <button type="button" class="btn sm" data-wxd="${x.id}" data-ok="">${esc(tr('رفض'))}</button>`}</div>`).join('')}
+    ${(c.exclusions || []).filter(x => x.status === 'pending').map(x => `<div class="note small">${esc(tr('طلب استبعاد معالج'))}: <b>${esc(x.name || '')}</b> · ${esc(x.reason)} (${esc(x.by || '')}) ${esc(tr('بانتظار قرار المالك أو العضو المستقل في المجلس'))}</div>`).join('')}
     ${c.retaliation ? `<div class="note small">${esc(tr('ذكر المبلّغ أنه تعرض لانتقام بسبب بلاغه.'))}</div>` : ''}
     <h3 style="font-size:15px">${esc(tr('المحادثة مع المبلّغ'))}</h3>${(c.messages || []).map(m => `<div class="small" style="padding:6px 8px;margin:4px 0;border-radius:8px;background:${m.side === 'handler' ? 'var(--soft,#eef)' : 'var(--line,#eee)'}"><b>${esc(tr(m.side === 'handler' ? 'المعالج' : 'المبلّغ'))}</b> <span class="muted num">${esc(m.on)}</span><div style="white-space:pre-wrap">${esc(m.body)}</div></div>`).join('') || `<p class="muted small">${esc(tr('لا توجد رسائل'))}</p>`}
     <div class="row" style="gap:6px;margin-top:6px"><textarea id="gwa" rows="2" maxlength="4000" placeholder="${esc(tr('رد يراه المبلّغ برمزه السري'))}" style="flex:1"></textarea>${grcBtn('gwas', 'إرسال', 1)}</div>
@@ -589,7 +603,7 @@ async function grcCaseDlg(id) {
   $$('[data-wbf]', d).forEach(b => b.onclick = () => busy(b, async () => { try { const f = await db.rpc('wb_file', { p_file: b.dataset.wbf }), bin = atob(f.data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); govSave(u, f.name, f.mime); } catch (e) { toast(e.message); } }));
   $$('[data-wxd]', d).forEach(b => b.onclick = () => act(b, () => db.rpc('wb_exclude_decide', { p_id: b.dataset.wxd, p_ok: !!b.dataset.ok })));
   if ($('#gwx', d)) $('#gwx', d).onclick = () => { if (confirm(tr('لن ترى هذا البلاغ بعد التنحي. متابعة؟'))) busy($('#gwx', d), async () => { try { await db.rpc('wb_exclude', { p_id: id, p_user: null }); d.close(); route(); } catch (e) { toast(e.message); } }); };
-  $('#gwxo', d).onchange = e => { const u = e.target.value; const r = u && prompt(tr('سبب الاستبعاد (يوافق عليه معالج ثالث)')); if (r) act($('#gwx', d), async () => { await db.rpc('wb_exclude', { p_id: id, p_user: u, p_reason: r }); toast(tr('بانتظار موافقة معالج آخر')); }); };
+  $('#gwxo', d).onchange = e => { const u = e.target.value; const r = u && prompt(tr('سبب الاستبعاد (يقرره المالك أو العضو المستقل في المجلس)')); if (r) act($('#gwx', d), async () => { await db.rpc('wb_exclude', { p_id: id, p_user: u, p_reason: r }); toast(tr('بانتظار موافقة معالج آخر')); }); };
 }
 
 /* ---------- «مهامي في الحوكمة والالتزام»: findings, document requests, gifts, disclosure, draft approvals, exceptions ---------- */
@@ -709,7 +723,7 @@ async function grcNotifs(add, safe) {
   a(r.findings, 'ملاحظات تدقيق مسندة إليك', '#/mygrc', r.findings_late); a(r.doc_requests, 'طلبات مستندات من المدققين', '#/mygrc', 1); a(r.draft_votes, 'مسودات سياسات بانتظار اعتمادك', '#/mygrc', 1);
   a(r.minutes, 'محاضر بانتظار اعتمادك وتوقيعك', '#/board', 1); if (r.coi_due) add(tr('مطلوب منك إفصاح تعارض المصالح لهذه السنة'), '#/mygrc', { hot: 1 });
   a(r.wb_new, 'بلاغات جديدة', '#/grc?t=cases', 1); a(r.wb_waiting, 'رسائل من مبلّغين', '#/grc?t=cases', 1); a(r.wb_late, 'بلاغات تجاوزت هدف المعالجة', '#/grc?t=cases', 1);
-  a(r.verify, 'ملاحظات بانتظار تحقق المدقق', '#/grc?t=eng'); a(r.extensions, 'طلبات تمديد ملاحظات', '#/grc?t=eng', 1); a(r.requests_answered, 'ردود على طلبات المستندات', '#/grc?t=eng');
+  a(r.verify, 'ملاحظات بانتظار تحقق المدقق', '#/iaudit?t=eng'); a(r.extensions, 'طلبات تمديد ملاحظات', '#/iaudit?t=eng', 1); a(r.requests_answered, 'ردود على طلبات المستندات', '#/iaudit?t=eng');
   a(r.dsr_due, 'طلبات أصحاب بيانات تقترب مهلتها', '#/grc?t=pdpl', 1); a(r.breach_notify, 'حوادث تسرب لم تُبلّغ الجهة المختصة عنها', '#/grc?t=pdpl', 1); a(r.gifts, 'هدايا بانتظار القرار', '#/grc?t=ethics');
   a(r.obligations_due, 'التزامات تنظيمية مستحقة', '#/grc?t=oblig'); a(r.exceptions, 'طلبات استثناء من السياسات', '#/policies');
   a(r.kri, 'مؤشرات مخاطر تجاوزت حدها', '#/grc?t=risk', 1); a(r.appetite, 'مخاطر تتجاوز الشهية', '#/grc?t=risk', 1); a(r.vendors, 'موردون حان إعادة تقييمهم', '#/grc?t=vendors'); a(r.certs, 'شهادات موردين تنتهي قريبا', '#/grc?t=vendors');

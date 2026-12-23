@@ -160,12 +160,15 @@ const MS_HOST = /(outlook|office365|hotmail|live)\.com$/;
 const MB_ST = { ok: ['متصل', 'ok'], auth: ['تعذّر الدخول: تأكد من البريد وكلمة مرور التطبيق', 'bad'], connect: ['تعذّر الوصول إلى خادم البريد: تأكد من عنوانه', 'bad'], error: ['تعذّرت القراءة، ستُعاد المحاولة', 'wait'] };
 function mbStatusHtml(mb) {
   if (!mb || !mb.enabled) return '';
-  const st = MB_ST[mb.last_status];
+  const st = mb.auth === 'ms' && mb.last_status === 'auth' ? ['انتهى إذن Microsoft: أعد الربط بحساب Microsoft', 'bad'] : MB_ST[mb.last_status];   // 0337
   return `<div class="note small">📧 ${esc(tr('بريد التوظيف'))}: <b dir="ltr">${esc(mb.email)}</b> · ${mb.last_check_at ? esc(tr('آخر فحص')) + ' ' + esc(String(mb.last_check_at).slice(0, 16).replace('T', ' ')) : esc(tr('بانتظار أول فحص (خلال 10 دقائق)'))}
     ${st ? ` · <span class="badge ${st[1]}">${esc(tr(st[0]))}</span>` : ''} · ${esc(tr('سُحبت حتى الآن'))} <b class="num">${mb.total}</b> ${esc(tr('سيرة'))}</div>`;
 }
+// 0337: Microsoft 365 / Outlook through Microsoft sign-in, once the platform has its Microsoft app (hrf1.js msMailStart)
+const MB_MS_STEPS = ['اختر «ربط البريد» وسجّل الدخول بحساب Microsoft لبريد التوظيف.', 'وافق على قراءة البريد. قد يطلب Microsoft 365 موافقة مسؤول تقنية المعلومات في منشأتكم مرة واحدة.', 'يعود بك وعد إلى هذه الصفحة ويكتمل الربط، ولا تُحفظ كلمة مرور.'];
 async function mailboxDialog(mb) {
-  const on = mb && mb.enabled, prov = on ? (Object.keys(MB_PROV).find(k => MB_PROV[k][1] === mb.host) || 'other') : 'gmail';
+  const msOn = typeof msMailCfg === 'function' ? !(await msMailCfg()).off : false;
+  const on = mb && mb.enabled, prov = on ? (mb.auth === 'ms' ? 'ms' : Object.keys(MB_PROV).find(k => MB_PROV[k][1] === mb.host) || 'other') : 'gmail';
   const d = modal(tr('ربط بريد التوظيف'), `<p class="small muted">${esc(tr('اربط البريد الذي تستقبل عليه المنشأة طلبات التوظيف، ويسحب وعد السير منه كل 10 دقائق ويضيفها إلى المرشحين. يُفضّل بريد مخصص للتوظيف.'))}</p>
     ${on ? mbStatusHtml(mb) : ''}
     <div class="fg">${field('نوع البريد', `<select name="prov">${Object.entries(MB_PROV).map(([k, v]) => opt(k, tr(v[0]), prov)).join('')}</select>`)}
@@ -178,11 +181,12 @@ async function mailboxDialog(mb) {
     ${on ? `<div><button type="button" class="btn" id="mboff">${esc(tr('إيقاف الربط'))}</button></div>` : ''}`, {
     wide: true, ok: on ? 'حفظ' : 'ربط البريد', onOk: async f => {
       const host = (f.host || '').trim().toLowerCase();
+      if ((f.prov === 'ms' || MS_HOST.test(host)) && msOn) { await msMailStart((f.email || '').trim()); return; }
       if (f.prov === 'ms' || MS_HOST.test(host)) throw new Error(tr('لبريد Outlook اتبع الخطوات الموضحة: حوّل الرسائل إلى بريد Gmail مخصص ثم اربطه باختيار Gmail'));
       if (!host) throw new Error(tr('أدخل خادم IMAP'));
       await db.rpc('recruit_mailbox_set', { p_company: S.cid, p_email: (f.email || '').trim(), p_host: host, p_username: (f.user || '').trim(), p_password: f.pw || '' });
       toast(tr('رُبط البريد، وأول فحص خلال 10 دقائق')); route(); } });
-  const fm = $('#mform', d), help = () => { const k = fm.prov.value; $('#mbh', d).innerHTML = MB_HELP[k].map(x => `<li>${esc(tr(x))}</li>`).join(''); if (MB_PROV[k][1]) fm.host.value = MB_PROV[k][1]; fm.host.parentElement.hidden = k !== 'other'; [fm.email, fm.user, fm.pw].forEach(x => x.closest('div').hidden = k === 'ms'); fm.email.required = k !== 'ms'; };
+  const fm = $('#mform', d), help = () => { const k = fm.prov.value; $('#mbh', d).innerHTML = (k === 'ms' && msOn ? MB_MS_STEPS : MB_HELP[k]).map(x => `<li>${esc(tr(x))}</li>`).join(''); if (MB_PROV[k][1]) fm.host.value = MB_PROV[k][1]; fm.host.parentElement.hidden = k !== 'other'; [fm.user, fm.pw].forEach(x => x.closest('div').hidden = k === 'ms'); fm.email.closest('div').hidden = k === 'ms' && !msOn; fm.email.required = k !== 'ms'; };
   fm.prov.onchange = help; help(); if (on && prov === 'other') fm.host.value = mb.host;
   if ($('#mboff', d)) $('#mboff', d).onclick = e => busy(e.currentTarget, async () => { await db.rpc('recruit_mailbox_off', { p_company: S.cid }); toast(tr('أُوقف الربط وحُذفت كلمة المرور')); $('#dlg').close(); route(); });
 }

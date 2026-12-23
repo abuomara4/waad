@@ -2196,7 +2196,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports', 'gov_portal_rsvp', 'gov_portal_note', 'gov_disc_public', 'vendor_q_view', 'vendor_q_submit', 'wb_attach', 'lead_form_view', 'lead_form_submit', 'doc_verify', 'unsub_view', 'unsub_set', 'event_reg_view', 'event_reg_submit', 'report_link_view', 'api_audit', 'login_fail_note', 'vendor_q_upload', 'quote_pick_public')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports', 'gov_portal_rsvp', 'gov_portal_note', 'gov_link_otp_state', 'gov_link_otp_send', 'gov_link_otp_verify', 'gov_disc_public', 'vendor_q_view', 'vendor_q_submit', 'wb_attach', 'lead_form_view', 'lead_form_submit', 'doc_verify', 'unsub_view', 'unsub_set', 'event_reg_view', 'event_reg_submit', 'report_link_view', 'api_audit', 'login_fail_note', 'status_sla', 'vendor_q_upload', 'quote_pick_public')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -7261,7 +7261,8 @@ select t.err($$update public.agreements set value = 1 where id = '$$ || :'ag2' |
 update public.agreements set lifecycle = 'draft', signed_on = null where id = :'ag2';
 select t.ok((select lifecycle = 'signed' and signed_on is not null from public.agreements where id = :'ag2'), 'contracts: the cycle columns cannot be set through the API (0258)');
 reset role;
--- an external board member through a private link; evaluation; related party
+-- an external board member through a private link; evaluation; related party (0338: the one-time code is tested in its own section)
+insert into public.grc_settings(company_id, gov_otp) values (:'cid', false) on conflict (company_id) do update set gov_otp = false;
 insert into public.gov_members(body_id, company_id, name, role) values (:'gb2', :'cid', 'عضو مستقل خارجي', 'independent') returning id as gmx \gset
 select public.gov_member_link(:'gmx', true) as gtok \gset
 insert into public.gov_resolutions(body_id, company_id, text) values (:'gb2', :'cid', 'اعتماد تعامل مع طرف ذي علاقة') returning id as rr \gset
@@ -10037,13 +10038,23 @@ select t.ok(jsonb_array_length(public.wb_inbox(:'c278')) = 1, 'whistleblowing (0
 select t.ok((public.wb_case(:'wbc278')) ? 'body' and not ((public.wb_case(:'wbc278')) ? 'key_hash'), 'whistleblowing (0287): the handler reads the case but never the key');
 select public.wb_answer(:'wbc278', 'استلمنا بلاغك وبدأنا التحقق، هل لديك مستندات؟');
 select t.err($$select public.wb_update('$$ || :'wbc278' || $$', 'closed', null, null)$$, 'نتيجة', 'whistleblowing (0287): a case is closed only with its outcome');
-select t.err($$select public.wb_exclude('$$ || :'wbc278' || $$', '$$ || :'u278ch2' || $$', 'قريب للمبلغ عنه')$$, 'معالج ثالث', 'whistleblowing (0307): one handler alone cannot set the other aside');
 reset role; insert into public.grc_team(company_id, user_id, area) values (:'c278', :'u278co', 'cases');
 select set_config('request.jwt.claim.sub', :'u278ch', false); set role authenticated;
-select t.ok(public.wb_exclude(:'wbc278', :'u278ch2', 'قريب للمبلغ عنه') = 'pending', 'whistleblowing (0307): setting a colleague aside waits for a second handler');
-select t.err($$select public.wb_exclude_decide((select (x->>'id')::uuid from jsonb_array_elements(public.wb_case('$$ || :'wbc278' || $$')->'exclusions') x), true)$$, 'معالج آخر', 'whistleblowing (0307): the one who asked does not approve it');
+select t.ok(public.wb_exclude(:'wbc278', :'u278ch2', 'قريب للمبلغ عنه') = 'pending', 'whistleblowing (0307/0338): setting a colleague aside waits for a decision');
+select t.err($$select public.wb_exclude_decide((select (x->>'id')::uuid from jsonb_array_elements(public.wb_case('$$ || :'wbc278' || $$')->'exclusions') x), true)$$, 'المالك أو العضو المستقل', 'whistleblowing (0307/0338): the one who asked does not approve it');
 reset role; select set_config('request.jwt.claim.sub', :'u278co', false); set role authenticated;
-select public.wb_exclude_decide((select (x->>'id')::uuid from jsonb_array_elements(public.wb_case(:'wbc278')->'exclusions') x), true);
+select t.err($$select public.wb_exclude_decide((select (x->>'id')::uuid from jsonb_array_elements(public.wb_case('$$ || :'wbc278' || $$')->'exclusions') x), true)$$, 'المالك أو العضو المستقل', 'whistleblowing (0338): another handler does not decide it either (handlers may be concerned)');
+select (x->>'id')::uuid as wbx278 from jsonb_array_elements(public.wb_case(:'wbc278')->'exclusions') x \gset
+reset role; select set_config('request.jwt.claim.sub', :'u278o', false); set role authenticated;
+select t.ok((select jsonb_array_length(x) = 1 and x->0->>'reason' = 'قريب للمبلغ عنه' and not (x->0 ? 'body') and x->0->>'case_no' is not null from public.wb_exclusions_list(:'c278') x)
+  and (public.team_access(:'c278')->>'wbx')::int = 1, 'whistleblowing (0338): the owner sees the case number, who and why — never the report — and the menu counts it');
+select public.wb_exclude_decide(:'wbx278', true);
+reset role;
+select t.ok((select status = 'approved' and decided_by = :'u278o' and decided_at is not null from public.wb_exclusions where id = :'wbx278'), 'whistleblowing (0338): the owner decides; who and when are kept');
+select t.err($$update public.wb_exclusions set reason = 'تعديل' where id = '$$ || :'wbx278' || $$'$$, 'لا يُعدّل', 'whistleblowing (0338): a decided exclusion is never changed');
+select t.err($$delete from public.wb_exclusions where id = '$$ || :'wbx278' || $$'$$, 'لا يُحذف', 'whistleblowing (0338): the exclusion log is never deleted');
+select set_config('request.jwt.claim.sub', :'u278ch', false); set role authenticated;
+select t.err($$select public.wb_exclusions_list('$$ || :'c278' || $$')$$, '42501|غير مصرح', 'whistleblowing (0338): a handler does not read the exclusion list');
 reset role; delete from public.grc_team where company_id = :'c278' and user_id = :'u278co' and area = 'cases';
 reset role;
 select set_config('request.jwt.claim.sub', :'u278ch2', false); set role authenticated;
@@ -14089,7 +14100,9 @@ select public.gov_minutes_circulate(:'g7'); select public.gov_minutes_act(:'g7',
 select public.gov_minutes_finalize(:'g7', jsonb_build_object(:'mm7', 'مسافر ووافق', :'mc7', 'مسافر ووافق'));
 select t.ok((select n.prev_id = o.id and o.superseded_at is not null and n.reason = 'خطأ في اسم الحاضر' and o.content->>'minutes' not like '%مصحح%' from public.gov_minutes_versions n join public.gov_minutes_versions o on o.meeting_id = n.meeting_id and o.version = 1 where n.meeting_id = :'g7' and n.version = 2), 'minutes (0307): version 2 is linked to version 1, whose text is unchanged');
 
--- the external member: his link signs and votes with a reason, and never shows a correction in progress
+-- the external member: his link signs and votes with a reason, and never shows a correction in progress (0338: code off here)
+reset role; insert into public.grc_settings(company_id, gov_otp) values (:'co7', false) on conflict (company_id) do update set gov_otp = false;
+select set_config('request.jwt.claim.sub', :'s7', false); set role authenticated;
 select public.gov_member_link(:'mx7', true) as tk7 \gset
 insert into public.gov_meetings(body_id, company_id, at, status) values (:'b7', :'co7', now() + interval '3 days', 'planned') returning id as g7b \gset
 update public.gov_bodies set notice_days = 7 where id = :'b7';
@@ -14285,8 +14298,13 @@ insert into public.gov_resolutions(body_id, company_id, text, outcome) values (:
 select public.audit_plan_approve(:'pl7', 'لجنة المراجعة', :'rp7');
 reset role; select set_config('request.jwt.claim.sub', :'u7', false); set role authenticated;
 select t.ok((select status = 'approved' and resolution_id = :'rp7' from public.audit_plans where id = :'pl7'), 'audit plan (0307): approved with the decision linked');
+select t.err($$insert into public.audit_plan_items(company_id, plan_id, title) values ('$$ || :'co7' || $$', '$$ || :'pl7' || $$', 'بند أضيف بعد الاعتماد')$$, 'افتحها للتعديل', 'audit plan (0338): an approved plan''s items are locked');
+select t.err($$update public.audit_plans set status = 'draft' where id = '$$ || :'pl7' || $$'$$, 'من أزرارها|permission denied', 'audit plan (0338): its status changes through its buttons only');
+select t.err($$select public.audit_plan_revise('$$ || :'pl7' || $$', 'قصير')$$, 'سبب', 'audit plan (0338): opened with a written reason');
+select public.audit_plan_revise(:'pl7', 'إضافة تدقيق طارئ على المشتريات بعد بلاغ');
 insert into public.audit_plan_items(company_id, plan_id, title) values (:'co7', :'pl7', 'بند أضيف بعد الاعتماد') returning id as pi7b \gset
-select t.ok((select status = 'submitted' from public.audit_plans where id = :'pl7'), 'audit plan (0307): changing an approved plan asks for a new approval');
+select t.ok((select status = 'draft' and approved_on is null and jsonb_array_length(revisions) = 1 and revisions->0->>'reason' like 'إضافة تدقيق%' and jsonb_array_length(revisions->0->'items') = 1
+  and revisions->0->>'resolution_id' = :'rp7' from public.audit_plans where id = :'pl7'), 'audit plan (0307/0338): changing an approved plan keeps the reason and the approved items, and asks for a new approval');
 select public.audit_committee_save(:'co7', null, jsonb_build_object('year', extract(year from current_date)::int, 'quarter', extract(quarter from current_date)::int, 'body', :'b7c', 'sections', '{}'::jsonb)) as cr7 \gset
 select t.err($$select public.audit_committee_issue('$$ || :'cr7' || $$')$$, 'أكمل', 'committee report (0307): every section of Art. 75/c is written before it is issued');
 reset role; select set_config('request.jwt.claim.sub', :'i7', false); set role authenticated;
@@ -20177,6 +20195,426 @@ select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::
     'ga_is_agent','ga_note','hnb_my_unit','hse_can','hse_score') and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0322): the inner steps are closed');
 select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname ~ '^(lti_|train_|prof_|ga_|my_ga|housing_ticket|housing_insp|housing_overview|my_housing|camp_|hse_|hnb_)'
   and pg_get_functiondef(p.oid) ~ '(not|or|and) \(?public\.(fin_can|has_role|branch_ok|is_member|emp_branch_ok|hr4_emp_ok|hr4_can)\('), 'permissions (0322): no NULL-able permission test');
+
+-- ===== 0339: shared platform «ناقصة» f3 (jobs on time, webhook retries, leaked passwords, account lock, approval e-mails, print layout, DPA annex, service figures) =====
+reset role;
+insert into auth.users(id, email) select ('00000000-0000-0000-0339-0000000000' || lpad(g::text, 2, '0'))::uuid, 'p339-' || g || '@test' from generate_series(1, 4) g;
+\set o39 '00000000-0000-0000-0339-000000000001'
+\set h39 '00000000-0000-0000-0339-000000000002'
+\set a39 '00000000-0000-0000-0339-000000000003'
+\set x39 '00000000-0000-0000-0339-000000000004'
+select set_config('request.jwt.claim.sub', :'o39', false); set role authenticated;
+select public.create_company('منشأة النجمة 0339', '300000000339003', '1010339000') as c39 \gset
+reset role;
+insert into public.members(company_id, user_id, role) values (:'c39', :'h39', 'hr'), (:'c39', :'a39', 'admin');
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic) values (:'c39', '3901', 'موظف 339', true, 'm', 'محاسب', '2022-01-01', 7000);
+-- webhooks: growing waits, the reason kept, the log, resend, a test message
+insert into public.webhook_endpoints(company_id, url, secret, events) values (:'c39', 'https://example.com/h0339', 'whsec_0339', array['invoice.posted']) returning id as wh39 \gset
+insert into public.webhook_deliveries(endpoint_id, company_id, event, payload) values (:'wh39', :'c39', 'invoice.posted', '{}') returning id as wd39 \gset
+select t.ok(public.wh_backoff(1) = interval '1 minute' and public.wh_backoff(3) = interval '30 minutes' and public.wh_backoff(9) = interval '6 hours' and public.wh_backoff(0) = interval '0',
+  'webhooks (0339): the wait grows 1 min, 5 min, 30 min, 2 h, 6 h');
+select t.ok(exists(select 1 from public.webhooks_due() where id = :wd39), 'webhooks (0339): a new delivery is due at once');
+select public.webhook_mark(:wd39, 503, false, null);
+select t.ok((select attempts = 1 and last_error = 'HTTP 503' and next_at between now() + interval '50 seconds' and now() + interval '70 seconds' from public.webhook_deliveries where id = :wd39)
+  and not exists(select 1 from public.webhooks_due() where id = :wd39), 'webhooks (0339): a failure waits a minute and keeps the reason');
+select public.webhook_mark(:wd39, 0, false);
+select t.ok((select attempts = 2 and last_error = 'no answer' from public.webhook_deliveries where id = :wd39), 'webhooks (0339): the old mark still works (no answer)');
+select set_config('request.jwt.claim.sub', :'h39', false); set role authenticated;
+select t.err($$select public.webhook_log('$$ || :'c39' || $$', '$$ || :'wh39' || $$')$$, '42501|للمالك', 'webhooks (0339): HR does not read the delivery log');
+select t.err($$select public.webhook_redeliver('$$ || :'c39' || $$', $$ || :wd39 || $$)$$, '42501|للمالك', 'webhooks (0339): nor resends');
+select set_config('request.jwt.claim.sub', :'x39', false);
+select t.err($$select public.webhook_test('$$ || :'c39' || $$', '$$ || :'wh39' || $$')$$, '42501|للمالك', 'webhooks (0339): an outsider sends no test');
+select set_config('request.jwt.claim.sub', :'a39', false);
+select t.ok((select x->>'state' = 'retry' and x->>'error' = 'no answer' from jsonb_array_elements(public.webhook_log(:'c39', :'wh39')) x where (x->>'id')::bigint = :wd39), 'webhooks (0339): the admin reads the log with the reason');
+select public.webhook_redeliver(:'c39', :wd39);
+select public.webhook_test(:'c39', :'wh39') as wp39 \gset
+reset role;
+select t.ok(exists(select 1 from public.webhooks_due() where id = :wd39) and exists(select 1 from public.webhooks_due() where id = :wp39 and event = 'ping'),
+  'webhooks (0339): a resent delivery and a test message go out on the next run');
+select public.webhook_mark(:wd39, 200, true);
+select set_config('request.jwt.claim.sub', :'a39', false); set role authenticated;
+select t.err($$select public.webhook_redeliver('$$ || :'c39' || $$', $$ || :wd39 || $$)$$, 'وصلت', 'webhooks (0339): a delivered message is not sent again');
+reset role;
+
+-- passwords: the leaked / common list and the person's own names
+select t.ok(public.pw_leaked('Password2024!') and public.pw_leaked('QWERTY123') and public.pw_leaked('riyadh1234') and not public.pw_leaked('Qz!8rT#pLm2v'),
+  'passwords (0339): leaked / common ones refused, also with digits added at the end');
+select t.ok(public.pw_weak('ahmed.sales2024', 'ahmed.sales@x.com', null) <> '' and public.pw_weak('Najma2025!x', 'a@b.c', array['منشأة النجمة', 'Najma Co']) = ''
+  and public.pw_weak('najmaco2025', 'a@b.c', array['Najma Co']) <> '' and public.pw_weak('Zx9#kL2!pQ', 'ab@x.com', array['Co']) = '',
+  'passwords (0339): the e-mail name and the company name (4 letters or more) are refused');
+select set_config('request.jwt.claim.sub', :'h39', false); set role authenticated;
+select t.err($$select public.pw_accept('Password2024!')$$, 'المسربة', 'passwords (0339): pw_accept refuses a leaked password');
+select t.err($$select public.pw_accept('p339-2-secret!X')$$, 'بريدك', 'passwords (0339): and one holding the e-mail name');
+reset role;
+
+-- lock after failed sign-ins (management accounts, never the owner)
+select set_config('request.jwt.claim.sub', :'h39', false); set role authenticated;
+select t.err($$select public.lock_policy_set('$$ || :'c39' || $$', 5, 15)$$, '42501|للمالك', 'lock (0339): HR does not set the lock');
+select set_config('request.jwt.claim.sub', :'o39', false);
+select t.err($$select public.lock_policy_set('$$ || :'c39' || $$', 2, 15)$$, 'من 3 إلى 20', 'lock (0339): at least 3 attempts');
+select public.lock_policy_set(:'c39', 3, 15);
+reset role;
+insert into public.login_events(user_id, ok, method) select :'h39', false, 'password' from generate_series(1, 3);
+insert into public.login_events(user_id, ok, method) select :'o39', false, 'password' from generate_series(1, 3);
+select t.ok(public.lock_hit(3, 3) and not public.lock_hit(2, 3) and not public.lock_hit(10, null), 'lock (0339): the rule');
+select set_config('request.jwt.claim.sub', :'h39', false); set role authenticated;
+select t.ok(not public.aal_ok() and (public.lock_state()->>'locked')::boolean and (select count(*) = 0 from public.employees where company_id = :'c39'),
+  'lock (0339): three failures lock the HR account: no company data while locked');
+select set_config('request.jwt.claim.sub', :'o39', false);
+select t.ok(public.aal_ok() and (select count(*) = 1 from public.employees where company_id = :'c39'), 'lock (0339): the owner is never locked');
+select t.ok((select count(*) = 1 from jsonb_array_elements(public.company_locks(:'c39')) x where x->>'user_id' = :'h39'), 'lock (0339): the owner sees who is locked');
+select set_config('request.jwt.claim.sub', :'x39', false);
+select t.err($$select public.acct_unlock('$$ || :'c39' || $$', '$$ || :'h39' || $$')$$, '42501|للمالك', 'lock (0339): an outsider unlocks nobody');
+select set_config('request.jwt.claim.sub', :'o39', false);
+select public.acct_unlock(:'c39', :'h39');
+select set_config('request.jwt.claim.sub', :'h39', false);
+select t.ok(public.aal_ok() and not (public.lock_state()->>'locked')::boolean and (select count(*) = 1 from public.employees where company_id = :'c39'), 'lock (0339): unlocked by the owner');
+reset role;
+update public.companies set lock_after = null where id = :'c39';
+
+-- approval e-mails only through a tested company mailbox; the inner steps are closed
+select t.ok(not exists(select 1 from public.appr_mail_due() where company_id = :'c39'), 'approval e-mails (0339): none without the company''s own tested mailbox');
+
+-- print designer
+select t.ok(public.print_layout_clean('[{"k":"title"},{"k":"logo","on":false},{"k":"title"},{"k":"evil"}]') =
+  '[{"k":"title","on":true},{"k":"logo","on":false},{"k":"label","on":true},{"k":"name","on":true},{"k":"ids","on":true},{"k":"address","on":true},{"k":"date","on":true}]'::jsonb
+  and public.print_layout_clean('"x"') is null and public.print_layout_clean(null) is null, 'print designer (0339): known parts once, in the chosen order, missing ones added');
+select set_config('request.jwt.claim.sub', :'o39', false); set role authenticated;
+select public.print_prefs_set(:'c39', '{"layout":[{"k":"date"},{"k":"name"}],"align":"center","wm":true}') \g /dev/null
+select t.ok((select print_prefs->'layout'->0->>'k' = 'date' from public.companies where id = :'c39')
+  and (select print_prefs->>'align' = 'center' and (print_prefs->>'wm')::boolean from public.companies where id = :'c39'), 'print designer (0339): saved with the other print settings');
+reset role;
+
+-- jobs inside the database, DPA, service figures: the Waad team only
+select public.cron_tick() as tick39 \gset
+select t.ok((:'tick39'::jsonb ? 'idle') and (select ticks > 0 and last_tick_at is not null from public.job_kick), 'jobs (0339): the database tick runs its own housekeeping');
+select set_config('request.jwt.claim.sub', :'o39', false); set role authenticated;
+select t.err($$select public.platform_jobs_set(true, 'a/b', 'ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxx')$$, '42501|صلاحية', 'jobs (0339): a company owner cannot set the GitHub token');
+select t.err($$select public.platform_jobs_state()$$, '42501|صلاحية', 'jobs (0339): nor read the jobs state');
+select t.err($$select public.platform_contract_dpa_set(gen_random_uuid(), true)$$, '42501|صلاحية', 'contracts (0339): nor mark a DPA annex');
+select t.err($$select public.platform_sla_set('{"uptime":99.9,"published":true}')$$, '42501|صلاحية', 'status page (0339): nor publish service figures');
+reset role;
+set role anon;
+select t.ok(public.status_sla() is null, 'status page (0339): no service figures before the team publishes them');
+reset role;
+update public.platform_sla set uptime = 99.5, rto_hours = 24, published = true where id;
+set role anon;
+select t.ok((public.status_sla()->>'uptime')::numeric = 99.5 and (public.status_sla()->>'rto_hours')::int = 24, 'status page (0339): published figures are public');
+reset role;
+update public.platform_sla set published = false where id;
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('cron_tick','job_work_due','lock_until','acct_lock_me','pw_leaked','appr_mail_due','appr_mail_mark','webhooks_due','webhook_mark')
+  and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0339): the inner steps are closed');
+select t.ok(not exists(select 1 from pg_tables where schemaname = 'public' and tablename in ('job_kick','job_kick_secret','pw_common','acct_unlocks','appr_mail_sent','platform_sla') and not rowsecurity)
+  and not has_table_privilege('authenticated', 'public.job_kick_secret', 'select') and not has_table_privilege('authenticated', 'public.pw_common', 'select'), 'grants (0339): new tables closed, RLS on');
+-- ===== end of 0339 =====
+
+-- ================= 0337 HR free fixes (f1) =================
+insert into auth.users(id, email) values ('00000000-0000-0000-0337-000000000001','o37@test'),('00000000-0000-0000-0337-000000000002','m37@test'),
+ ('00000000-0000-0000-0337-000000000003','s37@test'),('00000000-0000-0000-0337-000000000004','w37@test'),('00000000-0000-0000-0337-000000000005','x37@test');
+\set o37 '00000000-0000-0000-0337-000000000001'
+\set m37 '00000000-0000-0000-0337-000000000002'
+\set s37 '00000000-0000-0000-0337-000000000003'
+\set w37 '00000000-0000-0000-0337-000000000004'
+\set x37 '00000000-0000-0000-0337-000000000005'
+select set_config('request.jwt.claim.sub', :'o37', false) \g /dev/null
+set role authenticated;
+select public.create_company('منشأة الرواتب 0337', '300000000337003', '1010337000') as c37 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport, email)
+ values (:'c37','3700','مدير الإدارة 337',true,'m','مدير الإدارة','2020-01-01',20000,5000,1000,'m37@co.test') returning id as e37m \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, manager_id, hire_date, basic, housing, transport, email)
+ values (:'c37','3701','مشرف 337',true,'m','مشرف',:'e37m','2021-01-01',9000,2250,500,'s37@co.test') returning id as e37s \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, manager_id, hire_date, basic, housing, transport, email)
+ values (:'c37','3702','عامل 337',false,'m','فني',:'e37s','2022-01-01',3000,750,300,'w37@co.test') returning id as e37w \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, manager_id, hire_date, basic, housing, transport)
+ values (:'c37','3703','عامل ثان 337',true,'m','فني',:'e37s','2022-01-01',3000,750,300) returning id as e37w2 \gset
+update public.members set employee_id = null where company_id = :'c37' and user_id = :'o37';
+insert into public.members(company_id, user_id, role, employee_id) values (:'c37', :'m37', 'manager', :'e37m'), (:'c37', :'s37', 'manager', :'e37s'), (:'c37', :'w37', 'employee', :'e37w');
+
+-- 1. payroll groups
+select public.pay_group_save(:'c37', '{"name":"العمال","pay_day":"25"}') as g37 \gset
+select t.ok(public.pay_group_assign(:'c37', :'g37', array[:'e37w', :'e37w2']::uuid[]) = 2, 'payroll groups (0337): workers put in their own group');
+select public.payroll_prepare(:'c37', 2026, 10, '2026-10-27') as r37main \gset
+select public.payroll_prepare(:'c37', 2026, 10, '2026-10-25', :'g37') as r37grp \gset
+select t.ok(:'r37main' <> :'r37grp' and (select count(*) from public.payroll_runs where company_id = :'c37' and year = 2026 and month = 10) = 2,
+  'payroll groups (0337): two regular payrolls in the same month (the main one and the group''s)');
+select t.ok((select count(*) from public.payroll_lines where run_id = :'r37main') = 2 and (select count(*) from public.payroll_lines where run_id = :'r37grp') = 2
+  and not exists(select 1 from public.payroll_lines where run_id = :'r37main' and employee_id in (:'e37w', :'e37w2')),
+  'payroll groups (0337): each payroll has its own people, nobody twice');
+select t.ok(public.payroll_prepare(:'c37', 2026, 10, '2026-10-25', :'g37') = :'r37grp', 'payroll groups (0337): preparing again finds the group''s own payroll');
+select t.err($$select public.payroll_prepare('$$ || :'c37' || $$', 2026, 10, null, gen_random_uuid())$$, 'المجموعة', 'payroll groups (0337): an unknown group is refused');
+-- moving someone between groups never pays him twice in a month
+select public.pay_group_assign(:'c37', null, array[:'e37w']::uuid[]) \g /dev/null
+select public.payroll_prepare(:'c37', 2026, 10, '2026-10-27') \g /dev/null
+select t.ok(not exists(select 1 from public.payroll_lines where run_id = :'r37main' and employee_id = :'e37w'), 'payroll groups (0337): a moved employee stays in the payroll he is already in this month');
+reset role;
+select t.err($$insert into public.payroll_lines(run_id, employee_id, basic, housing, transport, gross, net) values ('$$ || :'r37main' || $$', '$$ || :'e37w2' || $$', 0, 0, 0, 0, 0)$$,
+  'مسير آخر', 'payroll groups (0337): a second line for the same employee in the same month is refused (payroll_line_once)');
+select t.ok(public.pay_runs_status(array['approved','draft']) = 'draft' and public.pay_runs_status(array['paid','approved']) = 'approved' and public.pay_runs_status(array['paid']) = 'paid'
+  and public.pay_runs_status('{}') is null, 'payroll groups (0337): a month is closed only when all its payrolls are');
+select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+update public.payroll_runs set status = 'approved' where id = :'r37main';   -- as a server step
+select t.ok((public.monthly_report(:'c37', '2026-10-01')->'payroll'->>'status') = 'draft', 'payroll groups (0337): the monthly report reads the month''s payrolls together (one still a draft)');
+select set_config('request.jwt.claim.sub', :'o37', false) \g /dev/null
+set role authenticated;
+select t.ok(jsonb_array_length(public.pay_groups_list(:'c37')) = 2, 'payroll groups (0337): the list has the group and the main payroll');
+select public.pay_group_save(:'c37', jsonb_build_object('id', :'g37', 'name', 'العمال', 'active', false)) \g /dev/null
+select t.ok(not exists(select 1 from public.employees where pay_group_id = :'g37'), 'payroll groups (0337): switching a group off sends its people back to the main payroll');
+reset role;
+select set_config('request.jwt.claim.sub', :'s37', false) \g /dev/null
+set role authenticated;
+select t.err($$select public.pay_group_save('$$ || :'c37' || $$', '{"name":"دخيل"}')$$, '42501|مصرح', 'payroll groups (0337): a manager cannot make payroll groups');
+reset role;
+
+-- 2. payslips from the company's mailbox
+select set_config('request.jwt.claim.sub', :'o37', false) \g /dev/null
+set role authenticated;
+select t.err($$select public.payslip_mail_queue('$$ || :'r37main' || $$')$$, 'اربط بريد المنشأة', 'payslips (0337): no sending without the company''s own tested mailbox');
+select t.err($$select public.payslip_auto_set('$$ || :'c37' || $$', true)$$, 'اربط بريد المنشأة', 'payslips (0337): automatic sending needs the mailbox too');
+reset role;
+insert into public.company_mail_out(company_id, email, host, port, username, enabled, status) values (:'c37', 'hr@co.test', 'smtp.co.test', 465, 'hr@co.test', true, 'ok');
+insert into public.company_mail_out_secrets(company_id, secret) values (:'c37', 'apppassword');
+select set_config('request.jwt.claim.sub', :'o37', false) \g /dev/null
+set role authenticated;
+select t.ok(public.payslip_mail_queue(:'r37main') = 2, 'payslips (0337): the approved payroll''s payslips queued for those with an e-mail');
+select t.ok(public.payslip_mail_queue(:'r37main') = 0, 'payslips (0337): a payslip is queued once');
+select public.payslip_auto_set(:'c37', true) \g /dev/null
+reset role;
+select t.ok((select count(*) from jsonb_array_elements(public.mail_outbox_due()) x where x->>'kind' = 'payslip') = 0, 'payslips (0337): never in Waad''s own link e-mails');
+select public.payslip_mail_due() as due37 \gset
+select t.ok(jsonb_array_length(:'due37'::jsonb) = 2 and (:'due37'::jsonb->0->'sender'->>'from') = 'hr@co.test' and (:'due37'::jsonb->0->'line'->>'net') is not null,
+  'payslips (0337): the job gets each payslip with the company''s sender and the figures');
+select public.payslip_mail_done((:'due37'::jsonb->0->>'id')::uuid, true) \g /dev/null
+select t.ok(exists(select 1 from public.payslip_sends where run_id = :'r37main' and channel = 'mail' and delivered_at is not null), 'payslips (0337): delivery recorded');
+select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+update public.payroll_runs set status = 'approved' where id = :'r37grp';
+select t.ok((select count(*) from public.mail_outbox where kind = 'payslip' and ref_id = :'r37grp') = 1, 'payslips (0337): sent automatically when a payroll is approved (the one with an e-mail)');
+update public.company_mail_out set status = 'auth' where company_id = :'c37';
+select t.ok(jsonb_array_length(public.payslip_mail_due()) = 0, 'payslips (0337): nothing goes while the company''s mailbox fails (no fallback to Waad''s)');
+
+-- 3. housing in kind in the employee's cost
+update public.employees set housing_in_kind = true where id = :'e37s';
+update public.companies set gosi_inkind_months = 6 where id = :'c37';
+select t.ok(public.emp_hour_cost(:'e37s', '2026-10-01') > (select round((public.gross_wage(e) + public.gosi_employer(e.is_saudi, e.basic, e.housing, public.gosi_is_new(e.gosi_new, e.hire_date), '2026-10-01')) / 240.0, 4) from public.employees e where e.id = :'e37s'),
+  'housing in kind (0337): the employee''s cost uses the same GOSI base as the payroll');
+
+-- 4. notice pay in the settlement
+insert into public.contracts(company_id, employee_id, contract_type, start_date, first_start, status) values (:'c37', :'e37w2', 'indefinite', '2022-01-01', '2022-01-01', 'active');
+update public.employees set end_date = '2026-11-15', end_reason = 'employer' where id = :'e37w2';
+select set_config('request.jwt.claim.sub', :'o37', false) \g /dev/null
+set role authenticated;
+select t.ok((public.settlement_calc(:'e37w2', '2026-11-15', 'employer')->'notice'->>'unknown')::boolean, 'notice (0337): an open-ended contract with no notice date is marked unknown');
+select t.err($$select public.settlement_save('$$ || :'e37w2' || $$', '2026-11-15', 'employer')$$, 'تاريخ الإشعار', 'notice (0337): such a settlement is not saved until the notice date is given');
+select public.settlement_calc(:'e37w2', '2026-11-15', 'employer', null, '2026-11-15') as st37 \gset
+select t.ok((:'st37'::jsonb->'notice'->>'short')::int = 60 and (:'st37'::jsonb->'notice'->>'amount')::numeric > 0, 'notice (0337): no notice given = the whole 60 days paid to the worker (Art. 75, 76)');
+select t.ok(public.settlement_save(:'e37w2', '2026-11-15', 'employer', null, '2026-11-15') is not null, 'notice (0337): saved with the notice date');
+reset role;
+insert into public.requests(company_id, employee_id, kind, status, created_at) values (:'c37', :'e37s', 'resign', 'approved', '2026-11-01 09:00+03');
+insert into public.contracts(company_id, employee_id, contract_type, start_date, first_start, status) values (:'c37', :'e37s', 'indefinite', '2021-01-01', '2021-01-01', 'active');
+select set_config('request.jwt.claim.sub', :'o37', false) \g /dev/null
+set role authenticated;
+select public.settlement_calc(:'e37s', '2026-11-20', 'resign') as st37b \gset
+select t.ok((:'st37b'::jsonb->'notice'->>'auto')::boolean and (:'st37b'::jsonb->'notice'->>'given')::int = 19 and (:'st37b'::jsonb->'notice'->>'short')::int = 11,
+  'notice (0337): a resignation''s notice starts on the day it was submitted when no date is written');
+reset role;
+
+-- 5. punch photos against a reference photo
+insert into public.attendance(company_id, employee_id, day, check_in, in_photo) values (:'c37', :'e37w', '2026-10-05', '2026-10-05 08:00+03', 'data:image/jpeg;base64,' || repeat('A', 2000)) returning id as a37 \gset
+select set_config('request.jwt.claim.sub', :'o37', false) \g /dev/null
+set role authenticated;
+select public.att_face_ref_set(:'c37', :'e37w', null, :'a37', 'in') \g /dev/null
+select t.ok(exists(select 1 from public.att_face_refs where employee_id = :'e37w'), 'punch photos (0337): a punch photo chosen as the reference');
+select t.ok(jsonb_array_length(public.att_face_queue(:'c37', '2026-10-01', '2026-10-31')->'rows') = 1, 'punch photos (0337): the punches with a photo wait for a look');
+select t.err($$select public.att_face_mark('$$ || :'a37' || $$', 'in', 'mismatch', '')$$, 'ملاحظة', 'punch photos (0337): «not the same person» needs a note');
+select public.att_face_mark(:'a37', 'in', 'mismatch', 'شخص آخر') \g /dev/null
+select t.ok((public.att_face_queue(:'c37', '2026-10-01', '2026-10-31')->>'mismatch')::int = 1 and jsonb_array_length(public.att_face_queue(:'c37', '2026-10-01', '2026-10-31')->'rows') = 0,
+  'punch photos (0337): the verdict is kept and the punch leaves the queue');
+reset role;
+select set_config('request.jwt.claim.sub', :'w37', false) \g /dev/null
+set role authenticated;
+select t.err($$select public.att_face_mark('$$ || :'a37' || $$', 'in', 'match')$$, '42501|مصرح', 'punch photos (0337): the employee cannot judge his own punch');
+select t.ok((select count(*) from public.att_face_checks) = 0 and (select count(*) from public.att_face_refs) = 1, 'punch photos (0337): the employee sees his own reference only, no verdicts');
+reset role;
+
+-- 6. careers page: short address and identity
+select set_config('request.jwt.claim.sub', :'o37', false) \g /dev/null
+set role authenticated;
+select t.err($$select public.careers_page_set('$$ || :'c37' || $$', 'Bad Name!', '{}')$$, 'حروف صغيرة', 'careers (0337): the short name is checked');
+select t.err($$select public.careers_page_set('$$ || :'c37' || $$', 'najma', '{"color":"red"}')$$, 'اللون', 'careers (0337): the colour is checked');
+select t.ok(public.careers_page_set(:'c37', 'najma-337', '{"color":"#123456","about":"عن المنشأة","website":"https://najma.test"}') = 'najma-337', 'careers (0337): short name and identity saved');
+insert into public.job_openings(company_id, title, status, public) values (:'c37', 'فني صيانة', 'open', true) returning id as jo37 \gset
+reset role;
+set role anon;
+select t.ok((public.careers_view('najma-337')->>'company') = 'منشأة الرواتب 0337' and (public.careers_view('najma-337')->'cfg'->>'color') = '#123456'
+  and jsonb_array_length(public.careers_view('najma-337')->'jobs') = 1, 'careers (0337): the page opens by its short name with the company''s identity');
+select t.ok(public.careers_view('no-such-co') is null and public.careers_view('x') is null, 'careers (0337): an unknown name opens nothing');
+select public.careers_apply('najma-337', :'jo37', 'متقدم تجريبي', '0500000337', null, null) \g /dev/null
+reset role;
+select t.ok(exists(select 1 from public.candidates where opening_id = :'jo37'), 'careers (0337): applying works from the short address');
+select set_config('request.jwt.claim.sub', :'x37', false) \g /dev/null
+set role authenticated;
+select public.create_company('منشأة أخرى 0337') as cx37 \gset
+select t.err($$select public.careers_page_set('$$ || :'cx37' || $$', 'najma-337', '{}')$$, 'مستخدم', 'careers (0337): a short name belongs to one company');
+reset role;
+
+-- 7. Microsoft 365 recruitment mailbox
+select public.recruit_mailbox_ms_save(:'c37', 'jobs@co.test', '11111111-2222-3333-4444-555555555555', repeat('r', 40), :'o37'::uuid) \g /dev/null
+select t.ok(exists(select 1 from public.recruit_mailboxes_ms_due() where company_id = :'c37' and host = 'outlook.office365.com') and (select auth from public.recruit_mailboxes where company_id = :'c37') = 'ms',
+  'recruitment mail (0337): a Microsoft mailbox linked by sign-in is read by the job');
+select set_config('request.jwt.claim.sub', :'o37', false) \g /dev/null
+set role authenticated;
+select t.ok(public.recruit_mailbox_ms_can(:'c37'), 'recruitment mail (0337): HR may link it');
+select t.err($$select public.recruit_mailbox_set('$$ || :'c37' || $$', 'a@outlook.com', 'outlook.office365.com', 'a@outlook.com', 'pass1234')$$, 'Microsoft', 'recruitment mail (0337): a Microsoft host with a password points to the Microsoft sign-in');
+select public.recruit_mailbox_off(:'c37') \g /dev/null
+reset role;
+select t.ok(not exists(select 1 from public.recruit_mailbox_oauth where company_id = :'c37'), 'recruitment mail (0337): switching off deletes the Microsoft token');
+select set_config('request.jwt.claim.sub', :'s37', false) \g /dev/null
+set role authenticated;
+select t.ok(not public.recruit_mailbox_ms_can(:'c37'), 'recruitment mail (0337): a manager may not link it');
+reset role;
+select t.ok(not has_function_privilege('authenticated', 'public.recruit_mailbox_ms_save(uuid, text, text, text, uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'public.payslip_mail_due()', 'execute') and not has_table_privilege('authenticated', 'public.recruit_mailbox_oauth', 'select'),
+  'grants (0337): the job and server steps are closed');
+
+-- 8. chat translation off for «مؤسسات»
+update public.companies set chat_translate = true where id = :'c37';
+update public.company_subscriptions set plan_id = (select id from public.platform_plans where tier = 'enterprise' and not legacy limit 1) where company_id = :'c37';
+select t.ok(not (select chat_translate from public.companies where id = :'c37'), 'chat translation (0337): off by default when a company moves to «مؤسسات»');
+
+-- 9. the whole tree for managers
+select set_config('request.jwt.claim.sub', :'m37', false) \g /dev/null
+set role authenticated;
+select t.ok(exists(select 1 from public.my_team(:'c37') x where x->>'id' = :'e37w' and not (x->>'direct')::boolean and (x->>'lvl')::int = 2)
+  and (select count(*) from public.my_team(:'c37') x where (x->>'direct')::boolean) = 1 and not exists(select 1 from public.my_team(:'c37') x where x->>'id' = :'e37w2'),
+  'team (0337): the department manager''s team is his whole tree (his supervisor, and the worker under her; a leaver under her drops out)');
+select t.ok(exists(select 1 from public.att_sheet(:'c37', '2026-10-05', '2026-10-05') where employee_id = :'e37w'), 'team (0337): he sees the attendance of the workers under his supervisor');
+select t.ok(exists(select 1 from public.attendance where id = :'a37'), 'team (0337): and reads their punch');
+reset role;
+select set_config('request.jwt.claim.sub', :'w37', false) \g /dev/null
+set role authenticated;
+select t.ok(not exists(select 1 from public.attendance where employee_id = :'e37s') and (select count(*) from public.my_team(:'c37')) = 0, 'team (0337): a worker sees nobody else');
+reset role;
+select t.ok(not exists(select 1 from pg_tables where schemaname = 'public' and tablename in ('pay_groups','att_face_refs','att_face_checks','recruit_mailbox_oauth') and not rowsecurity),
+  'grants (0337): new tables have RLS');
+-- ===== end of 0337 =====
+
+-- 0338 (chunk f2): the board link's one-time code, decided resolutions kept, the whistleblowing channel per device, the audit plan lock,
+-- the quality team, the test phone alert, the change-log areas
+reset role;
+insert into auth.users(id, email) values ('00000000-0000-0000-0338-000000000001', 'o338@test'), ('00000000-0000-0000-0338-000000000002', 'q338@test'),
+  ('00000000-0000-0000-0338-000000000003', 'e338@test'), ('00000000-0000-0000-0338-000000000004', 'a338@test');
+\set o338 '00000000-0000-0000-0338-000000000001'
+\set q338 '00000000-0000-0000-0338-000000000002'
+\set e338 '00000000-0000-0000-0338-000000000003'
+\set a338 '00000000-0000-0000-0338-000000000004'
+select set_config('request.jwt.claim.sub', :'o338', false); set role authenticated;
+select public.create_company('منشأة اختبار 0338', '300000000338003', '1010338000') as c338 \gset
+reset role;
+insert into public.members(company_id, user_id, role, employee_id) values (:'c338', :'q338', 'employee', null), (:'c338', :'e338', 'employee', null), (:'c338', :'a338', 'admin', null);
+select t.ok(public.audit_area('doa_rules') = 'gov' and public.audit_area('gov_link_otps') = 'never', 'change log (0338): the authority matrix is the board''s area; the link codes are never logged');
+
+-- 1. the external member's link: a one-time code by e-mail before voting, documents and the rest
+select set_config('request.jwt.claim.sub', :'o338', false); set role authenticated;
+insert into public.gov_bodies(company_id, name, kind) values (:'c338', 'مجلس الإدارة 338', 'board') returning id as gb338 \gset
+insert into public.gov_members(body_id, company_id, name, role, email) values (:'gb338', :'c338', 'عضو خارجي 338', 'independent', 'member338@example.com') returning id as gm338 \gset
+insert into public.gov_members(body_id, company_id, name, role) values (:'gb338', :'c338', 'عضو بلا بريد 338', 'member') returning id as gm338b \gset
+select public.gov_member_link(:'gm338', true) as gt338 \gset
+select public.gov_member_link(:'gm338b', true) as gt338b \gset
+insert into public.gov_resolutions(body_id, company_id, text) values (:'gb338', :'c338', 'قرار بالتمرير 338') returning id as gr338 \gset
+select public.gov_vote_open(:'gr338', now() + interval '2 days');
+select set_config('request.jwt.claim.sub', :'e338', false);
+select t.err($$select public.gov_otp_set('$$ || :'c338' || $$', false)$$, '42501|غير مصرح', 'board link (0338): an employee does not switch the code off');
+select set_config('request.jwt.claim.sub', :'o338', false);
+reset role; select set_config('request.jwt.claim.sub', '', false); set role anon;
+select t.ok((select (x->>'need')::boolean and not (x->>'ok')::boolean and x->>'hint' = 'me***@example.com' from public.gov_link_otp_state(:'gt338') x), 'board link (0338): the portal knows a code is needed and shows the address masked');
+select t.err($$select public.gov_portal_vote('$$ || :'gt338' || $$', '$$ || :'gr338' || $$', 'for')$$, 'otp', 'board link (0338): the link alone no longer votes');
+reset role; select t.err($$select public.gov_member_act('$$ || :'gt338' || $$')$$, 'otp', 'board link (0338): ... nor opens a document (the files function asks the same check)'); set role anon;
+select t.err($$select public.gov_link_otp_send('$$ || :'gt338b' || $$')$$, 'لا يوجد بريد', 'board link (0338): a member without an e-mail is told to ask the secretary');
+select public.gov_link_otp_send(:'gt338');
+select t.err($$select public.gov_link_otp_send('$$ || :'gt338' || $$')$$, 'انتظر دقيقة', 'board link (0338): one code a minute');
+reset role;
+select payload->>'code' as code338 from public.mail_outbox where kind = 'govotp' and ref_id = :'gm338' order by created_at desc limit 1 \gset
+select t.ok(:'code338' ~ '^[0-9]{6}$' and (select to_email = 'member338@example.com' and company_id = :'c338' from public.mail_outbox where kind = 'govotp' and ref_id = :'gm338' limit 1), 'board link (0338): the code goes to the member''s own e-mail through the outbox');
+select t.ok((select code_hash <> :'code338' and length(code_hash) = 64 from public.gov_link_otps where member_id = :'gm338'), 'board link (0338): only the code''s hash is kept for checking');
+set role anon;
+select t.ok(public.gov_link_otp_verify(:'gt338', case when :'code338' = '000000' then '111111' else '000000' end) is null, 'board link (0338): a wrong code gives nothing');
+reset role;
+select t.ok((select tries = 1 from public.gov_link_otps where member_id = :'gm338'), 'board link (0338): wrong tries are counted (five at most)');
+set role anon;
+select public.gov_link_otp_verify(:'gt338', :'code338') as gs338 \gset
+select t.ok(:'gs338' ~ '^[0-9a-f]{32}$' and (public.gov_link_otp_state(:'gt338' || '.' || :'gs338')->>'ok')::boolean, 'board link (0338): the right code opens a 12-hour session on that device');
+select t.err($$select public.gov_link_otp_verify('$$ || :'gt338' || $$', '$$ || :'code338' || $$')$$, 'انتهت', 'board link (0338): a code works once');
+select public.gov_portal_vote(:'gt338' || '.' || :'gs338', :'gr338', 'for');
+select t.err($$select public.gov_portal_vote('$$ || :'gt338' || $$.' || repeat('a', 32), '$$ || :'gr338' || $$', 'for')$$, 'otp', 'board link (0338): a made-up session key is refused');
+select t.ok((public.gov_portal_view(:'gt338' || '.' || :'gs338')->>'member') = 'عضو خارجي 338', 'board link (0338): the portal opens with or without the session key');
+reset role;
+select t.ok((select count(*) = 1 from public.gov_votes where resolution_id = :'gr338' and member_id = :'gm338'), 'board link (0338): the vote after the code is recorded');
+select t.ok(not exists(select 1 from public.audit_log where entity in ('gov_link_otps','gov_link_sessions')), 'board link (0338): codes and sessions never reach the change log');
+select set_config('request.jwt.claim.sub', :'o338', false); set role authenticated;
+select public.gov_otp_set(:'c338', false);
+reset role; select set_config('request.jwt.claim.sub', '', false); set role anon;
+select t.ok(not (public.gov_link_otp_state(:'gt338b')->>'need')::boolean, 'board link (0338): the company may switch the code off (its own choice)');
+select public.gov_portal_vote(:'gt338b', :'gr338', 'for');
+reset role;
+select t.ok((select count(*) = 0 from public.gov_link_sessions where company_id = :'c338'), 'board link (0338): switching off ends every open session');
+
+-- 2. a resolution with a recorded outcome or vote counts is never deleted
+select set_config('request.jwt.claim.sub', :'o338', false); set role authenticated;
+insert into public.gov_resolutions(body_id, company_id, text, votes_for, votes_against) values (:'gb338', :'c338', 'قرار بأعداد يدوية 338', 3, 1) returning id as gr338b \gset
+select t.err($$delete from public.gov_resolutions where id = '$$ || :'gr338b' || $$'$$, 'لا يُحذف', 'board (0338): a resolution with vote counts is not deleted');
+insert into public.gov_resolutions(body_id, company_id, text) values (:'gb338', :'c338', 'مسودة قرار 338') returning id as gr338c \gset
+delete from public.gov_resolutions where id = :'gr338c';
+select t.ok(not exists(select 1 from public.gov_resolutions where id = :'gr338c'), 'board (0338): an empty draft resolution can still be removed');
+
+-- 3. whistleblowing: a limit per device, the channel stays open for the others
+select public.wb_enable(:'c338', true) as wbt338 \gset
+reset role; select set_config('request.jwt.claim.sub', '', false);
+select set_config('request.headers', '{"cf-connecting-ip":"198.51.100.38"}', false);
+set role anon;
+select public.wb_submit(:'wbt338', '{"category":"fraud","subject":"بلاغ تجريبي","body":"تفاصيل البلاغ التجريبي للاختبار","anonymous":true}') from generate_series(1, 5);
+select t.err($$select public.wb_submit('$$ || :'wbt338' || $$', '{"category":"fraud","subject":"بلاغ سادس","body":"تفاصيل البلاغ السادس للاختبار","anonymous":true}')$$, 'هذا الجهاز', 'whistleblowing (0338): six reports a day from one device are refused');
+reset role; select set_config('request.headers', '{"cf-connecting-ip":"198.51.100.39"}', false); set role anon;
+select t.ok((public.wb_submit(:'wbt338', '{"category":"safety","subject":"بلاغ من جهاز آخر","body":"تفاصيل بلاغ من جهاز آخر للاختبار","anonymous":true}')->>'no') is not null, 'whistleblowing (0338): ... while another device still reports (one sender cannot close the channel)');
+reset role; select set_config('request.headers', '', false);
+select t.ok(not exists(select 1 from public.wb_submit_hits where k like '%198.51%') and (select count(*) = 6 from public.wb_submit_hits) and not exists(select 1 from information_schema.columns where table_name = 'wb_submit_hits' and column_name in ('at','ip')),
+  'whistleblowing (0338): only a salted hash and the date are kept per device, never the address or the time');
+
+-- 4. the audit plan: an approved plan cannot be deleted
+select set_config('request.jwt.claim.sub', :'o338', false); set role authenticated;
+insert into public.audit_plans(company_id, year) values (:'c338', 2026) returning id as ap338 \gset
+insert into public.audit_plan_items(company_id, plan_id, title) values (:'c338', :'ap338', 'تدقيق الرواتب 338');
+select public.audit_plan_approve(:'ap338', 'المالك');
+select t.err($$delete from public.audit_plans where id = '$$ || :'ap338' || $$'$$, 'لا تُحذف', 'audit plan (0338): an approved plan is not deleted');
+select t.err($$update public.audit_plan_items set planned_hours = 999 where plan_id = '$$ || :'ap338' || $$'$$, 'افتحها للتعديل', 'audit plan (0338): ... nor its items changed');
+select t.err($$update public.audit_plans set available_hours = 5 where id = '$$ || :'ap338' || $$'$$, 'افتحها للتعديل', 'audit plan (0338): ... nor its figures');
+select t.err($$update public.audit_plans set status = 'draft', approved_on = null where id = '$$ || :'ap338' || $$'$$, 'من أزرارها|permission denied', 'audit plan (0338): the owner too changes its status only through its buttons');
+
+-- 5. the quality team: quality staff without stock rights
+reset role; select set_config('request.jwt.claim.sub', :'e338', false); set role authenticated;
+select t.err($$select public.quality_team_set('$$ || :'c338' || $$', '$$ || :'q338' || $$', true)$$, '42501|المالك', 'quality (0338): an employee does not name the quality team');
+select t.err($$select public.qc_template_save('$$ || :'c338' || $$', null, 'فحص 338', '["المظهر"]', true)$$, '42501|غير مصرح', 'quality (0338): without stock rights or the team, no inspections');
+reset role; select set_config('request.jwt.claim.sub', :'a338', false); set role authenticated;
+select public.quality_team_set(:'c338', :'q338', true);
+reset role; select set_config('request.jwt.claim.sub', :'q338', false); set role authenticated;
+select t.ok((public.team_access(:'c338')->>'quality')::boolean, 'quality (0338): the app knows the member is in the quality team');
+select public.qc_template_save(:'c338', null, 'فحص 338', '["المظهر"]', true) as qct338 \gset
+select public.qc_save(:'c338', jsonb_build_object('kind', 'other', 'template', :'qct338', 'checked', 4, 'rejected', 0, 'results', '[{"check":"المظهر","ok":true}]'::jsonb)) as qc338 \gset
+insert into public.capa(company_id, title, source) values (:'c338', 'إجراء تصحيحي 338', 'internal') returning id as ca338 \gset
+select t.ok((select count(*) = 1 from public.qc_inspections where id = :'qc338') and (select count(*) = 1 from public.capa where id = :'ca338'), 'quality (0338): the quality team records inspections and corrective actions without stock rights');
+reset role; select set_config('request.jwt.claim.sub', :'e338', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.qc_inspections) and (select count(*) = 0 from public.capa), 'quality (0338): another employee reads none');
+reset role;
+select t.ok(exists(select 1 from public.audit_log where entity = 'quality_team' and company_id = :'c338'), 'quality (0338): naming the team is in the change log');
+
+-- 6. a test phone alert
+select set_config('request.jwt.claim.sub', :'e338', false); set role authenticated;
+select t.ok((public.push_test_me()->>'devices')::int = 0, 'phone alert (0338): the test says when no device is enabled');
+select public.push_test_me(); select public.push_test_me();
+select t.err($$select public.push_test_me()$$, 'ثلاثة', 'phone alert (0338): three tests an hour at most');
+reset role;
+select t.ok((select count(*) = 3 from public.f2_push_due() where user_id = :'e338' and key like 'ptest:%'), 'phone alert (0338): the notify job sends them with the other alerts');
+select t.ok(not has_function_privilege('authenticated', 'public.f2_push_due()', 'execute') and not has_function_privilege('anon', 'public.push_test_me()', 'execute'), 'phone alert (0338): the list is the job''s only');
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('gov_member_act','gov_otp_needed','wb_exclusion_judge','wb_submit_gate','f2_patch')
+  and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0338): the inner steps are closed');
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

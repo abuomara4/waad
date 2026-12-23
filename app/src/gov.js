@@ -2,7 +2,7 @@
 // a meeting's time (stored as an instant) in the viewer's own clock, for the form and the lists; saved back with new Date(local)
 // (security review WAD-41: the stored UTC clock was shown as local, so an unchanged save moved the meeting 3 hours earlier)
 const atLocal = d => { const t = new Date(d); return isNaN(t) ? '' : new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
-/* ===== «الحوكمة ومجلس الإدارة» (0227): the governance team's page (#/gov: meetings and resolutions, boards and committees, the
+/* ===== «مجلس الإدارة» (0227; «الحوكمة ومجلس الإدارة» before 0338): the governance team's page (#/gov: meetings and resolutions, boards and committees, the
    authority matrix, team), the authority matrix for everyone (#/doa, printable) and the resolutions assigned to me (#/myres).
    Waad states no legal quorum or notice period: the company records its own. ===== */
 const GB_KIND = { board: 'مجلس الإدارة', committee: 'لجنة', assembly: 'الجمعية العامة', management: 'لجنة إدارية', other: 'أخرى' };
@@ -46,7 +46,7 @@ VIEWS['#/gov'] = async (page, arg, q) => {
     al.votes_open ? [`${esc(tr('تصويت مفتوح'))}: <b class="num">${al.votes_open}</b>`] : [], al.disclosures_missing ? [`${esc(tr('أعضاء لم يقدموا إفصاح هذه السنة'))}: <b class="num">${al.disclosures_missing}</b>`] : [],
     al.policies_review ? [`${esc(tr('سياسات حان موعد مراجعتها'))}: <b class="num">${al.policies_review}</b>`] : [], al.risks_review ? [`${esc(tr('مخاطر حان موعد مراجعتها'))}: <b class="num">${al.risks_review}</b>`] : [],
     al.findings_overdue ? [`${esc(tr('ملاحظات مراجعة متأخرة'))}: <b class="num">${al.findings_overdue}</b>`] : []);
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الحوكمة ومجلس الإدارة'))}</h1><div class="muted">${esc(tr('المجالس واللجان، واجتماعاتها ومحاضرها، والقرارات ومتابعة تنفيذها، وجدول الصلاحيات.'))}</div></div><a class="btn" href="#/doa">${esc(tr('جدول الصلاحيات'))}</a></div>
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('مجلس الإدارة'))}</h1><div class="muted">${esc(tr('المجالس واللجان، واجتماعاتها ومحاضرها، والقرارات ومتابعة تنفيذها، وجدول الصلاحيات.'))}</div></div><a class="btn" href="#/doa">${esc(tr('جدول الصلاحيات'))}</a></div>
     <div class="grid" style="margin-bottom:14px">${[['قرارات قيد المتابعة', al.open], ['قرارات متأخرة', al.overdue.length], ['مستحقة خلال أسبوعين', al.due_soon], ['اجتماعات قادمة', al.meetings.length]]
       .map(([t, v]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num ${t === 'قرارات متأخرة' && v ? 'bad' : ''}">${v}</div></div>`).join('')}</div>
     ${alerts.length ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('ما يحتاج انتباهك'))}</h2>${alerts.map(a => `<div class="small" style="padding:4px 0">• ${a}</div>`).join('')}</div>` : ''}
@@ -353,12 +353,14 @@ function govEvalForm(e, save) {
 /* ---------- 0237: the private-link portal of an external member (no login) ---------- */
 const gpToken = () => (location.hash.match(/^#\/gp\/([0-9a-f]{64})/) || [])[1] || null;
 async function gpPublicView(token) {
+  token = String(token || '').slice(0, 64);   // 0338: the session key after the one-time code travels apart (gpTk)
+  const tk = () => gpTk(token);
   document.title = tr('بوابة المجلس') + ' · ' + tr('وعد');
   $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
   let o = null, err = ''; try { o = await db.rpc('gov_portal_view', { p_token: token }); } catch (e) { err = e.message; }
   const box = $('.portal'), again = () => gpPublicView(token);
   if (!o) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2><p class="muted">${esc(err)}</p></div>`; return; }
-  const voter = !['secretary', 'observer'].includes(o.role);
+  const voter = !['secretary', 'observer'].includes(o.role), st = await db.rpc('gov_link_otp_state', { p_token: tk() }).catch(() => ({})), needOtp = !!(st.need && !st.ok);
   box.innerHTML = `<div class="phead"><div><h1>${esc(o.company)}</h1><div class="small muted">${esc(tr('بوابة المجلس'))} · <b>${esc(o.body)}</b> · ${esc(o.member)} (${esc(tr(GM_ROLE[o.role]))})</div></div><button class="btn sm" id="plg">${LANG === 'en' ? 'العربية' : 'English'}</button></div>
     ${o.votes.length ? `<div class="card"><h2>${esc(tr('قرارات بانتظار تصويتك'))}</h2>${o.votes.map(r => `<div style="border-bottom:1px solid var(--line);padding:8px 0"><div><span class="num">${esc(r.no)}</span> <b>${esc(r.text)}</b></div>
       <div class="small muted">${esc(tr('يُغلق'))} <span class="num">${esc(String(r.ends).slice(0, 16).replace('T', ' '))}</span>${r.mine ? ' · ' + esc(tr('صوتك')) + ': <b>' + esc(tr(GV_V[r.mine])) + '</b>' : ''}</div>
@@ -372,18 +374,22 @@ async function gpPublicView(token) {
     ${voter ? `<div class="card"><h2>${esc(tr('إفصاح تعارض المصالح'))} <span class="num">${o.year}</span></h2>${o.disclosed ? `<span class="badge ok">${esc(tr('قُدّم'))}</span> ` : `<span class="badge bad">${esc(tr('لم يُقدّم'))}</span> `}<button type="button" class="btn sm" id="gpd">${esc(tr(o.disclosed ? 'تحديث' : 'تقديم الإفصاح'))}</button></div>` : ''}
     <p class="small muted" style="text-align:center">${esc(tr('رابطك خاص بك، لا تشاركه مع أحد.'))} · ${esc(tr('نظام وعد'))}</p>`;
   $('#plg').onclick = () => { setLang(LANG === 'en' ? 'ar' : 'en'); again(); };
-  gpMinutes(token, o, box);   // 0287: minutes waiting for this member
+  gpOtpBar(box, token, st, again);   // 0338: a one-time code by e-mail before voting, signing, documents, evaluation and disclosure
+  gpMinutes(tk(), o, box);   // 0287: minutes waiting for this member
   const brBox = document.createElement('div'); box.querySelector('.phead').after(brBox);   // 0304: the periodic reports sent to this body
   db.rpc('gov_portal_reports', { p_token: token }).then(l => boardReportsCard(brBox, l || [], id => db.rpc('gov_portal_reports', { p_token: token, p_id: id }))).catch(() => {});
-  $$('[data-vt]', box).forEach(b => b.onclick = () => voteAsk(b.dataset.v, async n => { try { await db.rpc('gov_portal_vote', { p_token: token, p_res: b.dataset.vt, p_vote: b.dataset.v, p_note: n }); toast(tr('سُجّل صوتك')); again(); } catch (e) { if (n) throw e; toast(e.message); } }));
-  memberDocsBind(box, o.meetings, id => gpBytes(token, id), (d, b, s) => db.rpc('gov_portal_note', { p_token: token, p_doc: d, p_body: b, p_shared: s }), o.member, () => o.body, again);
+  $$('[data-vt]', box).forEach(b => b.onclick = () => voteAsk(b.dataset.v, async n => { try { await db.rpc('gov_portal_vote', { p_token: tk(), p_res: b.dataset.vt, p_vote: b.dataset.v, p_note: n }); toast(tr('سُجّل صوتك')); again(); } catch (e) { if (n) throw e; toast(e.message); } }));
+  memberDocsBind(box, o.meetings, id => gpBytes(tk(), id), (d, b, s) => db.rpc('gov_portal_note', { p_token: tk(), p_doc: d, p_body: b, p_shared: s }), o.member, () => o.body, again);
   $$('[data-prv]', box).forEach(b => b.onclick = () => busy(b, async () => { try { await db.rpc('gov_portal_rsvp', { p_token: token, p_invite: b.dataset.prv, p_rsvp: b.dataset.k }); toast(tr('تم الحفظ')); again(); } catch (e) { toast(e.message); } }));
   $$('[data-ev]', box).forEach(b => b.onclick = () => { const e = o.evaluations.find(x => x.id === b.dataset.ev);
-    govEvalForm(e, async (sc, c) => { await db.rpc('gov_portal_eval', { p_token: token, p_eval: e.id, p_scores: sc, p_comment: c }); again(); }); });
+    govEvalForm(e, async (sc, c) => { await db.rpc('gov_portal_eval', { p_token: tk(), p_eval: e.id, p_scores: sc, p_comment: c }); again(); }); });
   if ($('#gpd', box)) $('#gpd', box).onclick = () => dlg(tr('إفصاح تعارض المصالح') + ' ' + o.year, `<div class="fg"><label class="row" style="gap:8px"><input type="radio" name="c" value="no" style="width:auto" checked> ${esc(tr('أقر بعدم وجود أي مصلحة تتعارض مع عضويتي'))}</label>
       <label class="row" style="gap:8px"><input type="radio" name="c" value="yes" style="width:auto"> ${esc(tr('توجد مصلحة أفصح عنها'))}</label>
       ${field('تفاصيل التعارض', `<textarea name="det" rows="3" maxlength="4000"></textarea>`, 'wide')}${field('الأطراف ذات العلاقة (شركات أو أقارب يتعاملون مع المنشأة)', `<textarea name="rel" rows="2" maxlength="4000"></textarea>`, 'wide')}</div>`,
-    async () => { const F = $('#mform'); await db.rpc('gov_portal_disclose', { p_token: token, p_conflict: F.querySelector('input[name=c][value=yes]').checked, p_details: F.det.value, p_related: F.rel.value }); toast(tr('سُجّل الإفصاح')); again(); }, { ok: tr('توقيع وإرسال'), wide: true });
+    async () => { const F = $('#mform'); await db.rpc('gov_portal_disclose', { p_token: tk(), p_conflict: F.querySelector('input[name=c][value=yes]').checked, p_details: F.det.value, p_related: F.rel.value }); toast(tr('سُجّل الإفصاح')); again(); }, { ok: tr('توقيع وإرسال'), wide: true });
+  if (needOtp) box.addEventListener('click', ev => {   // an action before the code: ask for it first (the database refuses anyway)
+    if (!ev.target.closest('[data-vt],[data-mdo],[data-mpk],[data-mdn],[data-ev],#gpd,[data-gpma]')) return;
+    ev.preventDefault(); ev.stopPropagation(); gpOtpDlg(token, st, again); }, true);
 }
 
 /* ----- 0304: the management reports a board receives (a copy of each periodic report as it was sent, report_snapshots) ----- */

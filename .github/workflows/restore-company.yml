@@ -1,0 +1,72 @@
+# On demand (0339): put back ONE company's deleted rows from a daily backup, without touching any other company or any row that
+# still exists. Run it from Actions → «restore one company» with the company's id. First run with apply = false: it only prints
+# how many rows per table the backup holds that the live database lacks. Run again with apply = true to write them (one transaction).
+# The copy lives in a throwaway database on the runner and is gone when the job ends; the log prints counts only. See docs/BACKUP.md.
+name: restore one company
+on:
+  workflow_dispatch:
+    inputs:
+      company: { description: 'Company id (UUID, from the admin site → the company page)', required: true, type: string }
+      run_id: { description: 'Backup run id (empty = the newest successful backup)', required: false, type: string }
+      apply: { description: 'Write the missing rows into the live database', type: boolean, default: false }
+permissions: { actions: read, contents: read }
+concurrency: { group: restore-company, cancel-in-progress: false }
+jobs:
+  restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    services:
+      pg:
+        image: public.ecr.aws/docker/library/postgres:17   # as restore-drill.yml
+        env: { POSTGRES_PASSWORD: drill }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: PostgreSQL 17 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 > /dev/null
+      - name: Download the backup
+        env: { GH_TOKEN: '${{ github.token }}', RUN_ID: '${{ inputs.run_id }}' }
+        run: |
+          id="$RUN_ID"
+          case "$id" in ''|*[!0-9]*) id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow backup.yml -L 30 --json databaseId,createdAt,conclusion -q '[.[] | select(.conclusion == "success")] | sort_by(.createdAt) | last | .databaseId');; esac
+          test -n "$id" || { echo "::error::no successful backup run"; exit 1; }
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -n waad-backup -D bk
+      - name: Restore into a throwaway database and pick the company's rows
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          TEST: postgresql://postgres:drill@localhost:5432/postgres
+          CO: ${{ inputs.company }}
+        run: |
+          set -euo pipefail
+          case "$CO" in [0-9a-f]*-*-*-*-*) ;; *) echo "::error::the company id must be a UUID"; exit 1;; esac
+          export PATH=/usr/lib/postgresql/17/bin:$PATH
+          W=$(mktemp -d); f=$(ls bk/*.enc | head -1)
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE -in "$f" -out "$W/b.tar.gz" || { echo "::error::cannot decrypt — wrong BACKUP_PASSPHRASE?"; exit 1; }
+          tar -C "$W" -xzf "$W/b.tar.gz" public.dump auth_users.jsonl
+          T="psql -X -q -v ON_ERROR_STOP=1 -At -d $TEST"
+          $T -f supabase/tests/00_supabase_shim.sql > /dev/null
+          $T -c "create schema if not exists extensions" -c "create extension if not exists pgcrypto with schema extensions" > /dev/null
+          $T -c "create temp table j(j jsonb)" -c "\copy j from '$W/auth_users.jsonl'" -c "insert into auth.users(id, email, created_at) select (j->>'id')::uuid, j->>'email', coalesce((j->>'created_at')::timestamptz, now()) from j on conflict do nothing" > /dev/null
+          pg_restore --no-owner -d "$TEST" "$W/public.dump" 2> /dev/null || true
+          python3 .github/scripts/company_rows.py --src "$TEST" --company "$CO" --out "$W/restore.sql"
+          mv "$W/restore.sql" restore.sql; rm -rf "$W" bk
+      - name: Count what is missing in the live database (and write it when apply is on)
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          set -euo pipefail
+          export PATH=/usr/lib/postgresql/17/bin:$PATH
+          # a dry run inside a transaction that is rolled back: how many rows each table gets back
+          { echo 'begin;'; echo "create temp table _r(t text, n int);"; awk '/^-- [a-z_0-9]+: [0-9]+$/ {t=$2; sub(":","",t)} /^insert / {print "with i as (" substr($0, 1, length($0)-1) " returning 1) insert into _r select '\''" t "'\'', count(*) from i;"}' restore.sql; echo "select t || ': ' || sum(n) from _r group by t having sum(n) > 0 order by 1;"; echo 'rollback;'; } > dry.sql
+          psql -X -q -At -v ON_ERROR_STOP=1 -d "$DB" -f dry.sql | sed 's/^/missing now → /' || { echo "::error::the dry run failed (a table changed shape since the backup?)"; exit 1; }
+          if [ "$APPLY" = true ]; then
+            psql -X -q -v ON_ERROR_STOP=1 -1 -d "$DB" -f restore.sql > /dev/null && echo "written: the missing rows are back" || { echo "::error::nothing was written (one transaction)"; exit 1; }
+          else echo "dry run only: run again with apply = true to write them"; fi
+          rm -f restore.sql dry.sql

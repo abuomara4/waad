@@ -206,7 +206,7 @@ const AUD_ST = { planned: 'مخطط', fieldwork: 'قيد التنفيذ', report
 const FIND_RT = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' };
 // a risk's level from likelihood × impact (1–25)
 const riskLevel = s => s >= 15 ? ['حرج', 'bad'] : s >= 10 ? ['عالٍ', 'bad'] : s >= 5 ? ['متوسط', 'wait'] : ['منخفض', 'ok'];
-// «زائدة» 2026-12-22: #/audit is merged into «الحوكمة والمخاطر والالتزام» (#/grc): the risk register with its heat map and the external
+// «زائدة» 2026-12-22: #/audit is merged into «المخاطر والالتزام» (#/grc, renamed by 0338; internal audit = #/iaudit): the risk register with its heat map and the external
 // auditor's access are its tab «سجل المخاطر» (grc.js GRC_TABS.reg); engagements and findings are its «ملف عمل التدقيق» and «كل الملاحظات».
 // The old finding form (closing a finding with no auditor check) is gone.
 VIEWS['#/audit'] = async () => { location.replace('#/grc?t=reg'); };

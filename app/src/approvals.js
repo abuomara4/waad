@@ -114,7 +114,7 @@ VIEWS['#/docappr'] = async (page, arg, q) => {
     if ($('#apmno', box)) $('#apmno', box).onclick = () => { if (!sel().length) return toast(tr('حدد مستندا واحدا على الأقل'));
       modal(tr('رفض المحدد'), field('سبب الرفض', inp('r', '', 'required minlength="3" maxlength="1000"')), { ok: tr('رفض'), onOk: async f => many(false, f.r) }); };
     // a phone alert opens the document itself (#/docappr?appr=<id>)
-    const want = q && q.get && q.get('appr'); if (want) { const x = rows.find(y => y.id === want); if (x) { const tr0 = $(`[data-apsel="${want}"]`, box); if (tr0) tr0.closest('tr').click(); } }
+    const want = q && q.get && q.get('appr'); if (want) { const x = rows.find(y => y.id === want); if (x) { const tr0 = $(`[data-apsel="${want}"]`, box); if (tr0) { tr0.closest('tr').click(); if (typeof f3ApprFocus === 'function') f3ApprFocus(q); } } }
   }
   if (tab === 'mine' || tab === 'log') {
     const rows = await db.get('appr_requests', Object.assign({ company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 300 }, tab === 'mine' ? { maker: 'eq.' + S.session.user.id } : {}));

@@ -139,7 +139,10 @@ async function attToday(box) {
       <div class="card kpi"><div class="muted small">في إجازة</div><div class="v num">${c(['leave'])}</div></div></div>
     ${tbl([{ t: 'الموظف', h: r => esc((em[r.employee_id] || {}).full_name || '') }, { t: 'الحالة', h: r => atBadge(r.status) }, { t: 'الحضور', h: r => `<span class="num">${hm(r.check_in)}</span>` }, { t: 'الانصراف', h: r => `<span class="num">${hm(r.check_out)}</span>` }, { t: 'التأخير', h: lateCell }],
       rows.filter(r => r.status !== 'na'), { empty: 'لا يوجد موظفون', onRow: attEditor() })}
-    <p class="muted small">يوم <span class="num">${d}</span> بتوقيت الرياض.${attEditor() ? ' اضغط على أي موظف لتعديل حضوره.' : ''}</p>`;
+    <p class="muted small">يوم <span class="num">${d}</span> بتوقيت الرياض.${attEditor() ? ' اضغط على أي موظف لتعديل حضوره.' : ''}${!isHR() && isMgr() ? ' ' + esc(tr('يشمل فريقك كاملا: من تحتك مباشرة ومن تحت مشرفيك.')) : ''}</p>
+    <button type="button" class="btn sm" id="atx">${esc(tr('تصدير وطباعة'))}</button>`;
+  // 0337: the day's sheet to Excel / PDF / print (a manager's whole tree)
+  $('#atx', box).onclick = () => exportMenu(box, tr('الحضور') + ' ' + d);
   if (attEditor()) bindRows(box, rows.filter(r => r.status !== 'na'), attOpen(em));
 }
 // a row opens the employee it shows (security review WAD-26: the click list left out the delegate's own row while the table showed
@@ -165,7 +168,8 @@ async function attMonth(box, sub) {
     const sums = ids.map(sumBy);
     box.innerHTML = pick + tbl([{ t: 'الموظف', h: x => esc((em[x.id] || {}).full_name || '') }, { t: 'حضور', r: 1, h: x => x.present }, { t: 'غياب', r: 1, h: x => x.absent ? `<span class="bad">${x.absent}</span>` : 0 }, { t: 'إجازة', r: 1, h: x => x.leave },
       { t: 'بدون انصراف', r: 1, h: x => x.noout ? `<span class="bad">${x.noout}</span>` : 0 }, { t: 'التأخير', h: x => mins(x.late) }, { t: 'إضافي', h: x => mins(x.extra) }, { t: 'إضافي معتمد', h: x => mins(x.ot) }], sums, { empty: 'لا يوجد موظفون', onRow: true })
-      + `<p class="muted small">الغياب والتأخير والإضافي المعتمد تنتقل إلى مسير الرواتب عند إعداده. الإضافي لا يُحتسب إلا بعد اعتماده (م107).</p>`;
+      + `<p class="muted small">الغياب والتأخير والإضافي المعتمد تنتقل إلى مسير الرواتب عند إعداده. الإضافي لا يُحتسب إلا بعد اعتماده (م107).</p><button type="button" class="btn sm" id="atmx">${esc(tr('تصدير وطباعة'))}</button>`;
+    $('#atmx', box).onclick = () => exportMenu(box, tr('الكشف الشهري') + ' ' + ym);
     bindRows(box, sums, x => location.hash = '#/att/month/' + ym + ':' + x.id);
   }
   const go = () => location.hash = '#/att/month/' + ($('#amy', box).value || ym) + ($('#ame', box).value ? ':' + $('#ame', box).value : '');

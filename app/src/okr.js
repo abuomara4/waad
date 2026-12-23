@@ -25,7 +25,9 @@ VIEWS['#/okrs'] = async (page, arg, q) => {
       <div style="margin-top:10px">${(km[o.id] || []).map(k => `<div class="row" style="gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap"><span style="flex:1;min-width:160px">${esc(k.title)}</span>
         <span class="small num">${r2(n0(k.current))} / ${r2(n0(k.target))}${k.unit ? ' ' + esc(k.unit) : ''}</span><span class="num small" style="width:42px">${Math.round(okrPct(k) * 100)}%</span>
         ${manage(o) || mine(o) ? `<button class="btn sm" data-kp="${k.id}">${esc(tr('تحديث'))}</button>` : ''}</div>`).join('') || `<p class="muted small">${esc(tr('لا توجد نتائج رئيسية'))}</p>`}</div></div>`; };
-  const groups = [['company', objs.filter(o => o.scope === 'company')], ['department', objs.filter(o => o.scope === 'department')], ['employee', objs.filter(o => o.scope === 'employee')]];
+  // 0337: «أهداف فريقي» (#/okrs?v=team) shows the personal objectives of the manager's whole tree (my_team: direct and indirect)
+  const tv = q.get('v') === 'team' && !isHR(), inTree = o => !!(o.employee_id && o.employee_id !== S.emp && em[o.employee_id]);
+  const groups = [['company', objs.filter(o => o.scope === 'company')], ['department', objs.filter(o => o.scope === 'department')], ['employee', objs.filter(o => o.scope === 'employee' && (!tv || inTree(o)))]];
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الأهداف والنتائج الرئيسية (OKRs)'))}</h1><div class="muted">${esc(tr('هدف واضح وثلاث إلى خمس نتائج قابلة للقياس لكل فترة، ويرى الجميع تقدم أهداف المنشأة والأقسام.'))}</div></div>
       <div class="row" style="gap:6px"><select id="okp" style="width:auto">${P.list.map(p => opt(p, okrPeriodName(p), period)).join('')}</select>${canAdd ? `<button class="btn pri" id="okn">${esc(tr('هدف جديد'))}</button>` : ''}</div></div>
     ${objs.length ? groups.filter(g => g[1].length).map(([k, xs]) => `<h2>${esc(tr({ company: 'أهداف المنشأة', department: 'أهداف الأقسام', employee: 'أهداف الموظفين' }[k]))}</h2>` + xs.map(card).join('')).join('')

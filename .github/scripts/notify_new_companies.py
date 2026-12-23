@@ -54,6 +54,28 @@ def mail(to, subject, body, html=None, files=(), s=None):
         if s: raise   # the company's mailbox: the caller records why and falls back to Waad's sender
         print('::warning::e-mail not sent:', type(e).__name__); return False
 
+CO_BOX = {}
+def co_box(cid):
+    # 0339: the company's own tested mailbox (0332, company_mail_out), read once per run; None = Waad's sender
+    if not cid: return None
+    if cid not in CO_BOX:
+        try: CO_BOX[cid] = json.loads(psql("select coalesce(public.company_mail_sender('%s')::text, 'null')" % cid) or 'null')
+        except Exception as e: print('::warning::company mailbox not read:', type(e).__name__); CO_BOX[cid] = None
+        if CO_BOX[cid]: CO_BOX[cid].setdefault('reply_to', '')
+    return CO_BOX[cid]
+
+def mail_co(cid, to, subject, body, html=None, files=()):
+    # 0339: internal e-mails (reports to the owner and his managers) leave from the company's own mailbox when it has a tested one
+    # (owner 2026-12-20); if that mailbox fails the e-mail still goes, from Waad's sender, and the mailbox is marked for a new test
+    cs = co_box(cid)
+    if cs:
+        try:
+            if mail(to, subject, body, html, files, s=cs):
+                psql("select public.company_mail_mark('%s', 'ok', true)" % cid); return True
+        except Exception as e:
+            print('::warning::company mailbox failed, sent from Waad instead:', type(e).__name__); psql("select public.company_mail_mark('%s', 'error')" % cid); CO_BOX[cid] = None
+    return mail(to, subject, body, html, files)
+
 import report_pdf   # the weekly dashboard report (PDF)
 import wa_cloud   # official WhatsApp (Meta Cloud API) — .github/scripts/wa_cloud.py
 # ---------- 1. new requests → the Waad team ----------
@@ -297,7 +319,7 @@ def push_notices():
         psql("insert into public.push_keys(id, public_key, private_pem) values (1, %s, %s) on conflict (id) do nothing" % (sqlq(pub), sqlq(v.private_pem().decode())))
         print('push: key pair created'); return
     vapid = Vapid01.from_pem(k['pem'].encode())
-    rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from (select * from public.push_due() union all select * from public.predict_push_due() union all select * from public.appr_push_due() union all select * from public.it_review_push_due() union all select * from public.hr5_push_due() union all select * from public.gov7_push_due() union all select * from public.c21_push_due() union all select * from public.adm24_push_due()) u where not public.push_muted(u.user_id, u.key) limit 300) x"))   # 0332: returned requests / questions; muted categories and quiet hours held; 0324: mail and parcels
+    rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from (select * from public.push_due() union all select * from public.predict_push_due() union all select * from public.appr_push_due() union all select * from public.it_review_push_due() union all select * from public.hr5_push_due() union all select * from public.gov7_push_due() union all select * from public.c21_push_due() union all select * from public.adm24_push_due() union all select * from public.f2_push_due()) u where not public.push_muted(u.user_id, u.key) limit 300) x"))   # 0332: returned requests / questions; muted categories and quiet hours held; 0324: mail and parcels
     if not rows:
         print('push: none due'); return
     _, cmail = contact()
@@ -1138,18 +1160,18 @@ def reports():
             res = day_mail(r['name'], d, secs, link)
             if res is None: mark(True); copy_done(c, 'quiet'); skip += 1; continue
             if c and c.get('delivery') == 'link': res = copy_link_mail(r['name'], 'day', r['from_date'], r['to_date'], APP + '#/rptsent/' + c['id'])
-            ok = mail(r['email'], 'وعد: التقرير اليومي · %s | %s' % (r['name'], r['from_date']), res[0], res[1])
+            ok = mail_co(r['company_id'], r['email'], 'وعد: التقرير اليومي · %s | %s' % (r['name'], r['from_date']), res[0], res[1])
             mark(ok); copy_done(c, 'sent' if ok else 'failed'); n += ok; bad += not ok; continue
         dg = zdg(raw)
         if not r['request_id'] and not rid and weekly_body(r['name'], dg['cur']) is None: mark(True); copy_done(c, 'quiet'); skip += 1; continue   # a quiet period: no e-mail
         subject = 'وعد: %s · %s | %s' % (report_pdf.KT.get(dg.get('kind') or 'week', report_pdf.KT['week'])[0], r['name'], span_ar(dg['cur']['from'], dg['cur']['to'])[0])
         if c and c.get('delivery') == 'link':   # 0333: a link to the kept copy, the figures stay in Waad
             body, html = copy_link_mail(r['name'], r['kind'], r['from_date'], r['to_date'], APP + '#/rptsent/' + c['id'])
-            ok = mail(r['email'], subject, body, html)
+            ok = mail_co(r['company_id'], r['email'], subject, body, html)
         else:
             pdfs = digest_pdfs(r['name'], dg)
             body = digest_mail_text(r['name'], dg, link, secs) if pdfs else digest_text(r['name'], dg)
-            ok = mail(r['email'], subject, body, digest_cover_html(r['name'], dg, link, secs) if pdfs else digest_html(r['name'], dg), pdfs)
+            ok = mail_co(r['company_id'], r['email'], subject, body, digest_cover_html(r['name'], dg, link, secs) if pdfs else digest_html(r['name'], dg), pdfs)
         mark(ok); copy_done(c, 'sent' if ok else 'failed'); n += ok; bad += not ok
     print('reports: sent %d, quiet %d, failed %d, of %d due' % (n, skip, bad, len(rows)))
 
@@ -1262,6 +1284,13 @@ def link_mails():
                 'هذا رابطكم الخاص لدى «%s»: مستنداتكم وتواريخ انتهائها، وتأكيد أوامر الشراء ومواعيد التوريد، وطلب تغيير الحساب البنكي.' % p.get('company', '')],
                 btn=(url, 'افتح البوابة'), after=['الرابط خاص بكم، لا تشاركوه.'],
                 en=('Your supplier portal', ['Your private link at «%s»: documents, purchase order confirmations and delivery dates, bank account change requests. Do not share it.' % p.get('company', '')]))
+        elif r['kind'] == 'govotp':   # 0338: the one-time code an external board member asked for before voting, signing or opening documents
+            subject = 'رمز التحقق لبوابة المجلس: %s' % p.get('code', '')
+            body, html = letter('رمز التحقق لبوابة المجلس', ['السلام عليكم %s،' % p.get('name', ''),
+                'طلبتم من رابطكم الخاص لبوابة «%s» في «%s» رمزا للتحقق قبل التصويت أو التوقيع أو فتح المستندات.' % (p.get('body', ''), p.get('company', ''))],
+                facts=[('رمز التحقق', p.get('code', ''))],
+                after=['الرمز صالح 30 دقيقة ولمرة واحدة. لا تعطوه أحدا؛ إن لم تطلبوه فأبلغوا أمانة المجلس، فقد وصل رابطكم إلى غيركم.'],
+                en=('Your board portal code', ['Your one-time code for the «%s» portal at «%s» is %s. It is valid for 30 minutes. If you did not ask for it, tell the board secretary: someone else may have your link.' % (p.get('body', ''), p.get('company', ''), p.get('code', ''))]))
         else:
             url = APP + '#/gp/' + p['token']
             subject = 'بوابة المجلس: %s' % p.get('company', '')
@@ -1295,6 +1324,66 @@ def company_mail_tests():
         psql("select public.company_mail_mark('%s', '%s')" % (b['company_id'], st)); n += st == 'ok'
     if rows: print('company mailboxes: %d tested, %d working' % (len(rows), n))
 
+PS_ADD = [('basic', 'الراتب الأساسي', 'Basic salary'), ('housing', 'بدل السكن', 'Housing'), ('transport', 'بدل النقل', 'Transport'), ('allowances', 'بدلات أخرى', 'Other allowances'),
+          ('arrears', 'مستحقات الشهر السابق', 'Previous month dues'), ('overtime', 'العمل الإضافي', 'Overtime'), ('bonus', 'مكافأة', 'Bonus'), ('leave_paid', 'أجر إجازة مقدم', 'Leave pay in advance'),
+          ('housing_paid', 'سكن مقدم', 'Housing in advance'), ('carry_in', 'مستحق من الشهر السابق', 'Carried from last month')]
+PS_DED = [('gosi', 'التأمينات الاجتماعية', 'Social insurance (GOSI)'), ('absence', 'إجازة بدون أجر', 'Unpaid leave'), ('att_absence', 'الغياب', 'Absence'), ('late_deduction', 'التأخير', 'Lateness'),
+          ('sick_deduction', 'حسم الإجازة المرضية', 'Sick leave deduction'), ('deductions', 'غرامات', 'Fines'), ('penalty_fine', 'الجزاءات', 'Penalties'), ('damages', 'التلفيات', 'Damages'), ('advance', 'سلفة', 'Advance')]
+def payslip_html(r):
+    """one payslip as a printable A4 page (Arabic first, the English line under each label)"""
+    l = r.get('line') or {}; f = lambda k: float(l.get(k) or 0)
+    rows = lambda items, sign: ''.join('<tr><td>%s<br><small>%s</small></td><td class="n">%s%s</td></tr>' % (hesc(a), hesc(e), sign, money(f(k))) for k, a, e in items if f(k))
+    add = sum(f(k) for k, _, _ in PS_ADD); ded = sum(f(k) for k, _, _ in PS_DED); net = f('net'); other = round(add - ded - net, 2)
+    logo = r.get('logo') if str(r.get('logo') or '').startswith('data:image/') else ''
+    return ('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+        '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=block" rel="stylesheet"><style>'
+        '@font-face{font-family:WaadSAR;src:url(%s);unicode-range:U+20C1}@page{size:A4;margin:14mm}body{font-family:WaadSAR,"IBM Plex Sans Arabic",Tahoma,sans-serif;color:#1F2937;font-size:11pt}'
+        'header{display:flex;align-items:center;gap:12px;border-bottom:3px solid #C9B27B;padding-bottom:8px}header img{width:54px;height:54px;object-fit:contain}h1{font-size:15pt;margin:0}'
+        'table{width:100%%;border-collapse:collapse;margin-top:10px}td,th{border-bottom:1px solid #e2e8f0;padding:6px 4px;text-align:start}td.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}'
+        'small{color:#6B7280}tfoot td{font-weight:700;border-top:2px solid #142039}.m{color:#6B7280;font-size:9.5pt}</style></head><body>'
+        '<header>%s<div><h1>%s</h1><div class="m">%s %s/%s · Payslip %s/%s</div></div></header>'
+        '<p><b>%s</b> · %s %s<br><small>%s</small></p>'
+        '<table><tbody>%s%s%s</tbody><tfoot><tr><td>الصافي <small>Net pay</small></td><td class="n">%s</td></tr></tfoot></table>'
+        '<p class="m">قسيمة صادرة من نظام وعد لمنشأتكم، والقسيمة كاملة في وعد: قسائم الراتب. · Issued by the company through Waad.</p></body></html>') % (
+        _sar_font(), ('<img src="%s" alt="">' % hesc(logo)) if logo else '', hesc(r.get('company') or ''), 'قسيمة راتب', r['month'], r['year'], r['month'], r['year'],
+        hesc(r.get('name') or ''), 'الرقم الوظيفي', hesc(r.get('emp_no') or ''), hesc(r.get('job') or ''),
+        rows(PS_ADD, ''), rows(PS_DED, '−'), ('<tr><td>حسميات أخرى<br><small>Other deductions</small></td><td class="n">−%s</td></tr>' % money(other)) if other > 0.005 else '', money(net))
+
+def payslip_mails():
+    # 0337: payslips queued by HR or on the payroll's approval, sent from the company's own tested mailbox only (never Waad's), each
+    # with its PDF. The public log shows counts only.
+    try: rows = json.loads(psql("select public.payslip_mail_due()") or '[]')
+    except Exception: print('payslips: not available yet'); return
+    if not rows: return
+    pdfs = {}
+    if pdf_ready():
+        try:
+            from playwright.sync_api import sync_playwright
+            with sync_playwright() as p:
+                b = p.chromium.launch()
+                for r in rows:
+                    pg = b.new_page(); pg.set_content(payslip_html(r), wait_until='networkidle', timeout=60000); pg.evaluate('document.fonts.ready')
+                    pdfs[r['id']] = pg.pdf(format='A4', print_background=True, prefer_css_page_size=True); pg.close()
+                b.close()
+        except Exception as e: print('::warning::payslip PDF not made:', type(e).__name__)
+    n = bad = 0
+    for r in rows:
+        if r['id'] not in pdfs: continue   # no PDF this run: tried again on the next one (the PDF is part of the promise)
+        cs = r.get('sender') or None
+        if not cs: continue
+        cs.setdefault('reply_to', '')
+        subject = 'قسيمة راتب %s/%s · %s' % (r['month'], r['year'], r.get('company') or '')
+        body = 'السلام عليكم %s،\n\nمرفقة قسيمة راتبك لشهر %s/%s، والصافي %s ريال.\nالقسيمة كاملة في وعد: قسائم الراتب.\n\n%s\n\nYour payslip for %s/%s is attached.' % (
+            r.get('name') or '', r['month'], r['year'], money((r.get('line') or {}).get('net')), r.get('company') or '', r['month'], r['year'])
+        try:
+            ok = mail(r['to'], subject, body, None, [('payslip-%s-%s-%s.pdf' % (r.get('emp_no') or 'x', r['year'], r['month']), pdfs[r['id']])], s=cs)
+            if ok: psql("select public.company_mail_mark('%s', 'ok', true)" % cs['company_id'])
+        except Exception as e:
+            ok = False; print('::warning::company mailbox failed:', type(e).__name__); psql("select public.company_mail_mark('%s', 'error')" % cs['company_id'])
+        psql("select public.payslip_mail_done('%s', %s)" % (r['id'], 'true' if ok else 'false'))
+        n += ok; bad += not ok
+    print('payslips: sent %d, failed %d, of %d due' % (n, bad, len(rows)))
+
 def purges():
     # 0270: Rasheed's unanswered questions past 90 days (the privacy policy's period) and unconfirmed law firm applications past a day
     a = psql("select public.assistant_misses_purge()"); b = psql("select public.law_firm_apply_expire()")
@@ -1325,6 +1414,29 @@ def approval_reminders():
             psql("select public.approval_reminders_mark('%s', array[%s]::text[])" % (r['user_id'], ','.join(sqlq(k) for k in r['keys'])))
             n += 1
     print('approval reminders: %d e-mails of %d due' % (n, len(rows)))
+
+def appr_mails():
+    # 0339: financial documents waiting for approval → the approver's e-mail, only from the company's own tested mailbox (owner 2026-12-20:
+    # a company's e-mails leave from its own mailbox; without one the phone alert of 0303 stays the only outside alert). No figures beyond
+    # the document's number, type and amount; the decision is taken inside Waad after signing in.
+    rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from public.appr_mail_due() limit 300) x"))
+    n = 0
+    for r in rows:
+        cs = co_box(r['company_id'])
+        if not cs or not r.get('email'): continue
+        lines = list(r['lines'])
+        t = ar_n(len(lines), 'مستند مالي بانتظار اعتمادك', 'مستندان ماليان بانتظار اعتمادك', 'مستندات مالية بانتظار اعتمادك', 'مستندا ماليا بانتظار اعتمادك')
+        body, html = letter(t, ['السلام عليكم %s،' % r['name'], 'هذه المستندات في «%s» %s:' % (r['company'], 'تجاوز بعضها مهلة الاعتماد' if r.get('late') else 'تنتظر قرارك')],
+            box=('', lines[:20]), tone='warn' if r.get('late') else 'info', after=['يُفتح كل مستند بعد تسجيل دخولك، والاعتماد أو الرفض من داخل وعد.'],
+            btn=(APP + '#/docappr', 'افتح الاعتمادات'),
+            en=(('1 financial document is' if len(lines) == 1 else '%d financial documents are' % len(lines)) + ' waiting for your approval', ['At «%s»:' % r['company']] + lines[:5], 'Open approvals'))
+        try: ok = mail(r['email'], t + ' — ' + r['company'], body, html, s=cs)
+        except Exception as e:   # never from Waad's sender instead: the phone alert still reaches the approver
+            print('::warning::company mailbox failed:', type(e).__name__); psql("select public.company_mail_mark('%s', 'error')" % r['company_id']); CO_BOX[r['company_id']] = None; continue
+        if ok:
+            psql("select public.company_mail_mark('%s', 'ok', true)" % r['company_id'])
+            psql("select public.appr_mail_mark('%s', array[%s]::text[])" % (r['user_id'], ','.join(sqlq(k) for k in r['keys']))); n += 1
+    print('approval e-mails: %d of %d due' % (n, len(rows)))
 
 # ---------- 0292. renewal: yearly reminders (R1), the year in review (R3), grace / read-only (R2), ideas built (R10), usage drops (R4) ----------
 RN_ITEMS = [('payslips', 'قسيمة راتب صدرت'), ('payroll_runs', 'مسير رواتب معتمد'), ('requests', 'طلب بُتّ فيه إلكترونيا'), ('attendance', 'يوم حضور سُجّل'),
@@ -1409,4 +1521,4 @@ def housekeeping():
 
 team()
 if not TEST:
-    purges(); company_mail_tests(); link_mails(); remind(); support_team(); team_sales(); support_replies(); welcome(); nurture(); reports(); report_outsiders(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); team_contracts(); housekeeping(); push_notices(); cs_sweep(); renewal_jobs(); approval_reminders(); webhooks(); report_schedules(); retention()
+    purges(); company_mail_tests(); payslip_mails(); link_mails(); remind(); support_team(); team_sales(); support_replies(); welcome(); nurture(); reports(); report_outsiders(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); team_contracts(); housekeeping(); push_notices(); cs_sweep(); renewal_jobs(); approval_reminders(); appr_mails(); webhooks(); report_schedules(); retention()

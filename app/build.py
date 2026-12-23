@@ -68,7 +68,7 @@ for _name, _src in [('forms', "'use strict';\n" + _fl[_cut:]), ('akb', r('assist
 # stand-in for each of its screens (core.js lazyView). Only a file that is nothing but screens qualifies, and the build checks it:
 # no name it declares is used by any other file (core, the page, the other parts), its top level holds only declarations and
 # VIEWS['#/…'] = …, and nothing else assigns VIEWS. A file that fails stays in the page; fix the reference or leave it out.
-LAZY_VIEWS = ['fingaps.js', 'report.js', 'office.js', 'adm24.js', 'restaurant.js', 'payx.js', 'hrx.js', 'hrgap2.js', 'hrnew_a.js', 'hrnew_b.js', 'hrnew_c.js', 'supplyv.js', 'salesv.js', 'supplynv.js', 'salesnv.js', 'rptnv.js', 'supplync.js', 'salesbv.js', 'mfgnv.js']
+LAZY_VIEWS = ['fingaps.js', 'report.js', 'office.js', 'adm24.js', 'restaurant.js', 'payx.js', 'hrx.js', 'hrgap2.js', 'hrnew_a.js', 'hrnew_b.js', 'hrnew_c.js', 'hrnew_f1.js', 'supplyv.js', 'salesv.js', 'supplynv.js', 'salesnv.js', 'rptnv.js', 'supplync.js', 'salesbv.js', 'mfgnv.js']
 _page_files = re.findall(r"\{r\('([\w]+\.js)'\)\}", open(__file__, encoding='utf-8').read().split("html = f\'\'\'", 1)[1].split("waadReadyNow();", 1)[0])
 _declre = re.compile(r'^(?:const|let|var|class|(?:async )?function\*?) ([A-Za-z_$][\w$]*)', re.M)
 _others = {f: r(f) for f in _page_files + ['support_lib.js', 'renewal_admin.js', 'assistant_kb.js']}   # the admin site's own files too
@@ -268,6 +268,8 @@ var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further
 {r('pl22pure.js')}
 {r('pl22.js')}
 {r('grc8.js')}
+{r('grc9.js')}
+{r('ics.js')}
 {r('approvals.js')}
 {r('fit.js')}
 {r('tours.js')}
@@ -308,6 +310,9 @@ var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further
 {r('hrnew_a.js')}
 {r('hrnc.js')}
 {r('hrnew_c.js')}
+{r('hrf1pure.js')}
+{r('hrf1.js')}
+{r('hrnew_f1.js')}
 {r('rptnpure.js')}
 {r('rptnw.js')}
 {r('rptnv.js')}
@@ -320,6 +325,9 @@ var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further
 {r('bio.js')}
 {r('admrpure.js')}
 {r('admrpt.js')}
+{r('platf3pure.js')}
+{r('dpa_text.js')}
+{r('platf3.js')}
 waadReadyNow();
 </script>
 <script>if('serviceWorker'in navigator&&location.pathname.indexOf('waad-app.html')<0){{window.addEventListener('load',function(){{navigator.serviceWorker.register('sw.js').catch(function(){{}});}});}}</script>

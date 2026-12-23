@@ -169,19 +169,24 @@ async function feedbackBox(cycleId, empId) {
 }
 
 /* ----- careers: the public page (no sign-in) and the HR link ----- */
-const careersToken = () => (location.hash.match(/^#\/careers\/([0-9a-f]{32})/) || [])[1] || null;
+// 0337: the private token, or the company's short name (#/jobs/<name> or #/careers/<name>)
+const careersToken = () => (location.hash.match(/^#\/careers\/([0-9a-f]{32})(?:$|[?/])/) || location.hash.match(/^#\/(?:jobs|careers)\/([a-z][a-z0-9-]{2,39})(?:$|[?/])/) || [])[1] || null;
 async function careersView(token) {
   document.title = tr('الوظائف') + ' · ' + tr('وعد');
   $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
   let d = null; try { d = await db.rpc('careers_view', { p_token: token }); } catch (e) { d = null; }
   const box = $('.portal');
   if (!d) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2></div>`; return; }
-  const co = (LANG === 'en' && d.company_en) || d.company, title = j => (LANG === 'en' && j.title_en) || j.title;
-  box.innerHTML = `<div class="phead">${d.logo ? `<img src="${esc(d.logo)}" alt="" class="plogo">` : ''}<div><h1>${esc(co)}</h1><div class="small muted">${esc(tr('الوظائف المتاحة'))}${d.city ? ' · ' + esc(d.city) : ''}</div></div>
+  const co = (LANG === 'en' && d.company_en) || d.company, title = j => (LANG === 'en' && j.title_en) || j.title, cf = d.cfg || {};
+  const about = (LANG === 'en' && cf.about_en) || cf.about, perks = (LANG === 'en' && cf.benefits_en) || cf.benefits;
+  document.title = tr('الوظائف') + ' · ' + co;
+  if (/^#[0-9a-fA-F]{6}$/.test(cf.color || '')) box.style.setProperty('--accent', cf.color);   // the company's own colour on its page
+  box.innerHTML = `<div class="phead"${cf.color ? ` style="border-bottom:4px solid ${esc(cf.color)}"` : ''}>${d.logo ? `<img src="${esc(d.logo)}" alt="" class="plogo">` : ''}<div><h1>${esc(co)}</h1><div class="small muted">${esc(tr('الوظائف المتاحة'))}${d.city ? ' · ' + esc(d.city) : ''}${cf.website ? ` · <a href="${esc(cf.website)}" target="_blank" rel="noopener" dir="ltr">${esc(cf.website.replace(/^https:\/\//, ''))}</a>` : ''}</div></div>
       <div class="sp"></div><button class="btn sm" id="plg">${LANG === 'en' ? 'العربية' : 'English'}</button></div>
+    ${about ? `<div class="card"><h2 style="margin-top:0">${esc(tr('عن المنشأة'))}</h2><p style="white-space:pre-wrap;margin:0">${esc(about)}</p></div>` : ''}${perks ? `<div class="card"><h2 style="margin-top:0">${esc(tr('لماذا تعمل معنا'))}</h2><p style="white-space:pre-wrap;margin:0">${esc(perks)}</p></div>` : ''}
     ${d.jobs.length ? d.jobs.map(j => `<div class="card"><h2 style="margin:0 0 4px">${esc(title(j))}</h2><div class="small muted">${[j.dept, j.positions > 1 ? j.positions + ' ' + tr('شواغر') : ''].filter(Boolean).map(esc).join(' · ')}</div>
       ${j.description ? `<p style="white-space:pre-wrap">${esc(j.description)}</p>` : ''}${j.requirements ? `<p style="white-space:pre-wrap"><b>${esc(tr('المتطلبات'))}:</b> ${esc(j.requirements)}</p>` : ''}
-      <button class="btn pri" data-apply="${j.id}">${esc(tr('قدّم الآن'))}</button></div>`).join('') : `<div class="card"><p>${esc(tr('لا توجد وظائف متاحة حاليا.'))}</p></div>`}
+      <button class="btn pri" data-apply="${j.id}"${cf.color ? ` style="background:${esc(cf.color)};border-color:${esc(cf.color)}"` : ''}>${esc(tr('قدّم الآن'))}</button></div>`).join('') : `<div class="card"><p>${esc(tr('لا توجد وظائف متاحة حاليا.'))}</p></div>`}
     <p class="small muted" style="text-align:center">${esc(tr('نظام وعد'))}</p>`;
   $('#plg').onclick = () => { setLang(LANG === 'en' ? 'ar' : 'en'); careersView(token); };
   $$('[data-apply]', box).forEach(b => b.onclick = () => { const j = d.jobs.find(x => x.id === b.dataset.apply);
@@ -196,10 +201,20 @@ async function careersView(token) {
         setTimeout(() => modal(tr('وصل طلبك'), `<p>${esc(tr('شكرا لك. وصل طلبك إلى المنشأة، وسيتواصلون معك إذا تأهلت للمرحلة التالية.'))}</p>`, { ok: 'تم' }), 0); } }); });
 }
 async function careersLinkDialog() {
-  const tok = await db.rpc('careers_link_get', { p_company: S.cid }), url = location.origin + location.pathname + '#/careers/' + tok;
+  const tok = await db.rpc('careers_link_get', { p_company: S.cid }), pg = await db.rpc('careers_page_get', { p_company: S.cid }).catch(() => null) || {}, cf = pg.cfg || {};
+  const url = location.origin + location.pathname + (pg.slug ? '#/jobs/' + pg.slug : '#/careers/' + tok);
   const m = modal(tr('صفحة الوظائف'), `<p class="small" style="margin-top:0">${esc(tr('رابط عام لمنشأتك يعرض الوظائف التي فعّلت لها «تظهر في صفحة الوظائف». انشره في موقعك أو حساباتك، والمتقدمون يصلون مباشرة إلى قائمة المرشحين.'))}</p>
     <input id="curl" readonly dir="ltr" value="${esc(url)}"><div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn" id="ccp">${esc(tr('نسخ الرابط'))}</button>
-    <a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${esc(tr('معاينة'))}</a><button type="button" class="btn sm" id="cnew">${esc(tr('رابط جديد (يلغي القديم)'))}</button></div>`, { ok: 'تم' });
+    <a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${esc(tr('معاينة'))}</a><button type="button" class="btn sm" id="cnew">${esc(tr('رابط جديد (يلغي القديم)'))}</button></div>
+    <details style="margin-top:12px"${pg.slug ? '' : ' open'}><summary><b>${esc(tr('رابط مختصر وهوية المنشأة'))}</b></summary><fieldset id="cpf" class="fg" style="margin-top:8px;border:0;padding:0;min-width:0">
+      ${field('الاسم المختصر في الرابط (بالإنجليزية)', inp('slug', pg.slug || '', 'dir="ltr" placeholder="my-company" maxlength="40" pattern="[a-z][a-z0-9-]{2,39}"'))}${field('لون المنشأة', `<input type="color" name="color" value="${esc(cf.color || '#217FE1')}">`)}
+      ${field('موقع المنشأة', inp('website', cf.website || '', 'dir="ltr" placeholder="https://"'))}<div></div>
+      ${field('عن المنشأة', `<textarea name="about" rows="3" maxlength="1500">${esc(cf.about || '')}</textarea>`, 'wide')}${field('About (English)', `<textarea name="about_en" rows="2" maxlength="1500" dir="ltr">${esc(cf.about_en || '')}</textarea>`, 'wide')}
+      ${field('لماذا تعمل معنا (المزايا)', `<textarea name="benefits" rows="3" maxlength="1500">${esc(cf.benefits || '')}</textarea>`, 'wide')}${field('Why join us (English)', `<textarea name="benefits_en" rows="2" maxlength="1500" dir="ltr">${esc(cf.benefits_en || '')}</textarea>`, 'wide')}
+      <div class="wide"><button type="button" class="btn pri" id="cpfs">${esc(tr('حفظ'))}</button></div></fieldset>
+      <p class="muted small">${esc(tr('الشعار من إعدادات المنشأة. الرابط على نطاق وعد الحالي حتى يُربط نطاق خاص.'))}</p></details>`, { ok: 'تم' });
+  $('#cpfs', m).onclick = async () => { const f = formData($('#cpf', m));
+    try { await db.rpc('careers_page_set', { p_company: S.cid, p_slug: f.slug || null, p_cfg: { color: f.color, website: f.website, about: f.about, about_en: f.about_en, benefits: f.benefits, benefits_en: f.benefits_en } }); toast(tr('تم الحفظ')); $('#dlg').close(); careersLinkDialog(); } catch (e) { toast(e.message); } };
   $('#ccp', m).onclick = () => { navigator.clipboard && navigator.clipboard.writeText(url); toast(tr('نُسخ الرابط')); };
   $('#cnew', m).onclick = async () => { await db.rpc('careers_link_get', { p_company: S.cid, p_new: true }); $('#dlg').close(); careersLinkDialog(); };
 }

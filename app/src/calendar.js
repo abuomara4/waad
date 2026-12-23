@@ -2,7 +2,7 @@
    One month of everything dated in Waad that the user may see — nothing new is stored, every source is read with the user's own
    permissions (RLS), so each person sees only their part: public holidays, leaves, meeting-room bookings, customer appointments,
    interviews, project tasks and milestones, document and contract expiries, payroll pay days, preventive maintenance.
-   «تصدير .ics» downloads the month for Google / Outlook / Apple calendars (a file on the device; Waad syncs nothing). */
+   «تصدير .ics» downloads the month for Google / Outlook / Apple calendars (a file on the device; Waad syncs nothing; ics.js, stable UIDs). */
 const CAL_K = { hol: ['إجازة رسمية', '#81988C'], leave: ['إجازة', '#1B6CC9'], room: ['قاعة اجتماعات', '#7a5cc7'], appt: ['موعد عميل', '#C9B27B'], intv: ['مقابلة', '#d9822b'],
   task: ['مهمة مشروع', '#142039'], ms: ['مرحلة مشروع', '#142039'], doc: ['انتهاء مستند', '#c0392b'], agr: ['انتهاء عقد', '#c0392b'], pay: ['صرف الرواتب', '#2e8b57'], mnt: ['صيانة', '#6b7280'], hear: ['جلسة قضائية', '#8e44ad'], board: ['اجتماع مجلس أو لجنة', '#C9B27B'] };
 async function calEvents(ms, me) {
@@ -67,11 +67,10 @@ VIEWS['#/calendar'] = async (page, arg, q) => {
       modal(fdate(c.dataset.d), `<ul style="padding-inline-start:18px;margin:0">${es.map(e => `<li style="margin:4px 0"><span class="badge" style="border-inline-start:4px solid ${CAL_K[e.k][1]}">${esc(tr(CAL_K[e.k][0]))}</span> ${e.href ? `<a href="${e.href}">${esc(e.t)}</a>` : esc(e.t)}${e.d2 && e.d2 !== e.d ? ` <span class="muted small num">${fdate(e.d)} – ${fdate(e.d2)}</span>` : ''}</li>`).join('')}</ul>`);
       $$('#dlg a[href^="#/"]').forEach(a => a.addEventListener('click', () => $('#dlg').close())); });
     $('#cics', page).onclick = () => {
-      const esc2 = s => String(s).replace(/[\\;,]/g, x => '\\' + x).replace(/\n/g, '\\n'), dt = d => d.replace(/-/g, ''), stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
-      const body = ev.filter(on).map((e, i) => ['BEGIN:VEVENT', `UID:${m}-${i}-${e.k}@waad`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${dt(e.d)}`, `DTEND;VALUE=DATE:${dt(CPM.addD(e.d2 || e.d, 1))}`,
-        `SUMMARY:${esc2(tr(CAL_K[e.k][0]) + ': ' + e.t)}`, 'END:VEVENT'].join('\r\n')).join('\r\n');
-      const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Waad//Calendar//AR', 'CALSCALE:GREGORIAN', body, 'END:VCALENDAR'].filter(Boolean).join('\r\n');
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'waad-' + m + '.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      // 0338 (ics.js): the UID follows the record (its link and title), not its place in the list, so a newer month's file updates
+      // the same events in Outlook / Google instead of adding them twice
+      const h = s => { let x = 0; for (const c of String(s)) x = (x * 31 + c.codePointAt(0)) >>> 0; return x.toString(16); };
+      icsSave('waad-' + m, ev.filter(on).map(e => ({ uid: ICS.uid(e.k, h((e.href || '') + '|' + e.t)), title: tr(CAL_K[e.k][0]) + ': ' + e.t, start: e.d, end: e.d2 || e.d, allDay: true })), { title: tr('التقويم') + ' ' + m });
     };
   };
   draw();

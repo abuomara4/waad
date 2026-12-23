@@ -1951,7 +1951,7 @@ with sync_playwright() as pw:
     # every screen fully in English: no Arabic left except data people typed (names, notes)
     ARX = re.compile(r'[؀-ۿ]+(?:[\s ]+[؀-ۿ]+)*')
     typed = set()
-    for q in ["select string_agg(coalesce(full_name,'')||' '||coalesce(job_title,''),' ') from employees", "select string_agg(name,' ') from companies", "select string_agg(name,' ') from departments",
+    for q in ["select string_agg(coalesce(full_name,'')||' '||coalesce(job_title,''),' ') from employees", "select string_agg(name||' '||coalesce(address,''),' ') from companies", "select string_agg(name,' ') from departments",
               "select string_agg(name,' ') from work_sites", "select string_agg(name,' ') from shifts", "select string_agg(name,' ') from holidays", "select string_agg(name,' ') from items", "select string_agg(name,' ') from parties", "select string_agg(reason,' ') from credit_notes",
               "select string_agg(coalesce(description,'')||' '||coalesce(inv_text,'')||' '||coalesce(emp_defense,'')||' '||coalesce(griev_text,'')||' '||coalesce(griev_note,'')||' '||coalesce(decision_note,''),' ') from penalties",
               "select string_agg(coalesce(note,''),' ') from requests", "select string_agg(coalesce(title,''),' ') from trainings", "select string_agg(coalesce(full_name,''),' ') from candidates", "select string_agg(coalesce(memo,''),' ') from journal_entries",
@@ -2318,8 +2318,14 @@ with sync_playwright() as pw:
         sqlx(f"insert into gov_members(body_id, company_id, name, role) values ('{gbid}', '{cg}', 'عضو خارجي', 'independent')"); gxm = sql(f"select id from gov_members where company_id = '{cg}' and user_id is null limit 1")
     gtok = o.evaluate(f"db.rpc('gov_member_link', {{ p_member: '{gxm}', p_on: true }})")
     sqlx(f"insert into gov_resolutions(body_id, company_id, text, vote_status, vote_ends) values ('{gbid}', '{cg}', 'اعتماد تقرير المراجعة الخارجية', 'open', now() + interval '2 days')")
+    sqlx(f"update gov_members set email = 'ext.e2e@example.com' where id = '{gxm}'")
     gp = new_page(b); gp.evaluate(f"location.hash = '#/gp/{gtok}'"); gp.reload(); gp.wait_for_selector('.portal [data-vt]', timeout=15000)
-    ok('بوابة المجلس' in gp.inner_text('.portal'), 'digital: the external member opens his portal from the private link')
+    ok('بوابة المجلس' in gp.inner_text('.portal') and gp.locator('#gpos').count() == 1, 'digital: the external member opens his portal from the private link; a one-time code is asked before acting (0338)')
+    # 0338: voting asks for the code sent to his e-mail first (read here from the outbox the notify job sends)
+    gp.locator('.portal [data-vt][data-v="for"]').first.click(); gp.wait_for_selector('#dlg[open] input[name=c]', timeout=8000)
+    otp = sql(f"select payload->>'code' from mail_outbox where kind = 'govotp' and ref_id = '{gxm}' order by created_at desc limit 1")
+    gp.fill('#dlg input[name=c]', otp); modal_ok(gp); gp.wait_for_selector('#gpotp.note', timeout=8000)
+    ok(sql(f"select count(*) from gov_votes v join gov_resolutions r on r.id = v.resolution_id where r.text = 'اعتماد تقرير المراجعة الخارجية'") == '0', 'board link (0338): no vote before the code')
     gp.locator('.portal [data-vt][data-v="for"]').first.click(); gp.wait_for_timeout(1000)
     ok(sql("select count(*) from gov_votes v join gov_resolutions r on r.id = v.resolution_id where r.text = 'اعتماد تقرير المراجعة الخارجية'") == '1', 'digital: the external member votes without a Waad account')
     gp.context.close()
@@ -2470,6 +2476,20 @@ with sync_playwright() as pw:
     for h28 in ('#/myteam', '#/teamtoday', '#/teamdev', '#/teamroster', '#/teammsg'):
         go(o, h28); o.wait_for_selector('#page h1, #page .note, #page .err')
     ok(not [x for x in o.errors if 'hrnew_c' in x or 'hrnc' in x], 'HR part C (0328): the new screens open without errors')
+    # ---------- 0337 HR free fixes (f1) ----------
+    go(o, '#/paygroups'); o.wait_for_selector('#pgt'); o.click('#pgn'); o.fill('#dlg input[name=name]', 'العمال'); o.fill('#dlg input[name=pay_day]', '25'); modal_ok(o)
+    o.wait_for_selector('#pgt tbody tr')
+    ok(sql(f"select pay_day from pay_groups where company_id='{cid}' and name='العمال'") == '25', 'payroll groups (0337): a group with its own pay day')
+    go(o, '#/payroll'); o.wait_for_selector('#page a[href="#/paygroups"]'); o.click('#np'); o.wait_for_selector('#dlg select[name=g]')
+    ok(o.locator('#dlg select[name=g] option').count() == 2, 'payroll groups (0337): the new payroll asks which group (or the main one)'); o.keyboard.press('Escape')
+    go(o, '#/attfaces'); o.wait_for_selector('#aft')
+    ok('صورة البصمة' in o.inner_text('#page'), 'punch photos (0337): the review screen opens')
+    go(o, '#/eos'); o.wait_for_selector('#ef'); ok(o.locator('#ef input[name=nn]').count() == 1, 'notice (0337): «no written notice» can be chosen in the settlement')
+    full37 = o.locator('#navmode').count() and 'عرض كل' in o.inner_text('#navmode')
+    if full37: o.click('#navmode'); o.wait_for_timeout(400)
+    ok(o.locator('#nav [data-sgrp]').count() >= 5, 'HR menu (0337): the long HR group is in sub-sections')
+    if full37: o.click('#navmode'); o.wait_for_timeout(400)
+    ok(not [x for x in o.errors if 'hrnew_f1' in x or 'hrf1' in x], 'HR fixes (0337): the new screens open without errors')
     # ---------- 0333 «غير موجودة» reports part A ----------
     go(o, '#/empcost'); o.wait_for_selector('#ecf'); o.wait_for_selector('#ecb table[data-srt]')
     ok('الرواتب والبدلات' in o.inner_text('#ecb'), 'employee cost (0333): the full cost per department and employee')
@@ -2839,6 +2859,26 @@ with sync_playwright() as pw:
     ok(sql("select count(*) from notif_settings where 'chat' = any(muted_push)") == '1', 'notifications (0332): a phone category muted from the screen')
     go(o, '#/lessor'); o.wait_for_selector('#lsrn'); o.click('#lsrn'); o.wait_for_selector('#dlg[open] input[name=subject]'); r = o.evaluate(A11Y); ok(r == '', 'accessibility: the lessor contract dialog\'s controls are named' + (' · ' + r if r else ''))
     o.evaluate("document.getElementById('dlg').close()")
+    # 0339: the letterhead designer and the account lock (settings tabs), the webhook delivery log: opened and saved from the screens
+    go(o, '#/settings'); o.wait_for_selector('[data-stab=docs]'); o.click('[data-stab=docs]'); o.wait_for_selector('#f3l li[data-k=date]')
+    r = o.evaluate(A11Y); ok(r == '', 'letterhead designer (0339): controls named' + (' · ' + r if r else ''))
+    o.click('[data-mv=date][data-d="-1"]'); o.wait_for_timeout(300); o.click('#f3s'); o.wait_for_timeout(900)
+    ok(sql(f"select print_prefs->'layout'->5->>'k' from companies where id='{cid}'") == 'date', 'letterhead designer (0339): the order saved from the screen')
+    ok('ph-t' in o.evaluate("printHead('x')"), 'letterhead designer (0339): printouts use the saved order')
+    o.click('#f3r'); o.wait_for_timeout(900)
+    ok(sql(f"select print_prefs ? 'layout' from companies where id='{cid}'") == 'false', 'letterhead designer (0339): back to the default order')
+    o.click('[data-stab=sec]'); o.wait_for_selector('#lka'); o.select_option('#lka', '5'); o.click('#lks'); o.wait_for_timeout(900)
+    ok(sql(f"select lock_after from companies where id='{cid}'") == '5', 'account lock (0339): set from the screen')
+    o.select_option('#lka', ''); o.click('#lks'); o.wait_for_timeout(900)
+    ok(sql(f"select lock_after is null from companies where id='{cid}'") == 'true', 'account lock (0339): switched off from the screen')
+    o.click('[data-stab=int]')
+    try: o.wait_for_selector('[data-whl]', timeout=6000)
+    except Exception: pass
+    if o.locator('[data-whl]').count():
+        o.locator('[data-whl]').first.click(); o.wait_for_selector('#dlg[open] #wht'); o.click('#dlg[open] #wht'); o.wait_for_timeout(900)
+        ok(sql(f"select count(*) from webhook_deliveries where company_id='{cid}' and event='ping'") == '1', 'webhooks (0339): a test message queued from the delivery log')
+        o.evaluate("document.getElementById('dlg').close()")
+    else: ok(False, 'webhooks (0339): the delivery log button is on the webhooks card')
     ok(len(o.errors) == nerr, 'all-in-one screens: no page errors · ' + '; '.join(o.errors[nerr:])[:300])
     # ---------- review gaps (0207): barcode labels, gift cards, workplace safety, internal audit ----------
     nerr = len(o.errors)
@@ -3488,6 +3528,7 @@ with sync_playwright() as pw:
     sqlx("insert into public.gov_meetings(body_id, company_id, at, status, place) values ('%s','%s', now() + interval '5 days', 'planned', 'المقر')" % (b7, c7)); m7b = sql("select id from public.gov_meetings where company_id = '%s' and status = 'planned'" % c7)
     go(g7, '#/gov?t=meeting&id=' + m7b); g7.wait_for_selector('#gfvs'); g7.click('#gfvs'); g7.wait_for_function("document.querySelectorAll('#gfv tbody tr').length === 2"); ok(True, 'invitations (0307): sent to the members with the time')
     sqlx("insert into public.gov_member_links(member_id, token) select id, repeat('ab', 32) from public.gov_members where company_id = '%s' and user_id is null" % c7)
+    sqlx("insert into public.grc_settings(company_id, gov_otp) values ('%s', false) on conflict (company_id) do update set gov_otp = false" % c7)   # 0338: the code is tested above (0237 portal)
     sqlx("insert into public.gov_resolutions(body_id, company_id, text) values ('%s','%s','قرار بالتمرير 307')" % (b7, c7)); sqlx("update public.gov_resolutions set vote_status = 'open', vote_ends = now() + interval '1 day' where text = 'قرار بالتمرير 307'")
     x7 = new_page(b); x7.goto(BASE + '/waad-app.html#/gp/' + 'ab' * 32); x7.reload(); x7.wait_for_selector('[data-prv]'); x7.click('[data-prv][data-k=remote]'); x7.wait_for_function("(document.querySelector('.portal') || {innerText:''}).innerText.includes('عن بعد')")
     x7.click('[data-vt][data-v=against]'); x7.wait_for_selector('#dlg[open] textarea[name=n]'); x7.fill('#dlg textarea[name=n]', 'التوقيت غير مناسب'); modal_ok(x7); ok(sql("select note from public.gov_votes where vote = 'against' and company_id = '%s'" % c7) == 'التوقيت غير مناسب' and sql("select rsvp from public.gov_invites where rsvp is not null and company_id = '%s'" % c7) == 'remote', 'external member (0307): answers the invitation and votes against with his reason')
@@ -3540,6 +3581,17 @@ with sync_playwright() as pw:
     go(g7, '#/autorules'); g7.wait_for_selector('#arn'); g7.click('#arn'); g7.fill('#dlg input[name=n]', 'تنبيه تعيين 335'); g7.check('#dlg input[name=r_hr]'); modal_ok(g7); g7.wait_for_function("document.querySelector('#arl') && document.querySelector('#arl').innerText.includes('تنبيه تعيين 335')"); ok(True, 'automation (0335): a rule is saved')
     for h7, s7 in (('#/quality7?t=review', '#mrn'), ('#/grc?t=losses', '#len'), ('#/grc?t=csa', '#csn'), ('#/grc?t=charter', '#acq')):
         go(g7, h7); g7.wait_for_selector(s7); ok(g7.locator('#page .err').count() == 0, 'GRC (0335): ' + h7 + ' opens')
+    # 0338 (f2): board, risks and compliance, internal audit and quality in one menu group with names that do not overlap
+    ok(inmenu(g7, '#/grc') and inmenu(g7, '#/iaudit') and inmenu(g7, '#/quality7') and 'الحوكمة والمخاطر والتدقيق' in g7.inner_text('#nav') and 'الحوكمة والمخاطر والالتزام' not in g7.inner_text('#nav'),
+       'GRC (0338): one group «الحوكمة والمخاطر والتدقيق» with «المخاطر والالتزام», «التدقيق الداخلي» and «الجودة»')
+    go(g7, '#/iaudit'); g7.wait_for_selector('#gpy')
+    ok('التدقيق الداخلي' in g7.inner_text('#page h1') and g7.locator('#page .ctabs a[href="#/iaudit?t=eng"]').count() == 1 and g7.locator('#page .ctabs a[href$="t=pdpl"]').count() == 0, 'GRC (0338): internal audit is its own page with only its tabs')
+    go(g7, '#/grc?t=risk'); g7.wait_for_selector('#rkn'); g7.wait_for_selector('#gran')
+    ok(g7.locator('#page .ctabs a[href="#/grc?t=reg"]').count() == 0 and g7.locator('#page .ctabs a[href$="t=plan"]').count() == 0, 'GRC (0338): the risk register, its appetite and KRIs are one page, audit tabs apart')
+    go(g7, '#/grc?t=team'); g7.wait_for_selector('#wbx'); ok(g7.locator('#page .err').count() == 0, 'whistleblowing (0338): the owner decides handler exclusions from the teams tab')
+    go(g7, '#/quality7?t=team'); g7.wait_for_selector('[data-q9u]'); ok(g7.locator('#page .err').count() == 0, 'quality (0338): the owner names the quality team')
+    go(g7, '#/vehicles'); g7.wait_for_selector('#cdnew'); ok('سيارات المنشأة' in g7.inner_text('#page h1') and inmenu(g7, '#/vehicles'), 'fleet (0338): «سيارات المنشأة» is in «الأسطول» of the administrative services')
+    go(g7, '#/rooms'); g7.wait_for_selector('#page h1'); ok(g7.locator('#page .err').count() == 0, 'rooms (0338): the page opens with its calendar export')
     # legal
     go(g7, '#/legal?t=matters'); g7.wait_for_selector('#lmnew'); g7.click('#lmnew'); g7.wait_for_selector('#dlg[open] input[name=title]'); g7.fill('#dlg input[name=title]', 'تحقيق 307'); g7.select_option('#dlg select[name=kind]', 'investigation'); modal_ok(g7); g7.wait_for_function("(document.querySelector('#lgbody') || {innerText:''}).innerText.includes('سري')"); ok(sql("select count(*) from public.legal_access where company_id = '%s'" % c7) == '1', 'legal wall (0307): an investigation starts confidential')
     g7.locator('#lgbody tbody tr').first.click(); g7.wait_for_selector('#lwall h3'); ok('المطلعون على هذا الملف' in g7.inner_text('#lwall'), 'legal wall (0307): its window lists who may see it'); g7.click('#mx')

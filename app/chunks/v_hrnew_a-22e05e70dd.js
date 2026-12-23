@@ -106,13 +106,21 @@ VIEWS['#/payslipmail'] = async (page, arg) => {
     const body = [tr('السلام عليكم') + ' ' + r.name, '', tr('قسيمة راتب') + ' ' + d.month + '/' + d.year, tr('الإجمالي') + ': ' + moneyN(tot),
       tr('الاستقطاعات') + ': ' + moneyN(ded), tr('الصافي') + ': ' + moneyN(l.net), '', tr('القسيمة كاملة في وعد: قسائم الراتب. ملف PDF مرفق إن طلبته.'), '', co].join('\n');
     return 'mailto:' + encodeURIComponent(r.email) + '?subject=' + encodeURIComponent(tr('قسيمة راتب') + ' ' + d.month + '/' + d.year + ' · ' + co) + '&body=' + encodeURIComponent(body); };
-  page.innerHTML = hnaHead('إرسال القسائم بالبريد', 'تُفتح رسالة جاهزة لكل موظف في برنامج البريد على جهازك فتخرج من بريد المنشأة نفسها، ومعها ملف PDF للقسيمة إن احتجته.',
-      `<a class="btn" href="#/payroll/${esc(arg)}">${esc(tr('رجوع'))}</a>` + hnaBtn('psz', 'تنزيل كل القسائم PDF'))
+  // 0337: sent by the notify job from the company's own tested mailbox, each with its PDF; without it a ready message per employee as before
+  const [mb] = await db.get('company_mail_out', { company_id: 'eq.' + S.cid, select: 'email,enabled,status' }).catch(() => []), mbOk = !!(mb && mb.enabled && mb.status === 'ok'), co0 = S.company || {};
+  const stOf = r => r.channel === 'mail' ? (r.failed ? `<span class="badge bad">${esc(tr('تعذر الإرسال'))}</span>` : r.delivered_at ? `<span class="badge ok">${esc(tr('وصلت'))} ${fdate(r.delivered_at)}</span>` : `<span class="badge wait">${esc(tr('بانتظار الإرسال'))}</span>`)
+    : r.sent_at ? `<span class="badge ok">${fdate(r.sent_at)}</span>` : '—';
+  page.innerHTML = hnaHead('إرسال القسائم بالبريد', mbOk ? 'تُرسل القسائم من بريد المنشأة نفسه، ومع كل رسالة ملف PDF للقسيمة. تخرج خلال دقائق.' : 'تُفتح رسالة جاهزة لكل موظف في برنامج البريد على جهازك فتخرج من بريد المنشأة نفسها، ومعها ملف PDF للقسيمة إن احتجته.',
+      `<a class="btn" href="#/payroll/${esc(arg)}">${esc(tr('رجوع'))}</a>` + hnaBtn('psz', 'تنزيل كل القسائم PDF') + (mbOk ? hnaBtn('psm', 'إرسال الكل من بريد المنشأة', 'pri') : ''))
     + `<div class="grid">${hnaKpi('في المسير', hnaNum(rows.length))}${hnaKpi('لهم بريد', hnaNum(withMail.length), rows.length - withMail.length ? esc(tr('بلا بريد')) + ' ' + hnaNum(rows.length - withMail.length) : '')}${hnaKpi('أُرسلت', hnaNum(sent) + ' / ' + hnaNum(withMail.length))}</div>
     <div class="card" id="pslt">${tbl([{ t: 'الموظف', h: r => `<span data-nt>${esc(r.name)}</span> <span class="num muted small">${esc(r.no)}</span>` }, { t: 'البريد', h: r => r.email ? `<span dir="ltr">${esc(r.email)}</span>` : `<span class="muted">${esc(tr('لا يوجد'))}</span>` },
-      { t: 'الصافي', r: 1, h: r => money(r.net) }, { t: 'أُرسلت', h: r => r.sent_at ? `<span class="badge ok">${fdate(r.sent_at)}</span>` : '—' },
+      { t: 'الصافي', r: 1, h: r => money(r.net) }, { t: 'أُرسلت', h: r => stOf(r) },
       { t: '', h: r => (r.email ? `<a class="btn sm${r.sent_at ? '' : ' pri'}" data-ml="${esc(r.emp)}" href="${esc(mail(r))}">${esc(tr('رسالة'))}</a> ` : '') + `<button type="button" class="btn sm" data-pdf="${esc(r.emp)}">PDF</button>` }], rows, { empty: 'لا توجد قسائم' })}</div>
-    <p class="muted small">${esc(tr('ربط بريد المنشأة بالإرسال الآلي (SMTP) غير مفعّل بعد؛ الإرسال من برنامج البريد لديكم. البريد من حقل «البريد الشخصي» في ملف الموظف.'))}</p>`;
+    ${mbOk ? `<p class="muted small">${esc(tr('يُرسل من'))} <span dir="ltr">${esc(mb.email)}</span>. ${esc(tr('البريد من حقل «البريد الشخصي» في ملف الموظف.'))}</p>`
+      : `<p class="muted small">${esc(tr('للإرسال الآلي من بريد منشأتكم اربطه من الإعدادات ← الرسائل الخارجية من بريد منشأتك.'))} ${has('owner', 'admin') ? `<a href="#/settings">${esc(tr('الإعدادات'))}</a>` : ''} ${esc(tr('البريد من حقل «البريد الشخصي» في ملف الموظف.'))}</p>`}
+    ${has('owner', 'admin', 'hr') ? `<label class="row small" style="gap:6px"><input type="checkbox" id="psa" style="width:auto"${co0.payslip_auto_mail ? ' checked' : ''}${mbOk || co0.payslip_auto_mail ? '' : ' disabled'}> ${esc(tr('إرسال القسائم تلقائيا عند الاعتماد النهائي للمسير'))}</label>` : ''}`;
+  hnaOn(page, 'psm', b => busy(b, async () => { try { const n = await db.rpc('payslip_mail_queue', { p_run: arg }); toast(n ? tr('في قائمة الإرسال') + ': ' + n : tr('لا قسائم جديدة للإرسال')); route(); } catch (e) { toast(e.message); } }));
+  if ($('#psa', page)) $('#psa', page).onchange = async ev => { try { await db.rpc('payslip_auto_set', { p_company: S.cid, p_on: ev.target.checked }); co0.payslip_auto_mail = ev.target.checked; toast(tr('تم الحفظ')); } catch (e) { ev.target.checked = !ev.target.checked; toast(e.message); } };
   const rm = Object.fromEntries(rows.map(r => [r.emp, r]));
   $$('[data-ml]', page).forEach(a => a.addEventListener('click', () => {
     db.rpc('payslip_mail_mark', { p_run: arg, p_emps: [a.dataset.ml] }).then(() => { const r = rm[a.dataset.ml]; if (r && !r.sent_at) { r.sent_at = new Date().toISOString(); a.classList.remove('pri'); } }).catch(() => {}); }));

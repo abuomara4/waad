@@ -103,9 +103,13 @@
       name:f.name.value,firm_type:f.ft.value,license_no:f.lic.value,cr_no:f.cr.value||null,city:f.city.value,address:f.addr.value,short_address:f.sa.value.trim()||null,map_url:f.map.value.trim()||null,founded_year:f.year.value||null,lawyers_count:+f.cnt.value||0,
       specialties:checked('sp'),languages:checked('lg'),website:f.web.value||null,contact:f.contact.value,applicant_role:f.role.value,applicant_license:f.plic.value,phone:f.phone.value,email:f.email.value,
       note:f.note.value||null,consents:{licence:f.c1.checked,confidential:f.c2.checked,accurate:f.c3.checked,verify:f.c4.checked}};
+    // 0338: while the server's «not a robot» secret is not set (the function answers «off»), the application goes the direct way,
+    // confirmed by e-mail; the database refuses that way once the Waad team switches the check on (0273 platform_lawfirm_captcha_set)
+    var direct=function(){return fetch('__SB_URL__/rest/v1/rpc/law_firm_apply',{method:'POST',headers:{apikey:'__SB_KEY__','Content-Type':'application/json'},body:JSON.stringify({p:p})})};
+    var fail=function(r){return r.ok?null:r.json().catch(function(){return {}}).then(function(j){throw new Error(j.code&&TM[j.code]?tm(j.code):(j.message||''))})};
     (TSK?fetch('__SB_URL__/functions/v1/lawfirm',{method:'POST',headers:{apikey:'__SB_KEY__','Content-Type':'application/json'},body:JSON.stringify({p:p,token:tok})})
-        :fetch('__SB_URL__/rest/v1/rpc/law_firm_apply',{method:'POST',headers:{apikey:'__SB_KEY__','Content-Type':'application/json'},body:JSON.stringify({p:p})}))
-    .then(function(r){return r.ok?null:r.json().catch(function(){return {}}).then(function(j){throw new Error(j.code&&TM[j.code]?tm(j.code):(j.message||''))})})
+        .then(function(r){return r.status!==503?r:r.clone().json().catch(function(){return {}}).then(function(j){return j.code==='off'?direct():r})}):direct())
+    .then(fail)
     .then(function(){var em=f.email.value.trim();f.reset();show(1);m.style.color='#0f766e';m.textContent=T('بقيت خطوة: أرسلنا رابط تأكيد إلى '+em+' خلال دقائق. افتحه خلال 24 ساعة ليصل طلبكم إلى فريق وعد.','One step left: a confirmation link is on its way to '+em+'. Open it within 24 hours so your application reaches the Waad team.')})
     .catch(function(x){err(x.message||T('تعذر الإرسال، حاول مرة أخرى.','Could not send, try again.'))})
     .then(function(){b.disabled=false;tsReset()});   // a token is used once: a new check after every try

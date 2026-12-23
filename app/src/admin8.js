@@ -23,11 +23,11 @@ function admNavEmp(it) { const a = adm24(); if (S.emp) it.push({ h: '#/myservice
   if (typeof admrNavEmp === 'function') admrNavEmp(it); }   // 0336: exit passes, suggestion box, a head's announcement, the gate for guards
 // «زائدة» 2026-12-22: rooms, visitors, the company's papers and its fleet are office services, not settings: one group for everyone who runs them
 function admNav(it) {
-  // the fleet stays one place with the company's papers (0119, «مستندات المنشأة والسيارات»), now in this group instead of the settings
-  const docs = { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' };
-  if (!admDesk()) { if (has('finance')) { it.push({ g: 'الخدمات الإدارية' }, docs, { h: '#/fleet', t: 'الحركة والنقل' }, { h: '#/premises', t: 'المباني والمرافق' }, { h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }); if (typeof admrNav === 'function') admrNav(it); } admNavOffice(it); return; }
+  // 0338 (f2): «الأسطول» is its own entry (core.js NAV_CYCLES: requests and trips, the vehicles, the monthly report); the papers stay «مستندات المنشأة»
+  const docs = { h: '#/companydocs', t: 'مستندات المنشأة' }, cars = { h: '#/vehicles', t: 'سيارات المنشأة' };
+  if (!admDesk()) { if (has('finance')) { it.push({ g: 'الخدمات الإدارية' }, docs, { h: '#/fleet', t: 'الحركة والنقل' }, cars, { h: '#/premises', t: 'المباني والمرافق' }, { h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }); if (typeof admrNav === 'function') admrNav(it); } admNavOffice(it); return; }
   it.push({ g: 'الخدمات الإدارية' }, { h: '#/corr', t: 'المراسلات الصادرة والواردة' }, { h: '#/svcjobs', t: 'طلبات الخدمات الإدارية' }, { h: '#/circulars', t: 'التعاميم' }, { h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' },
-    docs, { h: '#/fleet', t: 'الحركة والنقل' }, { h: '#/premises', t: 'المباني والمرافق' }, { h: '#/secinc', t: 'بلاغات الأمن' }, { h: '#/mail', t: 'البريد والطرود' });   // 0330: fleet trips, fines, accidents; buildings, seats, utility bills; 0324: mail
+    docs, { h: '#/fleet', t: 'الحركة والنقل' }, cars, { h: '#/premises', t: 'المباني والمرافق' }, { h: '#/secinc', t: 'بلاغات الأمن' }, { h: '#/mail', t: 'البريد والطرود' });   // 0330: fleet trips, fines, accidents; buildings, seats, utility bills; 0324: mail
   if (typeof admrNav === 'function') admrNav(it);   // 0336: the gate and security, the monthly fleet report
   if (can('stock')) it.push({ h: '#/supplyreq', t: 'طلبات القرطاسية والضيافة' });
   if (has('owner', 'admin', 'hr')) it.push({ h: '#/admset', t: 'إعدادات الخدمات الإدارية' });
@@ -56,7 +56,7 @@ async function admNotifs(add, safe) {
   (vi || []).forEach(v => add(tr('وصل زائرك') + ': ' + v.name + (v.org ? ' · ' + v.org : ''), '#/visitors', { hot: 1 }));
   if ((cd || []).length) add((cd || []).length + ' ' + tr('مستندات للمنشأة أنت مسؤول عن تجديدها تنتهي خلال 60 يوما'), '#/companydocs');
   const mine = (sq || []).filter(j => j.team && ['open', 'doing'].includes(j.status)); if (mine.length) add(mine.length + ' ' + tr('طلبات خدمات إدارية لفريقك'), '#/svcjobs', mine.some(j => j.late) ? { hot: 1 } : undefined);
-  if ((fa || []).length) add((fa || []).length + ' ' + tr('سيارات سائقها بلا رخصة سارية أو تنتهي رخصته خلال 30 يوما'), '#/companydocs?t=vehicles', { hot: 1 });
+  if ((fa || []).length) add((fa || []).length + ' ' + tr('سيارات سائقها بلا رخصة سارية أو تنتهي رخصته خلال 30 يوما'), '#/vehicles', { hot: 1 });
   if (S.emp) { const h = await safe(db.get('vehicle_handovers', { employee_id: 'eq.' + S.emp, acked_at: 'is.null', in_at: 'is.null', select: 'id' })); if ((h || []).length) add(tr('سيارة سُلّمت لك بانتظار إقرارك'), '#/myvehicle', { hot: 1 }); }
   const mt = await safe(db.rpc('my_meetings', { p_company: S.cid, p_from: today(), p_to: addDays(today(), 1) })); (mt || []).forEach(x => add(tr('اجتماع') + ': ' + x.title + ' · ' + String(x.starts_at).slice(11, 16) + ' · ' + x.room, '#/rooms?d=' + String(x.starts_at).slice(0, 10)));
   if (admDesk()) { const p = await safe(db.get('room_bookings', { company_id: 'eq.' + S.cid, status: 'eq.pending', select: 'id', limit: 50 })); if ((p || []).length) add((p || []).length + ' ' + tr('حجوزات قاعات بانتظار الاعتماد'), '#/rooms'); }

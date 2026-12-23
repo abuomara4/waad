@@ -11,9 +11,11 @@ const expBadge = d => { const n = expLeft(d); if (n == null) return '<span class
   return `<span class="num">${esc(d)}</span> <span class="badge ${c}">${esc(n < 0 ? tr('منتهي') : n === 0 ? tr('ينتهي اليوم') : tr('متبقي') + ' ' + arCount(n, 'يوم'))}</span>`; };
 const coCan = () => has('owner', 'admin', 'hr', 'finance') || hrCan('hr_cdocs');
 
+// 0338 (f2): «الأسطول» has its own entry in «الخدمات الإدارية»: the vehicles open alone at #/vehicles (the same list as the tab here)
+VIEWS['#/vehicles'] = (page, arg, q) => VIEWS['#/companydocs'](page, arg, new URLSearchParams('t=vehicles&only=1'));
 VIEWS['#/companydocs'] = async (page, arg, q) => {
   if (!coCan()) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة للمالك والإدارة والموارد البشرية والمالية.'))}</div>`; return; }
-  const tab = q.get('t') === 'vehicles' ? 'vehicles' : 'docs';
+  const tab = q.get('t') === 'vehicles' ? 'vehicles' : 'docs', only = tab === 'vehicles' && q.get('only') === '1';
   const [docs, cars, em, brs] = await Promise.all([db.get('company_documents', { company_id: 'eq.' + S.cid, order: 'expiry_date.asc.nullslast' }), db.get('vehicles', { company_id: 'eq.' + S.cid, order: 'plate' }), employeesMap().catch(() => ({})),
     db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => [])]);
   const bn = {}; brs.forEach(b => bn[b.id] = b.name);
@@ -22,9 +24,9 @@ VIEWS['#/companydocs'] = async (page, arg, q) => {
   const cost = {}; logs.forEach(l => { const c = cost[l.vehicle_id] = cost[l.vehicle_id] || { fuel: 0, other: 0 }; c[l.kind === 'fuel' ? 'fuel' : 'other'] += n0(l.amount); });
   const svcDue = v => (v.next_service_date && expLeft(v.next_service_date) <= 30) || (v.next_service_km && v.odometer && v.odometer >= v.next_service_km - 500);
   const soon = docs.filter(d => d.expiry_date && expLeft(d.expiry_date) <= 60).length + cars.filter(v => v.active && carNext(v) && expLeft(carNext(v)) <= 60).length;
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('مستندات المنشأة والسيارات'))}</h1><div class="muted">${esc(tr('السجل التجاري والرخص والشهادات وعقود الإيجار والتأمين، وسيارات المنشأة، مع تنبيه قبل الانتهاء.'))}</div></div>
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr(only ? 'سيارات المنشأة' : 'مستندات المنشأة'))}</h1><div class="muted">${esc(tr(only ? 'سيارات الأسطول: الاستمارة والتأمين والفحص الدوري والصيانة والسائق المسؤول وتكلفة الوقود، مع تنبيه قبل الانتهاء.' : 'السجل التجاري والرخص والشهادات وعقود الإيجار والتأمين، وسيارات المنشأة، مع تنبيه قبل الانتهاء.'))}</div></div>
       <button class="btn pri" id="cdnew">${esc(tr(tab === 'docs' ? '+ مستند' : '+ سيارة'))}</button></div>
-    <div class="tabs" style="max-width:420px"><button type="button" class="${tab === 'docs' ? 'on' : ''}" onclick="location.hash='#/companydocs'">${esc(tr('المستندات'))} <span class="num">${docs.length}</span></button><button type="button" class="${tab === 'vehicles' ? 'on' : ''}" onclick="location.hash='#/companydocs?t=vehicles'">${esc(tr('السيارات'))} <span class="num">${cars.length}</span></button></div>
+    <div class="tabs" style="max-width:420px"${only ? ' hidden' : ''}><button type="button" class="${tab === 'docs' ? 'on' : ''}" onclick="location.hash='#/companydocs'">${esc(tr('المستندات'))} <span class="num">${docs.length}</span></button><button type="button" class="${tab === 'vehicles' ? 'on' : ''}" onclick="location.hash='#/companydocs?t=vehicles'">${esc(tr('السيارات'))} <span class="num">${cars.length}</span></button></div>
     ${soon ? `<div class="note">${esc(tr('ينتهي أو انتهى خلال 60 يوما'))}: <b class="num">${soon}</b></div>` : ''}
     <div id="cdl"></div>`;
   const box = $('#cdl', page);

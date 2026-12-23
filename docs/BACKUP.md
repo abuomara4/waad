@@ -48,3 +48,13 @@ some attachments could not be copied, and still keeps the database copy. The dri
 the restored rows point at is in the backup. Backups made before this have no `acl.tsv` / `files.tsv`: the drill notes it.
 The drill also checks `auth_identities.jsonl` and `auth_mfa_factors.jsonl` when the backup has them (each line readable, every row
 belongs to an account in `auth_users.jsonl`, not empty when the live database has rows); older backups without them are noted.
+
+**Restore one company (0339):** a company that deleted records by mistake gets them back without touching any other company:
+Actions → *restore one company* → *Run workflow* with the company's id (admin site → the company page) and, optionally, the run id
+of an older daily backup. `apply = false` (the default) only prints, per table, how many of the company's rows the backup holds that
+the live database lacks now (counted inside a transaction that is rolled back). Run again with `apply = true` to write them in one
+transaction. Only missing rows are inserted (`on conflict do nothing`): a row that still exists — even if it was changed since — is
+left as it is; columns added after the backup take their defaults. The rows are read by `.github/scripts/company_rows.py` from a
+throwaway copy of the backup on the runner (parents before children by foreign key); the log prints counts only. Stored attachments
+of restored rows: upload them from the backup's `files/` folder to the bucket at the same path (the counts line says how many).
+Do it at the company owner's written request (the team never reads company data).

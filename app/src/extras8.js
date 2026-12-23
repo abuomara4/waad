@@ -5,7 +5,7 @@
    #/commissions — sales commission plans, the month's commissions, approval, and sending them to the draft payroll
    #/supscore    — supplier scorecard: on time, quantity, quality, returns, price against the order
    auditorPortal — what an external auditor sees after signing in: the books he was given, read-only, with Excel downloads
-   auditorAccessCard — the owner gives and stops that access (inside «التدقيق الداخلي والمخاطر») */
+   auditorAccessCard — the owner gives and stops that access (inside «المخاطر والالتزام», risk register tab) */
 
 const lastMonthEnd = () => { const d = new Date(); d.setDate(0); return d.toISOString().slice(0, 10); };
 const pctTxt = v => v == null ? '—' : `<span class="num">${(+v).toLocaleString('en-US', { maximumFractionDigits: 1 })}%</span>`;

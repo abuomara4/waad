@@ -87,7 +87,8 @@ const QC_K = { receipt: 'استلام مشتريات', production: 'أمر إن�
 // 0308: what follows a refused inspection: its quantity on hold, and a corrective action in the register of 0307
 function qcActs(x, im) { const d = $('#dlg'); if ($('#qhl', d)) $('#qhl', d).onclick = () => holdForm({ item: x.item_id, text: im[x.item_id], qty: +x.qty_rejected || '', reason: tr('مرفوض في الفحص') + ' ' + x.no, inspection: x.id }); if ($('#qcp', d)) $('#qcp', d).onclick = async () => { try { const n = await db.rpc('capa_from_inspection', { p_insp: x.id }); toast(tr('فُتح إجراء تصحيحي') + ' ' + n); $('#dlg').close(); location.hash = '#/quality7?t=capa'; } catch (e) { toast(e.message); } }; }
 VIEWS['#/quality'] = async page => {
-  if (!(can('stock') || can('purch'))) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
+  // 0338: or the quality team
+  if (!(can('stock') || can('purch') || (S.ta && S.ta.quality))) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const from = addDays(today(), -180);
   const [tpls, ins, st, grns, mos, items] = await Promise.all([db.get('qc_templates', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('qc_inspections', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 200 }),
     db.rpc('qc_supplier_stats', { p_company: S.cid, p_from: from, p_to: today() }), db.get('goods_receipts', { company_id: 'eq.' + S.cid, status: 'eq.posted', order: 'date.desc', limit: 60, select: 'id,no,date,party_id' }).catch(() => []),
