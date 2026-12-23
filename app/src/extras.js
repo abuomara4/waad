@@ -86,10 +86,12 @@ VIEWS['#/pricelists'] = async page => {
 const PL_CACHE = new Map(); let PL_HAS = null;
 async function listPriceFor(party, item, qty) {
   if (!party || !item) return null;
-  if (PL_HAS === null || PL_HAS.cid !== S.cid || Date.now() - PL_HAS.at > 60000) { PL_CACHE.clear(); PL_HAS = { cid: S.cid, at: Date.now(), v: (await db.get('price_lists', { company_id: 'eq.' + S.cid, active: 'eq.true', select: 'id', limit: 1 }).catch(() => [])).length > 0 }; }
-  if (!PL_HAS.v) return null;
+  if (PL_HAS === null || PL_HAS.cid !== S.cid || Date.now() - PL_HAS.at > 60000) { PL_CACHE.clear(); PL_HAS = { cid: S.cid, at: Date.now(), v: (await db.get('price_lists', { company_id: 'eq.' + S.cid, active: 'eq.true', select: 'id', limit: 1 }).catch(() => [])).length > 0,
+    // 0329: a cumulative volume discount in force lowers the suggested price once the customer passed its tier
+    vol: (await db.get('rebate_programs', { company_id: 'eq.' + S.cid, kind: 'eq.volume', status: 'eq.active', ends: 'gte.' + today(), select: 'id', limit: 1 }).catch(() => [])).length > 0 }; }
+  if (!PL_HAS.v && !PL_HAS.vol) return null;
   const k = party + '|' + item + '|' + (+qty || 1); if (PL_CACHE.has(k)) return PL_CACHE.get(k);
-  const p = await db.rpc('list_price', { p_party: party, p_item: item, p_qty: +qty || 1 }).catch(() => null); PL_CACHE.set(k, p); return p;
+  const p = await db.rpc(PL_HAS.vol ? 'vol_price' : 'list_price', { p_party: party, p_item: item, p_qty: +qty || 1 }).catch(() => null); PL_CACHE.set(k, p); return p;
 }
 // a document line takes the list price unless the user typed a price himself (l.pman)
 async function plApply(l, party, item, qty, done) {

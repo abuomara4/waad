@@ -61,7 +61,8 @@ function letterHtml(l, { head = true } = {}) {
     <header class="lt-head"><div class="lt-brand">${logo ? `<img class="lt-logo" src="${esc(logo)}" alt="">` : ''}<div><div class="lt-co">${esc(comp)}</div>${ids ? `<div class="lt-ids">${ids}</div>` : ''}</div></div>
       <div class="lt-meta"><div>${en ? 'Ref.' : 'الرقم'}: <span class="num">${esc(l.ref_no)}</span></div><div>${en ? 'Date' : 'التاريخ'}: <bdi class="num">${gregOf(D.date, en).replace(/م$/, '')}</bdi>${en ? '' : 'م'}</div><div>${en ? 'Hijri' : 'الموافق'}: <bdi>${esc(hijriOf(D.date, en).replace(/\s*(هـ|AH)$/, '') + (en ? ' AH' : 'هـ'))}</bdi></div></div></header>
     <main class="lt-main"><h1 class="lt-title">${title}</h1><p class="lt-to">${to}</p>${body}
-      <div class="lt-sign"><div><div class="lt-by">${en ? 'Human Resources' : 'إدارة الموارد البشرية'}</div><div class="lt-line">${en ? 'Name' : 'الاسم'}:</div><div class="lt-line">${en ? 'Signature' : 'التوقيع'}:</div></div><div class="lt-stamp">${en ? 'Company stamp' : 'ختم المنشأة'}</div></div></main>
+      <div class="lt-sign"><div><div class="lt-by">${en ? 'Human Resources' : 'إدارة الموارد البشرية'}</div><div class="lt-line">${en ? 'Name' : 'الاسم'}:</div><div class="lt-line">${en ? 'Signature' : 'التوقيع'}:</div></div><div class="lt-stamp">${en ? 'Company stamp' : 'ختم المنشأة'}</div></div>
+      ${l.revoked_at ? `<div style="color:#b91c1c;font-weight:700;border:2px solid #b91c1c;padding:2mm;text-align:center;margin:3mm 0">${en ? 'Withdrawn by the company' : 'سحبته المنشأة'}</div>` : ''}${l.verify_token && typeof verifyQr === 'function' ? `<div class="lt-qr" style="margin-top:3mm">${verifyQr(l.verify_token, en)}</div>` : ''}</main>
     <footer class="lt-foot">${c.address ? esc(c.address) + ' &nbsp;·&nbsp; ' : ''}${en ? 'Reference' : 'رقم مرجعي'} <span class="num">${esc(l.ref_no)}</span> · ${en ? 'not valid without signature and stamp' : 'لا يعتد به دون توقيع وختم المنشأة'}</footer></div>`;
 }
 

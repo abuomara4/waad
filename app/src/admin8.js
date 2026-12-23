@@ -12,14 +12,15 @@ const SVJ_ST = { open: ['جديد', 'wait'], doing: ['قيد التنفيذ', 'i
 const admB = (m, s) => { const x = m[s] || [s, '']; return `<span class="badge ${x[1]}">${esc(tr(x[0]))}</span>`; };
 
 // the menu group (core.js navItems calls it): the desk sees the office tools; every employee gets the requests he makes
-function admNavEmp(it) { if (!admDesk()) it.push({ h: '#/svcjobs', t: 'طلبات الخدمات الإدارية' }, { h: '#/secinc', t: 'بلاغ أمني' }, { h: '#/circulars', t: 'التعاميم' }); if (!can('stock')) it.push({ h: '#/supplyreq', t: 'طلب قرطاسية وضيافة' }); }
+function admNavEmp(it) { if (S.emp) it.push({ h: '#/myservices', t: 'خدماتي الإدارية' });   // 0330: my seat, rides, fines, letters passed to me
+  if (!admDesk()) it.push({ h: '#/svcjobs', t: 'طلبات الخدمات الإدارية' }, { h: '#/secinc', t: 'بلاغ أمني' }, { h: '#/circulars', t: 'التعاميم' }); if (!can('stock')) it.push({ h: '#/supplyreq', t: 'طلب قرطاسية وضيافة' }); }
 // «زائدة» 2026-12-22: rooms, visitors, the company's papers and its fleet are office services, not settings: one group for everyone who runs them
 function admNav(it) {
   // the fleet stays one place with the company's papers (0119, «مستندات المنشأة والسيارات»), now in this group instead of the settings
   const docs = { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' };
-  if (!admDesk()) { if (has('finance')) it.push({ g: 'الخدمات الإدارية' }, docs, { h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }); return; }
+  if (!admDesk()) { if (has('finance')) it.push({ g: 'الخدمات الإدارية' }, docs, { h: '#/fleet', t: 'الحركة والنقل' }, { h: '#/premises', t: 'المباني والمرافق' }, { h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }); return; }
   it.push({ g: 'الخدمات الإدارية' }, { h: '#/corr', t: 'المراسلات الصادرة والواردة' }, { h: '#/svcjobs', t: 'طلبات الخدمات الإدارية' }, { h: '#/circulars', t: 'التعاميم' }, { h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' },
-    docs, { h: '#/secinc', t: 'بلاغات الأمن' });
+    docs, { h: '#/fleet', t: 'الحركة والنقل' }, { h: '#/premises', t: 'المباني والمرافق' }, { h: '#/secinc', t: 'بلاغات الأمن' });   // 0330: fleet trips, fines, accidents; buildings, seats, utility bills
   if (can('stock')) it.push({ h: '#/supplyreq', t: 'طلبات القرطاسية والضيافة' });
 }
 // the bell: my visitors arrived, documents I renew, meetings I am invited to, service requests waiting for my team, vehicles without a valid licence
@@ -44,7 +45,7 @@ VIEWS['#/corr'] = async (page, arg, q) => {
   const pn = {}; people.forEach(p => pn[p.user_id] = p.name);
   const go = o => '#/corr?' + new URLSearchParams(Object.assign({ d: dir, q: s }, late ? { late: '1' } : {}, o || {})).toString();
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('المراسلات الصادرة والواردة'))}</h1><div class="muted small">${esc(tr('سجل واحد بأرقام آلية لكل سنة: الوارد يُقيد ويُحال بمهلة رد، والخطاب الصادر يحمل رقم الصادر وتوقيع المفوض داخل وعد. لا يُحذف شيء: الإلغاء بسبب ويبقى الرقم.'))}</div></div>
-      <div class="row">${admDesk() ? `<button class="btn" id="crin">+ ${esc(tr('وارد'))}</button><button class="btn pri" id="crout">+ ${esc(tr('خطاب صادر'))}</button>` : ''}${has('owner') ? `<button class="btn" id="crsg">${esc(tr('المفوضون بالتوقيع'))}</button>` : ''}</div></div>
+      <div class="row">${admDesk() ? `<button class="btn" id="crin">+ ${esc(tr('وارد'))}</button><button class="btn pri" id="crout">+ ${esc(tr('خطاب صادر'))}</button>` : ''}${admDesk() ? `<a class="btn" href="#/corrrep">${esc(tr('تقرير الإدارات'))}</a>` : ''}${has('owner') ? `<button class="btn" id="crsg">${esc(tr('المفوضون بالتوقيع'))}</button>` : ''}</div></div>
     <div class="seg" style="margin-bottom:10px">${[['', 'الكل'], ['in', 'الوارد'], ['out', 'الصادر']].map(([k, t]) => `<a class="${dir === k && !late ? 'on' : ''}" href="${go({ d: k, late: '' })}">${esc(tr(t))}</a>`).join('')}<a class="${late ? 'on' : ''}" href="${go({ late: '1' })}">${esc(tr('متأخرة الرد'))} <span class="badge ${+r.late ? 'bad' : ''} num">${+r.late}</span></a></div>
     <form id="crq" class="row" style="gap:6px;margin-bottom:10px"><input name="q" value="${esc(s)}" placeholder="${esc(tr('رقم أو جهة أو موضوع'))}" aria-label="${esc(tr('بحث'))}" style="max-width:320px"><button class="btn">${esc(tr('بحث'))}</button></form>
     <div class="card" id="crl">${tbl([{ t: 'الرقم', h: x => `<span class="num">${esc(x.no || '—')}</span>` }, { t: 'التاريخ', h: x => fdate(x.date) }, { t: 'النوع', h: x => esc(tr(x.direction === 'in' ? 'وارد' : 'صادر')) },
@@ -95,6 +96,7 @@ async function corrOpen(id, picks) {
       ${x.status === 'open' ? `<button type="button" class="btn" id="cred">${esc(tr('تعديل'))}</button><button type="button" class="btn" id="crcl">${esc(tr('إنهاء المعاملة'))}</button>` : ''}
       ${x.status !== 'void' && admDesk() ? `<button type="button" class="btn danger" id="crvo">${esc(tr('إلغاء'))}</button>` : ''}</div>`, { wide: true });
   $$('[data-cf]', d).forEach(a => a.onclick = e => { e.preventDefault(); openAttachment(a.dataset.cf, 'corr_files'); });
+  if (typeof corrRefsHook === 'function') corrRefsHook(x, picks, d).catch(() => {});   // 0330: the referral chain and «إحالة»
   const act = (sel, fn) => { const b = $(sel, d); if (b) b.onclick = () => fn().catch(e => toast(e.message)); };
   act('#crfa', async () => { const fl = $('#crf2', d).files[0]; if (!fl) return; if (fl.size > 5 * 1048576) throw new Error(tr('حجم الملف أكبر من 5 ميجابايت')); await db.rpc('corr_file_add', { p_item: x.id, p_name: fl.name.slice(0, 150), p_mime: fl.type, p_data: await blobB64(fl) }); toast(tr('أُرفق')); corrOpen(x.id, picks); });
   act('#cred', async () => { corrForm(x, x.direction, picks, []); });
@@ -110,7 +112,7 @@ function corrPrint(x) {
   doc.innerHTML = printHead('') + `<div style="display:flex;justify-content:space-between;margin:6mm 0;font-size:10.5pt"><div>الرقم: <b class="num">${esc(x.no || 'مسودة')}</b></div><div>التاريخ: <span class="num">${esc(hijriOf(x.date))}</span> الموافق <span class="num">${esc(gregOf(x.date))}</span></div></div>
     <p style="font-size:12pt"><b>السادة / ${esc(x.party)}</b> المحترمين</p><p>السلام عليكم ورحمة الله وبركاته، وبعد:</p><p><b>الموضوع: ${esc(x.subject)}</b></p>
     <div style="white-space:pre-wrap;line-height:1.9;font-size:11.5pt;min-height:60mm">${esc(x.body || '')}</div>
-    <div style="margin-top:12mm;text-align:left;margin-inline-start:auto;width:70mm">${x.signed_name ? `<div><b>${esc(x.signed_name)}</b></div>${x.signed_title ? `<div>${esc(x.signed_title)}</div>` : ''}<div style="font-size:8.5pt;color:#555">وُقّع داخل وعد في <span class="num">${esc(String(x.signed_at || '').slice(0, 16).replace('T', ' '))}</span></div>` : '<div style="color:#b91c1c">مسودة غير موقعة</div>'}</div>`;
+    <div style="margin-top:12mm;text-align:left;margin-inline-start:auto;width:70mm">${x.signed_name ? `<div><b>${esc(x.signed_name)}</b></div>${x.signed_title ? `<div>${esc(x.signed_title)}</div>` : ''}<div style="font-size:8.5pt;color:#555">وُقّع داخل وعد في <span class="num">${esc(String(x.signed_at || '').slice(0, 16).replace('T', ' '))}</span></div>` : '<div style="color:#b91c1c">مسودة غير موقعة</div>'}</div>${x.status === 'issued' && typeof verifyQr === 'function' ? `<div style="margin-top:8mm">${verifyQr(x.verify_token)}</div>` : ''}`;
   printWith(doc, '@page{size:' + (printPrefs().paper || 'A4') + ' portrait;margin:14mm}');
 }
 

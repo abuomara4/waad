@@ -1064,7 +1064,7 @@ function inviteBox(i) {
 /* ===== company settings & finance permissions ===== */
 const FPERMS = { mkt: 'التسويق والحملات والفرص', proj: 'المشاريع وجداول الوقت', dash: 'لوحة المالية', sales: 'المبيعات والعملاء', purch: 'المشتريات والموردون', stock: 'عرض المخزون', stockadj: 'تسوية المخزون', items: 'إدارة الأصناف', void: 'الإلغاء والإشعارات الدائنة', je: 'عرض القيود', jepost: 'ترحيل القيود اليدوية', ledger: 'دفتر الأستاذ', reports: 'القوائم المالية', vat: 'إقرار الضريبة', coa: 'دليل الحسابات', payroll: 'قيود الرواتب', settings: 'إعدادات المالية',
   hr_emp: 'عرض ملفات الموظفين والمستندات والعقود', hr_att: 'عرض الحضور وتقويم الإجازات', hr_att_edit: 'تصحيح الحضور واعتماد الإضافي', hr_pay: 'عرض مسيرات الرواتب', hr_pay_prep: 'إعداد مسير الرواتب وتعديله', hr_disc: 'عرض الجزاءات وتقييم الأداء',
-  hr_recruit: 'التوظيف وخطة القوى العاملة', hr_train: 'التدريب وخطته السنوية', hr_ann: 'الإعلانات الداخلية والاستبيانات', hr_cdocs: 'مستندات المنشأة والسيارات' };
+  hr_recruit: 'التوظيف وخطة القوى العاملة', hr_train: 'التدريب وخطته السنوية', hr_ann: 'الإعلانات الداخلية والاستبيانات', hr_cdocs: 'مستندات المنشأة والسيارات', hr_safety: 'السلامة المهنية وجولات التفتيش' };
 // «الربط مع فاتورة» (ZATCA Phase 2): the owner / an admin pastes the OTP from the Fatoora portal; the server does the rest
 async function zatcaCard(el) {
   const co = S.company || {}, [z] = await db.get('zatca_settings', { company_id: 'eq.' + S.cid }).catch(() => []);

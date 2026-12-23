@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="fb538fba146e">
+<meta name="waad-build" content="fe229bf04aca">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
@@ -793,7 +793,7 @@ dialog.bcam video{width:100%;max-height:60vh;background:#000;display:block}dialo
 <script>
 const WAAD_SPLIT = true;
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-656566a84e.js", "en": "chunks/en-e0641690c6.js", "tools": "chunks/tools-976af08099.js", "xl_ur": "chunks/xl_ur-6058db59b6.js", "xl_hi": "chunks/xl_hi-c0c4e4ce8b.js", "xl_tl": "chunks/xl_tl-205eec44ce.js", "xl_bn": "chunks/xl_bn-b13c8b9248.js", "xl_zh": "chunks/xl_zh-b8d739d2cc.js", "akx_ur": "chunks/akx_ur-172931716e.js", "akx_hi": "chunks/akx_hi-3d2ab1e927.js", "akx_tl": "chunks/akx_tl-3a0ab07239.js", "akx_bn": "chunks/akx_bn-a28cfea940.js", "akx_zh": "chunks/akx_zh-aa70ae99cc.js", "v_fingaps": "chunks/v_fingaps-c50a1b9946.js", "v_report": "chunks/v_report-306cff5b60.js", "v_office": "chunks/v_office-8b1d8c4138.js", "v_restaurant": "chunks/v_restaurant-dc62616d15.js", "v_payx": "chunks/v_payx-b3a5ebd14d.js", "v_hrx": "chunks/v_hrx-fea6471c90.js", "v_hrgap2": "chunks/v_hrgap2-90bee02f32.js", "v_hrnew_a": "chunks/v_hrnew_a-44738d59d5.js", "v_supplyv": "chunks/v_supplyv-23759319f6.js", "v_salesv": "chunks/v_salesv-c15afc3238.js", "v_supplynv": "chunks/v_supplynv-f39f06edf9.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-6f84a0128d.js", "en": "chunks/en-08409a1d1b.js", "tools": "chunks/tools-976af08099.js", "xl_ur": "chunks/xl_ur-58e1b098b3.js", "xl_hi": "chunks/xl_hi-48e69bb299.js", "xl_tl": "chunks/xl_tl-c02f74dd5c.js", "xl_bn": "chunks/xl_bn-f460a4e54a.js", "xl_zh": "chunks/xl_zh-32b76a2cad.js", "akx_ur": "chunks/akx_ur-172931716e.js", "akx_hi": "chunks/akx_hi-3d2ab1e927.js", "akx_tl": "chunks/akx_tl-3a0ab07239.js", "akx_bn": "chunks/akx_bn-a28cfea940.js", "akx_zh": "chunks/akx_zh-aa70ae99cc.js", "v_fingaps": "chunks/v_fingaps-c50a1b9946.js", "v_report": "chunks/v_report-306cff5b60.js", "v_office": "chunks/v_office-8b1d8c4138.js", "v_restaurant": "chunks/v_restaurant-dc62616d15.js", "v_payx": "chunks/v_payx-b3a5ebd14d.js", "v_hrx": "chunks/v_hrx-fea6471c90.js", "v_hrgap2": "chunks/v_hrgap2-bca726c92a.js", "v_hrnew_a": "chunks/v_hrnew_a-44738d59d5.js", "v_hrnew_c": "chunks/v_hrnew_c-dc7b1f7729.js", "v_supplyv": "chunks/v_supplyv-23759319f6.js", "v_salesv": "chunks/v_salesv-c15afc3238.js", "v_supplynv": "chunks/v_supplynv-f39f06edf9.js", "v_salesbv": "chunks/v_salesbv-346377549f.js"};
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
@@ -1796,7 +1796,9 @@ async function boot() {
   if (typeof rfqToken === 'function' && rfqToken()) return rfqPublicView(rfqToken());   // a supplier answers a request for quotation: no sign-in
   if (typeof supRegToken === 'function' && supRegToken()) return supRegView(supRegToken());   // 0288: a supplier registers: no sign-in
   if (typeof supPortalToken === 'function' && supPortalToken()) return supPortalView(supPortalToken());   // 0288: a supplier's private portal
-  if (typeof docShareToken === 'function' && docShareToken()) return docShareView(docShareToken());   // 0303: a document sent as a private link: no sign-in
+  if (typeof docShareToken === 'function' && docShareToken()) return docShareView(docShareToken());
+  if (typeof verifyToken === 'function' && verifyToken()) return verifyView(verifyToken());   // 0330: the QR on a printed letter: no sign-in   // 0303: a document sent as a private link: no sign-in
+  if (typeof mkxToken === 'function' && mkxToken()) return mkxPublicView(mkxToken());   // 0329: unsubscribe link, event registration: no sign-in
   if (typeof coToken === 'function' && coToken()) return coPublicView(coToken());   // a customer approves a change order: no sign-in   // the company's public careers page: no sign-in
   if (!S.session) return typeof legalHash === 'function' && legalHash() ? legalOpen(legalHash()) : authView(startTab());   // legal.js: the rest of the page (a privacy/terms address waited for it above)
   if (!navigator.onLine && typeof offlineView === 'function' && offCtx()) return offlineView();   // no connection: the offline start screen (0166)
@@ -1869,8 +1871,8 @@ const profileRow = f => Object.assign({ owner_phone: (f.owner_phone || '').repla
   'city' in f ? { city: (f.city || '').trim() || null } : {});
 const MODULES = { hr: 'الموارد البشرية', finance: 'المالية والمحاسبة', sales: 'المبيعات', purch: 'المشتريات', stock: 'المخزون', proj: 'المشاريع' };
 const MOD_ROUTES = {
-  hr: ['safety', 'hrdash', 'compliance', 'onboarding', 'announcements', 'surveys', 'workforce', 'employees', 'grades', 'insurance', 'trainplan', 'docs', 'att', 'attendance', 'roster', 'policies', 'leavecal', 'penalties', 'payroll', 'payslips', 'eos', 'nitaqat', 'travel', 'workflows', 'clearance', 'probation', 'grievances', 'exitresults', 'jobdesc', 'competencies', 'succession', 'payequity', 'salaryreview', 'ninebox', 'careerpaths', 'courses', 'mycourses', 'otbudget', 'expats', 'reviews', 'recruit', 'training', 'hrreports', 'org', 'letter', 'path', 'profile', 'requests'],
-  sales: ['salesgoals', 'blankets', 'leadforms', 'custassets', 'creditlog', 'salesset', 'branchsales', 'margins', 'fieldmap', 'commissions', 'giftcards', 'customer', 'quotes', 'orders', 'deliveries', 'sales', 'crm', 'crmlost', 'marketing', 'pos', 'recurring', 'agreements', 'dunning', 'pricelists', 'tickets', 'subscriptions', 'bookings', 'csat', 'forecast', 'mydeliveries', 'kb', 'rma', 'cscontracts', 'complaints', 'csdash', 'cssetup'],
+  hr: ['safetyinsp', 'teamtoday', 'myteam', 'teamroster', 'teamdev', 'hrstart', 'safety', 'hrdash', 'compliance', 'onboarding', 'announcements', 'surveys', 'workforce', 'employees', 'grades', 'insurance', 'trainplan', 'docs', 'att', 'attendance', 'roster', 'policies', 'leavecal', 'penalties', 'payroll', 'payslips', 'eos', 'nitaqat', 'travel', 'workflows', 'clearance', 'probation', 'grievances', 'exitresults', 'jobdesc', 'competencies', 'succession', 'payequity', 'salaryreview', 'ninebox', 'careerpaths', 'courses', 'mycourses', 'otbudget', 'expats', 'reviews', 'recruit', 'training', 'hrreports', 'org', 'letter', 'path', 'profile', 'requests'],
+  sales: ['rebates', 'territories', 'recipes', 'channels', 'segments', 'consents', 'events', 'posdisplay', 'salesgoals', 'blankets', 'leadforms', 'custassets', 'creditlog', 'salesset', 'branchsales', 'margins', 'fieldmap', 'commissions', 'giftcards', 'customer', 'quotes', 'orders', 'deliveries', 'sales', 'crm', 'crmlost', 'marketing', 'pos', 'recurring', 'agreements', 'dunning', 'pricelists', 'tickets', 'subscriptions', 'bookings', 'csat', 'forecast', 'mydeliveries', 'kb', 'rma', 'cscontracts', 'complaints', 'csdash', 'cssetup'],
   purch: ['sopurch', 'shipments', 'intransit', 'icinbox', 'supscore', 'purchreq', 'porders', 'receipts', 'purchases', 'rfq', 'supinbox', 'landed', 'payrun', 'supqual', 'expedite', 'rts', 'itemsup', 'pplan', 'spendx', 'purchmatrix', 'catalog', 'committee'],
   stock: ['seasons', 'fcacc', 'safetystock', 'mps', 'sop', 'distplan', 'trreq', 'scmset', 'labels', 'items', 'warehouses', 'transfers', 'counts', 'expiry', 'reorder', 'serials', 'mfg', 'demand', 'consignment', 'quality', 'maintenance', 'holds', 'trace', 'stockfig', 'mfgplan', 'mycount'],
   finance: ['cards', 'mycards', 'lessor', 'segments', 'eps', 'contractrev', 'ecl', 'invwd', 'expensepolicy', 'payments', 'journal', 'reports', 'coa', 'bankrec', 'cheques', 'petty', 'mypetty', 'currencies', 'opening', 'assets', 'costcenters', 'budgets', 'periods', 'bankmatch', 'prepaid', 'monthclose', 'facilities', 'zakat', 'spend', 'deferred', 'wht', 'fxreval', 'allocation', 'ratios', 'leaveprov', 'scenarios', 'fs', 'eosprov', 'assetops', 'closetasks', 'subledger', 'books', 'auditpack', 'budgetctl', 'treasury', 'fxacct', 'mybudget', 'bankrules', 'netting', 'vendorrec'],
@@ -1939,6 +1941,7 @@ function navItems() {
     if (typeof cardNavEmp === 'function') cardNavEmp(it);   // 0320
     if (typeof hrxNav === 'function') { hrxNav(it, 'emp'); payxNav(it, 'emp'); }
     if (typeof hrnaNav === 'function') hrnaNav(it, 'emp');   // 0319: referrals
+    if (typeof hrncNav === 'function') hrncNav(it, 'emp');   // 0328: messages with my manager
     if (modOn('purch') && !can('purch')) { it.push({ h: '#/catalog', t: 'كتالوج الشراء' }); if (S.tenderN) it.push({ h: '#/committee', t: 'لجان المناقصات', pill: S.tenderN }); }   // 0288
     if (modOn('stock') && !can('stock')) it.push({ h: '#/breakdowns', t: 'بلاغ عطل آلة' }); if (S.count8) it.push({ h: '#/mycount', t: 'جرد مطلوب مني', pill: S.count8 }); if (S.cert8 && !can('purch')) it.push({ h: '#/servcerts', t: 'شهادات إنجاز الخدمات', pill: S.cert8 });   // 0308
     if (tierOn('numow')) it.push({ h: '#/myit', t: 'الدعم الفني' }); if (tierOn('riyada')) it.push({ h: '#/mylegal', t: 'طلباتي القانونية' }); if (tierOn('enterprise')) it.push({ h: '#/doa', t: 'جدول الصلاحيات' });
@@ -1989,6 +1992,7 @@ function navItems() {
     if (isHR()) { it.push({ h: '#/hrreports', t: 'تقارير الموارد البشرية' }); fm('hr'); }
     if (typeof hrxNav === 'function') { hrxNav(it, 'hr'); payxNav(it, 'hr'); }   // 0297/0298: the HR and payroll gaps
     if (typeof hrnaNav === 'function') hrnaNav(it, 'hr');   // 0319: «غير موجودة» HR part A
+    if (typeof hrncNav === 'function') hrncNav(it, 'hr');   // 0328: «ابدأ هنا», safety inspections
   }
   if (isFin()) {
     g('المالية');
@@ -2037,12 +2041,13 @@ function navItems() {
     add('hr_ann', { h: '#/announcements', t: 'الإعلانات الداخلية' }, { h: '#/surveys', t: 'الاستبيانات' }); add('hr_cdocs', { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' });
     if (typeof hrxNav === 'function') { hrxNav(it, 'del'); payxNav(it, 'del'); }
     if (typeof hrnaNav === 'function') hrnaNav(it, 'del');
+    if (typeof hrncNav === 'function') hrncNav(it, 'del');   // 0328: the safety officer (hr_safety)
   }
-  if (isMgr() && !isHR()) { g('فريقي'); [{ h: '#/att', t: 'حضور الفريق' }, { h: '#/leavecal', t: 'تقويم الإجازات' }, { h: '#/reviews?v=team', t: 'تقييم أداء فريقي' }, { h: '#/okrs?v=team', t: 'أهداف فريقي' }, { h: '#/idp', t: 'خطط تطوير فريقي' }, { h: '#/probation', t: 'تقييم فترة التجربة' }, { h: '#/competencies', t: 'جدارات فريقي' }, { h: '#/salaryreview', t: 'مراجعة رواتب فريقي' }, { h: '#/ninebox', t: 'مصفوفة مواهب فريقي' }].concat(has('finance') ? [] : [{ h: '#/workforce', t: 'خطة القوى العاملة' }, { h: '#/delegate', t: 'تفويض صلاحيات فريقي' }]).forEach(x => { if (!it.some(y => y.h === x.h)) it.push(x); });  if (typeof hrxNav === 'function') hrxNav(it, 'mgr'); }
+  if (isMgr() && !isHR()) { g('فريقي'); [{ h: '#/att', t: 'حضور الفريق' }, { h: '#/leavecal', t: 'تقويم الإجازات' }, { h: '#/reviews?v=team', t: 'تقييم أداء فريقي' }, { h: '#/okrs?v=team', t: 'أهداف فريقي' }, { h: '#/idp', t: 'خطط تطوير فريقي' }, { h: '#/probation', t: 'تقييم فترة التجربة' }, { h: '#/competencies', t: 'جدارات فريقي' }, { h: '#/salaryreview', t: 'مراجعة رواتب فريقي' }, { h: '#/ninebox', t: 'مصفوفة مواهب فريقي' }].concat(has('finance') ? [] : [{ h: '#/workforce', t: 'خطة القوى العاملة' }, { h: '#/delegate', t: 'تفويض صلاحيات فريقي' }]).forEach(x => { if (!it.some(y => y.h === x.h)) it.push(x); });  if (typeof hrxNav === 'function') hrxNav(it, 'mgr'); if (typeof hrncNav === 'function') hrncNav(it, 'mgr'); }
   if (isFin() && (navCan('sales') || navCan('stock') || navCan('mkt'))) {
     g('المبيعات');
-    if (can('sales') || can('mkt')) it.push({ h: '#/crm', t: 'الفرص والعملاء المحتملون' }, { h: '#/marketing', t: 'التسويق والحملات' });
-    if (can('sales')) it.push({ h: '#/reps', t: 'أداء المندوبين' });
+    if (can('sales') || can('mkt')) it.push({ h: '#/crm', t: 'الفرص والعملاء المحتملون' }, { h: '#/marketing', t: 'التسويق والحملات' }, { h: '#/segments', t: 'شرائح الجمهور' }, { h: '#/events', t: 'الفعاليات والمعارض' }, { h: '#/consents', t: 'الموافقة على التسويق' });   // 0329
+    if (can('sales')) it.push({ h: '#/reps', t: 'أداء المندوبين' }, { h: '#/territories', t: 'المناطق البيعية' }, { h: '#/rebates', t: 'خصومات الكمية والحوافز' }, { h: '#/channels', t: 'قنوات البيع الإلكترونية' });   // 0329
     if (can('sales')) it.push({ h: '#/salesgoals', t: 'أهداف المبيعات بالصنف والفترة' }, { h: '#/blankets', t: 'اتفاقيات البيع الإطارية' }, { h: '#/leadforms', t: 'نماذج التقاط العملاء' }, { h: '#/custassets', t: 'أجهزة العملاء المركبة' });   // 0310
     if (can('sales') || has('owner', 'admin', 'finance')) it.push({ h: '#/creditlog', t: 'سجل اعتمادات الائتمان' }, { h: '#/salesset', t: 'إعدادات المبيعات' });
     if (has('owner', 'admin', 'finance') || can('dash')) it.push({ h: '#/branchsales', t: 'مقارنة الفروع' });
@@ -2051,6 +2056,7 @@ function navItems() {
     if (can('sales')) it.push({ h: '#/quotes', t: 'عروض الأسعار' });
     if (can('sales') || can('stock')) it.push({ h: '#/orders', t: 'أوامر البيع' }, { h: '#/deliveries', t: 'إشعارات التسليم' });
     if (can('sales') && usesOn('pos') && (S.company || {}).pos_mode === 'restaurant') it.push({ h: '#/tables', t: 'الطاولات والطلبات' }, { h: '#/kitchen', t: 'شاشة المطبخ' });
+    if ((can('sales') || can('stock')) && usesOn('pos')) it.push({ h: '#/recipes', t: 'وصفات الأطباق' });   // 0329
     // «زائدة» 2026-12-22: the till, its offers and gift cards only for a company that uses the POS; the restaurant set-up only for a restaurant
     if (has('owner', 'admin', 'finance') && usesOn('pos')) it.push({ h: '#/promos', t: 'العروض والكوبونات' }, ...((S.company || {}).pos_mode === 'restaurant' ? [{ h: '#/restsetup', t: 'إعداد المطعم' }] : []));
     if (can('sales') && usesOn('pos')) it.push({ h: '#/giftcards', t: 'بطاقات الهدايا' });
@@ -2190,7 +2196,7 @@ const NI = { chat: 'M4 5h16v11H9l-5 4z', calc: 'M6 3h12v18H6zM9 7h6M9 11h.01M12 
   cart: 'M3 4h2l2 12h11l2-8H6M9 20h.01M18 20h.01', box: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',
   gear: 'M4 6h9M17 6h3M15 4v4M4 12h3M11 12h9M9 10v4M4 18h11M19 18h1M17 16v4', star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', grad: 'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5',
   search: 'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM21 21l-5-5', truck: 'M2 6h11v10H2zM13 9h4l4 4v3h-8M6 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01', swap: 'M4 8h14l-3-3M20 16H6l3 3' };
-const NAV_IC = { seasons: 'cal', fcacc: 'chart', safetystock: 'shield', mps: 'cal', sop: 'users', distplan: 'truck', trreq: 'swap', scmset: 'gear', shipments: 'truck', intransit: 'truck', sopurch: 'cart', servcerts: 'check', holds: 'lock', trace: 'search', stockfig: 'chart', mfgplan: 'cal', breakdowns: 'tool', stockset: 'gear', mycount: 'check', home: 'home', supqual: 'shield', expedite: 'truck', rts: 'swap', itemsup: 'clock', pplan: 'cal', spendx: 'chart', purchmatrix: 'check', catalog: 'cart', committee: 'users', fs: 'chart', eosprov: 'money', assetops: 'box', closetasks: 'check', subledger: 'check', books: 'book', auditpack: 'shield', budgetctl: 'chart', treasury: 'money', fxacct: 'swap', bankrules: 'gear', netting: 'swap', vendorrec: 'check', sod: 'shield', it: 'gear', myit: 'help', legal: 'shield', mylegal: 'chat', gov: 'org', doa: 'book', myres: 'check', docappr: 'check', board: 'org', accesslog: 'lock', agreements: 'pen', allocation: 'swap', archive: 'archive', bankmatch: 'check', bins: 'box', bookings: 'cal', branches: 'building', calendar: 'cal', careerpaths: 'flow', changes: 'clock', chat: 'chat', companydocs: 'archive', competencies: 'star', consignment: 'truck', courses: 'grad', crmlost: 'chart', csat: 'heart', customer: 'user', customfields: 'gear', dailypay: 'money', dash: 'chart', deferred: 'clock', delegate: 'key', demand: 'chart', dims: 'org', directory: 'users', dunning: 'money', emp: 'user', exit: 'user', exitresults: 'chart', expats: 'plane', facilities: 'building', fieldjobs: 'tool', forecast: 'chart', fxreval: 'swap', grievance: 'chat', grievances: 'chat', guide: 'help', help: 'help', housing: 'home', kiosks: 'clock', kitchen: 'food', kudos: 'heart', landed: 'truck', leases: 'building', leaveadv: 'money', leaveprov: 'money', letter: 'pen', maintenance: 'tool', marketing: 'chat', mfg: 'tool', migrate: 'swap', monthclose: 'lock', mybooks: 'book', mycourses: 'grad', mydash: 'chart', mydeliveries: 'truck', myjobs: 'tool', myreports: 'chart', mytime: 'clock', ninebox: 'chart', offline: 'gear', okrs: 'star', order: 'cart', otbudget: 'money', pagreements: 'pen', payequity: 'chart', payrun: 'money', picking: 'box', pos: 'cart', predict: 'chart', prepaid: 'money', pricelists: 'money', privacy: 'lock', probation: 'check', projects: 'flow', promos: 'star', purchappr: 'check', quality: 'check', ratios: 'chart', recurring: 'swap', rentals: 'key', rep: 'user', report: 'chart', reps: 'users', resources: 'users', restsetup: 'food', retention: 'archive', rooms: 'building', salaryreview: 'money', scenarios: 'chart', shoporders: 'cart', sign: 'pen', spend: 'money', statement: 'book', subscriptions: 'swap', succession: 'org', supinbox: 'archive', support: 'help', tables: 'food', tickets: 'chat', kb: 'book', rma: 'tool', cscontracts: 'pen', complaints: 'shield', csdash: 'chart', cssetup: 'gear', tools: 'calc', variants: 'box', visitors: 'user', webchat: 'chat', welcome: 'home', wht: 'money', workcenters: 'tool', zakat: 'money', contractrev: 'chart', ecl: 'shield', invwd: 'box', commissions: 'money', supscore: 'star', labels: 'box', giftcards: 'money', safety: 'shield', audit: 'shield', analytics: 'chart', attendance: 'clock', att: 'clock', requests: 'doc', payslips: 'money', reviews: 'star', profile: 'user', policies: 'book', org: 'org', approvals: 'check', clearance: 'shield',
+const NAV_IC = { fleet: 'truck', premises: 'building', myservices: 'building', corrrep: 'chart', safetyinsp: 'shield', teamtoday: 'users', myteam: 'users', teamroster: 'cal', teamdev: 'doc', teammsg: 'doc', hrstart: 'check', seasons: 'cal', fcacc: 'chart', safetystock: 'shield', mps: 'cal', sop: 'users', distplan: 'truck', trreq: 'swap', scmset: 'gear', shipments: 'truck', intransit: 'truck', sopurch: 'cart', servcerts: 'check', holds: 'lock', trace: 'search', stockfig: 'chart', mfgplan: 'cal', breakdowns: 'tool', stockset: 'gear', mycount: 'check', home: 'home', supqual: 'shield', expedite: 'truck', rts: 'swap', itemsup: 'clock', pplan: 'cal', spendx: 'chart', purchmatrix: 'check', catalog: 'cart', committee: 'users', fs: 'chart', eosprov: 'money', assetops: 'box', closetasks: 'check', subledger: 'check', books: 'book', auditpack: 'shield', budgetctl: 'chart', treasury: 'money', fxacct: 'swap', bankrules: 'gear', netting: 'swap', vendorrec: 'check', sod: 'shield', it: 'gear', myit: 'help', legal: 'shield', mylegal: 'chat', gov: 'org', doa: 'book', myres: 'check', docappr: 'check', board: 'org', accesslog: 'lock', agreements: 'pen', allocation: 'swap', archive: 'archive', bankmatch: 'check', bins: 'box', bookings: 'cal', branches: 'building', calendar: 'cal', careerpaths: 'flow', changes: 'clock', chat: 'chat', companydocs: 'archive', competencies: 'star', consignment: 'truck', courses: 'grad', crmlost: 'chart', csat: 'heart', customer: 'user', customfields: 'gear', dailypay: 'money', dash: 'chart', deferred: 'clock', delegate: 'key', demand: 'chart', dims: 'org', directory: 'users', dunning: 'money', emp: 'user', exit: 'user', exitresults: 'chart', expats: 'plane', facilities: 'building', fieldjobs: 'tool', forecast: 'chart', fxreval: 'swap', grievance: 'chat', grievances: 'chat', guide: 'help', help: 'help', housing: 'home', kiosks: 'clock', kitchen: 'food', kudos: 'heart', landed: 'truck', leases: 'building', leaveadv: 'money', leaveprov: 'money', letter: 'pen', maintenance: 'tool', marketing: 'chat', mfg: 'tool', migrate: 'swap', monthclose: 'lock', mybooks: 'book', mycourses: 'grad', mydash: 'chart', mydeliveries: 'truck', myjobs: 'tool', myreports: 'chart', mytime: 'clock', ninebox: 'chart', offline: 'gear', okrs: 'star', order: 'cart', otbudget: 'money', pagreements: 'pen', payequity: 'chart', payrun: 'money', picking: 'box', pos: 'cart', predict: 'chart', prepaid: 'money', pricelists: 'money', privacy: 'lock', probation: 'check', projects: 'flow', promos: 'star', purchappr: 'check', quality: 'check', ratios: 'chart', recurring: 'swap', rentals: 'key', rep: 'user', report: 'chart', reps: 'users', resources: 'users', restsetup: 'food', retention: 'archive', rooms: 'building', salaryreview: 'money', scenarios: 'chart', shoporders: 'cart', sign: 'pen', spend: 'money', statement: 'book', subscriptions: 'swap', succession: 'org', supinbox: 'archive', support: 'help', tables: 'food', tickets: 'chat', kb: 'book', rma: 'tool', cscontracts: 'pen', complaints: 'shield', csdash: 'chart', cssetup: 'gear', tools: 'calc', variants: 'box', visitors: 'user', webchat: 'chat', welcome: 'home', wht: 'money', workcenters: 'tool', zakat: 'money', contractrev: 'chart', ecl: 'shield', invwd: 'box', commissions: 'money', supscore: 'star', labels: 'box', giftcards: 'money', safety: 'shield', audit: 'shield', analytics: 'chart', attendance: 'clock', att: 'clock', requests: 'doc', payslips: 'money', reviews: 'star', profile: 'user', policies: 'book', org: 'org', approvals: 'check', clearance: 'shield',
   hrdash: 'chart', compliance: 'shield', permissions: 'shield', onboarding: 'users', announcements: 'doc', surveys: 'chart', workforce: 'users', expensepolicy: 'money', employees: 'users', docs: 'doc', roster: 'cal', leavecal: 'cal', dues: 'clock', loans: 'money', estabs: 'building', govfees: 'money', workreg: 'book', safetykpi: 'chart', grouphr: 'org', attreview: 'search', insfile: 'doc', penalties: 'shield', payroll: 'money', eos: 'money', nitaqat: 'chart', travel: 'plane', workflows: 'flow', recruit: 'search', training: 'grad',
   hrreports: 'chart', forms: 'doc', crm: 'users', rfq: 'doc', serials: 'check', grades: 'chart', insurance: 'shield', trainplan: 'cal', platform: 'gear', sales: 'cart', quotes: 'doc', orders: 'cart', deliveries: 'truck', purchreq: 'doc', porders: 'box', receipts: 'truck', warehouses: 'box', transfers: 'swap', counts: 'check', expiry: 'cal', reorder: 'cart', parties: 'users', purchases: 'box', payments: 'swap', items: 'box', journal: 'book', reports: 'chart', coa: 'book', bankrec: 'check', cheques: 'doc', petty: 'money', mypetty: 'money', currencies: 'swap', opening: 'book', assets: 'box', costcenters: 'org', budgets: 'chart', periods: 'shield', users: 'users', settings: 'gear' };
 const navIcon = h => `<svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="${NI[NAV_IC[h.split('/')[1]]] || NI.doc}"/></svg>`;
@@ -2201,7 +2207,7 @@ const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveri
   ['الرواتب', ['#/payroll', '#/offcycle', '#/retro', '#/payvar', '#/gosirecon', '#/housingadv', '#/costsplit', '#/leaveadv', '#/dailypay', '#/abroad', '#/loans', '#/estabs', '#/inkind']], ['نهاية الخدمة', ['#/eos', '#/dues', '#/clearance', '#/eosliab']],
   // 0305: one subject, one entry: onboarding with its tasks, the review form with its set-up, the raise matrix inside the salary review
   ['التهيئة والتجربة', ['#/onboarding', '#/onboardplus', '#/onbprogress', '#/probation']], ['تقييم الأداء', ['#/perfcycle', '#/reviews', '#/myperf', '#/perfsetup', '#/pip', '#/okrs']], ['الزيادات والمكافآت', ['#/salaryreview', '#/merit']],
-  ['المخالفات ولائحة العمل', ['#/penalties', '#/workreg', '#/absence']], ['السلامة المهنية', ['#/safety', '#/safetykpi']], ['التأمين الطبي', ['#/insurance', '#/insfile']], ['لوحة الموارد البشرية والامتثال', ['#/hrdash', '#/compliance', '#/wpsindex', '#/grouphr']], ['مطابقة البنك', ['#/bankrec', '#/bankmatch', '#/bankrules']],
+  ['المخالفات ولائحة العمل', ['#/penalties', '#/workreg', '#/absence']], ['السلامة المهنية', ['#/safety', '#/safetykpi', '#/safetyinsp']], ['فريقي اليوم', ['#/teamtoday', '#/myteam', '#/teamroster', '#/teamdev']], ['التأمين الطبي', ['#/insurance', '#/insfile']], ['لوحة الموارد البشرية والامتثال', ['#/hrdash', '#/compliance', '#/wpsindex', '#/grouphr']], ['مطابقة البنك', ['#/bankrec', '#/bankmatch', '#/bankrules']],
   ['الإقفال', ['#/monthclose', '#/closetasks', '#/subledger', '#/periods']], ['التدريب والتطوير', ['#/training', '#/trainplan', '#/idp', '#/courses', '#/hadaf']],
   // 2026-12-04 (owner's go-ahead): fewer menu links, nothing removed — each group opens its screens as tabs
   // «زائدة» 2026-12-22: my dashboards and my reports one entry; the departments' dashboards, the interactive report and the forecasts another
@@ -2218,10 +2224,11 @@ const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveri
   ['تخطيط تكلفة العمالة', ['#/workforce', '#/paybudget', '#/otbudget']], ['تقارير الموارد البشرية', ['#/hrreports', '#/hranalytics']],
   [m => m.some(i => i.h === '#/assets' || i.h === '#/assetops' || i.h === '#/leases' || i.h === '#/lessor') ? 'الأصول والإيجارات' : 'الصيانة', ['#/assets', '#/assetops', '#/leases', '#/lessor', '#/maintenance', '#/breakdowns']], ['الموازنات', ['#/budgets', '#/budgetctl', '#/scenarios']], ['العملات', ['#/currencies', '#/fxreval']],
   ['التسويات الدورية', ['#/prepaid', '#/deferred', '#/leaveprov', '#/eosprov', '#/contractrev', '#/ecl', '#/invwd']], ['الشيكات والعهد', ['#/cheques', '#/petty', '#/cards']], ['القوائم المالية', ['#/fs', '#/segments', '#/eps']], ['الذمم والمقاصة', ['#/netting', '#/vendorrec']], ['الخزينة', ['#/treasury', '#/facilities']], ['الرقابة والتدقيق', ['#/sod', '#/auditpack']], ['الضرائب والزكاة', ['#/tax', '#/books']],
-  ['خدمة العملاء', ['#/tickets', '#/webchat', '#/fieldjobs', '#/kb', '#/rma', '#/complaints', '#/csat', '#/csdash', '#/cssetup']], ['الأسعار والعروض', ['#/pricelists', '#/promos', '#/giftcards']],
+  ['خدمة العملاء', ['#/tickets', '#/webchat', '#/fieldjobs', '#/kb', '#/rma', '#/complaints', '#/csat', '#/csdash', '#/cssetup']], ['الأسعار والعروض', ['#/pricelists', '#/promos', '#/giftcards', '#/rebates']],
   ['التخزين والتجهيز', ['#/bins', '#/picking']], ['التصنيع', ['#/mfg', '#/mfgplan', '#/workcenters', '#/mps']], ['الجودة والتتبع', ['#/quality', '#/holds', '#/trace']],
   // «زائدة» 2026-12-22 (owner's list): one subject, one page with tabs; the old addresses still open
-  ['الاشتراكات والفواتير المتكررة', ['#/subscriptions', '#/recurring']], ['الفرص والتسويق', ['#/crm', '#/marketing']], ['المطعم', ['#/tables', '#/kitchen', '#/restsetup']],
+  ['الاشتراكات والفواتير المتكررة', ['#/subscriptions', '#/recurring']], ['الفرص والتسويق', ['#/crm', '#/marketing', '#/segments', '#/events', '#/consents']], ['المطعم', ['#/tables', '#/kitchen', '#/restsetup', '#/recipes']],
+  ['المندوبون والمناطق', ['#/reps', '#/territories']], ['المتجر والقنوات', ['#/shoporders', '#/channels']],   // 0329
   ['إعادة الطلب', ['#/reorder', '#/itemsup', '#/demand', '#/safetystock']], ['تخطيط الطلب والعمليات', ['#/seasons', '#/fcacc', '#/sop', '#/distplan']], ['التحويلات', ['#/transfers', '#/trreq']], ['الاستيراد والشحنات', ['#/shipments', '#/intransit']],
   ['إعدادات المخزون والمشتريات', ['#/stockset', '#/scmset']], ['اعتماد المشتريات', ['#/purchappr', '#/purchmatrix']], ['الموردون', ['#/parties/supplier', '#/supscore', '#/supqual']], ['الإنفاق', ['#/spend', '#/spendx']]];
 let NAV_TABS = {};   // route → [[route, title], …] of its cycle, as the menu built it for this person
@@ -2252,7 +2259,7 @@ function cycleTabs(page, key) {
 // «القائمة المبسطة» (owner, 2026-12-05): a small company sees the everyday screens first; «عرض كل الصفحات» shows everything and is remembered
 // on the device (localStorage waad.navfull). Only for menus longer than 25 links; search (Ctrl+K) and every link still open any screen.
 const NAV_SIMPLE = new Set(['#/home', '#/attendance', '#/myit', '#/it', '#/legal', '#/mylegal', '#/gov', '#/doa', '#/myres', '#/docappr', '#/board', '#/emp', '#/requests', '#/payslips', '#/profile', '#/approvals', '#/guide',
-  '#/employees', '#/docs', '#/att', '#/leavecal', '#/payroll', '#/eos', '#/compliance', '#/recruit',
+  '#/hrstart', '#/teamtoday', '#/teammsg', '#/employees', '#/docs', '#/att', '#/leavecal', '#/payroll', '#/eos', '#/compliance', '#/recruit',
   '#/payments', '#/journal', '#/reports', '#/coa', '#/sales', '#/quotes', '#/pos', '#/parties/customer', '#/purchases', '#/parties/supplier', '#/items',
   '#/projects', '#/settings', '#/users', '#/migrate', '#/welcome']);
 function drawNav() {
@@ -2342,7 +2349,8 @@ async function loadNotifs() {
   if (typeof legalNotifs === 'function') await legalNotifs(add, safe);   // 0291: legal obligations, notices, holds, documents in review
   if (typeof chatNotifs === 'function') await chatNotifs(add, safe);   // internal chat + website visitors (0188), @mentions (0315)
   if (typeof gridNotifs === 'function') await gridNotifs(add, safe);   // 0315: 9-box proposals waiting for HR / HR's decision
-  if (typeof admNotifs === 'function') await admNotifs(add, safe);   // 0309: visitor arrived, documents to renew, meetings, service requests, vehicles
+  if (typeof admNotifs === 'function') await admNotifs(add, safe);
+  if (typeof adm30Notifs === 'function') await adm30Notifs(add, safe);   // 0330: letters passed to me, fines to answer, trips to drive, ride requests   // 0309: visitor arrived, documents to renew, meetings, service requests, vehicles
   if (typeof csNotifs === 'function') await csNotifs(add, safe);
   if (typeof renewNotifs === 'function') await renewNotifs(add, safe);   // 0292: renewal reminders, grace / read-only, the year in review, ideas built   // 0290: escalated / late customer tickets, poor ratings, authority complaints
   // «زائدة» 2026-12-22: «مهامي في التهيئة» shows in the menu only with an open task assigned to me
@@ -2721,6 +2729,7 @@ VIEWS['#/home'] = async page => {
   afterRest(() => { if (!page.isConnected) return;
     if (typeof annHome === 'function') annHome(page).catch(() => {});
     if (typeof kudosHome === 'function') kudosHome(page).catch(() => {});
+    if (typeof hrncHome === 'function') hrncHome(page).catch(() => {});   // 0328: my payslip, requests, papers and messages in one card
     if (S.myEmp && S.myEmp.end_date) db.rpc('exit_interview_me', { p_company: S.cid }).then(x => { if (x && x.due && page.isConnected) { const h = $('.head', page); if (h) h.insertAdjacentHTML('afterend', `<a class="note" href="#/exit" style="display:block">${esc(tr('شاركنا رأيك قبل مغادرتك: مقابلة نهاية الخدمة (دقيقتان)'))}</a>`); } }).catch(() => {});
     if (typeof branchesList === 'function') branchesList().catch(() => {});   // shows «الفروع» under the dashboard once branches exist
     if (typeof ownerDash === 'function') ownerDash(page).catch(() => {});   // each manager's own section dashboard
@@ -4313,7 +4322,7 @@ function inviteBox(i) {
 /* ===== company settings & finance permissions ===== */
 const FPERMS = { mkt: 'التسويق والحملات والفرص', proj: 'المشاريع وجداول الوقت', dash: 'لوحة المالية', sales: 'المبيعات والعملاء', purch: 'المشتريات والموردون', stock: 'عرض المخزون', stockadj: 'تسوية المخزون', items: 'إدارة الأصناف', void: 'الإلغاء والإشعارات الدائنة', je: 'عرض القيود', jepost: 'ترحيل القيود اليدوية', ledger: 'دفتر الأستاذ', reports: 'القوائم المالية', vat: 'إقرار الضريبة', coa: 'دليل الحسابات', payroll: 'قيود الرواتب', settings: 'إعدادات المالية',
   hr_emp: 'عرض ملفات الموظفين والمستندات والعقود', hr_att: 'عرض الحضور وتقويم الإجازات', hr_att_edit: 'تصحيح الحضور واعتماد الإضافي', hr_pay: 'عرض مسيرات الرواتب', hr_pay_prep: 'إعداد مسير الرواتب وتعديله', hr_disc: 'عرض الجزاءات وتقييم الأداء',
-  hr_recruit: 'التوظيف وخطة القوى العاملة', hr_train: 'التدريب وخطته السنوية', hr_ann: 'الإعلانات الداخلية والاستبيانات', hr_cdocs: 'مستندات المنشأة والسيارات' };
+  hr_recruit: 'التوظيف وخطة القوى العاملة', hr_train: 'التدريب وخطته السنوية', hr_ann: 'الإعلانات الداخلية والاستبيانات', hr_cdocs: 'مستندات المنشأة والسيارات', hr_safety: 'السلامة المهنية وجولات التفتيش' };
 // «الربط مع فاتورة» (ZATCA Phase 2): the owner / an admin pastes the OTP from the Fatoora portal; the server does the rest
 async function zatcaCard(el) {
   const co = S.company || {}, [z] = await db.get('zatca_settings', { company_id: 'eq.' + S.cid }).catch(() => []);
@@ -6869,7 +6878,8 @@ function letterHtml(l, { head = true } = {}) {
     <header class="lt-head"><div class="lt-brand">${logo ? `<\u0069mg class="lt-logo" src="${esc(logo)}" alt="">` : ''}<div><div class="lt-co">${esc(comp)}</div>${ids ? `<div class="lt-ids">${ids}</div>` : ''}</div></div>
       <div class="lt-meta"><div>${en ? 'Ref.' : 'الرقم'}: <span class="num">${esc(l.ref_no)}</span></div><div>${en ? 'Date' : 'التاريخ'}: <bdi class="num">${gregOf(D.date, en).replace(/م$/, '')}</bdi>${en ? '' : 'م'}</div><div>${en ? 'Hijri' : 'الموافق'}: <bdi>${esc(hijriOf(D.date, en).replace(/\s*(هـ|AH)$/, '') + (en ? ' AH' : 'هـ'))}</bdi></div></div></header>
     <main class="lt-main"><h1 class="lt-title">${title}</h1><p class="lt-to">${to}</p>${body}
-      <div class="lt-sign"><div><div class="lt-by">${en ? 'Human Resources' : 'إدارة الموارد البشرية'}</div><div class="lt-line">${en ? 'Name' : 'الاسم'}:</div><div class="lt-line">${en ? 'Signature' : 'التوقيع'}:</div></div><div class="lt-stamp">${en ? 'Company stamp' : 'ختم المنشأة'}</div></div></main>
+      <div class="lt-sign"><div><div class="lt-by">${en ? 'Human Resources' : 'إدارة الموارد البشرية'}</div><div class="lt-line">${en ? 'Name' : 'الاسم'}:</div><div class="lt-line">${en ? 'Signature' : 'التوقيع'}:</div></div><div class="lt-stamp">${en ? 'Company stamp' : 'ختم المنشأة'}</div></div>
+      ${l.revoked_at ? `<div style="color:#b91c1c;font-weight:700;border:2px solid #b91c1c;padding:2mm;text-align:center;margin:3mm 0">${en ? 'Withdrawn by the company' : 'سحبته المنشأة'}</div>` : ''}${l.verify_token && typeof verifyQr === 'function' ? `<div class="lt-qr" style="margin-top:3mm">${verifyQr(l.verify_token, en)}</div>` : ''}</main>
     <footer class="lt-foot">${c.address ? esc(c.address) + ' &nbsp;·&nbsp; ' : ''}${en ? 'Reference' : 'رقم مرجعي'} <span class="num">${esc(l.ref_no)}</span> · ${en ? 'not valid without signature and stamp' : 'لا يعتد به دون توقيع وختم المنشأة'}</footer></div>`;
 }
 
@@ -7207,13 +7217,14 @@ VIEWS['#/letter'] = async (page, id) => {
     const head = LS.get('waad.ltr.head') !== false;
     page.innerHTML = `<div class="head"><div><a href="${back}" class="small back">رجوع</a><h1>${esc(LTR_KIND[l.kind])} <span class="num muted">${esc(l.ref_no)}</span></h1>
         <div class="muted">${esc(((l.data || {}).employee || {}).full_name || '')} · صدر في ${fdate((l.data || {}).date)}</div></div>
-      <div class="row"><label class="row small" style="gap:6px"><input type="checkbox" id="lhd" ${head ? '' : 'checked'}> على ورق المنشأة الرسمي (بدون ترويسة)</label><button class="btn pri" id="lpr">طباعة A4</button>${isHR() && typeof sendDocDialog === 'function' ? `<button class="btn wa" id="lsend">${esc(tr('إرسال'))}</button>` : ''}</div></div>
+      <div class="row"><label class="row small" style="gap:6px"><input type="checkbox" id="lhd" ${head ? '' : 'checked'}> على ورق المنشأة الرسمي (بدون ترويسة)</label><button class="btn pri" id="lpr">طباعة A4</button>${isHR() && !l.revoked_at && typeof letterRevoke === 'function' ? '<button class="btn danger" id="lrv">سحب الخطاب</button>' : ''}${isHR() && typeof sendDocDialog === 'function' ? `<button class="btn wa" id="lsend">${esc(tr('إرسال'))}</button>` : ''}</div></div>
       ${!(S.company || {}).logo && has('owner', 'admin') ? '<div class="note" style="margin-bottom:12px">لا يوجد شعار للمنشأة. <a href="#/settings">أضف الشعار من الإعدادات</a> ليظهر أعلى الخطاب.</div>' : ''}
       <div class="a4wrap">${letterHtml(l, { head })}</div>
       <p class="muted small">مقاس الورقة A4 210 × 297 ملم. في نافذة الطباعة اختر الحجم A4 والمقياس 100%.</p>`;
     fitA4();
     $('#lhd', page).onchange = ev => { LS.set('waad.ltr.head', !ev.target.checked); draw(); };
     $('#lpr', page).onclick = () => printSheet($('.a4', page));
+    if ($('#lrv', page)) $('#lrv', page).onclick = () => letterRevoke(l);   // 0330: withdraw (its QR then says so)
     if ($('#lsend', page)) $('#lsend', page).onclick = () => { const e = (l.data || {}).employee || {};   // 0303: to the employee or whoever the letter is addressed to
       sendDocDialog({ kind: 'letter', title: tr(LTR_KIND[l.kind] || 'خطاب'), no: l.ref_no, party: { name: e.full_name || '', phone: e.phone || '', email: e.email || '' }, total: null, printBtn: $('#lpr', page) }); };
   };
@@ -8800,6 +8811,8 @@ async function docForm(page, key) {
     <div class="row" style="margin-top:10px"><button type="button" class="btn sm" id="al">+ بند</button><input id="dbc" dir="ltr" autocomplete="off" placeholder="${esc(tr('امسح الباركود أو اكتب رمز الصنف ثم اضغط إدخال'))}" style="max-width:260px" aria-label="${esc(tr('باركود'))}"><span class="small muted" id="dbm"></span></div><div id="derr"></div>
     <div class="row" style="margin-top:14px"><button class="btn pri" id="ds">ترحيل الفاتورة</button><a class="btn" href="#/${key}">إلغاء</a></div></form>`;
   if (key === 'sales' && typeof taxFormHook === 'function') taxFormHook(page);   // 0283: advances to deduct, invoice flags
+  if (key === 'sales' && typeof rbHint === 'function' && $('#dpt', page)) { const hb = document.createElement('div'); hb.className = 'wide'; $('#dpt', page).closest('div').after(hb);   // 0329: volume tiers reached
+    const go = () => rbHint(hb, $('#dpt', page).value).catch(() => {}); $('#dpt', page).addEventListener('change', go); go(); }
   const itemOpts = items.filter(i => i.active !== false).map(i => opt('i:' + i.id, i.code + ' · ' + i.name)).join('');
   const accOpts = key === 'purchases' ? `<optgroup label="حسابات المصروفات">${expAcc.map(a => opt('a:' + a.code, a.code + ' · ' + a.name)).join('')}</optgroup>` : '';
   const draw = () => {
@@ -9323,6 +9336,8 @@ async function soForm(page, kind, id, q) {
   $('#lb', page).addEventListener('click', e => { if (e.target.matches('[data-rm]')) { lines.splice(+e.target.closest('tr').dataset.i, 1); if (!lines.length) lines.push({}); draw(); } });
   $('#al', page).onclick = () => { lines.push({}); draw(); };
   draw(); if (kind === 'quote') creditPanel($('#scr', page), $('[name=party]', page).value, 0);
+  if (typeof rbHint === 'function' && $('[name=party]', page)) { const hb = document.createElement('div'); hb.className = 'wide'; $('[name=party]', page).closest('div').after(hb);   // 0329: volume tiers reached
+    const go = () => rbHint(hb, $('[name=party]', page).value).catch(() => {}); $('[name=party]', page).addEventListener('change', go); go(); }
   $('#sf', page).onsubmit = async e => {
     e.preventDefault(); const f = formData(e.target);
     const ls = lines.filter(l => l.item).map(l => ({ item: l.item, qty: +(l.qty == null ? 1 : l.qty), price: +l.price, disc: +(l.disc || 0), vat: +(l.vat == null ? sVat(15) : l.vat), desc: blank((l.desc || '').trim()) }));
@@ -13622,6 +13637,7 @@ VIEWS['#/pos'] = async (page, arg, q) => {
         <p class="muted small">${esc(mgr ? tr('بلا حد لدورك.') : tr('أعلى خصم مسموح') + ' ' + lim + '%')}</p>`, {
         onOk: async f => { const d = n0(f.d); if (d < 0 || d > 100) throw new Error(tr('نسبة الخصم بين 0 و 100')); if (!okDisc(d, l.it)) throw new Error(tr('أعلى خصم مسموح') + ' ' + r2(extra(l.it) + lim) + '%'); l.disc = d; draw(); } }); });
     if ($('#ppx', page)) payBox();
+    if (typeof posxCast === 'function') posxCast(cart, t, priceOf);   // 0329: the customer display
   };
   $('#pgcb', page).onclick = () => busy($('#pgcb', page), async () => { const code = $('#pgc', page).value.trim().toUpperCase();
     if (!code) { gift = null; $('#pgcm', page).textContent = ''; return; }
@@ -13637,7 +13653,8 @@ VIEWS['#/pos'] = async (page, arg, q) => {
     } catch (e) { coupon = null; $('#pcpm', page).textContent = e.message; } });
   $('#pdall', page).oninput = e => { const d = n0(e.target.value); if (!okDisc(d)) { e.target.value = lim; return toast(tr('أعلى خصم مسموح') + ' ' + lim + '%'); } cart.forEach(l => l.disc = Math.max(extra(l.it), d)); draw(); };
   $('#ppm', page).onchange = payBox;
-  const showItems = q => { const list = (q ? sellable.filter(i => i.name.includes(q) || (i.code || '').includes(q)) : sellable).slice(0, 60);
+  const showItems = q => { if (!q && typeof posxGrid === 'function' && posxGrid(grid, sellable, it => add(it))) return;   // 0329: favourites and categories
+    const list = (q ? sellable.filter(i => i.name.includes(q) || (i.code || '').includes(q)) : sellable).slice(0, 60);
     grid.innerHTML = list.map(i => `<button type="button" class="card" data-i="${i.id}" style="text-align:start;padding:10px;cursor:pointer"><b>${esc(i.name)}</b><div class="small muted num">${money(i.sale_price)}</div></button>`).join('')
       || `<p class="muted">${esc(tr('لا توجد أصناف مطابقة.'))}</p>`;
     $$('[data-i]', grid).forEach(b => b.onclick = () => add(sellable.find(i => i.id === b.dataset.i))); };
@@ -13707,10 +13724,12 @@ VIEWS['#/pos'] = async (page, arg, q) => {
       if (res.loyalty && res.loyalty.earned) toast(tr('نقاط مكتسبة') + ': ' + res.loyalty.earned + ' · ' + tr('الرصيد') + ' ' + res.loyalty.balance);
       const got = m === 'cash' && $('#prc', page) ? n0($('#prc', page).value) : 0;
       const lines = cart.map(l => ({ ...l, price: priceOf(l) })); cart.length = 0; $('#pdall', page).value = ''; coupon = null; $('#pcp', page).value = ''; draw();
-      toast(tr('تم البيع')); await posReceipt(id, lines, { cash, card, chq, got, disc: t.disc, gift: gAmt });
+      toast(tr('تم البيع')); if (typeof posxCast === 'function') posxCast(null, null, null, { total: t.total, change: got >= t.total ? r2(got - t.total) : 0 });
+      await posReceipt(id, lines, { cash, card, chq, got, disc: t.disc, gift: gAmt });
     }); } catch (er) { showErr($('#perr', page), er); }
   };
   showItems(''); draw(); setTimeout(() => $('#psc', page).focus(), 50); posHeld(page);
+  if (typeof posxInit === 'function') posxInit(page, { shift, cart, sellable, add, draw }).catch(() => {});   // 0329: parked sales, quick buttons, customer display
   if (typeof posLoyalty === 'function') posLoyalty(page).catch(() => {});
 };
 // a sale waiting for approval on this device (0268): where it stands, under the pay button
@@ -16686,7 +16705,7 @@ const PERM_DEPTS = [
   ['المخزون', ['stock', 'stockadj', 'items']],
   ['المالية والمحاسبة', ['dash', 'je', 'jepost', 'ledger', 'reports', 'vat', 'coa', 'payroll', 'settings']],
   ['المشاريع', ['proj']],
-  ['الموارد البشرية', ['hr_emp', 'hr_att', 'hr_pay', 'hr_disc', 'hr_recruit', 'hr_train', 'hr_ann', 'hr_cdocs']]];
+  ['الموارد البشرية', ['hr_emp', 'hr_att', 'hr_pay', 'hr_disc', 'hr_recruit', 'hr_train', 'hr_ann', 'hr_cdocs', 'hr_safety']]];
 // what each role covers, per department (✓ all, ◐ by permission, — none)
 const PERM_ROLES = ['manager', 'accountant', 'storekeeper', 'employee'];   // the jobs whose permissions HR sets (0112)
 const ROLE_MAP = [
@@ -17105,10 +17124,12 @@ VIEWS['#/pricelists'] = async page => {
 const PL_CACHE = new Map(); let PL_HAS = null;
 async function listPriceFor(party, item, qty) {
   if (!party || !item) return null;
-  if (PL_HAS === null || PL_HAS.cid !== S.cid || Date.now() - PL_HAS.at > 60000) { PL_CACHE.clear(); PL_HAS = { cid: S.cid, at: Date.now(), v: (await db.get('price_lists', { company_id: 'eq.' + S.cid, active: 'eq.true', select: 'id', limit: 1 }).catch(() => [])).length > 0 }; }
-  if (!PL_HAS.v) return null;
+  if (PL_HAS === null || PL_HAS.cid !== S.cid || Date.now() - PL_HAS.at > 60000) { PL_CACHE.clear(); PL_HAS = { cid: S.cid, at: Date.now(), v: (await db.get('price_lists', { company_id: 'eq.' + S.cid, active: 'eq.true', select: 'id', limit: 1 }).catch(() => [])).length > 0,
+    // 0329: a cumulative volume discount in force lowers the suggested price once the customer passed its tier
+    vol: (await db.get('rebate_programs', { company_id: 'eq.' + S.cid, kind: 'eq.volume', status: 'eq.active', ends: 'gte.' + today(), select: 'id', limit: 1 }).catch(() => [])).length > 0 }; }
+  if (!PL_HAS.v && !PL_HAS.vol) return null;
   const k = party + '|' + item + '|' + (+qty || 1); if (PL_CACHE.has(k)) return PL_CACHE.get(k);
-  const p = await db.rpc('list_price', { p_party: party, p_item: item, p_qty: +qty || 1 }).catch(() => null); PL_CACHE.set(k, p); return p;
+  const p = await db.rpc(PL_HAS.vol ? 'vol_price' : 'list_price', { p_party: party, p_item: item, p_qty: +qty || 1 }).catch(() => null); PL_CACHE.set(k, p); return p;
 }
 // a document line takes the list price unless the user typed a price himself (l.pman)
 async function plApply(l, party, item, qty, done) {
@@ -19705,13 +19726,13 @@ async function dashForm(b) {
 /* ----- 1. online store (no payment) ----- */
 VIEWS['#/shoporders'] = async (page, arg, q) => {
   if (!can('sales')) { page.innerHTML = `<p class="muted">${esc(tr('غير مصرح'))}</p>`; return; }
-  const rows = await db.get('shop_orders', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 300, select: 'id,company_id,no,name,phone,email,city,address,note,lines,est_total,status,order_id,reason,decided_by,decided_at,created_at,terms_ok_at,deliver_by,delivered_at,return_until' }).catch(() => db.get('shop_orders', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 300, select: 'id,company_id,no,name,phone,email,city,address,note,lines,est_total,status,order_id,reason,decided_by,decided_at,created_at' })), st = (q && q.get('s')) || 'new';
+  const rows = await db.get('shop_orders', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 300, select: 'id,company_id,no,name,phone,email,city,address,note,lines,est_total,status,order_id,reason,decided_by,decided_at,created_at,terms_ok_at,deliver_by,delivered_at,return_until,channel_id,ext_no' }).catch(() => db.get('shop_orders', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 300, select: 'id,company_id,no,name,phone,email,city,address,note,lines,est_total,status,order_id,reason,decided_by,decided_at,created_at,terms_ok_at,deliver_by,delivered_at,return_until' })).catch(() => db.get('shop_orders', { company_id: 'eq.' + S.cid, order: 'created_at.desc', limit: 300, select: 'id,company_id,no,name,phone,email,city,address,note,lines,est_total,status,order_id,reason,decided_by,decided_at,created_at' })), st = (q && q.get('s')) || 'new';
   const ls = rows.filter(r => st === 'all' || r.status === st), c = S.company || {};
   const SS = { new: ['جديد', 'wait'], accepted: ['قُبل', 'ok'], rejected: ['رُفض', ''] };
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('طلبات المتجر الإلكتروني'))}</h1><div class="muted">${esc(tr('متجر بسيط بلا دفع إلكتروني: يطلب الزائر الأصناف التي تعرضها، وتقبل الطلب فيصبح أمر بيع، ويُتفق على الدفع والتوصيل كالمعتاد.'))}</div></div><button type="button" class="btn" id="shset">${esc(tr('إعداد المتجر'))}</button></div>
     ${c.shop_key ? '' : `<div class="card"><p>${esc(tr('المتجر غير مفعل. فعّله من «إعداد المتجر» ثم اختر الأصناف المعروضة من شاشة الأصناف («يظهر في المتجر»).'))}</p></div>`}
     <div class="tabs" style="max-width:420px">${[['new', 'الجديدة'], ['accepted', 'المقبولة'], ['all', 'الكل']].map(([k, t]) => `<button type="button" class="${st === k ? 'on' : ''}" onclick="location.hash='#/shoporders?s=${k}'">${esc(tr(t))}</button>`).join('')}</div>
-    ${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'العميل', h: r => `<b data-nt>${esc(r.name)}</b><div class="small muted" dir="ltr">${esc(r.phone)}</div>` }, { t: 'المدينة', h: r => esc(r.city || '—') },
+    ${tbl([{ t: 'الرقم', h: r => `<span class="num">${esc(r.no)}</span>` }, { t: 'العميل', h: r => `<b data-nt>${esc(r.name)}</b><div class="small muted" dir="ltr">${esc(r.phone)}</div>${r.ext_no ? `<div class="small"><span class="badge info">${esc(tr('قناة'))}</span> <span class="num">${esc(r.ext_no)}</span></div>` : ''}` }, { t: 'المدينة', h: r => esc(r.city || '—') },
       { t: 'الأصناف', h: r => r.lines.map(l => esc(l.name) + ' × ' + qtyTxt(l.qty)).join('، ') }, { t: 'التقدير', r: 1, h: r => money(r.est_total) }, { t: 'التاريخ', h: r => x5Time(r.created_at) },
       { t: 'الحالة', h: r => `<span class="badge ${SS[r.status][1]}">${esc(tr(SS[r.status][0]))}</span>` },
       // 0310: the promised delivery date (late in red) and, once delivered, the end of the company's return period
@@ -20026,8 +20047,8 @@ VIEWS['#/giftcards'] = async page => {
 const SAFE_KIND = { injury: 'إصابة عمل', near_miss: 'حادث وشيك دون إصابة', illness: 'مرض مهني', damage: 'ضرر في الممتلكات' };
 const SAFE_SEV = { first_aid: 'إسعافات أولية', medical: 'علاج طبي', lost_time: 'انقطاع عن العمل', serious: 'إصابة جسيمة' };
 VIEWS['#/safety'] = async page => {
-  if (!(isHR() || (typeof hrCan === 'function' && hrCan('hr_emp')))) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
-  const [inc, ppe, em, pj9] = await Promise.all([db.get('safety_incidents', { company_id: 'eq.' + S.cid, order: 'occurred_on.desc' }), db.get('ppe_issues', { company_id: 'eq.' + S.cid, order: 'issued_on.desc' }), employeesMap(), db.rpc('proj_pick', { p_company: S.cid }).catch(() => [])]);
+  if (!(isHR() || (typeof hrCan === 'function' && (hrCan('hr_emp') || hrCan('hr_safety'))))) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
+  const [inc, ppe, em, pj9] = await Promise.all([db.get('safety_incidents', { company_id: 'eq.' + S.cid, order: 'occurred_on.desc' }), db.get('ppe_issues', { company_id: 'eq.' + S.cid, order: 'issued_on.desc' }), isHR() || hrCan('hr_emp') ? employeesMap() : safetyPeople(), db.rpc('proj_pick', { p_company: S.cid }).catch(() => [])]);
   const now = today(), y = now.slice(0, 4), en = id => (em[id] || {}).full_name || '';
   const hurt = inc.filter(i => i.kind === 'injury' || i.kind === 'illness'), lastHurt = hurt[0] && hurt[0].occurred_on;
   const free = lastHurt ? Math.round((new Date(now) - new Date(lastHurt)) / 864e5) : null;
@@ -25368,6 +25389,222 @@ VIEWS['#/fieldmap'] = lazyView('v_salesv', '#/fieldmap');
 VIEWS['#/icinbox'] = lazyView('v_salesv', '#/icinbox');
 
 'use strict';
+/* ===== 0329: the figures of sales group B, without the page (node tests: app/tests/salesb_test.js).
+   rebateRate mirrors public.rebate_rate; the channel files and the order mapping are plain data. ===== */
+const SXB = (() => {
+  const r2 = v => Math.sign(v) * Math.round(Math.abs(v) * 100 + 1e-9) / 100;
+  const r3 = v => Math.sign(v) * Math.round(Math.abs(v) * 1000 + 1e-9) / 1000;
+  // tiers [{from, pct}] → {pct, tier_pct, amount, next:{from, pct, gap}|null}; retro: the tier reached on the whole base, else each band its rate
+  function rebateRate(tiers, base, retro = true) {
+    const t = (tiers || []).map(x => ({ from: +x.from, pct: +x.pct })).filter(x => isFinite(x.from) && isFinite(x.pct)).sort((a, b) => a.from - b.from);
+    const b = Math.max(+base || 0, 0); let cur = 0, amt = 0, next = null;
+    t.forEach((x, i) => { const nf = i < t.length - 1 ? t[i + 1].from : null;
+      if (b >= x.from) { cur = x.pct; if (!retro) amt += (Math.min(b, nf == null ? b : nf) - x.from) * x.pct / 100; }
+      else if (!next) next = { from: x.from, pct: x.pct, gap: r3(x.from - b) }; });
+    if (retro) amt = b * cur / 100;
+    return { pct: b > 0 ? r3(retro ? cur : amt / b * 100) : 0, tier_pct: cur, amount: r2(amt), next };
+  }
+  // tiers typed as lines «from pct» (or «from: pct»), the way the form takes them
+  function parseTiers(txt) {
+    return String(txt || '').split(/\n|;|،/).map(s => s.trim()).filter(Boolean).map(s => { const m = s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/,/g, '').match(/^(\d+(?:\.\d+)?)\s*[:=\s]\s*(\d+(?:\.\d+)?)\s*%?$/);
+      return m ? { from: +m[1], pct: +m[2] } : { bad: s }; });
+  }
+  // a CSV cell / file the stores read (UTF-8 with a BOM so Excel shows Arabic)
+  const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const toCsv = rows => '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  // the fields of the files and their default column names (the company writes its store's own names in the channel)
+  const OUT = ['sku', 'barcode', 'name', 'qty', 'price'];
+  const IN = ['ext_no', 'name', 'phone', 'email', 'city', 'address', 'sku', 'qty', 'price', 'note'];
+  // Shopify's published CSV columns (products and orders export); to be checked by the company: the store may rename them
+  const PRESETS = {
+    shopify: { out: { sku: 'Variant SKU', barcode: 'Variant Barcode', name: 'Title', qty: 'Variant Inventory Qty', price: 'Variant Price' },
+      in: { ext_no: 'Name', name: 'Billing Name', phone: 'Billing Phone', email: 'Email', city: 'Shipping City', address: 'Shipping Address1', sku: 'Lineitem sku', qty: 'Lineitem quantity', price: 'Lineitem price', note: 'Notes' } } };
+  const norm = s => String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, ' ');
+  // the stock and price file: the header row in the store's names, one row per item
+  function stockRows(rows, map) {
+    const m = Object.assign({}, map || {}), cols = OUT.filter(k => m[k] !== '-');
+    return [cols.map(k => m[k] || k), ...rows.map(r => cols.map(k => r[k] == null ? '' : r[k]))];
+  }
+  // the store's order sheet → rows for chan_import; an order's later lines without customer details take the first line's
+  function orderRows(hdr, body, map) {
+    const m = Object.assign({}, map || {}), idx = {}, H = (hdr || []).map(norm);
+    IN.forEach(k => { const want = norm(m[k] || k); const i = H.indexOf(want); if (i >= 0) idx[k] = i; });
+    const missing = ['ext_no', 'sku', 'qty'].filter(k => !(k in idx)), out = [], first = {};
+    if (missing.length) return { rows: [], missing };
+    (body || []).forEach(r => { const x = {}; Object.entries(idx).forEach(([k, i]) => { const v = r[i]; if (v != null && String(v).trim() !== '') x[k] = String(v).trim(); });
+      if (!x.ext_no || !x.sku) return;
+      if (x.price != null) x.price = +String(x.price).replace(/[^0-9.\-]/g, '') || 0;
+      if (x.qty != null) x.qty = +String(x.qty).replace(/[^0-9.\-]/g, '') || 0;
+      const f = first[x.ext_no]; if (f) ['name', 'phone', 'email', 'city', 'address', 'note'].forEach(k => { if (!x[k] && f[k]) x[k] = f[k]; }); else first[x.ext_no] = x;
+      out.push(x); });
+    return { rows: out, missing: [], orders: Object.keys(first).length };
+  }
+  // a Saudi mobile for wa.me (click-to-chat only): 05XXXXXXXX → 9665XXXXXXXX
+  const waNo = p => { const d = String(p || '').replace(/[^0-9]/g, ''); return /^05\d{8}$/.test(d) ? '966' + d.slice(1) : /^9665\d{8}$/.test(d) ? d : /^5\d{8}$/.test(d) ? '966' + d : ''; };
+  // a picture for a quick button: the largest side scaled to `max` (the canvas does the drawing in the page)
+  const fitBox = (w, h, max = 96) => { const k = Math.min(1, max / Math.max(w, h, 1)); return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)) }; };
+  return { r2, r3, rebateRate, parseTiers, csvCell, toCsv, OUT, IN, PRESETS, stockRows, orderRows, waNo, fitBox };
+})();
+if (typeof module !== 'undefined') module.exports = SXB;
+
+'use strict';
+/* ===== 0329: sales group B — the parts used inside other pages: the volume tiers under a document's customer, the till's parked
+   sales, quick buttons and customer display (#/posdisplay), and the two public pages (#/unsub/<key>, #/evreg/<key>). The screens
+   are in salesbv.js (loaded on their first visit); the figures in salesbpure.js (SXB). ===== */
+const sxDate = d => d ? fdate(d) : '—';
+const MK_CH = { email: 'البريد', sms: 'الرسائل النصية', whatsapp: 'واتساب', call: 'الاتصال' };
+const EV_KIND = { exhibition: 'معرض', conference: 'مؤتمر', workshop: 'ورشة عمل', webinar: 'ندوة عن بعد', launch: 'إطلاق منتج', other: 'أخرى' };
+// the customer's programs under the document's customer picker (invoice, quote, order): the rate reached and the next tier
+async function rbHint(box, party) {
+  if (!box) return; box.innerHTML = ''; if (!party || !can('sales')) return;
+  const r = await db.rpc('rebate_customer', { p_company: S.cid, p_party: party }).catch(() => []);
+  if (!r.length) return;
+  box.innerHTML = `<div class="note small">${r.map(x => `${esc(x.name)}: <b class="num">${+x.pct}%</b>${x.next ? ` · ${esc(tr('الشريحة التالية'))} <span class="num">${+x.next.pct}%</span>${x.next.gap != null ? ` ${esc(tr('بعد'))} <span class="num">${x.basis === 'qty' ? +x.next.gap : moneyN(x.next.gap)}</span>` : ''}` : ''}`).join('<br>')}</div>`;
+}
+
+/* ----- 7. the public pages: unsubscribe and event registration (no sign-in) ----- */
+const mkxToken = () => { const m = location.hash.match(/^#\/(unsub|evreg)\/([0-9a-f]{32})/); return m ? { k: m[1], key: m[2] } : null; };
+async function mkxPublicView(t) {
+  if (!$('.portal')) $('#app').innerHTML = `<div class="portal"><div class="muted">${esc(tr('جاري التحميل…'))}</div></div>`;
+  const box = $('.portal'), lang = `<button class="btn sm" id="plg">${LANG === 'en' ? 'العربية' : 'English'}</button>`;
+  const rpc = t.k === 'unsub' ? 'unsub_view' : 'event_reg_view';
+  let o = null; try { o = await db.rpc(rpc, { p_key: t.key }); } catch (e) { o = null; }
+  if (!o) { box.innerHTML = `<div class="card"><h2>${esc(tr('الرابط غير صالح'))}</h2></div>`; return; }
+  const head = title => `<div class="phead"><div>${o.logo && /^data:image\//.test(o.logo) ? `<\u0069mg src="${esc(o.logo)}" alt="" style="max-height:48px">` : ''}<h1 data-nt>${esc(LANG === 'en' && o.company_en ? o.company_en : o.company)}</h1><div class="small muted">${esc(title)}</div></div>${lang}</div>`;
+  if (t.k === 'unsub') {
+    document.title = tr('إلغاء الاشتراك') + ' · ' + tr('وعد');
+    box.innerHTML = `${head(tr('إلغاء الاشتراك في الرسائل التسويقية'))}<div class="card"><p>${esc(tr('اختر ما لا تريد أن تصلك عبره رسائل تسويقية من هذه المنشأة:'))}</p>
+      <form id="usf">${Object.entries(MK_CH).map(([k, n]) => `<label class="row" style="gap:6px"><input type="checkbox" name="${k}" style="width:auto" ${o.now[k] === false ? 'disabled' : 'checked'}> ${esc(tr(n))}${o.now[k] === false ? ' <span class="small muted">(' + esc(tr('أُلغي')) + ')</span>' : ''}</label>`).join('')}
+      <button class="btn pri" style="margin-top:8px">${esc(tr('إلغاء الاشتراك'))}</button></form></div><p class="small muted" style="text-align:center">${esc(tr('نظام وعد'))}</p>`;
+    $('#usf').onsubmit = ev => { ev.preventDefault(); const ch = Object.keys(MK_CH).filter(k => ev.target[k].checked && !ev.target[k].disabled);
+      busy(ev.target.querySelector('button'), async () => { try { await db.rpc('unsub_set', { p_key: t.key, p_channels: ch }); box.querySelector('.card').innerHTML = `<h2>${esc(tr('تم، لن تصلك رسائل تسويقية عبر ما اخترت.'))}</h2>`; } catch (e) { toast(e.message); } }); };
+  } else {
+    document.title = o.name + ' · ' + tr('وعد');
+    box.innerHTML = `${head(o.name)}<div class="card"><p><b>${esc(tr(EV_KIND[o.kind]))}</b> · ${sxDate(o.starts)}${o.ends !== o.starts ? ' – ' + sxDate(o.ends) : ''}${o.at_time ? ' · <span class="num">' + esc(o.at_time) + '</span>' : ''}${o.venue || o.city ? ' · <span data-nt>' + esc([o.venue, o.city].filter(Boolean).join('، ')) + '</span>' : ''}</p>
+      ${o.intro ? `<p data-nt style="white-space:pre-wrap">${esc(o.intro)}</p>` : ''}${o.full ? `<p class="bad">${esc(tr('اكتمل العدد'))}</p>` : `<form id="erf" class="fg" novalidate>${field('الاسم', inp('name', '', 'required maxlength="120" autocomplete="name"'))}${field('الجوال', inp('phone', '', 'dir="ltr" inputmode="tel" autocomplete="tel"'))}
+        ${field('البريد', inp('email', '', 'type="email" dir="ltr" autocomplete="email"'))}${field('الجهة', inp('org', '', 'maxlength="120" autocomplete="organization"'))}${field('المسمى', inp('job_title', '', 'maxlength="80"'))}${field('المدينة', inp('city', '', 'maxlength="60"'))}
+        ${o.consent ? `<label class="row small wide" style="gap:6px"><input type="checkbox" name="consent" style="width:auto"> <span data-nt>${esc(o.consent)}</span></label>` : ''}<div class="wide"><button class="btn pri" id="erb">${esc(tr('تسجيل'))}</button></div></form>`}</div>
+      <p class="small muted" style="text-align:center">${esc(tr('بياناتك تصل إلى هذه المنشأة فقط.'))}</p>`;
+    if ($('#erf')) $('#erf').onsubmit = ev => { ev.preventDefault(); const f = formData(ev.target);
+      busy($('#erb'), async () => { try { const c = await db.rpc('event_reg_submit', { p_key: t.key, p: Object.assign({}, f, { consent: !!f.consent }) });
+        box.querySelector('.card').innerHTML = `<h2>${esc(tr('تم تسجيلك'))}</h2><p>${esc(tr('رمز التسجيل، أظهره عند الدخول:'))}</p><p class="num" style="font-size:2em;letter-spacing:4px">${esc(c)}</p>`; } catch (e) { toast(e.message); } }); };
+  }
+  $('#plg').onclick = () => { setLang(LANG === 'en' ? 'ar' : 'en'); mkxPublicView(t); };
+}
+
+/* ----- 8. the till: parked sales, quick buttons and the customer display ----- */
+const PX = { cid: null, buttons: [], cat: '' };
+const pxChan = () => typeof BroadcastChannel === 'function' ? (PX.bc && PX.bcid === S.cid ? PX.bc : (PX.bc = new BroadcastChannel('waad-cd-' + S.cid), PX.bcid = S.cid, PX.bc)) : null;
+// what the customer sees: sent on every change of the cart, and the change due after the sale
+function posxCast(cart, t, priceOf, done) {
+  const ch = pxChan(); let msg;
+  if (done) msg = { done };
+  else msg = { lines: (cart || []).map(l => ({ n: l.it.name, ne: l.it.name_en || '', q: +l.qty, p: priceOf ? priceOf(l) : n0(l.it.sale_price), d: n0(l.disc) })).slice(-12), net: t ? t.net : 0, vat: t ? t.vat : 0, total: t ? t.total : 0, disc: t ? t.disc : 0 };
+  msg.at = Date.now(); try { localStorage.setItem('waad.cd.' + S.cid, JSON.stringify(msg)); } catch (e) {}
+  if (ch) ch.postMessage(msg);
+}
+// the item grid: favourites (the quick buttons) and one tab per category, pictures and colours from the buttons
+function posxGrid(grid, sellable, add) {
+  if (PX.cid !== S.cid) return false;
+  const cats = [...new Set(sellable.map(i => i.category).filter(Boolean))].sort(), bm = {}; PX.buttons.forEach(b => bm[b.item_id] = b);
+  if (!cats.length && !PX.buttons.length) return false;
+  const fav = PX.buttons.filter(b => b.active).sort((a, b) => a.sort - b.sort).map(b => sellable.find(i => i.id === b.item_id)).filter(Boolean);
+  if (!PX.cat) PX.cat = fav.length ? '*' : '';
+  const list = PX.cat === '*' ? fav : PX.cat ? sellable.filter(i => i.category === PX.cat) : sellable.slice(0, 60);
+  const tile = i => { const b = bm[i.id] || {}; return `<button type="button" class="card" data-i="${i.id}" style="text-align:start;padding:8px;cursor:pointer;${b.color ? `border-inline-start:6px solid ${b.color};` : ''}">
+      ${b.img ? `<\u0069mg src="${esc(b.img)}" alt="" style="width:100%;height:72px;object-fit:contain;display:block;margin-bottom:4px">` : ''}<b>${esc(b.label || i.name)}</b><div class="small muted num">${money(i.sale_price)}</div></button>`; };
+  grid.innerHTML = `<div class="row" style="grid-column:1/-1;gap:6px;flex-wrap:wrap">${fav.length ? `<button type="button" class="btn sm ${PX.cat === '*' ? 'pri' : ''}" data-cat="*">★ ${esc(tr('المفضلة'))}</button>` : ''}<button type="button" class="btn sm ${PX.cat === '' ? 'pri' : ''}" data-cat="">${esc(tr('الكل'))}</button>
+      ${cats.map(c => `<button type="button" class="btn sm ${PX.cat === c ? 'pri' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>${list.map(tile).join('') || `<p class="muted">${esc(tr('لا توجد أصناف مطابقة.'))}</p>`}`;
+  $$('[data-cat]', grid).forEach(b => b.onclick = () => { PX.cat = b.dataset.cat; posxGrid(grid, sellable, add); });
+  $$('[data-i]', grid).forEach(b => b.onclick = () => add(sellable.find(i => i.id === b.dataset.i)));
+  return true;
+}
+async function posxInit(page, ctx) {
+  const { shift, cart, sellable, add, draw } = ctx, mgr = has('owner', 'admin', 'finance'), bar = $('.head .row', page);
+  if (!bar) return;
+  bar.insertAdjacentHTML('afterbegin', `<button type="button" class="btn" id="pxp">${esc(tr('تعليق البيع'))}</button><button type="button" class="btn" id="pxr">${esc(tr('البيوع المعلقة'))} <span class="num" id="pxn"></span></button>
+    <button type="button" class="btn" id="pxd">${esc(tr('شاشة العميل'))}</button>${mgr ? `<button type="button" class="btn" id="pxq">${esc(tr('الأزرار السريعة'))}</button>` : ''}`);
+  const count = async () => { const l = await db.rpc('pos_parked_list', { p_company: S.cid }).catch(() => []); $('#pxn', page).textContent = l.length ? '(' + l.length + ')' : ''; return l; };
+  PX.buttons = await db.get('pos_buttons', { company_id: 'eq.' + S.cid, select: 'item_id,label,color,img,sort,active' }).catch(() => []); PX.cid = S.cid;
+  const grid = $('#pgrid', page), sc = $('#psc', page); if (grid && sc && !sc.value.trim()) posxGrid(grid, sellable, add);
+  count();
+  $('#pxp', page).onclick = () => { if (!cart.length) return toast(tr('السلة فارغة'));
+    modal(tr('تعليق البيع'), field('اسم يميزه (اختياري)', inp('l', '', 'maxlength="60" placeholder="' + esc(tr('مثلا: العميل بالقميص الأزرق')) + '"')), { ok: 'تعليق', onOk: async f => {
+      const total = cart.reduce((a, l) => a + l.qty * n0(l.it.sale_price) * (1 - n0(l.disc) / 100), 0);
+      const r = await db.rpc('pos_park', { p_company: S.cid, p_shift: shift.id, p: { label: f.l, party: ($('#pcu', page) || {}).value || null, total: r2(total), cart: cart.map(l => ({ item: l.it.id, qty: l.qty, disc: n0(l.disc) })) } });
+      cart.length = 0; draw(); toast(tr('عُلّق البيع') + ' ' + r.no); count(); } }); };
+  $('#pxr', page).onclick = async () => { const l = await count();
+    const d = modal(tr('البيوع المعلقة'), tbl([{ t: 'الرقم', h: x => `<span class="num">${esc(x.no)}</span>` }, { t: 'الوصف', h: x => esc(x.label || '') + (x.mine ? '' : ` <span class="small muted">(${esc(tr('كاشير آخر'))})</span>`) },
+      { t: 'البنود', r: 1, h: x => `<span class="num">${x.lines}</span>` }, { t: 'الإجمالي', r: 1, h: x => money(x.total) }, { t: 'الوقت', h: x => x5Time(x.at) },
+      { t: '', h: x => `<button type="button" class="btn sm pri" data-pt="${x.id}">${esc(tr('استدعاء'))}</button> <button type="button" class="btn sm" data-pd="${x.id}">${esc(tr('إلغاء'))}</button>` }], l, { empty: 'لا توجد بيوع معلقة', search: false, page: false }), { ok: null, wide: true });
+    $$('[data-pt]', d).forEach(b => b.onclick = async () => { if (cart.length) return toast(tr('أكمل البيع الحالي أو علّقه أولا'));
+      try { const r = await db.rpc('pos_park_take', { p_id: b.dataset.pt }); let miss = 0;
+        r.cart.forEach(x => { const it = sellable.find(i => i.id === x.item); if (it) cart.push({ it, qty: +x.qty, disc: n0(x.disc) }); else miss++; });
+        if (r.party && $('#pcu', page) && [...$('#pcu', page).options].some(o => o.value === r.party)) $('#pcu', page).value = r.party;
+        d.close(); draw(); count(); toast(tr('استُدعي') + ' ' + r.no + (miss ? ' · ' + tr('أصناف لم تعد متاحة') + ': ' + miss : '')); } catch (e) { toast(e.message); } });
+    $$('[data-pd]', d).forEach(b => b.onclick = async () => { try { await db.rpc('pos_park_drop', { p_id: b.dataset.pd, p_reason: null }); d.close(); count(); toast(tr('أُلغي')); } catch (e) { toast(e.message); } }); };
+  $('#pxd', page).onclick = () => { window.open(location.pathname + '#/posdisplay', 'waadcd', 'popup,width=1024,height=700'); setTimeout(draw, 800); };
+  if ($('#pxq', page)) $('#pxq', page).onclick = () => posxButtons(sellable, () => { if (grid && sc && !sc.value.trim()) posxGrid(grid, sellable, add); });
+}
+// the quick buttons and the customer display's line (owner, admin, finance)
+async function posxButtons(sellable, after) {
+  const cfg = await db.rpc('salesx_get', { p_company: S.cid }).catch(() => ({}));
+  const im = {}; sellable.forEach(i => im[i.id] = i);
+  const d = modal(tr('الأزرار السريعة'), `<p class="small muted" style="margin-top:0">${esc(tr('الأصناف المفضلة تظهر أولا في نقطة البيع، بلون وصورة صغيرة.'))}</p><div id="pxbl"></div>
+    <div class="fg" style="margin-top:8px">${field('الصنف', `<select id="pxbi"><option value="">—</option>${sellable.map(i => opt(i.id, (i.code ? i.code + ' · ' : '') + i.name)).join('')}</select>`)}${field('اسم الزر', '<input id="pxbt" maxlength="40">')}
+      ${field('اللون', '<input id="pxbc" type="color" value="#1B6CC9">')}${field('الترتيب', '<input id="pxbs" type="number" min="0" max="9999" value="0">')}${field('صورة', '<input id="pxbf" type="file" accept="image/png,image/jpeg,image/webp">')}
+      <div class="wide"><button type="button" class="btn pri" id="pxbo">${esc(tr('حفظ الزر'))}</button></div></div>
+    <hr>${field('رسالة شاشة العميل عند الانتظار', `<input id="pxcm" maxlength="200" value="${esc(cfg.cd_message || '')}">`, 'wide')}<button type="button" class="btn" id="pxcs">${esc(tr('حفظ الرسالة'))}</button>`, { ok: null, wide: true });
+  const list = () => { $('#pxbl', d).innerHTML = tbl([{ t: 'الصنف', h: b => `${b.img ? `<\u0069mg src="${esc(b.img)}" alt="" style="height:28px;vertical-align:middle">` : ''} ${esc(b.label || (im[b.item_id] || {}).name || '')}` },
+      { t: 'اللون', h: b => b.color ? `<span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:${esc(b.color)}"></span>` : '—' }, { t: 'الترتيب', r: 1, h: b => `<span class="num">${b.sort}</span>` },
+      { t: '', h: b => `<button type="button" class="btn sm" data-bo="${b.item_id}">${esc(tr(b.active ? 'إخفاء' : 'إظهار'))}</button>` }], PX.buttons, { empty: 'لا توجد أزرار بعد', search: false, page: false });
+    $$('[data-bo]', d).forEach(x => x.onclick = async () => { const b = PX.buttons.find(y => y.item_id === x.dataset.bo);
+      try { await db.rpc('pos_button_save', { p_company: S.cid, p: { item: b.item_id, label: b.label, color: b.color, sort: b.sort, active: !b.active } }); b.active = !b.active; list(); after(); } catch (e) { toast(e.message); } }); };
+  list();
+  const pic = file => new Promise((res, rej) => { if (!file) return res(undefined); const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => { const s = SXB.fitBox(img.width, img.height, 96), c = document.createElement('canvas'); c.width = s.w; c.height = s.h; c.getContext('2d').drawImage(img, 0, 0, s.w, s.h); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.82)); };
+    img.onerror = () => rej(new Error(tr('الصورة غير صالحة'))); img.src = u; });
+  $('#pxbo', d).onclick = () => busy($('#pxbo', d), async () => { const it = $('#pxbi', d).value; if (!it) return toast(tr('اختر الصنف'));
+    try { const img = await pic($('#pxbf', d).files[0]), p = { item: it, label: $('#pxbt', d).value, color: $('#pxbc', d).value, sort: +$('#pxbs', d).value || 0, active: true }; if (img) p.img = img;
+      await db.rpc('pos_button_save', { p_company: S.cid, p });
+      PX.buttons = await db.get('pos_buttons', { company_id: 'eq.' + S.cid, select: 'item_id,label,color,img,sort,active' }); PX.cat = ''; list(); after(); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } });
+  $('#pxcs', d).onclick = async () => { try { await db.rpc('salesx_set', { p_company: S.cid, p: { cd_message: $('#pxcm', d).value } }); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } };
+}
+// the customer display: a second window of the same browser (BroadcastChannel); nothing leaves the device
+VIEWS['#/posdisplay'] = async page => {
+  const c = S.company || {}, cfg = await db.rpc('salesx_get', { p_company: S.cid }).catch(() => ({}));
+  let ov = document.getElementById('cdov'); if (ov) ov.remove();
+  ov = document.createElement('div'); ov.id = 'cdov'; ov.setAttribute('role', 'region'); ov.setAttribute('aria-label', tr('شاشة العميل'));
+  ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:var(--bg,#f6f7f9);color:var(--ink,#142039);display:flex;flex-direction:column;padding:24px;overflow:auto';
+  document.body.appendChild(ov); page.innerHTML = '';
+  const head = `<div style="display:flex;align-items:center;gap:16px;margin-bottom:16px">${c.logo ? `<\u0069mg src="${esc(c.logo)}" alt="" style="max-height:64px">` : ''}<h1 style="margin:0;flex:1" data-nt>${esc(c.name || '')}</h1>
+    <button type="button" class="btn sm" id="cdfs">${esc(tr('ملء الشاشة'))}</button><a class="btn sm" href="#/pos" id="cdx">${esc(tr('خروج'))}</a></div>`;
+  const show = m => {
+    if (!m || (!m.done && !(m.lines || []).length)) { ov.innerHTML = head + `<div style="flex:1;display:flex;align-items:center;justify-content:center;text-align:center"><div><div style="font-size:3em;font-weight:700" data-nt>${esc(cfg.cd_message || tr('أهلا وسهلا'))}</div></div></div>`; }
+    else if (m.done) { ov.innerHTML = head + `<div style="flex:1;display:flex;align-items:center;justify-content:center;text-align:center"><div><div style="font-size:2.4em;font-weight:700">${esc(tr('شكرا لزيارتكم'))}</div>
+        <div style="font-size:2em;margin-top:16px">${esc(tr('الإجمالي'))} <b class="num">${money(m.done.total)}</b></div>${n0(m.done.change) > 0 ? `<div style="font-size:2.4em;margin-top:10px">${esc(tr('الباقي لك'))} <b class="num">${money(m.done.change)}</b></div>` : ''}</div></div>`; }
+    else { ov.innerHTML = head + `<div style="flex:1;display:grid;grid-template-columns:minmax(0,3fr) minmax(260px,2fr);gap:24px"><table style="width:100%;font-size:1.4em;border-collapse:collapse"><tbody>${m.lines.map(l => `<tr style="border-bottom:1px solid var(--line,#e3e6ec)"><td style="padding:8px 0">${esc(LANG === 'en' && l.ne ? l.ne : l.n)}${l.d ? ` <span class="small muted num">(−${l.d}%)</span>` : ''}</td><td class="num" style="padding:8px">${l.q} ×</td><td class="num" style="text-align:end">${money(r2(l.q * l.p))}</td></tr>`).join('')}</tbody></table>
+      <div class="card" style="align-self:start;font-size:1.4em">${m.disc ? `<div>${esc(tr('الخصم'))} <span class="num">${money(m.disc)}</span></div>` : ''}<div>${esc(tr('قبل الضريبة'))} <span class="num">${money(m.net)}</span></div><div>${esc(tr('الضريبة'))} <span class="num">${money(m.vat)}</span></div>
+        <div style="font-size:2em;font-weight:700;margin-top:10px">${esc(tr('الإجمالي'))} <span class="num">${money(m.total)}</span></div></div></div>`; }
+    $('#cdfs', ov).onclick = () => { (document.documentElement.requestFullscreen || (() => {})).call(document.documentElement); };
+    $('#cdx', ov).onclick = () => { ov.remove(); };
+  };
+  let last = null; try { last = JSON.parse(localStorage.getItem('waad.cd.' + S.cid) || 'null'); } catch (e) {}
+  show(last && Date.now() - last.at < 3600e3 ? last : null);
+  const ch = pxChan(); let tm = null;
+  if (ch) ch.onmessage = ev => { if (!document.getElementById('cdov')) return; clearTimeout(tm); show(ev.data); if (ev.data && ev.data.done) tm = setTimeout(() => show(null), 15000); };
+  window.addEventListener('hashchange', () => { const o = document.getElementById('cdov'); if (o && location.hash !== '#/posdisplay') o.remove(); }, { once: true });
+};
+
+VIEWS['#/rebates'] = lazyView('v_salesbv', '#/rebates');
+VIEWS['#/territories'] = lazyView('v_salesbv', '#/territories');
+VIEWS['#/recipes'] = lazyView('v_salesbv', '#/recipes');
+VIEWS['#/channels'] = lazyView('v_salesbv', '#/channels');
+VIEWS['#/segments'] = lazyView('v_salesbv', '#/segments');
+VIEWS['#/consents'] = lazyView('v_salesbv', '#/consents');
+VIEWS['#/events'] = lazyView('v_salesbv', '#/events');
+
+'use strict';
 /* ===== 0307: risk, audit and quality additions — several actions per risk, the indicators' history, the company's KPI library (#/kpis), what waits for
    the top management (#/exec), the supplier's own questionnaire (#/vq/<token>), obligations from a file, audit samples from a kept seed, the signed audit
    report, auditors' time, findings of every source, the audit committee's report (CMA governance rules Art. 75), and the quality system (#/quality7:
@@ -27130,14 +27367,15 @@ const SVJ_ST = { open: ['جديد', 'wait'], doing: ['قيد التنفيذ', 'i
 const admB = (m, s) => { const x = m[s] || [s, '']; return `<span class="badge ${x[1]}">${esc(tr(x[0]))}</span>`; };
 
 // the menu group (core.js navItems calls it): the desk sees the office tools; every employee gets the requests he makes
-function admNavEmp(it) { if (!admDesk()) it.push({ h: '#/svcjobs', t: 'طلبات الخدمات الإدارية' }, { h: '#/secinc', t: 'بلاغ أمني' }, { h: '#/circulars', t: 'التعاميم' }); if (!can('stock')) it.push({ h: '#/supplyreq', t: 'طلب قرطاسية وضيافة' }); }
+function admNavEmp(it) { if (S.emp) it.push({ h: '#/myservices', t: 'خدماتي الإدارية' });   // 0330: my seat, rides, fines, letters passed to me
+  if (!admDesk()) it.push({ h: '#/svcjobs', t: 'طلبات الخدمات الإدارية' }, { h: '#/secinc', t: 'بلاغ أمني' }, { h: '#/circulars', t: 'التعاميم' }); if (!can('stock')) it.push({ h: '#/supplyreq', t: 'طلب قرطاسية وضيافة' }); }
 // «زائدة» 2026-12-22: rooms, visitors, the company's papers and its fleet are office services, not settings: one group for everyone who runs them
 function admNav(it) {
   // the fleet stays one place with the company's papers (0119, «مستندات المنشأة والسيارات»), now in this group instead of the settings
   const docs = { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' };
-  if (!admDesk()) { if (has('finance')) it.push({ g: 'الخدمات الإدارية' }, docs, { h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }); return; }
+  if (!admDesk()) { if (has('finance')) it.push({ g: 'الخدمات الإدارية' }, docs, { h: '#/fleet', t: 'الحركة والنقل' }, { h: '#/premises', t: 'المباني والمرافق' }, { h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }); return; }
   it.push({ g: 'الخدمات الإدارية' }, { h: '#/corr', t: 'المراسلات الصادرة والواردة' }, { h: '#/svcjobs', t: 'طلبات الخدمات الإدارية' }, { h: '#/circulars', t: 'التعاميم' }, { h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' },
-    docs, { h: '#/secinc', t: 'بلاغات الأمن' });
+    docs, { h: '#/fleet', t: 'الحركة والنقل' }, { h: '#/premises', t: 'المباني والمرافق' }, { h: '#/secinc', t: 'بلاغات الأمن' });   // 0330: fleet trips, fines, accidents; buildings, seats, utility bills
   if (can('stock')) it.push({ h: '#/supplyreq', t: 'طلبات القرطاسية والضيافة' });
 }
 // the bell: my visitors arrived, documents I renew, meetings I am invited to, service requests waiting for my team, vehicles without a valid licence
@@ -27162,7 +27400,7 @@ VIEWS['#/corr'] = async (page, arg, q) => {
   const pn = {}; people.forEach(p => pn[p.user_id] = p.name);
   const go = o => '#/corr?' + new URLSearchParams(Object.assign({ d: dir, q: s }, late ? { late: '1' } : {}, o || {})).toString();
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('المراسلات الصادرة والواردة'))}</h1><div class="muted small">${esc(tr('سجل واحد بأرقام آلية لكل سنة: الوارد يُقيد ويُحال بمهلة رد، والخطاب الصادر يحمل رقم الصادر وتوقيع المفوض داخل وعد. لا يُحذف شيء: الإلغاء بسبب ويبقى الرقم.'))}</div></div>
-      <div class="row">${admDesk() ? `<button class="btn" id="crin">+ ${esc(tr('وارد'))}</button><button class="btn pri" id="crout">+ ${esc(tr('خطاب صادر'))}</button>` : ''}${has('owner') ? `<button class="btn" id="crsg">${esc(tr('المفوضون بالتوقيع'))}</button>` : ''}</div></div>
+      <div class="row">${admDesk() ? `<button class="btn" id="crin">+ ${esc(tr('وارد'))}</button><button class="btn pri" id="crout">+ ${esc(tr('خطاب صادر'))}</button>` : ''}${admDesk() ? `<a class="btn" href="#/corrrep">${esc(tr('تقرير الإدارات'))}</a>` : ''}${has('owner') ? `<button class="btn" id="crsg">${esc(tr('المفوضون بالتوقيع'))}</button>` : ''}</div></div>
     <div class="seg" style="margin-bottom:10px">${[['', 'الكل'], ['in', 'الوارد'], ['out', 'الصادر']].map(([k, t]) => `<a class="${dir === k && !late ? 'on' : ''}" href="${go({ d: k, late: '' })}">${esc(tr(t))}</a>`).join('')}<a class="${late ? 'on' : ''}" href="${go({ late: '1' })}">${esc(tr('متأخرة الرد'))} <span class="badge ${+r.late ? 'bad' : ''} num">${+r.late}</span></a></div>
     <form id="crq" class="row" style="gap:6px;margin-bottom:10px"><input name="q" value="${esc(s)}" placeholder="${esc(tr('رقم أو جهة أو موضوع'))}" aria-label="${esc(tr('بحث'))}" style="max-width:320px"><button class="btn">${esc(tr('بحث'))}</button></form>
     <div class="card" id="crl">${tbl([{ t: 'الرقم', h: x => `<span class="num">${esc(x.no || '—')}</span>` }, { t: 'التاريخ', h: x => fdate(x.date) }, { t: 'النوع', h: x => esc(tr(x.direction === 'in' ? 'وارد' : 'صادر')) },
@@ -27213,6 +27451,7 @@ async function corrOpen(id, picks) {
       ${x.status === 'open' ? `<button type="button" class="btn" id="cred">${esc(tr('تعديل'))}</button><button type="button" class="btn" id="crcl">${esc(tr('إنهاء المعاملة'))}</button>` : ''}
       ${x.status !== 'void' && admDesk() ? `<button type="button" class="btn danger" id="crvo">${esc(tr('إلغاء'))}</button>` : ''}</div>`, { wide: true });
   $$('[data-cf]', d).forEach(a => a.onclick = e => { e.preventDefault(); openAttachment(a.dataset.cf, 'corr_files'); });
+  if (typeof corrRefsHook === 'function') corrRefsHook(x, picks, d).catch(() => {});   // 0330: the referral chain and «إحالة»
   const act = (sel, fn) => { const b = $(sel, d); if (b) b.onclick = () => fn().catch(e => toast(e.message)); };
   act('#crfa', async () => { const fl = $('#crf2', d).files[0]; if (!fl) return; if (fl.size > 5 * 1048576) throw new Error(tr('حجم الملف أكبر من 5 ميجابايت')); await db.rpc('corr_file_add', { p_item: x.id, p_name: fl.name.slice(0, 150), p_mime: fl.type, p_data: await blobB64(fl) }); toast(tr('أُرفق')); corrOpen(x.id, picks); });
   act('#cred', async () => { corrForm(x, x.direction, picks, []); });
@@ -27228,7 +27467,7 @@ function corrPrint(x) {
   doc.innerHTML = printHead('') + `<div style="display:flex;justify-content:space-between;margin:6mm 0;font-size:10.5pt"><div>الرقم: <b class="num">${esc(x.no || 'مسودة')}</b></div><div>التاريخ: <span class="num">${esc(hijriOf(x.date))}</span> الموافق <span class="num">${esc(gregOf(x.date))}</span></div></div>
     <p style="font-size:12pt"><b>السادة / ${esc(x.party)}</b> المحترمين</p><p>السلام عليكم ورحمة الله وبركاته، وبعد:</p><p><b>الموضوع: ${esc(x.subject)}</b></p>
     <div style="white-space:pre-wrap;line-height:1.9;font-size:11.5pt;min-height:60mm">${esc(x.body || '')}</div>
-    <div style="margin-top:12mm;text-align:left;margin-inline-start:auto;width:70mm">${x.signed_name ? `<div><b>${esc(x.signed_name)}</b></div>${x.signed_title ? `<div>${esc(x.signed_title)}</div>` : ''}<div style="font-size:8.5pt;color:#555">وُقّع داخل وعد في <span class="num">${esc(String(x.signed_at || '').slice(0, 16).replace('T', ' '))}</span></div>` : '<div style="color:#b91c1c">مسودة غير موقعة</div>'}</div>`;
+    <div style="margin-top:12mm;text-align:left;margin-inline-start:auto;width:70mm">${x.signed_name ? `<div><b>${esc(x.signed_name)}</b></div>${x.signed_title ? `<div>${esc(x.signed_title)}</div>` : ''}<div style="font-size:8.5pt;color:#555">وُقّع داخل وعد في <span class="num">${esc(String(x.signed_at || '').slice(0, 16).replace('T', ' '))}</span></div>` : '<div style="color:#b91c1c">مسودة غير موقعة</div>'}</div>${x.status === 'issued' && typeof verifyQr === 'function' ? `<div style="margin-top:8mm">${verifyQr(x.verify_token)}</div>` : ''}`;
   printWith(doc, '@page{size:' + (printPrefs().paper || 'A4') + ' portrait;margin:14mm}');
 }
 
@@ -27345,6 +27584,452 @@ VIEWS['#/myvehicle'] = async page => {
       { t: '', h: h => h.in_at ? `<span class="badge">${esc(tr('أُعيدت'))}</span>` : h.acked_at ? `<span class="badge ok">${esc(tr('أقررت'))}</span>` : `<button type="button" class="btn sm pri" data-vak="${h.id}">${esc(tr('أقر بالاستلام'))}</button>` }], hs, { empty: 'لا توجد سيارة مسلّمة لك' })}`;
   $$('[data-vak]', page).forEach(b => b.onclick = async () => { try { await db.rpc('vehicle_ack', { p_handover: b.dataset.vak }); toast(tr('تم الإقرار')); route(); } catch (e) { toast(e.message); } });
 };
+
+/* ===== 0330: administrative services group B — pure figures, no screen code (tests: node app/tests/admin30pure_test.js) =====
+   utilCompare: utility bills of a year month by month per site, kind and meter, against the month before and the same month of the
+   year before; a jump of at least `pct` % (the screen's choice, 20 by default) in consumption, or in the amount when no consumption
+   was entered, is flagged.
+   fineStage: where a traffic fine stands (who bears it, the employee's written agreement — Labor Law Art. 92 — and payment).
+   lanes: a day's trips of one vehicle or driver laid in rows so that overlapping trips never share a row (the schedule board).
+   riyadh: a timestamp shown in Saudi time (UTC+3, no daylight saving). ===== */
+const ADM30 = (() => {
+  const n = v => (v === null || v === undefined || v === '' || isNaN(+v)) ? null : +v;
+  const chg = (a, b) => (a === null || b === null || b === 0) ? null : Math.round((a - b) * 1000 / b) / 10;
+  function utilCompare(rows, year, pct) {
+    const lim = n(pct) === null ? 20 : +pct, groups = new Map();
+    (rows || []).forEach(r => {
+      const k = [r.site, r.kind, r.account || ''].join('|');
+      if (!groups.has(k)) groups.set(k, { key: k, site: r.site, site_name: r.site_name, kind: r.kind, account: r.account || '', unit: null, by: {} });
+      const g = groups.get(k), p = String(r.period).slice(0, 7);
+      g.by[p] = { amount: n(r.amount) || 0, cons: n(r.consumption) };
+      if (r.unit) g.unit = r.unit;
+    });
+    const ym = (y, m) => y + '-' + String(m).padStart(2, '0');
+    return [...groups.values()].map(g => {
+      let total = 0, prevTotal = 0, cons = 0, prevCons = 0, spikes = 0;
+      const months = [];
+      for (let m = 1; m <= 12; m++) {
+        const cur = g.by[ym(year, m)], prev = m === 1 ? g.by[ym(year - 1, 12)] : g.by[ym(year, m - 1)], ly = g.by[ym(year - 1, m)];
+        if (ly) { prevTotal += ly.amount; prevCons += ly.cons || 0; }
+        if (!cur) { months.push({ m, amount: null, cons: null, mom: null, yoy: null, spike: false }); continue; }
+        total += cur.amount; cons += cur.cons || 0;
+        const useC = cur.cons !== null;
+        const v = useC ? cur.cons : cur.amount, pv = prev ? (useC ? prev.cons : prev.amount) : null, lv = ly ? (useC ? ly.cons : ly.amount) : null;
+        const mom = chg(v, pv), yoy = chg(v, lv), spike = (mom !== null && mom >= lim) || (yoy !== null && yoy >= lim);
+        if (spike) spikes++;
+        months.push({ m, amount: cur.amount, cons: cur.cons, mom, yoy, spike, on: useC ? 'cons' : 'amount' });
+      }
+      return { key: g.key, site: g.site, site_name: g.site_name, kind: g.kind, account: g.account, unit: g.unit, months,
+        total: Math.round(total * 100) / 100, prevTotal: Math.round(prevTotal * 100) / 100, cons: Math.round(cons * 1000) / 1000, prevCons: Math.round(prevCons * 1000) / 1000,
+        yoy: chg(total, prevTotal), spikes };
+    }).sort((a, b) => String(a.site_name).localeCompare(String(b.site_name)) || a.kind.localeCompare(b.kind) || a.account.localeCompare(b.account));
+  }
+  // open → (company: unpaid → paid) | (employee: waiting → agreed → deducting | objected) ; void
+  function fineStage(f) {
+    if (!f) return 'open';
+    if (f.status === 'void') return 'void';
+    if (f.status !== 'decided') return 'open';
+    if (f.bearer === 'company') return f.paid_on ? 'paid' : 'company';
+    if (f.emp_answer === 'objected') return 'objected';
+    if (f.emp_answer === 'agreed') return f.loan_request ? 'deducting' : 'agreed';
+    return 'waiting';
+  }
+  // trips [{start, end}] (ISO strings or ms) → rows: each trip goes to the first row whose last trip ended before it starts
+  function lanes(trips) {
+    const t = v => typeof v === 'number' ? v : Date.parse(v);
+    const rows = [];
+    [...(trips || [])].sort((a, b) => t(a.start) - t(b.start)).forEach(x => {
+      const s = t(x.start), e = t(x.end);
+      let r = rows.find(row => row.end <= s);
+      if (!r) { r = { end: -Infinity, items: [] }; rows.push(r); }
+      r.items.push(x); r.end = Math.max(r.end, e);
+    });
+    return rows.map(r => r.items);
+  }
+  const riyadh = ts => { if (!ts) return ''; const d = new Date(typeof ts === 'number' ? ts : Date.parse(ts)); if (isNaN(d)) return '';
+    return new Date(d.getTime() + 3 * 3600e3).toISOString().slice(0, 16).replace('T', ' '); };
+  // a datetime-local value typed in Saudi time → an ISO instant
+  const fromRiyadh = v => { if (!v) return null; const m = String(v).match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/); if (!m) return null; return new Date(m[1] + 'T' + m[2] + ':00+03:00').toISOString(); };
+  return { utilCompare, fineStage, lanes, riyadh, fromRiyadh, chg };
+})();
+if (typeof module !== 'undefined') module.exports = ADM30;
+
+'use strict';
+/* ===== 0330: administrative services, group B — referral chains on letters and the department report, the QR check of printed
+   letters (public page #/v/<token>), buildings / offices / seats, utility bills per site, and the fleet: ride requests, the
+   schedule, the trip log, traffic fines (the employee's written agreement before any deduction, Labor Law Art. 92) and accidents
+   with insurance claims. Figures: admin30pure.js (ADM30). Menu entries: admin8.js admNav / admNavEmp. ===== */
+const a3Fleet = () => has('owner', 'admin', 'hr', 'finance') || can('hr_cdocs');
+const a3Util = () => (typeof admDesk === 'function' && admDesk()) || has('finance');
+const a3T = ts => ts ? `<span class="num">${esc(ADM30.riyadh(ts))}</span>` : '';
+const a3Now = () => ADM30.riyadh(Date.now()).replace(' ', 'T');
+const a3No = page => { page.innerHTML = `<div class="err">${esc(tr('غير مصرح'))}</div>`; };
+const a3Seg = (base, cur, tabs) => `<div class="seg" style="margin-bottom:10px">${tabs.map(([k, t]) => `<a class="${cur === k ? 'on' : ''}" href="${base}?t=${k}">${esc(tr(t))}</a>`).join('')}</div>`;
+const a3Act = (root, sel, fn) => { const b = $(sel, root); if (b) b.onclick = () => Promise.resolve().then(fn).catch(e => toast(e.message)); };
+const A3_TRIP = { requested: ['بانتظار القرار', 'wait'], approved: ['معتمدة بلا سيارة', 'info'], rejected: ['مرفوضة', 'bad'], assigned: ['جاهزة', 'info'], started: ['في الطريق', 'info'], done: ['انتهت', 'ok'], cancelled: ['ملغاة', ''] };
+const A3_FINE = { open: ['بانتظار القرار', 'wait'], company: ['على المنشأة', 'info'], paid: ['مسددة', 'ok'], waiting: ['بانتظار موافقة الموظف', 'wait'], agreed: ['وافق الموظف', 'info'],
+  deducting: ['تُخصم من الراتب', 'ok'], objected: ['اعترض الموظف', 'bad'], void: ['ملغاة', ''] };
+const A3_CLAIM = { none: ['لا مطالبة', ''], filed: ['مقدمة لشركة التأمين', 'wait'], approved: ['معتمدة', 'info'], rejected: ['مرفوضة', 'bad'], paid: ['استُلم التعويض', 'ok'] };
+const A3_FAULT = { unknown: 'لم يحدد بعد', ours: 'على سائقنا', other: 'على الطرف الآخر', shared: 'مشترك', none: 'لا خطأ على أحد' };
+const A3_UK = { electricity: 'كهرباء', water: 'مياه', telecom: 'هاتف واتصالات', internet: 'إنترنت', gas: 'غاز', other: 'أخرى' };
+const A3_UNIT = { kwh: 'kWh', m3: 'm³', gb: 'GB', min: 'min', l: 'L', other: '—' };
+const A3_SITE = { building: 'مبنى', site: 'موقع عمل', warehouse: 'مستودع', housing: 'سكن عمال', other: 'أخرى' };
+const A3_SPACE = { office: 'مكتب', desk: 'مقعد في مكتب مفتوح', room: 'غرفة', hall: 'صالة', store: 'مخزن', other: 'أخرى' };
+const a3Emps = () => db.get('employees', { company_id: 'eq.' + S.cid, select: 'id,full_name,emp_no,branch_id', or: '(end_date.is.null,end_date.gte.' + today() + ')', order: 'full_name' }).catch(() => []);
+
+/* ---------------- the bell ---------------- */
+async function adm30Notifs(add, safe) {
+  const rf = await safe(db.rpc('my_corr_refs', { p_company: S.cid }));
+  if ((rf || []).length) add((rf || []).length + ' ' + tr('معاملات محالة إليك'), '#/myservices', (rf || []).some(r => r.late) ? { hot: 1 } : undefined);
+  if (S.emp) {
+    const [fi, tr_] = await Promise.all([safe(db.get('fleet_fines', { emp_id: 'eq.' + S.emp, status: 'eq.decided', bearer: 'eq.employee', emp_answer: 'is.null', select: 'id' })),
+      safe(db.get('fleet_trips', { driver_id: 'eq.' + S.emp, status: 'in.(assigned,started)', select: 'id,depart_at', order: 'depart_at', limit: 20 }))]);
+    if ((fi || []).length) add(tr('مخالفة مرورية تنتظر ردك'), '#/myservices', { hot: 1 });
+    const soon = (tr_ || []).filter(t => Date.parse(t.depart_at) < Date.now() + 864e5); if (soon.length) add(soon.length + ' ' + tr('رحلات عليك قيادتها خلال يوم'), '#/myservices');
+  }
+  if (a3Fleet()) { const q = await safe(db.get('fleet_trips', { company_id: 'eq.' + S.cid, status: 'in.(requested,approved)', select: 'id', limit: 100 })); if ((q || []).length) add((q || []).length + ' ' + tr('طلبات سيارة بانتظار القرار أو السيارة'), '#/fleet'); }
+}
+
+/* ---------------- 1. referrals inside a letter (corrOpen calls it) ---------------- */
+async function corrRefsHook(x, picks, d) {
+  const refs = await db.get('corr_refs', { item_id: 'eq.' + x.id, order: 'created_at' }).catch(() => []);
+  const me = S.session && S.session.user && S.session.user.id, mine = refs.find(r => r.to_user === me && r.status === 'open');
+  const canRefer = ['open', 'draft'].includes(x.status) && (admDesk() || x.assignee === me || !!mine);
+  const st = { open: ['عنده الآن', 'wait'], answered: ['أجاب', 'ok'], passed: ['أحالها', 'info'], cancelled: ['انتهت المعاملة', ''] };
+  const box = document.createElement('div'); box.id = 'crrf';
+  box.innerHTML = `<h3>${esc(tr('مسار الإحالة'))}</h3>${refs.length ? `<ol class="small" style="padding-inline-start:18px;margin:4px 0">${refs.map(r => `<li style="margin-bottom:4px"><b data-nt>${esc(r.from_name || '')}</b> ← <b data-nt>${esc(r.to_name || '')}</b> · ${a3T(r.created_at)}
+      ${r.due ? ' · ' + esc(tr('الرد قبل')) + ' <span class="' + (r.status === 'open' && r.due < today() ? 'bad' : '') + '">' + fdate(r.due) + '</span>' : ''} ${admB(st, r.status)}
+      ${r.note ? `<div class="muted">${esc(tr('التأشيرة'))}: <span data-nt>${esc(r.note)}</span></div>` : ''}${r.reply ? `<div>${esc(tr('الرد'))}: <span data-nt>${esc(r.reply)}</span></div>` : ''}</li>`).join('')}</ol>` : `<p class="small muted">${esc(tr('لم تُحل بعد'))}</p>`}
+    <div class="row" style="gap:6px;flex-wrap:wrap">${canRefer ? `<button type="button" class="btn sm" id="crrfn">${esc(tr('إحالة'))}</button>` : ''}${mine ? `<button type="button" class="btn sm pri" id="crrfa">${esc(tr('الرد على الإحالة'))}</button>` : ''}</div>`;
+  const anchor = $('#merr', d); if (anchor) anchor.before(box); else $('.db', d).appendChild(box);
+  a3Act(box, '#crrfn', () => modal(tr('إحالة المعاملة'), `<div class="fg">
+      ${field('إلى إدارة (مديرها)', `<select name="dept"><option value="">—</option>${(picks.deps || []).map(p => opt(p.id, (LANG === 'en' && p.name_en) || p.name)).join('')}</select>`)}
+      ${field('أو إلى شخص', `<select name="to"><option value="">—</option>${(picks.people || []).filter(p => p.user_id !== me).map(p => opt(p.user_id, p.name)).join('')}</select>`)}
+      ${field('الرد مطلوب قبل', inp('due', '', 'type="date" min="' + today() + '"'))}${field('التأشيرة', `<textarea name="note" rows="3" maxlength="1000" placeholder="${esc(tr('مثال: للاطلاع والإفادة، أو للرد خلال أسبوع'))}"></textarea>`, 'wide')}</div>`,
+    { ok: 'إحالة', onOk: async f => { if (!f.dept && !f.to) throw new Error(tr('اختر إدارة أو شخصا')); await db.rpc('corr_refer', { p_item: x.id, p: f }); toast(tr('أُحيلت')); route(); } }));
+  a3Act(box, '#crrfa', () => modal(tr('الرد على الإحالة'), field('ردك أو ما تم', `<textarea name="r" rows="4" maxlength="2000" required></textarea>`, 'wide'),
+    { ok: 'إرسال', onOk: async f => { await db.rpc('corr_ref_answer', { p_ref: mine.id, p_reply: f.r }); toast(tr('أُرسل الرد')); route(); } }));
+}
+
+/* ---------------- 2. open and late letters per department ---------------- */
+VIEWS['#/corrrep'] = async (page, arg, q) => {
+  if (!admDesk()) return a3No(page);
+  const from = (q && q.get('f')) || today().slice(0, 4) + '-01-01', to = (q && q.get('to')) || today();
+  const r = await db.rpc('corr_dept_report', { p_company: S.cid, p_from: from, p_to: to });
+  const tot = k => r.depts.reduce((s, x) => s + (+x[k] || 0), 0);
+  page.innerHTML = `<div class="head"><div><a href="#/corr" class="small back">${esc(tr('رجوع'))}</a><h1>${esc(tr('تقرير المعاملات المفتوحة والمتأخرة'))}</h1><div class="muted small">${esc(tr('لكل إدارة ولكل شخص: المفتوح والمتأخر عن موعد الرد والإحالات المتأخرة ومتوسط أيام الإنجاز.'))}</div></div>
+      <div class="row"><button class="btn" id="crrx">${esc(tr('تصدير وطباعة'))}</button></div></div>
+    <form id="crrq" class="row" style="gap:6px;margin-bottom:10px">${field('من', inp('f', from, 'type="date"'))}${field('إلى', inp('to', to, 'type="date"'))}<button class="btn" style="align-self:end">${esc(tr('عرض'))}</button></form>
+    <div id="crrb"><div class="grid"><div class="card kpi"><div class="muted small">${esc(tr('مفتوحة'))}</div><div class="v num">${tot('open')}</div></div><div class="card kpi"><div class="muted small">${esc(tr('متأخرة الرد'))}</div><div class="v num ${tot('late') ? 'bad' : ''}">${tot('late')}</div></div>
+      <div class="card kpi"><div class="muted small">${esc(tr('إحالات متأخرة'))}</div><div class="v num">${tot('late_refs')}</div></div><div class="card kpi"><div class="muted small">${esc(tr('منتهية'))}</div><div class="v num">${tot('closed')}</div></div></div>
+    <div class="card"><h2>${esc(tr('حسب الإدارة'))}</h2>${tbl([{ t: 'الإدارة', h: x => esc(x.dept ? ((LANG === 'en' && x.name_en) || x.name) : tr('بدون إدارة')) }, { t: 'الكل', r: 1, h: x => `<span class="num">${x.total}</span>` },
+      { t: 'مفتوحة', r: 1, h: x => `<span class="num">${x.open}</span>` }, { t: 'متأخرة الرد', r: 1, h: x => `<span class="num ${+x.late ? 'bad' : ''}">${x.late}</span>` }, { t: 'إحالات متأخرة', r: 1, h: x => `<span class="num">${x.late_refs}</span>` },
+      { t: 'منتهية', r: 1, h: x => `<span class="num">${x.closed}</span>` }, { t: 'متوسط أيام الإنجاز', r: 1, h: x => x.avg_days == null ? '—' : `<span class="num">${x.avg_days}</span>` }], r.depts, { empty: 'لا توجد معاملات في الفترة', page: false })}</div>
+    <div class="card"><h2>${esc(tr('حسب الشخص'))}</h2>${tbl([{ t: 'المحال إليه', h: x => `<span data-nt>${esc(x.name)}</span>` }, { t: 'مفتوحة', r: 1, h: x => `<span class="num">${x.open}</span>` }, { t: 'متأخرة الرد', r: 1, h: x => `<span class="num ${+x.late ? 'bad' : ''}">${x.late}</span>` }], r.people, { empty: 'لا توجد معاملات مفتوحة', page: false })}</div>
+    <div class="card"><h2>${esc(tr('المتأخرة عن موعد الرد'))}</h2><div id="crrl">${tbl([{ t: 'الرقم', h: x => `<span class="num">${esc(x.no || '—')}</span>` }, { t: 'الجهة', h: x => `<span data-nt>${esc(x.party)}</span>` }, { t: 'الموضوع', h: x => x.subject ? `<span data-nt>${esc(x.subject)}</span>` : `<span class="badge bad">${esc(tr('سري'))}</span>` },
+      { t: 'الرد قبل', h: x => fdate(x.due) }, { t: 'أيام التأخر', r: 1, h: x => `<span class="num bad">${x.days}</span>` }, { t: 'عند', h: x => `<span data-nt>${esc(x.assignee)}</span>` }], r.late_rows, { empty: 'لا توجد معاملات متأخرة', onRow: true })}</div></div></div>`;
+  $('#crrq', page).onsubmit = e => { e.preventDefault(); const f = formData(e.target); location.hash = '#/corrrep?f=' + f.f + '&to=' + f.to; };
+  a3Act(page, '#crrx', () => exportMenu($('#crrb', page), 'corr-report', tr('تقرير المعاملات المفتوحة والمتأخرة')));
+  if (typeof corrOpen === 'function') { const [deps, people] = await Promise.all([db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name,name_en', order: 'name' }).catch(() => []), db.rpc('chat_people', { p_company: S.cid }).catch(() => [])]);
+    bindRows($('#crrl', page), r.late_rows, x => corrOpen(x.id, { deps, brs: [], people })); }
+};
+
+/* ---------------- 3. the QR on printed letters and the public check ---------------- */
+const verifyUrl = tok => location.origin + location.pathname + '#/v/' + tok;
+// the code and a line telling the reader how to check (in the letter's own language)
+function verifyQr(tok, en, px) {
+  if (!tok || typeof QR === 'undefined') return '';
+  let svg = ''; try { svg = QR.svg(verifyUrl(tok), px || 74); } catch (e) { return ''; }
+  return `<div class="vqr" style="display:flex;align-items:center;gap:6px;font-size:7.5pt;line-height:1.4;color:#444">${svg}<span>${en ? 'Scan to confirm this letter was issued by the company and still stands.' : 'امسح الرمز للتأكد أن المنشأة أصدرت هذا الخطاب وأنه قائم.'}</span></div>`;
+}
+const verifyToken = () => (location.hash.match(/^#\/v\/([0-9a-f]{32})$/i) || [])[1];
+const A3_LK = { salary: 'تعريف بالراتب', service: 'شهادة خدمة', employment: 'خطاب تعريف', embassy: 'خطاب للسفارة', bank: 'خطاب للبنك' };
+async function verifyView(token, into) {
+  const app = into || $('#app') || document.body;
+  app.innerHTML = `<div class="${into ? '' : 'auth'}"><div class="card" style="max-width:560px;margin:16px auto"><div id="vfy" class="muted">${esc(tr('جارٍ التحميل…'))}</div></div></div>`;
+  let r = null; try { r = await db.rpc('doc_verify', { p_token: token }); } catch (e) { r = null; }
+  const box = $('#vfy');
+  if (!r || !r.ok) { box.innerHTML = `<h2 class="bad">${esc(tr('لم نجد خطابا بهذا الرمز'))}</h2><p>${esc(tr('قد يكون الرمز منسوخا أو الخطاب غير صادر من وعد. تواصل مع المنشأة مباشرة.'))}</p>`; return; }
+  const ok = r.status === 'valid', row = (k, v) => v == null || v === '' ? '' : `<tr><th style="text-align:start;padding:4px 8px">${esc(tr(k))}</th><td data-nt>${v}</td></tr>`;
+  box.className = ''; box.innerHTML = `<h2 class="${ok ? 'ok' : 'bad'}" style="margin-top:0">${esc(tr(ok ? 'خطاب صحيح صادر من المنشأة' : r.status === 'revoked' ? 'سحبت المنشأة هذا الخطاب' : 'أُلغي هذا الخطاب'))}</h2>
+    <table class="small" style="width:100%"><tbody>${row('المنشأة', esc(r.company))}${row('نوع الخطاب', esc(r.type === 'letter' ? tr(A3_LK[r.kind] || 'خطاب') : tr('خطاب صادر')))}${row('الرقم', `<span class="num">${esc(r.no)}</span>`)}
+      ${row('التاريخ', `<span class="num">${esc(String(r.date).slice(0, 10))}</span> <span class="num">(${esc(hijriNum(r.date))})</span>`)}${row('الموظف', esc(r.name || ''))}${row('المسمى الوظيفي', esc(r.job || ''))}
+      ${row('آخر أربعة أرقام من الهوية', r.id4 ? `<span class="num">${esc(r.id4)}</span>` : '')}${row('إجمالي الراتب الشهري', r.gross != null ? money(r.gross) : '')}${row('موجه إلى', esc(r.addressee || r.party || ''))}
+      ${row('الموضوع', esc(r.subject || ''))}${row('الموقّع', esc([r.signed_name, r.signed_title].filter(Boolean).join(' · ')))}${r.revoked_at ? row('تاريخ السحب', `<span class="num">${esc(ADM30.riyadh(r.revoked_at))}</span>`) : ''}</tbody></table>
+    <p class="small muted">${esc(tr('قارن هذه البيانات بالخطاب الذي بين يديك: أي اختلاف يعني أن الخطاب عُدّل بعد صدوره.'))}</p>`;
+}
+// a signed-in user who opens a check link inside the system sees it in the page
+VIEWS['#/v'] = async (page, tok) => verifyView(tok, page);
+// HR withdraws a letter (the letter page calls it): its QR then shows it as withdrawn
+async function letterRevoke(l) {
+  modal(tr('سحب الخطاب'), `<p class="small">${esc(tr('يبقى الخطاب في السجل، ومن يمسح رمزه يرى أنه مسحوب.'))}</p>` + field('السبب', inp('n', '', 'required maxlength="300"'), 'wide'),
+    { ok: 'سحب', onOk: async f => { await db.rpc('letter_revoke', { p_id: l.id, p_reason: f.n }); toast(tr('سُحب الخطاب')); route(); } });
+}
+
+/* ---------------- 4. my administrative services (every employee) ---------------- */
+VIEWS['#/myservices'] = async page => {
+  const [seat, refs, trips, fines] = await Promise.all([db.rpc('my_seat', { p_company: S.cid }).catch(() => null), db.rpc('my_corr_refs', { p_company: S.cid }).catch(() => []),
+    db.rpc('my_trips', { p_company: S.cid }).catch(() => []), S.emp ? db.get('fleet_fines', { emp_id: 'eq.' + S.emp, order: 'violated_at.desc', limit: 30 }).catch(() => []) : []]);
+  const mine = trips.filter(t => t.mine), drive = trips.filter(t => t.driving);
+  const tripCols = [{ t: 'الرقم', h: t => `<span class="num">${esc(t.no)}</span>` }, { t: 'الانطلاق', h: t => a3T(t.depart_at) }, { t: 'من', h: t => `<span data-nt>${esc(t.from_place)}</span>` }, { t: 'إلى', h: t => `<span data-nt>${esc(t.to_place)}</span>` }, { t: 'الحالة', h: t => admB(A3_TRIP, t.status) }];
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('خدماتي الإدارية'))}</h1><div class="muted small">${esc(tr('مكان جلوسك، وطلب سيارة أو مشوار، والرحلات التي تقودها، والمخالفات المنسوبة إليك، والمعاملات المحالة إليك.'))}</div></div>
+      <div class="row">${S.emp ? `<button class="btn pri" id="msrq">${esc(tr('+ طلب سيارة أو مشوار'))}</button>` : ''}</div></div>
+    <div class="card"><h2>${esc(tr('مكاني'))}</h2>${seat ? `<p><b data-nt>${esc(seat.site)}</b>${seat.floor ? ' · ' + esc(tr('الدور')) + ' <span class="num">' + esc(seat.floor) + '</span>' : ''} · <span data-nt>${esc(seat.space)}</span>${seat.city ? ' · <span data-nt>' + esc(seat.city) + '</span>' : ''}</p>` : `<p class="muted small">${esc(tr('لم يُحدد لك مكان بعد'))}</p>`}</div>
+    ${refs.length ? `<div class="card"><h2>${esc(tr('معاملات محالة إليك'))}</h2><div id="msrf">${tbl([{ t: 'الرقم', h: x => `<span class="num">${esc(x.no || '—')}</span>` }, { t: 'الموضوع', h: x => `<span data-nt>${esc(x.subject)}</span>` }, { t: 'من', h: x => `<span data-nt>${esc(x.from || '')}</span>` },
+      { t: 'التأشيرة', h: x => `<span data-nt>${esc(x.note || '')}</span>` }, { t: 'الرد قبل', h: x => x.due ? `<span class="${x.late ? 'bad' : ''}">${fdate(x.due)}</span>` : '' }], refs, { onRow: true, page: false })}</div></div>` : ''}
+    ${fines.length ? `<div class="card"><h2>${esc(tr('مخالفات منسوبة إليك'))}</h2><p class="small muted">${esc(tr('لا يُخصم من راتبك شيء مقابلها إلا بموافقتك المكتوبة (نظام العمل، المادة 92).'))}</p><div id="msfn">${tbl([{ t: 'الرقم', h: f => `<span class="num">${esc(f.no)}</span>` },
+      { t: 'الوقت', h: f => a3T(f.violated_at) }, { t: 'المخالفة', h: f => `<span data-nt>${esc(f.kind)}</span>` }, { t: 'المبلغ', r: 1, h: f => money(f.amount) }, { t: 'الحالة', h: f => admB(A3_FINE, ADM30.fineStage(f)) },
+      { t: '', h: f => ADM30.fineStage(f) === 'waiting' ? `<button type="button" class="btn sm pri" data-fa="${f.id}">${esc(tr('الرد'))}</button>` : '' }], fines, { page: false })}</div></div>` : ''}
+    ${drive.length ? `<div class="card"><h2>${esc(tr('رحلات أقودها'))}</h2><div id="msdr">${tbl(tripCols.concat([{ t: 'السيارة', h: t => `<span data-nt>${esc(t.plate || '')}</span>` }, { t: '', h: t => t.status === 'assigned' ? `<button type="button" class="btn sm pri" data-ts="${t.id}">${esc(tr('انطلاق'))}</button>` : t.status === 'started' ? `<button type="button" class="btn sm pri" data-te="${t.id}">${esc(tr('وصول وإنهاء'))}</button>` : '' }]), drive, { page: false })}</div></div>` : ''}
+    <div class="card"><h2>${esc(tr('طلباتي للسيارة'))}</h2><div id="msmy">${tbl(tripCols.concat([{ t: 'السيارة', h: t => `<span data-nt>${esc(t.plate || '')}</span>${t.driver_name && !t.driving ? ' · <span data-nt>' + esc(t.driver_name) + '</span>' : ''}` }, { t: '', h: t => ['requested', 'approved', 'assigned'].includes(t.status) ? `<button type="button" class="btn sm" data-tc="${t.id}">${esc(tr('إلغاء'))}</button>` : t.decide_note && t.status === 'rejected' ? `<span class="small muted" data-nt>${esc(t.decide_note)}</span>` : '' }]), mine, { empty: 'لا توجد طلبات', page: false })}</div></div>`;
+  a3Act(page, '#msrq', () => modal(tr('طلب سيارة أو مشوار'), `<div class="fg">${field('الغرض', inp('purpose', '', 'required maxlength="300"'), 'wide')}${field('من', inp('from', '', 'required maxlength="200"'))}${field('إلى', inp('to', '', 'required maxlength="200"'))}
+      ${field('وقت الانطلاق', inp('depart', '', 'type="datetime-local" required min="' + a3Now().slice(0, 16) + '"'))}${field('وقت العودة', inp('return', '', 'type="datetime-local"'))}${field('عدد الركاب', inp('passengers', 1, 'type="number" min="1" max="60"'))}
+      ${field('السائق', `<select name="driver"><option value="true">${esc(tr('أحتاج سائقا'))}</option><option value="false">${esc(tr('أقود بنفسي (برخصة سارية)'))}</option></select>`)}</div>`,
+    { ok: 'إرسال الطلب', onOk: async f => { await db.rpc('fleet_trip_request', { p_company: S.cid, p: Object.assign({}, f, { depart: ADM30.fromRiyadh(f.depart), return: ADM30.fromRiyadh(f.return), driver: f.driver === 'true' }) }); toast(tr('أُرسل الطلب')); route(); } }));
+  $$('[data-tc]', page).forEach(b => b.onclick = () => confirmBox(tr('إلغاء الطلب'), tr('يُلغى طلب السيارة.'), tr('إلغاء الطلب')).then(y => y && db.rpc('fleet_trip_cancel', { p_id: b.dataset.tc, p_note: null }).then(route).catch(e => toast(e.message))));
+  $$('[data-ts]', page).forEach(b => b.onclick = () => modal(tr('انطلاق'), field('قراءة العداد عند الانطلاق', inp('km', '', 'type="number" min="0" required inputmode="numeric"')), { ok: 'انطلاق', onOk: async f => { await db.rpc('fleet_trip_start', { p_id: b.dataset.ts, p_km: +f.km }); route(); } }));
+  $$('[data-te]', page).forEach(b => b.onclick = () => modal(tr('وصول وإنهاء'), `<div class="fg">${field('قراءة العداد عند العودة', inp('km', '', 'type="number" min="0" required inputmode="numeric"'))}${field('ملاحظة', inp('n', '', 'maxlength="500"'), 'wide')}</div>`,
+    { ok: 'إنهاء', onOk: async f => { await db.rpc('fleet_trip_end', { p_id: b.dataset.te, p_km: +f.km, p_note: f.n || null }); route(); } }));
+  $$('[data-fa]', page).forEach(b => b.onclick = () => { const f = fines.find(x => x.id === b.dataset.fa);
+    const d = modal(tr('الرد على المخالفة'), `<p class="small">${esc(f.kind)} · ${money(f.amount)} · ${a3T(f.violated_at)}</p><p class="small muted">${esc(tr('قرار المنشأة'))}: <span data-nt>${esc(f.decide_note || '')}</span></p>
+      <div class="fg">${field('ردك', `<select name="a"><option value="yes">${esc(tr('أوافق كتابيا على خصم المبلغ من راتبي'))}</option><option value="no">${esc(tr('أعترض'))}</option></select>`, 'wide')}
+      ${field('عدد الأقساط الشهرية', inp('inst', 1, 'type="number" min="1" max="120"'))}${field('السبب أو ملاحظة', inp('n', '', 'maxlength="500"'), 'wide')}</div>`,
+      { ok: 'إرسال', onOk: async v => { await db.rpc('fleet_fine_answer', { p_id: f.id, p_agree: v.a === 'yes', p_inst: +v.inst || 1, p_note: v.n || null }); toast(tr('أُرسل ردك')); route(); } }); return d; });
+  if (refs.length && typeof corrOpen === 'function') { const picks = { deps: await db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name,name_en', order: 'name' }).catch(() => []), brs: [], people: await db.rpc('chat_people', { p_company: S.cid }).catch(() => []) };
+    bindRows($('#msrf', page), refs, x => corrOpen(x.item, picks)); }
+};
+
+/* ---------------- 5. buildings, offices and seats; utility bills ---------------- */
+VIEWS['#/premises'] = async (page, arg, q) => {
+  const t = (q && q.get('t')) || (admDesk() ? 'plan' : 'bills');
+  if (!a3Util() || (t === 'plan' && !admDesk())) return a3No(page);
+  const tabs = (admDesk() ? [['plan', 'المباني والمكاتب']] : []).concat([['bills', 'فواتير الخدمات'], ['cmp', 'مقارنة الاستهلاك']]);
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('المباني والمرافق'))}</h1><div class="muted small">${esc(tr('المباني والمواقع والأدوار والمكاتب ومن يجلس أين، وفواتير الكهرباء والمياه والاتصالات لكل موقع مع مقارنة شهرية.'))}</div></div><div class="row" id="fcbt"></div></div>${a3Seg('#/premises', t, tabs)}<div id="fcb"></div>`;
+  const box = $('#fcb', page), bt = $('#fcbt', page);
+  if (t === 'plan') return a3Plan(box, bt);
+  if (t === 'bills') return a3Bills(box, bt);
+  return a3Cmp(box, bt, q);
+};
+async function a3Plan(box, bt) {
+  const [ov, brs, emps] = await Promise.all([db.rpc('fac_overview', { p_company: S.cid }), db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => []), a3Emps()]);
+  const bn = Object.fromEntries(brs.map(b => [b.id, b.name])), spaces = []; ov.sites.forEach(s => s.spaces.forEach(x => spaces.push(Object.assign({ site: s }, x))));
+  const seated = ov.sites.reduce((n, s) => n + s.spaces.reduce((m, x) => m + x.people.length, 0), 0), cap = spaces.filter(x => x.active).reduce((n, x) => n + (+x.capacity || 0), 0);
+  bt.innerHTML = `<button class="btn" id="fcs">${esc(tr('+ مبنى أو موقع'))}</button>${ov.sites.length ? `<button class="btn" id="fcp">${esc(tr('+ مكتب أو مكان'))}</button><button class="btn pri" id="fce">${esc(tr('تسكين موظف'))}</button>` : ''}<button class="btn" id="fcx">${esc(tr('تصدير وطباعة'))}</button>`;
+  box.innerHTML = `<div class="grid"><div class="card kpi"><div class="muted small">${esc(tr('المواقع'))}</div><div class="v num">${ov.sites.length}</div></div><div class="card kpi"><div class="muted small">${esc(tr('السعة'))}</div><div class="v num">${cap}</div></div>
+      <div class="card kpi"><div class="muted small">${esc(tr('الجالسون'))}</div><div class="v num">${seated}</div></div><div class="card kpi"><div class="muted small">${esc(tr('بلا مكان'))}</div><div class="v num">${ov.unseated.length}</div></div></div>
+    <div id="fcl">${ov.sites.length ? ov.sites.map(s => `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0"><span data-nt>${esc(s.name)}</span> <span class="badge">${esc(tr(A3_SITE[s.kind] || s.kind))}</span>${s.active ? '' : ` <span class="badge">${esc(tr('موقوف'))}</span>`}</h2>
+        <button type="button" class="btn sm" data-es="${s.id}">${esc(tr('تعديل'))}</button></div><div class="small muted">${[s.branch ? bn[s.branch] : tr('المنشأة كلها'), s.city, s.address, s.area ? s.area + ' m²' : ''].filter(Boolean).map(esc).join(' · ')}</div>
+      ${tbl([{ t: 'الدور', h: x => `<span class="num">${esc(x.floor || '—')}</span>` }, { t: 'المكان', h: x => `<span data-nt>${esc(x.name)}</span>${x.active ? '' : ' <span class="badge">' + esc(tr('موقوف')) + '</span>'}` }, { t: 'النوع', h: x => esc(tr(A3_SPACE[x.kind] || x.kind)) },
+        { t: 'الإشغال', h: x => `<span class="num ${x.people.length >= x.capacity ? 'bad' : ''}">${x.people.length} / ${x.capacity}</span>` }, { t: 'من يجلس فيه', h: x => x.people.map(p => `<span data-nt>${esc(p.name)}</span>`).join('، ') },
+        { t: '', h: x => `<button type="button" class="btn sm" data-ep="${x.id}">${esc(tr('تعديل'))}</button>` }], s.spaces, { empty: 'لا توجد مكاتب بعد', page: false })}</div>`).join('') : `<div class="card empty">${esc(tr('ابدأ بإضافة مبنى أو موقع، ثم أدواره ومكاتبه.'))}</div>`}
+    ${ov.unseated.length ? `<div class="card"><h2>${esc(tr('موظفون بلا مكان'))} <span class="num">(${ov.unseated.length})</span></h2><p class="small" data-nt>${ov.unseated.slice(0, 300).map(e => esc(e.name)).join('، ')}</p></div>` : ''}</div>`;
+  const siteForm = s => modal(tr(s ? 'تعديل الموقع' : 'مبنى أو موقع'), `<div class="fg">${field('الاسم', inp('name', s && s.name, 'required maxlength="120"'), 'wide')}${field('النوع', `<select name="kind">${Object.entries(A3_SITE).map(([k, v]) => opt(k, tr(v), s && s.kind)).join('')}</select>`)}
+      ${field('الفرع', `<select name="branch"><option value="">${esc(tr('المنشأة كلها'))}</option>${brs.map(b => opt(b.id, b.name, s && s.branch)).join('')}</select>`)}${field('المدينة', inp('city', s && s.city, 'maxlength="60"'))}${field('المساحة (م²)', inp('area', s && s.area, 'type="number" min="0" step="0.01"'))}
+      ${field('العنوان', inp('address', s && s.address, 'maxlength="300"'), 'wide')}${s ? field('الحالة', `<select name="active">${opt('true', tr('قائم'), String(s.active))}${opt('false', tr('موقوف'), String(s.active))}</select>`) : ''}</div>`,
+    { onOk: async f => { if (s) f.id = s.id; await db.rpc('fac_site_save', { p_company: S.cid, p: f }); toast(tr('تم الحفظ')); route(); } });
+  const spaceForm = x => modal(tr(x ? 'تعديل المكان' : 'مكتب أو مكان'), `<div class="fg">${field('الموقع', `<select name="site" required>${ov.sites.filter(s => s.active || (x && x.site.id === s.id)).map(s => opt(s.id, s.name, x && x.site.id)).join('')}</select>`, 'wide')}
+      ${field('الدور', inp('floor', x && x.floor, 'maxlength="30" placeholder="' + esc(tr('الأرضي، 1، 2…')) + '"'))}${field('اسم المكان أو رقمه', inp('name', x && x.name, 'required maxlength="80"'))}${field('النوع', `<select name="kind">${Object.entries(A3_SPACE).map(([k, v]) => opt(k, tr(v), x && x.kind)).join('')}</select>`)}
+      ${field('السعة (أشخاص)', inp('capacity', x ? x.capacity : 1, 'type="number" min="0" max="1000" required'))}${x ? field('الحالة', `<select name="active">${opt('true', tr('قائم'), String(x.active))}${opt('false', tr('موقوف'), String(x.active))}</select>`) : ''}</div>`,
+    { onOk: async f => { if (x) f.id = x.id; await db.rpc('fac_space_save', { p_company: S.cid, p: f }); toast(tr('تم الحفظ')); route(); } });
+  a3Act(bt, '#fcs', () => siteForm(null)); a3Act(bt, '#fcp', () => spaceForm(null));
+  $$('[data-es]', box).forEach(b => b.onclick = () => siteForm(ov.sites.find(s => s.id === b.dataset.es)));
+  $$('[data-ep]', box).forEach(b => b.onclick = () => spaceForm(spaces.find(s => s.id === b.dataset.ep)));
+  a3Act(bt, '#fce', () => modal(tr('تسكين موظف'), `<div class="fg">${field('الموظف', `<select name="emp" required><option value="">—</option>${emps.map(e => opt(e.id, e.full_name + (e.emp_no ? ' · ' + e.emp_no : ''))).join('')}</select>`, 'wide')}
+      ${field('المكان', `<select name="space"><option value="">${esc(tr('بلا مكان (إخلاء مكانه)'))}</option>${spaces.filter(x => x.active).map(x => opt(x.id, x.site.name + ' · ' + (x.floor ? tr('الدور') + ' ' + x.floor + ' · ' : '') + x.name + ' (' + x.people.length + '/' + x.capacity + ')')).join('')}</select>`, 'wide')}
+      ${field('من تاريخ', inp('from', today(), 'type="date" required'))}</div>`,
+    { ok: 'حفظ', onOk: async f => { await db.rpc('fac_seat_set', { p_company: S.cid, p_emp: f.emp, p_space: f.space || null, p_from: f.from }); toast(tr('تم الحفظ')); route(); } }));
+  a3Act(bt, '#fcx', () => exportMenu($('#fcl', box), 'buildings-seats', tr('المباني والمكاتب')));
+}
+async function a3Bills(box, bt) {
+  const from = String(+today().slice(0, 4) - 1) + '-01-01';
+  const [sites, rows] = await Promise.all([db.get('fac_sites', { company_id: 'eq.' + S.cid, select: 'id,name,active', order: 'name' }),
+    db.get('fac_utilities', { company_id: 'eq.' + S.cid, period: 'gte.' + from, order: 'period.desc,created_at.desc', limit: 2000 })]);
+  const sn = Object.fromEntries(sites.map(s => [s.id, s.name]));
+  bt.innerHTML = `${sites.length ? `<button class="btn pri" id="fbn">${esc(tr('+ فاتورة خدمات'))}</button>` : ''}<button class="btn" id="fbx">${esc(tr('تصدير وطباعة'))}</button>`;
+  box.innerHTML = `${sites.length ? '' : `<div class="note">${esc(tr('أضف المباني والمواقع أولا من تبويب «المباني والمكاتب».'))}</div>`}<p class="small muted">${esc(tr('سجّل هنا الاستهلاك لكل موقع وعداد. الفاتورة نفسها تُسجل في المشتريات كفاتورة مورد، واربطها هنا حتى لا تُقيد مرتين.'))}</p>
+    <div class="card" id="fbl">${tbl([{ t: 'الشهر', h: u => `<span class="num">${esc(String(u.period).slice(0, 7))}</span>` }, { t: 'الموقع', h: u => `<span data-nt>${esc(sn[u.site_id] || '')}</span>` }, { t: 'الخدمة', h: u => esc(tr(A3_UK[u.kind])) },
+      { t: 'العداد أو الحساب', h: u => `<span class="num">${esc(u.account_no || '—')}</span>` }, { t: 'الاستهلاك', r: 1, h: u => u.consumption != null ? `<span class="num">${Number(u.consumption).toLocaleString('en')} ${esc(A3_UNIT[u.unit] || '')}</span>` : '—' },
+      { t: 'المبلغ', r: 1, h: u => money(u.amount) }, { t: 'فاتورة المورد', h: u => u.bill_id ? '✓' : '' }, { t: 'الحالة', h: u => u.status === 'void' ? `<span class="badge">${esc(tr('ملغاة'))}</span>` : '' },
+      { t: '', h: u => u.status === 'ok' ? `<button type="button" class="btn sm" data-uv="${u.id}">${esc(tr('إلغاء'))}</button>` : `<span class="small muted" data-nt>${esc(u.void_reason || '')}</span>` }], rows, { empty: 'لا توجد فواتير' })}</div>`;
+  a3Act(bt, '#fbx', () => exportMenu($('#fbl', box), 'utility-bills', tr('فواتير الخدمات')));
+  a3Act(bt, '#fbn', async () => {
+    const bills = await db.get('purchase_bills', { company_id: 'eq.' + S.cid, select: 'id,no,supplier_ref,date,total', order: 'date.desc', limit: 200 }).catch(() => []);
+    modal(tr('فاتورة خدمات'), `<div class="fg">${field('الموقع', `<select name="site" required>${sites.filter(s => s.active).map(s => opt(s.id, s.name)).join('')}</select>`)}${field('الخدمة', `<select name="kind">${Object.entries(A3_UK).map(([k, v]) => opt(k, tr(v))).join('')}</select>`)}
+      ${field('رقم العداد أو الحساب', inp('account', '', 'maxlength="40" dir="ltr"'))}${field('الشهر', inp('period', today().slice(0, 7), 'type="month" required max="' + today().slice(0, 7) + '"'))}${field('المبلغ', inp('amount', '', 'type="number" min="0" step="0.01" required'))}
+      ${field('الاستهلاك', inp('consumption', '', 'type="number" min="0" step="0.001"'))}${field('الوحدة', `<select name="unit"><option value="">—</option>${Object.entries(A3_UNIT).map(([k, v]) => opt(k, v)).join('')}</select>`)}${field('تاريخ الاستحقاق', inp('due', '', 'type="date"'))}
+      ${field('فاتورة المورد في المشتريات', `<select name="bill"><option value="">—</option>${bills.map(b => opt(b.id, [b.no, b.supplier_ref, b.date, Number(b.total || 0).toLocaleString('en')].filter(Boolean).join(' · '))).join('')}</select>`, 'wide')}${field('ملاحظة', inp('note', '', 'maxlength="300"'), 'wide')}</div>`,
+      { onOk: async f => { f.period = f.period + '-01'; await db.rpc('fac_util_save', { p_company: S.cid, p: f }); toast(tr('تم الحفظ')); route(); } }); });
+  $$('[data-uv]', box).forEach(b => b.onclick = () => modal(tr('إلغاء الفاتورة'), field('السبب', inp('n', '', 'required maxlength="300"'), 'wide'), { ok: 'إلغاء', onOk: async f => { await db.rpc('fac_util_void', { p_id: b.dataset.uv, p_reason: f.n }); route(); } }));
+}
+async function a3Cmp(box, bt, q) {
+  const y = +((q && q.get('y')) || today().slice(0, 4)), pct = +((q && q.get('p')) || 20);
+  const g = ADM30.utilCompare(await db.rpc('fac_util_report', { p_company: S.cid, p_year: y }), y, pct);
+  const mn = m => LANG === 'en' ? new Date(Date.UTC(2000, m - 1, 1)).toLocaleString('en', { month: 'short' }) : String(m);
+  const sg = v => v == null ? '' : `<div class="small num ${v > 0 ? 'bad' : 'ok'}">${v > 0 ? '+' : ''}${v}%</div>`;
+  bt.innerHTML = `<button class="btn" id="fmx">${esc(tr('تصدير وطباعة'))}</button>`;
+  box.innerHTML = `<form id="fmq" class="row" style="gap:6px;margin-bottom:10px">${field('السنة', inp('y', y, 'type="number" min="2000" max="2100"'))}${field('نبّه عند زيادة (%)', inp('p', pct, 'type="number" min="1" max="500"'))}<button class="btn" style="align-self:end">${esc(tr('عرض'))}</button></form>
+    <p class="small muted">${esc(tr('تحت كل شهر: التغير عن الشهر السابق، وبالأحمر ما زاد عن الحد عن الشهر السابق أو عن الشهر نفسه في السنة الماضية. يُقارن الاستهلاك، أو المبلغ إن لم يُسجل الاستهلاك.'))}</p>
+    <div class="card" id="fml">${g.length ? `<div class="tw"><table><thead><tr><th>${esc(tr('الموقع'))}</th><th>${esc(tr('الخدمة'))}</th>${Array.from({ length: 12 }, (_, i) => `<th class="r">${esc(mn(i + 1))}</th>`).join('')}<th class="r">${esc(tr('السنة'))}</th><th class="r">${esc(tr('السنة السابقة'))}</th></tr></thead><tbody>
+      ${g.map(r => `<tr><td data-nt>${esc(r.site_name)}${r.account ? ' <span class="small muted num">' + esc(r.account) + '</span>' : ''}</td><td>${esc(tr(A3_UK[r.kind]))}${r.unit ? ' <span class="small muted">' + esc(A3_UNIT[r.unit] || '') + '</span>' : ''}</td>
+        ${r.months.map(m => `<td class="r" style="${m.spike ? 'background:rgba(185,28,28,.08)' : ''}">${m.amount == null ? '—' : `<div class="num">${m.cons != null ? Number(m.cons).toLocaleString('en') : moneyN(m.amount)}</div>${sg(m.mom)}`}</td>`).join('')}
+        <td class="r">${money(r.total)}${sg(r.yoy)}</td><td class="r">${money(r.prevTotal)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">${esc(tr('لا توجد فواتير في السنة'))}</div>`}</div>`;
+  $('#fmq', box).onsubmit = e => { e.preventDefault(); const f = formData(e.target); location.hash = '#/premises?t=cmp&y=' + f.y + '&p=' + f.p; };
+  a3Act(bt, '#fmx', () => exportMenu($('#fml', box), 'utility-compare-' + y, tr('مقارنة الاستهلاك') + ' ' + y));
+}
+
+/* ---------------- 6. fleet: requests and schedule, trip log, fines, accidents, per vehicle ---------------- */
+VIEWS['#/fleet'] = async (page, arg, q) => {
+  if (!a3Fleet()) return a3No(page);
+  const t = (q && q.get('t')) || 'req';
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الحركة والنقل'))}</h1><div class="muted small">${esc(tr('طلبات السيارات وجدول السائقين وسجل الرحلات والمخالفات المرورية والحوادث ومطالبات التأمين. السيارات نفسها في «مستندات المنشأة والسيارات».'))}</div></div><div class="row" id="flbt"></div></div>
+    ${a3Seg('#/fleet', t, [['req', 'الطلبات والجدول'], ['log', 'سجل الرحلات'], ['fines', 'المخالفات المرورية'], ['acc', 'الحوادث والتأمين'], ['sum', 'ملخص السيارات']])}<div id="flb"></div>`;
+  const box = $('#flb', page), bt = $('#flbt', page);
+  if (t === 'log') return a3Log(box, bt);
+  if (t === 'fines') return a3Fines(box, bt);
+  if (t === 'acc') return a3Acc(box, bt);
+  if (t === 'sum') return a3Sum(box, bt, q);
+  return a3Req(box, bt, q);
+};
+function a3Assign(t, sc) {
+  return modal(tr('السيارة والسائق') + ' · ' + t.no, `<p class="small">${a3T(t.depart_at)} · <span data-nt>${esc(t.from_place)} ← ${esc(t.to_place)}</span>${t.need_driver ? '' : ' · ' + esc(tr('يقود الطالب بنفسه'))}</p><div class="fg">
+      ${field('السيارة', `<select name="v" required>${sc.vehicles.map(v => opt(v.id, v.plate + (v.make ? ' · ' + v.make : '') + (v.held_by ? ' · ' + tr('في عهدة') + ' ' + v.held_by : ''), t.vehicle_id)).join('')}</select>`, 'wide')}
+      ${field('السائق', `<select name="d">${t.need_driver ? '' : `<option value="">${esc(tr('الطالب نفسه'))}</option>`}${sc.drivers.map(d => opt(d.id, d.name + ' · ' + tr('الرخصة حتى') + ' ' + d.expiry, t.driver_id)).join('')}</select>`, 'wide')}</div>
+    <p class="small muted">${esc(tr('يرفض النظام سيارة أو سائقا مشغولا في الوقت نفسه، أو سائقا رخصته لا تسري يوم الرحلة.'))}</p>`,
+    { onOk: async f => { await db.rpc('fleet_trip_assign', { p_id: t.id, p_vehicle: f.v, p_driver: f.d || null }); toast(tr('تم الحفظ')); route(); } });
+}
+async function a3Req(box, bt, q) {
+  const from = (q && q.get('d')) || today(), days = 7, to = addDays(from, days - 1);
+  const [pend, sc] = await Promise.all([db.get('fleet_trips', { company_id: 'eq.' + S.cid, status: 'in.(requested,approved)', order: 'depart_at', limit: 200 }), db.rpc('fleet_schedule', { p_company: S.cid, p_from: from, p_to: to })]);
+  const ids = [...new Set(pend.map(t => t.requested_by).filter(Boolean))], en = {}; if (ids.length) (await db.get('employees', { id: 'in.(' + ids.join(',') + ')', select: 'id,full_name' }).catch(() => [])).forEach(e => en[e.id] = e.full_name);
+  bt.innerHTML = `<button class="btn" id="flsx">${esc(tr('تصدير وطباعة'))}</button>`;
+  const dayList = Array.from({ length: days }, (_, i) => addDays(from, i));
+  const cell = (vid, d) => { const ts = sc.trips.filter(x => x.vehicle === vid && ADM30.riyadh(x.depart).slice(0, 10) <= d && ADM30.riyadh(x.end).slice(0, 10) >= d);
+    return ADM30.lanes(ts.map(x => Object.assign({ start: x.depart }, x))).map(l => `<div>${l.map(x => `<span class="badge ${A3_TRIP[x.status][1]}" title="${esc(x.purpose)}"><span class="num">${esc(ADM30.riyadh(x.depart).slice(11))}</span> <span data-nt>${esc(x.driver_name || '')}</span></span>`).join(' ')}</div>`).join(''); };
+  box.innerHTML = `<div class="card"><h2>${esc(tr('بانتظار القرار أو السيارة'))}</h2><div id="flp">${tbl([{ t: 'الرقم', h: t => `<span class="num">${esc(t.no)}</span>` }, { t: 'الطالب', h: t => `<span data-nt>${esc(en[t.requested_by] || '')}</span>` },
+      { t: 'الانطلاق', h: t => a3T(t.depart_at) }, { t: 'المسار', h: t => `<span data-nt>${esc(t.from_place)} ← ${esc(t.to_place)}</span>` }, { t: 'الغرض', h: t => `<span data-nt>${esc(t.purpose)}</span>` }, { t: 'الركاب', r: 1, h: t => `<span class="num">${t.passengers}</span>` },
+      { t: 'الحالة', h: t => admB(A3_TRIP, t.status) }, { t: '', h: t => t.status === 'requested' ? `<button type="button" class="btn sm pri" data-ok="${t.id}">${esc(tr('اعتماد'))}</button> <button type="button" class="btn sm" data-no="${t.id}">${esc(tr('رفض'))}</button>` : `<button type="button" class="btn sm pri" data-as="${t.id}">${esc(tr('السيارة والسائق'))}</button>` }], pend, { empty: 'لا توجد طلبات معلقة', page: false })}</div></div>
+    <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(tr('جدول السيارات'))}</h2><span class="row" style="gap:6px"><a class="btn sm" href="#/fleet?t=req&d=${addDays(from, -7)}">${esc(tr('السابق'))}</a><a class="btn sm" href="#/fleet?t=req&d=${addDays(from, 7)}">${esc(tr('التالي'))}</a></span></div>
+      <div class="tw" id="fls"><table><thead><tr><th>${esc(tr('السيارة'))}</th>${dayList.map(d => `<th><span class="num">${esc(d.slice(5))}</span></th>`).join('')}</tr></thead><tbody>${sc.vehicles.map(v => `<tr><td><b data-nt>${esc(v.plate)}</b>${v.held_by ? `<div class="small muted">${esc(tr('في عهدة'))} <span data-nt>${esc(v.held_by)}</span></div>` : ''}</td>${dayList.map(d => `<td>${cell(v.id, d)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${days + 1}" class="muted">${esc(tr('لا توجد سيارات نشطة'))}</td></tr>`}</tbody></table></div>
+      <p class="small muted">${esc(tr('السائقون برخصة سارية'))}: <span data-nt>${sc.drivers.map(d => esc(d.name)).join('، ') || '—'}</span></p></div>`;
+  a3Act(bt, '#flsx', () => exportMenu($('#fls', box), 'fleet-schedule', tr('جدول السيارات')));
+  $$('[data-ok]', box).forEach(b => b.onclick = () => db.rpc('fleet_trip_decide', { p_id: b.dataset.ok, p_ok: true, p_note: null }).then(() => { toast(tr('اعتُمد')); route(); }).catch(e => toast(e.message)));
+  $$('[data-no]', box).forEach(b => b.onclick = () => modal(tr('رفض الطلب'), field('السبب', inp('n', '', 'required maxlength="300"'), 'wide'), { ok: 'رفض', onOk: async f => { await db.rpc('fleet_trip_decide', { p_id: b.dataset.no, p_ok: false, p_note: f.n }); route(); } }));
+  $$('[data-as]', box).forEach(b => b.onclick = () => a3Assign(pend.find(t => t.id === b.dataset.as), sc));
+}
+async function a3Log(box, bt) {
+  const [rows, sc] = await Promise.all([db.get('fleet_trips', { company_id: 'eq.' + S.cid, status: 'in.(assigned,started,done)', order: 'depart_at.desc', limit: 1000 }), db.rpc('fleet_schedule', { p_company: S.cid, p_from: today(), p_to: today() })]);
+  const vn = Object.fromEntries(sc.vehicles.map(v => [v.id, v.plate])), dids = [...new Set(rows.map(r => r.driver_id).filter(Boolean))], dn = {};
+  if (dids.length) (await db.get('employees', { id: 'in.(' + dids.join(',') + ')', select: 'id,full_name' }).catch(() => [])).forEach(e => dn[e.id] = e.full_name);
+  bt.innerHTML = `<button class="btn pri" id="fltn">${esc(tr('+ تسجيل رحلة'))}</button><button class="btn" id="fltx">${esc(tr('تصدير وطباعة'))}</button>`;
+  box.innerHTML = `<div class="card" id="fltl">${tbl([{ t: 'الرقم', h: t => `<span class="num">${esc(t.no)}</span>` }, { t: 'الانطلاق', h: t => a3T(t.started_at || t.depart_at) }, { t: 'السيارة', h: t => `<span data-nt>${esc(vn[t.vehicle_id] || '')}</span>` },
+      { t: 'السائق', h: t => `<span data-nt>${esc(dn[t.driver_id] || '')}</span>` }, { t: 'من', h: t => `<span data-nt>${esc(t.from_place)}</span>` }, { t: 'إلى', h: t => `<span data-nt>${esc(t.to_place)}</span>` }, { t: 'الغرض', h: t => `<span data-nt>${esc(t.purpose)}</span>` },
+      { t: 'العداد', r: 1, h: t => t.start_km != null ? `<span class="num">${t.start_km}${t.end_km != null ? ' → ' + t.end_km : ''}</span>` : '—' }, { t: 'كم', r: 1, h: t => t.end_km != null ? `<span class="num">${t.end_km - t.start_km}</span>` : '' }, { t: 'الحالة', h: t => admB(A3_TRIP, t.status) },
+      { t: '', h: t => t.status === 'assigned' ? `<button type="button" class="btn sm" data-ts="${t.id}">${esc(tr('انطلاق'))}</button>` : t.status === 'started' ? `<button type="button" class="btn sm" data-te="${t.id}">${esc(tr('وصول وإنهاء'))}</button>` : '' }], rows, { empty: 'لا توجد رحلات' })}</div>`;
+  a3Act(bt, '#fltx', () => exportMenu($('#fltl', box), 'trip-log', tr('سجل الرحلات')));
+  a3Act(bt, '#fltn', () => modal(tr('تسجيل رحلة'), `<div class="fg">${field('الغرض', inp('purpose', '', 'required maxlength="300"'), 'wide')}${field('من', inp('from', '', 'required maxlength="200"'))}${field('إلى', inp('to', '', 'required maxlength="200"'))}
+      ${field('السيارة', `<select name="vehicle" required>${sc.vehicles.map(v => opt(v.id, v.plate)).join('')}</select>`)}${field('السائق', `<select name="driver" required>${sc.drivers.map(d => opt(d.id, d.name)).join('')}</select>`)}
+      ${field('وقت الانطلاق', inp('depart', a3Now().slice(0, 16), 'type="datetime-local" required'))}${field('وقت العودة', inp('return', '', 'type="datetime-local"'))}
+      ${field('العداد عند الانطلاق', inp('start_km', '', 'type="number" min="0"'))}${field('العداد عند العودة', inp('end_km', '', 'type="number" min="0"'))}</div>`,
+    { onOk: async f => { await db.rpc('fleet_trip_log', { p_company: S.cid, p: Object.assign({}, f, { depart: ADM30.fromRiyadh(f.depart), return: ADM30.fromRiyadh(f.return) }) }); toast(tr('تم الحفظ')); route(); } }));
+  $$('[data-ts]', box).forEach(b => b.onclick = () => modal(tr('انطلاق'), field('قراءة العداد عند الانطلاق', inp('km', '', 'type="number" min="0" required')), { onOk: async f => { await db.rpc('fleet_trip_start', { p_id: b.dataset.ts, p_km: +f.km }); route(); } }));
+  $$('[data-te]', box).forEach(b => b.onclick = () => modal(tr('وصول وإنهاء'), field('قراءة العداد عند العودة', inp('km', '', 'type="number" min="0" required')), { onOk: async f => { await db.rpc('fleet_trip_end', { p_id: b.dataset.te, p_km: +f.km, p_note: null }); route(); } }));
+}
+async function a3Files(kind, id) { return db.get('fleet_files', { [kind === 'fine' ? 'fine_id' : 'accident_id']: 'eq.' + id, select: 'id,file_name,size', order: 'created_at' }).catch(() => []); }
+const a3FilesHtml = (fs, st) => `<h3>${esc(tr('المرفقات'))}</h3>${fs.length ? fs.map(f => `<div class="small"><a href="#" data-ff="${f.id}">${esc(f.file_name)}</a> <span class="muted num">${Math.ceil(f.size / 1024)} KB</span></div>`).join('') : `<p class="small muted">${esc(tr('لا مرفقات'))}</p>`}
+  ${st !== 'void' ? `<div class="row" style="gap:6px;margin-top:6px"><input type="file" id="fff" accept="image/*,application/pdf" capture="environment" aria-label="${esc(tr('إرفاق صورة أو ملف'))}"><button type="button" class="btn sm" id="ffa">${esc(tr('إرفاق'))}</button></div>` : ''}`;
+function a3FilesBind(d, kind, id, again) {
+  $$('[data-ff]', d).forEach(a => a.onclick = e => { e.preventDefault(); openAttachment(a.dataset.ff, 'fleet_files'); });
+  a3Act(d, '#ffa', async () => { const fl = $('#fff', d).files[0]; if (!fl) return; if (fl.size > 5 * 1048576) throw new Error(tr('حجم الملف أكبر من 5 ميجابايت'));
+    await db.rpc('fleet_file_add', { p_kind: kind, p_ref: id, p_name: fl.name.slice(0, 150), p_mime: fl.type, p_data: await blobB64(fl) }); toast(tr('أُرفق')); again(); });
+}
+async function a3Fines(box, bt) {
+  const [rows, sc, emps] = await Promise.all([db.get('fleet_fines', { company_id: 'eq.' + S.cid, order: 'violated_at.desc', limit: 1000 }), db.rpc('fleet_schedule', { p_company: S.cid, p_from: today(), p_to: today() }), a3Emps()]);
+  const vn = Object.fromEntries(sc.vehicles.map(v => [v.id, v.plate])), en = Object.fromEntries(emps.map(e => [e.id, e.full_name]));
+  bt.innerHTML = `<button class="btn pri" id="ffn">${esc(tr('+ مخالفة'))}</button><button class="btn" id="ffx">${esc(tr('تصدير وطباعة'))}</button>`;
+  box.innerHTML = `<p class="small muted">${esc(tr('يقترح وعد من كان يقود وقت المخالفة من الرحلات ومحاضر التسليم. تحميلها على الموظف يحتاج موافقته الكتابية قبل أي خصم من راتبه (نظام العمل، المادة 92)، ثم تُقسط من الراتب عبر السلف بعد اعتماد المالية.'))}</p>
+    <div class="card" id="ffl">${tbl([{ t: 'الرقم', h: f => `<span class="num">${esc(f.no)}</span>` }, { t: 'رقم المخالفة', h: f => `<span class="num">${esc(f.violation_no || '')}</span>` }, { t: 'الوقت', h: f => a3T(f.violated_at) }, { t: 'السيارة', h: f => `<span data-nt>${esc(vn[f.vehicle_id] || '')}</span>` },
+      { t: 'المخالفة', h: f => `<span data-nt>${esc(f.kind)}</span>` }, { t: 'السائق', h: f => `<span data-nt>${esc(en[f.emp_id] || '')}</span>` }, { t: 'المبلغ', r: 1, h: f => money(f.amount) }, { t: 'الحالة', h: f => admB(A3_FINE, ADM30.fineStage(f)) }], rows, { empty: 'لا توجد مخالفات', onRow: true })}</div>`;
+  a3Act(bt, '#ffx', () => exportMenu($('#ffl', box), 'traffic-fines', tr('المخالفات المرورية')));
+  const form = f => modal(tr(f ? 'تعديل المخالفة' : 'مخالفة مرورية'), `<div class="fg">${field('السيارة', `<select name="vehicle" required>${sc.vehicles.map(v => opt(v.id, v.plate, f && f.vehicle_id)).join('')}</select>`)}${field('رقم المخالفة', inp('vno', f && f.violation_no, 'maxlength="40" dir="ltr"'))}
+      ${field('وقت المخالفة', inp('at', f ? ADM30.riyadh(f.violated_at).replace(' ', 'T') : '', 'type="datetime-local" required max="' + a3Now().slice(0, 16) + '"'))}${field('المبلغ', inp('amount', f && f.amount, 'type="number" min="0.01" step="0.01" required'))}
+      ${field('نوع المخالفة', inp('kind', f && f.kind, 'required maxlength="200"'), 'wide')}${field('المكان', inp('place', f && f.place, 'maxlength="200"'))}${field('آخر موعد للسداد', inp('due', f && f.due_date, 'type="date"'))}
+      ${field('السائق', `<select name="emp"><option value="">${esc(tr('يحدده وعد من الرحلات والتسليم'))}</option>${emps.map(e => opt(e.id, e.full_name, f && f.emp_id)).join('')}</select>`, 'wide')}</div>`,
+    { onOk: async v => { if (f) v.id = f.id; v.at = ADM30.fromRiyadh(v.at); await db.rpc('fleet_fine_save', { p_company: S.cid, p: v }); toast(tr('تم الحفظ')); route(); } });
+  a3Act(bt, '#ffn', () => form(null));
+  const open = async f => {
+    const st = ADM30.fineStage(f), fs = await a3Files('fine', f.id);
+    const d = modal(f.no + ' · ' + f.kind, `<p class="small">${a3T(f.violated_at)} · <span data-nt>${esc(vn[f.vehicle_id] || '')}</span> · ${money(f.amount)} · ${admB(A3_FINE, st)}</p>
+      <p class="small">${esc(tr('السائق'))}: <b data-nt>${esc(en[f.emp_id] || tr('غير محدد'))}</b>${f.place ? ' · <span data-nt>' + esc(f.place) + '</span>' : ''}${f.due_date ? ' · ' + esc(tr('آخر موعد للسداد')) + ' ' + fdate(f.due_date) : ''}</p>
+      ${f.decide_note ? `<p class="small">${esc(tr('القرار'))}: <span data-nt>${esc(f.decide_note)}</span> · <span data-nt>${esc(f.decided_name || '')}</span></p>` : ''}${f.emp_note ? `<p class="small">${esc(tr('رد الموظف'))}: <span data-nt>${esc(f.emp_note)}</span></p>` : ''}
+      ${f.emp_answer === 'agreed' ? `<p class="small ok">${esc(tr('وافق الموظف كتابيا في وعد'))} · ${a3T(f.emp_answer_at)} · ${esc(tr('الأقساط'))} <span class="num">${f.inst}</span></p>` : ''}${f.paid_on ? `<p class="small">${esc(tr('سُددت في'))} ${fdate(f.paid_on)}</p>` : ''}
+      ${a3FilesHtml(fs, f.status)}<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:12px">${st === 'open' ? `<button type="button" class="btn" id="ffe">${esc(tr('تعديل'))}</button><button type="button" class="btn pri" id="ffd">${esc(tr('القرار'))}</button>` : ''}
+        ${st === 'objected' ? `<button type="button" class="btn pri" id="ffc">${esc(tr('تتحملها المنشأة'))}</button>` : ''}${st === 'company' ? `<button type="button" class="btn pri" id="ffp">${esc(tr('تسجيل السداد'))}</button>` : ''}
+        ${st === 'agreed' && isHR() ? `<button type="button" class="btn pri" id="ffk">${esc(tr('تقسيط من الراتب'))}</button>` : ''}${['open', 'company', 'waiting', 'objected', 'agreed'].includes(st) ? `<button type="button" class="btn danger" id="ffv">${esc(tr('إلغاء'))}</button>` : ''}</div>`, { wide: true });
+    a3FilesBind(d, 'fine', f.id, () => open(f));
+    a3Act(d, '#ffe', () => form(f));
+    a3Act(d, '#ffd', () => modal(tr('من يتحمل المخالفة'), `<div class="fg">${field('القرار', `<select name="b"><option value="company">${esc(tr('تتحملها المنشأة'))}</option><option value="employee">${esc(tr('يتحملها الموظف (بموافقته الكتابية)'))}</option></select>`, 'wide')}${field('السبب', inp('n', '', 'required maxlength="500"'), 'wide')}</div>`,
+      { onOk: async v => { await db.rpc('fleet_fine_decide', { p_id: f.id, p_bearer: v.b, p_note: v.n }); toast(tr('تم الحفظ')); route(); } }));
+    a3Act(d, '#ffc', () => modal(tr('تتحملها المنشأة'), field('السبب', inp('n', '', 'required maxlength="500"'), 'wide'), { onOk: async v => { await db.rpc('fleet_fine_decide', { p_id: f.id, p_bearer: 'company', p_note: v.n }); route(); } }));
+    a3Act(d, '#ffp', () => modal(tr('تسجيل السداد'), `<div class="fg">${field('من', `<select name="a">${opt('1120', tr('البنك'))}${opt('1110', tr('الصندوق'))}</select>`)}${field('التاريخ', inp('d', today(), 'type="date" required max="' + today() + '"'))}</div><p class="small muted">${esc(tr('يُسجل مصروفا على السيارة ويُقيد في الدفاتر إن كانت المالية مفعلة.'))}</p>`,
+      { onOk: async v => { await db.rpc('fleet_fine_pay', { p_id: f.id, p_from: v.a, p_day: v.d }); toast(tr('تم الحفظ')); route(); } }));
+    a3Act(d, '#ffk', async () => { const r = await db.rpc('fleet_fine_deduct', { p_id: f.id }); toast(tr('أُرسل طلب السلفة للاعتماد')); route(); return r; });
+    a3Act(d, '#ffv', () => modal(tr('إلغاء المخالفة'), field('السبب', inp('n', '', 'required maxlength="300"'), 'wide'), { ok: 'إلغاء', onOk: async v => { await db.rpc('fleet_fine_void', { p_id: f.id, p_reason: v.n }); route(); } }));
+  };
+  bindRows($('#ffl', box), rows, open);
+}
+async function a3Acc(box, bt) {
+  const [rows, sc, emps] = await Promise.all([db.get('fleet_accidents', { company_id: 'eq.' + S.cid, order: 'happened_at.desc', limit: 1000 }), db.rpc('fleet_schedule', { p_company: S.cid, p_from: today(), p_to: today() }), a3Emps()]);
+  const vn = Object.fromEntries(sc.vehicles.map(v => [v.id, v.plate])), en = Object.fromEntries(emps.map(e => [e.id, e.full_name]));
+  bt.innerHTML = `<button class="btn pri" id="fan">${esc(tr('+ حادث'))}</button><button class="btn" id="fax">${esc(tr('تصدير وطباعة'))}</button>`;
+  box.innerHTML = `<p class="small muted">${esc(tr('رقم تقرير نجم أو المرور يُكتب يدويا: لا يرتبط وعد بهما. الإصلاح يفتح أمر صيانة تصحيحية للسيارة بفنيه وقطع غياره من المخزون.'))}</p>
+    <div class="card" id="fal">${tbl([{ t: 'الرقم', h: a => `<span class="num">${esc(a.no)}</span>` }, { t: 'الوقت', h: a => a3T(a.happened_at) }, { t: 'السيارة', h: a => `<span data-nt>${esc(vn[a.vehicle_id] || '')}</span>` }, { t: 'السائق', h: a => `<span data-nt>${esc(en[a.emp_id] || '')}</span>` },
+      { t: 'الخطأ', h: a => esc(tr(A3_FAULT[a.fault])) + (a.fault_pct != null ? ' <span class="num">' + a.fault_pct + '%</span>' : '') }, { t: 'التقدير', r: 1, h: a => a.damage_est != null ? money(a.damage_est) : '—' }, { t: 'المطالبة', h: a => admB(A3_CLAIM, a.claim_status) },
+      { t: 'الحالة', h: a => admB({ open: ['مفتوح', 'wait'], closed: ['مغلق', 'ok'], void: ['ملغى', ''] }, a.status) }], rows, { empty: 'لا توجد حوادث', onRow: true })}</div>`;
+  a3Act(bt, '#fax', () => exportMenu($('#fal', box), 'accidents', tr('الحوادث والتأمين')));
+  const form = a => modal(tr(a ? 'تعديل الحادث' : 'حادث'), `<div class="fg">${field('السيارة', `<select name="vehicle" required>${sc.vehicles.map(v => opt(v.id, v.plate, a && a.vehicle_id)).join('')}</select>`)}
+      ${field('وقت الحادث', inp('at', a ? ADM30.riyadh(a.happened_at).replace(' ', 'T') : '', 'type="datetime-local" required max="' + a3Now().slice(0, 16) + '"'))}${field('المكان', inp('place', a && a.place, 'maxlength="200"'))}
+      ${field('السائق', `<select name="emp"><option value="">${esc(tr('يحدده وعد من الرحلات والتسليم'))}</option>${emps.map(e => opt(e.id, e.full_name, a && a.emp_id)).join('')}</select>`)}
+      ${field('ما حدث', `<textarea name="description" rows="3" maxlength="2000" required>${esc((a && a.description) || '')}</textarea>`, 'wide')}${field('إصابات', `<select name="injuries">${opt('false', tr('لا'), String(a && a.injuries))}${opt('true', tr('نعم'), String(a && a.injuries))}</select>`)}
+      ${field('رقم تقرير نجم أو المرور', inp('report_no', a && a.report_no, 'maxlength="60" dir="ltr"'))}${field('الخطأ', `<select name="fault">${Object.entries(A3_FAULT).map(([k, v]) => opt(k, tr(v), a && a.fault)).join('')}</select>`)}
+      ${field('نسبة خطأ سائقنا (%)', inp('fault_pct', a && a.fault_pct, 'type="number" min="0" max="100"'))}${field('تقدير الضرر', inp('damage', a && a.damage_est, 'type="number" min="0" step="0.01"'))}
+      ${field('شركة التأمين', inp('insurer', a && a.insurer, 'maxlength="120"'))}${field('رقم الوثيقة', inp('policy_no', a && a.policy_no, 'maxlength="60" dir="ltr"'))}</div>`,
+    { wide: true, onOk: async v => { if (a) v.id = a.id; v.at = ADM30.fromRiyadh(v.at); v.injuries = v.injuries === 'true'; await db.rpc('fleet_acc_save', { p_company: S.cid, p: v }); toast(tr('تم الحفظ')); route(); } });
+  a3Act(bt, '#fan', () => form(null));
+  const open = async a => {
+    const fs = await a3Files('accident', a.id), op = a.status === 'open', cs = a.claim_status;
+    const d = modal(a.no + ' · ' + (vn[a.vehicle_id] || ''), `<p class="small">${a3T(a.happened_at)}${a.place ? ' · <span data-nt>' + esc(a.place) + '</span>' : ''} · ${esc(tr('السائق'))}: <b data-nt>${esc(en[a.emp_id] || tr('غير محدد'))}</b>${a.injuries ? ' · <span class="badge bad">' + esc(tr('إصابات')) + '</span>' : ''}</p>
+      <div class="card" style="white-space:pre-wrap" data-nt>${esc(a.description)}</div>
+      <p class="small">${esc(tr('رقم تقرير نجم أو المرور'))}: <span class="num">${esc(a.report_no || '—')}</span> · ${esc(tr('الخطأ'))}: ${esc(tr(A3_FAULT[a.fault]))}${a.fault_pct != null ? ' <span class="num">' + a.fault_pct + '%</span>' : ''} · ${esc(tr('تقدير الضرر'))}: ${a.damage_est != null ? money(a.damage_est) : '—'}</p>
+      <h3>${esc(tr('مطالبة التأمين'))} ${admB(A3_CLAIM, cs)}</h3><p class="small">${[a.insurer, a.policy_no && tr('الوثيقة') + ' ' + a.policy_no, a.claim_no && tr('المطالبة') + ' ' + a.claim_no].filter(Boolean).map(esc).join(' · ')}</p>
+      <p class="small">${a.claim_amount != null ? esc(tr('المطالب به')) + ' ' + money(a.claim_amount) : ''}${a.approved_amount != null ? ' · ' + esc(tr('المعتمد')) + ' ' + money(a.approved_amount) : ''}${a.deductible != null ? ' · ' + esc(tr('نسبة التحمل')) + ' ' + money(a.deductible) : ''}${a.paid_amount != null ? ' · ' + esc(tr('المستلم')) + ' ' + money(a.paid_amount) : ''}</p>
+      ${a.claim_note ? `<p class="small muted" data-nt>${esc(a.claim_note)}</p>` : ''}${a.repair_order ? `<p class="small">${esc(tr('أمر الإصلاح مفتوح في الصيانة'))} · <a href="#/breakdowns">${esc(tr('فتح'))}</a></p>` : ''}${a.close_note ? `<p class="small">${esc(tr('الإغلاق'))}: <span data-nt>${esc(a.close_note)}</span></p>` : ''}
+      ${a3FilesHtml(fs, a.status)}<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:12px">${op ? `<button type="button" class="btn" id="fae">${esc(tr('تعديل'))}</button>` : ''}
+        ${op && cs === 'none' ? `<button type="button" class="btn" id="fcf">${esc(tr('تقديم مطالبة'))}</button>` : ''}${op && cs === 'filed' ? `<button type="button" class="btn" id="fca">${esc(tr('اعتمدتها الشركة'))}</button><button type="button" class="btn" id="fcr">${esc(tr('رفضتها الشركة'))}</button>` : ''}
+        ${op && cs === 'approved' ? `<button type="button" class="btn" id="fcp2">${esc(tr('استُلم التعويض'))}</button>` : ''}${op && !a.repair_order ? `<button type="button" class="btn" id="far">${esc(tr('أمر إصلاح'))}</button>` : ''}
+        ${op ? `<button type="button" class="btn pri" id="fac">${esc(tr('إغلاق الحادث'))}</button>` : ''}${op && cs === 'none' && !a.repair_order ? `<button type="button" class="btn danger" id="fav">${esc(tr('إلغاء'))}</button>` : ''}</div>`, { wide: true });
+    a3FilesBind(d, 'accident', a.id, () => open(a));
+    const claim = (to, body) => modal(tr('مطالبة التأمين'), `<div class="fg">${body}</div>`, { onOk: async v => { await db.rpc('fleet_acc_claim', { p_id: a.id, p_to: to, p: v }); toast(tr('تم الحفظ')); route(); } });
+    a3Act(d, '#fae', () => form(a));
+    a3Act(d, '#fcf', () => claim('filed', field('رقم المطالبة', inp('claim_no', '', 'required maxlength="60" dir="ltr"')) + field('المبلغ المطالب به', inp('amount', a.damage_est || '', 'type="number" min="0.01" step="0.01" required')) + field('شركة التأمين', inp('insurer', a.insurer, 'maxlength="120"')) + field('رقم الوثيقة', inp('policy_no', a.policy_no, 'maxlength="60" dir="ltr"')) + field('ملاحظة', inp('note', '', 'maxlength="500"'), 'wide')));
+    a3Act(d, '#fca', () => claim('approved', field('المبلغ المعتمد', inp('amount', a.claim_amount, 'type="number" min="0" step="0.01" required')) + field('نسبة التحمل على المنشأة', inp('deductible', '', 'type="number" min="0" step="0.01"')) + field('ملاحظة', inp('note', '', 'maxlength="500"'), 'wide')));
+    a3Act(d, '#fcr', () => claim('rejected', field('سبب الرفض', inp('note', '', 'required maxlength="500"'), 'wide')));
+    a3Act(d, '#fcp2', () => claim('paid', field('المبلغ المستلم', inp('amount', a.approved_amount, 'type="number" min="0.01" step="0.01" required')) + field('ملاحظة', inp('note', '', 'maxlength="500"'), 'wide')));
+    a3Act(d, '#far', async () => { await db.rpc('fleet_acc_repair', { p_id: a.id }); toast(tr('فُتح أمر إصلاح في الصيانة')); route(); });
+    a3Act(d, '#fac', () => modal(tr('إغلاق الحادث'), field('ملاحظة الإغلاق', inp('n', '', 'required maxlength="500"'), 'wide'), { onOk: async v => { await db.rpc('fleet_acc_step', { p_id: a.id, p_to: 'closed', p_note: v.n }); route(); } }));
+    a3Act(d, '#fav', () => modal(tr('إلغاء'), field('السبب', inp('n', '', 'required maxlength="500"'), 'wide'), { ok: 'إلغاء', onOk: async v => { await db.rpc('fleet_acc_step', { p_id: a.id, p_to: 'void', p_note: v.n }); route(); } }));
+  };
+  bindRows($('#fal', box), rows, open);
+}
+async function a3Sum(box, bt, q) {
+  const from = (q && q.get('f')) || today().slice(0, 4) + '-01-01', to = (q && q.get('to')) || today();
+  const rows = await db.rpc('fleet_summary', { p_company: S.cid, p_from: from, p_to: to });
+  bt.innerHTML = `<button class="btn" id="fsx">${esc(tr('تصدير وطباعة'))}</button>`;
+  box.innerHTML = `<form id="fsq" class="row" style="gap:6px;margin-bottom:10px">${field('من', inp('f', from, 'type="date"'))}${field('إلى', inp('to', to, 'type="date"'))}<button class="btn" style="align-self:end">${esc(tr('عرض'))}</button></form>
+    <div class="card" id="fsl">${tbl([{ t: 'السيارة', h: v => `<b data-nt>${esc(v.plate)}</b> <span class="small muted" data-nt>${esc([v.make, v.model].filter(Boolean).join(' '))}</span>` }, { t: 'الرحلات', r: 1, h: v => `<span class="num">${v.trips}</span>` }, { t: 'الكيلومترات', r: 1, h: v => `<span class="num">${Number(v.km).toLocaleString('en')}</span>` },
+      { t: 'المخالفات', r: 1, h: v => `<span class="num">${v.fines}</span>` }, { t: 'مبلغ المخالفات', r: 1, h: v => money(v.fines_amt) }, { t: 'منها على الموظفين', r: 1, h: v => money(v.fines_emp) }, { t: 'الحوادث', r: 1, h: v => `<span class="num">${v.accidents}</span>` }, { t: 'تعويضات مستلمة', r: 1, h: v => money(v.claims_paid) }], rows, { empty: 'لا توجد سيارات' })}</div>`;
+  $('#fsq', box).onsubmit = e => { e.preventDefault(); const f = formData(e.target); location.hash = '#/fleet?t=sum&f=' + f.f + '&to=' + f.to; };
+  a3Act(bt, '#fsx', () => exportMenu($('#fsl', box), 'fleet-summary', tr('ملخص السيارات')));
+}
 
 /* ===== offline mode (0166): attendance and the till keep working when the connection drops =====
    Punches and till sales made without a connection wait on this device (localStorage, per company and user) with the
@@ -30346,6 +31031,62 @@ VIEWS['#/refer'] = lazyView('v_hrnew_a', '#/refer');
 VIEWS['#/referrals'] = lazyView('v_hrnew_a', '#/referrals');
 VIEWS['#/onbprogress'] = lazyView('v_hrnew_a', '#/onbprogress');
 VIEWS['#/perfcycle'] = lazyView('v_hrnew_a', '#/perfcycle');
+
+'use strict';
+/* ===== 0328 «غير موجودة» HR part C: the menu entries and the employee's home summary =====
+   The screens load on their first visit (hrnew_c.js: build.py LAZY_VIEWS). */
+
+// the menu (core.js calls it in the HR group, the HR delegates' group, «فريقي» and «خدماتي»)
+function hrncNav(it, who) {
+  const push = (...xs) => xs.forEach(x => { if (!it.some(y => y.h === x.h)) it.push(x); });
+  const p = k => !!(S.perms && S.perms.has(k));
+  if (who === 'emp') { if (S.emp) push({ h: '#/teammsg', t: isMgr() ? 'رسائل فريقي ومديري' : 'رسائلي مع مديري', pill: NAVC.tmsg }); return; }
+  if (who === 'mgr') { push({ h: '#/teamtoday', t: 'فريقي اليوم' }, { h: '#/myteam', t: 'فريقي كله (المباشر وغير المباشر)' }, { h: '#/teamroster', t: 'ورديات فريقي' }, { h: '#/teamdev', t: 'تدريب فريقي ومستنداته' }); return; }
+  if (who === 'del') { if (p('hr_safety') || p('hr_emp')) push({ h: '#/safety', t: 'السلامة المهنية' }, { h: '#/safetykpi', t: 'مؤشرات السلامة والتوعية' }, { h: '#/safetyinsp', t: 'جولات التفتيش على السلامة' }); return; }
+  if (!isHR()) return;
+  push({ h: '#/safetyinsp', t: 'جولات التفتيش على السلامة' });
+  // «ابدأ هنا» first in the HR group
+  const at = it.map(x => x.g).lastIndexOf('الموارد البشرية');
+  if (at >= 0 && !it.some(y => y.h === '#/hrstart')) it.splice(at + 1, 0, { h: '#/hrstart', t: 'ابدأ هنا: مهام الموارد البشرية' });
+}
+
+// the employee's own summary on the home page: last payslip, next leave, requests, papers near their end, courses, messages
+async function hrncHome(page) {
+  if (!S.emp || !page.isConnected) return;
+  const h = await db.rpc('my_home', { p_company: S.cid }).catch(() => null); if (!h || !page.isConnected) return;
+  NAVC.tmsg = +h.msgs || 0; if (NAVC.tmsg) drawNav();
+  const DOC = { iqama: 'الإقامة', national_id: 'الهوية الوطنية', passport: 'جواز السفر', work_permit: 'رخصة العمل', health: 'الشهادة الصحية', driving: 'رخصة القيادة', professional: 'الترخيص المهني', other: 'مستند' };
+  const ST = { pending: ['قيد المعالجة', 'warn'], approved: ['معتمد', 'ok'], rejected: ['مرفوض', 'bad'], cancelled: ['ملغى', ''] };
+  const li = (t, v, href, cls) => `<a class="trow" href="${href}" style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(tr(t))}</span><b class="${cls || ''}">${v}</b></a>`;
+  const rows = [];
+  if (h.slip) rows.push(li('آخر قسيمة راتب', `<span class="num">${h.slip.month}/${h.slip.year}</span> · ${money(h.slip.net)}`, '#/payslips'));
+  if (h.leave) rows.push(li('إجازتي القادمة', `<span class="num">${esc(h.leave.from)}</span> ← <span class="num">${esc(h.leave.to)}</span>`, '#/requests'));
+  if (+h.pending) rows.push(li('طلباتي قيد المعالجة', `<span class="num">${h.pending}</span>`, '#/requests'));
+  (h.docs || []).forEach(d => rows.push(li((DOC[d.t] ? tr(DOC[d.t]) : '') + (d.title ? ' · ' + d.title : '') + ' — ' + tr(d.d < today() ? 'منتهية' : 'تنتهي'), `<span class="num">${esc(d.d)}</span>`, '#/emp', d.d < today() ? 'bad' : 'warn')));
+  if (h.contract_end) rows.push(li('ينتهي عقدي', `<span class="num">${esc(h.contract_end)}</span>`, '#/emp', 'warn'));
+  if (h.probation_end) rows.push(li('تنتهي فترة التجربة', `<span class="num">${esc(h.probation_end)}</span>`, '#/emp'));
+  if (+h.courses) rows.push(li('دورات مطلوب إكمالها', `<span class="num">${h.courses}</span>`, '#/mycourses', 'warn'));
+  if (+h.talks) rows.push(li('توعيات سلامة بانتظار إقرارك', `<span class="num">${h.talks}</span>`, '#/profile', 'warn'));
+  if (+h.msgs) rows.push(li('رسائل جديدة من مديري أو فريقي', `<span class="num">${h.msgs}</span>`, '#/teammsg', 'warn'));
+  const rq = (h.requests || []).slice(0, 3).map(r => `<a class="trow" href="#/requests" style="display:flex;justify-content:space-between;gap:10px;padding:4px 0"><span class="small">${esc(tr(typeof REQ_KIND !== 'undefined' && REQ_KIND[r.kind] ? REQ_KIND[r.kind] : r.kind === 'leave' ? 'إجازة' : 'طلب'))} · <span class="num">${esc(String(r.at || '').slice(0, 10))}</span></span><span class="badge ${(ST[r.status] || ['', ''])[1]}">${esc(tr((ST[r.status] || [r.status])[0]))}</span></a>`).join('');
+  if (!rows.length && !rq) return;
+  const box = document.createElement('div'); box.className = 'card'; box.id = 'myhome';
+  box.innerHTML = `<h2 style="font-size:1rem;margin:0 0 6px">${esc(tr('ملخصي'))}</h2>${rows.join('')}${rq ? `<div class="muted small" style="margin-top:8px">${esc(tr('آخر طلباتي'))}</div>${rq}` : ''}`;
+  const old = $('#myhome', page); if (old) old.remove();
+  const grid = $('.grid', page); if (grid) grid.insertAdjacentElement('afterend', box); else page.appendChild(box);
+  msgTr(box);
+}
+
+// 0328: the safety officer (hr_safety without hr_emp) sees the staff's names, numbers and branches only, for incidents, protective equipment and talks
+async function safetyPeople() { const r = await db.rpc('safety_people', { p_company: S.cid }).catch(() => []); const m = {}; (r || []).forEach(e => m[e.id] = e); return m; }
+
+VIEWS['#/safetyinsp'] = lazyView('v_hrnew_c', '#/safetyinsp');
+VIEWS['#/myteam'] = lazyView('v_hrnew_c', '#/myteam');
+VIEWS['#/teamtoday'] = lazyView('v_hrnew_c', '#/teamtoday');
+VIEWS['#/teamroster'] = lazyView('v_hrnew_c', '#/teamroster');
+VIEWS['#/teamdev'] = lazyView('v_hrnew_c', '#/teamdev');
+VIEWS['#/teammsg'] = lazyView('v_hrnew_c', '#/teammsg');
+VIEWS['#/hrstart'] = lazyView('v_hrnew_c', '#/hrstart');
 
 'use strict';
 /* ===== fingerprint / face unlock on this device (WebAuthn platform authenticator). Waad never receives the fingerprint or the face.

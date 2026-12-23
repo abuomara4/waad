@@ -42,6 +42,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/careerpaths` | hr3.js |
 | `#/catalog` | purchx.js |
 | `#/changes` | office.js |
+| `#/channels` | salesbv.js |
 | `#/chat` | extras5.js |
 | `#/chatreview` | extras5.js |
 | `#/cheques` | financemore.js |
@@ -55,9 +56,11 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/competencies` | extras3.js |
 | `#/complaints` | cs.js |
 | `#/compliance` | compliance.js |
+| `#/consents` | salesbv.js |
 | `#/consignment` | ops.js |
 | `#/contractrev` | extras8.js |
 | `#/corr` | admin8.js |
+| `#/corrrep` | admin30.js |
 | `#/costcenters` | financeplus.js |
 | `#/costsplit` | payx.js |
 | `#/counts` | inventory.js |
@@ -95,6 +98,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/eosprov` | fingaps.js |
 | `#/eps` | finnew.js |
 | `#/estabs` | hrgap2.js |
+| `#/events` | salesbv.js |
 | `#/exec` | grc7.js |
 | `#/exit` | extras2.js |
 | `#/exitresults` | extras2.js |
@@ -108,6 +112,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/fieldjobs` | extras6.js |
 | `#/fieldmap` | salesv.js |
 | `#/fit` | fit.js |
+| `#/fleet` | admin30.js |
 | `#/flexshifts` | payx.js |
 | `#/forecast` | finsales.js |
 | `#/formeremps` | hrx.js |
@@ -135,6 +140,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/hranalytics` | hrx.js |
 | `#/hrdash` | hrplus.js |
 | `#/hrreports` | talent.js |
+| `#/hrstart` | hrnew_c.js |
 | `#/icinbox` | salesv.js |
 | `#/ideas` | renewal.js |
 | `#/idp` | hrx.js |
@@ -196,7 +202,9 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/mypetty` | financemore.js |
 | `#/myreports` | extras3.js |
 | `#/myres` | gov.js |
+| `#/myservices` | admin30.js |
 | `#/mytasks` | hrx.js |
+| `#/myteam` | hrnew_c.js |
 | `#/mytime` | projects.js |
 | `#/myvehicle` | admin8.js |
 | `#/netting` | fingaps.js |
@@ -241,10 +249,12 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/porders` | purchase.js |
 | `#/portfolio` | proj8.js |
 | `#/pos` | pos.js |
+| `#/posdisplay` | salesb.js |
 | `#/positions` | hrx.js |
 | `#/pplan` | purchx.js |
 | `#/preboard` | hrx.js |
 | `#/predict` | predict.js |
+| `#/premises` | admin30.js |
 | `#/prepaid` | finance2.js |
 | `#/pricelists` | extras.js |
 | `#/privacy` | legal.js |
@@ -262,7 +272,9 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/quotes` | sales.js |
 | `#/ratios` | extras3.js |
 | `#/rdreport` | proj8.js |
+| `#/rebates` | salesbv.js |
 | `#/receipts` | purchase.js |
+| `#/recipes` | salesbv.js |
 | `#/recruit` | talent.js |
 | `#/recruitabroad` | hrx.js |
 | `#/recurring` | portal.js |
@@ -287,6 +299,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/roster` | hrplus.js |
 | `#/rts` | purchx.js |
 | `#/safety` | extras7.js |
+| `#/safetyinsp` | hrnew_c.js |
 | `#/safetykpi` | hrgap2.js |
 | `#/safetystock` | supplynv.js |
 | `#/salaryreview` | hr3.js |
@@ -326,7 +339,12 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/tables` | restaurant.js |
 | `#/talentpool` | hrx.js |
 | `#/tax` | tax.js |
+| `#/teamdev` | hrnew_c.js |
+| `#/teammsg` | hrnew_c.js |
+| `#/teamroster` | hrnew_c.js |
+| `#/teamtoday` | hrnew_c.js |
 | `#/terms` | legal.js |
+| `#/territories` | salesbv.js |
 | `#/ticketprov` | payx.js |
 | `#/tickets` | cs.js |
 | `#/tools` | tools.js |
@@ -338,6 +356,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/treasury` | fingaps.js |
 | `#/trreq` | supplynv.js |
 | `#/users` | hr.js |
+| `#/v` | admin30.js |
 | `#/variants` | salesplus.js |
 | `#/vendorrec` | fingaps.js |
 | `#/visitors` | office.js |
@@ -355,6 +374,8 @@ Screen routes → file. Search a name here, then open only that file.
 
 ## Top-level functions by file
 
+- **admin30.js**: a3Acc, a3Act, a3Assign, a3Bills, a3Cmp, a3Emps, a3Files, a3FilesBind, a3FilesHtml, a3Fines, a3Fleet, a3Log, a3No, a3Now, a3Plan, a3Req, a3Seg, a3Sum, a3T, a3Util, adm30Notifs, corrRefsHook, letterRevoke, verifyQr, verifyToken, verifyUrl, verifyView
+- **admin30pure.js**: ADM30
 - **admin8.js**: admB, admDesk, admNav, admNavEmp, admNotifs, agSla, annShow, corrForm, corrOpen, corrPrint
 - **agreements.js**: agBadge, agCan, agForm, agLeft, agNotifs, agPeriodAmount, agT, partyFile
 - **analytics.js**: anChg, anCsv, anCsvCell, anEnd, anFlat, anFmt, anISO, anModel, anNm, anPng, anPreset, anQ, anRepSeg, anSectionHtml, anTarget, anView, anWord, dashBranches, dashGroup, dashKeys, dashSection, kpiTargetsDlg, ownerDash, yrNear
@@ -414,7 +435,9 @@ Screen routes → file. Search a name here, then open only that file.
 - **hrgap2.js**: h2Act, h2B, h2Btn, h2Checks, h2Date, h2Do, h2Emp, h2Get, h2Head, h2InfGuess, h2Kpi, h2No, h2On, h2Sel
 - **hrna.js**: attDevFlags, attDevReport, hrnaNav
 - **hrnapure.js**: HNA
+- **hrnc.js**: hrncHome, hrncNav, safetyPeople
 - **hrnew_a.js**: hnaB, hnaBar, hnaBtn, hnaExport, hnaGross, hnaHead, hnaKpi, hnaMins, hnaNo, hnaNum, hnaOn, hnaPct, hnaPlan, hnaSlip
+- **hrnew_c.js**: hncAll, hncBtn, hncHead, hncInspForm, hncInspView, hncKpi, hncLists, hncLvl, hncNm, hncNo, hncOn, hncPrint, hncSafe, hncScope, hncShrink
 - **hrpay.js**: hrlToken, hrlView, hrxIcs, hrxLink, hrxNav, payxNav
 - **hrplus.js**: addDaysU, barChart, bulkRaiseDialog, bullet, donut, kfmt, leaveStatementCard, pendingPolicies, policyForm, weekStart
 - **hrx.js**: hxActBox, hxActive, hxB, hxBonus, hxBtn, hxCal, hxDate, hxDepts, hxDo, hxEmp, hxEmpSel, hxGet, hxHead, hxKpi, hxNo, hxNum, hxOfferBox, hxOn, hxPick, hxPipBox, hxPlanBox, hxSelf, hxShare, hxTabs, hxYear
@@ -465,6 +488,9 @@ Screen routes → file. Search a name here, then open only that file.
 - **rptpure.js**: RPX
 - **sales.js**: dnView, qtyTxt, salesSheet, soBadge, soExpired, soForm, soList, soLookups, soNet, soView
 - **sales9.js**: creditApproveDlg, creditPanel, crmDupesDlg, crmImportDlg, docTpl, fxAmt, moneyP, pagedExport, posRetBind, posRetBtns, posReturnDlg, priceDec, priceStep, salesNotifs, salesSet, tablesOds, usesBind, usesCard
+- **salesb.js**: mkxPublicView, mkxToken, posxButtons, posxCast, posxGrid, posxInit, pxChan, rbHint, sxDate
+- **salesbpure.js**: SXB
+- **salesbv.js**: chExport, chForm, chImport, conIcons, evForm, evView, rbForm, rbTiers, rbView, rcpForm, sxMulti, sxNoPerm, sxPicked, sxPrintBtn, sxSave, sxSel
 - **salesplus.js**: promoFits, promoPct, rfqLinks, rfqPublicView, rfqToken, variantDialog
 - **salespure.js**: SLP
 - **salesv.js**: s9DateBar, s9DateBind, s9Dates, s9Deny, s9Kpi, s9Tabs, s9XBtn

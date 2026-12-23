@@ -2445,6 +2445,15 @@ with sync_playwright() as pw:
     r19 = sql(f"select id from payroll_runs where company_id='{cid}' and status <> 'draft' limit 1")
     if r19:
         go(o, '#/payslipmail/' + r19); o.wait_for_selector('#pslt'); ok(o.locator('#psz').count() == 1, 'payslips by mail (0319): the list with a ready message per employee')
+    # ---------- 0328 «غير موجودة» HR part C ----------
+    go(o, '#/hrstart'); o.wait_for_selector('#page h1'); ok('جهّز المنشأة' in o.inner_text('#page'), 'HR start (0328): the screens ordered by task')
+    go(o, '#/safetyinsp/lists'); o.wait_for_selector('#sln'); o.click('#sln'); o.fill('#dlg input[name=name]', 'جولة المستودع'); o.fill('#dlg textarea[name=items]', '* طفايات الحريق صالحة\nالممرات خالية'); modal_ok(o)
+    go(o, '#/safetyinsp'); o.wait_for_selector('#page a.btn.pri[href^="#/safetyinsp/new"]'); o.click('#page a.btn.pri[href^="#/safetyinsp/new"]'); o.wait_for_selector('#sif')
+    o.check('#sif input[name=r0][value=fail]'); o.fill('#sif textarea[name=n0]', 'طفاية منتهية'); o.check('#sif input[name=r1][value=ok]'); o.click('#sisave'); o.wait_for_selector('#sibody')
+    ok(sql(f"select n_fail||':'||status from safety_inspections where company_id='{cid}' order by done_at desc limit 1") == '1:open', 'safety inspection (0328): a round from the phone opens a finding for the failed item')
+    for h28 in ('#/myteam', '#/teamtoday', '#/teamdev', '#/teamroster', '#/teammsg'):
+        go(o, h28); o.wait_for_selector('#page h1, #page .note, #page .err')
+    ok(not [x for x in o.errors if 'hrnew_c' in x or 'hrnc' in x], 'HR part C (0328): the new screens open without errors')
 
     # ---------- every screen fits phones, tablets and desktops ----------
     # Every registered route at 5 widths: no sideways page scroll, and no element sticking out of the
@@ -3637,6 +3646,61 @@ with sync_playwright() as pw:
         for h9 in hs9:
             go(g9, h9); g9.wait_for_timeout(600); g9.screenshot(path=os.path.join(os.environ['SHOTS9'], 'd_' + re.sub(r'\W+', '_', h9)[:40] + '.png'), full_page=True)
     for p9 in (g9, e9, m9): p9.context.close()
+    # ===== 0330: administrative services group B — ride requests and the schedule, buildings, letter QR check, referrals =====
+    def wf30(p, js): p.wait_for_function('() => { try { return (' + js + ') } catch (e) { return false } }')
+    g30 = new_page(b); signup(g30, 'own330@waad.test'); g30.wait_for_selector('#cf input[name=owner_phone]', timeout=20000)
+    g30.fill('#cf input[name=name]', 'منشأة الخدمات 0330'); g30.fill('#cf input[name=vat]', '300000000330003'); g30.fill('#cf input[name=owner_phone]', '0500000330'); g30.fill('#cf input[name=city]', 'الرياض'); g30.select_option('#cf select[name=size_band]', '11-50'); g30.select_option('#cf select[name=industry]', 'trade'); g30.check('#cf input[name=xfer]'); g30.click('#cb'); g30.wait_for_selector('#nav', timeout=20000)
+    c30 = sql("select id from public.companies where name = 'منشأة الخدمات 0330'")
+    e30 = new_page(b); signup(e30, 'emp330@waad.test'); e30.wait_for_selector('#cf input[name=owner_phone]', timeout=20000)
+    ue30 = sql("select id from auth.users where email = 'emp330@waad.test'")
+    sqlx("insert into public.employees(company_id, emp_no, full_name, hire_date, basic, housing, transport, national_id) values ('%s','E330','سائق الخدمات 330','2023-01-01',6000,0,0,'1012345678')" % c30)
+    me30 = sql("select id from public.employees where company_id = '%s' and emp_no = 'E330'" % c30)
+    sqlx("insert into public.members(company_id, user_id, role, employee_id) values ('%s','%s','employee','%s')" % (c30, ue30, me30))
+    sqlx("insert into public.employee_documents(company_id, employee_id, doc_type, doc_no, expiry_date) values ('%s','%s','driving','DL-330', current_date + 365)" % (c30, me30))
+    sqlx("insert into public.vehicles(company_id, plate, make, odometer) values ('%s','أ ب ج 330','تويوتا',1000)" % c30)
+    for p30 in (g30, e30): p30.reload(); p30.wait_for_selector('#nav', timeout=20000)
+    ok(inmenu(g30, '#/fleet') and inmenu(g30, '#/premises') and inmenu(e30, '#/myservices'), 'admin services (0330): fleet and buildings for the desk, «خدماتي الإدارية» for the employee')
+    # the employee asks for a car; the desk approves and gives a vehicle and a driver
+    go(e30, '#/myservices'); e30.wait_for_selector('#msrq'); e30.click('#msrq'); e30.fill('#dlg input[name=purpose]', 'زيارة الأمانة 330'); e30.fill('#dlg input[name=from]', 'المكتب'); e30.fill('#dlg input[name=to]', 'الأمانة')
+    e30.fill('#dlg input[name=depart]', (datetime.datetime.utcnow() + datetime.timedelta(hours=27)).strftime('%Y-%m-%dT%H:%M')); modal_ok(e30)
+    ok(int(sql("select count(*) from public.fleet_trips where company_id = '%s' and status = 'requested' and purpose = 'زيارة الأمانة 330'" % c30)) == 1, 'fleet (0330): the employee requests a ride from «خدماتي الإدارية»')
+    go(g30, '#/fleet'); g30.wait_for_selector('[data-ok]'); g30.click('[data-ok]'); g30.wait_for_selector('[data-as]', timeout=8000); g30.click('[data-as]'); g30.wait_for_selector('#dlg select[name=v]'); modal_ok(g30)
+    ok(int(sql("select count(*) from public.fleet_trips where company_id = '%s' and status = 'assigned' and driver_id = '%s'" % (c30, me30))) == 1, 'fleet (0330): approved and given a vehicle and a licensed driver')
+    go(e30, '#/myservices'); e30.wait_for_selector('[data-ts]'); e30.click('[data-ts]'); e30.fill('#dlg input[name=km]', '1010'); modal_ok(e30)
+    e30.wait_for_selector('[data-te]'); e30.click('[data-te]'); e30.fill('#dlg input[name=km]', '1060'); modal_ok(e30)
+    ok(sql("select status || ':' || (end_km - start_km) from public.fleet_trips where company_id = '%s' and purpose = 'زيارة الأمانة 330'" % c30) == 'done:50', 'fleet (0330): the driver logs the odometer at start and end')
+    # buildings and a seat
+    go(g30, '#/premises'); g30.wait_for_selector('#fcs'); g30.click('#fcs'); g30.fill('#dlg input[name=name]', 'المبنى الرئيسي 330'); modal_ok(g30)
+    g30.wait_for_selector('#fcp'); g30.click('#fcp'); g30.fill('#dlg input[name=name]', 'مكتب 101'); g30.fill('#dlg input[name=floor]', '1'); modal_ok(g30)
+    g30.wait_for_selector('#fce'); g30.click('#fce'); g30.select_option('#dlg select[name=emp]', me30); g30.select_option('#dlg select[name=space]', index=1); modal_ok(g30)
+    ok(int(sql("select count(*) from public.fac_seats s join public.fac_spaces x on x.id = s.space_id where x.company_id = '%s' and s.employee_id = '%s' and s.to_date is null" % (c30, me30))) == 1, 'buildings (0330): an office is added and the employee seated')
+    go(e30, '#/myservices'); wf30(e30, "document.querySelector('#page').innerText.includes('مكتب 101')"); ok(True, 'buildings (0330): the employee sees his seat')
+    # the QR check of a printed letter, opened by anyone without signing in
+    sqlx("insert into public.letters(company_id, employee_id, kind, ref_no, data) values ('%s','%s','salary','HR-330-E2E', jsonb_build_object('date', current_date::text, 'company', jsonb_build_object('name', 'منشأة الخدمات 0330'), 'employee', jsonb_build_object('full_name', 'سائق الخدمات 330', 'national_id', '1012345678'), 'wage', jsonb_build_object('gross', 6000)))" % (c30, me30))
+    tk30 = sql("select verify_token from public.letters where ref_no = 'HR-330-E2E'")
+    v30 = new_page(b); v30.goto(BASE + '/waad-app.html#/v/' + tk30); wf30(v30, "document.querySelector('#vfy') && document.querySelector('#vfy').innerText.includes('سائق الخدمات 330')")
+    ok('خطاب صحيح' in v30.inner_text('#vfy') and '5678' in v30.inner_text('#vfy'), 'letter check (0330): the QR page confirms the letter without signing in')
+    lt30 = sql("select id from public.letters where ref_no = 'HR-330-E2E'")
+    go(g30, '#/letter/' + lt30); g30.wait_for_selector('#lrv'); ok(g30.locator('.a4 svg.qr').count() == 1, 'letter check (0330): the printed letter carries the QR code')
+    g30.click('#lrv'); g30.fill('#dlg input[name=n]', 'صدر بالخطأ 330'); modal_ok(g30)
+    v30.goto(BASE + '/waad-app.html#/v/' + tk30); v30.reload(); wf30(v30, "document.querySelector('#vfy') && document.querySelector('#vfy').innerText.includes('سحبت')"); ok(True, 'letter check (0330): a withdrawn letter shows as withdrawn')
+    # referral of an incoming letter to the employee, answered from «خدماتي الإدارية»
+    go(g30, '#/corr'); g30.wait_for_selector('#crin'); g30.click('#crin'); g30.fill('#dlg input[name=party]', 'أمانة الرياض'); g30.fill('#dlg input[name=subject]', 'طلب إفادة 330'); modal_ok(g30)
+    wf30(g30, "document.querySelector('#crl').innerText.includes('طلب إفادة 330')"); g30.locator('#crl tr', has_text='طلب إفادة 330').first.click(); g30.wait_for_selector('#crrfn'); g30.click('#crrfn')
+    g30.wait_for_selector('#dlg select[name=to]'); g30.select_option('#dlg select[name=to]', ue30); g30.fill('#dlg textarea[name=note]', 'للإفادة'); modal_ok(g30)
+    go(e30, '#/myservices'); e30.wait_for_selector('#msrf tr[data-row]'); e30.click('#msrf tr[data-row]'); e30.wait_for_selector('#crrfa'); e30.click('#crrfa'); e30.fill('#dlg textarea[name=r]', 'تمت الإفادة 330'); modal_ok(e30)
+    ok(int(sql("select count(*) from public.corr_refs where company_id = '%s' and status = 'answered' and reply = 'تمت الإفادة 330'" % c30)) == 1, 'referrals (0330): passed to the employee and answered by him')
+    go(g30, '#/corrrep'); g30.wait_for_selector('#crrb'); ok(g30.locator('#page .err').count() == 0, 'referrals (0330): the department report opens')
+    ok(not g30.errors and not e30.errors and not v30.errors, 'admin services (0330): no page errors ' + '; '.join(g30.errors + e30.errors + v30.errors)[:600])
+    # every new screen fits a phone
+    for p30, hs in ((g30, ['#/fleet', '#/fleet?t=log', '#/fleet?t=fines', '#/fleet?t=acc', '#/fleet?t=sum', '#/premises', '#/premises?t=bills', '#/premises?t=cmp', '#/corrrep']), (e30, ['#/myservices'])):
+        p30.set_viewport_size({'width': 390, 'height': 844}); bad30 = []
+        for h30 in hs:
+            go(p30, h30); p30.wait_for_timeout(500)
+            if not p30.evaluate("document.documentElement.scrollWidth <= innerWidth + 2") or p30.locator('#page .err').count(): bad30.append(h30)
+        ok(not bad30, 'admin services (0330): %d screens fit a phone %s' % (len(hs), bad30))
+        p30.set_viewport_size({'width': 1280, 'height': 900})
+    for p30 in (g30, e30, v30): p30.context.close()
     # ===== 0310: sales and customer service (own company, a salesperson who is also the cashier) =====
     def wf10(p, js, t=10000): p.wait_for_function('() => { try { return (' + js + ') } catch (e) { return false } }', timeout=t)
     g10 = new_page(b); signup(g10, 'own310@waad.test'); g10.wait_for_selector('#cf input[name=owner_phone]', timeout=20000)
@@ -3702,6 +3766,31 @@ with sync_playwright() as pw:
     if os.environ.get('SHOTS10'):
         for h10 in hs10:
             go(g10, h10); g10.wait_for_timeout(600); g10.screenshot(path=os.path.join(os.environ['SHOTS10'], 'd_' + re.sub(r'\W+', '_', h10)[:40] + '.png'), full_page=True)
+    # ===== 0329: sales group B — the new screens open and fit a phone; a territory from its form, a parked sale back on the till, a check-in by code =====
+    ok(all(inmenu(g10, h) for h in ['#/rebates', '#/territories', '#/channels', '#/segments', '#/events', '#/consents']), 'sales (0329): the new screens are in the menu')
+    hs29 = ['#/rebates', '#/territories', '#/channels', '#/segments', '#/events', '#/consents', '#/recipes', '#/recipes?t=use']; bad29 = []
+    for h29 in hs29:
+        go(g10, h29); g10.wait_for_timeout(600); g10.wait_for_selector('#page h1', timeout=15000)
+        if g10.locator('#page .err').count(): bad29.append(h29)
+    ok(not bad29, 'sales (0329): the screens open %s' % bad29)
+    go(g10, '#/territories'); g10.wait_for_selector('#trn'); g10.click('#trn'); g10.wait_for_selector('#dlg input[name=code]'); g10.fill('#dlg input[name=code]', 'C1'); g10.fill('#dlg input[name=name]', 'الوسطى 329'); g10.fill('#dlg input[name=cities]', 'الرياض، الخرج'); modal_ok(g10)
+    wf10(g10, "document.querySelector('#page').innerText.includes('الوسطى 329')"); ok(sql("select array_to_string(cities, ',') from public.sales_territories where company_id = '%s' and code = 'C1'" % c10) == 'الرياض,الخرج', 'territories (0329): saved from the form with its cities')
+    go(g10, '#/rebates'); g10.wait_for_selector('#rbn'); g10.click('#rbn'); g10.wait_for_selector('#dlg textarea[name=tiers]'); g10.fill('#dlg input[name=name]', 'حافز الموزعين 329'); g10.fill('#dlg textarea[name=tiers]', '1000 2\n5000 5'); modal_ok(g10)
+    wf10(g10, "document.querySelector('#page').innerText.includes('حافز الموزعين 329')"); ok(sql("select jsonb_array_length(tiers) from public.rebate_programs where company_id = '%s'" % c10) == '2', 'rebates (0329): a program with two tiers from the form')
+    go(k10, '#/pos'); k10.wait_for_selector('#pxp'); k10.wait_for_selector('#pgrid [data-i]'); k10.locator('#pgrid [data-i]').first.click(); k10.click('#pxp'); k10.wait_for_selector('#dlg input[name=l]'); k10.fill('#dlg input[name=l]', 'زبون 329'); modal_ok(k10)
+    wf10(k10, "!document.querySelector('#pcart table')"); ok(sql("select count(*) from public.pos_parked where company_id = '%s' and status = 'parked'" % c10) == '1', 'till (0329): the sale is parked and the cart emptied')
+    k10.click('#pxr'); k10.wait_for_selector('#dlg [data-pt]'); k10.click('#dlg [data-pt]'); wf10(k10, "!!document.querySelector('#pcart table')")
+    ok(sql("select status from public.pos_parked where company_id = '%s'" % c10) == 'recalled', 'till (0329): recalled to the cart from the list')
+    ev29 = sqlu(u10, "public.event_save('%s', '%s')" % (c10, json.dumps({'name': 'معرض 329', 'starts': str(ksa_today()), 'ends': str(ksa_today())})))
+    rc29 = sqlu(u10, "public.event_reg_add('%s', '%s')" % (ev29, json.dumps({'name': 'زائر 329', 'phone': '0551239876'})))
+    go(g10, '#/events/' + ev29); g10.wait_for_selector('#evc input[name=c]'); g10.fill('#evc input[name=c]', rc29.lower()); g10.click('#evc button'); wf10(g10, "document.querySelector('#evcm').innerText.includes('زائر 329')")
+    ok(sql("select status from public.mkt_event_regs where event_id = '%s'" % ev29) == 'attended', 'events (0329): checked in at the door by the registration code')
+    g10.set_viewport_size({'width': 390, 'height': 844}); bad29 = []
+    for h29 in hs29 + ['#/events/' + ev29]:
+        go(g10, h29); g10.wait_for_timeout(500)
+        if not g10.evaluate("document.documentElement.scrollWidth <= innerWidth + 2"): bad29.append(h29)
+    g10.set_viewport_size({'width': 1280, 'height': 900}); ok(not bad29, 'sales (0329): the screens fit a phone %s' % bad29)
+    ok(not g10.errors and not k10.errors, 'sales (0329): no page errors ' + '; '.join(g10.errors + k10.errors)[:600])
     for p10 in (g10, k10): p10.context.close()
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
