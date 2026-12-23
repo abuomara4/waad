@@ -2,7 +2,7 @@
 
 /* ----- 19. meeting rooms ----- */
 VIEWS['#/rooms'] = async (page, arg, q) => {
-  const day = (q && q.get('d')) || today(), mgr = has('owner', 'admin', 'hr') || can('hr_cdocs');
+  const day = (q && q.get('d')) || today(), mgr = has('owner', 'admin', 'hr') || can('hr_cdocs') || !!(S.adm24 && S.adm24.cid === S.cid && S.adm24.team);   // 0324: the services team
   const [rooms, bks0, em, priv, pend, brs] = await Promise.all([db.get('rooms', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('room_bookings', { company_id: 'eq.' + S.cid, status: 'in.(booked,pending)', starts_at: 'gte.' + day + 'T00:00:00', order: 'starts_at', limit: 300 }), employeesMap(),
     db.get('room_booking_private', { company_id: 'eq.' + S.cid }).catch(() => []), mgr ? db.get('room_bookings', { company_id: 'eq.' + S.cid, status: 'eq.pending', order: 'starts_at', limit: 200 }).catch(() => []) : [], mgr ? db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => []) : []]);
   const pt = {}; priv.forEach(x => pt[x.booking_id] = x.title);   // 0309: the real title of a private meeting, for the people in it
@@ -44,10 +44,12 @@ VIEWS['#/rooms'] = async (page, arg, q) => {
 /* ----- 20. visitor log ----- */
 const VIS_S = { expected: ['متوقع', 'wait'], in: ['داخل المنشأة', 'ok'], out: ['غادر', ''], cancelled: ['ملغى', ''] };
 VIEWS['#/visitors'] = async (page, arg, q) => {
-  const desk = has('owner', 'admin', 'hr') || (typeof hrCan === 'function' && hrCan('hr_cdocs')), v = (q && q.get('v')) || 'today', off = +((q && q.get('o')) || 0), qs9 = (q && q.get('q')) || '';
+  const desk = has('owner', 'admin', 'hr') || (typeof hrCan === 'function' && hrCan('hr_cdocs')) || !!(S.adm24 && S.adm24.cid === S.cid && S.adm24.team), v = (q && q.get('v')) || 'today', off = +((q && q.get('o')) || 0), qs9 = (q && q.get('q')) || '';
   const from = v === 'all' ? addDays(today(), -90) : addDays(today(), -1);
   // 0309: paged on the server (the list stopped at 300), each branch's desk sees its branch
-  const [pg, em, brs] = await Promise.all([db.rpc('visitor_page', { p_company: S.cid, p_from: from, p_to: today(), p_q: qs9 || null, p_offset: off }), employeesMap(), db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => [])]);
+  const [pg, em, brs, ast] = await Promise.all([db.rpc('visitor_page', { p_company: S.cid, p_from: from, p_to: today(), p_q: qs9 || null, p_offset: off }), employeesMap(), db.get('branches', { company_id: 'eq.' + S.cid, select: 'id,name' }).catch(() => []),
+    db.get('adm_settings', { company_id: 'eq.' + S.cid }).catch(() => [])]);
+  const vset = ast[0] || {}, uid = S.session && S.session.user && S.session.user.id, mineV = r => desk || r.host_id === S.emp || r.created_by === uid;   // 0324
   const rows = pg.rows, bn = {}; brs.forEach(b => bn[b.id] = b.name);
   const VK = { business: 'زيارة عمل', contractor: 'مقاول بتصريح', delivery: 'توصيل', other: 'أخرى' };
   const pick = v === 'today' ? rows.filter(r => r.status === 'in' || (r.status === 'expected' && (!r.expected_at || String(r.expected_at).slice(0, 10) <= addDays(today(), 1)))) : rows;
@@ -55,12 +57,13 @@ VIEWS['#/visitors'] = async (page, arg, q) => {
   page.innerHTML = `<div class="head"><div><h1>${esc(tr(desk ? 'سجل الزوار' : 'زواري'))}</h1><div class="muted">${esc(tr('سجّل زائرك قبل وصوله ليجده الاستقبال، ويُسجَّل وقت دخوله وخروجه. من الهوية تُحفظ آخر 4 أرقام فقط.'))}</div></div>
       <div class="row" style="gap:6px">${S.emp || desk ? `<button class="btn pri" id="vsn">+ ${esc(tr('زائر متوقع'))}</button>` : ''}${desk ? `<button class="btn" id="vsw">+ ${esc(tr('زائر حاضر الآن'))}</button>` : ''}</div></div>
     <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:12px"><div class="seg">${[['today', 'اليوم'], ['all', 'آخر 90 يوما']].map(t => `<a href="#/visitors?v=${t[0]}" class="${t[0] === v ? 'on' : ''}">${esc(tr(t[1]))}</a>`).join('')}</div>
-      <form id="vsq" class="row" style="gap:6px"><input name="q" value="${esc(qs9)}" placeholder="${esc(tr('اسم أو جهة أو بطاقة'))}" aria-label="${esc(tr('بحث'))}" style="max-width:220px"><button class="btn sm">${esc(tr('بحث'))}</button>${desk ? `<button type="button" class="btn sm" id="vsr">${esc(tr('التقرير الشهري'))}</button>` : ''}</form></div>
+      <form id="vsq" class="row" style="gap:6px"><input name="q" value="${esc(qs9)}" placeholder="${esc(tr('اسم أو جهة أو بطاقة'))}" aria-label="${esc(tr('بحث'))}" style="max-width:220px"><button class="btn sm">${esc(tr('بحث'))}</button>${desk ? `<button type="button" class="btn sm" id="vsr">${esc(tr('التقرير الشهري'))}</button><button type="button" class="btn sm" id="vsk">${esc(tr('زيارات المقاولين'))}</button><button type="button" class="btn sm pri" id="vsc">${esc(tr('قراءة رمز الدخول'))}</button>` : ''}</form></div>
     ${v === 'all' && pg.total > rows.length ? `<p class="small muted"><span class="num">${off + 1}–${off + rows.length} / ${pg.total}</span> ${off > 0 ? `<a href="#/visitors?v=all&o=${Math.max(0, off - 200)}&q=${encodeURIComponent(qs9)}">${esc(tr('السابق'))}</a>` : ''} ${off + 200 < pg.total ? `<a href="#/visitors?v=all&o=${off + 200}&q=${encodeURIComponent(qs9)}">${esc(tr('التالي'))}</a>` : ''}</p>` : ''}
     ${tbl([{ t: 'الزائر', h: r => `<b data-nt>${esc(r.name)}</b>${r.from_org ? `<div class="small muted" data-nt>${esc(r.from_org)}</div>` : ''}` }, { t: 'المضيف', h: r => esc((em[r.host_id] || {}).full_name || '—') + (r.branch_id && brs.length > 1 ? `<div class="small muted">${esc(bn[r.branch_id] || '')}</div>` : '') + (r.kind && r.kind !== 'business' ? ` <span class="badge">${esc(tr(VK[r.kind]))}</span>` : '') }, { t: 'الغرض', h: r => `<span class="small" data-nt>${esc(r.purpose || '')}</span>` },
       { t: 'الموعد', h: r => `<span class="num small">${esc(tm(r.expected_at))}</span>` }, { t: 'دخول / خروج', h: r => `<span class="num small">${esc(tm(r.checked_in_at && new Date(r.checked_in_at).toLocaleString('sv-SE')))}${r.checked_out_at ? ' ← ' + esc(tm(new Date(r.checked_out_at).toLocaleString('sv-SE'))) : ''}</span>` },
-      { t: 'الحالة', h: r => `<span class="badge ${VIS_S[r.status][1]}">${esc(tr(VIS_S[r.status][0]))}</span>${r.badge ? ` <span class="small num">#${esc(r.badge)}</span>` : ''}` },
-      { t: '', h: r => desk && r.status === 'expected' ? `<button class="btn sm pri" data-vi="${r.id}">${esc(tr('دخول'))}</button>` : desk && r.status === 'in' ? `<button class="btn sm" data-vo="${r.id}">${esc(tr('خروج'))}</button>` : r.status === 'expected' ? `<button class="btn sm" data-vx="${r.id}">${esc(tr('إلغاء'))}</button>` : '' }], pick, { empty: 'لا يوجد زوار' })}`;
+      { t: 'الحالة', h: r => `<span class="badge ${VIS_S[r.status][1]}">${esc(tr(VIS_S[r.status][0]))}</span>${r.badge ? ` <span class="small num">#${esc(r.badge)}</span>` : ''}${r.ack_at ? ` <span class="badge ok">${esc(tr('وقّع الإقرار'))}</span>` : ''}${r.kind === 'contractor' ? ` <span class="badge ${r.permit_until && r.permit_until >= today() ? (r.permit_ok_at ? 'ok' : 'wait') : 'bad'}">${esc(tr('تصريح'))} ${esc(r.permit_no || '—')}</span>${r.permit_no && !r.permit_ok_at ? ` <span class="small muted">${esc(tr('بانتظار تحقق الاستقبال'))}</span>` : ''}` : ''}` },
+      { t: '', h: r => `<span class="row" style="gap:4px;flex-wrap:wrap">${desk && r.status === 'expected' ? `<button class="btn sm pri" data-vi="${r.id}">${esc(tr('دخول'))}</button>` : desk && r.status === 'in' ? `<button class="btn sm" data-vo="${r.id}">${esc(tr('خروج'))}</button><button class="btn sm" data-vb="${r.id}">${esc(tr('بطاقة زائر'))}</button>` : r.status === 'expected' ? `<button class="btn sm" data-vx="${r.id}">${esc(tr('إلغاء'))}</button>` : ''}
+        ${r.status === 'expected' && mineV(r) ? `<button class="btn sm" data-vv="${r.id}">${esc(tr('دعوة'))}</button>` : ''}${desk && !r.ack_at && ['expected', 'in'].includes(r.status) ? `<button class="btn sm" data-va="${r.id}">${esc(tr('إقرار'))}</button>` : ''}${r.kind === 'contractor' && ['expected', 'in'].includes(r.status) && mineV(r) ? `<button class="btn sm" data-vp="${r.id}">${esc(tr('تصريح'))}</button>` : ''}${desk && r.kind === 'contractor' && r.permit_no && !r.permit_ok_at && ['expected', 'in'].includes(r.status) && (has('owner') || (r.host_id !== S.emp && r.created_by !== uid && r.permit_by !== uid)) ? `<button class="btn sm" data-vpk="${r.id}">${esc(tr('تحقق من التصريح'))}</button>` : ''}</span>` }], pick, { empty: 'لا يوجد زوار' })}`;
   const live = Object.values(em).filter(e => !e.end_date || e.end_date >= today());
   const form = walk => modal(tr(walk ? 'زائر حاضر الآن' : 'زائر متوقع'), `<div class="fg">${field('اسم الزائر', inp('n', '', 'required maxlength="120"'))}${field('الجوال', inp('p', '', 'dir="ltr" inputmode="tel"'))}${field('الجهة', inp('o', '', 'maxlength="120"'))}
       ${field('آخر 4 أرقام من الهوية', inp('i', '', 'dir="ltr" inputmode="numeric" maxlength="4" pattern="[0-9]{4}"'))}${field('الغرض', inp('u', '', 'maxlength="300"'), 'wide')}
@@ -79,7 +82,78 @@ VIEWS['#/visitors'] = async (page, arg, q) => {
   $$('[data-vi]', page).forEach(b => b.onclick = () => modal(tr('تسجيل الدخول'), field('رقم البطاقة', inp('b', '', 'maxlength="20"')), { ok: 'دخول', onOk: async f => { await db.rpc('visitor_move', { p_id: b.dataset.vi, p_to: 'in', p_badge: f.b || null }); route(); } }));
   $$('[data-vo]', page).forEach(b => b.onclick = async () => { try { await db.rpc('visitor_move', { p_id: b.dataset.vo, p_to: 'out', p_badge: null }); route(); } catch (e) { toast(e.message); } });
   $$('[data-vx]', page).forEach(b => b.onclick = async () => { try { await db.rpc('visitor_move', { p_id: b.dataset.vx, p_to: 'cancelled', p_badge: null }); route(); } catch (e) { toast(e.message); } });
+  // 0324: invitation with a pass code, the acknowledgement signed at reception, contractor permits, the badge, reading a pass
+  const byId = id => rows.find(r => r.id === id) || {};
+  $$('[data-vv]', page).forEach(b => b.onclick = async () => { try { visInvite(await db.rpc('visitor_invite', { p_id: b.dataset.vv })); } catch (e) { toast(e.message); } });
+  $$('[data-va]', page).forEach(b => b.onclick = () => visAck(byId(b.dataset.va), vset));
+  $$('[data-vp]', page).forEach(b => b.onclick = () => { const r = byId(b.dataset.vp); modal(tr('تصريح عامل المقاول') + ' · ' + r.name, `<div class="fg">${field('رقم التصريح', inp('n', r.permit_no || '', 'maxlength="60" dir="ltr"'))}${field('ساري حتى', `<input type="date" name="u" value="${esc(r.permit_until || '')}" min="${today()}">`)}${field('موقع العمل', inp('a', r.work_area || '', 'maxlength="200"'), 'wide')}</div>`,
+    { onOk: async f => { await db.rpc('visitor_permit', { p_id: r.id, p: { no: f.n, until: f.u, area: f.a } }); route(); } }); });
+  $$('[data-vpk]', page).forEach(b => b.onclick = async () => { try { await db.rpc('visitor_permit_ok', { p_id: b.dataset.vpk }); toast(tr('تُحقّق من التصريح')); route(); } catch (e) { toast(e.message); } });
+  $$('[data-vb]', page).forEach(b => b.onclick = () => visBadge(byId(b.dataset.vb), (em[byId(b.dataset.vb).host_id] || {}).full_name || ''));
+  if ($('#vsc', page)) $('#vsc', page).onclick = () => visScan();
+  if ($('#vsk', page)) $('#vsk', page).onclick = () => modal(tr('زيارات المقاولين'), `<div class="fg">${field('من', `<input type="date" name="f" value="${firstOfMonth()}">`)}${field('إلى', `<input type="date" name="t" value="${today()}">`)}</div>`, { ok: 'عرض', onOk: async f => {
+    const rs = await db.rpc('visitor_contractors', { p_company: S.cid, p_from: f.f, p_to: f.t });
+    setTimeout(() => { const d = modal(tr('زيارات المقاولين') + ' ' + f.f + ' — ' + f.t, `<div id="vkr">${tbl([{ t: 'العامل', h: x => `<b data-nt>${esc(x.name)}</b>` }, { t: 'المقاول', h: x => `<span data-nt>${esc(x.org || '')}</span>` }, { t: 'موقع العمل', h: x => `<span data-nt>${esc(x.area || '')}</span>` },
+      { t: 'التصريح', h: x => `<span class="num">${esc(x.permit || '—')}</span> ${x.until ? `<span class="small num">${esc(x.until)}</span>` : ''} <span class="badge ${x.valid ? 'ok' : 'bad'}">${esc(tr(x.valid ? 'ساري' : 'غير ساري'))}</span>` },
+      { t: 'المضيف', h: x => esc(x.host || '') }, { t: 'دخول / خروج', h: x => `<span class="num small">${esc(String(x.in || '').slice(0, 16).replace('T', ' '))} ${x.out ? '← ' + esc(String(x.out).slice(11, 16)) : ''}</span>` }, { t: 'الساعات', r: 1, h: x => `<span class="num">${x.hours ?? '—'}</span>` },
+      { t: 'الإقرار', h: x => x.acked ? '✓' : '—' }], rs, { page: false, empty: 'لا توجد زيارات مقاولين' })}</div><div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="vkx">${esc(tr('تصدير'))}</button></div>`, { wide: true });
+      $('#vkx', d).onclick = () => exportMenu($('#vkr', d), 'contractor-visits', tr('زيارات المقاولين')); }, 50); } });
 };
+// the invitation: a ready message for WhatsApp (the host's own phone opens it, nothing is sent by Waad), the pass code and its QR code
+function visInvite(v) {
+  const when = String(v.expected || '').replace('T', ' ').slice(0, 16), msg = [tr('مرحبا') + ' ' + v.name + '،', tr('يسعدنا استقبالك في') + ' ' + (v.company || '') + (when ? ' ' + tr('يوم') + ' ' + when : '') + '.',
+    v.place ? tr('المكان') + ': ' + v.place : '', v.map ? tr('الموقع على الخريطة') + ': ' + v.map : '', v.host ? tr('المضيف') + ': ' + v.host : '', tr('رمز الدخول') + ': ' + v.code + ' — ' + tr('أظهره لموظف الاستقبال.')].filter(Boolean).join('\n');
+  const d = modal(tr('دعوة الزائر') + ' · ' + v.name, `<div class="row" style="gap:16px;align-items:flex-start;flex-wrap:wrap"><div id="vqr" data-nt style="text-align:center">${QR.svg(v.code, 170)}<div class="num" dir="ltr" style="font-size:18px;letter-spacing:2px">${esc(v.code)}</div></div>
+      <div style="flex:1;min-width:220px"><textarea id="vmsg" rows="8" readonly data-nt>${esc(msg)}</textarea><div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${v.phone ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waUrl(v.phone, msg))}">${esc(tr('إرسال واتساب'))}</a>` : ''}
+        <button type="button" class="btn" id="vcp">${esc(tr('نسخ الرسالة'))}</button><button type="button" class="btn" id="vpng">${esc(tr('تنزيل رمز QR'))}</button></div>
+        <p class="small muted">${esc(tr('يُفتح واتساب من جوالك برسالة جاهزة، ولا يرسل وعد شيئا. أرفق صورة الرمز في المحادثة إن شئت؛ يكفي الرقم أيضا.'))}</p></div></div>`, {});
+  $('#vcp', d).onclick = () => { navigator.clipboard && navigator.clipboard.writeText(msg).then(() => toast(tr('نُسخت'))); };
+  $('#vpng', d).onclick = () => { const svg = $('#vqr svg', d), img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 400; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 400, 400); g.drawImage(img, 0, 0, 400, 400);
+    const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'visitor-' + v.code + '.png'; a.click(); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.outerHTML); };
+}
+// the visitor reads the company's instructions and signs on the reception screen
+function visAck(r, vset) {
+  if (!vset.visitor_terms) { toast(tr('اكتب نص تعليمات السلامة والسرية في إعدادات الخدمات الإدارية أولا')); return; }
+  const d = modal(tr('إقرار الزائر') + ' · ' + r.name, `<div class="card" data-nt style="white-space:pre-wrap;max-height:220px;overflow:auto;line-height:1.8">${esc(vset.visitor_terms)}</div>${field('اسم الزائر', inp('n', r.name, 'maxlength="120"'), 'wide')}<div id="vsig"></div>`,
+    { ok: 'حفظ الإقرار', onOk: async f => { if (pad.empty()) throw new Error(tr('التوقيع مطلوب')); await db.rpc('visitor_ack', { p_id: r.id, p_sig: pad.png(), p_name: f.n }); toast(tr('حُفظ الإقرار')); route(); } });
+  const pad = signPad($('#vsig', d));
+}
+// the badge for the reception's ordinary printer: name, company, host, date, badge number, pass code
+function visBadge(r, host) {
+  const c = S.company || {}, doc = document.createElement('div'); doc.className = 'pdoc'; doc.setAttribute('data-nt', ''); doc.dir = 'rtl';
+  doc.innerHTML = `<div style="width:86mm;height:54mm;border:0.8pt solid #142039;border-radius:3mm;padding:3mm 4mm;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;font-family:inherit">
+    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:10pt">${esc(c.name || '')}</b><span style="background:#142039;color:#fff;padding:0.6mm 3mm;border-radius:2mm;font-size:10pt">زائر · VISITOR</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:3mm"><div><div style="font-size:14pt;font-weight:700">${esc(r.name)}</div>${r.from_org ? `<div style="font-size:9pt">${esc(r.from_org)}</div>` : ''}
+      <div style="font-size:8.5pt;margin-top:1.5mm">المضيف: ${esc(host || '—')}</div><div style="font-size:8.5pt">التاريخ: <span class="num">${esc(today())}</span>${r.badge ? ` · البطاقة <span class="num">${esc(r.badge)}</span>` : ''}</div>
+      ${r.kind === 'contractor' && r.permit_no ? `<div style="font-size:8pt">تصريح <span class="num">${esc(r.permit_no)}</span>${r.work_area ? ' · ' + esc(r.work_area) : ''}</div>` : ''}</div>${r.pass_code ? QR.svg(r.pass_code, 70) : ''}</div>
+    <div style="font-size:7pt;color:#555">تُعاد البطاقة إلى الاستقبال عند المغادرة</div></div>`;
+  printWith(doc, '@page{size:A4 portrait;margin:12mm}');
+}
+// reading a pass at reception: typed, or a photo of the QR code (read on the device, nothing leaves it)
+async function visQrText(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const im = new Image(); await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('img')); im.src = url; });
+    const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h);
+    if ('BarcodeDetector' in window) { try { const r = await new BarcodeDetector({ formats: ['qr_code'] }).detect(cv); if (r[0] && r[0].rawValue) return r[0].rawValue; } catch (e) { /* ours below */ } }
+    const b = QRREAD.decode(g.getImageData(0, 0, w, h)); return b ? new TextDecoder().decode(new Uint8Array(b)) : '';
+  } finally { URL.revokeObjectURL(url); }
+}
+function visScan() {
+  const d = modal(tr('قراءة رمز الدخول'), `<div class="fg">${field('رمز الدخول', inp('c', '', 'dir="ltr" maxlength="12" autocomplete="off" style="text-transform:uppercase;letter-spacing:2px"'))}${field('أو صورة رمز QR', '<input type="file" name="img" accept="image/*" capture="environment">')}</div><button type="button" class="btn pri" id="vsl">${esc(tr('بحث'))}</button><div id="vso" style="margin-top:8px"></div>`, {});
+  const out = $('#vso', d);
+  $('#vsl', d).onclick = async () => { try { await look($('[name=c]', d).value); } catch (e) { toast(e.message); } };
+  $('[name=c]', d).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#vsl', d).click(); } };
+  async function look(code) {
+    const v = await db.rpc('visitor_by_code', { p_company: S.cid, p_code: String(code || '').trim() });
+    out.innerHTML = `<div class="card"><b data-nt>${esc(v.name)}</b>${v.org ? ` · <span data-nt>${esc(v.org)}</span>` : ''}<div class="small">${esc(tr('المضيف'))}: ${esc(v.host || '—')} · <span class="num">${esc(String(v.expected || '').replace('T', ' ').slice(0, 16))}</span></div>
+      <div class="small">${esc(tr(VIS_S[v.status][0]))}${v.acked ? ' · ' + esc(tr('وقّع الإقرار')) : ''}${v.kind === 'contractor' ? ' · ' + esc(tr('تصريح')) + ' ' + esc(v.permit_no || '—') + ' ' + esc(v.permit_until || '') + (v.permit_no && !v.permit_ok ? ' · ' + esc(tr('بانتظار تحقق الاستقبال')) : '') : ''}</div>
+      ${v.status === 'expected' ? `<div class="row" style="gap:6px;margin-top:8px">${field('رقم البطاقة', inp('bn', '', 'maxlength="20"'))}<button type="button" class="btn pri" id="vsi">${esc(tr('دخول'))}</button></div>` : ''}</div>`;
+    if ($('#vsi', out)) $('#vsi', out).onclick = async () => { try { await db.rpc('visitor_move', { p_id: v.id, p_to: 'in', p_badge: $('[name=bn]', out).value || null }); d.close(); toast(tr('سُجّل الدخول')); route(); } catch (e) { toast(e.message); } };
+  }
+  $('[name=img]', d).onchange = async e => { const fl = e.target.files[0]; if (!fl) return; try { const t = await visQrText(fl); if (!t) { toast(tr('لم يُقرأ رمز QR، اكتب الرقم')); return; } $('[name=c]', d).value = t; await look(t); } catch (er) { toast(er.message || tr('لم يُقرأ رمز QR، اكتب الرقم')); } };
+}
 
 /* ----- 22. data retention ----- */
 const RET_K = [['visitors', 'سجل الزوار'], ['room_bookings', 'حجوزات القاعات'], ['bookings', 'مواعيد العملاء'], ['csat', 'تقييمات رضا العملاء'], ['candidates', 'المتقدمون غير المقبولين'], ['candidates_idle', 'متقدمون في مرحلة مبكرة بعد إغلاق وظيفتهم'], ['mail_apps', 'سير بريد التوظيف غير الموزعة']];

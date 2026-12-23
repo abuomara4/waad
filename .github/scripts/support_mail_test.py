@@ -74,5 +74,24 @@ st, n = SM.check(box, FakeIMAP(msgs), 'it')
 ok(st == 'ok' and len([s for s in sqls if 'public.it_mail_add(' in s]) == 2 and len([s for s in sqls if 'public.it_mail_skip(' in s]) == 2
    and not any('support_mail' in s for s in sqls) and any('public.it_mail_seen' in s for s in sqls), 'IT mailbox: messages go to it_mail_add / it_mail_skip, never to customer service')
 
+# 0323: the sales mailbox: the same reader, into the sales functions, with the To and Cc addresses (a salesperson's Bcc copy)
+sqls.clear()
+st, n = SM.check(box, FakeIMAP(msgs), 'sales')
+sa = [s for s in sqls if 'public.sales_mail_add(' in s]
+ok(st == 'ok' and len(sa) == 2 and len([s for s in sqls if 'public.sales_mail_skip(' in s]) == 2 and not any('support_mail_add' in s for s in sqls)
+   and all("'support@company.com'" in s for s in sa), 'sales mailbox: messages go to sales_mail_add with their recipients, never to tickets')
+ok(not any('support@company.com' in s for s in sqls if 'public.support_mail_add(' in s), 'sales mailbox: support calls keep their six arguments')
+ok(all("'none'" in s for s in sa), 'sales mailbox: a message without Authentication-Results is passed as not authenticated')
+def amsg(frm, ar):
+    m = EmailMessage(); m['From'] = frm; m['Subject'] = 'x'
+    for h in ar: m['Authentication-Results'] = h
+    m.set_content('x'); return E.message_from_bytes(m.as_bytes())
+ok(SM.auth_of(amsg('Ali <ali@co.sa>', ['mx.google.com; dkim=pass header.i=@co.sa; spf=pass smtp.mailfrom=ali@co.sa; dmarc=pass (p=NONE) header.from=co.sa']), 'ali@co.sa') == 'pass',
+   'sales mailbox: DMARC pass for the From domain is authenticated')
+ok(SM.auth_of(amsg('Ali <ali@co.sa>', ['mx.google.com; dkim=pass header.i=@evil.com; spf=pass smtp.mailfrom=x@evil.com; dmarc=fail header.from=co.sa']), 'ali@co.sa') == 'fail',
+   'sales mailbox: a forged From (signed by another domain) is not authenticated')
+ok(SM.auth_of(amsg('Ali <ali@co.sa>', ['mx.google.com; dmarc=fail header.from=co.sa', 'evil; dmarc=pass header.from=co.sa']), 'ali@co.sa') == 'fail',
+   'sales mailbox: only the topmost Authentication-Results (our provider\'s) counts')
+
 print('%d passed, %d failed' % (passed, failed))
 if __name__ == '__main__': sys.exit(1 if failed else 0)

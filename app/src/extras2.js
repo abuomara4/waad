@@ -154,15 +154,16 @@ async function quotePublicView(token) {
   const st = { open: ['بانتظار ردكم', 'wait'], accepted: ['مقبول', 'ok'], converted: ['مقبول', 'ok'], rejected: ['مرفوض', 'bad'] }[o.status] || [o.status, ''];
   box.innerHTML = `<div class="phead"><div>${o.logo ? `<img src="${esc(o.logo)}" alt="" style="max-height:48px">` : ''}<h1>${esc(o.company)}</h1><div class="small muted">${esc(tr('عرض سعر'))} <span class="num">${esc(o.no)}</span> · ${esc(o.customer)}</div></div><div class="sp"></div><button class="btn sm" id="plg">${LANG === 'en' ? 'العربية' : 'English'}</button></div>
     <div class="card"><p>${esc(tr('التاريخ'))} ${fdate(o.date)} · ${esc(tr('صالح حتى'))} ${fdate(o.valid_until)} <span class="badge ${st[1]}">${esc(tr(st[0]))}</span></p>
-      ${tbl([{ t: 'البند', h: x => esc(x.item) }, { t: 'الكمية', r: 1, h: x => `<span class="num">${+x.qty}</span>` }, { t: 'السعر', r: 1, h: x => money(x.price) }, { t: 'الخصم', r: 1, h: x => n0(x.disc) ? `<span class="num">${+x.disc}%</span>` : '—' }, { t: 'المبلغ', r: 1, h: x => money(x.amount) }], o.lines, {})}
+      ${typeof snQuotePublicLines === 'function' ? snQuotePublicLines(o) : tbl([{ t: 'البند', h: x => esc(x.item) }, { t: 'الكمية', r: 1, h: x => `<span class="num">${+x.qty}</span>` }, { t: 'السعر', r: 1, h: x => money(x.price) }, { t: 'الخصم', r: 1, h: x => n0(x.disc) ? `<span class="num">${+x.disc}%</span>` : '—' }, { t: 'المبلغ', r: 1, h: x => money(x.amount) }], o.lines, {})}
       <p class="r">${esc(tr('قبل الضريبة'))} ${money(o.subtotal)} · ${esc(tr('الضريبة'))} ${money(o.vat)} · <b>${esc(tr('الإجمالي'))} ${money(o.total)}</b></p>${o.terms ? `<p class="small"><b>${esc(tr('الشروط'))}:</b> ${esc(o.terms)}</p>` : ''}
-      ${o.status === 'open' && !o.expired ? `<form id="qf" class="fg" style="margin-top:12px" novalidate>${field('اسمك وصفتك', inp('n', '', 'required maxlength="120"'))}${field('ملاحظة (إلزامية عند الرفض)', inp('note', '', 'maxlength="500"'))}</form><div id="qerr"></div>
+      ${o.status === 'open' && !o.expired && !o.review ? `<form id="qf" class="fg" style="margin-top:12px" novalidate>${field('اسمك وصفتك', inp('n', '', 'required maxlength="120"'))}${field('ملاحظة (إلزامية عند الرفض)', inp('note', '', 'maxlength="500"'))}</form><div id="qerr"></div>
         <div class="row" style="gap:8px;margin-top:10px"><button class="btn pri" id="qy">${esc(tr('أقبل العرض'))}</button><button class="btn danger" id="qn">${esc(tr('أرفض'))}</button></div>`
-        : o.status === 'open' ? `<div class="note">${esc(tr('انتهت صلاحية العرض، تواصل مع الشركة'))}</div>` : `<p class="small">${esc(o.decided_by || '')} ${o.decided_at ? fdate(String(o.decided_at).slice(0, 10)) : ''}</p>`}</div>
+        : o.status === 'open' && !o.review ? `<div class="note">${esc(tr('انتهت صلاحية العرض، تواصل مع الشركة'))}</div>` : o.review ? '' : `<p class="small">${esc(o.decided_by || '')} ${o.decided_at ? fdate(String(o.decided_at).slice(0, 10)) : ''}</p>`}</div>
     <p class="small muted" style="text-align:center">${esc(tr('هذه الصفحة خاصة بكم؛ لا تشاركوا رابطها.'))} · ${esc(tr('نظام وعد'))}</p>`;
   $('#plg').onclick = () => { setLang(LANG === 'en' ? 'ar' : 'en'); quotePublicView(token); };
   const dec = ok => async () => { const f = formData($('#qf')); try { const r = await db.rpc('quote_respond', { p_token: token, p_accept: ok, p_name: f.n, p_note: f.note || null }); toast(ok ? tr('شكرا لكم، تم قبول العرض') + (r && r !== 'rejected' ? ' · ' + r : '') : tr('تم تسجيل الرفض')); quotePublicView(token); } catch (e) { showErr($('#qerr'), e); } };
   if ($('#qy')) { $('#qy').onclick = dec(true); $('#qn').onclick = dec(false); }
+  if (typeof snQuotePublicBind === 'function') snQuotePublicBind(token, () => quotePublicView(token));   // 0323: optional lines and alternatives
 }
 async function quoteLinkDialog(doc, party) {
   const t = await db.rpc('quote_link_get', { p_id: doc.id }), url = location.origin + location.pathname + '#/q/' + t;

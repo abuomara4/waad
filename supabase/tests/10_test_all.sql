@@ -2196,7 +2196,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports', 'gov_portal_rsvp', 'gov_portal_note', 'gov_disc_public', 'vendor_q_view', 'vendor_q_submit', 'wb_attach', 'lead_form_view', 'lead_form_submit')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports', 'gov_portal_rsvp', 'gov_portal_note', 'gov_disc_public', 'vendor_q_view', 'vendor_q_submit', 'wb_attach', 'lead_form_view', 'lead_form_submit', 'quote_pick_public')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -16878,6 +16878,740 @@ do $$ declare f text; d text; begin
     raise exception 'not swapped';
   end loop; end $$;
 select t.ok(position('public.group_need_w(' in pg_get_functiondef('public.group_pres_set(uuid, text)'::regprocedure)) > 0, 'group accountant (0320 fix): the settings functions ask for the owner (re-run safe)');
+
+-- 0324 (administrative services «غير موجودة», part A): the services team, visitors (invitation, acknowledgement, contractor permits),
+-- mail and parcels, the manager's assistants and appointments, meeting minutes with actions, executive directives, the office dashboard
+reset role;
+insert into auth.users(id, email) values ('00000000-0000-0000-0324-000000000001', 'o24@test.sa'), ('00000000-0000-0000-0324-000000000002', 'r24@test.sa'),
+  ('00000000-0000-0000-0324-000000000003', 'e24@test.sa'), ('00000000-0000-0000-0324-000000000004', 'm24@test.sa'), ('00000000-0000-0000-0324-000000000005', 's24@test.sa'),
+  ('00000000-0000-0000-0324-000000000006', 'b24@test.sa'), ('00000000-0000-0000-0324-000000000007', 'a24@test.sa'), ('00000000-0000-0000-0324-000000000008', 'x24@test.sa') on conflict do nothing;
+\set o24 '00000000-0000-0000-0324-000000000001'
+\set r24 '00000000-0000-0000-0324-000000000002'
+\set e24 '00000000-0000-0000-0324-000000000003'
+\set m24 '00000000-0000-0000-0324-000000000004'
+\set s24 '00000000-0000-0000-0324-000000000005'
+\set b24 '00000000-0000-0000-0324-000000000006'
+\set a24 '00000000-0000-0000-0324-000000000007'
+\set x24 '00000000-0000-0000-0324-000000000008'
+select set_config('request.jwt.claim.sub', :'x24', false); set role authenticated; select public.create_company('منشأة دخيلة 0324') as cx24 \gset
+reset role; select set_config('request.jwt.claim.sub', :'o24', false); set role authenticated;
+select public.create_company('منشأة اختبار 0324', '300000000324003', '1010324000') as c24 \gset
+reset role;
+insert into public.branches(company_id, code, name) values (:'c24', 'BA', 'فرع أ 324') returning id as ba24 \gset
+insert into public.branches(company_id, code, name) values (:'c24', 'BB', 'فرع ب 324') returning id as bb24 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport, branch_id) values
+  (:'c24', '2401', 'مالك 324', true, 'm', 'الرئيس التنفيذي', '2024-01-01', 20000, 5000, 1000, :'ba24') returning id as eo24 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport, branch_id) values
+  (:'c24', '2402', 'موظف استقبال 324', true, 'm', 'استقبال', '2024-01-01', 5000, 1250, 500, :'ba24') returning id as er24 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport, branch_id) values
+  (:'c24', '2403', 'موظف 324', true, 'm', 'محاسب', '2024-01-01', 8000, 2000, 500, :'ba24') returning id as ee24 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport, branch_id) values
+  (:'c24', '2404', 'مدير إدارة 324', true, 'm', 'مدير المالية', '2024-01-01', 15000, 3750, 1000, :'ba24') returning id as em24 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport, branch_id) values
+  (:'c24', '2405', 'سكرتير 324', true, 'f', 'سكرتيرة تنفيذية', '2024-01-01', 7000, 1750, 500, :'ba24') returning id as es24 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport, branch_id) values
+  (:'c24', '2406', 'استقبال فرع ب 324', true, 'm', 'استقبال', '2024-01-01', 5000, 1250, 500, :'bb24') returning id as eb24 \gset
+insert into public.departments(company_id, name, head_id) values (:'c24', 'المالية 324', :'em24') returning id as dp24 \gset
+update public.employees set department_id = :'dp24' where id in (:'ee24', :'em24');
+update public.members set employee_id = :'eo24' where company_id = :'c24' and user_id = :'o24';
+insert into public.members(company_id, user_id, role, employee_id) values (:'c24', :'r24', 'employee', :'er24'), (:'c24', :'e24', 'employee', :'ee24'), (:'c24', :'m24', 'manager', :'em24'),
+  (:'c24', :'s24', 'employee', :'es24'), (:'c24', :'a24', 'admin', null);
+insert into public.members(company_id, user_id, role, employee_id, branches) values (:'c24', :'b24', 'employee', :'eb24', array[:'bb24']::uuid[]);
+select length('data:image/png;base64,iVBORw0KGgo=') > 0 as ok \gset
+\set sig24 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+
+-- 1. the services team: reception works the desk without any HR right; only the owner/admin names it
+select set_config('request.jwt.claim.sub', :'r24', false); set role authenticated;
+select t.err($$select public.mail_receive('$$ || :'c24' || $$', jsonb_build_object('recipient', '$$ || :'ee24' || $$'))$$, '42501|فريق', 'admin team (0324): an employee outside the team does not register mail');
+select t.err($$select public.adm_team_set('$$ || :'c24' || $$', '$$ || :'r24' || $$', true)$$, '42501|المالك', 'admin team (0324): nobody names himself to the team');
+reset role; select set_config('request.jwt.claim.sub', :'o24', false); set role authenticated;
+select public.adm_team_set(:'c24', :'r24', true); select public.adm_team_set(:'c24', :'b24', true);
+select t.ok((select count(*) = 2 from jsonb_array_elements(public.adm_team_list(:'c24')) x where (x->>'on')::boolean), 'admin team (0324): the owner names the reception staff');
+select public.adm_settings_set(:'c24', jsonb_build_object('terms', 'يلتزم الزائر بتعليمات السلامة ولا يصوّر ولا يفصح عما يطلع عليه داخل المنشأة.', 'place', 'المبنى الرئيسي - الدور الأول', 'map', 'https://maps.example/x', 'require_ack', true, 'contractor_permit', true));
+select t.err($$select public.adm_settings_set('$$ || :'c24' || $$', jsonb_build_object('map', 'http://x'))$$, 'https', 'office settings (0324): the map link is https only');
+reset role; select set_config('request.jwt.claim.sub', :'r24', false); set role authenticated;
+select t.ok(public.visitor_desk(:'c24'), 'admin team (0324): a team member is the desk');
+select t.ok((public.adm24_bell(:'c24')->>'team')::boolean, 'admin team (0324): the bell tells the client the user is on the team');
+select t.ok((select count(*) <= 1 from public.employees where company_id = :'c24'), 'admin team (0324): the desk reads no HR records (its own at most)');
+select t.ok((select count(*) = 0 from public.payroll_runs where company_id = :'c24') and not coalesce(public.has_role(:'c24', array['hr']), false), 'admin team (0324): no HR role comes with the desk');
+
+-- 2. visitors: an invitation with a pass code, the acknowledgement signed before entry, contractor permits valid on the day
+reset role; select set_config('request.jwt.claim.sub', :'e24', false); set role authenticated;
+select public.visitor_register(:'c24', jsonb_build_object('name', 'زائر الدعوة', 'phone', '0500000324', 'org', 'شركة الضيف', 'expected', (public.riyadh_today() + 1)::text || 'T10:00')) as v24 \gset
+select public.visitor_invite(:'v24') as inv24 \gset
+select t.ok((:'inv24'::jsonb->>'code') ~ '^[A-Z0-9]{10}$' and :'inv24'::jsonb->>'place' = 'المبنى الرئيسي - الدور الأول' and :'inv24'::jsonb->>'host' = 'موظف 324', 'visitors (0324): the host sends an invitation with a pass code, the place and himself as host');
+select t.ok(public.visitor_invite(:'v24')->>'code' = :'inv24'::jsonb->>'code', 'visitors (0324): the pass code is made once');
+select t.err($$select public.visitor_by_code('$$ || :'c24' || $$', 'ABC')$$, '42501|مصرح', 'visitors (0324): only the desk reads a pass');
+reset role; select set_config('request.jwt.claim.sub', :'r24', false); set role authenticated;
+select t.ok(public.visitor_by_code(:'c24', lower(:'inv24'::jsonb->>'code'))->>'name' = 'زائر الدعوة', 'visitors (0324): reception reads the pass (typed or scanned)');
+select t.err($$select public.visitor_move('$$ || :'v24' || $$', 'in', '7')$$, 'إقرار', 'visitors (0324): no entry before the acknowledgement when the company asks for it');
+select t.err($$select public.visitor_ack('$$ || :'v24' || $$', 'x', null)$$, 'التوقيع', 'visitors (0324): the acknowledgement needs the signature');
+select public.visitor_ack(:'v24', :'sig24', 'زائر الدعوة');
+select t.err($$select public.visitor_ack('$$ || :'v24' || $$', '$$ || :'sig24' || $$', null)$$, 'من قبل', 'visitors (0324): signed once');
+select public.visitor_move(:'v24', 'in', '7');
+select t.ok((select status = 'in' and ack_terms like 'يلتزم الزائر%' and ack_sig is not null from public.visitors where id = :'v24'), 'visitors (0324): the wording signed is kept with the visit');
+reset role; select set_config('request.jwt.claim.sub', :'b24', false); set role authenticated;
+select t.err($$select public.visitor_by_code('$$ || :'c24' || $$', '$$ || (:'inv24'::jsonb->>'code') || $$')$$, 'غير صحيح', 'visitors (0324): another branch''s desk does not read the pass');
+reset role; select set_config('request.jwt.claim.sub', :'e24', false); set role authenticated;
+select t.ok(public.adm_sig((select ack_sig from public.visitors where id = :'v24'))->>'png' like 'data:image/png%', 'visitors (0324): the host sees his visitor''s signed acknowledgement');
+select public.visitor_register(:'c24', jsonb_build_object('name', 'عامل المقاول', 'org', 'مقاولات الصيانة', 'kind', 'contractor', 'expected', public.riyadh_today()::text || 'T08:00')) as vc24 \gset
+select t.err($$select public.visitor_permit('$$ || :'vc24' || $$', jsonb_build_object('no', 'P-1', 'until', (public.riyadh_today() - 1)::text))$$, 'منتهٍ', 'contractors (0324): an expired permit is refused');
+reset role; select set_config('request.jwt.claim.sub', :'r24', false); set role authenticated;
+select public.visitor_ack(:'vc24', :'sig24', null);
+select t.err($$select public.visitor_move('$$ || :'vc24' || $$', 'in', null)$$, 'تصريح', 'contractors (0324): no entry without a valid permit when the company asks for it');
+select public.visitor_permit(:'vc24', jsonb_build_object('no', 'P-324', 'until', (public.riyadh_today() + 30)::text, 'area', 'غرفة الكهرباء'));
+select public.visitor_move(:'vc24', 'in', 'C1');
+select t.ok((select count(*) = 1 and bool_and((x->>'valid')::boolean) and bool_and(x->>'permit' = 'P-324') from jsonb_array_elements(public.visitor_contractors(:'c24', public.riyadh_today() - 1, public.riyadh_today() + 1)) x),
+  'contractors (0324): the report lists the worker, his permit and its validity on the day');
+reset role; select set_config('request.jwt.claim.sub', :'b24', false); set role authenticated;
+select t.ok(jsonb_array_length(public.visitor_contractors(:'c24', public.riyadh_today() - 1, public.riyadh_today() + 1)) = 0, 'contractors (0324): a branch desk sees its own branch only');
+-- review fix: a permit typed by the host counts only once the desk has checked it (never the host who asked for the worker)
+reset role; select set_config('request.jwt.claim.sub', :'e24', false); set role authenticated;
+select public.visitor_register(:'c24', jsonb_build_object('name', 'عامل مقاول ثان', 'org', 'مقاولات الصيانة', 'kind', 'contractor', 'expected', (public.riyadh_today() + 2)::text || 'T08:00')) as vd24 \gset
+select public.visitor_permit(:'vd24', jsonb_build_object('no', 'P-325', 'until', (public.riyadh_today() + 30)::text));
+select t.ok((select permit_ok_at is null and permit_by = :'e24' from public.visitors where id = :'vd24'), 'contractors (0324): a permit typed by the host waits for the desk');
+select t.err($$select public.visitor_permit_ok('$$ || :'vd24' || $$')$$, '42501|الاستقبال', 'contractors (0324): the host does not check his own contractor''s permit');
+reset role; select set_config('request.jwt.claim.sub', :'r24', false); set role authenticated;
+select public.visitor_ack(:'vd24', :'sig24', null);
+select t.err($$select public.visitor_move('$$ || :'vd24' || $$', 'in', null)$$, 'يتحقق الاستقبال', 'contractors (0324): no entry on a permit nobody else checked');
+select public.visitor_permit_ok(:'vd24');
+select t.err($$select public.visitor_permit_ok('$$ || :'vd24' || $$')$$, 'من قبل', 'contractors (0324): checked once');
+select public.visitor_move(:'vd24', 'in', 'C2');
+select t.ok((select permit_ok_by = :'r24' and status = 'in' from public.visitors where id = :'vd24'), 'contractors (0324): checked by the desk, then in');
+reset role; select set_config('request.jwt.claim.sub', :'e24', false); set role authenticated;
+select public.visitor_permit(:'vd24', jsonb_build_object('no', 'P-326', 'until', (public.riyadh_today() + 30)::text));
+select t.ok((select permit_ok_at is null from public.visitors where id = :'vd24'), 'contractors (0324): a changed permit is checked again');
+
+-- 3. mail and parcels: registered at reception, the employee told, handed over against a signature
+reset role; select set_config('request.jwt.claim.sub', :'r24', false); set role authenticated;
+select public.mail_receive(:'c24', jsonb_build_object('recipient', :'ee24', 'kind', 'parcel', 'carrier', 'سمسا', 'tracking', 'SM324', 'from', 'متجر إلكتروني')) as ml24 \gset
+select t.ok((select no like 'ML-%' and branch_id = :'ba24' from public.mail_items where id = :'ml24'), 'mail (0324): numbered, in the recipient''s branch');
+reset role; select set_config('request.jwt.claim.sub', :'b24', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.mail_items where company_id = :'c24'), 'mail (0324): another branch''s desk does not see it');
+select t.err($$select public.mail_deliver('$$ || :'ml24' || $$', '$$ || :'sig24' || $$', null)$$, '42501|فريق', 'mail (0324): nor hands it over');
+reset role; select set_config('request.jwt.claim.sub', :'e24', false); set role authenticated;
+select t.ok(jsonb_array_length(public.my_mail(:'c24')) = 1 and (public.adm24_bell(:'c24')->>'mail')::int = 1, 'mail (0324): the employee is told in the bell');
+select t.err($$select public.mail_deliver('$$ || :'ml24' || $$', '$$ || :'sig24' || $$', null)$$, '42501|فريق', 'mail (0324): the employee does not mark his own parcel handed over');
+reset role; select set_config('request.jwt.claim.sub', :'r24', false); set role authenticated;
+select t.err($$select public.mail_deliver('$$ || :'ml24' || $$', '', null)$$, 'توقيع', 'mail (0324): handed over against the receiver''s signature');
+select public.mail_deliver(:'ml24', :'sig24', null);
+select t.ok((select status = 'delivered' and picked_by = 'موظف 324' and sig_id is not null from public.mail_items where id = :'ml24'), 'mail (0324): delivered, with who took it');
+select t.err($$select public.mail_step('$$ || :'ml24' || $$', 'void', 'خطأ')$$, 'من قبل', 'mail (0324): a delivered item stays delivered');
+reset role;
+select t.ok(not exists(select 1 from public.audit_log where entity = 'adm_sigs') and exists(select 1 from public.audit_log where entity = 'mail_items' and entity_id = :'ml24'), 'mail (0324): in the change log, signatures kept out of it');
+insert into public.push_subscriptions(user_id, endpoint, p256dh, auth) values (:'e24', 'https://push.example/324', 'k', 'a');
+update public.mail_items set status = 'waiting' where id = :'ml24';
+select t.ok(exists(select 1 from public.adm24_push_due() where user_id = :'e24' and key = 'mail:' || :'ml24'), 'mail (0324): a phone alert goes to the employee');
+update public.mail_items set status = 'delivered' where id = :'ml24';
+
+-- 4. assistants and the manager's appointments
+select set_config('request.jwt.claim.sub', :'e24', false); set role authenticated;
+select t.err($$select public.assistant_set('$$ || :'c24' || $$', '$$ || :'em24' || $$', '$$ || :'e24' || $$', true)$$, '42501|المدير', 'appointments (0324): nobody names himself the manager''s assistant');
+reset role; select set_config('request.jwt.claim.sub', :'m24', false); set role authenticated;
+select public.assistant_set(:'c24', :'em24', :'s24', true);
+select t.err($$select public.assistant_set('$$ || :'c24' || $$', '$$ || :'em24' || $$', '$$ || :'m24' || $$', true)$$, 'نفسه', 'appointments (0324): a manager is not his own assistant');
+reset role; select set_config('request.jwt.claim.sub', :'o24', false); set role authenticated;
+select public.assistant_set(:'c24', :'eo24', :'s24', true);
+reset role; select set_config('request.jwt.claim.sub', :'e24', false); set role authenticated;
+select t.ok((select bool_or((x->>'id')::uuid = :'em24' and (x->>'assisted')::boolean) from jsonb_array_elements(public.appt_managers(:'c24')) x), 'appointments (0324): the manager is listed for meeting requests');
+select public.appt_request(:'c24', :'em24', jsonb_build_object('from', (public.riyadh_today() + 2)::text || 'T09:00', 'title', 'مناقشة الميزانية', 'minutes', 30)) as ap24 \gset
+select t.ok((select count(*) = 1 from public.exec_appts where company_id = :'c24'), 'appointments (0324): the employee sees his own request only');
+select t.err($$select public.appt_decide('$$ || :'ap24' || $$', true, null, null)$$, '42501|المدير', 'appointments (0324): the requester does not confirm his request');
+reset role; select set_config('request.jwt.claim.sub', :'s24', false); set role authenticated;
+select public.appt_save(:'c24', :'em24', jsonb_build_object('from', (public.riyadh_today() + 2)::text || 'T09:15', 'to', (public.riyadh_today() + 2)::text || 'T10:00', 'title', 'اجتماع مع البنك', 'with', 'البنك'));
+select t.err($$select public.appt_decide('$$ || :'ap24' || $$', true, null, null)$$, 'يتعارض', 'appointments (0324): a request is not confirmed over a confirmed appointment');
+select public.appt_decide(:'ap24', true, 'نقل إلى العاشرة', ((public.riyadh_today() + 2)::text || 'T10:00')::timestamp);
+select t.ok((select status = 'confirmed' and to_char(starts_at, 'HH24:MI') = '10:00' and decided_by = :'s24' from public.exec_appts where id = :'ap24'), 'appointments (0324): the assistant confirms it at another time');
+select public.appt_request(:'c24', :'em24', jsonb_build_object('from', (public.riyadh_today() + 3)::text || 'T09:00', 'title', 'طلب من المساعد')) as ap24s \gset
+select t.err($$select public.appt_decide('$$ || :'ap24s' || $$', true, null, null)$$, 'قدّمه', 'appointments (0324): an assistant does not confirm his own request');
+reset role; select set_config('request.jwt.claim.sub', :'m24', false); set role authenticated;
+select public.appt_decide(:'ap24s', false, 'أعتذر، أقترح الأسبوع القادم', null);
+select t.ok((select count(*) = 3 from public.exec_appts where manager_emp = :'em24'), 'appointments (0324): the manager sees his whole diary');
+reset role; select set_config('request.jwt.claim.sub', :'r24', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.exec_appts where company_id = :'c24') and jsonb_array_length(public.appt_busy(:'c24', :'em24', public.riyadh_today(), public.riyadh_today() + 7)) = 2,
+  'appointments (0324): others see busy times only, never the diary');
+
+-- 5. minutes of a management meeting: written by the secretary, approved by the chair, actions followed
+reset role; select set_config('request.jwt.claim.sub', :'s24', false); set role authenticated;
+select public.mtg_save(:'c24', jsonb_build_object('title', 'اجتماع الإدارة الأسبوعي', 'held_at', public.riyadh_today()::text || 'T09:00', 'chair', :'em24', 'department', :'dp24',
+  'attendees', jsonb_build_array(:'em24', :'ee24'), 'body', 'نوقشت التدفقات النقدية للربع القادم.', 'decisions', 'تحديث التوقعات.',
+  'actions', jsonb_build_array(jsonb_build_object('title', 'تحديث توقعات التدفق النقدي', 'owner', :'ee24')))) as mt24 \gset
+select t.err($$select public.mtg_finalize('$$ || :'mt24' || $$')$$, '42501|رئيس', 'minutes (0324): the secretary does not approve the minutes');
+select public.mtg_save(:'c24', jsonb_build_object('title', 'اجتماع داخلي', 'held_at', public.riyadh_today()::text || 'T11:00', 'chair', :'es24', 'body', 'نوقش جدول الأسبوع.', 'decisions', 'لا قرارات.')) as mt24s \gset
+select t.err($$select public.mtg_finalize('$$ || :'mt24s' || $$')$$, '42501|كتبه', 'minutes (0324): the writer never approves, even named as chair');
+reset role; select set_config('request.jwt.claim.sub', :'m24', false); set role authenticated;
+select t.err($$select public.mtg_finalize('$$ || :'mt24' || $$')$$, 'مسؤول وموعد', 'minutes (0324): every action has an owner and a date');
+select public.mtg_save(:'c24', jsonb_build_object('id', :'mt24', 'title', 'اجتماع الإدارة الأسبوعي', 'held_at', public.riyadh_today()::text || 'T09:00', 'chair', :'em24', 'department', :'dp24',
+  'attendees', jsonb_build_array(:'em24', :'ee24'), 'body', 'نوقشت التدفقات النقدية للربع القادم.', 'decisions', 'تحديث التوقعات.',
+  'actions', jsonb_build_array(jsonb_build_object('id', (select id from public.mtg_actions where minute_id = :'mt24' and status = 'open'), 'title', 'تحديث توقعات التدفق النقدي', 'owner', :'ee24', 'due', (public.riyadh_today() + 7)::text),
+    jsonb_build_object('title', 'مراجعة العقود', 'owner', :'ee24', 'due', (public.riyadh_today() + 3)::text))));
+select t.ok((select count(*) = 2 from public.mtg_actions where minute_id = :'mt24' and status = 'open') and (select count(*) = 0 from public.mtg_actions where minute_id = :'mt24' and status = 'cancelled'), 'minutes (0324): a draft''s actions are changed in place');
+select public.mtg_finalize(:'mt24') as mtn24 \gset
+select t.ok(:'mtn24' like 'MOM-%' and (select sha is not null and status = 'final' from public.mtg_minutes where id = :'mt24'), 'minutes (0324): approved by the chair, numbered and sealed');
+select t.err($$select public.mtg_save('$$ || :'c24' || $$', jsonb_build_object('id', '$$ || :'mt24' || $$', 'title', 'x y', 'held_at', '2026-01-01T09:00'))$$, 'لا يُعدّل', 'minutes (0324): approved minutes are not changed');
+reset role; select set_config('request.jwt.claim.sub', :'e24', false); set role authenticated;
+select t.ok(jsonb_array_length(public.my_mtg_actions(:'c24')) = 2 and (public.adm24_bell(:'c24')->>'acts')::int = 2, 'minutes (0324): the owner gets his actions');
+select public.mtg_action_step((select id from public.mtg_actions where minute_id = :'mt24' and title = 'مراجعة العقود'), 'done', 'روجعت العقود الثلاثة');
+select t.err($$select public.mtg_action_step('$$ || (select id from public.mtg_actions where title = 'تحديث توقعات التدفق النقدي' limit 1) || $$', 'open', 'ليس بعد')$$, '42501|رئيس', 'minutes (0324): only the chair or the writer reopens an action');
+reset role; select set_config('request.jwt.claim.sub', :'r24', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.mtg_minutes where company_id = :'c24'), 'minutes (0324): who did not attend does not read them');
+reset role; select set_config('request.jwt.claim.sub', :'o24', false); set role authenticated;
+select t.ok((select count(*) = 1 from public.mtg_minutes where company_id = :'c24'), 'minutes (0324): top management reads approved minutes');
+
+-- 6. executive directives
+reset role; select set_config('request.jwt.claim.sub', :'e24', false); set role authenticated;
+select t.err($$select public.dir_issue('$$ || :'c24' || $$', jsonb_build_object('to_dept', '$$ || :'dp24' || $$', 'subject', 'x y', 'due', (public.riyadh_today() + 3)::text))$$, '42501|الإدارة العليا', 'directives (0324): an employee does not issue directives');
+reset role; select set_config('request.jwt.claim.sub', :'s24', false); set role authenticated;
+select public.dir_issue(:'c24', jsonb_build_object('issuer', :'eo24', 'to_dept', :'dp24', 'subject', 'إعداد تقرير المصروفات', 'body', 'خلال أسبوع', 'due', (public.riyadh_today() + 5)::text, 'minute', :'mt24')) as dr24 \gset
+select t.ok((select no like 'DIR-%' and issuer_emp = :'eo24' and written_by = :'s24' from public.exec_directives where id = :'dr24'), 'directives (0324): the assistant writes it for the chief executive');
+reset role; select set_config('request.jwt.claim.sub', :'e24', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.exec_directives where company_id = :'c24'), 'directives (0324): a directive to a department reaches its head, not every employee');
+reset role; select set_config('request.jwt.claim.sub', :'m24', false); set role authenticated;
+select t.ok((public.adm24_bell(:'c24')->>'dirs')::int = 1, 'directives (0324): the department head is told');
+select public.dir_act(:'dr24', 'accept', null, null);
+select public.dir_act(:'dr24', 'done', 'أُعدّ التقرير وأُرسل', null);
+select t.err($$select public.dir_act('$$ || :'dr24' || $$', 'close', null, null)$$, '42501|مُصدره', 'directives (0324): who did it does not close it');
+reset role; select set_config('request.jwt.claim.sub', :'s24', false); set role authenticated;
+select public.dir_act(:'dr24', 'return', 'ينقص تحليل الانحراف', null);
+reset role; select set_config('request.jwt.claim.sub', :'m24', false); set role authenticated;
+select public.dir_act(:'dr24', 'done', 'أُضيف تحليل الانحراف', null);
+reset role; select set_config('request.jwt.claim.sub', :'o24', false); set role authenticated;
+select public.dir_act(:'dr24', 'close', null, null);
+select t.ok((select status = 'closed' and closed_by = :'o24' from public.exec_directives where id = :'dr24') and (select count(*) = 6 from public.exec_directive_log where directive_id = :'dr24'), 'directives (0324): returned once, closed by the issuer, every step logged');
+-- the issuer who heads the department himself never closes what he reported done while another admin can
+reset role; update public.departments set head_id = :'eo24' where id = :'dp24';
+select set_config('request.jwt.claim.sub', :'o24', false); set role authenticated;
+select public.dir_issue(:'c24', jsonb_build_object('to_dept', :'dp24', 'subject', 'مراجعة السياسة', 'due', (public.riyadh_today() + 2)::text)) as dr24b \gset
+select public.dir_act(:'dr24b', 'done', 'روجعت', null);
+select t.err($$select public.dir_act('$$ || :'dr24b' || $$', 'close', null, null)$$, 'أفاد بإنجازه', 'directives (0324): no self-closing while another admin can close');
+reset role; update public.departments set head_id = :'em24' where id = :'dp24';
+select set_config('request.jwt.claim.sub', :'o24', false); set role authenticated;
+select public.dir_issue(:'c24', jsonb_build_object('to_emp', :'ee24', 'subject', 'تسوية حساب المورد', 'due', public.riyadh_today()::text)) as dr24c \gset
+reset role; update public.exec_directives set due_on = public.riyadh_today() - 2 where id = :'dr24c';
+
+-- an owner without an employee file issues in his own name and closes it
+reset role; update public.members set employee_id = null where company_id = :'c24' and user_id = :'a24';
+select set_config('request.jwt.claim.sub', :'a24', false); set role authenticated;
+select public.dir_issue(:'c24', jsonb_build_object('to_emp', :'ee24', 'subject', 'تجهيز قاعة الاجتماعات', 'due', (public.riyadh_today() + 1)::text)) as dr24d \gset
+reset role; select set_config('request.jwt.claim.sub', :'e24', false); set role authenticated;
+select public.dir_act(:'dr24d', 'done', 'جُهّزت', null);
+reset role; select set_config('request.jwt.claim.sub', :'a24', false); set role authenticated;
+select t.ok((public.adm24_bell(:'c24')->>'to_close')::int >= 1, 'directives (0324): the admin is told what waits for closing');
+select public.dir_act(:'dr24d', 'close', null, null);
+select t.ok((select status = 'closed' and issuer_emp is null from public.exec_directives where id = :'dr24d'), 'directives (0324): an admin without an employee file issues and closes in his own name');
+reset role;
+
+-- 7. the office dashboard
+select set_config('request.jwt.claim.sub', :'e24', false); set role authenticated;
+select t.err($$select public.mgr_office('$$ || :'c24' || $$', 3)$$, '42501|الإدارة العليا', 'office dashboard (0324): not for employees');
+select t.ok((select count(*) = 1 from public.exec_directives where company_id = :'c24' and status in ('open','accepted')) and (public.adm24_bell(:'c24')->>'dirs_late')::int = 1, 'directives (0324): the person directed sees his late directive');
+reset role; select set_config('request.jwt.claim.sub', :'s24', false); set role authenticated;
+select public.mgr_office(:'c24', 3) as mo24 \gset
+select t.ok((select (x->>'dirs_late')::int = 1 from jsonb_array_elements(:'mo24'::jsonb->'rows') x where x->>'dept' = :'dp24') and jsonb_array_length(:'mo24'::jsonb->'late_dirs') = 1,
+  'office dashboard (0324): the chief executive''s assistant sees late directives per department');
+reset role; select set_config('request.jwt.claim.sub', :'o24', false); set role authenticated;
+select t.ok(jsonb_typeof(public.mgr_office(:'c24', 3)->'rows') = 'array', 'office dashboard (0324): the owner opens it');
+
+-- 8. outsiders and the permission tests
+reset role; select sig_id as sg24 from public.mail_items where id = :'ml24' \gset
+select set_config('request.jwt.claim.sub', :'x24', false); set role authenticated;
+select t.ok((select count(*) from public.mail_items where company_id = :'c24') + (select count(*) from public.exec_directives where company_id = :'c24') + (select count(*) from public.mtg_minutes where company_id = :'c24')
+  + (select count(*) from public.exec_appts where company_id = :'c24') + (select count(*) from public.adm_team where company_id = :'c24') + (select count(*) from public.exec_assistants where company_id = :'c24') = 0,
+  'security (0324): another company reads none of it');
+select t.err($$select public.adm_sig('$$ || :'sg24' || $$')$$, '42501|مصرح', 'security (0324): nor a signature');
+reset role;
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('adm_member','visitor_desk','adm_team_set','adm_team_list','adm_settings_set','visitor_mine','visitor_invite',
+    'visitor_by_code','visitor_ack','visitor_permit','visitor_move','visitor_contractors','adm_sig','mail_desk_ok','mail_receive','mail_deliver','mail_step','assistant_set','appt_managers','assistant_list',
+    'appt_keeper','appt_save','appt_request','appt_decide','appt_step','appt_busy','mtg_save','mtg_finalize','mtg_void','mtg_action_step','dir_issuer_ok','dir_receiver','dir_issue','dir_act','mgr_office')
+  and pg_get_functiondef(p.oid) ~ '(not|or|and) \(?public\.(fin_can|has_role|branch_ok|is_member|visitor_desk|adm_member|appt_keeper|dir_receiver|dir_issuer_ok|chat_is_exec)\('), 'permissions (0324): no NULL-able permission test');
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('visitor_mine','mail_desk_ok','appt_keeper','appt_clash','dir_issuer_ok','dir_side','dir_receiver','adm24_push_due')
+  and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0324): the inner steps are closed');
+reset role;
+
+-- ===== 0323: sales «غير موجودة» group A (contacts, customer groups, lead scoring/assignment, sales mailbox, quote revisions, optional lines, configurator, backorders, price rules) =====
+reset role; select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users(id, email) select ('00000000-0000-0000-0323-0000000000' || lpad(g::text, 2, '0'))::uuid, 's323-' || g || '@test' from generate_series(1, 9) g;
+\set o23 '00000000-0000-0000-0323-000000000001'
+\set s23 '00000000-0000-0000-0323-000000000002'
+\set f23 '00000000-0000-0000-0323-000000000003'
+\set r23 '00000000-0000-0000-0323-000000000004'
+\set b23 '00000000-0000-0000-0323-000000000005'
+\set x23 '00000000-0000-0000-0323-000000000006'
+select set_config('request.jwt.claim.sub', :'x23', false); set role authenticated; select public.create_company('منشأة دخيلة 0323') as cx23 \gset
+reset role; select set_config('request.jwt.claim.sub', :'o23', false); set role authenticated;
+select public.create_company('منشأة اختبار 0323', '300000000323003', '1010323000') as c23 \gset
+reset role;
+insert into public.branches(company_id, code, name) values (:'c23', 'BA', 'فرع أ 323') returning id as ba23 \gset
+insert into public.branches(company_id, code, name) values (:'c23', 'BB', 'فرع ب 323') returning id as bb23 \gset
+insert into public.members(company_id, user_id, role) values (:'c23', :'s23', 'accountant'), (:'c23', :'f23', 'finance'), (:'c23', :'r23', 'accountant');
+insert into public.members(company_id, user_id, role, branches) values (:'c23', :'b23', 'accountant', array[:'bb23']::uuid[]);
+insert into public.member_perms(company_id, user_id, perm) select :'c23', u::uuid, p from (values (:'s23','sales'), (:'r23','sales'), (:'b23','sales'), (:'f23','sales')) v(u, p);
+insert into public.warehouses(company_id, code, name, is_default, branch_id) values (:'c23', 'W1', 'المركزي 323', true, :'ba23') returning id as w23 \gset
+insert into public.parties(company_id, kind, name, email, city) values (:'c23', 'customer', 'الشركة الأم 323', 'head@cust323.sa', 'الرياض') returning id as ch23 \gset
+insert into public.parties(company_id, kind, name, city) values (:'c23', 'customer', 'فرع العميل 323', 'جدة') returning id as cb23 \gset
+insert into public.parties(company_id, kind, name) values (:'c23', 'customer', 'عميل منفرد 323') returning id as cs23 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c23', 'P1', 'مضخة 323', 'stock', 'حبة', 100) returning id as ip23 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c23', 'P2', 'مضخة بديلة 323', 'stock', 'حبة', 120) returning id as ia23 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c23', 'SV', 'تركيب 323', 'service', 'خدمة', 50) returning id as is23 \gset
+insert into public.stock_moves(company_id, item_id, warehouse_id, date, qty, value, source, note) values (:'c23', :'ip23', :'w23', public.riyadh_today() - 30, 4, 240, 'adjust', 'رصيد أول'),
+  (:'c23', :'ia23', :'w23', public.riyadh_today() - 30, 50, 4000, 'adjust', 'رصيد أول');
+
+-- 1. contacts
+select set_config('request.jwt.claim.sub', :'s23', false); set role authenticated;
+select public.party_contact_save(:'ch23', jsonb_build_object('name', 'مدير المشتريات', 'role', 'purchasing', 'email', 'Buyer@Cust323.sa', 'gets_quotes', true, 'is_primary', true)) as pc23 \gset
+select public.party_contact_save(:'ch23', jsonb_build_object('name', 'المحاسب', 'role', 'finance', 'email', 'ap@cust323.sa', 'gets_invoices', true, 'is_primary', true));
+select t.ok((select count(*) = 2 and count(*) filter (where is_primary) = 1 and bool_or(email = 'buyer@cust323.sa') from public.party_contacts where party_id = :'ch23'), 'contacts (0323): several per customer, one primary, e-mail kept in lower case');
+select t.err($$select public.party_contact_save('$$ || :'ch23' || $$', '{"name":"x"}')$$, 'اسم', 'contacts (0323): a name of two letters at least');
+reset role; select set_config('request.jwt.claim.sub', :'x23', false); set role authenticated;
+select t.err($$select public.party_contact_save('$$ || :'ch23' || $$', '{"name":"دخيل"}')$$, '42501|مصرح', 'contacts (0323): an outsider adds nothing');
+select t.ok((select count(*) = 0 from public.party_contacts where party_id = :'ch23'), 'contacts (0323): an outsider reads nothing');
+
+-- 2. customer groups: the parent and its branch share one limit
+reset role; select set_config('request.jwt.claim.sub', :'s23', false); set role authenticated;
+select t.err($$select public.customer_group_set('$$ || :'cb23' || $$', '$$ || :'ch23' || $$', null)$$, '42501|المالك', 'groups (0323): a salesperson does not group customers');
+select t.err($$update public.parties set parent_id = '$$ || :'ch23' || $$' where id = '$$ || :'cb23' || $$'$$, '42501|المالك', 'groups (0323): nor by editing the card');
+reset role; select set_config('request.jwt.claim.sub', :'f23', false); set role authenticated;
+select public.customer_group_set(:'cb23', :'ch23', null);
+select public.customer_group_set(:'ch23', null, 1000);
+select t.err($$select public.customer_group_set('$$ || :'cs23' || $$', '$$ || :'cb23' || $$', null)$$, 'رأس المجموعة', 'groups (0323): one level only (a branch is not a parent)');
+select public.sales_settings_set(:'c23', '{"credit_at":"order"}');
+reset role; select set_config('request.jwt.claim.sub', :'s23', false); set role authenticated;
+select public.sales_doc_save(:'c23', jsonb_build_object('kind', 'order', 'party', :'ch23', 'lines', jsonb_build_array(jsonb_build_object('item', :'is23', 'qty', 14, 'price', 50, 'vat', 15)))) as so23h \gset
+select t.ok((select (public.credit_status(:'c23', :'cb23')->>'limit')::numeric = 195 and (public.credit_status(:'c23', :'cb23')->'group'->>'exposure')::numeric = 805), 'groups (0323): the branch may use the group limit less the parent''s exposure');
+select t.err($$select public.sales_doc_save('$$ || :'c23' || $$', jsonb_build_object('kind', 'order', 'party', '$$ || :'cb23' || $$', 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'is23' || $$', 'qty', 6, 'price', 50, 'vat', 15))))$$,
+  'حد الائتمان', 'groups (0323): an order of the branch past the group limit stops');
+select public.sales_doc_save(:'c23', jsonb_build_object('kind', 'order', 'party', :'cb23', 'lines', jsonb_build_array(jsonb_build_object('item', :'is23', 'qty', 3, 'price', 50, 'vat', 15))));
+select t.ok(true, 'groups (0323): within the group limit it passes');
+reset role; select set_config('request.jwt.claim.sub', :'b23', false); set role authenticated;
+select t.err($$select public.customer_groups('$$ || :'c23' || $$')$$, 'كل الفروع', 'groups (0323): the group report needs every branch');
+reset role; select set_config('request.jwt.claim.sub', :'f23', false); set role authenticated;
+select t.ok((select jsonb_array_length(g->'members') = 2 and (g->>'limit')::numeric = 1000 from jsonb_array_elements(public.customer_groups(:'c23')) g), 'groups (0323): the report lists the group with its two members');
+select public.sales_settings_set(:'c23', '{"credit_at":"invoice"}');
+
+-- 3. lead scoring and assignment in turn
+reset role; select set_config('request.jwt.claim.sub', :'s23', false); set role authenticated;
+select t.err($$select public.crm_rules_set('$$ || :'c23' || $$', '{"assign_mode":"round"}')$$, '42501|المالك', 'leads (0323): a salesperson does not set the rules');
+reset role; select set_config('request.jwt.claim.sub', :'o23', false); set role authenticated;
+select t.err($$select public.crm_rules_set('$$ || :'c23' || $$', jsonb_build_object('assign_mode', 'round', 'reps', jsonb_build_array('$$ || :'x23' || $$')))$$, 'ليس في المنشأة', 'leads (0323): only the company''s people receive leads');
+select public.crm_rules_set(:'c23', jsonb_build_object('assign_mode', 'round', 'reps', jsonb_build_array(:'s23', :'r23'),
+  'score_rules', jsonb_build_array(jsonb_build_object('f', 'source', 'v', 'website', 'pts', 20), jsonb_build_object('f', 'has_email', 'pts', 10), jsonb_build_object('f', 'value_min', 'v', '50000', 'pts', 30))));
+insert into public.crm_leads(company_id, title, prospect, source, email, value, owner_id) values (:'c23', 'توريد مضخات', 'جهة أولى', 'website', 'lead1@x.sa', 60000, null) returning id as ld23a \gset
+insert into public.crm_leads(company_id, title, prospect, source, owner_id) values (:'c23', 'صيانة سنوية', 'جهة ثانية', 'call', null) returning id as ld23b \gset
+insert into public.crm_leads(company_id, title, prospect, source) values (:'c23', 'فرصتي', 'جهة ثالثة', 'call') returning id as ld23c \gset
+select t.ok((select score = 60 and owner_id = :'s23' and assigned_how = 'round' from public.crm_leads where id = :'ld23a') and (select coalesce(score, 0) = 0 and owner_id = :'r23' from public.crm_leads where id = :'ld23b')
+  and (select owner_id = :'o23' and assigned_how is null from public.crm_leads where id = :'ld23c'), 'leads (0323): scored by the rules, unowned leads given in turn, an owner''s own lead kept');
+select t.ok(public.crm_rescore(:'c23') >= 3, 'leads (0323): rescoring the open leads');
+
+-- 4. the sales mailbox: a customer's mail on its record, a salesperson's Bcc on the recipient's, the rest in the inbox
+select t.err($$select public.sales_mailbox_set('$$ || :'c23' || $$', 'sales@co.sa', 'outlook.office365.com', null, 'abcd')$$, 'مايكروسوفت', 'sales mail (0323): Microsoft mailboxes are refused as for support');
+select public.sales_mailbox_set(:'c23', 'sales@co323.sa', 'imap.co323.sa', null, 'app pass');
+reset role;
+select t.ok((select count(*) = 1 from public.sales_mailboxes_due() where company_id = :'c23'), 'sales mail (0323): the job sees the mailbox');
+select t.ok(public.sales_mail_add(:'c23', '<m1@c>', 'مدير المشتريات', 'buyer@cust323.sa', 'طلب عرض', 'نحتاج عرض سعر لعشر مضخات') = 'new' and public.sales_mail_add(:'c23', '<m1@c>', '', 'buyer@cust323.sa', 'x', 'x') = 'seen',
+  'sales mail (0323): a message is taken once');
+select public.sales_mail_add(:'c23', '<m2@c>', 'Lead', 'lead1@x.sa', 'استفسار', 'كم السعر؟');
+select public.sales_mail_add(:'c23', '<m3@c>', 'أنا', 's323-2@test', 'عرضنا', 'مرفق العرض', 'Buyer <buyer@cust323.sa>, sales@co323.sa', 'pass');
+select public.sales_mail_add(:'c23', '<m4@c>', 'مجهول', 'who@nowhere.sa', 'سؤال', 'مرحبا');
+select t.ok((select party_id = :'ch23' and contact_id = :'pc23' and direction = 'in' and linked_by = 'auto' from public.sales_mails where subject = 'طلب عرض' and company_id = :'c23')
+  and (select party_id = :'ch23' and direction = 'out' from public.sales_mails where subject = 'عرضنا' and company_id = :'c23')
+  and (select lead_id = :'ld23a' and rep_user = :'s23' from public.sales_mails where subject = 'استفسار' and company_id = :'c23')
+  and (select party_id is null and lead_id is null from public.sales_mails where subject = 'سؤال' and company_id = :'c23'), 'sales mail (0323): matched by contact, by the Bcc''d recipient, by the lead; the unknown waits');
+select t.ok((select count(*) = 1 from public.crm_activities where lead_id = :'ld23a' and kind = 'email' and done), 'sales mail (0323): a lead''s mail is a done follow-up');
+-- review fixes: a Bcc-only message never jams the import; a member's address alone (not authenticated) is not «outgoing»
+select t.ok(public.sales_mail_add(:'c23', '<m5@c>', 'أنا', 's323-2@test', 'نسخة مخفية', 'بلا مستلمين ظاهرين', '', 'pass') = 'new'
+  and public.sales_mail_add(:'c23', '<m6@c>', 'أنا', 's323-2@test', 'نسخة مخفية 2', 'x', 'undisclosed-recipients:;', 'pass') = 'new'
+  and public.sales_mail_add(:'c23', '<m7@c>', 'أنا', 's323-2@test', 'نسخة مخفية 3', 'x', null, 'pass') = 'new', 'sales mail (0323): a message with no To/Cc address is taken, not an error');
+select t.ok((select count(*) = 3 and bool_and(direction = 'out' and party_id is null and lead_id is null) from public.sales_mails where company_id = :'c23' and subject like 'نسخة مخفية%'),
+  'sales mail (0323): ... and waits unmatched');
+select public.sales_mail_add(:'c23', '<m8@c>', 'منتحل', 's323-2@test', 'عرض مزور', 'x', 'buyer@cust323.sa', null);
+select public.sales_mail_add(:'c23', '<m9@c>', 'منتحل', 'S323-2@test', 'عرض مزور 2', 'x', 'buyer@cust323.sa', 'fail');
+select t.ok((select count(*) = 2 and bool_and(direction = 'in' and party_id is null) from public.sales_mails where company_id = :'c23' and subject like 'عرض مزور%')
+  and not exists(select 1 from public.sales_mails where company_id = :'c23' and subject like 'عرض مزور%' and party_id = :'ch23'),
+  'sales mail (0323): «From: a salesperson» without the server''s authentication is incoming from that address, never filed as the company''s own mail');
+select set_config('request.jwt.claim.sub', :'s23', false); set role authenticated;
+select id as ml23 from public.sales_mails where subject = 'سؤال' \gset
+select public.sales_mail_link(:'ml23', :'cs23', null);
+select t.ok((select party_id = :'cs23' and linked_by = 'manual' from public.sales_mails where id = :'ml23'), 'sales mail (0323): an unknown mail linked by hand');
+reset role;
+select t.ok(not has_function_privilege('authenticated', 'public.sales_mail_add(uuid, text, text, text, text, text, text, text)', 'execute') and not has_function_privilege('anon', 'public.sales_mailboxes_due()', 'execute'), 'sales mail (0323): the job''s functions are closed');
+
+-- 5–7. quote with a section, an optional line, two alternatives, a configured item; revisions
+select set_config('request.jwt.claim.sub', :'o23', false); set role authenticated;
+select public.item_options_set(:'ip23', jsonb_build_array(jsonb_build_object('grp', 'القدرة', 'name', '1 حصان', 'add', 0, 'required', true), jsonb_build_object('grp', 'القدرة', 'name', '2 حصان', 'add', 40, 'required', true),
+  jsonb_build_object('grp', 'اللون', 'name', 'أحمر', 'add', 5)));
+reset role; select set_config('request.jwt.claim.sub', :'s23', false); set role authenticated;
+select t.err($$select public.sales_doc_save('$$ || :'c23' || $$', jsonb_build_object('kind', 'quote', 'party', '$$ || :'cs23' || $$', 'valid_until', current_date + 10, 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'ip23' || $$', 'qty', 1, 'price', 100))))$$,
+  'القدرة', 'configurator (0323): a required group must be chosen');
+select t.err($$select public.sales_doc_save('$$ || :'c23' || $$', jsonb_build_object('kind', 'quote', 'party', '$$ || :'cs23' || $$', 'valid_until', current_date + 10, 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'ip23' || $$', 'qty', 1, 'price', 100, 'config', jsonb_build_array(jsonb_build_object('grp', 'القدرة', 'name', '9 حصان'))))))$$,
+  'غير متاح', 'configurator (0323): only the item''s options');
+select public.sales_doc_save(:'c23', jsonb_build_object('kind', 'quote', 'party', :'cs23', 'valid_until', current_date + 10, 'lines', jsonb_build_array(
+  jsonb_build_object('item', :'ip23', 'qty', 2, 'price', 145, 'section', 'المضخات', 'alt', 'أ', 'config', jsonb_build_array(jsonb_build_object('grp', 'القدرة', 'name', '2 حصان'), jsonb_build_object('grp', 'اللون', 'name', 'أحمر'))),
+  jsonb_build_object('item', :'ia23', 'qty', 2, 'price', 120, 'section', 'المضخات', 'alt', 'أ'),
+  jsonb_build_object('item', :'is23', 'qty', 1, 'price', 50, 'section', 'الخدمات'),
+  jsonb_build_object('item', :'is23', 'qty', 1, 'price', 80, 'section', 'الخدمات', 'opt', true, 'desc', 'صيانة سنة')))) as q23 \gset
+select t.ok((select subtotal = 340 and total = 391 and rev = 0 from public.sales_orders where id = :'q23') and (select cfg_add = 45 and picked from public.sales_order_lines where order_id = :'q23' and item_id = :'ip23'),
+  'quote lines (0323): the first alternative and the plain lines count, the optional line not; the configuration adds 45');
+select id as ql23o from public.sales_order_lines where order_id = :'q23' and opt \gset
+select id as ql23b from public.sales_order_lines where order_id = :'q23' and item_id = :'ia23' \gset
+select public.quote_pick(:'q23', :'ql23o', true); select public.quote_pick(:'q23', :'ql23b', true);
+select t.ok((select subtotal = 340 - 290 + 240 + 80 from public.sales_orders where id = :'q23'), 'quote lines (0323): choosing the optional line and the other alternative changes the totals');
+select t.err($$select public.quote_pick('$$ || :'q23' || $$', $$ || :'ql23b' || $$, false)$$, 'بديلا آخر', 'quote lines (0323): an alternative is replaced, not removed');
+select t.err($$select public.sales_doc_save('$$ || :'c23' || $$', jsonb_build_object('kind', 'order', 'party', '$$ || :'cs23' || $$', 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'is23' || $$', 'qty', 1, 'price', 50, 'opt', true))))$$,
+  'عروض الأسعار فقط', 'quote lines (0323): no optional lines in an order');
+-- a revision: the edit keeps the previous version
+select public.sales_doc_save(:'c23', jsonb_build_object('id', :'q23', 'kind', 'quote', 'party', :'cs23', 'valid_until', current_date + 10, 'rev_note', 'طلب العميل تخفيض الكمية', 'lines', jsonb_build_array(
+  jsonb_build_object('item', :'ia23', 'qty', 1, 'price', 120, 'section', 'المضخات'), jsonb_build_object('item', :'is23', 'qty', 1, 'price', 80, 'opt', true, 'picked', true))));
+select t.ok((select rev = 1 from public.sales_orders where id = :'q23') and (select count(*) = 1 and bool_and(rev = 0 and jsonb_array_length(snap->'lines') = 4 and note like 'طلب العميل%') from public.sales_quote_revs where order_id = :'q23'),
+  'revisions (0323): the edit keeps revision 0 with its four lines and the reason');
+select public.quote_to_order(:'q23') as qo23 \gset
+select t.ok((select count(*) = 2 from public.sales_order_lines where order_id = :'qo23') and (select subtotal = 200 from public.sales_orders where id = :'qo23'), 'quote lines (0323): the order takes the chosen lines only');
+
+-- 8. backorders: 4 pumps in stock, 10 ordered
+select public.sales_doc_save_wh(:'c23', jsonb_build_object('kind', 'order', 'party', :'cs23', 'warehouse', :'w23', 'lines', jsonb_build_array(jsonb_build_object('item', :'ip23', 'qty', 10, 'price', 100, 'config', jsonb_build_array(jsonb_build_object('grp', 'القدرة', 'name', '1 حصان')))))) as bo23 \gset
+select (b->>'line')::bigint as bl23 from jsonb_array_elements(public.backorder_list(:'c23')) b where b->>'order' = :'bo23' \gset
+select t.ok((select (b->>'ship_now')::numeric = 4 and b->>'status' = 'partial' and (b->>'left')::numeric = 10 from jsonb_array_elements(public.backorder_list(:'c23')) b where b->>'order' = :'bo23'), 'backorders (0323): 4 of 10 can ship now');
+select public.backorder_note_set(:'bl23', current_date + 5, 'وصول شحنة المورد', true);
+select t.ok((select (b->>'promised_on')::date = current_date + 5 and b->>'notified_at' is not null from jsonb_array_elements(public.backorder_list(:'c23')) b where b->>'order' = :'bo23'), 'backorders (0323): promised date and the customer told');
+reset role; select set_config('request.jwt.claim.sub', :'b23', false); set role authenticated;
+select t.ok((select count(*) = 0 from jsonb_array_elements(public.backorder_list(:'c23'))), 'backorders (0323): a member limited to another branch sees none of them');
+select t.err($$select public.backorder_note_set($$ || :'bl23' || $$, null, 'x', false)$$, '42501|مصرح', 'backorders (0323): nor writes on them');
+reset role; select set_config('request.jwt.claim.sub', :'x23', false); set role authenticated;
+select t.err($$select public.backorder_list('$$ || :'c23' || $$')$$, '42501|مصرح', 'backorders (0323): an outsider reads nothing');
+
+-- 9. price rules: a discount above 10 % waits for a manager who did not price it
+reset role; select set_config('request.jwt.claim.sub', :'s23', false); set role authenticated;
+select t.err($$select public.price_rules_set('$$ || :'c23' || $$', '{"disc_limit":10}')$$, '42501|المالك', 'price rules (0323): a salesperson does not set them');
+reset role; select set_config('request.jwt.claim.sub', :'f23', false); set role authenticated;
+select public.price_rules_set(:'c23', '{"disc_limit":10,"below_cost":"approve","min_margin":20,"margin_act":"warn"}');
+reset role; select set_config('request.jwt.claim.sub', :'s23', false); set role authenticated;
+select t.ok((select count(*) filter (where e->>'kind' = 'disc') = 1 and count(*) filter (where e->>'kind' = 'cost') = 1 and bool_and(not (e ? 'cost')) from jsonb_array_elements(public.price_check(:'c23', :'cs23',
+  jsonb_build_array(jsonb_build_object('item', :'ia23', 'qty', 1, 'net', 70)))) e), 'price rules (0323): 70 for 120 is a 41.7 % discount and under the 80 cost; no cost figure leaves');
+select public.sales_doc_save(:'c23', jsonb_build_object('kind', 'quote', 'party', :'cs23', 'valid_until', current_date + 10, 'lines', jsonb_build_array(jsonb_build_object('item', :'ia23', 'qty', 1, 'price', 120, 'disc', 20)))) as pq23 \gset
+select t.ok((select price_appr = 'pending' from public.sales_orders where id = :'pq23'), 'price rules (0323): the quote waits for approval');
+select t.err($$select public.quote_link_get('$$ || :'pq23' || $$')$$, 'بانتظار اعتماد', 'price rules (0323): not sent to the customer before approval');
+select t.err($$select public.quote_to_order('$$ || :'pq23' || $$')$$, 'بانتظار اعتماد', 'price rules (0323): nor converted');
+select t.err($$select public.so_price_decide('$$ || :'pq23' || $$', true, null)$$, '42501|يعتمد', 'price rules (0323): the salesperson does not approve');
+reset role; select set_config('request.jwt.claim.sub', :'f23', false); set role authenticated;
+select t.ok((select count(*) = 1 from jsonb_array_elements(public.price_pending(:'c23')) x where x->>'id' = :'pq23'), 'price rules (0323): in the approver''s inbox');
+select public.so_price_decide(:'pq23', true, 'عميل استراتيجي');
+reset role; select set_config('request.jwt.claim.sub', :'s23', false); set role authenticated;
+select public.sales_doc_save(:'c23', jsonb_build_object('id', :'pq23', 'kind', 'quote', 'party', :'cs23', 'valid_until', current_date + 10, 'note', 'ملاحظة', 'lines', jsonb_build_array(jsonb_build_object('item', :'ia23', 'qty', 1, 'price', 120, 'disc', 20))));
+select t.ok((select price_appr = 'approved' from public.sales_orders where id = :'pq23'), 'price rules (0323): an edit with the same lines keeps the approval');
+select public.quote_to_order(:'pq23');
+select t.ok(true, 'price rules (0323): approved, the quote converts');
+-- the approver who priced the document himself does not approve it
+reset role; select set_config('request.jwt.claim.sub', :'f23', false); set role authenticated;
+select public.sales_doc_save(:'c23', jsonb_build_object('kind', 'quote', 'party', :'cs23', 'valid_until', current_date + 10, 'lines', jsonb_build_array(jsonb_build_object('item', :'ia23', 'qty', 1, 'price', 120, 'disc', 30)))) as pq23b \gset
+select t.err($$select public.so_price_decide('$$ || :'pq23b' || $$', true, null)$$, 'مدير آخر', 'price rules (0323): no approving one''s own discount');
+-- a direct invoice outside the rules: refused for the salesperson, posted and recorded for an approver
+reset role; select set_config('request.jwt.claim.sub', :'s23', false); set role authenticated;
+reset role;
+-- the rule runs when the transaction ends (the lines and the order link are in by then); the test asks for the check at once
+create function t.post_now(c uuid, d jsonb) returns uuid language plpgsql as $f$ declare i uuid; begin i := public.post_sales_invoice(c, d); set constraints all immediate; return i; end $f$;
+grant execute on function t.post_now(uuid, jsonb) to authenticated;
+select set_config('request.jwt.claim.sub', :'s23', false); set role authenticated;
+select t.err($$select t.post_now('$$ || :'c23' || $$', jsonb_build_object('party', '$$ || :'cs23' || $$', 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'ia23' || $$', 'qty', 1, 'price', 60, 'vat', 15))))$$,
+  'خارج قواعد', 'price rules (0323): a direct invoice under cost is refused for a salesperson');
+reset role; select set_config('request.jwt.claim.sub', :'f23', false); set role authenticated;
+select public.post_sales_invoice(:'c23', jsonb_build_object('party', :'cs23', 'lines', jsonb_build_array(jsonb_build_object('item', :'ia23', 'qty', 1, 'price', 60, 'vat', 15)))) as pi23 \gset
+select t.ok((select count(*) = 1 from public.price_overrides where doc_id = :'pi23' and kind = 'role'), 'price rules (0323): the approver''s direct invoice is recorded');
+-- review fixes: the override log follows the invoices' branches; options that lower the price only from a discount approver
+reset role; select set_config('request.jwt.claim.sub', :'b23', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.price_overrides where doc_kind = 'invoice') and (select count(*) = 0 from public.sales_invoices where id = :'pi23'),
+  'price rules (0323): a member of another branch does not read the invoice''s override');
+reset role;
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c23', 'OP', 'صنف خيارات 323', 'stock', 'حبة', 100) returning id as io23 \gset
+select set_config('request.jwt.claim.sub', :'s23', false); set role authenticated;
+select t.err($$select public.item_options_set('$$ || :'io23' || $$', '[{"grp":"اللون","name":"رمادي","add":-60}]')$$, '42501|يعتمد', 'configurator (0323): a salesperson does not add an option that lowers the price (a hidden discount)');
+select t.ok(public.item_options_set(:'io23', '[{"grp":"اللون","name":"أسود","add":10}]') = 1, 'configurator (0323): ... an option that adds is his to set');
+reset role; select set_config('request.jwt.claim.sub', :'f23', false); set role authenticated;
+select t.ok(public.item_options_set(:'io23', '[{"grp":"اللون","name":"أسود","add":10},{"grp":"اللون","name":"رمادي","add":-60}]') = 2, 'configurator (0323): a discount approver sets a lowering option');
+reset role; select set_config('request.jwt.claim.sub', :'s23', false); set role authenticated;
+select t.ok(public.item_options_set(:'io23', '[{"grp":"اللون","name":"أسود","add":12},{"grp":"اللون","name":"رمادي","add":-60}]') = 2, 'configurator (0323): the salesperson keeps the approver''s option as it is');
+select t.err($$select public.item_options_set('$$ || :'io23' || $$', '[{"grp":"اللون","name":"رمادي","add":-90}]')$$, '42501|يعتمد', 'configurator (0323): ... but does not lower it further');
+-- the customer's page: picks an optional line of its own quote only
+select public.sales_doc_save(:'c23', jsonb_build_object('kind', 'quote', 'party', :'cs23', 'valid_until', current_date + 10, 'lines', jsonb_build_array(
+  jsonb_build_object('item', :'ia23', 'qty', 1, 'price', 120), jsonb_build_object('item', :'is23', 'qty', 1, 'price', 80, 'opt', true, 'desc', 'صيانة سنة')))) as qp23 \gset
+select public.quote_link_get(:'qp23') as qpt23 \gset
+select id as qp23o from public.sales_order_lines where order_id = :'qp23' and opt \gset
+select id as qp23m from public.sales_order_lines where order_id = :'qp23' and not opt \gset
+select id as qx23 from public.sales_order_lines where order_id = :'q23' and opt \gset
+reset role; select set_config('request.jwt.claim.sub', '', false); set role anon;
+select public.quote_pick_public(:'qpt23', :'qp23o', true);
+select t.err($$select public.quote_pick_public('$$ || repeat('0', 64) || $$', $$ || :'qp23o' || $$, false)$$, 'رابط غير صحيح', 'quote page (0323): a wrong token changes nothing');
+select t.err($$select public.quote_pick_public('not-a-token', $$ || :'qp23o' || $$, false)$$, 'رابط غير صحيح', 'quote page (0323): a malformed token is refused');
+select t.err($$select public.quote_pick_public('$$ || :'qpt23' || $$', $$ || :'qx23' || $$, false)$$, 'ليس اختياريا', 'quote page (0323): another quote''s line is refused');
+select t.err($$select public.quote_pick_public('$$ || :'qpt23' || $$', $$ || :'qp23m' || $$, false)$$, 'ليس اختياريا', 'quote page (0323): a plain line is not dropped');
+reset role;
+select t.ok((select picked from public.sales_order_lines where id = :'qp23o') and (select picked from public.sales_order_lines where id = :'qx23') and (select subtotal = 200 from public.sales_orders where id = :'qp23'),
+  'quote page (0323): the customer picked his optional line; the other quote is untouched');
+reset role;
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('party_contact_save','customer_group_set','customer_groups','crm_rules_set','crm_rescore','sales_mailbox_set','sales_mailbox_off',
+    'sales_mail_link','item_options_set','quote_reopen','quote_pick','backorder_list','backorder_note_set','price_rules_set','price_check','so_price_decide','price_pending')
+  and pg_get_functiondef(p.oid) ~ '(not|or|and) \(?public\.(fin_can|has_role|branch_ok|is_member|crm_rules_can|price_can_approve|sales_mail_mgr)\('), 'permissions (0323): no NULL-able permission test');
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('party_open_orders','credit_eff_limit','credit_group_brief','crm_pick_rep','crm_score_calc','sales_mail_who','sales_mail_place',
+    'cfg_check','so_alt_fix','so_totals','quote_rev_snap','quote_pick_do','item_cost_est','price_issues_for','so_price_mark','price_gate','price_can_approve','crm_rules_can','sales_mail_mgr')
+  and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0323): the inner steps are closed');
+reset role; insert into public.member_perms(company_id, user_id, perm) values (:'c23', :'r23', 'items');
+select set_config('request.jwt.claim.sub', :'r23', false); set role authenticated;
+select t.err($$update public.items set min_margin = 1 where id = '$$ || :'ia23' || $$'$$, '42501|المالك', 'price rules (0323): someone who edits items does not lower an item''s minimum margin');
+reset role; select set_config('request.jwt.claim.sub', :'f23', false); set role authenticated;
+select public.item_min_margin_set(:'ia23', 30);
+select t.ok((select count(*) = 1 from jsonb_array_elements(public.price_check(:'c23', :'cs23', jsonb_build_array(jsonb_build_object('item', :'ia23', 'qty', 1, 'net', 110)))) e where e->>'kind' = 'margin' and (e->>'lim')::numeric = 30),
+  'price rules (0323): an item''s own minimum margin (110 on an 80 cost = 27.3 % < 30 %)');
+reset role;
+
+-- ================= 0322 «غير موجودة» HR part B =================
+reset role;
+update public.employees set end_date = null, end_reason = null where id in (:'e_emp', :'e_exp', :'e_mgr', :'e_fin');
+update public.members set branches = null, branch_strict = false where company_id = :'cid' and user_id in (:'u_hr', :'u_fin');
+-- 1. long-term incentives: the vesting rule
+select t.ok(public.lti_vest_at(400, '2024-01-15', 48, 12, 12, '2025-01-14', true) = 0 and public.lti_vest_at(400, '2024-01-15', 48, 12, 12, '2025-01-15', true) = 100
+  and public.lti_vest_at(400, '2024-01-15', 48, 12, 12, '2026-07-15', true) = 200 and public.lti_vest_at(400, '2024-01-15', 48, 12, 1, '2026-07-15', true) = 250
+  and public.lti_vest_at(400, '2024-01-15', 48, 12, 12, '2030-01-01', true) = 400, 'LTI (0322): nothing before the cliff, whole steps after it, everything at the end');
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.lti_plan_save(:'cid', '{"name":"أسهم الأداء 322","kind":"rsu","unit_value":"10","pool":"1000","vest_months":"48","cliff_months":"12","every_months":"12","leaver":"keep_vested"}') as lp322 \gset
+select t.err($$select public.lti_plan_act('$$ || :'lp322' || $$', 'approve')$$, '42501|مصرح', 'LTI (0322): HR does not approve a plan');
+select t.err($$select public.lti_grant_save('$$ || :'cid' || $$', jsonb_build_object('plan_id', '$$ || :'lp322' || $$', 'employee_id', '$$ || :'e_emp' || $$', 'units', '400', 'grant_date', current_date))$$,
+  'خطة معتمدة', 'LTI (0322): no grant from a plan not approved');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.lti_plan_act(:'lp322', 'approve');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.lti_grant_save(:'cid', jsonb_build_object('plan_id', :'lp322', 'employee_id', :'e_emp', 'units', '400', 'grant_date', (current_date - interval '25 months')::date)) as lg322 \gset
+select t.err($$select public.lti_grant_save('$$ || :'cid' || $$', jsonb_build_object('plan_id', '$$ || :'lp322' || $$', 'employee_id', '$$ || :'e_mgr' || $$', 'units', '700', 'grant_date', current_date))$$,
+  'يتجاوز', 'LTI (0322): grants never exceed the plan''s pool');
+select public.lti_grant_save(:'cid', jsonb_build_object('plan_id', :'lp322', 'employee_id', :'e_gm', 'units', '100', 'grant_date', current_date)) as lg322o \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.lti_grant_decide(:'lg322', true);
+select t.err($$select public.lti_grant_decide('$$ || :'lg322o' || $$', true)$$, 'بنفسه', 'LTI (0322): nobody approves his own grant');
+reset role;
+select t.ok(public.lti_vested(:'lg322', current_date) = 200, 'LTI (0322): two years of four with a one-year cliff = half');
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select jsonb_array_length(x) = 1 and (x->0->>'vested')::numeric = 200 from public.my_lti(:'cid') x) and (select count(*) = 1 from public.lti_grants), 'LTI (0322): the employee sees his own grant and what vested');
+select t.err($$select public.lti_register('$$ || :'cid' || $$', current_date)$$, '42501|مصرح', 'LTI (0322): not the register');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.lti_grants), 'LTI (0322): a manager reads nobody''s grant');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.err($$select public.lti_move_add('$$ || :'lg322' || $$', '{"kind":"settle","units":"250"}')$$, 'أكثر من المستحق', 'LTI (0322): no settlement over what vested');
+select public.lti_move_add(:'lg322', '{"kind":"settle","units":"150"}');
+select t.ok((select (x->>'used')::numeric = 150 and (x->>'value')::numeric = 2000 and (x->>'unvested')::numeric = 200 from jsonb_array_elements(public.lti_register(:'cid', current_date)) x where x->>'id' = :'lg322'),
+  'LTI (0322): the register shows vested value, used and unvested units');
+select t.ok(public.lti_grant_end(:'lg322', current_date, 'استقالة') = 200, 'LTI (0322): a leaver keeps what vested (plan rule)');
+-- review fix: an ended grant holds only the units it kept (200 of 400): 200 + 100 proposed leaves exactly 700 in the pool of 1000
+select t.err($$select public.lti_grant_save('$$ || :'cid' || $$', jsonb_build_object('plan_id', '$$ || :'lp322' || $$', 'employee_id', '$$ || :'e_mgr' || $$', 'units', '701', 'grant_date', current_date))$$,
+  'المتبقي 700', 'LTI (0322): forfeited units return to the pool, never more than it holds');
+select public.lti_grant_save(:'cid', jsonb_build_object('plan_id', :'lp322', 'employee_id', :'e_mgr', 'units', '700', 'grant_date', current_date)) as lg322m \gset
+select t.ok((select count(*) = 1 from public.lti_grants where id = :'lg322m'), 'LTI (0322): ... and can be granted again');
+reset role;
+select t.ok(pg_get_functiondef('public.lti_grant_save(uuid, jsonb)'::regprocedure) ~ 'from public\.lti_plans where .* for update', 'LTI (0322): the plan is locked while a grant is checked against the pool');
+reset role;
+
+-- 2. course calendar: capacity, waiting list, withdrawal, attendance
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+insert into public.trainings(company_id, title, start_date, end_date, capacity, self_enroll, room) values (:'cid', 'دورة القاعة 322', current_date + 10, current_date + 11, 1, true, 'القاعة أ') returning id as tc322 \gset
+insert into public.trainings(company_id, title, start_date, end_date) values (:'cid', 'دورة مغلقة 322', current_date + 10, current_date + 10) returning id as tc322b \gset
+insert into public.trainings(company_id, title, start_date, end_date, min_attend) values (:'cid', 'دورة منتهية 322', current_date - 2, current_date - 1, 80) returning id as tc322c \gset
+insert into public.training_attendees(training_id, employee_id, company_id) values (:'tc322c', :'e_emp', :'cid'), (:'tc322c', :'e_exp', :'cid');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok(public.train_enroll(:'tc322') = 'seat', 'courses (0322): the first one takes the seat');
+select t.err($$select public.train_enroll('$$ || :'tc322b' || $$')$$, 'الموارد البشرية', 'courses (0322): a course not open to self-enrolment');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select t.ok(public.train_enroll(:'tc322') = 'wait', 'courses (0322): a full course puts the next on the waiting list');
+select t.ok((select (x->>'waiting_me')::boolean and (x->>'wait_pos')::int = 1 from jsonb_array_elements(public.train_cal(:'cid', current_date, current_date + 30)) x where x->>'id' = :'tc322'), 'courses (0322): the calendar shows his place in the queue');
+select t.ok(not exists(select 1 from jsonb_array_elements(public.train_cal(:'cid', current_date, current_date + 30)) x where x->>'id' = :'tc322b'), 'courses (0322): an employee does not see a course he cannot book');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select public.train_withdraw(:'tc322');
+select t.err($$select public.train_mark('$$ || :'tc322c' || $$', current_date - 1, array['$$ || :'e_emp' || $$']::uuid[], null)$$, '42501|مصرح', 'courses (0322): an employee does not mark attendance');
+reset role;
+select t.ok(exists(select 1 from public.training_attendees where training_id = :'tc322' and employee_id = :'e_mgr' and status = 'enrolled')
+  and exists(select 1 from public.training_attendees where training_id = :'tc322' and employee_id = :'e_emp' and status = 'withdrawn') and public.train_used(:'tc322') = 1
+  and exists(select 1 from public.train_bookings where training_id = :'tc322' and employee_id = :'e_emp' and status = 'out'), 'courses (0322): a withdrawal gives the seat to the first waiting');
+-- review fix: the withdrawal is kept as a status (no deleted row); a new booking after it works
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select x->>'mine' is null from jsonb_array_elements(public.train_cal(:'cid', current_date, current_date + 30)) x where x->>'id' = :'tc322'), 'courses (0322): a withdrawn employee is not shown as registered');
+select t.ok(public.train_enroll(:'tc322') = 'wait', 'courses (0322): he books again (the full course puts him on the list)');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.train_wait_act(:'tc322', :'e_emp', 'seat');
+reset role;
+select t.ok((select status = 'enrolled' from public.training_attendees where training_id = :'tc322' and employee_id = :'e_emp') and public.train_used(:'tc322') = 2, 'courses (0322): seated again, the same row back to enrolled');
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.train_mark(:'tc322c', current_date - 2, array[:'e_emp']::uuid[], array[:'e_exp']::uuid[]);
+select public.train_mark(:'tc322c', current_date - 1, array[:'e_emp', :'e_exp']::uuid[], null);
+select t.err($$select public.train_mark('$$ || :'tc322c' || $$', current_date + 1, array['$$ || :'e_emp' || $$']::uuid[], null)$$, 'خارج أيام', 'courses (0322): no attendance on a day outside the course');
+select t.ok((select (x->>'completed')::int = 1 and (x->>'no_show')::int = 1 from public.train_close(:'tc322c') x), 'courses (0322): closing completes who reached the pass mark');
+reset role;
+
+-- 3. the wage a profession needs (company table from the official decision)
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+reset role;
+select coalesce(nullif(btrim(job_title), ''), 'مطوّر برمجيات') as t322, basic + housing as w322 from public.employees where id = :'e_emp' \gset
+update public.employees set job_title = :'t322', is_saudi = true where id = :'e_emp';
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.err($$select public.prof_rule_save('$$ || :'cid' || $$', '{"profession":"مطوّر برمجيات","min_wage":"12000","from_date":"2025-01-01","decision_no":"T-322"}')$$, 'رابط المصدر', 'profession wage (0322): the official link is required');
+select public.prof_rule_save(:'cid', jsonb_build_object('profession', :'t322', 'min_wage', :w322 + 2000, 'from_date', '2025-01-01', 'decision_no', 'T-322', 'source_url', 'https://www.hrsd.gov.sa/test-322')) as pw322 \gset
+select t.ok((select (x->>'below')::boolean and (x->>'gap')::numeric = 2000 and not (x->>'verified')::boolean from public.prof_wage_check(:'cid', :'t322', :w322, 0, :w322, true) x)
+  and (select not (x->>'below')::boolean from public.prof_wage_check(:'cid', :'t322', :w322, 0, :w322, false) x), 'profession wage (0322): a Saudi under the figure is flagged, a non-Saudi is not counted');
+select t.err($$select public.prof_rule_act('$$ || :'pw322' || $$', 'verify')$$, 'غير من أدخلها', 'profession wage (0322): who entered a figure does not verify it');
+select t.ok((select exists(select 1 from jsonb_array_elements(x->'below') b where b->>'emp' = :'e_emp' and (b->>'yearly')::numeric = 24000) from public.prof_wage_report(:'cid') x), 'profession wage (0322): the list under the figure with the yearly cost');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.prof_rule_act(:'pw322', 'verify');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.prof_wage_report('$$ || :'cid' || $$')$$, '42501|مصرح', 'profession wage (0322): not for an employee');
+reset role;
+
+-- 4–7. government relations
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok(public.ga_agents_set(:'cid', array[:'e_fin']::uuid[]) = 1, 'government relations (0322): the team is set');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.ga_request('$$ || :'cid' || $$', jsonb_build_object('agency', 'الجوازات', 'kind', 'تجديد إقامة', 'employee_id', '$$ || :'e_exp' || $$'))$$, 'لنفسك', 'government relations (0322): a request only for oneself or one''s direct reports');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select public.ga_request(:'cid', jsonb_build_object('agency', 'الجوازات', 'kind', 'تجديد إقامة', 'employee_id', :'e_exp')) as ga322 \gset
+reset role;
+select id as odp322 from public.departments where company_id <> :'cid' limit 1 \gset
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select t.err($$select public.ga_request('$$ || :'cid' || $$', jsonb_build_object('agency', 'الجوازات', 'kind', 'تجديد إقامة', 'employee_id', '$$ || :'e_exp' || $$', 'dept_id', '$$ || :'odp322' || $$'))$$,
+  'الإدارة غير موجودة', 'government relations (0322): no department of another company on a request');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.ga_txns), 'government relations (0322): another employee reads no transaction');
+select t.err($$select public.my_ga_tasks('$$ || :'cid' || $$')$$, '42501|مصرح', 'government relations (0322): only an agent has a task list');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.err($$select public.ga_assign('$$ || :'ga322' || $$', '$$ || :'e_emp' || $$', null, '[]')$$, 'معقّبا', 'government relations (0322): assigned to a member of the team only');
+select public.ga_assign(:'ga322', :'e_fin', current_date + 3, '[{"t":"صورة الإقامة"},{"t":"خطاب المنشأة"}]');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select t.ok((select jsonb_array_length(x) = 1 and jsonb_array_length(x->0->'docs') = 2 from public.my_ga_tasks(:'cid') x), 'government relations (0322): the agent''s day with the documents needed');
+select public.ga_step(:'ga322', 'waiting_docs', null, '[{"t":"صورة الإقامة","ok":true}]', null);
+select t.err($$select public.ga_step('$$ || :'ga322' || $$', 'done', null, null, null)$$, 'النتيجة', 'government relations (0322): a closed transaction states its result');
+select public.ga_step(:'ga322', 'done', 'جُددت الإقامة سنة', null, 'R-322');
+reset role;
+select t.ok((select status = 'done' and ref_no = 'R-322' and (docs->0->>'ok')::boolean and not (docs->1->>'ok')::boolean from public.ga_txns where id = :'ga322')
+  and (select count(*) >= 4 from public.ga_log where txn_id = :'ga322'), 'government relations (0322): steps, documents and the log are kept');
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select t.ok((select status = 'done' from public.ga_txns where id = :'ga322'), 'government relations (0322): the requester follows his request');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.ga_fee(:'ga322', '{"kind":"iqama","amount":"650"}') as gf322 \gset
+select t.ok((select amount = 650 and kind = 'iqama' and employee_id = :'e_exp' from public.gov_fees where id = :'gf322'), 'government relations (0322): the fee goes to the government fees for finance');
+select public.ga_viol_save(:'cid', jsonb_build_object('agency', 'وزارة الموارد البشرية', 'viol_date', current_date - 3, 'about', 'تأخر تجديد رخصة عمل', 'amount', '5000', 'object_by', current_date + 10)) as gv322 \gset
+select public.ga_viol_act(:'gv322', 'object', '{"text":"جُددت الرخصة قبل التاريخ"}');
+select public.ga_viol_act(:'gv322', 'upheld', '{"text":"خُفّضت","amount":"3000"}');
+select public.ga_viol_act(:'gv322', 'pay', '{}');
+select public.ga_viol_save(:'cid', jsonb_build_object('agency', 'البلدية', 'viol_date', current_date, 'about', 'قيد خاطئ', 'amount', '100')) as gv322b \gset
+select t.err($$select public.ga_viol_act('$$ || :'gv322b' || $$', 'void', '{"text":"مكرر"}')$$, '42501|المالك', 'violations (0322): HR does not void an entry');
+reset role;
+select t.ok((select v.status = 'paid' and f.kind = 'fine' and f.amount = 3000 from public.ga_violations v join public.gov_fees f on f.id = v.fee_id where v.id = :'gv322'), 'violations (0322): objection, decision and payment as a fine');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.ga_viol_act(:'gv322b', 'void', '{"text":"مكرر"}');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((select (x->>'viol_paid_year')::numeric >= 3000 and jsonb_array_length(x->'agents') = 1 and (x->>'done_month')::int >= 1 from public.ga_board(:'cid') x), 'government relations (0322): the board');
+reset role;
+
+-- 8–10. workers' housing
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+insert into public.housing_units(company_id, name, beds) values (:'cid', 'سكن 322', 4) returning id as hu322 \gset
+reset role;
+update public.housing_assignments set to_date = greatest(from_date, current_date - 1) where employee_id = :'e_emp' and (to_date is null or to_date >= current_date);
+insert into public.housing_assignments(company_id, unit_id, employee_id, from_date) values (:'cid', :'hu322', :'e_emp', current_date);
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select x->'unit'->>'name' = 'سكن 322' from public.my_housing(:'cid') x), 'housing (0322): the resident sees his housing');
+select public.housing_ticket_open(:'cid', '{"cat":"ac","about":"المكيف لا يعمل","room":"12"}') as ht322 \gset
+select t.err($$select public.housing_ticket_act('$$ || :'ht322' || $$', 'assign', '{"assignee":"أنا"}')$$, '42501|مصرح', 'housing (0322): the resident does not assign his report');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select t.err($$select public.housing_ticket_open('$$ || :'cid' || $$', '{"cat":"ac","about":"اختبار"}')$$, 'مسكّنا', 'housing (0322): only a resident reports');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.housing_ticket_act(:'ht322', 'assign', '{"assignee":"فني التكييف"}');
+select public.housing_ticket_act(:'ht322', 'done', '{"note":"نُظّف الفلتر"}');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select public.housing_ticket_act(:'ht322', 'close', '{"rating":"5"}');
+reset role;
+select t.ok((select status = 'closed' and rating = 5 from public.housing_tickets where id = :'ht322'), 'housing (0322): a report from the resident to the repair and his rating');
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.err($$select public.housing_insp_start('$$ || :'cid' || $$', '$$ || :'hu322' || $$', null)$$, 'بنود', 'inspections (0322): the company''s checklist first');
+select t.ok(public.housing_insp_tpl_set(:'cid', '["التهوية كافية","طفايات الحريق صالحة"]', 'داخلي') = 2, 'inspections (0322): the checklist is saved');
+select public.housing_insp_start(:'cid', :'hu322', null) as hi322 \gset
+select t.err($$select public.housing_insp_final('$$ || :'hi322' || $$')$$, 'أجب', 'inspections (0322): every item answered');
+select public.housing_insp_save(:'hi322', '{"results":[{"ok":true},{"ok":false,"note":"طفاية منتهية"}]}');
+select t.err($$select public.housing_insp_final('$$ || :'hi322' || $$')$$, 'إجراء', 'inspections (0322): a failed item needs a corrective action');
+select public.housing_insp_save(:'hi322', '{"results":[{"ok":true},{"ok":false,"note":"طفاية منتهية"}],"actions":[{"t":"استبدال الطفاية","who":"السلامة"}]}');
+select public.housing_insp_final(:'hi322');
+select public.housing_insp_action(:'hi322', 0, true);
+select t.ok((select (h->'last'->>'fails')::int = 1 and (h->'last'->>'open_actions')::int = 0 and (h->>'occupants')::int = 1 from jsonb_array_elements(public.housing_overview(:'cid')) h where h->>'id' = :'hu322'),
+  'inspections (0322): the minutes, failed items and actions on the housing overview');
+select public.camp_route_save(:'cid', jsonb_build_object('name', 'حافلة 322', 'unit_id', :'hu322', 'seats', '1', 'go_time', '05:30')) as cr322 \gset
+select t.err($$select public.camp_riders_set('$$ || :'cr322' || $$', array['$$ || :'e_emp' || $$', '$$ || :'e_exp' || $$']::uuid[])$$, 'المقاعد', 'transport (0322): never more riders than seats');
+select t.ok(public.camp_riders_set(:'cr322', array[:'e_emp']::uuid[]) = 1, 'transport (0322): riders set');
+select public.camp_meal_save(:'cid', jsonb_build_object('name', 'إعاشة 322', 'unit_id', :'hu322', 'meals', jsonb_build_array('l', 'd'), 'price', '12.5', 'persons', '4', 'from_date', current_date - 5)) as mp322 \gset
+select public.camp_meal_count(:'mp322', current_date - 1, 8, null);
+select t.ok((select (m->>'cost')::numeric = 100 and (m->>'served')::int = 8 from jsonb_array_elements(public.camp_month(:'cid', current_date - 1)->'meals') m where m->>'id' = :'mp322'), 'catering (0322): meals served × price');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select x->'ride'->>'route' = 'حافلة 322' and jsonb_array_length(x->'meals') = 1 from public.my_housing(:'cid') x), 'transport (0322): the worker sees his bus and his meals');
+select t.err($$select public.camp_month('$$ || :'cid' || $$', current_date)$$, '42501|مصرح', 'catering (0322): not for an employee');
+reset role;
+
+-- 11. risk assessment per activity
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.hse_save(:'cid', '{"activity":"اللحام في الورشة","site":"الورشة","hazards":[{"hazard":"حروق","who":"اللحامون","l":4,"s":4,"controls":"قفازات"}]}') as hs322 \gset
+select public.hse_act(:'hs322', 'submit', null);
+select t.err($$select public.hse_act('$$ || :'hs322' || $$', 'approve', null)$$, 'غير من أعدّه', 'risk assessment (0322): never approved by who prepared it');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.hse_act('$$ || :'hs322' || $$', 'approve', null)$$, 'حرج', 'risk assessment (0322): not approved with a critical risk left');
+select public.hse_act(:'hs322', 'return', 'أضف ضوابط');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.hse_save(:'cid', jsonb_build_object('id', :'hs322', 'activity', 'اللحام في الورشة', 'hazards', '[{"hazard":"حروق","l":4,"s":4,"controls":"قفازات","more":"ستارة لحام","l2":2,"s2":3}]'::jsonb));
+select public.hse_act(:'hs322', 'submit', null);
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.hse_act(:'hs322', 'approve', null);
+select public.hse_review(:'hs322') as hs322b \gset
+select public.hse_save(:'cid', jsonb_build_object('id', :'hs322b', 'activity', 'اللحام في الورشة', 'hazards', '[{"hazard":"حروق","l":3,"s":3,"l2":1,"s2":3}]'::jsonb));
+select public.hse_act(:'hs322b', 'submit', null);
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.hse_act(:'hs322b', 'approve', null);
+reset role;
+select t.ok((select status = 'archived' from public.hse_assess where id = :'hs322') and (select status = 'approved' and prev_id = :'hs322' from public.hse_assess where id = :'hs322b'), 'risk assessment (0322): a review replaces the approved one');
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.hse_assess), 'risk assessment (0322): an employee reads none');
+select t.err($$select public.hse_save('$$ || :'cid' || $$', '{"activity":"x"}')$$, '42501|مصرح', 'risk assessment (0322): nor writes one');
+reset role;
+
+-- branch scope: an HR member limited to a branch sees none of the staff outside it, and company-wide money needs every branch
+insert into public.branches(company_id, code, name) values (:'cid', 'B322', 'فرع 0322') returning id as br322 \gset
+update public.members set branches = array[:'br322'::uuid], branch_strict = true where company_id = :'cid' and user_id = :'u_hr';
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok((select jsonb_array_length(x->'below') = 0 from public.prof_wage_report(:'cid') x) and jsonb_array_length(public.lti_register(:'cid', current_date)) = 0
+  and (select count(*) = 0 from public.ga_txns) and (select count(*) = 0 from public.housing_tickets) and (select count(*) = 0 from public.hse_assess),
+  'branch scope (0322): staff, grants, transactions, reports and assessments outside the branch are not read');
+select t.err($$select public.camp_month('$$ || :'cid' || $$', current_date)$$, 'كل الفروع', 'branch scope (0322): the catering cost is company-wide');
+select t.err($$select public.housing_ticket_act('$$ || :'ht322' || $$', 'done', '{"note":"x"}')$$, '42501|مصرح', 'branch scope (0322): nor acted on');
+reset role;
+update public.members set branches = null, branch_strict = false where company_id = :'cid' and user_id = :'u_hr';
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('hnb_can','hnb_branch_ok','hnb_txt','lti_vest_at','lti_vested','train_used','train_promote','prof_rule_of',
+    'ga_is_agent','ga_note','hnb_my_unit','hse_can','hse_score') and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0322): the inner steps are closed');
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname ~ '^(lti_|train_|prof_|ga_|my_ga|housing_ticket|housing_insp|housing_overview|my_housing|camp_|hse_|hnb_)'
+  and pg_get_functiondef(p.oid) ~ '(not|or|and) \(?public\.(fin_can|has_role|branch_ok|is_member|emp_branch_ok|hr4_emp_ok|hr4_can)\('), 'permissions (0322): no NULL-able permission test');
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

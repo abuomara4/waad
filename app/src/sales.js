@@ -60,19 +60,19 @@ async function soForm(page, kind, id, q) {
   if (id) {
     [[doc]] = await Promise.all([db.get('sales_orders', { id: 'eq.' + id })]);
     if (!doc) throw new Error('المستند غير موجود');
-    lines = (await db.get('sales_order_lines', { order_id: 'eq.' + id, order: 'id' })).map(l => ({ item: l.item_id, qty: +l.qty, price: +l.unit_price, disc: +l.disc_pct, vat: +l.vat_rate, desc: l.description || '' }));
+    lines = (await db.get('sales_order_lines', { order_id: 'eq.' + id, order: 'id' })).map(l => ({ item: l.item_id, qty: +l.qty, price: +l.unit_price, disc: +l.disc_pct, vat: +l.vat_rate, desc: l.description || '', section: l.section, opt: l.opt, alt: l.alt, picked: l.picked, config: l.config }));
   }
   const back = id ? `${K.h}/${id}` : K.h;
   const whf = await whField(doc && doc.warehouse_id, 'يُصرف من مستودع'), sst = await salesSet().catch(() => SALES_DEF), curs = typeof currencies === 'function' ? await currencies() : [];
   if (doc && doc.blanket_id) { page.innerHTML = `<div class="note">${esc(tr('أمر سحب من اتفاقية إطارية: ألغه واسحب من جديد'))} <a href="#/blankets/${doc.blanket_id}">${esc(tr('الاتفاقية'))}</a></div>`; return; }
-  if (doc && doc.currency) lines = (await db.get('sales_order_lines', { order_id: 'eq.' + id, order: 'id' })).map(l => ({ item: l.item_id, qty: +l.qty, price: +(l.fx_price ?? l.unit_price), disc: +l.disc_pct, vat: +l.vat_rate, desc: l.description || '' }));
+  if (doc && doc.currency) lines = (await db.get('sales_order_lines', { order_id: 'eq.' + id, order: 'id' })).map(l => ({ item: l.item_id, qty: +l.qty, price: +(l.fx_price ?? l.unit_price), disc: +l.disc_pct, vat: +l.vat_rate, desc: l.description || '', section: l.section, opt: l.opt, alt: l.alt, picked: l.picked, config: l.config }));
   const fxf = curs.length ? field('العملة', `<select name="currency" id="scur"><option value="">${esc(tr('ريال سعودي'))} (SAR)</option>${curs.map(c => opt(c.code, c.code + ' · ' + ((LANG === 'en' && c.name_en) || c.name), doc && doc.currency)).join('')}</select>`)
     + `<div id="sfxw" ${doc && doc.currency ? '' : 'hidden'}>${field('سعر الصرف (ريال للوحدة)', inp('fx_rate', doc && doc.fx_rate ? +doc.fx_rate : '', 'type="number" step="0.000001" min="0.000001" id="sfx"'))}</div>` : '';
   page.innerHTML = `<div class="head"><div><a href="${back}" class="small back">${K.t}</a><h1>${id ? 'تعديل ' + K.one + ' <span class="num">' + esc(doc.no) + '</span>' : K.newT}</h1></div></div><form id="sf" class="card" novalidate>
     <div class="fg">${field('العميل', `<select name="party">${L.parties.filter(p => p.active !== false || (doc && doc.party_id === p.id)).map(p => opt(p.id, p.name, doc ? doc.party_id : preParty)).join('')}</select>`)}${field('التاريخ', `<input type="date" name="date" value="${doc ? doc.date : today()}" max="${today()}">`)}
       ${kind === 'quote' ? field('صالح حتى', `<input type="date" name="valid_until" value="${doc ? doc.valid_until : new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10)}">`) : ''}
-      ${whf}${fxf}<div class="wide" id="scr"></div>${field('ملاحظات', inp('note', doc && doc.note), 'wide')}${field('الشروط والأحكام (تظهر في المطبوع)', `<textarea name="terms" rows="2">${esc(doc && doc.terms || '')}</textarea>`, 'wide')}</div>
-    <div style="height:14px"></div><div class="tw"><table class="lines"><thead><tr><th>الصنف</th><th>الوصف</th><th>الكمية</th><th>السعر</th><th>الخصم %</th><th>الضريبة</th><th class="r">المبلغ</th><th></th></tr></thead><tbody id="lb"></tbody>
+      ${whf}${fxf}<div class="wide" id="scr"></div><div class="wide" id="spw"></div>${kind === 'quote' && id ? field('سبب التعديل (يُحفظ في سجل مراجعات العرض)', inp('rev_note', '', 'maxlength="300"'), 'wide') : ''}${field('ملاحظات', inp('note', doc && doc.note), 'wide')}${field('الشروط والأحكام (تظهر في المطبوع)', `<textarea name="terms" rows="2">${esc(doc && doc.terms || '')}</textarea>`, 'wide')}</div>
+    <div style="height:14px"></div><div class="tw"><table class="lines"><thead><tr><th>الصنف</th><th>الوصف</th><th>الكمية</th><th>السعر</th><th>الخصم %</th><th>الضريبة</th><th class="r">المبلغ</th><th></th><th></th></tr></thead><tbody id="lb"></tbody>
     </table></div>
     <div class="dtot" role="group" aria-label="${esc(tr('الإجماليات'))}"><div><span>الإجمالي قبل الخصم</span><b class="num" id="tg">0.00</b></div><div><span>الخصم</span><b class="num" id="td">0.00</b></div><div><span>الإجمالي قبل الضريبة</span><b class="num" id="ts">0.00</b></div><div><span>ضريبة القيمة المضافة</span><b class="num" id="tv">0.00</b></div><div class="dtt"><span>الإجمالي</span><b class="num" id="tt">0.00</b></div></div>
     <div class="row" style="margin-top:10px"><button type="button" class="btn sm" id="al">+ بند</button></div><div id="serr"></div>
@@ -82,7 +82,7 @@ async function soForm(page, kind, id, q) {
     $('#lb', page).innerHTML = lines.map((l, i) => `<tr data-i="${i}"><td style="min-width:200px"><select data-f="item"><option value="">—</option>${itemOpts}</select></td><td><input data-f="desc" value="${esc(l.desc || '')}" style="min-width:140px"></td>
       <td><input data-f="qty" type="number" step="0.001" min="0" value="${esc(l.qty == null ? 1 : l.qty)}" style="width:80px"></td><td><input data-f="price" type="number" step="${priceStep()}" min="0" value="${esc(l.price == null ? '' : l.price)}" style="width:110px"></td>
       <td><input data-f="disc" type="number" step="0.01" min="0" max="100" value="${esc(l.disc || 0)}" style="width:75px"></td><td><select data-f="vat" style="width:80px">${opt(15, '15%', l.vat == null ? sVat(15) : l.vat)}${opt(0, '0%', l.vat)}</select></td>
-      <td class="r num" data-amt></td><td><button type="button" class="btn sm" data-rm aria-label="حذف البند">×</button></td></tr>`).join('');
+      <td class="r num" data-amt></td><td>${typeof snLineCell === 'function' ? snLineCell(l) : ''}</td><td><button type="button" class="btn sm" data-rm aria-label="حذف البند">×</button></td></tr>`).join('');
     $$('tr', $('#lb', page)).forEach(tr => { $('[data-f=item]', tr).value = lines[+tr.dataset.i].item || ''; });
     calc();
   };
@@ -93,26 +93,29 @@ async function soForm(page, kind, id, q) {
       g += r2(q * x.unit); s += a; v += x.vat; if (fx) sar += SLP.line({ qty: q, price: l.price, disc: l.disc, vat: l.vat }, { dec, rate: fx.rate }).gross; $('[data-amt]', tr).textContent = fx ? moneyN(a) + ' ' + fx.cur : money(a); });
     const m = x => fx ? moneyN(x) + ' ' + fx.cur : money(x);
     $('#tg', page).textContent = m(g); $('#td', page).textContent = m(g - s); $('#ts', page).textContent = m(s); $('#tv', page).textContent = m(v); $('#tt', page).textContent = m(s + v) + (fx ? ' · ' + tr('بالريال') + ' ' + moneyN(sar) : '');
-    if (kind === 'order') { clearTimeout(calc.t); calc.t = setTimeout(() => creditPanel($('#scr', page), $('[name=party]', page).value, (fx ? sar : r2(s + v)) - (doc && doc.status === 'open' ? n0(doc.total) : 0)), 400); } };
+    if (kind === 'order') { clearTimeout(calc.t); calc.t = setTimeout(() => creditPanel($('#scr', page), $('[name=party]', page).value, (fx ? sar : r2(s + v)) - (doc && doc.status === 'open' ? n0(doc.total) : 0)), 400); }
+    if (!fx && typeof snPriceWarn === 'function') { clearTimeout(calc.w); calc.w = setTimeout(() => snPriceWarn($('#spw', page), $('[name=party]', page).value, lines), 600); } };   // 0323: price rules
   if ($('#scur', page)) { $('#scur', page).onchange = async e => { const c = curs.find(x => x.code === e.target.value); $('#sfxw', page).hidden = !c; $('#sfx', page).value = c ? +c.rate : '';
       if (c) { const r = await db.rpc('fx_rate_on', { p_company: S.cid, p_code: c.code, p_day: $('[name=date]', page).value }).catch(() => null); if (r) $('#sfx', page).value = +r; } calc(); }; $('#sfx', page).oninput = calc; }
   if (kind === 'quote') $('[name=party]', page).addEventListener('change', () => creditPanel($('#scr', page), $('[name=party]', page).value, 0));
   $('#lb', page).addEventListener('input', e => { const tr = e.target.closest('tr'); if (!tr) return; const l = lines[+tr.dataset.i], f = e.target.dataset.f; l[f] = e.target.value;
     if (f === 'price') l.pman = true;
+    if (f === 'item' && typeof snItemPicked === 'function') snItemPicked(l, L.im[l.item], () => draw());   // 0323: a configurable item
     if (f === 'item') { l.pman = false; const it = L.im[l.item]; if (it) { l.price = it.sale_price; $('[data-f=price]', tr).value = it.sale_price; } if (it) { l.vat = sVat(n0(it.vat_rate == null ? 15 : it.vat_rate)); $('[data-f=vat]', tr).value = String(l.vat); } }
     if ((f === 'item' || f === 'qty') && l.item && typeof plApply === 'function') plApply(l, $('[name=party]', page).value, l.item, n0(l.qty == null ? 1 : l.qty), () => { $('[data-f=price]', tr).value = l.price; calc(); });
     calc(); });
   if ($('[name=party]', page)) $('[name=party]', page).addEventListener('change', () => $$('tr', $('#lb', page)).forEach(tr => { const l = lines[+tr.dataset.i]; if (l && l.item && typeof plApply === 'function') plApply(l, $('[name=party]', page).value, l.item, n0(l.qty == null ? 1 : l.qty), () => { $('[data-f=price]', tr).value = l.price; calc(); }); }));
   $('#lb', page).addEventListener('click', e => { if (e.target.matches('[data-rm]')) { lines.splice(+e.target.closest('tr').dataset.i, 1); if (!lines.length) lines.push({}); draw(); } });
   $('#al', page).onclick = () => { lines.push({}); draw(); };
+  $('#lb', page).addEventListener('click', e => { const b = e.target.closest('[data-snl]'); if (b && typeof snLineDlg === 'function') snLineDlg(lines[+b.closest('tr').dataset.i], kind, L.im, () => draw()); });   // 0323
   draw(); if (kind === 'quote') creditPanel($('#scr', page), $('[name=party]', page).value, 0);
   $('#sf', page).onsubmit = async e => {
     e.preventDefault(); const f = formData(e.target);
-    const ls = lines.filter(l => l.item).map(l => ({ item: l.item, qty: +(l.qty == null ? 1 : l.qty), price: +l.price, disc: +(l.disc || 0), vat: +(l.vat == null ? sVat(15) : l.vat), desc: blank((l.desc || '').trim()) }));
+    const ls = lines.filter(l => l.item).map(l => ({ item: l.item, qty: +(l.qty == null ? 1 : l.qty), price: +l.price, disc: +(l.disc || 0), vat: +(l.vat == null ? sVat(15) : l.vat), desc: blank((l.desc || '').trim()), section: l.section || null, opt: !!l.opt, alt: l.alt || null, picked: !!l.picked, config: l.config || null }));
     if (!ls.length) return showErr($('#serr', page), 'أضف بندا واحدا على الأقل');
     if (ls.some(l => !(l.qty > 0) || !(l.price >= 0) || isNaN(l.price))) return showErr($('#serr', page), 'تحقق من الكميات والأسعار');
     if (ls.some(l => l.disc < 0 || l.disc > 100)) return showErr($('#serr', page), 'نسبة الخصم بين 0 و 100');
-    const d = { kind, party: f.party, date: f.date, note: blank(f.note), terms: blank(f.terms), warehouse: blank(f.warehouse), currency: blank(f.currency), fx_rate: f.currency ? +f.fx_rate : null, lines: ls }; if (id) d.id = id;
+    const d = { kind, party: f.party, date: f.date, note: blank(f.note), terms: blank(f.terms), warehouse: blank(f.warehouse), currency: blank(f.currency), fx_rate: f.currency ? +f.fx_rate : null, lines: ls, rev_note: blank(f.rev_note) }; if (id) d.id = id;
     if (d.currency && !(d.fx_rate > 0)) return showErr($('#serr', page), 'أدخل سعر صرف أكبر من صفر'); if (kind === 'quote') d.valid_until = f.valid_until;
     if (kind === 'order' && !id && typeof orderOverAvailable === 'function') { const over = await orderOverAvailable(ls).catch(() => []);
       if (over.length && !await confirmBox(tr('الكمية أكبر من المتاح'), over.map(([it, q, av]) => ((L.im[it] || {}).name || '') + ': ' + tr('المطلوب') + ' ' + q + ' · ' + tr('المتاح') + ' ' + Math.max(0, r2(av))).join('\n') + '\n' + tr('المتاح = الموجود ناقص المحجوز لأوامر بيع أخرى. هل تحفظ الأمر؟'), tr('حفظ'))) return; }
@@ -148,7 +151,7 @@ async function soView(page, kind, id) {
   if (party && can('sales')) btns.push(`<button class="btn" id="ssend">${esc(tr('إرسال للعميل'))}</button>`);
   btns.push('<button class="btn" id="sprint">طباعة</button>', `<button class="btn" id="sxp">${esc(tr('تصدير'))}</button>`);
   const nm = l => esc((L.im[l.item_id] || {}).name || '') + (l.description ? `<div class="small muted">${esc(l.description)}</div>` : '');
-  page.innerHTML = `<div class="head"><div><a href="${K.h}" class="small back">${K.t}</a><h1>${K.one} <span class="num">${esc(doc.no)}</span> ${soBadge(doc, { q: lines.reduce((a, l) => a + n0(l.qty), 0), d: lines.reduce((a, l) => a + n0(l.delivered), 0) })}</h1>
+  page.innerHTML = `<div class="head"><div><a href="${K.h}" class="small back">${K.t}</a><h1>${K.one} <span class="num">${esc(doc.no)}</span>${doc.rev ? ` <span class="badge">R${doc.rev}</span>` : ''} ${soBadge(doc, { q: lines.reduce((a, l) => a + n0(l.qty), 0), d: lines.reduce((a, l) => a + n0(l.delivered), 0) })}</h1>
       <div class="muted">${esc(party ? party.name : '')} · ${fdate(doc.date)}${kind === 'quote' ? ' · صالح حتى ' + fdate(doc.valid_until) : ''}${whTxt}${fxNote}${blNote}${linked.length ? ` · ${kind === 'quote' ? 'أمر البيع' : 'من عرض السعر'} <a href="${kind === 'quote' ? '#/orders/' : '#/quotes/'}${linked[0].id}" class="num">${esc(linked[0].no)}</a>` : ''}</div></div>
       <div class="row">${btns.join('')}</div></div>
     <div class="card">${tbl([{ t: 'البند', h: nm }, { t: 'الكمية', r: 1, h: l => qtyTxt(l.qty) }, ...(kind === 'order' ? [{ t: 'المُسلَّم', r: 1, h: l => qtyTxt(l.delivered) }, { t: 'المُفوتر', r: 1, h: l => qtyTxt(l.invoiced) }] : []),
@@ -163,7 +166,8 @@ async function soView(page, kind, id) {
   if (invs.length) bindRows(tbs[dns.length ? 1 : 0].parentElement, invs, v => location.hash = '#/sales/' + v.id);
   if (kind === 'order' && open && leftDel && can('sales')) { const cp = document.createElement('div'); $('.head', page).after(cp); creditPanel(cp, doc.party_id, 0); }   // 0310: before delivery
   if (kind === 'order' && can('sales') && typeof docAddress === 'function') { const ad = document.createElement('div'); $('.head', page).after(ad); docAddress(ad, 'order', id, open || leftDel); }   // 0308
-  if (kind === 'order' && typeof soSupplyNew === 'function') soSupplyNew(page, doc, lines, open).catch(() => {});   // 0321: Incoterms, purchases for this order, drop shipping
+  if (kind === 'order' && typeof soSupplyNew === 'function') soSupplyNew(page, doc, lines, open).catch(() => {});
+  if (typeof soView10 === 'function') soView10(page, doc, lines, kind, L).catch(() => {});   // 0323: price approval, revisions, choices   // 0321: Incoterms, purchases for this order, drop shipping
   const on = (s, fn) => { const b = $(s, page); if (b) b.onclick = fn; };
   if ($('#ssend', page)) $('#ssend', page).onclick = () => sendDocDialog({ kind: kind === 'quote' ? 'quote' : 'order', title: tr(kind === 'quote' ? 'عرض سعر' : 'أمر بيع'), no: doc.no, party, total: n0(doc.total), due: kind === 'quote' ? doc.valid_until : null, printBtn: $('#sprint', page) });
   on('#sprint', () => { const w = document.createElement('div'); w.innerHTML = salesSheet({ kind, doc, lines, party, im: L.im }); printWith(w.firstElementChild, '@page{size:A4 portrait;margin:12mm}'); });
@@ -225,7 +229,7 @@ function salesSheet({ kind, doc, lines, party, im, order }) {
       <div class="ph-ids">${c.vat_no ? 'الرقم الضريبي <bdi dir="ltr">VAT No.</bdi> <span class="num">' + esc(c.vat_no) + '</span>' : ''}${c.cr_no ? ' · س.ت <bdi dir="ltr">C.R.</bdi> <span class="num">' + esc(c.cr_no) + '</span>' : ''}</div>${c.address ? `<div class="ph-ids">${esc(c.address)}</div>` : ''}</div></div>
       <div class="iv-title">${L(title[0], title[1])}</div></div>`;
   const meta = `<table class="iv-meta"><tbody>
-      <tr><td>${L('الرقم', 'No.')}</td><td class="num">${esc(doc.no)}</td><td>${L('التاريخ', 'Date')}</td><td class="num">${esc(fdate(doc.date))}</td></tr>
+      <tr><td>${L('الرقم', 'No.')}</td><td class="num">${esc(doc.no)}${doc.rev ? ' / R' + doc.rev : ''}</td><td>${L('التاريخ', 'Date')}</td><td class="num">${esc(fdate(doc.date))}</td></tr>
       <tr><td>${L('العميل', 'Customer')}</td><td>${two(party ? party.name : '', party ? (party.name_en || enOf(party.name)) : '')}</td>${kind === 'quote' ? `<td>${L('صالح حتى', 'Valid until')}</td><td class="num">${esc(fdate(doc.valid_until))}</td>` : dn ? `<td>${L('أمر البيع', 'Sales order')}</td><td class="num">${esc(order ? order.no : '')}</td>` : '<td></td><td></td>'}</tr>
       ${party && party.vat_no ? `<tr><td>${L('الرقم الضريبي للعميل', "Customer's VAT No.")}</td><td class="num" colspan="3">${esc(party.vat_no)}</td></tr>` : ''}
       ${party && addrLine(party) ? `<tr><td>${L('عنوان العميل', "Customer's address")}</td><td colspan="3">${esc(addrLine(party))}</td></tr>` : ''}
@@ -236,7 +240,7 @@ function salesSheet({ kind, doc, lines, party, im, order }) {
     <table class="iv-meta"><tbody><tr><td>${L('اسم المستلم', 'Received by')}</td><td>${esc(doc.received_by || '')}</td><td>${L('التوقيع', 'Signature')}</td><td style="height:16mm"></td></tr>
       <tr><td>${L('سلّمها', 'Delivered by')}</td><td></td><td>${L('التاريخ', 'Date')}</td><td></td></tr></tbody></table>`;
   else body = `<table class="iv-lines"><thead><tr><th>${L('البند', 'Item')}</th><th class="r">${L('الكمية', 'Qty')}</th><th class="r">${L('سعر الوحدة', 'Unit price')}</th><th class="r">${L('الخصم', 'Discount')}</th><th class="r">${L('المبلغ قبل الضريبة', 'Taxable amount')}</th><th class="r">${L('نسبة الضريبة', 'VAT rate')}</th><th class="r">${L('الإجمالي شامل الضريبة', 'Total incl. VAT')}</th></tr></thead>
-      <tbody>${lines.map(l => `<tr data-code="${esc((im[l.item_id] || {}).code || '')}"><td>${itm(l)}</td><td class="num r">${qtyTxt(l.qty)}</td><td class="num r">${moneyP(l.unit_price)}</td><td class="num r">${n0(l.disc_pct) ? +l.disc_pct + '%' : '—'}</td><td class="num r">${money(l.amount)}</td><td class="num r">${n0(l.vat_rate)}%</td><td class="num r">${money(n0(l.amount) + n0(l.vat))}</td></tr>`).join('')}</tbody></table>
+      <tbody>${(lr => typeof snSheetRows === 'function' ? snSheetRows(lines, lr, 7) : lines.map(lr).join(''))(l => `<tr data-code="${esc((im[l.item_id] || {}).code || '')}"><td>${itm(l)}</td><td class="num r">${qtyTxt(l.qty)}</td><td class="num r">${moneyP(l.unit_price)}</td><td class="num r">${n0(l.disc_pct) ? +l.disc_pct + '%' : '—'}</td><td class="num r">${money(l.amount)}</td><td class="num r">${n0(l.vat_rate)}%</td><td class="num r">${money(n0(l.amount) + n0(l.vat))}</td></tr>`)}</tbody></table>
     <table class="iv-tot"><tbody>${n0(doc.discount) ? row('الإجمالي قبل الخصم', 'Gross total', money(n0(doc.subtotal) + n0(doc.discount))) + row('الخصم', 'Discount', money(doc.discount)) : ''}${row('الإجمالي قبل الضريبة', 'Total excl. VAT', money(doc.subtotal))}${row('ضريبة القيمة المضافة', 'VAT', money(doc.vat))}
       <tr class="iv-grand"><td>${L('الإجمالي', 'Total')}</td><td class="num r">${money(doc.total)}</td></tr></tbody></table>
     ${doc.terms ? `<p class="small"><b>${L('الشروط والأحكام', 'Terms and conditions')}</b>${esc(doc.terms)}</p>` : ''}

@@ -22,6 +22,7 @@ async function creditPanel(el, party, extra) {
   const ex = n0(st.exposure) + n0(extra), lim = st.limit == null ? null : n0(st.limit), over = lim != null && ex > lim, held = !!st.held;
   const bits = [tr('الرصيد') + ' ' + money(st.balance), tr('أوامر مفتوحة') + ' ' + money(st.open_orders)];
   if (lim != null) bits.push(tr('حد الائتمان') + ' ' + money(lim));
+  if (st.group && st.group.limit != null) bits.push(tr('حد المجموعة') + ' ' + money(st.group.limit) + ' · ' + tr('تعرض المجموعة') + ' ' + money(st.group.exposure));   // 0323
   if (n0(st.overdue_days)) bits.push(tr('أقدم تأخير') + ' ' + st.overdue_days + ' ' + tr('يوما'));
   const stop = (over && st.credit_at === 'order') || held;
   el.innerHTML = `<div class="${stop || over ? 'note' : 'small muted'}" role="status"${stop ? ' style="border-color:var(--bad,#c0392b);color:var(--bad,#c0392b)"' : ''}>${esc(bits.join(' · '))}${over ? ` · <b>${esc(tr('التعرض مع هذا المستند'))} ${money(ex)}</b>` : ''}
