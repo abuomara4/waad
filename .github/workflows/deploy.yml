@@ -87,7 +87,7 @@ jobs:
         with: { deno-version: v2.x }
       - name: ZATCA e-invoice tests (XML, hash, signature, QR)
         id: zatca
-        run: deno test --allow-read supabase/functions/_shared/ && deno check supabase/functions/zatca/index.ts supabase/functions/pay/index.ts supabase/functions/translate/index.ts supabase/functions/lawfirm/index.ts supabase/functions/msmail/index.ts .github/scripts/zatca_retry.ts
+        run: deno test --allow-read supabase/functions/_shared/ && deno check supabase/functions/zatca/index.ts supabase/functions/pay/index.ts supabase/functions/translate/index.ts supabase/functions/lawfirm/index.ts supabase/functions/msmail/index.ts supabase/functions/files/index.ts .github/scripts/zatca_retry.ts
       - name: Every Arabic text has an English translation
         id: i18n
         run: python3 app/i18n/extract.py 2> i18n.log; cat i18n.log; grep -q ' 0 missing' i18n.log
@@ -104,7 +104,7 @@ jobs:
           # every inline script of the pages (the system page is two parts since 2026-12-19: core.js first, then the rest)
           python3 -c "import re;[open('/tmp/%s.%d.js'%(f,i),'w').write(x) for f in ['waad-app.html','waad-admin.html','waad-demo.html'] for i,x in enumerate(re.findall(r'<script>(.*?)</script>',open('app/'+f,encoding='utf-8').read(),flags=re.S))]"
           for f in /tmp/waad-*.html.*.js app/chunks/*.js; do node --check "$f" || exit 1; done
-          node app/tests/words_test.js && node app/tests/qrread_test.js && node app/tests/whatif_test.js && node app/tests/cvmatch_test.js && node app/tests/cpm_test.js && node app/tests/projpure_test.js && node app/tests/pl22pure_test.js && node app/tests/f6pure_test.js && node app/tests/pmopure_test.js && node app/tests/sitework_test.js && node app/tests/salespure_test.js && node app/tests/salesnpure_test.js && node app/tests/salesb_test.js && node app/tests/salesfix_test.js && node app/tests/supplypure_test.js && node app/tests/legaldiff_test.js && node app/tests/reports_test.js && node app/tests/fingap_test.js && node app/tests/gov7_test.js && node app/tests/barread_test.js && node app/tests/hrna_test.js && node app/tests/hrf1_test.js && node app/tests/hrnb_test.js && node app/tests/rptn_test.js && node app/tests/finnew_test.js && node app/tests/admr_test.js && node app/tests/admin30pure_test.js && python3 .github/scripts/recruit_mail_test.py && python3 .github/scripts/support_mail_test.py && python3 .github/scripts/webhook_send_test.py && python3 .github/scripts/backup_store_test.py && node app/tests/pptx_test.js && node app/tests/plata_test.js && node app/tests/ics_test.js && node app/tests/platf3_test.js
+          node app/tests/words_test.js && node app/tests/qrread_test.js && node app/tests/whatif_test.js && node app/tests/cvmatch_test.js && node app/tests/cpm_test.js && node app/tests/projpure_test.js && node app/tests/pl22pure_test.js && node app/tests/f6pure_test.js && node app/tests/pmopure_test.js && node app/tests/sitework_test.js && node app/tests/salespure_test.js && node app/tests/salesnpure_test.js && node app/tests/salesb_test.js && node app/tests/salesfix_test.js && node app/tests/supplypure_test.js && node app/tests/legaldiff_test.js && node app/tests/reports_test.js && node app/tests/fingap_test.js && node app/tests/gov7_test.js && node app/tests/barread_test.js && node app/tests/hrna_test.js && node app/tests/hrf1_test.js && node app/tests/hrnb_test.js && node app/tests/rptn_test.js && node app/tests/finnew_test.js && node app/tests/admr_test.js && node app/tests/admin30pure_test.js && python3 .github/scripts/recruit_mail_test.py && python3 .github/scripts/support_mail_test.py && python3 .github/scripts/webhook_send_test.py && python3 .github/scripts/backup_store_test.py && node app/tests/pptx_test.js && node app/tests/plata_test.js && node app/tests/ics_test.js && node app/tests/platf3_test.js && node app/tests/r1pure_test.js && python3 .github/scripts/health_alerts_test.py
           python3 tools/go_live_test.py   # config/site.json + the one-command move to the own domain, in temporary copies
       - name: Browser tests
         id: browser
@@ -168,9 +168,10 @@ jobs:
           exit $bad
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      # rehearsal: the new migrations run first on yesterday's encrypted backup restored into a throwaway database on the
+      # rehearsal: the new migrations run first on the newest encrypted backup restored into a throwaway database on the
       # runner; if one fails on real rows, unbalances the books or deletes rows, the live database is never touched.
-      # Skipped (with a warning) only when there is no backup or no BACKUP_PASSPHRASE yet. Logs show PASS / FAIL lines only.
+      # 0343: MANDATORY — no BACKUP_PASSPHRASE or no backup stops the release with a clear message (it used to warn and go on).
+      # Logs show PASS / FAIL lines only.
       - name: Rehearse the new migrations on a copy of the real data
         id: rehearse
         env:
@@ -184,14 +185,14 @@ jobs:
           BK: bk
           REHEARSE: '1'
         run: |
-          # a skip still releases (an optional secret), but it is a visible warning and a line in the release record (WAD-17)
-          [ -n "$BACKUP_PASSPHRASE" ] || { echo "::warning::no BACKUP_PASSPHRASE: rehearsal skipped, migrations released untested on real data"; echo "result=skipped (no BACKUP_PASSPHRASE)" >> "$GITHUB_OUTPUT"; exit 0; }
+          # 0343: no skip — a release whose migrations were not tried on a copy of the real data does not go out
+          [ -n "$BACKUP_PASSPHRASE" ] || { echo "::error::The rehearsal on a copy of the real data is mandatory: add the BACKUP_PASSPHRASE secret (environment production) and let one backup run (Actions → backup every 6 hours → Run workflow). Nothing was released."; echo "result=failed (no BACKUP_PASSPHRASE)" >> "$GITHUB_OUTPUT"; exit 1; }
           # 0340: the newest copy from the owner's private repository when it is set, else the old workflow artifact
           set +e; GH_TOKEN="$BACKUP_REPO_TOKEN" bash .github/scripts/backup_store.sh get bk; rc=$?; set -e
-          if [ $rc -eq 1 ]; then echo "::warning::no backup in the private repository yet: rehearsal skipped"; echo "result=skipped (no backup)" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ $rc -eq 1 ]; then echo "::error::The rehearsal is mandatory and there is no backup in the private repository yet (or the token cannot read it): run Actions → backup every 6 hours → Run workflow, then release again. Nothing was released."; echo "result=failed (no backup)" >> "$GITHUB_OUTPUT"; exit 1; fi
           if [ $rc -eq 3 ]; then
           id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow backup.yml -L 30 --json databaseId,createdAt,conclusion -q '[.[] | select(.conclusion == "success")] | sort_by(.createdAt) | last | .databaseId' || true)   # the newest successful one by date: «--status success» has returned old runs
-          [ -n "$id" ] || { echo "::warning::no backup yet: rehearsal skipped, migrations released untested on real data"; echo "result=skipped (no backup)" >> "$GITHUB_OUTPUT"; exit 0; }
+          [ -n "$id" ] || { echo "::error::The rehearsal is mandatory and there is no successful backup yet: run Actions → backup every 6 hours → Run workflow, then release again. Nothing was released."; echo "result=failed (no backup)" >> "$GITHUB_OUTPUT"; exit 1; }
           gh run download "$id" -R "$GITHUB_REPOSITORY" -n waad-backup -D bk
           fi
           sudo install -d /usr/share/postgresql-common/pgdg
@@ -226,7 +227,9 @@ jobs:
             v=$(basename "$f" .sql)
             if [ "$($P -c "select count(*) from public.schema_migrations where version = '$v'")" = "0" ]; then
               echo "applying $v"
-              $P -1 -f "$f" -c "insert into public.schema_migrations(version) values ('$v')"
+              # 0343: a migration waits at most 10 s for a lock on a busy table, then fails and rolls back whole (run the release
+              # again at a quieter time) instead of making every user wait behind it
+              $P -1 -c "set lock_timeout = '10s'" -f "$f" -c "insert into public.schema_migrations(version) values ('$v')"
             fi
           done
           # the phrasebook's packed index (0252): too big for the translate function's upload, so the function reads it from the

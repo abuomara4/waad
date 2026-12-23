@@ -27,6 +27,21 @@ export function objectPath(company: string, table: string, id: string): string {
 }
 // only PDFs and pictures open in a tab; anything else is downloaded (a stored HTML or SVG must never run in the system's origin)
 export function inlineMime(mime: unknown): boolean { return /^(application\/pdf|image\/(jpeg|png|webp|gif))$/.test(String(mime || '').toLowerCase()); }
+// 0343: the types the bucket accepts (the same list as public.file_mime_ok in the database, which refuses anything else on save);
+// the bucket is created / set with this list and the largest file any table takes, so Storage refuses the rest too
+export const ALLOWED_MIME = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif', 'image/bmp', 'image/tiff',
+  'text/plain', 'text/csv', 'text/xml', 'application/xml', 'application/json', 'application/zip', 'application/x-zip-compressed', 'application/rtf', 'text/rtf',
+  'application/msword', 'application/vnd.ms-excel', 'application/vnd.ms-powerpoint', 'application/vnd.ms-outlook', 'message/rfc822',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/vnd.oasis.opendocument.text',
+  'application/vnd.oasis.opendocument.spreadsheet', 'application/vnd.oasis.opendocument.presentation',
+  'audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'video/mp4', 'application/octet-stream'];
+export const MAX_FILE_BYTES = 15 * 1048576;
+// the type an object is stored with: the row's type when it is on the list (parameters dropped), else a plain download
+export function uploadMime(mime: unknown): string {
+  const m = String(mime || '').toLowerCase().split(';')[0].trim();
+  return ALLOWED_MIME.includes(m) ? m : 'application/octet-stream';
+}
 export function b64Bytes(b64: string): Uint8Array<ArrayBuffer> {
   const bin = atob(b64.replace(/\s/g, '')); const u = new Uint8Array(new ArrayBuffer(bin.length));
   for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);

@@ -8,7 +8,8 @@
 // action "export_files": short links to one company's stored files for the Waad team's export, within the owner's approval (0270).
 // action "sweep": moves a few files still in the database (oldest first) and removes the objects of deleted rows. Called by the notify
 //   job every 10 minutes; it only ever moves files to their own place or deletes objects whose rows are gone, so it needs no login.
-import { b64Bytes, BUCKET, FILE_TABLES, inlineMime, objectPath, okId, okTable, safeName } from '../_shared/files.ts';
+import { ALLOWED_MIME, b64Bytes, BUCKET, FILE_TABLES, inlineMime, MAX_FILE_BYTES, objectPath, okId, okTable, safeName, uploadMime } from '../_shared/files.ts';
+import { withErrLog } from '../_shared/errlog.ts';   // 0343: failures kept in server_errors (name and code only)
 
 const URL_ = Deno.env.get('SUPABASE_URL')!, ANON = Deno.env.get('SUPABASE_ANON_KEY')!, SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
@@ -28,10 +29,10 @@ async function rowAsCaller(table: string, id: string, auth: string) {
   return Array.isArray(rows) && rows.length === 1 ? rows[0] : null;
 }
 async function put(path: string, mime: string, b64: string) {
-  const send = () => fetch(`${URL_}/storage/v1/object/${BUCKET}/${path}`, { method: 'POST', headers: { ...SV, 'Content-Type': mime || 'application/octet-stream', 'x-upsert': 'true' }, body: b64Bytes(b64) });
+  const send = () => fetch(`${URL_}/storage/v1/object/${BUCKET}/${path}`, { method: 'POST', headers: { ...SV, 'Content-Type': uploadMime(mime), 'x-upsert': 'true' }, body: b64Bytes(b64) });
   let r = await send();
   if (!r.ok && /bucket not found/i.test(await r.clone().text())) {   // the migration could not make the private bucket: make it once
-    await fetch(`${URL_}/storage/v1/bucket`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: BUCKET, name: BUCKET, public: false }) });
+    await fetch(`${URL_}/storage/v1/bucket`, { method: 'POST', headers: { ...SV, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: BUCKET, name: BUCKET, public: false, file_size_limit: MAX_FILE_BYTES, allowed_mime_types: ALLOWED_MIME }) });   // 0343: types and size limited by Storage too
     r = await send();
   }
   if (!r.ok) throw new Error('upload: ' + r.status);
@@ -44,7 +45,7 @@ async function moveRow(table: string, id: string, company: string, mime: string,
   return await service('file_move_done', { p_table: table, p_id: id, p_path: path });
 }
 
-Deno.serve(async req => {
+Deno.serve(withErrLog('files', async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return reply({ error: 'POST only' }, 405);
   const auth = req.headers.get('Authorization') || '';
@@ -145,4 +146,4 @@ Deno.serve(async req => {
     return reply({ files: out });
   }
   return reply({ error: 'unknown action' }, 400);
-});
+}));

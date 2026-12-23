@@ -13,6 +13,7 @@
 // reservation back (tr_budget_release). msg_tr rows are tied to their message in the database (0259 msg_tr_bind) and deleted with it.
 import { batch, charsByCompany, cleanIds, minus, msLang, okLang, okSrc, rowsFrom, SOURCES, type Lang, type Need } from '../_shared/translate.ts';
 import { guessLang, type Index, joinParts, loadIndex, lookup, nameBook, shareable, splitKnown } from '../_shared/phrases.ts';
+import { withErrLog } from '../_shared/errlog.ts';   // 0343: failures kept in server_errors (name and code only)
 
 const URL_ = Deno.env.get('SUPABASE_URL')!, ANON = Deno.env.get('SUPABASE_ANON_KEY')!, SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const KEY = (Deno.env.get('AZURE_TRANSLATOR_KEY') || '').trim(), REGION = (Deno.env.get('AZURE_TRANSLATOR_REGION') || '').trim().toLowerCase();   // a pasted key may carry spaces or a line break
@@ -43,7 +44,7 @@ async function asCaller(src: string, ids: string[], auth: string): Promise<{ id:
   return Array.isArray(rows) ? rows.map((x: Record<string, unknown>) => ({ id: String(x.id), body: String(x.body || ''), company_id: String(x.company_id), by: s.by && x[s.by] ? String(x[s.by]) : undefined })) : null;
 }
 
-Deno.serve(async req => {
+Deno.serve(withErrLog('translate', async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return reply({ error: 'POST only' }, 405);
   const auth = req.headers.get('Authorization') || '';
@@ -183,4 +184,4 @@ Deno.serve(async req => {
     console.error('translate', (e as Error).message);   // never the message text
     return reply({ error: 'failed' }, 500);
   }
-});
+}));

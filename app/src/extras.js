@@ -164,8 +164,11 @@ function bulkApprove(page, mine) {
   page.addEventListener('change', e => { if (e.target.matches('[data-bk]')) sync(); if (e.target.id === 'bkall') { $$('[data-bk]', page).forEach(x => x.checked = e.target.checked); sync(); } });
   $('#bulk', page).onclick = async () => { const ids = sel(); if (!ids.length) return;
     if (!await confirmBox(tr('اعتماد المحدد'), tr('اعتماد') + ' ' + ids.length + ' ' + tr('طلب دفعة واحدة؟ كل طلب ينتقل لمرحلته التالية أو يُعتمد نهائيا.'), tr('اعتماد'))) return;
-    let ok = 0; const bad = [];
-    for (const id of ids) { try { await db.rpc('decide_request', { p_id: id, p_approve: true, p_note: null }); ok++; } catch (e) { const r = mine.find(x => x.id === id); bad.push((r && r._emp ? r._emp.full_name : '') + ': ' + e.message); } }
+    // 0343: one call per 200 (decide_requests_bulk runs decide_request for each, with the same checks), each request's own result
+    let ok = 0; const bad = [], nm = id => { const r = mine.find(x => x.id === id); return r && r._emp ? r._emp.full_name : ''; };
+    for (const part of inBatches(ids, 200)) {
+      try { const r = await db.rpc('decide_requests_bulk', { p_ids: part, p_note: null }); ok += +r.ok || 0; (r.bad || []).forEach(x => bad.push(nm(x.id) + ': ' + arMsg(x.msg))); }
+      catch (e) { part.forEach(id => bad.push(nm(id) + ': ' + e.message)); } }
     toast(tr('اعتُمد') + ' ' + ok + (bad.length ? ' · ' + tr('تعذّر') + ' ' + bad.length : ''));
     if (bad.length) modal(tr('طلبات لم تُعتمد'), `<ul>${bad.map(x => `<li class="small">${esc(x)}</li>`).join('')}</ul><p class="muted small">${esc(tr('افتح الطلب لمعرفة ما يحتاجه.'))}</p>`, {});
     route(); refreshCounts(); };

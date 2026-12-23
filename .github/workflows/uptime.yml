@@ -1,5 +1,7 @@
 # Checks every 30 minutes that the Waad site opens and its database answers.
 # A failed run makes GitHub e-mail the repository owner. The database call also keeps the free project from pausing.
+# 0343: then the alerts that reach the Waad team (.github/scripts/health_alerts.py): the notify job or the backup not running on time,
+# a spike in browser or server errors, a jump in API requests. A separate workflow from notify on purpose.
 name: Uptime
 on:
   schedule:
@@ -10,10 +12,11 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    environment: production
     steps:
       # the address comes from config/site.json (app_url), so the own domain needs no change here
       - uses: actions/checkout@v4
-        with: { sparse-checkout: "config\ntools", sparse-checkout-cone-mode: false }
+        with: { sparse-checkout: "config\ntools\n.github/scripts", sparse-checkout-cone-mode: false }
       - name: Site opens
         run: |
           code=$(curl -sS -o page.html -w '%{http_code}' --retry 2 --retry-delay 20 "$(python3 tools/siteconf.py get app_url)")
@@ -28,3 +31,24 @@ jobs:
           out=$(curl -sS --retry 2 --retry-delay 20 -X POST "$url/rest/v1/rpc/ping" -H "apikey: $key" -H "Content-Type: application/json" -d '{}')
           echo "ping: $out"
           test "$out" = '"ok"' || { echo "::error::The database did not answer (it may be paused or down): $out"; exit 1; }
+      - name: Alerts to the team (jobs on time, error spikes, API requests)
+        if: always()
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          NOTIFY_GMAIL_USER: ${{ secrets.NOTIFY_GMAIL_USER }}
+          NOTIFY_GMAIL_APP_PASSWORD: ${{ secrets.NOTIFY_GMAIL_APP_PASSWORD }}
+          MAIL_SMTP_HOST: ${{ secrets.MAIL_SMTP_HOST }}
+          MAIL_SMTP_PORT: ${{ secrets.MAIL_SMTP_PORT }}
+          MAIL_SMTP_USER: ${{ secrets.MAIL_SMTP_USER }}
+          MAIL_SMTP_PASSWORD: ${{ secrets.MAIL_SMTP_PASSWORD }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          MAIL_REPLY_TO: ${{ secrets.MAIL_REPLY_TO }}
+          NOTIFY_EMAIL_TO: ${{ secrets.NOTIFY_EMAIL_TO }}
+          WA_TOKEN: ${{ secrets.WA_TOKEN }}
+          WA_PHONE_ID: ${{ secrets.WA_PHONE_ID }}
+          WA_TO: ${{ secrets.WA_TO }}
+          WA_TEMPLATE: ${{ secrets.WA_TEMPLATE }}
+        run: |
+          command -v psql >/dev/null || sudo apt-get install -y -qq postgresql-client > /dev/null
+          timeout 120 python3 .github/scripts/health_alerts.py

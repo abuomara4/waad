@@ -3012,6 +3012,25 @@ with sync_playwright() as pw:
     go(o, '#/kiosks'); o.wait_for_selector('#kn'); o.click('#kn'); o.wait_for_selector('#dlg[open] input[name=name]'); o.fill('#dlg input[name=name]', 'بوابة الاختبار'); modal_ok(o); o.wait_for_timeout(800)
     ok(sql(f"select count(*) from att_kiosks where company_id='{cid}' and name='بوابة الاختبار'") == '1', 'kiosk: a kiosk is added from the screen')
     ok(o.locator('#dlg[open]').count() == 1 and '#/kiosk/' in o.input_value('#kurl'), 'kiosk: its private link is shown right after saving'); o.evaluate("document.getElementById('dlg').close()")
+    # 0343: a punch on the tablet carries its own key; the same key sent again (the answer was lost) is recorded once
+    kurl = o.input_value('#kurl'); ktok = kurl.split('#/kiosk/')[1]
+    sqlx(f"update companies set att_enabled = true where id='{cid}'")
+    sqlx(f"insert into employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic) values ('{cid}', '9043', 'موظف الكشك', false, 'm', '2024-01-01', 3000)")
+    kem = sql(f"select id from employees where company_id='{cid}' and emp_no='9043'")
+    sqlx(f"insert into kiosk_pins(employee_id, hash) values ('{kem}', encode(sha256(convert_to('{kem}:5937', 'UTF8')), 'hex'))")
+    kcx = b.new_context(bypass_csp=True, locale='ar-SA'); kcx.add_init_script(INIT); kp = kcx.new_page(); kp.errors = []   # the tablet: opened at its link, signed out
+    kp.on('pageerror', lambda e: kp.errors.append(str(e)))
+    kp.goto(BASE + '/waad-app.html#/kiosk/' + ktok); kp.wait_for_selector('[data-kk]', timeout=15000)
+    for d in '9043': kp.click(f'[data-kk="{d}"]')
+    kp.click('#kgo'); kp.wait_for_timeout(300)
+    for d in '5937': kp.click(f'[data-kk="{d}"]')
+    kp.click('#kgo'); kp.wait_for_timeout(1500)
+    kk = sql(f"select count(*) from kiosk_punch_keys k join att_kiosks a on a.id = k.kiosk_id where a.company_id='{cid}'")
+    ok(sql(f"select count(*) from attendance where employee_id='{kem}'") == '1' and kk == '1', 'kiosk (0343): the punch from the tablet is recorded with its key')
+    kkey = sql(f"select key from kiosk_punch_keys k join att_kiosks a on a.id = k.kiosk_id where a.company_id='{cid}'")
+    r2 = kp.evaluate("([t, k]) => db.rpc('kiosk_punch_k', { p_token: t, p_emp_no: '9043', p_pin: '5937', p_photo: null, p_at: new Date().toISOString(), p_key: k })", [ktok, kkey])
+    ok(r2.get('dup') is True and sql(f"select count(*) from attendance where employee_id='{kem}'") == '1', 'kiosk (0343): the same punch sent again is not recorded twice')
+    ok(not kp.errors, 'kiosk (0343): no JS errors on the tablet %s' % kp.errors[:2]); kp.context.close()
     # team chat: a channel and a message from the screen
     go(o, '#/chat'); o.wait_for_selector('#chnew'); o.click('#chnew'); o.wait_for_selector('#dlg[open] input[name=n]'); o.fill('#dlg input[name=n]', 'عام'); modal_ok(o)
     o.wait_for_selector('#chf textarea'); o.fill('#chf textarea', 'مرحبا بالفريق'); o.press('#chf textarea', 'Enter'); o.wait_for_timeout(1200)

@@ -9,6 +9,7 @@
 // dashboard (server secret MOYASAR_WEBHOOK_SECRET, optional) is never held back; without that secret a webhook that comes too soon
 // gets 429, so Moyasar sends it again.
 import { basicAuth, checkPayment, okPaymentId, okUuid, tokenOk } from '../_shared/moyasar.ts';
+import { withErrLog } from '../_shared/errlog.ts';   // 0343: failures kept in server_errors (name and code only)
 
 const URL_ = Deno.env.get('SUPABASE_URL')!, SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, SECRET = Deno.env.get('MOYASAR_SECRET_KEY') || '';
 const HOOK_SECRET = (Deno.env.get('MOYASAR_WEBHOOK_SECRET') || '').trim();
@@ -39,7 +40,7 @@ async function confirm(waadId: string, paymentId: string, webhook = false, trust
   return d.ok ? reply(out) : reply({ error: (out && out.message) || 'confirm ' + d.status }, 400);
 }
 
-Deno.serve(async req => {
+Deno.serve(withErrLog('pay', async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return reply({ error: 'method' }, 405);
   if (!SECRET) return reply({ error: 'card payment is not configured' }, 503);
@@ -56,4 +57,4 @@ Deno.serve(async req => {
   }
   if (!okUuid(b.id) || !okPaymentId(b.payment)) return reply({ error: 'bad request' }, 400);
   return confirm(b.id, b.payment);
-});
+}));

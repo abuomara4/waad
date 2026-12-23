@@ -104,3 +104,13 @@ jobs:
         env:
           DB: ${{ secrets.SUPABASE_DB_URL }}
         run: timeout 240 deno run --allow-net --allow-env --allow-read --allow-sys .github/scripts/zatca_retry.ts
+      # 0343: the heartbeat: the uptime workflow (and the database's own 5-minute timer) notice when this job stopped running
+      - name: Heartbeat
+        if: always() && !inputs.test
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          ST: ${{ job.status }}
+        run: |
+          DB="$(printf '%s' "$DB" | tr -d '[:space:]')"; [ -n "$DB" ] || exit 0
+          command -v psql >/dev/null || sudo apt-get install -y -qq postgresql-client > /dev/null
+          psql -X -q -d "$DB" -c "select public.job_beat('notify', '$ST')" > /dev/null 2>&1 || echo "::warning::heartbeat not saved"

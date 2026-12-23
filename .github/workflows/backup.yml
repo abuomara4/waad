@@ -1,9 +1,11 @@
-# Every day at 05:00 Riyadh: an encrypted copy of the database, kept for 30 days in the owner's PRIVATE repository (0340: BACKUP_REPO +
+# Every 6 hours (0343; was daily): an encrypted copy of the database, kept for 30 days in the owner's PRIVATE repository (0340: BACKUP_REPO +
 # BACKUP_REPO_TOKEN); until those two secrets exist it stays a workflow artifact of this public repository, with a warning.
+# The 05:00 Riyadh run (and «Run workflow») is the full copy with the stored attachments; the three in between carry the database
+# only, so each stays a few minutes. The first full copy of each month is kept again for 12 months (private repository only).
 # Secrets: SUPABASE_DB_URL (already set) + BACKUP_PASSPHRASE (the owner's own passphrase). Restore: docs/BACKUP.md.
-name: daily backup
+name: backup every 6 hours
 on:
-  schedule: [{ cron: '0 2 * * *' }]
+  schedule: [{ cron: '0 2,8,14,20 * * *' }]   # 05:00, 11:00, 17:00, 23:00 Riyadh
   workflow_dispatch:
 concurrency: { group: backup, cancel-in-progress: false }
 jobs:
@@ -19,8 +21,15 @@ jobs:
           sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
           sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 > /dev/null
+      - name: Full copy or database only
+        id: kind
+        # the full copy with the attachments: the 02:00 UTC run (GitHub may start it late, so 02:00–07:59) or a run started by hand
+        run: |
+          h=$(date -u +%-H)
+          if [ "$GITHUB_EVENT_NAME" != schedule ] || { [ "$h" -ge 2 ] && [ "$h" -lt 8 ]; }; then echo "full=1" >> "$GITHUB_OUTPUT"; else echo "full=0" >> "$GITHUB_OUTPUT"; fi
       - name: Dump and encrypt
         env:
+          FILES: ${{ steps.kind.outputs.full }}
           DB: ${{ secrets.SUPABASE_DB_URL }}
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
           PGBIN: /usr/lib/postgresql/17/bin/
@@ -32,6 +41,7 @@ jobs:
         env:
           BACKUP_REPO: ${{ secrets.BACKUP_REPO }}
           GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+          MONTHLY: ${{ steps.kind.outputs.full }}   # 0343: the first full copy of the month is kept 12 months
         run: |
           set +e; bash .github/scripts/backup_store.sh put backup; rc=$?; set -e
           if [ $rc -eq 3 ]; then echo "private=no" >> "$GITHUB_OUTPUT"; exit 0; fi
@@ -39,3 +49,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always() && steps.store.outputs.private == 'no'   # only while no private repository is set (a failed private upload never falls back to the public one)
         with: { name: waad-backup, path: backup/*.enc, retention-days: 30, if-no-files-found: error }
+      # 0343: the heartbeat: the uptime workflow alerts the team when no backup ran for 7 hours (status only, nothing else)
+      - name: Heartbeat
+        if: always()
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          ST: ${{ job.status }}
+        run: |
+          DB="$(printf '%s' "$DB" | tr -d '[:space:]')"; [ -n "$DB" ] || exit 0
+          psql -X -q -d "$DB" -c "select public.job_beat('backup', '$ST')" > /dev/null 2>&1 || echo "::warning::heartbeat not saved"

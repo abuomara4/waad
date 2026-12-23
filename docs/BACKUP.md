@@ -1,10 +1,22 @@
-# Waad — daily backup and restore
+# Waad — backup (every 6 hours) and restore
 
-**What:** `.github/workflows/backup.yml` runs every day at 05:00 Riyadh (and on demand: Actions → *daily backup* → *Run workflow*).
+**When (0343):** `.github/workflows/backup.yml` runs **every 6 hours** — 05:00, 11:00, 17:00 and 23:00 Riyadh — and on demand
+(Actions → *backup every 6 hours* → *Run workflow*). The 05:00 run (and a run started by hand) is the **full copy** with the stored
+attachments; the three in between copy the database only (a few minutes each: the attachments sit safely in Storage and the archive
+carries `files.skipped` saying so — a restore takes `files/` from the newest full copy). So at most 6 hours of data can be lost until
+the paid plan's point-in-time recovery. Each run writes a heartbeat (`job_beat('backup', …)`): no successful backup for 7 hours alerts
+the team (`.github/scripts/health_alerts.py`, from `uptime.yml`). The file is named `waad-backup-YYYY-MM-DD-HHMM.tar.gz.enc`.
+
+**Monthly copies (0343):** the first full copy of each month is kept a second time as the release `waad-monthly-YYYYMM` for
+**12 months** (the other copies 30 days), with the same encryption. This needs the private repository below: a workflow artifact of
+this public repository cannot be kept longer than 90 days, so without `BACKUP_REPO` there are no monthly copies (a warning says so).
+Tested by `backup_store_test.py`.
+
+**What:** each run
 It dumps the `public` schema (all company data) **with its permissions**, the sign-in accounts, **the stored attachments**
 (Storage bucket `files`, each with its SHA-256 in `files.tsv`, fetched through the `files` function's `backup` action with the
 database-kept sweep key) and **the expected permissions** of every function and table (`acl.tsv`), **encrypts** the archive with the owner's
-passphrase (`BACKUP_PASSPHRASE` secret, AES-256, PBKDF2) and keeps it 30 days as the run's artifact `waad-backup`.
+passphrase (`BACKUP_PASSPHRASE` secret, AES-256, PBKDF2) and keeps it 30 days (in the private repository, or as the run's artifact `waad-backup`).
 The repository is public, so an unencrypted copy is never stored; without the passphrase the file is useless — keep the
 passphrase in a password manager. If it is lost, old backups cannot be opened (set a new one; new backups use it).
 
@@ -20,8 +32,8 @@ with: the private repository → Releases → the newest → download the `.enc`
 **Restore** (on a computer with `openssl` and PostgreSQL 17 client tools):
 
 ```bash
-# 1. download the artifact from the run page (Actions → daily backup → a run → waad-backup), unzip it
-openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in waad-backup-YYYY-MM-DD.tar.gz.enc -out backup.tar.gz   # asks for the passphrase
+# 1. download the newest copy: the private repository → Releases (or Actions → backup every 6 hours → a run → waad-backup), unzip it
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in waad-backup-YYYY-MM-DD-HHMM.tar.gz.enc -out backup.tar.gz   # asks for the passphrase
 tar -xzf backup.tar.gz            # public.dump, auth_users.jsonl, auth_identities.jsonl, auth_mfa_factors.jsonl, acl.tsv, files.tsv, files/, README.txt
 # 2. look before you restore: list what is inside
 pg_restore -l public.dump | head
@@ -67,3 +79,6 @@ left as it is; columns added after the backup take their defaults. The rows are 
 throwaway copy of the backup on the runner (parents before children by foreign key); the log prints counts only. Stored attachments
 of restored rows: upload them from the backup's `files/` folder to the bucket at the same path (the counts line says how many).
 Do it at the company owner's written request (the team never reads company data).
+
+**Rolling back a release:** `docs/ROLLBACK.md` (the app page, forward-only database fixes, which backup to restore). The deploy's
+rehearsal of new migrations on the newest backup is mandatory since 0343: without `BACKUP_PASSPHRASE` or a backup, nothing is released.

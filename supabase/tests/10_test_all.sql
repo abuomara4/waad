@@ -2196,7 +2196,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports', 'gov_portal_rsvp', 'gov_portal_note', 'gov_link_otp_state', 'gov_link_otp_send', 'gov_link_otp_verify', 'gov_disc_public', 'vendor_q_view', 'vendor_q_submit', 'wb_attach', 'lead_form_view', 'lead_form_submit', 'doc_verify', 'unsub_view', 'unsub_set', 'event_reg_view', 'event_reg_submit', 'report_link_view', 'api_audit', 'login_fail_note', 'status_sla', 'vendor_q_upload', 'quote_pick_public')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports', 'gov_portal_rsvp', 'gov_portal_note', 'gov_link_otp_state', 'gov_link_otp_send', 'gov_link_otp_verify', 'gov_disc_public', 'vendor_q_view', 'vendor_q_submit', 'wb_attach', 'lead_form_view', 'lead_form_submit', 'doc_verify', 'unsub_view', 'unsub_set', 'event_reg_view', 'event_reg_submit', 'report_link_view', 'api_audit', 'login_fail_note', 'status_sla', 'vendor_q_upload', 'quote_pick_public', 'kiosk_punch_k')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -2289,7 +2289,7 @@ reset role;
 select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
 insert into public.candidate_files(company_id, candidate_id, file_name, mime, size, data) values (:'cid', :'cand', 'cv.pdf', 'application/pdf', 5, 'JVBER') returning id as cvf \gset
 select t.ok((select count(*) = 1 from public.candidate_files where candidate_id = :'cand'), 'HR attaches a CV to a candidate');
-select t.err($$insert into public.candidate_files(company_id, candidate_id, file_name, mime, size, data) values ('$$ || :'cid' || $$', '$$ || :'cand' || $$', 'x.exe', 'application/x-msdownload', 5, 'TVo=')$$, 'check', 'only PDF, Word and images accepted');
+select t.err($$insert into public.candidate_files(company_id, candidate_id, file_name, mime, size, data) values ('$$ || :'cid' || $$', '$$ || :'cand' || $$', 'x.exe', 'application/x-msdownload', 5, 'TVo=')$$, 'check|نوع الملف غير مقبول', 'only PDF, Word and images accepted');
 reset role;
 select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
 select t.ok((select count(*) = 0 from public.candidate_files), 'employees cannot see candidate CVs');
@@ -4087,7 +4087,7 @@ begin
       execute format('select to_jsonb(x)::text from %s(%s) x limit 1', f.pn, array_to_string(args, ',')) into r;
       raise exception 'probe-done';
     exception when others then
-      if sqlerrm = 'probe-done' and (f.rt = 'void' or (r is not null and r !~ '^(false|0|\[\]|\{\}|null)$')) and f.proname not in ('log_client_error','pen_grievance_deadline','member_live','signer_name') then
+      if sqlerrm = 'probe-done' and (f.rt = 'void' or (r is not null and r !~ '^(false|0|\[\]|\{\}|null)$')) and f.proname not in ('log_client_error','log_server_error','pen_grievance_deadline','member_live','signer_name') then
         insert into outsider_hits values (f.proname, left(r, 60)); end if;
     end;
   end loop;
@@ -6065,9 +6065,9 @@ select t.err($$select public.post_sales_invoice('$$ || :'cid' || $$', jsonb_buil
 select t.err($$select public.po_save_wh('$$ || :'cid' || $$', jsonb_build_object('party', '$$ || :'xparty' || $$', 'lines', jsonb_build_array(jsonb_build_object('account', '5300', 'qty', 1, 'price', 10))))$$,
   'لا يخص|42501|المورد|اختر', 'security: a purchase order cannot point at another company''s party');
 select t.err($$insert into public.project_docs(company_id, project_id, title, file_name, mime, data) values ('$$ || :'cid' || $$', '$$ || :'cp' || $$', 'مخطط', 'x.html', 'text/html', 'PHNjcmlwdD4=')$$,
-  'mime_check|check', 'security: a project document cannot be an HTML page');
+  'mime_check|check|نوع الملف غير مقبول', 'security: a project document cannot be an HTML page');
 select t.err($$insert into public.project_docs(company_id, project_id, title, file_name, mime, data) values ('$$ || :'cid' || $$', '$$ || :'cp' || $$', 'مخطط', 'x.svg', 'image/svg+xml', 'PHN2Zz4=')$$,
-  'mime_check|check', 'security: nor an SVG picture (it can carry a script)');
+  'mime_check|check|نوع الملف غير مقبول', 'security: nor an SVG picture (it can carry a script)');
 select t.err($$insert into public.agreements(company_id, no, direction, party_id, kind, title, start_date) values ('$$ || :'cid' || $$', 'AG-X', 'sale', '$$ || :'xparty' || $$', 'service', 'عقد دخيل', current_date)$$,
   'لا يخص|42501|row-level|اختر', 'security: a contract cannot point at another company''s customer (the general guard)');
 insert into public.project_docs(company_id, project_id, title, file_name, mime, data) values (:'cid', :'cp', 'المخطط المعماري', 'a.pdf', 'application/pdf', 'JVBERi0=');
@@ -20972,6 +20972,122 @@ select t.err(format('select public.std_var_close(%L, %L, %L, null)', :'c41', pub
 reset role;
 select t.ok(not has_function_privilege('authenticated', 'public.wh_pick(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.mo_take_sn(uuid, uuid, uuid, numeric, date)', 'execute')
   and not has_function_privilege('authenticated', 'public.ic_cn_lines(uuid)', 'execute') and not has_function_privilege('anon', 'public.party_find(uuid, text, text, integer)', 'execute'), 'grants (0341): inner steps closed, nothing for anon');
+
+-- ================= 0343: production readiness (errors, heartbeats, kiosk key, bulk calls, webhook notices) =================
+-- server errors: kept with ids and codes only; a company is kept only for its own member; the Waad team reads them
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.log_server_error(:'cid', 'jd_save', '42883', 400);
+select public.log_server_error(:'cid', 'x; drop table', '42883', 400);
+select public.log_server_error(:'cid', 'jd_save', 'not a code', 400);
+reset role;
+select set_config('request.jwt.claim.sub', :'x41', false); set role authenticated;
+select public.log_server_error(:'cid', 'jd_save', 'XX000', 500);
+select t.err($$select * from public.server_errors$$, 'permission denied', 'server errors (0343): no signed-in user reads the table');
+select t.err($$select public.platform_server_errors(7)$$, '42501|غير مصرح', 'server errors (0343): a company user does not read the error log');
+select t.err($$select public.log_edge_error('pay', 'EXC', 500)$$, 'permission denied', 'server errors (0343): only the Edge Functions'' service key writes edge errors');
+select t.err($$select public.ops_health()$$, 'permission denied', 'heartbeat (0343): the health figures are for the workflows only');
+select t.err($$select public.job_beat('notify', 'success')$$, 'permission denied', 'heartbeat (0343): a user cannot fake a job run');
+reset role;
+select t.ok((select count(*) = 2 and count(*) filter (where company_id = :'cid' and code = '42883') = 1 and count(*) filter (where company_id is null and code = 'XX000') = 1 from public.server_errors where src = 'rpc'),
+  'server errors (0343): bad names or codes are dropped; another company''s id is never kept for an outsider');
+set role anon;
+select t.err($$select public.log_server_error(null, 'x', 'XX000', 500)$$, 'permission denied', 'server errors (0343): anonymous callers cannot write');
+reset role;
+set role service_role;
+select public.log_edge_error('pay', 'exc', 500);
+reset role;
+select t.ok(exists(select 1 from public.server_errors where src = 'edge' and fn = 'pay' and code = 'EXC'), 'server errors (0343): an Edge Function failure is kept');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select t.ok((select jsonb_array_length(x->'errors') >= 3 and x ? 'beats' from public.platform_server_errors(7) x), 'server errors (0343): the admin site reads them grouped');
+reset role;
+-- heartbeats: the notify job says it ran; 30 minutes of silence is noted by the database's own timer, once an hour
+select public.job_beat('notify', 'success');
+select t.ok((select (x->'beats'->'notify'->>'age_min')::int = 0 and (x->'se'->>'h1')::int >= 3 and x->'ce' ? 'avg' from public.ops_health() x), 'heartbeat (0343): the uptime workflow reads the last run and the error counts');
+select t.err($$select public.job_beat('bad name!', 'success')$$, 'job name', 'heartbeat (0343): job names are checked');
+update public.job_beats set last_at = now() - interval '45 minutes' where job = 'notify';
+select public.cron_tick(); select public.cron_tick();
+select t.ok((select count(*) = 1 from public.server_errors where src = 'cron' and fn = 'notify' and code = 'LATE'), 'heartbeat (0343): a notify job that stopped is noted once an hour');
+select public.ops_alert_sent('client_errors');
+select t.ok((public.ops_health()->'sent'->>'client_errors')::int = 0, 'heartbeat (0343): the alert just sent is remembered (no repeat for 6 hours)');
+select t.ok(public.ro_exempt() @> array['server_errors','webhook_dead_notes'], 'read-only (0343): errors and webhook notices are still recorded for a read-only company');
+-- kiosk: the same punch sent twice (the answer was lost) is recorded once
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, hire_date, basic) values (:'cid', 'K79', 'عامل المفتاح', false, 'm', '2024-01-01', 3000) returning id as ek79 \gset
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select public.kiosk_pin_set(:'ek79', '5937');
+reset role;
+select gen_random_uuid() as kk1 \gset
+delete from public.kiosk_fails where kiosk_id = :'kio';   -- earlier tests left this kiosk paused for wrong tries
+set role anon;
+select public.kiosk_punch_k(:'ktok', 'K79', '5937', null, null, :'kk1') as kp79 \gset
+select t.ok((:'kp79'::jsonb->>'action') = 'in' and not (:'kp79'::jsonb ? 'dup'), 'kiosk key (0343): the first punch checks in');
+select t.ok((public.kiosk_punch_k(:'ktok', 'k79', '5937', null, now(), :'kk1')->>'dup')::boolean, 'kiosk key (0343): the same key again returns the first answer');
+select t.err($$select public.kiosk_punch_k('$$ || :'ktok' || $$', 'K77', '4826', null, null, '$$ || :'kk1' || $$')$$, 'غير متاح', 'kiosk key (0343): a key belongs to one person''s punch');
+select t.ok((public.kiosk_punch_k(:'ktok', 'K79', '0000', null, null, gen_random_uuid())->>'ok')::boolean = false, 'kiosk key (0343): a wrong PIN is still refused');
+select t.err($$select public.kiosk_punch_k('$$ || repeat('0', 64) || $$', 'K79', '5937', null, null, gen_random_uuid())$$, 'غير متاح', 'kiosk key (0343): an unknown kiosk is refused');
+reset role;
+select t.ok((select count(*) = 1 from public.attendance where employee_id = :'ek79') and (select check_out is null from public.attendance where employee_id = :'ek79'), 'kiosk key (0343): one attendance record, not checked out by the resend');
+set role anon;
+select t.err($$select * from public.kiosk_punch_keys$$, 'permission denied', 'kiosk key (0343): the keys are not readable');
+reset role;
+-- bulk approval: each request through decide_request with its own result
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select public.submit_request(:'cid', 'cert', null, null, null) as rqb1 \gset
+select t.ok((public.decide_requests_bulk(array[:'rqb1'::uuid])->>'ok')::int = 0, 'bulk approval (0343): an employee cannot approve his own request in bulk either');
+reset role;
+select set_config('request.jwt.claim.sub', :'x41', false); set role authenticated;
+select t.ok((select (x->>'ok')::int = 0 and jsonb_array_length(x->'bad') = 1 from public.decide_requests_bulk(array[:'rqb1'::uuid]) x), 'bulk approval (0343): an outsider approves nothing');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;   -- a certificate's stage is HR's
+select public.decide_requests_bulk(array[:'rqb1'::uuid, :'r1'::uuid, :'rqb1'::uuid]) as bk1 \gset
+select t.ok((:'bk1'::jsonb->>'ok')::int = 1 and jsonb_array_length(:'bk1'::jsonb->'bad') = 1 and (:'bk1'::jsonb->'bad'->0->>'id') = :'r1', 'bulk approval (0343): one call, a repeated id once, a decided request reported back');
+select t.err($$select public.decide_requests_bulk(array(select gen_random_uuid() from generate_series(1, 201)))$$, '200', 'bulk approval (0343): at most 200 at a time');
+reset role;
+set role anon;
+select t.err($$select public.decide_requests_bulk(array[gen_random_uuid()])$$, 'permission denied', 'bulk approval (0343): not for anonymous callers');
+reset role;
+-- journal import: one call, all or none
+select count(*) as jdn0 from public.journal_drafts where company_id = :'cid' \gset
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select t.ok(public.jd_save_bulk(:'cid', jsonb_build_array(
+  jsonb_build_object('date', current_date - 3, 'memo', 'استيراد 1', 'lines', jsonb_build_array(jsonb_build_object('a', '5400', 'd', 10), jsonb_build_object('a', '2100', 'c', 10))),
+  jsonb_build_object('date', current_date - 3, 'memo', 'استيراد 2', 'lines', jsonb_build_array(jsonb_build_object('a', '5400', 'd', 20), jsonb_build_object('a', '2100', 'c', 20)))), true) = 2,
+  'journal import (0343): two entries in one call');
+select t.err($$select public.jd_save_bulk('$$ || :'cid' || $$', '[{"date":"2026-01-01","memo":"سليم","lines":[{"a":"5400","d":10},{"a":"2100","c":10}]},{"date":"2026-01-01","memo":"غير متوازن","lines":[{"a":"5400","d":10},{"a":"2100","c":5}]}]', false)$$,
+  'القيد رقم 2', 'journal import (0343): a bad entry is named by its number');
+reset role;
+select t.ok((select count(*) = :jdn0 + 2 from public.journal_drafts where company_id = :'cid'), 'journal import (0343): a failed call saves none of its entries');
+select set_config('request.jwt.claim.sub', :'x41', false); set role authenticated;
+select t.err($$select public.jd_save_bulk('$$ || :'cid' || $$', '[{"date":"2026-01-01","memo":"x","lines":[{"a":"5400","d":10},{"a":"2100","c":10}]}]', false)$$, '42501|غير مصرح', 'journal import (0343): an outsider is refused as with one entry');
+reset role;
+-- webhooks given up: one bell notice per address per day for the owner / admins
+select t.ok((select count(*) = 1 and min(n) >= 1 from public.webhook_dead_notes where endpoint_id = (:'wh340'::jsonb->>'id')::uuid), 'webhook notice (0343): the given-up delivery left one notice');
+update public.webhook_deliveries set attempts = 7, next_at = now() - interval '1 minute' where id = :d340;
+select public.webhook_mark(:d340, 0, false);
+select t.ok((select count(*) = 1 and max(n) = 2 from public.webhook_dead_notes where endpoint_id = (:'wh340'::jsonb->>'id')::uuid), 'webhook notice (0343): a second one the same day adds to it, no second notice');
+select coalesce(current_setting('request.jwt.claims', true), '') as cl343 \gset
+select set_config('request.jwt.claims', '{"aal":"aal2"}', false);   -- the 0340 owner has two-step verification
+select set_config('request.jwt.claim.sub', :'o340', false); set role authenticated;
+select t.ok((select jsonb_array_length(x) = 1 and x->0->>'host' = 'example.com' from public.webhook_dead_alerts(:'c340') x), 'webhook notice (0343): the owner sees it in the bell');
+reset role;
+select set_config('request.jwt.claim.sub', :'i340', false); set role authenticated;
+select t.err($$select public.webhook_dead_alerts('$$ || :'c340' || $$')$$, '42501|غير مصرح', 'webhook notice (0343): owner and admins only');
+reset role;
+select set_config('request.jwt.claims', :'cl343', false);
+-- uploads: the server checks the type, the extension, the first bytes and the size (not only the browser's file picker)
+select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.err($$insert into public.archive_docs(company_id, section, title, file_name, mime, size, data) values ('$$ || :'cid' || $$', 'hr', 'صفحة', 'x.html', 'text/html', 4, 'PGh0bWw+')$$, 'نوع الملف غير مقبول', 'uploads (0343): a web page is refused');
+select t.err($$insert into public.archive_docs(company_id, section, title, file_name, mime, size, data) values ('$$ || :'cid' || $$', 'hr', 'رسم', 'logo.svg', 'application/octet-stream', 4, 'PHN2Zz4=')$$, 'نوع الملف غير مقبول', 'uploads (0343): an SVG sent as «unknown type» is refused by its extension');
+select t.err($$insert into public.archive_docs(company_id, section, title, file_name, mime, size, data) values ('$$ || :'cid' || $$', 'hr', 'تقرير', 'report.pdf', 'application/pdf', 4, encode(convert_to('<html><script>x</script>', 'UTF8'), 'base64'))$$, 'نوع الملف غير مقبول', 'uploads (0343): a page named .pdf is refused by its first bytes');
+insert into public.archive_docs(company_id, section, title, file_name, mime, size, data) values (:'cid', 'hr', 'عقد', 'عقد العمل.pdf', 'application/pdf', 4, 'JVBERi0x') returning id as up343 \gset
+select t.ok((select count(*) = 1 from public.archive_docs where id = :'up343'), 'uploads (0343): a PDF is accepted');
+select t.err($$insert into public.archive_docs(company_id, section, title, file_name, mime, size, data) values ('$$ || :'cid' || $$', 'hr', 'كبير', 'big.pdf', 'application/pdf', 4, 'JVBE' || repeat('A', 8000000))$$, 'أكبر من الحد', 'uploads (0343): a file over the size limit is refused by the server');
+reset role;
+select t.err($$insert into public.request_attachments(company_id, request_id, file_name, mime, size, data) values ('$$ || :'cid' || $$', '$$ || :'rcx' || $$', 'tool.exe', 'application/x-msdownload', 4, 'TVqQ')$$, 'نوع الملف غير مقبول', 'uploads (0343): a program is refused (whoever writes the row)');
+select t.ok(public.file_refusal('scan', null, 'JVBE') is null and public.file_refusal('stmt.940', 'text/plain', null) is null and public.file_refusal('a.jpg', 'image/svg+xml', null) is not null
+  and public.file_refusal('cv.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document; charset=binary', null) is null, 'uploads (0343): a scan without a name, a bank statement, Word with a parameter pass; an SVG named .jpg does not');
+select t.err($$update public.archive_docs set file_name = 'x.html' where id = '$$ || :'up343' || $$'$$, 'نوع الملف غير مقبول', 'uploads (0343): renaming a stored file to a page is refused');
+select t.ok(not has_function_privilege('authenticated', 'public.file_refusal(text, text, text)', 'execute') and not has_function_privilege('anon', 'public.file_type_guard()', 'execute'), 'uploads (0343): the checks are inner steps');
+select t.ok((select count(*) >= 30 from pg_trigger where tgname = 'ab_file_type'), 'uploads (0343): every attachment table is guarded');
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
