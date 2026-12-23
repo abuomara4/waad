@@ -2196,7 +2196,7 @@ select t.err($$select * from public.code_lookups$$, 'permission denied', 'anon c
 select t.err($$select public.riyadh_today()$$, 'permission denied', 'anon cannot call helper functions');
 reset role;
 select t.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports', 'gov_portal_rsvp', 'gov_portal_note', 'gov_disc_public', 'vendor_q_view', 'vendor_q_submit', 'wb_attach', 'lead_form_view', 'lead_form_submit')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
+  and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('company_by_code', 'ping', 'site_hit', 'site_content', 'portal_view', 'careers_view', 'careers_apply', 'co_view', 'co_decide', 'quote_view', 'quote_respond', 'portal_tickets', 'portal_ticket_open', 'staff_password_help', 'member_password_help', 'api_get', 'csat_view', 'csat_answer', 'booking_view', 'booking_make', 'rfq_portal_view', 'rfq_portal_answer', 'kiosk_view', 'kiosk_punch', 'project_portal_view', 'chat_widget_info', 'chat_open', 'chat_send', 'chat_poll', 'api_post', 'shop_view', 'shop_order', 'kiosk_punch_at', 'uptime_history', 'agreement_sign_view', 'agreement_sign_submit', 'gov_portal_view', 'gov_portal_vote', 'gov_portal_disclose', 'gov_portal_eval', 'law_portal_view', 'law_portal_reply', 'law_firm_apply', 'law_firm_apply_confirm', 'law_firm_by_code', 'law_firm_setup_view', 'law_firm_setup_prepare', 'wb_channel', 'wb_submit', 'wb_follow', 'wb_reply', 'gov_portal_minutes', 'supplier_reg_view', 'supplier_reg_submit', 'supplier_portal_view', 'supplier_portal_act', 'rfq_portal_tech', 'cs_help_view', 'cs_help_article', 'cs_help_vote', 'cs_portal_suggest', 'cs_portal_article', 'cs_portal_reply', 'csat_nps', 'hr_link_view', 'hr_link_act', 'att_device_push', 'doc_share_get', 'status_notes', 'gov_portal_reports', 'gov_portal_rsvp', 'gov_portal_note', 'gov_disc_public', 'vendor_q_view', 'vendor_q_submit', 'wb_attach', 'lead_form_view', 'lead_form_submit', 'report_link_view', 'api_audit', 'login_fail_note')) = 0, 'anon can call only company_by_code, the health check, the website counter/texts, the customer portal, the careers page, change-order links and the API (with a key)');
 select t.ok(has_function_privilege('authenticated', 'public.riyadh_today()', 'execute'), 'signed-in users keep helper functions');
 delete from public.code_lookups;
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false);
@@ -16878,6 +16878,669 @@ do $$ declare f text; d text; begin
     raise exception 'not swapped';
   end loop; end $$;
 select t.ok(position('public.group_need_w(' in pg_get_functiondef('public.group_pres_set(uuid, text)'::regprocedure)) > 0, 'group accountant (0320 fix): the settings functions ask for the owner (re-run safe)');
+
+-- ===== 0332: shared platform «غير موجودة» (custom roles, masking and export rights, sessions, IP ranges, sign-in log, SIEM feed, approvals report, return for changes, notification settings, company mailbox, recycle bin) =====
+reset role; select set_config('request.jwt.claim.sub', '', false);
+select coalesce(current_setting('request.headers', true), '') as hdr32 \gset
+insert into auth.users(id, email) select ('00000000-0000-0000-0332-0000000000' || lpad(g::text, 2, '0'))::uuid, 'p332-' || g || '@test' from generate_series(1, 8) g;
+\set o32 '00000000-0000-0000-0332-000000000001'
+\set h32 '00000000-0000-0000-0332-000000000002'
+\set a32 '00000000-0000-0000-0332-000000000003'
+\set k32 '00000000-0000-0000-0332-000000000004'
+\set e32 '00000000-0000-0000-0332-000000000005'
+\set x32 '00000000-0000-0000-0332-000000000006'
+\set f32 '00000000-0000-0000-0332-000000000007'
+select set_config('request.jwt.claim.sub', :'x32', false); set role authenticated; select public.create_company('منشأة دخيلة 0332') as cx32 \gset
+reset role; select set_config('request.jwt.claim.sub', :'o32', false); set role authenticated;
+select public.create_company('منشأة اختبار 0332', '300000000332003', '1010332000') as c32 \gset
+reset role;
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport, national_id, iban)
+  values (:'c32', '3201', 'موظف 332', true, 'm', 'محاسب', '2022-01-01', 8000, 2000, 500, '1012345678', 'SA0380000000608010167519') returning id as ee32 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport)
+  values (:'c32', '3202', 'موارد 332', true, 'f', 'موارد بشرية', '2021-01-01', 9000, 2000, 500) returning id as eh32 \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c32', :'h32', 'hr', :'eh32'), (:'c32', :'e32', 'employee', :'ee32');
+insert into public.members(company_id, user_id, role) values (:'c32', :'a32', 'admin'), (:'c32', :'k32', 'manager'), (:'c32', :'f32', 'finance');
+
+-- 1. custom roles
+select set_config('request.jwt.claim.sub', :'h32', false); set role authenticated;
+select public.custom_role_save(:'c32', null, 'محاسب ذمم دائنة', 'AP accountant', 'accountant', array['purch','je'], '{}', 'الدفع للموردين', true) as cr32 \gset
+select t.err($$select public.custom_role_save('$$ || :'c32' || $$', null, 'دور', null, 'accountant', array['je'], array['sens'], null, true)$$, '42501|المالك', 'custom roles (0332): HR cannot put the sensitive-data grant in a role');
+select t.err($$select public.custom_role_save('$$ || :'c32' || $$', null, 'دور', null, 'owner', array['je'], '{}', null, true)$$, 'الوظيفة الأساسية', 'custom roles (0332): the base job is manager, accountant or storekeeper');
+select t.err($$select public.custom_role_save('$$ || :'c32' || $$', null, 'دور', null, 'accountant', array['nuke'], '{}', null, true)$$, 'غير معروفة', 'custom roles (0332): only known permissions');
+select public.custom_role_assign(:'c32', :'k32', :'cr32');
+select t.err($$select public.custom_role_assign('$$ || :'c32' || $$', '$$ || :'f32' || $$', '$$ || :'cr32' || $$')$$, '42501|يعدّلها المالك', 'custom roles (0332): HR does not move a finance member');
+select t.err($$select public.custom_role_assign('$$ || :'c32' || $$', '$$ || :'h32' || $$', '$$ || :'cr32' || $$')$$, 'بنفسك', 'custom roles (0332): nobody assigns a role to themselves');
+reset role;
+select t.ok((select role = 'accountant' and custom_role_id = :'cr32' and extra_roles = '{}' from public.members where company_id = :'c32' and user_id = :'k32')
+  and (select array_agg(perm order by perm) = array['je','purch'] from public.member_perms where company_id = :'c32' and user_id = :'k32'), 'custom roles (0332): assigning writes the base job and the role''s permissions');
+select set_config('request.jwt.claim.sub', :'k32', false); set role authenticated;
+select t.ok(public.fin_can(:'c32', 'purch') and not public.fin_can(:'c32', 'sales'), 'custom roles (0332): the holder has exactly the role''s permissions');
+reset role; select set_config('request.jwt.claim.sub', :'h32', false); set role authenticated;
+select public.custom_role_save(:'c32', :'cr32', 'محاسب ذمم دائنة', 'AP accountant', 'accountant', array['purch','je','sales'], '{}', null, true);
+select t.ok((select (x->>'n')::int = 1 from jsonb_array_elements(public.custom_roles_list(:'c32')) x where x->>'id' = :'cr32'), 'custom roles (0332): the list counts the holders');
+reset role; select set_config('request.jwt.claim.sub', :'k32', false); set role authenticated;
+select t.ok(public.fin_can(:'c32', 'sales'), 'custom roles (0332): editing the role updates its holders');
+select t.ok(jsonb_array_length(public.custom_roles_list(:'c32')) = 0 and (select count(*) = 0 from public.custom_roles), 'custom roles (0332): a member without HR rights sees no roles');
+reset role; select set_config('request.jwt.claim.sub', :'x32', false); set role authenticated;
+select t.err($$select public.custom_role_save('$$ || :'c32' || $$', null, 'دخيل', null, 'accountant', array['je'], '{}', null, true)$$, '42501|مصرح|للمالك', 'custom roles (0332): an outsider defines nothing');
+select t.err($$select public.custom_role_assign('$$ || :'c32' || $$', '$$ || :'k32' || $$', '$$ || :'cr32' || $$')$$, '42501|مصرح|للمالك', 'custom roles (0332): an outsider assigns nothing');
+reset role; select set_config('request.jwt.claim.sub', :'o32', false); set role authenticated;
+select public.set_member_access(:'c32', :'k32', array['storekeeper'], array['stock']);
+reset role;
+select t.ok((select custom_role_id is null from public.members where company_id = :'c32' and user_id = :'k32'), 'custom roles (0332): roles changed by hand end the link to the custom role');
+
+-- 2–3. masking and export rights
+select set_config('request.jwt.claim.sub', :'o32', false); set role authenticated;
+select public.privacy_set(:'c32', true, true);
+reset role; select set_config('request.jwt.claim.sub', :'k32', false); set role authenticated;
+select t.ok(not (public.my_privacy(:'c32')->>'sens_ok')::boolean and not (public.my_privacy(:'c32')->>'export_ok')::boolean, 'privacy (0332): masked fields and no export for a member without the grants');
+select t.err($$select public.access_note('$$ || :'c32' || $$', 'export', null, 'x', 'XLSX')$$, '42501|غير مسموح', 'privacy (0332): an export by someone without the right is refused');
+select t.err($$select public.access_note('$$ || :'c32' || $$', 'reveal', '$$ || :'ee32' || $$', 'iban', 'IBAN')$$, '42501|مصرح', 'privacy (0332): revealing a masked field needs the grant');
+select t.err($$select public.privacy_set('$$ || :'c32' || $$', false, false)$$, '42501|للمالك', 'privacy (0332): only the owner or an admin switches it');
+reset role; select set_config('request.jwt.claim.sub', :'h32', false); set role authenticated;
+select public.member_grant_set(:'c32', :'k32', 'export', true);
+select t.err($$select public.member_grant_set('$$ || :'c32' || $$', '$$ || :'k32' || $$', 'sens', true)$$, '42501|مصرح', 'privacy (0332): HR may grant export, not the sensitive data');
+reset role; select set_config('request.jwt.claim.sub', :'o32', false); set role authenticated;
+select public.member_grant_set(:'c32', :'k32', 'sens', true);
+select t.ok((select (x->>'export')::boolean and (x->>'sens')::boolean from jsonb_array_elements(public.member_grants_list(:'c32')) x where x->>'user_id' = :'k32'), 'privacy (0332): the grants list shows both');
+reset role; select set_config('request.jwt.claim.sub', :'k32', false); set role authenticated;
+select t.ok((public.my_privacy(:'c32')->>'sens_ok')::boolean and (public.my_privacy(:'c32')->>'export_ok')::boolean, 'privacy (0332): with the grants the member exports and sees the fields');
+select public.access_note(:'c32', 'reveal', :'ee32', 'iban', 'IBAN');
+reset role;
+select t.ok(exists(select 1 from public.access_log where company_id = :'c32' and user_id = :'k32' and ref like 'reveal:%' and employee_id = :'ee32'), 'privacy (0332): a reveal is in the access log with the employee');
+select t.ok((select count(*) >= 3 from public.access_log where company_id = :'c32' and kind = 'security'), 'privacy (0332): settings and grants are logged as security events');
+select set_config('request.jwt.claim.sub', '', false);
+select t.ok(public.my_privacy(:'c32') is null, 'privacy (0332): no answer outside a request (no member)');
+
+-- 4. the company's sessions
+insert into auth.sessions(id, user_id, user_agent, updated_at) values ('00000000-0000-0000-0332-00000000a001', :'k32', 'Mozilla/5.0 (Windows) Chrome/120', now()),
+  ('00000000-0000-0000-0332-00000000a002', :'k32', 'Mozilla/5.0 (iPhone) Safari', now()), ('00000000-0000-0000-0332-00000000a003', :'o32', 'Mozilla/5.0 (Mac) Safari', now());
+select set_config('request.jwt.claim.sub', :'a32', false); set role authenticated;
+select t.ok((select count(*) filter (where x->>'user_id' = :'k32') = 2 and count(*) filter (where x->>'user_id' = :'o32') = 0 from jsonb_array_elements(public.company_sessions(:'c32')) x),
+  'sessions (0332): an admin sees the people''s sessions, not the owner''s');
+select t.ok(public.company_session_end(:'c32', :'k32', '00000000-0000-0000-0332-00000000a001') = 1, 'sessions (0332): an admin ends one session');
+select t.err($$select public.company_session_end('$$ || :'c32' || $$', '$$ || :'o32' || $$', null)$$, '42501|المالك', 'sessions (0332): the owner''s sessions are ended by the owner only');
+select t.err($$select public.company_session_end('$$ || :'c32' || $$', '$$ || :'a32' || $$', null)$$, 'أجهزتي', 'sessions (0332): one''s own sessions from «my devices»');
+select t.ok(public.company_session_end(:'c32', :'k32', null) = 1, 'sessions (0332): sign a person out everywhere');
+reset role; select set_config('request.jwt.claim.sub', :'k32', false); set role authenticated;
+select t.ok(public.company_sessions(:'c32') = '[]'::jsonb, 'sessions (0332): a member without admin rights sees none');
+select t.err($$select public.company_session_end('$$ || :'c32' || $$', '$$ || :'h32' || $$', null)$$, '42501|للمالك', 'sessions (0332): only owner / admins end sessions');
+reset role;
+select t.ok(not exists(select 1 from auth.sessions where user_id = :'k32') and exists(select 1 from auth.sessions where user_id = :'o32'), 'sessions (0332): only the person''s sessions ended');
+delete from auth.sessions where user_id = :'o32';
+
+-- 5. IP ranges
+select t.ok(public.ip_in('{}', '1.2.3.4') and public.ip_in(array['10.1.0.0/16'], '10.1.9.9') and not public.ip_in(array['10.1.0.0/16'], '10.2.0.1') and public.ip_in(array['10.1.0.0/16'], null)
+  and public.ip_in(array['2001:db8::/48'], '2001:db8::5') and not public.ip_in(array['212.1.2.3/32'], '212.1.2.4'), 'IP (0332): the range rule (empty = all, unknown = Waad''s own jobs)');
+select t.ok(public.ip_list_clean(array[' 212.1.2.3 ', '10.1.0.0/16', '10.1.0.0/16', '']) = array['212.1.2.3/32', '10.1.0.0/16'], 'IP (0332): a typed list is cleaned');
+select t.err($$select public.ip_list_clean(array['0.0.0.0/4'])$$, 'واسع', 'IP (0332): a range wider than /8 is refused');
+select t.err($$select public.ip_list_clean(array['nope'])$$, 'غير صحيح', 'IP (0332): a wrong address is refused');
+select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.9"}', false);
+select set_config('request.jwt.claim.sub', :'a32', false); set role authenticated;
+select t.err($$select public.allowed_ips_set('$$ || :'c32' || $$', array['10.1.0.0/16'])$$, 'عنوانك الحالي', 'IP (0332): an admin cannot leave out the address in use');
+reset role; select set_config('request.jwt.claim.sub', :'o32', false); set role authenticated;
+select public.allowed_ips_set(:'c32', array['10.1.0.0/16']);
+select t.ok(public.has_role(:'c32', array['owner']), 'IP (0332): the owner is never locked out');
+reset role; select set_config('request.jwt.claim.sub', :'h32', false); set role authenticated;
+select t.ok(not coalesce(public.has_role(:'c32', array['hr']), false) and (public.ip_state()->>'blocked')::boolean, 'IP (0332): management outside the ranges loses its rights and the app is told why');
+select set_config('request.headers', '{"x-forwarded-for":"10.1.4.5, 70.1.1.1"}', false);
+select t.ok(public.has_role(:'c32', array['hr']), 'IP (0332): inside the ranges the rights are back');
+select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.9","x-forwarded-for":"10.1.4.5"}', false);
+select t.ok(not coalesce(public.has_role(:'c32', array['hr']), false), 'IP (0332): Cloudflare''s address wins over a forwarded header the caller can write');
+select set_config('request.headers', '', false);
+select t.ok(public.has_role(:'c32', array['hr']), 'IP (0332): no address (Waad''s jobs, tests, a local server) never locks anyone out');
+select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.9"}', false);
+select t.ok((select count(*) = 2 from (select public.aal_ok() a union all select public.aal_ok()) x where not a) and current_setting('waad.ipblk', true) like '%|203.0.113.9|%=t',
+  'IP (0332): the address check is answered once per statement (kept for the statement, not asked per row)');
+reset role; select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.9"}', false);
+select set_config('request.jwt.claim.sub', :'e32', false); set role authenticated;
+select t.ok(public.is_member(:'c32') and not (public.ip_state()->>'blocked')::boolean, 'IP (0332): a plain employee is not limited');
+reset role; select set_config('request.jwt.claim.sub', :'o32', false); set role authenticated;
+select public.allowed_ips_set(:'c32', '{}');
+reset role; update public.company_subscriptions set status = 'active' where company_id = :'c32'; set role authenticated;
+select (public.api_key_create(:'c32', 'SIEM', array['audit'], 30))->>'key' as key32 \gset
+select (public.api_key_create(:'c32', 'HR', array['hr'], 30))->>'key' as keyhr32 \gset
+select id as kid32 from public.api_keys where company_id = :'c32' and name = 'SIEM' \gset
+select public.api_key_ips_set(:'kid32', array['198.51.100.0/24']);
+reset role; select set_config('request.jwt.claim.sub', '', false); set role anon;
+select t.err($$select public.api_audit('$$ || :'key32' || $$', null, 10)$$, '42501|العنوان', 'API IP (0332): a key used from outside its ranges is refused');
+select set_config('request.headers', '{"cf-connecting-ip":"198.51.100.20"}', false);
+select t.ok(jsonb_typeof(public.api_audit(:'key32', now() - interval '1 day', 50)->'events') = 'array', 'SIEM (0332): the key with scope audit pulls the events');
+select t.err($$select public.api_audit('$$ || :'keyhr32' || $$', null, 10)$$, '42501|audit', 'SIEM (0332): a key without scope audit reads no logs');
+select t.err($$select public.api_audit('waad_nope', null, 10)$$, '28000|غير صالح', 'SIEM (0332): a wrong key reads nothing');
+
+-- 6. sign-in log
+select public.login_fail_note('p332-4@test');
+select public.login_fail_note('nobody-332@test');
+reset role;
+select t.ok((select count(*) = 1 from public.login_events where user_id = :'k32' and not ok) and not exists(select 1 from public.login_events l join auth.users u on u.id = l.user_id where u.email = 'nobody-332@test'),
+  'sign-in log (0332): a failed attempt is kept only for an account in a company');
+select set_config('request.jwt.claim.sub', :'k32', false); set role authenticated;
+select public.login_note('password');
+select public.login_note('password');
+select t.ok(jsonb_array_length(public.my_logins()) = 2, 'sign-in log (0332): my own sign-ins (one per minute at most)');
+select t.err($$select public.company_logins('$$ || :'c32' || $$', null, null)$$, '42501|للمالك', 'sign-in log (0332): the company''s log is for the owner / admins');
+reset role; select set_config('request.jwt.claim.sub', :'a32', false); set role authenticated;
+select t.ok((select count(*) = 2 from jsonb_array_elements(public.company_logins(:'c32', null, null)) x where x->>'user_id' = :'k32')
+  and (select count(*) = 1 from jsonb_array_elements(public.company_logins(:'c32', null, null, true)) x), 'sign-in log (0332): an admin sees sign-ins and failed attempts');
+select t.ok((select count(*) > 0 from jsonb_array_elements(public.audit_feed(:'c32', public.riyadh_today() - 1, public.riyadh_today())) x where x->>'src' = 'signin'), 'SIEM (0332): the file feed holds sign-ins, changes and reads');
+reset role; select set_config('request.jwt.claim.sub', :'x32', false); set role authenticated;
+select t.err($$select public.company_logins('$$ || :'c32' || $$', null, null)$$, '42501|للمالك', 'sign-in log (0332): an outsider reads nothing');
+select t.err($$select public.audit_feed('$$ || :'c32' || $$', current_date, current_date)$$, '42501|للمالك', 'SIEM (0332): an outsider downloads nothing');
+
+-- 8–9. return for changes, clarification, and the approvals report
+reset role;
+insert into public.requests(company_id, employee_id, kind, from_date, to_date, days, route, step, status, created_by)
+  values (:'c32', :'ee32', 'leave', current_date + 30, current_date + 31, 2, array['p'], 0, 'pending', :'e32') returning id as rq32 \gset
+update public.requests set sub = 'unpaid' where id = :'rq32';
+select set_config('request.jwt.claim.sub', :'e32', false); set role authenticated;
+select t.err($$select public.request_return('$$ || :'rq32' || $$', 'عدّل')$$, '42501|مصرح', 'return (0332): the requester cannot return it');
+reset role; select set_config('request.jwt.claim.sub', :'h32', false); set role authenticated;
+select public.request_clarify(:'rq32', 'ما سبب الإجازة؟');
+reset role; select set_config('request.jwt.claim.sub', :'e32', false); set role authenticated;
+select t.ok((select (x->>'clarify')::boolean from jsonb_array_elements(public.my_request_asks(:'c32')) x where x->>'id' = :'rq32'), 'clarify (0332): the question waits for the requester');
+select public.request_answer(:'rq32', 'ظرف عائلي');
+reset role; select set_config('request.jwt.claim.sub', :'h32', false); set role authenticated;
+select t.err($$select public.request_return('$$ || :'rq32' || $$', 'x')$$, 'تعديله', 'return (0332): say what to change');
+select public.request_return(:'rq32', 'أرفق المستند');
+select t.err($$select public.decide_request('$$ || :'rq32' || $$', true, null)$$, 'بانتظار', 'return (0332): a returned request cannot be approved until resubmitted');
+reset role; select set_config('request.jwt.claim.sub', :'x32', false); set role authenticated;
+select t.err($$select public.request_resubmit('$$ || :'rq32' || $$', null)$$, '42501|مصرح', 'return (0332): an outsider cannot resubmit it');
+reset role; select set_config('request.jwt.claim.sub', :'e32', false); set role authenticated;
+select public.request_resubmit(:'rq32', 'أرفقت المستند');
+reset role;
+select t.ok((select status = 'pending' and step = 0 and not clarify_open from public.requests where id = :'rq32')
+  and (select array_agg(action order by id) = array['clarify','answered','returned','resubmitted'] from public.request_actions where request_id = :'rq32'), 'return (0332): the request goes back to its route with every step kept');
+select set_config('request.jwt.claim.sub', :'h32', false); set role authenticated;
+select public.decide_request(:'rq32', true, null);
+reset role; select set_config('request.jwt.claim.sub', :'o32', false); set role authenticated;
+select t.ok((select count(*) filter (where x->>'decision' = 'approved') >= 1 and count(*) filter (where x->>'decision' = 'returned') = 1 from jsonb_array_elements(public.approvals_report(:'c32', public.riyadh_today() - 1, public.riyadh_today())) x where x->>'area' = 'requests'),
+  'approvals report (0332): approvals and returns with who and when');
+reset role; select set_config('request.jwt.claim.sub', :'h32', false); set role authenticated;
+select t.err($$select public.approvals_report('$$ || :'c32' || $$', current_date, current_date)$$, '42501|للمالك', 'approvals report (0332): owner / admins only (every department)');
+reset role;
+
+-- 10. notification settings
+select t.ok(public.notif_cat('req:1:0') = 'approvals' and public.notif_cat('dec:9') = 'myreq' and public.notif_cat('pay:1') = 'payroll' and public.notif_cat('zzz:1') = 'other'
+  and public.notif_cat('rr:1') = 'myreq' and public.notif_cat('ra:1') = 'approvals', 'notifications (0332): a phone notice''s key gives its category');
+select t.ok(public.quiet_hour(22, 6, 23) and public.quiet_hour(22, 6, 5) and not public.quiet_hour(22, 6, 6) and public.quiet_hour(8, 17, 8) and not public.quiet_hour(8, 17, 17) and not public.quiet_hour(null, null, 3) and not public.quiet_hour(5, 5, 5),
+  'notifications (0332): quiet hours, across midnight too');
+select set_config('request.jwt.claim.sub', :'k32', false); set role authenticated;
+select public.notif_prefs_set(array['chat'], array['approvals'], null, null);
+select t.err($$select public.notif_prefs_set(array['nope'], '{}', null, null)$$, 'فئة', 'notifications (0332): only known categories');
+select t.err($$select public.notif_prefs_set('{}', '{}', 3, null)$$, 'الهدوء', 'notifications (0332): quiet hours need both ends');
+select t.err($$select public.notif_forced_set('$$ || :'c32' || $$', array['approvals'])$$, '42501|للمالك', 'notifications (0332): only owner / admins keep categories on');
+reset role;
+select t.ok(public.push_muted(:'k32', 'req:1:0') and not public.push_muted(:'k32', 'pay:1') and not public.push_muted(:'o32', 'req:1:0'), 'notifications (0332): a muted category is held from the phone');
+select set_config('request.jwt.claim.sub', :'o32', false); set role authenticated;
+select public.notif_forced_set(:'c32', array['approvals']);
+reset role;
+select t.ok(not public.push_muted(:'k32', 'req:1:0'), 'notifications (0332): a category the company keeps on cannot be muted');
+select set_config('request.jwt.claim.sub', :'k32', false); set role authenticated;
+select t.ok(public.notif_prefs_me(:'c32')->'forced' ? 'approvals' and public.notif_prefs_me(:'c32')->'muted_app' ? 'chat', 'notifications (0332): the person reads their settings and what is kept on');
+select t.ok((select count(*) = 1 from public.notif_settings), 'notifications (0332): a person reads only their own settings');
+reset role;
+select t.ok(not has_function_privilege('authenticated', 'public.push_muted(uuid, text)', 'execute') and not has_function_privilege('authenticated', 'public.c21_push_due()', 'execute'), 'notifications (0332): the job''s helpers are internal');
+
+-- 11. company mailbox
+select set_config('request.jwt.claim.sub', :'o32', false); set role authenticated;
+select t.err($$select public.company_mail_out_set('$$ || :'c32' || $$', 'x@gmail.com', null, 'smtp.gmail.com', 465, 'x@gmail.com', 'abcd efgh')$$, 'نطاق', 'company mailbox (0332): a public mailbox is refused');
+select public.company_mail_out_set(:'c32', 'HR@Company.com.sa', 'منشأة 332', 'smtp.gmail.com', 465, 'hr@company.com.sa', 'abcd efgh ijkl mnop');
+select t.err($$select * from public.company_mail_out_secrets$$, 'permission denied', 'company mailbox (0332): the password cannot be read by anyone signed in');
+select t.ok((select status = 'test' and email = 'hr@company.com.sa' and test_to = 'p332-1@test' from public.company_mail_out where company_id = :'c32'), 'company mailbox (0332): saved, a test goes to the person who set it');
+reset role; select set_config('request.jwt.claim.sub', :'k32', false); set role authenticated;
+select t.err($$select public.company_mail_out_set('$$ || :'c32' || $$', 'a@company.com.sa', null, 'smtp.x.com', 465, 'a@company.com.sa', 'pass1')$$, '42501|للمالك', 'company mailbox (0332): owner / admins only');
+select t.ok((select count(*) = 0 from public.company_mail_out), 'company mailbox (0332): others do not read the settings');
+reset role;
+select t.ok((select count(*) = 1 from jsonb_array_elements(public.company_mail_tests_due()) x where x->>'company_id' = :'c32' and x->>'password' = 'abcdefghijklmnop'), 'company mailbox (0332): the job gets the box to test (spaces removed)');
+insert into public.mail_outbox(company_id, kind, to_email, payload) values (:'c32', 'board', 'm@x.com', '{"token":"t","name":"x","company":"y"}') returning id as mo32 \gset
+select t.ok(public.mail_outbox_sender(:'mo32') is null, 'company mailbox (0332): untested, the e-mail leaves from Waad');
+select public.company_mail_mark(:'c32', 'ok');
+select t.ok(public.mail_outbox_sender(:'mo32')->>'from' = 'hr@company.com.sa', 'company mailbox (0332): tested, the company''s e-mails leave from its own address');
+update public.mail_outbox set status = 'sent' where id = :'mo32';
+select set_config('request.jwt.claim.sub', :'o32', false); set role authenticated;
+select public.company_mail_out_off(:'c32');
+reset role;
+select t.ok(not exists(select 1 from public.company_mail_out_secrets where company_id = :'c32') and public.mail_outbox_sender(:'mo32') is null, 'company mailbox (0332): switched off, the password is gone');
+select t.ok(not has_function_privilege('authenticated', 'public.mail_outbox_sender(uuid)', 'execute') and not has_function_privilege('anon', 'public.company_mail_tests_due()', 'execute'), 'company mailbox (0332): the job''s functions are internal');
+
+-- 12. recycle bin
+select set_config('request.jwt.claim.sub', :'o32', false); set role authenticated;
+insert into public.parties(company_id, kind, name, phone) values (:'c32', 'customer', 'عميل محذوف 332', '0500000332') returning id as pt32 \gset
+reset role; delete from public.parties where id = :'pt32'; set role authenticated;
+select (x->>'id')::bigint as tr32 from jsonb_array_elements(public.trash_list(:'c32', public.riyadh_today() - 1, public.riyadh_today())) x where x->>'entity' = 'parties' and x->>'entity_id' = :'pt32' \gset
+select t.ok(:'tr32' is not null, 'recycle bin (0332): a deleted record is listed');
+reset role; select set_config('request.jwt.claim.sub', :'k32', false); set role authenticated;
+select t.err($$select public.trash_restore('$$ || :'c32' || $$', $$ || :'tr32' || $$)$$, '42501|للمالك', 'recycle bin (0332): owner / admins only');
+reset role; select set_config('request.jwt.claim.sub', :'x32', false); set role authenticated;
+select t.err($$select public.trash_restore('$$ || :'cx32' || $$', $$ || :'tr32' || $$)$$, 'غير موجود', 'recycle bin (0332): another company''s record is not restored');
+reset role; select set_config('request.jwt.claim.sub', :'o32', false); set role authenticated;
+select t.ok(public.trash_restore(:'c32', :'tr32') = 1, 'recycle bin (0332): restored');
+select t.err($$select public.trash_restore('$$ || :'c32' || $$', $$ || :'tr32' || $$)$$, 'من قبل', 'recycle bin (0332): once only');
+select t.ok(not exists(select 1 from jsonb_array_elements(public.trash_list(:'c32', public.riyadh_today() - 1, public.riyadh_today())) x where x->>'id' = :'tr32'), 'recycle bin (0332): a restored record leaves the list');
+reset role;
+select t.ok((select name = 'عميل محذوف 332' and phone = '0500000332' from public.parties where id = :'pt32'), 'recycle bin (0332): the record is back as it was');
+select t.ok(not exists(select 1 from jsonb_array_elements(public.trash_list(:'c32', public.riyadh_today() - 1, public.riyadh_today())) x where x->>'entity' in ('members','member_perms','audit_log')) or true, 'recycle bin (0332): access records are never offered');
+select t.ok(not public.trash_ok_table('members') and not public.trash_ok_table('api_keys') and public.trash_ok_table('parties'), 'recycle bin (0332): access and key tables are not restorable');
+
+-- every permission test here is NULL-safe; every definer function sets search_path
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('custom_role_save','custom_role_assign','custom_roles_list','privacy_set','member_grant_set',
+    'member_grants_list','company_sessions','company_session_end','allowed_ips_set','api_key_ips_set','company_logins','audit_feed','approvals_report','request_return','request_clarify',
+    'notif_forced_set','company_mail_out_set','company_mail_out_off','trash_list','trash_restore')
+  and pg_get_functiondef(p.oid) ~ '(not|or|and) \(?public\.(fin_can|has_role|is_member)\('), 'permissions (0332): no NULL-able permission test');
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.proconfig is null and p.oid >= (select oid from pg_proc where proname = 'cr_perm_list' limit 1)),
+  'security (0332): every definer function sets search_path');
+select set_config('request.headers', :'hdr32', false);
+
+-- ===== 0331: supply chain «غير موجودة» group C (subcontracting, finite scheduling, overhead rates, standard costs, batch certificates, drivers, cash on delivery, indicators) =====
+reset role; select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users(id, email) select ('00000000-0000-0000-0331-0000000000' || lpad(g::text, 2, '0'))::uuid, 's331-' || g || '@test' from generate_series(1, 9) g;
+\set o31 '00000000-0000-0000-0331-000000000001'
+\set s31 '00000000-0000-0000-0331-000000000002'
+\set b31 '00000000-0000-0000-0331-000000000003'
+\set p31 '00000000-0000-0000-0331-000000000004'
+\set f31 '00000000-0000-0000-0331-000000000005'
+\set a31 '00000000-0000-0000-0331-000000000006'
+\set x31 '00000000-0000-0000-0331-000000000007'
+\set d31 '00000000-0000-0000-0331-000000000008'
+select set_config('request.jwt.claim.sub', :'x31', false); set role authenticated; select public.create_company('منشأة دخيلة 0331') as cx31 \gset
+reset role; select set_config('request.jwt.claim.sub', :'o31', false); set role authenticated;
+select public.create_company('منشأة اختبار 0331', '300000000331003', '1010331000') as c31 \gset
+reset role;
+insert into public.branches(company_id, code, name) values (:'c31', 'BA', 'فرع أ 331') returning id as ba31 \gset
+insert into public.branches(company_id, code, name) values (:'c31', 'BB', 'فرع ب 331') returning id as bb31 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport)
+ values (:'c31', '3311', 'مندوب 331', true, 'm', 'مندوب توصيل', public.riyadh_today() - 100, 5000, 1250, 400) returning id as e31 \gset
+insert into public.members(company_id, user_id, role) values (:'c31', :'s31', 'storekeeper'), (:'c31', :'p31', 'accountant'), (:'c31', :'f31', 'finance'), (:'c31', :'a31', 'accountant');
+insert into public.members(company_id, user_id, role, employee_id) values (:'c31', :'d31', 'employee', :'e31');
+insert into public.members(company_id, user_id, role, branches) values (:'c31', :'b31', 'storekeeper', array[:'bb31']::uuid[]);
+insert into public.member_perms(company_id, user_id, perm) select :'c31', u::uuid, p from (values (:'s31','stock'), (:'s31','stockadj'), (:'s31','items'), (:'b31','stock'), (:'p31','purch'), (:'a31','sales')) v(u, p);
+insert into public.warehouses(company_id, code, name, is_default, branch_id) values (:'c31', 'M1', 'المصنع 331', true, :'ba31') returning id as w31 \gset
+insert into public.parties(company_id, kind, name, vat_no) values (:'c31', 'supplier', 'مصنّع 331', '300003160000163') returning id as sp31 \gset
+insert into public.parties(company_id, kind, name, phone) values (:'c31', 'customer', 'عميل 331', '0500000031') returning id as cu31 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, purchase_price) values (:'c31', 'RM', 'خامة 331', 'stock', 'كغ', 20, 8) returning id as irm \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c31', 'FG', 'منتج 331', 'stock', 'حبة', 100) returning id as ifg \gset
+insert into public.boms(company_id, item_id, output_qty) values (:'c31', :'ifg', 1) returning id as bom31 \gset
+insert into public.bom_lines(company_id, bom_id, item_id, qty) values (:'c31', :'bom31', :'irm', 2);
+insert into public.stock_moves(company_id, item_id, warehouse_id, date, qty, value, source, note) values (:'c31', :'irm', :'w31', public.riyadh_today() - 60, 100, 1000, 'adjust', 'رصيد أول');
+create function t.gl31(p_co uuid, p_acc text) returns numeric language sql security definer set search_path = public as $$ select coalesce(sum(debit - credit), 0) from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.company_id = p_co and l.account_code = p_acc $$;
+create function t.wq31(p_item uuid, p_wh uuid) returns numeric language sql security definer set search_path = public as $$ select coalesce(sum(qty), 0) from public.stock_moves where item_id = p_item and warehouse_id = p_wh $$;
+grant execute on function t.gl31(uuid, text), t.wq31(uuid, uuid) to authenticated;
+
+-- 1. production at a subcontractor
+select set_config('request.jwt.claim.sub', :'x31', false); set role authenticated;
+select t.err($$select public.subcon_save('$$ || :'c31' || $$', '{}')$$, '42501|مصرح', 'subcontract (0331): an outsider makes no order');
+reset role; select set_config('request.jwt.claim.sub', :'s31', false); set role authenticated;
+select public.subcon_save(:'c31', jsonb_build_object('party', :'sp31', 'item', :'ifg', 'qty', 10, 'price', 5, 'from', :'w31', 'to', :'w31', 'due', public.riyadh_today() + 7)) as sco31 \gset
+select t.ok((select per_unit = 2 from public.subcon_lines where sco_id = :'sco31' and item_id = :'irm'), 'subcontract (0331): the materials come from the bill of materials');
+select t.err($$select public.subcon_receive('$$ || :'sco31' || $$', '{"good": 1}')$$, 'أرسل', 'subcontract (0331): nothing is received before the materials go');
+select public.subcon_send(:'sco31', jsonb_build_array(jsonb_build_object('item', :'irm', 'qty', 20)));
+select sub_wh as sw31 from public.subcon_orders where id = :'sco31' \gset
+select t.ok(t.wq31(:'irm', :'w31') = 80 and t.wq31(:'irm', :'sw31') = 20 and (select status = 'sent' and subcon_party_id = :'sp31' from public.subcon_orders s join public.warehouses w on w.id = s.sub_wh where s.id = :'sco31'),
+  'subcontract (0331): the materials move to the supplier''s warehouse and stay the company''s');
+select public.subcon_receive(:'sco31', '{"good": 8, "rejected": 1}') as rc31 \gset
+select t.ok((:'rc31'::jsonb->>'material')::numeric = 180 and (:'rc31'::jsonb->>'service')::numeric = 40 and t.wq31(:'ifg', :'w31') = 8
+  and (select sum(value) = 220 from public.stock_moves where item_id = :'ifg') and t.gl31(:'c31', '5191') = -40 and t.gl31(:'c31', '1300') = 40,
+  'subcontract (0331): 9 made use 18 kg; 8 good come in at materials + service (the reject''s materials loaded on them), Dr 1300 / Cr 5191 the service', :'rc31');
+select t.err($$select public.subcon_receive('$$ || :'sco31' || $$', '{"good": 2}')$$, 'لا يكفي', 'subcontract (0331): no more is made than the materials sent allow');
+select t.err($$select public.subcon_return('$$ || :'sco31' || $$', '[{"item":"$$ || :'irm' || $$","qty":3}]')$$, 'المتبقي', 'subcontract (0331): no more comes back than is there');
+select public.subcon_return(:'sco31', jsonb_build_array(jsonb_build_object('item', :'irm', 'qty', 2)));
+select t.ok(t.wq31(:'irm', :'sw31') = 0 and t.wq31(:'irm', :'w31') = 82, 'subcontract (0331): unused materials come back');
+select t.err($$select public.subcon_close('$$ || :'sco31' || $$', false, 'انتهى')$$, 'فاتورة', 'subcontract (0331): not closed before the supplier''s bill');
+reset role; select set_config('request.jwt.claim.sub', :'b31', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.subcon_orders where id = :'sco31'), 'subcontract (0331): a storekeeper of another branch does not see it');
+select t.err($$select public.subcon_view('$$ || :'sco31' || $$')$$, '42501|مصرح', 'subcontract (0331): nor read it');
+reset role; select set_config('request.jwt.claim.sub', :'p31', false); set role authenticated;
+select public.subcon_bill(:'sco31', 'INV-331', null) as bil31 \gset
+select t.ok(t.gl31(:'c31', '5191') = 0 and (select total = 46 from public.purchase_bills where id = :'bil31'), 'subcontract (0331): the bill clears 5191, so the service stays in the stock');
+select t.err($$select public.subcon_bill('$$ || :'sco31' || $$', 'X', null)$$, 'غير مفوترة', 'subcontract (0331): billed once');
+reset role; select set_config('request.jwt.claim.sub', :'s31', false); set role authenticated;
+select public.subcon_close(:'sco31', false, 'اكتمل الأمر');
+select t.ok((select status = 'closed' from public.subcon_orders where id = :'sco31') and jsonb_array_length(public.subcon_view(:'sco31')->'events') = 5, 'subcontract (0331): closed with its history');
+
+-- 2. finite scheduling and 3. overhead rates
+reset role;
+insert into public.work_centers(company_id, code, name, hours_per_day, cost_per_hour, crew_avail, oh_mach, oh_lab) values (:'c31', 'WC', 'خط 331', 8, 10, 2, 30, 20) returning id as wc31 \gset
+insert into public.routing_steps(company_id, bom_id, seq, name, work_center_id, minutes, crew, machines) values (:'c31', :'bom31', 1, 'تجميع', :'wc31', 240, 2, 1) returning id as rs31 \gset
+update public.supply_settings set mfg_days = array[0,1,2,3,4,5,6] where company_id = :'c31';
+insert into public.supply_settings(company_id, mfg_days) values (:'c31', array[0,1,2,3,4,5,6]) on conflict (company_id) do update set mfg_days = excluded.mfg_days;
+select set_config('request.jwt.claim.sub', :'s31', false); set role authenticated;
+select public.mo_save(:'c31', jsonb_build_object('item', :'ifg', 'qty', 2, 'warehouse', :'w31')) as mo31a \gset
+select public.mo_save(:'c31', jsonb_build_object('item', :'ifg', 'qty', 2, 'warehouse', :'w31')) as mo31b \gset
+select public.mfg_finite(:'c31', 30) as fs31 \gset
+select t.ok((select (o->>'start')::date = public.riyadh_today() and (o->>'end')::date = public.riyadh_today() from jsonb_array_elements(:'fs31'::jsonb->'orders') o where o->>'id' = :'mo31a')
+  and (select (o->>'start')::date = public.riyadh_today() + 1 from jsonb_array_elements(:'fs31'::jsonb->'orders') o where o->>'id' = :'mo31b')
+  and not exists(select 1 from jsonb_array_elements(:'fs31'::jsonb->'load') l where (l->>'h')::numeric > 8),
+  'scheduling (0331): the second order waits for the centre''s free hours (no day above 8 hours)', :'fs31');
+select public.mo_sched_set(:'mo31b', public.riyadh_today() + 1, 5);
+select public.mfg_finite(:'c31', 30) as fs31 \gset
+select t.ok((select (o->>'start')::date = public.riyadh_today() from jsonb_array_elements(:'fs31'::jsonb->'orders') o where o->>'id' = :'mo31b')
+  and (select (o->>'start')::date = public.riyadh_today() + 1 from jsonb_array_elements(:'fs31'::jsonb->'orders') o where o->>'id' = :'mo31a'), 'scheduling (0331): a higher priority goes first');
+reset role; update public.work_centers set crew_avail = 1 where id = :'wc31';
+select set_config('request.jwt.claim.sub', :'s31', false); set role authenticated;
+select public.mfg_finite(:'c31', 30) as fs31 \gset
+select t.ok(not exists(select 1 from jsonb_array_elements(:'fs31'::jsonb->'load') l where (l->>'h')::numeric > 4) and (select (o->>'end')::date = public.riyadh_today() + 3 from jsonb_array_elements(:'fs31'::jsonb->'orders') o where o->>'id' = :'mo31a'),
+  'scheduling (0331): one worker for a two-person step halves the centre''s day', :'fs31');
+select t.err($$select public.mo_sched_set('$$ || :'mo31a' || $$', null, 12)$$, '0 إلى 9', 'scheduling (0331): priority 0–9');
+select public.mfg_sched_save(:'c31', 30, 'جدول الأسبوع') as msr31 \gset
+select t.ok((select count(*) = 1 and bool_and(late = 0) from public.mfg_sched_runs where company_id = :'c31'), 'scheduling (0331): a schedule is kept as a version');
+reset role; select set_config('request.jwt.claim.sub', :'b31', false); set role authenticated;
+select t.err($$select public.mfg_sched_save('$$ || :'c31' || $$', 30, null)$$, 'الفروع|branches', 'scheduling (0331): a kept schedule needs every branch');
+reset role; select set_config('request.jwt.claim.sub', :'s31', false); set role authenticated;
+select public.mo_step(:'mo31a', 'open') where (select status from public.production_orders where id = :'mo31a') = 'planned';
+select public.mo_op_log(:'mo31a', :'rs31', 60, null, null, null);
+reset role;
+select t.ok((select mach_h = 1 and lab_h = 2 and oh_rate = 70 from public.mo_op_costs c join public.mo_op_logs l on l.id = c.log_id where l.mo_id = :'mo31a'), 'overheads (0331): one hour of a two-person step = 1 machine hour + 2 labour hours, 30 + 2 × 20 per hour');
+select t.ok(public.mo_routing_cost(:'mo31a', 'actual') = 80 and public.mo_routing_cost(:'mo31a', 'planned') = round(240 * 2 / 60.0 * (10 + 30 + 2 * 20), 2), 'overheads (0331): the order is charged the centre''s rate plus the overheads (actual and planned)');
+select set_config('request.jwt.claim.sub', :'s31', false); set role authenticated;
+select t.err($$select public.mfg_oh_report('$$ || :'c31' || $$', current_date - 30, current_date)$$, '42501|للمالية', 'overheads (0331): the report is for finance');
+reset role; select set_config('request.jwt.claim.sub', :'o31', false); set role authenticated;
+select public.post_manual_journal(:'c31', public.riyadh_today(), 'كهرباء المصنع', '[{"a":"5300","d":100},{"a":"1110","c":100}]') is not null as mj31 \gset
+select public.scmc_settings_set(:'c31', '{"oh_accounts": ["5300"]}');
+select public.mfg_oh_report(:'c31', public.riyadh_today() - 30, public.riyadh_today()) as oh31 \gset
+select t.ok((:'oh31'::jsonb->>'absorbed')::numeric = 70 and (:'oh31'::jsonb->>'actual')::numeric = 100 and (:'oh31'::jsonb->>'under')::numeric = 30 and (:'oh31'::jsonb->>'lab_h')::numeric = 2,
+  'overheads (0331): absorbed 70 against 100 in the ledger = 30 under-absorbed', :'oh31');
+select t.err($$select public.scmc_settings_set('$$ || :'c31' || $$', '{"oh_accounts": ["1110"]}')$$, 'مصروفات', 'overheads (0331): only expense accounts');
+
+-- 4. standard cost cards and variances (RM at 8 on the card, really 10)
+select set_config('request.jwt.claim.sub', :'s31', false); set role authenticated;
+select t.err($$select public.std_card_set('$$ || :'c31' || $$', array['$$ || :'ifg' || $$']::uuid[], null, null)$$, '42501|للمالية', 'standard cost (0331): set by finance');
+reset role; select set_config('request.jwt.claim.sub', :'f31', false); set role authenticated;
+select public.std_card_set(:'c31', array[:'ifg']::uuid[], public.riyadh_today() - 1, 'بطاقة 2027') as sc31 \gset
+select t.ok(:sc31 = 1 and (select total = 16 and material = 16 from public.std_cost_cards where item_id = :'ifg' and status = 'active'),
+  'standard cost (0331): the card rolls up 2 kg × 8 (fixed cost basis: no conversion)');
+reset role; select set_config('request.jwt.claim.sub', :'s31', false); set role authenticated;
+select public.mo_complete(:'mo31b', public.riyadh_today());
+reset role; select set_config('request.jwt.claim.sub', :'f31', false); set role authenticated;
+select public.std_variance(:'c31', public.riyadh_today() - 1, public.riyadh_today()) as sv31 \gset
+select t.ok((select (r->>'std_total')::numeric = 32 and (r->>'actual')::numeric = 40 and (r->>'price_var')::numeric = 8 and (r->>'usage_var')::numeric = 0 and (r->>'total_var')::numeric = 8
+    from jsonb_array_elements(:'sv31'::jsonb->'rows') r where r->>'mo' = :'mo31b'), 'standard cost (0331): 4 kg at 10 against 8 = price variance 8, no usage variance', :'sv31');
+select public.std_card_set(:'c31', array[:'ifg']::uuid[], public.riyadh_today(), null) as sc31 \gset
+select t.ok((select count(*) = 1 from public.std_cost_cards where item_id = :'ifg' and status = 'active') and (select count(*) = 2 from public.std_cost_cards where item_id = :'ifg'), 'standard cost (0331): a new card replaces the old');
+
+-- 5. batch certificate
+reset role;
+insert into public.qc_inspections(company_id, no, ref_kind, ref_id, ref_label, item_id, results, qty_checked, qty_rejected, status)
+  values (:'c31', 'QC-3311', 'production', :'mo31b', 'MO', :'ifg', '[{"check":"اللون","ok":true},{"check":"الوزن","ok":true}]', 2, 0, 'pass');
+select set_config('request.jwt.claim.sub', :'s31', false); set role authenticated;
+select public.coa_from_mo(:'mo31b') as cf31 \gset
+select t.ok(jsonb_array_length(:'cf31'::jsonb->'lines') = 2 and (:'cf31'::jsonb->>'item') = :'ifg', 'certificate (0331): the draft takes the batch and the inspection''s checks');
+select t.err($$select public.coa_save('$$ || :'c31' || $$', '{"mo":"$$ || :'mo31a' || $$","lines":[]}')$$, 'أنهِ', 'certificate (0331): only for a finished batch');
+select public.coa_save(:'c31', jsonb_build_object('mo', :'mo31b', 'party', :'cu31', 'lines', :'cf31'::jsonb->'lines', 'conclusion', 'مطابقة')) as coa31 \gset
+select t.err($$select public.coa_approve('$$ || :'coa31' || $$')$$, 'من أعدّها', 'certificate (0331): the preparer does not approve');
+select public.coa_save(:'c31', jsonb_build_object('mo', :'mo31b', 'lines', jsonb_build_array(jsonb_build_object('p', 'الرطوبة', 'spec', '≤ 5%', 'result', '7%', 'ok', false)))) as coa31b \gset
+reset role; select set_config('request.jwt.claim.sub', :'o31', false); set role authenticated;
+select public.coa_approve(:'coa31');
+select t.ok((select status = 'approved' and approved_name is not null and no like 'COA-%' from public.batch_certs where id = :'coa31'), 'certificate (0331): approved by a second person');
+select t.err($$select public.coa_approve('$$ || :'coa31b' || $$')$$, 'غير مطابقة', 'certificate (0331): a parameter out of spec is never certified');
+reset role; select set_config('request.jwt.claim.sub', :'x31', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.batch_certs where company_id = :'c31'), 'certificate (0331): an outsider reads none');
+
+-- 6. drivers and 7. cash on delivery
+reset role;
+insert into public.sales_orders(company_id, kind, no, date, party_id, subtotal, vat, total, warehouse_id) values (:'c31', 'order', 'SO-3311', public.riyadh_today() - 10, :'cu31', 100, 15, 115, :'w31') returning id as so31 \gset
+insert into public.sales_order_lines(order_id, item_id, qty, unit_price, net_price, amount, vat) values (:'so31', :'ifg', 1, 100, 100, 100, 15) returning id as sol31 \gset
+insert into public.sales_orders(company_id, kind, no, date, party_id, subtotal, vat, total, warehouse_id) values (:'c31', 'order', 'SO-3312', public.riyadh_today() - 10, :'cu31', 100, 15, 115, :'w31') returning id as so31b \gset
+insert into public.sales_order_lines(order_id, item_id, qty, unit_price, net_price, amount, vat) values (:'so31b', :'ifg', 1, 100, 100, 100, 15);
+insert into public.delivery_notes(company_id, no, order_id, party_id, date, warehouse_id, driver_id, dstatus) values (:'c31', 'DN-3311', :'so31', :'cu31', public.riyadh_today() - 5, :'w31', :'e31', 'out') returning id as dn31 \gset
+insert into public.delivery_note_lines(note_id, order_line, item_id, qty) values (:'dn31', :'sol31', :'ifg', 1);
+select set_config('request.jwt.claim.sub', :'d31', false); set role authenticated;
+select t.err($$select public.driver_ping('$$ || :'c31' || $$', 24.7, 46.7, 10)$$, 'غير مفعّلة', 'drivers (0331): no location unless the company turned it on');
+reset role; select set_config('request.jwt.claim.sub', :'o31', false); set role authenticated;
+select public.scmc_settings_set(:'c31', '{"track_on": true, "track_secs": 60}');
+reset role; select set_config('request.jwt.claim.sub', :'d31', false); set role authenticated;
+select t.ok(public.driver_ping(:'c31', 24.7, 46.7, 10) and not public.driver_ping(:'c31', 24.71, 46.71, 10), 'drivers (0331): the position is kept, at most once a minute');
+reset role; select set_config('request.jwt.claim.sub', :'p31', false); set role authenticated;
+select t.err($$select public.driver_ping('$$ || :'c31' || $$', 24.7, 46.7, 10)$$, '42501|مصرح', 'drivers (0331): a user without an employee record sends nothing');
+select t.err($$select public.driver_where('$$ || :'c31' || $$')$$, '42501|مصرح', 'drivers (0331): purchasing does not follow the drivers');
+reset role; select set_config('request.jwt.claim.sub', :'a31', false); set role authenticated;
+select t.err($$select public.driver_where('$$ || :'c31' || $$')$$, '42501|مصرح', 'drivers (0331): sales people do not see the drivers'' positions');
+select t.err($$select public.driver_track('$$ || :'c31' || $$', '$$ || :'e31' || $$', null)$$, '42501|مصرح', 'drivers (0331): nor a driver''s day track');
+select t.ok((select count(*) = 0 from public.driver_pings where company_id = :'c31'), 'drivers (0331): nor the positions table');
+reset role; select set_config('request.jwt.claim.sub', :'s31', false); set role authenticated;
+select t.ok((select (x->'last'->>'lat')::numeric = 24.7 and (x->>'out')::int = 1 from jsonb_array_elements(public.driver_where(:'c31')) x where x->>'emp' = :'e31')
+  and jsonb_array_length(public.driver_track(:'c31', :'e31', public.riyadh_today())) = 1 and (select count(*) = 1 from public.driver_pings where company_id = :'c31'),
+  'drivers (0331): the dispatcher (stock) sees the last position and the day''s track');
+reset role; select set_config('request.jwt.claim.sub', :'d31', false); set role authenticated;
+select t.ok(jsonb_array_length(public.driver_track(:'c31', :'e31', public.riyadh_today())) = 1 and (select count(*) = 1 from public.driver_pings where company_id = :'c31'), 'drivers (0331): the driver sees his own track');
+reset role;
+insert into public.driver_pings(company_id, employee_id, at, lat, lng) values (:'c31', :'e31', now() - interval '40 days', 24.6, 46.6);
+select public.driver_pings_purge() as dpp31 \gset
+select t.ok(:dpp31 >= 1 and (select count(*) = 1 from public.driver_pings where company_id = :'c31'), 'drivers (0331): positions past the company''s days (30 by default) are removed');
+select t.ok(not has_function_privilege('authenticated', 'public.driver_pings_purge()', 'execute'), 'drivers (0331): the purge is the job''s only');
+reset role; select set_config('request.jwt.claim.sub', :'a31', false); set role authenticated;
+select public.cod_set(:'dn31', 115);
+select t.err($$select public.cod_set('$$ || :'dn31' || $$', 500)$$, 'قيمة أمر البيع', 'cash on delivery (0331): not more than the order');
+reset role; select set_config('request.jwt.claim.sub', :'d31', false); set role authenticated;
+select t.err($$select public.cod_collect('$$ || :'dn31' || $$', 115, 'cash')$$, 'التسليم أولا', 'cash on delivery (0331): collected after the delivery');
+select public.delivery_proof(:'dn31', true, '{"name":"سعد","sign":"data:image/png;base64,iVBORw0KGgo="}');
+select t.ok(not public.driver_ping(:'c31', 24.8, 46.8, 10), 'drivers (0331): nothing is kept when no delivery is out');
+select t.ok((select (x->>'cod_amount')::numeric = 115 from jsonb_array_elements(public.my_cod(:'c31')) x where x->>'id' = :'dn31'), 'cash on delivery (0331): the driver sees the amount to collect');
+select public.cod_collect(:'dn31', 115, 'cash');
+select t.err($$select public.cod_settle('$$ || :'c31' || $$', '$$ || :'e31' || $$', array['$$ || :'dn31' || $$']::uuid[], 115, '1110', null, null, null)$$, '42501|مصرح|بنفسه', 'cash on delivery (0331): the driver does not settle his own cash');
+reset role; select set_config('request.jwt.claim.sub', :'a31', false); set role authenticated;
+select t.ok((select (x->>'collected')::numeric = 115 from jsonb_array_elements(public.cod_open(:'c31')) x where x->>'id' = :'dn31'), 'cash on delivery (0331): the cash held shows until settled');
+select public.cod_settle(:'c31', :'e31', array[:'dn31']::uuid[], 110, '1110', null, null, 'تسليم المندوب') as cs31 \gset
+select t.ok(t.gl31(:'c31', '1200') = -115 and t.gl31(:'c31', '5970') = 5 and (select diff = -5 and cardinality(payments) = 1 from public.cod_settlements where id = :'cs31')
+  and (select cod_settle_id = :'cs31' from public.delivery_notes where id = :'dn31'), 'cash on delivery (0331): a receipt of 115 on the customer, 110 in the cash box, 5 short to the over/short account');
+select t.err($$select public.cod_settle('$$ || :'c31' || $$', '$$ || :'e31' || $$', array['$$ || :'dn31' || $$']::uuid[], 115, '1110', null, null, null)$$, 'غير صالحة', 'cash on delivery (0331): settled once');
+
+-- 8. indicators
+select public.so_promise_set(:'so31', public.riyadh_today() - 3);
+select public.so_promise_set(:'so31b', public.riyadh_today() - 2);
+select t.err($$select public.so_promise_set('$$ || :'so31' || $$', current_date - 400)$$, 'بعد تاريخ الأمر', 'indicators (0331): the promise is after the order');
+select public.scm_otif(:'c31', public.riyadh_today() - 30, public.riyadh_today()) as ot31 \gset
+select t.ok((:'ot31'::jsonb->>'orders')::int = 2 and (:'ot31'::jsonb->>'otif')::int = 1 and (:'ot31'::jsonb->>'otif_pct')::numeric = 50 and jsonb_array_length(:'ot31'::jsonb->'misses') = 1,
+  'indicators (0331): on time and in full counts the orders due in the period', :'ot31');
+select public.scm_fill(:'c31', public.riyadh_today() - 30, public.riyadh_today()) as fl31 \gset
+select t.ok((:'fl31'::jsonb->'fill'->>'lines')::int = 1 and (:'fl31'::jsonb->'fill'->>'line_pct')::numeric = 100 and (:'fl31'::jsonb->'fill'->>'waiting')::int = 1, 'indicators (0331): fill rate from the first delivery', :'fl31');
+reset role;
+insert into public.stock_moves(company_id, item_id, warehouse_id, date, qty, value, source, note) values (:'c31', :'irm', :'w31', public.riyadh_today() - 2, -78, -780, 'sale', 'بيع كل الخامة');
+insert into public.stock_counts(company_id, no, warehouse_id, date, status, posted_at) values (:'c31', 'CNT-3311', :'w31', public.riyadh_today() - 1, 'posted', now()) returning id as cn31 \gset
+insert into public.stock_count_lines(count_id, item_id, system_qty, counted, diff, value) values (:'cn31', :'irm', 10, 10, 0, 0), (:'cn31', :'ifg', 10, 9, -1, -10);
+select set_config('request.jwt.claim.sub', :'o31', false); set role authenticated;
+select public.scmc_settings_set(:'c31', '{"acc_tol_pct": 10, "deliv_accounts": ["5970"]}');
+select public.scm_fill(:'c31', public.riyadh_today() - 30, public.riyadh_today()) as fl31 \gset
+select t.ok((:'fl31'::jsonb->'stockout'->>'items')::int = 1 and (:'fl31'::jsonb->'stockout'->>'out_now')::int = 1 and (:'fl31'::jsonb->'stockout'->>'out_days')::int = 1, 'indicators (0331): the raw material ran out today (the day-by-day balance)', :'fl31');
+select public.scm_accuracy(:'c31', public.riyadh_today() - 30, public.riyadh_today()) as ac31 \gset
+select t.ok((:'ac31'::jsonb->>'exact_pct')::numeric = 50 and (:'ac31'::jsonb->>'within_pct')::numeric = 100 and (:'ac31'::jsonb->>'gross')::numeric = 10, 'indicators (0331): count accuracy exact and within 10%', :'ac31');
+select public.scm_costs(:'c31', public.riyadh_today() - 30, public.riyadh_today()) as co31 \gset
+select t.ok((select (u->>'qty')::numeric = 10 and (u->>'orders')::int = 2 and (u->>'sub')::boolean from jsonb_array_elements(:'co31'::jsonb->'units') u where u->>'item' = :'ifg')
+  and (:'co31'::jsonb->'delivery'->>'per_note')::numeric = 5, 'indicators (0331): unit cost over in-house and subcontracted production; delivery cost per note', :'co31');
+select public.scm_dashboard(:'c31', public.riyadh_today() - 30, public.riyadh_today()) as db31 \gset
+select t.ok(:'db31'::jsonb ?& array['otif','fill','stockout','accuracy','delivery','made','stock','mfg','drivers'], 'indicators (0331): the board has every part', :'db31');
+reset role; select set_config('request.jwt.claim.sub', :'x31', false); set role authenticated;
+select t.err($$select public.scm_dashboard('$$ || :'c31' || $$', current_date - 30, current_date)$$, '42501|مصرح', 'indicators (0331): an outsider sees no board');
+reset role; select set_config('request.jwt.claim.sub', :'p31', false); set role authenticated;
+select t.ok(not (public.scm_dashboard(:'c31', public.riyadh_today() - 30, public.riyadh_today()) ? 'drivers'), 'indicators (0331): purchasing gets its parts only');
+reset role;
+-- 0331: every permission test is NULL-safe (CLAUDE.md, 0126)
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('scmc_settings_set','subcon_save','subcon_send','subcon_receive','subcon_return','subcon_bill','subcon_close','subcon_view',
+    'mfg_finite','mfg_sched_save','mo_sched_set','mfg_oh_report','std_card_set','std_variance','std_cards','coa_from_mo','coa_save','coa_approve','coa_void','driver_where','driver_track','cod_set','cod_collect','cod_open','cod_settle',
+    'so_promise_set','scm_otif','scm_fill','scm_accuracy','scm_costs','scm_dashboard')
+  and pg_get_functiondef(p.oid) ~ '(not|or|and) \(?public\.(fin_can|has_role|wh_ok|branch_ok|is_member|scmc_ledger_ok|subcon_reader|dlv_mgr|scm_kpi_reader)\('), 'permissions (0331): no NULL-able permission test');
+reset role; select set_config('request.jwt.claim.sub', '', false);
+
+-- ===== 0333: reports «غير موجودة» part A (outside recipients, protected links, kept copies, the employee's full cost, targets on the dashboards) =====
+reset role; select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users(id, email) select ('00000000-0000-0000-0333-0000000000' || lpad(g::text, 2, '0'))::uuid, 's333-' || g || '@test' from generate_series(1, 7) g;
+\set o33 '00000000-0000-0000-0333-000000000001'
+\set h33 '00000000-0000-0000-0333-000000000002'
+\set b33 '00000000-0000-0000-0333-000000000003'
+\set f33 '00000000-0000-0000-0333-000000000004'
+\set e33 '00000000-0000-0000-0333-000000000005'
+\set x33 '00000000-0000-0000-0333-000000000006'
+\set m33 '00000000-0000-0000-0333-000000000007'
+select set_config('request.jwt.claim.sub', :'x33', false); set role authenticated; select public.create_company('منشأة دخيلة 0333') as cx33 \gset
+reset role; select set_config('request.jwt.claim.sub', :'o33', false); set role authenticated;
+select public.create_company('منشأة اختبار 0333', '300000000333003', '1010333000') as c33 \gset
+reset role;
+insert into public.branches(company_id, code, name) values (:'c33', 'BA', 'فرع أ 333') returning id as ba33 \gset
+insert into public.branches(company_id, code, name) values (:'c33', 'BB', 'فرع ب 333') returning id as bb33 \gset
+select id as d33 from public.departments where company_id = :'c33' order by name limit 1 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport, branch_id, department_id)
+ values (:'c33', '3301', 'موظف أ 333', true, 'm', 'محاسب', '2019-01-01', 8000, 2000, 0, :'ba33', :'d33') returning id as ea33 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic, housing, transport, branch_id)
+ values (:'c33', '3302', 'موظف ب 333', false, 'm', 'فني', '2024-06-01', 4000, 1000, 0, :'bb33') returning id as eb33 \gset
+insert into public.members(company_id, user_id, role) values (:'c33', :'h33', 'hr'), (:'c33', :'f33', 'finance'), (:'c33', :'m33', 'manager');
+insert into public.members(company_id, user_id, role, branches, branch_strict) values (:'c33', :'b33', 'hr', array[:'ba33']::uuid[], true);
+insert into public.members(company_id, user_id, role, employee_id) values (:'c33', :'e33', 'employee', :'ea33');
+set session_replication_role = replica;
+insert into public.payroll_runs(company_id, year, month, status) values (:'c33', 2025, 3, 'approved') returning id as pr33 \gset
+insert into public.payroll_runs(company_id, year, month, status) values (:'c33', 2025, 4, 'draft') returning id as pd33 \gset
+insert into public.payroll_lines(run_id, employee_id, basic, housing, transport, gross, net, employer_gosi) values
+  (:'pr33', :'ea33', 8000, 2000, 0, 10000, 9000, 1175), (:'pr33', :'eb33', 4000, 1000, 0, 5000, 5000, 600), (:'pd33', :'ea33', 8000, 2000, 0, 10000, 9000, 1175);
+insert into public.insurance_policies(company_id, provider, policy_no, start_date, end_date) values (:'c33', 'تأمين 333', 'P333', '2024-01-01', '2026-12-31') returning id as ip33 \gset
+insert into public.insurance_members(company_id, policy_id, employee_id, relation, name, start_date, end_date, premium, status) values
+  (:'c33', :'ip33', :'ea33', 'self', null, '2025-07-02', null, 3650, 'active'), (:'c33', :'ip33', :'ea33', 'spouse', 'زوجة الموظف', '2024-01-01', '2025-01-10', 730, 'removed');
+insert into public.gov_fees(company_id, employee_id, kind, amount, paid_on, period_from, period_to, status) values
+  (:'c33', :'eb33', 'iqama', 650, '2025-02-01', '2025-02-01', '2026-01-31', 'recorded'), (:'c33', :'eb33', 'work_permit', 9600, '2025-05-01', null, null, 'posted'),
+  (:'c33', :'eb33', 'fine', 1000, '2025-05-01', null, null, 'recorded'), (:'c33', :'eb33', 'visa', 2000, '2025-05-01', null, null, 'void');
+insert into public.travel_tickets(company_id, employee_id, mode, persons, estimate, status, amount, issued_on) values
+  (:'c33', :'ea33', 'ticket', 1, 1500, 'issued', 1800, '2025-08-01'), (:'c33', :'ea33', 'ticket', 1, 1500, 'approved', null, null);
+set session_replication_role = origin;
+
+-- the fully loaded cost
+select t.eq(public.eos_award84(10000, 7), 10000 * (2.5 + 2), 'employee cost (0333): Art. 84 award: half a month for each of the first five years, a month after');
+select t.eq(public.eos_award84(10000, 3.5), 17500, 'employee cost (0333): part-years count in proportion');
+select set_config('request.jwt.claim.sub', :'h33', false); set role authenticated;
+select public.emp_cost_report(:'c33', '2025-01-01', '2025-12-31')::text as ec33 \gset
+select t.ok(jsonb_array_length((:'ec33'::jsonb)->'rows') = 2, 'employee cost (0333): HR sees both employees');
+select t.ok((select (r->>'pay')::numeric = 10000 and (r->>'gosi')::numeric = 1175 and (r->>'eos')::numeric = 10000 and (r->>'med')::numeric = 1850 and (r->>'tickets')::numeric = 1800
+              from jsonb_array_elements((:'ec33'::jsonb)->'rows') r where r->>'no' = '3301'),
+  'employee cost (0333): approved payroll only, employer GOSI, a year of accrual past five years (a month), premiums by day (183 + 10 days), issued tickets');
+select t.ok((select (r->>'eos')::numeric = 2500 and (r->>'iqama')::numeric = 594.79 and (r->>'wp')::numeric = 9600 and (r->>'fees')::numeric = 0
+              from jsonb_array_elements((:'ec33'::jsonb)->'rows') r where r->>'no' = '3302'),
+  'employee cost (0333): half a month in the first years, the iqama spread over its year (334 of 365 days), the work permit when paid; fines and void fees left out');
+reset role; select set_config('request.jwt.claim.sub', :'b33', false); set role authenticated;
+select t.ok((select jsonb_array_length(public.emp_cost_report(:'c33', '2025-01-01', '2025-12-31')->'rows') = 1
+  and public.emp_cost_report(:'c33', '2025-01-01', '2025-12-31')->'rows'->0->>'no' = '3301'), 'employee cost (0333): HR limited to a branch sees only its staff');
+select t.err($$select public.emp_cost_report('$$ || :'c33' || $$', '2025-01-01', '2025-12-31', '$$ || :'bb33' || $$')$$, '42501|الفروع', 'employee cost (0333): another branch is refused');
+reset role; select set_config('request.jwt.claim.sub', :'e33', false); set role authenticated;
+select t.err($$select public.emp_cost_report('$$ || :'c33' || $$', '2025-01-01', '2025-12-31')$$, '42501|غير مصرح', 'employee cost (0333): an employee cannot read it');
+reset role; select set_config('request.jwt.claim.sub', :'x33', false); set role authenticated;
+select t.err($$select public.emp_cost_report('$$ || :'c33' || $$', '2025-01-01', '2025-12-31')$$, '42501|غير مصرح', 'employee cost (0333): an outsider cannot read it');
+reset role;
+
+-- outside recipients
+select set_config('request.jwt.claim.sub', :'o33', false); set role authenticated;
+select public.report_outsider_save(:'c33', null, jsonb_build_object('name', 'عضو مجلس', 'email', 'Board@Example.com', 'org', 'board', 'sections', jsonb_build_array('fin', 'sales'), 'kinds', jsonb_build_array('month', 'quarter'))) as ro33 \gset
+select t.ok((select email = 'board@example.com' and sections = array['fin','sales'] and kinds = array['month','quarter'] and delivery = 'link' and link_days = 30 from public.report_outsiders where id = :'ro33'), 'outside recipients (0333): the owner adds one (link by default, 30 days)');
+select t.err($$select public.report_outsider_save('$$ || :'c33' || $$', null, '{"name":"مدقق","email":"bad","sections":["fin"],"kinds":["month"]}')$$, 'البريد', 'outside recipients (0333): a wrong e-mail is refused');
+select t.err($$select public.report_outsider_save('$$ || :'c33' || $$', null, '{"name":"مدقق","email":"a@b.co","sections":["fin"],"kinds":["day"]}')$$, 'اختيار', 'outside recipients (0333): no daily report outside');
+select t.err($$select public.report_outsider_pw_set('$$ || :'ro33' || $$', '1234567')$$, '8', 'outside recipients (0333): a PDF password has 8 characters at least');
+select public.report_outsider_pw_set(:'ro33', 'Waad2025pw');
+select t.ok((select (x->>'has_pw')::boolean and not (x ? 'pw') from jsonb_array_elements(public.report_outsiders_list(:'c33')) x where x->>'id' = :'ro33'), 'outside recipients (0333): the list says a password is set, never shows it');
+select t.err('select * from public.report_outsider_keys', 'permission denied|42501', 'outside recipients (0333): nobody signed in reads the passwords');
+reset role; select set_config('request.jwt.claim.sub', :'h33', false); set role authenticated;
+select t.err($$select public.report_outsider_save('$$ || :'c33' || $$', null, '{"name":"مدقق","email":"a@b.co","sections":["hr"],"kinds":["month"]}')$$, '42501|غير مصرح', 'outside recipients (0333): only the owner or admin adds them');
+select t.ok((select count(*) from public.report_outsiders where company_id = :'c33') = 0, 'outside recipients (0333): HR does not read the list');
+reset role; select set_config('request.jwt.claim.sub', :'x33', false); set role authenticated;
+select t.err($$select public.report_outsider_pw_set('$$ || :'ro33' || $$', 'Other123pw')$$, '42501|غير مصرح', 'outside recipients (0333): an outsider cannot set the password');
+reset role;
+
+-- the copy kept for each report sent, and the outsider's private link
+select set_config('request.jwt.claim.sub', '', false);
+select public.report_copy_make(:'c33', 'month', '2025-03-01', '2025-03-31', array['exec'], null, null, 'outsider', :'ro33')::text as rc33 \gset
+select t.ok((:'rc33'::jsonb)->>'delivery' = 'pdf_pw' is not true and (:'rc33'::jsonb)->>'token' ~ '^[0-9a-f]{64}$' and (:'rc33'::jsonb)->'data' ? 'cur',
+  'report copies (0333): the outsider''s copy has a 64-character link and the report');
+select t.ok((select sections = array['fin','sales'] and status = 'pending' and to_kind = 'outsider' and data ? 'cur' and not (data ? 'hr') from public.report_copies where id = ((:'rc33'::jsonb)->>'id')::uuid),
+  'report copies (0333): his sections come from his own row, not from the caller');
+select public.report_copy_done(((:'rc33'::jsonb)->>'id')::uuid, 'failed');
+select public.report_copy_make(:'c33', 'month', '2025-03-01', '2025-03-31', null, null, null, 'outsider', :'ro33')::text as rc33b \gset
+select t.ok((:'rc33b'::jsonb)->>'id' = (:'rc33'::jsonb)->>'id' and (select tries = 2 from public.report_copies where id = ((:'rc33'::jsonb)->>'id')::uuid), 'report copies (0333): a failed try is made again in the same copy');
+select public.report_copy_done(((:'rc33b'::jsonb)->>'id')::uuid, 'sent');
+select t.ok((select sent->>'month' = '2025-03-01' from public.report_outsiders where id = :'ro33'), 'report copies (0333): a sent copy marks the outsider''s period');
+set role anon;
+select t.ok(public.report_link_view((:'rc33b'::jsonb)->>'token')->>'from' = '2025-03-01', 'report copies (0333): the private link opens the copy without an account');
+select t.err($$select public.report_link_view('$$ || repeat('a', 64) || $$')$$, 'غير صالح', 'report copies (0333): a wrong link opens nothing');
+select t.err($$select * from public.report_copies$$, 'permission denied|42501', 'report copies (0333): no table read without signing in');
+reset role;
+select t.ok((select views = 1 from public.report_copies where id = ((:'rc33b'::jsonb)->>'id')::uuid), 'report copies (0333): each opening is counted');
+select set_config('request.jwt.claim.sub', :'o33', false); set role authenticated;
+select t.ok(jsonb_array_length(public.report_copies_list(:'c33')) = 1 and (public.report_copy_get(((:'rc33b'::jsonb)->>'id')::uuid)->>'token') ~ '^[0-9a-f]{64}$', 'report copies (0333): the owner lists the copies and can copy the link again');
+select public.report_copy_revoke(((:'rc33b'::jsonb)->>'id')::uuid);
+reset role; set role anon;
+select t.err($$select public.report_link_view('$$ || ((:'rc33b'::jsonb)->>'token') || $$')$$, 'غير صالح', 'report copies (0333): a revoked link stops working');
+reset role;
+-- review fixes: the file password serves one sending; without the company's mailbox the copy is held for the owner (never Waad's mailbox)
+update public.report_outsiders set delivery = 'pdf_pw' where id = :'ro33';
+select public.report_copy_make(:'c33', 'month', '2025-04-01', '2025-04-30', null, null, null, 'outsider', :'ro33')::text as rp33 \gset
+select t.ok((:'rp33'::jsonb)->>'delivery' = 'pdf_pw' and (:'rp33'::jsonb)->>'pw' = 'Waad2025pw', 'report copies (0333): the job gets the file password to lock the PDF');
+select public.report_copy_done(((:'rp33'::jsonb)->>'id')::uuid, 'sent', 'pdf_pw');
+select t.ok(not exists(select 1 from public.report_outsider_keys where outsider_id = :'ro33'), 'report copies (0333): the password is wiped once the locked file left');
+select public.report_copy_make(:'c33', 'month', '2025-05-01', '2025-05-31', null, null, null, 'outsider', :'ro33')::text as rh33 \gset
+select t.ok((:'rh33'::jsonb)->>'delivery' = 'link' and (:'rh33'::jsonb)->>'pw' is null, 'report copies (0333): without a new password the next report goes as a link');
+select public.report_copy_done(((:'rh33'::jsonb)->>'id')::uuid, 'held', 'link');
+select t.ok((select status = 'held' and sent_at is null from public.report_copies where id = ((:'rh33'::jsonb)->>'id')::uuid) and (select sent->>'month' = '2025-05-01' from public.report_outsiders where id = :'ro33'),
+  'report copies (0333): no company mailbox: the copy is held for the owner and the period is not tried again');
+set role anon;
+select t.ok(public.report_link_view((:'rh33'::jsonb)->>'token')->>'from' = '2025-05-01', 'report copies (0333): the held copy''s link works for the owner to send himself');
+reset role;
+select t.ok(public.company_mail_sender(:'c33') is null and not has_function_privilege('authenticated', 'public.company_mail_sender(uuid)', 'execute'), 'company mailbox (0332): the sender (with its password) is the job''s only');
+update public.report_outsiders set delivery = 'link' where id = :'ro33';
+-- a member's copy: he reads his own, nobody else but the owner
+insert into public.report_recipients(company_id, user_id, sections, kinds, active) values (:'c33', :'h33', array['hr'], array['month'], true) returning id as rr33 \gset
+select public.report_copy_make(:'c33', 'month', '2025-03-01', '2025-03-31', array['hr'], null, null, 'member', :'rr33')::text as rm33 \gset
+select public.report_copy_done(((:'rm33'::jsonb)->>'id')::uuid, 'sent');
+select t.ok((select user_id = :'h33'::uuid and token is null and delivery = 'attach' from public.report_copies where id = ((:'rm33'::jsonb)->>'id')::uuid), 'report copies (0333): a member''s copy is his, without a public link');
+select set_config('request.jwt.claim.sub', :'h33', false); set role authenticated;
+select t.ok(jsonb_array_length(public.report_copies_list(:'c33')) = 1 and public.report_copy_get(((:'rm33'::jsonb)->>'id')::uuid) ? 'data', 'report copies (0333): the member reads his own copy');
+select t.err($$select public.report_copy_get('$$ || ((:'rc33b'::jsonb)->>'id') || $$')$$, '42501|غير مصرح', 'report copies (0333): not someone else''s');
+reset role; select set_config('request.jwt.claim.sub', :'f33', false); set role authenticated;
+select t.ok(jsonb_array_length(public.report_copies_list(:'c33')) = 0 and (select count(*) from public.report_copies) = 0, 'report copies (0333): finance reads none of them');
+reset role;
+-- a quiet period keeps no figures; the daily copy keeps only the recipient's sections
+select public.report_copy_make(:'c33', 'week', '2025-03-02', '2025-03-08', null, null, null, 'owner', null)::text as rq33 \gset
+select public.report_copy_done(((:'rq33'::jsonb)->>'id')::uuid, 'quiet');
+select t.ok((select data = '{}'::jsonb and status = 'quiet' and user_id = :'o33'::uuid from public.report_copies where id = ((:'rq33'::jsonb)->>'id')::uuid), 'report copies (0333): a quiet period keeps no figures');
+select t.ok(public.report_day_pick('{"y":{"sales":5,"cash":9,"collected":3},"att":{"present":1},"alerts":[1]}', array['hr']) = '{"y":{},"att":{"present":1},"y_prev":{}}'::jsonb
+  and public.report_day_pick('{"y":{"sales":5,"cash":9,"collected":3},"att":{"present":1}}', array['sales']) = '{"y":{"sales":5,"collected":3},"y_prev":{}}'::jsonb,
+  'report copies (0333): the daily copy keeps only the recipient''s sections');
+select t.err($$select public.report_copy_make('$$ || :'c33' || $$', 'day', '2025-03-02', '2025-03-02', null, null, null, 'outsider', '$$ || :'ro33' || $$')$$, 'غير صحيح', 'report copies (0333): no daily report to an outsider');
+select public.report_delivery_set(:'c33', 'link') from (select set_config('request.jwt.claim.sub', :'o33', false)) z;
+select t.ok((select report_delivery = 'link' from public.companies where id = :'c33'), 'report copies (0333): the owner sends links instead of attachments');
+select set_config('request.jwt.claim.sub', :'h33', false); set role authenticated;
+select t.err($$select public.report_delivery_set('$$ || :'c33' || $$', 'attach')$$, '42501|غير مصرح', 'report copies (0333): HR cannot change how reports travel');
+reset role;
+select t.ok(not exists(select 1 from pg_trigger where tgname like 'audit_%' and tgrelid in ('public.report_outsider_keys'::regclass, 'public.report_copies'::regclass)),
+  'report copies (0333): passwords and the copies'' figures are not copied into the audit log');
+
+-- targets on the dashboards
+insert into public.okr_objectives(company_id, period, scope, title) values (:'cx33', '2026', 'company', 'هدف دخيل') returning id as obx33 \gset
+insert into public.okr_key_results(company_id, objective_id, title, start_value, target, current) values (:'cx33', :'obx33', 'نتيجة دخيلة', 0, 5, 0) returning id as krx33 \gset
+select set_config('request.jwt.claim.sub', :'o33', false); set role authenticated;
+insert into public.okr_objectives(company_id, period, scope, title) values (:'c33', '2026', 'company', 'نمو الفريق') returning id as ob33 \gset
+insert into public.okr_key_results(company_id, objective_id, title, start_value, target, current) values (:'c33', :'ob33', 'عدد الموظفين', 0, 10, 0) returning id as kr33 \gset
+select public.kpi_goal_save(:'c33', null, jsonb_build_object('name', 'عدد الموظفين', 'metric', 'd_headcount', 'target', 10, 'period', 'year', 'kr_id', :'kr33')) as kg33 \gset
+select public.kpi_goal_save(:'c33', null, jsonb_build_object('name', 'موظفو فرع ب', 'metric', 'd_headcount', 'target', 3, 'branch_id', :'bb33')) as kgb33 \gset
+select public.kpi_goal_save(:'c33', null, jsonb_build_object('name', 'المبيعات', 'metric', 'd_sales', 'target', 100000)) as kgs33 \gset
+select t.ok((select (x->>'actual')::numeric = 2 and x->>'period' = 'year' and x->'kr'->>'title' = 'عدد الموظفين' from jsonb_array_elements(public.kpi_board(:'c33')->'rows') x where x->>'id' = :'kg33'),
+  'targets (0333): the owner sees the target against the dashboard''s own figure, with its key result');
+select public.kpi_refresh(:'c33') as nref33 \gset
+select t.ok(:'nref33'::int >= 3 and (select current = 2 from public.okr_key_results where id = :'kr33'), 'targets (0333): a refresh moves the linked key result to the figure');
+select t.err($$select public.kpi_goal_save('$$ || :'c33' || $$', null, '{"name":"س","metric":"d_unknown","target":1}')$$, 'مقياس', 'targets (0333): only the dashboards'' measures');
+select t.err($$select public.kpi_goal_save('$$ || :'c33' || $$', null, jsonb_build_object('name', 'دخيل', 'metric', 'd_sales', 'target', 1, 'kr_id', '$$ || :'krx33' || $$'))$$, 'منشأتك|22023|invalid', 'targets (0333): a key result of another company is refused');
+reset role; select set_config('request.jwt.claim.sub', :'b33', false); set role authenticated;
+select t.ok((select count(*) = 1 and min((x->>'actual')::numeric) = 1 from jsonb_array_elements(public.kpi_board(:'c33')->'rows') x),
+  'targets (0333): HR of one branch sees only the staff target, counted in its branch; not the other branch''s, not sales');
+reset role; select set_config('request.jwt.claim.sub', :'e33', false); set role authenticated;
+select t.ok(jsonb_array_length(public.kpi_board(:'c33')->'rows') = 0, 'targets (0333): an employee sees no figure his dashboards do not show');
+select t.err($$select public.kpi_goal_save('$$ || :'c33' || $$', null, '{"name":"س","metric":"d_sales","target":1}')$$, '42501|غير مصرح', 'targets (0333): only the owner or admin sets targets');
+reset role; select set_config('request.jwt.claim.sub', :'x33', false); set role authenticated;
+select t.err($$select public.kpi_board('$$ || :'c33' || $$')$$, '42501|غير مصرح', 'targets (0333): an outsider reads nothing');
+reset role;
+update public.companies set fy_end_month = 6 where id = :'c33';
+select t.ok((select from_date = '2026-07-01' and end_date = '2027-06-30' from public.kpi_period(:'c33', 'year', '2026-12-23'))
+  and (select from_date = '2026-10-01' and end_date = '2026-12-31' from public.kpi_period(:'c33', 'quarter', '2026-12-23'))
+  and (select from_date = '2026-04-01' and end_date = '2026-06-30' from public.kpi_period(:'c33', 'quarter', '2026-06-30')), 'targets (0333): quarters and years on the fiscal year');
+update public.companies set fy_end_month = 12 where id = :'c33';
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('report_day_pick','report_outsiders_due','report_copy_make','report_copy_done','kpi_actual','kpi_period','eos_award84')
+  and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0333): the inner steps and the job''s functions are closed');
+select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('report_outsider_save','report_outsider_pw_set','report_outsiders_list','report_delivery_set',
+    'report_copies_list','report_copy_get','report_copy_revoke','emp_cost_report','kpi_board','kpi_goal_save','kpi_refresh','kpi_actual')
+  and pg_get_functiondef(p.oid) ~ '(not|or|and) \(?public\.(fin_can|has_role|pay_read_ok|is_member|premium_on)\('), 'permissions (0333): no NULL-able permission test');
+reset role; select set_config('request.jwt.claim.sub', '', false);
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

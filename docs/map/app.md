@@ -26,6 +26,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/bankmatch` | finance2.js |
 | `#/bankrec` | financeplus.js |
 | `#/bankrules` | fingaps.js |
+| `#/batchcerts` | supplync.js |
 | `#/bins` | extras5.js |
 | `#/blankets` | salesv.js |
 | `#/board` | gov.js |
@@ -85,10 +86,12 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/doa` | gov.js |
 | `#/docappr` | approvals.js |
 | `#/docs` | docs.js |
+| `#/drivers` | supplync.js |
 | `#/dues` | hrgap2.js |
 | `#/dunning` | extras.js |
 | `#/ecl` | extras8.js |
 | `#/emp` | hr.js |
+| `#/empcost` | rptnv.js |
 | `#/employees` | hr.js |
 | `#/eos` | hr.js |
 | `#/eosliab` | payx.js |
@@ -153,6 +156,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/kb` | cs.js |
 | `#/kiosks` | extras4.js |
 | `#/kitchen` | restaurant.js |
+| `#/kpiboard` | rptnv.js |
 | `#/kpis` | grc7.js |
 | `#/kudos` | extras3.js |
 | `#/labels` | extras7.js |
@@ -176,7 +180,9 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/marketing` | marketing.js |
 | `#/merit` | hrx.js |
 | `#/mfg` | inventory.js |
+| `#/mfgcost` | supplync.js |
 | `#/mfgplan` | supplyv.js |
+| `#/mfgsched` | supplync.js |
 | `#/migrate` | migrate.js |
 | `#/monthclose` | finance2.js |
 | `#/mps` | supplynv.js |
@@ -203,6 +209,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/ninebox` | hr3.js |
 | `#/nitaqat` | hr.js |
 | `#/nitaqatplus` | hrx.js |
+| `#/notifprefs` | plat_a.js |
 | `#/offcycle` | payx.js |
 | `#/offers` | hrx.js |
 | `#/offline` | offline.js |
@@ -283,8 +290,10 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/reviews` | talent.js |
 | `#/rfq` | modules.js |
 | `#/rma` | cs.js |
+| `#/roles` | plat_a.js |
 | `#/rooms` | office.js |
 | `#/roster` | hrplus.js |
+| `#/rptsent` | rptnv.js |
 | `#/rts` | purchx.js |
 | `#/safety` | extras7.js |
 | `#/safetykpi` | hrgap2.js |
@@ -294,13 +303,15 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/salesgoals` | salesv.js |
 | `#/salesset` | salesv.js |
 | `#/scenarios` | finsales.js |
+| `#/scmkpi` | supplync.js |
 | `#/scmset` | supplynv.js |
 | `#/seasons` | supplynv.js |
+| `#/secaudit` | plat_a.js |
 | `#/secinc` | admin8.js |
 | `#/segments` | finnew.js |
 | `#/serials` | modules.js |
 | `#/servcerts` | supplyv.js |
-| `#/sessions` | settings2.js |
+| `#/sessions` | plat_a.js |
 | `#/settings` | hr.js |
 | `#/shipments` | supplynv.js |
 | `#/shoporders` | extras6.js |
@@ -313,6 +324,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/statement` | finance.js |
 | `#/stockfig` | supplyv.js |
 | `#/stockset` | supplyv.js |
+| `#/subcon` | supplync.js |
 | `#/subledger` | fingaps.js |
 | `#/subscriptions` | finsales.js |
 | `#/succession` | extras3.js |
@@ -442,10 +454,13 @@ Screen routes → file. Search a name here, then open only that file.
 - **payx.js**: PXF, PXR, lvBadge, ocAsLine, ocRun, pxBridge, pxBtn, pxDepts, pxDl, pxEmp, pxHead, pxKpi, pxNo, pxYM
 - **penalties.js**: VTYPES, bindMyPenalties, isDismiss, myPenaltiesHtml, penBadge, penDetail, penLabel, penNew
 - **periodic.js**: eom, recipientsBox, reportsBox, rptSecFor
+- **plat_a.js**: blockPptx, exportGate, exportMark, notifFilter, notifPrefsLoad, platNotifs, privGet, reqAsksBind, saDate, saTs, sensForm
+- **plata_pure.js**: notifCatOf, sensMask, siemText
 - **platform.js**: MONTH0, adminAuthView, adminExport, adminExportFiles, adminExportJsonFiles, adminMfaView, annForm, annState, approveForm, bindCopy, bindOwnerPw, bindPurge, bindQuick, cannedList, capBind, capNote, contractForm, contractsCard, countBy, countCard, credsBox, dayAgo, daysLeft, deletionsLog, exportsLog, gmailTo, localPhone, mailBtns, modChecks, money0, notAdminView, opwCard, pStorage, pTempPw, pbars, pcEnding, pcEndingNote, pcFields, pcSave, pcan, pct, phoneBtns, pickMods, pkpi, planForm, platPayForm, platformView, printReceipt, purgeCard, quickAct, quickBtns, siteDefaults, subEnd, subForm, subState, tempPw, ticketForm, trUsageCard, waTo
 - **platpure.js**: PP
 - **portal.js**: portalLinkDialog, portalToken, portalView
 - **pos.js**: posClose, posHeld, posHistory, posReceipt, posUid, posZ, vatByRate
+- **pptx_lib.js**: pptxBlob, pptxParts, pptxPlan, pxX
 - **predict.js**: prAccuracy, prB, prBars, prCard, prDo, prFinance, prHR, prMod, prNotifs, prProjects, prSales, prScore, prSec, prStock
 - **proj8.js**: depEditor, depGet, msBillBind, msBillCol, prjBudgetTab, prjCloseTab, prjFormGet, prjFormX, prjLinksTab, prjTabX, prjTabsX, ragDot
 - **projects.js**: bindTsPending, empHourEst, evmBox, prjBadge, prjFlags, prjOffice, prjPct, prjPeople, progBar, projectForm, projectView, taskBadge, timeWeek, tsPendingTable
@@ -462,6 +477,9 @@ Screen routes → file. Search a name here, then open only that file.
 - **renewal_admin.js**: instAdminCard, raInstBadge, raLog, raMods, raScore, raSettings, raTemplate, raTouch
 - **report.js**: rpBars, rpChart, rpChg, rpEom, rpLabel, rpPeriod, rpSection, rpTable, rpTips
 - **restaurant.js**: minsAgo, restLinePrice, restMenu, restOn, restTick, restTotals
+- **rptnpure.js**: RNP
+- **rptnv.js**: rnvBtn, rnvCopy, rnvDt, rnvHead, rnvKpi, rnvN, rnvNo, rnvOn, rnvOutsider
+- **rptnw.js**: kpiGoalForm, rlPublicView, rlToken, rnCopyHtml, rnDayHtml, rnSortTh, rnTh
 - **rptpure.js**: RPX
 - **sales.js**: dnView, qtyTxt, salesSheet, soBadge, soExpired, soForm, soList, soLookups, soNet, soView
 - **sales9.js**: creditApproveDlg, creditPanel, crmDupesDlg, crmImportDlg, docTpl, fxAmt, moneyP, pagedExport, posRetBind, posRetBtns, posReturnDlg, priceDec, priceStep, salesNotifs, salesSet, tablesOds, usesBind, usesCard
@@ -475,6 +493,8 @@ Screen routes → file. Search a name here, then open only that file.
 - **sitework.js**: prjHousingTab, prjPermitsTab, ptwBadge, ptwCols, ptwForm, ptwLocal, ptwSafety, ptwT, ptwTypes, ptwView
 - **spend.js**: journalExport
 - **supply8.js**: adrText, batchName, curAmt, curPx, docAddress, holdForm, ipSearch, ipSet, itemPick, latLng, lcTrack, mapLink, mapUrl, partyAddresses, pgBar, pgBind, stB, supSet, supplyNotifs
+- **supplync.js**: scvB, scvCapacity, scvDeny, scvKpi, scvNum, scvPBind, scvPForm, scvPct, scvPeriod, scvSetBind, scvSetBtn, scvSettings, scvSubconView, scvTabs, scvX, scvXBtn
+- **supplyncw.js**: dnScmC, myDelivScm, sncCollectDlg, soScmC
 - **supplynv.js**: snvB, snvDeny, snvKpi, snvMon, snvMpsNew, snvMpsView, snvPct, snvShipForm, snvShipView, snvSopView, snvSups, snvTrqView, snvX, snvXBtn
 - **supplynw.js**: SN_INC, countApprBox, poSupplyNew, snBuyDlg, snIncDlg, snIncTxt, soSupplyNew
 - **supplypure.js**: SCM

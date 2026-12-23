@@ -11,7 +11,7 @@ function reportsBox(box, co) {
     <div class="small muted" style="margin:0 0 6px">${esc(tr('كل الأوقات بتوقيت الرياض'))}</div>
     ${RPT_K.map(([k, t, h]) => `<label class="row small" style="gap:6px;margin:3px 0"><input type="checkbox" data-rk="${k}" style="width:auto" ${on[k] ? 'checked' : ''} ${owner ? '' : 'disabled'}> <b>${esc(tr(t))}</b> <span class="muted">— ${esc(tr(h))}</span></label>`).join('')}
     ${owner ? `<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="rptreq">${esc(tr('طلب تقرير لفترة الآن'))}</button>
-      <a class="btn sm ghost" href="#/report">${esc(tr('افتح التقرير التفاعلي'))}</a></div>
+      <a class="btn sm ghost" href="#/report">${esc(tr('افتح التقرير التفاعلي'))}</a><a class="btn sm ghost" href="#/rptsent">${esc(tr('التقارير المرسلة ومستلمون من خارج النظام'))}</a></div>
       <div id="rcpbox" style="margin-top:12px;border-top:1px dashed var(--line);padding-top:10px"></div>` : ''}</div>`;
   if (!owner) return;
   recipientsBox($('#rcpbox', box));

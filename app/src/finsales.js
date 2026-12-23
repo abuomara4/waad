@@ -244,4 +244,5 @@ VIEWS['#/mydeliveries'] = async page => {
       <ul class="small" style="margin:6px 0">${r.lines.map(l => `<li><span data-nt>${esc(l.item)}</span> × <span class="num">${+l.qty}</span></li>`).join('')}</ul>
       ${r.status !== 'delivered' ? `<button class="btn pri" data-pf="${r.id}">${esc(tr('تسجيل التسليم'))}</button>` : ''}${r.fail ? `<div class="small bad">${esc(r.fail)}</div>` : ''}</div>`).join('') : `<div class="note">${esc(tr('لا توجد توصيلات مسندة لك'))}</div>`}`;
   $$('[data-pf]', page).forEach(b => b.onclick = () => proofForm(b.dataset.pf));
+  if (typeof myDelivScm === 'function') myDelivScm(page, rows).catch(() => {});   // 0331: cash on delivery, location sharing
 };

@@ -34,8 +34,9 @@ USER = mailer.SENDER
 def psql(q):
     return subprocess.run(['psql', '-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', '-d', db, '-c', q], check=True, capture_output=True, text=True).stdout.strip()
 
-def mail(to, subject, body, html=None, files=()):
-    if not (mailer.ready() and to): return False
+def mail(to, subject, body, html=None, files=(), s=None):
+    # s: a company's own mailbox (0332, company_mail_out); None = Waad's sender
+    if not to or not (s or mailer.ready()): return False
     try:
         from email.mime.multipart import MIMEMultipart
         if html:   # the designed e-mail, with the plain text kept for mail apps that show no HTML
@@ -47,8 +48,10 @@ def mail(to, subject, body, html=None, files=()):
             for fn, data in files:
                 part = MIMEApplication(data, _subtype='pdf'); part.add_header('Content-Disposition', 'attachment', filename=('utf-8', '', fn)); msg.attach(part)
         msg['Subject'] = subject; msg['To'] = to
+        if s: return mailer.send(msg, s)
         return mailer.send(msg)
     except Exception as e:
+        if s: raise   # the company's mailbox: the caller records why and falls back to Waad's sender
         print('::warning::e-mail not sent:', type(e).__name__); return False
 
 import report_pdf   # the weekly dashboard report (PDF)
@@ -294,7 +297,7 @@ def push_notices():
         psql("insert into public.push_keys(id, public_key, private_pem) values (1, %s, %s) on conflict (id) do nothing" % (sqlq(pub), sqlq(v.private_pem().decode())))
         print('push: key pair created'); return
     vapid = Vapid01.from_pem(k['pem'].encode())
-    rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from (select * from public.push_due() union all select * from public.predict_push_due() union all select * from public.appr_push_due() union all select * from public.it_review_push_due() union all select * from public.hr5_push_due() union all select * from public.gov7_push_due()) u limit 300) x"))
+    rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from (select * from public.push_due() union all select * from public.predict_push_due() union all select * from public.appr_push_due() union all select * from public.it_review_push_due() union all select * from public.hr5_push_due() union all select * from public.gov7_push_due() union all select * from public.c21_push_due()) u where not public.push_muted(u.user_id, u.key) limit 300) x"))   # 0332: returned requests / questions; muted categories and quiet hours held
     if not rows:
         print('push: none due'); return
     _, cmail = contact()
@@ -1067,6 +1070,51 @@ def retention():
     n = psql("select public.retention_run_all()")
     print('retention: %s companies with rules checked' % (n or '0'))
 
+# 0333: every report sent is kept as it was sent (report_copy_make before the e-mail, report_copy_done after); a company may send its
+# members a link to the kept copy instead of the PDF, and the owner's outside recipients get a private link or a PDF locked with a password
+def copy_make(r, to_kind, ref, secs=None):
+    q = "select public.report_copy_make('%s', '%s', '%s', '%s', %s, %s, %s, '%s', %s)" % (r['company_id'], r['kind'], r['from_date'], r['to_date'],
+        "array[%s]::text[]" % ','.join(sqlq(x) for x in secs) if secs else 'null', "'%s'" % r['branch_id'] if r.get('branch_id') else 'null',
+        "'%s'" % r['dept_id'] if r.get('dept_id') else 'null', to_kind, "'%s'" % ref if ref else 'null')
+    try: return json.loads(psql(q))
+    except Exception as e:
+        print('::warning::report copy not kept:', type(e).__name__); return None
+def copy_done(c, st, delivery=None):
+    if not (c and c.get('id')): return
+    try: psql("select public.report_copy_done('%s', '%s', %s)" % (c['id'], st, sqlq(delivery) if delivery else 'null'))
+    except Exception as e: print('::warning::report copy not marked:', type(e).__name__)
+def copy_link_mail(company, kind, frm, to, url, outsider=None, expires=None):
+    """the e-mail that carries only a link to the kept copy: no figure leaves Waad in the e-mail"""
+    kt = ('التقرير اليومي', 'daily report') if kind == 'day' else report_pdf.KT.get(kind, report_pdf.KT['week']); wa, we = span_ar(frm, to)
+    if outsider:
+        ar = ['السلام عليكم%s،' % ((' ' + outsider) if outsider else ''), 'أرسلت لكم منشأة «%s» %s عن الفترة %s. يفتح الرابط التقرير دون حساب في وعد، وهو خاص بكم فلا تشاركوه.' % (company, kt[0], wa)]
+        if expires: ar.append('صلاحية الرابط حتى %s.' % str(expires)[:10])
+        en = ('The %s of «%s»' % (kt[1], company), ['«%s» sends you its %s for %s. The link opens it without a Waad account; it is yours alone.' % (company, kt[1], we)] + (['The link works until %s.' % str(expires)[:10]] if expires else []), 'Open the report')
+        foot = 'وصلكم هذا البريد لأن المنشأة أضافتكم مستلما لتقاريرها. لإيقافه تواصلوا مع المنشأة.'
+    else:
+        ar = ['السلام عليكم،', '%s لمنشأة «%s» عن الفترة %s جاهز. يُفتح بعد تسجيل دخولك، ولا نرسل أرقامه في البريد حفاظا على سرّيتها.' % (kt[0], company, wa)]
+        en = ('Your %s is ready' % kt[1], ['The %s of «%s» for %s is ready. It opens after you sign in; its figures are not sent by e-mail.' % (kt[1], company, we)], 'Open the report')
+        foot = 'لإرفاق الملف بدل الرابط: إعدادات المنشأة ← «تقارير الإدارة بالإيميل».'
+    return letter('%s · %s' % (kt[0], company), ar, btn=(url, 'افتح التقرير'), footer=foot, en=en)
+_PDFLOCK = None
+def pdf_lock(data, pw):
+    """the PDF locked with the password the owner set (AES-256); None when it cannot be made: the e-mail then carries the link, never an open file"""
+    global _PDFLOCK
+    if _PDFLOCK is None:
+        try:
+            subprocess.run([sys.executable, '-m', 'pip', 'install', '--break-system-packages', '-q', 'pypdf[crypto]==5.1.0'], check=True, capture_output=True, timeout=300); _PDFLOCK = True
+        except Exception as e:
+            print('::warning::PDF lock not ready:', type(e).__name__); _PDFLOCK = False
+    if not _PDFLOCK: return None
+    try:
+        import io, secrets
+        from pypdf import PdfReader, PdfWriter
+        w = PdfWriter(); w.append(PdfReader(io.BytesIO(data)))
+        w.encrypt(user_password=pw, owner_password=secrets.token_hex(16), algorithm='AES-256')
+        out = io.BytesIO(); w.write(out); return out.getvalue()
+    except Exception as e:
+        print('::warning::PDF not locked:', type(e).__name__); return None
+
 def reports():
     # management reports (0170, 0171): the owner's and each manager's (his sections only), daily to yearly when due, and any period asked for
     rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from public.reports_due()) x"))
@@ -1082,20 +1130,66 @@ def reports():
         # 0304: one call for every row: the owner's report, a manager's sections, his branch and his department (report_for)
         q = "public.report_for('%s', '%s', '%s', '%s', %s, %s, %s)" % (r['company_id'], r['kind'], r['from_date'], r['to_date'],
             "array[%s]::text[]" % ','.join(sqlq(x) for x in secs) if secs else 'null', "'%s'" % r['branch_id'] if r.get('branch_id') else 'null', "'%s'" % r['dept_id'] if r.get('dept_id') else 'null')
+        # 0333: the copy is made with the report itself (report_copy_make calls report_for); without it the report is still sent
+        c = copy_make(r, 'request' if r['request_id'] else 'member' if rid else 'owner', r['request_id'] or rid, secs)
+        raw = c['data'] if c else json.loads(psql("select " + q))
         if r['kind'] == 'day':
-            d = zdg(json.loads(psql("select " + q)))
+            d = zdg(raw)
             res = day_mail(r['name'], d, secs, link)
-            if res is None: mark(True); skip += 1; continue
+            if res is None: mark(True); copy_done(c, 'quiet'); skip += 1; continue
+            if c and c.get('delivery') == 'link': res = copy_link_mail(r['name'], 'day', r['from_date'], r['to_date'], APP + '#/rptsent/' + c['id'])
             ok = mail(r['email'], 'وعد: التقرير اليومي · %s | %s' % (r['name'], r['from_date']), res[0], res[1])
-            mark(ok); n += ok; bad += not ok; continue
-        dg = zdg(json.loads(psql("select " + q)))
-        if not r['request_id'] and not rid and weekly_body(r['name'], dg['cur']) is None: mark(True); skip += 1; continue   # a quiet period: no e-mail
-        pdfs = digest_pdfs(r['name'], dg)
-        body = digest_mail_text(r['name'], dg, link, secs) if pdfs else digest_text(r['name'], dg)
-        ok = mail(r['email'], 'وعد: %s · %s | %s' % (report_pdf.KT.get(dg.get('kind') or 'week', report_pdf.KT['week'])[0], r['name'], span_ar(dg['cur']['from'], dg['cur']['to'])[0]), body,
-                  digest_cover_html(r['name'], dg, link, secs) if pdfs else digest_html(r['name'], dg), pdfs)
-        mark(ok); n += ok; bad += not ok
+            mark(ok); copy_done(c, 'sent' if ok else 'failed'); n += ok; bad += not ok; continue
+        dg = zdg(raw)
+        if not r['request_id'] and not rid and weekly_body(r['name'], dg['cur']) is None: mark(True); copy_done(c, 'quiet'); skip += 1; continue   # a quiet period: no e-mail
+        subject = 'وعد: %s · %s | %s' % (report_pdf.KT.get(dg.get('kind') or 'week', report_pdf.KT['week'])[0], r['name'], span_ar(dg['cur']['from'], dg['cur']['to'])[0])
+        if c and c.get('delivery') == 'link':   # 0333: a link to the kept copy, the figures stay in Waad
+            body, html = copy_link_mail(r['name'], r['kind'], r['from_date'], r['to_date'], APP + '#/rptsent/' + c['id'])
+            ok = mail(r['email'], subject, body, html)
+        else:
+            pdfs = digest_pdfs(r['name'], dg)
+            body = digest_mail_text(r['name'], dg, link, secs) if pdfs else digest_text(r['name'], dg)
+            ok = mail(r['email'], subject, body, digest_cover_html(r['name'], dg, link, secs) if pdfs else digest_html(r['name'], dg), pdfs)
+        mark(ok); copy_done(c, 'sent' if ok else 'failed'); n += ok; bad += not ok
     print('reports: sent %d, quiet %d, failed %d, of %d due' % (n, skip, bad, len(rows)))
+
+def report_outsiders():
+    # 0333: the owner's outside recipients (board, partners, auditor…): a private link to the kept copy, or the PDF locked with a password
+    rows = json.loads(psql("select coalesce(json_agg(x), '[]') from (select * from public.report_outsiders_due()) x"))
+    if not rows:
+        print('outside reports: none due'); return
+    n = bad = held = 0; boxes = {}
+    for r in rows:
+        # the owner's decision (2026-12-20): a company's e-mails leave from its own mailbox. Without a tested one nothing goes from Waad's:
+        # the copy is kept with its private link (held) and the owner sends it from «التقارير المرسلة» himself
+        if r['company_id'] not in boxes:
+            try: boxes[r['company_id']] = json.loads(psql("select coalesce(public.company_mail_sender('%s')::text, 'null')" % r['company_id']) or 'null')
+            except Exception as e: print('::warning::company mailbox not read:', type(e).__name__); boxes[r['company_id']] = None
+        cs = boxes[r['company_id']]
+        c = copy_make(r, 'outsider', r['outsider_id'])
+        if not c: bad += 1; continue
+        if not cs: copy_done(c, 'held', 'link'); held += 1; continue
+        cs.setdefault('reply_to', '')
+        dg = zdg(c['data']); kt = report_pdf.KT.get(r['kind'], report_pdf.KT['week'])
+        subject = '%s · %s | %s' % (kt[0], r['company'], span_ar(r['from_date'], r['to_date'])[0])
+        url = APP + '#/rl/' + c['token']; files = []; used = 'link'
+        if c.get('delivery') == 'pdf_pw' and c.get('pw'):
+            locked = [(fn, pdf_lock(b, c['pw'])) for fn, b in digest_pdfs(r['company'], dg)]
+            if locked and all(b for _, b in locked): files = locked; used = 'pdf_pw'
+        if files:
+            body, html = letter('%s · %s' % (kt[0], r['company']), ['السلام عليكم %s،' % r['name'],
+                'أرسلت لكم منشأة «%s» %s عن الفترة %s في ملفين (عربي وإنجليزي) محميين بكلمة مرور تصلكم من المنشأة مباشرة، لا من وعد.' % (r['company'], kt[0], span_ar(r['from_date'], r['to_date'])[0])],
+                footer='وصلكم هذا البريد لأن المنشأة أضافتكم مستلما لتقاريرها. لإيقافه تواصلوا مع المنشأة.',
+                en=('The %s of «%s»' % (kt[1], r['company']), ['Two password-protected files (Arabic and English); the company gives you the password directly, not Waad.'], None))
+        else:
+            body, html = copy_link_mail(r['company'], r['kind'], r['from_date'], r['to_date'], url, r['name'], c.get('expires'))
+        try:
+            ok = mail(r['email'], subject, body, html, files, s=cs)
+            if ok: psql("select public.company_mail_mark('%s', 'ok', true)" % cs['company_id'])
+        except Exception as e:   # the company's mailbox failed: never Waad's instead; tried again next run (five tries a period)
+            ok = False; print('::warning::company mailbox failed:', type(e).__name__); psql("select public.company_mail_mark('%s', 'error')" % cs['company_id'])
+        copy_done(c, 'sent' if ok else 'failed', used); n += ok; bad += not ok
+    print('outside reports: sent %d, kept for the owner %d, failed %d, of %d due' % (n, held, bad, len(rows)))
 
 def link_mails():
     # 0238/0239: the private links a company asked Waad to e-mail — a contract to sign, a board member's portal, a partner law firm's request (only counts are printed)
@@ -1175,14 +1269,37 @@ def link_mails():
                 'هذا رابطك الخاص لبوابة «%s» في «%s»: الاجتماعات ومستنداتها، والتصويت على القرارات، وإفصاح تعارض المصالح، والتقييم السنوي، دون حساب.' % (p.get('body', ''), p.get('company', ''))],
                 btn=(url, 'افتح بوابة المجلس'), after=['الرابط خاص بك، لا تشاركه مع أحد. يتوقف عند انتهاء عضويتك أو عند إلغائه.'],
                 en=('Your private link to the board portal', ['This is your private link to the «%s» portal at «%s»: meetings and their documents, voting, disclosures and the annual evaluation, without an account. Do not share it.' % (p.get('body', ''), p.get('company', ''))]))
-        ok = mail(r['to'], subject, body, html)
+        ok = False; cs = json.loads(psql("select coalesce(public.mail_outbox_sender('%s')::text, 'null')" % r['id']) or 'null')   # 0332: the company's own mailbox when it has a tested one
+        if cs:
+            cs.setdefault('reply_to', '')
+            try: ok = mail(r['to'], subject, body, html, s=cs); psql("select public.company_mail_mark('%s', 'ok', true)" % cs['company_id']) if ok else None
+            except Exception as e: ok = False; print('::warning::company mailbox failed:', type(e).__name__); psql("select public.company_mail_mark('%s', 'error')" % cs['company_id'])
+        if not ok: ok = mail(r['to'], subject, body, html)
         psql("select public.mail_outbox_mark('%s', %s)" % (r['id'], 'true' if ok else 'false'))
         n += ok; bad += not ok
     print('link e-mails: sent %d, failed %d, of %d due' % (n, bad, len(rows)))
 
+def company_mail_tests():
+    # 0332: a company's own outgoing mailbox, saved or changed: one test message to the person who set it; the result is all that is kept
+    import smtplib
+    rows = json.loads(psql("select public.company_mail_tests_due()") or '[]'); n = 0
+    for b in rows:
+        b.setdefault('reply_to', ''); st = 'ok'
+        try:
+            body, html = letter('بريد منشأتكم يعمل مع وعد', ['السلام عليكم،', 'هذه رسالة اختبار: الرسائل التي ترسلها وعد باسم منشأتكم إلى العملاء والموردين وأعضاء المجلس تخرج الآن من هذا البريد.'],
+                en=('Your mailbox works with Waad', ['This is a test: e-mails Waad sends for your company to outside parties now leave from this address.']))
+            mail(b['to'], 'وعد: اختبار بريد المنشأة', body, html, s=b)
+        except smtplib.SMTPAuthenticationError: st = 'auth'
+        except (OSError, smtplib.SMTPConnectError, smtplib.SMTPServerDisconnected): st = 'connect'
+        except Exception: st = 'error'
+        psql("select public.company_mail_mark('%s', '%s')" % (b['company_id'], st)); n += st == 'ok'
+    if rows: print('company mailboxes: %d tested, %d working' % (len(rows), n))
+
 def purges():
     # 0270: Rasheed's unanswered questions past 90 days (the privacy policy's period) and unconfirmed law firm applications past a day
     a = psql("select public.assistant_misses_purge()"); b = psql("select public.law_firm_apply_expire()")
+    psql("select public.login_events_purge()")   # 0332: the sign-in log keeps 400 days
+    psql("select public.driver_pings_purge()")   # 0331: drivers' positions kept the company's days (30 by default)
     print('purge: %s old questions, %s unconfirmed applications' % (a or '0', b or '0'))
 
 def cs_sweep():
@@ -1292,4 +1409,4 @@ def housekeeping():
 
 team()
 if not TEST:
-    purges(); link_mails(); remind(); support_team(); team_sales(); support_replies(); welcome(); nurture(); reports(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); team_contracts(); housekeeping(); push_notices(); cs_sweep(); renewal_jobs(); approval_reminders(); webhooks(); report_schedules(); retention()
+    purges(); company_mail_tests(); link_mails(); remind(); support_team(); team_sales(); support_replies(); welcome(); nurture(); reports(); report_outsiders(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); team_contracts(); housekeeping(); push_notices(); cs_sweep(); renewal_jobs(); approval_reminders(); webhooks(); report_schedules(); retention()
