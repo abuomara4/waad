@@ -52,7 +52,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 آخر تذكير	Last reminder
 آخر تسلسل	Last sequence
 آخر تسوية مكتملة بتاريخ	Last completed reconciliation is dated
+آخر تشغيل	Last run
 آخر تشغيل فوري	Last immediate run
+آخر تشغيل للمهام	Last run of the jobs
 آخر تقييم	Last assessment
 آخر تمرين	Last exercise
 آخر توزيع	Last allocation
@@ -265,6 +267,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أخضر منخفض	Low green
 أخطاء	Errors
 أخطاء التنفيذ والعمليات	Execution and process errors
+أخطاء الخادم	Server errors
 أخطاء النظام	System errors
 أخطاء حدثت في متصفحات المستخدمين	Errors that happened in users' browsers
 أخطاء حدثت في متصفحات المستخدمين، مجمّعة حسب الرسالة، ولا تتضمن أي بيانات من داخل المنشآت.	Errors that happened in users' browsers, grouped by message, with no data from inside the companies.
@@ -3822,6 +3825,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اسم الخدمة	Service name
 اسم الخطة	Plan name
 اسم الخطوة	Step name
+اسم الدالة ورمز الخطأ فقط	Function name and error code only
 اسم الدور	Role name
 اسم الدورة	Cycle name
 اسم الزائر	Visitor name
@@ -5125,6 +5129,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الإشعار ملغى مسبقاً	The note is already void
 الإشعارات	Notes
 الإشعارات الدائنة	Credit notes
+الإشعارات والبريد	Notifications and e-mail
 الإشغال	Occupancy
 الإشغال في	The load in
 الإصابات المسجلة	Recordable injuries
@@ -6227,6 +6232,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التنبيه	Alert
 التنبيه عند استهلاك	Alert when consumed
 التنبيه قبل الانتهاء بـ	Warn before the end by
+التنبيه يصل للفريق عند ارتفاعها	the team is alerted when they rise
 التنبيه يظهر قبل الانتهاء بـ	Alerts appear before expiry at
 التنبيه يكشف رقم السجل ومبلغه لمن تختارهم	A notice shows the record number and amount to whoever you choose
 التنبيهات	Alerts
@@ -6733,6 +6739,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الخيارات مفصولة بفواصل	Options separated by commas
 الداخل	In
 الدافعية	Motivation
+الدالة	Function
 الدخل الآخر	Other earnings
 الدخل الشامل الآخر	Other comprehensive income
 الدخول	Sign-in
@@ -8357,6 +8364,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 القيد المقترح غير موجود	The proposed entry does not exist
 القيد اليدوي الكبير في المراقبة المستمرة	Large manual entry in continuous monitoring
 القيد اليدوي على الضريبة يغيّر الإقرار	A manual entry on tax changes the return
+القيد رقم	Entry no.
 القيد سطران على الأقل	An entry needs at least two lines
 القيد غير متوازن	The entry is unbalanced
 القيد غير موجود	Entry not found
@@ -8553,6 +8561,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المؤشرات حسب القسم	Indicators by department
 المؤشرات للمتابعة	The indicators are for follow-up
 المؤشرات والتكلفة	Indicators and cost
+المؤقت	Timer
 المؤمَّن عليه	Insured person
 المؤمَّن عليهم	Insured people
 المؤهل	Qualification
@@ -10115,6 +10124,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 النسبة من	Percentage from
 النسبة من الإعدادات	Rate from Settings
 النسخ	Versions
+النسخ الاحتياطي	Backup
 النسخ الاحتياطي والتعافي	Backup and recovery
 النسخ الاحتياطي والتعافي من الكوارث	Backup and disaster recovery
 النسخ الاحتياطية المشفّرة تُمسح تلقائيا خلال	encrypted backups are erased automatically within
@@ -11119,6 +11129,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بلا بريد	No e-mail
 بلا بطاقة	No card
 بلا بند	No item
+بلا بيانات المنشآت	no company data
 بلا تاريخ	No date
 بلا تجميع	no grouping
 بلا ترخيص مسجل	No registered licence
@@ -13482,6 +13493,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 توقع الطلب على المخزون	Stock demand forecast
 توقعات المبيعات	Sales forecast
 توقف	paused
+توقف إرسال الإشعارات الآلية	Automatic notifications stopped reaching
 توقف التواصل	Stopped responding
 توقف تام	Complete outage
 توقف على غير عادته	Stopped unusually
@@ -15242,6 +15254,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 داخلي	Internal
 داخلية	Internal
 داعم	Supportive
+دالة	Function
+دالة طرفية	Edge function
 دبلوم	Diploma
 دخل في أوامر إنتاج	Went into production orders
 دخل في مسير الشهر المعتمد	Included in the month's approved payroll
@@ -17952,6 +17966,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 طلب عرض سعر	Request for quotation
 طلب عروض جديد	New request for quotations
 طلب فحص	Inspection request
+طلب في الدفعة الواحدة	requests in one batch
 طلب في الساعة	calls an hour
 طلب في الساعة لكل مفتاح	calls an hour per key
 طلب قانوني	Legal request
@@ -19967,6 +19982,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 قيد سند قبض في ذمم العميل	Post a receipt to the customer's account
 قيد عكسي	Reversing entry
 قيد غير متوازن	Unbalanced entry
+قيد في الدفعة الواحدة	entries in one batch
 قيد محاسبي	Journal entry
 قيد مصروف أعلى بكثير من المعتاد لنفس الحساب	An expense entry far above the usual for the same account
 قيد مقترح	Proposed entry
@@ -22322,6 +22338,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لم تُستلم الكمية كاملة	Not fully received
 لم تُستلم بعد	Not received yet
 لم تُسجل	Not recorded
+لم تُسجّل أي مهمة بعد	No job has reported yet
 لم تُسجّل النقطة	The point was not recorded
 لم تُسجّل لائحة منشأتك بعد	Your company's regulation is not recorded yet
 لم تُسحب عينات	No samples drawn
@@ -23564,6 +23581,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مرابحة	Murabaha
 مرات	times
 مرات إعادة الفتح	Times reopened
+مرات التشغيل	Runs
 مرات الحدوث	Occurrences
 مرات الغياب	Absence spells
 مرات الفتح	Times opened

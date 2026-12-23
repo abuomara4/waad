@@ -3,6 +3,10 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('23 ديسمبر 2026', '23 December 2026', [
+  ('الجاهزية للتشغيل (0343): نسخة احتياطية مشفرة كل 6 ساعات بدل مرة في اليوم، ونسخة شهرية تُحفظ 12 شهرا؛ وتنبيه لفريق وعد عند ارتفاع الأخطاء أو توقف المهام المجدولة أو قفزة في طلبات الخادم، وأخطاء الخادم محفوظة في لوحة الإدارة بلا بيانات المنشآت؛'
+   ' وبصمة الكشك المعاد إرسالها بعد انقطاع الاتصال تُسجَّل مرة واحدة، والاعتماد الجماعي للطلبات واستيراد القيود بطلب واحد لكل 200، وتنبيه المالك ومدير النظام في الجرس عند توقف إرسال الإشعارات الآلية (Webhook) إلى رابط، والخادم نفسه يرفض المرفقات من الأنواع غير المسموحة (صفحات الويب وSVG والبرامج) وما يتجاوز الحد، وخطوات مكتوبة للرجوع لإصدار سابق وتغيير مفتاح مسرّب.',
+   'Production readiness (0343): an encrypted backup every 6 hours instead of once a day, with a monthly copy kept 12 months; the Waad team is alerted on an error spike, a scheduled job that stopped or a jump in server requests, and server errors are kept in the admin site without company data;'
+   ' a kiosk punch sent again after the connection returns is recorded once, bulk approval and the journal import send one call per 200, the owner and admins see in the bell when webhook deliveries to an address were given up, the server itself refuses attachments of types not on the list (web pages, SVG, programs) or over the limit, and written steps to roll a release back and rotate a leaked key.'),
   ('إكمال القدرات الناقصة المجانية (0337–0339): مجموعات رواتب بأكثر من مسير في الشهر، وإرسال القسائم PDF من بريد المنشأة، ومقابل مهلة الإشعار في المخالصة (م75، م76)، ومقارنة صور البصمة بصورة مرجعية بيد الموظف المختص، وصفحة وظائف برابط مقروء وهوية المنشأة، ورؤية المدير لكامل فريقه؛'
    ' ورمز تحقق بالبريد للعضو الخارجي في المجلس قبل التصويت والتوقيع، وقرار استبعاد معالج البلاغ للمالك أو العضو المستقل، وقفل خطة التدقيق المعتمدة، وفريق للجودة، وتنبيه تجريبي على الجوال؛'
    ' وإعادة محاولة رسائل الربط مع سجلها، وقائمة كلمات المرور المسربة داخل وعد وقفل حساب الإدارة مؤقتا بعد المحاولات الفاشلة، وتنبيهات الاعتماد من بريد المنشأة، وترتيب أجزاء الترويسة في مصمم الطباعة',

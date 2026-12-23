@@ -8,6 +8,7 @@
 import { onboard, type Company } from '../_shared/fatoora.ts';
 import { processCompany } from '../_shared/process.ts';
 import type { Env } from '../_shared/csr.ts';
+import { withErrLog } from '../_shared/errlog.ts';   // 0343: failures kept in server_errors (name and code only)
 
 const URL_ = Deno.env.get('SUPABASE_URL')!, ANON = Deno.env.get('SUPABASE_ANON_KEY')!, SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
@@ -22,7 +23,7 @@ async function rpc(fn: string, args: unknown, auth: string, key: string) {
 }
 const service = (fn: string, args: Record<string, unknown>) => rpc(fn, args, 'Bearer ' + SERVICE, SERVICE);
 
-Deno.serve(async req => {
+Deno.serve(withErrLog('zatca', async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return reply({ error: 'POST only' }, 405);
   const auth = req.headers.get('Authorization') || '';
@@ -58,4 +59,4 @@ Deno.serve(async req => {
     catch (e) { return reply({ error: (e as Error).message }, 500); }
   }
   return reply({ error: 'unknown action' }, 400);
-});
+}));

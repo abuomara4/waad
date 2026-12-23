@@ -52,7 +52,8 @@ if [ -s "$W/acl.tsv" ]; then
   [ "$d" = 0 ] && say "PASS every function and table has the same permissions as the live database" || { bad "$d permissions differ from the live database after restore"; comm -23 <(sort "$W/acl.tsv") <(sort "$W/acl_now.tsv") | cut -f1,2 | head -5; }
 else say "note: an older backup without the permissions list (acl.tsv)"; fi
 # the attachments (WAD-01): every file's checksum matches, and every path the restored rows point at is in the backup
-if [ -s "$W/files.tsv" ]; then
+if [ -f "$W/files.skipped" ]; then say "note: a 6-hour database-only copy (0343): the attachments are checked in the daily full copy"
+elif [ -s "$W/files.tsv" ]; then
   bad_sum=$(tail -n +2 "$W/files.tsv" | while IFS=$'\t' read -r p n h; do f="$W/files/$p"; [ -f "$f" ] && [ "$(sha256sum "$f" | cut -d' ' -f1)" = "$h" ] || echo x; done | wc -l | tr -d ' ')
   [ "$bad_sum" = 0 ] && say "PASS every stored attachment in the backup matches its checksum" || bad "$bad_sum attachments missing or changed in the backup"
   refs=$($T -c "select string_agg(format('select path from public.%I where path is not null', t), ' union ') from unnest(public.file_tables()) t where to_regclass('public.' || t) is not null")

@@ -7,6 +7,7 @@
 //      link kept (recruit_mailbox_ms_save). Only a user who may link the company's mailbox (recruit_mailbox_ms_can, asked with his own login).
 // Only Microsoft's sign-in host is called; nothing of the company's data is sent there.
 import { jwtClaims, mailOf } from '../_shared/msmail.ts';
+import { withErrLog } from '../_shared/errlog.ts';   // 0343: failures kept in server_errors (name and code only)
 
 const URL_ = Deno.env.get('SUPABASE_URL')!, ANON = Deno.env.get('SUPABASE_ANON_KEY')!, SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const CLIENT = (Deno.env.get('MS_MAIL_CLIENT_ID') || '').trim();
@@ -16,7 +17,7 @@ const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-Deno.serve(async req => {
+Deno.serve(withErrLog('msmail', async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return reply({ error: 'POST only' }, 405);
   const auth = req.headers.get('Authorization') || '';
@@ -44,4 +45,4 @@ Deno.serve(async req => {
     body: JSON.stringify({ p_company: company, p_email: email, p_client: CLIENT, p_refresh: j.refresh_token, p_user: me.id }) });
   if (!s.ok) { console.error('msmail: save', s.status); return reply({ error: 'تعذّر حفظ الربط' }, 500); }
   return reply({ ok: true, email });
-});
+}));

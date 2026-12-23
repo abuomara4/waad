@@ -185,6 +185,7 @@ async function api0(path, { method = 'GET', body, headers = {}, retry = true } =
   }
   const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) { j = txt; }
   if (!r.ok) { const m0 = (j && (j.message || j.msg || j.error_description)) || r.statusText;   // 0292: a write refused in read-only says why
+    if (typeof srvErrLog === 'function') srvErrLog(path, r.status, j && j.code);   // 0343: a fault (not a refusal) is reported: name and code only
     if (method !== 'GET' && typeof subRO === 'function' && subRO() && /row-level|permission denied|42501/i.test(m0 + ' ' + (j && j.code))) throw new ApiError(tr('المنشأة في وضع القراءة فقط بعد انتهاء الاشتراك: تستطيع العرض والتصدير والطباعة، وجدّد للعودة إلى الحفظ'), r.status, j && j.code);
     throw new ApiError(arMsg(m0), r.status, j && j.code); }
   return j;
@@ -1632,6 +1633,7 @@ async function loadNotifs() {
   if (typeof phishNotifs === 'function') await phishNotifs(add, safe);
   if (typeof secNotifs === 'function') await secNotifs(add, safe);
   if (typeof platNotifs === 'function') await platNotifs(add, safe);   // 0332: returned requests and questions, sign-in outside the company's IP ranges   // 0303: planned maintenance, sign-in outside the company's e-mail domains   // 0303: phishing drills reach everyone's bell
+  if (typeof r1Notifs === 'function') await r1Notifs(add, safe);   // 0343: webhook deliveries given up
   if (typeof itNotifs === 'function') await itNotifs(add, safe);   // 0289: on-call pages, escalations, access reviews, major incidents
   if (typeof gov7Notifs === 'function') await gov7Notifs(add, safe);   // 0307
   if (typeof gov27Notifs === 'function') await gov27Notifs(add, safe);   // 0327: initiatives, insiders, board pay, independence, plans

@@ -5,12 +5,13 @@
 // Secrets (Supabase → Edge Functions → Secrets): TURNSTILE_SECRET (required; without it every application is refused),
 // TURNSTILE_HOSTNAMES (optional, comma-separated extra hostnames, e.g. the own domain).
 import { handler, hostList, limiter } from '../_shared/turnstile.ts';
+import { withErrLog } from '../_shared/errlog.ts';   // 0343: failures kept in server_errors (name and code only)
 
-Deno.serve(handler({
+Deno.serve(withErrLog('lawfirm', handler({
   secret: (Deno.env.get('TURNSTILE_SECRET') || '').trim(),
   url: Deno.env.get('SUPABASE_URL') || '',
   serviceKey: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '',
   hosts: hostList(Deno.env.get('TURNSTILE_HOSTNAMES')),
   fetch: (i, o) => fetch(i, o),
   allow: limiter(),
-}));
+})));

@@ -1028,4 +1028,18 @@ source: ${esc(r.source || '—')}
 screen: ${esc(r.route || '—')}
 browser: ${esc(r.agent || '—')}
 times: ${r.times} · users: ${r.users} · companies: ${r.companies} · last: ${esc(String(r.last_at))}</div>`));
+  srvErrBox(page, n).catch(() => {});
 };
+// 0343: errors on the server side (a failed call's code, the Edge Functions, the database's own timer) and when each job last ran
+const SRV_JOB_N = { notify: 'الإشعارات والبريد (كل 10 دقائق)', backup: 'النسخ الاحتياطي (كل 6 ساعات)' }, SRV_SRC_N = { rpc: 'دالة', edge: 'دالة طرفية', cron: 'المؤقت', job: 'مهمة' };
+async function srvErrBox(page, n) {
+  const x = await db.rpc('platform_server_errors', { p_days: n }), el = document.createElement('div'), ago = t => t ? Math.round((Date.now() - new Date(t)) / 60000) : null;
+  el.innerHTML = `<h2 style="margin-top:22px">${esc(tr('أخطاء الخادم'))}</h2><p class="muted small">${esc(tr('اسم الدالة ورمز الخطأ فقط، بلا بيانات المنشآت. التنبيه يصل للفريق عند ارتفاعها.'))}</p>
+    ${tbl([{ t: 'المصدر', h: r => esc(tr(SRV_SRC_N[r.src] || r.src)) }, { t: 'الدالة', h: r => `<span dir="ltr" class="small">${esc(r.fn)}</span>` }, { t: 'الرمز', h: r => `<span dir="ltr" class="num">${esc(r.code)}</span>` },
+      { t: 'عدد المرات', r: 1, h: r => r.times }, { t: 'مستخدمين', r: 1, h: r => r.users }, { t: 'منشآت', r: 1, h: r => r.companies },
+      { t: 'آخر مرة', h: r => `<span class="num">${esc(String(r.last_at).slice(0, 16).replace('T', ' '))}</span>` }], x.errors || [], { empty: 'لا توجد أخطاء في هذه الفترة 👌' })}
+    <h2 style="margin-top:22px">${esc(tr('آخر تشغيل للمهام'))}</h2>
+    ${tbl([{ t: 'المهمة', h: b => esc(tr(SRV_JOB_N[b.job] || b.job)) }, { t: 'آخر تشغيل', h: b => { const m = ago(b.last_at); return `<span class="badge ${m > (b.job === 'backup' ? 420 : 30) ? 'bad' : 'ok'} num">${m}</span> ${esc(tr('دقيقة'))}`; } },
+      { t: 'النتيجة', h: b => `<span class="badge ${b.status === 'success' ? 'ok' : 'bad'}">${esc(tr(b.status === 'success' ? 'نجح' : 'فشل'))}</span>` }, { t: 'مرات التشغيل', r: 1, h: b => b.runs }], x.beats || [], { empty: 'لم تُسجّل أي مهمة بعد' })}`;
+  page.appendChild(el);
+}

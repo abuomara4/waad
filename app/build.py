@@ -334,6 +334,8 @@ var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further
 {r('platf3.js')}
 {r('f6pure.js')}
 {r('f6.js')}
+{r('r1pure.js')}
+{r('r1.js')}
 waadReadyNow();
 </script>
 <script>if('serviceWorker'in navigator&&location.pathname.indexOf('waad-app.html')<0){{window.addEventListener('load',function(){{navigator.serviceWorker.register('sw.js').catch(function(){{}});}});}}</script>

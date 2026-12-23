@@ -153,7 +153,10 @@ function jdImport(acc) {
       const docs = Object.values(g), unb = docs.filter(x => r2(x.lines.reduce((a, l) => a + l.d, 0)) !== r2(x.lines.reduce((a, l) => a + l.c, 0)));
       box.innerHTML = `<div class="note" style="margin-top:10px">${esc(tr('قيود'))}: <b class="num">${docs.length}</b>${bad.length ? ` · ${esc(tr('أسطر فيها خطأ'))}: <span class="num">${bad.slice(0, 15).join('، ')}</span>` : ''}${unb.length ? ` · <span class="bad">${esc(tr('قيود غير متوازنة'))}: ${unb.length}</span>` : ''}</div>
         ${docs.length && !unb.length && !bad.length ? `<button type="button" class="btn pri" id="jigo">${esc(tr('إنشاء المسودات وإرسالها للاعتماد'))}</button>` : ''}`;
-      if ($('#jigo', d)) $('#jigo', d).onclick = () => busy($('#jigo', d), async () => { for (const x of docs) await db.rpc('jd_save', { p_company: S.cid, p_id: null, p_doc: x, p_submit: true }); toast(tr('أُرسل للاعتماد') + ' · ' + docs.length); d.close(); route(); });
+      if ($('#jigo', d)) $('#jigo', d).onclick = () => busy($('#jigo', d), async () => { let n = 0;   // 0343: 200 entries per call, each call all or none (jd_save_bulk: the same checks as one at a time)
+        try { for (const part of inBatches(docs, 200)) n += await db.rpc('jd_save_bulk', { p_company: S.cid, p_docs: part, p_submit: true }); }
+        catch (e) { box.insertAdjacentHTML('beforeend', `<div class="err">${esc((n ? tr('أُرسل للاعتماد') + ' · ' + n + ' — ' : '') + e.message)}</div>`); if (n) route(); return; }
+        toast(tr('أُرسل للاعتماد') + ' · ' + n); d.close(); route(); });
     } catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>`; } };
 }
 

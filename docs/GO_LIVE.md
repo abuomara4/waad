@@ -135,7 +135,7 @@ Add property ← **Domain** ← `DOMAIN` ← أضف سجل TXT في DNS ← Veri
 1. **(أنت فقط)** اختر المزوّد داخل المملكة. وعد يعتمد على Supabase (قاعدة البيانات، الدخول، الملفات، الدوال). إما منطقة داخل المملكة إن كانت Supabase تقدمها (تحقق من قائمة المناطق عندهم)، أو Supabase المفتوح المصدر مستضافا ذاتيا على خوادم مزوّد سحابي داخل المملكة.
 2. **(أنت فقط)** النسخ الاحتياطية: اليوم تحفظ في GitHub Actions (خارج المملكة). قرّر مكانها داخل المملكة قبل تشغيل المفتاح، لأن النص يقول إنها داخلها.
 3. نافذة صيانة: أبلغ المشتركين (اليوم كل المنشآت تجارب لك).
-4. خذ نسخة: Actions ← daily backup ← Run workflow، ثم نزّلها وفك تشفيرها (`docs/BACKUP.md`).
+4. خذ نسخة: Actions ← backup every 6 hours ← Run workflow، ثم نزّلها وفك تشفيرها (`docs/BACKUP.md`).
 5. استعدها في المشروع الجديد بخطوات `docs/BACKUP.md`: ‏`pg_restore` ثم `acl_restore.sql` (الصلاحيات) ثم رفع الملفات إلى حاوية `files` ثم الحسابات (`auth_users` ← `auth_identities` ← `auth_mfa_factors`). تجربة الاستعادة الشهرية (`restore_drill.sh`) تثبت أن النسخة تعود كاملة.
 6. **(أنت فقط)** في المشروع الجديد: أسرار الدوال (`TURNSTILE_SECRET` وأسرار ميسّر وغيرها)، Site URL وRedirect URLs وSMTP والقوالب (الخطوة 7)، ومزود Google. وأضف عنوان الرجوع الجديد `https://المشروع-الجديد/auth/v1/callback` إلى عميل OAuth في Google Cloud.
 7. **(أنت فقط)** في GitHub: حدّث `SUPABASE_DB_URL` (و`SUPABASE_ACCESS_TOKEN` إن تغيّر الحساب).

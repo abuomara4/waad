@@ -46,7 +46,7 @@ const kNet = e => netErr(e) || !navigator.onLine || e instanceof TypeError || /F
 const kqKey = t => 'waad.kq.' + t.slice(0, 16), kqGet = t => { try { return JSON.parse(localStorage.getItem(kqKey(t)) || '[]'); } catch (e) { return []; } },
   kqSet = (t, q) => { try { q.length ? localStorage.setItem(kqKey(t), JSON.stringify(q)) : localStorage.removeItem(kqKey(t)); } catch (e) {} };
 async function kqFlush(t) { let q = kqGet(t); if (!q.length || !navigator.onLine) return; const left = [];
-  for (const x of q) { try { await db.rpc('kiosk_punch_at', { p_token: t, p_emp_no: x.no, p_pin: x.pin, p_photo: x.photo || null, p_at: x.at }); } catch (e) { if (kNet(e)) left.push(x); } }
+  for (const x of q) { try { await db.rpc('kiosk_punch_k', { p_token: t, p_emp_no: x.no, p_pin: x.pin, p_photo: x.photo || null, p_at: x.at, p_key: x.key || null }); } catch (e) { if (kNet(e)) left.push(x); } }   // 0343: the punch's key, so a resend after a lost answer is recorded once
   kqSet(t, left); const n = $('#kqn'); if (n) n.textContent = left.length ? tr('بانتظار الإرسال') + ': ' + left.length : ''; }
 async function kioskView(token) {
   document.title = tr('كشك الحضور') + ' · ' + tr('وعد');
@@ -74,14 +74,15 @@ async function kioskView(token) {
   const go = async photo => {
     if (step === 'no') { if (!no) return; step = 'pin'; msg = ''; return draw(); }
     if (pin.length < 4) return;
+    const key = punchKey();   // 0343: one key per punch, kept with it if the connection drops
     try {
-      const r = await db.rpc('kiosk_punch', { p_token: token, p_emp_no: no, p_pin: pin, p_photo: photo });
+      const r = await db.rpc('kiosk_punch_k', { p_token: token, p_emp_no: no, p_pin: pin, p_photo: photo || null, p_at: null, p_key: key });
       if (!r.ok) { msg = `<span class="bad">${esc(tr(r.msg || 'الرقم أو الرمز غير صحيح'))}</span>`; pin = ''; return draw(); }
       msg = `<span class="ok">${esc(r.name)} · ${esc(tr(r.action === 'in' ? 'سُجّل حضورك' : 'سُجّل انصرافك'))} <span class="num">${new Date(r.at).toLocaleTimeString(LANG === 'en' ? 'en-GB' : 'ar-SA-u-nu-latn', { hour: '2-digit', minute: '2-digit' })}</span></span>`;
       no = ''; pin = ''; step = 'no'; draw(); clearTimeout(timer); timer = setTimeout(() => { msg = ''; draw(); }, 6000);
     } catch (e) {
       if (kNet(e)) {   // kept with its time; sent (and checked) when the connection is back
-        kqSet(token, [...kqGet(token), { no, pin, photo: photo || null, at: new Date().toISOString() }]);
+        kqSet(token, [...kqGet(token), { no, pin, photo: photo || null, at: new Date().toISOString(), key }]);
         msg = `<span class="wait">${esc(tr('لا يوجد اتصال: حُفظ تسجيلك وسيُرسل عند عودة الاتصال'))}</span>`; no = ''; pin = ''; step = 'no'; draw(); return;
       }
       if (/\u0635\u0648\u0631\u062a/.test(e.message) && !photo) { const ph = await attSelfie(); if (ph) return go(ph); }

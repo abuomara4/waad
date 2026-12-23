@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertThrows } from 'jsr:@std/assert@1';
-import { b64Bytes, FILE_TABLES, inlineMime, objectPath, okId, okTable, safeName } from './files.ts';
+import { ALLOWED_MIME, b64Bytes, FILE_TABLES, inlineMime, MAX_FILE_BYTES, uploadMime, objectPath, okId, okTable, safeName } from './files.ts';
 
 const C = '11111111-2222-3333-4444-555555555555', R = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 Deno.test('files: only the attachment tables are accepted', () => {
@@ -24,4 +24,12 @@ Deno.test('files: base64 to bytes, and a safe download name', () => {
   assertEquals(safeName('../../etc/"pass"wd'), '_pass_wd');
   assertEquals(safeName(''), 'file');
   assertEquals(safeName('عقد العمل.pdf'), 'عقد العمل.pdf');
+});
+
+Deno.test('0343: an object is stored with an accepted type only; the bucket takes the largest table limit', () => {
+  if (uploadMime('application/pdf') !== 'application/pdf' || uploadMime('IMAGE/PNG') !== 'image/png') throw new Error('kept types');
+  if (uploadMime('text/plain; charset=utf-8') !== 'text/plain') throw new Error('parameters dropped');
+  if (uploadMime('text/html') !== 'application/octet-stream' || uploadMime('image/svg+xml') !== 'application/octet-stream' || uploadMime(null) !== 'application/octet-stream') throw new Error('others become a download');
+  if (ALLOWED_MIME.some(m => /html|svg|javascript/.test(m))) throw new Error('no page or script type');
+  if (Math.max(...Object.values(FILE_TABLES)) > MAX_FILE_BYTES) throw new Error('bucket limit below a table limit');
 });
