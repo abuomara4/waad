@@ -3838,7 +3838,7 @@ with sync_playwright() as pw:
     # the QR check of a printed letter, opened by anyone without signing in
     sqlx("insert into public.letters(company_id, employee_id, kind, ref_no, data) values ('%s','%s','salary','HR-330-E2E', jsonb_build_object('date', current_date::text, 'company', jsonb_build_object('name', 'منشأة الخدمات 0330'), 'employee', jsonb_build_object('full_name', 'سائق الخدمات 330', 'national_id', '1012345678'), 'wage', jsonb_build_object('gross', 6000)))" % (c30, me30))
     tk30 = sql("select verify_token from public.letters where ref_no = 'HR-330-E2E'")
-    v30 = new_page(b); v30.goto(BASE + '/waad-app.html#/v/' + tk30); wf30(v30, "document.querySelector('#vfy') && document.querySelector('#vfy').innerText.includes('سائق الخدمات 330')")
+    v30 = new_page(b); v30.goto(BASE + '/waad-app.html#/v/' + tk30); v30.reload(); wf30(v30, "document.querySelector('#vfy') && document.querySelector('#vfy').innerText.includes('سائق الخدمات 330')")
     ok('خطاب صحيح' in v30.inner_text('#vfy') and '5678' in v30.inner_text('#vfy'), 'letter check (0330): the QR page confirms the letter without signing in')
     lt30 = sql("select id from public.letters where ref_no = 'HR-330-E2E'")
     go(g30, '#/letter/' + lt30); g30.wait_for_selector('#lrv'); ok(g30.locator('.a4 svg.qr').count() == 1, 'letter check (0330): the printed letter carries the QR code')
@@ -3848,7 +3848,7 @@ with sync_playwright() as pw:
     go(g30, '#/corr'); g30.wait_for_selector('#crin'); g30.click('#crin'); g30.fill('#dlg input[name=party]', 'أمانة الرياض'); g30.fill('#dlg input[name=subject]', 'طلب إفادة 330'); modal_ok(g30)
     wf30(g30, "document.querySelector('#crl').innerText.includes('طلب إفادة 330')"); g30.locator('#crl tr', has_text='طلب إفادة 330').first.click(); g30.wait_for_selector('#crrfn'); g30.click('#crrfn')
     g30.wait_for_selector('#dlg select[name=to]'); g30.select_option('#dlg select[name=to]', ue30); g30.fill('#dlg textarea[name=note]', 'للإفادة'); modal_ok(g30)
-    go(e30, '#/myservices'); e30.wait_for_selector('#msrf tr[data-row]'); e30.click('#msrf tr[data-row]'); e30.wait_for_selector('#crrfa'); e30.click('#crrfa'); e30.fill('#dlg textarea[name=r]', 'تمت الإفادة 330'); modal_ok(e30)
+    go(e30, '#/home'); go(e30, '#/myservices'); e30.wait_for_selector('#msrf tr[data-row]'); e30.click('#msrf tr[data-row]'); e30.wait_for_selector('#crrfa'); e30.click('#crrfa'); e30.fill('#dlg textarea[name=r]', 'تمت الإفادة 330'); modal_ok(e30)
     ok(int(sql("select count(*) from public.corr_refs where company_id = '%s' and status = 'answered' and reply = 'تمت الإفادة 330'" % c30)) == 1, 'referrals (0330): passed to the employee and answered by him')
     go(g30, '#/corrrep'); g30.wait_for_selector('#crrb'); ok(g30.locator('#page .err').count() == 0, 'referrals (0330): the department report opens')
     ok(not g30.errors and not e30.errors and not v30.errors, 'admin services (0330): no page errors ' + '; '.join(g30.errors + e30.errors + v30.errors)[:600])
