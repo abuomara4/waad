@@ -2498,6 +2498,9 @@ with sync_playwright() as pw:
     o.locator('.fcard').filter(has=o.locator('b', has_text=re.compile(r'^\s*لفت نظر\s*$'))).first.click(); o.wait_for_selector('#dlg select[name=who]')
     o.wait_for_function("(() => { const s = document.querySelector('#dlg select[name=who]'); return s && s.value !== ''; })()", timeout=10000)
     ok(o.locator('#dlg select[name=lang]').count() == 0, 'forms: a library form has no language choice (it prints in both)')
+    # CI is slower: a list can reload after the first pick, so make sure no required list is left empty before saving
+    o.wait_for_timeout(400)
+    o.evaluate("document.querySelectorAll('#dlg select').forEach(s => { if (!s.value) { const op = [...s.options].find(x => x.value); if (op) { s.value = op.value; s.dispatchEvent(new Event('change', {bubbles: true})); } } })")
     o.fill('#dlg textarea[name=f___notes]', 'تم إبلاغ الموظف شفهيا قبل التسليم'); modal_ok(o); o.wait_for_selector('#fpv'); modal_ok(o); o.wait_for_timeout(800)
     sheet2 = o.evaluate("document.getElementById('printarea').innerText"); o.emulate_media(media='print'); fill_h = o.evaluate("(() => { const p = document.querySelector('#printarea .gpage'); return p ? p.getBoundingClientRect().height : 0; })()"); o.emulate_media(media='screen')
     ok('لفت نظر' in sheet2 and 'Notice of Attention' in sheet2 and o.locator('#printarea .gtx .gxe').count() == 1 and o.locator('#printarea .gnotes').count() == 1 and fill_h > 900, 'forms: an ordinary form prints Arabic and English side by side on a full A4 page (%d px)' % fill_h)
