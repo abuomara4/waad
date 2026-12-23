@@ -1942,7 +1942,8 @@ with sync_playwright() as pw:
     go(o, '#/sales'); o.wait_for_timeout(600); ok('Al-Nakhla Est.' in o.inner_text('#page'), 'invoices list shows the customer English name')
     go(o, '#/reports?r=ar'); o.wait_for_timeout(900); ok('Al-Nakhla Est.' in o.inner_text('#page'), 'reports built by the database show English names too')
     go(o, '#/att/settings'); o.wait_for_timeout(900); ok('Morning shift' in o.inner_text('#page'), 'attendance settings show the shift English name')
-    ok(any(c for c in o.inner_text('#page') if '\u0600' <= c <= '\u06ff'), 'names without an English version stay as typed')
+    t_att = o.inner_text('#page'); ok(any(c for c in t_att if '\u0600' <= c <= '\u06ff'), 'names without an English version stay as typed')
+    if not any(c for c in t_att if '\u0600' <= c <= '\u06ff'): print('   page:', t_att[:1500].replace('\n', ' | '))
     go(o, '#/hrreports'); o.wait_for_timeout(500)
     try: o.wait_for_function("() => document.querySelector('#page').innerText.includes('Nitaqat ratio')", timeout=10000)   # the report loads its figures after the page
     except Exception: pass
@@ -2180,7 +2181,10 @@ with sync_playwright() as pw:
     mid = sql("select id from gov_meetings limit 1"); cidg = sql("select company_id from gov_meetings limit 1"); eid = sql("select id from employees where full_name = 'محمد العتيبي'")
     sqlx(f"insert into gov_resolutions(meeting_id, company_id, text, owner_emp, owner_name, due) values ('{mid}', '{cidg}', 'إعداد سياسة العمل عن بعد', '{eid}', 'محمد العتيبي', current_date + 10)")
     sqlx(f"insert into doa_rules(company_id, area, action, limit_from, limit_to, approver) values ('{cidg}', 'المشتريات', 'اعتماد أمر شراء', 0, 50000, 'المدير المالي')")
-    e.reload(); e.wait_for_selector('#nav'); ok('#/myres' in e.inner_html('#nav') and '#/doa' in e.inner_html('#nav'), 'governance: the employee sees his resolutions and the authority matrix in the menu')
+    e.reload(); e.wait_for_selector('#nav')
+    try: e.wait_for_function("() => { const n = document.querySelector('#nav'); return n && n.innerHTML.includes('#/myres') && n.innerHTML.includes('#/doa'); }", timeout=15000)   # the bell fills S.myRes after the menu is drawn
+    except Exception: pass
+    ok('#/myres' in e.inner_html('#nav') and '#/doa' in e.inner_html('#nav'), 'governance: the employee sees his resolutions and the authority matrix in the menu')
     go(e, '#/myres'); e.wait_for_selector('#page tbody tr'); e.locator('#page tbody tr').first.click(); e.wait_for_selector('#dlg[open] select[name=st]'); e.select_option('#dlg select[name=st]', 'done'); e.fill('#dlg textarea[name=fu]', 'أُعدت السياسة'); e.click('#mok'); e.wait_for_timeout(800)
     ok(sql("select status from gov_resolutions where text = 'إعداد سياسة العمل عن بعد'") == 'done', 'governance: the employee reports his resolution done')
     go(e, '#/doa'); e.wait_for_selector('#page tbody tr'); ok('المدير المالي' in e.inner_text('#page'), 'governance: every employee reads the authority matrix')
@@ -2825,8 +2829,11 @@ with sync_playwright() as pw:
     go(o, '#/roles'); o.wait_for_selector('#crn'); o.click('#crn'); o.wait_for_selector('#dlg[open] input[name=name]')
     o.fill('#dlg input[name=name]', 'محاسب ذمم دائنة'); o.check('#dlg input[name=p_purch]'); o.check('#dlg input[name=p_je]'); modal_ok(o); o.wait_for_timeout(800)
     ok(sql(f"select count(*) from custom_roles where company_id='{cid}' and perms @> array['purch','je']") == '1', 'custom roles (0332): a role made from the screen')
-    go(o, '#/secaudit?t=privacy'); o.wait_for_selector('#pvm'); o.check('#pvm'); o.click('#pvs'); o.wait_for_timeout(800)
-    ok(sql(f"select mask_sensitive from companies where id='{cid}'") == 't', 'privacy (0332): masking switched on from the screen')
+    go(o, '#/secaudit?t=privacy'); o.wait_for_selector('#pvm'); o.check('#pvm'); o.click('#pvs')
+    for _w in range(30):   # the save is a round trip: wait for it, not a fixed time
+        if sql(f"select mask_sensitive from companies where id='{cid}'") == 't': break
+        o.wait_for_timeout(300)
+    ok(sql(f"select mask_sensitive from companies where id='{cid}'") == 't', 'privacy (0332): masking switched on from the screen' + ('' if sql(f"select mask_sensitive from companies where id='{cid}'") == 't' else ' · ' + o.inner_text('#page')[:300].replace('\n', ' | ')))
     o.uncheck('#pvm'); o.click('#pvs'); o.wait_for_timeout(600)
     go(o, '#/notifprefs'); o.wait_for_selector('#nps'); o.uncheck('[data-np="chat"]'); o.click('#nps'); o.wait_for_timeout(800)
     ok(sql("select count(*) from notif_settings where 'chat' = any(muted_push)") == '1', 'notifications (0332): a phone category muted from the screen')
@@ -3515,7 +3522,7 @@ with sync_playwright() as pw:
     g7.click('#gemn'); g7.wait_for_selector('#dlg[open] input[name=c_p]'); g7.fill('#dlg input[name=c_p]', '1000'); ok(g7.input_value('#dlg input[name=n]') == '56', 'samples (0307): the calculator proposes the size: ' + g7.input_value('#dlg input[name=n]')); g7.select_option('#dlg select[name=src]', 'sales_invoices'); g7.fill('#dlg input[name=n]', '5'); g7.fill('#dlg input[name=seed]', 'S307'); modal_ok(g7); g7.wait_for_selector('[data-dck]'); g7.click('[data-dck]'); g7.wait_for_function("document.querySelector('#toast').innerText.includes('العناصر نفسها')"); ok(True, 'samples (0307): the same seed draws the same items')
     g7.fill('#att7h', '3'); g7.click('#att7a'); g7.wait_for_function("document.querySelector('#get7b') && document.querySelector('#get7b').innerText.includes('ساعة') && document.querySelector('#get7b').innerText.includes('3')")
     g7.click('#geis'); g7.wait_for_selector('#dlg[open] select[name=o]'); g7.select_option('#dlg select[name=o]', 'needs_improvement'); g7.fill('#dlg textarea[name=s]', 'نظام الجودة قائم ويحتاج تحسين المعايرة'); g7.check('#dlg input[name=u_%s]' % u7); modal_ok(g7); g7.wait_for_selector('#gero'); ok(g7.locator('#gevu').count() == 0 and g7.locator('#gesn').count() == 0, 'audit report (0307): issued with its opinion; the papers and evidence stay as they are')
-    g7.click('#gepr'); g7.wait_for_selector('#dlg[open] [data-xf=docx]'); ok(g7.locator('#dlg [data-xf]').count() == 3, 'audit report (0307): prints and exports'); g7.click('#mx')
+    g7.click('#gepr'); g7.wait_for_selector('#dlg[open] [data-xf=docx]'); ok(all(g7.locator('#dlg [data-xf=%s]' % x).count() == 1 for x in ('docx', 'pdf', 'pptx', 'odt')) and g7.locator('#dlg [data-xf=xlsx]').count() == 0, 'audit report (0307): prints and exports (Word, PDF, PowerPoint, ODT; no tables, no Excel)'); g7.click('#mx')
     go(g7, '#/mygrc'); g7.wait_for_selector('#mp7'); ok('تدقيق الجودة 307' in g7.inner_text('#mp7'), 'audit report (0307): reaches the people it was sent to')
     go(g7, '#/grc?t=creport'); g7.wait_for_selector('#crq'); g7.click('#crq'); modal_ok(g7); g7.wait_for_selector('#cr7 tbody tr'); g7.locator('#cr7 tbody tr').first.click(); g7.wait_for_selector('#cri')
     for k7 in ('control', 's1', 's2', 's3', 's4', 's5', 's6'): g7.fill('#dlg textarea[name=%s]' % k7, 'تقييم مكتوب لهذا القسم')
@@ -3750,7 +3757,7 @@ with sync_playwright() as pw:
     go(g9, '#/portfolio'); g9.wait_for_selector('#pfr'); ok('برج 309' in g9.inner_text('#pfr') and 'إدارة التشغيل 309' in g9.inner_text('#pfr'), 'projects (0309): the portfolio groups by department')
     for t9 in ('budget', 'links', 'close', 'plan', 'gantt'):
         go(g9, '#/projects/' + pj9 + '?t=' + t9); g9.wait_for_timeout(600); ok(g9.locator('#page .err').count() == 0 and g9.locator('#pbody').inner_text().strip() != '', 'projects (0309): the «%s» tab opens' % t9)
-    go(g9, '#/projects/' + pj9 + '?t=budget'); g9.wait_for_selector('#pbe'); g9.click('#pbe'); g9.fill('#dlg [data-bn="0"]', 'حديد'); g9.fill('#dlg [data-ba="0"]', '30000'); modal_ok(g9)
+    go(g9, '#/projects/' + pj9 + '?t=budget'); g9.wait_for_selector('#pbe'); g9.click('#pbe'); g9.fill('#dlg [data-bn="0"]', 'حديد'); g9.fill('#dlg [data-ba="0"]', '30000'); g9.fill('#dlg input[name=reason]', 'تفصيل الموازنة 309'); modal_ok(g9)   # 0334: a revision after the first version needs its reason
     ok(float(sql("select cost_budget from public.projects where id = '%s'" % pj9)) == 30000, 'projects (0309): the budget lines become the cost budget')
     ok(not g9.errors and not e9.errors and not m9.errors, 'admin and projects (0309): no page errors ' + '; '.join(g9.errors + e9.errors + m9.errors)[:600])
     # every new screen fits a phone, in Arabic
