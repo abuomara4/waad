@@ -107,8 +107,8 @@ async function prjBudgetTab(body, p) {
     ${p.rd ? `<div class="card" id="prd"></div>` : ''}`;
   $('#pbx', body).onclick = () => exportMenu($('#pbv', body), 'budget-' + p.no, tr('الموازنة مقابل الفعلي') + ' ' + p.no);
   if ($('#pbe', body)) $('#pbe', body).onclick = () => { const rows = lines.length ? lines.slice() : [{ type: 'material', name: '', amount: '' }];
-    const d = modal(tr('بنود الموازنة'), `<div id="pbl"></div><button type="button" class="btn sm" id="pbadd">+ ${esc(tr('بند'))}</button>`, { wide: true, onOk: async () => {
-      await db.rpc('project_budget_set', { p_project: p.id, p_lines: rows.filter(r => String(r.name).trim() && r.amount !== '').map(r => ({ type: r.type, name: String(r.name).trim(), amount: +r.amount })) }); toast(tr('تم الحفظ')); route(); } });
+    const d = modal(tr('بنود الموازنة'), `<div id="pbl"></div><button type="button" class="btn sm" id="pbadd">+ ${esc(tr('بند'))}</button>${field('سبب التعديل (يُحفظ مع نسخة الموازنة)', inp('reason', '', 'maxlength="500"'), 'wide')}`, { wide: true, onOk: async f => {
+      await db.rpc('project_budget_revise', { p_reason: f.reason || '', p_project: p.id, p_lines: rows.filter(r => String(r.name).trim() && r.amount !== '').map(r => ({ type: r.type, name: String(r.name).trim(), amount: +r.amount })) }); toast(tr('تم الحفظ')); route(); } });
     const draw = () => { $('#pbl', d).innerHTML = rows.map((r, i) => `<div class="fg card" style="padding:6px;margin:4px 0">${field('البند', `<input data-bn="${i}" value="${esc(r.name)}" maxlength="150">`)}${field('النوع', `<select data-bt="${i}">${Object.entries(COST_T).map(([k, t]) => opt(k, tr(t), r.type)).join('')}</select>`)}${field('المبلغ', `<input type="number" min="0" step="0.01" data-ba="${i}" value="${esc(r.amount)}">`)}</div>`).join('');
       $$('[data-bn]', d).forEach(x => x.oninput = () => rows[+x.dataset.bn].name = x.value); $$('[data-bt]', d).forEach(x => x.onchange = () => rows[+x.dataset.bt].type = x.value); $$('[data-ba]', d).forEach(x => x.oninput = () => rows[+x.dataset.ba].amount = x.value); };
     draw(); $('#pbadd', d).onclick = () => { rows.push({ type: 'other', name: '', amount: '' }); draw(); }; };

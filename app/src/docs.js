@@ -513,7 +513,7 @@ function salaryFileDialog() {
 
 /* ===== custody (العهد) and clearance (إخلاء الطرف) ===== */
 const CUST_ST = { held: ['لدى الموظف', 'info'], returned: ['مُستلمة', 'ok'], lost: ['مفقودة / تالفة', 'bad'] };
-const CLR_T = { custody: 'العهد', advance: 'السلف', manager: 'المدير المباشر، تسليم المهام', it: 'تقنية المعلومات، الحسابات والأجهزة', finance: 'المالية، الذمم والمطالبات', hr: 'الموارد البشرية' };
+const CLR_T = { keys: 'المفاتيح وبطاقات الدخول', custody: 'العهد', advance: 'السلف', manager: 'المدير المباشر، تسليم المهام', it: 'تقنية المعلومات، الحسابات والأجهزة', finance: 'المالية، الذمم والمطالبات', hr: 'الموارد البشرية' };
 async function custodyCard(box, e) {
   // everything is loaded before the «+ عهدة» button appears, so a quick click is never lost
   const [items, csig, own] = await Promise.all([db.get('custody_items', { employee_id: 'eq.' + e.id, order: 'issued_on.desc' }), db.get('signature_requests', { employee_id: 'eq.' + e.id, kind: 'eq.custody' }).catch(() => []),
@@ -554,7 +554,7 @@ async function clearanceCard(box, e, opts = {}) {
   box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('إخلاء الطرف'))}${opts.title ? ' · ' + esc(e.full_name) : ''}</h2><span class="badge ${done === rows.length ? 'ok' : 'wait'}"><span class="num">${done}/${rows.length}</span></span></div>
     ${!e.end_date && !opts.title ? `<p class="muted small" style="margin:4px 0">${esc(tr('يُستكمل عند الاستقالة أو انتهاء الخدمة، قبل صرف المخالصة.'))}</p>` : ''}
     <div class="tw"><table><tbody>${rows.map(r => `<tr><td>${r.ok ? '✓' : '○'} ${esc(tr(CLR_T[r.step]))}</td>
-      <td class="small">${r.step === 'custody' ? (r.ok ? esc(tr('لا توجد عهد لدى الموظف')) : esc(tr('عهد لم تُسلَّم')) + ': <span class="num">' + esc(r.detail) + '</span>') : r.step === 'advance' ? (r.ok ? esc(tr('لا توجد سلف متبقية')) : esc(tr('سلفة متبقية تُحسم من المخالصة')) + ': <b class="num">' + money(r.detail) + '</b>') : r.ok ? `<span class="muted">${esc(String(r.done_at).slice(0, 10))}</span>${r.note ? ' · ' + esc(r.note) : ''}` : ''}</td>
+      <td class="small">${r.step === 'custody' ? (r.ok ? esc(tr('لا توجد عهد لدى الموظف')) : esc(tr('عهد لم تُسلَّم')) + ': <span class="num">' + esc(r.detail) + '</span>') : r.step === 'keys' ? (r.ok ? esc(tr('لا مفاتيح أو بطاقات لدى الموظف')) : esc(tr('لم تُسلَّم بعد')) + ': <span data-nt>' + esc(r.detail || '') + '</span>') : r.step === 'advance' ? (r.ok ? esc(tr('لا توجد سلف متبقية')) : esc(tr('سلفة متبقية تُحسم من المخالصة')) + ': <b class="num">' + money(r.detail) + '</b>') : r.ok ? `<span class="muted">${esc(String(r.done_at).slice(0, 10))}</span>${r.note ? ' · ' + esc(r.note) : ''}` : ''}</td>
       <td>${r.can_mark ? `<button class="btn sm${r.ok ? '' : ' pri'}" data-clr="${r.step}" data-done="${r.ok ? 0 : 1}">${esc(tr(r.ok ? 'إلغاء' : 'تم'))}</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
   $$('[data-clr]', box).forEach(b => b.onclick = async () => { try { await db.rpc('clearance_mark', { p_emp: e.id, p_step: b.dataset.clr, p_done: b.dataset.done === '1', p_note: null }); clearanceCard(box, e, opts); } catch (er) { toast(er.message); } });
   return rows;

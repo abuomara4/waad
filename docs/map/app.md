@@ -23,17 +23,21 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/audit` | extras7.js |
 | `#/auditpack` | fingaps.js |
 | `#/autoroster` | payx.js |
+| `#/autorules` | grc8.js |
+| `#/autotasks` | grc8.js |
 | `#/bankmatch` | finance2.js |
 | `#/bankrec` | financeplus.js |
 | `#/bankrules` | fingaps.js |
 | `#/bins` | extras5.js |
 | `#/blankets` | salesv.js |
 | `#/board` | gov.js |
+| `#/boardpack` | admrpt.js |
 | `#/bookings` | finsales.js |
 | `#/books` | fingaps.js |
 | `#/branches` | branches.js |
 | `#/branchsales` | salesv.js |
 | `#/breakdowns` | supplyv.js |
+| `#/bsc` | grc8.js |
 | `#/budgetctl` | fingaps.js |
 | `#/budgets` | financeplus.js |
 | `#/calendar` | calendar.js |
@@ -87,6 +91,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/docs` | docs.js |
 | `#/dues` | hrgap2.js |
 | `#/dunning` | extras.js |
+| `#/dx` | grc8.js |
 | `#/ecl` | extras8.js |
 | `#/emp` | hr.js |
 | `#/employees` | hr.js |
@@ -108,6 +113,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/fieldjobs` | extras6.js |
 | `#/fieldmap` | salesv.js |
 | `#/fit` | fit.js |
+| `#/fleetrpt` | admrpt.js |
 | `#/flexshifts` | payx.js |
 | `#/forecast` | finsales.js |
 | `#/formeremps` | hrx.js |
@@ -115,10 +121,12 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/fs` | fingaps.js |
 | `#/fxacct` | fingaps.js |
 | `#/fxreval` | extras3.js |
+| `#/gate` | admrpt.js |
 | `#/giftcards` | extras7.js |
 | `#/gosirecon` | payx.js |
 | `#/gov` | gov.js |
 | `#/govfees` | hrgap2.js |
+| `#/gp` | admrpt.js |
 | `#/grades` | modules.js |
 | `#/grc` | grc.js |
 | `#/grievance` | extras2.js |
@@ -174,11 +182,13 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/maintenance` | ops.js |
 | `#/margins` | salesv.js |
 | `#/marketing` | marketing.js |
+| `#/matpass` | admrpt.js |
 | `#/merit` | hrx.js |
 | `#/mfg` | inventory.js |
 | `#/mfgplan` | supplyv.js |
 | `#/migrate` | migrate.js |
 | `#/monthclose` | finance2.js |
+| `#/mp` | admrpt.js |
 | `#/mps` | supplynv.js |
 | `#/mybooks` | extras8.js |
 | `#/mybudget` | fingaps.js |
@@ -188,6 +198,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/mydash` | extras5.js |
 | `#/mydeliveries` | finsales.js |
 | `#/mygrc` | grc.js |
+| `#/myideas` | pl22.js |
 | `#/myit` | it.js |
 | `#/myjobs` | extras6.js |
 | `#/myleave` | payx.js |
@@ -261,6 +272,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/quality7` | grc7.js |
 | `#/quotes` | sales.js |
 | `#/ratios` | extras3.js |
+| `#/rd` | pl22.js |
 | `#/rdreport` | proj8.js |
 | `#/receipts` | purchase.js |
 | `#/recruit` | talent.js |
@@ -316,6 +328,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/subledger` | fingaps.js |
 | `#/subscriptions` | finsales.js |
 | `#/succession` | extras3.js |
+| `#/suggest` | admrpt.js |
 | `#/supinbox` | spend.js |
 | `#/supplyreq` | admin8.js |
 | `#/support` | support.js |
@@ -326,6 +339,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/tables` | restaurant.js |
 | `#/talentpool` | hrx.js |
 | `#/tax` | tax.js |
+| `#/teamann` | admrpt.js |
 | `#/terms` | legal.js |
 | `#/ticketprov` | payx.js |
 | `#/tickets` | cs.js |
@@ -356,6 +370,8 @@ Screen routes → file. Search a name here, then open only that file.
 ## Top-level functions by file
 
 - **admin8.js**: admB, admDesk, admNav, admNavEmp, admNotifs, agSla, annShow, corrForm, corrOpen, corrPrint
+- **admrpt.js**: ADM_S, admrB, admrNav, admrNavEmp, admrNotifs, appLink, blockSlides, bpChg, bpFmt, bpackForm, bpackHtml, bpackSlides, bpackView, chatAttachBtn, chatFilesBind, chatFilesHtml, chatFilesLoad, chatFilesSend, dtm, gateCfg, gateKeys, gateLog, gatePasses, gateRounds, imgSmaller, mpassHtml, mpassOpen, mpassPrint, odtSave, pptxSave, qrBox, qrCam, secAny, secDesk
+- **admrpure.js**: ADMR
 - **agreements.js**: agBadge, agCan, agForm, agLeft, agNotifs, agPeriodAmount, agT, partyFile
 - **analytics.js**: anChg, anCsv, anCsvCell, anEnd, anFlat, anFmt, anISO, anModel, anNm, anPng, anPreset, anQ, anRepSeg, anSectionHtml, anTarget, anView, anWord, dashBranches, dashGroup, dashKeys, dashSection, kpiTargetsDlg, ownerDash, yrNear
 - **approvals.js**: AP_RN, apBadge, apMembers, apRules, apStep, apView, apprCatch
@@ -403,7 +419,8 @@ Screen routes → file. Search a name here, then open only that file.
 - **gov.js**: atLocal, boardReportHtml, boardReportsCard, doaTable, govDocLink, govEvalForm, govFile, govMemberLink, govSave, govTeam, gpPublicView, gpToken, grBadge
 - **gov7.js**: areaLog, boardInvites, cvJpeg, discPublicView, discTable, discToken, docPages, dt16, goutB, govDiscCard, govMeetingFile, govMemberFile, govVotesDlg, govW, gpBytes, legalW, linkShow, memberDocs, memberDocsBind, minutesFinal, minutesHtml, minutesSign, minutesVersion, packBuild, roGate, sharesTab, voteAsk, wmDraw, wmText
 - **grc.js**: RISK_ALL, bdg, boardMinutesCard, effB, govCalendarTab, govMinutesTab, gpMinutes, grcAC, grcAny, grcBtn, grcCard, grcCaseDlg, grcEvidenceGet, grcFile, grcForm, grcIn, grcIs, grcNotifs, grcVal, lab, minutesBind, polForMe, polWriter, policyAckDo, policyDraftsDlg, policyExceptionForm, policyExceptionsDlg, policyHistoryDlg, policySettingsDlg, speakupToken, speakupView, uName, wbClean
-- **grc7.js**: auB, auditIssue, auditReportHtml, auditTime, capaTicket, committeeReport, crFigures, drawsCard, gov7Notifs, gov7Settings, kriHistory, lineChart7, myGrc7, obImport, obTemplates, on7, policyDocDlg, riskExtras, riskRow7, sampleDlg, sampleSize7, try7, vqPublicView, vqReview, vqSend, vqToken
+- **grc7.js**: KPI_SRC, auB, auditIssue, auditReportHtml, auditTime, capaTicket, committeeReport, crFigures, drawsCard, gov7Notifs, gov7Settings, kriHistory, lineChart7, myGrc7, obImport, obTemplates, on7, policyDocDlg, riskExtras, riskRow7, sampleDlg, sampleSize7, try7, vqPublicView, vqReview, vqSend, vqToken
+- **grc8.js**: b64Save, bscMap, c23Notifs, dxUsage, myGrc8, qmsReviewTab, scoreB, stratHtml, stratReviews, vqFiles8, vqFilesReview8
 - **guide.js**: guideImg, guideLink, guidePrint, guideSections, guideWelcome, quizCard, quizDone, quizForm, quizResults
 - **help.js**: helpModal, setupSteps
 - **help_lib.js**: hT, helpFor
@@ -442,6 +459,8 @@ Screen routes → file. Search a name here, then open only that file.
 - **payx.js**: PXF, PXR, lvBadge, ocAsLine, ocRun, pxBridge, pxBtn, pxDepts, pxDl, pxEmp, pxHead, pxKpi, pxNo, pxYM
 - **penalties.js**: VTYPES, bindMyPenalties, isDismiss, myPenaltiesHtml, penBadge, penDetail, penLabel, penNew
 - **periodic.js**: eom, recipientsBox, reportsBox, rptSecFor
+- **pl22.js**: bkCols, ideaForm, ideaView, lgRefs, liFlags, plBadge, plBookData, plBookForm, plBookTab, plBookView, plCalTab, plCommitTab, plDT, plDate, plEotTab, plKpi, plPrint, plQaTab, plSel, plTxt, plWrite, prjTabY, prjTabsY
+- **pl22pure.js**: LGF, PLB, PLC
 - **platform.js**: MONTH0, adminAuthView, adminExport, adminExportFiles, adminExportJsonFiles, adminMfaView, annForm, annState, approveForm, bindCopy, bindOwnerPw, bindPurge, bindQuick, cannedList, capBind, capNote, contractForm, contractsCard, countBy, countCard, credsBox, dayAgo, daysLeft, deletionsLog, exportsLog, gmailTo, localPhone, mailBtns, modChecks, money0, notAdminView, opwCard, pStorage, pTempPw, pbars, pcEnding, pcEndingNote, pcFields, pcSave, pcan, pct, phoneBtns, pickMods, pkpi, planForm, platPayForm, platformView, printReceipt, purgeCard, quickAct, quickBtns, siteDefaults, subEnd, subForm, subState, tempPw, ticketForm, trUsageCard, waTo
 - **platpure.js**: PP
 - **portal.js**: portalLinkDialog, portalToken, portalView

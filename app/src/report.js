@@ -95,7 +95,7 @@ VIEWS['#/report'] = async page => {
   if (!shown.some(s => s[0] === st.tab)) st.tab = shown[0][0];
   const html = k => rpSection(k, r, st);
   $('#rpbody', page).innerHTML = `<div class="tabs" role="tablist" style="flex-wrap:wrap">${shown.map(([k, t]) => `<button type="button" role="tab" class="tab ${k === st.tab ? 'on' : ''}" aria-selected="${k === st.tab}" data-rt="${k}">${esc(tr(t))}</button>`).join('')}</div>
-    <div class="small muted" style="margin:-8px 0 10px">${esc(tr('الفترة'))} <span class="num">${esc(r.cur.from)} → ${esc(r.cur.to)}</span> · ${esc(tr(st.cmp === 'ly' ? 'مقارنة بنفس الفترة من العام الماضي' : 'مقارنة بالفترة السابقة'))} <span class="num">${esc(((st.cmp === 'ly' ? r.ly : r.prev) || {}).from || '—')} → ${esc(((st.cmp === 'ly' ? r.ly : r.prev) || {}).to || '—')}</span></div>
+    <div class="small muted" style="margin:-8px 0 10px">${esc(tr('الفترة'))} <span class="num">${esc(fdate(r.cur.from))} → ${esc(fdate(r.cur.to))}</span> · ${esc(tr(st.cmp === 'ly' ? 'مقارنة بنفس الفترة من العام الماضي' : 'مقارنة بالفترة السابقة'))} <span class="num">${esc(((st.cmp === 'ly' ? r.ly : r.prev) || {}).from || '—')} → ${esc(((st.cmp === 'ly' ? r.ly : r.prev) || {}).to || '—')}</span></div>
     <div id="rpsec">${html(st.tab)}</div>`;
   const bind = () => {
     $$('.rpch .rphit', page).forEach(h => { const open = () => { const stp = h.closest('.rpch').dataset.step; st.kind = stp; [st.from, st.to] = rpPeriod(stp, h.dataset.w); go(); };
@@ -106,7 +106,7 @@ VIEWS['#/report'] = async page => {
   bind(); rpTips($('#rpbody', page));
   if (typeof depNote === 'function' && ((r.sections || []).includes('fin') || (r.sections || []).includes('exec'))) { const dn = await depNote(st.to); if (dn && $('#rpsec', page)) $('#rpsec', page).insertAdjacentHTML('beforebegin', dn); }   // 0275
   $('#rppdf', page).onclick = () => { const box = document.createElement('div'); box.innerHTML = shown.map(([k, t]) => `<h2 style="margin:14px 0 6px">${esc(tr(t))}</h2>${rpSection(k, r, st)}`).join('<div style="break-after:page"></div>');
-    printBlock(box, tr('التقرير التفاعلي') + ' ' + r.cur.from + ' → ' + r.cur.to); };
+    printBlock(box, tr('التقرير التفاعلي') + ' ' + fdate(r.cur.from) + ' → ' + fdate(r.cur.to)); };
   // 0304: every format (Excel with one sheet per table, CSV, Word, PDF) from the whole report, every section
   $('#rpxl', page).onclick = () => { const box = document.createElement('div'); box.innerHTML = shown.map(([k, t]) => `<h2>${esc(tr(t))}</h2>${rpSection(k, r, st)}`).join('');
     box.querySelectorAll('svg').forEach(x => x.remove()); exportMenu(box, 'waad-report-' + r.cur.from + '_' + r.cur.to, tr('التقرير التفاعلي') + ' ' + r.cur.from + ' → ' + r.cur.to); };

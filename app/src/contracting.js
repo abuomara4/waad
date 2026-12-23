@@ -173,7 +173,7 @@ async function projectHandoverTab(body, p) {
 
 // the critical path under the timeline (tasks with a duration or dates; links from «تبدأ بعد انتهاء»)
 function cpmCard(tasks, p, off) {
-  const cal = (p.work_days || []).length ? { days: p.work_days, off: off || [] } : null;   // 0309: working days and the company's holidays
+  const cal = (p.work_days || []).length ? { days: p.work_days, off: off || [], on: p._calOn || [] } : null;   // 0309: working days and the company's holidays; 0334: the project's extra working days
   const ts = tasks.filter(t => t.duration_days != null || (t.start_date && t.due_date)).map(t => ({ id: t.id, title: t.title,
     dur: t.duration_days != null ? +t.duration_days : Math.round((new Date(t.due_date) - new Date(t.start_date)) / 864e5) + 1, deps: t.depends_on || [], links: t.dep_links || {} }));
   if (ts.length < 2 || !ts.some(t => t.deps.length)) return `<div class="card"><h2>${esc(tr('المسار الحرج'))}</h2><p class="muted small">${esc(tr('أدخل مدة كل مهمة وما تبدأ بعده (من تعديل المهمة) ليُحسب المسار الحرج: سلسلة المهام التي يؤخر تأخر أي منها تسليم المشروع.'))}</p></div>`;

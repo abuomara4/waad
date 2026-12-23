@@ -87,12 +87,19 @@ const RB = {
   requests: ['الطلبات', 'hr', { kind: 'النوع', sub: 'التفصيل', employee_id: 'الموظف', from_date: 'من', to_date: 'إلى', days: 'الأيام', amount: 'المبلغ', status: 'الحالة', created_at: 'تاريخ الطلب' }, 'created_at'],
   items: ['الأصناف', 'stock', { code: 'الرمز', name: 'الاسم', type: 'النوع', unit: 'الوحدة', sale_price: 'سعر البيع', purchase_price: 'سعر الشراء', reorder_level: 'حد إعادة الطلب' }, null],
   parties: ['العملاء والموردون', 'sales', { name: 'الاسم', kind: 'النوع', city: 'المدينة', phone: 'الهاتف', email: 'البريد', credit_limit: 'حد الائتمان', terms_days: 'مدة السداد' }, null],
-  attendance: ['الحضور', 'hr', { day: 'اليوم', employee_id: 'الموظف', check_in: 'الحضور', check_out: 'الانصراف', late_min: 'دقائق التأخير', worked_min: 'دقائق العمل', ot_min: 'الإضافي المعتمد' }, 'day'] };
-const RB_MONEY = ['basic', 'housing', 'transport', 'subtotal', 'vat', 'total', 'amount', 'sale_price', 'purchase_price', 'credit_limit'];
+  attendance: ['الحضور', 'hr', { day: 'اليوم', employee_id: 'الموظف', check_in: 'الحضور', check_out: 'الانصراف', late_min: 'دقائق التأخير', worked_min: 'دقائق العمل', ot_min: 'الإضافي المعتمد' }, 'day'],
+  // 0336: payroll, journal, stock movement and projects (views read through each table's own rules: a person sees what his screens show)
+  rb_payroll: ['الرواتب', 'hr', { period: 'الشهر', employee_id: 'الموظف', department_id: 'الإدارة', basic: 'الأساسي', housing: 'السكن', transport: 'النقل', gross: 'الإجمالي', overtime: 'الإضافي', bonus: 'المكافأة',
+    gosi: 'التأمينات (الموظف)', employer_gosi: 'التأمينات (المنشأة)', absence: 'حسم الغياب', deductions: 'الحسومات', advance: 'السلف', net: 'الصافي', status: 'الحالة' }, 'period'],
+  rb_journal: ['قيود اليومية', 'finance', { date: 'التاريخ', no: 'الرقم', memo: 'البيان', source: 'المصدر', account_code: 'الحساب', account_name: 'اسم الحساب', debit: 'مدين', credit: 'دائن' }, 'date'],
+  rb_stock: ['حركات المخزون', 'stock', { date: 'التاريخ', item_code: 'الرمز', item_name: 'الصنف', qty: 'الكمية', value: 'القيمة', source: 'نوع الحركة', note: 'البيان' }, 'date'],
+  projects: ['المشاريع', 'proj', { no: 'الرقم', name: 'الاسم', party_id: 'العميل', billing: 'الفوترة', budget: 'الموازنة', status: 'الحالة', start_date: 'البداية', due_date: 'التسليم' }, 'start_date'] };
+const RB_MONEY = ['basic', 'housing', 'transport', 'subtotal', 'vat', 'total', 'amount', 'sale_price', 'purchase_price', 'credit_limit', 'gross', 'overtime', 'bonus', 'gosi', 'employer_gosi', 'absence', 'deductions', 'advance', 'net', 'debit', 'credit', 'value', 'budget'];
 // 0304: the status filter as a list in words (it asked for the English code, e.g. «posted»), and the columns summed in totals and groups
 const RB_ST = { sales_invoices: [['draft', 'مسودة'], ['posted', 'مرحّلة'], ['void', 'ملغاة']], purchase_bills: [['draft', 'مسودة'], ['posted', 'مرحّلة'], ['void', 'ملغاة']],
-  requests: [['pending', 'بانتظار الاعتماد'], ['approved', 'معتمد'], ['rejected', 'مرفوض'], ['cancelled', 'ملغى']] };
-const RB_SUM = RB_MONEY.concat(['days', 'late_min', 'worked_min', 'ot_min', 'reorder_level']);
+  requests: [['pending', 'بانتظار الاعتماد'], ['approved', 'معتمد'], ['rejected', 'مرفوض'], ['cancelled', 'ملغى']],
+  rb_payroll: [['draft', 'مسودة'], ['approved', 'معتمد'], ['paid', 'مصروف']], projects: [['active', 'نشط'], ['on_hold', 'متوقف'], ['done', 'منتهٍ'], ['cancelled', 'ملغى']] };
+const RB_SUM = RB_MONEY.concat(['days', 'late_min', 'worked_min', 'ot_min', 'reorder_level', 'qty']);
 VIEWS['#/myreports'] = async (page, arg) => {
   const defs = await db.get('report_defs', { company_id: 'eq.' + S.cid, order: 'name' }).catch(() => []);
   if (arg) { const d = defs.find(x => x.id === arg); if (d) return reportRun(page, d); }
@@ -116,6 +123,8 @@ function reportEdit(d) {
       ${field('تجميع حسب', `<select name="grp" id="rbg">${colOpts(v.dataset, v.filters.group, 'بلا تجميع')}</select>`)}
       ${field('ترتيب حسب', `<select name="srt" id="rbs">${colOpts(v.dataset, v.filters.sort, 'الترتيب الافتراضي')}</select>`)}
       ${field('اتجاه الترتيب', `<select name="dir">${opt('asc', tr('تصاعدي'), v.filters.dir || 'asc')}${opt('desc', tr('تنازلي'), v.filters.dir || 'asc')}</select>`)}
+      ${field('جدول محوري: الأعمدة حسب (مع التجميع)', `<select name="pv" id="rbpv">${colOpts(v.dataset, v.filters.pivot, 'بلا جدول محوري')}</select>`)}
+      ${field('رسم بياني للتجميع', `<select name="ch">${opt('', tr('بلا رسم'), v.filters.chart || '')}${opt('bar', tr('أعمدة أفقية'), v.filters.chart || '')}</select>`)}
       <label class="row small" style="gap:6px"><input type="checkbox" name="tot" style="width:auto" ${v.filters.totals === false ? '' : 'checked'}> ${esc(tr('سطر المجاميع'))}</label>
       ${field('الإرسال بالإيميل', `<select name="sch">${opt('none', tr('بدون'))}${opt('weekly', tr('أسبوعي (الأحد)'))}${opt('monthly', tr('شهري (يوم 1)'))}</select>`)}
       ${field('وقت الإرسال بتوقيت الرياض', `<select name="sh_h" dir="ltr">${Array.from({ length: 24 }, (_, h) => opt(h, rdHour(h), v.send_hour || 0)).join('')}</select>`)}
@@ -124,16 +133,16 @@ function reportEdit(d) {
       <p class="muted small">${esc(tr('الإيميل المجدول يحمل رابط التقرير فقط، وتُفتح البيانات بعد تسجيل الدخول.'))}</p>`,
     { wide: true, onOk: async f => { const fs = $$('[data-rf]:checked', m).map(x => x.dataset.rf); if (!fs.length) throw new Error(tr('اختر عمودا واحدا على الأقل'));
       const row = { name: (f.n || '').trim(), dataset: f.ds, fields: fs, filters: { from: f.from || undefined, to: f.to || undefined, last: f.last ? +f.last : undefined, status: f.st || undefined, q: f.q || undefined,
-        group: f.grp || undefined, sort: f.srt || undefined, dir: f.dir === 'desc' ? 'desc' : undefined, totals: f.tot ? undefined : false }, schedule: f.sch, send_hour: +f.sh_h || 0, shared: !!f.sh };
+        group: f.grp || undefined, sort: f.srt || undefined, dir: f.dir === 'desc' ? 'desc' : undefined, totals: f.tot ? undefined : false, pivot: f.grp && f.pv && f.pv !== f.grp ? f.pv : undefined, chart: f.grp && f.ch ? f.ch : undefined }, schedule: f.sch, send_hour: +f.sh_h || 0, shared: !!f.sh };
       if (row.name.length < 2) throw new Error(tr('اكتب اسم التقرير'));
       if (d) await db.upd('report_defs', { id: 'eq.' + d.id }, row); else { const [x] = await db.ins('report_defs', Object.assign(row, { company_id: S.cid })); location.hash = '#/myreports/' + x.id; return; }
       toast(tr('تم الحفظ')); route(); } });
   $('select[name=sch]', m).value = v.schedule || 'none';
-  $('#rbd', m).onchange = e => { const ds = e.target.value; $('#rbf', m).innerHTML = fieldsBox(ds); $('#rbst', m).innerHTML = stBox(ds); $('#rbg', m).innerHTML = colOpts(ds, '', 'بلا تجميع'); $('#rbs', m).innerHTML = colOpts(ds, '', 'الترتيب الافتراضي'); };
+  $('#rbd', m).onchange = e => { const ds = e.target.value; $('#rbf', m).innerHTML = fieldsBox(ds); $('#rbst', m).innerHTML = stBox(ds); $('#rbg', m).innerHTML = colOpts(ds, '', 'بلا تجميع'); $('#rbs', m).innerHTML = colOpts(ds, '', 'الترتيب الافتراضي'); $('#rbpv', m).innerHTML = colOpts(ds, '', 'بلا جدول محوري'); };
 }
 async function reportRun(page, d) {
   // 0304: every row (no silent 5,000 cut: db.get reads on page by page); the grouping and sort columns are read even when not shown
-  const ds = RB[d.dataset], f = d.filters || {}, dt = ds[3], need = d.fields.concat(['id'], f.group && ds[2][f.group] ? [f.group] : [], f.sort && ds[2][f.sort] ? [f.sort] : []);
+  const ds = RB[d.dataset], f = d.filters || {}, dt = ds[3], need = d.fields.concat(['id'], f.group && ds[2][f.group] ? [f.group] : [], f.sort && ds[2][f.sort] ? [f.sort] : [], f.pivot && ds[2][f.pivot] ? [f.pivot] : []);
   const q = { company_id: 'eq.' + S.cid, select: need.filter((x, i, a) => a.indexOf(x) === i).join(',') };
   // both date bounds and the status go to the server, whatever columns are shown (security review WAD-20: the end date was applied
   // to the rows after they came back, so it needed the date column, and rows past the 5,000 limit were cut before it)
@@ -144,7 +153,7 @@ async function reportRun(page, d) {
   const [pm, em, dm] = await Promise.all([d.fields.includes('party_id') ? db.get('parties', { company_id: 'eq.' + S.cid, select: 'id,name' }).then(x => Object.fromEntries(x.map(p => [p.id, p.name]))).catch(() => ({})) : {},
     d.fields.includes('employee_id') ? employeesMap(true).catch(() => ({})) : {}, d.fields.includes('department_id') ? db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name' }).then(x => Object.fromEntries(x.map(p => [p.id, p.name]))).catch(() => ({})) : {}]);
   const stl = (RB_ST[d.dataset] || []).reduce((o, [k, t]) => Object.assign(o, { [k]: t }), {});
-  const show = (k, v) => v == null ? '' : k === 'party_id' ? pm[v] || '' : k === 'employee_id' ? (em[v] || {}).full_name || '' : k === 'department_id' ? dm[v] || '' : k === 'kind' && KIND[v] ? tr(KIND[v]) : k === 'status' && stl[v] ? tr(stl[v]) : typeof v === 'boolean' ? tr(v ? 'نعم' : 'لا') : String(v);
+  const show = (k, v) => v == null ? '' : typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && hijriOn() ? fdate(v) : k === 'party_id' ? pm[v] || '' : k === 'employee_id' ? (em[v] || {}).full_name || '' : k === 'department_id' ? dm[v] || '' : k === 'kind' && KIND[v] ? tr(KIND[v]) : k === 'status' && stl[v] ? tr(stl[v]) : typeof v === 'boolean' ? tr(v ? 'نعم' : 'لا') : String(v);
   if (f.q) { const s = f.q.toLowerCase(); rows = rows.filter(r => d.fields.some(k => show(k, r[k]).toLowerCase().includes(s))); }
   const sums = d.fields.filter(k => RB_SUM.includes(k)), total = n => n.length ? RPX.totals(n, sums) : null;
   let cols = d.fields.map(k => ({ t: ds[2][k], r: RB_MONEY.includes(k) || RB_SUM.includes(k) ? 1 : 0, h: r => RB_MONEY.includes(k) && r[k] != null ? money(r[k]) : esc(show(k, r[k])) })), view = rows;
@@ -152,12 +161,20 @@ async function reportRun(page, d) {
     view = RPX.sortRows(RPX.groupRows(rows, f.group, sums, (k, v) => show(k, v)), f.sort && (f.sort === f.group ? '_key' : sums.includes(f.sort) ? f.sort : '_n') || '_key', f.dir);
     cols = [{ t: ds[2][f.group], h: r => esc(r._key || '—') }, { t: 'العدد', r: 1, h: r => `<span class="num">${r._n}</span>` }].concat(sums.map(k => ({ t: ds[2][k], r: 1, h: r => RB_MONEY.includes(k) ? money(r[k]) : `<span class="num">${r2(r[k])}</span>` })));
   } else if (f.sort && ds[2][f.sort]) view = RPX.sortRows(rows, f.sort, f.dir);
+  // 0336: a cross table (group × pivot column, the first number column summed, or the count) and a chart of the groups
+  let pvHtml = '', chHtml = '';
+  if (f.group && f.pivot && ds[2][f.group] && ds[2][f.pivot] && typeof ADMR !== 'undefined') { const pv = ADMR.pivot(rows, f.group, f.pivot, sums[0] || null, show), isM = RB_MONEY.includes(sums[0]), fm = x => x == null ? '' : isM ? money(x) : `<span class="num">${r2(x)}</span>`;
+    pvHtml = `<h3>${esc(tr('جدول محوري'))}: ${esc(tr(ds[2][f.group]))} × ${esc(tr(ds[2][f.pivot]))}${sums[0] ? ' · ' + esc(tr(ds[2][sums[0]])) : ' · ' + esc(tr('العدد'))}</h3><div class="tw"><table><thead><tr><th>${esc(tr(ds[2][f.group]))}</th>${pv.cols.map(c => `<th>${esc(c)}</th>`).join('')}<th>${esc(tr('المجموع'))}</th></tr></thead>
+      <tbody>${pv.rows.map(r => `<tr><td>${esc(r.key)}</td>${pv.cols.map(c => `<td class="r">${r.cells[c] == null ? '' : fm(r.cells[c])}</td>`).join('')}<td class="r"><b>${fm(r.total)}</b></td></tr>`).join('')}</tbody>
+      <tfoot><tr style="font-weight:700"><td>${esc(tr('المجموع'))}</td>${pv.cols.map(c => `<td class="r">${fm(pv.colTotals[c])}</td>`).join('')}<td class="r">${fm(pv.grand)}</td></tr></tfoot></table></div>`; }
+  if (f.group && f.chart === 'bar' && typeof hbars === 'function' && ds[2][f.group]) { const g = RPX.groupRows(rows, f.group, sums, (k, v) => show(k, v)), key = sums[0] || '_n';
+    chHtml = `<h3>${esc(tr(ds[2][f.group]))} · ${esc(sums[0] ? tr(ds[2][sums[0]]) : tr('العدد'))}</h3>` + hbars(RPX.sortRows(g, key, 'desc').slice(0, 20).map(x => ({ label: x._key || '—', v: x[key] })), x => RB_MONEY.includes(sums[0]) ? moneyN(x) : String(r2(x))); }
   const tt = f.totals !== false ? total(rows) : null;
   const totRow = tt && sums.length ? `<div class="tw"><table><tbody><tr style="font-weight:700"><td>${esc(tr('المجموع'))} · <span class="num">${rows.length}</span> ${esc(tr('سطر'))}</td>${sums.map(k => `<td class="r num">${esc(ds[2][k])}: ${RB_MONEY.includes(k) ? money(tt[k]) : r2(tt[k])}</td>`).join('')}</tr></tbody></table></div>` : '';
   page.innerHTML = `<div class="head"><div><a href="#/myreports" class="small back">${esc(tr('تقاريري المخصصة'))}</a><h1>${esc(d.name)}</h1><div class="muted">${esc(tr(ds[0]))} · <span class="num">${rows.length}</span> ${esc(tr('سطر'))}</div></div>
       <div class="row" style="gap:6px"><button class="btn" id="rbx">${esc(tr('تصدير (Excel وغيره)'))}</button><button class="btn" id="rbp">${esc(tr('طباعة'))}</button>${d.created_by === S.session.user.id ? `<button class="btn" id="rbe">${esc(tr('تعديل'))}</button><button class="btn danger" id="rbdl">${esc(tr('حذف'))}</button>` : ''}</div></div>
-    <div class="card" id="rbt">${tbl(cols, view, { empty: 'لا توجد بيانات' })}${totRow}</div>`;
-  $('#rbx', page).onclick = () => exportMenu($('#rbt', page), d.name, d.name);
+    ${chHtml ? `<div class="card">${chHtml}</div>` : ''}${pvHtml ? `<div class="card" id="rbpvt">${pvHtml}</div>` : ''}<div class="card" id="rbt">${tbl(cols, view, { empty: 'لا توجد بيانات' })}${totRow}</div>`;
+  $('#rbx', page).onclick = () => { const b = document.createElement('div'); if ($('#rbpvt', page)) b.appendChild($('#rbpvt', page).cloneNode(true)); b.appendChild($('#rbt', page).cloneNode(true)); exportMenu($('#rbpvt', page) ? b : $('#rbt', page), d.name, d.name); };
   $('#rbp', page).onclick = () => { const n = document.createElement('div'); n.innerHTML = printHead(d.name) + $('#rbt', page).innerHTML; printWith(n, '@page{size:A4 landscape;margin:10mm}'); };
   if ($('#rbe', page)) $('#rbe', page).onclick = () => reportEdit(d);
   if ($('#rbdl', page)) $('#rbdl', page).onclick = async () => { if (!await confirmBox(tr('حذف التقرير'), d.name, tr('حذف'))) return; await db.del('report_defs', { id: 'eq.' + d.id }); location.hash = '#/myreports'; };
