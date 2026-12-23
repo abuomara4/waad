@@ -730,7 +730,7 @@ create table public.mkt_events (
   capacity int check (capacity is null or capacity between 1 and 100000),
   campaign_id uuid references public.marketing_campaigns(id),
   status text not null default 'planned' check (status in ('planned','open','done','cancelled')),
-  key text not null unique default encode(gen_random_bytes(16), 'hex'),   -- 128 random bits
+  key text not null unique default replace(gen_random_uuid()::text, '-', ''),   -- 122 random bits (uuid v4)
   reg_public boolean not null default false,
   intro text check (length(intro) <= 1000), consent_text text check (length(consent_text) <= 1000),
   owner_id uuid, created_by uuid default auth.uid(), created_at timestamptz not null default now(),
@@ -775,7 +775,7 @@ create index mkt_consents_lead on public.mkt_consents(lead_id) where lead_id is 
 create index mkt_consents_reg on public.mkt_consents(reg_id) where reg_id is not null;
 create index mkt_consents_co on public.mkt_consents(company_id, at desc);
 create table public.mkt_unsub_keys (
-  key text primary key default encode(gen_random_bytes(16), 'hex') check (key ~ '^[0-9a-f]{32}$'),   -- 128 random bits
+  key text primary key default replace(gen_random_uuid()::text, '-', '') check (key ~ '^[0-9a-f]{32}$'),   -- 122 random bits (uuid v4)
   company_id uuid not null references public.companies(id) on delete cascade,
   party_id uuid not null references public.parties(id) on delete cascade,
   created_at timestamptz not null default now(),

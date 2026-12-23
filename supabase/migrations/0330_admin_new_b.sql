@@ -38,7 +38,7 @@ create or replace function public.c19_txt(p text, n int) returns text language s
 
 -- ================= 1. correspondence: referral chains, closing date, report =================
 alter table public.corr_items add column if not exists closed_at timestamptz;
-alter table public.corr_items add column if not exists verify_token text not null default encode(gen_random_bytes(16), 'hex');   -- 128 random bits
+alter table public.corr_items add column if not exists verify_token text not null default replace(gen_random_uuid()::text, '-', '');   -- 122 random bits (uuid v4)
 create unique index if not exists corr_items_verify on public.corr_items(verify_token);
 alter table public.corr_files add column if not exists path text;      -- openAttachment reads path with the data (0198); missing since 0309
 update public.corr_items set closed_at = coalesce(updated_at, created_at) where status in ('closed','issued') and closed_at is null;
@@ -152,7 +152,7 @@ begin
 end $$;
 
 -- ================= 2. verifying a printed letter (QR) =================
-alter table public.letters add column if not exists verify_token text not null default encode(gen_random_bytes(16), 'hex');      -- 128 random bits
+alter table public.letters add column if not exists verify_token text not null default replace(gen_random_uuid()::text, '-', '');      -- 122 random bits (uuid v4)
 alter table public.letters add column if not exists revoked_at timestamptz;
 alter table public.letters add column if not exists revoke_reason text check (revoke_reason is null or length(revoke_reason) <= 300);
 create unique index if not exists letters_verify on public.letters(verify_token);
