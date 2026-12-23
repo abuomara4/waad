@@ -83,6 +83,8 @@ VIEWS['#/parties'] = async (page, kind) => {
     });
     $('#ploc', d).onchange = e => { $('#pcw', d).hidden = e.target.value === 'SA'; };
     if (p && !cust && typeof supRecords === 'function') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.id = 'psf'; b.textContent = tr('سجلات المورد'); $('.db', d).insertBefore(b, $('#merr', d)); b.onclick = () => { d.close(); supRecords(p).catch(e => toast(e.message)); }; }   // «زائدة» 2026-12-22
+    if (p && typeof partyContacts === 'function') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.id = 'pcon'; b.textContent = tr('جهات الاتصال'); $('.db', d).insertBefore(b, $('#merr', d)); b.onclick = () => partyContacts(p).catch(e => toast(e.message)); }   // 0323
+    if (p && cust && typeof custGroupDlg === 'function' && has('owner', 'admin', 'finance')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.id = 'pgrp'; b.textContent = tr('مجموعة العميل'); $('.db', d).insertBefore(b, $('#merr', d)); b.onclick = () => custGroupDlg(p).catch(e => toast(e.message)); }   // 0323
     if (p && typeof partyAddresses === 'function') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.id = 'padr'; b.textContent = tr('العناوين والمواقع'); $('.db', d).insertBefore(b, $('#merr', d)); b.onclick = () => partyAddresses(p).catch(e => toast(e.message)); }   // 0308
     const ib = () => { $('#pibk', d).textContent = ibanBank($('#piban', d).value); }; if ($('#piban', d)) { $('#piban', d).oninput = ib; ib(); }   // 0288: a supplier's IBAN changes by request
   };
@@ -108,6 +110,7 @@ VIEWS['#/statement'] = async (page, id, q) => {
     ${tbl([{ t: 'التاريخ', h: r => fdate(r.d) }, { t: 'البيان', h: r => esc(tr(ST_KIND[r.kind] || r.kind)) }, { t: 'الرقم', h: r => r.no ? (link(r) ? `<a href="${link(r)}" class="num">${esc(r.no)}</a>` : `<span class="num">${esc(r.no)}</span>`) : '' },
       { t: 'المرجع', h: r => esc(r.ref || '') }, { t: 'مدين', r: 1, h: r => n0(r.debit) ? money(r.debit) : '' }, { t: 'دائن', r: 1, h: r => n0(r.credit) ? money(r.credit) : '' }, { t: 'الرصيد', r: 1, h: r => '<b>' + money(r.balance) + '</b>' }], rows, { empty: 'لا توجد حركات' })}</div>`;
   notesBox(page, 'party', id); if (typeof partyFile === 'function') partyFile(page, p).catch(() => {});
+  if (typeof custFile10 === 'function') custFile10(page, p).catch(() => {});   // 0323: contacts, group, sales mail
   if (typeof supFile === 'function') supFile(page, p).catch(() => {});   // 0288: the supplier's qualification, documents, bank account history
   if ($('#stportal', page)) $('#stportal', page).onclick = () => portalLinkDialog(p).catch(er => toast(er.message));
   $('#stf', page).onsubmit = e => { e.preventDefault(); const f = formData(e.target); location.hash = `#/statement/${id}?from=${f.from}&to=${f.to}`; };

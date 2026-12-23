@@ -4,6 +4,9 @@ carries a ticket number (TK-0001) from the same sender becomes a customer note o
 (support_mail_add). Every message looked at is remembered (support_mail_seen). The Actions log is public: counts only.
 0289: the IT department's own mailbox (it_mailboxes) is read the same way: a staff member's e-mail becomes an IT ticket, a reply naming
 IT-0001 a note on it (it_mail_add / it_mail_skip / it_mail_seen / it_mailboxes_due / it_mailbox_result).
+0323: the sales mailbox (sales_mailboxes) the same way: a customer's mail lands on its record, a salesperson's mail with the mailbox in
+Bcc on the recipient's (sales_mail_add also receives the To and Cc addresses, and auth_of(): whether the receiving server authenticated
+the sender's domain — only then is a member's address filed as the company's outgoing mail; a forged From stays incoming).
 Tests: python3 .github/scripts/support_mail_test.py"""
 import email, html, imaplib, json, os, re, socket, ssl, sys
 from datetime import datetime
@@ -38,12 +41,30 @@ def plain(msg):
         out.append(line.rstrip())
     return re.sub(r'\n{3,}', '\n\n', '\n'.join(out)).strip()[:5000]
 
+def auth_of(msg, addr):
+    """'pass' when the receiving mail server authenticated the From domain: DMARC pass for it, or a DKIM signature / SPF pass of the same
+    domain. Only the topmost Authentication-Results header counts (the one our own mailbox provider added; lower ones may be the sender's)."""
+    dom = (addr or '').rsplit('@', 1)[-1].lower() if '@' in (addr or '') else ''
+    ar = msg.get_all('Authentication-Results') or []
+    if not dom or not ar: return 'none'
+    h = re.sub(r'\s+', ' ', str(ar[0])).lower()
+    same = lambda d: d == dom or d.endswith('.' + dom)   # the From domain itself or one of its own subdomains
+    for m in re.finditer(r'\bdmarc=pass\b[^;]*?header\.from=([a-z0-9.-]+)', h):
+        if m.group(1) == dom: return 'pass'
+    for m in re.finditer(r'\bdkim=pass\b[^;]*?header\.(?:d|i)=@?([a-z0-9.-]+)', h):
+        if same(m.group(1)): return 'pass'
+    for m in re.finditer(r'\bspf=pass\b[^;]*?smtp\.mailfrom=(?:[^@; ]*@)?([a-z0-9.-]+)', h):
+        if same(m.group(1)): return 'pass'
+    return 'fail'
+
 def import_message(company, key, raw, pre='support'):
     msg = email.message_from_bytes(raw)
     name, addr = parseaddr(RM.text_of(msg.get('From')))
     if re.search(r'(?i)^(mailer-daemon|postmaster|no-?reply)', addr or '') or (msg.get('Auto-Submitted', 'no').lower() != 'no'):
         psql("select public.%s_mail_skip(%s, %s)" % (pre, RM.lit(company), RM.lit(key))); return 'skipped'   # bounces and auto-replies never open tickets
-    q = "select public." + pre + "_mail_add(%s, %s, %s, %s, %s, %s);" % (RM.lit(company), RM.lit(key), RM.lit(name), RM.lit(addr), RM.lit(RM.text_of(msg.get('Subject'))), RM.lit(plain(msg)))
+    q = "select public." + pre + "_mail_add(%s, %s, %s, %s, %s, %s" % (RM.lit(company), RM.lit(key), RM.lit(name), RM.lit(addr), RM.lit(RM.text_of(msg.get('Subject'))), RM.lit(plain(msg)))
+    if pre == 'sales': q += ", %s, %s" % (RM.lit(', '.join(x for x in (RM.text_of(msg.get('To')), RM.text_of(msg.get('Cc'))) if x)[:1000]), RM.lit(auth_of(msg, addr)))   # 0323: whom a salesperson wrote to; authenticated?
+    q += ");"
     return psql(None, q)
 
 def check(box, imap=None, pre='support'):
@@ -91,6 +112,7 @@ def run(pre, label):
 def main():
     run('support', 'support mail')
     run('it', 'IT mail')   # 0289
+    run('sales', 'sales mail')   # 0323
 
 if __name__ == '__main__':
     if not re.sub(r'\s', '', os.environ.get('DB', '')).startswith(('postgres://', 'postgresql://')): print('support mail: no database'); sys.exit(0)

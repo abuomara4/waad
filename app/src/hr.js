@@ -543,6 +543,7 @@ async function employeeForm(e, { linkMe } = {}) {
         if (linkMe) { await db.upd('members', { company_id: 'eq.' + S.cid, user_id: 'eq.' + S.session.user.id }, { employee_id: x.id }); await loadContext(); shell(); }
       }
       cache.emps = null; toast('تم الحفظ'); route();
+      if (typeof profWageWarn === 'function') profWageWarn(row.job_title, row.basic, row.housing, row.basic + row.housing + row.transport, row.is_saudi);   // 0322: under the profession's figure (a warning, never a block)
     }
   });
   if ($('#devrst', dlg)) $('#devrst', dlg).onclick = async ev => { const b = ev.currentTarget;   // a new phone (0173): the next punch registers it

@@ -1943,7 +1943,10 @@ with sync_playwright() as pw:
     go(o, '#/reports?r=ar'); o.wait_for_timeout(900); ok('Al-Nakhla Est.' in o.inner_text('#page'), 'reports built by the database show English names too')
     go(o, '#/att/settings'); o.wait_for_timeout(900); ok('Morning shift' in o.inner_text('#page'), 'attendance settings show the shift English name')
     ok(any(c for c in o.inner_text('#page') if '\u0600' <= c <= '\u06ff'), 'names without an English version stay as typed')
-    go(o, '#/hrreports'); o.wait_for_timeout(500); ok('Nitaqat ratio' in o.inner_text('#page'), 'HR reports in English (0304: the Nitaqat weighted ratio)')
+    go(o, '#/hrreports'); o.wait_for_timeout(500)
+    try: o.wait_for_function("() => document.querySelector('#page').innerText.includes('Nitaqat ratio')", timeout=10000)   # the report loads its figures after the page
+    except Exception: pass
+    ok('Nitaqat ratio' in o.inner_text('#page'), 'HR reports in English (0304: the Nitaqat weighted ratio)')
     # every screen fully in English: no Arabic left except data people typed (names, notes)
     ARX = re.compile(r'[؀-ۿ]+(?:[\s ]+[؀-ۿ]+)*')
     typed = set()
@@ -1963,7 +1966,10 @@ with sync_playwright() as pw:
         left = [r for r in set(ARX.findall(txt)) if not all(w in typed for w in r.split())]
         if left: leftovers[h] = left[:12]
     ok(not leftovers, 'English mode: no untranslated Arabic on any screen ' + json.dumps(leftovers, ensure_ascii=False)[:1500])
-    um(o, '#lg'); o.wait_for_selector('#dlg[open] [data-lg=ar]'); o.click('#dlg [data-lg=ar]'); o.wait_for_selector('#nav'); o.wait_for_timeout(500); ok(o.evaluate('document.documentElement.dir') == 'rtl' and 'الرئيسية' in o.text_content('#nav') and o.locator('#nav a[href="#/employees"]').count() == 1, 'switch back to Arabic')
+    um(o, '#lg'); o.wait_for_selector('#dlg[open] [data-lg=ar]'); o.click('#dlg [data-lg=ar]'); o.wait_for_selector('#nav'); o.wait_for_timeout(500)
+    try: o.wait_for_function("() => document.documentElement.dir === 'rtl' && document.querySelector('#nav').textContent.includes('الرئيسية') && !!document.querySelector('#nav a[href=\"#/employees\"]')", timeout=10000)   # the menu is drawn again after the language loads
+    except Exception: pass
+    ok(o.evaluate('document.documentElement.dir') == 'rtl' and 'الرئيسية' in o.text_content('#nav') and o.locator('#nav a[href="#/employees"]').count() == 1, 'switch back to Arabic')
     # ---------- statements, item master, barcode entry, legal pages, error log ----------
     go(o, '#/parties/customer'); o.locator('#page tbody tr', has_text='مؤسسة النخبة').locator('a[href^="#/statement/"]').click(); o.wait_for_selector('#stf')
     ok('#/statement/' + cust_id in o.url and 'فاتورة مبيعات' in o.inner_text('#page') and 'رصيد أول المدة' in o.inner_text('#page'), 'customer statement opens from the customer list with invoices and opening balance')
@@ -2473,6 +2479,13 @@ with sync_playwright() as pw:
         o.fill('#dlg input[name=name]', 'عضو المجلس 333'); o.fill('#dlg input[name=email]', 'board333@example.com'); modal_ok(o)
         o.wait_for_function("document.querySelector('#page').innerText.includes('board333@example.com')"); ok(True, 'outside recipients (0333): the owner adds a board member who has no account')
     ok(not [x for x in o.errors if 'rptn' in x], 'reports part A (0333): the new screens open without errors')
+    # ---------- 0322 «غير موجودة» HR part B ----------
+    for h22, s22 in (('#/lti', '#ltgt'), ('#/traincal', '#tct'), ('#/profwage', '#pwt'), ('#/govaffairs', '#gatt'), ('#/govviol', '#gvt'), ('#/hse', '#hst'),
+                     ('#/housingtix', '#htt'), ('#/housinginsp', '#page h1'), ('#/camptrans', '#page h1'), ('#/myhousing', '#page h1'), ('#/govreq', '#page h1')):
+        go(o, h22); o.wait_for_selector(s22)
+    go(o, '#/hse'); o.wait_for_selector('#hsn'); o.click('#hsn'); o.wait_for_selector('#dlg[open] input[name=activity]'); o.fill('#dlg input[name=activity]', 'اللحام 322'); modal_ok(o)
+    o.wait_for_selector('#hea'); ok('اللحام 322' in o.inner_text('#page'), 'risk assessment (0322): a new assessment opens its page')
+    ok(not [x for x in o.errors if 'hrnew_b' in x or 'hrnb' in x], 'HR part B (0322): the new screens open without errors')
 
     # ---------- every screen fits phones, tablets and desktops ----------
     # Every registered route at 5 widths: no sideways page scroll, and no element sticking out of the
@@ -3753,6 +3766,38 @@ with sync_playwright() as pw:
     if os.environ.get('SHOTS9'):
         for h9 in hs9:
             go(g9, h9); g9.wait_for_timeout(600); g9.screenshot(path=os.path.join(os.environ['SHOTS9'], 'd_' + re.sub(r'\W+', '_', h9)[:40] + '.png'), full_page=True)
+    # ===== 0324: the services team (reception without HR rights), mail and parcels, directives, minutes, the manager's office =====
+    for p9 in (g9, e9, m9): p9.reload(); p9.wait_for_selector('#nav', timeout=20000)
+    wf9(g9, "S.adm24 && S.adm24.cid === S.cid")
+    ok(all(inmenu(g9, h) for h in ['#/mail', '#/admset', '#/mgroffice', '#/directives', '#/agenda', '#/minutes']) and inmenu(e9, '#/agenda') and inmenu(e9, '#/minutes'), 'admin services (0324): the new screens are in the menu')
+    go(g9, '#/admset'); g9.wait_for_selector('[data-tm="%s"]' % ue9); g9.check('[data-tm="%s"]' % ue9); g9.wait_for_timeout(700)
+    g9.fill('#asf textarea[name=terms]', 'يلتزم الزائر بتعليمات السلامة ولا يصوّر داخل المنشأة ولا يفصح عما يطلع عليه.'); g9.fill('#asf input[name=place]', 'المبنى الرئيسي 324'); g9.click('#asf button.pri'); g9.wait_for_timeout(700)
+    ok(sql("select count(*) from public.adm_team where company_id = '%s' and user_id = '%s' and active" % (c9, ue9)) == '1' and sql("select visitor_place from public.adm_settings where company_id = '%s'" % c9) == 'المبنى الرئيسي 324', 'admin services (0324): the owner names the reception employee and saves the visitor rules')
+    e9.reload(); e9.wait_for_selector('#nav', timeout=20000); wf9(e9, "S.adm24 && S.adm24.team === true")
+    go(e9, '#/mail'); e9.wait_for_selector('#mln'); e9.click('#mln'); e9.wait_for_selector('#dlg select[name=r]'); e9.select_option('#dlg select[name=r]', mm9); e9.fill('#dlg input[name=f]', 'متجر 324'); modal_ok(e9)
+    ok(sql("select count(*) from public.mail_items where company_id = '%s' and recipient_emp = '%s' and status = 'waiting' and no like 'ML-%%'" % (c9, mm9)) == '1', 'mail (0324): reception registers a parcel for the manager')
+    go(e9, '#/visitors'); e9.wait_for_selector('#vsn'); e9.click('#vsn'); e9.wait_for_selector('#dlg input[name=n]'); e9.fill('#dlg input[name=n]', 'زائر الدعوة 324'); e9.fill('#dlg input[name=p]', '0500000324'); modal_ok(e9)
+    e9.wait_for_selector('[data-vv]'); e9.locator('[data-vv]').first.click(); e9.wait_for_selector('#dlg[open] #vqr svg')
+    ok('324' in e9.inner_text('#dlg #vmsg') or 'المبنى الرئيسي 324' in e9.input_value('#dlg #vmsg'), 'visitors (0324): the invitation has the place, the pass code and its QR code'); e9.keyboard.press('Escape')
+    go(g9, '#/directives'); g9.wait_for_selector('#dnw'); g9.click('#dnw'); g9.wait_for_selector('#dlg select[name=d]'); g9.select_option('#dlg select[name=d]', d9); g9.fill('#dlg input[name=s]', 'تقرير التشغيل 324'); modal_ok(g9)
+    ok(sql("select count(*) from public.exec_directives where company_id = '%s' and to_dept = '%s' and no like 'DIR-%%'" % (c9, d9)) == '1', 'directives (0324): the owner directs a department from the screen')
+    go(m9, '#/directives'); wf9(m9, "document.querySelector('#dl') && document.querySelector('#dl').innerText.includes('تقرير التشغيل 324')"); ok(True, 'directives (0324): the head of the department sees it')
+    # the employee writes the minutes as secretary, the chair (his manager) approves them: whoever wrote the minutes never approves them (0324 review)
+    go(e9, '#/minutes'); e9.wait_for_selector('#mtn'); e9.click('#mtn'); e9.wait_for_selector('#dlg input[name=t]'); e9.fill('#dlg input[name=t]', 'اجتماع التشغيل 324'); e9.select_option('#dlg select[name=c]', mm9)
+    e9.fill('#dlg textarea[name=b]', 'نوقشت خطة الصيانة.'); e9.fill('#dlg [data-at]', 'إعداد خطة الصيانة'); e9.select_option('#dlg [data-ao]', me9); e9.fill('#dlg [data-ad]', str(ksa_today() + datetime.timedelta(days=5))); modal_ok(e9)
+    wf9(e9, "location.hash.startsWith('#/minutes?id=') && document.querySelector('#page').innerText.includes('اجتماع التشغيل 324')"); ok(e9.locator('#mtf').count() == 0, 'minutes (0324): the writer has no approve button')
+    mn9 = sql("select id from public.mtg_minutes where company_id = '%s' and title = 'اجتماع التشغيل 324'" % c9); go(m9, '#/minutes?id=' + mn9)
+    wf9(m9, "!!document.querySelector('#mtf')"); m9.click('#mtf'); wf9(m9, "document.querySelector('#page').innerText.includes('MOM-')")
+    ok(sql("select count(*) from public.mtg_actions a join public.mtg_minutes m on m.id = a.minute_id where m.company_id = '%s' and m.status = 'final' and a.owner_emp = '%s'" % (c9, me9)) == '1', 'minutes (0324): written and approved by the chair, the action reaches its owner')
+    hs24 = ['#/mail', '#/minutes', '#/directives', '#/agenda', '#/mgroffice', '#/admset', '#/visitors']
+    for p9, hs in ((g9, hs24), (e9, ['#/mail', '#/minutes', '#/agenda', '#/visitors']), (m9, ['#/agenda', '#/directives', '#/minutes'])):
+        p9.set_viewport_size({'width': 390, 'height': 844}); bad24 = []
+        for h9 in hs:
+            go(p9, h9); p9.wait_for_timeout(500)
+            if not p9.evaluate("document.documentElement.scrollWidth <= innerWidth + 2") or p9.locator('#page .err').count(): bad24.append(h9)
+        ok(not bad24, 'admin services (0324): %d screens open and fit a phone %s' % (len(hs), bad24))
+        p9.set_viewport_size({'width': 1280, 'height': 900})
+    ok(not g9.errors and not e9.errors and not m9.errors, 'admin services (0324): no page errors ' + '; '.join(g9.errors + e9.errors + m9.errors)[:600])
     for p9 in (g9, e9, m9): p9.context.close()
     # ===== 0330: administrative services group B — ride requests and the schedule, buildings, letter QR check, referrals =====
     def wf30(p, js): p.wait_for_function('() => { try { return (' + js + ') } catch (e) { return false } }')
@@ -3861,6 +3906,30 @@ with sync_playwright() as pw:
     # print template preview and the ODS export button
     go(g10, '#/salesset?t=tpl&k=quote'); g10.wait_for_selector('#s9pp .iv'); g10.select_option('#s9p select[name=lang]', 'en'); g10.click('#s9pv'); ok(g10.locator('#s9pp .iv[dir=ltr]').count() == 1, 'templates (0310): an English-only quote preview')
     go(g10, '#/orders/' + o10); g10.wait_for_selector('#sxp'); g10.click('#sxp'); g10.wait_for_selector('#dlg [data-xf=ods]'); ok(True, 'export (0310): ODS beside Excel, CSV, Word, PDF'); g10.keyboard.press('Escape')
+    # ===== 0323: sales «غير موجودة» group A — the screens open, the discount rule set from its screen, a quote above it waits, the owner approves =====
+    hs23 = ['#/backorders', '#/priceappr', '#/priceappr?t=rules', '#/priceappr?t=log', '#/custgroups', '#/crmrules', '#/salesmail', '#/itemopts', '#/itemopts/' + it10, '#/statement/' + cc10]
+    ok(all(inmenu(g10, h) for h in ['#/backorders', '#/priceappr', '#/custgroups', '#/crmrules', '#/salesmail', '#/itemopts']) and inmenu(k10, '#/backorders'), 'sales (0323): the new screens are in the menu')
+    bad23 = []
+    for h23 in hs23:
+        go(g10, h23); g10.wait_for_timeout(500); g10.wait_for_selector('#page h1', timeout=15000)
+        if g10.locator('#page .err').count(): bad23.append(h23)
+    ok(not bad23, 'sales (0323): the screens open %s' % bad23)
+    go(g10, '#/priceappr?t=rules'); g10.wait_for_selector('#s7vpr'); g10.fill('#s7vpr input[name=disc_limit]', '10'); g10.click('#s7vpr button.pri'); g10.wait_for_timeout(700)
+    ok(sql("select disc_limit from public.sales_price_rules where company_id = '%s'" % c10) == '10.00', 'price rules (0323): the discount limit is saved from its screen')
+    go(k10, '#/quotes/new'); k10.wait_for_selector('#sf'); k10.select_option('#sf select[name=party]', cc10); k10.select_option('#lb [data-f=item]', it10); k10.fill('#lb [data-f=price]', '100'); k10.fill('#lb [data-f=disc]', '25')
+    wf10(k10, "document.querySelector('#spw').innerText.includes('خصم فوق الحد')"); k10.click('#ss'); wf10(k10, "/#\\/quotes\\/[0-9a-f-]{36}$/.test(location.hash)")
+    q23 = k10.evaluate("location.hash.split('/')[2]"); ok(sql("select price_appr from public.sales_orders where id = '%s'" % q23) == 'pending', 'price rules (0323): the form warned and the quote waits for approval')
+    go(g10, '#/priceappr'); g10.wait_for_selector('[data-pa]'); g10.click('[data-pa]'); modal_ok(g10); g10.wait_for_timeout(700)
+    ok(sql("select price_appr from public.sales_orders where id = '%s'" % q23) == 'approved', 'price rules (0323): the owner approves from the inbox')
+    go(g10, '#/itemopts/' + it10); g10.wait_for_selector('#s7vob'); g10.fill('#s7vob [data-g]', 'اللون'); g10.fill('#s7vob [data-n]', 'أسود'); g10.fill('#s7vob [data-a]', '15'); g10.click('#s7vos'); g10.wait_for_timeout(700)
+    ok(sql("select count(*) from public.item_options where item_id = '%s' and active and price_add = 15" % it10) == '1', 'configurator (0323): an option saved from its screen')
+    go(g10, '#/statement/' + cc10); g10.wait_for_selector('#snfile'); g10.click('#snfc'); g10.wait_for_selector('#snpcn'); g10.click('#snpcn'); g10.wait_for_selector('#dlg input[name=name]'); g10.fill('#dlg input[name=name]', 'مسؤول المشتريات 323'); g10.check('#dlg input[name=gets_quotes]'); modal_ok(g10); g10.wait_for_timeout(700)
+    ok(sql("select count(*) from public.party_contacts where party_id = '%s' and gets_quotes" % cc10) == '1', 'contacts (0323): added from the customer file')
+    g10.set_viewport_size({'width': 390, 'height': 844}); bad23 = []
+    for h23 in hs23:
+        go(g10, h23); g10.wait_for_timeout(500)
+        if not g10.evaluate("document.documentElement.scrollWidth <= innerWidth + 2"): bad23.append(h23)
+    g10.set_viewport_size({'width': 1280, 'height': 900}); ok(not bad23, 'sales (0323): the screens fit a phone %s' % bad23)
     ok(not g10.errors and not k10.errors, 'sales (0310): no page errors ' + '; '.join(g10.errors + k10.errors)[:600])
     hs10 = ['#/salesset', '#/salesset?t=till', '#/salesset?t=shop', '#/salesset?t=tpl', '#/salesset?t=pipes', '#/creditlog', '#/blankets', '#/blankets/' + bl10, '#/salesgoals', '#/branchsales', '#/margins', '#/margins?t=item', '#/leadforms', '#/custassets', '#/fieldmap', '#/orders', '#/quotes', '#/orders/' + o10, '#/orders/new', '#/crm', '#/tickets', '#/pos']
     for p10, hs in ((g10, hs10), (k10, ['#/orders', '#/orders/new', '#/blankets', '#/crm', '#/tickets', '#/pos', '#/salesgoals', '#/custassets', '#/fieldmap'])):

@@ -316,7 +316,7 @@ VIEWS['#/idp'] = async (page, arg, q) => {
     yf();
     bindRows($('#itt', page), x.trainings || [], async tr0 => { const att = await hxGet('training_attendees', { training_id: 'eq.' + tr0.id, select: 'employee_id,status' }), ev = await hxGet('training_evals', { training_id: 'eq.' + tr0.id }), evm = Object.fromEntries(ev.map(v => [v.employee_id, v]));
       const d = modal(tr0.title, `<p class="muted small">${esc(tr('درجات الاختبار القبلي والبعدي، وأثر التدريب على أداء الموظف بعد عودته (يقدّره مديره أو الموارد البشرية).'))}</p>
-        <div class="tw"><table><thead><tr><th>${esc(tr('الموظف'))}</th><th>${esc(tr('قبلي'))}</th><th>${esc(tr('بعدي'))}</th><th>${esc(tr('الأثر (1-5)'))}</th><th></th></tr></thead><tbody>${att.filter(a => a.status !== 'no_show').map(a => { const v = evm[a.employee_id] || {};
+        <div class="tw"><table><thead><tr><th>${esc(tr('الموظف'))}</th><th>${esc(tr('قبلي'))}</th><th>${esc(tr('بعدي'))}</th><th>${esc(tr('الأثر (1-5)'))}</th><th></th></tr></thead><tbody>${att.filter(a => a.status !== 'no_show' && a.status !== 'withdrawn').map(a => { const v = evm[a.employee_id] || {};
           return `<tr><td>${hxEmp(em[a.employee_id])}</td><td><input data-pre="${esc(a.employee_id)}" type="number" min="0" max="100" style="width:70px" value="${esc(v.pre_score == null ? '' : v.pre_score)}"></td><td><input data-post="${esc(a.employee_id)}" type="number" min="0" max="100" style="width:70px" value="${esc(v.post_score == null ? '' : v.post_score)}"></td>
             <td><select data-imp="${esc(a.employee_id)}"><option value="">—</option>${[1, 2, 3, 4, 5].map(k => opt(k, k, v.impact)).join('')}</select></td><td><button type="button" class="btn sm" data-sv="${esc(a.employee_id)}">${esc(tr('حفظ'))}</button></td></tr>`; }).join('')}</tbody></table></div>`, { ok: 'إغلاق' });
       d.querySelectorAll('[data-sv]').forEach(b => b.onclick = () => busy(b, async () => { const e = b.dataset.sv, g = k => d.querySelector(`[data-${k}="${e}"]`).value;
@@ -399,7 +399,8 @@ function hxOfferBox(o, cands, pos, grades, cand) {
     ${field('نوع العقد', `<select name="contract_type">${opt('fixed', tr('محدد المدة'), v.contract_type)}${opt('indefinite', tr('غير محدد المدة'), v.contract_type)}</select>`)}${field('مدة العقد (أشهر)', inp('contract_months', v.contract_months || '', 'type="number" min="1" max="120"'))}
     ${field('ينتهي العرض في', hxDate('expires_on', v.expires_on, 1))}${field('المزايا', '<textarea name="benefits" rows="2" maxlength="1000">' + esc(v.benefits || '') + '</textarea>', 'wide')}
     <p class="muted small wide">${esc(tr('تُنص فترة التجربة صراحة في العقد، ولا يزيد مجموعها في جميع الأحوال على 180 يوما (م53).'))}</p></div>`,
-  { onOk: async f => { const id = await db.rpc('offer_save', { p_company: S.cid, p_id: o ? o.id : null, p: Object.assign({}, f, { candidate_id: o ? o.candidate_id : f.candidate_id }) }); location.hash = '#/offers/' + id; route(); } });
+  { onOk: async f => { const id = await db.rpc('offer_save', { p_company: S.cid, p_id: o ? o.id : null, p: Object.assign({}, f, { candidate_id: o ? o.candidate_id : f.candidate_id }) }); location.hash = '#/offers/' + id; route();
+    if (typeof profWageWarn === 'function') profWageWarn(f.job_title, f.basic, f.housing, (+f.basic || 0) + (+f.housing || 0) + (+f.transport || 0) + (+f.other_allow || 0), null); } });
 }
 
 /* ======================= a candidate: checks before hiring, tests, booking link, former employee, talent pool ======================= */

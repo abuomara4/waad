@@ -3,7 +3,9 @@
    form with a team and a due time), stationery requests issued from stock, physical security incidents, circulars, and the menu group
    «الخدمات الإدارية». Rooms, visitors, documents and vehicles stay in their own files with their additions. ===== */
 
-const admDesk = () => has('owner', 'admin', 'hr') || can('hr_cdocs');
+// 0324: the administrative-services team named by the owner (reception, office staff) is the desk too, with no HR right; its flags come with the bell (adm24_bell)
+const adm24 = () => S.adm24 && S.adm24.cid === S.cid ? S.adm24 : {};
+const admDesk = () => has('owner', 'admin', 'hr') || can('hr_cdocs') || !!adm24().team;
 const CORR_CONF = { normal: 'عادي', confidential: 'سري', secret: 'سري جدا' };
 const CORR_ST = { draft: ['مسودة', 'wait'], open: ['مفتوحة', 'info'], issued: ['صادر', 'ok'], closed: ['منتهية', ''], void: ['ملغاة', 'bad'] };
 const SEC_K = { theft: 'سرقة', trespass: 'تعدٍّ أو دخول غير مصرح', damage: 'إتلاف', fire: 'حريق', lost: 'مفقودات', violence: 'مشاجرة أو عنف', other: 'أخرى' };
@@ -12,21 +14,43 @@ const SVJ_ST = { open: ['جديد', 'wait'], doing: ['قيد التنفيذ', 'i
 const admB = (m, s) => { const x = m[s] || [s, '']; return `<span class="badge ${x[1]}">${esc(tr(x[0]))}</span>`; };
 
 // the menu group (core.js navItems calls it): the desk sees the office tools; every employee gets the requests he makes
-function admNavEmp(it) { if (S.emp) it.push({ h: '#/myservices', t: 'خدماتي الإدارية' });   // 0330: my seat, rides, fines, letters passed to me
+function admNavEmp(it) { const a = adm24(); if (S.emp) it.push({ h: '#/myservices', t: 'خدماتي الإدارية' });   // 0330: my seat, rides, fines, letters passed to me
   if (!admDesk()) it.push({ h: '#/svcjobs', t: 'طلبات الخدمات الإدارية' }, { h: '#/secinc', t: 'بلاغ أمني' }, { h: '#/circulars', t: 'التعاميم' }); if (!can('stock')) it.push({ h: '#/supplyreq', t: 'طلب قرطاسية وضيافة' });
+  // 0324: my mail at reception, a meeting with a manager, my meeting actions, directives to me
+  if (!admDesk() && a.mail) it.push({ h: '#/mail', t: 'بريدي في الاستقبال', pill: a.mail });
+  if (!(a.office || a.assist)) it.push({ h: '#/agenda', t: 'طلب موعد مع مدير', pill: a.appt_req || undefined }, { h: '#/minutes', t: 'محاضر الاجتماعات', pill: (a.acts || 0) + (a.drafts || 0) || undefined });
+  if (a.dirs && !(a.office || a.assist)) it.push({ h: '#/directives', t: 'التوجيهات الموجهة إليّ', pill: a.dirs });
   if (typeof admrNavEmp === 'function') admrNavEmp(it); }   // 0336: exit passes, suggestion box, a head's announcement, the gate for guards
 // «زائدة» 2026-12-22: rooms, visitors, the company's papers and its fleet are office services, not settings: one group for everyone who runs them
 function admNav(it) {
   // the fleet stays one place with the company's papers (0119, «مستندات المنشأة والسيارات»), now in this group instead of the settings
   const docs = { h: '#/companydocs', t: 'مستندات المنشأة والسيارات' };
-  if (!admDesk()) { if (has('finance')) { it.push({ g: 'الخدمات الإدارية' }, docs, { h: '#/fleet', t: 'الحركة والنقل' }, { h: '#/premises', t: 'المباني والمرافق' }, { h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }); if (typeof admrNav === 'function') admrNav(it); } return; }
+  if (!admDesk()) { if (has('finance')) { it.push({ g: 'الخدمات الإدارية' }, docs, { h: '#/fleet', t: 'الحركة والنقل' }, { h: '#/premises', t: 'المباني والمرافق' }, { h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' }); if (typeof admrNav === 'function') admrNav(it); } admNavOffice(it); return; }
   it.push({ g: 'الخدمات الإدارية' }, { h: '#/corr', t: 'المراسلات الصادرة والواردة' }, { h: '#/svcjobs', t: 'طلبات الخدمات الإدارية' }, { h: '#/circulars', t: 'التعاميم' }, { h: '#/rooms', t: 'حجز القاعات' }, { h: '#/visitors', t: 'سجل الزوار' },
-    docs, { h: '#/fleet', t: 'الحركة والنقل' }, { h: '#/premises', t: 'المباني والمرافق' }, { h: '#/secinc', t: 'بلاغات الأمن' });   // 0330: fleet trips, fines, accidents; buildings, seats, utility bills
+    docs, { h: '#/fleet', t: 'الحركة والنقل' }, { h: '#/premises', t: 'المباني والمرافق' }, { h: '#/secinc', t: 'بلاغات الأمن' }, { h: '#/mail', t: 'البريد والطرود' });   // 0330: fleet trips, fines, accidents; buildings, seats, utility bills; 0324: mail
   if (typeof admrNav === 'function') admrNav(it);   // 0336: the gate and security, the monthly fleet report
   if (can('stock')) it.push({ h: '#/supplyreq', t: 'طلبات القرطاسية والضيافة' });
+  if (has('owner', 'admin', 'hr')) it.push({ h: '#/admset', t: 'إعدادات الخدمات الإدارية' });
+  admNavOffice(it);
+}
+// 0324: the manager's office — top management and their assistants (the bell tells who assists whom)
+function admNavOffice(it) { const a = adm24(), office = a.office || has('owner', 'admin');
+  if (!(office || a.assist)) return;
+  it.push({ g: 'مكتب المدير' });
+  if (office) it.push({ h: '#/mgroffice', t: 'لوحة مكتب المدير' });
+  it.push({ h: '#/agenda', t: 'مواعيد المدير', pill: a.appt_req || undefined }, { h: '#/directives', t: 'التوجيهات التنفيذية', pill: (a.dirs || 0) + (a.to_close || 0) || undefined }, { h: '#/minutes', t: 'محاضر الاجتماعات', pill: (a.acts || 0) + (a.drafts || 0) || undefined });
 }
 // the bell: my visitors arrived, documents I renew, meetings I am invited to, service requests waiting for my team, vehicles without a valid licence
 async function admNotifs(add, safe) {
+  // 0324: the team / assistant / office flags for the menu, and what waits for me
+  const b = await safe(db.rpc('adm24_bell', { p_company: S.cid }));
+  if (b && typeof b === 'object') { const was = JSON.stringify(adm24()); S.adm24 = Object.assign({ cid: S.cid }, b); if (JSON.stringify(S.adm24) !== was && typeof drawNav === 'function' && $('#nav')) drawNav();
+    if (b.mail) add(b.mail + ' ' + tr('بريد أو طرد لك في الاستقبال'), '#/mail', { hot: 1 });
+    if (b.dirs) add(b.dirs + ' ' + tr('توجيهات موجهة إليك') + (b.dirs_late ? ' · ' + b.dirs_late + ' ' + tr('متأخرة') : ''), '#/directives', b.dirs_late ? { hot: 1 } : undefined);
+    if (b.to_close) add(b.to_close + ' ' + tr('توجيهات أُفيد بإنجازها تنتظر إغلاقك'), '#/directives?t=out');
+    if (b.appt_req) add(b.appt_req + ' ' + tr('طلبات مواعيد مع المدير تنتظر الرد'), '#/agenda', { hot: 1 });
+    if (b.acts) add(b.acts + ' ' + tr('تكليفات من محاضر الاجتماعات'), '#/minutes');
+    if (b.drafts) add(b.drafts + ' ' + tr('محاضر اجتماعات تنتظر اعتمادك'), '#/minutes'); }
   const [vi, cd, sq, fa] = await Promise.all([safe(db.rpc('my_visitors_in', { p_company: S.cid })), safe(db.rpc('cdoc_mine', { p_company: S.cid })),
     safe(db.rpc('svc_queue', { p_company: S.cid })), admDesk() ? safe(db.rpc('fleet_alerts', { p_company: S.cid })) : null]);
   (vi || []).forEach(v => add(tr('وصل زائرك') + ': ' + v.name + (v.org ? ' · ' + v.org : ''), '#/visitors', { hot: 1 }));

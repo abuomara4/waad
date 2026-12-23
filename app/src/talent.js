@@ -245,7 +245,7 @@ async function hireForm(c, o, deps) {
 }
 
 /* ===== training ===== */
-const TA_ST = { enrolled: ['مسجّل', 'info'], completed: ['أكمل', 'ok'], no_show: ['لم يحضر', 'bad'] };
+const TA_ST = { enrolled: ['مسجّل', 'info'], completed: ['أكمل', 'ok'], no_show: ['لم يحضر', 'bad'], withdrawn: ['انسحب', 'wait'] };
 VIEWS['#/training'] = async (page, arg) => {
   if (!(isHR() || hrCan('hr_train'))) { page.innerHTML = '<div class="note">هذه الصفحة للموارد البشرية.</div>'; return; }
   if (arg) return training(page, arg);
