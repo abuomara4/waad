@@ -3,7 +3,7 @@
    contacts of a customer, its group, its mail; quote lines with sections / optional lines / alternatives / configuration; revisions;
    the price-rule warnings and approval on quotes and orders; the quote's public page choices; the bell. */
 const SN_ROLES = { purchasing: 'المشتريات', finance: 'المالية', management: 'الإدارة', technical: 'فني', sales: 'المبيعات', other: 'أخرى' };
-const SN_ISS = { disc: 'خصم فوق الحد', cost: 'تحت التكلفة', margin: 'هامش أقل من الحد' };
+const SN_ISS = { disc: 'خصم فوق الحد', cost: 'تحت التكلفة', margin: 'هامش أقل من الحد', floor: 'تحت السعر الأدنى' };   // floor: 0341
 const snMgr = () => has('owner', 'admin', 'finance');
 async function snPeople() {
   const [ms, em] = await Promise.all([db.get('members', { company_id: 'eq.' + S.cid, select: 'user_id,employee_id,role' }).catch(() => []), employeesMap().catch(() => ({}))]);

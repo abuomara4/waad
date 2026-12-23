@@ -15466,6 +15466,24 @@ select public.post_journal(:'c9', current_date - 5, 'تطوير', 'manual', null
 select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
 select t.err($$select public.rd_capitalise('$$ || :'rd9' || $$', current_date)$$, 'غير مفعّلة', 'R&D (0309): moving costs to an asset is off until the company decides');
 select public.proj_settings_set(:'c9', '{"amber":5,"red":10,"rd_cap":true}');
+-- 0342: the six conditions of IAS 38 ¶57, evidenced and approved by someone else, before any capitalisation
+select t.err($$select public.rd_capitalise('$$ || :'rd9' || $$', current_date)$$, 'الفقرة 57', 'R&D (0342): no capitalisation before the IAS 38 ¶57 assessment is approved');
+select public.rd_cap_assess_save(:'rd9', '{"framework":"ifrs","criteria":{"a":{"ok":true,"note":"نموذج أولي يعمل في المختبر"},"b":{"ok":true,"note":"قرار المجلس بإكمال المنتج"},"c":{"ok":true,"note":"سيباع للعملاء الحاليين"},"d":{"ok":true,"note":"دراسة سوق بطلبات مؤكدة"},"e":{"ok":true,"note":"موازنة معتمدة وفريق كامل"},"f":{"ok":false,"note":""}}}');
+reset role; select set_config('request.jwt.claim.sub', :'a9', false); set role authenticated;
+select t.err($$select public.rd_cap_assess_approve('$$ || :'rd9' || $$')$$, 'الشروط الستة', 'R&D (0342): an assessment with a condition unmet (or without evidence) is not approved');
+reset role; select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+select public.rd_cap_assess_save(:'rd9', '{"framework":"ifrs_sme","criteria":{"a":{"ok":true,"note":"نموذج أولي يعمل في المختبر"},"b":{"ok":true,"note":"قرار المجلس بإكمال المنتج"},"c":{"ok":true,"note":"سيباع للعملاء الحاليين"},"d":{"ok":true,"note":"دراسة سوق بطلبات مؤكدة"},"e":{"ok":true,"note":"موازنة معتمدة وفريق كامل"},"f":{"ok":true,"note":"مركز تكلفة خاص بالمشروع"}}}');
+reset role; select set_config('request.jwt.claim.sub', :'a9', false); set role authenticated;
+select t.err($$select public.rd_cap_assess_approve('$$ || :'rd9' || $$')$$, '18.14', 'R&D (0342): under IFRS for SMEs research and development stays an expense');
+reset role; select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+select public.rd_cap_assess_save(:'rd9', '{"framework":"ifrs","criteria":{"a":{"ok":true,"note":"نموذج أولي يعمل في المختبر"},"b":{"ok":true,"note":"قرار المجلس بإكمال المنتج"},"c":{"ok":true,"note":"سيباع للعملاء الحاليين"},"d":{"ok":true,"note":"دراسة سوق بطلبات مؤكدة"},"e":{"ok":true,"note":"موازنة معتمدة وفريق كامل"},"f":{"ok":true,"note":"مركز تكلفة خاص بالمشروع"}}}');
+select t.err($$select public.rd_cap_assess_approve('$$ || :'rd9' || $$')$$, 'غير من حفظه', 'R&D (0342): whoever saved the assessment does not approve it');
+reset role; select set_config('request.jwt.claim.sub', :'x9', false); set role authenticated;
+select t.err($$select public.rd_cap_assess_save('$$ || :'rd9' || $$', '{}')$$, '42501|مصرح|موجود', 'R&D (0342): an outsider cannot write the assessment');
+select t.ok((select count(*) = 0 from public.rd_cap_assess), 'R&D (0342): nor read it');
+reset role; select set_config('request.jwt.claim.sub', :'a9', false); set role authenticated;
+select public.rd_cap_assess_approve(:'rd9');
+reset role; select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
 select public.rd_capitalise(:'rd9', current_date) as cap9 \gset
 reset role;
 select t.ok(t.gl(:'c9', '1780') = 2500 and t.ccexp(:'c9', :'rcc9') = 1000 and t.bal(:'c9'), 'R&D (0309): the development phase moves to the asset under development, the research stays an expense');
@@ -20211,8 +20229,8 @@ insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, jo
 -- webhooks: growing waits, the reason kept, the log, resend, a test message
 insert into public.webhook_endpoints(company_id, url, secret, events) values (:'c39', 'https://example.com/h0339', 'whsec_0339', array['invoice.posted']) returning id as wh39 \gset
 insert into public.webhook_deliveries(endpoint_id, company_id, event, payload) values (:'wh39', :'c39', 'invoice.posted', '{}') returning id as wd39 \gset
-select t.ok(public.wh_backoff(1) = interval '1 minute' and public.wh_backoff(3) = interval '30 minutes' and public.wh_backoff(9) = interval '6 hours' and public.wh_backoff(0) = interval '0',
-  'webhooks (0339): the wait grows 1 min, 5 min, 30 min, 2 h, 6 h');
+select t.ok(public.wh_backoff(1) = interval '1 minute' and public.wh_backoff(3) = interval '30 minutes' and public.wh_backoff(5) = interval '6 hours' and public.wh_backoff(6) = interval '12 hours'
+  and public.wh_backoff(9) = interval '24 hours' and public.wh_backoff(0) = interval '0', 'webhooks (0339+0340): one wait schedule 1 min, 5 min, 30 min, 2 h, 6 h, 12 h, 24 h');
 select t.ok(exists(select 1 from public.webhooks_due() where id = :wd39), 'webhooks (0339): a new delivery is due at once');
 select public.webhook_mark(:wd39, 503, false, null);
 select t.ok((select attempts = 1 and last_error = 'HTTP 503' and next_at between now() + interval '50 seconds' and now() + interval '70 seconds' from public.webhook_deliveries where id = :wd39)
@@ -20615,6 +20633,345 @@ select t.ok((select count(*) = 3 from public.f2_push_due() where user_id = :'e33
 select t.ok(not has_function_privilege('authenticated', 'public.f2_push_due()', 'execute') and not has_function_privilege('anon', 'public.push_test_me()', 'execute'), 'phone alert (0338): the list is the job''s only');
 select t.ok(not exists(select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('gov_member_act','gov_otp_needed','wb_exclusion_judge','wb_submit_gate','f2_patch')
   and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 'grants (0338): the inner steps are closed');
+-- ===== 0342: one HR reference, Rasheed's sums in the database, IFRS Taxonomy suggestions =====
+reset role; select set_config('request.jwt.claim.sub', '', false); select set_config('request.jwt.claims', '', false);
+insert into auth.users(id, email) values ('00000000-0000-0000-0342-000000000001', 'o342@test'), ('00000000-0000-0000-0342-000000000002', 'x342@test');
+\set o342 '00000000-0000-0000-0342-000000000001'
+\set x342 '00000000-0000-0000-0342-000000000002'
+select set_config('request.jwt.claim.sub', :'o342', false); set role authenticated;
+select public.create_company('منشأة اختبار 0342') as c342 \gset
+reset role;
+update public.company_subscriptions set status = 'active', modules = array['hr','finance','sales','purch','stock','proj'] where company_id = :'c342';   -- approved by the platform, with the books (the test platform's default is HR only)
+-- staying all year (one Saudi), one who left on 30 June, one who joined on 1 July: three on staff at every sample, one leaver
+insert into public.employees(company_id, emp_no, full_name, is_saudi, job_title, hire_date, end_date, basic, housing, transport) values
+  (:'c342', 'K1', 'موظف سعودي 342', true, 'محاسب', '2020-01-01', null, 9000, 0, 0), (:'c342', 'K2', 'موظف غادر 342', false, 'فني', '2020-01-01', '2025-06-30', 5000, 0, 0),
+  (:'c342', 'K3', 'موظف التحق 342', false, 'فني', '2025-07-01', null, 5000, 0, 0), (:'c342', 'K4', 'موظف رابع 342', false, 'سائق', '2020-01-01', null, 4000, 0, 0);
+select set_config('request.jwt.claim.sub', :'o342', false); set role authenticated;
+select public.hr_kpi_ref(:'c342', '2025-01-01', '2025-12-31') as hk342 \gset
+select t.ok((:'hk342'::jsonb->>'headcount')::int = 3 and (:'hk342'::jsonb->>'headcount_start')::int = 3 and (:'hk342'::jsonb->>'avg_headcount')::numeric = 3
+  and (:'hk342'::jsonb->>'samples')::int = 13 and (:'hk342'::jsonb->>'leavers')::int = 1 and (:'hk342'::jsonb->>'joiners')::int = 1
+  and (:'hk342'::jsonb->>'turnover')::numeric = 33.3 and (:'hk342'::jsonb->>'saudi')::int = 1, 'HR reference (0342): headcount on the last day, turnover = leavers ÷ average of month-end headcounts');
+select t.ok((public.hr_kpi_ref(:'c342', null, '2025-12-31')->>'from') = '2025-01-01', 'HR reference (0342): with no start it is the twelve months to the end');
+select t.err($$select public.hr_kpi_ref('$$ || :'c342' || $$', '2020-01-01', '2025-12-31')$$, 'ثلاث سنوات', 'HR reference (0342): a period of three years at most');
+reset role;
+-- the XBRL suggestion on the 0309 company (its books are on)
+select set_config('request.jwt.claim.sub', :'o9', false); set role authenticated;
+select public.fs_xbrl_suggest(:'c9') as xs342 \gset
+select t.ok(:xs342 >= 30 and (select xbrl = 'Revenue' from public.fs_lines where company_id = :'c9' and code = 'REVENUE')
+  and (select xbrl is null from public.fs_lines where company_id = :'c9' and code = 'AP'), 'XBRL (0342): IFRS Taxonomy elements suggested for the default lines, the ambiguous ones left to the company');
+select public.fs_line_save(:'c9', '{"code":"REVENUE","name":"الإيرادات","section":"rev","xbrl":"RevenueFromContractsWithCustomers"}');
+select t.ok(public.fs_xbrl_suggest(:'c9') = 0 and (select xbrl = 'RevenueFromContractsWithCustomers' from public.fs_lines where company_id = :'c9' and code = 'REVENUE'), 'XBRL (0342): a suggestion never overwrites the company''s own element');
+reset role;
+select set_config('request.jwt.claim.sub', :'x342', false); set role authenticated;
+select t.err($$select public.hr_kpi_ref('$$ || :'c342' || $$', null, null)$$, '42501|مصرح', 'HR reference (0342): an outsider reads nothing');
+select t.err($$select public.fs_xbrl_suggest('$$ || :'c9' || $$')$$, '42501|مصرح|صلاحية|باقة', 'XBRL (0342): an outsider changes nothing');
+select t.err($$select public.ask_money_sum('$$ || :'cid' || $$', 'sales', current_date - 30, current_date, null, null)$$, '42501|مصرح', 'Rasheed (0342): an outsider gets no sales figure');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select public.ask_money_sum(:'cid', 'sales', current_date - 3650, current_date, null, null) as am342 \gset
+reset role;
+select t.ok((:'am342'::jsonb->>'v')::numeric = (select coalesce(sum(subtotal), 0) from public.sales_invoices where company_id = :'cid' and status = 'posted' and date between current_date - 3650 and current_date)
+  and (:'am342'::jsonb->>'n')::int = (select count(*) from public.sales_invoices where company_id = :'cid' and status = 'posted' and date between current_date - 3650 and current_date)
+  and (:'am342'::jsonb->>'net')::numeric = (:'am342'::jsonb->>'v')::numeric - (:'am342'::jsonb->>'returns')::numeric
+  and (:'am342'::jsonb->>'returns')::numeric = (select coalesce(sum(c.subtotal), 0) from public.credit_notes c where c.company_id = :'cid' and c.kind = 'sales' and c.date between current_date - 3650 and current_date),
+  'Rasheed (0342): sales summed in the database before VAT, every invoice counted, the returns taken off for the net');
+select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
+select t.err($$select public.ask_money_sum('$$ || :'cid' || $$', 'sales', current_date - 30, current_date, null, null)$$, '42501|مصرح', 'Rasheed (0342): an employee without sales gets no figure');
+reset role;
+select t.ok(not has_function_privilege('authenticated', 'public.rd_cap_ok(jsonb)', 'execute') and not has_function_privilege('anon', 'public.hr_kpi_ref(uuid,date,date)', 'execute'), 'grants (0342): the inner step is closed, nothing for anon');
+
+-- ===== 0340: IT manager role, owner-only switches, no card payment under a paper contract, webhook retries, device data freshness (chunk f4) =====
+reset role; select set_config('request.jwt.claim.sub', '', false); select set_config('request.jwt.claims', '', false);
+insert into auth.users(id, email) select ('00000000-0000-0000-0340-0000000000' || lpad(g::text, 2, '0'))::uuid, 's340-' || g || '@test' from generate_series(1, 6) g;
+\set o340 '00000000-0000-0000-0340-000000000001'
+\set a340 '00000000-0000-0000-0340-000000000002'
+\set i340 '00000000-0000-0000-0340-000000000003'
+\set h340 '00000000-0000-0000-0340-000000000004'
+\set f340 '00000000-0000-0000-0340-000000000005'
+\set e340 '00000000-0000-0000-0340-000000000006'
+select set_config('request.jwt.claim.sub', :'o340', false); set role authenticated;
+select public.create_company('منشأة اختبار 0340') as c340 \gset
+reset role;
+insert into public.members(company_id, user_id, role) values (:'c340', :'a340', 'admin'), (:'c340', :'i340', 'itadmin'), (:'c340', :'h340', 'hr'), (:'c340', :'f340', 'finance'), (:'c340', :'e340', 'employee');
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, housing, transport) values (:'c340', 'T340', 'موظف اختبار 340', '2024-01-01', 7000, 0, 0);
+select set_config('request.jwt.claim.sub', :'i340', false); set role authenticated;
+select t.ok(public.can_invite(:'c340', 'employee') and public.can_invite(:'c340', 'manager') and not public.can_invite(:'c340', 'finance') and not public.can_invite(:'c340', 'hr')
+  and not public.can_invite(:'c340', 'admin') and not public.can_invite(:'c340', 'itadmin'), 'IT manager (0340): invites employees and department managers only');
+select t.ok(public.invite_member(:'c340', 'new340@test.sa', 'employee') is not null, 'IT manager (0340): invites an employee');
+select t.err($$select public.invite_member('$$ || :'c340' || $$', 'x340@test.sa', 'accountant')$$, '42501|مصرح', 'IT manager (0340): cannot invite an accountant');
+select public.set_member_access(:'c340', :'e340', array['employee','manager']);
+select t.ok((select role = 'manager' from public.members where company_id = :'c340' and user_id = :'e340'), 'IT manager (0340): makes an employee a department manager');
+select t.err($$select public.set_member_access('$$ || :'c340' || $$', '$$ || :'e340' || $$', array['employee','accountant'])$$, '42501|مصرح', 'IT manager (0340): cannot grant a finance job');
+select t.err($$select public.set_member_access('$$ || :'c340' || $$', '$$ || :'f340' || $$', array['employee'])$$, '42501|مدير التقنية', 'IT manager (0340): cannot touch the finance manager');
+select t.err($$select public.set_member_access('$$ || :'c340' || $$', '$$ || :'h340' || $$', array['employee'])$$, '42501|يعدّلها المالك', 'IT manager (0340): cannot touch HR');
+select t.ok((select count(*) = 6 from public.member_access(:'c340')) and (select count(*) = 6 from public.members where company_id = :'c340')
+  and (select count(*) >= 1 from public.invites where company_id = :'c340') and (select count(*) = 6 from public.members_activity(:'c340')),
+  'IT manager (0340): sees the users, their access, invitations and last sign-in');
+select t.ok((select count(*) = 0 from public.employees where company_id = :'c340') and not public.has_role(:'c340', array['hr','finance','admin'])
+  and not public.fin_can(:'c340', 'payroll'), 'IT manager (0340): sees no employee record, no pay, no finance');
+select t.ok(:'c340'::uuid in (select public.it_cos()), 'IT manager (0340): runs the IT department');
+select public.idle_policy_set(:'c340', 30);
+select t.ok((select idle_minutes = 30 from public.companies where id = :'c340'), 'IT manager (0340): sets the idle sign-out');
+reset role;
+select set_config('request.jwt.claim.sub', :'h340', false); set role authenticated;
+select t.err($$select public.set_member_access('$$ || :'c340' || $$', '$$ || :'i340' || $$', array['employee'])$$, '42501|يعدّلها المالك', 'IT manager (0340): HR cannot change the IT manager');
+select t.ok(not public.can_invite(:'c340', 'itadmin'), 'IT manager (0340): HR cannot appoint one');
+reset role;
+select set_config('request.jwt.claim.sub', :'a340', false); set role authenticated;
+select t.ok(public.can_invite(:'c340', 'itadmin'), 'IT manager (0340): the system admin may appoint one');
+reset role;
+-- compulsory two-step verification: the admin (or IT manager) may switch it on, only the owner switches it off
+insert into auth.mfa_factors(user_id, factor_type, status) values (:'a340', 'totp', 'verified'), (:'o340', 'totp', 'verified'), (:'i340', 'totp', 'verified');
+select set_config('request.jwt.claims', '{"aal":"aal2"}', false);
+select set_config('request.jwt.claim.sub', :'a340', false); set role authenticated;
+select public.mfa_policy_set(:'c340', true);
+select t.err($$select public.mfa_policy_set('$$ || :'c340' || $$', false)$$, '42501|للمالك فقط', 'two-step (0340): the system admin cannot switch the requirement off');
+select t.err($$update public.companies set mfa_required = false where id = '$$ || :'c340' || $$'$$, '42501|للمالك فقط', 'two-step (0340): nor by writing the company row directly');
+reset role;
+select set_config('request.jwt.claim.sub', :'i340', false); set role authenticated;
+select t.err($$select public.mfa_policy_set('$$ || :'c340' || $$', false)$$, '42501|للمالك فقط', 'two-step (0340): nor the IT manager');
+select t.err($$select public.member_mfa_reset('$$ || :'c340' || $$', '$$ || :'a340' || $$')$$, '42501|المالك أو مدير النظام', 'two-step (0340): the IT manager does not reset a system admin');
+reset role;
+select set_config('request.jwt.claim.sub', :'o340', false); set role authenticated;
+select public.mfa_policy_set(:'c340', false);
+select t.ok((select not mfa_required from public.companies where id = :'c340'), 'two-step (0340): the owner switches it off');
+reset role;
+-- an API key that writes: the owner's decision (still with the authenticator code: the three have one)
+insert into public.api_keys(company_id, name, prefix, key_hash, scopes) values (:'c340', 'k340', 'waad_k340', md5('k340'), array['hr']) returning id as k340 \gset
+select set_config('request.jwt.claim.sub', :'a340', false); set role authenticated;
+select t.err($$select public.api_key_write_set('$$ || :'k340' || $$', true)$$, '42501|للمالك فقط', 'API keys (0340): the system admin cannot give a key write access');
+reset role;
+select set_config('request.jwt.claim.sub', :'o340', false); set role authenticated;
+select public.api_key_write_set(:'k340', true);
+reset role;
+select set_config('request.jwt.claim.sub', :'a340', false); set role authenticated;
+select public.api_key_write_set(:'k340', false);
+reset role;
+select t.ok((select not can_write from public.api_keys where id = :'k340'), 'API keys (0340): the owner gives write access, the admin may take it away');
+-- card payment and a paper contract in force
+insert into public.platform_contracts(company_id, contract_no, starts_on, ends_on) values (:'c340', 'K-340', current_date - 10, current_date + 300);
+select set_config('request.jwt.claim.sub', :'o340', false); set role authenticated;
+select t.ok((public.card_plans(:'c340')->>'contract')::boolean and not (public.card_plans(:'c340')->>'on')::boolean, 'card payment (0340): hidden while a paper contract is in force');
+select t.err($$select public.card_pay_start('$$ || :'c340' || $$', gen_random_uuid(), false)$$, 'عقد اشتراك ورقي', 'card payment (0340): refused by the server too');
+reset role;
+update public.platform_contracts set starts_on = current_date - 400, ends_on = current_date - 1 where company_id = :'c340';
+select set_config('request.jwt.claim.sub', :'o340', false); set role authenticated;
+select t.ok(not (public.card_plans(:'c340')->>'contract')::boolean, 'card payment (0340): offered again once the contract has ended');
+-- webhooks: secret without gen_random_bytes, retries with growing waits, given up after 8, sent again on demand
+select public.webhook_save(:'c340', 'https://example.com/hook340', array['employee.created'], null) as wh340 \gset
+reset role;
+select t.ok(length(:'wh340'::jsonb->>'secret') = 64 and public.webhook_max_tries() = 8
+  and not exists(select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname in ('webhook_backoff') or (proname in ('webhook_log','webhook_retry','webhook_mark','webhook_redeliver') and pronamespace = 'public'::regnamespace and pronargs = 1)),
+  'webhooks (0340): a 64-character secret, 8 tries, one wait function and no second overload of 0339''s functions');
+insert into public.webhook_deliveries(endpoint_id, company_id, event, payload) values ((:'wh340'::jsonb->>'id')::uuid, :'c340', 'employee.created', '{}') returning id as d340 \gset
+select t.ok(exists(select 1 from public.webhooks_due() where id = :d340), 'webhooks (0340): a new event is due at once');
+select public.webhook_mark(:d340, 500, false);
+select t.ok(not exists(select 1 from public.webhooks_due() where id = :d340) and (select attempts = 1 and next_at > now() and dead_at is null from public.webhook_deliveries where id = :d340),
+  'webhooks (0340): a failed try waits before the next');
+update public.webhook_deliveries set attempts = 7, next_at = now() - interval '1 minute' where id = :d340;
+select public.webhook_mark(:d340, 0, false);
+select t.ok((select dead_at is not null from public.webhook_deliveries where id = :d340) and not exists(select 1 from public.webhooks_due() where id = :d340), 'webhooks (0340): given up after the 8th try, kept');
+select set_config('request.jwt.claim.sub', :'o340', false); set role authenticated;
+select t.ok((select (x->0->>'dead') = '1' from public.webhook_list(:'c340') x) and (select x->>'state' = 'failed' and x->>'error' = 'no answer' and x->>'next_at' is null from jsonb_array_elements(public.webhook_log(:'c340', (:'wh340'::jsonb->>'id')::uuid)) x)
+  and public.webhook_retry(:'c340', (:'wh340'::jsonb->>'id')::uuid) = 1 and public.webhook_retry(:'c340', (:'wh340'::jsonb->>'id')::uuid) = 0, 'webhooks (0340): the owner sees it given up in the log (with the reason) and sends all given-up ones again');
+reset role;
+select t.ok(exists(select 1 from public.webhooks_due() where id = :d340), 'webhooks (0340): due again after «send again»');
+select set_config('request.jwt.claim.sub', :'i340', false); set role authenticated;
+select t.err($$select public.webhook_log('$$ || :'c340' || $$', '$$ || (:'wh340'::jsonb->>'id') || $$')$$, '42501|للمالك', 'webhooks (0340): the IT manager does not read the integration log');
+select t.err($$select public.webhook_retry('$$ || :'c340' || $$', '$$ || (:'wh340'::jsonb->>'id') || $$')$$, '42501|للمالك', 'webhooks (0340): nor sends given-up deliveries again');
+-- device compliance: when the data was last refreshed
+select t.ok(not (public.it_endpoint_freshness(:'c340')->>'late')::boolean, 'devices (0340): no devices, nothing late');
+reset role;
+insert into public.it_assets(company_id, tag, kind, status, serial) values (:'c340', 'PC-340', 'laptop', 'in_stock', 'SN340');
+select set_config('request.jwt.claim.sub', :'i340', false); set role authenticated;
+select t.ok((public.it_endpoint_freshness(:'c340')->>'late')::boolean, 'devices (0340): devices never imported = late');
+select public.it_endpoints_import(:'c340', '[{"serial":"SN340","encrypted":"True","av":"Compliant","last_seen":"2020-01-01"}]');
+select t.ok(not (public.it_endpoint_freshness(:'c340')->>'late')::boolean and (public.it_endpoint_freshness(:'c340')->>'rows')::int = 1
+  and (select (x->0->'issues') ? 'stale' and not ((x->0->'issues') ? 'antivirus') from public.it_endpoint_report(:'c340') x), 'devices (0340): an import refreshes; a device not seen for weeks is flagged');
+select public.it_ep_stale_set(:'c340', 30);
+select t.err($$select public.it_ep_stale_set('$$ || :'c340' || $$', 0)$$, 'بين يوم', 'devices (0340): the limit is 1 to 90 days');
+reset role;
+select set_config('request.jwt.claim.sub', :'e340', false); set role authenticated;
+select t.err($$select public.it_endpoint_freshness('$$ || :'c340' || $$')$$, '42501|مصرح', 'devices (0340): an employee reads nothing');
+reset role; select set_config('request.jwt.claims', '', false);
+select t.ok(not has_function_privilege('authenticated', 'public.contract_in_force(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.webhooks_due()', 'execute')
+  and not has_function_privilege('anon', 'public.webhook_retry(uuid, uuid)', 'execute') and not has_function_privilege('authenticated', 'public.webhook_max_tries()', 'execute'), 'grants (0340): inner steps closed, nothing for anon');
+
+-- ===== 0341: sales, customer service and supply chain fixes (customer search, discount limit everywhere, branch / cashier warehouse, intercompany credit notes, shop payment methods, serial components, variance periods) =====
+reset role; select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users(id, email) select ('00000000-0000-0000-0341-0000000000' || lpad(g::text, 2, '0'))::uuid, 's341-' || g || '@test' from generate_series(1, 6) g;
+\set o41 '00000000-0000-0000-0341-000000000001'
+\set s41 '00000000-0000-0000-0341-000000000002'
+\set k41 '00000000-0000-0000-0341-000000000003'
+\set p41 '00000000-0000-0000-0341-000000000004'
+\set x41 '00000000-0000-0000-0341-000000000005'
+select set_config('request.jwt.claim.sub', :'x41', false); set role authenticated; select public.create_company('منشأة دخيلة 0341') as cx41 \gset
+reset role; select set_config('request.jwt.claim.sub', :'o41', false); set role authenticated;
+select public.create_company('منشأة اختبار 0341', '300000000341003', '1010341000') as c41 \gset
+reset role;
+insert into public.warehouses(company_id, code, name) values (:'c41', 'WA', 'مستودع فرع أ 341') returning id as wa41 \gset
+select public.wh_default(:'c41') as wm41 \gset
+insert into public.branches(company_id, code, name, warehouse_id) values (:'c41', 'BA', 'فرع أ 341', :'wa41') returning id as ba41 \gset
+insert into public.members(company_id, user_id, role, branch_id) values (:'c41', :'s41', 'employee', :'ba41');
+insert into public.members(company_id, user_id, role) values (:'c41', :'k41', 'storekeeper');
+insert into public.member_perms(company_id, user_id, perm) values (:'c41', :'s41', 'sales'), (:'c41', :'k41', 'stock'), (:'c41', :'k41', 'items');
+select set_config('request.jwt.claim.sub', :'s41', false); set role authenticated;
+select t.ok(public.my_wh(:'c41') is null, 'branch warehouse (0341): off by default (each new branch gets an empty warehouse of its own)');
+reset role; select set_config('request.jwt.claim.sub', :'o41', false); set role authenticated;
+update public.companies set branch_stock = true where id = :'c41';
+reset role;
+insert into public.parties(company_id, kind, name, phone) values (:'c41', 'customer', 'عميل ألف 341', '0500000341') returning id as ca41 \gset
+insert into public.parties(company_id, kind, name, phone) values (:'c41', 'customer', 'عميل باء 341', '0500000342') returning id as cb41 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, vat_rate) values (:'c41', 'SV41', 'خدمة 341', 'service', 'خدمة', 100, 15) returning id as sv41 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, purchase_price, vat_rate) values (:'c41', 'ST41', 'سلعة 341', 'stock', 'حبة', 100, 40, 15) returning id as st41 \gset
+insert into public.stock_moves(company_id, item_id, warehouse_id, date, qty, value, source, note) values (:'c41', :'st41', :'wa41', public.riyadh_today() - 10, 10, 400, 'adjust', 'رصيد أول'), (:'c41', :'st41', :'wm41', public.riyadh_today() - 10, 10, 400, 'adjust', 'رصيد أول');
+
+-- 1. customers found on the server
+select set_config('request.jwt.claim.sub', :'s41', false); set role authenticated;
+select t.ok((select count(*) = 1 and bool_and(id = :'cb41') from public.party_find(:'c41', 'customer', 'باء', 10)) and (select count(*) = 1 from public.party_find(:'c41', null, '0500000341', 10))
+  and (select count(*) = 0 from public.party_find(:'c41', 'customer', '%', 10)) and (select count(*) >= 2 from public.party_find(:'c41', 'customer', '', 10)),
+  'customer search (0341): by name or phone on the server, «%» is a letter not a wildcard');
+select set_config('request.jwt.claim.sub', :'x41', false);
+select t.ok((select count(*) = 0 from public.party_find(:'c41', 'customer', '', 100)), 'customer search (0341): another company finds nothing');
+
+-- 2. the discount limit and the minimum price outside the till
+select set_config('request.jwt.claim.sub', :'s41', false);
+select t.err(format('select t.post_now(%L, %L)', :'c41', jsonb_build_object('party', :'ca41', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv41', 'qty', 1, 'price', 85)))),
+  'خارج قواعد', 'discount limit (0341): with no rules saved, the till''s 10 % holds on a direct invoice too');
+select public.post_sales_invoice(:'c41', jsonb_build_object('party', :'ca41', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv41', 'qty', 1, 'price', 95)))) as inv41a \gset
+select t.ok((select warehouse_id = :'wa41' from public.sales_invoices where id = :'inv41a'), 'branch warehouse (0341): a document with no warehouse chosen takes the seller''s branch warehouse');
+select t.ok(public.my_wh(:'c41') = :'wa41', 'branch warehouse (0341): the screens default to the branch''s warehouse');
+select t.err(format('select public.item_min_price_set(%L, 90)', :'sv41'), '42501|مصرح', 'minimum price (0341): a salesperson does not set it');
+reset role; select set_config('request.jwt.claim.sub', :'k41', false); set role authenticated;
+select t.err(format('update public.items set min_price = 1 where id = %L', :'sv41'), '42501|مصرح', 'minimum price (0341): nor someone who edits items');
+reset role; select set_config('request.jwt.claim.sub', :'s41', false); set role authenticated;
+reset role; select set_config('request.jwt.claim.sub', :'o41', false); set role authenticated;
+select public.post_sales_invoice(:'c41', jsonb_build_object('party', :'ca41', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv41', 'qty', 1, 'price', 80)))) as inv41b \gset
+select t.ok((select count(*) = 1 from public.price_overrides where doc_id = :'inv41b' and kind = 'role'), 'discount limit (0341): the owner may post it, and the pass is written down');
+select public.item_min_price_set(:'sv41', 90); select public.item_min_price_set(:'st41', 90);
+select t.err(format('select public.item_min_price_set(%L, 150)', :'sv41'), 'أعلى من سعر البيع', 'minimum price (0341): not above the sale price');
+reset role; update public.companies set pos_max_disc = 50 where id = :'c41';
+select set_config('request.jwt.claim.sub', :'s41', false); set role authenticated;
+select t.ok((select e->>'kind' = 'floor' and (e->>'lim')::numeric = 90 from jsonb_array_elements(public.price_check(:'c41', :'ca41', jsonb_build_array(jsonb_build_object('item', :'sv41', 'qty', 1, 'net', 89)))) e),
+  'minimum price (0341): the form warns under the item''s minimum price');
+select t.err(format('select t.post_now(%L, %L)', :'c41', jsonb_build_object('party', :'ca41', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv41', 'qty', 1, 'price', 89)))),
+  'خارج قواعد', 'minimum price (0341): a direct invoice under it waits for an approver');
+
+-- 3. the till shift's warehouse
+select public.pos_shift_open(:'c41', 0) as sh41 \gset
+select t.ok((select warehouse_id = :'wa41' from public.pos_shifts where id = :'sh41'), 'till warehouse (0341): the shift opens on the cashier''s branch warehouse');
+select t.err(format('select public.pos_sale(%L, %L, %L, 100, 0)', :'c41', :'sh41', jsonb_build_object('party', :'ca41', 'lines', jsonb_build_array(jsonb_build_object('item', :'st41', 'qty', 1, 'price', 85)))),
+  'السعر الأدنى', 'minimum price (0341): the till refuses a price under it for a cashier');
+select public.pos_sale(:'c41', :'sh41', jsonb_build_object('party', :'ca41', 'lines', jsonb_build_array(jsonb_build_object('item', :'st41', 'qty', 2, 'price', 100))), 230, 0) as ps41 \gset
+reset role;
+select t.ok((select warehouse_id = :'wa41' from public.sales_invoices where id = :'ps41') and (select sum(qty) = 8 from public.stock_moves where item_id = :'st41' and warehouse_id = :'wa41')
+  and (select sum(qty) = 10 from public.stock_moves where item_id = :'st41' and warehouse_id = :'wm41'), 'till warehouse (0341): the sale takes stock from the shift''s warehouse, not the default one');
+update public.pos_shifts set status = 'closed' where id = :'sh41';
+select set_config('request.jwt.claim.sub', :'s41', false); set role authenticated;
+select public.pos_shift_open(:'c41', 0, :'wm41') as sh41b \gset
+select t.ok((select warehouse_id = :'wm41' from public.pos_shifts where id = :'sh41b'), 'till warehouse (0341): a cashier may open on another warehouse of his branches');
+select set_config('request.jwt.claim.sub', :'x41', false);
+select t.err(format('select public.pos_shift_open(%L, 0, %L)', :'c41', :'wm41'), '42501|مصرح|صلاحية', 'till warehouse (0341): another company opens nothing');
+select t.ok(public.my_wh(:'c41') is null, 'branch warehouse (0341): another company learns no warehouse');
+
+-- 4. intercompany credit notes
+reset role;
+insert into public.company_groups(name, owner) values ('مجموعة 0341', :'o41') returning id as g41 \gset
+insert into public.companies(name) values ('شقيقة 0341') returning id as c41b \gset
+insert into public.members(company_id, user_id, role) values (:'c41b', :'o41', 'owner'), (:'c41b', :'p41', 'employee');
+insert into public.member_perms(company_id, user_id, perm) values (:'c41b', :'p41', 'purch');
+select public.seed_company(:'c41b');
+select set_config('waad.group', '1', false); update public.companies set group_id = :'g41' where id in (:'c41', :'c41b'); select set_config('waad.group', '', false);
+insert into public.parties(company_id, kind, name, group_company_id) values (:'c41', 'customer', 'الشقيقة 341 عميلا', :'c41b') returning id as sisc41 \gset
+insert into public.parties(company_id, kind, name, group_company_id) values (:'c41b', 'supplier', 'منشأة 341 موردا', :'c41') returning id as siss41 \gset
+insert into public.items(company_id, code, name, type, unit, vat_rate) values (:'c41b', 'SV41', 'الخدمة نفسها لدى الشقيقة', 'service', 'خدمة', 15);
+select set_config('request.jwt.claim.sub', :'o41', false); set role authenticated;
+select public.post_sales_invoice(:'c41', jsonb_build_object('party', :'sisc41', 'lines', jsonb_build_array(jsonb_build_object('item', :'sv41', 'qty', 2, 'price', 100, 'vat', 15)))) as icv41 \gset
+reset role; select id as icd41 from public.ic_docs where src_invoice = :'icv41' \gset
+select id as icl41 from public.sales_invoice_lines where invoice_id = :'icv41' \gset
+select set_config('request.jwt.claim.sub', :'p41', false); set role authenticated;
+select public.ic_bill_make(:'icd41', '{}') as icb41 \gset
+reset role; select set_config('request.jwt.claim.sub', :'o41', false); set role authenticated;
+select public.post_credit_note(:'c41', jsonb_build_object('kind', 'sales', 'doc', :'icv41', 'reason', 'مرتجع جزئي 341', 'lines', jsonb_build_array(jsonb_build_object('line', :'icl41', 'qty', 1)))) as icn41 \gset
+reset role; select id as icc41 from public.ic_cn_docs where src_cn = :'icn41' \gset
+select t.ok((select company_id = :'c41b' and status = 'pending' and total = 115 from public.ic_cn_docs where id = :'icc41'), 'intercompany (0341): a credit note on an invoice to a sister reaches the sister''s inbox');
+select set_config('request.jwt.claim.sub', :'p41', false); set role authenticated;
+select t.ok((select (x->'lines'->0->>'bill_line') is not null and (x->'lines'->0->>'qty')::numeric = 1 from public.ic_cn_view(:'icc41') x), 'intercompany (0341): each line of the note is matched to the line of the supplier bill');
+select set_config('request.jwt.claim.sub', :'s41', false);
+select t.err(format('select public.ic_cn_post(%L)', :'icc41'), '42501|مصرح', 'intercompany (0341): the seller does not post the buyer''s return');
+select set_config('request.jwt.claim.sub', :'o41', false);
+select public.ic_cn_post(:'icc41') as icr41 \gset
+reset role;
+select t.ok((select kind = 'purchase' and doc_id = :'icb41' and total = 115 and company_id = :'c41b' from public.credit_notes where id = :'icr41') and (select status = 'posted' and cn_id = :'icr41' from public.ic_cn_docs where id = :'icc41'),
+  'intercompany (0341): one click makes the purchase return on the bill made from that invoice');
+select set_config('request.jwt.claim.sub', :'o41', false); set role authenticated;
+select t.err(format('select public.ic_cn_post(%L)', :'icc41'), 'قُرر', 'intercompany (0341): posted once');
+select set_config('request.jwt.claim.sub', :'x41', false);
+select t.ok((select count(*) = 0 from public.ic_cn_docs), 'intercompany (0341): another company reads nothing');
+
+-- 5. the shop's payment methods
+reset role; update public.companies set shop_key = md5('shop341') where id = :'c41'; update public.items set shop = true where id = :'st41';
+select set_config('request.jwt.claim.sub', :'s41', false); set role authenticated;
+select t.err(format('select public.shop_pay_set(%L, %L, %L, null, null)', :'c41', '{cod,transfer}', 'SA0380000000608010167519'), '42501|مصرح|للمالك', 'shop payment (0341): set by the owner, an admin or finance');
+select set_config('request.jwt.claim.sub', :'o41', false);
+select t.err(format('select public.shop_pay_set(%L, %L, %L, null, null)', :'c41', '{transfer}', 'SA12'), 'SA', 'shop payment (0341): a Saudi IBAN');
+select public.shop_pay_set(:'c41', '{cod,transfer}', 'sa03 8000 0000 6080 1016 7519', 'بنك الاختبار', null);
+reset role; set role anon;
+select t.ok((select jsonb_array_length(x->'pay'->'methods') = 2 and x->'pay'->>'iban' = 'SA0380000000608010167519' from public.shop_view(md5('shop341')) x), 'shop payment (0341): the visitor sees the methods and the company''s account');
+select t.err(format('select public.shop_order(%L, %L, %L, null, null, null, null, %L)', md5('shop341'), 'زائر', '0551110341', jsonb_build_array(jsonb_build_object('item', :'st41', 'qty', 1))), 'طريقة الدفع', 'shop payment (0341): the buyer picks one of them');
+select public.shop_order(md5('shop341'), 'زائر', '0551110341', null, null, null, null, jsonb_build_array(jsonb_build_object('item', :'st41', 'qty', 1)), false, 'transfer') as sno41 \gset
+reset role; select id as so41 from public.shop_orders where company_id = :'c41' and no = :'sno41' \gset
+select t.ok((select pay_method = 'transfer' and paid_at is null from public.shop_orders where id = :'so41'), 'shop payment (0341): the order keeps the method');
+select set_config('request.jwt.claim.sub', :'x41', false); set role authenticated;
+select t.err(format('select public.shop_pay_confirm(%L, %L)', :'so41', 'TRX-341'), '42501|مصرح|صلاحية', 'shop payment (0341): another company confirms nothing');
+select set_config('request.jwt.claim.sub', :'s41', false);
+select public.shop_pay_confirm(:'so41', 'TRX-341');
+select t.ok((select pay_ref = 'TRX-341' and paid_by = :'s41' from public.shop_orders where id = :'so41'), 'shop payment (0341): the transfer is confirmed with its reference and who');
+select t.err(format('select public.shop_pay_confirm(%L, %L)', :'so41', 'TRX-341'), 'من قبل', 'shop payment (0341): once');
+
+-- 6. serial-numbered components
+reset role;
+insert into public.items(company_id, code, name, type, unit, purchase_price, track_serial) values (:'c41', 'CS41', 'مكوّن برقم تسلسلي 341', 'stock', 'حبة', 10, true) returning id as cs41 \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c41', 'FG41', 'منتج 341', 'stock', 'حبة', 200) returning id as fg41 \gset
+insert into public.stock_moves(company_id, item_id, warehouse_id, date, qty, value, source, note) values (:'c41', :'cs41', :'wm41', public.riyadh_today() - 5, 3, 30, 'adjust', 'رصيد أول');
+insert into public.item_serials(company_id, item_id, serial, warehouse_id, in_kind, in_date) values (:'c41', :'cs41', 'A1', :'wm41', 'adj', public.riyadh_today() - 5), (:'c41', :'cs41', 'A2', :'wm41', 'adj', public.riyadh_today() - 5), (:'c41', :'cs41', 'A3', :'wm41', 'adj', public.riyadh_today() - 4);
+select set_config('request.jwt.claim.sub', :'k41', false); set role authenticated;
+select public.bom_save(:'c41', :'fg41', jsonb_build_object('output_qty', 1, 'lines', jsonb_build_array(jsonb_build_object('item', :'cs41', 'qty', 1))));
+select t.ok(exists(select 1 from public.bom_lines l join public.boms b on b.id = l.bom_id where b.item_id = :'fg41' and l.item_id = :'cs41'), 'serial components (0341): a component tracked by serial number goes into a bill of materials');
+select public.mo_save(:'c41', jsonb_build_object('item', :'fg41', 'qty', 2, 'warehouse', :'wm41')) as mo41 \gset
+select public.mo_step(:'mo41', 'open') where (select status from public.production_orders where id = :'mo41') = 'planned';
+select t.err(format('select public.mo_complete(%L)', :'mo41'), 'تنفيذ الإنتاج', 'serial components (0341): the one-step finish sends it to production execution');
+select t.err(format('select public.mo_issue(%L, %L, %L)', :'mo41', 'issue', jsonb_build_array(jsonb_build_object('item', :'cs41', 'qty', 0.5))), 'عدد صحيح', 'serial components (0341): whole units only');
+select t.err(format('select public.mo_issue_sn(%L, %L, %L, null, null, %L)', :'mo41', 'issue', jsonb_build_array(jsonb_build_object('item', :'cs41', 'qty', 1)), jsonb_build_object(:'cs41', jsonb_build_array('Z9'))), 'غير متوفرة', 'serial components (0341): only serials in stock');
+select public.mo_issue_sn(:'mo41', 'issue', jsonb_build_array(jsonb_build_object('item', :'cs41', 'qty', 1)), null, null, jsonb_build_object(:'cs41', jsonb_build_array('A2')));
+select public.mo_receive(:'mo41', '{"good": 2, "final": true}');
+reset role;
+select t.ok((select string_agg(serial, ',' order by serial) = 'A1,A2' from public.mo_serials where mo_id = :'mo41' and dir = 1) and (select status = 'in_stock' from public.item_serials where item_id = :'cs41' and serial = 'A3')
+  and (select count(*) = 2 from public.item_serials where item_id = :'cs41' and status = 'sold' and out_kind = 'mo' and out_id = :'mo41'),
+  'serial components (0341): the chosen serial and then the oldest go into the order, each one written down');
+select set_config('request.jwt.claim.sub', :'k41', false); set role authenticated;
+select t.ok((select jsonb_array_length(x) = 1 and x->0->>'mo' = :'mo41' from public.sn_mo_trace(:'c41', 'A2') x), 'serial components (0341): a serial is traced to the order and the product');
+select public.mo_save(:'c41', jsonb_build_object('item', :'fg41', 'qty', 1, 'warehouse', :'wm41')) as mo41b \gset
+select public.mo_step(:'mo41b', 'open') where (select status from public.production_orders where id = :'mo41b') = 'planned';
+select public.mo_issue(:'mo41b', 'issue', jsonb_build_array(jsonb_build_object('item', :'cs41', 'qty', 1)));
+select public.mo_issue(:'mo41b', 'return', jsonb_build_array(jsonb_build_object('item', :'cs41', 'qty', 1)), null, 'زاد عن الحاجة');
+reset role;
+select t.ok((select status = 'in_stock' and out_id is null and warehouse_id = :'wm41' from public.item_serials where item_id = :'cs41' and serial = 'A3') and (select count(*) = 2 from public.mo_serials where mo_id = :'mo41b'),
+  'serial components (0341): a return puts the same serial back in stock');
+select set_config('request.jwt.claim.sub', :'x41', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.mo_serials), 'serial components (0341): another company reads nothing');
+select t.err(format('select public.sn_mo_trace(%L, %L)', :'c41', 'A2'), '42501|مصرح', 'serial components (0341): nor traces');
+
+-- 7. variance periods
+select set_config('request.jwt.claim.sub', :'s41', false);
+select t.err(format('select public.std_var_close(%L, %L, %L, null)', :'c41', public.riyadh_today() - 30, public.riyadh_today()), '42501|للمالية', 'variances (0341): kept by finance');
+select set_config('request.jwt.claim.sub', :'o41', false);
+select public.std_var_close(:'c41', public.riyadh_today() - 30, public.riyadh_today(), 'إقفال الشهر') as sv41s \gset
+select t.ok((select data ? 'rows' and by_name is not null from public.std_var_snaps where id = :'sv41s'), 'variances (0341): a period''s variance report is kept as it stood');
+select t.err(format('select public.std_var_close(%L, %L, %L, null)', :'c41', public.riyadh_today() - 5, public.riyadh_today()), 'متداخلة', 'variances (0341): no overlapping periods');
+reset role;
+select t.ok(not has_function_privilege('authenticated', 'public.wh_pick(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.mo_take_sn(uuid, uuid, uuid, numeric, date)', 'execute')
+  and not has_function_privilege('authenticated', 'public.ic_cn_lines(uuid)', 'execute') and not has_function_privilege('anon', 'public.party_find(uuid, text, text, integer)', 'execute'), 'grants (0341): inner steps closed, nothing for anon');
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

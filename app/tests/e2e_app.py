@@ -71,6 +71,15 @@ def open_dlg(p, btn, sel, tries=3):   # a click can land just before the page re
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=CHROME)
+    # ---------- 0340: the page's own CSP (no bypass): its scripts run, an injected inline handler does not ----------
+    cx = b.new_context(locale='ar-SA'); cx.add_init_script(INIT); cxp = cx.new_page(); cspm = []
+    cxp.on('console', lambda m: cspm.append(m.text) if 'Content Security Policy' in m.text else None)
+    cxp.route(re.compile(r'https://fonts\.(googleapis|gstatic)\.com/.*'), lambda r: r.abort())
+    cxp.goto(BASE + '/waad-app.html'); cxp.wait_for_selector('#af')
+    ok(not cspm and "'sha256-" in cxp.evaluate("document.querySelector('meta[http-equiv=Content-Security-Policy]').content"), 'CSP (0340): the sign-in screen runs under the hashed script-src, no violation %s' % cspm[:1])
+    ok(cxp.evaluate("""() => new Promise(r => { document.body.insertAdjacentHTML('beforeend', '<img src="x-0340.png" onerror="window.__x340=1">'); setTimeout(() => r(window.__x340 === undefined), 1200); })"""),
+       'CSP (0340): an injected onerror handler does not run (a stolen-session script cannot start)')
+    cx.close()
     # ---------- the landing page's «start free» link opens account creation directly ----------
     lp = b.new_context(bypass_csp=True, locale='ar-SA'); lp.add_init_script(INIT); lp = lp.new_page(); lp.goto(BASE + '/waad-app.html?start=signup')
     lp.wait_for_selector('#af input[name=password2]')
@@ -168,11 +177,11 @@ with sync_playwright() as pw:
     # ---------- manager approves ----------
     m = new_page(b)
     signup(m, 'khalid@waad.test'); m.wait_for_selector('#jf'); m.fill('#jf input[name=code]', code_mgr); m.click('#jb')
-    m.wait_for_selector('#nav a[href="#/approvals"]', state='attached')
+    m.wait_for_selector('#nav a[href="#/myappr"]', state='attached')   # 0340: «الاعتمادات» opens on «بانتظار اعتمادي», the badge sums its tabs
     for _ in range(25):   # the badge fills in after the inbox loads; wait for it instead of a fixed pause
-        if '2' in m.inner_text('#nav a[href="#/approvals"]'): break
+        if '2' in m.inner_text('#nav a[href="#/myappr"]'): break
         m.wait_for_timeout(200)
-    ok('2' in m.inner_text('#nav a[href="#/approvals"]'), 'manager sees 2 pending approvals badge')
+    ok('2' in m.inner_text('#nav a[href="#/myappr"]') and m.evaluate("NAV_TABS['#/myappr'].some(t => t[0] === '#/approvals')"), 'manager sees 2 pending approvals badge')
     go(m, '#/approvals'); m.wait_for_selector('#adlg'); m.click('#adlg'); m.wait_for_selector('#dlg[open] select[name=to]')
     m.select_option('#dlg select[name=to]', index=1); modal_ok(m); m.wait_for_timeout(500)
     ok(sql("select count(*) from approval_delegations where to_date >= current_date") == '1', 'approvals: a manager delegates their approvals to a colleague for a period')
@@ -1061,7 +1070,7 @@ with sync_playwright() as pw:
     go(o, '#/tickets'); o.wait_for_selector('#tkn'); o.click('#tkn'); o.wait_for_selector('#dlg input[name=s]'); o.fill('#dlg input[name=s]', 'الجهاز لا يعمل'); o.select_option('#dlg select[name=k]', 'repair'); modal_ok(o); o.wait_for_timeout(600)
     ok(sql("select kind || ':' || status from service_tickets where subject = 'الجهاز لا يعمل'") == 'repair:new', 'tickets: a repair ticket is opened')
     go(o, '#/settings'); o.wait_for_selector('[data-stab=int]'); o.click('[data-stab=int]'); o.wait_for_selector('#whn'); o.click('#whn'); o.wait_for_selector('#dlg input[name=u]'); o.fill('#dlg input[name=u]', 'https://hooks.example.com/w'); o.click('#mok'); o.wait_for_selector('#dlg[open] input[readonly]')
-    ok(len(o.input_value('#dlg input[readonly]')) == 48 and sql("select count(*) from webhook_endpoints") == '1', 'webhooks: an endpoint is added and its secret shown once'); o.click('#mx')
+    ok(len(o.input_value('#dlg input[readonly]')) == 64 and sql("select count(*) from webhook_endpoints") == '1', 'webhooks: an endpoint is added and its secret shown once'); o.click('#mx')
     sqlx("insert into cost_centers(company_id, code, name, name_en) select %s, 'E2A', 'مركز أ', 'Centre A' union all select %s, 'E2B', 'مركز ب', 'Centre B'" % (CQ, CQ))
     go(o, '#/allocation'); o.wait_for_selector('#aln'); o.click('#aln'); o.wait_for_selector('#dlg input[name=n]'); o.fill('#dlg input[name=n]', 'توزيع الإيجار')
     o.locator('#alt tr').nth(0).locator('[data-t=pct]').fill('70'); o.locator('#alt tr').nth(1).locator('[data-t=cc]').select_option(index=1); o.locator('#alt tr').nth(1).locator('[data-t=pct]').fill('30'); modal_ok(o); o.wait_for_timeout(600)
@@ -2148,7 +2157,7 @@ with sync_playwright() as pw:
     o.wait_for_selector('#dlg[open] >> text=mohammed@waad.test'); ok('رمز المنشأة' not in o.inner_text('#dlg'), 'forgot password by e-mail: HR gets a temporary password to hand over with the sign-in e-mail'); o.click('#mx')
     sqlx("update auth.users set encrypted_password = crypt('" + PW + "', gen_salt('bf')) where email = 'mohammed@waad.test'"); sqlx("update members set must_change_password = false where user_id = (select id from auth.users where email = 'mohammed@waad.test')")
     # 0225: IT — an employee asks for help, the IT team answers and records a device and an access
-    e.reload(); e.wait_for_selector('#nav'); ok('#/myit' in e.inner_html('#nav'), 'IT: every employee has «الدعم الفني» in the menu')
+    e.reload(); e.wait_for_selector('#nav'); ok('#/myit' in e.inner_html('#nav') and 'طلب دعم تقني' in e.inner_html('#nav') and 'الدعم الفني' not in e.inner_html('#nav'), 'IT: every employee has «طلب دعم تقني» in the menu (0340: no longer «الدعم الفني», the name of Waad support)')
     go(e, '#/myit'); e.wait_for_selector('#itnew'); e.click('#itnew'); e.wait_for_selector('#dlg[open] input[name=subject]')
     e.fill('#dlg input[name=subject]', 'الطابعة لا تطبع'); e.select_option('#dlg select[name=cat]', 'printer'); e.select_option('#dlg select[name=imp]', 'medium'); e.select_option('#dlg select[name=urg]', 'high');   # 0289: the priority comes from impact × urgency
     e.click('#mok'); e.wait_for_timeout(800)
@@ -2193,6 +2202,12 @@ with sync_playwright() as pw:
     sqlx(f"""insert into appr_rules(company_id, doc_type, min_amount, steps) values ('{cida}', 'journal', 10000, '[{{"role":"owner","label":"المالك"}}]')""")
     apm = o.evaluate("db.rpc('post_manual_journal', { p_company: S.cid, p_date: today(), p_memo: 'قيد كبير للاعتماد', p_lines: [{ a: '1120', d: 60000, c: 0 }, { a: '3100', d: 0, c: 60000 }] }).then(() => 'posted', e => e.message)")
     ok('AP-' in apm and sql("select count(*) from journal_entries where memo = 'قيد كبير للاعتماد'") == '0' and sql("select count(*) from appr_requests where status = 'pending' and amount = 60000") == '1', 'approvals: a journal above the limit is not posted but sent for approval ' + apm[:60])
+    # 0340: «بانتظار اعتمادي» gathers every kind waiting for this person; the financial document is listed under its own heading
+    go(o, '#/myappr'); o.wait_for_selector('#mapr'); o.click('#mapr'); o.wait_for_selector('#mapl a[href="#/docappr"], #mapl [data-empty]', timeout=20000)
+    ok(o.locator('#mapl a[href="#/docappr"]').count() >= 1 and 'المستندات المالية' in o.inner_text('#mapl'),
+       'unified inbox (0340): the document waiting in «اعتماد المستندات المالية» is in «بانتظار اعتمادي», with a link to its screen')
+    go(o, '#/workflows'); o.wait_for_selector('#page h1'); h_wf = o.inner_text('#page h1'); go(o, '#/docappr'); o.wait_for_selector('#apbody'); h_da = o.inner_text('#page h1')
+    ok(h_wf == 'مسارات اعتماد الطلبات' and h_da == 'اعتماد المستندات المالية', 'names (0340): the two screens once both called «مسارات الاعتماد» have their own names %s / %s' % (h_wf, h_da))
     go(o, '#/docappr'); o.wait_for_selector('#apbody tbody tr'); o.locator('#apbody tbody tr').first.click(); o.wait_for_selector('#dlg[open] #apok'); o.click('#dlg #apok'); o.wait_for_timeout(900)
     ok(sql("select status from appr_requests where amount = 60000") == 'approved', 'approvals: the owner approves it from the inbox')
     go(o, '#/docappr?t=mine'); o.wait_for_selector('#apbody tbody tr'); o.locator('#apbody tbody tr').first.click(); o.wait_for_selector('#dlg[open] #apex'); o.click('#dlg #apex'); o.wait_for_timeout(900)
@@ -4027,7 +4042,32 @@ with sync_playwright() as pw:
         if not g10.evaluate("document.documentElement.scrollWidth <= innerWidth + 2"): bad29.append(h29)
     g10.set_viewport_size({'width': 1280, 'height': 900}); ok(not bad29, 'sales (0329): the screens fit a phone %s' % bad29)
     ok(not g10.errors and not k10.errors, 'sales (0329): no page errors ' + '; '.join(g10.errors + k10.errors)[:600])
+    # ---------- 0341: the minimum price, the shop's payment methods, the sister's credit notes, serial trace, variance periods, the list search ----------
+    go(g10, '#/priceappr?t=rules'); g10.wait_for_selector('#sfmi'); g10.select_option('#sfmi', it10); g10.fill('#sfmp', '1'); g10.click('#sfms'); g10.wait_for_timeout(800)
+    ok(sql("select min_price from public.items where id = '%s'" % it10) == '1.00', 'minimum price (0341): set from the price rules screen')
+    go(g10, '#/salesset?t=shop'); g10.wait_for_selector('#sfpay'); g10.check('#sfpay input[name=cod]'); g10.click('#sfpay button.pri'); g10.wait_for_timeout(800)
+    ok(sql("select array_to_string(methods, ',') from public.shop_pay_settings where company_id = '%s'" % c10) == 'cod', 'shop payment (0341): the methods are saved from the shop settings')
+    bad41 = []
+    for h41 in ['#/icinbox', '#/trace?t=sn', '#/mfgcost?t=var']:
+        go(g10, h41); g10.wait_for_timeout(600); g10.wait_for_selector('#page h1', timeout=15000)
+        if g10.locator('#page .err').count(): bad41.append(h41)
+    ok(not bad41, 'sales and supply (0341): the screens open %s' % bad41)
+    go(g10, '#/mfgcost?t=var'); g10.wait_for_selector('#svsc'); ok('الفترات المقفلة' in g10.inner_text('#page'), 'variances (0341): the period can be closed from the variance screen')
+    sf41 = g10.evaluate("""() => { const s = document.createElement('select'); s.innerHTML = Array.from({ length: 40 }, (_, i) => opt('v' + i, i === 7 ? 'مؤسسة الأمل' : 'عميل ' + i)).join(''); document.querySelector('#page').appendChild(s);
+      selFind(s, null); const q = s.previousElementSibling; q.value = 'امل'; q.dispatchEvent(new Event('input')); const r = [q.className, s.options.length, s.value]; s.remove(); q.remove(); return r; }""")
+    ok(sf41 == ['sfq', 1, 'v7'], 'customer search (0341): a long list gets a search box that finds «الأمل» from «امل» %s' % sf41)
     for p10 in (g10, k10): p10.context.close()
+    # ---------- 0342: one HR reference on every HR screen, every row of a long table, the issue log in the portfolio report ----------
+    # the owner's page was signed out by the sign-in tests above (logout, expired link): sign in again, with the password chosen there
+    o.goto(BASE + '/waad-app.html'); o.wait_for_selector('[data-go=in]'); o.click('[data-go=in]'); o.fill('input[name=email]', 'gm@waad.test'); o.fill('input[name=password]', 'NewPassw0rd!'); o.click('#ab'); o.wait_for_selector('#nav', timeout=20000)
+    ref42 = json.loads(o.evaluate("db.rpc('hr_kpi_ref', { p_company: S.cid, p_from: null, p_to: null }).then(JSON.stringify)"))
+    go(o, '#/hrdash'); o.wait_for_selector('#dsh [data-hrref]'); hd42 = o.inner_text('#dsh')
+    go(o, '#/hrreports'); o.wait_for_selector('#page [data-hrref]'); hr42 = o.inner_text('#page')
+    ok(str(ref42['turnover']) + '%' in hd42 and str(ref42['turnover']) + '%' in hr42 and str(ref42['headcount']) in hd42, 'HR reference (0342): the HR dashboard and the HR reports show the same headcount and turnover %s' % ref42['turnover'])
+    n42 = o.evaluate("""() => { const d = document.createElement('div'); d.innerHTML = tbl([{ t: 'n', k: 'n' }], Array.from({ length: 350 }, (_, i) => ({ n: i }))); document.querySelector('#page').appendChild(d);
+      const r = tableRows(d.querySelector('table')).length, c = d.cloneNode(true); expandPaged(c, c); const p = c.querySelectorAll('tbody tr').length, shown = d.querySelectorAll('tbody tr').length; d.remove(); return [r, p, shown]; }""")
+    ok(n42 == [351, 350, 200], 'export (0342): a table of 350 rows drawing 200 exports and prints every row %s' % n42)
+    go(o, '#/portfolio'); o.wait_for_selector('#pfr'); ok(o.locator('#pfr #pfiss').count() == 1 and 'قضايا مفتوحة' in o.inner_text('#pfr'), 'projects (0342): the portfolio report carries the open issues')
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

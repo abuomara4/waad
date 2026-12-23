@@ -258,6 +258,7 @@ async function docForm(page, key) {
     <div class="row" style="margin-top:10px"><button type="button" class="btn sm" id="al">+ بند</button><input id="dbc" dir="ltr" autocomplete="off" placeholder="${esc(tr('امسح الباركود أو اكتب رمز الصنف ثم اضغط إدخال'))}" style="max-width:260px" aria-label="${esc(tr('باركود'))}"><span class="small muted" id="dbm"></span></div><div id="derr"></div>
     <div class="row" style="margin-top:14px"><button class="btn pri" id="ds">ترحيل الفاتورة</button><a class="btn" href="#/${key}">إلغاء</a></div></form>`;
   if (key === 'sales' && typeof taxFormHook === 'function') taxFormHook(page);   // 0283: advances to deduct, invoice flags
+  if (typeof selFind === 'function' && $('#dpt', page)) { $('#dpt', page).sfAdd = r => parties.push(r); selFind($('#dpt', page), D.party); }   // 0341: a long list is searched, the server too
   if (key === 'sales' && typeof rbHint === 'function' && $('#dpt', page)) { const hb = document.createElement('div'); hb.className = 'wide'; $('#dpt', page).closest('div').after(hb);   // 0329: volume tiers reached
     const go = () => rbHint(hb, $('#dpt', page).value).catch(() => {}); $('#dpt', page).addEventListener('change', go); go(); }
   const itemOpts = items.filter(i => i.active !== false).map(i => opt('i:' + i.id, i.code + ' · ' + i.name)).join('');
@@ -356,7 +357,7 @@ async function docView(page, key, id) {
     ${cns.length ? '<div style="height:12px"></div><h2>الإشعارات</h2>' + tbl([{ t: 'الرقم', h: c => `<span class="num">${esc(c.no)}</span>` }, { t: 'التاريخ', h: c => fdate(c.date) }, { t: 'السبب', k: 'reason' }, { t: 'المبلغ', r: 1, h: c => money(c.total) }, ...(Object.keys(zm).length ? [{ t: 'زاتكا', h: c => zm[c.id] ? zatcaBadge(zm[c.id].status) : '—' }] : []), ...(key === 'sales' ? [{ t: '', h: c => `<button class="btn sm" data-cnp="${c.id}">طباعة</button>${zm[c.id] && ['cleared', 'reported', 'warning'].includes(zm[c.id].status) ? ` <button class="btn sm" data-cnx="${c.id}">XML</button>` : ''}` }] : [])], cns) : ''}`;
   if (cnReqs.length) $('#dcard', page).insertAdjacentHTML('afterend', `<div class="card" style="margin-top:12px"><h2>${esc(tr('طلبات المرتجع'))}</h2>${tbl([{ t: 'الرقم', h: r => `<a href="#/docappr?t=${r.maker === S.session.user.id ? 'mine' : 'log'}" class="num">${esc(r.no)}</a>` }, { t: 'التاريخ', h: r => `<span class="num">${esc(String(r.created_at).slice(0, 10))}</span>` },
     { t: 'طلبه', h: r => esc(r.maker_name || '') }, { t: 'المبلغ', r: 1, h: r => money(r.amount) }, { t: 'الحالة', h: r => typeof apBadge === 'function' ? apBadge(r) : esc(r.status) }], cnReqs, {})}
-    <p class="muted small">${esc(tr('بعد اعتماد الطلب يصدر الإشعار الدائن من «مسارات الاعتماد» ← «طلباتي».'))}</p></div>`);
+    <p class="muted small">${esc(tr('بعد اعتماد الطلب يصدر الإشعار الدائن من «اعتماد المستندات المالية» ← «طلباتي».'))}</p></div>`);
   notesBox(page, key === 'sales' ? 'sales' : 'purchase', id);
   if ($('#dsend', page)) $('#dsend', page).onclick = () => sendDocDialog({ title: tr(isDn ? 'إشعار مدين' : 'فاتورة'), no: doc.no, party, total: n0(doc.total), rem, due: doc.due_date, printBtn: $('#dprint', page) });
   if ($('#whtp', page)) $('#whtp', page).onclick = () => whtDialog(doc, party || {}, r2(rem), acc);
@@ -365,6 +366,7 @@ async function docView(page, key, id) {
   if ($('#zrs', page)) $('#zrs', page).onclick = () => { zatcaKick(); toast(tr('جاري الإرسال إلى زاتكا…')); setTimeout(route, 6000); };
   page.querySelectorAll('[data-cnx]').forEach(bt => bt.onclick = e => { e.stopPropagation(); const cn = cns.find(c => c.id === bt.dataset.cnx); busy(bt, () => zatcaXmlSave(cn.id, cn.no).catch(er => toast(er.message))); });   // 0320: the credit note's cleared or reported XML
   if ($('#zxml', page)) $('#zxml', page).onclick = () => busy($('#zxml', page), () => zatcaXmlSave(id, doc.no).catch(e => toast(e.message)));
+  if ($('#zpa3', page)) $('#zpa3', page).onclick = () => busy($('#zpa3', page), () => zatcaPdfA3(id, doc.no, $('#dprint', page)).catch(e => toast(e.message)));   // 0342
   if ($('#dn', page)) $('#dn', page).onclick = () => debitNoteForm(doc, items);
   if (typeof taxDocHook === 'function') taxDocHook(page, key, doc, lines, !!zm[id]);   // 0283: tax treatment, advances, bad-debt relief
   if ($('#pay', page)) $('#pay', page).onclick = () => doc.currency ? fxPaymentForm({ key, doc, rem }) : paymentForm({ dir: D.payDir, party: doc.party_id, doc: id, amount: rem });
@@ -417,7 +419,7 @@ function zatcaBox(z) {
   const again = ['pending', 'error'].includes(z.status);
   return `<div class="card zbox" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap">
       <div>${esc(tr('فاتورة (زاتكا)'))}: ${zatcaBadge(z.status)} <span class="small muted">${esc(tr(z.inv_type === 'standard' ? 'ضريبية، تُعتمد قبل تسليمها للعميل' : 'مبسطة، تُبلَّغ خلال 24 ساعة'))} · ${esc(tr('التسلسل'))} <span class="num">${z.icv}</span>${z.sent_at ? ' · ' + fdate(String(z.sent_at).slice(0, 10)) : ''}</span></div>
-      <div class="row" style="gap:6px">${again ? `<button class="btn sm" id="zrs">${esc(tr('إعادة الإرسال الآن'))}</button>` : ''}${['cleared', 'reported', 'warning'].includes(z.status) ? `<button class="btn sm" id="zxml">${esc(tr('تنزيل ملف XML'))}</button>` : ''}</div></div>
+      <div class="row" style="gap:6px">${again ? `<button class="btn sm" id="zrs">${esc(tr('إعادة الإرسال الآن'))}</button>` : ''}${['cleared', 'reported', 'warning'].includes(z.status) ? `<button class="btn sm" id="zxml">${esc(tr('تنزيل ملف XML'))}</button>` : ''}${['cleared', 'reported', 'warning'].includes(z.status) && !zatcaHeld(z) && typeof zatcaPdfA3 === 'function' ? `<button class="btn sm" id="zpa3" title="${esc(tr('ملف PDF/A-3 فيه ملف XML المعتمد مرفقا، لعملاء الشركات'))}">${esc(tr('PDF/A-3 مع ملف XML'))}</button>` : ''}</div></div>
     ${z.last_error ? `<p class="small" style="margin:6px 0 0;color:var(${['rejected', 'failed'].includes(z.status) ? '--bad' : '--gold'})" data-nt>${esc(z.last_error)}</p>` : ''}
     ${['rejected', 'failed'].includes(z.status) && z.inv_type !== 'standard' ? `<p class="small muted" style="margin:6px 0 0">${esc(tr('المستند المرفوض لا يُعدّل: أصدر إشعارا دائنا عليه ثم فاتورة صحيحة جديدة.'))}</p>` : ''}
     ${zatcaHeld(z) ? `<p class="small" style="margin:6px 0 0;color:var(--gold)" data-zheld>${esc(zatcaHoldText(z))}</p>` : ''}</div>`;
@@ -484,6 +486,7 @@ async function paymentForm({ dir, party, doc, amount }) {
   });
   const fill = () => { const p = $('#pp', d).value; $('#pdoc', d).innerHTML = '<option value="">— دفعة على الحساب —</option>' + openDocs.filter(o => o.party_id === p).map(o => opt(o.id, o.no + '، متبقي ' + money(n0(o.total) - n0(paid[o.id])), doc)).join(''); };
   $('#pp', d).onchange = () => { doc = null; fill(); }; fill();
+  if (typeof selFind === 'function') selFind($('#pp', d), D.party);   // 0341
   $('#pdoc', d).onchange = e => { const o = openDocs.find(x => x.id === e.target.value); if (o) $('#pam', d).value = r2(n0(o.total) - n0(paid[o.id])); };
 }
 

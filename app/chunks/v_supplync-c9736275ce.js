@@ -170,6 +170,7 @@ VIEWS['#/mfgcost'] = async (page, arg, q) => {
         r.rows, { empty: 'لا أوامر منتهية في الفترة', onRow: true })}
       <p class="small muted">${esc(tr('السعر = القيمة الفعلية للمواد − الكمية الفعلية × السعر المعياري. الكمية = (الفعلية − المعيارية للسليم) × السعر المعياري. الكفاءة = (الساعات الفعلية − المعيارية) × المعدل المعياري. الإنفاق = تكلفة التشغيل المحمّلة − الساعات الفعلية × المعدل المعياري. تقرير للإدارة، ولا يُرحَّل قيد.'))}</p></div>`;
     scvPBind(page, '#/mfgcost?t=var');
+    if (typeof svSnapCard === 'function') await svSnapCard(page, from, to).catch(() => {});   // 0341: a period kept as it stood
     bindRows($('#scvt', page), r.rows, o => modal(o.no + ' · ' + o.name, tbl([{ t: 'المادة', h: l => `<span data-nt>${esc(l.code + ' · ' + l.name)}</span>` }, { t: 'المعيارية', r: 1, h: l => scvNum(l.std_qty) }, { t: 'الفعلية', r: 1, h: l => scvNum(l.act_qty) },
       { t: 'السعر المعياري', r: 1, h: l => money(l.std_price) }, { t: 'القيمة الفعلية', r: 1, h: l => money(l.act_value) }, { t: 'انحراف السعر', r: 1, h: l => vc(l.price_var) }, { t: 'انحراف الكمية', r: 1, h: l => vc(l.usage_var) }], o.lines, { search: false }), { wide: true }));
     return scvX(page, '#scvt', 'انحرافات التكلفة المعيارية');

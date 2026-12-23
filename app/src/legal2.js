@@ -47,7 +47,7 @@ async function legalPeople() {
     .map(m => ({ id: m.user_id, name: m.employee_id && em[m.employee_id] ? em[m.employee_id].full_name : m.user_id.slice(0, 8) }));
 }
 const lgPeopleSel = (n, ppl, v) => `<select name="${n}"><option value="">—</option>${ppl.map(p => opt(p.id, p.name, v || '')).join('')}</select>`;
-const lgPartiesGet = () => db.get('parties', { company_id: 'eq.' + S.cid, select: 'id,name,kind', order: 'name', limit: 2000 }).catch(() => []);
+const lgPartiesGet = () => db.get('parties', { company_id: 'eq.' + S.cid, select: 'id,name,kind', order: 'name' }).catch(() => []);   // 0341: every page (was cut at 2,000)
 
 /* ---------- 1. documents of any legal record ---------- */
 async function legalFiles(el, kind, id, { add = true, del = false, proof = false } = {}) {
@@ -282,7 +282,7 @@ LEGAL_TABS2.calendar = async (box, ctx, q) => {
       || `<p class="muted">${esc(tr('لا مواعيد في هذه الفترة'))}</p>`}</div>
     <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2>${esc(tr('الالتزامات النظامية الدورية'))} <span class="badge num">${open.length}</span></h2><button class="btn pri" id="lobn">${esc(tr('+ التزام'))}</button></div>
       <p class="muted small" style="margin-top:0">${esc(tr('تجديد التراخيص والإيداعات والعلامات وتحديث البيانات لدى الجهات: بمسؤول وتكرار وتذكير متدرج، ويُغلق الالتزام بدليل الإنجاز.'))} ${esc(tr('السجل التجاري والرخص التي لها مستند تُسجَّل في «مستندات المنشأة» وتظهر في التقويم أعلاه تلقائيا، فلا تكررها هنا.'))} <a href="#/companydocs">${esc(tr('مستندات المنشأة'))}</a></p>
-      ${tbl([{ t: 'الالتزام', h: o => `<b>${esc(o.title)}</b><div class="small muted">${esc(tr(LOB_CAT[o.category]))}${o.authority ? ' · ' + esc(o.authority) : ''}</div>` }, { t: 'الموعد', h: o => fdate(o.due_on) + (o.company_doc_id ? ` <a class="small" href="#/companydocs" onclick="event.stopPropagation()">${esc(tr('من مستندات المنشأة'))}</a>` : lgLate(o.due_on)) },
+      ${tbl([{ t: 'الالتزام', h: o => `<b>${esc(o.title)}</b><div class="small muted">${esc(tr(LOB_CAT[o.category]))}${o.authority ? ' · ' + esc(o.authority) : ''}</div>` }, { t: 'الموعد', h: o => fdate(o.due_on) + (o.company_doc_id ? ` <a class="small" href="#/companydocs" data-stop>${esc(tr('من مستندات المنشأة'))}</a>` : lgLate(o.due_on)) },
         { t: 'المسؤول', h: o => esc(o.owner_name || '—') }, { t: 'التكرار', h: o => o.every_months ? esc(tr('كل')) + ` <span class="num">${o.every_months}</span> ` + esc(tr('شهر')) : '—' }], open, { onRow: true, empty: 'لا توجد التزامات' })}
       ${done.length ? `<h3>${esc(tr('آخر ما أُنجز'))}</h3>${tbl([{ t: 'الالتزام', h: o => esc(o.title) }, { t: 'أُنجز في', h: o => fdate(o.done_on) }, { t: 'الدليل', h: o => esc(o.done_note || '—') }], done, { onRow: true, search: false })}` : ''}</div>`;
   $('#lobn', box).onclick = () => form(null); const cards = $$('.card', box); bindRows(cards[1], open, form); bindRows(cards[1], done, form);
@@ -317,7 +317,7 @@ LEGAL_TABS2.entities = async box => {
     <p class="muted small" style="margin-top:0">${esc(tr('رأس المال والشركاء وحصصهم، والمديرون والمفوضون بالتوقيع وحدودهم، والمستفيد الحقيقي، وعقد التأسيس وتعديلاته. متطلبات سجل المستفيد الحقيقي تُراجع في نظام الشركات ولوائحه لدى وزارة التجارة.'))}</p>
     ${tbl([{ t: 'الكيان', h: e => `<b>${esc(e.name)}</b>${e.is_self ? ` <span class="badge ok">${esc(tr('المنشأة'))}</span>` : ''}<div class="small muted">${esc(tr(LE_FORM[e.legal_form]))}</div>` },
       { t: 'السجل التجاري', h: e => `<span class="num" dir="ltr">${esc(e.cr_no || '—')}</span>` }, { t: 'رأس المال', r: 1, h: e => e.capital ? money(e.capital) : '—' },
-      { t: 'ينتهي السجل', h: e => e.is_self ? (cr0 ? fdate(cr0.expiry_date) + lgLate(cr0.expiry_date) : '—') + ` <a class="small" href="#/companydocs" onclick="event.stopPropagation()">${esc(tr('من مستندات المنشأة'))}</a>` : fdate(e.cr_expires_on) + lgLate(e.cr_expires_on) }, { t: 'الحالة', h: e => esc(tr(LE_ST[e.status])) }], es, { onRow: true, empty: 'لا توجد كيانات' })}</div>`;
+      { t: 'ينتهي السجل', h: e => e.is_self ? (cr0 ? fdate(cr0.expiry_date) + lgLate(cr0.expiry_date) : '—') + ` <a class="small" href="#/companydocs" data-stop>${esc(tr('من مستندات المنشأة'))}</a>` : fdate(e.cr_expires_on) + lgLate(e.cr_expires_on) }, { t: 'الحالة', h: e => esc(tr(LE_ST[e.status])) }], es, { onRow: true, empty: 'لا توجد كيانات' })}</div>`;
   $('#lenew', box).onclick = () => form(null); bindRows(box, es, form);
 };
 async function entityPeople(el, e) {

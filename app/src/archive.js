@@ -26,7 +26,7 @@ VIEWS['#/companydocs'] = async (page, arg, q) => {
   const soon = docs.filter(d => d.expiry_date && expLeft(d.expiry_date) <= 60).length + cars.filter(v => v.active && carNext(v) && expLeft(carNext(v)) <= 60).length;
   page.innerHTML = `<div class="head"><div><h1>${esc(tr(only ? 'سيارات المنشأة' : 'مستندات المنشأة'))}</h1><div class="muted">${esc(tr(only ? 'سيارات الأسطول: الاستمارة والتأمين والفحص الدوري والصيانة والسائق المسؤول وتكلفة الوقود، مع تنبيه قبل الانتهاء.' : 'السجل التجاري والرخص والشهادات وعقود الإيجار والتأمين، وسيارات المنشأة، مع تنبيه قبل الانتهاء.'))}</div></div>
       <button class="btn pri" id="cdnew">${esc(tr(tab === 'docs' ? '+ مستند' : '+ سيارة'))}</button></div>
-    <div class="tabs" style="max-width:420px"${only ? ' hidden' : ''}><button type="button" class="${tab === 'docs' ? 'on' : ''}" onclick="location.hash='#/companydocs'">${esc(tr('المستندات'))} <span class="num">${docs.length}</span></button><button type="button" class="${tab === 'vehicles' ? 'on' : ''}" onclick="location.hash='#/companydocs?t=vehicles'">${esc(tr('السيارات'))} <span class="num">${cars.length}</span></button></div>
+    <div class="tabs" style="max-width:420px"${only ? ' hidden' : ''}><button type="button" class="${tab === 'docs' ? 'on' : ''}" data-go="#/companydocs">${esc(tr('المستندات'))} <span class="num">${docs.length}</span></button><button type="button" class="${tab === 'vehicles' ? 'on' : ''}" data-go="#/companydocs?t=vehicles">${esc(tr('السيارات'))} <span class="num">${cars.length}</span></button></div>
     ${soon ? `<div class="note">${esc(tr('ينتهي أو انتهى خلال 60 يوما'))}: <b class="num">${soon}</b></div>` : ''}
     <div id="cdl"></div>`;
   const box = $('#cdl', page);

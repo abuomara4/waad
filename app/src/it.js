@@ -21,7 +21,7 @@ const IT_PRS = { open: 'قيد التحليل', known_error: 'خطأ معروف 
 // 0289: who is affected (impact) and how much the work stops (urgency) — the matrix gives the priority
 const IT_IMP = { low: 'أنا فقط', medium: 'فريقي أو قسمي', high: 'المنشأة كلها أو العملاء' };
 const IT_URG = { low: 'أستطيع العمل', medium: 'العمل أبطأ من المعتاد', high: 'العمل متوقف' };
-const IT_SRC = { portal: 'الدعم الفني', email: 'البريد', system: 'النظام', catalog: 'كتالوج الخدمات', phone: 'الهاتف', major: 'حادث كبير' };
+const IT_SRC = { portal: 'طلب دعم تقني', email: 'البريد', system: 'النظام', catalog: 'كتالوج الخدمات', phone: 'الهاتف', major: 'حادث كبير' };
 const IT_LIC = { user: 'لكل مستخدم', device: 'لكل جهاز', core: 'لكل نواة معالج', concurrent: 'متزامن', site: 'للموقع كاملا', subscription: 'اشتراك' };
 const IT_DISP = { sold: 'بيع', recycled: 'إعادة تدوير', donated: 'تبرع', destroyed: 'إتلاف', returned_vendor: 'إعادة للمورد' };
 const IT_EV = { ordered: 'طُلب', received: 'استُلم', assigned: 'سُلّم', returned: 'استُرجع', repair_out: 'أُرسل للصيانة', repair_in: 'عاد من الصيانة', maintenance: 'صيانة', audit: 'جرد', disposed: 'أُتلف', lost: 'فُقد', found: 'وُجد', note: 'ملاحظة' };
@@ -53,7 +53,7 @@ const itKbList = rows => rows.length ? rows.map(k => `<a href="#" class="small" 
 
 // a new ticket (any member): suggestions from the knowledge base while the subject is typed, screenshots attached
 function itTicketForm(assets, cis) {
-  const d = modal(tr('طلب دعم فني'), `<div class="fg">${field('الموضوع', inp('subject', '', 'maxlength="200" required autocomplete="off"'), 'wide')}
+  const d = modal(tr('طلب دعم تقني'), `<div class="fg">${field('الموضوع', inp('subject', '', 'maxlength="200" required autocomplete="off"'), 'wide')}
     <div class="wide" id="itkbs" aria-live="polite"></div>
     ${field('النوع', `<select name="cat">${Object.entries(IT_CAT).filter(([k]) => !['onboarding', 'offboarding'].includes(k)).map(([k, v]) => opt(k, tr(v), 'hardware')).join('')}</select>`)}
     ${field('من المتأثر؟', itSel('imp', IT_IMP, 'low'))}${field('هل توقف العمل؟', itSel('urg', IT_URG, 'medium'))}
@@ -162,8 +162,8 @@ VIEWS['#/myit'] = async page => {
   const SVC = { operational: ['يعمل', 'ok'], degraded: ['يعمل ببطء', 'wait'], outage: ['متوقف', 'bad'], maintenance: ['صيانة', 'wait'] };
   const MJ = { investigating: 'نتحقق من العطل', identified: 'عرفنا السبب', monitoring: 'نراقب بعد الإصلاح', resolved: 'عاد للعمل', closed: 'مغلق' };
   const openRv = rv.filter(i => i.decision == null);
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('الدعم الفني'))}</h1><div class="muted">${esc(tr('ارفع طلبك لفريق تقنية المعلومات وتابعه هنا.'))}</div></div>
-      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" id="itsec">${esc(tr('الإبلاغ عن حادث أمني'))}</button><button class="btn pri" id="itnew">${esc(tr('طلب دعم فني'))}</button></div></div>
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('طلب دعم تقني'))}</h1><div class="muted">${esc(tr('ارفع طلبك لفريق تقنية المعلومات وتابعه هنا.'))}</div></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" id="itsec">${esc(tr('الإبلاغ عن حادث أمني'))}</button><button class="btn pri" id="itnew">${esc(tr('طلب دعم تقني'))}</button></div></div>
     ${st.incidents.length ? st.incidents.map(m => `<div class="note ${m.status === 'resolved' ? 'ok' : 'bad'}" style="margin-bottom:10px"><b>${esc(m.title)}</b> <span class="badge">${esc(tr(MJ[m.status] || m.status))}</span>${m.service ? ` · ${esc(m.service)}` : ''}
         <div style="white-space:pre-wrap">${esc(m.notice || '')}</div><div class="small muted">${itDT((m.updates[0] || {}).at || m.started_at)}</div>
         ${m.status !== 'resolved' && !m.mine ? `<button type="button" class="btn sm" data-mjme="${m.id}">${esc(tr('أنا متأثر أيضا'))}</button>` : m.mine ? `<span class="small">${esc(tr('سجّلنا أنك متأثر'))}</span>` : ''}</div>`).join('') : ''}
@@ -204,7 +204,7 @@ VIEWS['#/myit'] = async page => {
   $('#itkq', page).oninput = e => { clearTimeout(tm); const q = e.target.value.trim(); tm = setTimeout(async () => { const box = $('#itkr', page); if (!box) return;
     if (q.length < 3) { box.innerHTML = ''; return; }
     const rows = await db.rpc('it_kb_search', { p_company: S.cid, p_q: q }).catch(() => []);
-    box.innerHTML = itKbList(rows) || `<p class="muted small">${esc(tr('لم نجد مقالة، ارفع طلب دعم فني'))}</p>`;
+    box.innerHTML = itKbList(rows) || `<p class="muted small">${esc(tr('لم نجد مقالة، ارفع طلب دعم تقني'))}</p>`;
     $$('[data-kb]', box).forEach(a => a.onclick = ev => { ev.preventDefault(); itKbOpen(a.dataset.kb); }); }, 350); };
 };
 
@@ -217,7 +217,7 @@ const IT_SECTIONS = [['desk', 'مكتب الخدمة', [['tickets', 'طلبات 
   ['team', 'الفريق والإعدادات', [['team', 'الفريق والإعدادات']]]];
 const IT_ADV = ['cmdb', 'endpoints', 'vulns', 'controls'];   // the advanced registers (below)
 VIEWS['#/it'] = async (page, arg, q) => {
-  if (!itTeam()) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لفريق تقنية المعلومات. لطلب دعم فني افتح «الدعم الفني».'))} <a href="#/myit">${esc(tr('الدعم الفني'))}</a></div>`; return; }
+  if (!itTeam()) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لفريق تقنية المعلومات. لمشكلة في جهازك أو برامجك افتح «طلب دعم تقني».'))} <a href="#/myit">${esc(tr('طلب دعم تقني'))}</a></div>`; return; }
   const tab = (q && q.get && q.get('t')) || 'tickets', sec = (IT_SECTIONS.find(s => s[2].some(x => x[0] === tab)) || IT_SECTIONS[0]);
   const emP = employeesMap(); emP.catch(() => {});   // the staff list alongside the housekeeping (the alerts must follow it)
   await db.rpc('it_housekeep', { p_company: S.cid }).catch(() => {});
@@ -239,7 +239,7 @@ VIEWS['#/it'] = async (page, arg, q) => {
     al.controls_late ? [`${esc(tr('خطط معالجة ضوابط متأخرة'))}: <b class="num">${al.controls_late}</b>`] : [], al.endpoints_bad ? [`${esc(tr('أجهزة غير ممتثلة'))}: <b class="num">${al.endpoints_bad}</b>`] : [],
     al.replace_due ? [`${esc(tr('أجهزة بلغت عمر الاستبدال'))}: <b class="num">${al.replace_due}</b>`] : []);
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('تقنية المعلومات'))}</h1><div class="muted">${esc(tr('طلبات الدعم، وأجهزة المنشأة، والبرامج وتراخيصها، وصلاحيات الموظفين في الأنظمة.'))}</div></div>
-      <a class="btn" href="#/myit">${esc(tr('الدعم الفني'))}</a></div>
+      <a class="btn" href="#/myit">${esc(tr('طلب دعم تقني'))}</a></div>
     <div class="grid" style="margin-bottom:14px">${[['طلبات مفتوحة', al.tickets_open], ['متأخرة عن المستهدف', al.tickets_late, 1], ['تأخرت أول استجابة', al.response_late, 1], ['بلا مكلّف', al.unassigned], ['حوادث كبرى قائمة', al.majors, 1], ['حوادث أمنية مفتوحة', al.sec_open, 1], ['صلاحيات تحتاج مراجعة', al.review_due], ['تنبيهات', alerts.length]]
       .map(([t, v, b]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num ${b && v ? 'bad' : ''}">${v || 0}</div></div>`).join('')}</div>
     ${alerts.length ? `<details class="card" style="margin-bottom:14px" ${tab === 'tickets' ? 'open' : ''}><summary><b>${esc(tr('ما يحتاج انتباهك'))}</b> <span class="badge num">${alerts.length}</span></summary>${alerts.map(a => `<div class="small" style="padding:4px 0">• ${a}</div>`).join('')}</details>` : ''}
@@ -313,7 +313,7 @@ VIEWS['#/it'] = async (page, arg, q) => {
           system_id: blank(f.sys), level: blank(f.lvl), access_days: f.adays ? +f.adays : null, tasks: f.tasks.split('\n').map(x => x.trim()).filter(Boolean) };
         if (c) await db.upd('it_catalog', { id: 'eq.' + c.id }, Object.assign(row, { active: f.act === 'true' })); else await db.ins('it_catalog', Object.assign(row, { company_id: S.cid })); }, { wide: true });
     box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('كتالوج الخدمات'))}</h2><button class="btn pri" id="itcn">${esc(tr('+ خدمة'))}</button></div>
-      <p class="muted small" style="margin-top:0">${esc(tr('يطلبها الموظف من «الدعم الفني» بنموذجها. تمر على سلسلة الموافقات بالترتيب، ثم تفتح لفريق التقنية بخطواتها. خدمة الصلاحية تُسجَّل عند إنجازها في سجل الصلاحيات، وتنتهي وحدها إن كانت مؤقتة.'))}</p>
+      <p class="muted small" style="margin-top:0">${esc(tr('يطلبها الموظف من «طلب دعم تقني» بنموذجها. تمر على سلسلة الموافقات بالترتيب، ثم تفتح لفريق التقنية بخطواتها. خدمة الصلاحية تُسجَّل عند إنجازها في سجل الصلاحيات، وتنتهي وحدها إن كانت مؤقتة.'))}</p>
       ${tbl([{ t: 'الخدمة', h: c => `<b>${esc(c.name)}</b>${c.active ? '' : ` <span class="badge">${esc(tr('موقوفة'))}</span>`}<div class="small muted">${esc(c.description || '')}</div>` },
         { t: 'الموافقات', h: c => ((c.chain && c.chain.length ? c.chain : [c.approver])).map(x => esc(tr(IT_APPR[x] || x))).join(' ← ') }, { t: 'الحقول', r: 1, h: c => (c.fields || []).length },
         { t: 'الخطوات', r: 1, h: c => (c.tasks || []).length }, { t: 'المدة', h: c => `<span class="num">${c.days}</span> ${esc(tr('يوم'))}` }], items, { onRow: true, empty: 'لا توجد خدمات', cards: true })}</div>`;

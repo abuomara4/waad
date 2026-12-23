@@ -53,7 +53,7 @@ VIEWS['#/permissions'] = async page => {
     <div class="card"><h2>${esc(tr('ماذا يرى كل دور'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('✓ كل القسم · ◐ حسب الصلاحيات المحددة · — لا يرى القسم'))}</p>
       <div class="tw"><table><thead><tr><th>${esc(tr('القسم'))}</th>${roles.map(r => `<th class="c small">${esc(tr(ROLES[r]))}</th>`).join('')}</tr></thead><tbody>
       ${ROLE_MAP.map(([d, m]) => `<tr><td>${esc(tr(d))}</td>${roles.map(r => `<td class="c small">${esc(m[r].length > 1 ? tr(m[r]) : m[r])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-      <p class="muted small">${esc(tr('مسار اعتماد كل نوع طلب ومن يرفع طلبات الشراء يُحددان في «مسارات الاعتماد».'))} ${isHR() ? `<a href="#/workflows">${esc(tr('مسارات الاعتماد'))}</a>` : ''}</p></div>`;
+      <p class="muted small">${esc(tr('مسار اعتماد كل نوع طلب ومن يرفع طلبات الشراء يُحددان في «مسارات اعتماد الطلبات».'))} ${isHR() ? `<a href="#/workflows">${esc(tr('مسارات اعتماد الطلبات'))}</a>` : ''}</p></div>`;
   // 0303: people whose own list leaves out some of their job's current permissions (the job changed after their list was set)
   if (isHR()) db.rpc('people_perm_gaps', { p_company: S.cid }).then(g => { if (!g || !g.length) return; const n = document.createElement('div'); n.className = 'note warn';
     n.innerHTML = `<b>${esc(tr('قوائم خاصة لا تشمل كل صلاحيات الوظيفة'))}</b>` + g.map(x => { const m = mem.find(y => y.user_id === x.user_id); return m ? `<div class="small">${esc(who(m))}: ${x.missing.map(p => esc(tr(FPERMS[p] || p))).join('، ')} ${canAcc(m) ? `<a href="#" data-pgap="${m.user_id}">${esc(tr('مراجعة'))}</a>` : ''}</div>` : ''; }).join('');

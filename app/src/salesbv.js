@@ -124,7 +124,7 @@ VIEWS['#/recipes'] = async (page, arg, q) => {
   const ed = can('stock');
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('وصفات الأطباق'))}</h1><div class="muted small">${esc(tr('مكونات كل طبق تُخصم من المخزون مع كل بيع، وتكلفته ونسبة تكلفة الطعام من سعره.'))}</div></div>
       <div class="row">${ed ? `<button class="btn pri" id="rcn">${esc(tr('وصفة جديدة'))}</button>` : ''}${sxPrintBtn('rcp')}</div></div>
-    <div class="tabs" style="max-width:480px">${[['cost', 'التكلفة والهامش'], ['use', 'الاستهلاك والفروقات']].map(([k, t]) => `<button type="button" class="${tab === k ? 'on' : ''}" onclick="location.hash='#/recipes?t=${k}'">${esc(tr(t))}</button>`).join('')}</div><div id="rcb"></div>`;
+    <div class="tabs" style="max-width:480px">${[['cost', 'التكلفة والهامش'], ['use', 'الاستهلاك والفروقات']].map(([k, t]) => `<button type="button" class="${tab === k ? 'on' : ''}" data-go="#/recipes?t=${k}">${esc(tr(t))}</button>`).join('')}</div><div id="rcb"></div>`;
   const box = $('#rcb', page);
   $('#rcp', page).onclick = () => printBlock(box, tr('وصفات الأطباق'));
   if ($('#rcn', page)) $('#rcn', page).onclick = () => rcpForm(null);

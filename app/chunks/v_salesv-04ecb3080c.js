@@ -66,6 +66,7 @@ VIEWS['#/salesset'] = async (page, arg, q) => {
         ${tx('shop_terms', 'الشروط والأحكام', 4)}${tx('shop_returns', 'سياسة الإرجاع والاستبدال')}${tx('shop_delivery', 'التوصيل وتكلفته')}${tx('shop_payment', 'طرق الدفع')}${tx('shop_warranty', 'الضمان')}</div>
       ${mgr ? `<button class="btn pri" id="s9ss">${esc(tr('حفظ'))}</button>` : ''}</form>`;
     if (mgr) $('#s9s', page).onsubmit = e => { e.preventDefault(); save(formData(e.target), $('#s9ss', page)); };
+    if (typeof shopPayCard === 'function') await shopPayCard(page, mgr);   // 0341: payment methods the buyer picks
     return;
   }
   if (t === 'tpl') {
@@ -294,6 +295,7 @@ VIEWS['#/fieldmap'] = async (page, arg, q) => {
 /* ---------- the intercompany inbox ---------- */
 VIEWS['#/icinbox'] = async (page, arg) => {
   if (!can('purch')) return s9Deny(page);
+  if (arg && arg.startsWith('cn-') && typeof icCnView === 'function') return icCnView(page, arg.slice(3));   // 0341: the sister's credit notes
   if (arg) {
     const v = await db.rpc('ic_view', { p_id: arg }), [its, acc] = await Promise.all([db.get('items', { company_id: 'eq.' + S.cid, active: 'eq.true', select: 'id,code,name', order: 'code' }), db.get('accounts', { company_id: 'eq.' + S.cid, is_header: 'eq.false', type: 'eq.exp', select: 'code,name', order: 'code' }).catch(() => [])]);
     const whf = await whField(null, 'يُستلم في مستودع'), pend = v.status === 'pending';
@@ -318,4 +320,5 @@ VIEWS['#/icinbox'] = async (page, arg) => {
     ${tbl([{ t: 'البائع', h: d => esc(cm[d.src_company] || '') }, { t: 'رقم فاتورته', h: d => `<span class="num">${esc(d.src_no)}</span>` }, { t: 'التاريخ', h: d => fdate(d.src_date) }, { t: 'الإجمالي', r: 1, h: d => money(d.total) },
       { t: 'الحالة', h: d => `${badge(d.status)}${d.src_void ? ` <span class="badge bad">${esc(tr('ألغاها البائع'))}</span>` : ''}` }], rows, { empty: 'لا يوجد وارد', onRow: true })}`;
   bindRows(page, rows, d => location.hash = '#/icinbox/' + d.id);
+  if (typeof icCnList === 'function') await icCnList(page);
 };

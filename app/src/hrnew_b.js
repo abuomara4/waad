@@ -108,12 +108,12 @@ VIEWS['#/traincal'] = async page => {
   page.innerHTML = hnbHead('تقويم الدورات', hr ? 'الدورات الحضورية بقاعاتها وسعتها، والتسجيل وقائمة الانتظار والحضور يوما بيوم.' : 'سجّل في الدورات المفتوحة، وإذا امتلأت تدخل قائمة الانتظار وتأخذ أول مقعد يُفرغ.',
       `<a class="btn" href="${nav(-1)}">‹</a><b class="num" style="align-self:center">${esc(mo)}</b><a class="btn" href="${nav(1)}">›</a>` + (hr ? `<a class="btn" href="#/training">${esc(tr('إدارة الدورات'))}</a>` : ''))
     + `<div class="card"><div class="tw"><table class="tcal"><thead><tr>${days.map(d => `<th>${esc(tr(d))}</th>`).join('')}</tr></thead><tbody>${HNB.calWeeks(y, m).map(w => `<tr>${w.map(d => `<td style="vertical-align:top;min-width:80px;height:64px${d === today() ? ';outline:2px solid var(--brand-blue,#217FE1)' : ''}">${d ? `<div class="num muted small">${+d.slice(8)}</div>`
-        + on(d).map(c => `<a href="javascript:void 0" class="badge ${c.mine || c.waiting_me ? 'ok' : 'info'}" data-tc="${esc(c.id)}" style="display:block;margin:2px 0;white-space:normal">${esc(LANG === 'en' && c.title_en || c.title)}</a>`).join('') : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+        + on(d).map(c => `<a href="#" class="badge ${c.mine || c.waiting_me ? 'ok' : 'info'}" data-tc="${esc(c.id)}" style="display:block;margin:2px 0;white-space:normal">${esc(LANG === 'en' && c.title_en || c.title)}</a>`).join('') : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
     <div class="card"><h2>${esc(tr('دورات الشهر'))}</h2><div id="tct">${tbl([{ t: 'الدورة', h: c => esc(LANG === 'en' && c.title_en || c.title) }, { t: 'الأيام', h: c => fdate(c.start) + (c.end !== c.start ? ' – ' + fdate(c.end) : '') },
       { t: 'الوقت', h: c => c.from_t ? hnbNum(String(c.from_t).slice(0, 5) + (c.to_t ? '–' + String(c.to_t).slice(0, 5) : '')) : '—' }, { t: 'القاعة', h: c => esc(c.room || c.location || '—') },
       { t: 'المقاعد', r: 1, h: seats }, { t: 'الانتظار', r: 1, h: c => hnbNum(c.waiting) }, { t: hr ? 'التسجيل الذاتي' : 'حالتي', h: c => hr ? (c.self ? hnbBdg('مفتوح', 'ok') : '—') : mine(c) }], list, { onRow: true, empty: 'لا توجد دورات هذا الشهر' })}</div></div>`;
   const open = c => hr ? hnbCourse(c) : hnbCourseMe(c);
-  $$('[data-tc]', page).forEach(a => a.onclick = () => open(list.find(c => c.id === a.dataset.tc)));
+  $$('[data-tc]', page).forEach(a => a.onclick = e => { e.preventDefault(); open(list.find(c => c.id === a.dataset.tc)); });
   bindRows($('#tct', page), list, open);
 };
 function hnbCourseMe(c) {

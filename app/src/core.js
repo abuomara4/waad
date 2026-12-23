@@ -371,7 +371,7 @@ function hijriNum(d) { d = String(d || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2
   HIJ.set(d, v); return v; }
 const hijriOn = () => !!(typeof S !== 'undefined' && S.company && S.company.print_prefs && S.company.print_prefs.hijri);
 const fdate = d => d ? (hijriOn() && /^\d{4}-\d{2}-\d{2}/.test(String(d)) ? String(d).slice(0, 10) + ' · ' + hijriNum(d) : String(d).slice(0, 10)) : '—';
-const ROLES = { owner: 'المالك / المدير العام', admin: 'مدير النظام', hr: 'الموارد البشرية', finance: 'المدير المالي', accountant: 'محاسب', storekeeper: 'أمين مستودع', manager: 'مدير قسم', employee: 'موظف' };
+const ROLES = { owner: 'المالك / المدير العام', admin: 'مدير النظام', hr: 'الموارد البشرية', finance: 'المدير المالي', accountant: 'محاسب', storekeeper: 'أمين مستودع', manager: 'مدير قسم', employee: 'موظف', itadmin: 'مدير التقنية' };
 const STEP = { m: 'المدير المباشر', n: 'مدير المدير المباشر', u: 'شخص محدد', b: 'مسؤول المشتريات', p: 'الموارد البشرية', h: 'مدير الموارد البشرية', f: 'المالية', g: 'المدير العام' };
 const KIND = { leave: 'إجازة', permit: 'استئذان', cert: 'تعريف بالراتب', advance: 'سلفة', resign: 'استقالة', settle: 'مخالصة', expense: 'مطالبة مصروفات', update: 'تحديث بيانات', punch: 'نسيان بصمة', ticket: 'تذكرة سفر', visa: 'تأشيرة خروج وعودة', purchase: 'طلب شراء', trip: 'رحلة عمل (انتداب)', overtime: 'عمل إضافي', remote: 'عمل عن بعد', move: 'نقل أو ترقية', custom: 'طلب' };
 const STATUS = { pending: ['بانتظار', 'wait'], returned: ['أُعيد للتعديل', 'wait'], approved: ['معتمد', 'ok'], rejected: ['مرفوض', 'bad'], cancelled: ['ملغى', ''], draft: ['مسودة', 'wait'], paid: ['مصروف', 'ok'], posted: ['مرحّلة', 'ok'], void: ['ملغاة', 'bad'] };
@@ -410,12 +410,16 @@ async function busy(btn, fn) { if (btn) { btn.disabled = true; } try { return aw
 // are drawn, with «عرض المزيد» / «عرض الكل» and a search over every row (rows keep their own index, so bindRows still finds them);
 // sticky: the first column stays in view while a wide table scrolls sideways (the payroll run on a phone)
 const TBL_AT = 300, TBL_PAGE = 200, TBLS = new Map(); let TBL_N = 0;
+// 0342: a long table's rows live in TBLS; only tables no longer on the page are forgotten (the oldest first), so an export or a
+// printout of a table still shown never falls back to the 200 rows drawn
+function tblPrune(keep) { for (const k of [...TBLS.keys()]) { if (TBLS.size <= 40) return; if (k !== keep && !document.querySelector(`[data-tm="${k}"]`)) TBLS.delete(k); }
+  while (TBLS.size > 400) TBLS.delete(TBLS.keys().next().value); }
 const tblRow = (t, i) => `<tr${t.onRow ? ` class="click" data-row="${i}"` : ''}>${t.cols.map(c => `<td class="${c.r ? 'r num' : ''}"${t.cards && c.t ? ` data-l="${esc(tr(c.t))}"` : ''}>${c.h ? c.h(t.rows[i]) : esc(t.rows[i][c.k])}</td>`).join('')}</tr>`;
 function tbl(cols, rows, { empty = 'لا توجد بيانات', onRow, foot, cards, sticky, page = true, search = true } = {}) {
   if (!rows || !rows.length) return `<div class="tw"><div class="empty"><svg class="eico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4zM4 7l2-3h12l2 3M9 12h6"/></svg><div>${esc(empty)}</div></div></div>`;
   const t = { cols, rows, onRow, cards, idx: rows.map((_, i) => i), shown: rows.length }, paged = page && rows.length > TBL_AT;
   let id = '';
-  if (paged) { id = 't' + (++TBL_N); t.shown = TBL_PAGE; t.search = search; TBLS.set(id, t); if (TBLS.size > 40) TBLS.delete(TBLS.keys().next().value); }
+  if (paged) { id = 't' + (++TBL_N); t.shown = TBL_PAGE; t.search = search; TBLS.set(id, t); if (TBLS.size > 40) tblPrune(id); }
   return `<div class="tw${cards ? ' tcards' : ''}${sticky ? ' tstick' : ''}"${paged ? ` data-tm="${id}"` : ''}><table><thead><tr>${cols.map(c => `<th class="${c.r ? 'r' : ''}">${esc(c.t)}</th>`).join('')}</tr></thead><tbody>${t.idx.slice(0, t.shown).map(i => tblRow(t, i)).join('')}</tbody>${foot ? `<tfoot><tr>${foot}</tr></tfoot>` : ''}</table></div>${paged ? tblBar(id) : ''}`;
 }
 const tblBar = id => { const t = TBLS.get(id), n = t.idx.length, k = Math.min(t.shown, n);
@@ -423,12 +427,23 @@ const tblBar = id => { const t = TBLS.get(id), n = t.idx.length, k = Math.min(t.
     <span class="small muted">${esc(tr('المعروض'))} <span class="num">${k.toLocaleString('en')}</span> ${esc(tr('من'))} <span class="num">${n.toLocaleString('en')}</span></span>
     ${k < n ? `<button type="button" class="btn sm" data-tmore="${id}">${esc(tr('عرض المزيد'))}</button><button type="button" class="btn sm" data-tmall="${id}">${esc(tr('عرض الكل'))}</button>` : ''}${typeof exportMenu === 'function' ? `<button type="button" class="btn sm" data-tmx="${id}">${esc(tr('تصدير كل الصفوف'))}</button>` : ''}</div>`; };
 // draw the rows of a paged table again (more, all, or a search), then the row clicks bindRows gave it
+// 0340 (strict CSP, no inline handlers): a link or box marked data-stop inside a clickable row does not open the row
+const rowSkip = ev => !!(ev && ev.target && ev.target.closest && ev.target.closest('[data-stop]'));
+// what inline onclick / onerror / onsubmit handlers did, now as data- attributes: data-go="#/…", data-ia="boot|back|sel|dlgx",
+// img data-rmerr, form data-nosub (the page's CSP allows no inline handler: an injected one does not run either)
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-go],[data-ia]'); if (!t) return;
+  if (t.dataset.go) { if (t.dataset.go[0] === '#') { e.preventDefault(); location.hash = t.dataset.go; } return; }   // the sign-in screen's data-go="in|up|staff" is its own
+  const a = t.dataset.ia;
+  if (a === 'boot') boot(); else if (a === 'back') { e.preventDefault(); if (history.length > 1) history.back(); else location.hash = '#/home'; }
+  else if (a === 'sel' && t.select) t.select(); else if (a === 'dlgx') { const d = document.getElementById('dlg'); if (d && d.open) d.close(); } });
+document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.hasAttribute('data-rmerr')) t.remove(); }, true);
+document.addEventListener('submit', e => { if (e.target && e.target.matches && e.target.matches('form[data-nosub]')) e.preventDefault(); }, true);
 function tblDraw(id, from) {
   const t = TBLS.get(id), tw = document.querySelector(`.tw[data-tm="${id}"]`); if (!t || !tw) return;
   const tb = $('tbody', tw), list = t.idx.slice(from, t.shown);
   // in steps, so a phone stays responsive while a few thousand rows are drawn
   const step = a => { if (!tw.isConnected) return; tb.insertAdjacentHTML('beforeend', list.slice(a, a + TBL_PAGE).map(i => tblRow(t, i)).join(''));
-    if (t.fn) $$('tr[data-row]', tb).forEach(r => { if (!r.onclick) r.onclick = () => t.fn(t.rows[+r.dataset.row]); });
+    if (t.fn) $$('tr[data-row]', tb).forEach(r => { if (!r.onclick) r.onclick = ev => { if (!rowSkip(ev)) t.fn(t.rows[+r.dataset.row]); }; });
     if (a + TBL_PAGE < list.length) setTimeout(() => step(a + TBL_PAGE), 0); };
   if (!from) tb.innerHTML = '';
   step(0);
@@ -442,7 +457,7 @@ document.addEventListener('input', e => { const id = e.target.dataset && e.targe
   clearTimeout(t.qt); t.qt = setTimeout(() => { const v = e.target.value.trim().toLowerCase(); t.q = e.target.value;
     if (v && !t.txt) t.txt = t.rows.map(r => t.cols.map(c => String(c.h ? c.h(r) : r[c.k] == null ? '' : r[c.k]).replace(/<[^>]*>/g, ' ')).join(' ').toLowerCase());
     t.idx = v ? t.rows.map((_, i) => i).filter(i => t.txt[i].includes(v)) : t.rows.map((_, i) => i); t.shown = TBL_PAGE; tblDraw(id, 0); }, 250); });
-function bindRows(root, rows, fn) { $$('tr[data-row]', root).forEach(tr => tr.onclick = () => fn(rows[+tr.dataset.row]));
+function bindRows(root, rows, fn) { $$('tr[data-row]', root).forEach(tr => tr.onclick = ev => { if (!rowSkip(ev)) fn(rows[+tr.dataset.row]); });
   if (root) [...(root.matches && root.matches('[data-tm]') ? [root] : []), ...$$('[data-tm]', root)].forEach(w => { const t = TBLS.get(w.dataset.tm); if (t && t.rows === rows) t.fn = fn; }); }
 const opt = (v, t, sel) => `<option value="${esc(v)}"${String(sel) === String(v) ? ' selected' : ''}>${esc(t)}</option>`;
 // a field: its label is tied to its control (for / id), so screen readers announce what each input is (WCAG 1.3.1, 4.1.2)
@@ -533,6 +548,7 @@ function printWith(node, pageCss) {
   if (node && node.classList && node.classList.contains('pdoc') && !node.querySelector('.pfoot')) { const ft = printFoot(); if (ft) node.insertAdjacentHTML('beforeend', ft); }
   // 0336: the classification (e.g. «سري») across every printed page when the company turns the watermark on
   if (node && node.prepend && printPrefs().wm && printPrefs().label && !node.querySelector('.pwm')) { const w = document.createElement('div'); w.className = 'pwm'; w.setAttribute('aria-hidden', 'true'); w.textContent = printPrefs().label; node.prepend(w); }
+  if (node && node.querySelector && node.querySelector('[data-tm]')) expandPaged(node, node);   // 0342: a copied long table prints every row, not the 200 drawn
   let pa = document.getElementById('printarea'); if (!pa) { pa = document.createElement('div'); pa.id = 'printarea'; document.body.appendChild(pa); }
   pa.replaceChildren(node);
   const st = document.createElement('style'); st.textContent = pageCss; document.head.appendChild(st);
@@ -1051,7 +1067,7 @@ async function boot() {
     if (/[?&]waadpay=/.test(location.search)) setTimeout(() => waadReady().then(() => cardReturn()).catch(() => {}), 600);   // 0230: back from Moyasar
   } catch (e) {
     if (e.status === 401) { setSession(null); return authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); }
-    $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card"><div class="err">${esc(e.message)}</div><button class="btn" onclick="boot()">إعادة المحاولة</button></div></div></div>`; return;
+    $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card"><div class="err">${esc(e.message)}</div><button class="btn" data-ia="boot">إعادة المحاولة</button></div></div></div>`; return;
   }
   shell(); route();
   waadReady().then(() => typeof termsGate === 'function' && termsGate()).catch(() => {});   // 0313: changed terms are accepted once after sign-in (legal.js)
@@ -1155,7 +1171,7 @@ function navItems() {
     if (typeof hrnbNav === 'function') hrnbNav(it, 'emp');   // 0322: course calendar, government requests, my housing, my incentives
     if (modOn('purch') && !can('purch')) { it.push({ h: '#/catalog', t: 'كتالوج الشراء' }); if (S.tenderN) it.push({ h: '#/committee', t: 'لجان المناقصات', pill: S.tenderN }); }   // 0288
     if (modOn('stock') && !can('stock')) it.push({ h: '#/breakdowns', t: 'بلاغ عطل آلة' }); if (S.count8) it.push({ h: '#/mycount', t: 'جرد مطلوب مني', pill: S.count8 }); if (S.floor8 && !can('stock')) it.push({ h: '#/myfloor', t: 'أرضية المصنع' });   /* 0325 */ if (S.cert8 && !can('purch')) it.push({ h: '#/servcerts', t: 'شهادات إنجاز الخدمات', pill: S.cert8 });   // 0308
-    if (tierOn('numow')) it.push({ h: '#/myit', t: 'الدعم الفني' }); if (tierOn('riyada')) it.push({ h: '#/mylegal', t: 'طلباتي القانونية' }); if (modOn('proj')) it.push({ h: '#/myideas', t: 'أفكاري ومقترحاتي' });   /* 0334 */ if (tierOn('enterprise')) it.push({ h: '#/doa', t: 'جدول الصلاحيات' });
+    if (tierOn('numow')) it.push({ h: '#/myit', t: 'طلب دعم تقني' }); if (tierOn('riyada')) it.push({ h: '#/mylegal', t: 'طلباتي القانونية' }); if (modOn('proj')) it.push({ h: '#/myideas', t: 'أفكاري ومقترحاتي' });   /* 0334 */ if (tierOn('enterprise')) it.push({ h: '#/doa', t: 'جدول الصلاحيات' });
     if (S.myRes || S.myInit) it.push({ h: '#/myres', t: 'القرارات المكلّف بها', pill: (S.myRes || 0) + (S.myInit || 0) });   // 0327: and my strategic initiatives
     if (S.boardMember) it.push({ h: '#/board', t: 'بوابة المجلس' });
     if (typeof admNavEmp === 'function') admNavEmp(it);   // 0309: service requests, stationery, security report, circulars
@@ -1165,9 +1181,10 @@ function navItems() {
     // an employee sees only self and own team on the chart: with nobody under them it would show just them
     if (!(isHR() || has('finance')) && (!plainEmp() || S.hasTeam) && (ov === 'all' || (ov === 'managers' && has('manager')))) it.push({ h: '#/org', t: 'الهيكل التنظيمي' });
     if (moreAt >= 0) { more = it.splice(moreAt); const top = more.filter(i => i.pill || NAV_TASK.has(i.h)); more = more.filter(i => !top.includes(i)); it.push(...top); } }
+  if (!plainEmp() || S.hasTeam || S.boardMember) it.push({ h: '#/myappr', t: 'بانتظار اعتمادي' });   // 0340: every kind of approval in one list
   if ((!['accountant', 'storekeeper'].includes(S.role) || S.emp) && (!plainEmp() || S.hasTeam || NAVC.approvals)) it.push({ h: '#/approvals', t: 'الاعتمادات', pill: NAVC.approvals });
   // 0228 «مسارات الاعتماد» beside the requests' approvals: one entry «الاعتمادات» with both as tabs (NAV_CYCLES), no group of its own («زائدة» 2026-12-22)
-  if (has('owner', 'admin', 'finance', 'accountant', 'hr', 'sales', 'purch', 'storekeeper', 'manager') || can('sales')) it.push({ h: '#/docappr', t: 'مسارات الاعتماد', pill: NAVC.appr });
+  if (has('owner', 'admin', 'finance', 'accountant', 'hr', 'sales', 'purch', 'storekeeper', 'manager') || can('sales')) it.push({ h: '#/docappr', t: 'اعتماد المستندات المالية', pill: NAVC.appr });
   if (!plainEmp() || S.hasTeam) it.push({ h: '#/myreports', t: 'تقاريري المخصصة' });
   const fm = d => { if (typeof FORM_DEPTS !== 'undefined' && typeof formCanDept === 'function' && modOn(d) && formCanDept(d)) it.push({ h: '#/forms?d=' + d, t: 'النماذج' }); };   // each section's own forms
   if (has('manager') && !(isHR() || has('finance'))) it.push({ h: '#/clearance', t: 'إخلاء الطرف' });
@@ -1195,7 +1212,7 @@ function navItems() {
     if (isHR()) it.push({ h: '#/eos', t: 'مكافأة نهاية الخدمة' }, { h: '#/nitaqat', t: 'نطاقات والتوطين' }, { h: '#/expats', t: 'الموظفون غير السعوديين' }, ...(navNiche('#/housing') ? [{ h: '#/housing', t: 'سكن العمال' }] : []), { h: '#/safety', t: 'السلامة المهنية' });
     if (isHR() && !(can('sales') || has('owner', 'admin', 'finance'))) it.push({ h: '#/commissions', t: 'عمولات المبيعات' });
     it.push({ h: '#/travel', t: 'السفر: التذاكر والتأشيرات' });
-    if (isHR()) it.push({ h: '#/workflows', t: 'مسارات الاعتماد' });
+    if (isHR()) it.push({ h: '#/workflows', t: 'مسارات اعتماد الطلبات' });   // 0340: two screens had one name
     it.push({ h: '#/clearance', t: 'إخلاء الطرف' });
     if (isHR() && !S.emp) it.push({ h: '#/reviews', t: 'تقييم الأداء' });
     if (isHR()) it.push({ h: '#/competencies', t: 'مصفوفة الجدارات' }, { h: '#/succession', t: 'تخطيط الإحلال' }, { h: '#/payequity', t: 'عدالة الأجور' });
@@ -1325,7 +1342,8 @@ function navItems() {
   if (!has('owner', 'admin') && (has('finance') || !!S.govTeam)) { g('الإدارة العليا'); it.push({ h: '#/boardpack', t: 'حزمة مجلس الإدارة' }); }   // 0336: finance and the board secretariat prepare the board pack
   // 0338: «الجودة» moved to «الحوكمة والمخاطر والتدقيق» above
   if (legalR() && tierOn('riyada')) { g('الشؤون القانونية'); it.push({ h: '#/legal', t: 'الشؤون القانونية' }); }   // the partner firms (every plan) sit in «الإعدادات» once Waad approved one (legal2.js S.lawFirmsN)
-  if ((has('owner', 'admin') || S.itTeam) && tierOn('numow')) { g('تقنية المعلومات'); it.push({ h: '#/it', t: 'تقنية المعلومات' }); if (!S.emp) it.push({ h: '#/myit', t: 'الدعم الفني' }); if (!has('owner', 'admin')) it.push({ h: '#/dx', t: 'التحول الرقمي' }); }   // 0335
+  if ((has('owner', 'admin', 'itadmin') || S.itTeam) && tierOn('numow')) { g('تقنية المعلومات'); it.push({ h: '#/it', t: 'تقنية المعلومات' }); if (!S.emp) it.push({ h: '#/myit', t: 'طلب دعم تقني' }); if (!has('owner', 'admin')) it.push({ h: '#/dx', t: 'التحول الرقمي' }); }   // 0335
+  if (has('itadmin') && !isHR()) { g('تقنية المعلومات'); it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); }   // 0340: «مدير التقنية» runs the users, sees no pay
   if (has('owner', 'admin', 'hr', 'finance')) { g('الإعدادات'); if (has('finance') && !isHR()) it.push({ h: '#/delegate', t: 'تفويض صلاحيات المالية' });   // «زائدة»: HR, the owner and admins find it beside «الصلاحيات», managers in «فريقي»
     if (typeof FORM_DEPTS !== 'undefined' && FORM_DEPTS.gov && has('owner', 'admin', 'hr')) it.push({ h: '#/forms?d=gov', t: 'نماذج الحوكمة والامتثال' }); if (navNiche('#/migrate')) it.push({ h: '#/migrate', t: 'الانتقال إلى وعد' }); it.push({ h: '#/branches', t: 'الفروع' }); if (legalR() && !tierOn('riyada') && S.lawFirmsN) it.push({ h: '#/legal?t=firms', t: 'مكاتب المحاماة الشريكة' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/secaudit', t: 'الأمان والتدقيق' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
   if (typeof admNav === 'function') admNav(it);   // 0309: «الخدمات الإدارية»
@@ -1355,7 +1373,7 @@ function shell() {
           <a class="mi" href="#/sessions" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"/></svg><span>${esc(tr('أجهزتي وجلساتي'))}</span></a>
           <a class="mi" href="#/notifprefs" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0M19 4l2 2"/></svg><span>${esc(tr('إعدادات التنبيهات'))}</span></a>
           ${S.platform ? '<a class="mi" href="' + ADMIN_URL + '" id="plat" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4zM4 14h7v6H4zM15 14h5v6h-5z"/></svg><span>لوحة إدارة المنصة</span></a>' : ''}
-          ${has('owner', 'admin', 'hr', 'finance', 'accountant') ? '<a class="mi" href="#/support" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0v4a2 2 0 0 1-2 2h-2v-6h4M4 13v4a2 2 0 0 0 2 2h2v-6H4"/></svg><span>الدعم الفني</span></a>' : ''}
+          ${has('owner', 'admin', 'hr', 'finance', 'accountant') ? '<a class="mi" href="#/support" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0v4a2 2 0 0 1-2 2h-2v-6h4M4 13v4a2 2 0 0 0 2 2h2v-6H4"/></svg><span>دعم وعد</span></a>' : ''}
           ${ADMIN || isStandalone() ? '' : '<button type="button" class="mi" id="inst" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v20H7zM11 18h2M12 6v7M9 10l3 3 3-3"/></svg><span>ثبّت وعد على جوالك</span></button>'}
           ${ADMIN ? '' : '<button type="button" class="mi" id="pushon" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>تفعيل التنبيهات على هذا الجهاز</span></button><button type="button" class="mi" id="bioon" role="menuitem" hidden><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3M7 11a5 5 0 0 1 10 0v2a9 9 0 0 1-1 4M4 10a8 8 0 0 1 16 0M8 16a12 12 0 0 0 1 4"/></svg><span>الدخول بالبصمة أو الوجه</span></button>'}
           <a class="mi" href="#/help" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></svg><span>مركز المساعدة</span></a>
@@ -1454,7 +1472,7 @@ const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveri
   ['الأسطول', ['#/fleet', '#/vehicles', '#/fleetrpt']],   // 0338: trips and requests, the vehicles, the monthly report
   ['الشؤون الحكومية', ['#/govaffairs', '#/govviol']], ['السكن العمالي: الخدمات', ['#/housingtix', '#/housinginsp', '#/camptrans']],
   // «زائدة» 2026-12-22 (group A): one entry per subject, its screens as tabs; nothing removed
-  ['ملفي', ['#/emp', '#/profile']], ['طلباتي', ['#/requests', '#/myleave']], ['الاعتمادات', ['#/approvals', '#/docappr']], ['الصلاحيات والتفويض', ['#/permissions', '#/roles', '#/delegate']],
+  ['ملفي', ['#/emp', '#/profile']], ['طلباتي', ['#/requests', '#/myleave']], ['الاعتمادات', ['#/myappr', '#/approvals', '#/docappr']], ['الصلاحيات والتفويض', ['#/permissions', '#/roles', '#/delegate']],
   ['التوظيف', ['#/recruit', '#/candhub', '#/offers', '#/interviews', '#/talentpool', '#/referrals', '#/recruitabroad', '#/formeremps']], ['هيكل الوظائف', ['#/positions', '#/grades', '#/jobdesc', '#/jobhistory']],
   ['تخطيط تكلفة العمالة', ['#/workforce', '#/paybudget', '#/otbudget']], ['تقارير الموارد البشرية', ['#/hrreports', '#/hranalytics']],
   [m => m.some(i => i.h === '#/assets' || i.h === '#/assetops' || i.h === '#/leases' || i.h === '#/lessor') ? 'الأصول والإيجارات' : 'الصيانة', ['#/assets', '#/assetops', '#/leases', '#/lessor', '#/maintenance', '#/breakdowns']], ['الموازنات', ['#/budgets', '#/budgetctl', '#/scenarios']], ['العملات', ['#/currencies', '#/fxreval']],
@@ -1494,7 +1512,7 @@ function cycleTabs(page, key) {
 }
 // «القائمة المبسطة» (owner, 2026-12-05): a small company sees the everyday screens first; «عرض كل الصفحات» shows everything and is remembered
 // on the device (localStorage waad.navfull). Only for menus longer than 25 links; search (Ctrl+K) and every link still open any screen.
-const NAV_SIMPLE = new Set(['#/home', '#/attendance', '#/myit', '#/it', '#/legal', '#/mylegal', '#/gov', '#/doa', '#/myres', '#/docappr', '#/board', '#/emp', '#/requests', '#/payslips', '#/profile', '#/approvals', '#/guide',
+const NAV_SIMPLE = new Set(['#/home', '#/attendance', '#/myit', '#/it', '#/legal', '#/mylegal', '#/gov', '#/doa', '#/myres', '#/docappr', '#/board', '#/emp', '#/requests', '#/payslips', '#/profile', '#/approvals', '#/myappr', '#/guide',
   '#/hrstart', '#/teamtoday', '#/teammsg', '#/employees', '#/docs', '#/att', '#/leavecal', '#/payroll', '#/eos', '#/compliance', '#/recruit',
   '#/payments', '#/journal', '#/reports', '#/coa', '#/sales', '#/quotes', '#/pos', '#/parties/customer', '#/purchases', '#/parties/supplier', '#/items',
   '#/projects', '#/settings', '#/users', '#/migrate', '#/welcome']);
@@ -1534,9 +1552,13 @@ async function refreshCounts() { await waadReady();   // on the first start the 
 /* ===== notifications bell: built from what already needs attention — nothing extra is stored ===== */
 const seenKey = () => 'waad.seen.' + ((S.session && S.session.user) || {}).id + '.' + S.cid;
 let NOTIFS = [], BELL_AT = 0;
+// 0340: a bell line that waits for this person's decision (approval, consent, vote): by its screen, or by its words (Arabic or English)
+const APPR_LINK = /^#\/(approvals|docappr|purchappr|priceappr|payroll\/|budgetctl\?t=sub|bomver\?t=eco|gate\?t=mp)/;
+const APPR_WORDS = /بانتظار (اعتماد|موافقت|تصويت|قرار)|waiting for (your|a second)|awaiting (your|finance|hr) |for your (approval|vote|decision)/i;
+const apprLike = (t, h) => APPR_WORDS.test(String(t || '')) || APPR_LINK.test(String(h || ''));
 async function loadNotifs() {
   await waadReady();   // the departments' notices (finNotifs, csNotifs…) live in the rest of the page
-  const out = [], td = today(), add = (t, h, o = {}) => out.push(Object.assign({ t, h }, o));
+  const out = [], td = today(), add = (t, h, o = {}) => out.push(Object.assign({ t, h, appr: apprLike(t, h) }, o));   // 0340: «بانتظار اعتمادي» lists the appr ones
   const safe = p => p.catch(() => null);
   const [mine, myReqs, alerts, prob, myDocs, pens, myPens] = await Promise.all([
     safe(pendingForMe()),
@@ -1553,7 +1575,7 @@ async function loadNotifs() {
   (S.deleg || []).filter(x => Date.now() - new Date(x.granted_at) < 14 * 864e5).forEach(x => add(tr('أُعطيت صلاحية') + ': ' + tr(FPERMS[x.perm] || x.perm) + (x.granted_by_name ? ' — ' + x.granted_by_name : ''), x.perm.startsWith('hr_pay') ? '#/payroll' : x.perm.startsWith('hr_att') ? '#/att' : '#/home', { at: x.granted_at }));
   if (has('owner', 'admin', 'finance')) { const pa = (await safe(db.rpc('purchase_approvals', { p_company: S.cid })) || []).filter(x => !x.mine || has('owner')); NAVC.pappr = pa.length;
     if (pa.length) add(pa.length + ' ' + tr('مستندات شراء بانتظار اعتمادك'), '#/purchappr', { hot: 1 }); }
-  { const ai = (await safe(db.rpc('appr_inbox', { p_company: S.cid }))) || []; NAVC.appr = ai.length; if (ai.length) add(ai.length + ' ' + tr('مستندات بانتظار اعتمادك في مسارات الاعتماد'), '#/docappr', { hot: 1 }); }   // 0228
+  { const ai = (await safe(db.rpc('appr_inbox', { p_company: S.cid }))) || []; NAVC.appr = ai.length; if (ai.length) add(ai.length + ' ' + tr('مستندات مالية بانتظار اعتمادك'), '#/docappr', { hot: 1 }); }   // 0228
   // 0275: the result of what I sent for approval (a representative's return among them), for two weeks
   { const md = await safe(db.get('appr_requests', { company_id: 'eq.' + S.cid, maker: 'eq.' + S.session.user.id, status: 'in.(approved,rejected)', decided_at: 'gte.' + new Date(Date.now() - 14 * 864e5).toISOString(), order: 'decided_at.desc', limit: 20, select: 'id,no,doc_type,status,decided_at' }));
     (md || []).forEach(r => add(tr(r.status === 'approved' ? 'اعتُمد طلبك، أصدر المستند من «طلباتي»' : 'رُفض طلبك، افتحه لترى السبب') + ' — ' + tr(AP_TYPES[r.doc_type] || r.doc_type) + ' ' + r.no, '#/docappr?t=mine', { at: r.decided_at, hot: r.status === 'approved' ? 1 : 0, ok: r.status === 'approved' })); }
@@ -1619,7 +1641,7 @@ async function loadNotifs() {
   if (typeof salesNNotifs === 'function') await salesNNotifs(add, safe);   // 0323
   if (typeof grcNotifs === 'function') await grcNotifs(add, safe);
   if (typeof c23Notifs === 'function') await c23Notifs(add, safe);   // 0335: maintenance windows, automation rules, controls to confirm   // 0287: governance, risk, compliance, audit   // 0288: purchasing
-  if (has('owner', 'admin') || S.itTeam) { const it = await safe(db.get('it_tickets', { company_id: 'eq.' + S.cid, status: 'in.(open,in_progress,waiting)', select: 'id' })); if (it && it.length) add(it.length + ' ' + tr('طلبات دعم فني مفتوحة'), '#/it', { hot: 1 }); }   // 0225
+  if (has('owner', 'admin') || S.itTeam) { const it = await safe(db.get('it_tickets', { company_id: 'eq.' + S.cid, status: 'in.(open,in_progress,waiting)', select: 'id' })); if (it && it.length) add(it.length + ' ' + tr('طلبات دعم تقني مفتوحة'), '#/it', { hot: 1 }); }   // 0225
   if (can('sales') || can('purch') || legalR()) { const ob = await safe(db.rpc('obligations_due', { p_company: S.cid })); if (ob && ob.length) add(ob.length + ' ' + tr('التزامات عقود مستحقة خلال أسبوعين'), legalR() ? '#/legal?t=contracts' : '#/agreements', { hot: ob.some(o => o.late) }); }   // 0233
   { const iw = await safe(db.get('it_tickets', { approver_user: 'eq.' + S.session.user.id, status: 'eq.pending_approval', select: 'id' })); if (iw && iw.length) add(iw.length + ' ' + tr('طلبات خدمة تقنية بانتظار موافقتك'), '#/myit', { hot: 1 }); }   // 0232
   if (legalR()) { const lr = await safe(db.get('legal_requests', { company_id: 'eq.' + S.cid, status: 'in.(open,in_progress)', select: 'id' })); if (lr && lr.length) add(lr.length + ' ' + tr('طلبات قانونية مفتوحة'), '#/legal?t=requests', { hot: 1 });
@@ -1679,7 +1701,7 @@ const tierNote = k => `<div class="card" style="border:1px solid #C9B27B"><h2>${
 const premiumNote = (what = '') => `<div class="card" style="border:1px solid #C9B27B"><h2>${esc(tr('هذه الميزة في باقة «ريادة»'))}</h2>
   <p class="muted">${esc(tr(what || 'تقارير الإدارة بالإيميل والتقرير التفاعلي والتحليلات التنبؤية والفروع والربط البرمجي متاحة في باقة «ريادة» و«مؤسسات».'))}</p>
   ${salesAskBtn(tr('طلب تفعيل') + ': ' + tr('باقة') + ' «' + tr('ريادة') + '»')}</div>`;
-// 0302: «اطلب تفعيله» — owner/admin only, not inside the store app (IN_APP: no purchase paths there); opens a sales request in «الدعم الفني» (the owner signs paper contracts)
+// 0302: «اطلب تفعيله» — owner/admin only, not inside the store app (IN_APP: no purchase paths there); opens a sales request in «دعم وعد» (the owner signs paper contracts)
 const salesAskBtn = (subject, extra = '') => has('owner', 'admin') && !IN_APP ? `<p class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm pri" data-sask="${esc(subject)}">${esc(tr('اطلب تفعيله'))}</button>${extra}</p>` : '';
 const salesAsk = subject => { S.supAsk = { kind: 'sales', subject: String(subject || tr('طلب تغيير الباقة أو فتح قسم')).slice(0, 120) }; if (location.hash.split('?')[0] === '#/support') route(); else location.hash = '#/support'; };
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-sask]'); if (b) { e.preventDefault(); salesAsk(b.dataset.sask); } });
@@ -1724,7 +1746,7 @@ async function route() {
   appReady();
   if (XL && AKX_ROUTES.has(key)) await needChunk('akx_' + XL).catch(() => {});
   try { await VIEWS[key](page, arg, new URLSearchParams(q || '')); if (RPT_LOG[key] && page.isConnected && !ADMIN && !DEMO) accessNote('report', { ref: (key + (arg ? '/' + arg : '') + (q ? '?' + q : '')).slice(0, 120), label: RPT_LOG[key] }); msgTr(page); if (!arg) afterRest(() => page.isConnected && typeof tourChip === 'function' && tourChip(key, page)); if (!arg && page.isConnected) cycleTabs(page, key); if (!arg && LIST_SEARCH.has(key) && page.isConnected) listSearch(page); if (viewOnlyPage(path) && page.isConnected) { page.classList.add('viewonly'); const h = $('.head', page); h && h.insertAdjacentHTML('afterend', `<div class="note small">${esc(tr('صلاحيتك في هذه الصفحة: عرض فقط.'))}</div>`); } setTimeout(() => page.isConnected && markWide(page), 60); if (key === '#/home') afterRest(() => { if (!page.isConnected) return; if (typeof guideWelcome === 'function') guideWelcome(page); if (typeof welcomeCard === 'function') (XL ? needChunk('akx_' + XL).catch(() => {}) : Promise.resolve()).then(() => page.isConnected && welcomeCard(page)); }); }
-  catch (e) { if (e.status === 401 && !S.session) { if (!$('#af')) authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); return; } /* a late answer from a page left behind never replaces a sign-in screen already shown */ if (page.isConnected) page.innerHTML = `<div class="err">${esc(errWords(e.message))}</div><p style="margin-top:10px"><button type="button" class="btn" onclick="history.length > 1 ? history.back() : (location.hash = '#/home')">${esc(tr('رجوع'))}</button> <a class="btn" href="#/home">${esc(tr('الرئيسية'))}</a></p>`; }
+  catch (e) { if (e.status === 401 && !S.session) { if (!$('#af')) authView('in', 'انتهت الجلسة، سجّل الدخول مجددا'); return; } /* a late answer from a page left behind never replaces a sign-in screen already shown */ if (page.isConnected) page.innerHTML = `<div class="err">${esc(errWords(e.message))}</div><p style="margin-top:10px"><button type="button" class="btn" data-ia="back">${esc(tr('رجوع'))}</button> <a class="btn" href="#/home">${esc(tr('الرئيسية'))}</a></p>`; }
 }
 const onHash = () => /(^#|&)(access_token|error_code)=/.test(location.hash) ? boot() : !S.session && legalHash() ? legalOpen(legalHash()) : !S.session && $('#lback') ? authView() : ADMIN ? (S.platform && $('#ppage') ? platformView() : null) : S.platform && /^#\/platform/.test(location.hash) ? (location.href = ADMIN_URL) : S.platform && !$('#page') ? boot() : route();
 window.addEventListener('hashchange', () => waadReadyOk ? onHash() : waadReady().then(onHash));   // before the rest of the page has arrived: once it has

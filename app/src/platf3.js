@@ -77,13 +77,13 @@ async function f3LockCard(box) {
     const ls = await safe(db.rpc('lock_state')); if (ls && ls.locked) add(tr('حسابك مقفل مؤقتا بعد محاولات دخول فاشلة حتى') + ' ' + String(ls.until || '').slice(11, 16) + '. ' + tr('يفكه المالك أو مدير النظام، أو انتظر انتهاء المدة.'), '#/sessions', { hot: 1 }); }; }
 
 /* ---------- webhooks: the delivery log of one endpoint, resend, a test message ---------- */
-const WH_ST = { ok: ['وصلت', 'ok'], retry: ['ستُعاد المحاولة', 'wait'], failed: ['توقفت بعد 6 محاولات', 'bad'], queued: ['بالانتظار', ''] };
+const WH_ST = { ok: ['وصلت', 'ok'], retry: ['ستُعاد المحاولة', 'wait'], failed: ['لم يُرسل', 'bad'], queued: ['بالانتظار', ''] };
 async function whLog(ep, after) {
   const draw = async () => {
     const rows = await db.rpc('webhook_log', { p_company: S.cid, p_endpoint: ep.id });
     const ts = v => v ? `<span class="num">${esc(String(v).slice(0, 16).replace('T', ' '))}</span>` : '—';
     return `<p class="muted small" style="margin-top:0" dir="ltr">${esc(ep.url)}</p>
-      <p class="muted small">${esc(tr('عند فشل الإرسال تُعاد المحاولة بعد دقيقة ثم 5 دقائق ثم 30 دقيقة ثم ساعتين ثم 6 ساعات، وتتوقف بعد 6 محاولات. آخر 100 رسالة.'))}</p>
+      <p class="muted small">${esc(tr('إذا لم يرد رابطك بنجاح يُعاد الإرسال بعد دقيقة ثم 5 دقائق ثم 30 دقيقة ثم ساعتين ثم 6 ثم 12 ثم 24 ساعة (8 محاولات)، ثم يُحفظ في «لم يُرسل» لتعيد إرساله بنفسك.'))}</p>
       ${tbl([{ t: 'الوقت', h: r => ts(r.created_at) }, { t: 'الحدث', h: r => `<span class="num small" dir="ltr">${esc(r.event)}</span>` },
         { t: 'الحالة', h: r => { const [t, c] = WH_ST[r.state] || [r.state, '']; return `<span class="badge ${c}">${esc(tr(t))}</span>`; } },
         { t: 'المحاولات', h: r => `<span class="num">${r.attempts}</span>` }, { t: 'آخر رد', h: r => r.error ? `<span class="small" dir="ltr">${esc(r.error)}</span>` : r.status ? `<span class="num">${r.status}</span>` : '—' },

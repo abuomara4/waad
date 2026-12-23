@@ -18,7 +18,7 @@ function cvPdfLib() {
   if (cvPdfP) return cvPdfP;
   const base = new URL('pdf/', location.href).href;
   cvPdfP = import(base + 'pdf.min.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.mjs'; return m; })
-    .catch(() => { cvPdfP = null; throw new Error(tr('قراءة ملفات PDF غير متاحة بعد في هذه النسخة. ارفع السيرة بصيغة Word (DOCX) أو صورة، أو تواصل مع الدعم الفني.')); });
+    .catch(() => { cvPdfP = null; throw new Error(tr('قراءة ملفات PDF غير متاحة بعد في هذه النسخة. ارفع السيرة بصيغة Word (DOCX) أو صورة، أو تواصل مع دعم وعد.')); });
   return cvPdfP;
 }
 async function cvOcrCanvas(cv) { return ocrText(cv); }   // receipts.js: text only, the worker closed when idle

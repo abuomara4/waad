@@ -8,7 +8,8 @@ const dgTxt = (() => { const d = document.createElement('div'); return h => { d.
 function tableRows(tb) {
   const w = tb.closest && tb.closest('[data-tm]'), t = w && typeof TBLS !== 'undefined' && TBLS.get(w.dataset.tm);
   const rowsOf = list => Array.from(list || []).map(r => Array.from(r.cells).map(c => (c.innerText || c.textContent || '').replace(/\s+/g, ' ').trim()));
-  if (!t) return rowsOf(tb.rows);
+  if (!t) { if (w && typeof toast === 'function') toast(tr('الجدول أطول من المعروض: أعد فتح الصفحة ثم صدّره ليدخل كل صف'));   // 0342: never a silent cut
+    return rowsOf(tb.rows); }
   return [...rowsOf(tb.tHead && tb.tHead.rows), ...t.idx.map(i => t.cols.map(c => dgTxt(c.h ? c.h(t.rows[i]) : t.rows[i][c.k]))), ...rowsOf(tb.tFoot && tb.tFoot.rows)];
 }
 // the classification line chosen in the print settings (e.g. «سري»), shown on exports and printouts

@@ -162,3 +162,25 @@ Deno.test('0283: toZDoc passes the invoice flags and the advances deducted (numb
   const n = toZDoc({ kind: 'prepay', type: 'simplified', no: 'I-2', uuid: crypto.randomUUID(), issueDate: '2026-12-18', issueTime: '10:00:00', icv: 4, seller, lines: [], prepaid: [] }, PIH0);
   if (n.prepaid !== null || n.flags !== null || n.kind !== 'prepay') throw new Error('empty fields');
 });
+
+Deno.test('0342: a simplified invoice ZATCA rejects keeps its place in the chain; the credit note on it is reported next, chained to its hash', async () => {
+  const db = fakeDb(['simplified', 'simplified']); db.docs[1].kind = 'credit';
+  const base = db.rpc;
+  const rpc: Rpc = async (fn, a) => {
+    if (fn === 'zatca_doc_data') { const d = db.docs.find(x => x.doc_id === a.p_doc); const r = await base(fn, a);
+      return d.kind === 'credit' ? { ...r, kind: 'credit', no: 'CN-1', refNo: 'I-1', reason: 'إلغاء فاتورة رفضتها زاتكا' } : r; }
+    return base(fn, a);
+  };
+  const sent: string[] = [];
+  const fake = (async (_url: string, init: RequestInit) => {
+    const xml = new TextDecoder().decode(unb64(JSON.parse(String(init.body)).invoice)); sent.push(xml);
+    return sent.length === 1 ? new Response(JSON.stringify({ reportingStatus: 'NOT_REPORTED', validationResults: { errorMessages: [{ code: 'BR-KSA-x', message: 'rejected' }] } }), { status: 400 })
+      : new Response(JSON.stringify({ reportingStatus: 'REPORTED' }), { status: 200 });
+  }) as typeof fetch;
+  const out = await processCompany('c', rpc, { fetcher: fake });
+  assertEquals(out.map(o => o.status), ['rejected', 'reported']);
+  assertEquals(db.docs[1].pih, db.docs[0].hash, 'the credit note follows the rejected invoice in the chain');
+  const cn = sent[1];
+  assert(cn.includes('>381<') && cn.includes('name="0200000"'), 'a simplified credit note (381, subtype 0200000)');
+  assert(cn.includes('<cac:BillingReference><cac:InvoiceDocumentReference><cbc:ID>I-1</cbc:ID>') && cn.includes('إلغاء فاتورة رفضتها زاتكا'), 'it names the rejected invoice and the reason');
+});

@@ -8,6 +8,15 @@ passphrase (`BACKUP_PASSPHRASE` secret, AES-256, PBKDF2) and keeps it 30 days as
 The repository is public, so an unencrypted copy is never stored; without the passphrase the file is useless — keep the
 passphrase in a password manager. If it is lost, old backups cannot be opened (set a new one; new backups use it).
 
+**Private storage (0340):** an artifact of a public repository can be downloaded by any signed-in GitHub user. With two secrets the
+copy goes to the owner's **private** repository instead (a release `waad-backup-YYYYMMDD-HHMMSS`, kept 30 days) and is no longer
+uploaded here; a public target is refused, and a failed private upload never falls back to the public artifact
+(`.github/scripts/backup_store.sh`, tested by `backup_store_test.py`). The restore drill and the pre-release rehearsal read from it.
+The owner's steps, once: (1) GitHub → New repository → **Private** (e.g. `waad-backups`); (2) Settings → Developer settings →
+Fine-grained tokens → only that repository, *Contents: Read and write*, expiry ≤ 1 year; (3) in this repository Settings → Secrets →
+Actions (environment `production`): `BACKUP_REPO` = `owner/waad-backups`, `BACKUP_REPO_TOKEN` = the token. Restoring then starts
+with: the private repository → Releases → the newest → download the `.enc` file. Copies inside the Kingdom wait for the hosting move.
+
 **Restore** (on a computer with `openssl` and PostgreSQL 17 client tools):
 
 ```bash

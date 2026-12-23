@@ -9,5 +9,5 @@ ok(ks(P.layoutMove(null, 'logo', -1)) === 'logo,label,name,ids,address,title,dat
 ok(ks(P.layoutMoveTo(null, 'date', 'logo')) === 'label,date,logo,name,ids,address,title' && ks(P.layoutMoveTo(null, 'logo', null)) === 'label,name,ids,address,title,date,logo', 'drag before another part, or to the end');
 const s = P.layoutSides([{ k: 'date' }, { k: 'address' }, { k: 'logo' }, { k: 'ids', on: false }]);
 ok(s.brand.join() === 'address,logo,name' && s.meta.join() === 'date,title' && s.top.join() === 'label' && !s.all.includes('ids'), 'split sides keep the order and drop hidden parts', s);
-ok(P.whWait(1) === 1 && P.whWait(3) === 30 && P.whWait(5) === 360 && P.whWait(9) === 360 && P.whWait(0) === 0, 'webhook waits as SQL wh_backoff');
+ok(P.whWait(1) === 1 && P.whWait(3) === 30 && P.whWait(5) === 360 && P.whWait(6) === 720 && P.whWait(7) === 1440 && P.whWait(9) === 1440 && P.whWait(0) === 0, 'webhook waits as SQL wh_backoff');
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

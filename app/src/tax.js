@@ -404,7 +404,7 @@ function taxZakatRes(r) {
 async function taxDocs(from, to, box_) {
   const rows = await db.rpc('vat_return_docs', { p_company: S.cid, p_from: from, p_to: to, p_box: box_ }), t = (VR_ROWS.find(x => x[0] === box_) || [, box_])[1];
   const link = x => ['invoice', 'debit', 'prepay', 'baddebt', 'prepay_use'].includes(x.kind) || (x.kind === 'credit' && box_.startsWith('s')) ? '#/sales/' + x.doc_id : ['bill'].includes(x.kind) || (x.kind === 'credit' && box_.startsWith('p')) ? '#/purchases/' + x.doc_id : x.kind === 'customs' ? '#/tax?t=imp' : x.kind === 'petty' ? '#/petty' : '';
-  modal(tr(t), tbl([{ t: 'النوع', h: x => esc(tr(VR_KIND[x.kind] || x.kind)) }, { t: 'الرقم', h: x => link(x) ? `<a href="${link(x)}" class="num" onclick="document.getElementById('dlg').close()">${esc(x.no || '')}</a>` : `<span class="num">${esc(x.no || '')}</span>` }, { t: 'التاريخ', h: x => fdate(x.date) },
+  modal(tr(t), tbl([{ t: 'النوع', h: x => esc(tr(VR_KIND[x.kind] || x.kind)) }, { t: 'الرقم', h: x => link(x) ? `<a href="${link(x)}" class="num" data-ia="dlgx">${esc(x.no || '')}</a>` : `<span class="num">${esc(x.no || '')}</span>` }, { t: 'التاريخ', h: x => fdate(x.date) },
     { t: 'الطرف', h: x => esc(x.party || '') }, { t: 'المبلغ', r: 1, h: x => taxNum(x.amount) }, { t: 'التعديلات', r: 1, h: x => taxNum(x.adj) }, { t: 'الضريبة', r: 1, h: x => money(x.vat) }], rows, { empty: 'لا توجد مستندات', page: false }), { wide: true });
 }
 

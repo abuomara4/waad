@@ -14,6 +14,8 @@ const mpfLoad = () => MPF_P || (MPF_P = new Promise((ok, no) => {
 async function cardPayOpen() {
   if (IN_APP || DEMO) return;
   let x; try { x = await db.rpc('card_plans', { p_company: S.cid }); } catch (e) { toast(e.message); return; }
+  // 0340: under a paper contract in force the renewal or a plan change is a new contract, asked for in «دعم وعد» (never by card)
+  if (x.contract) { toast(tr('لمنشأتك عقد اشتراك ورقي ساري: التجديد وتغيير الباقة بعقد جديد، اطلبه من «دعم وعد»')); salesAsk(tr('تجديد عقد الاشتراك أو تغيير الباقة')); return; }
   if (!x.on || !x.plans.length) { window.open(SITE_URL + 'contact.html#contact', '_blank', 'noopener'); return; }
   const fits = x.plans.filter(p => p.fits), cur = S.sub && S.sub.plan_id;
   const d = modal(tr('ادفع اشتراكك بالبطاقة'), `${x.test ? `<div class="note warn small">${esc(tr('وضع التجربة: لا يُخصم مبلغ حقيقي.'))}</div>` : ''}

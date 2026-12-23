@@ -73,7 +73,7 @@ VIEWS['#/roles'] = async page => {
 /* ---------- security and audit ---------- */
 const SA_TABS = [['sessions', 'الجلسات النشطة'], ['logins', 'سجل الدخول'], ['ips', 'قيود عناوين IP'], ['approvals', 'من اعتمد ماذا ومتى'], ['siem', 'تصدير السجلات (SIEM)'],
   ['trash', 'سلة المحذوفات'], ['privacy', 'الخصوصية والتصدير'], ['mail', 'بريد المنشأة الصادر']];
-const SA_AREA = { requests: 'طلبات الموظفين', appr: 'مسارات الاعتماد', solo: 'اعتماد المالك وحده', payroll: 'مسير الرواتب', settlement: 'المخالصة النهائية', petty: 'العهد النقدية',
+const SA_AREA = { requests: 'طلبات الموظفين', appr: 'اعتماد المستندات المالية', solo: 'اعتماد المالك وحده', payroll: 'مسير الرواتب', settlement: 'المخالصة النهائية', petty: 'العهد النقدية',
   payment_batch: 'دفعات السداد', card: 'بطاقات المنشأة', iban: 'تغيير حساب مورد', salary_review: 'مراجعة الرواتب', journal: 'قيود يدوية', commission: 'العمولات', transfer: 'طلبات التحويل',
   supply: 'طلبات المستلزمات', budget: 'موازنات الأقسام' };
 const SA_DEC = { approved: ['اعتمد', 'ok'], rejected: ['رفض', 'bad'], returned: ['أعاد للتعديل', 'wait'], posted: ['رحّل', 'ok'], paid: ['اعتمد', 'ok'], done: ['اعتمد', 'ok'] };
@@ -116,7 +116,7 @@ VIEWS['#/secaudit'] = async (page, arg, q) => {
       modal(tr('عناوين المفتاح') + ': ' + k.name, field('العناوين (واحد في كل سطر، فارغ = الكل)', `<textarea name="l" rows="4" dir="ltr">${esc((k.allowed_ips || []).join('\n'))}</textarea>`), { onOk: async f => {
         await db.rpc('api_key_ips_set', { p_key: k.id, p_ips: lines(f.l || '') }); toast(tr('تم الحفظ')); route(); } }); });
   } else if (tab === 'approvals') {
-    box.innerHTML = `<div class="card">${period('apo', m30, td)}<div id="apr"></div><p class="muted small">${esc(tr('من سجلات الاعتماد في كل الأقسام: الطلبات ومسارات الاعتماد والرواتب والمالية والمخزون. للمدقق الداخلي والخارجي.'))}</p></div>`;
+    box.innerHTML = `<div class="card">${period('apo', m30, td)}<div id="apr"></div><p class="muted small">${esc(tr('من سجلات الاعتماد في كل الأقسام: الطلبات والمستندات المالية والرواتب والمالية والمخزون. للمدقق الداخلي والخارجي.'))}</p></div>`;
     const load = async () => { try { const r = await db.rpc('approvals_report', { p_company: S.cid, p_from: $('[name=f]', box).value, p_to: $('[name=t]', box).value });
       $('#apr', box).innerHTML = tbl([{ t: 'الوقت', h: x => saTs(x.at) }, { t: 'المجال', h: x => esc(tr(SA_AREA[x.area] || x.area)) }, { t: 'المستند', h: x => esc(x.doc || '') },
         { t: 'القرار', h: x => { const [t, c] = SA_DEC[x.decision] || [x.decision, '']; return `<span class="badge ${c}">${esc(tr(t))}</span>`; } }, { t: 'بواسطة', h: x => esc(x.name || '') }, { t: 'ملاحظة', h: x => `<span class="small">${esc(x.note || '')}</span>` }], r, { empty: 'لا توجد اعتمادات في الفترة' }); } catch (e) { toast(e.message); } };

@@ -16,6 +16,6 @@ function layoutMoveTo(l, k, before) { const a = layoutClean(l), i = a.findIndex(
 // the two sides of a «split» letterhead: brand parts on the start side, title / date on the end side, each in the chosen order
 function layoutSides(l) { const on = layoutClean(l).filter(x => x.on).map(x => x.k);
   return { top: on.filter(k => k === 'label'), brand: on.filter(k => ['logo', 'name', 'ids', 'address'].includes(k)), meta: on.filter(k => ['title', 'date'].includes(k)), all: on.filter(k => k !== 'label') }; }
-// webhooks: the wait before the next try after n failures (same as SQL wh_backoff), in minutes
-const whWait = n => [0, 1, 5, 30, 120][Math.max(0, n | 0)] ?? 360;
+// webhooks: the wait before the next try after n failures (same as SQL wh_backoff, 0340: 8 tries), in minutes
+const whWait = n => [0, 1, 5, 30, 120, 360, 720][Math.max(0, n | 0)] ?? 1440;
 if (typeof module !== 'undefined') module.exports = { PH_PARTS, layoutClean, layoutMove, layoutMoveTo, layoutSides, whWait };

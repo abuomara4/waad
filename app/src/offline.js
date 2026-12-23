@@ -5,9 +5,40 @@ const netErr = e => !!e && e.status === 0;
 const offUid = () => (S.session && S.session.user && S.session.user.id) || '';
 const offKey = () => 'waad.offq.' + (S.cid || '') + '.' + offUid();
 const offQ = () => LS.get(offKey()) || [];
-const offSave = q => { LS.set(offKey(), q.length ? q : null); offBadge(); };
+const offSave = q => { LS.set(offKey(), q.length ? q : null); offIdbPut(offKey(), q); offBadge(); };
+// 0341: a second copy in the browser's database (IndexedDB) and a backup file: clearing one store or the cache no longer loses
+// what waits; the copies are joined by each entry's id, and the server takes a sale once (pos_offline_sales.client_id)
+function offIdb(mode, fn) {
+  return new Promise(res => { try { if (DEMO || !window.indexedDB) return res(null); const rq = indexedDB.open('waad-off', 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore('q');
+    rq.onsuccess = () => { try { const tx = rq.result.transaction('q', mode), st = tx.objectStore('q'), r = fn(st); tx.oncomplete = () => res(r && 'result' in r ? r.result : null); tx.onerror = () => res(null); } catch (e) { res(null); } };
+    rq.onerror = () => res(null); } catch (e) { res(null); } });
+}
+const offIdbPut = (k, q) => offIdb('readwrite', st => q && q.length ? st.put(q, k) : st.delete(k));
+async function offRecover() {
+  if (!S.cid || !offUid()) return;
+  const k = offKey(), copy = await offIdb('readonly', st => st.get(k)), q = offQ();
+  if (!Array.isArray(copy) || !copy.length) { if (q.length) offIdbPut(k, q); return; }
+  const m = SFX.offMerge(q, copy);
+  if (m.length !== q.length) { LS.set(k, m); offBadge(); toast(tr('استُعيدت مبيعات محفوظة على الجهاز لم تُرسل بعد') + ': ' + (m.length - q.length)); }
+  if (m.length !== copy.length) offIdbPut(k, m);
+}
+function offBackup() {
+  const q = offQ(); if (!q.length) return toast(tr('لا يوجد ما ينتظر الإرسال'));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ waad: 'offline', cid: S.cid, uid: offUid(), at: new Date().toISOString(), q })], { type: 'application/json' }));
+  a.download = 'waad-offline-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.json'; document.body.appendChild(a); a.click(); a.remove();
+}
+async function offRestore(file) {
+  const x = JSON.parse(await file.text());
+  if (!x || x.waad !== 'offline' || !Array.isArray(x.q)) throw new Error(tr('ليس ملف نسخة احتياطية للعمل دون اتصال'));
+  if (x.cid !== S.cid || x.uid !== offUid()) throw new Error(tr('النسخة لمنشأة أو مستخدم آخر: افتحها بحسابه'));
+  const q = offQ(), m = SFX.offMerge(q, x.q); offSave(m); return m.length - q.length;
+}
+window.addEventListener('beforeunload', e => { if (S.cid && !navigator.onLine && offQ().length) { e.preventDefault(); e.returnValue = ''; } });
 const offId = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12));
-function offPush(x) { const q = offQ(); q.push(Object.assign({ id: offId(), at: new Date().toISOString() }, x)); offSave(q); }
+function offPush(x) { const q = offQ(), id = offId(); q.push(Object.assign({ id, at: new Date().toISOString() }, x)); offSave(q);
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* the browser decides */ }
+  return id; }
 function offBadge() {
   let b = document.getElementById('offb'); const n = S.cid ? offQ().length : 0;
   if (!n) { if (b) b.remove(); return; }
@@ -45,7 +76,7 @@ setInterval(() => { if (S.session && navigator.onLine && S.cid && offQ().length)
 function offCtxSave() {
   if (!S.cid || !S.company) return;
   LS.set('waad.offctx', { cid: S.cid, uid: offUid(), name: S.company.name, att: !!S.company.att_offline && !!S.company.att_enabled, pos: !!S.company.pos_offline, emp: S.emp || null, empName: (S.myEmp || {}).full_name || '' });
-  offBadge(); if (navigator.onLine && offQ().length) offFlush('silent');
+  offBadge(); offRecover().then(() => { if (navigator.onLine && offQ().length) offFlush('silent'); });
 }
 const offCtx = () => { const c = LS.get('waad.offctx'); return c && c.uid === offUid() ? c : null; };
 // a punch while offline (from the attendance card or the offline screen)
@@ -66,14 +97,14 @@ function offlineView() {
   if ($('#offc')) $('#offc').onclick = () => busy($('#offc'), async () => { let pos = null;
     try { pos = await new Promise((res, rej) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }) : rej(new Error('no geo'))); } catch (e) { pos = null; }
     await offClock(pos); cnt(); });
-  $('#offr').onclick = () => boot(); cnt();
+  $('#offr').onclick = () => boot(); cnt(); offRecover().then(cnt);
 }
 // a till sale while offline: cash or card only, a temporary receipt, the simplified tax invoice is issued when it syncs
 function offPosSale(shift, doc, cash, card, lines, total) {
-  offPush({ kind: 'pos', shift, doc, cash, card });
+  const ref = offPush({ kind: 'pos', shift, doc, cash, card });
   const n = document.createElement('div');
   n.innerHTML = `<div style="max-width:80mm;margin:auto;font-size:12px"><h3 style="text-align:center;margin:0">${esc((S.company || {}).name || '')}</h3><p style="text-align:center;margin:4px 0"><b>${esc(tr('إيصال مؤقت، بيع دون اتصال'))}</b></p>
-    <p class="num" style="text-align:center;margin:0">${esc(new Date().toLocaleString('sv-SE').slice(0, 16))}</p><table style="width:100%">${lines.map(l => `<tr><td>${esc(l.it.name)} × <span class="num">${+l.qty}</span></td><td class="num" style="text-align:left">${moneyN(l.qty * l.price)}</td></tr>`).join('')}</table>
+    <p class="num" style="text-align:center;margin:0">${esc(new Date().toLocaleString('sv-SE').slice(0, 16))} · ${esc(String(ref).slice(0, 8).toUpperCase())}</p><table style="width:100%">${lines.map(l => `<tr><td>${esc(l.it.name)} × <span class="num">${+l.qty}</span></td><td class="num" style="text-align:left">${moneyN(l.qty * l.price)}</td></tr>`).join('')}</table>
     <p style="text-align:center"><b>${esc(tr('الإجمالي شامل الضريبة'))}: ${money(total)}</b></p><p style="text-align:center;font-size:11px">${esc(tr('تصدر الفاتورة الضريبية المبسطة عند عودة الاتصال، ويمكن طباعتها أو إرسالها للعميل بعدها.'))}</p></div>`;
   printBlock(n, tr('إيصال مؤقت'));
   toast(tr('لا يوجد اتصال: حُفظ البيع على جهازك ويُرسل عند عودة الاتصال'));
@@ -100,7 +131,9 @@ async function offCard(box, kind) {
         <p class="small muted">${esc(tr('وقت البصمة دون اتصال هو وقت جهاز الموظف، لذلك تظهر للموارد البشرية بعلامة خاصة لمراجعتها.'))}</p>` : ''}
       ${finOk ? `<label class="row" style="gap:8px;margin-top:6px"><input type="checkbox" id="ofp" style="width:auto" ${c.pos_offline ? 'checked' : ''}> ${esc(tr('السماح بالبيع دون اتصال في نقطة البيع (نقدا أو شبكة، حتى 72 ساعة)'))}</label>
         <p class="small muted">${esc(tr('البيع دون اتصال يطبع إيصالا مؤقتا، وتصدر الفاتورة الضريبية المبسطة وتُرسل للهيئة عند عودة الاتصال. راجع متطلبات هيئة الزكاة والضريبة والجمارك لنشاطك قبل تفعيله.'))}</p>` : ''}</div>` : ''}
-    <div class="card"><h2>${esc(tr('على هذا الجهاز'))}</h2><p>${esc(tr('بانتظار الإرسال'))}: <b class="num">${q.length}</b> ${q.length ? `<button class="btn sm pri" id="ofs">${esc(tr('إرسال الآن'))}</button>` : ''}</p>
+    <div class="card"><h2>${esc(tr('على هذا الجهاز'))}</h2><p>${esc(tr('بانتظار الإرسال'))}: <b class="num">${q.length}</b> ${q.length ? `<button class="btn sm pri" id="ofs">${esc(tr('إرسال الآن'))}</button> <button type="button" class="btn sm" id="ofbk">${esc(tr('تنزيل نسخة احتياطية'))}</button>` : ''}
+      <label class="btn sm" style="margin:0">${esc(tr('استيراد نسخة احتياطية'))}<input type="file" id="ofrs" accept=".json,application/json" hidden></label></p>
+      <p class="small muted">${esc(tr('ما يُسجّل دون اتصال يُحفظ في مكانين على هذا الجهاز. لا تمسح بيانات المتصفح قبل الإرسال، ونزّل نسخة احتياطية إن طال الانقطاع؛ استيرادها لا يكرر بيعا أُرسل.'))}</p>
       ${errs.length ? `<h3>${esc(tr('رُفض من الخادم'))}</h3><ul class="small">${errs.map(x => `<li><span class="num">${esc(new Date(x.at).toLocaleString('sv-SE').slice(0, 16))}</span> · ${esc(tr(x.kind === 'clock' ? 'بصمة' : 'بيع'))}: <span class="bad">${esc(x.msg)}</span></li>`).join('')}</ul><button class="btn sm" id="ofe">${esc(tr('مسح القائمة'))}</button>` : ''}</div>
     ${hrOk ? `<div class="card"><h2>${esc(tr('بصمات سُجّلت دون اتصال'))}</h2>${tbl([{ t: 'اليوم', h: r => fdate(r.day) }, { t: 'الموظف', h: r => esc((em[r.employee_id] || {}).full_name || '') },
       { t: 'الحضور', h: r => `<span class="num">${r.check_in ? new Date(r.check_in).toLocaleTimeString('en-GB').slice(0, 5) : '—'}</span>${r.in_offline ? ` <span class="badge wait">${esc(tr('دون اتصال'))}</span>` : ''}` },
@@ -112,6 +145,8 @@ async function offCard(box, kind) {
   if ($('#ofh', el)) $('#ofh', el).onchange = async ev => { const h = +ev.target.value; try { await db.rpc('att_offline_hours_set', { p_company: S.cid, p_hours: h }); S.company.att_offline_hours = h; toast(tr('تم الحفظ')); } catch (e) { ev.target.value = c.att_offline_hours || 48; toast(e.message); } };
   if ($('#ofp', el)) $('#ofp', el).onchange = set(false, true);
   if ($('#ofs', el)) $('#ofs', el).onclick = () => offFlush(true);
+  if ($('#ofbk', el)) $('#ofbk', el).onclick = () => offBackup();
+  if ($('#ofrs', el)) $('#ofrs', el).onchange = async ev => { const f = ev.target.files[0]; if (!f) return; try { const n = await offRestore(f); toast(tr('أُضيف من النسخة') + ': ' + n); el.remove(); offCard(box, kind); } catch (e) { toast(e.message); } };
   if ($('#ofe', el)) $('#ofe', el).onclick = () => { LS.set(offKey() + '.err', null); el.remove(); offCard(box, kind); };
 }
 // where #/offline lands now (core.js ROUTE_MOVED): null = the device queue below

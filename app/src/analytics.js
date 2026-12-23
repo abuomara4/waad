@@ -200,6 +200,7 @@ async function anView(page) {
   const p = new URLSearchParams(location.hash.split('?')[1] || ''), pre = p.get('p') || 'm', cmp = p.get('c') === 'ly' ? 'ly' : 'prev';
   let [from, to] = pre === 'c' && p.get('f') && p.get('t') ? [p.get('f'), p.get('t')] : anPreset(pre);
   const [d, lt] = await Promise.all([db.rpc('company_analytics', { p_company: S.cid, p_from: from, p_to: to, p_cmp: cmp }), LEAVE_TYPES().catch(() => [])]);
+  await anHrRef(d, from, to);   // 0342: the HR figures from the one reference every HR screen shows
   const model = anModel(d, lt), tab = model.some(s => s.k === p.get('tab')) ? p.get('tab') : (model[0] || {}).k, cl = cmp === 'ly' ? 'العام الماضي' : 'السابقة';
   const go = o => { const q = new URLSearchParams({ p: pre, ...(pre === 'c' ? { f: from, t: to } : {}), ...(tab ? { tab } : {}), ...(cmp === 'ly' ? { c: 'ly' } : {}), ...o }); location.hash = AN_BASE + q; };
   const title = tr('التحليلات') + ' · ' + S.company.name, sub = `${tr('الفترة')}: ${fdate(from)} – ${fdate(to)} · ${tr(cmp === 'ly' ? 'مقارنة بنفس الفترة من العام الماضي' : 'مقارنة مع')} ${fdate(d.prev_from)} – ${fdate(d.prev_to)}`;
@@ -243,6 +244,7 @@ async function dashSection(box, k, title) {
   const pre = LS.get('waad.odp') || 'y', [from, to] = anPreset(pre), cmp = LS.get('waad.odc') === 'ly' ? 'ly' : 'prev';
   box.innerHTML = `<div class="muted small" style="margin:12px 0">${esc(tr('جاري التحميل'))}…</div>`;
   const [d, lt] = await Promise.all([db.rpc('company_analytics', { p_company: S.cid, p_from: from, p_to: to, p_cmp: cmp }), LEAVE_TYPES().catch(() => [])]);
+  await anHrRef(d, from, to);   // 0342: the HR figures from the one reference every HR screen shows
   const all = anModel(d, lt), s = all.find(x => x.k === k), hrS = all.find(x => x.k === 'hr');
   // numbers two sections share: payroll and GOSI (HR and finance), medical insurance (HR and finance)
   let extra = null;

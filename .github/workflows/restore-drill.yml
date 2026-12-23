@@ -25,8 +25,11 @@ jobs:
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
           sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 > /dev/null
       - name: Download the latest backup
-        env: { GH_TOKEN: '${{ github.token }}' }
+        env: { GH_TOKEN: '${{ github.token }}', BACKUP_REPO: '${{ secrets.BACKUP_REPO }}', BACKUP_REPO_TOKEN: '${{ secrets.BACKUP_REPO_TOKEN }}' }
         run: |
+          # 0340: from the private repository when it is set, else the old workflow artifact
+          set +e; GH_TOKEN="$BACKUP_REPO_TOKEN" bash .github/scripts/backup_store.sh get bk; rc=$?; set -e
+          [ $rc -eq 3 ] || exit $rc
           id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow backup.yml -L 30 --json databaseId,createdAt,conclusion -q '[.[] | select(.conclusion == "success")] | sort_by(.createdAt) | last | .databaseId')   # the newest successful one by date: «--status success» has returned old runs
           test -n "$id" || { echo "::error::no successful backup run yet"; exit 1; }
           gh run download "$id" -R "$GITHUB_REPOSITORY" -n waad-backup -D bk

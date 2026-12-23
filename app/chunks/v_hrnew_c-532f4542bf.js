@@ -251,7 +251,7 @@ VIEWS['#/hrstart'] = async page => {
   const steps = [
     ['جهّز المنشأة', [['الفروع ومواقع العمل', '#/branches', n('branches') > 0, n('branches')], ['الأقسام ورؤساؤها', '#/employees', n('departments') > 0 && n('heads') > 0, n('heads') + '/' + n('departments')],
       ['الدرجات الوظيفية وسلم الرواتب', '#/grades', n('grades') > 0, n('grades')], ['المناصب المعتمدة', '#/positions', n('positions') > 0, n('positions')],
-      ['لائحة تنظيم العمل', '#/workreg', !!s.work_reg, ''], ['السياسات واللوائح', '#/policies', n('policies') > 0, n('policies')], ['مسارات الاعتماد', '#/workflows', n('workflows') > 0, n('workflows')]]],
+      ['لائحة تنظيم العمل', '#/workreg', !!s.work_reg, ''], ['السياسات واللوائح', '#/policies', n('policies') > 0, n('policies')], ['مسارات اعتماد الطلبات', '#/workflows', n('workflows') > 0, n('workflows')]]],
     ['أضف الموظفين وملفاتهم', [['الموظفون', '#/employees', n('employees') > 0, n('employees')], ['المدير المباشر لكل موظف', '#/employees', n('no_manager') <= 0, n('no_manager') > 0 ? tr('ناقص') + ' ' + n('no_manager') : ''],
       ['رقم الهوية والآيبان', '#/employees', n('no_iban') + n('no_id') === 0, n('no_iban') + n('no_id') > 0 ? tr('ناقص') + ' ' + (n('no_iban') + n('no_id')) : ''],
       ['العقود', '#/docs', n('no_contract') === 0 && n('employees') > 0, n('no_contract') > 0 ? tr('بلا عقد') + ' ' + n('no_contract') : ''], ['المستندات وتواريخ انتهائها', '#/docs', n('docs') > 0, n('docs')],

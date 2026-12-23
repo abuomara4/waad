@@ -47,8 +47,8 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:24px}
       send: 'إرسال الطلب', total: 'الإجمالي التقديري (شامل الضريبة)', sent: 'أُرسل طلبك، ورقمه ', sent2: '. سيتواصل معك المتجر للاتفاق على الدفع والتوصيل.', none: 'المتجر غير متاح.', close: 'إغلاق', foot: 'متجر من وعد. لا دفع إلكتروني: يتواصل معك المتجر.', remove: 'حذف' };
   if (en) { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; }
   var $ = function (s) { return document.querySelector(s); }, store = 'waad.shop.' + k, items = [], cart = {}, info = {};
-  var L = en ? { cr: 'C.R.', vat: 'VAT No.', unified: 'Unified No.', tel: 'Phone', mail: 'E-mail', terms: 'Terms and conditions', returns: 'Returns and exchange', delivery: 'Delivery', payment: 'Payment', warranty: 'Warranty', rd: 'Returns within ', dd: 'Delivery within ', days: ' days', agree: 'I have read the terms and the return policy and accept them', before: 'Before you order' }
-    : { cr: 'السجل التجاري', vat: 'الرقم الضريبي', unified: 'الرقم الموحد', tel: 'الهاتف', mail: 'البريد', terms: 'الشروط والأحكام', returns: 'الإرجاع والاستبدال', delivery: 'التوصيل', payment: 'الدفع', warranty: 'الضمان', rd: 'الإرجاع خلال ', dd: 'التسليم خلال ', days: ' يوما', agree: 'اطلعت على الشروط وسياسة الإرجاع وأوافق عليها', before: 'قبل أن تطلب' };
+  var L = en ? { cr: 'C.R.', vat: 'VAT No.', unified: 'Unified No.', tel: 'Phone', mail: 'E-mail', terms: 'Terms and conditions', returns: 'Returns and exchange', delivery: 'Delivery', payment: 'Payment', warranty: 'Warranty', rd: 'Returns within ', dd: 'Delivery within ', days: ' days', agree: 'I have read the terms and the return policy and accept them', before: 'Before you order', pay: 'How you pay', cod: 'Cash on delivery', transfer: 'Bank transfer', iban: 'IBAN', bank: 'Bank', holder: 'Account holder', payref: 'Put your order number in the transfer details.' }
+    : { cr: 'السجل التجاري', vat: 'الرقم الضريبي', unified: 'الرقم الموحد', tel: 'الهاتف', mail: 'البريد', terms: 'الشروط والأحكام', returns: 'الإرجاع والاستبدال', delivery: 'التوصيل', payment: 'الدفع', warranty: 'الضمان', rd: 'الإرجاع خلال ', dd: 'التسليم خلال ', days: ' يوما', agree: 'اطلعت على الشروط وسياسة الإرجاع وأوافق عليها', before: 'قبل أن تطلب', pay: 'طريقة الدفع', cod: 'الدفع عند الاستلام', transfer: 'تحويل بنكي', iban: 'الآيبان', bank: 'البنك', holder: 'صاحب الحساب', payref: 'اكتب رقم طلبك في بيانات التحويل.' };
   try { cart = JSON.parse(localStorage.getItem(store) || '{}') || {}; } catch (e) { cart = {}; }
   var save = function () { try { localStorage.setItem(store, JSON.stringify(cart)); } catch (e) {} draw(); };
   var money = function (v) { return '⁦⃁ ' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '⁩'; };
@@ -102,11 +102,20 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:24px}
       if (tm.delivery) lines.push(L.delivery + ': ' + tm.delivery); if (tm.payment) lines.push(L.payment + ': ' + tm.payment); if (tm.warranty) lines.push(L.warranty + ': ' + tm.warranty);
       if (lines.length || need) { var bx = el('div'); bx.style.cssText = 'border:1px solid var(--line);border-radius:8px;padding:8px;font-size:13px'; bx.append(el('b', '', L.before)); lines.forEach(function (t) { var q2 = el('div', '', t); q2.style.whiteSpace = 'pre-wrap'; bx.append(q2); }); f.append(bx); }
       var agree = null; if (need) { var lb = el('label', 'row'); agree = el('input'); agree.type = 'checkbox'; agree.style.width = 'auto'; lb.append(agree, el('span', '', L.agree)); f.append(lb); }
+      // 0341: the payment methods the store accepts (a transfer goes to the store's own account; Waad takes no money)
+      var py = info.pay || {}, pms = py.methods || [], payv = pms.length === 1 ? pms[0] : '', payInfo = function () {
+        var b = el('div'); b.style.cssText = 'font-size:13px'; if (payv !== 'transfer' || !py.iban) return b;
+        [[L.holder, py.holder], [L.bank, py.bank], [L.iban, py.iban]].forEach(function (x) { if (x[1]) { var r = el('div', '', x[0] + ': '); var v = el('b', '', x[1]); v.dir = 'ltr'; r.append(v); b.append(r); } });
+        b.append(el('div', '', L.payref)); return b; };
+      if (pms.length) { var pb = el('fieldset'); pb.style.cssText = 'border:1px solid var(--line);border-radius:8px;padding:8px'; pb.append(el('legend', '', L.pay)); var pinf = el('div');
+        pms.forEach(function (m) { var lb2 = el('label', 'row'), r = el('input'); r.type = 'radio'; r.name = 'pay'; r.value = m; r.style.width = 'auto'; r.checked = m === payv;
+          r.onchange = function () { payv = m; pinf.replaceChildren(payInfo()); }; lb2.append(r, el('span', '', L[m] || m)); pb.append(lb2); });
+        pinf.replaceChildren(payInfo()); pb.append(pinf); f.append(pb); }
       var nt = el('textarea'); nt.name = 'o'; nt.rows = 2; nt.placeholder = T.note; nt.setAttribute('aria-label', T.note); var er = el('div', 'err'), sb = el('button', 'add', T.send); sb.type = 'submit'; f.append(nt, er, sb);
       f.onsubmit = function (ev) { ev.preventDefault(); sb.disabled = true; er.textContent = '';
         rpc('shop_order', { p_key: k, p_name: f.n.value, p_phone: f.p.value, p_email: f.e.value, p_city: f.c.value, p_address: f.a.value, p_note: nt.value,
-          p_lines: Object.keys(cart).map(function (id) { return { item: id, qty: cart[id] }; }), p_terms_ok: !!(agree && agree.checked) })
-          .then(function (no) { cart = {}; save(); d.innerHTML = ''; d.append(el('p', 'ok', T.sent + no + T.sent2)); var c = el('button', 'ghost', T.close); c.type = 'button'; c.onclick = function () { $('#dlg').close(); }; d.append(c); })
+          p_lines: Object.keys(cart).map(function (id) { return { item: id, qty: cart[id] }; }), p_terms_ok: !!(agree && agree.checked), p_pay: payv || null })
+          .then(function (no) { cart = {}; save(); d.innerHTML = ''; d.append(el('p', 'ok', T.sent + no + T.sent2)); if (payv === 'transfer') d.append(payInfo()); var c = el('button', 'ghost', T.close); c.type = 'button'; c.onclick = function () { $('#dlg').close(); }; d.append(c); })
           .catch(function (x) { er.textContent = x.message; sb.disabled = false; }); };
       d.append(f);
     }
