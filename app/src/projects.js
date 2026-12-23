@@ -100,7 +100,7 @@ async function projectView(page, id) {
   const msName = mid => (ms.find(m => m.id === mid) || {}).name || '';
   const liveEmps = Object.values(em).filter(e => !e.end_date || e.end_date >= today()).sort((a, b) => String(a.emp_no).localeCompare(String(b.emp_no)));
   const TABS = [['over', 'نظرة عامة'], ...(p.billing === 'claims' ? [['claims', 'البنود والمستخلصات']] : []), ['plan', 'المراحل والمهام'], ['gantt', 'الجدول الزمني'], ['hours', 'ساعات العمل'], ['team', 'الفريق'], ['changes', 'أوامر التغيير'], ['risks', 'المخاطر'],
-    ['subs', 'مقاولو الباطن'], ['site', 'الموقع اليومي'], ['pdocs', 'المستندات والاجتماعات'], ['handover', 'التسليم والعيوب'], ...(typeof prjTabsX === 'function' ? prjTabsX(p) : []), ...(typeof prjTabsN === 'function' ? prjTabsN(p) : [])];
+    ['subs', 'مقاولو الباطن'], ['site', 'الموقع اليومي'], ['pdocs', 'المستندات والاجتماعات'], ['handover', 'التسليم والعيوب'], ...(typeof prjTabsX === 'function' ? prjTabsX(p) : []), ...(typeof prjTabsN === 'function' ? prjTabsN(p) : []), ...(typeof prjTabsY === 'function' ? prjTabsY(p) : [])];
   const kpi = (t, v, cls = '') => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num ${cls}">${v}</div></div>`;
   const cost = n0(r.cost) + n0(r.unposted_labor);
   page.innerHTML = `<div class="head"><div><a href="#/projects" class="small back">${esc(tr('المشاريع'))}</a><h1>${esc(p.name)} <span class="muted num small">${esc(p.no)}</span></h1>
@@ -143,6 +143,7 @@ async function projectView(page, id) {
 
   if (['budget', 'links', 'permits', 'housing', 'close'].includes(tab) && typeof prjTabX === 'function') return prjTabX(tab, body, p);   // 0309
   if (['gates', 'status', 'charter', 'issues', 'baseline'].includes(tab) && typeof prjTabN === 'function') return prjTabN(tab, body, p);   // 0326 (pmo.js)
+  if (typeof PL_TABS !== 'undefined' && PL_TABS.some(x => x[0] === tab)) return prjTabY(tab, body, p);   // 0334 (pl22.js)
   if (tab === 'claims') return projectClaimsTab(body, p);
   if (tab === 'changes') return projectChangesTab(body, p);
   if (tab === 'risks') return projectRisksTab(body, p, em);
@@ -195,7 +196,8 @@ async function projectView(page, id) {
   }
 
   if (tab === 'gantt') {
-    const rows = [], s0 = p.start_date || today(), off = (p.work_days || []).length ? await db.rpc('project_holidays', { p_project: p.id, p_from: s0, p_to: addDays(s0, 1460) }).catch(() => []) : null;   // 0309: working days
+    const rows = [], s0 = p.start_date || today(), pc = (p.work_days || []).length ? await db.rpc('project_cal', { p_project: p.id, p_from: s0, p_to: addDays(s0, 1460) }).catch(() => null) : null, off = pc ? pc.off : null;   // 0309: working days; 0334: the project's own calendar
+    if (pc) p._calOn = pc.on || [];
     ms.forEach(m => { rows.push({ k: 'm', name: m.name, s: m.start_date, e: m.end_date, done: null });
       tasks.filter(t => t.milestone_id === m.id).forEach(t => rows.push({ k: 't', name: t.title, s: t.start_date || t.due_date, e: t.due_date || t.start_date, done: t.status })); });
     tasks.filter(t => !t.milestone_id).forEach(t => rows.push({ k: 't', name: t.title, s: t.start_date || t.due_date, e: t.due_date || t.start_date, done: t.status }));

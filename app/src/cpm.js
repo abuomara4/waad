@@ -35,7 +35,7 @@ const CPM = (() => {
   // the n-th working day (0 = the first working day on or after start) of a calendar; without a calendar, start + n
   function workDay(start, n, cal) {
     if (!cal || !(cal.days || []).length) return addD(start, n);
-    const days = new Set(cal.days), off = new Set(cal.off || []), ok = d => days.has(new Date(d + 'T12:00:00Z').getUTCDay()) && !off.has(d);
+    const days = new Set(cal.days), off = new Set(cal.off || []), on = new Set(cal.on || []), ok = d => on.has(d) || (days.has(new Date(d + 'T12:00:00Z').getUTCDay()) && !off.has(d));   // 0334: on = extra working days of the project
     let d = start, i = 0; while (!ok(d) && i++ < 400) d = addD(d, 1);
     for (let k = 0; k < n; k++) { d = addD(d, 1); let g = 0; while (!ok(d) && g++ < 400) d = addD(d, 1); }
     return d;

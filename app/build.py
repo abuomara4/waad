@@ -262,6 +262,9 @@ var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further
 {r('grc7.js')}
 {r('legal7.js')}
 {r('gov27.js')}
+{r('pl22pure.js')}
+{r('pl22.js')}
+{r('grc8.js')}
 {r('approvals.js')}
 {r('fit.js')}
 {r('tours.js')}
@@ -308,6 +311,8 @@ var WAAD_PART2 = true;   // a statement first: a file's own 'use strict' further
 {r('plata_pure.js')}
 {r('plat_a.js')}
 {r('bio.js')}
+{r('admrpure.js')}
+{r('admrpt.js')}
 waadReadyNow();
 </script>
 <script>if('serviceWorker'in navigator&&location.pathname.indexOf('waad-app.html')<0){{window.addEventListener('load',function(){{navigator.serviceWorker.register('sw.js').catch(function(){{}});}});}}</script>

@@ -101,7 +101,7 @@ VIEWS['#/grc'] = async (page, arg, q) => {
   GRC_US = await memberNames();
   const owner = has('owner'), adm = has('owner', 'admin'), named = owner && !grcIs('cases') ? await db.get('grc_team', { company_id: 'eq.' + S.cid, area: 'eq.cases', select: 'user_id' }).catch(() => []) : [];
   const canCases = direct || grcIs('cases') || (owner && !named.length);   // the owner handles reports only while no handler is named
-  const TABS = !grcAny() ? [['cases', 'البلاغات']] : [['dash', grcAC('اللوحة وتقرير لجنة المراجعة')], ['creport', grcAC('تقارير لجنة المراجعة')], ['find', 'كل الملاحظات'], ['reg', 'سجل المخاطر'], ['risk', 'الشهية والمؤشرات'], ['controls', 'الضوابط واختبارها'], ['oblig', 'الالتزامات التنظيمية'], ['plan', 'خطة التدقيق السنوية'],
+  const TABS = !grcAny() ? [['cases', 'البلاغات']] : [['dash', grcAC('اللوحة وتقرير لجنة المراجعة')], ['creport', grcAC('تقارير لجنة المراجعة')], ['find', 'كل الملاحظات'], ['reg', 'سجل المخاطر'], ['losses', 'الحوادث والخسائر'], ['risk', 'الشهية والمؤشرات'], ['controls', 'الضوابط واختبارها'], ['csa', 'التقييم الذاتي للضوابط'], ['oblig', 'الالتزامات التنظيمية'], ['plan', 'خطة التدقيق السنوية'], ['charter', 'ميثاق التدقيق والجودة'],
     ['eng', 'ملف عمل التدقيق'], ['lists', 'قوائم التدقيق'], ['hours', 'ساعات المدققين'], ['ccm', 'المراقبة المستمرة'], ['pdpl', 'حماية البيانات الشخصية'], ['bcm', 'استمرارية الأعمال'], ['vendors', 'مخاطر الموردين'], ['ethics', 'الهدايا وتعارض المصالح'],
     ...(canCases ? [['cases', 'البلاغات']] : []), ...(adm ? [['team', 'الفرق والإعدادات']] : [])];
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الحوكمة والمخاطر والالتزام'))}</h1><div class="muted">${esc(tr('سجل المخاطر وشهيتها، والضوابط، والالتزامات التنظيمية، والتدقيق الداخلي المستقل، وحماية البيانات، والبلاغات السرية.'))}</div></div>
@@ -618,6 +618,7 @@ VIEWS['#/mygrc'] = async page => {
     ${grcCard('mgx', 'طلبات الاستثناء من السياسات', grcBtn('mgxn', '+ طلب استثناء'), tbl([{ t: 'السياسة', h: x => esc((pols.find(p => p.id === x.policy_id) || {}).title || '') + (x.scope ? `<div class="small muted">${esc(x.scope)}</div>` : '') },
       { t: 'المدة', h: x => `<span class="num">${esc(x.valid_from)} – ${esc(x.valid_to)}</span>` }, { t: 'الحالة', h: x => bdg({ requested: 'بانتظار القرار', approved: 'موافق عليه', rejected: 'مرفوض' }[x.status], x.status === 'approved' ? 'ok' : x.status === 'rejected' ? 'bad' : 'wait') + (x.note ? `<div class="small muted">${esc(x.note)}</div>` : '') }], pex, { empty: 'لا توجد طلبات' }))}`;
   await myGrc7(page);   // 0307
+  if (typeof myGrc8 === 'function') await myGrc8(page);   // 0335: controls to confirm, engagements to rate
   const F = id => mf.findings.find(f => f.id === id);
   $$('[data-mfr]', page).forEach(b => b.onclick = () => { const f = F(b.dataset.mfr);
     dlg(f.title, `<div class="fg">${field('خطة العمل', `<textarea name="plan" rows="3" maxlength="4000">${esc(f.action_plan || '')}</textarea>`, 'wide')}${field('رد الإدارة', `<textarea name="resp" rows="2" maxlength="4000">${esc(f.response || '')}</textarea>`, 'wide')}

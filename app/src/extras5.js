@@ -93,6 +93,7 @@ async function chatNotifs(add, safe) {
     const nw = (w || []).filter(x => !x.staff_seen_at || x.staff_seen_at < x.last_at).length; if (nw) add(nw + ' ' + tr('محادثات زوار بانتظار الرد'), '#/webchat', { hot: 1 }); }
 }
 VIEWS['#/chat'] = async (page, arg, q) => {
+  const att = { files: [] };   // 0336: files picked for the next message
   let sel = q && q.get('c'), posts = [], last = 0, since = null, replyTo = null, ments = new Set(), seen = '', goTo = q ? +q.get('m') || 0 : 0;   // m: the message a mention in the bell points to (0315)
   await db.rpc('chat_ensure', { p_company: S.cid }).catch(() => {});
   const [ds, people, chans] = await Promise.all([db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name,name_en,head_id' }).catch(() => []), db.rpc('chat_people', { p_company: S.cid }).catch(() => []), db.get('chat_channels', { company_id: 'eq.' + S.cid, order: 'last_at.desc' }).catch(() => [])]);
@@ -115,11 +116,12 @@ VIEWS['#/chat'] = async (page, arg, q) => {
     if (!posts.length) { posts = await db.get('chat_posts', { channel_id: 'eq.' + c.id, order: 'id.desc', limit: 200 }).catch(() => []); posts.reverse(); }
     else { const nw = await db.rpc('chat_since', { p_channel: c.id, p_after: last, p_since: since }).catch(() => []);
       nw.forEach(p => { const i = posts.findIndex(x => x.id === p.id); if (i >= 0) { posts[i] = p; Object.keys(MSG_TR).forEach(k => { if (k.startsWith('chat:') && k.endsWith(':' + p.id)) delete MSG_TR[k]; }); } else posts.push(p); }); }
+    if (typeof chatFilesLoad === 'function') await chatFilesLoad(posts);   // 0336
     last = posts.length ? posts[posts.length - 1].id : 0; since = posts.reduce((m, p) => p.changed_at && (!m || p.changed_at > m) ? p.changed_at : m, since) || new Date(Date.now() - 1000).toISOString();
   };
   const msgHtml = p => { const mine = p.user_id === me, rp = p.reply_to && posts.find(x => x.id === p.reply_to);
     return `<div class="x5m ${mine ? 'me' : ''}" data-pid="${p.id}">${mine ? '' : `<div class="small"><b>${esc(pn[p.user_id] || '—')}</b></div>`}${rp ? `<div class="small muted" style="border-inline-start:3px solid var(--line3);padding-inline-start:6px;margin-bottom:3px">↩ ${esc(pn[rp.user_id] || '')}: ${esc(rp.deleted_at ? tr('حُذفت هذه الرسالة') : String(rp.body).slice(0, 80))}</div>` : ''}
-      ${p.deleted_at ? `<div class="small" style="font-style:italic;opacity:.8">🚫 ${esc(tr('حُذفت هذه الرسالة'))}</div>` : `<div data-xm="chat:${p.id}"${mine ? ' data-mine' : ''}>${esc(p.body)}</div>`}
+      ${p.deleted_at ? `<div class="small" style="font-style:italic;opacity:.8">🚫 ${esc(tr('حُذفت هذه الرسالة'))}</div>` : `<div data-xm="chat:${p.id}"${mine ? ' data-mine' : ''}>${esc(p.body)}</div>`}${typeof chatFilesHtml === 'function' ? chatFilesHtml(p) : ''}
       <div class="small muted">${x5Time(p.at)}${p.edited_at && !p.deleted_at ? ' · ' + esc(tr('معدّلة')) : ''}${(p.mentions || []).includes(me) ? ' · @' + esc(tr('أنت')) : ''}
         ${p.deleted_at ? '' : `<a href="#" data-rp="${p.id}" aria-label="${esc(tr('رد'))}">↩</a>${mine ? ` <a href="#" data-ed="${p.id}" aria-label="${esc(tr('تعديل'))}">✎</a> <a href="#" data-dl="${p.id}" aria-label="${esc(tr('حذف'))}">🗑</a>` : ''}`}</div></div>`; };
   const conv = async () => {
@@ -134,7 +136,7 @@ VIEWS['#/chat'] = async (page, arg, q) => {
         : `<p class="small muted">${esc(tr(c.archived_at ? 'القناة مؤرشفة: للقراءة فقط' : 'قناة إعلانات: للقراءة فقط'))}</p>`}`;
     const m = $('#chm', box); m.scrollTop = m.scrollHeight;
     if (goTo) { const t = $(`[data-pid="${goTo}"]`, m); goTo = 0; if (t) { t.scrollIntoView({ block: 'center' }); t.style.outline = '2px solid var(--pri, #C9B27B)'; setTimeout(() => { t.style.outline = ''; }, 4000); } }
-    msgTr(box);
+    msgTr(box); if (typeof chatFilesBind === 'function') chatFilesBind(box);
     const drawReply = () => { const r = replyTo && posts.find(x => x.id === replyTo), el = $('#chrp', box); if (!el) return; el.innerHTML = r ? `↩ ${esc(pn[r.user_id] || '')}: ${esc(String(r.body).slice(0, 80))} <a href="#" id="chrpx">×</a>` : ''; if ($('#chrpx', box)) $('#chrpx', box).onclick = e => { e.preventDefault(); replyTo = null; drawReply(); }; };
     $$('[data-rp]', box).forEach(a => a.onclick = e => { e.preventDefault(); replyTo = +a.dataset.rp; drawReply(); const ta = $('#chf textarea', box); if (ta) ta.focus(); });
     $$('[data-ed]', box).forEach(a => a.onclick = e => { e.preventDefault(); const p = posts.find(x => x.id === +a.dataset.ed);
@@ -142,12 +144,13 @@ VIEWS['#/chat'] = async (page, arg, q) => {
     $$('[data-dl]', box).forEach(a => a.onclick = async e => { e.preventDefault(); if (!await confirmBox(tr('حذف الرسالة'), tr('تظهر للآخرين «حُذفت هذه الرسالة»، ويبقى نصها محفوظا في سجل المنشأة.'), tr('حذف'))) return;
       try { await db.rpc('chat_post_delete', { p_post: +a.dataset.dl }); await conv(); } catch (x) { toast(x.message); } });
     const f = $('#chf', box);
-    if (f) { const ta = $('textarea', f); ta.value = keep; drawReply();
+    if (f) { const ta = $('textarea', f); ta.value = keep; drawReply(); if (typeof chatAttachBtn === 'function') chatAttachBtn(f, att);
       ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } };
       $('#chat', box).onclick = () => { const d = modal(tr('إشارة إلى زميل'), `<select name="u" aria-label="${esc(tr('الزميل'))}">${people.filter(p => p.user_id !== me).map(p => opt(p.user_id, p.name)).join('')}</select>`, { ok: 'إضافة', onOk: async x => { ments.add(x.u); ta.value = (ta.value ? ta.value.replace(/\s*$/, ' ') : '') + '@' + (pn[x.u] || '') + ' '; ta.focus(); } }); };
-      f.onsubmit = async e => { e.preventDefault(); const v = ta.value.trim(); if (!v) return;
+      f.onsubmit = async e => { e.preventDefault(); let v = ta.value.trim(); if (!v && (att.files || []).length) v = '📎 ' + att.files.map(x => x.name).join('، ').slice(0, 300); if (!v) return;
         const mt = [...ments].filter(u => v.includes('@' + (pn[u] || '\u0000')));
-        try { await db.ins('chat_posts', Object.assign({ channel_id: c.id, company_id: S.cid, body: v }, replyTo ? { reply_to: replyTo } : {}, mt.length ? { mentions: mt } : {})); ta.value = ''; replyTo = null; ments = new Set(); await conv(); $('#chf textarea', box) && $('#chf textarea', box).focus(); } catch (x) { toast(x.message); } }; }
+        try { const [np] = await db.ins('chat_posts', Object.assign({ channel_id: c.id, company_id: S.cid, body: v }, replyTo ? { reply_to: replyTo } : {}, mt.length ? { mentions: mt } : {}));
+          if ((att.files || []).length && np && typeof chatFilesSend === 'function') { const fs = att.files; att.reset(); try { await chatFilesSend(np.id, fs); } catch (x2) { toast(x2.message); } CHAT_FILES.delete(np.id); } ta.value = ''; replyTo = null; ments = new Set(); await conv(); $('#chf textarea', box) && $('#chf textarea', box).focus(); } catch (x) { toast(x.message); } }; }
     if (last) db.rpc('chat_read', { p_channel: c.id, p_last: last }).then(() => list()).catch(() => {});
     if ($('#chgs', box)) $('#chgs', box).onclick = () => grpBox(c);
     if ($('#chlv', box)) $('#chlv', box).onclick = async () => { try { await db.rpc('chat_leave', { p_channel: c.id }); location.hash = '#/chat'; route(); } catch (x) { toast(x.message); } };

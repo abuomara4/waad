@@ -530,6 +530,8 @@ let PRINT_CAPTURE = null;   // docgen.js docCapture: take the prepared sheet ins
 function printWith(node, pageCss) {
   if (PRINT_CAPTURE) { const f = PRINT_CAPTURE; PRINT_CAPTURE = null; return f(node, pageCss); }
   if (node && node.classList && node.classList.contains('pdoc') && !node.querySelector('.pfoot')) { const ft = printFoot(); if (ft) node.insertAdjacentHTML('beforeend', ft); }
+  // 0336: the classification (e.g. «سري») across every printed page when the company turns the watermark on
+  if (node && node.prepend && printPrefs().wm && printPrefs().label && !node.querySelector('.pwm')) { const w = document.createElement('div'); w.className = 'pwm'; w.setAttribute('aria-hidden', 'true'); w.textContent = printPrefs().label; node.prepend(w); }
   let pa = document.getElementById('printarea'); if (!pa) { pa = document.createElement('div'); pa.id = 'printarea'; document.body.appendChild(pa); }
   pa.replaceChildren(node);
   const st = document.createElement('style'); st.textContent = pageCss; document.head.appendChild(st);
@@ -1151,11 +1153,11 @@ function navItems() {
     if (typeof hrncNav === 'function') hrncNav(it, 'emp');   // 0328: messages with my manager
     if (modOn('purch') && !can('purch')) { it.push({ h: '#/catalog', t: 'كتالوج الشراء' }); if (S.tenderN) it.push({ h: '#/committee', t: 'لجان المناقصات', pill: S.tenderN }); }   // 0288
     if (modOn('stock') && !can('stock')) it.push({ h: '#/breakdowns', t: 'بلاغ عطل آلة' }); if (S.count8) it.push({ h: '#/mycount', t: 'جرد مطلوب مني', pill: S.count8 }); if (S.floor8 && !can('stock')) it.push({ h: '#/myfloor', t: 'أرضية المصنع' });   // 0325 if (S.cert8 && !can('purch')) it.push({ h: '#/servcerts', t: 'شهادات إنجاز الخدمات', pill: S.cert8 });   // 0308
-    if (tierOn('numow')) it.push({ h: '#/myit', t: 'الدعم الفني' }); if (tierOn('riyada')) it.push({ h: '#/mylegal', t: 'طلباتي القانونية' }); if (tierOn('enterprise')) it.push({ h: '#/doa', t: 'جدول الصلاحيات' });
+    if (tierOn('numow')) it.push({ h: '#/myit', t: 'الدعم الفني' }); if (tierOn('riyada')) it.push({ h: '#/mylegal', t: 'طلباتي القانونية' }); if (modOn('proj')) it.push({ h: '#/myideas', t: 'أفكاري ومقترحاتي' });   // 0334 if (tierOn('enterprise')) it.push({ h: '#/doa', t: 'جدول الصلاحيات' });
     if (S.myRes || S.myInit) it.push({ h: '#/myres', t: 'القرارات المكلّف بها', pill: (S.myRes || 0) + (S.myInit || 0) });   // 0327: and my strategic initiatives
     if (S.boardMember) it.push({ h: '#/board', t: 'بوابة المجلس' });
     if (typeof admNavEmp === 'function') admNavEmp(it);   // 0309: service requests, stationery, security report, circulars
-    if (S.grcMine) it.push({ h: '#/mygrc', t: 'مهامي في الحوكمة والالتزام', pill: S.grcMine });   // 0287: findings I own, gifts, disclosures, draft approvals; only with a task (grc.js grcNotifs)
+    if (S.grcMine || S.grc8) it.push({ h: '#/mygrc', t: 'مهامي في الحوكمة والالتزام', pill: (S.grcMine || 0) + (S.grc8 || 0) });   // 0335: controls to confirm (grc8.js)   // 0287: findings I own, gifts, disclosures, draft approvals; only with a task (grc.js grcNotifs)
     if (!isHR()) it.push({ h: '#/policies', t: 'السياسات واللوائح' });
     const ov = (S.company && S.company.org_visibility) || 'all';
     // an employee sees only self and own team on the chart: with nobody under them it would show just them
@@ -1302,14 +1304,15 @@ function navItems() {
     if (can('stock')) it.push({ h: '#/expiry', t: 'صلاحية الأصناف' }, { h: '#/reorder', t: 'إعادة الطلب' }, { h: '#/serials', t: 'الأرقام التسلسلية' }, { h: '#/demand', t: 'توقع الطلب على المخزون' }, { h: '#/consignment', t: 'بضاعة الأمانة لدى العملاء' }, { h: '#/quality', t: 'فحص الجودة' }, { h: '#/holds', t: 'المحجوز للجودة' }, { h: '#/trace', t: 'تتبع الدفعات والاستدعاء' }, { h: '#/stockfig', t: 'مؤشرات المخزون' }, ...(can('je') || can('reports') ? [] : [{ h: '#/maintenance', t: 'الصيانة الوقائية' }, { h: '#/breakdowns', t: 'الأعطال والإصلاح' }]), { h: '#/stockset', t: 'إعدادات المخزون والمشتريات' }, { h: '#/scmset', t: 'إعدادات التخطيط والاعتمادات' }, { h: '#/trreq', t: 'طلبات التحويل' }, { h: '#/seasons', t: 'مواسم الطلب' }, { h: '#/fcacc', t: 'دقة توقع الطلب' }, { h: '#/safetystock', t: 'مخزون الأمان' }, { h: '#/distplan', t: 'تخطيط التوزيع' }, { h: '#/sop', t: 'تخطيط المبيعات والعمليات' }, ...(usesOn('mfg') ? [{ h: '#/mps', t: 'خطة الإنتاج الرئيسية' }] : []));   // without the finance assets group they stay here
     fm('stock');
   }
-  if (navCan('proj') || S.myPM) { g('المشاريع'); it.push({ h: '#/projects', t: 'المشاريع وجداول الوقت' }); if (navCan('proj')) it.push({ h: '#/pmo', t: 'مكتب إدارة المشاريع' }); fm('proj'); if (!S.myPM || navCan('proj')) it.push({ h: '#/resources', t: 'إشغال الفريق' }); }
-  if (govR() && tierOn('enterprise')) { g('الحوكمة'); it.push({ h: '#/gov', t: 'الحوكمة ومجلس الإدارة' }, { h: '#/strategy', t: 'الخطة الاستراتيجية' }); }   // 0327
+  if (navCan('proj') || S.myPM) { g('المشاريع'); it.push({ h: '#/projects', t: 'المشاريع وجداول الوقت' }); if (navCan('proj')) it.push({ h: '#/pmo', t: 'مكتب إدارة المشاريع' }); fm('proj'); if (!S.myPM || navCan('proj')) it.push({ h: '#/resources', t: 'إشغال الفريق' }, { h: '#/bookings', t: 'حجز الموارد والسعة' }, { h: '#/rd', t: 'البحث والتطوير' }); }
+  if (govR() && tierOn('enterprise')) { g('الحوكمة'); it.push({ h: '#/gov', t: 'الحوكمة ومجلس الإدارة' }, { h: '#/strategy', t: 'الخطة الاستراتيجية' }); if (!has('owner', 'admin')) it.push({ h: '#/bsc', t: 'المراجعة الربعية للأداء' }); }   // 0327, 0335
   if (typeof grcAny === 'function' && grcAny()) { g('المخاطر والالتزام'); it.push({ h: '#/grc', t: 'الحوكمة والمخاطر والالتزام' }); }
   if (S.ta && S.ta.direct && !(typeof grcAny === 'function' && grcAny())) { g('المخاطر والالتزام'); it.push({ h: '#/grc?t=cases', t: 'البلاغات' }); }   // 0307: the independent member
-  if (has('owner', 'admin')) { g('الإدارة العليا'); it.push({ h: '#/exec', t: 'ما ينتظر قراري' }, { h: '#/kpis', t: 'مكتبة المؤشرات' }); }
+  if (has('owner', 'admin')) { g('الإدارة العليا'); it.push({ h: '#/exec', t: 'ما ينتظر قراري' }, { h: '#/kpis', t: 'مكتبة المؤشرات' }, { h: '#/boardpack', t: 'حزمة مجلس الإدارة' }, { h: '#/bsc', t: 'بطاقة الأداء المتوازن' }, { h: '#/dx', t: 'التحول الرقمي' }, { h: '#/autorules', t: 'قواعد الأتمتة' }); }   // 0335
+  if (!has('owner', 'admin') && (has('finance') || !!S.govTeam)) { g('الإدارة العليا'); it.push({ h: '#/boardpack', t: 'حزمة مجلس الإدارة' }); }   // 0336: finance and the board secretariat prepare the board pack
   if (has('owner', 'admin') || can('stock') || (S.grc && S.grc.has('audit'))) it.push({ h: '#/quality7', t: 'نظام الجودة' });   // 0287: the GRC teams
   if (legalR() && tierOn('riyada')) { g('الشؤون القانونية'); it.push({ h: '#/legal', t: 'الشؤون القانونية' }); }   // the partner firms (every plan) sit in «الإعدادات» once Waad approved one (legal2.js S.lawFirmsN)
-  if ((has('owner', 'admin') || S.itTeam) && tierOn('numow')) { g('تقنية المعلومات'); it.push({ h: '#/it', t: 'تقنية المعلومات' }); if (!S.emp) it.push({ h: '#/myit', t: 'الدعم الفني' }); }
+  if ((has('owner', 'admin') || S.itTeam) && tierOn('numow')) { g('تقنية المعلومات'); it.push({ h: '#/it', t: 'تقنية المعلومات' }); if (!S.emp) it.push({ h: '#/myit', t: 'الدعم الفني' }); if (!has('owner', 'admin')) it.push({ h: '#/dx', t: 'التحول الرقمي' }); }   // 0335
   if (has('owner', 'admin', 'hr', 'finance')) { g('الإعدادات'); if (has('finance') && !isHR()) it.push({ h: '#/delegate', t: 'تفويض صلاحيات المالية' });   // «زائدة»: HR, the owner and admins find it beside «الصلاحيات», managers in «فريقي»
     if (typeof FORM_DEPTS !== 'undefined' && FORM_DEPTS.gov && has('owner', 'admin', 'hr')) it.push({ h: '#/forms?d=gov', t: 'نماذج الحوكمة والامتثال' }); if (navNiche('#/migrate')) it.push({ h: '#/migrate', t: 'الانتقال إلى وعد' }); it.push({ h: '#/branches', t: 'الفروع' }); if (legalR() && !tierOn('riyada') && S.lawFirmsN) it.push({ h: '#/legal?t=firms', t: 'مكاتب المحاماة الشريكة' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/secaudit', t: 'الأمان والتدقيق' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
   if (typeof admNav === 'function') admNav(it);   // 0309: «الخدمات الإدارية»
@@ -1429,7 +1432,7 @@ const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveri
   // «زائدة» 2026-12-22: my dashboards and my reports one entry; the departments' dashboards, the interactive report and the forecasts another
   ['لوحاتي وتقاريري', ['#/mydash', '#/myreports']],
   ['لوحة التحكم', ['#/dash/exec', '#/dash/group', '#/dash/branches', '#/dash/finance', '#/dash/sales', '#/dash/supply', '#/dash/hr', '#/dash/departments', '#/report', '#/kpiboard', '#/empcost', '#/rptsent', '#/predict']],
-  ['مراكز التكلفة والأبعاد', ['#/costcenters', '#/dims']],
+  ['مراكز التكلفة والأبعاد', ['#/costcenters', '#/dims']], ['الموارد والسعة', ['#/resources', '#/bookings']],   // 0334
   [m => m.every(i => /فريقي/.test(i.t)) ? 'مواهب فريقي' : 'إدارة المواهب', ['#/competencies', '#/succession', '#/ninebox', '#/careerpaths', '#/payequity']],
   ['التواصل مع الموظفين', ['#/announcements', '#/surveys', '#/pulse', '#/grievances', '#/exitresults']],
   ['الموظفون والمستندات', ['#/employees', '#/docs', '#/org', '#/orgplan']],
@@ -1590,7 +1593,8 @@ async function loadNotifs() {
   if (typeof supplyNotifs === 'function') await supplyNotifs(add, safe);   // 0308
   if (typeof mfgNotifs === 'function') await mfgNotifs(add, safe);   // 0325: shop-floor workers, engineering changes to approve
   if (typeof salesNotifs === 'function') await salesNotifs(add, safe);   // 0310
-  if (typeof grcNotifs === 'function') await grcNotifs(add, safe);   // 0287: governance, risk, compliance, audit   // 0288: purchasing
+  if (typeof grcNotifs === 'function') await grcNotifs(add, safe);
+  if (typeof c23Notifs === 'function') await c23Notifs(add, safe);   // 0335: maintenance windows, automation rules, controls to confirm   // 0287: governance, risk, compliance, audit   // 0288: purchasing
   if (has('owner', 'admin') || S.itTeam) { const it = await safe(db.get('it_tickets', { company_id: 'eq.' + S.cid, status: 'in.(open,in_progress,waiting)', select: 'id' })); if (it && it.length) add(it.length + ' ' + tr('طلبات دعم فني مفتوحة'), '#/it', { hot: 1 }); }   // 0225
   if (can('sales') || can('purch') || legalR()) { const ob = await safe(db.rpc('obligations_due', { p_company: S.cid })); if (ob && ob.length) add(ob.length + ' ' + tr('التزامات عقود مستحقة خلال أسبوعين'), legalR() ? '#/legal?t=contracts' : '#/agreements', { hot: ob.some(o => o.late) }); }   // 0233
   { const iw = await safe(db.get('it_tickets', { approver_user: 'eq.' + S.session.user.id, status: 'eq.pending_approval', select: 'id' })); if (iw && iw.length) add(iw.length + ' ' + tr('طلبات خدمة تقنية بانتظار موافقتك'), '#/myit', { hot: 1 }); }   // 0232

@@ -2775,6 +2775,28 @@ with sync_playwright() as pw:
     ok(sql(f"select count(*) from project_requests where company_id='{cid}' and title='فرع الدمام' and status='draft' and est_cost=250000") == '1', 'PMO (0326): a project request saved from the screen')
     go(o, f'#/projects/{prj}?t=issues'); o.wait_for_selector('#isn'); o.click('#isn'); o.wait_for_selector('#dlg[open] input[name=title]'); o.fill('#dlg input[name=title]', 'تأخر توريد الخرسانة'); modal_ok(o); o.wait_for_timeout(900)
     ok(sql(f"select count(*) from project_issues where project_id='{prj}' and title='تأخر توريد الخرسانة' and no like 'ISS-%'") == '1', 'PMO (0326): an issue logged from the project page')
+    # 0334: the project tabs (calendar, commitments and budget versions, bookings, claims, submittals and inspections) and the new screens open with named controls
+    for t in ['cal', 'commit', 'book', 'eot', 'qa']:
+        go(o, f'#/projects/{prj}?t={t}'); o.wait_for_timeout(1000); r = o.evaluate(A11Y); ok(r == '' and not o.locator('#page .err').count(), 'projects (0334): tab opens, controls named · ' + t + (' · ' + r if r else ''))
+    go(o, f'#/projects/{prj}?t=eot'); o.wait_for_selector('#eotn'); o.click('#eotn'); o.wait_for_selector('#dlg[open] input[name=title]'); r = o.evaluate(A11Y); ok(r == '', 'accessibility: the claim dialog\'s controls are named' + (' · ' + r if r else ''))
+    o.fill('#dlg input[name=title]', 'تأخر تسليم الموقع'); o.fill('#dlg input[name=event_from]', '2026-11-01'); o.fill('#dlg input[name=aware_on]', '2026-11-02'); o.fill('#dlg input[name=days_claimed]', '10'); modal_ok(o); o.wait_for_timeout(900)
+    ok(sql(f"select count(*) from project_eot_claims where project_id='{prj}' and days_claimed = 10") == '1', 'claims (0334): a claim recorded from the project page')
+    for h in ['#/bookings', '#/bookings?t=find', '#/bookings?t=cap', '#/rd', '#/rd?t=grants', '#/myideas', '#/legal?t=bills', '#/legal?t=kb']:
+        go(o, h); o.wait_for_timeout(900); r = o.evaluate(A11Y); ok(r == '' and not o.locator('#page .err').count(), 'projects and legal (0334): screen opens, controls named · ' + h + (' · ' + r if r else ''))
+    # 0336: the gate and security, exit passes, the fleet report, the suggestion box and board packs open with named controls; a pass, a suggestion and a pack from the screens
+    n36 = len(o.errors)
+    for h in ['#/gate', '#/gate?t=mp', '#/gate?t=rounds', '#/gate?t=keys', '#/gate?t=cfg', '#/matpass', '#/fleetrpt', '#/suggest', '#/suggest?t=review', '#/boardpack', '#/teamann']:
+        go(o, h); o.wait_for_timeout(900); r = o.evaluate(A11Y); ok(r == '' and not o.locator('#page .err').count(), 'admin and reports (0336): screen opens, controls named · ' + h + (' · ' + r if r else ''))
+    go(o, '#/matpass'); o.wait_for_selector('#mpn'); o.click('#mpn'); o.wait_for_selector('#dlg[open] input[name=reason]'); r = o.evaluate(A11Y); ok(r == '', 'accessibility: the exit pass dialog\'s controls are named' + (' · ' + r if r else ''))
+    o.fill('#dlg input[name=reason]', 'صيانة طابعة 336'); o.fill('#dlg .mpln input[data-k=d]', 'طابعة'); modal_ok(o); o.wait_for_timeout(800)
+    ok(sql(f"select count(*) from material_passes where company_id='{cid}' and reason='صيانة طابعة 336'") == '1', 'exit pass (0336): asked from the screen')
+    go(o, '#/suggest'); o.wait_for_selector('#sgn'); o.click('#sgn'); o.wait_for_selector('#dlg[open] input[name=title]'); r = o.evaluate(A11Y); ok(r == '', 'accessibility: the suggestion dialog\'s controls are named' + (' · ' + r if r else ''))
+    o.fill('#dlg input[name=title]', 'اقتراح 336'); o.fill('#dlg textarea[name=body]', 'تفاصيل الاقتراح 336'); o.check('#dlg input[name=anonymous]'); modal_ok(o); o.wait_for_timeout(800)
+    ok(sql(f"select count(*) from staff_suggestions where company_id='{cid}' and title='اقتراح 336' and anonymous and author_user is null") == '1', 'suggestion box (0336): an anonymous suggestion from the screen keeps no author')
+    go(o, '#/boardpack'); o.wait_for_selector('#bpn'); o.click('#bpn'); o.wait_for_selector('#dlg[open] input[name=title]'); r = o.evaluate(A11Y); ok(r == '', 'accessibility: the board pack dialog\'s controls are named' + (' · ' + r if r else ''))
+    modal_ok(o); o.wait_for_timeout(1500)
+    ok(sql(f"select count(*) from board_packs where company_id='{cid}' and status='draft'") == '1' and o.locator('#bpb').count() == 1, 'board pack (0336): prepared from the screen and opened')
+    ok(not [x for x in o.errors[n36:] if 'admrpt' in x or 'admrpure' in x], 'admin and reports (0336): the new screens open without errors · ' + '; '.join(o.errors[n36:])[:300])
     # 0320: company cards, leases for the lessor, segments (IFRS 8) and EPS (IAS 33): the screens open with named controls; a card and the share register from the screen
     for h in ['#/cards', '#/lessor', '#/segments', '#/eps']:
         go(o, h); o.wait_for_timeout(900); r = o.evaluate(A11Y); ok(r == '' and not o.locator('#page .err').count(), 'finance (0320): screen opens, controls named · ' + h + (' · ' + r if r else ''))
@@ -3490,6 +3512,14 @@ with sync_playwright() as pw:
     # quality
     go(g7, '#/quality7?t=calib'); g7.wait_for_selector('#cb7n'); g7.click('#cb7n'); g7.fill('#dlg input[name=name]', 'ميزان 307'); g7.fill('#dlg input[name=tolerance]', '0.5'); modal_ok(g7); g7.wait_for_selector('#cb7 tbody tr'); g7.locator('#cb7 tbody tr').first.click(); g7.wait_for_selector('#cbr'); g7.click('#cbr'); g7.wait_for_selector('#dlg[open] input[name=e]'); g7.fill('#dlg input[name=l]', 'مختبر'); g7.fill('#dlg input[name=e]', '0.9'); modal_ok(g7); g7.wait_for_function("document.querySelector('#cb7') && document.querySelector('#cb7').innerText.includes('خارج الخدمة')"); ok(True, 'calibration (0307): over its limit, the device goes out of use')
     g7.locator('#cb7 tbody tr').first.click(); g7.wait_for_selector('#cbc'); g7.click('#cbc'); g7.wait_for_selector('#ca7 tbody tr'); ok('CA-' in g7.inner_text('#ca7'), 'corrective action (0307): opened from the calibration'); go(g7, '#/quality7'); g7.wait_for_selector('#q7c'); ok('5130' in g7.inner_text('#q7c') and g7.locator('#page .err').count() == 0, 'quality (0307): the cost of quality says where each figure comes from')
+    # 0335: scorecard, digital transformation, automation rules, quality review, losses, self-assessment, audit charter
+    go(g7, '#/bsc'); g7.wait_for_selector('#bsn'); g7.click('#bsn'); g7.fill('#dlg input[name=title]', 'نمو الإيرادات 335'); modal_ok(g7); g7.wait_for_function("document.querySelector('#bsp') && document.querySelector('#bsp').innerText.includes('نمو الإيرادات 335')"); ok(True, 'scorecard (0335): an objective in its perspective')
+    go(g7, '#/bsc?t=map'); g7.wait_for_selector('#bsm svg'); ok(g7.locator('#page .err').count() == 0, 'scorecard (0335): the strategy map draws')
+    go(g7, '#/dx?t=paper'); g7.wait_for_selector('#dps'); g7.click('#dps'); g7.wait_for_selector('#dxp tbody tr'); ok(g7.locator('#dxp tbody tr').count() >= 5, 'digital (0335): the suggested paper processes are added')
+    go(g7, '#/dx?t=usage'); g7.wait_for_selector('#du1'); ok(g7.locator('#page .err').count() == 0, 'usage (0335): Waad usage per department opens')
+    go(g7, '#/autorules'); g7.wait_for_selector('#arn'); g7.click('#arn'); g7.fill('#dlg input[name=n]', 'تنبيه تعيين 335'); g7.check('#dlg input[name=r_hr]'); modal_ok(g7); g7.wait_for_function("document.querySelector('#arl') && document.querySelector('#arl').innerText.includes('تنبيه تعيين 335')"); ok(True, 'automation (0335): a rule is saved')
+    for h7, s7 in (('#/quality7?t=review', '#mrn'), ('#/grc?t=losses', '#len'), ('#/grc?t=csa', '#csn'), ('#/grc?t=charter', '#acq')):
+        go(g7, h7); g7.wait_for_selector(s7); ok(g7.locator('#page .err').count() == 0, 'GRC (0335): ' + h7 + ' opens')
     # legal
     go(g7, '#/legal?t=matters'); g7.wait_for_selector('#lmnew'); g7.click('#lmnew'); g7.wait_for_selector('#dlg[open] input[name=title]'); g7.fill('#dlg input[name=title]', 'تحقيق 307'); g7.select_option('#dlg select[name=kind]', 'investigation'); modal_ok(g7); g7.wait_for_function("(document.querySelector('#lgbody') || {innerText:''}).innerText.includes('سري')"); ok(sql("select count(*) from public.legal_access where company_id = '%s'" % c7) == '1', 'legal wall (0307): an investigation starts confidential')
     g7.locator('#lgbody tbody tr').first.click(); g7.wait_for_selector('#lwall h3'); ok('المطلعون على هذا الملف' in g7.inner_text('#lwall'), 'legal wall (0307): its window lists who may see it'); g7.click('#mx')

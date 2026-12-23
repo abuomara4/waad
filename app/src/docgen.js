@@ -77,6 +77,8 @@ async function pdfPages(node) {
   for (let i = 0; i < n; i++) {
     const c = document.createElement('canvas'); c.width = PDF_W * k; c.height = PDF_H * k; const g = c.getContext('2d');
     g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, i * PDF_H, PDF_W, PDF_H, 0, 0, c.width, c.height);
+    const pp = typeof printPrefs === 'function' ? printPrefs() : {};   // 0336: the watermark on every page of the PDF
+    if (pp.wm && pp.label) { g.save(); g.translate(c.width / 2, c.height / 2); g.rotate(-Math.PI / 6); g.fillStyle = 'rgba(185,28,28,0.12)'; g.font = `bold ${Math.round(c.width / 7)}px Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(pp.label, 0, 0); g.restore(); }
     const b64 = c.toDataURL('image/jpeg', 0.86).split(',')[1];   // throws on a browser that marks the drawing unsafe
     out.push({ w: c.width, h: c.height, data: Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)) });
   }
@@ -109,16 +111,17 @@ async function exportMenu(root, name, title) {
   const hasT = !!root.querySelector('table');
   const d = modal(tr('تصدير وطباعة'), `<p class="muted small" style="margin-top:0">${esc(tr('كل الصفوف تدخل في الملف، لا المعروض فقط.'))}${printLabel() ? ' ' + esc(tr('التصنيف')) + ': <b>' + esc(printLabel()) + '</b>' : ''}</p>
     <div class="row" style="gap:8px;flex-wrap:wrap">${hasT ? `<button type="button" class="btn" data-xf="xlsx">Excel</button><button type="button" class="btn" data-xf="csv">CSV</button>${typeof tablesOds === 'function' ? '<button type="button" class="btn" data-xf="ods">ODS</button>' : ''}` : ''}
-      <button type="button" class="btn" data-xf="docx">Word</button>${typeof blockPptx === 'function' ? '<button type="button" class="btn" data-xf="pptx">PowerPoint</button>' : ''}<button type="button" class="btn" data-xf="pdf">PDF</button><button type="button" class="btn pri" data-xf="print">${esc(tr('طباعة'))}</button></div>`, {});
+      <button type="button" class="btn" data-xf="docx">Word</button>${typeof blockPptx === 'function' || typeof pptxSave === 'function' ? '<button type="button" class="btn" data-xf="pptx">PowerPoint</button>' : ''}<button type="button" class="btn" data-xf="pdf">PDF</button>${typeof odtSave === 'function' ? '<button type="button" class="btn" data-xf="odt">ODT</button>' : ''}<button type="button" class="btn pri" data-xf="print">${esc(tr('طباعة'))}</button></div>`, {});
   $$('[data-xf]', d).forEach(b => b.onclick = async () => { const k = b.dataset.xf;
     EXPORT_MARK = typeof exportMark === 'function' ? exportMark() : '';
     try { await busy(b, async () => {
       if (k === 'xlsx') tablesXlsx(root, name);
-      else if (k === 'pptx') blockPptx(root, name, title);
+      else if (k === 'pptx') { if (typeof blockPptx === 'function') blockPptx(root, name, title); else pptxSave(blockSlides(root, title || name), name); }   // 0332 (pptx_lib.js); 0336 (admrpt.js) when the first is absent
       else if (k === 'csv') tablesCsv(root, name);
       else if (k === 'ods') tablesOds(root, name);
       else if (k === 'docx') anSave(docxBlob(docSheet(root, title || name), title || name), name + '.docx');
       else if (k === 'pdf') await pdfSave(docSheet(root, title || name), name);
+      else if (k === 'odt') odtSave(root, name, title || name);
       else { d.close(); printBlock(root, title || name); }
       if (typeof accessNote === 'function') accessNote('export', { ref: name.slice(0, 100), label: k.toUpperCase() + ' · ' + name.slice(0, 80) }); }); }
     catch (e) { toast(e.message); } finally { if (k !== 'print') EXPORT_MARK = ''; else window.addEventListener('afterprint', () => { EXPORT_MARK = ''; }, { once: true }); } });

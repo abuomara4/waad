@@ -64,6 +64,7 @@ async function msgCard(el) {
       ${field('سطر التذييل', inp('footer', pp.footer || '', 'maxlength="300"'), 'wide')}
       <label class="row small" style="gap:6px"><input type="checkbox" name="ids" style="width:auto" ${pp.ids === false ? '' : 'checked'}> ${esc(tr('السجل التجاري والرقم الضريبي في الترويسة'))}</label>
       <label class="row small" style="gap:6px"><input type="checkbox" name="hijri" style="width:auto" ${pp.hijri ? 'checked' : ''}> ${esc(tr('التاريخ الهجري بجانب الميلادي في كل الشاشات والتقارير'))}</label>
+      <label class="row small" style="gap:6px"><input type="checkbox" name="wm" style="width:auto" ${pp.wm ? 'checked' : ''}> ${esc(tr('التصنيف علامة مائية مائلة على كل صفحة مطبوعة وفي ملفات PDF'))}</label>
       <div class="wide"><button class="btn pri sm">${esc(tr('حفظ'))}</button></div></form>
     <p class="muted small">${esc(tr('التاريخ الهجري محسوب بتقويم أم القرى، وقد يختلف يوما عن الإعلان الرسمي. التصنيف يظهر أعلى المطبوعات وفي ملفات Excel وCSV وWord وPDF.'))}</p>
     <h3 style="margin:14px 0 6px">${esc(tr('قوالب الرسائل للأطراف الخارجية'))}</h3>
@@ -71,7 +72,7 @@ async function msgCard(el) {
     ${tbl([{ t: 'المستند', h: r => esc(tr(MSG_TYPES[r.doc_type] || r.doc_type)) }, { t: 'اللغة', h: r => r.lang === 'en' ? 'English' : 'العربية' }, { t: 'النص', h: r => `<span class="small" data-nt>${esc(String(r.body).slice(0, 90))}</span>` }], rows, { empty: 'لا توجد قوالب: يُستخدم النص الافتراضي', onRow: true })}
     <button type="button" class="btn sm" id="mtn" style="margin-top:8px">${esc(tr('+ قالب'))}</button>`;
   $('#ppf', el).onsubmit = async ev => { ev.preventDefault(); const f = formData(ev.target);
-    try { const r = await db.rpc('print_prefs_set', { p_company: S.cid, p_prefs: { color: f.color, logo: f.logo, paper: f.paper, label: f.label, footer: f.footer, ids: !!f.ids, hijri: !!f.hijri } });
+    try { const r = await db.rpc('print_prefs_set', { p_company: S.cid, p_prefs: { color: f.color, logo: f.logo, paper: f.paper, label: f.label, footer: f.footer, ids: !!f.ids, hijri: !!f.hijri, wm: !!f.wm } });
       S.company.print_prefs = r || {}; toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } };
   const form = r => { const v = r || { doc_type: 'invoice', lang: LANG === 'en' ? 'en' : 'ar', subject: '', body: '' };
     const d = modal(tr(r ? 'تعديل قالب' : 'قالب جديد'), `<div class="fg">${field('المستند', `<select name="dt" ${r ? 'disabled' : ''}>${Object.entries(MSG_TYPES).map(([k, t]) => opt(k, tr(t), v.doc_type)).join('')}</select>`)}

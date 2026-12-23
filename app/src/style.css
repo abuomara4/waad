@@ -155,6 +155,8 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 .lt-foot{border-top:.6pt solid #ccc;padding-top:3mm;font-size:8.5pt;color:#666;text-align:center;line-height:1.6}
 .a4.nohead .lt-head,.a4.nohead .lt-foot{visibility:hidden}
 #printarea{display:none}
+/* 0336: the classification as a watermark on every printed page (print settings «علامة مائية») */
+#printarea .pwm{position:fixed;top:42%;left:0;right:0;text-align:center;font:700 84pt Arial,sans-serif;color:rgba(185,28,28,.11);transform:rotate(-30deg);pointer-events:none;z-index:9;white-space:nowrap}
 @media print{body.printing>*:not(#printarea){display:none!important}body.printing #printarea{display:block}html:has(body.printing),body.printing{background:#fff!important;margin:0;padding:0}#printarea .a4{box-shadow:none;margin:0;zoom:1}}
 /* company letterhead on every printout */
 #printhead{display:none}
