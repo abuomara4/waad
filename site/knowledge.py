@@ -12,6 +12,7 @@ from kb.policies import POLICIES
 from kb.jobs import DEPTS
 from kb.glossary import GROUPS
 from kb.changelog import RELEASES
+from kb.news import NEWS
 
 def bi(ar, en, tag='span'):
     return '<%s class="ar">%s</%s><%s class="en">%s</%s>' % (tag, e(ar), tag, tag, e(en), tag)
@@ -55,6 +56,7 @@ def hub():
              ('jobs.html', 'دليل الوظائف', 'Job guide', '%d وصفا وظيفيا احترافيا في 13 إدارة: الغرض والمهام والمتطلبات ومؤشرات الأداء، ولكل وظيفة طباعة أو PDF' % n_job, '%d job descriptions across all departments: tasks, requirements and KPIs' % n_job),
              ('glossary.html', 'قاموس المنشأة', 'Company glossary', '%d مصطلح في الموارد البشرية والامتثال والمالية والمبيعات والمشتريات والمخزون والمشاريع' % n_term, '%d terms across HR, compliance, finance, sales, purchasing, inventory and projects' % n_term),
              ('tools.html', 'حاسبات وعد', 'Waad calculators', 'حاسبات لكل قسم: الموارد البشرية والمالية والمبيعات والمخزون والمشاريع', 'Calculators for every department: HR, finance, sales, inventory and projects'),
+             ('news.html', 'أخبار الأنظمة', 'Regulation news', 'قرارات وأنظمة رسمية تهم المنشآت، بمصادرها', 'Official decisions and laws that matter to companies, with sources'),
              ('updates.html', 'ما الجديد في وعد', 'What\'s new in Waad', 'كل تحديثات النظام بتواريخها منذ إطلاقه', 'Every update to the system, dated, since launch')]
     cards = ''.join('<a class="card kn-tile" href="%s"><h3>%s</h3><p>%s</p></a>' % (h, bi(a, b), bi(c, d)) for h, a, b, c, d in tiles)
     latest = ''.join('<li><a href="blog-%s.html">%s</a></li>' % (x['slug'], bi(x['ar'], x['en'])) for x in ARTICLES[:6])
@@ -164,6 +166,15 @@ def updates():
     return (hero('ما الجديد في وعد', 'What\'s new in Waad', 'كل تحديثات وعد منذ إطلاقه، وتصل لكل المشتركين تلقائيا وبدون رسوم', 'Every Waad update since launch; all reach every subscriber automatically at no cost', (HUB[0],) + HUB[1:])
             + '<section><div class="wrap kn-art">%s</div></section>' % (blocks + CTA))
 
+def news():
+    def line(k, ke, v): return '<p class="small"><b>%s:</b> %s</p>' % (bi(k, ke), bi(*v)) if v else ''
+    blocks = ''.join('<div class="card kn-rel"><div class="ud">%s</div><h2 style="font-size:1.15rem;margin:.2em 0">%s</h2><p>%s</p>%s%s%s<p class="small"><a href="%s" target="_blank" rel="noopener">%s</a></p></div>' % (
+        bi(n['kind'][0] + (' · ' + n['date'][0] if n['date'] else ''), n['kind'][1] + (' · ' + n['date'][1] if n['date'] else '')), bi(*n['title']), bi(*n['text']),
+        line('السريان', 'In force', n['effective']), line('يخص', 'Concerns', n['who']), line('في وعد', 'In Waad', n['waad']), n['url'], bi('المصدر الرسمي: ' + n['source'][0], 'Official source: ' + n['source'][1])) for n in NEWS)
+    note = '<p class="small">%s</p>' % bi('ملخصات للتعريف، والمرجع هو النص في المصدر الرسمي. وعد نظام تقني خاص ولا يمثل أي جهة حكومية.', 'Summaries for information; the text at the official source prevails. Waad is a private software system and represents no government body.')
+    return (hero('أخبار الأنظمة', 'Regulation news', 'قرارات وأنظمة رسمية تهم المنشآت في السعودية، وكل خبر برابط مصدره الرسمي', 'Official decisions and laws that matter to companies in Saudi Arabia, each with a link to its official source', (HUB[0],) + HUB[1:])
+            + '<section><div class="wrap kn-art">%s</div></section>' % (note + blocks + CTA))
+
 # the search-result description: a short summary gets the article's title before it (search engines show about 160 characters)
 def meta_desc(a, tail='دليل عملي مجاني من مركز وعد للمعرفة.'):
     d = a['sar'].strip()
@@ -181,5 +192,6 @@ def pages():
     out += [(K, 'policy-%s.html' % p['slug'], p['ar'] + ' | وعد', meta_desc({'ar': p['ar'], 'sar': p['purpose'][0]}, 'نموذج سياسة جاهز من مكتبة وعد، قابل للطباعة.'), policy(p)) for p in POLICIES]
     out += [(K, 'jobs.html', 'دليل الوظائف | وعد', 'أوصاف وظيفية جاهزة لكل الإدارات: الموارد البشرية والمالية والمبيعات والتسويق والمشتريات والمستودعات والإدارة والتقنية.', jobs()),
             (K, 'glossary.html', 'قاموس المنشأة | وعد', 'مصطلحات الموارد البشرية ونظام العمل والمنصات الحكومية والمالية والضريبة والمبيعات والمشتريات والمخزون والمشاريع.', glossary()),
+            (K, 'news.html', 'أخبار الأنظمة للمنشآت | وعد', 'أخبار الأنظمة والقرارات الرسمية التي تهم المنشآت في السعودية: الأجور والتوطين ونطاقات والضريبة وحماية المستهلك، وكل خبر برابط مصدره الرسمي.', news()),
             (K, 'updates.html', 'ما الجديد في وعد | وعد', 'سجل تحديثات نظام وعد منذ إطلاقه: كل ميزة جديدة وتحسين في الموارد البشرية والمالية والمبيعات والمخزون والمشاريع، بتاريخها.', updates())]
     return out
