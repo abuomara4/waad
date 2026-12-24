@@ -31,5 +31,16 @@ ok(H.calWeeks(2026, 2).every(x => x.length === 7), 'every week has 7 cells');
 const sc = H.inspScore([{ ok: true }, { ok: false }, { ok: null }, { ok: true }]);
 ok(sc.items === 4 && sc.answered === 3 && sc.ok === 2 && sc.fail === 1 && sc.pct === 67, 'inspection score', sc);
 
+// debts under a court order (Enforcement Law Art. 26, Labor Law Art. 92(6))
+const g1 = H.garnish(9000, 0, 5000, true), g2 = H.garnish(9000, 6000, 3000, true), g3 = H.garnish(9000, 0, 5000, false), g4 = H.garnish(9000, 2000, 1000, false), g5 = H.garnish(0, 100, 100, true);
+ok(g1.total === 3000 && g1.left === 6000 && g1.short === 2000, 'other debts: a third', g1);
+ok(g2.alimony === 4500 && g2.other === 1500 && g2.overHalf, 'both: half, then a third of the other half', g2);
+ok(g3.total === 2250, 'no amount stated: a quarter', g3);
+ok(g4.alimony === 2000 && g4.other === 250 && g4.total === 2250, 'maintenance first within the quarter', g4);
+ok(g5.total === 0 && g5.left === 0, 'no wage, nothing taken', g5);
+ok(H.garnish(1000, 0, 999, true).total === 333.33, 'never rounded above the cap');
+const c1 = H.nitCaps(30, 5, 3), c2 = H.nitCaps(4, 1, 1);
+ok(c1.disMax === 3 && c1.disOver === 2 && c1.stuMax === 1 && c1.stuOver === 2, 'caps of 88444', c1); ok(c2.disOver === 0 && c2.stuOver === 0, 'the first one counts', c2);
+
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

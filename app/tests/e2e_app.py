@@ -2525,6 +2525,12 @@ with sync_playwright() as pw:
         go(o, h22); o.wait_for_selector(s22)
     go(o, '#/hse'); o.wait_for_selector('#hsn'); o.click('#hsn'); o.wait_for_selector('#dlg[open] input[name=activity]'); o.fill('#dlg input[name=activity]', 'اللحام 322'); modal_ok(o)
     o.wait_for_selector('#hea'); ok('اللحام 322' in o.inner_text('#page'), 'risk assessment (0322): a new assessment opens its page')
+    # 0349: the official localization decisions and the court-debt calculator
+    go(o, '#/profwage'); o.wait_for_selector('#pwo tbody tr'); o.fill('#pwc input[name=title]', 'مهندس مدني'); o.fill('#pwc input[name=basic]', '6000'); o.fill('#pwc input[name=housing]', '1000'); o.click('#pwc .btn.pri')
+    o.wait_for_function("document.querySelector('#pwr').innerText.trim() !== ''"); ok('8,000' in o.inner_text('#pwr') and '1,000' in o.inner_text('#pwr'), 'localization (0349): the official wage of an engineer is checked without any entry')
+    ok('93483' in o.inner_text('#pwo') and '125134' in o.inner_text('#pwo'), 'localization (0349): the decisions list shows their numbers')
+    go(o, '#/wagehold'); o.wait_for_selector('#whf'); o.fill('#whf input[name=wage]', '9000'); o.fill('#whf input[name=oth]', '5000'); o.click('#whf .btn.pri'); o.wait_for_selector('#whr table'); ok('2,250' in o.inner_text('#whr'), 'court debts (0349): a quarter when the order names no amount')
+    o.check('#whf input[name=stated]'); o.click('#whf .btn.pri'); o.wait_for_function("document.querySelector('#whr').innerText.includes('3,000')"); ok(True, 'court debts (0349): a third when the order says so')
     ok(not [x for x in o.errors if 'hrnew_b' in x or 'hrnb' in x], 'HR part B (0322): the new screens open without errors')
 
     # ---------- every screen fits phones, tablets and desktops ----------

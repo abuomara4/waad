@@ -417,10 +417,12 @@ video{-webkit-touch-callout:none}
       </form>
       <form class="card tool" hidden id="tnit" onsubmit="return false">
         <h3><span class="ar">نسبة التوطين (تقدير)</span><span class="en">Saudization ratio (estimate)</span></h3>
-        <p class="small"><span class="ar">السعودي بأجر 4,000 فأكثر يحتسب كاملا، ومن 3,000 نصفا. المرجع الرسمي منصة قوى</span><span class="en">A Saudi paid 4,000+ counts as one, from 3,000 as half. The official reference is Qiwa</span></p>
+        <p class="small"><span class="ar">حتى 24 أبريل 2027: السعودي بأجر 4,000 فأكثر يحتسب كاملا، ومن 3,000 نصفا. من 25 أبريل 2027: 5,000 كاملا و4,000 نصفا. من 25 أبريل 2028: 6,000 كاملا و5,000 نصفا (<a href="https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/ministerial-decisions/778074" target="_blank" rel="noopener">القرار الوزاري 88444</a>). المرجع الرسمي منصة قوى</span><span class="en">Until 24 April 2027 a Saudi paid 4,000+ counts as one and from 3,000 as half. From 25 April 2027: 5,000 as one, 4,000 as half. From 25 April 2028: 6,000 as one, 5,000 as half (<a href="https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/ministerial-decisions/778074" target="_blank" rel="noopener">ministerial decision 88444</a>). The official reference is Qiwa</span></p>
         <label><span class="ar">إجمالي العاملين</span><span class="en">Total employees</span><input type="number" name="total" min="1" value="20"></label>
-        <label><span class="ar">سعوديون بأجر 4,000 فأكثر</span><span class="en">Saudis paid 4,000+</span><input type="number" name="full" min="0" value="4"></label>
-        <label><span class="ar">سعوديون بأجر من 3,000 إلى أقل من 4,000</span><span class="en">Saudis paid 3,000 to under 4,000</span><input type="number" name="half" min="0" value="2"></label>
+        <label><span class="ar">سعوديون بأجر 6,000 فأكثر</span><span class="en">Saudis paid 6,000+</span><input type="number" name="s6" min="0" value="2"></label>
+        <label><span class="ar">سعوديون بأجر من 5,000 إلى أقل من 6,000</span><span class="en">Saudis paid 5,000 to under 6,000</span><input type="number" name="s5" min="0" value="1"></label>
+        <label><span class="ar">سعوديون بأجر من 4,000 إلى أقل من 5,000</span><span class="en">Saudis paid 4,000 to under 5,000</span><input type="number" name="s4" min="0" value="2"></label>
+        <label><span class="ar">سعوديون بأجر من 3,000 إلى أقل من 4,000</span><span class="en">Saudis paid 3,000 to under 4,000</span><input type="number" name="s3" min="0" value="1"></label>
         <label><span class="ar">النسبة المطلوبة لنطاقك من قوى %</span><span class="en">Required ratio for your band from Qiwa %</span><input type="number" name="need" min="0" max="100" step="0.1" value="30"></label>
         <div class="tout" aria-live="polite"></div>
       </form>
@@ -736,9 +738,12 @@ John	no	5000	1250	300	0	SA0380000000608010167519</textarea></label>
     tvat: function (f) { var a = +f.amt.value || 0, inc = f.mode.value === 'in', net = inc ? a / 1.15 : a, v = net * 0.15;
       out(f, row('قبل الضريبة', 'Before VAT', fmt(net)) + row('الضريبة 15%', 'VAT 15%', fmt(v)) + row('الإجمالي', 'Total', fmt(net + v))); },
     tnit: function (f) { if (!(+f.total.value >= 1)) return out(f, row('أدخل إجمالي الموظفين (واحد على الأقل)', 'Enter the total number of employees (at least one)', '—'));
-      var T = +f.total.value, W = (+f.full.value || 0) + 0.5 * (+f.half.value || 0), p = W / T * 100, need = (+f.need.value || 0) / 100;
-      var add = W / T >= need ? 0 : Math.max(0, Math.ceil((need * T - W) / (1 - need) - 1e-9));
-      out(f, row('نسبة التوطين المحتسبة', 'Counted ratio', p.toFixed(1) + '%') + row('لبلوغ النسبة المطلوبة: سعوديون إضافيون بأجر 4,000 فأكثر', 'To reach it: extra Saudis paid 4,000+', add)); },
+      var T = +f.total.value, v = function (n) { return +f[n].value || 0; }, need = Math.min(+f.need.value || 0, 99.9) / 100;
+      // decision 61706 until 24 Apr 2027, then the two phases of decision 88444
+      var P = [['حتى 24 أبريل 2027', 'Until 24 April 2027', v('s6') + v('s5') + v('s4') + v('s3') / 2, '4,000'], ['من 25 أبريل 2027', 'From 25 April 2027', v('s6') + v('s5') + v('s4') / 2, '5,000'],
+        ['من 25 أبريل 2028', 'From 25 April 2028', v('s6') + v('s5') / 2, '6,000']];
+      out(f, P.map(function (x) { var add = x[2] / T >= need ? 0 : Math.max(0, Math.ceil((need * T - x[2]) / (1 - need) - 1e-9));
+        return row(x[0] + ': النسبة المحتسبة', x[1] + ': counted ratio', (x[2] / T * 100).toFixed(1) + '%') + row('لبلوغ المطلوب: سعوديون إضافيون بأجر ' + x[3] + ' فأكثر', 'To reach it: extra Saudis paid ' + x[3] + '+', add); }).join('')); },
     tloan: function (f) { var P = +f.amt.value || 0, r = (+f.rate.value || 0) / 1200, n = Math.max(1, Math.round(+f.n.value || 1)), m = r ? P * r / (1 - Math.pow(1 + r, -n)) : P / n;
       out(f, row('القسط الشهري', 'Monthly instalment', fmt(m)) + row('إجمالي المدفوع', 'Total paid', fmt(m * n)) + row('إجمالي تكلفة التمويل', 'Total financing cost', fmt(m * n - P))); },
     tdep: function (f) { var c = +f.cost.value || 0, sv = +f.salv.value || 0, l = Math.max(+f.life.value || 1, 0.0001), y = Math.max(c - sv, 0) / l;

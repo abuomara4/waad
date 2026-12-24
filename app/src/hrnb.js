@@ -15,13 +15,13 @@ function hrnbNav(it, who) {
   }
   if (who === 'del') {
     if (p('hr_train')) push({ h: '#/traincal', t: 'تقويم الدورات' });
-    if (p('hr_pay')) push({ h: '#/lti', t: 'الحوافز طويلة الأجل والأسهم' }, { h: '#/profwage', t: 'أجر المهنة في قرارات التوطين' });
+    if (p('hr_pay')) push({ h: '#/lti', t: 'الحوافز طويلة الأجل والأسهم' }, { h: '#/profwage', t: 'أجر المهنة في قرارات التوطين' }, { h: '#/wagehold', t: 'الحجز على الراتب للديون' });
     if (p('hr_emp')) { push({ h: '#/govaffairs', t: 'الشؤون الحكومية' }, { h: '#/govviol', t: 'المخالفات الحكومية' }, { h: '#/hse', t: 'تقييم المخاطر لكل نشاط' });
       if (camp) push({ h: '#/housingtix', t: 'بلاغات صيانة السكن' }, { h: '#/housinginsp', t: 'جولات تفتيش السكن' }, { h: '#/camptrans', t: 'النقل والإعاشة' }); }
     return;
   }
   if (!isHR()) return;
-  push({ h: '#/traincal', t: 'تقويم الدورات' }, { h: '#/lti', t: 'الحوافز طويلة الأجل والأسهم' }, { h: '#/profwage', t: 'أجر المهنة في قرارات التوطين' },
+  push({ h: '#/traincal', t: 'تقويم الدورات' }, { h: '#/lti', t: 'الحوافز طويلة الأجل والأسهم' }, { h: '#/profwage', t: 'أجر المهنة في قرارات التوطين' }, { h: '#/wagehold', t: 'الحجز على الراتب للديون' },
     { h: '#/govaffairs', t: 'الشؤون الحكومية' }, { h: '#/govviol', t: 'المخالفات الحكومية' }, { h: '#/hse', t: 'تقييم المخاطر لكل نشاط' });
   if (camp) push({ h: '#/housingtix', t: 'بلاغات صيانة السكن' }, { h: '#/housinginsp', t: 'جولات تفتيش السكن' }, { h: '#/camptrans', t: 'النقل والإعاشة' });
 }
@@ -57,7 +57,7 @@ async function profWageWarn(title, basic, housing, total, saudi) {
   if (!title || !(hrCan('hr_emp') || hrCan('hr_recruit') || hrCan('hr_pay'))) return;
   try {
     const r = await db.rpc('prof_wage_check', { p_company: S.cid, p_title: title, p_basic: +basic || 0, p_housing: +housing || 0, p_total: +total || 0, p_saudi: saudi == null ? true : !!saudi });
-    if (r && r.found && r.below) toast(tr(saudi == null ? 'إن كان سعوديا: أجره أقل من الأجر الذي تحتاجه مهنة' : 'الأجر أقل من الأجر الذي تحتاجه مهنة') + ' «' + r.profession + '» ' + tr('ليُحتسب في نسبة التوطين')
-      + ': ' + money(r.floor) + ' (' + tr('قرار') + ' ' + r.decision_no + (r.verified ? '' : ' · ' + tr('للتحقق')) + ')');
+    if (r && r.found && r.below) toast(tr(saudi == null ? 'إن كان سعوديا: أجره أقل من الأجر الذي تحتاجه مهنة' : 'الأجر أقل من الأجر الذي تحتاجه مهنة') + ' «' + (S.lang === 'en' && r.profession_en || r.profession) + '» ' + tr('ليُحتسب في نسبة التوطين')
+      + ': ' + money(r.floor) + (r.floor_lo ? ' ' + tr('ولحملة الدبلوم') + ' ' + money(r.floor_lo) : '') + ' (' + tr('قرار') + ' ' + r.decision_no + (r.verified ? '' : ' · ' + tr('للتحقق')) + ')');
   } catch (e) { /* no rule or no permission: nothing to say */ }
 }

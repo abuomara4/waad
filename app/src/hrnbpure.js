@@ -43,6 +43,17 @@ const HNB = (() => {
   }
   const inspScore = res => { const a = (res || []).filter(x => x.ok === true || x.ok === false), y = a.filter(x => x.ok === true).length;
     return { items: (res || []).length, answered: a.length, ok: y, fail: a.length - y, pct: a.length ? Math.round(y * 100 / a.length) : 0 }; };
-  return { months, addMonths, vestAt, schedule, risk, score, hseMax, calWeeks, inspScore, whole, r2 };
+  // garnish: the most that may be taken from a month's wage for debts under a court order, maintenance first.
+  //   Enforcement Law Art. 26 (Umm Al-Qura 2026-05-01, in force 2026-10-28): half the total wage for maintenance, a third for other debts; both together:
+  //   half for maintenance and a third of the other half for the rest. Labor Law Art. 92(6): a quarter a month unless the judgment says otherwise.
+  const garnish = (wage, ali, oth, stated) => { const g = Math.max(+wage || 0, 0), a = Math.max(+ali || 0, 0), o = Math.max(+oth || 0, 0), f2 = x => Math.floor(x * 100 + 1e-6) / 100;
+    const capA = f2(g / 2), capO = f2(a > 0 ? g / 6 : g / 3), q = f2(g / 4);
+    let ta = Math.min(a, capA), to = Math.min(o, capO);
+    if (!stated) { ta = Math.min(ta, q); to = Math.min(to, f2(q - ta)); }
+    return { capA, capO, quarter: q, alimony: r2(ta), other: r2(to), total: r2(ta + to), left: r2(g - ta - to), short: r2(a + o - ta - to), overHalf: ta + to > g / 2 + 0.004 }; };
+  // nitCaps: decision 88444 (from 25 Apr 2027): disabled Saudis over 10% of the Saudis count as any other Saudi, trainee students over 4% count zero; the first one always counts
+  const nitCaps = (saudis, disabled, students) => { const lim = p => Math.max(Math.floor((+saudis || 0) * p + 1e-9), 1);
+    return { disMax: lim(0.10), disOver: Math.max((+disabled || 0) - lim(0.10), 0), stuMax: lim(0.04), stuOver: Math.max((+students || 0) - lim(0.04), 0) }; };
+  return { garnish, nitCaps, months, addMonths, vestAt, schedule, risk, score, hseMax, calWeeks, inspScore, whole, r2 };
 })();
 if (typeof module !== 'undefined') module.exports = HNB;

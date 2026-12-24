@@ -429,6 +429,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/vehicles` | archive.js |
 | `#/vendorrec` | fingaps.js |
 | `#/visitors` | office.js |
+| `#/wagehold` | hrnew_b.js |
 | `#/warehouses` | inventory.js |
 | `#/waves` | mfgnv.js |
 | `#/webchat` | extras5.js |

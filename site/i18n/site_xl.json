@@ -1390,7 +1390,17 @@
 "لا تُرسل بيانات المنشآت إلى أي خدمة ذكاء اصطناعي خارجية. قراءة الصور والسير الذاتية والمساعد تعمل داخل وعد. الاستثناء الوحيد: نص رسالة المحادثة يُرسل إلى خدمة الترجمة من Microsoft (Microsoft Translator) لعرضه بلغة القارئ، دون اسم المرسل أو بيانات أخرى، والمنشأة تستطيع إيقافه.": "کمپنیوں کا ڈیٹا کسی بیرونی مصنوعی ذہانت کی سروس کو نہیں بھیجا جاتا۔ تصاویر اور سی ویز پڑھنا اور اسسٹنٹ، سب Waad کے اندر کام کرتے ہیں۔ واحد استثنا: چیٹ پیغام کا متن پڑھنے والے کی زبان میں دکھانے کے لیے Microsoft Translator کو جاتا ہے، بھیجنے والے کے نام یا کسی اور معلومات کے بغیر، اور کمپنی اسے بند کر سکتی ہے۔",
 "ترجمة رسائل المحادثة إلى لغة القارئ (Microsoft Translator)": "چیٹ کے پیغامات کو پڑھنے والے کی زبان میں ترجمہ (Microsoft Translator)",
 "نص الرسالة فقط عند عرضها بلغة أخرى، دون اسم المرسل. تستطيع المنشأة إيقافها من الإعدادات، وتبدأ مطفأة لباقة «مؤسسات»": "صرف پیغام کا متن جب دوسری زبان میں دکھایا جائے، بھیجنے والے کے نام کے بغیر۔ کمپنی سیٹنگز سے اسے بند کر سکتی ہے، اور «مؤسسات» پلان پر یہ بند سے شروع ہوتا ہے",
-"كما تنشرها Microsoft في مركز الثقة لديها (<a href=\"https://www.microsoft.com/trust-center\" rel=\"noopener\" target=\"_blank\">microsoft.com/trust-center</a>)": "جیسا کہ Microsoft اپنے ٹرسٹ سینٹر میں شائع کرتا ہے (<a href=\"https://www.microsoft.com/trust-center\" rel=\"noopener\" target=\"_blank\">microsoft.com/trust-center</a>)"
+"كما تنشرها Microsoft في مركز الثقة لديها (<a href=\"https://www.microsoft.com/trust-center\" rel=\"noopener\" target=\"_blank\">microsoft.com/trust-center</a>)": "جیسا کہ Microsoft اپنے ٹرسٹ سینٹر میں شائع کرتا ہے (<a href=\"https://www.microsoft.com/trust-center\" rel=\"noopener\" target=\"_blank\">microsoft.com/trust-center</a>)",
+"حتى 24 أبريل 2027: السعودي بأجر 4,000 فأكثر يحتسب كاملا، ومن 3,000 نصفا. من 25 أبريل 2027: 5,000 كاملا و4,000 نصفا. من 25 أبريل 2028: 6,000 كاملا و5,000 نصفا (<a href=\"https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/ministerial-decisions/778074\" target=\"_blank\" rel=\"noopener\">القرار الوزاري 88444</a>). المرجع الرسمي منصة قوى": "24 اپریل 2027 تک: 4,000 یا زیادہ اجرت والا سعودی پورا شمار ہوتا ہے اور 3,000 سے آدھا۔ 25 اپریل 2027 سے: 5,000 پر پورا اور 4,000 پر آدھا۔ 25 اپریل 2028 سے: 6,000 پر پورا اور 5,000 پر آدھا (<a href=\"https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/ministerial-decisions/778074\" target=\"_blank\" rel=\"noopener\">وزارتی فیصلہ 88444</a>)۔ سرکاری حوالہ Qiwa پلیٹ فارم ہے",
+"سعوديون بأجر 6,000 فأكثر": "6,000 یا زیادہ اجرت والے سعودی",
+"سعوديون بأجر من 5,000 إلى أقل من 6,000": "5,000 سے 6,000 سے کم اجرت والے سعودی",
+"سعوديون بأجر من 4,000 إلى أقل من 5,000": "4,000 سے 5,000 سے کم اجرت والے سعودی",
+"حتى 24 أبريل 2027: النسبة المحتسبة": "24 اپریل 2027 تک: شمار شدہ شرح",
+"من 25 أبريل 2027: النسبة المحتسبة": "25 اپریل 2027 سے: شمار شدہ شرح",
+"من 25 أبريل 2028: النسبة المحتسبة": "25 اپریل 2028 سے: شمار شدہ شرح",
+"لبلوغ المطلوب: سعوديون إضافيون بأجر 4,000 فأكثر": "مطلوبہ شرح کے لیے: 4,000 یا زیادہ اجرت والے مزید سعودی",
+"لبلوغ المطلوب: سعوديون إضافيون بأجر 5,000 فأكثر": "مطلوبہ شرح کے لیے: 5,000 یا زیادہ اجرت والے مزید سعودی",
+"لبلوغ المطلوب: سعوديون إضافيون بأجر 6,000 فأكثر": "مطلوبہ شرح کے لیے: 6,000 یا زیادہ اجرت والے مزید سعودی"
 },
 "hi": {
 "% من القيمة": "% मूल्य",
@@ -2785,7 +2795,17 @@
 "لا تُرسل بيانات المنشآت إلى أي خدمة ذكاء اصطناعي خارجية. قراءة الصور والسير الذاتية والمساعد تعمل داخل وعد. الاستثناء الوحيد: نص رسالة المحادثة يُرسل إلى خدمة الترجمة من Microsoft (Microsoft Translator) لعرضه بلغة القارئ، دون اسم المرسل أو بيانات أخرى، والمنشأة تستطيع إيقافه.": "कंपनियों का डेटा किसी भी बाहरी AI सेवा को नहीं भेजा जाता। तस्वीरें और बायोडाटा पढ़ना, और सहायक, सब Waad के अंदर चलते हैं। एकमात्र अपवाद: चैट संदेश का पाठ पढ़ने वाले की भाषा में दिखाने के लिए Microsoft Translator को भेजा जाता है, भेजने वाले के नाम या किसी और जानकारी के बिना, और कंपनी इसे बंद कर सकती है।",
 "ترجمة رسائل المحادثة إلى لغة القارئ (Microsoft Translator)": "चैट संदेशों का पढ़ने वाले की भाषा में अनुवाद (Microsoft Translator)",
 "نص الرسالة فقط عند عرضها بلغة أخرى، دون اسم المرسل. تستطيع المنشأة إيقافها من الإعدادات، وتبدأ مطفأة لباقة «مؤسسات»": "सिर्फ़ संदेश का पाठ, जब उसे दूसरी भाषा में दिखाया जाए, भेजने वाले के नाम के बिना। कंपनी इसे सेटिंग्स से बंद कर सकती है, और «مؤسسات» प्लान पर यह बंद से शुरू होता है",
-"كما تنشرها Microsoft في مركز الثقة لديها (<a href=\"https://www.microsoft.com/trust-center\" rel=\"noopener\" target=\"_blank\">microsoft.com/trust-center</a>)": "जैसा Microsoft अपने ट्रस्ट सेंटर में प्रकाशित करता है (<a href=\"https://www.microsoft.com/trust-center\" rel=\"noopener\" target=\"_blank\">microsoft.com/trust-center</a>)"
+"كما تنشرها Microsoft في مركز الثقة لديها (<a href=\"https://www.microsoft.com/trust-center\" rel=\"noopener\" target=\"_blank\">microsoft.com/trust-center</a>)": "जैसा Microsoft अपने ट्रस्ट सेंटर में प्रकाशित करता है (<a href=\"https://www.microsoft.com/trust-center\" rel=\"noopener\" target=\"_blank\">microsoft.com/trust-center</a>)",
+"حتى 24 أبريل 2027: السعودي بأجر 4,000 فأكثر يحتسب كاملا، ومن 3,000 نصفا. من 25 أبريل 2027: 5,000 كاملا و4,000 نصفا. من 25 أبريل 2028: 6,000 كاملا و5,000 نصفا (<a href=\"https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/ministerial-decisions/778074\" target=\"_blank\" rel=\"noopener\">القرار الوزاري 88444</a>). المرجع الرسمي منصة قوى": "24 अप्रैल 2027 तक: 4,000 या अधिक वेतन वाला सऊदी पूरा गिना जाता है और 3,000 से आधा। 25 अप्रैल 2027 से: 5,000 पर पूरा और 4,000 पर आधा। 25 अप्रैल 2028 से: 6,000 पर पूरा और 5,000 पर आधा (<a href=\"https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/ministerial-decisions/778074\" target=\"_blank\" rel=\"noopener\">मंत्रिस्तरीय निर्णय 88444</a>)। आधिकारिक संदर्भ Qiwa प्लेटफॉर्म है",
+"سعوديون بأجر 6,000 فأكثر": "6,000 या अधिक वेतन वाले सऊदी",
+"سعوديون بأجر من 5,000 إلى أقل من 6,000": "5,000 से 6,000 से कम वेतन वाले सऊदी",
+"سعوديون بأجر من 4,000 إلى أقل من 5,000": "4,000 से 5,000 से कम वेतन वाले सऊदी",
+"حتى 24 أبريل 2027: النسبة المحتسبة": "24 अप्रैल 2027 तक: गिना गया अनुपात",
+"من 25 أبريل 2027: النسبة المحتسبة": "25 अप्रैल 2027 से: गिना गया अनुपात",
+"من 25 أبريل 2028: النسبة المحتسبة": "25 अप्रैल 2028 से: गिना गया अनुपात",
+"لبلوغ المطلوب: سعوديون إضافيون بأجر 4,000 فأكثر": "आवश्यक अनुपात के लिए: 4,000 या अधिक वेतन वाले अतिरिक्त सऊदी",
+"لبلوغ المطلوب: سعوديون إضافيون بأجر 5,000 فأكثر": "आवश्यक अनुपात के लिए: 5,000 या अधिक वेतन वाले अतिरिक्त सऊदी",
+"لبلوغ المطلوب: سعوديون إضافيون بأجر 6,000 فأكثر": "आवश्यक अनुपात के लिए: 6,000 या अधिक वेतन वाले अतिरिक्त सऊदी"
 },
 "tl": {
 "% من القيمة": "% ng halaga",
@@ -4180,7 +4200,17 @@
 "لا تُرسل بيانات المنشآت إلى أي خدمة ذكاء اصطناعي خارجية. قراءة الصور والسير الذاتية والمساعد تعمل داخل وعد. الاستثناء الوحيد: نص رسالة المحادثة يُرسل إلى خدمة الترجمة من Microsoft (Microsoft Translator) لعرضه بلغة القارئ، دون اسم المرسل أو بيانات أخرى، والمنشأة تستطيع إيقافه.": "Hindi kailanman ipinapadala ang data ng mga kumpanya sa anumang external na AI service. Tumatakbo sa loob ng Waad ang pagbasa ng larawan at CV at ang assistant. Ang tanging eksepsiyon: ipinapadala ang teksto ng chat message sa Microsoft Translator para maipakita sa wika ng bumabasa, walang pangalan ng nagpadala o ibang datos, at puwede itong i-off ng kumpanya.",
 "ترجمة رسائل المحادثة إلى لغة القارئ (Microsoft Translator)": "Pagsasalin ng mga chat message sa wika ng bumabasa (Microsoft Translator)",
 "نص الرسالة فقط عند عرضها بلغة أخرى، دون اسم المرسل. تستطيع المنشأة إيقافها من الإعدادات، وتبدأ مطفأة لباقة «مؤسسات»": "Ang teksto lang ng mensahe kapag ipinakita sa ibang wika, walang pangalan ng nagpadala. Puwede itong i-off ng kumpanya sa settings, at naka-off ito sa simula sa plan na «مؤسسات»",
-"كما تنشرها Microsoft في مركز الثقة لديها (<a href=\"https://www.microsoft.com/trust-center\" rel=\"noopener\" target=\"_blank\">microsoft.com/trust-center</a>)": "Ayon sa inilalathala ng Microsoft sa Trust Center nito (<a href=\"https://www.microsoft.com/trust-center\" rel=\"noopener\" target=\"_blank\">microsoft.com/trust-center</a>)"
+"كما تنشرها Microsoft في مركز الثقة لديها (<a href=\"https://www.microsoft.com/trust-center\" rel=\"noopener\" target=\"_blank\">microsoft.com/trust-center</a>)": "Ayon sa inilalathala ng Microsoft sa Trust Center nito (<a href=\"https://www.microsoft.com/trust-center\" rel=\"noopener\" target=\"_blank\">microsoft.com/trust-center</a>)",
+"حتى 24 أبريل 2027: السعودي بأجر 4,000 فأكثر يحتسب كاملا، ومن 3,000 نصفا. من 25 أبريل 2027: 5,000 كاملا و4,000 نصفا. من 25 أبريل 2028: 6,000 كاملا و5,000 نصفا (<a href=\"https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/ministerial-decisions/778074\" target=\"_blank\" rel=\"noopener\">القرار الوزاري 88444</a>). المرجع الرسمي منصة قوى": "Hanggang 24 Abril 2027: ang Saudi na may sahod na 4,000 pataas ay binibilang na isa, at mula 3,000 ay kalahati. Mula 25 Abril 2027: 5,000 para isa, 4,000 para kalahati. Mula 25 Abril 2028: 6,000 para isa, 5,000 para kalahati (<a href=\"https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/ministerial-decisions/778074\" target=\"_blank\" rel=\"noopener\">desisyong ministeryal 88444</a>). Ang opisyal na sanggunian ay ang Qiwa",
+"سعوديون بأجر 6,000 فأكثر": "Mga Saudi na may sahod na 6,000 pataas",
+"سعوديون بأجر من 5,000 إلى أقل من 6,000": "Mga Saudi na may sahod na 5,000 hanggang mas mababa sa 6,000",
+"سعوديون بأجر من 4,000 إلى أقل من 5,000": "Mga Saudi na may sahod na 4,000 hanggang mas mababa sa 5,000",
+"حتى 24 أبريل 2027: النسبة المحتسبة": "Hanggang 24 Abril 2027: bilang na porsiyento",
+"من 25 أبريل 2027: النسبة المحتسبة": "Mula 25 Abril 2027: bilang na porsiyento",
+"من 25 أبريل 2028: النسبة المحتسبة": "Mula 25 Abril 2028: bilang na porsiyento",
+"لبلوغ المطلوب: سعوديون إضافيون بأجر 4,000 فأكثر": "Para maabot: dagdag na Saudi na may sahod na 4,000 pataas",
+"لبلوغ المطلوب: سعوديون إضافيون بأجر 5,000 فأكثر": "Para maabot: dagdag na Saudi na may sahod na 5,000 pataas",
+"لبلوغ المطلوب: سعوديون إضافيون بأجر 6,000 فأكثر": "Para maabot: dagdag na Saudi na may sahod na 6,000 pataas"
 },
 "bn": {
 "% من القيمة": "% মূল্য",
@@ -5575,7 +5605,17 @@
 "لا تُرسل بيانات المنشآت إلى أي خدمة ذكاء اصطناعي خارجية. قراءة الصور والسير الذاتية والمساعد تعمل داخل وعد. الاستثناء الوحيد: نص رسالة المحادثة يُرسل إلى خدمة الترجمة من Microsoft (Microsoft Translator) لعرضه بلغة القارئ، دون اسم المرسل أو بيانات أخرى، والمنشأة تستطيع إيقافه.": "প্রতিষ্ঠানের ডেটা বাইরের কোনো কৃত্রিম বুদ্ধিমত্তা সেবায় পাঠানো হয় না। ছবি ও সিভি পড়া আর সহকারী, সবই Waad-এর ভেতরে চলে। একমাত্র ব্যতিক্রম: পাঠকের ভাষায় দেখাতে চ্যাট বার্তার লেখা Microsoft Translator-এ পাঠানো হয়, প্রেরকের নাম বা অন্য তথ্য ছাড়া, এবং কোম্পানি এটি বন্ধ করতে পারে।",
 "ترجمة رسائل المحادثة إلى لغة القارئ (Microsoft Translator)": "চ্যাট বার্তা পাঠকের ভাষায় অনুবাদ (Microsoft Translator)",
 "نص الرسالة فقط عند عرضها بلغة أخرى، دون اسم المرسل. تستطيع المنشأة إيقافها من الإعدادات، وتبدأ مطفأة لباقة «مؤسسات»": "শুধু বার্তার লেখা, যখন অন্য ভাষায় দেখানো হয়, প্রেরকের নাম ছাড়া। কোম্পানি সেটিংস থেকে এটি বন্ধ করতে পারে, এবং «مؤسسات» প্ল্যানে এটি বন্ধ অবস্থায় শুরু হয়",
-"كما تنشرها Microsoft في مركز الثقة لديها (<a href=\"https://www.microsoft.com/trust-center\" rel=\"noopener\" target=\"_blank\">microsoft.com/trust-center</a>)": "Microsoft তার ট্রাস্ট সেন্টারে যেমন প্রকাশ করে (<a href=\"https://www.microsoft.com/trust-center\" rel=\"noopener\" target=\"_blank\">microsoft.com/trust-center</a>)"
+"كما تنشرها Microsoft في مركز الثقة لديها (<a href=\"https://www.microsoft.com/trust-center\" rel=\"noopener\" target=\"_blank\">microsoft.com/trust-center</a>)": "Microsoft তার ট্রাস্ট সেন্টারে যেমন প্রকাশ করে (<a href=\"https://www.microsoft.com/trust-center\" rel=\"noopener\" target=\"_blank\">microsoft.com/trust-center</a>)",
+"حتى 24 أبريل 2027: السعودي بأجر 4,000 فأكثر يحتسب كاملا، ومن 3,000 نصفا. من 25 أبريل 2027: 5,000 كاملا و4,000 نصفا. من 25 أبريل 2028: 6,000 كاملا و5,000 نصفا (<a href=\"https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/ministerial-decisions/778074\" target=\"_blank\" rel=\"noopener\">القرار الوزاري 88444</a>). المرجع الرسمي منصة قوى": "২৪ এপ্রিল ২০২৭ পর্যন্ত: 4,000 বা বেশি মজুরির সৌদি পূর্ণ একজন এবং 3,000 থেকে অর্ধেক গণ্য হয়। ২৫ এপ্রিল ২০২৭ থেকে: 5,000-এ পূর্ণ, 4,000-এ অর্ধেক। ২৫ এপ্রিল ২০২৮ থেকে: 6,000-এ পূর্ণ, 5,000-এ অর্ধেক (<a href=\"https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/ministerial-decisions/778074\" target=\"_blank\" rel=\"noopener\">মন্ত্রণালয়ের সিদ্ধান্ত 88444</a>)। সরকারি সূত্র Qiwa প্ল্যাটফর্ম",
+"سعوديون بأجر 6,000 فأكثر": "6,000 বা বেশি মজুরির সৌদি",
+"سعوديون بأجر من 5,000 إلى أقل من 6,000": "5,000 থেকে 6,000-এর কম মজুরির সৌদি",
+"سعوديون بأجر من 4,000 إلى أقل من 5,000": "4,000 থেকে 5,000-এর কম মজুরির সৌদি",
+"حتى 24 أبريل 2027: النسبة المحتسبة": "২৪ এপ্রিল ২০২৭ পর্যন্ত: গণ্য হার",
+"من 25 أبريل 2027: النسبة المحتسبة": "২৫ এপ্রিল ২০২৭ থেকে: গণ্য হার",
+"من 25 أبريل 2028: النسبة المحتسبة": "২৫ এপ্রিল ২০২৮ থেকে: গণ্য হার",
+"لبلوغ المطلوب: سعوديون إضافيون بأجر 4,000 فأكثر": "প্রয়োজনীয় হারে পৌঁছাতে: 4,000 বা বেশি মজুরির অতিরিক্ত সৌদি",
+"لبلوغ المطلوب: سعوديون إضافيون بأجر 5,000 فأكثر": "প্রয়োজনীয় হারে পৌঁছাতে: 5,000 বা বেশি মজুরির অতিরিক্ত সৌদি",
+"لبلوغ المطلوب: سعوديون إضافيون بأجر 6,000 فأكثر": "প্রয়োজনীয় হারে পৌঁছাতে: 6,000 বা বেশি মজুরির অতিরিক্ত সৌদি"
 },
 "zh": {
 "(الحد الأعلى)": "（上限）",
@@ -6954,6 +6994,16 @@
 "لا تُرسل بيانات المنشآت إلى أي خدمة ذكاء اصطناعي خارجية. قراءة الصور والسير الذاتية والمساعد تعمل داخل وعد. الاستثناء الوحيد: نص رسالة المحادثة يُرسل إلى خدمة الترجمة من Microsoft (Microsoft Translator) لعرضه بلغة القارئ، دون اسم المرسل أو بيانات أخرى، والمنشأة تستطيع إيقافه.": "公司数据绝不会发送给任何外部人工智能服务。图片和简历识别以及智能助手都在 Waad 内部运行。 唯一例外：为以读者语言显示，聊天消息文本会发送到 Microsoft Translator，不含发送者姓名或其他数据，公司可关闭。",
 "ترجمة رسائل المحادثة إلى لغة القارئ (Microsoft Translator)": "将聊天消息翻译成读者的语言（Microsoft Translator）",
 "نص الرسالة فقط عند عرضها بلغة أخرى، دون اسم المرسل. تستطيع المنشأة إيقافها من الإعدادات، وتبدأ مطفأة لباقة «مؤسسات»": "仅在以其他语言显示时发送消息文本，不含发送者姓名。公司可在设置中关闭，«مؤسسات» 套餐默认关闭",
-"كما تنشرها Microsoft في مركز الثقة لديها (<a href=\"https://www.microsoft.com/trust-center\" rel=\"noopener\" target=\"_blank\">microsoft.com/trust-center</a>)": "以 Microsoft 在其信任中心公布的为准（<a href=\"https://www.microsoft.com/trust-center\" rel=\"noopener\" target=\"_blank\">microsoft.com/trust-center</a>）"
+"كما تنشرها Microsoft في مركز الثقة لديها (<a href=\"https://www.microsoft.com/trust-center\" rel=\"noopener\" target=\"_blank\">microsoft.com/trust-center</a>)": "以 Microsoft 在其信任中心公布的为准（<a href=\"https://www.microsoft.com/trust-center\" rel=\"noopener\" target=\"_blank\">microsoft.com/trust-center</a>）",
+"حتى 24 أبريل 2027: السعودي بأجر 4,000 فأكثر يحتسب كاملا، ومن 3,000 نصفا. من 25 أبريل 2027: 5,000 كاملا و4,000 نصفا. من 25 أبريل 2028: 6,000 كاملا و5,000 نصفا (<a href=\"https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/ministerial-decisions/778074\" target=\"_blank\" rel=\"noopener\">القرار الوزاري 88444</a>). المرجع الرسمي منصة قوى": "2027年4月24日前：工资4,000及以上的沙特员工按1人计，3,000起按半人计。2027年4月25日起：5,000按1人计，4,000按半人计。2028年4月25日起：6,000按1人计，5,000按半人计（<a href=\"https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/ministerial-decisions/778074\" target=\"_blank\" rel=\"noopener\">第88444号部长决定</a>）。官方依据为 Qiwa 平台",
+"سعوديون بأجر 6,000 فأكثر": "工资6,000及以上的沙特员工",
+"سعوديون بأجر من 5,000 إلى أقل من 6,000": "工资5,000至不足6,000的沙特员工",
+"سعوديون بأجر من 4,000 إلى أقل من 5,000": "工资4,000至不足5,000的沙特员工",
+"حتى 24 أبريل 2027: النسبة المحتسبة": "2027年4月24日前：计算比例",
+"من 25 أبريل 2027: النسبة المحتسبة": "2027年4月25日起：计算比例",
+"من 25 أبريل 2028: النسبة المحتسبة": "2028年4月25日起：计算比例",
+"لبلوغ المطلوب: سعوديون إضافيون بأجر 4,000 فأكثر": "达到要求还需工资4,000及以上的沙特员工",
+"لبلوغ المطلوب: سعوديون إضافيون بأجر 5,000 فأكثر": "达到要求还需工资5,000及以上的沙特员工",
+"لبلوغ المطلوب: سعوديون إضافيون بأجر 6,000 فأكثر": "达到要求还需工资6,000及以上的沙特员工"
 }
 }

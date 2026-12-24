@@ -21277,6 +21277,44 @@ select t.err($$update public.archive_docs set file_name = 'x.html' where id = '$
 select t.ok(not has_function_privilege('authenticated', 'public.file_refusal(text, text, text)', 'execute') and not has_function_privilege('anon', 'public.file_type_guard()', 'execute'), 'uploads (0343): the checks are inner steps');
 select t.ok((select count(*) >= 30 from pg_trigger where tgname = 'ab_file_type'), 'uploads (0343): every attachment table is guarded');
 
+-- 0349: the official localization decisions, ready for every company
+reset role;
+select t.ok((select count(*) from public.loc_rules) = 34 and (select count(*) from public.loc_jobs) >= 450 and not exists(select 1 from public.loc_rules r where not exists(select 1 from public.loc_jobs j where j.code = r.code)), 'localization (0349): 34 decisions with their official titles');
+select t.ok(public.loc_required(7, 70) = 5 and public.loc_required(11, 20) = 2 and public.loc_required(51, 35) = 18 and public.loc_required(5, 70) = 4 and public.loc_required(3, null) = 0, 'localization (0349): the guides'' own examples (7×70%, 11×20%, 51×35%, 5×70%)');
+select t.ok((select public.loc_pct(public.loc_phase(phases, '2027-06-16'), 9) is null and public.loc_pct(public.loc_phase(phases, '2027-06-17'), 9) = 35 and public.loc_pct(public.loc_phase(phases, '2028-06-18'), 9) = 55 and public.loc_pct(public.loc_phase(phases, '2030-01-01'), 9) = 70
+  from public.loc_rules where code = 'bus_private'), 'localization (0349): private school buses 35%, 55%, 70% by date');
+select t.ok((select public.loc_floor(public.loc_phase(phases, '2026-12-24'), 'hi') = 6000 and public.loc_floor(public.loc_phase(phases, '2026-12-24'), 'lo') = 4500 and public.loc_floor(public.loc_phase(phases, '2026-12-24'), null) = 6000
+  and public.loc_pct(public.loc_phase(phases, '2026-12-24'), 4) is null and public.loc_pct(public.loc_phase(phases, '2029-10-27'), 4) = 30 from public.loc_rules where code = 'acc'), 'localization (0349): accountants 6,000 / 4,500, from 5 workers, then 3 from October 2029');
+select t.ok(public.loc_key('  مهندسُ ') <> '' and public.loc_key('أخصائي  أشعة') = public.loc_key('اخصائي اشعه'), 'localization (0349): a title matches with or without hamza and ta marbuta');
+select id as e349, job_title as t349, is_saudi as s349, basic as b349, housing as h349 from public.employees where company_id = :'cid' and hire_date <= current_date and (end_date is null or end_date > current_date + 5) order by emp_no limit 1 \gset
+alter table public.employees disable trigger user;
+update public.employees set job_title = 'مهندس مدني', is_saudi = true, basic = 6000, housing = 1000 where id = :'e349';
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((select (x->>'below')::boolean and (x->>'gap')::numeric = 1000 and x->>'official' = 'eng' from public.prof_wage_check(:'cid', 'مهندس مدني', 6000, 1000, 8500, true) x)
+  and (select not (x->>'below')::boolean from public.prof_wage_check(:'cid', 'مهندس مدني', 7000, 1000, 8500, true) x), 'localization (0349): a civil engineer needs 8,000 basic and housing');
+select t.ok((select x->>'floor_lo' = '4500' from public.prof_wage_check(:'cid', 'محاسب', 5000, 0, 5000, true) x), 'localization (0349): the diploma figure is said when the title does not tell');
+select t.ok(exists(select 1 from jsonb_array_elements(public.prof_wage_report(:'cid')->'below') b where b->>'emp' = :'e349' and (b->>'yearly')::numeric = 12000), 'localization (0349): the report lists him with the yearly cost');
+select t.ok(not (public.prof_wage_check(:'cid', 'سائق حافلة', 3000, 0, 3000, true)->>'found')::boolean, 'localization (0349): a decision for one activity is never applied by the title alone');
+select public.loc_title_set(:'cid', 'مهندس مدني', 'bus_private');
+select t.ok((select exists(select 1 from jsonb_array_elements(x->'coming') c where c->>'code' = 'bus_private' and c->>'from' = '2027-06-17' or c->>'from' > '2027-06-17') and not exists(select 1 from jsonb_array_elements(x->'below') b where b->>'emp' = :'e349') from public.prof_wage_report(:'cid') x)
+  or current_date >= '2029-06-17', 'localization (0349): a linked title shows the decision before it starts');
+select public.loc_title_set(:'cid', 'مهندس مدني', '');
+select t.ok(not (public.prof_wage_check(:'cid', 'مهندس مدني', 3000, 0, 3000, true)->>'found')::boolean, 'localization (0349): the company may say a title is under no decision');
+select public.loc_title_set(:'cid', 'مهندس مدني', 'auto');
+select t.ok((public.prof_wage_check(:'cid', 'مهندس مدني', 3000, 0, 3000, true)->>'found')::boolean, 'localization (0349): and go back to the official title');
+select t.err($$select public.loc_title_set('$$ || :'cid' || $$', 'x', 'nothing')$$, 'المهنة غير موجودة', 'localization (0349): only an official profession');
+select t.err($$insert into public.loc_titles(company_id, tkey, title) values ('$$ || :'cid' || $$', 'a', 'a')$$, 'permission denied', 'localization (0349): links are written by the function only');
+select t.err($$update public.loc_rules set sort = 1 where code = 'eng'$$, 'permission denied', 'localization (0349): the official figures are read-only');
+reset role;
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.loc_titles), 'localization (0349): another company sees no links');
+select t.err($$select public.loc_title_set('$$ || :'cid' || $$', 'x', 'eng')$$, '42501|مصرح', 'localization (0349): not for an outsider');
+reset role;
+update public.employees set job_title = :'t349', is_saudi = :'s349', basic = :b349, housing = :h349 where id = :'e349';
+alter table public.employees enable trigger user;
+select t.ok(not has_function_privilege('authenticated', 'public.loc_of(uuid, text, date)', 'execute') and not has_function_privilege('anon', 'public.loc_title_set(uuid, text, text, text)', 'execute')
+  and not has_function_privilege('authenticated', 'public.prof_rule_of(uuid, text, date)', 'execute'), 'localization (0349): helpers are closed');
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');
