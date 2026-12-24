@@ -2627,7 +2627,7 @@ with sync_playwright() as pw:
     ok('شهر مستقر والتركيز على التحصيل' in o.inner_text('.rvnote'), 'interactive report (0347): a comment is written and shown under its name')
     o.click('#rpbody [data-rvt] >> nth=0'); o.wait_for_selector('#dlg[open] select[name=e]')
     if o.locator('#dlg select[name=e] option').count() > 1:
-        o.select_option('#dlg select[name=e]', index=1); o.fill('#dlg input[name=s]', 'خطة لرفع عدد الفريق'); modal_ok(o); o.wait_for_selector('#rpbody a[href*="#/directives"]', timeout=120000)
+        o.select_option('#dlg select[name=e]', index=1); o.fill('#dlg input[name=s]', 'خطة لرفع عدد الفريق'); modal_ok(o); o.wait_for_selector('#rpsec a[href*="#/directives?t=all"]', timeout=120000)
         ok('خطة لرفع عدد الفريق' in o.inner_text('#rpsec') and sql(f"select count(*)::text from exec_directives where company_id = '{cid47}' and rpt->>'sec' = 'hr'") == '1', 'interactive report (0347): a task is given from a figure and followed up in the report')
     go(o, '#/limits'); o.wait_for_selector('#mln'); o.click('#mln'); o.wait_for_selector('#dlg[open] select[name=metric]'); o.select_option('#dlg select[name=metric]', 'd_headcount'); o.fill('#dlg input[name=lim]', '9999'); modal_ok(o); o.wait_for_timeout(700)
     ok('عدد الموظفين' in o.inner_text('#mlt') and 'تجاوز الحد' in o.inner_text('#mlt') and inmenu(o, '#/limits'), 'limits (0347): the owner sets a limit and sees it is passed')

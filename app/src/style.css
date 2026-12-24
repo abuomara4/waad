@@ -771,3 +771,5 @@ table[data-srt] thead th[aria-sort=ascending]::after{content:" \25B2";font-size:
 .rvb{display:inline-block;width:90px;height:7px;border-radius:4px;background:var(--line);overflow:hidden;vertical-align:middle}.rvb i{display:block;height:100%;background:#2E7D32}.rvb i.near{background:#D9A441}.rvb i.off{background:#C62828}
 .swg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.swq{border:1px solid var(--line);border-top:4px solid #C9B27B;border-radius:12px;padding:12px 14px;background:var(--surface)}.swq h3{margin:0}.swq ul{list-style:none;margin:8px 0 0;padding:0}.swq li{padding:6px 0;border-bottom:1px solid var(--line)}.swq li:last-child{border-bottom:0}
 @media(max-width:640px){.swg{grid-template-columns:1fr}}
+/* a table in the settings scrolls inside its box on a phone (0345) */
+.tablewrap{display:grid;grid-template-columns:minmax(0,1fr);overflow-x:auto;max-width:100%}#rdept{min-width:0;width:100%}#rdept th,#rdept td{white-space:normal;padding-inline:6px}#rdept b{overflow-wrap:break-word}

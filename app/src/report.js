@@ -275,7 +275,7 @@ function rvEnd(k, r, st, print) {
     <div class="swg">${RV_Q.map(([q, t, c]) => `<div class="swq" style="border-top-color:${c}"><h3>${esc(tr(t))}</h3><ul>${sw.filter(x => x.quad === q).map(x => `<li data-nt>${esc(LANG === 'en' ? x.en : x.ar)}${x.auto ? ` <span class="badge">${esc(tr('مقترح'))}</span>` : ''}</li>`).join('') || '<li class="muted">—</li>'}</ul></div>`).join('')}</div></div>` : '');
 }
 function rvBind(page, r, st) {
-  $$('[data-rvt]', page).forEach(b => b.onclick = () => rvTaskForm({ sec: b.dataset.rvt, about: b.dataset.rva, subject: b.dataset.rva, kind: st.kind, from: st.from, to: st.to }, () => route()));
+  $$('[data-rvt]', page).forEach(b => b.onclick = () => rvTaskForm({ sec: b.dataset.rvt, about: b.dataset.rva, subject: b.dataset.rva, kind: st.kind, from: st.from, to: st.to }, () => { route(); }));   // the dialog closes at once: the report behind it takes longer to load
   $$('[data-rvn]', page).forEach(b => b.onclick = () => { const s = b.dataset.rvn, x = ((r.rv || {}).notes || []).find(n => n.sec === s);
     modal(tr('تعليق على أرقام الفترة'), `<p class="small muted">${esc(tr('اشرح باختصار: ما الذي حدث، ولماذا، وما الخطوة القادمة. يظهر باسمك في التقرير وملفه. لحذفه اتركه فارغا.'))}</p>${field('التعليق', `<textarea name="b" rows="5" maxlength="1500">${esc(x ? x.body : '')}</textarea>`, 'wide')}`,
       { onOk: async f => { await db.rpc('report_note_save', { p_company: S.cid, p_section: s, p_kind: st.kind, p_from: st.from, p_body: f.b }); toast(tr('تم الحفظ')); route(); } }); });
