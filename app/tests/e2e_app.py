@@ -3289,7 +3289,7 @@ with sync_playwright() as pw:
     ok('9,825.00' in sp.inner_text('#tnet .tout'), 'website tools: net salary = 10,800 gross minus 975 GOSI')
     kdir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'site'))
     sp.goto('file://' + kdir + '/knowledge.html'); sp.wait_for_selector('.kn-tile')
-    ok(sp.locator('.kn-tile').count() == 6 and sp.locator('header a[href="knowledge.html"]').count() == 1, 'website knowledge: the hub links blog, policies, job descriptions, glossary, tools and updates')
+    ok(sp.locator('.kn-tile').count() == 7 and sp.locator('header a[href="knowledge.html"]').count() == 1, 'website knowledge: the hub links blog, policies, job descriptions, glossary, tools, regulation news and updates')
     sp.goto('file://' + kdir + '/blog.html'); sp.wait_for_selector('.kn-tile'); n_art = sp.locator('.kn-tile').count()
     sp.goto('file://' + kdir + '/blog-end-of-service.html'); sp.wait_for_selector('.kn-art h2')
     ok(n_art >= 25 and 'المادة 84' in sp.inner_text('.kn-art') and '45,000' in sp.inner_text('.kn-art'), 'website guides: 25+ articles cited to the Labor Law, with worked examples')
@@ -3299,6 +3299,8 @@ with sync_playwright() as pw:
     ok(all(h in sp.inner_text('.kn-policy') for h in ('الغرض', 'النطاق', 'الأحكام', 'الإجراءات', 'المسؤوليات')), 'website policies: each policy has purpose, scope, provisions, procedures and responsibilities')
     sp.goto('file://' + kdir + '/glossary.html'); sp.wait_for_selector('[data-kn-search]'); sp.fill('[data-kn-search]', 'ساند'); sp.wait_for_timeout(200)
     ok(sp.locator('.kn-g:not([hidden])').count() >= 1 and sp.locator('.kn-g:not([hidden])').count() < 5, 'website glossary: search filters the terms')
+    sp.goto('file://' + kdir + '/news.html'); sp.wait_for_selector('.kn-rel'); srcs = sp.eval_on_selector_all('.kn-rel', "els => els.map(e => [...e.querySelectorAll('a[target=_blank]')].map(a => new URL(a.href).hostname).join())")
+    ok(len(srcs) >= 11 and all(h.endswith(('.gov.sa',)) for h in srcs), 'website news: every regulation item links to its official government source')
     sp.goto('file://' + kdir + '/updates.html'); sp.wait_for_selector('.kn-rel'); ok(sp.locator('.kn-rel').count() >= 6, 'website: what\'s new lists every release since launch')
     for kp, sel, n in (('policies.html', '.kn-tile', 12), ('jobs.html', '.kn-d', 20), ('glossary.html', '.kn-g', 100)):
         sp.goto('file://' + kdir + '/' + kp); sp.wait_for_selector(sel); ok(sp.locator(sel).count() >= n, 'website knowledge: %s has %d+ entries' % (kp, n))
