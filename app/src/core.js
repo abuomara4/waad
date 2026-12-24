@@ -1194,7 +1194,7 @@ function navItems() {
     // one «لوحة التحكم» entry (NAV_CYCLES): the departments' dashboards, the interactive report (with the analytics inside it) and the forecasts as tabs
     if (ds.length) { g('لوحة التحكم'); ds.forEach(([k, t]) => it.push({ h: '#/dash/' + k, t })); it.push({ h: '#/report', t: 'التقرير التفاعلي' });
       // 0333: the targets on these figures, the employee's full cost, the reports sent with their kept copies
-      it.push({ h: '#/kpiboard', t: 'أهداف المؤشرات' }); if (has('owner', 'admin', 'hr', 'finance') || hrCan('hr_pay')) it.push({ h: '#/empcost', t: 'تكلفة الموظف الشاملة' }); it.push({ h: '#/rptsent', t: 'التقارير المرسلة' }); if (typeof PR_TABS !== 'undefined' && PR_TABS.some(t => t[2]())) it.push({ h: '#/predict', t: 'التحليلات التنبؤية' });
+      it.push({ h: '#/kpiboard', t: 'أهداف المؤشرات' }); if (has('owner', 'admin')) it.push({ h: '#/swot', t: 'تحليل سوات' }, { h: '#/limits', t: 'حدود التنبيه' }); if (has('owner', 'admin', 'hr', 'finance') || hrCan('hr_pay')) it.push({ h: '#/empcost', t: 'تكلفة الموظف الشاملة' }); it.push({ h: '#/rptsent', t: 'التقارير المرسلة' }); if (typeof PR_TABS !== 'undefined' && PR_TABS.some(t => t[2]())) it.push({ h: '#/predict', t: 'التحليلات التنبؤية' });
       if (has('owner', 'admin') && typeof renewNav === 'function' && (typeof yrNear !== 'function' || yrNear())) it.push({ h: '#/yearreview', t: 'حصاد السنة' }); }   // 0292, moved from the settings («زائدة»)
     else if (isHR() || isFin() || has('manager')) it.push({ h: '#/analytics', t: 'التحليلات' }); }
   if (isHR() || has('finance')) {
@@ -1463,7 +1463,7 @@ const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveri
   // 2026-12-04 (owner's go-ahead): fewer menu links, nothing removed — each group opens its screens as tabs
   // «زائدة» 2026-12-22: my dashboards and my reports one entry; the departments' dashboards, the interactive report and the forecasts another
   ['لوحاتي وتقاريري', ['#/mydash', '#/myreports']],
-  ['لوحة التحكم', ['#/dash/exec', '#/dash/group', '#/dash/branches', '#/dash/finance', '#/dash/sales', '#/dash/supply', '#/dash/hr', '#/dash/departments', '#/report', '#/kpiboard', '#/empcost', '#/rptsent', '#/predict']],
+  ['لوحة التحكم', ['#/dash/exec', '#/dash/group', '#/dash/branches', '#/dash/finance', '#/dash/sales', '#/dash/supply', '#/dash/hr', '#/dash/departments', '#/report', '#/kpiboard', '#/swot', '#/limits', '#/empcost', '#/rptsent', '#/predict']],
   ['مراكز التكلفة والأبعاد', ['#/costcenters', '#/dims']], ['الموارد والسعة', ['#/resources', '#/bookings']],   // 0334
   [m => m.every(i => /فريقي/.test(i.t)) ? 'مواهب فريقي' : 'إدارة المواهب', ['#/competencies', '#/succession', '#/ninebox', '#/careerpaths', '#/payequity']],
   ['التواصل مع الموظفين', ['#/announcements', '#/surveys', '#/pulse', '#/grievances', '#/exitresults']],
@@ -1692,7 +1692,7 @@ function listSearch(page) {
   const q = $('.lsq', page); q.oninput = () => { const v = q.value.trim().toLowerCase(); rows.forEach(r => r.hidden = !!v && !r.textContent.toLowerCase().includes(v)); };
 }
 // «ريادة»-only screens (0172) and the note shown instead of them
-const PREMIUM_ROUTES = ['#/report', '#/predict', '#/branches'];
+const PREMIUM_ROUTES = ['#/report', '#/swot', '#/limits', '#/predict', '#/branches'];
 // 0242: departments by plan (the trial and first-edition plans open them all); the database enforces the same rule
 const tierOn = k => !S.open || S.open[k] !== false;
 const TIER_ROUTES = { '#/it': 'numow', '#/myit': 'numow', '#/mylegal': 'riyada', '#/gov': 'enterprise', '#/doa': 'enterprise', '#/board': 'enterprise', '#/strategy': 'enterprise', '#/boardpay': 'enterprise' };

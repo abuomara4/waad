@@ -660,6 +660,7 @@ with sync_playwright() as pw:
     sqlx("update companies set att_start = current_date - 60 where name='شركة وعد التجريبية'")
     # a day in the current month (never the approved Oct-2026 run) so HR overtime editing is always allowed
     yd = sql("select least(date_trunc('month', (now() at time zone 'Asia/Riyadh')::date) + interval '1 day', (now() at time zone 'Asia/Riyadh')::date - interval '1 day')::date"); eid = sql("select id from employees where emp_no='5000'")
+    go(o, '#/att/day/' + yd); o.wait_for_selector('#atb tbody'); ok(yd in o.inner_text('#atb') and o.locator('#atb tbody tr').count() > 0, 'the e-mailed daily report opens the names of its day (0344)')
     go(o, '#/att/month/' + yd[:7] + ':' + eid); o.wait_for_selector('#atb tbody'); o.locator('#atb tbody tr', has_text=yd).click()
     o.fill('#dlg input[name=tin]', '08:00'); o.fill('#dlg input[name=tout]', '17:00'); o.click('#mok'); o.wait_for_selector('#merr .err')
     ok('سبب التعديل' in o.inner_text('#merr'), 'an HR correction needs a reason')
@@ -2607,12 +2608,48 @@ with sync_playwright() as pw:
     o.wait_for_selector('#dlg[open] [data-rk2=day]'); o.check('#dlg [data-rk2=day]'); o.check('#dlg [data-rs2=sales]'); modal_ok(o); o.wait_for_timeout(900)
     ok(sql(f"select (active and 'day' = any(kinds) and 'sales' = any(sections))::text from report_recipients where user_id = '{rcp_u}'") == 'true'
        and o.locator('#rcpbox [data-rcp]').count() == 1, 'reports: the owner sends a manager his own reports and department sections')
+    # 0345: each department's report to its manager, from one table
+    o.wait_for_selector('#rdept [data-rdep=legal]'); ok(o.locator('#rdept [data-rdep]').count() >= 10 and 'خدمة العملاء' in o.inner_text('#rdept') and 'تقنية المعلومات' in o.inner_text('#rdept'), 'reports (0345): a row for every department')
+    sqlx(f"insert into departments(company_id, name) select '{o.evaluate('S.cid')}', 'الأمن الصناعي' where not exists(select 1 from departments where company_id = '{o.evaluate('S.cid')}' and name = 'الأمن الصناعي')")
+    go(o, '#/home'); o.wait_for_timeout(300); go(o, '#/settings'); o.wait_for_selector('#rdept [data-rdep^="d:"]'); ok('الأمن الصناعي' in o.inner_text('#rdept'), 'reports (0346): a department the company added has its own row')
+    o.click('#rdept [data-rdep=legal]'); o.wait_for_selector('#dlg[open] [data-rdu]'); o.check(f'#dlg [data-rdu="{rcp_u}"]'); modal_ok(o); o.wait_for_timeout(900)
+    ok(sql(f"select ('legal' = any(sections) and 'sales' = any(sections) and 'day' = any(kinds))::text from report_recipients where user_id = '{rcp_u}'") == 'true' and 'تعديل' in o.inner_text('#rdept [data-rdep=legal]'),
+       'reports (0345): the owner sends a department report to its manager, beside what he already gets')
+    # 0345: the daily e-mail opens the interactive report on its own day, with the company's name and Waad's
+    dy = sql("select ((now() at time zone 'Asia/Riyadh')::date - 1)::text"); go(o, f'#/report?k=day&f={dy}&t={dy}'); o.wait_for_selector('#rpbody .rpbrand', timeout=60000)
+    ok('منصة وعد' in o.inner_text('.rpbrand') and o.input_value('#rpk') == 'day' and o.locator('#rpbody .rpch').first.get_attribute('data-step') == 'day', 'interactive report (0345): one day, day by day, under the company\'s own bar')
+    # 0347: targets, the manager's comment, a task from the report, the limits and the SWOT analysis
+    cid47 = o.evaluate('S.cid'); ms = sql("select date_trunc('month', (now() at time zone 'Asia/Riyadh')::date)::date::text")
+    sqlx(f"insert into kpi_lib(company_id, name, metric, direction, target, period) values ('{cid47}', 'هدف عدد الفريق', 'd_headcount', 'above', 9999, 'month')")
+    go(o, f'#/report?k=month&f={ms}&t={ms}&s=exec'); o.wait_for_selector('#rpbody [data-rvn=exec]', timeout=120000)
+    ok('هدف عدد الفريق' in o.inner_text('#rpsec') and 'خارج المسار' in o.inner_text('#rpsec'), 'interactive report (0347): the company\'s targets with their state')
+    o.click('#rpbody [data-rvn=exec]'); o.fill('#dlg textarea[name=b]', 'شهر مستقر والتركيز على التحصيل'); modal_ok(o); o.wait_for_selector('#rpbody .rvq', timeout=120000)
+    ok('شهر مستقر والتركيز على التحصيل' in o.inner_text('.rvnote'), 'interactive report (0347): a comment is written and shown under its name')
+    o.click('#rpbody [data-rvt] >> nth=0'); o.wait_for_selector('#dlg[open] select[name=e]')
+    if o.locator('#dlg select[name=e] option').count() > 1:
+        o.select_option('#dlg select[name=e]', index=1); o.fill('#dlg input[name=s]', 'خطة لرفع عدد الفريق'); modal_ok(o); o.wait_for_selector('#rpbody a[href*="#/directives"]', timeout=120000)
+        ok('خطة لرفع عدد الفريق' in o.inner_text('#rpsec') and sql(f"select count(*)::text from exec_directives where company_id = '{cid47}' and rpt->>'sec' = 'hr'") == '1', 'interactive report (0347): a task is given from a figure and followed up in the report')
+    go(o, '#/limits'); o.wait_for_selector('#mln'); o.click('#mln'); o.wait_for_selector('#dlg[open] select[name=metric]'); o.select_option('#dlg select[name=metric]', 'd_headcount'); o.fill('#dlg input[name=lim]', '9999'); modal_ok(o); o.wait_for_timeout(700)
+    ok('عدد الموظفين' in o.inner_text('#mlt') and 'تجاوز الحد' in o.inner_text('#mlt') and inmenu(o, '#/limits'), 'limits (0347): the owner sets a limit and sees it is passed')
+    go(o, '#/swot'); o.wait_for_selector('#svb [data-sva=s]'); o.click('#svb [data-sva=s]'); o.fill('#dlg textarea[name=body]', 'فريق فني بخبرة طويلة'); modal_ok(o); o.wait_for_timeout(700)
+    ok('فريق فني بخبرة طويلة' in o.inner_text('#svb') and o.locator('#svb .swq').count() == 8 and inmenu(o, '#/swot'), 'swot (0347): a point is added to its quadrant, with the steps beside it')
+    if o.locator('[data-svy]').count(): n47 = o.locator('[data-svy]').count(); o.click('[data-svy="0"]'); o.wait_for_timeout(900); ok(o.locator('[data-svy]').count() == n47 - 1, 'swot (0347): a suggestion read from the figures is approved in one click')
+    # 0347-0348: a marketing department by its campaigns, recruitment and training under HR
+    sqlx(f"insert into departments(company_id, name) select '{cid47}', 'التسويق' where not exists(select 1 from departments where company_id = '{cid47}' and name = 'التسويق')")
+    sqlx(f"insert into employees(company_id, emp_no, full_name, hire_date, basic, department_id) values ('{cid47}', 'MK9', 'أخصائي تسويق', '2024-01-01', 5000, (select id from departments where company_id = '{cid47}' and name = 'التسويق'))")
+    sqlx(f"insert into marketing_campaigns(company_id, no, name, channel, budget, spent, status) values ('{cid47}', 'CMP9', 'حملة نهاية السنة', 'google', 1000, 1500, 'active')")
+    dk = 'd:' + sql(f"select id::text from departments where company_id = '{cid47}' and name = 'التسويق'")
+    go(o, '#/home'); go(o, f'#/report?k=month&f={ms}&t={ms}'); o.wait_for_selector(f'#rpbody [data-rt="{dk}"]', timeout=120000); o.click(f'#rpbody [data-rt="{dk}"]'); tx = o.inner_text('#rpsec')
+    ok('حملة نهاية السنة' in tx and 'إعلانات جوجل' in tx and 'حملات تجاوزت ميزانيتها' in tx and 'الحاضرون' not in tx and 'أيام الحضور' not in tx, 'interactive report (0347): marketing is told by its campaigns and advertising, not by attendance')
+    o.click('#rpbody [data-rt=recruit]'); a1 = 'متقدمون جدد' in o.inner_text('#rpsec'); o.click('#rpbody [data-rt=train]'); ok(a1 and 'أكملوا التدريب' in o.inner_text('#rpsec'), 'interactive report (0348): recruitment and training have their own pages')
+    sqlx(f"update employees set end_date = current_date - 1 where company_id = '{cid47}' and emp_no = 'MK9'")
     # the interactive report: sections as tabs, values on hover, a chart column opens its period, comparison and filters
     go(o, '#/report?k=month'); t0 = time.time()
     try: o.wait_for_selector('#rpbody [data-rt], #rpbody .err', timeout=120000)
     except Exception: raise AssertionError('interactive report did not load: ' + o.inner_text('#page')[:300] + ' | ' + '; '.join(o.errors))
     print('interactive report loaded in %.1fs' % (time.time() - t0))
     ok(o.locator('#rpbody [data-rt]').count() >= 5 and inmenu(o, '#/report'), 'interactive report: the owner sees every section as a tab, from the dashboard menu')
+    if o.locator('#rpbody [data-rt=adm]').count(): o.click('#rpbody [data-rt=adm]'); ok('معاملات واردة' in o.inner_text('#rpsec'), 'interactive report (0345): a department page shows its figures'); o.click('#rpbody [data-rt] >> nth=0')
     o.hover('#rpbody .rpch .rphit >> nth=-1'); o.wait_for_timeout(200)
     ok(o.is_visible('#rptip') and '\n' in o.inner_text('#rptip'), 'interactive report: a chart shows its values on hover')
     o.click('#rpbody .rpch .rphit >> nth=-1'); o.wait_for_timeout(600)

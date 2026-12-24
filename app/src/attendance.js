@@ -126,16 +126,18 @@ VIEWS['#/att'] = async (page, arg) => {
       <button class="btn pri" id="devi">${esc(tr('استيراد سجل البصمات'))}</button></div>`; $('#devi', box).onclick = () => devImport(); return; }
   if (!attOn()) { box.innerHTML = `<div class="note">تسجيل الحضور غير مفعّل بعد.${isHR() ? ' أضف موقع العمل والوردية من «الإعدادات» ثم فعّله.' : ''}</div>`; return; }
   if (tab === 'month') return attMonth(box, sub);
-  return attToday(box);
+  return attToday(box, tab === 'day' && /^\d{4}-\d{2}-\d{2}$/.test(sub || '') && sub < rToday() ? sub : null);
 };
-async function attToday(box) {
-  const d = rToday();
+// 0344: past = a day before today (the e-mailed daily report gives counts only and opens its names here), the absent first
+async function attToday(box, past) {
+  const d = past || rToday();
   const [rows, em] = await Promise.all([db.rpc('att_sheet', { p_company: S.cid, p_from: d, p_to: d }), employeesMap(true)]);
-  const c = s => rows.filter(r => s.includes(r.status)).length;
+  const c = s => rows.filter(r => s.includes(r.status)).length, out = past ? 'absent' : 'pending';
+  if (past) rows.sort((a, b) => (b.status === 'absent') - (a.status === 'absent'));
   box.innerHTML = `<div class="grid" style="margin-bottom:14px">
       <div class="card kpi"><div class="muted small">حاضرون</div><div class="v num ok">${c(['present', 'late', 'open', 'nocheckout'])}</div></div>
       <div class="card kpi"><div class="muted small">متأخرون</div><div class="v num">${rows.filter(r => n0(r.late_min) > 0).length}</div></div>
-      <div class="card kpi"><div class="muted small">لم يسجّلوا بعد</div><div class="v num ${c(['pending']) ? 'bad' : ''}">${c(['pending'])}</div></div>
+      <div class="card kpi"><div class="muted small">${past ? 'لم يسجّلوا حضورا' : 'لم يسجّلوا بعد'}</div><div class="v num ${c([out]) ? 'bad' : ''}">${c([out])}</div></div>
       <div class="card kpi"><div class="muted small">في إجازة</div><div class="v num">${c(['leave'])}</div></div></div>
     ${tbl([{ t: 'الموظف', h: r => esc((em[r.employee_id] || {}).full_name || '') }, { t: 'الحالة', h: r => atBadge(r.status) }, { t: 'الحضور', h: r => `<span class="num">${hm(r.check_in)}</span>` }, { t: 'الانصراف', h: r => `<span class="num">${hm(r.check_out)}</span>` }, { t: 'التأخير', h: lateCell }],
       rows.filter(r => r.status !== 'na'), { empty: 'لا يوجد موظفون', onRow: attEditor() })}

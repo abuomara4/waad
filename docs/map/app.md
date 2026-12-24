@@ -207,6 +207,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/lessor` | finnew.js |
 | `#/letter` | docs.js |
 | `#/licenses` | hrx.js |
+| `#/limits` | rptval.js |
 | `#/loans` | hrgap2.js |
 | `#/lti` | hrnew_b.js |
 | `#/mail` | adm24.js |
@@ -400,6 +401,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/supscore` | extras8.js |
 | `#/surveys` | engage.js |
 | `#/svcjobs` | admin8.js |
+| `#/swot` | rptval.js |
 | `#/tables` | restaurant.js |
 | `#/talentpool` | hrx.js |
 | `#/tax` | tax.js |
@@ -576,14 +578,14 @@ Screen routes → file. Search a name here, then open only that file.
 - **purchx.js**: committeeSheet, copyBtn, ibanMask, linkUrl, poChangeDialog, poExtra, pplanView, purchNotifs, pxPortalHead, pxTabs, rfqTenderPortal, rtsForm, rtsOpen, sqAppOpen, sqApps, sqDocs, sqIban, sqRisk, supBadge, supFile, supFileUp, supIbanField, supIbanOk, supIbanRequest, supPortalDialog, supPortalToken, supPortalView, supRecords, supRegLinkDialog, supRegToken, supRegView, supStatusDialog, tenderAward, tenderBox, tenderMinutesPrint, tenderSetup
 - **qr.js**: QR, zatcaQr, zatcaTime
 - **qrread.js**: QRREAD
-- **r1.js**: r1Notifs, srvErrLog
+- **r1.js**: maName, r1Notifs, rvTaskForm, srvErrLog
 - **r1pure.js**: inBatches, punchKey, srvErrWorth, srvFnOf
 - **recarchive.js**: archAuto, archDl, archManual, archName, archOpen, archTabs, archYear
 - **receipt_text.js**: receiptCheck, receiptFromText
 - **receipts.js**: ocrRead, ocrText, ocrWorker, receiptInfo, receiptKey, receiptReader, receiptRow, receiptSummary
 - **renewal.js**: instCard, renewBar, renewNav, renewNotifs, rnChurnAsk, rnPlus, rnPulseAsk, supTabs
 - **renewal_admin.js**: instAdminCard, raInstBadge, raLog, raMods, raScore, raSettings, raTemplate, raTouch
-- **report.js**: rpBars, rpChart, rpChg, rpEom, rpLabel, rpPeriod, rpSection, rpTable, rpTips
+- **report.js**: rpBars, rpBrand, rpChart, rpChg, rpEom, rpLabel, rpPeriod, rpSection, rpTable, rpTips, rvBind, rvEnd, rvKind, rvOf, rvSign, rvTaskBtn, rvTop
 - **restaurant.js**: minsAgo, restLinePrice, restMenu, restOn, restTick, restTotals
 - **rptnpure.js**: RNP
 - **rptnv.js**: rnvBtn, rnvCopy, rnvDt, rnvHead, rnvKpi, rnvN, rnvNo, rnvOn, rnvOutsider

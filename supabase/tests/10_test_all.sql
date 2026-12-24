@@ -5606,6 +5606,16 @@ select t.ok(exists(select 1 from public.report_recipients_list(:'cid') where use
 select public.report_recipient_save(:'cid', :'u_fin', array['fin','sales'], array['day','month'], true);
 select t.err($$select public.report_recipient_save('$$ || :'cid' || $$', '$$ || :'u_hr' || $$', array['hr'], '{}', true)$$, 'على الأقل', 'recipients: an active recipient needs a report and a section');
 select t.err($$select public.report_recipient_save('$$ || :'cid' || $$', '$$ || :'u_other' || $$', array['hr'], array['week'], true)$$, 'ليس من المنشأة', 'recipients: only a user of the company');
+-- 0345: each department's report to its manager
+select public.report_section_assign(:'cid', 'purch', array[:'u_fin'::uuid], array['week']); select public.report_section_assign(:'cid', 'legal', array[:'u_hr'::uuid], array['week']);
+select t.ok((select sections @> array['fin','purch','sales'] and kinds = array['day','month'] from public.report_recipients_list(:'cid') where user_id = :'u_fin')
+  and (select active and sections = array['legal'] and kinds = array['week'] from public.report_recipients_list(:'cid') where user_id = :'u_hr'), 'departments (0345): a department is added to what the manager already gets; a new recipient starts with it');
+select public.report_section_assign(:'cid', 'purch', '{}', null); select public.report_section_assign(:'cid', 'legal', '{}', null);
+select t.ok((select active and sections = array['fin','sales'] from public.report_recipients_list(:'cid') where user_id = :'u_fin') and (select not active from public.report_recipients_list(:'cid') where user_id = :'u_hr'),
+  'departments (0345): taking a department away leaves the rest; with nothing left the reports stop');
+select t.err($$select public.report_section_assign('$$ || :'cid' || $$', 'legal', array['$$ || :'u_other' || $$'::uuid], array['week'])$$, 'ليس من المنشأة', 'departments (0345): only a user of the company');
+select t.err($$select public.report_section_assign('$$ || :'cid' || $$', 'legal', array['$$ || :'u_hr' || $$'::uuid], '{}')$$, 'على الأقل', 'departments (0345): at least one report');
+select t.ok(exists(select 1 from public.report_managers_suggest(:'cid') where section = 'fin') and exists(select 1 from public.report_managers_suggest(:'cid') where section = 'hr'), 'departments (0345): Waad suggests the finance and the HR managers');
 select public.reports_set(:'cid', '{"day":true,"week":true,"month":true,"quarter":false,"half":false,"year":true}');
 select t.ok(array['exec','forecast'] <@ public.report_sections(:'cid') and (public.my_report(:'cid', 'week', current_date - 7, current_date - 1)->'sections') ? 'exec', 'interactive report: the owner sees every section');
 select t.ok((public.my_report(:'cid', 'month', date_trunc('month', current_date - 40)::date, (date_trunc('month', current_date - 40) + interval '1 month - 1 day')::date, :'br1', null)->'filters'->>'branch') = :'br1',
@@ -5627,6 +5637,8 @@ select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticat
 select t.ok(not (public.my_report(:'cid', 'week', current_date - 7, current_date - 1) ? 'fin') and public.my_report(:'cid', 'week', current_date - 7, current_date - 1) ? 'hr'
   and 'hr' = any(public.report_sections(:'cid')) and not ('exec' = any(public.report_sections(:'cid'))), 'interactive report: HR sees its section, not the books');
 select t.err($$select public.report_recipient_save('$$ || :'cid' || $$', '$$ || :'u_fin' || $$', array['hr'], array['week'], true)$$, '42501|مصرح', 'recipients: only the owner or an admin chooses');
+select t.err($$select public.report_section_assign('$$ || :'cid' || $$', 'hr', array['$$ || :'u_fin' || $$'::uuid], array['week'])$$, '42501|مصرح', 'departments (0345): only the owner or an admin assigns');
+select t.ok(not exists(select 1 from public.report_managers_suggest(:'cid')), 'departments (0345): the suggestions are for the owner and admins');
 select t.ok(not exists(select 1 from public.report_recipients_list(:'cid')), 'recipients: HR gets no list');
 reset role;
 select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
@@ -13416,6 +13428,182 @@ select t.ok(not public.report_workday(:'cid', '2031-05-14') and public.report_wo
 select t.ok((public.day_report(:'cid', '2031-05-14')->>'holiday') = 'يوم اختبار' and coalesce((public.day_report(:'cid', '2031-05-14')->'att'->>'expected')::int, 0) = 0,
   'daily report (0304): on a holiday nobody is expected at work or counted missing');
 delete from public.holidays where company_id = :'cid' and day = '2031-05-14';
+-- 0344: e-mailed reports carry counts by department, never staff names
+select t.ok(not (public.day_report(:'cid', '2031-05-13')->'att' ? 'missing_names') and (public.day_report(:'cid', '2031-05-13')->'att') ?& array['by_dept','depts_n','missing','expected']
+  and jsonb_array_length(public.day_report(:'cid', '2031-05-13')->'att'->'by_dept') <= 5, 'daily report (0344): the absent as counts by department, no names');
+select t.ok((select (a->>'expected')::int > 0 and (a->>'missing')::int = (a->>'expected')::int
+    and (a->>'missing')::int >= (select coalesce(sum((x->>'missing')::int), 0) from jsonb_array_elements(a->'by_dept') x) from (select public.day_att(:'cid', '2031-05-13') a) z),
+  'daily report (0344): a working day with no punch counts everybody expected as absent');
+select t.ok(not (public.owner_report_d(:'cid', '2020-01-01', '2032-01-01', '2019-01-01')->'hr'->'sum')::text ~ '"(name|id)"'
+  and (public.owner_report_d(:'cid', '2020-01-01', '2032-01-01', '2019-01-01')->'hr'->'sum') ?& array['leave','docs','moves','pending']
+  and (public.owner_report_d(:'cid', '2020-01-01', '2032-01-01', '2019-01-01')->'hr') ?& array['leave','docs','joined','left','pending'], 'period report (0344): totals without names for the e-mail, the lists stay for the screen');
+select set_config('waad.rd', gen_random_uuid()::text, false);
+select t.ok((select (h->'joined') = '[]' and (h->'pending') = '[]' and (h->'docs') = '[]' from (select public.owner_report_d(:'cid', '2020-01-01', '2032-01-01', '2019-01-01')->'hr' h) z)
+  and (public.day_brief(:'cid', current_date)->>'pending')::int = 0, 'reports (0344): a recipient of one department gets no other department''s staff');
+select set_config('waad.rd', '', false);
+select t.ok((public.day_report(:'cid', current_date)->'mtd'->>'sales')::numeric = (public.period_stats(:'cid', date_trunc('month', current_date)::date, current_date + 1)->>'sales')::numeric
+  and (public.day_brief(:'cid', '2026-03-31')->'mtd_prev') is not null, 'daily brief (0344): the month so far adds up like the period report');
+select t.ok((select r ? 'att' and not (r ? 'overdue_oldest') and not (r->'next' ? 'bills') and r->'next' ? 'docs' and r->'mtd' = '{}' from (select public.report_day_pick(public.day_report(:'cid', current_date), array['hr']) r) z)
+  and (select not (r ? 'att') and r->'next' ? 'bills' and not (r->'next' ? 'docs') and r->'mtd' ? 'paid_out' and not (r->'mtd' ? 'sales') from (select public.report_day_pick(public.day_report(:'cid', current_date), array['fin']) r) z),
+  'daily brief (0344): each manager keeps only his sections');
+-- 0345: every department in the reports, each to its manager
+select t.ok((select bool_and(v ? 'k' and v ? 't' and jsonb_array_length(v->'k') >= 3) and count(*) >= 5 from jsonb_each(public.dept_figs(:'cid', current_date - 30, current_date + 1, current_date - 61, current_date - 30)) x(k2, v)),
+  'department figures (0345): every department gives three figures and what waits in it');
+select t.ok((select v::text !~ '"(name|id|emp)"' from (select public.dept_figs(:'cid', current_date - 365, current_date + 1, current_date - 730, current_date - 365) v) z), 'department figures (0345): no names or ids');
+select t.ok(((public.dept_figs(:'cid', date_trunc('month', current_date)::date, current_date + 1, current_date - 60, current_date - 30)->'purch'->'k'->0->>'v')::numeric)
+  = (select coalesce(sum(total), 0) from public.purchase_orders where company_id = :'cid' and status <> 'cancelled' and date >= date_trunc('month', current_date) and date <= current_date), 'department figures (0345): purchase orders add up');
+select t.ok((select r->'df' ? 'purch' and not (r->'df' ? 'it') and not (r->'df' ? 'legal') and not (r->'df' ? 'sales') from (select public.report_day_pick(public.day_report(:'cid', current_date), array['purch']) r) z)
+  and (select r->'df' ? 'purch' and not (r->'df' ? 'sales') from (select public.report_pick(public.owner_report(:'cid', 'week', current_date - 7, current_date - 1), array['purch']) r) z), 'reports (0345): a purchasing manager gets purchasing only');
+select t.ok((select jsonb_array_length(tr->'days') = 14 and (tr->'days'->>13) = current_date::text and (select bool_and(jsonb_array_length(z->'v') = 14) from jsonb_each(tr - 'days') q, jsonb_array_elements(q.value) z)
+    and (tr->'sales'->0->'v'->>13)::numeric = (public.period_stats(:'cid', current_date, current_date + 1)->>'sales')::numeric and (tr->'fin'->1->'v'->>13)::numeric = (public.period_stats(:'cid', current_date, current_date + 1)->>'paid_out')::numeric
+  from (select public.day_trend(:'cid', current_date) tr) z), 'daily file (0345): fourteen days of every department, the last one equal to the day''s figures');
+select t.ok((select r->'trend' ? 'purch' and r->'trend' ? 'days' and not (r->'trend' ? 'fin') and not (r->'trend' ? 'hr') from (select public.report_day_pick(public.day_report(:'cid', current_date), array['purch']) r) z), 'daily file (0345): the charts follow the recipient''s sections');
+select t.ok((select r->>'step' = 'day' and jsonb_array_length(r->'series') = 14 and (r->'series'->13->>'w') = (current_date - 1)::text from (select public.owner_report(:'cid', 'custom', current_date - 1, current_date - 1) r) z), 'interactive report (0345): one day shows the fourteen days up to it');
+-- 0346: absence near the limits of art. 80(7), and the departments a company added
+begin;
+select gen_random_uuid() as c46, gen_random_uuid() as d46, gen_random_uuid() as e46a, gen_random_uuid() as e46b, gen_random_uuid() as e46c, gen_random_uuid() as e46d, gen_random_uuid() as e46n \gset
+insert into public.companies(id, name, att_enabled, att_start) values (:'c46', 'شركة الغياب', true, current_date - 120);
+insert into public.shifts(company_id, name, start_time, end_time, work_days, is_default) select :'c46', 'كل الأيام', '08:00', '16:00', array[0,1,2,3,4,5,6], true;
+insert into public.departments(id, company_id, name) values (:'d46', :'c46', 'الأمن'); insert into public.departments(company_id, name) values (:'c46', 'المالية') on conflict do nothing;
+insert into public.employees(id, company_id, emp_no, full_name, hire_date, basic, department_id) values (:'e46a', :'c46', 'A1', 'منقطع ثمانية', current_date - 100, 5000, :'d46'), (:'e46b', :'c46', 'A2', 'منقطع أحد عشر', current_date - 100, 5000, :'d46'),
+  (:'e46c', :'c46', 'A3', 'غاب متفرقا', current_date - 100, 5000, null), (:'e46d', :'c46', 'A4', 'منتظم الحضور', current_date - 100, 5000, null), (:'e46n', :'c46', 'A5', 'بلا بصمة', current_date - 100, 5000, null);
+insert into public.attendance(company_id, employee_id, day, check_in) select :'c46', x.id, d::date, d + interval '5 hours' from public.employees x, generate_series(current_date - 100, current_date - 1, interval '1 day') d
+  where x.company_id = :'c46' and x.emp_no <> 'A5' and not (x.emp_no = 'A1' and d >= current_date - 8) and not (x.emp_no = 'A2' and d >= current_date - 11) and not (x.emp_no = 'A3' and extract(day from d)::int % 4 = 0);
+select t.ok((select jsonb_object_agg(x->>'name', x->>'level') = jsonb_build_object('منقطع ثمانية', 'watch', 'منقطع أحد عشر', 'warn_due', 'غاب متفرقا', 'warn_due', 'بلا بصمة', 'never') from jsonb_array_elements(public.absence_watch(:'c46', current_date - 1)) x),
+  'absence (0346): eight days running is a watch, eleven or more than twenty in the year are due a warning, no record at all is not an accusation, the present are left out');
+select t.ok((select (x->>'streak')::int = 8 and (x->>'dept') = 'الأمن' from jsonb_array_elements(public.absence_watch(:'c46', current_date - 1)) x where x->>'name' = 'منقطع ثمانية'), 'absence (0346): the days still running and the department');
+select t.ok((select v->>'ar' = 'الأمن' and (v->'k'->0->>'v')::int = 2 and exists(select 1 from jsonb_array_elements(v->'k') z where z->>'ar' = 'جولات الحراسة') and exists(select 1 from jsonb_array_elements(v->'t') z where z->>'ar' = 'غياب بلغ حد الإنذار النظامي')
+    from (select public.own_dept_figs(:'c46', current_date - 1, current_date, current_date - 8, current_date - 7, public.absence_watch(:'c46', current_date - 1))->('d:' || :'d46') v) z)
+  and exists(select 1 from public.own_depts(:'c46') where name = 'الأمن') and not exists(select 1 from public.own_depts(:'c46') where name = 'المالية'), 'own departments (0346): security has its figures, its guards and its absences; finance stays the built-in section');
+select t.ok(public.sections_ok(:'c46', array['hr', 'd:' || :'d46']) and not public.sections_ok(:'c46', array['d:' || gen_random_uuid()]) and not public.sections_ok(:'c46', array['x']), 'own departments (0346): only a department of the company can be a section');
+select t.ok(jsonb_array_length(public.absence_pick(public.absence_watch(:'c46', current_date - 1), array['d:' || :'d46'])) = 2 and jsonb_array_length(public.absence_pick(public.absence_watch(:'c46', current_date - 1), array['fin'])) = 0
+  and jsonb_array_length(public.absence_pick(public.absence_watch(:'c46', current_date - 1), array['hr'])) = 4, 'absence (0346): HR sees every row, a department''s manager his people, the others none');
+delete from public.attendance where company_id = :'c46' and employee_id <> :'e46d';
+select t.ok(public.absence_watch(:'c46', current_date - 1) = '[]', 'absence (0346): a company that hardly uses attendance names nobody');
+rollback;
+select t.ok((select r->'trend' ? 'purch' and not (r->'trend' ? 'fin') and not (r->'trend' ? 'hr') and not (r->'df' ? 'legal') and not (r ? 'att') and r->'y' = '{}' from (select public.report_for(:'cid', 'day', current_date, current_date, array['purch'], null, null) r) z)
+  and (select r ? 'att' and r->'trend' ? 'fin' from (select public.report_for(:'cid', 'day', current_date, current_date, null, null, null) r) z), 'daily report (0346): the data a manager''s file is drawn from holds his department only');
+select t.ok(not (public.day_report(:'cid', current_date - 1)->'att' ? 'prev'), 'daily report (0346): the attendance is told without comparing it with another day');
+-- 0347: reports that lead to a decision
+select set_config('request.jwt.claim.sub', :'u_owner', false);
+select t.ok(not exists(select 1 from unnest(public.kpi_dash_metrics()) m where public.kpi_actual(:'cid', m, date_trunc('month', current_date - 40)::date, current_date, null, null) is distinct from public.kpi_actual_sys(:'cid', m, date_trunc('month', current_date - 40)::date, current_date, null, null)),
+  'targets (0347): the report reads each measure exactly as the dashboards show it to the owner',
+  (select string_agg(m || ':' || coalesce(public.kpi_actual(:'cid', m, date_trunc('month', current_date - 40)::date, current_date, null, null)::text, '-') || '/' || coalesce(public.kpi_actual_sys(:'cid', m, date_trunc('month', current_date - 40)::date, current_date, null, null)::text, '-'), ' ') from unnest(public.kpi_dash_metrics()) m
+    where public.kpi_actual(:'cid', m, date_trunc('month', current_date - 40)::date, current_date, null, null) is distinct from public.kpi_actual_sys(:'cid', m, date_trunc('month', current_date - 40)::date, current_date, null, null)));
+select set_config('request.jwt.claim.sub', '', false);
+select t.ok(public.kpi_actual_sys(:'cid', 'd_headcount', current_date - 30, current_date, null, null) > 0, 'targets (0347): the report job reads them with nobody signed in');
+begin;
+select gen_random_uuid() as c47, gen_random_uuid() as e47a, gen_random_uuid() as e47b, gen_random_uuid() as p47a, gen_random_uuid() as p47b, gen_random_uuid() as d47 \gset
+insert into public.companies(id, name, att_enabled, att_start) values (:'c47', 'شركة القرار', true, '2031-01-01');
+insert into public.company_subscriptions(company_id, status) values (:'c47', 'active') on conflict (company_id) do update set status = 'active';
+insert into public.members(company_id, user_id, role) values (:'c47', :'u_owner', 'owner'), (:'c47', :'u_fin', 'finance'), (:'c47', :'u_hr', 'hr'), (:'c47', :'u_mgr', 'employee');
+insert into public.shifts(company_id, name, start_time, end_time, work_days, is_default) select :'c47', 'كل الأيام', '08:00', '16:00', array[0,1,2,3,4,5,6], true;
+insert into public.employees(id, company_id, emp_no, full_name, hire_date, basic, housing, transport) values (:'e47a', :'c47', 'V1', 'موظف أول', '2020-01-01', 3000, 0, 0), (:'e47b', :'c47', 'V2', 'موظف ثان', '2020-01-01', 6000, 0, 0);
+insert into public.attendance(company_id, employee_id, day, check_in, late_min) select :'c47', x.id, d::date, d + interval '5 hours', case when x.emp_no = 'V2' and d = current_date - 1 then 120 else 0 end
+  from public.employees x, generate_series(current_date - 20, current_date - 1, interval '1 day') d where x.company_id = :'c47' and not (x.emp_no = 'V1' and d >= current_date - 3);
+update public.companies set att_start = current_date - 20 where id = :'c47';
+insert into public.parties(id, company_id, kind, name) values (:'p47a', :'c47', 'customer', 'عميل زاد'), (:'p47b', :'c47', 'customer', 'عميل نقص');
+insert into public.sales_invoices(company_id, no, date, due_date, party_id, subtotal, vat, total, status) values (:'c47', 'N1', current_date - 3, current_date + 30, :'p47a', 900, 0, 900, 'posted'), (:'c47', 'N2', current_date - 2, current_date - 1, :'p47a', 300, 0, 300, 'posted'), (:'c47', 'N3', current_date - 2, current_date + 30, :'p47b', 300, 0, 300, 'posted'),
+  (:'c47', 'N4', current_date - 9, current_date + 30, :'p47a', 200, 0, 200, 'posted'), (:'c47', 'N5', current_date - 9, current_date + 30, :'p47b', 800, 0, 800, 'posted');
+-- what the problems cost: three absent days at 100 riyals each, two late hours at 25, one late invoice
+select t.ok((select jsonb_object_agg(x->>'en', (x->>'v')::numeric) @> '{"Pay of the absent days": 300, "Late arrival time": 50, "Money late with customers": 300}' from jsonb_array_elements(public.report_cost(:'c47', current_date - 7, current_date)) x),
+  'costs (0347): absent days, late hours and late invoices in riyals', public.report_cost(:'c47', current_date - 7, current_date)::text);
+-- why the sales moved: +500 = one more invoice at the old average (500) and the average unchanged; the customers behind it
+select t.ok((select (w->>'d')::numeric = 500 and (w->>'by_n')::numeric = 500 and (w->>'by_avg')::numeric = 0 and (w->'rows'->0->>'d')::numeric = 1000 and (w->'rows'->1->>'d')::numeric = -500
+  from (select public.report_why(:'c47', current_date - 7, current_date, current_date - 14)->'sales' w) z), 'why (0347): the change of sales is split into invoices and average, and by customer', public.report_why(:'c47', current_date - 7, current_date, current_date - 14)::text);
+select t.ok(coalesce((select bool_and(abs((f->>'d')::numeric - (f->>'other')::numeric - (select sum((x->>'d')::numeric) from jsonb_array_elements(f->'rows') x)) < 0.05)
+  from (select public.report_why(:'cid', date_trunc('month', current_date - g * 30)::date, (date_trunc('month', current_date - g * 30) + interval '1 month')::date, (date_trunc('month', current_date - g * 30) - interval '1 month')::date)->'fin' f from generate_series(0, 8) g) z where f is not null), true), 'why (0347): the accounts and the rest add up to the change of profit');
+-- targets: on the way or not by the days gone by
+insert into public.kpi_lib(company_id, name, metric, direction, target, period) values (:'c47', 'هدف المبيعات', 'd_sales', 'above', 1, 'year'), (:'c47', 'سقف المشتريات', 'd_purchases', 'below', 100000, 'month'), (:'c47', 'عدد الفريق', 'd_headcount', 'above', 50, 'month');
+select t.ok((select jsonb_object_agg(x->>'metric', x->>'sec' || ':' || (x->>'st')) = '{"d_sales": "sales:ok", "d_purchases": "purch:ok", "d_headcount": "hr:off"}' from jsonb_array_elements(public.report_goals(:'c47', current_date - 1)) x), 'targets (0347): each target with its section and whether it is on its way', public.report_goals(:'c47', current_date - 1)::text);
+-- the data's silence is measured against its own rhythm
+insert into public.payments(company_id, no, direction, party_id, date, amount, account_code) select :'c47', 'R' || g, 'in', :'p47a', current_date - 10 - g, 10, '1110' from generate_series(1, 30) g;
+select t.ok((select (x->>'ok') = 'false' and (x->>'days')::int = 10 from jsonb_array_elements(public.report_fill(:'c47', current_date - 1)) x where x->>'en' = 'Receipts and payments')
+  and (select (x->>'ok') = 'true' from jsonb_array_elements(public.report_fill(:'c47', current_date - 1)) x where x->>'en' = 'Attendance')
+  and not exists(select 1 from jsonb_array_elements(public.report_fill(:'c47', current_date - 1)) x where x->>'sec' = 'proj'), 'data (0347): a department that used to record daily and stopped is named; one that never records is not', public.report_fill(:'c47', current_date - 1)::text);
+-- a marketing department is told by its campaigns and leads
+insert into public.departments(company_id, name) values (:'c47', 'التسويق') on conflict (company_id, name) do update set name = excluded.name returning id as mk47 \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, department_id) values (:'c47', 'M1', 'مسؤول التسويق', '2020-01-01', 1000, :'mk47');
+insert into public.marketing_campaigns(company_id, no, name, channel, budget, spent, status) values (:'c47', 'C1', 'حملة الشتاء', 'social', 1000, 1200, 'active') returning id as cm47 \gset
+insert into public.crm_leads(company_id, no, title, prospect, stage, campaign_id, created_at) select :'c47', 'L' || g, 'فرصة رقم ' || g, 'عميل محتمل', 'new', :'cm47', case when g = 1 then now() - interval '9 days' else (current_date - 1)::timestamptz + interval '10 hours' end from generate_series(1, 3) g;
+select t.ok((select (v->'k'->0->>'v')::int = 2 and (v->>'lead') = '0' and (v->'k'->4->>'v')::numeric = 400 and exists(select 1 from jsonb_array_elements(v->'t') x where x->>'en' = 'Campaigns over their budget') and exists(select 1 from jsonb_array_elements(v->'t') x where x->>'en' like 'Leads nobody%' and (x->>'n')::int = 1)
+  from (select public.day_report(:'c47', current_date - 1)->'df'->('d:' || :'mk47') v) z), 'marketing (0347): the department is told by its leads, campaigns, spending and cost per lead', (public.day_report(:'c47', current_date - 1)->'df'->('d:' || :'mk47'))::text);
+select t.ok((select v->'camps'->0->>'name' = 'حملة الشتاء' and v->'camps'->0->>'en' = 'Social media' and (v->'camps'->0->>'leads')::int = 3 and (v->'camps'->0->>'cpl')::numeric = 400 from (select public.day_report(:'c47', current_date - 1)->'df'->('d:' || :'mk47') v) z), 'marketing (0347): each campaign and advertisement with its channel, cost and what it brought');
+select t.ok((select v::text !~* '(present|late arr|attendance|absence|leave|staff)' and not (jsonb_array_length(v->'k') = 0) from (select public.day_report(:'c47', current_date - 1)->'df'->('d:' || :'mk47') v) z) and public.absence_pick(jsonb_build_array(jsonb_build_object('dept_id', :'mk47', 'dept', 'التسويق')), array['d:' || :'mk47']) = '[]', 'marketing (0347): nothing about attendance in it');
+select t.ok((select x->0->>'en' = 'New leads' and (x->0->'v'->>13)::int = 2 from (select public.own_dept_trend(:'c47', current_date - 1)->('d:' || :'mk47') x) z), 'marketing (0347): fourteen days of new leads');
+-- 0348: recruitment and training under HR; maintenance, transport, safety and the shop by their work
+insert into public.departments(company_id, name) select :'c47', x from unnest(array['الصيانة','النقل','السلامة','المتجر الإلكتروني']) x on conflict do nothing;
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic, department_id) select :'c47', 'K' || row_number() over (), 'موظف قسم ' || d.name, '2020-01-01', 1000, d.id from public.departments d where d.company_id = :'c47' and d.name in ('الصيانة','النقل','السلامة','المتجر الإلكتروني');
+insert into public.maint_orders(company_id, no, kind, equipment, title, status, reported_at) values (:'c47', 'MO1', 'breakdown', 'مضخة', 'تسريب في المضخة', 'open', now() - interval '10 days');
+insert into public.job_openings(company_id, title, positions, status, created_at) values (:'c47', 'محاسب أول', 2, 'open', now() - interval '20 days');
+select t.ok((select r->'df' ? 'recruit' and r->'df' ? 'train' and r->'trend' ? 'recruit' and (r->'df'->'recruit'->'k'->2->>'v')::int = 2 and (r->'df'->'recruit'->'t'->0->>'n')::int = 1 from (select public.day_report(:'c47', current_date - 1) r) z), 'recruitment and training (0348): figures of their own', (public.day_report(:'c47', current_date - 1)->'df'->'recruit')::text);
+select t.ok((select bool_and((x.v->>'lead') = '0' and x.v::text !~* '(present|late arrivals)') and count(*) = 4 from public.departments d cross join lateral (select public.owner_report(:'c47', 'week', current_date - 7, current_date - 1)->'df'->('d:' || d.id) v) x where d.company_id = :'c47' and d.name in ('الصيانة','النقل','السلامة','المتجر الإلكتروني') and x.v is not null), 'departments (0348): maintenance, transport, safety and the shop are told by their work, not by attendance');
+select t.ok((select v->'t'->0->>'en' like 'Maintenance orders open%' and (v->'t'->0->>'old')::int >= 9 from (select public.day_report(:'c47', current_date - 1)->'df'->('d:' || (select id from public.departments where company_id = :'c47' and name = 'الصيانة')) v) z), 'departments (0348): an old maintenance order waits in its department''s report');
+select t.ok(public.dept_section(:'c47', 'التوظيف', null) = 'recruit' and public.dept_section(:'c47', 'التدريب والتطوير', null) = 'train' and public.dept_section(:'c47', 'الموارد البشرية والتدريب', null) = 'hr' and public.dept_kind('الأمن والسلامة', null) is null and public.dept_kind('الصيانة', null) = 'maint' and public.sections_ok(:'c47', array['hr','recruit','train']), 'departments (0348): a department is known by its name');
+-- the manager's comment, by whoever receives the department's report
+insert into public.report_recipients(company_id, user_id, sections, kinds) values (:'c47', :'u_fin', array['fin'], array['month']);
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.report_note_save(:'c47', 'fin', 'month', date_trunc('month', current_date)::date, 'زادت المصروفات بسبب التجديد السنوي');
+select t.err($$select public.report_note_save('$$ || :'c47' || $$', 'hr', 'month', current_date, 'x')$$, '42501|مصرح', 'comments (0347): a manager comments on his own department only');
+select t.err($$select * from public.report_notes$$, 'permission denied', 'comments (0347): the table is not read directly');
+select t.err($$select public.report_task('$$ || :'c47' || $$', '{}', '{"sec":"fin"}')$$, '42501|مصرح', 'tasks (0347): only the owner or an admin gives a task from the report');
+select t.err($$select public.metric_alert_list('$$ || :'c47' || $$')$$, '42501|مصرح', 'limits (0347): the limits are the owner''s');
+select t.err($$select public.report_opens('$$ || :'c47' || $$')$$, '42501|مصرح', 'opened (0347): who opened his report is the owner''s to see');
+reset role; select set_config('request.jwt.claim.sub', :'u_hr', false); set role authenticated;
+select t.ok(array['hr','recruit','train'] <@ public.report_sections(:'c47') and not 'fin' = any(public.report_sections(:'c47')), 'recruitment and training (0348): whoever has HR opens them');
+reset role; select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated;
+select public.swot_save(:'c47', null, '{"section":"fin","quad":"s","body":"فريق مالي متمكن"}') as sw47 \gset
+select t.err($$select public.swot_save('$$ || :'c47' || $$', null, '{"section":"sales","quad":"s","body":"نقطة"}')$$, '42501|مصرح', 'swot (0347): a manager writes for his own department only');
+select t.ok((select b->>'manage' = 'false' and not exists(select 1 from jsonb_array_elements(b->'suggest') x where x->>'sec' <> 'fin') and jsonb_array_length(b->'items') = 1 from (select public.swot_board(:'c47') b) z), 'swot (0347): a manager sees his department only');
+reset role; select set_config('request.jwt.claim.sub', :'u_mgr', false); set role authenticated;
+select t.err($$select public.swot_board('$$ || :'c47' || $$')$$, '42501|مصرح', 'swot (0347): not for every employee');
+select t.err($$select public.report_note_save('$$ || :'c47' || $$', 'fin', 'month', current_date, 'x')$$, '42501|مصرح', 'comments (0347): not for someone who receives no report');
+reset role; select set_config('request.jwt.claim.sub', :'u_owner', false);
+insert into public.sales_invoices(company_id, no, date, due_date, party_id, subtotal, vat, total, status) values (:'c47', 'N8', date_trunc('month', current_date)::date - 5, current_date + 30, :'p47a', 70, 0, 70, 'posted'), (:'c47', 'N9', date_trunc('month', current_date)::date, current_date + 30, :'p47a', 90, 0, 90, 'posted');
+insert into public.departments(id, company_id, name, head_id) values (:'d47', :'c47', 'المحاسبة', :'e47b');
+set role authenticated;
+select public.report_task(:'c47', jsonb_build_object('to_dept', :'d47', 'subject', 'تحصيل الفاتورة المتأخرة', 'due', (public.riyadh_today() + 3)::text, 'conf', 'confidential'), '{"sec":"fin","about":"أموال متأخرة","kind":"month"}') as tk47 \gset
+select t.err($$select public.report_task('$$ || :'c47' || $$', jsonb_build_object('to_dept', '$$ || :'d47' || $$', 'subject', 'x y', 'due', (public.riyadh_today() + 3)::text), '{"sec":"zz"}')$$, 'اختيار غير صحيح', 'tasks (0347): the section must be the company''s');
+select public.metric_alert_save(:'c47', null, jsonb_build_object('metric', 'd_headcount', 'op', 'below', 'lim', 8, 'users', jsonb_build_array(:'u_fin'))) as al47 \gset
+select public.metric_alert_save(:'c47', null, '{"metric":"d_headcount","op":"above","lim":50}');
+select t.err($$select public.metric_alert_save('$$ || :'c47' || $$', null, '{"metric":"nope","op":"above","lim":5}')$$, 'مقياس غير معروف', 'limits (0347): only a known measure');
+select t.err($$select public.metric_alert_save('$$ || :'c47' || $$', null, '{"metric":"d_cash","op":"above","lim":5,"users":["$$ || :'u_other' || $$"]}')$$, 'ليس من المنشأة', 'limits (0347): only the company''s users are told');
+select t.ok(jsonb_array_length(public.metric_alert_bell(:'c47')) = 1 and jsonb_array_length(public.metric_alert_list(:'c47')) = 2, 'limits (0347): a passed limit rings, one kept does not');
+select public.swot_save(:'c47', null, jsonb_build_object('section', x->>'sec', 'quad', x->>'quad', 'body', x->>'ar', 'body_en', x->>'en', 'auto_key', x->>'key', 'status', 'hidden')) from (select x from jsonb_array_elements(public.swot_board(:'c47')->'suggest') x limit 1) z;
+select t.ok((select jsonb_array_length(b->'items') = 1 and b->>'manage' = 'true' from (select public.swot_board(:'c47') b) z), 'swot (0347): a suggestion turned down is not a point of the analysis');
+select t.ok((select r->'rv' ? 'goals' and r->'rv'->'why' ? 'sales' and r->'rv' ? 'swot' and r->'rv'->'notes'->0->>'body' like 'زادت%' and r->'rv'->'tasks'->0->>'about' = 'أموال متأخرة'
+  from (select public.my_report(:'c47', 'month', date_trunc('month', current_date)::date, (date_trunc('month', current_date) + interval '1 month - 1 day')::date) r) z), 'interactive report (0347): targets, reasons, tasks, comments and the analysis in the owner''s report',
+  (public.my_report(:'c47', 'month', date_trunc('month', current_date)::date, (date_trunc('month', current_date) + interval '1 month - 1 day')::date)->'rv')::text);
+reset role; select set_config('request.jwt.claim.sub', '', false);
+select t.ok((select conf = 'normal' and rpt->>'sec' = 'fin' from public.exec_directives where id = :'tk47'), 'tasks (0347): a task from a report is a followed-up directive that remembers its figure');
+-- each manager's e-mail carries his part only; whoever is outside the company nothing of it
+select t.ok((select not (v->'why' ? 'sales') and not exists(select 1 from jsonb_each(v) k, jsonb_array_elements(case when jsonb_typeof(k.value) = 'array' then k.value else '[]' end) x where x->>'sec' <> 'fin') and jsonb_array_length(v->'tasks') = 1
+  from (select public.report_for(:'c47', 'month', date_trunc('month', current_date)::date, current_date, array['fin'], null, null)->'rv' v) z), 'sections (0347): the finance manager gets the finance part only');
+select t.ok((select r->'rv' ? 'goals' and not (r->'rv' ? 'why') and not (r->'rv' ? 'swot') and r->'rv' ? 'fill' from (select public.day_report(:'c47', current_date - 1) r) z), 'daily report (0347): targets, costs and the state of the data; no comparison and no analysis');
+insert into public.report_outsiders(company_id, name, email, org, kinds, sections) values (:'c47', 'عضو المجلس', 'b@x.test', 'board', array['month'], array['exec']) returning id as o47 \gset
+select t.ok(not ((public.report_copy_make(:'c47', 'month', date_trunc('month', current_date)::date, current_date, null, null, null, 'outsider', :'o47')->'data') ? 'rv'), 'outside recipients (0347): targets, tasks, comments and the analysis never leave the company');
+-- the limit speaks once, and again only after going back
+update public.metric_alerts set last_at = now() - interval '2 hours', hit_at = null where id = :'al47'; insert into public.push_subscriptions(user_id, endpoint, p256dh, auth) values (:'u_fin', 'https://x.test/f47', 'p', 'a');
+select t.ok(public.metric_alert_scan() >= 1, 'limits (0347): the job finds the passed limit');
+select t.ok(exists(select 1 from public.report_push_due() where user_id = :'u_fin' and key like 'lim:' || :'al47' || ':%'), 'limits (0347): and tells whoever the owner chose');
+select t.ok(public.metric_alert_scan() = 0, 'limits (0347): read again at most once an hour');
+update public.metric_alerts set last_at = now() - interval '2 hours' where id = :'al47'; select t.ok(public.metric_alert_scan() = 0, 'limits (0347): nothing new to say');
+select t.ok((select hit_at is not null from public.metric_alerts where id = :'al47'), 'limits (0347): a limit still passed does not speak twice');
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) select :'c47', 'W' || g, 'موظف رقم ' || g, '2020-01-01', 1000 from generate_series(1, 6) g; update public.metric_alerts set last_at = now() - interval '2 hours' where id = :'al47';
+select public.metric_alert_scan();
+select t.ok((select hit_at is null from public.metric_alerts where id = :'al47'), 'limits (0347): back within the limit, the alert ends');
+-- opened: only the recipient's own sent copy counts
+insert into public.report_copies(company_id, kind, from_date, to_date, to_kind, user_id, name, status, sent_at) values (:'c47', 'month', '2031-01-01', '2031-01-31', 'member', :'u_fin', 'مدير المالية', 'sent', now()), (:'c47', 'week', '2031-01-01', '2031-01-07', 'member', :'u_fin', 'مدير المالية', 'sent', now());
+select set_config('request.jwt.claim.sub', :'u_fin', false); set role authenticated; select public.report_opened(:'c47', 'month', '2031-01-01'); select public.report_opened(:'c47', 'month', '2031-01-01'); reset role;
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok((select (x->>'sent')::int = 2 and (x->>'opened')::int = 1 from jsonb_array_elements(public.report_opens(:'c47')) x where x->>'user_id' = :'u_fin'), 'opened (0347): the owner sees who opened his report, two quick openings count once', public.report_opens(:'c47')::text);
+reset role; select t.ok((select views = 1 from public.report_copies where company_id = :'c47' and kind = 'month' and from_date = '2031-01-01'), 'opened (0347): counted once in ten minutes');
+rollback;
+select set_config('request.jwt.claim.sub', '', false);
+select t.ok(public.rpt_t(2, 'a', 'b', '#/x', 0) is null and jsonb_array_length(public.rpt_sec(array[public.rpt_k('a', 'b', '#/x', 1)], array[public.rpt_t(1, 'a', 'b', '#/x', 2), public.rpt_t(2, 'c', 'd', '#/x', 0), public.rpt_t(2, 'e', 'f', '#/x', 1, 4)])->'t') = 2
+  and public.rpt_sec(array[public.rpt_k('a', 'b', '#/x', 1)], array[public.rpt_t(1, 'a', 'b', '#/x', 2), public.rpt_t(2, 'e', 'f', '#/x', 1, 4)])->'t'->0->>'ar' = 'e', 'department figures (0345): empty items drop out, the urgent come first');
+select t.ok((select sum((x->>'joined')::int) from jsonb_array_elements(public.report_hr_sum(:'cid', '1990-01-01', '2100-01-01')->'moves') x)
+  <= (select count(*) from public.employees where company_id = :'cid'), 'period report (0344): joiners by department add up to the staff at most');
 -- the report the job sends: a department and a branch
 select id as dep304 from public.departments where company_id = :'cid' order by name limit 1 \gset
 select t.ok((public.report_for(:'cid', 'month', date_trunc('month', current_date - 40)::date, (date_trunc('month', current_date - 40) + interval '1 month - 1 day')::date, array['hr'], null, :'dep304')->'filters'->>'dept') = :'dep304'
@@ -13446,9 +13634,9 @@ select t.ok((public.company_analytics(:'cid', current_date - 30, current_date)->
 select t.err($$select public.dash_metric('$$ || :'cid' || $$', 'headcount', null, null, '$$ || :'br2' || $$', null)$$, 'خارج الفروع', 'my dashboards (0304): a branch outside the member''s branches is refused');
 select public.report_request(:'cid', 'month', date_trunc('month', current_date - 40)::date, (date_trunc('month', current_date - 40) + interval '1 month - 1 day')::date) as rq304 \gset
 reset role;
-select t.ok((select sections = array['hr'] and branch_id = :'br1' and requested_by = :'u_hr' from public.report_requests where id = :'rq304'), 'report on request (0304): stored with the asker''s sections and branch');
+select t.ok((select 'hr' = any(sections) and sections <@ array['hr','recruit','train','adm','legal','it'] and branch_id = :'br1' and requested_by = :'u_hr' from public.report_requests where id = :'rq304'), 'report on request (0304): stored with the asker''s sections and branch');
 select t.ok((select r.email in (select u.email::text from auth.users u where u.id = :'u_hr' union all select e.email from public.members m join public.employees e on e.id = m.employee_id where m.company_id = :'cid' and m.user_id = :'u_hr')
-             and r.sections = array['hr'] and r.branch_id = :'br1' from public.reports_due() r where r.request_id = :'rq304'),
+             and 'hr' = any(r.sections) and r.sections <@ array['hr','recruit','train','adm','legal','it'] and r.branch_id = :'br1' from public.reports_due() r where r.request_id = :'rq304'),
   'report on request (0304): it reaches the one who asked, not the owner');
 select public.reports_mark(:'cid', 'month', current_date, :'rq304', true);
 update public.members set branches = null, branch_strict = false where company_id = :'cid' and user_id = :'u_hr';

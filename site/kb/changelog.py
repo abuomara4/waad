@@ -2,6 +2,26 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('24 ديسمبر 2026', '24 December 2026', [
+  ('تقارير تقيس كل قسم بعمله (0348): التسويق بحملاته وإعلاناته وما جلبته، والصيانة بأوامرها وأعطالها، والنقل برحلاته ومركباته ومخالفاته، والسلامة بحوادثها وجولاتها، والمتجر الإلكتروني بطلباته؛ والتوظيف والتدريب ضمن تقرير الموارد البشرية ويمكن إرسال كل منهما لمدير مستقل',
+   'Reports that measure each department by its work (0348): marketing by its campaigns and advertising and what they brought, maintenance by its orders and breakdowns, transport by its trips, vehicles and fines, safety by its incidents and inspections, the online shop by its orders; recruitment and training sit in the HR report and each can be sent to its own manager'),
+  ('تقارير تقود إلى قرار وتحليل سوات (0347): الهدف بجانب الرقم وهل هو على المسار، ولماذا تغيّر الربح والمبيعات بالبنود والعملاء، وأثر المشاكل بالريال (الغياب والتأخر والعمل الإضافي والمتأخرات والمخزون الراكد)، ونسبة اكتمال بيانات كل قسم؛'
+   ' وتكليف بمهمة من داخل التقرير تُتابع حالتها في التقرير التالي، وتعليق مدير القسم على أرقامه، ومن فتح تقريره من المدراء، وتنبيه عند تجاوز حد يضعه المالك على أي مؤشر، وشاشة لتحليل سوات بمقترحات من أرقام المنشأة تظهر في التقارير الشهرية وما فوقها',
+   'Reports that lead to a decision, and SWOT analysis (0347): the target beside the figure and whether it is on track, why profit and sales changed by account and customer, what problems cost in riyals (absence, lateness, overtime, overdue money, slow stock), and how complete each department\'s data is;'
+   ' a task given from inside the report and followed up in the next one, the department manager\'s comment on his figures, which managers opened their reports, an alert when any measure passes a limit the owner sets, and a SWOT screen with suggestions from the company\'s figures that appears in the monthly and longer reports'),
+  ('تقارير الإدارة بالإيميل بالأعداد بدل أسماء الموظفين (0344): الغياب بعدده ونسبته والأقسام الأكثر غيابا، والأسماء تُفتح داخل وعد ليوم التقرير؛'
+   ' والتقرير اليومي بتصميم جديد: خلاصة اليوم أولا، ثم الأرقام مقارنة بالأسبوع الماضي ومن أول الشهر، وما يحتاج متابعتك مرتبا بالأهمية ولكل بند رابطه، والفترة القادمة',
+   'Management reports by e-mail carry counts instead of staff names (0344): absence as a number and a rate, with the most absent departments, and the names open inside Waad for the reported day;'
+   ' and a redesigned daily report: the conclusion first, then the figures against last week and since the start of the month, what needs your attention by urgency with a link for each item, and the days ahead'),
+  ('التقارير تشمل كل الإدارات وتصل لمديريها (0345): أضيفت خدمة العملاء والتصنيع والجودة وتقنية المعلومات والشؤون القانونية والحوكمة والشؤون الإدارية إلى المشتريات والمخزون والمشاريع،'
+   ' ومن شاشة واحدة يحدد المالك من يصله تقرير كل إدارة مع اقتراح من وعد، ويصل كل مدير تقرير إدارته فقط؛ ورسالة التقرير اليومي صارت نبذة قصيرة بشعار المنشأة، ومعها ملف تحليلي بالرسوم بالعربية والإنجليزية ورابط التقرير التفاعلي لليوم نفسه',
+   'Reports cover every department and reach its manager (0345): customer service, manufacturing and quality, IT, legal, governance and administration join purchasing, inventory and projects;'
+   ' from one screen the owner chooses who receives each department report, with a suggestion from Waad, and each manager receives only his own department; the daily e-mail is now a short brief with the company logo, an analysis file with charts in Arabic and English, and a link to the interactive report of that day'),
+  ('تنبيه الغياب قبل حدود المادة 80 (0346): يُذكر الموظف باسمه في التقارير والجرس وتنبيه الجوال إذا طال انقطاعه أو تكرر غيابه، مع المطلوب: الإنذار الكتابي عند 10 أيام متتالية أو 20 يوما في السنة العقدية (رسالة الإيميل فيها الأعداد فقط)؛'
+   ' والأقسام التي تضيفها المنشأة (مثل الأمن) لها أرقامها وتقريرها ومستلمها، ونسبة الحضور تُذكر كما هي دون مقارنة بيوم آخر',
+   'Absence alerts ahead of the article 80 limits (0346): an employee absent for long or often is named in the reports, the bell and the phone alerts with what to do: the written warning at 10 days in a row or 20 in the contract year;'
+   ' the departments a company adds (such as security) have their own figures, report and recipient, and attendance is told as it is, without comparing it with another day'),
+ ]),
  ('23 ديسمبر 2026', '23 December 2026', [
   ('الجاهزية للتشغيل (0343): نسخة احتياطية مشفرة كل 6 ساعات بدل مرة في اليوم، ونسخة شهرية تُحفظ 12 شهرا؛ وتنبيه لفريق وعد عند ارتفاع الأخطاء أو توقف المهام المجدولة أو قفزة في طلبات الخادم، وأخطاء الخادم محفوظة في لوحة الإدارة بلا بيانات المنشآت؛'
    ' وبصمة الكشك المعاد إرسالها بعد انقطاع الاتصال تُسجَّل مرة واحدة، والاعتماد الجماعي للطلبات واستيراد القيود بطلب واحد لكل 200، وتنبيه المالك ومدير النظام في الجرس عند توقف إرسال الإشعارات الآلية (Webhook) إلى رابط، والخادم نفسه يرفض المرفقات من الأنواع غير المسموحة (صفحات الويب وSVG والبرامج) وما يتجاوز الحد، وخطوات مكتوبة للرجوع لإصدار سابق وتغيير مفتاح مسرّب.',

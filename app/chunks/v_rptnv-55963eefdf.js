@@ -18,7 +18,7 @@ VIEWS['#/rptsent'] = async (page, arg, q) => {
   const own = has('owner', 'admin');
   if (arg) return rnvCopy(page, arg, own);
   const k = (q && q.get('k')) || '';
-  const [list, outs] = await Promise.all([db.rpc('report_copies_list', { p_company: S.cid, p_kind: k || null, p_limit: 300 }), own ? db.rpc('report_outsiders_list', { p_company: S.cid }) : []]);
+  const [list, outs, opn] = await Promise.all([db.rpc('report_copies_list', { p_company: S.cid, p_kind: k || null, p_limit: 300 }), own ? db.rpc('report_outsiders_list', { p_company: S.cid }) : [], own ? db.rpc('report_opens', { p_company: S.cid }).catch(() => []) : []]);
   const mode = (S.company && S.company.report_delivery) || 'attach';
   page.innerHTML = rnvHead('التقارير المرسلة', own ? 'نسخة من كل تقرير دوري أُرسل كما وصل في تاريخه، ومن يستلمه من داخل النظام وخارجه، وطريقة الإرسال.' : 'نسخ التقارير التي وصلتك، كما وصلت في تاريخها.',
       `<form id="rnf" class="row" style="gap:6px"><select name="k" aria-label="${esc(tr('نوع التقرير'))}"><option value="">${esc(tr('كل التقارير'))}</option>${Object.entries(RN_K).map(([x, t]) => opt(x, tr(t), k)).join('')}</select><button class="btn">${esc(tr('عرض'))}</button></form>`)
@@ -33,11 +33,12 @@ VIEWS['#/rptsent'] = async (page, arg, q) => {
           { t: 'الإرسال', h: o => esc(tr(RNV_DL[o.delivery])) + (o.delivery === 'pdf_pw' && !o.has_pw ? ` <span class="badge bad">${esc(tr('بلا كلمة مرور: يصل رابطا'))}</span>` : '') + `<div class="small muted">${esc(tr('مدة الرابط'))} ${rnvN(o.link_days)} ${esc(tr('يوما'))}</div>` },
           { t: 'آخر إرسال', h: o => rnvDt(o.last_sent) + ` <span class="small muted">(${rnvN(o.copies)})</span>` + (+o.held ? ` <span class="badge wait">${esc(tr('بانتظار إرسالك'))} ${rnvN(o.held)}</span>` : '') },
           { t: 'الحالة', h: o => o.active ? `<span class="badge ok">${esc(tr('نشط'))}</span>` : `<span class="badge">${esc(tr('موقوف'))}</span>` }], outs, { empty: 'لا يوجد مستلمون من خارج النظام', onRow: true })}</div>` : '')
+    + (opn.length ? `<div class="card" id="rnop"><h2>${esc(tr('من يفتح تقاريره؟'))}</h2><p class="small muted">${esc(tr('آخر 90 يوما: ما أُرسل لكل مدير وما فتحه منه في وعد. فتح الملف المرفق في البريد لا يُحسب.'))}</p>${tbl([{ t: 'المستلم', h: o => `<span data-nt>${esc(o.name || '—')}</span>` }, { t: 'أُرسل له', r: 1, h: o => rnvN(o.sent) }, { t: 'فتح منها', r: 1, h: o => rnvN(o.opened) }, { t: 'النسبة', h: o => { const p = Math.round(100 * o.opened / o.sent); return `<span class="badge ${p >= 70 ? 'ok' : p >= 30 ? 'wait' : 'bad'} num">${p}%</span>`; } }, { t: 'آخر فتح', h: o => rnvDt(o.last) }], opn, { page: false, search: false })}</div>` : '')
     + `<div class="card"><h2>${esc(tr('النسخ المحفوظة'))}</h2>${tbl([{ t: 'التقرير', h: c => esc(tr(RN_K[c.kind] || c.kind)) }, { t: 'الفترة', h: c => `<span class="num">${esc(c.from)}${c.to !== c.from ? ' → ' + esc(c.to) : ''}</span>` },
         { t: 'المستلم', h: c => `<span data-nt>${esc(c.name || '—')}</span><div class="small muted">${esc(tr(RNV_TO[c.to_kind] || ''))}${c.branch ? ' · ' + esc(c.branch) : ''}${c.dept ? ' · ' + esc(c.dept) : ''}</div>` },
         { t: 'الطريقة', h: c => esc(tr(RNV_DL[c.delivery] || c.delivery)) }, { t: 'أُرسل', h: c => rnvDt(c.sent_at) },
         { t: 'الحالة', h: c => `<span class="badge ${(RNV_ST[c.status] || ['', ''])[1]}">${esc(tr((RNV_ST[c.status] || [c.status])[0]))}</span>${c.revoked_at ? ` <span class="badge">${esc(tr('أُلغي الرابط'))}</span>` : ''}` },
-        ...(own ? [{ t: 'مرات الفتح', r: 1, h: c => c.to_kind === 'outsider' ? rnvN(c.views) : '—' }] : [])], list, { empty: 'لا توجد تقارير مرسلة بعد', onRow: true })}</div>
+        ...(own ? [{ t: 'مرات الفتح', r: 1, h: c => c.to_kind === 'owner' ? '—' : c.views ? rnvN(c.views) : c.status === 'sent' ? `<span class="badge wait">${esc(tr('لم يُفتح'))}</span>` : '—' }] : [])], list, { empty: 'لا توجد تقارير مرسلة بعد', onRow: true })}</div>
     <p class="small muted">${esc(tr('النسخة هي ما وصل للمستلم في تاريخه ولا تتغير إذا عُدّلت الدفاتر بعده. الفترة الهادئة التي لم يُرسل فيها شيء لا تُحفظ.'))}</p>`;
   $('#rnf', page).onsubmit = ev => { ev.preventDefault(); const v = formData(ev.target).k; location.hash = '#/rptsent' + (v ? '?k=' + v : ''); };
   bindRows(page.querySelector('.card:last-of-type') || page, list, c => { location.hash = '#/rptsent/' + c.id; });
@@ -53,7 +54,7 @@ async function rnvOutsider(o) {
   const d = modal(tr(o ? 'تعديل مستلم من خارج النظام' : 'مستلم من خارج النظام'), `<div class="fg">${field('الاسم', inp('name', o ? o.name : '', 'required maxlength="150"'))}${field('الصفة', inp('title', o ? o.title || '' : '', 'maxlength="150"'))}
       ${field('البريد', inp('email', o ? o.email : '', 'type="email" required dir="ltr" maxlength="200"'))}${field('الجهة', `<select name="org">${Object.entries(RNV_ORG).map(([x, t]) => opt(x, tr(t), o ? o.org : 'board')).join('')}</select>`)}</div>
     <h4 style="margin:12px 0 6px">${esc(tr('التقارير التي تصله'))}</h4><div class="row" style="flex-wrap:wrap;gap:6px 14px">${['week', 'month', 'quarter', 'half', 'year'].map(x => `<label class="row small" style="gap:5px"><input type="checkbox" data-rk3="${x}" style="width:auto"${ks.includes(x) ? ' checked' : ''}> ${esc(tr(RN_K[x]))}</label>`).join('')}</div>
-    <h4 style="margin:12px 0 6px">${esc(tr('الأقسام التي تظهر في تقريره'))}</h4><div class="row" style="flex-wrap:wrap;gap:6px 14px">${RPT_SEC.map(([x, t]) => `<label class="row small" style="gap:5px"><input type="checkbox" data-rs3="${x}" style="width:auto"${ss.includes(x) ? ' checked' : ''}> ${esc(tr(t))}</label>`).join('')}</div>
+    <h4 style="margin:12px 0 6px">${esc(tr('الأقسام التي تظهر في تقريره'))}</h4><div class="row" style="flex-wrap:wrap;gap:6px 14px">${RPT_SEC.filter(z => RPT_OUT.includes(z[0])).map(([x, t]) => `<label class="row small" style="gap:5px"><input type="checkbox" data-rs3="${x}" style="width:auto"${ss.includes(x) ? ' checked' : ''}> ${esc(tr(t))}</label>`).join('')}</div>
     <p class="small muted">${esc(tr('«لوحة الإدارة التنفيذية» تعني التقرير كاملا بكل الأقسام. قسم الموارد البشرية فيه أعداد الموظفين وتكلفة الرواتب: اختره لمن يحتاجه فقط.'))}</p>
     <div class="fg">${brs.length ? field('الفرع', `<select name="branch_id"><option value="">${esc(tr('كل الفروع'))}</option>${brs.map(b => opt(b.id, b.code + ' · ' + nm(b), o && o.branch_id)).join('')}</select>`) : ''}
       ${field('القسم (أرقام الموظفين لقسمه فقط)', `<select name="dept_id"><option value="">${esc(tr('كل الأقسام'))}</option>${deps.map(x => opt(x.id, nm(x), o && o.dept_id)).join('')}</select>`)}
@@ -72,6 +73,7 @@ async function rnvOutsider(o) {
 
 async function rnvCopy(page, id, own) {
   const c = await db.rpc('report_copy_get', { p_id: id });
+  if (c.to_kind === 'member') db.rpc('report_opened', { p_company: S.cid, p_kind: c.kind, p_from: c.from }).catch(() => {});   // 0347
   page.innerHTML = rnvHead(RN_K[c.kind] || 'تقرير', '', `<a class="btn" href="#/rptsent">${esc(tr('كل التقارير المرسلة'))}</a>${rnvBtn('rncp', 'طباعة أو حفظ PDF', 'pri')}`)
     + `<div class="card" id="rncb">${c.status === 'quiet' ? `<p class="muted">${esc(tr('فترة هادئة: لم يُرسل فيها شيء.'))}</p>` : rnCopyHtml(c)}</div>
     ${own && c.token ? `<div class="card"><h2>${esc(tr('رابط المستلم'))}</h2>${c.status === 'held' ? `<p class="note small">${esc(tr('لم يُرسل هذا التقرير لأن بريد منشأتك غير مضبوط'))}. ${esc(tr('انسخ الرابط وأرسله من بريدك أو اطبع التقرير وأرسله'))}.</p>` : ''}<p class="small muted">${esc(tr('صلاحيته حتى'))} ${rnvDt(c.expires_at)}</p><div class="row" style="gap:6px;flex-wrap:wrap">${rnvBtn('rncl', 'نسخ الرابط', 'sm')}${rnvBtn('rncr', 'إلغاء الرابط', 'sm')}</div></div>` : ''}`;

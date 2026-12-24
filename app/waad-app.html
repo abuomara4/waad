@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="1159ed5442da">
+<meta name="waad-build" content="7dc967271d3f">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-G4lWjTopqsPMQCnqF0HDpVaCjlzObuJXWZrwilzIAow=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-bGxLm5axmjeyDCVj+6AZj5JJKrcvFH79ui/xwwz0dN8=' 'sha256-kc3a/8o41lxxOZqH4aoragk9oNtQWEaVb5ABxNqIMC0=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-7SKxgJRZz9YcK/90atI3805tcVWV8BnuWj2urnH0q34=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-gCq1NWFUV/Vn9vsafnC5Qj5Wtw6hGg76x+bHjG4XAaQ=' 'sha256-kc3a/8o41lxxOZqH4aoragk9oNtQWEaVb5ABxNqIMC0=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131b29">
 <meta name="color-scheme" content="dark light">
@@ -791,6 +791,17 @@ table[data-srt] thead th[aria-sort=ascending]::after{content:" \25B2";font-size:
 /* 0337: the HR menu's folding sub-sections */
 .nav .grp.sgrp{margin:2px 0 0;padding-inline-start:16px;font-weight:500;font-size:12.5px;color:var(--ink);opacity:.85}.nav .grp.sgrp+.nitems{padding-inline-start:8px}
 
+/* 0345: the bar of the interactive report: the company's logo and name, Waad's name */
+.rpbrand{display:flex;align-items:center;gap:12px;background:#142039;color:#fff;border-bottom:3px solid #C9B27B;border-radius:12px;padding:10px 14px;margin-bottom:14px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rpbrand .small{color:#C9B27B}.rpbl{display:flex;align-items:center;justify-content:center;background:#fff;color:#142039;border-radius:9px;min-width:42px;height:42px;padding:4px;flex:none;font-size:18px}.rpbl img{max-width:110px;max-height:34px}.rpbw{margin-inline-start:auto;font-weight:700;white-space:nowrap}
+/* 0347: the report's decision cards and the SWOT board */
+.rvg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:14px;margin:14px 0}.rvg>.card{margin:0}
+.rvc{gap:8px;padding:7px 0;border-bottom:1px solid var(--line);align-items:center}.rvc:last-of-type{border-bottom:0}
+.rvnote{border-inline-start:3px solid #C9B27B}.rvq{padding:6px 0;border-bottom:1px solid var(--line)}.rvq:last-child{border-bottom:0}
+.rvb{display:inline-block;width:90px;height:7px;border-radius:4px;background:var(--line);overflow:hidden;vertical-align:middle}.rvb i{display:block;height:100%;background:#2E7D32}.rvb i.near{background:#D9A441}.rvb i.off{background:#C62828}
+.swg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.swq{border:1px solid var(--line);border-top:4px solid #C9B27B;border-radius:12px;padding:12px 14px;background:var(--surface)}.swq h3{margin:0}.swq ul{list-style:none;margin:8px 0 0;padding:0}.swq li{padding:6px 0;border-bottom:1px solid var(--line)}.swq li:last-child{border-bottom:0}
+@media(max-width:640px){.swg{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -801,7 +812,7 @@ table[data-srt] thead th[aria-sort=ascending]::after{content:" \25B2";font-size:
 <script>
 const WAAD_SPLIT = true;
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-a047ebd858.js", "en": "chunks/en-6bef08e1a3.js", "tools": "chunks/tools-944e951d7c.js", "xl_ur": "chunks/xl_ur-56b8656f64.js", "xl_hi": "chunks/xl_hi-2a6aa54e5c.js", "xl_tl": "chunks/xl_tl-ca02582ece.js", "xl_bn": "chunks/xl_bn-b8ef9bee87.js", "xl_zh": "chunks/xl_zh-7add4301e7.js", "akx_ur": "chunks/akx_ur-172931716e.js", "akx_hi": "chunks/akx_hi-3d2ab1e927.js", "akx_tl": "chunks/akx_tl-3a0ab07239.js", "akx_bn": "chunks/akx_bn-a28cfea940.js", "akx_zh": "chunks/akx_zh-aa70ae99cc.js", "v_fingaps": "chunks/v_fingaps-74abee5336.js", "v_report": "chunks/v_report-9332c05bb7.js", "v_office": "chunks/v_office-24cbfa74b9.js", "v_adm24": "chunks/v_adm24-58c9506644.js", "v_restaurant": "chunks/v_restaurant-dc62616d15.js", "v_payx": "chunks/v_payx-b3a5ebd14d.js", "v_hrx": "chunks/v_hrx-9c572e46df.js", "v_hrgap2": "chunks/v_hrgap2-ce38e0605f.js", "v_hrnew_a": "chunks/v_hrnew_a-22e05e70dd.js", "v_hrnew_b": "chunks/v_hrnew_b-4771d86dd2.js", "v_hrnew_c": "chunks/v_hrnew_c-532f4542bf.js", "v_hrnew_f1": "chunks/v_hrnew_f1-81286cf0ef.js", "v_supplyv": "chunks/v_supplyv-00514feb02.js", "v_salesv": "chunks/v_salesv-04ecb3080c.js", "v_supplynv": "chunks/v_supplynv-f39f06edf9.js", "v_salesnv": "chunks/v_salesnv-ac9152b4ab.js", "v_rptnv": "chunks/v_rptnv-5cf7570f45.js", "v_supplync": "chunks/v_supplync-c9736275ce.js", "v_salesbv": "chunks/v_salesbv-ea2a86ce1c.js", "v_mfgnv": "chunks/v_mfgnv-cb85d1c4d1.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-36af6ae3ca.js", "en": "chunks/en-abb98de175.js", "tools": "chunks/tools-944e951d7c.js", "xl_ur": "chunks/xl_ur-42c63f6320.js", "xl_hi": "chunks/xl_hi-ff1f4ea872.js", "xl_tl": "chunks/xl_tl-bf634c200f.js", "xl_bn": "chunks/xl_bn-c207a43930.js", "xl_zh": "chunks/xl_zh-abc7e8c5fd.js", "akx_ur": "chunks/akx_ur-172931716e.js", "akx_hi": "chunks/akx_hi-3d2ab1e927.js", "akx_tl": "chunks/akx_tl-3a0ab07239.js", "akx_bn": "chunks/akx_bn-a28cfea940.js", "akx_zh": "chunks/akx_zh-aa70ae99cc.js", "v_fingaps": "chunks/v_fingaps-74abee5336.js", "v_report": "chunks/v_report-7be02e1be1.js", "v_office": "chunks/v_office-24cbfa74b9.js", "v_adm24": "chunks/v_adm24-58c9506644.js", "v_restaurant": "chunks/v_restaurant-dc62616d15.js", "v_payx": "chunks/v_payx-b3a5ebd14d.js", "v_hrx": "chunks/v_hrx-9c572e46df.js", "v_hrgap2": "chunks/v_hrgap2-ce38e0605f.js", "v_hrnew_a": "chunks/v_hrnew_a-22e05e70dd.js", "v_hrnew_b": "chunks/v_hrnew_b-4771d86dd2.js", "v_hrnew_c": "chunks/v_hrnew_c-532f4542bf.js", "v_hrnew_f1": "chunks/v_hrnew_f1-81286cf0ef.js", "v_supplyv": "chunks/v_supplyv-00514feb02.js", "v_salesv": "chunks/v_salesv-04ecb3080c.js", "v_supplynv": "chunks/v_supplynv-f39f06edf9.js", "v_salesnv": "chunks/v_salesnv-ac9152b4ab.js", "v_rptnv": "chunks/v_rptnv-55963eefdf.js", "v_rptval": "chunks/v_rptval-a24e0a1121.js", "v_supplync": "chunks/v_supplync-c9736275ce.js", "v_salesbv": "chunks/v_salesbv-ea2a86ce1c.js", "v_mfgnv": "chunks/v_mfgnv-cb85d1c4d1.js"};
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
@@ -1998,7 +2009,7 @@ function navItems() {
     // one «لوحة التحكم» entry (NAV_CYCLES): the departments' dashboards, the interactive report (with the analytics inside it) and the forecasts as tabs
     if (ds.length) { g('لوحة التحكم'); ds.forEach(([k, t]) => it.push({ h: '#/dash/' + k, t })); it.push({ h: '#/report', t: 'التقرير التفاعلي' });
       // 0333: the targets on these figures, the employee's full cost, the reports sent with their kept copies
-      it.push({ h: '#/kpiboard', t: 'أهداف المؤشرات' }); if (has('owner', 'admin', 'hr', 'finance') || hrCan('hr_pay')) it.push({ h: '#/empcost', t: 'تكلفة الموظف الشاملة' }); it.push({ h: '#/rptsent', t: 'التقارير المرسلة' }); if (typeof PR_TABS !== 'undefined' && PR_TABS.some(t => t[2]())) it.push({ h: '#/predict', t: 'التحليلات التنبؤية' });
+      it.push({ h: '#/kpiboard', t: 'أهداف المؤشرات' }); if (has('owner', 'admin')) it.push({ h: '#/swot', t: 'تحليل سوات' }, { h: '#/limits', t: 'حدود التنبيه' }); if (has('owner', 'admin', 'hr', 'finance') || hrCan('hr_pay')) it.push({ h: '#/empcost', t: 'تكلفة الموظف الشاملة' }); it.push({ h: '#/rptsent', t: 'التقارير المرسلة' }); if (typeof PR_TABS !== 'undefined' && PR_TABS.some(t => t[2]())) it.push({ h: '#/predict', t: 'التحليلات التنبؤية' });
       if (has('owner', 'admin') && typeof renewNav === 'function' && (typeof yrNear !== 'function' || yrNear())) it.push({ h: '#/yearreview', t: 'حصاد السنة' }); }   // 0292, moved from the settings («زائدة»)
     else if (isHR() || isFin() || has('manager')) it.push({ h: '#/analytics', t: 'التحليلات' }); }
   if (isHR() || has('finance')) {
@@ -2267,7 +2278,7 @@ const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveri
   // 2026-12-04 (owner's go-ahead): fewer menu links, nothing removed — each group opens its screens as tabs
   // «زائدة» 2026-12-22: my dashboards and my reports one entry; the departments' dashboards, the interactive report and the forecasts another
   ['لوحاتي وتقاريري', ['#/mydash', '#/myreports']],
-  ['لوحة التحكم', ['#/dash/exec', '#/dash/group', '#/dash/branches', '#/dash/finance', '#/dash/sales', '#/dash/supply', '#/dash/hr', '#/dash/departments', '#/report', '#/kpiboard', '#/empcost', '#/rptsent', '#/predict']],
+  ['لوحة التحكم', ['#/dash/exec', '#/dash/group', '#/dash/branches', '#/dash/finance', '#/dash/sales', '#/dash/supply', '#/dash/hr', '#/dash/departments', '#/report', '#/kpiboard', '#/swot', '#/limits', '#/empcost', '#/rptsent', '#/predict']],
   ['مراكز التكلفة والأبعاد', ['#/costcenters', '#/dims']], ['الموارد والسعة', ['#/resources', '#/bookings']],   // 0334
   [m => m.every(i => /فريقي/.test(i.t)) ? 'مواهب فريقي' : 'إدارة المواهب', ['#/competencies', '#/succession', '#/ninebox', '#/careerpaths', '#/payequity']],
   ['التواصل مع الموظفين', ['#/announcements', '#/surveys', '#/pulse', '#/grievances', '#/exitresults']],
@@ -2496,7 +2507,7 @@ function listSearch(page) {
   const q = $('.lsq', page); q.oninput = () => { const v = q.value.trim().toLowerCase(); rows.forEach(r => r.hidden = !!v && !r.textContent.toLowerCase().includes(v)); };
 }
 // «ريادة»-only screens (0172) and the note shown instead of them
-const PREMIUM_ROUTES = ['#/report', '#/predict', '#/branches'];
+const PREMIUM_ROUTES = ['#/report', '#/swot', '#/limits', '#/predict', '#/branches'];
 // 0242: departments by plan (the trial and first-edition plans open them all); the database enforces the same rule
 const tierOn = k => !S.open || S.open[k] !== false;
 const TIER_ROUTES = { '#/it': 'numow', '#/myit': 'numow', '#/mylegal': 'riyada', '#/gov': 'enterprise', '#/doa': 'enterprise', '#/board': 'enterprise', '#/strategy': 'enterprise', '#/boardpay': 'enterprise' };
@@ -5964,16 +5975,18 @@ VIEWS['#/att'] = async (page, arg) => {
       <button class="btn pri" id="devi">${esc(tr('استيراد سجل البصمات'))}</button></div>`; $('#devi', box).onclick = () => devImport(); return; }
   if (!attOn()) { box.innerHTML = `<div class="note">تسجيل الحضور غير مفعّل بعد.${isHR() ? ' أضف موقع العمل والوردية من «الإعدادات» ثم فعّله.' : ''}</div>`; return; }
   if (tab === 'month') return attMonth(box, sub);
-  return attToday(box);
+  return attToday(box, tab === 'day' && /^\d{4}-\d{2}-\d{2}$/.test(sub || '') && sub < rToday() ? sub : null);
 };
-async function attToday(box) {
-  const d = rToday();
+// 0344: past = a day before today (the e-mailed daily report gives counts only and opens its names here), the absent first
+async function attToday(box, past) {
+  const d = past || rToday();
   const [rows, em] = await Promise.all([db.rpc('att_sheet', { p_company: S.cid, p_from: d, p_to: d }), employeesMap(true)]);
-  const c = s => rows.filter(r => s.includes(r.status)).length;
+  const c = s => rows.filter(r => s.includes(r.status)).length, out = past ? 'absent' : 'pending';
+  if (past) rows.sort((a, b) => (b.status === 'absent') - (a.status === 'absent'));
   box.innerHTML = `<div class="grid" style="margin-bottom:14px">
       <div class="card kpi"><div class="muted small">حاضرون</div><div class="v num ok">${c(['present', 'late', 'open', 'nocheckout'])}</div></div>
       <div class="card kpi"><div class="muted small">متأخرون</div><div class="v num">${rows.filter(r => n0(r.late_min) > 0).length}</div></div>
-      <div class="card kpi"><div class="muted small">لم يسجّلوا بعد</div><div class="v num ${c(['pending']) ? 'bad' : ''}">${c(['pending'])}</div></div>
+      <div class="card kpi"><div class="muted small">${past ? 'لم يسجّلوا حضورا' : 'لم يسجّلوا بعد'}</div><div class="v num ${c([out]) ? 'bad' : ''}">${c([out])}</div></div>
       <div class="card kpi"><div class="muted small">في إجازة</div><div class="v num">${c(['leave'])}</div></div></div>
     ${tbl([{ t: 'الموظف', h: r => esc((em[r.employee_id] || {}).full_name || '') }, { t: 'الحالة', h: r => atBadge(r.status) }, { t: 'الحضور', h: r => `<span class="num">${hm(r.check_in)}</span>` }, { t: 'الانصراف', h: r => `<span class="num">${hm(r.check_out)}</span>` }, { t: 'التأخير', h: lateCell }],
       rows.filter(r => r.status !== 'na'), { empty: 'لا يوجد موظفون', onRow: attEditor() })}
@@ -31483,21 +31496,38 @@ function reportsBox(box, co) {
 }
 
 /* ===== report distribution (0171): the owner sends each manager his own reports and department sections ===== */
-const RPT_SEC = [['exec', 'لوحة الإدارة التنفيذية'], ['hr', 'الموارد البشرية'], ['fin', 'المالية'], ['sales', 'المبيعات'], ['purch', 'المشتريات'], ['stock', 'المخزون'], ['proj', 'المشاريع'], ['forecast', 'التنبيهات التنبؤية']];
+const RPT_SEC = [['exec', 'لوحة الإدارة التنفيذية'], ['hr', 'الموارد البشرية'], ['recruit', 'التوظيف'], ['train', 'التدريب'], ['fin', 'المالية'], ['sales', 'المبيعات'], ['purch', 'المشتريات'], ['stock', 'المخزون'], ['mfg', 'التصنيع والجودة'], ['proj', 'المشاريع'], ['cs', 'خدمة العملاء'], ['it', 'تقنية المعلومات'], ['legal', 'الشؤون القانونية'], ['grc', 'الحوكمة والمخاطر'], ['adm', 'الشؤون الإدارية'], ['forecast', 'التنبيهات التنبؤية']];
+const RPT_OUT = ['exec', 'hr', 'fin', 'sales', 'purch', 'stock', 'proj', 'forecast'];   // what someone outside the company may get (0345: never the internal departments)
+const RPT_MOD = { hr: 'hr', recruit: 'hr', train: 'hr', fin: 'finance', sales: 'sales', cs: 'sales', purch: 'purch', stock: 'stock', mfg: 'stock', proj: 'proj' };
 const RPT_KS = [['day', 'يومي'], ['week', 'أسبوعي'], ['month', 'شهري'], ['quarter', 'ربعي'], ['half', 'نصف سنوي'], ['year', 'سنوي']];
-const rptSecFor = role => ({ hr: ['hr'], finance: ['fin', 'sales', 'purch', 'stock'], accountant: ['fin'], storekeeper: ['stock', 'purch'], admin: ['exec'] })[role] || [];
+const rptSecFor = role => ({ hr: ['hr'], finance: ['fin', 'sales', 'purch', 'stock'], accountant: ['fin'], storekeeper: ['stock', 'purch'], admin: ['exec'], itadmin: ['it'] })[role] || [];
 async function recipientsBox(box) {
   if (!box) return;
   let list = [];
-  try { list = await db.rpc('report_recipients_list', { p_company: S.cid }); } catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  let sug = [], own = [];
+  try { [list, sug, own] = await Promise.all([db.rpc('report_recipients_list', { p_company: S.cid }), db.rpc('report_managers_suggest', { p_company: S.cid }).catch(() => []), db.rpc('report_own_depts', { p_company: S.cid }).catch(() => [])]); } catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
   const [deps, brs] = await Promise.all([db.get('departments', { company_id: 'eq.' + S.cid, order: 'name', select: 'id,name,name_en' }).catch(() => []), db.get('branches', { company_id: 'eq.' + S.cid, order: 'code', select: 'id,code,name,name_en' }).catch(() => [])]);
   const dnm = id => { const x = deps.find(z => z.id === id) || brs.find(z => z.id === id); return x ? ((LANG === 'en' && x.name_en) || x.name) : ''; };
   const on = list.filter(r => r.active), lab = (arr, src) => (arr || []).map(k => tr((src.find(x => x[0] === k) || [k, k])[1])).join(xT('، ', ', '));
-  box.innerHTML = `<b>${esc(tr('إرسال التقارير للمديرين'))}</b>
+  // 0346: the departments the company added (security, marketing …) stand beside the built-in ones; their head is the suggestion
+  own = own || []; const SEC = [...RPT_SEC, ...own.map(o => [o.k, (LANG === 'en' && o.name_en) || o.name])]; sug = [...(sug || []), ...own.filter(o => o.head).map(o => ({ section: o.k, user_id: o.head }))];
+  // 0345: one row for each department: who gets its report, and the manager Waad suggests
+  // purchasing and inventory stand under finance: its report carries them, and each may still have its own manager (owner 2026-12-24)
+  // 0348: recruitment and training stand under HR in the same way
+  const UND = { purch: 'fin', stock: 'fin', recruit: 'hr', train: 'hr' }, under = k => !!UND[k], ORD = ['hr', 'recruit', 'train', 'fin', 'purch', 'stock'], ordOf = k => (ORD.indexOf(k) + 1) || 9;
+  const dps = [...SEC].sort((a, b) => ordOf(a[0]) - ordOf(b[0])).filter(([k]) => k !== 'exec' && k !== 'forecast' && (!RPT_MOD[k] || modOn(RPT_MOD[k]))), whoGets = k => on.filter(r => (r.sections || []).includes(k)), whoSug = k => { const g = sug.find(x => x.section === k); return g && list.find(r => r.user_id === g.user_id); };
+  const free = dps.filter(([k]) => !whoGets(k).length && whoSug(k));
+  box.innerHTML = `<b>${esc(tr('تقرير كل إدارة لمديرها'))}</b>
+    <div class="small muted" style="margin:2px 0 8px">${esc(tr('حدد من يصله تقرير كل إدارة: تقرير المالية للمدير المالي، والموارد البشرية لمديرها، وهكذا. يصل كل مدير تقرير إدارته فقط بأرقامها وما يحتاج متابعته فيها. ومن يدير أكثر من إدارة يصله تقرير مستقل لكل واحدة.'))}</div>
+    <div class="tablewrap"><table id="rdept"><thead><tr><th>${esc(tr('الإدارة'))}</th><th>${esc(tr('يصل تقريرها إلى'))}</th><th></th></tr></thead><tbody>${dps.map(([k, t]) => { const g = whoGets(k), s = whoSug(k); return `<tr><td${under(k) ? ' style="padding-inline-start:28px"' : ''}>${under(k) ? '↳ ' : ''}<b>${esc(tr(t))}</b></td>
+      <td class="small">${g.length ? g.map(r => `<span data-nt>${esc(r.name)}</span>${r.email ? '' : ' <span class="bad">(' + esc(tr('لا يوجد بريد')) + ')</span>'}`).join(xT('، ', ', ')) : under(k) && whoGets(UND[k]).length ? `<span class="muted">${esc(tr(UND[k] === 'fin' ? 'ضمن تقرير المالية' : 'ضمن تقرير الموارد البشرية'))}</span>` : s ? `<span class="muted">${esc(tr('المقترح'))}: <span data-nt>${esc(s.name)}</span></span>` : `<span class="muted">${esc(tr('لم يُحدد'))}</span>`}</td>
+      <td><button type="button" class="btn sm" data-rdep="${k}">${esc(tr(g.length ? 'تعديل' : 'تعيين'))}</button></td></tr>`; }).join('')}</tbody></table></div>
+    ${free.length ? `<button type="button" class="btn sm pri" id="rdsug" style="margin-top:8px">${esc(tr('تعيين المقترحين'))} (${free.length})</button>` : ''}
+    <hr style="border:0;border-top:1px dashed var(--line);margin:14px 0"><b>${esc(tr('إرسال التقارير للمديرين'))}</b>
     <div class="small muted" style="margin:2px 0 8px">${esc(tr('اختر لكل مدير التقارير التي تصله والأقسام التي تظهر فيها. يصله ملف PDF بأقسامه فقط على بريده.'))}</div>
     ${on.length ? `<div class="tablewrap"><table><thead><tr><th>${esc(tr('المستلم'))}</th><th>${esc(tr('التقارير'))}</th><th>${esc(tr('الأقسام'))}</th><th></th></tr></thead><tbody>${on.map(r => `<tr>
       <td><b>${esc(r.name)}</b><div class="small muted">${esc(tr(ROLES[r.role] || r.role))}${r.email ? '' : ' · <span style="color:var(--bad)">' + esc(tr('لا يوجد بريد')) + '</span>'}</div></td>
-      <td class="small">${esc(lab(r.kinds, RPT_KS))}</td><td class="small">${esc(lab(r.sections, RPT_SEC))}${r.dept_id || r.branch_id ? `<div class="muted">${esc([r.dept_id && tr('القسم') + ': ' + dnm(r.dept_id), r.branch_id && tr('الفرع') + ': ' + dnm(r.branch_id)].filter(Boolean).join(' · '))}</div>` : ''}</td>
+      <td class="small">${esc(lab(r.kinds, RPT_KS))}</td><td class="small">${esc(lab(r.sections, SEC))}${r.dept_id || r.branch_id ? `<div class="muted">${esc([r.dept_id && tr('القسم') + ': ' + dnm(r.dept_id), r.branch_id && tr('الفرع') + ': ' + dnm(r.branch_id)].filter(Boolean).join(' · '))}</div>` : ''}</td>
       <td><button type="button" class="btn sm" data-rcp="${r.user_id}">${esc(tr('تعديل'))}</button></td></tr>`).join('')}</tbody></table></div>`
       : `<p class="small muted">${esc(tr('لا يوجد مستلمون بعد: التقارير تصل للمالك فقط.'))}</p>`}
     <button type="button" class="btn sm" id="rcpadd" ${list.some(r => !r.active) ? '' : 'disabled'}>${esc(tr('+ إضافة مستلم'))}</button>`;
@@ -31505,7 +31535,7 @@ async function recipientsBox(box) {
     const d = modal(tr('تقارير') + ' · ' + r.name, `${r.email ? '' : `<div class="err">${esc(tr('لا يوجد بريد لهذا المستخدم: أضف بريده في ملف الموظف ليصله التقرير.'))}</div>`}
       <div class="small muted">${esc(tr(ROLES[r.role] || r.role))}${r.email ? ' · ' + esc(r.email) : ''}</div>
       <h4 style="margin:12px 0 6px">${esc(tr('التقارير التي تصله'))}</h4><div class="row" style="flex-wrap:wrap;gap:6px 14px">${RPT_KS.map(([k, t]) => `<label class="row small" style="gap:5px"><input type="checkbox" data-rk2="${k}" style="width:auto" ${r.kinds.includes(k) ? 'checked' : ''}> ${esc(tr(t))}</label>`).join('')}</div>
-      <h4 style="margin:12px 0 6px">${esc(tr('الأقسام التي تظهر في تقريره'))}</h4><div class="row" style="flex-wrap:wrap;gap:6px 14px">${RPT_SEC.map(([k, t]) => `<label class="row small" style="gap:5px"><input type="checkbox" data-rs2="${k}" style="width:auto" ${r.sections.includes(k) ? 'checked' : ''}> ${esc(tr(t))}</label>`).join('')}</div>
+      <h4 style="margin:12px 0 6px">${esc(tr('الأقسام التي تظهر في تقريره'))}</h4><div class="row" style="flex-wrap:wrap;gap:6px 14px">${SEC.map(([k, t]) => `<label class="row small" style="gap:5px"><input type="checkbox" data-rs2="${k}" style="width:auto" ${r.sections.includes(k) ? 'checked' : ''}> ${esc(tr(t))}</label>`).join('')}</div>
       <p class="small muted" style="margin-top:10px">${esc(tr('«لوحة الإدارة التنفيذية» تعني التقرير كاملا بكل الأقسام. اختر ما يخص عمله فقط: الأرقام التي تصله تخرج من النظام إلى بريده.'))}</p>
       <div class="fg">${deps.length ? field('قسمه (أرقام الموظفين والحضور لقسمه فقط)', `<select id="rcpd"><option value="">${esc(tr('كل الأقسام'))}</option>${deps.map(x => opt(x.id, (LANG === 'en' && x.name_en) || x.name, r.dept_id || (r.active ? '' : r.heads || ''))).join('')}</select>`) : ''}
         ${brs.length ? field('فرعه', `<select id="rcpb">${(r.branches || []).length ? '' : `<option value="">${esc(tr('كل الفروع'))}</option>`}${brs.filter(x => !(r.branches || []).length || r.branches.includes(x.id)).map(x => opt(x.id, x.code + ' · ' + ((LANG === 'en' && x.name_en) || x.name), r.branch_id || '')).join('')}</select>`) : ''}</div>
@@ -31515,6 +31545,22 @@ async function recipientsBox(box) {
         await db.rpc('report_recipient_save', { p_company: S.cid, p_user: r.user_id, p_sections: ss, p_kinds: ks, p_active: !off, p_dept: ($('#rcpd', d) || {}).value || null, p_branch: ($('#rcpb', d) || {}).value || null });
         toast(tr('تم الحفظ')); recipientsBox(box); } });
   };
+  const kbox = ks => `<h4 style="margin:12px 0 6px">${esc(tr('التقارير التي تصله'))}</h4><div class="row" style="flex-wrap:wrap;gap:6px 14px">${RPT_KS.map(([k, t]) => `<label class="row small" style="gap:5px"><input type="checkbox" data-rdk="${k}" style="width:auto" ${ks.includes(k) ? 'checked' : ''}> ${esc(tr(t))}</label>`).join('')}</div>
+      <p class="small muted">${esc(tr('من يصله تقرير آخر من قبل يبقى على مواعيده، وتعدّلها من القائمة التي تحت.'))}</p>`, RDK = ['day', 'week', 'month'], kval = d => $$('[data-rdk]', d).filter(x => x.checked).map(x => x.dataset.rdk);
+  $$('[data-rdep]', box).forEach(b => b.onclick = () => {
+    const k = b.dataset.rdep, cur = whoGets(k).map(r => r.user_id), s = whoSug(k), pick = new Set(cur.length ? cur : s ? [s.user_id] : []);
+    const ord = [...list].sort((x, y) => pick.has(y.user_id) - pick.has(x.user_id) || (x.role === 'employee') - (y.role === 'employee') || String(x.name).localeCompare(String(y.name)));
+    const d = modal(tr('تقرير') + ' ' + tr(SEC.find(x => x[0] === k)[1]), `<input type="search" id="rdq" placeholder="${esc(tr('ابحث بالاسم'))}" aria-label="${esc(tr('ابحث بالاسم'))}"><div id="rdl" style="max-height:260px;overflow:auto;margin-top:8px"></div>
+      ${k === 'legal' || k === 'grc' || k === 'it' ? `<p class="small muted">${esc(tr('أعداد فقط: لا تظهر القضايا السرية ولا البلاغات.'))}</p>` : ''}${kbox(RDK)}`, { onOk: async () => {
+        await db.rpc('report_section_assign', { p_company: S.cid, p_section: k, p_users: [...pick], p_kinds: kval(d) }); toast(tr('تم الحفظ')); recipientsBox(box); } });
+    const draw = () => { const q = $('#rdq', d).value.trim().toLowerCase(), hit = ord.filter(r => !q || String(r.name).toLowerCase().includes(q));
+      $('#rdl', d).innerHTML = hit.slice(0, 60).map(r => `<label class="row small" style="gap:8px;padding:5px 0"><input type="checkbox" data-rdu="${r.user_id}" style="width:auto" ${pick.has(r.user_id) ? 'checked' : ''}> <span><b data-nt>${esc(r.name)}</b> <span class="muted">${esc(tr(ROLES[r.role] || r.role))}${r.email ? '' : ' · <span class="bad">' + esc(tr('لا يوجد بريد')) + '</span>'}</span></span></label>`).join('')
+        || `<p class="small muted">${esc(tr('لا توجد نتائج'))}</p>`; $$('[data-rdu]', d).forEach(c => c.onchange = () => { if (c.checked) pick.add(c.dataset.rdu); else pick.delete(c.dataset.rdu); }); };
+    $('#rdq', d).oninput = draw; draw(); });
+  if ($('#rdsug', box)) $('#rdsug', box).onclick = () => {
+    const d = modal(tr('تعيين المقترحين'), `<p class="small muted" style="margin-top:0">${esc(tr('اقترحهم وعد من رؤساء الأقسام والأدوار وفرق العمل. راجعهم قبل الحفظ.'))}</p>${free.map(([k, t]) => { const s = whoSug(k); return `<label class="row small" style="gap:8px;padding:5px 0"><input type="checkbox" data-rds="${k}" style="width:auto" checked> <span><b>${esc(tr(t))}</b> ← <span data-nt>${esc(s.name)}</span>${s.email ? '' : ' <span class="bad">(' + esc(tr('لا يوجد بريد')) + ')</span>'}</span></label>`; }).join('')}${kbox(RDK)}`, { onOk: async () => {
+      const ks = kval(d); for (const c of $$('[data-rds]', d).filter(x => x.checked)) await db.rpc('report_section_assign', { p_company: S.cid, p_section: c.dataset.rds, p_users: [whoSug(c.dataset.rds).user_id], p_kinds: ks });
+      toast(tr('تم الحفظ')); recipientsBox(box); } }); };
   $$('[data-rcp]', box).forEach(b => b.onclick = () => edit(on.find(r => r.user_id === b.dataset.rcp)));
   $('#rcpadd', box).onclick = () => {
     const rest = list.filter(r => !r.active).sort((a, b) => (a.role === 'employee') - (b.role === 'employee') || String(a.name).localeCompare(String(b.name)));
@@ -34156,6 +34202,9 @@ VIEWS['#/rptsent'] = lazyView('v_rptnv', '#/rptsent');
 VIEWS['#/empcost'] = lazyView('v_rptnv', '#/empcost');
 VIEWS['#/kpiboard'] = lazyView('v_rptnv', '#/kpiboard');
 
+VIEWS['#/swot'] = lazyView('v_rptval', '#/swot');
+VIEWS['#/limits'] = lazyView('v_rptval', '#/limits');
+
 'use strict';
 /* ===== PowerPoint (.pptx) writer made inside Waad (0332, like the Excel writer in export_lib.js): a cover slide, then each table cut
    into slides of PPTX_ROWS rows with its header repeated, and text slides for blocks without a table. Pure: pptxParts(deck) returns the
@@ -35667,8 +35716,34 @@ function srvErrLog(path, status, code) {
   const k = fn + ':' + c; if (SRV_SEEN.has(k) || SRV_SEEN.size >= 10) return; SRV_SEEN.add(k);
   db.rpc('log_server_error', { p_company: S.cid || null, p_fn: fn, p_code: c, p_status: +status || 0 }).catch(() => {});
 }
+/* ----- 0347: a task given from a report or from the SWOT analysis: an executive directive (0324) that remembers the figure it came from ----- */
+// o: { sec, about, subject, kind, from, to }; done(id) after it was sent
+async function rvTaskForm(o, done) {
+  const [deps, ppl, sug] = await Promise.all([db.get('departments', { company_id: 'eq.' + S.cid, select: 'id,name,name_en,head_id', order: 'name' }).catch(() => []), db.rpc('staff_directory', { p_company: S.cid }).catch(() => []), db.rpc('report_managers_suggest', { p_company: S.cid }).catch(() => [])]);
+  const dep = o.sec.startsWith('d:') ? o.sec.slice(2) : '', m = dep ? null : (sug || []).find(x => x.section === o.sec), heads = deps.filter(d => d.head_id), me = S.emp;
+  const hd = dep && (deps.find(d => d.id === dep) || {}).head_id;
+  const mem = m ? (await db.get('members', { company_id: 'eq.' + S.cid, user_id: 'eq.' + m.user_id, select: 'employee_id' }).catch(() => []))[0] : null, pre = hd || (mem && mem.employee_id) || '';
+  modal(tr('تكليف بمهمة من التقرير'), `<p class="small muted">${esc(tr('تصل المهمة للمسؤول بتنبيه، ويفيد بما تم، وتظهر حالتها في التقرير القادم.'))}</p>
+    <div class="fg">${field('المهمة', inp('s', o.subject || '', 'required maxlength="300"'), 'wide')}${field('المسؤول', `<select name="e"><option value="">—</option>${(ppl || []).filter(p => p.id !== me).map(p => opt(p.id, p.name + (p.job ? ' · ' + p.job : ''), pre)).join('')}</select>`)}
+    ${heads.length ? field('أو مدير القسم', `<select name="d"><option value="">—</option>${heads.map(d => opt(d.id, (LANG === 'en' && d.name_en) || d.name)).join('')}</select>`) : ''}${field('الموعد', `<input type="date" name="u" min="${today()}" value="${addDays(today(), 7)}" required>`)}
+    ${field('الأولوية', `<select name="p">${opt('normal', tr('عادي'))}${opt('urgent', tr('عاجل'))}</select>`)}${field('التفاصيل', '<textarea name="b" rows="3" maxlength="10000"></textarea>', 'wide')}</div>`,
+    { onOk: async f => { if (!f.e && !f.d) throw Error(tr('اختر المسؤول'));
+      const id = await db.rpc('report_task', { p_company: S.cid, p: { to_emp: f.e || '', to_dept: f.e ? '' : f.d || '', subject: f.s, body: f.b, due: f.u, priority: f.p }, p_rpt: { sec: o.sec, about: o.about || '', kind: o.kind || '', from: o.from || '', to: o.to || '' } });
+      toast(tr('أُرسلت المهمة')); if (done) await done(id); } });
+}
+const MA_KEYS = { overdue_ar: 'متأخرات العملاء (ريال)', overdue_ap: 'متأخرات الموردين (ريال)', cash_months: 'أشهر تغطيها السيولة', net_margin: 'هامش صافي الربح ٪', payroll_ratio: 'الرواتب من الإيرادات ٪', top_customer: 'حصة أكبر عميل ٪', sales_growth: 'نمو المبيعات عن العام الماضي ٪', turnover: 'معدل الدوران ٪',
+  absence: 'نسبة الغياب آخر 30 يوما ٪', docs_expired: 'مستندات منتهية', contracts_expiring: 'عقود تنتهي خلال 60 يوما', tickets_open: 'تذاكر مفتوحة', it_overdue: 'تذاكر تقنية متأخرة', qc_reject: 'نسبة رفض الجودة ٪', slow_stock: 'أصناف راكدة منذ 180 يوما', legal_claims: 'مطالبات قضائية (ريال)' };
+const MA_MONEY = /^(d_(sales|net_sales|profit|collections|expenses|purchases|payroll|receivables|payables|cash|stock_value)|overdue_a[rp]|legal_claims)$/;
+const maName = k => tr((typeof KPI_DM !== 'undefined' && KPI_DM[k]) || MA_KEYS[k] || k), maVal = (k, v) => v == null ? '—' : MA_MONEY.test(k) ? money(v) : `<span class="num">${esc(String(Math.round(n0(v) * 100) / 100))}</span>`;
+
 // the bell: an address whose deliveries were given up today or yesterday (owner / admins; one line per address per day)
+const ABS_T = { never: 'موظف بلا أي تسجيل حضور', watch: 'غياب يقترب من حد الإنذار', warn_due: 'استحق إنذار الغياب الكتابي', warned: 'أُنذر ولم يعد إلى العمل', art80: 'غياب تجاوز الحد النظامي', art80_no_warning: 'غياب تجاوز الحد دون إنذار' };
 async function r1Notifs(add, safe) {
+  // 0346: an employee whose absence nears or passes the limits of art. 80(7): management, HR and his manager
+  if (S.cid && (isHR() || has('manager') || hrCan('hr_att') || hrCan('hr_disc'))) ((await safe(db.rpc('absence_bell', { p_company: S.cid }))) || []).slice(0, 20).forEach(r => add(tr(ABS_T[r.level] || r.level) + ': ' + r.name + ' · ' + (r.streak >= 7 ? r.streak + ' ' + tr('أيام عمل متتالية') : r.total + ' ' + tr('يوما في السنة العقدية')), isHR() || hrCan('hr_att') || hrCan('hr_disc') ? '#/absence/' + r.emp : '#/att', { hot: r.level !== 'watch' && r.level !== 'never', at: r.day }));
+  // 0347: a figure passed the limit the owner set (the owner and whoever he chose); the manager's comment before his report leaves
+  if (S.cid) { ((await safe(db.rpc('metric_alert_bell', { p_company: S.cid }))) || []).slice(0, 10).forEach(r => add(tr('تجاوز حد') + ': ' + maName(r.metric) + (r.branch ? ' · ' + r.branch : '') + ' · ' + String(r.v), has('owner', 'admin') ? '#/limits' : '#/report', { hot: 1, at: r.at }));
+    ((await safe(db.rpc('report_note_bell', { p_company: S.cid }))) || []).forEach(r => add(tr('اكتب تعليقك على تقرير قسمك قبل وصوله للإدارة'), '#/report?k=' + r.kind + '&f=' + r.from + '&t=' + r.to + '&s=' + r.sec, { at: r.to })); }
   if (!has('owner', 'admin') || !S.cid) return;
   const rows = await safe(db.rpc('webhook_dead_alerts', { p_company: S.cid }));
   (rows || []).forEach(r => add(tr('توقف إرسال الإشعارات الآلية (Webhook) إلى') + ' ' + (r.host || '') + ' · ' + r.n + ' ' + tr('لم يُرسل'), '#/settings', { hot: 1, at: r.day }));
