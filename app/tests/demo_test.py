@@ -26,6 +26,11 @@ try:
             try: pg.wait_for_selector('#page ' + want, timeout=8000); shown = True
             except Exception: shown = False
             ok(shown and pg.locator('#page .err').count() == 0, 'demo: «%s» shows the sample data' % h)
+        # the recorded company's trial has a date (10 Dec 2026 + 14 days locked the whole demo on 25 Dec): a year on it must still open
+        fut = ctx.new_page(); fut.clock.set_fixed_time(time.time() * 1000 + 400 * 864e5); fut.goto('http://localhost:%d/' % PORT); fut.wait_for_selector('#nav', timeout=20000); fut.evaluate("location.hash = '#/employees'")
+        try: fut.wait_for_selector('#page tr[data-row]', timeout=8000); later = True
+        except Exception: later = False
+        ok(later, 'demo: still open 400 days from now (no trial end)'); fut.close()
         # a record opened from a list (its details come from the recorded rows when that exact call was not recorded)
         pg.evaluate("location.hash = '#/employees'"); pg.wait_for_selector('#page tr[data-row]'); pg.locator('#page tr[data-row]').nth(1).click(); pg.wait_for_timeout(1500)
         ok(pg.locator('#page .err').count() == 0, 'demo: opening an employee from the list shows the record')
