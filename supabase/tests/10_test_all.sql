@@ -775,9 +775,10 @@ select t.ok((select status from public.requests where id = :'rq_wa') = 'approved
 reset role;
 
 -- ================= HOLIDAYS INSIDE LEAVE AND PROBATION (Reg. Arts. 19, 24) =================
-insert into public.holidays(company_id, day, name) values (:'cid', '2027-10-12', 'عطلة تجريبية'), (:'cid', '2027-02-10', 'عطلة تجريبية');
+-- moving dates: a fixed one ran into the sick leave above (current_date + 200 … 289) on 25 Dec 2026
+insert into public.holidays(company_id, day, name) values (:'cid', current_date + 442, 'عطلة تجريبية'), (:'cid', '2027-02-10', 'عطلة تجريبية') on conflict do nothing;
 select set_config('request.jwt.claim.sub', :'u_emp', false); set role authenticated;
-select public.submit_request(:'cid', 'leave', 'annual', '2027-10-10', '2027-10-14', null, '{}', 'إجازة') as rq_hol \gset
+select public.submit_request(:'cid', 'leave', 'annual', current_date + 440, current_date + 444, null, '{}', 'إجازة') as rq_hol \gset
 select t.ok((select days from public.requests where id = :'rq_hol') = 4, 'a holiday inside annual leave is not counted (Reg. Art. 24/2)');
 reset role;
 update public.employees set probation_end = hire_date + 179 where id = :'hired_emp';
