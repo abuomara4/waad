@@ -2625,7 +2625,7 @@ with sync_playwright() as pw:
     ok('هدف عدد الفريق' in o.inner_text('#rpsec') and 'خارج المسار' in o.inner_text('#rpsec'), 'interactive report (0347): the company\'s targets with their state')
     o.click('#rpbody [data-rvn=exec]'); o.fill('#dlg textarea[name=b]', 'شهر مستقر والتركيز على التحصيل'); modal_ok(o); o.wait_for_selector('#rpbody .rvq', timeout=120000)
     ok('شهر مستقر والتركيز على التحصيل' in o.inner_text('.rvnote'), 'interactive report (0347): a comment is written and shown under its name')
-    o.click('#rpbody [data-rvt] >> nth=0'); o.wait_for_selector('#dlg[open] select[name=e]')
+    o.click('#rpbody [data-rvt][data-rva="هدف عدد الفريق"]'); o.wait_for_selector('#dlg[open] select[name=e]')
     if o.locator('#dlg select[name=e] option').count() > 1:
         o.select_option('#dlg select[name=e]', index=1); o.fill('#dlg input[name=s]', 'خطة لرفع عدد الفريق'); modal_ok(o); o.wait_for_selector('#rpsec a[href*="#/directives?t=all"]', timeout=120000)
         ok('خطة لرفع عدد الفريق' in o.inner_text('#rpsec') and sql(f"select count(*)::text from exec_directives where company_id = '{cid47}' and rpt->>'sec' = 'hr'") == '1', 'interactive report (0347): a task is given from a figure and followed up in the report')
