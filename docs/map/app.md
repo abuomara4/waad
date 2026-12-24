@@ -561,7 +561,8 @@ Screen routes → file. Search a name here, then open only that file.
 - **pl22pure.js**: LGF, PLB, PLC
 - **plat_a.js**: blockPptx, exportGate, exportMark, notifFilter, notifPrefsLoad, platNotifs, privGet, reqAsksBind, saDate, saTs, sensForm
 - **plata_pure.js**: notifCatOf, sensMask, siemText
-- **platf3.js**: f3ApprFocus, f3Designer, f3JobsCard, f3LockCard, f3SlaCard, printHeadLayout, whLog
+- **platf3.js**: f3ApprFocus, f3Designer, f3LockCard, printHeadLayout, whLog
+- **platf3admin.js**: f3JobsCard, f3SlaCard
 - **platf3pure.js**: layoutClean, layoutMove, layoutMoveTo, layoutSides, whWait
 - **platform.js**: MONTH0, adminAuthView, adminExport, adminExportFiles, adminExportJsonFiles, adminMfaView, annForm, annState, approveForm, bindCopy, bindOwnerPw, bindPurge, bindQuick, cannedList, capBind, capNote, contractForm, contractsCard, countBy, countCard, credsBox, dayAgo, daysLeft, deletionsLog, exportsLog, gmailTo, localPhone, mailBtns, modChecks, money0, notAdminView, opwCard, pStorage, pTempPw, pbars, pcEnding, pcEndingNote, pcFields, pcSave, pcan, pct, phoneBtns, pickMods, pkpi, planForm, platPayForm, platformView, printReceipt, purgeCard, quickAct, quickBtns, siteDefaults, srvErrBox, subEnd, subForm, subState, tempPw, ticketForm, trUsageCard, waTo
 - **platpure.js**: PP

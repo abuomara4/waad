@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="0702c4d90d04">
+<meta name="waad-build" content="4861cee12082">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-BGQhhxixNXU69LsZRSCepFT1Yv0sYyHyeOtdTm7eBZo=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-vVBDSESblYX6aY/e/QqI3o6gEOXdsXve0UYK4fBgNNA=' 'sha256-wwHXW45wQz6adcOS0Lq5IRRJZvQBzV6GyzfcnMWu2Y4=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1YYRXZnGteHOhZEUQkioqNQxdKs8uyq9BJt4DL3qMmA=' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-BGQhhxixNXU69LsZRSCepFT1Yv0sYyHyeOtdTm7eBZo=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-vVBDSESblYX6aY/e/QqI3o6gEOXdsXve0UYK4fBgNNA=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131b29">
 <meta name="color-scheme" content="dark light">
@@ -35483,6 +35483,8 @@ function f3ApprFocus(q) {
     if (b) { clearInterval(t); b.scrollIntoView({ block: 'center' }); b.focus(); b.style.outline = '3px solid var(--pri,#1f3b57)'; b.style.outlineOffset = '2px'; } else if (++n > 30) clearInterval(t); }, 150);
 }
 
+/* admin site only: jobs on time, the announced service figures and the DPA annex (0339). It lives apart from platf3.js because
+   app/build.py puts only the listed files into the admin site: these cards were in the system's build, where nobody opens them. */
 /* ---------- admin site: jobs on time, service figures, the DPA annex ---------- */
 async function f3JobsCard(box) {
   const s = await db.rpc('platform_jobs_state');

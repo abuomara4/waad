@@ -3181,6 +3181,7 @@ with sync_playwright() as pw:
     o.reload(); o.wait_for_selector('#nav'); ok(o.locator('#nav a[href="#/sales"], #nav a[href="#/quotes"]').count() == 1, 'reopened module is back with its data')
     pp.wait_for_selector('#pcadd'); pp.click('#pcadd'); pp.wait_for_selector('#dlg input[name=contract_no]'); pp.fill('#dlg input[name=contract_no]', 'W-E2E-1'); pp.fill('#dlg input[name=months]', '12'); modal_ok(pp)
     pp.wait_for_selector('#pcbox >> text=W-E2E-1'); ok(sql("select count(*) from platform_contracts where contract_no = 'W-E2E-1'") == '1', 'paper contracts (0300): the team records a company\'s paper contract from its page')
+    pp.wait_for_selector('#f3dpa #f3dt'); ok(pp.locator('#f3dpa').count() == 1 and pp.locator('#f3dpa #f3dp').count() == 1, 'admin site: the contract card has the data-processing annex, its print and its signed mark')
     go(o, '#/settings'); o.reload(); o.wait_for_selector('#nav'); o.wait_for_selector('#mycontract >> text=W-E2E-1'); ok(True, 'paper contracts (0300): the owner sees his contract number in settings, read-only')
     # a company that ended 61 days ago waits for the admin's decision; deleting needs its exact name
     sqlx("insert into companies(name) values ('منشأة غادرت')")
@@ -3394,6 +3395,11 @@ with sync_playwright() as pw:
     pp.click('#lfcs'); pp.wait_for_timeout(1200)
     ok(sql("select (verified_at is not null)::text from law_firm_applications where license_no = '41/8888'") == 'true', 'law firms (0243): the team records each check; all done = verified')
     go(pp, '#/system'); pp.wait_for_selector('#ppage .pbars'); ok('حسب المدينة' in pp.inner_text('#ppage') and 'الرياض' in pp.inner_text('#ppage'), 'system numbers: companies by city, size, activity and source')
+    # 0339's admin cards were missing from the admin build until 2026-12-25: they must open there, and the GitHub key is saved, never shown
+    pp.wait_for_selector('#f3jobs input[name=repo]'); pp.fill('#f3jobs input[name=repo]', 'owner/repo'); pp.fill('#f3jobs input[name=tok]', 'e2e-not-a-real-key-000000'); pp.check('#f3jobs input[name=on]'); pp.click('#f3js'); pp.wait_for_selector('#f3jd')
+    ok(sql("select k.on_::text || k.repo || (select count(*) from job_kick_secret) from job_kick k") == 'trueowner/repo1' and pp.input_value('#f3jobs input[name=tok]') == '' and 'e2e-not-a-real-key' not in pp.content(), 'admin site: «توقيت المهام المجدولة» saves the repository and the key, and never shows the key again')
+    pp.click('#f3jd'); pp.wait_for_selector('#dlg[open]'); modal_ok(pp); pp.wait_for_timeout(1000); ok(sql("select count(*) from job_kick_secret") == '0', 'admin site: the stored key can be removed')
+    go(pp, '#/status'); pp.wait_for_selector('#f3sla input[name=uptime]'); ok(True, 'admin site: the announced service figures card opens on the status page')
     go(pp, '#/billing'); pp.wait_for_selector('#ppage .pbars'); ok('299' in pp.inner_text('#ppage'), 'revenue page counts the payment')
     ok(sql("select r.name from companies c join companies r on r.id = c.referred_by where c.name = 'منشأة تنتظر القبول' and c.ref_rewarded_at is not null") == 'شركة وعد التجريبية'
        and sql("select (coalesce(sub_ends, trial_ends) - '%s'::date)::text from company_subscriptions s join companies c on c.id = s.company_id where c.name = 'شركة وعد التجريبية'" % trial0) == '30',

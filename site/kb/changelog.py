@@ -2,6 +2,10 @@
 Add a new block at the top with each release. (date ar, date en, [(item ar, item en)])"""
 
 RELEASES = [
+ ('25 ديسمبر 2026', '25 December 2026', [
+  ('إصلاح في لوحة إدارة وعد: ظهرت بطاقات توقيت المهام المجدولة وأرقام الخدمة وملحق معالجة البيانات التي لم تكن تُعرض',
+   'A fix in the Waad admin site: the cards for scheduled-job timing, service figures and the data-processing annex, which did not appear, are shown'),
+ ]),
  ('24 ديسمبر 2026', '24 December 2026', [
   ('أجور المهن ونسبها في قرارات التوطين جاهزة (0349): 34 قرارا من أدلة وزارة الموارد البشرية بروابطها وتواريخها، وتنبيه بالقرارات القادمة التي تمس مسميات منشأتك، وحاسبة الحجز على الراتب للديون، وحاسبة نطاقات بمراحل 2027 و2028، وصفحة «أخبار الأنظمة» في الموقع بمصادرها الرسمية',
    'Profession wages and percentages under the localization decisions come ready (0349): 34 decisions from the Ministry of Human Resources guides with links and dates, a notice of coming decisions that touch your job titles, a calculator for salary attachment for debts, and the Nitaqat calculator with its 2027 and 2028 phases, and a «Regulation news» page on the website with official sources'),
