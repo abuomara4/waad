@@ -555,7 +555,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **okr.js**: devImport, devParse, okrPct, okrPeriodName, okrPeriods
 - **onboarding.js**: welcomeSetup
 - **ops.js**: qcActs
-- **ops57.js**: o57Chk, o57Err, o57Head, o57Kpi, o57No, o57Pct, o57Shape, o57Tabs, o57Trend
+- **ops57.js**: o57Chk, o57Err, o57Head, o57Kpi, o57No, o57Pct, o57Shape, o57Tabs, o57Tbl, o57Trend
 - **ops57pure.js**: OP57
 - **ops57w.js**: cartLabels, labelRow, ops57Notifs, pluClean, sancCan, scaleHit, scaleLoad, webCan
 - **org.js**: orgInitials
