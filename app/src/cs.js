@@ -347,7 +347,7 @@ VIEWS['#/rma'] = async (page, arg, q) => {
     const [parts, sups] = await Promise.all([db.get('cs_rma_parts', { rma_id: 'eq.' + r.id, order: 'at' }).catch(() => []), db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.supplier', select: 'id,name', order: 'name' }).catch(() => [])]);
     const stockItems = items.filter(i => i.type === 'stock'), live = ['received', 'in_repair'].includes(r.status);
     const d = modal(r.no, `<p class="small muted"><span class="badge ${RMA_S[r.status][1]}">${esc(tr(RMA_S[r.status][0]))}</span> · ${esc(tr(RMA_K[r.kind]))} · <span data-nt>${esc((b.pm[r.party_id] || {}).name || '')}</span> · <span data-nt>${esc((im[r.item_id] || {}).name || '')}</span>
-        ${r.ticket_id ? ` · <a href="#/tickets/${r.ticket_id}">${esc(tr('التذكرة'))}</a>` : ''}</p>${r.fault ? `<p data-nt>${esc(r.fault)}</p>` : ''}${r.resolution ? `<div class="note ok" data-nt>${esc(r.resolution)}</div>` : ''}
+        ${r.ticket_id ? ` · <a href="#/tickets/${r.ticket_id}">${esc(tr('التذكرة'))}</a>` : ''}</p>${r.fault ? `<p data-nt>${esc(r.fault)}</p>` : ''}${r.resolution ? `<div class="note ok" data-nt>${esc(r.resolution)}</div>` : ''}<div id="rmcp"></div>
       <div class="row" style="gap:6px;flex-wrap:wrap">${(RMA_NEXT[r.status] || []).map(s => `<button type="button" class="btn sm" data-mv="${s}">→ ${esc(tr(RMA_S[s][0]))}</button>`).join('')}
         ${live && !r.replacement_ref ? `<button type="button" class="btn sm" id="rmrep">${esc(tr('صرف وحدة بديلة'))}</button>` : ''}${b.me.admin && !r.invoice_id && (r.labor_charge > 0 || parts.some(p => p.billable)) ? `<button type="button" class="btn sm" id="rminv">${esc(tr('فاتورة الإصلاح'))}</button>` : ''}
         ${r.invoice_id ? `<a class="btn sm" href="#/sales/${r.invoice_id}">${esc(tr('فاتورة الإصلاح'))}</a>` : ''}</div>
@@ -362,6 +362,7 @@ VIEWS['#/rma'] = async (page, arg, q) => {
         ${field('الحالة', `<select name="status">${Object.entries(RMA_VC).map(([k, x]) => opt(k, tr(x), r.vendor_claim)).join('')}</select>`)}${field('مرجع المورد', inp('ref', r.vendor_ref || '', 'maxlength="100"'))}${field('المبلغ', inp('amount', r.vendor_amount == null ? '' : r.vendor_amount, 'type="number" min="0" step="0.01"'))}
         ${field('ملاحظة', inp('note', r.vendor_note || '', 'maxlength="1000"'), 'wide')}</div><button type="button" class="btn sm" id="rvsv">${esc(tr('حفظ المطالبة'))}</button>
       <p class="small muted">${esc(tr('إشعار المورد الدائن يُسجَّل في المشتريات.'))}</p>`, { wide: true, ok: 'إغلاق' });
+    if (typeof cpRmaBox === 'function') cpRmaBox(d, r, b.pm[r.party_id], async () => { const [x] = await db.get('cs_rma', { id: 'eq.' + r.id }); view(x); }).catch(() => {});   // 0360
     const re = async fn => { try { await fn(); toast(tr('تم الحفظ')); const [x] = await db.get('cs_rma', { id: 'eq.' + r.id }); view(x); } catch (e) { toast(e.message); } };
     $$('[data-mv]', d).forEach(x => x.onclick = () => { const s = x.dataset.mv;
       if (['repaired', 'rejected'].includes(s)) modal(tr(RMA_S[s][0]), field('النتيجة', '<textarea name="n" rows="2" required></textarea>'), { onOk: async f => { await db.rpc('cs_rma_move', { p_rma: r.id, p_status: s, p_note: f.n }); const [y] = await db.get('cs_rma', { id: 'eq.' + r.id }); setTimeout(() => view(y), 50); } });

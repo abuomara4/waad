@@ -1,0 +1,27 @@
+// node app/tests/consumer60_test.js — 0360 periods of the two laws (must say 0 failed)
+const C = require('../src/consumer60pure.js'), fs = require('fs'), path = require('path');
+let pass = 0, fail = 0;
+const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
+const sql = fs.readFileSync(path.join(__dirname, '../../supabase/migrations/0360_consumer_commercial.sql'), 'utf8');
+ok(sql.includes(`cpl_from() returns date language sql immutable set search_path = public as $$ select date '${C.CPL}'`) && sql.includes(`ctl_from() returns date language sql immutable set search_path = public as $$ select date '${C.CTL}'`), 'the app and the database hold the same two dates');
+ok(C.add('2026-11-27', 180) === '2027-05-26' && C.add('2026-11-27', 181) === C.CPL && C.add('2026-11-13', 181) === C.CTL, 'the day after 180 days from publication');
+ok(!C.on('cpl', '2027-05-26') && C.on('cpl', '2027-05-27') && !C.on('ctl', '2027-05-12') && C.on('ctl', '2027-05-13') && !C.on('cpl', null), 'the day before, the day itself');
+ok(C.on('cpl', '2027-01-10', '2027-01-10') && !C.on('cpl', '2027-01-09', '2027-01-10') && C.from('cpl', '2030-01-01') === C.CPL, 'an early start counts from its day and never delays the law');
+ok(C.riyadh('2027-05-26T20:59:59Z') === '2027-05-26' && C.riyadh('2027-05-26T21:00:00Z') === '2027-05-27', 'midnight in Riyadh is 21:00 UTC');
+ok(C.buyer({}) === 'consumer' && C.buyer({ vat_no: '300000000000003' }) === 'business' && C.buyer({ vat_no: '300000000000003', buyer_type: 'consumer' }) === 'consumer' && C.buyer(null) === 'consumer' && C.buyer({ buyer_type: 'business' }) === 'business', 'consumer or trader');
+ok(C.warrantyEnd('2027-06-01') === '2029-06-01' && C.warrantyEnd('2027-06-01', true) === '2028-06-01' && C.warrantyEnd('2027-06-01', false, true) === '2028-06-01' && C.warrantyEnd('2028-02-29') === '2030-02-28' && C.warrantyEnd('2027-12-31') === '2029-12-31', 'warranty: two years, one year, 29 February, year end');
+ok(C.rescindEnd('goods', '2027-06-01', '2027-06-03') === '2027-06-10' && C.rescindEnd('service', '2027-12-28') === '2028-01-04' && C.rescindEnd('goods', '2027-06-01', null) === null, 'rescission: 7 days from receipt or from the contract, over a year end');
+const r = { status: 'open', goods_due: '2027-06-08', refund_due: '2027-06-15' };
+ok(C.rsc(r, '2027-06-08').s === 'goods' && C.rsc(r, '2027-06-09').s === 'goods_late' && C.rsc({ ...r, goods_back_on: '2027-06-05' }, '2027-06-09').s === 'ok', 'goods back: day 7 and day 8');
+ok(C.rsc({ ...r, goods_proof_on: '2027-06-05' }, '2027-06-15').s === 'soon' && C.rsc({ ...r, goods_proof_on: '2027-06-05' }, '2027-06-16').s === 'late' && C.rsc(r, '2027-06-30').s === 'goods_late' && C.rsc({ ...r, status: 'refunded' }, '2028-01-01').s === 'refunded' && C.rsc({ status: 'open' }, '2027-01-01').s === 'nodate', 'refund: day 14 and day 15; held only until the goods or the proof');
+ok(C.deliverBy('2027-06-01') === '2027-06-16' && C.deliverBy('2027-06-01', '2027-07-01') === '2027-07-01' && C.deliverBy('2027-12-20') === '2028-01-04', 'delivery: 15 days, or what was agreed');
+ok(!C.recall('2027-06-01', null, '2027-06-08').late && C.recall('2027-06-01', null, '2027-06-09').late && !C.recall('2027-06-01', '2027-06-08', '2028-01-01').late && C.recall('2027-06-01', '2027-06-09', '2028-01-01').late, 'recall: day 7 and day 8');
+const t = C.trade('short', '2027-06-01');
+ok(t.notify === '2027-06-16' && t.suit === '2027-08-30' && C.days('2027-06-01', t.suit) === 90 && C.trade('excess', '2027-06-01').suit === '2027-07-31' && C.trade('hidden', '2027-12-31').suit === '2028-12-31' && C.trade('hidden', '2027-12-31').notify === null, 'traders: 15, 90, 60 days and one year');
+ok(C.trade('defect', '2027-06-01', { notice_days: 3, suit_days: 30 }).notify === '2027-06-04' && C.trade('defect', '2027-06-01', { waived: true }).suit === null, 'traders: agreed otherwise');
+const c = { status: 'open', notify_by: t.notify, suit_by: t.suit };
+ok(C.claim(c, '2027-06-16').s === 'notify' && C.claim(c, '2027-06-17').s === 'missed' && C.claim({ ...c, notified_on: '2027-06-16' }, '2027-08-30').s === 'suit' && C.claim({ ...c, notified_on: '2027-06-16' }, '2027-08-31').s === 'expired' && C.claim({ ...c, notified_on: '2027-06-17' }, '2027-06-20').s === 'told_late' && C.claim({ status: 'settled' }, '2027-06-20').s === 'settled', 'traders: day 15 and 16, day 90 and 91');
+ok(C.chequeBy('2027-05-12') === null && C.chequeBy('2027-05-13') === '2027-11-09' && C.days('2027-05-13', '2027-11-09') === 180, 'cheque: 180 days, only from the law\'s day');
+ok(C.exempt('custom', true) && C.exempt('custom', false) && !C.exempt('health', true) && C.exempt('health', false) && !C.exempt('done_service', false) && !C.exempt(null, true), 'each law has its own exceptions');
+ok(C.EX_CPL.concat(C.EX_ECL).every(k => sql.includes(`'${k}'`)), 'the reasons are the database\'s');
+console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

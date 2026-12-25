@@ -53,7 +53,7 @@ VIEWS['#/parties'] = async (page, kind) => {
     const saudi = !p || !p.country || p.country === 'SA';
     const d = modal(p ? 'تعديل ' + T[1] : 'إضافة ' + T[1], `<div class="fg">${field('الاسم', inp('name', p && p.name, 'required'), 'wide')}${enF('name_en', p && p.name_en, undefined, 'wide')}
       ${field('الموقع', `<select name="loc" id="ploc">${opt('SA', 'داخل المملكة', saudi ? 'SA' : 'X')}${opt('X', 'خارج المملكة', saudi ? 'SA' : 'X')}</select>`)}<div id="pcw" ${saudi ? 'hidden' : ''}>${field('رمز الدولة', inp('country', saudi ? '' : p.country, 'dir="ltr" maxlength="2" placeholder="AE" style="text-transform:uppercase"'))}</div>
-      ${field('الرقم الضريبي', inp('vat_no', p && p.vat_no, 'dir="ltr" inputmode="numeric" maxlength="15"'))}${field('السجل التجاري', inp('cr_no', p && p.cr_no, 'dir="ltr" inputmode="numeric" maxlength="10"'))}
+      ${field('الرقم الضريبي', inp('vat_no', p && p.vat_no, 'dir="ltr" inputmode="numeric" maxlength="15"'))}${field('السجل التجاري', inp('cr_no', p && p.cr_no, 'dir="ltr" inputmode="numeric" maxlength="10"'))}${cust && typeof cpBuyerField === 'function' ? cpBuyerField(p) : ''}
       <h3 class="wide" style="margin:8px 0 0">${esc(tr('التواصل'))}</h3>${field('الشخص المسؤول', inp('contact_name', p && p.contact_name))}${field('الهاتف', inp('phone', p && p.phone, 'dir="ltr" placeholder="05XXXXXXXX"'))}${field('البريد الإلكتروني', inp('email', p && p.email, 'type="email" dir="ltr"'))}
       <h3 class="wide" style="margin:8px 0 0">${esc(tr('العنوان الوطني'))}</h3><p class="wide muted small" style="margin:0">${esc(tr(cust ? 'مطلوب في الفاتورة الضريبية للعميل المسجل في ضريبة القيمة المضافة.' : 'يظهر في أوامر الشراء.'))}</p>${addrFields(p, saudi)}
       <h3 class="wide" style="margin:8px 0 0">${esc(tr('الدفع'))}</h3>${field('مدة السداد (يوم)', inp('terms_days', p && p.terms_days, 'type="number" min="0" max="365" step="1"'))}
@@ -72,6 +72,7 @@ VIEWS['#/parties'] = async (page, kind) => {
           iban: blank(f.iban), note: blank(f.note), terms_days: f.terms_days === '' ? null : +f.terms_days };
         SA_ADDR.forEach(([k]) => row[k] = blank(f[k]));
         if (cust) row.credit_limit = f.credit_limit === '' ? null : +f.credit_limit;
+        if (cust && 'buyer_type' in f) row.buyer_type = blank(f.buyer_type);   // 0360: consumer or trader
         if (cust && 'price_list_id' in f) row.price_list_id = blank(f.price_list_id);
         if (sis.length) row.group_company_id = f.group_company_id || null;
         if (cust) row.sales_rep_id = f.sales_rep_id || null;
@@ -356,6 +357,7 @@ function docDraft(page, key, lines, again, h) {
 async function docView(page, key, id) {
   const D = DOCS[key];
   if (key === 'sales' && typeof salesSet === 'function') await salesSet().catch(() => null);   // 0310: price decimals and the print template
+  if (key === 'sales' && typeof cpLoad === 'function') await cpLoad().catch(() => null);   // 0360: the statutory warranty text
   const [[doc], lines, items, acc] = await Promise.all([db.get(D.table, { id: 'eq.' + id }), db.get(D.lines, { [D.fk]: 'eq.' + id, order: 'id' }), db.get('items', Object.assign(C(), { select: 'id,code,name,name_en' })), accounts()]);
   if (!doc) throw new Error('الفاتورة غير موجودة');
   const [[party], pays, cns] = await Promise.all([db.get('parties', { id: 'eq.' + doc.party_id }), db.get('payments', { [D.payKey + '_id']: 'eq.' + id, order: 'date' }), db.get('credit_notes', { doc_id: 'eq.' + id, order: 'date' })]);
@@ -386,6 +388,7 @@ async function docView(page, key, id) {
   if (cnReqs.length) $('#dcard', page).insertAdjacentHTML('afterend', `<div class="card" style="margin-top:12px"><h2>${esc(tr('طلبات المرتجع'))}</h2>${tbl([{ t: 'الرقم', h: r => `<a href="#/docappr?t=${r.maker === S.session.user.id ? 'mine' : 'log'}" class="num">${esc(r.no)}</a>` }, { t: 'التاريخ', h: r => `<span class="num">${esc(String(r.created_at).slice(0, 10))}</span>` },
     { t: 'طلبه', h: r => esc(r.maker_name || '') }, { t: 'المبلغ', r: 1, h: r => money(r.amount) }, { t: 'الحالة', h: r => typeof apBadge === 'function' ? apBadge(r) : esc(r.status) }], cnReqs, {})}
     <p class="muted small">${esc(tr('بعد اعتماد الطلب يصدر الإشعار الدائن من «اعتماد المستندات المالية» ← «طلباتي».'))}</p></div>`);
+  if (key === 'sales' && doc.status === 'posted' && !doc.is_opening && !isDn && can('sales') && CP6.buyer(party) === 'consumer') $('#dcard', page).insertAdjacentHTML('beforeend', `<p class="small"><a href="#/consumer?t=rsc&inv=${id}">${esc(tr('تسجيل فسخ العميل للعقد'))}</a></p>`);   // 0360
   notesBox(page, key === 'sales' ? 'sales' : 'purchase', id);
   if ($('#dsend', page)) $('#dsend', page).onclick = () => sendDocDialog({ title: tr(isDn ? 'إشعار مدين' : 'فاتورة'), no: doc.no, party, total: n0(doc.total), rem, due: doc.due_date, printBtn: $('#dprint', page) });
   if ($('#whtp', page)) $('#whtp', page).onclick = () => whtDialog(doc, party || {}, r2(rem), acc);

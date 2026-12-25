@@ -257,6 +257,7 @@ async function posHistory() {
 // the small receipt (80 mm): a simplified tax invoice with the QR; when linked to Fatoora, it waits a few seconds for the signed QR
 async function posReceipt(id, lines, pay) {
   const [doc] = await db.get('sales_invoices', { id: 'eq.' + id }), c = S.company || {}; let held = null;   // 0306: not cleared yet = a draft slip
+  if (typeof cpLoad === 'function') await Promise.all([cpLoad().catch(() => null), salesSet().catch(() => null)]); const ct = cpContact(), wn = cpWarrantyNote(null, doc.date);   // 0360: the seller's contact on the receipt
   if (S.zatcaOn) { await fnCall('zatca', { action: 'process', company: S.cid }).catch(() => null);
     const [z] = await db.get('zatca_docs', { doc_id: 'eq.' + id, select: 'qr,inv_type,status,last_error' }).catch(() => []); if (z && z.qr) doc._zqr = z.qr; if (zatcaHeld(z)) held = z; }
   const ln = (t, v, b) => `<div style="display:flex;justify-content:space-between${b ? ';font-weight:700;font-size:12pt' : ''}"><span>${t}</span><span class="num">${v}</span></div>`;
@@ -264,13 +265,13 @@ async function posReceipt(id, lines, pay) {
   const how = parts.length === 1 && rest <= 0 ? parts[0][1] : !parts.length ? 'آجل Credit' : '';
   const w = document.createElement('div'); w.className = 'rcpt'; w.setAttribute('data-nt', ''); w.dir = 'rtl';
   w.innerHTML = `<div style="text-align:center">${c.logo ? `<img src="${esc(c.logo)}" alt="" style="max-height:18mm;max-width:50mm">` : ''}<div style="font-weight:700;font-size:12pt">${esc(c.name || '')}</div>
-      ${c.vat_no ? `<div>الرقم الضريبي VAT <span class="num">${esc(c.vat_no)}</span></div>` : ''}<div style="font-weight:700;margin-top:2mm">${c.vat_no ? 'فاتورة ضريبية مبسطة<br>Simplified Tax Invoice' : 'فاتورة<br>Invoice'}</div>
-      <div>${esc(doc.no)} · <span class="num">${esc(String(doc.created_at || '').slice(0, 16).replace('T', ' '))}</span></div></div>
+      ${c.vat_no ? `<div>الرقم الضريبي VAT <span class="num">${esc(c.vat_no)}</span></div>` : ''}${addrLine(c) || c.address ? `<div style="font-size:8.5pt">${esc(addrLine(c) || c.address)}</div>` : ''}${ct.phone ? `<div>هاتف Tel. <bdi dir="ltr" class="num">${esc(ct.phone)}</bdi></div>` : ''}${ct.email ? `<div dir="ltr" style="font-size:8.5pt;overflow-wrap:anywhere">${esc(ct.email)}</div>` : ''}<div style="font-weight:700;margin-top:2mm">${c.vat_no ? 'فاتورة ضريبية مبسطة<br>Simplified Tax Invoice' : 'فاتورة<br>Invoice'}</div>
+      <div>${esc(doc.no)} · <span class="num">${esc(doc.created_at ? new Date(doc.created_at).toLocaleString('sv-SE', { timeZone: 'Asia/Riyadh' }).slice(0, 16) : '')}</span></div></div>
     <table style="width:100%;border-collapse:collapse;margin-top:2mm">${lines.map(l => `<tr><td>${esc(l.it.name)}<br><span class="num">${+l.qty} × ${money(l.price)}</span>${n0(l.disc) ? ` <span class="num">(−${n0(l.disc)}%)</span>` : ''}</td><td class="num" style="text-align:end;vertical-align:bottom">${money(r2(l.qty * l.price))}</td></tr>`).join('')}</table>
     <div style="border-top:1px dashed #000;margin-top:2mm;padding-top:2mm">
       ${pay.disc ? ln('الخصم Discount', money(pay.disc)) : ''}${ln('الإجمالي قبل الضريبة', money(doc.subtotal))}${ln('ضريبة القيمة المضافة', money(doc.vat))}${ln('الإجمالي Total', money(doc.total), 1)}
-      ${how ? `<div>${how}</div>` : parts.map(x => ln(x[1], money(x[0]))).join('') + (rest > 0 ? ln('آجل Credit', money(rest)) : '')}
+      ${how ? `<div>${how}</div>` : parts.map(x => ln(x[1], money(x[0]))).join('') + (rest > 0 ? ln('آجل Credit', money(rest)) : '')}${ln('المدفوع Paid', money(r2(n0(doc.total) - Math.max(0, rest))))}
       ${pay.got && pay.got >= doc.total ? ln('المستلم Received', money(pay.got)) + ln('الباقي Change', money(r2(pay.got - doc.total))) : ''}</div>
-    <div style="text-align:center;margin-top:3mm">${held ? '<b>مسودة غير معتمدة من زاتكا<br>DRAFT, not cleared by ZATCA</b>' : zatcaQr(doc, 150)}</div><div style="text-align:center">شكرا لزيارتكم · Thank you</div>`;
+    <div style="text-align:center;margin-top:3mm">${held ? '<b>مسودة غير معتمدة من زاتكا<br>DRAFT, not cleared by ZATCA</b>' : zatcaQr(doc, 150)}</div>${wn ? `<div style="font-size:8.5pt;margin-top:2mm;white-space:pre-wrap">${esc(wn)}</div>` : ''}<div style="text-align:center">شكرا لزيارتكم · Thank you</div>`;
   printWith(w, '@page{size:80mm auto;margin:4mm}.rcpt{font-family:WaadSAR,"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;font-size:9.5pt;color:#000;width:72mm}');
 }
