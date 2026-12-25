@@ -220,7 +220,7 @@ async function dbAll(first, page) {
 }
 // 0358: someone from whom the owner hid IDs, IBANs or pay (S.fp = {id: 'mask' | 'reveal', …}) reads and writes these tables through the
 // masked views; for everybody else S.fp is null and nothing changes. The database refuses the real rows either way
-const FP_TBL = new Set(['employees', 'employee_documents', 'employee_dependents', 'insurance_members', 'candidates', 'penalties', 'requests', 'letters', 'job_changes', 'timesheets', 'expat_recruits', 'org_plans', 'project_status_reports']);
+const FP_TBL = new Set(['employees', 'employee_documents', 'employee_dependents', 'insurance_members', 'candidates', 'penalties', 'requests', 'letters', 'job_changes', 'timesheets', 'expat_recruits', 'org_plans', 'project_status_reports', 'board_packs', 'production_orders']);
 const dbT = t => typeof S !== 'undefined' && S.fp && FP_TBL.has(t) ? t + '_fp' : t;
 const fpHid = (r, k) => !!(r && Array.isArray(r.fp_hidden) && r.fp_hidden.includes(k));
 const FP_DOTS = '••••••';

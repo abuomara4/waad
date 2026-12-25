@@ -100,6 +100,7 @@ VIEWS['#/payslipmail'] = async (page, arg) => {
   if (!arg) { location.hash = '#/payroll'; return; }
   const [d, lines] = await Promise.all([db.rpc('payslip_mail_list', { p_run: arg }), db.get('payroll_lines', { run_id: 'eq.' + arg }).catch(() => [])]);
   const lm = Object.fromEntries(lines.map(l => [l.employee_id, l])), rows = d.rows, co = (S.company || {}).name || '';
+  rows.forEach(r => { if (r.held) r.email = ''; });   // 0358: an address nobody confirmed yet
   const withMail = rows.filter(r => r.email), sent = rows.filter(r => r.sent_at).length;
   const mail = r => { const l = lm[r.emp] || r, tot = hnaGross(l), ded = HNA.r2(tot - +l.net);
     const body = [tr('السلام عليكم') + ' ' + r.name, '', tr('قسيمة راتب') + ' ' + d.month + '/' + d.year, tr('الإجمالي') + ': ' + moneyN(tot),
@@ -112,7 +113,7 @@ VIEWS['#/payslipmail'] = async (page, arg) => {
   page.innerHTML = hnaHead('إرسال القسائم بالبريد', mbOk ? 'تُرسل القسائم من بريد المنشأة نفسه، ومع كل رسالة ملف PDF للقسيمة. تخرج خلال دقائق.' : 'تُفتح رسالة جاهزة لكل موظف في برنامج البريد على جهازك فتخرج من بريد المنشأة نفسها، ومعها ملف PDF للقسيمة إن احتجته.',
       `<a class="btn" href="#/payroll/${esc(arg)}">${esc(tr('رجوع'))}</a>` + hnaBtn('psz', 'تنزيل كل القسائم PDF') + (mbOk ? hnaBtn('psm', 'إرسال الكل من بريد المنشأة', 'pri') : ''))
     + `<div class="grid">${hnaKpi('في المسير', hnaNum(rows.length))}${hnaKpi('لهم بريد', hnaNum(withMail.length), rows.length - withMail.length ? esc(tr('بلا بريد')) + ' ' + hnaNum(rows.length - withMail.length) : '')}${hnaKpi('أُرسلت', hnaNum(sent) + ' / ' + hnaNum(withMail.length))}</div>
-    <div class="card" id="pslt">${tbl([{ t: 'الموظف', h: r => `<span data-nt>${esc(r.name)}</span> <span class="num muted small">${esc(r.no)}</span>` }, { t: 'البريد', h: r => r.email ? `<span dir="ltr">${esc(r.email)}</span>` : `<span class="muted">${esc(tr('لا يوجد'))}</span>` },
+    <div class="card" id="pslt">${tbl([{ t: 'الموظف', h: r => `<span data-nt>${esc(r.name)}</span> <span class="num muted small">${esc(r.no)}</span>` }, { t: 'البريد', h: r => r.held ? `<a class="badge wait" href="#/mailholds">${esc(tr('ينتظر تأكيد البريد'))}</a>` : r.email ? `<span dir="ltr">${esc(r.email)}</span>` : `<span class="muted">${esc(tr('لا يوجد'))}</span>` },
       { t: 'الصافي', r: 1, h: r => money(r.net) }, { t: 'أُرسلت', h: r => stOf(r) },
       { t: '', h: r => (r.email ? `<a class="btn sm${r.sent_at ? '' : ' pri'}" data-ml="${esc(r.emp)}" href="${esc(mail(r))}">${esc(tr('رسالة'))}</a> ` : '') + `<button type="button" class="btn sm" data-pdf="${esc(r.emp)}">PDF</button>` }], rows, { empty: 'لا توجد قسائم' })}</div>
     ${mbOk ? `<p class="muted small">${esc(tr('يُرسل من'))} <span dir="ltr">${esc(mb.email)}</span>. ${esc(tr('البريد من حقل «البريد الشخصي» في ملف الموظف.'))}</p>`

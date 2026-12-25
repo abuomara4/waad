@@ -20,8 +20,8 @@ VIEWS['#/fieldprivacy'] = async page => {
         <li>${esc(tr('يضيف موظفا جديدا ويكتب رقمه وآيبانه وأجره، ثم تُخفى عنه بعد الحفظ. وحفظ النموذج لا يغيّر الرقم المخفي.'))}</li>
         <li>${esc(tr('من أُخفي عنه بيان لا ينشئ دخولا لموظف، ولا يعيد كلمة مروره، ولا يعطي غيره صلاحية ترى أكثر منه: هذه للمالك أو لمن يرى كل البيانات.'))}</li>
         <li>${esc(tr('استثناء شخص بعينه: أعطه إذن «البيانات الحساسة» من تبويب الخصوصية والتصدير.'))}</li>
-        <li>${esc(tr('لا يشمل الإخفاء: القيود المحاسبية والسندات والقوائم المالية ومنها مصروف الرواتب، والسلف والعمولات، والميزانيات والخطط، وصور الهويات والعقود المرفقة، وما كُتب في الملاحظات.'))}</li>
-        <li>${esc(tr('قسائم الرواتب تصل إلى البريد المسجل في ملف الموظف، ومن يعدّل الملف يستطيع تغييره، ويظهر ذلك في سجل التدقيق.'))}</li>
+        <li>${esc(tr('لا يشمل الإخفاء: القيود المحاسبية والسندات والقوائم المالية ومنها مصروف الرواتب، والسلف والعمولات، والميزانيات والخطط، وتكلفة المخزون والمنتجات، وصور الهويات والعقود المرفقة، وما كُتب في الملاحظات.'))}</li>
+        <li>${esc(tr('إذا غيّر بريد الموظف من أُخفيت عنه الأجور، تنتظر قسيمته حتى يؤكد البريد الموظف أو المالك أو من يرى الأجور.'))}</li>
         <li>${esc(tr('يُسجَّل كل إظهار لبيان مخفي. أما من يراه كاملا فلا يُسجَّل كل اطلاع له.'))}</li></ul>
         <div id="fpe"></div>${r.can ? `<div class="row" style="gap:8px"><button class="btn pri" id="fps">${esc(tr('حفظ'))}</button><button type="button" class="btn" id="fpr">${esc(tr('إظهار الكل كما كان'))}</button></div>` : ''}
         ${r.at ? `<p class="muted small" style="margin-bottom:0">${esc(tr('آخر تغيير'))}: ${fdate(r.at)} · ${esc(r.by || '')}</p>` : `<p class="muted small" style="margin-bottom:0">${esc(tr('لم يُخفَ شيء بعد: كل من له الصلاحية يرى كما كان.'))}</p>`}</div></form>`;
@@ -30,6 +30,18 @@ VIEWS['#/fieldprivacy'] = async page => {
     if (mx.pay.hr !== 'full' && mx.pay.finance !== 'full' && mx.pay.payroll !== 'full' && !await confirmBox(tr('لا أحد يجهز الرواتب'), tr('أخفيت الأجور عن الموارد البشرية والمالية ومن يعد المسير، فلا يجهز الرواتب إلا المالك. متابعة؟'), tr('حفظ'))) return;
     try { await busy($('#fps', page), () => send(mx)); } catch (e) { showErr($('#fpe', page), e); } };
   if ($('#fpr', page)) $('#fpr', page).onclick = async () => { if (!await confirmBox(tr('إظهار الكل كما كان'), tr('يعود كل من له الصلاحية يرى الهوية والآيبان والأجور كاملة.'), tr('إظهار الكل'))) return; try { await send({}); } catch (e) { showErr($('#fpe', page), e); } };
+};
+
+/* ---------- an address changed by someone from whom pay is hidden: payslips wait for a yes (mail_holds) ---------- */
+VIEWS['#/mailholds'] = async page => {
+  const r = await db.rpc('mail_holds_list', { p_company: S.cid }), mine = r.filter(x => x.mine), oth = r.filter(x => !x.mine);
+  const btn = x => `<button type="button" class="btn sm pri" data-ok="${esc(x.emp)}">${esc(tr(x.mine ? 'نعم، هذا بريدي' : 'البريد صحيح'))}</button>`;
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('تأكيد بريد قسائم الرواتب'))}</h1><div class="muted">${esc(tr('حين يغيّر بريد الموظف شخص أُخفيت عنه الأجور، لا تُرسل إليه قسيمة ولا تقرير حتى يؤكده الموظف أو المالك أو من يرى الأجور.'))}</div></div></div>
+    ${mine.map(x => `<div class="card"><p style="margin-top:0">${esc(tr('البريد المسجل لك الآن'))}: <b class="num" dir="ltr">${esc(x.email)}</b> · ${fdate(x.at)}</p>${btn(x)}<p class="muted small">${esc(tr('إن لم يكن بريدك فلا تؤكده، وأرسل بريدك الصحيح من «ملفي» ← طلب تعديل بيانات.'))}</p></div>`).join('')}
+    ${oth.length ? `<div class="card" id="mhl">${tbl([{ t: 'الموظف', h: x => `<span data-nt>${esc(x.name || '')}</span> <span class="muted num small">${esc(x.no || '')}</span>` }, { t: 'البريد الجديد', h: x => `<span class="num" dir="ltr">${esc(x.email)}</span>` }, { t: 'السابق', h: x => `<span class="num" dir="ltr">${esc(x.old || '—')}</span>` },
+      { t: 'غيّره', h: x => `<span data-nt>${esc(x.by || '')}</span> <span class="small muted">${fdate(x.at)}</span>` }, { t: '', h: btn }], oth, {})}<p class="muted small">${esc(tr('إن كان البريد خطأ فصححه في ملف الموظف.'))}</p></div>` : ''}
+    ${r.length ? '' : `<div class="empty">${esc(tr('لا يوجد بريد ينتظر التأكيد'))}</div>`}`;
+  $$('[data-ok]', page).forEach(b => b.onclick = async () => { try { await busy(b, () => db.rpc('mail_hold_ok', { p_emp: b.dataset.ok })); toast(tr('تم التأكيد')); route(); if (typeof drawBell === 'function') drawBell(); } catch (e) { toast(e.message); } });
 };
 
 /* ---------- the layout designer ---------- */

@@ -4335,11 +4335,16 @@ with sync_playwright() as pw:
     ok('•' in m58 and sql("select id_no || passport_no || visa_no || note from public.employee_dependents where company_id = '%s'" % c58) == '2093847561P1093847561V1093847561ملاحظة', 'privacy (0358): saving a dependant keeps the passport and visa numbers behind the mask')
     lk58 = h58.evaluate("async e => db.rpc('staff_login_prepare', { p_company: S.cid, p_employee: e, p_role: 'employee' }).then(() => 'opened', x => x.message)", e58); ok('لا تفتح لغيرك' in lk58, 'privacy (0358): HR cannot open a login on the hidden record %s' % lk58[:60])
     go(h58, '#/fieldprivacy'); ok('للمالك ومدير النظام' in h58.inner_text('#page'), 'privacy (0358): HR does not open the setting')
+    # the address payslips go to, written by HR; a salary letter without its checking key
+    h58.evaluate("async e => db.upd('employees', { id: 'eq.' + e }, { email: 'mine@hr358.test' })", e58); ok(sql("select email from public.mail_holds where employee_id = '%s'" % e58) == 'mine@hr358.test', 'mail (0358): an address HR writes waits for a word')
+    lt58 = h58.evaluate("async e => (await db.rpc('issue_letter', { p_emp: e, p_kind: 'salary', p_lang: 'ar', p_salary: true }))", e58); go(h58, '#/letter/' + lt58['id']); h58.wait_for_selector('.a4'); ok(lt58['verify_token'] is None and '7,311' not in h58.inner_text('#page') and 'مخفية عنك' in h58.inner_text('#page'), 'privacy (0358): HR prints a salary letter without figures or key, and is told who can')
     h58.set_viewport_size({'width': 360, 'height': 780}); bad58 = []
     for r58 in ['#/employees', '#/docs/' + e58]:
         go(h58, r58); h58.wait_for_timeout(700); w58 = h58.evaluate('document.documentElement.scrollWidth')
         if w58 > 361: bad58.append((r58, w58))
     ok(not bad58, 'privacy (0358): fits a phone %s' % bad58); ok(not h58.errors, 'privacy (0358): no page errors for HR ' + '; '.join(h58.errors)[:400]); h58.context.close()
+    go(o58, '#/home'); o58.evaluate('drawBell()'); o58.wait_for_timeout(1500); go(o58, '#/mailholds'); o58.wait_for_selector('#mhl [data-ok]'); ok('mine@hr358.test' in o58.inner_text('#mhl') and 'بريد موظفين غيّره' in o58.evaluate("(async () => { const out = []; await platNotifs((t) => out.push(t), p => p.catch(() => null)); return out.join('|'); })()"), 'mail (0358): the owner is told and sees the address'); shot58(o58, 'mailholds_1280')
+    o58.click('#mhl [data-ok]'); o58.wait_for_function("document.querySelector('#page').textContent.includes('لا يوجد بريد')"); ok(sql("select count(*) from public.mail_holds where company_id = '%s'" % c58) == '0', 'mail (0358): the owner confirms it')
     # --- the owner still runs everything
     go(o58, '#/payroll'); o58.wait_for_timeout(500); ok('تحتاج بيانات مخفية عنك' not in o58.inner_text('#page') and o58.evaluate('S.fp') is None, 'privacy (0358): the owner is not affected')
     # --- the invoice layout
@@ -4376,7 +4381,7 @@ with sync_playwright() as pw:
     # reset, phone width, English screen
     go(o58, '#/doclayout/letter'); o58.wait_for_selector('#dlrs'); o58.click('#dlrs'); o58.wait_for_selector('#dlg[open] #mok'); o58.click('#mok'); o58.wait_for_timeout(700); ok(sql("select doc_layouts ? 'letter' from public.companies where id = '%s'" % c58) in ('f', 'false', False), 'layout (0358): back to the standard letter')
     o58.set_viewport_size({'width': 360, 'height': 780}); bad58 = []
-    for r58 in ['#/doclayout', '#/doclayout/letter', '#/fieldprivacy']:
+    for r58 in ['#/doclayout', '#/doclayout/letter', '#/fieldprivacy', '#/mailholds']:
         go(o58, r58); o58.wait_for_timeout(1200); w58 = o58.evaluate('document.documentElement.scrollWidth'); shot58(o58, 'm_' + re.sub(r'\W+', '_', r58))
         if w58 > 361: bad58.append((r58, w58))
     ok(not bad58, 'layout (0358): the designer and the setting fit a phone %s' % bad58); o58.set_viewport_size({'width': 1280, 'height': 900})

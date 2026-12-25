@@ -276,6 +276,7 @@ VIEWS['#/letter'] = async (page, id) => {
         <div class="muted">${esc(((l.data || {}).employee || {}).full_name || '')} · صدر في ${fdate((l.data || {}).date)}</div></div>
       <div class="row"><label class="row small" style="gap:6px"><input type="checkbox" id="lhd" ${head ? '' : 'checked'}> على ورق المنشأة الرسمي (بدون ترويسة)</label><button class="btn pri" id="lpr">طباعة A4</button>${isHR() && !l.revoked_at && typeof letterRevoke === 'function' ? '<button class="btn danger" id="lrv">سحب الخطاب</button>' : ''}${isHR() && typeof sendDocDialog === 'function' ? `<button class="btn wa" id="lsend">${esc(tr('إرسال'))}</button>` : ''}</div></div>
       ${!(S.company || {}).logo && has('owner', 'admin') ? '<div class="note" style="margin-bottom:12px">لا يوجد شعار للمنشأة. <a href="#/settings">أضف الشعار من الإعدادات</a> ليظهر أعلى الخطاب.</div>' : ''}
+      ${(l.fp_hidden || []).length ? `<div class="note" style="margin-bottom:12px">${esc(tr('في هذا الخطاب بيانات مخفية عنك. النسخة المكتملة ورمز التحقق يطبعها الموظف من «ملفي»، أو من يرى البيانات كاملة.'))}</div>` : ''}
       <div class="a4wrap">${letterHtml(l, { head })}</div>
       <p class="muted small">مقاس الورقة A4 210 × 297 ملم. في نافذة الطباعة اختر الحجم A4 والمقياس 100%.</p>`;
     fitA4();

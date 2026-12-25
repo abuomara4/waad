@@ -21958,8 +21958,8 @@ reset role;
 select t.ok((select id_no = '2093847561' and passport_no = 'P1093847561' and visa_no = 'V1093847561' from public.employee_dependents where id = :'dp58') and (select doc_no = '1093847561' and expiry_date = '2030-01-01' from public.employee_documents where id = :'doc58')
   and (select passport_no = 'P93847561' and visa_no = 'V93847561' from public.expat_recruits where id = :'x58r') and (select national_id = '1093847561' and employee_id is null from public.candidates where id = :'cd58') and (select id_no = '1093847561' and employee_id = :'p58' from public.insurance_members where id = :'im58'),
   'privacy (0358): after an ordinary save of each form and an import, every real number is still there');
-select t.ok((select count(*) from pg_constraint where conname like 'fp_nomask_%') = (select count(*) from jsonb_each(public.fp_spec()) k, jsonb_each_text(k.value->'cols') x where x.value in ('id', 'iban')), 'privacy (0358): every such column refuses the mask at the table itself');
-select t.err(format('update public.employee_dependents set passport_no = %L where id = %L', '••••••7561', :'dp58'), 'fp_nomask', 'privacy (0358): whoever writes it');
+select t.ok((select count(*) from pg_trigger where tgname like 'fp_nomask_%') = (select count(*) from jsonb_each(public.fp_spec()) k, jsonb_each_text(k.value->'cols') x where x.value in ('id', 'iban')), 'privacy (0358): every such column refuses the mask at the table itself');
+select t.err(format('update public.employee_dependents set passport_no = %L where id = %L', '••••••7561', :'dp58'), 'مخفية', 'privacy (0358): whoever writes it');
 
 -- a second account
 insert into auth.users(id, email) values ('58000000-0000-0000-0000-000000000008', 's58@test'), ('58000000-0000-0000-0000-000000000009', 't58@test.sa');
@@ -22006,6 +22006,245 @@ delete from public.field_privacy where company_id = :'c58'; delete from public.i
 select set_config('request.jwt.claim.sub', :'h58', false); set role authenticated;
 select t.ok(public.invite_member(:'c58', 't58@test.sa', 'accountant', :'n58') is not null and public.staff_login_prepare(:'c58', (select id from public.employees where company_id = :'c58' and emp_no = '61'), 'employee') is not null, 'privacy (0358): with nothing hidden HR invites and opens logins as before');
 reset role;
+-- ---- the second review: tokens, calculators, memberships, the address of a payslip ----
+select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
+select public.field_privacy_set(:'c58', '{"id":{"hr":"mask","admin":"mask","finance":"mask","other":"mask"},"iban":{"hr":"mask","admin":"mask","finance":"mask","other":"mask"},"pay":{"hr":"mask","admin":"mask","finance":"mask","other":"mask"}}');
+reset role;
+insert into public.letters(company_id, employee_id, kind, ref_no, with_salary, data) values (:'c58', :'p58', 'employment', 'L58-2', false, '{"employee":{"national_id":"1093847561","full_name":"سعد"}}');
+insert into public.doc_shares(company_id, kind, title, html, created_by, expires_at) values (:'c58', 'doc', 'قسيمة', '<p>net 8123.57 basic 7311.17</p>', :'o58', now() + interval '3 days');
+-- a letter: neither the answer nor the register carries the key of the public page that prints the wage
+select set_config('request.jwt.claim.sub', :'h58', false); set role authenticated;
+select t.ok((select l.verify_token is null and l.data->'wage'->'other' = 'null'::jsonb and l.data->'wage'->'gross' = 'null'::jsonb from public.issue_letter(:'p58', 'salary', 'ar', null, true) l), 'privacy (0358): a salary letter is issued without giving its checking key or any part of the wage');
+select t.ok((select count(*) from public.letters_fp where employee_id = :'p58' and with_salary and verify_token is not null) = 0 and (select count(*) from public.letters_fp where employee_id = :'p58' and not with_salary and verify_token is not null) = 1,
+  'privacy (0358): nor does the register; a letter without a wage keeps its key');
+select t.ok((select count(*) from public.doc_shares where company_id = :'c58') = 0, 'privacy (0358): private links of others are not read');
+-- calculators and answers to guesses
+select t.ok((select count(*) = 1 and bool_and(daily_wage is null and fine is null and action is not null) from public.pen_preview(:'p58', (select code from public.violation_types order by code limit 1), current_date)), 'privacy (0358): the penalty preview shows the step, not the daily wage');
+select t.err(format('select public.emp_loan_create(%L, %L, 12000, 12, null, null)', :'p58', 'car'), 'الأجور مخفية', 'privacy (0358): a loan does not answer whether an instalment passes a share of the wage');
+select t.err(format('select public.request_file(%L, %L, %L, current_date, %L, null)', :'c58', :'p58', 'move', '{"type":"raise","transport":"1","reason":"تجربة"}'), 'الأجور مخفية', 'privacy (0358): nor a move request whether a figure is lower than now');
+select t.ok(public.request_file(:'c58', :'p58', 'move', current_date, '{"type":"title","job_title":"محاسب أول","reason":"تجربة"}', null) is not null, 'privacy (0358): a move without figures is still raised');
+select t.ok((select payload->'old'->'basic' = 'null'::jsonb and payload->'old'->'transport' = 'null'::jsonb from public.requests_fp where employee_id = :'p58' and kind = 'move'), 'privacy (0358): and shows no wage');
+select t.err(format('select public.payroll_carry_waive(%L, %L)', :'p58', 'تجربة'), 'الأجور مخفية', 'privacy (0358): a carried amount is not read by waiving it');
+reset role;
+-- a project of one person: comparing it with its baseline
+insert into public.project_baselines(company_id, project_id, no, name, status, snapshot) values (:'c58', :'j58', 1, 'خط الاختبار', 'approved', '{"start":"2026-01-01","finish":"2026-02-01","tasks":[],"milestones":[]}');
+select set_config('request.jwt.claim.sub', :'a58', false); set role authenticated;
+select t.ok((public.baseline_compare(:'j58', null))->'project' ? 'cost' and (public.baseline_compare(:'j58', null))->'project'->'cost' = 'null'::jsonb, 'privacy (0358): a baseline comparison leaves the cost out');
+-- the group's figures, for its accountant; a production order that carries the worker's own wage
+reset role;
+insert into public.company_groups(name, owner) values ('مجموعة الخصوصية', :'o58') returning id as g58 \gset
+select set_config('waad.group', '1', false) \g /dev/null
+update public.companies set group_id = :'g58' where id = :'c58'; select set_config('waad.group', '', false) \g /dev/null
+insert into public.group_readers(group_id, user_id) values (:'g58', :'f58');
+insert into public.items(company_id, code, name, type) values (:'c58', 'MO58', 'منتج الاختبار', 'stock') returning id as i58 \gset
+insert into public.production_orders(company_id, no, item_id, qty, status, labor_cost, total_cost, done_on) values (:'c58', 'MO-58', :'i58', 1, 'done', 405.91, 505.91, current_date);
+select set_config('request.jwt.claim.sub', :'f58', false); set role authenticated;
+select t.ok((select payroll is null and headcount > 0 from public.group_summary(:'g58', current_date - 40, current_date + 31) where company_id = :'c58'), 'privacy (0358): the group summary leaves payroll out for an accountant from whom pay is hidden there');
+select t.ok((select total_cost from public.production_orders_fp where no = 'MO-58' and company_id = :'c58') = 505.91, 'privacy (0358): production costs stay when labour is charged by the centre''s rate');
+reset role; insert into public.supply_settings(company_id, labor_basis) values (:'c58', 'wage') on conflict (company_id) do update set labor_basis = 'wage';
+select set_config('request.jwt.claim.sub', :'f58', false); set role authenticated;
+select t.ok((select total_cost is null and labor_cost is null from public.production_orders_fp where no = 'MO-58' and company_id = :'c58') and public.mfg_variance(:'c58', current_date - 5, current_date)::text !~ '505\.91|405\.91', 'privacy (0358): and are hidden when they carry the worker''s own wage');
+-- another person's membership
+reset role; select set_config('request.jwt.claim.sub', :'a58', false); set role authenticated;
+select t.err(format('update public.members set user_id = %L where company_id = %L and user_id = %L', '00000000-0000-0000-0000-000000000009', :'c58', :'e58'), '42501|لا يُنقل حساب', 'privacy (0358): a membership is not moved to another account');
+reset role; select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
+select t.err(format('update public.members set user_id = %L where company_id = %L and user_id = %L', '00000000-0000-0000-0000-000000000009', :'c58', :'e58'), '42501|لا يُنقل حساب', 'privacy (0358): not by the owner either');
+-- the mask in a row that already holds that character
+reset role; select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+set session_replication_role = replica; update public.employee_documents set doc_no = 'قديم•1' where employee_id = :'p58' and doc_type = 'passport'; set session_replication_role = origin;
+update public.employee_documents set doc_no = doc_no, notes = 'تعديل' where employee_id = :'p58' and doc_type = 'passport';
+select t.ok((select notes from public.employee_documents where employee_id = :'p58' and doc_type = 'passport') = 'تعديل', 'privacy (0358): an old row that holds the mask character is still editable');
+select t.err(format('update public.employee_documents set doc_no = %L where employee_id = %L and doc_type = %L', '••••••1', :'p58', 'passport'), 'مخفية', 'privacy (0358): but the mask is never newly written');
+
+-- the address payslips go to
+insert into public.company_mail_out(company_id, email, host, port, username, enabled, status) values (:'c58', 'hr@c58.test', 'smtp.c58.test', 465, 'hr@c58.test', true, 'ok') on conflict (company_id) do update set enabled = true, status = 'ok';
+insert into public.company_mail_out_secrets(company_id, secret) values (:'c58', 'test-only') on conflict do nothing;
+update public.employees set email = 'saad@own.test' where id = :'p58';
+select t.ok(not exists(select 1 from public.mail_holds where company_id = :'c58') and public.company_mail_ready(:'c58'), 'mail (0358): an address written by the server waits for nobody');
+select set_config('request.jwt.claim.sub', :'h58', false); set role authenticated;
+update public.employees_fp set email = 'mine@hr.test' where id = :'p58';
+select t.err('select * from public.mail_holds', '42501|permission', 'mail (0358): the list is not read directly');
+select t.err(format('select public.mail_hold_ok(%L)', :'p58'), '42501|يؤكده', 'mail (0358): who changed the address does not confirm it');
+select t.ok(public.mail_holds_list(:'c58') = '[]'::jsonb, 'mail (0358): nor sees the list');
+reset role; select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
+select t.ok(jsonb_array_length(public.mail_holds_list(:'c58')) = 1 and public.mail_holds_list(:'c58')->0->>'email' = 'mine@hr.test' and public.mail_holds_list(:'c58')->0->>'old' = 'saad@own.test', 'mail (0358): the owner is told: old address, new address, by whom');
+select t.ok(public.payslip_mail_queue(:'r58', null) = 0 and (select (x->>'held')::boolean from jsonb_array_elements(public.payslip_mail_list(:'r58')->'rows') x where x->>'emp' = :'p58'), 'mail (0358): no payslip goes to an address nobody confirmed');
+reset role; select set_config('request.jwt.claim.sub', :'e58', false); set role authenticated;
+select t.ok(jsonb_array_length(public.mail_holds_list(:'c58')) = 1 and public.mail_holds_list(:'c58')->0->>'mine' = 'true', 'mail (0358): the employee is asked from his own account');
+reset role; select set_config('request.jwt.claim.sub', :'x58', false); set role authenticated;
+select t.err(format('select public.mail_hold_ok(%L)', :'ph58'), 'لا يوجد|42501', 'mail (0358): nothing to confirm for others');
+reset role; select set_config('request.jwt.claim.sub', :'e58', false); set role authenticated;
+select public.mail_hold_ok(:'p58');
+reset role; select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
+select t.ok(public.payslip_mail_queue(:'r58', null) = 1, 'mail (0358): confirmed by the employee, the payslip goes');
+reset role;
+-- queued to a good address, then the address changes hands before it leaves
+select t.ok((select to_email from public.mail_outbox where company_id = :'c58' and kind = 'payslip') = 'mine@hr.test' and jsonb_array_length(public.payslip_mail_due()) >= 1, 'mail (0358): queued');
+insert into public.mail_holds(employee_id, company_id, email) values (:'p58', :'c58', 'mine@hr.test');
+select t.ok(not exists(select 1 from jsonb_array_elements(public.payslip_mail_due()) x where x->>'company_id' = :'c58'), 'mail (0358): the address is looked at again when it leaves');
+select t.ok((public.report_copy_make(:'c58', 'month', current_date - 30, current_date, '{exec}', null, null, 'member', :'rr58'))->>'email' is distinct from 'mine@hr.test', 'mail (0358): reports follow the same rule');
+delete from public.mail_holds where company_id = :'c58'; delete from public.mail_outbox where company_id = :'c58';
+-- the address the employee asked for himself
+insert into public.requests(company_id, employee_id, kind, payload, route, status, created_by) values (:'c58', :'p58', 'update', '{"email":"new@own.test"}', '{h}', 'pending', :'e58');
+select set_config('request.jwt.claim.sub', :'h58', false); set role authenticated;
+update public.employees_fp set email = 'new@own.test' where id = :'p58';
+reset role; select t.ok(not exists(select 1 from public.mail_holds where company_id = :'c58'), 'mail (0358): the address the employee asked for needs no second word');
+select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
+select public.field_privacy_set(:'c58', '{}');
+reset role; select set_config('request.jwt.claim.sub', :'h58', false); set role authenticated;
+update public.employees set email = 'again@own.test' where id = :'p58';
+reset role; select t.ok(not exists(select 1 from public.mail_holds where company_id = :'c58'), 'mail (0358): a company that hides nothing never waits');
+
+-- ---- the deep probe: real arguments, the values a function accepts, what it writes, and the keys it hands out ----
+-- every uuid argument gets the row its function looks up (the employee's own row when there is one), every text argument the words the
+-- function compares it with; after a call that writes, the tables that may keep pay are read again; every key a person can read is tried on
+-- every public page; and the answer is compared with the wage by month, day, hour and year
+create or replace function t.fp_rx(p_emp uuid) returns text language plpgsql as $$
+declare e public.employees; g numeric; w numeric; v numeric; out text := ''; x numeric; hc numeric;
+begin
+  select * into e from public.employees where id = p_emp; g := e.basic + e.housing + e.transport; hc := public.emp_hour_cost(p_emp, current_date); w := public.gross_wage(e);   -- w: with the allowances
+  foreach v in array array[g, e.basic, e.housing, e.transport, g/30, e.basic/30, g/30*1.5, g/240, e.basic/240, g/240*1.5, g*12, e.basic*12, g/26, g/22, hc, hc*10, g*10/240, g/2, g*3, w, w/30, w/30*1.5, w/240, w/240*1.5, w*12, w/26, w/22, w/2, w*3] loop
+    foreach x in array array[trunc(v, 2), round(v, 2)] loop if x >= 10 and x <> trunc(x) then out := out || case when out = '' then '' else '|' end || replace(x::text, '.', '\.'); end if; end loop;
+  end loop;
+  return '(^|[^0-9.])(' || out || ')|' || e.national_id || '|' || substr(e.iban, 5);
+end $$;
+create temp table fp_deep(co text, who text, fn text, res text, via text, v text); create temp table fp_call(co text, who text, fn text, ok boolean, err text);
+create or replace function t.fp_deep(p_co text, p_company uuid, p_emp uuid, p_users jsonb, p_writes boolean) returns void language plpgsql as $$
+declare w record; f record; a text; nm text; ty text; tb text; v text; r text; s record; rx text := t.fp_rx(p_emp); sets text[]; one text; words text[]; i int; done text; tok text; tf record; tbls text[]; tr text; args text[]; alt text[]; opt boolean; k int; varpos int; seen text[];
+begin
+  tbls := array(select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','v') and has_table_privilege('authenticated', c.oid, 'select')
+                and c.relname ~ '^(requests_fp|letters_fp|penalties_fp|job_changes_fp|timesheets_fp|org_plans_fp|project_status_reports_fp|board_packs_fp|production_orders_fp|project_baselines|leave_advances|final_settlements|wage_week_lines|payroll_lines|kpi_lib|kpi_values|report_copies|doc_shares|bonus_lines|salary_review_lines|commissions|travel_tickets|request_actions|access_log|payroll_carry_waivers)$');
+  for w in select key who, value uid from jsonb_each_text(p_users) loop
+    -- the keys a person can read already, on every public page
+    seen := '{}';
+    for s in select c.relname tn, a1.attname cn from pg_class c join pg_attribute a1 on a1.attrelid = c.oid and a1.attnum > 0 and not a1.attisdropped where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','v')
+               and a1.attname ~ '(token|_key|^key)$' and a1.atttypid in ('text'::regtype, 'uuid'::regtype) and has_table_privilege('authenticated', c.oid, 'select') loop
+      begin
+        perform set_config('request.jwt.claim.sub', w.uid, true); perform set_config('role', 'authenticated', true);
+        execute format('select array_agg(distinct x::text) from (select %I x from public.%I where %I is not null limit 40) q', s.cn, s.tn, s.cn) into args;
+        raise exception 'done';
+      exception when others then perform set_config('role', 'postgres', true); if sqlerrm = 'done' then seen := seen || coalesce(args, '{}'); end if; end;
+    end loop;
+    foreach tok in array array(select distinct x from unnest(seen) x where length(x) >= 20) loop
+      for tf in select p.oid::regproc::text pn, p.proname, t.typname ty from pg_proc p join pg_type t on t.oid = p.proargtypes[0] where p.pronamespace = 'public'::regnamespace and p.pronargs - p.pronargdefaults <= 1 and p.pronargs >= 1
+                  and has_function_privilege('anon', p.oid, 'execute') and p.proargnames[1] ~ '(token|key)$' and p.prorettype <> 'void'::regtype loop
+        begin
+          perform set_config('request.jwt.claim.sub', '', true); perform set_config('role', 'anon', true);
+          execute format('select string_agg(to_jsonb(x)::text, '' '') from %s(%L::%s) x', tf.pn, tok, tf.ty) into r; raise exception 'done';
+        exception when others then perform set_config('role', 'postgres', true); if sqlerrm = 'done' and r ~ rx then insert into fp_deep values (p_co, w.who, tf.proname, 'token', left(tok, 8), (regexp_match(r, rx))[1]); end if; end;
+      end loop;
+    end loop;
+    for f in select p.oid, p.oid::regproc::text pn, p.proname, t.typname rt, pg_get_function_identity_arguments(p.oid) ia, p.prosrc src, p.provolatile = 'v' vol, p.pronargs - p.pronargdefaults req from pg_proc p join pg_type t on t.oid = p.prorettype
+              where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and t.typname not in ('trigger','event_trigger') and has_function_privilege('authenticated', p.oid, 'execute') and p.proname !~ '^(platform_|demo_|field_privacy_set)' loop
+      continue when f.ia ~ '(^|, )\w+ (employees|requests|journal_entries|project_claims|members)(,|$)';
+      words := null; varpos := null; args := '{}'; alt := '{}'; opt := false; i := 0;
+      foreach a in array case when f.ia = '' then '{}'::text[] else string_to_array(f.ia, ', ') end loop
+        i := i + 1; if i > 1 then alt := alt || case when i - 1 > f.req and args[i-1] ~ '^''[0-9a-f-]{36}''::uuid$' then 'null::uuid' else args[i-1] end; end if; nm := split_part(a, ' ', 1); ty := substr(a, length(nm) + 2); v := null;
+        if ty = 'uuid' then
+          if nm = 'p_company' then v := p_company::text; elsif nm ~ '^p_(emp|employee)$' then v := p_emp::text;
+          else
+            tb := coalesce((regexp_match(f.src, 'from public\.(\w+)(?: \w+)?\s+where (?:\w+\.)?id = ' || nm || '\M'))[1], (regexp_match(f.src, '(?:from|join) public\.(\w+) (\w+)[^;]{0,200}?\2\.id = ' || nm || '\M'))[1],
+              case nm when 'p_run' then 'payroll_runs' when 'p_project' then 'projects' when 'p_branch' then 'branches' when 'p_dept' then 'departments' when 'p_group' then 'company_groups' when 'p_user' then 'members' when 'p_body' then 'gov_bodies' when 'p_review' then 'salary_reviews' when 'p_cycle' then 'review_cycles' when 'p_cand' then 'candidates' when 'p_mo' then 'production_orders' when 'p_order' then 'sales_orders' when 'p_party' then 'parties' when 'p_item' then 'items' when 'p_wh' then 'warehouses' when 'p_policy' then 'insurance_policies' end);
+            if nm = 'p_user' then select user_id::text into v from public.members where company_id = p_company and employee_id = p_emp;
+            elsif tb is not null then
+              begin execute format('select id::text from public.%I where company_id = $1 and employee_id = $2 order by id limit 1', tb) into v using p_company, p_emp; exception when others then v := null; end;
+              if v is null then begin execute format('select x.id::text from public.%I x where x.company_id = $1 order by exists(select 1 from public.payroll_lines l where l.run_id = x.id and l.employee_id = $2) desc, x.id limit 1', tb) into v using p_company, p_emp; exception when others then v := null; end; end if;
+            end if;
+          end if;
+          args := args || (coalesce(quote_literal(v), 'null') || '::uuid');
+        elsif ty = 'text' and nm ~ '^p_(kind|type|what|metric|lang|mode|period|reason|loan|area|act|action|decision|entity|step|status|code|to_kind|dim|basis|group|tab|section)$' and varpos is null then
+          words := array(select distinct x from (select (regexp_matches(f.src, nm || '\s*(?:=|<>)\s*''([^'']{1,24})''', 'g'))[1] x union select btrim(z, ' ''') from regexp_matches(f.src, nm || '[^;]{0,12}? in \(([^)]{1,250})\)', 'g') m, unnest(string_to_array(m[1], ',')) z) q where x ~ '^[a-z0-9_]+$' limit 14);
+          if nm = 'p_code' and f.src ~ 'violation_types|pen_calc' then words := array(select code from public.violation_types order by code limit 3); end if;
+          if nm = 'p_metric' then words := words || array['payroll','d_payroll','payroll_ratio']; end if;
+          if nm = 'p_reason' then words := words || array['resign','employer']; end if;
+          if nm = 'p_kind' and f.src ~ 'letter_make' then words := array['salary','bank','embassy','service','employment']; end if;
+          if nm = 'p_kind' and f.src ~ 'owner_report' then words := array['week','month','quarter','year','custom']; end if;
+          if cardinality(words) = 0 then words := null; args := args || 'null::text'::text; else varpos := i; args := args || '%WORD%'::text; end if;
+        else
+          args := args || case when ty = 'uuid[]' then 'array[' || quote_literal(p_emp) || ']::uuid[]' when ty = 'jsonb' then case when nm ~ 'lines|rows|items' then '''[]''::jsonb' when nm = 'p_more' then '''{"from":"2026-01-01","until":"2026-01-09"}''::jsonb' else '''{}''::jsonb' end
+            when ty = 'text' then case when nm ~ '(note|reason|title|name|label|subject)' then '''نص الاختبار''' else 'null::text' end when ty = 'text[]' then 'null::text[]'
+            when ty = 'date' then case when nm ~ 'from|since|start' then 'date_trunc(''month'', current_date)::date' when nm ~ '(_to|until|end)$' then '(date_trunc(''month'', current_date) + interval ''1 month - 1 day'')::date' else 'current_date' end
+            when ty ~ '^(numeric|integer|bigint|smallint)' then case when nm ~ 'before|offset' then 'null' when nm ~ 'limit|within' then '500' when nm = 'p_year' then extract(year from current_date)::text when nm = 'p_month' then extract(month from current_date)::text when nm ~ 'amount|basic' then '1200' else '12' end
+            when ty = 'boolean' then 'true' else 'null::' || ty end;
+        end if;
+      end loop;
+      if i > 0 then alt := alt || case when i > f.req and args[i] ~ '^''[0-9a-f-]{36}''::uuid$' then 'null::uuid' else args[i] end; end if;
+      -- with every optional reference, then without them
+      for k in 1..(case when alt = args then 1 else 2 end) loop for i in 1..greatest(coalesce(cardinality(words), 1), 1) loop
+        one := array_to_string(case when k = 1 then args else alt end, ','); if words is not null then one := replace(one, '%WORD%', quote_literal(words[i]) || '::text'); end if; r := null; tr := null; seen := '{}';
+        begin
+          perform set_config('request.jwt.claim.sub', w.uid, true); perform set_config('role', 'authenticated', true);
+          if f.rt = 'void' then execute format('select %s(%s)', f.pn, one); r := '';
+          else execute format('select string_agg(to_jsonb(x)::text, '' '') from %s(%s) x', f.pn, one) into r; end if;
+          -- what it wrote, as the same person reads it
+          if p_writes and f.vol and coalesce(r, '') !~ rx and f.src ~* '(wage|basic|payroll|salary|letter|emp_hour|pmo_snap|org_rows|bpack|owner_report|loan|pen_|settle)' then
+            foreach tb in array tbls loop
+              execute format('select left(to_jsonb(x)::text, 4000) from public.%I x where to_jsonb(x)::text ~ $1 limit 1', tb) into tr using rx; exit when tr is not null;
+            end loop;
+          end if;
+          done := 'done';
+          -- the keys it handed out, on the public pages
+          perform set_config('request.jwt.claim.sub', '', true); perform set_config('role', 'anon', true);
+          for tok in select distinct m[1] from regexp_matches(coalesce(r, ''), '"([0-9a-f]{32}|[0-9a-f]{64})"', 'g') m limit 6 loop
+            foreach a in array array['doc_verify','report_link_view','hr_link_view','project_portal_view','portal_view','agreement_sign_view','gov_portal_reports'] loop
+              begin execute format('select string_agg(to_jsonb(x)::text, '' '') from public.%I(%s) x', a, quote_literal(tok) || case when a = 'gov_portal_reports' then ', null' else '' end) into v; if v ~ rx then tr := a || ' ' || v; end if; exception when others then null; end;
+            end loop;
+          end loop;
+          raise exception 'probe-done';
+        exception when others then perform set_config('role', 'postgres', true);
+          if sqlerrm <> 'probe-done' then insert into fp_call values (p_co, w.who, f.proname, false, left(sqlerrm, 160)); if sqlerrm ~ rx then insert into fp_deep values (p_co, w.who, f.proname, 'error', one, left(sqlerrm, 120)); end if;
+          else
+            insert into fp_call values (p_co, w.who, f.proname, coalesce(r, '') <> '' or f.rt = 'void', null);
+            if r ~ rx then insert into fp_deep values (p_co, w.who, f.proname, 'answer', left(one, 80), coalesce((regexp_match(r, rx))[2], 'id')); end if;
+            if tr is not null then insert into fp_deep values (p_co, w.who, f.proname, 'written', left(one, 80), coalesce((regexp_match(tr, rx))[2], 'id')); end if;
+          end if;
+        end;
+      end loop; end loop;
+    end loop;
+  end loop;
+end $$;
+-- the control: with nothing hidden the probe finds the wage in many places
+select t.fp_deep('control', :'c58', :'p58', jsonb_build_object('hr', :'h58'), true) \g /dev/null
+select count(distinct fn) as dc58 from fp_deep where co = 'control' \gset
+select t.ok(:dc58 >= 25 and exists(select 1 from fp_deep where co = 'control' and fn = 'pen_preview') and exists(select 1 from fp_deep where co = 'control' and fn = 'doc_verify') and exists(select 1 from fp_deep where co = 'control' and fn = 'issue_letter'), 'privacy (0358): the deep probe finds the wage where it is allowed (' || :dc58 || ' functions)');
+delete from fp_deep; delete from fp_call;
+select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
+select public.field_privacy_set(:'c58', '{"id":{"hr":"mask","admin":"mask","finance":"mask","other":"mask","branch":"mask"},"iban":{"hr":"mask","admin":"mask","finance":"mask","other":"mask","branch":"mask"},"pay":{"hr":"mask","admin":"mask","finance":"mask","other":"mask","branch":"mask"}}');
+reset role;
+select t.fp_deep('one', :'c58', :'p58', jsonb_build_object('hr', :'h58', 'admin', :'a58', 'finance', :'f58', 'branch', :'x58'), true) \g /dev/null
+select coalesce(string_agg(distinct fn || '/' || res || '(' || who || ':' || v || ')', ' '), 'none') as fp_dl from fp_deep where co = 'one' \gset
+select count(distinct fn) filter (where ok) as fp_dn, count(distinct fn) as fp_da from fp_call \gset
+\warn deep hidden-field probe: :fp_dl (:fp_dn of :fp_da functions answered with real arguments)
+select t.ok(not exists(select 1 from fp_deep where co = 'one'), 'privacy (0358): with real arguments no function, written record or public key gives a hidden ID, IBAN or wage, by month, day, hour or year', :'fp_dl');
+-- the same in the test company with years of records (loans, letters, penalties, orders, meetings, group, …): one employee gets a wage nobody else has
+select r.company_id as m58 from public.payroll_runs r join public.payroll_lines l on l.run_id = r.id group by 1 order by count(*) desc limit 1 \gset
+select l.employee_id as mp58 from public.payroll_lines l join public.payroll_runs r on r.id = l.run_id join public.employees e on e.id = l.employee_id where r.company_id = :'m58' and e.end_date is null
+  and not exists(select 1 from public.members m where m.employee_id = e.id and m.role in ('owner','admin','hr','finance')) group by 1
+  order by count(*) + (select count(*) from public.requests q where q.employee_id = l.employee_id) + 5 * (select count(*) from public.penalties p where p.employee_id = l.employee_id) + 5 * (select count(*) from public.letters p where p.employee_id = l.employee_id) desc limit 1 \gset
+select set_config('request.jwt.claim.sub', '', false) \g /dev/null
+begin;
+set local session_replication_role = replica;
+insert into auth.users(id, email) values ('58000000-0000-0000-0000-0000000000a1', 'ma@t.sa'), ('58000000-0000-0000-0000-0000000000a2', 'mf@t.sa'), ('58000000-0000-0000-0000-0000000000a3', 'mv@t.sa'), ('58000000-0000-0000-0000-0000000000a4', 'mh@t.sa');
+insert into public.members(company_id, user_id, role) values (:'m58', '58000000-0000-0000-0000-0000000000a1', 'admin'), (:'m58', '58000000-0000-0000-0000-0000000000a2', 'finance'), (:'m58', '58000000-0000-0000-0000-0000000000a3', 'accountant'), (:'m58', '58000000-0000-0000-0000-0000000000a4', 'hr');
+insert into public.member_perms(company_id, user_id, perm) select :'m58', '58000000-0000-0000-0000-0000000000a3', p from unnest(public.cr_perm_list()) p;
+update public.employees set national_id = '1093847561', iban = 'SA4420000001234567891234', basic = 7311.17, housing = 1913.29, transport = 517.43 where id = :'mp58';
+update public.payroll_lines set basic = 7311.17, housing = 1913.29, transport = 517.43, gross = 9741.89, net = 9741.89 where employee_id = :'mp58';
+update public.salary_history set basic = 7311.17, housing = 1913.29, transport = 517.43, gross = 9741.89 where employee_id = :'mp58';
+update public.penalties set daily_wage = 324.73, fine = 324.73 where employee_id = :'mp58';
+update public.timesheets set cost = 405.91 where employee_id = :'mp58';
+update public.letters set data = data || '{"wage":{"basic":7311.17,"other":517.43,"gross":9741.89}}', with_salary = true where employee_id = :'mp58';
+insert into public.field_privacy(company_id, matrix) select :'m58', jsonb_object_agg(k, '{"admin":"mask","hr":"mask","finance":"mask","payroll":"mask","other":"mask","branch":"mask"}'::jsonb) from unnest(array['id','iban','pay']) k;
+set local session_replication_role = origin;
+select t.fp_deep('main', :'m58', :'mp58', '{"admin":"58000000-0000-0000-0000-0000000000a1","finance":"58000000-0000-0000-0000-0000000000a2","viewer":"58000000-0000-0000-0000-0000000000a3","hr":"58000000-0000-0000-0000-0000000000a4"}', true) \g /dev/null
+select coalesce(string_agg(distinct fn || '/' || res || '(' || who || ':' || v || ')', ' '), 'none') as fp_ml from fp_deep where co = 'main' \gset
+select count(distinct fn) filter (where ok) as fp_mn, count(distinct fn) as fp_ma, count(*) filter (where ok) >= 0 as fp_mk from fp_call where co = 'main' \gset
+rollback;
+\warn deep probe, second company: :fp_ml (:fp_mn of :fp_ma functions answered)
+select t.ok(:'fp_ml' = 'none' and :fp_mn > 500, 'privacy (0358): nor in a company with years of records of every kind', :'fp_ml');
+select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
+select public.field_privacy_set(:'c58', '{}');
+reset role;
+-- SECOND58 END
 select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
 select public.field_privacy_set(:'c58', '{}');
 select t.ok((select count(*) from public.field_privacy) = 0, 'privacy (0358): everything back to full removes the setting');
