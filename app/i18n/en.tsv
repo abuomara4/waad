@@ -9800,6 +9800,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 المدن	Cities
 المدير	Manager
 المدير الجديد يتبع هذا الموظف في الهيكل	The new manager reports to this employee in the structure
+المدير الذي يدخل برقمه الوظيفي	A manager who signs in with an employee number
 المدير العام	General Manager
 المدير المالي	Finance Manager
 المدير المالي والمالك يرون كل شيء	The finance manager and owner see everything
@@ -12023,6 +12024,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 بعد ضريبة الاستقطاع	after withholding tax
 بعد فترة السماح	After the grace period
 بعد فترة السماح تصبح المنشأة للقراءة فقط حتى السداد	After the grace period the company becomes read-only until payment
+بعد فك القفل يبقى الحساب بلا قفل	After an unlock, the account stays unlocked for
 بعد هبوط القيمة	after impairment
 بعد هذا	after this
 بعد هذا الطلب	After this request
@@ -15481,6 +15483,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حتى شهر	Through month
 حتى عشرة أبعاد خاصة بمنشأتك بجانب مركز التكلفة	Up to ten dimensions of your own beside the cost centre
 حتى لا تكفي كلمة المرور وحدها للدخول إلى الرواتب والأموال	so a password alone is not enough to reach payroll and money
+حتى لا يعطّل دخوله أحد من الشبكة نفسها	so that nobody on the same network can hold up the sign-in
 حتى لا يُجزّأ الشراء تحت الحد	so a purchase is not split below the limit
 حتى يبقى السجل صحيحا وقابلا للتحقق	so the register stays correct and verifiable
 حتى يحصّله البنك	until the bank collects it
@@ -21040,6 +21043,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فعّل التوزيع النسبي في إعدادات الضرائب أولا	Enable apportionment in tax settings first
 فعّل تسجيل الحضور من إعدادات الحضور أولا	Turn on attendance from the attendance settings first
 فعّل خدمة الموقع في جوالك ثم أعد المحاولة	Turn on location on your phone and try again
+فعّل له التحقق بخطوتين	turn on two-step verification for them
 فعّله	Turned on by
 فعّله أولا	activate it first
 فعّله الآن مرة واحدة	Turn it on now, once
@@ -27390,6 +27394,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 منشآت مضى عليها	Companies that have been on Waad for
 منشآت نشطة هذا الأسبوع	Companies active this week
 منشآتك الأخرى	Your other companies
+منشآتك الأخرى غير مقفلة	Your other companies are not locked
 منشآتك المستقلة	Your separate companies
 منشأة	Establishment
 منشأة أخرى	other companies
@@ -29193,6 +29198,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 والقسم لمقاييس الموظفين	and department for staff measures
 والقسم والمدير والهوية والآيبان ورصيد الإجازة الافتتاحي	and the department, manager, ID, IBAN and opening leave balance
 والقطعة على العميل تخرج من المخزون مع فاتورة الإصلاح	and a part charged to the customer leaves stock with the repair invoice
+والقفل يخص هذه المنشأة وحدها	and the lock concerns this company only
 والقيد العكسي يحمل أبعاد أصله	and a reversal carries its original's dimensions
 والقيد يجعل الحساب	and the entry makes the account
 والقيود التي يقترحها	and the entries he proposes

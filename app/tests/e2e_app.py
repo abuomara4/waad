@@ -4609,6 +4609,13 @@ with sync_playwright() as pw:
     ok(o59.input_value('#lka') == '10' and o59.input_value('#lkm') == '30' and 'أن يمنعه من الدخول' in o59.inner_text('#f3lk'), 'lock (0359): on by default and explained in the settings'); o59.locator('#f3lk').scroll_into_view_if_needed(); shot59(o59, 'lockcard_1280')
     o59.click('[data-ulk]'); o59.wait_for_function("!document.querySelector('[data-ulk]')"); n59.click('#lktry'); n59.wait_for_selector('#nav', state='attached')
     ok(True, 'lock (0359): the owner unlocks and the manager goes in')
+    # the lock is one company's: an owner who is also an admin here keeps his own company a tap away
+    w59 = new_page(b); signup(w59, 'two359@waad.test'); w59.wait_for_selector('#cf'); d59 = w59.evaluate("db.rpc('create_company', { p_name: 'شركته الخاصة 359' })")
+    sqlx("insert into public.members(company_id, user_id, role) select '%s', id, 'admin' from auth.users where email = 'two359@waad.test'" % c59)
+    sqlx("insert into public.login_events(user_id, ok, method) select id, false, 'password' from auth.users, generate_series(1, 10) where email = 'two359@waad.test'")
+    w59.evaluate("id => LS.set('waad.cid', id)", d59); w59.reload(); w59.wait_for_selector('#nav'); ok(w59.evaluate('S.cid') == d59, 'lock (0359): his own company opens as usual')
+    w59.evaluate("id => LS.set('waad.cid', id)", c59); w59.reload(); w59.wait_for_selector('[data-lkc]'); ok('شركة الحماية 359' in w59.inner_text('.auth') and 'شركته الخاصة 359' in w59.inner_text('[data-lkc]'), 'lock (0359): the locked company is named and the others are offered'); shot59(w59, 'locked_two')
+    w59.click('[data-lkc]'); w59.wait_for_selector('#nav'); ok(w59.evaluate('S.cid') == d59 and w59.evaluate("has('owner')") and not w59.errors, 'lock (0359): the other company opens from the locked page'); w59.context.close()
     o59.select_option('#lka', ''); o59.click('#lks'); o59.wait_for_timeout(900); ok(sql("select lock_after is null from public.companies where id = '%s'" % c59) == 'true', 'lock (0359): the owner may switch it off')
     o59.set_viewport_size({'width': 390, 'height': 844}); o59.wait_for_timeout(300); o59.locator('#f3lk').scroll_into_view_if_needed(); shot59(o59, 'lockcard_390'); o59.set_viewport_size({'width': 1280, 'height': 900})
     # a busy sign-in service (429) never signs anyone out

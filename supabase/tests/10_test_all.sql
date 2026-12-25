@@ -20480,7 +20480,7 @@ insert into public.login_events(user_id, ok, method) select :'h39', false, 'pass
 insert into public.login_events(user_id, ok, method) select :'o39', false, 'password' from generate_series(1, 3);
 select t.ok(public.lock_hit(3, 3) and not public.lock_hit(2, 3) and not public.lock_hit(10, null), 'lock (0339): the rule');
 select set_config('request.jwt.claim.sub', :'h39', false); set role authenticated;
-select t.ok(not public.aal_ok() and (public.lock_state()->>'locked')::boolean and (select count(*) = 0 from public.employees where company_id = :'c39'),
+select t.ok(not public.is_member(:'c39') and (public.lock_state()->>'locked')::boolean and (select count(*) = 0 from public.employees where company_id = :'c39'),
   'lock (0339): three failures lock the HR account: no company data while locked');
 select set_config('request.jwt.claim.sub', :'o39', false);
 select t.ok(public.aal_ok() and (select count(*) = 1 from public.employees where company_id = :'c39'), 'lock (0339): the owner is never locked');
@@ -22798,57 +22798,76 @@ select public.login_fail_note('e359@test') from generate_series(1, 25);
 reset role;
 select t.ok((select count(*) = 20 from public.login_events where user_id = :'h59' and not ok), 'lock (0359): at most 20 failures an hour kept for one person from one network');
 select set_config('request.jwt.claim.sub', :'h59', false); select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.10"}', false); set role authenticated;
-select t.ok(public.aal_ok() and not (public.lock_state()->>'locked')::boolean and public.has_role(:'c59', array['hr']) and (select count(*) = 1 from public.employees where company_id = :'c59'), 'lock (0359): the manager signing in from his own network is not kept out by a stranger');
+select t.ok(public.is_member(:'c59') and not (public.lock_state()->>'locked')::boolean and public.has_role(:'c59', array['hr']) and (select count(*) = 1 from public.employees where company_id = :'c59'), 'lock (0359): the manager signing in from his own network is not kept out by a stranger');
 -- the guesser himself, once he finds the password, sees nothing
 select set_config('request.headers', '{"cf-connecting-ip":"198.51.100.66"}', false);
-select t.ok(not public.aal_ok() and (public.lock_state()->>'locked')::boolean and (public.lock_state()->>'minutes')::int between 29 and 30 and (select count(*) = 0 from public.employees where company_id = :'c59')
+select t.ok(not public.is_member(:'c59') and (public.lock_state()->>'locked')::boolean and (public.lock_state()->>'minutes')::int between 29 and 30 and (select count(*) = 0 from public.employees where company_id = :'c59')
   and (public.mfa_state()->'lock'->>'locked')::boolean, 'lock (0359): from the network of the failures the account is locked, and the app is told the minutes left');
 -- a session that was open before the failures goes on (a colleague behind the same office address)
 reset role;
 insert into auth.sessions(id, user_id, created_at) values ('00000000-0000-0000-0000-0000003590a1', :'h59', now() - interval '1 hour'), ('00000000-0000-0000-0000-0000003590a2', :'h59', now()), ('00000000-0000-0000-0000-0000003590a3', :'e59', now());
 select set_config('request.jwt.claims', '{"aal":"aal1","session_id":"00000000-0000-0000-0000-0000003590a1","amr":[{"method":"password","timestamp":1}]}', false); set role authenticated;
-select t.ok(public.aal_ok() and public.mfa_state()->'lock' is null, 'lock (0359): whoever was signed in before the failures works on');
+select t.ok(public.is_member(:'c59') and public.mfa_state()->'lock' is null, 'lock (0359): whoever was signed in before the failures works on');
 select set_config('request.jwt.claims', '{"aal":"aal1","session_id":"00000000-0000-0000-0000-0000003590a2","amr":[{"method":"password","timestamp":1}]}', false);
-select t.ok(not public.aal_ok(), 'lock (0359): a sign-in after them, by password alone, is locked');
+select t.ok(not public.is_member(:'c59'), 'lock (0359): a sign-in after them, by password alone, is locked');
 select set_config('request.jwt.claims', '{"aal":"aal1","session_id":"00000000-0000-0000-0000-0000003590a1x","amr":[{"method":"password","timestamp":1}]}', false);
-select t.ok(not public.aal_ok(), 'lock (0359): an unknown session counts as new');
+select t.ok(not public.is_member(:'c59'), 'lock (0359): an unknown session counts as new');
 select set_config('request.jwt.claims', '{"aal":"aal1","session_id":"00000000-0000-0000-0000-0000003590a2","amr":[{"method":"otp","timestamp":1}]}', false);
-select t.ok(public.aal_ok(), 'lock (0359): the link sent to his own e-mail opens the account');
+select t.ok(public.is_member(:'c59'), 'lock (0359): the link sent to his own e-mail opens the account');
 select set_config('request.jwt.claims', '{"aal":"aal2","session_id":"00000000-0000-0000-0000-0000003590a2","amr":[{"method":"password","timestamp":1},{"method":"totp","timestamp":2}]}', false);
-select t.ok(public.aal_ok(), 'lock (0359): two-step verification is never locked');
+select t.ok(public.is_member(:'c59'), 'lock (0359): two-step verification is never locked');
 select set_config('request.jwt.claims', '', false);
 -- the owner and the plain employee: never locked, even from the network of the failures; everyday requests go through
 select set_config('request.jwt.claim.sub', :'o59', false);
-select t.ok(public.aal_ok() and public.has_role(:'c59', array['owner']), 'lock (0359): the owner is never locked');
+select t.ok(public.is_member(:'c59') and public.has_role(:'c59', array['owner']), 'lock (0359): the owner is never locked');
 select t.ok((select count(*) = 1 from jsonb_array_elements(public.company_locks(:'c59')) x where x->>'user_id' = :'h59'), 'lock (0359): the owner sees who is locked');
 select set_config('request.jwt.claim.sub', :'e59', false);
 select public.submit_request(:'c59', 'leave', 'annual', public.riyadh_today() + 20, public.riyadh_today() + 21, null, '{}', 'إجازة');
 select public.submit_request(:'c59', 'purchase', null, null, null, null, '{"lines":[{"desc":"كرسي","qty":1,"price":100}]}', 'للمكتب');
 select public.clock(:'c59') is not null as clk59 \gset
-select t.ok(public.aal_ok() and (select count(*) = 2 from public.requests where employee_id = :'emp59') and (select count(*) = 1 from public.attendance where employee_id = :'emp59'),
+select t.ok(public.is_member(:'c59') and (select count(*) = 2 from public.requests where employee_id = :'emp59') and (select count(*) = 1 from public.attendance where employee_id = :'emp59'),
   'lock (0359): after 25 failures on his account an employee still asks for leave, asks to buy and clocks in');
 select t.err($$select public.lock_policy_set('$$ || :'c59' || $$', null, 30)$$, '42501|للمالك', 'lock (0359): an employee does not switch it off');
 select t.err($$select public.company_locks('$$ || :'c59' || $$')$$, '42501|للمالك', 'lock (0359): nor sees who is locked');
 select set_config('request.jwt.claim.sub', :'x59', false);
 select t.err($$select public.lock_policy_set('$$ || :'c59' || $$', null, 30)$$, '42501|للمالك', 'lock (0359): nor does another company');
 select t.err($$select public.acct_unlock('$$ || :'c59' || $$', '$$ || :'h59' || $$')$$, '42501|للمالك', 'lock (0359): nor unlocks');
+-- one company's lock closes that company only: the owner of another company, an admin here, keeps his own and any third one he helps manage
+reset role; insert into public.members(company_id, user_id, role) values (:'c59', :'x59', 'admin'); update public.companies set lock_after = null where id = :'cx59';
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000035906', 'y359@test');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000035906', false); set role authenticated; select public.create_company('منشأة ثالثة 359') as cy59 \gset
+reset role; update public.companies set lock_after = null where id = :'cy59'; insert into public.members(company_id, user_id, role) values (:'cy59', :'x59', 'hr');
+select set_config('request.headers', '{"cf-connecting-ip":"198.51.100.67"}', false); set role anon;
+select public.login_fail_note('x359@test') from generate_series(1, 10);
+reset role; select set_config('request.headers', '{"cf-connecting-ip":"198.51.100.67"}', false); select set_config('request.jwt.claim.sub', :'x59', false); set role authenticated;
+select t.ok(public.has_role(:'cx59', array['owner']) and (select count(*) = 1 from public.companies where id = :'cx59') and public.fin_can(:'cx59', 'reports'), 'lock (0359): locked in a company he helps manage, an owner keeps his own company');
+select t.ok(public.has_role(:'cy59', array['hr']) and (select count(*) = 1 from public.companies where id = :'cy59'), 'lock (0359): and a third company whose own rule does not lock him');
+select t.ok(not public.has_role(:'c59', array['admin']) and not public.is_member(:'c59') and not public.fin_can(:'c59', 'reports') and public.my_role(:'c59') is null and (select count(*) = 0 from public.employees where company_id = :'c59')
+  and :'c59' not in (select public.role_cos(array['admin'])) and :'c59' not in (select public.my_cos()) and :'cx59' in (select public.my_cos()), 'lock (0359): the company that locks him shows him nothing');
+select t.ok((public.mfa_state()->'lock'->'companies') ? :'c59' and not (public.mfa_state()->'lock'->'companies') ? :'cx59', 'lock (0359): the app is told which company is locked');
+reset role; delete from public.members where user_id = :'x59' and company_id in (:'c59', :'cy59'); select set_config('request.headers', '{"cf-connecting-ip":"198.51.100.66"}', false); set role authenticated;
 -- unlocked by the owner; the same failures no longer count
 select set_config('request.jwt.claim.sub', :'o59', false);
 select public.acct_unlock(:'c59', :'h59');
 select set_config('request.jwt.claim.sub', :'h59', false);
-select t.ok(public.aal_ok(), 'lock (0359): the owner''s unlock works at once');
+select t.ok(public.is_member(:'c59'), 'lock (0359): the owner''s unlock works at once');
+-- a colleague on the same network goes on reporting: after the unlock the manager is left in peace for 24 hours, then the rule is back
+reset role; insert into public.login_events(user_id, ok, method, ip, at) select :'h59', false, 'staff', '198.51.100.66', clock_timestamp() from generate_series(1, 10);
+set role authenticated; select t.ok(public.has_role(:'c59', array['hr']), 'lock (0359): new failures from the same network do not lock him again after an unlock');
+reset role; update public.acct_unlocks set at = now() - interval '25 hours' where user_id = :'h59';
+set role authenticated; select t.ok(not public.has_role(:'c59', array['hr']), 'lock (0359): a day after the unlock the rule is back');
 -- the lock ends by itself, and nine failures are not ten
 reset role; delete from public.acct_unlocks where user_id = :'h59'; delete from public.login_events where user_id = :'h59';
 insert into public.login_events(user_id, ok, method, ip, at) select :'h59', false, 'password', '198.51.100.66', now() - interval '31 minutes' from generate_series(1, 10);
-set role authenticated; select t.ok(public.aal_ok(), 'lock (0359): over after 30 minutes');
+set role authenticated; select t.ok(public.is_member(:'c59'), 'lock (0359): over after 30 minutes');
 reset role; update public.login_events set at = now() - interval '29 minutes' where user_id = :'h59';
-set role authenticated; select t.ok(not public.aal_ok(), 'lock (0359): still on at 29 minutes');
+set role authenticated; select t.ok(not public.is_member(:'c59'), 'lock (0359): still on at 29 minutes');
 reset role; delete from public.login_events where id = (select max(id) from public.login_events where user_id = :'h59');
-set role authenticated; select t.ok(public.aal_ok(), 'lock (0359): nine failures lock nobody');
+set role authenticated; select t.ok(public.is_member(:'c59'), 'lock (0359): nine failures lock nobody');
 -- switched off by the company, it stays off, even if the migration's step runs again
 reset role; insert into public.login_events(user_id, ok, method, ip) select :'h59', false, 'password', '198.51.100.66' from generate_series(1, 5);
 select set_config('request.jwt.claim.sub', :'o59', false); set role authenticated; select public.lock_policy_set(:'c59', null, 30);
-select set_config('request.jwt.claim.sub', :'h59', false); select t.ok(public.aal_ok(), 'lock (0359): switched off by the owner');
+select set_config('request.jwt.claim.sub', :'h59', false); select t.ok(public.is_member(:'c59'), 'lock (0359): switched off by the owner');
 reset role;
 select t.ok((select lock_after is null from public.companies where id = :'c59') and exists(select 1 from pg_attrdef d join pg_attribute a on a.attrelid = d.adrelid and a.attnum = d.adnum where d.adrelid = 'public.companies'::regclass and a.attname = 'lock_after'),
   'lock (0359): it stays off (the default exists, so the one-time step never repeats)');
