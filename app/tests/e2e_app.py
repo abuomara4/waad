@@ -4324,6 +4324,16 @@ with sync_playwright() as pw:
     ok('SA4420000001234567891234' not in bodies58 and '7311' not in bodies58 and '1093847561' not in bodies58, 'privacy (0358): in everything the server sent HR, no hidden value')
     go(h58, '#/payroll'); ok('تحتاج بيانات مخفية عنك' in h58.inner_text('#page'), 'privacy (0358): payroll says why it does not open instead of wrong figures'); shot58(h58, 'fp_payroll_1280')
     go(h58, '#/docs/' + e58); h58.wait_for_selector('#paycard'); ok('الأجور مخفية عنك' in h58.inner_text('#paycard') and '7,311' not in h58.inner_text('#page'), 'privacy (0358): the employee file hides the wage')
+    n58 = len(h58.errors)   # the screens that go on without pay: no broken page, and each says so
+    for r58 in ['hrdash', 'hranalytics', 'dash', 'analytics', 'report', 'predict', 'orgplan', 'positions', 'kpiboard', 'wpsindex', 'hadaf', 'family', 'recruitabroad', 'talentpool', 'expats']:
+        go(h58, '#/' + r58); h58.wait_for_timeout(900)
+        if h58.locator('#page .err').count(): h58.errors.append(r58 + ': ' + h58.inner_text('#page .err')[:80])
+    ok(len(h58.errors) == n58, 'privacy (0358): reports and registers open without the hidden figures ' + '; '.join(h58.errors[n58:])[:500])
+    go(h58, '#/hrdash'); h58.wait_for_selector('#fppn'); ok('لا تشملها' in h58.inner_text('#fppn'), 'privacy (0358): a dashboard says its totals leave pay out')
+    sqlx("insert into public.employee_dependents(company_id, employee_id, name, relation, id_no, passport_no, visa_no) values ('%s','%s','تابع 358','son','2093847561','P1093847561','V1093847561')" % (c58, e58))
+    go(h58, '#/home'); go(h58, '#/family'); h58.wait_for_selector('#fmt tbody tr'); h58.click('#fmt tbody tr td:first-child'); h58.wait_for_selector('#dlg [name=passport_no]'); m58 = h58.input_value('#dlg [name=passport_no]'); h58.fill('#dlg [name=note]', 'ملاحظة'); modal_ok(h58)
+    ok('•' in m58 and sql("select id_no || passport_no || visa_no || note from public.employee_dependents where company_id = '%s'" % c58) == '2093847561P1093847561V1093847561ملاحظة', 'privacy (0358): saving a dependant keeps the passport and visa numbers behind the mask')
+    lk58 = h58.evaluate("async e => db.rpc('staff_login_prepare', { p_company: S.cid, p_employee: e, p_role: 'employee' }).then(() => 'opened', x => x.message)", e58); ok('لا تفتح لغيرك' in lk58, 'privacy (0358): HR cannot open a login on the hidden record %s' % lk58[:60])
     go(h58, '#/fieldprivacy'); ok('للمالك ومدير النظام' in h58.inner_text('#page'), 'privacy (0358): HR does not open the setting')
     h58.set_viewport_size({'width': 360, 'height': 780}); bad58 = []
     for r58 in ['#/employees', '#/docs/' + e58]:

@@ -27,40 +27,60 @@ create trigger a0_ro_guard before insert or update or delete on public.field_pri
 create or replace function public.fp_rank(p text) returns int language sql immutable set search_path = public as $$
   select case p when 'full' then 2 when 'reveal' then 1 else 0 end $$;
 
--- what this person sees of one kind in one company. Owner: always full. Admin: the admin cell, whatever else he holds. The personal
--- grant «sensitive data» (0332) lifts to full when the owner gave it (or an admin who sees that kind himself). Someone limited to
--- branches never sees more than the «branch» cell.
-create or replace function public.fp_level(p_company uuid, p_kind text) returns text
+-- a permission of a member as his row says (own list, else the job's defaults) or by delegation
+create or replace function public.fp_perm(m public.members, p_perm text) returns boolean language sql stable security definer set search_path = public as $$
+  select case when exists(select 1 from public.member_perms x where x.company_id = m.company_id and x.user_id = m.user_id)
+              then exists(select 1 from public.member_perms x where x.company_id = m.company_id and x.user_id = m.user_id and x.perm = p_perm)
+              else exists(select 1 from public.finance_permissions f where f.company_id = m.company_id and f.perm = p_perm and (f.role = m.role or f.role = any(coalesce(m.extra_roles, '{}')))) end
+      or public.dept_perm(m.role, p_perm) or exists(select 1 from unnest(coalesce(m.extra_roles, '{}')) r where public.dept_perm(r, p_perm))
+      or exists(select 1 from public.dept_delegations d where d.company_id = m.company_id and d.user_id = m.user_id and d.perm = p_perm and (d.until is null or d.until >= public.riyadh_today())) $$;
+-- what a member sees of one kind. Owner: always full. Limited to branches: never more than the «branch» cell, whatever else he holds.
+-- Admin: the admin cell. The personal grant «sensitive data» (0332) lifts to full when the owner gave it (or an admin who sees that kind).
+create or replace function public.fp_level_m(m public.members, p_kind text) returns text
 language plpgsql stable security definer set search_path = public as $$
-declare x jsonb; m public.members; v int; u uuid := (select auth.uid());
+declare x jsonb; v int; ro text[];
 begin
-  if u is null then return 'full'; end if;                      -- the server's own jobs
-  select f.matrix->p_kind into x from public.field_privacy f where f.company_id = p_company;
+  select f.matrix->p_kind into x from public.field_privacy f where f.company_id = m.company_id;
   if x is null then return 'full'; end if;                      -- the company set nothing: as before
-  select * into m from public.members where company_id = p_company and user_id = u;
-  if m.user_id is null then return 'mask'; end if;
+  if m.role is null then return 'mask'; end if;
   if m.role = 'owner' then return 'full'; end if;
-  if m.role = 'admin' or 'admin' = any(coalesce(m.extra_roles, '{}')) then return coalesce(x->>'admin', 'full'); end if;
-  if exists(select 1 from public.member_grants g join public.members b on b.company_id = g.company_id and b.user_id = g.by_user
-             where g.company_id = p_company and g.user_id = u and g.kind = 'sens' and g.on_ and (b.role = 'owner' or coalesce(x->>'admin', 'full') = 'full')) then return 'full'; end if;
-  v := greatest(
-    case when m.role = 'hr' or 'hr' = any(coalesce(m.extra_roles, '{}')) then public.fp_rank(coalesce(x->>'hr', 'full')) else -1 end,
-    case when m.role = 'finance' or 'finance' = any(coalesce(m.extra_roles, '{}')) then public.fp_rank(coalesce(x->>'finance', 'full')) else -1 end,
-    case when public.fin_can(p_company, 'hr_pay') or public.fin_can(p_company, 'hr_pay_prep') then
-      case when m.role in ('hr','finance') or coalesce(m.extra_roles, '{}') && array['hr','finance'] then -1 else public.fp_rank(coalesce(x->>'payroll', 'full')) end else -1 end);
-  if v < 0 then v := public.fp_rank(coalesce(x->>'other', 'full')); end if;
-  if public.branch_scope(p_company) is not null then v := least(v, public.fp_rank(coalesce(x->>'branch', 'full'))); end if;
+  ro := array[m.role] || coalesce(m.extra_roles, '{}');
+  if 'admin' = any(ro) then v := public.fp_rank(coalesce(x->>'admin', 'full'));
+  elsif exists(select 1 from public.member_grants g join public.members b on b.company_id = g.company_id and b.user_id = g.by_user
+             where g.company_id = m.company_id and g.user_id = m.user_id and g.kind = 'sens' and g.on_ and (b.role = 'owner' or (coalesce(x->>'admin', 'full') = 'full' and cardinality(coalesce(b.branches, '{}')) = 0))) then v := 2;
+  else
+    v := greatest(case when 'hr' = any(ro) then public.fp_rank(coalesce(x->>'hr', 'full')) else -1 end, case when 'finance' = any(ro) then public.fp_rank(coalesce(x->>'finance', 'full')) else -1 end);
+    if v < 0 and (public.fp_perm(m, 'hr_pay') or public.fp_perm(m, 'hr_pay_prep')) then v := public.fp_rank(coalesce(x->>'payroll', 'full')); end if;
+    if v < 0 then v := public.fp_rank(coalesce(x->>'other', 'full')); end if;
+  end if;
+  if cardinality(coalesce(m.branches, '{}')) > 0 then v := least(v, public.fp_rank(coalesce(x->>'branch', 'full'))); end if;
   return case v when 2 then 'full' when 1 then 'reveal' else 'mask' end;
 end $$;
-revoke all on function public.fp_level(uuid, text), public.fp_rank(text) from public, anon, authenticated;
+create or replace function public.fp_level(p_company uuid, p_kind text) returns text
+language plpgsql stable security definer set search_path = public as $$
+declare m public.members; u uuid := (select auth.uid());
+begin
+  if u is null or not exists(select 1 from public.field_privacy where company_id = p_company) then return 'full'; end if;   -- the server's own jobs; a company that set nothing
+  select * into m from public.members where company_id = p_company and user_id = u;
+  if not found then return 'mask'; end if;
+  return public.fp_level_m(m, p_kind);
+end $$;
+revoke all on function public.fp_level(uuid, text), public.fp_level_m(public.members, text), public.fp_perm(public.members, text), public.fp_rank(text) from public, anon, authenticated;
 
 -- my companies where something is hidden from me, and what (empty for every company that set nothing)
-create or replace function public.fp_my_hidden() returns table(c uuid, k text[]) language sql stable security definer set search_path = public as $$
-  select z.company_id, z.ks from (
+-- (plpgsql on purpose: asked once in nearly every statement, and its plan is kept; for a company that set nothing it is one index look-up)
+create or replace function public.fp_my_hidden() returns table(c uuid, k text[]) language plpgsql stable security definer set search_path = public as $$
+begin
+  if not exists(select 1 from public.members m join public.field_privacy f on f.company_id = m.company_id where m.user_id = (select auth.uid())) then return; end if;
+  return query select z.company_id, z.ks from (
     select m.company_id, array(select x from unnest(array['id','iban','pay']) x where public.fp_level(m.company_id, x) <> 'full') ks
-      from public.members m join public.field_privacy f on f.company_id = m.company_id where m.user_id = (select auth.uid())) z where cardinality(z.ks) > 0 $$;
-create or replace function public.fp_hidden_cos(p_kinds text[]) returns setof uuid language sql stable security definer set search_path = public as $$
-  select h.c from public.fp_my_hidden() h where h.k && p_kinds $$;
+      from public.members m join public.field_privacy f on f.company_id = m.company_id where m.user_id = (select auth.uid())) z where cardinality(z.ks) > 0;
+end $$;
+create or replace function public.fp_hidden_cos(p_kinds text[]) returns setof uuid language plpgsql stable security definer set search_path = public as $$
+begin
+  if not exists(select 1 from public.members m join public.field_privacy f on f.company_id = m.company_id where m.user_id = (select auth.uid())) then return; end if;
+  return query select h.c from public.fp_my_hidden() h where h.k && p_kinds;
+end $$;
 -- rows of a parent table (payroll runs, …) in those companies, for the lines that carry no company
 create or replace function public.fp_hidden_ids(p_parent text) returns setof uuid language plpgsql stable security definer set search_path = public as $$
 begin
@@ -68,30 +88,31 @@ begin
   if not exists(select 1 from public.fp_hidden_cos(array['pay'])) then return; end if;
   return query execute format('select id from public.%I where company_id in (select public.fp_hidden_cos(array[''pay'']))', p_parent);
 end $$;
--- true only inside fp_view_write below: the update the view makes on the base row, still under the caller's own write policies
-create or replace function public.fp_writing() returns boolean language sql stable set search_path = public as $$
-  select coalesce(current_setting('waad.fp_write', true), '') = 'on' $$;
-revoke all on function public.fp_my_hidden(), public.fp_hidden_cos(text[]), public.fp_hidden_ids(text), public.fp_writing() from public, anon;
-grant execute on function public.fp_my_hidden(), public.fp_hidden_cos(text[]), public.fp_hidden_ids(text), public.fp_writing() to authenticated;   -- read inside policies
+-- «waad.fp_write» is on only inside fp_view_write below: the update the view makes on the base row, still under the caller's own write policies
+revoke all on function public.fp_my_hidden(), public.fp_hidden_cos(text[]), public.fp_hidden_ids(text) from public, anon;
+grant execute on function public.fp_my_hidden(), public.fp_hidden_cos(text[]), public.fp_hidden_ids(text) to authenticated;   -- read inside policies
 
--- table → its employee column and the hidden columns with their kind; «json:…» = a jsonb column whose keys are masked one by one
+-- table → its employee column (null: nobody reads these as his own record) and the hidden columns with their kind; «json» = a jsonb column whose keys are masked one by one, «agg» = one whose cost figures go with pay
 create or replace function public.fp_spec() returns jsonb language sql immutable set search_path = public as $$
   select '{
     "employees": {"emp": "id", "cols": {"national_id": "id", "border_no": "id", "iban": "iban", "basic": "pay", "housing": "pay", "transport": "pay", "daily_rate": "pay"}},
     "employee_documents": {"emp": "employee_id", "cols": {"doc_no": "id"}},
     "employee_dependents": {"emp": "employee_id", "cols": {"id_no": "id", "passport_no": "id", "visa_no": "id"}},
     "insurance_members": {"emp": "employee_id", "cols": {"id_no": "id"}},
-    "candidates": {"emp": "employee_id", "cols": {"national_id": "id", "expected_salary": "pay"}},
+    "candidates": {"emp": null, "cols": {"national_id": "id", "expected_salary": "pay"}},
     "penalties": {"emp": "employee_id", "cols": {"daily_wage": "pay", "fine": "pay"}},
     "requests": {"emp": "employee_id", "cols": {"payload": "json"}},
     "letters": {"emp": "employee_id", "cols": {"data": "json"}},
     "job_changes": {"emp": "employee_id", "cols": {"new": "json"}},
+    "expat_recruits": {"emp": null, "cols": {"passport_no": "id", "visa_no": "id"}},
+    "org_plans": {"emp": null, "cols": {"rows": "agg"}},
+    "project_status_reports": {"emp": null, "cols": {"snapshot": "agg"}},
     "timesheets": {"emp": "employee_id", "cols": {"cost": "pay"}}}'::jsonb $$;
 revoke all on function public.fp_spec() from public, anon, authenticated;
 
 create or replace function public.fp_log_tables() returns text[] language sql immutable set search_path = public as $$
   select array(select jsonb_object_keys(public.fp_spec())) || array['salary_history','employee_allowances','final_settlements','pay_oc_lines','pay_retro_items','salary_review_lines','wage_week_lines',
-    'bonus_lines','leave_advances','housing_advances','job_offers','payroll_lines','payroll_runs','gosi_recons','foreign_payroll'] $$;
+    'bonus_lines','leave_advances','housing_advances','job_offers','payroll_lines','payroll_runs','penalty_deductions','gosi_recons','foreign_payroll','kpi_lib','kpi_values','report_copies','report_snapshots','eos_runs','okr_key_results'] $$;
 revoke all on function public.fp_log_tables() from public, anon, authenticated;
 /* ================= 2. masking helpers ================= */
 create or replace function public.fp_mask(p text) returns text language sql immutable set search_path = public as $$
@@ -115,6 +136,10 @@ begin
   end if;
   return p;
 end $$;
+-- a saved picture (organisation plan, project status report) without its cost figures
+create or replace function public.fp_cost(p jsonb) returns jsonb language sql immutable set search_path = public as $$
+  select case jsonb_typeof(p) when 'object' then (select coalesce(jsonb_object_agg(e.key, case when e.key = 'cost' then 'null'::jsonb else public.fp_cost(e.value) end), '{}') from jsonb_each(p) e)
+    when 'array' then (select coalesce(jsonb_agg(public.fp_cost(e.value) order by e.n), '[]') from jsonb_array_elements(p) with ordinality e(value, n)) else p end $$;
 -- what is hidden from the caller about one employee (his own record: nothing)
 create or replace function public.fp_kinds(p_company uuid, p_emp uuid) returns text[] language sql stable security definer set search_path = public as $$
   select case when p_emp is not null and p_emp in (select public.my_emp_ids()) then '{}'::text[]
@@ -140,6 +165,10 @@ revoke all on function public.fp_mask(text), public.fp_kind(text), public.fp_jso
   public.fp_need(uuid, text[], uuid) from public, anon, authenticated;
 
 /* ================= 3. the masked views and the policies ================= */
+-- the projects the caller sees, with his own rights (plpgsql: never folded into a view)
+create or replace function public.fp_my_projects() returns setof uuid language plpgsql stable set search_path = public as $$ begin return query select p.id from public.projects p; end $$;
+revoke all on function public.fp_my_projects() from public, anon;
+grant execute on function public.fp_my_projects() to authenticated;
 -- builds every <table>_fp again from the table's present columns and its present read policies. A later migration that adds a column to one
 -- of these tables, or changes who reads it, ends with «select public.fp_rebuild();» (the database tests fail until it does).
 create or replace function public.fp_rebuild() returns int language plpgsql set search_path = public as $$
@@ -149,6 +178,7 @@ begin
     select string_agg(case
         when s->'cols'->>a.attname is null then format('%I.%I', t, a.attname)
         when s->'cols'->>a.attname = 'json' then format('case when h_k is null or o_e is not null then %1$I.%2$I else public.fp_json(%1$I.%2$I, h_k) end as %2$I', t, a.attname)
+        when s->'cols'->>a.attname = 'agg' then format('case when h_k is null or not (''pay'' = any(h_k)) then %1$I.%2$I else public.fp_cost(%1$I.%2$I) end as %2$I', t, a.attname)
         when s->'cols'->>a.attname = 'pay' then format('case when h_k is null or o_e is not null or not (''pay'' = any(h_k)) then %1$I.%2$I end as %2$I', t, a.attname)
         else format('case when h_k is null or o_e is not null or not (%3$L = any(h_k)) then %1$I.%2$I else public.fp_mask(%1$I.%2$I) end as %2$I', t, a.attname, s->'cols'->>a.attname) end, ', ' order by a.attnum)
       into cols from pg_attribute a where a.attrelid = ('public.' || t)::regclass and a.attnum > 0 and not a.attisdropped;
@@ -156,13 +186,16 @@ begin
      where p.polrelid = ('public.' || t)::regclass and p.polpermissive and p.polcmd in ('r', '*') and p.polqual is not null;
     select string_agg(' and (' || pg_get_expr(p.polqual, p.polrelid) || ')', '' order by p.polname) into must from pg_policy p
      where p.polrelid = ('public.' || t)::regclass and not p.polpermissive and p.polcmd in ('r', '*') and p.polqual is not null and p.polname <> 'fp_hide';
+    -- a view reads with its owner's rights: a read policy that looks into another table would skip that table's own policies
+    ok_ := regexp_replace(ok_, 'FROM projects p\M', 'FROM public.fp_my_projects() p(id)', 'g');
+    if (ok_ || coalesce(must, '')) ~ 'FROM \(*[a-z_]+(\s|\))' then raise exception 'fp_rebuild: a read policy of % reads another table: %', t, substring(ok_ || coalesce(must, '') from 'FROM \(*[a-z_]+'); end if;
     execute format('create or replace view public.%I with (security_barrier = true, security_invoker = false) as select case when o_e is null then h_k end as fp_hidden, %s
-      from public.%I left join public.fp_my_hidden() h(h_c, h_k) on h_c = %I.company_id left join public.my_emp_ids() o(o_e) on o_e = %I.%I where %s%s',
-      t || '_fp', cols, t, t, t, s->>'emp', ok_, coalesce(must, ''));
+      from public.%I left join public.fp_my_hidden() h(h_c, h_k) on h_c = %I.company_id left join public.my_emp_ids() o(o_e) on %s where %s%s',
+      t || '_fp', cols, t, t, case when s->>'emp' is null then 'false' else format('o_e = %I.%I', t, s->>'emp') end, ok_, coalesce(must, ''));
     execute format('comment on view public.%I is %L', t || '_fp', public.fp_sig(t));
     execute format('revoke all on public.%I from public, anon, authenticated', t || '_fp');
     execute format('grant select, insert, update, delete on public.%I to authenticated', t || '_fp');
-    execute format('create or replace trigger fp_write instead of insert or update or delete on public.%I for each row execute function public.fp_view_write(%L, %L)', t || '_fp', t, s->'cols');
+    execute format('create or replace trigger fp_write instead of insert or update or delete on public.%I for each row execute function public.fp_view_write(%L, %L, %L)', t || '_fp', t, s->'cols', coalesce(s->>'emp', ''));
     n := n + 1;
   end loop;
   return n;
@@ -199,13 +232,12 @@ begin
   o := to_jsonb(old) - 'fp_hidden'; hid := coalesce(old.fp_hidden, '{}');
   for k in select jsonb_object_keys(n) loop
     if n->k is not distinct from o->k then continue; end if;
+    -- moving a row with something hidden to another person or company would show it there
+    if k in ('id', 'company_id', 'employee_id') and (cardinality(hid) > 0 or k <> 'employee_id') then raise exception 'لا يُنقل سجل فيه بيان مخفي عنك إلى موظف أو منشأة أخرى' using errcode = '42501'; end if;
     v := spec->>k;
-    if v = 'json' and cardinality(hid) > 0 or v = 'pay' and v = any(hid) then
+    if v = 'json' and cardinality(hid) > 0 or v in ('pay', 'agg') and 'pay' = any(hid) then
       raise exception 'لا يمكنك تعديل قيمة مخفية عنك' using errcode = '42501'; end if;
-    if v = any(hid) then
-      if n->>k is null then raise exception 'لا يمكنك مسح رقم مخفي عنك' using errcode = '42501'; end if;
-      if n->>k like '%•%' then raise exception 'القيمة مخفية: اكتب الرقم كاملا أو اتركها كما هي'; end if;
-    end if;
+    if v in ('id', 'iban') and n->>k like '%•%' or v = any(hid) and btrim(coalesce(n->>k, '')) = '' then continue; end if;   -- the mask sent back, or a hidden number left empty: unchanged
     d := d || jsonb_build_object(k, n->k);
   end loop;
   if d <> '{}'::jsonb then
@@ -221,16 +253,18 @@ begin
 end $$;
 revoke all on function public.fp_view_write(), public.fp_sig(text), public.fp_rebuild() from public, anon, authenticated;
 -- the views call these as the reader (pure text helpers: they hold no data)
-grant execute on function public.fp_mask(text), public.fp_kind(text), public.fp_json(jsonb, text[]) to authenticated;
+revoke all on function public.fp_cost(jsonb) from public, anon;
+grant execute on function public.fp_mask(text), public.fp_kind(text), public.fp_json(jsonb, text[]), public.fp_cost(jsonb) to authenticated;
 
 select public.fp_rebuild();
 
 -- someone from whom a kind is hidden reads these rows in the view only; his own rows stay as they are
 do $b$ declare t text; s jsonb; ks text[]; begin
   for t, s in select key, value from jsonb_each(public.fp_spec()) loop
-    ks := case when exists(select 1 from jsonb_each_text(s->'cols') where value = 'json') then array['id','iban','pay'] else array(select distinct value from jsonb_each_text(s->'cols')) end;
+    ks := case when exists(select 1 from jsonb_each_text(s->'cols') where value = 'json') then array['id','iban','pay'] else array(select distinct case value when 'agg' then 'pay' else value end from jsonb_each_text(s->'cols')) end;
     execute format('drop policy if exists fp_hide on public.%I', t);
-    execute format('create policy fp_hide on public.%I as restrictive for select to authenticated using ((select public.fp_writing()) or company_id not in (select public.fp_hidden_cos(%L::text[])) or coalesce(%I in (select public.my_emp_ids()), false))', t, ks, s->>'emp');
+    execute format('create policy fp_hide on public.%I as restrictive for select to authenticated using (company_id not in (select public.fp_hidden_cos(%L::text[])) or (select coalesce(current_setting(''waad.fp_write'', true), '''') = ''on'') or %s)', t, ks,
+      case when s->>'emp' is null then 'false' else format('coalesce(%I in (select public.my_emp_ids()), false)', s->>'emp') end);
   end loop;
   -- nothing but pay: no rows of other people
   foreach t in array array['salary_history','employee_allowances','final_settlements','pay_oc_lines','pay_retro_items','salary_review_lines','wage_week_lines','bonus_lines','leave_advances','housing_advances','job_offers'] loop
@@ -245,10 +279,23 @@ drop policy if exists fp_hide on public.leave_advance_takes;
 create policy fp_hide on public.leave_advance_takes as restrictive for select to authenticated using (advance_id not in (select public.fp_hidden_ids('leave_advances')));
 drop policy if exists fp_hide on public.housing_adv_takes;
 create policy fp_hide on public.housing_adv_takes as restrictive for select to authenticated using (advance_id not in (select public.fp_hidden_ids('housing_advances')));
+drop policy if exists fp_hide on public.penalty_deductions;
+create policy fp_hide on public.penalty_deductions as restrictive for select to authenticated
+  using (run_id not in (select public.fp_hidden_ids('payroll_runs')) or penalty_id in (select p.id from public.penalties p where p.employee_id in (select public.my_emp_ids())));
 drop policy if exists fp_hide on public.gosi_recons;
 create policy fp_hide on public.gosi_recons as restrictive for select to authenticated using (company_id not in (select public.fp_hidden_cos(array['id','pay'])));
 drop policy if exists fp_hide on public.foreign_payroll;
 create policy fp_hide on public.foreign_payroll as restrictive for select to authenticated using (company_id not in (select public.fp_hidden_cos(array['pay'])));
+-- saved results that hold pay totals
+do $b$ declare t text; begin
+  foreach t in array array['eos_runs','report_copies','report_snapshots'] loop
+    execute format('drop policy if exists fp_hide on public.%I', t);
+    execute format('create policy fp_hide on public.%I as restrictive for select to authenticated using (company_id not in (select public.fp_hidden_cos(array[''pay''])))', t); end loop;
+  drop policy if exists fp_hide on public.kpi_lib;
+  create policy fp_hide on public.kpi_lib as restrictive for select to authenticated using (metric !~ 'payroll' or company_id not in (select public.fp_hidden_cos(array['pay'])));
+  drop policy if exists fp_hide on public.kpi_values;
+  create policy fp_hide on public.kpi_values as restrictive for select to authenticated using (company_id not in (select public.fp_hidden_cos(array['pay'])) or kpi_id in (select k.id from public.kpi_lib k));
+end $b$;
 -- the audit log keeps the old and new values: an admin from whom a kind is hidden does not read its rows about these tables
 do $b$ begin
   drop policy if exists fp_hide on public.audit_log;
@@ -266,7 +313,9 @@ do $b$ declare p record; t text; q text; w text; q2 text; w2 text; begin
       w2 := regexp_replace(regexp_replace(w2, '((?:FROM|JOIN) \(*)' || t || '(?= [a-z])', '\1' || t || '_fp', 'g'), '((?:FROM|JOIN) \(*)' || t || '\M(?! [a-z])', '\1' || t || '_fp ' || t, 'g');
     end loop;
     if q2 is distinct from q or w2 is distinct from w then
-      execute format('alter policy %I on public.%I%s%s', p.policyname, p.tablename, case when q2 is not null then ' using (' || q2 || ')' else '' end, case when w2 is not null then ' with check (' || w2 || ')' else '' end);
+      -- a check runs for every row written: the table first, the view only when that says no
+      execute format('alter policy %I on public.%I%s%s', p.policyname, p.tablename, case when q2 is not null then ' using (' || q2 || ')' else '' end,
+        case when w2 is null then '' when w2 = w then ' with check (' || w || ')' else ' with check ((' || w || ') or (' || w2 || '))' end);
     end if;
   end loop;
 end $b$;
@@ -282,17 +331,32 @@ begin
 end $$;
 revoke all on function public.g58_patch(regprocedure, text[]) from public, anon, authenticated;
 
-do $b$ declare f text; u text := '(select id, company_id, manager_id, is_saudi from public.employees union select id, company_id, manager_id, is_saudi from public.employees_fp)'; begin
+do $b$ begin
   perform public.g58_patch('public.home_figures(uuid)', array['from public.employees e', 'from public.employees_fp e']);
   perform public.g58_patch('public.sales_goals_progress(uuid, text, date)', array['left join public.employees e', 'left join public.employees_fp e']);
   perform public.g58_patch('public.visitor_report(uuid, date)', array['left join public.employees e', 'left join public.employees_fp e']);
   perform public.g58_patch('public.visitor_contractors(uuid, date, date)', array['from public.employees where', 'from public.employees_fp where']);
   perform public.g58_patch('public.projects_terms_guard()', array['from public.timesheets t', 'from public.timesheets_fp t']);
-  -- these run both as the caller and inside definer functions: the table for the second, the view for the first
-  perform public.g58_patch('public.contract_guard()', array['declare e public.employees;', 'declare e record;', 'select * into e from public.employees where', 'select * into e from ' || u || ' fp_q where']);
-  perform public.g58_patch('public.document_guard()', array['from public.employees e', 'from ' || u || ' e']);
-  perform public.g58_patch('public.department_guard()', array['from public.employees e', 'from ' || u || ' e']);
-  perform public.g58_patch('public.employee_manager_guard()', array['from public.employees m', 'from ' || u || ' m', 'from public.employees where', 'from ' || u || ' fp_q where']);
+  -- these run for every row written: the table first, as before; the view only when the row is not found there (someone it is hidden from)
+  perform public.g58_patch('public.contract_guard()', array['declare e public.employees;', 'declare e record;', 'select * into e from public.employees where id = new.employee_id;',
+    'select company_id, is_saudi into e from public.employees where id = new.employee_id;
+  if not found then select company_id, is_saudi into e from public.employees_fp where id = new.employee_id; end if;']);
+  -- (two statements, not one condition: the view is then not even prepared for a row found in the table)
+  perform public.g58_patch('public.document_guard()', array['  if not exists(select 1 from public.employees e where e.id = new.employee_id and e.company_id = new.company_id) then',
+    '  perform 1 from public.employees e where e.id = new.employee_id and e.company_id = new.company_id;
+  if found then return new; end if;
+  if not exists(select 1 from public.employees_fp e where e.id = new.employee_id and e.company_id = new.company_id) then']);
+  perform public.g58_patch('public.department_guard()', array['  if new.head_id is not null and not exists(select 1 from public.employees e where', '  if new.head_id is null then return new; end if;
+  perform 1 from public.employees e where e.id = new.head_id and e.company_id = new.company_id;
+  if found then return new; end if;
+  if not exists(select 1 from public.employees_fp e where']);
+  perform public.g58_patch('public.employee_manager_guard()', array['  if not exists(select 1 from public.employees m where m.id = new.manager_id and m.company_id = new.company_id) then
+    raise exception ''المدير المباشر ليس من موظفي المنشأة''; end if;',
+    '  perform 1 from public.employees m where m.id = new.manager_id and m.company_id = new.company_id;
+  if not found then if not exists(select 1 from public.employees_fp m where m.id = new.manager_id and m.company_id = new.company_id) then
+    raise exception ''المدير المباشر ليس من موظفي المنشأة''; end if; end if;',
+    'select manager_id into cur from public.employees where id = cur;', 'nx := cur; select manager_id into cur from public.employees where id = nx;
+    if not found then select manager_id into cur from public.employees_fp where id = nx; end if;', 'n int := 0;', 'n int := 0; nx uuid;']);
 end $b$;
 create or replace view public.rb_payroll with (security_invoker = true) as
   select l.run_id || ':' || l.employee_id as id, r.company_id, make_date(r.year, r.month, 1) as period, r.year, r.month, r.status, l.employee_id, e.department_id, e.branch_id,
@@ -337,6 +401,7 @@ begin
   lv := case when e.id in (select public.my_emp_ids()) then 'full' else public.fp_level(e.company_id, p_kind) end;
   if lv = 'mask' then raise exception 'هذا البيان مخفي عنك بإعداد المالك' using errcode = '42501'; end if;
   if e.id not in (select public.my_emp_ids()) then
+    perform pg_advisory_xact_lock(hashtextextended('fp_reveal:' || me, 0));   -- one at a time per person: parallel calls count each other
     if (select count(*) from public.access_log where company_id = e.company_id and user_id = me and ref like 'reveal:%' and at > now() - interval '1 hour') >= 60 then
       raise exception 'أظهرت بيانات كثيرة خلال ساعة. حاول لاحقا أو اطلب من المالك صلاحية الرؤية الكاملة'; end if;
     insert into public.access_log(company_id, user_id, actor_name, kind, employee_id, employee_name, ref, label)
@@ -361,7 +426,7 @@ declare src text := pg_get_functiondef(p_fn); a int := position('AS $function$' 
 begin
   b := position(E'\nbegin\n' in substr(src, a));
   if a = 0 or b = 0 then raise exception '0358: no begin in %', p_fn; end if;
-  execute substr(src, 1, a + b + 5) || '  perform public.fp_need(' || p_call || ');   -- 0358' || E'\n' || substr(src, a + b + 6);
+  execute substr(src, 1, a + b + 5) || case when p_call = '' then '  perform public.fp_link_need(p_company);   -- 0358' else '  perform public.fp_need(' || p_call || ');   -- 0358' end || E'\n' || substr(src, a + b + 6);
 end $$;
 revoke all on function public.g58_gate(regprocedure, text) from public, anon, authenticated;
 do $b$ declare f text; g record; begin
@@ -370,12 +435,14 @@ do $b$ declare f text; g record; begin
        'offer_save','pay_budget_report','pay_equity','pay_oc_create','payroll_prepare','prof_wage_report','retro_list','retro_scan','review_create','salary_raise_bulk','salary_update_file']),
     ('(select fp_q.company_id from public.employees fp_q where fp_q.id = p_emp), array[''pay''], p_emp', array['allowance_save','eos_for_employee','housing_adv_create','salary_change','settlement_calc','settlement_save']),
     ('p_company, array[''id'',''iban'',''pay''], p_emp', array['dsr_export']),
+    ('(select fp_q.company_id from public.employees fp_q where fp_q.id = p_emp), array[''id'',''iban'',''pay''], p_emp', array['group_transfer']),
     ('(select fp_q.company_id from public.payroll_runs fp_q where fp_q.id = p_run), array[''id'',''pay'']', array['gosi_recon']),
     ('(select fp_q.company_id from public.payroll_runs fp_q where fp_q.id = p_run), array[''pay'']', array['gosi_report','payroll_prepare_continue','payroll_set_line','payroll_approve','payroll_sign','payroll_ot_fill','payroll_variance',
-       'payslip_mail_list']),
+       'payslip_mail_list','payslip_mail_queue']),
     ('(select fp_q.company_id from public.pay_oc_runs fp_q where fp_q.id = p_run), array[''pay'']', array['pay_oc_fill','pay_oc_fill_retro','pay_oc_fill_final','pay_oc_fill_settlement','pay_oc_set_line']),
     ('(select fp_q.company_id from public.bonus_plans fp_q where fp_q.id = p_plan), array[''pay'']', array['bonus_plan_calc','bonus_plan_pay','bonus_line_set','bonus_plan_approve']),
-    ('(select fp_q.company_id from public.job_offers fp_q where fp_q.id = p_offer), array[''pay'']', array['offer_submit']),
+    ('(select fp_q.company_id from public.job_offers fp_q where fp_q.id = p_offer), array[''pay'']', array['offer_submit','offer_send']),
+    ('(select fp_q.company_id from public.org_plans fp_q where fp_q.id = p_id), array[''pay'']', array['org_plan_save']),
     ('(select fp_q.company_id from public.salary_reviews fp_q where fp_q.id = p_review), array[''pay'']', array['review_apply','review_summary']),
     ('(select fp_q.company_id from public.pay_surveys fp_q where fp_q.id = p_survey), array[''pay'']', array['pay_market']),
     ('(select fp_q.company_id from public.safety_incidents fp_q where fp_q.id = p_id), array[''pay''], (select fp_q.employee_id from public.safety_incidents fp_q where fp_q.id = p_id)', array['injury_calc'])) v(call, fns) loop
@@ -408,8 +475,8 @@ do $b$ declare f regprocedure; begin
   perform public.g58_patch('public.field_changes_page(uuid, date, date, text, text, timestamp with time zone, bigint, integer)', array['left(k.ov, 300), left(k.nv, 300)',
     'left(public.fp_val((select public.fp_kinds(p_company, null)), a.entity, k.key, k.ov), 300), left(public.fp_val((select public.fp_kinds(p_company, null)), a.entity, k.key, k.nv), 300)']);
   perform public.g58_patch('public.delegated_pending(uuid)', array['select to_jsonb(r) || ', $q$select to_jsonb(r) || jsonb_build_object('payload', public.fp_json(r.payload, public.fp_kinds(p_company, r.employee_id))) || $q$]);
-  perform public.g58_patch('public.positions_report(uuid)', array[$q$or coalesce(public.fin_can(p_company, 'hr_pay'), false);$q$,
-    $q$or coalesce(public.fin_can(p_company, 'hr_pay'), false); pay := pay and not ('pay' = any(public.fp_kinds(p_company, null)));$q$]);
+  perform public.g58_patch('public.positions_report(uuid)', array[$q$'cost', case when pay then coalesce(occ.cost, 0) end$q$,
+    $q$'cost', case when pay and not (select 'pay' = any(public.fp_kinds(p_company, null))) then coalesce(occ.cost, 0) end$q$]);
   perform public.g58_patch('public.org_plan_current(uuid)', array['return public.org_rows(p_company);',
     $q$if 'pay' = any(public.fp_kinds(p_company, null)) then return (select coalesce(jsonb_agg(x || '{"cost": null}'::jsonb), '[]') from jsonb_array_elements(public.org_rows(p_company)) x); end if;
   return public.org_rows(p_company);$q$]);
@@ -441,6 +508,196 @@ do $b$ declare f regprocedure; begin
     $q$border_no = case when p->>'border_no' like '%•%' or ('id' = any(public.fp_kinds(e.company_id, p_emp)) and btrim(coalesce(p->>'border_no', '')) = '') then border_no else nullif(btrim(coalesce(p->>'border_no', '')), '') end$q$]);
 end $b$;
 
+-- item by item: what came back as the mask, or empty while it is hidden from the sender, did not change
+create or replace function public.fp_keep(p_new text, p_old text, p_hidden boolean) returns text language sql immutable set search_path = public as $$
+  select case when p_new like '%•%' or (p_hidden and btrim(coalesce(p_new, '')) = '') then p_old else p_new end $$;
+create or replace function public.fp_strip(p jsonb, p_kinds text[]) returns jsonb language sql immutable set search_path = public as $$
+  select coalesce(jsonb_object_agg(e.key, e.value), '{}') from jsonb_each(p) e
+   where not (coalesce(public.fp_kind(e.key), '') in ('id', 'iban') and ((e.value #>> '{}') like '%•%' or (public.fp_kind(e.key) = any(p_kinds) and btrim(coalesce(e.value #>> '{}', '')) = ''))) $$;
+revoke all on function public.fp_keep(text, text, boolean), public.fp_strip(jsonb, text[]) from public, anon, authenticated;
+do $b$ begin
+  perform public.g58_patch('public.update_employees(uuid, jsonb)', array['declare r jsonb;', 'declare fk text[] := public.fp_kinds(p_company, null); r jsonb;',
+    $q$    ln := 'السطر ' || coalesce(r->>'_row', '?') || ': ';
+    select * into e from public.employees$q$, $q$    ln := 'السطر ' || coalesce(r->>'_row', '?') || ': ';
+    if cardinality(fk) > 0 or r->>'national_id' like '%•%' or r->>'iban' like '%•%' then r := public.fp_strip(r, fk); end if;
+    select * into e from public.employees$q$]);
+  perform public.g58_patch('public.import_documents(uuid, jsonb)', array[$q$    ln := 'السطر ' || coalesce(r->>'_row', '?') || ': ';$q$,
+    $q$    ln := 'السطر ' || coalesce(r->>'_row', '?') || ': ';
+    if r->>'doc_no' like '%•%' then r := r - 'doc_no'; end if;$q$]);
+  perform public.g58_patch('public.dependent_save(uuid, uuid, jsonb)', array['declare did uuid := p_id;', 'declare fk boolean; o public.employee_dependents; did uuid := p_id;',
+    $q$  if nullif(p->>'id_no', '') is not null$q$, $q$  if did is not null then select * into o from public.employee_dependents where id = did; end if;
+  fk := did is not null and 'id' = any(public.fp_kinds(p_company, e));
+  p := p || jsonb_build_object('id_no', public.fp_keep(p->>'id_no', o.id_no, fk), 'passport_no', public.fp_keep(p->>'passport_no', o.passport_no, fk), 'visa_no', public.fp_keep(p->>'visa_no', o.visa_no, fk));
+  if nullif(p->>'id_no', '') is not null$q$]);
+  perform public.g58_patch('public.expat_rec_save(uuid, uuid, jsonb)', array['declare rid uuid := p_id;', 'declare fk boolean; o public.expat_recruits; rid uuid := p_id;',
+    $q$  if nullif(p->>'candidate_id', '') is not null$q$, $q$  if rid is not null then select * into o from public.expat_recruits where id = rid; end if;
+  fk := rid is not null and 'id' = any(public.fp_kinds(p_company, null));
+  p := p || jsonb_build_object('passport_no', public.fp_keep(p->>'passport_no', o.passport_no, fk), 'visa_no', public.fp_keep(p->>'visa_no', o.visa_no, fk));
+  if nullif(p->>'candidate_id', '') is not null$q$]);
+end $b$;
+-- and the last word is the table's: no column of these ever holds the mask, whoever writes it (old rows are not checked)
+do $b$ declare t text; c text; begin
+  for t, c in select k.key, x.key from jsonb_each(public.fp_spec()) k, jsonb_each_text(k.value->'cols') x where x.value in ('id', 'iban') loop
+    execute format('alter table public.%I drop constraint if exists %I', t, 'fp_nomask_' || c);
+    execute format('alter table public.%I add constraint %I check (%I !~ ''•'') not valid', t, 'fp_nomask_' || c, c);
+  end loop;
+end $b$;
+
+/* ================= 5b. figures of a department, a branch or a project: one person's wage when there is one person ================= */
+create or replace function public.fp_null(p jsonb) returns jsonb language sql immutable set search_path = public as $$
+  select case jsonb_typeof(p) when 'object' then (select coalesce(jsonb_object_agg(e.key, public.fp_null(e.value)), '{}') from jsonb_each(p) e) when 'array' then '[]'::jsonb else 'null'::jsonb end $$;
+-- every pay figure of a report answer emptied, at any depth (lists become empty, numbers null)
+create or replace function public.fp_agg(p jsonb) returns jsonb language sql immutable set search_path = public as $$
+  select case jsonb_typeof(p)
+    when 'object' then (select coalesce(jsonb_object_agg(e.key, case when e.key in ('payroll','payroll_prev','payroll_ratio','avg_wage','wages','last_cost','employer_gosi') or (e.key = 'cost' and p ? 'headcount') then public.fp_null(e.value) else public.fp_agg(e.value) end), '{}') from jsonb_each(p) e)
+    when 'array' then (select coalesce(jsonb_agg(public.fp_agg(e.value) order by e.n), '[]') from jsonb_array_elements(p) with ordinality e(value, n)) else p end $$;
+create or replace function public.fp_nopay(p_company uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select 'pay' = any(public.fp_kinds(p_company, null)) $$;
+revoke all on function public.fp_null(jsonb), public.fp_agg(jsonb), public.fp_nopay(uuid) from public, anon, authenticated;
+do $b$ declare f text; begin
+  foreach f in array array['public.company_analytics(uuid, date, date, text)', 'public.hr_dashboard(uuid)'] loop
+    perform public.g58_patch(f::regprocedure, array[E'  return r;\nend $function$', E'  if public.fp_nopay(p_company) then return public.fp_agg(r); end if;   -- 0358\n  return r;\nend $function$']); end loop;
+  perform public.g58_patch('public.dash_metric(uuid, text, date, date, uuid, uuid)', array[$q$  if p_metric in ('payroll') and not$q$, $q$  if p_metric = 'payroll' and public.fp_nopay(p_company) then return null; end if;
+  if p_metric in ('payroll') and not$q$]);
+  perform public.g58_patch('public.branch_summary(uuid, date, date)', array['coalesce((select sum(l.gross + l.employer_gosi)', 'case when (select public.fp_nopay(p_company)) then null else coalesce((select sum(l.gross + l.employer_gosi)',
+    E'and e.branch_id is not distinct from b.id), 0),\n    (select count(*) from public.employees e', E'and e.branch_id is not distinct from b.id), 0) end,\n    (select count(*) from public.employees e']);
+  perform public.g58_patch('public.group_hr_report(uuid)', array[$q$'wages', n.wages,$q$, $q$'wages', case when not sc.h then n.wages end,$q$, $q$'last_cost', (select$q$, $q$'last_cost', case when not sc.h then (select$q$,
+    'order by r.year desc, r.month desc limit 1)) x', 'order by r.year desc, r.month desc limit 1) end) x', '(select public.branch_scope(c.id) s offset 0) sc', '(select public.branch_scope(c.id) s, public.fp_nopay(c.id) h offset 0) sc']);
+  perform public.g58_patch('public.ias24_note(uuid, date, date)', array[$q$or public.fin_can(p_company, 'payroll');$q$, $q$or public.fin_can(p_company, 'payroll'); pay := pay and not public.fp_nopay(p_company);$q$]);
+  perform public.g58_patch('public.wps_index(uuid, integer)', array[$q$'net', coalesce(l.net, 0)$q$, $q$'net', case when not (select public.fp_nopay(p_company)) then coalesce(l.net, 0) end$q$]);
+  perform public.g58_patch('public.pr_payroll_next(uuid)', array[E'  return jsonb_build_object(\'year\', y,', E'  if public.fp_nopay(p_company) then return jsonb_build_object(\'year\', y, \'employees\', n, \'hidden\', true); end if;\n  return jsonb_build_object(\'year\', y,']);
+  -- the forecast goes on without salaries and says so
+  perform public.g58_patch('public.pr_cashflow(uuid, integer)', array[E'  if pay = 0 then pay :=', E'  if public.fp_nopay(p_company) then pay := 0; elsif pay = 0 then pay :=', $q$'payroll', round(pay, 2),$q$, $q$'payroll', case when not public.fp_nopay(p_company) then round(pay, 2) end,$q$]);
+  perform public.g58_patch('public.project_summary(uuid)', array['coalesce((select round(sum(h.hours * (e.basic', 'case when (select public.fp_nopay(p_company)) then null else coalesce((select round(sum(h.hours * (e.basic',
+    E'where h.project_id = p.id), 0)\n    from public.projects p', E'where h.project_id = p.id), 0) end\n    from public.projects p']);
+  -- cost of a project without its labour (hours are visible, so labour ÷ hours is a wage)
+  perform public.g58_patch('public.project_pnl(uuid)', array[$q$filter (where a.type = 'exp'), 0) ex$q$, $q$filter (where a.type = 'exp' and not ((select public.fp_nopay(p_company)) and public.proj_cost_type(p_company, l.account_code) = 'labor')), 0) ex$q$,
+    't.cost_entry is null), 0) un', 't.cost_entry is null and not (select public.fp_nopay(p_company))), 0) un', 'round(h.un, 2), h.hrs', 'case when not (select public.fp_nopay(p_company)) then round(h.un, 2) end, h.hrs']);
+  perform public.g58_patch('public.project_budget_vs(uuid)', array['declare p public.projects;', 'declare hid boolean; p public.projects;', '  select coalesce(sum(t.hours * public.emp_hour_cost', '  hid := public.fp_nopay(p.company_id);
+  select coalesce(sum(t.hours * public.emp_hour_cost', 't.cost_entry is null;', 't.cost_entry is null and not hid;', $q$a.type = 'exp'$q$, $q$a.type = 'exp' and not (hid and public.proj_cost_type(p.company_id, l.account_code) = 'labor')$q$,
+    $q$'unposted_labor', round(un, 2)$q$, $q$'unposted_labor', case when not hid then round(un, 2) end$q$]);
+  perform public.g58_patch('public.rd_report(uuid, date, date)', array[$q$a.type = 'exp'$q$, $q$a.type = 'exp' and not ((select public.fp_nopay(p_company)) and public.proj_cost_type(p_company, l.account_code) = 'labor')$q$]);
+end $b$;
+
+-- the report on screen, its kept copy and the e-mailed one: without pay for a reader from whom pay is hidden
+create or replace function public.fp_report(p jsonb) returns jsonb language plpgsql immutable set search_path = public as $$
+declare o jsonb;
+begin
+  if jsonb_typeof(p) = 'object' then
+    select coalesce(jsonb_object_agg(e.key, case when e.key = 'payroll' then 'null'::jsonb
+        when e.key = 'cost' and jsonb_typeof(e.value) = 'array' then (select coalesce(jsonb_agg(z), '[]') from jsonb_array_elements(e.value) z where z->>'sec' is distinct from 'hr')
+        else public.fp_report(e.value) end), '{}') into o from jsonb_each(p) e; return o;
+  elsif jsonb_typeof(p) = 'array' then return (select coalesce(jsonb_agg(public.fp_report(e.value) order by e.n), '[]') from jsonb_array_elements(p) with ordinality e(value, n)); end if;
+  return p;
+end $$;
+-- the same question about another member (the jobs write reports for people)
+create or replace function public.fp_nopay_of(p_company uuid, p_user uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select exists(select 1 from public.field_privacy where company_id = p_company) and coalesce((select public.fp_level_m(m, 'pay') <> 'full' from public.members m where m.company_id = p_company and m.user_id = p_user), true) $$;
+revoke all on function public.fp_report(jsonb), public.fp_nopay_of(uuid, uuid) from public, anon, authenticated;
+do $b$ begin
+  perform public.g58_patch('public.my_report(uuid, text, date, date, uuid, uuid)', array['  return public.report_pick(r ||', '  if public.fp_nopay(p_company) then r := public.fp_report(r); end if;
+  return public.report_pick(r ||']);
+  perform public.g58_patch('public.report_copy_get(uuid)', array[$q$'data', c.data,$q$, $q$'data', case when public.fp_nopay(c.company_id) then public.fp_report(c.data) else c.data end,$q$]);
+  perform public.g58_patch('public.report_copy_make(uuid, text, date, date, text[], uuid, uuid, text, uuid)', array[$q$  if p_to_kind = 'outsider' then d := d - 'df'$q$,
+    $q$  -- 0358: an outside address gets what the person who added it may see
+  if public.fp_nopay_of(p_company, case when p_to_kind = 'outsider' then o.created_by else u end) then d := public.fp_report(d); end if;
+  if p_to_kind = 'outsider' then d := d - 'df'$q$]);
+  perform public.g58_patch('public.kpi_board(uuid)', array['else pf := null; pe := null; v := k.last_value; end if;', 'else pf := null; pe := null; v := k.last_value; end if;
+    if k.metric ~ ''payroll'' and public.fp_nopay(p_company) then continue; end if;']);
+  perform public.g58_patch('public.bpack_data(uuid, date, date)', array['where k.company_id = p_company and k.active)', $q$where k.company_id = p_company and k.active and (k.metric !~ 'payroll' or not public.fp_nopay(p_company)))$q$]);
+  perform public.g58_patch('public.metric_alert_list(uuid)', array['from public.metric_alerts a where a.company_id = p_company)', $q$from public.metric_alerts a where a.company_id = p_company and (a.metric !~ 'payroll' or not public.fp_nopay(p_company)))$q$]);
+  perform public.g58_patch('public.metric_alert_bell(uuid)', array['a.active and a.hit_at is not null', $q$a.active and a.hit_at is not null and (a.metric !~ 'payroll' or not public.fp_nopay(p_company))$q$]);
+  -- a limit moved up and down would find the figure
+  perform public.g58_patch('public.metric_alert_save(uuid, uuid, jsonb)', array[$q$  if l is null then raise exception 'اكتب الحد'$q$, $q$  if m ~ 'payroll' then perform public.fp_need(p_company, array['pay']); end if;
+  if l is null then raise exception 'اكتب الحد'$q$]);
+end $b$;
+
+/* ================= 5c. another account: nobody opens for someone else, or for a second account of his own, what he may not see ================= */
+-- a permission that opens other people's records or pay figures
+create or replace function public.fp_reach_perms() returns text[] language sql immutable set search_path = public as $$
+  select array['hr_emp','hr_pay','hr_pay_prep','payroll','hr_disc','hr_recruit','hr_att','hr_att_edit','proj','reports','dash'] $$;
+-- what a member can reach, kind by kind (0 when he reaches nobody's record but his own)
+create or replace function public.fp_sees_m(m public.members) returns int[] language sql stable security definer set search_path = public as $$
+  select case when m.role is null then '{0,0,0}'::int[]
+    when array[m.role] || coalesce(m.extra_roles, '{}') && array['owner','admin','hr','finance'] or exists(select 1 from unnest(public.fp_reach_perms()) p where public.fp_perm(m, p))
+    then array[public.fp_rank(public.fp_level_m(m, 'id')), public.fp_rank(public.fp_level_m(m, 'iban')), public.fp_rank(public.fp_level_m(m, 'pay'))] else '{0,0,0}'::int[] end $$;
+create or replace function public.fp_sees(p_company uuid, p_user uuid) returns int[] language sql stable security definer set search_path = public as $$
+  select case when not exists(select 1 from public.fp_my_hidden() h where h.c = p_company) then null else coalesce((select public.fp_sees_m(m) from public.members m where m.company_id = p_company and m.user_id = p_user), '{0,0,0}'::int[]) end $$;
+create or replace function public.fp_no_wider() returns void language plpgsql immutable set search_path = public as $$
+begin raise exception 'أخفى المالك عنك بيانات للموظفين، فلا تفتح لغيرك ما لا تراه. هذه الخطوة للمالك أو لمن يرى كل البيانات' using errcode = '42501'; end $$;
+-- after a change of someone's access by a person with something hidden: no kind rose above what that person sees
+create or replace function public.fp_access_need(p_company uuid, p_user uuid, p_before int[]) returns void language plpgsql stable security definer set search_path = public as $$
+declare a int[]; ks text[] := array['id','iban','pay']; i int;
+begin
+  if p_before is null then return; end if;                      -- nothing is hidden from the caller
+  select public.fp_sees_m(m) into a from public.members m where m.company_id = p_company and m.user_id = p_user;
+  for i in 1..3 loop if coalesce(a[i], 0) > p_before[i] and a[i] > public.fp_rank(public.fp_level(p_company, ks[i])) then perform public.fp_no_wider(); end if; end loop;
+end $$;
+-- making a login for an employee, or a new password for it, opens that employee's own record
+create or replace function public.fp_link_need(p_company uuid) returns void language plpgsql stable security definer set search_path = public as $$
+begin if exists(select 1 from public.fp_my_hidden() h where h.c = p_company) then perform public.fp_no_wider(); end if; end $$;
+create or replace function public.fp_access_guard() returns trigger language plpgsql security definer set search_path = public as $$
+declare m public.members; o public.members; n int[]; b int[] := '{0,0,0}'; ks text[] := array['id','iban','pay']; i int;
+begin
+  if (select auth.uid()) is null or not exists(select 1 from public.fp_my_hidden() h where h.c = new.company_id) then return new; end if;
+  if tg_op = 'UPDATE' and tg_table_name = 'members' then o := old; end if;
+  if new.employee_id is not null and (tg_op = 'INSERT' or tg_table_name = 'invites' or new.employee_id is distinct from old.employee_id) then perform public.fp_no_wider(); end if;
+  if tg_table_name = 'invites' then m.company_id := new.company_id; m.role := new.role; else m := new; if tg_op = 'UPDATE' then b := public.fp_sees_m(o); end if; end if;
+  n := public.fp_sees_m(m);
+  for i in 1..3 loop if n[i] > b[i] and n[i] > public.fp_rank(public.fp_level(new.company_id, ks[i])) then perform public.fp_no_wider(); end if; end loop;
+  return new;
+end $$;
+drop trigger if exists fp_access_guard on public.members;
+create trigger fp_access_guard before insert or update of company_id, user_id, role, extra_roles, employee_id, branches on public.members for each row execute function public.fp_access_guard();
+drop trigger if exists fp_access_guard on public.invites;
+create trigger fp_access_guard before insert or update of company_id, role, employee_id, email on public.invites for each row execute function public.fp_access_guard();
+-- an invitation written earlier counts by what its writer sees on the day it is accepted
+create or replace function public.fp_invite_ok(i public.invites) returns boolean language plpgsql stable security definer set search_path = public as $$
+declare w public.members; m public.members; n int[]; ks text[] := array['id','iban','pay']; k int; hid boolean := false;
+begin
+  if not exists(select 1 from public.field_privacy where company_id = i.company_id) then return true; end if;
+  select * into w from public.members where company_id = i.company_id and user_id = i.created_by;
+  m.company_id := i.company_id; m.role := i.role; n := public.fp_sees_m(m);
+  for k in 1..3 loop
+    hid := hid or public.fp_level_m(w, ks[k]) <> 'full' or w.role is null;
+    if n[k] > (case when w.role is null then 0 else public.fp_rank(public.fp_level_m(w, ks[k])) end) then return false; end if;
+  end loop;
+  return not (hid and i.employee_id is not null);
+end $$;
+revoke all on function public.fp_reach_perms(), public.fp_sees_m(public.members), public.fp_sees(uuid, uuid), public.fp_no_wider(), public.fp_access_need(uuid, uuid, int[]), public.fp_link_need(uuid),
+  public.fp_access_guard(), public.fp_invite_ok(public.invites) from public, anon, authenticated;
+do $b$ declare f text; g record; src text; begin
+  perform public.g58_patch('public.accept_invite(text)', array['  insert into public.members(company_id', $q$  if not public.fp_invite_ok(i) then raise exception 'هذه الدعوة تفتح بيانات أخفاها المالك عمن أرسلها: اطلب من المالك دعوة جديدة' using errcode = '42501'; end if;
+  insert into public.members(company_id$q$]);
+  foreach f in array array['set_member_access','cr_apply','dept_delegate_set','dept_delegate_until','member_branches_set','member_branch_strict_set','member_grant_set'] loop
+    select oid::regprocedure::text fn, pg_get_functiondef(oid) d into g from pg_proc where pronamespace = 'public'::regnamespace and proname = f;
+    src := g.d;
+    if src !~ E'\ndeclare ' then src := replace(src, E'\nbegin\n', E'\ndeclare fp0 int[] := public.fp_sees(p_company, p_user);\nbegin\n'); else src := regexp_replace(src, E'\ndeclare ', E'\ndeclare fp0 int[] := public.fp_sees(p_company, p_user); '); end if;
+    if src !~ 'fp0' or src !~ E'\nend \\$function\\$\\s*$' then raise exception '0358: % not patched', f; end if;
+    execute regexp_replace(src, E'\nend \\$function\\$\\s*$', E'\n  perform public.fp_access_need(p_company, p_user, fp0);   -- 0358\nend \$function\$');
+  end loop;
+  -- the defaults of a job: judged for a person of that job with nothing of his own
+  perform public.g58_patch('public.set_finance_permission(uuid, text, text, boolean)', array['  if p_allowed then insert', $q$  if p_allowed and p_perm = any(public.fp_reach_perms()) and exists(select 1 from public.fp_my_hidden() h where h.c = p_company) then perform public.fp_no_wider(); end if;
+  if p_allowed then insert$q$]);
+  perform public.g58_gate('public.reset_staff_password(uuid, uuid, text)', '');
+  perform public.g58_gate('public.staff_login_prepare(uuid, uuid, text)', '');
+end $b$;
+drop function public.g58_patch(regprocedure, text[]);
+drop function public.g58_gate(regprocedure, text);
+-- an employee, or anything of his, never changes company by hand (the group transfer makes a new record)
+create or replace function public.fp_company_fixed() returns trigger language plpgsql set search_path = public as $$
+begin
+  if new.company_id is distinct from old.company_id and current_user in ('authenticated', 'anon') then raise exception 'لا يُنقل السجل بين المنشآت من هنا' using errcode = '42501'; end if;
+  return new;
+end $$;
+revoke all on function public.fp_company_fixed() from public, anon, authenticated;
+do $b$ declare t text; begin
+  for t in select jsonb_object_keys(public.fp_spec()) loop
+    execute format('drop trigger if exists fp_company_fixed on public.%I', t);
+    execute format('create trigger fp_company_fixed before update of company_id on public.%I for each row execute function public.fp_company_fixed()', t);
+  end loop;
+end $b$;
+
 -- a refused value inside a definer function used to answer with «Failing row contains (…)», the whole employee record: the sentence stays, the
 -- record does not go out
 do $b$ declare f regprocedure; src text; begin
@@ -451,8 +708,6 @@ do $b$ declare f regprocedure; src text; begin
     execute regexp_replace(src, E'\nend \\$function\\$\\s*$', E'\nexception when check_violation or not_null_violation then raise exception using message = sqlerrm, errcode = sqlstate;   -- 0358: without the row\nend \$function\$');
   end loop;
 end $b$;
-drop function public.g58_patch(regprocedure, text[]);
-drop function public.g58_gate(regprocedure, text);
 
 /* ================= 6. the company's layout of the body of invoices and letters ================= */
 -- companies.doc_layouts = {"invoice": {on, blocks: [{k, x, y, w, h, on, ar, en}], cols, size}, "letter": {…}}: millimetres inside the page margins

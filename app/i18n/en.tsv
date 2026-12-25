@@ -292,6 +292,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أخطاء مختلفة	Distinct errors
 أخطار مهنية على المنشأة فقط	occupational hazards, paid by the company only
 أخفاها المالك من	The owner hid them in
+أخفى المالك عنك بيانات للموظفين	The owner hid employee data from you
 أخفيت الأجور عن الموارد البشرية والمالية ومن يعد المسير	You hid pay from HR, finance and whoever prepares the payroll
 أخلِ طرفه منها أولا	Clear them of it first
 أداء العمليات ومطابقة المنتجات والخدمات	Process performance and product/service conformity
@@ -1295,6 +1296,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أم القرى	Umm al-Qura
 أما	while
 أما ملفات	As for the files
+أما من يراه كاملا فلا يُسجَّل كل اطلاع له	Someone who sees it in full is not logged at every look
 أمان الجهاز	Device security
 أمان الحساب اختر	Account security choose
 أمانة المجلس	Board secretariat
@@ -4281,6 +4283,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 اطلب من العميل	Ask the customer
 اطلب من المالك أو مدير النظام ربطه من الإعدادات	Ask the owner or the administrator to connect it in the settings
 اطلب من المالك تغيير بريدك	Ask the owner to change your e-mail
+اطلب من المالك دعوة جديدة	Ask the owner for a new invitation
 اطلب من المرسل رابطا جديدا	Ask the sender for a new link
 اطلب من المرشح السيرة بصيغة	Ask the candidate for the CV as
 اطلب من الموارد البشرية إعادة تعيينها	ask HR to reset it
@@ -5042,6 +5045,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الأجهزة التي تحفظ بيانات لا يُتخلص منها قبل مسح بياناتها وتسجيل رقم الشهادة	Devices that store data are not disposed of before their data is wiped and the certificate number recorded
 الأجور	Pay
 الأجور مخفية	Pay is hidden
+الأجور مخفية عنك	Pay is hidden from you
 الأجور مخفية عنك بإعداد المالك	Pay is hidden from you by the owner's setting
 الأجور مقارنة بالسوق	Pay compared with the market
 الأحد	Sunday
@@ -8891,6 +8895,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 القيمة هي	The value is
 القيود	Constraints
 القيود الآلية تُعكس بإلغاء مستندها	Automatic entries are reversed by voiding their document
+القيود المحاسبية والسندات والقوائم المالية ومنها مصروف الرواتب	Journal entries, vouchers and financial statements, payroll expense among them
 القيود المقترحة	Proposed entries
 القيود اليدوية على حسابي الضريبة	Manual entries on the two tax accounts
 القيود اليومية	Journal entries
@@ -14346,6 +14351,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تُخصم من ساعات عقد الخدمة	Taken from the service contract's hours
 تُخصم منها كل تذكرة تُحل ووقت مسجّل وزيارة ميدانية	each resolved ticket, logged time and field visit is taken from it
 تُخفض ضريبة المخرجات عن دين شُطب في الدفاتر إذا تحققت الشروط	Output tax is reduced for a debt written off in the books if the conditions are met
+تُخفى القيمة في قاعدة البيانات نفسها	The value is hidden in the database itself
 تُخفّض قيمته إلى صافي القيمة القابلة للتحقق	its value is written down to net realisable value
 تُدخل الشروط من اتفاقية صندوق تنمية الموارد البشرية	Enter the terms from the Hadaf (HRDF) agreement
 تُدخل المنشأة من منصة قوى وزن كل فئة خاصة واحتسابها في الإجمالي وحدود الأجر وعدد الأسابيع المحسوب عليها المتوسط	The company enters from the Qiwa platform each special category's weight, whether it counts in the total, the wage limits and the number of weeks the average is calculated over
@@ -20136,6 +20142,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فالبريد نفسه يرسل القسائم والعقود	as the same mailbox sends payslips and contracts
 فالشروط تتغير	because terms change
 فالصقه في الرسالة	so paste it into the message
+فالمجاميع والتوقعات والتكاليف هنا لا تشملها	so the totals, forecasts and costs here leave it out
 فالمنضم بعد الإقفال يتأخر أول راتب له	so a joiner after the cutoff gets the first wage later
 فبراير	February
 فبعض البنوك تطلب ترتيب أعمدة مختلفا	as some banks require a different column order
@@ -20433,6 +20440,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فكرة	Idea
 فكرة أو مقترح جديد	New idea or proposal
 فلا تظهر الطاولات والمطبخ	so the tables and the kitchen are not shown
+فلا تفتح لغيرك ما لا تراه	so you cannot open to others what you do not see
 فلا تكررها هنا	so do not repeat them here
 فلا تنشره	so do not share it
 فلا توزّع راتبه على المشروع نفسه هنا حتى لا تُحمّل التكلفة مرتين	so do not distribute their salary to the same project here, to avoid charging the cost twice
@@ -20662,6 +20670,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 في ملف المرشح	in the candidate file
 في ملف الموظف	in the employee record
 في ملف الموظف أولا	in the employee's file first
+في ملفات الموظفين ومستنداتهم وطلباتهم والمسيرات والتقارير والتصدير	in employee files, documents and requests, payroll, reports and exports
 في ملفها	in its record
 في موعد كل فترة	on each period's date
 في موعده	On time
@@ -21007,6 +21016,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 قرّر في كل بنود الفاتورة	Decide on every invoice line
 قرّرها	Decided by
 قسائم الراتب	Payslips
+قسائم الرواتب تصل إلى البريد المسجل في ملف الموظف	Payslips go to the e-mail address in the employee file
 قسائم رواتب صدرت	Payslips issued
 قسط الاشتراك الشهري متأخر	Your monthly subscription instalment is late
 قسط الاشتراك القادم	Next subscription instalment
@@ -22766,6 +22776,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يسكنها أحد	Nobody lives here
 لا يسوّي المندوب تحصيله بنفسه	A driver does not settle his own collection
 لا يشترط	Not required
+لا يشمل الإخفاء	Not covered by the hiding
 لا يشمل التقدير ذوي الإعاقة والطلاب والعمل الجزئي والمرن	The estimate does not cover disabled, student, part-time or flexible workers
 لا يشمل بدل الإجازات	Does not include leave pay
 لا يصبح الحساب مشرفا إلا بعد تفعيله	The account becomes an admin only after it is activated
@@ -23179,7 +23190,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يُنشئ قيدا في الدفاتر	Does not create a journal entry
 لا يُنشر شيء دون موافقتك	nothing is published without your consent
 لا يُنفذ تغيير قبل اعتماده	A change is not carried out before approval
+لا يُنقل السجل بين المنشآت من هنا	A record is not moved between companies from here
 لا يُنقل جزء من خطة إلى أخرى	A part of one plan cannot be moved to another
+لا يُنقل سجل فيه بيان مخفي عنك إلى موظف أو منشأة أخرى	A record with something hidden from you is not moved to another employee or company
 لا يُوقف المستودع الافتراضي	The default warehouse cannot be deactivated
 لا يُوقف مستودع فيه رصيد	A warehouse with stock cannot be deactivated
 لائحة أو مذكرة	Pleading or memorandum
@@ -26242,6 +26255,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 من أي مكان بدون تحديد الموقع	From any place, without location
 من أين جاءت	Where it came from
 من أُخفي عنه بيان لا يجهز به ملفا كاملا	Someone from whom a detail is hidden cannot prepare a complete file with it
+من أُخفي عنه بيان لا ينشئ دخولا لموظف	Someone from whom a detail is hidden does not create a login for an employee
 من أُضيف ومن أُزيل	who was added and who was removed
 من إعدادات	From the settings of
 من إعدادات الحوكمة والمخاطر إن كانت منشأتك مدرجة	in the governance and risk settings if your company is listed
@@ -26698,6 +26712,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مهلة منشأتك بعد التحقق من الجهة	your company's period after checking with the authority
 مهلتا الإقامة والفحص الطبي أرقام منشأتك بعد التحقق منها في منصة مقيم أو أبشر	The iqama and medical exam deadlines are your company's figures after checking them on Muqeem or Absher
 مهما كان دوره	whatever the role
+مهما كان دوره أو إذنه	whatever the role or permission
 مهمة	Task
 مهمة إضافية	Additional task
 مهمة إقفال	Closing task
@@ -27807,6 +27822,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 هذه الإدارة في باقة	This department is in the plan
 هذه البيانات لغير السعوديين	These details are for non-Saudis
 هذه التذكرة مدموجة في تذكرة أخرى	This ticket is merged into another ticket
+هذه الخطوة للمالك أو لمن يرى كل البيانات	This step is for the owner or someone who sees all the data
+هذه الدعوة تفتح بيانات أخفاها المالك عمن أرسلها	This invitation opens data the owner hid from its sender
 هذه السنة	This year
 هذه السياسة لا تخص إدارتك	This policy does not apply to your department
 هذه الشاشة تحتاج بيانات مخفية عنك	This screen needs data hidden from you
@@ -27865,6 +27882,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 هذه صلاحيات وظيفته الحالية	These are their current job's permissions
 هذه صلاحيات وظيفته ولن تبقى له	These are their job's permissions and they will not keep them
 هذه قائمته الكاملة	This is their full list
+هذه للمالك أو لمن يرى كل البيانات	these are for the owner or someone who sees all the data
 هذه نسخة تجريبية للعرض ببيانات وهمية	This is a demo with sample data
 هذه نسخة تدريبية أصلا	This is already a training copy
 هذي السنة	This year
@@ -28266,6 +28284,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 والسعر من بطاقة الصنف	and the price comes from the item's card
 والسلة محفوظة	and the cart is kept
 والسلف الافتتاحية من نظامك السابق	and opening advances from your previous system
+والسلف والعمولات	loans and commissions
 والسنوات الخمس للإجازة السنوية	and the five years for annual leave
 والشؤون القانونية ومسارات الاعتماد المتقدمة من	legal affairs and advanced approval routes from
 والشركة الداخلة في الموحد تقدّم إقرار معلومات	and a company inside the consolidated one files an information return
@@ -28408,6 +28427,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 والمورد المفضّل ومهلته من	and the preferred supplier and its lead time from
 والموردون	suppliers
 والموردين	and suppliers
+والميزانيات والخطط	budgets and plans
 والنتيجة	and the outcome
 والنتيجة من الأهداف والجدارات والأهداف الرئيسية	and the result from goals, competencies and OKRs
 والنسبة	and the rate
@@ -29224,7 +29244,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ولا يعتمد طالب التصريح تصريحه	and the requester cannot approve their own permit
 ولا يعتمدها من أعدّها	and the person who prepared it cannot approve it
 ولا يعتمدها من طلبها	and whoever asked for it does not approve it
+ولا يعطي غيره صلاحية ترى أكثر منه	and does not give others a permission that sees more
 ولا يعمل إذا تغيّر نص العقد	and it stops working if the contract text changes
+ولا يعيد كلمة مروره	and does not reset the password
 ولا يغيّر شيئا في إعدادات المجموعة	and changes nothing in the group's settings
 ولا يغيّرها بعدها أي مستند أو تسوية في الفترة	and no document or adjustment in the period changes it afterwards
 ولا يفتحها أحد	and nobody opens them
@@ -29319,9 +29341,11 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وما عداها لا يدخل في الدرجة	anything else does not enter the score
 وما فوقها	and above
 وما كُتب بخط اليد في الملاحظات	and what was typed by hand in notes
+وما كُتب في الملاحظات	and what was written in notes
 وما لا بيانات له لا يُحسب	a part with no data does not count
 وما لا تغيّره يبقى يعمل كما كان	and whatever you do not change keeps working as it did
 وما لا يتسع يُتخطى إلى ما بعده	and one that does not fit is skipped for the next
+وما لا يشمله الإخفاء مكتوب أسفل الصفحة	What the hiding does not cover is written at the bottom of the page
 وما لم يسجله	and what it has not recorded
 وما لم يُستخدم منها يظهر في حساب المخالصة	unused tickets appear in the final settlement
 وما معه من تحصيل	and the cash they hold
@@ -29420,6 +29444,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ومن يدير أكثر من إدارة يصله تقرير مستقل لكل واحدة	Whoever runs more than one department receives a separate report for each
 ومن يستخدم وعد في كل إدارة	and who uses Waad in each department
 ومن يستلمه من داخل النظام وخارجه	who receives them inside and outside the system
+ومن يعدّل الملف يستطيع تغييره	and whoever edits the file can change it
 ومن يفتحه يُسجَّل نقره ويرى درسا قصيرا	and anyone who opens it has the click recorded and sees a short lesson
 ومن يمسح رمزه يرى أنه مسحوب	and anyone scanning its code sees it was withdrawn
 ومنذ متى	and since when
@@ -29593,6 +29618,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ويظهر توزيعها في لوحة خدمة العملاء	and their breakdown shows on the customer service dashboard
 ويظهر ذلك في الرحلة	and the trip shows it
 ويظهر ذلك في حساب نهاية الخدمة	and this shows in the end-of-service calculation
+ويظهر ذلك في سجل التدقيق	and that shows in the audit log
 ويظهر في الميزانية الموحدة سطرا مستقلا حتى يُصحّح	and it shows on its own line in the consolidated balance sheet until corrected
 ويظهر له هذا التنبيه في شاشته	and this notice shows on their screen
 ويظهر ما طُلب منها في أوامر الشراء وما بقي	showing what was ordered against them and what remains
@@ -29970,6 +29996,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يدوي	Manual
 يدوي يعتمد على النظام	Manual, system-dependent
 يدويا فقط	Manually only
+يدير إعدادات المنشأة وبريدها	Manages the company's settings and mailbox
 يدير الزوار والبريد والقاعات والمراسلات وبلاغات الأمن وطلبات الخدمات	runs visitors, mail, rooms, correspondence, security reports and service requests
 يدير المدير أو مساعده مواعيده ويرد على طلبات المقابلة	The manager or his assistant keeps his diary and answers meeting requests
 يدير المساعد مواعيد المدير ويرد على طلبات المقابلة	The assistant keeps the manager's diary and answers meeting requests
@@ -30882,6 +30909,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يُسجَّل في الأرصدة الافتتاحية	it is recorded in opening balances
 يُسجَّل في السجل	Recorded in the log
 يُسجَّل قيد	A journal entry is posted
+يُسجَّل كل إظهار لبيان مخفي	Every reveal of a hidden detail is logged
 يُسجَّل كل تصدير مع سببه	Every export is logged with its reason
 يُسجَّل كل دخول ناجح	Every successful sign-in is kept
 يُسجَّل من أمر الشراء عند وصول البضاعة	Recorded from the purchase order when goods arrive

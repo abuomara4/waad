@@ -5,6 +5,9 @@
 const FP_ROUTES = { payroll: ['pay'], payslipmail: ['pay'], offcycle: ['pay'], retro: ['pay'], payvar: ['pay'], eos: ['pay'], eosprov: ['pay'], eosliab: ['pay'], leaveprov: ['pay'], leaveadv: ['pay'], housingadv: ['pay'], inkind: ['pay'],
   dailypay: ['pay'], salaryreview: ['pay'], merit: ['pay'], paybudget: ['pay'], payequity: ['pay'], paymarket: ['pay'], profwage: ['pay'], empcost: ['pay'], abroad: ['pay'], offers: ['pay'], nitaqat: ['pay'], gosirecon: ['id', 'pay'] };
 const fpRouteKinds = (key, fp) => !fp ? [] : (FP_ROUTES[String(key || '').replace(/^#\//, '')] || []).filter(k => fp[k]);
+// screens that stay useful without pay: totals, forecasts and project costs leave it out
+const FP_PART = ['hrdash', 'hranalytics', 'dash', 'mydash', 'analytics', 'report', 'predict', 'projects', 'portfolio', 'pmo', 'orgplan', 'positions', 'grouphr', 'kpiboard', 'wpsindex', 'rdreport', 'hadaf'];
+const fpPartRoute = (key, fp) => !!(fp && fp.pay) && FP_PART.includes(String(key || '').replace(/^#\//, ''));
 // a form that showed the mask: which fields must not be sent. Pay never; a number only when it is still the mask, empty, or the value just shown
 const FP_FIELDS = { id: ['national_id', 'border_no'], iban: ['iban'], pay: ['basic', 'housing', 'transport', 'daily_rate'] };
 function fpFormDrop(f, hidden, shown) {
@@ -73,4 +76,4 @@ function dlZones(l, has) {
   const on = l.blocks.filter(b => b.on && (!has || has(b.k))), tb = on.find(b => b.k === 'items'), rest = on.filter(b => b !== tb);
   return tb ? { head: rest.filter(b => b.y < tb.y), table: tb, foot: rest.filter(b => b.y >= tb.y) } : { head: rest, table: null, foot: [] };
 }
-if (typeof module !== 'undefined') module.exports = { FP_ROUTES, fpRouteKinds, fpFormDrop, DL_W, DL_H, DL_STEP, DL_BLOCKS, DL_COLS, dlClean, dlDefault, dlHit, dlIssues, dlSnap, dlMove, dlSize, dlSet, dlGrid, dlZones };
+if (typeof module !== 'undefined') module.exports = { FP_ROUTES, FP_PART, fpRouteKinds, fpPartRoute, fpFormDrop, DL_W, DL_H, DL_STEP, DL_BLOCKS, DL_COLS, dlClean, dlDefault, dlHit, dlIssues, dlSnap, dlMove, dlSize, dlSet, dlGrid, dlZones };

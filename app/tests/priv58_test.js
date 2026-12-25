@@ -3,6 +3,7 @@ const A = require('assert'), P = require('../src/priv58pure.js'); let n = 0; con
 // hidden kinds
 ok(P.fpRouteKinds('#/payroll', { pay: 'mask' }).join() === 'pay', 'payroll needs pay'); ok(P.fpRouteKinds('#/payroll', { id: 'mask' }).length === 0, 'payroll opens with the ID hidden');
 ok(P.fpRouteKinds('#/payroll', null).length === 0 && P.fpRouteKinds('#/employees', { pay: 'mask', id: 'mask' }).length === 0, 'nothing hidden, nothing stopped'); ok(P.fpRouteKinds('#/gosirecon', { id: 'reveal' }).join() === 'id', 'reveal is not enough for a whole file');
+ok(P.fpPartRoute('#/hrdash', { pay: 'mask' }) && !P.fpPartRoute('#/hrdash', { id: 'mask' }) && !P.fpPartRoute('#/hrdash', null) && !P.fpPartRoute('#/employees', { pay: 'mask' }) && P.FP_PART.every(r => !P.FP_ROUTES[r]), 'screens that go on without pay say so');
 const H = ['id', 'iban', 'pay'];
 ok(P.fpFormDrop({ national_id: '••••••7561', border_no: '', iban: '••••••1234', basic: '', housing: '0', transport: '0' }, H).sort().join() === 'basic,border_no,daily_rate,housing,iban,national_id,transport', 'a form that shows masks sends none of them');
 ok(!P.fpFormDrop({ national_id: '1093847561', iban: 'SA4420000001234567891234' }, H).some(k => k === 'national_id' || k === 'iban'), 'a number typed in full is sent');

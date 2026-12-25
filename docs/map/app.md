@@ -583,7 +583,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **periodic.js**: eom, recipientsBox, reportsBox, rptSecFor
 - **pl22.js**: bkCols, ideaForm, ideaView, lgRefs, liFlags, plBadge, plBookData, plBookForm, plBookTab, plBookView, plCalTab, plCommitTab, plDT, plDate, plEotTab, plKpi, plPrint, plQaTab, plSel, plTxt, plWrite, prjTabY, prjTabsY
 - **pl22pure.js**: LGF, PLB, PLC
-- **plat_a.js**: blockPptx, exportGate, exportMark, fpFileStop, fpForm, fpRouteNote, notifFilter, notifPrefsLoad, platNotifs, privGet, reqAsksBind, saDate, saTs, sensForm
+- **plat_a.js**: blockPptx, exportGate, exportMark, fpFileStop, fpForm, fpPartNote, fpRouteNote, notifFilter, notifPrefsLoad, platNotifs, privGet, reqAsksBind, saDate, saTs, sensForm
 - **plata_pure.js**: notifCatOf, sensMask, siemText
 - **platf3.js**: f3ApprFocus, f3Designer, f3LockCard, printHeadLayout, whLog
 - **platf3admin.js**: f3JobsCard, f3SlaCard
@@ -597,7 +597,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **pptx_lib.js**: pptxBlob, pptxParts, pptxPlan, pxX
 - **predict.js**: prAccuracy, prB, prBars, prCard, prDo, prFinance, prHR, prMod, prNotifs, prProjects, prSales, prScore, prSec, prStock
 - **priv58.js**: p58Doc, p58Letter, p58Std
-- **priv58pure.js**: dlClean, dlDefault, dlGrid, dlHit, dlInt, dlIssues, dlMove, dlSet, dlSize, dlSnap, dlZones, fpFormDrop, fpRouteKinds
+- **priv58pure.js**: dlClean, dlDefault, dlGrid, dlHit, dlInt, dlIssues, dlMove, dlSet, dlSize, dlSnap, dlZones, fpFormDrop, fpPartRoute, fpRouteKinds
 - **proj8.js**: depEditor, depGet, msBillBind, msBillCol, prjBudgetTab, prjCloseTab, prjFormGet, prjFormX, prjLinksTab, prjTabX, prjTabsX, ragDot
 - **projects.js**: bindTsPending, empHourEst, evmBox, prjBadge, prjFlags, prjOffice, prjPct, prjPeople, progBar, projectForm, projectView, taskBadge, timeWeek, tsPendingTable
 - **projects2.js**: bindMsPick, coPublicView, coQty, coToken, projNotifs, projectChangesTab, projectClaimsTab, projectRisksTab, riskCls

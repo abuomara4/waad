@@ -35,6 +35,8 @@ async function sensForm(dlg, e) {
 /* ---------- 0358: hidden by the database (the values never reach the page): what the screens say about it ---------- */
 const FP_KT = { id: 'أرقام الهوية', iban: 'أرقام الآيبان', pay: 'الأجور' };
 const fpRouteNote = key => { const k = fpRouteKinds(key, S.fp); return k.length ? `<div class="note" role="status"><b>${esc(tr('هذه الشاشة تحتاج بيانات مخفية عنك'))}</b><br>${esc(k.map(x => tr(FP_KT[x])).join('، '))}. ${esc(tr('أخفاها المالك من «من يرى الهوية والآيبان والأجور». اطلب منه الرؤية الكاملة إن كان هذا عملك.'))}</div>` : ''; };
+// a screen that goes on without the pay figures says so above them
+function fpPartNote(key, page) { if (fpPartRoute(key, S.fp) && page.isConnected && !$('#fppn', page)) page.insertAdjacentHTML('afterbegin', `<div class="note small" id="fppn" role="status" style="margin-bottom:12px">${esc(tr('الأجور مخفية عنك، فالمجاميع والتوقعات والتكاليف هنا لا تشملها.'))}</div>`); }
 function fpFileStop(...ks) { const k = S.fp ? ks.filter(x => S.fp[x]) : []; if (k.length) toast(tr('لا يكتمل الملف') + ': ' + k.map(x => tr(FP_KT[x])).join('، ') + ' ' + tr('مخفية عنك')); return k.length > 0; }
 function fpForm(dlg, e) {
   const f = $('#mform', dlg); if (!f) return; dlg.fpShown = {};
