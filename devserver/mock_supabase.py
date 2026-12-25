@@ -22,6 +22,7 @@ def factors_of(uid):
     raw = psql(f"select '@@' || coalesce(json_agg(json_build_object('id', id, 'factor_type', factor_type, 'status', status, 'friendly_name', friendly_name)), '[]') from auth.mfa_factors where user_id = {lit(uid)};")
     return json.loads(raw or '[]')
 LOG = []
+SERVICE_KEY = 'test-service-key'
 FILE_TABLES = {'pr_files', 'audit_evidence', 'calib_records', 'legal_files', 'it_files', 'supplier_files', 'law_firm_files', 'gov_docs', 'agreement_files', 'archive_docs', 'candidate_files', 'company_document_files', 'contract_files', 'custody_files', 'document_files',
                'project_docs', 'purchase_bill_files', 'request_attachments', 'supplier_inbox_files', 'travel_files', 'vehicle_files', 'mail_applications'}
 FILE_STORE = '/tmp/waad-mock-files-' + PG_PORT
@@ -51,13 +52,15 @@ def token_for(email, aal='aal1'):
 
 def claims_from(headers):
     a = headers.get('Authorization', '')
+    if a == 'Bearer ' + SERVICE_KEY: return {'service': True}   # an Edge Function under test (0361)
     if not a.startswith('Bearer mock.'): return None
     p = a.split('.')[1]; p += '=' * (-len(p) % 4)
     return json.loads(base64.urlsafe_b64decode(p))
 
 def wrap(claims, q, raw=False):
     pre = 'begin;\n'
-    if claims:
+    if claims and claims.get('service'): pre += 'set local role service_role;\n'
+    elif claims:
         pre += f"select set_config('request.jwt.claim.sub', {lit(claims['sub'])}, true), set_config('request.jwt.claims', {lit(json.dumps(claims))}, true) is null;\nset local role authenticated;\n"
     else:
         pre += 'set local role anon;\n'
@@ -127,10 +130,11 @@ class H(BaseHTTPRequestHandler):
         try:
             if path.startswith('/auth/v1/'): return self.auth(method, path[9:], params)
             if path.startswith('/rest/v1/'):
-                if self.headers.get('apikey') != 'test-publishable-key': return self.send(401, {'message': 'Invalid API key'})
+                if self.headers.get('apikey') not in ('test-publishable-key', SERVICE_KEY): return self.send(401, {'message': 'Invalid API key'})
                 return self.rest(method, path[9:], params)
             if path.startswith('/mock/'): return self.mock(path[6:], params)
             if path == '/functions/v1/files' and method == 'POST': return self.files_fn()
+            if path.startswith('/functions/v1/stores'): return self.stores_fn(method)
             if path.startswith('/mockstore/'): return self.files_get(path[11:], params)
             f = os.path.join(STATIC, path.lstrip('/') or 'index.html')
             if os.path.isfile(f):
@@ -143,6 +147,19 @@ class H(BaseHTTPRequestHandler):
             st = 401 if e.code == '42501' and not claims_from(self.headers) else (403 if e.code == '42501' else 400)
             if e.code == '23505': st = 409
             self.send(st, {'code': e.code, 'message': e.msg, 'details': None, 'hint': None})
+
+    # the «stores» Edge Function (0361) itself, run by the browser tests with deno on the port 70 above this one; not running = not available
+    def stores_fn(self, method):
+        import http.client
+        n = int(self.headers.get('Content-Length') or 0); b = self.rfile.read(n) if n else None
+        try:
+            c = http.client.HTTPConnection('127.0.0.1', HTTP_PORT + 70, timeout=60)
+            c.request(method, self.path, b, {k: v for k, v in self.headers.items() if k.lower() not in ('host', 'connection', 'accept-encoding')}); r = c.getresponse(); d = r.read()
+        except OSError: return self.send(404, {'message': 'function not found'})
+        self.send_response(r.status)
+        for k in ('Content-Type', 'Location', 'Access-Control-Allow-Origin'):
+            if r.getheader(k): self.send_header(k, r.getheader(k))
+        self.send_header('Content-Length', str(len(d))); self.end_headers(); self.wfile.write(d)
 
     # the «files» Edge Function (0198): same checks as supabase/functions/files/index.ts, objects kept in a folder instead of Storage
     def files_fn(self):

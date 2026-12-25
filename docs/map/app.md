@@ -404,6 +404,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/statement` | finance.js |
 | `#/stockfig` | supplyv.js |
 | `#/stockset` | supplyv.js |
+| `#/storelinks` | stores61.js |
 | `#/strategy` | gov27.js |
 | `#/subcon` | supplync.js |
 | `#/subledger` | fingaps.js |
@@ -645,6 +646,8 @@ Screen routes → file. Search a name here, then open only that file.
 - **sitepure.js**: HSG, PTW
 - **sitework.js**: prjHousingTab, prjPermitsTab, ptwBadge, ptwCols, ptwForm, ptwLocal, ptwSafety, ptwT, ptwTypes, ptwView
 - **spend.js**: journalExport
+- **stores61.js**: s61At, s61Bdg, s61Card, s61Chk, s61Items, s61Match, s61Order, s61Orders, s61Pick, s61Set, s61Start, s61Tbl
+- **stores61pure.js**: STP
 - **supply8.js**: adrText, batchName, curAmt, curPx, docAddress, holdForm, ipSearch, ipSet, itemPick, latLng, lcTrack, mapLink, mapUrl, partyAddresses, pgBar, pgBind, stB, supSet, supplyNotifs
 - **supplync.js**: scvB, scvCapacity, scvDeny, scvKpi, scvNum, scvPBind, scvPForm, scvPct, scvPeriod, scvSetBind, scvSetBtn, scvSettings, scvSubconView, scvTabs, scvX, scvXBtn
 - **supplyncw.js**: dnScmC, myDelivScm, sncCollectDlg, soScmC
