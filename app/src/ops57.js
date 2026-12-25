@@ -10,7 +10,7 @@ const o57Kpi = (t, v, x) => `<div class="card kpi"><div class="muted small">${es
 const o57Tabs = (r, list, t) => `<div class="tabs" role="tablist">${list.map(([k, l]) => `<a class="tab${k === t ? ' on' : ''}" href="${r}?t=${k}" role="tab" aria-selected="${k === t}">${esc(tr(l))}</a>`).join('')}</div>`;
 const o57Chk = (n, on, t) => `<label class="row small wide" style="gap:6px"><input type="checkbox" name="${n}" style="width:auto"${on ? ' checked' : ''}> ${esc(tr(t))}</label>`;
 // a table that turns into cards on a phone: each cell's content stays in one piece
-const o57Tbl = (cols, rows, o) => tbl(cols.map(c => ({ ...c, h: x => `<div style="min-width:0;overflow-wrap:anywhere">${c.h(x)}</div>` })), rows, { ...o, cards: 1 });
+const o57Tbl = (cols, rows, o) => tbl(cols.map(c => ({ ...c, h: x => `<div style="min-width:0;white-space:normal;overflow-wrap:anywhere">${c.h(x)}</div>` })), rows, { ...o, cards: 1 });
 const o57Pct = v => v == null ? '—' : `<span class="num">${+v}%</span>`;
 
 /* ---------------- scale barcodes ---------------- */
