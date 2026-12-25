@@ -2325,7 +2325,13 @@ with sync_playwright() as pw:
     sqlx(f"insert into gov_members(body_id, company_id, name, role, user_id) values ('{gbid}', '{cg}', 'المالك عضوا', 'member', '{ou}')")
     go(o, '#/gov?t=circular'); o.wait_for_selector('#gcn'); o.click('#gcn'); o.wait_for_selector('#dlg[open] textarea[name=text]'); o.fill('#dlg textarea[name=text]', 'اعتماد سياسة السفر بالتمرير'); modal_ok(o); o.wait_for_timeout(800)
     ok(sql("select vote_status from gov_resolutions where text = 'اعتماد سياسة السفر بالتمرير'") == 'open', 'governance 2: a circular resolution opens for voting')
-    o.reload(); o.wait_for_selector('#nav'); go(o, '#/board'); o.wait_for_selector('[data-vt]'); o.locator('[data-vt][data-v="for"]').first.click(); o.wait_for_timeout(800)
+    o.reload(); o.wait_for_selector('#nav')
+    held = []; o.route('**/rpc/board_reports', lambda r: held.append(r))   # the vote button must work before the slower reports arrive
+    go(o, '#/board'); o.wait_for_selector('[data-vt]'); o.locator('[data-vt][data-v="for"]').first.click()
+    for _ in range(20):
+        if sql("select count(*) from gov_votes v join gov_resolutions r on r.id = v.resolution_id where r.text = 'اعتماد سياسة السفر بالتمرير'") == '1': break
+        o.wait_for_timeout(500)
+    o.unroute('**/rpc/board_reports'); [r.continue_() for r in held]; o.wait_for_timeout(500)
     ok(sql("select count(*) from gov_votes v join gov_resolutions r on r.id = v.resolution_id where r.text = 'اعتماد سياسة السفر بالتمرير' and v.vote = 'for'") == '1', 'governance 2: a member votes from the board portal')
     go(o, '#/gov?t=policies'); o.wait_for_selector('#gvbody h2'); ok('إقرار الموظفين' in o.inner_text('#gvbody'), 'governance 2: policies show their acknowledgement rate')
     # 0237: an external board member votes through his private link, without a login

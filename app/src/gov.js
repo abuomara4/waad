@@ -326,8 +326,6 @@ VIEWS['#/board'] = async page => {
         <button type="button" class="btn sm" data-dsc="${m.id}">${esc(tr(d ? 'تحديث' : 'تقديم الإفصاح'))}</button></div>`; }).join('') || `<p class="muted small">${esc(tr('لا يطلب منك إفصاح'))}</p>`}</div>`;
   boardMinutesCard($('#bmin', page));   // 0287
   const brBox = document.createElement('div'); $('#bmin', page).after(brBox);   // 0304: the periodic reports the owner sends this body
-  const lists = await Promise.all(mine.map(m => db.rpc('board_reports', { p_body: m.body_id }).then(l => l.map(x => Object.assign(x, { body: m.body_id }))).catch(() => [])));
-  boardReportsCard(brBox, [].concat(...lists), id => { const x = [].concat(...lists).find(z => z.id === id); return db.rpc('board_reports', { p_body: x.body, p_id: id }); }, bn);
   $$('[data-vt]', page).forEach(b => b.onclick = () => voteAsk(b.dataset.v, async n => { try { await db.rpc('gov_vote_cast', { p_res: b.dataset.vt, p_vote: b.dataset.v, p_note: n }); toast(tr('سُجّل صوتك')); route(); } catch (e) { if (n) throw e; toast(e.message); } }));
   memberDocsBind(page, ms, id => fileBytes('gov_docs', id), (d, b, s) => db.rpc('gov_doc_note', { p_doc: d, p_body: b, p_shared: s }), mine[0].name, m => bn(m.body_id), route);
   $$('[data-mvv]', page).forEach(b => b.onclick = () => minutesVersion(b.dataset.mvv));
@@ -340,6 +338,8 @@ VIEWS['#/board'] = async page => {
       ${field('الأطراف ذات العلاقة (شركات أو أقارب يتعاملون مع المنشأة)', `<textarea name="rel" rows="2" maxlength="4000">${esc(d ? d.related_parties || '' : '')}</textarea>`, 'wide')}</div>`,
       async () => { const F = $('#mform'), yes = F.querySelector('input[name=c][value=yes]').checked;
         await db.rpc('gov_disclose', { p_member: b.dataset.dsc, p_year: y, p_conflict: yes, p_details: F.det.value, p_related: F.rel.value }); toast(tr('سُجّل الإفصاح')); route(); }, { ok: tr('توقيع وإرسال'), wide: true }); });
+  const lists = await Promise.all(mine.map(m => db.rpc('board_reports', { p_body: m.body_id }).then(l => l.map(x => Object.assign(x, { body: m.body_id }))).catch(() => [])));   // last: the buttons above must work before the reports arrive
+  boardReportsCard(brBox, [].concat(...lists), id => { const x = [].concat(...lists).find(z => z.id === id); return db.rpc('board_reports', { p_body: x.body, p_id: id }); }, bn);
 };
 
 /* ---------- 0237: board evaluation form (portal with a login, or the private link) ---------- */

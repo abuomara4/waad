@@ -631,8 +631,6 @@ VIEWS['#/mygrc'] = async page => {
     ${S.emp && (bell.coi_due || coi.length) ? grcCard('mgc', tr('إفصاح تعارض المصالح') + ' ' + y, grcBtn('mgcn', coi.length ? 'تحديث' : 'تقديم الإفصاح', !coi.length), coi.length ? `<p class="small">${coi[0].has_conflict ? bdg('أفصحت عن تعارض', 'wait') : bdg('لا تعارض', 'ok')} <span class="num small muted">${fdate(coi[0].signed_at)}</span></p>` : `<p class="small">${bdg('مطلوب منك هذه السنة لأن وظيفتك من المناصب الحساسة', 'bad')}</p>`) : ''}
     ${grcCard('mgx', 'طلبات الاستثناء من السياسات', grcBtn('mgxn', '+ طلب استثناء'), tbl([{ t: 'السياسة', h: x => esc((pols.find(p => p.id === x.policy_id) || {}).title || '') + (x.scope ? `<div class="small muted">${esc(x.scope)}</div>` : '') },
       { t: 'المدة', h: x => `<span class="num">${esc(x.valid_from)} – ${esc(x.valid_to)}</span>` }, { t: 'الحالة', h: x => bdg({ requested: 'بانتظار القرار', approved: 'موافق عليه', rejected: 'مرفوض' }[x.status], x.status === 'approved' ? 'ok' : x.status === 'rejected' ? 'bad' : 'wait') + (x.note ? `<div class="small muted">${esc(x.note)}</div>` : '') }], pex, { empty: 'لا توجد طلبات' }))}`;
-  await myGrc7(page);   // 0307
-  if (typeof myGrc8 === 'function') await myGrc8(page);   // 0335: controls to confirm, engagements to rate
   const F = id => mf.findings.find(f => f.id === id);
   $$('[data-mfr]', page).forEach(b => b.onclick = () => { const f = F(b.dataset.mfr);
     dlg(f.title, `<div class="fg">${field('خطة العمل', `<textarea name="plan" rows="3" maxlength="4000">${esc(f.action_plan || '')}</textarea>`, 'wide')}${field('رد الإدارة', `<textarea name="resp" rows="2" maxlength="4000">${esc(f.response || '')}</textarea>`, 'wide')}
@@ -656,6 +654,8 @@ VIEWS['#/mygrc'] = async page => {
       ${field('تفاصيل التعارض', `<textarea name="det" rows="3" maxlength="4000">${esc(c ? c.details || '' : '')}</textarea>`, 'wide')}${field('الأطراف ذات العلاقة (شركات أو أقارب يتعاملون مع المنشأة)', `<textarea name="rel" rows="2" maxlength="2000">${esc(c ? c.related || '' : '')}</textarea>`, 'wide')}</div>`,
       async () => { const Fm = $('#mform'); await db.rpc('coi_declare', { p_company: S.cid, p_conflict: Fm.querySelector('input[name=c][value=yes]').checked, p_details: Fm.det.value, p_related: Fm.rel.value }); toast(tr('سُجّل الإفصاح')); }, { ok: tr('توقيع وإرسال'), wide: true }); };
   $('#mgxn', page).onclick = () => policyExceptionForm(pols);
+  await myGrc7(page);   // 0307
+  if (typeof myGrc8 === 'function') await myGrc8(page);   // 0335: controls to confirm, engagements to rate
 };
 function policyExceptionForm(pols, pid) {
   if (!pols.length) return toast(tr('لا توجد سياسة منشورة لطلب استثناء منها'));

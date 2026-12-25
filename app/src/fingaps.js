@@ -607,11 +607,11 @@ VIEWS['#/books'] = async (page, arg, q) => {
     <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(tr('سجل الفروق'))}</h2>${can('je') ? `<button class="btn sm" id="bkn">${esc(tr('+ فرق'))}</button>` : ''}</div>
       ${tbl([{ t: 'البيان', h: r => esc(r.label) }, { t: 'النوع', h: r => esc(tr(r.kind === 'permanent' ? 'دائم' : 'مؤقت')) }, { t: 'المبلغ (+ يضاف، − يخصم)', r: 1, h: r => fgNum(r.amount) }, { t: '', h: r => can('je') ? `<button class="btn sm" data-bd="${r.id}">${esc(tr('حذف'))}</button>` : '' }], x.rows, { empty: 'لا توجد فروق', page: false })}</div>
     ${book === 'tax' ? '<div id="bkt"></div>' : ''}`;
-  if (book === 'tax') await bkTaxDep($('#bkt', page), ye).catch(e => showErr($('#bkt', page), e));
   const go = () => location.hash = '#/books?' + qs({ b: $('#bkb', page).value, y: $('#bky', page).value }); $('#bkb', page).onchange = go; $('#bky', page).onchange = go;
   if ($('#bkn', page)) $('#bkn', page).onclick = () => modal(tr('فرق في الدفتر'), `<div class="fg">${field('البيان', inp('l', '', 'required'), 'wide')}${field('المبلغ (+ يضاف للربح، − يخصم)', inp('a', '', 'type="number" step="0.01" required'))}${field('النوع', `<select name="k">${opt('temporary', tr('مؤقت'))}${opt('permanent', tr('دائم'))}</select>`)}${field('ملاحظة', inp('n'), 'wide')}</div>`,
     { onOk: async f => { await db.rpc('book_adj_save', { p_company: S.cid, p_doc: { book, year_end: ye, label: f.l, amount: +f.a, kind: f.k, note: blank(f.n) } }); route(); } });
   $$('[data-bd]', page).forEach(b => b.onclick = async () => { await db.rpc('book_adj_delete', { p_id: b.dataset.bd }); route(); });
+  if (book === 'tax') await bkTaxDep($('#bkt', page), ye).catch(e => showErr($('#bkt', page), e));   // draws #bkg
   if ($('#bkg', page)) $('#bkg', page).onclick = () => modal(tr('مجموعة إهلاك ضريبي'), `<div class="fg">${field('الرقم (1–9)', inp('g', '', 'type="number" min="1" max="9" required'))}${field('الاسم', inp('n', '', 'required'))}${field('النسبة السنوية %', inp('r', '', 'type="number" step="0.01" min="0" max="100"'))}</div>`,
     { onOk: async f => { await db.rpc('tax_group_set', { p_company: S.cid, p_grp: +f.g, p_name: f.n, p_rate: blank(f.r) }); route(); } });
 };
