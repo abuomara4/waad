@@ -7,6 +7,8 @@ RELEASES = [
    'Who sees IDs, IBANs and pay (0358): the owner chooses who sees them in full, who sees them hidden, and who may reveal them for one employee with a record of it. The hiding happens in the database itself, and nothing changes until the owner chooses'),
   ('تصميم متن الفاتورة والخطابات (0358): ترتيب الأجزاء على ورقة A4 بالسحب أو بالأرقام، مع معاينة على آخر فاتورة أو خطاب، والعودة للقالب القياسي متى شئت. البيانات النظامية في الفاتورة تبقى ظاهرة دائما',
    'Designing the body of the invoice and letters (0358): arrange the parts on an A4 page by dragging or by numbers, with a preview on your latest invoice or letter and a return to the standard template at any time. The legal details on the invoice always stay visible'),
+  ('النسخة التجريبية: كل صفحات القائمة تفتح الآن ببيانات تجريبية، ومنها زيارات المندوبين وجدول الفنيين ورحلات التوصيل وكفاءة المعدات',
+   'The demo: every page in the menu now opens with sample data, including field visits, the technician board, delivery trips and equipment effectiveness'),
   ('مندوبو المبيعات في الميدان (0356): خطة زيارات لكل مندوب، وتسجيل الوصول والخروج، وطلب البيع أثناء الزيارة حتى دون اتصال، ومتابعة للمدير. الموقع يؤخذ عند الوصول والخروج فقط ويُحذف تلقائيا بعد 30 يوما أو المدة التي تختارها المنشأة',
    'Field sales representatives (0356): a visit plan for each one, checking in and out, a sales order during the visit even without a connection, and a follow-up screen for the manager. The location is taken only on arrival and departure and is deleted after 30 days or the period the company chooses'),
   ('جدول الفنيين ورحلات التوصيل (0356): إسناد الزيارات حسب المهارة مع تنبيه عند التعارض أو الإجازة، وجمع التوصيلات في رحلة بمركبة وسائق وترتيب التحميل، وإثبات التسليم الكامل أو الجزئي أو الرفض',

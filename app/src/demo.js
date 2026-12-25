@@ -4,8 +4,18 @@
    every save answers «نسخة تجريبية», and a read that was not recorded is answered from the recorded rows of the same table with
    PostgREST's simple filters (eq, neq, in, is, gt/gte/lt/lte, order, limit). In the real system DEMO is null and none of this runs. */
 const DEMO_MSG = 'هذه نسخة تجريبية للعرض ببيانات وهمية: لا تُحفظ التغييرات. سجّل منشأتك لتجربة كاملة مجانية.';
-const DM = { exact: new Map(), rows: new Map(), rpc: new Map(), user: null, cid: null };
+const DM = { exact: new Map(), rows: new Map(), rpc: new Map(), user: null, cid: null, made: null };
 const demoKey = (m, path, body) => { const [p, q = ''] = path.split('?'); return m + ' ' + p + '?' + q.split('&').filter(Boolean).sort().join('&') + ' ' + (body || ''); };
+const demoArgs = b => { try { return JSON.parse(b || '{}') || {}; } catch (e) { return {}; } };
+// a function's recorded answers: the one whose arguments agree most with the call, a date counted from the day of the recording
+// (today's visits stay today's visits on any later day); equal ones: the last asked
+function demoRpc(name, body) {
+  const day = v => Math.round(Date.parse(v + 'T12:00:00Z') / 864e5), gap = DM.made ? day(today()) - day(DM.made) : 0, isD = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v);
+  let best = null, top = -1; for (const [a, txt] of DM.rpc.get(name)) {
+    const n = Object.keys(body || {}).filter(k => JSON.stringify(a[k]) === JSON.stringify(body[k]) || (isD(a[k]) && isD(body[k]) && day(body[k]) - day(a[k]) === gap)).length;
+    if (n >= top) { top = n; best = txt; } }
+  return best;
+}
 async function demoStart() {
   const bar = document.createElement('div'); bar.className = 'demobar'; bar.setAttribute('role', 'note');
   bar.innerHTML = `<span class="dbl">${esc(tr('نسخة تجريبية ببيانات وهمية: تصفح كل الأقسام، والتغييرات لا تُحفظ.'))}</span><span class="dbs">${esc(tr('نسخة تجريبية: التغييرات لا تُحفظ'))}</span> <a class="btn sm pri" href="../app/?start=signup">${esc(tr('اطلب تجربة'))}</a>`;
@@ -14,11 +24,11 @@ async function demoStart() {
   let d;
   try { d = await (await fetch(DEMO)).json(); }
   catch (e) { $('#app').innerHTML = `<div class="err" style="margin:40px">${esc(tr('تعذّر تحميل النسخة التجريبية، أعد المحاولة'))}</div>`; return; }
-  DM.user = d.user; DM.cid = d.cid;
+  DM.user = d.user; DM.cid = d.cid; DM.made = d.made;
   for (const [m, path, body, txt] of d.rec) {
     DM.exact.set(demoKey(m, path, body), txt);
     const t = (path.match(/^\/rest\/v1\/(rpc\/)?([\w]+)/) || []);
-    if (t[1]) { DM.rpc.set(t[2], txt); continue; }
+    if (t[1]) { const l = DM.rpc.get(t[2]) || []; l.push([demoArgs(body), txt]); DM.rpc.set(t[2], l); continue; }
     if (m !== 'GET' || !t[2]) continue;
     let rows; try { rows = JSON.parse(txt); } catch (e) { continue; }
     if (!Array.isArray(rows)) continue;
@@ -45,6 +55,7 @@ function demoFilter(rows, q) {
   let out = rows, order = null, limit = null, offset = 0;
   for (const part of q.split('&').filter(Boolean)) {
     const i = part.indexOf('='), k = decodeURIComponent(part.slice(0, i)), v = decodeURIComponent(part.slice(i + 1));
+    if (k === 'and' && /^\([^()]*\)$/.test(v)) { v.slice(1, -1).split(',').forEach(c => { const j = c.indexOf('.'); out = out.filter(r => test(r, c.slice(0, j), c.slice(j + 1))); }); continue; }   // a plain range (the content calendar's month)
     if (k === 'select' || k === 'or' || k === 'and') continue;
     if (k === 'order') { order = v; continue; } if (k === 'limit') { limit = +v; continue; } if (k === 'offset') { offset = +v; continue; }
     out = out.filter(r => test(r, k, v));
@@ -57,7 +68,7 @@ async function demoApi(path, method, body) {
   const b = body === undefined ? '' : JSON.stringify(body), k = demoKey(method, path, b);
   if (DM.exact.has(k)) { const t = DM.exact.get(k); try { return t ? JSON.parse(t) : null; } catch (e) { return t; } }
   const m = path.match(/^\/rest\/v1\/(rpc\/)?(\w+)\??(.*)$/);
-  if (m && m[1]) { if (DM.rpc.has(m[2])) { try { return JSON.parse(DM.rpc.get(m[2])); } catch (e) { return null; } } throw new ApiError(tr(DEMO_MSG), 403); }
+  if (m && m[1]) { if (DM.rpc.has(m[2])) { try { return JSON.parse(demoRpc(m[2], body)); } catch (e) { return null; } } throw new ApiError(tr(DEMO_MSG), 403); }
   if (method !== 'GET') throw new ApiError(tr(DEMO_MSG), 403);
   if (m && DM.rows.has(m[2])) return demoFilter([...DM.rows.get(m[2]).values()], m[3]);
   return [];
