@@ -793,5 +793,6 @@ table[data-srt] thead th[aria-sort=ascending]::after{content:" \25B2";font-size:
 .m5n{border:0;background:none;color:inherit;font:inherit;padding:4px 6px;min-height:28px;cursor:pointer}.m5n i{display:none}
 .m5p{display:block;width:100%;border:0;border-inline-start:3px solid var(--line2);background:var(--soft2);color:var(--ink);font:inherit;font-size:12px;text-align:start;padding:3px 6px;margin-top:3px;border-radius:4px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .m5d.off .m5p{background:var(--surface)}.m5p.ok{border-inline-start-color:var(--ok)}.m5p.wait{border-inline-start-color:#d97706}.m5p.info{border-inline-start-color:var(--accent)}
+.m5fl select{width:auto;flex:1 1 130px;min-width:0;max-width:240px}#m5sf{width:auto}
 .db .m5p{font-size:14px;padding:10px;white-space:normal}
 @media(max-width:700px){.m5cal .m5p{display:none}.m5d{min-height:52px;text-align:center;padding:2px}.m5n{width:100%;min-height:48px;padding:2px}.m5n i{display:block;font-style:normal;font-size:11px;background:var(--accent);color:var(--prim-ink);border-radius:9px;width:22px;margin:2px auto 0}.m5h>div{font-size:10px;overflow:hidden}}

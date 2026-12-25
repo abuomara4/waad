@@ -21532,6 +21532,171 @@ select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenti
 select t.ok(exists(select 1 from jsonb_array_elements(public.employee_360(:'c352', :'e352')->'pay'->'slips') x where (x->>'deductions')::numeric > 0 and abs((x->>'deductions')::numeric - :d352) < 0.02), 'my file (0352): the deductions are the payslip''s, social insurance included');
 reset role;
 
+-- ================= 0355 BEGIN: job share, pay against a survey, marketing e-mail, public relations, content calendar =================
+insert into auth.users(id, email) select ('00000000-0000-0000-0355-0000000000' || lpad(g::text, 2, '0'))::uuid, 's355-' || g || '@waad.test' from generate_series(1, 7) g;
+\set o55 '00000000-0000-0000-0355-000000000001'
+\set m55 '00000000-0000-0000-0355-000000000002'
+\set n55 '00000000-0000-0000-0355-000000000003'
+\set e55 '00000000-0000-0000-0355-000000000004'
+\set x55 '00000000-0000-0000-0355-000000000005'
+\set r55 '00000000-0000-0000-0355-000000000006'
+\set b55 '00000000-0000-0000-0355-000000000007'
+select set_config('request.jwt.claim.sub', :'x55', false); set role authenticated; select public.create_company('منشأة دخيلة 0355') as cx55 \gset
+select set_config('request.jwt.claim.sub', :'o55', false);
+select public.create_company('منشأة اختبار 0355', '300000000355003', '1010355000') as c55 \gset
+reset role;
+insert into public.branches(company_id, code, name) values (:'c55', 'BA', 'فرع أ 355') returning id as ba55 \gset
+insert into public.job_grades(company_id, code, name, min_basic, max_basic) values (:'c55', 'G5', 'إشرافية', 5000, 20000) returning id as g55 \gset
+insert into public.job_grades(company_id, code, name, min_basic, max_basic) values (:'cx55', 'G5', 'دخيلة', 5000, 20000) returning id as gx55 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport, branch_id) values (:'c55', '1', 'محاسب 355', 'محاسب أول', '2024-01-01', 6000, 1500, 500, :'ba55') returning id as em55 \gset
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport, grade_id) values (:'c55', '2', 'مشرف 355', 'مشرف', '2024-01-01', 9000, 2000, 1000, :'g55');
+insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, end_date, basic, housing, transport, grade_id) values (:'c55', '3', 'سابق 355', 'مشرف', '2020-01-01', current_date - 30, 9000, 2000, 1000, :'g55');
+insert into public.members(company_id, user_id, role) values (:'c55', :'m55', 'accountant'), (:'c55', :'n55', 'accountant'), (:'c55', :'r55', 'accountant');
+insert into public.members(company_id, user_id, role, branches) values (:'c55', :'b55', 'accountant', array[:'ba55']::uuid[]);
+insert into public.members(company_id, user_id, role, employee_id) values (:'c55', :'e55', 'employee', :'em55');
+insert into public.member_perms(company_id, user_id, perm) values (:'c55', :'m55', 'mkt'), (:'c55', :'n55', 'mkt'), (:'c55', :'r55', 'hr_recruit'), (:'c55', :'b55', 'hr_pay');
+insert into public.job_openings(company_id, title, positions, status, public) values (:'c55', 'محاسب', 2, 'open', true) returning id as jo55 \gset
+-- 1. sharing a job
+select set_config('request.jwt.claim.sub', :'r55', false); set role authenticated;
+select public.job_share(:'jo55') as js55 \gset
+select t.ok((:'js55'::jsonb->>'live')::boolean and :'js55'::jsonb->>'token' ~ '^[0-9a-f]{32}$', 'job share (0355): the recruitment permission gets the public link');
+select t.ok(public.job_share(:'jo55')->>'token' = :'js55'::jsonb->>'token', 'job share (0355): the link stays the same');
+select set_config('request.jwt.claim.sub', :'e55', false); select t.err(format('select public.job_share(%L)', :'jo55'), '42501', 'job share (0355): a plain employee is refused');
+select set_config('request.jwt.claim.sub', :'x55', false); select t.err(format('select public.job_share(%L)', :'jo55'), '42501', 'job share (0355): another company is refused');
+-- 2. pay against a survey
+select set_config('request.jwt.claim.sub', :'o55', false);
+select t.err(format('select public.pay_survey_save(%L, %L)', :'c55', '{"name":"دراسة","date":"2026-01-01","rows":[{"label":"أ","p25":9,"median":5}]}'), 'السطر 1', 'pay market (0355): a 25th percentile above the median is refused, with its line');
+select t.err(format('select public.pay_survey_save(%L, %L)', :'c55', '{"name":"دراسة","date":"2099-01-01","rows":[{"label":"أ","median":5}]}'), 'المستقبل', 'pay market (0355): a survey dated in the future is refused');
+select t.err(format('select public.pay_survey_save(%L, %L)', :'c55', jsonb_build_object('name', 'دراسة', 'date', '2026-01-01', 'rows', jsonb_build_array(jsonb_build_object('label', 'أ', 'median', 5, 'grade', :'gx55')))), 'الدرجة غير موجودة', 'pay market (0355): another company''s grade is refused');
+select t.err(format('select public.pay_survey_save(%L, %L)', :'c55', jsonb_build_object('name', 'دراسة', 'date', '2026-01-01', 'rows', jsonb_build_array(jsonb_build_object('label', 'أ', 'median', 5, 'grade', :'g55'), jsonb_build_object('label', 'ب', 'median', 5, 'grade', :'g55')))), 'مربوط بسطر آخر', 'pay market (0355): one grade, one row');
+select public.pay_survey_save(:'c55', jsonb_build_object('name', 'دراسة 355', 'date', '2026-01-01', 'basis', 'total', 'rows', jsonb_build_array(
+  jsonb_build_object('label', 'محاسب', 'p25', 9000, 'median', 10000, 'p75', 12000, 'title', 'محاسب اول'), jsonb_build_object('label', 'G5', 'median', 11000, 'grade', :'g55')))) as sv55 \gset
+select public.pay_market(:'sv55') as pm55 \gset
+select t.ok(jsonb_array_length(:'pm55'::jsonb->'rows') = 2 and (:'pm55'::jsonb->'rows'->0->>'pay')::numeric = 8000 and (:'pm55'::jsonb->'rows'->0->>'median')::numeric = 10000 and (:'pm55'::jsonb->'rows'->1->>'median')::numeric = 11000,
+  'pay market (0355): total pay beside the row of the job title (hamza or not) or of the grade; who left is out');
+select t.ok((select count(*) from public.pay_surveys) = 1 and (select count(*) from public.pay_survey_rows) = 2, 'pay market (0355): the owner reads the survey');
+select set_config('request.jwt.claim.sub', :'b55', false);
+select t.ok(jsonb_array_length(public.pay_market(:'sv55')->'rows') = 1, 'pay market (0355): a payroll user limited to a branch sees its people only');
+select set_config('request.jwt.claim.sub', :'m55', false);
+select t.err(format('select public.pay_market(%L)', :'sv55'), '42501', 'pay market (0355): marketing does not see pay'); select t.ok((select count(*) from public.pay_survey_rows) = 0, 'pay market (0355): ... nor the survey');
+select set_config('request.jwt.claim.sub', :'e55', false); select t.err(format('select public.pay_market(%L)', :'sv55'), '42501', 'pay market (0355): a plain employee is refused');
+select set_config('request.jwt.claim.sub', :'x55', false); select t.err(format('select public.pay_market(%L)', :'sv55'), '42501', 'pay market (0355): another company is refused'); select t.ok((select count(*) from public.pay_surveys) = 0, 'pay market (0355): ... and reads nothing');
+select t.err(format('select public.pay_survey_delete(%L)', :'sv55'), '42501', 'pay market (0355): ... nor deletes');
+-- 3. marketing e-mail
+reset role;
+insert into public.parties(company_id, kind, name, email) values (:'c55', 'customer', 'وافق 355', 'Yes@x355.test') returning id as p1 \gset
+insert into public.parties(company_id, kind, name, email) values (:'c55', 'customer', 'لم يُسأل 355', 'no@x355.test') returning id as p2 \gset
+insert into public.parties(company_id, kind, name, email) values (:'c55', 'customer', 'وافق ثم سحب 355', 'back@x355.test') returning id as p3 \gset
+insert into public.parties(company_id, kind, name, email) values (:'c55', 'customer', 'وافق ثان 355', 'two@x355.test') returning id as p4 \gset
+select set_config('request.jwt.claim.sub', :'m55', false); set role authenticated;
+insert into public.crm_leads(company_id, no, title, prospect, contact_name, email) values (:'c55', 'x', 'فرصة 355', 'جهة 355', 'سعد 355', 'lead@x355.test') returning id as l55 \gset
+select public.consent_set(:'c55', jsonb_build_object('party', x, 'channels', '["email"]'::jsonb, 'granted', true, 'evidence', 'نموذج')) from unnest(array[:'p1', :'p3', :'p4']) x \g /dev/null
+select public.consent_set(:'c55', jsonb_build_object('party', :'p3', 'channels', '["email"]'::jsonb, 'granted', false)) \g /dev/null
+select public.consent_set(:'c55', jsonb_build_object('lead', :'l55', 'channels', '["email"]'::jsonb, 'granted', true, 'evidence', 'مكالمة')) \g /dev/null
+select t.ok(public.mkt_mail_count(:'c55', '{"kind":"customers"}') = '{"matched":4,"sendable":2,"cap":100}'::jsonb, 'mailings (0355): of four customers, the two whose latest word is a consent');
+select t.ok((public.mkt_mail_count(:'c55', '{"kind":"leads"}')->>'sendable')::int = 1, 'mailings (0355): a lead with a recorded consent');
+select t.err(format('select public.mkt_mail_count(%L, %L)', :'c55', '{"kind":"segment"}'), 'شريحة', 'mailings (0355): an audience must be chosen');
+select t.err(format('select public.mkt_mailing_save(%L, %L)', :'c55', '{"name":"عرض","subject":"س","body":"قصير","audience":{"kind":"customers"}}'), 'أكمل', 'mailings (0355): an incomplete message is refused');
+select public.mkt_mailing_save(:'c55', '{"name":"عرض 355","subject":"عرض لك","body":"مرحبا {الاسم}، عرض جديد","audience":{"kind":"customers"}}') as ml55 \gset
+select t.err(format('select public.mkt_mailing_schedule(%L)', :'ml55'), 'اربط بريد المنشأة', 'mailings (0355): nothing without the company''s own mailbox, never Waad''s');
+reset role;
+insert into public.company_mail_out(company_id, email, host, port, username, enabled, status) values (:'c55', 'news@co355.test', 'smtp.co355.test', 465, 'news', true, 'ok');
+insert into public.company_mail_out_secrets(company_id, secret) values (:'c55', 'apppassword');
+select set_config('request.jwt.claim.sub', :'m55', false); set role authenticated;
+select t.err(format('select public.mkt_mailing_schedule(%L)', :'ml55'), 'تعريف المرسل', 'mailings (0355): the sender''s identity is required');
+select t.err(format('select public.mkt_mail_set_save(%L, %L)', :'c55', '{"cap":500}'), '42501|للمالك', 'mailings (0355): the daily limit is the owner''s');
+select public.mkt_mail_set_save(:'c55', '{"identity":"منشأة اختبار 0355، الرياض"}');
+select set_config('request.jwt.claim.sub', :'o55', false); select public.mkt_mail_set_save(:'c55', '{"cap":1}');
+select t.err(format('select public.mkt_mail_set_save(%L, %L)', :'c55', '{"cap":5000}'), 'من 1 إلى 2000', 'mailings (0355): a limit out of range is refused');
+select set_config('request.jwt.claim.sub', :'m55', false);
+select t.ok(public.mkt_mailing_test(:'ml55') = 's355-2@waad.test', 'mailings (0355): the test goes to the person asking');
+select t.ok(public.mkt_mailing_schedule(:'ml55') = 2, 'mailings (0355): scheduled to the two who agreed');
+select t.err(format('select public.mkt_mailing_schedule(%L)', :'ml55'), 'من قبل', 'mailings (0355): never twice');
+select t.err(format('select public.mkt_mailing_save(%L, %L)', :'c55', jsonb_build_object('id', :'ml55', 'name', 'تغيير', 'subject', 'تغيير', 'body', 'تغيير النص بعد الجدولة', 'audience', '{"kind":"customers"}'::jsonb)), 'لا تُعدّل', 'mailings (0355): a scheduled text does not change');
+select t.err('select * from public.mkt_mail_rcpts', 'permission denied', 'mailings (0355): nobody reads the list of addresses'); select t.err('select public.mkt_mail_due()', 'permission denied', 'mailings (0355): only the job releases messages');
+reset role;
+select t.ok(public.mkt_mail_waiting() and public.job_work_due(), 'mailings (0355): the job knows there is something to send');
+select t.ok(not exists(select 1 from jsonb_array_elements(public.mail_outbox_due()) x where x->>'kind' = 'mkt'), 'mailings (0355): Waad''s own link e-mails never take them');
+select public.mkt_mail_due() as d1 \gset
+select t.ok((select count(*) filter (where (x->>'test')::boolean) = 1 and count(*) filter (where not (x->>'test')::boolean) = 1 and bool_and(x->'sender'->>'from' = 'news@co355.test') and bool_and(x->>'identity' like 'منشأة اختبار 0355%')
+   and bool_and((x->>'test')::boolean or x->>'key' ~ '^[0-9a-f]{32}$') from jsonb_array_elements(:'d1'::jsonb) x), 'mailings (0355): the daily limit of one, from the company''s address, with who is writing and a link to withdraw');
+select public.mkt_mail_done((x->>'id')::uuid, true) from jsonb_array_elements(:'d1'::jsonb) x \g /dev/null
+select t.ok(public.mkt_mail_due() = '[]'::jsonb and not public.mkt_mail_waiting(), 'mailings (0355): the rest waits for tomorrow');
+select x->>'key' as k1, x->>'to' as to1 from jsonb_array_elements(:'d1'::jsonb) x where not (x->>'test')::boolean \gset
+set role anon; select set_config('request.jwt.claim.sub', '', false);
+select t.ok(public.unsub_view(:'k1')->'now'->>'email' = 'true' and public.unsub_set(:'k1', array['email']) = 1, 'mailings (0355): the link in the message withdraws, with no sign-in'); reset role;
+-- the other person withdraws before his turn comes; the limit is raised
+select public.unsub_set(public.mkt_key(:'c55', case when :'to1' = 'yes@x355.test' then :'p4' else :'p1' end::uuid, null, null), array['email']) \g /dev/null
+update public.mkt_mail_set set daily_cap = 10 where company_id = :'c55';
+select t.ok(public.mkt_mail_due() = '[]'::jsonb, 'mailings (0355): a consent withdrawn before the turn: nothing is sent');
+select set_config('request.jwt.claim.sub', :'m55', false); set role authenticated;
+select t.ok((select x->>'status' = 'done' and (x->>'sent')::int = 1 and (x->>'skipped')::int = 1 and (x->>'failed')::int = 0 and (x->>'unsub')::int = 1 from jsonb_array_elements(public.mkt_mail_home(:'c55')->'mailings') x), 'mailings (0355): the result in counts: 1 sent, 1 left out, 1 withdrew');
+-- a lead: his own link, an address refused for good, the provider's limit
+select public.mkt_mailing_save(:'c55', '{"name":"للمحتملين","subject":"Hello","body":"Hello {name}, news","audience":{"kind":"leads"}}') as ml56 \gset
+select public.mkt_mailing_schedule(:'ml56') \g /dev/null
+reset role; select public.mkt_mail_hold(:'c55'); select t.ok(public.mkt_mail_due() = '[]'::jsonb, 'mailings (0355): the provider''s limit pauses the company until tomorrow'); update public.mkt_mail_set set paused_until = null where company_id = :'c55';
+select public.mkt_mail_due() as d2 \gset
+select t.ok(public.unsub_view(:'d2'::jsonb->0->>'key')->'now'->>'email' = 'true', 'mailings (0355): a lead has a link of his own');
+select public.mkt_mail_done((:'d2'::jsonb->0->>'id')::uuid, false, false); select t.ok(jsonb_array_length(public.mkt_mail_due()) = 1, 'mailings (0355): a temporary refusal is tried again');
+select public.mkt_mail_done((:'d2'::jsonb->0->>'id')::uuid, false, true);
+select t.ok((select status = 'done' from public.mkt_mailings where id = :'ml56') and not exists(select 1 from public.mkt_mail_ok(:'c55') x where x.email = 'lead@x355.test') and not exists(select 1 from public.mail_outbox where kind = 'mkt' and company_id = :'c55'), 'mailings (0355): an address refused for good is left out from then on; the outbox is empty');
+select set_config('request.jwt.claim.sub', :'e55', false); set role authenticated;
+select t.err(format('select public.mkt_mail_home(%L)', :'c55'), '42501', 'mailings (0355): a plain employee is refused'); select t.ok((select count(*) from public.mkt_mailings) = 0, 'mailings (0355): ... and reads nothing');
+select set_config('request.jwt.claim.sub', :'x55', false);
+select t.err(format('select public.mkt_mailing_schedule(%L)', :'ml55'), '42501', 'mailings (0355): another company is refused'); select t.err(format('select public.mkt_mailing_cancel(%L)', :'ml55'), '42501', 'mailings (0355): ... and cancels nothing');
+select t.err(format('insert into public.mkt_mail_templates(company_id, name, subject, body) values (%L, %L, %L, %L)', :'c55', 'دخيل', 'عنوان', 'نص طويل بما يكفي'), 'row-level|42501', 'mailings (0355): ... and adds no template');
+-- 4. public relations
+select set_config('request.jwt.claim.sub', :'m55', false);
+select t.err(format('select public.pr_release_save(%L, %L)', :'c55', '{"title":"x"}'), 'من 3 إلى 200', 'public relations (0355): a title is required');
+select public.pr_release_save(:'c55', '{"title":"بيان الافتتاح","body":"تعلن المنشأة افتتاح فرعها الجديد"}') as pr55 \gset
+select public.pr_release_move(:'pr55', 'review');
+select t.err(format('select public.pr_release_move(%L, %L)', :'pr55', 'approved'), '42501', 'public relations (0355): the writer does not approve his own text');
+select t.err(format('select public.pr_release_move(%L, %L)', :'pr55', 'published'), 'لا ينتقل', 'public relations (0355): nothing is published unapproved');
+select set_config('request.jwt.claim.sub', :'n55', false);
+select t.ok((public.mk5_todo(:'c55')->>'releases')::int = 1, 'public relations (0355): the bell of who may approve'); select public.pr_release_move(:'pr55', 'approved');
+select public.pr_release_save(:'c55', jsonb_build_object('id', :'pr55', 'title', 'بيان الافتتاح', 'body', 'نص جديد بعد الاعتماد يحتاج مراجعة'));
+select t.ok((select status = 'draft' and approved_by is null from public.pr_releases where id = :'pr55'), 'public relations (0355): a text changed after approval is a draft again');
+select set_config('request.jwt.claim.sub', :'o55', false); select public.pr_release_move(:'pr55', 'review'); select public.pr_release_move(:'pr55', 'approved');
+select t.err(format('select public.pr_release_move(%L, %L, %L)', :'pr55', 'published', '{"url":"javascript:alert(1)"}'), 'https', 'public relations (0355): a link that is not a web address is refused');
+select public.pr_release_move(:'pr55', 'published', '{"url":"https://news.test/1"}');
+select t.err(format('select public.pr_release_delete(%L)', :'pr55'), 'لا يُحذف', 'public relations (0355): a published release stays');
+insert into public.pr_contacts(company_id, name) values (:'c55', 'صحفي 355') returning id as pc55 \gset
+insert into public.pr_coverage(company_id, outlet, title, release_id, contact_id, tone) values (:'c55', 'صحيفة', 'خبر', :'pr55', :'pc55', 'positive') returning id as pv55 \gset
+insert into public.pr_files(company_id, coverage_id, file_name, mime, size, data) values (:'c55', :'pv55', 'clip.pdf', 'application/pdf', 9, 'JVBERi0xLjQK');
+insert into public.pr_followups(company_id, contact_id, due_on, what) values (:'c55', :'pc55', current_date, 'إرسال الصور');
+select t.ok((public.mk5_todo(:'c55')->>'follow')::int = 1, 'public relations (0355): my follow-up due today');
+select t.err(format('insert into public.pr_followups(company_id, contact_id, due_on, what, owner_id) values (%L, %L, current_date, %L, %L)', :'c55', :'pc55', 'متابعة', :'x55'), 'ليس من المنشأة', 'public relations (0355): the person named is of the company');
+select t.err(format('insert into public.pr_files(company_id, coverage_id, file_name, mime, size, data) values (%L, %L, %L, %L, 9, %L)', :'c55', :'pv55', 'x.html', 'text/html', 'PGI+'), 'نوع الملف', 'public relations (0355): a web page is not an attachment');
+select set_config('request.jwt.claim.sub', :'x55', false);
+select t.err(format('insert into public.pr_coverage(company_id, outlet, title, release_id) values (%L, %L, %L, %L)', :'cx55', 'صحيفة', 'خبر', :'pr55'), 'البيان غير موجود', 'public relations (0355): no link to another company''s release');
+select t.ok((select count(*) from public.pr_releases) + (select count(*) from public.pr_contacts) + (select count(*) from public.pr_coverage) + (select count(*) from public.pr_files) + (select count(*) from public.pr_followups) = 0, 'public relations (0355): another company reads nothing');
+select set_config('request.jwt.claim.sub', :'e55', false); select t.ok((select count(*) from public.pr_contacts) = 0, 'public relations (0355): nor a plain employee');
+select t.err(format('select public.pr_release_save(%L, %L)', :'c55', '{"title":"محاولة"}'), '42501', 'public relations (0355): ... who writes nothing');
+-- 5. content
+select set_config('request.jwt.claim.sub', :'m55', false);
+select t.err(format('select public.content_save(%L, %L)', :'c55', '{"title":"منشور","channel":"myspace"}'), 'القناة', 'content (0355): an unknown channel is refused');
+select public.content_save(:'c55', '{"title":"فكرة 355","channel":"x","on":"2026-12-30"}') as ct55 \gset
+select t.ok((select status = 'idea' and owner_id = :'m55' from public.content_posts where id = :'ct55'), 'content (0355): a title alone is an idea');
+select t.err(format('select public.content_move(%L, %L)', :'ct55', 'review'), 'اكتب نص', 'content (0355): no approval without a text');
+select public.content_save(:'c55', jsonb_build_object('id', :'ct55', 'title', 'فكرة 355', 'channel', 'x', 'body', 'نص المنشور', 'on', '2026-12-30')); select public.content_move(:'ct55', 'review');
+select t.err(format('select public.content_move(%L, %L)', :'ct55', 'approved'), '42501', 'content (0355): the writer does not approve his own post');
+select set_config('request.jwt.claim.sub', :'n55', false); select public.content_move(:'ct55', 'approved');
+select public.content_save(:'c55', jsonb_build_object('id', :'ct55', 'title', 'فكرة 355', 'channel', 'x', 'body', 'نص المنشور', 'on', '2026-12-31', 'owner', :'m55'));
+select t.ok((select status = 'approved' and planned_on = '2026-12-31' from public.content_posts where id = :'ct55'), 'content (0355): moving the day keeps the approval');
+select public.content_move(:'ct55', 'published', '{"url":"https://x.test/1"}'); select t.err(format('select public.content_delete(%L)', :'ct55'), 'يبقى في السجل', 'content (0355): a published post stays');
+select set_config('request.jwt.claim.sub', :'x55', false); select t.err(format('select public.content_move(%L, %L)', :'ct55', 'draft'), '42501', 'content (0355): another company is refused'); select t.ok((select count(*) from public.content_posts) = 0, 'content (0355): ... and reads nothing');
+select set_config('request.jwt.claim.sub', :'e55', false); select t.err(format('select public.content_save(%L, %L)', :'c55', '{"title":"محاولة","channel":"x"}'), '42501', 'content (0355): a plain employee is refused');
+reset role;
+-- the sales section not in the plan closes the marketing screens
+select modules as md55 from public.company_subscriptions where company_id = :'c55' \gset
+update public.company_subscriptions set modules = array_remove(modules, 'sales') where company_id = :'c55';
+select set_config('request.jwt.claim.sub', :'o55', false); set role authenticated;
+select t.err(format('select public.content_save(%L, %L)', :'c55', '{"title":"محاولة","channel":"x"}'), '42501', 'plan (0355): no sales section, no marketing'); select t.ok((select count(*) from public.content_posts) = 0 and (select count(*) from public.pay_surveys) = 1, 'plan (0355): ... nor its rows; pay stays with HR');
+reset role; update public.company_subscriptions set modules = :'md55' where company_id = :'c55';
+select t.ok('pr_files' = any(public.file_tables()) and cardinality(public.file_tables()) = 23 and public.company_files_bytes(:'c55') >= 9, 'files (0355): clippings join the private store and the company''s storage');
+select t.ok((select x->'tables' ? 'content_posts' and x->'tables' ? 'pay_surveys' and not x->'tables' ? 'mail_outbox' from public.company_export_data(:'c55', false) x), 'export (0355): the company''s own copy holds the new records');
+-- ================= 0355 END =================
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

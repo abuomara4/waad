@@ -295,7 +295,8 @@ begin
   if p ? 'cap' and not own then raise exception 'الحد اليومي للمالك أو مدير النظام' using errcode = '42501'; end if;
   insert into public.mkt_mail_set(company_id) values (p_company) on conflict (company_id) do nothing;
   update public.mkt_mail_set set daily_cap = coalesce(nullif(p->>'cap', '')::int, daily_cap),
-    identity = case when p ? 'identity' then nullif(btrim(coalesce(p->>'identity', '')), '') else identity end, updated_by = (select auth.uid()), updated_at = now() where company_id = p_company;
+    identity = coalesce(nullif(btrim(coalesce(p->>'identity', '')), ''), identity)   -- changed, never emptied: messages waiting need it
+    , updated_by = (select auth.uid()), updated_at = now() where company_id = p_company;
 exception when check_violation then raise exception 'الحد اليومي من 1 إلى 2000، وتعريف المرسل من 5 إلى 300 حرف';
 end $$;
 create or replace function public.mkt_mailing_save(p_company uuid, p jsonb) returns uuid language plpgsql security definer set search_path = public as $$
@@ -659,6 +660,7 @@ end $$;
 -- the bell: texts waiting for my approval, my media follow-ups due
 create or replace function public.mk5_todo(p_company uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
 begin
+  if not coalesce(public.is_member(p_company), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
   if not coalesce(public.fin_can(p_company, 'sales') or public.fin_can(p_company, 'mkt'), false) or not coalesce(public.module_on(p_company, 'sales'), false) then return jsonb_build_object('posts', 0, 'releases', 0, 'follow', 0); end if;
   return jsonb_build_object('posts', (select count(*) from public.content_posts x where x.company_id = p_company and x.status = 'review' and public.mk5_approver(p_company, x.written_by)),
     'releases', (select count(*) from public.pr_releases x where x.company_id = p_company and x.status = 'review' and public.mk5_approver(p_company, x.written_by)),
