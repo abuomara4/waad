@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="0702c4d90d04">
+<meta name="waad-build" content="4861cee12082">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-n6wX4yooew/O+HNKruy7cjZQagUFtAyflLkCEbJpX4E=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-i/5LUReBV7wNLKVmr/P1mSUlNsfhjOF7h6dKQfIi7vk=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="dark light">
@@ -4276,6 +4276,102 @@ async function instAdminCard(box, id) {
           { t: 'المبلغ', r: 1, h: x => money0(x.amount) }, { t: 'الحالة', h: raInstBadge }], rows, { search: false })
         : `<p class="muted small" style="margin:0">${esc(tr('لا يوجد شيء'))}</p>`}`;
     g.appendChild(el);
+  };
+}
+
+/* ===== 0339: the data-processing annex (DPA) of the paper contract, printed from the admin site's company page.
+   Text = docs/TRUST_DRAFTS.md §1 (keep both in step). A DRAFT: every printed page says it needs the lawyer's review before signing.
+   Arabic and English kept here (this file is outside app/i18n/extract.py, like legal.js). ===== */
+const DPA_TXT = {
+  ar: { t: 'ملحق: اتفاقية معالجة البيانات', draft: 'مسودة — تحتاج مراجعة محامٍ قبل التوقيع', parties: 'الأطراف', ctl: 'جهة التحكم (المنشأة المشتركة)', proc: 'جهة المعالجة: وعد', contract: 'رقم العقد',
+    ref: 'المرجع: نظام حماية البيانات الشخصية ولائحته التنفيذية. يراجع المحامي أرقام المواد ونصوصها الرسمية قبل التوقيع.',
+    items: [
+      ['موضوع المعالجة', 'بيانات موظفي المنشأة وعملائها ومورديها التي تدخلها المنشأة في وعد، لغرض تشغيل الخدمة فقط.'],
+      ['التعليمات', 'تعالج وعد البيانات بتعليمات المنشأة المكتوبة في النظام وشروط الاستخدام، ولا تستخدمها لغرض آخر، ولا ترسلها إلى أي خدمة ذكاء اصطناعي خارجية.'],
+      ['مكان التخزين', 'لدى مزود قاعدة البيانات (Supabase) على خوادم خارج المملكة حاليا، بموافقة مالك المنشأة المسجلة وقت إنشائها، ويُنقل التخزين إلى داخل المملكة عند توفره.'],
+      ['المعالجون من الباطن', 'Supabase (قاعدة البيانات وتسجيل الدخول)، GitHub (الاستضافة والنسخ الاحتياطية المشفرة)، Cloudflare (إحصاءات الموقع العامة فقط)، Google (بريد التنبيهات وتسجيل الدخول لمن يختاره). [يراجع المالك القائمة]'],
+      ['السرية والصلاحيات', 'كل جدول محمي بسياسات أمان على مستوى الصف فلا ترى منشأة بيانات غيرها؛ فريق وعد يرى بيانات الاشتراك فقط؛ لا يُصدّر الفريق بيانات منشأة إلا بموافقة مالكها من داخل النظام، ويُسجَّل كل طلب وقرار.'],
+      ['الأمان', 'التحقق بخطوتين إلزامي لفريق وعد، وسجل وصول في النظام، ونسخة احتياطية يومية مشفرة تُحفظ 30 يوما مع تجربة استعادة شهرية، ومراقبة الخدمات كل 10 دقائق.'],
+      ['حقوق أصحاب البيانات', 'تساعد وعد المنشأة على الاستجابة (التصدير والتعديل والحذف حسب الصلاحيات). المنشأة هي جهة التحكم وتتلقى الطلبات.'],
+      ['الإخطار بالحوادث', 'تُخطر وعد المنشأة خلال 24 ساعة من تأكدها من حادثة تمس بياناتها، لتتمكن المنشأة من إبلاغ الجهة المختصة في المدة النظامية. [يراجع المحامي الصياغة والمدة]'],
+      ['انتهاء الخدمة', 'لا تُحذف بيانات المنشأة تلقائيا؛ يُراسَل المالك قبل الحذف بـ 30 يوما ثم بـ 7 أيام، ويستطيع تصدير كل بياناته قبله، ويبقى سجل الحذف والتصدير.'],
+      ['التدقيق', '[قرار المالك]']],
+    sign: ['عن جهة التحكم', 'عن جهة المعالجة', 'الاسم', 'الصفة', 'التوقيع', 'التاريخ'] },
+  en: { t: 'Annex: Data Processing Agreement', draft: 'DRAFT — needs a lawyer\'s review before signing', parties: 'Parties', ctl: 'Controller (the subscribing company)', proc: 'Processor: Waad', contract: 'Contract no.',
+    ref: 'Reference: the Personal Data Protection Law and its Implementing Regulation. The lawyer checks the article numbers and their official text before signing.',
+    items: [
+      ['Subject', 'The data of the company\'s employees, customers and suppliers that the company enters in Waad, only to run the service.'],
+      ['Instructions', 'Waad processes the data on the company\'s instructions given in the system and the terms of use, for no other purpose, and never sends it to an outside AI service.'],
+      ['Storage location', 'With the database provider (Supabase), currently on servers outside the Kingdom, with the owner\'s consent recorded when the company was created; storage moves inside the Kingdom when available.'],
+      ['Sub-processors', 'Supabase (database and sign-in), GitHub (hosting and encrypted backups), Cloudflare (public website statistics only), Google (alert e-mail, and Google sign-in for those who choose it). [owner to review]'],
+      ['Confidentiality and access', 'Row-level security on every table so no company sees another\'s data; the Waad team sees subscription data only; the team exports a company\'s data only with its owner\'s approval inside the system, every request and decision logged.'],
+      ['Security', 'Two-step verification required for the Waad team, an access log in the system, a daily encrypted backup kept 30 days with a monthly restore test, and service monitoring every 10 minutes.'],
+      ['Data subject rights', 'Waad helps the company answer requests (export, correction, deletion by permission). The company is the controller and receives the requests.'],
+      ['Incident notice', 'Waad notifies the company within 24 hours of confirming an incident affecting its data, so the company can notify the authority within the legal period. [lawyer to review]'],
+      ['End of service', 'The company\'s data is never deleted automatically; the owner is written to 30 days and 7 days before deletion and can export everything first; the deletion and export logs remain.'],
+      ['Audit', '[owner\'s decision]']],
+    sign: ['For the controller', 'For the processor', 'Name', 'Title', 'Signature', 'Date'] }
+};
+function dpaPrint(company, contractNo) {
+  const L = LANG === 'en' ? DPA_TXT.en : DPA_TXT.ar, doc = document.createElement('div'); doc.className = 'pdoc';
+  doc.innerHTML = `<div style="text-align:center;font-weight:700;color:#b91c1c;margin-bottom:3mm">${esc(L.draft)}</div>
+    <h2 style="text-align:center;margin:0 0 3mm">${esc(L.t)}</h2>
+    <p><b>${esc(L.parties)}:</b> ${esc(L.ctl)}: <b>${esc(company)}</b> — ${esc(L.proc)}${contractNo ? ` — ${esc(L.contract)}: <span class="num" dir="auto">${esc(contractNo)}</span>` : ''}</p>
+    <p class="small" style="color:#444">${esc(L.ref)}</p>
+    <ol>${L.items.map(([h, b]) => `<li style="margin-bottom:2mm"><b>${esc(h)}:</b> ${esc(b)}</li>`).join('')}</ol>
+    <table style="width:100%;border-collapse:collapse;margin-top:8mm" border="1" cellpadding="6"><tr><th></th><th>${esc(L.sign[0])}</th><th>${esc(L.sign[1])}</th></tr>
+      ${L.sign.slice(2).map(r => `<tr><td style="width:20%">${esc(r)}</td><td style="height:9mm"></td><td></td></tr>`).join('')}</table>`;
+  printWith(doc, '@page{size:A4 portrait;margin:16mm}');
+}
+
+/* admin site only: jobs on time, the announced service figures and the DPA annex (0339). It lives apart from platf3.js because
+   app/build.py puts only the listed files into the admin site: these cards were in the system's build, where nobody opens them. */
+/* ---------- admin site: jobs on time, service figures, the DPA annex ---------- */
+async function f3JobsCard(box) {
+  const s = await db.rpc('platform_jobs_state');
+  const yes = v => `<span class="badge ${v ? 'ok' : 'warn'}">${esc(tr(v ? 'مفعّل' : 'غير مفعّل'))}</span>`;
+  box.innerHTML = `<h2>${esc(tr('توقيت المهام المجدولة'))}</h2>
+    <p class="muted small" style="margin-top:0">${esc(tr('مؤقت GitHub يتأخر أحيانا ساعة أو أكثر. داخل قاعدة البيانات يعمل pg_cron كل 5 دقائق: ينفذ مهام قاعدة البيانات نفسها، وإذا كان هناك تقرير أو رسالة أو إشعار ربط مستحق يشغّل مهمة الإرسال في GitHub فورا. مؤقت GitHub يبقى احتياطا.'))}</p>
+    <div class="kv small"><div>pg_cron: ${yes(s.cron)}</div><div>pg_net: ${yes(s.net)}</div><div>${esc(tr('رمز GitHub'))}: ${yes(s.token)}</div><div>${esc(tr('التشغيل الفوري'))}: ${yes(s.on)}</div>
+      <div>${esc(tr('آخر دورة'))}: <span class="num">${esc(String(s.last_tick_at || '—').slice(0, 16).replace('T', ' '))}</span> (<span class="num">${s.ticks || 0}</span>)</div>
+      <div>${esc(tr('آخر تشغيل فوري'))}: <span class="num">${esc(String(s.last_kick_at || '—').slice(0, 16).replace('T', ' '))}</span> (<span class="num">${s.kicks || 0}</span>)</div></div>
+    <div class="fg" style="margin-top:8px">${field('المستودع', inp('repo', s.repo || '', 'dir="ltr" placeholder="owner/repo"'))}${field('رمز GitHub (يُحفظ ولا يظهر مرة أخرى)', '<input name="tok" type="password" dir="ltr" autocomplete="off" placeholder="github_pat_…">')}
+      <label class="row small wide" style="gap:6px"><input type="checkbox" name="on" style="width:auto" ${s.on ? 'checked' : ''}> ${esc(tr('شغّل مهمة الإرسال فورا عند وجود عمل مستحق'))}</label>
+      <div class="wide"><button type="button" class="btn pri sm" id="f3js">${esc(tr('حفظ'))}</button> ${s.token ? `<button type="button" class="btn sm danger" id="f3jd">${esc(tr('حذف الرمز'))}</button>` : ''}</div></div>
+    <p class="muted small">${esc(tr('الرمز: رمز دقيق الصلاحيات من GitHub لهذا المستودع وحده، بصلاحية Actions: Read and write فقط.'))}</p>`;
+  const v = n => $(`[name=${n}]`, box);
+  $('#f3js', box).onclick = async ev => { try { await busy(ev.target, () => db.rpc('platform_jobs_set', { p_on: v('on').checked, p_repo: v('repo').value.trim() || null, p_token: v('tok').value.trim() || null })); toast(tr('تم الحفظ')); f3JobsCard(box); } catch (e) { toast(e.message); } };
+  if ($('#f3jd', box)) $('#f3jd', box).onclick = async () => { if (!await confirmBox(tr('حذف الرمز'), tr('يتوقف التشغيل الفوري ويبقى مؤقت GitHub.'), tr('حذف'))) return;
+    try { await db.rpc('platform_jobs_set', { p_on: false, p_repo: null, p_token: '' }); f3JobsCard(box); } catch (e) { toast(e.message); } };
+}
+async function f3SlaCard(box) {
+  const s = await db.rpc('platform_sla_get') || {};
+  box.innerHTML = `<h2>${esc(tr('أرقام الخدمة المعلنة في صفحة الحالة'))}</h2>
+    <p class="muted small" style="margin-top:0">${esc(tr('قرار تجاري للمالك: لا يظهر شيء في صفحة الحالة حتى تكتب الأرقام وتختار النشر. لا تعلن نسبة إتاحة قبل الانتقال إلى خطة مدفوعة.'))}</p>
+    <div class="fg">${field('نسبة الإتاحة الشهرية المستهدفة %', inp('uptime', s.uptime ?? '', 'type="number" min="90" max="100" step="0.01"'))}${field('أول رد على الدعم خلال (ساعة عمل)', inp('reply_hours', s.reply_hours ?? '', 'type="number" min="1" max="168"'))}
+      ${field('أقصى مدة استعادة RTO (ساعة)', inp('rto_hours', s.rto_hours ?? '', 'type="number" min="1" max="720"'))}${field('أقصى فقد للبيانات RPO (ساعة)', inp('rpo_hours', s.rpo_hours ?? '', 'type="number" min="1" max="168"'))}
+      ${field('إشعار الصيانة قبل (ساعة)', inp('notice_hours', s.notice_hours ?? '', 'type="number" min="1" max="720"'))}
+      <label class="row small wide" style="gap:6px"><input type="checkbox" name="published" style="width:auto" ${s.published ? 'checked' : ''}> ${esc(tr('اعرضها في صفحة الحالة العامة'))}</label>
+      <div class="wide"><button type="button" class="btn pri sm" id="f3ss">${esc(tr('حفظ'))}</button></div></div>`;
+  $('#f3ss', box).onclick = async ev => { const p = {}; ['uptime', 'reply_hours', 'rto_hours', 'rpo_hours', 'notice_hours'].forEach(k => p[k] = $(`[name=${k}]`, box).value); p.published = $('[name=published]', box).checked;
+    try { await busy(ev.target, () => db.rpc('platform_sla_set', { p })); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } };
+}
+if (typeof PV !== 'undefined') {
+  { const base = PV.system; PV.system = async page => { await base(page); if (typeof pcan === 'function' && !pcan('settings')) return; const c = document.createElement('div'); c.className = 'card'; c.id = 'f3jobs'; page.appendChild(c); f3JobsCard(c).catch(e => { c.innerHTML = `<div class="err">${esc(e.message)}</div>`; }); }; }
+  { const base = PV.status; PV.status = async page => { await base(page); if (typeof pcan === 'function' && !pcan('site')) return; const c = document.createElement('div'); c.className = 'card'; c.id = 'f3sla'; page.appendChild(c); f3SlaCard(c).catch(e => { c.innerHTML = `<div class="err">${esc(e.message)}</div>`; }); }; }
+}
+// the contract card: whether the data-processing annex was signed with the current contract, and its draft to print
+if (typeof contractsCard === 'function') {
+  const base = contractsCard;
+  contractsCard = async function (box, c) {
+    await base(box, c);
+    const ks = await db.rpc('platform_contracts_of', { p_company: c.company_id }).catch(() => []), cur = ks[0];
+    const d = document.createElement('div'); d.className = 'row'; d.id = 'f3dpa'; d.style.cssText = 'gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center';
+    d.innerHTML = `<b class="small">${esc(tr('ملحق معالجة البيانات (DPA)'))}:</b> ${cur ? `<span class="badge ${cur.dpa_signed ? 'ok' : 'warn'}">${esc(tr(cur.dpa_signed ? 'موقّع مع العقد' : 'غير موقّع'))}</span>` : `<span class="small muted">${esc(tr('سجّل العقد أولا'))}</span>`}
+      <button type="button" class="btn sm" id="f3dp">${esc(tr('طباعة مسودة الملحق'))}</button>${cur && pcan('subs') ? ` <button type="button" class="btn sm" id="f3dt">${esc(tr(cur.dpa_signed ? 'إلغاء علامة التوقيع' : 'وُقّع مع العقد'))}</button>` : ''}`;
+    box.appendChild(d);
+    $('#f3dp', d).onclick = () => dpaPrint(c.name || '', cur && cur.contract_no);
+    if ($('#f3dt', d)) $('#f3dt', d).onclick = async ev => { try { await busy(ev.target, () => db.rpc('platform_contract_dpa_set', { p_id: cur.id, p_on: !cur.dpa_signed })); toast(tr('تم الحفظ')); contractsCard(box, c); } catch (e) { toast(e.message); } };
   };
 }
 
