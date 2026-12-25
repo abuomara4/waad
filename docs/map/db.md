@@ -191,6 +191,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0349_localization_wages.sql**: loc_jobs, loc_rules, loc_titles
 - **0351_seller_money.sql**: platform_inv_seq, platform_payments_void
 - **0353_refunds.sql**: platform_refunds
+- **0356_free_field.sql**: delivery_trip_stops, delivery_trips, field_ops, field_plans, field_settings, field_visits, tech_emp_skills, tech_skills
 
 ## Functions
 
@@ -494,3 +495,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0352_user_side.sql**: g52_patch, my_leave_days, request_resubmit_as
 - **0353_refunds.sql**: g53_patch, platform_refund_add, platform_refunds_of, waad_credit_note
 - **0354_invoice_dates.sql**: g54_patch
+- **0356_free_field.sql**: dn_partial, emp_away, field_board, field_cfg, field_day, field_gen, field_loc_ok, field_me, field_mgr, field_op, field_plan_get, field_plan_save, field_point_set, field_seq, field_settings_get, field_settings_set, field_sweep, field_visit_cancel, field_visit_set, fj_assign, fj_board, fj_suggest, fj_warn, geo_m, my_delivery_trips, party_point, tech_skill_save, tech_skills_set, trip_add, trip_cancel, trip_close, trip_get, trip_item_dims, trip_load, trip_mgr, trip_note_ok, trip_note_sync, trip_order, trip_ready, trip_remove, trip_save, trip_start, trip_stop_done, trip_vehicle_cap, trip_view, trip_warn, trips_list

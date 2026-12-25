@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="de14c3a70ac2">
+<meta name="waad-build" content="b6f685861e02">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-AEGUAWyZQXUo6jt6KG/QYVMWZGtlrhS+0tNZ2djKJTA=' 'sha256-H97erkeUwelMvuIC4oysrrm1kB0OUHxR7FS1nougIkE=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-kc3a/8o41lxxOZqH4aoragk9oNtQWEaVb5ABxNqIMC0=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-kc3a/8o41lxxOZqH4aoragk9oNtQWEaVb5ABxNqIMC0=' 'sha256-ldAknFIEZM/AHINMsMro7oPpzzkzfr1639NXajytYyE=' 'sha256-nMpbo24AV/q4wR7ALNMbVUK3fC5XRuDwhrGwi3jfbt4=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'sha256-zXwTPd4Xax2iGjGYjb2G2SBtnihZoMw+1fO63SpVAFw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131b29">
 <meta name="color-scheme" content="dark light">
@@ -816,6 +816,20 @@ table[data-srt] thead th[aria-sort=ascending]::after{content:" \25B2";font-size:
 
 /* 0352: on a phone the first column carries what the hidden columns say */
 .mob{display:none}@media(max-width:700px){.mob{display:block;margin-top:3px}.mobn{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+/* 0356: work in the field (field56.js) */
+.f56map{width:100%;height:auto;max-width:640px;background:var(--bg2,#f1f5f9);border-radius:10px;display:block}
+.f56n{display:inline-flex;min-width:22px;height:22px;align-items:center;justify-content:center;border-radius:11px;background:var(--line,#e2e8f0);font-size:12px;padding:0 5px}
+.f56cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));margin-bottom:12px}.f56cards>.card{margin:0}
+.f56bad,.f56stop,.f56plan,.f56line{border-top:1px solid var(--line);padding:10px 0}.f56line{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.f56line label{display:block}.f56line input[type=number]{width:90px}
+.f56stop.next{border-inline-start:4px solid #0f766e;padding-inline-start:10px}.f56res{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;max-height:170px;overflow:auto}.f56res .btn,.f56sug{white-space:normal;text-align:start;height:auto}
+.f56sug{display:block;width:100%;margin-bottom:6px}.f56pick{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-weight:400}.f56sign{width:100%;height:160px;border:1px dashed var(--line);border-radius:8px;background:#fff;touch-action:none}
+.f56bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.f56bar span{display:block;height:100%}.f56load{padding-inline-start:20px}.f56x{border:0;background:none;color:inherit;cursor:pointer;min-width:24px;min-height:24px}
+.f56job{display:flex;flex-direction:column;gap:1px;width:100%;text-align:start;background:var(--card,#fff);color:var(--ink);border:1px solid var(--line);border-inline-start:4px solid #0f766e;border-radius:8px;padding:5px 7px;margin:3px 0;font:inherit;font-size:12.5px;cursor:pointer;overflow:hidden}
+.f56job:focus-visible{outline:2px solid #0f766e}.f56job.warn{border-inline-start-color:#d97706}.f56job.end{opacity:.65}.f56free{display:flex;gap:6px;flex-wrap:wrap;min-height:44px;border-radius:8px}.f56free .f56job{width:200px;max-width:100%}
+.f56row{display:grid;grid-template-columns:130px repeat(7,minmax(0,1fr));gap:4px;border-top:1px solid var(--line);padding:4px 0}.f56hd{border:0;font-weight:600;font-size:12.5px;text-align:center}.f56hd .now{color:#0f766e}
+.f56cell{min-height:52px;border-radius:8px;background:var(--bg2,#f8fafc);padding:2px 4px}.f56cell.away{background:repeating-linear-gradient(45deg,transparent 0 6px,rgba(148,163,184,.18) 6px 12px)}.f56cell.over,.f56free.over{outline:2px dashed #0f766e}.f56dl{display:none}
+.f56hours{display:flex;margin-inline-start:140px}.f56hours span{flex:1;font-size:11px;color:var(--mut,#64748b)}.f56day{display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px;border-top:1px solid var(--line);padding:6px 0}.f56lane{position:relative;height:66px}.f56slot{position:absolute;top:0;bottom:0}.f56slot .f56job{height:62px;margin:0}
+@media(max-width:820px){.f56hd,.f56hours{display:none}.f56row{display:block}.f56cell{margin:4px 0;min-height:0}.f56row .f56cell:not(:has(.f56job)):not(.away){display:none}.f56dl{display:inline}.f56day{display:block}.f56lane{height:auto}.f56slot{position:static;width:auto!important}.f56slot .f56job{height:auto;margin:3px 0}}
 
 </style>
 </head>
@@ -827,7 +841,7 @@ table[data-srt] thead th[aria-sort=ascending]::after{content:" \25B2";font-size:
 <script>
 const WAAD_SPLIT = true;
 const EN = {}; let EN_OK = false;
-const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-36af6ae3ca.js", "en": "chunks/en-8934efa553.js", "tools": "chunks/tools-a58c2a27ac.js", "xl_ur": "chunks/xl_ur-58166f0316.js", "xl_hi": "chunks/xl_hi-c66a64b8b5.js", "xl_tl": "chunks/xl_tl-3f2f41198e.js", "xl_bn": "chunks/xl_bn-e991ca1435.js", "xl_zh": "chunks/xl_zh-33331c4d89.js", "akx_ur": "chunks/akx_ur-7424ec0936.js", "akx_hi": "chunks/akx_hi-860aa26875.js", "akx_tl": "chunks/akx_tl-2db8cd2c63.js", "akx_bn": "chunks/akx_bn-fe37d0a9af.js", "akx_zh": "chunks/akx_zh-9e59a7982b.js", "v_fingaps": "chunks/v_fingaps-d48830c4d6.js", "v_report": "chunks/v_report-d65499a1ee.js", "v_office": "chunks/v_office-24cbfa74b9.js", "v_adm24": "chunks/v_adm24-171157810d.js", "v_restaurant": "chunks/v_restaurant-dc62616d15.js", "v_payx": "chunks/v_payx-b3a5ebd14d.js", "v_hrx": "chunks/v_hrx-cd951dba0a.js", "v_hrgap2": "chunks/v_hrgap2-ce38e0605f.js", "v_hrnew_a": "chunks/v_hrnew_a-22e05e70dd.js", "v_hrnew_b": "chunks/v_hrnew_b-ba2b207c40.js", "v_hrnew_c": "chunks/v_hrnew_c-532f4542bf.js", "v_hrnew_f1": "chunks/v_hrnew_f1-81286cf0ef.js", "v_supplyv": "chunks/v_supplyv-00514feb02.js", "v_salesv": "chunks/v_salesv-04ecb3080c.js", "v_supplynv": "chunks/v_supplynv-f39f06edf9.js", "v_salesnv": "chunks/v_salesnv-ac9152b4ab.js", "v_rptnv": "chunks/v_rptnv-55963eefdf.js", "v_rptval": "chunks/v_rptval-a24e0a1121.js", "v_supplync": "chunks/v_supplync-c9736275ce.js", "v_salesbv": "chunks/v_salesbv-ea2a86ce1c.js", "v_mfgnv": "chunks/v_mfgnv-cb85d1c4d1.js"};
+const WAAD_CHUNKS = {"forms": "chunks/forms-7c2ba27088.js", "akb": "chunks/akb-36af6ae3ca.js", "en": "chunks/en-8934efa553.js", "tools": "chunks/tools-a58c2a27ac.js", "xl_ur": "chunks/xl_ur-58166f0316.js", "xl_hi": "chunks/xl_hi-c66a64b8b5.js", "xl_tl": "chunks/xl_tl-3f2f41198e.js", "xl_bn": "chunks/xl_bn-e991ca1435.js", "xl_zh": "chunks/xl_zh-33331c4d89.js", "akx_ur": "chunks/akx_ur-7424ec0936.js", "akx_hi": "chunks/akx_hi-860aa26875.js", "akx_tl": "chunks/akx_tl-2db8cd2c63.js", "akx_bn": "chunks/akx_bn-fe37d0a9af.js", "akx_zh": "chunks/akx_zh-9e59a7982b.js", "v_fingaps": "chunks/v_fingaps-d48830c4d6.js", "v_report": "chunks/v_report-d65499a1ee.js", "v_office": "chunks/v_office-24cbfa74b9.js", "v_adm24": "chunks/v_adm24-171157810d.js", "v_restaurant": "chunks/v_restaurant-dc62616d15.js", "v_payx": "chunks/v_payx-b3a5ebd14d.js", "v_hrx": "chunks/v_hrx-cd951dba0a.js", "v_hrgap2": "chunks/v_hrgap2-ce38e0605f.js", "v_hrnew_a": "chunks/v_hrnew_a-22e05e70dd.js", "v_hrnew_b": "chunks/v_hrnew_b-ba2b207c40.js", "v_hrnew_c": "chunks/v_hrnew_c-532f4542bf.js", "v_hrnew_f1": "chunks/v_hrnew_f1-81286cf0ef.js", "v_supplyv": "chunks/v_supplyv-00514feb02.js", "v_salesv": "chunks/v_salesv-04ecb3080c.js", "v_supplynv": "chunks/v_supplynv-f39f06edf9.js", "v_salesnv": "chunks/v_salesnv-ac9152b4ab.js", "v_rptnv": "chunks/v_rptnv-55963eefdf.js", "v_rptval": "chunks/v_rptval-a24e0a1121.js", "v_supplync": "chunks/v_supplync-c9736275ce.js", "v_salesbv": "chunks/v_salesbv-ea2a86ce1c.js", "v_mfgnv": "chunks/v_mfgnv-cb85d1c4d1.js", "v_field56": "chunks/v_field56-87ff20e516.js"};
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
 const CFG = Object.assign({ url: 'https://egfygyfmwqxshvwbevdd.supabase.co', key: 'sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r' }, window.WAAD_CONFIG || {});
@@ -1166,6 +1180,7 @@ const authApi = {
   // HR creates a staff account without touching its own session
   async createStaff(email, password) { const r = await fetch(CFG.url + '/auth/v1/signup', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) }).catch(e => { throw new ApiError(arMsg(e.message), 0); }); const j = await r.json().catch(() => ({})); if (!r.ok && !/already registered|already exists/i.test(j.msg || j.message || '')) throw new ApiError(authMsg(j), r.status); return { confirmed: !!j.access_token, existed: !r.ok, token: j.access_token || null }; },
   async signOut() { try { await api('/auth/v1/logout', { method: 'POST', retry: false }); } catch (e) {} setSession(null); LS.set('waad.cid', null); S.cid = null;
+    if (typeof offPackPut === 'function') { offPackPut('visits', null); offPackPut('trips', null); }   // 0356: customers and prices kept for the field
     try { Object.keys(localStorage).filter(k => k.startsWith('waad.docdraft.')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* no storage */ } },   // unposted invoices never stay for the next person
 };
 
@@ -1954,7 +1969,7 @@ const profileRow = f => Object.assign({ owner_phone: (f.owner_phone || '').repla
 const MODULES = { hr: 'الموارد البشرية', finance: 'المالية والمحاسبة', sales: 'المبيعات', purch: 'المشتريات', stock: 'المخزون', proj: 'المشاريع' };
 const MOD_ROUTES = {
   hr: ['safetyinsp', 'teamtoday', 'myteam', 'teamroster', 'teamdev', 'hrstart', 'safety', 'hrdash', 'compliance', 'onboarding', 'announcements', 'surveys', 'workforce', 'employees', 'grades', 'insurance', 'trainplan', 'docs', 'att', 'attendance', 'roster', 'policies', 'leavecal', 'penalties', 'payroll', 'payslips', 'eos', 'nitaqat', 'travel', 'workflows', 'clearance', 'probation', 'grievances', 'exitresults', 'jobdesc', 'competencies', 'succession', 'payequity', 'salaryreview', 'ninebox', 'careerpaths', 'courses', 'mycourses', 'otbudget', 'expats', 'reviews', 'recruit', 'training', 'hrreports', 'org', 'letter', 'path', 'profile', 'requests'],
-  sales: ['rebates', 'territories', 'recipes', 'channels', 'segments', 'consents', 'events', 'posdisplay', 'drivers', 'salesgoals', 'blankets', 'leadforms', 'custassets', 'creditlog', 'priceappr', 'custgroups', 'crmrules', 'salesmail', 'itemopts', 'backorders', 'salesset', 'branchsales', 'margins', 'fieldmap', 'commissions', 'giftcards', 'customer', 'quotes', 'orders', 'deliveries', 'sales', 'crm', 'crmlost', 'marketing', 'pos', 'recurring', 'agreements', 'dunning', 'pricelists', 'tickets', 'subscriptions', 'bookings', 'csat', 'forecast', 'mydeliveries', 'kb', 'rma', 'cscontracts', 'complaints', 'csdash', 'cssetup'],
+  sales: ['fieldreps', 'techboard', 'trips', 'myvisits', 'mytrips', 'rebates', 'territories', 'recipes', 'channels', 'segments', 'consents', 'events', 'posdisplay', 'drivers', 'salesgoals', 'blankets', 'leadforms', 'custassets', 'creditlog', 'priceappr', 'custgroups', 'crmrules', 'salesmail', 'itemopts', 'backorders', 'salesset', 'branchsales', 'margins', 'fieldmap', 'commissions', 'giftcards', 'customer', 'quotes', 'orders', 'deliveries', 'sales', 'crm', 'crmlost', 'marketing', 'pos', 'recurring', 'agreements', 'dunning', 'pricelists', 'tickets', 'subscriptions', 'bookings', 'csat', 'forecast', 'mydeliveries', 'kb', 'rma', 'cscontracts', 'complaints', 'csdash', 'cssetup'],
   purch: ['sopurch', 'shipments', 'intransit', 'icinbox', 'supscore', 'purchreq', 'porders', 'receipts', 'purchases', 'rfq', 'supinbox', 'landed', 'payrun', 'supqual', 'expedite', 'rts', 'itemsup', 'pplan', 'spendx', 'purchmatrix', 'catalog', 'committee'],
   stock: ['subcon', 'mfgsched', 'mfgcost', 'batchcerts', 'scmkpi', 'seasons', 'fcacc', 'safetystock', 'mps', 'sop', 'distplan', 'trreq', 'scmset', 'labels', 'items', 'warehouses', 'transfers', 'counts', 'expiry', 'reorder', 'serials', 'mfg', 'demand', 'consignment', 'quality', 'maintenance', 'holds', 'trace', 'stockfig', 'mfgplan', 'mycount', 'mfgexec', 'wip', 'bomver', 'mfgset', 'cyclecount', 'putaway', 'waves', 'myfloor'],
   finance: ['cards', 'mycards', 'lessor', 'segments', 'eps', 'contractrev', 'ecl', 'invwd', 'expensepolicy', 'payments', 'journal', 'reports', 'coa', 'bankrec', 'cheques', 'petty', 'mypetty', 'currencies', 'opening', 'assets', 'costcenters', 'budgets', 'periods', 'bankmatch', 'prepaid', 'monthclose', 'facilities', 'zakat', 'spend', 'deferred', 'wht', 'fxreval', 'allocation', 'ratios', 'leaveprov', 'scenarios', 'fs', 'eosprov', 'assetops', 'closetasks', 'subledger', 'books', 'auditpack', 'budgetctl', 'treasury', 'fxacct', 'mybudget', 'bankrules', 'netting', 'vendorrec'],
@@ -2010,7 +2025,7 @@ const USES_AUTO = { pos: ['trade', 'food', 'hospitality', 'health'], cs: ['servi
 function usesOn(k) { const c = S.company || {}, v = c['uses_' + k]; if (v === true || v === false) return v; return !c.industry || c.industry === 'other' || (USES_AUTO[k] || []).includes(c.industry); }
 function navItems() {
   const it = []; const g = t => it.push({ g: t }); let moreAt = -1, more = [];
-  it.push({ h: '#/home', t: 'الرئيسية' }, { h: '#/calendar', t: 'التقويم' }, { h: '#/chat', t: 'المحادثة الداخلية' + (NAVC.chat ? ' (' + NAVC.chat + ')' : '') }); if (!plainEmp() || S.hasTeam) it.push({ h: '#/mydash', t: 'لوحاتي' }); if (S.emp && NAVC.fj) it.push({ h: '#/myjobs', t: 'مهامي الميدانية' + ' (' + NAVC.fj + ')' });
+  it.push({ h: '#/home', t: 'الرئيسية' }, { h: '#/calendar', t: 'التقويم' }, { h: '#/chat', t: 'المحادثة الداخلية' + (NAVC.chat ? ' (' + NAVC.chat + ')' : '') }); if (!plainEmp() || S.hasTeam) it.push({ h: '#/mydash', t: 'لوحاتي' }); if (S.emp && NAVC.fj) it.push({ h: '#/myjobs', t: 'مهامي الميدانية' + ' (' + NAVC.fj + ')' }); if (S.emp && NAVC.fld) { if (NAVC.fld.rep) it.push({ h: '#/myvisits', t: 'زيارات اليوم' }); if (NAVC.fld.trips) it.push({ h: '#/mytrips', t: 'رحلاتي' }); }
   if (typeof GUIDE !== 'undefined') it.push({ h: '#/guide', t: 'دليل الاستخدام' });
   it.push({ h: '#/tools', t: 'الحاسبات' });
   if (typeof archTabs === 'function' && archTabs().length) it.push({ h: '#/archive', t: 'الأرشيف' });   // 0161: each department's finished records and documents
@@ -2138,7 +2153,7 @@ function navItems() {
   if (isFin() && (navCan('sales') || navCan('stock') || navCan('mkt'))) {
     g('المبيعات');
     if (can('sales') || can('mkt')) it.push({ h: '#/crm', t: 'الفرص والعملاء المحتملون' }, { h: '#/marketing', t: 'التسويق والحملات' }, { h: '#/segments', t: 'شرائح الجمهور' }, { h: '#/events', t: 'الفعاليات والمعارض' }, { h: '#/consents', t: 'الموافقة على التسويق' });   // 0329
-    if (can('sales')) it.push({ h: '#/reps', t: 'أداء المندوبين' }, { h: '#/territories', t: 'المناطق البيعية' }, { h: '#/rebates', t: 'خصومات الكمية والحوافز' }, { h: '#/channels', t: 'قنوات البيع الإلكترونية' });   // 0329
+    if (can('sales')) it.push({ h: '#/reps', t: 'أداء المندوبين' }, { h: '#/fieldreps', t: 'الزيارات الميدانية للمندوبين' }, { h: '#/territories', t: 'المناطق البيعية' }, { h: '#/rebates', t: 'خصومات الكمية والحوافز' }, { h: '#/channels', t: 'قنوات البيع الإلكترونية' });   // 0329
     if (can('sales')) it.push({ h: '#/salesgoals', t: 'أهداف المبيعات بالصنف والفترة' }, { h: '#/blankets', t: 'اتفاقيات البيع الإطارية' }, { h: '#/leadforms', t: 'نماذج التقاط العملاء' }, { h: '#/custassets', t: 'أجهزة العملاء المركبة' });   // 0310
     if (can('sales') || has('owner', 'admin', 'finance')) it.push({ h: '#/creditlog', t: 'سجل اعتمادات الائتمان' }, { h: '#/salesset', t: 'إعدادات المبيعات' });
     if (can('sales') || has('owner', 'admin', 'finance')) it.push({ h: '#/priceappr', t: 'اعتماد الخصومات والأسعار' }, { h: '#/custgroups', t: 'مجموعات العملاء' });   // 0323
@@ -2147,7 +2162,7 @@ function navItems() {
     if (has('owner', 'admin', 'finance', 'accountant') || can('reports')) it.push({ h: '#/margins', t: 'هامش الربح' });
     if (can('sales') || has('owner', 'admin', 'finance')) it.push({ h: '#/commissions', t: 'عمولات المبيعات' });
     if (can('sales')) it.push({ h: '#/quotes', t: 'عروض الأسعار' });
-    if (can('sales') || can('stock')) it.push({ h: '#/orders', t: 'أوامر البيع' }, { h: '#/deliveries', t: 'إشعارات التسليم' }, { h: '#/backorders', t: 'الطلبات المؤجلة' });
+    if (can('sales') || can('stock')) it.push({ h: '#/orders', t: 'أوامر البيع' }, { h: '#/deliveries', t: 'إشعارات التسليم' }, { h: '#/backorders', t: 'الطلبات المؤجلة' }, { h: '#/trips', t: 'رحلات التوصيل' });
     if (can('sales') || can('stock') || has('owner', 'admin', 'finance')) it.push({ h: '#/drivers', t: 'المندوبون والتحصيل عند التسليم' });   // 0331
     if (can('sales') && usesOn('pos') && (S.company || {}).pos_mode === 'restaurant') it.push({ h: '#/tables', t: 'الطاولات والطلبات' }, { h: '#/kitchen', t: 'شاشة المطبخ' });
     if ((can('sales') || can('stock')) && usesOn('pos')) it.push({ h: '#/recipes', t: 'وصفات الأطباق' });   // 0329
@@ -2156,7 +2171,7 @@ function navItems() {
     if (can('sales') && usesOn('pos')) it.push({ h: '#/giftcards', t: 'بطاقات الهدايا' });
     // «زائدة» 2026-12-22: customer service only when the company uses it (or the person is on its team); service contracts are a tab of «العقود والاتفاقيات»; the shop's orders once the shop is on
     if (can('sales')) it.push(...(usesOn('pos') ? [{ h: '#/pos', t: 'نقطة البيع' }] : []), { h: '#/sales', t: 'فواتير المبيعات' }, { h: '#/recurring', t: 'الفواتير المتكررة' }, { h: '#/agreements', t: 'العقود والاتفاقيات' }, { h: '#/dunning', t: 'تحصيل المتأخرات' }, { h: '#/pricelists', t: 'قوائم الأسعار' }, { h: '#/webchat', t: 'محادثات الزوار' },
-      ...(usesOn('cs') || S.csTeam ? [{ h: '#/tickets', t: 'تذاكر الدعم والصيانة' }, { h: '#/fieldjobs', t: 'الخدمة الميدانية' }, { h: '#/kb', t: 'قاعدة المعرفة' }, { h: '#/rma', t: 'الإرجاع والإصلاح' }, { h: '#/complaints', t: 'الشكاوى عبر الجهات' }, { h: '#/csat', t: 'رضا العملاء' }, { h: '#/csdash', t: 'لوحة خدمة العملاء' }, { h: '#/cssetup', t: 'إعدادات خدمة العملاء' }] : []),
+      ...(usesOn('cs') || S.csTeam ? [{ h: '#/tickets', t: 'تذاكر الدعم والصيانة' }, { h: '#/fieldjobs', t: 'الخدمة الميدانية' }, { h: '#/techboard', t: 'جدول الفنيين' }, { h: '#/kb', t: 'قاعدة المعرفة' }, { h: '#/rma', t: 'الإرجاع والإصلاح' }, { h: '#/complaints', t: 'الشكاوى عبر الجهات' }, { h: '#/csat', t: 'رضا العملاء' }, { h: '#/csdash', t: 'لوحة خدمة العملاء' }, { h: '#/cssetup', t: 'إعدادات خدمة العملاء' }] : []),
       ...((S.company || {}).shop_key ? [{ h: '#/shoporders', t: 'طلبات المتجر الإلكتروني' }] : []), { h: '#/rentals', t: 'تأجير المعدات' }, { h: '#/subscriptions', t: 'الاشتراكات' }, { h: '#/bookings', t: 'حجز المواعيد' }, { h: '#/parties/customer', t: 'العملاء' });
     fm('sales');
   }
@@ -2303,7 +2318,7 @@ const NI = { chat: 'M4 5h16v11H9l-5 4z', calc: 'M6 3h12v18H6zM9 7h6M9 11h.01M12 
   cart: 'M3 4h2l2 12h11l2-8H6M9 20h.01M18 20h.01', box: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',
   gear: 'M4 6h9M17 6h3M15 4v4M4 12h3M11 12h9M9 10v4M4 18h11M19 18h1M17 16v4', star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', grad: 'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5',
   search: 'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM21 21l-5-5', truck: 'M2 6h11v10H2zM13 9h4l4 4v3h-8M6 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01', swap: 'M4 8h14l-3-3M20 16H6l3 3' };
-const NAV_IC = { traincal: 'cal', lti: 'star', profwage: 'money', wagehold: 'money', govaffairs: 'building', govviol: 'shield', mygov: 'check', govreq: 'doc', housingtix: 'tool', housinginsp: 'check', camptrans: 'truck', myhousing: 'home', mylti: 'star', hse: 'shield', fleet: 'truck', vehicles: 'truck', iaudit: 'check', premises: 'building', myservices: 'building', corrrep: 'chart', safetyinsp: 'shield', teamtoday: 'users', myteam: 'users', teamroster: 'cal', teamdev: 'doc', teammsg: 'doc', hrstart: 'check', subcon: 'truck', mfgsched: 'cal', mfgcost: 'money', batchcerts: 'check', drivers: 'truck', scmkpi: 'chart', seasons: 'cal', fcacc: 'chart', safetystock: 'shield', mps: 'cal', sop: 'users', distplan: 'truck', trreq: 'swap', scmset: 'gear', shipments: 'truck', intransit: 'truck', sopurch: 'cart', servcerts: 'check', holds: 'lock', trace: 'search', stockfig: 'chart', mfgplan: 'cal', breakdowns: 'tool', stockset: 'gear', mycount: 'check', home: 'home', supqual: 'shield', expedite: 'truck', rts: 'swap', itemsup: 'clock', pplan: 'cal', spendx: 'chart', purchmatrix: 'check', catalog: 'cart', committee: 'users', fs: 'chart', eosprov: 'money', assetops: 'box', closetasks: 'check', subledger: 'check', books: 'book', auditpack: 'shield', budgetctl: 'chart', treasury: 'money', fxacct: 'swap', bankrules: 'gear', netting: 'swap', vendorrec: 'check', sod: 'shield', it: 'gear', myit: 'help', legal: 'shield', mylegal: 'chat', gov: 'org', strategy: 'flow', boardpay: 'money', doa: 'book', myres: 'check', docappr: 'check', board: 'org', accesslog: 'lock', agreements: 'pen', allocation: 'swap', archive: 'archive', bankmatch: 'check', bins: 'box', bookings: 'cal', branches: 'building', calendar: 'cal', careerpaths: 'flow', changes: 'clock', chat: 'chat', companydocs: 'archive', competencies: 'star', consignment: 'truck', courses: 'grad', crmlost: 'chart', csat: 'heart', customer: 'user', customfields: 'gear', dailypay: 'money', dash: 'chart', deferred: 'clock', delegate: 'key', demand: 'chart', dims: 'org', directory: 'users', dunning: 'money', emp: 'user', exit: 'user', exitresults: 'chart', expats: 'plane', facilities: 'building', fieldjobs: 'tool', forecast: 'chart', fxreval: 'swap', grievance: 'chat', grievances: 'chat', guide: 'help', help: 'help', housing: 'home', kiosks: 'clock', kitchen: 'food', kudos: 'heart', landed: 'truck', leases: 'building', leaveadv: 'money', leaveprov: 'money', letter: 'pen', maintenance: 'tool', marketing: 'chat', mfg: 'tool', migrate: 'swap', monthclose: 'lock', mybooks: 'book', mycourses: 'grad', mydash: 'chart', mydeliveries: 'truck', myjobs: 'tool', myreports: 'chart', mytime: 'clock', ninebox: 'chart', offline: 'gear', okrs: 'star', order: 'cart', otbudget: 'money', pagreements: 'pen', payequity: 'chart', payrun: 'money', picking: 'box', pos: 'cart', predict: 'chart', prepaid: 'money', pricelists: 'money', privacy: 'lock', probation: 'check', projects: 'flow', promos: 'star', purchappr: 'check', quality: 'check', ratios: 'chart', recurring: 'swap', rentals: 'key', rep: 'user', report: 'chart', reps: 'users', resources: 'users', restsetup: 'food', retention: 'archive', rooms: 'building', salaryreview: 'money', scenarios: 'chart', shoporders: 'cart', sign: 'pen', spend: 'money', statement: 'book', subscriptions: 'swap', succession: 'org', supinbox: 'archive', support: 'help', tables: 'food', tickets: 'chat', kb: 'book', rma: 'tool', cscontracts: 'pen', complaints: 'shield', csdash: 'chart', cssetup: 'gear', tools: 'calc', variants: 'box', visitors: 'user', webchat: 'chat', welcome: 'home', wht: 'money', workcenters: 'tool', zakat: 'money', contractrev: 'chart', ecl: 'shield', invwd: 'box', commissions: 'money', supscore: 'star', labels: 'box', giftcards: 'money', safety: 'shield', audit: 'shield', analytics: 'chart', attendance: 'clock', att: 'clock', requests: 'doc', payslips: 'money', reviews: 'star', profile: 'user', policies: 'book', org: 'org', approvals: 'check', clearance: 'shield',
+const NAV_IC = { fieldreps: 'users', techboard: 'cal', trips: 'truck', myvisits: 'check', mytrips: 'truck', traincal: 'cal', lti: 'star', profwage: 'money', wagehold: 'money', govaffairs: 'building', govviol: 'shield', mygov: 'check', govreq: 'doc', housingtix: 'tool', housinginsp: 'check', camptrans: 'truck', myhousing: 'home', mylti: 'star', hse: 'shield', fleet: 'truck', vehicles: 'truck', iaudit: 'check', premises: 'building', myservices: 'building', corrrep: 'chart', safetyinsp: 'shield', teamtoday: 'users', myteam: 'users', teamroster: 'cal', teamdev: 'doc', teammsg: 'doc', hrstart: 'check', subcon: 'truck', mfgsched: 'cal', mfgcost: 'money', batchcerts: 'check', drivers: 'truck', scmkpi: 'chart', seasons: 'cal', fcacc: 'chart', safetystock: 'shield', mps: 'cal', sop: 'users', distplan: 'truck', trreq: 'swap', scmset: 'gear', shipments: 'truck', intransit: 'truck', sopurch: 'cart', servcerts: 'check', holds: 'lock', trace: 'search', stockfig: 'chart', mfgplan: 'cal', breakdowns: 'tool', stockset: 'gear', mycount: 'check', home: 'home', supqual: 'shield', expedite: 'truck', rts: 'swap', itemsup: 'clock', pplan: 'cal', spendx: 'chart', purchmatrix: 'check', catalog: 'cart', committee: 'users', fs: 'chart', eosprov: 'money', assetops: 'box', closetasks: 'check', subledger: 'check', books: 'book', auditpack: 'shield', budgetctl: 'chart', treasury: 'money', fxacct: 'swap', bankrules: 'gear', netting: 'swap', vendorrec: 'check', sod: 'shield', it: 'gear', myit: 'help', legal: 'shield', mylegal: 'chat', gov: 'org', strategy: 'flow', boardpay: 'money', doa: 'book', myres: 'check', docappr: 'check', board: 'org', accesslog: 'lock', agreements: 'pen', allocation: 'swap', archive: 'archive', bankmatch: 'check', bins: 'box', bookings: 'cal', branches: 'building', calendar: 'cal', careerpaths: 'flow', changes: 'clock', chat: 'chat', companydocs: 'archive', competencies: 'star', consignment: 'truck', courses: 'grad', crmlost: 'chart', csat: 'heart', customer: 'user', customfields: 'gear', dailypay: 'money', dash: 'chart', deferred: 'clock', delegate: 'key', demand: 'chart', dims: 'org', directory: 'users', dunning: 'money', emp: 'user', exit: 'user', exitresults: 'chart', expats: 'plane', facilities: 'building', fieldjobs: 'tool', forecast: 'chart', fxreval: 'swap', grievance: 'chat', grievances: 'chat', guide: 'help', help: 'help', housing: 'home', kiosks: 'clock', kitchen: 'food', kudos: 'heart', landed: 'truck', leases: 'building', leaveadv: 'money', leaveprov: 'money', letter: 'pen', maintenance: 'tool', marketing: 'chat', mfg: 'tool', migrate: 'swap', monthclose: 'lock', mybooks: 'book', mycourses: 'grad', mydash: 'chart', mydeliveries: 'truck', myjobs: 'tool', myreports: 'chart', mytime: 'clock', ninebox: 'chart', offline: 'gear', okrs: 'star', order: 'cart', otbudget: 'money', pagreements: 'pen', payequity: 'chart', payrun: 'money', picking: 'box', pos: 'cart', predict: 'chart', prepaid: 'money', pricelists: 'money', privacy: 'lock', probation: 'check', projects: 'flow', promos: 'star', purchappr: 'check', quality: 'check', ratios: 'chart', recurring: 'swap', rentals: 'key', rep: 'user', report: 'chart', reps: 'users', resources: 'users', restsetup: 'food', retention: 'archive', rooms: 'building', salaryreview: 'money', scenarios: 'chart', shoporders: 'cart', sign: 'pen', spend: 'money', statement: 'book', subscriptions: 'swap', succession: 'org', supinbox: 'archive', support: 'help', tables: 'food', tickets: 'chat', kb: 'book', rma: 'tool', cscontracts: 'pen', complaints: 'shield', csdash: 'chart', cssetup: 'gear', tools: 'calc', variants: 'box', visitors: 'user', webchat: 'chat', welcome: 'home', wht: 'money', workcenters: 'tool', zakat: 'money', contractrev: 'chart', ecl: 'shield', invwd: 'box', commissions: 'money', supscore: 'star', labels: 'box', giftcards: 'money', safety: 'shield', audit: 'shield', analytics: 'chart', attendance: 'clock', att: 'clock', requests: 'doc', payslips: 'money', reviews: 'star', profile: 'user', policies: 'book', org: 'org', approvals: 'check', clearance: 'shield',
   hrdash: 'chart', compliance: 'shield', roles: 'users', secaudit: 'shield', permissions: 'shield', onboarding: 'users', announcements: 'doc', surveys: 'chart', workforce: 'users', expensepolicy: 'money', employees: 'users', docs: 'doc', roster: 'cal', leavecal: 'cal', dues: 'clock', loans: 'money', estabs: 'building', govfees: 'money', workreg: 'book', safetykpi: 'chart', grouphr: 'org', attreview: 'search', insfile: 'doc', penalties: 'shield', payroll: 'money', eos: 'money', nitaqat: 'chart', travel: 'plane', workflows: 'flow', recruit: 'search', training: 'grad',
   hrreports: 'chart', forms: 'doc', crm: 'users', rfq: 'doc', serials: 'check', grades: 'chart', insurance: 'shield', trainplan: 'cal', platform: 'gear', sales: 'cart', quotes: 'doc', orders: 'cart', deliveries: 'truck', purchreq: 'doc', porders: 'box', receipts: 'truck', warehouses: 'box', transfers: 'swap', counts: 'check', expiry: 'cal', reorder: 'cart', parties: 'users', purchases: 'box', payments: 'swap', items: 'box', journal: 'book', reports: 'chart', coa: 'book', bankrec: 'check', cheques: 'doc', petty: 'money', mypetty: 'money', currencies: 'swap', opening: 'book', assets: 'box', costcenters: 'org', budgets: 'chart', periods: 'shield', users: 'users', settings: 'gear' };
 const navIcon = h => `<svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="${NI[NAV_IC[h.split('/')[1]]] || NI.doc}"/></svg>`;
@@ -2334,11 +2349,11 @@ const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveri
   ['تخطيط تكلفة العمالة', ['#/workforce', '#/paybudget', '#/otbudget']], ['تقارير الموارد البشرية', ['#/hrreports', '#/hranalytics']],
   [m => m.some(i => i.h === '#/assets' || i.h === '#/assetops' || i.h === '#/leases' || i.h === '#/lessor') ? 'الأصول والإيجارات' : 'الصيانة', ['#/assets', '#/assetops', '#/leases', '#/lessor', '#/maintenance', '#/breakdowns']], ['الموازنات', ['#/budgets', '#/budgetctl', '#/scenarios']], ['العملات', ['#/currencies', '#/fxreval']],
   ['التسويات الدورية', ['#/prepaid', '#/deferred', '#/leaveprov', '#/eosprov', '#/contractrev', '#/ecl', '#/invwd']], ['الشيكات والعهد', ['#/cheques', '#/petty', '#/cards']], ['القوائم المالية', ['#/fs', '#/segments', '#/eps']], ['الذمم والمقاصة', ['#/netting', '#/vendorrec']], ['الخزينة', ['#/treasury', '#/facilities']], ['الرقابة والتدقيق', ['#/sod', '#/auditpack']], ['الضرائب والزكاة', ['#/tax', '#/books']],
-  ['خدمة العملاء', ['#/tickets', '#/webchat', '#/fieldjobs', '#/kb', '#/rma', '#/complaints', '#/csat', '#/csdash', '#/cssetup']], ['الأسعار والعروض', ['#/pricelists', '#/itemopts', '#/promos', '#/giftcards', '#/rebates']],
+  ['خدمة العملاء', ['#/tickets', '#/webchat', '#/fieldjobs', '#/techboard', '#/kb', '#/rma', '#/complaints', '#/csat', '#/csdash', '#/cssetup']], ['الأسعار والعروض', ['#/pricelists', '#/itemopts', '#/promos', '#/giftcards', '#/rebates']],
   ['التخزين والتجهيز', ['#/bins', '#/picking', '#/putaway', '#/waves']], ['التصنيع', ['#/mfg', '#/mfgexec', '#/bomver', '#/wip', '#/mfgplan', '#/mfgsched', '#/workcenters', '#/myfloor', '#/mps', '#/subcon', '#/mfgcost', '#/mfgset']], ['الجرد', ['#/counts', '#/cyclecount']], ['الجودة والتتبع', ['#/quality', '#/holds', '#/trace', '#/batchcerts']],
   // «زائدة» 2026-12-22 (owner's list): one subject, one page with tabs; the old addresses still open
   ['الاشتراكات والفواتير المتكررة', ['#/subscriptions', '#/recurring']], ['الفرص والتسويق', ['#/crm', '#/marketing', '#/crmrules', '#/salesmail', '#/segments', '#/events', '#/consents']], ['المطعم', ['#/tables', '#/kitchen', '#/restsetup', '#/recipes']],
-  ['المندوبون والمناطق', ['#/reps', '#/territories']], ['المتجر والقنوات', ['#/shoporders', '#/channels']],   // 0329
+  ['المندوبون والمناطق', ['#/reps', '#/fieldreps', '#/territories']], ['المتجر والقنوات', ['#/shoporders', '#/channels']],   // 0329
   ['الائتمان والخصومات', ['#/creditlog', '#/priceappr', '#/custgroups']],   // 0323
   ['إعادة الطلب', ['#/reorder', '#/itemsup', '#/demand', '#/safetystock']], ['تخطيط الطلب والعمليات', ['#/seasons', '#/fcacc', '#/sop', '#/distplan']], ['التحويلات', ['#/transfers', '#/trreq']], ['الاستيراد والشحنات', ['#/shipments', '#/intransit']],
   ['إعدادات المخزون والمشتريات', ['#/stockset', '#/scmset']], ['اعتماد المشتريات', ['#/purchappr', '#/purchmatrix']], ['الموردون', ['#/parties/supplier', '#/supscore', '#/supqual']], ['الإنفاق', ['#/spend', '#/spendx']]];
@@ -2483,7 +2498,7 @@ async function loadNotifs() {
     const me = S.myEmp && S.myEmp.id, ta = me ? await safe(db.get('training_attendees', { company_id: 'eq.' + S.cid, employee_id: 'eq.' + me, status: 'eq.completed', select: 'training_id' })) : null;
     const te = ta && ta.length ? await safe(db.get('training_evals', { company_id: 'eq.' + S.cid, employee_id: 'eq.' + me, select: 'training_id,fb_at' })) : null, tdone = new Set((te || []).filter(v => v.fb_at).map(v => v.training_id));
     const tn = (ta || []).filter(a => !tdone.has(a.training_id)).length; if (tn !== (NAVC.tev || 0)) { NAVC.tev = tn; NAVC.redraw = 1; } }
-  if (S.emp) { const fj = await safe(db.get('field_jobs', { assigned_to: 'eq.' + S.emp, status: 'in.(scheduled,on_way,started)', select: 'id' })); NAVC.fj = (fj || []).length; if (NAVC.fj) add(NAVC.fj + ' ' + tr('مهام ميدانية مسندة إليك'), '#/myjobs', { hot: 1 }); }
+  if (S.emp) { const fj = await safe(db.get('field_jobs', { assigned_to: 'eq.' + S.emp, status: 'in.(scheduled,on_way,started)', select: 'id' })); NAVC.fj = (fj || []).length; NAVC.fld = await safe(db.rpc('field_me', { p_company: S.cid })); if (NAVC.fj) add(NAVC.fj + ' ' + tr('مهام ميدانية مسندة إليك'), '#/myjobs', { hot: 1 }); }
   if (can('sales')) { const so = await safe(db.get('shop_orders', { company_id: 'eq.' + S.cid, status: 'eq.new', select: 'id' })); if (so && so.length) add(so.length + ' ' + tr('طلبات جديدة من المتجر الإلكتروني'), '#/shoporders', { hot: 1 }); }
   if (typeof prNotifs === 'function') await prNotifs(add, safe);   // forecasts (0167)
   if (typeof pwNotifs === 'function') await pwNotifs(add, safe);
@@ -10012,13 +10027,14 @@ VIEWS['#/items'] = async (page, arg, q) => {
       ${field('حد إعادة الطلب', inp('reorder_level', it ? it.reorder_level : 0, 'type="number" min="0" step="0.001"'))}${field('كمية إعادة الطلب', inp('reorder_qty', it ? it.reorder_qty : 0, 'type="number" min="0" step="0.001"'))}
       ${field('تتبع الصلاحية', `<select name="track_expiry">${opt('false', tr('لا'), String(!!(it && it.track_expiry)))}${opt('true', tr('نعم، دفعات وتواريخ انتهاء'), String(!!(it && it.track_expiry)))}</select>`)}
       ${field('مدة الصلاحية بالأيام (لما تنتجه)', inp('shelf_days', it ? it.shelf_days : '', 'type="number" min="1" max="7300" placeholder="—"'))}${field('ينتظر فحص الجودة', `<select name="qc_hold">${opt('false', tr('لا'), String(!!(it && it.qc_hold)))}${opt('true', tr('نعم، يُحجز عند وصوله حتى يُفحص'), String(!!(it && it.qc_hold)))}</select>`)}
+      ${field('وزن الوحدة بالكيلو (اختياري)', inp('weight_kg', it && it.weight_kg != null ? +it.weight_kg : '', 'type="number" min="0" step="0.0001" placeholder="—"'))}${field('حجم الوحدة بالمتر المكعب (اختياري)', inp('volume_m3', it && it.volume_m3 != null ? +it.volume_m3 : '', 'type="number" min="0" step="0.000001" placeholder="—"'))}
       ${field('الأرقام التسلسلية', `<select name="track_serial" ${it && st[it.id] ? 'disabled' : ''}>${opt('false', tr('لا'), String(!!(it && it.track_serial)))}${opt('true', tr('نعم، رقم لكل قطعة'), String(!!(it && it.track_serial)))}</select>`)}${field('منتج مجمّع', `<select name="kit_auto">${opt('false', tr('لا'), String(!!(it && it.kit_auto)))}${opt('true', tr('نعم، يُجمّع من مكوناته عند البيع'), String(!!(it && it.kit_auto)))}</select>`)}${field('يظهر في المتجر الإلكتروني', `<select name="shop">${opt('false', tr('لا'), String(!!(it && it.shop)))}${opt('true', tr('نعم'), String(!!(it && it.shop)))}</select>`)}${field('وصف المتجر', inp('shop_desc', it ? it.shop_desc || '' : '', 'maxlength="500"'), 'wide')}${typeof cfFields === 'function' ? cfFields('item', it && it.custom) : ''}
       ${it && it.type === 'stock' && typeof COST_M !== 'undefined' ? `<p class="small muted wide" style="margin:0">${esc(tr('طريقة التكلفة'))}: <b>${esc(tr(COST_M[it.cost_method]))}</b>${it.cost_method === 'std' ? ' ' + money(it.std_cost) : ''}${has('owner', 'admin', 'finance') ? ` · <a href="#/stockset">${esc(tr('تغييرها'))}</a>` : ''}</p>` : ''}
       ${it ? `<div class="wide"><label>${esc(tr('وحدات أخرى'))}</label><div id="iul" class="small muted">${esc(tr('جارٍ التحميل…'))}</div>
         <div class="row" style="gap:6px;margin-top:6px"><input id="iun" placeholder="${esc(tr('الوحدة، مثل كرتون'))}" style="max-width:150px"><input id="iuf" type="number" min="0.0001" step="0.0001" placeholder="${esc(tr('كم') + ' ' + (it.unit || tr('وحدة')))}" style="max-width:120px"><input id="iub" dir="ltr" placeholder="${esc(tr('باركود (اختياري)'))}" style="max-width:170px"><button type="button" class="btn sm" id="iua">${esc(tr('إضافة'))}</button></div><div id="iuerr"></div></div>` : ''}</div>
       <p class="muted small">${esc(tr('عند تتبع الصلاحية يُطلب تاريخ الانتهاء عند الاستلام، ويُصرف الأقرب انتهاء أولا.'))}</p>`, {
     onOk: async f => { if (!f.code || f.name.length < 2) throw new Error('أدخل الرمز والاسم');
-      const row = { shop: f.shop === 'true', shop_desc: (f.shop_desc || '').trim() || null, kit_auto: f.kit_auto === 'true', code: f.code, name: f.name, name_en: blank((f.name_en || '').trim()), unit: blank(f.unit), sale_price: +f.sale_price || 0, reorder_level: +f.reorder_level || 0, reorder_qty: +f.reorder_qty || 0, warranty_months: f.warranty_months ? +f.warranty_months : null, track_expiry: f.track_expiry === 'true', shelf_days: f.shelf_days ? +f.shelf_days : null, qc_hold: f.qc_hold === 'true',
+      const row = { shop: f.shop === 'true', shop_desc: (f.shop_desc || '').trim() || null, kit_auto: f.kit_auto === 'true', code: f.code, name: f.name, name_en: blank((f.name_en || '').trim()), unit: blank(f.unit), sale_price: +f.sale_price || 0, reorder_level: +f.reorder_level || 0, reorder_qty: +f.reorder_qty || 0, warranty_months: f.warranty_months ? +f.warranty_months : null, track_expiry: f.track_expiry === 'true', shelf_days: f.shelf_days ? +f.shelf_days : null, weight_kg: f.weight_kg === '' ? null : +f.weight_kg, volume_m3: f.volume_m3 === '' ? null : +f.volume_m3, qc_hold: f.qc_hold === 'true',
         category: blank(f.category), barcode: blank(f.barcode), purchase_price: f.purchase_price === '' ? null : +f.purchase_price, vat_rate: +f.vat_rate,
         vat_exempt_code: +f.vat_rate === 0 ? blank(f.vat_exempt_code) : null, vat_exempt_reason: +f.vat_rate === 0 && f.vat_exempt_code ? (VATEX.find(x => x[0] === f.vat_exempt_code) || [])[2] || null : null };
       if (row.vat_rate === 0 && !row.vat_exempt_code && S.zatcaOn) throw new Error('اختر سبب الصفر أو الإعفاء، فاتورة زاتكا تطلبه');
@@ -20824,6 +20840,7 @@ VIEWS['#/fieldjobs'] = async (page, arg, q) => {
   const [rows, em, parties, tickets] = await Promise.all([db.get('field_jobs', { company_id: 'eq.' + S.cid, order: 'scheduled_at.desc', limit: 400 }), employeesMap(true).catch(() => ({})),
     db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', select: 'id,name,phone', order: 'name' }).catch(() => []),
     db.get('service_tickets', { company_id: 'eq.' + S.cid, status: 'in.(new,open,waiting)', select: 'id,no,subject,party_id', order: 'created_at.desc' }).catch(() => [])]);
+  const sks = await db.get('tech_skills', { company_id: 'eq.' + S.cid, active: 'is.true', select: 'id,name', order: 'name' }).catch(() => []);   // 0356
   const pm = {}; parties.forEach(p => pm[p.id] = p); const st = (q && q.get('s')) || 'active';
   const ls = rows.filter(r => st === 'all' || (st === 'active' ? ['scheduled', 'on_way', 'started'].includes(r.status) : r.status === st));
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الخدمة الميدانية'))}</h1><div class="muted">${esc(tr('زيارات الفنيين عند العملاء: جدولة، تتبع الحالة من جوال الفني، وإثبات الإنجاز بتوقيع العميل أو صورة.'))}</div></div><button class="btn pri" id="fjn">+ ${esc(tr('مهمة'))}</button></div>
@@ -20835,15 +20852,16 @@ VIEWS['#/fieldjobs'] = async (page, arg, q) => {
       ${field('العميل', `<select name="party"><option value="">—</option>${parties.map(p => opt(p.id, p.name, j && j.party_id)).join('')}</select>`)}${field('من تذكرة', `<select name="ticket"><option value="">—</option>${tickets.map(t => opt(t.id, t.no + ' · ' + t.subject, j && j.ticket_id)).join('')}</select>`)}
       ${field('جهة التواصل', inp('contact', j ? j.contact || '' : ''))}${field('الجوال', inp('phone', j ? j.phone || '' : '', 'dir="ltr"'))}${field('العنوان', inp('address', j ? j.address || '' : '', 'maxlength="300"'), 'wide')}
       ${field('خط العرض', inp('lat', j && j.lat != null ? j.lat : '', 'type="number" step="0.000001" dir="ltr"'))}${field('خط الطول', inp('lng', j && j.lng != null ? j.lng : '', 'type="number" step="0.000001" dir="ltr"'))}
-      ${field('الموعد', inp('at', j ? String(new Date(j.scheduled_at).toISOString()).slice(0, 16) : '', 'type="datetime-local" required'))}${field('الفني', `<select name="assigned"><option value="">—</option>${emps.map(e => opt(e.id, e.full_name, j && j.assigned_to)).join('')}</select>`)}
+      ${field('الموعد', inp('at', j ? F56.dayOf(j.scheduled_at) + 'T' + F56.hm(j.scheduled_at) : '', 'type="datetime-local" required'))}${field('الفني', `<select name="assigned"><option value="">—</option>${emps.map(e => opt(e.id, e.full_name, j && j.assigned_to)).join('')}</select>`)}
+      ${field('المهارة المطلوبة', `<select name="skill"><option value="">—</option>${sks.map(s => opt(s.id, s.name, j && j.skill_id)).join('')}</select>`)}${field('مدة الزيارة (دقيقة)', inp('dur', j && j.dur_min ? j.dur_min : 60, 'type="number" min="15" max="1440" step="15"'))}
       ${field('قائمة الفحص (سطر لكل بند)', `<textarea name="cl" rows="3">${esc(j ? j.checklist.map(c => c.t).join('\n') : '')}</textarea>`, 'wide')}
       ${j ? `<label class="row small" style="gap:6px"><input type="checkbox" name="cancel" style="width:auto"> ${esc(tr('إلغاء المهمة'))}</label><div class="wide"><button type="button" class="btn sm" id="fjpl">${esc(tr('عنوان العميل المحفوظ وجهازه'))}</button></div>` : ''}</div>`,
     { onOk: async f => { await db.rpc('field_job_save', { p_company: S.cid, p_id: j ? j.id : null, p: { title: f.title, party: f.party, ticket: f.ticket, contact: f.contact, phone: f.phone, address: f.address, lat: f.lat, lng: f.lng,
-        at: f.at ? new Date(f.at).toISOString() : '', assigned: f.assigned, checklist: (f.cl || '').split('\n').map(t => ({ t: t.trim() })).filter(c => c.t), status: f.cancel ? 'cancelled' : '' } }); toast(tr('تم الحفظ')); route(); } });
+        at: f.at ? F56.at(f.at.slice(0, 10), f.at.slice(11, 16)) : '', skill: f.skill, dur: f.dur, assigned: f.assigned, checklist: (f.cl || '').split('\n').map(t => ({ t: t.trim() })).filter(c => c.t), status: f.cancel ? 'cancelled' : '' } }); toast(tr('تم الحفظ')); route(); } });
     $('[name=party]', d).onchange = e => { const p = pm[e.target.value]; if (p && !$('[name=phone]', d).value) $('[name=phone]', d).value = p.phone || ''; };
     if ($('#fjpl', d)) $('#fjpl', d).onclick = () => { if (!j.party_id) return toast(tr('اختر العميل واحفظ أولا')); fjPlace(j); }; };
   $('#fjn', page).onclick = () => form(null);
-  { const h = $('.head', page), b = document.createElement('a'); b.className = 'btn'; b.href = '#/fieldmap'; b.textContent = tr('خريطة اليوم والمسار'); if (h && h.lastElementChild) h.lastElementChild.before(b); }   // 0310
+  { const h = $('.head', page), b = document.createElement('a'); b.className = 'btn'; b.href = '#/fieldmap'; b.textContent = tr('خريطة اليوم والمسار'); if (h && h.lastElementChild) h.lastElementChild.before(b); if (h) { const t = document.createElement('a'); t.className = 'btn'; t.href = '#/techboard'; t.textContent = tr('جدول الفنيين'); b.before(t); } }   // 0310
   bindRows(page, ls, j => ['done', 'failed', 'cancelled'].includes(j.status) ? fjView(j, em) : form(j));
 };
 function fjView(j, em) {
@@ -27054,6 +27072,66 @@ const SFX = (() => {
 })();
 if (typeof module !== 'undefined') module.exports = SFX;
 
+/* ===== 0356: work in the field — plain logic (node app/tests/field56_test.js).
+   price():   the price the phone shows, chosen exactly as list_price() does on the server (which checks it again);
+   stops():   a suggested order, nearest next from a start point, straight lines only; places without a point go last;
+   local():   the day as the phone knows it: the server's copy with the entries still waiting on the device applied;
+   load():    what goes into the vehicle, the last stop first; days / at(): the board's days and a visit moved to another day. ===== */
+const F56 = (() => {
+  const G = typeof SLP !== 'undefined' ? SLP : require('./salespure.js');
+  function price(item, list, qty, dec) {
+    const base = +item.price || 0; if (!list) return base;
+    const d = Math.min(4, Math.max(2, +dec || 2)), q = +qty || 1;
+    const ru = (list.rules || []).filter(r => r[0] === item.id && +r[1] <= q).sort((a, b) => b[1] - a[1])[0];
+    if (ru) return ru[2] != null ? +ru[2] : G.rnd(base * (1 - ru[3] / 100), d);
+    return G.rnd(base * (1 - (+list.pct || 0) / 100), d);
+  }
+  function totals(lines, dec) {
+    const r = lines.map(l => G.line(l, { dec })), s = k => G.r2(r.reduce((a, x) => a + x[k], 0));
+    return { net: s('amount'), vat: s('vat'), gross: G.r2(s('amount') + s('vat')) };
+  }
+  function stops(points, start) {
+    const has = p => p.lat != null && p.lng != null, st = start && has(start) ? start : null;
+    const r = G.route(points, st); if (r.length && !st) r[0].leg = 0;
+    return { order: r.concat(points.filter(p => !has(p)).map(p => Object.assign({}, p, { leg: null }))), metres: r.reduce((a, p) => a + p.leg, 0), blind: points.filter(p => !has(p)).length };
+  }
+  // the straight-line length of an order as it stands
+  function length(points, start) { let at = start && start.lat != null ? start : null, m = 0; points.forEach(p => { if (p.lat == null || p.lng == null) return; if (at) m += G.metres(at, p); at = p; }); return m; }
+  function local(pack, q) {
+    const vs = (pack.visits || []).map(v => Object.assign({}, v, { wait: [], bad: [] })), find = p => vs.find(v => v.id === p.visit) || vs.find(v => v.party === p.party);
+    (q || []).filter(x => x.kind === 'field' && x.day === pack.day).forEach(x => {
+      const p = x.p || {}; let v = find(p);
+      if (x.op === 'add') { if (!v && !x.err) { v = { id: p.id, party: p.party, seq: 9999, status: 'planned', source: 'rep', orders: [], wait: [], bad: [] }; vs.push(v); } if (v && !x.err) v.wait.push(x); return; }
+      if (!v) return;
+      if (x.err) { v.bad.push(x); return; }
+      v.wait.push(x);
+      if (x.op === 'in' && v.status === 'planned') { v.status = 'in'; v.in_at = x.at; }
+      if (x.op === 'out' && v.status === 'in') { v.status = 'done'; v.out_at = x.at; v.result = p.result; v.note = p.note; v.next_on = p.next_on || null; }
+      if (x.op === 'skip' && v.status === 'planned') { v.status = 'skipped'; v.note = p.note; }
+    });
+    return vs.sort((a, b) => a.seq - b.seq);
+  }
+  // a trip's stops with the results still waiting on the driver's phone
+  const trip = (t, q) => Object.assign({}, t, { stops: (t.stops || []).map(s => { const mine = (q || []).filter(x => x.kind === 'field' && x.op === 'stop' && x.p.stop === s.id), w = mine.find(x => !x.err), b = mine.find(x => x.err);
+    return Object.assign({}, s, w && s.status === 'pending' ? { status: w.p.result, waiting: true } : {}, b ? { bad: b } : {}); }) });
+  // [{seq, customer, note, lines}] the last stop first: it is loaded first and comes out last
+  const load = ss => [...ss].sort((a, b) => b.seq - a.seq);
+  function sum(ss) { const m = new Map(); ss.forEach(s => s.lines.forEach(l => { const k = l.item, x = m.get(k) || { code: l.code, name: l.name, unit: l.unit, qty: 0 }; x.qty = G.rnd(x.qty + +l.qty, 3); m.set(k, x); })); return [...m.values()].sort((a, b) => String(a.code).localeCompare(String(b.code))); }
+  const add = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10), dow = d => new Date(d + 'T12:00:00Z').getUTCDay();
+  const week = d => { const s = add(d, -dow(d)); return Array.from({ length: 7 }, (_, i) => add(s, i)); };   // Sunday first
+  const loc = iso => new Date(Date.parse(iso) + 3 * 36e5).toISOString(), hm = iso => loc(iso).slice(11, 16), dayOf = iso => loc(iso).slice(0, 10);   // Riyadh, no summer time
+  const at = (d, t) => new Date(d + 'T' + t + ':00+03:00').toISOString(), move = (iso, d) => at(d, hm(iso));
+  const mins = t => +t.slice(0, 2) * 60 + +t.slice(3, 5), tm = m => { m = Math.max(0, Math.min(1439, Math.round(m / 15) * 15)); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  return { price, totals, stops, length, local, trip, load, sum, add, dow, week, hm, dayOf, at, move, mins, tm };
+})();
+if (typeof module !== 'undefined') module.exports = F56;
+
+VIEWS['#/myvisits'] = lazyView('v_field56', '#/myvisits');
+VIEWS['#/fieldreps'] = lazyView('v_field56', '#/fieldreps');
+VIEWS['#/techboard'] = lazyView('v_field56', '#/techboard');
+VIEWS['#/trips'] = lazyView('v_field56', '#/trips');
+VIEWS['#/mytrips'] = lazyView('v_field56', '#/mytrips');
+
 /* ===== 0341: sales, customer service and supply chain fixes (free batch, 23 Dec 2026) =====
    selFind: a long customer / supplier list gets a search box (Arabic letters folded) and asks the server (party_find) for what the
    list does not hold. Intercompany credit notes in «الوارد من شركات المجموعة». The shop's payment methods. An item's minimum price.
@@ -29031,7 +29109,7 @@ const FIT_SECTOR = {
   education: ['#/courses', '#/training', '#/bookings', '#/sales', '#/subscriptions', '#/att', '#/payroll'],
   tech: ['#/projects', '#/tickets', '#/subscriptions', '#/crm', '#/quotes', '#/sales', '#/recruit', '#/it'],
   realestate: ['#/rentals', '#/leases', '#/sales', '#/payments', '#/parties/customer', '#/maintenance', '#/agreements'],
-  transport: ['#/deliveries', '#/fieldjobs', '#/companydocs', '#/maintenance', '#/assets', '#/expats', '#/roster', '#/att'],
+  transport: ['#/trips', '#/deliveries', '#/fieldjobs', '#/companydocs', '#/maintenance', '#/assets', '#/expats', '#/roster', '#/att'],
   nonprofit: ['#/budgets', '#/payments', '#/reports', '#/projects', '#/policies', '#/announcements'],
   other: []
 };
@@ -31012,6 +31090,9 @@ VIEWS['#/admset'] = lazyView('v_adm24', '#/admset');
    Punches and till sales made without a connection wait on this device (localStorage, per company and user) with the
    device's time and go to the server as soon as the connection returns: clock_offline / pos_sale_offline (flagged offline). */
 const netErr = e => !!e && e.status === 0;
+// 0356: not a refusal but no answer: the gateway is down or the sign-in ran out. The entry keeps waiting
+const offWait = e => netErr(e) || (!!e && [401, 502, 503, 504].includes(e.status));
+const offReady = () => offQ().filter(x => !x.err);   // a refused field entry (x.err) stays on the device until its owner corrects or deletes it
 const offUid = () => (S.session && S.session.user && S.session.user.id) || '';
 const offKey = () => 'waad.offq.' + (S.cid || '') + '.' + offUid();
 const offQ = () => LS.get(offKey()) || [];
@@ -31050,7 +31131,7 @@ function offPush(x) { const q = offQ(), id = offId(); q.push(Object.assign({ id,
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* the browser decides */ }
   return id; }
 function offBadge() {
-  let b = document.getElementById('offb'); const n = S.cid ? offQ().length : 0;
+  let b = document.getElementById('offb'); const n = S.cid ? offReady().length : 0;
   if (!n) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('button'); b.id = 'offb'; b.type = 'button'; b.className = 'btn sm'; b.style.cssText = 'position:fixed;bottom:14px;inset-inline-start:14px;z-index:60;box-shadow:0 2px 10px rgba(0,0,0,.2)'; b.onclick = () => offFlush(true); document.body.appendChild(b); }
   b.textContent = '⏳ ' + tr('بانتظار الإرسال') + ': ' + n;
@@ -31058,36 +31139,44 @@ function offBadge() {
 let offBusy = false;
 async function offFlush(manual) {
   if (offBusy || !S.session || !S.cid) return;
-  const q = offQ(); if (!q.length) return;
+  const q = offReady(); if (!q.length) return;
   if (!navigator.onLine) { if (manual) toast(tr('لا يوجد اتصال، يُرسل تلقائيا عند عودته')); return; }
-  offBusy = true; let sent = 0; const errs = LS.get(offKey() + '.err') || [];
+  offBusy = true; let sent = 0, bad = 0; const errs = LS.get(offKey() + '.err') || [];
   try {
     for (let i = 0; i < q.length; i++) {
       const x = q[i];
       try {
         if (x.kind === 'clock') await db.rpc('clock_offline', Object.assign({ p_company: S.cid, p_at: x.at, p_lat: x.lat == null ? null : x.lat, p_lng: x.lng == null ? null : x.lng, p_acc: x.acc == null ? null : x.acc, p_device: typeof attDevice === 'function' ? attDevice() : null }, x.photo ? { p_photo: x.photo } : {}));
         else if (x.kind === 'pos') await db.rpc('pos_sale_offline', { p_company: S.cid, p_shift: x.shift, p_doc: x.doc, p_cash: x.cash, p_card: x.card, p_client: x.id, p_at: x.at });
+        else if (x.kind === 'field') await db.rpc('field_op', { p_company: S.cid, p_client: x.id, p_kind: x.op, p_at: x.at, p: x.p });   // 0356
         sent++;
       } catch (e) {
-        if (netErr(e)) { offSave(q.slice(i)); return; }   // still offline: keep this one and the rest, in order
+        if (offWait(e)) return;   // still no answer: this one and the rest stay, in order
+        if (x.kind === 'field') { offSave(offQ().map(y => y.id === x.id ? Object.assign({}, y, { err: e.message }) : y)); bad++; continue; }   // 0356: a refused order is not thrown away
         errs.push({ kind: x.kind, at: x.at, msg: e.message });   // refused by the server: shown to the user, not retried
       }
-      offSave(q.slice(i + 1));
+      offSave(offQ().filter(y => y.id !== x.id || y.at !== x.at));   // by its id: what was added while this was being sent stays
     }
   } finally {
     offBusy = false; LS.set(offKey() + '.err', errs.length ? errs.slice(-30) : null);
-    if (sent) { toast(tr('أُرسل ما سُجّل دون اتصال') + ' (' + sent + ')'); if (/^#\/(attendance|pos|home|offline)/.test(location.hash || '#/home')) route(); }
+    if (sent) { toast(tr('أُرسل ما سُجّل دون اتصال') + ' (' + sent + ')'); if (/^#\/(attendance|pos|home|offline|myvisits|mytrips)/.test(location.hash || '#/home')) route(); }
+    else if (bad && /^#\/(myvisits|mytrips)/.test(location.hash)) route();
+    if (bad) toast(tr('رُفض بعض ما سجّلته في الميدان: افتح الزيارة لترى السبب وتصححه'));
     if (errs.length && manual !== 'silent') toast(tr('بعض ما سُجّل دون اتصال رُفض، راجع «العمل دون اتصال»'));
   }
 }
 window.addEventListener('online', () => { if (document.getElementById('offv')) boot(); else offFlush(); });
-setInterval(() => { if (S.session && navigator.onLine && S.cid && offQ().length) offFlush('silent'); }, 60000);
+setInterval(() => { if (S.session && navigator.onLine && S.cid && offReady().length) offFlush('silent'); }, 60000);
 // what the offline start screen needs, kept from the last online session
 function offCtxSave() {
   if (!S.cid || !S.company) return;
   LS.set('waad.offctx', { cid: S.cid, uid: offUid(), name: S.company.name, att: !!S.company.att_offline && !!S.company.att_enabled, pos: !!S.company.pos_offline, emp: S.emp || null, empName: (S.myEmp || {}).full_name || '' });
-  offBadge(); offRecover().then(() => { if (navigator.onLine && offQ().length) offFlush('silent'); });
+  offBadge(); offRecover().then(() => { if (navigator.onLine && offReady().length) offFlush('silent'); });
 }
+// 0356: a day of visits or trips kept on the device (the browser's database, per company and user) for work without a connection
+const offPackKey = k => 'waad.pack.' + k + '.' + (S.cid || '') + '.' + offUid();
+const offPackGet = async k => (await offIdb('readonly', st => st.get(offPackKey(k)))) || null;
+const offPackPut = (k, v) => offIdb('readwrite', st => v ? st.put(v, offPackKey(k)) : st.delete(offPackKey(k)));
 const offCtx = () => { const c = LS.get('waad.offctx'); return c && c.uid === offUid() ? c : null; };
 // a punch while offline (from the attendance card or the offline screen)
 async function offClock(pos, photo) {
@@ -31102,7 +31191,10 @@ function offlineView() {
   $('#app').innerHTML = `<div class="portal" id="offv"><div class="phead"><div><h1>${esc(c.name || tr('وعد'))}</h1><div class="small muted">${esc(c.empName || '')}</div></div></div>
     <div class="card" style="text-align:center"><h2>📡 ${esc(tr('لا يوجد اتصال بالإنترنت'))}</h2><p class="muted">${esc(tr('يعود النظام تلقائيا عند عودة الاتصال.'))}</p>
       ${c.att && c.emp ? `<button class="btn pri big" id="offc">${esc(tr('تسجيل الحضور أو الانصراف دون اتصال'))}</button><p class="small muted">${esc(tr('تُحفظ البصمة بوقت جهازك وموقعه، وتظهر للموارد البشرية بأنها سُجّلت دون اتصال.'))}</p>` : ''}
-      <p class="small" id="offn"></p><button class="btn" id="offr">${esc(tr('إعادة المحاولة'))}</button></div></div>`;
+      <div class="row" id="offw" style="justify-content:center;gap:8px;flex-wrap:wrap"></div><p class="small" id="offn"></p><button class="btn" id="offr">${esc(tr('إعادة المحاولة'))}</button></div></div>`;
+  // 0356: today's visits and trips saved on this device open without a connection
+  [['visits', '#/myvisits', 'زيارات اليوم'], ['trips', '#/mytrips', 'رحلاتي']].forEach(([k, h, t]) => offPackGet(k).then(p => { if (!p || !$('#offw')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.id = 'offw-' + k; b.textContent = tr(t);
+    b.onclick = () => busy(b, async () => { const a = document.createElement('div'); a.id = 'offpage'; a.style.textAlign = 'start'; try { await VIEWS[h](a); const o = document.getElementById('offpage'); if (o) o.remove(); $('#offv').appendChild(a); } catch (e) { toast(e.message); } }); $('#offw').appendChild(b); }));
   const cnt = () => { $('#offn').textContent = offQ().length ? tr('بانتظار الإرسال') + ': ' + offQ().length : ''; };
   if ($('#offc')) $('#offc').onclick = () => busy($('#offc'), async () => { let pos = null;
     try { pos = await new Promise((res, rej) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }) : rej(new Error('no geo'))); } catch (e) { pos = null; }

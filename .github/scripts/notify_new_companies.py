@@ -1648,6 +1648,7 @@ def purges():
     a = psql("select public.assistant_misses_purge()"); b = psql("select public.law_firm_apply_expire()")
     psql("select public.login_events_purge()")   # 0332: the sign-in log keeps 400 days
     psql("select public.driver_pings_purge()")   # 0331: drivers' positions kept the company's days (30 by default)
+    psql("select public.field_sweep()")   # 0356: today's planned visits, and the sales representatives' positions past the company's days
     print('purge: %s old questions, %s unconfirmed applications' % (a or '0', b or '0'))
 
 def cs_sweep():
