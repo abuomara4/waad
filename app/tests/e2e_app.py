@@ -4293,6 +4293,118 @@ with sync_playwright() as pw:
       const r = tableRows(d.querySelector('table')).length, c = d.cloneNode(true); expandPaged(c, c); const p = c.querySelectorAll('tbody tr').length, shown = d.querySelectorAll('tbody tr').length; d.remove(); return [r, p, shown]; }""")
     ok(n42 == [351, 350, 200], 'export (0342): a table of 350 rows drawing 200 exports and prints every row %s' % n42)
     go(o, '#/portfolio'); o.wait_for_selector('#pfr'); ok(o.locator('#pfr #pfiss').count() == 1 and 'قضايا مفتوحة' in o.inner_text('#pfr'), 'projects (0342): the portfolio report carries the open issues')
+    # ---------- 0356: work in the field (own company and accounts): visits on the phone and offline, the technicians' board, delivery trips ----------
+    def f56page(mail, mobile=False):
+        p = new_page(b, mobile=mobile); signup(p, mail)
+        for _ in range(60):
+            if p.evaluate("!!(S.session && S.session.access_token)"): break
+            p.wait_for_timeout(250)
+        return p
+    def f56in(p, h='#/home'):
+        p.goto(BASE + '/waad-app.html'); p.wait_for_selector('#nav', state='attached', timeout=25000); go(p, h)
+    def f56wide(p): return p.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    fo = f56page('field.owner@test.sa'); fc = fo.evaluate("db.rpc('create_company', { p_name: 'منشأة الميدان', p_vat: '300000000356003', p_cr: '1010356000' }).catch(() => db.rpc('create_company', { p_name: 'منشأة الميدان' }))")
+    fr = f56page('field.rep@test.sa', True); fd = f56page('field.driver@test.sa', True)
+    sqlx(f"update company_subscriptions set status='active', modules=array['hr','finance','sales','purch','stock','proj'] where company_id='{fc}'")
+    f56e = {}
+    for no, nm in (('F1', 'مندوب ميداني'), ('F2', 'سائق توصيل'), ('F3', 'فني تكييف')):
+        sqlx(f"insert into employees(company_id, emp_no, full_name, hire_date, basic) values ('{fc}', '{no}', '{nm}', '2024-01-01', 5000)"); f56e[no] = sql(f"select id from employees where company_id='{fc}' and emp_no='{no}'")
+    for no, ml in (('F1', 'field.rep@test.sa'), ('F2', 'field.driver@test.sa')):
+        sqlx(f"insert into members(company_id, user_id, role, employee_id) select '{fc}', id, 'employee', '{f56e[no]}' from auth.users where email='{ml}'")
+    sqlx(f"insert into member_perms(company_id, user_id, perm) select '{fc}', id, 'sales' from auth.users where email='field.rep@test.sa'")
+    for nm in ('بقالة النور', 'أسواق الواحة', 'تموينات السلام'):
+        sqlx(f"insert into parties(company_id, kind, name, sales_rep_id) values ('{fc}', 'customer', '{nm}', '{f56e['F1']}')")
+    for i, (nm, la) in enumerate((('بقالة النور', 24.70), ('أسواق الواحة', 24.75))):
+        sqlx(f"insert into party_addresses(company_id, party_id, kind, label, is_default, city, lat, lng) select company_id, id, 'customer', 'الموقع', true, 'الرياض', {la}, 46.70 from parties where company_id='{fc}' and name='{nm}'")
+    sqlx(f"insert into items(company_id, code, name, type, unit, sale_price) values ('{fc}', 'W1', 'كرتون ماء', 'stock', 'كرتون', 10), ('{fc}', 'W2', 'كرتون عصير', 'stock', 'كرتون', 20)")
+    f56in(fo); fo.evaluate("async () => { for (const i of await db.get('items', { company_id: 'eq.' + S.cid, select: 'id' })) await db.rpc('stock_adjust', { p_company: S.cid, p_item: i.id, p_date: today(), p_qty: 100, p_unit_cost: 5, p_reason: 'رصيد', p_warehouse: null }); }")
+    # the plan
+    go(fo, '#/fieldreps?t=plans&e=' + f56e['F1']); fo.wait_for_selector('#f5pc', state='attached')
+    for nm in ('أسواق الواحة', 'بقالة النور'):
+        fo.select_option('#f5pc', label=nm); fo.wait_for_timeout(150)
+    fo.click('#f5ps'); fo.wait_for_timeout(900)
+    ok(sql(f"select count(*) from field_plans where company_id='{fc}'") == '2' and sql(f"select count(*) from field_visits where company_id='{fc}' and day=riyadh_today()") == '2', 'field (0356): a plan saved from the screen gives today\'s visits')
+    # the representative's phone
+    fr.context.grant_permissions(['geolocation']); fr.context.set_geolocation({'latitude': 24.7505, 'longitude': 46.70}); f56in(fr, '#/myvisits'); fr.wait_for_selector('.f56v'); fr.wait_for_selector('#nav a[href="#/myvisits"]', state='attached', timeout=20000)
+    ok(fr.locator('.f56v').count() == 2 and 'ولا يُتابع بينهما' in fr.inner_text('#f5n') and f56wide(fr) and fr.locator('#nav a[href="#/myvisits"]').count() == 1, 'field (0356): the day on the phone, with the notice about the position, no sideways scroll, and in the menu')
+    if os.environ.get('SHOTS'): fr.screenshot(path=os.environ['SHOTS'] + '/visits.png', full_page=True)
+    f56v = fr.locator('.f56v', has_text='أسواق الواحة'); f56v.locator('[data-fa=in]').click(); fr.wait_for_selector('.f56v [data-fa=out]')
+    ok(int(sql(f"select in_m from field_visits where company_id='{fc}' and status='in'")) in range(45, 66) and sql(f"select in_offline from field_visits where company_id='{fc}' and status='in'") in ('False', 'false', 'f'), 'field (0356): check-in with the distance from the customer')
+    # an order and the check-out without a connection
+    fr.wait_for_timeout(800); fr.context.set_offline(True); fr.evaluate("route()"); fr.wait_for_selector('#f56q')
+    fr.locator('.f56v', has_text='أسواق الواحة').locator('[data-fa=order]').click(); fr.wait_for_selector('#f5oq'); fr.fill('#f5oq', 'عصير'); fr.click('#f5or [data-i]'); fr.fill('#f5ol [data-q]', '4'); fr.wait_for_timeout(100)
+    ok('92.00' in fr.inner_text('#f5ot') and f56wide(fr), 'field (0356): the order counts on the phone without a connection')
+    if os.environ.get('SHOTS'): fr.screenshot(path=os.environ['SHOTS'] + '/order.png')
+    modal_ok(fr); fr.wait_for_timeout(300)
+    fr.locator('.f56v', has_text='أسواق الواحة').locator('[data-fa=out]').click(); fr.wait_for_selector('#dlg[open] [name=r]'); modal_ok(fr); fr.wait_for_timeout(300)
+    idb56 = fr.evaluate("offIdb('readonly', s => s.get(offKey())).then(x => (x || []).length)")
+    ok(fr.evaluate("offQ().length") == 2 and idb56 == 2 and 'ينتظر الإرسال' in fr.inner_text('.f56cards') and sql(f"select count(*) from sales_orders where company_id='{fc}'") == '0', 'field (0356): both wait on the phone in two copies, and the screen says so')
+    # the answer to the order is lost: the second sending must not make a second order
+    fr.evaluate("window.__f56 = offQ()[0]"); fr.context.set_offline(False); fr.evaluate("offFlush(true)"); fr.wait_for_timeout(1500)
+    fr.evaluate("() => { offSave([window.__f56]); return offFlush(true); }"); fr.wait_for_timeout(1000)
+    ok(sql(f"select count(*) from sales_orders where company_id='{fc}' and total=92 and field_visit_id is not null") == '1' and fr.evaluate("offQ().length") == 0 and sql(f"select status from field_visits v join parties p on p.id=v.party_id where v.company_id='{fc}' and p.name='أسواق الواحة'") == 'done', 'field (0356): back online each is sent once')
+    # a price that changed meanwhile: refused, kept, corrected and sent
+    fr.evaluate("route()"); fr.wait_for_selector('.f56v'); fr.context.set_offline(True); fr.evaluate("route()"); fr.wait_for_selector('#f56q')
+    fr.locator('.f56v', has_text='أسواق الواحة').locator('[data-fa=order]').click(); fr.wait_for_selector('#f5oq'); fr.fill('#f5oq', 'W1'); fr.click('#f5or [data-i]'); modal_ok(fr)
+    sqlx(f"update items set sale_price=12 where company_id='{fc}' and code='W1'"); fr.context.set_offline(False); fr.evaluate("offFlush(true)"); fr.wait_for_selector('#f56q [data-fxe]', timeout=8000)
+    ok('تغيّر سعر' in fr.inner_text('#f56q') and sql(f"select count(*) from sales_orders where company_id='{fc}'") == '1', 'field (0356): a changed price is refused with its reason and the order stays on the phone')
+    if os.environ.get('SHOTS'): fr.screenshot(path=os.environ['SHOTS'] + '/refused.png', full_page=True)
+    fr.click('#f56q [data-fxe]'); fr.wait_for_selector('#f5ol [data-q]'); ok('13.80' in fr.inner_text('#f5ot'), 'field (0356): the review opens it with today\'s price'); modal_ok(fr); fr.wait_for_timeout(900)
+    ok(fr.evaluate("offQ().length") == 0 and sql(f"select count(*) from sales_orders where company_id='{fc}'") == '2', 'field (0356): the corrected order is sent and leaves the phone')
+    # the app opened with no connection: the day is on the device
+    fr.context.set_offline(True); fr.evaluate("offlineView()"); fr.wait_for_selector('#offw-visits'); fr.click('#offw-visits'); fr.wait_for_selector('#offpage .f56v')
+    ok(fr.locator('#offpage .f56v').count() == 2, 'field (0356): the start screen without a connection opens today\'s visits'); fr.context.set_offline(False)
+    # the manager
+    go(fo, '#/fieldreps'); fo.wait_for_selector('text=المندوبون'); t56 = fo.inner_text('#page')
+    ok('مندوب ميداني' in t56 and '1 (50%)' in t56 and '105.80' in t56, 'field (0356): the manager sees planned, done and the orders')
+    if os.environ.get('SHOTS'): fo.screenshot(path=os.environ['SHOTS'] + '/board.png', full_page=True)
+    # technicians
+    fo.evaluate("""async e => { const k = await db.rpc('tech_skill_save', { p_company: S.cid, p_id: null, p_name: 'تكييف', p_active: null }); await db.rpc('tech_skills_set', { p_company: S.cid, p_emp: e, p_rows: [{ skill: k }] });
+      for (const n of ['صيانة أولى', 'صيانة ثانية']) await db.rpc('field_job_save', { p_company: S.cid, p_id: null, p: { title: n, at: F56.at(today(), '10:00'), skill: k, dur: 90 } }); }""", f56e['F3'])
+    go(fo, '#/techboard?v=week'); fo.wait_for_selector('.f56free [data-j]')
+    fo.locator('.f56free [data-j]', has_text='صيانة أولى').drag_to(fo.locator(f".f56cell[data-e='{f56e['F3']}'][data-day='{ksa_today()}']")); fo.wait_for_timeout(1200)
+    if fo.locator('#dlg[open] [name=ack]').count(): fo.check('#dlg [name=ack]'); modal_ok(fo); fo.wait_for_timeout(700)   # a Friday or Saturday is a rest day
+    ok(sql(f"select assigned_to from field_jobs where company_id='{fc}' and title='صيانة أولى'") == f56e['F3'], 'technicians (0356): dragging a visit to a day assigns it')
+    fo.locator('.f56free [data-j]', has_text='صيانة ثانية').focus(); fo.keyboard.press('Enter'); fo.wait_for_selector('#f5g [data-s]')
+    ok('زيارة أخرى في الوقت نفسه' in fo.inner_text('#f5g'), 'technicians (0356): the keyboard way, with the suggestion saying he is busy')
+    if os.environ.get('SHOTS'): fo.screenshot(path=os.environ['SHOTS'] + '/job.png')
+    fo.click('#f5g [data-s]'); fo.click('#mok'); fo.wait_for_selector('#f5w [name=ack]')
+    ok(sql(f"select count(*) from field_jobs where company_id='{fc}' and assigned_to is null") == '1', 'technicians (0356): a double booking is not saved before it is read'); fo.fill('#dlg [name=t]', '12:00'); fo.dispatch_event('#dlg [name=t]', 'change'); fo.check('#f5w [name=ack]'); modal_ok(fo); fo.wait_for_timeout(700)
+    ok(sql(f"select count(*) from field_jobs where company_id='{fc}' and assigned_to='{f56e['F3']}'") == '2', 'technicians (0356): saved after the change')
+    if os.environ.get('SHOTS'):
+        fo.screenshot(path=os.environ['SHOTS'] + '/week.png', full_page=True); go(fo, '#/techboard?v=day'); fo.wait_for_timeout(700); fo.screenshot(path=os.environ['SHOTS'] + '/day.png', full_page=True)
+        fo.set_viewport_size({'width': 390, 'height': 844}); fo.wait_for_timeout(300); fo.screenshot(path=os.environ['SHOTS'] + '/day_m.png', full_page=True); fo.set_viewport_size({'width': 1280, 'height': 900})
+    # a delivery trip
+    fo.evaluate("async () => { await db.ins('vehicles', { company_id: S.cid, plate: 'أ ب ج 1234' }); }")
+    v56 = sql(f"select id from vehicles where company_id='{fc}'"); fo.evaluate("async v => { await db.rpc('trip_vehicle_cap', { p_company: S.cid, p_vehicle: v, p_kg: 500, p_m3: null }); const i = await db.get('items', { company_id: 'eq.' + S.cid }); for (const x of i) await db.rpc('trip_item_dims', { p_company: S.cid, p_item: x.id, p_kg: 10, p_m3: null }); }", v56)
+    go(fo, '#/trips'); fo.wait_for_selector('#f5tn'); fo.click('#f5tn'); fo.wait_for_selector('#dlg[open] [name=vehicle]'); fo.select_option('#dlg [name=vehicle]', v56); fo.select_option('#dlg [name=driver]', f56e['F2']); modal_ok(fo)
+    fo.wait_for_selector('#f5ad'); fo.click('#f5ad'); fo.wait_for_selector('#dlg[open] [data-k=o]'); [x.check() for x in fo.locator('#dlg [data-k=o]').all()]; modal_ok(fo); fo.wait_for_selector('.f56stop')
+    ok(fo.locator('.f56stop').count() == 2 and '50' in fo.inner_text('#page') and sql(f"select count(*) from delivery_notes where company_id='{fc}'") == '2', 'trips (0356): two orders join a trip with their weight')
+    if os.environ.get('SHOTS'): fo.screenshot(path=os.environ['SHOTS'] + '/trip.png', full_page=True)
+    fo.click('#f5go'); fo.wait_for_selector('#dlg[open] [name=km]'); fo.fill('#dlg [name=km]', '100'); modal_ok(fo); fo.wait_for_selector('#f5cl')
+    fd.context.grant_permissions(['geolocation']); fd.context.set_geolocation({'latitude': 24.75, 'longitude': 46.70}); f56in(fd, '#/mytrips'); fd.wait_for_selector('.f56stop'); fd.wait_for_selector('#nav a[href="#/mytrips"]', state='attached', timeout=20000); ok(f56wide(fd) and fd.locator('.f56stop').count() == 2 and fd.locator('#nav a[href="#/mytrips"]').count() == 1, 'trips (0356): the driver\'s phone')
+    if os.environ.get('SHOTS'): fd.screenshot(path=os.environ['SHOTS'] + '/driver.png', full_page=True)
+    s56 = fd.locator('.f56stop', has_text='عصير'); s56.locator('[data-r=partly]').click(); fd.wait_for_selector('#f5s1'); fd.fill('#dlg [data-l]', '3'); fd.fill('#dlg [name=reason]', 'كرتون تالف'); fd.fill('#dlg [name=name]', 'أبو محمد')
+    bx = fd.locator('#f5s1').bounding_box(); fd.locator('#f5s1').scroll_into_view_if_needed(); bx = fd.locator('#f5s1').bounding_box(); fd.mouse.move(bx['x'] + 30, bx['y'] + 40); fd.mouse.down(); fd.mouse.move(bx['x'] + 120, bx['y'] + 80); fd.mouse.up()
+    if os.environ.get('SHOTS'): fd.screenshot(path=os.environ['SHOTS'] + '/partly.png')
+    fd.click('#mok'); fd.wait_for_selector('.f56stop .badge:has-text("سُلّم جزء")', timeout=20000); fd.wait_for_timeout(500)
+    ok(sql(f"select sum(l.qty) from delivery_note_lines l join delivery_notes n on n.id=l.note_id where n.company_id='{fc}' and n.dstatus='delivered' and n.status='posted'") in ('3.000', '3'), 'trips (0356): a part delivery with a signature')
+    # the second stop without a connection
+    fd.context.set_offline(True); fd.locator('.f56stop').filter(has=fd.locator('[data-r=refused]')).locator('[data-r=refused]').click(); fd.wait_for_selector('#dlg[open] [name=reason]'); fd.fill('#dlg [name=reason]', 'المحل مغلق'); fd.click('#mok'); fd.wait_for_selector('.f56stop >> text=ينتظر الإرسال', timeout=20000)
+    fd.context.set_offline(False); fd.evaluate("offFlush(true)"); fd.wait_for_timeout(1200); ok(sql(f"select count(*) from delivery_trip_stops where company_id='{fc}' and status='refused'") == '1', 'trips (0356): a result recorded without a connection arrives later')
+    fo.evaluate("route()"); fo.wait_for_selector('.f56stop .badge:has-text("رُفض الاستلام")'); fo.click('#f5cl'); fo.wait_for_selector('#dlg[open] [name=back_ok]'); fo.check('#dlg [name=back_ok]'); fo.fill('#dlg [name=km]', '142')
+    if os.environ.get('SHOTS'): fo.screenshot(path=os.environ['SHOTS'] + '/close.png')
+    modal_ok(fo); fo.wait_for_selector('text=ملخص الرحلة'); t56 = fo.inner_text('#page')
+    ok('42' in t56 and 'بضاعة رجعت' in t56 and sql(f"select status from delivery_trips where company_id='{fc}'") == 'closed', 'trips (0356): closing gives the summary')
+    if os.environ.get('SHOTS'): fo.screenshot(path=os.environ['SHOTS'] + '/closed.png', full_page=True)
+    fo.set_viewport_size({'width': 360, 'height': 780}); bad56 = []
+    for h in ('#/fieldreps', '#/fieldreps?t=plans&e=' + f56e['F1'], '#/fieldreps?t=set', '#/techboard', '#/techboard?v=day', '#/trips', '#/trips?t=caps', '#/trips/' + sql(f"select id from delivery_trips where company_id='{fc}'")):
+        go(fo, h); fo.wait_for_timeout(700)
+        if not f56wide(fo) or fo.locator('#page .err').count(): bad56.append(h)
+        if os.environ.get('SHOTS'): fo.screenshot(path=os.environ['SHOTS'] + '/m' + re.sub(r'\W+', '_', h)[:22] + '.png', full_page=True)
+    ok(not bad56, 'field (0356): every screen fits a 360 px phone %s' % bad56)
+    er56 = fo.errors + fr.errors + fd.errors; ok(not er56, 'field (0356): no script errors %s' % er56[:2])
+    for p56 in (fo, fr, fd): p56.context.close()
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

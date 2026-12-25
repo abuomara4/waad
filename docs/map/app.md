@@ -132,6 +132,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/fcacc` | supplynv.js |
 | `#/fieldjobs` | extras6.js |
 | `#/fieldmap` | salesv.js |
+| `#/fieldreps` | field56.js |
 | `#/fit` | fit.js |
 | `#/fleet` | admin30.js |
 | `#/fleetrpt` | admrpt.js |
@@ -259,7 +260,9 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/mytasks` | hrx.js |
 | `#/myteam` | hrnew_c.js |
 | `#/mytime` | projects.js |
+| `#/mytrips` | field56.js |
 | `#/myvehicle` | admin8.js |
+| `#/myvisits` | field56.js |
 | `#/netting` | fingaps.js |
 | `#/ninebox` | hr3.js |
 | `#/nitaqat` | hr.js |
@@ -416,6 +419,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/teammsg` | hrnew_c.js |
 | `#/teamroster` | hrnew_c.js |
 | `#/teamtoday` | hrnew_c.js |
+| `#/techboard` | field56.js |
 | `#/terms` | legal.js |
 | `#/territories` | salesbv.js |
 | `#/ticketprov` | payx.js |
@@ -428,6 +432,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/transfers` | inventory.js |
 | `#/travel` | flow.js |
 | `#/treasury` | fingaps.js |
+| `#/trips` | field56.js |
 | `#/trreq` | supplynv.js |
 | `#/users` | hr.js |
 | `#/v` | admin30.js |
@@ -492,6 +497,8 @@ Screen routes → file. Search a name here, then open only that file.
 - **extras8.js**: auditorAccessCard, auditorPortal, exportRequestsCard, lastMonthEnd, orderOverAvailable, pctTxt, referenceCard, stockReservedMap
 - **f6.js**: anHrRef, fxStaleCard, hrRef, hrRefNote, rdAssessCard, zatcaPdfA3
 - **f6pure.js**: F6P
+- **field56.js**: f56Add, f56Caps, f56Close, f56Deny, f56Draw, f56Drop, f56Geo, f56Job, f56Km, f56Kpi, f56Lines, f56Load, f56Map, f56Mine, f56Num, f56Order, f56Pad, f56Photo, f56Plans, f56Res, f56ResBtns, f56Send, f56Set, f56Sheet, f56Skills, f56State, f56Sum, f56T, f56TW, f56Tabs, f56Trip, f56TripForm, f56Visits, f56Warn, f56WarnBox, offUuid
+- **field56pure.js**: F56
 - **finance.js**: C, accounts, addrFields, addrLine, cashAccounts, debitNoteForm, depNote, docDraft, docDraftKey, docForm, docList, docView, finFiles, ibanBank, paidMap, partyClean, partyImport, paymentForm, relPartyBadge, relPartyTag, stockMap, zatcaBadge, zatcaBox
 - **finance2.js**: accOpts, allocateForm, bankAccs, jdForm, jdImport, jdView, journalDrafts
 - **finance3.js**: budgetWarn, vatDocs, zakatEstView
@@ -555,7 +562,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **myappr.js**: myapprArea
 - **notes.js**: memberNames, notesBox, notesForMe
 - **office.js**: visAck, visBadge, visInvite, visQrText, visScan
-- **offline.js**: netErr, offBackup, offBadge, offCard, offClock, offCtx, offCtxSave, offFlush, offId, offIdb, offIdbPut, offKey, offLag, offMoved, offPosSale, offPush, offQ, offRecover, offRestore, offSave, offUid, offlineView
+- **offline.js**: netErr, offBackup, offBadge, offCard, offClock, offCtx, offCtxSave, offFlush, offId, offIdb, offIdbPut, offKey, offLag, offMoved, offPackGet, offPackKey, offPackPut, offPosSale, offPush, offQ, offReady, offRecover, offRestore, offSave, offUid, offWait, offlineView
 - **okr.js**: devImport, devParse, okrPct, okrPeriodName, okrPeriods
 - **onboarding.js**: welcomeSetup
 - **ops.js**: qcActs

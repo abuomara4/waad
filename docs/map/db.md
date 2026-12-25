@@ -192,6 +192,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0351_seller_money.sql**: platform_inv_seq, platform_payments_void
 - **0353_refunds.sql**: platform_refunds
 - **0355_free_marketing_hr.sql**: content_posts, mkt_mail_rcpts, mkt_mail_set, mkt_mail_templates, mkt_mailings, pay_survey_rows, pay_surveys, pr_contacts, pr_coverage, pr_files, pr_followups, pr_releases
+- **0356_free_field.sql**: delivery_trip_stops, delivery_trips, field_ops, field_plans, field_settings, field_visits, tech_emp_skills, tech_skills
 
 ## Functions
 
@@ -496,3 +497,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0353_refunds.sql**: g53_patch, platform_refund_add, platform_refunds_of, waad_credit_note
 - **0354_invoice_dates.sql**: g54_patch
 - **0355_free_marketing_hr.sql**: content_delete, content_move, content_save, file_tables, g55_patch, job_share, mk5_approver, mk5_mailer, mk5_need, mk5_todo, mkt_key, mkt_mail_aud, mkt_mail_close, mkt_mail_count, mkt_mail_done, mkt_mail_due, mkt_mail_hold, mkt_mail_home, mkt_mail_left, mkt_mail_ok, mkt_mail_open, mkt_mail_ready_x, mkt_mail_set_save, mkt_mail_waiting, mkt_mailing_cancel, mkt_mailing_save, mkt_mailing_schedule, mkt_mailing_test, module_cos, pay_market, pay_survey_delete, pay_survey_map, pay_survey_need, pay_survey_row_guard, pay_survey_save, pr_guard, pr_release_delete, pr_release_move, pr_release_save, unsub_view
+- **0356_free_field.sql**: dn_partial, emp_away, field_board, field_cfg, field_day, field_gen, field_loc_ok, field_me, field_mgr, field_op, field_plan_get, field_plan_save, field_point_set, field_seq, field_settings_get, field_settings_set, field_sweep, field_visit_cancel, field_visit_set, fj_assign, fj_board, fj_suggest, fj_warn, geo_m, my_delivery_trips, party_point, tech_skill_save, tech_skills_set, trip_add, trip_cancel, trip_close, trip_get, trip_item_dims, trip_load, trip_mgr, trip_note_ok, trip_note_sync, trip_order, trip_ready, trip_remove, trip_save, trip_start, trip_stop_done, trip_vehicle_cap, trip_view, trip_warn, trips_list
