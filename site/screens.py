@@ -26,6 +26,7 @@ def demo_new_screens(o, mx, cid):
     run = lambda js, arg=None: o.evaluate("async a => { " + HELP + js + " }", arg)
     # the departments that a trading company may switch on: customer service and manufacturing join the menu
     k = run("""await db.upd('companies', { id: eq(c) }, { uses_cs: true, uses_mfg: true });
+      await rpc('face_setup_set', { p_company: c, p: { enabled: true, notice: true, keep_days: 90 } });   // 0362: on, and everyone still decides for himself
       const emps = await db.get('employees', { company_id: eq(c), order: 'emp_no' }), by = n => emps.find(e => e.emp_no === n);
       const tech = await ins('employees', { company_id: c, emp_no: '1007', full_name: 'سامي النموذجي', full_name_en: 'Sami Namudhaji', job_title: 'فني تكييف', job_title_en: 'AC Technician', department_id: by('1004').department_id, is_saudi: true, gender: 'm', hire_date: d(-500), basic: 6000, housing: 1500, transport: 600 });
       const driver = await ins('employees', { company_id: c, emp_no: '1008', full_name: 'ناصر المثالي', full_name_en: 'Nasser Mithali', job_title: 'سائق توصيل', job_title_en: 'Delivery Driver', department_id: by('1004').department_id, is_saudi: true, gender: 'm', hire_date: d(-420), basic: 5000, housing: 1250, transport: 500 });

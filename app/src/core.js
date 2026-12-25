@@ -224,8 +224,10 @@ const FP_TBL = new Set(['employees', 'employee_documents', 'employee_dependents'
 const dbT = t => typeof S !== 'undefined' && S.fp && FP_TBL.has(t) ? t + '_fp' : t;
 const fpHid = (r, k) => !!(r && Array.isArray(r.fp_hidden) && r.fp_hidden.includes(k));
 const FP_DOTS = '••••••';
+// 0362: the punch photos are not readable from the table (att_photos), so «everything» of an attendance row is named
+const ATT_COLS = 'id,company_id,employee_id,day,shift_id,check_in,check_out,in_lat,in_lng,in_acc,in_site,out_lat,out_lng,out_acc,out_site,sched_start,sched_end,late_min,early_min,worked_min,extra_min,ot_min,source,note,updated_by,updated_at,permit_min,ot_comp_min,in_offline,out_offline,in_recv_at,out_recv_at';
 const db = {
-  get: (t, q = {}) => { const q1 = Object.assign({ select: '*' }, q), own = q.limit != null || q.offset != null;
+  get: (t, q = {}) => { const q1 = Object.assign({ select: t === 'attendance' ? ATT_COLS : '*' }, q), own = q.limit != null || q.offset != null;
     return api('/rest/v1/' + dbT(t) + '?' + qs(q1)).then(r => own ? r : dbAll(r, off => api('/rest/v1/' + dbT(t) + '?' + qs(Object.assign({}, q1, { offset: off, limit: DB_MAX })))))
       .then(r => { if (BILINGUAL[t]) learnNames(r, BILINGUAL[t]); return r; }); },
   ins: (t, rows) => api('/rest/v1/' + dbT(t), { method: 'POST', body: rows, headers: { Prefer: 'return=representation' } }).then(r => { if (FILE_TBL.has(t)) (Array.isArray(r) ? r : [r]).forEach(x => x && x.id && fileMove(t, x.id)); return r; }),
@@ -1490,7 +1492,7 @@ const navIcon = h => `<svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><pa
 // related screens share one menu entry and show tabs to each other inside the page (a cycle)
 const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveries', '#/backorders', '#/sales']], ['دورة الشراء', ['#/purchreq', '#/rfq', '#/porders', '#/receipts', '#/purchases']],
   // «زائدة» 2026-12-22: attendance with its devices and the offline switches, the shifts with their tools, the leaves with their policies
-  ['الحضور والانصراف', ['#/att', '#/attreport', '#/attreview', '#/attfaces', '#/kiosks', '#/attdevices']], ['الورديات', ['#/roster', '#/autoroster', '#/flexshifts']], ['الإجازات', ['#/leavecal', '#/leavebal', '#/leavepol', '#/leaveplan']],
+  ['الحضور والانصراف', ['#/att', '#/attreport', '#/attreview', '#/attfaces', '#/facecfg', '#/kiosks', '#/attdevices']], ['الورديات', ['#/roster', '#/autoroster', '#/flexshifts']], ['الإجازات', ['#/leavecal', '#/leavebal', '#/leavepol', '#/leaveplan']],
   ['الرواتب', ['#/payroll', '#/offcycle', '#/retro', '#/payvar', '#/gosirecon', '#/housingadv', '#/costsplit', '#/leaveadv', '#/dailypay', '#/abroad', '#/loans', '#/wagehold', '#/estabs', '#/inkind', '#/paygroups']], ['نهاية الخدمة', ['#/eos', '#/dues', '#/clearance', '#/eosliab']],
   // 0305: one subject, one entry: onboarding with its tasks, the review form with its set-up, the raise matrix inside the salary review
   ['التهيئة والتجربة', ['#/onboarding', '#/onboardplus', '#/onbprogress', '#/probation']], ['تقييم الأداء', ['#/perfcycle', '#/reviews', '#/myperf', '#/perfsetup', '#/pip', '#/okrs']], ['الزيادات والمكافآت', ['#/salaryreview', '#/merit', '#/lti']],
@@ -1652,6 +1654,7 @@ async function loadNotifs() {
   if (typeof chatNotifs === 'function') await chatNotifs(add, safe);   // internal chat + website visitors (0188), @mentions (0315)
   if (typeof hrnbNotifs === 'function') await hrnbNotifs(add, safe);
   if (typeof hrf1Notifs === 'function') await hrf1Notifs(add, safe);   // 0337: a manager's team members not punched in after their shift began   // 0322: government tasks and requests, housing reports, risk reviews
+  if (typeof faceNotifs === 'function') await faceNotifs(add, safe);   // 0362: faces to confirm, punches to look at, punches without a photo
   if (typeof gridNotifs === 'function') await gridNotifs(add, safe);   // 0315: 9-box proposals waiting for HR / HR's decision
   if (typeof admNotifs === 'function') await admNotifs(add, safe);
   if (typeof adm30Notifs === 'function') await adm30Notifs(add, safe);   // 0330: letters passed to me, fines to answer, trips to drive, ride requests   // 0309: visitor arrived, documents to renew, meetings, service requests, vehicles

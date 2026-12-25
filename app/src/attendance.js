@@ -92,6 +92,7 @@ function attSelfie() {
 }
 function bindClock(page) {
   if ($('#kpin', page)) $('#kpin', page).onclick = () => modal(tr('رمز كشك الحضور'), field('رمزك السري (4 إلى 6 أرقام)', inp('pin', '', 'required inputmode="numeric" maxlength="6" autocomplete="off"')) + `<p class="muted small">${esc(tr('تكتبه مع رقمك الوظيفي في جهاز الحضور عند المدخل، إن كان في منشأتك.'))}</p>`, { onOk: async f => { await db.rpc('kiosk_pin_set', { p_emp: S.emp, p_pin: f.pin }); toast(tr('حُفظ الرمز')); } });   // 0187
+  if (typeof facePrep === 'function') facePrep(page).catch(() => {});   // 0362
   const b = $('#clk', page); if (!b) return;
   b.onclick = () => busy(b, async () => {
     $('#clkerr', page).innerHTML = '';
@@ -99,13 +100,16 @@ function bindClock(page) {
     if (b.dataset.end && new Date(Date.now() + 3 * 3600e3).toISOString().slice(11, 16) > b.dataset.end
       && !await confirmBox(tr('انتهت ورديتك اليوم'), tr('انتهت ورديتك اليوم الساعة') + ' ' + b.dataset.end + '. ' + tr('إن سجّلت الحضور الآن تُحسب الوردية كلها تأخيرا، والعمل بعدها وقت إضافي يعتمده مديرك. إن كنت حضرت في وقتك ونسيت التسجيل فقدّم طلب «نسيان بصمة».'), tr('سجّل الحضور'))) return;
     let pos = null, photo = null;
+    let fph = null; const fm = typeof faceUse === 'function' && faceUse();   // 0362: he uses face matching: without a camera the punch still goes
     if (S.myEmp && S.myEmp.att_selfie) { photo = await attSelfie(); if (!photo) { showErr($('#clkerr', page), new Error(tr('التقط صورة لوجهك لتسجيل الحضور'))); return; } }
+    if (fm) fph = photo || await attSelfie().catch(() => null);
     const remote = S.myEmp && !S.myEmp.att_any_place ? await db.rpc('my_remote_today', { p_company: S.cid }).catch(() => false) : false;
     if (!(S.myEmp && S.myEmp.att_any_place) && remote !== true) try { pos = await new Promise((res, rej) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }) : rej(new Error('no geolocation'))); }
     catch (e) { pos = null; }
     try {
       const r = await db.rpc('clock', Object.assign(pos ? { p_company: S.cid, p_lat: +pos.coords.latitude.toFixed(6), p_lng: +pos.coords.longitude.toFixed(6), p_acc: Math.round(pos.coords.accuracy) } : { p_company: S.cid }, { p_device: attDevice() }, photo ? { p_photo: photo } : {}));
       if (typeof attDevReport === 'function') attDevReport(pos, photo);   // 0319: the device's own signs (stale or round fix, face count)
+      if (fm) facePunch(fph);   // 0362: compared after the punch, on this device; the photo itself is not sent for it
       toast(r.action === 'in' ? 'سُجّل حضورك ' + hm(r.at) + (r.late_min ? '، تأخير ' + mins(r.late_min) : '') : 'سُجّل انصرافك ' + hm(r.at));
       route();
     } catch (e) { if (typeof netErr === 'function' && netErr(e) && await offClock(pos, photo)) return; showErr($('#clkerr', page), e); }
@@ -180,7 +184,7 @@ async function attMonth(box, sub) {
 function attEdit(r, em) {
   const e = em[r.employee_id] || {};
   if (r.att_id && e.att_selfie) setTimeout(async () => { const box = $('#attph'); if (!box) return;
-    const [a] = await db.get('attendance', { id: 'eq.' + r.att_id, select: 'in_photo,out_photo' }).catch(() => []); if (!a || !(a.in_photo || a.out_photo)) return;
+    const a = await db.rpc('att_photos', { p_att: r.att_id }).then(x => ({ in_photo: x.in, out_photo: x.out })).catch(er => { box.innerHTML = `<p class="muted small">${esc(er.message)}</p>`; return null; }); if (!a || !(a.in_photo || a.out_photo)) return;
     box.innerHTML = `<div class="row" style="gap:12px;margin:6px 0">${[['in_photo', 'صورة الحضور'], ['out_photo', 'صورة الانصراف']].filter(([k]) => a[k]).map(([k, t]) => `<figure style="margin:0;text-align:center"><img src="${esc(a[k])}" alt="${esc(tr(t))}" style="width:120px;border-radius:10px;border:1px solid var(--line)"><figcaption class="small muted">${esc(tr(t))}</figcaption></figure>`).join('')}</div>`; }, 0);
   const loc = ts => ts ? hm(ts) : '';
   const d = modal('تعديل الحضور: ' + (e.full_name || ''), `<p class="muted small">${esc(dayName(r.day))} <span class="num">${fdate(r.day)}</span> · ${atBadge(r.status)}</p>
@@ -212,6 +216,7 @@ async function attSettings(box) {
   const c = S.company;
   const deps = { list: await db.get('departments', { company_id: 'eq.' + S.cid, order: 'name' }).catch(() => []), cnt: {} };
   Object.values(await employeesMap()).forEach(e => { if (e.department_id && (!e.end_date || e.end_date >= today())) deps.cnt[e.department_id] = (deps.cnt[e.department_id] || 0) + 1; });
+  if (typeof faceEngine === 'function') setTimeout(() => { if (box.isConnected && !$('#fcl', box)) box.insertAdjacentHTML('beforeend', `<div class="card"><h2>${esc(tr('مطابقة الوجه عند البصمة'))}</h2><p class="muted small">${esc(tr('خيار لكل منشأة، ولا يعمل إلا لموظف يوافق عليه بنفسه.'))}</p><a class="btn sm" id="fcl" href="#/facecfg">${esc(tr('فتح الإعداد'))}</a></div>`); }, 0);   // 0362
   // «زائدة» 2026-12-22: the offline punches switch (was #/offline) is drawn at the end of these settings (offline.js offCard)
   if (typeof offCard === 'function') setTimeout(() => box.isConnected && !$('.offcard', box) && offCard(box, 'att').catch(() => {}), 0);
   box.innerHTML = `<div class="card"><h2>التفعيل</h2><form id="asf" class="fg" novalidate>

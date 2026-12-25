@@ -4586,6 +4586,84 @@ with sync_playwright() as pw:
         if not g57.evaluate("document.documentElement.scrollWidth <= innerWidth + 2") or g57.locator('#page .err').count(): bad57.append(h57)
     go(g57, '#/oee'); g57.wait_for_selector('#oen'); g57.click('#oen'); g57.wait_for_selector('#oesa'); g57.click('#oesa'); shot57('m_oee_form'); g57.evaluate("document.getElementById('dlg').close()")
     ok(not bad57, 'free operations (0357): the screens fit a 360 px phone %s' % bad57); ok(not g57.errors, 'free operations (0357): no page errors ' + '; '.join(g57.errors)[:600]); g57.context.close()
+    # ---------- 0362 START: face matching at the punch (own company and accounts; the faces are drawn, no real person's photo) ----------
+    F62D = """o => { const W = 360, c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d'); g.fillStyle = o.bg || '#cfd6da'; g.fillRect(0, 0, W, W); g.filter = 'blur(1.2px)';
+      for (const f of o.at) { g.save(); g.translate(f[0] * W, f[1] * W); g.scale(f[2], f[2]); const r = g.createRadialGradient(-15, -25, 10, 0, 0, 120); r.addColorStop(0, '#e8b896'); r.addColorStop(1, '#b57a56');
+        const el = (x, y, a, b, s) => { g.fillStyle = s; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); }; g.fillStyle = '#335'; g.fillRect(-130, 115, 260, 120); g.fillStyle = '#b57a56'; g.fillRect(-32, 80, 64, 50);
+        el(0, -30, 86, 100, '#1d1410'); el(0, 5, 74, 96, r); g.fillStyle = '#1d1410'; g.beginPath(); g.ellipse(0, -78, 72, 30, 0, Math.PI, 0); g.fill();
+        for (const k of [-30, 30]) { el(k, -12, 21, 13, 'rgba(60,30,20,.25)'); el(k, -10, 15, 8, '#fafafa'); el(k, -10, 7, 7, '#3a2415'); el(k, -10, 3.5, 3.5, '#111'); g.strokeStyle = '#1d1410'; g.lineWidth = 6; g.beginPath(); g.moveTo(k - 18, -30); g.quadraticCurveTo(k, -40, k + 18, -30); g.stroke(); }
+        g.fillStyle = 'rgba(90,40,25,.28)'; g.beginPath(); g.moveTo(-6, -8); g.lineTo(-13, 30); g.quadraticCurveTo(0, 42, 13, 30); g.lineTo(6, -8); g.fill(); el(-7, 31, 4, 2.5, '#4a2018'); el(7, 31, 4, 2.5, '#4a2018');
+        g.fillStyle = '#a5504a'; g.beginPath(); g.moveTo(-27, 56); g.quadraticCurveTo(0, 46, 27, 56); g.quadraticCurveTo(0, 72, -27, 56); g.fill(); g.restore(); } return c.toDataURL('image/jpeg', .7); }"""
+    shots62 = os.environ.get('SHOTS62')
+    def shot62(p, n):
+        if shots62: p.wait_for_timeout(300); p.screenshot(path=os.path.join(shots62, n + '.png'), full_page=True)
+    def in62(p, h): p.goto(BASE + '/waad-app.html'); p.wait_for_selector('#nav', state='attached', timeout=25000); go(p, h)
+    def page62(mail, mobile=False):
+        p = new_page(b, mobile=mobile); signup(p, mail)
+        for _ in range(60):
+            if p.evaluate("!!(S.session && S.session.access_token)"): break
+            p.wait_for_timeout(250)
+        return p
+    def cam62(p, at, bg=None): p.evaluate("([d, o]) => { window.__ph = o.at ? (0, eval)('(' + d + ')')(o) : null; attSelfie = async () => window.__ph; }", [F62D, {'at': at, 'bg': bg}])
+    def wide62(p): return p.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    ONE62 = [[.5, .45, 1.2]]
+    fo62 = page62('face.owner@test.sa'); c62 = fo62.evaluate("db.rpc('create_company', { p_name: 'منشأة البصمة' })"); fe62 = page62('face.emp@test.sa', True); fr62 = page62('face.rev@test.sa')
+    sqlx(f"update company_subscriptions set status='active', modules=array['hr','finance','sales','purch','stock','proj'] where company_id='{c62}'"); sqlx(f"update companies set att_enabled=true, att_start=riyadh_today() where id='{c62}'")
+    for no, nm, ml in (('1', 'نورة التجريبية', 'face.emp@test.sa'), ('2', 'مراجعة الصور', 'face.rev@test.sa')):
+        sqlx(f"insert into employees(company_id, emp_no, full_name, gender, hire_date, basic, att_selfie) values ('{c62}', '{no}', '{nm}', 'f', '2024-01-01', 5000, {'true' if no == '1' else 'false'})")
+        sqlx(f"insert into members(company_id, user_id, role, employee_id) select '{c62}', u.id, 'employee', e.id from auth.users u, employees e where u.email='{ml}' and e.company_id='{c62}' and e.emp_no='{no}'")
+    e62 = sql(f"select id from employees where company_id='{c62}' and emp_no='1'"); req62 = []; fe62.on('request', lambda r: req62.append(r.url))
+    # nothing until the company turns it on
+    in62(fe62, '#/myface'); fe62.wait_for_selector('#fask'); ok('غير مفعّلة لك' in fe62.inner_text('#page') and fe62.locator('#fyes').count() == 0, 'face (0362): off by default, the employee is offered nothing')
+    fe62.click('#fask'); fe62.wait_for_selector('#fask[data-on=""]'); ok(sql(f"select count(*) from att_photo_asks where employee_id='{e62}'") == '1', 'face (0362): an employee asks for a punch without a photo, no reason asked'); shot62(fe62, 'ask_390')
+    in62(fo62, '#/facecfg'); fo62.wait_for_selector('#ff'); fo62.select_option('#ff select[name=en]', 'true'); fo62.click('#fsv'); fo62.wait_for_selector('#fer .err'); ok('اقرأ التنبيه' in fo62.inner_text('#fer'), 'face (0362): the notice comes before the switch')
+    fo62.check('#ff input[name=notice]'); fo62.click('#fsv'); fo62.wait_for_function("document.querySelector('#page .head')?.innerText.includes('مفعّلة لمن وافق')"); ok(sql(f"select enabled from face_settings where company_id='{c62}'").lower() in ('true', 't'), 'face (0362): the owner turns it on')
+    t62 = fo62.inner_text('#fpl'); ok(t62.count('لا يستخدم مطابقة الوجه') == 2 and 'رفض' not in fo62.inner_text('#page'), 'face (0362): everyone reads the same neutral state')
+    fo62.click('[data-pl]'); fo62.wait_for_function("!document.querySelector('[data-pl]')"); ok(sql(f"select att_selfie::text || (select count(*) from att_photo_asks) from employees where id='{e62}'") == 'false0', 'face (0362): HR lifts the photo for one person')
+    fo62.click('#frv'); fo62.select_option('#dlg select[name=u]', label='مراجعة الصور'); fo62.select_option('#dlg select[name=c]', 'f'); modal_ok(fo62); fo62.wait_for_selector('[data-rx]'); shot62(fo62, 'cfg_1280')
+    # consent, a bad photo, a good one
+    in62(fe62, '#/myface'); fe62.wait_for_selector('#fyes'); ok(fe62.is_disabled('#fyes') and 'مراجعة الصور' in fe62.inner_text('#page') and 'اختيارية' in fe62.inner_text('#page'), 'face (0362): the notice names who sees the photo; no consent without the tick'); shot62(fe62, 'consent_390')
+    ok(not [u for u in req62 if '/face/1' in u], 'face (0362): the engine is not downloaded before consent')
+    fe62.check('#fok'); fe62.click('#fyes'); fe62.wait_for_selector('#fcap'); cam62(fe62, []); fe62.click('#fcap'); fe62.wait_for_function("document.querySelector('#fst')?.innerText.includes('لم يظهر وجه')", timeout=60000)
+    cam62(fe62, [[.28, .45, .75], [.72, .45, .75]]); fe62.click('#fcap'); fe62.wait_for_function("document.querySelector('#fst')?.innerText.includes('أكثر من وجه')", timeout=60000); ok(True, 'face (0362): a photo without a face, or with two, is not accepted for enrolment')
+    cam62(fe62, ONE62); fe62.click('#fcap'); fe62.wait_for_function("document.querySelector('#page')?.innerText.includes('بانتظار تأكيد المراجع')", timeout=60000)
+    ok(sql(f"select status || cardinality(tpl) from face_templates where employee_id='{e62}'") == 'wait128' and fe62.evaluate("db.rpc('face_template_mine', { p_company: S.cid })") is None, 'face (0362): the template waits for a person to confirm it'); shot62(fe62, 'wait_390')
+    # the owner is not the named reviewer; the reviewer is not HR
+    in62(fo62, '#/attfaces'); fo62.wait_for_selector('#aft'); ok(fo62.locator('#afp').count() == 0, 'face (0362): the owner does not see photos that a named reviewer covers')
+    in62(fr62, '#/attfaces'); fr62.wait_for_selector('#afp tr[data-row]'); fr62.click('#afp tr[data-row]'); fr62.wait_for_selector('#dlg img'); shot62(fr62, 'confirm_1280'); fr62.click('#mok'); fr62.wait_for_selector('#merr .err'); fr62.check('#dlg input[name=ok]'); modal_ok(fr62)
+    ok(sql(f"select t.status || (t.photo is null) || (select count(*) from att_face_refs r where r.employee_id = t.employee_id) || (select count(*) from access_log l where l.employee_id = t.employee_id and l.ref = 'face:enrol') from face_templates t where employee_id='{e62}'") == 'oktrue11', 'face (0362): the named reviewer confirms it, and the look is in the access log')
+    # the punches: match, then two faces; never stopped
+    fe62.context.grant_permissions(['geolocation']); fe62.context.set_geolocation({'latitude': 24.7136, 'longitude': 46.6753, 'accuracy': 15})
+    in62(fe62, '#/attendance'); fe62.wait_for_selector('#facelnk'); cam62(fe62, [[.53, .47, 1.1]], '#e6dfd0'); fe62.click('#clk')
+    def res62(side, want):
+        for _ in range(240):
+            r = sql(f"select result from att_face_auto where employee_id='{e62}' and side='{side}'")
+            if r == want: return True
+            fe62.wait_for_timeout(250)
+        return False
+    ok(res62('in', 'match') and sql(f"select (in_photo is null)::text from attendance where employee_id='{e62}'") == 'true', 'face (0362): the same face matches on the phone, and the photo is not sent')
+    sqlx(f"update attendance set check_in = check_in - interval '2 hours' where employee_id='{e62}'"); in62(fe62, '#/attendance'); fe62.wait_for_selector('#facelnk'); cam62(fe62, [[.28, .45, .75], [.72, .45, .75]]); fe62.click('#clk')
+    ok(res62('out', 'unclear') and sql(f"select (check_out is not null)::text from attendance where employee_id='{e62}'") == 'true', 'face (0362): an unclear result still records the punch')
+    in62(fr62, '#/attfaces'); fr62.wait_for_selector('#aft tr[data-row]'); t62 = fr62.inner_text('#aft'); ok(fr62.locator('#aft tr[data-row]').count() == 1 and 'غير واضح' in t62 and 'أكثر من وجه' in t62 and 'قرينة وليست دليلا' in fr62.inner_text('#page'), 'face (0362): only the unclear punch waits for a person, with the caution'); shot62(fr62, 'queue_1280')
+    fr62.click('#aft tr[data-row]'); fr62.wait_for_selector('#dlg select[name=v]'); fr62.select_option('#dlg select[name=v]', 'match'); modal_ok(fr62); fr62.wait_for_function("!document.querySelector('#aft tr[data-row]')")
+    # no camera, and an engine that does not load
+    for d62, bad62, why62 in ((1, 'cam', 'no_photo'), (2, 'net', 'model')):
+        sqlx(f"update attendance set day = day - {d62}, check_in = check_in - interval '{d62} day', check_out = check_out - interval '{d62} day' where employee_id='{e62}' and day = riyadh_today()"); in62(fe62, '#/attendance'); fe62.wait_for_selector('#facelnk')
+        if bad62 == 'net': fe62.context.route('**/face/1.7.15/**', lambda r: r.abort())
+        cam62(fe62, None if bad62 == 'cam' else ONE62); fe62.click('#clk'); w62 = ''
+        for _ in range(80):
+            w62 = sql(f"select u.result || u.why from att_face_auto u join attendance a on a.id = u.att_id where u.employee_id='{e62}' and a.day = riyadh_today() and u.side='in'")
+            if w62 == 'unchecked' + why62: break
+            fe62.wait_for_timeout(250)
+        ok(w62 == 'unchecked' + why62, 'face (0362): %s: the punch goes through as «not checked» %s' % (bad62, w62)); sqlx(f"update attendance set check_out = check_in + interval '61 seconds' where employee_id='{e62}' and day = riyadh_today()")
+    fe62.context.unroute('**/face/1.7.15/**'); fe62.errors[:] = [x for x in fe62.errors if 'ERR_FAILED' not in x]
+    # his own page, the withdrawal, phones of 360
+    in62(fe62, '#/myface'); fe62.wait_for_selector('#fno'); ok(fe62.locator('#page tbody tr').count() >= 3, 'face (0362): he sees his own results'); shot62(fe62, 'mine_390'); fe62.set_viewport_size({'width': 360, 'height': 780}); w1 = wide62(fe62)
+    fe62.click('#fno'); fe62.wait_for_selector('#dlg[open]'); fe62.click('#dlg #mok, #dlg .btn.pri, #dlg .btn.danger'); fe62.wait_for_selector('#fok'); ok(w1 and wide62(fe62) and sql(f"select (select count(*) from face_templates) + (select count(*) from att_face_refs where employee_id='{e62}')") == '0', 'face (0362): withdrawing deletes the template and the reference at once')
+    fo62.set_viewport_size({'width': 360, 'height': 780}); in62(fo62, '#/facecfg'); fo62.wait_for_selector('#ff'); w2 = wide62(fo62); shot62(fo62, 'cfg_360'); go(fo62, '#/attfaces?all=1'); fo62.wait_for_selector('#aft'); w3 = wide62(fo62); fr62.set_viewport_size({'width': 360, 'height': 780}); in62(fr62, '#/attfaces?all=1'); fr62.wait_for_selector('#aft tr[data-row]'); shot62(fr62, 'queue_360')
+    ok(w2 and w3 and wide62(fr62), 'face (0362): the screens fit a 360 px phone'); ok(not [u for u in req62 if not u.startswith((BASE, 'data:', 'blob:', 'https://fonts.'))], 'face (0362): no other host is contacted')
+    ok(not (fo62.errors + fe62.errors + fr62.errors), 'face (0362): no page errors ' + '; '.join(fo62.errors + fe62.errors + fr62.errors)[:500]); [x.context.close() for x in (fo62, fe62, fr62)]
+    # ---------- 0362 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

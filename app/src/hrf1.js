@@ -7,8 +7,8 @@
 function hrf1Nav(it, who) {
   const push = (...xs) => xs.forEach(x => { if (!it.some(y => y.h === x.h)) it.push(x); });
   const p = k => !!(S.perms && S.perms.has(k));
-  if (who === 'del') { if (p('hr_pay_prep')) push({ h: '#/paygroups', t: 'مجموعات الرواتب' }); if (p('hr_att')) push({ h: '#/attfaces', t: 'مراجعة صور البصمة' }); return; }
-  if (isHR()) push({ h: '#/paygroups', t: 'مجموعات الرواتب' }, { h: '#/attfaces', t: 'مراجعة صور البصمة' });
+  if (who === 'del') { if (p('hr_pay_prep')) push({ h: '#/paygroups', t: 'مجموعات الرواتب' }); if (p('hr_att')) push({ h: '#/attfaces', t: 'مراجعة صور البصمة' }, { h: '#/facecfg', t: 'مطابقة الوجه' }); return; }
+  if (isHR()) push({ h: '#/paygroups', t: 'مجموعات الرواتب' }, { h: '#/attfaces', t: 'مراجعة صور البصمة' }, { h: '#/facecfg', t: 'مطابقة الوجه' });
 }
 
 // the bell (core.js loadNotifs): a manager's team members (his whole tree) not punched in 30 minutes after their shift began

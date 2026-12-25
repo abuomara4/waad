@@ -128,6 +128,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/expedite` | purchx.js |
 | `#/expensepolicy` | engage.js |
 | `#/expiry` | inventory.js |
+| `#/facecfg` | face62.js |
 | `#/facilities` | finance3.js |
 | `#/family` | hrx.js |
 | `#/fcacc` | supplynv.js |
@@ -244,6 +245,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/mycourses` | hr3.js |
 | `#/mydash` | extras5.js |
 | `#/mydeliveries` | finsales.js |
+| `#/myface` | face62.js |
 | `#/myfloor` | mfgnv.js |
 | `#/mygov` | hrnew_b.js |
 | `#/mygrc` | grc.js |
@@ -504,6 +506,9 @@ Screen routes → file. Search a name here, then open only that file.
 - **extras8.js**: auditorAccessCard, auditorPortal, exportRequestsCard, lastMonthEnd, orderOverAvailable, pctTxt, referenceCard, stockReservedMap
 - **f6.js**: anHrRef, fxStaleCard, hrRef, hrRefNote, rdAssessCard, zatcaPdfA3
 - **f6pure.js**: F6P
+- **face62.js**: f62Li
+- **face62pure.js**: FACE62
+- **face62w.js**: faceBase, faceEngine, faceMine, faceNotifs, facePrefetch, facePrep, facePunch, faceRead, faceUse
 - **field56.js**: f56Add, f56Caps, f56Close, f56Deny, f56Draw, f56Drop, f56Geo, f56Job, f56Km, f56Kpi, f56Lines, f56Load, f56Map, f56Mine, f56Num, f56Order, f56Pad, f56Photo, f56Plans, f56Res, f56ResBtns, f56Send, f56Set, f56Sheet, f56Skills, f56State, f56Sum, f56T, f56TW, f56Tabs, f56Trip, f56TripForm, f56Visits, f56Warn, f56WarnBox, offUuid
 - **field56pure.js**: F56
 - **finance.js**: C, accounts, addrFields, addrLine, cashAccounts, debitNoteForm, depNote, docDraft, docDraftKey, docForm, docList, docView, finFiles, ibanBank, paidMap, partyClean, partyImport, paymentForm, relPartyBadge, relPartyTag, stockMap, zatcaBadge, zatcaBox
