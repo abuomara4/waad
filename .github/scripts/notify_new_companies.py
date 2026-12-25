@@ -1412,6 +1412,8 @@ def reports():
             "array[%s]::text[]" % ','.join(sqlq(x) for x in secs) if secs else 'null', "'%s'" % r['branch_id'] if r.get('branch_id') else 'null', "'%s'" % r['dept_id'] if r.get('dept_id') else 'null')
         # 0333: the copy is made with the report itself (report_copy_make calls report_for); without it the report is still sent
         c = copy_make(r, 'request' if r['request_id'] else 'member' if rid else 'owner', r['request_id'] or rid, secs)
+        # 0358: what the owner hid from this person is taken out in the kept copy only: without the copy nothing is sent, the row stays failed and is tried again
+        if not c and (rid or r['request_id']) and psql("select exists(select 1 from public.field_privacy where company_id = '%s')" % r['company_id']).strip().startswith('t'): mark(False); bad += 1; continue
         raw = c['data'] if c else json.loads(psql("select " + q))
         if r['kind'] == 'day':
             d = zdg(raw)
