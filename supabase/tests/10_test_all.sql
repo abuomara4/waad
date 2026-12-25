@@ -22769,6 +22769,133 @@ delete from public.push_subscriptions where endpoint = 'https://push.test/357';
 select t.ok(not has_function_privilege('authenticated', 'public.scale_doc(uuid, jsonb)', 'execute') and not has_function_privilege('authenticated', 'public.sanc_screen(uuid, uuid)', 'execute') and not has_function_privilege('authenticated', 'public.sanction_jobs_run(integer)', 'execute')
   and not has_function_privilege('anon', 'public.sanction_view(uuid)', 'execute') and not has_function_privilege('anon', 'public.oee_report(uuid, date, date, uuid)', 'execute'), 'free operations (0357): helpers are closed, nothing for the public');
 
+-- >>> 0359 sign-in protection and the board's plan
+reset role; select set_config('request.jwt.claim.sub', '', false); select set_config('request.jwt.claims', '', false); select set_config('request.headers', '', false);
+\set o59 '00000000-0000-0000-0000-000000035901'
+\set h59 '00000000-0000-0000-0000-000000035902'
+\set e59 '00000000-0000-0000-0000-000000035903'
+\set x59 '00000000-0000-0000-0000-000000035904'
+\set b59 '00000000-0000-0000-0000-000000035905'
+insert into auth.users(id, email) values (:'o59', 'o359@test'), (:'h59', 'h359@test'), (:'e59', 'e359@test'), (:'x59', 'x359@test'), (:'b59', 'b359@test');
+select set_config('request.jwt.claim.sub', :'o59', false); set role authenticated;
+select public.create_company('منشأة الحماية') as c59 \gset
+select set_config('request.jwt.claim.sub', :'x59', false);
+select public.create_company('منشأة أخرى 359') as cx59 \gset
+reset role;
+select t.ok((select lock_after = 10 and lock_minutes = 30 from public.companies where id = :'c59'), 'lock (0359): on for a new company, 10 attempts and 30 minutes');
+update public.companies set purchase_requesters = 'all', att_enabled = true where id = :'c59';
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic) values (:'c59', '1', 'موظف الحماية', true, 'm', 'بائع', '2024-01-01', 4000) returning id as emp59 \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c59', :'e59', 'employee', :'emp59');
+insert into public.members(company_id, user_id, role) values (:'c59', :'h59', 'hr'), (:'c59', :'b59', 'finance');
+update public.employees set att_any_place = true where id = :'emp59';
+select t.ok(public.ip_net('203.0.113.7') = '203.0.113.7' and public.ip_net('2001:db8:1:2:aaaa::1') = public.ip_net('2001:db8:1:2:bbbb::9') and public.ip_net('2001:db8:1:3::1') <> public.ip_net('2001:db8:1:2::1')
+  and public.ip_net(null) is null and public.ip_net('x') = 'x', 'lock (0359): one network = an IPv4 address or an IPv6 /64');
+-- a stranger who only knows the e-mail reports false failures, for as long as he likes, from his own address
+select set_config('request.headers', '{"cf-connecting-ip":"198.51.100.66"}', false); set role anon;
+select public.login_fail_note('h359@test') from generate_series(1, 60);
+select public.login_fail_note('o359@test') from generate_series(1, 25);
+select public.login_fail_note('e359@test') from generate_series(1, 25);
+reset role;
+select t.ok((select count(*) = 20 from public.login_events where user_id = :'h59' and not ok), 'lock (0359): at most 20 failures an hour kept for one person from one network');
+select set_config('request.jwt.claim.sub', :'h59', false); select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.10"}', false); set role authenticated;
+select t.ok(public.aal_ok() and not (public.lock_state()->>'locked')::boolean and public.has_role(:'c59', array['hr']) and (select count(*) = 1 from public.employees where company_id = :'c59'), 'lock (0359): the manager signing in from his own network is not kept out by a stranger');
+-- the guesser himself, once he finds the password, sees nothing
+select set_config('request.headers', '{"cf-connecting-ip":"198.51.100.66"}', false);
+select t.ok(not public.aal_ok() and (public.lock_state()->>'locked')::boolean and (public.lock_state()->>'minutes')::int between 29 and 30 and (select count(*) = 0 from public.employees where company_id = :'c59')
+  and (public.mfa_state()->'lock'->>'locked')::boolean, 'lock (0359): from the network of the failures the account is locked, and the app is told the minutes left');
+-- a session that was open before the failures goes on (a colleague behind the same office address)
+reset role;
+insert into auth.sessions(id, user_id, created_at) values ('00000000-0000-0000-0000-0000003590a1', :'h59', now() - interval '1 hour'), ('00000000-0000-0000-0000-0000003590a2', :'h59', now()), ('00000000-0000-0000-0000-0000003590a3', :'e59', now());
+select set_config('request.jwt.claims', '{"aal":"aal1","session_id":"00000000-0000-0000-0000-0000003590a1","amr":[{"method":"password","timestamp":1}]}', false); set role authenticated;
+select t.ok(public.aal_ok() and public.mfa_state()->'lock' is null, 'lock (0359): whoever was signed in before the failures works on');
+select set_config('request.jwt.claims', '{"aal":"aal1","session_id":"00000000-0000-0000-0000-0000003590a2","amr":[{"method":"password","timestamp":1}]}', false);
+select t.ok(not public.aal_ok(), 'lock (0359): a sign-in after them, by password alone, is locked');
+select set_config('request.jwt.claims', '{"aal":"aal1","session_id":"00000000-0000-0000-0000-0000003590a1x","amr":[{"method":"password","timestamp":1}]}', false);
+select t.ok(not public.aal_ok(), 'lock (0359): an unknown session counts as new');
+select set_config('request.jwt.claims', '{"aal":"aal1","session_id":"00000000-0000-0000-0000-0000003590a2","amr":[{"method":"otp","timestamp":1}]}', false);
+select t.ok(public.aal_ok(), 'lock (0359): the link sent to his own e-mail opens the account');
+select set_config('request.jwt.claims', '{"aal":"aal2","session_id":"00000000-0000-0000-0000-0000003590a2","amr":[{"method":"password","timestamp":1},{"method":"totp","timestamp":2}]}', false);
+select t.ok(public.aal_ok(), 'lock (0359): two-step verification is never locked');
+select set_config('request.jwt.claims', '', false);
+-- the owner and the plain employee: never locked, even from the network of the failures; everyday requests go through
+select set_config('request.jwt.claim.sub', :'o59', false);
+select t.ok(public.aal_ok() and public.has_role(:'c59', array['owner']), 'lock (0359): the owner is never locked');
+select t.ok((select count(*) = 1 from jsonb_array_elements(public.company_locks(:'c59')) x where x->>'user_id' = :'h59'), 'lock (0359): the owner sees who is locked');
+select set_config('request.jwt.claim.sub', :'e59', false);
+select public.submit_request(:'c59', 'leave', 'annual', public.riyadh_today() + 20, public.riyadh_today() + 21, null, '{}', 'إجازة');
+select public.submit_request(:'c59', 'purchase', null, null, null, null, '{"lines":[{"desc":"كرسي","qty":1,"price":100}]}', 'للمكتب');
+select public.clock(:'c59') is not null as clk59 \gset
+select t.ok(public.aal_ok() and (select count(*) = 2 from public.requests where employee_id = :'emp59') and (select count(*) = 1 from public.attendance where employee_id = :'emp59'),
+  'lock (0359): after 25 failures on his account an employee still asks for leave, asks to buy and clocks in');
+select t.err($$select public.lock_policy_set('$$ || :'c59' || $$', null, 30)$$, '42501|للمالك', 'lock (0359): an employee does not switch it off');
+select t.err($$select public.company_locks('$$ || :'c59' || $$')$$, '42501|للمالك', 'lock (0359): nor sees who is locked');
+select set_config('request.jwt.claim.sub', :'x59', false);
+select t.err($$select public.lock_policy_set('$$ || :'c59' || $$', null, 30)$$, '42501|للمالك', 'lock (0359): nor does another company');
+select t.err($$select public.acct_unlock('$$ || :'c59' || $$', '$$ || :'h59' || $$')$$, '42501|للمالك', 'lock (0359): nor unlocks');
+-- unlocked by the owner; the same failures no longer count
+select set_config('request.jwt.claim.sub', :'o59', false);
+select public.acct_unlock(:'c59', :'h59');
+select set_config('request.jwt.claim.sub', :'h59', false);
+select t.ok(public.aal_ok(), 'lock (0359): the owner''s unlock works at once');
+-- the lock ends by itself, and nine failures are not ten
+reset role; delete from public.acct_unlocks where user_id = :'h59'; delete from public.login_events where user_id = :'h59';
+insert into public.login_events(user_id, ok, method, ip, at) select :'h59', false, 'password', '198.51.100.66', now() - interval '31 minutes' from generate_series(1, 10);
+set role authenticated; select t.ok(public.aal_ok(), 'lock (0359): over after 30 minutes');
+reset role; update public.login_events set at = now() - interval '29 minutes' where user_id = :'h59';
+set role authenticated; select t.ok(not public.aal_ok(), 'lock (0359): still on at 29 minutes');
+reset role; delete from public.login_events where id = (select max(id) from public.login_events where user_id = :'h59');
+set role authenticated; select t.ok(public.aal_ok(), 'lock (0359): nine failures lock nobody');
+-- switched off by the company, it stays off, even if the migration's step runs again
+reset role; insert into public.login_events(user_id, ok, method, ip) select :'h59', false, 'password', '198.51.100.66' from generate_series(1, 5);
+select set_config('request.jwt.claim.sub', :'o59', false); set role authenticated; select public.lock_policy_set(:'c59', null, 30);
+select set_config('request.jwt.claim.sub', :'h59', false); select t.ok(public.aal_ok(), 'lock (0359): switched off by the owner');
+reset role;
+select t.ok((select lock_after is null from public.companies where id = :'c59') and exists(select 1 from pg_attrdef d join pg_attribute a on a.attrelid = d.adrelid and a.attnum = d.adnum where d.adrelid = 'public.companies'::regclass and a.attname = 'lock_after'),
+  'lock (0359): it stays off (the default exists, so the one-time step never repeats)');
+select t.ok(not has_function_privilege('authenticated', 'public.lock_from(uuid, uuid, text, timestamptz)', 'execute') and not has_function_privilege('authenticated', 'public.lock_mine()', 'execute') and not has_function_privilege('anon', 'public.lock_state()', 'execute')
+  and has_function_privilege('anon', 'public.login_fail_note(text)', 'execute') and to_regprocedure('public.lock_until(uuid, uuid)') is null, 'lock (0359): the inner steps are closed');
+select set_config('request.headers', '', false);
+
+-- the board: «ريادة» opens it, «نمو» does not; the matrix, the strategic plan and board pay need «مؤسسات»
+create or replace function pg_temp.plan59(c uuid, p text) returns void language sql as $$
+  update public.company_subscriptions set status = 'active', plan_id = (select id from public.platform_plans where tier = p and not legacy limit 1), sub_ends = current_date + 200 where company_id = c $$;
+select pg_temp.plan59(:'c59', 'numow');
+select set_config('request.jwt.claim.sub', :'o59', false); set role authenticated;
+select t.err($$insert into public.gov_bodies(company_id, name, kind) values ('$$ || :'c59' || $$', 'مجلس', 'board')$$, 'ريادة|row-level|policy', 'board plan (0359): «نمو» opens no board');
+select t.err($$select public.gov_alerts('$$ || :'c59' || $$')$$, '42501|غير مصرح', 'board plan (0359): nor its page');
+select t.ok(:'c59' in (select public.gov_cos()) and :'c59' not in (select public.board_cos()), 'board plan (0359): who approves the audit plan and the risk appetite does not depend on the plan');
+reset role; select pg_temp.plan59(:'c59', 'riyada'); set role authenticated;
+insert into public.gov_bodies(company_id, name, kind) values (:'c59', 'مجلس الإدارة', 'board') returning id as gb59 \gset
+insert into public.gov_members(company_id, body_id, name, role, user_id) values (:'c59', :'gb59', 'عضو المجلس', 'chair', :'b59') returning id as gm59 \gset
+insert into public.gov_meetings(company_id, body_id, at) values (:'c59', :'gb59', now() + interval '3 days') returning id as gt59 \gset
+insert into public.gov_resolutions(company_id, meeting_id, text) values (:'c59', :'gt59', 'اعتماد الميزانية') returning id as gr59 \gset
+select public.gov_vote_open(:'gr59', now() + interval '1 day');
+select t.ok((public.gov_alerts(:'c59')->>'votes_open')::int = 1 and jsonb_array_length(public.gov_annual_report(:'c59', extract(year from now())::int)->'bodies') = 1, 'board plan (0359): «ريادة» opens boards, members, meetings, resolutions, votes and the annual report');
+select t.err($$insert into public.doa_rules(company_id, area, action, approver) values ('$$ || :'c59' || $$', 'مالية', 'شراء', 'المالك')$$, 'مؤسسات|row-level|policy', 'board plan (0359): the authority matrix needs «مؤسسات»');
+select t.err($$select public.doa_apply('$$ || :'c59' || $$')$$, 'مؤسسات', 'board plan (0359): nor is it applied to the approval routes');
+select t.err($$insert into public.strat_plans(company_id, title, period_from, period_to) values ('$$ || :'c59' || $$', 'خطة', '2027-01-01', '2029-12-31')$$, 'مؤسسات|row-level|policy', 'board plan (0359): so does the strategic plan');
+select t.err($$select public.gov_remun_list('$$ || :'c59' || $$')$$, '42501|غير مصرح', 'board plan (0359): and board pay, for the secretariat');
+select set_config('request.jwt.claim.sub', :'b59', false);
+select t.err($$select public.gov_remun_list('$$ || :'c59' || $$')$$, '42501|غير مصرح', 'board plan (0359): and for finance');
+select public.gov_vote_cast(:'gr59', 'for');
+select t.ok((select count(*) = 1 from public.gov_meetings) and (select count(*) = 1 from public.gov_votes), 'board plan (0359): the member opens his portal and votes');
+select set_config('request.jwt.claim.sub', :'e59', false);
+select t.ok((select count(*) = 0 from public.gov_meetings where company_id = :'c59') and (select count(*) = 0 from public.gov_bodies where company_id = :'c59'), 'board plan (0359): a plain employee sees nothing of it');
+select t.err($$select public.gov_alerts('$$ || :'c59' || $$')$$, '42501|غير مصرح', 'board plan (0359): nor its page');
+select set_config('request.jwt.claim.sub', :'x59', false);
+select t.err($$select public.gov_annual_report('$$ || :'c59' || $$', 2026)$$, '42501|غير مصرح', 'board plan (0359): nor another company');
+select t.err($$insert into public.gov_bodies(company_id, name, kind) values ('$$ || :'c59' || $$', 'دخيل', 'board')$$, 'row-level|policy', 'board plan (0359): nor writes there');
+reset role; select pg_temp.plan59(:'c59', 'enterprise'); select set_config('request.jwt.claim.sub', :'o59', false); set role authenticated;
+insert into public.doa_rules(company_id, area, action, approver) values (:'c59', 'مالية', 'شراء', 'المالك');
+insert into public.strat_plans(company_id, title, period_from, period_to) values (:'c59', 'خطة', '2027-01-01', '2029-12-31');
+select t.ok((select count(*) = 1 from public.doa_rules where company_id = :'c59') and (select count(*) = 1 from public.strat_plans where company_id = :'c59') and public.gov_remun_list(:'c59') = '[]', 'board plan (0359): «مؤسسات» opens all three');
+-- going down a plan closes the pages and keeps the records
+reset role; select pg_temp.plan59(:'c59', 'numow'); select set_config('request.jwt.claim.sub', :'b59', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.gov_meetings) and (select count(*) = 0 from public.doa_rules where company_id = :'c59'), 'board plan (0359): on a smaller plan the member''s portal and the matrix close');
+reset role; select t.ok((select count(*) = 1 from public.gov_meetings where company_id = :'c59') and (select count(*) = 1 from public.doa_rules where company_id = :'c59'), 'board plan (0359): nothing is deleted');
+select set_config('request.jwt.claim.sub', '', false);
+-- <<< 0359
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

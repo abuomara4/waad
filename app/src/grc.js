@@ -88,12 +88,12 @@ async function grcEvidenceGet(id) {
   } catch (e) { toast(e.message); }
 }
 
-// «زائدة» 2026-12-22: a plan without a board (below the enterprise plan, tierOn('enterprise')) has no audit committee nor board secretariat:
+// «زائدة» 2026-12-22: a plan without a board (below «ريادة» since 0359, tierOn('riyada')) has no audit committee nor board secretariat:
 // the committee's report is «تقرير الإدارة» and approvals are the owner's
 const GRC_AC = { 'اللوحة وتقرير لجنة المراجعة': 'اللوحة وتقرير الإدارة', 'تقارير لجنة المراجعة': 'تقارير الإدارة', 'طباعة تقرير لجنة المراجعة': 'طباعة تقرير الإدارة', 'تقرير لجنة المراجعة': 'تقرير الإدارة',
   'يعتمد الحدود المالك أو مجلس الإدارة عبر أمانة المجلس. الدرجة = الاحتمال × الأثر (1–25)، ويُقارن بها الخطر المتبقي.': 'يعتمد الحدود المالك. الدرجة = الاحتمال × الأثر (1–25)، ويُقارن بها الخطر المتبقي.',
   'يعتمد الخطة المالك أو لجنة المراجعة عبر أمانة المجلس، لا فريق التدقيق نفسه. تغيير الخطة بعد اعتمادها يُسجّل في سجل التغييرات.': 'يعتمد الخطة المالك، لا فريق التدقيق نفسه. تغيير الخطة بعد اعتمادها يُسجّل في سجل التغييرات.' };
-const grcAC = t => tierOn('enterprise') ? t : GRC_AC[t] || t;
+const grcAC = t => tierOn('riyada') ? t : GRC_AC[t] || t;
 // 0338 (f2): one page each for «المخاطر والالتزام» (#/grc) and «التدقيق الداخلي» (#/iaudit), the board apart (#/gov); the risk register,
 // its appetite, residual risk and KRIs are one tab («سجل المخاطر وشهيتها»; old links t=reg and #/audit open it)
 const GRC_AUD = new Set(['plan', 'charter', 'eng', 'find', 'lists', 'hours', 'ccm', 'creport']), GRC_BOTH = new Set(['dash', 'team']);
@@ -306,7 +306,7 @@ const GRC_TABS = {
       ['quarter', 'الربع', 'opt', { m: { 1: 'الربع الأول', 2: 'الربع الثاني', 3: 'الربع الثالث', 4: 'الربع الرابع' } }], ['planned_hours', 'الساعات المخططة', 'num', { min: 0 }], ['auditor_name', 'المدقق', 'text', { max: 150 }]], i,
       { add: { plan_id: pl.id }, fix: r => { r.quarter = r.quarter ? +r.quarter : null; } });
     if ($('#gpin', box)) { $('#gpin', box).onclick = () => iForm(null); bindRows($('#gpp', box), items, iForm); }
-    if ($('#gpap', box)) $('#gpap', box).onclick = () => dlg(tr('اعتماد الخطة'), `<div class="fg">${field('الجهة المعتمدة', inp('body', (has('owner') && !listed) || !tierOn('enterprise') ? tr('المالك') : tr('لجنة المراجعة'), 'maxlength="150"'))}${field('قرار اللجنة' + (listed ? ' *' : ''), `<select name="res"><option value="">—</option>${decs.map(r => opt(r.id, r.no + ' · ' + String(r.text).slice(0, 60))).join('')}</select>`)}</div>${listed ? `<p class="small muted">${esc(tr('المنشأة مدرجة: المادة 74 من لائحة حوكمة الشركات تجعل اعتماد الخطة للجنة المراجعة، فاختر قرارها المسجل.'))}</p>` : ''}`,
+    if ($('#gpap', box)) $('#gpap', box).onclick = () => dlg(tr('اعتماد الخطة'), `<div class="fg">${field('الجهة المعتمدة', inp('body', (has('owner') && !listed) || !tierOn('riyada') ? tr('المالك') : tr('لجنة المراجعة'), 'maxlength="150"'))}${field('قرار اللجنة' + (listed ? ' *' : ''), `<select name="res"><option value="">—</option>${decs.map(r => opt(r.id, r.no + ' · ' + String(r.text).slice(0, 60))).join('')}</select>`)}</div>${listed ? `<p class="small muted">${esc(tr('المنشأة مدرجة: المادة 74 من لائحة حوكمة الشركات تجعل اعتماد الخطة للجنة المراجعة، فاختر قرارها المسجل.'))}</p>` : ''}`,
       async f => { await db.rpc('audit_plan_approve', { p_plan: pl.id, p_body: f.body, p_resolution: blank(f.res) }); toast(tr('اعتُمدت الخطة')); }, { ok: tr('اعتماد') });
     $$('[data-gpst]', box).forEach(b => b.onclick = e => { e.stopPropagation(); busy(b, async () => { const i = items.find(x => x.id === b.dataset.gpst);
       try { const [e2] = await db.ins('audit_engagements', { company_id: S.cid, title: i.title, area: (uni.find(u => u.id === i.universe_id) || {}).name || null, auditor: i.auditor_name, plan_item_id: i.id, budget_hours: i.planned_hours });

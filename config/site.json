@@ -15,6 +15,7 @@
   "mail_from_name": "وعد",
   "supabase_url": "https://egfygyfmwqxshvwbevdd.supabase.co",
   "supabase_key": "sb_publishable_D7qaBJ4XKd2omtoK_-SZ6A_-wa0wn-r",
+  "login_captcha_key": "",
   "data_in_ksa": false,
   "ksa_provider_ar": "",
   "ksa_provider_en": "",

@@ -110,6 +110,7 @@ Google Cloud Console ← APIs & Services ← OAuth consent screen (Branding):
 ## 9. Cloudflare Turnstile (أنت فقط)
 
 Cloudflare ← Turnstile ← الأداة «Waad law firms» ← Hostname management ← أضف `DOMAIN`.
+وإن كنت شغّلت التحقق في صفحة الدخول (`docs/ops/login-protection.md`) فأضف `DOMAIN` إلى الأداة «Waad sign-in» **قبل** نقل النطاق، وإلا تعذر الدخول من العنوان الجديد.
 قائمة النطاقات المسموحة في الكود تحدّثت تلقائيا (`supabase/functions/_shared/site_hosts.ts`) وتنشر مع الإصدار، فسر `TURNSTILE_HOSTNAMES` في Supabase لم يعد لازما (لا يضر بقاؤه).
 
 ## 10. Google Search Console (أنت فقط)

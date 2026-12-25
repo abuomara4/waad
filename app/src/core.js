@@ -1,6 +1,6 @@
 'use strict';
 /* ===== config: the publishable key is meant to live in the browser; RLS protects the data ===== */
-const CFG = Object.assign({ url: '__WAAD_SUPABASE_URL__', key: '__WAAD_SUPABASE_KEY__' }, window.WAAD_CONFIG || {});
+const CFG = Object.assign({ url: '__WAAD_SUPABASE_URL__', key: '__WAAD_SUPABASE_KEY__', captcha: '__WAAD_LOGIN_CAPTCHA_KEY__' }, window.WAAD_CONFIG || {});
 const DEMO = CFG.demo || null;   // the public demo (demo.js): recorded sample data, nothing saved
 // in the demo nothing of the visitor's real session or company is read or written (same website, so the same localStorage):
 // only the language and the look are kept, under their own names
@@ -133,6 +133,8 @@ async function refreshSession() {
   if (!refreshing) refreshing = (async () => {
     const r = await fetch(CFG.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: S.session.refresh_token }) });
     const j = await r.json().catch(() => ({}));
+    // 0359: only a refused token ends the session. «Too many requests» (one office address in the morning) or a fault of the service keeps it for the next try
+    if (r.status === 429 || r.status >= 500) throw new ApiError(authMsg(j) || arMsg('HTTP ' + r.status), r.status);
     if (!r.ok) { setSession(null); throw new ApiError(authMsg(j), 401); }
     setSession(j);
   })().finally(() => { refreshing = null; });
@@ -160,6 +162,7 @@ const EN_AR = [
   [/User already registered/i, 'هذا البريد مسجّل مسبقا، سجّل الدخول'],
   [/Password should be at least/i, 'كلمة المرور 8 أحرف على الأقل'],
   [/confirmation (mail|email)|sending.*email/i, 'أطفئ خيار «Confirm email» في إعدادات Supabase ثم أعد المحاولة'],
+  [/captcha/i, 'لم يكتمل التحقق من أنك لست روبوتا. أعد تحميل الصفحة ثم حاول مرة أخرى'],
   [/rate limit|too many/i, 'محاولات كثيرة، انتظر قليلا ثم أعد المحاولة'],
   [/Failed to fetch|NetworkError|Load failed/i, 'تعذّر الاتصال بالخادم، تحقق من الإنترنت'],
   [/HTTP 5\d\d|\b50[234]\b|timeout|timed out|statement_timeout|57014/i, 'نواجه مشكلة مؤقتة ونعمل على حلها، حاول بعد قليل'],   // brand voice (guide p. 29)
@@ -335,12 +338,21 @@ function zatcaKick() {
       body: JSON.stringify({ action: 'process', company: S.cid }) }).catch(() => {}); }, 1500);
 }
 const authApi = {
-  async signIn(email, password) { const r = await fetch(CFG.url + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) }).catch(e => { throw new ApiError(arMsg(e.message), 0); }); const j = await r.json().catch(() => ({})); if (!r.ok) { if (r.status === 400 && typeof db !== 'undefined') db.rpc('login_fail_note', { p_email: email }).catch(() => {}); throw new ApiError(authMsg(j), r.status); } setSession(j); },   // 0332: failed attempts in the company's sign-in log
-  async signUp(email, password) { const r = await fetch(CFG.url + '/auth/v1/signup', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) }).catch(e => { throw new ApiError(arMsg(e.message), 0); }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new ApiError(authMsg(j), r.status); if (j.access_token) { setSession(j); return true; } authPending(); return false; },
-  async recover(email) { authPending(); const r = await fetch(CFG.url + '/auth/v1/recover?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }); if (!r.ok) { const j = await r.json().catch(() => ({})); throw new ApiError(authMsg(j), r.status); } },
+  // 0359: every call the sign-in service may ask a robot check for (sign-in, sign-up, recovery) goes through post(): with a site key configured
+  // it carries a fresh single-use token (captcha.js); without one the request is exactly what it always was
+  async post(path, body) { const t = await capToken(); if (t) body.gotrue_meta_security = { captcha_token: t };
+    const r = await fetch(CFG.url + '/auth/v1/' + path, { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(e => { throw new ApiError(arMsg(e.message), 0); });
+    return [r, await r.json().catch(() => ({}))]; },
+  // the wrong password, and nothing else a 400 may mean (a robot check not passed, an e-mail not confirmed)
+  wrongPw: (r, j) => r.status === 400 && (j.error_code === 'invalid_credentials' || /invalid login credentials/i.test(j.msg || j.error_description || j.message || '')),
+  async signIn(email, password) { const [r, j] = await authApi.post('token?grant_type=password', { email, password });
+    if (!r.ok) { if (authApi.wrongPw(r, j) && typeof db !== 'undefined') db.rpc('login_fail_note', { p_email: email }).catch(() => {}); throw new ApiError(authMsg(j), r.status); } setSession(j); },   // 0332: failed attempts in the company's sign-in log
+  async checkPassword(email, password) { const [r, j] = await authApi.post('token?grant_type=password', { email, password }); if (r.ok) return true; if (authApi.wrongPw(r, j)) return false; throw new ApiError(authMsg(j), r.status); },
+  async signUp(email, password) { const [r, j] = await authApi.post('signup', { email, password }); if (!r.ok) throw new ApiError(authMsg(j), r.status); if (j.access_token) { setSession(j); return true; } authPending(); return false; },
+  async recover(email) { authPending(); const [r, j] = await authApi.post('recover?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email }); if (!r.ok) throw new ApiError(authMsg(j), r.status); },
   async setPassword(password) { await api('/auth/v1/user', { method: 'PUT', body: { password } }); },
   // HR creates a staff account without touching its own session
-  async createStaff(email, password) { const r = await fetch(CFG.url + '/auth/v1/signup', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) }).catch(e => { throw new ApiError(arMsg(e.message), 0); }); const j = await r.json().catch(() => ({})); if (!r.ok && !/already registered|already exists/i.test(j.msg || j.message || '')) throw new ApiError(authMsg(j), r.status); return { confirmed: !!j.access_token, existed: !r.ok, token: j.access_token || null }; },
+  async createStaff(email, password) { const [r, j] = await authApi.post('signup', { email, password }); if (!r.ok && !/already registered|already exists/i.test(j.msg || j.message || '')) throw new ApiError(authMsg(j), r.status); return { confirmed: !!j.access_token, existed: !r.ok, token: j.access_token || null }; },
   async signOut() { try { await api('/auth/v1/logout', { method: 'POST', retry: false }); } catch (e) {} setSession(null); LS.set('waad.cid', null); S.cid = null;
     if (typeof offPackPut === 'function') { offPackPut('visits', null); offPackPut('trips', null); }   // 0356: customers and prices kept for the field
     try { Object.keys(localStorage).filter(k => k.startsWith('waad.docdraft.')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* no storage */ } },   // unposted invoices never stay for the next person
@@ -677,6 +689,7 @@ function authSplash() {
   d.addEventListener('animationend', () => d.remove()); setTimeout(() => d.remove(), 4000);
 }
 function authView(tab = LS.get('waad.authtab') || 'staff', msg = '') {
+  capWarm();   // 0359: nothing without a site key
   setTimeout(appReady, 0);
   if (ADMIN) return adminAuthView(msg);   // the admin site signs in with a username (platform.js)
   if (tab === 'firm' && typeof firmAuthView === 'function') return firmAuthView(msg);   // 0240: a partner law firm signs in with its firm code
@@ -786,7 +799,7 @@ function changePasswordView(forced = true) {
     if (f.p1.length < 8) return showErr('#perr', 'كلمة المرور 8 أحرف على الأقل');
     if (f.p1 !== f.p2) return showErr('#perr', 'كلمتا المرور غير متطابقتين');
     if (!forced) { if (!f.p0) return showErr('#perr', 'أدخل كلمة المرور الحالية');
-      const ok = await fetch(CFG.url + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: S.session.user.email, password: f.p0 }) }).then(r => r.ok).catch(() => false);
+      let ok = false; try { await busy($('#pb'), async () => { ok = await authApi.checkPassword(S.session.user.email, f.p0); }); } catch (er) { return showErr('#perr', er); }
       if (!ok) return showErr('#perr', 'كلمة المرور الحالية غير صحيحة'); }
     // 0303: the company's password policy (length, complexity, no reuse) is checked before the change and the new one remembered after
     try { await busy($('#pb'), async () => { if (!ADMIN && !DEMO) await db.rpc('pw_accept', { p_pw: f.p1 }).catch(er => { if (/42883|not find|does not exist/i.test(er.message + ' ' + (er.code || ''))) return; throw er; });
@@ -1078,6 +1091,7 @@ async function boot() {
     }
     myLangSave();
     if (mfa && mfa.enrolled && mfa.aal !== 'aal2') return mfaChallengeView();
+    if (!ADMIN && mfa && mfa.lock && mfa.lock.locked) return lockedView(mfa.lock);   // 0359
     if (!ADMIN && mfa && mfa.required && !mfa.enrolled) return mfaRequiredView();
     if (LS.get('waad.terms')) { S.termsJust = LS.get('waad.terms'); db.rpc('accept_terms', { p_version: LS.get('waad.terms') }).catch(() => {}); LS.set('waad.terms', null); }
     if (ADMIN) {
@@ -1209,7 +1223,7 @@ function navItems() {
     if (modOn('stock') && !can('stock')) it.push({ h: '#/breakdowns', t: 'بلاغ عطل آلة' }); if (S.count8) it.push({ h: '#/mycount', t: 'جرد مطلوب مني', pill: S.count8 }); if (S.floor8 && !can('stock')) it.push({ h: '#/myfloor', t: 'أرضية المصنع' });   /* 0325 */ if (S.cert8 && !can('purch')) it.push({ h: '#/servcerts', t: 'شهادات إنجاز الخدمات', pill: S.cert8 });   // 0308
     if (tierOn('numow')) it.push({ h: '#/myit', t: 'طلب دعم تقني' }); if (tierOn('riyada')) it.push({ h: '#/mylegal', t: 'طلباتي القانونية' }); if (modOn('proj')) it.push({ h: '#/myideas', t: 'أفكاري ومقترحاتي' });   /* 0334 */ if (tierOn('enterprise')) it.push({ h: '#/doa', t: 'جدول الصلاحيات' });
     if (S.myRes || S.myInit) it.push({ h: '#/myres', t: 'القرارات المكلّف بها', pill: (S.myRes || 0) + (S.myInit || 0) });   // 0327: and my strategic initiatives
-    if (S.boardMember) it.push({ h: '#/board', t: 'بوابة المجلس' });
+    if (S.boardMember && tierOn('riyada')) it.push({ h: '#/board', t: 'بوابة المجلس' });
     if (typeof admNavEmp === 'function') admNavEmp(it);   // 0309: service requests, stationery, security report, circulars
     if (S.grcMine || S.grc8) it.push({ h: '#/mygrc', t: 'مهامي في الحوكمة والالتزام', pill: (S.grcMine || 0) + (S.grc8 || 0) });   // 0335: controls to confirm (grc8.js)   // 0287: findings I own, gifts, disclosures, draft approvals; only with a task (grc.js grcNotifs)
     if (!isHR()) it.push({ h: '#/policies', t: 'السياسات واللوائح' });
@@ -1367,10 +1381,10 @@ function navItems() {
   }
   if (navCan('proj') || S.myPM) { g('المشاريع'); it.push({ h: '#/projects', t: 'المشاريع وجداول الوقت' }); if (navCan('proj')) it.push({ h: '#/pmo', t: 'مكتب إدارة المشاريع' }); fm('proj'); if (!S.myPM || navCan('proj')) it.push({ h: '#/resources', t: 'إشغال الفريق' }, { h: '#/bookings', t: 'حجز الموارد والسعة' }, { h: '#/rd', t: 'البحث والتطوير' }); }
   // 0338 (f2): one group «الحوكمة والمخاطر والتدقيق» with names that do not overlap: the board, risks and compliance, internal audit, quality
-  const gvOn = govR() && tierOn('enterprise'), grcOn = typeof grcAny === 'function' && grcAny(), wbOnly = !!(S.ta && S.ta.direct) && !grcOn,
+  const gvOn = govR() && tierOn('riyada'), grcOn = typeof grcAny === 'function' && grcAny(), wbOnly = !!(S.ta && S.ta.direct) && !grcOn,
     qTeam = !!(S.ta && S.ta.quality), qOn = has('owner', 'admin') || can('stock') || qTeam || !!(S.grc && S.grc.has('audit'));
   if (gvOn || grcOn || wbOnly || qOn || (typeof sancCan === 'function' && sancCan())) g('الحوكمة والمخاطر والتدقيق');
-  if (gvOn) { it.push({ h: '#/gov', t: 'مجلس الإدارة' }, { h: '#/strategy', t: 'الخطة الاستراتيجية' }); if (!has('owner', 'admin')) it.push({ h: '#/bsc', t: 'المراجعة الربعية للأداء' }); }   // 0327, 0335
+  if (gvOn) { it.push({ h: '#/gov', t: 'مجلس الإدارة' }, ...(tierOn('enterprise') ? [{ h: '#/strategy', t: 'الخطة الاستراتيجية' }] : [])); if (!has('owner', 'admin')) it.push({ h: '#/bsc', t: 'المراجعة الربعية للأداء' }); }   // 0327, 0335
   if (grcOn) it.push({ h: '#/grc', t: 'المخاطر والالتزام' }, { h: '#/iaudit', t: 'التدقيق الداخلي' });
   if (typeof sancCan === 'function' && sancCan()) it.push({ h: '#/sanctions', t: 'فحص قوائم العقوبات' });   // 0357
   if (wbOnly) it.push({ h: '#/grc?t=cases', t: 'البلاغات' });   // 0307: the independent member
@@ -1735,10 +1749,10 @@ function listSearch(page) {
 const PREMIUM_ROUTES = ['#/report', '#/swot', '#/limits', '#/predict', '#/branches'];
 // 0242: departments by plan (the trial and first-edition plans open them all); the database enforces the same rule
 const tierOn = k => !S.open || S.open[k] !== false;
-const TIER_ROUTES = { '#/it': 'numow', '#/webmon': 'numow', '#/myit': 'numow', '#/mylegal': 'riyada', '#/gov': 'enterprise', '#/doa': 'enterprise', '#/board': 'enterprise', '#/strategy': 'enterprise', '#/boardpay': 'enterprise' };
+const TIER_ROUTES = { '#/it': 'numow', '#/webmon': 'numow', '#/myit': 'numow', '#/mylegal': 'riyada', '#/gov': 'riyada', '#/doa': 'enterprise', '#/board': 'riyada', '#/strategy': 'enterprise', '#/boardpay': 'enterprise' };
 const TIER_NAME = { numow: 'نمو', riyada: 'ريادة', enterprise: 'مؤسسات' };
 const tierNote = k => `<div class="card" style="border:1px solid #C9B27B"><h2>${esc(tr('هذه الإدارة في باقة') + ' «' + tr(TIER_NAME[k]) + '» ' + tr('وما فوقها'))}</h2>
-  <p class="muted">${esc(tr('تقنية المعلومات من باقة «نمو»، والشؤون القانونية ومسارات الاعتماد المتقدمة من «ريادة»، ومجلس الإدارة ومجموعات الشركات في «مؤسسات». مكاتب المحاماة الشريكة متاحة في كل الباقات.'))}</p>
+  <p class="muted">${esc(tr('تقنية المعلومات من باقة «نمو»، والشؤون القانونية ومسارات الاعتماد المتقدمة ومجلس الإدارة من «ريادة»، وجدول الصلاحيات والخطة الاستراتيجية ومكافآت المجلس ومجموعات الشركات في «مؤسسات». مكاتب المحاماة الشريكة متاحة في كل الباقات.'))}</p>
   ${salesAskBtn(tr('طلب تفعيل') + ': ' + tr('باقة') + ' «' + tr(TIER_NAME[k]) + '»')}</div>`;
 const premiumNote = (what = '') => `<div class="card" style="border:1px solid #C9B27B"><h2>${esc(tr('هذه الميزة في باقة «ريادة»'))}</h2>
   <p class="muted">${esc(tr(what || 'تقارير الإدارة بالإيميل والتقرير التفاعلي والتحليلات التنبؤية والفروع والربط البرمجي متاحة في باقة «ريادة» و«مؤسسات».'))}</p>
@@ -1849,6 +1863,23 @@ async function mfaVerify(factorId, code) {
   const ch = await authFetch('factors/' + factorId + '/challenge', 'POST', {});
   const j = await authFetch('factors/' + factorId + '/verify', 'POST', { challenge_id: ch.id, code });
   setSession(Object.assign({ user: S.session.user }, j));
+}
+/* 0359: a management account locked after repeated wrong passwords from this network. The time left counts down and the page opens by itself */
+function lockedView(lk) {
+  const until = Date.now() + Math.max(1, +lk.minutes || 1) * 60000, staff = /@staff\.waad\.app$/i.test(((S.session || {}).user || {}).email || '');
+  $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card"><h2>${esc(tr('حسابك مقفل مؤقتا'))}</h2>
+    <p>${esc(tr('تكررت محاولات دخول بكلمة مرور خاطئة من الشبكة التي تستخدمها الآن، فأوقفنا الدخول منها لحماية بيانات منشأتك.'))}</p>
+    <p role="status">${esc(tr('الدقائق المتبقية'))}: <b class="num" id="lkleft"></b></p>
+    <h3>${esc(tr('ماذا تفعل؟'))}</h3><ul class="small" style="margin:0;padding-inline-start:18px;line-height:1.9">
+      <li>${esc(tr('انتظر انتهاء المدة، وتفتح الصفحة وحدها.'))}</li>
+      <li>${esc(tr('أو اطلب من مالك المنشأة أو مدير النظام فك القفل من الإعدادات، قسم «الأمان والدخول».'))}</li>
+      ${staff ? '' : `<li>${esc(tr('أو سجّل الخروج واضغط «نسيت كلمة المرور؟»: الرابط الذي يصل إلى بريدك يفتح حسابك مباشرة.'))}</li>`}</ul>
+    <p class="muted small">${esc(tr('إذا لم تكن أنت من أخطأ في كلمة المرور فأخبر مدير النظام، وفعّل التحقق بخطوتين لحسابك: الدخول به لا يُقفل.'))}</p>
+    <button class="btn pri full" id="lktry">${esc(tr('إعادة المحاولة'))}</button></div>
+    <p class="muted small" style="text-align:center"><a href="#" id="lko">${esc(tr('تسجيل الخروج'))}</a></p></div></div>`;
+  const el = $('#lkleft'), tick = () => { if (!el.isConnected) return clearInterval(t); const m = Math.ceil((until - Date.now()) / 60000); if (m <= 0) { clearInterval(t); boot(); } else if (el.textContent !== String(m)) el.textContent = m; }, t = setInterval(tick, 5000); tick();
+  $('#lktry').onclick = ev => busy(ev.target, boot);
+  $('#lko').onclick = async e => { e.preventDefault(); await authApi.signOut(); authView(); };
 }
 function mfaChallengeView() {
   $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card"><h2>التحقق بخطوتين</h2>

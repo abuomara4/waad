@@ -163,6 +163,18 @@ try:
     ok('href="about.html"' in idx and 'تُستضاف بياناتك المالية والتنظيمية محليا داخل المملكة قبل الإطلاق التجاري' in ab and 'مستضافة محليا داخل المملكة وفق' not in ab
        and 'img/founder.webp' in ab and 'محليا' not in read(REPO, 'site/security.html'),
        'today (data_in_ksa off): «من وراء وعد» is published with the photo, its hosting value says «before the commercial launch»; security says nothing local')
+    # ---------- 5. the robot check on the sign-in screens (0359): off = no trace, on = the key, the CSP and the privacy text ----------
+    CFG_NOW = os.path.join(REPO, 'config', 'site.json')   # the dry runs reload siteconf from their copies
+    TS = 'https://challenges.cloudflare.com'
+    csp = lambda t: re.search(r'http-equiv="Content-Security-Policy" content="([^"]*)"', t).group(1)
+    pages = ('app/waad-app.html', 'app/waad-admin.html', 'app/waad-demo.html')
+    ok(siteconf.load(CFG_NOW)['login_captcha_key'] == '' and all(TS not in csp(read(REPO, f)) and "captcha: ''" in read(REPO, f) for f in pages), 'login check off: no site key in the pages and Cloudflare is not in their CSP')
+    ok(all(any('login_captcha_key' in b for b in siteconf.problems(dict(siteconf.read(CFG_NOW), login_captcha_key=k))) for k in ('secret', "0x4AAA'", None, '0x4AAAAAAAsecret key')), 'login check: anything that is not a site key is refused')
+    problems, changed, T = go_live.dry_run(args(login_captcha_key='1x00000000000000000000AA'), datetime.date(2026, 12, 26)); temps.append(T)
+    on = [csp(read(T, f)) for f in pages[:2]]
+    ok(not problems and all(re.search(r"script-src [^;]*%s;" % re.escape(TS), c) and re.search(r"frame-src [^;]*%s;" % re.escape(TS), c) and c.count(TS) == 2 for c in on) and all("captcha: '1x00000000000000000000AA'" in read(T, f) for f in pages[:2])
+       and TS not in csp(read(T, pages[2])), 'login check on: the system and the admin site carry the key and allow Cloudflare for scripts and frames only; the demo never does')
+    shutil.rmtree(T, ignore_errors=True)
 finally:
     for t in temps: shutil.rmtree(t, ignore_errors=True)
 ok(before == tree_hash(), 'the real tree is unchanged after all the dry runs')

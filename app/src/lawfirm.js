@@ -17,6 +17,7 @@ async function firmMakeAccount(prep, pw) {
 
 /* ---------- sign-in with the firm code ---------- */
 function firmAuthView(msg = '') {
+  capWarm();
   const code = LS.get('waad.fcode') || '', name = LS.get('waad.fname') || '';
   if (!code) { LS.set('waad.authtab', null); return authView('staff', msg); }
   if (!name) {   // the code came in a link: resolve the firm's name first

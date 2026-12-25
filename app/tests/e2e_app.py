@@ -4586,6 +4586,82 @@ with sync_playwright() as pw:
         if not g57.evaluate("document.documentElement.scrollWidth <= innerWidth + 2") or g57.locator('#page .err').count(): bad57.append(h57)
     go(g57, '#/oee'); g57.wait_for_selector('#oen'); g57.click('#oen'); g57.wait_for_selector('#oesa'); g57.click('#oesa'); shot57('m_oee_form'); g57.evaluate("document.getElementById('dlg').close()")
     ok(not bad57, 'free operations (0357): the screens fit a 360 px phone %s' % bad57); ok(not g57.errors, 'free operations (0357): no page errors ' + '; '.join(g57.errors)[:600]); g57.context.close()
+    # >>> 0359: sign-in protection (account lock, the robot check ready but off) and the board's plan
+    sh59 = os.environ.get('SHOTS59')
+    def shot59(p, n):
+        if sh59: p.wait_for_timeout(1500); p.screenshot(path=os.path.join(sh59, n + '.png'), full_page=True)
+    def nm59(p): return p.evaluate("[...document.querySelectorAll('.auth input:not([type=hidden]), .auth button, .auth a')].filter(e => e.offsetParent && !(e.getAttribute('aria-label') || e.innerText || (e.labels && e.labels.length) || '').toString().trim()).length") == 0   # A11Y looks inside #page only
+    def cap59(on): urllib.request.urlopen(urllib.request.Request(BASE + '/mock/captcha', data=json.dumps({'on': on}).encode(), headers={'Content-Type': 'application/json'})).read()
+    o59 = new_page(b); ex59 = []; o59.on('request', lambda r: ex59.append(r)); o59.reload(); o59.wait_for_selector('[data-go=up]'); signup(o59, 'own359@waad.test'); o59.wait_for_selector('#cf input[name=owner_phone]', timeout=20000)
+    ok(not [r for r in ex59 if 'cloudflare' in r.url] and not any('gotrue_meta_security' in (r.post_data or '') for r in ex59) and o59.evaluate('!capOn() && !window.turnstile'), 'robot check (0359): off, nothing loads from outside and the sign-up request is as before')
+    c59 = o59.evaluate("db.rpc('create_company', { p_name: 'شركة الحماية 359' })"); o59.reload(); o59.wait_for_selector('#nav')
+    m59 = new_page(b); signup(m59, 'hr359@waad.test'); m59.wait_for_selector('#cf')
+    sqlx("insert into public.members(company_id, user_id, role) select '%s', id, 'hr' from auth.users where email = 'hr359@waad.test'" % c59)
+    m59.reload(); m59.wait_for_selector('#nav')
+    # ten wrong passwords on another device of the same network: the manager at work goes on, a new sign-in there waits
+    n59 = new_page(b); n59.click('[data-go=in]') if n59.locator('[data-go=in]').count() else None; n59.wait_for_selector('#af input[name=email]')
+    n59.evaluate("async () => { for (let i = 0; i < 10; i++) await authApi.signIn('hr359@waad.test', 'wrong-' + i).catch(() => {}); }"); n59.wait_for_timeout(700)
+    ok(sql("select count(*) from public.login_events l join auth.users u on u.id = l.user_id where u.email = 'hr359@waad.test' and not l.ok") == '10', 'lock (0359): the wrong passwords are recorded')
+    n59.fill('#af input[name=email]', 'hr359@waad.test'); n59.fill('#af input[name=password]', PW); n59.click('#ab'); n59.wait_for_selector('#lkleft'); t59 = n59.inner_text('#app')
+    ok('حسابك مقفل مؤقتا' in t59 and n59.inner_text('#lkleft') in ('29', '30') and 'فك القفل من الإعدادات' in t59 and 'نسيت كلمة المرور' in t59, 'lock (0359): the locked manager reads why, the minutes left and what to do'); shot59(n59, 'locked_1280')
+    n59.set_viewport_size({'width': 360, 'height': 780}); ok(n59.evaluate("document.documentElement.scrollWidth <= innerWidth") and nm59(n59), 'lock (0359): the screen fits a 360 px phone and its controls are named'); shot59(n59, 'locked_360')
+    go(o59, '#/settings'); o59.wait_for_selector('[data-stab=sec]'); o59.click('[data-stab=sec]'); o59.wait_for_selector('[data-ulk]')
+    ok(o59.input_value('#lka') == '10' and o59.input_value('#lkm') == '30' and 'أن يمنعه من الدخول' in o59.inner_text('#f3lk'), 'lock (0359): on by default and explained in the settings'); o59.locator('#f3lk').scroll_into_view_if_needed(); shot59(o59, 'lockcard_1280')
+    o59.click('[data-ulk]'); o59.wait_for_function("!document.querySelector('[data-ulk]')"); n59.click('#lktry'); n59.wait_for_selector('#nav', state='attached')
+    ok(True, 'lock (0359): the owner unlocks and the manager goes in')
+    o59.select_option('#lka', ''); o59.click('#lks'); o59.wait_for_timeout(900); ok(sql("select lock_after is null from public.companies where id = '%s'" % c59) == 'true', 'lock (0359): the owner may switch it off')
+    o59.set_viewport_size({'width': 390, 'height': 844}); o59.wait_for_timeout(300); o59.locator('#f3lk').scroll_into_view_if_needed(); shot59(o59, 'lockcard_390'); o59.set_viewport_size({'width': 1280, 'height': 900})
+    # a busy sign-in service (429) never signs anyone out
+    o59.route('**/auth/v1/token?grant_type=refresh_token', lambda r: r.fulfill(status=429, content_type='application/json', body='{"code":429,"error_code":"over_request_rate_limit","msg":"Request rate limit reached"}'))
+    r59 = o59.evaluate("refreshSession().then(() => 'ok', e => e.status + '|' + e.message + '|' + !!S.session)"); o59.unroute('**/auth/v1/token?grant_type=refresh_token')
+    ok(r59 == '429|محاولات كثيرة، انتظر قليلا ثم أعد المحاولة|true', 'sign-in limits (0359): «too many requests» keeps the session ' + r59)
+    # the board's plan
+    def plan59(t): sqlx("update public.company_subscriptions set status = 'active', plan_id = (select id from public.platform_plans where tier = '%s' and not legacy limit 1), sub_ends = current_date + 200 where company_id = '%s'" % (t, c59)); o59.reload(); o59.wait_for_selector('#nav')
+    plan59('numow'); go(o59, '#/gov'); o59.wait_for_function("document.querySelector('#page').innerText.includes('ريادة')"); ok(not inmenu(o59, '#/gov') and 'هذه الإدارة في باقة' in o59.inner_text('#page'), 'board plan (0359): «نمو» shows where the board is'); shot59(o59, 'gov_numow')
+    plan59('riyada'); go(o59, '#/gov?t=bodies'); o59.wait_for_selector('#gbn'); tb59 = o59.inner_text('nav.ctabs')
+    ok(inmenu(o59, '#/gov') and not inmenu(o59, '#/strategy') and 'التصويت' in tb59 and 'المكافآت' not in tb59 and 'جدول الصلاحيات' not in tb59, 'board plan (0359): «ريادة» opens the board without pay, the matrix and the strategic plan')
+    o59.click('#gbn'); o59.wait_for_selector('#dlg[open] input[name=name]'); o59.fill('#dlg input[name=name]', 'مجلس الإدارة'); modal_ok(o59); go(o59, '#/gov'); o59.wait_for_selector('#gmn'); shot59(o59, 'gov_riyada')
+    o59.click('#gmn'); o59.wait_for_selector('#dlg[open] input[name=at]'); o59.fill('#dlg input[name=at]', (datetime.datetime.now() + datetime.timedelta(days=7)).strftime('%Y-%m-%dT10:00')); modal_ok(o59)
+    ok(sql("select count(*) from public.gov_meetings where company_id = '%s'" % c59) == '1', 'board plan (0359): a meeting is made on «ريادة»')
+    go(o59, '#/gov?t=annual'); o59.wait_for_selector('#g27yr h3'); an59 = o59.inner_text('#g27yr'); ok('مكافآت الأعضاء' not in an59 and 'الخطة الاستراتيجية' not in an59 and '4. الإفصاحات' in an59, 'board plan (0359): the annual report leaves out pay and strategy, its numbers in order')
+    for h59 in ('#/doa', '#/strategy', '#/boardpay', '#/gov?t=doa', '#/gov?t=remun'):
+        go(o59, h59); o59.wait_for_timeout(500); ok('«مؤسسات»' in o59.inner_text('#page h2') and 'هذه الإدارة في باقة' in o59.inner_text('#page h2'), 'board plan (0359): %s says «مؤسسات»' % h59)
+    o59.set_viewport_size({'width': 360, 'height': 780}); go(o59, '#/gov'); o59.wait_for_selector('#gmn'); ok(o59.evaluate("document.documentElement.scrollWidth <= innerWidth + 2"), 'board plan (0359): the page fits a phone'); shot59(o59, 'gov_riyada_360'); o59.set_viewport_size({'width': 1280, 'height': 900})
+    plan59('enterprise'); go(o59, '#/gov?t=doa'); o59.wait_for_selector('#doan'); go(o59, '#/strategy'); o59.wait_for_timeout(600); ok(inmenu(o59, '#/strategy') and not o59.locator('#page .err').count(), 'board plan (0359): «مؤسسات» opens the rest')
+    # the robot check switched on, here and in the sign-in service (a stand-in for Cloudflare's script)
+    ts59 = """window.TS59=window.TS59||{n:0,opts:[]};window.turnstile={render:function(el,o){TS59.opts.push(o);TS59.n++;var n=TS59.n,m=window.TS59M||'ok';el.innerHTML='<div class="ts59" style="height:65px;border:1px solid">Cloudflare</div>';
+      setTimeout(function(){if(m==='fail')return o['error-callback']('300010');if(m==='ask'){o['before-interactive-callback']();el.firstChild.onclick=function(){o.callback('tok-'+Math.random())};return}o.callback('tok-'+Math.random())},60);return 'w'+n},remove:function(){}};
+      (function(){var s=[].slice.call(document.scripts).filter(function(x){return /turnstile/.test(x.src)})[0];var cb=/onload=([a-zA-Z_]+)/.exec(s.src);setTimeout(function(){window[cb[1]]()},0)})();"""
+    def page59(block=False, url='/waad-app.html'):
+        x = b.new_context(bypass_csp=True, viewport={'width': 1280, 'height': 900}, locale='ar-SA'); x.add_init_script(INIT.replace("termsGate:false", "termsGate:false,captcha:'1x00000000000000000000AA'")); x.route(re.compile(r'https://fonts\.(googleapis|gstatic)\.com/.*'), lambda r: r.abort())
+        x.route('https://challenges.cloudflare.com/**', (lambda r: r.abort()) if block else (lambda r: r.fulfill(status=200, content_type='application/javascript', body=ts59)))
+        p = x.new_page(); p.errors = []; p.on('pageerror', lambda e: p.errors.append(str(e))); p.goto(BASE + url); return p
+    cap59(True)
+    try:
+        p59 = page59(); p59.wait_for_selector('[data-go=up]'); signup(p59, 'cap359@waad.test'); p59.wait_for_selector('#cf', timeout=20000); ok(p59.evaluate("TS59.opts[0].sitekey === '1x00000000000000000000AA' && TS59.opts[0].appearance === 'interaction-only'"), 'robot check (0359): on, a sign-up carries its token')
+        cc59 = p59.evaluate("db.rpc('create_company', { p_name: 'منشأة التحقق' })"); p59.evaluate("c => db.ins('employees', { company_id: c, emp_no: '77', full_name: 'موظف التحقق', is_saudi: true, gender: 'm', job_title: 'بائع', hire_date: '2024-01-01', basic: 4000 })", cc59); p59.reload(); p59.wait_for_selector('#nav')
+        em59 = sql("select id from public.employees where company_id = '%s' and emp_no = '77'" % cc59)
+        p59.evaluate("id => employeesMap(true).then(m => createStaffLogin(m[id]))", em59); p59.wait_for_selector('#dlg[open] select[name=role]'); p59.click('#mok'); p59.wait_for_function("document.querySelector('#dlg[open]') && !document.querySelector('#dlg select[name=role]')", timeout=15000)
+        ok(sql("select count(*) from public.members where employee_id = '%s'" % em59) == '1' and p59.evaluate('TS59.n') >= 1, 'robot check (0359): HR makes an employee account from the dialog')
+        ok(p59.evaluate("Promise.all([authApi.checkPassword('cap359@waad.test', '%s'), authApi.checkPassword('cap359@waad.test', 'nope')])" % PW) == [True, False], 'robot check (0359): the current password is checked when changing it')
+        p59.evaluate("document.getElementById('dlg').close()")
+        p59.evaluate("authApi.signOut().then(() => authView('in'))"); p59.wait_for_selector('#af input[name=email]'); p59.fill('#af input[name=email]', 'cap359@waad.test'); p59.click('#forgot'); p59.wait_for_function("/أرسلنا له رابطا/.test(document.querySelector('#app').innerText)"); ok(True, 'robot check (0359): password recovery')
+        # Cloudflare asks: the box shows inside the form, then the sign-in goes on by itself
+        p59.evaluate("window.TS59M = 'ask'"); p59.fill('#af input[name=email]', 'cap359@waad.test'); p59.fill('#af input[name=password]', PW); p59.click('#ab'); p59.wait_for_selector('.capbox p:not([hidden])'); shot59(p59, 'captcha_ask')
+        ok('أكمل هذا التحقق' in p59.inner_text('#af') and nm59(p59), 'robot check (0359): when Cloudflare asks, the person is told what to do'); p59.click('.ts59'); p59.wait_for_selector('#nav', timeout=20000); ok(p59.locator('.capbox').count() == 0, 'robot check (0359): signed in after it')
+        p59.evaluate("authApi.signOut().then(() => authView('in'))"); p59.wait_for_selector('#af input[name=email]'); p59.evaluate("window.TS59M = 'fail'"); p59.fill('#af input[name=email]', 'cap359@waad.test'); p59.fill('#af input[name=password]', PW); p59.click('#ab'); p59.wait_for_selector('#aerr .err'); ok('لم يكتمل التحقق' in p59.inner_text('#aerr'), 'robot check (0359): a failed check says so')
+        # the employee with the company code, and the admin site
+        p59.evaluate("([c]) => { window.TS59M = 'ok'; LS.set('waad.ccode', c); LS.set('waad.cname', 'منشأة التحقق'); authView('staff'); }", [sql("select code from public.companies where id = '%s'" % cc59)]); p59.wait_for_selector('#af input[name=emp]'); p59.fill('#af input[name=emp]', '77'); p59.fill('#af input[name=password]', 'wrong-one'); p59.click('#ab'); p59.wait_for_selector('#aerr .err'); ok('الرقم الوظيفي أو كلمة المرور غير صحيحة' in p59.inner_text('#aerr'), 'robot check (0359): the employee sign-in reaches the service with its token'); ok(not p59.errors, 'robot check (0359): no page errors ' + '; '.join(p59.errors)[:300]); p59.context.close()
+        a59 = page59(url='/waad-admin.html'); a59.wait_for_selector('#af input[name=user]'); a59.fill('#af input[name=user]', 'nobody359'); a59.fill('#af input[name=password]', PW); a59.click('#ab'); a59.wait_for_selector('#aerr .err'); ok('غير صحيحة' in a59.inner_text('#aerr') and a59.evaluate('TS59.n') == 1, 'robot check (0359): the admin site sends it too'); a59.context.close()
+        # a network that blocks Cloudflare, and an old page (no key) while the service asks for a token: clear words, and no failed attempt recorded
+        k59 = page59(block=True); k59.wait_for_selector('[data-go=in]'); k59.click('[data-go=in]'); k59.fill('#af input[name=email]', 'own359@waad.test'); k59.fill('#af input[name=password]', PW); k59.click('#ab'); k59.wait_for_selector('#aerr .err', timeout=20000); ok('تعذّر تحميل خدمة التحقق' in k59.inner_text('#aerr') and 'بيانات الجوال' in k59.inner_text('#aerr'), 'robot check (0359): a network that blocks it is explained'); shot59(k59, 'captcha_blocked'); k59.context.close()
+        z59 = new_page(b); z59.wait_for_selector('[data-go=in]'); z59.click('[data-go=in]'); z59.fill('#af input[name=email]', 'own359@waad.test'); z59.fill('#af input[name=password]', PW); z59.click('#ab'); z59.wait_for_selector('#aerr .err'); z59.wait_for_timeout(500)
+        ok('أعد تحميل الصفحة' in z59.inner_text('#aerr') and sql("select count(*) from public.login_events l join auth.users u on u.id = l.user_id where u.email = 'own359@waad.test' and not l.ok") == '0', 'robot check (0359): an old page is told to reload, and it is not counted as a wrong password'); z59.context.close()
+        ok(o59.evaluate("refreshSession().then(() => true, () => false)"), 'robot check (0359): whoever is signed in stays signed in (a refresh asks for no token)')
+    finally: cap59(False)
+    ok(not (o59.errors + m59.errors + n59.errors), 'sign-in and board (0359): no page errors ' + '; '.join(o59.errors + m59.errors + n59.errors)[:500])
+    for x59 in (o59, m59, n59): x59.context.close()
+    # <<< 0359
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

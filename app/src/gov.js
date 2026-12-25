@@ -34,19 +34,21 @@ VIEWS['#/myres'] = async page => {
 };
 
 VIEWS['#/gov'] = async (page, arg, q) => {
-  if (!govTeam()) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لأمانة المجلس.'))} <a href="#/doa">${esc(tr('جدول الصلاحيات'))}</a></div>`; return; }
+  if (!govTeam()) { page.innerHTML = `<div class="note">${esc(tr('هذه الصفحة لأمانة المجلس.'))}${tierOn('enterprise') ? ` <a href="#/doa">${esc(tr('جدول الصلاحيات'))}</a>` : ''}</div>`; return; }
   // «زائدة» 2026-12-22: the «المخاطر والمراجعة» tab (two counts and a link the secretariat could not open) is gone; its old address opens the meetings
   const tab = (q && q.get && q.get('t')) === 'risks' ? 'meetings' : (q && q.get && q.get('t')) || 'meetings';
+  const top = tierOn('enterprise');   // 0359: the board from «ريادة»; its pay, the authority matrix and the strategic plan in «مؤسسات»
+  if (!top && ['remun', 'doa'].includes(tab)) { page.innerHTML = tierNote('enterprise'); return; }
   const [al, bodies, em] = await Promise.all([db.rpc('gov_alerts', { p_company: S.cid }), db.get('gov_bodies', { company_id: 'eq.' + S.cid, order: 'kind,name' }), employeesMap()]);
   const bn = id => (bodies.find(b => b.id === id) || {}).name || '—', act = Object.values(em).filter(e => !e.end_date);
-  const TABS = [['meetings', 'الاجتماعات والقرارات'], ['minutes', 'اعتماد المحاضر'], ['calendar', 'التقويم والمواثيق'], ['circular', 'التصويت والقرارات بالتمرير'], ['bodies', 'المجالس واللجان'], ['register', 'سجل الأعضاء والحضور'], ['remun', 'المكافآت والبدلات'], ['annual', 'التقرير السنوي'], ['shares', 'المساهمون'], ['insiders', 'المطلعون وفترات الحظر'], ['disclosures', 'الإفصاحات'], ['policies', 'السياسات'], ['evaluations', 'تقييم المجلس'], ['rpt', 'الأطراف ذات العلاقة'], ['doa', 'جدول الصلاحيات'], ['team', 'أمانة المجلس']];
+  const TABS = [['meetings', 'الاجتماعات والقرارات'], ['minutes', 'اعتماد المحاضر'], ['calendar', 'التقويم والمواثيق'], ['circular', 'التصويت والقرارات بالتمرير'], ['bodies', 'المجالس واللجان'], ['register', 'سجل الأعضاء والحضور'], ['remun', 'المكافآت والبدلات'], ['annual', 'التقرير السنوي'], ['shares', 'المساهمون'], ['insiders', 'المطلعون وفترات الحظر'], ['disclosures', 'الإفصاحات'], ['policies', 'السياسات'], ['evaluations', 'تقييم المجلس'], ['rpt', 'الأطراف ذات العلاقة'], ['doa', 'جدول الصلاحيات'], ['team', 'أمانة المجلس']].filter(x => top || !['remun', 'doa'].includes(x[0]));
   const alerts = [].concat(al.meetings.map(m => `${esc(tr('اجتماع'))} <b>${esc(m.body)}</b> <span class="num">${esc(atLocal(m.at).replace('T', ' '))}</span>${m.place ? ' · ' + esc(m.place) : ''}`),
     al.overdue.map(r => `${esc(tr('قرار متأخر'))} <span class="num">${esc(r.no)}</span>: ${esc(r.text)}${r.owner ? ' · ' + esc(r.owner) : ''} · <span class="num">${esc(r.due)}</span>`),
     al.terms_ending.map(b => `${esc(tr('تنتهي دورة'))} <b>${esc(b.name)}</b> <span class="num">${esc(b.term_to)}</span>`), al.minutes_missing ? [`${esc(tr('اجتماعات منعقدة بلا محضر'))}: <b class="num">${al.minutes_missing}</b>`] : [],
     al.votes_open ? [`${esc(tr('تصويت مفتوح'))}: <b class="num">${al.votes_open}</b>`] : [], al.disclosures_missing ? [`${esc(tr('أعضاء لم يقدموا إفصاح هذه السنة'))}: <b class="num">${al.disclosures_missing}</b>`] : [],
     al.policies_review ? [`${esc(tr('سياسات حان موعد مراجعتها'))}: <b class="num">${al.policies_review}</b>`] : [], al.risks_review ? [`${esc(tr('مخاطر حان موعد مراجعتها'))}: <b class="num">${al.risks_review}</b>`] : [],
     al.findings_overdue ? [`${esc(tr('ملاحظات مراجعة متأخرة'))}: <b class="num">${al.findings_overdue}</b>`] : []);
-  page.innerHTML = `<div class="head"><div><h1>${esc(tr('مجلس الإدارة'))}</h1><div class="muted">${esc(tr('المجالس واللجان، واجتماعاتها ومحاضرها، والقرارات ومتابعة تنفيذها، وجدول الصلاحيات.'))}</div></div><a class="btn" href="#/doa">${esc(tr('جدول الصلاحيات'))}</a></div>
+  page.innerHTML = `<div class="head"><div><h1>${esc(tr('مجلس الإدارة'))}</h1><div class="muted">${esc(tr(top ? 'المجالس واللجان، واجتماعاتها ومحاضرها، والقرارات ومتابعة تنفيذها، وجدول الصلاحيات.' : 'المجالس واللجان، واجتماعاتها ومحاضرها، والقرارات ومتابعة تنفيذها.'))}</div></div>${top ? `<a class="btn" href="#/doa">${esc(tr('جدول الصلاحيات'))}</a>` : ''}</div>
     <div class="grid" style="margin-bottom:14px">${[['قرارات قيد المتابعة', al.open], ['قرارات متأخرة', al.overdue.length], ['مستحقة خلال أسبوعين', al.due_soon], ['اجتماعات قادمة', al.meetings.length]]
       .map(([t, v]) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num ${t === 'قرارات متأخرة' && v ? 'bad' : ''}">${v}</div></div>`).join('')}</div>
     ${alerts.length ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('ما يحتاج انتباهك'))}</h2>${alerts.map(a => `<div class="small" style="padding:4px 0">• ${a}</div>`).join('')}</div>` : ''}

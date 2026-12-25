@@ -969,6 +969,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أعد القطع المصروفة قبل الإلغاء	Return the issued parts before cancelling
 أعد المحاولة	try again
 أعد المحاولة بعد دقيقة	Try again in a minute
+أعد تحميل الصفحة ثم حاول مرة أخرى	Reload the page and try again
 أعد جدولة المهام أو أضف موارد	reschedule the tasks or add people
 أعد حساب المخالصة	Calculate the settlement again
 أعد عرضه على الأعضاء	Show it to the members again
@@ -1248,6 +1249,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أكمل قائمة التحقق قبل طلب الاعتماد	Complete the checklist before asking for approval
 أكمل كل الافتراضات	Fill in every assumption
 أكمل كل الخطوات قبل إغلاق النقل	Complete every step before closing the transfer
+أكمل هذا التحقق	Complete this check
 أكمله	Complete it
 أكملها قبل الرفع	complete them before uploading
 أكملوا	Completed
@@ -1501,6 +1503,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أو اصرفه بسند	or pay it with a voucher
 أو اضغطها لاختيار الفني والوقت من نافذة	or press it to choose the technician and the time in a window
 أو اطبعه	Or print it
+أو اطلب من مالك المنشأة أو مدير النظام فك القفل من الإعدادات	Or ask the company owner or the system administrator to unlock it from the settings
+أو اطلب من مسؤول الشبكة السماح بخدمة التحقق من كلاودفلير	or ask the network administrator to allow Cloudflare's verification service
 أو افتح المنشأة لتختار اشتراك ومدة	or open the company to choose a subscription and length
 أو اقترب من نافذة ثم أعد المحاولة	or move near a window and try again
 أو اكتب البيانات بنفسك	or type the details yourself
@@ -1525,6 +1529,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أو انقلهم من نظامك السابق أو من	or move them from your previous system or from
 أو بالزر	or with the button
 أو بتسويتها	or by settling it
+أو بحساب قوقل	or with a Google account
 أو بدون موافقة المنشأة	or without the company's approval
 أو بسياسة المنشأة إن كانت أكثر	or by the company's policy if it gives more
 أو بعده لا يدخل مسير أكتوبر	or later is not in the October payroll
@@ -1556,6 +1561,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أو رقمه	or its number
 أو زاد فرق صنف واحد على	or one item's difference exceeded
 أو سائقا رخصته لا تسري يوم الرحلة	or a driver whose licence is not valid on the day
+أو سجّل الخروج واضغط	Or sign out and press
 أو سجّل الرقم الضريبي في إعدادات المنشأة	or record the VAT number in the company settings
 أو سجّل الضابط البديل إذا قبلت المخاطرة	Or record the alternative control if you accept the risk
 أو سنة معادة	or a repeated year
@@ -1607,6 +1613,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أو من الأصل الضريبي المؤجل	or from the deferred tax asset
 أو من الفئة	Or from the category
 أو من تأخر كل العملاء إن لم يكن له تاريخ	or from all customers' delays when it has none
+أو من رابط استعادة كلمة المرور	or from the password recovery link
 أو من يرى الأجور	or someone who sees pay
 أو من يرى البيانات كاملة	or someone who sees the data in full
 أو منشئه إذا كان دوره مبيعات	or its maker when his role is sales
@@ -1617,6 +1624,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أو واحدة للجميع	or one for everyone
 أو يدويا	or manually
 أو يرحّلها من يملك الاعتماد	or someone who can approve posts it
+أو يفكه المالك أو مدير النظام	or the owner or the system administrator unlocks it
 أو يُعدَّل ويُعاد تقديمه	or revise and resubmit
 أوافق	I agree
 أوافق تماما	strongly agree
@@ -2279,6 +2287,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إذا ترتب على ذلك تعطيل عمال آخرين	if it held up other workers
 إذا تغيّر النص صدر إصدار جديد ويُطلب إقرار جديد من الموظفين	If the text changes a new version is issued and staff are asked to acknowledge again
 إذا تغيّر النص يُطلب إقرار جديد من كل الموظفين	If the text changes, everyone must acknowledge again
+إذا تكررت كلمة مرور خاطئة على حساب من حسابات الإدارة	When a wrong password is repeated on a management account
 إذا توقف هذا العنصر يتأثر	If this configuration item stops, it affects
 إذا توقفت المهمة انتظر قليلا وأكمل الباقين	If the task stops, wait a little and finish the rest
 إذا تُرك الجهاز دون استخدام هذه المدة يخرج المستخدم تلقائيا ويدخل من جديد	If a device is left unused this long, the user is signed out and signs in again
@@ -2313,6 +2322,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 إذا كانت منشأتك تستخدم جهاز بصمة	If your company uses a fingerprint device
 إذا كانت نهاية الدوام قبل بدايته فالوردية ليلية تنتهي صباح اليوم التالي	If the end time is before the start time, it is a night shift that ends the next morning
 إذا لم تطلب شيئا من فريق وعد فارفض الطلب وراسلنا	If you did not ask the Waad team for anything, refuse the request and contact us
+إذا لم تكن أنت من أخطأ في كلمة المرور فأخبر مدير النظام	If it was not you who typed the wrong password, tell the system administrator
 إذا لم تُحدد النهاية فمدته سنة من تاريخ البداية	if no end is set, it runs one year from the start date
 إذا لم يترتب على ذلك تعطيل عمال آخرين	if it did not hold up other workers
 إذا لم يرد رابطك بنجاح يُعاد الإرسال بعد دقيقة ثم	If your address does not answer successfully, Waad sends again after a minute, then
@@ -6157,6 +6167,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 التحقق بخطوتين مطلوب	Two-step verification required
 التحقق قبل التعيين	Pre-hire verification
 التحقق قبل القبول	Verification before approval
+التحقق من أنك لست روبوتا	Checking that you are not a robot
 التحقق من الروبوت في طلبات الانضمام	Robot check on join applications
 التحقق من الفاعلية	Effectiveness check
 التحقق من المعرِّفين وجهات العمل والمؤهلات قبل التعيين	Checking references, employers and qualifications before hiring
@@ -7145,8 +7156,10 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الدخول	Sign-in
 الدخول إلى بوابة المكاتب	Sign in to the firms' portal
 الدخول بالبصمة أو الوجه	Fingerprint or face unlock
+الدخول بالتحقق بخطوتين	Signing in with two-step verification
 الدخول برمز المنشأة	Sign in with the company code
 الدخول بكلمة المرور	Sign in with password
+الدخول به لا يُقفل	signing in with it is never locked
 الدراسة	Study
 الدراسة أكثر من	The survey has more than
 الدراسة غير موجودة	The survey was not found
@@ -7214,6 +7227,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الدقائق	Minutes
 الدقائق افتراضية من وعد ويغيّرها المالك	The minutes are Waad's defaults and the owner can change them
 الدقائق الإضافية	Extra minutes
+الدقائق المتبقية	Minutes left
 الدقائق المحوّلة	Minutes to convert
 الدقائق المحوّلة لا تُصرف في المسير	converted minutes are not paid in payroll
 الدقائق المحوّلة من الإضافي المعتمد	Converted minutes come from approved overtime
@@ -7284,6 +7298,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 الرئيسية	Home
 الرابط	Link
 الرابط الآمن	Secure link
+الرابط الذي يصل إلى بريدك يفتح حسابك مباشرة	the link sent to your e-mail opens your account at once
 الرابط العام للوظيفة	The job's public link
 الرابط خاص بالمرشح ويظهر مرة واحدة	The link is for the candidate only and is shown once
 الرابط صالح	The link is valid for
@@ -11001,6 +11016,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 انتظار أكثر من	Waiting more than
 انتظار العامل	Waiting for the operator
 انتظر إرسالها ثم أوقف الوحدة	wait until they are sent, then stop the unit
+انتظر انتهاء المدة	Wait until the time is over
 انتظر دقيقة	Wait a minute
 انتظر دقيقة قبل طلب رمز جديد	Wait a minute before asking for a new code
 انتظر ربع ساعة	wait a quarter of an hour
@@ -11099,6 +11115,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 انتهى هذا الرابط أو أُلغي	This link has expired or was revoked
 انتهى هذا الرابط أو أُلغي. اطلب رابطا جديدا من المنشأة.	This link has expired or was revoked. Ask the company for a new link.
 انتهى هذا العمل	This job is finished
+انتهى وقت التحقق من أنك لست روبوتا	The «not a robot» check timed out
 انتهى ولم يُجدد	Ended, not renewed
 انثى	female
 انثي	female
@@ -13453,6 +13470,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تعذّر تحميل المرفق، حاول مرة أخرى	The attachment could not be loaded, please try again
 تعذّر تحميل النسخة التجريبية	The demo could not be loaded
 تعذّر تحميل جزء من النظام	Part of the system could not be loaded
+تعذّر تحميل خدمة التحقق من أنك لست روبوتا	The «not a robot» check could not be loaded
 تعذّر تفعيل التنبيهات على هذا الجهاز	Could not turn on notifications on this device
 تعذّر فتح الصورة	Could not open the image
 تعذّر قراءة الصورة	Could not read the image
@@ -13851,6 +13869,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تكتبه منشأتك	written by your company
 تكرار دوري	Recurring
 تكرر	Recurred
+تكررت محاولات دخول بكلمة مرور خاطئة من الشبكة التي تستخدمها الآن	There were repeated sign-in attempts with a wrong password from the network you are using now
 تكفي	Lasts
 تكلفة	Cost
 تكلفة آخر مسير	Cost of the last payroll
@@ -14265,6 +14284,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 توقف	paused
 توقف إرسال الإشعارات الآلية	Automatic notifications stopped reaching
 توقف التواصل	Stopped responding
+توقف الدخول إليه من الشبكة نفسها حتى تنتهي المدة	sign-in to it from the same network stops until the time is over
 توقف تام	Complete outage
 توقف على غير عادته	Stopped unusually
 توقفت بعد	Stopped after
@@ -14673,6 +14693,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ثم من قائمة حسابك اختر	then choose from your account menu
 ثم موقعا فارغا بترتيب المسار	then an empty bin in walking order
 ثم موقعا فيه الصنف	then a bin already holding the item
+ثم نتابع وحدنا	and we carry on by ourselves
 ثم نزّل ملف البنك بأسماء الموردين والآيبان والمبالغ	then download the bank file with the suppliers' names, IBANs and amounts
 ثم نقطة ثم نص الرسالة	then a dot, then the message body
 ثم يتغير المدير المباشر والقسم والمسمى لمن تغيّروا في المسودة	then the direct manager, department and title change for those changed in the draft
@@ -14807,6 +14828,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 جرّب أثر السعر والتكاليف في	Try the effect of price and costs in
 جرّب باركودا	Try a barcode
 جرّب ببيانات تجريبية	Try with sample data
+جرّب شبكة أخرى أو بيانات الجوال	Try another network or mobile data
 جرّب مبلغا أو كمية	Try an amount or a quantity
 جرّبه	Try it
 جرّبه مجانا	Try it free
@@ -15461,6 +15483,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حسابات تكلفة التوصيل	Delivery cost accounts
 حسابك	your account
 حسابك غير مربوط بسجل موظف	Your account is not linked to an employee record
+حسابك مقفل مؤقتا	Your account is temporarily locked
 حسابك مقفل مؤقتا بعد محاولات دخول فاشلة حتى	Your account is locked for a while after failed sign-ins until
 حسابي	My account
 حساسة	Sensitive
@@ -19071,6 +19094,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 طلبات إعادة كلمة مرور من الموظفين	password requests from employees
 طلبات استبعاد معالجي البلاغات	Requests to exclude report handlers
 طلبات استثناء من السياسات	Policy exception requests
+طلبات الإجازة والشراء والحضور لا علاقة لها بهذا القفل	Leave, purchase and attendance requests have nothing to do with this lock
 طلبات الاستثناء من السياسات	Policy exception requests
 طلبات الاستيضاح	Requests for information
 طلبات الانضمام	Applications to join
@@ -20083,6 +20107,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فأكثر	or more
 فأكثر حرج	or more is critical
 فأكثر عالية	and above is high
+فأوقفنا الدخول منها لحماية بيانات منشأتك	so we paused sign-in from it to protect your company's data
 فأُرسل للاعتماد برقم	so it was sent for approval as
 فإن زاد على الأمر بأكثر من الهامش المسموح انتظرت الفاتورة اعتماد شخص ثانٍ قبل السداد	If it is above the order by more than the allowed tolerance, the bill waits for a second person's approval before payment
 فئات الأصناف	Item categories
@@ -20494,6 +20519,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فلا يتغير عنوانه	so its address does not change
 فلا يجهز الرواتب إلا المالك	so only the owner can prepare payroll
 فلا يرى أحد بريد غيره	so nobody sees anyone else's address
+فلا يستطيع غريب يعرف بريد أحدكم أن يمنعه من الدخول	so a stranger who knows someone's e-mail cannot keep that person out
 فلا يظهر رسم ولا ترتيب مقترح	so no drawing or suggested order is shown
 فلا يظهر في أرقام الشهر الجاري بعد	so it is not in the current month's figures yet
 فلا يلزم أن يتوازن	so it need not balance
@@ -23219,6 +23245,8 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا يُقاس	Not measured
 لا يُقبل تسلسل دائري	a reporting loop is not accepted
 لا يُقدَّم عرض لمرشح مرحلته منتهية	No offer can be made to a candidate whose stage has ended
+لا يُقفل	is never locked
+لا يُقفل حساب المالك ولا حسابات الموظفين العاديين	The owner's account and ordinary employees' accounts are never locked
 لا يُقيد عليه يدويا	Cannot be posted to manually
 لا يُقيَّد على مركز تكلفته	no entries can be posted to its cost center
 لا يُقيَّد عليه جديد	Nothing new can be posted to it
@@ -23805,6 +23833,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لم يكتمل اعتماد الطلب	The request is not fully approved yet
 لم يكتمل الاعتماد	approval not complete
 لم يكتمل التحقق	Verification was not completed
+لم يكتمل التحقق من أنك لست روبوتا	The «not a robot» check was not completed
 لم يكتمل التفعيل	It could not be turned on
 لم يكتمل الربط مع	The link was not completed with
 لم يكتمل تسليمها	Not fully delivered
@@ -24292,6 +24321,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 مادة تتبع أرقاما تسلسلية لا تُرسل للتصنيع لدى الغير هنا بعد	A serial-tracked material cannot be sent for subcontracting here yet
 مادة جديدة	New entry
 ماذا	What
+ماذا تفعل	What can you do
 ماذا حدث	What happened
 ماذا حدث وماذا تعلمنا	What happened and what we learned
 ماذا فتح	What was opened
@@ -24725,6 +24755,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 محاولات كثيرة اليوم	Too many attempts today
 محاولات كثيرة لرمز منشأة غير صحيح	Too many attempts with a wrong company code
 محاولات كثيرة لهذا الرقم	Too many tries for this number
+محاولات لمدة	attempts, for
 محايد	Neutral
 محايدة	Neutral
 محتجز الضمان لدى العميل	Retention held by the customer
@@ -26543,6 +26574,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 من هنا تخصص القائمة لنشاطك وتنشئ نسخة تدريبية	From here you fit the menu to your business and create a training copy
 من هنا تعرض كل الصفحات أو تعود إلى القائمة المختصرة	From here you show every page or go back to the short menu
 من هو داخل الآن يراه بعد تحديث الصفحة	People signed in now see it after refreshing the page
+من هو داخل النظام الآن يكمل عمله	Whoever is already signed in carries on working
 من وظيفة	From job
 من وعد	From Waad
 من وين جاؤوا	Where they came from
@@ -28114,6 +28146,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وإلزامية من	required from
 وإلى أي حد	up to what limit
 وإن اختلف شيء لا يُسجَّل الطلب ويظهر لك السبب	If anything differs the order is not recorded and you see the reason
+وإن تكرر ذلك فجرّب متصفحا أو شبكة أخرى	and if it happens again, try another browser or network
 وإن طال النص نزل ما تحته ولا يُغطى شيء	and if the text is long, what is under it moves down and nothing is covered
 وإن كان للمنطقة مندوب واحد يصبح مندوب العميل الذي ليس له مندوب	and if the territory has one rep, they become the rep of customers without one
 وإن كنت مالك المنشأة وصل طلبك إلى فريق وعد	If you own the company, your request reached the Waad team
@@ -28308,6 +28341,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 والخلايا الفارغة لا تمسح المحفوظ	and empty cells keep what is stored
 والخلية الفارغة لا تغيّر شيئا	and an empty cell changes nothing
 والدائن	and credit
+والدخول من شبكة أخرى لا يتأثر	and sign-in from another network is not affected
 والدورات المجتازة	courses passed
 والذمم المدينة مقابل الدائنة	and receivables against payables
 والذهبي جارية	gold in progress
@@ -28342,6 +28376,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 والسلف والعمولات	loans and commissions
 والسنوات الخمس للإجازة السنوية	and the five years for annual leave
 والشؤون القانونية ومسارات الاعتماد المتقدمة من	legal affairs and advanced approval routes from
+والشؤون القانونية ومسارات الاعتماد المتقدمة ومجلس الإدارة من	legal affairs, advanced approval routes and the board from
 والشركة الداخلة في الموحد تقدّم إقرار معلومات	and a company inside the consolidated one files an information return
 والشهرة وهبوط قيمتها	goodwill and its impairment
 والصق الاستعلام وضع مفتاحك مكان	then paste the query and put your key in place of
@@ -28625,6 +28660,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وتغيير الحساب البنكي المعلّق	and the pending bank account change
 وتغييره بعد ذلك يحتاج سببا	and changing it afterwards needs a reason
 وتغييرها يحتاج اعتمادا جديدا	and changing it needs a new approval
+وتفتح الصفحة وحدها	and the page opens by itself
 وتقارير اللجنة	and the committee's reports
 وتقبل الطلب فيصبح أمر بيع	and you accept the order so it becomes a sales order
 وتقدر تصدّر بعد موافقة المالك	and you can export once the owner approves
@@ -28723,6 +28759,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وثيقة جديدة	New policy
 وثّقها هناك ثم سجّل التاريخ في ملف الموظف	Authenticate them there, then record the date in the employee's file
 وجدول الصلاحيات	and the authority matrix
+وجدول الصلاحيات والخطة الاستراتيجية ومكافآت المجلس ومجموعات الشركات في	the authority matrix, the strategic plan, board remuneration and groups of companies in
 وجدّد للعودة إلى الحفظ	and renew to save again
 وجرّب كل شي بدون بياناتك الحقيقية	and try everything without your real data
 وجرّب هيكلا جديدا وقارن أثره على المناصب والتكلفة قبل اعتماده	and try a new structure and compare its effect on positions and cost before approving it
@@ -29086,6 +29123,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وفريق وعد يتواصل معك خلال يوم عمل لتوقيع العقد وتفعيل حسابك	and the Waad team will contact you within one business day to sign the contract and activate your account
 وفريق وعد يراجع الطلب ويفعّل لك التجربة قريبا	and the Waad team will review it and start your trial soon
 وفريق وعد يراجع الطلب ويفعّل لك التجربة قريباً	and the Waad team will review it and start your trial soon
+وفعّل التحقق بخطوتين لحسابك	and turn on two-step verification for your account
 وفعّل الظهور في الصفحة العامة	and turn on its appearance on the public page
 وفق المعايير الدولية للتقارير المالية المعتمدة في المملكة	In accordance with IFRS as endorsed in the Kingdom
 وفق جداول اللائحة النموذجية لتنظيم العمل والمواد	per the model work regulation tables and Articles
@@ -29163,6 +29201,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وقد تجاوزت موعد سدادها	that are past their due date
 وقد تختلف يوما حسب رؤية الهلال	and may differ by a day depending on the crescent sighting
 وقد تغير السوق بعدها	and the market has changed since
+وقد تكون شبكتك تمنعها	your network may be blocking it
 وقد يتأخر الفحص عند ازدحام خدمة الجدولة	and a check may be late when the scheduling service is busy
 وقد يختلف يوما عن الإعلان الرسمي	and may differ by a day from the official announcement
 وقد يكون جوالا واحدا	and it may be one phone
@@ -29342,6 +29381,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ولعدة منتجات تُوزن بوقتها المثالي	With several products, each is weighted by its ideal time
 ولغيرها استخدم	for others use
 ولفصل واحدة منها تواصل مع وعد	and to separate one of them, contact Waad
+ولك تغييره أو إيقافه	and you can change it or switch it off
 ولكل خيار مبلغ يضاف إلى السعر	each option with an amount added to the price
 ولكل من الزكاة والضريبة سجل فروق لكل سنة مالية	and for each of zakat and tax a differences register per financial year
 ولكل من الطرفين إنهاء العقد خلالها دون تعويض ولا مكافأة نهاية خدمة عنها	and either party may end the contract during it with no compensation and no end-of-service award for it
@@ -29565,6 +29605,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 وهو الطريقة الوحيدة لمتابعة البلاغ والرد على أسئلة المعالجين	and it is the only way to follow the report and answer the handlers' questions
 وهو تقدير داخلي وليس منهجية هيئة المحتوى المحلي والمشتريات الحكومية	This is an internal estimate, not the methodology of the Local Content and Government Procurement Authority
 وهو صالح	and it is valid for
+وهو يعمل تلقائيا بعد	It works automatically after
 وهي إلزامية للشركات المدرجة منذ	It is mandatory for listed companies since
 وهي درجات سجل المخاطر في وعد	which are the bands of Waad's risk register
 ووزن الأهداف أكبر من صفر	and the goals weight is greater than zero

@@ -16,6 +16,8 @@ config/site.json
   contact_email, contact_phone (9665XXXXXXXX)   the public contact details (website, e-mails, invoices, privacy contact)
   mail_from, mail_from_name   the sender of Waad's e-mails ("" = the SMTP user; secrets in .github/scripts/mailer.py)
   supabase_url, supabase_key  the database project and its publishable key (meant to be public; RLS protects the data)
+  login_captcha_key  Cloudflare Turnstile's public SITE key for the sign-in screens ("" = the check is off: nothing is loaded, no CSP entry).
+                  The secret goes into Supabase only, never here (docs/ops/login-protection.md, which also gives the order of switching on)
   data_in_ksa     false until the data really is inside the Kingdom; true switches the in-Kingdom wording on
                   (needs ksa_provider_*, ksa_region_*, ksa_provider_url, terms_version_ksa YYYY-MM, terms_date_ksa YYYY-MM-DD)
 
@@ -31,7 +33,7 @@ from urllib.parse import urlsplit
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PATH = os.path.join(ROOT, 'config', 'site.json')
 KEYS = ['layout', 'site_url', 'app_url', 'admin_url', 'pages_root', 'custom_domain', 'extra_hosts', 'legacy_hosts', 'contact_email',
-        'contact_phone', 'mail_from', 'mail_from_name', 'supabase_url', 'supabase_key', 'data_in_ksa', 'ksa_provider_ar', 'ksa_provider_en',
+        'contact_phone', 'mail_from', 'mail_from_name', 'supabase_url', 'supabase_key', 'login_captcha_key', 'data_in_ksa', 'ksa_provider_ar', 'ksa_provider_en',
         'ksa_region_ar', 'ksa_region_en', 'ksa_provider_url', 'terms_version_ksa', 'terms_date_ksa']
 KSA_KEYS = ['ksa_provider_ar', 'ksa_provider_en', 'ksa_region_ar', 'ksa_region_en', 'ksa_provider_url', 'terms_version_ksa', 'terms_date_ksa']
 AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
@@ -44,7 +46,7 @@ XL_MONTHS = {   # the workers' languages (dates in the in-Kingdom privacy and te
 
 
 def read(path=None):
-    return json.load(open(path or os.environ.get('WAAD_SITE_CONFIG') or PATH, encoding='utf-8'))
+    return dict({'login_captcha_key': ''}, **json.load(open(path or os.environ.get('WAAD_SITE_CONFIG') or PATH, encoding='utf-8')))
 
 
 def write(c, path=None):
@@ -73,6 +75,7 @@ def problems(c):
     if not re.fullmatch(r'9665\d{8}', c['contact_phone'] or ''): p.append('contact_phone must be 9665XXXXXXXX (a Saudi mobile number)')
     if not re.fullmatch(r'https://[a-z0-9.-]+\.[a-z]{2,}', c['supabase_url'] or ''): p.append('supabase_url must be https://HOST (no slash at the end)')
     if not re.fullmatch(r'[A-Za-z0-9_.-]{10,400}', c['supabase_key'] or ''): p.append('supabase_key looks wrong')
+    if not re.fullmatch(r'([0-3]x[0-9A-Za-z_-]{10,90})?', c['login_captcha_key'] if isinstance(c['login_captcha_key'], str) else '?'): p.append('login_captcha_key must be a Turnstile SITE key (0x…) or empty')
     if not isinstance(c['data_in_ksa'], bool): p.append('data_in_ksa must be true or false')
     if c['data_in_ksa']:
         empty = [k for k in KSA_KEYS if not str(c.get(k) or '').strip()]
@@ -118,7 +121,7 @@ def tokens(d):
     return {'__WAAD_SITE_URL__': d['site_url'], '__WAAD_APP_URL__': d['app_url'], '__WAAD_ADMIN_URL__': d['admin_url'],
             '__WAAD_SITE_HOSTPATH__': d['site_hostpath'], '__WAAD_EMAIL__': d['contact_email'], '__WAAD_PHONE__': d['contact_phone'],
             '__WAAD_PHONE0__': d['phone0'], '__WAAD_PHONE_LOCAL__': d['phone_local'], '__WAAD_PHONE_INTL__': d['phone_intl'],
-            '__WAAD_SUPABASE_URL__': d['supabase_url'], '__WAAD_SUPABASE_KEY__': d['supabase_key'],
+            '__WAAD_SUPABASE_URL__': d['supabase_url'], '__WAAD_SUPABASE_KEY__': d['supabase_key'], '__WAAD_LOGIN_CAPTCHA_KEY__': d['login_captcha_key'],
             '__WAAD_TERMS_VERSION_KSA__': d['terms_version_ksa'], '__WAAD_TERMS_DATE_AR__': d['terms_date_ar'], '__WAAD_TERMS_DATE_EN__': d['terms_date_en'],
             '__WAAD_TERMS_DATE_UR__': d['terms_date_ur'], '__WAAD_TERMS_DATE_HI__': d['terms_date_hi'], '__WAAD_TERMS_DATE_TL__': d['terms_date_tl'],
             '__WAAD_TERMS_DATE_BN__': d['terms_date_bn'], '__WAAD_TERMS_DATE_ZH__': d['terms_date_zh'],

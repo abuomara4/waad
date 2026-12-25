@@ -56,6 +56,7 @@ def new_config(old, a, today):
     if a.mail_from is not None: c['mail_from'] = a.mail_from.strip()
     if getattr(a, 'supabase_url', None): c['supabase_url'] = a.supabase_url.strip().rstrip('/')
     if getattr(a, 'supabase_key', None): c['supabase_key'] = a.supabase_key.strip()
+    if getattr(a, 'login_captcha_key', None) is not None: c['login_captcha_key'] = a.login_captcha_key.strip()   # '' = off again
     if a.data_in_ksa:
         for k in ('ksa_provider_ar', 'ksa_provider_en', 'ksa_region_ar', 'ksa_region_en', 'ksa_provider_url'):
             v = getattr(a, k)
@@ -184,7 +185,7 @@ def apply(root, a, today, quiet=False):
         r = subprocess.run([sys.executable, 'site/tests/site_check.py'], cwd=root, capture_output=True, text=True)
         print('site check:', (r.stdout.strip().split('\n') or [''])[-1])
         if r.returncode: problems.append('site_check failed')
-    if not quiet: print('\n'.join(owner_steps(old, new)))
+    if not quiet and not (old_raw['login_captcha_key'] != new_raw['login_captcha_key'] and not (a.domain or a.data_in_ksa)): print('\n'.join(owner_steps(old, new)))
     return problems
 
 
@@ -223,14 +224,15 @@ def main(argv=None):
     ap.add_argument('--email', help='the public contact e-mail'); ap.add_argument('--phone', help='the public WhatsApp/phone, 05XXXXXXXX or 9665XXXXXXXX')
     ap.add_argument('--mail-from', help="the sender address of Waad's e-mails ('' = the SMTP login)")
     ap.add_argument('--supabase-url', help='the database project after the move (https://HOST)'); ap.add_argument('--supabase-key', help='its publishable key')
+    ap.add_argument('--login-captcha-key', help="Turnstile's public SITE key for the sign-in screens ('' = off); read docs/ops/login-protection.md first")
     ap.add_argument('--data-in-ksa', action='store_true', help='switch the in-Kingdom wording on (only once the data really is inside)')
     for k in ('ksa-provider-ar', 'ksa-provider-en', 'ksa-region-ar', 'ksa-region-en', 'ksa-provider-url'): ap.add_argument('--' + k)
     ap.add_argument('--dry-run', action='store_true'); ap.add_argument('--check', action='store_true', help='also run site/tests/site_check.py')
     ap.add_argument('--keep', action='store_true', help=argparse.SUPPRESS)   # keep the dry run's copy (tests)
     ap.add_argument('--today', help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
-    if not (a.domain or a.email or a.phone or a.mail_from is not None or a.data_in_ksa or a.supabase_url or a.supabase_key):
-        ap.error('nothing to change: give --domain, --email, --phone, --mail-from, --supabase-url/--supabase-key or --data-in-ksa')
+    if not (a.domain or a.email or a.phone or a.mail_from is not None or a.data_in_ksa or a.supabase_url or a.supabase_key or a.login_captcha_key is not None):
+        ap.error('nothing to change: give --domain, --email, --phone, --mail-from, --supabase-url/--supabase-key, --login-captcha-key or --data-in-ksa')
     today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
     if a.dry_run:
         problems, _, _ = dry_run(a, today)

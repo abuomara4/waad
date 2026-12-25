@@ -85,6 +85,7 @@ async function platformView() {
 // sign-in for the Waad team: a username and a password (internal address <username>@admin.waad.app, never mailed).
 // ?setup creates the very first account; it becomes an admin only once it is activated.
 function adminAuthView(msg = '') {
+  capWarm();
   const setup = new URLSearchParams(location.search).has('setup');
   $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card">
     <h2>${esc(tr(setup ? 'إنشاء حساب لفريق وعد' : 'لوحة إدارة وعد'))}</h2>

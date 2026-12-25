@@ -38,7 +38,7 @@ async function gpOtpDlg(token, st, again) {
 async function grc9Team(box, s) {
   const el = document.createElement('div'); box.append(el);
   if (has('owner')) await wbxCard(el);
-  if (!has('owner') || !tierOn('enterprise')) return;
+  if (!has('owner') || !tierOn('riyada')) return;
   const on = s.gov_otp !== false;
   el.insertAdjacentHTML('beforeend', grcCard('g9o', 'رابط العضو الخارجي في المجلس', '', `<label class="row small" style="gap:8px"><input type="checkbox" id="g9ot" style="width:auto" ${on ? 'checked' : ''}>
     ${esc(tr('رمز لمرة واحدة بالبريد قبل التصويت والتوقيع وفتح المستندات من الرابط الخاص'))}</label>

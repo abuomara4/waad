@@ -60,11 +60,15 @@ function f3Designer(box) {
 async function f3LockCard(box) {
   const co = S.company || {}, locks = await db.rpc('company_locks', { p_company: S.cid }).catch(() => []);
   box.innerHTML = `<h3 style="margin:14px 0 6px">${esc(tr('قفل الحساب بعد محاولات دخول فاشلة'))}</h3>
-    <p class="muted small" style="margin-top:0">${esc(tr('حساب الإدارة (غير المالك) الذي تتكرر محاولات الدخول الفاشلة عليه تتوقف صلاحياته مؤقتا حتى تنتهي المدة أو يفكه المالك أو مدير النظام. حسابات الموظفين العاديين والمالك غير متأثرة.'))}</p>
-    <div class="fg">${field('القفل بعد', `<select id="lka">${opt('', tr('متوقف'), co.lock_after == null ? '' : String(co.lock_after))}${[3, 5, 7, 10].map(n => opt(String(n), n + ' ' + tr('محاولات فاشلة'), co.lock_after == null ? '' : String(co.lock_after))).join('')}</select>`)}
-      ${field('مدة القفل', `<select id="lkm">${[[15, '15 دقيقة'], [30, '30 دقيقة'], [60, 'ساعة'], [240, '4 ساعات'], [1440, '24 ساعة']].map(([n, t]) => opt(String(n), tr(t), String(co.lock_minutes || 15))).join('')}</select>`)}
+    <p class="muted small" style="margin-top:0">${esc(tr('إذا تكررت كلمة مرور خاطئة على حساب من حسابات الإدارة، توقف الدخول إليه من الشبكة نفسها حتى تنتهي المدة، أو يفكه المالك أو مدير النظام. وهو يعمل تلقائيا بعد 10 محاولات لمدة 30 دقيقة، ولك تغييره أو إيقافه.'))}</p>
+    <ul class="muted small" style="margin:0 0 8px;padding-inline-start:18px">${['لا يُقفل حساب المالك ولا حسابات الموظفين العاديين.',
+      'من هو داخل النظام الآن يكمل عمله، والدخول من شبكة أخرى لا يتأثر. فلا يستطيع غريب يعرف بريد أحدكم أن يمنعه من الدخول.',
+      'طلبات الإجازة والشراء والحضور لا علاقة لها بهذا القفل.',
+      'الدخول بالتحقق بخطوتين، أو بحساب قوقل، أو من رابط استعادة كلمة المرور، لا يُقفل.'].map(t => `<li>${esc(tr(t))}</li>`).join('')}</ul>
+    <div class="fg">${field('القفل بعد', `<select id="lka">${opt('', tr('متوقف'), co.lock_after == null ? '' : String(co.lock_after))}${[...new Set([3, 5, 7, 10, 15, 20].concat(co.lock_after || []))].sort((a, b) => a - b).map(n => opt(String(n), n + ' ' + tr('محاولات فاشلة'), co.lock_after == null ? '' : String(co.lock_after))).join('')}</select>`)}
+      ${field('مدة القفل', `<select id="lkm">${[[15, '15 دقيقة'], [30, '30 دقيقة'], [60, 'ساعة'], [240, '4 ساعات'], [1440, '24 ساعة']].map(([n, t]) => opt(String(n), tr(t), String(co.lock_minutes || 30))).join('')}</select>`)}
       <div class="wide"><button type="button" class="btn pri sm" id="lks">${esc(tr('حفظ'))}</button></div></div>
-    ${locks.length ? `<h3 style="margin:10px 0 6px">${esc(tr('المقفلة الآن'))}</h3>` + tbl([{ t: 'الشخص', h: x => esc(x.name || '') }, { t: 'حتى', h: x => `<span class="num">${esc(String(x.until).slice(0, 16).replace('T', ' '))}</span>` },
+    ${locks.length ? `<h3 style="margin:10px 0 6px">${esc(tr('المقفلة الآن'))}</h3>` + tbl([{ t: 'الشخص', h: x => esc(x.name || '') }, { t: 'حتى', h: x => `<span class="num">${esc(atLocal(x.until).replace('T', ' '))}</span>` },
       { t: '', h: x => `<button type="button" class="btn sm" data-ulk="${esc(x.user_id)}">${esc(tr('فك القفل'))}</button>` }], locks, { search: false }) : ''}`;
   $('#lks', box).onclick = async ev => { const a = $('#lka', box).value, m = +$('#lkm', box).value;
     try { await busy(ev.target, () => db.rpc('lock_policy_set', { p_company: S.cid, p_after: a ? +a : null, p_minutes: m })); Object.assign(S.company, { lock_after: a ? +a : null, lock_minutes: m }); toast(tr('تم الحفظ')); } catch (e) { toast(e.message); } };
@@ -74,7 +78,7 @@ async function f3LockCard(box) {
   secCard = function (el) { base(el); if (!has('owner', 'admin')) return; const d = document.createElement('div'); d.id = 'f3lk'; el.appendChild(d); f3LockCard(d).catch(e => { d.innerHTML = `<div class="err">${esc(e.message)}</div>`; }); }; }
 { const base = secNotifs;
   secNotifs = async function (add, safe) { await base(add, safe); if (!S.role || S.role === 'employee' || S.role === 'owner') return;
-    const ls = await safe(db.rpc('lock_state')); if (ls && ls.locked) add(tr('حسابك مقفل مؤقتا بعد محاولات دخول فاشلة حتى') + ' ' + String(ls.until || '').slice(11, 16) + '. ' + tr('يفكه المالك أو مدير النظام، أو انتظر انتهاء المدة.'), '#/sessions', { hot: 1 }); }; }
+    const ls = await safe(db.rpc('lock_state')); if (ls && ls.locked) add(tr('حسابك مقفل مؤقتا') + '. ' + tr('الدقائق المتبقية') + ': ' + ls.minutes + '. ' + tr('يفكه المالك أو مدير النظام، أو انتظر انتهاء المدة.'), '#/sessions', { hot: 1 }); }; }
 
 /* ---------- webhooks: the delivery log of one endpoint, resend, a test message ---------- */
 const WH_ST = { ok: ['وصلت', 'ok'], retry: ['ستُعاد المحاولة', 'wait'], failed: ['لم يُرسل', 'bad'], queued: ['بالانتظار', ''] };

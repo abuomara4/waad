@@ -11,8 +11,8 @@
   // the published plans (pricing.html): monthly price incl. VAT, employees included, price of each extra employee, the most
   var PLANS = [{ n: ['أساس', 'Asas'], p: 699, inc: 20, x: 15, max: 50, m: ['الموارد البشرية والرواتب، والمالية والمحاسبة، ومكاتب المحاماة الشريكة', 'HR and payroll, finance and accounting, partner law firms'] },
     { n: ['نمو', 'Numow'], p: 1299, inc: 50, x: 12, max: 150, m: ['أساس + المبيعات والفوترة الإلكترونية ونقاط البيع، والمشتريات، والمخزون، وتقنية المعلومات', 'Asas + sales, e-invoicing and POS, purchasing, inventory and IT'] },
-    { n: ['ريادة', 'Riyada'], p: 2499, inc: 150, x: 10, max: 500, m: ['نمو + المشاريع والشؤون القانونية ومسارات الاعتماد المتقدمة، مع التقارير والتوقعات والفروع', 'Numow + projects, legal affairs and advanced approvals, with reports, forecasts and branches'] },
-    { n: ['مؤسسات', 'Enterprise'], p: 4999, inc: 500, x: 8, max: 1e9, m: ['ريادة + الحوكمة ومجلس الإدارة ومجموعات الشركات واتفاقية مستوى خدمة', 'Riyada + governance and the board, groups of companies and an SLA'] }];
+    { n: ['ريادة', 'Riyada'], p: 2499, inc: 150, x: 10, max: 500, m: ['نمو + المشاريع والشؤون القانونية ومسارات الاعتماد المتقدمة ومجلس الإدارة، مع التقارير والتوقعات والفروع', 'Numow + projects, legal affairs, advanced approvals and the board, with reports, forecasts and branches'] },
+    { n: ['مؤسسات', 'Enterprise'], p: 4999, inc: 500, x: 8, max: 1e9, m: ['ريادة + جدول الصلاحيات والخطة الاستراتيجية ومكافآت المجلس ومجموعات الشركات واتفاقية مستوى خدمة', 'Riyada + the authority matrix, the strategic plan, board remuneration, groups of companies and an SLA'] }];
   var docs = (window.AKB || []).map(function (d) { var x = AE.docText(d); return Object.assign({}, d, { tt: d.t, xx: x, t: d.t[0] + ' ' + d.t[1], k: d.k || '', x: x[0] + ' ' + x[1] }); });
   var ix = AE.index(docs), log = [];
   function quote(n) {

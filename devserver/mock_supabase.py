@@ -9,6 +9,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 PG_PORT, HTTP_PORT, STATIC = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 AUTOCONFIRM = (sys.argv[4] if len(sys.argv) > 4 else '1') == '1'
 USERS = {}      # email -> {id, password, confirmed}
+CAPTCHA = {'on': False, 'used': set()}   # 0359: as Supabase's «Enable CAPTCHA protection» (a token «tok-…» is good once)
 REFRESH = {}    # refresh token -> (email, aal)
 CHALLENGES = {}  # challenge id -> factor id
 
@@ -197,6 +198,7 @@ class H(BaseHTTPRequestHandler):
         if what == 'confirm':
             USERS[params['email'][0]]['confirmed'] = True; return self.send(200, {'ok': True})
         if what == 'log': return self.send(200, LOG)
+        if what == 'captcha': CAPTCHA['on'] = bool(self.body()['on']); return self.send(200, {'on': CAPTCHA['on']})
         if what == 'exec':
             return self.send(200, {'r': psql(self.body()['q'] + "; select '@@ok';")})
         if what == 'sql':
@@ -204,6 +206,11 @@ class H(BaseHTTPRequestHandler):
 
     def auth(self, method, ep, params):
         b = self.body() if method in ('POST', 'PUT') else None
+        # the routes GoTrue asks a token on (supabase/auth internal/api/middleware.go: every one of these, except token grants other than password)
+        if CAPTCHA['on'] and method == 'POST' and (ep in ('signup', 'recover', 'resend', 'otp', 'magiclink') or (ep == 'token' and params.get('grant_type', [''])[0] == 'password')):
+            tk = ((b or {}).get('gotrue_meta_security') or {}).get('captcha_token') or ''
+            if not tk.startswith('tok-') or tk in CAPTCHA['used']: return self.send(400, {'code': 400, 'error_code': 'captcha_failed', 'msg': 'captcha protection: request disallowed (no captcha response found in request)'})
+            CAPTCHA['used'].add(tk)
         if ep == 'signup':
             em = (b.get('email') or '').lower()
             if em in USERS: return self.send(422, {'code': 422, 'error_code': 'user_already_exists', 'msg': 'User already registered'})
