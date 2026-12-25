@@ -1,11 +1,12 @@
 """Store images for Google Play and the App Store, from the official logo and the real system with sample data only.
 Run:  bash devserver/start.sh app   (fresh DB)  then  python3 mobile/store/make_assets.py
 Writes into mobile/store/: play-icon-512.png, play-feature-1024x500.png, ios-icon-1024.png,
-phone/ar-*.png (1080x1920, Google Play) and iphone/ar-*.png (1290x2796, App Store 6.7"/6.9")."""
-import os, re
+phone/ar-*.png (1080x1920, Google Play) and iphone/ar-*.png (1290x2796, App Store 6.9"), each drawn at that phone's own size,
+and the installed web app's pictures app/shot-1..3.webp (540x960, manifest.webmanifest; the same files in site/app/)."""
+import os, re, shutil
 from playwright.sync_api import sync_playwright
 from PIL import Image
-D = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(D, '..', '..'); BASE = 'http://127.0.0.1:54321'; PW = 'Passw0rd!x'
+D = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(D, '..', '..'); BASE = os.environ.get('WAAD_DEV', 'http://127.0.0.1:54321'); PW = 'Passw0rd!x'
 logo = re.search(r"LOGO_D = '(data:image/webp;base64,[^']+)'", open(os.path.join(ROOT, 'app', 'src', 'core.js'), encoding='utf-8').read()).group(1)
 FONT = '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">'
 BG = 'background:radial-gradient(900px 420px at 88% -10%,rgba(184,137,58,.30),transparent 60%),radial-gradient(700px 420px at 0% 110%,rgba(37,99,235,.30),transparent 60%),#131B2E'
@@ -13,7 +14,7 @@ CAPS = [('#/home', 'كل ما يحتاجك اليوم في مكان واحد'), 
         ('#/hrdash', 'لوحة الموارد البشرية بالأرقام'), ('#/compliance', 'الامتثال في صفحة واحدة'), ('#/sales', 'فواتير متوافقة مع زاتكا')]
 os.makedirs(os.path.join(D, 'phone'), exist_ok=True); os.makedirs(os.path.join(D, 'iphone'), exist_ok=True)
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    b = p.chromium.launch(executable_path=os.environ.get('CHROME_PATH') or None)
     # icons and the Play feature graphic (no transparency: both stores want an opaque square icon)
     pg = b.new_page(viewport={'width': 1024, 'height': 1024})
     pg.set_content(f'<!doctype html><html><body style="margin:0;width:1024px;height:1024px;{BG};display:flex;align-items:center;justify-content:center"><img src="{logo}" style="width:660px"></body></html>')
@@ -40,15 +41,23 @@ with sync_playwright() as p:
       const cust = await db.get('parties', { company_id: 'eq.' + c, kind: 'eq.customer' }), all = await db.get('items', { company_id: 'eq.' + c }), by = Object.fromEntries(all.map(i => [i.code, i]));
       for (const [ci, lines] of [[0, [['PRD-01', 6], ['SRV-01', 2]]], [1, [['SRV-02', 3], ['PRD-02', 10]]], [0, [['PRD-01', 4]]]]) { try { await db.rpc('post_sales_invoice', { p_company: c, p_doc: { party: cust[ci % cust.length].id, lines: lines.map(([k, q]) => ({ item: by[k].id, qty: q, price: by[k].sale_price })) } }); } catch (e) {} }
       return db.rpc('payroll_prepare', { p_company: c, p_year: d.getFullYear(), p_month: d.getMonth() + 1 }); }""")
-    o.goto(BASE + '/waad-app.html?src=app#/home'); o.wait_for_selector('#nav', state='attached')   # as inside the store apps (IN_APP): no install note or subscription prompts
-    for i, (route, cap) in enumerate(CAPS, 1):
-        o.evaluate("h => location.hash = h", route.format(run=run)); o.wait_for_timeout(1500); o.evaluate("() => { const b = document.getElementById('subbar'); if (b) b.style.display = 'none'; }")
-        o.evaluate("""t => { let c = document.getElementById('storecap'); if (!c) { c = document.createElement('div'); c.id = 'storecap';
-          c.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#131B2E;color:#fff;font:700 19px/1.5 system-ui,sans-serif;padding:16px 18px 22px;text-align:center';
-          document.body.appendChild(c); } c.textContent = t; }""", cap)
-        path = os.path.join(D, 'phone', f'ar-{i}.png'); o.screenshot(path=path)
-        Image.open(path).convert('RGB').resize((1080, 1920), Image.LANCZOS).save(path)
-        Image.open(path).resize((1290, 2296), Image.LANCZOS).crop((0, 0, 1290, 2296)).save(os.path.join(D, 'iphone', 'tmp.png'))
-        im = Image.new('RGB', (1290, 2796), (19, 27, 46)); im.paste(Image.open(os.path.join(D, 'iphone', 'tmp.png')), (0, 250)); im.save(os.path.join(D, 'iphone', f'ar-{i}.png'))
-    os.remove(os.path.join(D, 'iphone', 'tmp.png')); b.close()
+    state = ctx.storage_state(); ctx.close()
+    def shots(w, h, dpr, out, caps, caption=True):
+        c = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=dpr, locale='ar-SA', color_scheme='light', is_mobile=True, has_touch=True, storage_state=state)
+        c.add_init_script("window.WAAD_CONFIG={url:'%s',key:'test-publishable-key'}" % BASE)
+        q = c.new_page(); q.goto(BASE + '/waad-app.html?src=app#/home'); q.wait_for_selector('#nav', state='attached')   # as inside the store apps (IN_APP): no install note or subscription prompts
+        for i, (route, cap) in enumerate(caps, 1):
+            q.evaluate("h => location.hash = h", route.format(run=run)); q.wait_for_timeout(2500)
+            q.evaluate("""([t, on]) => { for (const id of ['subbar', 'ann', 'asfab']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } window.scrollTo(0, 0); if (!on) return;
+              let c = document.getElementById('storecap'); if (!c) { c = document.createElement('div'); c.id = 'storecap';
+              c.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#131B2E;color:#fff;font:700 21px/1.5 system-ui,sans-serif;padding:26px 18px 22px;text-align:center';
+              document.body.appendChild(c); document.body.style.paddingTop = '80px'; const h = document.querySelector('header.top'); if (h) h.style.top = '80px'; } c.textContent = t; }""", [cap, caption])
+            q.wait_for_timeout(300); f = out % i; q.screenshot(path=f + '.png'); im = Image.open(f + '.png').convert('RGB'); os.remove(f + '.png')
+            yield f, im
+        c.close()
+    for folder, size, (w, h, dpr) in (('phone', (1080, 1920), (412, 732, 2.625)), ('iphone', (1290, 2796), (430, 932, 3))):
+        for f, im in shots(w, h, dpr, os.path.join(D, folder, 'ar-%d'), CAPS): im.resize(size, Image.LANCZOS).save(f + '.png', optimize=True)
+    for f, im in shots(360, 640, 1.5, os.path.join(ROOT, 'app', 'shot-%d'), [('#/home', ''), ('#/attendance', ''), ('#/requests', '')], False):
+        im.resize((540, 960), Image.LANCZOS).save(f + '.webp', quality=80); shutil.copy(f + '.webp', os.path.join(ROOT, 'site', 'app'))
+    b.close()
 print('wrote mobile/store images')

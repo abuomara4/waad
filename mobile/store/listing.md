@@ -19,8 +19,9 @@
 للموظف:
 • الإجازات والاستئذان والسلف والطلبات من جواله، ومتابعة اعتمادها
 • تسجيل الحضور والانصراف داخل موقع العمل، ويعمل بدون إنترنت ويُرسل عند عودته
-• صورة عند الحضور أو جوال مسجّل واحد، إذا طلبت ذلك الموارد البشرية
-• قسائم الراتب والمستندات والتوقيع الإلكتروني
+• صورة عند الحضور أو جوال مسجّل واحد أو التحقق من الوجه، إذا اختارت ذلك منشأتك
+• الزيارات الميدانية بالموقع والصور
+• قسائم الراتب والمستندات والتوقيع الإلكتروني، وحفظها أو طباعتها من الجوال
 • تنبيهات فورية بقرارات طلباته
 
 للمدير والموارد البشرية:
@@ -39,7 +40,7 @@
 ### English
 Waad is a Saudi system that brings your company together in one place, from hiring to accounts, built around the Saudi Labor Law and regulations.
 
-For employees: leave, permissions, advances and requests from the phone with approval tracking; attendance inside the work site, also offline (sent when the connection returns), with a selfie or a single registered phone when HR asks for it; payslips, documents and e-signature; instant notifications.
+For employees: leave, permissions, advances and requests from the phone with approval tracking; attendance inside the work site, also offline (sent when the connection returns), with a selfie, a single registered phone or a face check when the company chooses it; field visits with location and photos; payslips to save or print from the phone, documents and e-signature; instant notifications.
 For managers and HR: employee files, contracts and documents with expiry alerts; payroll with GOSI and the wage protection file, approved by HR, finance and the general manager; approval routes; a compliance page; management reports by e-mail from daily to yearly, an interactive report and forecasts for cash, staff turnover and stock.
 For finance and sales: tax invoices with the national address and QR code, linked with ZATCA's Fatoora; accounting, financial statements, stock, purchasing and projects.
 
@@ -61,12 +62,24 @@ A Waad account is required: the company owner creates it on our website, and emp
 - أيقونة Google Play: `play-icon-512.png`
 - صورة العرض في Google Play: `play-feature-1024x500.png`
 - أيقونة App Store: `ios-icon-1024.png`
-- لقطات الجوال لـ Google Play: `phone/ar-1..6.png` (1080×1920)، حُدّثت في 30 نوفمبر 2026 من الشاشات الحالية
-- لقطات الآيفون لـ App Store: `iphone/ar-1..6.png` (1290×2796)
+- لقطات الجوال لـ Google Play: `phone/ar-1..6.png` (1080×1920)، ولقطات الآيفون لـ App Store: `iphone/ar-1..6.png` (1290×2796)، من شاشات 26 ديسمبر 2026.
 - لإعادة توليدها بعد أي تغيير في الشاشات: `python3 mobile/store/make_assets.py` على خادم تطوير جديد.
 
 ## «أمان البيانات» في Google Play و«خصوصية التطبيق» في Apple (مسودة، راجعها مع سياسة الخصوصية)
-- البيانات المجموعة: البريد الإلكتروني، الاسم، رقم الجوال، بيانات التوظيف والراتب، الموقع التقريبي عند تسجيل الحضور فقط (إذا فعّلته المنشأة)، صورة الوجه عند الحضور (فقط للموظف الذي فعّلتها له الموارد البشرية)، ومعرّف عشوائي للجهاز يُحفظ منه أثر مشفّر فقط لربط الحضور بجوال الموظف (فقط إذا فعّلته الموارد البشرية)، والصور والملفات التي يرفعها المستخدم.
-- الغرض: تشغيل الخدمة فقط. لا إعلانات، ولا تتبّع، ولا بيع، ولا مشاركة مع طرف ثالث لأغراض تسويقية.
-- البيانات مشفّرة أثناء النقل، ويستطيع مالك المنشأة طلب حذفها.
-- حذف الحساب: يجب أن يوفّر التطبيق طريقة لطلب حذف الحساب (شرط في المتجرين). المتاح الآن: مالك المنشأة يطلب الحذف من «الدعم الفني»، والموظف عبر الموارد البشرية. اذكر ذلك مع رابط صفحة التواصل.
+- البيانات المجموعة: الاسم والبريد ورقم الجوال والعنوان، وبيانات التوظيف والراتب ورقم الهوية، والصور والملفات التي يرفعها المستخدم، ورسائل الدعم، وسجل أعطال التقنية.
+- الموقع الدقيق: أثناء فتح التطبيق فقط، عند تسجيل الحضور أو الزيارة الميدانية أو التسليم إذا فعّلته المنشأة. لا يُقرأ في الخلفية.
+- صورة الوجه وقالبه الرقمي: فقط لمن وافق على التحقق من الوجه وفي المنشأة التي اختارته، ويُحذف القالب عند سحب الموافقة أو انتهاء الخدمة. صرّح به في المتجرين بيانات حساسة.
+- معرّف الجهاز: رقم عشوائي يُحفظ أثره المشفّر لربط الحضور بجوال واحد، ورقم الجهاز للتنبيهات إذا فُعّلت.
+- بصمة الجوال (Face ID وغيرها): يتحقق منها الجوال نفسه ولا تصل إلى وعد، فلا تُذكر بيانات مجموعة.
+- الغرض: تشغيل الخدمة فقط. لا إعلانات ولا تتبّع ولا بيع ولا مشاركة لأغراض تسويقية. الاتصال مشفّر.
+- يجب أن تطابق إجابات آبل ملف `ios/native/PrivacyInfo.xcprivacy`.
+
+## حذف الحساب (شرط المتجرين)
+- داخل التطبيق: «حسابي» ← «حذف حسابي». طلب الموظف يصل إلى مالك منشأته أو مدير النظام فيها، وطلب المالك يصل إلى وعد. المدة 30 يوما، والشاشة تشرح ما يُحذف وما يبقى.
+- الرابط الذي تطلبه قوقل خارج التطبيق: صفحة سياسة الخصوصية، بند «إغلاق الحساب»، وفيه البريد لمن لا يستطيع الدخول.
+- المصادر: [آبل 5.1.1(v)](https://developer.apple.com/support/offering-account-deletion-in-your-app/)، [قوقل](https://support.google.com/googleplay/android-developer/answer/13327111).
+
+## ملاحظات للمراجع (App Review)
+- أعطه رمز منشأة تجريبية وحساب موظف وحساب مدير فيها بيانات وهمية. لا تكتب كلمات المرور في هذا الملف.
+- Features that use the phone itself: camera (attendance photo, receipts, barcodes), Face ID unlock, saving and printing files, location while in use, offline attendance.
+- The app has no sign-up and no purchase. Accounts are created by the employer. Account deletion: My account → Delete my account.

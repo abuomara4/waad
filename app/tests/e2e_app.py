@@ -4924,6 +4924,49 @@ with sync_playwright() as pw:
     ok(w2 and w3 and wide62(fr62), 'face (0362): the screens fit a 360 px phone'); ok(not [u for u in req62 if not u.startswith((BASE, 'data:', 'blob:', 'https://fonts.'))], 'face (0362): no other host is contacted')
     ok(not (fo62.errors + fe62.errors + fr62.errors), 'face (0362): no page errors ' + '; '.join(fo62.errors + fe62.errors + fr62.errors)[:500]); [x.context.close() for x in (fo62, fe62, fr62)]
     # ---------- 0362 END ----------
+    # ---------- 0363 START: inside the phone apps (a stand-in for the app's plugins, the page's real content rules) and «حذف حسابي» ----------
+    CAP63 = """(() => { const calls = window.__cap = [], P = (n, r) => o => { calls.push([n, o || {}]); return Promise.resolve(typeof r === 'function' ? r(o) : r || {}); };
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { SplashScreen: { hide: P('splash') }, App: { addListener: (n, f) => { window['__' + n] = f; }, getLaunchUrl: P('launch', null) },
+        WaadShell: { file: P('file', o => ({ done: true })), print: o => { calls.push(['print', o, document.body.classList.contains('printing')]); return new Promise(r => setTimeout(() => r({ done: true }), 300)); }, openOutside: P('openOutside'), bar: P('bar') } } }; })();"""
+    shots63 = os.environ.get('SHOTS63')
+    def shot63(p, n):
+        if shots63: p.wait_for_timeout(300); p.screenshot(path=os.path.join(shots63, n + '.png'), full_page=True)
+    def page63(mail, w=390, app=False):
+        ctx = b.new_context(viewport={'width': w, 'height': 844}, locale='ar-SA'); ctx.add_init_script(INIT); ctx.route(re.compile(r'https://fonts\.(googleapis|gstatic)\.com/.*'), lambda r: r.abort())
+        p = ctx.new_page(); p.errors = []; p.on('pageerror', lambda x: p.errors.append(str(x))); p.on('console', lambda m: m.type == 'error' and 'ERR_FAILED' not in m.text and 'Failed to load resource' not in m.text and p.errors.append(m.text))
+        p.goto(BASE + '/waad-app.html'); signup(p, mail)
+        for _ in range(60):
+            if p.evaluate("!!(S.session && S.session.access_token)"): break
+            p.wait_for_timeout(250)
+        if app: ctx.add_init_script(CAP63)
+        return p
+    def in63(p, h): p.goto(BASE + '/waad-app.html'); p.wait_for_selector('#nav', state='attached', timeout=25000); go(p, h)
+    def cap63(p, n): p.wait_for_function("n => window.__cap.some(c => c[0] === n)", arg=n, timeout=8000); r = p.evaluate("n => { const i = window.__cap.findIndex(c => c[0] === n); return window.__cap.splice(i, 1)[0]; }", n); return r
+    wide63 = lambda p: p.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    o63 = page63('shell.owner@test.sa', 1280); c63 = o63.evaluate("db.rpc('create_company', { p_name: 'منشأة الجوال' })"); e63 = page63('shell.emp@test.sa', 360, True); g63 = page63('shell.other@test.sa')
+    sqlx(f"update company_subscriptions set status='active', modules=array['hr','finance','sales','purch','stock','proj'] where company_id='{c63}'")
+    sqlx(f"insert into employees(company_id, emp_no, full_name, gender, hire_date, basic) values ('{c63}', '1', 'سعد التجريبي', 'm', '2024-01-01', 5000)")
+    sqlx(f"insert into members(company_id, user_id, role, employee_id) select '{c63}', u.id, 'employee', e.id from auth.users u, employees e where u.email='shell.emp@test.sa' and e.company_id='{c63}'")
+    in63(e63, '#/home'); cap63(e63, 'bar'); ok(e63.evaluate("IN_APP && shellNative()"), 'app shell (0363): the page knows it is inside the app')
+    e63.evaluate("anSave(new Blob(['a,b'], { type: 'text/csv' }), 'تقرير: ديسمبر.csv')"); f63 = cap63(e63, 'file'); ok(f63[1] == {'name': 'تقرير- ديسمبر.csv', 'data': 'YSxi', 'show': False}, 'app shell (0363): an export is handed to the phone')
+    e63.evaluate("(() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['x'], { type: 'application/pdf' })); a.download = 'قسيمة'; a.click(); URL.revokeObjectURL(a.href); })()"); ok(cap63(e63, 'file')[1]['name'] == 'قسيمة.pdf', 'app shell (0363): also a link never put in the page, let go at once')
+    e63.evaluate("(() => { const w = window.open('', '_blank'); setTimeout(() => { w.location = URL.createObjectURL(new Blob(['y'], { type: 'image/png' })); }, 50); })()"); f63 = cap63(e63, 'file'); ok(f63[1]['show'] and f63[1]['name'] == 'waad.png', 'app shell (0363): an attachment opens on the screen')
+    e63.evaluate("(() => { const d = document.createElement('div'); d.className = 'pdoc'; d.textContent = 'ورقة'; printWith(d, '@page{size:A4 landscape;margin:10mm}'); })()"); f63 = cap63(e63, 'print'); ok(f63[1]['landscape'] and f63[2], 'app shell (0363): a printout reaches the print sheet with its layout and direction')
+    e63.wait_for_function("!document.body.classList.contains('printing')"); ok(e63.evaluate("document.getElementById('printarea').childElementCount") == 0, 'app shell (0363): and the screen comes back after it')
+    e63.evaluate("(() => { const a = document.createElement('a'); a.href = '/other/page.html'; a.id = 'tst63'; a.textContent = 'x'; document.getElementById('page').append(a); a.click(); })()"); ok(cap63(e63, 'openOutside')[1]['url'].endswith('/other/page.html') and '/waad-app.html' in e63.url, 'app shell (0363): the website opens in the phone\'s browser')
+    e63.evaluate("window.__appUrlOpen({ url: 'sa.waad.app://open#access_token=x' })"); e63.wait_for_timeout(200); ok('access_token' not in e63.url, 'app shell (0363): a link with a token is ignored'); e63.evaluate("window.__appUrlOpen({ url: 'sa.waad.app://open#/requests' })"); e63.wait_for_function("location.hash === '#/requests'")
+    e63.evaluate("toggleTheme()"); ok('dark' in cap63(e63, 'bar')[1], 'app shell (0363): the clock follows the theme'); ok(e63.locator('#inst').count() == 0, 'app shell (0363): no «install Waad» inside the app')
+    # the account
+    um(e63, '#umenu a[href="#/deleteaccount"]'); e63.wait_for_selector('#adf'); t63 = e63.inner_text('#page'); ok('المادة الثامنة عشرة' in t63 and 'لا ينهي خدمتك' in t63 and wide63(e63), 'account deletion (0363): in «حسابي», says what goes, what stays and why, at 360 px'); shot63(e63, 'ask_360')
+    e63.fill('#adf textarea', 'انتهى عملي'); e63.check('#adf input[name=ok]'); e63.click('#adf button'); e63.wait_for_selector('#adx'); ok('قيد المعالجة' in e63.inner_text('#adme'), 'account deletion (0363): the employee asks and sees it'); e63.click('#adx'); e63.wait_for_selector('#adf'); e63.check('#adf input[name=ok]'); e63.click('#adf button'); e63.wait_for_selector('#adx')
+    in63(o63, '#/deleteaccount'); o63.wait_for_selector('[data-adno]'); shot63(o63, 'owner_1280'); ok(o63.locator('#adf').count() == 1 and 'سعد التجريبي' in o63.inner_text('#adl'), 'account deletion (0363): the owner sees the request')
+    o63.click('[data-adno]'); o63.fill('#dlg input[name=r]', 'سلّم العهدة أولا'); modal_ok(o63); o63.wait_for_selector('#adl .badge.bad'); in63(e63, '#/deleteaccount'); e63.wait_for_selector('#adf'); ok('سلّم العهدة أولا' in e63.inner_text('#adme'), 'account deletion (0363): a refusal arrives with its reason')
+    e63.check('#adf input[name=ok]'); e63.click('#adf button'); e63.wait_for_selector('#adx'); in63(o63, '#/deleteaccount'); o63.click('[data-adok]'); shot63(o63, 'confirm_1280'); modal_ok(o63); o63.wait_for_selector('#adl .badge.ok')
+    ok(sql("select count(*) from auth.users where email='shell.emp@test.sa'") == '0' and sql(f"select full_name from employees where company_id='{c63}'") == 'سعد التجريبي', 'account deletion (0363): the account is gone, his file stays')
+    o63.check('#adf input[name=ok]'); o63.click('#adf button:has-text("طلب حذف حسابي")'); o63.wait_for_selector('#adme a[href="#/support"]'); ok(sql(f"select count(*) from support_tickets where company_id='{c63}' and route='#/deleteaccount'") == '1' and sql(f"select count(*) from members where company_id='{c63}' and role='owner'") == '1', 'account deletion (0363): the owner\'s request goes to Waad and deletes nothing yet')
+    o63.set_viewport_size({'width': 390, 'height': 844}); go(o63, '#/home'); go(o63, '#/deleteaccount'); o63.wait_for_selector('#adl'); shot63(o63, 'owner_390'); ok(wide63(o63), 'account deletion (0363): the owner\'s screen fits a phone')
+    ok(not (o63.errors + e63.errors), 'app shell, account deletion (0363): no page errors ' + '; '.join(o63.errors + e63.errors)[:400]); [x.context.close() for x in (o63, e63, g63)]
+    # ---------- 0363 END ----------
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}
