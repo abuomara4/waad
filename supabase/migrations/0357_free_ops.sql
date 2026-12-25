@@ -448,7 +448,7 @@ do $$ declare t text; begin
 -- a name's words: one spelling for hamza, ta marbuta and accents, «عبد» joined to its word, the article and company words left out
 create or replace function public.sanc_tokens(p text) returns text[] language plpgsql immutable set search_path = public as $$
 declare s text := lower(coalesce(p, '')); w text[]; o text[] := '{}'; i int := 1; t text; nx text;
-  stop text[] := array['al','el','ال','bin','ibn','ben','bint','بن','ابن','بنت','co','company','ltd','limited','llc','inc','corp','corporation','est','establishment','the','and','for','of','شركه','مؤسسه','المحدوده','محدوده','ذات','مسؤوليه','مسووليه','المسووليه','و'];
+  stop text[] := string_to_array(U&'al el \0627\0644 bin ibn ben bint \0628\0646 \0627\0628\0646 \0628\0646\062A co company ltd limited llc inc corp corporation est establishment the and for of \0634\0631\0643\0647 \0645\0624\0633\0633\0647 \0627\0644\0645\062D\062F\0648\062F\0647 \0645\062D\062F\0648\062F\0647 \0630\0627\062A \0645\0633\0624\0648\0644\064A\0647 \0645\0633\0648\0648\0644\064A\0647 \0627\0644\0645\0633\0648\0648\0644\064A\0647 \0648', ' ');   -- the article, «son of», company words
 begin
   s := translate(s, 'àáâãäåāăąçćčďđèéêëēęěğģìíîïīįıķłľñńňòóôõöøōőřŕśšşșťţțùúûüūůűýÿžźż', 'aaaaaaaaacccddeeeeeeeggiiiiiiikllnnnoooooooorrsssstttuuuuuuuyyzzz');
   s := replace(replace(replace(s, 'ß', 'ss'), 'æ', 'ae'), 'œ', 'oe');
@@ -458,9 +458,9 @@ begin
   w := array_remove(string_to_array(btrim(s), ' '), '');
   while i <= coalesce(array_length(w, 1), 0) loop
     t := w[i]; nx := w[i + 1];
-    if t in ('عبد', 'abd', 'abdul', 'abdel', 'abdal', 'abdur', 'abdu') and nx is not null then
-      if nx in ('al', 'el', 'ul', 'ال') and w[i + 2] is not null then t := t || nx || w[i + 2]; i := i + 2; else t := t || nx; i := i + 1; end if;
-    elsif t ~ '^ال' and length(t) >= 5 and not t = any(stop) then t := substr(t, 3);
+    if t in (U&'\0639\0628\062F', 'abd', 'abdul', 'abdel', 'abdal', 'abdur', 'abdu') and nx is not null then
+      if nx in ('al', 'el', 'ul', U&'\0627\0644') and w[i + 2] is not null then t := t || nx || w[i + 2]; i := i + 2; else t := t || nx; i := i + 1; end if;
+    elsif t ~ U&'^\0627\0644' and length(t) >= 5 and not t = any(stop) then t := substr(t, 3);
     elsif t ~ '^(al|el)[a-z]' and length(t) >= 6 then t := substr(t, 3); end if;
     if not t = any(stop) then o := o || t; end if;
     i := i + 1;
@@ -501,7 +501,7 @@ begin
       where n.company_id = p_company and n.vars && vr),
   pr as (select c.eid, c.nid, c.nm, a.o ao, b.o bo, least(length(a.k), 6) aw, least(length(b.k), 6) bw,
       case when a.t = b.t then 1.0 when a.k = b.k then case when ar <> (b.t ~ U&'[\0621-\064A]') then 0.95 else 0.9 end
-           when public.sanc_one_off(a.k, b.k) then case least(length(a.k), length(b.k)) when 3 then 0.7 when 4 then 0.8 else 0.85 end else 0 end s
+           when abs(length(a.k) - length(b.k)) <= 1 and (left(a.k, 1) = left(b.k, 1) or right(a.k, 1) = right(b.k, 1)) and public.sanc_one_off(a.k, b.k) then case least(length(a.k), length(b.k)) when 3 then 0.7 when 4 then 0.8 else 0.85 end else 0 end s
       from cand c, unnest(tk, sk) with ordinality a(t, k, o), unnest(c.toks, c.sks) with ordinality b(t, k, o)),
   sa as (select eid, nid, nm, sum(aw) w, sum(aw * s) m from (select pr.eid, pr.nid, pr.nm, ao, max(aw) aw, max(s) s from pr group by 1, 2, 3, 4) x group by 1, 2, 3),
   sb as (select nid, sum(bw) w, sum(bw * s) m from (select pr.nid, bo, max(bw) bw, max(s) s from pr group by 1, 2) x group by 1),
