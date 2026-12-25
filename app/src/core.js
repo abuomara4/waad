@@ -1093,7 +1093,9 @@ async function boot() {
     }
     myLangSave();
     if (mfa && mfa.enrolled && mfa.aal !== 'aal2') return mfaChallengeView();
-    if (!ADMIN && mfa && mfa.lock && mfa.lock.locked) return lockedView(mfa.lock);   // 0359
+    // 0359: the lock is one company's: only the company about to open counts, and my other companies stay a tap away
+    if (!ADMIN && mfa && mfa.lock && mfa.lock.locked) { const by = mfa.lock.companies || {}, all = comps || [], cur = all.find(x => x.company_id === S.cid) || all[0];
+      if (cur && by[cur.company_id]) return lockedView({ minutes: by[cur.company_id], name: cur.name, others: all.filter(x => !by[x.company_id]) }); }
     if (!ADMIN && mfa && mfa.required && !mfa.enrolled) return mfaRequiredView();
     if (LS.get('waad.terms')) { S.termsJust = LS.get('waad.terms'); db.rpc('accept_terms', { p_version: LS.get('waad.terms') }).catch(() => {}); LS.set('waad.terms', null); }
     if (ADMIN) {
@@ -1875,16 +1877,18 @@ function lockedView(lk) {
   const until = Date.now() + Math.max(1, +lk.minutes || 1) * 60000, staff = /@staff\.waad\.app$/i.test(((S.session || {}).user || {}).email || '');
   $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card"><h2>${esc(tr('حسابك مقفل مؤقتا'))}</h2>
     <p>${esc(tr('تكررت محاولات دخول بكلمة مرور خاطئة من الشبكة التي تستخدمها الآن، فأوقفنا الدخول منها لحماية بيانات منشأتك.'))}</p>
-    <p role="status">${esc(tr('الدقائق المتبقية'))}: <b class="num" id="lkleft"></b></p>
+    ${lk.others.length ? `<p>${esc(tr('المنشأة'))}: <b data-nt>${esc(lk.name)}</b></p>` : ''}<p role="status">${esc(tr('الدقائق المتبقية'))}: <b class="num" id="lkleft"></b></p>
     <h3>${esc(tr('ماذا تفعل؟'))}</h3><ul class="small" style="margin:0;padding-inline-start:18px;line-height:1.9">
       <li>${esc(tr('انتظر انتهاء المدة، وتفتح الصفحة وحدها.'))}</li>
       <li>${esc(tr('أو اطلب من مالك المنشأة أو مدير النظام فك القفل من الإعدادات، قسم «الأمان والدخول».'))}</li>
       ${staff ? '' : `<li>${esc(tr('أو سجّل الخروج واضغط «نسيت كلمة المرور؟»: الرابط الذي يصل إلى بريدك يفتح حسابك مباشرة.'))}</li>`}</ul>
     <p class="muted small">${esc(tr('إذا لم تكن أنت من أخطأ في كلمة المرور فأخبر مدير النظام، وفعّل التحقق بخطوتين لحسابك: الدخول به لا يُقفل.'))}</p>
-    <button class="btn pri full" id="lktry">${esc(tr('إعادة المحاولة'))}</button></div>
+    <button class="btn pri full" id="lktry">${esc(tr('إعادة المحاولة'))}</button>
+    ${lk.others.length ? `<h3>${esc(tr('منشآتك الأخرى غير مقفلة'))}</h3>` + lk.others.map(c => `<button type="button" class="btn full" style="margin-top:6px" data-lkc="${esc(c.company_id)}">${esc(tr('فتح'))} <b data-nt>${esc(c.name)}</b></button>`).join('') : ''}</div>
     <p class="muted small" style="text-align:center"><a href="#" id="lko">${esc(tr('تسجيل الخروج'))}</a></p></div></div>`;
   const el = $('#lkleft'), tick = () => { if (!el.isConnected) return clearInterval(t); const m = Math.ceil((until - Date.now()) / 60000); if (m <= 0) { clearInterval(t); boot(); } else if (el.textContent !== String(m)) el.textContent = m; }, t = setInterval(tick, 5000); tick();
   $('#lktry').onclick = ev => busy(ev.target, boot);
+  $$('[data-lkc]').forEach(b => b.onclick = () => busy(b, () => { S.cid = b.dataset.lkc; LS.set('waad.cid', S.cid); history.replaceState(null, '', '#/home'); return boot(); }));
   $('#lko').onclick = async e => { e.preventDefault(); await authApi.signOut(); authView(); };
 }
 function mfaChallengeView() {
