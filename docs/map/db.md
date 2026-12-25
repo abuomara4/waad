@@ -191,6 +191,7 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0349_localization_wages.sql**: loc_jobs, loc_rules, loc_titles
 - **0351_seller_money.sql**: platform_inv_seq, platform_payments_void
 - **0353_refunds.sql**: platform_refunds
+- **0357_free_ops.sql**: oee_reasons, oee_shifts, oee_stops, party_owners, sanction_decisions, sanction_entries, sanction_hits, sanction_lists, sanction_names, sanction_runs, sanction_settings, sanction_state, scale_formats, web_checks, web_events, web_monitors
 
 ## Functions
 
@@ -494,3 +495,4 @@ Each table and function → the LAST migration that creates or redefines it (rea
 - **0352_user_side.sql**: g52_patch, my_leave_days, request_resubmit_as
 - **0353_refunds.sql**: g53_patch, platform_refund_add, platform_refunds_of, waad_credit_note
 - **0354_invoice_dates.sql**: g54_patch
+- **0357_free_ops.sql**: c57_patch, gs1_check, oee_calc, oee_delete, oee_need, oee_prefill, oee_reason_save, oee_reasons_get, oee_report, oee_save, sanc_batch, sanc_cos, sanc_lists_txt, sanc_log, sanc_match, sanc_need, sanc_one_off, sanc_party_trg, sanc_party_upd, sanc_pending, sanc_screen, sanc_sk, sanc_tokens, sanc_vars, sanction_alerts, sanction_decide, sanction_import_done, sanction_import_rows, sanction_import_start, sanction_jobs_run, sanction_list_remove, sanction_owner_delete, sanction_owner_save, sanction_parties, sanction_run, sanction_settings_set, sanction_view, scale_doc, scale_fit, scale_formats_limit, scale_parse, web_alerts, web_due, web_monitor_delete, web_monitor_save, web_record, web_report, web_url_ok

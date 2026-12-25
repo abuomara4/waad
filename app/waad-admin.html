@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="de14c3a70ac2">
+<meta name="waad-build" content="6d5876b9fc5c">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-Vnw6tHxY/RkO2KXTUBMD32rGLkTleJyuNXDXG05ORd8=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-fHSRKkLztwEhpR/Ri7QfMSrFvmAKIIz/EkvHR2w0Clg=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="dark light">
@@ -2170,9 +2170,9 @@ function navItems() {
     g('المخزون');
     it.push({ h: '#/items', t: 'الأصناف والمخزون' }, { h: '#/warehouses', t: 'المستودعات' });   // «زائدة» 2026-12-22: variants open from a button on the items page
     if (can('stock')) it.push({ h: '#/transfers', t: 'تحويلات المخزون' }, ...(usesOn('mfg') ? [{ h: '#/mfg', t: 'التصنيع وخطة المواد' }, { h: '#/mfgplan', t: 'جدول الإنتاج وحمل المراكز' }] : []), { h: '#/bins', t: 'مواقع التخزين' }, { h: '#/picking', t: 'قوائم التجهيز والتغليف' }, { h: '#/putaway', t: 'الإيداع الموجّه' }, { h: '#/waves', t: 'التجهيز بالدفعات (الموجات)' }, ...(usesOn('mfg') ? [{ h: '#/workcenters', t: 'مراكز العمل ومسارات التصنيع' }, { h: '#/mfgexec', t: 'تنفيذ الإنتاج' }, { h: '#/bomver', t: 'إصدارات القوائم والتغييرات الهندسية' }, { h: '#/wip', t: 'الإنتاج تحت التشغيل والانحرافات' }, { h: '#/myfloor', t: 'أرضية المصنع' }, { h: '#/mfgset', t: 'إعدادات التصنيع والجرد الدوري' }] : []));   // 0325
-    it.push({ h: '#/counts', t: 'الجرد' }, ...(can('stock') ? [{ h: '#/cyclecount', t: 'الجرد الدوري حسب أهمية الصنف' }] : []), { h: '#/labels', t: 'ملصقات الباركود والأسعار' });
+    it.push({ h: '#/counts', t: 'الجرد' }, ...(can('stock') ? [{ h: '#/cyclecount', t: 'الجرد الدوري حسب أهمية الصنف' }] : []), { h: '#/labels', t: 'ملصقات الباركود والأسعار' }, { h: '#/scalecodes', t: 'باركود الميزان' });   // 0357
     // 0331: subcontracting, finite scheduling, standard costs, batch certificates, the supply-chain board
-    if (can('stock') && usesOn('mfg')) it.push({ h: '#/subcon', t: 'التصنيع لدى الغير' }, { h: '#/mfgsched', t: 'جدولة الطاقة المحدودة' });
+    if (can('stock') && usesOn('mfg')) it.push({ h: '#/subcon', t: 'التصنيع لدى الغير' }, { h: '#/mfgsched', t: 'جدولة الطاقة المحدودة' }, { h: '#/oee', t: 'كفاءة المعدات' });   // 0357
     if ((can('stock') || can('sales')) && usesOn('mfg')) it.push({ h: '#/batchcerts', t: 'شهادات جودة الدفعات' });
     if (usesOn('mfg') && (has('owner', 'admin', 'finance') || can('je') || can('reports'))) it.push({ h: '#/mfgcost', t: 'تكاليف التصنيع المعيارية' });
     if (can('stock') || can('sales') || can('purch') || has('owner', 'admin', 'finance')) it.push({ h: '#/scmkpi', t: 'مؤشرات سلسلة الإمداد' });
@@ -2183,16 +2183,17 @@ function navItems() {
   // 0338 (f2): one group «الحوكمة والمخاطر والتدقيق» with names that do not overlap: the board, risks and compliance, internal audit, quality
   const gvOn = govR() && tierOn('enterprise'), grcOn = typeof grcAny === 'function' && grcAny(), wbOnly = !!(S.ta && S.ta.direct) && !grcOn,
     qTeam = !!(S.ta && S.ta.quality), qOn = has('owner', 'admin') || can('stock') || qTeam || !!(S.grc && S.grc.has('audit'));
-  if (gvOn || grcOn || wbOnly || qOn) g('الحوكمة والمخاطر والتدقيق');
+  if (gvOn || grcOn || wbOnly || qOn || (typeof sancCan === 'function' && sancCan())) g('الحوكمة والمخاطر والتدقيق');
   if (gvOn) { it.push({ h: '#/gov', t: 'مجلس الإدارة' }, { h: '#/strategy', t: 'الخطة الاستراتيجية' }); if (!has('owner', 'admin')) it.push({ h: '#/bsc', t: 'المراجعة الربعية للأداء' }); }   // 0327, 0335
   if (grcOn) it.push({ h: '#/grc', t: 'المخاطر والالتزام' }, { h: '#/iaudit', t: 'التدقيق الداخلي' });
+  if (typeof sancCan === 'function' && sancCan()) it.push({ h: '#/sanctions', t: 'فحص قوائم العقوبات' });   // 0357
   if (wbOnly) it.push({ h: '#/grc?t=cases', t: 'البلاغات' });   // 0307: the independent member
   if (qOn) { it.push({ h: '#/quality7', t: 'الجودة' }); if (qTeam && !can('stock') && !can('purch')) it.push({ h: '#/quality', t: 'فحص الجودة' }); }   // 0338: the quality team without stock rights
   if (has('owner', 'admin')) { g('الإدارة العليا'); it.push({ h: '#/exec', t: 'ما ينتظر قراري' }, { h: '#/kpis', t: 'مكتبة المؤشرات' }, { h: '#/boardpack', t: 'حزمة مجلس الإدارة' }, { h: '#/bsc', t: 'بطاقة الأداء المتوازن' }, { h: '#/dx', t: 'التحول الرقمي' }, { h: '#/autorules', t: 'قواعد الأتمتة' }); }   // 0335
   if (!has('owner', 'admin') && (has('finance') || !!S.govTeam)) { g('الإدارة العليا'); it.push({ h: '#/boardpack', t: 'حزمة مجلس الإدارة' }); }   // 0336: finance and the board secretariat prepare the board pack
   // 0338: «الجودة» moved to «الحوكمة والمخاطر والتدقيق» above
   if (legalR() && tierOn('riyada')) { g('الشؤون القانونية'); it.push({ h: '#/legal', t: 'الشؤون القانونية' }); }   // the partner firms (every plan) sit in «الإعدادات» once Waad approved one (legal2.js S.lawFirmsN)
-  if ((has('owner', 'admin', 'itadmin') || S.itTeam) && tierOn('numow')) { g('تقنية المعلومات'); it.push({ h: '#/it', t: 'تقنية المعلومات' }); if (!S.emp) it.push({ h: '#/myit', t: 'طلب دعم تقني' }); if (S.itTeam && !has('owner', 'admin')) it.push({ h: '#/dx', t: 'التحول الرقمي' }); }   // 0335
+  if ((has('owner', 'admin', 'itadmin') || S.itTeam) && tierOn('numow')) { g('تقنية المعلومات'); it.push({ h: '#/it', t: 'تقنية المعلومات' }, { h: '#/webmon', t: 'مراقبة المواقع' }); if (!S.emp) it.push({ h: '#/myit', t: 'طلب دعم تقني' }); if (S.itTeam && !has('owner', 'admin')) it.push({ h: '#/dx', t: 'التحول الرقمي' }); }   // 0335
   if (has('itadmin') && !isHR()) { g('تقنية المعلومات'); it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); }   // 0340: «مدير التقنية» runs the users, sees no pay
   if (has('owner', 'admin', 'hr', 'finance')) { g('الإعدادات'); if (has('finance') && !isHR()) it.push({ h: '#/delegate', t: 'تفويض صلاحيات المالية' });   // «زائدة»: HR, the owner and admins find it beside «الصلاحيات», managers in «فريقي»
     if (typeof FORM_DEPTS !== 'undefined' && FORM_DEPTS.gov && has('owner', 'admin', 'hr')) it.push({ h: '#/forms?d=gov', t: 'نماذج الحوكمة والامتثال' }); if (navNiche('#/migrate')) it.push({ h: '#/migrate', t: 'الانتقال إلى وعد' }); it.push({ h: '#/branches', t: 'الفروع' }); if (legalR() && !tierOn('riyada') && S.lawFirmsN) it.push({ h: '#/legal?t=firms', t: 'مكاتب المحاماة الشريكة' }); if (has('owner', 'admin')) it.push({ h: '#/accesslog', t: 'سجل الوصول' }, { h: '#/secaudit', t: 'الأمان والتدقيق' }, { h: '#/changes', t: 'سجل تغييرات الحقول' }, { h: '#/retention', t: 'مدة حفظ البيانات' }, { h: '#/customfields', t: 'الحقول المخصصة' }); if (has('owner', 'admin', 'hr')) it.push({ h: '#/users', t: 'المستخدمون والدعوات' }); if (has('owner', 'admin', 'finance')) it.push({ h: '#/settings', t: 'إعدادات المنشأة' }); }
@@ -2328,7 +2329,7 @@ const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveri
   [m => m.some(i => i.h === '#/assets' || i.h === '#/assetops' || i.h === '#/leases' || i.h === '#/lessor') ? 'الأصول والإيجارات' : 'الصيانة', ['#/assets', '#/assetops', '#/leases', '#/lessor', '#/maintenance', '#/breakdowns']], ['الموازنات', ['#/budgets', '#/budgetctl', '#/scenarios']], ['العملات', ['#/currencies', '#/fxreval']],
   ['التسويات الدورية', ['#/prepaid', '#/deferred', '#/leaveprov', '#/eosprov', '#/contractrev', '#/ecl', '#/invwd']], ['الشيكات والعهد', ['#/cheques', '#/petty', '#/cards']], ['القوائم المالية', ['#/fs', '#/segments', '#/eps']], ['الذمم والمقاصة', ['#/netting', '#/vendorrec']], ['الخزينة', ['#/treasury', '#/facilities']], ['الرقابة والتدقيق', ['#/sod', '#/auditpack']], ['الضرائب والزكاة', ['#/tax', '#/books']],
   ['خدمة العملاء', ['#/tickets', '#/webchat', '#/fieldjobs', '#/kb', '#/rma', '#/complaints', '#/csat', '#/csdash', '#/cssetup']], ['الأسعار والعروض', ['#/pricelists', '#/itemopts', '#/promos', '#/giftcards', '#/rebates']],
-  ['التخزين والتجهيز', ['#/bins', '#/picking', '#/putaway', '#/waves']], ['التصنيع', ['#/mfg', '#/mfgexec', '#/bomver', '#/wip', '#/mfgplan', '#/mfgsched', '#/workcenters', '#/myfloor', '#/mps', '#/subcon', '#/mfgcost', '#/mfgset']], ['الجرد', ['#/counts', '#/cyclecount']], ['الجودة والتتبع', ['#/quality', '#/holds', '#/trace', '#/batchcerts']],
+  ['التخزين والتجهيز', ['#/bins', '#/picking', '#/putaway', '#/waves']], ['التصنيع', ['#/mfg', '#/mfgexec', '#/bomver', '#/wip', '#/mfgplan', '#/mfgsched', '#/workcenters', '#/oee', '#/myfloor', '#/mps', '#/subcon', '#/mfgcost', '#/mfgset']], ['الجرد', ['#/counts', '#/cyclecount']], ['الجودة والتتبع', ['#/quality', '#/holds', '#/trace', '#/batchcerts']],
   // «زائدة» 2026-12-22 (owner's list): one subject, one page with tabs; the old addresses still open
   ['الاشتراكات والفواتير المتكررة', ['#/subscriptions', '#/recurring']], ['الفرص والتسويق', ['#/crm', '#/marketing', '#/crmrules', '#/salesmail', '#/segments', '#/events', '#/consents']], ['المطعم', ['#/tables', '#/kitchen', '#/restsetup', '#/recipes']],
   ['المندوبون والمناطق', ['#/reps', '#/territories']], ['المتجر والقنوات', ['#/shoporders', '#/channels']],   // 0329
@@ -2493,6 +2494,7 @@ async function loadNotifs() {
   if (typeof salesNotifs === 'function') await salesNotifs(add, safe);   // 0310
   if (typeof salesNNotifs === 'function') await salesNNotifs(add, safe);   // 0323
   if (typeof grcNotifs === 'function') await grcNotifs(add, safe);
+  if (typeof ops57Notifs === 'function') await ops57Notifs(add, safe);   // 0357: websites down, possible sanctions matches
   if (typeof c23Notifs === 'function') await c23Notifs(add, safe);   // 0335: maintenance windows, automation rules, controls to confirm   // 0287: governance, risk, compliance, audit   // 0288: purchasing
   if (has('owner', 'admin') || S.itTeam) { const it = await safe(db.get('it_tickets', { company_id: 'eq.' + S.cid, status: 'in.(open,in_progress,waiting)', select: 'id' })); if (it && it.length) add(it.length + ' ' + tr('طلبات دعم تقني مفتوحة'), '#/it', { hot: 1 }); }   // 0225
   if (can('sales') || can('purch') || legalR()) { const ob = await safe(db.rpc('obligations_due', { p_company: S.cid })); if (ob && ob.length) add(ob.length + ' ' + tr('التزامات عقود مستحقة خلال أسبوعين'), legalR() ? '#/legal?t=contracts' : '#/agreements', { hot: ob.some(o => o.late) }); }   // 0233
@@ -2546,7 +2548,7 @@ function listSearch(page) {
 const PREMIUM_ROUTES = ['#/report', '#/swot', '#/limits', '#/predict', '#/branches'];
 // 0242: departments by plan (the trial and first-edition plans open them all); the database enforces the same rule
 const tierOn = k => !S.open || S.open[k] !== false;
-const TIER_ROUTES = { '#/it': 'numow', '#/myit': 'numow', '#/mylegal': 'riyada', '#/gov': 'enterprise', '#/doa': 'enterprise', '#/board': 'enterprise', '#/strategy': 'enterprise', '#/boardpay': 'enterprise' };
+const TIER_ROUTES = { '#/it': 'numow', '#/webmon': 'numow', '#/myit': 'numow', '#/mylegal': 'riyada', '#/gov': 'enterprise', '#/doa': 'enterprise', '#/board': 'enterprise', '#/strategy': 'enterprise', '#/boardpay': 'enterprise' };
 const TIER_NAME = { numow: 'نمو', riyada: 'ريادة', enterprise: 'مؤسسات' };
 const tierNote = k => `<div class="card" style="border:1px solid #C9B27B"><h2>${esc(tr('هذه الإدارة في باقة') + ' «' + tr(TIER_NAME[k]) + '» ' + tr('وما فوقها'))}</h2>
   <p class="muted">${esc(tr('تقنية المعلومات من باقة «نمو»، والشؤون القانونية ومسارات الاعتماد المتقدمة من «ريادة»، ومجلس الإدارة ومجموعات الشركات في «مؤسسات». مكاتب المحاماة الشريكة متاحة في كل الباقات.'))}</p>
