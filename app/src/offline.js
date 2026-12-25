@@ -2,6 +2,9 @@
    Punches and till sales made without a connection wait on this device (localStorage, per company and user) with the
    device's time and go to the server as soon as the connection returns: clock_offline / pos_sale_offline (flagged offline). */
 const netErr = e => !!e && e.status === 0;
+// 0356: not a refusal but no answer: the gateway is down or the sign-in ran out. The entry keeps waiting
+const offWait = e => netErr(e) || (!!e && [401, 502, 503, 504].includes(e.status));
+const offReady = () => offQ().filter(x => !x.err);   // a refused field entry (x.err) stays on the device until its owner corrects or deletes it
 const offUid = () => (S.session && S.session.user && S.session.user.id) || '';
 const offKey = () => 'waad.offq.' + (S.cid || '') + '.' + offUid();
 const offQ = () => LS.get(offKey()) || [];
@@ -40,7 +43,7 @@ function offPush(x) { const q = offQ(), id = offId(); q.push(Object.assign({ id,
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* the browser decides */ }
   return id; }
 function offBadge() {
-  let b = document.getElementById('offb'); const n = S.cid ? offQ().length : 0;
+  let b = document.getElementById('offb'); const n = S.cid ? offReady().length : 0;
   if (!n) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('button'); b.id = 'offb'; b.type = 'button'; b.className = 'btn sm'; b.style.cssText = 'position:fixed;bottom:14px;inset-inline-start:14px;z-index:60;box-shadow:0 2px 10px rgba(0,0,0,.2)'; b.onclick = () => offFlush(true); document.body.appendChild(b); }
   b.textContent = '⏳ ' + tr('بانتظار الإرسال') + ': ' + n;
@@ -48,36 +51,44 @@ function offBadge() {
 let offBusy = false;
 async function offFlush(manual) {
   if (offBusy || !S.session || !S.cid) return;
-  const q = offQ(); if (!q.length) return;
+  const q = offReady(); if (!q.length) return;
   if (!navigator.onLine) { if (manual) toast(tr('لا يوجد اتصال، يُرسل تلقائيا عند عودته')); return; }
-  offBusy = true; let sent = 0; const errs = LS.get(offKey() + '.err') || [];
+  offBusy = true; let sent = 0, bad = 0; const errs = LS.get(offKey() + '.err') || [];
   try {
     for (let i = 0; i < q.length; i++) {
       const x = q[i];
       try {
         if (x.kind === 'clock') await db.rpc('clock_offline', Object.assign({ p_company: S.cid, p_at: x.at, p_lat: x.lat == null ? null : x.lat, p_lng: x.lng == null ? null : x.lng, p_acc: x.acc == null ? null : x.acc, p_device: typeof attDevice === 'function' ? attDevice() : null }, x.photo ? { p_photo: x.photo } : {}));
         else if (x.kind === 'pos') await db.rpc('pos_sale_offline', { p_company: S.cid, p_shift: x.shift, p_doc: x.doc, p_cash: x.cash, p_card: x.card, p_client: x.id, p_at: x.at });
+        else if (x.kind === 'field') await db.rpc('field_op', { p_company: S.cid, p_client: x.id, p_kind: x.op, p_at: x.at, p: x.p });   // 0356
         sent++;
       } catch (e) {
-        if (netErr(e)) { offSave(q.slice(i)); return; }   // still offline: keep this one and the rest, in order
+        if (offWait(e)) return;   // still no answer: this one and the rest stay, in order
+        if (x.kind === 'field') { offSave(offQ().map(y => y.id === x.id ? Object.assign({}, y, { err: e.message }) : y)); bad++; continue; }   // 0356: a refused order is not thrown away
         errs.push({ kind: x.kind, at: x.at, msg: e.message });   // refused by the server: shown to the user, not retried
       }
-      offSave(q.slice(i + 1));
+      offSave(offQ().filter(y => y.id !== x.id || y.at !== x.at));   // by its id: what was added while this was being sent stays
     }
   } finally {
     offBusy = false; LS.set(offKey() + '.err', errs.length ? errs.slice(-30) : null);
-    if (sent) { toast(tr('أُرسل ما سُجّل دون اتصال') + ' (' + sent + ')'); if (/^#\/(attendance|pos|home|offline)/.test(location.hash || '#/home')) route(); }
+    if (sent) { toast(tr('أُرسل ما سُجّل دون اتصال') + ' (' + sent + ')'); if (/^#\/(attendance|pos|home|offline|myvisits|mytrips)/.test(location.hash || '#/home')) route(); }
+    else if (bad && /^#\/(myvisits|mytrips)/.test(location.hash)) route();
+    if (bad) toast(tr('رُفض بعض ما سجّلته في الميدان: افتح الزيارة لترى السبب وتصححه'));
     if (errs.length && manual !== 'silent') toast(tr('بعض ما سُجّل دون اتصال رُفض، راجع «العمل دون اتصال»'));
   }
 }
 window.addEventListener('online', () => { if (document.getElementById('offv')) boot(); else offFlush(); });
-setInterval(() => { if (S.session && navigator.onLine && S.cid && offQ().length) offFlush('silent'); }, 60000);
+setInterval(() => { if (S.session && navigator.onLine && S.cid && offReady().length) offFlush('silent'); }, 60000);
 // what the offline start screen needs, kept from the last online session
 function offCtxSave() {
   if (!S.cid || !S.company) return;
   LS.set('waad.offctx', { cid: S.cid, uid: offUid(), name: S.company.name, att: !!S.company.att_offline && !!S.company.att_enabled, pos: !!S.company.pos_offline, emp: S.emp || null, empName: (S.myEmp || {}).full_name || '' });
-  offBadge(); offRecover().then(() => { if (navigator.onLine && offQ().length) offFlush('silent'); });
+  offBadge(); offRecover().then(() => { if (navigator.onLine && offReady().length) offFlush('silent'); });
 }
+// 0356: a day of visits or trips kept on the device (the browser's database, per company and user) for work without a connection
+const offPackKey = k => 'waad.pack.' + k + '.' + (S.cid || '') + '.' + offUid();
+const offPackGet = async k => (await offIdb('readonly', st => st.get(offPackKey(k)))) || null;
+const offPackPut = (k, v) => offIdb('readwrite', st => v ? st.put(v, offPackKey(k)) : st.delete(offPackKey(k)));
 const offCtx = () => { const c = LS.get('waad.offctx'); return c && c.uid === offUid() ? c : null; };
 // a punch while offline (from the attendance card or the offline screen)
 async function offClock(pos, photo) {
@@ -92,7 +103,10 @@ function offlineView() {
   $('#app').innerHTML = `<div class="portal" id="offv"><div class="phead"><div><h1>${esc(c.name || tr('وعد'))}</h1><div class="small muted">${esc(c.empName || '')}</div></div></div>
     <div class="card" style="text-align:center"><h2>📡 ${esc(tr('لا يوجد اتصال بالإنترنت'))}</h2><p class="muted">${esc(tr('يعود النظام تلقائيا عند عودة الاتصال.'))}</p>
       ${c.att && c.emp ? `<button class="btn pri big" id="offc">${esc(tr('تسجيل الحضور أو الانصراف دون اتصال'))}</button><p class="small muted">${esc(tr('تُحفظ البصمة بوقت جهازك وموقعه، وتظهر للموارد البشرية بأنها سُجّلت دون اتصال.'))}</p>` : ''}
-      <p class="small" id="offn"></p><button class="btn" id="offr">${esc(tr('إعادة المحاولة'))}</button></div></div>`;
+      <div class="row" id="offw" style="justify-content:center;gap:8px;flex-wrap:wrap"></div><p class="small" id="offn"></p><button class="btn" id="offr">${esc(tr('إعادة المحاولة'))}</button></div></div>`;
+  // 0356: today's visits and trips saved on this device open without a connection
+  [['visits', '#/myvisits', 'زيارات اليوم'], ['trips', '#/mytrips', 'رحلاتي']].forEach(([k, h, t]) => offPackGet(k).then(p => { if (!p || !$('#offw')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.id = 'offw-' + k; b.textContent = tr(t);
+    b.onclick = () => busy(b, async () => { const a = document.createElement('div'); a.id = 'offpage'; a.style.textAlign = 'start'; try { await VIEWS[h](a); const o = document.getElementById('offpage'); if (o) o.remove(); $('#offv').appendChild(a); } catch (e) { toast(e.message); } }); $('#offw').appendChild(b); }));
   const cnt = () => { $('#offn').textContent = offQ().length ? tr('بانتظار الإرسال') + ': ' + offQ().length : ''; };
   if ($('#offc')) $('#offc').onclick = () => busy($('#offc'), async () => { let pos = null;
     try { pos = await new Promise((res, rej) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }) : rej(new Error('no geo'))); } catch (e) { pos = null; }

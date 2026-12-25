@@ -69,10 +69,11 @@ async function barCam(onCode) {
 const scanBox = id => `<div class="row scanb" style="gap:8px;flex-wrap:wrap"><input id="${id}" dir="ltr" autocomplete="off" inputmode="text" placeholder="${esc(tr('امسح الباركود أو اكتب رمز الصنف ثم اضغط إدخال'))}" aria-label="${esc(tr('امسح الباركود أو اكتب رمز الصنف ثم اضغط إدخال'))}" style="max-width:420px;flex:1 1 220px"><button type="button" class="btn" id="${id}c">${esc(tr('الكاميرا'))}</button><span class="small" id="${id}m" role="status"></span></div>`;
 function scanBind(root, id, find, onItem) {
   const el = $('#' + id, root), msg = $('#' + id + 'm', root); if (!el) return;
-  const run = async raw => { const v = String(raw || '').trim(); if (!v) return ''; const hit = await find(v); if (!hit) { msg.innerHTML = `<span class="bad">${esc(tr('الرمز غير معروف هنا'))}: <bdi dir="ltr">${esc(v)}</bdi></span>`; return tr('الرمز غير معروف هنا') + ': ' + v; }
+  const run = async raw => { const v = String(raw || '').trim(); if (!v) return ''; await scaleLoad(); const hit = await find(v); if (!hit) { msg.innerHTML = `<span class="bad">${esc(tr('الرمز غير معروف هنا'))}: <bdi dir="ltr">${esc(v)}</bdi></span>`; return tr('الرمز غير معروف هنا') + ': ' + v; }
     const t = await onItem(hit.item, hit.qty); msg.innerHTML = `<span class="ok">${esc(t || hit.item.name)}</span>`; return t || hit.item.name; };
   el.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); e.stopPropagation(); const v = el.value; el.value = ''; run(v); });
   $('#' + id + 'c', root).onclick = () => barCam(run);
 }
 // a barcode or a code among the items at hand; a carton's own barcode counts as its content
-const scanFind = (items, units) => v => { const u = (units || []).find(x => x.barcode && x.barcode === v); const it = u ? items.find(i => i.id === (u.item_id || u.item)) : items.find(i => i.barcode === v || String(i.code || '').toLowerCase() === v.toLowerCase()); return it ? { item: it, qty: u ? +u.factor : 1 } : null; };
+const scanFind = (items, units) => v => { const u = (units || []).find(x => x.barcode && x.barcode === v); const it = u ? items.find(i => i.id === (u.item_id || u.item)) : items.find(i => i.barcode === v || String(i.code || '').toLowerCase() === v.toLowerCase()); if (it) return { item: it, qty: u ? +u.factor : 1 };
+  const sc = scaleHit(v, items); return sc && !sc.err ? { item: sc.it, qty: sc.qty } : null; };   // 0357: a shop scale's label counts by its weight

@@ -21914,6 +21914,368 @@ select t.ok(public.doc_layout_set(:'c58', 'invoice', null) = '{}'::jsonb, 'layou
 reset role;
 -- ================= 0358 END =================
 
+-- ================= WORK IN THE FIELD (0356): sales visits, technicians' schedule, delivery trips =================
+\set o56 '00000000-0000-0000-0000-000000560001'
+\set r56 '00000000-0000-0000-0000-000000560002'
+\set v56 '00000000-0000-0000-0000-000000560003'
+\set x56 '00000000-0000-0000-0000-000000560004'
+\set s56 '00000000-0000-0000-0000-000000560005'
+insert into auth.users(id, email) values (:'o56', 'o56@t.sa'), (:'r56', 'r56@t.sa'), (:'v56', 'v56@t.sa'), (:'x56', 'x56@t.sa'), (:'s56', 's56@t.sa') on conflict do nothing;
+select set_config('request.jwt.claim.sub', :'x56', false); set role authenticated; select public.create_company('منشأة دخيلة 0356') as cx56 \gset
+select set_config('request.jwt.claim.sub', :'o56', false);
+select public.create_company('منشأة اختبار 0356', '300000000356003', '1010356000') as c56 \gset
+reset role;
+update public.company_subscriptions set status = 'active', modules = array['hr','finance','sales','purch','stock','proj'] where company_id in (:'c56', :'cx56');
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) values (:'c56', 'F1', 'مندوب ميداني', '2024-01-01', 5000) returning id as e56r \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) values (:'c56', 'F2', 'سائق توصيل', '2024-01-01', 5000) returning id as e56d \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) values (:'c56', 'F3', 'فني تكييف', '2024-01-01', 5000) returning id as e56t \gset
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) values (:'c56', 'F4', 'فني كهرباء', '2024-01-01', 5000) returning id as e56u \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c56', :'r56', 'employee', :'e56r'), (:'c56', :'v56', 'employee', :'e56d');
+insert into public.members(company_id, user_id, role) values (:'c56', :'s56', 'accountant');
+insert into public.member_perms(company_id, user_id, perm) values (:'c56', :'r56', 'sales'), (:'c56', :'s56', 'sales') on conflict do nothing;
+insert into public.parties(company_id, kind, name, sales_rep_id) values (:'c56', 'customer', 'عميل ميداني أ', :'e56r') returning id as p56a \gset
+insert into public.parties(company_id, kind, name, sales_rep_id, credit_limit) values (:'c56', 'customer', 'عميل ميداني ب', :'e56r', 100) returning id as p56b \gset
+insert into public.parties(company_id, kind, name) values (:'c56', 'customer', 'عميل ميداني ج') returning id as p56c \gset
+insert into public.parties(company_id, kind, name) values (:'cx56', 'customer', 'عميل منشأة أخرى') returning id as p56x \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c56', 'F-1', 'كرتون ماء', 'stock', 'كرتون', 10) returning id as i56a \gset
+insert into public.items(company_id, code, name, type, unit, sale_price) values (:'c56', 'F-2', 'كرتون عصير', 'stock', 'كرتون', 20) returning id as i56b \gset
+select set_config('request.jwt.claim.sub', :'o56', false); set role authenticated;
+reset role; select public.wh_default(:'c56') as w56 \gset
+set role authenticated;
+select public.stock_adjust(:'c56', :'i56a', current_date, 500, 5, 'رصيد', :'w56') \g /dev/null
+select public.stock_adjust(:'c56', :'i56b', current_date, 500, 8, 'رصيد', :'w56') \g /dev/null
+select public.field_point_set(:'c56', :'p56a', 24.700000, 46.700000);
+select t.ok((select lat = 24.7 and is_default from public.party_addresses where party_id = :'p56a'), 'visits (0356): the customer''s point is saved on his address');
+-- the plan
+select public.riyadh_today() as td56 \gset
+select extract(dow from :'td56'::date)::int as dow56 \gset
+select t.err($$select public.field_plan_save('$$ || :'c56' || $$', '$$ || :'e56r' || $$', '[{"party":"$$ || :'p56a' || $$","days":[]}]')$$, 'أيام الزيارة', 'visits (0356): a customer in the plan needs a day');
+select t.err($$select public.field_plan_save('$$ || :'c56' || $$', '$$ || :'e56r' || $$', '[{"party":"$$ || :'p56x' || $$","days":[1]}]')$$, 'العميل غير موجود', 'visits (0356): another company''s customer never enters a plan');
+select public.field_plan_save(:'c56', :'e56r', jsonb_build_array(jsonb_build_object('party', :'p56b', 'days', jsonb_build_array(:dow56)), jsonb_build_object('party', :'p56a', 'days', jsonb_build_array(:dow56), 'every', 2), jsonb_build_object('party', :'p56c', 'days', jsonb_build_array((:dow56 + 1) % 7)))) as fp56 \gset
+select t.ok(:fp56 = 3 and (select count(*) = 2 from public.field_visits where employee_id = :'e56r' and day = :'td56'), 'visits (0356): the plan gives today''s two visits, tomorrow''s customer is not in');
+reset role;
+select t.ok(public.field_gen(:'c56', :'e56r', :'td56'::date + 7) = 1 and public.field_gen(:'c56', :'e56r', :'td56'::date + 14) = 2 and public.field_gen(:'c56', :'e56r', :'td56'::date + 14) = 0, 'visits (0356): every two weeks skips a week, and a day is never made twice');
+delete from public.field_visits where employee_id = :'e56r' and day > :'td56';
+-- the representative
+select set_config('request.jwt.claim.sub', :'r56', false); set role authenticated;
+select public.field_day(:'c56', null) as fd56 \gset
+select t.ok(jsonb_array_length(:'fd56'::jsonb->'visits') = 2 and :'fd56'::jsonb->'visits'->0->>'party' = :'p56b' and jsonb_array_length(:'fd56'::jsonb->'items') = 2 and (:'fd56'::jsonb->>'can_order')::boolean, 'visits (0356): the phone gets the day in the plan''s order with the price list');
+select x->>'id' as vb56 from jsonb_array_elements(:'fd56'::jsonb->'visits') x where x->>'party' = :'p56b' \gset
+select x->>'id' as va56 from jsonb_array_elements(:'fd56'::jsonb->'visits') x where x->>'party' = :'p56a' \gset
+select t.err($$select public.field_op('$$ || :'c56' || $$', 'op56-out-early', 'out', now(), '{"visit":"$$ || :'va56' || $$","result":"no_need"}')$$, 'سجّل الوصول', 'visits (0356): no check-out before the check-in');
+select t.ok((public.field_op(:'c56', 'op56-in-0001', 'in', now(), jsonb_build_object('visit', :'va56', 'lat', 24.701, 'lng', 46.7, 'acc', 12))->>'m')::int between 100 and 125, 'visits (0356): the check-in keeps the distance from the customer');
+select t.ok((public.field_op(:'c56', 'op56-in-0001', 'in', now(), jsonb_build_object('visit', :'va56', 'lat', 24.9, 'lng', 46.7))->>'duplicate')::boolean, 'visits (0356): the same entry sent again changes nothing');
+select t.err($$select public.field_op('$$ || :'c56' || $$', 'op56-in-0002', 'in', now(), '{"visit":"$$ || :'vb56' || $$"}')$$, 'المفتوحة', 'visits (0356): one open visit at a time');
+select t.err($$select public.field_op('$$ || :'c56' || $$', 'op56-old-0001', 'in', now() - interval '8 days', '{"visit":"$$ || :'vb56' || $$"}')$$, '7 أيام', 'visits (0356): an entry older than a week is refused');
+-- the order during the visit
+select t.err($$select public.field_op('$$ || :'c56' || $$', 'op56-ord-0001', 'order', now(), '{"visit":"$$ || :'va56' || $$","lines":[{"item":"$$ || :'i56a' || $$","qty":3,"seen":9}]}')$$, 'تغيّر سعر', 'visits (0356): a price that changed since the phone''s copy is refused, never charged silently');
+select public.field_op(:'c56', 'op56-ord-0002', 'order', now(), jsonb_build_object('visit', :'va56', 'lines', jsonb_build_array(jsonb_build_object('item', :'i56a', 'qty', 3, 'seen', 10), jsonb_build_object('item', :'i56b', 'qty', 1, 'seen', 20)))) as fo56 \gset
+select t.ok((:'fo56'::jsonb->>'total')::numeric = 57.5 and (select sales_rep_id = :'e56r' and field_visit_id = :'va56' and kind = 'order' from public.sales_orders where id = (:'fo56'::jsonb->>'order')::uuid), 'visits (0356): the order carries the visit, the representative and the server''s price');
+select t.ok((public.field_op(:'c56', 'op56-ord-0002', 'order', now(), jsonb_build_object('visit', :'va56', 'lines', jsonb_build_array(jsonb_build_object('item', :'i56a', 'qty', 3, 'seen', 10))))->>'order') = :'fo56'::jsonb->>'order' and (select count(*) = 1 from public.sales_orders where company_id = :'c56'), 'visits (0356): an order sent twice is one order');
+select t.err($$select public.field_op('$$ || :'c56' || $$', 'op56-out-0001', 'out', now(), '{"visit":"$$ || :'va56' || $$","result":"other"}')$$, 'الملاحظة', 'visits (0356): «other» needs a note');
+select public.field_op(:'c56', 'op56-out-0002', 'out', now(), jsonb_build_object('visit', :'va56', 'result', 'order', 'next_on', :'td56'::date + 3, 'lat', 24.7, 'lng', 46.7)) \g /dev/null
+select t.ok((select status = 'done' and out_m = 0 from public.field_visits where id = :'va56') and exists(select 1 from public.field_visits where party_id = :'p56a' and day = :'td56'::date + 3 and source = 'next'), 'visits (0356): check-out with the result makes the next visit');
+select t.ok((public.field_op(:'c56', 'op56-add-0001', 'add', now(), jsonb_build_object('party', :'p56c'))->>'visit') is not null, 'visits (0356): a visit outside the plan');
+select t.err($$select public.field_op('$$ || :'c56' || $$', 'op56-add-0002', 'add', now(), '{"party":"$$ || :'p56x' || $$"}')$$, 'ليس من عملائك', 'visits (0356): never a customer of another company');
+select t.ok((select count(*) = 4 from public.field_visits), 'visits (0356): he reads his own visits only (three today and the next one)');
+reset role;
+-- the credit limit at the order
+insert into public.sales_settings(company_id, credit_at) values (:'c56', 'order') on conflict (company_id) do update set credit_at = 'order';
+select set_config('request.jwt.claim.sub', :'r56', false); set role authenticated;
+select public.field_op(:'c56', 'op56-in-0003', 'in', now(), jsonb_build_object('visit', :'vb56')) \g /dev/null
+select t.err($$select public.field_op('$$ || :'c56' || $$', 'op56-ord-0003', 'order', now(), '{"visit":"$$ || :'vb56' || $$","lines":[{"item":"$$ || :'i56b' || $$","qty":10,"seen":20}]}')$$, 'حد الائتمان', 'visits (0356): the credit limit is checked on the server');
+select t.ok(not exists(select 1 from public.field_ops where client_id = 'op56-ord-0003'), 'visits (0356): a refused entry leaves nothing behind, so it can be corrected and sent again');
+reset role;
+delete from public.member_perms where company_id = :'c56' and user_id = :'r56' and perm = 'sales';
+select set_config('request.jwt.claim.sub', :'r56', false); set role authenticated;
+select t.err($$select public.field_op('$$ || :'c56' || $$', 'op56-ord-0004', 'order', now(), '{"visit":"$$ || :'vb56' || $$","lines":[{"item":"$$ || :'i56b' || $$","qty":1,"seen":20}]}')$$, 'غير مصرح', 'visits (0356): an order needs the sales permission when it arrives, not when it was written');
+select t.err($$select public.field_board('$$ || :'c56' || $$', current_date, current_date, null)$$, '42501|مصرح', 'visits (0356): a plain employee has no manager''s board');
+select t.err($$select public.field_plan_save('$$ || :'c56' || $$', '$$ || :'e56r' || $$', '[]')$$, '42501|مصرح', 'visits (0356): ... and writes no plan');
+reset role;
+insert into public.member_perms(company_id, user_id, perm) values (:'c56', :'r56', 'sales');
+-- the manager's board, and who sees positions
+select set_config('request.jwt.claim.sub', :'o56', false); set role authenticated;
+select public.field_board(:'c56', :'td56', :'td56', null) as fb56 \gset
+select t.ok((:'fb56'::jsonb->'reps'->0->>'planned')::int = 2 and (:'fb56'::jsonb->'reps'->0->>'planned_done')::int = 1 and (:'fb56'::jsonb->'reps'->0->>'orders')::int = 1 and (:'fb56'::jsonb->'reps'->0->>'total')::numeric = 57.5, 'board (0356): planned against done, and the orders of the visits');
+select t.ok(exists(select 1 from jsonb_array_elements(:'fb56'::jsonb->'visits') x where (x->>'in_m')::int > 0 and x->>'in_lat' is not null), 'board (0356): the owner sees where the check-in was');
+select set_config('request.jwt.claim.sub', :'s56', false);
+select t.ok(not exists(select 1 from jsonb_array_elements(public.field_board(:'c56', :'td56', :'td56', null)->'visits') x where x->>'in_m' is not null or x->>'in_lat' is not null) and (select count(*) = 0 from public.field_visits), 'board (0356): somebody else with the sales permission sees the visits without any position');
+select t.err($$select public.field_settings_set('$$ || :'c56' || $$', '{"keep_days":5}')$$, '42501|للمالك', 'settings (0356): only the owner or admin');
+select set_config('request.jwt.claim.sub', :'x56', false);
+select t.err($$select public.field_board('$$ || :'c56' || $$', current_date, current_date, null)$$, '42501|مصرح|مشمول', 'visits (0356): an outsider reads no board');
+select t.err($$select public.field_day('$$ || :'c56' || $$', null)$$, '42501|غير مربوط', 'visits (0356): ... no day');
+select t.err($$select public.field_op('$$ || :'c56' || $$', 'op56-evil-001', 'add', now(), '{}')$$, '42501|غير مربوط', 'visits (0356): ... and sends nothing');
+select t.ok((select count(*) = 0 from public.field_plans where company_id = :'c56') and (select count(*) = 0 from public.field_settings where company_id = :'c56'), 'visits (0356): ... and reads no table');
+-- retention
+select set_config('request.jwt.claim.sub', :'o56', false);
+select t.err($$select public.field_settings_set('$$ || :'c56' || $$', '{"keep_days":0}')$$, '365', 'settings (0356): positions are kept 1 to 365 days');
+select public.field_settings_set(:'c56', '{"keep_days":10,"near_m":200}');
+reset role;
+update public.field_visits set in_at = now() - interval '11 days', out_at = now() - interval '11 days' + interval '30 minutes' where id = :'va56';
+select public.field_sweep()->>'positions' as sw56 \gset
+select t.ok(:sw56 >= 1 and (select in_lat is null and out_lat is null and in_m is null and loc_deleted_at is not null and status = 'done' and result = 'order' from public.field_visits where id = :'va56'), 'retention (0356): the sweep deletes the positions and distances and keeps the visit');
+update public.field_visits set in_at = now(), out_at = now() where id = :'va56';
+insert into public.requests(company_id, employee_id, kind, sub, from_date, to_date, days, status) values (:'c56', :'e56d', 'leave', 'annual', :'td56'::date + 1, :'td56'::date + 2, 2, 'approved');
+
+-- technicians
+select set_config('request.jwt.claim.sub', :'o56', false); set role authenticated;
+select public.tech_skill_save(:'c56', null, 'تكييف', null) as sk56 \gset
+select t.err($$select public.tech_skill_save('$$ || :'c56' || $$', null, 'تكييف', null)$$, 'من قبل', 'technicians (0356): a skill once');
+select public.tech_skills_set(:'c56', :'e56t', jsonb_build_array(jsonb_build_object('skill', :'sk56')));
+select public.tech_skills_set(:'c56', :'e56u', jsonb_build_array(jsonb_build_object('skill', :'sk56', 'until', :'td56'::date - 1)));
+select public.field_job_save(:'c56', null, jsonb_build_object('title', 'صيانة مكيف 1', 'at', public.riyadh_ts(:'td56'::date + 1, '10:00'), 'assigned', :'e56t', 'skill', :'sk56', 'dur', 90, 'lat', 24.7, 'lng', 46.7)) as j56a \gset
+select public.field_job_save(:'c56', null, jsonb_build_object('title', 'صيانة مكيف 2', 'at', public.riyadh_ts(:'td56'::date + 1, '11:00'), 'skill', :'sk56', 'lat', 24.71, 'lng', 46.7)) as j56b \gset
+select t.ok((select skill_id = :'sk56' and dur_min = 90 from public.field_jobs where id = :'j56a') and (select dur_min = 60 from public.field_jobs where id = :'j56b'), 'technicians (0356): the visit keeps its skill and length');
+select public.fj_assign(:'j56b', jsonb_build_object('emp', :'e56t'), false) as fa56 \gset
+select t.ok(not (:'fa56'::jsonb->>'saved')::boolean and :'fa56'::jsonb->'warnings'->0->>'k' = 'busy' and (select assigned_to is null from public.field_jobs where id = :'j56b'), 'technicians (0356): a double booking is shown before anything is saved');
+select t.ok(public.fj_assign(:'j56b', jsonb_build_object('emp', :'e56u'), false)->'warnings'->0->>'k' = 'expired', 'technicians (0356): an expired skill is a warning');
+select t.ok(exists(select 1 from jsonb_array_elements(public.fj_assign(:'j56b', jsonb_build_object('emp', :'e56d'), false)->'warnings') x where x->>'k' = 'leave') and exists(select 1 from jsonb_array_elements(public.fj_assign(:'j56b', jsonb_build_object('emp', :'e56d'), false)->'warnings') x where x->>'k' = 'no_skill'), 'technicians (0356): leave and a missing skill are warnings');
+select t.ok((public.fj_assign(:'j56b', jsonb_build_object('emp', :'e56t', 'at', public.riyadh_ts(:'td56'::date + 1, '11:30')), false)->>'saved')::boolean, 'technicians (0356): right after the other visit there is no clash');
+select public.fj_assign(:'j56b', jsonb_build_object('emp', :'e56u'), true)->>'saved' as fs56 \gset
+select t.ok(:'fs56'::boolean and (select assigned_to = :'e56u' from public.field_jobs where id = :'j56b'), 'technicians (0356): saved in spite of a warning once it was read');
+select t.ok((select x->0->>'emp' = :'e56t' and (x->0->>'m')::int between 1000 and 1200 from public.fj_suggest(:'j56b', public.riyadh_ts(:'td56'::date + 1, '15:00'), 60, :'sk56') x), 'technicians (0356): the suggestion puts the one with the skill first, with the distance from his other visit');
+select t.ok((select jsonb_array_length(x->'jobs') = 2 and exists(select 1 from jsonb_array_elements(x->'techs') y where y->>'id' = :'e56t') from public.fj_board(:'c56', :'td56', :'td56'::date + 6) x), 'technicians (0356): the week''s board');
+select set_config('request.jwt.claim.sub', :'v56', false);
+select t.err($$select public.fj_board('$$ || :'c56' || $$', current_date, current_date)$$, '42501|مصرح', 'technicians (0356): a plain employee has no board');
+select t.err($$select public.fj_assign('$$ || :'j56b' || $$', '{}', true)$$, '42501|مصرح', 'technicians (0356): ... and assigns nothing');
+select set_config('request.jwt.claim.sub', :'x56', false);
+select t.err($$select public.fj_suggest('$$ || :'j56b' || $$', null, null, null)$$, '42501|مصرح|مشمول', 'technicians (0356): an outsider gets no suggestion');
+select t.ok((select count(*) = 0 from public.tech_skills where company_id = :'c56'), 'technicians (0356): ... and reads no skill');
+
+-- delivery trips
+select set_config('request.jwt.claim.sub', :'o56', false);
+insert into public.vehicles(company_id, plate, insurance_expiry) values (:'c56', 'أ ب ج 5656', current_date - 5) returning id as vh56 \gset
+select public.trip_vehicle_cap(:'c56', :'vh56', 100, 2); select public.trip_item_dims(:'c56', :'i56a', 12, 0.02);
+select public.sales_doc_save(:'c56', jsonb_build_object('kind', 'order', 'party', :'p56c', 'lines', jsonb_build_array(jsonb_build_object('item', :'i56a', 'qty', 10, 'price', 10), jsonb_build_object('item', :'i56b', 'qty', 5, 'price', 20)))) as so56 \gset
+select t.ok((select jsonb_array_length(x->'orders') = 2 and jsonb_array_length(x->'vehicles') = 1 from public.trip_ready(:'c56') x), 'trips (0356): the open orders with goods left are ready');
+select public.trip_save(:'c56', null, jsonb_build_object('vehicle', :'vh56', 'driver', :'e56d')) as tr56 \gset
+select t.err($$select public.trip_start('$$ || :'tr56' || $$', '{}')$$, 'محطة واحدة', 'trips (0356): an empty trip does not leave');
+select public.trip_add(:'tr56', null, array[:'so56'::uuid, (:'fo56'::jsonb->>'order')::uuid]) as ta56 \gset
+select t.ok(:ta56 = 2 and (select bool_and(delivered = qty) from public.sales_order_lines where order_id = :'so56'), 'trips (0356): an order gets its delivery note when it joins the trip');
+select t.err($$select public.trip_add('$$ || :'tr56' || $$', array(select note_id from public.delivery_trip_stops where trip_id = '$$ || :'tr56' || $$'), null)$$, 'رحلة أخرى', 'trips (0356): a delivery is on one trip only');
+select public.trip_view(:'tr56') as tv56 \gset
+select t.ok((:'tv56'::jsonb->'load'->>'kg')::numeric = 156 and (:'tv56'::jsonb->'load'->>'no_kg')::int = 1 and :'tv56'::jsonb->'warnings' @> '[{"k":"over_kg"},{"k":"insurance"}]', 'trips (0356): the weight against the vehicle''s capacity, the item without a weight, the expired insurance');
+select t.err($$select public.trip_start('$$ || :'tr56' || $$', '{}')$$, 'أكبر من سعة', 'trips (0356): an overloaded vehicle leaves only with a written reason');
+select public.trip_start(:'tr56', '{"over_note":"نقلتان معا بموافقة المالك","km":1000}');
+select t.ok((select bool_and(n.dstatus = 'out' and n.driver_id = :'e56d') from public.delivery_notes n join public.delivery_trip_stops s on s.note_id = n.id where s.trip_id = :'tr56'), 'trips (0356): the notes go out with the trip''s driver');
+select s.id as st56, s.note_id as dn56 from public.delivery_trip_stops s join public.delivery_notes n on n.id = s.note_id where s.trip_id = :'tr56' and n.order_id = :'so56' \gset
+select s.id as st56b from public.delivery_trip_stops s where s.trip_id = :'tr56' and s.id <> :'st56' \gset
+select public.cod_set(:'dn56', 230);
+select l.id as dl56a from public.delivery_note_lines l where note_id = :'dn56' and item_id = :'i56a' \gset
+select l.id as dl56b from public.delivery_note_lines l where note_id = :'dn56' and item_id = :'i56b' \gset
+select set_config('request.jwt.claim.sub', :'r56', false);
+select t.err($$select public.trip_stop_done('$$ || :'st56' || $$', 'fake', '{}')$$, 'النتيجة', 'trips (0356): the result is one of three');
+select set_config('request.jwt.claim.sub', :'v56', false);
+select t.ok(jsonb_array_length(public.my_delivery_trips(:'c56')) = 1 and (public.field_me(:'c56')->>'trips')::int = 1 and (select count(*) = 1 from public.delivery_trips), 'trips (0356): the driver sees his trip on his phone');
+select t.err($$select public.trip_ready('$$ || :'c56' || $$')$$, '42501|رحلات التوصيل', 'trips (0356): ... but prepares none');
+select t.err($$select public.trip_close('$$ || :'tr56' || $$', '{}')$$, '42501|رحلات التوصيل', 'trips (0356): ... and does not close his own');
+select t.err($$select public.trip_stop_done('$$ || :'st56' || $$', 'partly', '{"name":"المستلم","sign":"data:image/png;base64,AAAA","reason":"تالف","lines":[{"line":$$ || :'dl56a' || $$,"qty":0},{"line":$$ || :'dl56b' || $$,"qty":0}]}')$$, 'رفض الاستلام', 'trips (0356): nothing taken is a refusal, not a part');
+select t.err($$select public.trip_stop_done('$$ || :'st56' || $$', 'partly', '{"name":"المستلم","reason":"تالف","lines":[{"line":$$ || :'dl56b' || $$,"qty":2}]}')$$, 'توقيع', 'trips (0356): a proof is needed');
+select public.field_op(:'c56', 'op56-stop-001', 'stop', now(), jsonb_build_object('stop', :'st56', 'result', 'partly', 'name', 'المستلم', 'sign', 'data:image/png;base64,AAAA', 'reason', 'كرتون تالف', 'lines', jsonb_build_array(jsonb_build_object('line', :dl56b, 'qty', 2)))) as sp56 \gset
+reset role;
+select t.ok(:'sp56'::jsonb->>'status' = 'partly' and (:'sp56'::jsonb->>'cod')::numeric = 161.00, 'trips (0356): the amount to collect follows what was kept');
+select t.ok((select status = 'void' from public.delivery_notes where id = :'dn56') and (select dstatus = 'delivered' and proof_name = 'المستلم' and status = 'posted' from public.delivery_notes where id = (:'sp56'::jsonb->>'note')::uuid)
+  and (select sum(delivered) = 12 from public.sales_order_lines where order_id = :'so56') and (select status = 'partly' and live and back->0->>'qty' = '3.000' from public.delivery_trip_stops where id = :'st56'), 'trips (0356): a part delivery replaces the note with what was kept, the rest is left to deliver again');
+select t.ok(public.wh_free(:'i56b', :'w56') = 500 and not exists(select 1 from public.journal_entries where company_id = :'c56' and memo like '%تسليم%'), 'trips (0356): no stock or ledger entry of its own');
+select set_config('request.jwt.claim.sub', :'v56', false); set role authenticated;
+select t.ok((public.field_op(:'c56', 'op56-stop-001', 'stop', now(), jsonb_build_object('stop', :'st56', 'result', 'refused', 'reason', 'مكرر'))->>'duplicate')::boolean, 'trips (0356): the same stop sent twice is one result');
+select set_config('request.jwt.claim.sub', :'x56', false);
+select t.err($$select public.trip_view('$$ || :'tr56' || $$')$$, '42501|رحلات التوصيل', 'trips (0356): an outsider reads no trip');
+select t.ok((select count(*) = 0 from public.delivery_trip_stops), 'trips (0356): ... and no stop');
+select set_config('request.jwt.claim.sub', :'o56', false);
+select t.err($$select public.trip_close('$$ || :'tr56' || $$', '{}')$$, 'بلا نتيجة', 'trips (0356): closing asks about the stop without a result');
+-- refused from the older «my deliveries» screen: the stop follows
+select public.delivery_proof((select note_id from public.delivery_trip_stops where id = :'st56b'), false, '{"reason":"العميل مغلق"}');
+select t.ok((select status = 'refused' and reason = 'العميل مغلق' and jsonb_array_length(back) = 2 from public.delivery_trip_stops where id = :'st56b'), 'trips (0356): a result given on the older screen reaches the stop');
+select t.err($$select public.trip_close('$$ || :'tr56' || $$', '{"km":900,"back_ok":true}')$$, 'عداد', 'trips (0356): the meter never goes back');
+select t.err($$select public.trip_close('$$ || :'tr56' || $$', '{"km":1050}')$$, 'الراجعة', 'trips (0356): what came back is received before closing');
+select public.trip_close(:'tr56', '{"km":1050,"back_ok":true}') as ts56 \gset
+select t.ok((:'ts56'::jsonb->>'partly')::int = 1 and (:'ts56'::jsonb->>'refused')::int = 1 and (:'ts56'::jsonb->>'km')::int = 50 and (select sum((x->>'qty')::numeric) = 7 from jsonb_array_elements(:'ts56'::jsonb->'back') x), 'trips (0356): the summary counts the results, the kilometres and the goods back');
+select t.ok((select n.dstatus = 'pending' and n.driver_id is null and not s.live from public.delivery_trip_stops s join public.delivery_notes n on n.id = s.note_id where s.id = :'st56b') and (select odometer = 1050 from public.vehicles where id = :'vh56')
+  and (select jsonb_array_length(x->'notes') = 1 from public.trip_ready(:'c56') x), 'trips (0356): the refused delivery is ready for another trip');
+reset role;
+select t.ok(not has_function_privilege('authenticated', 'public.dn_partial(uuid, jsonb, text)', 'execute') and not has_function_privilege('authenticated', 'public.field_sweep()', 'execute') and not has_function_privilege('anon', 'public.field_op(uuid, text, text, timestamptz, jsonb)', 'execute') and not has_function_privilege('authenticated', 'public.party_point(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.emp_away(uuid, date)', 'execute'), 'field (0356): internal helpers are closed');
+
+-- ================= FREE OPERATIONS (0357): scale barcodes, equipment effectiveness, websites, sanctions screening =================
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000035701','o357@test'), ('00000000-0000-0000-0000-000000035702','x357@test'), ('00000000-0000-0000-0000-000000035703','e357@test'), ('00000000-0000-0000-0000-000000035704','f357@test');
+\set o57 '00000000-0000-0000-0000-000000035701'
+\set x57 '00000000-0000-0000-0000-000000035702'
+\set e57 '00000000-0000-0000-0000-000000035703'
+\set f57 '00000000-0000-0000-0000-000000035704'
+select set_config('request.jwt.claim.sub', :'x57', false); set role authenticated;
+select public.create_company('منشأة أخرى 357', '300000000035703', '1010000357') as cx57 \gset
+reset role;
+select set_config('request.jwt.claim.sub', :'o57', false); set role authenticated;
+select public.create_company('بقالة ومصنع 357', '300000000035713', '1010000358') as c57 \gset
+insert into public.employees(company_id, emp_no, full_name, is_saudi, gender, job_title, hire_date, basic) values (:'c57', '1', 'موظف عادي', true, 'm', 'بائع', '2024-01-01', 4000) returning id as emp57 \gset
+reset role;
+insert into public.members(company_id, user_id, role, employee_id) values (:'c57', :'e57', 'employee', :'emp57');
+insert into public.members(company_id, user_id, role) values (:'c57', :'f57', 'finance');
+select set_config('request.jwt.claim.sub', :'o57', false); set role authenticated;
+-- 1. scale barcodes
+insert into public.items(company_id, code, name, type, unit, sale_price, vat_rate, plu) values (:'c57', 'TOM', 'طماطم', 'service', 'كجم', 30, 15, '123') returning id as tom \gset
+insert into public.items(company_id, code, name, type, unit, sale_price, vat_rate, plu) values (:'c57', 'CHZ', 'جبن', 'stock', 'كجم', 61.3, 15, '7') returning id as chz \gset
+insert into public.items(company_id, code, name, type, sale_price, vat_rate) values (:'c57', 'BAG', 'كيس', 'service', 0.33, 15) returning id as bag \gset
+select t.err($$insert into public.items(company_id, code, name, type, sale_price, plu) values ('$$ || :'c57' || $$', 'D', 'مكرر', 'service', 1, '123')$$, 'items_plu_uq', 'scale (0357): one item per scale number');
+select t.err($$insert into public.items(company_id, code, name, type, sale_price, plu) values ('$$ || :'c57' || $$', 'D', 'مكرر', 'service', 1, '0123')$$, 'items_plu_check', 'scale (0357): the scale number has no leading zero');
+insert into public.scale_formats(company_id, name, prefix, kind, decimals) values (:'c57', 'وزن', '2x', 'weight', 3), (:'c57', 'سعر', '21', 'price', 2);
+insert into public.scale_formats(company_id, name, prefix, kind, decimals, vat_incl) values (:'c57', 'سعر قبل الضريبة', '22', 'price', 2, false);
+select t.err($$insert into public.scale_formats(company_id, name, prefix, kind, decimals) values ('$$ || :'c57' || $$', 'سعر', '23', 'price', 3)$$, 'check', 'scale (0357): a price has two decimals at most');
+select t.err($$insert into public.scale_formats(company_id, name, prefix) values ('$$ || :'c57' || $$', 'خطأ', 'x2')$$, 'check', 'scale (0357): the prefix starts with a digit');
+select public.stock_adjust(:'c57', :'chz', current_date, 50, 40, 'رصيد أول المدة 357', null, null, true) is not null as x57a \gset
+insert into public.parties(company_id, kind, name) values (:'c57', 'customer', 'عميل البقالة') returning id as cu57 \gset
+reset role;
+create function t.bc57(p text) returns text language sql as $$ select p || public.gs1_check(p) $$;
+select t.ok(public.gs1_check('629104150021') = 3, 'scale (0357): the EAN check digit');
+select t.ok((select item = :'tom' and kind = 'weight' and value = 1.234 from public.scale_parse(:'c57', t.bc57('200012301234'))), 'scale (0357): a weight label gives the item and three decimals');
+select t.ok((select kind = 'price' and value = 37.03 and vat_incl from public.scale_parse(:'c57', t.bc57('210012303703'))), 'scale (0357): the exact prefix wins');
+select t.ok(not exists(select 1 from public.scale_parse(:'c57', '2000123012340')) and not exists(select 1 from public.scale_parse(:'c57', '6291041500213')) and not exists(select 1 from public.scale_parse(:'cx57', t.bc57('200012301234'))), 'scale (0357): a wrong check digit, an ordinary barcode and another company''s label are not read');
+select t.bc57('210012303703') as b1, t.bc57('210000700004') as b2, t.bc57('220012301000') as b3 \gset
+select set_config('request.jwt.claim.sub', :'o57', false); set role authenticated;
+select public.pos_shift_open(:'c57', 0) as sh57 \gset
+-- the client's quantity and price for a label are ignored; the whole bill is the printed prices + the bag
+select (public.pos_sale_pts(:'c57', :'sh57', jsonb_build_object('party', :'cu57', 'lines', jsonb_build_array(jsonb_build_object('item', :'tom', 'qty', 99, 'price', 1, 'vat', 15, 'bc', :'b1'), jsonb_build_object('item', :'chz', 'qty', 1, 'price', 1, 'vat', 15, 'bc', :'b2'),
+  jsonb_build_object('item', :'bag', 'qty', 1, 'price', 0.33, 'vat', 15))), 37.45, 0)->>'invoice') as i57 \gset
+select t.ok((select total = 37.45 and subtotal + vat = total from public.sales_invoices where id = :'i57'), 'scale (0357): 37.03 + 0.04 as printed + a bag of 0.38, exactly', (select total::text from public.sales_invoices where id = :'i57'));
+select t.ok((select bool_and(round(qty * unit_price, 2) = amount and (label_total is null or amount + vat = label_total)) and count(*) filter (where label_total is not null) = 2 from public.sales_invoice_lines where invoice_id = :'i57'), 'scale (0357): quantity × price = amount on every line, amount + VAT = the printed price');
+select t.ok((select abs(sum(vat) - round(sum(amount) * 0.15, 2)) <= 0.01 from public.sales_invoice_lines where invoice_id = :'i57'), 'scale (0357): the bill''s VAT is within a halala of net × 15%');
+select t.ok((select qty = 1.073 from public.sales_invoice_lines where invoice_id = :'i57' and item_id = :'tom'), 'scale (0357): the quantity is the price divided by the unit price');
+select public.post_credit_note(:'c57', jsonb_build_object('kind', 'sales', 'doc', :'i57', 'reason', 'إرجاع كامل', 'lines', (select jsonb_agg(jsonb_build_object('line', id, 'qty', qty)) from public.sales_invoice_lines where invoice_id = :'i57'))) as cn57 \gset
+select t.ok((select total = 37.45 from public.credit_notes where id = :'cn57'), 'scale (0357): a full return gives back exactly what was printed');
+select public.post_sales_invoice_tax(:'c57', jsonb_build_object('party', :'cu57', 'date', current_date, 'lines', jsonb_build_array(jsonb_build_object('item', :'tom', 'qty', 1, 'price', 1, 'vat', 15, 'bc', :'b3'))), '{}') as i57b \gset
+select t.ok((select subtotal = 10 and vat = 1.5 and total = 11.5 from public.sales_invoices where id = :'i57b'), 'scale (0357): a label printed before VAT gets its VAT on the invoice');
+select t.err($$select public.post_sales_invoice('$$ || :'c57' || $$', jsonb_build_object('party', '$$ || :'cu57' || $$', 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'chz' || $$', 'qty', 1, 'price', 1, 'bc', '$$ || :'b1' || $$'))))$$, 'لا يطابق', 'scale (0357): a label of one item cannot price another');
+select t.err($$select public.post_sales_invoice_wh('$$ || :'c57' || $$', jsonb_build_object('party', '$$ || :'cu57' || $$', 'currency', 'USD', 'fx_rate', 3.75, 'lines', jsonb_build_array(jsonb_build_object('item', '$$ || :'tom' || $$', 'qty', 1, 'price', 1, 'bc', '$$ || :'b1' || $$'))))$$, 'بالريال فقط|غير معرّفة', 'scale (0357): labels are in riyals only');
+select public.post_sales_invoice(:'c57', jsonb_build_object('party', :'cu57', 'lines', jsonb_build_array(jsonb_build_object('item', :'tom', 'qty', 1.234, 'price', 30, 'vat', 15, '_lt', 5, '_li', true)))) as i57c \gset
+select t.ok((select subtotal = 37.02 and total = 42.57 from public.sales_invoices where id = :'i57c') and (select label_total is null from public.sales_invoice_lines where invoice_id = :'i57c'), 'scale (0357): a forged total on an ordinary line is ignored; a weight is an ordinary quantity');
+select public.pos_park(:'c57', :'sh57', jsonb_build_object('total', 37.03, 'cart', jsonb_build_array(jsonb_build_object('item', :'tom', 'qty', 1, 'bc', :'b1')))) is not null as x57g \gset
+select t.ok((select cart->0->>'bc' = :'b1' from public.pos_parked where company_id = :'c57'), 'scale (0357): a parked sale keeps its label');
+reset role;
+select set_config('request.jwt.claim.sub', :'e57', false); set role authenticated;
+select t.ok((select count(*) = 3 from public.scale_formats), 'scale (0357): any member may read the shapes (a counter without other rights)');
+select t.err($$insert into public.scale_formats(company_id, name, prefix) values ('$$ || :'c57' || $$', 'موظف', '24')$$, 'row-level|42501', 'scale (0357): an employee adds none');
+reset role; select set_config('request.jwt.claim.sub', :'x57', false); set role authenticated;
+select t.ok((select count(*) = 0 from public.scale_formats), 'scale (0357): another company sees none');
+reset role;
+-- 2. OEE: 480 planned, 30 break, 45 stopped, 60 s a unit, 380 made, 19 rejected → 90% × 93.8% × 95% = 80.2%
+select set_config('request.jwt.claim.sub', :'o57', false); set role authenticated;
+insert into public.work_centers(company_id, code, name) values (:'c57', 'M1', 'خط التعبئة') returning id as wc57 \gset
+select t.ok(jsonb_array_length(public.oee_reasons_get(:'c57')) = 7 and jsonb_array_length(public.oee_reasons_get(:'c57')) = 7, 'oee (0357): ordinary stop reasons to begin with, once');
+select id as rs1 from public.oee_reasons where company_id = :'c57' and name = 'عطل الآلة' \gset
+select id as rs2 from public.oee_reasons where company_id = :'c57' and name = 'استراحة' \gset
+select jsonb_build_object('center', :'wc57', 'day', current_date - 1, 'shift', 'صباحية', 'planned_min', 480, 'ideal_sec', 60, 'produced', 380, 'rejected', 19,
+  'stops', jsonb_build_array(jsonb_build_object('reason', :'rs1', 'minutes', 45, 'open', true, 'note', 'سير'), jsonb_build_object('reason', :'rs2', 'minutes', 30)))::text as p57 \gset
+select public.oee_save(:'c57', null, :'p57'::jsonb) as oe57 \gset
+select t.ok((select (x->'total'->>'a')::numeric = 90 and (x->'total'->>'p')::numeric = 93.8 and (x->'total'->>'q')::numeric = 95 and (x->'total'->>'oee')::numeric = 80.2 from public.oee_report(:'c57', current_date - 7, current_date) x), 'oee (0357): availability × performance × quality of the worked example');
+select t.ok((select kind = 'breakdown' and work_center_id = :'wc57' and status = 'open' from public.maint_orders where id = (select maint_id from public.oee_stops where shift_id = :'oe57' and maint_id is not null)), 'oee (0357): a stop opens a repair request on its machine');
+select t.err($$select public.oee_save('$$ || :'c57' || $$', null, '$$ || :'p57' || $$')$$, 'سُجلت هذه الوردية', 'oee (0357): the same shift is not recorded twice');
+select t.err($$select public.oee_save('$$ || :'c57' || $$', null, '$$ || :'p57' || $$'::jsonb || '{"shift":"ب","rejected":500}')$$, 'أكبر من المنتج', 'oee (0357): no more rejected than made');
+select t.err($$select public.oee_save('$$ || :'c57' || $$', null, '$$ || :'p57' || $$'::jsonb || '{"shift":"ب","planned_min":60}')$$, 'أكبر من الوقت المخطط', 'oee (0357): stops fit in the planned time');
+select t.ok((public.oee_prefill(:'c57', :'wc57', current_date, null)->>'planned_min')::numeric = 480 and jsonb_array_length(public.oee_prefill(:'c57', :'wc57', current_date, null)->'maint') = 1, 'oee (0357): the centre''s hours and the day''s repairs are offered');
+select t.err($$insert into public.oee_shifts(company_id, work_center_id, day, planned_min, ideal_sec, produced) values ('$$ || :'c57' || $$', '$$ || :'wc57' || $$', current_date, 1, 1, 1)$$, 'permission|42501', 'oee (0357): written by its function only');
+reset role; select set_config('request.jwt.claim.sub', :'x57', false); set role authenticated;
+select t.err($$select public.oee_report('$$ || :'c57' || $$', current_date, current_date)$$, '42501|غير مصرح', 'oee (0357): not for another company');
+select t.err($$select public.oee_save('$$ || :'cx57' || $$', null, '$$ || :'p57' || $$')$$, 'اختر الآلة', 'oee (0357): another company''s machine is refused');
+select t.err($$select public.oee_delete('$$ || :'oe57' || $$')$$, '42501|غير مصرح', 'oee (0357): nor deleting its record');
+reset role; select set_config('request.jwt.claim.sub', :'e57', false); set role authenticated;
+select t.err($$select public.oee_report('$$ || :'c57' || $$', current_date, current_date)$$, '42501|غير مصرح', 'oee (0357): not for a plain employee');
+select t.ok((select count(*) = 0 from public.oee_shifts), 'oee (0357): nor its table');
+reset role;
+-- 3. websites
+select set_config('request.jwt.claim.sub', :'o57', false); set role authenticated;
+select t.ok(bool_and(public.web_url_ok(u)), 'web (0357): public addresses') from (values ('https://www.shop.sa'), ('http://a-b.com.sa/x/y.html'), ('https://shop.com:443/')) v(u);
+reset role;
+select t.ok(not bool_or(public.web_url_ok(u)), 'web (0357): internal, bare, signed or odd addresses are refused', string_agg(u, ' ') filter (where public.web_url_ok(u))) from (values ('http://localhost/'), ('http://127.0.0.1/'), ('http://2130706433/'), ('http://[::1]/'), ('http://169.254.169.254/latest'), ('https://u:p@shop.sa/'), ('https://shop.sa:22/'), ('ftp://shop.sa/'),
+  ('https://srv.local/'), ('https://db.internal/x'), ('https://shop.sa/?token=1'), ('https://metadata.google.internal/'), ('https://shop'), (E'https://shop.sa/\nx'), ('javascript:alert(1)')) v(u);
+select set_config('request.jwt.claim.sub', :'o57', false); set role authenticated;
+select public.web_monitor_save(:'c57', null, 'المتجر', 'WWW.Shop357.sa/Home#top') as wm57 \gset
+select t.ok((select url = 'https://www.shop357.sa/Home' and state = 'new' from public.web_monitors where id = :'wm57'), 'web (0357): the address is completed and its fragment dropped');
+select t.err($$select public.web_monitor_save('$$ || :'c57' || $$', null, 'داخلي', 'http://192.168.1.1/')$$, 'عنوانا عاما', 'web (0357): an internal address is refused in words');
+select t.err($$select public.web_monitor_save('$$ || :'c57' || $$', null, 'مكرر', 'https://www.shop357.sa/Home')$$, 'مضاف', 'web (0357): an address once');
+select public.web_monitor_save(:'c57', null, 'موقع ' || i, 'https://s' || i || '.shop357.sa') is not null as x57b from generate_series(1, 4) i \g /dev/null
+select t.err($$select public.web_monitor_save('$$ || :'c57' || $$', null, 'سادس', 'https://six.shop357.sa')$$, 'خمسة', 'web (0357): five sites at most');
+select t.err($$select public.web_due(10)$$, 'permission|42501', 'web (0357): the worker''s functions are closed');
+select t.err($$select public.web_record('[]')$$, 'permission|42501', 'web (0357): nobody writes a result');
+select t.err($$update public.web_monitors set url = 'https://x.sa' where true$$, 'permission|42501', 'web (0357): nor the address directly');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select t.ok((select count(*) = 5 from public.web_due(100) where url like '%shop357.sa%'), 'web (0357): the worker gets what is due');
+select jsonb_build_object('id', :'wm57', 'url', 'https://www.shop357.sa/Home', 'ok', true, 'ms', 120, 'code', 200, 'cert', current_date + 5)::text as r57 \gset
+select t.ok((public.web_record(jsonb_build_array(:'r57'::jsonb))->>'checked')::int = 1, 'web (0357): a result is recorded');
+select public.web_record(jsonb_build_array(:'r57'::jsonb || '{"ok":false,"err":"timeout","code":null,"ms":null}')) is not null as x57c \gset
+select public.web_record(jsonb_build_array(:'r57'::jsonb || '{"ok":false,"err":"timeout","code":null,"ms":null}')) is not null as x57d \gset
+select public.web_record(jsonb_build_array(:'r57'::jsonb)) is not null as x57e \gset
+select t.ok((select string_agg(kind, ',' order by id) = 'cert,down,up' from public.web_events where monitor_id = :'wm57'), 'web (0357): one event for each change, the certificate once');
+select t.ok((public.web_record(jsonb_build_array(:'r57'::jsonb || '{"url":"https://other.sa/"}'))->>'checked')::int = 0, 'web (0357): a result for an address changed meanwhile is dropped');
+select set_config('request.jwt.claim.sub', :'o57', false); set role authenticated;
+select t.ok((select (m->>'pct')::numeric = 50 and (m->>'n')::int = 4 from jsonb_array_elements(public.web_report(:'c57')->'sites') s, jsonb_array_elements(s->'months') m where s->>'id' = :'wm57'), 'web (0357): the month''s availability');
+select t.ok(jsonb_array_length(public.web_alerts(:'c57')->'cert') = 1 and jsonb_array_length(public.web_alerts(:'c57')->'back') = 1 and jsonb_array_length(public.web_alerts(:'c57')->'down') = 0, 'web (0357): the bell of the IT team');
+reset role; select set_config('request.jwt.claim.sub', :'x57', false); set role authenticated;
+select t.err($$select public.web_report('$$ || :'c57' || $$')$$, '42501|غير مصرح', 'web (0357): not for another company');
+select t.err($$select public.web_monitor_delete('$$ || :'wm57' || $$')$$, '42501|غير مصرح', 'web (0357): nor deleting');
+reset role; select set_config('request.jwt.claim.sub', :'e57', false); set role authenticated;
+select t.ok(public.web_alerts(:'c57') is null and (select count(*) = 0 from public.web_monitors), 'web (0357): a plain employee sees nothing');
+reset role;
+-- 4. sanctions (invented names only)
+select t.ok(bool_and(array(select public.sanc_sk(x) from unnest(public.sanc_tokens(a)) x) = array(select public.sanc_sk(x) from unnest(public.sanc_tokens(b)) x)), 'sanctions (0357): Arabic and Latin spellings meet')
+  from (values ('محمد عبد الله الراشد', 'Mohammed Abdullah Al-Rashid'), ('عبدالرحمن يوسف', 'Abd al-Rahman Yousef'), ('عثمان عمر', 'Othman Omar'), ('فاطمة', 'Fatimah'), ('شركة أمل المحدودة', 'Amal Co. Ltd')) v(a, b);
+select t.ok(public.sanc_one_off('MHMD', 'MHMT') and public.sanc_one_off('SLMN', 'SLM') and not public.sanc_one_off('SLMN', 'SMLN') and not public.sanc_one_off('AB', 'AC'), 'sanctions (0357): one letter apart');
+select set_config('request.jwt.claim.sub', :'f57', false); set role authenticated;
+select t.err($$select public.sanction_run('$$ || :'c57' || $$')$$, 'استورد قائمة', 'sanctions (0357): no list, no result');
+select public.sanction_import_start(:'c57', 'test1', 'قائمة اختبار', 'https://example.org/list', 'a.xml', current_date) as sl1 \gset
+select t.err($$select public.sanction_import_done('$$ || :'sl1' || $$', 2)$$, 'لا أسماء', 'sanctions (0357): an empty list never becomes active');
+select public.sanction_import_rows(:'sl1', '[{"ref":"T.1","type":"person","name":"ZUHAYR TESTAWI QARMUSH","names":["زهير تستاوي قرموش"],"birth":"1970","years":[1970],"countries":"Nowhere"},{"ref":"T.2","type":"entity","name":"Falcon Imaginary Holdings","names":["FIH Group"]}]') as n57 \gset
+select t.err($$select public.sanction_import_done('$$ || :'sl1' || $$', 3)$$, 'لم يصل الملف كاملا', 'sanctions (0357): a cut import never becomes active');
+select public.sanction_import_done(:'sl1', 2) is not null as x57f \gset
+select t.err($$select public.sanction_import_rows('$$ || :'sl1' || $$', '[]')$$, 'انتهى', 'sanctions (0357): a finished list takes no more names');
+reset role; select set_config('request.jwt.claim.sub', :'o57', false); set role authenticated;
+insert into public.parties(company_id, kind, name) values (:'c57', 'supplier', 'مؤسسة زهير تستاوي قرموش للتجارة') returning id as sp57 \gset
+insert into public.parties(company_id, kind, name) values (:'c57', 'customer', 'سالم حمدان البقمي') returning id as cl57 \gset
+select t.ok((select count(*) = 1 and min(status) = 'open' and min(list_name) = 'قائمة اختبار' and min(list_date) = current_date from public.sanction_hits where party_id = :'sp57'), 'sanctions (0357): a supplier is screened as he is added, against the list and its date');
+select t.ok(not exists(select 1 from public.sanction_hits where party_id = :'cl57') and (select screened_at is not null from public.sanction_state where party_id = :'cl57'), 'sanctions (0357): another name gives no possible match');
+select public.sanction_owner_save(:'cl57', null, '{"name":"زهير قرموش","name_en":"Zuhair Qarmoush","birth":"1970-05-01","country":"Nowhere","share":"60"}') as ow57 \gset
+select t.ok((select subj_kind = 'owner' and birth_cmp = 'same' and country_same and score >= 0.75 from public.sanction_hits where owner_id = :'ow57'), 'sanctions (0357): an owner with two of the three names and the same birth year');
+select (public.sanction_run(:'c57', true)->>'left')::int as l57 \gset
+select t.ok(:l57 = 0 and (select count(*) = 2 from public.sanction_hits where company_id = :'c57'), 'sanctions (0357): screening again repeats nothing');
+select id as h57 from public.sanction_hits where party_id = :'sp57' and subj_kind = 'party' \gset
+select t.err($$select public.sanction_decide('$$ || :'h57' || $$', 'false', '')$$, 'سبب', 'sanctions (0357): a decision has its reason');
+select t.err($$select public.sanction_decide('$$ || :'h57' || $$', 'clear', 'نظيف')$$, 'اختر القرار', 'sanctions (0357): «clear» is not a decision');
+select public.sanction_decide(:'h57', 'false', 'تاريخ الميلاد مختلف');
+select public.sanction_decide(:'h57', 'true', 'راجعنا الجواز');
+select t.ok((select status = 'true' and decided_name <> '' and decided_at is not null from public.sanction_hits where id = :'h57') and (select count(*) = 2 from public.sanction_decisions where hit_id = :'h57'), 'sanctions (0357): both decisions stay in the record, with who and when');
+select t.err($$delete from public.sanction_decisions where true$$, 'permission|42501', 'sanctions (0357): the record is not deleted');
+select t.err($$update public.sanction_hits set status = 'false' where true$$, 'permission|42501', 'sanctions (0357): nor a match decided behind it');
+select (public.sanction_run(:'c57', true)->>'hits')::int as h57n \gset
+select t.ok(:h57n = 0 and (select status = 'true' from public.sanction_hits where id = :'h57'), 'sanctions (0357): a decided match stays decided');
+update public.parties set name = 'مؤسسة زهير تستاوي قرموش وأبنائه' where id = :'sp57';
+select t.ok((select count(*) = 2 from public.sanction_hits where party_id = :'sp57' and subj_kind = 'party') and (select not is_current from public.sanction_hits where id = :'h57'), 'sanctions (0357): a changed name is a new question');
+-- a new edition replaces the old one
+select public.sanction_import_start(:'c57', 'test1', 'قائمة اختبار', null, 'b.csv', current_date) as sl2 \gset
+select public.sanction_import_rows(:'sl2', '[{"type":"entity","name":"سالم حمدان البقمي"}]') as n57 \gset
+select (public.sanction_import_done(:'sl2', 1)->>'left')::int as l57b \gset
+select t.ok(:l57b >= 3 and (select count(*) = 1 from public.sanction_entries where company_id = :'c57') and (select status = 'old' from public.sanction_lists where id = :'sl1'), 'sanctions (0357): the new edition replaces the old and everyone waits for a re-check');
+reset role; select set_config('request.jwt.claim.sub', '', false);
+select (public.sanction_jobs_run(20)->>'screened')::int as j57 \gset
+select t.ok(:j57 >= 3 and (select count(*) = 1 from public.sanction_hits where party_id = :'cl57' and subj_kind = 'party') and exists(select 1 from public.sanction_runs where company_id = :'c57' and kind = 'auto'), 'sanctions (0357): the scheduled re-check finds the new name');
+select set_config('request.jwt.claim.sub', :'x57', false); set role authenticated;
+select t.err($$select public.sanction_view('$$ || :'c57' || $$')$$, '42501|غير مصرح', 'sanctions (0357): not for another company');
+select t.err($$select public.sanction_decide('$$ || :'h57' || $$', 'false', 'محاولة')$$, '42501|غير مصرح', 'sanctions (0357): nor deciding');
+select t.err($$select public.sanction_import_rows('$$ || :'sl2' || $$', '[]')$$, '42501|غير مصرح', 'sanctions (0357): nor adding names to its list');
+select t.ok((select count(*) = 0 from public.sanction_hits) and (select count(*) = 0 from public.party_owners) and (select count(*) = 0 from public.sanction_names), 'sanctions (0357): nor reading its tables');
+reset role; select set_config('request.jwt.claim.sub', :'e57', false); set role authenticated;
+select t.err($$select public.sanction_parties('$$ || :'c57' || $$')$$, '42501|غير مصرح', 'sanctions (0357): not for a plain employee');
+select t.ok(public.sanction_alerts(:'c57') is null and (select count(*) = 0 from public.sanction_hits), 'sanctions (0357): and nothing in his bell');
+reset role;
+insert into public.grc_team(company_id, user_id, area) values (:'c57', :'e57', 'compliance');
+set role authenticated;
+select t.ok((public.sanction_view(:'c57')->>'total')::int >= 3, 'sanctions (0357): the compliance officer may');
+reset role;
+insert into public.push_subscriptions(user_id, endpoint, p256dh, auth, created_at) values (:'o57', 'https://push.test/357', 'x', 'y', now() - interval '1 hour');
+select t.ok((select count(*) filter (where key like 'web:%') = 3 and count(*) filter (where key like 'snc:%') = 1 and bool_and(body not like '%قرموش%') from public.push_due() where user_id = :'o57'), 'free operations (0357): phone notices for the site and the possible matches, no names');
+delete from public.push_subscriptions where endpoint = 'https://push.test/357';
+select t.ok(not has_function_privilege('authenticated', 'public.scale_doc(uuid, jsonb)', 'execute') and not has_function_privilege('authenticated', 'public.sanc_screen(uuid, uuid)', 'execute') and not has_function_privilege('authenticated', 'public.sanction_jobs_run(integer)', 'execute')
+  and not has_function_privilege('anon', 'public.sanction_view(uuid)', 'execute') and not has_function_privilege('anon', 'public.oee_report(uuid, date, date, uuid)', 'execute'), 'free operations (0357): helpers are closed, nothing for the public');
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

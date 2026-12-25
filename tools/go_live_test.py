@@ -65,7 +65,9 @@ try:
     # ---------- 1. e-mail settings: secrets only ----------
     import mailer
     s = mailer.settings({'NOTIFY_GMAIL_USER': 'waad.erp@gmail.com', 'NOTIFY_GMAIL_APP_PASSWORD': 'abcd efgh ijkl mnop'})
-    ok(s['host'] == 'smtp.gmail.com' and s['port'] == 465 and s['password'] == 'abcdefghijklmnop' and mailer.from_header(s) == 'وعد <waad.erp@gmail.com>',
+    from email.header import decode_header, make_header; from email.utils import parseaddr
+    who = lambda h: (str(make_header(decode_header(parseaddr(h)[0]))), parseaddr(h)[1])   # the name may be encoded, the address never is
+    ok(s['host'] == 'smtp.gmail.com' and s['port'] == 465 and s['password'] == 'abcdefghijklmnop' and who(mailer.from_header(s)) == ('وعد', 'waad.erp@gmail.com') and mailer.from_header(s).endswith(' <waad.erp@gmail.com>'),
        'mail: with only the Gmail secrets it sends exactly as before (smtp.gmail.com:465, «وعد <login>»)')
     s = mailer.settings({'NOTIFY_GMAIL_USER': 'old@gmail.com', 'NOTIFY_GMAIL_APP_PASSWORD': 'x', 'MAIL_SMTP_HOST': 'smtp.provider.example', 'MAIL_SMTP_PORT': '587',
                          'MAIL_SMTP_USER': 'no-reply@waad.example', 'MAIL_SMTP_PASSWORD': 'p w', 'MAIL_FROM': 'no-reply@waad.example', 'MAIL_REPLY_TO': 'info@waad.example'})
@@ -73,7 +75,7 @@ try:
     got = []
     m = MIMEText('x', 'plain', 'utf-8'); m['Subject'] = 's'; m['To'] = 'a@b.example'
     mailer.send(m, s, smtp=lambda st, msg: got.append((st['host'], st['port'], st['user'], st['password'], msg['From'], msg['Reply-To'])))
-    ok(got == [('smtp.provider.example', 587, 'no-reply@waad.example', 'p w', 'وعد <no-reply@waad.example>', 'info@waad.example')],
+    ok(len(got) == 1 and got[0][:4] == ('smtp.provider.example', 587, 'no-reply@waad.example', 'p w') and who(got[0][4]) == ('وعد', 'no-reply@waad.example') and got[0][4].endswith(' <no-reply@waad.example>') and got[0][5] == 'info@waad.example',
        'mail: the domain mailbox is only secrets (MAIL_SMTP_HOST/PORT/USER/PASSWORD, MAIL_FROM, MAIL_REPLY_TO), the password kept as given')
 
     # ---------- 2. the own domain, paths layout (a dry run in a temporary copy) ----------

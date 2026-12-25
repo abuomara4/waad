@@ -88,6 +88,7 @@ VIEWS['#/fieldjobs'] = async (page, arg, q) => {
   const [rows, em, parties, tickets] = await Promise.all([db.get('field_jobs', { company_id: 'eq.' + S.cid, order: 'scheduled_at.desc', limit: 400 }), employeesMap(true).catch(() => ({})),
     db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', select: 'id,name,phone', order: 'name' }).catch(() => []),
     db.get('service_tickets', { company_id: 'eq.' + S.cid, status: 'in.(new,open,waiting)', select: 'id,no,subject,party_id', order: 'created_at.desc' }).catch(() => [])]);
+  const sks = await db.get('tech_skills', { company_id: 'eq.' + S.cid, active: 'is.true', select: 'id,name', order: 'name' }).catch(() => []);   // 0356
   const pm = {}; parties.forEach(p => pm[p.id] = p); const st = (q && q.get('s')) || 'active';
   const ls = rows.filter(r => st === 'all' || (st === 'active' ? ['scheduled', 'on_way', 'started'].includes(r.status) : r.status === st));
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('الخدمة الميدانية'))}</h1><div class="muted">${esc(tr('زيارات الفنيين عند العملاء: جدولة، تتبع الحالة من جوال الفني، وإثبات الإنجاز بتوقيع العميل أو صورة.'))}</div></div><button class="btn pri" id="fjn">+ ${esc(tr('مهمة'))}</button></div>
@@ -99,15 +100,16 @@ VIEWS['#/fieldjobs'] = async (page, arg, q) => {
       ${field('العميل', `<select name="party"><option value="">—</option>${parties.map(p => opt(p.id, p.name, j && j.party_id)).join('')}</select>`)}${field('من تذكرة', `<select name="ticket"><option value="">—</option>${tickets.map(t => opt(t.id, t.no + ' · ' + t.subject, j && j.ticket_id)).join('')}</select>`)}
       ${field('جهة التواصل', inp('contact', j ? j.contact || '' : ''))}${field('الجوال', inp('phone', j ? j.phone || '' : '', 'dir="ltr"'))}${field('العنوان', inp('address', j ? j.address || '' : '', 'maxlength="300"'), 'wide')}
       ${field('خط العرض', inp('lat', j && j.lat != null ? j.lat : '', 'type="number" step="0.000001" dir="ltr"'))}${field('خط الطول', inp('lng', j && j.lng != null ? j.lng : '', 'type="number" step="0.000001" dir="ltr"'))}
-      ${field('الموعد', inp('at', j ? String(new Date(j.scheduled_at).toISOString()).slice(0, 16) : '', 'type="datetime-local" required'))}${field('الفني', `<select name="assigned"><option value="">—</option>${emps.map(e => opt(e.id, e.full_name, j && j.assigned_to)).join('')}</select>`)}
+      ${field('الموعد', inp('at', j ? F56.dayOf(j.scheduled_at) + 'T' + F56.hm(j.scheduled_at) : '', 'type="datetime-local" required'))}${field('الفني', `<select name="assigned"><option value="">—</option>${emps.map(e => opt(e.id, e.full_name, j && j.assigned_to)).join('')}</select>`)}
+      ${field('المهارة المطلوبة', `<select name="skill"><option value="">—</option>${sks.map(s => opt(s.id, s.name, j && j.skill_id)).join('')}</select>`)}${field('مدة الزيارة (دقيقة)', inp('dur', j && j.dur_min ? j.dur_min : 60, 'type="number" min="15" max="1440" step="15"'))}
       ${field('قائمة الفحص (سطر لكل بند)', `<textarea name="cl" rows="3">${esc(j ? j.checklist.map(c => c.t).join('\n') : '')}</textarea>`, 'wide')}
       ${j ? `<label class="row small" style="gap:6px"><input type="checkbox" name="cancel" style="width:auto"> ${esc(tr('إلغاء المهمة'))}</label><div class="wide"><button type="button" class="btn sm" id="fjpl">${esc(tr('عنوان العميل المحفوظ وجهازه'))}</button></div>` : ''}</div>`,
     { onOk: async f => { await db.rpc('field_job_save', { p_company: S.cid, p_id: j ? j.id : null, p: { title: f.title, party: f.party, ticket: f.ticket, contact: f.contact, phone: f.phone, address: f.address, lat: f.lat, lng: f.lng,
-        at: f.at ? new Date(f.at).toISOString() : '', assigned: f.assigned, checklist: (f.cl || '').split('\n').map(t => ({ t: t.trim() })).filter(c => c.t), status: f.cancel ? 'cancelled' : '' } }); toast(tr('تم الحفظ')); route(); } });
+        at: f.at ? F56.at(f.at.slice(0, 10), f.at.slice(11, 16)) : '', skill: f.skill, dur: f.dur, assigned: f.assigned, checklist: (f.cl || '').split('\n').map(t => ({ t: t.trim() })).filter(c => c.t), status: f.cancel ? 'cancelled' : '' } }); toast(tr('تم الحفظ')); route(); } });
     $('[name=party]', d).onchange = e => { const p = pm[e.target.value]; if (p && !$('[name=phone]', d).value) $('[name=phone]', d).value = p.phone || ''; };
     if ($('#fjpl', d)) $('#fjpl', d).onclick = () => { if (!j.party_id) return toast(tr('اختر العميل واحفظ أولا')); fjPlace(j); }; };
   $('#fjn', page).onclick = () => form(null);
-  { const h = $('.head', page), b = document.createElement('a'); b.className = 'btn'; b.href = '#/fieldmap'; b.textContent = tr('خريطة اليوم والمسار'); if (h && h.lastElementChild) h.lastElementChild.before(b); }   // 0310
+  { const h = $('.head', page), b = document.createElement('a'); b.className = 'btn'; b.href = '#/fieldmap'; b.textContent = tr('خريطة اليوم والمسار'); if (h && h.lastElementChild) h.lastElementChild.before(b); if (h) { const t = document.createElement('a'); t.className = 'btn'; t.href = '#/techboard'; t.textContent = tr('جدول الفنيين'); b.before(t); } }   // 0310
   bindRows(page, ls, j => ['done', 'failed', 'cancelled'].includes(j.status) ? fjView(j, em) : form(j));
 };
 function fjView(j, em) {

@@ -19,7 +19,7 @@ const FIT_SECTOR = {
   education: ['#/courses', '#/training', '#/bookings', '#/sales', '#/subscriptions', '#/att', '#/payroll'],
   tech: ['#/projects', '#/tickets', '#/subscriptions', '#/crm', '#/quotes', '#/sales', '#/recruit', '#/it'],
   realestate: ['#/rentals', '#/leases', '#/sales', '#/payments', '#/parties/customer', '#/maintenance', '#/agreements'],
-  transport: ['#/deliveries', '#/fieldjobs', '#/companydocs', '#/maintenance', '#/assets', '#/expats', '#/roster', '#/att'],
+  transport: ['#/trips', '#/deliveries', '#/fieldjobs', '#/companydocs', '#/maintenance', '#/assets', '#/expats', '#/roster', '#/att'],
   nonprofit: ['#/budgets', '#/payments', '#/reports', '#/projects', '#/policies', '#/announcements'],
   other: []
 };

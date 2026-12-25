@@ -187,6 +187,20 @@ const HELP = {
   '#/fieldjobs': { t: ['الخدمة الميدانية', 'Field service'], s: [
     ['جدول زيارة بالعنوان والموقع على الخريطة والموعد والفني وقائمة الفحص، من تذكرة دعم أو بدونها.', 'Schedule a visit with the address, map location, time, technician and checklist, from a support ticket or not.'],
     ['الفني يحدّثها من «مهامي الميدانية» وينهيها بتقرير وتوقيع العميل أو صورة؛ إنجاز زيارة من تذكرة يحل التذكرة.', "The technician updates it from «My field jobs» and closes it with a report and the customer's signature or a photo; finishing a visit from a ticket resolves the ticket."]] },
+  '#/fieldreps': { t: ['الزيارات الميدانية للمندوبين', "Representatives' field visits"], s: [
+    ['من «خطط الزيارات» اختر المندوب وأضف عملاءه وأيام كل عميل وترتيبهم، ثم احفظ.', 'In «Visit plans» choose the representative, add their customers with the days and the order, then save.'],
+    ['«المتابعة» تبين المخطط وما تم والطلبات التي أُخذت أثناء الزيارة، ومنها تنقل زيارة أو تلغيها.', 'The follow-up tab shows what was planned, what was done and the orders taken during visits; move or cancel a visit from it.']] },
+  '#/myvisits': { t: ['زيارات اليوم', "Today's visits"], s: [
+    ['اضغط «وصلت» عند العميل، وسجّل «طلب بيع» إن طلب، ثم «تسجيل الخروج» بنتيجة الزيارة وموعد القادمة.', 'Press «Arrived» at the customer, record a sales order if there is one, then check out with the result and the next visit.'],
+    ['تعمل الشاشة دون اتصال إن فتحتها مرة وأنت متصل: ما تسجله ينتظر على جوالك ويُرسل وحده، وما يُرفض يبقى بسببه لتصححه.', 'The screen works without a connection once opened online: entries wait on your phone and go by themselves, and a refused one stays with its reason so you can correct it.']] },
+  '#/techboard': { t: ['جدول الفنيين', "Technicians' schedule"], s: [
+    ['سجّل المهارات وأصحابها من «مهارات الفنيين»، ثم اسحب الزيارة إلى الفني واليوم أو اضغطها واختر من المقترحين.', 'Record the skills and who has them, then drag a visit to a technician and a day, or press it and pick from the suggestions.'],
+    ['ينبهك الجدول إن كان الفني مشغولا أو غير متاح أو بلا المهارة المطلوبة قبل أن يحفظ.', 'The board warns before saving if the technician is busy, not available or lacks the required skill.']] },
+  '#/trips': { t: ['رحلات التوصيل', 'Delivery trips'], s: [
+    ['أنشئ رحلة بمركبة وسائق، وأضف إشعارات التسليم أو أوامر البيع الجاهزة، ورتّب المحطات، ثم اطبع الورقة وأخرج الرحلة.', 'Create a trip with a vehicle and a driver, add the ready delivery notes or sales orders, order the stops, print the sheet and send the trip out.'],
+    ['عند العودة أقفلها: تستلم الراجع، وتقرر ما رُفض هل يعاد توصيله أو يُلغى إشعاره، ويُحفظ الملخص.', 'On return close it: receive what came back, decide whether a refused delivery is tried again or its note cancelled, and the summary is kept.']] },
+  '#/mytrips': { t: ['رحلاتي', 'My trips'], s: [
+    ['محطاتك بالترتيب: سجّل «سُلّمت» أو «سُلّم جزء» أو «رُفض الاستلام» بتوقيع المستلم أو صورة، وتعمل دون اتصال.', 'Your stops in order: record delivered, partly delivered or refused with the signature or a photo; it also works without a connection.']] },
   '#/myjobs': { t: ['مهامي الميدانية', 'My field jobs'], s: [
     ['زياراتك المفتوحة بموعدها وعنوانها وجوال العميل. اضغط «في الطريق» ثم «بدء العمل».', "Your open visits with time, address and the customer's phone. Press «On the way», then «Start work»."],
     ['«إنهاء»: علّم قائمة الفحص واكتب ما تم ودع العميل يوقّع أو التقط صورة. تعذرت؟ اكتب السبب و«تسجيل التعذر».', '«Finish»: tick the checklist, write what was done and let the customer sign or take a photo. Could not finish? Write the reason and «Record failure».']] },

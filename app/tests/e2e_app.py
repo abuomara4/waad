@@ -4387,6 +4387,180 @@ with sync_playwright() as pw:
       const r = tableRows(d.querySelector('table')).length, c = d.cloneNode(true); expandPaged(c, c); const p = c.querySelectorAll('tbody tr').length, shown = d.querySelectorAll('tbody tr').length; d.remove(); return [r, p, shown]; }""")
     ok(n42 == [351, 350, 200], 'export (0342): a table of 350 rows drawing 200 exports and prints every row %s' % n42)
     go(o, '#/portfolio'); o.wait_for_selector('#pfr'); ok(o.locator('#pfr #pfiss').count() == 1 and 'قضايا مفتوحة' in o.inner_text('#pfr'), 'projects (0342): the portfolio report carries the open issues')
+    # ---------- 0356: work in the field (own company and accounts): visits on the phone and offline, the technicians' board, delivery trips ----------
+    def f56page(mail, mobile=False):
+        p = new_page(b, mobile=mobile); signup(p, mail)
+        for _ in range(60):
+            if p.evaluate("!!(S.session && S.session.access_token)"): break
+            p.wait_for_timeout(250)
+        return p
+    def f56in(p, h='#/home'):
+        p.goto(BASE + '/waad-app.html'); p.wait_for_selector('#nav', state='attached', timeout=25000); go(p, h)
+    def f56wide(p): return p.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    fo = f56page('field.owner@test.sa'); fc = fo.evaluate("db.rpc('create_company', { p_name: 'منشأة الميدان', p_vat: '300000000356003', p_cr: '1010356000' }).catch(() => db.rpc('create_company', { p_name: 'منشأة الميدان' }))")
+    fr = f56page('field.rep@test.sa', True); fd = f56page('field.driver@test.sa', True)
+    sqlx(f"update company_subscriptions set status='active', modules=array['hr','finance','sales','purch','stock','proj'] where company_id='{fc}'")
+    f56e = {}
+    for no, nm in (('F1', 'مندوب ميداني'), ('F2', 'سائق توصيل'), ('F3', 'فني تكييف')):
+        sqlx(f"insert into employees(company_id, emp_no, full_name, hire_date, basic) values ('{fc}', '{no}', '{nm}', '2024-01-01', 5000)"); f56e[no] = sql(f"select id from employees where company_id='{fc}' and emp_no='{no}'")
+    for no, ml in (('F1', 'field.rep@test.sa'), ('F2', 'field.driver@test.sa')):
+        sqlx(f"insert into members(company_id, user_id, role, employee_id) select '{fc}', id, 'employee', '{f56e[no]}' from auth.users where email='{ml}'")
+    sqlx(f"insert into member_perms(company_id, user_id, perm) select '{fc}', id, 'sales' from auth.users where email='field.rep@test.sa'")
+    for nm in ('بقالة النور', 'أسواق الواحة', 'تموينات السلام'):
+        sqlx(f"insert into parties(company_id, kind, name, sales_rep_id) values ('{fc}', 'customer', '{nm}', '{f56e['F1']}')")
+    for i, (nm, la) in enumerate((('بقالة النور', 24.70), ('أسواق الواحة', 24.75))):
+        sqlx(f"insert into party_addresses(company_id, party_id, kind, label, is_default, city, lat, lng) select company_id, id, 'customer', 'الموقع', true, 'الرياض', {la}, 46.70 from parties where company_id='{fc}' and name='{nm}'")
+    sqlx(f"insert into items(company_id, code, name, type, unit, sale_price) values ('{fc}', 'W1', 'كرتون ماء', 'stock', 'كرتون', 10), ('{fc}', 'W2', 'كرتون عصير', 'stock', 'كرتون', 20)")
+    f56in(fo); fo.evaluate("async () => { for (const i of await db.get('items', { company_id: 'eq.' + S.cid, select: 'id' })) await db.rpc('stock_adjust', { p_company: S.cid, p_item: i.id, p_date: today(), p_qty: 100, p_unit_cost: 5, p_reason: 'رصيد', p_warehouse: null }); }")
+    # the plan
+    go(fo, '#/fieldreps?t=plans&e=' + f56e['F1']); fo.wait_for_selector('#f5pc', state='attached')
+    for nm in ('أسواق الواحة', 'بقالة النور'):
+        fo.select_option('#f5pc', label=nm); fo.wait_for_timeout(150)
+    fo.click('#f5ps'); fo.wait_for_timeout(900)
+    ok(sql(f"select count(*) from field_plans where company_id='{fc}'") == '2' and sql(f"select count(*) from field_visits where company_id='{fc}' and day=riyadh_today()") == '2', 'field (0356): a plan saved from the screen gives today\'s visits')
+    # the representative's phone
+    fr.context.grant_permissions(['geolocation']); fr.context.set_geolocation({'latitude': 24.7505, 'longitude': 46.70}); f56in(fr, '#/myvisits'); fr.wait_for_selector('.f56v'); fr.wait_for_selector('#nav a[href="#/myvisits"]', state='attached', timeout=20000)
+    ok(fr.locator('.f56v').count() == 2 and 'ولا يُتابع بينهما' in fr.inner_text('#f5n') and f56wide(fr) and fr.locator('#nav a[href="#/myvisits"]').count() == 1, 'field (0356): the day on the phone, with the notice about the position, no sideways scroll, and in the menu')
+    if os.environ.get('SHOTS'): fr.screenshot(path=os.environ['SHOTS'] + '/visits.png', full_page=True)
+    f56v = fr.locator('.f56v', has_text='أسواق الواحة'); f56v.locator('[data-fa=in]').click(); fr.wait_for_selector('.f56v [data-fa=out]')
+    ok(int(sql(f"select in_m from field_visits where company_id='{fc}' and status='in'")) in range(45, 66) and sql(f"select in_offline from field_visits where company_id='{fc}' and status='in'") in ('False', 'false', 'f'), 'field (0356): check-in with the distance from the customer')
+    # an order and the check-out without a connection
+    fr.wait_for_timeout(800); fr.context.set_offline(True); fr.evaluate("route()"); fr.wait_for_selector('#f56q')
+    fr.locator('.f56v', has_text='أسواق الواحة').locator('[data-fa=order]').click(); fr.wait_for_selector('#f5oq'); fr.fill('#f5oq', 'عصير'); fr.click('#f5or [data-i]'); fr.fill('#f5ol [data-q]', '4'); fr.wait_for_timeout(100)
+    ok('92.00' in fr.inner_text('#f5ot') and f56wide(fr), 'field (0356): the order counts on the phone without a connection')
+    if os.environ.get('SHOTS'): fr.screenshot(path=os.environ['SHOTS'] + '/order.png')
+    modal_ok(fr); fr.wait_for_timeout(300)
+    fr.locator('.f56v', has_text='أسواق الواحة').locator('[data-fa=out]').click(); fr.wait_for_selector('#dlg[open] [name=r]'); modal_ok(fr); fr.wait_for_timeout(300)
+    idb56 = fr.evaluate("offIdb('readonly', s => s.get(offKey())).then(x => (x || []).length)")
+    ok(fr.evaluate("offQ().length") == 2 and idb56 == 2 and 'ينتظر الإرسال' in fr.inner_text('.f56cards') and sql(f"select count(*) from sales_orders where company_id='{fc}'") == '0', 'field (0356): both wait on the phone in two copies, and the screen says so')
+    # the answer to the order is lost: the second sending must not make a second order
+    fr.evaluate("window.__f56 = offQ()[0]"); fr.context.set_offline(False); fr.evaluate("offFlush(true)"); fr.wait_for_timeout(1500)
+    fr.evaluate("() => { offSave([window.__f56]); return offFlush(true); }"); fr.wait_for_timeout(1000)
+    ok(sql(f"select count(*) from sales_orders where company_id='{fc}' and total=92 and field_visit_id is not null") == '1' and fr.evaluate("offQ().length") == 0 and sql(f"select status from field_visits v join parties p on p.id=v.party_id where v.company_id='{fc}' and p.name='أسواق الواحة'") == 'done', 'field (0356): back online each is sent once')
+    # a price that changed meanwhile: refused, kept, corrected and sent
+    fr.evaluate("route()"); fr.wait_for_selector('.f56v'); fr.context.set_offline(True); fr.evaluate("route()"); fr.wait_for_selector('#f56q')
+    fr.locator('.f56v', has_text='أسواق الواحة').locator('[data-fa=order]').click(); fr.wait_for_selector('#f5oq'); fr.fill('#f5oq', 'W1'); fr.click('#f5or [data-i]'); modal_ok(fr)
+    sqlx(f"update items set sale_price=12 where company_id='{fc}' and code='W1'"); fr.context.set_offline(False); fr.evaluate("offFlush(true)"); fr.wait_for_selector('#f56q [data-fxe]', timeout=8000)
+    ok('تغيّر سعر' in fr.inner_text('#f56q') and sql(f"select count(*) from sales_orders where company_id='{fc}'") == '1', 'field (0356): a changed price is refused with its reason and the order stays on the phone')
+    if os.environ.get('SHOTS'): fr.screenshot(path=os.environ['SHOTS'] + '/refused.png', full_page=True)
+    fr.click('#f56q [data-fxe]'); fr.wait_for_selector('#f5ol [data-q]'); ok('13.80' in fr.inner_text('#f5ot'), 'field (0356): the review opens it with today\'s price'); modal_ok(fr); fr.wait_for_timeout(900)
+    ok(fr.evaluate("offQ().length") == 0 and sql(f"select count(*) from sales_orders where company_id='{fc}'") == '2', 'field (0356): the corrected order is sent and leaves the phone')
+    # the app opened with no connection: the day is on the device
+    fr.context.set_offline(True); fr.evaluate("offlineView()"); fr.wait_for_selector('#offw-visits'); fr.click('#offw-visits'); fr.wait_for_selector('#offpage .f56v')
+    ok(fr.locator('#offpage .f56v').count() == 2, 'field (0356): the start screen without a connection opens today\'s visits'); fr.context.set_offline(False)
+    # the manager
+    go(fo, '#/fieldreps'); fo.wait_for_selector('text=المندوبون'); t56 = fo.inner_text('#page')
+    ok('مندوب ميداني' in t56 and '1 (50%)' in t56 and '105.80' in t56, 'field (0356): the manager sees planned, done and the orders')
+    if os.environ.get('SHOTS'): fo.screenshot(path=os.environ['SHOTS'] + '/board.png', full_page=True)
+    # technicians
+    fo.evaluate("""async e => { const k = await db.rpc('tech_skill_save', { p_company: S.cid, p_id: null, p_name: 'تكييف', p_active: null }); await db.rpc('tech_skills_set', { p_company: S.cid, p_emp: e, p_rows: [{ skill: k }] });
+      for (const n of ['صيانة أولى', 'صيانة ثانية']) await db.rpc('field_job_save', { p_company: S.cid, p_id: null, p: { title: n, at: F56.at(today(), '10:00'), skill: k, dur: 90 } }); }""", f56e['F3'])
+    go(fo, '#/techboard?v=week'); fo.wait_for_selector('.f56free [data-j]')
+    fo.locator('.f56free [data-j]', has_text='صيانة أولى').drag_to(fo.locator(f".f56cell[data-e='{f56e['F3']}'][data-day='{ksa_today()}']")); fo.wait_for_timeout(1200)
+    if fo.locator('#dlg[open] [name=ack]').count(): fo.check('#dlg [name=ack]'); modal_ok(fo); fo.wait_for_timeout(700)   # a Friday or Saturday is a rest day
+    ok(sql(f"select assigned_to from field_jobs where company_id='{fc}' and title='صيانة أولى'") == f56e['F3'], 'technicians (0356): dragging a visit to a day assigns it')
+    fo.locator('.f56free [data-j]', has_text='صيانة ثانية').focus(); fo.keyboard.press('Enter'); fo.wait_for_selector('#f5g [data-s]')
+    ok('زيارة أخرى في الوقت نفسه' in fo.inner_text('#f5g'), 'technicians (0356): the keyboard way, with the suggestion saying he is busy')
+    if os.environ.get('SHOTS'): fo.screenshot(path=os.environ['SHOTS'] + '/job.png')
+    fo.click('#f5g [data-s]'); fo.click('#mok'); fo.wait_for_selector('#f5w [name=ack]')
+    ok(sql(f"select count(*) from field_jobs where company_id='{fc}' and assigned_to is null") == '1', 'technicians (0356): a double booking is not saved before it is read'); fo.fill('#dlg [name=t]', '12:00'); fo.dispatch_event('#dlg [name=t]', 'change'); fo.check('#f5w [name=ack]'); modal_ok(fo); fo.wait_for_timeout(700)
+    ok(sql(f"select count(*) from field_jobs where company_id='{fc}' and assigned_to='{f56e['F3']}'") == '2', 'technicians (0356): saved after the change')
+    if os.environ.get('SHOTS'):
+        fo.screenshot(path=os.environ['SHOTS'] + '/week.png', full_page=True); go(fo, '#/techboard?v=day'); fo.wait_for_timeout(700); fo.screenshot(path=os.environ['SHOTS'] + '/day.png', full_page=True)
+        fo.set_viewport_size({'width': 390, 'height': 844}); fo.wait_for_timeout(300); fo.screenshot(path=os.environ['SHOTS'] + '/day_m.png', full_page=True); fo.set_viewport_size({'width': 1280, 'height': 900})
+    # a delivery trip
+    fo.evaluate("async () => { await db.ins('vehicles', { company_id: S.cid, plate: 'أ ب ج 1234' }); }")
+    v56 = sql(f"select id from vehicles where company_id='{fc}'"); fo.evaluate("async v => { await db.rpc('trip_vehicle_cap', { p_company: S.cid, p_vehicle: v, p_kg: 500, p_m3: null }); const i = await db.get('items', { company_id: 'eq.' + S.cid }); for (const x of i) await db.rpc('trip_item_dims', { p_company: S.cid, p_item: x.id, p_kg: 10, p_m3: null }); }", v56)
+    go(fo, '#/trips'); fo.wait_for_selector('#f5tn'); fo.click('#f5tn'); fo.wait_for_selector('#dlg[open] [name=vehicle]'); fo.select_option('#dlg [name=vehicle]', v56); fo.select_option('#dlg [name=driver]', f56e['F2']); modal_ok(fo)
+    fo.wait_for_selector('#f5ad'); fo.click('#f5ad'); fo.wait_for_selector('#dlg[open] [data-k=o]'); [x.check() for x in fo.locator('#dlg [data-k=o]').all()]; modal_ok(fo); fo.wait_for_selector('.f56stop')
+    ok(fo.locator('.f56stop').count() == 2 and '50' in fo.inner_text('#page') and sql(f"select count(*) from delivery_notes where company_id='{fc}'") == '2', 'trips (0356): two orders join a trip with their weight')
+    if os.environ.get('SHOTS'): fo.screenshot(path=os.environ['SHOTS'] + '/trip.png', full_page=True)
+    fo.click('#f5go'); fo.wait_for_selector('#dlg[open] [name=km]'); fo.fill('#dlg [name=km]', '100'); modal_ok(fo); fo.wait_for_selector('#f5cl')
+    fd.context.grant_permissions(['geolocation']); fd.context.set_geolocation({'latitude': 24.75, 'longitude': 46.70}); f56in(fd, '#/mytrips'); fd.wait_for_selector('.f56stop'); fd.wait_for_selector('#nav a[href="#/mytrips"]', state='attached', timeout=20000); ok(f56wide(fd) and fd.locator('.f56stop').count() == 2 and fd.locator('#nav a[href="#/mytrips"]').count() == 1, 'trips (0356): the driver\'s phone')
+    if os.environ.get('SHOTS'): fd.screenshot(path=os.environ['SHOTS'] + '/driver.png', full_page=True)
+    s56 = fd.locator('.f56stop', has_text='عصير'); s56.locator('[data-r=partly]').click(); fd.wait_for_selector('#f5s1'); fd.fill('#dlg [data-l]', '3'); fd.fill('#dlg [name=reason]', 'كرتون تالف'); fd.fill('#dlg [name=name]', 'أبو محمد')
+    bx = fd.locator('#f5s1').bounding_box(); fd.locator('#f5s1').scroll_into_view_if_needed(); bx = fd.locator('#f5s1').bounding_box(); fd.mouse.move(bx['x'] + 30, bx['y'] + 40); fd.mouse.down(); fd.mouse.move(bx['x'] + 120, bx['y'] + 80); fd.mouse.up()
+    if os.environ.get('SHOTS'): fd.screenshot(path=os.environ['SHOTS'] + '/partly.png')
+    fd.click('#mok'); fd.wait_for_selector('.f56stop .badge:has-text("سُلّم جزء")', timeout=20000); fd.wait_for_timeout(500)
+    ok(sql(f"select sum(l.qty) from delivery_note_lines l join delivery_notes n on n.id=l.note_id where n.company_id='{fc}' and n.dstatus='delivered' and n.status='posted'") in ('3.000', '3'), 'trips (0356): a part delivery with a signature')
+    # the second stop without a connection
+    fd.context.set_offline(True); fd.locator('.f56stop').filter(has=fd.locator('[data-r=refused]')).locator('[data-r=refused]').click(); fd.wait_for_selector('#dlg[open] [name=reason]'); fd.fill('#dlg [name=reason]', 'المحل مغلق'); fd.click('#mok'); fd.wait_for_selector('.f56stop >> text=ينتظر الإرسال', timeout=20000)
+    fd.context.set_offline(False); fd.evaluate("offFlush(true)"); fd.wait_for_timeout(1200); ok(sql(f"select count(*) from delivery_trip_stops where company_id='{fc}' and status='refused'") == '1', 'trips (0356): a result recorded without a connection arrives later')
+    fo.evaluate("route()"); fo.wait_for_selector('.f56stop .badge:has-text("رُفض الاستلام")'); fo.click('#f5cl'); fo.wait_for_selector('#dlg[open] [name=back_ok]'); fo.check('#dlg [name=back_ok]'); fo.fill('#dlg [name=km]', '142')
+    if os.environ.get('SHOTS'): fo.screenshot(path=os.environ['SHOTS'] + '/close.png')
+    modal_ok(fo); fo.wait_for_selector('text=ملخص الرحلة'); t56 = fo.inner_text('#page')
+    ok('42' in t56 and 'بضاعة رجعت' in t56 and sql(f"select status from delivery_trips where company_id='{fc}'") == 'closed', 'trips (0356): closing gives the summary')
+    if os.environ.get('SHOTS'): fo.screenshot(path=os.environ['SHOTS'] + '/closed.png', full_page=True)
+    fo.set_viewport_size({'width': 360, 'height': 780}); bad56 = []
+    for h in ('#/fieldreps', '#/fieldreps?t=plans&e=' + f56e['F1'], '#/fieldreps?t=set', '#/techboard', '#/techboard?v=day', '#/trips', '#/trips?t=caps', '#/trips/' + sql(f"select id from delivery_trips where company_id='{fc}'")):
+        go(fo, h); fo.wait_for_timeout(700)
+        if not f56wide(fo) or fo.locator('#page .err').count(): bad56.append(h)
+        if os.environ.get('SHOTS'): fo.screenshot(path=os.environ['SHOTS'] + '/m' + re.sub(r'\W+', '_', h)[:22] + '.png', full_page=True)
+    ok(not bad56, 'field (0356): every screen fits a 360 px phone %s' % bad56)
+    er56 = fo.errors + fr.errors + fd.errors; ok(not er56, 'field (0356): no script errors %s' % er56[:2])
+    for p56 in (fo, fr, fd): p56.context.close()
+    # ---------- 0357: scale barcodes at the till, the invoice and a count; equipment effectiveness; websites; sanctions screening ----------
+    g57 = new_page(b); signup(g57, 'own357@waad.test'); g57.wait_for_selector('#cf input[name=owner_phone]', timeout=20000)
+    c57 = g57.evaluate("db.rpc('create_company', { p_name: 'بقالة 357', p_vat: '300000000035713', p_cr: '1010000357' })"); sqlx("update public.companies set uses_mfg = true, uses_pos = true, pos_offline = true where id = '%s'" % c57)
+    g57.evaluate("localStorage.setItem('waad.navfull', 'true')"); g57.reload(); g57.wait_for_selector('#nav', state='attached', timeout=20000)
+    def wf57(js, t=12000): g57.wait_for_function('() => { try { return (' + js + ') } catch (e) { return false } }', timeout=t)
+    def shot57(n):
+        if os.environ.get('SHOTS57'): g57.screenshot(path=os.path.join(os.environ['SHOTS57'], n + '.png'), full_page=True)
+    g57.evaluate("""async c => { await db.ins('items', { company_id: c, code: 'TOM', name: 'طماطم 357', type: 'service', unit: 'كجم', sale_price: 30, vat_rate: 15 }); await db.ins('items', { company_id: c, code: 'CHZ', name: 'جبن 357', type: 'stock', unit: 'كجم', sale_price: 60, vat_rate: 15, barcode: '6291041500213' });
+      const [i] = await db.get('items', { company_id: 'eq.' + c, code: 'eq.CHZ' }); await db.rpc('stock_adjust', { p_company: c, p_item: i.id, p_date: today(), p_qty: 20, p_unit_cost: 30, p_reason: 'رصيد أول', p_opening: true }); await db.ins('parties', { company_id: c, kind: 'customer', name: 'عميل 357' }); }""", c57)
+    go(g57, '#/scalecodes'); g57.wait_for_selector('#o5n'); g57.click('#o5n'); g57.wait_for_selector('#o5s .num'); shot57('scale_form'); modal_ok(g57); wf57("document.querySelectorAll('#o5f tr[data-row]').length === 1")
+    g57.click('#o5n'); g57.wait_for_selector('#dlg select[name=kind]'); g57.fill('#dlg input[name=name]', 'ملصق السعر'); g57.fill('#dlg input[name=prefix]', '21'); g57.select_option('#dlg select[name=kind]', 'price')
+    ok(g57.input_value('#dlg input[name=decimals]') == '2' and g57.is_visible('#dlg input[name=vat_incl]'), 'scale (0357): a price shape asks whether the price holds VAT'); modal_ok(g57); wf57("document.querySelectorAll('#o5f tr[data-row]').length === 2")
+    g57.click('#o5p'); g57.fill('#dlg textarea', 'TOM 00123\nCHZ,7'); modal_ok(g57); wf57("document.querySelectorAll('#o5l [data-o5x]').length === 2"); ok(sql("select string_agg(plu, ',' order by code desc) from public.items where company_id = '%s' and plu is not null" % c57) == '123,7', 'scale (0357): scale numbers pasted as a list')
+    bw57, bp57, bc57 = g57.evaluate("[OP57.sample({ prefix: '2x', code_len: 5, gap: 0, value_len: 5, decimals: 3, check_digit: true }, 7, 1.235), OP57.sample({ prefix: '21', code_len: 5, gap: 0, value_len: 5, decimals: 2, check_digit: true }, 123, 37.03), OP57.sample({ prefix: '21', code_len: 5, gap: 0, value_len: 5, decimals: 2, check_digit: true }, 123, 0.04)]")
+    g57.fill('#o5t', bp57); ok('طماطم 357' in g57.inner_text('#o5r') and '37.03' in g57.inner_text('#o5r'), 'scale (0357): the try box reads a price label'); shot57('scale')
+    g57.fill('#o5t', bp57[:-1] + str((int(bp57[-1]) + 1) % 10)); ok(g57.locator('#o5r .bad').count() == 1, 'scale (0357): a wrong check digit is said')
+    go(g57, '#/pos'); g57.wait_for_selector('#pof'); g57.click('#pob'); g57.wait_for_selector('#psc')
+    for v57 in (bw57, bw57, bp57, bc57, '6291041500213'): g57.fill('#psc', v57); g57.press('#psc', 'Enter')
+    wf57("document.querySelectorAll('#pcart tr').length === 3"); ct57 = g57.inner_text('#pcart'); shot57('pos')
+    ok('3.47' in ct57 and '37.03' in ct57 and '1.073' in ct57, 'scale (0357): two weighed packs and an ordinary barcode add up (3.47 kg); the price labels are lines of their own')
+    ok('276.50' in ct57, 'scale (0357): total = 3.47 × 60 + VAT + 37.03 + 0.04 ' + ct57.replace('\n', ' ')[-60:])
+    g57.reload(); g57.wait_for_selector('#pcart tr'); ok('276.50' in g57.inner_text('#pcart'), 'scale (0357): the cart with its labels survives a reload')
+    g57.click('#pok'); wf57("!document.querySelector('#pcart tr')"); ok(sql("select total || '/' || (select count(*) from public.sales_invoice_lines l where l.invoice_id = s.id and l.label_total is not null) from public.sales_invoices s where company_id = '%s'" % c57) == '276.50/2', 'scale (0357): the invoice carries the printed totals exactly')
+    # no connection: the label waits on the device and posts the same total
+    g57.context.route(re.compile(r'.*/rest/v1/rpc/pos_sale.*'), lambda r: r.abort()); g57.fill('#psc', bp57); g57.press('#psc', 'Enter'); g57.click('#pok'); wf57("offQ().length === 1 && offQ()[0].doc.lines[0].bc")
+    g57.context.unroute(re.compile(r'.*/rest/v1/rpc/pos_sale.*')); g57.evaluate("offFlush(true)"); wf57("offQ().length === 0"); ok(sql("select string_agg(total::text, ',' order by created_at) from public.sales_invoices where company_id = '%s'" % c57) == '276.50,37.03', 'scale (0357): a label sold without a connection posts its printed price')
+    go(g57, '#/sales/new'); g57.wait_for_selector('#dbc'); g57.fill('#dbc', bp57); g57.press('#dbc', 'Enter'); g57.fill('#dbc', bw57); g57.press('#dbc', 'Enter'); wf57("document.querySelectorAll('#lb tr').length === 2"); ok('122.25' in g57.inner_text('#tt'), 'scale (0357): the invoice form reads both labels ' + g57.inner_text('#tt'))
+    g57.click('#ds'); wf57("/#\\/sales\\/[0-9a-f-]{30}/.test(location.hash)"); ok(sql("select count(*) from public.sales_invoices where company_id = '%s' and total = 122.25" % c57) == '1', 'scale (0357): ... and posts them')
+    g57.evaluate("""async c => { const [w] = await db.get('warehouses', { company_id: 'eq.' + c }); location.hash = '#/counts/' + await db.rpc('count_open', { p_company: c, p_wh: w.id, p_note: null, p_blind: false, p_counters: null }); }""", c57); g57.wait_for_selector('#cscan'); g57.fill('#cscan', bw57); g57.press('#cscan', 'Enter'); g57.fill('#cscan', bw57); g57.press('#cscan', 'Enter')
+    ok(g57.input_value('tr[data-it] [data-c]') == '2.47', 'scale (0357): a count adds the weight on the label')
+    # equipment effectiveness
+    g57.evaluate("c => db.ins('work_centers', { company_id: c, code: 'M1', name: 'خط التعبئة 357' })", c57); go(g57, '#/oee'); g57.wait_for_selector('#oen'); g57.click('#oen'); g57.wait_for_selector('#dlg input[name=ideal_sec]')
+    g57.click('#oepf'); wf57("document.querySelector('#oepm').innerText.includes('عُبئ')"); g57.fill('#dlg input[name=ideal_sec]', '60'); g57.fill('#dlg input[name=produced]', '380'); g57.fill('#dlg input[name=rejected]', '19')
+    g57.click('#oesa'); g57.click('#oesa'); g57.locator('#dlg [data-st] [data-r]').nth(0).select_option(label='عطل الآلة'); g57.locator('#dlg [data-st] [data-m]').nth(0).fill('45'); g57.locator('#dlg [data-st] [data-o]').nth(0).check()
+    g57.locator('#dlg [data-st] [data-r]').nth(1).select_option(label='استراحة (مخطط)'); g57.locator('#dlg [data-st] [data-m]').nth(1).fill('30'); ok('80.2%' in g57.inner_text('#oelv'), 'oee (0357): the ratio is shown while typing: 90 × 93.8 × 95 = 80.2'); shot57('oee_form'); modal_ok(g57)
+    wf57("document.querySelectorAll('#oel tr[data-row]').length === 1"); ok(sql("select count(*) from public.maint_orders where company_id = '%s' and status = 'open'" % c57) == '1' and '80.2%' in g57.inner_text('#page'), 'oee (0357): the shift is saved and its stop opened a repair request')
+    g57.evaluate("async c => { const [w] = await db.get('work_centers', { company_id: 'eq.' + c }), [r] = await db.rpc('oee_reasons_get', { p_company: c }); for (let i = 1; i < 6; i++) await db.rpc('oee_save', { p_company: c, p_id: null, p: { center: w.id, day: addDays(today(), -i), planned_min: 480, ideal_sec: 60, produced: 300 + i * 20, rejected: 5, stops: [{ reason: r.id, minutes: 20 + i }] } }); }", c57)
+    go(g57, '#/home'); go(g57, '#/oee'); g57.wait_for_selector('#page svg polyline'); shot57('oee')
+    # websites
+    go(g57, '#/webmon'); g57.wait_for_selector('#wmn'); g57.click('#wmn'); g57.fill('#dlg input[name=name]', 'داخلي'); g57.fill('#dlg input[name=url]', 'http://10.0.0.1/'); g57.click('#mok'); wf57("document.querySelector('#merr').innerText.includes('عنوانا عاما')"); ok(True, 'web (0357): an internal address is refused in the form')
+    g57.fill('#dlg input[name=name]', 'المتجر 357'); g57.fill('#dlg input[name=url]', 'https://shop357.example.sa'); modal_ok(g57); g57.wait_for_selector('[data-wm]'); w57 = sql("select id from public.web_monitors where company_id = '%s'" % c57)
+    for s57 in ('true', 'false', 'false', 'true', 'false'): sqlx("select public.web_record(jsonb_build_array(jsonb_build_object('id', '%s', 'url', 'https://shop357.example.sa', 'ok', %s, 'ms', 140, 'code', 200, 'err', case when %s then null else 'timeout' end, 'cert', current_date + 6)))" % (w57, s57, s57))
+    go(g57, '#/home'); go(g57, '#/webmon'); g57.wait_for_selector('[data-wm] table'); ok('40%' in g57.inner_text('#wml') and 'لا يرد خلال المهلة' in g57.inner_text('#wml') and 'خارج شبكتك' in g57.inner_text('#page'), 'web (0357): down, why, and the month\'s availability; the limits are said'); shot57('web')
+    # sanctions: invented names
+    go(g57, '#/sanctions?t=lists'); g57.wait_for_selector('#snf', state='attached')
+    un57 = '<?xml version="1.0"?><CONSOLIDATED_LIST dateGenerated="2026-12-01T00:00:00Z"><INDIVIDUALS><INDIVIDUAL><FIRST_NAME>ZUHAYR</FIRST_NAME><SECOND_NAME>TESTAWI</SECOND_NAME><THIRD_NAME>QARMUSH</THIRD_NAME><REFERENCE_NUMBER>TSi.1</REFERENCE_NUMBER><INDIVIDUAL_DATE_OF_BIRTH><YEAR>1970</YEAR></INDIVIDUAL_DATE_OF_BIRTH></INDIVIDUAL></INDIVIDUALS><ENTITIES></ENTITIES></CONSOLIDATED_LIST>'
+    g57.set_input_files('#snf', files=[{'name': 'bad.xml', 'mimeType': 'text/xml', 'buffer': un57[:200].encode()}]); wf57("document.querySelector('#sne').innerText.includes('تالف')"); ok(True, 'sanctions (0357): a cut file is refused')
+    g57.evaluate("c => db.ins('parties', { company_id: c, kind: 'supplier', name: 'مؤسسة زهير تستاوي قرموش' })", c57)
+    g57.set_input_files('#snf', files=[{'name': 'consolidated.xml', 'mimeType': 'text/xml', 'buffer': un57.encode()}]); g57.wait_for_selector('#dlg input[name=date]'); ok(g57.input_value('#dlg input[name=date]') == '2026-12-01', 'sanctions (0357): the list\'s own date is read from the file'); shot57('sanc_import'); g57.click('#mok')
+    wf57("document.querySelectorAll('#snh tr[data-row]').length === 1 && location.hash.includes('t=hits')", 20000); t57 = g57.inner_text('#page'); ok('2026-12-01' in t57 and 'لا يعني سلامة الطرف' in t57 and 'قرار المنشأة' in t57, 'sanctions (0357): the possible match with the list, its date and whose decision it is'); shot57('sanc_hits')
+    g57.click('#snh tr[data-row]'); g57.wait_for_selector('#dlg select[name=d]'); shot57('sanc_hit'); g57.select_option('#dlg select[name=d]', 'false'); g57.fill('#dlg textarea[name=r]', 'تاريخ الميلاد مختلف'); modal_ok(g57); wf57("document.querySelectorAll('#snh tr[data-row]').length === 0")
+    ok(sql("select status || '/' || (select count(*) from public.sanction_decisions d where d.hit_id = h.id) from public.sanction_hits h where company_id = '%s'" % c57) == 'false/1', 'sanctions (0357): the decision and its reason are kept')
+    go(g57, '#/sanctions?t=parties'); g57.wait_for_selector('#snt tr[data-row]'); g57.locator('#snt tr[data-row]').filter(has_text='عميل 357').click(); g57.wait_for_selector('#dlg input[name=birth]'); g57.fill('#dlg input[name=name]', 'زهير تستاوي قرموش'); g57.fill('#dlg input[name=birth]', '1970-03-01'); modal_ok(g57); g57.wait_for_timeout(600)
+    ok(sql("select birth_cmp from public.sanction_hits where company_id = '%s' and subj_kind = 'owner'" % c57) == 'same', 'sanctions (0357): an owner is screened as he is added, his birth year compared'); shot57('sanc_parties')
+    go(g57, '#/sanctions?t=log'); g57.wait_for_selector('#sns'); shot57('sanc_log'); nt57 = g57.evaluate("loadNotifs().then(n => n.map(x => x.t).join('|'))"); ok('موقع متوقف: المتجر 357' in nt57 and 'تطابقات محتملة' in nt57 and 'شهادة الموقع' in nt57, 'free operations (0357): the bell says the site is down, its certificate and the possible match')
+    ok(all(inmenu(g57, h) for h in ['#/scalecodes', '#/oee', '#/webmon', '#/sanctions']), 'free operations (0357): the four screens are in the menu')
+    g57.set_viewport_size({'width': 360, 'height': 780}); bad57 = []
+    for h57 in ['#/scalecodes', '#/oee', '#/webmon', '#/sanctions?t=hits&s=all', '#/sanctions?t=parties', '#/sanctions?t=lists', '#/sanctions?t=log']:
+        go(g57, h57); g57.wait_for_timeout(700); shot57('m_' + re.sub(r'\W+', '_', h57))
+        if not g57.evaluate("document.documentElement.scrollWidth <= innerWidth + 2") or g57.locator('#page .err').count(): bad57.append(h57)
+    go(g57, '#/oee'); g57.wait_for_selector('#oen'); g57.click('#oen'); g57.wait_for_selector('#oesa'); g57.click('#oesa'); shot57('m_oee_form'); g57.evaluate("document.getElementById('dlg').close()")
+    ok(not bad57, 'free operations (0357): the screens fit a 360 px phone %s' % bad57); ok(not g57.errors, 'free operations (0357): no page errors ' + '; '.join(g57.errors)[:600]); g57.context.close()
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

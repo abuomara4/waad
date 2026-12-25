@@ -61,6 +61,14 @@ jobs:
         run: |
           command -v psql >/dev/null || sudo apt-get install -y -qq postgresql-client > /dev/null
           timeout 300 python3 .github/scripts/support_mail.py
+      # 0357: the companies' public websites (public addresses only) and the periodic sanctions re-check; counts only in the log
+      - name: Websites and screening
+        if: always() && !inputs.test
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          command -v psql >/dev/null || sudo apt-get install -y -qq postgresql-client > /dev/null
+          timeout 300 python3 .github/scripts/web_monitor.py
       # attachments out of the database into Storage (0198): a few files per run + objects of deleted rows; counts only in the log
       - name: Files to storage
         if: always() && !inputs.test
