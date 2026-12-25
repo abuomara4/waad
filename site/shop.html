@@ -63,7 +63,7 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:24px}
   var money = function (v) { return '⁦⃁ ' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '⁩'; };
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
   function rpc(n, b) { return fetch(DB + '/rest/v1/rpc/' + n, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
-    .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j && j.message) || 'Error'); return j; }); }); }
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var e = new Error((j && j.message) || 'Error'); e.code = j && j.code; throw e; } return j; }); }); }
   $('#ft').textContent = T.foot;
   if (!/^[0-9a-f]{32}$/.test(k)) { $('#cn').textContent = T.none; return; }
   rpc('shop_view', { p_key: k }).then(function (s) {
@@ -137,7 +137,10 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:24px}
         pinf.replaceChildren(payInfo()); pb.append(pinf); f.append(pb); }
       var nt = el('textarea'); nt.name = 'o'; nt.rows = 2; nt.placeholder = T.note; nt.setAttribute('aria-label', T.note); var er = el('div', 'err'), sb = el('button', 'add', T.send); sb.type = 'submit'; f.append(nt, er, sb);
       f.onsubmit = function (ev) { ev.preventDefault(); sb.disabled = true; er.textContent = '';
-        rpc('shop_order', { p_key: k, p_name: f.n.value, p_phone: f.p.value, p_email: f.e.value, p_city: f.c.value, p_address: f.a.value, p_note: nt.value,
+        // 0360: this page can be published before the database knows p_cpl (PGRST202 = no function with these arguments, so nothing was
+        // recorded): the same order goes once more without it. A database that applies the new rules always knows it
+        var order = function (b) { return rpc('shop_order', b).catch(function (x) { if (x.code !== 'PGRST202' || !b.p_cpl) throw x; var o = Object.assign({}, b); delete o.p_cpl; return rpc('shop_order', o); }); };
+        order({ p_key: k, p_name: f.n.value, p_phone: f.p.value, p_email: f.e.value, p_city: f.c.value, p_address: f.a.value, p_note: nt.value,
           p_lines: Object.keys(cart).map(function (id) { return { item: id, qty: cart[id] }; }), p_terms_ok: !!(agree && agree.checked), p_pay: payv || null, p_cpl: { buyer: bs.value, ok: !!(cok && cok.checked && (!cdg || cdg.checked)) } })
           .then(function (no) { cart = {}; save(); d.innerHTML = ''; d.append(el('p', 'ok', T.sent + no + T.sent2)); if (bs.value === 'consumer') d.append(el('p', 'd', K.fix)); if (payv === 'transfer') d.append(payInfo()); var c = el('button', 'ghost', T.close); c.type = 'button'; c.onclick = function () { $('#dlg').close(); }; d.append(c); })
           .catch(function (x) { er.textContent = x.message; sb.disabled = false; }); };

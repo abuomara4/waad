@@ -12971,6 +12971,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تحديد أيام	Set days
 تحديد الأهداف لإدارة المبيعات	Setting targets is for sales management
 تحديد الظاهرين	Select those shown
+تحديد العميل	Set the customer
 تحديد الكل	Select all
 تحديد المربع	Place in the grid
 تحديد المعروض	Select those shown
@@ -21005,6 +21006,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 فستفقد صلاحياتك	you will lose your permissions
 فسجّل المبلغ عندما يكتمل	record the amount once it is complete
 فسخ	Cancellation
+فسخ آخر لبقية أصناف العقد نفسه	Another cancellation, for the rest of the same contract's items
 فسخ بدون مكافأة	Dismissal without award
 فشل	Failed
 فشل التنفيذ	Implementation failed
@@ -25178,6 +25180,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 متطلب الإقرار السنوي ونموذجه	Annual return requirement and form
 متطلب تنظيمي	Regulatory requirement
 متطلبات تحليل السير	CV analysis requirements
+متطلبات تُستكمل قبل السريان	duties to complete before it is in force
 متطلبات سجل المستفيد الحقيقي تُراجع في نظام الشركات ولوائحه لدى وزارة التجارة	The beneficial-owner register requirements are to be checked in the Companies Law and its regulations with the Ministry of Commerce
 متطلبات كل نوع	Requirements for each type
 متطلبات ناقصة	duties still missing
@@ -27195,6 +27198,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 من سجل الحضور وتصحيحات الموارد البشرية	from the attendance record and HR corrections
 من سجل كفاءة المعدات	From the equipment effectiveness record
 من سجلات الاعتماد في كل الأقسام	From the approval records of every department
+من سريان النظام	Once the law is in force
 من سطر فاتورة مورد	From a supplier invoice line
 من سقف	of a ceiling of
 من شاشة	from the screen
@@ -31848,7 +31852,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يُرسل الطلب للاعتماد بدون مبلغ	the request goes for approval without an amount
 يُرسل الطلب لمديرك للاعتماد	The request goes to your manager for approval
 يُرسل العقد للتوقيع بعد اعتماده قانونيا	The contract is sent for signature after legal approval
-يُرسل تقدير الإصلاح قبل إتمامه وفوترته	An estimate is sent before the repair is finished and billed
+يُرسل تقدير الإصلاح قبل فوترته	An estimate is sent before the repair is billed
 يُرسل تلقائيا عند عودته	it is sent automatically when it returns
 يُرسل للمالية لاعتماده	It goes to finance for approval
 يُرسل للمتجر	Sent to the store
@@ -31870,6 +31874,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 يُستعمل عنوان بطاقته	the address on their card is used
 يُستعمل للصنف الذي ليس له تاريخ في مثل هذا الموسم	Used for items with no history in a season like this
 يُستكمل عند الاستقالة أو انتهاء الخدمة	Completed on resignation or end of service
+يُستكمل قبل السريان	To complete before it is in force
 يُستلم في مستودع	Receive into warehouse
 يُسجل التصويت مرة واحدة ويُقفل	Voting is recorded once and locked
 يُسجل مصروفا على السيارة ويُقيد في الدفاتر إن كانت المالية مفعلة	It is recorded as a vehicle cost and posted to the books when finance is on

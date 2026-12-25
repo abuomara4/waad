@@ -23018,7 +23018,6 @@ select t.ok((select in_warranty from public.cs_rma where id = :'m60'), 'repair (
 select public.cs_rma_save(:'c60', :'m60', '{"labor":100}') \g /dev/null
 select t.err($$select public.cs_rma_invoice('$$ || :'m60' || $$')$$, 'الضمان النظامي', 'repair (0360): not billed to the consumer inside it');
 select t.ok(not (public.cs_rma_sale_set(:'m60', jsonb_build_object('invoice', :'i60b', 'misuse', 'آثار سائل داخل الجهاز وصور الفحص مرفقة'))->>'free')::boolean, 'repair (0360): proven misuse is not under the warranty');
-select public.cs_rma_save(:'c60', :'m60', '{"in_warranty":false}') \g /dev/null
 select t.err($$select public.cs_rma_invoice('$$ || :'m60' || $$')$$, 'موافقة العميل', 'repair (0360): no invoice before the explicit approval');
 select public.cs_rma_move(:'m60', 'received', null);
 select t.err($$select public.cs_rma_move('$$ || :'m60' || $$', 'in_repair', null)$$, 'موافقته الصريحة', 'repair (0360): nor any work');
@@ -23088,6 +23087,72 @@ select t.err($$select public.trade_claim_open('$$ || :'c60' || $$', '{"kind":"ex
 reset role; insert into public.cheques(company_id, no, direction, party_id, cheque_no, amount, issue_date, due_date) values (:'c60', 'CH-60', 'in', :'pb60', '1', 500, public.riyadh_today() - 150, public.riyadh_today() - 150), (:'c60', 'CH-61', 'in', :'pb60', '2', 500, public.riyadh_today() - 149, public.riyadh_today() - 149); set role authenticated;
 select t.ok((public.consumer_alerts(:'c60')->>'cheques')::int = 1, 'cheques (0360): 30 days before the 180 end');
 select t.ok((public.consumer_ready(:'c60')->>'shop_items')::int = 3 and (public.consumer_ready(:'c60')->>'unset')::int >= 2, 'readiness (0360): its figures');
+-- the independent review of 0360: each of these failed before its fix
+-- 2.1 goods delivered on a note, invoiced later
+select public.sales_doc_save(:'c60', jsonb_build_object('kind', 'order', 'party', :'pc60', 'date', public.riyadh_today(), 'lines', jsonb_build_array(jsonb_build_object('item', :'svc60', 'qty', 1, 'price', 1000, 'vat', 15)))) as so60x \gset
+select public.post_sales_invoice(:'c60', jsonb_build_object('party', :'pc60', 'date', public.riyadh_today(), 'lines', jsonb_build_array(jsonb_build_object('item', :'svc60', 'qty', 1, 'price', 1000, 'vat', 15)))) as i60x \gset
+reset role; update public.sales_orders set date = public.riyadh_today() - 6 where id = :'so60x'; update public.sales_invoices set order_id = :'so60x' where id = :'i60x';
+insert into public.delivery_notes(company_id, no, order_id, party_id, date) values (:'c60', 'DN-60X', :'so60x', :'pc60', public.riyadh_today() - 5); set role authenticated;
+select public.cs_rma_save(:'c60', null, jsonb_build_object('party', :'pc60', 'item', :'svc60')) as m60x \gset
+select public.cs_rma_sale_set(:'m60x', jsonb_build_object('invoice', :'i60x')) \g /dev/null
+select t.ok((select delivered_on = public.riyadh_today() - 5 and sold_on = public.riyadh_today() - 6 and statutory_until = (public.riyadh_today() - 5 + interval '1 year')::date from public.cs_rma where id = :'m60x'), 'review (0360): delivered on a note then invoiced: the repair takes the invoice, the sale is the order''s day and the warranty runs from the note');
+select t.err($$select public.cs_rma_sale_set('$$ || :'m60x' || $$', jsonb_build_object('invoice', '$$ || :'i60x' || $$', 'delivered_on', public.riyadh_today() - 7))$$, 'بعد تاريخ البيع', 'review (0360): but not delivered before it was ordered');
+reset role; update public.consumer_settings set cpl_early = public.riyadh_today() - 3 where company_id = :'c60'; set role authenticated;
+select t.ok(public.cs_rma_sale_set(:'m60x', jsonb_build_object('invoice', :'i60x'))->>'statutory_until' is null and public.warranty_lookup(:'c60', :'i60x', :'svc60')->>'statutory' is null, 'review (0360): sold before the rules began and invoiced after: the rules do not reach back');
+reset role; update public.consumer_settings set cpl_early = '2026-01-01' where company_id = :'c60'; set role authenticated;
+-- 2.2 misuse ends the free repair; staff send nothing by hand
+select public.cs_rma_save(:'c60', null, jsonb_build_object('party', :'pc60', 'item', :'svc60')) as m60y \gset
+select public.cs_rma_sale_set(:'m60y', jsonb_build_object('delivered_on', public.riyadh_today() - 10)) \g /dev/null
+select public.cs_rma_sale_set(:'m60y', jsonb_build_object('delivered_on', public.riyadh_today() - 10, 'misuse', 'كسر ظاهر بسبب السقوط')) \g /dev/null
+select t.ok((select not in_warranty from public.cs_rma where id = :'m60y'), 'review (0360): proven misuse takes the free mark away');
+select public.cs_rma_move(:'m60y', 'received', null);
+select t.err($$select public.cs_rma_move('$$ || :'m60y' || $$', 'in_repair', null)$$, 'موافقته الصريحة', 'review (0360): and the approval is asked for before the work');
+select public.cs_rma_sale_set(:'m60y', jsonb_build_object('delivered_on', public.riyadh_today() - 10)) \g /dev/null
+select t.ok((select in_warranty from public.cs_rma where id = :'m60y'), 'review (0360): misuse withdrawn: free again');
+-- the company's own warranty still stands when the statutory one does not cover it
+reset role; insert into public.items(company_id, code, name, type, sale_price, vat_rate, warranty_months) values (:'c60', 'OWN', 'جهاز بضمان المنشأة 360', 'service', 500, 15, 36) returning id as own60 \gset
+set role authenticated;
+select public.cs_rma_save(:'c60', null, jsonb_build_object('party', :'pc60', 'item', :'own60')) as m60z \gset
+select public.cs_rma_sale_set(:'m60z', jsonb_build_object('delivered_on', public.riyadh_today() - 100)) \g /dev/null
+select public.cs_rma_sale_set(:'m60z', jsonb_build_object('delivered_on', public.riyadh_today() - 100, 'known_on', public.riyadh_today() - 90)) \g /dev/null
+select t.ok((select in_warranty from public.cs_rma where id = :'m60z'), 'review (0360): told too late for the statutory warranty, the company''s own still covers it');
+-- repaired under its own warranty, then billed after all: an estimate and an approval are still possible
+select public.cs_rma_move(:'m60z', 'received', null); select public.cs_rma_move(:'m60z', 'in_repair', null); select public.cs_rma_move(:'m60z', 'repaired', 'استبدال قطعة خارج الضمان');
+select public.cs_rma_save(:'c60', :'m60z', '{"labor":100}') \g /dev/null
+select t.err($$select public.cs_rma_invoice('$$ || :'m60z' || $$')$$, 'موافقة العميل', 'review (0360): still no invoice without approval');
+select public.cs_rma_quote_send(:'m60z', '{"work":"استبدال قطعة","days":0,"amount":115}') as q60z \gset
+select public.cs_rma_quote_decide(:'q60z', true, 'phone', 'سارة', null);
+select t.ok(public.cs_rma_invoice(:'m60z') is not null, 'review (0360): a finished repair can be estimated, approved and billed, no dead end');
+select t.err($$select public.cs_rma_quote_send('$$ || :'m60z' || $$', '{"work":"استبدال قطعة","days":0,"amount":115}')$$, 'قبل فوترته', 'review (0360): but not once it is billed');
+-- 2.3 no customer
+select public.cs_rma_save(:'c60', null, jsonb_build_object('item', :'svc60')) as m60w \gset
+select public.cs_rma_move(:'m60w', 'received', null); select public.cs_rma_move(:'m60w', 'in_repair', null);
+select t.ok((select status = 'in_repair' from public.cs_rma where id = :'m60w'), 'review (0360): the company''s own stock is repaired without a customer''s approval');
+select t.err($$select public.cs_rma_save('$$ || :'c60' || $$', '$$ || :'m60w' || $$', '{"party":"$$ || :'ps60' || $$"}')$$, 'العميل غير موجود', 'review (0360): a supplier is not its customer');
+select public.cs_rma_sale_set(:'m60w', jsonb_build_object('delivered_on', public.riyadh_today() - 10)) \g /dev/null
+select public.cs_rma_save(:'c60', :'m60w', jsonb_build_object('party', :'pc60', 'labor', 50)) \g /dev/null
+select t.ok((select party_id = :'pc60' and statutory_until is not null and in_warranty from public.cs_rma where id = :'m60w'), 'review (0360): the customer is set later and the statutory warranty follows');
+select t.err($$select public.cs_rma_invoice('$$ || :'m60w' || $$')$$, 'الضمان النظامي', 'review (0360): leaving the customer out is no way round it');
+select public.cs_rma_save(:'c60', :'m60w', jsonb_build_object('party', :'pb60')) \g /dev/null
+select t.ok((select party_id = :'pc60' from public.cs_rma where id = :'m60w'), 'review (0360): and he is not swapped for another');
+-- 2.5 one invoice, one rescission, unless it is for other items by choice
+select public.rescission_open(:'c60', jsonb_build_object('invoice', :'i60x', 'received_on', public.riyadh_today(), 'notice_how', 'email', 'paid_method', 'card')) as r60x \gset
+select t.err($$select public.rescission_open('$$ || :'c60' || $$', jsonb_build_object('invoice', '$$ || :'i60x' || $$', 'received_on', public.riyadh_today(), 'notice_how', 'email', 'paid_method', 'card'))$$, 'من قبل', 'review (0360): the same invoice is not rescinded twice');
+select t.ok(public.rescission_open(:'c60', jsonb_build_object('invoice', :'i60x', 'received_on', public.riyadh_today(), 'notice_how', 'email', 'paid_method', 'card', 'again', true, 'items', 'الصنف الثاني')) is not null, 'review (0360): the rest of its items, by choice');
+-- 2.6 the refund still held is not «due soon»
+select (public.consumer_alerts(:'c60')->>'refund_soon')::int as rs60 \gset
+reset role; update public.rescissions set refund_due = public.riyadh_today() + 2 where id = :'r60x'; set role authenticated;
+select t.ok((public.consumer_alerts(:'c60')->>'refund_soon')::int = :rs60, 'review (0360): a refund waiting for the goods is not counted as due soon');
+select public.rescission_goods(:'r60x', public.riyadh_today(), null);
+select t.ok((public.consumer_alerts(:'c60')->>'refund_soon')::int = :rs60 + 1, 'review (0360): it is once they are back');
+-- 2.8 the shop asked him, the shop is trusted
+reset role; insert into public.shop_orders(company_id, no, name, phone, lines, est_total, status, order_id, buyer, delivered_at, decided_at) values (:'c60', 'WEB-60V', 'شركة تاجرة 360', '0550000362', jsonb_build_array(jsonb_build_object('item', :'svc60', 'name', 'x', 'qty', 1, 'price', 1)), 1, 'accepted', :'so60x', 'consumer', now(), now()) returning id as s60v \gset
+update public.sales_orders set party_id = :'pb60' where id = :'so60x'; set role authenticated;
+select t.err($$select public.rescission_open('$$ || :'c60' || $$', '{"shop_order":"$$ || :'s60v' || $$","notice_how":"email","paid_method":"card"}')$$, 'من قبل', 'review (0360): an order whose invoice was rescinded is the same contract');
+reset role; update public.rescissions set status = 'withdrawn' where invoice_id = :'i60x'; set role authenticated;
+select t.ok(public.rescission_open(:'c60', jsonb_build_object('shop_order', :'s60v', 'notice_how', 'email', 'paid_method', 'card')) is not null, 'review (0360): bought in the shop as a consumer, he keeps the right he was shown, VAT number or not');
+select t.ok(public.warranty_lookup(:'c60', :'i60x', :'svc60')->>'statutory' is not null, 'review (0360): and the statutory warranty');
+
 -- the plain employee, another company, nobody
 select set_config('request.jwt.claim.sub', :'e60', false);
 select t.err($$select public.rescission_open('$$ || :'c60' || $$', '{}')$$, '42501|غير مصرح', 'consumer (0360): not for a plain employee');

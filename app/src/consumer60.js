@@ -26,10 +26,13 @@ VIEWS['#/consumer'] = async (page, arg, q) => {
 };
 
 /* ---------------- readiness ---------------- */
-const CN_ST = { ok: ['مستوفى', 'ok'], sys: ['يطبقه وعد', 'ok'], todo: ['ناقص', 'bad'], you: ['على المنشأة', 'info'], wait: ['ينتظر اللائحة', 'wait'], na: ['لا ينطبق الآن', ''] };
+const CN_ST = { ok: ['مستوفى', 'ok'], sys: ['يطبقه وعد', 'ok'], todo: ['ناقص', 'bad'], you: ['على المنشأة', 'info'], wait: ['ينتظر اللائحة', 'wait'], na: ['لا ينطبق الآن', ''], from: ['من سريان النظام', 'info'], prep: ['يُستكمل قبل السريان', 'wait'] };
+// before the law's day (and without an early start) Waad does not apply its rules yet, and what is missing is preparation, not a breach.
+// now: these work already, under the E-Commerce Law or an older feature
+const cnState = (st, law, now) => now || cpOn(law, today()) ? st : st === 'sys' ? 'from' : st === 'todo' ? 'prep' : st;
 async function cnReady(el, s) {
   const [f, al] = await Promise.all([db.rpc('consumer_ready', { p_company: S.cid }).catch(() => null), db.rpc('consumer_alerts', { p_company: S.cid }).catch(() => null), salesSet().catch(() => null)]), c = S.company || {}, ss = cache.salesset || {}, x = f || {}, a = al || {}, shop = !!c.shop_key, ct = cpContact();
-  const G = (l, art, d, st, what, link) => ({ l, art, d, st, what, link }), has2 = v => v ? 'ok' : 'todo';
+  const G = (l, art, d, st, what, link, now) => ({ l, art, d, st: cnState(st, l, now), what, link }), has2 = v => v ? 'ok' : 'todo';
   const rows = [
     G('cpl', '1', 'التفريق بين المستهلك والتاجر', !x.parties ? 'na' : x.unset ? 'todo' : 'ok', x.unset ? tr('عملاء لم تحدد صفتهم') + ': ' + x.unset : tr('حُددت صفة كل عميل'), '#/parties/customer'),
     G('cpl', '6, 8', 'معلومات المنتج مكتوبة بالعربية ومنها بلد المنشأ والعلامة', !shop || !x.shop_items ? 'na' : has2(!x.no_about), x.no_about ? tr('أصناف في المتجر بلا بلد منشأ') + ': ' + x.no_about : tr('تُكتب من بطاقة الصنف، زر «بيانات المستهلك»'), '#/items'),
@@ -38,13 +41,13 @@ async function cnReady(el, s) {
     G('cpl', '12', 'سعر واحد للمنتجات المتماثلة في المحل', 'wait', tr('اللائحة توضح معنى التماثل')),
     G('cpl', '13', 'التخفيض خارج الحملات يبين أقل سعر سابق', 'wait', tr('اللائحة تحدد المدة السابقة')),
     G('cpl', '15', 'الفاتورة فيها هوية المنشأة وهاتفها والوصف والسعر والمدفوع والتاريخ والضريبة', has2(ct.phone), ct.phone ? tr('الهاتف المطبوع') + ': ' + ct.phone : tr('أضف هاتف المنشأة ليظهر على الفاتورة والإيصال'), cnAll() ? '#/settings' : null),
-    G('cpl', '20', 'الإعلان المباشر بموافقة سابقة، ومعلم بأنه إعلان، ومعه طريقة الإيقاف', 'sys', tr('في رسائل التسويق المرسلة من وعد'), '#/consents'),
+    G('cpl', '20', 'الإعلان المباشر بموافقة سابقة، ومعلم بأنه إعلان، ومعه طريقة الإيقاف', 'sys', tr('في رسائل التسويق المرسلة من وعد'), '#/consents', 1),
     G('cpl', '28', 'قبل العقد: الشروط والتوصيل والاستبدال والاسترجاع', !shop ? 'na' : has2(ss.shop_terms && ss.shop_returns && ss.shop_delivery), tr('نصوص المتجر الإلكتروني'), '#/salesset?t=shop'),
     G('cpl', '28/1', 'سياسة الشكاوى وبريدها', has2(s.complaints && s.complaints_email), s.complaints_email || tr('اكتبها في الإعدادات'), '#/consumer?t=set'),
-    G('cpl', '32', 'التسليم خلال 15 يوما ما لم يُتفق على غيرها، والإبلاغ بأي تأخر', 'sys', tr('المهلة تُحسب لكل طلب، وتسجل إبلاغ العميل بالتأخر'), '#/consumer?t=del'),
+    G('cpl', '32', 'التسليم خلال 15 يوما ما لم يُتفق على غيرها، والإبلاغ بأي تأخر', 'sys', tr('المهلة تُحسب لكل طلب، وتسجل إبلاغ العميل بالتأخر'), '#/consumer?t=del', 1),
     G('cpl', '37, 40', 'حق الفسخ خلال 7 أيام وطريقته، وأن الطلب يلزم بالدفع', !shop ? 'na' : has2(s.rescind_how), s.rescind_how ? tr('يظهر البيان في المتجر قبل إرسال الطلب، ويُحفظ إقرار المشتري') : tr('اكتب كيف يبلغك العميل بالفسخ'), '#/consumer?t=set'),
     G('cpl', '37/4', 'إجراءات الفسخ التفصيلية', 'wait', tr('تصدر في اللائحة')),
-    G('cpl', '38', 'العقود التي لا يشملها حق الفسخ', 'sys', tr('حدد السبب النظامي على الصنف، وما تضيفه اللائحة ينتظر صدورها'), '#/items'),
+    G('cpl', '38', 'العقود التي لا يشملها حق الفسخ', 'sys', tr('حدد السبب النظامي على الصنف، وما تضيفه اللائحة ينتظر صدورها'), '#/items', 1),
     G('cpl', '39', 'رد المبلغ خلال 14 يوما من إشعار الفسخ وبطريقة الدفع نفسها', a.refund_late ? 'todo' : 'sys', a.refund_late ? tr('مبالغ متأخرة') + ': ' + a.refund_late : tr('لا مبالغ متأخرة'), '#/consumer?t=rsc'),
     G('cpl', '41', 'تأكيد الطلب وتصحيحه خلال 24 ساعة', 'wait', tr('السلة تُعدّل قبل الإرسال، ويخبر المتجر المشتري بمهلة التصحيح. طرق التأكيد في اللائحة')),
     G('cpl', '43', 'إبلاغ الجهة المختصة خلال 7 أيام عند عدم تطابق جوهري', a.recall ? 'todo' : 'you', a.recall ? tr('استدعاءات لم يُسجل إبلاغها') + ': ' + a.recall : tr('المنشأة تبلّغ بنفسها ووعد ينبهها'), '#/trace?t=recall'),
@@ -56,8 +59,8 @@ async function cnReady(el, s) {
     G('ctl', '58', 'إخطار المورد بالنقص أو العيب خلال 15 يوما من التسليم الفعلي', a.notify ? 'todo' : 'sys', a.notify ? tr('ملاحظات لم يُرسل إخطارها') + ': ' + a.notify : tr('عداد لكل استلام وخطاب جاهز للطباعة'), '#/consumer?t=trade'),
     G('ctl', '59', 'المطالبة بالكمية الزائدة: إخطار خلال 15 يوما', 'sys', tr('سجلها على إشعار التسليم'), '#/consumer?t=trade'),
     G('ctl', '243', 'تقديم الشيك خلال 180 يوما من تاريخه', 'sys', tr('تنبيه قبل 30 يوما من نهاية المهلة'), '#/consumer?t=chq')];
-  const n = rows.filter(r => r.st === 'todo').length;
-  el.innerHTML = `<div class="note ${n ? '' : 'ok'}" style="margin:12px 0">${n ? `<b class="num">${n}</b> ${esc(tr('متطلبات ناقصة'))}` : esc(tr('لا نقص فيما يعرفه وعد عن منشأتك'))}. ${esc(tr('هذه القائمة تساعدك على الاستعداد ولا تغني عن مراجعة مستشارك النظامي.'))}</div>
+  const n = rows.filter(r => r.st === 'todo').length, pr = rows.filter(r => r.st === 'prep').length;
+  el.innerHTML = `<div class="note ${n || pr ? '' : 'ok'}" style="margin:12px 0">${n ? `<b class="num">${n}</b> ${esc(tr('متطلبات ناقصة'))}${pr ? ' · ' : ''}` : ''}${pr ? `<b class="num">${pr}</b> ${esc(tr('متطلبات تُستكمل قبل السريان'))}` : n ? '' : esc(tr('لا نقص فيما يعرفه وعد عن منشأتك'))}. ${esc(tr('هذه القائمة تساعدك على الاستعداد ولا تغني عن مراجعة مستشارك النظامي.'))}</div>
     ${cnTbl([{ t: 'المتطلب', h: r => `<b>${esc(tr(r.d))}</b><div>${cnArt(r.l, r.art)}</div>` }, { t: 'الحالة', h: r => `<span style="white-space:nowrap">${bdg(CN_ST[r.st][0], CN_ST[r.st][1])}</span>` }, { t: 'التفاصيل', h: r => `<span class="small" data-nt>${esc(r.what || '')}</span>${r.link ? ` <a class="btn sm" href="${r.link}">${esc(tr('فتح'))}</a>` : ''}` }], rows, { page: false })}`;
 }
 
@@ -83,8 +86,9 @@ async function cnRscNew(ps, { so, inv }) {
       ${field('النوع', cnSel('kind', [['goods', 'منتج'], ['service', 'خدمة']], 'goods'))}${o ? '' : field('تاريخ العقد أو الطلب', cnDate('contract_on', i ? i.date : '', `max="${today()}"`)) + field('تاريخ استلام العميل', cnDate('received_on', '', `max="${today()}"`)) + field('موعد التسليم المتفق عليه (إن وجد)', cnDate('due_on', ''))}
       ${field('تاريخ إشعار الفسخ', cnDate('notice_on', today(), `max="${today()}" required`))}${field('كيف وصل الإشعار المكتوب', cnSel('notice_how', ['email', 'whatsapp', 'letter', 'form'].map(k => [k, CP_HOW[k]]), '', 'اختر'))}
       ${field('الطريقة التي دفع بها العميل', cnSel('paid_method', Object.entries(CN_PAY), o ? { cod: 'cash', transfer: 'transfer' }[o.pay_method] : '', 'اختر'))}${o ? '' : field('الأصناف', inp('items', '', 'maxlength="1000"')) + field('هل العقد من المستثنى؟', cnSel('exception', CP6.EX_CPL.concat(CP6.EX_ECL).map(k => [k, CP_EX[k]]), '', 'لا'), 'wide')}
+      ${o || i ? `<label class="row small wide" style="gap:6px"><input type="checkbox" name="again" style="width:auto"> ${esc(tr('فسخ آخر لبقية أصناف العقد نفسه'))}</label>` : ''}
       <label class="row small wide" style="gap:6px"><input type="checkbox" name="goodwill" style="width:auto"> ${esc(tr('المنشأة تقبل الفسخ اختيارا وإن كان خارج الحق النظامي'))}</label></div>`,
-    { wide: true, ok: 'تسجيل', onOk: async f => { await db.rpc('rescission_open', { p_company: S.cid, p: { ...f, goodwill: !!f.goodwill, shop_order: so || null, invoice: inv || null } }); toast(tr('سُجّل الفسخ')); if (location.hash === '#/consumer?t=rsc') route(); else location.hash = '#/consumer?t=rsc'; } });
+    { wide: true, ok: 'تسجيل', onOk: async f => { await db.rpc('rescission_open', { p_company: S.cid, p: { ...f, goodwill: !!f.goodwill, again: !!f.again, shop_order: so || null, invoice: inv || null } }); toast(tr('سُجّل الفسخ')); if (location.hash === '#/consumer?t=rsc') route(); else location.hash = '#/consumer?t=rsc'; } });
   if (typeof selFind === 'function' && $('[name=party]', d)) selFind($('[name=party]', d), 'customer');
 }
 function cnRscView(r, p) {
