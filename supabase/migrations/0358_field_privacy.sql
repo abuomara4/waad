@@ -998,14 +998,31 @@ alter table public.fp_pay_copies enable row level security;
 revoke all on public.fp_pay_copies from anon, authenticated;
 drop trigger if exists a0_ro_guard on public.fp_pay_copies;
 create trigger a0_ro_guard before insert or update or delete on public.fp_pay_copies for each row execute function public.ro_guard();
+-- every reading remembers whether it measured pay when it was taken: only those are ever cleared, never a goal's other history
+alter table public.kpi_values add column if not exists pay boolean not null default false;
+alter table public.grc_kri_values add column if not exists pay boolean not null default false;
+create or replace function public.fp_reading_mark() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_table_name = 'kpi_values' then new.pay := coalesce((select public.fp_pay_metric(k.metric) from public.kpi_lib k where k.id = new.kpi_id), false);
+  else new.pay := coalesce((select public.fp_pay_metric(k.metric) from public.grc_kris k where k.id = new.kri_id), false); end if;
+  if tg_op = 'UPDATE' and new.value is not distinct from old.value then new.pay := new.pay or old.pay; end if;   -- the same figure stays what it was
+  return new;
+end $$;
+revoke all on function public.fp_reading_mark() from public, anon, authenticated;
+update public.kpi_values v set pay = true from public.kpi_lib k where k.id = v.kpi_id and public.fp_pay_metric(k.metric);      -- taken before this column existed
+update public.grc_kri_values v set pay = true from public.grc_kris k where k.id = v.kri_id and public.fp_pay_metric(k.metric);
+drop trigger if exists fp_reading_mark on public.kpi_values;
+create trigger fp_reading_mark before insert or update on public.kpi_values for each row execute function public.fp_reading_mark();
+drop trigger if exists fp_reading_mark on public.grc_kri_values;
+create trigger fp_reading_mark before insert or update on public.grc_kri_values for each row execute function public.fp_reading_mark();
 create or replace function public.fp_pay_clear(p_company uuid) returns void language plpgsql security definer set search_path = public as $$
 begin
   update public.okr_key_results r set current = r.start_value, updated_at = now() where r.company_id = p_company and r.current <> r.start_value
      and (exists(select 1 from public.fp_pay_copies c where c.kind = 'kr' and c.ref = r.id and c.value = r.current)
        or exists(select 1 from public.kpi_lib k where k.kr_id = r.id and k.company_id = p_company and public.fp_pay_metric(k.metric) and k.last_value = r.current));
-  delete from public.kpi_values v using public.fp_pay_copies c where v.company_id = p_company and c.kind = 'kpi' and c.ref = v.kpi_id and v.by_name is null and v.on_date <= (c.until at time zone 'Asia/Riyadh')::date;
+  delete from public.kpi_values v using public.kpi_lib k where v.company_id = p_company and v.pay and k.id = v.kpi_id and not public.fp_pay_metric(k.metric);
   update public.kpi_lib k set last_value = null, last_at = null from public.fp_pay_copies c where k.company_id = p_company and c.kind = 'kpi' and c.ref = k.id and not public.fp_pay_metric(k.metric) and k.last_at <= c.until;
-  delete from public.grc_kri_values v using public.fp_pay_copies c where v.company_id = p_company and c.kind = 'kri' and c.ref = v.kri_id and v.at <= c.until;
+  delete from public.grc_kri_values v using public.grc_kris k where v.company_id = p_company and v.pay and k.id = v.kri_id and not public.fp_pay_metric(k.metric);
   update public.grc_kris k set last_value = null, last_level = null, last_at = null from public.fp_pay_copies c where k.company_id = p_company and c.kind = 'kri' and c.ref = k.id and not public.fp_pay_metric(k.metric) and k.last_at <= c.until;
   delete from public.fp_pay_copies where company_id = p_company;
 end $$;
@@ -1022,8 +1039,8 @@ begin
   if was and (new.metric is distinct from o->>'metric' or n->>'branch_id' is distinct from o->>'branch_id' or n->>'dept_id' is distinct from o->>'dept_id') then
     if public.fp_pay_set(new.company_id) then
       new.last_value := null; new.last_at := null;
-      if tg_table_name = 'kpi_lib' then delete from public.kpi_values where kpi_id = new.id;
-      else new.last_level := null; delete from public.grc_kri_values where kri_id = new.id; end if;
+      if tg_table_name = 'kpi_lib' then delete from public.kpi_values where kpi_id = new.id and pay;
+      else new.last_level := null; delete from public.grc_kri_values where kri_id = new.id and pay; end if;
     elsif not is_ then
       insert into public.fp_pay_copies(kind, ref, company_id, until) values (case tg_table_name when 'kpi_lib' then 'kpi' else 'kri' end, new.id, new.company_id, now()) on conflict (kind, ref) do update set until = excluded.until;
     end if;

@@ -22134,6 +22134,7 @@ select public.kpi_goal_save(:'c58', :'kq58', jsonb_build_object('name', 'صار 
 update public.grc_kris set metric = 'turnover' where id = :'kj58';
 reset role;
 select t.ok((select last_value from public.kpi_lib where id = :'kq58') = :'kpv58'::numeric and (select count(*) from public.kpi_values where kpi_id = :'kq58') = 1 and (select last_value from public.grc_kris where id = :'kj58') = 58.31, 'payroll measures (0358): a company that hides nothing keeps what it had');
+insert into public.kpi_values(company_id, kpi_id, on_date, value, target) values (:'c58', :'kq58', '2020-01-31', 1950, 1); insert into public.grc_kri_values(company_id, kri_id, at, value, level) values (:'c58', :'kj58', '2020-01-31', 77, 'ok');   -- a reading of what they measure now
 select set_config('request.jwt.claim.sub', :'a58', false); set role authenticated;
 select t.ok(public.strat_view(:'sp58')::text ~ replace(:'kpv58', '.', '\.') and public.bsc_view(:'c58')::text ~ replace(:'kpv58', '.', '\.') and (select snapshot::text from public.strat_reviews where id = :'sr58') ~ replace(:'kpv58', '.', '\.'), 'payroll measures (0358): and everyone who read them reads them');
 -- the owner hides pay
@@ -22141,7 +22142,8 @@ reset role; select set_config('request.jwt.claim.sub', :'o58', false); set role 
 select public.field_privacy_set(:'c58', '{"pay":{"hr":"mask","admin":"mask","finance":"mask","other":"mask"}}');
 reset role;
 select t.ok((select current = start_value from public.okr_key_results where id = :'kr58') and (select current from public.okr_key_results where id = :'kx58') = 42, 'payroll measures (0358): hiding pay clears the figure copied to the key result and nothing else');
-select t.ok((select last_value is null from public.kpi_lib where id = :'kq58') and not exists(select 1 from public.kpi_values where kpi_id = :'kq58') and (select last_value is null and last_level is null from public.grc_kris where id = :'kj58') and not exists(select 1 from public.grc_kri_values where kri_id = :'kj58'), 'payroll measures (0358): and what a goal or a risk indicator had read while it measured pay');
+select t.ok((select last_value is null from public.kpi_lib where id = :'kq58') and not exists(select 1 from public.kpi_values where kpi_id = :'kq58' and pay) and (select last_value is null and last_level is null from public.grc_kris where id = :'kj58') and not exists(select 1 from public.grc_kri_values where kri_id = :'kj58' and pay), 'payroll measures (0358): and what a goal or a risk indicator had read while it measured pay');
+select t.ok((select count(*) = 1 and min(value) = 1950 from public.kpi_values where kpi_id = :'kq58') and (select count(*) = 1 and min(value) = 77 from public.grc_kri_values where kri_id = :'kj58'), 'payroll measures (0358): readings of anything else are never cleared');
 select t.ok((select last_value from public.kpi_lib where id = :'k58') = :'kpv58'::numeric and exists(select 1 from public.kpi_values where kpi_id = :'k58'), 'payroll measures (0358): the payroll goal itself keeps its figures for who sees pay');
 select set_config('request.jwt.claim.sub', :'o58', false); set role authenticated;
 select public.kpi_refresh(:'c58') \g /dev/null
