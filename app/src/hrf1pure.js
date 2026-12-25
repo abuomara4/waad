@@ -10,7 +10,7 @@ const HF1 = (() => {
   const SUBS = [
     ['اللوحة والامتثال', ['hrdash', 'compliance', 'hrstart', 'grouphr', 'wpsindex', 'hrreports', 'hranalytics']],
     ['الموظفون والهيكل', ['employees', 'docs', 'org', 'orgplan', 'positions', 'grades', 'jobdesc', 'jobhistory', 'workforce', 'paybudget', 'permissions', 'roles', 'delegate', 'reqforms', 'workflows', 'policies', 'forms']],
-    ['الحضور والورديات والإجازات', ['att', 'kiosks', 'attreport', 'attreview', 'attfaces', 'attdevices', 'roster', 'autoroster', 'flexshifts', 'leavecal', 'leavebal', 'leavepol', 'leaveplan', 'absence', 'otbudget']],
+    ['الحضور والورديات والإجازات', ['att', 'kiosks', 'attreport', 'attreview', 'attfaces', 'facecfg', 'attdevices', 'roster', 'autoroster', 'flexshifts', 'leavecal', 'leavebal', 'leavepol', 'leaveplan', 'absence', 'otbudget']],
     ['الرواتب والتأمينات', ['payroll', 'paygroups', 'offcycle', 'retro', 'payvar', 'gosirecon', 'housingadv', 'costsplit', 'leaveadv', 'dailypay', 'abroad', 'loans', 'estabs', 'inkind', 'commissions', 'payslipmail', 'insurance', 'insfile', 'empcost']],
     ['نهاية الخدمة', ['eos', 'dues', 'clearance', 'eosliab', 'exitresults']],
     ['التوظيف والتهيئة', ['recruit', 'candhub', 'offers', 'interviews', 'talentpool', 'referrals', 'recruitabroad', 'formeremps', 'onboarding', 'onboardplus', 'onbprogress', 'probation']],

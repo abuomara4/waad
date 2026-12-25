@@ -161,7 +161,7 @@ function visScan() {
 }
 
 /* ----- 22. data retention ----- */
-const RET_K = [['visitors', 'سجل الزوار'], ['room_bookings', 'حجوزات القاعات'], ['bookings', 'مواعيد العملاء'], ['csat', 'تقييمات رضا العملاء'], ['candidates', 'المتقدمون غير المقبولين'], ['candidates_idle', 'متقدمون في مرحلة مبكرة بعد إغلاق وظيفتهم'], ['mail_apps', 'سير بريد التوظيف غير الموزعة']];
+const RET_K = [['visitors', 'سجل الزوار'], ['room_bookings', 'حجوزات القاعات'], ['bookings', 'مواعيد العملاء'], ['csat', 'تقييمات رضا العملاء'], ['candidates', 'المتقدمون غير المقبولين'], ['candidates_idle', 'متقدمون في مرحلة مبكرة بعد إغلاق وظيفتهم'], ['mail_apps', 'سير بريد التوظيف غير الموزعة'], ['att_photos', 'صور البصمة (تُحذف الصورة ويبقى وقت الحضور)']];
 VIEWS['#/retention'] = async page => {
   if (!has('owner', 'admin')) { page.innerHTML = '<div class="err">غير مصرح</div>'; return; }
   const [[c], pv] = await Promise.all([db.get('companies', { id: 'eq.' + S.cid, select: 'retention' }), db.rpc('retention_preview', { p_company: S.cid })]);

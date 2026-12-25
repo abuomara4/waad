@@ -23280,6 +23280,214 @@ select t.ok(not exists(select 1 from public.store_link_secrets where company_id 
 select t.ok((select count(*) = 0 from pg_proc p where p.pronamespace = 'public'::regnamespace and (p.proname like 'sl\_%' or p.proname like 'store\_%') and has_function_privilege('anon', p.oid, 'execute')) and not has_function_privilege('authenticated', 'public.sl_keys(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.store_order_accept(uuid)', 'execute'), 'stores (0361): helpers are closed, nothing for the public');
 -- ===== end of 0361 =====
 
+-- ================= 0362 START: face matching at the punch, an option each company chooses =================
+reset role;
+insert into auth.users(id, email) select ('62000000-0000-0000-0000-00000000000' || n)::uuid, m from (values (1,'o62@test'),(2,'h62@test'),(3,'e62@test'),(4,'n62@test'),(5,'r62@test'),(6,'x62@test'),(7,'f62@test'),(8,'g62@test')) v(n, m);
+\set o62 '62000000-0000-0000-0000-000000000001'
+\set h62 '62000000-0000-0000-0000-000000000002'
+\set e62 '62000000-0000-0000-0000-000000000003'
+\set n62 '62000000-0000-0000-0000-000000000004'
+\set r62 '62000000-0000-0000-0000-000000000005'
+\set x62 '62000000-0000-0000-0000-000000000006'
+\set f62 '62000000-0000-0000-0000-000000000007'
+\set g62 '62000000-0000-0000-0000-000000000008'
+select set_config('request.jwt.claim.sub', :'x62', false); set role authenticated;
+select public.create_company('منشأة أخرى 62') as cx62 \gset
+reset role; select set_config('request.jwt.claim.sub', :'o62', false); set role authenticated;
+select public.create_company('منشأة الوجه') as c62 \gset
+reset role;
+insert into public.branches(company_id, code, name) values (:'c62', 'B62', 'فرع 62') returning id as b62 \gset
+insert into public.employees(company_id, emp_no, full_name, gender, hire_date, basic, att_selfie) values (:'c62','1','نورة','f','2024-01-01',5000,true) returning id as pe62 \gset
+insert into public.employees(company_id, emp_no, full_name, gender, hire_date, basic) values (:'c62','2','موظف الموارد','m','2024-01-01',5000) returning id as ph62 \gset
+insert into public.employees(company_id, emp_no, full_name, gender, hire_date, basic) values (:'c62','3','سالم','m','2024-01-01',5000) returning id as pn62 \gset
+insert into public.employees(company_id, emp_no, full_name, gender, hire_date, basic) values (:'c62','4','مراجعة','f','2024-01-01',5000) returning id as pr62 \gset
+insert into public.employees(company_id, emp_no, full_name, gender, hire_date, basic) values (:'cx62','1','موظف آخر','m','2024-01-01',5000) returning id as px62 \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c62', :'h62', 'hr', :'ph62'), (:'c62', :'e62', 'employee', :'pe62'), (:'c62', :'n62', 'employee', :'pn62'), (:'c62', :'r62', 'employee', :'pr62'), (:'c62', :'f62', 'finance', null), (:'cx62', :'g62', 'employee', :'px62');
+update public.companies set att_enabled = true, att_start = current_date - 30, att_offline = true where id = :'c62';
+select 'data:image/jpeg;base64,' || repeat('Q', 2000) as jp62, (select jsonb_agg(case when i % 2 = 0 then 0.09 else -0.09 end) from generate_series(1, 128) i) as tp62 \gset
+create function pg_temp.as62(u text) returns void language sql as $$ select set_config('request.jwt.claim.sub', u, false); $$;
+
+-- off by default
+select pg_temp.as62(:'e62'); set role authenticated;
+select t.ok((public.face_mine(:'c62')->>'avail')::boolean is false and public.face_template_mine(:'c62') is null, 'face (0362): off by default');
+select t.err(format('select public.face_consent(%L, true, %L)', :'c62', '2026-12'), 'غير مفعّلة', 'face (0362): no consent is taken while the option is off');
+select t.err(format('select public.face_enrol(%L, %L, %L, %L)', :'c62', :'tp62', :'jp62', 'm'), 'وافق أولا', 'face (0362): nor a template');
+select t.err(format('select public.face_setup_get(%L)', :'c62'), '42501', 'face (0362): a plain employee does not open the setting');
+select t.err(format('select * from public.face_people(%L)', :'c62'), '42501', 'face (0362): nor the list of people');
+reset role; select pg_temp.as62(:'h62'); set role authenticated;
+select t.err(format('select public.face_setup_set(%L, %L)', :'c62', '{"enabled":true,"notice":true}'), '42501', 'face (0362): HR does not switch it on');
+reset role; select pg_temp.as62(:'x62'); set role authenticated;
+select t.err(format('select public.face_setup_set(%L, %L)', :'c62', '{"enabled":true,"notice":true}'), '42501', 'face (0362): nor another company''s owner');
+select t.err(format('select public.face_setup_get(%L)', :'c62'), '42501', 'face (0362): nor reads it');
+select t.err(format('select public.face_mine(%L)', :'c62'), '42501', 'face (0362): an outsider has no page here');
+reset role; select pg_temp.as62(:'o62'); set role authenticated;
+select t.err(format('select public.face_setup_set(%L, %L)', :'c62', '{"enabled":true}'), 'التنبيه', 'face (0362): the notice is accepted first');
+select t.err(format('select public.face_setup_set(%L, %L)', :'c62', '{"enabled":true,"notice":true,"keep_days":5}'), 'بين 30', 'face (0362): the results have a period');
+select public.face_setup_set(:'c62', '{"enabled":true,"notice":true,"keep_days":60}');
+select t.ok((public.face_setup_get(:'c62')->>'enabled')::boolean, 'face (0362): the owner switches it on');
+
+-- consent, enrolment, confirmation
+reset role; select pg_temp.as62(:'e62'); set role authenticated;
+select t.err(format('select public.face_enrol(%L, %L, %L, %L)', :'c62', :'tp62', :'jp62', 'm'), 'وافق أولا', 'face (0362): no template without consent');
+select t.err(format('select public.face_consent(%L, true, %L)', :'c62', 'old'), 'الإشعار الحالي', 'face (0362): consent is to the present notice');
+select public.face_consent(:'c62', true, '2026-12');
+select t.err(format('select public.face_enrol(%L, %L, %L, %L)', :'c62', '[1,2]', :'jp62', 'm'), 'لم تكتمل', 'face (0362): a short template is refused');
+select t.err(format('select public.face_enrol(%L, %L, %L, %L)', :'c62', (select jsonb_agg('x'::text) from generate_series(1,128)), :'jp62', 'm'), 'لم تكتمل', 'face (0362): and one that is not numbers');
+select t.err(format('select public.face_enrol(%L, %L, %L, %L)', :'c62', :'tp62', 'x', 'm'), 'JPEG', 'face (0362): and one without its photo');
+select public.face_enrol(:'c62', :'tp62', :'jp62', 'm1');
+select t.ok(public.face_mine(:'c62')->>'state' = 'wait' and public.face_template_mine(:'c62') is null, 'face (0362): not used before a person confirms it');
+select t.err(format('select public.face_confirm(%L, true)', :'pe62'), '42501', 'face (0362): nobody confirms himself');
+select t.err('select * from public.face_templates', '42501|permission', 'face (0362): the templates are not readable, his own included');
+reset role; select pg_temp.as62(:'n62'); set role authenticated;
+select t.ok(public.face_template_mine(:'c62') is null and public.face_mine(:'c62')->>'state' is null, 'face (0362): a colleague''s page shows nothing of it');
+select t.err(format('select public.face_enrol_photo(%L)', :'pe62'), '42501', 'face (0362): a colleague does not see the photo');
+select t.err(format('select public.face_confirm(%L, true)', :'pe62'), '42501', 'face (0362): nor confirms it');
+reset role; select pg_temp.as62(:'x62'); set role authenticated;
+select t.err(format('select public.face_confirm(%L, true)', :'pe62'), '42501', 'face (0362): nor another company');
+reset role; select pg_temp.as62(:'h62'); set role authenticated;
+select t.err('select tpl from public.face_templates', '42501|permission', 'face (0362): HR cannot read a template');
+select t.err('select * from public.face_consents', '42501|permission', 'face (0362): nor who agreed or withdrew');
+select t.ok((select state from public.face_people(:'c62') where emp = :'pe62') = 'wait' and (select count(distinct state) from public.face_people(:'c62') where emp <> :'pe62') = 1, 'face (0362): everyone else reads the same neutral state');
+select t.ok(public.face_enrol_photo(:'pe62') = :'jp62', 'face (0362): HR sees the enrolment photo');
+select public.face_confirm(:'pe62', true);
+reset role;
+select t.ok((select status = 'ok' and photo is null from public.face_templates where employee_id = :'pe62') and exists(select 1 from public.att_face_refs where employee_id = :'pe62') and exists(select 1 from public.access_log where company_id = :'c62' and user_id = :'h62' and ref = 'face:enrol' and employee_id = :'pe62'), 'face (0362): confirmed: the photo becomes the reference, and the look is logged');
+select t.ok(public.company_export_data(:'c62', true)->'tables'->'face_templates' is null and public.company_export_data(:'c62', true)->'tables'->'face_consents' is null and public.company_export_data(:'c62', true)::text !~ '"tpl"', 'face (0362): no export carries a template or a consent');
+
+-- the punch
+select pg_temp.as62(:'e62'); set role authenticated;
+select t.ok(jsonb_array_length(public.face_template_mine(:'c62')->'tpl') = 128, 'face (0362): the employee''s own phone reads his template');
+select t.ok(public.clock(:'c62', null, null, null, :'jp62', null)->>'action' = 'in', 'face (0362): the punch is recorded');
+select t.ok((select result || why from public.att_face_auto where employee_id = :'pe62') = 'uncheckedmissing', 'face (0362): the server writes «not checked» itself');
+select t.err(format('select public.face_result_put(%L, %L, %L)', :'c62', 'match', '0.6+'), 'غير صحيحة', 'face (0362): a result that contradicts its band is refused');
+select t.err(format('select public.face_result_put(%L, null, null)', :'c62'), 'غير صحيحة', 'face (0362): and an empty one');
+select t.err(format('select public.face_result_put(%L, %L, null, %L)', :'c62', 'unchecked', 'offline'), 'غير صحيحة', 'face (0362): and a reason only the server gives');
+select public.face_result_put(:'c62', 'different', '0.6+', null, 'm1') as p62 \gset
+select public.face_result_put(:'c62', 'match', '0-0.4', null, 'm1') as q62 \gset
+select t.ok(:'p62' = 't' and :'q62' = 'f' and (select result from public.att_face_auto where employee_id = :'pe62') = 'different', 'face (0362): the phone''s result once; a second cannot replace it');
+select t.err('update public.att_face_auto set result = ''match'' where true', '42501|permission', 'face (0362): nor directly');
+select t.ok((select late_min + early_min from public.attendance where employee_id = :'pe62') is not null and (select count(*) from public.penalties where employee_id = :'pe62') = 0, 'face (0362): «different» changes nothing in the punch and makes no penalty');
+select t.err('select in_photo from public.attendance', '42501|permission', 'face (0362): the punch photos are not readable from the table');
+select t.ok((select count(id) from public.attendance where employee_id = :'pe62') = 1 and public.att_photos((select id from public.attendance where employee_id = :'pe62'))->>'in' = :'jp62', 'face (0362): his own punch and photo are his to see');
+reset role; select id as a62 from public.attendance where employee_id = :'pe62' \gset
+select t.ok(not exists(select 1 from public.audit_log where entity = 'attendance' and entity_id = :'a62' and data::text ~ 'data:image'), 'face (0362): the audit log no longer copies the photo');
+select t.ok(not exists(select 1 from pg_attribute a where a.attrelid = 'public.attendance'::regclass and a.attnum > 0 and not a.attisdropped and has_column_privilege('authenticated', a.attrelid, a.attnum, 'select') = (a.attname in ('in_photo','out_photo'))), 'face (0362): every attendance column but the photos is granted (a new column needs its grant, and its name in core.js ATT_COLS)');
+select pg_temp.as62(:'n62'); set role authenticated;
+select t.ok(public.clock(:'c62')->>'action' = 'in' and (select count(*) from public.att_face_auto) = 0, 'face (0362): who does not use it punches as always, with no mark');
+select t.err(format('select public.att_photos(%L)', :'a62'), '42501', 'face (0362): a colleague does not see a punch photo');
+reset role; select pg_temp.as62(:'x62'); set role authenticated;
+select t.err(format('select public.att_photos(%L)', :'a62'), '42501', 'face (0362): nor another company');
+select t.err(format('select public.att_face_queue(%L, current_date - 5, current_date + 1)', :'c62'), '42501', 'face (0362): nor its review list');
+reset role; select pg_temp.as62(:'f62'); set role authenticated;
+select t.err(format('select public.att_photos(%L)', :'a62'), '42501', 'face (0362): finance reads the attendance, not the photos');
+reset role; select pg_temp.as62(:'h62'); set role authenticated;
+select t.ok((public.att_face_queue(:'c62', current_date - 5, current_date + 1)->'rows'->0->>'auto') = 'different' and (public.face_alerts(:'c62')->>'review')::int = 1, 'face (0362): «different» waits for a person, first in the list');
+select t.ok(public.att_photos(:'a62')->>'ref' = :'jp62', 'face (0362): HR sees both photos');
+select t.err(format('select photo from public.att_face_refs where employee_id = %L', :'pe62'), '42501|permission', 'face (0362): the reference photo is not readable from the table');
+
+-- named reviewers
+reset role;
+select t.ok(exists(select 1 from public.access_log where company_id = :'c62' and ref = 'face:' || :'a62'), 'face (0362): and the look is written in the access log'); select pg_temp.as62(:'h62'); set role authenticated;
+select t.err(format('select public.face_reviewers_set(%L, %L)', :'c62', '[]'), '42501', 'face (0362): HR does not name the reviewers');
+reset role; select pg_temp.as62(:'o62'); set role authenticated;
+select t.err(format('select public.face_reviewers_set(%L, %L)', :'c62', jsonb_build_array(jsonb_build_object('user', :'x62', 'covers', 'f'))), 'ليس من مستخدمي', 'face (0362): a reviewer is a user of the company');
+select t.err(format('select public.face_reviewers_set(%L, %L)', :'c62', jsonb_build_array(jsonb_build_object('user', :'r62', 'covers', 'z'))), 'حدد صور', 'face (0362): with a known scope');
+select public.face_reviewers_set(:'c62', jsonb_build_array(jsonb_build_object('user', :'r62', 'covers', 'f')));
+select t.err(format('select public.att_photos(%L)', :'a62'), '42501', 'face (0362): the photos of women follow the list, the owner included');
+reset role;
+select t.ok(public.company_export_data(:'c62', true)::text !~ 'data:image/jpeg', 'face (0362): with named reviewers the company export carries no punch photo');
+select pg_temp.as62(:'h62'); set role authenticated;
+select t.err(format('select public.att_photos(%L)', :'a62'), '42501', 'face (0362): and HR');
+select t.err(format('select public.att_face_mark(%L, %L, %L)', :'a62', 'in', 'match'), '42501', 'face (0362): who cannot see a photo does not judge it');
+select t.ok(jsonb_array_length(public.att_face_queue(:'c62', current_date - 5, current_date + 1)->'rows') = 0, 'face (0362): nor is it in his list');
+reset role; select pg_temp.as62(:'r62'); set role authenticated;
+select t.ok(public.att_photos(:'a62')->>'in' = :'jp62' and jsonb_array_length(public.att_face_queue(:'c62', current_date - 5, current_date + 1)->'rows') = 1, 'face (0362): the named reviewer, outside HR, sees them');
+select public.att_face_mark(:'a62', 'in', 'match');
+select t.ok((public.face_alerts(:'c62')->>'review')::int = 0, 'face (0362): once judged it leaves the list');
+select t.err(format('select * from public.face_people(%L)', :'c62'), '42501', 'face (0362): the reviewer is not given HR''s list');
+
+-- offline, one person off, withdrawal
+reset role; delete from public.att_face_checks where att_id = :'a62'; delete from public.attendance where employee_id = :'pe62';
+select pg_temp.as62(:'e62'); set role authenticated;
+select public.clock_offline(:'c62', now() - interval '3 hours', null, null, null, :'jp62', null)->>'action' as w62 \gset
+select t.ok(:'w62' = 'in' and (select result || why from public.att_face_auto where employee_id = :'pe62') = 'uncheckedoffline' and not public.face_result_put(:'c62', 'match', '0-0.4'), 'face (0362): a punch without a connection is recorded and stays «not checked»');
+select public.face_photo_ask(:'c62', true);
+select t.ok((public.face_mine(:'c62')->>'asked')::boolean, 'face (0362): she asks for a punch without a photo');
+reset role; select pg_temp.as62(:'n62'); set role authenticated;
+select t.err(format('select public.face_photo_lift(%L)', :'pe62'), '42501', 'face (0362): a colleague lifts nothing');
+select t.err(format('select public.face_person_set(%L, false)', :'pe62'), '42501', 'face (0362): nor switches it off for her');
+reset role; select pg_temp.as62(:'h62'); set role authenticated;
+select t.err(format('select public.face_photo_lift(%L)', :'ph62'), '42501', 'face (0362): HR does not lift his own');
+select t.ok((public.face_alerts(:'c62')->>'asks')::int = 1, 'face (0362): the request reaches HR');
+select public.face_photo_lift(:'pe62');
+reset role;
+select t.ok(not (select att_selfie from public.employees where id = :'pe62') and not exists(select 1 from public.att_photo_asks where employee_id = :'pe62'), 'face (0362): lifted, and the request is gone');
+update public.attendance set check_in = check_in - interval '1 hour' where employee_id = :'pe62';
+select pg_temp.as62(:'e62'); set role authenticated;
+select t.ok(public.clock(:'c62')->>'action' = 'out', 'face (0362): she punches without a photo');
+select public.face_consent(:'c62', false);
+select t.ok(public.face_mine(:'c62')->>'consent_at' is null and public.face_template_mine(:'c62') is null, 'face (0362): withdrawn');
+reset role;
+select t.ok(not exists(select 1 from public.face_templates where employee_id = :'pe62') and not exists(select 1 from public.att_face_refs where employee_id = :'pe62') and (select ended_at is not null from public.face_consents where employee_id = :'pe62'), 'face (0362): withdrawing deletes the template and the reference in the same step');
+select t.ok(not exists(select 1 from information_schema.columns where table_schema = 'public' and table_name in ('face_consents','face_off','att_photo_asks','face_templates') and column_name ~ '(reason|why|note|veil|relig|gender)'), 'face (0362): there is no place to write a reason');
+select t.ok(not exists(select 1 from public.audit_log where company_id = :'c62' and entity in ('face_consents','face_templates','att_photo_asks')), 'face (0362): nor does the audit log tell who withdrew');
+
+-- HR's switch, a branch, the end of service, the option off, a read-only company
+create function pg_temp.enrol62(u text, c uuid, e uuid, tp jsonb, ph text) returns void language plpgsql as $$ begin
+  perform set_config('request.jwt.claim.sub', u, false); perform public.face_consent(c, true, '2026-12'); perform public.face_enrol(c, tp, ph, 'm1'); update public.face_templates set status = 'ok', photo = null where employee_id = e; end $$;
+select pg_temp.enrol62(:'n62', :'c62', :'pn62', :'tp62', :'jp62');
+select pg_temp.as62(:'h62'); set role authenticated;
+select public.face_person_set(:'pn62', false);
+reset role; select t.ok(not exists(select 1 from public.face_templates where employee_id = :'pn62') and not public.face_on(:'pn62'), 'face (0362): HR switches one person off, his data goes');
+select pg_temp.as62(:'n62'); set role authenticated;
+select t.err(format('select public.face_consent(%L, true, %L)', :'c62', '2026-12'), 'غير مفعّلة', 'face (0362): and it is not offered to him');
+reset role; select pg_temp.as62(:'h62'); set role authenticated; select public.face_person_set(:'pn62', true); reset role;
+select pg_temp.enrol62(:'n62', :'c62', :'pn62', :'tp62', :'jp62');
+update public.employees set branch_id = :'b62' where id = :'pn62';
+select pg_temp.as62(:'o62'); set role authenticated;
+select public.face_setup_set(:'c62', jsonb_build_object('enabled', true, 'keep_days', 60, 'off_branches', jsonb_build_array(:'b62')));
+reset role; select t.ok(not exists(select 1 from public.face_templates where employee_id = :'pn62'), 'face (0362): a branch switched off');
+select pg_temp.as62(:'o62'); set role authenticated; select public.face_setup_set(:'c62', '{"enabled":true,"keep_days":60}'); reset role;
+select pg_temp.enrol62(:'n62', :'c62', :'pn62', :'tp62', :'jp62');
+select set_config('request.jwt.claim.sub', '', false);
+update public.employees set end_date = public.riyadh_today() + 5 where id = :'pn62';
+select t.ok(exists(select 1 from public.face_templates where employee_id = :'pn62'), 'face (0362): still in service until the last day');
+update public.employees set end_date = public.riyadh_today() - 1 where id = :'pn62';
+select t.ok(not exists(select 1 from public.face_templates where employee_id = :'pn62') and not exists(select 1 from public.face_consents where employee_id = :'pn62' and ended_at is null), 'face (0362): the end of service deletes his face data');
+update public.employees set end_date = null where id = :'pn62';
+select pg_temp.enrol62(:'n62', :'c62', :'pn62', :'tp62', :'jp62');
+select set_config('request.jwt.claim.sub', '', false);
+alter table public.employees disable trigger face_end_t; update public.employees set end_date = public.riyadh_today() - 1 where id = :'pn62'; alter table public.employees enable trigger face_end_t;
+update public.att_face_auto set del_on = public.riyadh_today() - 1 where employee_id = :'pe62';
+select public.retention_run_all() \g /dev/null
+select t.ok(not exists(select 1 from public.face_templates where employee_id = :'pn62') and not exists(select 1 from public.att_face_auto where employee_id = :'pe62'), 'face (0362): the daily job deletes what a date left behind, and the old results');
+update public.employees set end_date = null where id = :'pn62';
+select pg_temp.enrol62(:'n62', :'c62', :'pn62', :'tp62', :'jp62');
+select pg_temp.as62(:'o62'); set role authenticated;
+select public.face_setup_set(:'c62', '{"enabled":false}');
+reset role; select t.ok((select count(*) from public.face_templates where company_id = :'c62') = 0 and (select count(*) from public.att_face_refs where company_id = :'c62') = 0, 'face (0362): switching the option off deletes every template and reference');
+select pg_temp.as62(:'o62'); set role authenticated; select public.face_setup_set(:'c62', '{"enabled":true,"notice":true}'); reset role;
+select pg_temp.enrol62(:'n62', :'c62', :'pn62', :'tp62', :'jp62');
+select set_config('waad.ro_' || replace(:'c62', '-', ''), '1', false) \g /dev/null
+select pg_temp.as62(:'e62'); set role authenticated;
+select t.err(format('select public.face_consent(%L, true, %L)', :'c62', '2026-12'), 'القراءة فقط', 'face (0362): a read-only company starts nothing new');
+reset role; select pg_temp.as62(:'n62'); set role authenticated;
+select public.face_consent(:'c62', false);
+reset role; select t.ok(not exists(select 1 from public.face_templates where employee_id = :'pn62'), 'face (0362): but a withdrawal always works');
+select set_config('waad.ro_' || replace(:'c62', '-', ''), '', false) \g /dev/null
+
+-- the photos' own period
+insert into public.attendance(company_id, employee_id, day, check_in, in_photo) values (:'c62', :'pe62', public.riyadh_today() - 100, now() - interval '100 days', :'jp62');
+select pg_temp.as62(:'o62'); set role authenticated;
+select public.retention_set(:'c62', '{"att_photos":"60"}');
+select t.ok((public.retention_preview(:'c62')->>'att_photos')::int = 1 and (public.retention_run(:'c62')->>'att_photos')::int = 1, 'face (0362): old punch photos go by the company''s period');
+reset role;
+select t.ok((select count(*) = 1 and bool_and(in_photo is null) from public.attendance where employee_id = :'pe62' and day = public.riyadh_today() - 100), 'face (0362): the punch itself stays');
+select t.ok(not has_function_privilege('authenticated', 'public.face_wipe(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.face_on(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.face_purge()', 'execute') and not has_function_privilege('anon', 'public.face_mine(uuid)', 'execute')
+  and not has_table_privilege('authenticated', 'public.face_templates', 'select') and not has_table_privilege('authenticated', 'public.face_consents', 'select'), 'face (0362): helpers and templates are closed');
+select set_config('request.jwt.claim.sub', '', false);
+-- ================= 0362 END =================
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

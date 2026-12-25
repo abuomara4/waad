@@ -1,7 +1,7 @@
 'use strict';
 /* ===== 0337 HR free fixes (f1) — the screens (loaded on first visit, build.py LAZY_VIEWS; menu and notices in hrf1.js, pure parts in hrf1pure.js)
    #/paygroups  payroll groups: several regular payrolls a month (by branch, category or pay day), each prepared and approved alone
-   #/attfaces   punch photos against the employee's reference photo, judged by a person (no automatic face matching) */
+   #/attfaces   punch photos against the employee's reference photo, judged by a person; 0362: with the sign of the phone's own comparison where the employee uses it */
 const hf1No = page => { page.innerHTML = `<div class="err">${esc(tr('غير مصرح'))}</div>`; };
 const hf1Head = (t, sub, right) => `<div class="head"><div><h1>${esc(tr(t))}</h1>${sub ? `<div class="muted">${esc(tr(sub))}</div>` : ''}</div><div class="row" style="gap:6px;flex-wrap:wrap">${right || ''}</div></div>`;
 const hf1Kpi = (t, v) => `<div class="card kpi"><div class="muted small">${esc(tr(t))}</div><div class="v num">${esc(String(v))}</div></div>`;
@@ -41,27 +41,39 @@ VIEWS['#/paygroups'] = async page => {
 };
 
 /* ---------------- punch photos against the reference photo ---------------- */
+const HF1_A = { match: ['مطابق', 'ok'], different: ['مختلف', 'bad'], unclear: ['غير واضح', 'wait'], unchecked: ['لم تُفحص', ''] };
+const HF1_W = { missing: 'لم تصل نتيجة من الجوال', offline: 'سُجّلت دون اتصال', no_photo: 'لم تُلتقط صورة', model: 'لم تعمل أداة القراءة على الجوال', slow: 'الجوال بطيء', no_face: 'لم يظهر وجه', many_faces: 'أكثر من وجه' };
 const HF1_V = { match: ['مطابق', 'ok'], mismatch: ['ليس الشخص نفسه', 'bad'], unclear: ['غير واضح', 'wait'] };
 VIEWS['#/attfaces'] = async (page, arg, q) => {
-  if (!(has('owner', 'admin', 'hr') || hrCan('hr_att'))) return hf1No(page);
   const to = (q && q.get('t')) || today(), from = (q && q.get('f')) || new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10), open = !(q && q.get('all'));
-  const d = await db.rpc('att_face_queue', { p_company: S.cid, p_from: from, p_to: to, p_open: open });
-  page.innerHTML = hf1Head('مراجعة صور البصمة', 'صورة البصمة بجانب الصورة المرجعية للموظف، ويحكم الموظف المختص: مطابق أو ليس الشخص نفسه. لا توجد مطابقة آلية للوجه.',
+  const d = await db.rpc('att_face_queue', { p_company: S.cid, p_from: from, p_to: to, p_open: open }).catch(e => { if (e.status === 403) return null; throw e; });   // 0362: a named reviewer may be outside HR
+  if (!d) return hf1No(page);
+  d.pending = d.pending || []; d.unchecked = d.unchecked || 0;
+  const smart = d.on || d.rows.some(r => r.auto);
+  page.innerHTML = hf1Head('مراجعة صور البصمة', 'صورة البصمة بجانب الصورة المرجعية للموظف، ويحكم الموظف المختص: مطابق أو ليس الشخص نفسه.',
       `<form id="aff" class="row" style="gap:6px;flex-wrap:wrap"><input type="date" name="f" value="${esc(from)}" aria-label="${esc(tr('من'))}"><input type="date" name="t" value="${esc(to)}" aria-label="${esc(tr('إلى'))}">
         <label class="row small" style="gap:4px"><input type="checkbox" name="all" style="width:auto"${open ? '' : ' checked'}> ${esc(tr('مع المراجَعة'))}</label><button class="btn">${esc(tr('عرض'))}</button></form>`)
-    + `<div class="grid">${hf1Kpi('بانتظار المراجعة', open ? d.rows.length : d.rows.filter(r => !r.verdict).length)}${hf1Kpi('ليس الشخص نفسه في الفترة', d.mismatch)}${hf1Kpi('موظفون بالصورة بلا صورة مرجعية', d.no_ref)}</div>
+    + `<div class="grid">${hf1Kpi('بانتظار المراجعة', open ? d.rows.length : d.rows.filter(r => !r.verdict && (['different', 'unclear'].includes(r.auto) || (r.photo && r.auto !== 'match'))).length)}${hf1Kpi('ليس الشخص نفسه في الفترة', d.mismatch)}${hf1Kpi('موظفون بالصورة بلا صورة مرجعية', d.no_ref)}${smart ? hf1Kpi('بصمات لم تُفحص', d.unchecked) : ''}</div>
+    ${d.pending.length ? `<div class="card" id="afp"><h2>${esc(tr('صور تسجيل وجه بانتظار التأكيد'))}</h2><p class="muted small">${esc(tr('قارن الصورة بالشخص نفسه ثم أكّدها. لا تعمل المطابقة قبل ذلك.'))}</p>${tbl([{ t: 'الموظف', h: r => `<span data-nt>${esc(r.name)}</span> <span class="num muted small">${esc(r.emp_no)}</span>` }, { t: 'أُرسلت', h: r => `<span class="num">${esc(String(r.at).slice(0, 10))}</span>` }], d.pending, { onRow: true })}</div>` : ''}
     <div class="card" id="aft">${tbl([{ t: 'الموظف', h: r => `<span data-nt>${esc(r.name)}</span> <span class="num muted small">${esc(r.emp_no)}</span>` }, { t: 'اليوم', h: r => fdate(r.day) },
       { t: 'البصمة', h: r => esc(tr(r.side === 'in' ? 'حضور' : 'انصراف')) + (r.at ? ` <span class="num muted small">${esc(new Date(r.at).toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit' }))}</span>` : '') },
+      ...(smart ? [{ t: 'نتيجة الجوال', h: r => r.auto ? `<span class="badge ${HF1_A[r.auto][1]}">${esc(tr(HF1_A[r.auto][0]))}</span>${r.why ? ` <span class="muted small">${esc(tr(HF1_W[r.why]))}</span>` : ''}` : '—' }] : []),
       { t: 'صورة مرجعية', h: r => r.ref ? '✓' : `<span class="muted">${esc(tr('لا يوجد'))}</span>` },
       { t: 'الحكم', h: r => r.verdict ? `<span class="badge ${HF1_V[r.verdict][1]}">${esc(tr(HF1_V[r.verdict][0]))}</span>` + (r.by ? ` <span class="muted small">${esc(r.by)}</span>` : '') : '—' }], d.rows, { onRow: true, empty: 'لا توجد بصمات بصورة تنتظر المراجعة في هذه الفترة' })}</div>
-    <p class="muted small">${esc(tr('تظهر هنا بصمات من فُعّلت لهم «صورة مع البصمة». الصورة المرجعية تُختار من إحدى بصمات الموظف بعد التأكد منه. الصور بيانات شخصية: لا تخرج من وعد، ولا يراها إلا من له صلاحية الحضور.'))}</p>`;
+    <p class="muted small">${esc(tr('تظهر هنا بصمات من فُعّلت لهم «صورة مع البصمة». الصورة المرجعية تُختار من إحدى بصمات الموظف بعد التأكد منه. الصور بيانات شخصية: لا تخرج من وعد، ولا يراها إلا من حددته المنشأة.'))}</p>
+    ${smart ? `<p class="note small">${esc(tr('نتيجة الجوال قرينة وليست دليلا: قد تخطئ، وقد يتلاعب بها من يملك الجهاز. لا يُبنى عليها وحدها جزاء ولا خصم. البصمات التي وجدها الجوال مطابقة لا تنتظر هنا، وتظهر مع «مع المراجَعة».'))}</p>` : ''}`;
+  if ($('#afp', page)) bindRows($('#afp', page), d.pending, async r => { let ph; try { ph = await db.rpc('face_enrol_photo', { p_emp: r.emp }); } catch (e) { return toast(e.message); }
+    const m = modal(r.name, `<img src="${esc(ph)}" alt="${esc(tr('صورة التسجيل'))}" style="display:block;margin:0 auto 10px;width:100%;max-width:260px;border-radius:10px;border:1px solid var(--line)"><label class="row small" style="gap:8px;flex-wrap:nowrap"><input type="checkbox" name="ok" style="width:auto"> <span>${esc(tr('أعرف هذا الموظف، والصورة له'))}</span></label><button type="button" class="btn sm danger" id="afn" style="margin-top:10px">${esc(tr('ليست له أو غير واضحة، احذفها'))}</button>`,
+      { ok: 'تأكيد', onOk: async f => { if (!f.ok) throw new Error(tr('أكّد أن الصورة لهذا الموظف')); await db.rpc('face_confirm', { p_emp: r.emp, p_ok: true }); toast(tr('تم التأكيد')); route(); } });
+    $('#afn', m).onclick = ev => busy(ev.target, async () => { try { await db.rpc('face_confirm', { p_emp: r.emp, p_ok: false }); toast(tr('حُذفت')); m.close(); route(); } catch (e) { toast(e.message); } }); });
   $('#aff', page).onsubmit = ev => { ev.preventDefault(); const f = formData(ev.target); location.hash = '#/attfaces?f=' + f.f + '&t=' + f.t + (f.all ? '&all=1' : ''); };
   bindRows($('#aft', page), d.rows, async r => {
-    const [[a], [ref]] = await Promise.all([db.get('attendance', { id: 'eq.' + r.att, select: 'in_photo,out_photo' }).catch(() => [[]]), db.get('att_face_refs', { employee_id: 'eq.' + r.emp, select: 'photo,set_name,set_at' }).catch(() => [])]);
-    const ph = a && (r.side === 'in' ? a.in_photo : a.out_photo), fig = (src, t) => `<figure style="margin:0;text-align:center;flex:1">${src ? `<img src="${esc(src)}" alt="${esc(tr(t))}" style="width:100%;max-width:220px;border-radius:10px;border:1px solid var(--line)">` : `<div class="muted" style="padding:40px 0">${esc(tr('لا يوجد'))}</div>`}<figcaption class="small muted">${esc(tr(t))}</figcaption></figure>`;
+    let a; try { a = await db.rpc('att_photos', { p_att: r.att }); } catch (e) { return toast(e.message); }   // 0362: written in the access log
+    const ref = a.ref ? { photo: a.ref, set_name: a.ref_by, set_at: a.ref_at } : null, ph = r.side === 'in' ? a.in : a.out, fig = (src, t) => `<figure style="margin:0;text-align:center;flex:1">${src ? `<img src="${esc(src)}" alt="${esc(tr(t))}" style="width:100%;max-width:220px;border-radius:10px;border:1px solid var(--line)">` : `<div class="muted" style="padding:40px 0">${esc(tr('لا يوجد'))}</div>`}<figcaption class="small muted">${esc(tr(t))}</figcaption></figure>`;
     const m = modal(r.name + ' · ' + fdate(r.day), `<div class="row" style="gap:12px;align-items:flex-start">${fig(ref && ref.photo, 'الصورة المرجعية')}${fig(ph, 'صورة البصمة')}</div>
+      ${r.auto ? `<p class="small">${esc(tr('نتيجة الجوال'))}: <span class="badge ${HF1_A[r.auto][1]}">${esc(tr(HF1_A[r.auto][0]))}</span> ${r.why ? esc(tr(HF1_W[r.why])) : ''}</p>` : ''}${ph ? '' : `<p class="muted small">${esc(tr('لا تُرسل صورة هذه البصمة إلى وعد، فاسأل الموظف أو من حضر معه.'))}</p>`}
       ${ref ? `<p class="muted small">${esc(tr('الصورة المرجعية من'))} ${esc(ref.set_name || '')} · <span class="num">${esc(String(ref.set_at || '').slice(0, 10))}</span></p>` : ''}
-      <div class="fg">${field('الحكم', `<select name="v">${Object.entries(HF1_V).map(([k, v]) => opt(k, tr(v[0]), r.verdict || 'match')).join('')}</select>`)}${field('ملاحظة (لازمة إن لم يكن الشخص نفسه)', inp('n', r.note || '', 'maxlength="300"'))}</div>
+      <div class="fg">${field('الحكم', `<select name="v">${Object.entries(HF1_V).map(([k, v]) => opt(k, tr(v[0]), r.verdict || (r.auto === 'different' ? 'unclear' : 'match'))).join('')}</select>`)}${field('ملاحظة (لازمة إن لم يكن الشخص نفسه)', inp('n', r.note || '', 'maxlength="300"'))}</div>
       <div class="row" style="gap:8px">${ph ? `<button type="button" class="btn sm" id="afr">${esc(tr('اعتماد هذه الصورة مرجعية'))}</button>` : ''}${ref ? `<button type="button" class="btn sm" id="afx">${esc(tr('حذف الصورة المرجعية'))}</button>` : ''}</div>`,
       { ok: 'حفظ', onOk: async f => { await db.rpc('att_face_mark', { p_att: r.att, p_side: r.side, p_verdict: f.v, p_note: f.n || null }); toast(tr('تم الحفظ')); route(); } });
     if ($('#afr', m)) $('#afr', m).onclick = ev => busy(ev.target, async () => { try { await db.rpc('att_face_ref_set', { p_company: S.cid, p_emp: r.emp, p_photo: null, p_att: r.att, p_side: r.side }); toast(tr('صارت الصورة المرجعية')); m.close(); route(); } catch (e) { toast(e.message); } });

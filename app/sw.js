@@ -1,7 +1,7 @@
 // Waad service worker — makes the system installable and fast on repeat visits.
 // It ONLY ever touches same-origin static assets and the app shell. It never caches API
 // calls (Supabase is cross-origin in production; and we also skip /rest, /auth, /mock).
-const V = 'waad-v8';
+const V = 'waad-v9';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './icon-180.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 // the parts (chunks/<name>-<hash>.js) of builds no longer in use are deleted: a build's page names its own in WAAD_CHUNKS, so every
@@ -42,7 +42,7 @@ self.addEventListener('fetch', e => {
     }).catch(() => {}));
     return;
   }
-  if (/\.(png|jpg|jpeg|webp|svg|ico|js|css|webmanifest|woff2?)$/.test(url.pathname)) {   // static assets: cache-first
+  if (/\.(png|jpg|jpeg|webp|svg|ico|js|css|webmanifest|woff2?)$/.test(url.pathname) || /\/face\/[\d.]+\/[^/]+$/.test(url.pathname)) {   // static assets: cache-first; 0362: the face models (a new version = a new folder)
     e.respondWith(caches.match(req).then(c => c || fetch(req).then(r => { if (r.ok) { const cp = r.clone(); caches.open(V).then(cc => cc.put(req, cp)); } return r; })));
   }
 });
