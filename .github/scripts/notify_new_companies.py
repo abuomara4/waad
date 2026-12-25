@@ -1643,6 +1643,13 @@ def payslip_mails():
         n += ok; bad += not ok
     print('payslips: sent %d, failed %d, of %d due' % (n, bad, len(rows)))
 
+def marketing_mails():
+    # 0355: the companies' marketing e-mail, each from its own tested mailbox only (never Waad's), within its daily limit; counts only in the log
+    try:
+        import mkt_mail
+        mkt_mail.run(psql, APP)
+    except Exception as e: print('marketing e-mail failed:', type(e).__name__)
+
 def purges():
     # 0270: Rasheed's unanswered questions past 90 days (the privacy policy's period) and unconfirmed law firm applications past a day
     a = psql("select public.assistant_misses_purge()"); b = psql("select public.law_firm_apply_expire()")
@@ -1787,4 +1794,4 @@ def housekeeping():
 
 team()
 if not TEST:
-    group_started(); follow_up(); purges(); company_mail_tests(); payslip_mails(); link_mails(); remind(); support_team(); team_sales(); support_replies(); welcome(); nurture(); reports(); report_outsiders(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); team_contracts(); housekeeping(); push_notices(); cs_sweep(); renewal_jobs(); approval_reminders(); appr_mails(); webhooks(); report_schedules(); retention()
+    group_started(); follow_up(); purges(); company_mail_tests(); payslip_mails(); link_mails(); remind(); support_team(); team_sales(); support_replies(); welcome(); nurture(); reports(); report_outsiders(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); team_contracts(); housekeeping(); push_notices(); cs_sweep(); renewal_jobs(); approval_reminders(); appr_mails(); webhooks(); report_schedules(); retention(); marketing_mails()

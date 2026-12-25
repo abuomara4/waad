@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="waad-build" content="de14c3a70ac2">
+<meta name="waad-build" content="2fbc3d1d0042">
 <style id="nofrm">html{display:none!important}</style>
 <script>/* never shown inside another site's frame (clickjacking): GitHub Pages cannot send frame-ancestors, so the page hides itself and takes the whole window */
 if(self===top){var nf=document.getElementById('nofrm');if(nf)nf.remove();}else{try{top.location=self.location.href;}catch(e){}}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-Vnw6tHxY/RkO2KXTUBMD32rGLkTleJyuNXDXG05ORd8=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6o1wIy+1yoswAaQc8VftFHH/L/5faoQ6bekhXDvnzUM=' 'sha256-MeHgL4SxwlmoOBpXeL1vfCyC340X0D3ddsWaGMTCiqM=' 'sha256-NkJ61RoxupnXnXDnXdAX4cmvpW/A7gLSbG9FZPSE9Vs=' 'sha256-U1/382Bp0ny8ujg2XhlBPKiJVZZ3iJFfGsDheQcy9yU=' 'sha256-YR3bG9H6U2Eu77RZmWcUtmI5voy6EBlvazmEMAlYU1Y=' 'sha256-ohWKqzbAM4/zBQonvGQOXJFB1qkhE7zOhppKqOA8Zmw=' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://egfygyfmwqxshvwbevdd.supabase.co wss://egfygyfmwqxshvwbevdd.supabase.co https://api.moyasar.com; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="dark light">
@@ -810,6 +810,15 @@ table[data-srt] thead th[aria-sort=ascending]::after{content:" \25B2";font-size:
 
 /* 0352: on a phone the first column carries what the hidden columns say */
 .mob{display:none}@media(max-width:700px){.mob{display:block;margin-top:3px}.mobn{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+/* 0355: the content calendar: seven equal columns; on a phone a day shows its number and count, a tap opens the day */
+.m5cal{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:12px;background:var(--surface)}
+.m5w{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.m5h>div{padding:6px 2px;text-align:center;font-size:12px;color:var(--muted)}
+.m5d{min-height:92px;padding:4px;border-top:1px solid var(--line);border-inline-start:1px solid var(--line);min-width:0}.m5d:first-child{border-inline-start:0}.m5d.off{background:var(--soft2)}.m5d.now .m5n{color:var(--accent);font-weight:700}
+.m5n{border:0;background:none;color:inherit;font:inherit;padding:4px 6px;min-height:28px;cursor:pointer}.m5n i{display:none}
+.m5p{display:block;width:100%;border:0;border-inline-start:3px solid var(--line2);background:var(--soft2);color:var(--ink);font:inherit;font-size:12px;text-align:start;padding:3px 6px;margin-top:3px;border-radius:4px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m5d.off .m5p{background:var(--surface)}.m5p.ok{border-inline-start-color:var(--ok)}.m5p.wait{border-inline-start-color:var(--warn)}.m5p.info{border-inline-start-color:var(--accent)}
+.db .m5p{font-size:14px;padding:10px;white-space:normal}
+@media(max-width:700px){.m5cal .m5p{display:none}.m5d{min-height:52px;text-align:center;padding:2px}.m5n{width:100%;min-height:48px;padding:2px}.m5n i{display:block;font-style:normal;font-size:11px;background:var(--accent);color:var(--prim-ink);border-radius:9px;width:22px;margin:2px auto 0}.m5h>div{font-size:10px;overflow:hidden}}
 
 </style>
 </head>
@@ -1125,7 +1134,7 @@ async function fnCall(name, body) {
 }
 // attachments (0198): a file is saved in its row as before, then the «files» function moves it to Storage (best effort: if that
 // fails it stays in the database and keeps working; the notify job moves it later). Reads take the row's copy or a one-minute link.
-const FILE_TBL = new Set(['audit_evidence', 'calib_records', 'legal_files', 'it_files', 'supplier_files', 'law_firm_files', 'gov_docs', 'agreement_files', 'archive_docs', 'candidate_files', 'company_document_files', 'contract_files', 'custody_files', 'document_files',
+const FILE_TBL = new Set(['pr_files', 'audit_evidence', 'calib_records', 'legal_files', 'it_files', 'supplier_files', 'law_firm_files', 'gov_docs', 'agreement_files', 'archive_docs', 'candidate_files', 'company_document_files', 'contract_files', 'custody_files', 'document_files',
   'project_docs', 'purchase_bill_files', 'request_attachments', 'supplier_inbox_files', 'travel_files', 'vehicle_files', 'mail_applications']);
 function fileMove(table, id) { if (!DEMO && S.session) fnCall('files', { action: 'move', table, id }).catch(() => {}); }
 // files saved by a database function (request and travel attachments): move the ones this user can see that still wait
@@ -1946,8 +1955,8 @@ const profileRow = f => Object.assign({ owner_phone: (f.owner_phone || '').repla
   'city' in f ? { city: (f.city || '').trim() || null } : {});
 const MODULES = { hr: 'الموارد البشرية', finance: 'المالية والمحاسبة', sales: 'المبيعات', purch: 'المشتريات', stock: 'المخزون', proj: 'المشاريع' };
 const MOD_ROUTES = {
-  hr: ['safetyinsp', 'teamtoday', 'myteam', 'teamroster', 'teamdev', 'hrstart', 'safety', 'hrdash', 'compliance', 'onboarding', 'announcements', 'surveys', 'workforce', 'employees', 'grades', 'insurance', 'trainplan', 'docs', 'att', 'attendance', 'roster', 'policies', 'leavecal', 'penalties', 'payroll', 'payslips', 'eos', 'nitaqat', 'travel', 'workflows', 'clearance', 'probation', 'grievances', 'exitresults', 'jobdesc', 'competencies', 'succession', 'payequity', 'salaryreview', 'ninebox', 'careerpaths', 'courses', 'mycourses', 'otbudget', 'expats', 'reviews', 'recruit', 'training', 'hrreports', 'org', 'letter', 'path', 'profile', 'requests'],
-  sales: ['rebates', 'territories', 'recipes', 'channels', 'segments', 'consents', 'events', 'posdisplay', 'drivers', 'salesgoals', 'blankets', 'leadforms', 'custassets', 'creditlog', 'priceappr', 'custgroups', 'crmrules', 'salesmail', 'itemopts', 'backorders', 'salesset', 'branchsales', 'margins', 'fieldmap', 'commissions', 'giftcards', 'customer', 'quotes', 'orders', 'deliveries', 'sales', 'crm', 'crmlost', 'marketing', 'pos', 'recurring', 'agreements', 'dunning', 'pricelists', 'tickets', 'subscriptions', 'bookings', 'csat', 'forecast', 'mydeliveries', 'kb', 'rma', 'cscontracts', 'complaints', 'csdash', 'cssetup'],
+  hr: ['jobshare', 'paymarket', 'safetyinsp', 'teamtoday', 'myteam', 'teamroster', 'teamdev', 'hrstart', 'safety', 'hrdash', 'compliance', 'onboarding', 'announcements', 'surveys', 'workforce', 'employees', 'grades', 'insurance', 'trainplan', 'docs', 'att', 'attendance', 'roster', 'policies', 'leavecal', 'penalties', 'payroll', 'payslips', 'eos', 'nitaqat', 'travel', 'workflows', 'clearance', 'probation', 'grievances', 'exitresults', 'jobdesc', 'competencies', 'succession', 'payequity', 'salaryreview', 'ninebox', 'careerpaths', 'courses', 'mycourses', 'otbudget', 'expats', 'reviews', 'recruit', 'training', 'hrreports', 'org', 'letter', 'path', 'profile', 'requests'],
+  sales: ['rebates', 'territories', 'recipes', 'channels', 'audience', 'mailings', 'pr', 'content', 'consents', 'events', 'posdisplay', 'drivers', 'salesgoals', 'blankets', 'leadforms', 'custassets', 'creditlog', 'priceappr', 'custgroups', 'crmrules', 'salesmail', 'itemopts', 'backorders', 'salesset', 'branchsales', 'margins', 'fieldmap', 'commissions', 'giftcards', 'customer', 'quotes', 'orders', 'deliveries', 'sales', 'crm', 'crmlost', 'marketing', 'pos', 'recurring', 'agreements', 'dunning', 'pricelists', 'tickets', 'subscriptions', 'bookings', 'csat', 'forecast', 'mydeliveries', 'kb', 'rma', 'cscontracts', 'complaints', 'csdash', 'cssetup'],
   purch: ['sopurch', 'shipments', 'intransit', 'icinbox', 'supscore', 'purchreq', 'porders', 'receipts', 'purchases', 'rfq', 'supinbox', 'landed', 'payrun', 'supqual', 'expedite', 'rts', 'itemsup', 'pplan', 'spendx', 'purchmatrix', 'catalog', 'committee'],
   stock: ['subcon', 'mfgsched', 'mfgcost', 'batchcerts', 'scmkpi', 'seasons', 'fcacc', 'safetystock', 'mps', 'sop', 'distplan', 'trreq', 'scmset', 'labels', 'items', 'warehouses', 'transfers', 'counts', 'expiry', 'reorder', 'serials', 'mfg', 'demand', 'consignment', 'quality', 'maintenance', 'holds', 'trace', 'stockfig', 'mfgplan', 'mycount', 'mfgexec', 'wip', 'bomver', 'mfgset', 'cyclecount', 'putaway', 'waves', 'myfloor'],
   finance: ['cards', 'mycards', 'lessor', 'segments', 'eps', 'contractrev', 'ecl', 'invwd', 'expensepolicy', 'payments', 'journal', 'reports', 'coa', 'bankrec', 'cheques', 'petty', 'mypetty', 'currencies', 'opening', 'assets', 'costcenters', 'budgets', 'periods', 'bankmatch', 'prepaid', 'monthclose', 'facilities', 'zakat', 'spend', 'deferred', 'wht', 'fxreval', 'allocation', 'ratios', 'leaveprov', 'scenarios', 'fs', 'eosprov', 'assetops', 'closetasks', 'subledger', 'books', 'auditpack', 'budgetctl', 'treasury', 'fxacct', 'mybudget', 'bankrules', 'netting', 'vendorrec'],
@@ -2130,7 +2139,7 @@ function navItems() {
   if (isMgr() && !isHR()) { g('فريقي'); [{ h: '#/att', t: 'حضور الفريق' }, { h: '#/leavecal', t: 'تقويم الإجازات' }, { h: '#/reviews?v=team', t: 'تقييم أداء فريقي' }, { h: '#/okrs?v=team', t: 'أهداف فريقي' }, { h: '#/idp', t: 'خطط تطوير فريقي' }, { h: '#/probation', t: 'تقييم فترة التجربة' }, { h: '#/competencies', t: 'جدارات فريقي' }, { h: '#/salaryreview', t: 'مراجعة رواتب فريقي' }, { h: '#/ninebox', t: 'مصفوفة مواهب فريقي' }].concat(has('finance') ? [] : [{ h: '#/workforce', t: 'خطة القوى العاملة' }, { h: '#/delegate', t: 'تفويض صلاحيات فريقي' }]).forEach(x => { if (!it.some(y => y.h === x.h)) it.push(x); });  if (typeof hrxNav === 'function') hrxNav(it, 'mgr'); if (typeof hrncNav === 'function') hrncNav(it, 'mgr'); }
   if (isFin() && (navCan('sales') || navCan('stock') || navCan('mkt'))) {
     g('المبيعات');
-    if (can('sales') || can('mkt')) it.push({ h: '#/crm', t: 'الفرص والعملاء المحتملون' }, { h: '#/marketing', t: 'التسويق والحملات' }, { h: '#/segments', t: 'شرائح الجمهور' }, { h: '#/events', t: 'الفعاليات والمعارض' }, { h: '#/consents', t: 'الموافقة على التسويق' });   // 0329
+    if (can('sales') || can('mkt')) it.push({ h: '#/crm', t: 'الفرص والعملاء المحتملون' }, { h: '#/marketing', t: 'التسويق والحملات' }, { h: '#/audience', t: 'شرائح الجمهور' }, { h: '#/events', t: 'الفعاليات والمعارض' }, { h: '#/consents', t: 'الموافقة على التسويق' }, { h: '#/mailings', t: 'الرسائل التسويقية بالبريد' }, { h: '#/content', t: 'تقويم المحتوى' }, { h: '#/pr', t: 'العلاقات العامة' });   // 0355;   // 0329
     if (can('sales')) it.push({ h: '#/reps', t: 'أداء المندوبين' }, { h: '#/territories', t: 'المناطق البيعية' }, { h: '#/rebates', t: 'خصومات الكمية والحوافز' }, { h: '#/channels', t: 'قنوات البيع الإلكترونية' });   // 0329
     if (can('sales')) it.push({ h: '#/salesgoals', t: 'أهداف المبيعات بالصنف والفترة' }, { h: '#/blankets', t: 'اتفاقيات البيع الإطارية' }, { h: '#/leadforms', t: 'نماذج التقاط العملاء' }, { h: '#/custassets', t: 'أجهزة العملاء المركبة' });   // 0310
     if (can('sales') || has('owner', 'admin', 'finance')) it.push({ h: '#/creditlog', t: 'سجل اعتمادات الائتمان' }, { h: '#/salesset', t: 'إعدادات المبيعات' });
@@ -2324,13 +2333,13 @@ const NAV_CYCLES = [['دورة البيع', ['#/quotes', '#/orders', '#/deliveri
   // «زائدة» 2026-12-22 (group A): one entry per subject, its screens as tabs; nothing removed
   ['ملفي', ['#/emp', '#/profile']], ['طلباتي', ['#/requests', '#/myleave']], ['الاعتمادات', ['#/myappr', '#/approvals', '#/docappr']], ['الصلاحيات والتفويض', ['#/permissions', '#/roles', '#/delegate']],
   ['التوظيف', ['#/recruit', '#/candhub', '#/offers', '#/interviews', '#/talentpool', '#/referrals', '#/recruitabroad', '#/formeremps']], ['هيكل الوظائف', ['#/positions', '#/grades', '#/jobdesc', '#/jobhistory']],
-  ['تخطيط تكلفة العمالة', ['#/workforce', '#/paybudget', '#/otbudget']], ['تقارير الموارد البشرية', ['#/hrreports', '#/hranalytics']],
+  ['تخطيط تكلفة العمالة', ['#/workforce', '#/paybudget', '#/paymarket', '#/otbudget']], ['تقارير الموارد البشرية', ['#/hrreports', '#/hranalytics']],
   [m => m.some(i => i.h === '#/assets' || i.h === '#/assetops' || i.h === '#/leases' || i.h === '#/lessor') ? 'الأصول والإيجارات' : 'الصيانة', ['#/assets', '#/assetops', '#/leases', '#/lessor', '#/maintenance', '#/breakdowns']], ['الموازنات', ['#/budgets', '#/budgetctl', '#/scenarios']], ['العملات', ['#/currencies', '#/fxreval']],
   ['التسويات الدورية', ['#/prepaid', '#/deferred', '#/leaveprov', '#/eosprov', '#/contractrev', '#/ecl', '#/invwd']], ['الشيكات والعهد', ['#/cheques', '#/petty', '#/cards']], ['القوائم المالية', ['#/fs', '#/segments', '#/eps']], ['الذمم والمقاصة', ['#/netting', '#/vendorrec']], ['الخزينة', ['#/treasury', '#/facilities']], ['الرقابة والتدقيق', ['#/sod', '#/auditpack']], ['الضرائب والزكاة', ['#/tax', '#/books']],
   ['خدمة العملاء', ['#/tickets', '#/webchat', '#/fieldjobs', '#/kb', '#/rma', '#/complaints', '#/csat', '#/csdash', '#/cssetup']], ['الأسعار والعروض', ['#/pricelists', '#/itemopts', '#/promos', '#/giftcards', '#/rebates']],
   ['التخزين والتجهيز', ['#/bins', '#/picking', '#/putaway', '#/waves']], ['التصنيع', ['#/mfg', '#/mfgexec', '#/bomver', '#/wip', '#/mfgplan', '#/mfgsched', '#/workcenters', '#/myfloor', '#/mps', '#/subcon', '#/mfgcost', '#/mfgset']], ['الجرد', ['#/counts', '#/cyclecount']], ['الجودة والتتبع', ['#/quality', '#/holds', '#/trace', '#/batchcerts']],
   // «زائدة» 2026-12-22 (owner's list): one subject, one page with tabs; the old addresses still open
-  ['الاشتراكات والفواتير المتكررة', ['#/subscriptions', '#/recurring']], ['الفرص والتسويق', ['#/crm', '#/marketing', '#/crmrules', '#/salesmail', '#/segments', '#/events', '#/consents']], ['المطعم', ['#/tables', '#/kitchen', '#/restsetup', '#/recipes']],
+  ['الاشتراكات والفواتير المتكررة', ['#/subscriptions', '#/recurring']], ['الفرص والتسويق', ['#/crm', '#/marketing', '#/crmrules', '#/salesmail', '#/audience', '#/events', '#/consents']], ['المحتوى والرسائل', ['#/content', '#/mailings', '#/pr']], ['المطعم', ['#/tables', '#/kitchen', '#/restsetup', '#/recipes']],
   ['المندوبون والمناطق', ['#/reps', '#/territories']], ['المتجر والقنوات', ['#/shoporders', '#/channels']],   // 0329
   ['الائتمان والخصومات', ['#/creditlog', '#/priceappr', '#/custgroups']],   // 0323
   ['إعادة الطلب', ['#/reorder', '#/itemsup', '#/demand', '#/safetystock']], ['تخطيط الطلب والعمليات', ['#/seasons', '#/fcacc', '#/sop', '#/distplan']], ['التحويلات', ['#/transfers', '#/trreq']], ['الاستيراد والشحنات', ['#/shipments', '#/intransit']],
@@ -2461,6 +2470,7 @@ async function loadNotifs() {
   if (typeof projNotifs === 'function') await projNotifs(add, safe);
   if (typeof agNotifs === 'function') await agNotifs(add, safe);
   if (typeof legalNotifs === 'function') await legalNotifs(add, safe);   // 0291: legal obligations, notices, holds, documents in review
+  if (typeof mktNotifs === 'function') await mktNotifs(add, safe);   // 0355: texts waiting for approval, media follow-ups due
   if (typeof chatNotifs === 'function') await chatNotifs(add, safe);   // internal chat + website visitors (0188), @mentions (0315)
   if (typeof hrnbNotifs === 'function') await hrnbNotifs(add, safe);
   if (typeof hrf1Notifs === 'function') await hrf1Notifs(add, safe);   // 0337: a manager's team members not punched in after their shift began   // 0322: government tasks and requests, housing reports, risk reviews

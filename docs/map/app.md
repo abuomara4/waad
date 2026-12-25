@@ -23,6 +23,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/attfaces` | hrnew_f1.js |
 | `#/attreport` | hrnew_a.js |
 | `#/attreview` | hrgap2.js |
+| `#/audience` | salesbv.js |
 | `#/audit` | extras7.js |
 | `#/auditpack` | fingaps.js |
 | `#/autoroster` | payx.js |
@@ -70,6 +71,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/compliance` | compliance.js |
 | `#/consents` | salesbv.js |
 | `#/consignment` | ops.js |
+| `#/content` | mkt55.js |
 | `#/contractrev` | extras8.js |
 | `#/corr` | admin8.js |
 | `#/corrrep` | admin30.js |
@@ -185,6 +187,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/itemsup` | purchx.js |
 | `#/jobdesc` | extras2.js |
 | `#/jobhistory` | hrx.js |
+| `#/jobshare` | mkt55.js |
 | `#/journal` | finance.js |
 | `#/kb` | cs.js |
 | `#/kiosks` | extras4.js |
@@ -211,6 +214,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/loans` | hrgap2.js |
 | `#/lti` | hrnew_b.js |
 | `#/mail` | adm24.js |
+| `#/mailings` | mkt55.js |
 | `#/maintenance` | ops.js |
 | `#/margins` | salesv.js |
 | `#/marketing` | marketing.js |
@@ -279,6 +283,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/paybudget` | payx.js |
 | `#/payequity` | extras3.js |
 | `#/paygroups` | hrnew_f1.js |
+| `#/paymarket` | mkt55.js |
 | `#/payments` | finance.js |
 | `#/payroll` | hr.js |
 | `#/payrun` | extras2.js |
@@ -304,6 +309,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/posdisplay` | salesb.js |
 | `#/positions` | hrx.js |
 | `#/pplan` | purchx.js |
+| `#/pr` | mkt55.js |
 | `#/preboard` | hrx.js |
 | `#/predict` | predict.js |
 | `#/premises` | admin30.js |
@@ -539,10 +545,12 @@ Screen routes → file. Search a name here, then open only that file.
 - **legaldiff.js**: LegalDiff
 - **legalx.js**: agClm, csignPublicView, csignToken, dtl, lcBadge, legalRequestForm, legalRequestView, legalTeam, lfPublicView, lfToken, lrBadge
 - **letters.js**: gregOf, hijriOf, imgToLogo, invoiceSheet, letterHtml, periodTxt, printSheet, servicePeriod
-- **marketing.js**: campaignForm, campaignView, mktBadge, roiCls
+- **marketing.js**: campaignForm, campaignView, mktBadge, mktNotifs, roiCls
 - **mfgnv.js**: mfxB, mfxBill, mfxBillRead, mfxDeny, mfxIssueDlg, mfxItems, mfxKpi, mfxLinkDlg, mfxMoView, mfxQ, mfxRecvDlg, mfxSince, mfxSubDlg, mfxWave, mfxWhSel
 - **mfgnw.js**: mfgNotifs, mfgPlain, soMfgBox
 - **migrate.js**: colGuess, colMapStep, colSig, readRawFile
+- **mkt55.js**: m5Act, m5Ask, m5Btn, m5CampSel, m5Camps, m5Can, m5Copy, m5Head, m5Id, m5Kpi, m5LeadOk, m5Link, m5MailForm, m5MailSet, m5Mailing, m5Map, m5MapSel, m5Mine, m5New, m5No, m5On, m5People, m5Post, m5PostForm, m5RelForm, m5Release, m5Split, m5St, m5Sure, m5Tabs, m5Titles, m5Upload, m5When, m5Who
+- **mkt55pure.js**: MK5
 - **modules.js**: crmBadge, crmView, leadForm, rateSupplier, repKpi, repPct, repTargetDlg, rfqForm, rfqView
 - **myappr.js**: myapprArea
 - **notes.js**: memberNames, notesBox, notesForMe

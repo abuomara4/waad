@@ -1,7 +1,7 @@
 'use strict';
 /* ===== 0329: sales group B — the screens, loaded on their first visit (build.py LAZY_VIEWS): volume discounts and yearly
    rebates (#/rebates), sales territories (#/territories), recipes (#/recipes), store channels (#/channels), audience segments
-   (#/segments), marketing consent (#/consents), events and exhibitions (#/events). The parts used inside other pages are in
+   (#/audience), marketing consent (#/consents), events and exhibitions (#/events). The parts used inside other pages are in
    salesb.js; the figures in salesbpure.js (SXB). ===== */
 const sxSel = (name, rows, sel, extra = '', blankTxt = '—') => `<select name="${name}" ${extra}>${blankTxt != null ? `<option value="">${esc(tr(blankTxt))}</option>` : ''}${rows.map(r => opt(r.id, r.name || r.code, sel)).join('')}</select>`;
 const sxMulti = (name, rows, sel = []) => `<select name="${name}" multiple size="6" style="min-height:120px">${rows.map(r => `<option value="${esc(r.id)}"${sel.includes(r.id) ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select>`;
@@ -237,7 +237,7 @@ function chImport(c) {
 /* ----- 5. audience segments and marketing consent ----- */
 const SEG_RFM = { champions: 'الأفضل', loyal: 'الأوفياء', promising: 'واعدون', new: 'جدد', at_risk: 'معرضون للفقد', lost: 'منقطعون' };
 const conIcons = c => Object.keys(MK_CH).filter(k => (c || {})[k] === true).map(k => bdg(MK_CH[k], 'ok')).join(' ') || '<span class="muted small">—</span>';
-VIEWS['#/segments'] = async (page, arg, q) => {
+VIEWS['#/audience'] = async (page, arg, q) => {
   if (!can('sales') && !can('mkt')) return sxNoPerm(page);
   const [segs, ts, camps, items] = await Promise.all([db.get('mkt_segments', { company_id: 'eq.' + S.cid, order: 'name' }), db.get('sales_territories', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => []),
     db.get('marketing_campaigns', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'created_at.desc', limit: 200 }).catch(() => []), db.get('items', { company_id: 'eq.' + S.cid, active: 'eq.true', select: 'id,name,category', order: 'name', limit: 3000 }).catch(() => [])]);
@@ -254,13 +254,13 @@ VIEWS['#/segments'] = async (page, arg, q) => {
       <div class="wide"><span class="small">${esc(tr('فئة العميل'))}:</span> ${Object.entries(SEG_RFM).map(([k, t]) => `<label class="small" style="margin-inline-end:10px"><input type="checkbox" name="rfm_${k}" style="width:auto" ${(rl.rfm || []).includes(k) ? 'checked' : ''}> ${esc(tr(t))}</label>`).join('')}</div>
       <div class="wide row" style="gap:6px"><button class="btn pri">${esc(tr('عرض العملاء'))}</button><button type="button" class="btn" id="sgv">${esc(tr(cur ? 'حفظ التعديل' : 'حفظ الشريحة'))}</button></div></form>
     <div id="sgr"></div>
-    <p class="small muted">${esc(tr('الفئات من حداثة الشراء وتكراره وقيمته مقارنة ببقية عملائك. التواصل التسويقي لمن وافق فقط: الرسائل تُرسل من بريدك أو واتساب جوالك، ووعد لا يرسل رسائل تسويقية.'))}</p>`;
+    <p class="small muted">${esc(tr('الفئات من حداثة الشراء وتكراره وقيمته مقارنة ببقية عملائك. التواصل التسويقي لمن وافق فقط: البريد من شاشة الرسائل التسويقية ويخرج من بريد منشأتك، والواتساب من جوالك.'))}</p>`;
   const rules = () => { const f = formData($('#sgf', page)), r = {};
     const cs = snSplit(f.cities); if (cs.length) r.cities = cs; const tt = sxPicked(page, 'terrs'); if (tt.length) r.territories = tt;
     ['days', 'min_orders', 'max_orders', 'min_value', 'max_value', 'active_within', 'lapsed_over'].forEach(k => { if (f[k] !== '' && f[k] != null) r[k] = +f[k]; });
     if (f.item) r.item = f.item; if (f.category) r.category = f.category; if (f.consent) r.consent = f.consent;
     const rf = Object.keys(SEG_RFM).filter(k => f['rfm_' + k]); if (rf.length) r.rfm = rf; return r; };
-  if ($('#sgs', page)) $('#sgs', page).onchange = e => location.hash = '#/segments' + (e.target.value ? '?s=' + e.target.value : '');
+  if ($('#sgs', page)) $('#sgs', page).onchange = e => location.hash = '#/audience' + (e.target.value ? '?s=' + e.target.value : '');
   let last = null;
   const show = async () => { const box = $('#sgr', page); box.innerHTML = `<p class="muted">${esc(tr('جاري التحميل…'))}</p>`;
     try { const r = await db.rpc('seg_members', { p_company: S.cid, p_rules: rules() }); last = r;
@@ -274,7 +274,7 @@ VIEWS['#/segments'] = async (page, arg, q) => {
     } catch (e) { showErr(box, e); } };
   $('#sgf', page).onsubmit = e => { e.preventDefault(); show(); };
   $('#sgv', page).onclick = () => modal(tr(cur ? 'حفظ التعديل' : 'حفظ الشريحة'), `<div class="fg">${field('اسم الشريحة', inp('n', cur ? cur.name : '', 'required maxlength="80"'))}${field('الحملة', sxSel('c', camps, cur ? cur.campaign_id || '' : ''))}${field('ملاحظة', inp('note', cur ? cur.note || '' : '', 'maxlength="500"'), 'wide')}</div>`,
-    { onOk: async f => { const id = await db.rpc('seg_save', { p_company: S.cid, p: { id: cur ? cur.id : null, name: f.n, rules: rules(), campaign: f.c || null, note: f.note } }); toast(tr('تم الحفظ')); if (location.hash === '#/segments?s=' + id) route(); else location.hash = '#/segments?s=' + id; } });
+    { onOk: async f => { const id = await db.rpc('seg_save', { p_company: S.cid, p: { id: cur ? cur.id : null, name: f.n, rules: rules(), campaign: f.c || null, note: f.note } }); toast(tr('تم الحفظ')); if (location.hash === '#/audience?s=' + id) route(); else location.hash = '#/audience?s=' + id; } });
   if (cur) show();
 };
 VIEWS['#/consents'] = async (page, arg) => {

@@ -786,3 +786,12 @@ table[data-srt] thead th[aria-sort=ascending]::after{content:" \25B2";font-size:
 
 /* 0352: on a phone the first column carries what the hidden columns say */
 .mob{display:none}@media(max-width:700px){.mob{display:block;margin-top:3px}.mobn{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+/* 0355: the content calendar: seven equal columns; on a phone a day shows its number and count, a tap opens the day */
+.m5cal{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:12px;background:var(--surface)}
+.m5w{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.m5h>div{padding:6px 2px;text-align:center;font-size:12px;color:var(--muted)}
+.m5d{min-height:92px;padding:4px;border-top:1px solid var(--line);border-inline-start:1px solid var(--line);min-width:0}.m5d:first-child{border-inline-start:0}.m5d.off{background:var(--soft2)}.m5d.now .m5n{color:var(--accent);font-weight:700}
+.m5n{border:0;background:none;color:inherit;font:inherit;padding:4px 6px;min-height:28px;cursor:pointer}.m5n i{display:none}
+.m5p{display:block;width:100%;border:0;border-inline-start:3px solid var(--line2);background:var(--soft2);color:var(--ink);font:inherit;font-size:12px;text-align:start;padding:3px 6px;margin-top:3px;border-radius:4px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m5d.off .m5p{background:var(--surface)}.m5p.ok{border-inline-start-color:var(--ok)}.m5p.wait{border-inline-start-color:#d97706}.m5p.info{border-inline-start-color:var(--accent)}
+.db .m5p{font-size:14px;padding:10px;white-space:normal}
+@media(max-width:700px){.m5cal .m5p{display:none}.m5d{min-height:52px;text-align:center;padding:2px}.m5n{width:100%;min-height:48px;padding:2px}.m5n i{display:block;font-style:normal;font-size:11px;background:var(--accent);color:var(--prim-ink);border-radius:9px;width:22px;margin:2px auto 0}.m5h>div{font-size:10px;overflow:hidden}}

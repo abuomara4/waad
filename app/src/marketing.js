@@ -71,7 +71,7 @@ async function campaignView(page, id) {
   const who = l => esc(l.party_id ? pm[l.party_id] || '' : l.prospect || '');
   page.innerHTML = `<div class="head"><div><h1>${esc(c.name)} <span class="muted num small">${esc(c.no)}</span></h1>
       <div class="muted small">${esc(tr(MKT_CHANNEL[c.channel] || c.channel))} · ${mktBadge(c.status)}${c.start_date ? ' · ' + fdate(c.start_date) + (c.end_date ? ' – ' + fdate(c.end_date) : '') : ''}</div></div>
-      <div class="row"><a class="btn" href="#/marketing">${esc(tr('رجوع'))}</a><button class="btn" id="cedit">${esc(tr('تعديل'))}</button></div></div>
+      <div class="row"><a class="btn" href="#/marketing">${esc(tr('رجوع'))}</a><a class="btn" href="#/content?c=${c.id}">${esc(tr('المحتوى'))}</a><a class="btn" href="#/mailings?c=${c.id}">${esc(tr('الرسائل'))}</a><a class="btn" href="#/pr?c=${c.id}">${esc(tr('البيانات الصحفية'))}</a><button class="btn" id="cedit">${esc(tr('تعديل'))}</button></div></div>
     ${c.goal ? `<div class="note">${esc(tr('الهدف'))}: ${esc(c.goal)}</div>` : ''}
     <div class="grid" style="margin-bottom:14px">
       <div class="card kpi"><div class="muted small">${esc(tr('الميزانية'))}</div><div class="v num">${money(c.budget)}</div></div>
@@ -85,4 +85,12 @@ async function campaignView(page, id) {
       ${tbl([{ t: 'الرقم', h: l => `<span class="num">${esc(l.no)}</span>` }, { t: 'الفرصة', h: l => `<a href="#/crm/${l.id}">${esc(l.title)}</a>` }, { t: 'العميل', h: who },
         { t: 'المرحلة', h: l => crmBadge(l.stage) }, { t: 'القيمة', r: 1, h: l => money(l.value) }], leads, { empty: 'لا يوجد عملاء مربوطون بهذه الحملة بعد، اربط الفرصة بالحملة من صفحة الفرصة' })}</div>`;
   $('#cedit', page).onclick = () => campaignForm(c);
+}
+// 0355: the bell — texts waiting for my approval and my media follow-ups due (the screens are in mkt55.js)
+async function mktNotifs(add, safe) {
+  if (!(S.perms && (S.perms.has('sales') || S.perms.has('mkt'))) && !has('owner', 'admin')) return;
+  const r = await safe(db.rpc('mk5_todo', { p_company: S.cid })); if (!r) return;
+  if (r.posts) add(r.posts + ' منشورات بانتظار اعتمادك', '#/content?v=list&st=review', { hot: 1 });
+  if (r.releases) add(r.releases + ' بيانات صحفية بانتظار اعتمادك', '#/pr', { hot: 1 });
+  if (r.follow) add(r.follow + ' متابعات إعلامية حان موعدها', '#/pr?t=fol', { hot: 1 });
 }

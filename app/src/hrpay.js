@@ -38,7 +38,7 @@ function payxNav(it, who) {
   if (who === 'emp') { push({ h: '#/myleave', t: 'خطتي ورصيدي' }); return; }   // a tab of «طلباتي» (NAV_CYCLES)
   if (pr || payPrep()) push({ h: '#/offcycle', t: 'مسيرات خارج الدورة' }, { h: '#/retro', t: 'الأثر الرجعي للرواتب' }, { h: '#/payvar', t: 'فروقات المسير' });
   if (has('owner', 'admin', 'hr', 'finance')) push({ h: '#/eosliab', t: 'التزام نهاية الخدمة' }, { h: '#/dues', t: 'مستحقات نهاية الخدمة' }, { h: '#/loans', t: 'السلف والقروض' }, { h: '#/estabs', t: 'منشآت مدد' });
-  if (pr) push({ h: '#/paybudget', t: 'ميزانية الرواتب' }, { h: '#/gosirecon', t: 'مطابقة فاتورة التأمينات' }, { h: '#/housingadv', t: 'بدل السكن المقدم' });
+  if (pr) push({ h: '#/paybudget', t: 'ميزانية الرواتب' }, { h: '#/paymarket', t: 'الأجور مقارنة بالسوق' }, { h: '#/gosirecon', t: 'مطابقة فاتورة التأمينات' }, { h: '#/housingadv', t: 'بدل السكن المقدم' });
   if (has('owner', 'admin', 'hr', 'finance')) push({ h: '#/costsplit', t: 'توزيع تكلفة الموظفين' }, ...(navNiche('#/abroad') ? [{ h: '#/abroad', t: 'رواتب خارج المملكة' }] : []));
   if (has('owner', 'admin', 'finance') || can('je')) push({ h: '#/ticketprov', t: 'مخصص تذاكر السفر' });
   if (isHR() || hrCan('hr_att')) push({ h: '#/attreview', t: 'بصمات تحتاج مراجعة' });

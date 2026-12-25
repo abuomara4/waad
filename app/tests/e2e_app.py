@@ -4168,8 +4168,8 @@ with sync_playwright() as pw:
         for h10 in hs10:
             go(g10, h10); g10.wait_for_timeout(600); g10.screenshot(path=os.path.join(os.environ['SHOTS10'], 'd_' + re.sub(r'\W+', '_', h10)[:40] + '.png'), full_page=True)
     # ===== 0329: sales group B — the new screens open and fit a phone; a territory from its form, a parked sale back on the till, a check-in by code =====
-    ok(all(inmenu(g10, h) for h in ['#/rebates', '#/territories', '#/channels', '#/segments', '#/events', '#/consents']), 'sales (0329): the new screens are in the menu')
-    hs29 = ['#/rebates', '#/territories', '#/channels', '#/segments', '#/events', '#/consents', '#/recipes', '#/recipes?t=use']; bad29 = []
+    ok(all(inmenu(g10, h) for h in ['#/rebates', '#/territories', '#/channels', '#/audience', '#/events', '#/consents']), 'sales (0329): the new screens are in the menu')
+    hs29 = ['#/rebates', '#/territories', '#/channels', '#/audience', '#/events', '#/consents', '#/recipes', '#/recipes?t=use']; bad29 = []
     for h29 in hs29:
         go(g10, h29); g10.wait_for_timeout(600); g10.wait_for_selector('#page h1', timeout=15000)
         if g10.locator('#page .err').count(): bad29.append(h29)
@@ -4207,6 +4207,81 @@ with sync_playwright() as pw:
       selFind(s, null); const q = s.previousElementSibling; q.value = 'امل'; q.dispatchEvent(new Event('input')); const r = [q.className, s.options.length, s.value]; s.remove(); q.remove(); return r; }""")
     ok(sf41 == ['sfq', 1, 'v7'], 'customer search (0341): a long list gets a search box that finds «الأمل» from «امل» %s' % sf41)
     for p10 in (g10, k10): p10.context.close()
+    # ===== 0355 BEGIN: marketing and HR free batch (job share, pay against a survey, marketing e-mail, public relations, content calendar) =====
+    def wf55(p, js, t=10000): p.wait_for_function('() => { try { return (' + js + ') } catch (e) { return false } }', timeout=t)
+    g55 = new_page(b); signup(g55, 'own355@waad.test'); g55.wait_for_selector('#cf input[name=owner_phone]', timeout=20000)
+    g55.fill('#cf input[name=name]', 'منشأة 0355'); g55.fill('#cf input[name=owner_phone]', '0501230355'); g55.select_option('#cf select[name=size_band]', index=1); g55.select_option('#cf select[name=industry]', index=1)
+    if g55.locator('#cf input[name=city]').count(): g55.fill('#cf input[name=city]', 'الرياض')
+    for x55 in g55.locator('#cf input[type=checkbox]').all():
+        if x55.is_visible(): x55.check()
+    g55.click('#cf button.pri'); g55.wait_for_selector('#nav', timeout=20000)
+    c55 = sql("select id from public.companies where name = 'منشأة 0355'"); u55 = sql("select user_id from public.members where company_id = '%s'" % c55)
+    g55.wait_for_timeout(1500); g55.evaluate("() => { const d = document.getElementById('dlg'); if (d && d.open) d.close(); }")   # the first-run welcome
+    def rpc55(e): return g55.evaluate("async e => JSON.stringify(await eval(e))", e)
+    # --- a published job and its share page
+    j55 = sql("select gen_random_uuid()"); sqlx("insert into public.job_openings(id, company_id, title, title_en, positions, description, status, public) values ('%s','%s','محاسب 355','Accountant 355',2,'إعداد القوائم المالية','open',true)" % (j55, c55))
+    go(g55, '#/recruit/' + j55); g55.wait_for_selector('#page a[href="#/jobshare/%s"]' % j55); g55.click('#page a[href="#/jobshare/%s"]' % j55); g55.wait_for_selector('[data-sh=x]')
+    t55 = g55.input_value('#m5jt'); l55 = g55.input_value('#m5ju'); hr55 = [urllib.parse.unquote(a.get_attribute('href')) for a in g55.locator('[data-sh]').all()]
+    ok(len(hr55) == 4 and all(l55 in h for h in hr55) and 'محاسب 355' in t55, 'job share (0355): four share buttons, each with the public link')
+    g55.fill('#m5jt', 'نص معدل 355\n' + l55); ok('نص معدل 355' in urllib.parse.unquote(g55.get_attribute('[data-sh=whatsapp]', 'href')), 'job share (0355): the edited text is what is shared')
+    g55.click('#m5jl'); ok('Accountant 355' in g55.input_value('#m5jt'), 'job share (0355): the English text')
+    v55 = new_page(b); v55.goto('about:blank'); v55.goto(l55); v55.wait_for_selector('#job-' + j55); ok('محاسب 355' in v55.inner_text('#job-' + j55), 'job share (0355): the link opens the job without sign-in'); v55.context.close()
+    # --- pay compared with a survey the company uploads
+    sqlx("insert into public.job_grades(company_id, code, name, min_basic, max_basic) values ('%s','G5','إشرافية',5000,20000)" % c55)
+    sqlx("insert into public.employees(company_id, emp_no, full_name, job_title, hire_date, basic, housing, transport, grade_id) select '%s', x.no, x.n, x.j, '2024-01-01', x.b, 0, 0, case when x.g then (select id from public.job_grades where company_id = '%s') end from (values ('55A','موظف أ 355','محاسب',6000,false), ('55B','موظف ب 355','مشرف',12000,true), ('55C','موظف ج 355','سائق',4000,false)) x(no,n,j,b,g)" % (c55, c55))
+    go(g55, '#/paymarket'); g55.wait_for_selector('#m5sn'); g55.click('#m5sn'); g55.wait_for_selector('#dlg input[name=file]')
+    g55.set_input_files('#dlg input[name=file]', files=[{'name': 'salary.csv', 'mimeType': 'text/csv', 'buffer': 'المسمى أو الدرجة,الربيع الأدنى,الوسيط,الربيع الأعلى\nمحاسب,7000,8000,9500\nG5,9000,10000,11000\nخطأ,9,5,1\n'.encode()}])
+    g55.wait_for_selector('#m5up [data-mp]'); ok(g55.locator('#m5up .err').count() == 1 and g55.locator('#m5up [data-mp="0"]').input_value() == 't:محاسب' and g55.locator('#m5up [data-mp="1"]').input_value().startswith('g:'), 'pay market (0355): rows matched to a title and a grade, the bad line named')
+    g55.fill('#dlg input[name=name]', 'دراسة 355'); g55.fill('#dlg input[name=date]', str(ksa_today() - datetime.timedelta(days=30))); modal_ok(g55); wf55(g55, "document.querySelector('#m5se table')")
+    s55 = g55.inner_text('#m5sb'); ok('2,000' in s55 and '24,000' in s55 and '100%' in s55, 'pay market (0355): 2,000 a month to the median, 18,000 paid against 18,000: 100%% %s' % s55[:200].replace('\n', ' '))
+    g55.select_option('#m5sf', 'low'); ok('موظف أ 355' in g55.inner_text('#m5se') and 'موظف ب 355' not in g55.inner_text('#m5se'), 'pay market (0355): the list of those below the 25th percentile')
+    g55.click('#m5sm'); g55.wait_for_selector('#dlg [data-mp]'); g55.locator('#dlg [data-mp]').nth(1).select_option('t:سائق'); modal_ok(g55); g55.wait_for_timeout(900)
+    ok(sql("select count(*) from public.pay_survey_rows where company_id = '%s' and job_title = 'سائق' and grade_id is null" % c55) == '1', 'pay market (0355): a row moved to another title')
+    # --- marketing e-mail: no mailbox, then the company's own
+    go(g55, '#/mailings'); g55.wait_for_selector('#m5bx'); ok('ولا تخرج من بريد وعد' in g55.inner_text('#page'), 'mailings (0355): without the company\'s mailbox the screen says so and links to the setting')
+    sqlx("insert into public.company_mail_out(company_id, email, host, port, username, enabled, status) values ('%s','news@co355.test','smtp.co355.test',465,'news',true,'ok'); insert into public.company_mail_out_secrets(company_id, secret) values ('%s','apppassword')" % (c55, c55))
+    sqlx("insert into public.parties(company_id, kind, name, email) values ('%s','customer','عميل وافق 355','yes@x355.test'), ('%s','customer','عميل لم يوافق 355','no@x355.test')" % (c55, c55)); p55 = sql("select id from public.parties where company_id = '%s' and email = 'yes@x355.test'" % c55)
+    rpc55("db.rpc('consent_set', { p_company: S.cid, p: { party: '%s', channels: ['email'], granted: true, evidence: 'نموذج' } })" % p55)
+    go(g55, '#/home'); go(g55, '#/mailings'); g55.wait_for_selector('#m5ls'); g55.click('#m5ls'); g55.wait_for_selector('#dlg [name=identity]'); g55.fill('#dlg [name=identity]', 'منشأة 0355، الرياض، 0110000000'); g55.fill('#dlg [name=cap]', '50'); modal_ok(g55); g55.wait_for_timeout(600)
+    g55.click('#m5ln'); g55.wait_for_selector('#m5ft'); wf55(g55, "/2.*1/.test(document.querySelector('#m5fc').textContent)"); ok(True, 'mailings (0355): two customers in the audience, one agreed')
+    g55.fill('#dlg [name=name]', 'عرض 355'); g55.select_option('#m5ft', 'r0'); ok('{الاسم}' in g55.input_value('#dlg [name=body]'), 'mailings (0355): a starter template fills the text')
+    g55.fill('#dlg [name=subject]', 'عرض لك'); g55.fill('#dlg [name=body]', 'مرحبا {الاسم}، عرض من {المنشأة}'); g55.check('#dlg [name=tpl]'); modal_ok(g55); g55.wait_for_selector('#m5mg')
+    ok('إعلان: عرض لك' in g55.inner_text('#page') and 'منشأة 0355، الرياض' in g55.inner_text('#page') and sql("select count(*) from public.mkt_mail_templates where company_id = '%s'" % c55) == '1', 'mailings (0355): the preview shows «إعلان», the sender and the text; the template is saved')
+    g55.click('#m5mt'); g55.wait_for_timeout(700); ok(sql("select to_email from public.mail_outbox where kind = 'mkt' and company_id = '%s'" % c55) == 'own355@waad.test', 'mailings (0355): the test message goes to the sender only')
+    g55.click('#m5mg'); g55.wait_for_selector('#dlg [name=at]'); modal_ok(g55); wf55(g55, "!document.querySelector('#m5mg') && document.querySelector('#m5mx')")
+    ok(sql("select string_agg(email, ',') from public.mkt_mail_rcpts where company_id = '%s'" % c55) == 'yes@x355.test', 'mailings (0355): only who agreed is on the list')
+    due55 = json.loads(sql("select public.mkt_mail_due()::text")); k55 = [x['key'] for x in due55 if not x['test']][0]
+    for x in due55: sql("select public.mkt_mail_done('%s', true)::text" % x['id'])
+    v55 = new_page(b); v55.goto('about:blank'); v55.goto(BASE + '/waad-app.html#/unsub/' + k55); v55.wait_for_selector('#usf'); v55.click('#usf button.pri'); v55.wait_for_timeout(900); v55.context.close()
+    go(g55, '#/mailings'); g55.wait_for_selector('#page tbody tr'); r55 = g55.locator('#page tbody tr').first.locator('td').all_inner_texts(); ok('اكتملت' in r55[3] and [x.strip() for x in r55[-4:]] == ['1', '1', '0', '1'], 'mailings (0355): sent 1, failed 0, unsubscribed 1 %s' % r55)
+    # --- public relations
+    go(g55, '#/pr'); g55.wait_for_selector('#m5pn'); g55.click('#m5pn'); g55.fill('#dlg [name=title]', 'بيان افتتاح 355'); g55.fill('#dlg [name=body]', 'تعلن المنشأة افتتاح فرعها الجديد في الرياض.'); modal_ok(g55); g55.wait_for_selector('#m5rs'); r5 = location_hash(g55)
+    g55.click('#m5rs'); g55.wait_for_selector('#m5ra'); g55.click('#m5ra'); g55.wait_for_selector('#m5ru'); g55.click('#m5ru'); g55.wait_for_selector('#dlg [name=on]'); modal_ok(g55); wf55(g55, "!document.querySelector('#m5ru') && !document.querySelector('#m5re')")
+    ok(sql("select status from public.pr_releases where company_id = '%s'" % c55) == 'published', 'public relations (0355): draft, approval, published; the text then stays')
+    go(g55, '#/pr?t=con'); wf55(g55, "document.querySelector('#m5pn').textContent.includes('جهة')"); g55.click('#m5pn'); g55.fill('#dlg [name=name]', 'صحفي 355'); g55.fill('#dlg [name=outlet]', 'صحيفة 355'); modal_ok(g55)
+    go(g55, '#/pr?t=fol'); wf55(g55, "document.querySelector('#m5pn').textContent.includes('متابعة')"); g55.click('#m5pn'); g55.wait_for_selector('#dlg [name=contact_id]'); g55.select_option('#dlg [name=contact_id]', index=1); g55.fill('#dlg [name=what]', 'إرسال الصور'); g55.fill('#dlg [name=due_on]', str(ksa_today())); modal_ok(g55)
+    g55.wait_for_selector('[data-fdn]'); ok(g55.locator('#page .tabs .badge').inner_text() == '1' and json.loads(rpc55("db.rpc('mk5_todo', { p_company: S.cid })"))['follow'] == 1, 'public relations (0355): a follow-up due today is counted'); g55.click('[data-fdn]'); g55.wait_for_selector('#dlg [name=v]'); modal_ok(g55); wf55(g55, "!document.querySelector('[data-fdn]')")
+    go(g55, '#/pr?t=cov'); wf55(g55, "document.querySelector('#m5pn').textContent.includes('تغطية')"); g55.click('#m5pn'); g55.fill('#dlg [name=outlet]', 'صحيفة 355'); g55.fill('#dlg [name=title]', 'افتتاح فرع'); g55.fill('#dlg [name=url]', 'https://news.test/1'); g55.select_option('#dlg [name=tone]', 'positive'); modal_ok(g55)
+    g55.wait_for_selector('#m5pb tbody tr[data-row]'); g55.locator('#m5pb tbody tr[data-row]').first.click(); g55.wait_for_selector('#m5pf input[type=file]', state='attached'); g55.set_input_files('#m5pf input[type=file]', files=[{'name': 'clip.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF'}]); g55.wait_for_selector('#m5pf [data-fo]')
+    ok(sql("select count(*) from public.pr_files where company_id = '%s'" % c55) == '1', 'public relations (0355): the clipping is attached to the coverage'); g55.click('#mx')
+    # --- content calendar
+    go(g55, '#/content'); g55.wait_for_selector('.m5cal'); g55.click('#m5cn'); g55.wait_for_selector('#dlg [name=channel]'); g55.fill('#dlg [name=title]', 'منشور 355'); g55.select_option('#dlg [name=channel]', 'linkedin'); g55.fill('#dlg [name=body]', 'نص المنشور 355'); modal_ok(g55)
+    g55.wait_for_selector('.m5cal [data-po]'); g55.click('.m5cal [data-po]'); g55.wait_for_selector('#m5os'); g55.click('#m5os'); wf55(g55, "document.querySelector('.m5cal .m5p.wait')")
+    g55.click('.m5cal [data-po]'); g55.wait_for_selector('#m5oa'); g55.click('#m5oa'); wf55(g55, "document.querySelector('.m5cal .m5p.info')"); g55.click('.m5cal [data-po]'); g55.click('#m5ou'); g55.wait_for_selector('#dlg [name=url]'); g55.fill('#dlg [name=url]', 'https://linkedin.test/p/1'); modal_ok(g55); wf55(g55, "document.querySelector('.m5cal .m5p.ok')")
+    ok(sql("select status || ' ' || url from public.content_posts where company_id = '%s'" % c55) == 'published https://linkedin.test/p/1', 'content (0355): from the draft to approved to published, by the user')
+    g55.click('[data-vw=list]'); g55.wait_for_selector('#m5cl tbody tr'); ok('منشور 355' in g55.inner_text('#m5cl'), 'content (0355): the list view')
+    # --- the audience screen is its own address; every screen opens and fits a phone
+    bad55 = []; m55 = '#/mailings/' + sql("select id from public.mkt_mailings where company_id = '%s'" % c55); hs55 = ['#/jobshare/' + j55, '#/paymarket', '#/mailings', m55, '#/pr', r5, '#/pr?t=cov', '#/pr?t=con', '#/pr?t=fol', '#/content', '#/content?v=list', '#/audience', '#/consents']
+    for w55 in (1280, 360):
+        g55.set_viewport_size({'width': w55, 'height': 844})
+        for i55, h55 in enumerate(hs55):
+            go(g55, h55); g55.wait_for_selector('#page h1', timeout=15000); g55.wait_for_timeout(500)
+            if g55.locator('#page .err').count() or not g55.evaluate("document.documentElement.scrollWidth <= innerWidth + 2"): bad55.append((w55, h55))
+            if os.environ.get('SHOTS55'): g55.screenshot(path='%s/%d-%02d.png' % (os.environ['SHOTS55'], w55, i55), full_page=True)
+    g55.set_viewport_size({'width': 1280, 'height': 900}); ok(not bad55, 'marketing and HR (0355): the screens open and fit a phone %s' % bad55)
+    ok(all(inmenu(g55, h) for h in ['#/paymarket', '#/mailings', '#/pr', '#/content', '#/audience']), 'marketing and HR (0355): the new screens are in the menu')
+    ok(not g55.errors, 'marketing and HR (0355): no page errors ' + '; '.join(g55.errors)[:600]); g55.context.close()
+    # ===== 0355 END =====
     # ---------- 0342: one HR reference on every HR screen, every row of a long table, the issue log in the portfolio report ----------
     # the owner's page was signed out by the sign-in tests above (logout, expired link): sign in again, with the password chosen there
     o.goto(BASE + '/waad-app.html'); o.wait_for_selector('[data-go=in]'); o.click('[data-go=in]'); o.fill('input[name=email]', 'gm@waad.test'); o.fill('input[name=password]', 'NewPassw0rd!'); o.click('#ab'); o.wait_for_selector('#nav', timeout=20000)
