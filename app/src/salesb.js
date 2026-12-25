@@ -94,7 +94,7 @@ async function posxInit(page, ctx) {
         if (r.party && $('#pcu', page) && [...$('#pcu', page).options].some(o => o.value === r.party)) $('#pcu', page).value = r.party;
         d.close(); draw(); count(); toast(tr('استُدعي') + ' ' + r.no + (miss ? ' · ' + tr('أصناف لم تعد متاحة') + ': ' + miss : '')); } catch (e) { toast(e.message); } });
     $$('[data-pd]', d).forEach(b => b.onclick = async () => { try { await db.rpc('pos_park_drop', { p_id: b.dataset.pd, p_reason: null }); d.close(); count(); toast(tr('أُلغي')); } catch (e) { toast(e.message); } }); };
-  $('#pxd', page).onclick = () => { window.open(location.pathname + '#/posdisplay', 'waadcd', 'popup,width=1024,height=700'); setTimeout(draw, 800); };
+  $('#pxd', page).onclick = () => { if (shellNative()) return toast(tr('شاشة العميل تحتاج شاشة ثانية، افتح نقطة البيع من متصفح الكمبيوتر')); window.open(location.pathname + '#/posdisplay', 'waadcd', 'popup,width=1024,height=700'); setTimeout(draw, 800); };
   if ($('#pxq', page)) $('#pxq', page).onclick = () => posxButtons(sellable, () => { if (grid && sc && !sc.value.trim()) posxGrid(grid, sellable, add); });
 }
 // the quick buttons and the customer display's line (owner, admin, finance)

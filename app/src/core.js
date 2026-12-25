@@ -267,6 +267,7 @@ async function pushNativeEnable(quiet) {
 }
 async function pushEnable() {
   if (pushNative()) return pushNativeEnable(false);
+  if (window.Capacitor && IN_APP) return toast(tr('تنبيهات الجوال غير مفعّلة في هذه النسخة من التطبيق، وتجد تنبيهاتك داخل وعد'));   // an app built without its notification keys
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   if (!pushOk() || (ios && !isStandalone())) return modal(tr('تفعيل التنبيهات'), `<p style="margin-top:0">${esc(tr(ios ? 'في الآيفون تعمل التنبيهات بعد تثبيت وعد على الشاشة الرئيسية (iOS 16.4 أو أحدث): ثبّته من القائمة، ثم افتحه من أيقونته وفعّل التنبيهات.' : 'متصفحك لا يدعم التنبيهات. جرّب Chrome أو Edge أو Safari حديث.'))}</p>`, { ok: 'تم' });
   const reg = await navigator.serviceWorker.getRegistration();
@@ -724,7 +725,7 @@ function authView(tab = LS.get('waad.authtab') || 'staff', msg = '') {
       ${tab === 'up' ? `<div style="height:10px"></div>${field('تأكيد كلمة المرور', pwInput('password2', 'new-password'))}
         <label class="row small" style="gap:6px;margin-top:10px;align-items:flex-start"><input type="checkbox" name="agree" style="width:auto;margin-top:3px"> <span>أوافق على <a href="#/terms">الشروط والأحكام</a> و<a href="#/privacy">سياسة الخصوصية</a></span></label>` : ''}`;
     btn = tab === 'up' ? 'إنشاء الحساب' : 'دخول';
-    foot = tab === 'in' ? `<div style="margin-top:10px;text-align:center"><a href="#" id="forgot" class="small">نسيت كلمة المرور؟</a></div>`
+    foot = tab === 'in' ? `<div style="margin-top:10px;text-align:center"><a href="#" id="forgot" class="small">نسيت كلمة المرور؟</a></div>${IN_APP && window.Capacitor ? `<p class="muted small" style="margin:8px 0 0;text-align:center">${esc(tr('تدخل من الموقع بحساب قوقل أو مايكروسوفت؟ اضغط «نسيت كلمة المرور» لتعيّن كلمة مرور وتدخل بها هنا.'))}</p>` : ''}`
       : `<p class="muted small" style="margin:10px 0 0">لصاحب منشأة جديدة، أو لمن وصلته دعوة بالبريد من الإدارة. الموظفون لا يسجلون هنا، يدخلون برمز المنشأة ورقمهم الوظيفي.</p>`;
   }
   const seg = split ? `<div class="row aseg" role="tablist"><button type="button" role="tab" aria-selected="${tab === 'staff'}" class="btn ${tab === 'staff' ? 'pri' : ''}" data-go="staff">دخول الموظف</button><button type="button" role="tab" aria-selected="${tab === 'in'}" class="btn ${tab === 'in' ? 'pri' : ''}" data-go="in">دخول الإدارة</button></div>` : '';
@@ -1428,10 +1429,11 @@ function shell() {
           <a class="mi" href="#/notifprefs" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0M19 4l2 2"/></svg><span>${esc(tr('إعدادات التنبيهات'))}</span></a>
           ${S.platform ? '<a class="mi" href="' + ADMIN_URL + '" id="plat" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4zM4 14h7v6H4zM15 14h5v6h-5z"/></svg><span>لوحة إدارة المنصة</span></a>' : ''}
           ${has('owner', 'admin', 'hr', 'finance', 'accountant') ? '<a class="mi" href="#/support" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0v4a2 2 0 0 1-2 2h-2v-6h4M4 13v4a2 2 0 0 0 2 2h2v-6H4"/></svg><span>دعم وعد</span></a>' : ''}
-          ${ADMIN || isStandalone() ? '' : '<button type="button" class="mi" id="inst" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v20H7zM11 18h2M12 6v7M9 10l3 3 3-3"/></svg><span>ثبّت وعد على جوالك</span></button>'}
+          ${ADMIN || IN_APP || isStandalone() ? '' : '<button type="button" class="mi" id="inst" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v20H7zM11 18h2M12 6v7M9 10l3 3 3-3"/></svg><span>ثبّت وعد على جوالك</span></button>'}
           ${ADMIN ? '' : '<button type="button" class="mi" id="pushon" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><span>تفعيل التنبيهات على هذا الجهاز</span></button><button type="button" class="mi" id="bioon" role="menuitem" hidden><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3M7 11a5 5 0 0 1 10 0v2a9 9 0 0 1-1 4M4 10a8 8 0 0 1 16 0M8 16a12 12 0 0 0 1 4"/></svg><span>الدخول بالبصمة أو الوجه</span></button>'}
           <a class="mi" href="#/help" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></svg><span>مركز المساعدة</span></a>
           <a class="mi" href="#/privacy" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg><span>الخصوصية والشروط</span></a>
+          ${ADMIN || DEMO || !S.cid ? '' : `<a class="mi" href="#/deleteaccount" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 21a7 7 0 0 1 11-5.7M16 16l5 5M21 16l-5 5"/></svg><span>${esc(tr('حذف حسابي'))}</span></a>`}
           <button type="button" class="mi out" id="lo" role="menuitem"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg><span>تسجيل الخروج</span></button>
         </div><div class="bpanel" id="bpanel" hidden></div></div></header>
       <div class="scrim" id="scrim"></div>
@@ -1687,6 +1689,7 @@ async function loadNotifs() {
     const sh = await safe(db.get('store_orders', { company_id: 'eq.' + S.cid, or: '(status.eq.held,attention.not.is.null)', select: 'id' })); if (sh && sh.length) add(sh.length + ' ' + tr('طلبات من المتجر المربوط تنتظر المراجعة'), '#/storelinks?t=orders', { hot: 1 }); }   // 0361
   if (typeof prNotifs === 'function') await prNotifs(add, safe);   // forecasts (0167)
   if (typeof pwNotifs === 'function') await pwNotifs(add, safe);
+  if (has('owner', 'admin')) { const ad = await safe(db.rpc('account_delete_list', { p_company: S.cid })), k = (ad || []).filter(r => r.status === 'open' && !r.mine).length; if (k) add(k + ' ' + tr('طلبات حذف حسابات بانتظارك'), '#/deleteaccount', { hot: 1 }); }   // 0363
   if (typeof purchNotifs === 'function') await purchNotifs(add, safe);
   if (typeof phishNotifs === 'function') await phishNotifs(add, safe);
   if (typeof secNotifs === 'function') await secNotifs(add, safe);

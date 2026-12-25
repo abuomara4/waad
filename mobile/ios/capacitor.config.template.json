@@ -6,8 +6,7 @@
     "url": "https://{{DOMAIN}}{{APP_PATH}}?src=app",
     "cleartext": false,
     "allowNavigation": [
-      "{{DOMAIN}}",
-      "*.supabase.co"
+      "{{DOMAIN}}"
     ],
     "errorPath": "index.html"
   },

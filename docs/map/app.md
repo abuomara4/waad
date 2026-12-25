@@ -98,6 +98,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/dash` | analytics.js |
 | `#/deferred` | extras2.js |
 | `#/delegate` | permissions.js |
+| `#/deleteaccount` | acctdel.js |
 | `#/deliveries` | sales.js |
 | `#/demand` | ops.js |
 | `#/dims` | finance4.js |
@@ -647,6 +648,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **schedx.js**: SCH
 - **search.js**: contactHeld, heldNote, searchOpen, sendDocDialog
 - **settings2.js**: branchStrict, bulkInvite, bulkLogins, dsrTool, msgCard, recoveryCodesBox, secCard, secNotifs, settingsTabs, uaShort
+- **shell.js**: shellDataBlob, shellDeep, shellFile, shellName, shellNative, shellPlan, shellPlugin, shellStart
 - **sign.js**: bindSign, signAsk, signNow, signPad, signShow, signState
 - **sitepure.js**: HSG, PTW
 - **sitework.js**: prjHousingTab, prjPermitsTab, ptwBadge, ptwCols, ptwForm, ptwLocal, ptwSafety, ptwT, ptwTypes, ptwView

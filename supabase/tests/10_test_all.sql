@@ -23488,6 +23488,91 @@ select t.ok(not has_function_privilege('authenticated', 'public.face_wipe(uuid)'
 select set_config('request.jwt.claim.sub', '', false);
 -- ================= 0362 END =================
 
+-- ================= 0363 START: «حذف حسابي», asked for from inside the system =================
+reset role;
+insert into auth.users(id, email, encrypted_password) select ('63000000-0000-0000-0000-00000000000' || n)::uuid, m, 'x' from (values (1,'o63@test'),(2,'a63@test'),(3,'e63@test'),(4,'n63@test'),(5,'v63@test'),(6,'x63@test'),(7,'h63@test')) v(n, m);
+\set o63 '63000000-0000-0000-0000-000000000001'
+\set a63 '63000000-0000-0000-0000-000000000002'
+\set e63 '63000000-0000-0000-0000-000000000003'
+\set n63 '63000000-0000-0000-0000-000000000004'
+\set v63 '63000000-0000-0000-0000-000000000005'
+\set x63 '63000000-0000-0000-0000-000000000006'
+\set h63 '63000000-0000-0000-0000-000000000007'
+create function pg_temp.as63(u text) returns void language sql as $$ select set_config('request.jwt.claim.sub', u, false); $$;
+select pg_temp.as63(:'x63'); set role authenticated; select public.create_company('منشأة أخرى 63') as cx63 \gset
+reset role; select pg_temp.as63(:'o63'); set role authenticated; select public.create_company('منشأة الحذف') as c63 \gset
+reset role; select set_config('request.jwt.claim.sub', '', false);
+insert into public.employees(company_id, emp_no, full_name, gender, hire_date, basic) values (:'c63','1','سعد','m','2024-01-01',5000) returning id as pe63 \gset
+insert into public.members(company_id, user_id, role, employee_id) values (:'c63', :'a63', 'admin', null), (:'c63', :'e63', 'employee', :'pe63'), (:'c63', :'n63', 'employee', null), (:'c63', :'v63', 'accountant', null), (:'c63', :'h63', 'hr', null), (:'cx63', :'n63', 'employee', null);
+select pg_temp.as63(:'x63'); set role authenticated;
+select t.err(format('select public.account_delete_request(%L)', :'c63'), '42501', 'account deletion (0363): an outsider cannot ask in another company');
+select t.err(format('select * from public.account_delete_list(%L)', :'c63'), '42501', 'account deletion (0363): nor read its requests');
+select t.ok(public.account_delete_mine(:'c63') is null, 'account deletion (0363): nor see anything of it');
+reset role; select pg_temp.as63(:'e63'); set role authenticated;
+select t.err(format('select public.account_delete_request(%L, %L)', :'c63', repeat('ا', 1001)), '1000', 'account deletion (0363): a note too long is refused');
+select t.ok(public.account_delete_request(:'c63', ' أغادر ') = 'company', 'account deletion (0363): an employee asks, the company gets it');
+select t.err(format('select public.account_delete_request(%L)', :'c63'), 'من قبل', 'account deletion (0363): once');
+select t.ok((public.account_delete_mine(:'c63')->'req'->>'status') = 'open' and (public.account_delete_mine(:'c63')->'req'->>'due')::date = public.riyadh_today() + 30, 'account deletion (0363): he sees it with its date');
+select t.err(format('select * from public.account_delete_list(%L)', :'c63'), '42501', 'account deletion (0363): a plain employee does not read the list');
+select t.err('select count(*) from public.account_deletions', 'permission denied', 'account deletion (0363): the table is closed');
+select public.account_delete_cancel(:'c63');
+select t.err(format('select public.account_delete_cancel(%L)', :'c63'), 'لا يوجد طلب', 'account deletion (0363): withdrawn, nothing left to withdraw');
+select public.account_delete_request(:'c63') \g /dev/null
+reset role; select pg_temp.as63(:'h63'); set role authenticated;
+select t.err(format('select * from public.account_delete_list(%L)', :'c63'), '42501', 'account deletion (0363): HR neither: the owner and admins manage users');
+reset role;
+select id as d63 from public.account_deletions where company_id = :'c63' and status = 'open' \gset
+select t.ok((select count(*) = 2 from public.f2_push_due() where key = 'adel:' || :'d63'), 'account deletion (0363): the owner and the admin get a phone notice');
+select pg_temp.as63(:'e63'); set role authenticated;
+select t.err(format('select public.account_delete_decide(%L, true)', :'d63'), '42501', 'account deletion (0363): the person does not carry it out');
+reset role; select pg_temp.as63(:'x63'); set role authenticated;
+select t.err(format('select public.account_delete_decide(%L, true)', :'d63'), '42501', 'account deletion (0363): nor another company''s owner');
+reset role; select pg_temp.as63(:'a63'); set role authenticated;
+select t.err(format('select public.account_delete_decide(%L, false, %L)', :'d63', ' '), 'سبب الرفض', 'account deletion (0363): a refusal needs its reason');
+select t.ok(public.account_delete_decide(:'d63', false, 'عليك عهدة') = 'rejected', 'account deletion (0363): refused with a reason');
+select t.err(format('select public.account_delete_decide(%L, true)', :'d63'), 'من قبل', 'account deletion (0363): decided once');
+reset role; select t.ok(exists(select 1 from public.members where user_id = :'e63') and exists(select 1 from public.f2_push_due() where user_id = :'e63' and key = 'adelr:' || :'d63'), 'account deletion (0363): he keeps his access and is told');
+select pg_temp.as63(:'e63'); set role authenticated;
+select t.ok(public.account_delete_mine(:'c63')->'req'->>'response' = 'عليك عهدة', 'account deletion (0363): and reads the reason');
+select public.account_delete_request(:'c63') \g /dev/null
+-- a read-only company: leaving still works
+reset role; select id as d63 from public.account_deletions where company_id = :'c63' and status = 'open' \gset
+select set_config('waad.ro_' || replace(:'c63', '-', ''), '1', false) \g /dev/null
+select pg_temp.as63(:'n63'); set role authenticated; select public.account_delete_request(:'c63') \g /dev/null
+reset role; select pg_temp.as63(:'a63'); set role authenticated;
+select t.ok(public.account_delete_decide(:'d63', true) = 'login', 'account deletion (0363): carried out, also in a read-only company');
+reset role; select set_config('waad.ro_' || replace(:'c63', '-', ''), '', false) \g /dev/null
+select t.ok(not exists(select 1 from auth.users where id = :'e63') and not exists(select 1 from public.members where user_id = :'e63') and exists(select 1 from public.employees where id = :'pe63' and full_name = 'سعد')
+  and (select user_id is null and login_deleted and who like 'سعد%' from public.account_deletions where id = :'d63'), 'account deletion (0363): the account is gone, the employee''s record and the request stay');
+-- an account another company uses keeps living there
+select id as d63 from public.account_deletions where company_id = :'c63' and status = 'open' \gset
+select pg_temp.as63(:'o63'); set role authenticated;
+select t.ok(public.account_delete_decide(:'d63', true) = 'member', 'account deletion (0363): an account of two companies loses this one only');
+reset role; select t.ok(exists(select 1 from auth.users where id = :'n63' and email = 'n63@test') and (select array_agg(company_id) = array[:'cx63'::uuid] from public.members where user_id = :'n63'), 'account deletion (0363): and stays whole in the other');
+-- an account the company's records point at: emptied instead of deleted
+insert into public.pos_shifts(company_id, no, opened_by) values (:'c63', 'SH-63', :'v63');
+select pg_temp.as63(:'v63'); set role authenticated; select public.account_delete_request(:'c63') \g /dev/null
+reset role; select id as d63 from public.account_deletions where company_id = :'c63' and status = 'open' \gset
+select pg_temp.as63(:'o63'); set role authenticated;
+select t.ok(public.account_delete_decide(:'d63', true) = 'login', 'account deletion (0363): an account records point at');
+reset role; select t.ok((select email like 'deleted-%@deleted.invalid' and encrypted_password is null from auth.users where id = :'v63') and not exists(select 1 from public.members where user_id = :'v63')
+  and exists(select 1 from public.pos_shifts where opened_by = :'v63'), 'account deletion (0363): no address or password left, the till shift stays');
+-- an admin: the owner only, never himself; the owner: Waad
+select pg_temp.as63(:'a63'); set role authenticated; select public.account_delete_request(:'c63') \g /dev/null
+select id as d63 from public.account_delete_list(:'c63') where status = 'open' \gset
+select t.err(format('select public.account_delete_decide(%L, true)', :'d63'), 'بنفسك', 'account deletion (0363): an admin does not decide his own');
+reset role; insert into auth.users(id, email) values ('63000000-0000-0000-0000-000000000008', 'b63@test'); insert into public.members(company_id, user_id, role) values (:'c63', '63000000-0000-0000-0000-000000000008', 'admin');
+select pg_temp.as63('63000000-0000-0000-0000-000000000008'); set role authenticated;
+select t.err(format('select public.account_delete_decide(%L, true)', :'d63'), 'للمالك فقط', 'account deletion (0363): nor another admin''s');
+reset role; select pg_temp.as63(:'o63'); set role authenticated;
+select t.ok(public.account_delete_request(:'c63', 'أغلقنا المنشأة') = 'waad', 'account deletion (0363): the owner''s request goes to Waad');
+select t.err(format('select public.account_delete_request(%L)', :'c63'), 'من قبل', 'account deletion (0363): once too');
+select t.ok((public.account_delete_mine(:'c63')->>'owner')::boolean and public.account_delete_mine(:'c63')->'ticket'->>'status' = 'open' and exists(select 1 from public.support_mine(:'c63') s where s.subject like 'طلب حذف حساب المالك%'), 'account deletion (0363): and he follows it in Waad support');
+reset role; select t.ok(exists(select 1 from public.members where user_id = :'o63'), 'account deletion (0363): nothing is deleted before Waad checks who asked');
+set role anon; select t.err(format('select public.account_delete_request(%L)', :'c63'), 'permission denied', 'account deletion (0363): a visitor has nothing here'); reset role;
+select set_config('request.jwt.claim.sub', '', false);
+-- ================= 0363 END =================
+
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),
   'rls: no policy calls auth.uid() for every row (wrapped in a select)');

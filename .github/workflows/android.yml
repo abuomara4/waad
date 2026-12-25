@@ -1,0 +1,71 @@
+# Builds the Android app (debug, to try on a phone) on GitHub's own machine, which has Java 21 and the Android SDK already.
+# By hand (Actions → Android app → Run workflow; the emulator with its screenshots is on by default) or when mobile/ changes (build only).
+# No secret and no signing key: the store build is signed by the owner. The logs are public: counts and results only.
+name: Android app
+on:
+  workflow_dispatch:
+    inputs:
+      emulator:
+        description: 'Start the app in an emulator and take screenshots'
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths: ['mobile/**', '.github/workflows/android.yml', '!mobile/**/*.md', '!mobile/store/**', 'mobile/store/ios-icon-1024.png']
+permissions:
+  contents: read
+concurrency:
+  group: android-app
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: The build files are in order
+        run: python3 mobile/build_test.py
+      - name: Build the APK
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64" WAAD_IOS_DIR="$RUNNER_TEMP/waad"
+          pip install --break-system-packages --quiet pillow
+          bash mobile/android/build.sh > "$RUNNER_TEMP/build.log" 2>&1 || { grep -nE "error:|ERROR|FAILURE|What went wrong|prepare.py" -A3 "$RUNNER_TEMP/build.log" | tail -40; exit 1; }
+          mkdir -p out; cp "$WAAD_IOS_DIR/android/app/build/outputs/apk/debug/app-debug.apk" out/waad-debug.apk
+          tool=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2
+          "$tool" dump badging out/waad-debug.apk > badging.txt
+          grep -oE "targetSdkVersion:'[0-9]+'" badging.txt
+          grep -q "targetSdkVersion:'36'" badging.txt
+          echo "warnings: $(grep -c '^w: \|warning:' "$RUNNER_TEMP/build.log" || true) · permissions: $(grep -c '^uses-permission' badging.txt) · size: $(du -k out/waad-debug.apk | cut -f1) KB"
+      - name: Start it in an emulator
+        if: github.event_name == 'workflow_dispatch' && inputs.emulator
+        timeout-minutes: 25
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export JAVA_HOME="$JAVA_HOME_21_X64" PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH" ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME" out/shots
+          IMG='system-images;android-36;google_apis;x86_64'
+          (yes || true) | sdkmanager --install "$IMG" emulator platform-tools > sdk.log 2>&1 || { tail -5 sdk.log; exit 1; }
+          echo no | avdmanager create avd -n waad -k "$IMG" -d pixel_7 >/dev/null 2>&1
+          nohup emulator -avd waad -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emu.log 2>&1 &
+          timeout 420 adb wait-for-device
+          timeout 420 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done'
+          shot() { sleep "${2:-4}"; adb exec-out screencap -p > "out/shots/$1.png"; }
+          open() { adb shell am start -W -n sa.waad.app/.MainActivity >/dev/null; }
+          adb install -r out/waad-debug.apk >/dev/null; adb logcat -c
+          open; shot 1-start 2; shot 2-signin 15
+          adb shell cmd uimode night yes; shot 3-dark 4; adb shell cmd uimode night no
+          adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; shot 4-landscape 5; adb shell settings put system user_rotation 0
+          adb shell am force-stop sa.waad.app; adb shell pm clear sa.waad.app >/dev/null; adb shell cmd connectivity airplane-mode enable; sleep 3; open; shot 5-offline 8
+          adb shell cmd connectivity airplane-mode disable; sleep 8; open; shot 6-online-again 12
+          adb logcat -d > logcat.txt
+          crashes=$(grep -c 'FATAL EXCEPTION' logcat.txt || true); echo "screenshots: $(ls out/shots | wc -l) · crashes: $crashes · page errors: $(grep -c 'Capacitor/Console.*E ' logcat.txt || true)"
+          running=$(adb shell pidof sa.waad.app | wc -w); echo "still running: $running"
+          adb emu kill >/dev/null 2>&1 || true
+          [ "$crashes" = 0 ] && [ "$running" -ge 1 ]
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: waad-android-debug
+          path: out/
+          retention-days: 14

@@ -36,7 +36,7 @@ async function cardExplainForm(t, fin) {
 }
 async function cardReceiptOpen(id) {
   const [r] = await db.get('corp_card_receipts', { txn_id: 'eq.' + id }); if (!r) { toast(tr('لا توجد فاتورة مرفقة')); return; }
-  const b = await (await fetch('data:' + r.mime + ';base64,' + r.data)).blob(); window.open(URL.createObjectURL(b), '_blank');
+  const b = shellDataBlob('data:' + r.mime + ';base64,' + r.data); window.open(URL.createObjectURL(b), '_blank');
 }
 VIEWS['#/cards'] = async page => {
   if (!can('je')) { page.innerHTML = `<p class="muted">${esc(tr('غير مصرح'))}</p>`; return; }
