@@ -16,16 +16,17 @@ function world(env: Record<string, string> = ENV) {
   const F: Record<string, (a: any) => any> = {
     file_sweep_ok: a => a.p_key === 'job', sl_state_take: a => { const s = w.starts[a.p_state]; if (!s || s.used || s.p !== a.p_platform) return null; s.used = true; return a.p_state; },
     sl_pending_put: a => { const c = 'c'.repeat(63) + (++n % 10); w.starts[a.p_start].pending = { ...a, claim: c }; return c; },
-    sl_install_put: a => { const l: any = Object.values(w.links).find((x: any) => x.platform === a.p_platform && x.merchant === a.p_merchant && x.status !== 'off'); if (l) { l.s = a.p_sealed; l.ver++; l.status = 'on'; return 'renewed'; } w.installs[a.p_merchant] = a; return 'waiting'; },
+    sl_install_put: a => { const l: any = Object.values(w.links).find((x: any) => x.platform === a.p_platform && x.merchant === a.p_merchant && x.status !== 'off'); if (l) { l.s = a.p_sealed; l.ver++; l.lease = null; l.status = 'on'; return 'renewed'; } w.installs[a.p_merchant] = a; return 'waiting'; },
     sl_install_claim: a => { const c = a.p_code.replace(/\W/g, '').toUpperCase(), s = w.starts[c]; if (!s) return 'bad_code'; const i = w.installs[a.p_merchant]; if (!i) return 'no_install'; delete w.starts[c]; mk('salla', a.p_merchant, i.p_sealed); return 'linked'; },
-    sl_keys: a => { const l = w.links[a.p_link]; return l && l.s ? { link: l.id, platform: l.platform, merchant: l.merchant, live: live(l), status: l.status, access: l.s.access, refresh: l.s.refresh, bearer: l.s.bearer, hook: l.s.hook, expires: l.s.expires, issued: l.issued, ver: l.ver, watermark: l.watermark, since: l.since, err: l.err } : null; },
+    sl_keys: a => { const l = w.links[a.p_link]; return l && l.s ? { link: l.id, platform: l.platform, merchant: l.merchant, live: live(l), status: l.status, access: l.s.access, refresh: l.s.refresh, bearer: l.s.bearer, hook: l.s.hook, expires: l.s.expires, issued: l.issued, ver: l.ver, watermark: l.watermark, since: l.since, err: l.err, resume: l.resume || null, resume_mark: l.resume_mark || null } : null; },
+    sl_progress: a => { const l = w.links[a.p_link]; l.resume = a.p_resume; l.resume_mark = a.p_resume === null ? null : l.resume_mark || a.p_mark; },
     sl_refresh_begin: a => { const l = w.links[a.p_link]; if (!l?.s || l.ver !== a.p_ver || l.lease) return null; return l.lease = 'lease' + ++n; },
     sl_refresh_done: a => { if (w.failSave-- > 0) throw new Error('db'); const l = w.links[a.p_link]; if (!l?.s || l.lease !== a.p_lease) return false; l.s = { ...l.s, ...a.p_sealed, hook: l.s.hook }; l.ver++; l.lease = null; l.issued = new Date(w.t).toISOString(); return true; },
     sl_problem: a => { w.problems.push(a.p_err); const l = w.links[a.p_link]; if (l) { l.err = a.p_err; if (a.p_err === 'auth' && l.status === 'on') l.status = 'reconnect'; } },
     sl_event: a => { const l: any = Object.values(w.links).find((x: any) => x.platform === a.p_platform && x.merchant === a.p_merchant && x.status !== 'off'); if (!live(l)) return null; if (Object.values(w.events).some((e: any) => e.hash === a.p_hash && e.link === l.id)) return null; const id = 'e' + ++n; w.events[id] = { id, link: l.id, event: a.p_event, ext_id: a.p_ext, status: 'new', hash: a.p_hash }; return id; },
     sl_event_get: a => w.events[a.p_id] || null, sl_event_done: a => { if (a.p_ok) w.events[a.p_id].status = 'done'; else w.events[a.p_id].tries = (w.events[a.p_id].tries || 0) + 1; },
     sl_due: () => ({ events: Object.values(w.events).filter((e: any) => e.status === 'new').map((e: any) => e.id), links: Object.values(w.links).filter(live).map((l: any) => l.id) }),
-    sl_synced: a => { w.links[a.p_link].watermark = a.p_mark; w.links[a.p_link].err = null; }, sl_known: a => Object.fromEntries(a.p_ids.filter((i: string) => w.orders[i]).map((i: string) => [i, { raw: w.orders[i].raw, total: w.orders[i].total.toFixed(2) }])),
+    sl_synced: a => { const l = w.links[a.p_link]; l.watermark = a.p_mark; l.err = null; l.resume = l.resume_mark = null; }, sl_known: a => Object.fromEntries(a.p_ids.filter((i: string) => w.orders[i]).map((i: string) => [i, { raw: w.orders[i].raw, total: w.orders[i].total.toFixed(2) }])),
     sl_order_put: a => { if (!live(w.links[a.p_link])) return 'off'; w.puts = (w.puts || 0) + 1; w.orders[a.p_n.ext_id] = a.p_n; return a.p_n.problems.length ? 'held' : 'ready'; }, sl_order_gone: a => { if (w.orders[a.p_ext]) w.orders[a.p_ext].state = 'cancelled'; },
     sl_items_put: a => { w.items.push(...a.p_rows); return a.p_rows.length; }, sl_push_rows: () => w.push, sl_push_done: a => { w.pushed.push(...a.p_rows); w.push = []; },
     sl_uninstalled: a => { delete w.installs[a.p_merchant]; Object.values(w.links).forEach((l: any) => { if (l.platform === a.p_platform && l.merchant === a.p_merchant) { l.status = 'off'; l.s = null; } }); },
@@ -47,7 +48,7 @@ function world(env: Record<string, string> = ENV) {
 
 Deno.test('no keys: not available, nothing is called', async () => {
   const x = world({}); assertEquals(await (await x.op({ op: 'cfg' })).json(), { salla: false, zid: false });
-  assertEquals([(await x.op({ op: 'start', platform: 'zid', company: CO })).status, (await x.post('/hook/salla', '{}')).status, (await x.post('/app/zid', '{}')).status, await (await x.post('', { op: 'sweep', key: 'job' })).json()], [409, 503, 503, { off: true }]);
+  assertEquals([(await x.op({ op: 'start', platform: 'zid', company: CO })).status, (await x.post('/hook/salla', '{}')).status, (await x.post('/app/zid', '{}')).status, await (await x.post('', { op: 'sweep', key: 'job' })).json()], [409, 404, 404, { off: true }]);
   assertEquals([x.w.calls.length, (await x.get('/callback/zid?code=abcd&state=' + 'a'.repeat(64))).headers.get('Location')], [0, 'https://app.test/#/storelinks?err=off']);
   assertEquals((await world({ ...ENV, STORE_TOKEN_KEY: 'short' }).op({ op: 'start', platform: 'zid', company: CO })).status, 409);
 });
@@ -105,12 +106,46 @@ Deno.test('too many requests: a short wait is waited, a long one leaves the even
   const r = await (await x.post('', { op: 'sweep', key: 'job' })).json(); assertEquals([r.events, e.status], [1, 'done']);
 });
 Deno.test('a partial outage: nothing is lost, the watermark stays', async () => {
-  const x = world(), l = await x.linkZid(), mark = l.watermark; x.S.zid.orders[8001] = zidSample(); x.S.fail = [{ match: '/v1/managers/store/orders', status: 503, times: 1 }]; x.w.t += 1000;
+  const x = world(), l = await x.linkZid(), mark = l.watermark; x.S.zid.orders[8001] = zidSample({ set: { updated_at: '2026-12-26 10:00:00' } }); x.S.fail = [{ match: '/v1/managers/store/orders', status: 503, times: 1 }]; x.w.t += 1000;
   assertEquals([(await x.app.sync(l.id, NOW + 1e6)).err, l.watermark === mark, x.w.puts], ['down', true, undefined]); assertEquals([(await x.app.sync(l.id, NOW + 1e6)).orders, l.watermark === mark, l.err], [1, false, null]);
 });
 Deno.test('catch-up: only orders that are new or changed are read', async () => {
   const x = world(), l = await x.linkSalla(); x.S.salla.orders = { 1: sallaSample({ set: { id: 1 } }), 2: sallaSample({ set: { id: 2 } }), 3: sallaSample({ date: '2026-01-01 00:00:00', set: { id: 3 } }) };
   assertEquals([(await x.app.sync(l.id, NOW + 1e6)).orders, (await x.app.sync(l.id, NOW + 1e6)).orders, Object.keys(x.w.orders)], [2, 0, ['1', '2']]); x.S.salla.orders[2].status = { slug: 'canceled' }; assertEquals([(await x.app.sync(l.id, NOW + 1e6)).orders, x.w.orders['2'].state], [1, 'cancelled']);
+});
+// a backlog (a pause, an outage): every order arrives, over as many runs as it takes, and «synced» is said only then
+const backlog = (n: number, f: (i: number, at: string) => any) => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, f(i + 1, new Date(NOW + 7200e3 - (i + 1) * 60e3).toISOString().slice(0, 19).replace('T', ' '))]));
+const ksa = (t: string) => new Date(Date.parse(t.replace(' ', 'T') + 'Z') + 3 * 3600e3).toISOString().slice(0, 19).replace('T', ' ');
+const slow = (x: any, ms: number) => { const push = x.S.log.push.bind(x.S.log); x.S.log.push = (s: string) => { x.w.t += ms; return push(s); }; };   // each call takes time
+Deno.test('Salla catch-up: a run cut by its time goes on in the next ones and loses nothing', async () => {
+  const x = world(), l = await x.linkSalla(), mark = l.watermark; x.S.salla.orders = backlog(90, (i, t) => sallaSample({ date: ksa(t), set: { id: i } })); x.w.t = NOW + 7200e3; slow(x, 300); let runs = 0;
+  do { await x.app.sync(l.id, x.w.t + 20000); runs++; if (Object.keys(x.w.orders).length < 90) assertEquals(l.watermark, mark); } while (Object.keys(x.w.orders).length < 90 && runs < 12);
+  assertEquals(Object.keys(x.w.orders).length, 90); while (l.watermark === mark && runs++ < 15) await x.app.sync(l.id, x.w.t + 20000); assertEquals(l.watermark !== mark, true);
+});
+Deno.test('Salla catch-up: a first page the webhooks already brought does not hide the missed ones under it', async () => {
+  const x = world(), l = await x.linkSalla(); x.S.salla.orders = backlog(75, (i, t) => sallaSample({ date: ksa(t), set: { id: i } })); x.w.t = NOW + 7200e3;
+  for (let i = 1; i <= 40; i++) x.w.orders[i] = { raw: 'under_review', total: 333.5 };
+  assertEquals([(await x.app.sync(l.id, x.w.t + 1e7)).orders, Object.keys(x.w.orders).length], [35, 75]);
+  x.w.t += 3 * 3600e3; await x.app.sync(l.id, x.w.t + 1e7); const calls = x.w.calls.length; x.w.t += 3600e3; await x.app.sync(l.id, x.w.t + 1e7); assertEquals(x.w.calls.length - calls <= 3, true);   // nothing new: it stops at the first page
+});
+Deno.test('Salla catch-up: «too many requests» in the middle loses nothing', async () => {
+  const x = world(), l = await x.linkSalla(), mark = l.watermark; x.S.salla.orders = backlog(70, (i, t) => sallaSample({ date: ksa(t), set: { id: i } })); x.w.t = NOW + 7200e3; x.S.fail = [{ match: 'GET /salla/admin/v2/orders/45', status: 429, times: 1, retry: '60' }];
+  assertEquals([(await x.app.sync(l.id, x.w.t + 1e7)).err, l.watermark], ['rate', mark]); await x.app.sync(l.id, x.w.t + 1e7); assertEquals([Object.keys(x.w.orders).length, l.watermark === mark], [70, false]);
+});
+Deno.test('Salla catch-up: more than 600 orders in one run', async () => {
+  const x = world(), l = await x.linkSalla(); l.since = new Date(NOW - 5 * 864e5).toISOString(); l.watermark = l.since; x.S.salla.orders = backlog(650, (i, t) => sallaSample({ date: ksa(t), set: { id: i } })); x.w.t = NOW + 7200e3; await x.app.sync(l.id, x.w.t + 1e7); assertEquals(Object.keys(x.w.orders).length, 650);
+});
+Deno.test('Zid catch-up: a backlog longer than one run is finished by the next ones', async () => {
+  const x = world(), l = await x.linkZid(), mark = l.watermark = l.since; x.S.zid.orders = backlog(260, (i, t) => zidSample({ set: { id: i, created_at: t, updated_at: t } })); x.w.t = NOW + 7200e3; slow(x, 9000);
+  for (let k = 0; k < 4 && l.watermark === mark; k++) await x.app.sync(l.id, x.w.t + 20000); assertEquals([Object.keys(x.w.orders).length, l.watermark === mark], [260, false]);
+});
+Deno.test('new keys that arrive during a renewal are used, not taken for a refusal', async () => {
+  for (const refuse of [false, true]) { const x = world(), l = await x.linkSalla(); x.S.salla.orders[9001] = sallaSample(); x.S.salla.tokens = {};
+    const old = x.P.handle; let once = true; x.P.handle = async (r: Request) => { if (once && r.url.includes('/oauth2/token')) { once = false; if (refuse) x.S.salla.refresh = {}; const a = refuse ? null : await old(r); const t = x.P.issue('salla', '5001'); await x.salla('app.store.authorize', { ...t, expires: NOW / 1000 + 14 * 86400 }); return a || await old(r); } return old(r); };
+    await x.salla('order.created', sallaSample()); await x.idle(); assertEquals([l.status, x.w.puts], ['on', 1]); }
+});
+Deno.test('while switched off the platforms\' doors do not exist: nothing for the error log', async () => {
+  const x = world({}); assertEquals([(await x.post('/hook/salla', '{}')).status, (await x.post('/hook/zid/' + L(1), '{}')).status, (await x.post('/app/zid', '{}')).status], [404, 404, 404]);
 });
 Deno.test('a total that does not add up is held with its reason', async () => {
   const x = world(); await x.linkSalla(); const o = sallaSample(); o.amounts.total.amount = 333.49; x.S.salla.orders[9001] = o; await x.salla('order.created', o); await x.idle(); assertEquals(x.w.orders['9001'].problems, ['total']);

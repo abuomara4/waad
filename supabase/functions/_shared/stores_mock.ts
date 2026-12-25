@@ -27,7 +27,10 @@ export function platforms() {
       if (x === '/oauth2/user/info') return J({ status: 200, success: true, data: { id: 1, merchant: { id: Number(m), name: 'متجر ' + m } } });
       const all = Object.values(S.salla.orders).filter((o: any) => String(o.merchant) === m) as any[];
       if (x === '/orders/items') { const o = all.find(o => String(o.id) === u.searchParams.get('order_id')); return o ? J({ status: 200, success: true, data: o.items }) : J({}, 404); }
-      if (x === '/orders') return J({ status: 200, success: true, data: all.map(o => ({ id: o.id, reference_id: o.reference_id, total: o.amounts.total, date: o.date, status: o.status })), pagination: { totalPages: 1, currentPage: 1 } });
+      if (x === '/orders') {   // newest change first; pages only in sequence: jumping ahead gives an empty page (its documentation)
+        const pg = Number(u.searchParams.get('page') || 1), per = Number(u.searchParams.get('per_page') || 15), when = (o: any) => String(o.updated_at?.date || ''); all.sort((a, b) => when(b).localeCompare(when(a)) || b.id - a.id);
+        const okp = pg === 1 || S.salla.page === pg - 1; if (okp) S.salla.page = pg;
+        return J({ status: 200, success: true, data: (okp ? all.slice((pg - 1) * per, pg * per) : []).map(o => ({ id: o.id, reference_id: o.reference_id, total: o.amounts.total, date: o.date, status: o.status })), pagination: { totalPages: Math.ceil(all.length / per) || 1, currentPage: pg } }); }
       if (x.startsWith('/orders/')) { const o = all.find(o => String(o.id) === x.slice(8)); if (!o) return J({}, 404); const { items: _i, merchant: _m, ...r } = o; return J({ status: 200, success: true, data: r }); }
       if (x === '/products') return J({ status: 200, success: true, data: S.salla.products, pagination: { totalPages: 1 } });
       const b = JSON.parse(body || '{}');
@@ -40,7 +43,8 @@ export function platforms() {
       if (x === '/v1/managers/account/store') return J({ status: 'object', store: { id: Number(m), title: 'زد ' + m } });
       if (req.headers.get('store-id') !== m) return J({ detail: 'store' }, 403);
       if (x === '/v1/managers/webhooks') { if (req.method === 'DELETE') { S.zid.hooks = S.zid.hooks.filter((h: any) => h.original_id !== u.searchParams.get('original_id')); return J({ status: 'success' }); } S.zid.hooks.push(JSON.parse(body)); return J({ status: 'object', data: {} }); }
-      if (x === '/v1/managers/store/orders') return J({ status: 'object', orders: all, next_cursor: null });
+      if (x === '/v1/managers/store/orders') { const per = Number(u.searchParams.get('per_page') || 50), from = Number(u.searchParams.get('cursor') || 0), since = u.searchParams.get('date_from') || '', riy = (t: string) => new Date(Date.parse(t.replace(' ', 'T') + 'Z') + 3 * 3600e3).toISOString().slice(0, 19).replace('T', ' ');
+        const l = all.filter(o => riy(o.updated_at) >= since); return J({ status: 'object', orders: l.slice(from, from + per), next_cursor: from + per < l.length ? String(from + per) : null }); }
       const v = x.match(/^\/v1\/managers\/store\/orders\/(\d+)\/view$/); if (v) { const o = all.find(o => String(o.id) === v[1]); return o ? J({ status: 'object', order: o }) : J({ status: 'error' }, 404); }
       if (x === '/v1/products/') return J({ results: S.zid.products, next: null });
       if (x === '/v1/locations/') return J({ results: [{ id: S.zid.loc, is_default: true }] });

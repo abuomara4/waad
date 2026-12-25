@@ -23253,8 +23253,13 @@ reset role; select set_config('request.jwt.claim.sub', :'o61', false); set role 
 select t.ok(public.store_item_send(array(select id from public.store_items where link_id = :'l61'), true, true) >= 2, 'stores (0361): an unmatched product is never sent (answer)');
 select t.ok(not (select send_stock from public.store_items where link_id = :'l61' and skey = 'sku:ZZ'), 'stores (0361): an unmatched product is never sent');
 reset role; select set_config('request.jwt.claim.sub', '', false); set role service_role;
+-- 40 at first; what the orders above hold and Waad has not invoiced: counted here straight from their lines
+reset role;
+select (select coalesce(sum((x->>'qty')::int), 0) from public.store_orders o, jsonb_array_elements(o.n->'lines') x where o.company_id = :'c61' and o.status in ('held','unpaid','ready') and x->>'sku' = 'SL-1')
+     + (select coalesce(sum(l.qty - l.invoiced), 0) from public.sales_order_lines l join public.sales_orders so on so.id = l.order_id where so.company_id = :'c61' and so.status = 'open' and l.item_id = :'i61a') as sold61 \gset
+set role service_role;
 select public.sl_push_rows(:'l61') as pr61 \gset
-select t.ok((select (x->>'qty')::numeric = floor(public.wh_free(:'i61a', :'w61') - 5) and (x->>'price')::numeric = 40.25 from jsonb_array_elements(:'pr61'::jsonb) x where x->>'product' = 'p1'), 'stores (0361): free quantity less the safety quantity, price with VAT', :'pr61');
+select t.ok((select (x->>'qty')::numeric = floor(public.wh_free(:'i61a', :'w61') - 5 - :sold61) and (x->>'price')::numeric = 40.25 from jsonb_array_elements(:'pr61'::jsonb) x where x->>'product' = 'p1'), 'stores (0361): free quantity less the safety quantity, price with VAT', :'pr61');
 select public.sl_push_done(:'l61', (select jsonb_agg(x || '{"qty_ok":true,"price_ok":true,"err":null}') from jsonb_array_elements(:'pr61'::jsonb) x));
 select t.ok(jsonb_array_length(public.sl_push_rows(:'l61')) = 0, 'stores (0361): sent once, again only when it changes');
 -- events, then disconnected
@@ -23278,6 +23283,78 @@ select public.sl_uninstalled('salla', '5001');
 reset role;
 select t.ok(not exists(select 1 from public.store_link_secrets where company_id = :'c61') and (select status = 'off' from public.store_links where id = :'m61'), 'stores (0361): removed inside the store: the same');
 select t.ok((select count(*) = 0 from pg_proc p where p.pronamespace = 'public'::regnamespace and (p.proname like 'sl\_%' or p.proname like 'store\_%') and has_function_privilege('anon', p.oid, 'execute')) and not has_function_privilege('authenticated', 'public.sl_keys(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.store_order_accept(uuid)', 'execute'), 'stores (0361): helpers are closed, nothing for the public');
+-- ----- 0361 after the independent review: pieces sold are not offered again; what belongs to a store survives its link -----
+\set o61r '00000000-0000-0000-0000-000000036111'
+\set f61r '00000000-0000-0000-0000-000000036112'
+insert into auth.users(id, email) values (:'o61r', 'o61r@test'), (:'f61r', 'f61r@test');
+select set_config('request.jwt.claim.sub', :'o61r', false); set role authenticated;
+select public.create_company('متجر المراجعة 361', '300000000036133', '1010000365') as c61r \gset
+insert into public.items(company_id, code, name, type, sale_price, vat_rate) values (:'c61r', 'SL-1', 'صنف المراجعة', 'stock', 100, 15) returning id as i61r \gset
+select public.stock_adjust(:'c61r', :'i61r', current_date, 20, 10, 'رصيد أول المدة', null, null, true) is not null as x61r \gset
+select id as w61r from public.warehouses where company_id = :'c61r' limit 1 \gset
+reset role;
+insert into public.members(company_id, user_id, role) values (:'c61r', :'f61r', 'accountant');
+insert into public.member_perms(company_id, user_id, perm) values (:'c61r', :'f61r', 'sales');
+select set_config('request.jwt.claim.sub', '', false);
+select public.sl_create(:'c61r', :'o61r', 'salla', '5007', 'متجر', :'seal61') as l61r \gset
+create or replace function t.ofr61(p_link uuid, p_item uuid) returns numeric language sql as $$ select qty from public.sl_offer(p_link, p_item) $$;
+select set_config('request.jwt.claim.sub', :'o61r', false); set role authenticated;
+select public.store_link_set(:'l61r', jsonb_build_object('push_stock', true, 'warehouse', :'w61r'));
+reset role; select set_config('request.jwt.claim.sub', '', false);
+select t.eq(t.ofr61(:'l61r', :'i61r'), 20, 'stores (0361): all that is on hand is offered');
+select public.sl_order_put(:'l61r', t.o61('1', jsonb_build_array(t.l61('SL-1', 3, 300)), 45, 345)) as p61r \gset
+select t.eq(t.ofr61(:'l61r', :'i61r'), 17, 'stores (0361): three sold in the store and waiting here are not offered again');
+select public.sl_order_put(:'l61r', t.o61('2', jsonb_build_array(t.l61('SL-1', 2, 200)), 30, 230, '{"pay":"unpaid"}')) as p61r \gset
+select public.sl_order_put(:'l61r', t.o61('3', jsonb_build_array(t.l61('SL-1', 1, 100)), 15, 115.01)) as p61r \gset
+select t.eq(t.ofr61(:'l61r', :'i61r'), 14, 'stores (0361): nor those of an unpaid or a held order');
+select public.sl_order_put(:'l61r', t.o61('2', jsonb_build_array(t.l61('SL-1', 2, 200)), 30, 230, '{"state":"cancelled"}')) as p61r \gset
+select t.eq(t.ofr61(:'l61r', :'i61r'), 16, 'stores (0361): a cancelled order gives its pieces back');
+select set_config('request.jwt.claim.sub', :'f61r', false); set role authenticated;
+select public.shop_order_accept((select shop_order_id from public.store_orders where link_id = :'l61r' and ext_id = '1')) as so61r \gset
+reset role;
+select t.eq(t.ofr61(:'l61r', :'i61r'), 16, 'stores (0361): the same after acceptance');
+set role authenticated;
+select public.delivery_post(:'so61r', jsonb_build_object('lines', (select jsonb_agg(jsonb_build_object('line', id, 'qty', 2)) from public.sales_order_lines where order_id = :'so61r'))) is not null as x61r \gset
+reset role;
+select t.eq(t.ofr61(:'l61r', :'i61r'), 16, 'stores (0361): and while part of it is delivered (goods out, no Waad invoice)');
+set role authenticated;
+select public.order_cancel(:'so61r', 'أُلغي الباقي') as x61r \gset
+reset role;
+select t.eq(t.ofr61(:'l61r', :'i61r'), 17, 'stores (0361): closed after two of three: the third returns, the two that left do not');
+-- disconnected with an accepted order: who invoices can still be said
+select set_config('request.jwt.claim.sub', '', false);
+select public.sl_order_put(:'l61r', t.o61('4', jsonb_build_array(t.l61('SL-1', 1, 100)), 15, 115)) as p61r \gset
+select public.sl_order_put(:'l61r', t.o61('5', jsonb_build_array(t.l61('SL-1', 1, 100)), 15, 115)) as p61r \gset
+select public.sl_order_put(:'l61r', t.o61('6', jsonb_build_array(t.l61('NEW-1', 1, 100)), 15, 115)) as p61r \gset
+select set_config('request.jwt.claim.sub', :'f61r', false); set role authenticated;
+select public.shop_order_accept((select shop_order_id from public.store_orders where link_id = :'l61r' and ext_id = '4')) as so61r4 \gset
+select public.shop_order_accept((select shop_order_id from public.store_orders where link_id = :'l61r' and ext_id = '5')) as so61r5 \gset
+select public.store_item_match((select id from public.store_items where link_id = :'l61r' and skey = 'sku:NEW-1'), :'i61r') as x61r \gset
+reset role; select set_config('request.jwt.claim.sub', :'o61r', false); set role authenticated;
+select public.store_link_off(:'l61r');
+select t.err($$select public.order_invoice('$$ || :'so61r4' || $$', '{}')$$, 'من يصدر فواتير', 'stores (0361): disconnected before the choice: still no invoice by itself');
+reset role; select set_config('request.jwt.claim.sub', :'f61r', false); set role authenticated;
+select t.err($$select public.store_link_invoicer('$$ || :'l61r' || $$', 'waad')$$, '42501|لمالك', 'stores (0361): the choice is the owner''s, disconnected or not');
+reset role; select set_config('request.jwt.claim.sub', :'x61', false); set role authenticated;
+select t.err($$select public.store_link_invoicer('$$ || :'l61r' || $$', 'waad')$$, '42501|لمالك', 'stores (0361): and never another company''s');
+reset role; select set_config('request.jwt.claim.sub', :'o61r', false); set role authenticated;
+select t.err($$select public.store_link_invoicer('$$ || :'l61r' || $$', 'x')$$, 'اختر من يصدر', 'stores (0361): the platform or Waad');
+select public.store_link_invoicer(:'l61r', 'waad');
+select public.order_invoice(:'so61r4', '{}') as inv61r \gset
+select t.ok((select total = 115 from public.sales_invoices where id = :'inv61r'), 'stores (0361): then the disconnected store''s order is invoiced');
+-- linked again: its orders and matched items come along
+reset role; select set_config('request.jwt.claim.sub', '', false);
+select public.sl_create(:'c61r', :'o61r', 'salla', '5007', 'متجر', :'seal61') as l61s \gset
+select t.ok(:'l61s' <> :'l61r' and (select count(*) = 6 from public.store_orders where link_id = :'l61s') and (select item_id = :'i61r' and by_user is not null and not send_stock from public.store_items where link_id = :'l61s' and skey = 'sku:NEW-1'), 'stores (0361): the same store linked again finds its orders and its matched items, sending off');
+select t.ok((select s.watermark <= l.off_at from public.store_link_state s, public.store_links l where s.link_id = :'l61s' and l.id = :'l61r'), 'stores (0361): and looks at what changed while it was apart');
+select public.sl_order_put(:'l61s', t.o61('5', '[]', 15, 115, '{"state":"cancelled","created":"2020-01-01T00:00:00Z"}')) as p61r \gset
+select t.ok(:'p61r' = 'accepted' and (select attention = 'cancelled' from public.store_orders where link_id = :'l61s' and ext_id = '5'), 'stores (0361): an order accepted under the old link and cancelled in the store: people are told');
+-- where a long catch-up has reached
+select public.sl_progress(:'l61s', '7', now() - interval '1 minute'); select public.sl_progress(:'l61s', '8', now());
+select t.ok((select k->>'resume' = '8' and (k->>'resume_mark')::timestamptz < now() - interval '50 seconds' from (select public.sl_keys(:'l61s') k) z), 'stores (0361): a long catch-up keeps its place and the moment it began');
+select public.sl_synced(:'l61s', now());
+select t.ok((select k->'resume' = 'null' and k->'resume_mark' = 'null' from (select public.sl_keys(:'l61s') k) z), 'stores (0361): and forgets both once it is whole');
+select t.ok(not has_function_privilege('authenticated', 'public.sl_progress(uuid, text, timestamptz)', 'execute') and not has_function_privilege('anon', 'public.store_link_invoicer(uuid, text)', 'execute') and has_function_privilege('service_role', 'public.sl_progress(uuid, text, timestamptz)', 'execute'), 'stores (0361): the new parts are closed like the others');
 -- ===== end of 0361 =====
 
 -- ================= 0362 START: face matching at the punch, an option each company chooses =================

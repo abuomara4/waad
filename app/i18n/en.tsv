@@ -18209,7 +18209,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 سجّل كل نظام عند كل موظف	Record every system each employee uses
 سجّل لائحة منشأتك ورقم اعتمادها	Record your company's regulation and its approval number
 سجّل ما تعلمه الفريق قبل الإغلاق	Record what the team learned before closing
-سجّل مبيعاته في القيود من تقرير المنصة	Record its sales in the journal from the platform's report
+سجّل مبيعاته وتكلفتها في القيود من تقرير المنصة	Record its sales and their cost in the journal from the platform's report
 سجّل مكالمة	Log a call
 سجّل منشأتك لتجربة كاملة مجانية	Register your company for a full free trial
 سجّل نتيجة المحطة بدل حذفها	record the stop's result instead of removing it
@@ -18488,6 +18488,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 سند استلام معدات وقاية	Protective equipment receipt
 سند استلام معدات وقاية شخصية	Personal protective equipment receipt
 سند الاستلام أو التسليم	Receipt or delivery note
+سند التسليم يخصم الكمية من المتاح للبيع	The delivery note takes the quantity off what is free to sell
 سند المطالبة في العقد	Contract basis of the claim
 سند تحويل مخزون	Stock transfer note
 سند صرف	Payment voucher
@@ -29232,7 +29233,6 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 والمخاطر وقائمة الحظر	and risks and the block list
 والمخالفات المنسوبة إليك	fines in your name
 والمخزون	and stock
-والمخزون يخرج بسند التسليم	and stock leaves with the delivery note
 والمخصصات	and provisions
 والمخصصات لا تُحسم إلا عند صرفها	and provisions are deductible only when paid
 والمدة كلها لا تزيد على	and the whole period is no longer than
@@ -29643,6 +29643,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ورسالتك لمدير مديرك يكون مديرك فيها نسخة	and a message to your manager's manager is copied to your manager
 ورسِّ الأفضل بأمر شراء	and award the best with a purchase order
 ورشة عمل	Workshop
+ورصيد المخزون في الدفاتر لا ينقص بلا فاتورة من وعد	and the stock balance in the books does not go down without a Waad invoice
 ورصيد كل سنة استحقاق	and the balance of each entitlement year
 ورفع الأولوية	raising the priority
 ورقة	sheet

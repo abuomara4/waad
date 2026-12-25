@@ -38,7 +38,8 @@ create table if not exists public.store_link_state (
   watermark timestamptz not null default now(),
   next_sync_at timestamptz not null default now(),
   err text check (err in ('auth','rate','down','scope','hooks','other')), err_at timestamptz,
-  items_at timestamptz
+  items_at timestamptz,
+  resume text check (length(resume) <= 4000), resume_mark timestamptz   -- a catch-up that one run did not finish: its place, and when it began
 );
 create index if not exists store_link_state_co on public.store_link_state(company_id);
 
@@ -207,7 +208,13 @@ begin
     end if;
     insert into public.store_links(company_id, platform, merchant_id, store_name, channel_id, created_by)
     values (p_company, p_platform, p_merchant, left(coalesce(p_name, ''), 120), ch, p_user) returning id into lid;
-    insert into public.store_link_state(link_id, company_id) values (lid, p_company);
+    -- the same store linked again: its orders and the items matched for it come along (a later cancellation still finds its order, and who invoices is
+    -- asked on this link), and what changed while it was apart is read; nothing is sent until it is chosen again
+    insert into public.store_link_state(link_id, company_id, watermark) values (lid, p_company,
+      coalesce((select max(off_at) from public.store_links where company_id = p_company and platform = p_platform and merchant_id = p_merchant and status = 'off'), now()));
+    update public.store_orders set link_id = lid where company_id = p_company and link_id in (select id from public.store_links where company_id = p_company and platform = p_platform and merchant_id = p_merchant and status = 'off');
+    update public.store_items set link_id = lid, send_stock = false, send_price = false, last_qty = null, last_price = null, err = null, tries = 0, next_at = now()
+     where company_id = p_company and link_id in (select id from public.store_links where company_id = p_company and platform = p_platform and merchant_id = p_merchant and status = 'off');
   else
     lid := o.id;
     update public.store_links set status = case when status = 'reconnect' then 'on' else status end, store_name = case when coalesce(btrim(p_name), '') <> '' then left(p_name, 120) else store_name end where id = lid;
@@ -293,7 +300,7 @@ end $$;
 create or replace function public.sl_keys(p_link uuid) returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('link', l.id, 'company', l.company_id, 'platform', l.platform, 'merchant', l.merchant_id, 'live', public.sl_live(l.id), 'status', l.status,
       'access', s.access_token, 'refresh', s.refresh_token, 'bearer', s.bearer_token, 'hook', s.hook_token, 'expires', s.expires_at, 'issued', s.issued_at, 'ver', s.ver,
-      'watermark', t.watermark, 'since', l.since, 'err', t.err)
+      'watermark', t.watermark, 'since', l.since, 'err', t.err, 'resume', t.resume, 'resume_mark', t.resume_mark)
     from public.store_links l join public.store_link_secrets s on s.link_id = l.id join public.store_link_state t on t.link_id = l.id where l.id = p_link $$;
 -- a refresh token counts once (a second use closes the store's whole access): one holder at a time, and only for the version he read
 create or replace function public.sl_refresh_begin(p_link uuid, p_ver int) returns uuid language plpgsql security definer set search_path = public as $$
@@ -349,7 +356,11 @@ begin
   return jsonb_build_object('events', ev, 'links', lk);
 end $$;
 create or replace function public.sl_synced(p_link uuid, p_mark timestamptz) returns void language sql security definer set search_path = public as $$
-  update public.store_link_state set last_sync_at = now(), watermark = greatest(watermark, p_mark), err = null, err_at = null where link_id = p_link $$;
+  update public.store_link_state set last_sync_at = now(), watermark = greatest(watermark, p_mark), err = null, err_at = null, resume = null, resume_mark = null where link_id = p_link $$;
+-- a catch-up that is not finished: where it has reached, the moment it began (kept from its first run), and the next run at once
+create or replace function public.sl_progress(p_link uuid, p_resume text, p_mark timestamptz) returns void language sql security definer set search_path = public as $$
+  update public.store_link_state set resume = p_resume, resume_mark = case when p_resume is null then null when resume is null then p_mark else least(resume_mark, p_mark) end,
+         next_sync_at = case when p_resume is null then next_sync_at else least(next_sync_at, now() + interval '1 minute') end where link_id = p_link $$;
 -- what Waad already knows of these orders, so the catch-up reads only what is new or changed
 create or replace function public.sl_known(p_link uuid, p_ids text[]) returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_object_agg(ext_id, jsonb_build_object('raw', seen->>'raw', 'total', seen->>'total')), '{}') from public.store_orders where link_id = p_link and ext_id = any(p_ids) $$;
@@ -582,26 +593,39 @@ begin
   update public.store_link_state set items_at = now() where link_id = p_link;
   return n;
 end $$;
--- free to sell in the channel's warehouse less the safety quantity; the channel's price (list, markup, VAT) as in its file (0329)
-create or replace function public.sl_offer(p_link uuid, p_item uuid, out qty numeric, out price numeric) language plpgsql security definer set search_path = public as $$
+-- pieces already sold in the company's linked stores and still counted in this warehouse: orders waiting here, and accepted ones not handed over
+create or replace function public.sl_sold(p_company uuid, p_wh uuid) returns table(item uuid, qty numeric) language sql stable security definer set search_path = public as $$
+  select z.item, sum(z.q) from (
+    select public.sl_item(o.link_id, o.company_id, x->>'key', x->>'sku', x->>'barcode') item, (x->>'qty')::numeric q
+      from public.store_orders o join public.store_links l on l.id = o.link_id join public.sales_channels c on c.id = l.channel_id, jsonb_array_elements(o.n->'lines') x
+     where o.company_id = p_company and o.status in ('held','unpaid','ready') and x->>'kind' = 'item' and coalesce(c.warehouse_id, public.wh_default(p_company)) = p_wh
+    union all
+    select sl.item_id, sl.qty - greatest(sl.delivered, sl.invoiced)
+      from public.store_orders o join public.shop_orders s on s.id = o.shop_order_id join public.sales_orders so on so.id = s.order_id join public.sales_order_lines sl on sl.order_id = so.id
+     where o.company_id = p_company and o.status = 'accepted' and so.status = 'open' and so.warehouse_id = p_wh) z
+   where z.item is not null and z.q > 0 group by z.item $$;
+-- free to sell in the channel's warehouse, less what left it without a Waad invoice, what the stores already sold, and the safety quantity; the channel's price (list, markup, VAT) as in its file (0329)
+create or replace function public.sl_offer(p_link uuid, p_item uuid, p_sold numeric default null, out qty numeric, out price numeric) language plpgsql security definer set search_path = public as $$
 declare ch public.sales_channels; l public.store_links; it public.items; reg boolean;
 begin
   select * into l from public.store_links where id = p_link; select * into ch from public.sales_channels where id = l.channel_id; select * into it from public.items where id = p_item and company_id = l.company_id;
   if it.id is null then return; end if;
   select nullif(btrim(coalesce(vat_no, '')), '') is not null into reg from public.companies where id = l.company_id;
-  if ch.warehouse_id is not null and it.type = 'stock' then qty := case when it.active is false then 0 else greatest(floor(coalesce(public.wh_free(it.id, ch.warehouse_id), 0) - l.safety_qty), 0) end; end if;
+  if ch.warehouse_id is not null and it.type = 'stock' then qty := case when it.active is false then 0 else greatest(floor(coalesce(public.wh_free(it.id, ch.warehouse_id), 0) - public.delivered_uninvoiced_wh(it.id, ch.warehouse_id)
+      - coalesce(p_sold, (select s.qty from public.sl_sold(l.company_id, ch.warehouse_id) s where s.item = it.id), 0) - l.safety_qty), 0) end; end if;
   price := coalesce((select coalesce(r.price, round(it.sale_price * (1 - r.discount_pct / 100), 2)) from public.price_list_rules r where ch.price_list_id is not null and r.list_id = ch.price_list_id and r.item_id = it.id and r.min_qty <= 1 order by r.min_qty desc limit 1),
                     case when ch.price_list_id is not null then (select round(it.sale_price * (1 - z.discount_pct / 100), 2) from public.price_lists z where z.id = ch.price_list_id) end, it.sale_price);
   price := round(price * (1 + ch.markup_pct / 100) * case when ch.price_incl_vat and reg then 1 + coalesce(it.vat_rate, 15) / 100.0 else 1 end, 2);
 end $$;
 create or replace function public.sl_push_rows(p_link uuid, p_limit int default 100) returns jsonb language plpgsql security definer set search_path = public as $$
-declare l public.store_links; r record; f record; out_ jsonb := '[]'; ds boolean; dp boolean; k int := 0;
+declare l public.store_links; r record; f record; out_ jsonb := '[]'; ds boolean; dp boolean; k int := 0; sold jsonb;
 begin
   select * into l from public.store_links where id = p_link;
   if l.id is null or not public.sl_live(p_link) or not (l.push_stock or l.push_price) then return '[]'; end if;
+  sold := coalesce((select jsonb_object_agg(s.item, s.qty) from public.sales_channels c, public.sl_sold(l.company_id, c.warehouse_id) s where c.id = l.channel_id), '{}');
   for r in select * from public.store_items s where s.link_id = p_link and s.item_id is not null and s.ext_product is not null and s.next_at <= now() and ((s.send_stock and l.push_stock) or (s.send_price and l.push_price))
             order by s.checked_at nulls first, s.id limit 1000 loop
-    select * into f from public.sl_offer(p_link, r.item_id);
+    select * into f from public.sl_offer(p_link, r.item_id, coalesce((sold->>r.item_id::text)::numeric, 0));
     update public.store_items set checked_at = now() where id = r.id;
     ds := r.send_stock and l.push_stock and f.qty is not null and f.qty is distinct from r.last_qty;
     dp := r.send_price and l.push_price and coalesce(f.price, 0) > 0 and f.price is distinct from r.last_price;
@@ -634,6 +658,14 @@ begin
   -- waiting for payment or not may have changed
   perform public.sl_place(o.id) from public.store_orders o where o.link_id = l.id and o.status in ('unpaid','ready');
 exception when check_violation then raise exception 'راجع كمية الأمان ونسبة الزيادة (من −50 إلى 300)';
+end $$;
+-- who invoices the orders already here: also for a disconnected store, whose accepted orders may still wait for their invoice
+create or replace function public.store_link_invoicer(p_link uuid, p_by text) returns void language plpgsql security definer set search_path = public as $$
+declare l public.store_links;
+begin
+  l := public.sl_link_for_admin(p_link);
+  if p_by is null or p_by not in ('platform','waad') then raise exception 'اختر من يصدر الفاتورة'; end if;
+  update public.store_links set invoice_by = p_by, auto_invoice = auto_invoice and p_by = 'waad' where id = l.id;
 end $$;
 create or replace function public.store_link_pause(p_link uuid, p_on boolean) returns void language plpgsql security definer set search_path = public as $$
 declare l public.store_links;
@@ -746,11 +778,11 @@ declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and (p.proname like 'sl\_%' or p.proname like 'store\_link%' or p.proname in ('store_order_accept','store_order_view','store_item_match','store_item_send','store_order_fix','store_order_close','store_sync_ask')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f); end loop;
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('store_link_start','store_link_confirm','store_link_set','store_link_pause','store_link_off','store_links_view','store_sync_ask','store_order_view','store_item_match','store_item_send','store_order_fix','store_order_close') loop
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('store_link_start','store_link_confirm','store_link_set','store_link_invoicer','store_link_pause','store_link_off','store_links_view','store_sync_ask','store_order_view','store_item_match','store_item_send','store_order_fix','store_order_close') loop
     execute format('grant execute on function %s to authenticated', f); end loop;
   if exists(select 1 from pg_roles where rolname = 'service_role') then
     for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('sl_state_take','sl_pending_put','sl_install_put','sl_install_claim','sl_keys','sl_refresh_begin','sl_refresh_done','sl_problem',
-        'sl_event','sl_event_get','sl_event_done','sl_due','sl_synced','sl_known','sl_order_put','sl_order_gone','sl_items_put','sl_push_rows','sl_push_done','sl_uninstalled') loop
+        'sl_event','sl_event_get','sl_event_done','sl_due','sl_synced','sl_progress','sl_known','sl_order_put','sl_order_gone','sl_items_put','sl_push_rows','sl_push_done','sl_uninstalled') loop
       execute format('grant execute on function %s to service_role', f); end loop;
   end if;
 end $$;

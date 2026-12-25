@@ -36,6 +36,7 @@ VIEWS['#/storelinks'] = async (page, arg, q) => {
   const by = id => v.links.find(l => l.id === id);
   $$('[data-s6]', box).forEach(b => b.onclick = async () => { const l = by(b.dataset.l), a = b.dataset.s6;
     if (a === 'set') return s61Set(l);
+    if (a === 'inv') return void modal(tr('من يصدر فاتورة العميل؟') + ' · ' + l.name, `<div class="fg">${s61Inv(l)}</div>`, { onOk: async (f, d) => { const x = $('[name=invoice_by]:checked', d); if (!x) throw new Error(tr('اختر من يصدر الفاتورة')); await db.rpc('store_link_invoicer', { p_link: l.id, p_by: x.value }); toast(tr('تم الحفظ')); route(); } });
     if (a === 'again') return s61Start(l.platform);
     try {
       if (a === 'off' && !await confirmBox(tr('فصل المتجر'), tr('تُحذف مفاتيح الربط فورا ولا يصل طلب جديد. الطلبات الموجودة تبقى. احذف تطبيق وعد من لوحة متجرك أيضا.'), tr('فصل'))) return;
@@ -48,7 +49,7 @@ VIEWS['#/storelinks'] = async (page, arg, q) => {
 function s61Card(l, admin) {
   const b = (a, t, c = '') => `<button type="button" class="btn sm ${c}" data-s6="${a}" data-l="${l.id}">${esc(tr(t))}</button>`, off = l.status === 'off';
   return `<div class="card" data-link="${l.id}" style="min-width:0"><div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><h2 style="margin:0;overflow-wrap:anywhere"><span data-nt>${esc(l.name)}</span> <span class="small muted">${esc(tr(STP.PLAT[l.platform]))}</span></h2>${s61Bdg(STP.LINK[l.status])}</div>
-    ${off ? `<p class="small muted">${esc(tr('فُصل'))} ${s61At(l.off_at)} · ${esc(tr('الطلبات السابقة باقية'))}</p>` : `
+    ${off ? `<p class="small muted">${esc(tr('فُصل'))} ${s61At(l.off_at)} · ${esc(tr('الطلبات السابقة باقية'))}</p>${+l.n.accepted || +l.n.ready ? `<p class="small"><span class="muted">${esc(tr('الفواتير'))}</span> ${esc(tr(l.invoice_by === 'waad' ? 'يصدرها وعد من أمر البيع' : l.invoice_by === 'platform' ? 'تصدرها منصة المتجر' : 'لم يُحدد'))}</p>${admin ? b('inv', 'من يصدر فاتورة العميل؟') : ''}` : ''}` : `
     ${l.err ? `<div class="${l.err === 'auth' || l.err === 'scope' ? 'err' : 'note'} small" role="alert">${esc(tr(STP.ERR[l.err] || STP.ERR.other))}</div>` : ''}
     ${!l.invoice_by ? `<div class="note small">${esc(tr('حدد من يصدر فواتير هذا المتجر: المنصة أو وعد. لا تصدر من وعد فاتورة لطلباته حتى تختار.'))}</div>` : ''}
     <div class="small" style="display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:8px 0">
@@ -73,12 +74,12 @@ async function s61Start(p) {
   $('#s6cp', d).onclick = () => navigator.clipboard.writeText(r.code).then(() => toast(tr('نُسخ'))).catch(() => toast(r.code));
   $('#s6ck', d).onclick = async () => { const n = await db.rpc('store_links_view', { p_company: S.cid }); if (n.links.some(l => l.platform === p && l.status === 'on')) { d.close(); toast(tr('رُبط المتجر')); route(); } else toast(tr('لم يصل الربط بعد: تأكد من لصق الرمز وحفظه في إعدادات التطبيق')); };
 }
+const s61Inv = l => [['platform', 'منصة المتجر', 'لا يصدر وعد فاتورة لطلبات هذا المتجر. سجّل مبيعاته وتكلفتها في القيود من تقرير المنصة. سند التسليم يخصم الكمية من المتاح للبيع، ورصيد المخزون في الدفاتر لا ينقص بلا فاتورة من وعد.'],
+  ['waad', 'وعد', 'أوقف إصدار الفواتير في المنصة أولا، وإلا صدرت للطلب الواحد فاتورتان وتكرر الإبلاغ عن البيع.']].map(([v, t, x]) => `<label class="row small wide" style="gap:6px;align-items:flex-start"><input type="radio" name="invoice_by" value="${v}" style="width:auto;margin-top:3px"${l.invoice_by === v ? ' checked' : ''}> <span><b>${esc(tr(t))}</b><br><span class="muted">${esc(tr(x))}</span></span></label>`).join('');
 async function s61Set(l) {
   const [whs, pls] = await Promise.all([db.get('warehouses', { company_id: 'eq.' + S.cid, active: 'eq.true', select: 'id,name', order: 'name' }).catch(() => []), db.get('price_lists', { company_id: 'eq.' + S.cid, select: 'id,name', order: 'name' }).catch(() => [])]);
-  const rad = (v, t, x) => `<label class="row small wide" style="gap:6px;align-items:flex-start"><input type="radio" name="invoice_by" value="${v}" style="width:auto;margin-top:3px"${l.invoice_by === v ? ' checked' : ''}> <span><b>${esc(tr(t))}</b><br><span class="muted">${esc(tr(x))}</span></span></label>`;
   const d = modal(tr('إعداد المتجر') + ' · ' + l.name, `<h3>${esc(tr('من يصدر فاتورة العميل؟'))}</h3><div class="fg">
-      ${rad('platform', 'منصة المتجر', 'لا يصدر وعد فاتورة لطلبات هذا المتجر. سجّل مبيعاته في القيود من تقرير المنصة، والمخزون يخرج بسند التسليم.')}
-      ${rad('waad', 'وعد', 'أوقف إصدار الفواتير في المنصة أولا، وإلا صدرت للطلب الواحد فاتورتان وتكرر الإبلاغ عن البيع.')}
+      ${s61Inv(l)}
       <div class="wide" id="s6ai">${s61Chk('auto_invoice', l.auto_invoice, 'رحّل الفاتورة عند قبول الطلب', 'بدونه تصدرها أنت من أمر البيع')}</div></div>
     <p class="small muted">${esc(tr('راجع محاسبك في اختيار من يصدر الفاتورة. تأكد من إعداد الفوترة في لوحة متجرك.'))}</p>
     <h3>${esc(tr('الطلبات'))}</h3><div class="fg">${s61Chk('only_paid', l.only_paid, 'لا تعرض الطلب للقبول حتى يُدفع', 'الدفع عند الاستلام يظهر مباشرة')}</div>

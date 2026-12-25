@@ -19,7 +19,7 @@ export type Deps = {
 };
 export class UserError extends Error { constructor(m: string, public status = 400) { super(m); } }
 class ApiErr extends Error { constructor(public kind: 'auth' | 'rate' | 'down' | 'scope' | 'other', public status = 0, public body: Any = null) { super(kind); } }
-type Keys = { link: string; platform: Platform; merchant: string; live: boolean; status: string; access: string; refresh: string | null; bearer: string | null; hook: string | null; expires: string | null; issued: string; ver: number; watermark: string; since: string; err: string | null };
+type Keys = { link: string; platform: Platform; merchant: string; live: boolean; status: string; access: string; refresh: string | null; bearer: string | null; hook: string | null; expires: string | null; issued: string; ver: number; watermark: string; since: string; err: string | null; resume: string | null; resume_mark: string | null };
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS' };
 const reply = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -58,9 +58,11 @@ export function stores(d: Deps) {
     const r = await tokenCall(k.platform, { grant_type: 'refresh_token', refresh_token: await unseal(k.refresh, key(), bind(k.platform, k.merchant)) });   // a lost answer keeps the lease: no second try at once
     if (r.status >= 500 || r.status === 429) throw new ApiErr('down', r.status);
     const j = await r.json().catch(() => ({})), t = tokens(k.platform, j);
-    if (!r.ok || !t.access || (k.platform === 'zid' && !t.bearer)) { await d.rpc('sl_problem', { p_link: k.link, p_err: 'auth' }); throw new ApiErr('auth', r.status); }
+    // the platform may send new keys by itself meanwhile (Salla, app.store.authorize): then those count, whatever became of this renewal
+    const newer = async () => { const x: Keys | null = await d.rpc('sl_keys', { p_link: k.link }); return x && x.ver !== k.ver ? x : null; };
+    if (!r.ok || !t.access || (k.platform === 'zid' && !t.bearer)) { const x = await newer(); if (x) return x; await d.rpc('sl_problem', { p_link: k.link, p_err: 'auth' }); throw new ApiErr('auth', r.status); }
     const s = await sealAll(k.platform, k.merchant, t);
-    for (let i = 0; ; i++) { try { if (!(await d.rpc('sl_refresh_done', { p_link: k.link, p_lease: lease, p_sealed: s }))) throw new ApiErr('auth'); break; } catch (e) { if (e instanceof ApiErr || i >= 4) throw e; await d.sleep(500 * (i + 1)); } }
+    for (let i = 0; ; i++) { try { if (!(await d.rpc('sl_refresh_done', { p_link: k.link, p_lease: lease, p_sealed: s }))) { const x = await newer(); if (x) return x; throw new ApiErr('auth'); } break; } catch (e) { if (e instanceof ApiErr || i >= 4) throw e; await d.sleep(500 * (i + 1)); } }
     return readKeys(k.link);
   }
   const aging = (k: Keys) => k.platform === 'salla' ? (!!k.expires && Date.parse(k.expires) < d.now() + 3 * DAY) : Date.parse(k.issued) < d.now() - 300 * DAY;   // Zid's refresh token lives a year
@@ -109,24 +111,42 @@ export function stores(d: Deps) {
   }
 
   /* ----- catch-up, products, quantities and prices ----- */
+  // Everything the store changed since the watermark. A run that its time or a refusal cuts keeps where it reached (sl_progress) and the next one
+  // goes on from there; the watermark moves only after a whole pass, to the moment that pass began, so what changed meanwhile is in the next one.
   async function pull(a: Api, until: number): Promise<number> {
-    const start = d.now(); let n = 0, whole = true;
+    const link = a.k.link, old = !a.k.resume_mark || Date.parse(a.k.resume_mark) < d.now() - DAY, mark = old ? new Date(d.now()).toISOString() : a.k.resume_mark!; let at = old ? null : a.k.resume, n = 0;
+    const reached = (r: string | null) => d.rpc('sl_progress', { p_link: link, p_resume: r, p_mark: mark });
     if (a.k.platform === 'zid') {
-      const from = encodeURIComponent(riyadhText(new Date(Math.max(Date.parse(a.k.watermark), Date.parse(a.k.since)) - 15 * 60e3))); let cur: string | null = '';
+      const from = encodeURIComponent(riyadhText(new Date(Math.max(Date.parse(a.k.watermark), Date.parse(a.k.since)) - 15 * 60e3))); let cur: string | null = at || '';
       while (cur !== null) {
-        if (d.now() > until) { whole = false; break; }
-        const j: Any = await a.call('GET', `/v1/managers/store/orders?payload_type=default&date_attribute=updated_at&date_from=${from}&per_page=50&cursor=${encodeURIComponent(cur)}`);
-        for (const o of j.orders || []) { if (!o.products) throw new ApiErr('other'); await d.rpc('sl_order_put', { p_link: a.k.link, p_n: zidOrder(o) }); n++; }
-        cur = j.next_cursor || null;
+        if (d.now() > until) return n;
+        let j: Any; try { j = await a.call('GET', `/v1/managers/store/orders?payload_type=default&date_attribute=updated_at&date_from=${from}&per_page=50&cursor=${encodeURIComponent(cur)}`); }
+        catch (e) { if (at && kind(e) === 'other') await reached(null); throw e; }   // the kept cursor is no longer accepted: the next run starts over
+        at = null;
+        for (const o of j.orders || []) { if (!o.products) throw new ApiErr('other'); await d.rpc('sl_order_put', { p_link: link, p_n: zidOrder(o) }); n++; }
+        cur = j.next_cursor || null; if (cur) await reached(cur);
       }
-    } else for (let page = 1; page <= 20; page++) {
-      const j = await a.call('GET', `/orders?sort_by=updated_at-desc&per_page=30&page=${page}`), list = (j.data || []).filter((o: Any) => { const t = iso(o.date, 'riyadh'); return !t || Date.parse(t) >= Date.parse(a.k.since) - 60e3; });
-      const known = list.length ? await d.rpc('sl_known', { p_link: a.k.link, p_ids: list.map((o: Any) => String(o.id)) }) : {};
-      const want = list.filter((o: Any) => { const k = known[String(o.id)]; return !k || k.raw !== String(o.status?.slug || '').toLowerCase() || k.total !== num(o.total).toFixed(2); });
-      for (const o of want) { if (d.now() > until) { whole = false; break; } await d.rpc('sl_order_put', { p_link: a.k.link, p_n: await readOrder(a, String(o.id)) }); n++; }
-      if (!whole || !want.length || page >= (j.pagination?.totalPages || 1)) break;
+    } else {
+      // newest change first, asked for in sequence (Salla answers a page that is jumped to with nothing). The pages an earlier run finished are only
+      // passed over: a change moves an order to the front, so what was unread can only be further on (one page back covers deleted orders).
+      const low = Date.parse(a.k.watermark) - 30 * 60e3, done = Math.max(Number(at) - 1 || 0, 0);   // Salla keeps a page for 15 minutes
+      for (let page = 1; ; page++) {
+        if (d.now() > until) return n;
+        const j = await a.call('GET', `/orders?sort_by=updated_at-desc&per_page=30&page=${page}`), all: Any[] = j.data || [], pages = j.pagination?.totalPages || 1;
+        if (!all.length && page < pages) throw new ApiErr('down');
+        if (all.length && page > done) {
+          const known = await d.rpc('sl_known', { p_link: link, p_ids: all.map(o => String(o.id)) });   // an order from before the link counts only when it is already here
+          const want = all.filter(o => { const k = known[String(o.id)], t = iso(o.date, 'riyadh'); if (!k) return !t || Date.parse(t) >= Date.parse(a.k.since) - 60e3; return k.raw !== String(o.status?.slug || '').toLowerCase() || k.total !== num(o.total).toFixed(2); });
+          for (const o of want) { if (d.now() > until) return n; await d.rpc('sl_order_put', { p_link: link, p_n: await readOrder(a, String(o.id)) }); n++; }
+          // the end is an order last changed before the watermark, never «nothing new on this page»: the webhooks may have brought the newest ones only
+          if (page < pages) { const z = all[all.length - 1]; let t = iso(z.updated_at, 'riyadh');
+            if (!t) try { t = iso((await a.call('GET', `/orders/${z.id}?format=light`))?.data?.updated_at, 'riyadh'); } catch (e) { if (!(e instanceof ApiErr) || e.status !== 404) throw e; }
+            if (t && Date.parse(t) < low) break; await reached(String(page + 1)); }
+        }
+        if (page >= pages) break;
+      }
     }
-    if (whole) await d.rpc('sl_synced', { p_link: a.k.link, p_mark: new Date(start).toISOString() });
+    await d.rpc('sl_synced', { p_link: link, p_mark: mark });
     return n;
   }
   async function products(a: Api, until: number): Promise<{ n: number; whole: boolean }> {
@@ -192,7 +212,7 @@ export function stores(d: Deps) {
     return reply({ ok: true });
   }
   async function hookSalla(req: Request) {
-    if (!ready('salla')) return reply({ error: 'off' }, 503);
+    if (!ready('salla')) return reply({ error: 'off' }, 404);
     const b = await body(req); if (!b) return reply({ error: 'size' }, 413);
     if (!(await signedBy(b, req.headers.get('x-salla-signature'), E('SALLA_WEBHOOK_SECRET')))) return reply({ error: 'signature' }, 401);
     const j = parse(b), m = String(j?.merchant ?? ''), ev = String(j?.event ?? ''), x = j?.data || {}; if (!/^\d{1,30}$/.test(m)) return reply({ ignored: true });
@@ -212,7 +232,7 @@ export function stores(d: Deps) {
     return took('salla', m, b, ev, ext);
   }
   async function hookZid(req: Request, link: string) {
-    if (!ready('zid')) return reply({ error: 'off' }, 503);
+    if (!ready('zid')) return reply({ error: 'off' }, 404);
     const b = await body(req); if (!b) return reply({ error: 'size' }, 413);
     const k: Keys | null = await d.rpc('sl_keys', { p_link: link });
     if (!k || k.platform !== 'zid' || !k.hook || !(await signedBy(b, req.headers.get('x-signature'), await unseal(k.hook, key(), bind('zid', k.merchant))))) return reply({ error: 'signature' }, 401);
@@ -220,7 +240,7 @@ export function stores(d: Deps) {
     return took('zid', k.merchant, b, ev, ext);
   }
   async function appZid(req: Request) {
-    if (!ready('zid')) return reply({ error: 'off' }, 503);
+    if (!ready('zid')) return reply({ error: 'off' }, 404);
     if (!sameText(req.headers.get('x-waad-app-secret'), E('ZID_APP_EVENT_SECRET'))) return reply({ error: 'secret' }, 401);
     const b = await body(req), j = b && parse(b), m = String(j?.store_id ?? '');
     if (j?.event_name === 'app.market.application.uninstall' && /^\d{1,30}$/.test(m)) await d.rpc('sl_uninstalled', { p_platform: 'zid', p_merchant: m });

@@ -4817,7 +4817,7 @@ with sync_playwright() as pw:
         mock61('/_put', {'p': 'salla', 'k': 'products', 'v': [{'id': 11, 'sku': 'SL-1', 'name': 'صنف أول', 'skus': []}, {'id': 12, 'sku': 'XX', 'name': 'صنف آخر', 'skus': []}]})
         lid61 = sql("select id from public.store_links where company_id = '%s' and platform = 'salla'" % c61); go(p61, '#/storelinks?t=items&l=' + lid61); p61.wait_for_selector('#s6it'); p61.click('#s6it'); wf61("document.querySelector('#s6i').innerText.includes('XX')")
         p61.locator('#s6i tr[data-row]').filter(has_text='SL-1').click(); p61.wait_for_selector('#dlg [name=ss]'); p61.check('#dlg [name=ss]'); p61.check('#dlg [name=sp]'); shot61('item_send'); modal_ok(p61)
-        go(p61, '#/storelinks'); p61.wait_for_selector('[data-s6=sync]'); p61.locator('[data-link]').filter(has_text='سلة').locator('[data-s6=sync]').click(); ok(until61(lambda: mock61('/_state')['stock'].get('11') == 17), 'stores (0361): 20 on hand less 3 kept: 17 sent to the store'); s61 = mock61('/_state'); ok(s61['price'] == {'11': 115} and '12' not in s61['stock'], 'stores (0361): the price with VAT, and nothing for an item not chosen')
+        go(p61, '#/storelinks'); p61.wait_for_selector('[data-s6=sync]'); p61.locator('[data-link]').filter(has_text='سلة').locator('[data-s6=sync]').click(); ok(until61(lambda: mock61('/_state')['stock'].get('11') == 13), 'stores (0361): 20 on hand, less 3 kept and 4 sold in the store and not yet handed over: 13 sent'); s61 = mock61('/_state'); ok(s61['price'] == {'11': 115} and '12' not in s61['stock'], 'stores (0361): the price with VAT, and nothing for an item not chosen')
         go(p61, '#/storelinks?t=items&s=send&l=' + lid61); p61.wait_for_selector('#s6i tr[data-row]'); shot61('items')
         # accepted with its invoice, then cancelled in the store; the job catches an order whose webhook never came
         mock61('/_put', {'p': 'salla', 'k': 'orders', 'v': {'1': so61(1, status={'slug': 'canceled'}), '3': so61(3)}}); sqlx("update public.store_link_state set next_sync_at = now() where company_id = '%s'" % c61)
@@ -4836,6 +4836,8 @@ with sync_playwright() as pw:
         # disconnect, then a late webhook
         go(p61, '#/home'); go(p61, '#/storelinks'); p61.wait_for_selector('[data-s6=off]'); p61.locator('[data-link]').filter(has_text='زد 6001').locator('[data-s6=off]').click(); p61.wait_for_selector('#dlg[open] #mok'); p61.click('#mok'); wf61("document.querySelectorAll('[data-s6=off]').length === 1")
         ok(mock61('/_state')['zid']['hooks'] == [] and zh61(hk61[0]['password']) == 401 and sql("select count(*) from public.store_link_secrets where company_id = '%s'" % c61) == '1', 'stores (0361): disconnected: webhooks and keys gone, a late message refused')
+        z61 = p61.locator('[data-link]').filter(has_text='زد 6001'); shot61('off_card'); z61.locator('[data-s6=inv]').click(); p61.check('#dlg [name=invoice_by][value=waad]'); modal_ok(p61); wf61("document.querySelectorAll('[data-s6=inv]').length === 1")
+        ok(sql("select status || invoice_by from public.store_links where company_id = '%s' and platform = 'zid'" % c61) == 'offwaad', 'stores (0361): who invoices the disconnected store\'s orders can still be said')
         ok(all(inmenu(p61, h) for h in ['#/storelinks', '#/channels']), 'stores (0361): the screen is in the menu')
         shot61('links_after'); p61.set_viewport_size({'width': 360, 'height': 780}); wide61 = []
         for h61 in ['#/storelinks', '#/storelinks?t=orders&s=all', '#/storelinks?t=items&s=all']:
