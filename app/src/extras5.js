@@ -144,13 +144,13 @@ VIEWS['#/chat'] = async (page, arg, q) => {
     $$('[data-dl]', box).forEach(a => a.onclick = async e => { e.preventDefault(); if (!await confirmBox(tr('حذف الرسالة'), tr('تظهر للآخرين «حُذفت هذه الرسالة»، ويبقى نصها محفوظا في سجل المنشأة.'), tr('حذف'))) return;
       try { await db.rpc('chat_post_delete', { p_post: +a.dataset.dl }); await conv(); } catch (x) { toast(x.message); } });
     const f = $('#chf', box);
-    if (f) { const ta = $('textarea', f); ta.value = keep; drawReply(); if (typeof chatAttachBtn === 'function') chatAttachBtn(f, att);
+    if (f) { let sending = false; const ta = $('textarea', f); ta.value = keep; drawReply(); if (typeof chatAttachBtn === 'function') chatAttachBtn(f, att);
       ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } };
       $('#chat', box).onclick = () => { const d = modal(tr('إشارة إلى زميل'), `<select name="u" aria-label="${esc(tr('الزميل'))}">${people.filter(p => p.user_id !== me).map(p => opt(p.user_id, p.name)).join('')}</select>`, { ok: 'إضافة', onOk: async x => { ments.add(x.u); ta.value = (ta.value ? ta.value.replace(/\s*$/, ' ') : '') + '@' + (pn[x.u] || '') + ' '; ta.focus(); } }); };
-      f.onsubmit = async e => { e.preventDefault(); let v = ta.value.trim(); if (!v && (att.files || []).length) v = '📎 ' + att.files.map(x => x.name).join('، ').slice(0, 300); if (!v) return;
+      f.onsubmit = async e => { e.preventDefault(); let v = ta.value.trim(); if (!v && (att.files || []).length) v = '📎 ' + att.files.map(x => x.name).join('، ').slice(0, 300); if (!v || sending) return; sending = true;   // a double tap sent it twice
         const mt = [...ments].filter(u => v.includes('@' + (pn[u] || '\u0000')));
         try { const [np] = await db.ins('chat_posts', Object.assign({ channel_id: c.id, company_id: S.cid, body: v }, replyTo ? { reply_to: replyTo } : {}, mt.length ? { mentions: mt } : {}));
-          if ((att.files || []).length && np && typeof chatFilesSend === 'function') { const fs = att.files; att.reset(); try { await chatFilesSend(np.id, fs); } catch (x2) { toast(x2.message); } CHAT_FILES.delete(np.id); } ta.value = ''; replyTo = null; ments = new Set(); await conv(); $('#chf textarea', box) && $('#chf textarea', box).focus(); } catch (x) { toast(x.message); } }; }
+          if ((att.files || []).length && np && typeof chatFilesSend === 'function') { const fs = att.files; att.reset(); try { await chatFilesSend(np.id, fs); } catch (x2) { toast(x2.message); } CHAT_FILES.delete(np.id); } ta.value = ''; replyTo = null; ments = new Set(); await conv(); $('#chf textarea', box) && $('#chf textarea', box).focus(); } catch (x) { toast(x.message); } finally { sending = false; } }; }
     if (last) db.rpc('chat_read', { p_channel: c.id, p_last: last }).then(() => list()).catch(() => {});
     if ($('#chgs', box)) $('#chgs', box).onclick = () => grpBox(c);
     if ($('#chlv', box)) $('#chlv', box).onclick = async () => { try { await db.rpc('chat_leave', { p_channel: c.id }); location.hash = '#/chat'; route(); } catch (x) { toast(x.message); } };

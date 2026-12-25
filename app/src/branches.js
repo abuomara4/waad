@@ -84,10 +84,12 @@ async function groupCard(el) {
   }
   el.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">${esc(tr('مجموعة المنشآت'))}: <span data-nt>${esc(g.name)}</span></h2>
       <div class="row" style="gap:6px"><button type="button" class="btn sm" id="grn">${esc(tr('تغيير الاسم'))}</button><button type="button" class="btn sm pri" id="gnc">${esc(tr('+ منشأة في المجموعة'))}</button></div></div>
-    <p class="muted small">${esc(tr('كل منشأة كيان مستقل ببياناتها واشتراكها، وتنتقل بينها من قائمة المنشآت أعلى الشاشة.'))}</p>
+    <p class="muted small">${esc(tr(g.max ? 'كل منشأة كيان مستقل ببياناتها، وتنتقل بينها من قائمة المنشآت أعلى الشاشة.' : 'كل منشأة كيان مستقل ببياناتها واشتراكها، وتنتقل بينها من قائمة المنشآت أعلى الشاشة.'))}</p>
+    ${g.max ? `<p id="gcov" class="small">${esc(tr('اشتراك المجموعة يشمل'))} <b class="num">${n0(g.covered)}</b> ${esc(tr('من أصل'))} <b class="num">${g.max}</b> ${esc(tr('منشآت متفق عليها'))}. ${esc(tr('مساحة الملفات وحد الموظفين مشتركة بينها.'))}</p>
+      <p id="gbill" class="small muted">${S.plan && S.plan.included ? `${esc(tr('موظفو المنشآت المشمولة'))} <b class="num">${S.plan.employees}</b> · ${esc(tr('المشمول في الباقة'))} <b class="num">${S.plan.included}</b>${n0(S.plan.extra) ? ` · ${esc(tr('كل موظف إضافي'))} ${money(S.plan.extra)} ${esc(tr('شهريا'))}` : ''}<br>` : ''}${esc(tr('المنشآت المشمولة تتبع اشتراك المنشأة الرئيسية في تجديده وانتهائه، ولفصل واحدة منها تواصل مع وعد.'))}</p>` : ''}
     ${tbl([{ t: 'المنشأة', h: c => `<b data-nt>${esc(c.name)}</b>${c.id === S.cid ? ` <span class="badge info">${esc(tr('الحالية'))}</span>` : ''}<div class="small muted num">${esc(c.vat_no || '')}</div>` },
-      { t: 'الاشتراك', h: c => `<span class="badge ${st(c)[1]}">${esc(tr(st(c)[0]))}</span>` },
-      { t: '', h: c => c.id === S.cid ? '' : `${c.member ? `<button type="button" class="btn sm" data-gop="${c.id}">${esc(tr('فتح'))}</button> ` : ''}<button type="button" class="btn sm" data-grm="${c.id}">${esc(tr('إخراج من المجموعة'))}</button>` }], g.companies, {})}
+      { t: 'الاشتراك', h: c => `<span class="badge ${st(c)[1]}">${esc(tr(st(c)[0]))}</span>${c.covered ? ` <span class="small muted">${esc(tr('ضمن اشتراك المجموعة'))}</span>` : ''}` },
+      { t: '', h: c => c.id === S.cid ? '' : `${c.member ? `<button type="button" class="btn sm" data-gop="${c.id}">${esc(tr('فتح'))}</button> ` : ''}${c.covered || (c.lead && g.covered > 1) ? '' : `<button type="button" class="btn sm" data-grm="${c.id}">${esc(tr('إخراج من المجموعة'))}</button>`}` }], g.companies, {})}
     <p class="muted small">${esc(tr('القوائم الموحدة للمجموعة واستبعاد المعاملات بين شركاتها:'))} <a href="#/dash/group">${esc(tr('تقارير المجموعة'))}</a></p>`;
   if (typeof grpReadersCard === 'function') grpReadersCard(el, g);   // 0320: the group accountant (read only)
   $('#grn', el).onclick = () => modal(tr('اسم المجموعة'), `<div class="fg">${field('الاسم', inp('name', g.name, 'required maxlength="120"'))}</div>`, {
@@ -99,7 +101,7 @@ async function groupCard(el) {
   $('#gnc', el).onclick = () => modal(tr('منشأة جديدة في المجموعة'), `<div class="fg">${field('اسم المنشأة', inp('name', '', 'required maxlength="120"'))}
       ${field('الرقم الضريبي', inp('vat', '', 'dir="ltr" inputmode="numeric" maxlength="15"'))}${field('السجل التجاري', inp('cr', '', 'dir="ltr" inputmode="numeric" maxlength="10"'))}
       <label class="row small wide" style="gap:6px;align-items:flex-start"><input type="checkbox" name="xfer" style="width:auto;margin-top:4px"> <span>${esc(tr(/*KSA_ON*/'أوافق على حفظ بيانات منشأتي وموظفيها وعملائها لدى مزوّد سحابي داخل المملكة العربية السعودية، وأتحمّل إبلاغهم بذلك، كما في'||/*KSA_OFF*/'أوافق على حفظ بيانات منشأتي وموظفيها وعملائها لدى مزوّد سحابي خارج المملكة (اليابان)، وأتحمّل إبلاغهم بذلك، كما في'/*KSA_END*/))} <a href="#/privacy">${esc(tr('سياسة الخصوصية'))}</a>.</span></label></div>
-    <p class="muted small">${esc(tr('تبدأ المنشأة الجديدة فارغة باشتراكها الخاص، مثل أي منشأة جديدة في وعد.'))}</p>`, {
+    <p class="muted small">${esc(tr(g.room ? 'تبدأ المنشأة الجديدة فارغة وتعمل فورا ضمن اشتراك المجموعة.' : g.max ? 'اكتمل عدد المنشآت المتفق عليه في اشتراك المجموعة: تنتظر المنشأة الجديدة موافقة فريق وعد.' : 'تبدأ المنشأة الجديدة فارغة باشتراكها الخاص، مثل أي منشأة جديدة في وعد.'))}</p>`, {
     ok: 'إنشاء', onOk: async f => {
       if ((f.name || '').trim().length < 3) throw new Error('اسم المنشأة 3 أحرف على الأقل');
       if (f.vat && !/^3\d{13}3$/.test(f.vat)) throw new Error('الرقم الضريبي 15 رقما يبدأ وينتهي بـ 3');

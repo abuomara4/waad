@@ -136,5 +136,12 @@ async function instAdminCard(box, id) {
           { t: 'المبلغ', r: 1, h: x => money0(x.amount) }, { t: 'الحالة', h: raInstBadge }], rows, { search: false })
         : `<p class="muted small" style="margin:0">${esc(tr('لا يوجد شيء'))}</p>`}`;
     g.appendChild(el);
+    // 0351: companies that grew above the headcount their price was set for
+    const ov = await db.rpc('platform_headcount_over').catch(() => []); if (!ov.length || !g.isConnected) return;
+    const o = document.createElement('div'); o.className = 'card'; o.id = 'pover';
+    o.innerHTML = `<h2>${esc(tr('موظفون أكثر من المدفوع'))} <span class="badge wait num">${ov.length}</span></h2><p class="muted small" style="margin-top:0">${esc(tr('زاد عدد موظفيها بعد آخر تسعير. افتح المنشأة ثم «تغيير الباقة» لتحديث السعر.'))}</p>`
+      + tbl([{ t: 'المنشأة', h: x => `<a href="#/company/${esc(x.company_id)}">${esc(x.name)}</a>` }, { t: 'المسعّر', r: 1, h: x => `<span class="num">${x.billed}</span>` }, { t: 'الآن', r: 1, h: x => `<b class="num">${x.now}</b>` },
+        { t: 'الفرق شهريا', r: 1, h: x => money0(x.month) }], ov, { search: false });
+    g.appendChild(o);
   };
 }

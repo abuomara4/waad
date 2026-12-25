@@ -64,7 +64,7 @@ def new_config(old, a, today):
         if not c['terms_version_ksa']:   # a new version of the privacy policy and terms: everyone accepts again
             y, m = today.year, today.month
             cur = '%04d-%02d' % (y, m)
-            c['terms_version_ksa'] = cur if cur > '2027-01' else '2027-02'
+            c['terms_version_ksa'] = cur if cur > '2027-02' else '2027-03'
             c['terms_date_ksa'] = today.isoformat()
     return c
 

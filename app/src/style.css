@@ -783,3 +783,6 @@ table[data-srt] thead th[aria-sort=ascending]::after{content:" \25B2";font-size:
 .stars{color:color-mix(in srgb,#C9B27B 45%,var(--ink))}
 .ctabs:has(.ctmore){position:relative}@media(max-width:860px){.ctmore{position:static}.ctmore>div{inset-inline:0;max-width:none}}
 .ctmore:not([open])>div{display:none}
+
+/* 0352: on a phone the first column carries what the hidden columns say */
+.mob{display:none}@media(max-width:700px){.mob{display:block;margin-top:3px}.mobn{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}

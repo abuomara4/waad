@@ -10,7 +10,7 @@ VIEWS['#/requests'] = async page => {
   S.canPR = cpr === true;
   const lt = await LEAVE_TYPES(); const ltn = {}; lt.forEach(l => ltn[l.code] = l.name_ar);
   page.innerHTML = `<div class="head"><div><h1>طلباتي</h1><div class="muted">رصيد الإجازة السنوية المتراكم: <b class="num">${bal.left}</b> يوما · الاستحقاق ${bal.ent} يوما في السنة (م109)</div></div><button class="btn pri" id="nr">طلب جديد</button></div>
-    ${tbl([{ t: 'النوع', h: r => esc(KIND[r.kind] + (r.sub ? ' · ' + leaveLbl(r, ltn) : '')) }, { t: 'من', h: r => fdate(r.from_date) }, { t: 'إلى', h: r => fdate(r.to_date) },
+    ${tbl([{ t: 'النوع', h: r => esc(KIND[r.kind] + (r.sub ? ' · ' + leaveLbl(r, ltn) : '')) + `<div class="mob">${badge(r.status)}</div>` }, { t: 'من', h: r => fdate(r.from_date) }, { t: 'إلى', h: r => fdate(r.to_date) },
       { t: 'أيام/مبلغ', r: 1, h: r => r.amount != null ? money(r.amount) : (r.days || (r.payload && r.payload.hours ? r.payload.hours + ' س' : '—')) },
       { t: 'الحالة', h: r => badge(r.status) + (r.status === 'pending' ? ` <span class="muted small">${esc(tr('عند'))} ${esc(tr(STEP[r.route[r.step]] || ''))} · ${esc(waitTxt(r.step_at))}</span>` : '') },
       { t: '', h: r => r.status === 'pending' && r.kind !== 'move' && !(r.kind === 'resign' && (Date.now() - new Date(r.created_at)) > 7 * 864e5) ? `<button class="btn sm" data-cancel="${r.id}">${r.kind === 'resign' ? 'العدول عن الاستقالة' : 'إلغاء'}</button>` : '' }], rs, { empty: 'لا توجد طلبات بعد', onRow: true })}`;
@@ -284,7 +284,7 @@ VIEWS['#/approvals'] = async (page, arg, q) => {
   const mine = await pendingForMe(); NAVC.approvals = mine.length; drawNav();
   const lt = await LEAVE_TYPES(); const ltn = {}; lt.forEach(l => ltn[l.code] = l.name_ar);
   page.innerHTML = `<div class="head"><div><h1>الاعتمادات</h1><div class="muted">الطلبات التي تنتظر قرارك</div></div><div class="row" style="gap:6px">${mine.length > 1 ? `<span id="bulkw" class="row" style="gap:6px"><label class="row small" style="gap:4px"><input type="checkbox" id="bkall" style="width:auto"> ${esc(tr('تحديد الكل'))}</label><button class="btn pri" id="bulk" disabled>${esc(tr('اعتماد المحدد'))} (<span id="bkn" class="num">0</span>)</button></span>` : ''}<button class="btn" id="adlg">${esc(tr('تفويض الاعتمادات'))}</button></div></div>${boss ? apprTabs('mine') : ''}
-   ${tbl([...(mine.length > 1 ? [{ t: '', h: r => `<input type="checkbox" data-bk="${r.id}" style="width:auto" data-stop aria-label="${esc(tr('تحديد'))}">` }] : []), { t: 'الموظف', h: r => esc(r._emp ? r._emp.full_name : '') }, { t: 'النوع', h: r => esc(KIND[r.kind] + (r.sub ? ' · ' + leaveLbl(r, ltn) : '')) },
+   ${tbl([...(mine.length > 1 ? [{ t: '', h: r => `<input type="checkbox" data-bk="${r.id}" style="width:auto" data-stop aria-label="${esc(tr('تحديد'))}">` }] : []), { t: 'الموظف', h: r => `<div class="mobn">${esc(r._emp ? r._emp.full_name : '')}</div><div class="mob small muted">${esc(KIND[r.kind] + (r.sub ? ' · ' + leaveLbl(r, ltn) : ''))}<br>${r.amount != null ? money(r.amount) : r.from_date ? fdate(r.from_date) + ' ← ' + fdate(r.to_date) : ''}</div>` }, { t: 'النوع', h: r => esc(KIND[r.kind] + (r.sub ? ' · ' + leaveLbl(r, ltn) : '')) },
      { t: 'الفترة/المبلغ', h: r => r.amount != null ? `<span class="num">${money(r.amount)}</span>` : r.from_date ? fdate(r.from_date) + ' → ' + fdate(r.to_date) : '—' },
      { t: 'مرحلتك', h: r => esc(STEP[r.route[r.step]]) + (r._deleg ? ` <span class="badge info">${esc(tr('بالتفويض'))}</span>` : '') }, { t: 'تاريخ الطلب', h: r => fdate(r.created_at) }, { t: 'مدة الانتظار', h: r => `<span class="${slaLate(r) ? 'bad' : 'muted'} small" title="${esc(waitAt(r.step_at))}">${esc(waitTxt(r.step_at))}<br><span class="num">${esc(waitAt(r.step_at))}</span>${slaLate(r) ? ' · ' + esc(tr('متأخر')) : ''}</span>` }], mine, { empty: 'لا شيء بانتظارك', onRow: true })}`;
   bindRows(page, mine, r => requestDetail(r, { decide: true }));
@@ -514,6 +514,7 @@ async function employeeForm(e, { linkMe } = {}) {
     wide: true, onOk: async f => {
       if (!f.emp_no) throw new Error('أدخل الرقم الوظيفي'); if (f.full_name.length < 3) throw new Error('أدخل الاسم الكامل');
       if (f.national_id && !/^[12]\d{9}$/.test(f.national_id)) throw new Error('رقم الهوية/الإقامة 10 أرقام يبدأ بـ 1 أو 2');
+      if (/^2/.test(f.national_id || '') && f.nationality === 'SA') throw new Error(tr('الرقم يبدأ بـ 2 فهو رقم إقامة، والجنسية «سعودي». صحّح الرقم أو اختر الجنسية: عليها تُحسب التأمينات والتوطين'));
       if (f.iban && !/^SA\d{22}$/.test(f.iban.replace(/\s/g, '').toUpperCase())) throw new Error('الآيبان يبدأ بـ SA ويليه 22 رقما');
       if (!(+f.basic >= 0) || f.basic === '') throw new Error('أدخل الراتب الأساسي');
       if (f.probation_end && (new Date(f.probation_end) - new Date(f.hire_date)) / 864e5 > 179) throw new Error('فترة التجربة لا تزيد على 180 يوما، م53');
@@ -728,8 +729,8 @@ async function payrollRun(page, id) {
   if ($('#rt', page)) $('#rt', page).onclick = () => modal(tr('إرجاع المسير للتعديل'), field('سبب الإرجاع', '<textarea name="n" rows="3"></textarea>') + `<p class="muted small">${esc(tr('تُلغى الاعتمادات السابقة ويعود المسير لمدير الموارد البشرية.'))}</p>`,
     { ok: 'إرجاع', onOk: async f => { await db.rpc('payroll_return', { p_run: id, p_note: f.n || '' }); toast(tr('أُعيد المسير')); route(); } });
   $('#prn', page).onclick = () => payrollPrint(run, lines, em);
-  if ($('#ap', page)) $('#ap', page).onclick = async () => { if (!await confirmBox('اعتماد المسير', 'بعد الاعتماد يُرحّل قيد الاستحقاق ولا يمكن تعديل المسير.', 'اعتماد')) return; try { await db.rpc('payroll_approve', { p_run: id }); toast('اعتُمد المسير'); route(); } catch (e) { toast(e.message); } };
-  if ($('#pd', page)) $('#pd', page).onclick = () => modal('تسجيل صرف الرواتب', field('من حساب', `<select name="acc">${opt('1120', 'البنك')}${opt('1110', 'الصندوق')}</select>`), { ok: 'تسجيل', onOk: async f => { await db.rpc('payroll_mark_paid', { p_run: id, p_account: f.acc }); toast('سُجل الصرف'); route(); } });
+  if ($('#ap', page)) $('#ap', page).onclick = async () => { if (!await confirmBox('اعتماد المسير', 'بعد الاعتماد يُرحّل قيد الاستحقاق ولا يمكن تعديل المسير.', 'اعتماد')) return; try { await db.rpc('payroll_approve', { p_run: id }); toast('اعتُمد المسير'); if (S.sub && S.sub.status === 'trial' && !S.sub.payroll_proven_on) { await loadContext(); shell(); } route(); } catch (e) { toast(e.message); } };
+  if ($('#pd', page)) $('#pd', page).onclick = () => modal('تسجيل صرف الرواتب', field('من حساب', `<select name="acc">${opt('1120', 'البنك')}${opt('1110', 'الصندوق')}</select>`) + (new Date(Date.UTC(run.year, run.month, 0)).toISOString().slice(0, 10) > today() ? `<p class="small muted">${esc(tr('مصروف الرواتب يُقيّد بتاريخ آخر الشهر. إذا سجلت الصرف اليوم فالقوائم المالية قبل ذلك اليوم تعرض ما دُفع ولا تعرض المصروف بعد.'))}</p>` : ''), { ok: 'تسجيل', onOk: async f => { await db.rpc('payroll_mark_paid', { p_run: id, p_account: f.acc }); toast('سُجل الصرف'); route(); } });
   if ($('#wps', page)) $('#wps', page).onclick = () => wpsFile(run, lines, em);
   if (typeof soloPayBtn === 'function') soloPayBtn(page, run);   // 0293: the sole owner approves in one step
   if ($('#bkf', page)) $('#bkf', page).onclick = () => bankFile(run, lines, em);
@@ -1194,18 +1195,18 @@ VIEWS['#/settings'] = async page => {
     el.innerHTML = `<h2>${esc(tr('مساحة الملفات'))}</h2>
       <p class="small muted" style="margin-top:0">${esc(tr('مرفقات منشأتك: العقود والإقامات والفواتير والسير الذاتية وغيرها.'))}${x.plan_gb ? ' ' + esc(tr('باقتك فيها')) + ' <b class="num">' + x.plan_gb + '</b> ' + esc(tr('جيجابايت')) + (n0(x.extra_gb) ? ' + <b class="num">' + x.extra_gb + '</b> ' + esc(tr('إضافية')) : '') + '.' : ''}</p>
       <div style="height:10px;background:var(--line);border-radius:6px;overflow:hidden"><div style="height:100%;width:${lim ? pc : 0}%;background:${pc >= 90 ? 'var(--bad)' : pc >= 70 ? '#d4a017' : 'var(--ok)'}"></div></div>
-      <p class="small" style="margin:6px 0 10px">${esc(tr('المستهلك'))} ${sz(usedMb)}${lim ? ` ${esc(tr('من أصل'))} ${sz(lim)} <span class="muted num">(${pc}%)</span>` : ''}</p>
+      <p class="small" style="margin:6px 0 10px">${esc(tr('المستهلك'))} ${sz(usedMb)}${lim ? ` ${esc(tr('من أصل'))} ${sz(lim)} <span class="muted num">(${pc}%)</span>` : ''}${n0(x.companies) > 1 ? `<br><span class="muted">${esc(tr('مساحة واحدة مشتركة بين منشآت المجموعة'))} (<span class="num">${x.companies}</span>)، ${esc(tr('منها لهذه المنشأة'))}</span> ${sz(n0(x.own_bytes) / 1048576)}` : ''}</p>
       ${IN_APP ? '' : `<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/__WAAD_PHONE__?text=${msg}">${esc(tr('اطلب مساحة إضافية'))}</a> <span class="small muted">${esc(tr('كل 50 جيجابايت بـ 49 ريالا شهريا شامل الضريبة'))}</span>`}`; }).catch(() => { const el = $('#mystore', page); if (el) el.remove(); });
   if ($('#myref', page) && typeof referenceCard === 'function') referenceCard($('#myref', page));
   if ($('#myexp', page) && typeof exportRequestsCard === 'function') exportRequestsCard($('#myexp', page)).then(() => { if (location.hash.includes('exp=1') && !$('#myexp', page).hidden) $('#myexp', page).scrollIntoView({ block: 'start' }); });
   if ($('#cardpay', page)) { $('#cardpay', page).onclick = () => cardPayOpen();   // 0230
     // 0340: a company with a paper contract in force renews by a new contract: no card button
-    if (!DEMO) db.rpc('card_plans', { p_company: S.cid }).then(x => { const b = $('#cardpay', page); if (b && x && x.contract) b.hidden = true; }).catch(() => {}); }
+    if (!DEMO) db.rpc('card_plans', { p_company: S.cid }).then(x => { const b = $('#cardpay', page); if (b && x && (x.contract || !x.on)) b.hidden = true; }).catch(() => {}); }
   if ($('#subask', page)) $('#subask', page).onclick = () => salesAsk(tr('طلب تغيير الباقة أو فتح قسم'));   // 0302: the subscription card's «message us» = a sales request inside the system (never the marketing site)
   if ($('#winvs', page)) db.rpc('my_waad_invoices', { p_company: S.cid }).catch(() => []).then(inv => { const el = $('#winvs', page); if (!el) return; if (!inv.length) { el.remove(); return; }
     el.innerHTML = `<h2>${esc(tr('فواتير اشتراك وعد'))}</h2>` + tbl([{ t: 'رقم الفاتورة', h: x => `<span class="num">${esc(x.inv_no || '')}</span>` }, { t: 'التاريخ', h: x => `<span class="num">${esc(x.paid_on)}</span>` },
-      { t: 'الباقة', h: x => esc(x.plan || '—') }, { t: 'المبلغ', r: 1, h: x => money(x.amount) }, { t: '', h: x => `<button class="btn sm" data-winv="${x.id}">${esc(tr('طباعة'))}</button>` }], inv);
-    $$('[data-winv]', el).forEach(b => b.onclick = () => waadInvoicePrint(b.dataset.winv).catch(e => toast(e.message))); });
+      { t: 'الباقة', h: x => esc(x.plan || '—') }, { t: 'المبلغ', r: 1, h: x => money(x.amount) }, { t: '', h: x => `<button class="btn sm" data-winv="${x.id}"${+x.amount < 0 ? ' data-cr="1"' : ''}>${esc(tr('طباعة'))}</button>` }], inv);
+    $$('[data-winv]', el).forEach(b => b.onclick = () => waadInvoicePrint(b.dataset.winv, b.dataset.cr).catch(e => toast(e.message))); });
   if ($('#ccb', page)) $('#ccb', page).onclick = () => companyCodeBox(false);
   ['exx', 'exj'].forEach(k => { const b = $('#' + k, page); if (b) b.onclick = async () => { try { await busy(b, () => exportCompany(k === 'exj')); } catch (er) { showErr($('#exerr', page), er); } }; });
   if ($('#cibn', page)) $('#cibn', page).oninput = e => { $('#cibk', page).textContent = ibanBank(e.target.value); };

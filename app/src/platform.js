@@ -2,9 +2,11 @@
 /* The admin site (site/admin/, Waad's own team only): companies and subscriptions, system numbers, website visitors,
    website texts, and announcements to every company. Metadata only: no company records are ever read here. */
 const SUB_ST = { pending: ['بانتظار القبول', 'info'], trial: ['تجربة', 'wait'], active: ['مفعّلة', 'ok'], suspended: ['موقوفة', 'bad'] };
-const subState = c => c.status === 'trial' && c.trial_ends && c.trial_ends < today() ? ['انتهت التجربة', 'bad']
+// 0351: the admin lists carry the real phase (grace keeps every department open, then read-only); the customer's own row has no phase
+const subState = c => c.phase === 'grace' ? ['في فترة السماح', 'wait'] : c.phase === 'readonly' ? ['للقراءة فقط', 'bad'] : c.phase === 'live' ? SUB_ST[c.status] || [c.status, '']
+  : c.status === 'trial' && c.trial_ends && c.trial_ends < today() ? ['انتهت التجربة', 'bad']
   : c.status === 'active' && c.sub_ends && c.sub_ends < today() ? ['انتهى الاشتراك', 'bad'] : SUB_ST[c.status] || [c.status, ''];
-const subEnd = c => c.status === 'trial' ? c.trial_ends : c.status === 'active' ? c.sub_ends : null;
+const subEnd = c => c.status === 'trial' ? c.live_until || c.trial_ends : c.status === 'active' ? c.renew_on || c.sub_ends : null;   // a yearly contract paid monthly ends with its contract
 const daysLeft = d => d ? Math.round((new Date(d + 'T12:00:00Z') - new Date(today() + 'T12:00:00Z')) / 864e5) : null;
 const PTABS = [['home', 'الرئيسية'], ['companies', 'المنشآت'], ['activity', 'نشاط المنشآت'], ['references', 'المنشآت المرجعية'], ['support', 'طلبات الدعم'], ['lawfirms', 'مكاتب المحاماة'], ['billing', 'الإيرادات والباقات'], ['system', 'أرقام النظام'], ['errors', 'أخطاء النظام'], ['site', 'زوار الموقع'], ['content', 'محتوى الموقع'], ['news', 'الإعلانات'], ['status', 'الحوادث والصيانة'], ['team', 'فريق وعد']];
 const PV = {};   // tab id -> async (page, arg) => void   (#/company/<id> opens one company)
@@ -194,11 +196,11 @@ const modChecks = (sel, prefix = 'm') => `<div class="row" style="gap:14px;flex-
   `<label class="row" style="gap:6px"><input type="checkbox" name="${prefix}_${k}" ${(sel || []).includes(k) ? 'checked' : ''} style="width:auto"> ${esc(tr(t))}</label>`).join('')}</div>`;
 const pickMods = (f, prefix = 'm') => Object.keys(MODULES).filter(k => f.elements[prefix + '_' + k] && f.elements[prefix + '_' + k].checked);
 function subForm(c) {
-  modal(tr('اشتراك') + ': ' + c.name, `<div class="fg">${field('اسم الباقة', inp('plan', c.plan, 'maxlength="40" list="plans"') + '<datalist id="plans"><option value="أساس"><option value="نمو"><option value="ريادة"><option value="مؤسسات"><option value="trial"></datalist>')}
+  modal(tr('اشتراك') + ': ' + c.name, `<div class="fg">${field('الباقة', `<input value="${esc(c.plan === 'trial' ? tr('تجربة') : c.plan)}" disabled><div class="small muted">${esc(tr('لتغيير الباقة وسعرها استخدم زر «تغيير الباقة» في صفحة المنشأة.'))}</div>`)}
       ${field('الحالة', `<select name="status">${Object.entries(SUB_ST).map(([k, [t]]) => opt(k, tr(t), c.status)).join('')}</select>`)}
       ${field('الأقسام المفتوحة', modChecks(c.modules), 'wide')}
       ${field('المدة بالأيام من اليوم', '<input name="days" type="number" min="1" max="3660" placeholder="30">')}
-      ${field('أو تاريخ النهاية (فارغ = بدون نهاية)', `<input type="date" name="ends" value="${esc(subEnd(c) || '')}">`)}
+      ${field('أو تاريخ النهاية (فارغ = بدون نهاية)', `<input type="date" name="ends" value="${esc((c.status === 'trial' ? c.trial_ends : c.status === 'active' ? c.sub_ends : '') || '')}">`)}
       ${field('الحد الأعلى للمستخدمين (فارغ = بدون حد)', inp('max_users', c.max_users, 'type="number" min="1"'))}
       ${field('الحد الأعلى للموظفين (فارغ = بدون حد)', inp('max_employees', c.max_employees, 'type="number" min="1"'))}
       ${field('ملاحظة داخلية', inp('note', c.note), 'wide')}</div>
@@ -209,7 +211,7 @@ function subForm(c) {
       const mods = pickMods($('#mform', d) || d.querySelector('form'));
       if (!mods.length) throw new Error('اختر قسما واحدا على الأقل');
       const ends = f.days ? dayAgo(-(+f.days)) : f.ends || null;
-      await db.rpc('platform_set_subscription', { p_company: c.company_id, p_plan: f.plan, p_modules: mods, p_status: f.status,
+      await db.rpc('platform_set_subscription', { p_company: c.company_id, p_plan: c.plan, p_modules: mods, p_status: f.status,
         p_trial_ends: f.status === 'trial' ? ends : null, p_max_users: f.max_users ? +f.max_users : null, p_note: f.note || null, p_sub_ends: f.status === 'active' ? ends : null, p_max_employees: f.max_employees ? +f.max_employees : null });
       toast(tr('تم الحفظ')); platformView();
     } });
@@ -408,7 +410,7 @@ async function pStorage(box) {
   const mb = b => (n0(b) / 1048576).toFixed(1), pct = (a, l) => l ? Math.round(n0(a) / 1048576 / n0(l) * 100) : 0;
   const dbp = pct(s.db_bytes, s.limit_mb), stp = pct(s.stored_bytes, s.storage_limit_mb), tone = x => x >= 80 ? 'bad' : x >= 60 ? 'wait' : 'ok';
   const bar = x => `<div style="height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0 2px"><div style="height:100%;width:${Math.min(x, 100)}%;background:${x >= 80 ? 'var(--bad)' : x >= 60 ? '#d4a017' : 'var(--ok)'}"></div></div>`;
-  const use = c => c.quota ? Math.round(n0(c.bytes) / 1048576 / c.quota * 100) : null;
+  const use = c => c.quota ? Math.round(n0(c.pool_bytes || c.bytes) / 1048576 / c.quota * 100) : null;   // 0350: a group's companies share one space
   box.innerHTML = `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('المساحة: قاعدة البيانات ومخزن الملفات'))}</h2>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));margin-bottom:10px">
       <div><div class="small muted">${esc(tr('قاعدة البيانات'))} <span class="badge ${tone(dbp)} num">${dbp}%</span></div>${bar(dbp)}<div class="small"><span class="num">${mb(s.db_bytes)}</span> ${esc(tr('من'))} <span class="num">${s.limit_mb}</span> ${esc(tr('ميجابايت'))}</div></div>
@@ -418,9 +420,9 @@ async function pStorage(box) {
     ${tbl([{ t: 'المنشأة', h: c => esc(c.name) }, { t: 'عدد الملفات', r: 1, h: c => `<span class="num">${c.n}</span>` }, { t: 'الحجم (ميجابايت)', r: 1, h: c => `<b class="num">${mb(c.bytes)}</b>` },
       { t: 'في المخزن', r: 1, h: c => `<span class="num">${mb(c.stored)}</span>${c.waiting ? ` <span class="small muted">(${esc(tr('بانتظار'))} <span class="num">${c.waiting}</span>)</span>` : ''}` },
       { t: 'من مساحة المخزن', r: 1, h: c => `<span class="num">${s.storage_limit_mb ? (n0(c.bytes) / 1048576 / s.storage_limit_mb * 100).toFixed(1) : 0}%</span>` },
-      { t: 'الباقة + الإضافية', r: 1, h: c => c.plan_gb || n0(c.extra_gb) ? `<span class="num">${c.plan_gb || 0}</span>${n0(c.extra_gb) ? ` + <b class="num">${c.extra_gb}</b>` : ''} ${esc(tr('جيجابايت'))}` : '—' },
+      { t: 'الباقة + الإضافية', r: 1, h: c => c.sub_of ? `<span class="small muted">${esc(tr('ضمن مساحة'))} <span data-nt>${esc(c.sub_of)}</span></span>` : c.plan_gb || n0(c.extra_gb) ? `<span class="num">${c.plan_gb || 0}</span>${n0(c.extra_gb) ? ` + <b class="num">${c.extra_gb}</b>` : ''} ${esc(tr('جيجابايت'))}` : '—' },
       { t: 'حد المنشأة (ميجابايت)', r: 1, h: c => c.quota ? `<span class="num">${c.quota}</span> <span class="badge ${tone(use(c))} num">${use(c)}%</span>` : esc(tr('بلا حد')) },
-      { t: '', h: c => pcan('subs') ? `<button class="btn sm" data-fx="${c.id}">${esc(tr('مساحة إضافية'))}</button> <button class="btn sm" data-fq="${c.id}">${esc(tr('تحديد'))}</button>` : '' }], s.companies, { empty: 'لا توجد ملفات بعد' })}</div>`;
+      { t: '', h: c => pcan('subs') && !c.sub_of ? `<button class="btn sm" data-fx="${c.id}">${esc(tr('مساحة إضافية'))}</button> <button class="btn sm" data-fq="${c.id}">${esc(tr('تحديد'))}</button>` : '' }], s.companies, { empty: 'لا توجد ملفات بعد' })}</div>`;
   $$('[data-fx]', box).forEach(b => b.onclick = () => { const c = s.companies.find(x => x.id === b.dataset.fx);
     modal(tr('مساحة إضافية') + ' · ' + c.name, `<p class="small muted" style="margin-top:0">${esc(tr('ما اختاره العميل عند الاشتراك أو بعده، كل 50 جيجابايت بـ 49 ريالا شهريا. يصبح حد المنشأة مساحة باقتها مع الإضافية.'))}</p>`
       + field('المساحة الإضافية (جيجابايت)', `<select name="gb">${[0, 50, 100, 150, 200, 300, 500, 1000].map(g => opt(g, g ? '+' + g : tr('بدون'), n0(c.extra_gb))).join('')}</select>`),
@@ -712,7 +714,8 @@ PV.home = async page => {
   const purgeDue = pq.filter(x => x.due).map(x => Object.assign({}, rows.find(c => c.company_id === x.company_id) || { company_id: x.company_id, name: x.name }, { ended_on: x.ended_on, purge_on: x.purge_on }));
   const t0 = today(), pending = rows.filter(c => c.status === 'pending');
   const trialEnd = rows.filter(c => c.status === 'trial' && c.trial_ends && c.trial_ends >= t0 && c.trial_ends <= dayAgo(-3));
-  const subEnd7 = rows.filter(c => c.status === 'active' && c.sub_ends && c.sub_ends >= t0 && c.sub_ends <= dayAgo(-7));
+  const subEnd7 = rows.filter(c => c.status === 'active' && subEnd(c) && subEnd(c) >= t0 && subEnd(c) <= dayAgo(-7));
+  const inGrace = rows.filter(c => c.phase === 'grace');   // 0351: past the end, everything still open
   const ended = rows.filter(c => subState(c)[1] === 'bad' && c.status !== 'suspended');
   const kEnd = pcEnding(pk, rows);   // 0300: paper contracts ending within 30 days
   const sum = (a, k) => a.reduce((x, r) => x + (+r[k] || 0), 0);
@@ -729,7 +732,9 @@ PV.home = async page => {
       ${list('طلبات تنتظر قبولك', 'اقبلها كتجربة بضغطة، أو افتح المنشأة لتختار اشتراك ومدة.', pending, [nameCol, { t: 'التسجيل', h: c => `<span class="num">${esc(String(c.created_at).slice(0, 10))}</span>` }, actCol])}
       ${list('تجارب تنتهي خلال 3 أيام', 'تواصل معهم قبل ما تنتهي.', trialEnd, [nameCol, endCol, actCol])}
       ${list('اشتراكات تنتهي خلال 7 أيام', 'ذكّرهم بالتجديد.', subEnd7, [nameCol, endCol, actCol])}
-      ${list('انتهت ولم تُجدَّد', 'أقسامها مقفلة وبياناتها محفوظة. تواصل معهم قبل موعد قرار الحذف (60 يوما بعد الانتهاء).', ended, [nameCol, endCol,
+      ${list('في فترة السماح', 'انتهت مدتها أو تأخر قسطها، وما زالت تعمل بكامل الصلاحيات حتى نهاية المهلة. تواصل معها الآن.', inGrace, [nameCol, { t: 'نهاية المهلة', h: c => `<span class="num">${esc(c.grace_until || '')}</span>` },
+        { t: 'التواصل', h: c => `<div class="row" style="gap:4px;flex-wrap:wrap">${phoneBtns(c.owner_phone)}</div>` }, actCol])}
+      ${list('انتهت ولم تُجدَّد', 'انتهت مهلتها وصارت للقراءة فقط، وبياناتها محفوظة. تواصل معهم قبل موعد قرار الحذف (60 يوما بعد الانتهاء).', ended, [nameCol, endCol,
         { t: 'قرار الحذف', h: c => { const q = pq.find(x => x.company_id === c.company_id); if (!q) return '—'; const n = daysLeft(q.purge_on);
           return `<span class="num">${esc(q.purge_on)}</span><div class="small ${n <= 7 ? 'bad' : 'muted'}">${n > 0 ? `<span class="num">${n}</span> ` + esc(tr('يوم متبقي')) : esc(tr('حان موعده'))}</div>`; } },
         { t: 'التواصل', h: c => `<div class="row" style="gap:4px;flex-wrap:wrap">${phoneBtns(c.owner_phone)}${c.owner_email ? `<a class="btn sm" href="${esc(gmailTo(c.owner_email, 'وعد: ' + c.name))}" target="_blank" rel="noopener">${esc(tr('إيميل'))}</a>` : ''}</div>` }, actCol])}
@@ -741,8 +746,8 @@ PV.home = async page => {
         ${tbl([{ t: 'المنشأة', h: k => `<b data-nt>${esc(k.name || '—')}</b>` }, { t: 'رقم العقد', h: k => `<span class="num" dir="auto">${esc(k.contract_no)}</span>` },
           { t: 'المدة', h: k => `<span class="num">${esc(k.starts_on)}</span> ← ${k.ends_on ? `<span class="num">${esc(k.ends_on)}</span>` : esc(tr('بدون نهاية'))}` },
           { t: 'الصورة الموقّعة', h: k => k.files.length ? k.files.map(x => `<a href="#" data-pcf="${esc(x.id)}">${esc(x.file_name)}</a>`).join('<br>') : '—' }], ka)}</div>` : ''}</div>`;
-  const all = [...pending, ...trialEnd, ...subEnd7, ...ended];
-  $$('.g2p .card', page).forEach((card, i) => bindRows(card, [pending, trialEnd, subEnd7, ended, ...(purgeDue.length ? [purgeDue] : []), kEnd][i] || [], c => { location.hash = '#/company/' + c.company_id; }));
+  const all = [...pending, ...trialEnd, ...subEnd7, ...inGrace, ...ended];
+  $$('.g2p .card', page).forEach((card, i) => bindRows(card, [pending, trialEnd, subEnd7, inGrace, ended, ...(purgeDue.length ? [purgeDue] : []), kEnd][i] || [], c => { location.hash = '#/company/' + c.company_id; }));
   bindQuick(page, all, st);
   bindOwnerPw(page, opw);
   $$('[data-pcf]', page).forEach(a => a.onclick = async ev => { ev.preventDefault(); ev.stopPropagation();   // 0301: scans of deleted companies' contracts
@@ -785,6 +790,34 @@ function bindOwnerPw(page, rows) {
 }
 
 /* ---------- one company: subscription, quick actions, payments, notes, history ---------- */
+// 0350: one subscription for a group: how many companies the contract covers, and which ones it covers now
+async function platGroupCard(box, page, c) {
+  const g = await db.rpc('platform_group_of', { p_company: c.company_id }).catch(() => null); if (!g || !box) return;
+  const me = g.companies.find(x => x.id === c.company_id) || {}, full = g.max == null || g.covered >= g.max, ed = pcan('subs');
+  const lead = g.lead === c.company_id, others = g.lead && !lead && g.covered > 1;
+  box.hidden = false;
+  box.innerHTML = `<h2>${esc(tr('اشتراك المجموعة'))}: <span data-nt>${esc(g.name)}</span></h2>
+    <p class="muted small" style="margin-top:0">${esc(tr('اكتب عدد المنشآت المتفق عليه في العقد، ومعها المنشأة التي تدفع. الفرعية التي يضيفها المالك ضمن العدد تعمل فورا بباقة المجموعة وتاريخ نهايتها، والزائدة تنتظر قبولك. مساحة الملفات وحد الموظفين مشتركة بينها كلها، ولا تزيد بإضافة فرعية.'))}</p>
+    ${me.covered ? `<p><span class="badge ok">${esc(tr('ضمن اشتراك المجموعة'))}</span> ${esc(tr('تدفع عنها'))} <a href="#/company/${esc(g.lead)}" data-nt>${esc(g.lead_name || '')}</a></p>`
+      : others ? `<p>${esc(tr('تدفع عن المجموعة'))} <a href="#/company/${esc(g.lead)}" data-nt>${esc(g.lead_name || '')}</a></p>`
+      : !ed ? '' : g.can_lead ? `<form id="pgf" class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">${field('عدد المنشآت المتفق عليه (فارغ = كل فرعية تنتظر قبولك)', inp('max', g.max ?? '', 'type="number" min="1" max="100"'))}<button class="btn pri" id="pgb">${esc(tr('حفظ'))}</button></form><div id="pge"></div>`
+      : `<p class="note small">${esc(tr('فعّل اشتراك المنشأة التي تدفع بباقة «مؤسسات»، ثم حدد العدد من صفحتها.'))}</p>`}
+    ${g.max ? `<p class="small">${esc(tr('مشمول الآن'))} <b class="num">${g.covered}</b> ${esc(tr('من أصل'))} <b class="num">${g.max}</b></p>
+      <dl class="pdl" id="pgbill" style="margin-bottom:12px"><dt>${esc(tr('موظفو المنشآت المشمولة'))}</dt><dd><b class="num">${g.employees}</b>${g.included ? ` · ${esc(tr('المشمول في الباقة'))} <span class="num">${g.included}</span>` : ''}</dd>
+        ${g.month != null ? `<dt>${esc(tr('السعر الشهري حسب عدد الموظفين'))}</dt><dd><b class="num">${money0(g.month)}</b>${g.included && g.employees > g.included ? ` · <span class="badge warn">${esc(tr('موظفون إضافيون'))} <span class="num">${g.employees - g.included}</span> × <span class="num">${money0(g.extra)}</span></span>` : ''}</dd>` : ''}
+        <dt>${esc(tr('مساحة الملفات المشتركة'))}</dt><dd><span class="num">${(n0(g.bytes) / 1073741824).toFixed(2)}</span>${g.limit_mb ? ` ${esc(tr('من أصل'))} <span class="num">${+(g.limit_mb / 1024).toFixed(1)}</span>` : ''} ${esc(tr('جيجابايت'))}</dd></dl>` : ''}
+    ${tbl([{ t: 'المنشأة', h: x => `<a href="#/company/${esc(x.id)}" data-nt>${esc(x.name)}</a>${x.lead ? ` <span class="badge info">${esc(tr('تدفع عن المجموعة'))}</span>` : ''}` },
+      { t: 'الحالة', h: x => { const [t, k] = SUB_ST[x.status] || [x.status || '—', '']; return `<span class="badge ${k}">${esc(tr(t))}</span>${x.covered ? ` <span class="small muted">${esc(tr('ضمن اشتراك المجموعة'))}</span>` : ''}`; } },
+      { t: '', h: x => !ed || x.lead || !g.lead ? '' : x.covered ? `<button type="button" class="btn sm" data-pgu="${esc(x.id)}">${esc(tr('فصل باشتراك مستقل'))}</button>` : full ? '' : `<button type="button" class="btn sm pri" data-pgc="${esc(x.id)}">${esc(tr('ضم لاشتراك المجموعة'))}</button>` }], g.companies, {})}`;
+  if (me.covered) ['#csub', '#cplan', '#cpay', '[data-q=extend]'].forEach(s => $$(s, page).forEach(b => b.hidden = true));   // changed on the paying company
+  if ($('#pgf', box)) $('#pgf', box).onsubmit = async e => { e.preventDefault(); const f = formData(e.target);
+    try { await busy($('#pgb', box), () => db.rpc('platform_group_set', { p_company: c.company_id, p_max: f.max ? +f.max : null })); toast(tr('تم الحفظ')); platformView(); } catch (er) { showErr($('#pge', box), er); } };
+  const nm = i => (g.companies.find(x => x.id === i) || {}).name || '';
+  $$('[data-pgc]', box).forEach(b => b.onclick = async () => { if (!(await confirmBox(tr('ضم لاشتراك المجموعة'), nm(b.dataset.pgc) + ': ' + tr('تأخذ باقة المجموعة وتاريخ نهايتها بدل اشتراكها الحالي، وتُحسب من العدد المتفق عليه.'), tr('ضم')))) return;
+    try { await db.rpc('platform_group_cover', { p_company: b.dataset.pgc }); toast(tr('تم الحفظ')); platformView(); } catch (e) { toast(e.message); } });
+  $$('[data-pgu]', box).forEach(b => b.onclick = async () => { if (!(await confirmBox(tr('فصل باشتراك مستقل'), nm(b.dataset.pgu) + ': ' + tr('تبقى تعمل بالباقة والتاريخ نفسهما باشتراك مستقل ومساحة خاصة بها، ثم تعدّله أنت.'), tr('فصل')))) return;
+    try { await db.rpc('platform_group_uncover', { p_company: b.dataset.pgu }); toast(tr('تم الحفظ')); platformView(); } catch (e) { toast(e.message); } });
+}
 PV.company = async (page, id) => {
   const [d, st, plans, pq, canX] = await Promise.all([db.rpc('platform_company', { p_company: id }), db.rpc('platform_get_settings'), db.rpc('platform_plans_list'), db.rpc('platform_purge_queue').catch(() => []),
     db.rpc('platform_can_export').catch(() => false)]);
@@ -796,7 +829,7 @@ PV.company = async (page, id) => {
       <div class="muted small" dir="ltr">${esc(c.owner_email || '')}</div></div></div>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:14px">
       ${c.status === 'pending' && pcan('subs') ? `<button class="btn pri" id="capp">${esc(tr('قبول…'))}</button>` : ''}
-      ${pcan('billing') ? `<button class="btn pri" id="cpay">${esc(tr('تسجيل دفعة'))}</button>` : ''}${pcan('subs') ? `<button class="btn" id="csub">${esc(tr('تعديل الاشتراك'))}</button>` : ''}
+      ${pcan('billing') ? `<button class="btn pri" id="cpay">${esc(tr('تسجيل دفعة'))}</button>` : ''}${pcan('subs') && c.status === 'active' ? `<button class="btn" id="cplan">${esc(tr('تغيير الباقة'))}</button>` : ''}${pcan('subs') ? `<button class="btn" id="csub">${esc(tr('تعديل الاشتراك'))}</button>` : ''}
       ${(c.status === 'trial' || c.status === 'active') && pcan('subs') ? `<button class="btn" data-q="extend" data-d="7" data-c="${esc(id)}">${esc(tr('+7 أيام'))}</button><button class="btn" data-q="extend" data-d="30" data-c="${esc(id)}">${esc(tr('+30 يوم'))}</button>` : ''}
       ${!pcan('subs') ? '' : c.status === 'suspended' ? `<button class="btn" data-q="resume" data-c="${esc(id)}">${esc(tr('إعادة تفعيل'))}</button>` : c.status !== 'pending' ? `<button class="btn" data-q="suspend" data-c="${esc(id)}">${esc(tr('إيقاف'))}</button>` : ''}</div>
     <div class="g2p">
@@ -807,7 +840,8 @@ PV.company = async (page, id) => {
         <dt>${esc(tr('المستخدمون'))}</dt><dd class="num">${c.users}${c.max_users ? ' / ' + c.max_users : ''}</dd>
         <dt>${esc(tr('آخر دخول'))}</dt><dd class="num">${c.last_sign_in ? esc(String(c.last_sign_in).slice(0, 10)) : '—'}</dd>
         <dt>${esc(tr('التسجيل'))}</dt><dd class="num">${esc(String(c.created_at).slice(0, 10))}</dd>
-        <dt>${esc(tr('مجموع المدفوع'))}</dt><dd><span class="num">${money0(paid)}</span></dd></dl>
+        ${pcan('billing') ? `<dt>${esc(tr('مجموع المدفوع'))}</dt><dd><span class="num">${money0(paid)}</span></dd>` : ''}
+        ${n0(c.extra_storage_gb) ? `<dt>${esc(tr('مساحة إضافية'))}</dt><dd><span class="num">+${c.extra_storage_gb}</span> ${esc(tr('جيجابايت'))}</dd>` : ''}</dl>
         <h2 style="margin-top:18px">${esc(tr('عن المنشأة'))}</h2><dl class="pdl">
         <dt>${esc(tr('جوال المالك'))}</dt><dd>${c.owner_phone ? `<span class="num" dir="ltr">${esc(c.owner_phone)}</span>` : '—'}</dd>
         <dt>${esc(tr('المدينة'))}</dt><dd>${esc(c.city || '—')}</dd>
@@ -815,7 +849,7 @@ PV.company = async (page, id) => {
         <dt>${esc(tr('النشاط'))}</dt><dd>${esc(c.industry ? tr(INDUSTRY[c.industry] || c.industry) : '—')}</dd>
         <dt>${esc(tr('عرف عن وعد من'))}</dt><dd>${esc(c.heard_from ? tr(HEARD[c.heard_from] || c.heard_from) : '—')}</dd></dl>
         <h2 style="margin-top:18px">${esc(tr('الاستخدام'))}</h2><p class="muted small" style="margin-top:0">${esc(tr('أعداد وتواريخ فقط، بدون أي بيانات من داخل المنشأة.'))}</p><dl class="pdl">
-        <dt>${esc(tr('الموظفون المسجّلون'))}</dt><dd class="num">${(c.usage || {}).employees || 0}${c.max_employees ? ' / ' + c.max_employees : ''}</dd>
+        <dt>${esc(tr('الموظفون المسجّلون'))}</dt><dd><span class="num">${(c.usage || {}).employees || 0}${c.max_employees ? ' / ' + c.max_employees : ''}</span>${c.included_employees ? ` · ${esc(tr('المشمول في الباقة'))} <span class="num">${c.included_employees}</span>` : ''}</dd>
         <dt>${esc(tr('أقسام فيها بيانات'))}</dt><dd>${((c.usage || {}).modules || []).map(m => `<span class="badge ok">${esc(tr(MODULES[m] || m))}</span>`).join(' ') || '—'}</dd>
         <dt>${esc(tr('آخر نشاط'))}</dt><dd class="num">${(c.usage || {}).last_activity ? esc(String(c.usage.last_activity).slice(0, 16).replace('T', ' ')) : '—'}</dd></dl></div>
       <div class="card"><h2>${esc(tr('التواصل مع المالك'))}</h2><div class="row" style="gap:8px;flex-wrap:wrap">${phoneBtns(c.owner_phone)}${mailBtns(c.owner_email, 'وعد: ' + c.name)}</div>
@@ -828,25 +862,38 @@ PV.company = async (page, id) => {
         ${d.notes.length ? d.notes.map(x => { const [t] = CH_N[x.channel] || CH_N.other; return `<div class="pnote"><div><span class="badge">${esc(tr(t))}</span> <span class="num small">${esc(x.on || String(x.at).slice(0, 10))}</span></div>
           <div data-nt style="margin-top:4px">${esc(x.body)}</div><div class="small muted"><span dir="ltr">${esc(x.by || '')}</span> · <a href="#" data-dn="${esc(x.id)}">${esc(tr('حذف'))}</a></div></div>`; }).join('')
           : `<p class="muted small">${esc(tr('لا يوجد تواصل مسجّل.'))}</p>`}</div></div>
-    <div class="card" style="margin-bottom:14px"><h2>${esc(tr('الدفعات'))}</h2>
+    ${pcan('billing') ? `<div class="card" style="margin-bottom:14px"><h2>${esc(tr('الدفعات'))}</h2>
       ${tbl([{ t: 'التاريخ', h: p => `<span class="num">${esc(p.paid_on)}</span>` }, { t: 'المبلغ', r: 1, h: p => money0(p.amount) }, { t: 'الطريقة', h: p => esc(tr(PAY_M[p.method] || p.method)) },
         { t: 'المدة', h: p => p.days ? `<span class="num">${p.days}</span> ${esc(tr('يوم'))}` : '—' }, { t: 'ملاحظة', h: p => `<span data-nt>${esc(p.note || '')}</span>` },
-        { t: '', h: p => `<a href="#" data-rc="${esc(p.id)}">${esc(tr('إيصال'))}</a> · <a href="#" data-dp="${esc(p.id)}">${esc(tr('حذف'))}</a>` }], d.payments, { empty: 'لا توجد دفعات' })}</div>
+        { t: '', h: p => `<a href="#" data-rc="${esc(p.id)}">${esc(tr('إيصال'))}</a> · <a href="#" data-rf="${esc(p.id)}">${esc(tr('رد مبلغ'))}</a> · <a href="#" data-dp="${esc(p.id)}">${esc(tr('حذف'))}</a>` }], d.payments, { empty: 'لا توجد دفعات' })}
+      <div id="prefs" style="margin-top:10px" hidden></div>
+      <details id="pvoid" style="margin-top:8px" hidden></details></div>` : ''}
     <div class="card" id="pinst" style="margin-bottom:14px" hidden></div>
     <div class="card"><h2>${esc(tr('سجل الاشتراك'))}</h2>
       ${tbl([{ t: 'التاريخ', h: h => `<span class="num">${esc(String(h.at).slice(0, 16).replace('T', ' '))}</span>` }, { t: 'الحالة بعد التغيير', h: h => esc(histTxt(h)) }], d.history, { empty: 'لا يوجد أي تغيير' })}</div>
     ${canX ? `<div class="card" style="margin-top:14px"><h2>${esc(tr('تصدير بيانات المنشأة بطلب المالك'))}</h2>
       <p class="muted small" style="margin-top:0">${esc(tr('نسخة كاملة من بيانات المنشأة لتسلّمها لمالكها عند طلبه. يُسجَّل كل تصدير مع سببه، ويصل المالك إيميل فوري بأن بياناته صُدّرت.'))}</p>
       <button class="btn" id="pexp">${esc(tr('تصدير بيانات المنشأة…'))}</button></div>` : ''}
+    <div class="card" id="pgrp" style="margin-top:14px" hidden></div>
     <div class="card" id="pcbox" style="margin-top:14px"></div>
     ${purgeCard(c, pq.find(x => x.company_id === id))}`;
   bindCopy(page); bindQuick(page, [c], st); bindPurge(page, Object.assign({ company_id: id }, c));
   if ($('#pexp', page)) $('#pexp', page).onclick = () => adminExport(Object.assign({ company_id: id }, c));
   contractsCard($('#pcbox', page), Object.assign({ company_id: id }, c));
   if (typeof instAdminCard === 'function') instAdminCard($('#pinst', page), id);   // 0314: the instalment schedule (renewal_admin.js)
+  platGroupCard($('#pgrp', page), page, Object.assign({ company_id: id }, c));   // 0350
   if ($('#capp', page)) $('#capp', page).onclick = () => approveForm(c, st);
   if ($('#csub', page)) $('#csub', page).onclick = () => subForm(c);
+  $$('[data-rf]', page).forEach(a => a.onclick = ev => { ev.preventDefault(); refundForm(c, d.payments.find(x => x.id === a.dataset.rf)); });
+  if ($('#prefs', page)) db.rpc('platform_refunds_of', { p_company: id }).then(v => { const el = $('#prefs', page); if (!el || !v.length) return; el.hidden = false;
+    el.innerHTML = `<h3 style="margin:0 0 6px">${esc(tr('مبالغ مردودة للعميل'))}</h3>` + tbl([{ t: 'رقم الإشعار', h: x => `<button class="btn sm" data-cn="${esc(x.id)}"><span class="num">${esc(x.no)}</span></button>` }, { t: 'التاريخ', h: x => `<span class="num">${esc(x.paid_on)}</span>` },
+      { t: 'المبلغ', r: 1, h: x => money0(x.amount) }, { t: 'الطريقة', h: x => esc(tr(PAY_M[x.method] || x.method)) }, { t: 'السبب', h: x => `<span data-nt>${esc(x.reason)}</span>` }], v, { search: false });
+    $$('[data-cn]', el).forEach(b => b.onclick = () => waadInvoicePrint(b.dataset.cn, 1).catch(e => toast(e.message))); }).catch(() => {});
+  if ($('#cplan', page)) $('#cplan', page).onclick = () => planChangeForm(c, plans, d.plan_id);
   if ($('#cpay', page)) $('#cpay', page).onclick = () => platPayForm(c, plans);
+  if ($('#pvoid', page)) db.rpc('platform_payments_voided', { p_company: id }).then(v => { const el = $('#pvoid', page); if (!el || !v.length) return; el.hidden = false;
+    el.innerHTML = `<summary class="small">${esc(tr('دفعات محذوفة'))} <span class="num">${v.length}</span></summary>` + tbl([{ t: 'رقم الفاتورة', h: x => `<span class="num">${esc(x.inv_no || '')}</span>` }, { t: 'المبلغ', r: 1, h: x => money0(x.amount) },
+      { t: 'تاريخ الدفع', h: x => `<span class="num">${esc(x.paid_on || '')}</span>` }, { t: 'حُذفت', h: x => `<span class="num">${esc(String(x.at).slice(0, 10))}</span> <span class="small muted" dir="ltr">${esc(x.by || '')}</span>` }], v, { search: false }); }).catch(() => {});
   $('#nform', page).onsubmit = async ev => { ev.preventDefault();
     const f = ev.target; try { await db.rpc('platform_add_note', { p_company: id, p_body: f.body.value, p_channel: f.channel.value, p_on: f.on.value || null }); platformView(); } catch (er) { showErr($('#nerr', page), er); } };
   $$('[data-dn]', page).forEach(a => a.onclick = async ev => { ev.preventDefault(); await db.rpc('platform_delete_note', { p_id: a.dataset.dn }); platformView(); });
@@ -855,8 +902,38 @@ PV.company = async (page, id) => {
     if (!(await confirmBox(tr('حذف الدفعة'), tr('تنحذف من السجل والإيرادات. مدة الاشتراك ما تتغير، إلا إذا كانت قسطا شهريا فيرجع القسط غير مدفوع.'), tr('حذف')))) return;
     await db.rpc('platform_delete_payment', { p_id: a.dataset.dp }); platformView(); });
 };
+// 0353: money given back: a credit note against the payment's invoice; the share of the days left is only a suggestion
+function refundForm(c, p) {
+  const e = c.sub_ends, left = e ? Math.max(0, daysLeft(e) + 1) : 0, sug = p.days ? Math.round(+p.amount * Math.min(left, p.days) / p.days * 100) / 100 : 0;
+  modal(tr('رد مبلغ للعميل') + ': ' + c.name, `<p class="muted small" style="margin-top:0">${esc(tr('الدفعة'))} <b class="num">${esc(p.inv_no || '')}</b> · ${money0(p.amount)} · <span class="num">${esc(p.paid_on)}</span>. ${esc(tr('يصدر إشعار دائن برقم مستقل، وتبقى الفاتورة كما هي.'))}</p>
+    <div class="fg">${field('المبلغ المردود (ريال)', inp('amount', sug > 0 ? sug.toFixed(2) : '', `type="number" min="0.01" max="${+p.amount}" step="0.01" required`) + (sug > 0 ? `<div class="small muted">${esc(tr('المقترح حصة الأيام المتبقية'))}: <span class="num">${Math.min(left, p.days)}</span> / <span class="num">${p.days}</span></div>` : ''))}
+      ${field('تاريخ الرد', `<input type="date" name="on" value="${today()}" min="${esc(p.paid_on)}" max="${today()}">`)}
+      ${field('الطريقة', `<select name="method">${Object.entries(PAY_M).map(([k, t]) => opt(k, tr(t), p.method)).join('')}</select>`)}
+      ${pcan('subs') && c.status === 'active' ? field('ينتهي الاشتراك في (فارغ = بلا تغيير)', `<input type="date" name="end" min="${today()}">`) : ''}
+      ${field('السبب', inp('reason', '', 'required maxlength="300"'), 'wide')}</div>
+    <p class="muted small">${esc(tr('سجّل الرد بعد تحويل المبلغ فعلا: النظام يسجّل ولا يحوّل.'))}</p>`, {
+    ok: 'تسجيل الرد', onOk: async f => { const no = await db.rpc('platform_refund_add', { p_payment: p.id, p_amount: +f.amount, p_on: f.on || null, p_method: f.method, p_reason: f.reason, p_end: f.end || null });
+      toast(tr('سُجّل الرد') + ' ' + no); platformView(); } });
+}
 // record a payment; choosing a plan fills the amount and its period, and the subscription is extended by it
-function platPayForm(c, plans) {
+// 0351: the plan (or the headcount) changes mid-term: departments, limits, unpaid instalments and the difference to collect, in one step
+function planChangeForm(c, plans, cur) {
+  const act = plans.filter(p => p.active && !p.legacy || p.id === cur), sel = act.some(p => p.id === cur) ? cur : (act[0] || {}).id; let q = null;
+  const d = modal(tr('تغيير الباقة') + ': ' + c.name, `<p class="muted small" style="margin-top:0">${esc(tr('اختر باقة أخرى، أو أبقِ الباقة نفسها لتحديث السعر على عدد الموظفين الآن. تاريخ النهاية لا يتغير.'))}</p>
+    ${field('الباقة', `<select name="plan">${act.map(p => opt(p.id, p.name + ' · ' + money0(p.price), sel)).join('')}</select>`)}<div id="pcq" class="note small" style="margin-top:10px"></div>`, {
+    ok: 'تغيير', onOk: async f => {
+      const r = await db.rpc('platform_change_plan', { p_company: c.company_id, p_plan: f.plan, p_apply: true }); toast(tr('تم الحفظ')); platformView();
+      if (+r.difference > 0 && pcan('billing')) setTimeout(() => platPayForm(c, plans, { amount: r.difference, note: tr('فرق تغيير الباقة') }), 300);
+    } });
+  const show = async () => { const b = d.querySelector('#pcq'), id = d.querySelector('[name=plan]').value; b.textContent = tr('جارٍ التحميل…');
+    try { q = await db.rpc('platform_change_plan', { p_company: c.company_id, p_plan: id, p_apply: false }); } catch (e) { b.textContent = e.message; return; }
+    if (id !== d.querySelector('[name=plan]').value) return;
+    b.innerHTML = `${esc(tr('الموظفون الآن'))}: <b class="num">${q.employees}</b> · ${esc(tr('السعر الشهري الجديد'))}: <b>${money0(q.new_month)}</b>${q.old_month != null ? ` (${esc(tr('الحالي'))} ${money0(q.old_month)})` : ''}<br>`
+      + (q.mode === 'instalments' ? `${esc(tr('تتغير الأقساط القادمة غير المدفوعة'))}: <b class="num">${q.lines}</b>`
+        : q.difference != null ? `${esc(tr('الفرق عن الأيام المتبقية'))} (<span class="num">${q.days_left}</span>): <b>${money0(q.difference)}</b>${+q.difference > 0 ? '. ' + esc(tr('بعد الحفظ تُفتح نافذة تسجيله كدفعة بلا تمديد')) : ''}` : esc(tr('لا توجد دفعة سنوية سابقة لحساب الفرق'))); };
+  d.querySelector('[name=plan]').onchange = show; show();
+}
+function platPayForm(c, plans, pre) {
   const act = plans.filter(p => p.active);
   const d = modal(tr('تسجيل دفعة') + ': ' + c.name, `<div class="fg">
       ${field('الباقة', `<select name="plan"><option value="">${esc(tr('بدون باقة'))}</option>${act.map(p => opt(p.id, p.name + ' · ' + money0(p.price), '')).join('')}</select>`)}
@@ -866,22 +943,31 @@ function platPayForm(c, plans) {
       ${field('تاريخ الدفع', `<input name="paid_on" type="date" value="${today()}">`)}
       ${field('الطريقة', `<select name="method">${Object.entries(PAY_M).map(([k, t]) => opt(k, tr(t), 'transfer')).join('')}</select>`)}
       ${field('يمدّد الاشتراك بالأيام (فارغ = بلا تمديد)', '<input name="days" type="number" min="1" max="3660">')}
+      ${pre ? '' : `<p class="small muted wide" id="pfrom" hidden></p>`}
       ${field('ملاحظة', '<input name="note" maxlength="300">', 'wide')}</div>
     <p class="muted small">${esc(tr('إذا حددت مدة أو باقة، يصبح الاشتراك «مفعّلا» وتُضاف المدة بعد تاريخ نهايته الحالي.'))}</p>`, {
     onOk: async f => {
       await db.rpc('platform_add_payment', { p_company: c.company_id, p_amount: +f.amount, p_paid_on: f.paid_on || null, p_method: f.method,
-        p_plan: f.plan || null, p_days: f.days ? +f.days : null, p_note: f.note || null, p_bill: f.bill || null });   // 0314: 'm' = an instalment of the yearly contract
+        p_plan: f.plan || null, p_days: f.days ? +f.days : 0, p_note: f.note || null, p_bill: pre ? null : f.bill || null });   // 0314: 'm' = an instalment of the yearly contract
       toast(tr('تم تسجيل الدفعة')); platformView();
     } });
   // the price by employees (0172): plan price + employees above the included ones × the extra price; a year paid once = 10 months,
   // or one monthly instalment of the yearly subscription (owner's decision 2026-12-22: every subscription is yearly, paid once or monthly)
-  const emps = +((c.usage || {}).employees || 0);
+  let emps = +((c.usage || {}).employees || 0), due = null;
   const calc = () => { const p = act.find(x => x.id === d.querySelector('[name=plan]').value), y = d.querySelector('[name=bill]').value === 'y', box = d.querySelector('#pqx');
     if (!p) { box.textContent = ''; return; }
-    const ex = p.included_employees ? Math.max(0, emps - p.included_employees) : 0, month = +p.price + ex * +(p.extra_price || 0);
+    const ex = p.included_employees ? Math.max(0, emps - p.included_employees) : 0, stor = due ? +due.storage_month : 0, inst = !y && due && due.next != null, month = inst ? +due.next : +p.price + ex * +(p.extra_price || 0) + stor;   // a running contract: its next instalment as agreed
     d.querySelector('[name=amount]').value = (month * (y ? 10 : 1)).toFixed(2); d.querySelector('[name=days]').value = y ? 365 : p.period_days;
-    box.textContent = p.included_employees ? tr('الموظفون الآن') + ': ' + emps + ' · ' + money0(p.price) + (ex ? ' + ' + ex + ' × ' + money0(p.extra_price) : '') + ' = ' + money0(month) + ' ' + tr('شهريا') + (y ? ' × 10' : '') + (p.max_employees && emps > p.max_employees ? ' · ' + tr('تجاوز حد الباقة') + ' (' + p.max_employees + ')' : '') : ''; };
+    if (inst) { box.textContent = tr('القسط المستحق حسب العقد') + ': ' + money0(month); return; }
+    box.textContent = p.included_employees ? tr('الموظفون الآن') + ': ' + emps + ' · ' + money0(p.price) + (ex ? ' + ' + ex + ' × ' + money0(p.extra_price) : '') + (stor ? ' + ' + tr('مساحة إضافية') + ' ' + money0(stor) : '') + ' = ' + money0(month) + ' ' + tr('شهريا') + (y ? ' × 10' : '') + (p.max_employees && emps > p.max_employees ? ' · ' + tr('تجاوز حد الباقة') + ' (' + p.max_employees + ')' : '') : ''; };
   d.querySelector('[name=plan]').onchange = calc; d.querySelector('[name=bill]').onchange = calc;
+  if (pre) { d.querySelector('[name=amount]').value = (+pre.amount).toFixed(2); d.querySelector('[name=note]').value = pre.note || ''; return; }
+  // 0350/0351: the employees of every company it covers, its extra space, its present plan and the instalment due
+  db.rpc('platform_due', { p_company: c.company_id }).then(x => { if (!x) return; due = x; emps = +x.employees; const s = d.querySelector('[name=plan]');
+    if (x.mode === 'instalments' && x.next != null) d.querySelector('[name=bill]').value = 'm';
+    if (!s.value && x.plan_id && act.some(p => p.id === x.plan_id)) s.value = x.plan_id;
+    if (x.unpaid_from) { const el = d.querySelector('#pfrom'); el.hidden = false; el.textContent = tr('أول دفعة: تبدأ المدة من') + ' ' + x.unpaid_from + ' ' + tr('ولا تُضاف فوق مدة القبول'); }
+    calc(); }).catch(() => {});
 }
 
 /* ---------- revenue and price plans ---------- */
@@ -904,7 +990,7 @@ PV.billing = async page => {
     <div class="card" id="crefs" style="margin-bottom:14px" hidden></div>
     <div class="card" id="cpays"><h2>${esc(tr('آخر الدفعات'))}</h2>
       ${tbl([{ t: 'التاريخ', h: p => `<span class="num">${esc(p.paid_on)}</span>` }, { t: 'المنشأة', h: p => esc(p.company) }, { t: 'المبلغ', r: 1, h: p => money0(p.amount) },
-        { t: 'الباقة', h: p => esc(p.plan || '—') }, { t: 'الطريقة', h: p => esc(tr(PAY_M[p.method] || p.method)) }, { t: 'الفاتورة', h: p => p.inv_no ? `<button class="btn sm" data-winv="${p.id}"><span class="num">${esc(p.inv_no)}</span></button>` : '' }], pays.slice(0, 50), { empty: 'لا توجد دفعات', onRow: true })}</div>`;
+        { t: 'الباقة', h: p => esc(p.plan || '—') }, { t: 'الطريقة', h: p => esc(tr(PAY_M[p.method] || p.method)) }, { t: 'الفاتورة', h: p => p.inv_no ? `<button class="btn sm" data-winv="${p.id}"${+p.amount < 0 ? ' data-cr="1"' : ''}><span class="num">${esc(p.inv_no)}</span></button>` : '' }], pays.slice(0, 50), { empty: 'لا توجد دفعات', onRow: true })}</div>`;
   $('#padd', page).onclick = () => planForm({});
   const cards = $$('.card', page);
   bindRows($('#cplans', page), plans, planForm);
@@ -915,7 +1001,7 @@ PV.billing = async page => {
         { t: 'المكافأة', h: x => x.rewarded_at ? `<span class="badge ok">${esc(tr('أُضيف شهر'))}</span>` : `<span class="badge">${esc(tr('لم تشترك بعد'))}</span>` },
         { t: 'بانتظار التفعيل', h: x => x.waiting_days ? `<span class="num">${x.waiting_days}</span> ${esc(tr('يوم'))} ${pcan('billing') ? `<button class="btn sm" data-rclr="${x.referrer}">${esc(tr('أضفتها'))}</button>` : ''}` : '—' }], rs);
     $$('[data-rclr]', el).forEach(b => b.onclick = async () => { await db.rpc('platform_referral_credit_clear', { p_company: b.dataset.rclr }); toast(tr('تم الحفظ')); platformView(); }); });
-  $$('[data-winv]', page).forEach(b => b.onclick = ev => { ev.stopPropagation(); waadInvoicePrint(b.dataset.winv).catch(e => toast(e.message)); });
+  $$('[data-winv]', page).forEach(b => b.onclick = ev => { ev.stopPropagation(); waadInvoicePrint(b.dataset.winv, b.dataset.cr).catch(e => toast(e.message)); });
   if ($('#pcard', page)) $('#pcard', page).onclick = async () => { const v = await db.rpc('platform_card_settings') || {};   // 0230
     const st = { created: 'لم يكتمل', paid: 'مدفوع', failed: 'فشل' };
     modal(tr('الدفع بالبطاقة (ميسّر)'), `<div class="fg">${field('المفتاح العام (pk_test_ أو pk_live_)', inp('pk', v.pk || '', 'maxlength="100" dir="ltr" autocomplete="off"'), 'wide')}

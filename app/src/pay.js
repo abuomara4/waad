@@ -15,8 +15,11 @@ async function cardPayOpen() {
   if (IN_APP || DEMO) return;
   let x; try { x = await db.rpc('card_plans', { p_company: S.cid }); } catch (e) { toast(e.message); return; }
   // 0340: under a paper contract in force the renewal or a plan change is a new contract, asked for in «دعم وعد» (never by card)
+  if (S.renew && S.renew.covered_by) { toast(tr('اشتراك هذه المنشأة ضمن اشتراك المجموعة، ويُجدد من المنشأة الرئيسية')); return; }   // 0350
   if (x.contract) { toast(tr('لمنشأتك عقد اشتراك ورقي ساري: التجديد وتغيير الباقة بعقد جديد، اطلبه من «دعم وعد»')); salesAsk(tr('تجديد عقد الاشتراك أو تغيير الباقة')); return; }
-  if (!x.on || !x.plans.length) { window.open(SITE_URL + 'contact.html#contact', '_blank', 'noopener'); return; }
+  // 0351: without card payment the request goes to the Waad team from inside, with the plan that fits and its price
+  if (!x.on || !x.plans.length) { const p = x.plans.find(y => S.sub && y.id === S.sub.plan_id) || x.plans.find(y => y.fits);
+    salesAsk(tr('طلب اشتراك أو تجديد'), p ? `${tr('الباقة')}: ${p.name} · ${tr('الموظفون')}: ${x.employees} · ${tr('شهريا')} ${p.monthly} · ${tr('مرة واحدة للسنة')} ${p.yearly} ${tr('ريال')}` : ''); return; }
   const fits = x.plans.filter(p => p.fits), cur = S.sub && S.sub.plan_id;
   const d = modal(tr('ادفع اشتراكك بالبطاقة'), `${x.test ? `<div class="note warn small">${esc(tr('وضع التجربة: لا يُخصم مبلغ حقيقي.'))}</div>` : ''}
     <p class="muted small" style="margin-top:0">${esc(tr('السعر محسوب على عدد موظفيك النشطين'))}: <b class="num">${x.employees}</b>. ${esc(tr('الأسعار شاملة الضريبة.'))}</p>

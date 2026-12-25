@@ -31,8 +31,8 @@ function renewBar(box) {
     : r.phase === 'readonly' ? esc(tr('المنشأة في وضع القراءة فقط: العرض والتصدير والطباعة متاحة، والحفظ متوقف حتى التجديد'))
     : esc(tr('انتهى الاشتراك وتوقفت الأقسام، وبياناتك محفوظة كاملة'));
   box.innerHTML = `<div class="subbar bad" role="status"><span>${msg}</span>
-    ${own && !IN_APP ? `<button type="button" class="btn sm pri" id="subpay">${esc(tr(trial ? 'اشترك الآن' : 'جدّد الاشتراك'))}</button>` : ''}
-    ${own ? `<a class="btn sm" href="#/yearreview">${esc(tr('حصاد السنة'))}</a>` : !own && r.phase !== 'grace' ? `<span class="small">${esc(tr('تواصل مع مالك المنشأة'))}</span>` : ''}</div>`;
+    ${own && !IN_APP && !r.covered_by ? `<button type="button" class="btn sm pri" id="subpay">${esc(tr(trial ? 'اشترك الآن' : 'جدّد الاشتراك'))}</button>` : ''}
+    ${own && r.covered_by ? `<span class="small">${esc(tr('يُجدد من المنشأة الرئيسية'))}: <span data-nt>${esc(r.covered_by)}</span></span>` : own ? `<a class="btn sm" href="#/yearreview">${esc(tr('حصاد السنة'))}</a>` : !own && r.phase !== 'grace' ? `<span class="small">${esc(tr('تواصل مع مالك المنشأة'))}</span>` : ''}</div>`;
   const sp = $('#subpay', box); if (sp) sp.onclick = () => cardPayOpen();
   return true;
 }

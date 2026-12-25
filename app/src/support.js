@@ -19,7 +19,7 @@ VIEWS['#/support'] = async page => {
         <div class="supb" data-nt>${esc(r.body)}</div>
         ${r.reply ? `<div class="supr"><div class="small muted">${esc(tr('رد فريق وعد'))} · <span class="num">${esc(String(r.replied_at || '').slice(0, 10))}</span></div><div data-nt>${esc(r.reply)}</div></div>` : ''}</details>`).join('')
         : `<div class="empty">${esc(tr('لم ترسل أي طلبات دعم بعد.'))}</div>`}</div>`;
-  if (ask) { $('#supf [name=subject]', page).value = typeof ask === 'string' ? ask : ask.subject || ''; const ta = $('#supf [name=body]', page);
+  if (ask) { $('#supf [name=subject]', page).value = typeof ask === 'string' ? ask : ask.subject || ''; const ta = $('#supf [name=body]', page); if (ask.body) ta.value = ask.body;
     if (ask.kind === 'sales') ta.placeholder = tr('اكتب ما تحتاجه: الباقة أو القسم، وعدد المستخدمين والموظفين، ورقم جوال للتواصل. فريق وعد يتصل بك لتوقيع العقد.');
     ta.focus(); }
   $('#supf', page).onsubmit = async e => { e.preventDefault(); const f = formData(e.target);

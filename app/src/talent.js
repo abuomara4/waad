@@ -474,6 +474,7 @@ function importRow(raw, idx, rowNo) {
   for (const k of ['nationality', ...PROFILE_COLS.map(c => c[0])]) if (idx[k] != null) {
     const [v, er] = profileCell(k, raw[idx[k]]); if (er) errs.push(er); else r[k] = v; }
   if (r.nationality) r.is_saudi = String(r.nationality === 'SA');
+  if (/^2\d{9}$/.test(r.national_id || '') && r.is_saudi === 'true') errs.push('الرقم يبدأ بـ 2 فهو رقم إقامة، والجنسية سعودي أو فارغة: اكتب الجنسية');
   for (const k of MORE_COLS) if (idx[k] != null) { const [v, er] = moreCell(k, raw[idx[k]]); if (er) errs.push(er); else if (v) r[k] = v; }
   if (r.service_from && r.service_from > r.hire_date) errs.push('بداية الخدمة المحتسبة قبل تاريخ المباشرة أو يومه');
   if (idx.advance_left != null && num('advance_left')) { r.advance_left = num('advance_left'); r.advance_inst = num('advance_inst');

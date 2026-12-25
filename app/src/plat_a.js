@@ -219,7 +219,8 @@ async function reqAsksBind(d, r, decide) {
   const c = document.createElement('div'); c.className = 'card'; c.style.cssText = 'margin:12px 0 0;padding:12px';
   let html = acts.length ? `<b class="small">${esc(tr('الاستيضاح والتعديل'))}</b><ul class="small" style="margin:6px 0">${acts.map(a => `<li><b>${esc(tr(RQ_ACT[a.action] || a.action))}</b> ${fdt(a.at)}${a.note ? ' — ' + esc(a.note) : ''}</li>`).join('')}</ul>` : '';
   if (mine && (r.status === 'returned' || (r.status === 'pending' && r.clarify_open))) {
-    html += r.status === 'returned' ? `<p class="small" style="margin:6px 0">${esc(tr('أُعيد طلبك للتعديل. أضف ما طُلب ثم أعد إرساله، أو ألغه وقدّم طلبا جديدا إن تغيرت التواريخ أو المبلغ.'))}</p>
+    html += r.status === 'returned' ? `<p class="small" style="margin:6px 0">${esc(tr('أُعيد طلبك للتعديل. أضف ما طُلب ثم أعد إرساله، أو ألغه.'))}</p>
+      ${r.kind === 'leave' && r.from_date ? `<div class="fg">${field('من', `<input type="date" id="rqf" value="${esc(r.from_date)}">`)}${field('إلى', `<input type="date" id="rqt" value="${esc(r.to_date || '')}">`)}</div>` : r.kind === 'expense' ? `<div class="fg">${field('المبلغ', `<input type="number" id="rqm" min="0.01" step="0.01" value="${esc(r.amount)}">`)}</div>` : ''}
       ${field('ملاحظتك عند الإرسال', '<textarea id="rqn" rows="2" maxlength="1000"></textarea>')}<div class="row" style="gap:6px"><button type="button" class="btn pri sm" id="rqs">${esc(tr('أعد الإرسال'))}</button><button type="button" class="btn sm danger" id="rqw">${esc(tr('إلغاء الطلب'))}</button></div>`
       : `${field('ردك على الاستيضاح', '<textarea id="rqa" rows="2" maxlength="1000"></textarea>')}<button type="button" class="btn pri sm" id="rqq">${esc(tr('أرسل الرد'))}</button>`;
   }
@@ -230,7 +231,8 @@ async function reqAsksBind(d, r, decide) {
   const note = () => ($('#mform', d).note || {}).value || '';
   if ($('#rqr', c)) $('#rqr', c).onclick = async ev => { try { await busy(ev.target, () => db.rpc('request_return', { p_id: r.id, p_note: note() })); after('أُعيد الطلب لصاحبه للتعديل'); } catch (e) { showErr($('#merr', d), e); } };
   if ($('#rqc', c)) $('#rqc', c).onclick = async ev => { try { await busy(ev.target, () => db.rpc('request_clarify', { p_id: r.id, p_question: note() })); after('أُرسل الاستيضاح'); } catch (e) { showErr($('#merr', d), e); } };
-  if ($('#rqs', c)) $('#rqs', c).onclick = async ev => { try { await busy(ev.target, () => db.rpc('request_resubmit', { p_id: r.id, p_note: $('#rqn', c).value })); after('أُعيد إرسال الطلب'); } catch (e) { showErr($('#merr', d), e); } };
+  if ($('#rqs', c)) $('#rqs', c).onclick = async ev => { try { await busy(ev.target, () => { const f = $('#rqf', c), t = $('#rqt', c), m = $('#rqm', c), nt = $('#rqn', c).value;   // 0352: other dates or another amount are filed anew with every check
+    return f && (f.value !== r.from_date || t.value !== r.to_date) || m && +m.value !== +r.amount ? db.rpc('request_resubmit_as', { p_id: r.id, p_from: f ? blank(f.value) : null, p_to: t ? blank(t.value) : null, p_amount: m ? +m.value : null, p_note: nt }) : db.rpc('request_resubmit', { p_id: r.id, p_note: nt }); }); after('أُعيد إرسال الطلب'); } catch (e) { showErr($('#merr', d), e); } };
   if ($('#rqw', c)) $('#rqw', c).onclick = async ev => { if (!await confirmBox(tr('إلغاء الطلب'), tr('يُلغى الطلب المعاد ولا يعود.'), tr('إلغاء الطلب'))) return; try { await db.rpc('request_withdraw', { p_id: r.id }); toast(tr('أُلغي الطلب')); route(); } catch (e) { toast(e.message); } };
   if ($('#rqq', c)) $('#rqq', c).onclick = async ev => { try { await busy(ev.target, () => db.rpc('request_answer', { p_id: r.id, p_text: $('#rqa', c).value })); after('أُرسل ردك'); } catch (e) { showErr($('#merr', d), e); } };
   if (foot && decide) foot.title = tr('اكتب ما تريد تعديله أو سؤالك في «ملاحظة» ثم اختر');

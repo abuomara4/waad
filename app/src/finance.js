@@ -308,6 +308,7 @@ async function docForm(page, key) {
   $('#dpt', page).onchange = () => { syncParty(); lines.forEach(l => plLine(l, draw)); }; $('#ddt', page).onchange = () => { if (!dueTouched) syncParty(); if ($('#dcur', page)) dayRate(); }; $('#ddu', page).oninput = () => { dueTouched = true; };
   if (again) { $('#dpt', page).value = again.party; if ($('#dcur', page) && again.currency) { $('#dcur', page).value = again.currency; $('#dfxw', page).hidden = false; $('#dfx', page).value = +again.fx; } $('[name=note]', page).value = again.note; }
   draw(); syncParty();
+  docDraft(page, key, lines, again, { draw, calc, due: () => { dueTouched = true; } });
   $('#df', page).onsubmit = async e => {
     e.preventDefault(); const f = formData(e.target);
     if (credit && credit.credit_limit != null) {
@@ -321,8 +322,29 @@ async function docForm(page, key) {
     if (!ls.length) return showErr($('#derr', page), 'أضف بندا واحدا على الأقل');
     if (ls.some(l => !(l.qty > 0) || !(l.price >= 0))) return showErr($('#derr', page), 'تحقق من الكميات والأسعار');
     const doc = { party: f.party, date: f.date, due: f.due || f.date, note: blank(f.note), warehouse: blank(f.warehouse), cost_center: blank(f.cost_center), currency: blank(f.currency), fx_rate: f.currency ? +f.fx_rate : null, lines: ls }; if (key === 'purchases') doc.ref = blank(f.ref);
-    try { await busy($('#ds', page), async () => { const tx = key === 'sales' && typeof taxFormData === 'function' ? taxFormData(page) : null; const id = await db.rpc(tx ? 'post_sales_invoice_tax' : D.rpc, tx ? { p_company: S.cid, p_doc: doc, p_tax: tx } : { p_company: S.cid, p_doc: doc }); toast('رُحّلت الفاتورة'); location.hash = `#/${key}/${id}`; }); } catch (er) { showErr($('#derr', page), er); }
+    try { await busy($('#ds', page), async () => { const tx = key === 'sales' && typeof taxFormData === 'function' ? taxFormData(page) : null; const id = await db.rpc(tx ? 'post_sales_invoice_tax' : D.rpc, tx ? { p_company: S.cid, p_doc: doc, p_tax: tx } : { p_company: S.cid, p_doc: doc }); $('#df', page).dataset.done = '1'; LS.set(docDraftKey(key), null); toast('رُحّلت الفاتورة'); location.hash = `#/${key}/${id}`; }); } catch (er) { showErr($('#derr', page), er); }
   };
+}
+
+// an invoice or bill not yet posted is kept on this device for this account (a week at most): leaving the screen no longer loses it.
+// Posting, «إلغاء», «ابدأ من جديد» and signing out clear it
+const docDraftKey = key => 'waad.docdraft.' + S.cid + '.' + ((S.session || {}).user || {}).id + '.' + key;
+function docDraft(page, key, lines, again, h) {
+  const f = $('#df', page), k = docDraftKey(key), named = () => [...f.elements].filter(x => x.name && x.type !== 'file' && !x.closest('#lb'));
+  const save = () => { if (f.dataset.done) return; const has = lines.some(l => l.what || l.price) || ['ref', 'note'].some(n => f.elements[n] && f.elements[n].value.trim());
+    LS.set(k, has ? { at: Date.now(), lines: JSON.parse(JSON.stringify(lines)), f: Object.fromEntries(named().map(x => [x.name, x.type === 'checkbox' ? x.checked : x.value])) } : null); };
+  const d = again ? null : LS.get(k);
+  if (d && d.lines && Date.now() - d.at < 7 * 864e5) {
+    named().forEach(x => { const v = (d.f || {})[x.name]; if (v == null) return; if (x.type === 'checkbox') x.checked = !!v; else if (x.tagName !== 'SELECT' || [...x.options].some(o => o.value === v)) x.value = v; });
+    if ($('#dcur', page) && $('#dcur', page).value) $('#dfxw', page).hidden = false;
+    lines.splice(0, lines.length, ...d.lines); h.due(); h.draw();
+    const n = document.createElement('div'); n.className = 'note small'; n.id = 'ddraft';
+    n.innerHTML = `${esc(tr('استرجعنا ما كتبته ولم ترحّله'))} (<span class="num">${esc(new Date(d.at).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</span>). <a href="#" id="ddnew">${esc(tr('ابدأ من جديد'))}</a>`;
+    f.before(n); $('#ddnew', n).onclick = e => { e.preventDefault(); f.dataset.done = '1'; LS.set(k, null); route(); };
+  }
+  let t; const later = () => { clearTimeout(t); t = setTimeout(save, 250); };
+  f.addEventListener('input', later); f.addEventListener('change', later); f.addEventListener('click', later);
+  const c = $('a.btn[href="#/' + key + '"]', f); if (c) c.addEventListener('click', () => { f.dataset.done = '1'; LS.set(k, null); });
 }
 
 async function docView(page, key, id) {

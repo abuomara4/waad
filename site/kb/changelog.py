@@ -3,6 +3,16 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('25 ديسمبر 2026', '25 December 2026', [
+  ('تحسينات للموظف والكاشير والمدير (0352): استقطاعات «ملفي» مطابقة للقسيمة، ورصيد السنة حسب سياسة المنشأة، وتعديل تواريخ الطلب المعاد أو مبلغه دون إلغائه، وتنبيه عند إدخال رقم إقامة بجنسية سعودية، والسلة تبقى في نقطة البيع، ولا تُغلق الوردية دون كتابة النقد المعدود، والاعتمادات تعرض النوع والتاريخ على الجوال',
+   'Improvements for employees, cashiers and managers (0352): deductions in «My file» match the payslip, the yearly leave entitlement follows the company policy, a returned request can change its dates or amount without being cancelled, a warning for an iqama number with a Saudi nationality, the cart stays at the till, a shift does not close without the counted cash, and approvals show the type and dates on the phone'),
+  ('فاتورة المشتريات والمبيعات غير المرحّلة تبقى محفوظة على جهازك إذا خرجت من الشاشة، وإشعار دائن مستقل عند رد مبلغ من الاشتراك (0353)',
+   'A purchase or sales invoice you have not posted stays on your device if you leave the screen, and a refund from the subscription has a credit note of its own (0353)'),
+  ('تحديث الشروط وسياسة الخصوصية: حق الفسخ خلال 7 أيام، ومهلة بكامل الصلاحيات ثم القراءة فقط، وبدء الخدمة، والشكاوى ومدة الرد عليها، والإبلاغ عن الاختراق، وإغلاق الحساب؛ والفاتورة تذكر تاريخ التعاقد وفترة الاشتراك وطريقة الدفع (0354)',
+   'Updated terms and privacy policy: withdrawal within 7 days, a grace period with full access and then read-only, the start of the service, complaints and how long the answer takes, breach notices, closing the account; and the invoice states the contract date, the period and the payment method (0354)'),
+  ('الاشتراك أوضح (0351): زر التجديد يرسل طلبا جاهزا بالباقة والسعر من داخل النظام، وتذكير القسط الشهري بصياغة تخصه، والأيام المجانية تنتقل مع الأقساط',
+   'A clearer subscription (0351): the renewal button sends a ready request with the plan and price from inside the system, the monthly instalment has its own reminder, and free days move with the instalments'),
+  ('اشتراك واحد لمجموعة الشركات (0350): الشركة الفرعية ضمن العدد المتفق عليه في العقد تعمل فور إضافتها بباقة المجموعة وتاريخ نهايتها، ومساحة الملفات وحد الموظفين مشتركة بين شركات المجموعة',
+   'One subscription for a group of companies (0350): a subsidiary within the number agreed in the contract works as soon as it is added, on the group\'s plan and end date, and the file space and employee limit are shared by the group\'s companies'),
   ('مراجعة شاشات النظام كلها: أيقونات الرئيسية أوضح، ونوافذ تناسب شاشة الجوال، وتبويبات الرواتب مختصرة، والإعدادات تفتح على بيانات المنشأة، وقائمة المسؤول تعرض أعضاء المنشأة في مهام الإقفال، وكل شاشة تظهر في القائمة لمن تُفتح له فقط؛'
    ' والنسخة التجريبية تفتح أسرع، وأسماء للخانات يقرؤها قارئ الشاشة',
    'A review of every screen: clearer icons on the home page, windows that fit a phone, shorter payroll tabs, settings open on the company data, the responsible list shows the company members in closing tasks, and a screen is in the menu only for those it opens for;'

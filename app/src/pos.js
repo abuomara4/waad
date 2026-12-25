@@ -90,7 +90,7 @@ VIEWS['#/pos'] = async (page, arg, q) => {
         $('#pchg', page).innerHTML = rest < 0 ? `<span class="bad">${esc(tr('المدفوع أكبر من الإجمالي'))}</span>` : rest > 0 ? `${esc(tr('الباقي آجل على العميل'))} <b class="num">${money(rest)}</b>` : `<span class="ok">${esc(tr('مدفوع بالكامل'))}</span>`; } };
     ['#prc', '#pmc', '#pmd', '#pmq'].forEach(x => { if ($(x, page)) $(x, page).oninput = upd; }); upd(); };
   const grid = $('#pgrid', page), draw = () => {
-    const t = tot();
+    const t = tot(); LS.set('waad.poscart.' + shift.id, cart.length ? cart.map(l => ({ id: l.it.id, qty: l.qty, disc: l.disc })) : null);
     $('#pcart', page).innerHTML = cart.length ? `<table class="lines" style="width:100%"><tbody>${cart.map((l, i) => `<tr><td>${esc(l.it.name)}<div class="small muted num">${n0(l.disc) ? `<s>${money(l.it.sale_price)}</s> ` : ''}${money(priceOf(l))}</div></td>
         <td style="white-space:nowrap"><button class="btn sm" data-m="${i}" aria-label="-">−</button> <b class="num">${+l.qty}</b> <button class="btn sm" data-p="${i}" aria-label="+">+</button></td>
         <td class="num r">${money(r2(l.qty * priceOf(l)))}</td><td style="white-space:nowrap"><button class="btn sm" data-d="${i}" aria-label="${esc(tr('خصم'))}" title="${esc(tr('خصم'))}">${n0(l.disc) ? `<span class="num">${n0(l.disc)}%</span>` : '%'}</button> <button class="btn sm" data-x="${i}" aria-label="${esc(tr('حذف'))}">×</button></td></tr>`).join('')}</tbody></table>
@@ -147,6 +147,7 @@ VIEWS['#/pos'] = async (page, arg, q) => {
   $('#pcl', page).onclick = () => posClose(shift.id);
   if (typeof posRetBind === 'function') posRetBind(page, shift);   // 0310: returns, exchanges and the drawer at the till
   $('#pok', page).onclick = async () => {
+    $('#perr', page).innerHTML = '';   // an old message beside a finished sale looked like a refusal
     if (!cart.length) return showErr($('#perr', page), new Error('السلة فارغة'));
     try { await busy($('#pok', page), async () => {
       const t = tot(), m = $('#ppm', page).value, v = x => $(x, page) ? r2(n0($(x, page).value)) : 0;
@@ -200,6 +201,8 @@ VIEWS['#/pos'] = async (page, arg, q) => {
       await posReceipt(id, lines, { cash, card, chq, got, disc: t.disc, gift: gAmt });
     }); } catch (er) { showErr($('#perr', page), er); }
   };
+  // 0352: leaving the till no longer empties the cart: it waits on this device until the sale or the shift's end
+  if (!cart.length) (LS.get('waad.poscart.' + shift.id) || []).forEach(l => { const it = sellable.find(i => i.id === l.id); if (it) cart.push({ it, qty: l.qty, disc: Math.min(n0(l.disc), mgr ? 100 : extra(it) + lim) }); });
   showItems(''); draw(); setTimeout(() => $('#psc', page).focus(), 50); posHeld(page);
   if (typeof posxInit === 'function') posxInit(page, { shift, cart, sellable, add, draw }).catch(() => {});   // 0329: parked sales, quick buttons, customer display
   if (typeof posLoyalty === 'function') posLoyalty(page).catch(() => {});

@@ -15950,8 +15950,8 @@ select set_config('request.jwt.claim.sub', :'k0', false); set role authenticated
 select public.pos_shift_open(:'c0', 500) as sh0 \gset
 select public.pos_sale(:'c0', :'sh0', jsonb_build_object('party', :'cu2', 'lines', jsonb_build_array(jsonb_build_object('item', :'ig', 'qty', 2, 'price', 100, 'vat', 15))), 230, 0) as ps0 \gset
 select (public.pos_receipt_find(:'c0', (select no from public.sales_invoices where id = :'ps0'))->'lines'->0->>'line')::bigint as psl \gset
-select t.ok(public.pos_return(:'c0', :'sh0', :'ps0', jsonb_build_array(jsonb_build_object('line', :'psl', 'qty', 1)), 'cash', 'مقاس غير مناسب')->>'error' = 'رمز المشرف غير صحيح'
-  and (select count(*) = 0 from public.pos_returns where invoice_id = :'ps0'), 'till (0310): a cashier without the void right needs a supervisor''s code (nothing returned)');
+select t.err(format('select public.pos_return(%L, %L, %L, %L::jsonb, %L, %L)', :'c0', :'sh0', :'ps0', jsonb_build_array(jsonb_build_object('line', :'psl', 'qty', 1)), 'cash', 'مقاس غير مناسب'), 'لم يُعيَّن رمز مشرف', 'till (0310, 0352): a cashier without the void right needs a supervisor''s code, and is told when nobody has set one');
+select t.ok((select count(*) = 0 from public.pos_returns where invoice_id = :'ps0'), 'till (0310): ... nothing returned');
 select t.err(format('select public.pos_sup_pin_set(%L, %L)', :'c0', '5829'), '42501|رمز المشرف', 'till (0310): a cashier cannot set a supervisor''s code');
 select set_config('request.jwt.claim.sub', :'f0', false); set role authenticated;
 select t.err(format('select public.pos_sup_pin_set(%L, %L)', :'c0', '1111'), 'أصعب', 'till (0310): an easy code is refused');
@@ -15960,6 +15960,7 @@ reset role;
 select t.ok((select pin_hash <> '5829' and length(pin_hash) = 64 from public.pos_sup_pins where user_id = :'f0'), 'till (0310): the code is kept as a hash only');
 select set_config('request.jwt.claim.sub', :'k0', false); set role authenticated;
 select t.err($$select * from public.pos_sup_pins$$, 'permission denied', 'till (0310): the codes are not readable');
+select t.ok(public.pos_return(:'c0', :'sh0', :'ps0', jsonb_build_array(jsonb_build_object('line', :'psl', 'qty', 1)), 'cash', 'مقاس غير مناسب')->>'error' = 'رمز المشرف غير صحيح', 'till (0310): a missing or wrong code returns nothing');
 select public.pos_return(:'c0', :'sh0', :'ps0', jsonb_build_array(jsonb_build_object('line', :'psl', 'qty', 1)), 'cash', 'مقاس غير مناسب', '5829') as pr0 \gset
 reset role;
 select t.ok((:'pr0'::jsonb->>'refund')::numeric = 115 and (select total = 115 and vat = 15 from public.credit_notes where id = (:'pr0'::jsonb->>'note')::uuid)
@@ -18469,6 +18470,20 @@ select t.ok((select count(*) filter (where x->>'decision' = 'approved') >= 1 and
 reset role; select set_config('request.jwt.claim.sub', :'h32', false); set role authenticated;
 select t.err($$select public.approvals_report('$$ || :'c32' || $$', current_date, current_date)$$, '42501|للمالك', 'approvals report (0332): owner / admins only (every department)');
 reset role;
+
+-- 0352: a returned leave sent again with other dates
+insert into public.requests(company_id, employee_id, kind, sub, from_date, to_date, days, route, step, status, created_by, note)
+  values (:'c32', :'ee32', 'leave', 'unpaid', current_date + 60, current_date + 61, 2, array['p'], 0, 'returned', :'e32', 'ظرف') returning id as rq52 \gset
+select set_config('request.jwt.claim.sub', :'x32', false); set role authenticated;
+select t.err($$select public.request_resubmit_as('$$ || :'rq52' || $$', current_date + 70, current_date + 73, null)$$, '42501|مصرح', 'returned request (0352): an outsider cannot change it');
+reset role; select set_config('request.jwt.claim.sub', :'e32', false); set role authenticated;
+select t.err($$select public.request_resubmit_as('$$ || :'rq52' || $$', current_date + 73, current_date + 70, null)$$, 'قبل البداية', 'returned request (0352): the new dates pass the same checks');
+select public.request_resubmit_as(:'rq52', current_date + 70, current_date + 73, null, 'غيّرت التاريخ') as rq52b \gset
+select t.ok(public.my_leave_days(:'c32') >= 21, 'leave (0352): the yearly entitlement comes from the policy or the law');
+reset role;
+select t.ok((select status = 'cancelled' from public.requests where id = :'rq52') and (select status = 'pending' and days = 4 and from_date = current_date + 70 and sub = 'unpaid' from public.requests where id = :'rq52b'),
+  'returned request (0352): it is filed anew with its new dates, and the old one is closed');
+update public.requests set status = 'cancelled' where id = :'rq52b';
 
 -- 10. notification settings
 select t.ok(public.notif_cat('req:1:0') = 'approvals' and public.notif_cat('dec:9') = 'myreq' and public.notif_cat('pay:1') = 'payroll' and public.notif_cat('zzz:1') = 'other'
@@ -21315,6 +21330,207 @@ update public.employees set job_title = :'t349', is_saudi = :'s349', basic = :b3
 alter table public.employees enable trigger user;
 select t.ok(not has_function_privilege('authenticated', 'public.loc_of(uuid, text, date)', 'execute') and not has_function_privilege('anon', 'public.loc_title_set(uuid, text, text, text)', 'execute')
   and not has_function_privilege('authenticated', 'public.prof_rule_of(uuid, text, date)', 'execute'), 'localization (0349): helpers are closed');
+
+-- ================= ONE SUBSCRIPTION FOR A GROUP (0350) =================
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-000000035001','g350@test'), ('00000000-0000-0000-0000-000000035002','g350b@test');
+\set g_own '00000000-0000-0000-0000-000000035001'
+select require_approval as ra350 from public.platform_settings where id \gset
+update public.platform_settings set require_approval = true where id;
+select id as ent350 from public.platform_plans where tier = 'enterprise' and active and not legacy limit 1 \gset
+select set_config('request.jwt.claim.sub', :'g_own', false); set role authenticated;
+select public.create_company('القابضة 350') as g1 \gset
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select public.platform_approve(:'g1', 'active', 300, :'ent350');
+select t.err($$select public.platform_group_set('$$ || :'g1' || $$', 3)$$, 'ليست في مجموعة', 'group plan (0350): the number is set on a company of a group only');
+reset role;
+select set_config('request.jwt.claim.sub', :'g_own', false); set role authenticated;
+select public.group_create(:'g1', 'مجموعة 350') as gg \gset
+select public.group_company_create(:'gg', 'فرعية أولى', null, null, true) as g2 \gset
+select t.err($$select public.platform_group_set('$$ || :'g1' || $$', 50)$$, '42501|غير مصرح', 'group plan (0350): the owner cannot set the agreed number');
+select t.err($$update public.company_groups set max_companies = 50 where id = '$$ || :'gg' || $$'$$, '42501|permission|denied', 'group plan (0350): ... not even directly');
+reset role;
+select t.ok((select status = 'pending' and sub_of is null from public.company_subscriptions where company_id = :'g2'), 'group plan (0350): with no number set, a subsidiary waits for approval as before');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select t.err($$select public.platform_group_cover('$$ || :'g2' || $$')$$, 'حدد أولا', 'group plan (0350): no company joins before the number is set');
+select t.err($$select public.platform_group_set('$$ || :'g2' || $$', 3)$$, 'فعّل اشتراك', 'group plan (0350): the number goes on a company with an active plan');
+reset role; update public.company_subscriptions set plan_id = (select id from public.platform_plans where tier = 'asas' and active and not legacy limit 1) where company_id = :'g1'; set role authenticated;
+select t.err($$select public.platform_group_set('$$ || :'g1' || $$', 3)$$, 'مؤسسات', 'group plan (0350): one subscription for a group is sold on «مؤسسات» only, as the price page says');
+reset role; update public.company_subscriptions set plan_id = :'ent350' where company_id = :'g1'; set role authenticated;
+select public.platform_group_set(:'g1', 3);
+select public.platform_group_cover(:'g2');
+reset role;
+select t.ok((select x.status = 'active' and x.sub_of = :'g1' and x.plan_id = l.plan_id and x.sub_ends = l.sub_ends and x.modules = l.modules from public.company_subscriptions x, public.company_subscriptions l
+              where x.company_id = :'g2' and l.company_id = :'g1'), 'group plan (0350): a waiting subsidiary joins with the same plan, departments and end date');
+select set_config('request.jwt.claim.sub', :'g_own', false); set role authenticated;
+select public.group_company_create(:'gg', 'فرعية ثانية', null, null, true) as g3 \gset
+select t.ok(public.module_on(:'g3', 'hr') and (public.my_plan(:'g3')->'open'->>'enterprise')::boolean and not (public.my_group()->>'room')::boolean and (public.my_group()->>'covered')::int = 3, 'group plan (0350): within the agreed number a new subsidiary starts at once');
+select public.group_company_create(:'gg', 'فرعية زائدة', null, null, true) as g4 \gset
+select t.err($$select public.group_company_remove('$$ || :'g3' || $$')$$, 'مشترك مع المجموعة', 'group plan (0350): the owner cannot take a covered company out (the number would never fill)');
+select t.err($$select public.card_pay_start('$$ || :'g3' || $$', '$$ || :'ent350' || $$', false)$$, 'ضمن اشتراك المجموعة', 'group plan (0350): a covered company pays nothing of its own');
+reset role;
+select t.ok((select notified_at is null and sub_of is not null from public.company_subscriptions where company_id = :'g3'), 'group plan (0350): the team is told of a subsidiary that started by itself');
+select t.ok((select status = 'pending' and sub_of is null from public.company_subscriptions where company_id = :'g4'), 'group plan (0350): the company beyond the number waits for approval');
+-- the limits are shared
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select t.err($$select public.platform_group_cover('$$ || :'g4' || $$')$$, 'اكتمل العدد', 'group plan (0350): nobody passes the agreed number without raising it');
+select t.err($$select public.platform_group_set('$$ || :'g1' || $$', 2)$$, 'افصل منها', 'group plan (0350): the number never goes below what is covered');
+select t.err($$select public.platform_file_quota_set('$$ || :'g3' || $$', 99999)$$, 'ضمن اشتراك', 'group plan (0350): no space of its own for a covered company');
+select t.err($$select public.platform_quick('$$ || :'g3' || $$', 'extend', 30)$$, 'ضمن اشتراك', 'group plan (0350): its end date follows the paying company');
+select public.platform_file_quota_set(:'g1', 1);
+reset role;
+insert into public.archive_docs(company_id, section, title, file_name, mime, size, data) values (:'g2', 'hr', 'ملف', 'a.pdf', 'application/pdf', 1, repeat('AAAA', 204800));
+select t.err($$insert into public.archive_docs(company_id, section, title, file_name, mime, size, data) values ('$$ || :'g3' || $$', 'hr', 'ملف', 'b.pdf', 'application/pdf', 1, repeat('AAAA', 204800))$$, 'حد مساحة الملفات', 'group plan (0350): one file space for the whole group: a second subsidiary cannot pass it');
+insert into public.archive_docs(company_id, section, title, file_name, mime, size, data) values (:'g3', 'hr', 'ملف', 'b.pdf', 'application/pdf', 1, repeat('AAAA', 102400));
+insert into public.archive_docs(company_id, section, title, file_name, mime, size, data) values (:'g4', 'hr', 'ملف', 'c.pdf', 'application/pdf', 1, repeat('AAAA', 204800));
+select set_config('request.jwt.claim.sub', :'g_own', false); set role authenticated;
+select t.ok((select (x->>'bytes')::bigint = 921600 and (x->>'own_bytes')::bigint = 307200 and (x->>'companies')::int = 3 and (x->>'limit_mb')::int = 1 from public.my_storage(:'g3') x), 'group plan (0350): the owner sees the shared space and this company''s part');
+reset role;
+update public.company_subscriptions set max_employees = 2 where company_id = :'g1';
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) values (:'g1', 'A1', 'موظف أول', current_date, 5000), (:'g2', 'A2', 'موظف ثان', current_date, 5000);
+select t.err($$insert into public.employees(company_id, emp_no, full_name, hire_date, basic) values ('$$ || :'g3' || $$', 'A3', 'موظف ثالث', current_date, 5000)$$, 'الحد الأعلى للموظفين', 'group plan (0350): the employee limit counts the whole group');
+update public.platform_plans set included_employees = 1 where id = :'ent350';
+select price + extra_price as due350 from public.platform_plans where id = :'ent350' \gset
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select t.ok((select (x->>'employees')::int = 2 and (x->>'month')::numeric = :due350 from public.platform_group_of(:'g1') x), 'group plan (0350): the price counts the employees of every covered company, not only the paying one');
+reset role;
+update public.platform_plans set included_employees = 500 where id = :'ent350';
+select t.ok((select count(*) = 1 and min(c::text) = :'g4' from public.sub_pool(:'g4') c), 'group plan (0350): a company on its own shares nothing');
+-- stopping and renewing
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select public.platform_quick(:'g3', 'suspend');
+select public.platform_quick(:'g1', 'extend', 65);
+reset role;
+select t.ok((select sub_ends = (select sub_ends from public.company_subscriptions where company_id = :'g1') from public.company_subscriptions where company_id = :'g2')
+  and (select status = 'suspended' from public.company_subscriptions where company_id = :'g3'), 'group plan (0350): a renewal reaches every covered company, and one stopped alone stays stopped');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select public.platform_quick(:'g3', 'resume');
+select public.platform_quick(:'g1', 'suspend');
+reset role;
+select t.ok((select bool_and(status = 'suspended') from public.company_subscriptions where company_id in (:'g1', :'g2', :'g3')), 'group plan (0350): stopping the paying company stops all it covers');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select t.err($$select public.platform_quick('$$ || :'g3' || $$', 'resume')$$, 'فعّله أولا', 'group plan (0350): a covered company does not run without the paying one');
+select public.platform_quick(:'g1', 'resume');
+reset role;
+select t.ok((select bool_and(status = 'active') from public.company_subscriptions where company_id in (:'g1', :'g2', :'g3')), 'group plan (0350): ... and they come back together');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select public.platform_group_uncover(:'g3');
+select t.ok((public.platform_group_of(:'g1')->>'covered')::int = 2 and public.platform_group_of(:'g1')->>'max' = '3', 'group plan (0350): the team takes a company out of the shared subscription');
+reset role;
+select t.ok((select status = 'active' and sub_of is null and plan_id = :'ent350' from public.company_subscriptions where company_id = :'g3'), 'group plan (0350): it keeps working on a subscription of its own');
+select set_config('request.jwt.claim.sub', :'g_own', false); set role authenticated;
+select public.group_company_remove(:'g3');
+select t.err($$select public.platform_group_of('$$ || :'g1' || $$')$$, '42501|غير مصرح', 'group plan (0350): the team''s view is closed to customers');
+reset role;
+-- an expired paying subscription starts nobody
+update public.company_subscriptions set sub_ends = current_date - 400 where company_id = :'g1';
+select t.ok(not public.group_room(:'gg'), 'group plan (0350): an ended subscription starts no new subsidiary');
+select t.ok(not has_function_privilege('authenticated', 'public.sub_cover(uuid, uuid)', 'execute') and not has_function_privilege('authenticated', 'public.sub_pool(uuid)', 'execute'), 'group plan (0350): helpers are closed');
+update public.platform_settings set require_approval = :'ra350' where id;
+
+-- ================= THE SELLER'S SIDE OF A SUBSCRIPTION (0351) =================
+select plat.grace_days as gd351 from public.platform_settings plat where id \gset
+update public.platform_settings set grace_days = 15 where id;
+select id as p_as, price as p_as_price from public.platform_plans where tier = 'asas' and active and not legacy limit 1 \gset
+select id as p_nu, price as p_nu_price, included_employees as nu_inc, extra_price as nu_ex from public.platform_plans where tier = 'numow' and active and not legacy limit 1 \gset
+insert into public.companies(name) values ('بائع سنوي') returning id as s1 \gset
+insert into public.companies(name) values ('بائع أقساط') returning id as s2 \gset
+insert into public.companies(name) values ('بائع قديم') returning id as s3 \gset
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select public.platform_contract_save(null, :'s1', 'K-351', 'subscription', null, current_date - 5, null, 12, null);
+select public.platform_approve(:'s1', 'active', 360, :'p_as');
+select public.platform_add_payment(:'s1', 6990, current_date, 'transfer', :'p_as', 365, null, 'y');
+reset role;
+select t.ok((select sub_ends = current_date - 6 + 365 and unpaid_from is null and max_employees = 50 from public.company_subscriptions where company_id = :'s1'), 'seller (0351): the first yearly payment covers the approved period from the contract''s start, one year and not two; the plan''s limit applies');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select public.platform_add_payment(:'s1', 6990, current_date, 'transfer', :'p_as', 365, null, 'y');
+reset role;
+select t.ok((select sub_ends = current_date - 6 + 730 from public.company_subscriptions where company_id = :'s1'), 'seller (0351): a renewal before the end is added after it, as before');
+-- instalments
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select public.platform_approve(:'s2', 'active', 30, :'p_as');
+select public.platform_add_payment(:'s2', 699, current_date, 'transfer', :'p_as', 30, null, 'm');
+select t.err($$select public.platform_add_payment('$$ || :'s2' || $$', 100, current_date, 'transfer', null, null, null, 'm')$$, 'قسطا كاملا', 'seller (0351): 100 riyals do not pay a 699 instalment');
+select t.err($$select public.platform_add_payment('$$ || :'s2' || $$', 900, current_date, 'transfer', null, null, null, 'm')$$, 'قسطا كاملا', 'seller (0351): ... nor does an amount between one instalment and two');
+select public.platform_add_payment(:'s2', 1398, current_date, 'transfer', null, null, null, 'm');
+reset role;
+select t.ok((select contract_start = current_date and sub_ends = (current_date + interval '3 months')::date from public.company_subscriptions where company_id = :'s2')
+  and (select count(*) = 3 from public.sub_instalments where company_id = :'s2' and paid_on is not null), 'seller (0351): the contract starts at the approval, and one transfer pays two instalments');
+select t.ok(public.sub_yearly(:'s2') and (select public.sub_renew_on(s) = s.contract_end from public.company_subscriptions s where company_id = :'s2'), 'seller (0351): a contract paid monthly is yearly and renews at its own end');
+select sub_ends as e2, contract_end as c2 from public.company_subscriptions where company_id = :'s2' \gset
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select public.platform_quick(:'s2', 'extend', 30);
+select public.platform_add_payment(:'s2', 699, current_date, 'transfer', null, null, null, 'm');
+reset role;
+select t.ok((select contract_end = :'c2'::date + 30 and sub_ends > :'e2'::date + 55 from public.company_subscriptions where company_id = :'s2'), 'seller (0351): free days on a monthly contract stay after the next instalment');
+-- growth and change of plan
+insert into public.employees(company_id, emp_no, full_name, hire_date, basic) select :'s2', 'E' || g, 'موظف ' || g, current_date, 4000 from generate_series(1, 25) g;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select t.ok((select (x->>'billed')::int = 0 and (x->>'now')::int = 25 and (x->>'month')::numeric = 75 from jsonb_array_elements(public.platform_headcount_over()) x where x->>'company_id' = :'s2'), 'seller (0351): five employees above the included ones are listed with 75 a month to add');
+select public.platform_change_plan(:'s2', :'p_as', true);
+select t.ok(not exists(select 1 from jsonb_array_elements(public.platform_headcount_over()) x where x->>'company_id' = :'s2') and (public.platform_instalments(:'s2')->'next'->>'amount')::numeric = :p_as_price + 75, 'seller (0351): updating the price changes the unpaid instalments and clears the notice');
+select public.platform_storage_extra_set(:'s2', 100);
+select t.ok((public.platform_change_plan(:'s2', :'p_nu', false)->>'new_month')::numeric = :p_nu_price + 98, 'seller (0351): extra space is part of the price');
+select t.ok((select x.plan = 'أساس' from public.platform_companies() x where x.company_id = :'s2'), 'seller (0351): a preview changes nothing');
+select public.platform_change_plan(:'s2', :'p_nu', true);
+select t.ok((public.platform_change_plan(:'s1', :'p_nu', false)->>'difference')::numeric = round((:p_nu_price - 699) * 10, 2), 'seller (0351): a yearly payer owes the difference for the days left');
+-- invoice numbers
+select public.platform_add_payment(:'s1', 500, current_date, 'transfer', null, 0, 'فرق', null);
+select inv_no as inv1 from public.platform_payments_list(current_date, current_date) where company_id = :'s1' and amount = 500 \gset
+select id as pay1 from public.platform_payments_list(current_date, current_date) where company_id = :'s1' and amount = 500 \gset
+select public.platform_delete_payment(:'pay1');
+select public.platform_add_payment(:'s1', 501, current_date, 'transfer', null, 0, 'فرق', null);
+select t.ok((select inv_no > :'inv1' from public.platform_payments_list(current_date, current_date) where company_id = :'s1' and amount = 501) and public.platform_payments_voided(:'s1')->0->>'inv_no' = :'inv1', 'seller (0351): the number of a deleted payment is never used again, and the payment stays in the record');
+reset role;
+select t.ok((select sub_ends = current_date - 6 + 730 and public.tier_ok(:'s1', 'asas') and not public.tier_ok(:'s1', 'numow') from public.company_subscriptions where company_id = :'s1') and public.tier_ok(:'s2', 'numow'), 'seller (0351): the difference extends nothing, and the new plan opens its departments');
+-- phases and the team's list
+update public.company_subscriptions set status = 'active', sub_ends = current_date - 5, plan_id = :'p_as' where company_id = :'s3';
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select t.ok((select phase = 'grace' and grace_until = current_date + 10 from public.platform_companies() where company_id = :'s3'), 'seller (0351): five days late is «in grace», not closed');
+reset role;
+select public.platform_follow_due()->>'sig' as sg351 \gset
+select t.ok(exists(select 1 from jsonb_array_elements(public.platform_follow_due()->'rows') x where x->>'name' = 'بائع قديم' and x->>'phase' = 'grace'), 'seller (0351): the team''s list names the late company');
+update public.platform_settings set follow_sig = :'sg351' where id;
+select t.ok(jsonb_array_length(public.platform_follow_due()->'rows') = 0, 'seller (0351): the same list is not sent twice');
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.err($$select public.platform_change_plan('$$ || :'s1' || $$', '$$ || :'p_nu' || $$', true)$$, '42501|ليست لديك|غير مصرح', 'seller (0351): a customer cannot change a plan');
+select t.err($$select public.platform_headcount_over()$$, '42501|ليست لديك|غير مصرح', 'seller (0351): ... or read the seller''s list');
+reset role;
+update public.platform_settings set grace_days = :gd351 where id;
+
+-- ================= REFUNDS (0353) =================
+select id as rfp, amount as rfa from public.platform_payments where company_id = :'s1' and amount = 6990 order by created_at limit 1 \gset
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select t.err($$select public.platform_refund_add('$$ || :'rfp' || $$', 7000, current_date, 'transfer', 'خطأ')$$, 'القابل للرد', 'refund (0353): never more than was paid');
+select t.err($$select public.platform_refund_add('$$ || :'rfp' || $$', 100, current_date, 'transfer', '')$$, 'سبب', 'refund (0353): a reason is written');
+select public.platform_refund_add(:'rfp', 3000, current_date, 'transfer', 'رد حصة الأشهر المتبقية', current_date + 10) as cn1 \gset
+select t.err($$select public.platform_refund_add('$$ || :'rfp' || $$', 4000, current_date, 'transfer', 'خطأ آخر')$$, 'القابل للرد', 'refund (0353): two refunds never pass the payment');
+select public.platform_refund_add(:'rfp', 10, current_date, 'transfer', 'فرق') as cn2 \gset
+select t.ok(:'cn1' ~ '^CN-[0-9]{4}-[0-9]{4}$' and :'cn2' > :'cn1', 'refund (0353): each credit note has its own number');
+select t.err($$select public.platform_delete_payment('$$ || :'rfp' || $$')$$, 'فلا تُحذف', 'refund (0353): a payment with a refund stays');
+select t.ok((select sum(amount) from public.platform_payments_list(current_date, current_date) where company_id = :'s1' and inv_no like 'CN-%') = -3010, 'refund (0353): the revenue of the day falls by it');
+select (public.platform_refunds_of(:'s1')->0->>'id') as rfid \gset
+select t.ok((select (x->>'credit')::boolean and x->>'ref' like 'W-%' and (x->>'total')::numeric in (3000, 10) from public.waad_credit_note(:'rfid') x), 'refund (0353): the credit note names its invoice');
+reset role;
+select t.ok((select sub_ends = current_date + 10 from public.company_subscriptions where company_id = :'s1'), 'refund (0353): the subscription ends on the day chosen');
+select set_config('request.jwt.claim.sub', :'u_other', false); set role authenticated;
+select t.err($$select public.waad_credit_note('$$ || :'rfid' || $$')$$, '42501|غير مصرح', 'refund (0353): another company cannot read the note');
+select t.err($$select public.platform_refund_add('$$ || :'rfp' || $$', 1, current_date, 'transfer', 'محاولة')$$, '42501|ليست لديك|غير مصرح', 'refund (0353): a customer records nothing');
+reset role;
+
+-- 0354: the invoice's dates
+select id as p354 from public.platform_payments where company_id = :'s1' and days = 365 order by created_at limit 1 \gset
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false); set role authenticated;
+select t.ok((select (x->>'period_from')::date = current_date - 5 and (x->>'period_to')::date = current_date - 6 + 365 and (x->>'contract_on')::date = current_date - 5 from public.waad_invoice(:'p354') x), 'invoice (0354): the contract date and the period paid for');
+reset role;
+select t.ok((select bool_and(period_from <= period_to) and count(*) >= 3 from public.platform_payments where company_id = :'s2' and period_from is not null), 'invoice (0354): an instalment covers its month');
+
+-- 0352: «ملفي» shows the payslip's own deductions
+select l.employee_id as e352, r.company_id as c352, l.gross + coalesce(l.arrears, 0) + coalesce(l.overtime, 0) + coalesce(l.bonus, 0) - l.net as d352 from public.payroll_lines l join public.payroll_runs r on r.id = l.run_id
+  where l.gosi > 0 and coalesce(l.net, 0) > 0 and r.company_id = :'cid' order by r.year desc, r.month desc limit 1 \gset
+select set_config('request.jwt.claim.sub', :'u_owner', false); set role authenticated;
+select t.ok(exists(select 1 from jsonb_array_elements(public.employee_360(:'c352', :'e352')->'pay'->'slips') x where (x->>'deductions')::numeric > 0 and abs((x->>'deductions')::numeric - :d352) < 0.02), 'my file (0352): the deductions are the payslip''s, social insurance included');
+reset role;
 
 -- RLS performance (0150): auth.uid() is computed once per statement in every policy
 select t.ok((select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'),

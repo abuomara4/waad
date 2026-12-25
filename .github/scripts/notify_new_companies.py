@@ -123,15 +123,44 @@ def team():
     psql('update public.company_subscriptions set notified_at = now() where company_id in (%s)' % ','.join("'%s'" % r['company_id'] for r in rows))
     print('notified %d request(s) by %s' % (len(rows), ' + '.join(sent)))
 
+# 0351: companies in grace, read-only or closed, sent to the team when the list changes (never daily for the same list)
+def follow_up():
+    d = json.loads(psql('select public.platform_follow_due()') or '{}'); rows = d.get('rows') or []
+    if not rows:
+        print('follow-up list: unchanged'); return
+    K = {'trial': 'انتهت التجربة', 'sub': 'انتهى الاشتراك', 'inst': 'قسط متأخر'}
+    line = lambda r: '%s — %s منذ %s%s' % (r['name'], K[r['kind']], r['since'], ' — المهلة حتى %s' % r['grace_until'] if r['phase'] == 'grace' else ' — للقراءة فقط' if r['phase'] == 'readonly' else ' — مقفلة')
+    title = ar_n(len(rows), 'منشأة تحتاج متابعتك', 'منشأتان تحتاجان متابعتك', 'منشآت تحتاج متابعتك', 'منشأة تحتاج متابعتك')
+    mtext, mhtml = letter(title, ['تأخر قسطها أو انتهت مدتها ولم تُجدَّد:'], box=('', [line(r) for r in rows[:40]]), tone='warn', btn=(ADMIN, 'افتح لوحة الإدارة'), team=True)
+    if not mail(os.environ.get('NOTIFY_EMAIL_TO', '').strip() or USER, 'وعد: ' + title, mtext, mhtml):
+        print('::warning::follow-up list of %d not sent' % len(rows)); return
+    psql("update public.platform_settings set follow_sig = '%s' where id" % re.sub(r'[^0-9a-f]', '', d['sig'])); print('follow-up list: %d' % len(rows))
+
+# a subsidiary that started by itself within the number agreed for its group (0350): the team is told, nothing to approve
+def group_started():
+    rows = json.loads(psql("""select coalesce(json_agg(x), '[]') from (
+      select s.company_id, c.name, g.name as grp, public.group_covered(g.id) as n, g.max_companies as mx
+        from public.company_subscriptions s join public.companies c on c.id = s.company_id join public.company_groups g on g.id = c.group_id
+       where s.sub_of is not null and s.notified_at is null order by c.created_at limit 20) x"""))
+    if not rows:
+        print('no new subsidiaries'); return
+    title = ar_n(len(rows), 'شركة فرعية جديدة بدأت ضمن اشتراك مجموعتها', 'شركتان فرعيتان جديدتان بدأتا ضمن اشتراك مجموعتهما', 'شركات فرعية جديدة بدأت ضمن اشتراك مجموعاتها', 'شركة فرعية جديدة بدأت ضمن اشتراك مجموعتها')
+    mtext, mhtml = letter(title, ['بدأت تلقائيا لأنها ضمن العدد المتفق عليه في العقد، ولا تحتاج قبولك. تقدر توقفها أو تفصلها من لوحة الإدارة:'],
+                          box=('', ['%s — مجموعة %s — %s من %s' % (r['name'], r['grp'], r['n'], r['mx'] or '—') for r in rows]), tone='info', btn=(ADMIN, 'افتح لوحة الإدارة'), team=True)
+    if not mail(os.environ.get('NOTIFY_EMAIL_TO', '').strip() or USER, 'وعد: ' + title, mtext, mhtml):
+        print('::warning::%d new subsidiaries but the e-mail did not go out' % len(rows)); return
+    psql('update public.company_subscriptions set notified_at = now() where company_id in (%s)' % ','.join("'%s'" % r['company_id'] for r in rows))
+    print('told of %d new subsidiaries' % len(rows))
+
 # ---------- 2. 3 days before the end → the customer ----------
 def remind():
     rows = json.loads(psql("""select coalesce(json_agg(x), '[]') from (
-      select s.company_id, c.name, s.status, case when s.status = 'trial' then public.trial_live_until(s.trial_ends, s.payroll_proven_on) else s.sub_ends end as ends,
+      select s.company_id, c.name, s.status, s.bill_mode is not distinct from 'instalments' and s.sub_ends < s.contract_end as inst, case when s.status = 'trial' then public.trial_live_until(s.trial_ends, s.payroll_proven_on) else s.sub_ends end as ends,
              (case when s.status = 'trial' then public.trial_live_until(s.trial_ends, s.payroll_proven_on) else s.sub_ends end) - (now() at time zone 'Asia/Riyadh')::date as days,
              (select u.email from public.members m join auth.users u on u.id = m.user_id where m.company_id = c.id and m.role = 'owner' limit 1) as email
         from public.company_subscriptions s join public.companies c on c.id = s.company_id
        where s.status in ('trial','active')
-         and not (s.status = 'active' and public.sub_yearly(s.company_id))   -- 0292: yearly = renew_notices()
+         and not (s.status = 'active' and public.sub_yearly(s.company_id) and not (s.bill_mode is not distinct from 'instalments' and s.sub_ends < s.contract_end))   -- 0292: yearly = renew_notices(); 0351: a monthly instalment is reminded here
          and (case when s.status = 'trial' then public.trial_live_until(s.trial_ends, s.payroll_proven_on) else s.sub_ends end) between (now() at time zone 'Asia/Riyadh')::date and (now() at time zone 'Asia/Riyadh')::date + 3
          and s.reminded_end is distinct from (case when s.status = 'trial' then public.trial_live_until(s.trial_ends, s.payroll_proven_on) else s.sub_ends end)
        limit 50) x"""))
@@ -142,6 +171,15 @@ def remind():
     done = []
     for r in rows:
         if not r.get('email'): continue
+        if r.get('inst'):   # a yearly contract paid monthly: the instalment is due, the subscription is not ending
+            subject = 'قسط اشتراككم في وعد يستحق في %s' % r['ends']
+            body, html = letter(subject, ['السلام عليكم ورحمة الله،', 'نودّ تذكيركم بأن القسط الشهري القادم من اشتراك «%s» السنوي يستحق في %s.' % (r['name'], r['ends'])],
+                box=('إذا تأخر السداد', ['تبدأ مهلة بكامل الصلاحيات، ثم يصبح النظام للقراءة فقط حتى سداد القسط.']), facts=[('المنشأة', r['name']), ('تاريخ الاستحقاق', r['ends'])], tone='info',
+                btn=(APP + '#/settings?tab=sub', 'الأقساط في النظام'), btn2=('https://wa.me/966%s' % phone[1:], 'راسلنا واتساب'),
+                en=('Your Waad instalment is due on %s' % r['ends'], ['The next monthly instalment of the yearly subscription for «%s» is due on %s.' % (r['name'], r['ends'])], 'Open Waad'))
+            if mail(r['email'], subject, body, html):
+                psql("update public.company_subscriptions set reminded_end = '%s' where company_id = '%s'" % (r['ends'], r['company_id'])); done.append(r['name'])
+            continue
         trial, when = r['status'] == 'trial', ('اليوم' if r['days'] == 0 else 'بكرة' if r['days'] == 1 else 'بعد يومين' if r['days'] == 2 else 'بعد %d أيام' % r['days'])
         what, what_en = ('تجربتك المجانية', 'free trial') if trial else ('اشتراكك', 'subscription')
         subject = '%s في وعد تنتهي %s' % (what, when)
@@ -1685,6 +1723,13 @@ def renew_notices():
                 box=('في آخر 12 شهرا', lines or ['افتحوا «حصاد السنة» في النظام لتروا التفاصيل.']), tone='info', facts=[('تاريخ التجديد', ends)],
                 btn=(APP + '#/yearreview', 'افتح حصاد السنة'),
                 en=('Your year on Waad', ['Your year in numbers from your own records is ready in Waad, with an estimate of the time saved and how it is calculated.'], 'Open the year in review'))
+        elif k in ('grace', 'readonly') and r.get('inst'):   # 0351: a late instalment, not an ended subscription
+            g = k == 'grace'
+            subject = ('قسط اشتراككم في وعد متأخر: المهلة حتى %s' % r['grace_until']) if g else '«%s» في وعد للقراءة فقط حتى سداد القسط' % name
+            body, html = letter(subject, ['السلام عليكم ورحمة الله،', 'القسط الشهري لمنشأة «%s» المستحق في %s لم يصلنا بعد.' % (name, ends)],
+                box=('ماذا يعني ذلك', (['يستمر العمل بكامل الصلاحيات حتى %s، ثم يصبح النظام للقراءة فقط حتى السداد.' % r['grace_until']] if g else ['العرض والتصدير والطباعة متاحة، والحفظ متوقف حتى سداد القسط.']) + ['بياناتكم محفوظة كاملة.']),
+                tone='warn' if g else 'danger', facts=[('المنشأة', name), ('تاريخ الاستحقاق', ends)], btn=(APP + '#/settings?tab=sub', 'الأقساط في النظام'), btn2=('https://wa.me/966%s' % phone[1:], 'راسلنا واتساب'),
+                en=('A Waad instalment is overdue', ['The monthly instalment for «%s» due on %s has not reached us. Your data is kept.' % (name, ends)], 'Open Waad'))
         elif k == 'grace':
             subject = 'انتهت %s في وعد: فترة سماح حتى %s' % (what, r['grace_until'])
             body, html = letter(subject, ['السلام عليكم ورحمة الله،', 'انتهت %s لمنشأة «%s» بتاريخ %s.' % (what, name, ends)],
@@ -1742,4 +1787,4 @@ def housekeeping():
 
 team()
 if not TEST:
-    purges(); company_mail_tests(); payslip_mails(); link_mails(); remind(); support_team(); team_sales(); support_replies(); welcome(); nurture(); reports(); report_outsiders(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); team_contracts(); housekeeping(); push_notices(); cs_sweep(); renewal_jobs(); approval_reminders(); appr_mails(); webhooks(); report_schedules(); retention()
+    group_started(); follow_up(); purges(); company_mail_tests(); payslip_mails(); link_mails(); remind(); support_team(); team_sales(); support_replies(); welcome(); nurture(); reports(); report_outsiders(); purge_notices(); filing_reminders(); export_notices(); export_requests(); owner_password_notices(); team_owner_pw(); team_contracts(); housekeeping(); push_notices(); cs_sweep(); renewal_jobs(); approval_reminders(); appr_mails(); webhooks(); report_schedules(); retention()

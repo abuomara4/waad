@@ -335,7 +335,8 @@ const authApi = {
   async setPassword(password) { await api('/auth/v1/user', { method: 'PUT', body: { password } }); },
   // HR creates a staff account without touching its own session
   async createStaff(email, password) { const r = await fetch(CFG.url + '/auth/v1/signup', { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) }).catch(e => { throw new ApiError(arMsg(e.message), 0); }); const j = await r.json().catch(() => ({})); if (!r.ok && !/already registered|already exists/i.test(j.msg || j.message || '')) throw new ApiError(authMsg(j), r.status); return { confirmed: !!j.access_token, existed: !r.ok, token: j.access_token || null }; },
-  async signOut() { try { await api('/auth/v1/logout', { method: 'POST', retry: false }); } catch (e) {} setSession(null); LS.set('waad.cid', null); S.cid = null; },
+  async signOut() { try { await api('/auth/v1/logout', { method: 'POST', retry: false }); } catch (e) {} setSession(null); LS.set('waad.cid', null); S.cid = null;
+    try { Object.keys(localStorage).filter(k => k.startsWith('waad.docdraft.')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* no storage */ } },   // unposted invoices never stay for the next person
 };
 
 /* ===== helpers ===== */
@@ -350,7 +351,7 @@ const csvSafe = v => { if (typeof v === 'number') return v; const t = String(v =
 const esc = v => String(v == null ? '' : v).replace(NOTANWEEN, '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // amounts carry the Saudi riyal sign (U+20C1, SAMA guidelines: left of the number with a space, left of a minus sign) inside an LTR isolate;
 // moneyN is the number alone (inputs, calculations)
-const moneyN = v => (v == null || v === '' ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const moneyN = v => (v == null || v === '' ? '—' : (Math.abs(+v) < 0.005 ? 0 : Number(v)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const curSign = () => { const c = typeof S !== 'undefined' && S.company && S.company.book_currency; return c && c !== 'SAR' ? c + '\u00A0' : '\u20C1\u00A0'; };   // 0229: a group company keeping its books in another currency
 const money = v => (v == null || v === '' ? '—' : '\u2066' + curSign() + moneyN(v) + '\u2069');
 const n0 = v => Number(v || 0);
@@ -500,9 +501,16 @@ function modal(title, body, { ok = 'حفظ', onOk, wide } = {}) {
   $$('input,select,textarea', d).forEach(nameControl);
   const close = () => d.close();
   $('#mx', d).onclick = close; if ($('#mc', d)) $('#mc', d).onclick = close;
-  $('#mform', d).onsubmit = async ev => { ev.preventDefault(); if (!onOk) return close(); const b = $('#mok', d); try { await busy(b, () => onOk(formData($('#mform', d)), d)); close(); } catch (e) { showErr($('#merr', d), emptyPick(d, e)); } };
-  d.showModal(); msgTr(d); const first = $('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=date]):not([readonly]),textarea', d); if (first) first.focus();   // never a dropdown: on phones that opens it setTimeout(() => markWide(d), 60);
+  $('#mform', d).onsubmit = async ev => { ev.preventDefault(); if (!onOk) return close(); const b = $('#mok', d); try { needNumber(d); await busy(b, () => onOk(formData($('#mform', d)), d)); close(); } catch (e) { showErr($('#merr', d), emptyPick(d, e)); } };
+  d.showModal(); msgTr(d); const first = $('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=date]):not([readonly]),textarea', d); if (first) first.focus();   // never a dropdown: on phones that opens it
+  setTimeout(() => markWide(d), 60);
   return d;
+}
+// a required number left blank became 0 (a till closed with a full shortage): name it and stop. The form is novalidate, so the star alone did nothing
+function needNumber(d) {
+  const x = $$('input[type=number][required]', d).find(i => i.value === '' && i.offsetParent !== null && !i.disabled); if (!x) return;
+  const lb = d.querySelector('label[for="' + x.id + '"]'), lab = ((lb && lb.textContent) || '').replace('*', '').trim(); x.focus();
+  throw new Error(tr('اكتب') + ' «' + (lab || tr('الرقم')) + '»');
 }
 // a list left empty reaches the server as '' and came back as «the link is wrong»: name the list instead (and say when it has nothing to pick)
 function emptyPick(d, e) {
@@ -534,7 +542,9 @@ function nameControl(e) {
 }
 document.addEventListener('focusin', e => nameControl(e.target));
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-skip]'); if (!a) return; e.preventDefault(); const p = document.getElementById(a.dataset.skip); if (p) { p.tabIndex = -1; p.focus(); } });
-const confirmBox = (title, msg, okText = 'تأكيد') => new Promise(res => { modal(title, `<p>${esc(msg)}</p>`, { ok: okText, onOk: async () => res(true) }); $('#dlg').addEventListener('close', () => res(false), { once: true }); });
+const confirmBox = (title, msg, okText = 'تأكيد') => new Promise(res => { modal(title, `<p>${esc(msg)}</p>`, { ok: okText, onOk: async () => res(true) });
+  if (/^(إلغاء|Cancel)/.test(okText) && $('#dlg #mc')) $('#dlg #mc').textContent = tr('رجوع');   // «إلغاء» beside «إلغاء الطلب» read as the same thing
+  $('#dlg').addEventListener('close', () => res(false), { once: true }); });
 
 /* ===== printing: every printout carries the company letterhead (logo, name, CR, VAT) ===== */
 // the company's print settings (0303): accent colour, logo place, the CR/VAT line, a classification label and a footer line
@@ -583,26 +593,26 @@ document.addEventListener('click', ev => { const t = ev.target.closest && ev.tar
 // a page that needs the signed-in person's employee record: say so, with the way to fix it
 const noEmpNote = () => `<div class="note">${esc(tr('حسابك غير مربوط بسجل موظف.'))} ${isHR() ? `<a href="#/welcome">${esc(tr('اربطه الآن'))}</a>` : esc(tr('اطلب من الموارد البشرية ربطه.'))}</div>`;
 // Waad's own invoice for a subscription payment (0114): a tax invoice with the QR code when Waad has a VAT number, else a plain invoice
-async function waadInvoicePrint(id) {
+async function waadInvoicePrint(id, credit) {
   // Waad's own subscription invoice, laid out as the brand guide's «Tax Invoice» (p. 12): logo top right, QR top left, navy table head,
   // a navy bar with a gold line at the bottom holding Waad's contact details (from the website's contact settings)
-  const [v, sc] = await Promise.all([db.rpc('waad_invoice', { p_payment: id }), db.rpc('site_content').catch(() => ({}))]), s = v.seller || {}, b = v.buyer || {}, m = x => money(+x);
+  const [v, sc] = await Promise.all([credit ? db.rpc('waad_credit_note', { p_refund: id }) : db.rpc('waad_invoice', { p_payment: id }), db.rpc('site_content').catch(() => ({}))]), s = v.seller || {}, b = v.buyer || {}, m = x => money(+x);
   const ct = (sc && sc.contact) || {}, ph = /^9665\d{8}$/.test(ct.phone || '') ? '+966 ' + ct.phone.slice(3, 5) + ' ' + ct.phone.slice(5, 8) + ' ' + ct.phone.slice(8) : '__WAAD_PHONE_INTL__';
   const site = '__WAAD_SITE_HOSTPATH__';   // until the own domain
-  const t = !v.tax ? tr('فاتورة') : b.vat ? tr('فاتورة ضريبية') : tr('فاتورة ضريبية مبسطة');   // a VAT-registered customer gets a (standard) tax invoice
-  const te = !v.tax ? 'Invoice' : b.vat ? 'Tax Invoice' : 'Simplified Tax Invoice';
+  const t = v.credit ? tr('إشعار دائن') : !v.tax ? tr('فاتورة') : b.vat ? tr('فاتورة ضريبية') : tr('فاتورة ضريبية مبسطة');   // a VAT-registered customer gets a (standard) tax invoice
+  const te = v.credit ? 'Credit Note' : !v.tax ? 'Invoice' : b.vat ? 'Tax Invoice' : 'Simplified Tax Invoice';
   const qr = v.tax && typeof QR !== 'undefined' ? QR.svg(QR.zatca({ seller: s.name, vat: s.vat, time: new Date(v.at).toISOString().replace(/\.\d{3}Z$/, 'Z'), total: v.total, tax: v.vat }), 120) : '';
   const n = document.createElement('div'); n.className = 'pdoc winv';
   n.innerHTML = `<div class="wi-head"><div class="wi-brand"><img class="wi-logo" src="${LOGO_L}" alt="${esc(tr('وعد'))}"><div class="wi-co">${esc(s.name || 'شركة وعد لتقنية المعلومات')}
         ${s.vat ? `<div>${esc(tr('الرقم الضريبي'))} <span class="num">${esc(s.vat)}</span></div>` : ''}${s.cr ? `<div>${esc(tr('السجل التجاري'))} <span class="num">${esc(s.cr)}</span></div>` : ''}${s.address ? `<div>${esc(s.address)}</div>` : ''}</div></div>
       <div class="wi-qr">${qr}</div></div>
-    <div class="wi-title"><div><b>${esc(t)}</b> <span dir="ltr">${te}</span></div><div class="wi-meta">${esc(tr('رقم الفاتورة'))}: <b class="num">${esc(v.no || '')}</b> · ${esc(tr('التاريخ'))}: <b class="num">${esc(v.date)}</b></div></div>
+    <div class="wi-title"><div><b>${esc(t)}</b> <span dir="ltr">${te}</span></div><div class="wi-meta">${esc(tr(v.credit ? 'رقم الإشعار' : 'رقم الفاتورة'))}: <b class="num">${esc(v.no || '')}</b>${v.credit ? ` · ${esc(tr('عن الفاتورة'))} <b class="num">${esc(v.ref || '')}</b> <span class="num">${esc(v.ref_date || '')}</span>` : ''} · ${esc(tr('التاريخ'))}: <b class="num">${esc(v.date)}</b></div></div>
     <div class="wi-to"><span class="muted">${esc(tr('العميل'))}</span> <b>${esc(b.name || '')}</b>${b.vat ? ` · ${esc(tr('الرقم الضريبي'))} <span class="num">${esc(b.vat)}</span>` : ''}${b.cr ? ` · ${esc(tr('السجل التجاري'))} <span class="num">${esc(b.cr)}</span>` : ''}</div>
     <table class="ptbl wi-tbl"><thead><tr><th>${esc(tr('البيان'))}</th><th>${esc(tr('المدة'))}</th><th>${esc(tr('المبلغ'))}</th></tr></thead>
-      <tbody><tr><td>${esc(tr('اشتراك نظام وعد'))}${v.plan ? ' · ' + esc(v.plan) : ''}</td><td>${v.days ? `<span class="num">${v.days}</span> ${esc(tr('يوم'))}` : '—'}</td><td class="num">${m(v.net)}</td></tr></tbody>
+      <tbody><tr><td>${esc(tr(v.credit ? 'مبلغ مردود من اشتراك نظام وعد' : 'اشتراك نظام وعد'))}${v.plan ? ' · ' + esc(v.plan) : ''}</td><td>${v.days ? `<span class="num">${v.days}</span> ${esc(tr('يوم'))}` : '—'}</td><td class="num">${m(v.net)}</td></tr></tbody>
       <tfoot>${v.tax ? `<tr><td colspan="2">${esc(tr('الإجمالي قبل الضريبة'))}</td><td class="num">${m(v.net)}</td></tr><tr><td colspan="2">${esc(tr('ضريبة القيمة المضافة'))} <span class="num">${+v.rate}%</span></td><td class="num">${m(v.vat)}</td></tr>` : ''}
       <tr class="wi-tot"><td colspan="2"><b>${esc(tr('الإجمالي'))}</b></td><td class="num"><b>${m(v.total)}</b></td></tr></tfoot></table>
-    <div class="small" style="margin-top:12px">${esc(tr('حالة الدفع'))}: ${esc(tr('مدفوعة'))}${v.note ? '<br>' + esc(v.note) : ''}${v.tax ? '' : '<br>' + esc(tr('غير خاضعة لضريبة القيمة المضافة'))}</div>
+    <div class="small" style="margin-top:12px">${[v.contract_on ? [tr('تاريخ التعاقد'), v.contract_on] : 0, v.period_from && !v.credit ? [tr('فترة الاشتراك'), v.period_from + ' ← ' + v.period_to] : 0].filter(Boolean).map(([a, x]) => `${esc(a)}: <span class="num">${esc(x)}</span> · `).join('')}${esc(tr('طريقة الدفع'))}: ${esc(tr({ transfer: 'تحويل بنكي', card: 'بطاقة', cash: 'نقدا', other: 'أخرى' }[v.method] || 'أخرى'))} · ${esc(tr('حالة الدفع'))}: ${esc(tr(v.credit ? 'رُدّ المبلغ' : 'مدفوعة'))}${v.note ? '<br>' + esc(v.note) : ''}${v.tax ? '' : '<br>' + esc(tr('غير خاضعة لضريبة القيمة المضافة'))}</div>
     <div class="wi-foot"><span dir="ltr" class="num">${esc(ph)}</span> · <span dir="ltr">${esc(ct.email || '__WAAD_EMAIL__')}</span> · <span dir="ltr">${site}</span><div class="wi-tag">${esc(tr('حلول دقيقة.. لوعد موثوق'))}</div></div>`;
   printWith(n, '@page{size:A4 portrait;margin:14mm}');
 }
@@ -785,9 +795,9 @@ function endedView() {
 }
 function onboardView() {
   $('#app').innerHTML = `<div class="auth"><div class="abox" style="max-width:520px">${brand()}
-    <div class="card"><h2>انضم إلى منشأتك</h2><p class="muted small">إذا أرسلت لك الموارد البشرية رمز دعوة، أدخله هنا.</p>
+    <div class="card" id="jcard"><h2>انضم إلى منشأتك</h2><p class="muted small">إذا أرسلت لك الموارد البشرية رمز دعوة، أدخله هنا.</p>
       <form id="jf" class="row" novalidate><input name="code" placeholder="رمز الدعوة" dir="ltr" style="flex:1;letter-spacing:2px;text-transform:uppercase"><button class="btn pri" id="jb">انضمام</button></form><div id="jerr"></div></div>
-    <div class="card"><h2>أو أنشئ منشأة جديدة</h2>
+    <div class="card" id="ncard"><h2>أو أنشئ منشأة جديدة</h2>
       <form id="cf" class="fg" novalidate>
         ${field('اسم المنشأة', inp('name', '', 'required'))}${field('الاسم بالإنجليزية (اختياري)', inp('name_en', '', 'dir="ltr"'))}
         ${field('الرقم الضريبي (اختياري)', inp('vat', '', 'dir="ltr" inputmode="numeric" placeholder="3XXXXXXXXXXXXX3"'))}
@@ -797,6 +807,8 @@ function onboardView() {
         <div class="wide"><div id="cerr"></div><button class="btn pri" id="cb">إنشاء المنشأة</button></div>
       </form><p class="muted small">ستكون مالك المنشأة، ويُنشأ دليل الحسابات تلقائيا.</p></div>
     <p class="muted small" style="text-align:center">${esc(S.session.user.email)} · <a href="#" id="lo">تسجيل الخروج</a></p></div></div>`;
+  let newco = null; try { newco = sessionStorage.getItem('waad.newco'); } catch (e) { /* private mode */ }
+  if (newco) { $('#ncard h2').textContent = tr('أنشئ منشأتك'); $('#jcard h2').textContent = tr('أو انضم إلى منشأة موجودة'); $('#jcard').before($('#ncard')); }
   $('#lo').onclick = async e => { e.preventDefault(); await authApi.signOut(); authView(); };
   $('#jf').onsubmit = async e => { e.preventDefault(); const code = e.target.code.value.trim(); if (!code) return showErr('#jerr', 'أدخل الرمز');
     try { await busy($('#jb'), async () => { const cid = await db.rpc('accept_invite', { p_code: code }); S.cid = cid; LS.set('waad.cid', cid); await boot(); toast('تم الانضمام'); }); } catch (er) { showErr('#jerr', er); } };
@@ -958,6 +970,7 @@ async function authFromLink() {
 function startTab() {
   const q = new URLSearchParams(location.search), t = { signup: 'up', signin: 'in', staff: 'staff' }[q.get('start')];
   if (/^[0-9A-Fa-f]{7}$/.test(q.get('ref') || '')) { LS.set('waad.ref', q.get('ref').toUpperCase()); q.delete('ref'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }   // «ادعُ منشأة» (0115)
+  if (t === 'up') try { sessionStorage.setItem('waad.newco', '1'); } catch (e) { /* private mode */ }   // 0351: came to open a company, not to join one
   if (q.has('start')) { q.delete('start'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }
   return t;
 }
@@ -1136,7 +1149,7 @@ const subLive = () => { const s = S.sub; if (!s || DEMO) return true;   // the p
 // a new company waits until the Waad team accepts it (admin site → المنشآت)
 function pendingView() {
   $('#app').innerHTML = `<div class="auth"><div class="abox">${brand()}<div class="card"><h2>${esc(tr('وصلنا طلبك'))}</h2>
-    <p>${esc(tr('سجّلنا منشأتك'))} «<b>${esc(S.company ? S.company.name : '')}</b>»${esc(tr('، وفريق وعد بيتواصل معك قريبا لتوقيع العقد وتفعيل حسابك.'))}</p>
+    <p>${esc(tr('سجّلنا منشأتك'))} «<b>${esc(S.company ? S.company.name : '')}</b>»${esc(tr('، وفريق وعد يتواصل معك خلال يوم عمل لتوقيع العقد وتفعيل حسابك. لا يُطلب منك أي دفع الآن.'))}</p>
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" id="pchk">${esc(tr('تحقق مرة ثانية'))}</button>
       <a class="btn" href="${SITE_URL}contact.html#contact" target="_blank" rel="noopener">${esc(tr('تواصل معنا'))}</a><button class="btn" id="lo">${esc(tr('تسجيل الخروج'))}</button></div>
     ${S.companies.length > 1 ? `<p class="small" style="margin:12px 0 0">${esc(tr('منشآتك الأخرى'))}: ${S.companies.filter(c => c.company_id !== S.cid).map(c => `<button type="button" class="btn sm" data-pco="${c.company_id}">${esc(c.name)}</button>`).join(' ')}</p>` : ''}</div>
@@ -1720,7 +1733,7 @@ const premiumNote = (what = '') => `<div class="card" style="border:1px solid #C
   ${salesAskBtn(tr('طلب تفعيل') + ': ' + tr('باقة') + ' «' + tr('ريادة') + '»')}</div>`;
 // 0302: «اطلب تفعيله» — owner/admin only, not inside the store app (IN_APP: no purchase paths there); opens a sales request in «دعم وعد» (the owner signs paper contracts)
 const salesAskBtn = (subject, extra = '') => has('owner', 'admin') && !IN_APP ? `<p class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm pri" data-sask="${esc(subject)}">${esc(tr('اطلب تفعيله'))}</button>${extra}</p>` : '';
-const salesAsk = subject => { S.supAsk = { kind: 'sales', subject: String(subject || tr('طلب تغيير الباقة أو فتح قسم')).slice(0, 120) }; if (location.hash.split('?')[0] === '#/support') route(); else location.hash = '#/support'; };
+const salesAsk = (subject, body) => { S.supAsk = { kind: 'sales', body: body || '', subject: String(subject || tr('طلب تغيير الباقة أو فتح قسم')).slice(0, 120) }; if (location.hash.split('?')[0] === '#/support') route(); else location.hash = '#/support'; };
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-sask]'); if (b) { e.preventDefault(); salesAsk(b.dataset.sask); } });
 // screens whose texts come whole from the worker's-language part akx_ (help, guide, forms, calculators, legal texts, the welcome)
 const legalOpen = async k => { if (XL) await needChunk('akx_' + XL).catch(() => {}); legalView(k); };   // signed out: the legal texts in the worker's language

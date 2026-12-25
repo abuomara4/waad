@@ -111,8 +111,7 @@ async function ownerPwBanner(page) {
 // Art. 109: annual leave accrues daily — 21 days a year, 30 after five continuous years
 async function leaveBalance() {
   if (!S.myEmp) return { ent: 0, used: 0, left: 0 };
-  const [[b], yrs] = await Promise.all([db.rpc('annual_leave_balance', { p_emp: S.emp }),
-    db.rpc('service_years', { p_start: S.myEmp.hire_date, p_end: today(), p_cal: (S.company || {}).contract_calendar || 'g' }).catch(() => 0)]);   // 0267: calendar years (Art. 10)
-  return { ent: n0(yrs) >= 5 ? 30 : 21, used: n0(b && b.taken), left: Math.floor(n0(b && b.balance)) };
+  const [[b], ent] = await Promise.all([db.rpc('annual_leave_balance', { p_emp: S.emp }), db.rpc('my_leave_days', { p_company: S.cid }).catch(() => 21)]);   // 0352: the company's policy, else Art. 109
+  return { ent: n0(ent) || 21, used: n0(b && b.taken), left: Math.floor(n0(b && b.balance)) };
 }
 
