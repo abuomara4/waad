@@ -81,8 +81,8 @@ async function posxInit(page, ctx) {
   count();
   $('#pxp', page).onclick = () => { if (!cart.length) return toast(tr('السلة فارغة'));
     modal(tr('تعليق البيع'), field('اسم يميزه (اختياري)', inp('l', '', 'maxlength="60" placeholder="' + esc(tr('مثلا: العميل بالقميص الأزرق')) + '"')), { ok: 'تعليق', onOk: async f => {
-      const total = cart.reduce((a, l) => a + l.qty * n0(l.it.sale_price) * (1 - n0(l.disc) / 100), 0);
-      const r = await db.rpc('pos_park', { p_company: S.cid, p_shift: shift.id, p: { label: f.l, party: ($('#pcu', page) || {}).value || null, total: r2(total), cart: cart.map(l => ({ item: l.it.id, qty: l.qty, disc: n0(l.disc) })) } });
+      const total = cart.reduce((a, l) => a + l.qty * (l.bc ? l.price : n0(l.it.sale_price) * (1 - n0(l.disc) / 100)), 0);
+      const r = await db.rpc('pos_park', { p_company: S.cid, p_shift: shift.id, p: { label: f.l, party: ($('#pcu', page) || {}).value || null, total: r2(total), cart: cart.map(l => ({ item: l.it.id, qty: l.qty, disc: n0(l.disc), ...(l.bc ? { bc: l.bc } : {}) })) } });
       cart.length = 0; draw(); toast(tr('عُلّق البيع') + ' ' + r.no); count(); } }); };
   $('#pxr', page).onclick = async () => { const l = await count();
     const d = modal(tr('البيوع المعلقة'), tbl([{ t: 'الرقم', h: x => `<span class="num">${esc(x.no)}</span>` }, { t: 'الوصف', h: x => esc(x.label || '') + (x.mine ? '' : ` <span class="small muted">(${esc(tr('كاشير آخر'))})</span>`) },
@@ -90,7 +90,7 @@ async function posxInit(page, ctx) {
       { t: '', h: x => `<button type="button" class="btn sm pri" data-pt="${x.id}">${esc(tr('استدعاء'))}</button> <button type="button" class="btn sm" data-pd="${x.id}">${esc(tr('إلغاء'))}</button>` }], l, { empty: 'لا توجد بيوع معلقة', search: false, page: false }), { ok: null, wide: true });
     $$('[data-pt]', d).forEach(b => b.onclick = async () => { if (cart.length) return toast(tr('أكمل البيع الحالي أو علّقه أولا'));
       try { const r = await db.rpc('pos_park_take', { p_id: b.dataset.pt }); let miss = 0;
-        r.cart.forEach(x => { const it = sellable.find(i => i.id === x.item); if (it) cart.push({ it, qty: +x.qty, disc: n0(x.disc) }); else miss++; });
+        r.cart.forEach(x => { const it = sellable.find(i => i.id === x.item); const sc = it && x.bc ? scaleHit(x.bc, [it]) : null; if (sc && sc.bc) cart.push({ it, qty: sc.qty, price: sc.price, disc: 0, bc: sc.bc, value: sc.value, incl: sc.incl }); else if (it && !x.bc) cart.push({ it, qty: +x.qty, disc: n0(x.disc) }); else miss++; });
         if (r.party && $('#pcu', page) && [...$('#pcu', page).options].some(o => o.value === r.party)) $('#pcu', page).value = r.party;
         d.close(); draw(); count(); toast(tr('استُدعي') + ' ' + r.no + (miss ? ' · ' + tr('أصناف لم تعد متاحة') + ': ' + miss : '')); } catch (e) { toast(e.message); } });
     $$('[data-pd]', d).forEach(b => b.onclick = async () => { try { await db.rpc('pos_park_drop', { p_id: b.dataset.pd, p_reason: null }); d.close(); count(); toast(tr('أُلغي')); } catch (e) { toast(e.message); } }); };

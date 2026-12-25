@@ -268,6 +268,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/nitaqat` | hr.js |
 | `#/nitaqatplus` | hrx.js |
 | `#/notifprefs` | plat_a.js |
+| `#/oee` | ops57.js |
 | `#/offcycle` | payx.js |
 | `#/offers` | hrx.js |
 | `#/offline` | offline.js |
@@ -375,6 +376,8 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/salesgoals` | salesv.js |
 | `#/salesmail` | salesnv.js |
 | `#/salesset` | salesv.js |
+| `#/sanctions` | ops57.js |
+| `#/scalecodes` | ops57.js |
 | `#/scenarios` | finsales.js |
 | `#/scmkpi` | supplync.js |
 | `#/scmset` | supplynv.js |
@@ -444,6 +447,7 @@ Screen routes → file. Search a name here, then open only that file.
 | `#/warehouses` | inventory.js |
 | `#/waves` | mfgnv.js |
 | `#/webchat` | extras5.js |
+| `#/webmon` | ops57.js |
 | `#/welcome` | help.js |
 | `#/wht` | extras2.js |
 | `#/wip` | mfgnv.js |
@@ -566,6 +570,9 @@ Screen routes → file. Search a name here, then open only that file.
 - **okr.js**: devImport, devParse, okrPct, okrPeriodName, okrPeriods
 - **onboarding.js**: welcomeSetup
 - **ops.js**: qcActs
+- **ops57.js**: o57Chk, o57Err, o57Head, o57Kpi, o57No, o57Pct, o57Shape, o57Tabs, o57Tbl, o57Trend
+- **ops57pure.js**: OP57
+- **ops57w.js**: cartLabels, labelRow, ops57Notifs, pluClean, sancCan, scaleHit, scaleLoad, webCan
 - **org.js**: orgInitials
 - **pay.js**: cardPayOpen, cardReturn, mpfLoad
 - **paylaw.js**: dailyWeek, dayAdd, hrCanPay, payFin, payStaff, weekSunday

@@ -4405,6 +4405,68 @@ with sync_playwright() as pw:
     ok(not bad56, 'field (0356): every screen fits a 360 px phone %s' % bad56)
     er56 = fo.errors + fr.errors + fd.errors; ok(not er56, 'field (0356): no script errors %s' % er56[:2])
     for p56 in (fo, fr, fd): p56.context.close()
+    # ---------- 0357: scale barcodes at the till, the invoice and a count; equipment effectiveness; websites; sanctions screening ----------
+    g57 = new_page(b); signup(g57, 'own357@waad.test'); g57.wait_for_selector('#cf input[name=owner_phone]', timeout=20000)
+    c57 = g57.evaluate("db.rpc('create_company', { p_name: 'بقالة 357', p_vat: '300000000035713', p_cr: '1010000357' })"); sqlx("update public.companies set uses_mfg = true, uses_pos = true, pos_offline = true where id = '%s'" % c57)
+    g57.evaluate("localStorage.setItem('waad.navfull', 'true')"); g57.reload(); g57.wait_for_selector('#nav', state='attached', timeout=20000)
+    def wf57(js, t=12000): g57.wait_for_function('() => { try { return (' + js + ') } catch (e) { return false } }', timeout=t)
+    def shot57(n):
+        if os.environ.get('SHOTS57'): g57.screenshot(path=os.path.join(os.environ['SHOTS57'], n + '.png'), full_page=True)
+    g57.evaluate("""async c => { await db.ins('items', { company_id: c, code: 'TOM', name: 'طماطم 357', type: 'service', unit: 'كجم', sale_price: 30, vat_rate: 15 }); await db.ins('items', { company_id: c, code: 'CHZ', name: 'جبن 357', type: 'stock', unit: 'كجم', sale_price: 60, vat_rate: 15, barcode: '6291041500213' });
+      const [i] = await db.get('items', { company_id: 'eq.' + c, code: 'eq.CHZ' }); await db.rpc('stock_adjust', { p_company: c, p_item: i.id, p_date: today(), p_qty: 20, p_unit_cost: 30, p_reason: 'رصيد أول', p_opening: true }); await db.ins('parties', { company_id: c, kind: 'customer', name: 'عميل 357' }); }""", c57)
+    go(g57, '#/scalecodes'); g57.wait_for_selector('#o5n'); g57.click('#o5n'); g57.wait_for_selector('#o5s .num'); shot57('scale_form'); modal_ok(g57); wf57("document.querySelectorAll('#o5f tr[data-row]').length === 1")
+    g57.click('#o5n'); g57.wait_for_selector('#dlg select[name=kind]'); g57.fill('#dlg input[name=name]', 'ملصق السعر'); g57.fill('#dlg input[name=prefix]', '21'); g57.select_option('#dlg select[name=kind]', 'price')
+    ok(g57.input_value('#dlg input[name=decimals]') == '2' and g57.is_visible('#dlg input[name=vat_incl]'), 'scale (0357): a price shape asks whether the price holds VAT'); modal_ok(g57); wf57("document.querySelectorAll('#o5f tr[data-row]').length === 2")
+    g57.click('#o5p'); g57.fill('#dlg textarea', 'TOM 00123\nCHZ,7'); modal_ok(g57); wf57("document.querySelectorAll('#o5l [data-o5x]').length === 2"); ok(sql("select string_agg(plu, ',' order by code desc) from public.items where company_id = '%s' and plu is not null" % c57) == '123,7', 'scale (0357): scale numbers pasted as a list')
+    bw57, bp57, bc57 = g57.evaluate("[OP57.sample({ prefix: '2x', code_len: 5, gap: 0, value_len: 5, decimals: 3, check_digit: true }, 7, 1.235), OP57.sample({ prefix: '21', code_len: 5, gap: 0, value_len: 5, decimals: 2, check_digit: true }, 123, 37.03), OP57.sample({ prefix: '21', code_len: 5, gap: 0, value_len: 5, decimals: 2, check_digit: true }, 123, 0.04)]")
+    g57.fill('#o5t', bp57); ok('طماطم 357' in g57.inner_text('#o5r') and '37.03' in g57.inner_text('#o5r'), 'scale (0357): the try box reads a price label'); shot57('scale')
+    g57.fill('#o5t', bp57[:-1] + str((int(bp57[-1]) + 1) % 10)); ok(g57.locator('#o5r .bad').count() == 1, 'scale (0357): a wrong check digit is said')
+    go(g57, '#/pos'); g57.wait_for_selector('#pof'); g57.click('#pob'); g57.wait_for_selector('#psc')
+    for v57 in (bw57, bw57, bp57, bc57, '6291041500213'): g57.fill('#psc', v57); g57.press('#psc', 'Enter')
+    wf57("document.querySelectorAll('#pcart tr').length === 3"); ct57 = g57.inner_text('#pcart'); shot57('pos')
+    ok('3.47' in ct57 and '37.03' in ct57 and '1.073' in ct57, 'scale (0357): two weighed packs and an ordinary barcode add up (3.47 kg); the price labels are lines of their own')
+    ok('276.50' in ct57, 'scale (0357): total = 3.47 × 60 + VAT + 37.03 + 0.04 ' + ct57.replace('\n', ' ')[-60:])
+    g57.reload(); g57.wait_for_selector('#pcart tr'); ok('276.50' in g57.inner_text('#pcart'), 'scale (0357): the cart with its labels survives a reload')
+    g57.click('#pok'); wf57("!document.querySelector('#pcart tr')"); ok(sql("select total || '/' || (select count(*) from public.sales_invoice_lines l where l.invoice_id = s.id and l.label_total is not null) from public.sales_invoices s where company_id = '%s'" % c57) == '276.50/2', 'scale (0357): the invoice carries the printed totals exactly')
+    # no connection: the label waits on the device and posts the same total
+    g57.context.route(re.compile(r'.*/rest/v1/rpc/pos_sale.*'), lambda r: r.abort()); g57.fill('#psc', bp57); g57.press('#psc', 'Enter'); g57.click('#pok'); wf57("offQ().length === 1 && offQ()[0].doc.lines[0].bc")
+    g57.context.unroute(re.compile(r'.*/rest/v1/rpc/pos_sale.*')); g57.evaluate("offFlush(true)"); wf57("offQ().length === 0"); ok(sql("select string_agg(total::text, ',' order by created_at) from public.sales_invoices where company_id = '%s'" % c57) == '276.50,37.03', 'scale (0357): a label sold without a connection posts its printed price')
+    go(g57, '#/sales/new'); g57.wait_for_selector('#dbc'); g57.fill('#dbc', bp57); g57.press('#dbc', 'Enter'); g57.fill('#dbc', bw57); g57.press('#dbc', 'Enter'); wf57("document.querySelectorAll('#lb tr').length === 2"); ok('122.25' in g57.inner_text('#tt'), 'scale (0357): the invoice form reads both labels ' + g57.inner_text('#tt'))
+    g57.click('#ds'); wf57("/#\\/sales\\/[0-9a-f-]{30}/.test(location.hash)"); ok(sql("select count(*) from public.sales_invoices where company_id = '%s' and total = 122.25" % c57) == '1', 'scale (0357): ... and posts them')
+    g57.evaluate("""async c => { const [w] = await db.get('warehouses', { company_id: 'eq.' + c }); location.hash = '#/counts/' + await db.rpc('count_open', { p_company: c, p_wh: w.id, p_note: null, p_blind: false, p_counters: null }); }""", c57); g57.wait_for_selector('#cscan'); g57.fill('#cscan', bw57); g57.press('#cscan', 'Enter'); g57.fill('#cscan', bw57); g57.press('#cscan', 'Enter')
+    ok(g57.input_value('tr[data-it] [data-c]') == '2.47', 'scale (0357): a count adds the weight on the label')
+    # equipment effectiveness
+    g57.evaluate("c => db.ins('work_centers', { company_id: c, code: 'M1', name: 'خط التعبئة 357' })", c57); go(g57, '#/oee'); g57.wait_for_selector('#oen'); g57.click('#oen'); g57.wait_for_selector('#dlg input[name=ideal_sec]')
+    g57.click('#oepf'); wf57("document.querySelector('#oepm').innerText.includes('عُبئ')"); g57.fill('#dlg input[name=ideal_sec]', '60'); g57.fill('#dlg input[name=produced]', '380'); g57.fill('#dlg input[name=rejected]', '19')
+    g57.click('#oesa'); g57.click('#oesa'); g57.locator('#dlg [data-st] [data-r]').nth(0).select_option(label='عطل الآلة'); g57.locator('#dlg [data-st] [data-m]').nth(0).fill('45'); g57.locator('#dlg [data-st] [data-o]').nth(0).check()
+    g57.locator('#dlg [data-st] [data-r]').nth(1).select_option(label='استراحة (مخطط)'); g57.locator('#dlg [data-st] [data-m]').nth(1).fill('30'); ok('80.2%' in g57.inner_text('#oelv'), 'oee (0357): the ratio is shown while typing: 90 × 93.8 × 95 = 80.2'); shot57('oee_form'); modal_ok(g57)
+    wf57("document.querySelectorAll('#oel tr[data-row]').length === 1"); ok(sql("select count(*) from public.maint_orders where company_id = '%s' and status = 'open'" % c57) == '1' and '80.2%' in g57.inner_text('#page'), 'oee (0357): the shift is saved and its stop opened a repair request')
+    g57.evaluate("async c => { const [w] = await db.get('work_centers', { company_id: 'eq.' + c }), [r] = await db.rpc('oee_reasons_get', { p_company: c }); for (let i = 1; i < 6; i++) await db.rpc('oee_save', { p_company: c, p_id: null, p: { center: w.id, day: addDays(today(), -i), planned_min: 480, ideal_sec: 60, produced: 300 + i * 20, rejected: 5, stops: [{ reason: r.id, minutes: 20 + i }] } }); }", c57)
+    go(g57, '#/home'); go(g57, '#/oee'); g57.wait_for_selector('#page svg polyline'); shot57('oee')
+    # websites
+    go(g57, '#/webmon'); g57.wait_for_selector('#wmn'); g57.click('#wmn'); g57.fill('#dlg input[name=name]', 'داخلي'); g57.fill('#dlg input[name=url]', 'http://10.0.0.1/'); g57.click('#mok'); wf57("document.querySelector('#merr').innerText.includes('عنوانا عاما')"); ok(True, 'web (0357): an internal address is refused in the form')
+    g57.fill('#dlg input[name=name]', 'المتجر 357'); g57.fill('#dlg input[name=url]', 'https://shop357.example.sa'); modal_ok(g57); g57.wait_for_selector('[data-wm]'); w57 = sql("select id from public.web_monitors where company_id = '%s'" % c57)
+    for s57 in ('true', 'false', 'false', 'true', 'false'): sqlx("select public.web_record(jsonb_build_array(jsonb_build_object('id', '%s', 'url', 'https://shop357.example.sa', 'ok', %s, 'ms', 140, 'code', 200, 'err', case when %s then null else 'timeout' end, 'cert', current_date + 6)))" % (w57, s57, s57))
+    go(g57, '#/home'); go(g57, '#/webmon'); g57.wait_for_selector('[data-wm] table'); ok('40%' in g57.inner_text('#wml') and 'لا يرد خلال المهلة' in g57.inner_text('#wml') and 'خارج شبكتك' in g57.inner_text('#page'), 'web (0357): down, why, and the month\'s availability; the limits are said'); shot57('web')
+    # sanctions: invented names
+    go(g57, '#/sanctions?t=lists'); g57.wait_for_selector('#snf', state='attached')
+    un57 = '<?xml version="1.0"?><CONSOLIDATED_LIST dateGenerated="2026-12-01T00:00:00Z"><INDIVIDUALS><INDIVIDUAL><FIRST_NAME>ZUHAYR</FIRST_NAME><SECOND_NAME>TESTAWI</SECOND_NAME><THIRD_NAME>QARMUSH</THIRD_NAME><REFERENCE_NUMBER>TSi.1</REFERENCE_NUMBER><INDIVIDUAL_DATE_OF_BIRTH><YEAR>1970</YEAR></INDIVIDUAL_DATE_OF_BIRTH></INDIVIDUAL></INDIVIDUALS><ENTITIES></ENTITIES></CONSOLIDATED_LIST>'
+    g57.set_input_files('#snf', files=[{'name': 'bad.xml', 'mimeType': 'text/xml', 'buffer': un57[:200].encode()}]); wf57("document.querySelector('#sne').innerText.includes('تالف')"); ok(True, 'sanctions (0357): a cut file is refused')
+    g57.evaluate("c => db.ins('parties', { company_id: c, kind: 'supplier', name: 'مؤسسة زهير تستاوي قرموش' })", c57)
+    g57.set_input_files('#snf', files=[{'name': 'consolidated.xml', 'mimeType': 'text/xml', 'buffer': un57.encode()}]); g57.wait_for_selector('#dlg input[name=date]'); ok(g57.input_value('#dlg input[name=date]') == '2026-12-01', 'sanctions (0357): the list\'s own date is read from the file'); shot57('sanc_import'); g57.click('#mok')
+    wf57("document.querySelectorAll('#snh tr[data-row]').length === 1 && location.hash.includes('t=hits')", 20000); t57 = g57.inner_text('#page'); ok('2026-12-01' in t57 and 'لا يعني سلامة الطرف' in t57 and 'قرار المنشأة' in t57, 'sanctions (0357): the possible match with the list, its date and whose decision it is'); shot57('sanc_hits')
+    g57.click('#snh tr[data-row]'); g57.wait_for_selector('#dlg select[name=d]'); shot57('sanc_hit'); g57.select_option('#dlg select[name=d]', 'false'); g57.fill('#dlg textarea[name=r]', 'تاريخ الميلاد مختلف'); modal_ok(g57); wf57("document.querySelectorAll('#snh tr[data-row]').length === 0")
+    ok(sql("select status || '/' || (select count(*) from public.sanction_decisions d where d.hit_id = h.id) from public.sanction_hits h where company_id = '%s'" % c57) == 'false/1', 'sanctions (0357): the decision and its reason are kept')
+    go(g57, '#/sanctions?t=parties'); g57.wait_for_selector('#snt tr[data-row]'); g57.locator('#snt tr[data-row]').filter(has_text='عميل 357').click(); g57.wait_for_selector('#dlg input[name=birth]'); g57.fill('#dlg input[name=name]', 'زهير تستاوي قرموش'); g57.fill('#dlg input[name=birth]', '1970-03-01'); modal_ok(g57); g57.wait_for_timeout(600)
+    ok(sql("select birth_cmp from public.sanction_hits where company_id = '%s' and subj_kind = 'owner'" % c57) == 'same', 'sanctions (0357): an owner is screened as he is added, his birth year compared'); shot57('sanc_parties')
+    go(g57, '#/sanctions?t=log'); g57.wait_for_selector('#sns'); shot57('sanc_log'); nt57 = g57.evaluate("loadNotifs().then(n => n.map(x => x.t).join('|'))"); ok('موقع متوقف: المتجر 357' in nt57 and 'تطابقات محتملة' in nt57 and 'شهادة الموقع' in nt57, 'free operations (0357): the bell says the site is down, its certificate and the possible match')
+    ok(all(inmenu(g57, h) for h in ['#/scalecodes', '#/oee', '#/webmon', '#/sanctions']), 'free operations (0357): the four screens are in the menu')
+    g57.set_viewport_size({'width': 360, 'height': 780}); bad57 = []
+    for h57 in ['#/scalecodes', '#/oee', '#/webmon', '#/sanctions?t=hits&s=all', '#/sanctions?t=parties', '#/sanctions?t=lists', '#/sanctions?t=log']:
+        go(g57, h57); g57.wait_for_timeout(700); shot57('m_' + re.sub(r'\W+', '_', h57))
+        if not g57.evaluate("document.documentElement.scrollWidth <= innerWidth + 2") or g57.locator('#page .err').count(): bad57.append(h57)
+    go(g57, '#/oee'); g57.wait_for_selector('#oen'); g57.click('#oen'); g57.wait_for_selector('#oesa'); g57.click('#oesa'); shot57('m_oee_form'); g57.evaluate("document.getElementById('dlg').close()")
+    ok(not bad57, 'free operations (0357): the screens fit a 360 px phone %s' % bad57); ok(not g57.errors, 'free operations (0357): no page errors ' + '; '.join(g57.errors)[:600]); g57.context.close()
     # optional accessibility scan (AXE=<path to axe.min.js>): WCAG 2 A/AA violations of the main screens, written to AXE_OUT
     if os.environ.get('AXE'):
         found = {}

@@ -3,6 +3,22 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('25 ديسمبر 2026', '25 December 2026', [
+  ('مندوبو المبيعات في الميدان (0356): خطة زيارات لكل مندوب، وتسجيل الوصول والخروج، وطلب البيع أثناء الزيارة حتى دون اتصال، ومتابعة للمدير. الموقع يؤخذ عند الوصول والخروج فقط ويُحذف تلقائيا بعد 30 يوما أو المدة التي تختارها المنشأة',
+   'Field sales representatives (0356): a visit plan for each one, checking in and out, a sales order during the visit even without a connection, and a follow-up screen for the manager. The location is taken only on arrival and departure and is deleted after 30 days or the period the company chooses'),
+  ('جدول الفنيين ورحلات التوصيل (0356): إسناد الزيارات حسب المهارة مع تنبيه عند التعارض أو الإجازة، وجمع التوصيلات في رحلة بمركبة وسائق وترتيب التحميل، وإثبات التسليم الكامل أو الجزئي أو الرفض',
+   'Technician board and delivery trips (0356): visits assigned by skill with a warning about clashes or leave, deliveries grouped into a trip with a vehicle, a driver and a loading order, and proof of full, partial or refused delivery'),
+  ('باركود الميزان (0357): يقرأ وعد ملصقات موازين المحل بالوزن أو السعر في نقطة البيع والفاتورة والجرد، ويبقى السعر المطبوع كما هو بالهللة',
+   'Scale barcodes (0357): Waad reads the labels of shop scales by weight or price at the till, on the invoice and in counts, and the printed price stays the same to the halala'),
+  ('كفاءة المعدات في المصانع (0357): الورديات والتوقفات وأسبابها، ونسبة التوفر والأداء والجودة لكل آلة، وطلب صيانة من التوقف نفسه',
+   'Equipment effectiveness for factories (0357): shifts, stops and their reasons, the availability, performance and quality of each machine, and a maintenance request from the stop itself'),
+  ('مراقبة مواقع المنشأة على الإنترنت وفحص قوائم العقوبات (0357): تنبيه عند توقف الموقع أو قرب انتهاء شهادته، ومقارنة أسماء العملاء والموردين داخل النظام بقائمة تستوردها المنشأة، والقرار لها مع سجل كامل',
+   "Monitoring the company's public websites and screening against sanctions lists (0357): a notice when a site stops or its certificate is about to end, and the names of customers and suppliers compared inside the system with a list the company imports. The decision is the company's, with a full record"),
+  ('الرسائل التسويقية بالبريد (0355): من بريد منشأتك إلى من وافق فقط، بقوالب وجدولة وحد يومي ورابط إلغاء الاشتراك في كل رسالة، ومعها سجل العلاقات العامة وتقويم المحتوى',
+   'Marketing e-mail (0355): from your own mailbox and only to people who agreed, with templates, a schedule, a daily limit and an unsubscribe link in every message, together with a public relations register and a content calendar'),
+  ('مشاركة الوظيفة ومقارنة الأجور بالسوق (0355): نص جاهز ورابط للوظيفة تنشره بنفسك في لينكدإن وإكس وواتساب، ومقارنة رواتبك بدراسة السوق التي ترفعها وتكلفة الوصول إلى الوسيط',
+   'Sharing a job and comparing pay with the market (0355): a ready text and link you post yourself on LinkedIn, X and WhatsApp, and your pay compared with the market survey you upload and the cost to reach the median'),
+  ('إصلاحات: شاشة شرائح الجمهور صار لها عنوان مستقل، ووقت زيارة الخدمة لا يتغير عند تعديلها، واسم المرسل العربي في البريد مقبول لدى الخوادم المتشددة',
+   'Fixes: the audience segments screen has an address of its own, the time of a service visit no longer changes when it is edited, and an Arabic sender name is accepted by strict mail servers'),
   ('تحسينات للموظف والكاشير والمدير (0352): استقطاعات «ملفي» مطابقة للقسيمة، ورصيد السنة حسب سياسة المنشأة، وتعديل تواريخ الطلب المعاد أو مبلغه دون إلغائه، وتنبيه عند إدخال رقم إقامة بجنسية سعودية، والسلة تبقى في نقطة البيع، ولا تُغلق الوردية دون كتابة النقد المعدود، والاعتمادات تعرض النوع والتاريخ على الجوال',
    'Improvements for employees, cashiers and managers (0352): deductions in «My file» match the payslip, the yearly leave entitlement follows the company policy, a returned request can change its dates or amount without being cancelled, a warning for an iqama number with a Saudi nationality, the cart stays at the till, a shift does not close without the counted cash, and approvals show the type and dates on the phone'),
   ('فاتورة المشتريات والمبيعات غير المرحّلة تبقى محفوظة على جهازك إذا خرجت من الشاشة، وإشعار دائن مستقل عند رد مبلغ من الاشتراك (0353)',

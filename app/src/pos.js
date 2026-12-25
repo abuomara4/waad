@@ -15,10 +15,10 @@ const posUid = () => ((S.session || {}).user || {}).id;
 VIEWS['#/pos'] = async (page, arg, q) => {
   if (!can('sales')) { page.innerHTML = `<div class="note">${esc(tr('نقطة البيع لمن لديه صلاحية المبيعات.'))}</div>`; return; }
   const [shifts, items, units, custs, promos] = await Promise.all([db.get('pos_shifts', { company_id: 'eq.' + S.cid, opened_by: 'eq.' + posUid(), status: 'eq.open', select: 'id,no,opened_at,opening_float' }).catch(() => []),
-    db.get('items', { company_id: 'eq.' + S.cid, active: 'eq.true', order: 'name', select: 'id,code,name,name_en,barcode,sale_price,vat_rate,type,track_serial,unit,category' }),
+    db.get('items', { company_id: 'eq.' + S.cid, active: 'eq.true', order: 'name', select: 'id,code,name,name_en,barcode,plu,sale_price,vat_rate,type,track_serial,unit,category' }),
     db.get('item_units', { company_id: 'eq.' + S.cid, select: 'item_id,name,factor,barcode' }).catch(() => []),
     db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', order: 'name', select: 'id,name,vat_no' }),
-    db.rpc('pos_promos_active', { p_company: S.cid }).catch(() => [])]);
+    db.rpc('pos_promos_active', { p_company: S.cid }).catch(() => []), scaleLoad()]);   // 0357: the shop scale's barcodes, kept for selling offline
   const shift = shifts[0], mgr = has('owner', 'admin', 'finance'), lim = n0((S.company || {}).pos_max_disc ?? 10);
   const headBtns = `<button type="button" class="btn" id="phs">${esc(tr('سجل الورديات'))}</button>${has('owner', 'admin', 'finance') ? `<button type="button" class="btn" id="pst">${esc(tr('إعدادات'))}</button>` : ''}`;
   const bindHead = () => {
@@ -44,19 +44,21 @@ VIEWS['#/pos'] = async (page, arg, q) => {
   }
   const sellable = items.filter(i => !i.track_serial && !/^PRJ-/.test(i.code || ''));   // project hours / claims items are invoiced from the project
   const cart = [];   // { it, qty, disc }
-  const priceOf = l => r2(n0(l.it.sale_price) * (1 - n0(l.disc) / 100));
+  const priceOf = l => l.bc ? l.price : r2(n0(l.it.sale_price) * (1 - n0(l.disc) / 100));   // 0357: a price label (bc) keeps its printed total
   const find = v => { v = String(v || '').trim(); if (!v) return null;
     const it = sellable.find(i => i.barcode === v || i.code === v); if (it) return { it, f: 1 };
     const u = units.find(x => x.barcode === v); if (u) { const i2 = sellable.find(i => i.id === u.item_id); if (i2) return { it: i2, f: +u.factor }; }
+    const sc = scaleHit(v, sellable); if (sc) return { it: sc.it, f: sc.qty, sc };
     const byName = sellable.filter(i => i.name.includes(v) || (i.name_en || '').toLowerCase().includes(v.toLowerCase()));
     return byName.length === 1 ? { it: byName[0], f: 1 } : null; };
   let coupon = null;   // { code, pct, items, category } from pos_coupon_check (0180)
   let gift = null;     // { code, balance } from gift_card_check (0207): a gift card or customer credit pays part of the bill
   let saleKey = null;  // the sale's own key (0262): the same cart sent again after a lost answer returns the first invoice, never a second one
   const extra = it => Math.max(promoPct(promos, it), coupon && promoFits(coupon, it) ? +coupon.pct : 0);   // promotion %, on top of which the cashier's limit applies
-  const add = (it, q = 1) => { const l = cart.find(x => x.it.id === it.id); if (l) l.qty = r2(l.qty + q); else cart.push({ it, qty: q, disc: Math.max(extra(it), n0($('#pdall', page) && $('#pdall', page).value)) }); draw(); };
-  const tot = () => { let net = 0, disc = 0; const vr = []; cart.forEach(l => { const p = priceOf(l), a = r2(l.qty * p); net += a; vr.push([a, sVat(n0(l.it.vat_rate == null ? 15 : l.it.vat_rate))]); disc += r2(l.qty * (n0(l.it.sale_price) - p)); });
-    const vat = vatByRate(vr); return { net: r2(net), vat, total: r2(net + vat), disc: r2(disc) }; };
+  const add = (it, q = 1) => { const l = cart.find(x => x.it.id === it.id && !x.bc); if (l) l.qty = OP57.r3(l.qty + q); else cart.push({ it, qty: q, disc: Math.max(extra(it), n0($('#pdall', page) && $('#pdall', page).value)) }); draw(); };
+  const tot = () => { let net = 0, disc = 0; const vr = []; const lb = cartLabels(cart); cart.forEach(l => { if (l.bc) return; const p = priceOf(l), a = r2(l.qty * p); net += a; vr.push([a, sVat(n0(l.it.vat_rate == null ? 15 : l.it.vat_rate))]); disc += r2(l.qty * (n0(l.it.sale_price) - p)); });
+    net += lb.net; const vat = r2(vatByRate(vr.concat(lb.vr)) + lb.vat); return { net: r2(net), vat, total: r2(net + vat), disc: r2(disc) }; };
+  const addLabel = sc => { cart.push({ it: sc.it, qty: sc.qty, price: sc.price, disc: 0, bc: sc.bc, value: sc.value, incl: sc.incl }); draw(); };
   const okDisc = (d, it) => mgr || d <= (it ? extra(it) : 0) + lim + 0.0001;
   page.innerHTML = `<div class="head"><div><h1>${esc(tr('نقطة البيع'))}</h1><div class="muted">${esc(tr('وردية'))} <span class="num">${esc(shift.no)}</span> · ${esc(tr('منذ'))} <span class="num">${esc(String(shift.opened_at).slice(11, 16))}</span></div></div>
       <div class="row" style="gap:6px;flex-wrap:wrap">${headBtns}${typeof posRetBtns === 'function' ? posRetBtns() : ''}<button type="button" class="btn danger" id="pcl">${esc(tr('إغلاق الوردية'))}</button></div></div>
@@ -90,19 +92,19 @@ VIEWS['#/pos'] = async (page, arg, q) => {
         $('#pchg', page).innerHTML = rest < 0 ? `<span class="bad">${esc(tr('المدفوع أكبر من الإجمالي'))}</span>` : rest > 0 ? `${esc(tr('الباقي آجل على العميل'))} <b class="num">${money(rest)}</b>` : `<span class="ok">${esc(tr('مدفوع بالكامل'))}</span>`; } };
     ['#prc', '#pmc', '#pmd', '#pmq'].forEach(x => { if ($(x, page)) $(x, page).oninput = upd; }); upd(); };
   const grid = $('#pgrid', page), draw = () => {
-    const t = tot(); LS.set('waad.poscart.' + shift.id, cart.length ? cart.map(l => ({ id: l.it.id, qty: l.qty, disc: l.disc })) : null);
-    $('#pcart', page).innerHTML = cart.length ? `<table class="lines" style="width:100%"><tbody>${cart.map((l, i) => `<tr><td>${esc(l.it.name)}<div class="small muted num">${n0(l.disc) ? `<s>${money(l.it.sale_price)}</s> ` : ''}${money(priceOf(l))}</div></td>
+    const t = tot(); LS.set('waad.poscart.' + shift.id, cart.length ? cart.map(l => ({ id: l.it.id, qty: l.qty, disc: l.disc, bc: l.bc })) : null);
+    $('#pcart', page).innerHTML = cart.length ? `<table class="lines" style="width:100%"><tbody>${cart.map((l, i) => l.bc ? labelRow(l, i) : `<tr><td>${esc(l.it.name)}<div class="small muted num">${n0(l.disc) ? `<s>${money(l.it.sale_price)}</s> ` : ''}${money(priceOf(l))}</div></td>
         <td style="white-space:nowrap"><button class="btn sm" data-m="${i}" aria-label="-">−</button> <b class="num">${+l.qty}</b> <button class="btn sm" data-p="${i}" aria-label="+">+</button></td>
         <td class="num r">${money(r2(l.qty * priceOf(l)))}</td><td style="white-space:nowrap"><button class="btn sm" data-d="${i}" aria-label="${esc(tr('خصم'))}" title="${esc(tr('خصم'))}">${n0(l.disc) ? `<span class="num">${n0(l.disc)}%</span>` : '%'}</button> <button class="btn sm" data-x="${i}" aria-label="${esc(tr('حذف'))}">×</button></td></tr>`).join('')}</tbody></table>
       <p class="r" style="margin:8px 0 0">${t.disc ? `${esc(tr('الخصم'))} <span class="num">${money(t.disc)}</span> · ` : ''}${esc(tr('قبل الضريبة'))} <span class="num">${money(t.net)}</span> · ${esc(tr('الضريبة'))} <span class="num">${money(t.vat)}</span></p>
       <p class="r" style="font-size:1.4em;margin:4px 0 0"><b>${esc(tr('الإجمالي'))} <span class="num">${money(t.total)}</span></b></p>`
       : `<p class="muted">${esc(tr('السلة فارغة، اختر صنفا.'))}</p>`;
     // phones: the total and «complete sale» stay at the bottom of the screen while picking items
-    $('#pbar', page).innerHTML = cart.length ? `<b>${esc(tr('الإجمالي'))} <span class="num">${money(t.total)}</span> <span class="small muted">(${cart.reduce((a, l) => a + l.qty, 0)})</span></b>
+    $('#pbar', page).innerHTML = cart.length ? `<b>${esc(tr('الإجمالي'))} <span class="num">${money(t.total)}</span> <span class="small muted">(${OP57.r3(cart.reduce((a, l) => a + l.qty, 0))})</span></b>
       <button type="button" class="btn pri" id="pbgo">${esc(tr('السلة والدفع'))}</button>` : '';
     if ($('#pbgo', page)) $('#pbgo', page).onclick = () => $('#pcart', page).scrollIntoView({ behavior: 'smooth', block: 'start' });
-    $$('[data-p]', page).forEach(b => b.onclick = () => { cart[+b.dataset.p].qty += 1; draw(); });
-    $$('[data-m]', page).forEach(b => b.onclick = () => { const l = cart[+b.dataset.m]; l.qty = r2(l.qty - 1); if (l.qty <= 0) cart.splice(+b.dataset.m, 1); draw(); });
+    $$('[data-p]', page).forEach(b => b.onclick = () => { cart[+b.dataset.p].qty = OP57.r3(cart[+b.dataset.p].qty + 1); draw(); });
+    $$('[data-m]', page).forEach(b => b.onclick = () => { const l = cart[+b.dataset.m]; l.qty = OP57.r3(l.qty - 1); if (l.qty <= 0) cart.splice(+b.dataset.m, 1); draw(); });
     $$('[data-x]', page).forEach(b => b.onclick = () => { cart.splice(+b.dataset.x, 1); draw(); });
     $$('[data-d]', page).forEach(b => b.onclick = () => { const l = cart[+b.dataset.d];
       modal(tr('خصم على') + ' ' + l.it.name, `<div class="fg">${field('نسبة الخصم %', inp('d', l.disc || '', `type="number" min="0" max="${mgr ? 100 : lim}" step="0.5" required`))}</div>
@@ -119,18 +121,19 @@ VIEWS['#/pos'] = async (page, arg, q) => {
       $('#pgcm', page).innerHTML = `<span class="ok">${esc(tr('رصيد البطاقة'))} <b class="num">${money(gift.balance)}</b> · ${esc(tr('يُخصم منه عند إتمام البيع'))}</span>`;
     } catch (e) { gift = null; $('#pgcm', page).textContent = e.message; } });
   $('#pcpb', page).onclick = () => busy($('#pcpb', page), async () => { const code = $('#pcp', page).value.trim();
-    if (!code) { coupon = null; cart.forEach(l => l.disc = Math.max(extra(l.it), n0($('#pdall', page).value))); return draw(); }
+    if (!code) { coupon = null; cart.filter(l => !l.bc).forEach(l => l.disc = Math.max(extra(l.it), n0($('#pdall', page).value))); return draw(); }
     try { const c = await db.rpc('pos_coupon_check', { p_company: S.cid, p_code: code, p_total: r2(cart.reduce((a, l) => a + l.qty * n0(l.it.sale_price), 0)) });
-      coupon = Object.assign({ code }, c); cart.forEach(l => l.disc = Math.max(l.disc || 0, extra(l.it))); $('#pcpm', page).textContent = tr('طُبّق الكوبون') + ': ' + c.name + ' ' + c.pct + '%'; draw();
+      coupon = Object.assign({ code }, c); cart.filter(l => !l.bc).forEach(l => l.disc = Math.max(l.disc || 0, extra(l.it))); $('#pcpm', page).textContent = tr('طُبّق الكوبون') + ': ' + c.name + ' ' + c.pct + '%'; draw();
     } catch (e) { coupon = null; $('#pcpm', page).textContent = e.message; } });
-  $('#pdall', page).oninput = e => { const d = n0(e.target.value); if (!okDisc(d)) { e.target.value = lim; return toast(tr('أعلى خصم مسموح') + ' ' + lim + '%'); } cart.forEach(l => l.disc = Math.max(extra(l.it), d)); draw(); };
+  $('#pdall', page).oninput = e => { const d = n0(e.target.value); if (!okDisc(d)) { e.target.value = lim; return toast(tr('أعلى خصم مسموح') + ' ' + lim + '%'); } cart.filter(l => !l.bc).forEach(l => l.disc = Math.max(extra(l.it), d)); draw(); };
   $('#ppm', page).onchange = payBox;
   const showItems = q => { if (!q && typeof posxGrid === 'function' && posxGrid(grid, sellable, it => add(it))) return;   // 0329: favourites and categories
     const list = (q ? sellable.filter(i => i.name.includes(q) || (i.code || '').includes(q)) : sellable).slice(0, 60);
     grid.innerHTML = list.map(i => `<button type="button" class="card" data-i="${i.id}" style="text-align:start;padding:10px;cursor:pointer"><b>${esc(i.name)}</b><div class="small muted num">${money(i.sale_price)}</div></button>`).join('')
       || `<p class="muted">${esc(tr('لا توجد أصناف مطابقة.'))}</p>`;
     $$('[data-i]', grid).forEach(b => b.onclick = () => add(sellable.find(i => i.id === b.dataset.i))); };
-  const scan = v => { const r = find(v); if (r) { add(r.it, r.f); $('#pmsg', page).innerHTML = `<span class="ok">${esc(r.it.name)}</span>`; return true; }
+  const scan = v => { const r = find(v); if (r && r.sc && r.sc.err) { $('#pmsg', page).innerHTML = `<span class="bad">${esc(r.sc.err)}</span>`; return false; }
+    if (r) { if (r.sc && r.sc.bc) addLabel(r.sc); else add(r.it, r.f); $('#pmsg', page).innerHTML = `<span class="ok">${esc(r.it.name)}${r.sc ? ' · <span class="num">' + qtyTxt(r.sc.qty) + '</span> ' + esc(r.it.unit || '') : ''}</span>`; return true; }
     $('#pmsg', page).innerHTML = `<span class="bad">${esc(tr('لم يُعثر على الصنف'))}: ${esc(v)}</span>`; return false; };
   $('#psc', page).oninput = e => showItems(e.target.value.trim());
   $('#psc', page).onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); if (scan(e.target.value)) { e.target.value = ''; showItems(''); } };
@@ -164,7 +167,7 @@ VIEWS['#/pos'] = async (page, arg, q) => {
       if (!party) { try { const [w] = await db.get('parties', { company_id: 'eq.' + S.cid, kind: 'eq.customer', name: 'eq.' + POS_CASH, select: 'id' });
         party = w ? w.id : (await db.ins('parties', { company_id: S.cid, kind: 'customer', name: POS_CASH }))[0].id; LS.set('waad.poscash.' + S.cid, party); }
         catch (er) { if (typeof netErr === 'function' && netErr(er) && LS.get('waad.poscash.' + S.cid)) party = LS.get('waad.poscash.' + S.cid); else throw er; } }
-      const doc = { party, points: pts, coupon: coupon ? coupon.code : null, lines: cart.map(l => ({ item: l.it.id, qty: l.qty, price: priceOf(l), vat: sVat(n0(l.it.vat_rate == null ? 15 : l.it.vat_rate)) })) }; let res;
+      const doc = { party, points: pts, coupon: coupon ? coupon.code : null, lines: cart.map(l => ({ item: l.it.id, qty: l.qty, price: priceOf(l), vat: sVat(n0(l.it.vat_rate == null ? 15 : l.it.vat_rate)), ...(l.bc ? { bc: l.bc } : {}) })) }; let res;
       const fp = JSON.stringify([doc, cash, card, cheque, gAmt, gift && gift.code]);
       if (!saleKey || saleKey.fp !== fp) saleKey = { fp, id: window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12) };
       // a credit sale above the approval rule (WAD-64, 0268): sent for approval from here and held (nothing recorded); once approved the
@@ -202,7 +205,7 @@ VIEWS['#/pos'] = async (page, arg, q) => {
     }); } catch (er) { showErr($('#perr', page), er); }
   };
   // 0352: leaving the till no longer empties the cart: it waits on this device until the sale or the shift's end
-  if (!cart.length) (LS.get('waad.poscart.' + shift.id) || []).forEach(l => { const it = sellable.find(i => i.id === l.id); if (it) cart.push({ it, qty: l.qty, disc: Math.min(n0(l.disc), mgr ? 100 : extra(it) + lim) }); });
+  if (!cart.length) (LS.get('waad.poscart.' + shift.id) || []).forEach(l => { const it = sellable.find(i => i.id === l.id); if (it && l.bc) { const sc = scaleHit(l.bc, [it]); if (sc && sc.bc) cart.push({ it, qty: sc.qty, price: sc.price, disc: 0, bc: sc.bc, value: sc.value, incl: sc.incl }); } else if (it) cart.push({ it, qty: l.qty, disc: Math.min(n0(l.disc), mgr ? 100 : extra(it) + lim) }); });
   showItems(''); draw(); setTimeout(() => $('#psc', page).focus(), 50); posHeld(page);
   if (typeof posxInit === 'function') posxInit(page, { shift, cart, sellable, add, draw }).catch(() => {});   // 0329: parked sales, quick buttons, customer display
   if (typeof posLoyalty === 'function') posLoyalty(page).catch(() => {});
