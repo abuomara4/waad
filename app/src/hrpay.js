@@ -19,7 +19,7 @@ function hrxNav(it, who) {
     if (p('hr_pay')) push({ h: '#/hadaf', t: 'برامج دعم التوطين' });
     return;
   }
-  if (!isHR()) { if (has('finance')) push({ h: '#/govfees', t: 'الرسوم الحكومية' }, { h: '#/positions', t: 'المناصب والشواغر' }, { h: '#/hadaf', t: 'برامج دعم التوطين' }); return; }
+  if (!isHR()) { if (has('finance')) push({ h: '#/govfees', t: 'الرسوم الحكومية' }, { h: '#/hadaf', t: 'برامج دعم التوطين' }); return; }
   push({ h: '#/positions', t: 'المناصب والشواغر' }, { h: '#/jobhistory', t: 'تغييرات مجدولة' },   // «زائدة»: a tab of «هيكل الوظائف»; one employee's history is in his file
    
     { h: '#/perfsetup', t: 'نموذج التقييم والمعايرة' }, { h: '#/merit', t: 'الزيادات والمكافأة السنوية' }, { h: '#/pip', t: 'خطط تحسين الأداء' },

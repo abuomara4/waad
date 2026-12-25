@@ -62,10 +62,10 @@ async function platformView() {
   const m = location.hash.match(/^#\/(\w+)(?:\/([\w-]+))?/) || [], tab = m[1], arg = m[2], cur = PV[tab] ? tab : 'home', nav = cur === 'company' ? 'companies' : cur;
   const app = $('#app');
   if (!$('#ppage')) {
-    app.innerHTML = `<div class="plat"><header class="top"><div class="brand">${brand()}</div><div class="cname"><b>${esc(tr('لوحة إدارة وعد'))}</b></div><div class="sp"></div>
+    app.innerHTML = `<a class="skip" href="#" data-skip="ppage">${esc(tr('تخطَّ إلى المحتوى'))}</a><div class="plat"><header class="top"><div class="brand">${brand()}</div><div class="cname"><b>${esc(tr('لوحة إدارة وعد'))}</b></div><div class="sp"></div>
         <a class="btn sm" href="${SITE_URL}" target="_blank" rel="noopener">${esc(tr('الموقع'))}</a><a class="btn sm" href="${APP_URL}" target="_blank" rel="noopener">${esc(tr('النظام'))}</a>
         <button class="btn sm" id="pth" data-theme-btn="icon"></button>${langBtn('btn sm')}
-        <div class="hmore"><button type="button" class="btn sm hmore-t" aria-expanded="false" aria-haspopup="true">${esc(tr('حسابي'))} ▾</button><div class="hmore-i"><button class="btn sm" id="ppw">${esc(tr('تغيير كلمة المرور'))}</button><button class="btn sm" id="pmfa">${esc(tr('التحقق بخطوتين'))}</button><button class="btn sm" id="plo">${esc(tr('تسجيل الخروج'))}</button></div></div></header>
+        <div class="hmore"><button type="button" class="btn sm hmore-t" aria-expanded="false" aria-haspopup="true">${esc(tr('حسابي'))} ▾</button><div class="hmore-i"><a class="btn sm pmob" href="${SITE_URL}" target="_blank" rel="noopener">${esc(tr('الموقع'))}</a><a class="btn sm pmob" href="${APP_URL}" target="_blank" rel="noopener">${esc(tr('النظام'))}</a><button class="btn sm" id="ppw">${esc(tr('تغيير كلمة المرور'))}</button><button class="btn sm" id="pmfa">${esc(tr('التحقق بخطوتين'))}</button><button class="btn sm" id="plo">${esc(tr('تسجيل الخروج'))}</button></div></div></header>
       <nav class="ptabs" id="ptabs" aria-label="${esc(tr('أقسام اللوحة'))}"></nav>
       <main class="page" id="ppage"></main></div>`;
     $('#plo').onclick = async () => { await authApi.signOut(); S.platform = false; authView(); };

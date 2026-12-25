@@ -14,14 +14,14 @@ const SET_H2 = [[/الاشتراك|فواتير اشتراك|مساحة المل
 function settingsTabs(page, q) {
   const cards = $$(':scope > .card', page); if (cards.length < 4) return;
   const tabOf = c => SET_ID[c.id] || (SET_H2.find(([re]) => re.test(((c.querySelector('h2') || {}).textContent) || '')) || [])[1] || 'co';
-  const used = new Set(cards.map(tabOf)), tabs = SET_TABS.filter(([k]) => used.has(k)); if (tabs.length < 2) return; tabs.unshift(['all', 'الكل']);   // «الكل» first: everything on one page as before
-  let cur = (q && q.get && q.get('tab')) || 'all'; if (cur !== 'all' && !used.has(cur)) cur = 'all';
+  const used = new Set(cards.map(tabOf)), tabs = SET_TABS.filter(([k]) => used.has(k)); if (tabs.length < 2) return; tabs.push(['all', 'الكل']);   // opens on «المنشأة»; whoever picks «الكل» (everything on one page) keeps it until picking «المنشأة»
+  let cur = (q && q.get && (q.get('tab') || (q.get('exp') && 'data'))) || LS.get('waad.settab') || 'co'; if (cur !== 'all' && !used.has(cur)) cur = used.has('co') ? 'co' : 'all';
   const bar = document.createElement('div'); bar.className = 'tabs'; bar.setAttribute('role', 'tablist'); bar.style.cssText = 'flex-wrap:wrap;margin-bottom:12px';
   bar.innerHTML = tabs.map(([k, t]) => `<button type="button" class="tab${k === cur ? ' on' : ''}" role="tab" aria-selected="${k === cur}" data-stab="${k}">${esc(tr(t))}</button>`).join('');
   ($('.head', page) || page.firstElementChild).insertAdjacentElement('afterend', bar);
   const show = k => { cur = k; $$('[data-stab]', bar).forEach(b => { b.classList.toggle('on', b.dataset.stab === k); b.setAttribute('aria-selected', b.dataset.stab === k); });
     $$(':scope > .card', page).forEach(c => c.classList.toggle('stab-off', k !== 'all' && tabOf(c) !== k)); };
-  $$('[data-stab]', bar).forEach(b => b.onclick = () => show(b.dataset.stab)); show(cur);
+  $$('[data-stab]', bar).forEach(b => b.onclick = () => { const k = b.dataset.stab; if (k === 'all' || k === 'co') LS.set('waad.settab', k === 'all' ? 'all' : null); show(k); }); show(cur);
 }
 { const base = VIEWS['#/settings'];
   VIEWS['#/settings'] = async (page, arg, q) => {

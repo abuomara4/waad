@@ -12,7 +12,7 @@ async function demoStart() {
   document.body.prepend(bar);
   $('#app').innerHTML = `<div class="muted" style="padding:40px;text-align:center">${esc(tr('جاري تجهيز النسخة التجريبية…'))}</div>`;
   let d;
-  try { d = await (await fetch(DEMO, { cache: 'no-cache' })).json(); }
+  try { d = await (await fetch(DEMO)).json(); }
   catch (e) { $('#app').innerHTML = `<div class="err" style="margin:40px">${esc(tr('تعذّر تحميل النسخة التجريبية، أعد المحاولة'))}</div>`; return; }
   DM.user = d.user; DM.cid = d.cid;
   for (const [m, path, body, txt] of d.rec) {

@@ -658,6 +658,7 @@ VIEWS['#/mygrc'] = async page => {
   $('#mgxn', page).onclick = () => policyExceptionForm(pols);
 };
 function policyExceptionForm(pols, pid) {
+  if (!pols.length) return toast(tr('لا توجد سياسة منشورة لطلب استثناء منها'));
   dlg(tr('طلب استثناء من سياسة'), `<div class="fg">${field('السياسة', `<select name="p" required>${pols.map(p => opt(p.id, p.title, pid || '')).join('')}</select>`)}${field('نطاق الاستثناء', inp('s', '', 'maxlength="300"'))}
     ${field('السبب', '<textarea name="r" rows="3" maxlength="2000" required></textarea>', 'wide')}${field('من', `<input type="date" name="f" value="${today()}" required>`)}${field('إلى', '<input type="date" name="t" required>')}</div>`,
   async x => { await db.rpc('policy_exception_request', { p_policy: x.p, p_emp: S.emp || null, p_scope: x.s, p_reason: x.r, p_from: x.f, p_to: x.t }); toast(tr('أُرسل الطلب')); });

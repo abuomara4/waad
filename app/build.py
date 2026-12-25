@@ -367,9 +367,11 @@ open(os.path.join(D, 'waad-app.html'), 'w', encoding='utf-8').write(csp_lock(htm
 # the public demo (site/demo/ by CI): the same page on recorded sample data — no database address, no service worker, a banner
 demo = html.replace('<script>\nconst WAAD_SPLIT', '<script>window.WAAD_CONFIG = { url: \'https://demo.invalid\', key: \'demo\', demo: \'demo-data.json\' };</script>\n<script>\nconst WAAD_SPLIT', 1)
 demo = re.sub(r"<script>if\('serviceWorker'.*?</script>\n", '', demo, flags=re.S)
-demo = demo.replace('applyLang();\nboot();\n</script>', '</script>', 1).replace('waadReadyNow();\n</script>', 'waadReadyNow();\ndemoStart();\n</script>', 1).replace('<title>وعد — الموارد البشرية والمالية</title>', '<title>وعد — نسخة تجريبية</title>', 1)
-demo = re.sub(r'<link rel="manifest"[^>]*>\n?', '', demo)
-assert '\napplyLang();\nboot();\n</script>' not in demo and 'waadReadyNow();\ndemoStart();' in demo and "demo: 'demo-data.json'" in demo and 'serviceWorker.register' not in demo
+# demo.js moves into the first part, so the home page opens before the rest of the 5 MB page has arrived (slow phone: 11.5 s before)
+demo_js = r('demo.js'); assert demo.count(demo_js) == 1
+demo = demo.replace(demo_js, '', 1).replace('applyLang();\nboot();\n</script>', demo_js + '\ndemoStart();\n</script>', 1).replace('<title>وعد — الموارد البشرية والمالية</title>', '<title>وعد — نسخة تجريبية</title>', 1)
+demo = re.sub(r'<link rel="manifest"[^>]*>\n?', '<link rel="preload" href="demo-data.json" as="fetch" crossorigin>\n', demo, count=1)
+assert '\napplyLang();\nboot();\n</script>' not in demo and '\ndemoStart();\n</script>' in demo and 'waadReadyNow();\n</script>' in demo and "demo: 'demo-data.json'" in demo and 'serviceWorker.register' not in demo
 open(os.path.join(D, 'waad-demo.html'), 'w', encoding='utf-8').write(csp_lock(demo, 'demo'))
 print('built', len(html), 'bytes')
 
@@ -382,6 +384,12 @@ def no_duplicate_names(src, label):
         (dup if m.group(1) in seen else seen).add(m.group(1))
     if dup: raise SystemExit('%s: names declared twice: %s' % (label, ', '.join(sorted(dup))))
 no_duplicate_names(html + ''.join(open(os.path.join(CH, os.path.basename(v)), encoding='utf-8').read() for v in CHUNKS.values()), 'app')
+# a call to a database function that no migration makes failed silently behind a catch (company_members, 2026-12-25): the build refuses it
+import glob as _g
+_mig = ''.join(open(f, encoding='utf-8').read() for f in _g.glob(os.path.join(D, '..', 'supabase', 'migrations', '*.sql')))
+_have = set(re.findall(r'function\s+(?:public\.)?([a-z0-9_]+)\s*\(', _mig, re.I))
+_no = sorted({n for f in _g.glob(os.path.join(D, 'src', '*.js')) for n in re.findall(r"db\.rpc\(\s*'([a-z0-9_]+)'", open(f, encoding='utf-8').read())} - _have)
+if _no: raise SystemExit('database functions that do not exist: ' + ', '.join(_no))
 # (the admin site is one part: no WAAD_SPLIT, so core.js waadReady() is already resolved)
 start, end = html.index('<script>\nconst WAAD_SPLIT'), html.index('waadReadyNow();\n</script>') + len('waadReadyNow();\n')
 admin = html[:start] + '<script>\nconst ADMIN_SITE = true;\n' + EN_JS + ' const EN_OK = true;\n' + r('core.js') + '\n' + r('export_lib.js') + '\n' + r('qr.js') + '\n' + r('legal.js') + '\n' + r('support_lib.js') + '\n' + r('platform.js') + '\n' + r('renewal_admin.js') + '\n' + r('dpa_text.js') + '\n' + r('platf3admin.js') + '\napplyLang();\nboot();\n' + html[end:]

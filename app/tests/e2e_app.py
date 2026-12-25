@@ -8,7 +8,7 @@ def ksa_today(): return (datetime.datetime.utcnow() + datetime.timedelta(hours=3
 
 BASE = 'http://127.0.0.1:54321'
 CHROME = os.environ.get('CHROME_PATH', '/opt/pw-browsers/chromium-1194/chrome-linux/chrome')
-INIT = "window.WAAD_CONFIG={url:'%s',key:'test-publishable-key',termsGate:false};if(localStorage.getItem('waad.navfull')===null)localStorage.setItem('waad.navfull','true')" % BASE   # the full menu unless a test asks for the simple one
+INIT = "window.WAAD_CONFIG={url:'%s',key:'test-publishable-key',termsGate:false};if(localStorage.getItem('waad.navfull')===null)localStorage.setItem('waad.navfull','true');if(localStorage.getItem('waad.settab')===null)localStorage.setItem('waad.settab','\"all\"')" % BASE   # the full menu unless a test asks for the simple one
 PW = 'Passw0rd!x'
 INIT_TERMS = INIT.replace(',termsGate:false', '')   # the changed-terms dialog after sign-in (0313) is off in every other test
 results = []
@@ -2496,7 +2496,7 @@ with sync_playwright() as pw:
     go(o, '#/paygroups'); o.wait_for_selector('#pgt'); o.click('#pgn'); o.fill('#dlg input[name=name]', 'العمال'); o.fill('#dlg input[name=pay_day]', '25'); modal_ok(o)
     o.wait_for_selector('#pgt tbody tr')
     ok(sql(f"select pay_day from pay_groups where company_id='{cid}' and name='العمال'") == '25', 'payroll groups (0337): a group with its own pay day')
-    go(o, '#/payroll'); o.wait_for_selector('#page a[href="#/paygroups"]'); o.click('#np'); o.wait_for_selector('#dlg select[name=g]')
+    go(o, '#/payroll'); o.wait_for_selector('#page a[href="#/paygroups"]', state='attached'); o.click('#np'); o.wait_for_selector('#dlg select[name=g]')
     ok(o.locator('#dlg select[name=g] option').count() == 2, 'payroll groups (0337): the new payroll asks which group (or the main one)'); o.keyboard.press('Escape')
     go(o, '#/attfaces'); o.wait_for_selector('#aft')
     ok('صورة البصمة' in o.inner_text('#page'), 'punch photos (0337): the review screen opens')
@@ -2529,6 +2529,15 @@ with sync_playwright() as pw:
     go(o, '#/profwage'); o.wait_for_selector('#pwo tbody tr'); o.fill('#pwc input[name=title]', 'مهندس مدني'); o.fill('#pwc input[name=basic]', '6000'); o.fill('#pwc input[name=housing]', '1000'); o.click('#pwc .btn.pri')
     o.wait_for_function("document.querySelector('#pwr').innerText.trim() !== ''"); ok('8,000' in o.inner_text('#pwr') and '1,000' in o.inner_text('#pwr'), 'localization (0349): the official wage of an engineer is checked without any entry')
     ok('93483' in o.inner_text('#pwo') and '125134' in o.inner_text('#pwo'), 'localization (0349): the decisions list shows their numbers')
+    # 2026-12-25 review: icons, member lists, long cycles, dialogs on a phone, a screen in the menu only for whom it opens
+    go(o, '#/home'); o.wait_for_selector('#fith .ni'); ok(o.evaluate("[...document.querySelectorAll('#fith .ni')].every(s => getComputedStyle(s).fill === 'none' && s.getBoundingClientRect().width <= 20)"), 'home: the shortcuts of «الأهم لنشاطك» have line icons, not black shapes')
+    go(o, '#/closetasks'); o.wait_for_selector('#ctn'); o.click('#ctn'); o.wait_for_selector('#dlg select[name=o]'); ok(o.locator('#dlg select[name=o] option').count() >= 2, 'closing tasks: the responsible list has the company members'); o.click('#mx')
+    go(o, '#/payroll'); o.wait_for_selector('.ctabs .ctmore'); ok(o.locator('.ctabs > a').count() <= 7 and o.locator('.ctabs .ctmore a').count() >= 3, 'payroll: a long cycle shows six tabs, the rest under «المزيد»')
+    o.click('.ctmore summary'); o.locator('.ctmore a').first.click(); o.wait_for_timeout(700); ok(o.locator('.ctabs > a.on').count() == 1, 'payroll: a tab opened from «المزيد» is shown as the open one')
+    vp = o.viewport_size; o.set_viewport_size({'width': 390, 'height': 844}); go(o, '#/journal'); o.wait_for_selector('#jdn'); o.click('#jdn'); o.wait_for_selector('#dlg #jdl')
+    ok(o.evaluate("(() => { const b = document.querySelector('#dlg .db'); return b.scrollWidth - b.clientWidth <= 2 })()"), 'phone: the journal draft window fits the screen')
+    ok(o.evaluate("[...document.querySelectorAll('#jdl input,#jdl select')].every(e => e.getAttribute('aria-label'))"), 'screen readers: the lines of a journal draft have names'); o.click('#mx'); go(o, '#/payroll'); o.wait_for_selector('.ctmore summary'); o.click('.ctmore summary'); o.wait_for_timeout(300)
+    ok(o.evaluate('document.documentElement.scrollWidth - innerWidth') <= 1, 'phone: the open «المزيد» list stays inside the screen'); o.set_viewport_size(vp)
     go(o, '#/wagehold'); o.wait_for_selector('#whf'); o.fill('#whf input[name=wage]', '9000'); o.fill('#whf input[name=oth]', '5000'); o.click('#whf .btn.pri'); o.wait_for_selector('#whr table'); ok('2,250' in o.inner_text('#whr'), 'court debts (0349): a quarter when the order names no amount')
     o.check('#whf input[name=stated]'); o.click('#whf .btn.pri'); o.wait_for_function("document.querySelector('#whr').innerText.includes('3,000')"); ok(True, 'court debts (0349): a third when the order says so')
     ok(not [x for x in o.errors if 'hrnew_b' in x or 'hrnb' in x], 'HR part B (0322): the new screens open without errors')

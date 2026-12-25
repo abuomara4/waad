@@ -68,7 +68,7 @@ VIEWS['#/positions'] = async page => {
   if (edit) bindRows($('#pst', page), rows, box);
   hxOn(page, 'psp', () => modal(tr('من خطة القوى العاملة'), field('الخطة المعتمدة', `<select name="p" required>${plans.map(p => opt(p.id, `${p.year} · ${p.title} (${p.positions}) · ${dm[p.department_id] || ''}`)).join('')}</select>`, 'wide'),
     { ok: 'إنشاء المنصب', onOk: async f => { await db.rpc('position_from_plan', { p_plan: f.p }); route(); } }));
-  hxOn(page, 'psa', () => modal(tr('ربط موظف بمنصب'), `<div class="fg">${field('الموظف', hxEmpSel(hxActive(em)), 'wide')}${field('المنصب', `<select name="p" required>${rows.filter(r => r.status === 'active').map(r => opt(r.id, r.code + ' · ' + r.title + ' (' + tr('شاغر') + ' ' + r.vacant + ')')).join('')}</select>`, 'wide')}
+  hxOn(page, 'psa', () => !rows.some(r => r.status === 'active') ? toast(tr('أضف منصبا أولا، ثم اربط الموظف به')) : modal(tr('ربط موظف بمنصب'), `<div class="fg">${field('الموظف', hxEmpSel(hxActive(em)), 'wide')}${field('المنصب', `<select name="p" required>${rows.filter(r => r.status === 'active').map(r => opt(r.id, r.code + ' · ' + r.title + ' (' + tr('شاغر') + ' ' + r.vacant + ')')).join('')}</select>`, 'wide')}
       ${field('من تاريخ', hxDate('on', today(), 1))}<label class="row small wide" style="gap:6px"><input type="checkbox" name="sync" checked> ${esc(tr('نقل قسم المنصب ودرجته وفرعه ومركز تكلفته إلى ملف الموظف'))}</label>${field('السبب', inp('r', '', 'maxlength="300"'), 'wide')}</div>`,
     { onOk: async f => { await db.rpc('position_assign', { p_emp: f.e, p_pos: f.p, p_on: f.on, p_sync: !!f.sync, p_reason: f.r || null }); cache.emps = null; route(); } }));
 };

@@ -39,5 +39,5 @@ async function r1Notifs(add, safe) {
     ((await safe(db.rpc('report_note_bell', { p_company: S.cid }))) || []).forEach(r => add(tr('اكتب تعليقك على تقرير قسمك قبل وصوله للإدارة'), '#/report?k=' + r.kind + '&f=' + r.from + '&t=' + r.to + '&s=' + r.sec, { at: r.to })); }
   if (!has('owner', 'admin') || !S.cid) return;
   const rows = await safe(db.rpc('webhook_dead_alerts', { p_company: S.cid }));
-  (rows || []).forEach(r => add(tr('توقف إرسال الإشعارات الآلية (Webhook) إلى') + ' ' + (r.host || '') + ' · ' + r.n + ' ' + tr('لم يُرسل'), '#/settings', { hot: 1, at: r.day }));
+  (rows || []).forEach(r => add(tr('توقف إرسال الإشعارات الآلية (Webhook) إلى') + ' ' + (r.host || '') + ' · ' + r.n + ' ' + tr('لم يُرسل'), '#/settings?tab=int', { hot: 1, at: r.day }));
 }

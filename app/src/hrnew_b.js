@@ -425,7 +425,7 @@ VIEWS['#/housinginsp'] = async (page, arg) => {
   hnbOn(page, 'hil', () => modal(tr('قائمة التفتيش'), `<div class="fg">${field('البنود (سطر لكل بند)', hnbArea('items', (t.items || []).join('\n'), 12, 16000), 'wide')}
       ${field('المصدر (رابط الاشتراطات الرسمية أو «داخلي»)', inp('source', t.source || '', 'maxlength="500"'), 'wide')}</div>`,
     { onOk: async f => { await db.rpc('housing_insp_tpl_set', { p_company: S.cid, p_items: f.items.split('\n').map(x => x.trim()).filter(Boolean), p_source: blank(f.source) }); route(); } }));
-  hnbOn(page, 'hin', () => modal(tr('جولة جديدة'), `<div class="fg">${field('السكن', `<select name="unit">${ov.map(u => opt(u.id, u.name)).join('')}</select>`, 'wide')}${field('التاريخ', hnbDate('on', today(), 1))}</div>`,
+  hnbOn(page, 'hin', () => !ov.length ? toast(tr('أضف وحدة سكن أولا من سكن العمال')) : modal(tr('جولة جديدة'), `<div class="fg">${field('السكن', `<select name="unit">${ov.map(u => opt(u.id, u.name)).join('')}</select>`, 'wide')}${field('التاريخ', hnbDate('on', today(), 1))}</div>`,
     { onOk: async f => { const id = await db.rpc('housing_insp_start', { p_company: S.cid, p_unit: f.unit, p_on: f.on }); location.hash = '#/housinginsp/' + id; } }));
 };
 async function hnbInsp(page, id) {

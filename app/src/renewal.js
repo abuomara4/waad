@@ -41,11 +41,11 @@ async function renewNotifs(add) {
   const r = S.renew; if (!r || !has('owner', 'admin') || DEMO || (S.company && S.company.sandbox_of)) return;   // a training copy is reminded through its company
   // 0314: a yearly contract paid monthly: 7 days before an instalment, on its due date, and late (grace, with the days left)
   const inst = S.sub && S.sub.bill_mode === 'instalments' ? await db.rpc('my_instalments', { p_company: S.cid }).catch(() => null) : null, nx = inst && inst.next;
-  if (nx && r.phase === 'grace' && nx.days < 0) add(tr('قسط الاشتراك متأخر') + ' ' + money(nx.amount) + ' · ' + tr('فترة السماح') + ': ' + tr(daysAr(Math.max(0, n0(inst.grace_days) + nx.days))) + ' · ' + tr('ثم يصبح النظام للقراءة فقط'), '#/settings', { hot: 1 });
+  if (nx && r.phase === 'grace' && nx.days < 0) add(tr('قسط الاشتراك متأخر') + ' ' + money(nx.amount) + ' · ' + tr('فترة السماح') + ': ' + tr(daysAr(Math.max(0, n0(inst.grace_days) + nx.days))) + ' · ' + tr('ثم يصبح النظام للقراءة فقط'), '#/settings?tab=sub', { hot: 1 });
   else if (r.phase === 'grace') add(tr('انتهى الاشتراك وأنت في فترة السماح حتى') + ' ' + r.grace_until, '#/yearreview', { hot: 1 });
-  else if (r.phase === 'readonly') add(tr(nx ? 'المنشأة في وضع القراءة فقط حتى سداد القسط المتأخر' : 'المنشأة في وضع القراءة فقط حتى التجديد'), nx ? '#/settings' : '#/yearreview', { hot: 1 });
-  else if (nx && nx.days === 0) add(tr('قسط الاشتراك مستحق اليوم') + ': ' + money(nx.amount), '#/settings', { hot: 1 });
-  else if (nx && nx.days > 0 && nx.days <= 7) add(tr('قسط الاشتراك القادم') + ': ' + money(nx.amount) + ' · ' + tr('يستحق في') + ' ' + nx.due_on, '#/settings');
+  else if (r.phase === 'readonly') add(tr(nx ? 'المنشأة في وضع القراءة فقط حتى سداد القسط المتأخر' : 'المنشأة في وضع القراءة فقط حتى التجديد'), nx ? '#/settings?tab=sub' : '#/yearreview', { hot: 1 });
+  else if (nx && nx.days === 0) add(tr('قسط الاشتراك مستحق اليوم') + ': ' + money(nx.amount), '#/settings?tab=sub', { hot: 1 });
+  else if (nx && nx.days > 0 && nx.days <= 7) add(tr('قسط الاشتراك القادم') + ': ' + money(nx.amount) + ' · ' + tr('يستحق في') + ' ' + nx.due_on, '#/settings?tab=sub');
   else if (r.stage != null && r.days >= 0) add(tr('اشتراكك السنوي') + ': ' + tr(daysAr(r.days)) + ' · ' + tr('راجع حصاد سنتك وجدّد'), '#/yearreview', { hot: r.days <= 14 ? 1 : 0 });
   else if (r.value_due) add(tr('حصاد سنتك في وعد جاهز'), '#/yearreview');
   if (r.ideas_done) add(tr('نُفّذ اقتراحك، شكرا لك'), '#/ideas', { ok: true });

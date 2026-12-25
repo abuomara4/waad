@@ -190,7 +190,7 @@ VIEWS['#/agenda'] = async (page, arg, q) => {
     const busyShow = async () => { const m = $('[name=m]', d).value, dd = $('[name=dd]', d).value; if (!m || !dd) return; const b = await db.rpc('appt_busy', { p_company: S.cid, p_manager: m, p_from: dd, p_to: dd }).catch(() => []);
       $('#agb', d).textContent = b.length ? b.map(x => String(x.from).slice(11, 16) + '–' + String(x.to).slice(11, 16)).join('، ') : tr('لا يوجد'); };
     $('[name=m]', d).onchange = busyShow; $('[name=dd]', d).onchange = busyShow; busyShow(); };
-  if ($('#ags', page)) $('#ags', page).onclick = async () => { const own = mg.filter(m => m.id === S.emp), all = has('owner', 'admin') ? mg : own, ppl = await db.rpc('chat_people', { p_company: S.cid }).catch(() => []);
+  if ($('#ags', page)) $('#ags', page).onclick = async () => { const own = mg.filter(m => m.id === S.emp), all = has('owner', 'admin') ? mg : own; if (!all.length) return toast(tr('حدد مدير قسم أولا من الأقسام')); const ppl = await db.rpc('chat_people', { p_company: S.cid }).catch(() => []);
     const d = modal(tr('مساعدو المكتب'), `<p class="small muted" style="margin-top:0">${esc(tr('يدير المساعد مواعيد المدير ويرد على طلبات المقابلة، ويرى لوحة مكتبه ويكتب التوجيهات باسمه إن كان من الإدارة العليا. يعيّنه المدير نفسه أو المالك.'))}</p>
       ${field('المدير', `<select id="asm">${all.map(m => opt(m.id, m.name, S.emp || '')).join('')}</select>`, 'wide')}<div id="asl"></div>${field('إضافة مساعد', `<select id="asu"><option value="">—</option>${ppl.map(p => opt(p.user_id, p.name)).join('')}</select>`, 'wide')}`, {});
     const load = async () => { const m = $('#asm', d).value; if (!m) return; const l = await db.rpc('assistant_list', { p_company: S.cid, p_manager: m }).catch(e => { toast(e.message); return []; });

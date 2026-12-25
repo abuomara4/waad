@@ -529,6 +529,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أرصدة التعويض	Compensation credits
 أرصدة الحسابات والعملاء والموردين والمخزون في تاريخ البدء	Balances of accounts, customers, suppliers and stock at the start date
 أرصدة السنوات السابقة	Previous years' balances
+أرصدة السيولة وتوقعاتها تظهر لمن لديه صلاحية التقارير المالية	Liquidity balances and forecasts show to people with the financial reports permission
 أرصدة العملاء والموردين تُقيَّم من فواتيرها المفتوحة	Customer and supplier balances are valued from their open invoices
 أرصدة العملاء والموردين تُقيَّم من فواتيرها فقط	Customer and supplier balances are valued from their invoices only
 أرصدة العهد لدى الموظفين	Petty cash held by employees
@@ -840,6 +841,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أضف مرفقا مصححا بدلا منها	Add a corrected attachment instead
 أضف مركز عمل أولا	Add a work centre first
 أضف مستودعا أولا	Add a warehouse first
+أضف مستودعا ثانيا أولا من المستودعات	Add a second warehouse first, in Warehouses
 أضف مستودعا ثانيا لتحويل الكميات بينهما	Add a second warehouse to transfer between them
 أضف مستودعاً ثانياً لتحويل الكميات بينهما	Add a second warehouse to transfer between them
 أضف معالجا آخر أولا	add another handler first
@@ -851,6 +853,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أضف من موعد إلى	Add time slots from
 أضف من هدف إلى	Add goals from
 أضف من يعمل في التقنية ليرى طلبات الدعم والأجهزة والصلاحيات	Add the people who work in IT so they see the tickets, devices and access
+أضف منصبا أولا	Add a position first
 أضف مهام الإقفال الخاصة بمنشأتك	Add your company's closing tasks
 أضف مواعيد متاحة للوظيفة أولا	Add available time slots for the job first
 أضف موردا أولا	Add a supplier first
@@ -871,6 +874,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 أضف هدفا على مؤشر من اللوحات	Add a target on a dashboard figure
 أضف هدفا واحدا على الأقل	Add at least one goal
 أضف هدفاً واحداً على الأقل	Add at least one goal
+أضف وحدة سكن أولا من سكن العمال	Add a housing unit first, in Workers' housing
 أضف وردية افتراضية قبل تفعيل الحضور	Add a default shift before enabling attendance
 أضفتها	I applied them
 أضفه	Add it
@@ -11973,6 +11977,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تجاوزت موعد الرد	Past the reply date
 تجاوزوا الحد	Exceeded the limit
 تجد الفاتورة في الإعدادات	You will find the invoice in Settings
+تجد هنا الاعتمادات المستندية والودائع	Letters of credit and deposits are listed here
 تجده دائما في	You can always find it in
 تجده دائماً في	You can always find it in
 تجديد	Renew
@@ -12193,6 +12198,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 تخطيط المبيعات والعمليات الشهري	Monthly sales and operations planning
 تخطيط تكلفة العمالة	Labour cost planning
 تخطيط غير صحيح	Invalid layout
+تخطَّ إلى المحتوى	Skip to content
 تخفيض	Write-down
 تخفيض الأجر تعديل لشرط في العقد	Reducing the wage changes a term of the contract
 تخفيض الأصل لتقصير المدة	Asset reduced for the shorter term
@@ -13968,7 +13974,9 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 ثم ادخل به	then sign in with it
 ثم ادخل من هنا	then sign in here
 ثم اربط أصل البائع المستبعد بأصل المشتري هنا	then link the seller's disposed asset to the buyer's asset here
+ثم اربط الموظف به	then link the employee to it
 ثم اربط بريد	then connect the
+ثم اربطه بالعميل	then link it to the customer
 ثم اربطه به هنا	then link it here
 ثم اربطها هنا	then link it here
 ثم اطبع تجربة على ورقة عادية وضعها فوق الشيك	then print a test on plain paper and lay it over the cheque
@@ -14579,6 +14587,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 حدد مدة الاستثناء	Set the exception's period
 حدد مدة الدعم	Set the support period
 حدد مدة العقد بالأشهر	Set the contract period in months
+حدد مدير قسم أولا من الأقسام	Set a department manager first, in Departments
 حدد مسؤولا لمركز تكلفة واحد على الأقل	Set a manager for at least one cost center
 حدد مستندا واحدا على الأقل	Select at least one document
 حدد من يصله تقرير كل إدارة	Choose who receives each department's report
@@ -21251,6 +21260,7 @@ PDF أو Word أو صورة, حتى 3 ميجابايت لكل ملف	PDF, Word o
 لا توجد سيارات نشطة	No active vehicles
 لا توجد سيارة مسلّمة لك	No vehicle has been handed over to you
 لا توجد سياسات	No policies
+لا توجد سياسة منشورة لطلب استثناء منها	No published policy to request an exception from
 لا توجد سيرة ذاتية مرفقة لهذا المرشح	This candidate has no CV attached
 لا توجد شركات زميلة	No associates
 لا توجد شكاوى	No complaints

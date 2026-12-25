@@ -120,7 +120,7 @@ function tourStart(key) {
 function tourChip(key, page) {
   if (TOUR) tourEnd();
   if (TOUR_NEXT === key) { TOUR_NEXT = null; setTimeout(() => tourStart(key), 300); return; }
-  if (!TOURS[key] || tourSeen()[key] || DEMO || !page || $('.tourchip', page)) return;
+  if (key !== '#/home' || !TOURS[key] || tourSeen()[key] || DEMO || !page || $('.tourchip', page)) return;
   const h = $('.head', page); if (!h) return;
   h.insertAdjacentHTML('beforeend', `<span class="tourchip row" style="gap:4px"><button type="button" class="btn sm" data-tour="${esc(key)}">${esc(tr('جولة سريعة'))}</button>
     <button type="button" class="btn sm" data-tourx aria-label="${esc(tr('إخفاء'))}">×</button></span>`);

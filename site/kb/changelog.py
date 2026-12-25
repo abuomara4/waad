@@ -3,6 +3,10 @@ Add a new block at the top with each release. (date ar, date en, [(item ar, item
 
 RELEASES = [
  ('25 ديسمبر 2026', '25 December 2026', [
+  ('مراجعة شاشات النظام كلها: أيقونات الرئيسية أوضح، ونوافذ تناسب شاشة الجوال، وتبويبات الرواتب مختصرة، والإعدادات تفتح على بيانات المنشأة، وقائمة المسؤول تعرض أعضاء المنشأة في مهام الإقفال، وكل شاشة تظهر في القائمة لمن تُفتح له فقط؛'
+   ' والنسخة التجريبية تفتح أسرع، وأسماء للخانات يقرؤها قارئ الشاشة',
+   'A review of every screen: clearer icons on the home page, windows that fit a phone, shorter payroll tabs, settings open on the company data, the responsible list shows the company members in closing tasks, and a screen is in the menu only for those it opens for;'
+   ' the demo opens faster, and fields have names for screen readers'),
   ('إصلاح في لوحة إدارة وعد: ظهرت بطاقات توقيت المهام المجدولة وأرقام الخدمة وملحق معالجة البيانات التي لم تكن تُعرض',
    'A fix in the Waad admin site: the cards for scheduled-job timing, service figures and the data-processing annex, which did not appear, are shown'),
  ]),
