@@ -6,6 +6,25 @@ const F62_R = { match: ['مطابق', 'ok'], different: ['مختلف', 'bad'], u
 const F62_E = { no_face: 'لم يظهر وجه في الصورة. قف في مكان مضيء وانظر إلى الكاميرا.', many_faces: 'ظهر أكثر من وجه في الصورة. التقطها وحدك.', small: 'الوجه بعيد. قرّب الجوال ثم أعد الصورة.', weak: 'الصورة غير واضحة. أعد التقاطها في مكان مضيء.' };
 const F62_COV = { all: 'صور الجميع', f: 'صور الموظفات', m: 'صور الموظفين' };
 const F62_LAW = 'السمات الحيوية التي تحدد الهوية بيانات حساسة (نظام حماية البيانات الشخصية، المادة 1)، ومعالجتها بالموافقة تحتاج موافقة صريحة (اللائحة التنفيذية، المادة 11)، ولصاحبها الرجوع عنها في أي وقت (المادة 12).';
+const F62_WAY = { phone: 'جوال الموظف', kiosk: 'كشك الحضور بالرقم والرمز', device: 'جهاز البصمة' };
+// the ways that work for this person now; for HR also what is missing and where to switch it on
+function f62Ways(w, hr) {
+  const a = [];
+  if (w.phone) a.push(tr(w.place ? 'من الجوال داخل مواقع العمل' : 'من الجوال'));
+  if (w.kiosk) a.push(tr(w.pin ? 'من كشك الحضور بالرقم والرمز' : hr ? 'من كشك الحضور، وينقصه رمز يضعه الموظف من صفحة حضوره أو تضعه أنت' : 'من كشك الحضور بعد أن تضع رمزك من صفحة الحضور'));
+  if (w.device) a.push(tr('من جهاز البصمة المربوط'));
+  const out = a.length ? `<p class="small" style="margin-bottom:0">${esc(tr('الطرق المتاحة الآن:'))}</p>${f62Li(a.map(x => esc(x)))}` : '';
+  if (!hr) return out || `<p class="small">${esc(tr('لا توجد طريقة أخرى مفعّلة الآن. راجع الموارد البشرية.'))}</p>`;
+  if (w.exempt) return `<p class="small">${esc(tr('هذا الموظف معفى من تسجيل الحضور.'))}</p>`;
+  const miss = [];
+  if (!w.on) miss.push(`<a href="#/att/settings">${esc(tr('فعّل تسجيل الحضور من إعدادات الحضور'))}</a>`);
+  else {
+    if (!w.phone) miss.push(`<a href="#/users">${esc(tr('افتح للموظف دخولا إلى وعد ليسجّل من جواله'))}</a>`);
+    if (w.phone && !w.place) miss.push(`<a href="#/att/settings">${esc(tr('أضف موقع عمل وفعّل التحقق من الموقع، فالجوال يقبل البصمة الآن من أي مكان'))}</a>`);
+    if (!w.kiosk) miss.push(`<a href="#/kiosks">${esc(tr('أنشئ كشك حضور عند المدخل'))}</a>`);
+  }
+  return (out || `<p class="err">${esc(tr('لا توجد طريقة أخرى تعمل لهذا الموظف الآن. فعّل واحدة مما يلي:'))}</p>`) + (miss.length ? (out ? `<p class="small" style="margin-bottom:0">${esc(tr('ويمكنك تفعيل:'))}</p>` : '') + f62Li(miss) : '');
+}
 const f62Li = a => `<ul class="small" style="margin:6px 0;padding-inline-start:20px;line-height:1.9">${a.map(x => `<li>${x}</li>`).join('')}</ul>`;
 
 VIEWS['#/myface'] = async page => {
@@ -30,8 +49,9 @@ VIEWS['#/myface'] = async page => {
           ${d.state === 'ok' ? `<button type="button" class="btn sm" id="fdl">${esc(tr('نسخة من بيانات وجهي'))}</button>` : ''}</div>
         <p class="muted small">${esc(tr('أول مرة يُنزّل الجوال أداة القراءة، حجمها قرابة 8 ميقابايت. الأفضل أن تكون على شبكة واي فاي.'))}</p>`}
       <p class="small" id="fst" role="status" aria-live="polite"></p></div>`}
-    ${d.photo ? `<div class="card"><h2>${esc(tr('البصمة بلا صورة'))}</h2><p class="small">${esc(tr('منشأتك تطلب منك صورة مع كل بصمة. إن رغبت في التسجيل بلا صورة فاطلب ذلك هنا، ولا يلزمك ذكر سبب. بعدها تسجّل من جوالك حسب الموقع، أو من كشك الحضور برقمك ورمزك.'))}</p>
-      ${d.asked ? `<p class="small"><b>${esc(tr('وصل طلبك إلى الموارد البشرية.'))}</b></p><button type="button" class="btn sm" id="fask" data-on="">${esc(tr('إلغاء الطلب'))}</button>` : `<button type="button" class="btn" id="fask" data-on="1">${esc(tr('أطلب البصمة بلا صورة'))}</button>`}</div>` : ''}
+    ${d.photo || d.avail || d.free ? `<div class="card" id="fph"><h2>${esc(tr('البصمة بلا صورة'))}</h2>${d.free
+      ? `<p class="small"><b>${esc(tr('بصمتك الآن بلا صورة.'))}</b> ${d.way ? esc(tr('حددت لك الموارد البشرية:')) + ' ' + esc(tr(F62_WAY[d.way])) + '.' : esc(tr('أُبلغت الموارد البشرية لتخبرك بالطريقة الأنسب.'))}</p>${f62Ways(d.ways, false)}<button type="button" class="btn sm" id="fask" data-on="">${esc(tr('أسمح بصورة البصمة من جديد'))}</button>`
+      : `<p class="small">${esc(tr('إن رغبت في التسجيل بلا صورة فاختر ذلك هنا، ولا يلزمك ذكر سبب. يبدأ من بصمتك القادمة، وتُبلَّغ الموارد البشرية.'))}</p><button type="button" class="btn" id="fask" data-on="1">${esc(tr('أريد البصمة بلا صورة'))}</button>`}</div>` : ''}
     ${last.length ? `<div class="card"><h2>${esc(tr('آخر نتائج بصماتي'))}</h2>${tbl([{ t: 'الوقت', h: r => `<span class="num">${esc(new Date(r.at).toLocaleString('sv-SE', { timeZone: 'Asia/Riyadh' }).slice(0, 16))}</span>` }, { t: 'البصمة', h: r => esc(tr(r.side === 'in' ? 'حضور' : 'انصراف')) },
       { t: 'النتيجة', h: r => `<span class="badge ${F62_R[r.result][1]}">${esc(tr(F62_R[r.result][0]))}</span>` }], last)}</div>` : ''}`;
   const st = $('#fst', page), act = (id, fn) => { const b = $(id, page); if (b) b.onclick = () => busy(b, async () => { try { await fn(b); } catch (e) { if (st) st.innerHTML = `<span class="bad">${esc(e.message)}</span>`; else toast(e.message); } }); };
@@ -39,7 +59,8 @@ VIEWS['#/myface'] = async page => {
   act('#fyes', async () => { await db.rpc('face_consent', { p_company: S.cid, p_yes: true, p_ver: FACE_NOTICE }); route(); });
   act('#fno', async () => { if (!await confirmBox(tr('الرجوع عن الموافقة'), tr('تُحذف بيانات وجهك وصورتك المرجعية الآن، وتسجّل حضورك بالطريقة المعتادة.'), tr('رجوع وحذف'))) return;
     await db.rpc('face_consent', { p_company: S.cid, p_yes: false }); toast(tr('حُذفت بيانات وجهك')); route(); });
-  act('#fask', async b => { await db.rpc('face_photo_ask', { p_company: S.cid, p_on: !!b.dataset.on }); route(); });
+  act('#fask', async b => { if (b.dataset.on && d.consent_at && !await confirmBox(tr('البصمة بلا صورة'), tr('تتوقف مطابقة الوجه وتُحذف بيانات وجهك الآن.'), tr('متابعة'))) return;
+    await db.rpc('face_photo_ask', { p_company: S.cid, p_on: !!b.dataset.on }); route(); });
   act('#fdl', async () => { const t = await db.rpc('face_template_mine', { p_company: S.cid }), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(Object.assign({ consent_at: d.consent_at, made_at: d.made_at }, t))], { type: 'application/json' }));
     a.download = 'waad-face.json'; document.body.appendChild(a); a.click(); a.remove(); });
   act('#fcap', async () => {
@@ -71,17 +92,22 @@ VIEWS['#/facecfg'] = async (page, arg, q) => {
     ${d.edit ? `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(tr('من يرى صور البصمة'))}</h2><button type="button" class="btn sm" id="frv">+ ${esc(tr('مراجع'))}</button></div>
       <p class="muted small">${esc(tr('بلا مراجعين محددين يراها المالك ومدير النظام والموارد البشرية ومن له صلاحية الحضور. إذا حددت مراجعا فلا يرى الصور التي يراجعها غيره، ولا المالك. مثال: موظفة تراجع صور الموظفات. وكل عرض لصورة يُكتب في سجل الاطلاع.'))}</p>
       ${tbl([{ t: 'المراجع', h: r => `<span data-nt>${esc(r.name)}</span>` + (r.live ? '' : ` <span class="badge bad">${esc(tr('لم يعد مستخدما، اختر غيره'))}</span>`) }, { t: 'يراجع', h: r => esc(tr(F62_COV[r.covers])) }, { t: '', h: r => `<button type="button" class="btn sm" data-rx="${esc(r.user)}" aria-label="${esc(tr('حذف المراجع') + ' ' + r.name)}">×</button>` }], d.reviewers, { empty: 'لا يوجد مراجعون محددون' })}</div>` : ''}
-    <div class="card" id="fpp"><h2>${esc(tr('الموظفون'))}</h2><p class="muted small">${esc(tr('أوقف المطابقة لشخص، أو أعفه من صورة البصمة إن كانت مطلوبة منه. لا يُطلب سبب ولا يُسجَّل.'))}</p>
+    <div class="card" id="fpp"><h2>${esc(tr('الموظفون'))}</h2><p class="muted small">${esc(tr('أوقف المطابقة لشخص، أو أعفه من صورة البصمة إن كانت مطلوبة منه. ومن اختار البصمة بلا صورة تحدد له طريقة أخرى ولا تُفرض عليه الصورة. لا يُطلب سبب ولا يُسجَّل.'))}</p>
       <input type="search" id="fq" placeholder="${esc(tr('ابحث بالاسم أو الرقم'))}" aria-label="${esc(tr('ابحث بالاسم أو الرقم'))}" style="max-width:280px;margin-bottom:8px"><div id="fpl"></div></div>`;
   const draw = () => { const v = $('#fq', page).value.trim().toLowerCase(), hit = ppl.filter(p => !v || String(p.name).toLowerCase().includes(v) || String(p.emp_no).toLowerCase().includes(v)), L = hit.slice(0, 100);
     $('#fpl', page).innerHTML = tbl([{ t: 'الموظف', h: p => `<span data-nt>${esc(p.name)}</span> <span class="num muted small">${esc(p.emp_no)}</span>` + (p.branch && brN[p.branch] ? ` <span class="muted small" data-nt>${esc(brN[p.branch])}</span>` : '') },
       { t: 'مطابقة الوجه', h: p => esc(tr(p.state === 'on' ? 'يستخدم مطابقة الوجه' : p.state === 'wait' ? 'صورته بانتظار التأكيد' : 'لا يستخدم مطابقة الوجه')) + (d.enabled ? ` <button type="button" class="btn sm" data-po="${esc(p.emp)}" data-on="${p.stopped ? 1 : ''}">${esc(tr(p.stopped ? 'إتاحتها له' : 'إيقافها له'))}</button>` : '') },
-      { t: 'صورة مع البصمة', h: p => p.photo ? `${p.asked ? `<span class="badge wait">${esc(tr('طلب البصمة بلا صورة'))}</span> ` : ''}<button type="button" class="btn sm" data-pl="${esc(p.emp)}">${esc(tr('إعفاء من الصورة'))}</button>` : esc(tr('غير مطلوبة')) }], L, { empty: 'لا يوجد موظفون' })
+      { t: 'صورة مع البصمة', h: p => p.asked ? `${esc(tr('يسجّل بلا صورة'))}${p.way ? ` · ${esc(tr(F62_WAY[p.way]))}` : ''} <button type="button" class="btn sm${p.way ? '' : ' pri'}" data-pw="${esc(p.emp)}">${esc(tr('طريقة التسجيل'))}</button>` : p.photo ? `<button type="button" class="btn sm" data-pl="${esc(p.emp)}">${esc(tr('إعفاء من الصورة'))}</button>` : esc(tr('غير مطلوبة')) }], L, { empty: 'لا يوجد موظفون' })
       + (hit.length > L.length ? `<p class="muted small">${esc(tr('يظهر أول 100. ابحث بالاسم للوصول إلى غيرهم.'))}</p>` : '');
     const on = (sel, fn) => $$(sel, page).forEach(b => b.onclick = () => busy(b, async () => { try { await fn(b); } catch (e) { toast(e.message); } }));
     on('[data-po]', async b => { const p = ppl.find(x => x.emp === b.dataset.po); if (!b.dataset.on && p.state !== 'none' && !await confirmBox(tr('إيقاف المطابقة'), tr('تُحذف بيانات وجه هذا الموظف وصورته المرجعية الآن. ولإعادتها يوافق من جديد.'), tr('إيقاف وحذف'))) return;
       await db.rpc('face_person_set', { p_emp: p.emp, p_on: !!b.dataset.on }); p.stopped = !b.dataset.on; if (p.stopped) p.state = 'none'; toast(tr('تم الحفظ')); draw(); });
-    on('[data-pl]', async b => { await db.rpc('face_photo_lift', { p_emp: b.dataset.pl }); const p = ppl.find(x => x.emp === b.dataset.pl); p.photo = p.asked = false; delete cache.emps; toast(tr('أُعفي من الصورة')); draw(); }); };
+    on('[data-pl]', async b => { await db.rpc('face_photo_lift', { p_emp: b.dataset.pl }); const p = ppl.find(x => x.emp === b.dataset.pl); p.photo = false; delete cache.emps; toast(tr('أُعفي من الصورة')); draw(); });
+    on('[data-pw]', async b => { const p = ppl.find(x => x.emp === b.dataset.pw), w = await db.rpc('face_ways', { p_emp: p.emp }), ok = ['phone', 'kiosk', 'device'].filter(k => w[k]);
+      const m = modal(p.name, `<p class="small">${esc(tr('اختار هذا الموظف البصمة بلا صورة، وبدأ ذلك من بصمته التالية. لا تُطلب منه الصورة ولا السبب، وتختار أنت الطريقة الأنسب.'))}</p>${f62Ways(w, true)}
+        ${ok.length ? field('طريقة التسجيل', `<select name="w">${ok.map(k => opt(k, tr(F62_WAY[k]), p.way || (w.phone && !w.place && w.kiosk ? 'kiosk' : ok[0]))).join('')}</select>`) : ''}`,
+        { ok: ok.length ? 'حفظ' : 'إغلاق', onOk: async f => { if (!ok.length) return; await db.rpc('face_way_set', { p_emp: p.emp, p_way: f.w }); p.way = f.w; toast(tr('تم الحفظ')); draw(); } });
+      $$('a[href^="#/"]', m).forEach(a => a.addEventListener('click', () => m.close())); }); };
   $('#fq', page).oninput = draw; draw();
   if (q && q.get('t') === 'people') $('#fpp', page).scrollIntoView();
   if (!d.edit) return;

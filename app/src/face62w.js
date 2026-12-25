@@ -36,7 +36,7 @@ async function facePrep(page) {
   if (!S.emp || !S.cid) return;
   const d = await faceMine(), b = $('#clk', page); if (!d || !b || $('#facelnk', page)) return;
   if (faceUse()) facePrefetch();
-  const l = d.avail ? 'مطابقة الوجه' : d.photo ? 'البصمة بلا صورة' : ''; if (!l) return;
+  const l = d.avail ? 'مطابقة الوجه' : d.photo || d.free ? 'البصمة بلا صورة' : ''; if (!l) return;
   b.insertAdjacentHTML('afterend', `<a class="small" id="facelnk" href="#/myface">${esc(tr(l))}</a>`);
 }
 async function facePunch(photo) {
@@ -56,5 +56,5 @@ async function faceNotifs(add, safe) {
   const a = await safe(db.rpc('face_alerts', { p_company: S.cid })); if (!a) return;
   if (a.pending) add(a.pending + ' ' + tr('صور تسجيل وجه بانتظار التأكيد'), '#/attfaces', { hot: 1 });
   if (a.review) add(a.review + ' ' + tr('بصمات تحتاج نظرة على الوجه'), '#/attfaces', { hot: 1 });
-  if (a.asks) add(a.asks + ' ' + tr('طلبات بصمة بلا صورة'), '#/facecfg?t=people', { hot: 1 });
+  if (a.asks) add(a.asks + ' ' + tr('موظفون اختاروا البصمة بلا صورة، حدد لهم الطريقة'), '#/facecfg?t=people', { hot: 1 });
 }

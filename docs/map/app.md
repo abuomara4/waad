@@ -480,7 +480,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **archive.js**: coCan, coDocName, coExpiring, expBadge, expLeft, vehicleHand, vehicleLog
 - **assistant.js**: aF, aT, aW, asAKP, asActs, asAnswer, asBridge, asCard, asCount, asDT, asData, asDo, asDocs, asFab, asHRD, asIndex, asIntent, asMiss, asMisses, asMsgHtml, asNav, asNo, asNums, asOtherCo, asQG, asQN, asScreen, asSearch, asSuggestions, assistantOpen
 - **assistant_engine.js**: AE
-- **attendance.js**: attDevice, attEdit, attMonth, attOn, attOpen, attSelfie, attSelfieNative, attSettings, attToday, bindClock, clockCard, dayName, holBranches, holPicked, lateCell, mins, monthEnd, shClock, shTime, shiftLibrary, shiftOpts, shiftPick, shiftRow, spanMin, teamOverlap
+- **attendance.js**: attDevice, attEdit, attMonth, attOn, attOpen, attSelfie, attSelfieMax, attSelfieNative, attSettings, attToday, bindClock, clockCard, dayName, holBranches, holPicked, lateCell, mins, monthEnd, shClock, shTime, shiftLibrary, shiftOpts, shiftPick, shiftRow, spanMin, teamOverlap
 - **barread.js**: barCam, barLine, barRead, br128, brCheck, brDigit, brDist, brEan, scanBind, scanBox, scanFind
 - **bio.js**: bioAsk, bioAvailable, bioBytes, bioEnable, bioGate, bioMenu, bioMine, bioNative, bioRand, bioText, bioUnlocked, bioVerify
 - **branches.js**: brName, brScope, branchesList, groupCard, jlBrRead, jlBrSel, jlBranches, ownedCard, switchCompany
@@ -512,7 +512,7 @@ Screen routes → file. Search a name here, then open only that file.
 - **extras8.js**: auditorAccessCard, auditorPortal, exportRequestsCard, lastMonthEnd, orderOverAvailable, pctTxt, referenceCard, stockReservedMap
 - **f6.js**: anHrRef, fxStaleCard, hrRef, hrRefNote, rdAssessCard, zatcaPdfA3
 - **f6pure.js**: F6P
-- **face62.js**: f62Li
+- **face62.js**: f62Li, f62Ways
 - **face62pure.js**: FACE62
 - **face62w.js**: faceBase, faceEngine, faceMine, faceNotifs, facePrefetch, facePrep, facePunch, faceRead, faceUse
 - **field56.js**: f56Add, f56Caps, f56Close, f56Deny, f56Draw, f56Drop, f56Geo, f56Job, f56Km, f56Kpi, f56Lines, f56Load, f56Map, f56Mine, f56Num, f56Order, f56Pad, f56Photo, f56Plans, f56Res, f56ResBtns, f56Send, f56Set, f56Sheet, f56Skills, f56State, f56Sum, f56T, f56TW, f56Tabs, f56Trip, f56TripForm, f56Visits, f56Warn, f56WarnBox, offUuid

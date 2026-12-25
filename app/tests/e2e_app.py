@@ -4892,11 +4892,15 @@ with sync_playwright() as pw:
     e62 = sql(f"select id from employees where company_id='{c62}' and emp_no='1'"); req62 = []; fe62.on('request', lambda r: req62.append(r.url))
     # nothing until the company turns it on
     in62(fe62, '#/myface'); fe62.wait_for_selector('#fask'); ok('غير مفعّلة لك' in fe62.inner_text('#page') and fe62.locator('#fyes').count() == 0, 'face (0362): off by default, the employee is offered nothing')
-    fe62.click('#fask'); fe62.wait_for_selector('#fask[data-on=""]'); ok(sql(f"select count(*) from att_photo_asks where employee_id='{e62}'") == '1', 'face (0362): an employee asks for a punch without a photo, no reason asked'); shot62(fe62, 'ask_390')
+    fe62.click('#fask'); fe62.wait_for_selector('#fask[data-on=""]'); t62 = fe62.inner_text('#fph')
+    ok(sql(f"select att_selfie::text || (select count(*) from att_photo_free where employee_id = e.id) from employees e where id='{e62}'") == 'false1' and 'بصمتك الآن بلا صورة' in t62 and 'من الجوال' in t62, 'face (0362): the employee chooses to punch without a photo and it holds at once, no reason asked, with the ways left to him'); shot62(fe62, 'ask_390')
+    in62(fo62, '#/home'); ok('اختاروا البصمة بلا صورة' in fo62.evaluate("loadNotifs().then(n => n.map(x => x.t).join('|'))"), 'face (0362): the bell tells HR')
     in62(fo62, '#/facecfg'); fo62.wait_for_selector('#ff'); fo62.select_option('#ff select[name=en]', 'true'); fo62.click('#fsv'); fo62.wait_for_selector('#fer .err'); ok('اقرأ التنبيه' in fo62.inner_text('#fer'), 'face (0362): the notice comes before the switch')
     fo62.check('#ff input[name=notice]'); fo62.click('#fsv'); fo62.wait_for_function("document.querySelector('#page .head')?.innerText.includes('مفعّلة لمن وافق')"); ok(sql(f"select enabled from face_settings where company_id='{c62}'").lower() in ('true', 't'), 'face (0362): the owner turns it on')
     t62 = fo62.inner_text('#fpl'); ok(t62.count('لا يستخدم مطابقة الوجه') == 2 and 'رفض' not in fo62.inner_text('#page'), 'face (0362): everyone reads the same neutral state')
-    fo62.click('[data-pl]'); fo62.wait_for_function("!document.querySelector('[data-pl]')"); ok(sql(f"select att_selfie::text || (select count(*) from att_photo_asks) from employees where id='{e62}'") == 'false0', 'face (0362): HR lifts the photo for one person')
+    ok(fo62.locator('[data-pl]').count() == 0, 'face (0362): HR has no button to ask for the photo'); fo62.click('[data-pw]'); fo62.wait_for_selector('#dlg select[name=w]'); t62 = fo62.inner_text('#dlg'); shot62(fo62, 'way_1280')
+    ok('أنشئ كشك حضور' in t62 and 'أضف موقع عمل' in t62 and fo62.locator('#dlg select[name=w] option').count() == 1, 'face (0362): HR sees the way that works, and what to switch on for the others'); modal_ok(fo62); fo62.wait_for_function("document.querySelector('#fpl')?.innerText.includes('جوال الموظف')")
+    ok(sql(f"select way from att_photo_free where employee_id='{e62}'") == 'phone' and 'بلا صورة' in fo62.evaluate("e => db.upd('employees', { id: 'eq.' + e }, { att_selfie: true }).then(() => 'forced', x => x.message)", e62), 'face (0362): HR chooses another way and cannot force the photo')
     fo62.click('#frv'); fo62.select_option('#dlg select[name=u]', label='مراجعة الصور'); fo62.select_option('#dlg select[name=c]', 'f'); modal_ok(fo62); fo62.wait_for_selector('[data-rx]'); shot62(fo62, 'cfg_1280')
     # consent, a bad photo, a good one
     in62(fe62, '#/myface'); fe62.wait_for_selector('#fyes'); ok(fe62.is_disabled('#fyes') and 'مراجعة الصور' in fe62.inner_text('#page') and 'اختيارية' in fe62.inner_text('#page'), 'face (0362): the notice names who sees the photo; no consent without the tick'); shot62(fe62, 'consent_390')
@@ -4927,7 +4931,9 @@ with sync_playwright() as pw:
     for d62, bad62, why62 in ((1, 'cam', 'no_photo'), (2, 'net', 'model')):
         sqlx(f"update attendance set day = day - {d62}, check_in = check_in - interval '{d62} day', check_out = check_out - interval '{d62} day' where employee_id='{e62}' and day = riyadh_today()"); in62(fe62, '#/attendance'); fe62.wait_for_selector('#facelnk')
         if bad62 == 'net': fe62.context.route('**/face/1.7.15/**', lambda r: r.abort())
-        cam62(fe62, None if bad62 == 'cam' else ONE62); fe62.click('#clk'); w62 = ''
+        if bad62 == 'cam': fe62.evaluate("HTMLInputElement.prototype.click = function () { if (this.type === 'file') setTimeout(() => this.dispatchEvent(new Event('cancel')), 50); }")   # the camera is closed without a photo and the page never lost its focus
+        else: cam62(fe62, ONE62)
+        fe62.click('#clk'); w62 = ''
         for _ in range(80):
             w62 = sql(f"select u.result || u.why from att_face_auto u join attendance a on a.id = u.att_id where u.employee_id='{e62}' and a.day = riyadh_today() and u.side='in'")
             if w62 == 'unchecked' + why62: break

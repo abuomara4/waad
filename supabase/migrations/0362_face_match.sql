@@ -8,7 +8,8 @@
 --    A phone can lie, so the server writes «unchecked» itself at the punch; the phone may replace it once, within ten minutes.
 --  * Punch photos are no longer read from the tables: att_photos() answers whoever may see them (the named reviewers, where the company
 --    named some) and writes the access log. A new column of public.attendance needs its own «grant select (col)» (tests fail until then).
---  * The photo requirement (0173 att_selfie) can be lifted per person, and the employee can ask for that; no reason anywhere.
+--  * The photo requirement (0173 att_selfie): an employee who asks to punch without a photo has it at once, HR cannot turn it back on
+--    (att_photo_free) and only tells him which other way to use; HR may also lift it for anyone. No reason anywhere.
 
 /* ================= 1. tables ================= */
 create table if not exists public.face_settings (
@@ -48,10 +49,11 @@ create table if not exists public.face_off (       -- HR switched it off for one
   company_id uuid not null references public.companies(id) on delete cascade,
   set_by uuid default auth.uid(), at timestamptz not null default now());
 create index if not exists face_off_co on public.face_off(company_id);
-create table if not exists public.att_photo_asks ( -- «another way without a photo»: deleted once HR lifts the requirement
+create table if not exists public.att_photo_free ( -- he asked to punch without a photo: true from that moment until he takes it back himself
   employee_id uuid primary key references public.employees(id) on delete cascade,
-  company_id uuid not null references public.companies(id) on delete cascade, at timestamptz not null default now());
-create index if not exists att_photo_asks_co on public.att_photo_asks(company_id);
+  company_id uuid not null references public.companies(id) on delete cascade, at timestamptz not null default now(),
+  way text check (way in ('phone','kiosk','device')), way_by uuid, way_at timestamptz);   -- HR's answer: how he punches instead
+create index if not exists att_photo_free_co on public.att_photo_free(company_id);
 create table if not exists public.att_face_auto (
   att_id uuid not null references public.attendance(id) on delete cascade,
   side text not null check (side in ('in','out')),
@@ -70,12 +72,12 @@ create index if not exists att_face_auto_del on public.att_face_auto(del_on);
 do $$
 declare t text; a text[] := public.ro_exempt();
 begin
-  foreach t in array array['face_settings','face_reviewers','face_consents','face_templates','face_off','att_photo_asks','att_face_auto'] loop
+  foreach t in array array['face_settings','face_reviewers','face_consents','face_templates','face_off','att_photo_free','att_face_auto'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
   end loop;
   -- a person withdraws, and the option is switched off, even when the company is read-only; the functions check everything else (ro_check)
-  foreach t in array array['face_settings','face_consents','face_templates','face_off','att_photo_asks','att_face_refs'] loop
+  foreach t in array array['face_settings','face_consents','face_templates','face_off','att_photo_free','att_face_refs'] loop
     execute format('drop trigger if exists a0_ro_guard on public.%I', t);
     if not t = any(a) then a := array_append(a, t); end if;
   end loop;
@@ -103,6 +105,18 @@ create policy att_face_auto_r on public.att_face_auto for select to authenticate
   or employee_id in (select public.my_emp_ids()));
 
 /* ================= 2. the punch photos are read through att_photos() only ================= */
+-- an audit entry as a reader sees it: a punch photo in it is replaced by words, the entry itself is not changed
+create or replace function public.audit_shown(p_entity text, d jsonb) returns jsonb language plpgsql immutable set search_path = public as $$
+declare k text; g text;
+begin
+  if p_entity is distinct from 'attendance' or d is null or jsonb_typeof(d) <> 'object' then return d; end if;
+  foreach k in array array['in_photo','out_photo'] loop
+    if d->>k is not null then d := jsonb_set(d, array[k], '"صورة محجوبة"'); end if;
+    foreach g in array array['old','new'] loop if d->g->>k is not null then d := jsonb_set(d, array[g, k], '"صورة محجوبة"'); end if; end loop;
+  end loop;
+  return d;
+end $$;
+revoke all on function public.audit_shown(text, jsonb) from public, anon, authenticated;
 do $$
 declare cols text;
 begin
@@ -121,12 +135,30 @@ begin
   n := replace(d, '''text_body'']', '''text_body'',''in_photo'',''out_photo'']');
   if n = d then raise exception '0362: audit_trigger changed'; end if;
   execute n;
+  -- the entries of before 0362 still hold the photos. No row is changed: every reader gets the words «صورة محجوبة» instead (fp_val: the
+  -- change-history screens; audit_shown: the exports), and the table itself does not give such a row (policy audit_photo_hide below)
+  d := pg_get_functiondef('public.fp_val(text[],text,text,text)'::regprocedure);
+  n := replace(d, 'select case when p_value is null or', 'select case when p_entity = ''attendance'' and p_field in (''in_photo'', ''out_photo'') and p_value is not null then ''صورة محجوبة'' when p_value is null or');
+  if n = d then raise exception '0362: fp_val changed'; end if;
+  execute n;
+  -- the file handed over for a data-subject request (0296): built from every table with an employee_id, so the template would have been in it
+  d := pg_get_functiondef('public.dsr_export(uuid,uuid)'::regprocedure);
+  n := replace(d, '(''audit_log'',''access_log'',''zatca_unit_secrets'')', '(''audit_log'',''access_log'',''zatca_unit_secrets'',''face_templates'',''face_consents'',''face_off'',''att_photo_free'')');
+  n := replace(n, '- ''''photo''''), ''''[]'''')', '- ''''photo'''' - ''''in_photo'''' - ''''out_photo''''), ''''[]'''')');
+  if n !~ 'face_templates' or n !~ 'out_photo' then raise exception '0362: dsr_export changed'; end if;
+  execute n;
+  -- the recycle bin asked for a grant on the whole table; attendance now has one per column
+  d := pg_get_functiondef('public.trash_ok_table(text)'::regprocedure);
+  n := replace(d, 'then has_table_privilege(''authenticated'', format(''public.%I'', p_t), ''SELECT'')', 'then has_table_privilege(''authenticated'', format(''public.%I'', p_t), ''SELECT'') or p_t = ''attendance''');
+  if n = d then raise exception '0362: trash_ok_table changed'; end if;
+  execute n;
   -- the templates are never exported, nor the consents (they would tell who withdrew); photos follow the named reviewers
   d := pg_get_functiondef('public.company_export_data(uuid,boolean)'::regprocedure);
-  n := replace(d, '''file_sweep_key''', '''file_sweep_key'', ''face_templates'', ''face_consents'', ''att_photo_asks''');
+  n := replace(d, '''file_sweep_key''', '''file_sweep_key'', ''face_templates'', ''face_consents'', ''att_photo_free''');
+  n := replace(n, 'public.export_scrub(x.data, x.entity)', 'public.audit_shown(x.entity, public.export_scrub(x.data, x.entity))');
   n := replace(n, 'and (public.export_secret_col(t.tbl, a.attname)', 'and (public.export_secret_col(t.tbl, a.attname)
               or (t.tbl in (''attendance'', ''att_face_refs'') and a.attname in (''in_photo'', ''out_photo'', ''photo'') and exists(select 1 from public.face_reviewers fr where fr.company_id = p_company))');
-  if n !~ 'face_templates' or n !~ 'face_reviewers' then raise exception '0362: company_export_data changed'; end if;
+  if n !~ 'face_templates' or n !~ 'face_reviewers' or n !~ 'audit_shown' then raise exception '0362: company_export_data changed'; end if;
   execute n;
   -- «مدة حفظ البيانات»: the punch photos have a period too, set by the company (none = kept, as before)
   d := pg_get_functiondef('public.retention_set(uuid,jsonb)'::regprocedure);
@@ -143,6 +175,16 @@ begin
   if n = d then raise exception '0362: retention_apply changed'; end if;
   execute n;
 end $$;
+
+drop policy if exists audit_photo_hide on public.audit_log;
+create policy audit_photo_hide on public.audit_log as restrictive for select to authenticated using (
+  entity <> 'attendance' or coalesce(data->>'in_photo', data->>'out_photo', data->'old'->>'in_photo', data->'old'->>'out_photo', data->'new'->>'in_photo', data->'new'->>'out_photo') is null);
+-- the old photos go by themselves with the new period (0362 «att_photos»): only the photo changes, so nothing of the day is counted again.
+-- attendance_flex (0298) recounted late / early / extra on ANY update, with the shift's rules of today
+drop trigger if exists attendance_flex on public.attendance;
+create trigger attendance_flex before update on public.attendance for each row
+  when ((new.in_photo is not distinct from old.in_photo and new.out_photo is not distinct from old.out_photo) or new.check_in is distinct from old.check_in or new.check_out is distinct from old.check_out)
+  execute function public.attendance_flex();
 
 /* ================= 3. who may do what ================= */
 -- is the option on for this person: the company's switch, his branch, HR's switch for him, in service
@@ -169,9 +211,11 @@ begin
       and (p_emp is distinct from public.my_employee(c) or public.has_role(c, array['owner'])), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
   return c;
 end $$;
--- deletes a person's face data: the template, the reference photo; the consent ends
+-- deletes a person's face data: the template, the reference photo; the consent ends. Someone who never used face matching keeps the
+-- reference photo HR chose for its own review (0337)
 create or replace function public.face_wipe(p_emp uuid) returns void language plpgsql security definer set search_path = public as $$
 begin
+  if not exists(select 1 from public.face_templates where employee_id = p_emp) and not exists(select 1 from public.face_consents where employee_id = p_emp and ended_at is null) then return; end if;
   delete from public.face_templates where employee_id = p_emp;
   delete from public.att_face_refs where employee_id = p_emp;
   update public.face_consents set ended_at = now() where employee_id = p_emp and ended_at is null;
@@ -229,12 +273,12 @@ begin
   values (p_company, auth.uid(), left(public.signer_name(p_company), 120), 'security', 'face_reviewers', 'تغيير من يرى صور البصمة: ' || jsonb_array_length(p_list));
 end $$;
 -- every employee with one neutral state; a person who refused, withdrew or was never asked all read the same
-create or replace function public.face_people(p_company uuid) returns table(emp uuid, emp_no text, name text, branch uuid, state text, stopped boolean, photo boolean, asked boolean)
+create or replace function public.face_people(p_company uuid) returns table(emp uuid, emp_no text, name text, branch uuid, state text, stopped boolean, photo boolean, asked boolean, way text)
 language plpgsql stable security definer set search_path = public as $$
 begin
   if not coalesce(public.hr4_can(p_company, 'hr_att'), false) then raise exception 'غير مصرح' using errcode = '42501'; end if;
-  return query select e.id, e.emp_no::text, e.full_name::text, e.branch_id, case when t.status = 'ok' then 'on' when t.status = 'wait' then 'wait' else 'none' end, o.employee_id is not null, e.att_selfie, a.employee_id is not null
-    from public.employees e left join public.face_templates t on t.employee_id = e.id left join public.face_off o on o.employee_id = e.id left join public.att_photo_asks a on a.employee_id = e.id
+  return query select e.id, e.emp_no::text, e.full_name::text, e.branch_id, case when t.status = 'ok' then 'on' when t.status = 'wait' then 'wait' else 'none' end, o.employee_id is not null, e.att_selfie, a.employee_id is not null, a.way
+    from public.employees e left join public.face_templates t on t.employee_id = e.id left join public.face_off o on o.employee_id = e.id left join public.att_photo_free a on a.employee_id = e.id
    where e.company_id = p_company and (e.end_date is null or e.end_date >= public.riyadh_today()) and (p_company in (select public.unscoped_cos()) or public.emp_branch_ok(p_company, e.id))
    order by e.full_name;
 end $$;
@@ -251,8 +295,37 @@ declare c uuid := public.face_hr_emp(p_emp);
 begin
   perform public.ro_check(c);
   update public.employees set att_selfie = false where id = p_emp and att_selfie;
-  delete from public.att_photo_asks where employee_id = p_emp;
 end $$;
+-- which ways other than a photo this person has now. Waad has three: his phone (checked by the place, where the company has work sites),
+-- the kiosk (number + PIN) and a fingerprint device linked to Waad
+create or replace function public.att_ways(p_emp uuid) returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('on', c.att_enabled, 'exempt', e.att_exempt, 'phone', c.att_enabled and exists(select 1 from public.members m where m.company_id = e.company_id and m.employee_id = e.id),
+      'place', c.att_geofence and not e.att_any_place and exists(select 1 from public.work_sites w where w.company_id = e.company_id and (e.work_site_id is null or w.id = e.work_site_id)),
+      'kiosk', c.att_enabled and exists(select 1 from public.att_kiosks k where k.company_id = e.company_id and k.active), 'pin', exists(select 1 from public.kiosk_pins p where p.employee_id = e.id),
+      'device', c.att_enabled and exists(select 1 from public.att_devices d where d.company_id = e.company_id and d.active and (d.branch_id is null or e.branch_id is null or d.branch_id = e.branch_id)))
+    from public.employees e join public.companies c on c.id = e.company_id where e.id = p_emp $$;
+revoke all on function public.att_ways(uuid) from public, anon, authenticated;
+create or replace function public.face_ways(p_emp uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin perform public.face_hr_emp(p_emp); return public.att_ways(p_emp); end $$;
+-- HR's only answer to a request: which other way he uses. It must be one that works for him now
+create or replace function public.face_way_set(p_emp uuid, p_way text) returns void language plpgsql security definer set search_path = public as $$
+declare c uuid := public.face_hr_emp(p_emp);
+begin
+  perform public.ro_check(c);
+  if p_way is null or p_way not in ('phone','kiosk','device') then raise exception 'اختر طريقة التسجيل'; end if;
+  if not coalesce((public.att_ways(p_emp)->>p_way)::boolean, false) then raise exception 'هذه الطريقة غير متاحة لهذا الموظف الآن، فعّلها أولا'; end if;
+  update public.att_photo_free set way = p_way, way_by = auth.uid(), way_at = now() where employee_id = p_emp;
+  if not found then raise exception 'لم يطلب هذا الموظف البصمة بلا صورة'; end if;
+end $$;
+-- nobody turns the photo back on for him: not the file, not an import, not a direct call
+create or replace function public.att_photo_free_guard() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if exists(select 1 from public.att_photo_free where employee_id = new.id) then raise exception 'اختار هذا الموظف البصمة بلا صورة، فلا تُفرض عليه. اختر له طريقة أخرى من «مطابقة الوجه»' using errcode = '42501'; end if;
+  return new;
+end $$;
+revoke all on function public.att_photo_free_guard() from public, anon, authenticated;
+drop trigger if exists att_photo_free_g on public.employees;
+create trigger att_photo_free_g before update of att_selfie on public.employees for each row when (new.att_selfie and not old.att_selfie) execute function public.att_photo_free_guard();
 
 /* ================= 5. the employee's own side ================= */
 create or replace function public.face_mine(p_company uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
@@ -265,7 +338,7 @@ begin
   select jsonb_agg(coalesce(x.full_name, 'مستخدم في المنشأة') order by x.full_name) into rv from public.face_reviewers r left join public.members m on m.company_id = r.company_id and m.user_id = r.user_id
     left join public.employees x on x.id = m.employee_id where r.company_id = p_company and r.covers in ('all', e.gender);
   return jsonb_build_object('avail', public.face_on(me), 'consent_at', c.given_at, 'state', case when c.id is null then null else t.status end, 'made_at', t.made_at,
-    'keep_days', coalesce(s.keep_days, 90), 'reviewers', rv, 'photo', e.att_selfie, 'asked', exists(select 1 from public.att_photo_asks a where a.employee_id = me),
+    'keep_days', coalesce(s.keep_days, 90), 'reviewers', rv, 'photo', e.att_selfie, 'free', exists(select 1 from public.att_photo_free a where a.employee_id = me), 'way', (select a.way from public.att_photo_free a where a.employee_id = me), 'ways', public.att_ways(me),
     'ref', exists(select 1 from public.att_face_refs f where f.employee_id = me), 'reviewer', cardinality(public.face_cover(p_company)) > 0);
 end $$;
 -- true = explicit consent to the notice p_ver; false = withdrawn: everything is deleted in the same step, always allowed
@@ -278,6 +351,7 @@ begin
   if not public.face_on(me) then raise exception 'مطابقة الوجه غير مفعّلة لك'; end if;
   perform public.ro_check(p_company);
   if coalesce(p_ver, '') <> '2026-12' then raise exception 'حدّث الصفحة واقرأ الإشعار الحالي ثم وافق'; end if;
+  delete from public.att_photo_free where employee_id = me;   -- he chooses the camera himself now
   insert into public.face_consents(company_id, employee_id, ver, keep_days) select p_company, me, p_ver, s.keep_days from public.face_settings s where s.company_id = p_company
   on conflict (employee_id) where ended_at is null do nothing;
 end $$;
@@ -285,7 +359,9 @@ create or replace function public.face_enrol(p_company uuid, p_tpl jsonb, p_phot
 declare me uuid := public.my_employee(p_company); v real[];
 begin
   if me is null then raise exception 'حسابك غير مربوط بسجل موظف' using errcode = '42501'; end if;
-  if not public.face_on(me) or not exists(select 1 from public.face_consents where employee_id = me and ended_at is null) then raise exception 'وافق أولا على مطابقة الوجه' using errcode = '42501'; end if;
+  -- the consent row is held until the end: a withdrawal at the same moment waits, then deletes what is saved here
+  perform 1 from public.face_consents where employee_id = me and ended_at is null for update;
+  if not found or not public.face_on(me) then raise exception 'وافق أولا على مطابقة الوجه' using errcode = '42501'; end if;
   perform public.ro_check(p_company);
   if jsonb_typeof(p_tpl) is distinct from 'array' or jsonb_array_length(p_tpl) <> 128 or exists(select 1 from jsonb_array_elements(p_tpl) x where jsonb_typeof(x) <> 'number' or abs((x #>> '{}')::numeric) > 2) then
     raise exception 'لم تكتمل قراءة الوجه، أعد التقاط الصورة'; end if;
@@ -300,12 +376,17 @@ create or replace function public.face_template_mine(p_company uuid) returns jso
   select jsonb_build_object('tpl', to_jsonb(t.tpl), 'model', t.model) from public.face_templates t
    where t.employee_id = public.my_employee(p_company) and t.company_id = p_company and t.status = 'ok' and public.face_on(t.employee_id)
      and exists(select 1 from public.face_consents c where c.employee_id = t.employee_id and c.ended_at is null) $$;
+-- «without a photo»: takes effect at once; HR is told (face_alerts) and answers with another way only (face_way_set)
 create or replace function public.face_photo_ask(p_company uuid, p_on boolean) returns void language plpgsql security definer set search_path = public as $$
 declare me uuid := public.my_employee(p_company);
 begin
   if me is null then raise exception 'حسابك غير مربوط بسجل موظف' using errcode = '42501'; end if;
-  if coalesce(p_on, false) and exists(select 1 from public.employees where id = me and att_selfie) then insert into public.att_photo_asks(employee_id, company_id) values (me, p_company) on conflict (employee_id) do nothing;
-  else delete from public.att_photo_asks where employee_id = me; end if;
+  if not coalesce(p_on, false) then delete from public.att_photo_free where employee_id = me; return; end if;
+  if exists(select 1 from public.att_photo_free where employee_id = me) then return; end if;
+  if not public.face_on(me) and not exists(select 1 from public.employees where id = me and att_selfie) then raise exception 'منشأتك لا تطلب صورة مع بصمتك'; end if;
+  insert into public.att_photo_free(employee_id, company_id) values (me, p_company) on conflict (employee_id) do nothing;
+  update public.employees set att_selfie = false where id = me and att_selfie;   -- from the next punch, on the phone and at the kiosk
+  perform public.face_wipe(me);                                                  -- matching needs the camera, so it ends too
 end $$;
 
 /* ================= 6. enrolment confirmed by a person ================= */
@@ -324,7 +405,8 @@ begin
   if t.employee_id is null or p_ok is null or not public.att_face_can(t.company_id, p_emp) then raise exception 'غير مصرح' using errcode = '42501'; end if;
   if not p_ok then delete from public.face_templates where employee_id = p_emp; return; end if;   -- he may take another photo
   perform public.ro_check(t.company_id);
-  if not public.face_on(p_emp) then raise exception 'مطابقة الوجه غير مفعّلة لهذا الموظف'; end if;
+  perform 1 from public.face_consents where employee_id = p_emp and ended_at is null for update;
+  if not found or not public.face_on(p_emp) then raise exception 'مطابقة الوجه غير مفعّلة لهذا الموظف'; end if;
   insert into public.att_face_refs(employee_id, company_id, photo, set_name) values (p_emp, t.company_id, t.photo, public.signer_name(t.company_id))
   on conflict (employee_id) do update set photo = excluded.photo, set_by = auth.uid(), set_name = excluded.set_name, set_at = now();
   update public.face_templates set status = 'ok', photo = null, ok_by = auth.uid(), ok_at = now() where employee_id = p_emp;
@@ -450,14 +532,14 @@ begin
     'pending', (select count(*) from public.face_templates t join public.employees e on e.id = t.employee_id where t.company_id = p_company and t.status = 'wait' and e.gender = any(cov) and e.id is distinct from me and (un or public.emp_branch_ok(p_company, e.id))),
     'review', (select count(*) from public.att_face_auto u join public.employees e on e.id = u.employee_id where u.company_id = p_company and u.at > now() - interval '7 days' and u.result in ('different','unclear') and e.gender = any(cov)
                  and e.id is distinct from me and (un or public.emp_branch_ok(p_company, e.id)) and not exists(select 1 from public.att_face_checks k where k.att_id = u.att_id and k.side = u.side)),
-    'asks', case when hr then (select count(*) from public.att_photo_asks a join public.employees e on e.id = a.employee_id where a.company_id = p_company and e.att_selfie and (un or public.emp_branch_ok(p_company, e.id))) else 0 end);
+    'asks', case when hr then (select count(*) from public.att_photo_free a join public.employees e on e.id = a.employee_id where a.company_id = p_company and a.way is null and e.id is distinct from me and (un or public.emp_branch_ok(p_company, e.id))) else 0 end);
 end $$;
 
 /* ================= 9. deletion ================= */
 -- at once when the end date passes today or is written afterwards; the daily job catches a date that arrived, a moved branch and the old results
 create or replace function public.face_end_trg() returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if new.end_date < public.riyadh_today() then perform public.face_wipe(new.id); delete from public.att_photo_asks where employee_id = new.id; end if;
+  if new.end_date < public.riyadh_today() then perform public.face_wipe(new.id); end if;
   return null;
 end $$;
 drop trigger if exists face_end_t on public.employees;
@@ -467,8 +549,9 @@ create or replace function public.face_purge() returns int language plpgsql secu
 declare x uuid; n int := 0;
 begin
   for x in select t.employee_id from public.face_templates t where not public.face_on(t.employee_id)
+     union select t.employee_id from public.face_templates t where not exists(select 1 from public.face_consents c where c.employee_id = t.employee_id and c.ended_at is null)
      union select c.employee_id from public.face_consents c where c.ended_at is null and not public.face_on(c.employee_id) loop perform public.face_wipe(x); n := n + 1; end loop;
-  delete from public.att_photo_asks a using public.employees e where e.id = a.employee_id and (not e.att_selfie or e.end_date < public.riyadh_today());
+  delete from public.att_photo_free a using public.employees e where e.id = a.employee_id and e.end_date < public.riyadh_today() - 60;   -- a date typed by mistake does not lose his choice
   delete from public.att_face_auto u where u.del_on < public.riyadh_today() and not public.legal_hold_pauses(u.company_id);
   return n;
 end $$;
@@ -486,7 +569,7 @@ end $$;
 do $$
 declare f text;
 begin
-  foreach f in array array['face_setup_get(uuid)','face_setup_set(uuid, jsonb)','face_reviewers_set(uuid, jsonb)','face_people(uuid)','face_person_set(uuid, boolean)','face_photo_lift(uuid)','face_mine(uuid)',
+  foreach f in array array['face_setup_get(uuid)','face_setup_set(uuid, jsonb)','face_reviewers_set(uuid, jsonb)','face_people(uuid)','face_person_set(uuid, boolean)','face_photo_lift(uuid)','face_ways(uuid)','face_way_set(uuid, text)','face_mine(uuid)',
       'face_consent(uuid, boolean, text)','face_enrol(uuid, jsonb, text, text)','face_template_mine(uuid)','face_photo_ask(uuid, boolean)','face_enrol_photo(uuid)','face_confirm(uuid, boolean)',
       'face_result_put(uuid, text, text, text, text)','att_photos(uuid)','face_alerts(uuid)'] loop
     execute 'revoke all on function public.' || f || ' from public, anon';
