@@ -9,6 +9,7 @@ Moving to the own domain's mailbox is adding repository secrets (Settings → Se
   MAIL_REPLY_TO        where replies go (optional)
 The sender's name is config/site.json mail_from_name («وعد»). With none of the MAIL_* secrets set it works exactly as before
 (Gmail with the NOTIFY_GMAIL_* secrets). The values never reach the log (the Actions logs are public)."""
+from email.utils import formataddr
 import os, re, smtplib, ssl, sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tools'))
@@ -36,7 +37,7 @@ def ready():
 
 def from_header(s=None):
     s = s or S
-    return '%s <%s>' % (s['name'], s['from'])
+    return formataddr((' '.join(str(s['name'] or '').split()), s['from']))   # only an Arabic name is encoded, never the address: strict servers refuse an encoded address
 
 
 def send(msg, s=None, smtp=None):
